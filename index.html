@@ -309,7 +309,8 @@ canvas.sim{width:100%;height:auto;display:block;background:var(--surface2);borde
 .invslots{display:flex;gap:8px;margin:12px 0 6px}
 .invslots i{flex:1;height:10px;border-radius:99px;background:var(--surface2);border:1.5px dashed var(--line)}
 .invrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:.9rem;font-weight:600}
-.gembal{background:var(--surface2);border:1px solid var(--line);border-radius:99px;padding:4px 12px}
+.gembal{background:var(--surface2);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-weight:800;font-size:.98rem}
+#storeGemBal{font-size:1.3rem;font-weight:800;color:var(--amber)}
 .madeby{text-align:center;color:var(--ink2,#7d939e);font-size:.85rem;margin:26px 0 6px;opacity:.85}
 .phase{display:flex;gap:6px;margin-bottom:12px}
 .phase div{flex:1;text-align:center;padding:7px 4px;border-radius:10px;background:var(--surface2);color:var(--muted);font-size:.85rem;font-weight:600}
@@ -1086,17 +1087,22 @@ html[data-accent] .streaktoast{box-shadow:0 4px 16px var(--acc-glow)}
 .sc-body .sc-foot{margin-top:auto}
 .sc-ribbon{position:absolute;top:15px;inset-inline-end:-37px;width:134px;text-align:center;background:var(--good);color:#fff;font-size:.74rem;font-weight:800;line-height:1.5;padding:3px 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:3}
 html[dir="ltr"] .sc-ribbon{transform:rotate(45deg)}
-.pricepill{display:inline-flex;align-items:center;gap:5px;background:var(--amber-bg);border:1px solid var(--amber);color:var(--amber);border-radius:99px;padding:3px 12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pricepill{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#ffd34d,#f59e0b);border:1px solid var(--amber);color:#231a00;border-radius:99px;padding:3px 12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 12px rgba(245,158,11,.45)}
 /* unaffordable right now (live balance below the price): the price softens
-   so the eye reads "not yet" before the tap — the Buy tap itself answers
-   with the insufficient-balance message, no server call needed */
-.pricepill.cant{opacity:.55;filter:saturate(.35);border-style:dashed}
-/* store confirmation: a FIXED on-screen card — it appears in place over
-   the page and NEVER scrolls it. (The previous build scrolled the inline
-   box at the bottom of the store zone into view on every Buy tap, which
-   yanked the page to the very bottom.) */
-#storeConfirm:not(:empty){position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:290;width:min(92vw,430px)}
-#storeConfirm>div{margin-top:0!important;box-shadow:0 14px 34px rgba(0,0,0,.30)}
+   back to the quiet amber-on-tint look so the eye reads "not yet" before
+   the tap — the Buy tap itself answers with the insufficient-balance
+   message, no server call needed */
+.pricepill.cant{opacity:.55;filter:saturate(.35);background:var(--amber-bg);color:var(--amber);border:1px dashed var(--amber);box-shadow:none}
+/* store confirmation: a BODY-LEVEL modal. #storeModalRoot is created
+   under <body> (never inside a .screen) and acts as a dimmed backdrop
+   covering the whole viewport with one centered card, so no transformed
+   or animated ancestor can anchor it to the page instead of the screen
+   the way the old in-settings fixed card could land far down the long
+   Settings page, invisible. It appears in place and NEVER scrolls the
+   page. The storeToast pill (z-index:300) stays above the backdrop. */
+#storeModalRoot{display:none;position:fixed;inset:0;z-index:280;background:rgba(8,14,17,.55);align-items:center;justify-content:center;padding:16px}
+#storeModalRoot.on{display:flex}
+#storeModalRoot .storecard-modal{width:min(92vw,430px);background:var(--surface);color:var(--ink);border:1px solid var(--amber);border-radius:16px;padding:16px;box-shadow:0 18px 44px rgba(0,0,0,.35);z-index:285}
 .storecant{opacity:.55;filter:saturate(.4)}
 /* vault: the equipped item carries a ring and a «مُجهّز» tag. The ring is
    scoped to chips that select an actual item (non-empty data-v* value), so
@@ -14052,16 +14058,18 @@ function storeInsuffMsg(price){
    Root cause of the "dead Buy button": the app-wide toast() helper is
    scoped inside the Theory-PDF module and is NOT a global, so every
    store toast silently no-opped — and the only other feedback (the
-   #storeMsg line and the #storeConfirm box) renders at the very bottom
-   of the store zone, below the whole gift section, far off-screen from
-   the Buy button on a phone. A tap therefore changed nothing the user
-   could see. storeToast guarantees every store tap answers on screen:
-   a fixed pill in the app's toast styling that cannot be missed.
+   #storeMsg line) renders at the very bottom of the store zone, below
+   the whole gift section, far off-screen from the Buy button on a
+   phone. A tap therefore changed nothing the user could see.
+   storeToast guarantees every store tap answers on screen: a fixed
+   pill in the app's toast styling that cannot be missed.
    NO-SCROLL RULE (owner order): pressing Buy / Gift / Confirm must
-   NEVER scroll the page. Feedback is the fixed pill ONLY, and the
-   confirmation renders as a fixed on-screen card (#storeConfirm is
-   position:fixed via CSS) — it appears in place, wherever the user is.
-   There is deliberately no scroll helper left in any store path. */
+   NEVER scroll the page. Feedback is the fixed pill, and the purchase
+   confirmation is a body-level modal (#storeModalRoot, a direct child
+   of <body>): a dimmed backdrop over the whole viewport with one
+   centered card — it appears in place, wherever the user is, and can
+   never be anchored to the long settings page by a transformed
+   ancestor. There is deliberately no scroll helper in any store path. */
 let STORE_TOAST_T=null;
 function storeToast(msg){
   try{
@@ -14152,8 +14160,7 @@ function renderStore(){
     +`<input class="fld" id="storeGiftSearch" type="text" style="margin-top:10px" placeholder="${T("ابحث بالاسم…","Search by name…")}" value="${escHTML(STORE.giftQ)}">`
     +`<div id="storeGiftUsers" style="max-height:230px;overflow:auto;margin-top:6px"></div>`
     +`<button class="btn primary" id="storeGiftBtn" style="margin-top:10px">${T("إهداء الحزمة","Gift the bundle")}</button>`
-    +`<p class="small" id="storeMsg" style="margin-top:8px;min-height:1em">${escHTML(STORE.msg||"")}</p>`
-    +`<div id="storeConfirm"></div>`;
+    +`<p class="small" id="storeMsg" style="margin-top:8px;min-height:1em">${escHTML(STORE.msg||"")}</p>`;
   zone.querySelectorAll("[data-buy]").forEach(btn=>{btn.onclick=()=>{storeAskConfirm(btn.dataset.buy,null,"");};});
   zone.querySelectorAll("[data-gbundle]").forEach(btn=>{btn.onclick=()=>{STORE.giftBundle=btn.dataset.gbundle;STORE.msg="";renderStore();};});
   const gs=document.getElementById("storeGiftSearch");
@@ -14228,19 +14235,38 @@ async function storeAskConfirm(item,target,targetName){
   STORE.msg="";
   renderStoreConfirm();
   const z=document.getElementById("storeZone");if(z)renderStoreMsg();
-  /* the confirmation is a fixed on-screen card (see the #storeConfirm
-     CSS) — it appears in place over the page; the page never scrolls */
+  /* the confirmation is a body-level modal (see the #storeModalRoot
+     CSS) — it appears centered over the page; the page never scrolls */
 }
 function renderStoreMsg(){const m=document.getElementById("storeMsg");if(m)m.textContent=STORE.msg||"";}
+/* the confirmation modal root: a direct child of <body>, created once
+   and reused — the same structural cure as storeToast. It must never
+   live inside a .screen: on phones a transformed/animated ancestor
+   turns position:fixed into page-anchored positioning, and the card
+   would land far down the long Settings page, invisible. */
+function storeModalRoot(){
+  let root=document.getElementById("storeModalRoot");
+  if(!root){
+    root=document.createElement("div");root.id="storeModalRoot";
+    /* tapping the dimmed backdrop itself (not the card) cancels, exactly
+       like إلغاء — and never while a purchase is in flight */
+    root.addEventListener("click",e=>{
+      if(e.target===root&&!STORE.busy){STORE.confirm=null;renderStoreConfirm();}
+    });
+    document.body.appendChild(root);
+  }
+  return root;
+}
 function renderStoreConfirm(){
-  const box=document.getElementById("storeConfirm");if(!box)return;
+  const root=storeModalRoot();
   const c=STORE.confirm;
-  if(!c){box.innerHTML="";return;}
+  if(!c){root.innerHTML="";root.classList.remove("on");return;}
   const price=storeItemPrice(c.item),label=storeItemLabel(c.item);
   const what=c.target
     ?T("هتهدي «"+label+"» لـ "+escHTML(c.targetName)+" بـ "+AR(price)+" جوهرة؟","Gift “"+label+"” to "+escHTML(c.targetName)+" for "+AR(price)+" gems?")
     :T("هتشتري «"+label+"» بـ "+AR(price)+" جوهرة؟","Buy “"+label+"” for "+AR(price)+" gems?");
-  box.innerHTML=`<div style="margin-top:10px;border:1px solid var(--amber);background:var(--amber-bg);border-radius:10px;padding:10px 12px"><b>${what}</b><div class="row" style="margin-top:8px"><button class="btn primary sm" id="storeBuyYes" ${STORE.busy?"disabled":""}>${STORE.busy?T("جارٍ التنفيذ…","Working…"):T("تأكيد","Confirm")}</button><button class="btn sm" id="storeBuyNo" ${STORE.busy?"disabled":""}>${T("إلغاء","Cancel")}</button></div></div>`;
+  root.innerHTML=`<div class="storecard-modal"><b>${what}</b><div class="row" style="margin-top:10px"><button class="btn primary sm" id="storeBuyYes" ${STORE.busy?"disabled":""}>${STORE.busy?T("جارٍ التنفيذ…","Working…"):T("تأكيد","Confirm")}</button><button class="btn sm" id="storeBuyNo" ${STORE.busy?"disabled":""}>${T("إلغاء","Cancel")}</button></div></div>`;
+  root.classList.add("on");
   const yes=document.getElementById("storeBuyYes"),no=document.getElementById("storeBuyNo");
   if(yes)yes.onclick=storeDoBuy;
   if(no)no.onclick=()=>{STORE.confirm=null;renderStoreConfirm();};
@@ -14274,11 +14300,19 @@ async function storeDoBuy(){
     if(r&&Array.isArray(r.data)&&r.data.length&&typeof r.data[0].new_balance==="number")S.gems=r.data[0].new_balance;
     STORE.confirm=null;
     if(!c.target&&c.item.indexOf("bundle:")===0){
-      /* a bought bundle auto-wears its first frame (the server sets
-         profiles.frame) — mirror it locally at once, and say so */
+      /* a bought bundle auto-wears its full set — first frame, title and
+         theme (the server sets them on the profile) — mirror all three
+         locally at once and apply them immediately, the way
+         equipCosmetic does, and say so */
       const b=STORE_BUNDLES.find(x=>"bundle:"+x.k===c.item);
       const a=(typeof profAccount==="function")?profAccount():null;
-      if(b&&a&&a.profile)a.profile.frame=b.frames[0];
+      if(b&&a&&a.profile){
+        a.profile.frame=b.frames[0];
+        a.profile.title=b.title;
+        a.profile.theme=b.theme;
+        try{applyAccentTheme(b.theme);}catch(e){}
+        try{syncTitleChips();}catch(e){}
+      }
       try{saveCurrentAccount();}catch(e){}
       try{syncProfileUI();}catch(e){}
       STORE.msg=T("تم شراء «"+storeItemLabel(c.item)+"» — وتم ارتداء إطارها ✓","Bought “"+storeItemLabel(c.item)+"” — its frame is now worn ✓");
