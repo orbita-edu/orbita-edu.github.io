@@ -5904,10 +5904,21 @@ renderTheory=function(q){
    usual (the native toggle handles that — this listener only acts on open). */
 document.addEventListener("toggle",e=>{
   const d=e.target;
-  if(!d||!d.classList||!d.classList.contains("th")||!d.open)return;
+  if(!d||!d.classList||!d.open)return;
   const list=d.parentElement;if(!list)return;
-  list.querySelectorAll("details.th[open]").forEach(o=>{if(o!==d)o.open=false;});
-  requestAnimationFrame(()=>{try{d.scrollIntoView({behavior:"smooth",block:"start"});}catch(_){/* scroll is a courtesy, never an error */}});
+  if(d.classList.contains("th")){
+    list.querySelectorAll("details.th[open]").forEach(o=>{if(o!==d)o.open=false;});
+    requestAnimationFrame(()=>{try{d.scrollIntoView({behavior:"smooth",block:"start"});}catch(_){/* scroll is a courtesy, never an error */}});
+    return;
+  }
+  /* theory SECTIONS (details.thsec — the accordion inside one theory, on the
+     experiment entry screen and inside the catalog theory body): opening
+     one section closes the other sections of the SAME theory, exactly like
+     the experiment-level accordion above — no scroll, the tapped header
+     stays under the reader's finger. */
+  if(d.classList.contains("thsec")){
+    list.querySelectorAll("details.thsec[open]").forEach(o=>{if(o!==d)o.open=false;});
+  }
 },true);
 openPrint=function(list){
   const ps=$("#printSheet");
@@ -10217,7 +10228,25 @@ async function sbEnterWithSession(session){
   try{
   const user=session.user,uid=user.id,email=(user.email||"").toLowerCase();
   const meta=user.user_metadata||{};
-  const prof=await sbFetchProfile(uid);
+  /* USER SWITCH: a different account signing in on this same page must
+     never inherit the previous account's per-session flags or form state —
+     the gift-inbox "done" flag, the personal-code persistence flags and
+     the cached invite rows all belong to the OLD account, and the
+     transient forms (course search, add-a-friend, store gift pick) are
+     cleared so nothing of one user's session leaks into another's. */
+  if(window.__ilLastUid&&window.__ilLastUid!==uid){
+    try{SB_GIFT_NOTIF_DONE=false;}catch(e){}
+    try{SB_PCODE_DONE=false;SB_PCODE_ON_SERVER=false;SB_PCODE_META_DONE=false;}catch(e){}
+    try{SB_INV_CODES=null;SB_INV_ROWS=null;SB_INV_FETCH_AT=0;}catch(e){}
+    try{if(typeof window.__clearTransientForms==="function")window.__clearTransientForms();}catch(e){}
+  }
+  window.__ilLastUid=uid;
+  /* FAILURE ISOLATION: every hydration step below is individually guarded —
+     a step that throws logs and the chain CONTINUES. The streak claim and
+     the gift-notification fetch at the end of this function must run no
+     matter which earlier step failed; nothing here may abort the chain. */
+  let prof=null;
+  try{prof=await sbFetchProfile(uid);}catch(e){if(window.console)console.warn("[enter] profile fetch failed, continuing:",e);}
   const role=prof?(prof.role||"student"):(isOwnerEmail(email)?"owner":"student");
   const dispName=(prof&&prof.display_name)||meta.display_name||firstName(email.split("@")[0]);
   /* local shadow record: every existing screen (settings, profile card, owner
@@ -10340,12 +10369,24 @@ async function sbEnterWithSession(session){
   delete fp._streakGemDays;
   if(window.__sbStreakBlocked||window.__sbProgressBlocked)sbRehydrateLedgers(uid);
   ACCOUNTS[email].progress=JSON.parse(JSON.stringify(fp));
-  loadProgress(JSON.parse(JSON.stringify(fp)));
-  enterApp();
+  try{loadProgress(JSON.parse(JSON.stringify(fp)));}catch(e){if(window.console)console.warn("[enter] progress load failed, continuing:",e);}
+  /* enterApp is isolated too: if any screen render inside it throws, the
+     streak claim, the gift inbox and the invite-row ensure below STILL run
+     — a fresh account must never lose its day-1 streak or its gift popups
+     because some unrelated decoration step failed during entry. */
+  try{enterApp();}catch(e){if(window.console)console.warn("[enter] enterApp failed, continuing:",e);}
+  /* the streak claim runs HERE, on its own, independent of enterApp's
+     internals and of every profile-decoration step (its own guards —
+     claimed-day set, hydration-block flag — keep it exactly-once) */
+  try{checkLoginStreak();}catch(e){}
   /* gift inbox: unread owner-gift notifications, shown once each — fully
      silent on any failure, and never for guests (this path is registered
      server sessions only) */
   try{sbCheckGiftNotifications();}catch(e){}
+  /* the personal invite code row is ensured on the server at EVERY
+     hydration — idempotent, conflict-tolerant, fully silent — so the code
+     a user sees always resolves for a friend adding them by ID */
+  try{sbEnsureInviteRow();}catch(e){}
   /* invite redemption retry at entry: hydration is complete and S now
      mirrors fp, so if this account registered with an invite code and the
      inviter was never credited (fp.invitedBy set, fp.invRewarded false),
@@ -10702,6 +10743,32 @@ async function sbPersistPersonalCode(){
     }
     if(SB_PCODE_META_DONE&&SB_PCODE_ON_SERVER)SB_PCODE_DONE=true;
   }finally{SB_PCODE_BUSY=false;}
+}
+/* ---------- the personal invite row, ENSURED at every hydration ----------
+   sbPersistPersonalCode above is deliberately conservative: when its
+   existence READ fails it refuses to POST blind (to avoid 409 churn), so a
+   fresh account whose read-back hiccuped could be left with a code that is
+   displayed but has NO row in public.invites — and find_user_by_code can
+   then never resolve it. This ensure closes that class of failure: it runs
+   at every signed-in hydration, inserts my (inviter, code) row if the
+   sign-in read-back did not already prove it is there, treats a
+   duplicate-key conflict as the ensured state (the row exists — that is
+   the whole point), and is fully silent on any error. It never blocks or
+   gates anything else in the entry chain. */
+async function sbEnsureInviteRow(){
+  try{
+    if(!sbServerSession())return;
+    const code=(typeof ensurePersonalCode==="function")?ensurePersonalCode():(typeof S!=="undefined"?S.pcode:null);
+    if(!code)return;
+    if(SB_INV_CODES&&SB_INV_CODES.has(code)){SB_PCODE_ON_SERVER=true;return;}
+    try{
+      const r=await sbCall(SB.from("invites").insert({code:code,inviter:SESSION.uid}));
+      if(r&&!r.error){SB_PCODE_ON_SERVER=true;try{if(SB_INV_CODES)SB_INV_CODES.add(code);}catch(e){}}
+      /* an error here — duplicate key included — means the row is already
+         held by the server or the write was refused; either way this step
+         stays silent and never retries noisily within the same entry */
+    }catch(e){/* silent by design */}
+  }catch(e){/* silent by design */}
 }
 const _riSb=(typeof renderInvites==="function")?renderInvites:null;
 if(_riSb){
@@ -11105,7 +11172,7 @@ showScreen=function(id){
     return st;
   }
   function sectionHTML(e){
-    return `<section class="pdf-exp"><h2>${T("تجربة ","Experiment ")}${e.n}: ${LANG==="en"?(EN_T[e.n]||e.t):e.t} (${LVL[e.lvl]} — ${LANG==="en"?(LAB_EN[e.lab]||e.lab):e.lab})</h2><p><b>${T("الهدف:","Goal:")}</b> ${LANG==="en"?(EN_G[e.n]||e.goal):e.goal}</p>${theoryBlock(e,false)}<p><b>${T("مواضيع النظرية:","Theory topics:")}</b> ${e.theory.map(topicL).join(LANG==="en"?", ":"، ")}</p></section>`;
+    return `<section class="pdf-exp"><h2>${T("تجربة ","Experiment ")}${e.n}: ${LANG==="en"?(EN_T[e.n]||e.t):e.t} (${LVL[e.lvl]} — ${LANG==="en"?(LAB_EN[e.lab]||e.lab):e.lab})</h2><p><b>${T("الهدف:","Goal:")}</b> ${LANG==="en"?(EN_G[e.n]||e.goal):e.goal}</p>${(window.__theoryBlockRaw||theoryBlock)(e,false)}<p><b>${T("مواضيع النظرية:","Theory topics:")}</b> ${e.theory.map(topicL).join(LANG==="en"?", ":"، ")}</p></section>`;
   }
   async function generate(list){
     if(busy){toast(T("جارٍ تجهيز ملف PDF آخر — انتظر لحظات.","Another PDF is still being prepared — please wait a moment."));return;}
@@ -11462,7 +11529,7 @@ function czCourseCard(c,showCode){
   const joined=czEnrolled(czKey(c));
   const custom=c.type==="custom";
   const chip=custom?`<span class="chip l1">${T("كورس متكامل","Integrated course")}</span>`:`<span class="chip l0">${AR(tot)} ${T("تجربة","experiments")}</span>`;
-  const byline=custom&&c.org?`${T("تقديم:","Presented by:")} ${escHTML(c.org)}`:`${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}`;
+  const byline=c.org?`<b>🏛 ${escHTML(c.org)}</b><br><span class="small">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}</span>`:`${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}`;
   return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b>${chip}</div><p class="small" style="margin-top:4px">${byline}</p><div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${c.passH?`<span class="chip l1">🔒 ${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}${joined?`<span class="chip l0">✓ ${T("منضم","Joined")}</span>`:""}${showCode&&c.code?`<span class="chip" dir="ltr">${escHTML(c.code)}</span>`:""}</div><button class="btn block" data-course="${escHTML(czKey(c))}" style="margin-top:8px">${joined?T("افتح الكورس — كمّل من حيث وقفت","Open the course — continue where you left off"):T("افتح الكورس","Open the course")}</button></div>`;
 }
 function czMemberCount(c){const l=czStudentsOf(c).length;return Math.max(l,(c&&c._srvMembers)||0);}
@@ -11501,12 +11568,15 @@ function czZone(){
       const lrb=document.getElementById("czListRetry");if(lrb)lrb.onclick=()=>czRetryListFetch();
       list.querySelectorAll("[data-course]").forEach(b=>{b.onclick=()=>openCourse(b.dataset.course);});
     }else{
-      /* students see every teacher's course as a card in this same area —
-         title, teacher and lock state — entry itself stays gated by the
-         join code (+ password) and by enrolment on the course screen.
-         Courses already joined are not repeated here: they live in the
-         «Courses you joined» section below, with their progress. */
-      const cs=czAll().filter(c=>!czEnrolled(czKey(c)));
+      /* SCOPED LISTING: this area must never enumerate every course to
+         every signed-in user. A student sees here only courses that are
+         THEIRS (they teach them); the courses they joined live in the
+         «Courses you joined» section below, with their progress — so the
+         whole area shows joined ∪ taught and nothing else. Every other
+         course is discoverable ONLY by entering its code in the search
+         above (czByCode still resolves against the full local catalog,
+         which is what makes code discovery work without listing). */
+      const cs=czAll().filter(c=>czMine(c)&&!czEnrolled(czKey(c)));
       list.innerHTML=cs.length?("<h2 class=\"secttl\">"+T("كورسات المنظمات","Organization courses")+"</h2>"+safeMap(cs,c=>czCourseCard(c,false)).join(""))
         :(listPending?(CZ_LIST.failed
           ?`<div class="card"><p class="small">${T("تعذّر تحميل الكورسات من السيرفر — راجع اتصالك وحاول تاني.","Courses could not be loaded from the server — check your connection and try again.")}</p><button class="btn sm" id="czListRetry" style="margin-top:8px">${T("↻ إعادة تحميل الكورسات","↻ Reload courses")}</button></div>`
@@ -11523,9 +11593,9 @@ function czZone(){
       if(!c)return `<div class="card"><b>${escHTML(e.title||"")}</b><p class="small" style="margin-top:4px">${T("الكورس ده لم يعد متاحًا.","This course is no longer available.")}</p><button class="btn sm" data-czleave="${escHTML(e.key)}" style="margin-top:6px">${T("إزالة من قائمتي","Remove from my list")}</button></div>`;
       const tot=(c.exps||[]).length,dn=czDoneCount(c);
       if(c.type==="custom"){
-        return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b><span class="chip l1">${T("كورس متكامل","Integrated course")}</span></div><p class="small" style="margin-top:4px">${c.org?T("تقديم:","Presented by:")+" "+escHTML(c.org):T("كورس:","Course by:")+" "+escHTML(c.byName||"")}</p><p class="small" style="margin-top:6px">${T("محاضرات فيديو ونظريات مكتوبة — تقدّمك بيبان جوه الكورس نفسه.","Video lectures and written theory lessons — your progress shows inside the course itself.")}</p><div class="row" style="margin-top:10px;gap:8px"><button class="btn primary grow" data-course="${escHTML(czKey(c))}">${T("افتح الكورس","Open the course")}</button><button class="btn sm" data-czleave="${escHTML(e.key)}">${T("مغادرة","Leave")}</button></div></div>`;
+        return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b><span class="chip l1">${T("كورس متكامل","Integrated course")}</span></div><p class="small" style="margin-top:4px">${c.org?`<b>🏛 ${escHTML(c.org)}</b><br>${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}`:T("كورس:","Course by:")+" "+escHTML(c.byName||"")}</p><p class="small" style="margin-top:6px">${T("محاضرات فيديو ونظريات مكتوبة — تقدّمك بيبان جوه الكورس نفسه.","Video lectures and written theory lessons — your progress shows inside the course itself.")}</p><div class="row" style="margin-top:10px;gap:8px"><button class="btn primary grow" data-course="${escHTML(czKey(c))}">${T("افتح الكورس","Open the course")}</button><button class="btn sm" data-czleave="${escHTML(e.key)}">${T("مغادرة","Leave")}</button></div></div>`;
       }
-      return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b><span class="chip l0">${AR(dn)} / ${AR(tot)} ${T("منجزة","done")}</span></div><p class="small" style="margin-top:4px">${T("كورس:","Course by:")} ${escHTML(c.byName||"")}</p><div class="czbar" style="margin-top:8px"><i style="width:${tot?Math.round(dn/tot*100):0}%"></i></div><div class="row" style="margin-top:10px;gap:8px"><button class="btn primary grow" data-course="${escHTML(czKey(c))}">${T("افتح الكورس","Open the course")}</button><button class="btn sm" data-czleave="${escHTML(e.key)}">${T("مغادرة","Leave")}</button></div></div>`;
+      return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b><span class="chip l0">${AR(dn)} / ${AR(tot)} ${T("منجزة","done")}</span></div><p class="small" style="margin-top:4px">${c.org?`<b>🏛 ${escHTML(c.org)}</b><br>`:""}${T("كورس:","Course by:")} ${escHTML(c.byName||"")}</p><div class="czbar" style="margin-top:8px"><i style="width:${tot?Math.round(dn/tot*100):0}%"></i></div><div class="row" style="margin-top:10px;gap:8px"><button class="btn primary grow" data-course="${escHTML(czKey(c))}">${T("افتح الكورس","Open the course")}</button><button class="btn sm" data-czleave="${escHTML(e.key)}">${T("مغادرة","Leave")}</button></div></div>`;
     }).join("")):"";
     en.querySelectorAll("[data-course]").forEach(b=>{b.onclick=()=>openCourse(b.dataset.course);});
     en.querySelectorAll("[data-czleave]").forEach(b=>{b.onclick=()=>{const gone=czByKey(b.dataset.czleave);S.enrolledCourses=(S.enrolledCourses||[]).filter(x=>x.key!==b.dataset.czleave);czPersistEnroll();try{if(gone&&gone.sid&&typeof sbServerSession==="function"&&sbServerSession()&&typeof SB!=="undefined"&&SB)SB.from("course_members").delete().eq("course_id",gone.sid).eq("user_id",SESSION.uid).then(r=>{if(r&&r.error)console.error("[course-leave] course_members delete failed:",r.error);},e=>{console.error("[course-leave] course_members delete failed:",e);});}catch(e){}czZone();};});
@@ -11546,7 +11616,7 @@ renderTeacherHome=function(){try{czZone();}catch(e){}};
     const code=((codeEl&&codeEl.value)||"").trim().toUpperCase();
     if(!code){say(T("اكتب كود الكورس الأول.","Enter the course code first."));return;}
     const c=czByCode(code);
-    if(!c){if(!/^IL-[A-Z0-9]{6}$/.test(code))say(T("صيغة الكود غلط — كود الانضمام بيبقى شكله IL-XXXXXX (يبدأ بـ IL- وبعده ٦ حروف وأرقام).","The code format is wrong — a join code looks like IL-XXXXXX (starting with IL- followed by 6 letters and digits)."));else say(T("الكود ده مش موجود — راجعه مع معلمك وحاول تاني.","That code was not found — check it with your teacher and try again."));return;}
+    if(!c){say(T("الكود ده مش موجود — راجعه مع معلمك وحاول تاني.","That code was not found — check it with your teacher and try again."));return;}
     const key=czKey(c);
     if(czMine(c)){say(T("ده كورسك أنت — فتحته لك.","This is your own course — opening it for you."));openCourse(key);return;}
     if(czEnrolled(key)){say(T("أنت منضم للكورس ده أصلًا — فتحته لك.","You already joined this course — opening it."));openCourse(key);return;}
@@ -15680,6 +15750,19 @@ details.th summary .thchev{flex:0 0 auto;width:20px;height:20px;color:var(--teal
 details.th[open ]>summary .thchev{transform:rotate(180deg)}
 details.th[open ]>summary{background:var(--chip)}
 @media (prefers-reduced-motion: reduce){details.th summary .thchev{transition:none}}
+/* theory SECTION accordion (details.thsec): every section of a theory — on
+   the experiment entry screen and inside the catalog theory body — is a
+   tappable item with the same rotating chevron; opening one closes the
+   others (toggle listener), the open header is emphasised, and the chevron
+   colour comes from the theme variables so it reads in light AND dark. */
+details.thsec{border:1px solid var(--line);border-radius:10px;background:var(--surface2);margin:8px 0;overflow:hidden}
+details.thsec>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 14px;cursor:pointer;list-style:none;font-weight:700;font-size:.95rem;color:var(--teal-d)}
+details.thsec>summary::-webkit-details-marker{display:none}
+details.thsec>summary .thchev{flex:0 0 auto;width:20px;height:20px;color:var(--teal-d);transition:transform .25s ease}
+details.thsec[open ]>summary{background:var(--chip);box-shadow:inset 0 -1px 0 var(--line)}
+details.thsec[open ]>summary .thchev{transform:rotate(180deg)}
+details.thsec .thsecbody{padding:4px 14px 12px}
+@media (prefers-reduced-motion: reduce){details.thsec>summary .thchev{transition:none}}
 </style>
 <script>
 "use strict";
@@ -15738,11 +15821,17 @@ function friendsLoad(force){
   if(!friendsServer()){FRIENDS.list=[];FRIENDS.loaded=true;return Promise.resolve(FRIENDS.list);}
   if(FRIENDS.loaded&&!force)return Promise.resolve(FRIENDS.list);
   if(FRIENDS.loading&&!force)return FRIENDS.loading;
+  /* generation guard: a load that started BEFORE a mutation (add/remove)
+     must never land after it and clobber the fresher list with its stale
+     snapshot — only the newest load may write FRIENDS.list */
+  const gen=(FRIENDS.gen=(FRIENDS.gen||0)+1);
   const p=(async()=>{
     try{
       const r=await sbCall(SB.from("friends").select("friend_id,created_at").eq("user_id",SESSION.uid).order("created_at",{ascending:true}).limit(200));
       if(r&&r.error)throw r.error;
-      const ids=((r&&r.data)||[]).map(x=>x&&x.friend_id).filter(Boolean);
+      /* strictly MY friends rows — and never myself: even a stray self-row
+         on the server is excluded here, so my own entry can never render */
+      const ids=((r&&r.data)||[]).map(x=>x&&x.friend_id).filter(id=>!!id&&id!==SESSION.uid);
       const profs={};
       if(ids.length){
         /* profiles of MY friends only — the ids come from my own friends
@@ -15750,9 +15839,10 @@ function friendsLoad(force){
         const pr=await sbCall(SB.from("profiles").select("id,display_name,nickname,avatar_url,frame,role").in("id",ids));
         if(pr&&!pr.error&&Array.isArray(pr.data))pr.data.forEach(pf=>{profs[pf.id]=pf;});
       }
-      FRIENDS.list=ids.map(id=>{const pf=profs[id]||{};return {uid:id,name:((pf.nickname||"").trim())||((pf.display_name||"").trim())||T("طالب","Student"),nick:(pf.nickname||"").trim(),pic:pf.avatar_url||"",frame:(typeof frameResolve==="function")?frameResolve(pf.frame,pf.role||""):""};});
+      const fresh=ids.map(id=>{const pf=profs[id]||{};return {uid:id,name:((pf.nickname||"").trim())||((pf.display_name||"").trim())||T("طالب","Student"),nick:(pf.nickname||"").trim(),pic:pf.avatar_url||"",frame:(typeof frameResolve==="function")?frameResolve(pf.frame,pf.role||""):""};});
+      if(FRIENDS.gen===gen)FRIENDS.list=fresh;
     }catch(e){/* keep the list we already had — the screen shows its honest state */}
-    FRIENDS.loaded=true;FRIENDS.loading=null;
+    if(FRIENDS.gen===gen){FRIENDS.loaded=true;FRIENDS.loading=null;}
     return FRIENDS.list;
   })();
   FRIENDS.loading=p;
@@ -15779,7 +15869,10 @@ function renderFriends(){
 function renderFriendsList(){
   const box=document.getElementById("frList");if(!box)return;
   if(!FRIENDS.loaded){box.innerHTML=`<p class="small">${T("جارٍ تحميل أصدقائك…","Loading your friends…")}</p>`;return;}
-  const list=FRIENDS.list||[];
+  /* render-time self-guard: whatever the list holds, my own uid is never
+     rendered as my own friend */
+  const myUid=(typeof SESSION!=="undefined"&&SESSION&&SESSION.uid)||null;
+  const list=(FRIENDS.list||[]).filter(u=>u&&u.uid&&(!myUid||u.uid!==myUid));
   box.innerHTML=list.length?list.map(u=>`<div class="owrow">${(typeof anyAvatarHTML==="function")?anyAvatarHTML(u.name,u.pic||"",34,u.frame||""):""}<span class="grow"><b>${escHTML(u.name)}</b>${u.nick?` <span class="small">@${escHTML(u.nick)}</span>`:""}</span><button class="btn sm" data-frdel="${escHTML(u.uid)}">${T("حذف","Remove")}</button></div>`).join("")
     :`<p class="small">${T("لسه معندكش أصدقاء — شارك معرفك مع أصحابك، أو ضيف صديق بمعرفه من فوق.","No friends yet — share your ID with your friends, or add a friend by their ID above.")}</p>`;
   box.querySelectorAll("[data-frdel]").forEach(b=>{b.onclick=()=>friendsRemove(b.dataset.frdel);});
@@ -15929,10 +16022,15 @@ function jcRenderPreview(){
   const custom=c.type==="custom";
   const joined=(typeof czEnrolled==="function")&&czEnrolled(czKey(c));
   const mine=(typeof czMine==="function")&&czMine(c);
-  const byline=custom&&c.org?(T("تقديم:","Presented by:")+" "+escHTML(c.org)):(T("كورس من إعداد:","Course by:")+" "+escHTML(c.byName||""));
+  /* a course WITH an organization leads with it — the org is the prominent
+     identity of the course; the teacher stays as a secondary line. Only a
+     course with no org falls back to the teacher byline alone. */
+  const byline=c.org
+    ?`<p style="margin-top:4px"><b>🏛 ${escHTML(c.org)}</b></p><p class="small" style="margin-top:2px">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}</p>`
+    :`<p class="small" style="margin-top:4px">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}</p>`;
   pv.innerHTML=`<div style="border:1px solid var(--teal);border-radius:12px;padding:12px;background:var(--surface2)">
     <div class="row between"><b>${escHTML(c.title||"")}</b>${custom?`<span class="chip l1">${T("كورس متكامل","Integrated course")}</span>`:`<span class="chip l0">${AR((c.exps||[]).length)} ${T("تجربة","experiments")}</span>`}</div>
-    <p class="small" style="margin-top:4px">${byline}</p>
+    ${byline}
     ${c.desc?`<p class="small" style="margin-top:4px">${escHTML(c.desc)}</p>`:""}
     <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${c.passH?`<span class="chip l1">🔒 ${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}${joined?`<span class="chip l0">✓ ${T("منضم","Joined")}</span>`:mine?`<span class="chip l0">${T("ده كورسك","Your course")}</span>`:""}</div>
   </div>`;
@@ -15948,7 +16046,9 @@ function jcDoSearch(){
   if(!code){say(T("اكتب كود الكورس الأول.","Enter the course code first."));return;}
   if(typeof czEnsureCodes==="function")czEnsureCodes();
   const c=(typeof czByCode==="function")?czByCode(code):null;
-  if(!c){if(!/^IL-[A-Z0-9]{6}$/.test(code))say(T("صيغة الكود غلط — كود الانضمام بيبقى شكله IL-XXXXXX (يبدأ بـ IL- وبعده ٦ حروف وأرقام).","The code format is wrong — a join code looks like IL-XXXXXX (starting with IL- followed by 6 letters and digits)."));else say(T("الكود ده مش موجود — راجعه مع معلمك وحاول تاني.","That code was not found — check it with your teacher and try again."));return;}
+  /* course join codes are NOT invite codes: any string may be searched, and
+     a miss simply means the code was not found — no format claims, ever */
+  if(!c){say(T("الكود ده مش موجود — راجعه مع معلمك وحاول تاني.","That code was not found — check it with your teacher and try again."));return;}
   JC_FOUND=c;say("");jcRenderPreview();
 }
 (function wireCourseFind(){
@@ -15956,6 +16056,90 @@ function jcDoSearch(){
   const ce=document.getElementById("jcCode");
   if(ce)ce.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();jcDoSearch();}});
 })();
+
+/* ---------- THEORY SECTIONS AS ACCORDIONS (entry screen + catalog) ----------
+   theoryBlock is the ONE renderer behind every on-screen theory: the
+   catalog wraps it in details.th, and the EXPERIMENT ENTRY screen injects
+   it straight into #theoryBody. Its sections used to come out flat —
+   a .thlaw header div followed by its body — so on the entry screen the
+   whole theory was one long expanded page with plain bold titles and
+   nothing tappable. This wrapper regroups the SAME html (content, order
+   and formulas untouched) into details.thsec accordion items: each .thlaw
+   header becomes a summary carrying the rotating .thchev chevron, its body
+   follows inside, the first section starts open, and the document toggle
+   listener closes the sibling sections when one opens. The print/PDF path
+   (forPrint) bypasses this entirely and keeps the flat layout, and the PDF
+   stage builder opts out explicitly through window.__theoryBlockRaw. */
+const THSEC_CHEV='<svg class="thchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function theorySectionize(html){
+  if(!html||html.indexOf("thlaw")<0)return html;
+  const host=document.createElement("div");host.innerHTML=html;
+  const out=document.createElement("div");
+  let body=null,first=true;
+  Array.from(host.childNodes).forEach(node=>{
+    if(node.nodeType===1&&node.classList&&node.classList.contains("thlaw")){
+      const d=document.createElement("details");d.className="thsec";
+      if(first){d.setAttribute("open","");first=false;}
+      const sm=document.createElement("summary");
+      const sp=document.createElement("span");sp.innerHTML=node.innerHTML;
+      sm.appendChild(sp);
+      const tmp=document.createElement("div");tmp.innerHTML=THSEC_CHEV;
+      sm.appendChild(tmp.firstChild);
+      d.appendChild(sm);
+      body=document.createElement("div");body.className="thsecbody";
+      d.appendChild(body);
+      out.appendChild(d);
+    }else if(body){
+      body.appendChild(node);
+    }else{
+      out.appendChild(node);
+    }
+  });
+  return out.innerHTML;
+}
+if(typeof theoryBlock==="function"){
+  const _tbRawFix=theoryBlock;
+  window.__theoryBlockRaw=_tbRawFix;
+  theoryBlock=function(e,forPrint){
+    const h=_tbRawFix(e,forPrint);
+    if(forPrint)return h;
+    try{return theorySectionize(h);}catch(err){return h;}
+  };
+}
+
+/* ---------- TRANSIENT FORM STATE: cleared on sign-out and user switch ----------
+   Course search (field + error + preview), the add-a-friend form and the
+   friends list, and the store's gift selection are all per-user, per-moment
+   state — none of it may survive into the next account's session on the
+   same browser. Called from the sign-out branch of the showScreen wrapper
+   below and from sbEnterWithSession when a different user signs in. */
+function clearTransientForms(){
+  try{
+    const jc=document.getElementById("jcCode");if(jc)jc.value="";
+    const jp=document.getElementById("jcPass");if(jp)jp.value="";
+    const jm=document.getElementById("jcMsg");if(jm)jm.textContent="";
+    JC_FOUND=null;try{jcRenderPreview();}catch(e){}
+  }catch(e){}
+  try{
+    const fc=document.getElementById("frCode");if(fc)fc.value="";
+    const fm=document.getElementById("frMsg");if(fm)fm.textContent="";
+    const fo=document.getElementById("frOk");if(fo)fo.textContent="";
+    FRIENDS.list=[];FRIENDS.loaded=false;FRIENDS.loading=null;FRIENDS.gen=(FRIENDS.gen||0)+1;
+    const fl=document.getElementById("frList");if(fl)fl.innerHTML="";
+    const co=document.getElementById("frMyCode");if(co)co.textContent="";
+  }catch(e){}
+  try{
+    if(typeof STORE!=="undefined"&&STORE){STORE.giftUid=null;STORE.giftName="";STORE.giftBundle="gold";STORE.msg="";STORE.confirm=null;}
+    if(typeof renderStoreGiftUsers==="function")renderStoreGiftUsers();
+    if(typeof renderStoreConfirm==="function")renderStoreConfirm();
+  }catch(e){}
+}
+window.__clearTransientForms=clearTransientForms;
+const _ssFixForms=showScreen;
+showScreen=function(id){
+  _ssFixForms(id);
+  if(id==="scr-login"){try{clearTransientForms();}catch(e){}}
+};
 try{renderHub();}catch(e){}
 try{applyLang(LANG);}catch(e){}
 </script>
