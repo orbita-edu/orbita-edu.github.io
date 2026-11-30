@@ -8669,6 +8669,9 @@ async function owGiftDoGrant(){
   try{
     const r=await sbCall(SB.rpc("owner_grant_gems",{p_user:uid,p_amount:amt}));
     if(r&&r.error)throw new Error(r.error.message||String(r.error));
+    /* a self-grant lands in the owner's own balance — mirror it locally
+       at once so the store and the gem chips show it without a re-login */
+    if(typeof SESSION!=="undefined"&&SESSION&&uid===SESSION.uid){S.gems=(S.gems||0)+amt;try{refreshGemUI();}catch(e){}}
     OW_GIFT.confirm=false;OW_GIFT.amt="";
     const inp=document.getElementById("owGiftAmt");if(inp)inp.value="";
     if(typeof toast==="function")toast(T("تم منح "+AR(amt)+" جوهرة لـ "+name+" بنجاح","Granted "+AR(amt)+" gems to "+name+" successfully"));
@@ -14071,8 +14074,37 @@ function storeToast(msg){
   }catch(e){}
 }
 /* ---------- store rendering ---------- */
-const STORE={confirm:null,busy:false,msg:"",giftBundle:"gold",giftUid:null,giftName:"",giftQ:"",users:null};
+const STORE={confirm:null,busy:false,msg:"",giftBundle:"gold",giftUid:null,giftName:"",giftQ:"",users:null,_syncP:null};
 function storeServer(){return (typeof sbServerSession==="function")&&sbServerSession();}
+/* ---------- store balance sync ----------
+   S.gems is loaded once at sign-in; a server-side change mid-session
+   (an owner grant, a tier-up landing while the user is online) used to
+   leave the store working on a stale balance, and the client-side
+   pre-check blocked purchases the server would have honoured — the
+   purchase never even reached the server. storeSyncGems re-reads the
+   user's OWN gems_ledger rows and adopts their sum, the same source
+   sign-in hydration uses. On any failure S.gems is left untouched and
+   the sync stays silent. The in-flight promise lives on STORE._syncP
+   so callers (storeAskConfirm) can await the fresh balance first. */
+function storeSyncGems(){
+  if(STORE._syncP)return STORE._syncP;
+  if(!storeServer())return Promise.resolve();
+  const uid=SESSION.uid;
+  const p=(async()=>{
+    try{
+      const rows=await sbReadRows(()=>SB.from("gems_ledger").select("amount").eq("user_id",uid).limit(4000));
+      if(rows){
+        S.gems=rows.reduce((s,r)=>s+((r&&r.amount)||0),0);
+        try{refreshGemUI();}catch(e){}
+        const bal=document.getElementById("storeGemBal");
+        if(bal)bal.textContent=AR(S.gems||0);
+      }
+    }catch(e){}
+    if(STORE._syncP===p)STORE._syncP=null;
+  })();
+  STORE._syncP=p;
+  return p;
+}
 function storeAvatarInner(px){
   const p=(typeof profOf==="function")?profOf():null;
   if(p&&p.pic)return `<img class="avatar" style="width:${px}px;height:${px}px" src="${p.pic}" alt="">`;
@@ -14174,8 +14206,12 @@ function storeItemPrice(item){
   if(item.indexOf("bundle:")===0){const b=STORE_BUNDLES.find(x=>"bundle:"+x.k===item);return b?b.price:0;}
   const e=STORE_ESSENTIALS.find(x=>x.item===item);return e?e.price:0;
 }
-function storeAskConfirm(item,target,targetName){
+async function storeAskConfirm(item,target,targetName){
   if(STORE.busy)return; /* a purchase is in flight — never stack a second one */
+  /* if a balance sync is in flight (started when the store screen was
+     entered), wait for it so the pre-check below judges the server-true
+     balance, not the sign-in snapshot */
+  if(STORE._syncP){try{await STORE._syncP;}catch(e){}}
   /* CLIENT-SIDE BALANCE PRE-CHECK: if the live balance (S.gems) is below
      the price, answer immediately — inline in the store and as a toast —
      and never open the confirmation or call buy_item. The server-side
@@ -14233,6 +14269,9 @@ async function storeDoBuy(){
     const r=await sbCall(SB.rpc("buy_item",{p_item:c.item,p_target:c.target||null}));
     if(r&&r.error)throw new Error(r.error.message||String(r.error));
     if(r&&typeof r.data==="number")S.gems=r.data;
+    /* buy_item returns a TABLE, so r.data is an array of one row
+       {item, price, new_balance} — adopt the server's new balance at once */
+    if(r&&Array.isArray(r.data)&&r.data.length&&typeof r.data[0].new_balance==="number")S.gems=r.data[0].new_balance;
     STORE.confirm=null;
     if(!c.target&&c.item.indexOf("bundle:")===0){
       /* a bought bundle auto-wears its first frame (the server sets
@@ -14252,6 +14291,7 @@ async function storeDoBuy(){
       storeToast(STORE.msg);
     }
     refreshGemUI();
+    await storeSyncGems();
     await storeRefreshPurchases();
   }catch(e){
     /* backstop: the balance changed between the pre-check and the server
@@ -14348,7 +14388,7 @@ function storeDailyExtraUI(){
 const _rhStore=renderHome;
 renderHome=function(){_rhStore();try{storeDailyExtraUI();}catch(e){}};
 const _ssStore=showScreen;
-showScreen=function(id){_ssStore(id);if(id==="scr-settings"){try{renderStore();}catch(e){}try{renderVault();}catch(e){}}};
+showScreen=function(id){_ssStore(id);if(id==="scr-settings"){try{storeSyncGems();}catch(e){}try{renderStore();}catch(e){}try{renderVault();}catch(e){}}};
 const _alStore=applyLang;
 applyLang=function(l){_alStore(l);try{renderStore();}catch(e){}try{renderVault();}catch(e){}try{syncTitleChips();}catch(e){}};
 const _raStore=renderAll;
