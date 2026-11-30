@@ -1524,7 +1524,7 @@ html[dir="ltr"] .sc-ribbon{transform:rotate(45deg)}
         <h2 style="margin:0" id="jcH">البحث عن كورس</h2>
         <p class="small" style="margin-top:6px" id="jcDesc">اكتب كود الكورس اللي اداهولك معلمك واضغط «بحث» — هيظهر لك الكورس ببياناته الأول، وبعدين تنضم له من نفس المكان.</p>
         <label class="fldlbl" for="jcCode" id="jcCodeLbl">كود الكورس</label>
-        <div class="row" style="gap:8px"><input class="fld grow" id="jcCode" type="text" dir="ltr" maxlength="12" placeholder="IL-XXXXXX" autocomplete="off"><button class="btn primary" id="jcSearch" type="button" data-i18n="jc_search">بحث</button></div>
+        <div class="row" style="gap:8px"><input class="fld grow" id="jcCode" type="text" dir="ltr" maxlength="12" placeholder="اكتب كود الكورس" autocomplete="off"><button class="btn primary" id="jcSearch" type="button" data-i18n="jc_search">بحث</button></div>
         <div id="jcPreview" style="margin-top:10px"></div>
         <div id="jcPassWrap" style="display:none">
           <label class="fldlbl" for="jcPass" id="jcPassLbl">كلمة سر الكورس (لو الكورس مقفول)</label>
@@ -2333,7 +2333,11 @@ function checkLoginStreak(){
   if(typeof SESSION==="undefined"||!SESSION)return;
   if(SESSION.mode!=="user"&&SESSION.mode!=="owner")return; /* guests excluded entirely: no claims, no saving */
   const today=localDayNum();
-  if(_streakClaimBusy||_streakClaimedDays.has(today)){renderStreakCard();return;}
+  /* the in-memory claimed guard is ACCOUNT-SCOPED: the key carries the
+     current account's id, so one account's claim in this page lifetime can
+     never block a different account that signs in later on the same page */
+  const _claimKey=(SESSION.uid||SESSION.email||"")+"@"+today;
+  if(_streakClaimBusy||_streakClaimedDays.has(_claimKey)){renderStreakCard();return;}
   if(typeof window!=="undefined"&&window.__sbStreakBlocked){renderStreakCard();return;}
   /* STREAK SHIELD (store item): when the run would reset because EXACTLY ONE
      calendar day was missed (last attended = today-2) and the user holds a
@@ -2372,7 +2376,7 @@ function checkLoginStreak(){
      marked day counts as already claimed there too. The marker holds a day
      number: it can only ever mark its own day, never block a later day. */
   try{const mkId=SESSION.uid||SESSION.email;if(mkId)localStorage.setItem("il_streak_claim_"+mkId,String(today));}catch(e){}
-  _streakClaimBusy=true;_streakClaimedDays.add(today);
+  _streakClaimBusy=true;_streakClaimedDays.add(_claimKey);
   try{
   S.streak={last:today,count:adv.count};
   if(adv.xp)gainXP(adv.xp,"streak");
@@ -10238,6 +10242,7 @@ async function sbEnterWithSession(session){
     try{SB_GIFT_NOTIF_DONE=false;}catch(e){}
     try{SB_PCODE_DONE=false;SB_PCODE_ON_SERVER=false;SB_PCODE_META_DONE=false;}catch(e){}
     try{SB_INV_CODES=null;SB_INV_ROWS=null;SB_INV_FETCH_AT=0;}catch(e){}
+    try{_streakClaimedDays.clear();}catch(e){}
     try{if(typeof window.__clearTransientForms==="function")window.__clearTransientForms();}catch(e){}
   }
   window.__ilLastUid=uid;
@@ -10379,6 +10384,31 @@ async function sbEnterWithSession(session){
      internals and of every profile-decoration step (its own guards —
      claimed-day set, hydration-block flag — keep it exactly-once) */
   try{checkLoginStreak();}catch(e){}
+  /* STREAK WATCHDOG (defense in depth): ONE non-blocking timer per entry —
+     never awaited, never delays entry. If the claim above was silently
+     skipped for any reason, rescue it once, ~9 s later, but ONLY while
+     this same account is still signed in (registered modes only, never
+     guests) and ONLY when today's claim demonstrably has not run for
+     this account: the per-account claim key is absent, the hydrated
+     streak state does not already end today, and no streak-shield bridge
+     for today is in flight. checkLoginStreak is idempotent through its
+     own guards (per-account key, durable per-uid marker, ledger-derived
+     state), so this can never double-claim — it only rescues a skip. */
+  try{
+    const wdUid=uid;
+    setTimeout(()=>{
+      try{
+        if(typeof SESSION==="undefined"||!SESSION||SESSION.uid!==wdUid)return;
+        if(SESSION.mode!=="user"&&SESSION.mode!=="owner")return;
+        const wdToday=localDayNum();
+        const wdKey=(SESSION.uid||SESSION.email||"")+"@"+wdToday;
+        if(_streakClaimedDays.has(wdKey))return;
+        if(S.streak&&S.streak.last===wdToday)return;
+        if(window.__shieldTryDay===wdToday)return;
+        checkLoginStreak();
+      }catch(e){}
+    },9000);
+  }catch(e){}
   /* gift inbox: unread owner-gift notifications, shown once each — fully
      silent on any failure, and never for guests (this path is registered
      server sessions only) */
@@ -11551,6 +11581,7 @@ function czZone(){
   set("jcH",T("البحث عن كورس","Find a course"));
   set("jcDesc",T("اكتب كود الكورس اللي اداهولك معلمك واضغط «بحث» — هيظهر لك الكورس ببياناته الأول (العنوان والمنظمة والوصف)، ولو مقفول بكلمة سر هتظهر خانته عشان تكتبها وتنضم.","Enter the course code your teacher gave you and press Search — the course first appears with its details (title, organization and description), and if it is password-locked its field appears so you can enter it and join."));
   set("jcCodeLbl",T("كود الكورس","Course code"));
+  const jcPh=document.getElementById("jcCode");if(jcPh)jcPh.placeholder=T("اكتب كود الكورس","Enter the course code");
   set("jcPassLbl",T("كلمة سر الكورس (لو الكورس مقفول)","Course password (if the course is locked)"));
   set("jcJoin",T("انضم للكورس","Join the course"));
   const list=document.getElementById("homeCourses");
