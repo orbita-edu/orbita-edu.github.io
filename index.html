@@ -5490,7 +5490,7 @@ const FIG={
 55:{x:"θ",y:"Δλ",fn:t=>(1-Math.cos(t*Math.PI))/2,cap:"انزياح كومبتون Δλ = (h/mₑc)(1 − cosθ): صفر في التشتت الأمامي، ويساوي 2.43 pm عند 90°، ويتضاعف عند الارتداد الكامل.",capEn:"Compton shift Δλ = (h/mₑc)(1 − cosθ): zero in forward scattering, 2.43 pm at 90°, and double in full backscattering."},
 57:{x:"x",y:"h",fn:t=>(t>.44&&t<.56)?.85:.14,cap:"خط مسح STM فوق ذرة واحدة: بروز بارتفاع 1–3 أنجستروم فقط، وتيار النفق الأسي يجعل هذا البروز الصغير قابلًا للرسم بدقة.",capEn:"STM line scan over a single atom: a bump only 1–3 Å high, yet the exponential tunnelling current makes it precisely mappable."},
 58:{x:"λ",y:"A",fn:t=>Math.exp(-Math.pow((t-.42)/.13,2)),cap:"رنين البلازمون السطحي لجسيمات ذهب ~20 نانومتر يمتص الأخضر بقوة، فيظهر المحلول بالأحمر الياقوتي المتمم.",capEn:"Surface plasmon resonance of ~20 nm gold particles absorbs green strongly, so the solution appears in the complementary ruby red."},
-59:{x:"p",y:"r",fn:t=>Math.pow(t,.85),cap:"نصف قطر انحناء الجسيم في مجال مغناطيسي: r = p/(qB) — زخم أعلى يعني مسارًا أقرب للاستقامة ومسرّعًا أكبر.",capEn:"Radius of curvature in a magnetic field: r = p/(qB) — higher momentum means a straighter path and a larger accelerator."},
+59:{x:"p",y:"r",fn:t=>t,cap:"نصف قطر انحناء الجسيم في مجال مغناطيسي: r = p/(qB) — زخم أعلى يعني مسارًا أقرب للاستقامة ومسرّعًا أكبر.",capEn:"Radius of curvature in a magnetic field: r = p/(qB) — higher momentum means a straighter path and a larger accelerator."},
 6:{kind:"bars",items:[["خشب 0.5",.5],["بلاستيك 0.8",.8],["ثلج 0.92",.92]],cap:"نسبة الغمر عند الطفو = كثافة الجسم ÷ كثافة الماء بالضبط (أرخميدس): الخشب نصفه غارق، والثلج 92٪ منه تحت السطح — وده سر الجبال الجليدية.",capEn:"The submerged fraction when floating equals body density ÷ water density exactly (Archimedes): wood sits half-submerged, ice 92% below the surface — the secret of icebergs."},
 7:{x:"r",y:"h",fn:t=>Math.min(1,.18/(.18+t)),cap:"الارتفاع الشعري h = 2γ·cosθ/(ρgr) يتناسب عكسيًا مع نصف قطر الأنبوبة: أنبوبة أرفع بعشر مرات تعني ماءً أعلى بعشر مرات.",capEn:"Capillary rise h = 2γ·cosθ/(ρgr) is inversely proportional to the tube radius: a ten-times thinner tube lifts the water ten times higher."},
 12:{kind:"sp",cap:"التوالي: المصباحان في مسار واحد — نفس التيار يمر فيهما، والجهد يتوزع، والمقاومة المكافئة R₁+R₂. التوازي: كل مصباح على فرع مستقل بجهد البطارية كاملًا، والتيار يتوزع، والمكافئة أصغر من أصغر مقاومة.",capEn:"Series: both lamps on one single path — the same current passes through both, the voltage is shared, and the equivalent resistance is R₁+R₂. Parallel: each lamp on its own branch with the full battery voltage, the current splits, and the equivalent is smaller than the smallest resistance."},
@@ -5522,7 +5522,7 @@ function figSVG(n){
   const L=s=>LANG==="en"?String(s).replace("حديد","Iron").replace("ألومنيوم","Aluminium").replace("ماء","Water").replace("ألفا","Alpha").replace("بيتا","Beta").replace("جاما","Gamma").replace("ملف","inductor").replace("مكثف","capacitor").replace("شدة الضوء","Light intensity").replace("خط العرض","Latitude").replace("المعدل","Rate").replace("زاوية الميل","Dip angle").replace("نسبة الغارق","Submerged fraction").replace("سخان 2000W × ساعة","Heater 2000W × 1 hour").replace("لمبة 100W × 10 ساعات","Lamp 100W × 10 hours").replace("سجادة خشنة","Rough carpet").replace("خشب","Wood").replace("بلاستيك","Plastic").replace("ثلج","Ice").replace("تلج","Ice").replace("داخل","In").replace("فرع ١","Branch 1").replace("فرع ٢","Branch 2").replace("العدّ ١","Count 1").replace("العدّ ٢","Count 2").replace("العدّ ٣","Count 3").replace("العدّ ٤","Count 4").replace("ليزر","Laser").replace("مصباح","Lamp").replace("سمك الغشاء","Film thickness").replace("I المنعكسة","Reflected I").replace("٪ الغارق","% submerged").replace("ρ/ρماء","ρ/ρwater").replace("المسافة","Distance").replace("نصف قطر البقعة","Spot radius").replace("الانحراف","Deflection"):s;
   const W=330,H=196,x0=38,x1=316,y0=16,y1=158;
   const X=t=>x0+(x1-x0)*t,Y=v=>y1-(y1-y0)*Math.max(0,Math.min(1,v));
-  let inner=`<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="var(--muted)" stroke-width="1.4"/><line x1="${x0}" y1="${y1}" x2="${x0}" y2="${y0}" stroke="var(--muted)" stroke-width="1.4"/>`;
+  let inner=(f.kind==="sp"||f.kind==="logic")?"":`<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="var(--muted)" stroke-width="1.4"/><line x1="${x0}" y1="${y1}" x2="${x0}" y2="${y0}" stroke="var(--muted)" stroke-width="1.4"/>`;
   if(f.kind==="bars"){
     const bw=(x1-x0)/f.items.length;
     f.items.forEach((it,i)=>{const bx=x0+i*bw+bw*.22,bwid=bw*.56,by=Y(it[1]);
@@ -5550,7 +5550,7 @@ function figSVG(n){
     inner+=lamp(86,44)+lamp(142,92);
     inner+=`<text x="86" y="66" font-size="9.5" fill="${mut}" text-anchor="middle">R₁</text><text x="126" y="86" font-size="9.5" fill="${mut}" text-anchor="middle">R₂</text>`;
     inner+=`<text x="86" y="166" font-size="10" fill="${ink}" text-anchor="middle">${en?"Same current I everywhere":"نفس التيار I في الكل"}</text>`;
-    inner+=`<text x="86" y="180" font-size="10" fill="${ink}" text-anchor="middle">R = R₁ + R₂</text>`;
+    inner+=`<text x="86" y="180" font-size="10" fill="${ink}" text-anchor="middle" style="direction:ltr;unicode-bidi:isolate">R = R₁ + R₂</text>`;
     /* PARALLEL (right): battery feeding two independent branches */
     inner+=`<text x="248" y="14" font-size="11.5" font-weight="700" fill="${red}" text-anchor="middle">${en?"Parallel — branches":"التوازي — فروع مستقلة"}</text>`;
     inner+=`<path d="M186,44 L310,44 M186,140 L310,140 M186,44 L186,140" fill="none" stroke="${ink}" stroke-width="1.8"/>`;
@@ -5559,7 +5559,7 @@ function figSVG(n){
     inner+=lamp(232,92)+lamp(282,92);
     inner+=`<text x="232" y="122" font-size="9.5" fill="${mut}" text-anchor="middle">R₁</text><text x="282" y="122" font-size="9.5" fill="${mut}" text-anchor="middle">R₂</text>`;
     inner+=`<text x="248" y="166" font-size="10" fill="${ink}" text-anchor="middle">${en?"Full voltage V on each branch":"جهد البطارية كاملًا على كل فرع"}</text>`;
-    inner+=`<text x="248" y="180" font-size="10" fill="${ink}" text-anchor="middle">1/R = 1/R₁ + 1/R₂</text>`;
+    inner+=`<text x="248" y="180" font-size="10" fill="${ink}" text-anchor="middle" style="direction:ltr;unicode-bidi:isolate">1/R = 1/R₁ + 1/R₂</text>`;
   }else if(f.kind==="logic"){
     const ink="var(--ink)",mut="var(--muted)",teal="var(--teal)";
     const rows=[["0","0","0","0","0"],["0","1","0","1","1"],["1","0","0","1","1"],["1","1","1","1","0"]];
@@ -5577,10 +5577,10 @@ function figSVG(n){
     if(f.fn2){let d2="";for(let i=0;i<=72;i++){const t=i/72;d2+=(i?"L":"M")+X(t).toFixed(1)+" "+Y(f.fn2(t)).toFixed(1);}inner+=`<path d="${d2}" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-dasharray="6 4"/>`;}
     if(f.hline)inner+=`<line x1="${x0}" y1="${Y(f.hline)}" x2="${x1}" y2="${Y(f.hline)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 4"/>`;
     if(f.vline)inner+=`<line x1="${X(f.vline)}" y1="${y0}" x2="${X(f.vline)}" y2="${y1}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 4"/>`;
-    if(f.x)inner+=`<text x="${x1}" y="${y1+16}" font-size="10.5" fill="var(--muted)" text-anchor="end">${L(f.x)}</text>`;
+    if(f.x)inner+=`<text x="${x1}" y="${y1+16}" font-size="10.5" fill="var(--muted)" text-anchor="end" style="direction:ltr">${L(f.x)}</text>`;
     if(f.y)inner+=`<text x="${x0-4}" y="${y0+2}" font-size="10.5" fill="var(--muted)" text-anchor="end">${L(f.y)}</text>`;
-    if(f.l1)inner+=`<text x="${x1-4}" y="${y0+12}" font-size="10" fill="var(--teal)" text-anchor="end">${L(f.l1)}</text>`;
-    if(f.l2)inner+=`<text x="${x1-4}" y="${y0+26}" font-size="10" fill="var(--amber)" text-anchor="end">${L(f.l2)}</text>`;
+    if(f.l1)inner+=`<text x="${x1-4}" y="${y0+12}" font-size="10" fill="var(--teal)" text-anchor="end" style="direction:ltr">${L(f.l1)}</text>`;
+    if(f.l2)inner+=`<text x="${x1-4}" y="${y0+26}" font-size="10" fill="var(--amber)" text-anchor="end" style="direction:ltr">${L(f.l2)}</text>`;
   }
   return `<figure class="thfig"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${LANG==="en"?"Illustrative chart":"رسم بياني توضيحي"}">${inner}</svg><figcaption>${LANG==="en"?(f.capEn||f.cap):f.cap}</figcaption></figure>`;
 }
