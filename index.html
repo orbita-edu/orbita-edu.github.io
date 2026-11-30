@@ -5677,7 +5677,18 @@ function nbspParens(run){
 }
 function fmtHTML(h){
   if(typeof h!=="string")return h||"";
-  return h.split(/(<[^>]*>)/).map((seg,i)=>i%2===1?seg:fmtP(seg)).join("");
+  const fmtSeg=s=>s.split(/(<[^>]*>)/).map((seg,i)=>i%2===1?seg:fmtP(seg)).join("");
+  let out="",rest=h;
+  const re=/<svg\b[^>]*>[\s\S]*?<\/svg\s*>/i;
+  let m;
+  while((m=re.exec(rest))!==null){
+    out+=fmtSeg(rest.slice(0,m.index))+m[0];
+    rest=rest.slice(m.index+m[0].length);
+  }
+  const open=rest.search(/<svg\b/i);
+  if(open>=0)out+=fmtSeg(rest.slice(0,open))+rest.slice(open);
+  else out+=fmtSeg(rest);
+  return out;
 }
 function theoryBlock(e,forPrint){
   const th=THEORY[e.n];if(!th)return "";
