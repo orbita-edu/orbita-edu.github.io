@@ -10612,7 +10612,12 @@ let SB_BOARD_RPC={};
 const _rbSb=renderBoard;
 renderBoard=function(){
   _rbSb();
-  if(sbServerSession())sbPaintBoard();
+  /* guests see the real board too: get_leaderboard is a security-definer RPC
+     callable with the anon key, so sbPaintBoard runs in guest mode as well.
+     It still falls back to the local rendering above whenever the RPC fails
+     or times out, and a guest's uid matches no server row, so no guest is
+     ever highlighted or injected as a board row. */
+  sbPaintBoard();
 };
 function sbAvatarFor(p,px){
   const frame=(typeof frameResolve==="function")?frameResolve(p&&p.frame,p&&p.role):"";
@@ -10655,16 +10660,22 @@ async function sbPaintBoard(){
   if(!document.getElementById("weekBoard"))return;
   const since=rankPeriod==="all"?0:(rankPeriod==="week"?weekStartMs():monthStartMs());
   const mine=rankPeriod==="all"?S.xp:xpEarnedSince(since);
-  const rows=safeMap(data,r=>{
+  let rows=safeMap(data,r=>{
     const me=r.user_id===SESSION.uid;
     const nm=((r.nickname||"").trim())||((r.display_name||"").trim());
     const name=nm||(me?displayName():T("طالب","Student"));
     return {uid:r.user_id,name:name,xp:+(r.xp||0),me:me,prof:r};
   });
+  /* period boards list only players who actually earned in the period: the
+     RPC returns one row per registered user, so on a fresh week/month every
+     user would otherwise appear at 0 XP — a podium of zeros. The all-time
+     board keeps all rows. (The footer earnings line below is computed from
+     `mine` separately and is unaffected.) */
+  if(period!=="all")rows=rows.filter(r=>r.xp>0);
   /* the signed-in player appears at their true rank by XP even when the RPC
      has no row for them in this period yet — but only with real earnings:
      a zero standing is not a board row, and an empty board stays honest */
-  if(mine>0&&!rows.some(r=>r.me))rows.push({uid:SESSION.uid,name:displayName(),xp:mine,me:true,prof:null});
+  if(sbServerSession()&&mine>0&&!rows.some(r=>r.me))rows.push({uid:SESSION.uid,name:displayName(),xp:mine,me:true,prof:null});
   rows.sort((a,b)=>b.xp-a.xp);
   const medalC=["#d9a521","#9aa7ad","#b0793f"],medalN=["1","2","3"];
   const av=r=>r.me?((typeof avatarHTML==="function")?avatarHTML(26):""):sbAvatarFor(r.prof,26);
