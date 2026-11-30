@@ -11278,9 +11278,21 @@ showScreen=function(id){
      — the break goes BEFORE it; only a block taller than a whole page is
      sliced internally, at the page limit, as a last resort. A page also
      never ENDS on a heading (h2/h3/.thlaw): such a heading moves to the
-     next page with the block it introduces. */
+     next page with the block it introduces.
+     PARAGRAPH SPLITTING: one refinement on top of that — when a PLAIN TEXT
+     block (a <p> or a ul/ol list container of text — never .formula,
+     .thfig/.thimg, table.tt, headings or .thlaw) does not fit in the
+     current page's remaining space, it MAY be split at a whole-line
+     boundary so the page is filled instead of ending with a large white
+     gap. The cut is snapped to the block's top + k whole line heights
+     (line height read from the staged computed style), so it always lands
+     in the gap between two text lines, never through glyphs. Widow/orphan
+     control: a split is allowed only when at least 3 lines stay on the
+     current page AND at least 3 lines move to the next; otherwise the
+     whole block is pushed, exactly as before. */
   const PDF_BLOCK_SEL="h1,h2,h3,p,.formula,.thfig,.thimg,table.tt,.thlaw,ul,ol,figure,blockquote";
   const PDF_HEAD_SEL="h2,h3,.thlaw";
+  const PDF_KEEP_SEL=".formula,.thfig,.thimg,table.tt,.thlaw";
   function pdfBlocks(sec){
     const sr=sec.getBoundingClientRect(),out=[];
     const els=Array.from(sec.querySelectorAll(PDF_BLOCK_SEL)).filter(el=>{
@@ -11292,24 +11304,75 @@ showScreen=function(id){
     });
     els.forEach(el=>{
       const r=el.getBoundingClientRect();
-      out.push({top:r.top-sr.top,bottom:r.bottom-sr.top,head:!!(el.matches&&el.matches(PDF_HEAD_SEL))});
+      /* splittable = plain text only: a <p> or a list container of text,
+         excluding every keep-together class and every heading; its line
+         height comes from the staged computed style (DOM px here, later
+         converted with the same ratio as the block offsets) */
+      const tag=el.tagName;
+      const text=(tag==="P"||tag==="UL"||tag==="OL")&&!(el.matches&&el.matches(PDF_KEEP_SEL))&&!(el.matches&&el.matches(PDF_HEAD_SEL));
+      let lineH=0;
+      if(text){
+        try{
+          const cs=getComputedStyle(el);
+          lineH=parseFloat(cs.lineHeight);
+          if(!(lineH>0))lineH=parseFloat(cs.fontSize)*1.2;
+        }catch(e){}
+      }
+      out.push({top:r.top-sr.top,bottom:r.bottom-sr.top,head:!!(el.matches&&el.matches(PDF_HEAD_SEL)),text:!!text,lineH:(lineH>0?lineH:0)});
     });
     out.sort((a,b)=>a.top-b.top);
     return out;
   }
   /* greedy packing over block boundaries → array of {y,h} canvas-pixel
      slices that tile [0,totalPx] exactly. Pure function of
-     (blocks,totalPx,pagePx) — blocks carry canvas-pixel {top,bottom,head} —
-     so it can be reasoned about and tested on its own. Invariants: every
-     slice boundary either is 0/totalPx, a block's top edge, or (only for a
+     (blocks,totalPx,pagePx) — blocks carry canvas-pixel
+     {top,bottom,head,text,lineH} — so it can be reasoned about and tested
+     on its own. Invariants: every slice boundary either is 0/totalPx, a
+     block's top edge, a whole-line offset inside a splittable plain-text
+     block (paragraph splitting, widow/orphan-guarded), or (only for a
      block taller than a whole page) a page-limit cut inside that block; a
      page never ENDS on a heading block when the next block starts a new
-     page (trailing headings are pulled forward with their content). */
+     page (trailing headings are pulled forward with their content).
+     `cont` tracks, per block index, how much of that block an earlier
+     paragraph split already placed on previous pages: the block's
+     effective top for fit tests is then its continuation point, so a
+     split block is never re-split from its original top. */
   function planPages(blocks,totalPx,pagePx){
-    const cuts=[0];let pageStart=0,i=0;
+    const cuts=[0];let pageStart=0,i=0;const cont={};
     while(i<blocks.length){
-      const b=blocks[i],bh=b.bottom-b.top;
+      const b=blocks[i],bh=b.bottom-b.top,effTop=(cont[i]!=null?cont[i]:b.top);
       if(bh>pagePx){
+        /* a single PLAIN-TEXT block taller than a full page is still
+           split only at whole-line boundaries: fill the current page
+           first when the widow/orphan rule allows, then slice the rest
+           one page of whole lines at a time, keeping at least 3 lines
+           for the final piece */
+        if(b.text&&b.lineH>0){
+          const lh=b.lineH;
+          if(effTop>pageStart){
+            const totalLines=Math.max(1,Math.round((b.bottom-effTop)/lh));
+            const fitLines=Math.floor((pageStart+pagePx-effTop)/lh);
+            if(fitLines>=3&&(totalLines-fitLines)>=3){
+              const splitCut=effTop+fitLines*lh;
+              if(splitCut>pageStart&&splitCut<b.bottom){cuts.push(splitCut);pageStart=splitCut;cont[i]=splitCut;continue;}
+            }
+            let cut=b.top,j=i-1;
+            while(j>=0&&blocks[j].head&&blocks[j].top>pageStart){cut=blocks[j].top;j--;}
+            if(cut>pageStart&&cut<b.top){cuts.push(cut);pageStart=cut;}
+            if(b.top>pageStart){cuts.push(b.top);pageStart=b.top;}
+          }
+          let pos=(cont[i]!=null?cont[i]:b.top);
+          while(b.bottom-pos>pagePx){
+            let n=Math.floor(pagePx/lh);
+            const leftAfter=Math.round((b.bottom-pos-n*lh)/lh);
+            if(leftAfter>0&&leftAfter<3)n-=(3-leftAfter);
+            if(n<1)break;
+            pos+=n*lh;
+            if(pos>=b.bottom)break;
+            cuts.push(pos);pageStart=pos;
+          }
+          i++;continue;
+        }
         /* a single block taller than a full page: close the current page
            before it — pulling trailing headings forward first, exactly as
            for a fitting block — then slice the block itself at page
@@ -11326,9 +11389,30 @@ showScreen=function(id){
         i++;continue;
       }
       if(b.bottom-pageStart<=pagePx){i++;continue;}
-      /* the block does not fit in the rest of this page: break BEFORE it,
-         pulling any trailing heading blocks of the current page forward
-         so no page ends on a stranded heading */
+      /* PARAGRAPH SPLIT: a plain-text block that starts on this page but
+         does not fit whole may be split at a whole-line boundary: place
+         as many whole lines as fit in the remaining space and continue
+         the block on the next page. Allowed only with at least 3 lines
+         staying AND at least 3 lines moving (widow/orphan control);
+         the cut snaps to effTop + k*lineH, so it lands in the line gap
+         between text lines, never through glyphs or inside a line. */
+      if(b.text&&b.lineH>0&&effTop>=pageStart){
+        const lh=b.lineH;
+        const totalLines=Math.max(1,Math.round((b.bottom-effTop)/lh));
+        const fitLines=Math.floor((pageStart+pagePx-effTop)/lh);
+        if(fitLines>=3&&(totalLines-fitLines)>=3){
+          const splitCut=effTop+fitLines*lh;
+          if(splitCut>pageStart&&splitCut<b.bottom){
+            cuts.push(splitCut);pageStart=splitCut;cont[i]=splitCut;
+            /* i is NOT advanced: the block's remainder is re-tested
+               against the fresh page from its continuation point */
+            continue;
+          }
+        }
+      }
+      /* the block does not fit in the rest of this page (and may not be
+         split): break BEFORE it, pulling any trailing heading blocks of
+         the current page forward so no page ends on a stranded heading */
       let cut=b.top,j=i-1;
       while(j>=0&&blocks[j].head&&blocks[j].top>pageStart){cut=blocks[j].top;j--;}
       if(cut<=pageStart)cut=b.top;
@@ -11417,17 +11501,25 @@ showScreen=function(id){
            to the section), then capture once and convert with the ratio */
         const domBlocks=isCover?[]:pdfBlocks(secs[i]);
         const domH=secs[i].offsetHeight||1;
-        const canvas=await html2canvas(secs[i],{scale:2,backgroundColor:"#ffffff",useCORS:true,logging:false});
+        /* CAPTURE RESOLUTION: a single-experiment file keeps the full
+           scale 2 / JPEG 0.96 quality; a multi-section file (the whole
+           theory, dozens of sections) captures at scale 1.5 / JPEG 0.92 —
+           a large speed win for a difference that is not noticeable when
+           reading. The page footer is stamped later in PDF (mm) space,
+           not canvas space, so it is unaffected by the capture scale. */
+        const capScale=list.length>1?1.5:2;
+        const jpegQ=list.length>1?0.92:0.96;
+        const canvas=await html2canvas(secs[i],{scale:capScale,backgroundColor:"#ffffff",useCORS:true,logging:false});
         const pagePx=Math.max(200,Math.floor(canvas.width*PH/PW));
         const ratio=canvas.height/domH;
-        const blocks=domBlocks.map(b=>({top:Math.round(b.top*ratio),bottom:Math.round(b.bottom*ratio),head:b.head})).filter(b=>b.bottom>b.top);
+        const blocks=domBlocks.map(b=>({top:Math.round(b.top*ratio),bottom:Math.round(b.bottom*ratio),head:b.head,text:!!b.text,lineH:Math.max(1,Math.round((b.lineH||0)*ratio))})).filter(b=>b.bottom>b.top);
         const slices=isCover?[{y:0,h:Math.min(canvas.height,pagePx)}]:planPages(blocks,canvas.height,pagePx);
         for(let s=0;s<slices.length;s++){
           const y=slices[s].y,h=slices[s].h;
           const c2=document.createElement("canvas");c2.width=canvas.width;c2.height=h;
           const cx=c2.getContext("2d");cx.fillStyle="#ffffff";cx.fillRect(0,0,c2.width,h);cx.drawImage(canvas,0,-y);
           if(!first)doc.addPage();first=false;
-          doc.addImage(c2.toDataURL("image/jpeg",0.96),"JPEG",M,M,PW,h*PW/canvas.width);
+          doc.addImage(c2.toDataURL("image/jpeg",jpegQ),"JPEG",M,M,PW,h*PW/canvas.width);
         }
         secs[i].innerHTML="";
       }
