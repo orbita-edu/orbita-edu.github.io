@@ -20666,6 +20666,151 @@ Object.assign(LAB_DEFS,{
 });
 
 /* ============================================================
+   Exp 11: OHM'S LAW BENCH. A schematic DC circuit at the top:
+   supply, ammeter in series, resistor, voltmeter across the
+   resistor. Below it the two analog panel meters themselves,
+   answering the set supply instantly: the voltmeter shows the
+   true set voltage at 0.1 V granularity and the ammeter the
+   true current V / R at 0.02 A granularity. The learner reads
+   both needles and records; every row's pair is their own.
+   ============================================================ */
+function ohmSceneSVG(){
+  return `<svg viewBox="0 0 360 236" role="img" aria-label="${T("دائرة تيار مستمر: مصدر وأميتر على التوالي ومقاومة وفولتميتر عبرها","A DC circuit: a supply, an ammeter in series, a resistor, and a voltmeter across it")}">
+   <path d="M70 46 H290 V196 H70 Z" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   ${elecBattery(70,121)}
+   ${elecMeterCircle(140,46,"A")}
+   ${elecZig(196,276,46)}
+   <text class="ins-num" x="236" y="26" text-anchor="middle">R</text>
+   <line x1="200" y1="54" x2="228" y2="128" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
+   <line x1="272" y1="54" x2="252" y2="128" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
+   ${elecMeterCircle(240,146,"V")}
+   <text class="ins-num-sm" x="70" y="222" text-anchor="middle">${T("مصدر متغير","Variable supply")}</text>
+  </svg>`;
+}
+function buildOhmBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 10px">${T("مقاومة واحدة قيمتها مخفية حتى الاستخراج، يغذيها مصدر متغير تضبطه بالمنزلق. الفولتميتر عبر المقاومة والأميتر على التوالي معها، والجهد الحقيقي لا يظهر إلا على إبرة الفولتميتر.","One resistor whose value stays hidden until the extraction, fed by a variable supply you set with the slider. The voltmeter is across the resistor and the ammeter in series with it, and the true voltage appears only on the voltmeter needle.")}</p>
+   <div class="lab-scene" id="ohmScene" dir="ltr"></div>
+   <div class="lab-duo">
+     <div class="lab-scene" id="ohmVm" dir="ltr"></div>
+     <div class="lab-scene" id="ohmAm" dir="ltr"></div>
+   </div>
+   <label class="fldlbl" for="ohmCtl">${T("منظم جهد المصدر (من غير أرقام: اقرأ الجهد على الفولتميتر)","Supply voltage control (no numbers: read the voltage on the voltmeter)")}</label>
+   <input type="range" id="ohmCtl" min="0" max="15" step="0.5" value="${b.Vset}">
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="ohmInV">${T("قراءة الفولتميتر V","Voltmeter reading V")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="ohmInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="ohmInI">${T("قراءة الأميتر I","Ammeter reading I")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="ohmInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
+   </div>
+   <button class="btn amber block" id="ohmRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="ohmHint"></p>
+   <div id="ohmData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#ohmHint");
+  const paintScene=()=>{
+    const sc=q("#ohmScene"),vm=q("#ohmVm"),am=q("#ohmAm");if(!sc||!vm||!am)return;
+    sc.innerHTML=ohmSceneSVG();
+    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(b.Vset);
+    am.innerHTML=LAB_INSTRUMENTS.ammeter(elecRoundI(b.Vset/b.R));
+  };
+  const paintAll=()=>{paintScene();paintOhmData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const ctl=q("#ohmCtl");
+  ctl.addEventListener("input",()=>{b.Vset=+ctl.value;paintScene();});
+  q("#ohmRecord").onclick=()=>{
+    const V=parseReading(q("#ohmInV").value),I=parseReading(q("#ohmInI").value);
+    if(isNaN(V)||!(V>0)){hint.textContent=T("اكتب قراءتك للجهد من الفولتميتر بالفولت أولًا.","Type your voltage reading from the voltmeter, in volts, first.");return;}
+    if(V>15.5){hint.textContent=T("قراءتك أكبر من مدى تدريج الفولتميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the voltmeter scale range: check the needle position on the scale.");return;}
+    if(isNaN(I)||!(I>0)){hint.textContent=T("اكتب قراءتك للتيار من الأميتر بالأمبير.","Type your current reading from the ammeter, in amperes.");return;}
+    if(I>3.1){hint.textContent=T("قراءتك أكبر من مدى تدريج الأميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the ammeter scale range: check the needle position on the scale.");return;}
+    const row={setV:b.Vset,V:V,I:I};
+    const ix=session.rows.findIndex(rw=>rw.setV===row.setV);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    const iv=q("#ohmInV"),ii=q("#ohmInI");if(iv)iv.value="";if(ii)ii.value="";
+    paintAll();
+    hint.textContent=T("سُجل الصف في الجدول. غيّر موضع المنظم وكرر القياس.","Row recorded in the table. Move the control to a new position and repeat the measurement.");
+  };
+  paintAll();
+}
+function paintOhmData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#ohmData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("الجهد V (فولت)","Voltage V (V)")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  const distinct=new Set(rows.map(r=>r.setV)).size;
+  if(distinct<6){
+    html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(6)+" إعدادات مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(6)+".","Record rows at at least 6 different settings to unlock the graph and extraction. You currently have "+distinct+" of 6.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const fit=labFit(rows,"I","V");
+    if(!fit||!(fit.slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const Rfit=fit.slope,inter=fit.inter,Racc=b.R;
+      const pctErr=Math.abs(Rfit-Racc)/Racc*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+      let mx=0,my=0;rows.forEach(r=>{mx=Math.max(mx,r.I);my=Math.max(my,r.V);});
+      const xMax=Math.max(0.5,Math.ceil(mx*1.2*2)/2),yMax=Math.max(2,Math.ceil(my*1.2));
+      const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+      let grid="";
+      for(let i=0;i<=4;i++){
+        const xv=xMax*i/4,yv=yMax*i/4;
+        grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(1)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(0)}</text>`;
+      }
+      const pts=rows.map(r=>`<circle class="lab-pt" cx="${X(r.I).toFixed(1)}" cy="${Y(r.V).toFixed(1)}" r="4.5"/>`).join("");
+      const eq="V = "+Rfit.toFixed(2)+" · I "+(inter<0?"-":"+")+" "+Math.abs(inter).toFixed(2);
+      html+=`
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم الجهد مقابل التيار مع خط أفضل مطابقة","Scatter graph of voltage against current with the best fit line")}">
+     <defs><clipPath id="ohmClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#ohmClip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(inter+Rfit*xMax).toFixed(1)}"/>
+       ${pts}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("التيار I (أمبير)","Current I (A)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("الجهد V (فولت)","Voltage V (V)")}</text>
+   </svg></div>
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${Rfit.toFixed(2)} V/A</b></div>
+     <div class="lab-xrow"><span>${T("مقاومتك المستخرجة من الميل R","Your extracted resistance from the slope, R")}</span><b dir="ltr">${Rfit.toFixed(2)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("المقاومة المقبولة لهذه الجلسة","Accepted resistance of this session")}</span><b dir="ltr">${Racc.toFixed(1)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="ohmFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#ohmFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "رسمت الجهد V مقابل التيار I من قراءاتك أنت على الفولتميتر والأميتر التناظريين، فجاء ميل خط أفضل مطابقة "+Rfit.toFixed(2)+" فولت لكل أمبير، أي مقاومة مستخرجة "+Rfit.toFixed(2)+" أوم. المقاومة المقبولة لمقاومة هذه الجلسة هي "+Racc.toFixed(1)+" أوم، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. الميل هو المقاومة نفسها لأن خط قانون أوم يمر بالأصل وميله V على I عند كل نقطة، واستخدام ست نقاط أو أكثر وزّع أخطاء قراءة الإبرتين فلم تعد نتيجتك رهينة قراءة واحدة. قراءة الإبرة بعين عمودية على وجه العداد وتقدير كسر القسم بهدوء هما ما صنعا دقة خطك.",
+          "You plotted the voltage V against the current I from your own readings on the analog voltmeter and ammeter, and the slope of the best fit line came out as "+Rfit.toFixed(2)+" volts per ampere, that is, an extracted resistance of "+Rfit.toFixed(2)+" ohms. The accepted resistance of this session's resistor is "+Racc.toFixed(1)+" ohms, a percentage error of "+pctErr.toFixed(1)+"%. The slope is the resistance itself because the Ohm's law line passes through the origin and its slope is V over I at every point, and using six points or more shared out the reading errors of the two needles, so your result no longer rests on a single reading. Reading each needle with your eye perpendicular to the dial face and estimating the fraction of a division calmly is what made your line accurate.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintOhmData(session);};});
+}
+
+/* ============================================================
    Exp 10: BOYLE'S LAW BENCH. A vertical glass tube closed at
    the bottom with a piston sliding inside it; the gas trapped
    under the piston shows its volume on the tube's graduated
@@ -21136,6 +21281,721 @@ function paintResData(session){
 LAB_BENCH_BUILDERS[10]=buildBoyleBench;
 LAB_BENCH_BUILDERS[24]=buildArchBench;
 LAB_BENCH_BUILDERS[25]=buildResBench;
+
+/* ============================================================
+   PHASE 2 BATCH 7: two new instruments join the kit, the
+   ANALOG VOLTMETER and the ANALOG AMMETER, and Experiments
+   11, 12 and 19 are rebuilt as hands-on benches on the same
+   lab engine. Descriptors are merged into LAB_DEFS and
+   builders into LAB_BENCH_BUILDERS below, so the existing
+   routing in startExp picks them up with no other system
+   change. True constants stay hidden until each bench's
+   extraction panel, exactly as in the earlier benches.
+   ============================================================ */
+
+/* ---------- New instrument 1: ANALOG VOLTMETER ----------
+   A round moving-coil panel meter in volts, 0 to 15 V over a
+   270 degree arc. Minor ticks every 0.5 V (the least count,
+   stated on the instrument), longer ticks every 1 V, numbers
+   every 3 V. v is the TRUE voltage in volts, already at
+   0.1 V granularity: the needle rests at its exact position
+   between divisions, and the learner estimates the fraction
+   of a division to 0.1 V by eye. Nothing is highlighted. */
+Object.assign(LAB_INSTRUMENTS,{
+  voltmeter(v){
+    v=Math.max(0,Math.min(15,Math.round(v*10)/10));
+    const cx=180,cy=158,R=126;
+    const pt=(val,r)=>{const a=(-135+270*val/15)*Math.PI/180;return [cx+r*Math.sin(a),cy-r*Math.cos(a)];};
+    let ticks="";
+    for(let k=0;k<=30;k++){
+      const val=k*0.5,maj=val%3===0,mid=val%1===0;
+      const p1=pt(val,R-2),p2=pt(val,R-2-(maj?17:(mid?12:7)));
+      ticks+=`<line class="${maj?"ins-tick-l":"ins-tick"}" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+    }
+    let nums="";
+    for(let val=0;val<=15;val+=3){const pn=pt(val,R-42);nums+=`<text class="ins-num" x="${pn[0].toFixed(1)}" y="${(pn[1]+4).toFixed(1)}" text-anchor="middle">${val}</text>`;}
+    const nd=pt(v,R-28);
+    const tailA=(-135+270*v/15+180)*Math.PI/180;
+    const tx=cx+20*Math.sin(tailA),ty=cy-20*Math.cos(tailA);
+    return `<svg viewBox="0 0 360 322" role="img" aria-label="${T("فولتميتر تناظري دائري بتدريج فولت وإبرة","A round analog voltmeter with a volt scale and a needle")}">
+    <rect class="ins-metal" x="168" y="${cy+R-4}" width="24" height="22" rx="3"/>
+    <circle cx="${cx}" cy="${cy}" r="${R+7}" style="fill:none;stroke:var(--muted);stroke-width:3"/>
+    <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    ${ticks}
+    ${nums}
+    <text class="ins-unit" x="${cx}" y="${cy+54}" text-anchor="middle">V</text>
+    <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${cx}" y2="${cy}" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/>
+    <line class="ins-needle" x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
+    <circle class="ins-hub" cx="${cx}" cy="${cy}" r="7"/>
+    <text class="ins-lc" x="180" y="314" text-anchor="middle">LC = 0.5 V</text>
+  </svg>`;
+  },
+  /* ---------- New instrument 2: ANALOG AMMETER ----------
+     A round moving-coil panel meter in amperes, 0 to 3 A over
+     a 270 degree arc. Minor ticks every 0.05 A (the least
+     count, stated on the instrument), longer ticks every
+     0.1 A, numbers every 0.5 A. i is the TRUE current in
+     amperes, already at 0.02 A granularity: the needle rests
+     at its exact position, and the learner reads the nearest
+     division and estimates between divisions by eye. Nothing
+     is highlighted. */
+  ammeter(i){
+    i=Math.max(0,Math.min(3,Math.round(i*50)/50));
+    const cx=180,cy=158,R=126;
+    const pt=(val,r)=>{const a=(-135+270*val/3)*Math.PI/180;return [cx+r*Math.sin(a),cy-r*Math.cos(a)];};
+    let ticks="";
+    for(let k=0;k<=60;k++){
+      const val=k*0.05,maj=k%10===0,mid=k%2===0;
+      const p1=pt(val,R-2),p2=pt(val,R-2-(maj?17:(mid?11:6)));
+      ticks+=`<line class="${maj?"ins-tick-l":"ins-tick"}" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+    }
+    let nums="";
+    for(let k=0;k<=6;k++){const val=k*0.5,pn=pt(val,R-42);nums+=`<text class="ins-num" x="${pn[0].toFixed(1)}" y="${(pn[1]+4).toFixed(1)}" text-anchor="middle">${val%1===0?val.toFixed(0):val.toFixed(1)}</text>`;}
+    const nd=pt(i,R-28);
+    const tailA=(-135+270*i/3+180)*Math.PI/180;
+    const tx=cx+20*Math.sin(tailA),ty=cy-20*Math.cos(tailA);
+    return `<svg viewBox="0 0 360 322" role="img" aria-label="${T("أميتر تناظري دائري بتدريج أمبير وإبرة","A round analog ammeter with an ampere scale and a needle")}">
+    <rect class="ins-metal" x="168" y="${cy+R-4}" width="24" height="22" rx="3"/>
+    <circle cx="${cx}" cy="${cy}" r="${R+7}" style="fill:none;stroke:var(--muted);stroke-width:3"/>
+    <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    ${ticks}
+    ${nums}
+    <text class="ins-unit" x="${cx}" y="${cy+54}" text-anchor="middle">A</text>
+    <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${cx}" y2="${cy}" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/>
+    <line class="ins-needle" x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
+    <circle class="ins-hub" cx="${cx}" cy="${cy}" r="7"/>
+    <text class="ins-lc" x="180" y="314" text-anchor="middle">LC = 0.05 A</text>
+  </svg>`;
+  }
+});
+
+/* ---------- Exps 11, 12 and 19 shared circuit helpers ----------
+   The variable supply on all three benches is set with an
+   unlabelled slider (0 to 15 V in 0.5 V steps): no number
+   anywhere on the bench states the set voltage, so the
+   voltage is known only by reading the voltmeter needle,
+   exactly as on a real bench whose supply dial is unmarked.
+   True currents are rendered on the ammeter at its 0.02 A
+   granularity and true voltages on the voltmeter at 0.1 V. */
+function elecRoundI(x){return Math.round(x/0.02)*0.02;}
+function elecRoundV(x){return Math.round(x*10)/10;}
+/* A resistor zigzag along a horizontal wire from x1 to x2 at
+   height y, in the schematic style of the circuit scenes. */
+function elecZig(x1,x2,y){
+  const n=6,step=(x2-x1)/(n*2),amp=11;
+  let p=`M ${x1} ${y}`;
+  for(let k=0;k<n*2;k++){p+=` L ${(x1+step*(k+0.5)).toFixed(1)} ${y+(k%2===0?-amp:amp)}`;}
+  p+=` L ${x2} ${y}`;
+  return `<path d="${p}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+}
+function elecMeterCircle(cx,cy,letter){
+  return `<circle class="ins-face" cx="${cx}" cy="${cy}" r="16"/><text class="ins-num" x="${cx}" y="${cy+4}" text-anchor="middle" style="font-size:13px">${letter}</text>`;
+}
+function elecBattery(cx,cy){
+  return `<line x1="${cx-13}" y1="${cy}" x2="${cx-3}" y2="${cy}" stroke="var(--ink)" stroke-width="2"/><line x1="${cx+3}" y1="${cy}" x2="${cx+13}" y2="${cy}" stroke="var(--ink)" stroke-width="2"/><line x1="${cx-3}" y1="${cy-15}" x2="${cx-3}" y2="${cy+15}" stroke="var(--ink)" stroke-width="3.5"/><line x1="${cx+3}" y1="${cy-8}" x2="${cx+3}" y2="${cy+8}" stroke="var(--ink)" stroke-width="3.5"/><text class="ins-num-sm" x="${cx-24}" y="${cy-12}" text-anchor="middle">+</text><text class="ins-num-sm" x="${cx+24}" y="${cy-12}" text-anchor="middle">−</text>`;
+}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 11: OHM'S LAW. A DC circuit with one resistor of
+     hidden resistance: a variable supply the learner sets with
+     an unlabelled control, a VOLTMETER across the resistor and
+     an AMMETER in series with it. The learner reads both
+     needles and records their V and their I. Six settings
+     unlock the graph of V against I; the least squares slope
+     is the learner's R, compared with the hidden accepted R. */
+  11:{
+    n:11,kind:"bench",
+    formula:"V = I\\,R",
+    init(session){
+      session.bench={Vset:6,R:ri(12,30)/2};
+    },
+    instructions:{
+      ar:{
+        works:"قانون أوم: في مقاومة معدنية عند حرارة ثابتة، يتناسب التيار المار فيها طرديًا مع فرق الجهد بين طرفيها، وثابت التناسب هو مقلوب مقاومتها: V تساوي I في R. فإذا ضاعفت الجهد تضاعف التيار، وإذا ضاعفت المقاومة عند الجهد نفسه انخفض التيار إلى النصف. ولأن العلاقة خطية، فإن رسم الجهد V مقابل التيار I يعطي خطًا مستقيمًا يمر بالأصل، وميل هذا الخط هو المقاومة R نفسها: كلما كان الخط أكثر انحدارًا كانت المقاومة أكبر. لهذا لا نكتفي بقياس واحد: نسجل أزواجًا من الجهد والتيار عند إعدادات مختلفة للمصدر، ونرسمها، ونستخرج المقاومة من ميل خط أفضل مطابقة، فتتوزع أخطاء قراءة الإبرتين على النقاط كلها بدل أن يتحملها قياس واحد. مقاومة مقاومة هذه المنصة مخفية عنك حتى لوحة الاستخراج، ومهمتك أن تقيسها بنفسك من قراءاتك على العدادين التناظريين.",
+        moves:"منظم المصدر منزلق من غير أرقام: موضعه يضبط جهد المصدر بين صفر و15 فولت، لكن لا رقم على المنصة يخبرك بالجهد المضبوط، فالجهد الحقيقي تعرفه فقط من قراءة إبرة الفولتميتر. الفولتميتر الدائري موصول على التوازي عبر المقاومة، وتدريجه من 0 إلى 15 فولت وأصغر قسم فيه 0.5 فولت، وتقدير كسر القسم بعينك يعطيك الجهد لأقرب 0.1 فولت. والأميتر الدائري موصول على التوالي في الدائرة، وتدريجه من 0 إلى 3 أمبير وأصغر قسم فيه 0.05 أمبير. اقرأ كل إبرة وعينك عمودية على وجه العداد تمامًا حتى لا ينزاح موضعها الظاهر (خطأ اختلاف المنظر)، وانتظر استقرار الإبرة قبل القراءة. اكتب قراءتيك في خانتيهما واضغط تسجيل الصف، فيظهر الصف بجهدك وتيارك أنت، وتغيير المنظم إلى موضع جديد يعطي نقطة جديدة على الخط نفسه لأن المقاومة لا تتغير طوال الجلسة.",
+        steps:[
+          "حرّك منظم جهد المصدر إلى موضع تختاره، من غير أن تعرف رقمه: الجهد الحقيقي ستقرؤه على الفولتميتر.",
+          "انتظر استقرار إبرتي العدادين، واقرأ الجهد على الفولتميتر بالفولت وعينك عمودية على وجهه، مقدّرًا كسر أصغر قسم (0.5 فولت) إلى أقرب 0.1 فولت.",
+          "اقرأ التيار على الأميتر بالأمبير بالطريقة نفسها، على أصغر قسم فيه وهو 0.05 أمبير.",
+          "اكتب قراءتيك في خانتي الجهد والتيار واضغط زر تسجيل الصف: يظهر الصف في الجدول بقراءتيك أنت.",
+          "غيّر موضع المنظم وكرر القياس حتى تسجل 6 إعدادات مختلفة على الأقل، ووزّع الإعدادات على المدى كله من الجهود الصغيرة إلى الكبيرة، فتوزيع النقاط على مدى واسع يجعل الميل أدق.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك الجهد V مقابل التيار I مع خط أفضل مطابقة بالمربعات الصغرى.",
+          "اقرأ الميل: هو مقاومتك المستخرجة بالأوم، وقارنها بالمقاومة المقبولة لجلستك ونسبة خطئك.",
+          "اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"Ohm's law: in a metal resistor at constant temperature, the current through it is directly proportional to the potential difference across it, and the constant of proportionality is the reciprocal of its resistance: V equals I times R. Double the voltage and the current doubles; double the resistance at the same voltage and the current halves. Because the relation is linear, plotting the voltage V against the current I gives a straight line through the origin, and the slope of that line is the resistance R itself: the steeper the line, the larger the resistance. That is why one measurement is not enough: we record pairs of voltage and current at several settings of the supply, plot them, and extract the resistance from the slope of the best fit line, so the reading errors of the two needles are shared across all the points instead of resting on a single measurement. The resistance of this bench's resistor is hidden from you until the extraction panel, and your job is to measure it yourself from your readings on the two analog meters.",
+        moves:"The supply control is a slider with no numbers: its position sets the supply voltage between zero and 15 V, but no number anywhere on the bench tells you the set voltage, so the true voltage is known only from the needle of the voltmeter. The round voltmeter is connected in parallel across the resistor; its scale runs from 0 to 15 V and its smallest division is 0.5 V, and estimating the fraction of a division by eye gives you the voltage to the nearest 0.1 V. The round ammeter is connected in series in the circuit; its scale runs from 0 to 3 A and its smallest division is 0.05 A. Read each needle with your eye exactly perpendicular to the dial face so its apparent position does not shift (parallax error), and wait for the needle to settle before reading. Type your two readings into their boxes and press Record row: the row appears with your own voltage and current, and moving the control to a new position gives a new point on the same line, because the resistance does not change during the session.",
+        steps:[
+          "Move the supply voltage control to a position you choose, without knowing its number: the true voltage will be read on the voltmeter.",
+          "Wait for both needles to settle, and read the voltage on the voltmeter, in volts, with your eye perpendicular to its face, estimating the fraction of the smallest division (0.5 V) to the nearest 0.1 V.",
+          "Read the current on the ammeter, in amperes, in the same way, on its smallest division of 0.05 A.",
+          "Type your two readings into the voltage and current boxes and press Record row: the row appears in the table with your own readings.",
+          "Change the position of the control and repeat the measurement until you have recorded at least 6 different settings, spread over the whole range from small voltages to large ones, because spreading the points over a wide range makes the slope more accurate.",
+          "Go down to the graph and extraction section: it plots the voltage V against the current I with a least squares best fit line.",
+          "Read the slope: it is your extracted resistance in ohms. Compare it with the accepted resistance of your session and your percentage error.",
+          "Press the finish button to save your result."
+        ]}
+    }
+  },
+  /* Experiment 12: SERIES AND PARALLEL. Two resistors are first
+     measured one at a time with the Exp 11 method (one quick
+     row each: set a voltage, read V and I, R = V/I from the
+     learner's own readings). The bench then wires them in
+     series, where the learner reads the total current and the
+     voltage across each resistor as the voltmeter moves, and
+     in parallel, where the learner reads the total current and
+     the branch currents as the ammeter moves. The extraction
+     compares the measured series total with R1 + R2 from the
+     learner's own individual measurements, the measured
+     parallel total with the product over sum of those same
+     measurements, and the series voltage split V1 + V2 with
+     the supply voltage, each with a percentage difference. */
+  12:{
+    n:12,kind:"bench",
+    formula:"R_s = R_1 + R_2 \\qquad \\frac{1}{R_p} = \\frac{1}{R_1} + \\frac{1}{R_2}",
+    init(session){
+      /* Calibration: the pair is redrawn until the sum of the
+         two resistances is at most 35 ohms, and the bench
+         starts at 13 V, so the series current at the bench
+         setting is always at least 13/35, about 0.37 A: inside
+         the honest zone of the ammeter's 0.02 A granularity,
+         where a perfect reading of the series total can no
+         longer drift far from the sum of the two individual
+         extractions. */
+      let r1,r2;
+      do{
+        r1=ri(22,40)/2;r2=ri(22,40)/2;
+        if(r2===r1)r2=r1+1.5;
+      }while(r1+r2>35);
+      session.bench={mode:"r1",Vset:13,vmPos:"both",amPos:"total",R1:r1,R2:r2};
+    },
+    instructions:{
+      ar:{
+        works:"حين توصل مقاومتان على التوالي يمر التيار نفسه فيهما معًا، لأن لهما مسارًا واحدًا لا بديل له، ويتوزع جهد المصدر عليهما بنسبة مقاومتيهما: نصيب الأكبر أكبر. وتساوي المقاومة الكلية مجموع المقاومتين: R الكلية تساوي R1 زائد R2. أما على التوازي فيأخذ كل فرع جهد المصدر كاملًا لأن طرفي كل فرع موصولان بطرفي المصدر نفسهما، ويتوزع التيار الكلي على الفرعين بنسبة عكس مقاومتيهما: نصيب الأصغر أكبر. والمقاومة الكلية على التوازي تساوي حاصل ضرب المقاومتين مقسومًا على مجموعهما، وهي دائمًا أصغر من أصغر فرع، لأن فتح مسار إضافي للتيار يسهّل مروره لا يعيقه. منهج هذه المنصة على ثلاث مراحل: تقيس أولًا كل مقاومة وحدها بطريقة قانون أوم، صف سريع لكل واحدة: اضبط جهدًا، اقرأ الجهد والتيار، واحسب R من قراءتيك. ثم توصلهما المنصة على التوالي فتقيس الكلي بنفسك وتتحقق من انقسام الجهد، ثم على التوازي فتقيس التيار الكلي وتياري الفرعين. وكل مقارنات الاستخراج مبنية على قياساتك أنت الفردية، لا على قيم جاهزة.",
+        moves:"أربع مراحل تختارها من الشرائح أعلى المنصة: قياس المقاومة الأولى وحدها، وقياس الثانية وحدها، ثم التوصيل على التوالي، ثم على التوازي. منظم المصدر منزلق من غير أرقام كما في تجربة قانون أوم: الجهد الحقيقي يقرأ على الفولتميتر فقط. في مرحلة التوالي يتحرك الفولتميتر: شرائح موضعه تنقله عبر المقاومة الأولى أو عبر الثانية أو عبر الزوج كله، فاقرأ الجهد عند كل موضع واكتبه في خانته، بينما يقرأ الأميتر التيار الكلي مرة واحدة لأنه على التوالي في المسار الوحيد. وفي مرحلة التوازي يتحرك الأميتر: شرائح موضعه تنقله إلى الخط الرئيسي فيقيس التيار الكلي، أو إلى الفرع الأول، أو إلى الفرع الثاني، بينما يبقى الفولتميتر عبر الزوج فيعرض جهد المصدر الذي يأخذه كل فرع كاملًا. أصغر قسم في الفولتميتر 0.5 فولت مع التقدير إلى 0.1 فولت، وفي الأميتر 0.05 أمبير، واقرأ كل إبرة وعينك عمودية على وجه العداد.",
+        steps:[
+          "في مرحلة قياس المقاومة الأولى: حرّك منظم المصدر، واقرأ الجهد على الفولتميتر والتيار على الأميتر، واكتبهما واضغط تسجيل الصف: يحسب الصف R1 من قراءتيك بقسمة الجهد على التيار.",
+          "انتقل إلى مرحلة قياس المقاومة الثانية وكرر الصف السريع نفسه لتحصل على R2 من قراءتيك.",
+          "انتقل إلى مرحلة التوالي: حرّك المنظم، واقرأ التيار الكلي على الأميتر واكتبه.",
+          "في مرحلة التوالي حرّك الفولتميتر بشرائح موضعه: اقرأ الجهد عبر الزوج كله واكتبه، ثم عبر المقاومة الأولى واكتبه، ثم عبر الثانية واكتبه، ثم اضغط تسجيل صف التوالي.",
+          "انتقل إلى مرحلة التوازي: حرّك المنظم، واقرأ جهد المصدر على الفولتميتر عبر الزوج واكتبه.",
+          "في مرحلة التوازي حرّك الأميتر بشرائح موضعه: اقرأ التيار الكلي في الخط الرئيسي واكتبه، ثم تيار الفرع الأول واكتبه، ثم تيار الفرع الثاني واكتبه، ثم اضغط تسجيل صف التوازي.",
+          "انزل إلى قسم الاستخراج: يقارن مقاومتك الكلية المقيسة على التوالي بمجموع R1 وR2 من قياسيك الفرديين، والمقيسة على التوازي بحاصل الضرب على المجموع منهما، ومجموع V1 وV2 بجهد المصدر، مع نسبة الفرق في كل مقارنة.",
+          "اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"When two resistors are connected in series, the same current passes through both, because they share one single path with no alternative, and the supply voltage divides between them in proportion to their resistances: the larger resistor takes the larger share. The total resistance equals the sum of the two: R total equals R1 plus R2. In parallel, each branch takes the full supply voltage, because the ends of each branch connect to the same two supply terminals, and the total current divides between the branches in inverse proportion to their resistances: the smaller resistor takes the larger share. The total resistance in parallel equals the product of the two resistances divided by their sum, and it is always smaller than the smallest branch, because opening an extra path for the current makes its flow easier, not harder. The method of this bench has three stages: first you measure each resistor on its own by the Ohm's law method, one quick row each: set a voltage, read the voltage and the current, and work out R from your readings. Then the bench wires them in series, where you measure the total yourself and check the voltage split, then in parallel, where you measure the total current and the two branch currents. Every comparison in the extraction is built on your own individual measurements, not on ready made values.",
+        moves:"Four stages are chosen from the chips above the bench: measuring the first resistor alone, measuring the second alone, then the series connection, then the parallel connection. The supply control is a slider with no numbers, as in the Ohm's law experiment: the true voltage is read on the voltmeter only. In the series stage the voltmeter moves: its position chips carry it across the first resistor, across the second, or across the whole pair, so read the voltage at each position and type it into its box, while the ammeter reads the total current once, because it sits in series in the single path. In the parallel stage the ammeter moves: its position chips carry it into the main line, where it measures the total current, or into the first branch, or into the second branch, while the voltmeter stays across the pair and shows the supply voltage that every branch takes in full. The smallest division of the voltmeter is 0.5 V, with estimation to 0.1 V, and of the ammeter 0.05 A, and every needle is read with your eye perpendicular to the dial face.",
+        steps:[
+          "In the first resistor stage: move the supply control, read the voltage on the voltmeter and the current on the ammeter, type them in and press Record row: the row works out R1 from your two readings by dividing the voltage by the current.",
+          "Move to the second resistor stage and repeat the same quick row to obtain R2 from your readings.",
+          "Move to the series stage: move the control, read the total current on the ammeter and type it in.",
+          "In the series stage, move the voltmeter with its position chips: read the voltage across the whole pair and type it in, then across the first resistor and type it in, then across the second and type it in, then press Record series row.",
+          "Move to the parallel stage: move the control, read the supply voltage on the voltmeter across the pair and type it in.",
+          "In the parallel stage, move the ammeter with its position chips: read the total current in the main line and type it in, then the first branch current and type it in, then the second branch current and type it in, then press Record parallel row.",
+          "Go down to the extraction section: it compares your measured series total resistance with the sum R1 plus R2 from your own individual measurements, your measured parallel total with the product over the sum of the same measurements, and the sum V1 plus V2 with the supply voltage, with the percentage difference of each comparison.",
+          "Press the finish button to save your result."
+        ]}
+    }
+  },
+  /* Experiment 19: ELECTRICAL POWER. A small lamp, a resistor
+     with a stated rated voltage of 12 V and a hidden
+     resistance, runs on the variable supply with a VOLTMETER
+     across it and an AMMETER in series. Rows record the
+     learner's V, their I, and P = V x I computed from their
+     readings. Five settings unlock the graph of P against V
+     squared; the slope of the best fit line is 1/R, giving the
+     learner's R against the accepted one, and the fit predicts
+     the power of the lamp at its rated 12 V, compared with the
+     true rated power. */
+  19:{
+    n:19,kind:"bench",
+    formula:"P = V\\,I = \\frac{V^{2}}{R}",
+    init(session){
+      session.bench={Vset:6,R:ri(16,48)/2,ratedV:12};
+    },
+    instructions:{
+      ar:{
+        works:"القدرة الكهربائية هي معدل تحوّل الطاقة: عدد الجولات التي تتحول كل ثانية داخل الجهاز إلى حرارة وضوء. وحين يمر تيار I في جهاز بين طرفيه جهد V، تتحول الطاقة بمعدل P يساوي V في I. ولهذا المصباح، وهو مقاومة ثابتة R، يعطي قانون أوم I تساوي V مقسومة على R، فتصبح القدرة P تساوي مربع الجهد مقسومًا على المقاومة: مضاعفة الجهد تضاعف القدرة أربع مرات، لا مرتين. وهذه العلاقة التربيعية هي سر الرسم هنا: إذا رسمت القدرة P مقابل مربع الجهد V² تحولت العلاقة إلى خط مستقيم ميله يساوي 1/R، فتستخرج مقاومة المصباح من الميل، وتتنبأ من خطك نفسه بقدرة المصباح عند أي جهد، وأهمها جهده المقنن المعلن 12 فولت. مقاومة المصباح مخفية عنك حتى الاستخراج، والجهد المقنن معلن أعلى المنصة، ومهمتك أن تبني الخط من قراءاتك أنت على العدادين.",
+        moves:"المصباح في الدائرة المرسومة أعلى المنصة ويزداد توهجه كلما زادت قدرته. منظم المصدر منزلق من غير أرقام: الجهد الحقيقي يقرأ على الفولتميتر الدائري الموصول عبر المصباح فقط (تدريجه 0 إلى 15 فولت، أصغر قسم 0.5 فولت، والتقدير إلى 0.1 فولت)، والتيار يقرأ على الأميتر الدائري الموصول على التوالي (تدريجه 0 إلى 3 أمبير، أصغر قسم 0.05 أمبير). اقرأ كل إبرة وعينك عمودية على وجه العداد وانتظر استقرارها. اكتب قراءتيك واضغط تسجيل الصف: يحسب الصف القدرة P من حاصل ضرب قراءتيك أنت ومربع الجهد من قراءتك للجهد. الجهد المقنن للمصباح 12 فولت معلن، فاحرص أن تشمل إعداداتك جهودًا حوله وتحته وفوقه بقليل حتى يكون خطك مبنيًا على مدى واسع.",
+        steps:[
+          "لاحظ الجهد المقنن المعلن للمصباح أعلى المنصة: 12 فولت، فهو الجهد الذي ستتنبأ بقدرته عنده في النهاية.",
+          "حرّك منظم جهد المصدر إلى موضع تختاره، وانتظر استقرار إبرتي العدادين وتوهج المصباح.",
+          "اقرأ الجهد على الفولتميتر بالفولت وعينك عمودية على وجهه، مقدّرًا إلى أقرب 0.1 فولت، واقرأ التيار على الأميتر بالأمبير.",
+          "اكتب قراءتيك في خانتيهما واضغط زر تسجيل الصف: يحسب الصف القدرة P من قراءتيك أنت ومربع الجهد V².",
+          "غيّر موضع المنظم وكرر القياس حتى تسجل 5 إعدادات مختلفة على الأقل، موزعة من جهود صغيرة حتى قرب 15 فولت، وبعضها قريب من الجهد المقنن 12 فولت.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك القدرة P مقابل مربع الجهد V² مع خط أفضل مطابقة بالمربعات الصغرى.",
+          "اقرأ الميل: مقلوب المقاومة، فمقاومتك المستخرجة هي 1 مقسومة على الميل، وقارنها بالمقاومة المقبولة ونسبة خطئك، ولاحظ قدرة المصباح المتنبأ بها عند جهده المقنن من خطك مقابل قدرته المقننة الحقيقية.",
+          "اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"Electrical power is the rate at which energy is converted: the number of joules converted every second inside the device into heat and light. When a current I passes through a device with a voltage V across it, energy is converted at the rate P equals V times I. For this lamp, which is a fixed resistance R, Ohm's law gives I equals V divided by R, so the power becomes P equals the voltage squared divided by the resistance: doubling the voltage multiplies the power by four, not by two. That quadratic relation is the secret of the graph here: if you plot the power P against the voltage squared, V squared, the relation becomes a straight line whose slope equals 1/R, so you extract the resistance of the lamp from the slope, and your own line predicts the power of the lamp at any voltage, above all at its stated rated voltage of 12 V. The resistance of the lamp is hidden from you until the extraction, the rated voltage is stated above the bench, and your job is to build the line from your own readings on the two meters.",
+        moves:"The lamp sits in the circuit drawn above the bench and glows more strongly as its power grows. The supply control is a slider with no numbers: the true voltage is read on the round voltmeter connected across the lamp alone (its scale is 0 to 15 V, its smallest division 0.5 V, with estimation to 0.1 V), and the current is read on the round ammeter connected in series (its scale is 0 to 3 A, its smallest division 0.05 A). Read each needle with your eye perpendicular to the dial face and wait for it to settle. Type your two readings and press Record row: the row computes the power P from the product of your own two readings, and the voltage squared from your voltage reading. The rated voltage of the lamp, 12 V, is stated, so make sure your settings include voltages around it, below it and a little above it, so your line is built over a wide range.",
+        steps:[
+          "Note the stated rated voltage of the lamp above the bench: 12 V. It is the voltage at which you will finally predict its power.",
+          "Move the supply voltage control to a position you choose, and wait for both needles to settle and the lamp to glow.",
+          "Read the voltage on the voltmeter, in volts, with your eye perpendicular to its face, estimating to the nearest 0.1 V, and read the current on the ammeter, in amperes.",
+          "Type your two readings into their boxes and press Record row: the row computes the power P from your own readings and the voltage squared, V squared.",
+          "Change the position of the control and repeat the measurement until you have recorded at least 5 different settings, spread from small voltages up to near 15 V, with some of them close to the rated voltage of 12 V.",
+          "Go down to the graph and extraction section: it plots the power P against the voltage squared with a least squares best fit line.",
+          "Read the slope: it is the reciprocal of the resistance, so your extracted resistance is 1 divided by the slope. Compare it with the accepted resistance and your percentage error, and note the power predicted for the lamp at its rated voltage from your line, against its true rated power.",
+          "Press the finish button to save your result."
+        ]}
+    }
+  }
+});
+
+/* ============================================================
+   Exp 12: SERIES AND PARALLEL BENCH. Four stages chosen by
+   chips: measure R1 alone, measure R2 alone (the Exp 11
+   method, one quick row each), then the series wiring, then
+   the parallel wiring. In series the VOLTMETER moves between
+   three positions (across R1, across R2, across the pair) and
+   the ammeter reads the single total current. In parallel
+   the AMMETER moves between three positions (main line,
+   branch 1, branch 2) and the voltmeter stays across the
+   pair. Every recorded value is the learner's own needle
+   reading; the extraction is built entirely from them.
+   ============================================================ */
+function spIndR(session,k){const row=session.rows.find(r=>r.kind==="ind"&&r.which===k);return row?row.R:null;}
+function spTrueVM(session){
+  const b=session.bench;
+  if(b.mode==="r1"||b.mode==="r2")return b.Vset;
+  if(b.mode==="series"){
+    const Rt=b.R1+b.R2;
+    if(b.vmPos==="r1")return elecRoundV(b.Vset*b.R1/Rt);
+    if(b.vmPos==="r2")return elecRoundV(b.Vset*b.R2/Rt);
+    return b.Vset;
+  }
+  return b.Vset;
+}
+function spTrueAM(session){
+  const b=session.bench;
+  if(b.mode==="r1")return elecRoundI(b.Vset/b.R1);
+  if(b.mode==="r2")return elecRoundI(b.Vset/b.R2);
+  if(b.mode==="series")return elecRoundI(b.Vset/(b.R1+b.R2));
+  const Rp=b.R1*b.R2/(b.R1+b.R2);
+  if(b.amPos==="b1")return elecRoundI(b.Vset/b.R1);
+  if(b.amPos==="b2")return elecRoundI(b.Vset/b.R2);
+  return elecRoundI(b.Vset/Rp);
+}
+function spSceneSVG(session){
+  const b=session.bench;
+  const wire=(d)=>`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  if(b.mode==="r1"||b.mode==="r2"){
+    const lbl=b.mode==="r1"?"R1":"R2";
+    return `<svg viewBox="0 0 360 236" role="img" aria-label="${T("مقاومة واحدة وحدها في الدائرة لقياسها بطريقة قانون أوم","One resistor alone in the circuit, measured by the Ohm's law method")}">
+   ${wire("M70 46 H290 V196 H70 Z")}
+   ${elecBattery(70,121)}
+   ${elecMeterCircle(140,46,"A")}
+   ${elecZig(196,276,46)}
+   <text class="ins-num" x="236" y="26" text-anchor="middle">${lbl}</text>
+   <line x1="200" y1="54" x2="228" y2="128" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
+   <line x1="272" y1="54" x2="252" y2="128" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
+   ${elecMeterCircle(240,146,"V")}
+   <text class="ins-num-sm" x="70" y="222" text-anchor="middle">${T("مصدر متغير","Variable supply")}</text>
+  </svg>`;
+  }
+  if(b.mode==="series"){
+    const leads=b.vmPos==="r1"
+      ?`<line x1="152" y1="54" x2="196" y2="130" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="204" y1="54" x2="216" y2="130" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>`
+      :(b.vmPos==="r2"
+        ?`<line x1="228" y1="54" x2="220" y2="130" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="282" y1="54" x2="244" y2="130" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>`
+        :`<line x1="152" y1="54" x2="196" y2="130" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="282" y1="54" x2="244" y2="130" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>`);
+    return `<svg viewBox="0 0 360 236" role="img" aria-label="${T("مقاومتان على التوالي في مسار واحد، والفولتميتر يتحرك بين مواضعه","Two resistors in series on one path, and the voltmeter moving between its positions")}">
+   ${wire("M70 46 H290 V196 H70 Z")}
+   ${elecBattery(70,121)}
+   ${elecMeterCircle(112,46,"A")}
+   ${elecZig(150,206,46)}
+   ${elecZig(226,284,46)}
+   <text class="ins-num" x="178" y="26" text-anchor="middle">R1</text>
+   <text class="ins-num" x="255" y="26" text-anchor="middle">R2</text>
+   ${leads}
+   ${elecMeterCircle(220,146,"V")}
+   <text class="ins-num-sm" x="70" y="222" text-anchor="middle">${T("مصدر متغير","Variable supply")}</text>
+  </svg>`;
+  }
+  const amC=b.amPos==="b1"?elecMeterCircle(112,52,"A"):(b.amPos==="b2"?elecMeterCircle(112,118,"A"):elecMeterCircle(180,196,"A"));
+  return `<svg viewBox="0 0 360 262" role="img" aria-label="${T("مقاومتان على التوازي في فرعين، والأميتر يتحرك بين مواضعه","Two resistors in parallel on two branches, and the ammeter moving between its positions")}">
+   ${wire("M70 52 H290 M70 118 H290 M70 52 V196 H290 V52 M70 118 V196")}
+   ${elecBattery(70,158)}
+   ${elecZig(196,276,52)}
+   ${elecZig(196,276,118)}
+   <text class="ins-num" x="236" y="32" text-anchor="middle">R1</text>
+   <text class="ins-num" x="236" y="98" text-anchor="middle">R2</text>
+   ${amC}
+   <line x1="86" y1="204" x2="168" y2="232" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
+   <line x1="274" y1="204" x2="192" y2="232" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
+   ${elecMeterCircle(180,240,"V")}
+   <text class="ins-num-sm" x="70" y="238" text-anchor="middle">${T("مصدر متغير","Variable supply")}</text>
+  </svg>`;
+}
+function buildSPBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const modes=[
+    {k:"r1",ar:"قياس R1 وحدها",en:"Measure R1 alone"},
+    {k:"r2",ar:"قياس R2 وحدها",en:"Measure R2 alone"},
+    {k:"series",ar:"التوصيل على التوالي",en:"Series connection"},
+    {k:"parallel",ar:"التوصيل على التوازي",en:"Parallel connection"}
+  ];
+  const modeDone=k=>{
+    if(k==="r1")return !!session.rows.find(r=>r.kind==="ind"&&r.which===1);
+    if(k==="r2")return !!session.rows.find(r=>r.kind==="ind"&&r.which===2);
+    return session.rows.some(r=>r.kind===k);
+  };
+  let posHtml="",fieldsHtml="",recLabel="";
+  if(b.mode==="r1"||b.mode==="r2"){
+    fieldsHtml=`
+     <div class="lab-field"><label class="fldlbl" for="spInV">${T("قراءة الفولتميتر V","Voltmeter reading V")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="spInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="spInI">${T("قراءة الأميتر I","Ammeter reading I")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="spInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>`;
+    recLabel=T("تسجيل صف القياس الفردي","Record individual row");
+  }else if(b.mode==="series"){
+    posHtml=`<p class="small" style="margin:10px 0 6px">${T("موضع الفولتميتر:","Voltmeter position:")}</p>
+   <div class="lab-matrow" id="spVmPos">
+     <button type="button" class="lab-chip${b.vmPos==="both"?" on":""}" data-vm="both">${T("عبر الزوج كله","Across the pair")}</button>
+     <button type="button" class="lab-chip${b.vmPos==="r1"?" on":""}" data-vm="r1">${T("عبر R1","Across R1")}</button>
+     <button type="button" class="lab-chip${b.vmPos==="r2"?" on":""}" data-vm="r2">${T("عبر R2","Across R2")}</button>
+   </div>`;
+    fieldsHtml=`
+     <div class="lab-field"><label class="fldlbl" for="spInVt">${T("الجهد الكلي عبر الزوج","Total voltage across the pair")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="spInVt" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="spInV1">${T("الجهد عبر R1","Voltage across R1")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="spInV1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="spInV2">${T("الجهد عبر R2","Voltage across R2")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="spInV2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="spInI">${T("التيار الكلي I","Total current I")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="spInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>`;
+    recLabel=T("تسجيل صف التوالي","Record series row");
+  }else{
+    posHtml=`<p class="small" style="margin:10px 0 6px">${T("موضع الأميتر:","Ammeter position:")}</p>
+   <div class="lab-matrow" id="spAmPos">
+     <button type="button" class="lab-chip${b.amPos==="total"?" on":""}" data-am="total">${T("الخط الرئيسي (الكلي)","Main line (total)")}</button>
+     <button type="button" class="lab-chip${b.amPos==="b1"?" on":""}" data-am="b1">${T("الفرع الأول R1","Branch 1 (R1)")}</button>
+     <button type="button" class="lab-chip${b.amPos==="b2"?" on":""}" data-am="b2">${T("الفرع الثاني R2","Branch 2 (R2)")}</button>
+   </div>`;
+    fieldsHtml=`
+     <div class="lab-field"><label class="fldlbl" for="spInVt">${T("جهد المصدر عبر الزوج","Supply voltage across the pair")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="spInVt" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="spInIt">${T("التيار الكلي","Total current")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="spInIt" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="spInI1">${T("تيار الفرع الأول","Branch 1 current")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="spInI1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="spInI2">${T("تيار الفرع الثاني","Branch 2 current")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="spInI2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>`;
+    recLabel=T("تسجيل صف التوازي","Record parallel row");
+  }
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 6px">${T("مرحلة العمل:","Working stage:")}</p>
+   <div class="lab-matrow" id="spModes">
+     ${modes.map(m=>`<button type="button" class="lab-chip${b.mode===m.k?" on":""}${modeDone(m.k)?" done":""}" data-mode="${m.k}">${LANG==="en"?m.en:m.ar}</button>`).join("")}
+   </div>
+   <div class="lab-scene" id="spScene" dir="ltr"></div>
+   <div class="lab-duo">
+     <div class="lab-scene" id="spVm" dir="ltr"></div>
+     <div class="lab-scene" id="spAm" dir="ltr"></div>
+   </div>
+   ${posHtml}
+   <label class="fldlbl" for="spCtl">${T("منظم جهد المصدر (من غير أرقام: اقرأ الجهد على الفولتميتر)","Supply voltage control (no numbers: read the voltage on the voltmeter)")}</label>
+   <input type="range" id="spCtl" min="0" max="15" step="0.5" value="${b.Vset}">
+   <div class="lab-fields">${fieldsHtml}</div>
+   <button class="btn amber block" id="spRecord" style="margin-top:12px;min-height:52px">${recLabel}</button>
+   <p class="small lab-hint" id="spHint"></p>
+   <div id="spData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#spHint");
+  const paintScene=()=>{
+    const sc=q("#spScene"),vm=q("#spVm"),am=q("#spAm");if(!sc||!vm||!am)return;
+    sc.innerHTML=spSceneSVG(session);
+    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(spTrueVM(session));
+    am.innerHTML=LAB_INSTRUMENTS.ammeter(spTrueAM(session));
+  };
+  const paintAll=()=>{paintScene();paintSPData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#spModes").querySelectorAll("button[data-mode]").forEach(x=>{x.onclick=()=>{b.mode=x.dataset.mode;buildSPBench(session);};});
+  const vmWrap=q("#spVmPos");
+  if(vmWrap)vmWrap.querySelectorAll("button[data-vm]").forEach(x=>{x.onclick=()=>{b.vmPos=x.dataset.vm;vmWrap.querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x));paintScene();};});
+  const amWrap=q("#spAmPos");
+  if(amWrap)amWrap.querySelectorAll("button[data-am]").forEach(x=>{x.onclick=()=>{b.amPos=x.dataset.am;amWrap.querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x));paintScene();};});
+  const ctl=q("#spCtl");
+  ctl.addEventListener("input",()=>{b.Vset=+ctl.value;paintScene();});
+  const readPos=(sel,msg)=>{
+    const v=parseReading(q(sel).value);
+    if(isNaN(v)||!(v>0)){hint.textContent=msg;return null;}
+    return v;
+  };
+  q("#spRecord").onclick=()=>{
+    if(b.mode==="r1"||b.mode==="r2"){
+      const V=readPos("#spInV",T("اكتب قراءتك للجهد من الفولتميتر بالفولت أولًا.","Type your voltage reading from the voltmeter, in volts, first."));if(V===null)return;
+      if(V>15.5){hint.textContent=T("قراءتك أكبر من مدى تدريج الفولتميتر: راجع موضع الإبرة.","Your reading is larger than the voltmeter scale range: check the needle position.");return;}
+      const I=readPos("#spInI",T("اكتب قراءتك للتيار من الأميتر بالأمبير.","Type your current reading from the ammeter, in amperes."));if(I===null)return;
+      if(I>3.1){hint.textContent=T("قراءتك أكبر من مدى تدريج الأميتر: راجع موضع الإبرة.","Your reading is larger than the ammeter scale range: check the needle position.");return;}
+      const which=b.mode==="r1"?1:2;
+      const row={kind:"ind",which:which,V:V,I:I,R:Math.round(V/I*1000)/1000};
+      const ix=session.rows.findIndex(rw=>rw.kind==="ind"&&rw.which===which);
+      if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+      buildSPBench(session);
+      const h2=document.getElementById("spHint");if(h2)h2.textContent=T("سُجل القياس الفردي: R"+which+" من قراءتيك تساوي "+row.R.toFixed(2)+" أوم. انتقل إلى المرحلة التالية من الشرائح أعلى المنصة.","Individual measurement recorded: R"+which+" from your readings is "+row.R.toFixed(2)+" ohms. Move to the next stage from the chips above the bench.");
+      return;
+    }
+    if(b.mode==="series"){
+      const Vt=readPos("#spInVt",T("اكتب قراءة الجهد الكلي عبر الزوج من الفولتميتر في موضعه عبر الزوج.","Type the total voltage reading across the pair, from the voltmeter in its across the pair position."));if(Vt===null)return;
+      const V1=readPos("#spInV1",T("اكتب قراءة الجهد عبر R1 من الفولتميتر في موضعه عبر R1.","Type the voltage reading across R1, from the voltmeter in its across R1 position."));if(V1===null)return;
+      const V2=readPos("#spInV2",T("اكتب قراءة الجهد عبر R2 من الفولتميتر في موضعه عبر R2.","Type the voltage reading across R2, from the voltmeter in its across R2 position."));if(V2===null)return;
+      const I=readPos("#spInI",T("اكتب قراءة التيار الكلي من الأميتر بالأمبير.","Type the total current reading from the ammeter, in amperes."));if(I===null)return;
+      session.rows.push({kind:"series",Vt:Vt,V1:V1,V2:V2,I:I});
+      paintAll();
+      hint.textContent=T("سُجل صف التوالي في الجدول. كرر عند جهد آخر إن شئت، أو انتقل إلى مرحلة التوازي.","Series row recorded in the table. Repeat at another voltage if you wish, or move to the parallel stage.");
+      return;
+    }
+    const Vt=readPos("#spInVt",T("اكتب قراءة جهد المصدر عبر الزوج من الفولتميتر بالفولت.","Type the supply voltage reading across the pair, from the voltmeter, in volts."));if(Vt===null)return;
+    const It=readPos("#spInIt",T("اكتب قراءة التيار الكلي من الأميتر في موضع الخط الرئيسي.","Type the total current reading from the ammeter in its main line position."));if(It===null)return;
+    const I1=readPos("#spInI1",T("اكتب قراءة تيار الفرع الأول من الأميتر في موضعه داخل الفرع الأول.","Type the branch 1 current reading from the ammeter in its branch 1 position."));if(I1===null)return;
+    const I2=readPos("#spInI2",T("اكتب قراءة تيار الفرع الثاني من الأميتر في موضعه داخل الفرع الثاني.","Type the branch 2 current reading from the ammeter in its branch 2 position."));if(I2===null)return;
+    session.rows.push({kind:"parallel",Vt:Vt,It:It,I1:I1,I2:I2});
+    paintAll();
+    hint.textContent=T("سُجل صف التوازي في الجدول. كرر عند جهد آخر إن شئت، ثم انزل إلى الاستخراج.","Parallel row recorded in the table. Repeat at another voltage if you wish, then go down to the extraction.");
+  };
+  paintAll();
+}
+function paintSPData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#spData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const ind=rows.filter(r=>r.kind==="ind"),ser=rows.filter(r=>r.kind==="series"),par=rows.filter(r=>r.kind==="parallel");
+  let html="";
+  if(ind.length){
+    html+=`<h3 style="margin-top:14px">${T("القياسات الفردية","Individual measurements")}</h3>
+   <table class="tt"><thead><tr><th>${T("المقاومة","Resistor")}</th><th>${T("الجهد V (فولت)","Voltage V (V)")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("المقاومة من قراءاتك R = V/I (أوم)","Resistance from your readings R = V/I (Ω)")}</th><th></th></tr></thead><tbody>
+   ${ind.map(r=>{const gi=rows.indexOf(r);return `<tr><td dir="ltr">R${r.which}</td><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(+r.R).toFixed(2)}</td><td><button class="btn ghost sm" data-i="${gi}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;}).join("")}
+   </tbody></table>`;
+  }
+  if(ser.length){
+    html+=`<h3 style="margin-top:14px">${T("صفوف التوالي","Series rows")}</h3>
+   <table class="tt"><thead><tr><th>${T("الجهد الكلي (فولت)","Total voltage (V)")}</th><th>${T("الجهد عبر R1 (فولت)","Voltage across R1 (V)")}</th><th>${T("الجهد عبر R2 (فولت)","Voltage across R2 (V)")}</th><th>${T("التيار الكلي (أمبير)","Total current (A)")}</th><th>${T("المقاومة الكلية من قراءاتك (أوم)","Total resistance from your readings (Ω)")}</th><th></th></tr></thead><tbody>
+   ${ser.map(r=>{const gi=rows.indexOf(r);return `<tr><td dir="ltr">${(+r.Vt).toFixed(1)}</td><td dir="ltr">${(+r.V1).toFixed(1)}</td><td dir="ltr">${(+r.V2).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(r.Vt/r.I).toFixed(2)}</td><td><button class="btn ghost sm" data-i="${gi}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;}).join("")}
+   </tbody></table>`;
+  }
+  if(par.length){
+    html+=`<h3 style="margin-top:14px">${T("صفوف التوازي","Parallel rows")}</h3>
+   <table class="tt"><thead><tr><th>${T("جهد المصدر (فولت)","Supply voltage (V)")}</th><th>${T("التيار الكلي (أمبير)","Total current (A)")}</th><th>${T("تيار الفرع الأول (أمبير)","Branch 1 current (A)")}</th><th>${T("تيار الفرع الثاني (أمبير)","Branch 2 current (A)")}</th><th>${T("المقاومة الكلية من قراءاتك (أوم)","Total resistance from your readings (Ω)")}</th><th></th></tr></thead><tbody>
+   ${par.map(r=>{const gi=rows.indexOf(r);return `<tr><td dir="ltr">${(+r.Vt).toFixed(1)}</td><td dir="ltr">${(+r.It).toFixed(2)}</td><td dir="ltr">${(+r.I1).toFixed(2)}</td><td dir="ltr">${(+r.I2).toFixed(2)}</td><td dir="ltr">${(r.Vt/r.It).toFixed(2)}</td><td><button class="btn ghost sm" data-i="${gi}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;}).join("")}
+   </tbody></table>`;
+  }
+  html+=`<h3 style="margin-top:14px">${T("الاستخراج والمقارنة","Extraction and comparison")}</h3>`;
+  const R1m=spIndR(session,1),R2m=spIndR(session,2);
+  if(R1m===null||R2m===null||!ser.length||!par.length){
+    const miss=[];
+    if(R1m===null)miss.push(T("قياس R1 الفردي","the individual R1 measurement"));
+    if(R2m===null)miss.push(T("قياس R2 الفردي","the individual R2 measurement"));
+    if(!ser.length)miss.push(T("صف توالي واحد على الأقل","at least one series row"));
+    if(!par.length)miss.push(T("صف توازي واحد على الأقل","at least one parallel row"));
+    html+=`<p class="small" style="margin:0">${T("يفتح الاستخراج بعد إتمام: ","The extraction unlocks after completing: ")+miss.join(T("، "," and "))}.</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const RsExp=R1m+R2m,RpExp=R1m*R2m/(R1m+R2m);
+    const RsMeas=ser.reduce((s,r)=>s+r.Vt/r.I,0)/ser.length;
+    const RpMeas=par.reduce((s,r)=>s+r.Vt/r.It,0)/par.length;
+    const splitDiff=ser.reduce((s,r)=>s+Math.abs(r.V1+r.V2-r.Vt)/r.Vt*100,0)/ser.length;
+    const dS=Math.abs(RsMeas-RsExp)/RsExp*100;
+    const dP=Math.abs(RpMeas-RpExp)/RpExp*100;
+    const meanDiff=(dS+dP+splitDiff)/3;
+    const score=Math.max(0,Math.min(100,Math.round(100-meanDiff)));
+    html+=`
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("مقاومتاك الفرديتان من قياسيك","Your two individual resistances from your measurements")}</span><b dir="ltr">R1 = ${R1m.toFixed(2)} Ω · R2 = ${R2m.toFixed(2)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("الكلية المقيسة على التوالي (متوسط صفوفك)","Measured series total (mean of your rows)")}</span><b dir="ltr">${RsMeas.toFixed(2)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("المتوقعة على التوالي: R1 + R2 من قياسيك","Expected series: R1 + R2 from your measurements")}</span><b dir="ltr">${RsExp.toFixed(2)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("نسبة فرق التوالي","Series percentage difference")}</span><b dir="ltr">${dS.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("الكلية المقيسة على التوازي (متوسط صفوفك)","Measured parallel total (mean of your rows)")}</span><b dir="ltr">${RpMeas.toFixed(2)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("المتوقعة على التوازي: حاصل الضرب على المجموع من قياسيك","Expected parallel: product over sum from your measurements")}</span><b dir="ltr">${RpExp.toFixed(2)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("نسبة فرق التوازي","Parallel percentage difference")}</span><b dir="ltr">${dP.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("انقسام الجهد على التوالي: فرق V1 + V2 عن جهد المصدر (متوسط)","Series voltage split: difference of V1 + V2 from the supply voltage (mean)")}</span><b dir="ltr">${splitDiff.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("المقاومتان المقبولتان لهذه الجلسة","Accepted resistances of this session")}</span><b dir="ltr">R1 = ${b.R1.toFixed(1)} Ω · R2 = ${b.R2.toFixed(1)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("متوسط نسب الفرق الثلاث","Mean of the three percentage differences")}</span><b dir="ltr">${meanDiff.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="spFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+    wrap.innerHTML=html;
+    const fb=wrap.querySelector("#spFinish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      const explain=T(
+        "قست المقاومتين أولًا كلًا على حدة بطريقة قانون أوم فحصلت من قراءاتك على R1 تساوي "+R1m.toFixed(2)+" أوم وR2 تساوي "+R2m.toFixed(2)+" أوم، والمقبولتان للجلسة "+b.R1.toFixed(1)+" و"+b.R2.toFixed(1)+" أوم. ثم على التوالي جاءت مقاومتك الكلية المقيسة "+RsMeas.toFixed(2)+" أوم مقابل مجموع قياسيك "+RsExp.toFixed(2)+" أوم بنسبة فرق "+dS.toFixed(1)+"٪، وانقسم الجهد على المقاومتين فكان مجموع V1 وV2 قريبًا من جهد المصدر بفرق متوسط "+splitDiff.toFixed(1)+"٪، لأن التيار الواحد نفسه يمر فيهما ويتوزع الجهد بنسبة المقاومتين. وعلى التوازي جاءت الكلية المقيسة "+RpMeas.toFixed(2)+" أوم مقابل حاصل الضرب على المجموع من قياسيك "+RpExp.toFixed(2)+" أوم بنسبة فرق "+dP.toFixed(1)+"٪، وهي أصغر من أصغر فرع كما يجب، لأن كل فرع يفتح مسارًا إضافيًا للتيار. كل المقارنات مبنية على قياساتك أنت، فتحرك الفولتميتر والأميتر بين مواضعهما وقراءتك الهادئة للإبرتين هما صلب هذه التجربة.",
+        "You first measured the two resistors one at a time by the Ohm's law method, obtaining from your readings R1 of "+R1m.toFixed(2)+" ohms and R2 of "+R2m.toFixed(2)+" ohms; the accepted values of the session are "+b.R1.toFixed(1)+" and "+b.R2.toFixed(1)+" ohms. In series, your measured total resistance came out as "+RsMeas.toFixed(2)+" ohms against the sum of your own measurements, "+RsExp.toFixed(2)+" ohms, a percentage difference of "+dS.toFixed(1)+"%, and the voltage split across the two resistors, with the sum V1 plus V2 close to the supply voltage by a mean difference of "+splitDiff.toFixed(1)+"%, because one and the same current passes through both and the voltage divides in proportion to the resistances. In parallel, your measured total came out as "+RpMeas.toFixed(2)+" ohms against the product over the sum of your measurements, "+RpExp.toFixed(2)+" ohms, a percentage difference of "+dP.toFixed(1)+"%, and it is smaller than the smallest branch, as it must be, because every branch opens an extra path for the current. Every comparison is built on your own measurements, so moving the voltmeter and the ammeter between their positions and reading the two needles calmly are the heart of this experiment.");
+      completeExp(session.exp,score,explain);
+    };
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);buildSPBench(session);};});
+}
+
+/* ============================================================
+   Exp 19: ELECTRICAL POWER BENCH. A small lamp in the circuit
+   scene glows with a strength proportional to its true power;
+   its rated voltage of 12 V is stated on the bench and its
+   resistance is hidden until extraction. The voltmeter across
+   the lamp and the ammeter in series answer the set supply
+   instantly at their granularities. Each row's power and
+   voltage squared are computed from the learner's own two
+   readings, and the graph of P against V squared straightens
+   the quadratic law into a line of slope 1/R.
+   ============================================================ */
+function powSceneSVG(session){
+  const b=session.bench;
+  const pTrue=b.Vset*b.Vset/b.R;
+  const glow=Math.max(0,Math.min(0.85,pTrue/20));
+  return `<svg viewBox="0 0 360 236" role="img" aria-label="${T("مصباح صغير في دائرة مع فولتميتر عبره وأميتر على التوالي، ويتوهج المصباح بقدرته","A small lamp in a circuit with a voltmeter across it and an ammeter in series, glowing with its power")}">
+   <path d="M70 46 H290 V196 H70 Z" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   ${elecBattery(70,121)}
+   ${elecMeterCircle(140,46,"A")}
+   <circle cx="236" cy="46" r="30" style="fill:var(--amber);opacity:${glow.toFixed(2)}"/>
+   <circle class="ins-face" cx="236" cy="46" r="17"/>
+   <path d="M225 35 L247 57 M247 35 L225 57" stroke="var(--ink)" stroke-width="1.8"/>
+   <text class="ins-num" x="236" y="18" text-anchor="middle">${T("مصباح","Lamp")}</text>
+   <line x1="222" y1="56" x2="228" y2="128" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
+   <line x1="250" y1="56" x2="252" y2="128" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
+   ${elecMeterCircle(240,146,"V")}
+   <text class="ins-num-sm" x="70" y="222" text-anchor="middle">${T("مصدر متغير","Variable supply")}</text>
+  </svg>`;
+}
+function buildPowBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 10px">${T("مصباح صغير جهده المقنن المعلن ","A small lamp with a stated rated voltage of ")}<b dir="ltr">${b.ratedV} V</b>${T(" ومقاومته مخفية حتى الاستخراج، يغذيه مصدر متغير تضبطه بالمنزلق، والجهد الحقيقي لا يظهر إلا على إبرة الفولتميتر."," and a resistance hidden until the extraction, fed by a variable supply you set with the slider; the true voltage appears only on the voltmeter needle.")}</p>
+   <div class="lab-scene" id="powScene" dir="ltr"></div>
+   <div class="lab-duo">
+     <div class="lab-scene" id="powVm" dir="ltr"></div>
+     <div class="lab-scene" id="powAm" dir="ltr"></div>
+   </div>
+   <label class="fldlbl" for="powCtl">${T("منظم جهد المصدر (من غير أرقام: اقرأ الجهد على الفولتميتر)","Supply voltage control (no numbers: read the voltage on the voltmeter)")}</label>
+   <input type="range" id="powCtl" min="0" max="15" step="0.5" value="${b.Vset}">
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="powInV">${T("قراءة الفولتميتر V","Voltmeter reading V")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="powInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="powInI">${T("قراءة الأميتر I","Ammeter reading I")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="powInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
+   </div>
+   <button class="btn amber block" id="powRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="powHint"></p>
+   <div id="powData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#powHint");
+  const paintScene=()=>{
+    const sc=q("#powScene"),vm=q("#powVm"),am=q("#powAm");if(!sc||!vm||!am)return;
+    sc.innerHTML=powSceneSVG(session);
+    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(b.Vset);
+    am.innerHTML=LAB_INSTRUMENTS.ammeter(elecRoundI(b.Vset/b.R));
+  };
+  const paintAll=()=>{paintScene();paintPowData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const ctl=q("#powCtl");
+  ctl.addEventListener("input",()=>{b.Vset=+ctl.value;paintScene();});
+  q("#powRecord").onclick=()=>{
+    const V=parseReading(q("#powInV").value),I=parseReading(q("#powInI").value);
+    if(isNaN(V)||!(V>0)){hint.textContent=T("اكتب قراءتك للجهد من الفولتميتر بالفولت أولًا.","Type your voltage reading from the voltmeter, in volts, first.");return;}
+    if(V>15.5){hint.textContent=T("قراءتك أكبر من مدى تدريج الفولتميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the voltmeter scale range: check the needle position on the scale.");return;}
+    if(isNaN(I)||!(I>0)){hint.textContent=T("اكتب قراءتك للتيار من الأميتر بالأمبير.","Type your current reading from the ammeter, in amperes.");return;}
+    if(I>3.1){hint.textContent=T("قراءتك أكبر من مدى تدريج الأميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the ammeter scale range: check the needle position on the scale.");return;}
+    const row={setV:b.Vset,V:V,I:I,P:Math.round(V*I*100)/100,V2:Math.round(V*V*100)/100};
+    const ix=session.rows.findIndex(rw=>rw.setV===row.setV);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    const iv=q("#powInV"),ii=q("#powInI");if(iv)iv.value="";if(ii)ii.value="";
+    paintAll();
+    hint.textContent=T("سُجل الصف في الجدول. غيّر موضع المنظم وكرر القياس.","Row recorded in the table. Move the control to a new position and repeat the measurement.");
+  };
+  paintAll();
+}
+function paintPowData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#powData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("الجهد V (فولت)","Voltage V (V)")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("القدرة من قراءاتك P = V × I (واط)","Power from your readings P = V × I (W)")}</th><th>${T("مربع الجهد V² (فولت²)","Voltage squared V² (V²)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(+r.P).toFixed(2)}</td><td dir="ltr">${(+r.V2).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <p class="small" style="margin:4px 0 0">${T("قدرة كل صف محسوبة من قراءتيك أنت للجهد والتيار، ومربع الجهد محسوب من قراءتك للجهد.","Each row's power is computed from your own voltage and current readings, and the voltage squared from your voltage reading.")}</p>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  const distinct=new Set(rows.map(r=>r.setV)).size;
+  if(distinct<5){
+    html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(5)+" إعدادات مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(5)+".","Record rows at at least 5 different settings to unlock the graph and extraction. You currently have "+distinct+" of 5.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const fit=labFit(rows,"V2","P");
+    if(!fit||!(fit.slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const slope=fit.slope,inter=fit.inter;
+      const Rfit=1/slope,Racc=b.R;
+      const pctErr=Math.abs(Rfit-Racc)/Racc*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const pPred=slope*b.ratedV*b.ratedV;
+      const pTrue=b.ratedV*b.ratedV/Racc;
+      const pDiff=Math.abs(pPred-pTrue)/pTrue*100;
+      const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+      let mx=0,my=0;rows.forEach(r=>{mx=Math.max(mx,r.V2);my=Math.max(my,r.P);});
+      const xMax=Math.max(50,Math.ceil(mx*1.15/10)*10),yMax=Math.max(5,Math.ceil(my*1.15));
+      const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+      let grid="";
+      for(let i=0;i<=4;i++){
+        const xv=xMax*i/4,yv=yMax*i/4;
+        grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(0)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(0)}</text>`;
+      }
+      const pts=rows.map(r=>`<circle class="lab-pt" cx="${X(r.V2).toFixed(1)}" cy="${Y(r.P).toFixed(1)}" r="4.5"/>`).join("");
+      const eq="P = "+slope.toFixed(4)+" · V² "+(inter<0?"-":"+")+" "+Math.abs(inter).toFixed(2);
+      html+=`
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم القدرة مقابل مربع الجهد مع خط أفضل مطابقة","Scatter graph of power against voltage squared with the best fit line")}">
+     <defs><clipPath id="powClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#powClip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(inter+slope*xMax).toFixed(1)}"/>
+       ${pts}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("مربع الجهد V² (فولت²)","Voltage squared V² (V²)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("القدرة P (واط)","Power P (W)")}</text>
+   </svg></div>
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(4)} W/V²</b></div>
+     <div class="lab-xrow"><span>${T("مقاومة المصباح من ميلك: R = 1 ÷ الميل","Lamp resistance from your slope: R = 1 / slope")}</span><b dir="ltr">${Rfit.toFixed(2)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("المقاومة المقبولة للمصباح","Accepted resistance of the lamp")}</span><b dir="ltr">${Racc.toFixed(1)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ المقاومة","Percentage error of the resistance")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("قدرة المصباح المتنبأ بها عند جهده المقنن ","Predicted lamp power at its rated voltage ")}${b.ratedV} V${T(" من خطك"," from your line")}</span><b dir="ltr">${pPred.toFixed(1)} W</b></div>
+     <div class="lab-xrow"><span>${T("القدرة المقننة الحقيقية عند ","True rated power at ")}${b.ratedV} V</span><b dir="ltr">${pTrue.toFixed(1)} W</b></div>
+     <div class="lab-xrow"><span>${T("نسبة فرق التنبؤ بالقدرة","Percentage difference of the power prediction")}</span><b dir="ltr">${pDiff.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="powFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#powFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "حسبت قدرة المصباح عند كل إعداد من قراءتيك أنت للجهد والتيار، ورسمت القدرة P مقابل مربع الجهد V² فاستقامت العلاقة التربيعية خطًا ميله "+slope.toFixed(4)+" واط لكل فولت². ولأن الميل يساوي 1/R، جاءت مقاومة مصباحك المستخرجة "+Rfit.toFixed(2)+" أوم مقابل المقبولة "+Racc.toFixed(1)+" أوم بنسبة خطأ "+pctErr.toFixed(1)+"٪. ومن خطك نفسه تنبأت بقدرة المصباح عند جهده المقنن 12 فولت فجاءت "+pPred.toFixed(1)+" واط، مقابل قدرته المقننة الحقيقية "+pTrue.toFixed(1)+" واط، بنسبة فرق "+pDiff.toFixed(1)+"٪. تربيع الجهد في المحور هو ما كشف الخط المستقيم داخل القانون التربيعي، واتساع مدى جهودك وقراءتك الهادئة للإبرتين هما ما جعلا الميل والتنبؤ دقيقين.",
+          "You computed the power of the lamp at every setting from your own voltage and current readings, and plotted the power P against the voltage squared, V squared, so the quadratic relation straightened into a line of slope "+slope.toFixed(4)+" watts per volt squared. Because the slope equals 1/R, your extracted lamp resistance came out as "+Rfit.toFixed(2)+" ohms against the accepted "+Racc.toFixed(1)+" ohms, a percentage error of "+pctErr.toFixed(1)+"%. From your own line you predicted the power of the lamp at its rated voltage of 12 V as "+pPred.toFixed(1)+" W, against its true rated power of "+pTrue.toFixed(1)+" W, a percentage difference of "+pDiff.toFixed(1)+"%. Squaring the voltage on the axis is what revealed the straight line inside the quadratic law, and the wide spread of your voltages together with your calm reading of the two needles is what made the slope and the prediction accurate.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintPowData(session);};});
+}
+
+/* Register the batch 7 builders with the existing bench engine. */
+LAB_BENCH_BUILDERS[11]=buildOhmBench;
+LAB_BENCH_BUILDERS[12]=buildSPBench;
+LAB_BENCH_BUILDERS[19]=buildPowBench;
+
+
 </script>
 
 <style>
@@ -21172,7 +22032,7 @@ LAB_BENCH_BUILDERS[25]=buildResBench;
    the range on this platform, the common reading errors, and the
    platform experiments that use the instrument, each a button into
    that experiment. */
-const INSTRUMENT_ORDER=["stopwatch","ruler","balance","thermometer","vernier","micrometer","cylinder","dialGauge","manometer","forceMeter","pressureGauge","soundMeter"];
+const INSTRUMENT_ORDER=["stopwatch","ruler","balance","thermometer","vernier","micrometer","cylinder","dialGauge","manometer","forceMeter","pressureGauge","soundMeter","voltmeter","ammeter"];
 const INSTRUMENT_SHEETS={
 stopwatch:{
   name:{ar:"ساعة الإيقاف",en:"Stopwatch"},
@@ -21305,13 +22165,35 @@ soundMeter:{
   steps:{ar:["ثبّت الشوكة الرنانة ومقياس الصوت في مواضعهما، ولا تغيّرهما أثناء المسح كله.","غيّر طول عمود الهواء ببطء، خطوة صغيرة في كل مرة.","عند كل طول، اقرأ أعلى موضع تستقر عنده الإبرة بالديسيبل.","دوّن الأطوال التي تقفز عندها القراءة إلى قمم واضحة: هذه أطوال الرنين.","احسب الفرق بين طولي رنين متتاليين، فهو نصف الطول الموجي."],en:["Fix the tuning fork and the sound level meter in their positions, and do not move them during the whole scan.","Change the length of the air column slowly, one small step at a time.","At each length, read the highest position where the needle settles, in decibels.","Note the lengths at which the reading jumps to clear peaks: these are the resonance lengths.","Work out the difference between two successive resonance lengths; it is half a wavelength."]},
   errors:{ar:["الحكم على الرنين من قراءة عابرة واحدة بدل تتبّع القمة أثناء تغيير الطول ببطء.","تغيير موضع الشوكة أو المقياس بين القراءات، فتتغير الشدة لسبب هندسي لا علاقة له بالرنين.","الخلط بين ارتفاع تدريجي في القراءة وقمة رنين حادة.","تجاهل ضجيج الخلفية الذي يرفع كل القراءات: الدليل هو القمم ومواضعها، لا الأرقام المطلقة وحدها."],en:["Judging resonance from a single passing reading instead of tracking the peak while the length changes slowly.","Moving the fork or the meter between readings, so the level changes for a geometric reason unrelated to resonance.","Mistaking a gradual rise in the reading for a sharp resonance peak.","Ignoring background noise, which lifts every reading: the evidence is the peaks and their positions, not the absolute numbers alone."]},
   exps:[25]
+},
+voltmeter:{
+  name:{ar:"الفولتميتر التناظري",en:"Analog voltmeter"},
+  qty:{ar:"فرق الجهد الكهربائي (الجهد)",en:"Electric potential difference (voltage)"},
+  unit:{ar:"الفولت (V)",en:"Volt (V)"},
+  lc:{ar:"0.5 V",en:"0.5 V"},
+  range:{ar:"من 0 إلى 15 V",en:"0 to 15 V"},
+  works:{ar:"قلب الفولتميتر التناظري ملف متحرك صغير في مجال مغناطيس دائم: يمر فيه تيار ضئيل يتناسب مع الجهد المطبق على طرفي الجهاز، فيدور الملف وتنحرف إبرته بمقدار يتناسب مع هذا الجهد. وحتى لا يسحب الجهاز نفسه تيارًا يغيّر الدائرة التي يقيسها، توصل في داخله مقاومة كبيرة على التوالي مع الملف تسمى المقاومة المضاعفة، فتكون مقاومة الفولتميتر الكلية كبيرة جدًا، ولهذا يوصل دائمًا على التوازي عبر العنصر المراد قياس جهده: يأخذ الجهد نفسه ولا يكاد يأخذ تيارًا. تدريجه على هذه المنصة من 0 إلى 15 فولت، وأقسام التدريج كل 0.5 فولت، لكن الإبرة تقف عند الجهد الحقيقي أينما كان بين الأقسام، فيقدّر القارئ كسر القسم بعينه ليقرأ لأقرب 0.1 فولت.",en:"The heart of an analog voltmeter is a small moving coil in the field of a permanent magnet: a tiny current proportional to the voltage applied across the instrument flows through the coil, so the coil turns and its needle deflects by an amount proportional to that voltage. So that the instrument itself does not draw a current that would change the circuit it measures, a large resistance called the multiplier is connected inside it in series with the coil, making the total resistance of the voltmeter very large. That is why it is always connected in parallel across the element whose voltage is to be measured: it takes the same voltage and almost no current. Its scale on this platform runs from 0 to 15 V, its divisions are every 0.5 V, but the needle rests at the true voltage wherever that lies between divisions, so the reader estimates the fraction of a division by eye to read to the nearest 0.1 V."},
+  steps:{ar:["وصّل الفولتميتر على التوازي عبر العنصر المراد قياس جهده، لا على التوالي في مسار التيار أبدًا.","لاحظ القطبية: الطرف الموجب للعداد نحو الطرف الأعلى جهدًا، وإلا انحرفت الإبرة تحت الصفر.","اضبط المصدر وانتظر حتى تستقر الإبرة تمامًا وتتوقف عن التأرجح.","ضع عينك عمودية على وجه العداد تمامًا فوق الإبرة، حتى لا ينزاح موضعها الظاهر بين الأقسام.","اقرأ القسم الذي تقف عنده الإبرة، ثم قدّر كسر القسم التالي بعينك لأقرب 0.1 فولت، وسجّل الجهد بالفولت."],en:["Connect the voltmeter in parallel across the element whose voltage is to be measured, never in series in the path of the current.","Observe the polarity: the positive terminal of the meter toward the higher potential end, otherwise the needle deflects below zero.","Set the supply and wait until the needle settles completely and stops swinging.","Place your eye exactly perpendicular to the dial face, above the needle, so its apparent position does not shift between divisions.","Read the division where the needle rests, then estimate the fraction of the next division by eye to the nearest 0.1 V, and record the voltage in volts."]},
+  errors:{ar:["توصيل الفولتميتر على التوالي في الدائرة، فتكاد تمنع التيار بمقاومتها الكبيرة وتقيس جهدًا لا معنى له.","النظر إلى القرص بزاوية مائلة، فينزاح موضع الإبرة الظاهر عن قسمها الحقيقي (خطأ اختلاف المنظر).","القراءة قبل استقرار الإبرة وهي ما زالت تتأرجح حول القيمة الصحيحة.","عكس القطبية فتنضغط الإبرة تحت الصفر وتُقرأ قيمة خاطئة أو لا تُقرأ أصلًا.","ادعاء دقة أفقية أصغر من 0.1 فولت: التقدير بين الأقسام له حد، وكتابته كأنه قراءة مؤكدة تضلل الحساب."],en:["Connecting the voltmeter in series in the circuit, so its large resistance nearly stops the current and it measures a meaningless voltage.","Looking at the dial at a slanting angle, so the apparent position of the needle shifts away from its true division (parallax error).","Reading before the needle has settled, while it is still swinging around the correct value.","Reversing the polarity, so the needle is pressed below zero and a wrong value, or none, is read.","Claiming a fineness smaller than 0.1 V: estimation between divisions has a limit, and writing it as if it were a certain reading misleads the calculation."]},
+  exps:[11,12,19]
+},
+ammeter:{
+  name:{ar:"الأميتر التناظري",en:"Analog ammeter"},
+  qty:{ar:"التيار الكهربائي",en:"Electric current"},
+  unit:{ar:"الأمبير (A)",en:"Ampere (A)"},
+  lc:{ar:"0.05 A",en:"0.05 A"},
+  range:{ar:"من 0 إلى 3 A",en:"0 to 3 A"},
+  works:{ar:"الأميتر التناظري ملف متحرك كالفولتميتر، لكنه مبني على النقيض منه: مقاومته الداخلية صغيرة جدًا، لأن مقاومة تفرعية دقيقة (شنت) توصل على التوازي مع ملفه داخل الجهاز فتمر الغالبية العظمى من التيار فيها، ولا يمر في الملف إلا كسر ثابت صغير منه يتناسب مع التيار الكلي، فتنحرف الإبرة بمقدار يتناسب مع التيار كله. وبمقاومته الصغيرة هذه يوصل على التوالي في الدائرة، فيمر فيه تيار الدائرة كله من غير أن يغيّره تغييرًا يذكر. تدريجه على هذه المنصة من 0 إلى 3 أمبير وأصغر قسم فيه 0.05 أمبير، وتقف إبرته عند التيار الحقيقي الذي يولّده النموذج بدقة 0.02 أمبير، فيقرأ المتعلم أقرب قسم ويقدّر ما بين الأقسام بعينه.",en:"An analog ammeter is a moving coil instrument like the voltmeter, but built as its opposite: its internal resistance is very small, because a precise shunt resistance is connected inside it in parallel with its coil, so the great majority of the current passes through the shunt and only a small fixed fraction of it passes through the coil, in proportion to the total current, and the needle deflects in proportion to the whole current. With this small resistance it is connected in series in the circuit, so the whole circuit current passes through it without being changed by any amount worth mentioning. Its scale on this platform runs from 0 to 3 A and its smallest division is 0.05 A, and its needle rests at the true current, which the model produces at 0.02 A granularity, so the learner reads the nearest division and estimates between divisions by eye."},
+  steps:{ar:["افصل الدائرة ووصّل الأميتر على التوالي في المسار الذي تريد قياس تياره، بحيث يمر فيه التيار كله.","لاحظ القطبية: يدخل التيار من الطرف الموجب للعداد ويخرج من طرفه السالب.","أعد توصيل الدائرة واضبط المصدر، وانتظر حتى تستقر الإبرة تمامًا.","ضع عينك عمودية على وجه العداد تمامًا فوق الإبرة.","اقرأ القسم الذي تقف عنده الإبرة على تدريج الأمبير، مقدّرًا ما بين الأقسام بعينك، وسجّل التيار بالأمبير."],en:["Break the circuit and connect the ammeter in series in the path whose current you want to measure, so that the whole current passes through it.","Observe the polarity: the current enters at the positive terminal of the meter and leaves at its negative terminal.","Reconnect the circuit and set the supply, and wait until the needle settles completely.","Place your eye exactly perpendicular to the dial face, above the needle.","Read the division where the needle rests on the ampere scale, estimating between divisions by eye, and record the current in amperes."]},
+  errors:{ar:["توصيل الأميتر على التوازي عبر عنصر أو مصدر: بمقاومته الصغيرة جدًا يصنع دائرة قصر ويسحب تيارًا هائلًا قد يتلفه ويلف الدائرة.","القراءة بزاوية مائلة فينزاح موضع الإبرة الظاهر (خطأ اختلاف المنظر)، وهو خطأ كبير نسبيًا على تدريج الأمبير الصغير.","عكس القطبية فتنضغط الإبرة تحت الصفر.","القراءة قبل استقرار الإبرة بعد تغيير إعداد المصدر.","الخلط بين تدريجه وتدريج الفولتميتر المجاور له في المنصة نفسها، فيُسجل تيار بقراءة جهد أو العكس."],en:["Connecting the ammeter in parallel across an element or a supply: with its very small resistance it creates a short circuit and draws an enormous current that can damage it and the circuit.","Reading at a slanting angle, so the apparent position of the needle shifts (parallax error), an error that is relatively large on the small ampere scale.","Reversing the polarity, so the needle is pressed below zero.","Reading before the needle has settled after changing the setting of the supply.","Confusing its scale with the scale of the voltmeter beside it on the same bench, so a current is recorded with a voltage reading, or the reverse."]},
+  exps:[11,12,19]
 }
 };
 let CUR_INST=null;
 function insL(o){return LANG==="en"?o.en:o.ar;}
 function openInstrumentsIndex(){
   const h=document.getElementById("instIndexH");if(h)h.textContent=T("أدوات القياس","Measuring Instruments");
-  const sub=document.getElementById("instIndexSub");if(sub)sub.textContent=T("مرجع الأدوات الاثنتي عشرة التي تقيس بها في مختبرات المنصة: مبدأ عمل كل أداة، وكيف تُقرأ خطوة بخطوة، وأقل تدريجة لها، وأخطاء القراءة الشائعة، والتجارب التي تستخدمها.","A reference for the twelve measuring instruments you work with in the labs of this platform: the working principle of each instrument, how to read it step by step, its least count, the common reading errors, and the experiments that use it.");
+  const sub=document.getElementById("instIndexSub");if(sub)sub.textContent=T("مرجع الأدوات الأربع عشرة التي تقيس بها في مختبرات المنصة: مبدأ عمل كل أداة، وكيف تُقرأ خطوة بخطوة، وأقل تدريجة لها، وأخطاء القراءة الشائعة، والتجارب التي تستخدمها.","A reference for the fourteen measuring instruments you work with in the labs of this platform: the working principle of each instrument, how to read it step by step, its least count, the common reading errors, and the experiments that use it.");
   const bb=document.getElementById("instBackBtn");if(bb)bb.textContent=T("→ رجوع","← Back");
   const list=document.getElementById("instIndexList");if(!list)return;
   list.innerHTML=INSTRUMENT_ORDER.map(k=>{const s=INSTRUMENT_SHEETS[k];if(!s)return "";
@@ -21363,7 +22245,7 @@ function openInstrumentSheet(key){
       if(document.getElementById("insRefEntry"))return;
       const card=document.createElement("button");
       card.type="button";card.className="insref-entry";card.id="insRefEntry";
-      card.innerHTML=`<span class="insref-entry-main"><b>${T("أدوات القياس","Measuring Instruments")}</b><span class="small">${T("مرجع أدوات القياس الاثنتي عشرة: كيف تعمل كل أداة وكيف تُقرأ وأين تستخدمها","A reference for the twelve measuring instruments: how each one works, how to read it, and where you use it")}</span></span><span class="chip">${AR(INSTRUMENT_ORDER.length)} ${T("أداة","instruments")}</span><span class="insref-chev">${T("‹","›")}</span>`;
+      card.innerHTML=`<span class="insref-entry-main"><b>${T("أدوات القياس","Measuring Instruments")}</b><span class="small">${T("مرجع أدوات القياس الأربع عشرة: كيف تعمل كل أداة وكيف تُقرأ وأين تستخدمها","A reference for the fourteen measuring instruments: how each one works, how to read it, and where you use it")}</span></span><span class="chip">${AR(INSTRUMENT_ORDER.length)} ${T("أداة","instruments")}</span><span class="insref-chev">${T("‹","›")}</span>`;
       card.onclick=openInstrumentsIndex;
       list.insertBefore(card,list.firstChild);
     }catch(e){/* the reference entry must never disturb the theories list */}
