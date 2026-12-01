@@ -22701,7 +22701,38 @@ Object.assign(LAB_INSTRUMENTS,{
    of 100 mL or more. Re-audited under the gate, the worst
    extracted constant over all 816,606 admissible subsets is
    1.97% (C = 5500), inside the 3.5% calibration rule, and every
-   session can still complete: the slider reaches both ends. */
+   session can still complete: the slider reaches both ends.
+   DEEPENING ROUND (2026-12-01): the fresh audit re-ran the
+   whole enumeration and reproduced every perfection pass
+   number exactly (851,690 subsets; worst single row product
+   1.05%, worst mean product 0.59%, worst ungated slope 5.33%,
+   worst gated slope 1.97% at C = 5500), and the gauge geometry
+   was rechecked: true pressures span 45 kPa (C = 5400, V = 120)
+   to exactly 150 kPa (C = 6000, V = 40), inside the 0 to 150
+   scale, with Patm = 101 on scale. Two real defects were found
+   and fixed in the record path, neither touching the model,
+   the gate or the fit: (1) the typed pressure was stored raw,
+   so a typing finer than the gauge's 1 kPa least count (say
+   74.64) was fitted and multiplied as typed while the table
+   displayed it rounded to one decimal (74.6): displayed and
+   used were two different numbers, the trap Experiment 9's
+   hunt caught. The record handler now rounds the typing to
+   the 1 kPa granularity before storing, exactly as Exp 9
+   rounds its manometer reading, and the table prints the
+   stored whole kilopascals. A perfect learner types the needle
+   value, already a whole number, so the generatable space and
+   the 1.97% worst case are unchanged. (2) The record ceiling
+   refused only readings above 160 kPa although the gauge scale
+   ends at 150 kPa and the refusal message itself says the
+   reading exceeds the scale range; the ceiling is now 150,
+   which still accepts the largest true pressure the bench can
+   show (150 at C = 6000, V = 40). The extraction panel also
+   gained the explicit slope step of Experiments 2 to 9: the
+   change of pressure along the fitted line across the learner's
+   own inverse volume span, divided by that span, shown with its
+   numbers, then the constant as slope times 1000 with its
+   numbers. Display only: the fit, the gate, the score and the
+   completion flow are untouched. */
 const LAB_BOYLE={T:298,R:8.314,vMin:40,vMax:120,Patm:101};
 function boyleTrueP(C,V){return Math.round(C/V);}
 function boyleShownP(b){return b.tapOpen?LAB_BOYLE.Patm:boyleTrueP(b.C,b.V);}
@@ -22778,7 +22809,7 @@ Object.assign(LAB_DEFS,{
           "اكتب قراءتك للضغط في خانته واضغط زر تسجيل الصف: يظهر في الجدول الحجم وقراءتك وحاصل الضرب P في V وقيمة مقلوب الحجم.",
           "كرر القياس عند أحجام مختلفة حتى تحصل على 6 صفوف على الأقل بأحجام مختلفة، ووزع الأحجام على المدى كله: يجب أن تشمل صفوفك حجمًا عند 60 مل أو أقل وحجمًا عند 100 مل أو أكثر، وإلا بقي الاستخراج مغلقًا، لأن الميل المستخرج من أحجام متقاربة عند الطرف الكبير وحده تهيمن عليه أخطاء قراءة الإبرة على تدريج الكيلوباسكال الواحد.",
           "انزل إلى قسم الرسم والاستخراج: يرسم لك الضغط P مقابل مقلوب الحجم 1/V مع خط أفضل مطابقة بالمربعات الصغرى.",
-          "اقرأ الميل: ثابت بويل المستخرج منه، وقارن متوسط حاصل الضرب P في V من صفوفك ونسبة تشتته بالثابت المقبول لجلستك.",
+          "اقرأ خطوة الميل في لوحة الاستخراج: تغيّر الضغط ΔP على خطك مقسومًا على مدى مقلوب الحجم لصفوفك يعطي الميل، وثابت بويل الذي استخرجته يساوي هذا الميل مضروبًا في 1000، وقارن متوسط حاصل الضرب P في V من صفوفك ونسبة تشتته بالثابت المقبول لجلستك.",
           "اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
@@ -22792,7 +22823,7 @@ Object.assign(LAB_DEFS,{
           "Type your pressure reading into its box and press Record row: the table shows the volume, your reading, the product P times V, and the value of the inverse volume.",
           "Repeat the measurement at different volumes until you have at least 6 rows at different volumes, spread over the whole range: your rows must include a volume of 60 mL or less and a volume of 100 mL or more, otherwise the extraction stays locked, because a slope fitted to volumes bunched at the large end alone is dominated by needle reading errors on the 1 kPa scale.",
           "Go down to the graph and extraction section: it plots the pressure P against the inverse volume 1/V with a least squares best fit line.",
-          "Read the slope: the Boyle constant extracted from it, and compare the mean product P times V of your rows and its percentage spread with the accepted constant of your session.",
+          "Read the slope step in the extraction panel: the change of pressure ΔP along your line divided by the inverse volume span of your rows gives the slope, and the Boyle constant you extracted equals that slope times 1000. Compare the mean product P times V of your rows and its percentage spread with the accepted constant of your session.",
           "Press the finish button to save your result."
         ]}
     }
@@ -23284,6 +23315,7 @@ function buildBoyleBench(session){
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
+   <p class="small" style="margin:0 0 10px">${T("الخطوات: أغلق صنبور الدخول بلمس مقبضه على الأنبوبة الجانبية · اضبط الحجم بالمنزلق · اقرأ الضغط على مقياس الضغط الدائري · اكتب قراءتك وسجّل الصف · كرر عند ٦ أحجام مختلفة موزعة على المدى كله · استخرج الثابت من الرسم","Flow: close the inlet tap by tapping its handle on the side tube · set the volume with the slider · read the pressure on the round pressure gauge · type your reading and record the row · repeat at 6 different volumes spread over the whole range · extract the constant from the graph")}</p>
    <p class="small" style="margin:0 0 6px">${T("غاز محبوس بكمية ثابتة عند حرارة معلنة ","A fixed amount of trapped gas at a stated temperature ")}<b dir="ltr">T = ${LAB_BOYLE.T} K (25 °C)</b>${T(" · اقرأ الحجم على تدريج الأنبوبة والضغط على مقياس الضغط الدائري."," · read the volume on the tube scale and the pressure on the round pressure gauge.")}</p>
    <p class="small" id="boyState" style="margin:0 0 10px"></p>
    <div class="lab-duo">
@@ -23322,9 +23354,17 @@ function buildBoyleBench(session){
   vInp.addEventListener("input",()=>{b.V=+vInp.value;paintScene();});
   q("#boyRecord").onclick=()=>{
     if(b.tapOpen){hint.textContent=T("الصنبور مفتوح: أغلق الصنبور أولًا بلمس مقبضه على الأنبوبة الجانبية لحبس الغاز، فالغاز موصول بالهواء الخارجي الآن وضغطه ثابت عند الضغط الجوي، ولا يمكن تسجيل أي صف.","The tap is open: close the tap first by tapping its handle on the side tube to trap the gas, because the gas is connected to the outside air now and its pressure stays at atmospheric pressure, so no row can be recorded.");return;}
-    const P=parseReading(q("#boyInP").value);
-    if(isNaN(P)||!(P>0)){hint.textContent=T("اكتب قراءتك لضغط الغاز من مقياس الضغط بالكيلوباسكال أولًا.","Type your gas pressure reading from the pressure gauge, in kilopascals, first.");return;}
-    if(P>160){hint.textContent=T("قراءتك أكبر من مدى تدريج المقياس: راجع موضع الإبرة على التدريج.","Your reading is larger than the gauge scale range: check the needle position on the scale.");return;}
+    const pIn=parseReading(q("#boyInP").value);
+    if(isNaN(pIn)){hint.textContent=T("اكتب قراءتك لضغط الغاز من مقياس الضغط بالكيلوباسكال أولًا.","Type your gas pressure reading from the pressure gauge, in kilopascals, first.");return;}
+    /* The pressure gauge's least count is 1 kPa and its scale spans
+       0 to 150 kPa, so a recordable reading is a whole number of
+       kilopascals inside that span. Rounding to the granularity
+       here keeps the pressure shown in the table identical to the
+       pressure the row's product and the fit are computed from:
+       displayed and used are one number. */
+    const P=Math.round(pIn);
+    if(!(P>0)){hint.textContent=T("اكتب قراءتك لضغط الغاز من مقياس الضغط بالكيلوباسكال أولًا.","Type your gas pressure reading from the pressure gauge, in kilopascals, first.");return;}
+    if(P>150){hint.textContent=T("قراءتك أكبر من مدى تدريج المقياس: راجع موضع الإبرة على التدريج.","Your reading is larger than the gauge scale range: check the needle position on the scale.");return;}
     const row={V:b.V,P:P,invK:Math.round(100000/b.V)/100,PV:Math.round(P*b.V)};
     const ix=session.rows.findIndex(rw=>rw.V===row.V);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
@@ -23340,7 +23380,7 @@ function paintBoyleData(session){
   const b=session.bench,rows=session.rows;
   if(!rows.length){wrap.innerHTML="";return;}
   const head=`<th>${T("الحجم V (مل)","Volume V (mL)")}</th><th>${T("الضغط P (kPa)","Pressure P (kPa)")}</th><th>${T("مقلوب الحجم 1/V (×10⁻³ مل⁻¹)","Inverse volume 1/V (×10⁻³ mL⁻¹)")}</th><th>${T("حاصل الضرب P × V (kPa·mL)","Product P × V (kPa·mL)")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(0)}</td><td dir="ltr">${(+r.P).toFixed(1)}</td><td dir="ltr">${(+r.invK).toFixed(2)}</td><td dir="ltr">${(+r.PV).toFixed(0)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(0)}</td><td dir="ltr">${(+r.P).toFixed(0)}</td><td dir="ltr">${(+r.invK).toFixed(2)}</td><td dir="ltr">${(+r.PV).toFixed(0)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
   let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
    <p class="small" style="margin:4px 0 0">${T("حاصل ضرب كل صف محسوب من قراءتك أنت للضغط مضروبة في الحجم المضبوط على تدريج الأنبوبة.","Each row's product is computed from your own pressure reading times the volume set on the tube scale.")}</p>
@@ -23369,6 +23409,16 @@ function paintBoyleData(session){
     }else{
       const slopeK=fit.slope,inter=fit.inter;
       const Cfit=slopeK*1000,Cacc=b.C;
+      /* The slope step made explicit, as in Experiments 2 to 9:
+         the change of pressure along the fitted line across the
+         learner's own inverse volume span, divided by that span,
+         is the slope the extraction uses, and Boyle's constant
+         follows from that slope times 1000, because the graph's
+         inverse volume is plotted in units of 10^-3 per mL. All
+         three numbers come from the learner's stored rows and
+         the one fit above: display only, the fit is unchanged. */
+      const invs=rows.map(r=>r.invK),invLo=Math.min.apply(null,invs),invHi=Math.max.apply(null,invs);
+      const dInv=invHi-invLo,dP=slopeK*dInv;
       let mn=Infinity,mxPV=0,sum=0;
       rows.forEach(r=>{mn=Math.min(mn,r.PV);mxPV=Math.max(mxPV,r.PV);sum+=r.PV;});
       const meanPV=sum/rows.length;
@@ -23388,6 +23438,7 @@ function paintBoyleData(session){
       const pts=rows.map(r=>`<circle class="lab-pt" cx="${X(r.invK).toFixed(1)}" cy="${Y(r.P).toFixed(1)}" r="4.5"/>`).join("");
       const eq="P = "+slopeK.toFixed(2)+" · (10³/V) "+(inter<0?"-":"+")+" "+Math.abs(inter).toFixed(1);
       html+=`
+   <p class="small" style="margin:0 0 6px">${T("رسمك من قراءاتك أنت: الضغط P مقابل مقلوب الحجم 1/V من صفوفك، مع خط أفضل مطابقة بالمربعات الصغرى.","Your graph, from your own readings: the pressure P against the inverse volume 1/V from your rows, with a least squares best fit line.")}</p>
    <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم الضغط مقابل مقلوب الحجم مع خط أفضل مطابقة","Scatter graph of pressure against inverse volume with the best fit line")}">
      <defs><clipPath id="boyClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
      ${grid}
@@ -23402,9 +23453,11 @@ function paintBoyleData(session){
    </svg></div>
    <p class="lab-eq" dir="ltr">${eq}</p>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slopeK.toFixed(2)} kPa / (10⁻³ mL⁻¹)</b></div>
+     <div class="lab-xrow"><span>${T("تغيّر الضغط على خطك عبر مدى مقلوبات أحجامك ΔP","Change of pressure along your line across your inverse volumes, ΔP")}</span><b dir="ltr">${dP.toFixed(1)} kPa</b></div>
+     <div class="lab-xrow"><span>${T("مدى مقلوب الحجم لصفوفك Δ(1/V)","Inverse volume span of your rows, Δ(1/V)")}</span><b dir="ltr">${dInv.toFixed(2)} (10⁻³ mL⁻¹)</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = ΔP ÷ Δ(1/V)","Slope of the best fit line = ΔP ÷ Δ(1/V)")}</span><b dir="ltr">${dP.toFixed(1)} ÷ ${dInv.toFixed(2)} = ${slopeK.toFixed(2)} kPa / (10⁻³ mL⁻¹)</b></div>
      <div class="lab-xrow"><span>${T("ثابت بويل من ميلك: P × V","Boyle constant from your slope: P × V")}</span><b dir="ltr">${Cfit.toFixed(0)} kPa·mL</b></div>
-     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">P × V = slope × 1000</p>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">P × V = slope × 1000 = ${slopeK.toFixed(2)} × 1000 = ${Cfit.toFixed(0)} kPa·mL</p>
      <div class="lab-xrow"><span>${T("متوسط P × V من صفوفك","Mean P × V of your rows")}</span><b dir="ltr">${meanPV.toFixed(0)} kPa·mL</b></div>
      <div class="lab-xrow"><span>${T("تشتت P × V حول متوسطه","Spread of P × V about its mean")}</span><b dir="ltr">${spread.toFixed(1)}%</b></div>
      <div class="lab-xrow"><span>${T("الثابت المقبول لكمية غاز هذه الجلسة عند ","Accepted constant for this session's amount of gas at ")}${LAB_BOYLE.T} K</span><b dir="ltr">${Cacc.toFixed(0)} kPa·mL</b></div>
