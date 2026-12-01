@@ -20379,6 +20379,747 @@ function paintFricData(session){
 LAB_BENCH_BUILDERS[9]=buildPressBench;
 LAB_BENCH_BUILDERS[22]=buildFFBench;
 LAB_BENCH_BUILDERS[23]=buildFricBench;
+
+/* ============================================================
+   PHASE 2 BATCH 6: two new instruments join the kit, and
+   Experiments 10, 24 and 25 are rebuilt as hands-on benches on
+   the same lab engine. Descriptors are merged into LAB_DEFS and
+   builders into LAB_BENCH_BUILDERS below, so the existing
+   routing in startExp picks them up with no other system
+   change. True constants stay hidden until each bench's
+   extraction panel, exactly as in the earlier benches.
+   ============================================================ */
+
+/* ---------- New instrument 1: PRESSURE GAUGE ----------
+   A round Bourdon-style dial in kilopascals, 0 to 150 kPa over
+   a 270 degree arc. Minor ticks every 1 kPa (the least count,
+   stated on the instrument), longer ticks every 5 and 10 kPa,
+   numbers every 25 kPa. P is the TRUE pressure in kilopascals,
+   already at 1 kPa granularity: the needle rests exactly on
+   its graduation. Nothing is highlighted. */
+Object.assign(LAB_INSTRUMENTS,{
+  pressureGauge(P){
+    P=Math.round(P);
+    const cx=180,cy=158,R=126;
+    const pt=(v,r)=>{const a=(-135+270*v/150)*Math.PI/180;return [cx+r*Math.sin(a),cy-r*Math.cos(a)];};
+    let ticks="";
+    for(let k=0;k<=150;k++){
+      const p1=pt(k,R-2),p2=pt(k,R-2-(k%10===0?17:(k%5===0?12:7)));
+      ticks+=`<line class="${k%10===0?"ins-tick-l":"ins-tick"}" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+    }
+    let nums="";
+    for(let v=0;v<=150;v+=25){const pn=pt(v,R-42);nums+=`<text class="ins-num" x="${pn[0].toFixed(1)}" y="${(pn[1]+4).toFixed(1)}" text-anchor="middle">${v}</text>`;}
+    const nd=pt(P,R-28);
+    const tailA=(-135+270*P/150+180)*Math.PI/180;
+    const tx=cx+20*Math.sin(tailA),ty=cy-20*Math.cos(tailA);
+    return `<svg viewBox="0 0 360 322" role="img" aria-label="${T("مقياس ضغط دائري من طراز بوردون بتدريج كيلوباسكال وإبرة","A round Bourdon style pressure gauge with a kilopascal scale and a needle")}">
+    <rect class="ins-metal" x="168" y="${cy+R-4}" width="24" height="22" rx="3"/>
+    <circle cx="${cx}" cy="${cy}" r="${R+7}" style="fill:none;stroke:var(--muted);stroke-width:3"/>
+    <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    ${ticks}
+    ${nums}
+    <text class="ins-unit" x="${cx}" y="${cy+54}" text-anchor="middle">kPa</text>
+    <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${cx}" y2="${cy}" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/>
+    <line class="ins-needle" x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
+    <circle class="ins-hub" cx="${cx}" cy="${cy}" r="7"/>
+    <text class="ins-lc" x="180" y="314" text-anchor="middle">LC = 1 kPa</text>
+  </svg>`;
+  },
+  /* ---------- New instrument 2: SOUND LEVEL METER ----------
+     A meter body with an arc decibel scale, 40 to 100 dB over a
+     124 degree sweep. Minor ticks every 1 dB (the least count,
+     stated on the instrument), longer ticks every 5 dB, numbers
+     every 10 dB, and a red zone above 85 dB. db is the TRUE
+     sound level in decibels, already at 1 dB granularity: the
+     needle rests exactly on its graduation. */
+  soundMeter(db){
+    db=Math.max(40,Math.min(100,Math.round(db)));
+    const cx=180,cy=172,R=122;
+    const pt=(v,r)=>{const a=(-62+124*(v-40)/60)*Math.PI/180;return [cx+r*Math.sin(a),cy-r*Math.cos(a)];};
+    let ticks="";
+    for(let v=40;v<=100;v++){
+      const p1=pt(v,R-2),p2=pt(v,R-2-(v%10===0?16:(v%5===0?11:7)));
+      ticks+=`<line class="${v%10===0?"ins-tick-l":"ins-tick"}" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+    }
+    let nums="";
+    for(let v=40;v<=100;v+=10){const pn=pt(v,R-40);nums+=`<text class="ins-num" x="${pn[0].toFixed(1)}" y="${(pn[1]+4).toFixed(1)}" text-anchor="middle">${v}</text>`;}
+    const zs=pt(85,R-4),ze=pt(100,R-4);
+    const nd=pt(db,R-24);
+    return `<svg viewBox="0 0 360 238" role="img" aria-label="${T("مقياس مستوى صوت بتدريج ديسيبل وإبرة","A sound level meter with a decibel scale and a needle")}">
+    <rect class="ins-plate" x="12" y="10" width="336" height="198" rx="14"/>
+    <path d="M ${zs[0].toFixed(1)} ${zs[1].toFixed(1)} A ${R-4} ${R-4} 0 0 1 ${ze[0].toFixed(1)} ${ze[1].toFixed(1)}" fill="none" stroke="var(--red)" stroke-width="5" opacity=".55"/>
+    ${ticks}
+    ${nums}
+    <text class="ins-unit" x="${cx}" y="${cy-34}" text-anchor="middle">dB</text>
+    <line class="ins-needle" x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
+    <circle class="ins-hub" cx="${cx}" cy="${cy}" r="7"/>
+    <text class="ins-lc" x="180" y="228" text-anchor="middle">LC = 1 dB</text>
+  </svg>`;
+  }
+});
+
+/* ---------- Exp 10 constants ----------
+   The trapped gas obeys P x V = C at the stated temperature
+   T = 298 K. C is the session's hidden constant in kPa mL,
+   randomised per session; the true pressure at a set volume is
+   C / V rendered at 1 kPa granularity on the pressure gauge. */
+const LAB_BOYLE={T:298,R:8.314,vMin:40,vMax:120};
+function boyleTrueP(C,V){return Math.round(C/V);}
+
+/* ---------- Exp 24 constants ----------
+   Each object has a textbook density (hidden) and a session
+   volume at 2 mL granularity, matching the graduated cylinder's
+   least count. The tank liquids have STATED densities that the
+   hidden model uses exactly. True weights are rendered on the
+   spring force meter at 0.1 N granularity. */
+const LAB_ARCH={g:9.81,
+  liquids:{
+    water:{ar:"ماء",en:"Water",rho:1000},
+    salt:{ar:"محلول ملحي",en:"Salt solution",rho:1200}
+  },
+  objects:{
+    brass:{ar:"نحاس أصفر",en:"Brass",rho:8500},
+    aluminium:{ar:"ألومنيوم",en:"Aluminium",rho:2700},
+    steel:{ar:"صلب",en:"Steel",rho:7800},
+    lead:{ar:"رصاص",en:"Lead",rho:11300}
+  }};
+function archObjVol(k){
+  /* 48 to 60 mL for every object: large enough that the buoyant
+     force (about half a newton) stands well clear of the force
+     meter's 0.1 N granularity, small enough that the heaviest
+     object (lead, 6.7 N) stays on the meter's 10 N scale and the
+     displaced level stays inside the 100 mL cylinder. */
+  return 2*ri(24,30);
+}
+function archTrueW(objKey,liqKey,Vml){
+  const rhoO=LAB_ARCH.objects[objKey].rho;
+  const rhoEff=liqKey?rhoO-LAB_ARCH.liquids[liqKey].rho:rhoO;
+  return Math.round(rhoEff*Vml*1e-6*LAB_ARCH.g*10)/10;
+}
+
+/* ---------- Exp 25 constants ----------
+   The session's true speed of sound is the accepted 343 m/s.
+   For a fork of frequency f the true resonance lengths of the
+   closed tube are L1 = lambda/4 and L2 = 3 lambda/4 with
+   lambda = 343 / f. The sound level model peaks sharply at
+   those lengths and sits near the background level elsewhere,
+   rendered at 1 dB granularity on the sound level meter. */
+const LAB_RES={v:343,forks:[288,384,480]};
+function resTrueLengths(f){const lam=LAB_RES.v/f;return {L1:lam*25,L2:lam*75};}
+function resLevel(L,f){
+  const t=resTrueLengths(f);
+  return Math.round(52+36*Math.exp(-Math.pow((L-t.L1)/2.2,2))+34*Math.exp(-Math.pow((L-t.L2)/2.2,2)));
+}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 10: BOYLE'S LAW. A sealed gas tube with a
+     piston: the learner sets the volume against the tube's
+     graduated scale and reads the pressure on the PRESSURE
+     GAUGE. Rows store V, their pressure reading P, 1000/V and
+     the product P x V. Six volumes unlock the graph of P
+     against 1/V; its least squares slope gives the session's
+     P x V constant, compared with the hidden accepted constant
+     of the session's amount of gas at the stated temperature. */
+  10:{
+    n:10,kind:"bench",
+    formula:"P\\,V = k",
+    init(session){
+      session.bench={C:ri(54,60)*100,V:80};
+    },
+    instructions:{
+      ar:{
+        works:"قانون بويل: عند ثبات درجة الحرارة، يتناسب ضغط كمية ثابتة من الغاز عكسيًا مع حجمها، أي إن حاصل ضرب الضغط في الحجم يبقى ثابتًا مهما تغير الحجم: P في V يساوي ثابتًا. فإذا ضغطت الغاز إلى نصف حجمه تضاعف ضغطه، وإذا وسعت الحجم إلى الضعف انخفض الضغط إلى النصف. وسبب ذلك في النموذج الحركي أن جزيئات الغاز في حجم أصغر تصطدم بالجدران بمعدل أعلى فيزداد الضغط. العلاقة بين P وV نفسها منحنى، لكن إذا رسمت P مقابل مقلوب الحجم 1/V تحولت العلاقة إلى خط مستقيم يمر بالأصل وميله يساوي ثابت بويل نفسه، ولهذا نرسم بهذه الطريقة: الميل هو الكمية التي نريد استخراجها. الغاز في هذه المنصة محبوس بكمية ثابتة عند حرارة معلنة، ومهمتك أن تضبط الحجم على تدريج الأنبوبة، وتقرأ الضغط على مقياس الضغط الدائري، وتسجل أزواج القراءات، ثم تستخرج الثابت من ميل خطك وتقارنه بالثابت المقبول لجلستك.",
+        moves:"الحجم تضبطه بالمنزلق، والمكبس داخل الأنبوبة الزجاجية يتحرك معه في اللحظة نفسها: اقرأ الحجم على تدريج الأنبوبة المدرج بالملليلتر، فموضع الوجه السفلي للمكبس مقابل التدريج هو حجم الغاز المحبوس تحته. مقياس الضغط الدائري من طراز بوردون موصول بالأنبوبة ويعرض ضغط الغاز بالكيلوباسكال: تدريجه من 0 إلى 150 كيلوباسكال، وأصغر قسم فيه 1 كيلوباسكال، فاقرأ موضع الإبرة على التدريج عند مستوى العين. اكتب قراءتك للضغط في خانته ثم اضغط تسجيل الصف: يحسب الصف حاصل الضرب P في V من قراءتك أنت وقيمة مقلوب الحجم تلقائيًا. كمية الغاز وحرارته ثابتتان طوال الجلسة، فكل صف جديد هو نقطة أخرى على الخط نفسه.",
+        steps:[
+          "لاحظ درجة الحرارة المعلنة أعلى المنصة، وكمية الغاز المحبوسة ثابتة لا تتغير طوال الجلسة.",
+          "حرك منزلق الحجم حتى يقف وجه المكبس عند حجم تختاره على تدريج الأنبوبة.",
+          "اقرأ ضغط الغاز على مقياس الضغط الدائري بالكيلوباسكال عند مستوى العين، مستخدمًا أصغر تدريج فيه وهو 1 كيلوباسكال.",
+          "اكتب قراءتك للضغط في خانته واضغط زر تسجيل الصف: يظهر في الجدول الحجم وقراءتك وحاصل الضرب P في V وقيمة مقلوب الحجم.",
+          "كرر القياس عند أحجام مختلفة حتى تحصل على 6 صفوف على الأقل بأحجام مختلفة، ووزع الأحجام على المدى كله من أصغر حجم إلى أكبره.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك الضغط P مقابل مقلوب الحجم 1/V مع خط أفضل مطابقة بالمربعات الصغرى.",
+          "اقرأ الميل: ثابت بويل المستخرج منه، وقارن متوسط حاصل الضرب P في V من صفوفك ونسبة تشتته بالثابت المقبول لجلستك.",
+          "اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"Boyle's law: at constant temperature, the pressure of a fixed amount of gas is inversely proportional to its volume, so the product of pressure and volume stays constant however the volume changes: P times V equals a constant. Compress the gas to half its volume and its pressure doubles; expand the volume to twice and the pressure halves. The kinetic model explains it: in a smaller volume the gas molecules strike the walls more often, so the pressure rises. The relation between P and V itself is a curve, but if you plot P against the inverse of the volume, 1/V, the relation becomes a straight line through the origin whose slope is Boyle's constant itself, and that is why we plot it this way: the slope is the quantity we want to extract. The gas on this bench is sealed in a fixed amount at a stated temperature, and your job is to set the volume on the tube scale, read the pressure on the round pressure gauge, record pairs of readings, then extract the constant from the slope of your line and compare it with the accepted constant of your session.",
+        moves:"You set the volume with the slider, and the piston inside the glass tube moves with it at the same instant: read the volume on the tube's graduated scale in millilitres, because the position of the lower face of the piston against the scale is the volume of the gas trapped beneath it. The round Bourdon pressure gauge is connected to the tube and shows the gas pressure in kilopascals: its scale runs from 0 to 150 kPa and its smallest division is 1 kPa, so read the needle position on the scale at eye level. Type your pressure reading into its box and press Record row: the row computes the product P times V from your own reading, and the value of the inverse volume, automatically. The amount of gas and its temperature stay fixed throughout the session, so every new row is another point on the same line.",
+        steps:[
+          "Note the stated temperature above the bench; the trapped amount of gas does not change during the session.",
+          "Move the volume slider until the piston face stands at a volume you choose on the tube scale.",
+          "Read the gas pressure on the round pressure gauge, in kilopascals, at eye level, using its smallest division of 1 kPa.",
+          "Type your pressure reading into its box and press Record row: the table shows the volume, your reading, the product P times V, and the value of the inverse volume.",
+          "Repeat the measurement at different volumes until you have at least 6 rows at different volumes, spread over the whole range from the smallest volume to the largest.",
+          "Go down to the graph and extraction section: it plots the pressure P against the inverse volume 1/V with a least squares best fit line.",
+          "Read the slope: the Boyle constant extracted from it, and compare the mean product P times V of your rows and its percentage spread with the accepted constant of your session.",
+          "Press the finish button to save your result."
+        ]}
+    }
+  },
+  /* Experiment 24: ARCHIMEDES' PRINCIPLE. An object hangs from
+     the SPRING FORCE METER: the learner reads its weight in air,
+     lowers it into the tank liquid (density stated) and reads
+     the apparent weight immersed, then reads its volume by
+     displacement in the GRADUATED CYLINDER pair. Rows store the
+     object, both weights, the buoyant force from their own
+     readings, the displaced volume, and the predicted buoyant
+     force rho g V from the stated density and their volume.
+     Three objects unlock the extraction: measured against
+     predicted per object, with the mean error as the score. */
+  24:{
+    n:24,kind:"bench",
+    formula:"F_b = \\rho\\,g\\,V",
+    init(session){
+      const vols={},v1s={};
+      Object.keys(LAB_ARCH.objects).forEach(k=>{vols[k]=archObjVol(k);v1s[k]=2*ri(14,19);});
+      session.bench={liq:"water",obj:"brass",immersed:false,vols:vols,v1s:v1s};
+    },
+    instructions:{
+      ar:{
+        works:"حين يغمر جسم في سائل، يدفعه السائل إلى أعلى بقوة تسمى قوة الطفو. مصدرها فرق الضغط: ضغط السائل عند أسفل الجسم أكبر منه عند أعلاه لأن العمق أكبر، فيكون دفع السائل إلى أعلى أكبر من دفعه إلى أسفل، والفرق بينهما هو قوة الطفو. وقاعدة أرخميدس تقول إن قوة الطفو تساوي وزن السائل الذي أزاحه الجسم: F تساوي ρ في g في V، حيث ρ كثافة السائل وV حجم الجسم المغمور، وهو هنا حجم الجسم كله لأننا نغمره بالكامل. ولهذا ينقص الوزن الظاهري للجسم وهو مغمور بمقدار قوة الطفو بالضبط: الوزن الظاهري يساوي الوزن في الهواء ناقص قوة الطفو. مهمتك أن تقيس بنفسك الفرق بين الوزنين على مقياس القوة، وأن تقيس حجم الجسم بالإزاحة في الأسطوانة المدرجة، ثم تقارن قوة الطفو التي قستها بالقوة المتوقعة من كثافة السائل المعلنة وحجمك المقيس.",
+        moves:"الجسم يتدلى من خطاف فوق الحوض مربوطًا بحبل، ومقياس القوة الزنبركي يعرض وزنه: أصغر تدريج في المقياس 0.1 نيوتن. اقرأ الوزن أولًا والجسم في الهواء واكتبه، ثم اضغط زر إنزال الجسم في السائل فينزل الجسم حتى ينغمر بالكامل ويستقر، واقرأ وزنه الظاهري الجديد على المقياس نفسه واكتبه. حجم الجسم تقيسه بالأسطوانتين المدرجتين أسفل المنصة: الأولى فيها ماء قبل غمر الجسم والثانية بعد غمره، وأصغر تدريج في الأسطوانة 2 مل، فاقرأ المستوى عند قاع السطح الهلالي في كلتيهما واكتب قراءتيك. كثافة سائل الحوض معلنة أعلى المنصة: الماء 1000 كجم/م³ والمحلول الملحي 1200 كجم/م³، وتبديل السائل أو الجسم يبدل القراءات، وصفوف كل جسم وسائل محفوظة في الجدول.",
+        steps:[
+          "اختر سائل الحوض من الشرائح أعلى المنصة ولاحظ كثافته المعلنة، ثم اختر الجسم من شرائح الأجسام.",
+          "اقرأ وزن الجسم في الهواء على مقياس القوة الزنبركي واكتبه في خانة الوزن في الهواء.",
+          "اضغط زر إنزال الجسم في السائل وانتظر حتى ينغمر بالكامل ويستقر المؤشر، ثم اقرأ وزنه الظاهري واكتبه في خانته.",
+          "اقرأ مستوى الماء في الأسطوانة الأولى قبل الغمر عند قاع السطح الهلالي واكتبه، ثم اقرأ مستوى الأسطوانة الثانية بعد الغمر واكتبه.",
+          "اضغط زر تسجيل الصف: يحسب الصف قوة الطفو من قراءتيك للوزنين، وحجم الإزاحة من قراءتيك للمستوى، وقوة الطفو المتوقعة ρ في g في V من كثافة السائل المعلنة وحجمك.",
+          "ارفع الجسم من السائل، وكرر القياس لأجسام أخرى حتى تسجل 3 أجسام مختلفة على الأقل، وجرب السائل الثاني إن شئت.",
+          "انزل إلى قسم الاستخراج: يقارن لكل جسم قوة الطفو التي قستها بالقوة المتوقعة، مع نسبة خطأ كل قياس ومتوسط الخطأ.",
+          "اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"When a body is immersed in a liquid, the liquid pushes it upward with a force called the buoyant force. Its origin is the pressure difference: the liquid pressure at the bottom of the body is greater than at its top because the depth is greater, so the upward push of the liquid exceeds its downward push, and the difference between them is the buoyant force. Archimedes' principle states that the buoyant force equals the weight of the liquid displaced by the body: F equals rho times g times V, where rho is the density of the liquid and V is the volume of the immersed body, which here is the whole volume of the body because we immerse it completely. That is why the apparent weight of the body while immersed drops by exactly the buoyant force: the apparent weight equals the weight in air minus the buoyant force. Your job is to measure the difference between the two weights yourself on the force meter, to measure the volume of the body by displacement in the graduated cylinder, and then to compare the buoyant force you measured with the force predicted from the stated density of the liquid and your measured volume.",
+        moves:"The body hangs from a hook above the tank on a cord, and the spring force meter shows its weight: the smallest division of the meter is 0.1 N. Read the weight first with the body in air and type it in, then press the button to lower the body into the liquid; the body descends until it is fully immersed and settles, and you read its new apparent weight on the same meter and type it in. You measure the volume of the body with the two graduated cylinders below the bench: the first holds water before the body is immersed and the second after it is immersed, and the smallest division of the cylinder is 2 mL, so read the level at the bottom of the meniscus in both and type your two readings. The density of the tank liquid is stated above the bench: water is 1000 kg/m3 and the salt solution is 1200 kg/m3. Changing the liquid or the body changes the readings, and the rows of each body and liquid are kept in the table.",
+        steps:[
+          "Choose the tank liquid from the chips above the bench and note its stated density, then choose the body from the body chips.",
+          "Read the weight of the body in air on the spring force meter and type it into the weight in air box.",
+          "Press the button to lower the body into the liquid, wait until it is fully immersed and the pointer settles, then read its apparent weight and type it into its box.",
+          "Read the water level in the first cylinder, before immersion, at the bottom of the meniscus and type it in, then read the level of the second cylinder, after immersion, and type it in.",
+          "Press Record row: the row computes the buoyant force from your two weight readings, the displaced volume from your two level readings, and the predicted buoyant force rho times g times V from the stated liquid density and your volume.",
+          "Lift the body out of the liquid and repeat the measurement for other bodies until you have recorded at least 3 different bodies; try the second liquid if you wish.",
+          "Go down to the extraction section: for each body it compares the buoyant force you measured with the predicted force, with the percentage error of each measurement and the mean error.",
+          "Press the finish button to save your result."
+        ]}
+    }
+  },
+  /* Experiment 25: WAVES AND SOUND, a resonance tube. A
+     vertical tube stands in water with an adjustable water
+     level; a tuning fork of stated frequency sounds above it
+     and the SOUND LEVEL METER shows the level while the learner
+     moves the air column length, read on the RULER scale.
+     Resonance is where their meter reading peaks. Rows store
+     the fork frequency and the learner's first and second
+     resonance lengths L1 and L2. Three forks unlock the
+     extraction: lambda = 2 (L2 - L1) and v = f lambda per fork,
+     the mean v, the accepted 343 m/s, and the percentage error. */
+  25:{
+    n:25,kind:"bench",
+    formula:"v = f\\,\\lambda",
+    init(session){
+      session.bench={fork:384,L:30,L1:null,L2:null};
+    },
+    instructions:{
+      ar:{
+        works:"الأنبوبة المفتوحة من أعلى والمغلقة من أسفل بسطح الماء تسمى أنبوبة رنين مغلقة الطرف: حين تهتز شوكة رنانة فوق فوهتها، تتكون داخل عمود الهواء موجة واقفة، عقدة عند سطح الماء لأن الهواء هناك لا يتحرك، وبطن عند الفوهة المفتوحة. ولا يحدث الرنين القوي إلا إذا كان طول عمود الهواء ربع طول موجي أو ثلاثة أرباعه أو خمسة أرباعه، أي مضاعفات فردية لربع الطول الموجي. ولهذا تتكرر الرنينات كل نصف طول موجي بالضبط: الفرق بين طولي رنينين متتاليين L2 ناقص L1 يساوي نصف الطول الموجي، ومنه الطول الموجي λ يساوي ضعف هذا الفرق، وسرعة الصوت v تساوي التردد f في λ. مهمتك أن تصطاد الرنينين الأول والثاني بنفسك: حرك مستوى الماء ببطء وراقب مقياس مستوى الصوت، فموضع القمة الحادة في قراءة المقياس هو طول الرنين، وسجل الطولين لكل شوكة.",
+        moves:"طول عمود الهواء تضبطه بالمنزلق، ومستوى الماء داخل الأنبوبة يتحرك معه في اللحظة نفسها: اقرأ الطول على تدريج المسطرة المرسوم بجانب الأنبوبة بالسنتيمتر، فالطول هو المسافة من فوهة الأنبوبة العليا إلى سطح الماء. مقياس مستوى الصوت يعرض مستوى صوت الشوكة بالديسيبل وأصغر تدريج فيه 1 ديسيبل: بعيدًا عن الرنين تبقى القراءة منخفضة قريبة من مستوى الخلفية، وعند طول الرنين تقفز القراءة إلى قمة حادة. اصطد القمة بأمانة: حرك المنزلق ببطء ذهابًا وإيابًا حول الموضع الذي تبلغ فيه القراءة أقصاها، فأنت تبحث عن أعلى قراءة يستطيع المقياس إظهارها، ولا تسجل الطول إلا عند هذه القمة. اضغط زر تسجيل الرنين الأول عند قمة الرنين الأول وزر تسجيل الرنين الثاني عند قمة الرنين الثاني الأطول، ثم اضغط تسجيل الصف. لكل شوكة ترددها المعلن وطولاها الخاصان بها.",
+        steps:[
+          "اختر الشوكة الرنانة من الشرائح أعلى المنصة ولاحظ ترددها المعلن بالهرتز.",
+          "حرك منزلق مستوى الماء ببطء من الأطوال القصيرة إلى الطويلة، وراقب قراءة مقياس مستوى الصوت، وقارن طول عمود الهواء بتدريج المسطرة.",
+          "عند أول قمة حادة في قراءة المقياس توقف، ودقق الموضع بالتحرك ذهابًا وإيابًا حتى تبلغ القراءة أقصاها، ثم اضغط زر تسجيل الرنين الأول L1.",
+          "واصل تحريك المنزلق نحو أطوال أكبر حتى تجد القمة الحادة الثانية، ودقق موضعها بالطريقة نفسها، ثم اضغط زر تسجيل الرنين الثاني L2.",
+          "اضغط زر تسجيل الصف: يظهر في الجدول تردد الشوكة وطولاك اللذان سجلتهما.",
+          "كرر الصيد للشوكتين الباقيتين حتى تسجل الشوكات الثلاث كلها.",
+          "انزل إلى قسم الاستخراج: يحسب لكل شوكة الطول الموجي من ضعف الفرق بين طوليك، وسرعة الصوت من ضربها في التردد، ثم متوسط السرعة ونسبة خطئه مقابل القيمة المقبولة 343 م/ث.",
+          "اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"A tube open at the top and closed at the bottom by the water surface is a closed end resonance tube: when a tuning fork vibrates above its mouth, a standing wave forms inside the air column, with a node at the water surface because the air there cannot move, and an antinode at the open mouth. Strong resonance occurs only when the length of the air column is a quarter of a wavelength, or three quarters, or five quarters: odd multiples of a quarter wavelength. That is why the resonances repeat every half wavelength exactly: the difference between two successive resonance lengths, L2 minus L1, equals half a wavelength, so the wavelength lambda equals twice this difference, and the speed of sound v equals the frequency f times lambda. Your job is to hunt the first and second resonances yourself: move the water level slowly and watch the sound level meter, because the sharp peak in the meter reading marks the resonance length, and record both lengths for each fork.",
+        moves:"You set the length of the air column with the slider, and the water level inside the tube moves with it at the same instant: read the length on the ruler scale drawn beside the tube, in centimetres, because the length is the distance from the top rim of the tube down to the water surface. The sound level meter shows the sound level of the fork in decibels and its smallest division is 1 dB: away from resonance the reading stays low, near the background level, and at a resonance length the reading jumps to a sharp peak. Hunt the peak honestly: move the slider slowly back and forth around the position where the reading is at its highest, because you are looking for the largest reading the meter can show, and record the length only at that peak. Press the Record first resonance button at the peak of the first resonance and the Record second resonance button at the peak of the second, longer, resonance, then press Record row. Each fork has its stated frequency and its own two lengths.",
+        steps:[
+          "Choose the tuning fork from the chips above the bench and note its stated frequency in hertz.",
+          "Move the water level slider slowly from short lengths to long ones, watch the sound level meter reading, and check the air column length against the ruler scale.",
+          "At the first sharp peak in the meter reading, stop, refine the position by moving back and forth until the reading is at its maximum, then press the Record first resonance L1 button.",
+          "Keep moving the slider toward longer lengths until you find the second sharp peak, refine its position in the same way, then press the Record second resonance L2 button.",
+          "Press Record row: the table shows the fork frequency and the two lengths you recorded.",
+          "Repeat the hunt for the remaining two forks until all three forks are recorded.",
+          "Go down to the extraction section: for each fork it computes the wavelength as twice the difference of your two lengths, the speed of sound as that times the frequency, then the mean speed and its percentage error against the accepted value of 343 m/s.",
+          "Press the finish button to save your result."
+        ]}
+    }
+  }
+});
+
+/* ============================================================
+   Exp 10: BOYLE'S LAW BENCH. A vertical glass tube closed at
+   the bottom with a piston sliding inside it; the gas trapped
+   under the piston shows its volume on the tube's graduated
+   scale and its pressure on the Bourdon pressure gauge. The
+   gauge answers the set volume instantly with the true
+   pressure C / V at 1 kPa granularity; the learner reads the
+   needle and records. Each row's product comes from the
+   learner's own pressure reading.
+   ============================================================ */
+function boyleSceneSVG(b){
+  const yOf=v=>280-v*1.6;
+  let scale="";
+  for(let v=0;v<=130;v+=5){
+    const y=yOf(v),len=v%20===0?14:(v%10===0?10:6);
+    scale+=`<line class="${v%20===0?"ins-tick-l":"ins-tick"}" x1="118" y1="${y.toFixed(1)}" x2="${(118-len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    if(v%20===0)scale+=`<text class="ins-num-sm" x="92" y="${(y+3).toFixed(1)}" text-anchor="middle">${v}</text>`;
+  }
+  const fy=yOf(b.V);
+  return `<svg viewBox="0 0 360 330" role="img" aria-label="${T("أنبوبة غاز محبوس فيها مكبس، وحجم الغاز يقرأ على تدريج الأنبوبة","A tube of trapped gas with a piston, the gas volume read on the tube scale")}">
+   <rect x="134" y="${fy.toFixed(1)}" width="92" height="${(288-fy).toFixed(1)}" style="fill:var(--amber);opacity:.25"/>
+   <path class="ins-glass" d="M130 44 L130 288 Q130 300 142 300 L218 300 Q230 300 230 288 L230 44"/>
+   <line class="ins-datum" x1="118" y1="48" x2="118" y2="280" opacity=".4"/>
+   ${scale}
+   <text class="ins-num-sm" x="92" y="40" text-anchor="middle">mL</text>
+   <line class="lab-setmark" x1="118" y1="${fy.toFixed(1)}" x2="130" y2="${fy.toFixed(1)}"/>
+   <rect class="ins-metal" x="172" y="18" width="16" height="${Math.max(0,fy-34).toFixed(1)}"/>
+   <rect class="ins-metal" x="128" y="${(fy-16).toFixed(1)}" width="104" height="16" rx="3"/>
+   <rect class="ins-stand" x="118" y="300" width="124" height="10" rx="3"/>
+  </svg>`;
+}
+function buildBoyleBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 10px">${T("غاز محبوس بكمية ثابتة عند حرارة معلنة ","A fixed amount of trapped gas at a stated temperature ")}<b dir="ltr">T = ${LAB_BOYLE.T} K (25 °C)</b>${T(" · اقرأ الحجم على تدريج الأنبوبة والضغط على مقياس الضغط الدائري."," · read the volume on the tube scale and the pressure on the round pressure gauge.")}</p>
+   <div class="lab-duo">
+     <div class="lab-scene" id="boyTube" dir="ltr"></div>
+     <div class="lab-scene" id="boyGauge" dir="ltr"></div>
+   </div>
+   <label class="fldlbl" for="boyV">${T("حجم الغاز V","Gas volume V")}: <b id="boyVV" dir="ltr"></b></label>
+   <input type="range" id="boyV" min="${LAB_BOYLE.vMin}" max="${LAB_BOYLE.vMax}" step="5" value="${b.V}">
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="boyInP">${T("قراءة مقياس الضغط P","Pressure gauge reading P")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="boyInP" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">kPa</span></div></div>
+   </div>
+   <button class="btn amber block" id="boyRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="boyHint"></p>
+   <div id="boyData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#boyHint");
+  const paintScene=()=>{
+    const tb=q("#boyTube"),gg=q("#boyGauge"),vv=q("#boyVV");if(!tb||!gg)return;
+    tb.innerHTML=boyleSceneSVG(b);
+    gg.innerHTML=LAB_INSTRUMENTS.pressureGauge(boyleTrueP(b.C,b.V));
+    if(vv)vv.textContent=b.V+" mL";
+  };
+  const paintAll=()=>{paintScene();paintBoyleData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const vInp=q("#boyV");
+  vInp.addEventListener("input",()=>{b.V=+vInp.value;paintScene();});
+  q("#boyRecord").onclick=()=>{
+    const P=parseReading(q("#boyInP").value);
+    if(isNaN(P)||!(P>0)){hint.textContent=T("اكتب قراءتك لضغط الغاز من مقياس الضغط بالكيلوباسكال أولًا.","Type your gas pressure reading from the pressure gauge, in kilopascals, first.");return;}
+    if(P>160){hint.textContent=T("قراءتك أكبر من مدى تدريج المقياس: راجع موضع الإبرة على التدريج.","Your reading is larger than the gauge scale range: check the needle position on the scale.");return;}
+    const row={V:b.V,P:P,invK:Math.round(100000/b.V)/100,PV:Math.round(P*b.V)};
+    const ix=session.rows.findIndex(rw=>rw.V===row.V);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    const inp=q("#boyInP");if(inp)inp.value="";
+    paintAll();
+    hint.textContent=T("سُجل الصف في الجدول. غيّر الحجم بالمنزلق وكرر القياس.","Row recorded in the table. Change the volume with the slider and repeat the measurement.");
+  };
+  paintAll();
+}
+function paintBoyleData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#boyData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("الحجم V (مل)","Volume V (mL)")}</th><th>${T("الضغط P (kPa)","Pressure P (kPa)")}</th><th>${T("مقلوب الحجم 1/V (×10⁻³ مل⁻¹)","Inverse volume 1/V (×10⁻³ mL⁻¹)")}</th><th>${T("حاصل الضرب P × V (kPa·mL)","Product P × V (kPa·mL)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(0)}</td><td dir="ltr">${(+r.P).toFixed(1)}</td><td dir="ltr">${(+r.invK).toFixed(2)}</td><td dir="ltr">${(+r.PV).toFixed(0)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <p class="small" style="margin:4px 0 0">${T("حاصل ضرب كل صف محسوب من قراءتك أنت للضغط مضروبة في الحجم المضبوط على تدريج الأنبوبة.","Each row's product is computed from your own pressure reading times the volume set on the tube scale.")}</p>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  const distinct=new Set(rows.map(r=>r.V)).size;
+  if(distinct<6){
+    html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(6)+" أحجام مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(6)+".","Record rows at at least 6 different volumes to unlock the graph and extraction. You currently have "+distinct+" of 6.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const fit=labFit(rows,"invK","P");
+    if(!fit||!(fit.slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const slopeK=fit.slope,inter=fit.inter;
+      const Cfit=slopeK*1000,Cacc=b.C;
+      let mn=Infinity,mxPV=0,sum=0;
+      rows.forEach(r=>{mn=Math.min(mn,r.PV);mxPV=Math.max(mxPV,r.PV);sum+=r.PV;});
+      const meanPV=sum/rows.length;
+      const spread=(mxPV-mn)/meanPV*100;
+      const pctErr=Math.abs(Cfit-Cacc)/Cacc*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const nMol=Cacc/1000/(LAB_BOYLE.R*LAB_BOYLE.T)*1000;
+      const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+      let mx=0,my=0;rows.forEach(r=>{mx=Math.max(mx,r.invK);my=Math.max(my,r.P);});
+      const xMax=Math.max(10,Math.ceil(mx*1.15)),yMax=Math.max(50,Math.ceil(my*1.15/10)*10);
+      const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+      let grid="";
+      for(let i=0;i<=4;i++){
+        const xv=xMax*i/4,yv=yMax*i/4;
+        grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(0)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(0)}</text>`;
+      }
+      const pts=rows.map(r=>`<circle class="lab-pt" cx="${X(r.invK).toFixed(1)}" cy="${Y(r.P).toFixed(1)}" r="4.5"/>`).join("");
+      const eq="P = "+slopeK.toFixed(2)+" · (10³/V) "+(inter<0?"-":"+")+" "+Math.abs(inter).toFixed(1);
+      html+=`
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم الضغط مقابل مقلوب الحجم مع خط أفضل مطابقة","Scatter graph of pressure against inverse volume with the best fit line")}">
+     <defs><clipPath id="boyClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#boyClip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(inter+slopeK*xMax).toFixed(1)}"/>
+       ${pts}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("مقلوب الحجم 1/V (×10⁻³ مل⁻¹)","Inverse volume 1/V (×10⁻³ mL⁻¹)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("الضغط P (kPa)","Pressure P (kPa)")}</text>
+   </svg></div>
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slopeK.toFixed(2)} kPa / (10⁻³ mL⁻¹)</b></div>
+     <div class="lab-xrow"><span>${T("ثابت بويل من ميلك: P × V","Boyle constant from your slope: P × V")}</span><b dir="ltr">${Cfit.toFixed(0)} kPa·mL</b></div>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">P × V = slope × 1000</p>
+     <div class="lab-xrow"><span>${T("متوسط P × V من صفوفك","Mean P × V of your rows")}</span><b dir="ltr">${meanPV.toFixed(0)} kPa·mL</b></div>
+     <div class="lab-xrow"><span>${T("تشتت P × V حول متوسطه","Spread of P × V about its mean")}</span><b dir="ltr">${spread.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("الثابت المقبول لكمية غاز هذه الجلسة عند ","Accepted constant for this session's amount of gas at ")}${LAB_BOYLE.T} K</span><b dir="ltr">${Cacc.toFixed(0)} kPa·mL</b></div>
+     <div class="lab-xrow"><span>${T("كمية الغاز المحبوسة n","Trapped amount of gas n")}</span><b dir="ltr">${nMol.toFixed(2)} mmol</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="boyFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#boyFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "رسمت الضغط P مقابل مقلوب الحجم 1/V من قراءاتك أنت على مقياس الضغط، فجاء ميل خط أفضل مطابقة "+slopeK.toFixed(2)+" kPa لكل 10⁻³ مل⁻¹، أي ثابت بويل P في V يساوي "+Cfit.toFixed(0)+" kPa·مل. ومتوسط حاصل الضرب من صفوفك نفسها "+meanPV.toFixed(0)+" kPa·مل بتشتت "+spread.toFixed(1)+"٪ حول متوسطه، وهو مقياس مباشر لمدى ثبات حاصل الضرب كما يطالب القانون. الثابت المقبول لكمية غاز هذه الجلسة عند 298 K هو "+Cacc.toFixed(0)+" kPa·مل، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. رسم مقلوب الحجم هو ما حول منحنى بويل إلى خط مستقيم يمكن قياس ميله، ودقة قراءتك للإبرة على تدريج الكيلوباسكال الواحد وتوزيع أحجامك على المدى كله هما ما جعلا الميل دقيقًا.",
+          "You plotted the pressure P against the inverse volume 1/V from your own pressure gauge readings, and the slope of the best fit line came out as "+slopeK.toFixed(2)+" kPa per 10^-3 mL^-1, that is, a Boyle constant P times V of "+Cfit.toFixed(0)+" kPa mL. The mean product from your own rows is "+meanPV.toFixed(0)+" kPa mL with a spread of "+spread.toFixed(1)+"% about its mean, a direct measure of how constant the product stayed, exactly as the law demands. The accepted constant for this session's amount of gas at 298 K is "+Cacc.toFixed(0)+" kPa mL, a percentage error of "+pctErr.toFixed(1)+"%. Plotting the inverse volume is what turned Boyle's curve into a straight line whose slope can be measured, and the care of your needle readings on the 1 kPa scale, together with spreading your volumes over the whole range, is what made the slope accurate.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintBoyleData(session);};});
+}
+
+/* ============================================================
+   Exp 24: ARCHIMEDES BENCH. The object hangs from a hook over
+   the tank; the spring force meter shows its weight in air, and
+   a button lowers it into the liquid until fully immersed, when
+   the meter shows the apparent weight. The graduated cylinder
+   pair below shows the same object displacing its volume. All
+   three readings are the learner's own; the row's buoyant
+   force is the difference of their two weight readings, and
+   the predicted force uses the stated liquid density and
+   their displaced volume.
+   ============================================================ */
+function archSceneSVG(b){
+  const O=LAB_ARCH.objects[b.obj];
+  const topY=b.immersed?196:96;
+  const liqFill=b.liq==="water"
+    ?`<rect class="ins-water" x="114" y="178" width="212" height="102"/>`
+    :`<rect x="114" y="178" width="212" height="102" style="fill:var(--teal);opacity:.22"/>`;
+  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("جسم يتدلى من خطاف فوق حوض سائل ويمكن إنزاله فيه","A body hanging from a hook above a tank of liquid, which can be lowered into it")}">
+   <line class="ins-post" x1="40" y1="20" x2="40" y2="284"/>
+   <rect class="ins-plate" x="32" y="12" width="196" height="10" rx="3"/>
+   ${liqFill}
+   <path class="ins-glass" d="M110 150 L110 272 Q110 284 122 284 L318 284 Q330 284 330 272 L330 150"/>
+   <line class="ins-datum" x1="110" y1="178" x2="330" y2="178" opacity=".5"/>
+   <text class="ins-num-sm" x="322" y="168" text-anchor="end">${LANG==="en"?LAB_ARCH.liquids[b.liq].en:LAB_ARCH.liquids[b.liq].ar}</text>
+   <line x1="200" y1="22" x2="200" y2="${topY}" stroke="var(--ink)" stroke-width="2"/>
+   <rect class="ins-obj" x="168" y="${topY}" width="64" height="42" rx="4"/>
+   <text class="ins-num-sm" x="200" y="${topY+25}" text-anchor="middle">${LANG==="en"?O.en:O.ar}</text>
+   <rect class="ins-stand" x="16" y="284" width="328" height="10" rx="3"/>
+  </svg>`;
+}
+function buildArchBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 6px">${T("سائل الحوض:","Tank liquid:")}</p>
+   <div class="lab-matrow" id="arcLiqs"></div>
+   <p class="small" style="margin:0 0 6px">${T("الجسم:","Body:")}</p>
+   <div class="lab-matrow" id="arcObjs"></div>
+   <p class="small" id="arcState" style="margin:0 0 10px"></p>
+   <div class="lab-duo">
+     <div class="lab-scene" id="arcScene" dir="ltr"></div>
+     <div>
+       <div class="lab-scene" id="arcMeter" dir="ltr"></div>
+       <button class="btn primary block" id="arcToggle" style="margin-top:10px;min-height:52px"></button>
+       <p class="small" id="arcMode" style="margin-top:8px"></p>
+     </div>
+   </div>
+   <div class="lab-scene" id="arcCyl" dir="ltr" style="margin-top:10px"></div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="arcInW">${T("الوزن في الهواء","Weight in air")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="arcInW" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">N</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="arcInWa">${T("الوزن الظاهري مغمورًا","Apparent weight immersed")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="arcInWa" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">N</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="arcInV1">${T("مستوى الأسطوانة قبل الغمر","Cylinder level before immersion")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="arcInV1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mL</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="arcInV2">${T("مستوى الأسطوانة بعد الغمر","Cylinder level after immersion")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="arcInV2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mL</span></div></div>
+   </div>
+   <button class="btn amber block" id="arcRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="arcHint"></p>
+   <div id="arcData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#arcHint");
+  const clearInputs=()=>{["#arcInW","#arcInWa","#arcInV1","#arcInV2"].forEach(s=>{const el=q(s);if(el)el.value="";});};
+  const paintChips=()=>{
+    const w=q("#arcLiqs");if(!w)return;
+    w.innerHTML=Object.keys(LAB_ARCH.liquids).map(k=>`<button type="button" class="lab-chip${k===b.liq?" on":""}" data-liq="${k}">${LANG==="en"?LAB_ARCH.liquids[k].en:LAB_ARCH.liquids[k].ar}</button>`).join("");
+    w.querySelectorAll("button[data-liq]").forEach(x=>{x.onclick=()=>{b.liq=x.dataset.liq;paintAll();};});
+    const o=q("#arcObjs");if(!o)return;
+    o.innerHTML=Object.keys(LAB_ARCH.objects).map(k=>`<button type="button" class="lab-chip${k===b.obj?" on":""}${session.rows.some(r=>r.obj===k)?" done":""}" data-obj="${k}">${LANG==="en"?LAB_ARCH.objects[k].en:LAB_ARCH.objects[k].ar}</button>`).join("");
+    o.querySelectorAll("button[data-obj]").forEach(x=>{x.onclick=()=>{b.obj=x.dataset.obj;b.immersed=false;clearInputs();paintAll();};});
+  };
+  const paintScene=()=>{
+    const sc=q("#arcScene"),mt=q("#arcMeter"),cy=q("#arcCyl"),st=q("#arcState"),md=q("#arcMode"),tg=q("#arcToggle");
+    if(!sc||!mt||!cy||!st)return;
+    sc.innerHTML=archSceneSVG(b);
+    mt.innerHTML=LAB_INSTRUMENTS.forceMeter(b.immersed?archTrueW(b.obj,b.liq,b.vols[b.obj]):archTrueW(b.obj,null,b.vols[b.obj]));
+    cy.innerHTML=LAB_INSTRUMENTS.cylinders(b.v1s[b.obj],b.v1s[b.obj]+b.vols[b.obj]);
+    const L=LAB_ARCH.liquids[b.liq];
+    st.innerHTML=T("سائل الحوض: ","Tank liquid: ")+"<b>"+(LANG==="en"?L.en:L.ar)+"</b>"+T(" · كثافته المعلنة "," · its stated density ")+"<b dir=\"ltr\">ρ = "+L.rho+" kg/m³</b>"+T(" · عجلة الجاذبية المعلنة "," · stated gravitational acceleration ")+"<b dir=\"ltr\">g = "+LAB_ARCH.g+" m/s²</b>";
+    if(tg)tg.textContent=b.immersed?T("رفع الجسم من السائل","Lift the body out of the liquid"):T("إنزال الجسم في السائل","Lower the body into the liquid");
+    if(md)md.textContent=b.immersed
+      ?T("الجسم مغمور بالكامل الآن: اقرأ وزنه الظاهري على مقياس القوة.","The body is now fully immersed: read its apparent weight on the force meter.")
+      :T("الجسم في الهواء الآن: اقرأ وزنه على مقياس القوة، ثم أنزله في السائل.","The body is in air now: read its weight on the force meter, then lower it into the liquid.");
+  };
+  const paintAll=()=>{paintChips();paintScene();paintArchData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#arcToggle").onclick=()=>{b.immersed=!b.immersed;paintScene();};
+  q("#arcRecord").onclick=()=>{
+    const W=parseReading(q("#arcInW").value),Wa=parseReading(q("#arcInWa").value),v1=parseReading(q("#arcInV1").value),v2=parseReading(q("#arcInV2").value);
+    if(isNaN(W)||!(W>0)){hint.textContent=T("اكتب قراءة الوزن في الهواء من مقياس القوة بالنيوتن أولًا.","Type the weight in air reading from the force meter, in newtons, first.");return;}
+    if(isNaN(Wa)||!(Wa>0)){hint.textContent=T("اكتب قراءة الوزن الظاهري والجسم مغمور بالكامل بالنيوتن.","Type the apparent weight reading with the body fully immersed, in newtons.");return;}
+    if(Wa>=W){hint.textContent=T("الوزن الظاهري مغمورًا أصغر دائمًا من الوزن في الهواء بمقدار قوة الطفو: راجع قراءتيك.","The apparent weight immersed is always smaller than the weight in air by the buoyant force: check your two readings.");return;}
+    if(isNaN(v1)||isNaN(v2)||!(v2>v1)){hint.textContent=T("اكتب قراءتي مستوى الأسطوانة قبل الغمر وبعده بالملليلتر، فالثانية أكبر دائمًا.","Type the two cylinder level readings, before and after immersion, in millilitres; the second is always the larger.");return;}
+    const vol=v2-v1;
+    const rhoL=LAB_ARCH.liquids[b.liq].rho;
+    const row={obj:b.obj,liq:b.liq,W:W,Wa:Wa,Fb:Math.round((W-Wa)*100)/100,V:vol,Fpred:Math.round(rhoL*LAB_ARCH.g*vol*1e-6*1000)/1000};
+    const ix=session.rows.findIndex(rw=>rw.obj===row.obj&&rw.liq===row.liq);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    clearInputs();
+    paintAll();
+    hint.textContent=T("سُجل الصف في الجدول. اختر جسمًا آخر وكرر القياس.","Row recorded in the table. Choose another body and repeat the measurement.");
+  };
+  paintAll();
+}
+function paintArchData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#arcData");if(!wrap)return;
+  const rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("الجسم","Body")}</th><th>${T("السائل","Liquid")}</th><th>${T("الوزن في الهواء (N)","Weight in air (N)")}</th><th>${T("الوزن الظاهري (N)","Apparent weight (N)")}</th><th>${T("قوة الطفو من قراءاتك (N)","Buoyant force from your readings (N)")}</th><th>${T("الحجم المزاح (مل)","Displaced volume (mL)")}</th><th>${T("قوة الطفو المتوقعة ρgV (N)","Predicted buoyant force ρgV (N)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_ARCH.objects[r.obj].en:LAB_ARCH.objects[r.obj].ar}</td><td>${LANG==="en"?LAB_ARCH.liquids[r.liq].en:LAB_ARCH.liquids[r.liq].ar}</td><td dir="ltr">${(+r.W).toFixed(1)}</td><td dir="ltr">${(+r.Wa).toFixed(1)}</td><td dir="ltr">${(+r.Fb).toFixed(2)}</td><td dir="ltr">${(+r.V).toFixed(0)}</td><td dir="ltr">${(+r.Fpred).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <p class="small" style="margin:4px 0 0">${T("قوة الطفو في كل صف هي فرق قراءتيك للوزنين، وقوة الطفو المتوقعة محسوبة من كثافة السائل المعلنة وحجم الإزاحة الذي قسته أنت.","The buoyant force in each row is the difference of your two weight readings, and the predicted buoyant force is computed from the stated liquid density and the displaced volume you measured.")}</p>
+   <h3 style="margin-top:14px">${T("الاستخراج والمقارنة","Extraction and comparison")}</h3>`;
+  const distinct=new Set(rows.map(r=>r.obj)).size;
+  if(distinct<3){
+    html+=`<p class="small" style="margin:0">${T("سجّل قياسات لـ "+AR(3)+" أجسام مختلفة على الأقل لفتح الاستخراج. عندك الآن "+AR(distinct)+" من "+AR(3)+".","Record measurements for at least 3 different bodies to unlock the extraction. You currently have "+distinct+" of 3.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    let sumErr=0;
+    const cmpRows=rows.map(r=>{
+      const err=Math.abs(r.Fb-r.Fpred)/r.Fpred*100;sumErr+=err;
+      return `<tr><td>${LANG==="en"?LAB_ARCH.objects[r.obj].en:LAB_ARCH.objects[r.obj].ar}</td><td>${LANG==="en"?LAB_ARCH.liquids[r.liq].en:LAB_ARCH.liquids[r.liq].ar}</td><td dir="ltr">${(+r.Fb).toFixed(2)}</td><td dir="ltr">${(+r.Fpred).toFixed(3)}</td><td dir="ltr">${err.toFixed(1)}%</td></tr>`;
+    }).join("");
+    const meanErr=sumErr/rows.length;
+    const score=Math.max(0,Math.min(100,Math.round(100-meanErr)));
+    html+=`
+   <table class="tt"><thead><tr><th>${T("الجسم","Body")}</th><th>${T("السائل","Liquid")}</th><th>${T("قوة الطفو المقيسة (N)","Measured buoyant force (N)")}</th><th>${T("قوة الطفو المتوقعة (N)","Predicted buoyant force (N)")}</th><th>${T("نسبة الخطأ","Error")}</th></tr></thead><tbody>${cmpRows}</tbody></table>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("متوسط نسبة الخطأ في قياساتك","Mean percentage error of your measurements")}</span><b dir="ltr">${meanErr.toFixed(1)}%</b></div>
+     <p class="small" style="margin:4px 0 0">${T("قوة الطفو المقيسة هي فرق وزني الجسم في الهواء ومغمورًا كما قرأتهما أنت على مقياس القوة، والمتوقعة هي ρ في g في V من كثافة السائل المعلنة وحجم الإزاحة الذي قسته بالأسطوانة المدرجة.","The measured buoyant force is the difference of the body's weights in air and immersed, as you read them on the force meter, and the predicted one is rho times g times V from the stated liquid density and the displaced volume you measured with the graduated cylinder.")}</p>
+   </div>
+   <button class="btn primary block" id="arcFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+    wrap.innerHTML=html;
+    const fb=wrap.querySelector("#arcFinish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      const explain=T(
+        "قست قوة الطفو على "+AR(rows.length)+" قياسات لأجسام مختلفة بفرق قراءتيك على مقياس القوة بين الهواء والغمر الكامل، وقارنت كل قياس بقوة الطفو المتوقعة ρ في g في V من كثافة السائل المعلنة وحجم الإزاحة الذي قسته بالأسطوانة المدرجة، فجاء متوسط نسبة الخطأ "+meanErr.toFixed(1)+"٪. اتفاق الفرق بين وزنين قرأتهما بنفسك مع وزن السائل المزاح المحسوب من حجم قسته بعينك هو التحقق التجريبي نفسه من قاعدة أرخميدس، ومصدر الخطأ الأكبر هو تدريج مقياس القوة 0.1 نيوتن حين تكون قوة الطفو نفسها صغيرة.",
+        "You measured the buoyant force in "+rows.length+" measurements of different bodies as the difference of your force meter readings between air and full immersion, and compared each measurement with the predicted buoyant force rho times g times V from the stated liquid density and the displaced volume you measured with the graduated cylinder; the mean percentage error came out as "+meanErr.toFixed(1)+"%. The agreement between a difference of two weights you read yourself and the weight of displaced liquid computed from a volume you read by eye is itself the experimental verification of Archimedes' principle, and the largest error source is the 0.1 N division of the force meter when the buoyant force itself is small.");
+      completeExp(session.exp,score,explain);
+    };
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintArchData(session);buildArchBench(session);};});
+}
+
+/* ============================================================
+   Exp 25: RESONANCE TUBE BENCH. A vertical tube stands in a
+   water reservoir; the slider sets the water level, and with it
+   the air column length, read on the ruler scale beside the
+   tube. The sound level meter answers the set length instantly
+   with the true level of the fork's sound at 1 dB granularity:
+   near the background except at the two resonance lengths of
+   the chosen fork, where it peaks sharply. The learner hunts
+   the peaks, captures L1 and L2 at them, and records the fork.
+   ============================================================ */
+function resSceneSVG(b){
+  const PPC=2.42,YT=66;
+  const wy=YT+b.L*PPC;
+  let scale="";
+  for(let cm=0;cm<=95;cm++){
+    const y=YT+cm*PPC,len=cm%10===0?13:(cm%5===0?9:5);
+    scale+=`<line class="${cm%10===0?"ins-tick-l":"ins-tick"}" x1="${(130-len).toFixed(1)}" y1="${y.toFixed(1)}" x2="130" y2="${y.toFixed(1)}"/>`;
+    if(cm%10===0)scale+=`<text class="ins-num-sm" x="106" y="${(y+3).toFixed(1)}" text-anchor="end">${cm}</text>`;
+  }
+  return `<svg viewBox="0 0 360 330" role="img" aria-label="${T("أنبوبة رنين رأسية في ماء بجوارها تدريج مسطرة وفوقها شوكة رنانة","A vertical resonance tube in water with a ruler scale beside it and a tuning fork above it")}">
+   <g>
+     <rect class="ins-metal" x="170" y="10" width="7" height="32" rx="3"/>
+     <rect class="ins-metal" x="187" y="10" width="7" height="32" rx="3"/>
+     <rect class="ins-metal" x="170" y="38" width="24" height="8" rx="2"/>
+     <rect class="ins-metal" x="179" y="46" width="6" height="12"/>
+   </g>
+   <text class="ins-num" x="206" y="30">${b.fork} Hz</text>
+   <rect x="142" y="${wy.toFixed(1)}" width="146" height="${(296-wy).toFixed(1)}" class="ins-water"/>
+   <path class="ins-glass" d="M138 150 L138 294 Q138 306 150 306 L280 306 Q292 306 292 294 L292 150"/>
+   <path class="ins-glass" d="M150 66 L150 292 Q150 302 160 302 L204 302 Q214 302 214 292 L214 66"/>
+   <rect class="ins-plate" x="144" y="58" width="76" height="8" rx="2"/>
+   <line class="ins-meniscus" x1="142" y1="${wy.toFixed(1)}" x2="288" y2="${wy.toFixed(1)}"/>
+   <line class="ins-datum" x1="130" y1="${YT}" x2="130" y2="${(YT+95*PPC).toFixed(1)}" opacity=".4"/>
+   ${scale}
+   <text class="ins-num-sm" x="106" y="52" text-anchor="end">cm</text>
+   <line class="lab-setmark" x1="130" y1="${wy.toFixed(1)}" x2="150" y2="${wy.toFixed(1)}"/>
+   <line class="ins-datum" x1="226" y1="${YT}" x2="226" y2="${wy.toFixed(1)}" stroke-dasharray="3 4"/>
+   <text class="ins-num" x="234" y="${((YT+wy)/2).toFixed(1)}">L</text>
+   <rect class="ins-stand" x="120" y="306" width="190" height="9" rx="3"/>
+  </svg>`;
+}
+function buildResBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 6px">${T("الشوكة الرنانة:","Tuning fork:")}</p>
+   <div class="lab-matrow" id="resForks"></div>
+   <div class="lab-duo">
+     <div class="lab-scene" id="resScene" dir="ltr"></div>
+     <div class="lab-scene" id="resMeter" dir="ltr"></div>
+   </div>
+   <label class="fldlbl" for="resL">${T("طول عمود الهواء L","Air column length L")}: <b id="resLV" dir="ltr"></b></label>
+   <input type="range" id="resL" min="5" max="95" step="0.5" value="${b.L}">
+   <p class="small" id="resCap" style="margin:8px 0 0"></p>
+   <div style="display:flex;gap:10px;margin-top:10px">
+     <button class="btn" id="resSetL1" style="flex:1;min-height:52px">${T("تسجيل الرنين الأول L1 هنا","Record first resonance L1 here")}</button>
+     <button class="btn" id="resSetL2" style="flex:1;min-height:52px">${T("تسجيل الرنين الثاني L2 هنا","Record second resonance L2 here")}</button>
+   </div>
+   <button class="btn amber block" id="resRecord" style="margin-top:10px;min-height:52px">${T("تسجيل صف الشوكة","Record fork row")}</button>
+   <p class="small lab-hint" id="resHint"></p>
+   <div id="resData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#resHint");
+  const paintChips=()=>{
+    const w=q("#resForks");if(!w)return;
+    w.innerHTML=LAB_RES.forks.map(f=>`<button type="button" class="lab-chip${f===b.fork?" on":""}${session.rows.some(r=>r.f===f)?" done":""}" data-fork="${f}">${f} Hz</button>`).join("");
+    w.querySelectorAll("button[data-fork]").forEach(x=>{x.onclick=()=>{
+      b.fork=+x.dataset.fork;
+      const row=session.rows.find(r=>r.f===b.fork);
+      b.L1=row?row.L1:null;b.L2=row?row.L2:null;
+      paintAll();
+    };});
+  };
+  const paintScene=()=>{
+    const sc=q("#resScene"),mt=q("#resMeter"),lv=q("#resLV");if(!sc||!mt)return;
+    sc.innerHTML=resSceneSVG(b);
+    mt.innerHTML=LAB_INSTRUMENTS.soundMeter(resLevel(b.L,b.fork));
+    if(lv)lv.textContent=b.L.toFixed(1)+" cm";
+  };
+  const paintCap=()=>{
+    const cp=q("#resCap");if(!cp)return;
+    const f1=b.L1==null?T("لم يُسجل بعد","not recorded yet"):("<b dir=\"ltr\">"+(+b.L1).toFixed(1)+" cm</b>");
+    const f2=b.L2==null?T("لم يُسجل بعد","not recorded yet"):("<b dir=\"ltr\">"+(+b.L2).toFixed(1)+" cm</b>");
+    cp.innerHTML=T("للشوكة ","For the ")+"<b dir=\"ltr\">"+b.fork+" Hz</b>"+T(" · الرنين الأول L1: "," fork · first resonance L1: ")+f1+T(" · الرنين الثاني L2: "," · second resonance L2: ")+f2;
+  };
+  const paintAll=()=>{paintChips();paintScene();paintCap();paintResData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const lInp=q("#resL");
+  lInp.addEventListener("input",()=>{b.L=+lInp.value;paintScene();});
+  q("#resSetL1").onclick=()=>{b.L1=b.L;paintCap();hint.textContent=T("سُجل L1 عند هذا الطول. واصل التحرك نحو أطوال أكبر لصيد الرنين الثاني.","L1 captured at this length. Keep moving toward longer lengths to hunt the second resonance.");};
+  q("#resSetL2").onclick=()=>{b.L2=b.L;paintCap();hint.textContent=T("سُجل L2 عند هذا الطول. اضغط تسجيل صف الشوكة لحفظ الطولين.","L2 captured at this length. Press Record fork row to save the two lengths.");};
+  q("#resRecord").onclick=()=>{
+    if(b.L1==null||b.L2==null){hint.textContent=T("اصطد الرنينين أولًا: سجل L1 عند القمة الأولى وL2 عند القمة الثانية لهذه الشوكة.","Hunt both resonances first: record L1 at the first peak and L2 at the second peak for this fork.");return;}
+    if(!(b.L2>b.L1+10)){hint.textContent=T("الرنين الثاني أطول من الأول دائمًا بفارق واضح يقارب نصف الطول الموجي: راجع طوليك.","The second resonance is always clearly longer than the first, by about half a wavelength: check your two lengths.");return;}
+    const row={f:b.fork,L1:b.L1,L2:b.L2};
+    const ix=session.rows.findIndex(rw=>rw.f===row.f);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    paintAll();
+    hint.textContent=T("سُجل صف الشوكة في الجدول. اختر الشوكة التالية واصطد رنينيها.","Fork row recorded in the table. Choose the next fork and hunt its two resonances.");
+  };
+  paintAll();
+}
+function paintResData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#resData");if(!wrap)return;
+  const rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("تردد الشوكة f (Hz)","Fork frequency f (Hz)")}</th><th>${T("الرنين الأول L1 (سم)","First resonance L1 (cm)")}</th><th>${T("الرنين الثاني L2 (سم)","Second resonance L2 (cm)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.f}</td><td dir="ltr">${(+r.L1).toFixed(1)}</td><td dir="ltr">${(+r.L2).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الاستخراج","Extraction")}</h3>`;
+  if(rows.length<3){
+    html+=`<p class="small" style="margin:0">${T("سجّل طولي الرنين للشوكات الثلاث كلها لفتح الاستخراج. عندك الآن "+AR(rows.length)+" من "+AR(3)+".","Record the two resonance lengths for all three forks to unlock the extraction. You currently have "+rows.length+" of 3.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    let sumV=0;
+    const xrows=rows.map(r=>{
+      const lam=2*(r.L2-r.L1)/100,v=r.f*lam;sumV+=v;
+      return `<div class="lab-xrow"><span>${T("شوكة ","Fork ")}<span dir="ltr">${r.f} Hz</span>${T(" · الطول الموجي "," · wavelength ")}<span dir="ltr">λ = ${lam.toFixed(3)} m</span></span><b dir="ltr">v = ${v.toFixed(1)} m/s</b></div>`;
+    }).join("");
+    const meanV=sumV/rows.length,acc=LAB_RES.v;
+    const pctErr=Math.abs(meanV-acc)/acc*100;
+    const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+    html+=`
+   <div class="lab-extract">
+     ${xrows}
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">λ = 2 (L2 − L1), v = f λ</p>
+     <div class="lab-xrow"><span>${T("متوسط سرعة الصوت من شوكاتك","Mean speed of sound from your forks")}</span><b dir="ltr">${meanV.toFixed(1)} m/s</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc} m/s</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="resFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+    wrap.innerHTML=html;
+    const fb=wrap.querySelector("#resFinish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      const explain=T(
+        "اصطدت بنفسك طولي الرنين الأول والثاني لثلاث شوكات رنانة بمراقبة قمة مقياس مستوى الصوت، وحسبت لكل شوكة الطول الموجي من ضعف الفرق بين طوليك وسرعة الصوت من ضرب الطول الموجي في التردد، فجاء متوسط سرعة الصوت "+meanV.toFixed(1)+" م/ث، مقابل القيمة المقبولة "+acc+" م/ث، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. الفرق بين رنينين متتاليين هو نصف الطول الموجي دائمًا لأن عقدة سطح الماء وبطن الفوهة لا يسمحان إلا بمضاعفات فردية لربع الطول الموجي، ولهذا تلغي طريقة الفرق أي خطأ ثابت في موضع الصفر. دقة صيدك للقمة على تدريج الديسيبل الواحد هي ما حدد دقة نتيجتك.",
+        "You hunted the first and second resonance lengths of three tuning forks yourself by watching the peak of the sound level meter, computed each fork's wavelength as twice the difference of your two lengths and the speed of sound as the wavelength times the frequency, and the mean speed of sound came out as "+meanV.toFixed(1)+" m/s, against the accepted value of "+acc+" m/s, a percentage error of "+pctErr.toFixed(1)+"%. The difference between two successive resonances is always half a wavelength, because the node at the water surface and the antinode at the mouth allow only odd multiples of a quarter wavelength, and that is why the difference method cancels any fixed zero error. The care of your peak hunting on the 1 dB scale is what set the accuracy of your result.");
+      completeExp(session.exp,score,explain);
+    };
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintResData(session);buildResBench(session);};});
+}
+
+/* Register the batch 6 builders with the existing bench engine. */
+LAB_BENCH_BUILDERS[10]=buildBoyleBench;
+LAB_BENCH_BUILDERS[24]=buildArchBench;
+LAB_BENCH_BUILDERS[25]=buildResBench;
 </script>
 </body>
 </html>
