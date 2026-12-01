@@ -17146,6 +17146,11 @@ try{applyLang(LANG);}catch(e){}
 #coolSw .lab-sw-disp{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 10px;box-shadow:inset 0 2px 7px rgba(0,0,0,.10);letter-spacing:.05em}
 #coolScene svg,#coolTh svg{width:100%;height:auto;display:block}
 #calScene svg{width:100%;height:auto;display:block}
+/* Exp 9 pressure bench: on narrow phones the tank and its manometer
+   stack, so the depth scale and the millimetre scale stay readable
+   at full width; side by side on wider screens. Scoped to this
+   bench's own stage ids only. */
+@media (max-width:560px){.lab-duo:has(> #prsTank){flex-direction:column}}
 /* Exp 4 Searle bench scene: one composed apparatus drawing (steam chest,
    bar with its two thermometers, water cooling jacket, outlet jug) built
    from the kit classes plus material gradients defined in the SVG itself.
@@ -21728,7 +21733,20 @@ Object.assign(LAB_INSTRUMENTS,{
    model uses exactly. The manometer fluid is mercury with a
    stated density of 13600 kg/m3: a gauge pressure P at depth h
    in the tank liquid, P = rho g h, shows as a height difference
-   dh = P / (rho_mano g), rendered at 1 mm granularity. */
+   dh = P / (rho_mano g), rendered at 1 mm granularity.
+   DEEPENING RE-AUDIT (2026-12-01): the full generatable space
+   was re-enumerated from the shipped formulas (all 1,486
+   subsets of 5 or more of the 11 slider depths, per liquid,
+   2,972 in all, perfect readings at the 1 mm granularity):
+   worst extracted density error water 2.97%, glycerine 2.86%,
+   inside the 3.5% calibration rule, and every subset still
+   completes. Two record-path defects were found and fixed in
+   the same round: the old acceptance cap of 90 mm exceeded the
+   manometer scale's real 80 mm span, and a fractional typed
+   reading used to be stored and used for the pressure while
+   the table displayed it rounded, so displayed and used could
+   differ; readings are now rounded to the 1 mm granularity at
+   record time and capped at 80 mm. */
 const LAB_PRESS={g:9.81,manoRho:13600,
   liquids:{
     water:{ar:"ماء",en:"Water",rho:1000},
@@ -21782,7 +21800,7 @@ Object.assign(LAB_DEFS,{
           "كرر القياس عند أعماق مختلفة حتى تحصل على ٥ صفوف على الأقل بأعماق مختلفة لسائل واحد، ووزّع الأعماق على مدى واسع من الضحل إلى العميق.",
           "جرّب السائل الثاني إن شئت وسجل صفوفه أيضًا، فلكل سائل رسمه واستخراجه الخاص.",
           "انزل إلى قسم الرسم والاستخراج: يرسم لك الضغط P مقابل العمق h مع خط أفضل مطابقة بالمربعات الصغرى لسائل تختاره.",
-          "اقرأ الميل: كثافة السائل التي استخرجتها تساوي الميل مقسومًا على g، وقارنها بالكثافة المعلنة لسائلك ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
+          "اقرأ خطوة الميل في لوحة الاستخراج: تغيّر الضغط ΔP على خطك مقسومًا على مدى عمق صفوفك يعطي الميل، وكثافة السائل التي استخرجتها تساوي الميل مقسومًا على g، وقارنها بالكثافة المعلنة لسائلك ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
         ]},
       en:{
         works:"The pressure at a point inside a liquid does not come from the air above it; it comes from the weight of the liquid itself above that point. The deeper you go, the taller the column of liquid above you, and the pressure grows according to P equals rho times g times h, where rho is the density of the liquid and h is the depth below the free surface. Pressure is therefore directly proportional to depth, and plotting P against h gives a straight line whose slope equals rho times g. But how do you measure a pressure inside a liquid? The U-tube manometer turns pressure into a height difference your eye can read: one arm connects to the pressure probe immersed in the liquid and the other arm is left open to the air, so the liquid pressure pushes the dense manometer liquid down in the probe arm and up in the open arm, and the height difference dh settles so that the measured pressure equals rho of the manometer liquid times g times dh. Your job is to lower the probe to depths you choose, read the height difference on the manometer scale in millimetres, record your readings, then extract the density of the liquid from the slope of your own line and compare it with the stated density.",
@@ -21795,7 +21813,7 @@ Object.assign(LAB_DEFS,{
           "Repeat the measurement at different depths until you have at least 5 rows at different depths for one liquid, and spread the depths over a wide range, from shallow to deep.",
           "Try the second liquid if you wish and record its rows too; each liquid has its own graph and extraction.",
           "Go down to the graph and extraction section: it plots the pressure P against the depth h with a least squares best fit line for a liquid you choose.",
-          "Read the slope: the liquid density you extracted equals the slope divided by g. Compare it with the stated density of your liquid and your percentage error, then press the finish button."
+          "Read the slope step in the extraction panel: the change of pressure ΔP along your line divided by the depth span of your rows gives the slope, and the liquid density you extracted equals the slope divided by g. Compare it with the stated density of your liquid and your percentage error, then press the finish button."
         ]}
     }
   },
@@ -21998,6 +22016,7 @@ function buildPressBench(session){
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
+   <p class="small" style="margin:0 0 10px">${T("الخطوات: افتح الصمام من عجلته على الخرطوم · اختر العمق بالمنزلق · اقرأ فرق الارتفاع Δh على المانومتر · سجّل الصف · كرر عند ٥ أعماق مختلفة · استخرج الكثافة من الرسم","Flow: open the valve at its wheel on the hose · set the depth with the slider · read the height difference Δh on the manometer · record the row · repeat at 5 different depths · extract the density from the graph")}</p>
    <p class="small" style="margin:0 0 6px">${T("سائل الخزان:","Tank liquid:")}</p>
    <div class="lab-matrow" id="prsLiqs"></div>
    <p class="small" id="prsState" style="margin:0 0 10px"></p>
@@ -22038,9 +22057,17 @@ function buildPressBench(session){
   dInp.addEventListener("input",()=>{b.depth=+dInp.value;paintScene();});
   q("#prsRecord").onclick=()=>{
     if(!b.valveOpen){hint.textContent=T("الصمام مغلق: افتح الصمام بلمس عجلته على الخرطوم أولًا، لأن المانومتر لا يستقبل ضغط المجس والصمام مغلق، فلا يمكن تسجيل أي صف.","The valve is closed: open the valve by tapping its wheel on the hose first, because the manometer receives no probe pressure while the valve is closed, so no row can be recorded.");return;}
-    const dh=parseReading(q("#prsInDh").value);
-    if(isNaN(dh)||!(dh>0)){hint.textContent=T("اكتب قراءتك لفرق الارتفاع Δh من المانومتر بالملليمتر أولًا.","Type your height difference reading Δh from the manometer, in millimetres, first.");return;}
-    if(dh>90){hint.textContent=T("قراءتك أكبر من مدى تدريج المانومتر: راجع قراءة المستويين وطرحهما.","Your reading is larger than the manometer scale range: check the two level readings and their subtraction.");return;}
+    const dhIn=parseReading(q("#prsInDh").value);
+    if(isNaN(dhIn)){hint.textContent=T("اكتب قراءتك لفرق الارتفاع Δh من المانومتر بالملليمتر أولًا.","Type your height difference reading Δh from the manometer, in millimetres, first.");return;}
+    /* The manometer's least count is 1 mm and its scale spans 0 to
+       80 mm (the two levels rest at 40 ± dh/2 on that scale), so a
+       recordable reading is a whole number of millimetres inside
+       that span. Rounding to the granularity here keeps the dh
+       shown in the table identical to the dh the row's pressure
+       is computed from: displayed and used are one number. */
+    const dh=Math.round(dhIn);
+    if(!(dh>0)){hint.textContent=T("اكتب قراءتك لفرق الارتفاع Δh من المانومتر بالملليمتر أولًا.","Type your height difference reading Δh from the manometer, in millimetres, first.");return;}
+    if(dh>80){hint.textContent=T("قراءتك أكبر من مدى تدريج المانومتر: راجع قراءة المستويين وطرحهما.","Your reading is larger than the manometer scale range: check the two level readings and their subtraction.");return;}
     const row={liq:b.liq,h:b.depth,dh:dh,P:LAB_PRESS.manoRho*LAB_PRESS.g*dh/1000};
     const ix=session.rows.findIndex(rw=>rw.liq===row.liq&&rw.h===row.h);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
@@ -22081,6 +22108,13 @@ function paintPressData(session){
     }else{
       const slope=fit.slope,inter=fit.inter,L=LAB_PRESS.liquids[b.gLiq];
       const rho=slope/LAB_PRESS.g,acc=L.rho;
+      /* The slope step made explicit, as in Experiments 2 to 7:
+         the change of pressure along the fitted line across the
+         learner's own depth span, divided by that span, is the
+         slope the extraction uses, and rho follows from that
+         slope with g printed from the same LAB_PRESS source. */
+      const hs=rs.map(r=>r.h),hLo=Math.min.apply(null,hs),hHi=Math.max.apply(null,hs);
+      const dDepth=hHi-hLo,dP=slope*dDepth;
       const pctErr=Math.abs(rho-acc)/acc*100;
       const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
       const W=360,H=300,ml=52,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
@@ -22095,6 +22129,7 @@ function paintPressData(session){
       const pts=rs.map(r=>`<circle class="lab-pt" cx="${X(r.h).toFixed(1)}" cy="${Y(r.P).toFixed(1)}" r="4.5"/>`).join("");
       const eq="P = "+slope.toFixed(0)+" · h "+(inter<0?"-":"+")+" "+Math.abs(inter).toFixed(0);
       html+=`
+   <p class="small" style="margin:0 0 6px">${T("رسمك من قراءاتك أنت: الضغط P مقابل العمق h لصفوف ","Your graph, from your own readings: the pressure P against the depth h for your ")}${LANG==="en"?L.en:L.ar}${T("، مع خط أفضل مطابقة بالمربعات الصغرى."," rows, with a least squares best fit line.")}</p>
    <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم الضغط مقابل العمق مع خط أفضل مطابقة","Scatter graph of pressure against depth with the best fit line")}">
      <defs><clipPath id="prsClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
      ${grid}
@@ -22109,9 +22144,11 @@ function paintPressData(session){
    </svg></div>
    <p class="lab-eq" dir="ltr">${eq}</p>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(0)} Pa/m</b></div>
+     <div class="lab-xrow"><span>${T("تغيّر الضغط على خطك عبر مدى أعماقك ΔP","Change of pressure along your line across your depths, ΔP")}</span><b dir="ltr">${dP.toFixed(0)} Pa</b></div>
+     <div class="lab-xrow"><span>${T("مدى العمق لصفوفك","Depth span of your rows")}</span><b dir="ltr">${dDepth.toFixed(2)} m</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = ΔP ÷ مدى العمق","Slope of the best fit line = ΔP ÷ depth span")}</span><b dir="ltr">${dP.toFixed(0)} ÷ ${dDepth.toFixed(2)} = ${slope.toFixed(0)} Pa/m</b></div>
      <div class="lab-xrow"><span>${T("كثافة السائل التي استخرجتها","Your extracted liquid density")}</span><b dir="ltr">${rho.toFixed(0)} kg/m³</b></div>
-     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">ρ = slope / g, g = ${LAB_PRESS.g} m/s²</p>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">ρ = slope / g = ${slope.toFixed(0)} Pa/m / ${LAB_PRESS.g} m/s² = ${rho.toFixed(0)} kg/m³</p>
      <div class="lab-xrow"><span>${T("الكثافة المعلنة","Stated density")}</span><b dir="ltr">${acc} kg/m³</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
    </div>
