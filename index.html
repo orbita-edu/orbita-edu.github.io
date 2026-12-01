@@ -34233,19 +34233,45 @@ function openInstrumentSheet(key){
    the beam, the beam is blocked and recording is
    refused while it turns, and every recorded row is
    tagged with its filter.
-   Exp 34: accelerating voltages 100 to 300 V in 5 V steps,
-   coil currents 1.00 to 2.00 A in 0.05 A steps at the
-   stated 0.80 mT per ampere, the beam diameter drawn on a
-   0.5 mm grid and read from the entry point with a 0.5 mm
-   marker; diameters span 42 to 146 mm. Over the full
-   41 by 21 grid the worst single-row e/m error is 1.08
-   percent and the worst mean over 200,000 random row
-   subsets is 0.52 percent; for the fixed-field sweep
-   (at least 3 rows at one current spanning at least
-   120 V), exhaustive over all subsets of sizes 3 to 5 at
-   the five highest currents and over arithmetic and random
-   samplings at every current, the worst slope e/m error
-   is 2.92 percent.
+   Exp 34: accelerating voltages 100 to 300 V, coil
+   currents 1.00 to 2.00 A in 0.05 A steps at the stated
+   0.80 mT per ampere, the beam diameter drawn on a 0.5 mm
+   grid and read from the entry point with a 0.5 mm
+   marker; diameters span 42 to 146 mm.
+   PERFECTION PASS RE-AUDIT (2026-12-01): the shipped
+   audit silently assumed the typed voltage was the exact
+   set voltage, but the learner reads it on the kit
+   voltmeter, whose least count on the 300 V range is
+   10 V: on the shipped 5 V set grid, odd settings such
+   as 155 V sit halfway between ticks, and a perfect
+   reading rounded to that least count deviates by up to
+   5 V. Re-audited on that honest basis over the full
+   41 by 21 grid, the worst single-row e/m error was 4.13
+   percent (V 155, I 1.90) and the worst fixed-field
+   sweep slope error was 8.03 percent, both above the
+   3.5 percent ceiling. The fix constrains the generator
+   at build time: the accelerating supply now clicks in
+   10 V steps, so every set voltage sits exactly on a
+   tick of BOTH voltmeter ranges (least counts 5 V and
+   10 V), and typed readings are rounded at record to the
+   selected range's least count, so the displayed, stored
+   and scored voltage are one number. Row recording is
+   also refused while the voltmeter is overloaded, since
+   a pinned needle is not a reading. Re-audited
+   exhaustively on the final basis (21 voltages by 21
+   currents): worst single-row e/m error 1.08 percent,
+   worst mean over 300,000 random subsets 0.58 percent
+   (bounded by the 1.08 percent single-row extreme), and
+   for the fixed-field sweep (at least 3 rows at one
+   current spanning at least 120 V), exhaustive over all
+   subsets of sizes 3 to 6 and all contiguous ranges plus
+   60,000 random subsets per current, the worst slope
+   e/m error is 2.59 percent. The pass also rebuilt the
+   tube scene at the high-detail standard (wound
+   Helmholtz coils, a detailed electron gun) and gave the
+   gun a real heater switch: the beam exists only while
+   the heater is on, and switching it off fades the beam,
+   clears any recorded diameter and refuses recording.
    Exp 40: unpolarized reference intensities I0 of 800,
    1000 and 1200 lux read at the light meter's 1 lux
    granularity; over every subset of seven or more angles
@@ -34776,6 +34802,8 @@ function emPanelSVG(b){
   const B=LAB_EMR.kB*b.Iset;
   return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة مصدر ملفات رقمية تعرض تيار الملفات والمجال المحسوب من الثابت المعلن","A digital coil source panel displaying the coil current and the field computed from the stated constant")}">
     <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    <circle class="ins-hub" cx="30" cy="26" r="3"/><circle class="ins-hub" cx="330" cy="26" r="3"/><circle class="ins-hub" cx="30" cy="144" r="3"/><circle class="ins-hub" cx="330" cy="144" r="3"/>
+    <circle cx="322" cy="86" r="11" class="ins-metal"/><line x1="322" y1="86" x2="329" y2="79" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>
     <text class="ins-num-sm" x="180" y="37" text-anchor="middle">COIL SOURCE</text>
     <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
     <text class="dig-num" x="168" y="95" text-anchor="middle">${b.Iset.toFixed(2)}</text>
@@ -34786,38 +34814,70 @@ function emPanelSVG(b){
   </svg>`;
 }
 function emSceneSVG(b){
-  const d=b.power?emD(b.Vset,b.Iset):0,pxMm=1.15,EX=104,cx=EX+d*pxMm/2,rPx=d*pxMm/2,mx=EX+b.marker*pxMm;
+  /* Reading geometry, untouched: the beam circle starts at the
+     entry point EX on the tube axis (cy 118), the scale runs at
+     1.15 px per millimetre, and the ruler body sits at y 218 with
+     its zero under the entry point. The heater is a real state:
+     the beam exists only while power AND heater are on. */
+  const beamOn=b.power&&b.heater;
+  const d=beamOn?emD(b.Vset,b.Iset):0,pxMm=1.15,EX=104,cx=EX+d*pxMm/2,rPx=d*pxMm/2,mx=EX+b.marker*pxMm;
   let ruler="";
   for(let v=-40;v<=160;v++){
     const x=EX+v*pxMm,h=v%10===0?11:(v%5===0?7:4);
     ruler+=`<line x1="${x.toFixed(1)}" y1="218" x2="${x.toFixed(1)}" y2="${218+h}" stroke="var(--muted)" stroke-width="${v%5===0?1:0.6}"/>`;
     if(v%20===0)ruler+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="243" text-anchor="middle">${v}</text>`;
   }
-  return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("أنبوبة شعاع إلكتروني داخل ملفي هلمهولتز: مسدس إلكتروني يسارًا ودائرة شعاع متوهجة تقاس على مسطرة مليمترية تحت الأنبوبة وعلامة قياس متحركة","An electron beam tube inside Helmholtz coils: an electron gun on the left and a glowing beam circle measured on a millimetre ruler under the tube with a movable measuring marker")}">
+  /* Helmholtz coils drawn as real windings: concentric copper
+     turns on a former, on mounting stands. */
+  const coil=X=>{
+    let s=`<rect class="ins-metal" x="${X-14}" y="200" width="28" height="18" rx="3"/>`;
+    for(let k=5;k>=0;k--){
+      s+=`<ellipse cx="${X}" cy="118" rx="${(11+k*2.1).toFixed(1)}" ry="${(96+k*1.1).toFixed(1)}" fill="none" stroke="${k%2?"#8a4f1c":"#c47b3a"}" stroke-width="2.1" opacity="0.9"/>`;
+    }
+    s+=`<ellipse cx="${X}" cy="118" rx="9" ry="94" fill="none" stroke="var(--ink)" stroke-width="1.4" opacity="0.65"/>`;
+    return s;
+  };
+  /* Beam circulation arrow on the circle itself. */
+  let arrow="";
+  if(beamOn){
+    const a=-0.85,ax=cx+rPx*Math.cos(a),ay=118+rPx*Math.sin(a),deg=(a*180/Math.PI+90).toFixed(1);
+    arrow=`<g transform="translate(${ax.toFixed(1)} ${ay.toFixed(1)}) rotate(${deg})"><polygon points="-4,-11 4,-11 0,-2" fill="#38bdf8" opacity="0.95"/></g>`;
+  }
+  const filOn=beamOn;
+  return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("أنبوبة شعاع إلكتروني داخل ملفي هلمهولتز ملفوفين بسلك نحاسي: مسدس إلكتروني مفصّل بسخّان وكاثود وشبكة وأنود يسارًا، ودائرة شعاع متوهجة تقاس على مسطرة مليمترية تحت الأنبوبة وعلامة قياس متحركة","An electron beam tube inside Helmholtz coils wound with copper wire: a detailed electron gun with heater, cathode, grid and anode on the left, and a glowing beam circle measured on a millimetre ruler under the tube with a movable measuring marker")}">
    <rect class="b13-bench" x="0" y="246" width="360" height="6"/>
-   <ellipse cx="126" cy="118" rx="13" ry="102" fill="none" stroke="var(--ink)" stroke-width="3" opacity="0.75"/>
-   <ellipse cx="234" cy="118" rx="13" ry="102" fill="none" stroke="var(--ink)" stroke-width="3" opacity="0.75"/>
-   <ellipse cx="126" cy="118" rx="19" ry="102" fill="none" stroke="var(--muted)" stroke-width="1.2" opacity="0.6"/>
-   <ellipse cx="234" cy="118" rx="19" ry="102" fill="none" stroke="var(--muted)" stroke-width="1.2" opacity="0.6"/>
-   <text class="ins-num-sm" x="126" y="10" text-anchor="middle">${T("ملفا هلمهولتز","Helmholtz coils")}</text>
-   <rect x="6" y="100" width="86" height="36" rx="10" class="ins-glass"/>
+   ${coil(126)}${coil(234)}
+   <text class="ins-num-sm" x="180" y="10" text-anchor="middle">${T("ملفا هلمهولتز","Helmholtz coils")}</text>
+   <circle cx="180" cy="118" r="96" fill="none" stroke="var(--muted)" stroke-width="1" opacity="0.45"/>
    <circle cx="180" cy="118" r="94" class="ins-glass"/>
-   <rect class="ins-metal" x="18" y="110" width="26" height="16" rx="3"/>
-   <rect class="ins-metal" x="44" y="114" width="18" height="8"/>
-   <circle cx="70" cy="118" r="4" fill="#fbbf24" opacity="${b.power?0.95:0.25}"/>
+   <path d="M 118 40 A 94 94 0 0 1 226 33" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.20" stroke-linecap="round"/>
+   <rect x="4" y="98" width="90" height="40" rx="10" class="ins-glass"/>
+   <rect class="ins-metal" x="10" y="106" width="13" height="24" rx="2"/>
+   <path d="M 14 118 l 2.5 -5 l 2.5 10 l 2.5 -10 l 2.5 10 l 2  -5" fill="none" stroke="${filOn?"#f59e0b":"var(--muted)"}" stroke-width="1.8" stroke-linecap="round" opacity="${filOn?1:0.5}"/>
+   ${filOn?`<circle cx="17" cy="118" r="9" fill="#f59e0b" opacity="0.22"/>`:""}
+   <line x1="31" y1="107" x2="31" y2="129" stroke="var(--muted)" stroke-width="1.4"/>
+   <line x1="35" y1="107" x2="35" y2="129" stroke="var(--muted)" stroke-width="1.4"/>
+   <line x1="39" y1="107" x2="39" y2="129" stroke="var(--muted)" stroke-width="1.4"/>
+   <rect class="ins-metal" x="50" y="105" width="6" height="26" rx="1"/>
+   <rect class="ins-metal" x="62" y="112" width="16" height="12" rx="2"/>
    <text class="ins-num-sm" x="46" y="88" text-anchor="middle">${T("المسدس الإلكتروني","electron gun")}</text>
-   ${b.power?`<circle cx="${cx.toFixed(1)}" cy="118" r="${rPx.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="6" opacity="0.18"/><circle cx="${cx.toFixed(1)}" cy="118" r="${rPx.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="2.4" opacity="0.95"/><line x1="${EX}" y1="118" x2="${cx.toFixed(1)}" y2="118" stroke="#38bdf8" stroke-width="1.4" opacity="0.6"/><line x1="${(EX+d*pxMm).toFixed(1)}" y1="118" x2="${(EX+d*pxMm).toFixed(1)}" y2="218" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 4" opacity="0.7"/>`:""}
+   <text class="ins-num-sm" x="46" y="150" text-anchor="middle" style="font-weight:700;fill:${filOn?"#b45309":"var(--red)"}">${filOn?T("السخّان يعمل","heater on"):T("السخّان مطفأ","heater off")}</text>
+   ${beamOn?`<circle cx="${cx.toFixed(1)}" cy="118" r="${rPx.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="7" opacity="0.16"/><circle cx="${cx.toFixed(1)}" cy="118" r="${rPx.toFixed(1)}" fill="none" stroke="#7dd3fc" stroke-width="3.4" opacity="0.35"/><circle cx="${cx.toFixed(1)}" cy="118" r="${rPx.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="2.2" opacity="0.95"/><line x1="78" y1="118" x2="${EX}" y2="118" stroke="#38bdf8" stroke-width="2" opacity="0.8"/><line x1="${EX}" y1="118" x2="${cx.toFixed(1)}" y2="118" stroke="#38bdf8" stroke-width="1.2" opacity="0.5"/>${arrow}<line x1="${(EX+d*pxMm).toFixed(1)}" y1="118" x2="${(EX+d*pxMm).toFixed(1)}" y2="218" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 4" opacity="0.7"/>`:""}
+   ${b.power&&!b.heater?`<text class="ins-num-sm" x="216" y="112" text-anchor="middle" style="font-weight:700;fill:var(--red)">${T("لا شعاع: السخّان مطفأ","No beam: the heater is off")}</text><text class="ins-num-sm" x="216" y="126" text-anchor="middle">${T("الكاثود بارد فلا إلكترونات تنبعث","the cathode is cold, so no electrons are emitted")}</text>`:""}
    <circle cx="${EX}" cy="118" r="3.4" fill="var(--amber)"/>
-   <text class="ins-num-sm" x="${EX}" y="152" text-anchor="middle">${T("نقطة الدخول (صفر المسطرة)","entry point (ruler zero)")}</text>
+   <text class="ins-num-sm" x="${EX}" y="166" text-anchor="middle" style="paint-order:stroke;stroke:var(--surface);stroke-width:3.5">${T("نقطة الدخول (صفر المسطرة)","entry point (ruler zero)")}</text>
    <rect x="52" y="218" width="240" height="13" class="b13-body"/>
+   <line x1="52" y1="218" x2="292" y2="218" stroke="#ffffff" stroke-width="1" opacity="0.35"/>
    ${ruler}
-   <line x1="${mx.toFixed(1)}" y1="34" x2="${mx.toFixed(1)}" y2="234" stroke="var(--amber)" stroke-width="2"/>
-   <polygon points="${mx.toFixed(1)},28 ${(mx-5).toFixed(1)},38 ${(mx+5).toFixed(1)},38" fill="var(--amber)"/>
+   <line x1="${mx.toFixed(1)}" y1="30" x2="${mx.toFixed(1)}" y2="234" stroke="var(--amber)" stroke-width="2"/>
+   <circle cx="${mx.toFixed(1)}" cy="24" r="6" fill="var(--amber)"/>
+   <polygon points="${mx.toFixed(1)},36 ${(mx-5).toFixed(1)},44 ${(mx+5).toFixed(1)},44" fill="var(--amber)"/>
   </svg>`;
 }
 function buildEmBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.heater==null)b.heater=true; /* benches created before the heater switch default to heater on */
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -34828,6 +34888,7 @@ function buildEmBench(session){
    <p class="small" style="margin:0 0 8px">${T("أنبوبة شعاع إلكتروني بين ملفي هلمهولتز. ثابت المجال المعلن: ","An electron beam tube between Helmholtz coils. The stated field constant: ")}<b dir="ltr">B = 0.80 mT/A × I</b>${T(". اضبط جهد التسريع واقرأه على الفولتميتر، واضبط تيار الملفات على مصدره المعلن، وقِس قطر دائرة الشعاع على مسطرة الأنبوبة من نقطة الدخول إلى الحافة البعيدة.", ". Set the accelerating voltage and read it on the voltmeter, set the coil current on its stated source, and measure the diameter of the beam circle on the tube ruler from the entry point to the far edge.")}</p>
    <div class="lab-matrow" style="align-items:center">
      <span id="emPwr"></span>
+     <span id="emHeat"></span>
      <button type="button" class="lab-chip" id="emRg150"></button>
      <button type="button" class="lab-chip" id="emRg300"></button>
    </div>
@@ -34838,7 +34899,7 @@ function buildEmBench(session){
    </div>
    <p class="small b15-ovl" id="emOvl" style="display:none">${T("تحذير زيادة الحمل: الجهد المضبوط فوق مدى الفولتميتر المختار، فالإبرة مثبتة عند نهاية التدريج. بدّل إلى مدى أكبر.","Overload warning: the set voltage is above the selected voltmeter range, so the needle is pinned at full scale. Switch to a higher range.")}</p>
    <label class="fldlbl" for="emCtlV" style="margin-top:10px">${T("منظم جهد التسريع (من غير أرقام: اقرأ الجهد على الفولتميتر)","Accelerating voltage control (no numbers: read the voltage on the voltmeter)")}</label>
-   <input type="range" id="emCtlV" min="100" max="300" step="5" value="${b.Vset}">
+   <input type="range" id="emCtlV" min="100" max="300" step="10" value="${b.Vset}">
    <label class="fldlbl" for="emCtlI">${T("تيار الملفات I على مصدره المعلن (أمبير): ","Coil current I on its stated source (A): ")}<b id="emIVal" dir="ltr">${b.Iset.toFixed(2)} A</b></label>
    <input type="range" id="emCtlI" min="1" max="2" step="0.05" value="${b.Iset}">
    <label class="fldlbl" for="emCtlM">${T("علامة القياس على مسطرة الأنبوبة (حاذِ خطها على الحافة البعيدة لدائرة الشعاع واقرأ القطر بالمليمتر)","Measuring marker on the tube ruler (align its line on the far edge of the beam circle and read the diameter in millimetres)")}</label>
@@ -34861,6 +34922,10 @@ function buildEmBench(session){
     const pn=q("#emPanel");if(pn)pn.innerHTML=emPanelSVG(b);
     const pw=q("#emPwr");if(pw)pw.innerHTML=b15PwrHTML("emPwrBtn",b.power);
     const pb=q("#emPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
+    const ht=q("#emHeat");
+    if(ht)ht.innerHTML=`<button type="button" class="b15-pwr${b.heater?" on":""}" id="emHeatBtn" aria-pressed="${b.heater}"><span class="b15-track"><span class="b15-knob"></span></span><span>${b.heater?T("سخّان المسدس: يعمل","Gun heater: ON"):T("سخّان المسدس: مطفأ","Gun heater: OFF")}</span></button>`;
+    const hb=q("#emHeatBtn");
+    if(hb)hb.onclick=()=>{b.heater=!b.heater;if(!b.heater)b.recD=null;paint();};
     const r1=q("#emRg150"),r3=q("#emRg300");
     if(r1){r1.textContent=T("مدى الفولتميتر 150 V","Voltmeter range 150 V");r1.classList.toggle("on",b.range===150);}
     if(r3){r3.textContent=T("مدى الفولتميتر 300 V","Voltmeter range 300 V");r3.classList.toggle("on",b.range===300);}
@@ -34878,6 +34943,7 @@ function buildEmBench(session){
   q("#emCtlM").addEventListener("input",e=>{b.marker=+e.target.value;const sc=q("#emScene");if(sc)sc.innerHTML=emSceneSVG(b);});
   q("#emRecD").onclick=()=>{
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا شعاع ولا قياس ولا تسجيل.","The power is off: switch it on first; with no power there is no beam, no measurement and no recording.");return;}
+    if(!b.heater){hint.textContent=T("سخّان المسدس مطفأ: الكاثود بارد فلا شعاع في الأنبوبة ولا قطر يُقاس. شغّل السخّان أولًا.","The gun heater is off: the cathode is cold, so there is no beam in the tube and no diameter to measure. Switch the heater on first.");return;}
     if(!(b.marker>0)){hint.textContent=T("حرّك علامة القياس إلى الحافة البعيدة للدائرة أولًا.","Move the measuring marker onto the far edge of the circle first.");return;}
     b.recD=b.marker;
     paint();
@@ -34885,15 +34951,25 @@ function buildEmBench(session){
   };
   q("#emRecRow").onclick=()=>{
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا شعاع ولا قياس ولا تسجيل.","The power is off: switch it on first; with no power there is no beam, no measurement and no recording.");return;}
+    if(!b.heater){hint.textContent=T("سخّان المسدس مطفأ: لا شعاع في الأنبوبة فلا صف يُسجَّل. شغّل السخّان أولًا.","The gun heater is off: there is no beam in the tube, so no row can be recorded. Switch the heater on first.");return;}
     if(b.recD==null){hint.textContent=T("سجّل قطر دائرة الشعاع عند هذا الإعداد أولًا بزر تسجيل القطر.","Record the diameter of the beam circle at this setting first, with the record diameter button.");return;}
-    const V=parseReading(q("#emInV").value);
-    if(isNaN(V)||!(V>0)){hint.textContent=T("اقرأ جهد التسريع على الفولتميتر واكتبه في خانته أولًا.","Read the accelerating voltage on the voltmeter and type it in its box first.");return;}
+    if(b.Vset>b.range){hint.textContent=T("الفولتميتر فوق مداه المختار والإبرة مثبتة عند نهاية التدريج، والإبرة المثبتة ليست قراءة. بدّل إلى مدى أكبر أولًا.","The voltmeter is above its selected range and the needle is pinned at full scale, and a pinned needle is not a reading. Switch to a higher range first.");return;}
+    const Vraw=parseReading(q("#emInV").value);
+    if(isNaN(Vraw)||!(Vraw>0)){hint.textContent=T("اقرأ جهد التسريع على الفولتميتر واكتبه في خانته أولًا.","Read the accelerating voltage on the voltmeter and type it in its box first.");return;}
+    /* Displayed equals stored equals scored: the typed voltage is
+       rounded at record to the least count of the selected range
+       (5 V on the 150 V range, 10 V on the 300 V range), which is
+       the precision the table prints and the extraction uses. */
+    const lc=b.range===150?5:10;
+    const V=Math.round(Vraw/lc)*lc;
+    if(!(V>0)){hint.textContent=T("اقرأ جهد التسريع على الفولتميتر واكتبه في خانته أولًا.","Read the accelerating voltage on the voltmeter and type it in its box first.");return;}
     const row={V:V,I:b.Iset,B:LAB_EMR.kB*b.Iset,d:b.recD,r:b.recD/2};
     const ix=session.rows.findIndex(r=>r.V===row.V&&r.I===row.I);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.rows.sort((x,y)=>x.I-y.I||x.V-y.V);
     paintEmData(session);
-    hint.textContent=T("سُجّل الصف في الجدول. غيّر الجهد أو التيار وكرر، وتذكّر مسح الجهد عند تيار واحد ثابت للرسم.","Row recorded in the table. Change the voltage or the current and repeat, and remember the voltage sweep at one fixed current for the graph.");
+    hint.textContent=T("سُجّل الصف في الجدول. غيّر الجهد أو التيار وكرر، وتذكّر مسح الجهد عند تيار واحد ثابت للرسم.","Row recorded in the table. Change the voltage or the current and repeat, and remember the voltage sweep at one fixed current for the graph.")
+      +(V!==Vraw?T(" قُرّبت قراءتك إلى أقرب تدريجة للمدى المختار: "+AR(V)+" فولت، وهي القيمة المحفوظة والمحسوبة."," Your reading was rounded to the nearest division of the selected range: "+V+" V, which is the value stored and scored."):"");
   };
 }
 function paintEmData(session){
@@ -35316,12 +35392,18 @@ Object.assign(LAB_DEFS,{
      e/m per row and its mean, plus the graph of r squared
      against V for the widest fixed-field sweep of at least
      three rows spanning at least 120 V, whose slope checks
-     the same constant. */
+     the same constant. Perfection pass (2026-12-01): the
+     accelerating supply clicks in 10 V steps so every set
+     voltage sits on a tick of both voltmeter ranges, typed
+     voltages are rounded at record to the selected range's
+     least count, row recording is refused on overload, and
+     the electron gun gained a real heater switch: no beam,
+     no diameter and no recording while it is off. */
   34:{
     n:34,kind:"bench",
     formula:"\\frac{e}{m} = \\frac{2V}{B^2\\,r^2}",
     init(session){
-      session.bench={power:false,Vset:150,range:300,Iset:1.40,marker:40,recD:null,tab:"t"};
+      session.bench={power:false,heater:true,Vset:150,range:300,Iset:1.40,marker:40,recD:null,tab:"t"};
     },
     instructions:{
       ar:{
@@ -35329,28 +35411,28 @@ Object.assign(LAB_DEFS,{
         idea:"القوة المغناطيسية على الإلكترون المتحرك عمودية على سرعته دائمًا، فتثني الشعاع في دائرة من غير أن تسرّعه: جهد التسريع يعطي السرعة من e في V، ونصف قطر الدائرة يطيع r تساوي mv على eB. بالتربيع وإعادة الترتيب تصير e/m تساوي 2V على B تربيع في r تربيع، فجهد واحد ومجال واحد ونصف قطر واحد تكفي لكشف النسبة.",
         steps:[
           "لاحظ ثابت هلمهولتز المعلن أعلى المنصة: المجال 0.80 مللي تسلا لكل أمبير من تيار الملفات. قيمة e/m المقبولة مخفية حتى الاستخراج.",
-          "شغّل الطاقة. اضبط تيار الملفات على عدّاد مصدره المعلن، واضبط جهد التسريع بالمنظم من غير أرقام قارئًا الجهد الحقيقي على الفولتميتر، واختر مدى الفولتميتر الذي يبقي الإبرة داخل التدريج.",
+          "شغّل الطاقة وسخّان المسدس الإلكتروني: الشعاع لا يوجد إلا والسخّان يعمل، فالكاثود البارد لا يبعث إلكترونات. اضبط تيار الملفات على عدّاد مصدره المعلن، واضبط جهد التسريع بالمنظم من غير أرقام قارئًا الجهد الحقيقي على الفولتميتر، واختر مدى الفولتميتر الذي يبقي الإبرة داخل التدريج. منظم الجهد يتحرك بخطوات 10 فولت، فيجلس كل جهد مضبوط على تدريجة صحيحة في أي مدى.",
           "راقب دائرة الشعاع المتوهجة في الأنبوبة. حرّك علامة القياس حتى يجلس خطها على الحافة البعيدة للدائرة، الحافة المقابلة لنقطة الدخول، واقرأ القطر على مسطرة الأنبوبة بالمليمتر.",
           "اضغط «تسجيل القطر عند هذا الإعداد»، ثم اكتب قراءتك للجهد من الفولتميتر في خانتها واضغط «تسجيل الصف»: يحفظ الصف جهدك وتيار الملفات والمجال من الثابت المعلن وقطرك ونصف قطره.",
           "سجّل أربعة إعدادات على الأقل، وبينها مسح واحد: ثلاثة إعدادات على الأقل عند تيار الملفات نفسه يمتد جهدها 120 فولت على الأقل، لرسم مربع نصف القطر مقابل الجهد.",
           "افتح تبويب الرسم والاستخراج: اقرأ e/m من كل صف ومتوسطها مقابل المقبول وفحص الميل عند المجال الثابت، ثم اضغط زر إنهاء التجربة."
         ],
         extract:"تحسب المنصة لكل صف e/m من أرقامك أنت بالعلاقة 2V على B تربيع في r تربيع، وتأخذ متوسطها مقابل المقبول 1.7588 ×10¹¹ كولوم لكل كيلوجرام. وترسم أيضًا مربع نصف القطر مقابل الجهد لأوسع مسح عند مجال ثابت سجّلته: خطه يمر بالأصل وميله يعطي قيمة ثانية مستقلة لـ e/m، وتظهر نسبتا الخطأ معًا.",
-        watch:"أخطاء شائعة: قياس القطر من مركز الدائرة بدل نقطة الدخول، فينقص القطر إلى النصف. وتغيير تيار الملفات داخل المسح الواحد: رسم مربع نصف القطر لا يستقيم إلا عند مجال واحد ثابت. وقراءة الفولتميتر على مدى تجاوزته الإبرة: الإبرة المثبتة عند نهاية التدريج ليست قراءة، بدّل المدى."
+        watch:"أخطاء شائعة: قياس القطر من مركز الدائرة بدل نقطة الدخول، فينقص القطر إلى النصف. وتغيير تيار الملفات داخل المسح الواحد: رسم مربع نصف القطر لا يستقيم إلا عند مجال واحد ثابت. وقراءة الفولتميتر على مدى تجاوزته الإبرة: الإبرة المثبتة عند نهاية التدريج ليست قراءة، بدّل المدى، والمنصة ترفض التسجيل وقتها. وإطفاء سخّان المسدس في منتصف القياس: يختفي الشعاع فورًا ويُلغى أي قطر سجّلته ويرفض التسجيل حتى تعيد تشغيله."
       },
       en:{
         aim:"To measure the charge to mass ratio e/m of the electron from the diameter of its circular path in a known magnetic field.",
         idea:"The magnetic force on the moving electron is always perpendicular to its velocity, so it bends the beam into a circle without speeding it up: the accelerating voltage gives the speed through e times V, and the circle radius obeys r equals mv over eB. Squaring and rearranging gives e/m equals 2V over B squared r squared, so one voltage, one field and one radius are enough to reveal the ratio.",
         steps:[
           "Note the stated Helmholtz constant above the bench: the field is 0.80 millitesla for every ampere of coil current. The accepted e/m stays hidden until the extraction.",
-          "Switch the power on. Set the coil current on the stated source readout, and set the accelerating voltage with the unlabelled control, reading the true voltage on the voltmeter. Choose the voltmeter range that keeps the needle on scale.",
+          "Switch the power on and the electron gun heater on: the beam exists only while the heater runs, because a cold cathode emits no electrons. Set the coil current on the stated source readout, and set the accelerating voltage with the unlabelled control, reading the true voltage on the voltmeter. Choose the voltmeter range that keeps the needle on scale. The voltage control clicks in 10 V steps, so every set voltage sits exactly on a tick of either range.",
           "Watch the glowing circle in the tube. Move the measuring marker until its line sits exactly on the far edge of the circle, the edge opposite the entry point, and read the diameter on the tube ruler in millimetres.",
           "Press Record the diameter at this setting, then type your voltmeter reading in its box and press Record row: the row stores your voltage, the coil current, the field from the stated constant, your diameter and its radius.",
           "Record at least four settings, including one sweep: at least three settings at the same coil current whose voltages span at least 120 V, for the graph of radius squared against voltage.",
           "Open the graph and extraction tab: read your e/m from each row, its mean against the accepted value, and the slope check at fixed field, then press the finish button."
         ],
         extract:"For every row the bench computes e/m from your own numbers with 2V over B squared r squared, and averages them against the accepted 1.7588 x10^11 coulombs per kilogram. It also plots radius squared against voltage for your widest fixed-field sweep: its line passes through the origin and its slope gives a second, independent value of e/m, and both percentage errors are shown.",
-        watch:"Common mistakes: measuring the diameter from the centre of the circle instead of from the entry point, which halves it. Changing the coil current inside one sweep: the radius squared graph is a straight line only at one fixed field. And reading the voltmeter on a range the needle has over-run: a pinned needle is not a reading, so switch the range."
+        watch:"Common mistakes: measuring the diameter from the centre of the circle instead of from the entry point, which halves it. Changing the coil current inside one sweep: the radius squared graph is a straight line only at one fixed field. And reading the voltmeter on a range the needle has over-run: a pinned needle is not a reading, so switch the range, and the bench refuses recording meanwhile. And switching the gun heater off mid-measurement: the beam vanishes at once, any recorded diameter is cleared, and recording is refused until you switch it back on."
       }
     }
   },
