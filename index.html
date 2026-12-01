@@ -23692,6 +23692,896 @@ LAB_BENCH_BUILDERS[16]=buildRcBench;
 LAB_BENCH_BUILDERS[50]=buildGalvBench;
 </script>
 
+<script>
+"use strict";
+/* ============================================================
+   PHASE 2, BATCH 10: Experiments 26, 27 and 28 (the AC trio)
+   as hands-on benches on the same lab engine, plus ONE new
+   instrument in the kit: the OSCILLOSCOPE, a waveform screen
+   with a 10 by 8 graticule whose amplitude and period are
+   read in divisions at 0.2 division estimation granularity
+   (its least count, stated on the instrument). Its data
+   sheet joins INSTRUMENT_SHEETS, and the sheets of the
+   reused instruments (voltmeter, ammeter) gain their new
+   Experiment 28 links. Descriptors are merged into LAB_DEFS
+   and builders into LAB_BENCH_BUILDERS below, so the
+   existing routing picks them up with no other system
+   change. True constants stay hidden until each bench's
+   extraction panel, exactly as in the earlier benches.
+
+   CALIBRATION (audited over the full generatable parameter
+   space, perfect readings at the instruments' real
+   granularity, worst case on every learner-visible
+   comparison kept at or under 3.5 percent):
+   Exp 26: the supply amplitude is a stated 6.0 V, shown on
+   channel 1 at a stated 2 V per division, exactly 3.0
+   divisions. The sense resistor is a stated 2 ohm and the
+   hidden inductance is drawn from 50, 60, 70, 80 and 90 mH.
+   At each of the five stated frequencies (100 to 500 Hz)
+   the perfect learner picks the finest channel 2 volts per
+   division setting that keeps the sense trace on screen
+   (amplitudes land between 3.2 and 3.9 divisions) and reads
+   both amplitudes to 0.2 division. Over all five generatable
+   inductances the audited worst error of the extracted
+   inductance from the slope of Z against f is 1.49 percent,
+   and the sense resistor's own contribution to the slope
+   (the model nonlinearity) is at most 0.04 percent.
+   Exp 27: R is a stated 30 ohm, the sense resistor a stated
+   10 ohm, C a stated 1.0 microfarad, and the hidden L is
+   drawn from 20, 25, 30, 35 and 40 mH, so the accepted
+   resonance lies between 796 and 1125 Hz inside the stated
+   400 to 1600 Hz generator range (10 Hz steps). The
+   extraction takes the two half power frequencies from the
+   learner's own rows by interpolation on 1/I squared and
+   sets f0 to the square root of their product. Over all
+   five inductances and twenty honest sampling strategies
+   per inductance (uniform grids of 20 to 100 Hz spacing,
+   offset grids, asymmetric hunts and a coarse then fine
+   hunt) that meet the unlock conditions, the audited worst
+   errors are 1.29 percent on f0 and 2.53 percent on the
+   inductance computed from f0. Datasets that do not reach
+   the half power level on both sides stay locked, with the
+   bench stating what is missing.
+   Exp 28: the primary voltage is set with the unlabelled
+   slider of the earlier electrical benches (4 to 12 V in
+   0.5 V steps), so a perfect learner's V1 reading is exact
+   on the voltmeter's 0.1 V granularity, and the bench
+   refuses rows whose true secondary voltage is off the
+   15 V scale or below 2.4 V, where a reading cannot be
+   honest. Over every slider setting and every recordable
+   turns pair (N1 from 200, 300, 600; N2 from 100, 200, 300,
+   600), the audited worst per row difference between
+   V2/V1 and N2/N1 is 1.82 percent, and over every subset of
+   four or more distinct ratios at a fixed V1 the audited
+   worst error of the fitted slope against V1 is 0.75
+   percent. In the load stage the bench fixes a stated
+   operating point (turns 300 and 300, load 10 ohm, primary
+   12 V, stated core loss 10 percent): the primary current
+   renders at 1.34 A on the ammeter's 0.02 A granularity, so
+   a perfect learner's efficiency differs from the model
+   efficiency of 90 percent by 0.50 percent.
+   ============================================================ */
+
+/* ---------- New instrument: OSCILLOSCOPE ----------
+   A waveform screen with a 10 by 8 graticule. The trace is
+   a sine of the given amplitude in divisions (peak, from
+   the centre line) and the given period in divisions,
+   drawn at its true position: nothing is rounded, snapped
+   or highlighted, and a trace larger than the screen is
+   clipped by the screen edge exactly as on a real scope.
+   Minor ticks every 0.2 division along the two centre
+   lines mark the estimation step: the least count of the
+   instrument is 0.2 division, stated under the screen.
+   The volts per division and seconds per division settings
+   are stated by the bench beside the screen, because they
+   belong to the channel setup, not to the waveform. */
+Object.assign(LAB_INSTRUMENTS,{
+  oscilloscope(ampDiv,perDiv){
+    const X0=40,Y0=26,DW=32,W=10*DW,H=8*DW,CY=Y0+H/2,CX=X0+W/2;
+    let grid="";
+    for(let i=0;i<=10;i++){const x=X0+i*DW;grid+=`<line x1="${x}" y1="${Y0}" x2="${x}" y2="${Y0+H}" stroke="rgba(125,211,252,${i===5?0.38:0.15})" stroke-width="1"/>`;}
+    for(let j=0;j<=8;j++){const y=Y0+j*DW;grid+=`<line x1="${X0}" y1="${y}" x2="${X0+W}" y2="${y}" stroke="rgba(125,211,252,${j===4?0.38:0.15})" stroke-width="1"/>`;}
+    let ticks="";
+    for(let k=0;k<=50;k++){const x=X0+k*DW/5;ticks+=`<line x1="${x.toFixed(1)}" y1="${CY-4}" x2="${x.toFixed(1)}" y2="${CY+4}" stroke="rgba(125,211,252,.4)" stroke-width="1"/>`;}
+    for(let k=0;k<=40;k++){const y=Y0+k*DW/5;ticks+=`<line x1="${CX-4}" y1="${y.toFixed(1)}" x2="${CX+4}" y2="${y.toFixed(1)}" stroke="rgba(125,211,252,.4)" stroke-width="1"/>`;}
+    let dAttr="";
+    for(let x=0;x<=W;x+=4){
+      const y=CY-ampDiv*DW*Math.sin(2*Math.PI*x/(perDiv*DW));
+      dAttr+=(x===0?"M":"L")+(X0+x).toFixed(1)+" "+y.toFixed(1)+" ";
+    }
+    return `<svg viewBox="0 0 400 336" role="img" aria-label="${T("راسم إشارات: شاشة بمقياس عشرة أقسام في ثمانية وموجة جيبية","Oscilloscope: a screen with a ten by eight graticule and a sine wave")}">
+    <rect x="4" y="4" width="392" height="298" rx="14" class="osc-body"/>
+    <rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="#0b1a21"/>
+    ${grid}
+    ${ticks}
+    <defs><clipPath id="oscClip"><rect x="${X0}" y="${Y0}" width="${W}" height="${H}"/></clipPath></defs>
+    <g clip-path="url(#oscClip)">
+      <path d="${dAttr}" fill="none" stroke="#57e389" stroke-width="6" opacity="0.16" stroke-linejoin="round"/>
+      <path d="${dAttr}" fill="none" stroke="#57e389" stroke-width="2.4" stroke-linejoin="round"/>
+    </g>
+    <rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.4"/>
+    <text class="ins-lc" x="200" y="326" text-anchor="middle">LC = 0.2 div</text>
+  </svg>`;
+  }
+});
+/* Shared scope helpers for Exps 26 and 27: the timebase the
+   bench states for a frequency (the waveform always shows
+   two full periods across the ten horizontal divisions, so
+   one period spans five divisions), and the record guard
+   that keeps readings inside the audited regime: the bench
+   will not record while the sense trace is clipped by the
+   screen edge or smaller than 1.5 divisions on the chosen
+   setting, because neither can be read honestly at 0.2
+   division granularity. */
+function oscTbText(f){
+  const tb=200/f;
+  return (tb>=1?tb.toFixed(2):tb.toFixed(3))+" ms/div";
+}
+function oscAmpGuard(ampDiv){
+  if(ampDiv>4.02)return "clip";
+  if(ampDiv<1.5)return "small";
+  return "";
+}
+
+/* ---------- Exp 26 constants ----------
+   Supply amplitude V0 = 6.0 V (stated), channel 1 at a
+   stated 2 V/div. The inductor (hidden L) is in series with
+   the stated sense resistor Rs = 2 ohm; channel 2 shows the
+   sense resistor waveform, so I0 = Vs / Rs and the total
+   impedance the learner computes is Z = V0 / I0. */
+const LAB_AC={V0:6,Rs:2,vd1:2,freqs:[100,200,300,400,500],vd2s:[0.02,0.05,0.1,0.2,0.5],Lset:[0.05,0.06,0.07,0.08,0.09]};
+function acTrue(b,f){
+  const X=2*Math.PI*f*b.L,Z=Math.sqrt(LAB_AC.Rs*LAB_AC.Rs+X*X),I0=LAB_AC.V0/Z;
+  return {Z:Z,I0:I0,Vs:I0*LAB_AC.Rs};
+}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 26: ALTERNATING CURRENT AND IMPEDANCE. A
+     function generator of stated frequency settings drives
+     a pure inductor of hidden inductance in series with a
+     stated 2 ohm sense resistor. The OSCILLOSCOPE shows the
+     supply waveform on channel 1 and the sense resistor
+     waveform on channel 2; the learner reads both
+     amplitudes in divisions, converts them with the stated
+     volts per division settings, and computes the current
+     amplitude from the sense resistor. Five frequencies
+     unlock the graph of Z against f; the slope of the least
+     squares line is 2 pi L. */
+  26:{
+    n:26,kind:"bench",
+    formula:"Z = \\frac{V_0}{I_0}",
+    init(session){
+      session.bench={L:LAB_AC.Lset[ri(0,LAB_AC.Lset.length-1)],f:100,chan:"ch2",vd2:0.1};
+    },
+    instructions:{
+      ar:{
+        works:"في دوائر التيار المتردد لا تقاوم الملفات التيار بمقاومة أومية عادية، بل بمفاعلة حثية XL تساوي 2π في f في L: كلما زاد التردد أو زاد الحث الذاتي صعُب على التيار أن يتغير، فكبرت المفاعلة. والمعاوقة Z هي المقاومة الكلية التي يراها المصدر، وهي هنا طول الوتر في مثلث المقاومة والمفاعلة: الجذر التربيعي لمجموع مربع مقاومة الاستشعار الصغيرة ومربع المفاعلة الحثية، ولأن مقاومة الاستشعار صغيرة جدًا بجانب المفاعلة في كل ترددات هذه المنصة، تنمو Z مع التردد نموًا خطيًا تقريبًا، ميله 2πL. فإذا قست Z عند عدة ترددات ورسمتها مقابل f، أعطاك ميل خط أفضل مطابقة الحث الذاتي L للملف، وهو ثابت يبقى مخفيًا عنك حتى لوحة الاستخراج. والتيار نفسه لا يُقاس مباشرة هنا: يُقاس الجهد عبر مقاومة استشعار صغيرة معلومة القيمة على القناة الثانية لراسم الإشارات، ويُحسب التيار من قانون أوم، وهذه هي طريقة القياس الحقيقية حين لا تريد قطع الدائرة لإدخال أميتر.",
+        moves:"مولد الدوال يغذي الدائرة بسعة جهد معلنة 6.0 فولت، وتردداته المعلنة خمسة: 100 و200 و300 و400 و500 هرتز تختارها من الشرائح. راسم الإشارات له قناتان تعرضهما بالتناوب من شريحتي القناة: القناة الأولى عبر المصدر بإعداد معلن ثابت 2 فولت لكل قسم، والقناة الثانية عبر مقاومة الاستشعار 2 أوم وإعدادها تختاره أنت من شرائح الفولت لكل قسم. الشاشة مقسومة إلى 10 أقسام أفقية في 8 رأسية، وعلى الخطين المركزيين تدريجات صغرى كل 0.2 قسم: هذا هو أصغر تدريج للأداة، فاقرأ سعة الموجة بعدد الأقسام من خط المنتصف إلى القمة مقدّرًا لأقرب 0.2 قسم، واضرب في إعداد الفولت لكل قسم الخاص بالقناة لتحصل على السعة بالفولت. اختر للقناة الثانية أنعم إعداد يبقي الموجة كاملة داخل الشاشة: إذا خرجت الموجة عن الشاشة أو صغُرت عن قسم ونصف لن تقبل المنصة التسجيل، لأن قراءة كهذه لا تكون صادقة. قاعدة الزمن معلنة بجانب الشاشة وتتغير مع التردد بحيث ترى دورتين كاملتين دائمًا.",
+        steps:[
+          "لاحظ المعطيات المعلنة أعلى المنصة: سعة المصدر 6.0 فولت، ومقاومة الاستشعار 2 أوم، وأن الحث الذاتي للملف مخفي حتى الاستخراج.",
+          "اختر التردد الأول 100 هرتز من شرائح التردد.",
+          "افتح القناة الأولى واقرأ سعة موجة المصدر بالأقسام من خط المنتصف إلى القمة، لأقرب 0.2 قسم، واكتبها في خانة سعة القناة الأولى.",
+          "افتح القناة الثانية، واختر من شرائح الفولت لكل قسم أنعم إعداد يبقي الموجة كاملة داخل الشاشة وكبيرة، ثم اقرأ سعتها بالأقسام واكتبها في خانة سعة القناة الثانية.",
+          "اضغط تسجيل الصف: تحسب المنصة من قراءتيك سعة الجهد V0 وسعة التيار I0 من مقاومة الاستشعار والمعاوقة Z، ويظهر الصف في الجدول.",
+          "كرر القياس عند الترددات الخمسة كلها، ترددًا بعد تردد، مع ضبط إعداد القناة الثانية عند كل تردد.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك Z مقابل f مع خط أفضل مطابقة بالمربعات الصغرى ومعادلته.",
+          "اقرأ الميل: منه تستخرج المنصة حثك الذاتي L من العلاقة الميل يساوي 2πL، وقارنه بالقيمة المقبولة ونسبة خطئك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"In alternating current circuits an inductor does not oppose the current with an ordinary ohmic resistance but with an inductive reactance XL equal to 2 pi times f times L: the higher the frequency or the larger the inductance, the harder it is for the current to change, and the larger the reactance. The impedance Z is the total opposition the source sees, and here it is the hypotenuse of the resistance and reactance triangle: the square root of the sum of the square of the small sense resistance and the square of the inductive reactance. Because the sense resistance is very small beside the reactance at every frequency of this bench, Z grows with frequency almost linearly, with a slope of 2 pi L. If you measure Z at several frequencies and plot it against f, the slope of the best fit line gives you the inductance L of the coil, a constant that stays hidden from you until the extraction panel. The current itself is not measured directly here: the voltage across a small sense resistor of known value is measured on channel 2 of the oscilloscope, and the current is worked out from Ohm's law, which is the real measuring method when you do not want to break the circuit to insert an ammeter.",
+        moves:"The function generator feeds the circuit with a stated voltage amplitude of 6.0 V, and its stated frequency settings are five: 100, 200, 300, 400 and 500 Hz, chosen from the chips. The oscilloscope has two channels that you view in turn from the channel chips: channel 1 across the supply at a fixed stated setting of 2 volts per division, and channel 2 across the 2 ohm sense resistor, with a setting you choose yourself from the volts per division chips. The screen is divided into 10 horizontal divisions by 8 vertical ones, and along the two centre lines there are minor ticks every 0.2 division: that is the least count of the instrument. Read the amplitude of the wave in divisions from the centre line to the peak, estimating to the nearest 0.2 division, and multiply by the volts per division setting of that channel to get the amplitude in volts. For channel 2 choose the finest setting that keeps the whole wave inside the screen: if the wave runs off the screen or shrinks below one and a half divisions the bench will not record the row, because such a reading cannot be honest. The timebase is stated beside the screen and changes with the frequency so that you always see two full periods.",
+        steps:[
+          "Note the stated data above the bench: the supply amplitude of 6.0 V, the sense resistor of 2 ohms, and that the inductance of the coil is hidden until the extraction.",
+          "Choose the first frequency, 100 Hz, from the frequency chips.",
+          "Open channel 1 and read the amplitude of the supply wave in divisions, from the centre line to the peak, to the nearest 0.2 division, and type it into the channel 1 amplitude box.",
+          "Open channel 2, choose from the volts per division chips the finest setting that keeps the wave complete inside the screen and large, then read its amplitude in divisions and type it into the channel 2 amplitude box.",
+          "Press Record row: the bench works out from your two readings the voltage amplitude V0, the current amplitude I0 from the sense resistor, and the impedance Z, and the row appears in the table.",
+          "Repeat the measurement at all five frequencies, one frequency at a time, adjusting the channel 2 setting at each frequency.",
+          "Go down to the graph and extraction section: it plots Z against f with a least squares best fit line and its equation.",
+          "Read the slope: from it the bench extracts your inductance L from the relation slope equals 2 pi L. Compare it with the accepted value and your percentage error, then press the finish button to save your result."
+        ]}
+    }
+  }
+});
+
+/* ============================================================
+   Exp 26: AC AND IMPEDANCE BENCH. The oscilloscope is the
+   only display: channel 1 shows the supply waveform at a
+   fixed stated 2 V/div, channel 2 shows the sense resistor
+   waveform at a learner chosen V/div. The learner types
+   both amplitudes in divisions; the bench converts them
+   with the stated settings and stores f, V0, I0 and Z, all
+   computed from the learner's own readings.
+   ============================================================ */
+function acSceneSVG(session){
+  const b=session.bench;
+  return `<svg viewBox="0 0 360 178" role="img" aria-label="${T("مولد دوال يغذي ملفًا ومقاومة استشعار على التوالي، وراسم إشارات بقناتين","A function generator feeding an inductor and a sense resistor in series, with a two channel oscilloscope")}">
+   <rect x="52" y="34" width="256" height="104" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <circle class="ins-face" cx="52" cy="86" r="17"/>
+   <path d="M 40 86 q 6 -12 12 0 q 6 12 12 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <text class="ins-num-sm" x="52" y="126" text-anchor="middle">~ ${b.f} Hz</text>
+   <path d="M 130 34 a 10 12 0 0 1 20 0 a 10 12 0 0 1 20 0 a 10 12 0 0 1 20 0" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
+   <text class="ins-num-sm" x="160" y="18" text-anchor="middle">L = ?</text>
+   ${elecZig(238,292,34)}
+   <text class="ins-num-sm" x="265" y="18" text-anchor="middle">Rs = ${LAB_AC.Rs} Ω</text>
+   <text class="ins-num-sm" x="120" y="162" text-anchor="middle">CH1</text>
+   <line x1="120" y1="138" x2="120" y2="150" stroke="var(--ink)" stroke-width="1.6"/>
+   <line x1="52" y1="150" x2="265" y2="150" stroke="var(--ink)" stroke-width="1.6"/>
+   <text class="ins-num-sm" x="265" y="162" text-anchor="middle">CH2</text>
+   <line x1="265" y1="138" x2="265" y2="150" stroke="var(--ink)" stroke-width="1.6"/>
+  </svg>`;
+}
+function buildAcBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 8px">${T("مولد دوال بسعة معلنة ","A function generator of stated amplitude ")}<b dir="ltr">V0 = ${LAB_AC.V0} V</b>${T(" يغذي ملفًا حثه مخفي حتى الاستخراج على التوالي مع مقاومة استشعار معلنة "," feeds an inductor whose inductance is hidden until the extraction, in series with a stated sense resistor ")}<b dir="ltr">Rs = ${LAB_AC.Rs} Ω</b>${T(". راسم الإشارات أداة القياس الوحيدة هنا: أصغر تدريج له 0.2 قسم.",". The oscilloscope is the only measuring instrument here: its least count is 0.2 division.")}</p>
+   <p class="small" style="margin:0 0 4px">${T("تردد المولد:","Generator frequency:")}</p>
+   <div class="lab-matrow" id="acFreqs"></div>
+   <div class="lab-scene" id="acScene" dir="ltr"></div>
+   <p class="small" style="margin:8px 0 4px">${T("قناة راسم الإشارات:","Oscilloscope channel:")}</p>
+   <div class="lab-matrow" id="acChans"></div>
+   <div id="acVdRow"></div>
+   <p class="small" id="acSettings" dir="ltr" style="margin:0 0 6px"></p>
+   <div class="lab-scene" id="acScope" dir="ltr"></div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="acInD1">${T("سعة القناة الأولى من الشاشة (قسم)","Channel 1 amplitude from the screen (div)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="acInD1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">div</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="acInD2">${T("سعة القناة الثانية من الشاشة (قسم)","Channel 2 amplitude from the screen (div)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="acInD2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">div</span></div></div>
+   </div>
+   <button class="btn amber block" id="acRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="acHint"></p>
+   <div id="acData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#acHint");
+  const paintFreqs=()=>{
+    const w=q("#acFreqs");if(!w)return;
+    w.innerHTML=LAB_AC.freqs.map(f=>`<button type="button" class="lab-chip${b.f===f?" on":""}" data-f="${f}"><span dir="ltr">${f}</span> Hz</button>`).join("");
+    w.querySelectorAll("button[data-f]").forEach(x=>{x.onclick=()=>{b.f=+x.dataset.f;paintAll();};});
+  };
+  const paintChans=()=>{
+    const w=q("#acChans");if(!w)return;
+    w.innerHTML=[["ch1",T("القناة 1: جهد المصدر","Channel 1: supply voltage")],["ch2",T("القناة 2: جهد مقاومة الاستشعار","Channel 2: sense resistor voltage")]].map(c=>`<button type="button" class="lab-chip${b.chan===c[0]?" on":""}" data-ch="${c[0]}">${c[1]}</button>`).join("");
+    w.querySelectorAll("button[data-ch]").forEach(x=>{x.onclick=()=>{b.chan=x.dataset.ch;paintAll();};});
+  };
+  const paintScope=()=>{
+    const sc=q("#acScene"),so=q("#acScope"),vd=q("#acVdRow"),st=q("#acSettings");
+    if(!sc||!so||!vd||!st)return;
+    sc.innerHTML=acSceneSVG(session);
+    const tr=acTrue(b,b.f);
+    if(b.chan==="ch1"){
+      vd.innerHTML="";
+      st.textContent="CH1 · "+LAB_AC.vd1+" V/div · "+oscTbText(b.f);
+      so.innerHTML=LAB_INSTRUMENTS.oscilloscope(LAB_AC.V0/LAB_AC.vd1,5);
+    }else{
+      vd.innerHTML=`<p class="small" style="margin:0 0 4px">${T("إعداد الفولت لكل قسم للقناة الثانية:","Channel 2 volts per division setting:")}</p><div class="lab-matrow" id="acVds">${LAB_AC.vd2s.map(v=>`<button type="button" class="lab-chip${b.vd2===v?" on":""}" data-vd="${v}"><span dir="ltr">${v}</span> V/div</button>`).join("")}</div>`;
+      vd.querySelectorAll("button[data-vd]").forEach(x=>{x.onclick=()=>{b.vd2=+x.dataset.vd;paintScope();};});
+      st.textContent="CH2 · "+b.vd2+" V/div · "+oscTbText(b.f);
+      so.innerHTML=LAB_INSTRUMENTS.oscilloscope(tr.Vs/b.vd2,5);
+    }
+  };
+  const paintAll=()=>{paintFreqs();paintChans();paintScope();paintAcData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#acRecord").onclick=()=>{
+    const d1=parseReading(q("#acInD1").value),d2=parseReading(q("#acInD2").value);
+    if(isNaN(d1)||!(d1>0)){hint.textContent=T("اقرأ سعة موجة القناة الأولى من الشاشة واكتبها بالأقسام أولًا.","Read the channel 1 wave amplitude from the screen and type it in divisions first.");return;}
+    if(d1>4){hint.textContent=T("سعة القناة الأولى لا يمكن أن تتجاوز 4 أقسام، نصف ارتفاع الشاشة: راجع قراءتك من خط المنتصف إلى القمة.","The channel 1 amplitude cannot exceed 4 divisions, half the height of the screen: check your reading from the centre line to the peak.");return;}
+    if(isNaN(d2)||!(d2>0)){hint.textContent=T("اقرأ سعة موجة القناة الثانية من الشاشة واكتبها بالأقسام.","Read the channel 2 wave amplitude from the screen and type it in divisions.");return;}
+    if(d2>4){hint.textContent=T("سعة القناة الثانية لا يمكن أن تتجاوز 4 أقسام، نصف ارتفاع الشاشة: راجع قراءتك من خط المنتصف إلى القمة.","The channel 2 amplitude cannot exceed 4 divisions, half the height of the screen: check your reading from the centre line to the peak.");return;}
+    const tr=acTrue(b,b.f),amp2=tr.Vs/b.vd2,guard=oscAmpGuard(amp2);
+    if(guard==="clip"){hint.textContent=T("موجة القناة الثانية تخرج عن الشاشة عند إعداد الفولت لكل قسم الحالي، فلا يمكن قراءة قمتها بصدق: اختر إعدادًا أكبر (فولت لكل قسم أعلى) حتى ترى الموجة كاملة.","The channel 2 wave runs off the screen at the current volts per division setting, so its peak cannot be read honestly: choose a larger setting (more volts per division) until you see the whole wave.");return;}
+    if(guard==="small"){hint.textContent=T("موجة القناة الثانية أصغر من قسم ونصف عند الإعداد الحالي، فلا يمكن قراءتها بصدق بدقة 0.2 قسم: اختر إعدادًا أنعم (فولت لكل قسم أقل) حتى تكبر الموجة.","The channel 2 wave is smaller than one and a half divisions at the current setting, so it cannot be read honestly at 0.2 division granularity: choose a finer setting (fewer volts per division) until the wave grows.");return;}
+    const V0r=d1*LAB_AC.vd1,Vsr=d2*b.vd2,I0r=Vsr/LAB_AC.Rs;
+    const row={f:b.f,V0:V0r,I0:I0r,Z:V0r/I0r};
+    const ix=session.rows.findIndex(rw=>rw.f===row.f);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    session.rows.sort((a,c)=>a.f-c.f);
+    const i1=q("#acInD1"),i2=q("#acInD2");if(i1)i1.value="";if(i2)i2.value="";
+    paintAcData(session);
+    hint.textContent=T("سُجل الصف في الجدول. غيّر التردد وكرر القراءتين.","Row recorded in the table. Change the frequency and repeat the two readings.");
+  };
+  paintAll();
+}
+function paintAcData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#acData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("التردد f (هرتز)","Frequency f (Hz)")}</th><th>${T("سعة الجهد V0 (فولت)","Voltage amplitude V0 (V)")}</th><th>${T("سعة التيار I0 (أمبير)","Current amplitude I0 (A)")}</th><th>${T("المعاوقة Z (أوم)","Impedance Z (Ω)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.f}</td><td dir="ltr">${(+r.V0).toFixed(1)}</td><td dir="ltr">${(+r.I0).toFixed(3)}</td><td dir="ltr">${(+r.Z).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  const distinct=new Set(rows.map(r=>r.f)).size;
+  if(distinct<5){
+    html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند الترددات الخمسة كلها لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(5)+".","Record rows at all five frequencies to unlock the graph and extraction. You currently have "+distinct+" of 5.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const g=b8Graph(rows,"f","Z","ac",T("رسم المعاوقة مقابل التردد مع خط أفضل مطابقة","Scatter graph of impedance against frequency with the best fit line"),T("التردد f (هرتز)","Frequency f (Hz)"),T("المعاوقة Z (أوم)","Impedance Z (Ω)"),0,0);
+    if(!g||!(g.fit.slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const slope=g.fit.slope,inter=g.fit.inter;
+      const LmH=slope/(2*Math.PI)*1000,Lacc=b.L*1000;
+      const pctErr=Math.abs(LmH-Lacc)/Lacc*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const eq="Z = "+slope.toFixed(3)+" · f "+(inter<0?"-":"+")+" "+Math.abs(inter).toFixed(2);
+      html+=`
+   ${g.svg}
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(3)} Ω/Hz</b></div>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">slope = 2πL</p>
+     <div class="lab-xrow"><span>${T("حثك الذاتي المستخرج من ميلك","Your extracted inductance from your slope")}</span><b dir="ltr">${LmH.toFixed(1)} mH</b></div>
+     <div class="lab-xrow"><span>${T("الحث الذاتي المقبول للملف","Accepted inductance of the coil")}</span><b dir="ltr">${Lacc.toFixed(0)} mH</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="acFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#acFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "قست المعاوقة عند الترددات الخمسة المعلنة من راسم الإشارات وحده: قرأت سعة جهد المصدر على القناة الأولى وسعة جهد مقاومة الاستشعار 2 أوم على القناة الثانية، وحسبت التيار من مقاومة الاستشعار، فجاءت معاوقاتك من قراءاتك أنت. ورسمت Z مقابل f فجاء ميل خط أفضل مطابقة "+slope.toFixed(3)+" أوم لكل هرتز. ولأن الميل يساوي 2πL، استخرجت حثًا ذاتيًا "+LmH.toFixed(1)+" ملي هنري، مقابل القيمة المقبولة "+Lacc.toFixed(0)+" ملي هنري، بنسبة خطأ "+pctErr.toFixed(1)+"٪. الذي جعل الرسم خطًا مستقيمًا هو أن المفاعلة الحثية تتناسب مع التردد نفسه، ومقاومة الاستشعار الصغيرة لم تكسر هذا التناسب إلا بمقدار لا يكاد يُرى.",
+          "You measured the impedance at the five stated frequencies with the oscilloscope alone: you read the supply voltage amplitude on channel 1 and the sense resistor voltage amplitude on channel 2, worked the current out from the 2 ohm sense resistor, and your impedances came from your own readings. You plotted Z against f and the slope of the best fit line came out as "+slope.toFixed(3)+" ohms per hertz. Because the slope equals 2 pi L, you extracted an inductance of "+LmH.toFixed(1)+" mH, against the accepted value of "+Lacc.toFixed(0)+" mH, a percentage error of "+pctErr.toFixed(1)+"%. What made the graph a straight line is that the inductive reactance is proportional to the frequency itself, and the small sense resistance disturbed that proportionality by a barely visible amount.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintAcData(session);};});
+}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 27: RESONANCE IN A SERIES RLC CIRCUIT. The
+     circuit states R = 30 ohm and C = 1.0 microfarad, with
+     a stated 10 ohm sense resistor in series and a hidden
+     L. The generator frequency is stated by its own readout
+     (400 to 1600 Hz in 10 Hz steps). The learner reads the
+     current amplitude from the OSCILLOSCOPE across the
+     sense resistor, exactly as in Experiment 26, and hunts
+     the resonance peak by bracketing. The extraction takes
+     the two half power frequencies from the learner's rows
+     by interpolation on 1/I squared, sets the learner's
+     resonance frequency to the square root of their
+     product, and compares both it and the inductance
+     computed from it against the accepted values. */
+  27:{
+    n:27,kind:"bench",
+    formula:"f_0 = \\frac{1}{2\\pi\\sqrt{L\\,C}}",
+    init(session){
+      const Ls=[0.020,0.025,0.030,0.035,0.040];
+      session.bench={L:Ls[ri(0,Ls.length-1)],f:1000,vd:0.5};
+    },
+    instructions:{
+      ar:{
+        works:"في دائرة RLC على التوالي تتنافس مفاعلتان متعاكستان: المفاعلة الحثية تكبر مع التردد، والمفاعلة السعوية تصغر مع التردد. وعند تردد واحد بعينه تتساوى المفاعلتان فتلغي إحداهما الأخرى تمامًا، ولا يبقى أمام المصدر إلا المقاومة وحدها، فيمر أكبر تيار ممكن: هذا هو الرنين، وتردده f0 يساوي واحدًا مقسومًا على 2π في الجذر التربيعي لحاصل ضرب L في C. بعيدًا عن الرنين تكبر إحدى المفاعلتين فتخنق التيار، ولهذا يرسم التيار مقابل التردد قمة حادة عند f0. والقمة نفسها تُقاس بصدق من نقطتي نصف القدرة: الترددين اللذين ينخفض عندهما التيار إلى قمته مقسومة على الجذر التربيعي لاثنين، لأن حاصل ضرب هذين الترددين يساوي مربع تردد الرنين تمامًا في هذه الدائرة. فإذا وجدت نقطتي نصف القدرة من صفوفك بالاستيفاء بين القراءات، حصلت على f0 من غير أن تحتاج إلى الوقوف على القمة نفسها بدقة، ومن f0 والسعة المعلنة C تحسب الحث الذاتي L الذي يبقى مخفيًا عنك حتى لوحة الاستخراج.",
+        moves:"المعطيات المعلنة أعلى المنصة: مقاومة R تساوي 30 أوم، وسعة C تساوي 1.0 ميكروفاراد، ومقاومة استشعار 10 أوم على التوالي يقرأ راسم الإشارات جهدها، وسعة مصدر 6.0 فولت، وحث ذاتي مخفي. تردد المولد تقرؤه من عدّاده المعلن وتضبطه بالمنزلق من 400 إلى 1600 هرتز بخطوات 10 هرتز. راسم الإشارات موصول عبر مقاومة الاستشعار وحدها: اختر من شرائح الفولت لكل قسم أنعم إعداد يبقي الموجة كاملة داخل الشاشة وكبيرة، واقرأ سعتها بالأقسام لأقرب 0.2 قسم، فتحسب المنصة التيار من قراءتك مقسومة على مقاومة الاستشعار. لن تقبل المنصة التسجيل إذا خرجت الموجة عن الشاشة أو صغُرت عن قسم ونصف عند الإعداد المختار. اصطاد القمة بالحصر: ابدأ بخطوات واسعة حتى تجد أين يبلغ التيار أكبره، ثم ضيّق خطواتك حول القمة، وواصل التسجيل في الاتجاهين حتى ينخفض التيار دون قيمته العظمى مقسومة على الجذر التربيعي لاثنين في كل جانب، فهذا الانخفاض هو ما يفتح الاستخراج.",
+        steps:[
+          "لاحظ المعطيات المعلنة أعلى المنصة: R تساوي 30 أوم، وC تساوي 1.0 ميكروفاراد، ومقاومة الاستشعار 10 أوم، وأن الحث الذاتي مخفي حتى الاستخراج.",
+          "حرّك منزلق التردد إلى قيمة أولى واقرأ التردد من عدّاد المولد المعلن بجانب المنزلق.",
+          "اختر إعداد الفولت لكل قسم الأنعم الذي يبقي الموجة كاملة وكبيرة على الشاشة، واقرأ سعة موجة مقاومة الاستشعار بالأقسام لأقرب 0.2 قسم واكتبها، ثم اضغط تسجيل الصف: يظهر الصف بترددك وتيارك المحسوب من قراءتك.",
+          "امسح الترددات بخطوات واسعة أولًا (كل 100 هرتز مثلًا) لترى أين يقفز التيار إلى قمته.",
+          "حول القمة، ضيّق خطواتك إلى 10 أو 20 هرتز وسجّل صفوفًا متقاربة تبرز شكل القمة.",
+          "واصل التسجيل بعيدًا عن القمة في الاتجاهين حتى ينخفض التيار في كل جانب دون القمة مقسومة على الجذر التربيعي لاثنين (نحو 71 بالمئة من القمة)، وبما لا يقل عن سبعة صفوف في المجموع.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك I0 مقابل f ويعلّم قمتك ونقطتي نصف القدرة المستوفتين من صفوفك.",
+          "اقرأ تردد رنينك المستخرج وقارنه بالتردد المقبول المحسوب من الحث المخفي والسعة المعلنة، واقرأ حثك المحسوب من ترددك وقارنه بالحث المقبول ونسبتي الخطأ، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"In a series RLC circuit two reactances compete in opposite directions: the inductive reactance grows with frequency, and the capacitive reactance shrinks with frequency. At one particular frequency the two reactances become equal and cancel each other exactly, leaving only the resistance facing the supply, so the largest possible current flows: that is resonance, and its frequency f0 equals one divided by 2 pi times the square root of the product of L and C. Away from resonance one of the reactances grows and chokes the current, so a plot of current against frequency draws a sharp peak at f0. The peak itself is measured honestly from the two half power points: the two frequencies at which the current falls to its peak value divided by the square root of two, because the product of those two frequencies equals the square of the resonance frequency exactly in this circuit. If you find the two half power points from your rows by interpolating between readings, you obtain f0 without needing to stand exactly on the peak itself, and from f0 and the stated capacitance C you work out the inductance L, which stays hidden from you until the extraction panel.",
+        moves:"The stated data above the bench: a resistance R of 30 ohms, a capacitance C of 1.0 microfarad, a sense resistor of 10 ohms in series whose voltage the oscilloscope reads, a supply amplitude of 6.0 V, and a hidden inductance. The generator frequency is read from its stated readout and set with the slider from 400 to 1600 Hz in steps of 10 Hz. The oscilloscope is connected across the sense resistor alone: choose from the volts per division chips the finest setting that keeps the wave complete inside the screen and large, and read its amplitude in divisions to the nearest 0.2 division, and the bench works out the current from your reading divided by the sense resistance. The bench will not record while the wave runs off the screen or is smaller than one and a half divisions at the chosen setting. Hunt the peak by bracketing: start with wide steps until you find where the current reaches its largest, then narrow your steps around the peak, and keep recording in both directions until the current falls below its maximum divided by the square root of two on each side, because that fall is what unlocks the extraction.",
+        steps:[
+          "Note the stated data above the bench: R equals 30 ohms, C equals 1.0 microfarad, the sense resistor is 10 ohms, and the inductance is hidden until the extraction.",
+          "Move the frequency slider to a first value and read the frequency from the stated generator readout beside the slider.",
+          "Choose the finest volts per division setting that keeps the wave complete and large on the screen, read the amplitude of the sense resistor wave in divisions to the nearest 0.2 division and type it in, then press Record row: the row appears with your frequency and your current worked out from your reading.",
+          "Scan the frequencies with wide steps first (every 100 Hz, for example) to see where the current jumps to its peak.",
+          "Around the peak, narrow your steps to 10 or 20 Hz and record close rows that bring out the shape of the peak.",
+          "Keep recording further from the peak in both directions until the current on each side falls below the peak divided by the square root of two (about 71 percent of the peak), with at least seven rows in total.",
+          "Go down to the graph and extraction section: it plots I0 against f and marks your peak and the two half power points interpolated from your rows.",
+          "Read your extracted resonance frequency and compare it with the accepted frequency computed from the hidden inductance and the stated capacitance, and read your inductance computed from your frequency and compare it with the accepted inductance and the two percentage errors, then press the finish button to save your result."
+        ]}
+    }
+  },
+});
+
+/* ---------- Exp 27 constants and helpers ---------- */
+const LAB_RLC={V0:6,R:30,Rs:10,C:1e-6,vds:[0.05,0.1,0.2,0.5,1],fMin:400,fMax:1600};
+function rlcTrueI(b,f){
+  const w=2*Math.PI*f,X=w*b.L-1/(w*LAB_RLC.C),Rt=LAB_RLC.R+LAB_RLC.Rs;
+  return LAB_RLC.V0/Math.sqrt(Rt*Rt+X*X);
+}
+/* The half power extraction on the learner's own rows:
+   scan outward from the highest row for the first pair of
+   neighbouring rows whose 1/I squared values straddle
+   2/Imax squared, and interpolate the crossing frequency
+   on each side. Returns null when either side is missing. */
+function rlcHalfPower(rows){
+  const srt=rows.slice().sort((a,c)=>a.f-c.f);
+  let mi=0;srt.forEach((r,i)=>{if(r.I>srt[mi].I)mi=i;});
+  if(mi===0||mi===srt.length-1)return {srt:srt,mi:mi,f1:null,f2:null,Imax:srt[mi].I};
+  const Imax=srt[mi].I,target=2/(Imax*Imax);
+  let f1=null,f2=null;
+  for(let i=mi;i>0;i--){
+    const y1=1/(srt[i].I*srt[i].I),y0=1/(srt[i-1].I*srt[i-1].I);
+    if(y1<=target&&y0>=target){f1=srt[i-1].f+(srt[i].f-srt[i-1].f)*(target-y0)/(y1-y0);break;}
+  }
+  for(let i=mi;i<srt.length-1;i++){
+    const y1=1/(srt[i].I*srt[i].I),y2=1/(srt[i+1].I*srt[i+1].I);
+    if(y1<=target&&y2>=target){f2=srt[i].f+(srt[i+1].f-srt[i].f)*(target-y1)/(y2-y1);break;}
+  }
+  return {srt:srt,mi:mi,f1:f1,f2:f2,Imax:Imax};
+}
+function rlcGraphSVG(hp){
+  const rows=hp.srt;
+  const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+  let mn=1e9,mx=0,my=0;
+  rows.forEach(r=>{mn=Math.min(mn,r.f);mx=Math.max(mx,r.f);my=Math.max(my,r.I);});
+  const xMin=Math.max(0,Math.floor((mn-(mx-mn)*0.08)/50)*50),xMax=Math.ceil((mx+(mx-mn)*0.08)/50)*50;
+  const yMax=Math.ceil(my*1.25*20)/20;
+  const X=v=>ml+(v-xMin)/(xMax-xMin)*pw,Y=v=>mt+ph-v/yMax*ph;
+  let grid="";
+  for(let i=0;i<=4;i++){
+    const xv=xMin+(xMax-xMin)*i/4,yv=yMax*i/4;
+    grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(0)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(2)}</text>`;
+  }
+  const line=rows.map((r,i)=>(i===0?"M":"L")+X(r.f).toFixed(1)+" "+Y(r.I).toFixed(1)).join(" ");
+  const pts=rows.map((r,i)=>`<circle class="${i===hp.mi?"lab-pt-peak":"lab-pt"}" cx="${X(r.f).toFixed(1)}" cy="${Y(r.I).toFixed(1)}" r="${i===hp.mi?6:4.5}"/>`).join("");
+  const yHp=Y(hp.Imax/Math.SQRT2);
+  let marks=`<line x1="${ml}" y1="${yHp.toFixed(1)}" x2="${ml+pw}" y2="${yHp.toFixed(1)}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+  if(hp.f1&&hp.f2){
+    const f0=Math.sqrt(hp.f1*hp.f2);
+    marks+=`<line x1="${X(hp.f1).toFixed(1)}" y1="${mt}" x2="${X(hp.f1).toFixed(1)}" y2="${mt+ph}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="3 4"/><line x1="${X(hp.f2).toFixed(1)}" y1="${mt}" x2="${X(hp.f2).toFixed(1)}" y2="${mt+ph}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="3 4"/><line x1="${X(f0).toFixed(1)}" y1="${mt}" x2="${X(f0).toFixed(1)}" y2="${mt+ph}" stroke="var(--teal)" stroke-width="2"/>`;
+  }
+  return `<div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم سعة التيار مقابل التردد مع تعليم القمة ونقطتي نصف القدرة","Graph of current amplitude against frequency with the peak and the two half power points marked")}">
+     ${grid}
+     <path d="${line}" fill="none" stroke="var(--muted)" stroke-width="1.4" opacity=".65"/>
+     ${marks}
+     ${pts}
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("التردد f (هرتز)","Frequency f (Hz)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("سعة التيار I0 (أمبير)","Current amplitude I0 (A)")}</text>
+   </svg></div>`;
+}
+function rlcSceneSVG(session){
+  const b=session.bench;
+  return `<svg viewBox="0 0 360 178" role="img" aria-label="${T("دائرة RLC على التوالي: مصدر ومقاومة معلنة وملف ومكثف ومقاومة استشعار يقرأ راسم الإشارات جهدها","A series RLC circuit: source, stated resistor, inductor, capacitor, and a sense resistor whose voltage the oscilloscope reads")}">
+   <rect x="52" y="34" width="256" height="104" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <circle class="ins-face" cx="52" cy="86" r="17"/>
+   <path d="M 40 86 q 6 -12 12 0 q 6 12 12 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <text class="ins-num-sm" x="52" y="126" text-anchor="middle">~ ${b.f} Hz</text>
+   ${elecZig(84,128,34)}
+   <text class="ins-num-sm" x="106" y="18" text-anchor="middle">R = ${LAB_RLC.R} Ω</text>
+   <path d="M 150 34 a 9 11 0 0 1 18 0 a 9 11 0 0 1 18 0 a 9 11 0 0 1 18 0" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
+   <text class="ins-num-sm" x="177" y="18" text-anchor="middle">L = ?</text>
+   <line x1="308" y1="52" x2="308" y2="76" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="290" y1="76" x2="326" y2="76" stroke="var(--ink)" stroke-width="3"/>
+   <line x1="290" y1="88" x2="326" y2="88" stroke="var(--ink)" stroke-width="3"/>
+   <line x1="308" y1="88" x2="308" y2="112" stroke="var(--ink)" stroke-width="2"/>
+   <text class="ins-num-sm" x="282" y="84" text-anchor="middle">C</text>
+   ${elecZig(150,214,138)}
+   <text class="ins-num-sm" x="182" y="160" text-anchor="middle">Rs = ${LAB_RLC.Rs} Ω</text>
+   <text class="ins-num-sm" x="266" y="160" text-anchor="middle">${T("راسم الإشارات عبر Rs","Scope across Rs")}</text>
+  </svg>`;
+}
+function buildRlcBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 8px">${T("دائرة RLC على التوالي: مقاومة معلنة ","A series RLC circuit: a stated resistance ")}<b dir="ltr">R = ${LAB_RLC.R} Ω</b>${T(" وسعة معلنة "," and a stated capacitance ")}<b dir="ltr">C = 1.0 µF</b>${T(" وحث ذاتي مخفي حتى الاستخراج، مع مقاومة استشعار معلنة "," and an inductance hidden until the extraction, with a stated sense resistor ")}<b dir="ltr">Rs = ${LAB_RLC.Rs} Ω</b>${T(" يقرأ راسم الإشارات جهدها (أصغر تدريج 0.2 قسم)، وسعة المصدر "," whose voltage the oscilloscope reads (least count 0.2 division), and a supply amplitude of ")}<b dir="ltr">${LAB_RLC.V0} V</b>.</p>
+   <div class="lab-scene" id="rlcScene" dir="ltr"></div>
+   <label class="fldlbl" for="rlcCtl">${T("تردد المولد (هرتز): ","Generator frequency (Hz): ")}<b id="rlcFV" dir="ltr">${b.f} Hz</b></label>
+   <input type="range" id="rlcCtl" min="${LAB_RLC.fMin}" max="${LAB_RLC.fMax}" step="10" value="${b.f}">
+   <p class="small" style="margin:8px 0 4px">${T("إعداد الفولت لكل قسم:","Volts per division setting:")}</p>
+   <div class="lab-matrow" id="rlcVds"></div>
+   <p class="small" id="rlcSettings" dir="ltr" style="margin:0 0 6px"></p>
+   <div class="lab-scene" id="rlcScope" dir="ltr"></div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="rlcInD">${T("سعة موجة مقاومة الاستشعار من الشاشة (قسم)","Sense resistor wave amplitude from the screen (div)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="rlcInD" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">div</span></div></div>
+   </div>
+   <button class="btn amber block" id="rlcRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="rlcHint"></p>
+   <div id="rlcData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#rlcHint");
+  const paintVds=()=>{
+    const w=q("#rlcVds");if(!w)return;
+    w.innerHTML=LAB_RLC.vds.map(v=>`<button type="button" class="lab-chip${b.vd===v?" on":""}" data-vd="${v}"><span dir="ltr">${v}</span> V/div</button>`).join("");
+    w.querySelectorAll("button[data-vd]").forEach(x=>{x.onclick=()=>{b.vd=+x.dataset.vd;paintScope();};});
+  };
+  const paintScope=()=>{
+    const sc=q("#rlcScene"),so=q("#rlcScope"),st=q("#rlcSettings"),fv=q("#rlcFV");
+    if(!sc||!so||!st)return;
+    sc.innerHTML=rlcSceneSVG(session);
+    if(fv)fv.textContent=b.f+" Hz";
+    st.textContent=b.vd+" V/div · "+oscTbText(b.f);
+    so.innerHTML=LAB_INSTRUMENTS.oscilloscope(rlcTrueI(b,b.f)*LAB_RLC.Rs/b.vd,5);
+  };
+  const paintAll=()=>{paintVds();paintScope();paintRlcData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const ctl=q("#rlcCtl");
+  ctl.addEventListener("input",()=>{b.f=+ctl.value;paintScope();});
+  q("#rlcRecord").onclick=()=>{
+    const d=parseReading(q("#rlcInD").value);
+    if(isNaN(d)||!(d>0)){hint.textContent=T("اقرأ سعة موجة مقاومة الاستشعار من الشاشة واكتبها بالأقسام أولًا.","Read the sense resistor wave amplitude from the screen and type it in divisions first.");return;}
+    if(d>4){hint.textContent=T("السعة لا يمكن أن تتجاوز 4 أقسام، نصف ارتفاع الشاشة: راجع قراءتك من خط المنتصف إلى القمة.","The amplitude cannot exceed 4 divisions, half the height of the screen: check your reading from the centre line to the peak.");return;}
+    const amp=rlcTrueI(b,b.f)*LAB_RLC.Rs/b.vd,guard=oscAmpGuard(amp);
+    if(guard==="clip"){hint.textContent=T("الموجة تخرج عن الشاشة عند إعداد الفولت لكل قسم الحالي، فلا يمكن قراءة قمتها بصدق: اختر إعدادًا أكبر (فولت لكل قسم أعلى) حتى ترى الموجة كاملة.","The wave runs off the screen at the current volts per division setting, so its peak cannot be read honestly: choose a larger setting (more volts per division) until you see the whole wave.");return;}
+    if(guard==="small"){hint.textContent=T("الموجة أصغر من قسم ونصف عند الإعداد الحالي، فلا يمكن قراءتها بصدق بدقة 0.2 قسم: اختر إعدادًا أنعم (فولت لكل قسم أقل) حتى تكبر الموجة.","The wave is smaller than one and a half divisions at the current setting, so it cannot be read honestly at 0.2 division granularity: choose a finer setting (fewer volts per division) until the wave grows.");return;}
+    const Vs=d*b.vd;
+    const row={f:b.f,Vs:Vs,I0:Vs/LAB_RLC.Rs};
+    const ix=session.rows.findIndex(rw=>rw.f===row.f);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    const inp=q("#rlcInD");if(inp)inp.value="";
+    paintRlcData(session);
+    hint.textContent=T("سُجل الصف في الجدول. غيّر التردد وكرر القراءة، واصطاد القمة بالحصر من الجانبين.","Row recorded in the table. Change the frequency and repeat the reading, and hunt the peak by bracketing from both sides.");
+  };
+  paintAll();
+}
+function paintRlcData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#rlcData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("التردد f (هرتز)","Frequency f (Hz)")}</th><th>${T("جهد الاستشعار Vs (فولت)","Sense voltage Vs (V)")}</th><th>${T("سعة التيار I0 (أمبير)","Current amplitude I0 (A)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.f}</td><td dir="ltr">${(+r.Vs).toFixed(2)}</td><td dir="ltr">${(+r.I0).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  const hp=rlcHalfPower(rows);
+  if(rows.length<7){
+    html+=`<p class="small" style="margin:0">${T("سجّل "+AR(7)+" صفوف على الأقل تحصر القمة من الجانبين لفتح الرسم والاستخراج. عندك الآن "+AR(rows.length)+" من "+AR(7)+".","Record at least 7 rows bracketing the peak from both sides to unlock the graph and extraction. You currently have "+rows.length+" of 7.")}</p>`;
+    wrap.innerHTML=html;
+  }else if(hp.mi===0||hp.mi===hp.srt.length-1){
+    html+=`<p class="small" style="margin:0">${T("أعلى صفوفك عند طرف مدى تردداتك، فالقمة لم تُحصر بعد: سجّل صفوفًا أبعد من الطرف الأعلى تيارًا حتى يبدأ التيار في الانخفاض بعده.","Your highest row is at the edge of your frequency range, so the peak is not bracketed yet: record rows beyond the highest current end until the current starts falling past it.")}</p>`;
+    wrap.innerHTML=html;
+  }else if(!hp.f1||!hp.f2){
+    const miss=[];
+    if(!hp.f1)miss.push(T("الجانب الأيسر من القمة","the left side of the peak"));
+    if(!hp.f2)miss.push(T("الجانب الأيمن من القمة","the right side of the peak"));
+    html+=`<p class="small" style="margin:0">${T("القمة محصورة، لكن التيار لم ينخفض بعد دون القمة مقسومة على الجذر التربيعي لاثنين في: ","The peak is bracketed, but the current has not yet fallen below the peak divided by the square root of two on: ")}${miss.join(T(" و"," and "))}${T(". واصل التسجيل أبعد عن القمة في ذلك الجانب حتى ينخفض التيار بما يكفي.",". Keep recording further from the peak on that side until the current falls far enough.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const f0L=Math.sqrt(hp.f1*hp.f2);
+    const f0acc=1/(2*Math.PI*Math.sqrt(b.L*LAB_RLC.C));
+    const errF=Math.abs(f0L-f0acc)/f0acc*100;
+    const LmH=1/Math.pow(2*Math.PI*f0L,2)/LAB_RLC.C*1000,Lacc=b.L*1000;
+    const errL=Math.abs(LmH-Lacc)/Lacc*100;
+    const score=Math.max(0,Math.min(100,Math.round(100-(errF+errL)/2)));
+    html+=`
+   ${rlcGraphSVG(hp)}
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("أعلى صفوفك: القمة المقيسة عند","Your highest row: the measured peak at")}</span><b dir="ltr">f = ${hp.srt[hp.mi].f} Hz · I0 = ${hp.Imax.toFixed(3)} A</b></div>
+     <div class="lab-xrow"><span>${T("نقطتا نصف القدرة المستوفتان من صفوفك","The two half power points interpolated from your rows")}</span><b dir="ltr">f1 = ${hp.f1.toFixed(0)} Hz · f2 = ${hp.f2.toFixed(0)} Hz</b></div>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">f0 = √(f1 · f2)</p>
+     <div class="lab-xrow"><span>${T("تردد رنينك المستخرج","Your extracted resonance frequency")}</span><b dir="ltr">${f0L.toFixed(0)} Hz</b></div>
+     <div class="lab-xrow"><span>${T("تردد الرنين المقبول من الحث المخفي والسعة المعلنة","Accepted resonance frequency from the hidden inductance and the stated capacitance")}</span><b dir="ltr">${f0acc.toFixed(0)} Hz</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ ترددك","Percentage error of your frequency")}</span><b dir="ltr">${errF.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("حثك المحسوب من ترددك والسعة المعلنة","Your inductance computed from your frequency and the stated capacitance")}</span><b dir="ltr">${LmH.toFixed(1)} mH</b></div>
+     <div class="lab-xrow"><span>${T("الحث الذاتي المقبول للملف","Accepted inductance of the coil")}</span><b dir="ltr">${Lacc.toFixed(0)} mH</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ حثك","Percentage error of your inductance")}</span><b dir="ltr">${errL.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="rlcFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+    wrap.innerHTML=html;
+    const fb=wrap.querySelector("#rlcFinish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      const explain=T(
+        "اصطدت قمة الرنين بالحصر: قرأت سعة التيار من راسم الإشارات عبر مقاومة الاستشعار 10 أوم عند ترددات كثيرة، فرسمت صفوفك قمة بلغت "+hp.Imax.toFixed(3)+" أمبير عند "+hp.srt[hp.mi].f+" هرتز. ومن نقطتي نصف القدرة المستوفتين من صفوفك، "+hp.f1.toFixed(0)+" و"+hp.f2.toFixed(0)+" هرتز، جاء تردد رنينك "+f0L.toFixed(0)+" هرتز، مقابل التردد المقبول "+f0acc.toFixed(0)+" هرتز المحسوب من الحث المخفي والسعة المعلنة 1.0 ميكروفاراد، بنسبة خطأ "+errF.toFixed(1)+"٪. ومن ترددك حسبت حثًا "+LmH.toFixed(1)+" ملي هنري مقابل المقبول "+Lacc.toFixed(0)+" ملي هنري، بنسبة خطأ "+errL.toFixed(1)+"٪. قوة طريقة نصف القدرة أنها لا تطلب الوقوف على القمة نفسها: جانبا القمة الحادان يحملان معلومة موضعها بدقة أعلى من رأسها المسطح.",
+        "You hunted the resonance peak by bracketing: you read the current amplitude from the oscilloscope across the 10 ohm sense resistor at many frequencies, and your rows drew a peak reaching "+hp.Imax.toFixed(3)+" A at "+hp.srt[hp.mi].f+" Hz. From the two half power points interpolated from your rows, "+hp.f1.toFixed(0)+" and "+hp.f2.toFixed(0)+" Hz, your resonance frequency came out as "+f0L.toFixed(0)+" Hz, against the accepted frequency of "+f0acc.toFixed(0)+" Hz computed from the hidden inductance and the stated capacitance of 1.0 microfarad, a percentage error of "+errF.toFixed(1)+"%. From your frequency you computed an inductance of "+LmH.toFixed(1)+" mH against the accepted "+Lacc.toFixed(0)+" mH, a percentage error of "+errL.toFixed(1)+"%. The strength of the half power method is that it never asks you to stand exactly on the peak: the steep sides of the peak carry the information about its position more precisely than its flat top.");
+      completeExp(session.exp,score,explain);
+    };
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintRlcData(session);};});
+}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 28: THE TRANSFORMER. Stage A: the learner
+     picks stated primary and secondary turn counts, sets
+     the primary voltage with the unlabelled slider of the
+     earlier electrical benches and reads V1 and V2 on two
+     kit VOLTMETERS. Rows store N1, N2 and their two
+     readings; the extraction compares each row's V2/V1
+     with N2/N1 and fits V2 against the turns ratio for the
+     rows sharing one V1, comparing the slope with that V1.
+     Stage B: a stated load resistor on the secondary at a
+     stated fixed operating point; the learner reads the
+     primary and secondary currents on two kit AMMETERS and
+     the two voltages again, and computes the efficiency,
+     which the bench's model holds at 90 percent by a stated
+     core loss of 10 percent. */
+  28:{
+    n:28,kind:"bench",
+    formula:"\\frac{V_2}{V_1} = \\frac{N_2}{N_1}",
+    init(session){
+      session.bench={N1:300,N2:300,Vset:8,s2:{eta:null}};
+    },
+    instructions:{
+      ar:{
+        works:"المحول ملفان حول قلب حديدي واحد: التيار المتردد في الملف الابتدائي يصنع تدفقًا مغناطيسيًا متغيرًا في القلب، وهذا التدفق نفسه يقطع لفات الملف الثانوي كلها، فيتولد في كل لفة الجهد نفسه الذي يتولد في كل لفة من لفات الابتدائي. لهذا يتناسب جهد الثانوي مع جهد الابتدائي بنسبة عدد اللفات تمامًا: V2 على V1 تساوي N2 على N1، فإذا كانت لفات الثانوي ضعف لفات الابتدائي تضاعف الجهد، وإذا كانت نصفها انخفض الجهد إلى النصف. لكن الطاقة لا تخرج كاملة: جزء منها يضيع حرارة في القلب الحديدي نفسه بفعل التيارات الدوامية والهسترة المغناطيسية، فتكون القدرة الخارجة أقل من الداخلة دائمًا، وكفاءة المحول هي نسبة القدرة الخارجة إلى الداخلة. في مرحلة الحمل تقيس الكفاءة بنفسك من أربعة عدّادات: قدرة الخرج هي جهد الثانوي في تياره، وقدرة الدخل هي جهد الابتدائي في تياره، ونموذج هذه المنصة يفقد 10 بالمئة من قدرة الدخل في القلب كما هو معلن عليها، فالكفاءة الصادقة التي ستجدها قريبة من 90 بالمئة لا من 100 بالمئة.",
+        moves:"في المرحلة الأولى اختر عدد لفات الابتدائي من شرائحه المعلنة (200 أو 300 أو 600) وعدد لفات الثانوي من شرائحه (100 أو 200 أو 300 أو 600)، واضبط جهد الابتدائي بالمنزلق من غير أرقام: الجهد الحقيقي تقرؤه على فولتميتر الابتدائي، وجهد الثانوي على فولتميتر ثانٍ بجانبه، وكلاهما من عدّادات العدة التناظرية بأصغر قسم 0.5 فولت وتقدير لأقرب 0.1 فولت. لن تقبل المنصة صفًا جهده الثانوي الحقيقي خارج مدى التدريج أو أصغر من 2.4 فولت، لأن قراءة كهذه لا تكون صادقة: غيّر الجهد أو نسبة اللفات حتى يقع الجهد الثانوي في مدى مريح. سجّل صفوفًا عند أربع نسب لفات مختلفة على الأقل وبجهد ابتدائي واحد ثابت لفتح رسم الاستخراج، فالميل يُقاس عند جهد ثابت. في المرحلة الثانية تثبّت المنصة نقطة تشغيل معلنة: لفات 300 و300، وحمل 10 أوم على الثانوي، وجهد ابتدائي 12 فولت، وخسارة قلب معلنة 10 بالمئة، فاقرأ العدّادات الأربعة: الجهدين على الفولتميترين والتيارين على الأميترين، واكتب قراءاتك واضغط حساب الكفاءة.",
+        steps:[
+          "المرحلة الأولى: اختر عددي اللفات N1 وN2 من الشرائح المعلنة أعلى المنصة.",
+          "حرّك منزلق جهد الابتدائي إلى موضع تختاره، واقرأ جهد الابتدائي الحقيقي على فولتميتر الابتدائي بالفولت، مقدّرًا كسر القسم لأقرب 0.1 فولت.",
+          "اقرأ جهد الثانوي على فولتميتر الثانوي بالطريقة نفسها، واكتب قراءتيك في خانتيهما واضغط تسجيل الصف: يظهر الصف بلفّاته وجهديك ونسبة V2/V1 وفرقها عن N2/N1.",
+          "إذا رفضت المنصة الصف لأن الجهد الثانوي خارج المدى أو صغير جدًا، غيّر موضع المنزلق أو نسبة اللفات وحاول من جديد.",
+          "كرر القياس حتى تجمع أربعة صفوف على الأقل بنسب لفات مختلفة كلها عند قراءة الجهد الابتدائي نفسها، فيفتح رسم V2 مقابل نسبة اللفات واستخراجه.",
+          "اقرأ ميل الخط وقارنه بجهدك الابتدائي، واقرأ فروق الصفوف المئوية، فهي صدق نسبة اللفات من قراءاتك أنت.",
+          "المرحلة الثانية: لاحظ نقطة التشغيل المعلنة (لفات 300 و300، حمل 10 أوم، جهد ابتدائي 12 فولت، خسارة قلب 10 بالمئة)، واقرأ الجهدين على الفولتميترين والتيارين على الأميترين في الدائرة المحمّلة.",
+          "اكتب قراءات العدّادات الأربعة في المرحلة الثانية واضغط حساب الكفاءة: تعرض المنصة كفاءتك المحسوبة من قراءاتك مقابل كفاءة النموذج 90 بالمئة وفرقها، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"A transformer is two coils around one iron core: the alternating current in the primary coil makes a changing magnetic flux in the core, and that same flux cuts every turn of the secondary coil, so the same voltage is induced in each turn of the secondary as in each turn of the primary. The secondary voltage is therefore proportional to the primary voltage in the exact ratio of the turn counts: V2 over V1 equals N2 over N1. If the secondary has twice the turns of the primary the voltage doubles, and if it has half the turns the voltage halves. But the energy does not come out whole: part of it is lost as heat in the iron core itself through eddy currents and magnetic hysteresis, so the output power is always less than the input power, and the efficiency of the transformer is the ratio of the output power to the input power. In the load stage you measure the efficiency yourself from four meters: the output power is the secondary voltage times its current, and the input power is the primary voltage times its current. The model of this bench loses 10 percent of the input power in the core, as stated on it, so the honest efficiency you will find is close to 90 percent, not to 100 percent.",
+        moves:"In stage 1, choose the primary turn count from its stated chips (200, 300 or 600) and the secondary turn count from its chips (100, 200, 300 or 600), and set the primary voltage with the unlabelled slider: the true voltage is read on the primary voltmeter, and the secondary voltage on a second voltmeter beside it, both of them the analog kit meters with a least count of 0.5 V and estimation to the nearest 0.1 V. The bench will not accept a row whose true secondary voltage is off the scale or smaller than 2.4 V, because such a reading cannot be honest: change the voltage or the turns ratio until the secondary voltage falls in a comfortable range. Record rows at at least four different turns ratios, all at one fixed primary voltage, to unlock the extraction graph, because the slope is measured at a fixed voltage. In stage 2 the bench fixes a stated operating point: turns 300 and 300, a load of 10 ohms on the secondary, a primary voltage of 12 V, and a stated core loss of 10 percent. Read the four meters: the two voltages on the voltmeters and the two currents on the ammeters, type your readings and press Compute the efficiency.",
+        steps:[
+          "Stage 1: choose the turn counts N1 and N2 from the stated chips above the bench.",
+          "Move the primary voltage slider to a position you choose, and read the true primary voltage on the primary voltmeter in volts, estimating the fraction of a division to the nearest 0.1 V.",
+          "Read the secondary voltage on the secondary voltmeter in the same way, type your two readings into their boxes and press Record row: the row appears with its turns, your two voltages, the ratio V2/V1 and its difference from N2/N1.",
+          "If the bench refuses the row because the secondary voltage is out of range or too small, change the slider position or the turns ratio and try again.",
+          "Repeat the measurement until you have at least four rows with different turns ratios, all at the same primary voltage reading, and the graph of V2 against the turns ratio and its extraction will unlock.",
+          "Read the slope of the line and compare it with your primary voltage, and read the percentage differences of the rows: they are the honesty of the turns ratio from your own readings.",
+          "Stage 2: note the stated operating point (turns 300 and 300, a load of 10 ohms, a primary voltage of 12 V, a core loss of 10 percent), and read the two voltages on the voltmeters and the two currents on the ammeters in the loaded circuit.",
+          "Type the four meter readings in stage 2 and press Compute the efficiency: the bench shows your efficiency computed from your readings against the model efficiency of 90 percent and their difference. Then press the finish button to save your result."
+        ]}
+    }
+  }
+});
+
+/* ---------- Exp 28 constants ---------- */
+const LAB_TR={N1s:[200,300,600],N2s:[100,200,300,600],load:{N1:300,N2:300,RL:10,V1:12,loss:10}};
+function trLoadTrue(){
+  const s=LAB_TR.load,V2=s.V1*s.N2/s.N1,I2=V2/s.RL,Pout=V2*I2,Pin=Pout/(1-s.loss/100),I1=Pin/s.V1;
+  return {V1:s.V1,V2:V2,I1:I1,I2:I2,etaM:100-s.loss};
+}
+function trSceneSVG(session,loaded){
+  const b=session.bench;
+  const N1=loaded?LAB_TR.load.N1:b.N1,N2=loaded?LAB_TR.load.N2:b.N2;
+  let pLoops="",sLoops="";
+  for(let i=0;i<4;i++){pLoops+=`<path d="M ${118+i*13} 52 a 7 26 0 0 1 0 52" fill="none" stroke="var(--ink)" stroke-width="2.2"/>`;}
+  for(let i=0;i<4;i++){sLoops+=`<path d="M ${196+i*13} 52 a 7 26 0 0 0 0 52" fill="none" stroke="var(--ink)" stroke-width="2.2"/>`;}
+  return `<svg viewBox="0 0 360 178" role="img" aria-label="${T("محول: ملف ابتدائي وقلب حديدي وملف ثانوي وفولتميتر عبر كل ملف","A transformer: primary coil, iron core, secondary coil, and a voltmeter across each coil")}">
+   <circle class="ins-face" cx="34" cy="86" r="15"/>
+   <path d="M 23 86 q 5 -10 11 0 q 5 10 11 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="49" y1="86" x2="86" y2="86" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="86" y1="40" x2="86" y2="132" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="86" y1="40" x2="150" y2="40" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="86" y1="132" x2="150" y2="132" stroke="var(--ink)" stroke-width="2"/>
+   ${pLoops}
+   <rect x="172" y="44" width="7" height="88" class="ins-plate"/>
+   <rect x="183" y="44" width="7" height="88" class="ins-plate"/>
+   ${sLoops}
+   <line x1="212" y1="40" x2="300" y2="40" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="212" y1="132" x2="300" y2="132" stroke="var(--ink)" stroke-width="2"/>
+   ${loaded?`<line x1="300" y1="40" x2="300" y2="50" stroke="var(--ink)" stroke-width="2"/><path d="M 300 50 L 309 60 L 291 70 L 309 80 L 291 90 L 309 100 L 291 110 L 300 120" fill="none" stroke="var(--ink)" stroke-width="2"/><line x1="300" y1="120" x2="300" y2="132" stroke="var(--ink)" stroke-width="2"/>`:`<line x1="300" y1="40" x2="300" y2="132" stroke="var(--ink)" stroke-width="2"/>`}
+   <text class="ins-num-sm" x="140" y="152" text-anchor="middle">N1 = ${N1}</text>
+   <text class="ins-num-sm" x="222" y="152" text-anchor="middle">N2 = ${N2}</text>
+   ${loaded?`<text class="ins-num-sm" x="322" y="152" text-anchor="middle">RL = ${LAB_TR.load.RL} Ω</text>`:""}
+   ${elecMeterCircle(118,24,"V")}
+   ${elecMeterCircle(252,24,"V")}
+  </svg>`;
+}
+function buildTrBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 4px">${T("المرحلة الأولى: نسبة اللفات. اختر عددي اللفات واضبط جهد الابتدائي بالمنزلق، واقرأ الجهدين على فولتميترَي العدة (أصغر قسم 0.5 فولت، والتقدير لأقرب 0.1 فولت).","Stage 1: the turns ratio. Choose the two turn counts and set the primary voltage with the slider, and read the two voltages on the two kit voltmeters (least count 0.5 V, estimated to the nearest 0.1 V).")}</p>
+   <p class="small" style="margin:6px 0 4px">${T("لفات الابتدائي N1:","Primary turns N1:")}</p>
+   <div class="lab-matrow" id="trN1"></div>
+   <p class="small" style="margin:0 0 4px">${T("لفات الثانوي N2:","Secondary turns N2:")}</p>
+   <div class="lab-matrow" id="trN2"></div>
+   <div class="lab-scene" id="trScene" dir="ltr"></div>
+   <div class="lab-duo">
+     <div class="lab-scene" id="trVm1" dir="ltr"></div>
+     <div class="lab-scene" id="trVm2" dir="ltr"></div>
+   </div>
+   <p class="small" style="margin:2px 0 0"><span style="display:inline-block;width:49%;text-align:center">${T("فولتميتر الابتدائي V1","Primary voltmeter V1")}</span><span style="display:inline-block;width:49%;text-align:center">${T("فولتميتر الثانوي V2","Secondary voltmeter V2")}</span></p>
+   <label class="fldlbl" for="trCtl" style="margin-top:8px">${T("منظم جهد الابتدائي (من غير أرقام: اقرأ الجهد على فولتميتر الابتدائي)","Primary voltage control (no numbers: read the voltage on the primary voltmeter)")}</label>
+   <input type="range" id="trCtl" min="4" max="12" step="0.5" value="${b.Vset}">
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="trInV1">${T("قراءة فولتميتر الابتدائي V1","Primary voltmeter reading V1")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="trInV1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="trInV2">${T("قراءة فولتميتر الثانوي V2","Secondary voltmeter reading V2")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="trInV2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+   </div>
+   <button class="btn amber block" id="trRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="trHint"></p>
+   <div id="trData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#trHint");
+  const paintTurns=()=>{
+    const w1=q("#trN1"),w2=q("#trN2");if(!w1||!w2)return;
+    w1.innerHTML=LAB_TR.N1s.map(n=>`<button type="button" class="lab-chip${b.N1===n?" on":""}" data-n1="${n}"><span dir="ltr">${n}</span></button>`).join("");
+    w2.innerHTML=LAB_TR.N2s.map(n=>`<button type="button" class="lab-chip${b.N2===n?" on":""}" data-n2="${n}"><span dir="ltr">${n}</span></button>`).join("");
+    w1.querySelectorAll("button[data-n1]").forEach(x=>{x.onclick=()=>{b.N1=+x.dataset.n1;paintAll();};});
+    w2.querySelectorAll("button[data-n2]").forEach(x=>{x.onclick=()=>{b.N2=+x.dataset.n2;paintAll();};});
+  };
+  const paintMeters=()=>{
+    const sc=q("#trScene"),v1=q("#trVm1"),v2=q("#trVm2");if(!sc||!v1||!v2)return;
+    sc.innerHTML=trSceneSVG(session,false);
+    v1.innerHTML=LAB_INSTRUMENTS.voltmeter(b.Vset);
+    v2.innerHTML=LAB_INSTRUMENTS.voltmeter(b.Vset*b.N2/b.N1);
+  };
+  const paintAll=()=>{paintTurns();paintMeters();paintTrData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const ctl=q("#trCtl");
+  ctl.addEventListener("input",()=>{b.Vset=+ctl.value;paintMeters();});
+  q("#trRecord").onclick=()=>{
+    const V1=parseReading(q("#trInV1").value),V2=parseReading(q("#trInV2").value);
+    if(isNaN(V1)||!(V1>0)){hint.textContent=T("اكتب قراءتك لجهد الابتدائي من فولتميتره بالفولت أولًا.","Type your primary voltage reading from its voltmeter, in volts, first.");return;}
+    if(V1>15.5){hint.textContent=T("قراءتك أكبر من مدى تدريج الفولتميتر: راجع موضع الإبرة.","Your reading is larger than the voltmeter scale range: check the needle position.");return;}
+    if(isNaN(V2)||!(V2>0)){hint.textContent=T("اكتب قراءتك لجهد الثانوي من فولتميتره بالفولت.","Type your secondary voltage reading from its voltmeter, in volts.");return;}
+    if(V2>15.5){hint.textContent=T("قراءتك أكبر من مدى تدريج الفولتميتر: راجع موضع الإبرة.","Your reading is larger than the voltmeter scale range: check the needle position.");return;}
+    const V2true=b.Vset*b.N2/b.N1;
+    if(V2true>15){hint.textContent=T("إبرة فولتميتر الثانوي مضغوطة عند نهاية التدريج: الجهد الثانوي الحقيقي خارج المدى، فلا يمكن قراءته بصدق. اخفض جهد الابتدائي أو اختر نسبة لفات أصغر.","The needle of the secondary voltmeter is pressed at the end of its scale: the true secondary voltage is out of range and cannot be read honestly. Lower the primary voltage or choose a smaller turns ratio.");return;}
+    if(V2true<2.4){hint.textContent=T("الجهد الثانوي الحقيقي أصغر من 2.4 فولت، فلا يمكن قراءته بصدق على تدريج 0.5 فولت. ارفع جهد الابتدائي أو اختر نسبة لفات أكبر.","The true secondary voltage is smaller than 2.4 V, so it cannot be read honestly on a 0.5 V scale. Raise the primary voltage or choose a larger turns ratio.");return;}
+    const row={N1:b.N1,N2:b.N2,V1:V1,V2:V2,ratio:b.N2/b.N1};
+    const ix=session.rows.findIndex(rw=>rw.N1===row.N1&&rw.N2===row.N2&&rw.V1===row.V1);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    const i1=q("#trInV1"),i2=q("#trInV2");if(i1)i1.value="";if(i2)i2.value="";
+    paintTrData(session);
+    hint.textContent=T("سُجل الصف في الجدول. غيّر اللفات أو الجهد وكرر القياس، واجمع نسبًا مختلفة عند جهد ابتدائي واحد.","Row recorded in the table. Change the turns or the voltage and repeat, and collect different ratios at one primary voltage.");
+  };
+  paintAll();
+}
+/* Stage A analysis shared by the table and the extraction:
+   per row differences, and the best fixed V1 group (the
+   group whose rows share one typed V1 and hold the most
+   distinct turns ratios), fitted when it has four or more
+   distinct ratios. */
+function trStageA(session){
+  const rows=session.rows;
+  if(!rows.length)return null;
+  let sumDiff=0;
+  rows.forEach(r=>{r.diff=Math.abs(r.V2/r.V1-r.ratio)/r.ratio*100;sumDiff+=r.diff;});
+  const groups={};
+  rows.forEach(r=>{const k=r.V1.toFixed(1);(groups[k]=groups[k]||[]).push(r);});
+  let best=null;
+  Object.keys(groups).forEach(k=>{
+    const g=groups[k],dist=new Set(g.map(r=>r.ratio)).size;
+    if(!best||dist>best.dist)best={V1:g[0].V1,rows:g,dist:dist};
+  });
+  let fit=null,slopeErr=null;
+  if(best&&best.dist>=4){
+    fit=labFit(best.rows,"ratio","V2");
+    if(fit&&fit.slope>0)slopeErr=Math.abs(fit.slope-best.V1)/best.V1*100;
+  }
+  return {meanDiff:sumDiff/rows.length,best:best,fit:fit,slopeErr:slopeErr};
+}
+function paintTrData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#trData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>N1</th><th>N2</th><th>${T("جهدك V1 (فولت)","Your V1 (V)")}</th><th>${T("جهدك V2 (فولت)","Your V2 (V)")}</th><th>N2/N1</th><th>V2/V1</th><th>${T("الفرق ٪","Difference %")}</th><th></th>`;
+  const body=rows.map((r,i)=>{
+    const d=Math.abs(r.V2/r.V1-r.ratio)/r.ratio*100;
+    return `<tr><td dir="ltr">${r.N1}</td><td dir="ltr">${r.N2}</td><td dir="ltr">${(+r.V1).toFixed(1)}</td><td dir="ltr">${(+r.V2).toFixed(1)}</td><td dir="ltr">${r.ratio.toFixed(3)}</td><td dir="ltr">${(r.V2/r.V1).toFixed(3)}</td><td dir="ltr">${d.toFixed(1)}%</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;
+  }).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج: المرحلة الأولى","Graph and extraction: stage 1")}</h3>`;
+  const A=trStageA(session);
+  if(!A||!A.fit){
+    const have=A&&A.best?A.best.dist:0;
+    html+=`<p class="small" style="margin:0">${T("اجمع صفوفًا عند "+AR(4)+" نسب لفات مختلفة على الأقل، كلها عند قراءة الجهد الابتدائي نفسها، لفتح رسم المرحلة الأولى. أكبر مجموعة عندك الآن عند جهد واحد فيها "+AR(have)+" من "+AR(4)+" نسب مختلفة.","Collect rows at at least 4 different turns ratios, all at the same primary voltage reading, to unlock the stage 1 graph. Your largest single voltage group currently has "+have+" of 4 different ratios.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const g=b8Graph(A.best.rows,"ratio","V2","tr",T("رسم جهد الثانوي مقابل نسبة اللفات عند جهد ابتدائي ثابت","Scatter graph of the secondary voltage against the turns ratio at a fixed primary voltage"),"N2/N1",T("جهد الثانوي V2 (فولت)","Secondary voltage V2 (V)"),2,0);
+    const eq="V2 = "+A.fit.slope.toFixed(2)+" · (N2/N1) "+(A.fit.inter<0?"-":"+")+" "+Math.abs(A.fit.inter).toFixed(2);
+    html+=`
+   ${g?g.svg:""}
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("متوسط فروق صفوفك بين V2/V1 وN2/N1","Mean difference of your rows between V2/V1 and N2/N1")}</span><b dir="ltr">${A.meanDiff.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("الجهد الابتدائي الثابت لمجموعة الرسم","Fixed primary voltage of the fitted group")}</span><b dir="ltr">V1 = ${A.best.V1.toFixed(1)} V</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط V2 مقابل نسبة اللفات","Slope of the line of V2 against the turns ratio")}</span><b dir="ltr">${A.fit.slope.toFixed(2)} V</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ الميل مقابل جهدك الابتدائي","Percentage error of the slope against your primary voltage")}</span><b dir="ltr">${A.slopeErr.toFixed(1)}%</b></div>
+   </div>
+   <h3 style="margin-top:16px">${T("المرحلة الثانية: الحمل والكفاءة","Stage 2: the load and the efficiency")}</h3>
+   <p class="small" style="margin:0 0 8px">${T("نقطة تشغيل معلنة ومثبتة: لفات ","A stated, fixed operating point: turns ")}<b dir="ltr">N1 = ${LAB_TR.load.N1} · N2 = ${LAB_TR.load.N2}</b>${T("، وحمل على الثانوي "," and a load on the secondary of ")}<b dir="ltr">RL = ${LAB_TR.load.RL} Ω</b>${T("، وجهد ابتدائي مضبوط على "," and a primary voltage set to ")}<b dir="ltr">${LAB_TR.load.V1} V</b>${T("، وخسارة قلب معلنة "," and a stated core loss of ")}<b dir="ltr">${LAB_TR.load.loss}%</b>${T(" من قدرة الدخل. اقرأ العدّادات الأربعة في المشهد المحمّل واكتب قراءاتك."," of the input power. Read the four meters in the loaded scene and type your readings.")}</p>
+   <div class="lab-scene" id="trScene2" dir="ltr"></div>
+   <div class="lab-duo">
+     <div class="lab-scene" id="trVm21" dir="ltr"></div>
+     <div class="lab-scene" id="trVm22" dir="ltr"></div>
+   </div>
+   <div class="lab-duo" style="margin-top:10px">
+     <div class="lab-scene" id="trAm21" dir="ltr"></div>
+     <div class="lab-scene" id="trAm22" dir="ltr"></div>
+   </div>
+   <p class="small" style="margin:2px 0 0"><span style="display:inline-block;width:49%;text-align:center">${T("أميتر الابتدائي I1","Primary ammeter I1")}</span><span style="display:inline-block;width:49%;text-align:center">${T("أميتر الثانوي I2","Secondary ammeter I2")}</span></p>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="trInLV1">${T("قراءة فولتميتر الابتدائي V1","Primary voltmeter reading V1")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="trInLV1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="trInLV2">${T("قراءة فولتميتر الثانوي V2","Secondary voltmeter reading V2")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="trInLV2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="trInLI1">${T("قراءة أميتر الابتدائي I1","Primary ammeter reading I1")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="trInLI1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="trInLI2">${T("قراءة أميتر الثانوي I2","Secondary ammeter reading I2")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="trInLI2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
+   </div>
+   <button class="btn amber block" id="trEta" style="margin-top:12px;min-height:52px">${T("حساب الكفاءة من قراءاتي","Compute the efficiency from my readings")}</button>
+   <p class="small lab-hint" id="trHint2"></p>
+   <div id="trEtaOut"></div>`;
+    wrap.innerHTML=html;
+    const lt=trLoadTrue();
+    const s2c=wrap.querySelector("#trScene2"),v21=wrap.querySelector("#trVm21"),v22=wrap.querySelector("#trVm22"),a21=wrap.querySelector("#trAm21"),a22=wrap.querySelector("#trAm22");
+    if(s2c)s2c.innerHTML=trSceneSVG(session,true);
+    if(v21)v21.innerHTML=LAB_INSTRUMENTS.voltmeter(lt.V1);
+    if(v22)v22.innerHTML=LAB_INSTRUMENTS.voltmeter(lt.V2);
+    if(a21)a21.innerHTML=LAB_INSTRUMENTS.ammeter(lt.I1);
+    if(a22)a22.innerHTML=LAB_INSTRUMENTS.ammeter(lt.I2);
+    const hint2=wrap.querySelector("#trHint2"),out=wrap.querySelector("#trEtaOut");
+    const paintEta=()=>{
+      if(!out)return;
+      if(b.s2.eta===null){out.innerHTML="";return;}
+      const etaDiff=Math.abs(b.s2.eta-lt.etaM)/lt.etaM*100;
+      out.innerHTML=`
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("قدرة الخرج من قراءاتك: V2 في I2","Output power from your readings: V2 times I2")}</span><b dir="ltr">${(b.s2.Pout).toFixed(2)} W</b></div>
+     <div class="lab-xrow"><span>${T("قدرة الدخل من قراءاتك: V1 في I1","Input power from your readings: V1 times I1")}</span><b dir="ltr">${(b.s2.Pin).toFixed(2)} W</b></div>
+     <div class="lab-xrow"><span>${T("كفاءتك المحسوبة من قراءاتك","Your efficiency computed from your readings")}</span><b dir="ltr">${b.s2.eta.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("كفاءة نموذج المنصة (100 بالمئة ناقص خسارة القلب المعلنة)","Efficiency of the bench model (100 percent minus the stated core loss)")}</span><b dir="ltr">${lt.etaM.toFixed(0)}%</b></div>
+     <div class="lab-xrow"><span>${T("نسبة فرق كفاءتك عن النموذج","Percentage difference of your efficiency from the model")}</span><b dir="ltr">${etaDiff.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="trFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      const fb=out.querySelector("#trFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const score=Math.max(0,Math.min(100,Math.round(100-(A.meanDiff+A.slopeErr+etaDiff)/3)));
+        const explain=T(
+          "في المرحلة الأولى قرأت جهدي المحول على فولتميترَي العدة عند نسب لفات مختلفة، فجاء متوسط فرق صفوفك بين V2/V1 وN2/N1 مقدار "+A.meanDiff.toFixed(1)+"٪، وعند جهدك الابتدائي الثابت "+A.best.V1.toFixed(1)+" فولت جاء ميل رسم V2 مقابل نسبة اللفات "+A.fit.slope.toFixed(2)+" فولت، بنسبة خطأ "+A.slopeErr.toFixed(1)+"٪ عن جهدك نفسه، وهو تأكيد أن نسبة اللفات وحدها هي ما يضبط نسبة الجهدين. وفي مرحلة الحمل قرأت العدّادات الأربعة عند نقطة التشغيل المعلنة فجاءت كفاءتك "+b.s2.eta.toFixed(1)+"٪ مقابل كفاءة النموذج "+lt.etaM.toFixed(0)+"٪، بفرق "+etaDiff.toFixed(1)+"٪. الكفاءة لم تبلغ 100 بالمئة لأن 10 بالمئة من قدرة الدخل تضيع حرارة في القلب الحديدي، كما هو معلن على المنصة، وهذا الفقد هو ثمن نقل الطاقة بمجال مغناطيسي متغير.",
+          "In stage 1 you read the two transformer voltages on the kit voltmeters at different turns ratios, and the mean difference of your rows between V2/V1 and N2/N1 came out as "+A.meanDiff.toFixed(1)+"%, and at your fixed primary voltage of "+A.best.V1.toFixed(1)+" V the slope of the graph of V2 against the turns ratio came out as "+A.fit.slope.toFixed(2)+" V, a percentage error of "+A.slopeErr.toFixed(1)+"% against your own voltage, confirming that the turns ratio alone sets the ratio of the two voltages. In the load stage you read the four meters at the stated operating point and your efficiency came out as "+b.s2.eta.toFixed(1)+"% against the model efficiency of "+lt.etaM.toFixed(0)+"%, a difference of "+etaDiff.toFixed(1)+"%. The efficiency did not reach 100 percent because 10 percent of the input power is lost as heat in the iron core, as stated on the bench, and that loss is the price of transferring energy with a changing magnetic field.");
+        completeExp(session.exp,score,explain);
+      };
+    };
+    const eb=wrap.querySelector("#trEta");
+    if(eb)eb.onclick=()=>{
+      const V1=parseReading(wrap.querySelector("#trInLV1").value),V2=parseReading(wrap.querySelector("#trInLV2").value),I1=parseReading(wrap.querySelector("#trInLI1").value),I2=parseReading(wrap.querySelector("#trInLI2").value);
+      if(isNaN(V1)||!(V1>0)||isNaN(V2)||!(V2>0)){if(hint2)hint2.textContent=T("اكتب قراءتي الجهدين من الفولتميترين أولًا.","Type the two voltage readings from the voltmeters first.");return;}
+      if(isNaN(I1)||!(I1>0)||isNaN(I2)||!(I2>0)){if(hint2)hint2.textContent=T("اكتب قراءتي التيارين من الأميترين.","Type the two current readings from the ammeters.");return;}
+      if(V1>15.5||V2>15.5){if(hint2)hint2.textContent=T("قراءة جهد أكبر من مدى الفولتميتر: راجع مواضع الإبر.","A voltage reading is larger than the voltmeter range: check the needle positions.");return;}
+      if(I1>3.1||I2>3.1){if(hint2)hint2.textContent=T("قراءة تيار أكبر من مدى الأميتر: راجع مواضع الإبر.","A current reading is larger than the ammeter range: check the needle positions.");return;}
+      b.s2.Pout=V2*I2;b.s2.Pin=V1*I1;b.s2.eta=b.s2.Pout/b.s2.Pin*100;
+      if(hint2)hint2.textContent=T("حُسبت الكفاءة من قراءاتك: انظر النتيجة بالأسفل.","The efficiency was computed from your readings: see the result below.");
+      paintEta();
+    };
+    paintEta();
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintTrData(session);};});
+}
+
+/* Register the batch 10 builders with the existing bench engine. */
+LAB_BENCH_BUILDERS[26]=buildAcBench;
+LAB_BENCH_BUILDERS[27]=buildRlcBench;
+LAB_BENCH_BUILDERS[28]=buildTrBench;
+</script>
+
+<style>
+/* ================= BATCH 10: OSCILLOSCOPE =================
+   The scope body follows the app palette; the screen itself
+   is a dark glass in both themes, as on a real instrument. */
+.osc-body{fill:var(--surface2);stroke:var(--muted);stroke-width:1.5}
+.lab-pt-peak{fill:var(--amber);stroke:var(--ink);stroke-width:1}
+</style>
+
+
 <style>
 /* ================= MEASURING INSTRUMENTS REFERENCE =================
    Entry card at the top of the theories list, the instruments index and
@@ -23726,7 +24616,7 @@ LAB_BENCH_BUILDERS[50]=buildGalvBench;
    the range on this platform, the common reading errors, and the
    platform experiments that use the instrument, each a button into
    that experiment. */
-const INSTRUMENT_ORDER=["stopwatch","ruler","balance","thermometer","vernier","micrometer","cylinder","dialGauge","manometer","forceMeter","pressureGauge","soundMeter","voltmeter","ammeter","galvanometer"];
+const INSTRUMENT_ORDER=["stopwatch","ruler","balance","thermometer","vernier","micrometer","cylinder","dialGauge","manometer","forceMeter","pressureGauge","soundMeter","voltmeter","ammeter","galvanometer","oscilloscope"];
 const INSTRUMENT_SHEETS={
 stopwatch:{
   name:{ar:"ساعة الإيقاف",en:"Stopwatch"},
@@ -23869,7 +24759,7 @@ voltmeter:{
   works:{ar:"قلب الفولتميتر التناظري ملف متحرك صغير في مجال مغناطيس دائم: يمر فيه تيار ضئيل يتناسب مع الجهد المطبق على طرفي الجهاز، فيدور الملف وتنحرف إبرته بمقدار يتناسب مع هذا الجهد. وحتى لا يسحب الجهاز نفسه تيارًا يغيّر الدائرة التي يقيسها، توصل في داخله مقاومة كبيرة على التوالي مع الملف تسمى المقاومة المضاعفة، فتكون مقاومة الفولتميتر الكلية كبيرة جدًا، ولهذا يوصل دائمًا على التوازي عبر العنصر المراد قياس جهده: يأخذ الجهد نفسه ولا يكاد يأخذ تيارًا. تدريجه على هذه المنصة من 0 إلى 15 فولت، وأقسام التدريج كل 0.5 فولت، لكن الإبرة تقف عند الجهد الحقيقي أينما كان بين الأقسام، فيقدّر القارئ كسر القسم بعينه ليقرأ لأقرب 0.1 فولت.",en:"The heart of an analog voltmeter is a small moving coil in the field of a permanent magnet: a tiny current proportional to the voltage applied across the instrument flows through the coil, so the coil turns and its needle deflects by an amount proportional to that voltage. So that the instrument itself does not draw a current that would change the circuit it measures, a large resistance called the multiplier is connected inside it in series with the coil, making the total resistance of the voltmeter very large. That is why it is always connected in parallel across the element whose voltage is to be measured: it takes the same voltage and almost no current. Its scale on this platform runs from 0 to 15 V, its divisions are every 0.5 V, but the needle rests at the true voltage wherever that lies between divisions, so the reader estimates the fraction of a division by eye to read to the nearest 0.1 V."},
   steps:{ar:["وصّل الفولتميتر على التوازي عبر العنصر المراد قياس جهده، لا على التوالي في مسار التيار أبدًا.","لاحظ القطبية: الطرف الموجب للعداد نحو الطرف الأعلى جهدًا، وإلا انحرفت الإبرة تحت الصفر.","اضبط المصدر وانتظر حتى تستقر الإبرة تمامًا وتتوقف عن التأرجح.","ضع عينك عمودية على وجه العداد تمامًا فوق الإبرة، حتى لا ينزاح موضعها الظاهر بين الأقسام.","اقرأ القسم الذي تقف عنده الإبرة، ثم قدّر كسر القسم التالي بعينك لأقرب 0.1 فولت، وسجّل الجهد بالفولت."],en:["Connect the voltmeter in parallel across the element whose voltage is to be measured, never in series in the path of the current.","Observe the polarity: the positive terminal of the meter toward the higher potential end, otherwise the needle deflects below zero.","Set the supply and wait until the needle settles completely and stops swinging.","Place your eye exactly perpendicular to the dial face, above the needle, so its apparent position does not shift between divisions.","Read the division where the needle rests, then estimate the fraction of the next division by eye to the nearest 0.1 V, and record the voltage in volts."]},
   errors:{ar:["توصيل الفولتميتر على التوالي في الدائرة، فتكاد تمنع التيار بمقاومتها الكبيرة وتقيس جهدًا لا معنى له.","النظر إلى القرص بزاوية مائلة، فينزاح موضع الإبرة الظاهر عن قسمها الحقيقي (خطأ اختلاف المنظر).","القراءة قبل استقرار الإبرة وهي ما زالت تتأرجح حول القيمة الصحيحة.","عكس القطبية فتنضغط الإبرة تحت الصفر وتُقرأ قيمة خاطئة أو لا تُقرأ أصلًا.","ادعاء دقة أفقية أصغر من 0.1 فولت: التقدير بين الأقسام له حد، وكتابته كأنه قراءة مؤكدة تضلل الحساب."],en:["Connecting the voltmeter in series in the circuit, so its large resistance nearly stops the current and it measures a meaningless voltage.","Looking at the dial at a slanting angle, so the apparent position of the needle shifts away from its true division (parallax error).","Reading before the needle has settled, while it is still swinging around the correct value.","Reversing the polarity, so the needle is pressed below zero and a wrong value, or none, is read.","Claiming a fineness smaller than 0.1 V: estimation between divisions has a limit, and writing it as if it were a certain reading misleads the calculation."]},
-  exps:[11,12,16,17,19,50]
+  exps:[11,12,16,17,19,28,50]
 },
 ammeter:{
   name:{ar:"الأميتر التناظري",en:"Analog ammeter"},
@@ -23880,7 +24770,7 @@ ammeter:{
   works:{ar:"الأميتر التناظري ملف متحرك كالفولتميتر، لكنه مبني على النقيض منه: مقاومته الداخلية صغيرة جدًا، لأن مقاومة تفرعية دقيقة (شنت) توصل على التوازي مع ملفه داخل الجهاز فتمر الغالبية العظمى من التيار فيها، ولا يمر في الملف إلا كسر ثابت صغير منه يتناسب مع التيار الكلي، فتنحرف الإبرة بمقدار يتناسب مع التيار كله. وبمقاومته الصغيرة هذه يوصل على التوالي في الدائرة، فيمر فيه تيار الدائرة كله من غير أن يغيّره تغييرًا يذكر. تدريجه على هذه المنصة من 0 إلى 3 أمبير وأصغر قسم فيه 0.05 أمبير، وتقف إبرته عند التيار الحقيقي الذي يولّده النموذج بدقة 0.02 أمبير، فيقرأ المتعلم أقرب قسم ويقدّر ما بين الأقسام بعينه.",en:"An analog ammeter is a moving coil instrument like the voltmeter, but built as its opposite: its internal resistance is very small, because a precise shunt resistance is connected inside it in parallel with its coil, so the great majority of the current passes through the shunt and only a small fixed fraction of it passes through the coil, in proportion to the total current, and the needle deflects in proportion to the whole current. With this small resistance it is connected in series in the circuit, so the whole circuit current passes through it without being changed by any amount worth mentioning. Its scale on this platform runs from 0 to 3 A and its smallest division is 0.05 A, and its needle rests at the true current, which the model produces at 0.02 A granularity, so the learner reads the nearest division and estimates between divisions by eye."},
   steps:{ar:["افصل الدائرة ووصّل الأميتر على التوالي في المسار الذي تريد قياس تياره، بحيث يمر فيه التيار كله.","لاحظ القطبية: يدخل التيار من الطرف الموجب للعداد ويخرج من طرفه السالب.","أعد توصيل الدائرة واضبط المصدر، وانتظر حتى تستقر الإبرة تمامًا.","ضع عينك عمودية على وجه العداد تمامًا فوق الإبرة.","اقرأ القسم الذي تقف عنده الإبرة على تدريج الأمبير، مقدّرًا ما بين الأقسام بعينك، وسجّل التيار بالأمبير."],en:["Break the circuit and connect the ammeter in series in the path whose current you want to measure, so that the whole current passes through it.","Observe the polarity: the current enters at the positive terminal of the meter and leaves at its negative terminal.","Reconnect the circuit and set the supply, and wait until the needle settles completely.","Place your eye exactly perpendicular to the dial face, above the needle.","Read the division where the needle rests on the ampere scale, estimating between divisions by eye, and record the current in amperes."]},
   errors:{ar:["توصيل الأميتر على التوازي عبر عنصر أو مصدر: بمقاومته الصغيرة جدًا يصنع دائرة قصر ويسحب تيارًا هائلًا قد يتلفه ويلف الدائرة.","القراءة بزاوية مائلة فينزاح موضع الإبرة الظاهر (خطأ اختلاف المنظر)، وهو خطأ كبير نسبيًا على تدريج الأمبير الصغير.","عكس القطبية فتنضغط الإبرة تحت الصفر.","القراءة قبل استقرار الإبرة بعد تغيير إعداد المصدر.","الخلط بين تدريجه وتدريج الفولتميتر المجاور له في المنصة نفسها، فيُسجل تيار بقراءة جهد أو العكس."],en:["Connecting the ammeter in parallel across an element or a supply: with its very small resistance it creates a short circuit and draws an enormous current that can damage it and the circuit.","Reading at a slanting angle, so the apparent position of the needle shifts (parallax error), an error that is relatively large on the small ampere scale.","Reversing the polarity, so the needle is pressed below zero.","Reading before the needle has settled after changing the setting of the supply.","Confusing its scale with the scale of the voltmeter beside it on the same bench, so a current is recorded with a voltage reading, or the reverse."]},
-  exps:[11,12,13,14,17,19,50]
+  exps:[11,12,13,14,17,19,28,50]
 },
 galvanometer:{
   name:{ar:"الجلفانومتر",en:"Galvanometer"},
@@ -23892,13 +24782,24 @@ galvanometer:{
   steps:{ar:["لاحظ أن الصفر في منتصف التدريج: الانحراف يمينًا موجب ويسارًا سالب، وسجّل الإشارة مع العدد دائمًا.","انتظر حتى تستقر الإبرة تمامًا بعد أي تغيّر في التيار، أو حتى تثبت علامة القمة إن كنت تقرأ قمة لحظية.","ضع عينك عمودية على وجه العدّاد تمامًا فوق الإبرة أو العلامة.","اقرأ عدد الأقسام بين الصفر وموضع الإبرة: التدريجات الصغرى كل 5 أقسام والأرقام كل 25 قسمًا، وأصغر تدريج قسم واحد.","إن أردت التيار نفسه فاضرب الانحراف بالأقسام في معامل الجدارة بالميكروأمبير لكل قسم."],en:["Note that the zero is in the middle of the scale: a deflection to the right is positive and to the left is negative, and always record the sign with the number.","Wait until the needle has settled completely after any change of current, or until the peak marker is held if you are reading a momentary peak.","Place your eye exactly perpendicular to the dial face, above the needle or the marker.","Read the number of divisions between the zero and the position of the needle: the minor graduations are every 5 divisions and the numbers every 25 divisions, and the least count is one division.","If you want the current itself, multiply the deflection in divisions by the figure of merit in microamperes per division."]},
   errors:{ar:["إهمال إشارة الانحراف: في عدّاد بصفر في المنتصف الاتجاه نصف المعلومة، وقراءته من غير إشارة قراءة ناقصة.","القراءة قبل استقرار الإبرة وهي ما زالت تتأرجح حول موضعها الصحيح.","قراءة قمة انحراف لحظية بعد زوالها من ذاكرة العين بدل علامة القمة المثبتة على المنصة.","الخلط بين الأقسام والميكروأمبير: التدريج أقسام، والتحويل إلى تيار يحتاج معامل الجدارة.","النظر بزاوية مائلة فينزاح موضع الإبرة الظاهر بين الأقسام (خطأ اختلاف المنظر)."],en:["Neglecting the sign of the deflection: in a center-zero meter the direction is half of the information, and reading it without its sign is an incomplete reading.","Reading before the needle has settled, while it is still swinging around its correct position.","Reading a momentary peak deflection after it has gone, from memory, instead of the peak marker held on the bench.","Confusing divisions with microamperes: the scale is in divisions, and converting to a current needs the figure of merit.","Looking at a slanting angle, so the apparent position of the needle shifts between divisions (parallax error)."]},
   exps:[15,50]
+},
+oscilloscope:{
+  name:{ar:"راسم الإشارات",en:"Oscilloscope"},
+  qty:{ar:"الجهد المتغير مع الزمن (شكل الموجة)",en:"Voltage varying with time (the waveform)"},
+  unit:{ar:"الفولت (V) من الأقسام في إعداد الفولت لكل قسم، والثانية (s) من الأقسام في قاعدة الزمن",en:"Volt (V) from divisions times the volts per division setting, and second (s) from divisions times the timebase"},
+  lc:{ar:"0.2 قسم (0.2 div)، خطوة التقدير على الشبكة",en:"0.2 division (0.2 div), the estimation step on the graticule"},
+  range:{ar:"شاشة 10 أقسام أفقية في 8 أقسام رأسية؛ السعة القصوى القابلة للقراءة 4 أقسام من خط المنتصف إلى القمة",en:"A screen of 10 horizontal divisions by 8 vertical divisions; the largest readable amplitude is 4 divisions from the centre line to the peak"},
+  works:{ar:"راسم الإشارات يرسم الجهد نفسه وهو يتغير مع الزمن: شعاع إلكتروني (أو محاكاته الرقمية) ينحرف رأسيًا بمقدار يتناسب مع الجهد اللحظي عند طرفي القناة، وينسحب أفقيًا بسرعة ثابتة تضبطها قاعدة الزمن، فيظهر شكل الموجة مرسومًا على شبكة الشاشة. وبهذا لا يعطي قيمة واحدة كما يفعل الفولتميتر، بل يعطي الشكل كله: السعة من خط المنتصف إلى القمة، والزمن الدوري من قمة إلى القمة التالية. وقياسه قراءة على شبكة: تعدّ الأقسام بين موضعين على الشاشة ثم تضرب في إعداد القناة، فولت لكل قسم رأسيًا وثانية لكل قسم أفقيًا. وعلى هذه المنصة تُقدَّر كسور القسم لأقرب 0.2 قسم، فهذا هو أصغر تدريج للأداة، وكل إعداد من إعدادات القناة معلن بجانب الشاشة لأنه جزء من القراءة نفسها.",en:"An oscilloscope draws the voltage itself as it changes with time: an electron beam (or its digital simulation) deflects vertically by an amount proportional to the instantaneous voltage at the channel terminals, and sweeps horizontally at a steady rate set by the timebase, so the shape of the wave appears drawn on the graticule of the screen. It therefore does not give a single value like a voltmeter; it gives the whole shape: the amplitude from the centre line to the peak, and the period from one peak to the next. Its measurement is a reading on a grid: you count the divisions between two positions on the screen and multiply by the channel setting, volts per division vertically and seconds per division horizontally. On this platform the fractions of a division are estimated to the nearest 0.2 division, which is the least count of the instrument, and every channel setting is stated beside the screen because it is part of the reading itself."},
+  steps:{ar:["اختر القناة التي تريد رؤيتها، ولاحظ إعداداتها المعلنة بجانب الشاشة: الفولت لكل قسم وقاعدة الزمن.","اضبط إعداد الفولت لكل قسم على أنعم قيمة تبقي الموجة كاملة داخل الشاشة وكبيرة قدر الإمكان.","للسعة: عدّ الأقسام من خط المنتصف الأفقي إلى قمة الموجة، مقدّرًا كسر القسم لأقرب 0.2 قسم من التدريجات الصغرى على الخط المركزي.","اضرب عدد الأقسام في إعداد الفولت لكل قسم فتحصل على السعة بالفولت.","للزمن الدوري: عدّ الأقسام بين قمتين متتاليتين على المحور الأفقي واضرب في قاعدة الزمن المعلنة."],en:["Choose the channel you want to view, and note its stated settings beside the screen: the volts per division and the timebase.","Set the volts per division to the finest value that keeps the whole wave inside the screen and as large as possible.","For the amplitude: count the divisions from the horizontal centre line to the peak of the wave, estimating the fraction of a division to the nearest 0.2 division from the minor ticks on the centre line.","Multiply the number of divisions by the volts per division setting to get the amplitude in volts.","For the period: count the divisions between two successive peaks on the horizontal axis and multiply by the stated timebase."]},
+  errors:{ar:["قراءة السعة من القمة إلى القاع بدل خط المنتصف إلى القمة، فتتضاعف القيمة خطأً.","نسيان ضرب الأقسام في إعداد الفولت لكل قسم، أو الضرب في إعداد قناة أخرى غير المعروضة.","اختيار إعداد خشن يجعل الموجة صغيرة، فتصبح خطوة التقدير 0.2 قسم نسبة كبيرة من السعة.","محاولة قراءة موجة تخرج قمتها عن الشاشة عند إعداد أنعم من اللازم: القمة المقصوصة لا تُقرأ، بل يُغيَّر الإعداد.","ادعاء دقة أنعم من 0.2 قسم: التقدير بين التدريجات الصغرى له حد، وهو أصغر تدريج الأداة."],en:["Reading the amplitude from peak to peak instead of from the centre line to the peak, so the value is wrongly doubled.","Forgetting to multiply the divisions by the volts per division setting, or multiplying by the setting of a different channel from the one displayed.","Choosing a coarse setting that makes the wave small, so the 0.2 division estimation step becomes a large fraction of the amplitude.","Trying to read a wave whose peak runs off the screen at too fine a setting: a clipped peak cannot be read; the setting must be changed.","Claiming a fineness better than 0.2 division: estimation between the minor ticks has a limit, and it is the least count of the instrument."]},
+  exps:[26,27]
 }
 };
 let CUR_INST=null;
 function insL(o){return LANG==="en"?o.en:o.ar;}
 function openInstrumentsIndex(){
   const h=document.getElementById("instIndexH");if(h)h.textContent=T("أدوات القياس","Measuring Instruments");
-  const sub=document.getElementById("instIndexSub");if(sub)sub.textContent=T("مرجع الأدوات الخمس عشرة التي تقيس بها في مختبرات المنصة: مبدأ عمل كل أداة، وكيف تُقرأ خطوة بخطوة، وأقل تدريجة لها، وأخطاء القراءة الشائعة، والتجارب التي تستخدمها.","A reference for the fifteen measuring instruments you work with in the labs of this platform: the working principle of each instrument, how to read it step by step, its least count, the common reading errors, and the experiments that use it.");
+  const sub=document.getElementById("instIndexSub");if(sub)sub.textContent=T("مرجع الأدوات الست عشرة التي تقيس بها في مختبرات المنصة: مبدأ عمل كل أداة، وكيف تُقرأ خطوة بخطوة، وأقل تدريجة لها، وأخطاء القراءة الشائعة، والتجارب التي تستخدمها.","A reference for the sixteen measuring instruments you work with in the labs of this platform: the working principle of each instrument, how to read it step by step, its least count, the common reading errors, and the experiments that use it.");
   const bb=document.getElementById("instBackBtn");if(bb)bb.textContent=T("→ رجوع","← Back");
   const list=document.getElementById("instIndexList");if(!list)return;
   list.innerHTML=INSTRUMENT_ORDER.map(k=>{const s=INSTRUMENT_SHEETS[k];if(!s)return "";
@@ -23950,7 +24851,7 @@ function openInstrumentSheet(key){
       if(document.getElementById("insRefEntry"))return;
       const card=document.createElement("button");
       card.type="button";card.className="insref-entry";card.id="insRefEntry";
-      card.innerHTML=`<span class="insref-entry-main"><b>${T("أدوات القياس","Measuring Instruments")}</b><span class="small">${T("مرجع أدوات القياس الخمس عشرة: كيف تعمل كل أداة وكيف تُقرأ وأين تستخدمها","A reference for the fifteen measuring instruments: how each one works, how to read it, and where you use it")}</span></span><span class="chip">${AR(INSTRUMENT_ORDER.length)} ${T("أداة","instruments")}</span><span class="insref-chev">${T("‹","›")}</span>`;
+      card.innerHTML=`<span class="insref-entry-main"><b>${T("أدوات القياس","Measuring Instruments")}</b><span class="small">${T("مرجع أدوات القياس الست عشرة: كيف تعمل كل أداة وكيف تُقرأ وأين تستخدمها","A reference for the sixteen measuring instruments: how each one works, how to read it, and where you use it")}</span></span><span class="chip">${AR(INSTRUMENT_ORDER.length)} ${T("أداة","instruments")}</span><span class="insref-chev">${T("‹","›")}</span>`;
       card.onclick=openInstrumentsIndex;
       list.insertBefore(card,list.firstChild);
     }catch(e){/* the reference entry must never disturb the theories list */}
