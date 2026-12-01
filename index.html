@@ -29835,23 +29835,94 @@ function paintTrData(session){
    hidden knee is drawn from 0.65, 0.70 and 0.75 V and the
    hidden dynamic resistance from 15 and 20 ohm, so the
    current at the 3 V end of the stated supply readout
-   never exceeds 37.9 mA, inside the stated 40 mA limit.
-   The extraction fits the tangent to the steep section
+   never exceeds 37.9 mA, inside the stated 40 mA limit and
+   inside the 50 mA span of the milliampere meter. The
+   extraction fits the tangent to the steep section
    (current at least 5 mA) by least squares of the diode
    voltage on the current, with each point's diode voltage
    computed from the stated supply setting and the
    learner's own current, Vd = Vs - I R, because the
    voltmeter's 0.5 V divisions cannot locate the knee to
    the needed fineness; the plotted curve itself is the
-   learner's typed voltmeter and milliampere readings.
-   The extraction only unlocks with at least 9 points, at
-   least 2 of them below the knee (current at most 1 mA),
-   at least 4 steep points and a steep current span of at
-   least 15 mA. Over all six (knee, rd) pairs, the named
-   honest strategies and 600 random sampling strategies
-   per pair that meet the unlock conditions, the audited
-   worst errors are 1.92 percent on the knee voltage and
-   3.33 percent on the dynamic resistance.
+   learner's typed voltmeter and milliampere readings,
+   rounded at record time to the instruments' own
+   granularity (0.1 V and 0.2 mA), so the stored and
+   scored numbers are exactly the displayed ones. The
+   extraction only unlocks with at least 9 forward points,
+   at least 2 of them below the knee (current at most
+   1 mA), at least 4 steep points and a steep current span
+   of at least 25 mA. PERFECTION PASS RE-AUDIT (2026-12-01):
+   the shipped 15 mA span gate FAILED the standing rule on
+   adversarial minimal subsets (worst dynamic resistance
+   error 4.12 percent at knee 0.75 V, rd 20 ohm, over the
+   exhaustive minimal 4-steep-point subsets of all six
+   pairs), so the span gate was raised to 25 mA, which
+   every session can still reach (the smallest available
+   steep span, at knee 0.75 V and rd 20 ohm, is 28.4 mA).
+   Over all six (knee, rd) pairs, the exhaustive minimal
+   subsets, the named honest strategies and tens of
+   thousands of random sampling strategies per pair that
+   meet the unlock conditions, the audited worst errors
+   are now 2.07 percent on the knee voltage and 3.07
+   percent on the dynamic resistance. On steep rows the
+   0.2 mA rounding of the current costs at most 1.24
+   percent; below the knee the true current (at most
+   0.05 mA) sits under the milliampere meter's 0.2 mA
+   granularity and reads 0.0 mA, which is why no visible
+   comparison rests on those rows beyond their stated
+   at most 1 mA classification. The bench also carries a
+   polarity reversing switch: in reverse the diode blocks
+   (a 0.02 mA leakage, displayed as 0.0 mA) and nearly the
+   whole supply voltage appears across it; reverse rows
+   are tagged and kept out of the forward extraction.
+   Exp 29 CORRECTION (2026-12-01, the per-row Vd question
+   settled): in the configuration above, the diode voltage
+   was read on the kit voltmeter LAB_INSTRUMENTS.voltmeter,
+   its single 0 to 15 V range: smallest division 0.5 V
+   (the least count stated in that instrument's own
+   definition), needle and record granularity 0.1 V. Over
+   the full generatable space (all six knee and rd pairs,
+   all 61 supply steps), the worst deviation of a stored
+   row's Vd from the true diode voltage on steep rows was
+   6.263 percent (knee 0.65 V, rd 15 ohm, Vs 1.05 V: true
+   Vd 0.7468 V stored as 0.7 V), above the 3.5 percent
+   ceiling; the span-25 gate had never touched Vd
+   rounding, so that figure stood in the shipped span-25
+   configuration too. No value printed to the learner was
+   ever computed from a single row's Vd alone: the table
+   cell and the plotted curve point only display the
+   stored Vd, and the knee and dynamic resistance come
+   from the least squares tangent over the steep points
+   with each point's Vd computed as Vs - I R. The kit
+   ranged voltmeter LAB_INSTRUMENTS.voltmeterR offers a
+   finer range suited to a 0 to 2 V diode voltage (its
+   CFG entry for 3 V full scale: minor division 0.1 V,
+   stated LC 0.1 V), and this bench now uses it,
+   bench-locally only: paintMeters renders
+   voltmeterR(Vd, 3), typed readings are estimated to a
+   fifth of the finer division and rounded at record to
+   0.02 V, and the table prints Vd to two decimals; the
+   shared instrument is untouched. Forward Vd never
+   exceeds 1.43 V and reverse Vd never exceeds 3.00 V,
+   so the 3 V range covers every recordable row without
+   overload. Re-audited on the final file over the full
+   space: the worst per-row Vd deviation on steep rows
+   is now 1.222 percent (knee 0.65 V, rd 20 ohm, Vs
+   1.05 V: true Vd 0.7694 V stored as 0.76 V), inside the
+   ceiling. The extraction never used the stored Vd, so
+   its worst errors are unchanged and were re-verified
+   on the final file on the shipped audit basis
+   (exhaustive minimal 4-steep-point subsets, span gate
+   25 mA): worst knee error 2.067 percent and worst
+   dynamic resistance error 3.068 percent; a wider
+   exhaustive pass over 5 and 6 point steep subsets puts
+   the knee worst at 2.194 percent (rd unchanged at
+   3.068 percent), still inside the ceiling. End-to-end
+   drive on the final file at the hardest pair (knee
+   0.75 V, rd 20 ohm, the smallest available steep span,
+   28.4 mA): knee error 0.415 percent, dynamic resistance
+   error 0.750 percent, score 99; the same drive at the
+   other five pairs scores 99 to 100.
    ============================================================ */
 
 /* ---------- Exp 18 constants and helpers ---------- */
@@ -30401,31 +30472,33 @@ Object.assign(LAB_DEFS,{
     n:29,kind:"bench",
     formula:"V_d = V_k + I\\,r_d",
     init(session){
-      session.bench={Vs:0,Vk:[0.65,0.70,0.75][ri(0,2)],rd:[15,20][ri(0,1)]};
+      session.bench={Vs:0,Vk:[0.65,0.70,0.75][ri(0,2)],rd:[15,20][ri(0,1)],pol:1};
     },
     instructions:{
       ar:{
         works:"الثنائي شبه الموصل وصلة تسمح للتيار بالمرور في اتجاه واحد بسهولة وتمنعه تقريبًا في الاتجاه الآخر. وفي الاتجاه الأمامي لا يمر تيار يذكر ما دام جهد الثنائي دون جهد الركبة، نحو 0.7 فولت للسليكون، لأن حاجز الوصلة الداخلي لم يُهزم بعد. وحين يتجاوز الجهد الركبة ينهار الحاجز ويقفز التيار قفزات كبيرة مع زيادات صغيرة جدًا في الجهد، فترسم خاصية التيار مقابل الجهد ركبة حادة: فرعًا شبه أفقي قبلها وفرعًا شديد الانحدار بعدها. والفرع الحاد نفسه ليس عموديًا تمامًا: ميله يعطي المقاومة الديناميكية للثنائي، وهي المقاومة التي يبديها الثنائي للتغيرات الصغيرة حول نقطة عمله بعد فتحه. وجهد الركبة نفسه لا يُقرأ من نقطة واحدة بل بطريقة المماس: يُرسم مماس للفرع الحاد من منحنى قياساتك أنت ويُمدّ حتى يقطع محور الجهد، فنقطة القطع هي تقديرك لجهد الركبة، وهذان الثابتان، الركبة والمقاومة الديناميكية، مخفيان عنك حتى لوحة الاستخراج.",
-        moves:"الدائرة: مصدر متغير جهده معلن من عدّاده بجانب المنزلق (من 0 إلى 3 فولت بخطوات 0.05 فولت)، ومقاومة حماية معلنة 47 أوم على التوالي تحدّ التيار، وثنائي سليكون. الفولتميتر موصول على التوازي عبر الثنائي وحده فيقرأ جهده Vd (أصغر قسم 0.5 فولت، والتقدير لأقرب 0.1 فولت)، والأميتر على التوالي لكنه في هذه المنصة على مدى المللي أمبير المعلن: تدريجه من 0 إلى 50 مللي أمبير وأصغر قسم فيه 1 مللي أمبير وتقدير كسر القسم يعطيك القراءة لأقرب 0.2 مللي أمبير، فاكتب التيار دائمًا بالمللي أمبير. حد التيار المعلن لهذه الدائرة 40 مللي أمبير لا تتجاوزه أبدًا: مقاومة الحماية وجهد المصدر الأقصى يبقيان تيارك دونه في كل جلسة، لكن راقب الإبرة دائمًا ولا تثبّت المصدر عند أقصاه بلا حاجة. خطوات الجهد يجب أن تكون دقيقة تحت الركبة وحولها لأن الخاصية تنعطف هناك في مدى ضيق، ثم أوسع فوقها حيث يستقيم الفرع الحاد. وملحوظة استخراج مهمة: أقسام الفولتميتر الخشنة لا تكفي وحدها لتحديد موضع الركبة بدقة، لذلك يرسم الاستخراج المماس من نقاطك الحادة مستخدمًا لكل نقطة جهد الثنائي المحسوب من جهد المصدر المعلن وقراءتك أنت للتيار وقانون الدائرة Vd يساوي Vs ناقص I في R، بينما المنحنى المرسوم نفسه هو قراءاتك المكتوبة على العدادين كما هي.",
+        moves:"الدائرة: مصدر متغير جهده معلن من عدّاده بجانب المنزلق (من 0 إلى 3 فولت بخطوات 0.05 فولت)، ومقاومة حماية معلنة 47 أوم على التوالي تحدّ التيار، وثنائي سليكون. الفولتميتر موصول على التوازي عبر الثنائي وحده فيقرأ جهده Vd، والفولتميتر هنا على مداه الأدق 3 فولت المناسب لجهود الثنائي (أصغر قسم 0.1 فولت، والتقدير لأقرب 0.02 فولت)، والأميتر على التوالي لكنه في هذه المنصة على مدى المللي أمبير المعلن: تدريجه من 0 إلى 50 مللي أمبير وأصغر قسم فيه 1 مللي أمبير وتقدير كسر القسم يعطيك القراءة لأقرب 0.2 مللي أمبير، فاكتب التيار دائمًا بالمللي أمبير. حد التيار المعلن لهذه الدائرة 40 مللي أمبير لا تتجاوزه أبدًا: مقاومة الحماية وجهد المصدر الأقصى يبقيان تيارك دونه في كل جلسة، لكن راقب الإبرة دائمًا ولا تثبّت المصدر عند أقصاه بلا حاجة. خطوات الجهد يجب أن تكون دقيقة تحت الركبة وحولها لأن الخاصية تنعطف هناك في مدى ضيق، ثم أوسع فوقها حيث يستقيم الفرع الحاد. وملحوظة استخراج مهمة: قراءة الفولتميتر وحدها لا تكفي لتحديد موضع الركبة بدقة، لذلك يرسم الاستخراج المماس من نقاطك الحادة مستخدمًا لكل نقطة جهد الثنائي المحسوب من جهد المصدر المعلن وقراءتك أنت للتيار وقانون الدائرة Vd يساوي Vs ناقص I في R، بينما المنحنى المرسوم نفسه هو قراءاتك المكتوبة على العدادين كما هي. وفي الدائرة أيضًا مفتاح عكس قطبية بوضعين معلّمين، أمامي وعكسي: المس جسر المفتاح في المشهد فينعكس قطبا المصدر على الثنائي وتنقلب حزمته في المشهد، فيصبح الثنائي منحازًا عكسيًا: يقرأ عداد المللي أمبير صفرًا عمليًا مهما رفعت جهد المصدر، لأن الثنائي يحجب التيار، ويظهر جهد المصدر كله تقريبًا على الفولتميتر عبر الثنائي الحاجب. وكل صف تسجله يُوسم بالانحياز الذي أُخذ فيه، أمامي أو عكسي، ويعمل الاستخراج على صفوفك الأمامية وحدها لأن الركبة والمقاومة الديناميكية خاصيتان للاتجاه الأمامي، بينما تثبت صفوفك العكسية الحجب نفسه.",
         steps:[
           "لاحظ المعطيات المعلنة أعلى المنصة: مقاومة الحماية 47 أوم، وحد التيار 40 مللي أمبير، وأن جهد الركبة والمقاومة الديناميكية مخفيان حتى الاستخراج.",
           "ابدأ بالمصدر عند صفر وارفعه بخطوات دقيقة (0.05 فولت) في المنطقة تحت الركبة، وسجّل صفًا عند كل خطوة: اقرأ جهد الثنائي على الفولتميتر والتيار على عداد المللي أمبير واكتبهما، واضغط تسجيل الصف.",
           "حين يبدأ التيار في الصعود حول الركبة أبقِ خطواتك دقيقة وسجّل نقاطًا متقاربة تصف الانعطاف نفسه.",
           "فوق الركبة وسّع خطواتك (0.15 إلى 0.3 فولت) وواصل التسجيل حتى يمتد الفرع الحاد امتدادًا واضحًا، من غير تجاوز حد التيار المعلن أبدًا.",
-          "اجمع تسع نقاط على الأقل في المجموع، منها نقطتان على الأقل تحت الركبة بتيار لا يتجاوز 1 مللي أمبير، وأربع نقاط على الأقل في الفرع الحاد بتيار 5 مللي أمبير فأكثر يمتد مداها 15 مللي أمبير على الأقل، فهذا ما يفتح الاستخراج.",
+          "اجمع تسع نقاط أمامية على الأقل في المجموع، منها نقطتان على الأقل تحت الركبة بتيار لا يتجاوز 1 مللي أمبير، وأربع نقاط على الأقل في الفرع الحاد بتيار 5 مللي أمبير فأكثر يمتد مداها 25 مللي أمبير على الأقل، فهذا ما يفتح الاستخراج.",
+          "المس جسر مفتاح عكس القطبية في المشهد إلى الوضع العكسي، وارفع جهد المصدر إلى قيمة واضحة وسجّل صفًا عكسيًا: لاحظ أن التيار يبقى صفرًا عمليًا وأن جهد المصدر كله تقريبًا يظهر عبر الثنائي، ثم أعد المفتاح إلى الوضع الأمامي. الصفوف العكسية موسومة في الجدول ولا تدخل في الاستخراج.",
           "انزل إلى قسم الرسم والاستخراج: يرسم لك التيار مقابل جهد الثنائي من قراءاتك، ويرسم مماس الفرع الحاد من نقاطك.",
           "اقرأ جهد ركبتك من موضع قطع المماس لمحور الجهد وقارنه بجهد الركبة المقبول للسليكون ونسبة خطئك، واقرأ مقاومتك الديناميكية من ميل الفرع الحاد وقارنها بقيمة النموذج ونسبة خطئها.",
           "اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"A semiconductor diode is a junction that lets current pass easily in one direction and blocks it almost completely in the other. In the forward direction, hardly any current flows while the voltage across the diode is below the knee voltage, about 0.7 V for silicon, because the internal barrier of the junction has not yet been overcome. Once the voltage passes the knee, the barrier collapses and the current leaps upward with very small increases in voltage, so the characteristic of current against voltage draws a sharp knee: a nearly flat branch before it and a very steep branch after it. The steep branch itself is not perfectly vertical: its slope gives the dynamic resistance of the diode, the resistance the diode shows to small changes around its working point once it is conducting. And the knee voltage itself is not read from a single point but by the tangent method: a tangent is drawn to the steep branch of your own measured curve and extended until it meets the voltage axis, and the intercept is your estimate of the knee voltage. Both constants, the knee and the dynamic resistance, stay hidden from you until the extraction panel.",
-        moves:"The circuit: a variable supply whose setting is stated by its readout beside the slider (0 to 3 V in steps of 0.05 V), a stated protective resistor of 47 ohms in series limiting the current, and a silicon diode. The voltmeter is connected in parallel across the diode alone and reads its voltage Vd (smallest division 0.5 V, estimated to the nearest 0.1 V), and the ammeter is in series but on the stated milliampere range of this bench: its scale runs from 0 to 50 mA, its smallest division is 1 mA, and estimating the fraction of a division gives you the reading to the nearest 0.2 mA, so always write the current in milliamperes. The stated current limit of this circuit is 40 mA; never exceed it: the protective resistor and the maximum supply voltage keep your current below it in every session, but always watch the needle and do not leave the supply at its maximum without need. Your voltage steps must be fine below and around the knee, because the characteristic turns there within a narrow range, and wider above it, where the steep branch straightens. One important extraction note: the coarse divisions of the voltmeter alone cannot locate the knee precisely, so the extraction draws the tangent from your steep points using, for each point, the diode voltage computed from the stated supply setting and your own current reading by the circuit law Vd equals Vs minus I times R, while the plotted curve itself is your typed readings from the two meters, exactly as you recorded them.",
+        moves:"The circuit: a variable supply whose setting is stated by its readout beside the slider (0 to 3 V in steps of 0.05 V), a stated protective resistor of 47 ohms in series limiting the current, and a silicon diode. The voltmeter is connected in parallel across the diode alone and reads its voltage Vd, and the voltmeter here is on its finest 3 V range, the one suited to diode voltages (smallest division 0.1 V, estimated to the nearest 0.02 V), and the ammeter is in series but on the stated milliampere range of this bench: its scale runs from 0 to 50 mA, its smallest division is 1 mA, and estimating the fraction of a division gives you the reading to the nearest 0.2 mA, so always write the current in milliamperes. The stated current limit of this circuit is 40 mA; never exceed it: the protective resistor and the maximum supply voltage keep your current below it in every session, but always watch the needle and do not leave the supply at its maximum without need. Your voltage steps must be fine below and around the knee, because the characteristic turns there within a narrow range, and wider above it, where the steep branch straightens. One important extraction note: the voltmeter reading alone cannot locate the knee precisely, so the extraction draws the tangent from your steep points using, for each point, the diode voltage computed from the stated supply setting and your own current reading by the circuit law Vd equals Vs minus I times R, while the plotted curve itself is your typed readings from the two meters, exactly as you recorded them. The circuit also carries a polarity reversing switch with two labelled positions, Forward and Reverse: tap the switch bridge in the scene and the polarity of the supply at the diode is swapped and its band flips in the scene, so the diode becomes reverse biased: the milliampere meter reads practically zero however high you raise the supply, because the diode blocks the current, and nearly the whole supply voltage appears on the voltmeter across the blocking diode. Every row you record is tagged with the bias it was taken under, Forward or Reverse, and the extraction works on your forward rows alone, because the knee and the dynamic resistance are properties of the forward direction, while your reverse rows prove the blocking itself.",
         steps:[
           "Note the stated data above the bench: the protective resistor of 47 ohms, the current limit of 40 mA, and that the knee voltage and the dynamic resistance are hidden until the extraction.",
           "Start with the supply at zero and raise it in fine steps (0.05 V) in the region below the knee, recording a row at each step: read the diode voltage on the voltmeter and the current on the milliampere meter, type them in, and press Record row.",
           "When the current begins to rise around the knee, keep your steps fine and record close points that describe the turn itself.",
           "Above the knee, widen your steps (0.15 to 0.3 V) and keep recording until the steep branch extends clearly, never exceeding the stated current limit.",
-          "Collect at least nine points in total, including at least two points below the knee with a current of at most 1 mA, and at least four points on the steep branch with a current of 5 mA or more spanning at least 15 mA, because that is what unlocks the extraction.",
+          "Collect at least nine forward points in total, including at least two points below the knee with a current of at most 1 mA, and at least four points on the steep branch with a current of 5 mA or more spanning at least 25 mA, because that is what unlocks the extraction.",
+          "Tap the bridge of the polarity reversing switch in the scene to the Reverse position, raise the supply to a clear value and record a reverse row: note that the current stays practically zero and that nearly the whole supply voltage appears across the diode, then return the switch to the Forward position. Reverse rows are tagged in the table and do not enter the extraction.",
           "Go down to the graph and extraction section: it plots the current against the diode voltage from your readings, and draws the tangent to the steep branch from your points.",
           "Read your knee voltage from where the tangent meets the voltage axis and compare it with the accepted silicon knee and your percentage error, and read your dynamic resistance from the slope of the steep branch and compare it with the value of the model and its percentage error.",
           "Press the finish button to save your result."
@@ -30774,6 +30847,13 @@ function paintMotData(session){
 const LAB_DIO={R:47,Ilim:40};
 function dioTrue(b){
   const Vs=b.Vs;
+  /* Reverse bias (the polarity reversing switch in the scene,
+     bench.pol): the diode blocks, only a 0.02 mA leakage
+     flows, which the milliampere meter displays as 0.0 mA at
+     its 0.2 mA granularity, and nearly the whole supply
+     voltage appears across the blocking diode, which is what
+     the voltmeter across it reads. */
+  if(b.pol<0){const ImA=0.02;return {Vd:Vs-ImA*LAB_DIO.R/1000,ImA:ImA};}
   if(Vs<=b.Vk){const ImA=0.05*Vs/b.Vk;return {Vd:Vs-ImA*LAB_DIO.R/1000,ImA:ImA};}
   const IA=(Vs-b.Vk)/(LAB_DIO.R+b.rd);
   return {Vd:b.Vk+IA*b.rd,ImA:IA*1000};
@@ -30805,21 +30885,118 @@ function dioGraphSVG(rows,fitInfo){
      <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("التيار I (مللي أمبير)","Current I (mA)")}</text>
    </svg></div>`;
 }
-function dioSceneSVG(){
-  return `<svg viewBox="0 0 360 178" role="img" aria-label="${T("دائرة الثنائي: مصدر متغير ومقاومة حماية وثنائي سليكون وفولتميتر عبر الثنائي وأميتر على التوالي","The diode circuit: a variable supply, a protective resistor, a silicon diode, a voltmeter across the diode and an ammeter in series")}">
-   <rect x="52" y="34" width="256" height="104" fill="none" stroke="var(--ink)" stroke-width="2"/>
-   ${elecBattery(52,86)}
-   ${elecZig(120,190,34)}
-   <text class="ins-num-sm" x="155" y="18" text-anchor="middle">R = ${LAB_DIO.R} Ω</text>
-   ${elecMeterCircle(255,34,"A")}
-   <line x1="308" y1="60" x2="308" y2="74" stroke="var(--ink)" stroke-width="2"/>
-   <polygon points="308,74 296,92 320,92" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
-   <line x1="292" y1="92" x2="324" y2="92" stroke="var(--ink)" stroke-width="3"/>
-   <line x1="308" y1="92" x2="308" y2="106" stroke="var(--ink)" stroke-width="2"/>
-   <text class="ins-num-sm" x="336" y="88" text-anchor="middle">Si</text>
-   ${elecMeterCircle(255,138,"V")}
-   <line x1="270" y1="60" x2="270" y2="122" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
-   <text class="ins-num-sm" x="180" y="162" text-anchor="middle">${T("الفولتميتر عبر الثنائي وحده","The voltmeter is across the diode alone")}</text>
+/* ============================================================
+   Exp 29 scene, PERFECTION PASS (2026-12-01): rebuilt in the
+   detailed kit style. A shaded DC supply cabinet with
+   terminal posts and a readout window stating its setting,
+   the protective resistor as a real component (a cylindrical
+   body with the colour bands of 47 ohm: yellow, violet,
+   black, gold), the silicon diode as a real component (a
+   dark epoxy body with leads and the silver cathode band,
+   which sits at the end the switch state dictates), an
+   ammeter circle in the series line, a voltmeter circle
+   across the diode alone, and the polarity reversing switch
+   on its plate with four contact posts and a rotating
+   bridge (id dioRev). bench.pol lives in the bench state
+   and survives repaints: flipping it swaps the supply
+   polarity at the diode, the cathode band and the A and K
+   labels swap ends, the terminal polarity marks at the
+   diode swap, the meters follow dioTrue in the new state,
+   and every recorded row is tagged with its bias. The
+   milliampere meter below the scene keeps its untouched
+   face and reading geometry, and the diode voltage is
+   read there on the kit ranged voltmeter's 3 V range.
+   ============================================================ */
+function dioSceneSVG(b){
+  const fwd=(b.pol||1)>0;
+  const post=(x,y)=>`<rect x="${x-5}" y="${y}" width="10" height="12" fill="url(#dioMetalG)" stroke="var(--ink)" stroke-width="1"/><circle cx="${x}" cy="${y-2}" r="5.5" fill="url(#dioMetalG)" stroke="var(--ink)" stroke-width="1.2"/>`;
+  const cpost=(x,y,on)=>`<circle cx="${x}" cy="${y}" r="6" fill="url(#dioBrassG)" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.2" style="fill:${on?"var(--teal)":"var(--ink)"}"/>`;
+  return `<svg viewBox="0 0 360 224" role="img" aria-label="${T("منصة الثنائي: مصدر تيار مستمر بعدّاد معلن وأعمدة توصيل، ومفتاح عكس قطبية بوضعين معلّمين، ومقاومة حماية 47 أوم بجسمها وحزم ألوانها، وثنائي سليكون بجسمه وحزمة الكاثود الفضية وأطرافه، وأميتر على التوالي وفولتميتر عبر الثنائي وحده","Diode bench: a DC supply with a stated readout and terminal posts, a polarity reversing switch with two labelled positions, a 47 ohm protective resistor with its body and colour bands, a silicon diode with its body, silver cathode band and leads, an ammeter in series and a voltmeter across the diode alone")}${fwd?T("، والمفتاح في الوضع الأمامي وحزمة الكاثود عند الطرف الأيمن للثنائي",", the switch in the Forward position and the cathode band at the right hand end of the diode"):T("، والمفتاح في الوضع العكسي وحزمة الكاثود عند الطرف الأيسر للثنائي",", the switch in the Reverse position and the cathode band at the left hand end of the diode")}">
+   <defs>
+    <linearGradient id="dioSupG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".20"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".10"/>
+    </linearGradient>
+    <linearGradient id="dioMetalG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+    <linearGradient id="dioBrassG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
+    </linearGradient>
+    <linearGradient id="dioResG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8cf9e"/><stop offset=".5" stop-color="#c9a86a"/><stop offset="1" stop-color="#a8843f"/>
+    </linearGradient>
+    <linearGradient id="dioBodyG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a6068"/><stop offset=".45" stop-color="#23272c"/><stop offset="1" stop-color="#101215"/>
+    </linearGradient>
+    <linearGradient id="dioBandG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f979e"/><stop offset=".5" stop-color="#eef2f5"/><stop offset="1" stop-color="#8f979e"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="180" cy="212" rx="170" ry="4" fill="#000" opacity=".10"/>
+   <path d="M36 118 V52 H118" fill="none" stroke="var(--red)" stroke-width="2.4"/>
+   <path d="M182 52 H222" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
+   <path d="M282 52 H322 V84" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
+   <path d="M322 116 V168 H214" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
+   <path d="M126 168 H86 V130" fill="none" stroke="var(--red)" stroke-width="2.4"/>
+   <line x1="230" y1="60" x2="243" y2="124" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
+   <line x1="274" y1="60" x2="261" y2="124" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
+   <rect class="pp-bench" x="4" y="210" width="352" height="7"/>
+   <rect class="pp-benchfront" x="4" y="217" width="352" height="7"/>
+   <rect class="pp-cab" x="10" y="126" width="96" height="82" rx="10"/>
+   <rect x="10" y="126" width="96" height="82" rx="10" fill="url(#dioSupG)"/>
+   <rect class="pp-shade" x="16" y="132" width="84" height="8" rx="4"/>
+   ${ppScrew(20,136)}${ppScrew(96,136)}${ppScrew(20,198)}${ppScrew(96,198)}
+   <text class="ins-num-sm" x="58" y="148" text-anchor="middle">DC SUPPLY</text>
+   <rect x="24" y="154" width="46" height="15" rx="3" fill="#0b1a21"/>
+   <text class="ins-num-sm" x="47" y="165" text-anchor="middle" style="fill:#9fe8d8">${b.Vs.toFixed(2)} V</text>
+   <circle cx="86" cy="162" r="5" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="58" y="186" text-anchor="middle">${T("مصدر تيار مستمر","DC power supply")}</text>
+   <text class="ins-num-sm" x="58" y="200" text-anchor="middle">${T("إلى مفتاح العكس","To the reversing switch")}</text>
+   ${post(36,118)}
+   <circle cx="36" cy="116" r="5.5" fill="#c0392b" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num" x="36" y="102" text-anchor="middle">+</text>
+   ${post(86,118)}
+   <text class="ins-num" x="86" y="102" text-anchor="middle">−</text>
+   <line x1="118" y1="52" x2="128" y2="52" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="172" y1="52" x2="182" y2="52" stroke="var(--ink)" stroke-width="2.4"/>
+   <rect x="128" y="43" width="44" height="18" rx="8" fill="url(#dioResG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="139" y="43" width="5" height="18" fill="#e8c832"/>
+   <rect x="147" y="43" width="5" height="18" fill="#7a4fa3"/>
+   <rect x="155" y="43" width="5" height="18" fill="#2b2b2b"/>
+   <rect x="165" y="43" width="3.5" height="18" fill="#c9a227"/>
+   <text class="ins-num-sm" x="150" y="34" text-anchor="middle">R = ${LAB_DIO.R} Ω</text>
+   <line x1="222" y1="52" x2="228" y2="52" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="276" y1="52" x2="282" y2="52" stroke="var(--ink)" stroke-width="2.4"/>
+   <rect x="228" y="42" width="48" height="20" rx="9" fill="url(#dioBodyG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="232" y="45" width="40" height="5" rx="2.5" fill="#ffffff" opacity=".16"/>
+   ${fwd?`<rect x="266" y="42" width="7" height="20" fill="url(#dioBandG)" stroke="var(--ink)" stroke-width=".8"/>`:`<rect x="231" y="42" width="7" height="20" fill="url(#dioBandG)" stroke="var(--ink)" stroke-width=".8"/>`}
+   <text class="ins-num-sm" x="252" y="34" text-anchor="middle">Si</text>
+   <text class="ins-num-sm" x="218" y="56" text-anchor="middle">${fwd?"A":"K"}</text>
+   <text class="ins-num-sm" x="288" y="56" text-anchor="middle">${fwd?"K":"A"}</text>
+   <text class="ins-num-sm" x="252" y="76" text-anchor="middle">${T("الثنائي السليكوني","Silicon diode")}</text>
+   <circle class="ins-face" cx="322" cy="100" r="16"/>
+   <text class="ins-num" x="322" y="104" text-anchor="middle" style="font-size:13px">A</text>
+   <circle class="ins-face" cx="252" cy="140" r="15"/>
+   <text class="ins-num" x="252" y="144" text-anchor="middle" style="font-size:13px">V</text>
+   <rect class="ins-plate" x="122" y="132" width="96" height="76" rx="10"/>
+   <rect class="pp-shade" x="122" y="132" width="96" height="10" rx="5"/>
+   <text class="ins-num-sm" x="170" y="147" text-anchor="middle">${T("مفتاح عكس القطبية","Reversing switch")}</text>
+   ${cpost(142,166,fwd)}${cpost(198,166,!fwd)}
+   ${cpost(142,188,!fwd)}${cpost(198,188,fwd)}
+   <g id="dioRev" role="button" aria-label="${T("مفتاح عكس القطبية: المس الجسر لعكس قطبية المصدر على الثنائي","Polarity reversing switch: tap the bridge to reverse the polarity of the supply at the diode")}" style="cursor:pointer">
+    <circle cx="170" cy="177" r="26" fill="#ffffff" opacity="0"/>
+    <g transform="rotate(${fwd?-26:26} 170 177)">
+     <rect x="149" y="172" width="56" height="10" rx="5" fill="url(#dioBrassG)" stroke="var(--ink)" stroke-width="1.2"/>
+     <circle cx="201" cy="177" r="5.5" class="ins-metal"/>
+    </g>
+    <g transform="rotate(${fwd?154:-154} 170 177)">
+     <rect x="149" y="172" width="56" height="10" rx="5" fill="url(#dioBrassG)" stroke="var(--ink)" stroke-width="1.2"/>
+     <circle cx="201" cy="177" r="5.5" class="ins-metal"/>
+    </g>
+    <circle class="ins-hub" cx="170" cy="177" r="7"/>
+   </g>
+   <text class="ins-num-sm" x="146" y="203" text-anchor="middle" style="font-weight:${fwd?700:400};fill:${fwd?"var(--teal)":"var(--muted)"}">${T("أمامي","Forward")}</text>
+   <text class="ins-num-sm" x="196" y="203" text-anchor="middle" style="font-weight:${fwd?400:700};fill:${fwd?"var(--muted)":"var(--teal)"}">${T("عكسي","Reverse")}</text>
   </svg>`;
 }
 function buildDioBench(session){
@@ -30833,6 +31010,7 @@ function buildDioBench(session){
    </div>
    <p class="small" style="margin:0 0 8px">${T("ثنائي سليكون على التوالي مع مقاومة حماية معلنة ","A silicon diode in series with a stated protective resistor of ")}<b dir="ltr">R = ${LAB_DIO.R} Ω</b>${T(". حد التيار المعلن لهذه الدائرة ",". The stated current limit of this circuit is ")}<b dir="ltr">${LAB_DIO.Ilim} mA</b>${T(": لا تتجاوزه أبدًا. الأميتر هنا على مدى المللي أمبير المعلن (0 إلى 50 مللي أمبير، أصغر قسم 1 مللي أمبير، والتقدير لأقرب 0.2 مللي أمبير).",": never exceed it. The ammeter here is on its stated milliampere range (0 to 50 mA, smallest division 1 mA, estimated to the nearest 0.2 mA).")}</p>
    <div class="lab-scene" id="dioScene" dir="ltr"></div>
+   <p class="small" id="dioState" style="margin:0 0 10px"></p>
    <label class="fldlbl" for="dioCtl">${T("جهد المصدر من عدّاده المعلن Vs","Supply voltage from its stated readout Vs")}: <b id="dioVsV" dir="ltr"></b></label>
    <input type="range" id="dioCtl" min="0" max="3" step="0.05" value="${b.Vs}">
    <div class="lab-duo">
@@ -30850,32 +31028,70 @@ function buildDioBench(session){
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#dioHint");
-  const sc=q("#dioScene");if(sc)sc.innerHTML=dioSceneSVG();
+  if(b.pol===undefined)b.pol=1;
+  const paintScene=()=>{
+    const scEl=q("#dioScene");if(!scEl)return;
+    scEl.innerHTML=dioSceneSVG(b);
+    /* Polarity reversing switch: the state lives on the bench
+       object and survives repaints; the handler is rebound on
+       the fresh scene node at every paint, exactly like the
+       Exp 20 reversing switch. Flipping it swaps the supply
+       polarity at the diode: the cathode band and the A and K
+       labels swap ends in the scene, and both meters follow
+       dioTrue in the new state. */
+    const rv=scEl.querySelector("#dioRev");
+    if(rv)rv.onclick=()=>{
+      b.pol=b.pol<0?1:-1;
+      paintScene();paintMeters();
+      hint.textContent=b.pol<0
+        ?T("المفتاح في الوضع العكسي: انعكس قطبا المصدر على الثنائي وانقلبت حزمته، فالثنائي منحاز عكسيًا ويحجب التيار: عداد المللي أمبير عند الصفر عمليًا والفولتميتر يقرأ جهد المصدر كله تقريبًا عبر الثنائي الحاجب. سجّل صفوفك الآن وستُوسم بالعكسي.","The switch is in the Reverse position: the polarity of the supply at the diode is swapped and its band has flipped, so the diode is reverse biased and blocks the current: the milliampere meter sits at practically zero and the voltmeter reads nearly the whole supply voltage across the blocking diode. Record your rows now and they will be tagged Reverse.")
+        :T("المفتاح في الوضع الأمامي: قطبا المصدر على الثنائي باتجاههما الأصلي وحزمة الكاثود عند طرفه الأيمن، والثنائي منحاز أماميًا. سجّل صفوفك الآن وستُوسم بالأمامي.","The switch is in the Forward position: the polarity of the supply at the diode is in its original direction, the cathode band is at its right hand end, and the diode is forward biased. Record your rows now and they will be tagged Forward.");
+    };
+    const st=q("#dioState");
+    if(st)st.innerHTML=(b.pol<0
+      ?T("مفتاح عكس القطبية: ","Polarity reversing switch: ")+"<b>"+T("عكسي","Reverse")+"</b>"+T(" · قطبا المصدر على الثنائي معكوسان وحزمة الكاثود عند طرفه الأيسر، والثنائي يحجب التيار. المس جسر المفتاح في المشهد للرجوع إلى الأمامي."," · the polarity of the supply at the diode is swapped, the cathode band is at its left hand end, and the diode blocks the current. Tap the switch bridge in the scene to return to Forward.")
+      :T("مفتاح عكس القطبية: ","Polarity reversing switch: ")+"<b>"+T("أمامي","Forward")+"</b>"+T(" · قطبا المصدر على الثنائي باتجاههما الأصلي وحزمة الكاثود عند طرفه الأيمن. المس جسر المفتاح في المشهد لعكس القطبية وجعل الثنائي منحازًا عكسيًا."," · the polarity of the supply at the diode is in its original direction and the cathode band is at its right hand end. Tap the switch bridge in the scene to reverse the polarity and make the diode reverse biased."));
+  };
   const paintMeters=()=>{
     const vm=q("#dioVm"),am=q("#dioAm"),vv=q("#dioVsV");if(!vm||!am||!vv)return;
     const tr=dioTrue(b);
     vv.textContent=b.Vs.toFixed(2)+" V";
-    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(elecRoundV(tr.Vd));
+    /* Bench-local range choice: the diode voltage is read on
+       the kit ranged voltmeter's finest range, 3 V full scale
+       (smallest division 0.1 V, estimated to the nearest
+       0.02 V), the range suited to a 0 to 2 V diode voltage.
+       The shared instrument itself is untouched. */
+    vm.innerHTML=LAB_INSTRUMENTS.voltmeterR(tr.Vd,3);
     am.innerHTML=LAB_INSTRUMENTS.ammeterMA(tr.ImA);
   };
-  paintMeters();paintDioData(session);
+  paintScene();paintMeters();paintDioData(session);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   const ctl=q("#dioCtl");
-  ctl.addEventListener("input",()=>{b.Vs=+ctl.value;paintMeters();});
+  ctl.addEventListener("input",()=>{b.Vs=+ctl.value;paintScene();paintMeters();});
   q("#dioRecord").onclick=()=>{
     const tr=dioTrue(b);
     if(tr.ImA>LAB_DIO.Ilim){hint.textContent=T("التيار عند هذا الجهد يتجاوز حد التيار المعلن 40 مللي أمبير: اخفض جهد المصدر قبل التسجيل.","The current at this voltage exceeds the stated current limit of 40 mA: lower the supply voltage before recording.");return;}
-    const Vd=parseReading(q("#dioInV").value),I=parseReading(q("#dioInI").value);
-    if(isNaN(Vd)||Vd<0){hint.textContent=T("اكتب قراءة جهد الثنائي من الفولتميتر أولًا.","Type the diode voltage reading from the voltmeter first.");return;}
-    if(isNaN(I)||I<0){hint.textContent=T("اكتب قراءة التيار من عداد المللي أمبير، بالمللي أمبير.","Type the current reading from the milliampere meter, in milliamperes.");return;}
-    if(I>50){hint.textContent=T("قراءة أكبر من مدى عداد المللي أمبير: راجع موضع الإبرة ووحدة القراءة.","A reading larger than the range of the milliampere meter: check the needle position and the unit of the reading.");return;}
-    const row={Vs:b.Vs,Vd:Vd,I:I};
-    const ix=session.rows.findIndex(r=>r.Vs===row.Vs);
+    const VdRaw=parseReading(q("#dioInV").value),IRaw=parseReading(q("#dioInI").value);
+    if(isNaN(VdRaw)||VdRaw<0){hint.textContent=T("اكتب قراءة جهد الثنائي من الفولتميتر أولًا.","Type the diode voltage reading from the voltmeter first.");return;}
+    if(isNaN(IRaw)||IRaw<0){hint.textContent=T("اكتب قراءة التيار من عداد المللي أمبير، بالمللي أمبير.","Type the current reading from the milliampere meter, in milliamperes.");return;}
+    if(IRaw>50){hint.textContent=T("قراءة أكبر من مدى عداد المللي أمبير: راجع موضع الإبرة ووحدة القراءة.","A reading larger than the range of the milliampere meter: check the needle position and the unit of the reading.");return;}
+    /* Displayed-versus-used, single source: the typed readings
+       are rounded AT RECORD TIME to the granularity of the
+       instrument each came from (the voltmeter, on its 3 V
+       range, to its 0.02 V estimation, the milliampere meter
+       to its 0.2 mA estimation), so the number stored, the
+       number the table
+       and graph display and the number the extraction scores
+       are one and the same number. The row is tagged with the
+       bias of the reversing switch it was measured under. */
+    const Vd=Math.round(VdRaw*50)/50,I=Math.round(IRaw*5)/5;
+    const row={Vs:b.Vs,Vd:Vd,I:I,pol:b.pol<0?"R":"F"};
+    const ix=session.rows.findIndex(r=>r.Vs===row.Vs&&(r.pol||"F")===row.pol);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    session.rows.sort((a,c)=>a.Vs-c.Vs);
+    session.rows.sort((a,c)=>a.Vs-c.Vs||((a.pol||"F")<(c.pol||"F")?-1:1));
     ["#dioInV","#dioInI"].forEach(s=>{const el=q(s);if(el)el.value="";});
     paintDioData(session);
-    hint.textContent=T("سُجّل الصف في الجدول. غيّر جهد المصدر بخطوة جديدة وسجّل النقطة التالية.","Row recorded in the table. Change the supply voltage by a new step and record the next point.");
+    hint.textContent=T("سُجّل الصف في الجدول موسومًا بانحيازه الحالي. غيّر جهد المصدر بخطوة جديدة وسجّل النقطة التالية.","Row recorded in the table, tagged with its current bias. Change the supply voltage by a new step and record the next point.");
   };
 }
 function paintDioData(session){
@@ -30883,22 +31099,24 @@ function paintDioData(session){
   const wrap=stage.querySelector("#dioData");if(!wrap)return;
   const b=session.bench,rows=session.rows;
   if(!rows.length){wrap.innerHTML="";return;}
-  const head=`<th>${T("جهد المصدر Vs (فولت)","Supply Vs (V)")}</th><th>${T("جهد الثنائي Vd (فولت)","Diode voltage Vd (V)")}</th><th>${T("التيار I (مللي أمبير)","Current I (mA)")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.Vs).toFixed(2)}</td><td dir="ltr">${(+r.Vd).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  const head=`<th>${T("جهد المصدر Vs (فولت)","Supply Vs (V)")}</th><th>${T("جهد الثنائي Vd (فولت)","Diode voltage Vd (V)")}</th><th>${T("التيار I (مللي أمبير)","Current I (mA)")}</th><th>${T("الانحياز","Bias")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.Vs).toFixed(2)}</td><td dir="ltr">${(+r.Vd).toFixed(2)}</td><td dir="ltr">${(+r.I).toFixed(1)}</td><td>${r.pol==="R"?T("عكسي","Reverse"):T("أمامي","Forward")}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
   let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <p class="small" style="margin:4px 0 0">${T("كل صف موسوم بالانحياز الذي أُخذ فيه، والرسم والاستخراج يعملان على صفوفك الأمامية وحدها، كما في الطريقة المعلنة، بينما تثبت صفوفك العكسية حجب الثنائي للتيار.","Each row is tagged with the bias it was taken under, and the graph and extraction work on your forward rows alone, exactly as in the stated method, while your reverse rows prove the diode's blocking of the current.")}</p>
    <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
-  const below=rows.filter(r=>r.I<=1).length;
-  const steep=rows.filter(r=>r.I>=5);
+  const fwdRows=rows.filter(r=>(r.pol||"F")==="F");
+  const below=fwdRows.filter(r=>r.I<=1).length;
+  const steep=fwdRows.filter(r=>r.I>=5);
   const span=steep.length?Math.max.apply(null,steep.map(r=>r.I))-Math.min.apply(null,steep.map(r=>r.I)):0;
-  const unlocked=rows.length>=9&&below>=2&&steep.length>=4&&span>=15;
+  const unlocked=fwdRows.length>=9&&below>=2&&steep.length>=4&&span>=25;
   if(!unlocked){
     const miss=[];
-    if(rows.length<9)miss.push(T("نقاط في المجموع: "+AR(rows.length)+" من "+AR(9),"points in total: "+rows.length+" of 9"));
+    if(fwdRows.length<9)miss.push(T("نقاط أمامية في المجموع: "+AR(fwdRows.length)+" من "+AR(9),"forward points in total: "+fwdRows.length+" of 9"));
     if(below<2)miss.push(T("نقاط تحت الركبة (تيار حتى 1 مللي أمبير): "+AR(below)+" من "+AR(2),"points below the knee (current up to 1 mA): "+below+" of 2"));
     if(steep.length<4)miss.push(T("نقاط في الفرع الحاد (5 مللي أمبير فأكثر): "+AR(steep.length)+" من "+AR(4),"points on the steep branch (5 mA or more): "+steep.length+" of 4"));
-    if(span<15)miss.push(T("مدى تيار الفرع الحاد: "+AR(Math.round(span))+" من "+AR(15)+" مللي أمبير","steep branch current span: "+Math.round(span)+" of 15 mA"));
-    html+=dioGraphSVG(rows,null);
+    if(span<25)miss.push(T("مدى تيار الفرع الحاد: "+AR(Math.round(span))+" من "+AR(25)+" مللي أمبير: وسّع الفرع الحاد بجهود أعلى حتى يمتد مدى تياره، فالمماس المرسوم على مدى قصير لا يثبت موضع الركبة ولا الميل بدقة كافية","steep branch current span: "+Math.round(span)+" of 25 mA: extend the steep branch with higher voltages until its current span widens, because a tangent drawn over a short span cannot fix the knee position or the slope accurately enough"));
+    html+=dioGraphSVG(fwdRows,null);
     html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل شروط المنحنى. الناقص الآن: ","The extraction unlocks when the conditions of the curve are complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
     wrap.innerHTML=html;
   }else{
@@ -30911,7 +31129,7 @@ function paintDioData(session){
       const knee=fit.inter,rdEst=fit.slope*1000;
       const kneeErr=Math.abs(knee-b.Vk)/b.Vk*100,rdErr=Math.abs(rdEst-b.rd)/b.rd*100;
       const score=Math.max(0,Math.min(100,Math.round(100-(kneeErr+rdErr)/2)));
-      html+=dioGraphSVG(rows,{knee:knee,rd:rdEst});
+      html+=dioGraphSVG(fwdRows,{knee:knee,rd:rdEst});
       html+=`
    <p class="small" style="margin:8px 0 0">${T("المماس الأخضر مرسوم على الفرع الحاد من نقاطك: لكل نقطة حادة حُسب جهد الثنائي من جهد المصدر المعلن وقراءتك أنت للتيار (Vd يساوي Vs ناقص I في R)، وقطع المماس لمحور الجهد عند نقطة التيار صفر هو جهد ركبتك.","The teal tangent is drawn on the steep branch from your points: for each steep point the diode voltage was computed from the stated supply setting and your own current reading (Vd equals Vs minus I times R), and where the tangent meets the voltage axis, at zero current, is your knee voltage.")}</p>
    <div class="lab-extract">
@@ -30928,9 +31146,10 @@ function paintDioData(session){
       if(fb)fb.onclick=()=>{
         if(session.finished)return;
         session.finished=true;fb.disabled=true;
+        const revN=rows.length-fwdRows.length;
         const explain=T(
-          "رسمت خاصية الثنائي نقطة بعد نقطة من قراءاتك أنت: خطوات دقيقة تحت الركبة وحولها وأوسع فوقها، بجهد الثنائي من الفولتميتر والتيار من عداد المللي أمبير. ورسم الاستخراج مماس الفرع الحاد من نقاطك فالتقى بمحور الجهد عند "+knee.toFixed(2)+" فولت، وهو جهد ركبتك، مقابل جهد الركبة المقبول للسليكون "+b.Vk.toFixed(2)+" فولت، أي بنسبة خطأ "+kneeErr.toFixed(1)+"٪. ومن ميل الفرع الحاد نفسه جاءت مقاومتك الديناميكية "+rdEst.toFixed(1)+" أوم، مقابل قيمة النموذج "+b.rd.toFixed(0)+" أوم، بنسبة خطأ "+rdErr.toFixed(1)+"٪. الدرس العملي: تحت الركبة يكاد التيار ينعدم مهما رفعت الجهد، وفوقها تتحول زيادات جهد ضئيلة إلى قفزات تيار كبيرة، ولهذا لا يعمل الثنائي أبدًا من غير مقاومة حماية على التوالي تحدّ التيار.",
-          "You drew the characteristic of the diode point by point from your own readings: fine steps below and around the knee and wider steps above it, with the diode voltage from the voltmeter and the current from the milliampere meter. The extraction drew the tangent to the steep branch from your points and it met the voltage axis at "+knee.toFixed(2)+" V, which is your knee voltage, against the accepted silicon knee of "+b.Vk.toFixed(2)+" V, a percentage error of "+kneeErr.toFixed(1)+"%. And from the slope of that same steep branch came your dynamic resistance of "+rdEst.toFixed(1)+" ohms, against the value of the model of "+b.rd.toFixed(0)+" ohms, a percentage error of "+rdErr.toFixed(1)+"%. The practical lesson: below the knee the current is almost zero however much you raise the voltage, and above it, tiny increases in voltage turn into large leaps of current, which is why a diode is never operated without a protective resistor in series to limit the current.");
+          "رسمت خاصية الثنائي نقطة بعد نقطة من قراءاتك أنت: خطوات دقيقة تحت الركبة وحولها وأوسع فوقها، بجهد الثنائي من الفولتميتر والتيار من عداد المللي أمبير. ورسم الاستخراج مماس الفرع الحاد من نقاطك فالتقى بمحور الجهد عند "+knee.toFixed(2)+" فولت، وهو جهد ركبتك، مقابل جهد الركبة المقبول للسليكون "+b.Vk.toFixed(2)+" فولت، أي بنسبة خطأ "+kneeErr.toFixed(1)+"٪. ومن ميل الفرع الحاد نفسه جاءت مقاومتك الديناميكية "+rdEst.toFixed(1)+" أوم، مقابل قيمة النموذج "+b.rd.toFixed(0)+" أوم، بنسبة خطأ "+rdErr.toFixed(1)+"٪. الدرس العملي: تحت الركبة يكاد التيار ينعدم مهما رفعت الجهد، وفوقها تتحول زيادات جهد ضئيلة إلى قفزات تيار كبيرة، ولهذا لا يعمل الثنائي أبدًا من غير مقاومة حماية على التوالي تحدّ التيار."+(revN>0?" وصفوفك العكسية "+AR(revN)+" أثبتت الاتجاه الآخر من الخاصية: بالمفتاح في الوضع العكسي بقي التيار صفرًا عمليًا وظهر جهد المصدر كله تقريبًا عبر الثنائي، فالثنائي باب باتجاه واحد فعلًا.":""),
+          "You drew the characteristic of the diode point by point from your own readings: fine steps below and around the knee and wider steps above it, with the diode voltage from the voltmeter and the current from the milliampere meter. The extraction drew the tangent to the steep branch from your points and it met the voltage axis at "+knee.toFixed(2)+" V, which is your knee voltage, against the accepted silicon knee of "+b.Vk.toFixed(2)+" V, a percentage error of "+kneeErr.toFixed(1)+"%. And from the slope of that same steep branch came your dynamic resistance of "+rdEst.toFixed(1)+" ohms, against the value of the model of "+b.rd.toFixed(0)+" ohms, a percentage error of "+rdErr.toFixed(1)+"%. The practical lesson: below the knee the current is almost zero however much you raise the voltage, and above it, tiny increases in voltage turn into large leaps of current, which is why a diode is never operated without a protective resistor in series to limit the current."+(revN>0?" And your "+revN+" reverse rows proved the other direction of the characteristic: with the switch in the Reverse position the current stayed practically zero and nearly the whole supply voltage appeared across the diode, so the diode really is a one way door.":""));
         completeExp(session.exp,score,explain);
       };
     }
