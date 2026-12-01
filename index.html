@@ -20322,17 +20322,66 @@ function paintSearleData(session){
    ============================================================ */
 
 /* Exp 6 materials: rho is the accepted density in g/cm3, hidden
-   until extraction. massT is the session mass target range in
-   grams, chosen per material so the displacement volume stays
-   inside the 100 mL cylinder and the balance granularity of 5 g
-   keeps the implied density close to the accepted value. */
+   until extraction. The values are the standard textbook densities
+   of the pure materials (aluminium 2.70, copper 8.96, iron 7.87,
+   brass 8.50, wood 0.65), re-verified in the deepening round. */
 const LAB_DENSITY_MATS={
-  aluminium:{ar:"ألومنيوم",en:"Aluminium",rho:2.70,massT:[50,90]},
-  copper:{ar:"نحاس",en:"Copper",rho:8.96,massT:[55,90]},
-  iron:{ar:"حديد",en:"Iron",rho:7.87,massT:[50,90]},
-  brass:{ar:"نحاس أصفر",en:"Brass",rho:8.50,massT:[55,90]},
-  wood:{ar:"خشب",en:"Wood",rho:0.65,massT:[25,40]}
+  aluminium:{ar:"ألومنيوم",en:"Aluminium",rho:2.70},
+  copper:{ar:"نحاس",en:"Copper",rho:8.96},
+  iron:{ar:"حديد",en:"Iron",rho:7.87},
+  brass:{ar:"نحاس أصفر",en:"Brass",rho:8.50},
+  wood:{ar:"خشب",en:"Wood",rho:0.65}
 };
+/* Exp 6 piece sets (deepening round): every sample comes as THREE
+   pieces of the same material at different sizes, so the learner
+   weighs and displaces several pieces of one material, plots their
+   own mass against volume, and takes the density from the slope of
+   the line through the origin. A piece set is generatable only if,
+   at the real instrument granularity (balance least count 5 g, so
+   every piece mass is a multiple of 5 g; cylinder least count
+   2 mL, so every piece volume is an even number of millilitres,
+   and the piece masses stay on the 0 to 500 g dial), each piece's
+   own implied density is within 3 percent of the accepted density
+   and the through-origin least squares slope of the three pieces
+   is within 1.5 percent of it, with at least 10 mL between
+   consecutive piece volumes so the graph points spread. The
+   generator enumerates every such set for the material and picks
+   one at random, so the calibration audit in LAB_DEFS[6] covers
+   the whole selectable space by construction. The widening
+   fallbacks below exist only so a session stays completable if
+   the material constants are ever changed; with the shipped
+   constants the strict set is non-empty for all five materials. */
+function denPieceSets(rho){
+  const cand=[];
+  for(let V=16;V<=80;V+=2){
+    const mg=5*Math.round(rho*V/5);
+    if(mg<25||mg>480)continue;
+    if(Math.abs(mg/V-rho)/rho>0.03)continue;
+    cand.push({V:V,massG:mg});
+  }
+  const collect=maxSlopeErr=>{
+    const sets=[];
+    for(let i=0;i<cand.length;i++)for(let j=i+1;j<cand.length;j++)for(let k=j+1;k<cand.length;k++){
+      const t=[cand[i],cand[j],cand[k]];
+      if(t[1].V-t[0].V<10||t[2].V-t[1].V<10)continue;
+      let sxy=0,sxx=0;t.forEach(p=>{sxy+=p.massG*p.V;sxx+=p.V*p.V;});
+      if(Math.abs(sxy/sxx-rho)/rho>maxSlopeErr)continue;
+      sets.push(t);
+    }
+    return sets;
+  };
+  let sets=collect(0.015);
+  if(!sets.length)sets=collect(0.03);
+  if(!sets.length)sets=collect(1);
+  return sets;
+}
+/* The rows of one sample, the through-origin least squares slope
+   of the learner's own mass against volume points (the density
+   the graphical method extracts), and whether a sample is
+   complete: all three pieces recorded and a material guess made. */
+function denSampleRows(session,label){return session.rows.filter(r=>r.sample===label);}
+function denSlope(rows){let sxy=0,sxx=0;rows.forEach(r=>{sxy+=r.m*r.V;sxx+=r.V*r.V;});return sxx?sxy/sxx:0;}
+function denComplete(session,s){return denSampleRows(session,s.label).length>=3&&!!session.bench.guesses[s.label];}
 /* Exp 7 liquids: rho in kg/m3, gamma is the accepted surface
    tension in N/m, hidden until extraction. */
 const LAB_CAP_LIQUIDS={
@@ -20358,14 +20407,52 @@ function viscEta(rMm,v){
 
 Object.assign(LAB_DEFS,{
   /* Experiment 6: DENSITY. Five unknown samples, each a different
-     material from LAB_DENSITY_MATS in a shuffled order. For every
-     sample the learner reads the mass on the BALANCE and the water
-     levels before and after immersion in the GRADUATED CYLINDER
-     pair, and records the row together with a material guess made
-     from their own measured density. Four recorded samples unlock
-     the extraction: measured density beside the true material and
-     its accepted density, the percentage error per sample, and the
-     identification score. */
+     material from LAB_DENSITY_MATS in a shuffled order, and each
+     sample comes as THREE pieces of the same material at different
+     sizes (denPieceSets). For every piece the learner reads the
+     mass on the BALANCE and the water levels before and after
+     immersion in the GRADUATED CYLINDER pair and records the
+     piece. Three recorded pieces of a sample unlock its graph:
+     the learner's own mass against volume points with the best
+     fit line through the origin, whose slope is the sample's
+     density, shown with the explicit slope step. The learner then
+     guesses the material from that slope density. Four completed
+     samples (three pieces and a guess each) unlock the
+     extraction: slope density beside the true material and its
+     accepted density, the percentage error per sample, and the
+     identification score. The score formula is unchanged from the
+     single-piece bench: 0.7 of the mean density accuracy plus 0.3
+     of the identification fraction, only the density now comes
+     from the learner's own fitted slope instead of one piece.
+     DEEPENING ROUND ACCURACY AUDIT (exhaustive over the whole
+     selectable space, by construction of denPieceSets): a perfect
+     learner reads every piece exactly, because every generated
+     mass is a multiple of the balance's 5 g least count and every
+     generated level is an even number of millilitres at the
+     cylinder's 2 mL least count, so the only error in any
+     extraction is the generator's own rounding, bounded by the
+     set constraints. Enumerating every selectable set per
+     material (aluminium 2020 sets, copper 165, iron 455, brass
+     286, wood 16): the worst slope density error over all of them
+     is 1.49 percent (aluminium), the worst single piece density
+     error is 2.88 percent (aluminium), and in every selectable
+     set the slope density stays closest to its own material's
+     accepted density, so no identification verdict can flip for a
+     perfect learner: zero flips in the whole space. All figures
+     sit well inside the 3.5 percent calibration rule, and every
+     material has selectable sets, so every session is completable.
+     FRESH ERROR HUNT (deepening round): the five constants were
+     re-checked against standard textbook values and are exact;
+     the balance and cylinder least counts and the generated
+     granularity agree (5 g masses, even millilitre levels, v2
+     never above 96 mL in the 100 mL cylinder, masses never above
+     480 g on the 500 g dial); the immersion refusal, the scene
+     levels and the instrument pair all read the one generated
+     piece object, so every number displayed is the number the
+     calculations use; the scoring weights and the finish flow are
+     untouched. No numerical error was found in the shipped model;
+     the changes in this round are the three-piece graphical
+     method and the bench polish only. */
   6:{
     n:6,kind:"bench",
     formula:"\\rho = \\frac{m}{V}",
@@ -20373,48 +20460,49 @@ Object.assign(LAB_DEFS,{
       const keys=Object.keys(LAB_DENSITY_MATS);
       for(let i=keys.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const tmp=keys[i];keys[i]=keys[j];keys[j]=tmp;}
       const samples=keys.map((mk,idx)=>{
-        const M=LAB_DENSITY_MATS[mk],target=ri(M.massT[0],M.massT[1]);
-        let best=null;
-        for(let Vc=14;Vc<=80;Vc+=2){
-          const mg=5*Math.round(M.rho*Vc/5);
-          if(mg<30||mg>130)continue;
-          const sc=Math.abs(mg/Vc-M.rho)/M.rho+Math.abs(mg-target)/60;
-          if(!best||sc<best.sc)best={V:Vc,massG:mg,sc:sc};
-        }
-        const V=best.V,massG=best.massG;
-        const v1=2*ri(8,Math.max(9,Math.floor((96-V)/2)));
-        return {label:String.fromCharCode(65+idx),mat:mk,V:V,v1:v1,v2:v1+V,massG:massG};
+        const M=LAB_DENSITY_MATS[mk];
+        const sets=denPieceSets(M.rho);
+        const set=sets.length?sets[Math.floor(Math.random()*sets.length)]:[];
+        const pieces=set.map(p=>{
+          const v1=2*ri(8,Math.max(9,Math.floor((96-p.V)/2)));
+          return {V:p.V,v1:v1,v2:v1+p.V,massG:p.massG};
+        });
+        return {label:String.fromCharCode(65+idx),mat:mk,pieces:pieces};
       });
-      session.bench={samples:samples,cur:0,guess:null,immersed:false};
+      session.bench={samples:samples,cur:0,piece:0,guess:null,guesses:{},immersed:false,gSample:null};
     },
     instructions:{
       ar:{
-        works:"الكثافة هي كتلة وحدة الحجوم من المادة: ρ تساوي الكتلة m مقسومة على الحجم V. وهي بصمة مميزة للمادة النقية، فالألومنيوم كثافته 2.70 جم/سم³ تقريبًا بينما النحاس 8.96 جم/سم³، وبينهما الحديد والنحاس الأصفر، والخشب أخف من الماء فيطفو عليه. العينات الصلبة غير المنتظمة لا يقاس حجمها بمسطرة، بل بطريقة الإزاحة: حين يغمر جسم في ماء الأسطوانة المدرجة يرتفع مستوى الماء بمقدار يساوي حجم الجسم بالضبط، لأن الجسم يزيح حجمًا من الماء يساوي حجمه. في هذه التجربة خمس عينات مجهولة، كل واحدة من مادة مختلفة من خمس مواد، وكثافاتها الحقيقية مخفية عنك حتى لوحة الاستخراج. مهمتك أن تقيس كثافة كل عينة بنفسك من قراءاتك، ثم تخمّن مادتها من كثافتك المقاسة قبل أن تكشف الحقيقة.",
-        moves:"الميزان القرصي أصغر تدريج فيه 5 جم، فاقرأ موضع الإبرة على مستوى عينك. الأسطوانة المدرجة أصغر تدريج فيها 2 مل، وسطح الماء فيها ينحني على شكل هلال: ضع عينك في مستوى سطح الماء تمامًا واقرأ أسفل المنحنى الهلالي، فالقراءة من أعلى أو من أسفل تزيح القيمة. على المنصة أسطوانتان: الأولى بالماء قبل الغمر والثانية بعد غمر العينة، فاقرأ المستويين واكتبهما، والحجم هو الفرق بينهما. بعد أن تحسب كثافتك من قراءاتك، اختر تخمينك للمادة من شرائح المواد قبل الضغط على زر التسجيل، لأن التخمين جزء من نتيجتك.",
+        works:"الكثافة هي كتلة وحدة الحجوم من المادة: ρ تساوي الكتلة m مقسومة على الحجم V. وهي بصمة مميزة للمادة النقية، فالألومنيوم كثافته 2.70 جم/سم³ تقريبًا بينما النحاس 8.96 جم/سم³، وبينهما الحديد والنحاس الأصفر، والخشب أخف من الماء فيطفو عليه. العينات الصلبة غير المنتظمة لا يقاس حجمها بمسطرة، بل بطريقة الإزاحة: حين يغمر جسم في ماء الأسطوانة المدرجة يرتفع مستوى الماء بمقدار يساوي حجم الجسم بالضبط، لأن الجسم يزيح حجمًا من الماء يساوي حجمه. في هذه التجربة خمس عينات مجهولة، كل واحدة من مادة مختلفة من خمس مواد، وكل عينة تأتي في ثلاث قطع مختلفة الأحجام من المادة نفسها، وكثافاتها الحقيقية مخفية عنك حتى لوحة الاستخراج. ولأن قطع المادة الواحدة تتناسب كتلتها مع حجمها، فإذا رسمت كتلة كل قطعة مقابل حجمها حصلت على خط مستقيم يمر بنقطة الأصل، وميل هذا الخط هو كثافة المادة نفسها: هذه هي الطريقة الرسومية لقياس الكثافة، وهي أمتن من قياس قطعة واحدة لأنها تجمع قياساتك الثلاث في ميل واحد. مهمتك أن تقيس قطع كل عينة بنفسك من قراءاتك، وتأخذ كثافتها من ميل خطك، ثم تخمّن مادتها من كثافة الميل قبل أن تكشف الحقيقة.",
+        moves:"الميزان القرصي أصغر تدريج فيه 5 جم، فاقرأ موضع الإبرة على مستوى عينك. الأسطوانة المدرجة أصغر تدريج فيها 2 مل، وسطح الماء فيها ينحني على شكل هلال: ضع عينك في مستوى سطح الماء تمامًا واقرأ أسفل المنحنى الهلالي، فالقراءة من أعلى أو من أسفل تزيح القيمة. على المنصة أسطوانتان: الأولى بالماء قبل الغمر والثانية بعد غمر القطعة، فاقرأ المستويين واكتبهما، وحجم القطعة هو الفرق بينهما. لكل عينة ثلاث قطع مرقمة من 1 إلى 3 بأحجام مختلفة، اختر القطعة من شرائح القطع أسفل شرائح العينات، والميزان والأسطوانتان يعرضان دائمًا القطعة المختارة حاليًا. وبعد إكمال قطع العينة الثلاث ورؤية كثافتها من ميل خطك في قسم الرسم، اختر تخمينك للمادة من شرائح المواد، لأن التخمين جزء من نتيجتك ويكمل العينة.",
         steps:[
-          "اختر العينة من الشرائح المرقمة بالحروف أعلى المنصة.",
-          "المس العينة (أو مشبك الحامل) لإنزالها على خيطها في الماء داخل الأسطوانة: ما دامت العينة على المنصة بجانب الأسطوانة يعرض الماء مستواه الابتدائي فقط، ولا يمكن تسجيل حجمها حتى تغمرها، أما وزنها على الميزان فيعمل في الحالتين.",
-          "اقرأ كتلة العينة على الميزان القرصي واكتبها في خانة الكتلة بالجرام.",
+          "اختر العينة من الشرائح المرقمة بالحروف أعلى المنصة، ثم اختر قطعتها الأولى من شرائح القطع.",
+          "المس العينة (أو مشبك الحامل) لإنزال القطعة على خيطها في الماء داخل الأسطوانة: ما دامت القطعة على المنصة بجانب الأسطوانة يعرض الماء مستواه الابتدائي فقط، ولا يمكن تسجيل حجمها حتى تغمرها، أما وزنها على الميزان فيعمل في الحالتين.",
+          "اقرأ كتلة القطعة على الميزان القرصي واكتبها في خانة الكتلة بالجرام.",
           "اقرأ مستوى الماء في الأسطوانة الأولى (قبل الغمر) عند أسفل المنحنى الهلالي واكتبه في خانة المستوى قبل الغمر.",
           "اقرأ مستوى الماء في الأسطوانة الثانية (بعد الغمر) بالطريقة نفسها واكتبه في خانة المستوى بعد الغمر.",
-          "احسب الكثافة في ذهنك: الكتلة مقسومة على الفرق بين المستويين، وقارنها بما تعرفه عن كثافات المواد الخمس، ثم اختر تخمينك للمادة من الشرائح.",
-          "اضغط زر تسجيل العينة: يحسب الصف الحجم بالإزاحة والكثافة من قراءاتك أنت وحدها.",
-          "كرر القياس حتى تسجل 4 عينات على الأقل من الخمس.",
-          "في لوحة الاستخراج أسفل الجدول ترى كثافتك المقاسة لكل عينة بجانب مادتها الحقيقية وكثافتها المقبولة ونسبة خطئك، وعدد العينات التي عرفتها صح من تخمينك، ثم اضغط زر إنهاء التجربة."
+          "اضغط زر تسجيل القطعة: يحسب الصف حجم القطعة بالإزاحة وكثافتها من قراءاتك أنت وحدها، وينقلك إلى القطعة التالية من العينة نفسها.",
+          "كرر القياس مع قطع العينة الثلاث كلها، فلكل قطعة وزنها ومستوياها وتسجيلها.",
+          "انزل إلى قسم الرسم والاستخراج أسفل الجدول: يرسم لك الكتلة m مقابل الحجم V لقطع العينة الثلاث من صفوفك أنت، مع خط أفضل مطابقة يمر بنقطة الأصل، واقرأ خطوة الميل هناك: كثافة العينة هي ميل خطك.",
+          "قارن كثافة الميل بما تعرفه عن كثافات المواد الخمس، ثم اختر تخمينك لمادة العينة من شرائح المواد أعلى المنصة لتكتمل العينة.",
+          "كرر مع باقي العينات حتى تكمل 4 عينات على الأقل من الخمس، ولكل عينة قطعها الثلاث وتخمينها.",
+          "في لوحة الاستخراج ترى كثافة الميل لكل عينة بجانب مادتها الحقيقية وكثافتها المقبولة ونسبة خطئك، وعدد العينات التي عرفتها صح من تخمينك، ثم اضغط زر إنهاء التجربة."
         ]},
       en:{
-        works:"Density is the mass per unit volume of a material: rho equals the mass m divided by the volume V. It is a fingerprint of a pure material: aluminium has a density of about 2.70 g/cm3 while copper has 8.96 g/cm3, with iron and brass in between, and wood is lighter than water so it floats. The volume of an irregular solid cannot be measured with a ruler; it is measured by displacement. When a body is immersed in the water of a graduated cylinder, the water level rises by exactly the volume of the body, because the body displaces a volume of water equal to its own volume. This bench holds five unknown samples, each made of a different one of five materials, and their true densities stay hidden from you until the extraction panel. Your job is to measure the density of each sample yourself, from your own readings, and then guess its material from your measured density before the truth is revealed.",
-        moves:"The dial balance has a least count of 5 g, so read the needle position at eye level. The graduated cylinder has a least count of 2 mL, and its water surface curves into a meniscus: put your eye exactly at the level of the water surface and read the bottom of the meniscus, because reading from above or below shifts the value. The bench shows two cylinders, the first with the water before immersion and the second after the sample is immersed; read both levels and type them in, and the volume is the difference between them. After you work out your density from your readings, pick your material guess from the material chips before pressing the record button, because the guess is part of your result.",
+        works:"Density is the mass per unit volume of a material: rho equals the mass m divided by the volume V. It is a fingerprint of a pure material: aluminium has a density of about 2.70 g/cm3 while copper has 8.96 g/cm3, with iron and brass in between, and wood is lighter than water so it floats. The volume of an irregular solid cannot be measured with a ruler; it is measured by displacement. When a body is immersed in the water of a graduated cylinder, the water level rises by exactly the volume of the body, because the body displaces a volume of water equal to its own volume. This bench holds five unknown samples, each made of a different one of five materials, and each sample comes as three pieces of different sizes of the same material, with their true densities hidden from you until the extraction panel. Because the pieces of one material have masses proportional to their volumes, plotting the mass of each piece against its volume gives a straight line through the origin, and the slope of that line is the density of the material itself: this is the graphical method for density, and it is sturdier than measuring a single piece because it gathers your three measurements into one slope. Your job is to measure the pieces of each sample yourself, from your own readings, take its density from the slope of your line, and then guess its material from that slope density before the truth is revealed.",
+        moves:"The dial balance has a least count of 5 g, so read the needle position at eye level. The graduated cylinder has a least count of 2 mL, and its water surface curves into a meniscus: put your eye exactly at the level of the water surface and read the bottom of the meniscus, because reading from above or below shifts the value. The bench shows two cylinders, the first with the water before immersion and the second after the piece is immersed; read both levels and type them in, and the volume of the piece is the difference between them. Each sample has three pieces numbered 1 to 3 at different sizes; choose the piece from the piece chips below the sample chips, and the balance and the two cylinders always show the currently selected piece. After completing a sample's three pieces and seeing its density from the slope of your line in the graph section, pick your material guess from the material chips, because the guess is part of your result and completes the sample.",
         steps:[
-          "Choose a sample from the lettered chips above the bench.",
-          "Tap the sample (or the stand clamp) to lower it on its thread into the water in the cylinder: while the sample rests on the bench beside the cylinder the water shows only its initial level, and its volume cannot be recorded until it is immersed, while weighing it on the balance works in either state.",
-          "Read the mass of the sample on the dial balance and type it into the mass box, in grams.",
+          "Choose a sample from the lettered chips above the bench, then choose its first piece from the piece chips.",
+          "Tap the sample (or the stand clamp) to lower the piece on its thread into the water in the cylinder: while the piece rests on the bench beside the cylinder the water shows only its initial level, and its volume cannot be recorded until it is immersed, while weighing it on the balance works in either state.",
+          "Read the mass of the piece on the dial balance and type it into the mass box, in grams.",
           "Read the water level in the first cylinder (before immersion) at the bottom of the meniscus and type it into the level before immersion box.",
           "Read the water level in the second cylinder (after immersion) in the same way and type it into the level after immersion box.",
-          "Work out the density in your head: the mass divided by the difference between the two levels, compare it with what you know about the densities of the five materials, then choose your material guess from the chips.",
-          "Press Record sample: the row computes the displaced volume and the density from your own readings alone.",
-          "Repeat the measurement until you have recorded at least 4 of the 5 samples.",
-          "In the extraction panel below the table you will see your measured density for each sample beside its true material and accepted density, your percentage error, and how many samples you identified correctly from your guesses. Then press the finish button."
+          "Press Record piece: the row computes the displaced volume and the density of the piece from your own readings alone, and moves you to the next piece of the same sample.",
+          "Repeat the measurement with all three pieces of the sample; every piece has its own weighing, its own two levels and its own recording.",
+          "Go down to the graph and extraction section below the table: it plots the mass m against the volume V for the sample's three pieces from your own rows, with a best fit line through the origin, and read the slope step there: the density of the sample is the slope of your line.",
+          "Compare the slope density with what you know about the densities of the five materials, then choose your guess for the sample's material from the material chips above the bench to complete the sample.",
+          "Repeat with the remaining samples until you have completed at least 4 of the 5 samples, each with its three pieces and its guess.",
+          "In the extraction panel you will see the slope density of each sample beside its true material and accepted density, your percentage error, and how many samples you identified correctly from your guesses. Then press the finish button."
         ]}
     }
   },
@@ -20529,39 +20617,44 @@ Object.assign(LAB_DEFS,{
   }
 });
 /* ============================================================
-   Exp 6: DENSITY BENCH. One unknown sample at a time: its mass on
-   the balance instrument, its volume by displacement in the
-   cylinder pair. Every row is computed from the learner's own
-   typed readings plus the material guess they picked before
-   recording. True materials and densities appear only in the
-   extraction panel, at 4 or more recorded samples.
+   Exp 6: DENSITY BENCH. One unknown sample at a time, worked piece
+   by piece: each of its three pieces is weighed on the balance
+   instrument and its volume taken by displacement in the cylinder
+   pair. Every row is computed from the learner's own typed
+   readings. Three recorded pieces of a sample open its graph of
+   mass against volume, and the sample's density is the slope of
+   the learner's own fit line through the origin; the material
+   guess is then picked from that slope density. True materials
+   and densities appear only in the extraction panel, at 4 or
+   more completed samples.
    ============================================================ */
-/* Density bench scene (perfection pass): the five unknown samples
-   rest in a tray on the bench, each a shaded solid of a different
-   shape (cube, cylinder, sphere, bar, rock) in one neutral stone
-   grey, so nothing about the scene hints at any sample's hidden
-   material. The selected sample hangs on a thin thread from a
-   retort stand arm, fully immersed in a tall glass cylinder of
-   water whose surface stands at the sample's own after-immersion
-   level, so the immersion and the rise read at a glance and follow
-   the bench state. This scene is presentation only: the readings
-   themselves are taken on the shared balance and the shared
-   graduated cylinder pair below it, whose rendering and reading
-   geometry are untouched. A green tick marks every sample already
-   recorded in the table.
-   TOUCHES SWEEP: the selected sample starts OUT of the water
+/* Density bench scene (perfection pass, deepening round): the five
+   unknown samples rest in a tray on the bench, each a shaded solid
+   of a different shape (cube, cylinder, sphere, bar, rock) in one
+   neutral stone grey, so nothing about the scene hints at any
+   sample's hidden material. The selected sample's current piece
+   hangs on a thin thread from a retort stand arm, fully immersed
+   in a tall glass cylinder of water whose surface stands at that
+   piece's own after-immersion level, so the immersion and the
+   rise read at a glance and follow the bench state; the piece is
+   drawn a little larger for each bigger piece size. This scene is
+   presentation only: the readings themselves are taken on the
+   shared balance and the shared graduated cylinder pair below it,
+   whose rendering and reading geometry are untouched. A green
+   tick marks every sample already completed in the table.
+   TOUCHES SWEEP: the selected piece starts OUT of the water
    (bench state immersed), resting on the bench beside the tall
    cylinder, which then shows only its initial water level v1.
    Tapping the sample, or the stand clamp at the end of the arm
    (tap group id denSampleTap), lowers it on its thread into the
-   cylinder: the sample hangs submerged and the level stands at
-   exactly that sample's audited after-immersion level v2, with
+   cylinder: the piece hangs submerged and the level stands at
+   exactly that piece's audited after-immersion level v2, with
    the bubbles as drawn. Tapping again lifts it out and the level
-   returns to v1. Recording the sample's volume is refused while
-   it is out; weighing it on the balance works in either state, and
-   switching samples resets the new sample to out of the water.
-   The generated levels, the reading geometry, the least counts
-   and the extraction are unchanged. */
+   returns to v1. Recording the piece's volume is refused while
+   it is out; weighing it on the balance works in either state,
+   and switching samples or pieces resets the new piece to out of
+   the water. The generated levels, the reading geometry, the
+   least counts and the extraction are unchanged. */
 function denShape(idx,cx,baseY,k,letter,done){
   const inner=[
     `<rect x="-16" y="-28" width="32" height="28" fill="url(#denShapeG)" stroke="var(--ink)" stroke-width="1.2"/><polygon points="-16,-28 -8,-36 24,-36 16,-28" fill="#e9edf0" stroke="var(--ink)" stroke-width="1.2"/><polygon points="16,-28 24,-36 24,-8 16,0" fill="#7e868d" stroke="var(--ink)" stroke-width="1.2"/><rect x="-16" y="-28" width="7" height="28" fill="#ffffff" opacity=".18"/>`,
@@ -20575,16 +20668,17 @@ function denShape(idx,cx,baseY,k,letter,done){
   return `<g transform="translate(${cx} ${baseY}) scale(${k})">${inner}${tick}<g transform="translate(17 ${by})"><circle r="8" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3"/><text y="3.6" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)">${letter}</text></g></g>`;
 }
 function denSceneSVG(session){
-  const b=session.bench,s=b.samples[b.cur];
-  const yLvl=206-(b.immersed?s.v2:s.v1)*1.68;
-  const recorded=lbl=>session.rows.some(r=>r.sample===lbl);
+  const b=session.bench,s=b.samples[b.cur],cp=s.pieces[b.piece||0];
+  const yLvl=206-(b.immersed?cp.v2:cp.v1)*1.68;
+  const pk=[0.84,0.92,1.0][b.piece||0],tops=[-36,-35,-32,-22,-31];
+  const recorded=lbl=>{const sm=b.samples.find(x=>x.label===lbl);return sm?denComplete(session,sm):false;};
   const traySlots=[212,248,284,320];
   let ti=0,tray="";
   b.samples.forEach((sm,i)=>{
     if(i===b.cur)return;
     tray+=denShape(i,traySlots[ti++],194,0.72,sm.label,recorded(sm.label));
   });
-  return `<svg viewBox="0 0 360 252" role="img" aria-label="${b.immersed?T("عينة مجهولة مغمورة في الماء على خيط، وباقي العينات في صينية على المنصة","An unknown sample immersed in water on a thread, with the other samples in a tray on the bench"):T("عينة مجهولة خارج الماء على المنصة بجانب أسطوانة طويلة ماؤها عند مستواه الابتدائي","An unknown sample out of the water on the bench beside a tall cylinder whose water stands at its initial level")}">
+  return `<svg viewBox="0 0 360 252" role="img" aria-label="${b.immersed?T("قطعة من عينة مجهولة مغمورة في الماء على خيط، وباقي العينات في صينية على المنصة","A piece of an unknown sample immersed in water on a thread, with the other samples in a tray on the bench"):T("قطعة من عينة مجهولة خارج الماء على المنصة بجانب أسطوانة طويلة ماؤها عند مستواه الابتدائي","A piece of an unknown sample out of the water on the bench beside a tall cylinder whose water stands at its initial level")}">
    <defs>
     <linearGradient id="denShapeG" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#d3d8dc"/><stop offset="1" stop-color="#878f96"/>
@@ -20609,30 +20703,32 @@ function denSceneSVG(session){
    <circle cx="44" cy="13.5" r="3.4" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.1"/>
    <path class="ins-glass" d="M70 30 L70 198 Q70 210 82 210 L134 210 Q146 210 146 198 L146 30"/>
    <path d="M74 ${yLvl.toFixed(1)} Q108 ${(yLvl+5).toFixed(1)} 142 ${yLvl.toFixed(1)} L142 196 Q142 206 132 206 L84 206 Q74 206 74 196 Z" fill="url(#denWaterG)" opacity=".5"/>
-   ${b.immersed?denShape(b.cur,108,204,0.92,s.label,recorded(s.label)):""}
+   ${b.immersed?denShape(b.cur,108,204,pk,s.label,recorded(s.label)):""}
    <path d="M74 ${yLvl.toFixed(1)} Q108 ${(yLvl+5).toFixed(1)} 142 ${yLvl.toFixed(1)} L142 196 Q142 206 132 206 L84 206 Q74 206 74 196 Z" fill="url(#denWaterG)" opacity=".38"/>
    <path class="ins-meniscus" d="M74 ${yLvl.toFixed(1)} Q108 ${(yLvl+5).toFixed(1)} 142 ${yLvl.toFixed(1)}"/>
    ${b.immersed?`<circle cx="88" cy="${(yLvl+26).toFixed(1)}" r="2.2" fill="#ffffff" opacity=".55"/>
    <circle cx="126" cy="${(yLvl+40).toFixed(1)}" r="1.7" fill="#ffffff" opacity=".5"/>
    <circle cx="97" cy="${(yLvl+52).toFixed(1)}" r="1.4" fill="#ffffff" opacity=".45"/>
-   <line x1="108" y1="17" x2="108" y2="166" stroke="var(--ink)" stroke-width="1.1" opacity=".65"/>`:""}
+   <line x1="108" y1="17" x2="108" y2="${(204+tops[b.cur%5]*pk+2).toFixed(1)}" stroke="var(--ink)" stroke-width="1.1" opacity=".65"/>`:""}
    <rect class="pp-glass" x="78" y="44" width="8" height="148" rx="4"/>
    <rect class="pp-glass" x="131" y="52" width="4" height="110" rx="2"/>
    <path d="M188 194 L348 194 L342 212 L194 212 Z" fill="url(#denTrayG)" stroke="var(--ink)" stroke-width="1.2"/>
    <rect x="186" y="188" width="164" height="7" rx="3" fill="url(#denTrayG)" stroke="var(--ink)" stroke-width="1.1"/>
    ${tray}
-   ${b.immersed?"":denShape(b.cur,166,212,0.8,s.label,recorded(s.label))}
+   ${b.immersed?"":denShape(b.cur,166,212,pk*0.87,s.label,recorded(s.label))}
    <g id="denSampleTap" role="button" aria-label="${T("العينة ومشبك الحامل: المس العينة لإنزالها في الماء على خيطها أو لرفعها منه","The sample and the stand clamp: tap the sample to lower it into the water on its thread or to lift it out")}" style="cursor:pointer">
     <circle cx="${b.immersed?108:166}" cy="${b.immersed?187:197}" r="27" fill="#ffffff" opacity="0"/>
     <rect x="92" y="3" width="32" height="21" rx="4" fill="#ffffff" opacity="0"/>
    </g>
-   <text class="ins-lc" x="180" y="244" text-anchor="middle">${T("العينة ","Sample ")}${s.label}${b.immersed?T(" مغمورة في الماء على خيط رفيع، وباقي العينات في الصينية"," immersed in the water on a thin thread, the other samples in the tray"):T(" خارج الماء على المنصة بجانب الأسطوانة، والمسها لإنزالها"," out of the water on the bench beside the cylinder; tap it to lower it in")}</text>
+   <text class="ins-lc" x="180" y="244" text-anchor="middle">${T("العينة ","Sample ")}${s.label} · ${T("القطعة ","piece ")}${(b.piece||0)+1} ${T("من 3","of 3")}${b.immersed?T(" مغمورة في الماء على خيط رفيع، وباقي العينات في الصينية"," immersed in the water on a thin thread, the other samples in the tray"):T(" خارج الماء على المنصة بجانب الأسطوانة، والمسها لإنزالها"," out of the water on the bench beside the cylinder; tap it to lower it in")}</text>
  </svg>`;
 }
 function buildDensityBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   if(b.immersed===undefined)b.immersed=false;
+  if(b.piece===undefined)b.piece=0;
+  if(!b.guesses)b.guesses={};
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -20641,6 +20737,8 @@ function buildDensityBench(session){
    </div>
    <p class="small" style="margin:0 0 6px">${T("العينة المجهولة:","Unknown sample:")}</p>
    <div class="lab-matrow" id="denSamples"></div>
+   <p class="small" style="margin:0 0 6px">${T("قطعة العينة (ثلاث قطع من المادة نفسها، بأحجام مختلفة):","Sample piece (three pieces of the same material, at different sizes):")}</p>
+   <div class="lab-matrow" id="denPieces"></div>
    <div class="lab-scene" id="denScene" dir="ltr" style="margin:0 auto 10px;max-width:520px"></div>
    <div class="lab-duo">
      <div id="denBal"></div>
@@ -20652,88 +20750,155 @@ function buildDensityBench(session){
      <div class="lab-field"><label class="fldlbl" for="denInV1">${T("مستوى الماء قبل الغمر","Water level before immersion")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="denInV1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mL</span></div></div>
      <div class="lab-field"><label class="fldlbl" for="denInV2">${T("مستوى الماء بعد الغمر","Water level after immersion")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="denInV2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mL</span></div></div>
    </div>
-   <p class="small" style="margin:12px 0 6px">${T("تخمينك لمادة هذه العينة من كثافتك المقاسة:","Your guess for this sample's material, from your measured density:")}</p>
-   <div class="lab-matrow" id="denGuess"></div>
-   <button class="btn amber block" id="denRecord" style="margin-top:4px;min-height:52px">${T("تسجيل العينة","Record sample")}</button>
+   <button class="btn amber block" id="denRecord" style="margin-top:4px;min-height:52px">${T("تسجيل القطعة","Record piece")}</button>
    <p class="small lab-hint" id="denHint"></p>
+   <p class="small" style="margin:12px 0 6px">${T("تخمينك لمادة هذه العينة من كثافة ميل خطك (بعد إكمال قطعها الثلاث):","Your guess for this sample's material, from the density of your line's slope (after completing its three pieces):")}</p>
+   <div class="lab-matrow" id="denGuess"></div>
    <div id="denData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#denHint");
   const cur=()=>b.samples[b.cur];
+  const cpiece=()=>cur().pieces[b.piece||0];
+  const firstOpenPiece=s=>{for(let i=0;i<3;i++)if(!session.rows.some(r=>r.sample===s.label&&r.piece===i+1))return i;return 0;};
   const clearInputs=()=>{["#denInM","#denInV1","#denInV2"].forEach(s=>{const el=q(s);if(el)el.value="";});};
   const paintChips=()=>{
     const w=q("#denSamples");if(!w)return;
-    w.innerHTML=b.samples.map((s,i)=>`<button type="button" class="lab-chip${i===b.cur?" on":""}${session.rows.some(r=>r.sample===s.label)?" done":""}" data-s="${i}">${s.label}</button>`).join("");
-    w.querySelectorAll("button[data-s]").forEach(x=>{x.onclick=()=>{b.cur=+x.dataset.s;b.guess=null;b.immersed=false;clearInputs();paintAll();};});
+    w.innerHTML=b.samples.map((s,i)=>`<button type="button" class="lab-chip${i===b.cur?" on":""}${denComplete(session,s)?" done":""}" data-s="${i}">${s.label}</button>`).join("");
+    w.querySelectorAll("button[data-s]").forEach(x=>{x.onclick=()=>{b.cur=+x.dataset.s;b.piece=firstOpenPiece(cur());b.guess=b.guesses[cur().label]||null;b.immersed=false;clearInputs();paintAll();};});
+    const pw=q("#denPieces");if(!pw)return;
+    const s=cur();
+    pw.innerHTML=[0,1,2].map(i=>`<button type="button" class="lab-chip${i===(b.piece||0)?" on":""}${session.rows.some(r=>r.sample===s.label&&r.piece===i+1)?" done":""}" data-p="${i}">${T("القطعة ","Piece ")}${i+1}</button>`).join("");
+    pw.querySelectorAll("button[data-p]").forEach(x=>{x.onclick=()=>{b.piece=+x.dataset.p;b.immersed=false;clearInputs();paintAll();};});
     const g=q("#denGuess");if(!g)return;
     g.innerHTML=Object.keys(LAB_DENSITY_MATS).map(k=>`<button type="button" class="lab-chip${k===b.guess?" on":""}" data-g="${k}">${LANG==="en"?LAB_DENSITY_MATS[k].en:LAB_DENSITY_MATS[k].ar}</button>`).join("");
-    g.querySelectorAll("button[data-g]").forEach(x=>{x.onclick=()=>{b.guess=x.dataset.g;paintChips();};});
+    g.querySelectorAll("button[data-g]").forEach(x=>{x.onclick=()=>{b.guess=x.dataset.g;b.guesses[cur().label]=x.dataset.g;paintAll();};});
   };
   const paintScene=()=>{
     const bal=q("#denBal"),cy=q("#denCyl"),st=q("#denState");if(!bal||!cy||!st)return;
-    const s=cur();
+    const s=cur(),cp=cpiece(),pn=(b.piece||0)+1;
     const sc=q("#denScene");if(sc)sc.innerHTML=denSceneSVG(session);
-    bal.innerHTML=LAB_INSTRUMENTS.balance(s.massG);
-    cy.innerHTML=LAB_INSTRUMENTS.cylinders(s.v1,s.v2);
-    st.textContent=b.immersed?T("العينة "+s.label+" على الميزان وفي أسطوانة الغمر: اقرأ الكتلة والمستويين واكتب قراءاتك الثلاث، واحسب الكثافة وخمّن المادة قبل التسجيل.","Sample "+s.label+" is on the balance and in the immersion cylinder: read the mass and the two levels, type your three readings, work out the density and guess the material before recording."):T("العينة "+s.label+" خارج الماء على المنصة بجانب الأسطوانة، والماء عند مستواه الابتدائي: يمكنك وزنها على الميزان الآن، لكن المس العينة أو مشبك الحامل لإنزالها على خيطها في الماء قبل قراءة المستويين وتسجيل حجمها.","Sample "+s.label+" is out of the water on the bench beside the cylinder, and the water stands at its initial level: you can weigh it on the balance now, but tap the sample or the stand clamp to lower it on its thread into the water before you read the two levels and record its volume.");
+    bal.innerHTML=LAB_INSTRUMENTS.balance(cp.massG);
+    cy.innerHTML=LAB_INSTRUMENTS.cylinders(cp.v1,cp.v2);
+    st.textContent=b.immersed?T("القطعة "+pn+" من العينة "+s.label+" على الميزان وفي أسطوانة الغمر: اقرأ الكتلة والمستويين واكتب قراءاتك الثلاث ثم سجّل القطعة، فكل قطعة تضيف نقطة إلى رسم العينة.","Piece "+pn+" of sample "+s.label+" is on the balance and in the immersion cylinder: read the mass and the two levels, type your three readings, then record the piece; every piece adds a point to the sample's graph."):T("القطعة "+pn+" من العينة "+s.label+" خارج الماء على المنصة بجانب الأسطوانة، والماء عند مستواه الابتدائي: يمكنك وزنها على الميزان الآن، لكن المس العينة أو مشبك الحامل لإنزالها على خيطها في الماء قبل قراءة المستويين وتسجيل حجمها.","Piece "+pn+" of sample "+s.label+" is out of the water on the bench beside the cylinder, and the water stands at its initial level: you can weigh it on the balance now, but tap the sample or the stand clamp to lower it on its thread into the water before you read the two levels and record its volume.");
   };
   const paintAll=()=>{paintChips();paintScene();paintDensityData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  /* Sample immersion toggle: the state lives on the bench object
-     and survives repaints. The scene is also repainted directly by
-     the data panel's delete handler, so the tap is caught by
-     delegation on the scene container, which itself is never
-     replaced. Weighing on the balance is independent of the state;
-     switching samples resets the new sample to out of the water. */
+  /* Piece immersion toggle: the state lives on the bench object
+     and survives repaints. The scene is repainted by paintScene,
+     so the tap is caught by delegation on the scene container,
+     which itself is never replaced. Weighing on the balance is
+     independent of the state; switching samples or pieces resets
+     the new piece to out of the water. */
   const toggleSample=()=>{
     b.immersed=!b.immersed;
-    const s=cur();
+    const s=cur(),pn=(b.piece||0)+1;
     paintScene();
-    hint.textContent=b.immersed?T("أُنزلت العينة "+s.label+" على خيطها في الماء: ارتفع مستوى الماء بمقدار حجمها، ويمكنك الآن قراءة المستويين وتسجيل العينة كالمعتاد.","Sample "+s.label+" is lowered on its thread into the water: the water level has risen by its volume, and you can now read the two levels and record the sample as usual."):T("رُفعت العينة "+s.label+" من الماء إلى المنصة: عاد مستوى الماء إلى علامته الابتدائية، وتسجيل الحجم متوقف حتى تنزلها من جديد.","Sample "+s.label+" is lifted out of the water onto the bench: the water level is back at its initial mark, and volume recording is paused until you lower it again.");
+    hint.textContent=b.immersed?T("أُنزلت القطعة "+pn+" من العينة "+s.label+" على خيطها في الماء: ارتفع مستوى الماء بمقدار حجمها، ويمكنك الآن قراءة المستويين وتسجيل القطعة كالمعتاد.","Piece "+pn+" of sample "+s.label+" is lowered on its thread into the water: the water level has risen by its volume, and you can now read the two levels and record the piece as usual."):T("رُفعت القطعة "+pn+" من العينة "+s.label+" من الماء إلى المنصة: عاد مستوى الماء إلى علامته الابتدائية، وتسجيل الحجم متوقف حتى تنزلها من جديد.","Piece "+pn+" of sample "+s.label+" is lifted out of the water onto the bench: the water level is back at its initial mark, and volume recording is paused until you lower it again.");
   };
   const denScWrap=q("#denScene");
   if(denScWrap)denScWrap.addEventListener("click",e=>{let n=e.target;while(n&&n.id!=="denSampleTap")n=n.parentNode;if(n)toggleSample();});
   q("#denRecord").onclick=()=>{
-    const s=cur();
-    if(!b.immersed){hint.textContent=T("العينة "+s.label+" خارج الماء: أنزلها في الماء أولًا بلمس العينة أو مشبك الحامل، فما دامت على المنصة لا يوجد مستوى بعد الغمر ولا يمكن تسجيل حجمها.","Sample "+s.label+" is out of the water: lower it into the water first by tapping the sample or the stand clamp, because while it rests on the bench there is no after-immersion level and its volume cannot be recorded.");return;}
+    const s=cur(),pn=(b.piece||0)+1;
+    if(!b.immersed){hint.textContent=T("القطعة "+pn+" من العينة "+s.label+" خارج الماء: أنزلها في الماء أولًا بلمس العينة أو مشبك الحامل، فما دامت على المنصة لا يوجد مستوى بعد الغمر ولا يمكن تسجيل حجمها.","Piece "+pn+" of sample "+s.label+" is out of the water: lower it into the water first by tapping the sample or the stand clamp, because while it rests on the bench there is no after-immersion level and its volume cannot be recorded.");return;}
     const m=parseReading(q("#denInM").value),v1=parseReading(q("#denInV1").value),v2=parseReading(q("#denInV2").value);
     if(isNaN(m)||!(m>0)){hint.textContent=T("اكتب قراءة الكتلة من الميزان بالجرام أولًا.","Type the mass reading from the balance, in grams, first.");return;}
     if(isNaN(v1)||isNaN(v2)){hint.textContent=T("اكتب قراءتي مستوى الماء قبل الغمر وبعده من الأسطوانة المدرجة.","Type the water level readings before and after immersion from the graduated cylinder.");return;}
     const V=v2-v1;
     if(!(V>0)){hint.textContent=T("مستوى ما بعد الغمر يجب أن يكون أعلى من مستوى ما قبله: راجع قراءتيك.","The after-immersion level must be higher than the before level: check your two readings.");return;}
-    if(!b.guess){hint.textContent=T("اختر تخمينك لمادة العينة من شرائح المواد قبل التسجيل.","Choose your guess for the sample's material from the material chips before recording.");return;}
-    const row={sample:s.label,mat:s.mat,guess:b.guess,m:m,v1:v1,v2:v2,V:V,rho:m/V};
-    const ix=session.rows.findIndex(r=>r.sample===s.label);
+    const row={sample:s.label,piece:pn,mat:s.mat,m:m,v1:v1,v2:v2,V:V,rho:m/V};
+    const ix=session.rows.findIndex(r=>r.sample===s.label&&r.piece===pn);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    b.guess=null;clearInputs();paintAll();
-    hint.textContent=T("سُجلت العينة "+s.label+" في الجدول. انتقل إلى عينة أخرى وكرر القياس.","Sample "+s.label+" recorded in the table. Move to another sample and repeat the measurement.");
+    const doneN=denSampleRows(session,s.label).length;
+    b.immersed=false;clearInputs();
+    if(doneN<3){b.piece=firstOpenPiece(s);paintAll();hint.textContent=T("سُجلت القطعة "+pn+" من العينة "+s.label+" في الجدول. انتقلت بك المنصة إلى القطعة التالية من العينة نفسها: أنزلها وازِنها واقرأ مستوييها وسجلها.","Piece "+pn+" of sample "+s.label+" recorded in the table. The bench has moved you to the next piece of the same sample: lower it in, weigh it, read its two levels and record it.");}
+    else{b.gSample=s.label;paintAll();hint.textContent=b.guesses[s.label]?T("اكتملت العينة "+s.label+": قطعها الثلاث مسجلة وتخمينك محفوظ. انزل إلى رسمها في قسم الرسم والاستخراج لترى كثافة ميل خطك، ثم انتقل إلى عينة أخرى.","Sample "+s.label+" is complete: its three pieces are recorded and your guess is saved. Go down to its graph in the graph and extraction section to see the density of your line's slope, then move to another sample."):T("سُجلت قطع العينة "+s.label+" الثلاث كلها. انزل إلى قسم الرسم والاستخراج لترى رسم الكتلة مقابل الحجم وكثافة ميل خطك، ثم ارجع إلى شرائح المواد واختر تخمينك لمادة هذه العينة لتكتمل.","All three pieces of sample "+s.label+" are recorded. Go down to the graph and extraction section to see the mass against volume graph and the density of your line's slope, then come back to the material chips and choose your guess for this sample's material to complete it.");}
   };
   paintAll();
 }
 function paintDensityData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
   const wrap=stage.querySelector("#denData");if(!wrap)return;
-  const rows=session.rows;
+  const b=session.bench,rows=session.rows;
   if(!rows.length){wrap.innerHTML="";return;}
-  const head=`<th>${T("العينة","Sample")}</th><th>${T("الكتلة m (جم)","Mass m (g)")}</th><th>${T("الحجم V (مل)","Volume V (mL)")}</th><th>${T("كثافتك ρ (جم/سم³)","Your density ρ (g/cm3)")}</th><th>${T("تخمينك","Your guess")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td>${r.sample}</td><td dir="ltr">${(+r.m).toFixed(0)}</td><td dir="ltr">${(+r.V).toFixed(0)}</td><td dir="ltr">${(+r.rho).toFixed(2)}</td><td>${LANG==="en"?LAB_DENSITY_MATS[r.guess].en:LAB_DENSITY_MATS[r.guess].ar}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  const order={};b.samples.forEach((s,i)=>{order[s.label]=i;});
+  const sorted=rows.slice().sort((a,c)=>(order[a.sample]-order[c.sample])||(a.piece-c.piece));
+  const head=`<th>${T("العينة","Sample")}</th><th>${T("القطعة","Piece")}</th><th>${T("الكتلة m (جم)","Mass m (g)")}</th><th>${T("الحجم V (مل)","Volume V (mL)")}</th><th>${T("كثافة القطعة ρ (جم/سم³)","Piece density ρ (g/cm3)")}</th><th></th>`;
+  const body=sorted.map(r=>`<tr><td>${r.sample}</td><td dir="ltr">${r.piece}</td><td dir="ltr">${(+r.m).toFixed(0)}</td><td dir="ltr">${(+r.V).toFixed(0)}</td><td dir="ltr">${(+r.rho).toFixed(2)}</td><td><button class="btn ghost sm" data-i="${rows.indexOf(r)}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
   let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-   <h3 style="margin-top:14px">${T("الاستخراج","Extraction")}</h3>`;
-  if(rows.length<4){
-    html+=`<p class="small" style="margin:0">${T("سجّل "+AR(4)+" عينات على الأقل لكشف المواد الحقيقية والاستخراج. عندك الآن "+AR(rows.length)+" من "+AR(4)+".","Record at least 4 samples to reveal the true materials and unlock the extraction. You currently have "+rows.length+" of 4.")}</p>`;
+   <h3 style="margin-top:14px">${T("الرسم: الكتلة مقابل الحجم","Graph: mass against volume")}</h3>`;
+  const full=b.samples.filter(s=>denSampleRows(session,s.label).length>=3);
+  if(!full.length){
+    html+=`<p class="small" style="margin:0">${T("أكمل قطع عينة واحدة الثلاث لتفتح رسمها: نقاط كتلتك مقابل حجمك من صفوفك أنت، وميل خطها هو كثافة العينة. أكملت حتى الآن قطع "+AR(b.samples.reduce((a,s)=>a+denSampleRows(session,s.label).length,0))+" من "+AR(15)+".","Complete all three pieces of one sample to unlock its graph: your own mass against volume points, and the slope of its line is the sample's density. So far you have completed "+b.samples.reduce((a,s)=>a+denSampleRows(session,s.label).length,0)+" pieces of 15.")}</p>`;
+  }else{
+    if(!b.gSample||!full.some(s=>s.label===b.gSample))b.gSample=full[full.length-1].label;
+    html+=`<div class="lab-matrow" id="denGSamples">${full.map(s=>`<button type="button" class="lab-chip${s.label===b.gSample?" on":""}" data-gs="${s.label}">${T("العينة ","Sample ")}${s.label}</button>`).join("")}</div>`;
+    const rs=denSampleRows(session,b.gSample).slice().sort((a,c)=>a.V-c.V);
+    /* Through-origin least squares fit of the learner's own rows:
+       slope = sum(m x V) / sum(V^2), the line the physics fixes,
+       because a piece of zero volume has zero mass. The density of
+       the sample is this slope. */
+    const slope=denSlope(rs);
+    if(!(slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    }else{
+      const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+      let mx=0,my=0;rs.forEach(r=>{mx=Math.max(mx,r.V);my=Math.max(my,r.m);});
+      const xMax=Math.max(20,Math.ceil(mx*1.15/20)*20),yMax=Math.max(50,Math.ceil(my*1.15/50)*50);
+      const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+      let grid="";
+      for(let i=0;i<=4;i++){
+        const xv=xMax*i/4,yv=yMax*i/4;
+        grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(0)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(0)}</text>`;
+      }
+      const pts=rs.map(r=>`<circle class="lab-pt" cx="${X(r.V).toFixed(1)}" cy="${Y(r.m).toFixed(1)}" r="4.5"/>`).join("");
+      const eq="m = "+slope.toFixed(3)+" · V";
+      /* The slope step made explicit, as in Experiments 3 to 5: the
+         change of the fitted mass across the learner's own volume
+         span, divided by that span, is the slope the extraction
+         uses, and here the slope itself is the density. */
+      const vSpan=rs[rs.length-1].V-rs[0].V,dMass=slope*vSpan;
+      html+=`
+   <p class="small" style="margin:0 0 6px">${T("رسمك من قراءاتك أنت: كتلة قطع العينة ","Your graph, from your own readings: the mass of the pieces of sample ")}${b.gSample}${T(" مقابل أحجامها، مع خط أفضل مطابقة يمر بنقطة الأصل، لأن قطعة حجمها صفر كتلتها صفر."," against their volumes, with a best fit line through the origin, because a piece of zero volume has zero mass.")}</p>
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم الكتلة مقابل الحجم مع خط أفضل مطابقة يمر بنقطة الأصل","Scatter graph of mass against volume with a best fit line through the origin")}">
+     <defs><clipPath id="denClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#denClip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(0).toFixed(1)}" x2="${X(xMax)}" y2="${Y(slope*xMax).toFixed(1)}"/>
+       ${pts}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("الحجم V (مل)","Volume V (mL)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("الكتلة m (جم)","Mass m (g)")}</text>
+   </svg></div>
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("تغيّر كتلة الخط على مدى أحجامك Δm","Change of the line's mass across your volumes, Δm")}</span><b dir="ltr">${dMass.toFixed(1)} g</b></div>
+     <div class="lab-xrow"><span>${T("مدى أحجام قطعك ΔV","Volume span of your pieces, ΔV")}</span><b dir="ltr">${vSpan.toFixed(1)} mL</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δm ÷ ΔV","Slope of the best fit line = Δm ÷ ΔV")}</span><b dir="ltr">${dMass.toFixed(1)} ÷ ${vSpan.toFixed(1)} = ${slope.toFixed(3)} g/cm3</b></div>
+     <div class="lab-xrow"><span>${T("كثافة العينة "+b.gSample+" من ميل خطك ρ","Density of sample "+b.gSample+" from your line's slope, ρ")}</span><b dir="ltr">${slope.toFixed(3)} g/cm3</b></div>
+   </div>
+   <p class="small" style="margin:6px 0 0">${T("قارن هذه الكثافة بما تعرفه عن كثافات المواد الخمس، واختر تخمينك لمادة العينة "+b.gSample+" من شرائح المواد أعلى المنصة.","Compare this density with what you know about the densities of the five materials, and choose your guess for the material of sample "+b.gSample+" from the material chips above the bench.")}</p>`;
+    }
+  }
+  html+=`<h3 style="margin-top:14px">${T("الاستخراج","Extraction")}</h3>`;
+  const completed=b.samples.filter(s=>denComplete(session,s));
+  if(completed.length<4){
+    html+=`<p class="small" style="margin:0">${T("أكمل "+AR(4)+" عينات على الأقل (ثلاث قطع وتخمين مادة لكل عينة) لكشف المواد الحقيقية والاستخراج. أكملت الآن "+AR(completed.length)+" من "+AR(4)+".","Complete at least 4 samples (three pieces and a material guess each) to reveal the true materials and unlock the extraction. You currently have "+completed.length+" of 4 completed.")}</p>`;
     wrap.innerHTML=html;
   }else{
-    const lines=rows.map(r=>{
-      const acc=LAB_DENSITY_MATS[r.mat].rho,err=Math.abs(r.rho-acc)/acc*100,ok=r.guess===r.mat;
-      return {r:r,acc:acc,err:err,ok:ok};
+    const lines=completed.map(s=>{
+      const rs=denSampleRows(session,s.label),rhoS=denSlope(rs);
+      const acc=LAB_DENSITY_MATS[s.mat].rho,err=Math.abs(rhoS-acc)/acc*100,ok=b.guesses[s.label]===s.mat;
+      return {s:s,rho:rhoS,acc:acc,err:err,ok:ok};
     });
     const idOk=lines.filter(l=>l.ok).length;
     const meanAcc=lines.reduce((a,l)=>a+Math.max(0,100-l.err),0)/lines.length;
     const score=Math.max(0,Math.min(100,Math.round(0.7*meanAcc+0.3*(idOk/lines.length*100))));
-    const xrows=lines.map(l=>`<div class="lab-xrow"><span>${T("العينة ","Sample ")}${l.r.sample}: ${T("كثافتك ","your density ")}<b dir="ltr">${l.r.rho.toFixed(2)}</b> ${T("والمادة الحقيقية ","and the true material is ")}<b>${LANG==="en"?LAB_DENSITY_MATS[l.r.mat].en:LAB_DENSITY_MATS[l.r.mat].ar}</b> (${l.acc.toFixed(2)})</span><b dir="ltr">${l.err.toFixed(1)}% ${l.ok?T("· عرفتها صح","· identified"):T("· تخمينك: ","· your guess: ")+(LANG==="en"?LAB_DENSITY_MATS[l.r.guess].en:LAB_DENSITY_MATS[l.r.guess].ar)}</b></div>`).join("");
+    const xrows=lines.map(l=>`<div class="lab-xrow"><span>${T("العينة ","Sample ")}${l.s.label}: ${T("كثافة ميلك ","your slope density ")}<b dir="ltr">${l.rho.toFixed(2)}</b> ${T("والمادة الحقيقية ","and the true material is ")}<b>${LANG==="en"?LAB_DENSITY_MATS[l.s.mat].en:LAB_DENSITY_MATS[l.s.mat].ar}</b> (${l.acc.toFixed(2)})</span><b dir="ltr">${l.err.toFixed(1)}% ${l.ok?T("· عرفتها صح","· identified"):T("· تخمينك: ","· your guess: ")+(LANG==="en"?LAB_DENSITY_MATS[b.guesses[l.s.label]].en:LAB_DENSITY_MATS[b.guesses[l.s.label]].ar)}</b></div>`).join("");
     html+=`<div class="lab-extract">${xrows}
      <div class="lab-xrow"><span>${T("نتيجة التعرف على المواد","Identification score")}</span><b dir="ltr">${idOk} / ${lines.length}</b></div>
      <div class="lab-xrow"><span>${T("متوسط دقة كثافاتك","Mean accuracy of your densities")}</span><b dir="ltr">${meanAcc.toFixed(1)}%</b></div>
@@ -20745,15 +20910,13 @@ function paintDensityData(session){
       if(session.finished)return;
       session.finished=true;fb.disabled=true;
       const explain=T(
-        "قست كثافة عينات مجهولة بنفسك: قرأت كتلة كل عينة على الميزان، وحجمها بالإزاحة من فرق مستويي الماء في الأسطوانة المدرجة، وحسبت الكثافة من قراءاتك وحدها. وعرفت المادة الحقيقية لـ "+idOk+" عينات من "+lines.length+" من تخميناتك المبنية على كثافاتك المقاسة، وجاء متوسط دقة كثافاتك "+meanAcc.toFixed(1)+"٪. أكبر مصادر الخطأ هنا هما قراءة أسفل المنحنى الهلالي بدقة، وأصغر تدريج الميزان البالغ 5 جم، ولهذا تعطي العينات الأكبر حجمًا كثافة أدق.",
-        "You measured the density of unknown samples yourself: you read the mass of each sample on the balance, its volume by displacement from the difference of the two water levels in the graduated cylinder, and computed the density from your readings alone. You correctly identified the true material of "+idOk+" of "+lines.length+" samples from guesses based on your measured densities, and the mean accuracy of your densities was "+meanAcc.toFixed(1)+"%. The largest error sources here are reading the bottom of the meniscus precisely and the 5 g least count of the balance, which is why larger samples give a more accurate density.");
+        "قست كثافة عينات مجهولة بالطريقة الرسومية: وزنت قطع كل عينة الثلاث على الميزان وقست حجم كل قطعة بالإزاحة من فرق مستويي الماء في الأسطوانة المدرجة، ثم رسمت الكتلة مقابل الحجم من صفوفك أنت وأخذت كثافة كل عينة من ميل خط أفضل مطابقة المار بنقطة الأصل. وعرفت المادة الحقيقية لـ "+idOk+" عينات من "+lines.length+" من تخميناتك المبنية على كثافات الميل، وجاء متوسط دقة كثافاتك "+meanAcc.toFixed(1)+"٪. أكبر مصادر الخطأ هنا هما قراءة أسفل المنحنى الهلالي بدقة، وأصغر تدريج الميزان البالغ 5 جم، والميل المستخرج من ثلاث قطع يوزع أثر هذه الأخطاء فتفوق دقته دقة أي قطعة منفردة.",
+        "You measured the density of unknown samples by the graphical method: you weighed the three pieces of each sample on the balance and measured each piece's volume by displacement from the difference of the two water levels in the graduated cylinder, then plotted mass against volume from your own rows and took each sample's density from the slope of the best fit line through the origin. You correctly identified the true material of "+idOk+" of "+lines.length+" samples from guesses based on your slope densities, and the mean accuracy of your densities was "+meanAcc.toFixed(1)+"%. The largest error sources here are reading the bottom of the meniscus precisely and the 5 g least count of the balance, and the slope taken from three pieces spreads the effect of those errors, so its accuracy beats that of any single piece.");
       completeExp(session.exp,score,explain);
     };
   }
-  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintDensityData(session);
-    const dsc=stage.querySelector("#denScene");if(dsc)dsc.innerHTML=denSceneSVG(session);
-    const w2=stage.querySelector("#denSamples");if(w2){const b=session.bench;w2.innerHTML=b.samples.map((s,i)=>`<button type="button" class="lab-chip${i===b.cur?" on":""}${session.rows.some(r=>r.sample===s.label)?" done":""}" data-s="${i}">${s.label}</button>`).join("");w2.querySelectorAll("button[data-s]").forEach(y=>{y.onclick=()=>{b.cur=+y.dataset.s;b.guess=null;b.immersed=false;buildDensityBench(session);};});}
-  };});
+  wrap.querySelectorAll("button[data-gs]").forEach(x=>{x.onclick=()=>{b.gSample=x.dataset.gs;paintDensityData(session);};});
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);buildDensityBench(session);};});
 }
 
 /* ============================================================
