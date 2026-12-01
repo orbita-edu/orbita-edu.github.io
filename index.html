@@ -28244,18 +28244,59 @@ LAB_BENCH_BUILDERS[50]=buildGalvBench;
    10 ohm, C a stated 1.0 microfarad, and the hidden L is
    drawn from 20, 25, 30, 35 and 40 mH, so the accepted
    resonance lies between 796 and 1125 Hz inside the stated
-   400 to 1600 Hz generator range (10 Hz steps). The
-   extraction takes the two half power frequencies from the
-   learner's own rows by interpolation on 1/I squared and
-   sets f0 to the square root of their product. Over all
-   five inductances and twenty honest sampling strategies
-   per inductance (uniform grids of 20 to 100 Hz spacing,
-   offset grids, asymmetric hunts and a coarse then fine
-   hunt) that meet the unlock conditions, the audited worst
-   errors are 1.29 percent on f0 and 2.53 percent on the
-   inductance computed from f0. Datasets that do not reach
-   the half power level on both sides stay locked, with the
-   bench stating what is missing.
+   400 to 1600 Hz generator range. The extraction takes the
+   two half power frequencies from the learner's own rows by
+   interpolation on 1/I squared and sets f0 to the square
+   root of their product. PERFECTION PASS (2026-12-01): the
+   bench scene was rebuilt to the high detail standard (the
+   generator unit with its screen and knobs, the four series
+   components drawn as real bodies with leads and colour
+   bands, and the scope probes across the sense resistor);
+   the oscilloscope itself is the shared kit instrument,
+   untouched. Four audit findings were fixed. (1) The
+   extraction could never open at all: recorded rows store
+   their current as I0 while the half power helper and the
+   graph read I, so the peak scan compared undefined values,
+   the peak index never left zero, and every dataset stalled
+   forever at the not-bracketed message; paintRlcData now
+   hands the helper the rows in its own shape, and the end
+   to end drive below proves completion fires. (2) The
+   record handler stored the typed amplitude raw while the
+   table displayed it rounded, the displayed-versus-used
+   trap of Experiments 9, 10, 21 and 22: the typed amplitude
+   is now rounded to the scope's 0.2 division least count at
+   record time (the same acRoundDiv single source as
+   Experiment 26), so the read, stored and scored numbers
+   are one. (3) A bunched subset (rows clustered on the peak
+   plus one far row on each side) broke the rule through
+   the shipped interpolation: the far bracket pair made the
+   extracted inductance err by 4.71 percent. The extraction
+   now carries honest gates in the established pattern:
+   each half power crossing must be bracketed by two
+   neighbouring rows no more than 50 Hz apart, and the
+   highest row must be pinned by rows within 50 Hz on both
+   sides (a missed peak otherwise lets rounding noise
+   manufacture a false crossing on the shallow flank), and
+   the bench states bilingually what is missing and why.
+   (4) A real fine tuning vernier knob beside the coarse
+   slider adds minus 9 to plus 9 Hz in 1 Hz steps; the
+   frequency the bench uses everywhere (scene readout,
+   scope wave, recorded row) is the coarse plus fine sum
+   from the single source rlcFreq. Re-audit over all five
+   inductances, the full integer frequency space the
+   vernier opens, and 60,200 recordable datasets (sampling
+   strategies plus randomised subsets) that meet the
+   gates: the worst extracted errors are 1.10 percent on
+   f0 and 2.23 percent on the inductance, with no failing
+   dataset. Individual flank rows can
+   still carry the scope's own 0.2 division estimation
+   error (worst 5.9 percent on a single row at the 0.2 to
+   0.5 V/div ladder gap, an exact halfway estimation); no
+   scored comparison rests on a single row, and the gated
+   extraction above is the comparison the bench certifies.
+   Datasets that do not reach the half power level on both
+   sides, or bracket a crossing too widely, stay locked,
+   with the bench stating what is missing.
    Exp 28: the primary voltage is set with the unlabelled
    slider of the earlier electrical benches (4 to 12 V in
    0.5 V steps), so a perfect learner's V1 reading is exact
@@ -28833,38 +28874,52 @@ Object.assign(LAB_DEFS,{
      by interpolation on 1/I squared, sets the learner's
      resonance frequency to the square root of their
      product, and compares both it and the inductance
-     computed from it against the accepted values. */
+     computed from it against the accepted values. The
+     oscilloscope range is set by the bench itself: at the
+     dealt frequency and at every frequency change it
+     auto-ranges to the finest ladder setting that keeps
+     the whole wave on screen (the learner may still pick
+     another setting before recording), and the record path
+     carries an admission gate in the pattern of the
+     Experiment 26 gate, refusing any row whose 0.2 division
+     rounding alone would move its stored current by more
+     than 3 percent, because a sense voltage between about
+     0.80 and 1.43 volts can be presented on this ladder
+     only at 0.5 volts per division, under three divisions,
+     where that rounding costs up to 5.88 percent. */
   27:{
     n:27,kind:"bench",
     formula:"f_0 = \\frac{1}{2\\pi\\sqrt{L\\,C}}",
     init(session){
       const Ls=[0.020,0.025,0.030,0.035,0.040];
-      session.bench={L:Ls[ri(0,Ls.length-1)],f:1000,vd:0.5};
+      session.bench={L:Ls[ri(0,Ls.length-1)],f:1000,fine:0,vd:0.5};
     },
     instructions:{
       ar:{
         works:"في دائرة RLC على التوالي تتنافس مفاعلتان متعاكستان: المفاعلة الحثية تكبر مع التردد، والمفاعلة السعوية تصغر مع التردد. وعند تردد واحد بعينه تتساوى المفاعلتان فتلغي إحداهما الأخرى تمامًا، ولا يبقى أمام المصدر إلا المقاومة وحدها، فيمر أكبر تيار ممكن: هذا هو الرنين، وتردده f0 يساوي واحدًا مقسومًا على 2π في الجذر التربيعي لحاصل ضرب L في C. بعيدًا عن الرنين تكبر إحدى المفاعلتين فتخنق التيار، ولهذا يرسم التيار مقابل التردد قمة حادة عند f0. والقمة نفسها تُقاس بصدق من نقطتي نصف القدرة: الترددين اللذين ينخفض عندهما التيار إلى قمته مقسومة على الجذر التربيعي لاثنين، لأن حاصل ضرب هذين الترددين يساوي مربع تردد الرنين تمامًا في هذه الدائرة. فإذا وجدت نقطتي نصف القدرة من صفوفك بالاستيفاء بين القراءات، حصلت على f0 من غير أن تحتاج إلى الوقوف على القمة نفسها بدقة، ومن f0 والسعة المعلنة C تحسب الحث الذاتي L الذي يبقى مخفيًا عنك حتى لوحة الاستخراج.",
-        moves:"المعطيات المعلنة أعلى المنصة: مقاومة R تساوي 30 أوم، وسعة C تساوي 1.0 ميكروفاراد، ومقاومة استشعار 10 أوم على التوالي يقرأ راسم الإشارات جهدها، وسعة مصدر 6.0 فولت، وحث ذاتي مخفي. تردد المولد تقرؤه من عدّاده المعلن وتضبطه بالمنزلق من 400 إلى 1600 هرتز بخطوات 10 هرتز. راسم الإشارات موصول عبر مقاومة الاستشعار وحدها: اختر من شرائح الفولت لكل قسم أنعم إعداد يبقي الموجة كاملة داخل الشاشة وكبيرة، واقرأ سعتها بالأقسام لأقرب 0.2 قسم، فتحسب المنصة التيار من قراءتك مقسومة على مقاومة الاستشعار. لن تقبل المنصة التسجيل إذا خرجت الموجة عن الشاشة أو صغُرت عن قسم ونصف عند الإعداد المختار. اصطاد القمة بالحصر: ابدأ بخطوات واسعة حتى تجد أين يبلغ التيار أكبره، ثم ضيّق خطواتك حول القمة، وواصل التسجيل في الاتجاهين حتى ينخفض التيار دون قيمته العظمى مقسومة على الجذر التربيعي لاثنين في كل جانب، فهذا الانخفاض هو ما يفتح الاستخراج.",
+        moves:"المعطيات المعلنة أعلى المنصة: مقاومة R تساوي 30 أوم، وسعة C تساوي 1.0 ميكروفاراد، ومقاومة استشعار 10 أوم على التوالي يقرأ راسم الإشارات جهدها، وسعة مصدر 6.0 فولت، وحث ذاتي مخفي. تردد المولد تقرؤه من عدّاده المعلن وتضبطه بالمنزلق من 400 إلى 1600 هرتز بخطوات 10 هرتز، وبجانب المنزلق مقبض ضبط دقيق حقيقي (فيرنيه) يضيف من ناقص 9 إلى زائد 9 هرتز بخطوات هرتز واحد: اسحبه رأسيًا أو حرّكه بزرّي الناقص والزائد، فتظهر حالته بجانبه، والتردد الذي تعمل به المنصة في كل مكان (عدّاد المشهد وموجة الشاشة والصف المسجل) هو مجموع الخشن والدقيق من مصدر واحد، فبه تضبط آخر كسر من الخطوة حين تقترب من القمة أو من نقطة نصف قدرة. راسم الإشارات موصول عبر مقاومة الاستشعار وحدها: في كل مرة تغيّر فيها التردد تضبط المنصة إعداد الفولت لكل قسم تلقائيًا إلى أنعم إعداد يبقي الموجة كاملة داخل الشاشة وكبيرة، ويظهر الإعداد المختار مضاءً في الشرائح، ويمكنك اختيار إعداد آخر بنفسك من الشرائح قبل التسجيل إن أردت. واقرأ سعة الموجة بالأقسام لأقرب 0.2 قسم، فتحسب المنصة التيار من قراءتك مقسومة على مقاومة الاستشعار. قراءتك المكتوبة تُقرّب عند التسجيل إلى أقرب 0.2 قسم، وهو أصغر تدريج الأداة، فالرقم المخزّن والذي تُحسب منه النتائج هو الرقم الذي قرأته بعينه. لن تقبل المنصة التسجيل إذا خرجت الموجة عن الشاشة أو صغُرت عن قسم ونصف عند الإعداد المختار، ولن تقبله أيضًا إذا وقعت سعة الموجة عند التردد والإعداد الحاليين حيث يجعل تقريب 0.2 قسم وحده خطأ التيار أكبر من 3 بالمئة، فعندها حرّك التردد هرتزات قليلة بمقبض الضبط الدقيق أو غيّر الإعداد وسجّل من جديد. اصطاد القمة بالحصر: ابدأ بخطوات واسعة حتى تجد أين يبلغ التيار أكبره، ثم ضيّق خطواتك حول القمة، وواصل التسجيل في الاتجاهين حتى ينخفض التيار دون قيمته العظمى مقسومة على الجذر التربيعي لاثنين في كل جانب، فهذا الانخفاض هو ما يفتح الاستخراج. وانتبه لقاعدتي الصدق في الاستخراج: نقطة نصف القدرة في كل جانب تُستوفى بين صفين متجاورين، فإذا تباعد هذان الصفان أكثر من 50 هرتز لم يعد موضع النقطة صادقًا، وأعلى صف عندك يجب أن يكون مثبّتًا بصفوف ضمن 50 هرتز من جانبيه، لأن مستوى القمة نفسه يُبنى عليه. فإذا نقص شرط منهما طلبت منك المنصة صفوفًا أقرب في الموضع الناقص قبل أن تفتح الاستخراج، ومقبض الضبط الدقيق صُنع لهذا بالضبط.",
         steps:[
           "لاحظ المعطيات المعلنة أعلى المنصة: R تساوي 30 أوم، وC تساوي 1.0 ميكروفاراد، ومقاومة الاستشعار 10 أوم، وأن الحث الذاتي مخفي حتى الاستخراج.",
           "حرّك منزلق التردد إلى قيمة أولى واقرأ التردد من عدّاد المولد المعلن بجانب المنزلق.",
-          "اختر إعداد الفولت لكل قسم الأنعم الذي يبقي الموجة كاملة وكبيرة على الشاشة، واقرأ سعة موجة مقاومة الاستشعار بالأقسام لأقرب 0.2 قسم واكتبها، ثم اضغط تسجيل الصف: يظهر الصف بترددك وتيارك المحسوب من قراءتك.",
+          "جرّب مقبض الضبط الدقيق بجانب المنزلق: حرّكه بزرّي الناقص والزائد أو اسحبه رأسيًا ولاحظ أن حالة المقبض تظهر بجانبه وأن التردد الفعّال المعروض هو مجموع الخشن والدقيق، ثم أعده إلى الصفر قبل أن تبدأ المسح.",
+          "لاحظ إعداد الفولت لكل قسم الذي اختارته المنصة تلقائيًا لهذا التردد (ويمكنك تغييره من الشرائح قبل التسجيل)، واقرأ سعة موجة مقاومة الاستشعار بالأقسام لأقرب 0.2 قسم واكتبها، ثم اضغط تسجيل الصف: يظهر الصف بترددك وتيارك المحسوب من قراءتك. فإذا رفضت المنصة الصف لأن سعة الموجة عند هذا التردد بعينه لا تُقرأ بصدق، حرّك التردد هرتزات قليلة بمقبض الضبط الدقيق وسجّل من جديد.",
           "امسح الترددات بخطوات واسعة أولًا (كل 100 هرتز مثلًا) لترى أين يقفز التيار إلى قمته.",
-          "حول القمة، ضيّق خطواتك إلى 10 أو 20 هرتز وسجّل صفوفًا متقاربة تبرز شكل القمة.",
-          "واصل التسجيل بعيدًا عن القمة في الاتجاهين حتى ينخفض التيار في كل جانب دون القمة مقسومة على الجذر التربيعي لاثنين (نحو 71 بالمئة من القمة)، وبما لا يقل عن سبعة صفوف في المجموع.",
+          "حول القمة، ضيّق خطواتك إلى 10 أو 20 هرتز وسجّل صفوفًا متقاربة تبرز شكل القمة، واستخدم مقبض الضبط الدقيق للوقوف على ترددات بعينها بين خطوات المنزلق.",
+          "واصل التسجيل بعيدًا عن القمة في الاتجاهين حتى ينخفض التيار في كل جانب دون القمة مقسومة على الجذر التربيعي لاثنين (نحو 71 بالمئة من القمة)، وبما لا يقل عن سبعة صفوف في المجموع، واحرص أن يكون الصفان المحيطان بموضع الانخفاض في كل جانب متقاربين بما لا يزيد عن 50 هرتز، وأن يكون أعلى صف مثبّتًا بصفوف ضمن 50 هرتز من جانبيه، فإذا طلبت المنصة صفوفًا أقرب سجّلها في الموضع الناقص مستخدمًا الضبط الدقيق عند الحاجة.",
           "انزل إلى قسم الرسم والاستخراج: يرسم لك I0 مقابل f ويعلّم قمتك ونقطتي نصف القدرة المستوفتين من صفوفك.",
           "اقرأ تردد رنينك المستخرج وقارنه بالتردد المقبول المحسوب من الحث المخفي والسعة المعلنة، واقرأ حثك المحسوب من ترددك وقارنه بالحث المقبول ونسبتي الخطأ، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"In a series RLC circuit two reactances compete in opposite directions: the inductive reactance grows with frequency, and the capacitive reactance shrinks with frequency. At one particular frequency the two reactances become equal and cancel each other exactly, leaving only the resistance facing the supply, so the largest possible current flows: that is resonance, and its frequency f0 equals one divided by 2 pi times the square root of the product of L and C. Away from resonance one of the reactances grows and chokes the current, so a plot of current against frequency draws a sharp peak at f0. The peak itself is measured honestly from the two half power points: the two frequencies at which the current falls to its peak value divided by the square root of two, because the product of those two frequencies equals the square of the resonance frequency exactly in this circuit. If you find the two half power points from your rows by interpolating between readings, you obtain f0 without needing to stand exactly on the peak itself, and from f0 and the stated capacitance C you work out the inductance L, which stays hidden from you until the extraction panel.",
-        moves:"The stated data above the bench: a resistance R of 30 ohms, a capacitance C of 1.0 microfarad, a sense resistor of 10 ohms in series whose voltage the oscilloscope reads, a supply amplitude of 6.0 V, and a hidden inductance. The generator frequency is read from its stated readout and set with the slider from 400 to 1600 Hz in steps of 10 Hz. The oscilloscope is connected across the sense resistor alone: choose from the volts per division chips the finest setting that keeps the wave complete inside the screen and large, and read its amplitude in divisions to the nearest 0.2 division, and the bench works out the current from your reading divided by the sense resistance. The bench will not record while the wave runs off the screen or is smaller than one and a half divisions at the chosen setting. Hunt the peak by bracketing: start with wide steps until you find where the current reaches its largest, then narrow your steps around the peak, and keep recording in both directions until the current falls below its maximum divided by the square root of two on each side, because that fall is what unlocks the extraction.",
+        moves:"The stated data above the bench: a resistance R of 30 ohms, a capacitance C of 1.0 microfarad, a sense resistor of 10 ohms in series whose voltage the oscilloscope reads, a supply amplitude of 6.0 V, and a hidden inductance. The generator frequency is read from its stated readout and set with the slider from 400 to 1600 Hz in steps of 10 Hz, and beside the slider there is a real fine tuning vernier knob that adds from minus 9 to plus 9 Hz in steps of one hertz: drag it vertically or move it with the minus and plus buttons, and its state is shown beside it. The frequency the bench uses everywhere (the scene readout, the screen wave and the recorded row) is the coarse plus fine sum from a single source, so with it you set the last fraction of a step when you close in on the peak or on a half power point. The oscilloscope is connected across the sense resistor alone: every time you change the frequency, the bench sets the volts per division automatically to the finest setting that keeps the wave complete inside the screen and large, and the chosen setting shows lit in the chips, and you may still pick another setting yourself from the chips before recording if you wish. Read the wave amplitude in divisions to the nearest 0.2 division, and the bench works out the current from your reading divided by the sense resistance. Your typed reading is rounded at record time to the nearest 0.2 division, the least count of the instrument, so the number that is stored and worked from is the very number you read. The bench will not record while the wave runs off the screen or is smaller than one and a half divisions at the chosen setting, and it will also refuse a row at a frequency and setting where the wave amplitude falls where the 0.2 division rounding alone would put more than 3 percent into the current: nudge the frequency by a few hertz with the fine tuning knob or change the setting, then record again. Hunt the peak by bracketing: start with wide steps until you find where the current reaches its largest, then narrow your steps around the peak, and keep recording in both directions until the current falls below its maximum divided by the square root of two on each side, because that fall is what unlocks the extraction. And mind the two honesty rules of the extraction: the half power point on each side is interpolated between two neighbouring rows, so if those two rows are more than 50 Hz apart the position of the point is no longer honest, and your highest row must be pinned by rows within 50 Hz on both of its sides, because the peak level itself is built on it. If either condition is missing, the bench will ask you for closer rows at the missing place before it unlocks the extraction. The fine tuning knob exists for exactly that.",
         steps:[
           "Note the stated data above the bench: R equals 30 ohms, C equals 1.0 microfarad, the sense resistor is 10 ohms, and the inductance is hidden until the extraction.",
           "Move the frequency slider to a first value and read the frequency from the stated generator readout beside the slider.",
-          "Choose the finest volts per division setting that keeps the wave complete and large on the screen, read the amplitude of the sense resistor wave in divisions to the nearest 0.2 division and type it in, then press Record row: the row appears with your frequency and your current worked out from your reading.",
+          "Try the fine tuning knob beside the slider: move it with the minus and plus buttons or drag it vertically, and notice that the knob's state is shown beside it and that the effective frequency displayed is the coarse plus fine sum. Then set it back to zero before you start scanning.",
+          "Note the volts per division setting the bench has chosen automatically for this frequency (you may change it from the chips before recording), read the amplitude of the sense resistor wave in divisions to the nearest 0.2 division and type it in, then press Record row: the row appears with your frequency and your current worked out from your reading. If the bench refuses the row because the amplitude at this exact frequency cannot be read honestly, nudge the frequency by a few hertz with the fine tuning and record again.",
           "Scan the frequencies with wide steps first (every 100 Hz, for example) to see where the current jumps to its peak.",
-          "Around the peak, narrow your steps to 10 or 20 Hz and record close rows that bring out the shape of the peak.",
-          "Keep recording further from the peak in both directions until the current on each side falls below the peak divided by the square root of two (about 71 percent of the peak), with at least seven rows in total.",
+          "Around the peak, narrow your steps to 10 or 20 Hz and record close rows that bring out the shape of the peak, and use the fine tuning knob to stand on exact frequencies between the slider steps.",
+          "Keep recording further from the peak in both directions until the current on each side falls below the peak divided by the square root of two (about 71 percent of the peak), with at least seven rows in total, and make sure the two rows surrounding the fall on each side are no more than 50 Hz apart, and that your highest row is pinned by rows within 50 Hz on both of its sides. If the bench asks for closer rows, record them at the missing place, using the fine tuning when you need it.",
           "Go down to the graph and extraction section: it plots I0 against f and marks your peak and the two half power points interpolated from your rows.",
           "Read your extracted resonance frequency and compare it with the accepted frequency computed from the hidden inductance and the stated capacitance, and read your inductance computed from your frequency and compare it with the accepted inductance and the two percentage errors, then press the finish button to save your result."
         ]}
@@ -28878,6 +28933,43 @@ function rlcTrueI(b,f){
   const w=2*Math.PI*f,X=w*b.L-1/(w*LAB_RLC.C),Rt=LAB_RLC.R+LAB_RLC.Rs;
   return LAB_RLC.V0/Math.sqrt(Rt*Rt+X*X);
 }
+/* The bench's automatic range for one reading: the finest
+   volts per division setting on the ladder whose true
+   amplitude keeps the whole wave inside the screen, which
+   is the largest amplitude the ladder can present for that
+   sense voltage, in the upper part of the graticule
+   whenever the ladder allows it. The bench applies it at
+   the dealt frequency and again at every frequency change;
+   the learner may still pick another setting from the
+   chips before recording, and the screen, the settings
+   line and the record path all read the one setting held
+   in b.vd, so the presented range and the used range can
+   never diverge. */
+function rlcAutoVd(b,f){
+  const Vs=rlcTrueI(b,f)*LAB_RLC.Rs;
+  for(let i=0;i<LAB_RLC.vds.length;i++){if(Vs/LAB_RLC.vds[i]<=4.02)return LAB_RLC.vds[i];}
+  return LAB_RLC.vds[LAB_RLC.vds.length-1];
+}
+/* The admission replay for one row, in the pattern of the
+   Experiment 26 gate: one perfect record at frequency f on
+   setting vd, its amplitude rounded to the 0.2 division
+   least count at record time exactly as the record handler
+   rounds it, and the percentage error that rounding alone
+   puts into the stored current. The record handler refuses
+   the row while this exceeds 3 percent, inside the standing
+   3.5 percent rule with margin, because on this ladder a
+   sense voltage between about 0.80 and 1.43 volts can be
+   presented only at 0.5 volts per division, at an amplitude
+   under three divisions, where the rounding of a trace that
+   falls beside a half step costs up to 5.88 percent: no
+   setting on the ladder can present those rows honestly,
+   so the bench does not admit them at any setting, and a
+   shift of a few hertz by the vernier always reaches a
+   frequency whose trace does fall honestly. */
+function rlcRowErrPct(b,f,vd){
+  const amp=rlcTrueI(b,f)*LAB_RLC.Rs/vd;
+  return Math.abs(acRoundDiv(amp)-amp)/amp*100;
+}
 /* The half power extraction on the learner's own rows:
    scan outward from the highest row for the first pair of
    neighbouring rows whose 1/I squared values straddle
@@ -28886,18 +28978,28 @@ function rlcTrueI(b,f){
 function rlcHalfPower(rows){
   const srt=rows.slice().sort((a,c)=>a.f-c.f);
   let mi=0;srt.forEach((r,i)=>{if(r.I>srt[mi].I)mi=i;});
-  if(mi===0||mi===srt.length-1)return {srt:srt,mi:mi,f1:null,f2:null,Imax:srt[mi].I};
+  if(mi===0||mi===srt.length-1)return {srt:srt,mi:mi,f1:null,f2:null,Imax:srt[mi].I,b1:null,b2:null};
   const Imax=srt[mi].I,target=2/(Imax*Imax);
-  let f1=null,f2=null;
+  let f1=null,f2=null,b1=null,b2=null;
   for(let i=mi;i>0;i--){
     const y1=1/(srt[i].I*srt[i].I),y0=1/(srt[i-1].I*srt[i-1].I);
-    if(y1<=target&&y0>=target){f1=srt[i-1].f+(srt[i].f-srt[i-1].f)*(target-y0)/(y1-y0);break;}
+    if(y1<=target&&y0>=target){f1=srt[i-1].f+(srt[i].f-srt[i-1].f)*(target-y0)/(y1-y0);b1=srt[i].f-srt[i-1].f;break;}
   }
   for(let i=mi;i<srt.length-1;i++){
     const y1=1/(srt[i].I*srt[i].I),y2=1/(srt[i+1].I*srt[i+1].I);
-    if(y1<=target&&y2>=target){f2=srt[i].f+(srt[i+1].f-srt[i].f)*(target-y1)/(y2-y1);break;}
+    if(y1<=target&&y2>=target){f2=srt[i].f+(srt[i+1].f-srt[i].f)*(target-y1)/(y2-y1);b2=srt[i+1].f-srt[i].f;break;}
   }
-  return {srt:srt,mi:mi,f1:f1,f2:f2,Imax:Imax};
+  return {srt:srt,mi:mi,f1:f1,f2:f2,Imax:Imax,b1:b1,b2:b2};
+}
+/* The single source of the frequency this bench works at:
+   the coarse slider setting plus the fine vernier offset,
+   clamped to the stated generator range. The scene readout,
+   the oscilloscope wave, the settings line and every
+   recorded row all take their frequency from here, so the
+   displayed frequency and the used frequency can never
+   diverge. */
+function rlcFreq(b){
+  return Math.max(LAB_RLC.fMin,Math.min(LAB_RLC.fMax,(b.f||0)+(b.fine||0)));
 }
 function rlcGraphSVG(hp){
   const rows=hp.srt;
@@ -28932,29 +29034,95 @@ function rlcGraphSVG(hp){
    </svg></div>`;
 }
 function rlcSceneSVG(session){
-  const b=session.bench;
-  return `<svg viewBox="0 0 360 178" role="img" aria-label="${T("دائرة RLC على التوالي: مصدر ومقاومة معلنة وملف ومكثف ومقاومة استشعار يقرأ راسم الإشارات جهدها","A series RLC circuit: source, stated resistor, inductor, capacitor, and a sense resistor whose voltage the oscilloscope reads")}">
-   <rect x="52" y="34" width="256" height="104" fill="none" stroke="var(--ink)" stroke-width="2"/>
-   <circle class="ins-face" cx="52" cy="86" r="17"/>
-   <path d="M 40 86 q 6 -12 12 0 q 6 12 12 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
-   <text class="ins-num-sm" x="52" y="126" text-anchor="middle">~ ${b.f} Hz</text>
-   ${elecZig(84,128,34)}
-   <text class="ins-num-sm" x="106" y="18" text-anchor="middle">R = ${LAB_RLC.R} Ω</text>
-   <path d="M 150 34 a 9 11 0 0 1 18 0 a 9 11 0 0 1 18 0 a 9 11 0 0 1 18 0" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
-   <text class="ins-num-sm" x="177" y="18" text-anchor="middle">L = ?</text>
-   <line x1="308" y1="52" x2="308" y2="76" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="290" y1="76" x2="326" y2="76" stroke="var(--ink)" stroke-width="3"/>
-   <line x1="290" y1="88" x2="326" y2="88" stroke="var(--ink)" stroke-width="3"/>
-   <line x1="308" y1="88" x2="308" y2="112" stroke="var(--ink)" stroke-width="2"/>
-   <text class="ins-num-sm" x="282" y="84" text-anchor="middle">C</text>
-   ${elecZig(150,214,138)}
-   <text class="ins-num-sm" x="182" y="160" text-anchor="middle">Rs = ${LAB_RLC.Rs} Ω</text>
-   <text class="ins-num-sm" x="266" y="160" text-anchor="middle">${T("راسم الإشارات عبر Rs","Scope across Rs")}</text>
+  const b=session.bench,fEff=rlcFreq(b);
+  return `<svg viewBox="0 0 360 244" role="img" aria-label="${T("مولد دوال بشاشة ومقابض يغذي دائرة RLC على التوالي: مقاومة أسطوانية بأشرطة ملونة وملف على قلب حديدي ومكثف أسطواني ومقاومة استشعار، ومجسا راسم إشارات عبر مقاومة الاستشعار","A function generator with a screen and knobs feeding a series RLC circuit: a cylindrical resistor with colour bands, an inductor on an iron core, a cylindrical capacitor and a sense resistor, with oscilloscope probes across the sense resistor")}">
+   <defs>
+    <linearGradient id="rlcGenG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c7ccd1"/><stop offset=".5" stop-color="#9aa2a8"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+    <linearGradient id="rlcCoreG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8b939b"/><stop offset="1" stop-color="#565d64"/>
+    </linearGradient>
+    <linearGradient id="rlcResG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8d9b0"/><stop offset=".55" stop-color="#cbb27a"/><stop offset="1" stop-color="#a8894e"/>
+    </linearGradient>
+    <linearGradient id="rlcCapG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b7a99"/><stop offset=".55" stop-color="#3c5a78"/><stop offset="1" stop-color="#2a4258"/>
+    </linearGradient>
+    <linearGradient id="rlcKnobG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="182" cy="228" rx="160" ry="4" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="6" y="222" width="348" height="7"/>
+   <rect class="pp-benchfront" x="6" y="229" width="348" height="7"/>
+   <line x1="126" y1="86" x2="150" y2="86" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="150" y1="86" x2="150" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="150" y1="44" x2="156" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="212" y1="44" x2="222" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="276" y1="44" x2="286" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="316" y1="44" x2="334" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="334" y1="44" x2="334" y2="196" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="334" y1="196" x2="268" y2="196" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="220" y1="196" x2="126" y2="196" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="126" y1="170" x2="126" y2="196" stroke="var(--ink)" stroke-width="2.4"/>
+   <circle cx="150" cy="44" r="3.4" class="ins-hub"/>
+   <circle cx="334" cy="196" r="3.4" class="ins-hub"/>
+   <rect x="156" y="35" width="56" height="18" rx="9" fill="url(#rlcResG)" stroke="var(--ink)" stroke-width="1.4"/>
+   <line x1="168" y1="35" x2="168" y2="53" stroke="#e07b39" stroke-width="3.4"/>
+   <line x1="177" y1="35" x2="177" y2="53" stroke="#e07b39" stroke-width="3.4"/>
+   <line x1="186" y1="35" x2="186" y2="53" stroke="#26221c" stroke-width="3.4"/>
+   <line x1="200" y1="35" x2="200" y2="53" stroke="#c9a227" stroke-width="3.4"/>
+   <text class="ins-num-sm" x="184" y="24" text-anchor="middle">R = ${LAB_RLC.R} Ω</text>
+   <rect x="224" y="37" width="50" height="14" rx="3" fill="url(#rlcCoreG)" stroke="var(--ink)" stroke-width="1"/>
+   <path d="M 226 44 a 6.5 14 0 0 1 13 0 a 6.5 14 0 0 1 13 0 a 6.5 14 0 0 1 13 0" fill="none" stroke="var(--ink)" stroke-width="2.6"/>
+   <circle cx="222" cy="44" r="4" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="276" cy="44" r="4" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="249" y="24" text-anchor="middle">L = ?</text>
+   <rect x="286" y="30" width="30" height="28" rx="6" fill="url(#rlcCapG)" stroke="var(--ink)" stroke-width="1.4"/>
+   <line x1="286" y1="38" x2="316" y2="38" stroke="#dfe9f2" stroke-width="2" opacity=".65"/>
+   <text x="301" y="48" text-anchor="middle" style="font-size:9px;font-weight:700" fill="#dfe9f2">1.0 µF</text>
+   <text class="ins-num-sm" x="301" y="24" text-anchor="middle">C</text>
+   <rect x="220" y="187" width="48" height="18" rx="9" fill="url(#rlcResG)" stroke="var(--ink)" stroke-width="1.4"/>
+   <line x1="232" y1="187" x2="232" y2="205" stroke="#c0392b" stroke-width="3.4"/>
+   <line x1="241" y1="187" x2="241" y2="205" stroke="#26221c" stroke-width="3.4"/>
+   <line x1="256" y1="187" x2="256" y2="205" stroke="#c9a227" stroke-width="3.4"/>
+   <text class="ins-num-sm" x="244" y="219" text-anchor="middle">Rs = ${LAB_RLC.Rs} Ω</text>
+   <rect x="14" y="58" width="112" height="150" rx="10" fill="url(#rlcGenG)" stroke="var(--ink)" stroke-width="1.6"/>
+   <rect x="14" y="58" width="112" height="150" rx="10" fill="#fff" opacity=".07"/>
+   <rect x="24" y="68" width="92" height="46" rx="4" fill="#0b1a21" stroke="var(--ink)" stroke-width="1"/>
+   <path d="M 28 91 q 6 -14 12 0 q 6 14 12 0 q 6 -14 12 0 q 6 14 12 0" fill="none" stroke="#57e389" stroke-width="1.8"/>
+   <text x="110" y="82" text-anchor="end" style="font-size:9.5px;font-weight:700" fill="#57e389">${fEff} Hz</text>
+   <text x="110" y="106" text-anchor="end" style="font-size:9.5px;font-weight:700" fill="#57e389">6.0 V</text>
+   <circle cx="40" cy="140" r="13" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <line x1="40" y1="140" x2="47" y2="131" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/>
+   <circle cx="40" cy="140" r="2.4" class="ins-hub"/>
+   <circle cx="88" cy="140" r="13" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <line x1="88" y1="140" x2="81" y2="131" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/>
+   <circle cx="88" cy="140" r="2.4" class="ins-hub"/>
+   <text class="ins-num-sm" x="40" y="164" text-anchor="middle">FREQ</text>
+   <text class="ins-num-sm" x="88" y="164" text-anchor="middle">AMPL</text>
+   <circle cx="126" cy="86" r="7" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <circle cx="126" cy="86" r="2.6" fill="#c0392b"/>
+   <circle cx="126" cy="170" r="7" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <circle cx="126" cy="170" r="2.6" class="ins-hub"/>
+   <text class="ins-num-sm" x="112" y="80" text-anchor="end">OUT +</text>
+   <text class="ins-num-sm" x="112" y="164" text-anchor="end">OUT −</text>
+   <circle cx="30" cy="188" r="3.2" fill="var(--amber)" stroke="var(--ink)" stroke-width=".8"/>
+   <text class="ins-num-sm" x="38" y="191.5">POWER</text>
+   <text class="ins-num-sm" x="116" y="200" text-anchor="end">GENERATOR</text>
+   <path d="M 226 205 q -2 10 -10 12 q -8 2 -10 -4" fill="none" stroke="var(--teal)" stroke-width="2.6"/>
+   <path d="M 262 205 q 2 8 10 10 q 8 1 10 -6" fill="none" stroke="var(--teal)" stroke-width="2.6" opacity=".85"/>
+   <circle cx="224" cy="202" r="3.6" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="264" cy="202" r="3.6" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="300" y="160" text-anchor="middle" style="fill:var(--teal-d);font-weight:700">${T("راسم الإشارات عبر Rs","Scope across Rs")}</text>
+   <path d="M 282 209 q 14 -16 16 -34 q 1 -8 0 -15" fill="none" stroke="var(--teal)" stroke-width="2.2" opacity=".7"/>
   </svg>`;
 }
 function buildRlcBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.fine===undefined)b.fine=0;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -28963,9 +29131,20 @@ function buildRlcBench(session){
    </div>
    <p class="small" style="margin:0 0 8px">${T("دائرة RLC على التوالي: مقاومة معلنة ","A series RLC circuit: a stated resistance ")}<b dir="ltr">R = ${LAB_RLC.R} Ω</b>${T(" وسعة معلنة "," and a stated capacitance ")}<b dir="ltr">C = 1.0 µF</b>${T(" وحث ذاتي مخفي حتى الاستخراج، مع مقاومة استشعار معلنة "," and an inductance hidden until the extraction, with a stated sense resistor ")}<b dir="ltr">Rs = ${LAB_RLC.Rs} Ω</b>${T(" يقرأ راسم الإشارات جهدها (أصغر تدريج 0.2 قسم)، وسعة المصدر "," whose voltage the oscilloscope reads (least count 0.2 division), and a supply amplitude of ")}<b dir="ltr">${LAB_RLC.V0} V</b>.</p>
    <div class="lab-scene" id="rlcScene" dir="ltr"></div>
-   <label class="fldlbl" for="rlcCtl">${T("تردد المولد (هرتز): ","Generator frequency (Hz): ")}<b id="rlcFV" dir="ltr">${b.f} Hz</b></label>
+   <label class="fldlbl" for="rlcCtl">${T("تردد المولد (هرتز): ","Generator frequency (Hz): ")}<b id="rlcFV" dir="ltr">${rlcFreq(b)} Hz</b></label>
    <input type="range" id="rlcCtl" min="${LAB_RLC.fMin}" max="${LAB_RLC.fMax}" step="10" value="${b.f}">
-   <p class="small" style="margin:8px 0 4px">${T("إعداد الفولت لكل قسم:","Volts per division setting:")}</p>
+   <div style="display:flex;gap:12px;align-items:center;margin-top:10px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px">
+     <div id="rlcKnob" dir="ltr" style="flex:0 0 auto"></div>
+     <div class="grow" style="min-width:0">
+       <p style="margin:0 0 2px"><b>${T("مقبض الضبط الدقيق (فيرنيه)","Fine tuning knob (vernier)")}</b> · <span id="rlcFineVal" dir="ltr" style="font-variant-numeric:tabular-nums"></span></p>
+       <p class="small" id="rlcFineState" style="margin:0 0 8px"></p>
+       <div style="display:flex;gap:8px">
+         <button class="btn sm" id="rlcFineMinus" style="min-width:52px" aria-label="${T("إنقاص الضبط الدقيق","Decrease the fine tuning")}">−</button>
+         <button class="btn sm" id="rlcFinePlus" style="min-width:52px" aria-label="${T("زيادة الضبط الدقيق","Increase the fine tuning")}">+</button>
+       </div>
+     </div>
+   </div>
+   <p class="small" style="margin:8px 0 4px">${T("إعداد الفولت لكل قسم (تضبطه المنصة تلقائيًا مع كل تغيير للتردد):","Volts per division setting (the bench sets it automatically at every frequency change):")}</p>
    <div class="lab-matrow" id="rlcVds"></div>
    <p class="small" id="rlcSettings" dir="ltr" style="margin:0 0 6px"></p>
    <div class="lab-scene" id="rlcScope" dir="ltr"></div>
@@ -28979,38 +29158,109 @@ function buildRlcBench(session){
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#rlcHint");
+  /* The bench auto-ranges at every frequency change: the
+     setting it presents for a reading is its own choice,
+     recomputed from the single frequency source, and a
+     learner chip pick afterwards lasts only until the
+     next frequency change. */
+  const autoRange=()=>{b.vd=rlcAutoVd(b,rlcFreq(b));};
   const paintVds=()=>{
     const w=q("#rlcVds");if(!w)return;
     w.innerHTML=LAB_RLC.vds.map(v=>`<button type="button" class="lab-chip${b.vd===v?" on":""}" data-vd="${v}"><span dir="ltr">${v}</span> V/div</button>`).join("");
     w.querySelectorAll("button[data-vd]").forEach(x=>{x.onclick=()=>{b.vd=+x.dataset.vd;paintScope();};});
   };
+  const paintFine=()=>{
+    const kw=q("#rlcKnob"),val=q("#rlcFineVal"),st=q("#rlcFineState");
+    if(!kw||!val||!st)return;
+    const fine=b.fine||0,fEff=rlcFreq(b),ang=(fine/9*135).toFixed(1);
+    kw.innerHTML=`<svg id="rlcKnobSvg" viewBox="0 0 76 76" width="76" height="76" role="slider" aria-label="${T("مقبض الضبط الدقيق: اسحبه رأسيًا","Fine tuning knob: drag it vertically")}" aria-valuemin="-9" aria-valuemax="9" aria-valuenow="${fine}" style="touch-action:none;cursor:grab;display:block">
+      <circle cx="38" cy="38" r="31" class="ins-metal"/>
+      <circle cx="38" cy="38" r="24" fill="var(--surface)" stroke="var(--muted)" stroke-width="1"/>
+      <g id="rlcKnobPtr" transform="rotate(${ang} 38 38)"><line x1="38" y1="37" x2="38" y2="19" stroke="var(--amber)" stroke-width="4" stroke-linecap="round"/></g>
+      <circle cx="38" cy="38" r="4.5" class="ins-hub"/>
+    </svg>`;
+    val.textContent=(fine>0?"+":"")+fine+" Hz";
+    st.textContent=T("التردد الفعّال الذي تعمل به المنصة: ","The effective frequency the bench works at: ")+b.f+" + ("+fine+") = "+fEff+" Hz";
+    const svg=kw.querySelector("#rlcKnobSvg");
+    if(svg){
+      let drag=null;
+      svg.addEventListener("pointerdown",e=>{
+        e.preventDefault();
+        try{svg.setPointerCapture(e.pointerId);}catch(_){}
+        drag={y:e.clientY,f:b.fine||0};
+      });
+      svg.addEventListener("pointermove",e=>{
+        if(!drag)return;
+        const nf=Math.max(-9,Math.min(9,Math.round(drag.f+(drag.y-e.clientY)/6)));
+        if(nf!==(b.fine||0)){
+          b.fine=nf;
+          b.vd=rlcAutoVd(b,rlcFreq(b));
+          const ptr=kw.querySelector("#rlcKnobPtr");
+          if(ptr)ptr.setAttribute("transform","rotate("+(nf/9*135).toFixed(1)+" 38 38)");
+          svg.setAttribute("aria-valuenow",nf);
+          val.textContent=(nf>0?"+":"")+nf+" Hz";
+          st.textContent=T("التردد الفعّال الذي تعمل به المنصة: ","The effective frequency the bench works at: ")+b.f+" + ("+nf+") = "+rlcFreq(b)+" Hz";
+          const sc=q("#rlcScene"),so=q("#rlcScope"),stt=q("#rlcSettings"),fv=q("#rlcFV");
+          if(sc)sc.innerHTML=rlcSceneSVG(session);
+          if(fv)fv.textContent=rlcFreq(b)+" Hz";
+          if(stt)stt.textContent=b.vd+" V/div · "+oscTbText(rlcFreq(b));
+          if(so)so.innerHTML=LAB_INSTRUMENTS.oscilloscope(rlcTrueI(b,rlcFreq(b))*LAB_RLC.Rs/b.vd,5);
+        }
+      });
+      const endDrag=()=>{if(drag){drag=null;paintScope();}};
+      svg.addEventListener("pointerup",endDrag);
+      svg.addEventListener("pointercancel",endDrag);
+    }
+  };
   const paintScope=()=>{
     const sc=q("#rlcScene"),so=q("#rlcScope"),st=q("#rlcSettings"),fv=q("#rlcFV");
     if(!sc||!so||!st)return;
+    paintVds();
     sc.innerHTML=rlcSceneSVG(session);
-    if(fv)fv.textContent=b.f+" Hz";
-    st.textContent=b.vd+" V/div · "+oscTbText(b.f);
-    so.innerHTML=LAB_INSTRUMENTS.oscilloscope(rlcTrueI(b,b.f)*LAB_RLC.Rs/b.vd,5);
+    const fEff=rlcFreq(b);
+    if(fv)fv.textContent=fEff+" Hz";
+    st.textContent=b.vd+" V/div · "+oscTbText(fEff);
+    so.innerHTML=LAB_INSTRUMENTS.oscilloscope(rlcTrueI(b,fEff)*LAB_RLC.Rs/b.vd,5);
+    paintFine();
   };
   const paintAll=()=>{paintVds();paintScope();paintRlcData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   const ctl=q("#rlcCtl");
-  ctl.addEventListener("input",()=>{b.f=+ctl.value;paintScope();});
+  ctl.addEventListener("input",()=>{b.f=+ctl.value;autoRange();paintScope();});
+  const fMinus=q("#rlcFineMinus"),fPlus=q("#rlcFinePlus");
+  if(fMinus)fMinus.onclick=()=>{b.fine=Math.max(-9,(b.fine||0)-1);autoRange();paintScope();};
+  if(fPlus)fPlus.onclick=()=>{b.fine=Math.min(9,(b.fine||0)+1);autoRange();paintScope();};
   q("#rlcRecord").onclick=()=>{
-    const d=parseReading(q("#rlcInD").value);
-    if(isNaN(d)||!(d>0)){hint.textContent=T("اقرأ سعة موجة مقاومة الاستشعار من الشاشة واكتبها بالأقسام أولًا.","Read the sense resistor wave amplitude from the screen and type it in divisions first.");return;}
-    if(d>4){hint.textContent=T("السعة لا يمكن أن تتجاوز 4 أقسام، نصف ارتفاع الشاشة: راجع قراءتك من خط المنتصف إلى القمة.","The amplitude cannot exceed 4 divisions, half the height of the screen: check your reading from the centre line to the peak.");return;}
-    const amp=rlcTrueI(b,b.f)*LAB_RLC.Rs/b.vd,guard=oscAmpGuard(amp);
+    const dIn=parseReading(q("#rlcInD").value);
+    if(isNaN(dIn)||!(dIn>0)){hint.textContent=T("اقرأ سعة موجة مقاومة الاستشعار من الشاشة واكتبها بالأقسام أولًا.","Read the sense resistor wave amplitude from the screen and type it in divisions first.");return;}
+    if(dIn>4){hint.textContent=T("السعة لا يمكن أن تتجاوز 4 أقسام، نصف ارتفاع الشاشة: راجع قراءتك من خط المنتصف إلى القمة.","The amplitude cannot exceed 4 divisions, half the height of the screen: check your reading from the centre line to the peak.");return;}
+    const fEff=rlcFreq(b);
+    const amp=rlcTrueI(b,fEff)*LAB_RLC.Rs/b.vd,guard=oscAmpGuard(amp);
     if(guard==="clip"){hint.textContent=T("الموجة تخرج عن الشاشة عند إعداد الفولت لكل قسم الحالي، فلا يمكن قراءة قمتها بصدق: اختر إعدادًا أكبر (فولت لكل قسم أعلى) حتى ترى الموجة كاملة.","The wave runs off the screen at the current volts per division setting, so its peak cannot be read honestly: choose a larger setting (more volts per division) until you see the whole wave.");return;}
     if(guard==="small"){hint.textContent=T("الموجة أصغر من قسم ونصف عند الإعداد الحالي، فلا يمكن قراءتها بصدق بدقة 0.2 قسم: اختر إعدادًا أنعم (فولت لكل قسم أقل) حتى تكبر الموجة.","The wave is smaller than one and a half divisions at the current setting, so it cannot be read honestly at 0.2 division granularity: choose a finer setting (fewer volts per division) until the wave grows.");return;}
+    /* Admission, in the pattern of the Experiment 26 gate:
+       the bench replays this exact row as a perfect record
+       and refuses it while the 0.2 division rounding alone
+       would put more than 3 percent into the stored current,
+       so no row that reaches the table, on any setting the
+       learner chooses, can carry a rounding error above
+       that bound. */
+    if(rlcRowErrPct(b,fEff,b.vd)>3){hint.textContent=T("عند هذا التردد والإعداد بعينهما تقع سعة الموجة حيث لا يمكن لقراءة 0.2 قسم أن تكون صادقة: تقريب القراءة وحده يحرّك التيار أكثر من 3 بالمئة. حرّك التردد هرتزات قليلة بمقبض الضبط الدقيق، أو اختر إعداد فولت لكل قسم آخر، ثم سجّل من جديد.","At this exact frequency and setting the wave amplitude falls where a 0.2 division reading cannot be honest: rounding the reading alone would move the current by more than 3 percent. Nudge the frequency by a few hertz with the fine tuning knob, or choose another volts per division setting, then record again.");return;}
+    /* Displayed equals used: the typed amplitude is rounded
+       to the instrument's least count of 0.2 division HERE, at
+       record time, and every stored and scored quantity below
+       is derived from the rounded reading alone. */
+    const d=acRoundDiv(dIn);
+    if(!(d>0)){hint.textContent=T("قراءتك أصغر من نصف أصغر تدريج للأداة (0.2 قسم) فتقرّب إلى الصفر: أعد قراءة السعة من خط المنتصف إلى القمة.","Your reading is smaller than half the instrument's least count (0.2 division) and rounds to zero: read the amplitude again from the centre line to the peak.");return;}
     const Vs=d*b.vd;
-    const row={f:b.f,Vs:Vs,I0:Vs/LAB_RLC.Rs};
+    const row={f:fEff,Vs:Vs,I0:Vs/LAB_RLC.Rs,d:d,vd:b.vd};
     const ix=session.rows.findIndex(rw=>rw.f===row.f);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     const inp=q("#rlcInD");if(inp)inp.value="";
     paintRlcData(session);
     hint.textContent=T("سُجل الصف في الجدول. غيّر التردد وكرر القراءة، واصطاد القمة بالحصر من الجانبين.","Row recorded in the table. Change the frequency and repeat the reading, and hunt the peak by bracketing from both sides.");
   };
+  autoRange();
   paintAll();
 }
 function paintRlcData(session){
@@ -29023,7 +29273,12 @@ function paintRlcData(session){
   let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
    <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
-  const hp=rlcHalfPower(rows);
+  /* Recorded rows store their current as I0; the half power
+     helper and the graph read I. Hand the helper the rows in
+     its own shape: without this mapping its peak scan compares
+     undefined values, mi never leaves zero, and the extraction
+     can never open. */
+  const hp=rlcHalfPower(rows.map(r=>({f:r.f,I:r.I0})));
   if(rows.length<7){
     html+=`<p class="small" style="margin:0">${T("سجّل "+AR(7)+" صفوف على الأقل تحصر القمة من الجانبين لفتح الرسم والاستخراج. عندك الآن "+AR(rows.length)+" من "+AR(7)+".","Record at least 7 rows bracketing the peak from both sides to unlock the graph and extraction. You currently have "+rows.length+" of 7.")}</p>`;
     wrap.innerHTML=html;
@@ -29035,6 +29290,18 @@ function paintRlcData(session){
     if(!hp.f1)miss.push(T("الجانب الأيسر من القمة","the left side of the peak"));
     if(!hp.f2)miss.push(T("الجانب الأيمن من القمة","the right side of the peak"));
     html+=`<p class="small" style="margin:0">${T("القمة محصورة، لكن التيار لم ينخفض بعد دون القمة مقسومة على الجذر التربيعي لاثنين في: ","The peak is bracketed, but the current has not yet fallen below the peak divided by the square root of two on: ")}${miss.join(T(" و"," and "))}${T(". واصل التسجيل أبعد عن القمة في ذلك الجانب حتى ينخفض التيار بما يكفي.",". Keep recording further from the peak on that side until the current falls far enough.")}</p>`;
+    wrap.innerHTML=html;
+  }else if((hp.srt[hp.mi].f-hp.srt[hp.mi-1].f)>50||(hp.srt[hp.mi+1].f-hp.srt[hp.mi].f)>50){
+    const pgaps=[];
+    if((hp.srt[hp.mi].f-hp.srt[hp.mi-1].f)>50)pgaps.push(T("يسار أعلى صف (الفاصل "+AR(hp.srt[hp.mi].f-hp.srt[hp.mi-1].f)+" هرتز)","to the left of your highest row (a gap of "+(hp.srt[hp.mi].f-hp.srt[hp.mi-1].f)+" Hz)"));
+    if((hp.srt[hp.mi+1].f-hp.srt[hp.mi].f)>50)pgaps.push(T("يمين أعلى صف (الفاصل "+AR(hp.srt[hp.mi+1].f-hp.srt[hp.mi].f)+" هرتز)","to the right of your highest row (a gap of "+(hp.srt[hp.mi+1].f-hp.srt[hp.mi].f)+" Hz)"));
+    html+=`<p class="small" style="margin:0">${T("قمتك محصورة، لكن أعلى صف عندك ليس مثبّتًا بصفوف قريبة من الجانبين: توجد فواصل أوسع من 50 هرتز ","Your peak is bracketed, but your highest row is not pinned by close rows on both sides: there are gaps wider than 50 Hz ")}${pgaps.join(T(" و"," and "))}${T(". مستوى القمة الذي تُبنى عليه نقطتا نصف القدرة يأتي من أعلى صف نفسه، فإذا كان أقرب جار له بعيدًا لم يكن ذلك المستوى صادقًا. سجّل صفوفًا ضمن 50 هرتز من أعلى صفك في الجانب الفارغ، ومقبض الضبط الدقيق يساعدك على الوقوف على الترددات البينية.",". The peak level that both half power points are built on comes from the highest row itself, so if its nearest neighbour is far away that level is not honest. Record rows within 50 Hz of your highest row on the empty side. The fine tuning knob helps you stand on the in-between frequencies.")}</p>`;
+    wrap.innerHTML=html;
+  }else if((hp.b1&&hp.b1>50)||(hp.b2&&hp.b2>50)){
+    const wide=[];
+    if(hp.b1&&hp.b1>50)wide.push(T("الجانب الأيسر من القمة (الصفان حول نقطة نصف القدرة متباعدان "+AR(hp.b1)+" هرتز)","the left side of the peak (the two rows around the half power point are "+hp.b1+" Hz apart)"));
+    if(hp.b2&&hp.b2>50)wide.push(T("الجانب الأيمن من القمة (الصفان حول نقطة نصف القدرة متباعدان "+AR(hp.b2)+" هرتز)","the right side of the peak (the two rows around the half power point are "+hp.b2+" Hz apart)"));
+    html+=`<p class="small" style="margin:0">${T("نقطتا نصف القدرة موجودتان، لكن الاستيفاء بين صفين متباعدين أكثر من 50 هرتز لا يحدد موضع النقطة بصدق في: ","Both half power points exist, but interpolating between two rows more than 50 Hz apart cannot locate the point honestly on: ")}${wide.join(T(" و"," and "))}${T(". سجّل صفوفًا إضافية بين هذين الصفين، أقرب إلى موضع الانخفاض، حتى يضيق الفاصل إلى 50 هرتز أو أقل، ومقبض الضبط الدقيق يساعدك على الوقوف على الترددات البينية.",". Record extra rows between those two rows, closer to where the fall happens, until the gap narrows to 50 Hz or less. The fine tuning knob helps you stand on the in-between frequencies.")}</p>`;
     wrap.innerHTML=html;
   }else{
     const f0L=Math.sqrt(hp.f1*hp.f2);
