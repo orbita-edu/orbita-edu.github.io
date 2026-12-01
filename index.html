@@ -25398,6 +25398,871 @@ LAB_BENCH_BUILDERS[20]=buildMotBench;
 LAB_BENCH_BUILDERS[29]=buildDioBench;
 </script>
 
+<script>
+"use strict";
+/* ============================================================
+   BATCH 12 (Exps 30, 38 and 39): three more benches on the
+   same lab engine, plus ONE new kit instrument, the LIGHT
+   METER (a digital panel meter, 0 to 2000 lux in 1 lux
+   steps), whose data sheet joins INSTRUMENT_SHEETS in the
+   reference script. Exp 39 also reads resistance on an
+   OHMMETER readout in the same digital panel family
+   (auto-ranging: 1 ohm steps below 2000 ohm, 10 ohm steps
+   at and above 2000 ohm); it is a readout style of the
+   panel, not a separate registry instrument. Exps 30 and
+   38 reuse the kit VOLTMETER and Exp 38 the kit AMMETER on
+   its milliampere range, so their sheets gain the new
+   experiment links. Descriptors are merged into LAB_DEFS
+   and builders into LAB_BENCH_BUILDERS below, so the
+   existing routing picks them up with no other system
+   change. True constants stay hidden until each bench's
+   extraction panel, exactly as in the earlier benches.
+
+   CALIBRATION (audited over the full generatable parameter
+   space, perfect readings at the instruments' real
+   granularity, worst case on every learner-visible
+   comparison kept at or under 3.5 percent):
+   Exp 30: every comparison is discrete and exact. The
+   voltmeter shows exactly 0.0 V or exactly the stated 5 V
+   supply and the lamp agrees, and a recorded row is
+   classified at the stated half-supply threshold, so a
+   careful learner's truth table, gate identification and
+   stage 2 verification are exact: worst error 0.00 percent.
+   Exp 38: the hidden beta is drawn from 100 to 240 in steps
+   of 10 and the stated base source steps by 20 microamperes,
+   so every true collector current lands exactly on a 0.2 mA
+   division of the milliampere meter: over all 15 generatable
+   beta values and every recordable subset of five or more of
+   the eleven base settings (22,290 least squares fits
+   audited), the worst error of the fitted beta is 0.00
+   percent. Stage 2 marks the knee of the learner's own
+   curve and makes no numerical comparison with a hidden
+   value.
+   Exp 39: the lamp constant K is drawn from 120000, 135000,
+   150000, 165000 and 180000 lux cm^2 and the LDR exponent
+   gamma from 0.6, 0.7, 0.8 and 0.9, with R = 2000 ohm at
+   100 lux by the model R = 2000 (E/100)^(-gamma). Distances
+   are whole centimetres from 10 to 60, illuminance is read
+   at the light meter's 1 lux granularity and resistance at
+   the ohmmeter's auto-range granularity. The extraction
+   unlocks with at least 6 distances spanning at least
+   25 cm; over all 20 (K, gamma) pairs, all arithmetic
+   progression samplings, all subsets of the 5 cm grid and
+   60,000 random samplings per pair (1,201,308 data sets
+   audited), the worst errors are 1.76 percent on gamma and
+   1.36 percent on the inverse square slope K. True
+   illuminance stays between 33 and 1800 lux, inside the
+   light meter's range, and true resistance between 148 and
+   5376 ohm, inside the ohmmeter's stated range.
+   ============================================================ */
+
+/* ---------- Shared batch 12 graph helper ----------
+   A scatter plot in the visual language of the earlier
+   benches, with optional least squares line (fit in the
+   plotted coordinates), optional horizontal plateau line
+   and optional marked point. Axis limits and tick formats
+   are configurable, which the log-log and inverse square
+   plots of Exp 39 and the output characteristic of Exp 38
+   need. */
+function labPlot12(pts,o){
+  const W=360,H=300,ml=54,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+  let mnx=Infinity,mxx=-Infinity,mny=Infinity,mxy=-Infinity;
+  pts.forEach(p=>{mnx=Math.min(mnx,p.x);mxx=Math.max(mxx,p.x);mny=Math.min(mny,p.y);mxy=Math.max(mxy,p.y);});
+  const xMin=o.xMin!=null?o.xMin:(o.zeroX?0:mnx), yMin=o.yMin!=null?o.yMin:(o.zeroY?0:mny);
+  const xMax=o.xMax!=null?o.xMax:Math.max(xMin+1,Math.ceil(mxx*1.15*2)/2), yMax=o.yMax!=null?o.yMax:Math.max(yMin+1,Math.ceil(mxy*1.15*2)/2);
+  const X=v=>ml+(v-xMin)/(xMax-xMin)*pw, Y=v=>mt+ph-(v-yMin)/(yMax-yMin)*ph;
+  const xf=o.xFmt||(v=>v.toFixed(1)), yf=o.yFmt||(v=>v.toFixed(1));
+  let grid="";
+  for(let i=0;i<=4;i++){
+    const xv=xMin+(xMax-xMin)*i/4, yv=yMin+(yMax-yMin)*i/4;
+    grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xf(xv)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yf(yv)}</text>`;
+  }
+  let inner="";
+  if(o.fit)inner+=`<line class="lab-fit" x1="${X(xMin).toFixed(1)}" y1="${Y(o.fit.inter+o.fit.slope*xMin).toFixed(1)}" x2="${X(xMax).toFixed(1)}" y2="${Y(o.fit.inter+o.fit.slope*xMax).toFixed(1)}"/>`;
+  if(o.hline!=null)inner+=`<line x1="${ml}" y1="${Y(o.hline).toFixed(1)}" x2="${ml+pw}" y2="${Y(o.hline).toFixed(1)}" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="5 4"/>`;
+  inner+=pts.map(p=>`<circle class="lab-pt" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="4.5"/>`).join("");
+  if(o.mark)inner+=`<circle class="lab-pt-peak" cx="${X(o.mark.x).toFixed(1)}" cy="${Y(o.mark.y).toFixed(1)}" r="7"/>`;
+  return `<div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria}">
+     <defs><clipPath id="${o.prefix}Clip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#${o.prefix}Clip)">${inner}</g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${o.xTitle}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${o.yTitle}</text>
+   </svg></div>`;
+}
+
+/* ---------- New instrument: LIGHT METER ----------
+   A digital panel meter reading illuminance in lux, 0 to
+   2000 lux in 1 lux steps: the display shows the true
+   illuminance rounded to the nearest whole lux, and that
+   displayed value is the reading the learner records. */
+/* The ohmmeter auto-range rounding, shared by the readout
+   and the Exp 39 model: 1 ohm steps below 2000 ohm, 10 ohm
+   steps at and above 2000 ohm. */
+function ohmRound(R){return R<2000?Math.round(R):Math.round(R/10)*10;}
+Object.assign(LAB_INSTRUMENTS,{
+  lightMeter(E){
+    E=Math.max(0,Math.min(2000,Math.round(E)));
+    return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("مقياس شدة إضاءة رقمي يعرض شدة الإضاءة باللوكس","A digital light meter displaying the illuminance in lux")}">
+    <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    <text class="ins-num-sm" x="180" y="37" text-anchor="middle">LIGHT METER</text>
+    <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
+    <text class="dig-num" x="192" y="95" text-anchor="middle">${E}</text>
+    <text class="dig-unit" x="282" y="95" text-anchor="middle">lux</text>
+    <circle cx="68" cy="138" r="5" class="ins-hub"/>
+    <text class="ins-num-sm" x="84" y="142">0 - 2000 lux</text>
+    <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 1 lux</text>
+  </svg>`;
+  },
+  /* ---------- Exp 39 readout: OHMMETER ----------
+     The same digital panel family reading resistance in
+     ohms, auto-ranging over a stated 0 to 20000 ohm range:
+     1 ohm steps below 2000 ohm and 10 ohm steps at and
+     above 2000 ohm. The display shows the true resistance
+     at that granularity. It is a readout style of the
+     panel, not a separate registry instrument. */
+  ohmmeter(R){
+    R=Math.max(0,Math.min(20000,ohmRound(R)));
+    return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("أومميتر رقمي يعرض المقاومة بالأوم","A digital ohmmeter displaying the resistance in ohms")}">
+    <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    <text class="ins-num-sm" x="180" y="37" text-anchor="middle">OHMMETER</text>
+    <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
+    <text class="dig-num" x="192" y="95" text-anchor="middle">${R}</text>
+    <text class="dig-unit" x="282" y="95" text-anchor="middle">Ω</text>
+    <circle cx="68" cy="138" r="5" class="ins-hub"/>
+    <text class="ins-num-sm" x="84" y="142">0 - 20000 Ω · auto</text>
+    <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 1 Ω / 10 Ω auto</text>
+  </svg>`;
+  }
+});
+
+/* ---------- Exp 30 constants and helpers ---------- */
+const LAB_DIG={Vs:5,gates:["AND","OR","NAND","NOR","XOR"],combos:["AND","OR","XOR"]};
+function digGate(name,a,b){
+  a=a?1:0;b=b?1:0;
+  if(name==="AND")return a&b;
+  if(name==="OR")return a|b;
+  if(name==="NAND")return 1-(a&b);
+  if(name==="NOR")return 1-(a|b);
+  return a^b;
+}
+function digOut(b){return digGate(b.gate,b.A,b.B);}
+function digSceneSVG(b){
+  const out=digOut(b);
+  return `<svg viewBox="0 0 360 190" role="img" aria-label="${T("دائرة رقمية: مدخلان A وB وبوابة مخفية ومصباح بيان على الخرج","A digital circuit: two inputs A and B, a hidden gate and an indicator lamp on the output")}">
+   <text class="ins-num" x="44" y="42" text-anchor="middle">A</text>
+   <circle cx="44" cy="62" r="5" class="ins-hub"/>
+   <text class="ins-num-sm" x="44" y="86" text-anchor="middle">A = ${b.A}</text>
+   <line x1="49" y1="62" x2="140" y2="80" stroke="var(--ink)" stroke-width="2"/>
+   <text class="ins-num" x="44" y="108" text-anchor="middle">B</text>
+   <circle cx="44" cy="128" r="5" class="ins-hub"/>
+   <text class="ins-num-sm" x="44" y="152" text-anchor="middle">B = ${b.B}</text>
+   <line x1="49" y1="128" x2="140" y2="110" stroke="var(--ink)" stroke-width="2"/>
+   <rect class="ins-face" x="140" y="52" width="88" height="86" rx="10"/>
+   <text class="ins-num" x="184" y="106" text-anchor="middle" style="font-size:32px">?</text>
+   <text class="ins-num-sm" x="184" y="128" text-anchor="middle">${T("بوابة مخفية","hidden gate")}</text>
+   <line x1="228" y1="95" x2="297" y2="95" stroke="var(--ink)" stroke-width="2"/>
+   <text class="ins-num" x="314" y="66" text-anchor="middle">Y</text>
+   <circle cx="314" cy="95" r="15" class="${out?"lamp-on":"lamp-off"}"/>
+   <text class="ins-num-sm" x="314" y="128" text-anchor="middle">Y = ${out}</text>
+   <text class="ins-num-sm" x="180" y="176" text-anchor="middle">${T("المصباح يضيء عند المنطق 1 وينطفئ عند المنطق 0","The lamp is lit at logic 1 and dark at logic 0")}</text>
+  </svg>`;
+}
+function digScene2SVG(b){
+  const out=1-digGate(b.s2.gate,b.s2.A,b.s2.B);
+  return `<svg viewBox="0 0 360 190" role="img" aria-label="${T("دائرة المرحلة الثانية: بوابة معلنة يتبعها نفي ومصباح بيان","The stage 2 circuit: a stated gate followed by a NOT and an indicator lamp")}">
+   <text class="ins-num" x="30" y="42" text-anchor="middle">A</text>
+   <circle cx="30" cy="62" r="5" class="ins-hub"/>
+   <text class="ins-num-sm" x="30" y="86" text-anchor="middle">A = ${b.s2.A}</text>
+   <line x1="35" y1="62" x2="112" y2="80" stroke="var(--ink)" stroke-width="2"/>
+   <text class="ins-num" x="30" y="108" text-anchor="middle">B</text>
+   <circle cx="30" cy="128" r="5" class="ins-hub"/>
+   <text class="ins-num-sm" x="30" y="152" text-anchor="middle">B = ${b.s2.B}</text>
+   <line x1="35" y1="128" x2="112" y2="110" stroke="var(--ink)" stroke-width="2"/>
+   <rect class="ins-face" x="112" y="52" width="72" height="86" rx="10"/>
+   <text class="ins-num" x="148" y="102" text-anchor="middle" style="font-size:16px">${b.s2.gate}</text>
+   <line x1="184" y1="95" x2="218" y2="95" stroke="var(--ink)" stroke-width="2"/>
+   <rect class="ins-face" x="218" y="62" width="62" height="66" rx="10"/>
+   <text class="ins-num" x="249" y="102" text-anchor="middle" style="font-size:15px">NOT</text>
+   <line x1="280" y1="95" x2="299" y2="95" stroke="var(--ink)" stroke-width="2"/>
+   <text class="ins-num" x="316" y="66" text-anchor="middle">Y</text>
+   <circle cx="316" cy="95" r="14" class="${out?"lamp-on":"lamp-off"}"/>
+   <text class="ins-num-sm" x="316" y="126" text-anchor="middle">Y = ${out}</text>
+  </svg>`;
+}
+function buildDigBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 8px">${T("جهد المصدر المعلن ","The stated supply is ")}<b dir="ltr">${LAB_DIG.Vs} V</b>${T(": المنطق 1 عند جهد المصدر والمنطق 0 عند الصفر، وعتبة التصنيف المعلنة هي نصف المصدر "," : logic 1 sits at the supply voltage and logic 0 at zero, and the stated classification threshold is half the supply, ")}<b dir="ltr">2.5 V</b>${T(". بوابة واحدة من خمس (AND وOR وNAND وNOR وXOR) مخفية داخل الصندوق، ولا تُعرف إلا بالجسّ.", ". One gate of five (AND, OR, NAND, NOR, XOR) is hidden inside the box, and it can only be known by probing.")}</p>
+   <div class="lab-scene" id="digScene" dir="ltr"></div>
+   <div class="lab-matrow" style="margin-top:10px">
+     <button type="button" class="lab-chip" id="digSwA" style="width:auto"></button>
+     <button type="button" class="lab-chip" id="digSwB" style="width:auto"></button>
+   </div>
+   <div id="digVm"></div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="digInV">${T("قراءة الفولتميتر على الخرج","Voltmeter reading on the output")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="digInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+   </div>
+   <button class="btn amber block" id="digRecord" style="margin-top:12px;min-height:52px">${T("تسجيل هذه التركيبة","Record this combination")}</button>
+   <p class="small lab-hint" id="digHint"></p>
+   <div id="digData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#digHint");
+  const paint=()=>{
+    const sc=q("#digScene"),vm=q("#digVm"),sa=q("#digSwA"),sb=q("#digSwB");
+    if(sc)sc.innerHTML=digSceneSVG(b);
+    if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeter(digOut(b)?LAB_DIG.Vs:0);
+    if(sa){sa.textContent=T("المفتاح ","Switch ")+"A = "+b.A;sa.classList.toggle("on",b.A===1);}
+    if(sb){sb.textContent=T("المفتاح ","Switch ")+"B = "+b.B;sb.classList.toggle("on",b.B===1);}
+  };
+  paint();paintDigData(session);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#digSwA").onclick=()=>{b.A=b.A?0:1;paint();};
+  q("#digSwB").onclick=()=>{b.B=b.B?0:1;paint();};
+  q("#digRecord").onclick=()=>{
+    const V=parseReading(q("#digInV").value);
+    if(isNaN(V)||V<0||V>15){hint.textContent=T("اكتب قراءة الفولتميتر على الخرج أولًا، بالفولت.","Type the voltmeter reading on the output first, in volts.");return;}
+    const out=V>=LAB_DIG.Vs/2?1:0;
+    b.rec[b.A+","+b.B]={V:V,out:out};
+    const el=q("#digInV");if(el)el.value="";
+    paintDigData(session);
+    const n=Object.keys(b.rec).length;
+    hint.textContent=n>=4?T("اكتملت التركيبات الأربع: انزل إلى تحديد البوابة.","All four combinations are recorded: go down to the gate identification."):T("سُجّلت التركيبة. بدّل المفتاحين إلى تركيبة جديدة واجسّها.","Combination recorded. Flip the switches to a new combination and probe it.");
+  };
+}
+function paintDigData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#digData");if(!wrap)return;
+  const b=session.bench;
+  const combos=[[0,0],[0,1],[1,0],[1,1]];
+  const body=combos.map(c=>{
+    const r=b.rec[c[0]+","+c[1]];
+    return `<tr><td dir="ltr">${c[0]}</td><td dir="ltr">${c[1]}</td><td dir="ltr">${r?r.V.toFixed(1):""}</td><td dir="ltr">${r?r.out:""}</td><td>${r?"":`<span class="small">${T("لم يُجسّ بعد","not probed yet")}</span>`}</td></tr>`;
+  }).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول حقيقتك من جسّك أنت","Your truth table from your own probing")}</h3>
+   <table class="tt"><thead><tr><th>A</th><th>B</th><th>${T("قراءتك V (فولت)","Your reading V (V)")}</th><th>${T("الخرج المصنّف","Classified output")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  const nRec=Object.keys(b.rec).length;
+  if(nRec<4){
+    html+=`<p class="small" style="margin:8px 0 0">${T("اجسّ التركيبات الأربع كلها وسجّلها لفتح تحديد البوابة. سجّلت ","Probe and record all four combinations to unlock the gate identification. You have recorded ")}${AR(nRec)}${T(" من "," of ")}${AR(4)}.</p>`;
+    wrap.innerHTML=html;return;
+  }
+  if(!b.identDone){
+    html+=`<h3 style="margin-top:14px">${T("حدّد البوابة","Identify the gate")}</h3>
+   <p class="small" style="margin:0 0 8px">${T("أي بوابة يطابق جدولها القياسي صفوفك الأربعة المجسوسة؟ اختر بوابة ثم أكّد.","Which gate has a standard table matching your four probed rows? Choose a gate, then confirm.")}</p>
+   <div class="lab-matrow" id="digGateChips">${LAB_DIG.gates.map(g=>`<button type="button" class="lab-chip${b.identSel===g?" on":""}" data-g="${g}" style="width:auto" dir="ltr">${g}</button>`).join("")}</div>
+   <button class="btn primary block" id="digConfirm" style="min-height:52px">${T("تأكيد التحديد","Confirm the identification")}</button>
+   <p class="small lab-hint" id="digIdHint"></p>`;
+    wrap.innerHTML=html;
+    wrap.querySelectorAll("#digGateChips [data-g]").forEach(ch=>{ch.onclick=()=>{b.identSel=ch.dataset.g;paintDigData(session);};});
+    const cf=wrap.querySelector("#digConfirm");
+    if(cf)cf.onclick=()=>{
+      if(!b.identSel){const h=wrap.querySelector("#digIdHint");if(h)h.textContent=T("اختر بوابة من القائمة أولًا.","Choose a gate from the list first.");return;}
+      b.ident=b.identSel;b.identDone=true;paintDigData(session);
+    };
+    return;
+  }
+  /* Identification revealed: their table beside the standard
+     table of the true gate, differing rows marked. */
+  const match=combos.filter(c=>b.rec[c[0]+","+c[1]]&&b.rec[c[0]+","+c[1]].out===digGate(b.gate,c[0],c[1])).length;
+  const idOk=b.ident===b.gate;
+  const stdBody=combos.map(c=>{
+    const theirs=b.rec[c[0]+","+c[1]]?b.rec[c[0]+","+c[1]].out:"";
+    const std=digGate(b.gate,c[0],c[1]);
+    const diff=theirs!==std;
+    return `<tr class="${diff?"dig-diff":""}"><td dir="ltr">${c[0]}</td><td dir="ltr">${c[1]}</td><td dir="ltr">${theirs}</td><td dir="ltr">${std}</td><td>${diff?T("يختلف","differs"):""}</td></tr>`;
+  }).join("");
+  html+=`<h3 style="margin-top:14px">${T("نتيجة التحديد","Identification result")}</h3>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("تحديدك","Your identification")}</span><b dir="ltr">${b.ident}</b></div>
+     <div class="lab-xrow"><span>${T("البوابة الحقيقية في الصندوق","The true gate in the box")}</span><b dir="ltr">${b.gate}</b></div>
+     <div class="lab-xrow"><span>${T("الحكم","Verdict")}</span><b>${idOk?T("تحديد صحيح","Correct identification"):T("تحديد غير صحيح","Incorrect identification")}</b></div>
+     <div class="lab-xrow"><span>${T("صفوف جدولك المطابقة للبوابة الحقيقية","Rows of your table matching the true gate")}</span><b dir="ltr">${match} / 4</b></div>
+   </div>
+   <table class="tt" style="margin-top:10px"><thead><tr><th>A</th><th>B</th><th>${T("خرجك المسجّل","Your recorded output")}</th><th>${T("القياسي للبوابة الحقيقية","Standard for the true gate")}</th><th></th></tr></thead><tbody>${stdBody}</tbody></table>`;
+  /* Stage 2: a stated two gate combination. */
+  const s2=b.s2,true2=1-digGate(s2.gate,s2.pairA,s2.pairB);
+  html+=`<h3 style="margin-top:14px">${T("المرحلة الثانية: تركيبة من بوابتين","Stage 2: a two gate combination")}</h3>
+   <p class="small" style="margin:0 0 8px">${T("التركيبة المعلنة: خرج بوابة ","The stated combination: the output of a ")}<b dir="ltr">${s2.gate}</b>${T(" يغذّي بوابة NOT. وزوج المداخل المعلن هو "," gate feeds a NOT gate. The stated input pair is ")}<b dir="ltr">A = ${s2.pairA}, B = ${s2.pairB}</b>.</p>`;
+  if(!s2.verified){
+    html+=`<p class="small" style="margin:0 0 8px">${T("توقّع الخرج النهائي أولًا، ثم اضبط مفتاحي الدائرة الثانية على الزوج المعلن واجسّها للتحقق.","Predict the final output first, then set the switches of the second circuit to the stated pair and probe it to verify.")}</p>
+   <div class="lab-matrow" id="digPredChips">
+     <button type="button" class="lab-chip${s2.pred===0?" on":""}" data-p="0" style="width:auto">${T("توقعي: الخرج ","My prediction: output ")}0</button>
+     <button type="button" class="lab-chip${s2.pred===1?" on":""}" data-p="1" style="width:auto">${T("توقعي: الخرج ","My prediction: output ")}1</button>
+   </div>
+   <div class="lab-scene" id="digScene2" dir="ltr"></div>
+   <div class="lab-matrow" style="margin-top:10px">
+     <button type="button" class="lab-chip" id="digSwA2" style="width:auto"></button>
+     <button type="button" class="lab-chip" id="digSwB2" style="width:auto"></button>
+   </div>
+   <div id="digVm2"></div>
+   <button class="btn amber block" id="digVerify" style="margin-top:12px;min-height:52px">${T("تحقق بالجسّ","Verify by probing")}</button>
+   <p class="small lab-hint" id="digHint2"></p>`;
+    wrap.innerHTML=html;
+    const sc2=wrap.querySelector("#digScene2"),vm2=wrap.querySelector("#digVm2");
+    const paint2=()=>{
+      if(sc2)sc2.innerHTML=digScene2SVG(b);
+      if(vm2)vm2.innerHTML=LAB_INSTRUMENTS.voltmeter((1-digGate(s2.gate,s2.A,s2.B))?LAB_DIG.Vs:0);
+      const sa=wrap.querySelector("#digSwA2"),sb=wrap.querySelector("#digSwB2");
+      if(sa){sa.textContent=T("المفتاح ","Switch ")+"A = "+s2.A;sa.classList.toggle("on",s2.A===1);}
+      if(sb){sb.textContent=T("المفتاح ","Switch ")+"B = "+s2.B;sb.classList.toggle("on",s2.B===1);}
+    };
+    paint2();
+    wrap.querySelectorAll("#digPredChips [data-p]").forEach(ch=>{ch.onclick=()=>{s2.pred=+ch.dataset.p;paintDigData(session);};});
+    const sa2=wrap.querySelector("#digSwA2"),sb2=wrap.querySelector("#digSwB2");
+    if(sa2)sa2.onclick=()=>{s2.A=s2.A?0:1;paint2();};
+    if(sb2)sb2.onclick=()=>{s2.B=s2.B?0:1;paint2();};
+    const vf=wrap.querySelector("#digVerify");
+    if(vf)vf.onclick=()=>{
+      const h=wrap.querySelector("#digHint2");
+      if(s2.pred==null){if(h)h.textContent=T("سجّل توقعك أولًا قبل التحقق.","Record your prediction first, before verifying.");return;}
+      if(s2.A!==s2.pairA||s2.B!==s2.pairB){if(h)h.textContent=T("المفتاحان ليسا على الزوج المعلن بعد: اضبطهما على ","The switches are not on the stated pair yet: set them to ")+("A = "+s2.pairA+", B = "+s2.pairB)+".";return;}
+      s2.verified=true;paintDigData(session);
+    };
+    return;
+  }
+  const predOk=s2.pred===true2;
+  html+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("توقعك لخرج التركيبة","Your prediction for the combination output")}</span><b dir="ltr">${s2.pred}</b></div>
+     <div class="lab-xrow"><span>${T("الخرج المجسوس الحقيقي عند الزوج المعلن","The true probed output at the stated pair")}</span><b dir="ltr">${true2}</b></div>
+     <div class="lab-xrow"><span>${T("الحكم","Verdict")}</span><b>${predOk?T("توقع صحيح","Correct prediction"):T("توقع غير صحيح","Incorrect prediction")}</b></div>
+   </div>
+   <button class="btn primary block" id="digFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  wrap.innerHTML=html;
+  const fb=wrap.querySelector("#digFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const score=Math.round(25*match/4)+(idOk?55:0)+(predOk?20:0);
+    const explain=T(
+      "جسست البوابة المخفية بنفسك: ضبطت المفتاحين على التركيبات الأربع، وقرأت الخرج على المصباح وأكدته بالفولتميتر، فبنيت جدول حقيقتك من قياساتك أنت، وطابق "+AR(match)+" من صفوفه الأربعة البوابة الحقيقية "+b.gate+". وحدّدت البوابة بأنها "+b.ident+"، وهو تحديد "+(idOk?"صحيح":"غير صحيح")+". وفي المرحلة الثانية توقعت خرج تركيبة "+s2.gate+" يتبعها NOT عند الزوج المعلن بأنه "+s2.pred+"، والخرج الحقيقي "+true2+"، فكان توقعك "+(predOk?"صحيحًا":"غير صحيح")+". الدرس: لا يُعرف سلوك أي دائرة رقمية بالتخمين، بل بجدول حقيقة يُبنى صفًا بعد صف من الجسّ الفعلي.",
+      "You probed the hidden gate yourself: you set the two switches to all four combinations, read the output on the lamp and confirmed it with the voltmeter, and built your truth table from your own measurements, and "+match+" of its four rows matched the true gate, "+b.gate+". You identified the gate as "+b.ident+", which was "+(idOk?"correct":"incorrect")+". In stage 2 you predicted the output of an "+s2.gate+" gate feeding a NOT at the stated pair as "+s2.pred+", and the true output was "+true2+", so your prediction was "+(predOk?"correct":"incorrect")+". The lesson: the behaviour of a digital circuit is never known by guessing, but by a truth table built row by row from real probing.");
+    completeExp(session.exp,score,explain);
+  };
+}
+
+/* ---------- Exp 38 constants and helpers ---------- */
+const LAB_TST={Vcc:10,Vk:1.0,betaSet:[100,110,120,130,140,150,160,170,180,190,200,210,220,230,240],Ib2set:[80,100,120]};
+function tstIc1(b){return b.beta*b.IbSet/1000;}
+function tstIc2(b){
+  const Icp=b.beta*b.Ib2/1000,V=b.Vset2;
+  if(V<=0)return 0;
+  if(V<LAB_TST.Vk)return Icp*V/LAB_TST.Vk;
+  return Icp*(1+0.01*(V-LAB_TST.Vk));
+}
+function tstSceneSVG(){
+  return `<svg viewBox="0 0 360 200" role="img" aria-label="${T("دائرة ترانزستور باعث مشترك: مصدر تيار قاعدة ومصدر مجمع ثابت وأميتر في خط المجمع وفولتميتر عبر المجمع والباعث","A common emitter transistor circuit: a base current source, a fixed collector supply, an ammeter in the collector line and a voltmeter across collector and emitter")}">
+   <rect x="52" y="30" width="256" height="122" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   ${elecBattery(52,91)}
+   <text class="ins-num-sm" x="86" y="22" text-anchor="middle">VCC = ${LAB_TST.Vcc} V</text>
+   ${elecMeterCircle(255,30,"A")}
+   ${elecZig(96,140,91)}
+   <text class="ins-num-sm" x="118" y="80" text-anchor="middle">Ib source</text>
+   <line x1="76" y1="91" x2="96" y2="91" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="140" y1="91" x2="154" y2="91" stroke="var(--ink)" stroke-width="2"/>
+   <circle class="ins-face" cx="180" cy="91" r="26"/>
+   <line x1="168" y1="75" x2="168" y2="107" stroke="var(--ink)" stroke-width="3"/>
+   <line x1="154" y1="91" x2="168" y2="91" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="168" y1="79" x2="186" y2="62" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="186" y1="62" x2="186" y2="30" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="168" y1="103" x2="186" y2="120" stroke="var(--ink)" stroke-width="2"/>
+   <polygon points="186,120 178,112 194,112" fill="var(--ink)"/>
+   <line x1="186" y1="120" x2="186" y2="152" stroke="var(--ink)" stroke-width="2"/>
+   <text class="ins-num-sm" x="180" y="134" text-anchor="middle">NPN</text>
+   ${elecMeterCircle(255,152,"V")}
+   <line x1="196" y1="66" x2="242" y2="140" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
+   <line x1="196" y1="124" x2="246" y2="146" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
+   <text class="ins-num-sm" x="180" y="188" text-anchor="middle">${T("باعث مشترك: الفولتميتر عبر المجمع والباعث","Common emitter: the voltmeter is across collector and emitter")}</text>
+  </svg>`;
+}
+function tstStage1Fit(session){
+  const rows=session.rows;
+  if(rows.length<5)return null;
+  const fit=labFit(rows,"Ib","Ic");
+  if(!fit||!(fit.slope>0))return null;
+  const betaEst=fit.slope*1000;
+  const betaErr=Math.abs(betaEst-session.bench.beta)/session.bench.beta*100;
+  return {fit:fit,betaEst:betaEst,betaErr:betaErr,score:Math.max(0,Math.min(100,Math.round(100-betaErr)))};
+}
+function tstKnee(rows2){
+  const flat=rows2.filter(r=>r.V>=3);
+  if(flat.length<2)return null;
+  const plateau=flat.reduce((s,r)=>s+r.I,0)/flat.length;
+  const sorted=rows2.slice().sort((a,c)=>a.V-c.V);
+  const kr=sorted.find(r=>r.I>=0.9*plateau);
+  return kr?{plateau:plateau,V:kr.V,I:kr.I}:null;
+}
+function buildTstBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 8px">${T("ترانزستور باعث مشترك. كسب التيار بيتا خاصية هذا الترانزستور الفرد، ويبقى مخفيًا حتى استخراج المرحلة الأولى.","A common emitter transistor. The current gain beta is a property of this individual transistor, and it stays hidden until the stage 1 extraction.")}</p>
+   <div class="lab-scene" id="tstScene" dir="ltr"></div>
+   <h3 style="margin-top:14px">${T("المرحلة الأولى: كسب التيار بيتا","Stage 1: the current gain beta")}</h3>
+   <p class="small" style="margin:0 0 8px">${T("جهد مصدر المجمع ثابت ومعلن عند ","The collector supply is fixed and stated at ")}<b dir="ltr">${LAB_TST.Vcc} V</b>${T(". تيار المجمع على أميتر العدة بمدى المللي أمبير المعلن (0 إلى 50 مللي أمبير، أصغر قسم 1 مللي أمبير، والتقدير لأقرب 0.2 مللي أمبير).",". The collector current is on the kit ammeter on its stated milliampere range (0 to 50 mA, smallest division 1 mA, estimated to the nearest 0.2 mA).")}</p>
+   <label class="fldlbl" for="tstIbCtl">${T("مصدر تيار القاعدة من عدّاده المعلن Ib","Base current source from its stated readout Ib")}: <b id="tstIbV" dir="ltr"></b></label>
+   <input type="range" id="tstIbCtl" min="0" max="200" step="20" value="${b.IbSet}">
+   <div id="tstAm"></div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="tstInI">${T("قراءة عداد المللي أمبير: تيار المجمع Ic","Milliampere meter reading: collector current Ic")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="tstInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mA</span></div></div>
+   </div>
+   <button class="btn amber block" id="tstRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="tstHint"></p>
+   <div id="tstData"></div>
+   <h3 style="margin-top:16px">${T("المرحلة الثانية: خاصية الخرج","Stage 2: the output characteristic")}</h3>
+   <p class="small" style="margin:0 0 8px">${T("تيار القاعدة ثابت ومعلن عند ","The base current is fixed and stated at ")}<b dir="ltr">${b.Ib2} µA</b>${T(". غيّر جهد المجمع بالمنظم من غير أرقام، واقرأ جهده الحقيقي على الفولتميتر وتيار المجمع على عداد المللي أمبير.",". Vary the collector voltage with the unlabelled control, and read its true value on the voltmeter and the collector current on the milliampere meter.")}</p>
+   <label class="fldlbl" for="tstCtl2">${T("منظم جهد المجمع (من غير أرقام: اقرأ الجهد على الفولتميتر)","Collector voltage control (unlabelled: read the voltage on the voltmeter)")}</label>
+   <input type="range" id="tstCtl2" min="0" max="12" step="0.5" value="${b.Vset2}">
+   <div class="lab-duo">
+     <div id="tstVm2"></div>
+     <div id="tstAm2"></div>
+   </div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="tstInV2">${T("قراءة الفولتميتر Vce","Voltmeter reading Vce")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="tstInV2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="tstInI2">${T("قراءة عداد المللي أمبير Ic","Milliampere meter reading Ic")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="tstInI2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mA</span></div></div>
+   </div>
+   <button class="btn amber block" id="tstRecord2" style="margin-top:12px;min-height:52px">${T("تسجيل صف المرحلة الثانية","Record stage 2 row")}</button>
+   <p class="small lab-hint" id="tstHint2"></p>
+   <div id="tstData2"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#tstHint"),hint2=q("#tstHint2");
+  const sc=q("#tstScene");if(sc)sc.innerHTML=tstSceneSVG();
+  const paintAm1=()=>{const am=q("#tstAm"),v=q("#tstIbV");if(am)am.innerHTML=LAB_INSTRUMENTS.ammeterMA(tstIc1(b));if(v)v.textContent=b.IbSet+" µA";};
+  const paintM2=()=>{const vm=q("#tstVm2"),am=q("#tstAm2");if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeter(elecRoundV(b.Vset2));if(am)am.innerHTML=LAB_INSTRUMENTS.ammeterMA(tstIc2(b));};
+  paintAm1();paintM2();paintTstData(session);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const ctl=q("#tstIbCtl");
+  ctl.addEventListener("input",()=>{b.IbSet=+ctl.value;paintAm1();});
+  const ctl2=q("#tstCtl2");
+  ctl2.addEventListener("input",()=>{b.Vset2=+ctl2.value;paintM2();});
+  q("#tstRecord").onclick=()=>{
+    const Ic=parseReading(q("#tstInI").value);
+    if(isNaN(Ic)||Ic<0||Ic>50){hint.textContent=T("اكتب قراءة تيار المجمع من عداد المللي أمبير أولًا، بالمللي أمبير.","Type the collector current reading from the milliampere meter first, in milliamperes.");return;}
+    const row={Ib:b.IbSet,Ic:Ic};
+    const ix=session.rows.findIndex(r=>r.Ib===row.Ib);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    session.rows.sort((a,c)=>a.Ib-c.Ib);
+    const el=q("#tstInI");if(el)el.value="";
+    paintTstData(session);
+    hint.textContent=T("سُجّل الصف في جدول المرحلة الأولى. درّج تيار القاعدة إلى ضبط جديد.","Row recorded in the stage 1 table. Step the base current to a new setting.");
+  };
+  q("#tstRecord2").onclick=()=>{
+    const V=parseReading(q("#tstInV2").value),I=parseReading(q("#tstInI2").value);
+    if(isNaN(V)||V<0||V>12){hint2.textContent=T("اكتب قراءة جهد المجمع من الفولتميتر أولًا.","Type the collector voltage reading from the voltmeter first.");return;}
+    if(isNaN(I)||I<0||I>50){hint2.textContent=T("اكتب قراءة تيار المجمع من عداد المللي أمبير، بالمللي أمبير.","Type the collector current reading from the milliampere meter, in milliamperes.");return;}
+    const row={V:V,I:I};
+    const ix=b.rows2.findIndex(r=>r.V===row.V);
+    if(ix>=0)b.rows2.splice(ix,1,row);else b.rows2.push(row);
+    b.rows2.sort((a,c)=>a.V-c.V);
+    ["#tstInV2","#tstInI2"].forEach(s=>{const el=q(s);if(el)el.value="";});
+    paintTstData(session);
+    hint2.textContent=T("سُجّل الصف في جدول المرحلة الثانية. غيّر جهد المجمع بخطوة جديدة.","Row recorded in the stage 2 table. Change the collector voltage by a new step.");
+  };
+}
+function paintTstData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const b=session.bench,rows=session.rows;
+  const wrap=stage.querySelector("#tstData");if(!wrap)return;
+  const s1=tstStage1Fit(session);
+  if(!rows.length){wrap.innerHTML="";}
+  else{
+    const head=`<th>${T("تيار القاعدة Ib (ميكروأمبير)","Base current Ib (µA)")}</th><th>${T("تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)")}</th><th></th>`;
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.Ib}</td><td dir="ltr">${(+r.Ic).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+    let html=`<h3 style="margin-top:14px">${T("جدول المرحلة الأولى","Stage 1 table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("رسم واستخراج المرحلة الأولى","Stage 1 graph and extraction")}</h3>`;
+    if(!s1){
+      html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند خمسة تيارات قاعدة مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(rows.length)+" من "+AR(5)+".","Record rows at at least five different base currents to unlock the graph and extraction. You currently have "+rows.length+" of 5.")}</p>`;
+    }else{
+      const g=b8Graph(rows,"Ib","Ic","tst1",T("رسم تيار المجمع مقابل تيار القاعدة مع خط أفضل مطابقة","Scatter graph of collector current against base current with the best fit line"),T("تيار القاعدة Ib (ميكروأمبير)","Base current Ib (µA)"),T("تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)"),0,1);
+      const eq="Ic = "+s1.fit.slope.toFixed(4)+" · Ib "+(s1.fit.inter<0?"-":"+")+" "+Math.abs(s1.fit.inter).toFixed(2);
+      html+=`${g?g.svg:""}
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل الخط بالملي أمبير لكل ميكروأمبير","Slope of the line in mA per µA")}</span><b dir="ltr">${s1.fit.slope.toFixed(4)}</b></div>
+     <div class="lab-xrow"><span>${T("كسبك بيتا من الميل (الميل في 1000)","Your beta from the slope (slope times 1000)")}</span><b dir="ltr">${s1.betaEst.toFixed(1)}</b></div>
+     <div class="lab-xrow"><span>${T("بيتا المقبول لهذا الترانزستور","Accepted beta of this transistor")}</span><b dir="ltr">${b.beta}</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ بيتا","Percentage error of your beta")}</span><b dir="ltr">${s1.betaErr.toFixed(1)}%</b></div>
+   </div>`;
+    }
+    wrap.innerHTML=html;
+    wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintTstData(session);};});
+  }
+  /* Stage 2 data: the output characteristic from their rows,
+     with the knee of their own curve marked once the shape
+     is complete. */
+  const wrap2=stage.querySelector("#tstData2");if(!wrap2)return;
+  const rows2=b.rows2;
+  if(!rows2.length){wrap2.innerHTML="";return;}
+  const head2=`<th>${T("جهد المجمع Vce (فولت)","Collector voltage Vce (V)")}</th><th>${T("تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)")}</th><th></th>`;
+  const body2=rows2.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(1)}</td><td><button class="btn ghost sm" data-j="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html2=`<h3 style="margin-top:14px">${T("جدول المرحلة الثانية","Stage 2 table")}</h3>
+   <table class="tt"><thead><tr>${head2}</tr></thead><tbody>${body2}</tbody></table>
+   <h3 style="margin-top:14px">${T("خاصية الخرج والركبة","Output characteristic and knee")}</h3>`;
+  const low=rows2.filter(r=>r.V<=1).length, high=rows2.filter(r=>r.V>=4).length;
+  const knee=tstKnee(rows2);
+  const ready=rows2.length>=6&&low>=2&&high>=2&&!!knee;
+  const pts=rows2.map(r=>({x:r.V,y:r.I}));
+  html2+=labPlot12(pts,{prefix:"tst2",aria:T("خاصية خرج الترانزستور: تيار المجمع مقابل جهد المجمع من قراءاتك","The transistor output characteristic: collector current against collector voltage from your readings"),xTitle:T("جهد المجمع Vce (فولت)","Collector voltage Vce (V)"),yTitle:T("تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)"),zeroX:true,zeroY:true,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0),hline:ready?knee.plateau:null,mark:ready?{x:knee.V,y:knee.I}:null});
+  if(!ready){
+    const miss=[];
+    if(rows2.length<6)miss.push(T("صفوف في المجموع: "+AR(rows2.length)+" من "+AR(6),"rows in total: "+rows2.length+" of 6"));
+    if(low<2)miss.push(T("صفوف عند 1.0 فولت أو أقل: "+AR(low)+" من "+AR(2),"rows at 1.0 V or below: "+low+" of 2"));
+    if(high<2)miss.push(T("صفوف عند 4 فولت أو أكثر: "+AR(high)+" من "+AR(2),"rows at 4 V or above: "+high+" of 2"));
+    html2+=`<p class="small" style="margin:8px 0 0">${T("تُعلَّم الركبة ويفتح الإنهاء حين يكتمل شكل المنحنى. الناقص الآن: ","The knee is marked and finishing unlocks when the shape of the curve is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    wrap2.innerHTML=html2;
+  }else{
+    html2+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("تيار الهضبة من صفوفك المسطحة (المتوسط عند 3 فولت فأكثر)","Plateau current from your flat rows (mean at 3 V and above)")}</span><b dir="ltr">${knee.plateau.toFixed(1)} mA</b></div>
+     <div class="lab-xrow"><span>${T("ركبة منحنىك: أول جهد يبلغ عنده تيارك 90 بالمئة من الهضبة","Knee of your curve: the first voltage where your current reaches 90 percent of the plateau")}</span><b dir="ltr">${knee.V.toFixed(1)} V</b></div>
+   </div>
+   <p class="small" style="margin:8px 0 0">${T("تحت الركبة كان تيارك مقيدًا بجهد المجمع نفسه (منطقة التشبع)، وفوقها استوى التيار تقريبًا لأن تيار القاعدة الثابت هو الذي يحكمه (المنطقة الفعّالة).","Below the knee your current was limited by the collector voltage itself (the saturation region); above it the current levelled because the fixed base current rules it (the active region).")}</p>`;
+    if(s1){
+      html2+=`<button class="btn primary block" id="tstFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+    }else{
+      html2+=`<p class="small" style="margin:8px 0 0">${T("أكمل استخراج المرحلة الأولى أولًا (خمسة صفوف على الأقل) ليفتح زر الإنهاء.","Complete the stage 1 extraction first (at least five rows) to unlock the finish button.")}</p>`;
+    }
+    wrap2.innerHTML=html2;
+    const fb=wrap2.querySelector("#tstFinish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      const explain=T(
+        "قست كسب التيار بالطريقة الصادقة: ثبّتّ جهد مصدر المجمع عند 10 فولت، ودرّجت تيار القاعدة بمصدر الميكروأمبير المعلن، وقرأت كل تيار مجمع على عداد المللي أمبير، فجاء ميل خط أفضل مطابقة لرسمك "+s1.fit.slope.toFixed(4)+" مللي أمبير لكل ميكروأمبير، أي بيتا "+s1.betaEst.toFixed(1)+"، مقابل بيتا المقبول لهذا الترانزستور "+b.beta+"، بنسبة خطأ "+s1.betaErr.toFixed(1)+"٪. ثم ثبّتّ تيار القاعدة عند "+b.Ib2+" ميكروأمبير وسحبت جهد المجمع، فرسمت نقاطك خاصية الخرج: صعود حاد حتى ركبة عند نحو "+knee.V.toFixed(1)+" فولت، ثم هضبة عند نحو "+knee.plateau.toFixed(1)+" مللي أمبير حيث يحكم تيار القاعدة لا الجهد.",
+        "You measured the current gain the honest way: you held the collector supply fixed at 10 V, stepped the base current on the stated microampere source, and read each collector current on the milliampere meter, so the slope of the best fit line of your graph came out as "+s1.fit.slope.toFixed(4)+" mA per microampere, that is a beta of "+s1.betaEst.toFixed(1)+", against the accepted beta of this transistor, "+b.beta+", a percentage error of "+s1.betaErr.toFixed(1)+"%. Then you fixed the base current at "+b.Ib2+" microamperes and swept the collector voltage, and your points drew the output characteristic: a steep rise up to a knee at about "+knee.V.toFixed(1)+" V, then a plateau at about "+knee.plateau.toFixed(1)+" mA where the base current rules, not the voltage.");
+      completeExp(session.exp,s1.score,explain);
+    };
+  }
+  wrap2.querySelectorAll("button[data-j]").forEach(x=>{x.onclick=()=>{b.rows2.splice(+x.dataset.j,1);paintTstData(session);};});
+}
+
+/* ---------- Exp 39 constants and helpers ---------- */
+const LAB_LDR={Kset:[120000,135000,150000,165000,180000],gset:[0.6,0.7,0.8,0.9],Rref:2000,Eref:100};
+function ldrTrueE(b){return b.K/(b.d*b.d);}
+function ldrTrueR(b){return LAB_LDR.Rref*Math.pow(ldrTrueE(b)/LAB_LDR.Eref,-b.gamma);}
+function ldrSceneSVG(b){
+  const E=ldrTrueE(b),lampX=330-4*b.d;
+  const rayOp=(0.2+0.6*Math.min(1,E/1800)).toFixed(2);
+  let ticks="";
+  for(let v=0;v<=70;v++){
+    const x=330-4*v,maj=v%10===0,mid=v%5===0;
+    ticks+=`<line x1="${x}" y1="126" x2="${x}" y2="${126+(maj?10:(mid?7:4))}" stroke="var(--ink)" stroke-width="${maj?1.5:0.9}"/>`;
+    if(maj)ticks+=`<text class="ins-num-sm" x="${x}" y="150" text-anchor="middle">${v}</text>`;
+  }
+  return `<svg viewBox="0 0 360 176" role="img" aria-label="${T("سكة بصرية: مصباح متحرك على تدريج سنتيمتري ومقاومة LDR ثابتة في نهاية السكة","An optical rail: a movable lamp on a centimetre scale and a fixed LDR at the end of the rail")}">
+   <rect x="24" y="118" width="322" height="8" rx="3" class="ins-plate"/>
+   ${ticks}
+   <line x1="${lampX+15}" y1="84" x2="${lampX+40}" y2="84" stroke="var(--amber)" stroke-width="2.4" opacity="${rayOp}"/>
+   <line x1="${lampX+15}" y1="94" x2="${lampX+44}" y2="94" stroke="var(--amber)" stroke-width="2.4" opacity="${rayOp}"/>
+   <line x1="${lampX+15}" y1="104" x2="${lampX+40}" y2="104" stroke="var(--amber)" stroke-width="2.4" opacity="${rayOp}"/>
+   <circle cx="${lampX}" cy="94" r="13" fill="var(--amber)" fill-opacity="${(0.3+0.6*Math.min(1,E/1800)).toFixed(2)}" stroke="var(--ink)" stroke-width="1.4"/>
+   <rect x="${lampX-4}" y="106" width="8" height="13" class="ins-metal"/>
+   <text class="ins-num-sm" x="${lampX}" y="66" text-anchor="middle">${T("المصباح","lamp")}</text>
+   <rect class="ins-face" x="326" y="74" width="17" height="40" rx="3"/>
+   <line x1="306" y1="82" x2="322" y2="90" stroke="var(--ink)" stroke-width="1.6"/>
+   <line x1="306" y1="106" x2="322" y2="98" stroke="var(--ink)" stroke-width="1.6"/>
+   <text class="ins-num-sm" x="334" y="66" text-anchor="middle">LDR</text>
+   <text class="ins-num-sm" x="180" y="168" text-anchor="middle">${T("تدريج السنتيمتر على السكة: الرقم هو بُعد المصباح عن LDR بالسنتيمتر","The centimetre scale on the rail: the number is the distance of the lamp from the LDR, in cm")}</text>
+  </svg>`;
+}
+function buildLdrBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 8px">${T("مصباح على سكة بصرية وLDR في نهايتها. شدة الإضاءة عند LDR على مقياس الإضاءة الجديد باللوكس (0 إلى 2000 لوكس، خطوات 1 لوكس)، ومقاومة LDR على الأومميتر تلقائي المدى (خطوات 1 أوم تحت 2000 أوم و10 أوم عندها فأكثر، حتى 20000 أوم). أسّ LDR جاما وثابت المصباح مخفيان حتى الاستخراج.","A lamp on an optical rail with the LDR at its end. The illuminance at the LDR is on the new light meter in lux (0 to 2000 lux, 1 lux steps), and the resistance of the LDR is on the auto ranging ohmmeter (1 ohm steps below 2000 ohms and 10 ohm steps at and above it, up to 20000 ohms). The LDR exponent gamma and the lamp constant stay hidden until the extraction.")}</p>
+   <div class="lab-scene" id="ldrScene" dir="ltr"></div>
+   <label class="fldlbl" for="ldrCtl">${T("موضع المصباح على السكة (اقرأ المسافة على تدريج السنتيمتر في المشهد)","Lamp position on the rail (read the distance on the centimetre scale in the scene)")}</label>
+   <input type="range" id="ldrCtl" min="10" max="60" step="1" value="${b.d}">
+   <div class="lab-duo">
+     <div id="ldrLm"></div>
+     <div id="ldrOm"></div>
+   </div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="ldrInD">${T("المسافة من تدريج السكة d","Distance from the rail scale d")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="ldrInD" type="text" inputmode="numeric" dir="ltr" autocomplete="off"><span class="lab-unit">cm</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="ldrInE">${T("قراءة مقياس الإضاءة E","Light meter reading E")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="ldrInE" type="text" inputmode="numeric" dir="ltr" autocomplete="off"><span class="lab-unit">lux</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="ldrInR">${T("قراءة الأومميتر R","Ohmmeter reading R")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="ldrInR" type="text" inputmode="numeric" dir="ltr" autocomplete="off"><span class="lab-unit">Ω</span></div></div>
+   </div>
+   <button class="btn amber block" id="ldrRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="ldrHint"></p>
+   <div id="ldrData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#ldrHint");
+  const paint=()=>{
+    const sc=q("#ldrScene"),lm=q("#ldrLm"),om=q("#ldrOm");
+    if(sc)sc.innerHTML=ldrSceneSVG(b);
+    if(lm)lm.innerHTML=LAB_INSTRUMENTS.lightMeter(ldrTrueE(b));
+    if(om)om.innerHTML=LAB_INSTRUMENTS.ohmmeter(ldrTrueR(b));
+  };
+  paint();paintLdrData(session);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const ctl=q("#ldrCtl");
+  ctl.addEventListener("input",()=>{b.d=+ctl.value;paint();});
+  q("#ldrRecord").onclick=()=>{
+    const d=parseReading(q("#ldrInD").value),E=parseReading(q("#ldrInE").value),R=parseReading(q("#ldrInR").value);
+    if(isNaN(d)||Math.abs(d-Math.round(d))>0.001||d<10||d>60){hint.textContent=T("اكتب المسافة التي قرأتها على تدريج السكة أولًا: سنتيمترات كاملة بين 10 و60.","Type the distance you read on the rail scale first: whole centimetres between 10 and 60.");return;}
+    if(isNaN(E)||E<0||E>2000){hint.textContent=T("اكتب قراءة مقياس الإضاءة باللوكس.","Type the light meter reading, in lux.");return;}
+    if(isNaN(R)||!(R>0)||R>20000){hint.textContent=T("اكتب قراءة الأومميتر بالأوم.","Type the ohmmeter reading, in ohms.");return;}
+    const row={d:Math.round(d),E:E,R:R};
+    const ix=session.rows.findIndex(r=>r.d===row.d);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    session.rows.sort((a,c)=>a.d-c.d);
+    ["#ldrInD","#ldrInE","#ldrInR"].forEach(s=>{const el=q(s);if(el)el.value="";});
+    paintLdrData(session);
+    hint.textContent=T("سُجّل الصف في الجدول. انقل المصباح إلى مسافة جديدة.","Row recorded in the table. Move the lamp to a new distance.");
+  };
+}
+function paintLdrData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#ldrData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("المسافة d (سم)","Distance d (cm)")}</th><th>${T("الإضاءة E (لوكس)","Illuminance E (lux)")}</th><th>${T("المقاومة R (أوم)","Resistance R (Ω)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.d}</td><td dir="ltr">${(+r.E).toFixed(0)}</td><td dir="ltr">${(+r.R).toFixed(0)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الرسوم والاستخراج","Graphs and extraction")}</h3>`;
+  const span=rows.length?Math.max.apply(null,rows.map(r=>r.d))-Math.min.apply(null,rows.map(r=>r.d)):0;
+  const unlocked=rows.length>=6&&span>=25;
+  html+=labPlot12(rows.map(r=>({x:r.E,y:r.R})),{prefix:"ldrRE",aria:T("رسم مقاومة LDR مقابل شدة الإضاءة من قراءاتك","Graph of the LDR resistance against illuminance from your readings"),xTitle:T("شدة الإضاءة E (لوكس)","Illuminance E (lux)"),yTitle:T("المقاومة R (أوم)","Resistance R (Ω)"),zeroX:true,zeroY:true,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+  if(!unlocked){
+    const miss=[];
+    if(rows.length<6)miss.push(T("مسافات: "+AR(rows.length)+" من "+AR(6),"distances: "+rows.length+" of 6"));
+    if(span<25)miss.push(T("امتداد المسافات: "+AR(span)+" من "+AR(25)+" سم","distance span: "+span+" of 25 cm"));
+    html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج اللوغاريتمي وفحص التربيع العكسي حين تكتمل البيانات. الناقص الآن: ","The log-log extraction and the inverse square check unlock when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const logRows=rows.map(r=>({x:Math.log10(r.E),y:Math.log10(r.R)}));
+    const fitL=labFit(logRows,"x","y");
+    const invRows=rows.map(r=>({x:1000/(r.d*r.d),y:r.E}));
+    const fitK=labFit(invRows,"x","y");
+    if(!fitL||!fitK||!(fitL.slope<0)||!(fitK.slope>0)){
+      html+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خطوط استخراج صالحة. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give usable extraction lines. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const gammaEst=-fitL.slope,gammaErr=Math.abs(gammaEst-b.gamma)/b.gamma*100;
+      const kEst=fitK.slope*1000,kErr=Math.abs(kEst-b.K)/b.K*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-(gammaErr+kErr)/2)));
+      const eqLog="log R = "+fitL.inter.toFixed(3)+" "+(fitL.slope<0?"-":"+")+" "+Math.abs(fitL.slope).toFixed(3)+" · log E";
+      html+=`<h3 style="margin-top:14px">${T("الرسم اللوغاريتمي المزدوج","The log-log graph")}</h3>`;
+      html+=labPlot12(logRows,{prefix:"ldrLog",aria:T("رسم لوغاريتم المقاومة مقابل لوغاريتم الإضاءة مع خط أفضل مطابقة","Graph of log resistance against log illuminance with the best fit line"),xTitle:T("لوغاريتم E","log E"),yTitle:T("لوغاريتم R","log R"),fit:fitL,xFmt:v=>Math.round(Math.pow(10,v))+"",yFmt:v=>Math.round(Math.pow(10,v))+""});
+      html+=`<p class="lab-eq" dir="ltr">${eqLog}</p>
+   <h3 style="margin-top:14px">${T("فحص قانون التربيع العكسي","Inverse square law check")}</h3>`;
+      html+=labPlot12(invRows,{prefix:"ldrInv",aria:T("رسم شدة الإضاءة مقابل 1000 على مربع المسافة مع خط أفضل مطابقة","Graph of illuminance against 1000 over distance squared with the best fit line"),xTitle:"1000/d² (cm⁻²)",yTitle:T("شدة الإضاءة E (لوكس)","Illuminance E (lux)"),zeroX:true,zeroY:true,fit:fitK,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
+      html+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل الخط اللوغاريتمي","Slope of the log-log line")}</span><b dir="ltr">${fitL.slope.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("أسّك جاما (سالب الميل)","Your gamma (minus the slope)")}</span><b dir="ltr">${gammaEst.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("جاما المقبول لمادة LDR","Accepted gamma of the LDR material")}</span><b dir="ltr">${b.gamma.toFixed(1)}</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ جاما","Percentage error of your gamma")}</span><b dir="ltr">${gammaErr.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("ثابت مصباحك من ميل رسم التربيع العكسي","Your lamp constant from the inverse square slope")}</span><b dir="ltr">${Math.round(kEst)} lux·cm²</b></div>
+     <div class="lab-xrow"><span>${T("ثابت مصباح النموذج","Lamp constant of the model")}</span><b dir="ltr">${b.K} lux·cm²</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ فحص التربيع العكسي","Percentage error of the inverse square check")}</span><b dir="ltr">${kErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="ldrFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#ldrFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "قست مستشعر الضوء بنفسك: حرّكت المصباح على السكة وقرأت المسافة على تدريج السنتيمتر، والإضاءة على مقياس الإضاءة باللوكس، ومقاومة LDR على الأومميتر، عند "+AR(rows.length)+" مسافة. فرسم اللوغاريتمي المزدوج لقراءاتك استقام على خط ميله "+fitL.slope.toFixed(3)+"، فجاء أسّك جاما "+gammaEst.toFixed(3)+" مقابل جاما المقبول "+b.gamma.toFixed(1)+"، بنسبة خطأ "+gammaErr.toFixed(1)+"٪. وأكّد فحص التربيع العكسي القانون من بياناتك نفسها: ميل إضاءتك مقابل 1 على مربع المسافة أعطى ثابت مصباح "+Math.round(kEst)+" لوكس سم² مقابل ثابت النموذج "+b.K+"، بنسبة خطأ "+kErr.toFixed(1)+"٪. الدرس المزدوج: قانون القوى يستقيم على ورق لوغاريتمي، وإضاءة مصدر نقطي تضعف مع مربع البعد عنه.",
+          "You measured the light sensor yourself: you moved the lamp along the rail and read the distance on the centimetre scale, the illuminance on the light meter in lux, and the resistance of the LDR on the ohmmeter, at "+rows.length+" distances. The log-log plot of your readings straightened onto a line of slope "+fitL.slope.toFixed(3)+", so your gamma came out as "+gammaEst.toFixed(3)+" against the accepted gamma of "+b.gamma.toFixed(1)+", a percentage error of "+gammaErr.toFixed(1)+"%. And the inverse square check confirmed the law from your own data: the slope of your illuminance against 1 over d squared gave a lamp constant of "+Math.round(kEst)+" lux cm^2 against the constant of the model, "+b.K+", a percentage error of "+kErr.toFixed(1)+"%. The double lesson: a power law straightens on log-log paper, and the illuminance of a point source weakens with the square of the distance from it.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintLdrData(session);};});
+}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 30: THE INTEGRATED DIGITAL LAB. Two switches
+     A and B feed one hidden gate drawn from AND, OR, NAND,
+     NOR and XOR on a stated 5 V supply. The learner probes
+     every input combination, reading the output on an
+     indicator lamp and confirming it on the VOLTMETER, and
+     records the four row truth table from their own typed
+     voltmeter readings, classified at the stated half
+     supply threshold. Only then do they identify the gate;
+     the extraction shows the standard table of the true
+     gate beside theirs with differing rows marked. Stage 2
+     states a two gate combination (a gate feeding a NOT)
+     and one input pair whose output they predict, then
+     verify by probing the second circuit. */
+  30:{
+    n:30,kind:"bench",
+    formula:"Y = f(A,\\,B)",
+    init(session){
+      session.bench={gate:LAB_DIG.gates[ri(0,LAB_DIG.gates.length-1)],A:0,B:0,rec:{},identSel:null,ident:null,identDone:false,
+        s2:{gate:LAB_DIG.combos[ri(0,LAB_DIG.combos.length-1)],pairA:ri(0,1),pairB:ri(0,1),pred:null,A:0,B:0,verified:false}};
+    },
+    instructions:{
+      ar:{
+        works:"كل دائرة رقمية تتكلم بمستويين فقط: سلك يحمل مستوى عاليًا قريبًا من جهد المصدر فنقرؤه منطق 1، أو مستوى منخفضًا قريبًا من الصفر فنقرؤه منطق 0. والبوابة المنطقية دائرة صغيرة تراقب مداخلها وتقرر خرجها بقاعدة واحدة ثابتة: AND لا تعطي 1 إلا إذا كان المدخلان 1 معًا، وOR تعطي 1 إذا كان أحد المدخلين على الأقل 1، وNAND وNOR هما النقيض التام لـ AND وOR، وXOR تعطي 1 فقط إذا اختلف المدخلان. وسلوك أي بوابة كاملًا يتسع له جدول حقيقتها: صف لكل تركيبة مداخل، أربعة صفوف لمدخلين اثنين. على هذه المنصة تختبئ بوابة واحدة من هذه الخمس داخل الصندوق، والطريقة الصادقة الوحيدة لمعرفة قاعدتها هي جسّها بنفسك: اضبط المداخل، واقرأ الخرج، ودع الصفوف الأربعة المجسوسة تسمّي البوابة لك، فصف واحد يناسب بوابات عدة ولا يفرّق بينها إلا الجدول الكامل.",
+        moves:"مفتاحان يضبطان المدخلين A وB: اضغط شريحة المفتاح لقلبه بين 0 و1. وخرج البوابة المخفية يقود مصباح بيان في المشهد وسلكًا يمكنك قياسه: الفولتميتر أسفل المشهد موصول بالخرج، فالمنطق 1 يظهر المصباح مضيئًا والإبرة عند جهد المصدر المعلن 5 فولت، والمنطق 0 يظهر المصباح مطفأً والإبرة عند الصفر. اكتب قراءة الفولتميتر التي تراها بالفولت واضغط تسجيل هذه التركيبة: تحفظ المنصة الصف تحت إعداد المفتاحين الحالي وتصنّف قراءتك عند العتبة المعلنة، نصف جهد المصدر (2.5 فولت): عندها أو فوقها يعدّ الصف منطق 1، ودونها يعدّ منطق 0. سجّل التركيبات الأربع كلها قبل أن تسمح لك المنصة بتسمية البوابة. وفي المرحلة الثانية تعلن المنصة تركيبة من بوابتين (بوابة تغذّي بوابة NOT) وزوج مداخل واحدًا: توقّع خرجها النهائي أولًا وسجّل توقعك، ثم اضبط مفتاحي الدائرة الثانية على الزوج المعلن واجسّ خرجها بمصباحها وفولتميترها للتحقق من توقعك.",
+        steps:[
+          "لاحظ جهد المصدر المعلن 5 فولت والعتبة المعلنة 2.5 فولت أعلى المنصة: القراءات عند العتبة أو فوقها تعدّ منطق 1 ودونها منطق 0.",
+          "اضبط المفتاح A والمفتاح B على التركيبة الأولى (0 و0) بشرائح المفاتيح.",
+          "انظر إلى مصباح البيان واقرأ جهد الخرج على الفولتميتر لأقرب 0.1 فولت.",
+          "اكتب قراءة الفولتميتر في خانتها واضغط تسجيل هذه التركيبة: ينضم الصف إلى جدول حقيقتك بخرجه المصنّف من قراءتك.",
+          "كرر الجسّ والتسجيل للتركيبات الثلاث الباقية (0 و1، و1 و0، و1 و1) حتى تكتمل الصفوف الأربعة.",
+          "اختر البوابة التي يطابق جدولها القياسي صفوفك الأربعة من قائمة الاختيار وأكّد التحديد: تعرض المنصة جدول الحقيقة القياسي للبوابة الحقيقية بجانب خرجك المسجّل وتعلّم أي صف يختلف.",
+          "المرحلة الثانية: اقرأ تركيبة البوابتين المعلنة وزوج المداخل المعلن، وسجّل توقعك للخرج النهائي (0 أو 1) قبل أي جسّ.",
+          "اضبط مفتاحي الدائرة الثانية على الزوج المعلن، واقرأ مصباحها وفولتميترها، واضغط تحقق بالجسّ: تقارن المنصة الخرج الحقيقي بتوقعك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"Every digital circuit speaks in two levels only. A wire either carries a high level, near the supply voltage, which we read as logic 1, or a low level, near zero volts, which we read as logic 0. A logic gate is a small circuit that watches its inputs and decides its output by one fixed rule: AND gives 1 only when both inputs are 1, OR gives 1 when at least one input is 1, NAND and NOR are the exact opposites of AND and OR, and XOR gives 1 only when the two inputs differ. The complete behaviour of any gate fits in its truth table: one row for every input combination, four rows for two inputs. On this bench one gate of these five is hidden inside the box, and the only honest way to learn its rule is to probe it yourself: set the inputs, read the output, and let the four probed rows name the gate for you, because a single row fits several gates and only the full table separates them.",
+        moves:"Two switches set the inputs A and B: tap a switch chip to flip it between 0 and 1. The output of the hidden gate drives an indicator lamp in the scene and a wire you can measure: the voltmeter under the scene is connected to the output, so a logic 1 shows the lamp lit and the needle at the stated supply of 5 V, while a logic 0 shows the lamp dark and the needle at zero. Type the voltmeter reading you see, in volts, and press Record this combination: the bench files the row under the current switch settings and classifies your reading at the stated threshold, half the supply (2.5 V): at or above it the row counts as logic 1, and below it as logic 0. Record all four combinations before the bench lets you name the gate. In the second stage the bench states a two gate combination (a gate feeding a NOT gate) and one input pair: predict its final output first and record your prediction, then set the switches of the second circuit to the stated pair and probe its output on its lamp and voltmeter to check your prediction.",
+        steps:[
+          "Note the stated supply of 5 V and the stated threshold of 2.5 V above the bench: readings at or above the threshold count as logic 1 and readings below it as logic 0.",
+          "Set switch A and switch B to the first combination (0 and 0) with the switch chips.",
+          "Look at the indicator lamp and read the output voltage on the voltmeter to the nearest 0.1 V.",
+          "Type your voltmeter reading in its box and press Record this combination: the row joins your truth table with its output classified from your reading.",
+          "Repeat the probing and recording for the other three combinations (0 and 1, 1 and 0, 1 and 1) until all four rows are complete.",
+          "Choose the gate whose standard table matches your four rows from the choice list and confirm the identification: the bench shows the standard truth table of the true gate beside your recorded outputs and marks any row that differs.",
+          "Stage 2: read the stated two gate combination and the stated input pair, and record your prediction of the final output (0 or 1) before any probing.",
+          "Set the switches of the second circuit to the stated pair, read its lamp and voltmeter, and press Verify by probing: the bench compares the true output with your prediction, then press the finish button to save your result."
+        ]}
+    }
+  },
+  /* Experiment 38: THE TRANSISTOR. A common emitter
+     circuit. Stage 1: the learner steps the base current
+     on a stated microampere source and reads the collector
+     current on the kit AMMETER on its milliampere range at
+     a fixed stated collector supply of 10 V; at least five
+     base currents unlock the graph of Ic against Ib, whose
+     least squares slope is their current gain beta, against
+     the hidden accepted beta. Stage 2: at one stated fixed
+     base current the learner sweeps the collector voltage,
+     reading it on the VOLTMETER, and records Ic at each
+     setting; the extraction marks the knee of their own
+     output characteristic where it leaves the saturation
+     rise for the flat active region. */
+  38:{
+    n:38,kind:"bench",
+    formula:"I_C = \\beta\\, I_B",
+    init(session){
+      session.bench={beta:LAB_TST.betaSet[ri(0,LAB_TST.betaSet.length-1)],IbSet:100,Ib2:LAB_TST.Ib2set[ri(0,LAB_TST.Ib2set.length-1)],Vset2:0,rows2:[]};
+    },
+    instructions:{
+      ar:{
+        works:"الترانزستور مضخّم تيار. في دائرة الباعث المشترك على هذه المنصة يدفع تيار صغير إلى القاعدة فيفتح الطريق لتيار أكبر بكثير عبر المجمع، وفي منطقة التشغيل الفعّال يرتبط التياران بنسبة ثابتة: تيار المجمع يساوي تيار القاعدة مضروبًا في كسب التيار بيتا. وبيتا خاصية للترانزستور الفرد نفسه لا ثابت كوني، فهو يختلف من ترانزستور لآخر، ويبقى مخفيًا عنك حتى الاستخراج. والمرحلة الأولى تقيس بيتا بالطريقة الصادقة: تثبيت جهد مصدر المجمع حتى يبقى الترانزستور في حالة تشغيل واحدة، وتدريج تيار القاعدة، وقراءة كل تيار مجمع، وترك ميل رسم تيار المجمع مقابل تيار القاعدة ليكون بيتا المقاس، لأن ميلًا مأخوذًا من نقاط كثيرة أصدق من نسبة محسوبة من نقطة وحيدة. أما المرحلة الثانية فتثبّت تيار القاعدة وتغيّر جهد المجمع لرسم خاصية الخرج: يصعد تيار المجمع صعودًا حادًا ما دام جهد المجمع منخفضًا، وهذه منطقة التشبع حيث الجهد نفسه هو المقيّد، ثم يستوي التيار في منطقة فعّالة شبه مسطحة يحكمها تيار القاعدة وحده، وبين المنطقتين تقع ركبة المنحنى.",
+        moves:"المرحلة الأولى: جهد مصدر المجمع ثابت ومعلن عند 10 فولت طوال المرحلة، ولهذا التثبيت سبب: لو تغيّر جهد المجمع أثناء قياس الكسب لاختلط أثره بأثر تيار القاعدة وما عاد الميل كسبًا خالصًا. يأتي تيار القاعدة من مصدر ميكروأمبير معلن: حرّك منزلقه فيعلن عدّاده بجانبه التيار المضبوط بالميكروأمبير بخطوات 20 ميكروأمبير. ويُقرأ تيار المجمع على أميتر العدة لكن على مدى المللي أمبير المعلن لهذه المنصة: تدريجه من 0 إلى 50 مللي أمبير وأصغر قسم فيه 1 مللي أمبير وتقدير كسر القسم يعطيك القراءة لأقرب 0.2 مللي أمبير، فاكتب التيار دائمًا بالمللي أمبير. اكتب قراءتك واضغط تسجيل الصف فيُحفظ الصف تحت تيار القاعدة المعلن، وخمسة تيارات قاعدة مختلفة على الأقل تفتح الرسم والاستخراج. المرحلة الثانية: تثبّت المنصة تيار قاعدة واحدًا وتعلنه، وتغيّر أنت جهد المجمع بمنظم من غير أرقام كمنصات الكهرباء الأخرى، فتقرأ الجهد الحقيقي على الفولتميتر وتيار المجمع على عداد المللي أمبير عند كل ضبط وتسجّل الصف بقراءتيك.",
+        steps:[
+          "لاحظ جهد مصدر المجمع الثابت المعلن 10 فولت للمرحلة الأولى، وأن بيتا مخفي حتى الاستخراج.",
+          "اضبط مصدر تيار القاعدة على أول ضبط من عدّاده المعلن، بالميكروأمبير.",
+          "اقرأ تيار المجمع على عداد المللي أمبير لأقرب 0.2 مللي أمبير، واكتبه في خانته واضغط تسجيل الصف.",
+          "درّج تيار القاعدة عبر خمسة أضباط مختلفة على الأقل وسجّل صفًا عند كل ضبط، موزّعًا أضباطك على مدى المصدر كله.",
+          "انزل إلى رسم المرحلة الأولى: اقرأ ميل خط أفضل مطابقة لتيار المجمع مقابل تيار القاعدة، فالميل مضروبًا في 1000 هو بيتا الذي قسته، وقارنه ببيتا المقبول ونسبة خطئك.",
+          "المرحلة الثانية: لاحظ تيار القاعدة الثابت المعلن، واضبط منظم جهد المجمع على أدنى ضبط، واقرأ جهد المجمع على الفولتميتر وتيار المجمع على عداد المللي أمبير.",
+          "سجّل صفوفًا وأنت ترفع جهد المجمع خطوة بعد خطوة: صفان على الأقل عند 1.0 فولت أو أقل، وصفان على الأقل عند 4 فولت أو أكثر، وستة صفوف على الأقل في المجموع، حتى يظهر صعود التشبع والمنطقة المسطحة معًا.",
+          "اقرأ ركبة منحنىك المعلّمة على خاصية خرجك وتيار هضبته، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"A transistor is a current amplifier. In the common emitter circuit on this bench, a small current pushed into the base opens the way for a much larger current through the collector, and in the active region the two currents are locked in a fixed ratio: the collector current equals the base current multiplied by the current gain, beta. Beta is a property of the individual transistor, not a universal constant, so it differs from one transistor to another, and it stays hidden from you until the extraction. Stage 1 measures beta the honest way: hold the collector supply fixed so the transistor stays in one operating condition, step the base current, read each collector current, and let the slope of the graph of collector current against base current be your measured beta, because a slope taken from many points is far more trustworthy than a ratio computed from a single point. Stage 2 then fixes the base current and varies the collector voltage to draw the output characteristic: the collector current climbs steeply while the collector voltage is still low, which is the saturation region where the voltage itself is the limit, then it levels into the nearly flat active region ruled by the base current alone, and between the two regions sits the knee of the curve.",
+        moves:"Stage 1: the collector supply is fixed and stated at 10 V for the whole stage, and the fixing has a reason: if the collector voltage changed while you measured the gain, its effect would mix with the effect of the base current and the slope would no longer be a pure gain. The base current comes from a stated microampere source: move its slider and its readout beside it states the set current in microamperes, in steps of 20 microamperes. The collector current is read on the kit ammeter but on the milliampere range stated for this bench: its scale runs from 0 to 50 mA, its smallest division is 1 mA, and estimating the fraction of a division gives you the reading to the nearest 0.2 mA, so always write the current in milliamperes. Type your reading and press Record row and the row is filed under the stated base current, and at least five different base currents unlock the graph and the extraction. Stage 2: the bench fixes and states one base current, and you vary the collector voltage with an unlabelled control like the other electrical benches, reading the true voltage on the voltmeter and the collector current on the milliampere meter at each setting, and recording the row from your two readings.",
+        steps:[
+          "Note the stated fixed collector supply of 10 V for stage 1, and that beta is hidden until the extraction.",
+          "Set the base current source to its first setting from its stated readout, in microamperes.",
+          "Read the collector current on the milliampere meter to the nearest 0.2 mA, type it in its box and press Record row.",
+          "Step the base current through at least five different settings and record a row at each, spreading your settings across the whole range of the source.",
+          "Go down to the stage 1 graph: read the slope of the best fit line of collector current against base current; the slope times 1000 is your measured beta. Compare it with the accepted beta and your percentage error.",
+          "Stage 2: note the stated fixed base current, set the collector voltage control to its lowest setting, and read the collector voltage on the voltmeter and the collector current on the milliampere meter.",
+          "Record rows as you raise the collector voltage step by step: at least two rows at 1.0 V or below, at least two rows at 4 V or above, and at least six rows in total, so the saturation rise and the flat region both appear.",
+          "Read the knee marked on your own output characteristic and its plateau current, then press the finish button to save your result."
+        ]}
+    }
+  },
+  /* Experiment 39: SENSORS AND THE LDR. A lamp rides on an
+     optical rail and an LDR sits fixed at its end. The
+     learner sets the lamp distance, read on the rail's
+     centimetre scale, reads the illuminance on the new
+     LIGHT METER and reads the LDR resistance on an
+     OHMMETER readout in the digital panel family. Rows
+     store distance, illuminance and resistance; at least
+     six distances spanning at least 25 cm unlock the
+     graphs: R against E, the log-log plot whose least
+     squares slope is minus the LDR exponent gamma, against
+     the hidden accepted gamma, and the inverse square
+     check of E against 1/d^2 from their own slope. */
+  39:{
+    n:39,kind:"bench",
+    formula:"R = C\\,E^{-\\gamma}",
+    init(session){
+      session.bench={K:LAB_LDR.Kset[ri(0,LAB_LDR.Kset.length-1)],gamma:LAB_LDR.gset[ri(0,LAB_LDR.gset.length-1)],d:30};
+    },
+    instructions:{
+      ar:{
+        works:"المستشعر جهاز يحوّل كمية فيزيائية إلى كمية كهربائية يمكنك قياسها، والمقاومة المعتمدة على الضوء، LDR، مستشعر للضوء: تنخفض مقاومتها كلما اشتد الضوء الساقط عليها. ولا تنخفض المقاومة بخط مستقيم بل بقانون قوى: R تساوي ثابتًا في E مرفوعة للقوة ناقص جاما، حيث E شدة الإضاءة باللوكس وجاما أسّ موجب خاص بمادة المستشعر يقع عادة بين 0.5 و1. وقانون القوى يبدو منحنيًا على المحاور العادية، لكن أخذ لوغاريتمي الطرفين يحوّله إلى خط مستقيم: لوغاريتم R يساوي ثابتًا ناقص جاما في لوغاريتم E، فعلى رسم لوغاريتمي مزدوج تصطف نقاطك على خط واحد وميل هذا الخط هو ناقص جاما نفسه، ولهذا يكون استخراج هذه المنصة رسمًا لوغاريتميًا مزدوجًا. والضوء نفسه يطيع قانون التربيع العكسي: المصباح صغير بما يكفي ليُعدّ مصدرًا نقطيًا، فتتناسب شدة الإضاءة التي يصنعها عكسيًا مع مربع المسافة منه، وستُفحص قراءاتك أنت للإضاءة مقابل المسافة على هذا القانون من ميل رسمك نفسه.",
+        moves:"مصباح يركب على سكة بصرية والمقاومة LDR ثابتة في نهاية السكة تواجهه، ومسافة المصباح عنها هي كمية هذه التجربة الأولى. حرّك منزلق المصباح فيسافر المصباح على امتداد السكة: اقرأ بعده عن LDR على تدريج السنتيمتر المطبوع على السكة نفسها في المشهد، بسنتيمترات كاملة من 10 إلى 60. وأمامك عدّادان رقميان من عائلة واحدة: مقياس الإضاءة يقرأ شدة الإضاءة عند موضع LDR باللوكس (من 0 إلى 2000 لوكس، بخطوات 1 لوكس)، والأومميتر يقرأ مقاومة LDR بالأوم على مداه التلقائي المعلن (خطوات 1 أوم تحت 2000 أوم، وخطوات 10 أوم عند 2000 أوم فأكثر، حتى 20000 أوم). اكتب قراءاتك الثلاث، المسافة والإضاءة والمقاومة، في خاناتها واضغط تسجيل الصف: يحفظ الصف القراءات الثلاث تحت المسافة التي قرأتها. ست مسافات أو أكثر تمتد 25 سم على الأقل تفتح الرسوم والاستخراج: المقاومة مقابل الإضاءة، والرسم اللوغاريتمي المزدوج، وفحص التربيع العكسي.",
+        steps:[
+          "لاحظ الأداتين المعلنتين: مقياس الإضاءة باللوكس بخطوات 1 لوكس، والأومميتر تلقائي المدى بالأوم.",
+          "حرّك منزلق المصباح إلى مسافتك الأولى واقرأ المسافة على تدريج السنتيمتر المطبوع على السكة في المشهد.",
+          "اقرأ شدة الإضاءة على مقياس الإضاءة ومقاومة LDR على الأومميتر.",
+          "اكتب قراءاتك الثلاث في خاناتها واضغط تسجيل الصف.",
+          "انقل المصباح إلى مسافة جديدة وكرر القراءات والتسجيل حتى تجمع ست مسافات على الأقل تمتد 25 سم على الأقل، موزعة من قرب LDR إلى بعيد عنها.",
+          "انظر إلى رسم المقاومة مقابل الإضاءة: لاحظ المقاومة تهبط بحدّة كلما اشتد الضوء ثم تستوي هبوطها.",
+          "انزل إلى الرسم اللوغاريتمي المزدوج: اقرأ ميل خط أفضل مطابقة، فسالب هذا الميل هو جاما الذي قسته، وقارنه بجاما المقبول ونسبة خطئك.",
+          "اقرأ فحص التربيع العكسي: ثابت مصباحك من ميل رسم إضاءتك مقابل 1000 على مربع المسافة مقابل ثابت مصباح النموذج ونسبة خطئه، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"A sensor is a device that turns a physical quantity into an electrical quantity you can measure, and the light dependent resistor, the LDR, is a sensor for light: its resistance falls as the light falling on it grows stronger. The resistance does not fall in a straight line but by a power law: R equals a constant times E raised to the power minus gamma, where E is the illuminance in lux and gamma is a positive exponent of the sensor material, usually between 0.5 and 1. A power law looks curved on ordinary axes, but taking logarithms of both sides turns it into a straight line: log R equals a constant minus gamma times log E, so on a log-log plot your points line up on one straight line and the slope of that line is minus gamma itself, which is why the extraction of this bench is a log-log graph. The light itself obeys the inverse square law: the lamp is small enough to count as a point source, so the illuminance it produces is inversely proportional to the square of the distance from it, and your own readings of illuminance against distance will be checked against that law from the slope of your own graph.",
+        moves:"A lamp rides on an optical rail and the LDR sits fixed at the end of the rail facing it, and the distance of the lamp from it is the first quantity of this experiment. Move the lamp slider and the lamp travels along the rail: read its distance from the LDR on the centimetre scale printed on the rail itself in the scene, in whole centimetres from 10 to 60. Two digital panel meters of one family face you: the light meter reads the illuminance at the position of the LDR in lux (0 to 2000 lux, in 1 lux steps), and the ohmmeter reads the resistance of the LDR in ohms on its stated auto range (1 ohm steps below 2000 ohms, 10 ohm steps at and above 2000 ohms, up to 20000 ohms). Type your three readings, distance, illuminance and resistance, in their boxes and press Record row: the row files all three readings under the distance you read. Six or more distances spanning at least 25 cm unlock the graphs and the extraction: resistance against illuminance, the log-log graph, and the inverse square check.",
+        steps:[
+          "Note the two stated instruments: the light meter in lux at 1 lux steps, and the auto ranging ohmmeter in ohms.",
+          "Move the lamp slider to your first distance and read the distance on the centimetre scale printed on the rail in the scene.",
+          "Read the illuminance on the light meter and the resistance of the LDR on the ohmmeter.",
+          "Type your three readings in their boxes and press Record row.",
+          "Move the lamp to a new distance and repeat the readings and recording until you have at least six distances spanning at least 25 cm, spread from near the LDR to far from it.",
+          "Look at the graph of resistance against illuminance: watch the resistance fall steeply as the light strengthens, then flatten its fall.",
+          "Go down to the log-log graph: read the slope of the best fit line; minus that slope is your measured gamma. Compare it with the accepted gamma and your percentage error.",
+          "Read the inverse square check: your lamp constant from the slope of your illuminance against 1000 over d squared, against the lamp constant of the model and its percentage error, then press the finish button to save your result."
+        ]}
+    }
+  }
+});
+
+/* Register the batch 12 builders with the existing bench engine. */
+LAB_BENCH_BUILDERS[30]=buildDigBench;
+LAB_BENCH_BUILDERS[38]=buildTstBench;
+LAB_BENCH_BUILDERS[39]=buildLdrBench;
+</script>
+
+<style>
+/* ================= BATCH 12: DIGITAL PANEL METERS AND LOGIC BENCH =================
+   The light meter and the ohmmeter share one digital panel family: a dark
+   glass display in both themes, as on the oscilloscope screen. The logic
+   bench lamp and the differing-row mark of Exp 30 complete the block. */
+.dig-body{fill:var(--surface2);stroke:var(--muted);stroke-width:1.5}
+.dig-screen{fill:#0b1a21}
+.dig-num{fill:#57e389;font-size:40px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px}
+.dig-unit{fill:#9fd8bb;font-size:15px;font-weight:700}
+.lamp-on{fill:var(--amber);stroke:var(--ink);stroke-width:1.5}
+.lamp-off{fill:var(--surface);stroke:var(--muted);stroke-width:1.5}
+.dig-diff td{background:color-mix(in srgb,var(--red) 16%,transparent)}
+</style>
+
 <style>
 /* ================= BATCH 10: OSCILLOSCOPE =================
    The scope body follows the app palette; the screen itself
@@ -25449,7 +26314,7 @@ LAB_BENCH_BUILDERS[29]=buildDioBench;
    the range on this platform, the common reading errors, and the
    platform experiments that use the instrument, each a button into
    that experiment. */
-const INSTRUMENT_ORDER=["stopwatch","ruler","balance","thermometer","vernier","micrometer","cylinder","dialGauge","manometer","forceMeter","pressureGauge","soundMeter","voltmeter","ammeter","galvanometer","oscilloscope"];
+const INSTRUMENT_ORDER=["stopwatch","ruler","balance","thermometer","vernier","micrometer","cylinder","dialGauge","manometer","forceMeter","pressureGauge","soundMeter","voltmeter","ammeter","galvanometer","oscilloscope","lightMeter"];
 const INSTRUMENT_SHEETS={
 stopwatch:{
   name:{ar:"ساعة الإيقاف",en:"Stopwatch"},
@@ -25592,7 +26457,7 @@ voltmeter:{
   works:{ar:"قلب الفولتميتر التناظري ملف متحرك صغير في مجال مغناطيس دائم: يمر فيه تيار ضئيل يتناسب مع الجهد المطبق على طرفي الجهاز، فيدور الملف وتنحرف إبرته بمقدار يتناسب مع هذا الجهد. وحتى لا يسحب الجهاز نفسه تيارًا يغيّر الدائرة التي يقيسها، توصل في داخله مقاومة كبيرة على التوالي مع الملف تسمى المقاومة المضاعفة، فتكون مقاومة الفولتميتر الكلية كبيرة جدًا، ولهذا يوصل دائمًا على التوازي عبر العنصر المراد قياس جهده: يأخذ الجهد نفسه ولا يكاد يأخذ تيارًا. تدريجه على هذه المنصة من 0 إلى 15 فولت، وأقسام التدريج كل 0.5 فولت، لكن الإبرة تقف عند الجهد الحقيقي أينما كان بين الأقسام، فيقدّر القارئ كسر القسم بعينه ليقرأ لأقرب 0.1 فولت.",en:"The heart of an analog voltmeter is a small moving coil in the field of a permanent magnet: a tiny current proportional to the voltage applied across the instrument flows through the coil, so the coil turns and its needle deflects by an amount proportional to that voltage. So that the instrument itself does not draw a current that would change the circuit it measures, a large resistance called the multiplier is connected inside it in series with the coil, making the total resistance of the voltmeter very large. That is why it is always connected in parallel across the element whose voltage is to be measured: it takes the same voltage and almost no current. Its scale on this platform runs from 0 to 15 V, its divisions are every 0.5 V, but the needle rests at the true voltage wherever that lies between divisions, so the reader estimates the fraction of a division by eye to read to the nearest 0.1 V."},
   steps:{ar:["وصّل الفولتميتر على التوازي عبر العنصر المراد قياس جهده، لا على التوالي في مسار التيار أبدًا.","لاحظ القطبية: الطرف الموجب للعداد نحو الطرف الأعلى جهدًا، وإلا انحرفت الإبرة تحت الصفر.","اضبط المصدر وانتظر حتى تستقر الإبرة تمامًا وتتوقف عن التأرجح.","ضع عينك عمودية على وجه العداد تمامًا فوق الإبرة، حتى لا ينزاح موضعها الظاهر بين الأقسام.","اقرأ القسم الذي تقف عنده الإبرة، ثم قدّر كسر القسم التالي بعينك لأقرب 0.1 فولت، وسجّل الجهد بالفولت."],en:["Connect the voltmeter in parallel across the element whose voltage is to be measured, never in series in the path of the current.","Observe the polarity: the positive terminal of the meter toward the higher potential end, otherwise the needle deflects below zero.","Set the supply and wait until the needle settles completely and stops swinging.","Place your eye exactly perpendicular to the dial face, above the needle, so its apparent position does not shift between divisions.","Read the division where the needle rests, then estimate the fraction of the next division by eye to the nearest 0.1 V, and record the voltage in volts."]},
   errors:{ar:["توصيل الفولتميتر على التوالي في الدائرة، فتكاد تمنع التيار بمقاومتها الكبيرة وتقيس جهدًا لا معنى له.","النظر إلى القرص بزاوية مائلة، فينزاح موضع الإبرة الظاهر عن قسمها الحقيقي (خطأ اختلاف المنظر).","القراءة قبل استقرار الإبرة وهي ما زالت تتأرجح حول القيمة الصحيحة.","عكس القطبية فتنضغط الإبرة تحت الصفر وتُقرأ قيمة خاطئة أو لا تُقرأ أصلًا.","ادعاء دقة أفقية أصغر من 0.1 فولت: التقدير بين الأقسام له حد، وكتابته كأنه قراءة مؤكدة تضلل الحساب."],en:["Connecting the voltmeter in series in the circuit, so its large resistance nearly stops the current and it measures a meaningless voltage.","Looking at the dial at a slanting angle, so the apparent position of the needle shifts away from its true division (parallax error).","Reading before the needle has settled, while it is still swinging around the correct value.","Reversing the polarity, so the needle is pressed below zero and a wrong value, or none, is read.","Claiming a fineness smaller than 0.1 V: estimation between divisions has a limit, and writing it as if it were a certain reading misleads the calculation."]},
-  exps:[11,12,16,17,18,19,20,28,29,50]
+  exps:[11,12,16,17,18,19,20,28,29,30,38,50]
 },
 ammeter:{
   name:{ar:"الأميتر التناظري",en:"Analog ammeter"},
@@ -25603,7 +26468,7 @@ ammeter:{
   works:{ar:"الأميتر التناظري ملف متحرك كالفولتميتر، لكنه مبني على النقيض منه: مقاومته الداخلية صغيرة جدًا، لأن مقاومة تفرعية دقيقة (شنت) توصل على التوازي مع ملفه داخل الجهاز فتمر الغالبية العظمى من التيار فيها، ولا يمر في الملف إلا كسر ثابت صغير منه يتناسب مع التيار الكلي، فتنحرف الإبرة بمقدار يتناسب مع التيار كله. وبمقاومته الصغيرة هذه يوصل على التوالي في الدائرة، فيمر فيه تيار الدائرة كله من غير أن يغيّره تغييرًا يذكر. تدريجه على هذه المنصة من 0 إلى 3 أمبير وأصغر قسم فيه 0.05 أمبير، وتقف إبرته عند التيار الحقيقي الذي يولّده النموذج بدقة 0.02 أمبير، فيقرأ المتعلم أقرب قسم ويقدّر ما بين الأقسام بعينه.",en:"An analog ammeter is a moving coil instrument like the voltmeter, but built as its opposite: its internal resistance is very small, because a precise shunt resistance is connected inside it in parallel with its coil, so the great majority of the current passes through the shunt and only a small fixed fraction of it passes through the coil, in proportion to the total current, and the needle deflects in proportion to the whole current. With this small resistance it is connected in series in the circuit, so the whole circuit current passes through it without being changed by any amount worth mentioning. Its scale on this platform runs from 0 to 3 A and its smallest division is 0.05 A, and its needle rests at the true current, which the model produces at 0.02 A granularity, so the learner reads the nearest division and estimates between divisions by eye."},
   steps:{ar:["افصل الدائرة ووصّل الأميتر على التوالي في المسار الذي تريد قياس تياره، بحيث يمر فيه التيار كله.","لاحظ القطبية: يدخل التيار من الطرف الموجب للعداد ويخرج من طرفه السالب.","أعد توصيل الدائرة واضبط المصدر، وانتظر حتى تستقر الإبرة تمامًا.","ضع عينك عمودية على وجه العداد تمامًا فوق الإبرة.","اقرأ القسم الذي تقف عنده الإبرة على تدريج الأمبير، مقدّرًا ما بين الأقسام بعينك، وسجّل التيار بالأمبير."],en:["Break the circuit and connect the ammeter in series in the path whose current you want to measure, so that the whole current passes through it.","Observe the polarity: the current enters at the positive terminal of the meter and leaves at its negative terminal.","Reconnect the circuit and set the supply, and wait until the needle settles completely.","Place your eye exactly perpendicular to the dial face, above the needle.","Read the division where the needle rests on the ampere scale, estimating between divisions by eye, and record the current in amperes."]},
   errors:{ar:["توصيل الأميتر على التوازي عبر عنصر أو مصدر: بمقاومته الصغيرة جدًا يصنع دائرة قصر ويسحب تيارًا هائلًا قد يتلفه ويلف الدائرة.","القراءة بزاوية مائلة فينزاح موضع الإبرة الظاهر (خطأ اختلاف المنظر)، وهو خطأ كبير نسبيًا على تدريج الأمبير الصغير.","عكس القطبية فتنضغط الإبرة تحت الصفر.","القراءة قبل استقرار الإبرة بعد تغيير إعداد المصدر.","الخلط بين تدريجه وتدريج الفولتميتر المجاور له في المنصة نفسها، فيُسجل تيار بقراءة جهد أو العكس."],en:["Connecting the ammeter in parallel across an element or a supply: with its very small resistance it creates a short circuit and draws an enormous current that can damage it and the circuit.","Reading at a slanting angle, so the apparent position of the needle shifts (parallax error), an error that is relatively large on the small ampere scale.","Reversing the polarity, so the needle is pressed below zero.","Reading before the needle has settled after changing the setting of the supply.","Confusing its scale with the scale of the voltmeter beside it on the same bench, so a current is recorded with a voltage reading, or the reverse."]},
-  exps:[11,12,13,14,17,19,20,28,29,50]
+  exps:[11,12,13,14,17,19,20,28,29,38,50]
 },
 galvanometer:{
   name:{ar:"الجلفانومتر",en:"Galvanometer"},
@@ -25626,13 +26491,24 @@ oscilloscope:{
   steps:{ar:["اختر القناة التي تريد رؤيتها، ولاحظ إعداداتها المعلنة بجانب الشاشة: الفولت لكل قسم وقاعدة الزمن.","اضبط إعداد الفولت لكل قسم على أنعم قيمة تبقي الموجة كاملة داخل الشاشة وكبيرة قدر الإمكان.","للسعة: عدّ الأقسام من خط المنتصف الأفقي إلى قمة الموجة، مقدّرًا كسر القسم لأقرب 0.2 قسم من التدريجات الصغرى على الخط المركزي.","اضرب عدد الأقسام في إعداد الفولت لكل قسم فتحصل على السعة بالفولت.","للزمن الدوري: عدّ الأقسام بين قمتين متتاليتين على المحور الأفقي واضرب في قاعدة الزمن المعلنة."],en:["Choose the channel you want to view, and note its stated settings beside the screen: the volts per division and the timebase.","Set the volts per division to the finest value that keeps the whole wave inside the screen and as large as possible.","For the amplitude: count the divisions from the horizontal centre line to the peak of the wave, estimating the fraction of a division to the nearest 0.2 division from the minor ticks on the centre line.","Multiply the number of divisions by the volts per division setting to get the amplitude in volts.","For the period: count the divisions between two successive peaks on the horizontal axis and multiply by the stated timebase."]},
   errors:{ar:["قراءة السعة من القمة إلى القاع بدل خط المنتصف إلى القمة، فتتضاعف القيمة خطأً.","نسيان ضرب الأقسام في إعداد الفولت لكل قسم، أو الضرب في إعداد قناة أخرى غير المعروضة.","اختيار إعداد خشن يجعل الموجة صغيرة، فتصبح خطوة التقدير 0.2 قسم نسبة كبيرة من السعة.","محاولة قراءة موجة تخرج قمتها عن الشاشة عند إعداد أنعم من اللازم: القمة المقصوصة لا تُقرأ، بل يُغيَّر الإعداد.","ادعاء دقة أنعم من 0.2 قسم: التقدير بين التدريجات الصغرى له حد، وهو أصغر تدريج الأداة."],en:["Reading the amplitude from peak to peak instead of from the centre line to the peak, so the value is wrongly doubled.","Forgetting to multiply the divisions by the volts per division setting, or multiplying by the setting of a different channel from the one displayed.","Choosing a coarse setting that makes the wave small, so the 0.2 division estimation step becomes a large fraction of the amplitude.","Trying to read a wave whose peak runs off the screen at too fine a setting: a clipped peak cannot be read; the setting must be changed.","Claiming a fineness better than 0.2 division: estimation between the minor ticks has a limit, and it is the least count of the instrument."]},
   exps:[26,27]
+},
+lightMeter:{
+  name:{ar:"مقياس شدة الإضاءة (اللوكس متر)",en:"Light meter (lux meter)"},
+  qty:{ar:"شدة الإضاءة",en:"Illuminance"},
+  unit:{ar:"اللوكس (lux)",en:"Lux (lux)"},
+  lc:{ar:"1 lux",en:"1 lux"},
+  range:{ar:"من 0 إلى 2000 lux",en:"0 to 2000 lux"},
+  works:{ar:"قلب مقياس الإضاءة خلية ضوئية، فوتودايود سليكوني غالبًا: فوتونات الضوء الساقط عليها تحرّر شحنات داخلها، فيمر تيار يتناسب مع عدد الفوتونات الواصلة في كل ثانية، أي مع شدة الإضاءة نفسها المقاسة باللوكس (لومن لكل متر مربع). وتعالج دائرة إلكترونية هذا التيار وتعرضه رقمًا على شاشة رقمية، فلا إبرة هنا ولا تدريج تُقدَّر كسوره بالعين: القراءة هي الرقم المعروض نفسه، وأصغر خطوة يعرضها الجهاز على هذه المنصة هي 1 لوكس واحد. ولهذا يكون صدق القياس به مرهونًا بموضع الخلية واتجاهها: فالخلية تقيس الإضاءة الساقطة عليها هي، فإذا حجبها شيء أو مالت عن مواجهة المصدر قرأت إضاءة أضعف من إضاءة الموضع المقصود قياسه.",en:"The heart of a light meter is a photocell, usually a silicon photodiode: the photons of the light falling on it free charges inside it, so a current flows in proportion to the number of photons arriving each second, that is, in proportion to the illuminance itself, measured in lux (lumens per square metre). An electronic circuit processes this current and displays it as a number on a digital screen, so there is no needle here and no scale whose fractions the eye must estimate: the reading is the displayed number itself, and the smallest step the instrument shows on this platform is a single lux. The honesty of a measurement with it therefore hangs on the position and direction of the cell: the cell measures the illuminance falling on itself, so if something shades it, or it tilts away from facing the source, it reads a weaker illuminance than that of the place meant to be measured."},
+  steps:{ar:["ضع الخلية الضوئية في الموضع الذي تريد قياس إضاءته بالضبط، فالجهاز يقيس ما يسقط عليها هي لا ما يسقط على غيرها.","وجّه سطح الخلية نحو مصدر الضوء مباشرة، فالميل عن المواجهة يضعف القراءة.","انتظر لحظة حتى يستقر الرقم على الشاشة.","اقرأ الرقم المعروض كما هو باللوكس وسجّله: لا كسور تُقدَّر ولا أقسام تُعدّ.","أبعد يدك وجسمك عن الخلية أثناء القراءة حتى لا تحجب عنها الضوء ولا تعكس عليها ضوءًا إضافيًا."],en:["Place the photocell exactly at the position whose illuminance you want to measure, because the instrument measures what falls on the cell itself, not what falls anywhere else.","Face the surface of the cell directly toward the light source, because tilting away from facing it weakens the reading.","Wait a moment until the number on the display settles.","Read the displayed number as it stands, in lux, and record it: there are no fractions to estimate and no divisions to count.","Keep your hand and body away from the cell while reading, so you neither shade it from the light nor reflect extra light onto it."]},
+  errors:{ar:["حجب الخلية بيد أو جسم أثناء القراءة، فتنخفض القراءة عن إضاءة الموضع الحقيقية.","إمالة الخلية عن مواجهة المصدر، فالإضاءة المقاسة تضعف كلما مال سطح الاستقبال عن المواجهة.","الخلط بين اللوكس ووحدات أخرى: اللوكس إضاءة سطح (لومن لكل متر مربع)، لا شدة المصدر نفسه ولا سطوعه.","ادعاء كسور أصغر من 1 لوكس: الرقم المعروض صادق إلى آخر خانة فيه فقط، وما بعدها غير موجود في القياس."],en:["Shading the cell with a hand or a body during the reading, so the reading falls below the true illuminance of the place.","Tilting the cell away from facing the source: the measured illuminance weakens as the receiving surface tilts away from facing it.","Confusing the lux with other units: the lux is the illuminance of a surface (lumens per square metre), not the intensity of the source itself nor its brightness.","Claiming fractions finer than 1 lux: the displayed number is true only to its last digit, and anything beyond it is not in the measurement."]},
+  exps:[39]
 }
 };
 let CUR_INST=null;
 function insL(o){return LANG==="en"?o.en:o.ar;}
 function openInstrumentsIndex(){
   const h=document.getElementById("instIndexH");if(h)h.textContent=T("أدوات القياس","Measuring Instruments");
-  const sub=document.getElementById("instIndexSub");if(sub)sub.textContent=T("مرجع الأدوات الست عشرة التي تقيس بها في مختبرات المنصة: مبدأ عمل كل أداة، وكيف تُقرأ خطوة بخطوة، وأقل تدريجة لها، وأخطاء القراءة الشائعة، والتجارب التي تستخدمها.","A reference for the sixteen measuring instruments you work with in the labs of this platform: the working principle of each instrument, how to read it step by step, its least count, the common reading errors, and the experiments that use it.");
+  const sub=document.getElementById("instIndexSub");if(sub)sub.textContent=T("مرجع الأدوات السبع عشرة التي تقيس بها في مختبرات المنصة: مبدأ عمل كل أداة، وكيف تُقرأ خطوة بخطوة، وأقل تدريجة لها، وأخطاء القراءة الشائعة، والتجارب التي تستخدمها.","A reference for the seventeen measuring instruments you work with in the labs of this platform: the working principle of each instrument, how to read it step by step, its least count, the common reading errors, and the experiments that use it.");
   const bb=document.getElementById("instBackBtn");if(bb)bb.textContent=T("→ رجوع","← Back");
   const list=document.getElementById("instIndexList");if(!list)return;
   list.innerHTML=INSTRUMENT_ORDER.map(k=>{const s=INSTRUMENT_SHEETS[k];if(!s)return "";
@@ -25684,7 +26560,7 @@ function openInstrumentSheet(key){
       if(document.getElementById("insRefEntry"))return;
       const card=document.createElement("button");
       card.type="button";card.className="insref-entry";card.id="insRefEntry";
-      card.innerHTML=`<span class="insref-entry-main"><b>${T("أدوات القياس","Measuring Instruments")}</b><span class="small">${T("مرجع أدوات القياس الست عشرة: كيف تعمل كل أداة وكيف تُقرأ وأين تستخدمها","A reference for the sixteen measuring instruments: how each one works, how to read it, and where you use it")}</span></span><span class="chip">${AR(INSTRUMENT_ORDER.length)} ${T("أداة","instruments")}</span><span class="insref-chev">${T("‹","›")}</span>`;
+      card.innerHTML=`<span class="insref-entry-main"><b>${T("أدوات القياس","Measuring Instruments")}</b><span class="small">${T("مرجع أدوات القياس السبع عشرة: كيف تعمل كل أداة وكيف تُقرأ وأين تستخدمها","A reference for the seventeen measuring instruments: how each one works, how to read it, and where you use it")}</span></span><span class="chip">${AR(INSTRUMENT_ORDER.length)} ${T("أداة","instruments")}</span><span class="insref-chev">${T("‹","›")}</span>`;
       card.onclick=openInstrumentsIndex;
       list.insertBefore(card,list.firstChild);
     }catch(e){/* the reference entry must never disturb the theories list */}
