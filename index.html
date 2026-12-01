@@ -35917,31 +35917,63 @@ function paintFhData(session){
    counter accumulates the model count for the elapsed
    experiment time, shown as an integer; the recorded row
    pairs that count with the learner's own stopwatch time,
-   so the rate is honest whatever moment they stop at. The
-   extraction fits log rate against log sin(theta/2), whose
-   slope should be minus 4, and compares the learner's rate
-   ratio at 20 and 40 degrees with the model's ratio.
+   read at the watch's 0.1 s least count from the single
+   source ruWatchT. Recording is gated to counts that
+   complete the stated 60 s interval, because the exact
+   integer counts at the largest angles are so small that
+   a short count's rounding alone breaks the calibration
+   rule. The angle control turns the detector arm for
+   real: the arm swings to the set angle over a fraction
+   of a second, no count can start or be recorded while
+   it turns, and every row is stamped with the angle the
+   arm actually reached. The extraction fits log rate
+   against log sin(theta/2), whose slope should be
+   minus 4, and compares the learner's rate ratio at 20
+   and 40 degrees with the model's ratio.
    ============================================================ */
-const LAB_RU={Cset:[2.2,2.6,3.0],T:60,SCALE:10,
+const LAB_RU={Cset:[2.2,2.6,3.0],T:60,SCALE:10,TMIN:59.5,ARM_MS:22,ARM_MIN:280,
   RATIO:Math.pow(Math.sin(20*Math.PI/180)/Math.sin(10*Math.PI/180),4)};
 function ruRate(b,th){return b.C/Math.pow(Math.sin(th*Math.PI/360),4);}
 function ruCountAt(b,tExp){return Math.round(ruRate(b,b.ang)*tExp/60);}
+/* The bench clock reading, from a single source: the
+   stopwatch value rounded to the watch's own least count
+   of 0.1 s. The counter display, the recorded row's time,
+   its count and its rate all derive from this one reading,
+   so the precision displayed is the precision stored and
+   scored. Recording is gated at TMIN: the bench presents
+   exact integer counts, and at the largest angles a short
+   count holds so few of them that integer rounding alone
+   would distort the rate past the calibration rule (a
+   count of 11 s at 60 degrees errs by about 8 percent),
+   so only a count that completes the stated 60 s interval
+   is recorded; the watch resumes, so a short count can be
+   topped up rather than discarded. */
+function ruWatchT(session){return session.sw?Math.round(session.sw.value()*10)/10:0;}
+/* The angle the detector arm has actually reached: the
+   arm state (b.armAng, b.armFrom, b.armTo, b.armT0,
+   b.armDur, b.armTurn) lives in the bench state and
+   survives repaints. The scene, the counter's angle
+   readout and every recorded row read this one value. */
+function ruArmAng(b){return (b.armAng===undefined||b.armAng===null)?b.ang:b.armAng;}
 function ruCounterSVG(b,count){
   if(!b.power)return b15DarkPanel("ALPHA COUNTER",T("شغّل طاقة المنصة لتشغيل عدّاد ألفا","Switch the bench power on to run the alpha counter"));
   return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة عدّاد ألفا رقمية تعرض عدد الجسيمات المعدودة عددًا صحيحًا","A digital alpha counter panel displaying the counted particles as an integer")}">
     <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    ${b14Screw(30,26)}${b14Screw(330,26)}
     <text class="ins-num-sm" x="180" y="37" text-anchor="middle">ALPHA COUNTER</text>
     <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
     <text class="dig-num" x="180" y="95" text-anchor="middle">${count}</text>
     <text class="dig-unit" x="292" y="95" text-anchor="middle">cts</text>
     <circle cx="68" cy="138" r="5" class="ins-hub"/>
-    <text class="ins-num-sm" x="84" y="142">θ = ${b.ang}°</text>
+    <text class="ins-num-sm" x="84" y="142">θ = ${Math.round(ruArmAng(b))}°</text>
+    ${b.armTurn?`<text class="ins-num-sm" x="330" y="142" text-anchor="end" fill="var(--amber)">${T("الذراع تدور","ARM MOVING")}</text>`:""}
     <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 1 count</text>
   </svg>`;
 }
 function ruSceneSVG(b){
   const F={x:186,y:104},R=104,rad=d=>d*Math.PI/180;
-  const dx=F.x+R*Math.cos(rad(b.ang)),dy=F.y-R*Math.sin(rad(b.ang));
+  const ang=ruArmAng(b);
+  const dx=F.x+R*Math.cos(rad(ang)),dy=F.y-R*Math.sin(rad(ang));
   let arc="";
   for(let a=0;a<=60;a+=5){
     const c=Math.cos(rad(a)),s=Math.sin(rad(a));
@@ -35949,34 +35981,62 @@ function ruSceneSVG(b){
     arc+=`<line x1="${(F.x+r1*c).toFixed(1)}" y1="${(F.y-r1*s).toFixed(1)}" x2="${(F.x+R*c).toFixed(1)}" y2="${(F.y-R*s).toFixed(1)}" class="${a%10===0?"ins-tick-l":"ins-tick"}"/>`;
     if(a%10===0)arc+=`<text class="ins-num-sm" x="${(F.x+(R+13)*c).toFixed(1)}" y="${(F.y-(R+13)*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
   }
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("جهاز رذرفورد من الأعلى: مصدر ألفا ورقاقة ذهب رقيقة عند المركز وكاشف على ذراع دوّارة يقف عند زاوية التشتت على تدريج درجات مطبوع","The Rutherford apparatus from above: an alpha source, a thin gold foil at the centre and a detector on a rotating arm standing at the scattering angle on a printed degree scale")}">
+  /* While the arm turns, a dashed amber arc on the scale
+     band marks the swing between the arm's start angle and
+     its target, so the motion the bench state describes is
+     the motion the learner sees. */
+  let mot="";
+  if(b.armTurn&&b.armFrom!==undefined&&b.armTo!==undefined){
+    const a0=Math.min(b.armFrom,b.armTo),a1=Math.max(b.armFrom,b.armTo);
+    mot=`<path d="M ${(F.x+117*Math.cos(rad(a0))).toFixed(1)} ${(F.y-117*Math.sin(rad(a0))).toFixed(1)} A 117 117 0 0 0 ${(F.x+117*Math.cos(rad(a1))).toFixed(1)} ${(F.y-117*Math.sin(rad(a1))).toFixed(1)}" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="4 3" opacity="0.9"/>`;
+  }
+  const detLblY=dy+38;
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("جهاز رذرفورد من الأعلى: مصدر ألفا بمواسير توازٍ ورقاقة ذهب رقيقة على حامل عند المركز وكاشف على ذراع دوّارة يقف عند زاوية التشتت على تدريج درجات مطبوع","The Rutherford apparatus from above: an alpha source with a collimator, a thin gold foil on its mount at the centre and a detector on a rotating arm standing at the scattering angle on a printed degree scale")}">
    <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
    <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
+   <path d="M ${(F.x+103).toFixed(1)} ${F.y} A 103 103 0 0 0 ${(F.x+103*Math.cos(rad(64))).toFixed(1)} ${(F.y-103*Math.sin(rad(64))).toFixed(1)}" fill="none" stroke="var(--surface2)" stroke-width="25"/>
+   ${mot}
+   <path d="M ${F.x} ${F.y-104} A 104 104 0 0 1 ${(F.x+104).toFixed(1)} ${F.y}" fill="none" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
+   ${arc}
    <rect class="b13-body" x="10" y="88" width="58" height="34" rx="6"/>
    <rect class="b13-shade" x="10" y="88" width="58" height="10" rx="6"/>
    ${b14Screw(19,97)}${b14Screw(59,97)}
-   <circle cx="72" cy="105" r="4" fill="#fbbf24" stroke="var(--ink)" stroke-width="1.2" opacity="${b.power?1:0.3}"/>
+   <rect class="ins-metal" x="66" y="95" width="86" height="18" rx="3"/>
+   <rect x="66" y="100.5" width="86" height="7" fill="var(--surface2)" opacity="0.6"/>
+   <rect class="ins-metal" x="97" y="89" width="4.5" height="11"/>
+   <rect class="ins-metal" x="97" y="108" width="4.5" height="11"/>
+   <rect class="ins-metal" x="123" y="89" width="4.5" height="11"/>
+   <rect class="ins-metal" x="123" y="108" width="4.5" height="11"/>
+   <rect class="ins-metal" x="148" y="98" width="10" height="12" rx="2"/>
+   <circle cx="72" cy="104" r="4" fill="#fbbf24" stroke="var(--ink)" stroke-width="1.2" opacity="${b.power?1:0.3}"/>
    <text class="ins-num-sm" x="39" y="140" text-anchor="middle">${T("مصدر ألفا","alpha source")}</text>
-   <line x1="74" y1="105" x2="${F.x}" y2="${F.y}" stroke="#fbbf24" stroke-width="2.4" opacity="${b.power?0.8:0.15}"/>
+   <text class="ins-num-sm" x="109" y="84" text-anchor="middle">${T("مواسير التوازي","collimator")}</text>
+   <line x1="76" y1="104" x2="${F.x}" y2="${F.y}" stroke="#fbbf24" stroke-width="2.4" opacity="${b.power?0.8:0.15}"/>
    <line x1="${F.x}" y1="${F.y}" x2="330" y2="${F.y}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.7"/>
-   <path d="M ${F.x} ${F.y-104} A 104 104 0 0 1 ${(F.x+104).toFixed(1)} ${F.y}" fill="none" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-   ${arc}
+   <circle cx="${F.x}" cy="${F.y}" r="28" fill="none" stroke="var(--muted)" stroke-width="1.6"/>
+   <rect class="ins-metal" x="${F.x-4}" y="${F.y+26}" width="8" height="24"/>
+   <rect class="b13-body" x="${F.x-17}" y="${F.y+48}" width="34" height="8" rx="3"/>
+   ${b14Screw(F.x,F.y-28)}
    <rect x="${F.x-3}" y="${F.y-24}" width="6" height="48" fill="#f59e0b" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num-sm" x="${F.x}" y="${F.y+42}" text-anchor="middle">${T("رقاقة الذهب","gold foil")}</text>
+   <text class="ins-num-sm" x="${F.x-38}" y="${F.y+44}" text-anchor="end">${T("رقاقة الذهب","gold foil")}</text>
    <line x1="${F.x}" y1="${F.y}" x2="${dx.toFixed(1)}" y2="${dy.toFixed(1)}" stroke="#fbbf24" stroke-width="2.2" opacity="${b.power?0.8:0.15}"/>
-   <g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${(-b.ang).toFixed(1)})">
-     <rect class="b13-body" x="-8" y="-13" width="30" height="26" rx="5"/>
-     <rect class="b13-shade" x="-8" y="-13" width="30" height="8" rx="5"/>
-     ${b14Screw(0,-6)}${b14Screw(14,-6)}
+   <g transform="rotate(${(-ang).toFixed(1)} ${F.x} ${F.y})">
+     <rect class="ins-metal" x="${F.x+6}" y="${F.y-4}" width="86" height="8" rx="3"/>
+     <line x1="${F.x+92}" y1="${F.y}" x2="${F.x+118}" y2="${F.y}" stroke="var(--amber)" stroke-width="2.6"/>
+     <rect x="${F.x+85}" y="${F.y-7}" width="5" height="14" fill="#fbbf24" stroke="var(--ink)" stroke-width="0.8"/>
+     <rect class="b13-body" x="${F.x+89}" y="${F.y-13}" width="30" height="26" rx="5"/>
+     <rect class="b13-shade" x="${F.x+89}" y="${F.y-13}" width="30" height="8" rx="5"/>
+     ${b14Screw(F.x+97,F.y-6)}${b14Screw(F.x+111,F.y-6)}
    </g>
-   <circle class="ins-hub" cx="${F.x}" cy="${F.y}" r="4"/>
-   <text class="ins-num-sm" x="${dx.toFixed(1)}" y="${(dy-24).toFixed(1)}" text-anchor="middle">${T("الكاشف","detector")}</text>
+   <circle class="ins-hub" cx="${F.x}" cy="${F.y}" r="5.5"/>
+   <text class="ins-num-sm" x="${dx.toFixed(1)}" y="${detLblY.toFixed(1)}" text-anchor="middle">${T("الكاشف","detector")}</text>
    <text class="ins-lc" x="180" y="186" text-anchor="middle">${T("تدريج زاوية التشتت: خطوة 5°، والزاوية مضبوطة لأقرب 1°","Scattering angle scale: 5° steps, the angle set to the nearest 1°")}</text>
   </svg>`;
 }
 function buildRuBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.armAng===undefined){b.armAng=b.ang;b.armFrom=b.ang;b.armTo=b.ang;b.armT0=0;b.armDur=0;b.armTurn=false;}
   if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_RU.SCALE);
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
@@ -35985,7 +36045,7 @@ function buildRuBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("مصدر ألفا نشاطه نحو ","An alpha source of activity about ")}<b dir="ltr">3.7×10⁵ Bq</b>${T(" يقذف رقاقة ذهب رقيقة، والكاشف يدور حولها على تدريج درجات مطبوع. فترة العدّ المعلنة 60 ثانية من زمن التجربة، ومقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي 10 ثوانٍ من زمن التجربة، وساعة الإيقاف بالأسفل تعرض زمن التجربة نفسه. عُدّ عند ست زوايا على الأقل من الصغيرة إلى الكبيرة، وبينها الزاويتان المعلنتان 20° و40° اللتان يقارن الاستخراج معدّليهما."," bombards a thin gold foil, and the detector turns around it on a printed degree scale. The stated counting interval is 60 seconds of experiment time, and the time scale is compressed and declared: one real second equals 10 experiment seconds, and the stopwatch below displays experiment time itself. Count at at least six angles from small to large, including the two stated angles 20 and 40 degrees whose rates the extraction compares.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("مصدر ألفا نشاطه نحو ","An alpha source of activity about ")}<b dir="ltr">3.7×10⁵ Bq</b>${T(" يقذف رقاقة ذهب رقيقة، والكاشف يدور حولها على تدريج درجات مطبوع. فترة العدّ المعلنة 60 ثانية من زمن التجربة، ومقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي 10 ثوانٍ من زمن التجربة، وساعة الإيقاف بالأسفل تعرض زمن التجربة نفسه. عُدّ عند ست زوايا على الأقل من الصغيرة إلى الكبيرة، وبينها الزاويتان المعلنتان 20° و40° اللتان يقارن الاستخراج معدّليهما. ومنظم الزاوية يدوّر ذراع الكاشف فعليًا حتى تستقر على الزاوية المضبوطة، والتسجيل لا يُقبل إلا لعدّ أكمل فترة الستين ثانية المعلنة كاملة."," bombards a thin gold foil, and the detector turns around it on a printed degree scale. The stated counting interval is 60 seconds of experiment time, and the time scale is compressed and declared: one real second equals 10 experiment seconds, and the stopwatch below displays experiment time itself. Count at at least six angles from small to large, including the two stated angles 20 and 40 degrees whose rates the extraction compares. The angle control turns the detector arm for real until it settles at the set angle, and recording is accepted only for a count that completes the full stated sixty second interval.")}</p>
    <div class="lab-matrow" style="align-items:center">
      <span id="ruPwr"></span>
    </div>
@@ -35996,6 +36056,7 @@ function buildRuBench(session){
    </div>
    <label class="fldlbl" for="ruCtl" style="margin-top:10px">${T("زاوية التشتت θ على التدريج المطبوع (درجة): ","Scattering angle θ on the printed scale (deg): ")}<b id="ruAngVal" dir="ltr">${b.ang}°</b></label>
    <input type="range" id="ruCtl" min="10" max="60" step="1" value="${b.ang}">
+   <p class="small" id="ruArmState" style="margin:6px 0 0"></p>
    <button class="btn amber block" id="ruRec" style="margin-top:10px;min-height:52px">${T("تسجيل هذا العدّ (الزاوية والزمن والعدد والمعدّل)","Record this count (angle, time, count and rate)")}</button>
    <p class="small lab-hint" id="ruHint"></p>
    ${b15TabsHTML("ru")}
@@ -36004,43 +36065,67 @@ function buildRuBench(session){
   const q=s=>stage.querySelector(s);
   const hint=q("#ruHint");
   if(session.sw)q("#ruSw").appendChild(session.sw.el);
-  let lastCount=-1,lastPower=null;
-  const curCount=()=>b.power?ruCountAt(b,session.sw?session.sw.value():0):0;
+  let lastCount=-1,lastPower=null,lastTurn=null,lastCountAng=null;
+  /* The counter credits nothing while the detector arm is
+     turning: the detector is between angles then, so no
+     honest count exists at any angle. Otherwise the count
+     is the model count for the single-source clock reading
+     ruWatchT, the same reading the record path stores. */
+  const curCount=()=>{if(!b.power||b.armTurn)return 0;return ruCountAt(b,ruWatchT(session));};
   const paintCounter=()=>{
     const ct=q("#ruCounter");if(!ct)return;
-    const c=curCount();
-    if(c!==lastCount||b.power!==lastPower){lastCount=c;lastPower=b.power;ct.innerHTML=ruCounterSVG(b,c);}
+    const c=curCount(),turn=!!b.armTurn,rnd=Math.round(ruArmAng(b));
+    if(c!==lastCount||b.power!==lastPower||turn!==lastTurn||rnd!==lastCountAng){lastCount=c;lastPower=b.power;lastTurn=turn;lastCountAng=rnd;ct.innerHTML=ruCounterSVG(b,c);}
   };
   const paint=()=>{
     const sc=q("#ruScene");if(sc)sc.innerHTML=ruSceneSVG(b);
     const pw=q("#ruPwr");if(pw)pw.innerHTML=b15PwrHTML("ruPwrBtn",b.power);
     const pb=q("#ruPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;lastPower=null;paint();paintCounter();};
     const av=q("#ruAngVal");if(av)av.textContent=b.ang+"°";
+    const as=q("#ruArmState");
+    if(as)as.textContent=b.armTurn
+      ?T("ذراع الكاشف تدور الآن نحو "+AR(b.armTo)+"°: لا عدّ ولا تسجيل حتى تستقر على التدريج.","The detector arm is turning toward "+b.armTo+"° now: no counting and no recording until it settles on the scale.")
+      :T("ذراع الكاشف مستقرة عند "+AR(Math.round(ruArmAng(b)))+"° على التدريج.","The detector arm is settled at "+Math.round(ruArmAng(b))+"° on the scale.");
     paintCounter();
   };
   paint();paintRuData(session);b15WireTabs(stage,"ru",b);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  /* Turning the detector arm: the control sets the target
+     b.ang, and the arm state in the bench object swings
+     b.armAng from where it stands to that target over a
+     duration that grows with the swing, eased like the
+     filter wheel of Experiment 33. While b.armTurn holds,
+     the watch cannot run and recording is refused, and
+     the row, when it comes, is stamped with ruArmAng, the
+     angle the arm actually reached. */
+  const startTurn=na=>{
+    b.ang=na;
+    if(!b.armTurn&&Math.round(ruArmAng(b))===na)return;
+    b.armFrom=ruArmAng(b);b.armTo=na;b.armT0=performance.now();
+    b.armDur=Math.max(LAB_RU.ARM_MIN,Math.abs(na-b.armFrom)*LAB_RU.ARM_MS);
+    b.armTurn=true;
+  };
   q("#ruCtl").addEventListener("input",e=>{
     const na=+e.target.value;
     if(na!==b.ang){
-      b.ang=na;
+      startTurn(na);
       if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){
         session.sw.reset();
-        hint.textContent=T("غيّرت الزاوية فصُفّر العدّاد والساعة: ابدأ عدًّا جديدًا عند الزاوية الجديدة.","You changed the angle, so the counter and the watch were reset: start a fresh count at the new angle.");
+        hint.textContent=T("غيّرت الزاوية فصُفّر العدّاد والساعة، وذراع الكاشف تدور الآن إلى الزاوية الجديدة: انتظر حتى تستقر ثم ابدأ عدًّا جديدًا.","You changed the angle, so the counter and the watch were reset, and the detector arm is now turning to the new angle: wait until it settles, then start a fresh count.");
       }
       paint();
     }
   });
   q("#ruRec").onclick=()=>{
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة العدّاد مظلم ولا تسجيل.","The power is off: switch it on first; with no power the counter is dark and recording is disabled.");return;}
+    if(b.armTurn){hint.textContent=T("ذراع الكاشف ما زالت تدور نحو "+AR(b.armTo)+"°: انتظر حتى تستقر على الزاوية المضبوطة ثم سجّل.","The detector arm is still turning toward "+b.armTo+" degrees: wait until it settles at the set angle, then record.");return;}
     if(!session.sw)return;
     if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند نهاية فترة العدّ، ثم سجّل.","Stop the stopwatch first at the end of the counting interval, then record.");return;}
-    const t=session.sw.value();
-    if(!(t>=10)){hint.textContent=T("العدّ قصير جدًا: شغّل ساعة الإيقاف ودَع العدّاد يجمع طوال فترة الستين ثانية المعلنة.","The count is too short: run the stopwatch and let the counter accumulate for the full stated interval of sixty seconds.");return;}
-    const N=curCount();
+    const tq=ruWatchT(session);
+    if(!(tq>=LAB_RU.TMIN)){hint.textContent=T("العدّ لم يكمل فترة العدّ المعلنة: ساعة الإيقاف عند "+AR(tq.toFixed(1))+" ثانية من زمن التجربة، والفترة المعلنة 60 ثانية كاملة. عند الزوايا الكبيرة يجمع العدّاد أعدادًا صغيرة، وتقريب العدد الصحيح وحده يشوّه معدّلها، فلا يُسجَّل إلا عدّ كامل الفترة. أعد تشغيل ساعة الإيقاف من حيث توقفت وسيواصل العدّاد الجمع حتى تكمل الفترة.","The count has not completed the stated counting interval: the stopwatch reads "+tq.toFixed(1)+" experiment seconds, and the stated interval is a full 60 seconds. At large angles the counter collects only small numbers, and integer rounding alone would distort their rate, so only a full interval count is recorded. Restart the stopwatch where it stopped and the counter will keep accumulating until the interval is complete.");return;}
+    const N=ruCountAt(b,tq);
     if(!(N>0)){hint.textContent=T("العدّاد لم يجمع شيئًا بعد: ابدأ العدّ بساعة الإيقاف أولًا.","The counter has accumulated nothing yet: start the count with the stopwatch first.");return;}
-    const tr=+t.toFixed(1);
-    const row={th:b.ang,t:tr,N:N,rate:N/tr*60};
+    const row={th:Math.round(ruArmAng(b)),t:tq,N:N,rate:N/tq*60};
     const ix=session.rows.findIndex(r=>r.th===row.th);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.rows.sort((x,y)=>x.th-y.th);
@@ -36050,9 +36135,22 @@ function buildRuBench(session){
   };
   /* One animation loop on the app-wide window.__raf slot: it keeps
      the stopwatch display and the accumulating counter honest to
-     the same experiment clock. */
+     the same experiment clock, and it advances the detector arm
+     while a turn is in progress, repainting the scene so the
+     swing the bench state describes is the swing on screen. */
   const loop=()=>{
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(b.armTurn){
+      const p=Math.min(1,(performance.now()-b.armT0)/Math.max(1,b.armDur||LAB_RU.ARM_MIN));
+      const e=p*(2-p);
+      b.armAng=b.armFrom+(b.armTo-b.armFrom)*e;
+      if(p>=1){b.armAng=b.armTo;b.armTurn=false;}
+      if(session.sw&&session.sw.isRunning()){
+        session.sw.reset();
+        hint.textContent=T("ذراع الكاشف تدور فلا يبدأ العدّ: انتظر حتى تستقر الذراع على الزاوية ثم شغّل ساعة الإيقاف.","The detector arm is turning, so counting cannot start: wait until the arm settles at the angle, then start the stopwatch.");
+      }
+      paint();
+    }
     if(session.sw)session.sw.update();
     paintCounter();
     window.__raf=requestAnimationFrame(loop);
@@ -36356,20 +36454,23 @@ Object.assign(LAB_DEFS,{
   },
   /* Experiment 36: RUTHERFORD SCATTERING. A counting bench:
      the learner sets the detector angle on the printed
-     degree scale, runs the scaled stopwatch for the stated
-     counting interval while the counter accumulates the
-     model count for that angle and time, and records angle,
-     counting time, count and rate. At least six angles from
-     small to large, including the stated 20 and 40 degrees.
-     The extraction fits log rate against log sin(theta/2),
-     whose slope should be minus 4, and compares the
-     learner's rate ratio at 20 and 40 degrees with the
-     model's ratio at the same angles. */
+     degree scale, and the detector arm turns for real to
+     that angle before any count can start; the learner
+     runs the scaled stopwatch for the stated counting
+     interval while the counter accumulates the model count
+     for that angle and time, and records angle, counting
+     time, count and rate. Recording is gated to counts
+     that complete the stated interval. At least six angles
+     from small to large, including the stated 20 and 40
+     degrees. The extraction fits log rate against log
+     sin(theta/2), whose slope should be minus 4, and
+     compares the learner's rate ratio at 20 and 40 degrees
+     with the model's ratio at the same angles. */
   36:{
     n:36,kind:"bench",
     formula:"N(\\theta) \\propto \\frac{1}{\\sin^{4}(\\theta/2)}",
     init(session){
-      session.bench={C:LAB_RU.Cset[ri(0,LAB_RU.Cset.length-1)],power:false,ang:20,tab:"t"};
+      session.bench={C:LAB_RU.Cset[ri(0,LAB_RU.Cset.length-1)],power:false,ang:20,armAng:20,armFrom:20,armTo:20,armT0:0,armDur:0,armTurn:false,tab:"t"};
     },
     instructions:{
       ar:{
@@ -36377,28 +36478,28 @@ Object.assign(LAB_DEFS,{
         idea:"الذرة فراغ أغلبها: جسيم ألفا الذي يعبر بعيدًا عن النواة الضئيلة لا يكاد يشعر بشيء فيمضي مستقيمًا، ولهذا تعبر معظم الجسيمات الرقاقة من غير انحراف يذكر. والذي يقترب من النواة يصده تنافر كولوم بقوة، وكلما كبرت زاوية التشتت المطلوبة وجب أن يكون الاقتراب أوثق وأنذر، فينهار المعدّل مع الزاوية انهيارًا حادًا يصفه نموذج رذرفورد: المعدّل يتناسب مع واحد على جيب نصف الزاوية مرفوعًا للأس الرابع.",
         steps:[
           "شغّل طاقة المنصة. لاحظ فترة العدّ المعلنة: 60 ثانية من زمن التجربة، وأن ساعة الإيقاف تعرض زمن التجربة بمقياس مضغوط معلن، عشر ثوانٍ تجريبية لكل ثانية حقيقية.",
-          "اضبط الكاشف على الزاوية الأولى الصغيرة، 15 درجة مثلًا، على التدريج المطبوع بالمنظم.",
-          "شغّل ساعة الإيقاف بزرها واترك العدّاد يجمع طوال الفترة كاملة، ثم أوقفها عند 60.0 ثانية بالضبط قدر استطاعتك: العدّ الصادق هو عدّ الفترة الكاملة، وزمنك أنت هو ما يُسجَّل في الصف.",
+          "اضبط الكاشف على الزاوية الأولى الصغيرة، 15 درجة مثلًا، على التدريج المطبوع بالمنظم. المنظم يحرّك ذراع الكاشف فعليًا: تراها تدور حتى تستقر على الزاوية الجديدة، وأثناء دورانها لا يبدأ عدّ ولا يُقبل تسجيل، وكل صف يُختم بالزاوية التي وصلتها الذراع فعلًا.",
+          "شغّل ساعة الإيقاف بزرها واترك العدّاد يجمع طوال الفترة كاملة، ثم أوقفها عند 60.0 ثانية بالضبط قدر استطاعتك: العدّ الصادق هو عدّ الفترة الكاملة، وزمنك أنت هو ما يُسجَّل في الصف. والتسجيل لا يُقبل إلا لعدّ بلغ نهاية الفترة المعلنة: لو أوقفت الساعة مبكرًا أعد تشغيلها من حيث توقفت ليكمل العدّاد جمعه حتى 60.0 ثانية.",
           "اضغط «تسجيل هذا العدّ»: يحفظ الصف الزاوية وزمن عدّك والعدد الصحيح الذي جمعه العدّاد والمعدّل المحسوب منهما.",
           "كرر عند ست زوايا على الأقل موزعة من الصغيرة إلى الكبيرة حتى 60 درجة، وبينها حتمًا الزاويتان المعلنتان 20 و40 درجة اللتان يقارن الاستخراج معدّليهما.",
           "افتح تبويب الرسم والاستخراج: اقرأ ميل خط اللوغاريتمات مقابل ناقص 4 ونسبة معدّليك عند 20 و40 درجة مقابل نسبة النموذج، ثم اضغط زر إنهاء التجربة."
         ],
         extract:"تحسب المنصة معدّل كل صف من عددك وزمنك أنت، وترسم المعدّل مقابل الزاوية، ثم ترسم لوغاريتم المعدّل مقابل لوغاريتم جيب نصف الزاوية وتُمرّر خط أفضل مطابقة: ميله يجب أن يساوي ناقص 4 في نموذج رذرفورد، وتُظهر المنصة نسبة الفرق بين ميلك وناقص 4. وتقارن أيضًا نسبة معدّليك عند 20 و40 درجة بنسبة النموذج عند الزاويتين نفسيهما مع نسبة الخطأ.",
-        watch:"أخطاء شائعة: إيقاف العدّ قبل نهاية الفترة المعلنة، فالعدود القصيرة عند الزوايا الكبيرة أعداد صغيرة يتضخم فيها أثر أي تقريب. وتغيير الزاوية في منتصف العدّ: تغيير الزاوية يصفّر العدّاد والساعة، فأكمل عدّ كل زاوية حتى النهاية. وتكديس زواياك كلها صغيرة: الميل اللوغاريتمي يحتاج زوايا كبيرة أيضًا، فوزّعها حتى 60 درجة."
+        watch:"أخطاء شائعة: إيقاف العدّ قبل نهاية الفترة المعلنة، فالعدود القصيرة عند الزوايا الكبيرة أعداد صغيرة يتضخم فيها أثر أي تقريب، ولهذا ترفض المنصة أي عدّ لم يكمل الفترة المعلنة. وتغيير الزاوية في منتصف العدّ: تغيير الزاوية يصفّر العدّاد والساعة، فأكمل عدّ كل زاوية حتى النهاية. ومحاولة العدّ أو التسجيل وذراع الكاشف ما زالت تدور إلى زاويتها: انتظر حتى تستقر الذراع على التدريج أولًا. وتكديس زواياك كلها صغيرة: الميل اللوغاريتمي يحتاج زوايا كبيرة أيضًا، فوزّعها حتى 60 درجة."
       },
       en:{
         aim:"To measure how the scattering rate of alpha particles collapses with scattering angle, and to test Rutherford's fourth-power law.",
         idea:"The atom is mostly empty space: an alpha particle passing far from the tiny nucleus feels almost nothing and goes straight on, which is why most particles cross the foil with barely any deflection. One that comes close is repelled hard by the Coulomb force, and the larger the scattering angle demanded, the closer and rarer the approach must be, so the rate collapses steeply with angle. The Rutherford model describes that collapse: the rate is proportional to one over sine of half the angle raised to the fourth power.",
         steps:[
           "Switch the bench power on. Note the stated counting interval: 60 seconds of experiment time, and that the stopwatch displays experiment time on a declared compressed scale, ten experiment seconds for each real second.",
-          "Set the detector to your first small angle, 15 degrees for example, on the printed scale with the control.",
-          "Start the stopwatch with its own button and let the counter accumulate for the whole interval, then stop it as exactly at 60.0 seconds as you can: an honest count is a full-interval count, and your own time is what the row records.",
+          "Set the detector to your first small angle, 15 degrees for example, on the printed scale with the control. The control turns the detector arm for real: you see it swing until it settles on the new angle, and while it is turning no count can start and no recording is accepted, and every row is stamped with the angle the arm actually reached.",
+          "Start the stopwatch with its own button and let the counter accumulate for the whole interval, then stop it as exactly at 60.0 seconds as you can: an honest count is a full-interval count, and your own time is what the row records. And recording is accepted only for a count that reaches the end of the stated interval: if you stopped the watch early, restart it where it stopped and the counter keeps accumulating up to 60.0 seconds.",
           "Press Record this count: the row stores the angle, your counting time, the integer count the counter accumulated, and the rate computed from them.",
           "Repeat at at least six angles spread from small to large up to 60 degrees, necessarily including the two stated angles of 20 and 40 degrees whose rates the extraction compares.",
           "Open the graph and extraction tab: read the slope of your log-log line against minus 4 and your rate ratio at 20 and 40 degrees against the model ratio, then press the finish button."
         ],
         extract:"The bench computes each row's rate from your own count and time, plots rate against angle, then plots log rate against log sine of half the angle and fits a best fit line: its slope should equal minus 4 in the Rutherford model, and the bench shows the percentage difference between your slope and minus 4. It also compares your rate ratio at 20 and 40 degrees with the model ratio at the same two angles, with its percentage error.",
-        watch:"Common mistakes: stopping the count before the stated interval ends, since the counts at large angles are small numbers in which any rounding looms large. Changing the angle in the middle of a count: changing the angle resets the counter and the watch, so finish each angle's count to the end. And crowding all your angles at the small end: the log-log slope needs large angles too, so spread them out to 60 degrees."
+        watch:"Common mistakes: stopping the count before the stated interval ends, since the counts at large angles are small numbers in which any rounding looms large, which is why the bench refuses any count that has not completed the stated interval. Changing the angle in the middle of a count: changing the angle resets the counter and the watch, so finish each angle's count to the end. Trying to count or record while the detector arm is still turning to its angle: wait until the arm settles on the scale first. And crowding all your angles at the small end: the log-log slope needs large angles too, so spread them out to 60 degrees."
       }
     }
   },
