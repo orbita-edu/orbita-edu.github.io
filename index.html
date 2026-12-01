@@ -16657,22 +16657,35 @@ if(typeof theoryBlock==="function"){
 }
 
 /* ---------- THEORY PDF LINKS (perfection pass, Part C) ----------
-   THEORY_LINKS maps an experiment number to the Google Drive URL of
-   its full theory PDF. It ships EMPTY: entries are added one
-   experiment at a time during the perfection pass. The additive rule
-   below wraps the theory renderer last: when an experiment has an
-   entry, its theory screen shows a clean panel (a short line and one
-   button opening the Drive file in a new tab) instead of the written
-   theory. Experiments without an entry keep their in-app theory
+   THEORY_LINKS maps an experiment number to an object holding the
+   Google Drive URLs of its full theory PDF, one per language:
+   {ar: "...", en: "..."} — either field may be absent. Entries are
+   added one experiment at a time during the perfection pass. The
+   additive rule below wraps the theory renderer last: when an
+   experiment has an entry with at least one language URL, its theory
+   screen shows a clean panel (a short line and one button per
+   available language, each opening its Drive file in a new tab)
+   instead of the written theory. Experiments without an entry, or
+   with an entry holding neither field, keep their in-app theory
    exactly as before, and the print path is untouched. */
-const THEORY_LINKS={1:"https://drive.google.com/file/d/1fD5-p3MbnXkmGaNKH9NvnzrEGkXQZGcE/view"};
+const THEORY_LINKS={1:{ar:"https://drive.google.com/file/d/1fD5-p3MbnXkmGaNKH9NvnzrEGkXQZGcE/view"}};
 if(typeof theoryBlock==="function"){
   const _tbLinkBase=theoryBlock;
   theoryBlock=function(e,forPrint){
-    const url=(e&&THEORY_LINKS[e.n])||"";
-    if(url&&!forPrint){
-      const safe=String(url).replace(/"/g,"%22");
-      return `<div class="thlink-panel"><p>${T("نظرية هذه التجربة ملف PDF كامل بالمعادلات والرسوم","The theory of this experiment is a complete PDF file with equations and figures")}</p><a class="btn primary thlink-btn" href="${safe}" target="_blank" rel="noopener">${T("فتح النظرية PDF","Open the theory PDF")}</a></div>`;
+    const entry=(e&&THEORY_LINKS[e.n])||null;
+    if(entry&&!forPrint){
+      const btns=[];
+      if(entry.ar){
+        const safeAr=String(entry.ar).replace(/"/g,"%22");
+        btns.push(`<a class="btn primary thlink-btn" href="${safeAr}" target="_blank" rel="noopener">النظرية بالعربية PDF</a>`);
+      }
+      if(entry.en){
+        const safeEn=String(entry.en).replace(/"/g,"%22");
+        btns.push(`<a class="btn primary thlink-btn" href="${safeEn}" target="_blank" rel="noopener">English Theory PDF</a>`);
+      }
+      if(btns.length){
+        return `<div class="thlink-panel"><p>${T("نظرية هذه التجربة ملف PDF كامل بالمعادلات والرسوم","The theory of this experiment is a complete PDF file with equations and figures")}</p><div class="thlink-btns">${btns.join("")}</div></div>`;
+      }
     }
     return _tbLinkBase(e,forPrint);
   };
@@ -17114,7 +17127,8 @@ try{applyLang(LANG);}catch(e){}
 .pp-knurl{stroke:var(--muted);stroke-width:1;opacity:.55}
 .thlink-panel{border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:18px 16px;text-align:center}
 .thlink-panel p{margin:0 0 12px;line-height:1.9}
-.thlink-btn{display:inline-block;text-decoration:none}
+.thlink-btns{display:flex;flex-direction:column;gap:10px;align-items:center}
+.thlink-btn{display:inline-block;text-decoration:none;min-width:min(280px,100%);text-align:center}
 .lab-duo{display:flex;gap:10px}
 .lab-duo>div{flex:1;min-width:0}
 .lab-matrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
