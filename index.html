@@ -1715,7 +1715,6 @@ html[dir="ltr"] .sc-ribbon{transform:rotate(45deg)}
     <!-- الخطوة ٢: المعمل التفاعلي لوحده -->
     <div id="expLab" style="display:none">
       <button class="btn ghost sm" id="backToTheoryBtn" style="margin-bottom:10px" data-i18n="exp_back_th">→ ارجع للهدف والنظرية</button>
-      <div class="notice" id="xpToast" style="display:none"></div>
       <div class="phase" id="phaseBar">
         <div data-ph="predict" class="on" data-i18n="ph1">١ — توقّع</div>
         <div data-ph="run" data-i18n="ph2">٢ — شغّل</div>
@@ -2364,6 +2363,21 @@ function showStreakToast(adv){
   t.classList.add("show");
   if(_streakToastTimer)clearTimeout(_streakToastTimer);
   _streakToastTimer=setTimeout(()=>{t.classList.remove("show");},4500);
+}
+/* XP TOAST RULE: every XP award notice is a transient toast on this
+   same pill, the one the sign-in (streak) toast uses: it appears once,
+   stays a few seconds, then removes itself. No XP award notice may sit
+   in a page as a persistent element; the award itself is still booked
+   silently by gainXP exactly as before, and the end-of-experiment
+   completion summary keeps its full breakdown of what was earned. */
+let _xpToastTimer=null;
+function showXpToast(msg){
+  const t=document.getElementById("streakToast");if(!t)return;
+  t.textContent=msg;
+  t.classList.add("show");
+  if(_streakToastTimer)clearTimeout(_streakToastTimer);
+  if(_xpToastTimer)clearTimeout(_xpToastTimer);
+  _xpToastTimer=setTimeout(()=>{t.classList.remove("show");},4500);
 }
 function renderStreakCard(){
   const card=document.getElementById("streakCard");if(!card)return;
@@ -4833,8 +4847,10 @@ function enterLab(){
     if(!S.theoryRead.has(curExp.n)){S.theoryRead.add(curExp.n);gainXP(10,"theory");toast=T("+10 XP — قرأت النظرية كاملة وفتحت المعمل (مرة واحدة لكل تجربة)","+10 XP — you read the full theory and opened the lab (once per experiment)");}
   }catch(e){/* the XP bookkeeping must never block entering the lab */}
   showExpStep("lab");startLab(curExp);
-  const el=document.getElementById("xpToast");
-  if(el){el.style.display=toast?"block":"none";el.textContent=toast;}
+  /* XP TOAST RULE: the theory-read award is announced by the transient
+     toast only, exactly like the sign-in toast; nothing about the award
+     stays sitting in the page. */
+  if(toast)showXpToast(toast);
   window.scrollTo(0,0);
 }
 function openExp(n){
@@ -30062,6 +30078,893 @@ LAB_BENCH_BUILDERS[35]=buildFhBench;
 LAB_BENCH_BUILDERS[36]=buildRuBench;
 LAB_BENCH_BUILDERS[37]=buildBoBench;
 
+</script>
+<script>
+"use strict";
+/* ============================================================
+   PHASE 2, BATCH 17: Experiments 41, 42 and 43 (the Geiger
+   counter and the inverse square law, half-life and
+   radioactive decay, nuclear binding energy) as hands-on
+   benches on the same lab engine, reusing the kit SCALED
+   STOPWATCH (Exps 41 and 42, with the time scale declared on
+   each bench) and a precision digital mass panel in the kit
+   panel family (Exp 43). Descriptors are merged into
+   LAB_DEFS and builders into LAB_BENCH_BUILDERS below, so
+   the existing routing picks them up with no other system
+   change.
+
+   THE STANDING RULES of batches 15 and 16 apply in full:
+   every bench and its instructions screen open with a
+   one-sentence AIM; instructions follow the fixed structure
+   (Aim, The idea in brief, Your steps, How you extract the
+   result, Watch out) through the structured descriptor
+   fields; the layout is compact, with the table, graph and
+   extraction in the b15 tabbed sections; controls are real,
+   with a working power switch on every bench (off means a
+   dark counter panel and recording disabled); scenes use
+   the approved high-detail style (b13 shaded bodies,
+   screws, printed scales, bench surface).
+
+   CALIBRATION (audited over the full generatable parameter
+   space with perfect readings at real instrument
+   granularity, worst case on every learner-visible
+   comparison kept at or under 3.5 percent):
+   Exp 41: session backgrounds 24, 30 and 36 counts per
+   minute and source constants K of 72000, 84000 and 96000
+   counts per minute times cm squared; counts are integers,
+   the counter presenting the model mean count for the
+   learner's own stopwatch time (a declared idealization on
+   the bench), recorded to 0.1 experiment second. Over
+   270,000 random sessions (every background and K, distance
+   sets of 5 to 8 including the stated 15 and 30 cm and one
+   distance of 35 cm or more, stopwatch jitter of plus or
+   minus 3 experiment seconds on the background run and on
+   every row) plus adversarial clustered distance sets at
+   the jitter extremes, the worst slope error is 0.33
+   percent and the worst rate ratio error at 15 over 30 cm
+   is 1.15 percent.
+   Exp 42: session half-lives 120, 150 and 180 experiment
+   seconds, initial activities 48, 55 and 62 counts per
+   second, backgrounds 0.4, 0.5 and 0.6 counts per second,
+   equal stated intervals of 15 experiment seconds. Over
+   every session combination, background runs stopped
+   anywhere from 45 to 75 experiment seconds, and every
+   recordable run of 7 to 20 consecutive intervals from the
+   start, the worst half-life error is 0.27 percent.
+   Exp 43: atomic masses are the accepted values rendered
+   on the panel at its stated 0.0001 u granularity, so a
+   perfect reading is exact at that granularity; the
+   accepted binding energy per nucleon of iron-56 computed
+   from the displayed mass is 8.791 MeV against the
+   accepted 8.790 MeV (0.01 percent), and the peak of the
+   stated list is iron-56 by a margin of more than 0.23 MeV
+   per nucleon over the next nucleus, so the peak check is
+   decided by reading, never by rounding.
+   ============================================================ */
+
+/* ============================================================
+   EXP 41: THE GEIGER COUNTER AND THE INVERSE SQUARE LAW
+   A two stage counting bench. Stage 1: the source shutter
+   is closed (stated on the bench) and the learner counts
+   the background alone for the stated interval. Stage 2:
+   the shutter opens, the learner sets the source distance
+   on a rail (read on the rail centimetre scale) and counts
+   again at each distance; every row stores the distance,
+   the total count, and the rate corrected by the learner's
+   own measured background. The bench plots corrected rate
+   against 1000/d squared with a least squares line; the
+   extraction takes the slope (their source constant) and
+   the ratio of the corrected rates at the two stated
+   distances 15 and 30 cm against the inverse square
+   prediction of exactly 4.
+   ============================================================ */
+const LAB_GM={Bset:[24,30,36],Kset:[72000,84000,96000],SCALE:10,RATIO:4};
+function gmRate(b){
+  if(b.stage===1)return b.B;
+  return b.B+b.K/(b.d*b.d);
+}
+function gmCountAt(b,tExp){return Math.round(gmRate(b)*tExp/60);}
+function gmPanelSVG(b,count){
+  if(!b.power)return b15DarkPanel("GEIGER COUNTER",T("شغّل طاقة المنصة لتشغيل عدّاد جايجر","Switch the bench power on to run the Geiger counter"));
+  return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة عدّاد جايجر رقمية تعرض العدد الصحيح المجموع","A digital Geiger counter panel displaying the accumulated integer count")}">
+    <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    <text class="ins-num-sm" x="180" y="37" text-anchor="middle">GEIGER COUNTER</text>
+    <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
+    <text class="dig-num" x="180" y="95" text-anchor="middle">${count}</text>
+    <text class="dig-unit" x="292" y="95" text-anchor="middle">cts</text>
+    <circle cx="68" cy="138" r="5" class="ins-hub"/>
+    <text class="ins-num-sm" x="84" y="142">${b.stage===1?"SHUTTER CLOSED":("d = "+b.d+" cm")}</text>
+    <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 1 count</text>
+  </svg>`;
+}
+function gmSceneSVG(b){
+  const sx=84+b.d*4.6,railY=150;
+  let ticks="";
+  for(let cm=0;cm<=50;cm+=5){
+    const x=84+cm*4.6;
+    ticks+=`<line x1="${x.toFixed(1)}" y1="${railY}" x2="${x.toFixed(1)}" y2="${railY+(cm%10===0?11:7)}" class="${cm%10===0?"ins-tick-l":"ins-tick"}"/>`;
+    if(cm%10===0)ticks+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="${railY+26}" text-anchor="middle">${cm}</text>`;
+  }
+  let rays="";
+  if(b.power&&b.stage===2){
+    for(let i=0;i<5;i++){
+      const y=112+((i*23)%34);
+      rays+=`<line x1="${(sx-16).toFixed(1)}" y1="${y}" x2="82" y2="${y}" stroke="#fbbf24" stroke-width="1.6" opacity="0.55" stroke-dasharray="3 4"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("منصة عدّاد جايجر: أنبوبة جايجر مولر ثابتة عند الطرف الأيسر لقضيب مدرج بالسنتيمتر، ومصدر كوبالت 60 ينزلق على القضيب، وحاجز رصاصي يغلق على المصدر في مرحلة الخلفية","A Geiger counter bench: a Geiger-Muller tube fixed at the left end of a centimetre graduated rail, a cobalt-60 source sliding on the rail, and a lead shutter closed over the source in the background stage")}">
+   <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
+   <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
+   <rect class="b13-body" x="30" y="52" width="42" height="104" rx="8"/>
+   <rect class="b13-shade" x="30" y="52" width="42" height="14" rx="8"/>
+   ${b14Screw(40,62)}${b14Screw(62,62)}
+   <rect class="ins-metal" x="44" y="76" width="14" height="58" rx="6"/>
+   <rect x="45.5" y="80" width="11" height="50" rx="5" fill="#fbbf24" opacity="${b.power?0.5:0.15}"/>
+   <line x1="51" y1="156" x2="51" y2="186" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="38" y1="186" x2="64" y2="186" stroke="var(--ink)" stroke-width="2.4"/>
+   <text class="ins-num-sm" x="51" y="44" text-anchor="middle">${T("أنبوبة جايجر مولر","GM tube")}</text>
+   <rect class="ins-metal" x="80" y="${railY}" width="262" height="7" rx="2"/>
+   ${ticks}
+   <text class="ins-num-sm" x="213" y="${railY+42}" text-anchor="middle">${T("قضيب مدرج (سم) من نافذة الأنبوبة","Graduated rail (cm) from the tube window")}</text>
+   ${rays}
+   <circle cx="${sx.toFixed(1)}" cy="128" r="12" fill="#f59e0b" stroke="var(--ink)" stroke-width="1.6" opacity="${b.stage===1?0.35:1}"/>
+   <circle cx="${sx.toFixed(1)}" cy="128" r="4.5" fill="#b45309"/>
+   <rect class="ins-metal" x="${(sx-3).toFixed(1)}" y="140" width="6" height="10"/>
+   ${b.stage===1?`<rect x="${(sx-17).toFixed(1)}" y="106" width="34" height="46" rx="3" fill="#6b7280" stroke="var(--ink)" stroke-width="1.4"/>
+   <text class="ins-num-sm" x="${sx.toFixed(1)}" y="98" text-anchor="middle">${T("الحاجز الرصاصي مغلق","lead shutter closed")}</text>`:
+   `<text class="ins-num-sm" x="${sx.toFixed(1)}" y="104" text-anchor="middle">${T("مصدر كوبالت 60","cobalt-60 source")}</text>`}
+   <text class="ins-num" x="${sx.toFixed(1)}" y="66" text-anchor="middle" dir="ltr">d = ${b.d} cm</text>
+  </svg>`;
+}
+function buildGmBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_GM.SCALE);
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" style="margin:0 0 8px">${T("مصدر كوبالت 60 مغلق على قضيب مدرج قدام أنبوبة جايجر مولر. فترة العدّ المعلنة 60 ثانية من زمن التجربة في كل مرحلة، ومقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي 10 ثوانٍ من زمن التجربة، وساعة الإيقاف بالأسفل تعرض زمن التجربة نفسه. تنبيه صدق معلن: العدّاد يعرض متوسط عدد النموذج للزمن الذي قسته أنت، فتكرار العدّ على الفترة نفسها يعطي العدد نفسه، والتباين العشوائي الحقيقي للاضمحلال خارج هذا النموذج. المرحلة الأولى بالحاجز مغلقًا لقياس الخلفية وحدها، والثانية بالحاجز مفتوحًا عند خمس مسافات على الأقل بينها المسافتان المعلنتان 15 و30 سم.","A sealed cobalt-60 source on a graduated rail in front of a Geiger-Muller tube. The stated counting interval is 60 seconds of experiment time in each stage, and the time scale is compressed and declared: one real second equals 10 experiment seconds, and the stopwatch below displays experiment time itself. A declared honesty note: the counter presents the model mean count for the time you measured, so repeating a count over the same interval gives the same count, and the true random scatter of decay lies outside this model. Stage one runs with the shutter closed to measure the background alone, and stage two with the shutter open at at least five distances including the two stated distances of 15 and 30 cm.")}</p>
+   <div class="lab-matrow" style="align-items:center">
+     <span id="gmPwr"></span>
+     <button type="button" class="lab-chip" id="gmStage1"></button>
+     <button type="button" class="lab-chip" id="gmStage2"></button>
+   </div>
+   <div class="lab-scene" id="gmScene" dir="ltr"></div>
+   <div class="lab-duo" style="margin-top:10px">
+     <div id="gmCounter"></div>
+     <div id="gmSw"></div>
+   </div>
+   <label class="fldlbl" for="gmCtl" style="margin-top:10px">${T("مسافة المصدر على القضيب (اقرأها على تدريج السنتيمتر): ","Source distance on the rail (read it on the centimetre scale): ")}<b id="gmDVal" dir="ltr">${b.d} cm</b></label>
+   <input type="range" id="gmCtl" min="10" max="50" step="1" value="${b.d}">
+   <button class="btn amber block" id="gmRec" style="margin-top:10px;min-height:52px"></button>
+   <p class="small lab-hint" id="gmHint"></p>
+   ${b15TabsHTML("gm")}
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#gmHint");
+  if(session.sw)q("#gmSw").appendChild(session.sw.el);
+  let lastCount=-1,lastPower=null,lastStage=null;
+  const curCount=()=>b.power?gmCountAt(b,session.sw?session.sw.value():0):0;
+  const paintCounter=()=>{
+    const ct=q("#gmCounter");if(!ct)return;
+    const c=curCount();
+    if(c!==lastCount||b.power!==lastPower||b.stage!==lastStage){lastCount=c;lastPower=b.power;lastStage=b.stage;ct.innerHTML=gmPanelSVG(b,c);}
+  };
+  const paint=()=>{
+    const sc=q("#gmScene");if(sc)sc.innerHTML=gmSceneSVG(b);
+    const pw=q("#gmPwr");if(pw)pw.innerHTML=b15PwrHTML("gmPwrBtn",b.power);
+    const pb=q("#gmPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;lastPower=null;paint();paintCounter();};
+    const s1=q("#gmStage1"),s2=q("#gmStage2");
+    if(s1){s1.textContent=T("المرحلة ١: الخلفية (الحاجز مغلق)","Stage 1: background (shutter closed)")+(b.bg?T("، سُجّلت "," , recorded ")+AR(b.bg.rate.toFixed(1))+T(" عدّ/دقيقة"," counts/min"):"");s1.classList.toggle("on",b.stage===1);s1.classList.toggle("done",!!b.bg);}
+    if(s2){s2.textContent=T("المرحلة ٢: قانون التربيع العكسي (الحاجز مفتوح)","Stage 2: the inverse square law (shutter open)");s2.classList.toggle("on",b.stage===2);}
+    const ctl=q("#gmCtl");if(ctl){ctl.disabled=(b.stage===1);ctl.value=b.d;}
+    const dv=q("#gmDVal");if(dv)dv.textContent=b.d+" cm";
+    const rec=q("#gmRec");if(rec)rec.textContent=b.stage===1?T("تسجيل عدّ الخلفية (العدد والزمن)","Record the background count (count and time)"):T("تسجيل هذا العدّ (المسافة والعدد الكلي والمعدّل المصحح)","Record this count (distance, total count and corrected rate)");
+    paintCounter();
+  };
+  paint();paintGmData(session);b15WireTabs(stage,"gm",b);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const resetSwSoft=msg=>{
+    if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){session.sw.reset();if(msg)hint.textContent=msg;}
+  };
+  q("#gmStage1").onclick=()=>{
+    if(b.stage===1)return;
+    b.stage=1;resetSwSoft(T("رجعت إلى مرحلة الخلفية فصُفّر العدّاد والساعة: ابدأ عدًّا جديدًا بالحاجز مغلقًا.","You returned to the background stage, so the counter and the watch were reset: start a fresh count with the shutter closed."));
+    paint();
+  };
+  q("#gmStage2").onclick=()=>{
+    if(!b.bg){hint.textContent=T("المرحلة الثانية مقفلة حتى تقيس الخلفية: الخلفية تُقاس أولًا دائمًا، لأن كل عدّ لاحق يشملها ويجب طرحها منه.","Stage two stays locked until you measure the background: the background is always measured first, because every later count includes it and it must be subtracted.");return;}
+    if(b.stage===2)return;
+    b.stage=2;resetSwSoft(T("فتحت الحاجز فصُفّر العدّاد والساعة: ابدأ عدّ المسافة الأولى.","You opened the shutter, so the counter and the watch were reset: start the count at your first distance."));
+    paint();
+  };
+  q("#gmCtl").addEventListener("input",e=>{
+    const nd=+e.target.value;
+    if(nd!==b.d){
+      b.d=nd;
+      if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){
+        session.sw.reset();
+        hint.textContent=T("غيّرت المسافة فصُفّر العدّاد والساعة: ابدأ عدًّا جديدًا عند المسافة الجديدة.","You changed the distance, so the counter and the watch were reset: start a fresh count at the new distance.");
+      }
+      paint();
+    }
+  });
+  q("#gmRec").onclick=()=>{
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة العدّاد مظلم ولا تسجيل.","The power is off: switch it on first; with no power the counter is dark and recording is disabled.");return;}
+    if(!session.sw)return;
+    if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند نهاية فترة العدّ، ثم سجّل.","Stop the stopwatch first at the end of the counting interval, then record.");return;}
+    const t=session.sw.value();
+    if(!(t>=10)){hint.textContent=T("العدّ قصير جدًا: شغّل ساعة الإيقاف ودَع العدّاد يجمع طوال فترة الستين ثانية المعلنة.","The count is too short: run the stopwatch and let the counter accumulate for the full stated interval of sixty seconds.");return;}
+    const N=curCount();
+    if(!(N>0)){hint.textContent=T("العدّاد لم يجمع شيئًا بعد: ابدأ العدّ بساعة الإيقاف أولًا.","The counter has accumulated nothing yet: start the count with the stopwatch first.");return;}
+    const tr=+t.toFixed(1);
+    if(b.stage===1){
+      b.bg={N:N,t:tr,rate:N*60/tr};
+      session.sw.reset();lastCount=-1;
+      paint();paintGmData(session);
+      hint.textContent=T("سُجّلت الخلفية: معدّلها من عدّك وزمنك، وستطرحه المنصة من كل عدّ في المرحلة الثانية. افتح المرحلة الثانية من شريحة المرحلة بالأعلى.","Background recorded: its rate comes from your count and your time, and the bench will subtract it from every stage two count. Open stage two from the stage chip above.");
+      return;
+    }
+    const tot=N*60/tr;
+    const row={d:b.d,N:N,t:tr,tot:tot,rate:tot-b.bg.rate};
+    const ix=session.rows.findIndex(r=>r.d===row.d);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    session.rows.sort((x,y)=>x.d-y.d);
+    session.sw.reset();lastCount=-1;paintCounter();
+    paintGmData(session);
+    hint.textContent=T("سُجّل العدّ في الجدول وصُفّرت الساعة. انقل المصدر إلى المسافة التالية وكرر العدّ الكامل بالفترة نفسها.","Count recorded in the table and the watch reset. Move the source to the next distance and repeat the full count over the same interval.");
+  };
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(session.sw)session.sw.update();
+    paintCounter();
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintGmData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#gmPaneT"),pG=stage.querySelector("#gmPaneG");
+  if(!pT||!pG)return;
+  const b=session.bench,rows=session.rows;
+  const bgLine=b.bg?`<p class="small" style="margin:8px 0 0">${T("الخلفية التي قستها: ","Your measured background: ")}<b dir="ltr">${b.bg.N} cts / ${b.bg.t.toFixed(1)} s = ${b.bg.rate.toFixed(1)} counts/min</b>${T("، مطروحة من كل صف بالأسفل."," , subtracted from every row below.")}</p>`:"";
+  if(!rows.length){
+    pT.innerHTML=bgLine+`<p class="small" style="margin:8px 0 0">${T("لا صفوف بعد في المرحلة الثانية: قِس الخلفية أولًا، ثم افتح الحاجز وعدّ عند مسافة وسجّلها.","No stage two rows yet: measure the background first, then open the shutter, count at a distance, and record it.")}</p>`;
+  }else{
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.d}</td><td dir="ltr">${r.N}</td><td dir="ltr">${r.t.toFixed(1)}</td><td dir="ltr">${r.tot.toFixed(1)}</td><td dir="ltr">${r.rate.toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+    pT.innerHTML=bgLine+`<table class="tt"><thead><tr><th>${T("المسافة d (سم)","Distance d (cm)")}</th><th>${T("العدد الكلي N","Total count N")}</th><th>${T("زمن العدّ t (ث)","Counting time t (s)")}</th><th>${T("المعدّل الكلي (عدّ/دقيقة)","Total rate (counts/min)")}</th><th>${T("المعدّل المصحح (عدّ/دقيقة)","Corrected rate (counts/min)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintGmData(session);};});
+  const distinct=new Set(rows.map(r=>r.d)).size;
+  const r15=rows.find(r=>r.d===15),r30=rows.find(r=>r.d===30);
+  const hasFar=rows.some(r=>r.d>=35);
+  if(!b.bg||distinct<5||!r15||!r30||!hasFar){
+    const miss=[];
+    if(!b.bg)miss.push(T("قياس الخلفية في المرحلة الأولى","the background measurement of stage one"));
+    if(distinct<5)miss.push(T("مسافات مختلفة مسجلة: "+AR(distinct)+" من "+AR(5),"distinct recorded distances: "+distinct+" of 5"));
+    if(!r15)miss.push(T("صف عند المسافة المعلنة 15 سم","a row at the stated distance of 15 cm"));
+    if(!r30)miss.push(T("صف عند المسافة المعلنة 30 سم","a row at the stated distance of 30 cm"));
+    if(!hasFar)miss.push(T("صف عند مسافة 35 سم أو أبعد","a row at a distance of 35 cm or more"));
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل البيانات. الناقص الآن: ","The graph and extraction unlock when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    return;
+  }
+  const pts=rows.map(r=>({x:1000/(r.d*r.d),y:r.rate}));
+  const fit=labFit(pts,"x","y");
+  if(!fit){
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خط استخراج صالحًا. راجع الجدول واحذف أي صف غير منطقي ثم عُدّ من جديد.","The current readings do not give a usable extraction line. Review the table, delete any row that looks wrong, and count again.")}</p>`;
+    return;
+  }
+  const kHat=fit.slope*1000;
+  const errS=Math.abs(kHat-b.K)/b.K*100;
+  const ratioHat=r15.rate/r30.rate;
+  const errR=Math.abs(ratioHat-LAB_GM.RATIO)/LAB_GM.RATIO*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-(errS+errR)/2)));
+  let html=labPlot12(pts,{prefix:"gmG",aria:T("رسم المعدّل المصحح مقابل 1000 على مربع المسافة من قراءاتك مع خط أفضل مطابقة","Graph of corrected rate against 1000 over distance squared from your readings with the best fit line"),xTitle:"1000/d² (cm⁻²)",yTitle:T("المعدّل المصحح (عدّ/دقيقة)","Corrected rate (counts/min)"),zeroX:true,zeroY:true,fit:fit,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
+  html+=`<p class="lab-eq" dir="ltr">rate = ${fit.slope.toFixed(1)} · (1000/d²) ${fit.inter<0?"-":"+"} ${Math.abs(fit.inter).toFixed(1)}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خطك (عدّ/دقيقة لكل وحدة من 1000/d²)","Slope of your line (counts/min per unit of 1000/d²)")}</span><b dir="ltr">${fit.slope.toFixed(1)}</b></div>
+     <div class="lab-xrow"><span>${T("ثابت مصدرك K يساوي الميل في 1000","Your source constant K, the slope times 1000")}</span><b dir="ltr">${Math.round(kHat)} counts/min·cm²</b></div>
+     <div class="lab-xrow"><span>${T("ثابت المصدر الحقيقي لهذه الجلسة","True source constant of this session")}</span><b dir="ltr">${b.K} counts/min·cm²</b></div>
+     <div class="lab-xrow"><span>${T("نسبة الفرق في الثابت","Percentage difference of the constant")}</span><b dir="ltr">${errS.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("نسبة معدّليك المصححين عند 15 سم إلى 30 سم","Ratio of your corrected rates at 15 cm over 30 cm")}</span><b dir="ltr">${ratioHat.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("تنبؤ التربيع العكسي عند مضاعفة المسافة","Inverse square prediction when the distance doubles")}</span><b dir="ltr">4.00</b></div>
+     <div class="lab-xrow"><span>${T("نسبة الفرق في النسبة","Percentage difference of the ratio")}</span><b dir="ltr">${errR.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="gmFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pG.innerHTML=html;
+  const fb=pG.querySelector("#gmFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "قست إشعاع مصدر كوبالت 60 بعدّاد جايجر بنفسك: بدأت بالخلفية وحدها والحاجز مغلق فوجدت معدّلها "+AR(b.bg.rate.toFixed(1))+" عدّ/دقيقة من عدّك أنت، ثم فتحت الحاجز وعدّت عند "+AR(distinct)+" مسافات مختلفة، مصححًا كل معدّل بخلفيتك المقاسة. ورسم المعدّل المصحح مقابل 1000 على مربع المسافة استقام على خط ميله يعطي ثابت مصدر "+AR(Math.round(kHat))+" مقابل الثابت الحقيقي "+AR(b.K)+"، بنسبة فرق "+AR(errS.toFixed(1))+"٪. ونسبة معدّليك عند 15 و30 سم جاءت "+AR(ratioHat.toFixed(2))+" مقابل تنبؤ التربيع العكسي 4.00، بنسبة فرق "+AR(errR.toFixed(1))+"٪. الدرس: شدة إشعاع مصدر نقطي تنتشر على سطح كرة يكبر بمربع المسافة، فمضاعفة المسافة تربّع المقام وتُربّع المعدّل، ولا يصح أي عدّ من غير طرح الخلفية أولًا.",
+      "You measured the radiation of a cobalt-60 source with a Geiger counter yourself: you began with the background alone, shutter closed, and found its rate to be "+b.bg.rate.toFixed(1)+" counts per minute from your own count, then you opened the shutter and counted at "+distinct+" different distances, correcting every rate by your measured background. Your graph of corrected rate against 1000 over distance squared straightened onto a line whose slope gives a source constant of "+Math.round(kHat)+" against the true constant of "+b.K+", a percentage difference of "+errS.toFixed(1)+"%. And your rate ratio at 15 and 30 cm came out as "+ratioHat.toFixed(2)+" against the inverse square prediction of 4.00, a percentage difference of "+errR.toFixed(1)+"%. The lesson: the intensity of a point source spreads over a sphere whose area grows with the square of the distance, so doubling the distance quarters the rate, and no count means anything until the background is subtracted first.");
+    completeExp(session.exp,score,explain);
+  };
+}
+
+/* ============================================================
+   EXP 42: HALF-LIFE AND RADIOACTIVE DECAY
+   A decay sampling bench. A stated preliminary step measures
+   the background with the sample shielded; then the sample
+   runs on the experiment clock (the scaled stopwatch, time
+   scale declared on the bench) and the counter collects the
+   count in equal stated intervals of 15 experiment seconds.
+   The learner records each completed interval; every row
+   stores the interval midpoint time, the raw count, the
+   count corrected by their own measured background, and the
+   natural logarithm of the corrected count. The bench plots
+   ln corrected count against t with a least squares line;
+   the extraction takes the magnitude of the slope as the
+   decay constant and ln 2 over it as the half-life, against
+   the accepted half-life of the session sample.
+   ============================================================ */
+const LAB_HL={THset:[120,150,180],A0set:[48,55,62],BGset:[0.4,0.5,0.6],DT:15,SCALE:6,MAXW:20};
+function hlWinRaw(b,k){
+  const t1=LAB_HL.DT*k,t2=t1+LAB_HL.DT;
+  return Math.round(b.A0/b.lam*(Math.exp(-b.lam*t1)-Math.exp(-b.lam*t2))+b.bg*LAB_HL.DT);
+}
+function hlCurRaw(b,t){
+  const k=Math.floor(t/LAB_HL.DT),t1=LAB_HL.DT*k;
+  return Math.round(b.A0/b.lam*(Math.exp(-b.lam*t1)-Math.exp(-b.lam*t))+b.bg*(t-t1));
+}
+function hlPanelSVG(b,count,winIdx){
+  if(!b.power)return b15DarkPanel("GEIGER COUNTER",T("شغّل طاقة المنصة لتشغيل عدّاد جايجر","Switch the bench power on to run the Geiger counter"));
+  return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة عدّاد جايجر رقمية تعرض عدد الفترة الحالية عددًا صحيحًا","A digital Geiger counter panel displaying the current interval count as an integer")}">
+    <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    <text class="ins-num-sm" x="180" y="37" text-anchor="middle">GEIGER COUNTER</text>
+    <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
+    <text class="dig-num" x="180" y="95" text-anchor="middle">${count}</text>
+    <text class="dig-unit" x="292" y="95" text-anchor="middle">cts</text>
+    <circle cx="68" cy="138" r="5" class="ins-hub"/>
+    <text class="ins-num-sm" x="84" y="142">${b.phase==="bg"?"BACKGROUND":("INTERVAL "+(winIdx+1))}</text>
+    <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 1 count</text>
+  </svg>`;
+}
+function hlSceneSVG(b){
+  const shield=b.phase==="bg";
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("منصة اضمحلال: قارورة عينة مشعة على صينية قدام أنبوبة جايجر مولر، وحولها كتل رصاصية تحجبها في خطوة الخلفية التمهيدية","A decay bench: a vial of radioactive sample on a tray in front of a Geiger-Muller tube, with lead blocks shielding it during the preliminary background step")}">
+   <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
+   <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
+   <rect class="b13-body" x="26" y="60" width="40" height="96" rx="8"/>
+   <rect class="b13-shade" x="26" y="60" width="40" height="13" rx="8"/>
+   ${b14Screw(36,70)}${b14Screw(56,70)}
+   <rect class="ins-metal" x="40" y="82" width="13" height="52" rx="6"/>
+   <rect x="41.5" y="86" width="10" height="44" rx="5" fill="#fbbf24" opacity="${b.power?0.5:0.15}"/>
+   <line x1="46" y1="156" x2="46" y2="186" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="34" y1="186" x2="58" y2="186" stroke="var(--ink)" stroke-width="2.4"/>
+   <text class="ins-num-sm" x="46" y="50" text-anchor="middle">${T("أنبوبة جايجر مولر","GM tube")}</text>
+   <rect class="ins-metal" x="120" y="168" width="120" height="8" rx="3"/>
+   <path d="M168 168 L168 118 Q168 108 178 108 L182 108 Q192 108 192 118 L192 168 Z" class="ins-glass"/>
+   <path d="M170 168 L170 132 Q180 126 190 132 L190 168 Z" fill="#f59e0b" opacity="${shield?0.25:0.75}"/>
+   <rect class="ins-metal" x="172" y="98" width="16" height="10" rx="2"/>
+   <text class="ins-num-sm" x="180" y="90" text-anchor="middle">${T("قارورة العينة","sample vial")}</text>
+   ${shield?`<rect x="146" y="112" width="10" height="62" fill="#6b7280" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="204" y="112" width="10" height="62" fill="#6b7280" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="146" y="102" width="68" height="10" fill="#6b7280" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num-sm" x="256" y="140" text-anchor="middle">${T("العينة محجوبة بالرصاص","sample shielded in lead")}</text>`:
+   `<line x1="168" y1="126" x2="66" y2="118" stroke="#fbbf24" stroke-width="1.6" opacity="${b.power?0.55:0.12}" stroke-dasharray="3 4"/>
+   <line x1="168" y1="140" x2="66" y2="140" stroke="#fbbf24" stroke-width="1.6" opacity="${b.power?0.55:0.12}" stroke-dasharray="3 4"/>
+   <text class="ins-num-sm" x="262" y="140" text-anchor="middle">${T("العينة مكشوفة وتضمحل","sample exposed and decaying")}</text>`}
+  </svg>`;
+}
+function buildHlBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_HL.SCALE);
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" style="margin:0 0 8px">${T("عينة نظير قصير العمر على نموذج آمن، نشاطها يتناقص أسيًا على ساعة التجربة. مقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي 6 ثوانٍ من زمن التجربة، وساعة الإيقاف بالأسفل تعرض زمن التجربة نفسه وهي ساعة الاضمحلال نفسها. خطوة تمهيدية معلنة أولًا: العينة محجوبة بالرصاص، فعُدّ الخلفية وحدها 60 ثانية من زمن التجربة وسجّلها، وستطرحها المنصة من كل فترة لاحقًا بشفافية في حساب الصف. ثم اكشف العينة وابدأ التشغيل: يجمع العدّاد العدد في فترات متساوية معلنة قدرها 15 ثانية من زمن التجربة، وسجّل كل فترة مكتملة، سبع فترات على الأقل من البداية.","A short-lived isotope sample on a safe model, its activity decaying exponentially on the experiment clock. The time scale is compressed and declared: one real second equals 6 experiment seconds, and the stopwatch below displays experiment time itself and is the decay clock itself. A stated preliminary step comes first: the sample is shielded in lead, so count the background alone for 60 seconds of experiment time and record it, and the bench will subtract it from every later interval transparently in the row computation. Then expose the sample and start the run: the counter collects the count in equal stated intervals of 15 experiment seconds, and you record each completed interval, at least seven intervals from the start.")}</p>
+   <div class="lab-matrow" style="align-items:center">
+     <span id="hlPwr"></span>
+     <span class="lab-chip" id="hlPhaseChip"></span>
+   </div>
+   <div class="lab-scene" id="hlScene" dir="ltr"></div>
+   <div class="lab-duo" style="margin-top:10px">
+     <div id="hlCounter"></div>
+     <div id="hlSw"></div>
+   </div>
+   <p class="small" id="hlStat" style="margin:10px 0 0"></p>
+   <button class="btn amber block" id="hlRec" style="margin-top:10px;min-height:52px"></button>
+   <button class="btn primary block" id="hlStart" style="margin-top:8px;min-height:52px;display:none">${T("اكشف العينة وابدأ تشغيل الاضمحلال (تصفير الساعة وبدء الفترات)","Expose the sample and start the decay run (reset the clock and start the intervals)")}</button>
+   <p class="small lab-hint" id="hlHint"></p>
+   ${b15TabsHTML("hl")}
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#hlHint");
+  if(session.sw)q("#hlSw").appendChild(session.sw.el);
+  let lastCount=-1,lastWin=-1,lastPower=null,lastPhase=null;
+  const swT=()=>session.sw?session.sw.value():0;
+  const curWin=()=>Math.min(LAB_HL.MAXW-1,Math.floor(swT()/LAB_HL.DT));
+  const curCount=()=>{
+    if(!b.power)return 0;
+    if(b.phase==="bg")return Math.round(b.bg*swT());
+    return hlCurRaw(b,swT());
+  };
+  const paintCounter=()=>{
+    const ct=q("#hlCounter");if(!ct)return;
+    const c=curCount(),w=b.phase==="bg"?0:curWin();
+    if(c!==lastCount||w!==lastWin||b.power!==lastPower||b.phase!==lastPhase){
+      lastCount=c;lastWin=w;lastPower=b.power;lastPhase=b.phase;
+      ct.innerHTML=hlPanelSVG(b,c,w);
+      const st=q("#hlStat");
+      if(st){
+        if(b.phase==="bg")st.textContent=b.bgRate==null
+          ?T("الخطوة التمهيدية: العينة محجوبة. شغّل ساعة الإيقاف 60 ثانية من زمن التجربة، أوقفها، ثم سجّل عدّ الخلفية.","Preliminary step: the sample is shielded. Run the stopwatch for 60 seconds of experiment time, stop it, then record the background count.")
+          :T("سُجّلت الخلفية: معدّلها "+AR((b.bgRate*LAB_HL.DT).toFixed(1))+" عدّ في الفترة الواحدة، وستُطرح من كل فترة. اكشف العينة وابدأ التشغيل من الزر بالأسفل.","Background recorded: its rate is "+(b.bgRate*LAB_HL.DT).toFixed(1)+" counts per interval, and it will be subtracted from every interval. Expose the sample and start the run from the button below.");
+        else st.textContent=T("فترات مسجلة: "+AR(session.rows.length)+" · الفترة الجارية رقم "+AR(curWin()+1)+" من "+AR(LAB_HL.MAXW)+" · التالية تكتمل عند زمن "+AR((b.nextWin+1)*LAB_HL.DT)+" ثانية.","Recorded intervals: "+session.rows.length+" · current interval number "+(curWin()+1)+" of "+LAB_HL.MAXW+" · the next recordable one completes at "+((b.nextWin+1)*LAB_HL.DT)+" s.");
+      }
+    }
+  };
+  const paint=()=>{
+    const sc=q("#hlScene");if(sc)sc.innerHTML=hlSceneSVG(b);
+    const pw=q("#hlPwr");if(pw)pw.innerHTML=b15PwrHTML("hlPwrBtn",b.power);
+    const pb=q("#hlPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;lastPower=null;paint();paintCounter();};
+    const pc=q("#hlPhaseChip");
+    if(pc)pc.textContent=b.phase==="bg"?T("الخطوة التمهيدية: قياس الخلفية","Preliminary step: background measurement"):T("تشغيل الاضمحلال: فترات 15 ثانية متساوية","Decay run: equal 15 second intervals");
+    const rec=q("#hlRec");
+    if(rec)rec.textContent=b.phase==="bg"?T("تسجيل عدّ الخلفية (العدد والزمن)","Record the background count (count and time)"):T("تسجيل الفترة المكتملة التالية","Record the next completed interval");
+    const st=q("#hlStart");
+    if(st)st.style.display=(b.phase==="bg"&&b.bgRate!=null)?"":"none";
+    paintCounter();
+  };
+  paint();paintHlData(session);b15WireTabs(stage,"hl",b);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#hlStart").onclick=()=>{
+    if(b.phase!=="bg"||b.bgRate==null)return;
+    b.phase="main";b.nextWin=0;session.rows=[];
+    if(session.sw)session.sw.reset();
+    lastCount=-1;lastWin=-1;lastPhase=null;
+    paint();paintHlData(session);
+    hint.textContent=T("بدأ التشغيل: شغّل ساعة الإيقاف الآن واتركها تعمل، فهي ساعة الاضمحلال. كل 15 ثانية من زمن التجربة تكتمل فترة، وسجّل كل فترة مكتملة بالترتيب.","The run has started: start the stopwatch now and leave it running, because it is the decay clock. Every 15 seconds of experiment time completes one interval, and you record each completed interval in order.");
+  };
+  q("#hlRec").onclick=()=>{
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة العدّاد مظلم ولا تسجيل، وزمن التجربة متجمد حتى لا تضيع فترات من غير عدّ.","The power is off: switch it on first; with no power the counter is dark, recording is disabled, and experiment time is frozen so no interval passes uncounted.");return;}
+    if(!session.sw)return;
+    if(b.phase==="bg"){
+      if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند نهاية فترة الخلفية، ثم سجّل.","Stop the stopwatch first at the end of the background interval, then record.");return;}
+      const t=session.sw.value();
+      if(!(t>=30)){hint.textContent=T("عدّ الخلفية قصير جدًا: شغّل ساعة الإيقاف طوال الستين ثانية المعلنة من زمن التجربة ثم أوقفها وسجّل.","The background count is too short: run the stopwatch for the full stated sixty seconds of experiment time, then stop it and record.");return;}
+      const N=Math.round(b.bg*t);
+      if(!(N>0)){hint.textContent=T("العدّاد لم يجمع شيئًا بعد: ابدأ العدّ بساعة الإيقاف أولًا.","The counter has accumulated nothing yet: start the count with the stopwatch first.");return;}
+      b.bgN=N;b.bgT=+t.toFixed(1);b.bgRate=N/t;
+      session.sw.reset();lastCount=-1;
+      paint();
+      hint.textContent=T("سُجّلت الخلفية من عدّك وزمنك. الآن اكشف العينة وابدأ تشغيل الاضمحلال من الزر الأخضر.","Background recorded from your count and your time. Now expose the sample and start the decay run from the green button.");
+      return;
+    }
+    const k=b.nextWin;
+    if(k>=LAB_HL.MAXW){hint.textContent=T("اكتملت الفترات العشرون كلها: افتح تبويب الرسم والاستخراج.","All twenty intervals are complete: open the graph and extraction tab.");return;}
+    if(Math.floor(swT()/LAB_HL.DT)<=k){hint.textContent=T("الفترة رقم "+AR(k+1)+" لم تكتمل بعد: اكتمالها عند زمن "+AR((k+1)*LAB_HL.DT)+" ثانية من زمن التجربة، فانتظر اكتمالها على ساعة الإيقاف ثم سجّل.","Interval number "+(k+1)+" has not completed yet: it completes at "+((k+1)*LAB_HL.DT)+" seconds of experiment time, so wait for it to complete on the stopwatch, then record.");return;}
+    const raw=hlWinRaw(b,k);
+    const corr=raw-b.bgRate*LAB_HL.DT;
+    session.rows.push({k:k,t:+(LAB_HL.DT*k+LAB_HL.DT/2).toFixed(1),raw:raw,corr:corr,ln:Math.log(corr)});
+    b.nextWin++;
+    lastWin=-1;paintCounter();
+    paintHlData(session);
+    hint.textContent=T("سُجّلت الفترة في الجدول بعددها الخام والمصحح ولوغاريتمه. اترك الساعة تعمل وسجّل الفترة التالية حين تكتمل.","Interval recorded in the table with its raw count, corrected count and logarithm. Leave the watch running and record the next interval when it completes.");
+  };
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(session.sw){
+      if(!b.power&&session.sw.isRunning()&&typeof session.sw.stop==="function")session.sw.stop();
+      session.sw.update();
+    }
+    paintCounter();
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintHlData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#hlPaneT"),pG=stage.querySelector("#hlPaneG");
+  if(!pT||!pG)return;
+  const b=session.bench,rows=session.rows;
+  const bgLine=b.bgRate!=null?`<p class="small" style="margin:8px 0 0">${T("الخلفية التي قستها في الخطوة التمهيدية: ","Your background from the preliminary step: ")}<b dir="ltr">${b.bgN} cts / ${b.bgT.toFixed(1)} s</b>${T("، أي "," , that is ")}<b dir="ltr">${(b.bgRate*LAB_HL.DT).toFixed(1)} counts</b>${T(" في الفترة الواحدة، مطروحة من كل صف بالأسفل."," per interval, subtracted from every row below.")}</p>`:"";
+  if(!rows.length){
+    pT.innerHTML=bgLine+`<p class="small" style="margin:8px 0 0">${T("لا فترات بعد: أكمل الخطوة التمهيدية، واكشف العينة، وشغّل ساعة الإيقاف، وسجّل كل فترة مكتملة.","No intervals yet: complete the preliminary step, expose the sample, run the stopwatch, and record each completed interval.")}</p>`;
+  }else{
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.t.toFixed(1)}</td><td dir="ltr">${r.raw}</td><td dir="ltr">${r.corr.toFixed(1)}</td><td dir="ltr">${r.ln.toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+    pT.innerHTML=bgLine+`<table class="tt"><thead><tr><th>${T("زمن منتصف الفترة t (ث)","Interval midpoint time t (s)")}</th><th>${T("العدد الخام","Raw count")}</th><th>${T("العدد المصحح","Corrected count")}</th><th>${T("لوغاريتم العدد المصحح ln N","ln of corrected count, ln N")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{
+    const ix=+x.dataset.i;
+    session.rows.splice(ix,1);
+    session.rows.forEach((r,j)=>{r.k=j;});
+    b.nextWin=session.rows.length;
+    paintHlData(session);
+  };});
+  if(rows.length<7){
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل البيانات. الناقص الآن: ","The graph and extraction unlock when the data is complete. Still missing: ")}${T("فترات مسجلة من البداية: "+AR(rows.length)+" من "+AR(7),"recorded intervals from the start: "+rows.length+" of 7")}.</p>`;
+    return;
+  }
+  const fit=labFit(rows,"t","ln");
+  if(!fit||!(fit.slope<0)){
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خط استخراج صالحًا. راجع الجدول واحذف أي صف غير منطقي ثم سجّل من جديد.","The current readings do not give a usable extraction line. Review the table, delete any row that looks wrong, and record again.")}</p>`;
+    return;
+  }
+  const lamHat=Math.abs(fit.slope);
+  const thHat=Math.LN2/lamHat;
+  const lamAcc=Math.LN2/b.TH;
+  const err=Math.abs(thHat-b.TH)/b.TH*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-err)));
+  let html=labPlot12(rows.map(r=>({x:r.t,y:r.ln})),{prefix:"hlG",aria:T("رسم لوغاريتم العدد المصحح مقابل زمن التجربة من قراءاتك مع خط أفضل مطابقة","Graph of ln corrected count against experiment time from your readings with the best fit line"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"ln N",zeroX:true,fit:fit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  html+=`<p class="lab-eq" dir="ltr">ln N = ${fit.slope.toFixed(4)} · t ${fit.inter<0?"-":"+"} ${Math.abs(fit.inter).toFixed(3)}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط اللوغاريتم الذي قسته","Slope of your logarithm line")}</span><b dir="ltr">${fit.slope.toFixed(4)} /s</b></div>
+     <div class="lab-xrow"><span>${T("ثابت الاضمحلال الذي قسته λ يساوي مقدار الميل","Your decay constant λ, the magnitude of the slope")}</span><b dir="ltr">${lamHat.toFixed(4)} /s</b></div>
+     <div class="lab-xrow"><span>${T("ثابت الاضمحلال المقبول لهذه العينة","Accepted decay constant of this sample")}</span><b dir="ltr">${lamAcc.toFixed(4)} /s</b></div>
+     <div class="lab-xrow"><span>${T("عمر النصف الذي قسته: ln2 على λ","Your half-life: ln 2 over λ")}</span><b dir="ltr">${thHat.toFixed(1)} s</b></div>
+     <div class="lab-xrow"><span>${T("عمر النصف المقبول لهذه العينة","Accepted half-life of this sample")}</span><b dir="ltr">${b.TH} s</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ عمر النصف","Percentage error of the half-life")}</span><b dir="ltr">${err.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="hlFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pG.innerHTML=html;
+  const fb=pG.querySelector("#hlFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "تابعت اضمحلال عينة مشعة بنفسك: قست الخلفية أولًا في خطوة تمهيدية والعينة محجوبة فوجدتها "+AR((b.bgRate*LAB_HL.DT).toFixed(1))+" عدّ في الفترة، ثم كشفت العينة وسجّلت عدد "+AR(rows.length)+" فترات متساوية من 15 ثانية على ساعة التجربة، كل فترة بعددها الخام والمصحح بخلفيتك. ورسم لوغاريتم العدد المصحح مقابل الزمن استقام على خط ميله "+AR(fit.slope.toFixed(4))+" في الثانية، فجاء ثابت اضمحلالك "+AR(lamHat.toFixed(4))+" وعمر نصفك "+AR(thHat.toFixed(1))+" ثانية مقابل المقبول "+AR(b.TH)+" ثانية، بنسبة خطأ "+AR(err.toFixed(1))+"٪. الدرس: الاضمحلال الأسي ينصّف الباقي كل عمر نصف مهما كان الباقي، واللوغاريتم هو ما يحوّل هذا التنصيف المتكرر إلى خط مستقيم ميله ثابت الاضمحلال نفسه.",
+      "You followed the decay of a radioactive sample yourself: you measured the background first in a preliminary step with the sample shielded and found "+(b.bgRate*LAB_HL.DT).toFixed(1)+" counts per interval, then you exposed the sample and recorded the counts of "+rows.length+" equal intervals of 15 seconds on the experiment clock, each with its raw count and its count corrected by your background. Your graph of ln corrected count against time straightened onto a line of slope "+fit.slope.toFixed(4)+" per second, giving your decay constant as "+lamHat.toFixed(4)+" and your half-life as "+thHat.toFixed(1)+" seconds against the accepted "+b.TH+" seconds, a percentage error of "+err.toFixed(1)+"%. The lesson: exponential decay halves whatever remains every half-life, however much remains, and the logarithm is what turns that repeated halving into a straight line whose slope is the decay constant itself.");
+    completeExp(session.exp,score,explain);
+  };
+}
+
+/* ============================================================
+   EXP 43: NUCLEAR BINDING ENERGY
+   A precision mass readout bench. The learner selects a
+   nucleus from the stated session list and reads its atomic
+   mass on the precision mass panel, rendered at the stated
+   0.0001 u granularity, with the hydrogen atom mass and the
+   neutron mass stated on the same bench. For each nucleus
+   they record the mass they read; the bench computes the
+   mass defect and the binding energy per nucleon from their
+   own reading, with the stated conversion of 931.5 MeV per
+   u. Six or more nuclei spanning light to heavy unlock the
+   graph of binding energy per nucleon against A from their
+   own values; the extraction compares their iron-56 value
+   with the accepted value and asks them to identify the
+   peak nucleus of their own curve, checked against the
+   accepted peak region.
+   ============================================================ */
+const LAB_BE={MH:1.007825,MN:1.008665,CONV:931.5,
+  nucs:[
+   {key:"h2",sym:"²H",nameAr:"الديوتيريوم (هيدروجين 2)",nameEn:"Deuterium (hydrogen-2)",A:2,Z:1,M:2.0141},
+   {key:"he4",sym:"⁴He",nameAr:"هيليوم 4",nameEn:"Helium-4",A:4,Z:2,M:4.0026},
+   {key:"li6",sym:"⁶Li",nameAr:"ليثيوم 6",nameEn:"Lithium-6",A:6,Z:3,M:6.0151},
+   {key:"c12",sym:"¹²C",nameAr:"كربون 12",nameEn:"Carbon-12",A:12,Z:6,M:12.0000},
+   {key:"o16",sym:"¹⁶O",nameAr:"أكسجين 16",nameEn:"Oxygen-16",A:16,Z:8,M:15.9949},
+   {key:"si28",sym:"²⁸Si",nameAr:"سيليكون 28",nameEn:"Silicon-28",A:28,Z:14,M:27.9769},
+   {key:"ca40",sym:"⁴⁰Ca",nameAr:"كالسيوم 40",nameEn:"Calcium-40",A:40,Z:20,M:39.9626},
+   {key:"fe56",sym:"⁵⁶Fe",nameAr:"حديد 56",nameEn:"Iron-56",A:56,Z:26,M:55.9349},
+   {key:"sn120",sym:"¹²⁰Sn",nameAr:"قصدير 120",nameEn:"Tin-120",A:120,Z:50,M:119.9022},
+   {key:"u238",sym:"²³⁸U",nameAr:"يورانيوم 238",nameEn:"Uranium-238",A:238,Z:92,M:238.0508}
+  ]};
+function beNuc(key){return LAB_BE.nucs.find(n=>n.key===key);}
+function beCalc(nuc,M){
+  const dm=nuc.Z*LAB_BE.MH+(nuc.A-nuc.Z)*LAB_BE.MN-M;
+  return {dm:dm,B:dm*LAB_BE.CONV,ba:dm*LAB_BE.CONV/nuc.A};
+}
+function beOffer(){
+  const heavy=ri(0,1)?beNuc("sn120"):beNuc("u238");
+  const rest=LAB_BE.nucs.filter(n=>["he4","li6","c12","o16","si28","ca40"].indexOf(n.key)>=0);
+  for(let i=rest.length-1;i>0;i--){const j=ri(0,i);const t=rest[i];rest[i]=rest[j];rest[j]=t;}
+  const pick=[beNuc("h2"),beNuc("fe56"),heavy].concat(rest.slice(0,4));
+  pick.sort((a,b)=>a.A-b.A);
+  return pick;
+}
+function bePanelSVG(b){
+  const nuc=beNuc(b.sel);
+  if(!b.power)return b15DarkPanel("ATOMIC MASS",T("شغّل طاقة المنصة لتشغيل لوحة الكتلة الدقيقة","Switch the bench power on to run the precision mass panel"));
+  return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة كتلة ذرية دقيقة تعرض كتلة النواة المختارة بوحدة الكتل الذرية حتى أربعة أرقام عشرية","A precision atomic mass panel displaying the selected nuclide mass in atomic mass units to four decimal places")}">
+    <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    <text class="ins-num-sm" x="180" y="37" text-anchor="middle">ATOMIC MASS · ${nuc.sym}</text>
+    <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
+    <text class="dig-num" x="180" y="95" text-anchor="middle">${nuc.M.toFixed(4)}</text>
+    <text class="dig-unit" x="292" y="95" text-anchor="middle">u</text>
+    <circle cx="68" cy="138" r="5" class="ins-hub"/>
+    <text class="ins-num-sm" x="84" y="142">A = ${nuc.A} · Z = ${nuc.Z}</text>
+    <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 0.0001 u</text>
+  </svg>`;
+}
+function beSceneSVG(b){
+  const nuc=beNuc(b.sel);
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("مطياف كتلة مبسط: مصدر تأين وقوس مغناطيسي وكاشف، وعينة النواة المختارة في حجرة المصدر","A simplified mass spectrometer: an ion source, a magnetic arc and a detector, with the selected nuclide sample in the source chamber")}">
+   <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
+   <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
+   <rect class="b13-body" x="18" y="66" width="86" height="66" rx="8"/>
+   <rect class="b13-shade" x="18" y="66" width="86" height="13" rx="8"/>
+   ${b14Screw(28,76)}${b14Screw(94,76)}
+   <rect x="48" y="90" width="26" height="26" rx="3" class="ins-glass"/>
+   <circle cx="61" cy="103" r="6" fill="#f59e0b" opacity="${b.power?0.85:0.25}"/>
+   <text class="ins-num" x="61" y="152" text-anchor="middle">${nuc.sym}</text>
+   <text class="ins-num-sm" x="61" y="56" text-anchor="middle">${T("مصدر التأين والعينة","ion source and sample")}</text>
+   <path d="M104 99 L196 99" stroke="#fbbf24" stroke-width="2.2" opacity="${b.power?0.7:0.12}"/>
+   <path d="M196 99 A52 52 0 0 1 248 151" fill="none" stroke="#fbbf24" stroke-width="2.2" opacity="${b.power?0.7:0.12}"/>
+   <path d="M150 58 A86 86 0 0 1 262 128 L236 154 A60 60 0 0 0 168 84 Z" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.2" opacity="0.85"/>
+   <text class="ins-num-sm" x="212" y="52" text-anchor="middle">${T("المغناطيس: يثني الأيونات بحسب كتلتها","magnet: bends the ions by mass")}</text>
+   <rect class="b13-body" x="238" y="146" width="58" height="34" rx="6"/>
+   <rect class="b13-shade" x="238" y="146" width="58" height="9" rx="6"/>
+   ${b14Screw(247,155)}${b14Screw(287,155)}
+   <text class="ins-num-sm" x="267" y="196" text-anchor="middle">${T("الكاشف","detector")}</text>
+   <text class="ins-lc" x="180" y="186" text-anchor="middle">${T("لوحة الكتلة الدقيقة بالأسفل تعرض كتلة الذرة المحايدة كاملة بإلكتروناتها","The precision mass panel below shows the full neutral atomic mass, electrons included")}</text>
+  </svg>`;
+}
+function buildBeBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" style="margin:0 0 8px">${T("لوحة كتلة ذرية دقيقة تعرض كتلة الذرة المحايدة لكل نواة من قائمة هذه الجلسة المعلنة حتى 0.0001 وحدة كتل ذرية. الثوابت المعلنة على المنصة نفسها: كتلة ذرة الهيدروجين ","A precision atomic mass panel displaying the neutral atomic mass of each nucleus of this session stated list to 0.0001 atomic mass units. The constants stated on the bench itself: the hydrogen atom mass ")}<b dir="ltr">mH = 1.007825 u</b>${T("، وكتلة النيوترون "," , the neutron mass ")}<b dir="ltr">mn = 1.008665 u</b>${T("، وتحويل الكتلة إلى طاقة "," , and the mass to energy conversion ")}<b dir="ltr">1 u = 931.5 MeV</b>${T(". اختر نواة، واقرأ كتلتها على اللوحة كما هي معروضة، واكتبها في خانة الكتلة وسجّلها: تحسب المنصة من قراءتك أنت عيب الكتلة وطاقة الربط وطاقة الربط لكل نيوكليون. ست نوويات على الأقل منتشرة من الخفيف إلى الثقيل، وبينها الحديد 56 حتمًا، تفتح الرسم والاستخراج.",". Choose a nucleus, read its mass on the panel exactly as displayed, type it into the mass box and record it: the bench computes the mass defect, the binding energy and the binding energy per nucleon from your own reading. At least six nuclei spread from light to heavy, necessarily including iron-56, unlock the graph and the extraction.")}</p>
+   <div class="lab-matrow" style="align-items:center">
+     <span id="bePwr"></span>
+     <span id="beChips" style="display:contents"></span>
+   </div>
+   <div class="lab-scene" id="beScene" dir="ltr"></div>
+   <div style="margin-top:10px" id="bePanel"></div>
+   <div class="lab-read-row" style="margin-top:10px">
+     <input class="lab-read-input" id="beMassIn" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="${T("الكتلة كما قرأتها على اللوحة (u)","The mass as you read it on the panel (u)")}">
+     <span class="lab-unit">u</span>
+     <button class="btn amber" id="beRec">${T("تسجيل النواة","Record nucleus")}</button>
+   </div>
+   <p class="small lab-hint" id="beHint"></p>
+   ${b15TabsHTML("be")}
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#beHint");
+  const paint=()=>{
+    const sc=q("#beScene");if(sc)sc.innerHTML=beSceneSVG(b);
+    const pn=q("#bePanel");if(pn)pn.innerHTML=bePanelSVG(b);
+    const pw=q("#bePwr");if(pw)pw.innerHTML=b15PwrHTML("bePwrBtn",b.power);
+    const pb=q("#bePwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
+    const ch=q("#beChips");
+    if(ch){
+      ch.innerHTML=b.offer.map(n=>{
+        const done=session.rows.some(r=>r.key===n.key);
+        return `<button type="button" class="lab-chip${n.key===b.sel?" on":""}${done?" done":""}" data-nuc="${n.key}">${n.sym} · ${LANG==="en"?n.nameEn:n.nameAr}</button>`;
+      }).join("");
+      ch.querySelectorAll("button[data-nuc]").forEach(x=>{x.onclick=()=>{b.sel=x.dataset.nuc;paint();};});
+    }
+  };
+  paint();paintBeData(session);b15WireTabs(stage,"be",b);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#beRec").onclick=()=>{
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة اللوحة مظلمة ولا قراءة ولا تسجيل.","The power is off: switch it on first; with no power the panel is dark, there is no reading and no recording.");return;}
+    const v=parseReading(q("#beMassIn").value);
+    if(isNaN(v)||!(v>0)){hint.textContent=T("اكتب الكتلة التي قرأتها على اللوحة كرقم أولًا، بأرقامها العشرية الأربعة كما هي معروضة.","Type the mass you read on the panel as a number first, with its four decimal places exactly as displayed.");return;}
+    const nuc=beNuc(b.sel);
+    const c=beCalc(nuc,v);
+    const row={key:nuc.key,A:nuc.A,Z:nuc.Z,M:v,dm:c.dm,B:c.B,ba:c.ba};
+    const ix=session.rows.findIndex(r=>r.key===row.key);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    session.rows.sort((x,y)=>x.A-y.A);
+    paint();paintBeData(session);
+    hint.textContent=T("سُجّلت النواة في الجدول بعيب كتلتها وطاقة ربطها من قراءتك أنت. اختر النواة التالية واقرأ كتلتها وسجّلها.","Nucleus recorded in the table with its mass defect and binding energy from your own reading. Choose the next nucleus, read its mass, and record it.");
+  };
+}
+function paintBeData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#bePaneT"),pG=stage.querySelector("#bePaneG");
+  if(!pT||!pG)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){
+    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا نوويات بعد: اختر نواة من القائمة، واقرأ كتلتها على اللوحة، واكتبها وسجّلها.","No nuclei yet: choose a nucleus from the list, read its mass on the panel, type it, and record it.")}</p>`;
+  }else{
+    const body=rows.map((r,i)=>{
+      const nuc=beNuc(r.key);
+      return `<tr><td>${nuc.sym}</td><td dir="ltr">${r.A}</td><td dir="ltr">${r.Z}</td><td dir="ltr">${r.M.toFixed(4)}</td><td dir="ltr">${r.dm.toFixed(4)}</td><td dir="ltr">${r.B.toFixed(1)}</td><td dir="ltr">${r.ba.toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;
+    }).join("");
+    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("النواة","Nucleus")}</th><th>${T("عدد الكتلة A","Mass number A")}</th><th>${T("عدد البروتونات Z","Proton number Z")}</th><th>${T("كتلتك المقروءة M (u)","Your read mass M (u)")}</th><th>${T("عيب الكتلة Δm (u)","Mass defect Δm (u)")}</th><th>${T("طاقة الربط B (MeV)","Binding energy B (MeV)")}</th><th>${T("طاقة الربط لكل نيوكليون (MeV)","Binding energy per nucleon (MeV)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintBeData(session);};});
+  const fe=rows.find(r=>r.key==="fe56");
+  const hasLight=rows.some(r=>r.A<=16),hasHeavy=rows.some(r=>r.A>=120);
+  if(rows.length<6||!fe||!hasLight||!hasHeavy){
+    const miss=[];
+    if(rows.length<6)miss.push(T("نوويات مسجلة: "+AR(rows.length)+" من "+AR(6),"recorded nuclei: "+rows.length+" of 6"));
+    if(!fe)miss.push(T("صف للحديد 56، فهو نواة المقارنة في الاستخراج","a row for iron-56, the comparison nucleus of the extraction"));
+    if(!hasLight)miss.push(T("نواة خفيفة بعدد كتلة 16 أو أقل","a light nucleus of mass number 16 or less"));
+    if(!hasHeavy)miss.push(T("نواة ثقيلة بعدد كتلة 120 أو أكثر","a heavy nucleus of mass number 120 or more"));
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل البيانات. الناقص الآن: ","The graph and extraction unlock when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    return;
+  }
+  const feAcc=beCalc(beNuc("fe56"),beNuc("fe56").M);
+  const feErr=Math.abs(fe.ba-feAcc.ba)/feAcc.ba*100;
+  const pick=b.peakPick?beNuc(b.peakPick):null;
+  const pickOK=pick?(pick.A>=50&&pick.A<=65):false;
+  const score=Math.max(0,Math.min(100,Math.round(100-feErr-(pick&&!pickOK?25:0))));
+  let html=labPlot12(rows.map(r=>({x:r.A,y:r.ba})),{prefix:"beG",aria:T("رسم طاقة الربط لكل نيوكليون مقابل عدد الكتلة من قيمك المحسوبة","Graph of binding energy per nucleon against mass number from your computed values"),xTitle:T("عدد الكتلة A","Mass number A"),yTitle:T("طاقة الربط لكل نيوكليون (MeV)","Binding energy per nucleon (MeV)"),zeroX:true,zeroY:true,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  html+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("طاقة ربطك لكل نيوكليون للحديد 56","Your binding energy per nucleon for iron-56")}</span><b dir="ltr">${fe.ba.toFixed(3)} MeV</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة للحديد 56","Accepted value for iron-56")}</span><b dir="ltr">${feAcc.ba.toFixed(3)} MeV</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ الحديد 56","Percentage error of iron-56")}</span><b dir="ltr">${feErr.toFixed(2)}%</b></div>
+   </div>
+   <p class="small" style="margin:10px 0 6px">${T("حدّد نواة القمة في منحنىك أنت: النواة صاحبة أعلى طاقة ربط لكل نيوكليون بين صفوفك.","Identify the peak nucleus of your own curve: the nucleus holding the highest binding energy per nucleon among your rows.")}</p>
+   <div class="lab-matrow">${rows.map(r=>{const nuc=beNuc(r.key);return `<button type="button" class="lab-chip${b.peakPick===r.key?" on":""}" data-peak="${r.key}">${nuc.sym}</button>`;}).join("")}</div>`;
+  if(pick){
+    html+=`<p class="small" style="margin:6px 0 0">${pickOK
+      ?T("اختيارك "+pick.sym+" يقع داخل منطقة القمة المقبولة (عدد الكتلة من 50 إلى 65): قمة المنحنى عند الحديد 56 فعلًا.","Your pick "+pick.sym+" lies inside the accepted peak region (mass number 50 to 65): the peak of the curve is indeed at iron-56.")
+      :T("اختيارك "+pick.sym+" يقع خارج منطقة القمة المقبولة (عدد الكتلة من 50 إلى 65): قمة المنحنى المقبولة عند الحديد 56. راجع قيمك في الجدول: أعلى قيمة عندك يجب أن تكون عنده.","Your pick "+pick.sym+" lies outside the accepted peak region (mass number 50 to 65): the accepted peak of the curve is at iron-56. Review your values in the table: your highest value should sit there.")}</p>
+   <button class="btn primary block" id="beFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  }else{
+    html+=`<p class="small" style="margin:6px 0 0">${T("اختر نواة القمة من الشرائح بالأعلى ليظهر زر الإنهاء.","Choose the peak nucleus from the chips above for the finish button to appear.")}</p>`;
+  }
+  pG.innerHTML=html;
+  pG.querySelectorAll("button[data-peak]").forEach(x=>{x.onclick=()=>{b.peakPick=x.dataset.peak;paintBeData(session);};});
+  const fb=pG.querySelector("#beFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "بنيت منحنى طاقة الربط بنفسك من كتل قرأتها على لوحة دقيقة: اخترت "+AR(rows.length)+" نوويات من قائمة الجلسة، وقرأت كتلة كل ذرة حتى 0.0001 وحدة كتل، فحسبت من قراءاتك عيب الكتلة وطاقة الربط لكل نيوكليون بتحويل 931.5 MeV لكل وحدة. وجاءت قيمة الحديد 56 عندك "+AR(fe.ba.toFixed(3))+" MeV لكل نيوكليون مقابل المقبولة "+AR(feAcc.ba.toFixed(3))+"، بنسبة خطأ "+AR(feErr.toFixed(2))+"٪. وحدّدت نواة القمة في منحنىك "+pick.sym+"، وهي "+(pickOK?"داخل":"خارج")+" منطقة القمة المقبولة حول الحديد 56. الدرس: الكتلة الناقصة لم تختف، بل تحوّلت إلى طاقة الربط التي تمسك النواة، والمقارنة العادلة بين النوويات تكون لكل نيوكليون، لأن طاقة الربط الكلية تكبر مع الحجم وحده.",
+      "You built the binding energy curve yourself from masses you read on a precision panel: you chose "+rows.length+" nuclei from the session list and read each atomic mass to 0.0001 u, and from your readings you computed the mass defect and the binding energy per nucleon with the conversion of 931.5 MeV per unit. Your iron-56 value came out as "+fe.ba.toFixed(3)+" MeV per nucleon against the accepted "+feAcc.ba.toFixed(3)+", a percentage error of "+feErr.toFixed(2)+"%. And you identified the peak nucleus of your curve as "+pick.sym+", which lies "+(pickOK?"inside":"outside")+" the accepted peak region around iron-56. The lesson: the missing mass did not vanish, it became the binding energy that holds the nucleus together, and the fair comparison between nuclei is per nucleon, because the total binding energy grows with size alone.");
+    completeExp(session.exp,score,explain);
+  };
+}
+
+/* ---------- Batch 17 descriptors ---------- */
+Object.assign(LAB_DEFS,{
+  /* Experiment 41: THE GEIGER COUNTER. A two stage counting
+     bench: background first with the stated shutter closed,
+     then the inverse square law on a centimetre rail at five
+     or more distances including the stated 15 and 30 cm. */
+  41:{
+    n:41,kind:"bench",
+    formula:"R(d) = R_b + \\frac{K}{d^2}",
+    init(session){
+      session.bench={B:LAB_GM.Bset[ri(0,LAB_GM.Bset.length-1)],K:LAB_GM.Kset[ri(0,LAB_GM.Kset.length-1)],power:false,stage:1,d:20,bg:null,tab:"t"};
+    },
+    instructions:{
+      ar:{
+        aim:"قياس معدّل عدّ مصدر مشع عند مسافات مختلفة بعد طرح الخلفية، والتحقق من قانون التربيع العكسي للإشعاع.",
+        idea:"المصدر النقطي يشعّ في كل الاتجاهات، فتنتشر طاقته على سطح كرة يكبر بمربع المسافة، ولهذا يهبط المعدّل الذي يبلغ العدّاد بمربع المسافة لا بمقدارها. لكن العدّاد لا يعدّ المصدر وحده أبدًا: إشعاع الخلفية من الصخور والكون يضيف عدّاته في كل قياس، فأي عدّ بلا طرح للخلفية يقيس المصدر والبيئة معًا. ولهذا الترتيب إلزامي: الخلفية أولًا بالحاجز مغلقًا، ثم المصدر بالحاجز مفتوحًا، والطرح من كل صف.",
+        steps:[
+          "شغّل طاقة المنصة وابقَ في المرحلة الأولى: الحاجز الرصاصي مغلق على المصدر، فالعدّاد الآن يعدّ إشعاع الخلفية وحده.",
+          "شغّل ساعة الإيقاف بزرها واترك العدّاد يجمع طوال فترة العدّ المعلنة كاملة، 60 ثانية من زمن التجربة، ثم أوقفها قرب 60.0 قدر استطاعتك: زمنك أنت هو ما يُسجَّل ويُحسب به المعدّل.",
+          "اضغط زر تسجيل عدّ الخلفية: تحفظ المنصة العدد والزمن ومعدّل الخلفية المحسوب منهما، وهو ما ستطرحه من كل صف لاحق.",
+          "افتح المرحلة الثانية من شريحة المرحلة: يرتفع الحاجز. اضبط المسافة الأولى على القضيب بالمنظم واقرأها على تدريج السنتيمتر في المشهد.",
+          "عُدّ بالطريقة نفسها وبالفترة نفسها بالضبط، 60 ثانية من زمن التجربة، ثم سجّل العدّ: يحفظ الصف المسافة والعدد الكلي والمعدّل المصحح بخلفيتك.",
+          "كرر عند خمس مسافات مختلفة على الأقل منتشرة على القضيب، وبينها حتمًا المسافتان المعلنتان 15 و30 سم، ومسافة عند 35 سم أو أبعد.",
+          "افتح تبويب الرسم والاستخراج: اقرأ ثابت مصدرك من الميل، ونسبة معدّليك عند 15 و30 سم مقابل تنبؤ التربيع العكسي 4، ثم اضغط زر إنهاء التجربة."
+        ],
+        extract:"تحسب المنصة معدّل كل صف من عددك وزمنك أنت، وتطرح منه معدّل خلفيتك المقاس، ثم ترسم المعدّل المصحح مقابل 1000 على مربع المسافة وتُمرّر خط أفضل مطابقة بالمربعات الصغرى: ميله مضروبًا في 1000 هو ثابت مصدرك K، وتقارنه المنصة بثابت الجلسة الحقيقي مع نسبة الفرق. وتقارن أيضًا نسبة معدّليك المصححين عند 15 و30 سم بالتنبؤ الدقيق لقانون التربيع العكسي: مضاعفة المسافة تجعل المعدّل الربع، فالنسبة 4 بالضبط، مع نسبة الفرق.",
+        watch:"أخطاء شائعة: تخطي قياس الخلفية أو قياسها بعد المصدر، فكل عدّ يشمل الخلفية والطرح لا يصح إلا بخلفية مقاسة في الجلسة نفسها. وتغيير فترة العدّ بين الصفوف: الفترة المختلفة تجعل الأعداد غير قابلة للمقارنة المباشرة، فالفترة الواحدة المعلنة لكل عدّ. وتغيير المسافة في منتصف العدّ: تغيير المسافة يصفّر العدّاد والساعة، فأكمل عدّ كل مسافة حتى النهاية."
+      },
+      en:{
+        aim:"To measure the count rate of a radioactive source at several distances after subtracting the background, and to test the inverse square law for radiation.",
+        idea:"A point source radiates in every direction, so its energy spreads over the surface of a sphere that grows with the square of the distance, and the rate reaching the counter falls with the square of the distance, not with the distance itself. But the counter never counts the source alone: background radiation from rocks and the cosmos adds its counts to every measurement, so any count without a background subtraction measures the source and the environment together. That is why the order is compulsory: background first with the shutter closed, then the source with the shutter open, and the subtraction applied to every row.",
+        steps:[
+          "Switch the bench power on and stay in stage one: the lead shutter is closed over the source, so the counter now counts background radiation alone.",
+          "Start the stopwatch with its own button and let the counter accumulate for the full stated counting interval, 60 seconds of experiment time, then stop it as close to 60.0 as you can: your own time is what is recorded and what the rate is computed from.",
+          "Press Record the background count: the bench stores the count, the time, and the background rate computed from them, which it will subtract from every later row.",
+          "Open stage two from the stage chip: the shutter lifts. Set your first distance on the rail with the control and read it on the centimetre scale in the scene.",
+          "Count in exactly the same way over exactly the same interval, 60 seconds of experiment time, then record the count: the row stores the distance, the total count, and the rate corrected by your background.",
+          "Repeat at at least five different distances spread along the rail, necessarily including the two stated distances of 15 and 30 cm, and one distance at 35 cm or further.",
+          "Open the graph and extraction tab: read your source constant from the slope, and your rate ratio at 15 and 30 cm against the inverse square prediction of 4, then press the finish button."
+        ],
+        extract:"The bench computes each row rate from your own count and time, subtracts your measured background rate, then plots the corrected rate against 1000 over distance squared and fits a least squares line: its slope times 1000 is your source constant K, which the bench compares with the true session constant, with the percentage difference. It also compares your corrected rate ratio at 15 and 30 cm with the exact prediction of the inverse square law: doubling the distance quarters the rate, so the ratio is exactly 4, with the percentage difference.",
+        watch:"Common mistakes: skipping the background measurement or measuring it after the source, since every count includes the background and the subtraction is only valid with a background measured in the same session. Changing the counting interval between rows: different intervals make the counts not directly comparable, so keep the one stated interval for every count. And changing the distance in the middle of a count: changing the distance resets the counter and the watch, so finish each distance count to the end."
+      }
+    }
+  },
+  /* Experiment 42: HALF-LIFE AND RADIOACTIVE DECAY. A stated
+     preliminary background step with the sample shielded,
+     then equal stated intervals of 15 experiment seconds on
+     the experiment clock, at least seven intervals from the
+     start, each row showing the raw and the corrected count
+     and the logarithm of the corrected count. */
+  42:{
+    n:42,kind:"bench",
+    formula:"N(t) = N_0\\,e^{-\\lambda t}, \\quad T_{1/2} = \\frac{\\ln 2}{\\lambda}",
+    init(session){
+      const TH=LAB_HL.THset[ri(0,LAB_HL.THset.length-1)];
+      session.bench={TH:TH,A0:LAB_HL.A0set[ri(0,LAB_HL.A0set.length-1)],bg:LAB_HL.BGset[ri(0,LAB_HL.BGset.length-1)],lam:Math.LN2/TH,power:false,phase:"bg",bgRate:null,bgN:0,bgT:0,nextWin:0,tab:"t"};
+    },
+    instructions:{
+      ar:{
+        aim:"قياس عمر النصف لنظير مشع قصير العمر من أعداد فترات متساوية على ساعة التجربة، عبر رسم لوغاريتم العدد مقابل الزمن.",
+        idea:"عمر النصف هو الزمن الذي يتنصّف فيه نشاط العينة مهما كان النشاط الحالي: من 800 إلى 400 في عمر نصف، ثم إلى 200 في التالي، فالتنصيف يتكرر ولا يصل الباقي إلى الصفر أبدًا، وهذا هو معنى الاضمحلال الأسي. ولأن كل فترة زمنية ثابتة تضرب النشاط في العامل نفسه، فإن أخذ اللوغاريتم الطبيعي للعدد يحوّل هذا الضرب المتكرر إلى طرح ثابت، فيستقيم المنحنى الأسي على خط ميله يساوي سالب ثابت الاضمحلال. وكل فترة تحمل في عددها نصيب الخلفية أيضًا، ولهذا تُقاس الخلفية أولًا في خطوة تمهيدية والعينة محجوبة، وتطرحها المنصة من كل فترة بشفافية في حساب الصف.",
+        steps:[
+          "شغّل طاقة المنصة وابقَ في الخطوة التمهيدية: العينة محجوبة بالرصاص، فالعدّاد يعدّ الخلفية وحدها.",
+          "شغّل ساعة الإيقاف واترك العدّاد يجمع 60 ثانية من زمن التجربة، ثم أوقفها وسجّل عدّ الخلفية من زر التسجيل: تحفظ المنصة معدّل الخلفية في الفترة الواحدة لتطرحه من كل فترة لاحقة.",
+          "اضغط زر كشف العينة وبدء التشغيل: تُصفّر الساعة ويبدأ زمن الاضمحلال من الصفر والعينة مكشوفة.",
+          "شغّل ساعة الإيقاف فورًا واتركها تعمل طوال التشغيل كله، فهي ساعة الاضمحلال نفسها، وإيقاف الطاقة يجمد زمن التجربة فلا تضيع فترة من غير عدّ.",
+          "حين تكتمل الفترة الأولى عند 15 ثانية اضغط زر تسجيل الفترة المكتملة: يحفظ الصف زمن منتصف الفترة وعددها الخام وعددها المصحح بخلفيتك ولوغاريتم العدد المصحح.",
+          "كرر التسجيل مع اكتمال كل فترة تالية بالترتيب حتى تسجّل سبع فترات على الأقل من البداية، وتستطيع المتابعة حتى عشرين فترة ما دامت الأعداد واضحة.",
+          "افتح تبويب الرسم والاستخراج: اقرأ ثابت الاضمحلال من مقدار الميل، وعمر نصفك من ln2 عليه، وقارنه بعمر النصف المقبول للعينة، ثم اضغط زر إنهاء التجربة."
+        ],
+        extract:"ترسم المنصة لوغاريتم العدد المصحح لكل فترة من فتراتك مقابل زمن منتصفها وتُمرّر خط أفضل مطابقة بالمربعات الصغرى. مقدار ميل الخط هو ثابت الاضمحلال λ الذي قسته، وعمر نصفك هو ln2 مقسومًا على λ، وتقارنه المنصة بعمر النصف المقبول لعينة هذه الجلسة وبثابت الاضمحلال المقبول، مع نسبة خطأ عمر النصف. الخلفية التي قستها في الخطوة التمهيدية مطروحة سلفًا من كل عدد مصحح، ويعرض الجدول العدد الخام والمصحح معًا لترى الطرح بنفسك.",
+        watch:"أخطاء شائعة: تخطي الخطوة التمهيدية أو نسيان أن الخلفية جزء من كل عدد خام، فالأعداد المتأخرة الصغيرة أكثرها حساسية لطرح خاطئ. وكسر تساوي الفترات: الاستقامة اللوغاريتمية تبنى على فترات متساوية قدرها 15 ثانية من البداية، فلا تبدأ التسجيل من منتصف التشغيل. وإيقاف ساعة الإيقاف في منتصف التشغيل ثم استئنافها ونسيان أن زمن الاضمحلال هو زمن الساعة نفسه: ما تراه على الساعة هو عمر العينة، فحافظ على تشغيلها."
+      },
+      en:{
+        aim:"To measure the half-life of a short-lived radioactive isotope from the counts of equal intervals on the experiment clock, by plotting the logarithm of the count against time.",
+        idea:"The half-life is the time in which the activity of the sample halves, whatever the current activity is: from 800 to 400 in one half-life, then to 200 in the next, so the halving repeats and the remainder never reaches zero, and that is what exponential decay means. Because every fixed time interval multiplies the activity by the same factor, taking the natural logarithm of the count turns that repeated multiplication into a constant subtraction, and the exponential curve straightens onto a line whose slope equals minus the decay constant. Every interval also carries the background share in its count, which is why the background is measured first in a preliminary step with the sample shielded, and the bench subtracts it from every interval transparently in the row computation.",
+        steps:[
+          "Switch the bench power on and stay in the preliminary step: the sample is shielded in lead, so the counter counts the background alone.",
+          "Start the stopwatch and let the counter accumulate for 60 seconds of experiment time, then stop it and record the background count with the record button: the bench stores the background rate per interval, to subtract from every later interval.",
+          "Press the button to expose the sample and start the run: the clock resets and the decay time starts from zero with the sample exposed.",
+          "Start the stopwatch at once and leave it running for the whole run, because it is the decay clock itself, and switching the power off freezes experiment time so no interval passes uncounted.",
+          "When the first interval completes at 15 seconds, press Record the next completed interval: the row stores the interval midpoint time, its raw count, its count corrected by your background, and the logarithm of the corrected count.",
+          "Repeat the recording as each following interval completes, in order, until you have recorded at least seven intervals from the start; you may continue up to twenty intervals while the counts stay clear.",
+          "Open the graph and extraction tab: read the decay constant from the magnitude of the slope, and your half-life as ln 2 over it, and compare it with the accepted half-life of the sample, then press the finish button."
+        ],
+        extract:"The bench plots the logarithm of the corrected count of each of your intervals against its midpoint time and fits a least squares line. The magnitude of the slope is your measured decay constant λ, and your half-life is ln 2 divided by λ, which the bench compares with the accepted half-life of this session sample and with the accepted decay constant, with the percentage error of the half-life. The background you measured in the preliminary step is already subtracted from every corrected count, and the table shows the raw and corrected counts together so you can see the subtraction yourself.",
+        watch:"Common mistakes: skipping the preliminary step or forgetting that the background is part of every raw count, since the small late counts are the most sensitive to a wrong subtraction. Breaking the equality of the intervals: the logarithmic straight line is built on equal intervals of 15 seconds from the start, so do not begin recording in the middle of the run. And stopping the stopwatch in the middle of the run and forgetting that the decay time is the stopwatch time itself: what you see on the watch is the age of the sample, so keep it running."
+      }
+    }
+  },
+  /* Experiment 43: NUCLEAR BINDING ENERGY. A precision mass
+     readout bench: the learner reads each stated nucleus
+     atomic mass on the panel at 0.0001 u granularity and
+     records it; the bench computes the mass defect and the
+     binding energy per nucleon from their own reading with
+     the stated constants. Six or more nuclei spanning light
+     to heavy unlock the curve; the extraction compares their
+     iron-56 value with the accepted value and checks their
+     identified peak nucleus against the accepted peak
+     region. */
+  43:{
+    n:43,kind:"bench",
+    formula:"B = [Z\\,m_H + (A - Z)\\,m_n - M] \\times 931.5",
+    init(session){
+      const offer=beOffer();
+      session.bench={offer:offer,power:false,sel:offer[0].key,peakPick:null,tab:"t"};
+    },
+    instructions:{
+      ar:{
+        aim:"بناء منحنى طاقة الربط لكل نيوكليون من كتل ذرية تقرؤها بنفسك على لوحة كتلة دقيقة، وتحديد أكثر النوويات استقرارًا.",
+        idea:"حين تتجمع البروتونات والنيوترونات في نواة تكون كتلة النواة أقل من مجموع كتل مكوناتها منفصلة، والكتلة الناقصة لم تختف: تحوّلت إلى طاقة الربط التي تمسك النواة، بمكافئ أينشتاين بين الكتلة والطاقة، فكل وحدة كتل ذرية ناقصة تساوي 931.5 MeV من الطاقة. والمقارنة العادلة بين النوويات ليست بطاقة الربط الكلية، فهي تكبر مع حجم النواة وحده، بل بطاقة الربط لكل نيوكليون: نصيب النيوكليون الواحد، وهو ما يقرر استقرار النواة حقًا. والمنحنى يصعد من النوويات الخفيفة إلى قمة عند الحديد ثم يهبط ببطء نحو الثقيلة، ولهذا تكسب الخفيفة طاقة بالاندماج والثقيلة بالانشطار، وكلاهما يتحرك نحو القمة.",
+        steps:[
+          "شغّل طاقة المنصة فتضيء لوحة الكتلة الدقيقة. لاحظ الثوابت المعلنة: كتلة ذرة الهيدروجين 1.007825 u وكتلة النيوترون 1.008665 u وتحويل 931.5 MeV لكل وحدة كتل.",
+          "اختر النواة الأولى من شرائح القائمة بالأعلى: تعرض اللوحة رمزها وعدد كتلتها A وعدد بروتوناتها Z وكتلتها الذرية حتى أربعة أرقام عشرية.",
+          "اقرأ الكتلة على اللوحة كما هي معروضة بالضبط واكتبها في خانة الكتلة، ثم اضغط زر تسجيل النواة: يحسب الصف من قراءتك أنت عيب الكتلة وطاقة الربط وطاقة الربط لكل نيوكليون.",
+          "كرر مع نوويات أخرى حتى تسجّل ست نوويات على الأقل منتشرة من الخفيف إلى الثقيل، وبينها حتمًا الحديد 56 ونواة خفيفة (عدد كتلة 16 أو أقل) ونواة ثقيلة (عدد كتلة 120 أو أكثر).",
+          "افتح تبويب الرسم والاستخراج: انظر إلى منحنى قيمك أنت، طاقة الربط لكل نيوكليون مقابل عدد الكتلة، وقارن قيمة الحديد 56 عندك بالمقبولة.",
+          "حدّد نواة القمة في منحنىك من الشرائح في لوحة الاستخراج: النواة صاحبة أعلى قيمة عندك، وتتحقق المنصة من وقوعها في منطقة القمة المقبولة، ثم اضغط زر إنهاء التجربة."
+        ],
+        extract:"من كتلتك المقروءة لكل نواة تحسب المنصة عيب الكتلة: كتلة Z من ذرات الهيدروجين زائد كتلة باقي النيوترونات ناقص كتلة الذرة التي قرأتها، ثم طاقة الربط بضرب العيب في 931.5، ثم طاقة الربط لكل نيوكليون بقسمة الطاقة على عدد الكتلة A، وكلها من أرقامك أنت. وترسم المنصة طاقة الربط لكل نيوكليون مقابل A من قيمك، وتقارن قيمة الحديد 56 عندك بالقيمة المقبولة 8.791 MeV مع نسبة الخطأ، وتتحقق من أن نواة القمة التي حددتها تقع في منطقة القمة المقبولة، عدد الكتلة من 50 إلى 65.",
+        watch:"أخطاء شائعة: كتابة الكتلة بأرقام عشرية أقل مما تعرضه اللوحة، فالرقم الرابع العشري جزء من القياس وعيب الكتلة نفسه صغير من مرتبته. واستخدام كتلة البروتون بدل كتلة ذرة الهيدروجين المعلنة: اللوحة تعرض كتل ذرات محايدة كاملة بإلكتروناتها، والمقابل الصحيح لها هو ذرة الهيدروجين بإلكترونها. والحكم على الاستقرار من طاقة الربط الكلية: اليورانيوم طاقته الكلية أضخم من الحديد بكثير لكن نصيب نيوكليونه أقل، والمقارنة العادلة لكل نيوكليون فقط."
+      },
+      en:{
+        aim:"To build the binding energy per nucleon curve from atomic masses you read yourself on a precision mass panel, and to identify the most stable nucleus.",
+        idea:"When protons and neutrons bind into a nucleus, the mass of the nucleus is less than the sum of the masses of its separate parts, and the missing mass has not vanished: it became the binding energy that holds the nucleus together, by Einstein equivalence between mass and energy, so each missing atomic mass unit equals 931.5 MeV of energy. The fair comparison between nuclei is not the total binding energy, which grows with the size of the nucleus alone, but the binding energy per nucleon: the share of one nucleon, which is what truly decides the stability of a nucleus. The curve climbs from the light nuclei to a peak at iron and then falls slowly toward the heavy ones, which is why light nuclei gain energy by fusion and heavy ones by fission, both moving toward the peak.",
+        steps:[
+          "Switch the bench power on so the precision mass panel lights. Note the stated constants: the hydrogen atom mass 1.007825 u, the neutron mass 1.008665 u, and the conversion of 931.5 MeV per mass unit.",
+          "Choose the first nucleus from the list chips above: the panel shows its symbol, its mass number A, its proton number Z, and its atomic mass to four decimal places.",
+          "Read the mass on the panel exactly as displayed, type it into the mass box, then press Record nucleus: the row computes, from your own reading, the mass defect, the binding energy, and the binding energy per nucleon.",
+          "Repeat with other nuclei until you have recorded at least six nuclei spread from light to heavy, necessarily including iron-56, one light nucleus (mass number 16 or less), and one heavy nucleus (mass number 120 or more).",
+          "Open the graph and extraction tab: look at the curve of your own values, binding energy per nucleon against mass number, and compare your iron-56 value with the accepted one.",
+          "Identify the peak nucleus of your curve from the chips in the extraction panel: the nucleus holding your highest value, and the bench checks that it lies in the accepted peak region, then press the finish button."
+        ],
+        extract:"From the mass you read for each nucleus, the bench computes the mass defect: the mass of Z hydrogen atoms plus the mass of the remaining neutrons minus the atomic mass you read, then the binding energy by multiplying the defect by 931.5, then the binding energy per nucleon by dividing the energy by the mass number A, all from your own numbers. The bench plots binding energy per nucleon against A from your values, compares your iron-56 value with the accepted 8.791 MeV with its percentage error, and checks that the peak nucleus you identified lies in the accepted peak region, mass number 50 to 65.",
+        watch:"Common mistakes: typing the mass with fewer decimal places than the panel shows, since the fourth decimal place is part of the measurement and the mass defect itself is of that order. Using the proton mass instead of the stated hydrogen atom mass: the panel shows the masses of complete neutral atoms with their electrons, and their correct counterpart is the hydrogen atom with its electron. And judging stability from the total binding energy: uranium has a far larger total than iron, but its share per nucleon is smaller, and the fair comparison is per nucleon only."
+      }
+    }
+  }
+});
+
+/* Register the batch 17 builders with the existing bench engine. */
+LAB_BENCH_BUILDERS[41]=buildGmBench;
+LAB_BENCH_BUILDERS[42]=buildHlBench;
+LAB_BENCH_BUILDERS[43]=buildBeBench;
 </script>
 
 </body>
