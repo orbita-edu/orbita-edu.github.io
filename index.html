@@ -35535,15 +35535,23 @@ LAB_BENCH_BUILDERS[40]=buildPolBench;
    0.1 V grid. Peaks are marked from the learner's own rows
    by local maxima with a parabolic refinement, guarded by a
    real dip between successive peaks, no unmarked maximum
-   between them and no data gap wider than 3 V. Over uniform
-   sweeps of 0.5, 0.25, 0.2 and 0.1 V steps to 12 and 15 V,
-   a mixed survey-plus-fine strategy and reversed recording,
-   the worst excitation error is 0.17 percent; over random
-   75 percent subsets of the 0.5 and 0.25 V survey grids the
-   worst is 0.49 percent, and over fully random point sets
-   the extraction never returns a spacing above 0.88 percent
-   error (sparse sets that cannot mark two peaks honestly
-   keep the extraction locked with guidance instead).
+   between them and no data gap wider than 3 V.
+   PERFECTION PASS RE-AUDIT (2026-12-01, on the final
+   basis, heater hot): over uniform sweeps of 0.5, 0.25,
+   0.2 and 0.1 V steps, phase-shifted grids, partial-scan
+   windows, a mixed survey-plus-fine strategy, 60,000
+   random subsets and a hill-climbing adversary, the
+   worst excitation (spacing) error is 1.21 percent, the
+   worst marked peak position error 0.6 percent and the
+   worst per-row current rounding deviation 1.19 percent;
+   the first peak sits at the contact offset plus 4.9 V
+   and is never used alone (the spacing cancels the
+   offset, as the bench text now states). The oven heater
+   is a real control: cold, the curve collapses by the
+   vapour factor 0.05 and recording is refused. The
+   recorded voltage is the supply setting itself, one
+   source for slider, needle and row; recording is
+   refused while the voltmeter is over range.
    Exp 36: session rate constants 2.2, 2.6 and 3.0 counts
    per minute in the model rate C / sin^4(theta/2), counts
    accumulated as the rounded model count for the learner's
@@ -35569,22 +35577,82 @@ LAB_BENCH_BUILDERS[40]=buildPolBench;
    voltage V - Vc, so the current peaks repeat every 4.9 V
    and the dips sit between them. The session draws a peak
    current scale I0 and a contact offset Vc, both hidden;
-   the SPACING of the peaks, which is what the learner
-   extracts, is 4.9 V whatever the session drew.
+   the peaks sit at Vc + n times 4.9 V, so the first peak
+   alone is NOT the excitation energy (it would err by
+   4.1 to 12.2 percent over the Vc set); the SPACING of
+   the peaks, which is what the learner extracts, cancels
+   the offset and is 4.9 V whatever the session drew, and
+   the bench states this openly in its extraction text.
+   PERFECTION PASS (2026-12-01): the scene is rebuilt to
+   the high-detail standard (the tube inside its oven
+   housing with a window, vents, screws and a heater coil,
+   a detailed cathode, grid mesh and collector, and an
+   accelerating supply whose knob follows the set voltage),
+   and the oven heater is a real control in the pattern of
+   Experiment 34's gun heater: its state b.heat lives in
+   the bench state and survives repaints, the vapour
+   density factor fhHeatF (1 hot, 0.05 cold) multiplies
+   the model current from the single source fhI, so with
+   the oven cold the panel current collapses to a few
+   percent, the scene shows the cold oven and thin vapour,
+   and recording is refused with bilingual guidance,
+   because peaks cannot be located on a collapsed curve.
+   RE-AUDIT on the final basis (all 9 sessions of I0 in
+   9, 11, 13 uA by Vc in 0.2, 0.4, 0.6 V, perfect readings
+   at the real granularity: voltage the supply setting on
+   its stated 0.1 V grid, current the panel value at
+   0.01 uA): uniform sweeps at 0.5, 0.25, 0.2 and 0.1 V
+   steps to 12 and 15 V, phase-shifted grids at steps up
+   to 1.05 V, partial-scan windows holding two peaks, a
+   mixed survey-plus-fine strategy, 60,000 random subsets
+   of the survey and fine grids and a hill-climbing
+   adversary: the worst extracted spacing error is
+   1.21 percent (a 57 percent subset of the 0.5 V grid,
+   I0 13, Vc 0.4, spacing 4.959 V); the worst single
+   marked peak position error is 0.6 percent; the worst
+   per-row current deviation from the 0.01 uA rounding is
+   1.19 percent, at the smallest currents near 0.4 uA.
+   Sparse sets that cannot mark two peaks honestly keep
+   the extraction locked with guidance, and every session
+   can still complete on the stated survey. Displayed
+   equals stored equals scored: the recorded voltage is
+   the supply setting itself (the slider, the voltmeter
+   needle position and the row all read the one value
+   b.Vset), and the recorded current is fhIDisp, the
+   panel's own rounded value. The bench text no longer
+   claims the voltage is read off the analog voltmeter:
+   on the 15 V range that meter's least count is 0.5 V,
+   so it confirms the setting coarsely, while on the 3 V
+   range (least count 0.1 V) every set step sits exactly
+   on a minor tick. Recording is refused while the set
+   voltage is above the selected voltmeter range, in the
+   pattern of Experiment 34, since a pinned needle is
+   not a reading. Instrument spans: current panel 0 to
+   20 uA against a 13 uA session maximum, voltmeter 15 V
+   range covering the full 0 to 15 V sweep.
    ============================================================ */
 const LAB_FH={E0:4.9,I0set:[9,11,13],VcSet:[0.2,0.4,0.6]};
+/* The oven heater factor, from the single bench source:
+   the vapour density, and with it the whole curve, follows
+   the heater state. Hot the factor is 1 and the model is
+   exactly the shipped one; cold it is 0.05, so the curve
+   collapses and no peak can be located. The panel, the
+   scene and every recorded row all read fhI, so what is
+   displayed is always what is used. */
+function fhHeatF(b){return b.heat===false?0.05:1;}
 function fhI(b,V){
   if(!b.power)return 0;
   const w=V-b.Vc;if(w<=0)return 0;
   const G=w>=3.2?1:w/3.2;
   const M=0.68+0.32*Math.cos(2*Math.PI*w/LAB_FH.E0);
-  return b.I0*G*M;
+  return b.I0*G*M*fhHeatF(b);
 }
 function fhIDisp(b){return Math.round(fhI(b,b.Vset)*100)/100;}
 function fhPanelSVG(b){
   if(!b.power)return b15DarkPanel("COLLECTOR CURRENT",T("شغّل طاقة المنصة لتشغيل عدّاد تيار المجمّع","Switch the bench power on to run the collector current meter"));
   return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة تيار مجمّع رقمية تعرض التيار بالميكروأمبير","A digital collector current panel displaying the current in microamperes")}">
     <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    <circle class="ins-hub" cx="30" cy="26" r="3"/><circle class="ins-hub" cx="330" cy="26" r="3"/><circle class="ins-hub" cx="30" cy="144" r="3"/><circle class="ins-hub" cx="330" cy="144" r="3"/>
     <text class="ins-num-sm" x="180" y="37" text-anchor="middle">COLLECTOR CURRENT</text>
     <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
     <text class="dig-num" x="180" y="95" text-anchor="middle">${fhIDisp(b).toFixed(2)}</text>
@@ -35595,47 +35663,73 @@ function fhPanelSVG(b){
   </svg>`;
 }
 function fhSceneSVG(b){
-  const I=fhI(b,b.Vset),frac=b.power?I/Math.max(1,b.I0):0;
+  const hot=b.heat!==false,I=fhI(b,b.Vset),frac=b.power?I/Math.max(1,b.I0):0;
+  /* Electrons in flight between grid and collector follow the
+     model current from the single source fhI, so a collapsed
+     cold curve shows a nearly empty gap too. */
   let dots="";
   if(b.power&&I>0.3){
     const nd=Math.max(1,Math.round(6*frac));
     for(let i=0;i<nd;i++){
-      const x=150+i*11+(i%2)*3,y=84+((i*29)%15)-7;
+      const x=196+i*8+(i%2)*3,y=88+((i*29)%15)-7;
       dots+=`<circle cx="${x}" cy="${y}" r="2.4" fill="#fbbf24" opacity="${(0.3+0.65*frac).toFixed(2)}"/>`;
     }
   }
+  /* Mercury vapour inside the tube: its density follows the
+     oven heater state, dense and even when hot, a few faint
+     wisps when the oven is cold. */
   let vapour="";
-  for(let i=0;i<7;i++){
-    vapour+=`<circle cx="${118+i*19}" cy="${66+((i*41)%34)}" r="2" fill="#a5f3fc" opacity="${b.power?0.5:0.18}"/>`;
+  const nv=hot?11:3;
+  for(let i=0;i<nv;i++){
+    vapour+=`<circle cx="${112+i*(hot?13:52)}" cy="${66+((i*41)%34)}" r="2" fill="#a5f3fc" opacity="${hot?0.5:0.14}"/>`;
   }
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("أنبوبة فرانك هيرتز: كاثود ساخن وشبكة تسريع ولوح مجمّع داخل أنبوبة زجاجية فيها بخار زئبق، ومصدر جهد تسريع موصل بها","A Franck-Hertz tube: a hot cathode, an accelerating grid and a collector plate inside a glass tube holding mercury vapour, with an accelerating voltage supply connected")}">
+  let vents="";
+  for(let k=0;k<5;k++)vents+=`<line x1="${92+k*10}" y1="40" x2="${92+k*10}" y2="47" stroke="var(--muted)" stroke-width="2" opacity="0.7"/>`;
+  let mesh="";
+  for(let gx=0;gx<5;gx++)mesh+=`<line x1="${182+gx*4}" y1="58" x2="${182+gx*4}" y2="110" stroke="var(--ink)" stroke-width="0.9"/>`;
+  for(let gy=0;gy<4;gy++)mesh+=`<line x1="179" y1="${64+gy*13}" x2="201" y2="${64+gy*13}" stroke="var(--ink)" stroke-width="0.9"/>`;
+  const knobAng=(-120+240*Math.min(15,Math.max(0,b.Vset))/15).toFixed(1);
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("أنبوبة فرانك هيرتز داخل فرنها: كاثود بفتيلة وشبكة تسريع منسوجة ولوح مجمّع داخل أنبوبة زجاجية فيها بخار زئبق تُرى من نافذة الفرن، وملف سخّان تحت الأنبوبة، ومصدر جهد تسريع بمقبض يتبع الجهد المضبوط","The Franck-Hertz tube inside its oven: a cathode with a filament, a woven accelerating grid and a collector plate inside a glass tube holding mercury vapour, seen through the oven window, with a heater coil under the tube and an accelerating supply whose knob follows the set voltage")}">
    <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
    <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
-   <text class="ins-num" x="180" y="20" text-anchor="middle">${T("بخار الزئبق، نموذج مبسّط وآمن","Mercury vapour, a safe stylized model")}</text>
-   <rect x="96" y="46" width="168" height="76" rx="16" class="ins-glass"/>
+   <text class="ins-num" x="180" y="18" text-anchor="middle">${T("بخار الزئبق، نموذج مبسّط وآمن","Mercury vapour, a safe stylized model")}</text>
+   <rect class="b13-body" x="66" y="28" width="212" height="128" rx="10"/>
+   <rect class="b13-shade" x="66" y="28" width="212" height="15" rx="10"/>
+   ${b14Screw(76,37)}${b14Screw(268,37)}${b14Screw(76,147)}${b14Screw(268,147)}
+   ${vents}
+   <circle cx="252" cy="52" r="4.5" fill="${hot?"#f59e0b":"#3a4a52"}" stroke="var(--ink)" stroke-width="1" opacity="${hot?1:0.6}"/>
+   <text class="ins-num-sm" x="228" y="56" text-anchor="middle" style="font-weight:700;fill:${hot?"#b45309":"var(--red)"}">${hot?T("الفرن ساخن","oven hot"):T("الفرن بارد","oven cold")}</text>
+   <rect x="84" y="60" width="176" height="62" rx="14" fill="var(--surface2)" stroke="var(--line)" stroke-width="1"/>
+   <rect x="88" y="64" width="168" height="54" rx="12" class="ins-glass"/>
    ${vapour}
-   <rect x="110" y="58" width="7" height="52" fill="#f97316" opacity="${b.power?0.85:0.25}" stroke="var(--ink)" stroke-width="1"/>
-   <path d="M106 104 q4 -6 8 0 q4 6 8 0" fill="none" stroke="#f97316" stroke-width="1.6" opacity="${b.power?0.9:0.25}"/>
-   <text class="ins-num-sm" x="113" y="138" text-anchor="middle">${T("الكاثود","cathode")}</text>
-   <g stroke="var(--ink)" stroke-width="1" opacity="0.75">
-     <line x1="168" y1="56" x2="168" y2="112"/><line x1="174" y1="56" x2="174" y2="112"/><line x1="180" y1="56" x2="180" y2="112"/>
-     <line x1="164" y1="66" x2="184" y2="66"/><line x1="164" y1="84" x2="184" y2="84"/><line x1="164" y1="102" x2="184" y2="102"/>
-   </g>
-   <text class="ins-num-sm" x="174" y="138" text-anchor="middle">${T("شبكة التسريع","accelerating grid")}</text>
-   <rect x="238" y="58" width="7" height="52" fill="var(--muted)" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num-sm" x="242" y="138" text-anchor="middle">${T("المجمّع","collector")}</text>
+   <path d="M 96 72 A 60 20 0 0 1 150 66" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.20" stroke-linecap="round"/>
+   <rect x="102" y="72" width="10" height="30" rx="2" class="ins-metal"/>
+   <path d="M 104 96 l 2 -5 l 2 10 l 2 -10 l 1 5" fill="none" stroke="${b.power?"#f59e0b":"var(--muted)"}" stroke-width="1.7" stroke-linecap="round" opacity="${b.power?1:0.5}"/>
+   ${b.power?`<circle cx="107" cy="87" r="8" fill="#f59e0b" opacity="0.20"/>`:""}
+   <text class="ins-num-sm" x="107" y="136" text-anchor="middle">${T("الكاثود","cathode")}</text>
+   <g opacity="0.8">${mesh}</g>
+   <text class="ins-num-sm" x="190" y="136" text-anchor="middle">${T("شبكة التسريع","accelerating grid")}</text>
+   <rect x="238" y="70" width="8" height="34" fill="var(--muted)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="240" y="74" width="2.5" height="26" fill="#ffffff" opacity="0.3"/>
+   <text class="ins-num-sm" x="242" y="136" text-anchor="middle">${T("المجمّع","collector")}</text>
    ${dots}
-   <line x1="113" y1="122" x2="113" y2="166" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="242" y1="122" x2="242" y2="166" stroke="var(--ink)" stroke-width="2"/>
-   <rect class="ins-metal" x="168" y="160" width="10" height="14"/>
-   <rect class="b13-body" x="272" y="140" width="76" height="52" rx="7"/>
-   <rect class="b13-shade" x="272" y="140" width="76" height="13" rx="7"/>
-   ${b14Screw(281,149)}${b14Screw(339,149)}
-   <text class="ins-num-sm" x="310" y="172" text-anchor="middle">${T("مصدر جهد التسريع","accelerating supply")}</text>
-   <text class="ins-num-sm" x="310" y="186" text-anchor="middle" dir="ltr">0 - 15 V</text>
-   <polyline points="113,166 272,166" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
-   <polyline points="242,166 310,166 310,140" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
-   <text class="ins-num-sm" x="180" y="158" text-anchor="middle">${T("أنبوبة فرانك هيرتز","Franck-Hertz tube")}</text>
+   <path d="M 118 128 q 6 -6 12 0 q 6 6 12 0 q 6 -6 12 0 q 6 6 12 0 q 6 -6 12 0 q 6 6 12 0 q 6 -6 12 0 q 6 6 12 0" fill="none" stroke="${hot?"#f97316":"var(--muted)"}" stroke-width="2.2" stroke-linecap="round" opacity="${hot?0.95:0.4}"/>
+   <text class="ins-num-sm" x="172" y="146" text-anchor="middle">${T("ملف سخّان الفرن","oven heater coil")}</text>
+   ${hot?"":`<text class="ins-num-sm" x="172" y="84" text-anchor="middle" style="font-weight:700;fill:var(--red)">${T("بخار رقيق جدًا: المنحنى منهار","Vapour too thin: the curve has collapsed")}</text>`}
+   <line x1="107" y1="122" x2="107" y2="172" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="242" y1="122" x2="242" y2="172" stroke="var(--ink)" stroke-width="2"/>
+   <rect class="ins-metal" x="168" y="166" width="10" height="12"/>
+   <rect class="b13-body" x="282" y="140" width="72" height="52" rx="7"/>
+   <rect class="b13-shade" x="282" y="140" width="72" height="13" rx="7"/>
+   ${b14Screw(290,148)}${b14Screw(346,148)}
+   <circle cx="318" cy="163" r="8" class="ins-metal"/>
+   <g transform="rotate(${knobAng} 318 163)"><line x1="318" y1="162" x2="318" y2="156" stroke="var(--red)" stroke-width="2" stroke-linecap="round"/></g>
+   <circle cx="318" cy="163" r="2.2" class="ins-hub"/>
+   <text class="ins-num-sm" x="318" y="182" text-anchor="middle">${T("مصدر التسريع","accelerating supply")}</text>
+   <text class="ins-num-sm" x="318" y="191" text-anchor="middle" dir="ltr">0 - 15 V</text>
+   <polyline points="107,172 282,172" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+   <polyline points="242,172 318,172 318,140" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+   <text class="ins-num-sm" x="172" y="168" text-anchor="middle">${T("أنبوبة فرانك هيرتز في فرنها","Franck-Hertz tube in its oven")}</text>
   </svg>`;
 }
 /* Peak marking from the learner's own rows, exactly as audited:
@@ -35707,6 +35801,7 @@ function fhPlotSVG(rows,peaks){
 function buildFhBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.heat==null)b.heat=true; /* benches created before the oven heater switch default to heater on */
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -35714,9 +35809,10 @@ function buildFhBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("أنبوبة بخار زئبق على نموذج مبسّط وآمن. ارفع جهد التسريع بخطوات دقيقة معلنة قدرها 0.1 فولت، قارئًا الجهد على الفولتميتر ذي المدى، وسجّل تيار المجمّع من عدّاده الحساس عند كل خطوة. امسح من صفر إلى 15 فولت بخطوات 0.5 فولت، ثم أضف نقاطًا أدق بخطوات 0.1 فولت حول كل قمة وكل هبوط، حتى تجمع 14 نقطة على الأقل تشمل قمّتين.","A mercury vapour tube on a safe stylized model. Raise the accelerating voltage in fine stated steps of 0.1 V, reading the voltage on the ranged voltmeter, and record the collector current from its sensitive meter at each step. Sweep from 0 to 15 V in 0.5 V steps, then add finer points at 0.1 V steps around each peak and each dip, until you hold at least 14 points spanning two peaks.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("أنبوبة بخار زئبق في فرنها على نموذج مبسّط وآمن. كثافة البخار، ومعها المنحنى كله، تتبع سخّان الفرن: أبقِ السخّان يعمل، فبالفرن البارد ينهار التيار إلى بضعة بالمئة ولا يمكن تحديد القمم فيُرفض التسجيل. الجهد المسجل هو ضبط مصدر التسريع نفسه بخطواته المعلنة 0.1 فولت، والفولتميتر ذو المدى يؤكده بإبرته. امسح من صفر إلى 15 فولت بخطوات 0.5 فولت، ثم أضف نقاطًا أدق بخطوات 0.1 فولت حول كل قمة وكل هبوط، حتى تجمع 14 نقطة على الأقل تشمل قمّتين.","A mercury vapour tube in its oven on a safe stylized model. The vapour density, and with it the whole curve, follows the oven heater: keep the heater on, because with the oven cold the current collapses to a few percent, peaks cannot be located and recording is refused. The recorded voltage is the accelerating supply setting itself, in its stated steps of 0.1 V, and the ranged voltmeter confirms it with its needle. Sweep from 0 to 15 V in 0.5 V steps, then add finer points at 0.1 V steps around each peak and each dip, until you hold at least 14 points spanning two peaks.")}</p>
    <div class="lab-matrow" style="align-items:center">
      <span id="fhPwr"></span>
+     <span id="fhHeat"></span>
      <button type="button" class="lab-chip" id="fhRg3"></button>
      <button type="button" class="lab-chip" id="fhRg15"></button>
    </div>
@@ -35726,7 +35822,7 @@ function buildFhBench(session){
      <div id="fhPanel"></div>
    </div>
    <p class="small b15-ovl" id="fhOvl" style="display:none">${T("تحذير زيادة الحمل: الجهد المضبوط فوق مدى الفولتميتر المختار، فالإبرة مثبتة عند نهاية التدريج. بدّل إلى مدى أكبر.","Overload warning: the set voltage is above the selected voltmeter range, so the needle is pinned at full scale. Switch to a higher range.")}</p>
-   <label class="fldlbl" for="fhCtl" style="margin-top:10px">${T("منظم جهد التسريع بخطوات 0.1 فولت (اقرأ الجهد على الفولتميتر)","Accelerating voltage control in 0.1 V steps (read the voltage on the voltmeter)")}</label>
+   <label class="fldlbl" for="fhCtl" style="margin-top:10px">${T("منظم جهد التسريع بخطوات معلنة 0.1 فولت (الجهد المسجل هو هذا الضبط نفسه، ويؤكده الفولتميتر)","Accelerating voltage control in stated steps of 0.1 V (the recorded voltage is this setting itself, confirmed on the voltmeter)")}</label>
    <input type="range" id="fhCtl" min="0" max="15" step="0.1" value="${b.Vset}">
    <button class="btn amber block" id="fhRec" style="margin-top:10px;min-height:52px">${T("تسجيل هذه النقطة (الجهد والتيار على العدّاد)","Record this point (the voltage and the current on the meter)")}</button>
    <p class="small lab-hint" id="fhHint"></p>
@@ -35741,6 +35837,10 @@ function buildFhBench(session){
     const pn=q("#fhPanel");if(pn)pn.innerHTML=fhPanelSVG(b);
     const pw=q("#fhPwr");if(pw)pw.innerHTML=b15PwrHTML("fhPwrBtn",b.power);
     const pb=q("#fhPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
+    const ht=q("#fhHeat");
+    if(ht)ht.innerHTML=`<button type="button" class="b15-pwr${b.heat?" on":""}" id="fhHeatBtn" aria-pressed="${b.heat}"><span class="b15-track"><span class="b15-knob"></span></span><span>${b.heat?T("سخّان الفرن: يعمل","Oven heater: ON"):T("سخّان الفرن: مطفأ","Oven heater: OFF")}</span></button>`;
+    const hb=q("#fhHeatBtn");
+    if(hb)hb.onclick=()=>{b.heat=!b.heat;paint();};
     const r3=q("#fhRg3"),r15=q("#fhRg15");
     if(r3){r3.textContent=T("مدى الفولتميتر 3 V","Voltmeter range 3 V");r3.classList.toggle("on",b.range===3);}
     if(r15){r15.textContent=T("مدى الفولتميتر 15 V","Voltmeter range 15 V");r15.classList.toggle("on",b.range===15);}
@@ -35753,6 +35853,8 @@ function buildFhBench(session){
   q("#fhCtl").addEventListener("input",e=>{b.Vset=+e.target.value;paint();});
   q("#fhRec").onclick=()=>{
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا تيار ولا قراءة ولا تسجيل.","The power is off: switch it on first; with no power there is no current, no reading and no recording.");return;}
+    if(!b.heat){hint.textContent=T("سخّان الفرن مطفأ: بخار الزئبق رقيق جدًا فانهار منحنى التيار إلى بضعة بالمئة من ارتفاعه، ولا يمكن تحديد أي قمة على منحنى منهار. شغّل سخّان الفرن أولًا ودَع البخار يثخن.","The oven heater is off: the mercury vapour is far too thin, so the current curve has collapsed to a few percent of its height, and no peak can be located on a collapsed curve. Switch the oven heater on first and let the vapour thicken.");return;}
+    if(b.Vset>b.range){hint.textContent=T("الفولتميتر فوق مداه المختار والإبرة مثبتة عند نهاية التدريج، والإبرة المثبتة ليست قراءة. بدّل إلى مدى أكبر أولًا.","The voltmeter is above its selected range and the needle is pinned at full scale, and a pinned needle is not a reading. Switch to a higher range first.");return;}
     const row={V:b.Vset,I:fhIDisp(b)};
     const ix=session.rows.findIndex(r=>Math.abs(r.V-row.V)<1e-9);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
@@ -36202,11 +36304,14 @@ function paintBoData(session){
 /* ---------- Batch 16 descriptors ---------- */
 Object.assign(LAB_DEFS,{
   /* Experiment 35: THE FRANCK-HERTZ EXPERIMENT. A mercury
-     vapour tube on a safe stylized model. The learner raises
-     the accelerating voltage in fine stated steps of 0.1 V,
-     read on the kit voltmeter with its range switch, and
-     records the collector current on the sensitive digital
-     panel at each step, at least 14 points spanning two
+     vapour tube in its oven on a safe stylized model. The
+     learner raises the accelerating voltage in fine stated
+     steps of 0.1 V (the recorded voltage is the supply
+     setting itself, confirmed on the kit voltmeter with
+     its range switch), keeps the oven heater on (cold, the
+     curve collapses and recording is refused), and records
+     the collector current on the sensitive digital panel
+     at each step, at least 14 points spanning two
      excitation peaks. The bench plots their I against V
      curve, marks the peak positions from their own data, and
      the extraction takes the mean spacing between successive
@@ -36216,36 +36321,36 @@ Object.assign(LAB_DEFS,{
     n:35,kind:"bench",
     formula:"e\\,\\Delta V = E_{\\mathrm{exc}}",
     init(session){
-      session.bench={I0:LAB_FH.I0set[ri(0,LAB_FH.I0set.length-1)],Vc:LAB_FH.VcSet[ri(0,LAB_FH.VcSet.length-1)],power:false,Vset:0,range:15,tab:"t"};
+      session.bench={I0:LAB_FH.I0set[ri(0,LAB_FH.I0set.length-1)],Vc:LAB_FH.VcSet[ri(0,LAB_FH.VcSet.length-1)],power:false,heat:true,Vset:0,range:15,tab:"t"};
     },
     instructions:{
       ar:{
         aim:"قياس طاقة إثارة ذرة الزئبق من تباعد قمم التيار في منحنى فرانك هيرتز الذي ترسمه بنفسك.",
         idea:"تتسارع الإلكترونات في بخار الزئبق فتصطدم بالذرات مرنًا وتحتفظ بطاقتها، حتى تبلغ طاقتها طاقة إثارة الذرة بالضبط: عندها يصير التصادم غير مرن، فتسلّم الإلكترونات طاقتها دفعة واحدة لإثارة الذرات ويهبط التيار فجأة: هذا هو معنى الهبوط. وحين يزيد الجهد أكثر تستعيد الإلكترونات طاقتها وتبلغ طاقة الإثارة مرة ثانية فيتكرر الهبوط، ولهذا يثبت تباعد القمم عند جهد الإثارة نفسه مهما تكرر.",
         steps:[
-          "شغّل طاقة المنصة واختر مدى الفولتميتر 15 فولت: مدى 3 فولت سيُثبّت الإبرة عند نهاية التدريج فوق 3 فولت مع تحذير زيادة الحمل.",
-          "ابدأ من صفر فولت. ارفع جهد التسريع بالمنظم بخطوات 0.5 فولت، قارئًا الجهد على الفولتميتر، واضغط «تسجيل هذه النقطة» عند كل خطوة لتسجيل الجهد وتيار المجمّع الذي يعرضه العدّاد.",
+          "شغّل طاقة المنصة وسخّان الفرن معًا واختر مدى الفولتميتر 15 فولت: مدى 3 فولت سيُثبّت الإبرة عند نهاية التدريج فوق 3 فولت مع تحذير زيادة الحمل، والتسجيل مرفوض والفولتميتر فوق مداه.",
+          "ابدأ من صفر فولت. ارفع جهد التسريع بالمنظم بخطوات 0.5 فولت، فالجهد المسجل هو ضبط المنظم نفسه بخطواته المعلنة 0.1 فولت ويؤكده الفولتميتر، واضغط «تسجيل هذه النقطة» عند كل خطوة لتسجيل الجهد وتيار المجمّع الذي يعرضه العدّاد.",
           "حين يقترب التيار من قمة ثم يهبط، عُد حول القمة والهبوط وأضف نقاطًا أدق بخطوات 0.1 فولت حتى تُرسم القمة والهبوط بوضوح من نقاطك.",
           "واصل المسح حتى 15 فولت بالطريقة نفسها: خطوات 0.5 فولت، وخطوات 0.1 فولت حول القمة الثانية وهبوطها.",
           "اجمع 14 نقطة على الأقل تشمل قمّتين وهبوطًا حقيقيًا بينهما، من غير فجوات واسعة في نقاطك.",
           "افتح تبويب الرسم والاستخراج: تُعلّم المنصة مواضع القمم من بياناتك نفسها وتحسب متوسط التباعد بينها. اقرأ طاقة إثارتك ونسبة خطئها ثم اضغط زر إنهاء التجربة."
         ],
-        extract:"ترسم المنصة تيارك مقابل الجهد وتُعلّم قمم التيار من قراءاتك أنت، بلا أي قيمة جاهزة. متوسط التباعد بين القمم المتتالية بالفولت هو طاقة الإثارة بالإلكترون فولت، لأن إلكترونًا واحدًا يعبر فرق جهد قدره فولت واحد فيكسب إلكترون فولت واحدًا. تقارن المنصة نتيجتك بالقيمة المقبولة لطاقة إثارة الزئبق 4.9 إلكترون فولت وتُظهر نسبة الخطأ.",
-        watch:"أخطاء شائعة: المسح بخطوات واسعة فوق القمة فيضيع موضعها بين نقطتين متباعدتين، فالصواب خطوات 0.1 فولت حول كل قمة. وترك فجوة واسعة بلا نقاط بين القمم: المنصة لا تُعلّم قمة لا تحيط بها نقاط قريبة من الجانبين. وقراءة الفولتميتر على مدى تجاوزته الإبرة: الإبرة المثبتة مع تحذير زيادة الحمل ليست قراءة، بدّل المدى."
+        extract:"ترسم المنصة تيارك مقابل الجهد وتُعلّم قمم التيار من قراءاتك أنت، بلا أي قيمة جاهزة. متوسط التباعد بين القمم المتتالية بالفولت هو طاقة الإثارة بالإلكترون فولت، لأن إلكترونًا واحدًا يعبر فرق جهد قدره فولت واحد فيكسب إلكترون فولت واحدًا. ولاحظ أن القمة الأولى وحدها ليست طاقة الإثارة: القمم تجلس عند جهد تلامس صغير مضافًا إلى مضاعفات جهد الإثارة، فيزيح جهد التلامس كل القمم معًا بالمقدار نفسه، ولهذا يلغيه التباعد بين قمتين ولا يلغيه موضع قمة واحدة. تقارن المنصة نتيجتك بالقيمة المقبولة لطاقة إثارة الزئبق 4.9 إلكترون فولت وتُظهر نسبة الخطأ.",
+        watch:"أخطاء شائعة: إطفاء سخّان الفرن أو تركه مطفأ: البخار يرقّ فينهار المنحنى كله إلى بضعة بالمئة ويُرفض التسجيل حتى يعمل السخّان. والمسح بخطوات واسعة فوق القمة فيضيع موضعها بين نقطتين متباعدتين، فالصواب خطوات 0.1 فولت حول كل قمة. وترك فجوة واسعة بلا نقاط بين القمم: المنصة لا تُعلّم قمة لا تحيط بها نقاط قريبة من الجانبين. والتسجيل والفولتميتر على مدى تجاوزته الإبرة: الإبرة المثبتة مع تحذير زيادة الحمل ليست قراءة، بدّل المدى."
       },
       en:{
         aim:"To measure the excitation energy of the mercury atom from the spacing of the current peaks in a Franck-Hertz curve you plot yourself.",
         idea:"Electrons accelerate through mercury vapour and collide elastically with the atoms, keeping their energy, until their energy exactly reaches the excitation energy of the atom: the collision then turns inelastic, the electrons hand over their energy in one lump to excite the atoms, and the current suddenly dips: that is what a dip means. As the voltage rises further the electrons regain their energy and reach the excitation energy a second time, so the dip repeats, which is why the peak spacing stays fixed at the excitation voltage itself however often it repeats.",
         steps:[
-          "Switch the bench power on and choose the 15 V voltmeter range: the 3 V range will pin the needle at full scale above 3 V with the overload warning.",
-          "Start at zero volts. Raise the accelerating voltage with the control in 0.5 V steps, reading the voltage on the voltmeter, and press Record this point at each step to store the voltage and the collector current the meter shows.",
+          "Switch the bench power and the oven heater on together and choose the 15 V voltmeter range: the 3 V range will pin the needle at full scale above 3 V with the overload warning, and recording is refused while the voltmeter is over range.",
+          "Start at zero volts. Raise the accelerating voltage with the control in 0.5 V steps, where the recorded voltage is the control setting itself in its stated 0.1 V steps, confirmed on the voltmeter, and press Record this point at each step to store the voltage and the collector current the meter shows.",
           "When the current nears a peak and then dips, go back around the peak and the dip and add finer points at 0.1 V steps until the peak and the dip are clearly drawn by your points.",
           "Continue the sweep to 15 V in the same way: 0.5 V steps, with 0.1 V steps around the second peak and its dip.",
           "Collect at least 14 points spanning two peaks with a real dip between them, with no wide gaps in your points.",
           "Open the graph and extraction tab: the bench marks the peak positions from your own data and computes the mean spacing between them. Read your excitation energy and its percentage error, then press the finish button."
         ],
-        extract:"The bench plots your current against voltage and marks the current peaks from your own readings, with no ready-made values. The mean spacing between successive peaks, in volts, is the excitation energy in electron volts, because one electron crossing a potential difference of one volt gains one electron volt. The bench compares your result with the accepted mercury excitation energy of 4.9 eV and shows the percentage error.",
-        watch:"Common mistakes: sweeping over a peak in wide steps so its position is lost between two distant points, when the right move is 0.1 V steps around each peak. Leaving a wide gap with no points between the peaks: the bench cannot mark a peak that has no close points on both sides. And reading the voltmeter on a range the needle has over-run: a pinned needle with the overload warning is not a reading, so switch the range."
+        extract:"The bench plots your current against voltage and marks the current peaks from your own readings, with no ready-made values. The mean spacing between successive peaks, in volts, is the excitation energy in electron volts, because one electron crossing a potential difference of one volt gains one electron volt. Note that the first peak alone is not the excitation energy: the peaks sit at a small contact voltage added to multiples of the excitation voltage, so the contact voltage shifts every peak together by the same amount, which is why the spacing between two peaks cancels it and the position of one peak does not. The bench compares your result with the accepted mercury excitation energy of 4.9 eV and shows the percentage error.",
+        watch:"Common mistakes: switching the oven heater off or leaving it off: the vapour thins, the whole curve collapses to a few percent and recording is refused until the heater runs. Sweeping over a peak in wide steps so its position is lost between two distant points, when the right move is 0.1 V steps around each peak. Leaving a wide gap with no points between the peaks: the bench cannot mark a peak that has no close points on both sides. And recording with the voltmeter on a range the needle has over-run: a pinned needle with the overload warning is not a reading, so switch the range."
       }
     }
   },
