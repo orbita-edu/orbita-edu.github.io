@@ -17384,7 +17384,7 @@ const LAB_INSTRUMENTS={
      thimble edge uncovers exactly the sleeve reading of the true value,
      and the thimble division on the datum line is its hundredths part.
      The sheet sits between the anvil and the spindle tip. */
-  micrometer(v){
+  micrometer(v,opts){
     const xs=132,px=17,dy=104;
     const exposed=Math.floor(v*2)/2,edge=xs+exposed*px,cur=Math.round((v-exposed)*100),tip=36+v*px;
     let sl="",th="";
@@ -17398,6 +17398,27 @@ const LAB_INSTRUMENTS={
       const d=((cur+o)%50+50)%50,y=dy+o*6.2,len=d%5===0?22:14;
       th+=`<line class="ins-tick" x1="${(edge+3).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(edge+3+len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
       if(d%5===0)th+=`<text class="ins-num-sm" x="${(edge+29).toFixed(1)}" y="${(y+3.5).toFixed(1)}">${d}</text>`;
+    }
+    /* Optional spindle lock (opts.lock is a boolean): a small lever on a
+       bracket under the sleeve, just before the thimble edge. Engaged,
+       the lever flips up against the thimble in red and a red wash bands
+       the thimble edge; released, it flips down away in teal. Callers
+       that pass no opts get the plain instrument, byte for byte. */
+    let lockSvg="";
+    if(opts&&opts.lock!==undefined){
+      const locked=!!opts.lock,lx=(edge-13).toFixed(1),ly=130;
+      const col=locked?"var(--red)":"var(--teal)";
+      lockSvg=`<rect class="ins-metal" x="${(edge-17).toFixed(1)}" y="116" width="8" height="15"/>
+    ${locked?`<rect x="${edge.toFixed(1)}" y="66" width="9" height="76" fill="var(--red)" opacity=".30"/>`:""}
+    <g id="microLock" role="button" aria-label="${T("قفل مغزل الميكرومتر: المس الذراع لتحرير القفل أو إقفاله","Micrometer spindle lock: tap the lever to release or engage the lock")}" style="cursor:pointer">
+     <circle cx="${lx}" cy="${ly}" r="18" fill="#ffffff" opacity="0"/>
+     <g transform="translate(${lx} ${ly}) rotate(${locked?55:-125})">
+      <rect x="-3.4" y="-19" width="6.8" height="21" rx="3.4" fill="${col}" stroke="var(--ink)" stroke-width=".8"/>
+      <circle cx="0" cy="-19" r="4.8" fill="${col}" stroke="var(--ink)" stroke-width=".8"/>
+     </g>
+     <circle cx="${lx}" cy="${ly}" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+     <circle cx="${lx}" cy="${ly}" r="1.7" fill="var(--ink)"/>
+    </g>`;
     }
     return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("ميكرومتر يقيس سماكة صفيحة معدنية","A micrometer measuring the thickness of a metal sheet")}">
     <path class="ins-frame" d="M27 118 L27 164 Q27 188 51 188 L210 188"/>
@@ -17419,6 +17440,7 @@ const LAB_INSTRUMENTS={
     <line class="pp-knurl" x1="342" y1="94" x2="342" y2="114"/>
     <line class="pp-knurl" x1="346" y1="94" x2="346" y2="114"/>
     <line class="pp-knurl" x1="350" y1="94" x2="350" y2="114"/>
+    ${lockSvg}
     <text class="ins-lc" x="180" y="208" text-anchor="middle">LC = 0.01 mm</text>
   </svg>`;
   },
@@ -17661,12 +17683,12 @@ const LAB_DEFS={
     instructions:{
       ar:{
         works:"العين البشرية تقارن وتخمّن، لكنها لا تقيس: لا تستطيع العين أن تخبرك أن طول قضيب يساوي ٩٣ مم بالضبط، ولا أن كتلة جسم تساوي ٢٤٠ جم. لهذا اخترع الإنسان أدوات القياس، فكل أداة تحوّل الكمية الفيزيائية إلى موضع على تدريج مدرّج، ومهمتك أنت أن تقرأ هذا الموضع قراءة صحيحة. ولكل أداة أصغر تدريج (Least Count)، وهو أصغر قيمة تستطيع الأداة تمييزها، وقراءتك لا يمكن أن تكون أدق من أداتك أبدًا. في هذه الأكاديمية سبع محطات، في كل محطة أداة وجسم بقيمة حقيقية مخفية عنك، تقرؤها بعينك وتسجّلها، ولا تُكشف القيم الحقيقية ونسبة خطأك إلا في المراجعة النهائية بعد إتمام المحطات السبع كلها.",
-        moves:"المسطرة: ضع الطرف الأيسر للجسم عند صفر المسطرة تمامًا واقرأ التدريج عند طرفه الأيمن، وعينك عمودية على نقطة القراءة. الفرجار: اقرأ أولًا عدد الملليمترات الكاملة على التدريج الرئيسي قبل صفر الورنية مباشرة، ثم ابحث عن خط الورنية الوحيد الذي يطابق خطًا من خطوط التدريج الرئيسي تمامًا، واضرب رقمه في ٠٫٠٥ مم وأضف الناتج. الميكرومتر: اقرأ الملليمترات الكاملة على الكمّ أعلى الخط، وإن ظهرت علامة النصف ملليمتر أسفل الخط فأضف ٠٫٥ مم، ثم اقرأ رقم تدريج الجلبة الدوارة الذي يقابل الخط واضربه في ٠٫٠١ مم، واجمع القراءات الثلاث. الميزان القرصي: انتظر ثبات الإبرة واقرأ التدريج الذي تقف عنده وأنت على مستوى عينك مع القرص. الترمومتر: اقرأ التدريج عند قمة عمود السائل الأحمر بالضبط. الأسطوانة المدرجة: ضع عينك في مستوى سطح الماء تمامًا واقرأ أسفل المنحنى الهلالي، وحجم الحجر يساوي قراءة ما بعد الغمر ناقص قراءة ما قبل الغمر. ساعة الإيقاف: هي في يدك أنت، شغّلها لحظة إفلات الكرة وأوقفها لحظة عبورها البوابة البعيدة، وزمن رد فعلك جزء حقيقي من قياسك.",
+        moves:"المسطرة: ضع الطرف الأيسر للجسم عند صفر المسطرة تمامًا واقرأ التدريج عند طرفه الأيمن، وعينك عمودية على نقطة القراءة. الفرجار: اقرأ أولًا عدد الملليمترات الكاملة على التدريج الرئيسي قبل صفر الورنية مباشرة، ثم ابحث عن خط الورنية الوحيد الذي يطابق خطًا من خطوط التدريج الرئيسي تمامًا، واضرب رقمه في ٠٫٠٥ مم وأضف الناتج. الميكرومتر: اقرأ الملليمترات الكاملة على الكمّ أعلى الخط، وإن ظهرت علامة النصف ملليمتر أسفل الخط فأضف ٠٫٥ مم، ثم اقرأ رقم تدريج الجلبة الدوارة الذي يقابل الخط واضربه في ٠٫٠١ مم، واجمع القراءات الثلاث. وتبدأ محطة الميكرومتر وقفل مغزله مقفل: المس ذراع القفل الصغيرة على هيكل الميكرومتر لتحرير المغزل قبل القياس، والمسها مرة أخرى لقفل المغزل عند فتحته الحالية. الميزان القرصي: انتظر ثبات الإبرة واقرأ التدريج الذي تقف عنده وأنت على مستوى عينك مع القرص. الترمومتر: اقرأ التدريج عند قمة عمود السائل الأحمر بالضبط. الأسطوانة المدرجة: ضع عينك في مستوى سطح الماء تمامًا واقرأ أسفل المنحنى الهلالي، وحجم الحجر يساوي قراءة ما بعد الغمر ناقص قراءة ما قبل الغمر. ساعة الإيقاف: هي في يدك أنت، شغّلها لحظة إفلات الكرة وأوقفها لحظة عبورها البوابة البعيدة، وزمن رد فعلك جزء حقيقي من قياسك.",
         steps:[
           "اعمل في المحطات بالترتيب من ١ إلى ٧، وتستطيع التنقل بينها في أي وقت بالشرائح المرقمة أعلى المنصة.",
           "المحطة ١: اقرأ طول القضيب المعدني على المسطرة المدرجة بالملليمتر، واكتب قراءتك في خانة القراءة ثم اضغط زر التسجيل.",
           "المحطة ٢: اقرأ طول القطعة الصغيرة بالفرجار: ملليمترات التدريج الرئيسي قبل صفر الورنية، ثم رقم خط الورنية المطابق مضروبًا في ٠٫٠٥ مم، واجمعهما وسجّل الناتج بالملليمتر.",
-          "المحطة ٣: اقرأ سماكة الصفيحة بالميكرومتر: ملليمترات الكمّ، وعلامة النصف ملليمتر إن ظهرت، ثم تدريج الجلبة مضروبًا في ٠٫٠١ مم، واجمع الثلاثة وسجّل الناتج.",
+          "المحطة ٣: يبدأ الميكرومتر وقفل مغزله مقفل، فالمس ذراع القفل الصغيرة على هيكله لتحريره أولًا. ثم اقرأ سماكة الصفيحة بالميكرومتر: ملليمترات الكمّ، وعلامة النصف ملليمتر إن ظهرت، ثم تدريج الجلبة مضروبًا في ٠٫٠١ مم، واجمع الثلاثة وسجّل الناتج.",
           "المحطة ٤: اقرأ موضع إبرة الميزان القرصي وسجّل كتلة الجسم بالجرام.",
           "المحطة ٥: اقرأ قمة عمود السائل في الترمومتر وسجّل حرارة السائل بالدرجة المئوية.",
           "المحطة ٦: اقرأ مستوى الماء في الأسطوانة قبل غمر الحجر وبعده عند أسفل المنحنى الهلالي، واحسب الفرق بنفسك وسجّله، فهو حجم الحجر بالملليلتر.",
@@ -17675,12 +17697,12 @@ const LAB_DEFS={
         ]},
       en:{
         works:"The human eye compares and guesses, but it does not measure: your eye cannot tell you that a bar is exactly 93 mm long, or that an object has a mass of exactly 240 g. That is why human beings invented measuring instruments. Every instrument turns a physical quantity into a position on a graduated scale, and your job is to read that position correctly. Every instrument also has a least count, the smallest value it can distinguish, and your reading can never be more precise than your instrument. This academy has seven stations. At each station there is one instrument and one object with a true value hidden from you; you read it by eye and record it, and the true values and your percentage errors are revealed only in the final review, after all seven stations are recorded.",
-        moves:"The ruler: place the left end of the object exactly at the ruler's zero and read the graduation at its right end, with your eye perpendicular to the reading point. The vernier caliper: first read the whole millimetres on the main scale just before the vernier zero, then find the one vernier line that coincides exactly with a main scale line, multiply its number by 0.05 mm and add it. The micrometer: read the whole millimetres on the sleeve above the datum line; if the half-millimetre mark below the line is exposed, add 0.5 mm; then read the thimble division that meets the datum line, multiply it by 0.01 mm, and add all three parts. The dial balance: wait for the needle to settle and read the graduation it points to, with your eye level with the dial. The thermometer: read the graduation exactly at the top of the red liquid column. The graduated cylinder: put your eye exactly at the level of the water surface and read the bottom of the meniscus; the stone's volume is the after-immersion reading minus the before-immersion reading. The stopwatch: it is in your own hands, start it at the instant the ball is released and stop it at the instant it crosses the far gate; your reaction time is a genuine part of your measurement.",
+        moves:"The ruler: place the left end of the object exactly at the ruler's zero and read the graduation at its right end, with your eye perpendicular to the reading point. The vernier caliper: first read the whole millimetres on the main scale just before the vernier zero, then find the one vernier line that coincides exactly with a main scale line, multiply its number by 0.05 mm and add it. The micrometer: read the whole millimetres on the sleeve above the datum line; if the half-millimetre mark below the line is exposed, add 0.5 mm; then read the thimble division that meets the datum line, multiply it by 0.01 mm, and add all three parts. The micrometer station starts with its spindle lock engaged: tap the small lock lever on the micrometer frame to release the spindle before you measure, and tap it again to lock the spindle at its current opening. The dial balance: wait for the needle to settle and read the graduation it points to, with your eye level with the dial. The thermometer: read the graduation exactly at the top of the red liquid column. The graduated cylinder: put your eye exactly at the level of the water surface and read the bottom of the meniscus; the stone's volume is the after-immersion reading minus the before-immersion reading. The stopwatch: it is in your own hands, start it at the instant the ball is released and stop it at the instant it crosses the far gate; your reaction time is a genuine part of your measurement.",
         steps:[
           "Work through the stations in order, from 1 to 7; you can move between them at any time with the numbered chips above the bench.",
           "Station 1: read the length of the metal bar on the graduated ruler in millimetres, type your reading in the reading box, then press the Record button.",
           "Station 2: read the length of the small block with the caliper: the main scale millimetres before the vernier zero, plus the number of the coinciding vernier line multiplied by 0.05 mm. Add them and record the total in millimetres.",
-          "Station 3: read the thickness of the sheet with the micrometer: the sleeve millimetres, the half-millimetre mark if it is exposed, and the thimble division multiplied by 0.01 mm. Add the three parts and record the total.",
+          "Station 3: the micrometer starts with its spindle lock engaged, so tap the small lock lever on its frame to release it first. Then read the thickness of the sheet with the micrometer: the sleeve millimetres, the half-millimetre mark if it is exposed, and the thimble division multiplied by 0.01 mm. Add the three parts and record the total.",
           "Station 4: read where the needle of the dial balance points and record the mass of the object in grams.",
           "Station 5: read the top of the liquid column in the thermometer and record the temperature of the liquid in degrees Celsius.",
           "Station 6: read the water level in the cylinder before and after the stone is immersed, at the bottom of the meniscus, work out the difference yourself and record it: that is the volume of the stone in millilitres.",
@@ -17762,16 +17784,17 @@ const LAB_DEFS={
     formula:"\\ln\\,(T - T_a) = \\ln\\,(T_0 - T_a) - k\\,t",
     model:{timeScale:8},
     init(session){
-      session.bench={vessel:"bare",Tamb:ri(20,26),T0:ri(78,90),dispT:0};
+      session.bench={vessel:"bare",Tamb:ri(20,26),T0:ri(78,90),dispT:0,immersed:false};
       session.bench.dispT=session.bench.T0;
     },
     instructions:{
       ar:{
         works:"حين يترك سائل ساخن في وسط أبرد منه، يفقد الحرارة إلى الوسط المحيط بمعدل يتناسب مع الفرق بين حرارته وحرارة الوسط، وهذا هو قانون نيوتن للتبريد. نتيجة ذلك أن الفرق بين حرارة السائل وحرارة الوسط يتناقص أسيًا مع الزمن: ينخفض بسرعة في البداية، ثم يبطؤ انخفاضه كلما اقترب السائل من حرارة الوسط. وإذا أخذت اللوغاريتم الطبيعي لهذا الفرق، أي ln(T ناقص Ta)، ورسمته مقابل الزمن، تحول المنحنى الأسي إلى خط مستقيم ميله يساوي سالب ثابت التبريد k. اللوغاريتم إذن هو ما يحوّل الانحناء إلى استقامة يمكن قياس ميلها. وثابت k ليس واحدًا لكل الأوعية: الوعاء المعدني المكشوف يبرد أسرع من المعزول، والمعزول أسرع من مزدوج الجدران، ولكل نوع ثابت تبريد خاص به يظل مخفيًا عنك حتى لوحة الاستخراج. مهمتك أن تقيس بنفسك: تشغّل التجربة، وتقرأ حرارة السائل على الترمومتر في لحظات تختارها أنت، وتسجّل كل قراءة مع زمن ساعة الإيقاف، ثم تستخرج k من ميل خطك أنت.",
-        moves:"زمن هذه المنصة مضغوط بمقياس معلن أعلى المنصة: كل ثانية حقيقية تمر عليك تساوي ٨ ثوانٍ من زمن التجربة، وساعة الإيقاف المعروضة على المنصة تعرض زمن التجربة لا الزمن الحقيقي، وزمن التبريد في النموذج هو زمن الساعة نفسه. اختر نوع الوعاء من الشرائح أعلى المنصة قبل بدء التشغيل، فتغيير النوع بعد ذلك يبدأ تجربة جديدة ويمسح الصفوف المسجلة. زر بدء التشغيل يشغّل ساعة الإيقاف ويبدأ التبريد معًا، وإيقاف الساعة من زرها أو من زر الإيقاف المؤقت يعلّق الاثنين معًا. الترمومتر أصغر تدريج فيه درجة واحدة، فاقرأ قمة عمود السائل الأحمر على مستوى عينك واكتب قراءتك في خانة الحرارة، ثم اضغط زر تسجيل الصف فيُقترن زمن الساعة في تلك اللحظة تلقائيًا بقراءتك.",
+        moves:"زمن هذه المنصة مضغوط بمقياس معلن أعلى المنصة: كل ثانية حقيقية تمر عليك تساوي ٨ ثوانٍ من زمن التجربة، وساعة الإيقاف المعروضة على المنصة تعرض زمن التجربة لا الزمن الحقيقي، وزمن التبريد في النموذج هو زمن الساعة نفسه. اختر نوع الوعاء من الشرائح أعلى المنصة قبل بدء التشغيل، فتغيير النوع بعد ذلك يبدأ تجربة جديدة ويمسح الصفوف المسجلة. زر بدء التشغيل يشغّل ساعة الإيقاف ويبدأ التبريد معًا، وإيقاف الساعة من زرها أو من زر الإيقاف المؤقت يعلّق الاثنين معًا. الترمومتر أصغر تدريج فيه درجة واحدة، فاقرأ قمة عمود السائل الأحمر على مستوى عينك واكتب قراءتك في خانة الحرارة، ثم اضغط زر تسجيل الصف فيُقترن زمن الساعة في تلك اللحظة تلقائيًا بقراءتك. ويبدأ الترمومتر خارج السائل واقفًا في حامله بجانب الوعاء ويقرأ حرارة الوسط: المس الترمومتر لإنزاله في السائل عبر الغطاء قبل أي قراءة، والمسه مرة أخرى لرفعه إلى حامله، وما دام خارج السائل يعرض حرارة الوسط ويُرفض تسجيل أي صف.",
         steps:[
           "اختر نوع الوعاء من الشرائح أعلى المنصة، ولاحظ حرارة الوسط المعلنة Ta وحرارة السائل الابتدائية T0 ومقياس الزمن المعلن.",
           "اضغط زر بدء التشغيل لبدء التبريد وتشغيل ساعة الإيقاف التي تعرض زمن التجربة.",
+          "المس الترمومتر الواقف في حامله بجانب الوعاء لإنزاله في السائل عبر الغطاء: ما دام خارج السائل فهو يقرأ حرارة الوسط، ولا يمكن تسجيل أي صف حتى تغمره.",
           "راقب عمود الترمومتر وهو ينخفض، وفي لحظة تختارها اقرأ حرارة السائل على الترمومتر واكتبها في خانة قراءة الحرارة.",
           "اضغط زر تسجيل الصف: يضيف الصف زمن الساعة الحالي وقراءتك للحرارة وقيمة ln(T ناقص Ta) المحسوبة من قراءتك أنت.",
           "كرر القراءة والتسجيل في لحظات متباعدة حتى تحصل على ٦ صفوف على الأقل، ووزّعها على مدى واسع من الحرارة، من قرب البداية حتى ينخفض فرق الحرارة كثيرًا، فتوزيع النقاط على مدى واسع هو ما يجعل الميل المستخرج دقيقًا.",
@@ -17780,10 +17803,11 @@ const LAB_DEFS={
         ]},
       en:{
         works:"When a hot liquid is left in cooler surroundings, it loses heat to those surroundings at a rate proportional to the difference between its temperature and the ambient temperature. That is Newton's law of cooling. As a result, the difference between the liquid temperature and the ambient temperature decays exponentially with time: it falls quickly at first, then more slowly as the liquid approaches the ambient temperature. If you take the natural logarithm of that difference, ln(T minus Ta), and plot it against time, the exponential curve becomes a straight line whose slope equals minus the cooling constant k. The logarithm is what straightens the curve so its slope can be measured. The constant k is not the same for every vessel: a bare metal vessel cools faster than an insulated one, and an insulated one faster than a double-walled one, and each type has its own cooling constant, hidden from you until the extraction panel. Your job is to measure it yourself: start the run, read the liquid temperature on the thermometer at moments you choose, record each reading together with the stopwatch time, then extract k from the slope of your own line.",
-        moves:"Time on this bench is compressed by a scale stated above the bench: one real second that passes for you equals 8 experiment seconds, the stopwatch shown on the bench displays experiment time rather than real time, and the cooling model's clock is that same stopwatch time. Choose the vessel type from the chips above the bench before starting the run; changing the type afterwards starts a new run and clears the recorded rows. The Start the run button starts the stopwatch and the cooling together, and stopping the watch, from its own button or from the Pause button, holds both together. The thermometer has a least count of one degree, so read the top of the red liquid column at eye level, type your reading into the temperature box, then press Record row: the stopwatch time at that instant is paired with your reading automatically.",
+        moves:"Time on this bench is compressed by a scale stated above the bench: one real second that passes for you equals 8 experiment seconds, the stopwatch shown on the bench displays experiment time rather than real time, and the cooling model's clock is that same stopwatch time. Choose the vessel type from the chips above the bench before starting the run; changing the type afterwards starts a new run and clears the recorded rows. The Start the run button starts the stopwatch and the cooling together, and stopping the watch, from its own button or from the Pause button, holds both together. The thermometer has a least count of one degree, so read the top of the red liquid column at eye level, type your reading into the temperature box, then press Record row: the stopwatch time at that instant is paired with your reading automatically. The thermometer starts out of the liquid, resting in its stand beside the vessel and reading the ambient temperature: tap the thermometer to lower it into the liquid through the lid before any reading, and tap it again to lift it back into its stand; while it is out, its display shows the ambient temperature and recording a row is refused.",
         steps:[
           "Choose the vessel type from the chips above the bench, and note the stated ambient temperature Ta, the initial liquid temperature T0, and the stated time scale.",
           "Press Start the run to begin the cooling and start the stopwatch, which displays experiment time.",
+          "Tap the thermometer standing in its stand beside the vessel to lower it into the liquid through the lid: while it is out of the liquid it reads the ambient temperature, and no row can be recorded until it is immersed.",
           "Watch the thermometer column fall, and at a moment you choose, read the liquid temperature on the thermometer and type it into the temperature reading box.",
           "Press Record row: the row adds the current stopwatch time, your temperature reading, and the value of ln(T minus Ta) computed from your own reading.",
           "Repeat the reading and recording at well separated moments until you have at least 6 rows, spread over a wide temperature range, from near the start until the temperature difference has fallen a long way, because spreading the points over a wide range is what makes the extracted slope accurate.",
@@ -17806,15 +17830,16 @@ const LAB_DEFS={
     formula:"Q = P\\,t = m\\,c\\,\\Delta T",
     model:{power:24},
     init(session){
-      session.bench={mat:"aluminium",tSec:120,heated:false,heating:false,T1:0,T2:null,tUsed:0,dispT:0,xMat:null};
+      session.bench={mat:"aluminium",tSec:120,heated:false,heating:false,T1:0,T2:null,tUsed:0,dispT:0,xMat:null,powerOn:false};
       newCalSample(session);
     },
     instructions:{
       ar:{
         works:"حين يعمل سخان كهربائي قدرته P لمدة t ثانية فإنه يسلّم طاقة حرارية Q = P × t. في هذه التجربة تذهب هذه الطاقة إلى عينة معدن كتلتها m فترتفع حرارتها بمقدار ΔT، وكمية الطاقة اللازمة لذلك هي Q = m × c × ΔT، حيث c هي الحرارة النوعية للمعدن: الطاقة اللازمة لرفع كيلوجرام واحد منه بمقدار درجة واحدة. المعادن تختلف في قيم c اختلافًا واضحًا، فالألومنيوم يحتاج طاقة أكبر بكثير من النحاس لتحقيق الارتفاع نفسه، ولهذا تستطيع من قياس c أن تميّز المعدن. أنت هنا من يقيس: تقرأ الكتلة على الميزان، وتتحكم في زمن التسخين، وتقرأ الحرارة الابتدائية والنهائية على الترمومتر، ومن قراءاتك وحدها يُحسب c لكل صف، ثم تقارن متوسطه بالقيمة المقبولة في لوحة الاستخراج.",
-        moves:"اختر معدن العينة من الشرائح أعلى المنصة، فتظهر عينة جديدة من هذا المعدن على الميزان بكتلة عشوائية جديدة، ويعرض الترمومتر حرارة ماء الكالوريمتر الابتدائية. الميزان أصغر تدريج فيه ٥ جم والترمومتر أصغر تدريج فيه درجة واحدة، فاقرأ كل أداة على مستوى عينك واكتب قراءتك في خاناتها. حرّك منزلق زمن التسخين لتختار الزمن، ثم اضغط زر تشغيل السخان وراقب عمود الترمومتر وهو يصعد حتى يستقر عند الحرارة النهائية. زر عينة جديدة يلغي المحاولة الحالية ويأتي بعينة أخرى بكتلة وحرارة ابتدائية جديدتين.",
+        moves:"اختر معدن العينة من الشرائح أعلى المنصة، فتظهر عينة جديدة من هذا المعدن على الميزان بكتلة عشوائية جديدة، ويعرض الترمومتر حرارة ماء الكالوريمتر الابتدائية. مصدر الطاقة الذي يغذي السخان يبدأ مطفأ: لمبته مطفأة، ومنزلق زمن التسخين معطّل، وحرارة الماء ثابتة عند قيمتها الابتدائية، ويُرفض تسجيل أي صف. شغّله بلمس مفتاحه المتأرجح على واجهة المصدر فتضيء لمبته ويعمل المنزلق وزر السخان، ولمسه مرة أخرى يطفئه فيتوقف التسخين وتثبت حرارة الماء حيث هي ويتوقف التسجيل من جديد. الميزان أصغر تدريج فيه ٥ جم والترمومتر أصغر تدريج فيه درجة واحدة، فاقرأ كل أداة على مستوى عينك واكتب قراءتك في خاناتها. حرّك منزلق زمن التسخين لتختار الزمن، ثم اضغط زر تشغيل السخان وراقب عمود الترمومتر وهو يصعد حتى يستقر عند الحرارة النهائية. زر عينة جديدة يلغي المحاولة الحالية ويأتي بعينة أخرى بكتلة وحرارة ابتدائية جديدتين.",
         steps:[
           "اختر معدن العينة من الشرائح أعلى المنصة.",
+          "شغّل مصدر الطاقة بلمس مفتاحه المتأرجح على واجهة المصدر، وتأكد أن لمبته أضاءت.",
           "اقرأ كتلة العينة على الميزان القرصي واكتبها في خانة الكتلة بالجرام.",
           "اقرأ حرارة ماء الكالوريمتر الابتدائية على الترمومتر واكتبها في خانة الحرارة الابتدائية.",
           "اختر زمن التسخين بالمنزلق، وتذكّر أن الطاقة المسلمة Q تساوي قدرة السخان الثابتة مضروبة في الزمن الذي اخترته.",
@@ -17825,9 +17850,10 @@ const LAB_DEFS={
         ]},
       en:{
         works:"When an electric heater of power P runs for t seconds it delivers thermal energy Q = P × t. In this experiment that energy goes into a metal sample of mass m and raises its temperature by ΔT, and the energy needed for that is Q = m × c × ΔT, where c is the specific heat of the metal: the energy needed to raise one kilogram of it by one degree. Metals differ clearly in their c values: aluminium needs far more energy than copper for the same rise, which is why measuring c can identify a metal. Here you are the one who measures: you read the mass on the balance, you control the heating time, you read the initial and final temperatures on the thermometer, and c for every row is computed from your readings alone, then compared with the accepted value in the extraction panel.",
-        moves:"Choose the sample metal from the chips above the bench: a fresh sample of that metal appears on the balance with a new random mass, and the thermometer shows the initial temperature of the calorimeter water. The balance has a least count of 5 g and the thermometer a least count of 1 degree, so read each instrument at eye level and type your reading into its box. Move the heating time slider to choose the time, then press Switch on the heater and watch the thermometer column climb until it settles at the final temperature. The New sample button discards the current run and brings another sample with a new mass and initial temperature.",
+        moves:"Choose the sample metal from the chips above the bench: a fresh sample of that metal appears on the balance with a new random mass, and the thermometer shows the initial temperature of the calorimeter water. The power supply feeding the heater starts switched off: its lamp is dark, the heating time slider is disabled, the water temperature stays at its initial value, and recording a row is refused. Switch it on by tapping the rocker switch on the front of the supply: its lamp lights and the slider and the heater button work; tapping the switch again turns it off, heating stops, the water temperature holds where it is, and recording is refused again. The balance has a least count of 5 g and the thermometer a least count of 1 degree, so read each instrument at eye level and type your reading into its box. Move the heating time slider to choose the time, then press Switch on the heater and watch the thermometer column climb until it settles at the final temperature. The New sample button discards the current run and brings another sample with a new mass and initial temperature.",
         steps:[
           "Choose the sample metal from the chips above the bench.",
+          "Switch the power supply on by tapping the rocker switch on its front, and check that its lamp has lit.",
           "Read the mass of the sample on the dial balance and type it into the mass box, in grams.",
           "Read the initial temperature of the calorimeter water on the thermometer and type it into the initial temperature box.",
           "Choose the heating time with the slider, and remember that the energy delivered, Q, equals the fixed heater power multiplied by the time you chose.",
@@ -17881,15 +17907,16 @@ const LAB_DEFS={
     formula:"Q = k\\,A\\,\\frac{T_1 - T_2}{L} = \\dot{m}\\,c_w\\,\\Delta T_w",
     model:{cw:4186},
     init(session){
-      session.bench={mat:"copper",xMat:null,vol:0,collecting:false};
+      session.bench={mat:"copper",xMat:null,vol:0,collecting:false,valveOpen:false};
       newSearleState(session);
     },
     instructions:{
       ar:{
         works:"في جهاز سيرل لقياس التوصيل الحراري يصل قضيب معدني بين صندوق بخار ساخن وطرف يبرَّد بماء جارٍ. عند الوصول إلى الحالة المستقرة تستقر درجات الحرارة على القضيب فلا تتغير أي قراءة مع الزمن، وتسري الحرارة عبر القضيب بمعدل ثابت واحد. قانون فورييه يعطي معدل الحرارة الموصلة عبر القضيب: Q يساوي معامل التوصيل k في مساحة المقطع A في فرق الحرارة بين نقطتين على القضيب (T1 ناقص T2)، مقسومًا على المسافة L بين النقطتين. وهذه الحرارة نفسها هي التي يمتصها ماء التبريد الجاري عند الطرف البارد، فمعدلها يساوي أيضًا معدل تدفق كتلة الماء مضروبًا في حرارته النوعية cw في ارتفاع حرارته ΔTw. ولأن الجانبين يقيسان معدل الحرارة نفسه، يجب أن يتفقا تمامًا، ومن مساواتهما تستخرج معامل التوصيل k لمعدن القضيب، وهو ثابت يظل مخفيًا عنك حتى لوحة الاستخراج.",
-        moves:"المنصة في الحالة المستقرة من لحظة فتحها، فقراءات كل الترمومترات ثابتة لا تتغير. ترمومتران على القضيب يعرضان T1 عند النقطة القريبة من صندوق البخار وT2 عند النقطة البعيدة عنه، وترمومتران آخران يعرضان حرارة ماء التبريد عند دخوله وخروجه، وارتفاع حرارة الماء هو الفرق بين قراءتيك لهما وتحسبه وتكتبه أنت بنفسك. ومعدل تدفق الماء تقيسه بجمع الماء: افتح الصنبور فيبدأ الماء يملأ الأسطوانة المدرجة بمعدل ثابت، وشغّل ساعة الإيقاف بيدك في اللحظة نفسها تقريبًا، وبعد زمن تختاره أغلق الصنبور وأوقف الساعة، ثم اقرأ الحجم المجموع عند أسفل المنحنى الهلالي واكتب الحجم والزمن اللذين قرأتهما. المعطيات المعلنة على المنصة: طول القضيب L بين نقطتي الترمومترين، وقطر القضيب الذي تحسب منه مساحة المقطع A، والحرارة النوعية للماء cw وتساوي 4186 جول/(كجم·K).",
+        moves:"صمام البخار ذو العجلة أعلى صندوق البخار يبدأ مغلقًا: ما دام مغلقًا لا يصل بخار إلى القضيب، فتقرأ كل الترمومترات حرارة الوسط المحيط، وتبقى أسطوانة الجمع فارغة، ويُرفض تسجيل أي صف، فالمس عجلة الصمام لفتحه قبل أي قياس. وحين يكون الصمام مفتوحًا تصل المنصة إلى الحالة المستقرة فتثبت قراءات كل الترمومترات ولا تتغير، ولمس العجلة مرة أخرى يغلق الصمام فتعود المنصة إلى حالتها الباردة. ترمومتران على القضيب يعرضان T1 عند النقطة القريبة من صندوق البخار وT2 عند النقطة البعيدة عنه، وترمومتران آخران يعرضان حرارة ماء التبريد عند دخوله وخروجه، وارتفاع حرارة الماء هو الفرق بين قراءتيك لهما وتحسبه وتكتبه أنت بنفسك. ومعدل تدفق الماء تقيسه بجمع الماء: افتح الصنبور فيبدأ الماء يملأ الأسطوانة المدرجة بمعدل ثابت، وشغّل ساعة الإيقاف بيدك في اللحظة نفسها تقريبًا، وبعد زمن تختاره أغلق الصنبور وأوقف الساعة، ثم اقرأ الحجم المجموع عند أسفل المنحنى الهلالي واكتب الحجم والزمن اللذين قرأتهما. المعطيات المعلنة على المنصة: طول القضيب L بين نقطتي الترمومترين، وقطر القضيب الذي تحسب منه مساحة المقطع A، والحرارة النوعية للماء cw وتساوي 4186 جول/(كجم·K).",
         steps:[
           "اختر معدن القضيب من الشرائح أعلى المنصة، ولاحظ المعطيات المعلنة: الطول L بين نقطتي القياس، وقطر القضيب ومساحة مقطعه A، والحرارة النوعية للماء cw.",
+          "افتح صمام البخار بلمس عجلته أعلى صندوق البخار، وتأكد أن قراءات الترمومترات استقرت عند قيم الحالة المستقرة وأن البخار يتصاعد من الصندوق.",
           "اقرأ حرارة النقطة الساخنة T1 وحرارة النقطة الباردة T2 على ترمومتري القضيب واكتبهما في خانتيهما.",
           "اقرأ حرارة ماء التبريد عند الدخول وعند الخروج على الترمومترين، واحسب ارتفاع حرارة الماء ΔTw بنفسك واكتبه في خانة الارتفاع.",
           "اضغط زر فتح الصنبور لبدء جمع الماء في الأسطوانة المدرجة، وشغّل ساعة الإيقاف بيدك في اللحظة نفسها تقريبًا.",
@@ -17899,9 +17926,10 @@ const LAB_DEFS={
         ]},
       en:{
         works:"In Searle's apparatus for measuring thermal conductivity, a metal bar joins a steam chest to an end cooled by running water. Once the steady state is reached, the temperatures along the bar settle and no reading changes with time, and heat flows through the bar at one constant rate. Fourier's law gives the rate of heat conducted through the bar: Q equals the conductivity k times the cross-sectional area A times the temperature difference between two points on the bar (T1 minus T2), divided by the distance L between the points. That same heat is what the cooling water carries away at the cold end, so its rate also equals the mass flow rate of the water times its specific heat cw times its temperature rise ΔTw. Because both sides measure the same heat rate, they must agree exactly, and equating them lets you extract the conductivity k of the bar metal, a constant that stays hidden from you until the extraction panel.",
-        moves:"The bench is already in the steady state from the moment it opens, so every thermometer reading is constant. Two thermometers on the bar show T1 at the point near the steam chest and T2 at the point further from it, and two more thermometers show the cooling water temperature at its inlet and its outlet; the water temperature rise is the difference between your two readings, which you work out and enter yourself. You measure the water flow rate by collecting water: open the tap and the water starts filling the graduated cylinder at a steady rate, start the stopwatch with your own hand at about the same instant, and after a time of your choosing close the tap and stop the watch, then read the collected volume at the bottom of the meniscus and type the volume and the time you read. The data stated on the bench: the bar length L between the two thermometer points, the bar diameter from which the cross-section A follows, and the specific heat of water cw, equal to 4186 J/(kg K).",
+        moves:"The steam valve, a wheel on top of the steam chest, starts closed: while it is closed no steam reaches the bar, every thermometer reads the ambient temperature, the collecting cylinder stays empty, and recording any row is refused, so tap the valve wheel to open it before you measure. With the valve open the bench reaches the steady state and every thermometer reading stays constant; tapping the wheel again closes the valve and the bench returns to its cold state. Two thermometers on the bar show T1 at the point near the steam chest and T2 at the point further from it, and two more thermometers show the cooling water temperature at its inlet and its outlet; the water temperature rise is the difference between your two readings, which you work out and enter yourself. You measure the water flow rate by collecting water: open the tap and the water starts filling the graduated cylinder at a steady rate, start the stopwatch with your own hand at about the same instant, and after a time of your choosing close the tap and stop the watch, then read the collected volume at the bottom of the meniscus and type the volume and the time you read. The data stated on the bench: the bar length L between the two thermometer points, the bar diameter from which the cross-section A follows, and the specific heat of water cw, equal to 4186 J/(kg K).",
         steps:[
           "Choose the bar metal from the chips above the bench, and note the stated data: the length L between the measuring points, the bar diameter and its cross-section A, and the specific heat of water cw.",
+          "Open the steam valve by tapping its wheel on top of the steam chest, and check that the thermometer readings have settled at their steady state values and steam is drifting from the chest.",
           "Read the hot point temperature T1 and the cold point temperature T2 on the two bar thermometers and type them into their boxes.",
           "Read the cooling water temperature at the inlet and at the outlet on their thermometers, work out the water temperature rise ΔTw yourself, and type it into the rise box.",
           "Press Open the tap to start collecting water in the graduated cylinder, and start the stopwatch with your own hand at about the same instant.",
@@ -17925,7 +17953,7 @@ const LAB_DEFS={
     formula:"\\Delta L = \\alpha\\,L_0\\,\\Delta T",
     model:{L0:1.000},
     init(session){
-      session.bench={mat:"aluminium",gMat:null,rise:40,heated:false,heating:false,T0:ri(18,24),T2:null,dL:null,dispL:0};
+      session.bench={mat:"aluminium",gMat:null,rise:40,heated:false,heating:false,T0:ri(18,24),T2:null,dL:null,dispL:0,valveOpen:false};
     },
     instructions:{
       ar:{
@@ -17933,6 +17961,7 @@ const LAB_DEFS={
         moves:"المقياس القرصي في نهاية القضيب: مكبسه يلامس الطرف الحر للقضيب، فكلما تمدد القضيب دفع المكبس. الإبرة الكبيرة تدور دورة كاملة كلما تحرك المكبس ١ مم واحد، والقرص مقسم إلى ١٠٠ قسم متساوٍ، فكل قسم يساوي 0.01 مم. القرص الصغير داخل القرص الكبير يعدّ الدورات الكاملة للإبرة، أي الملليمترات الكاملة. القراءة الكلية إذن تساوي الملليمترات الكاملة على القرص الصغير زائد عدد أقسام الإبرة الكبيرة مضروبًا في 0.01 مم: فإذا كان القرص الصغير عند ١ والإبرة الكبيرة عند القسم ٨٤ فالاستطالة 1.84 مم. حرارة القضيب الابتدائية T0 معلنة أعلى المنصة ويعرضها الترمومتر قبل التسخين، وبعد التسخين يعرض الترمومتر الحرارة النهائية، وارتفاع الحرارة ΔT هو الفرق بين قراءتك النهائية وبين T0.",
         steps:[
           "اختر معدن القضيب من الشرائح أعلى المنصة، ولاحظ الحرارة الابتدائية المعلنة T0 وطول القضيب L0 = 1.000 م.",
+          "افتح صمام البخار بلمس عجلته على مدخل البخار أعلى غلاف البخار، وتأكد أن العجلة دارت ربع دورة: من دون بخار يبقى القضيب باردًا والمقياس عند الصفر، ولا يمكن تسجيل أي صف.",
           "اختر ارتفاع الحرارة المستهدف بمنزلق التسخين.",
           "اضغط زر تسخين القضيب وانتظر حتى يستقر الترمومتر عند الحرارة النهائية وتستقر إبرة المقياس القرصي.",
           "اقرأ الحرارة النهائية على الترمومتر واكتبها في خانة الحرارة النهائية.",
@@ -17946,6 +17975,7 @@ const LAB_DEFS={
         moves:"The dial gauge sits at the end of the rod: its plunger touches the free end of the rod, so as the rod expands it pushes the plunger in. The large needle makes one full revolution for every 1 mm of plunger travel, and the dial is divided into 100 equal divisions, so each division is 0.01 mm. The small dial inside the large one counts the needle's whole revolutions, that is the whole millimetres. The total reading is therefore the whole millimetres on the small dial plus the large needle's divisions multiplied by 0.01 mm: if the small dial stands at 1 and the large needle at division 84, the expansion is 1.84 mm. The rod's initial temperature T0 is stated above the bench and the thermometer shows it before heating; after heating the thermometer shows the final temperature, and the rise ΔT is your final reading minus T0.",
         steps:[
           "Choose the rod metal from the chips above the bench, and note the stated initial temperature T0 and the rod length L0 = 1.000 m.",
+          "Open the steam valve by tapping its wheel on the steam inlet above the steam jacket, and check that the wheel has turned a quarter turn: without steam the rod stays cold, the gauge stays at zero, and no row can be recorded.",
           "Choose the target temperature rise with the heating slider.",
           "Press Heat the rod and wait until the thermometer settles at the final temperature and the dial gauge needle comes to rest.",
           "Read the final temperature on the thermometer and type it into the final temperature box.",
@@ -17973,6 +18003,9 @@ function startBenchLab(exp){
     session.stations=def.stations.map(sd=>{
       const st={def:sd,trueV:sd.gen(),reading:null,ballT0:null,ballDone:false};
       if(sd.genExtra)st.extra=sd.genExtra();
+      /* The micrometer station's spindle lock starts engaged; the state
+         lives on the station object and survives repaints. */
+      if(sd.key==="micrometer")st.locked=true;
       return st;
     });
   }
@@ -18243,26 +18276,48 @@ function renderStationChips(session){
 function renderStation(session){
   const body=document.getElementById("stBody");if(!body)return;
   const i=session.curStation,st=session.stations[i],d=st.def;
+  if(d.key==="micrometer"&&st.locked===undefined)st.locked=true;
   session.swOn=(d.key==="stopwatch");
   session.ballTick=null;
   let scene="";
   if(d.key==="stopwatch")scene=stationTrackSVG();
   else if(d.key==="cylinders")scene=LAB_INSTRUMENTS.cylinders(st.extra.v1,st.extra.v1+st.trueV);
+  else if(d.key==="micrometer")scene=LAB_INSTRUMENTS.micrometer(st.trueV,{lock:!!st.locked});
   else scene=LAB_INSTRUMENTS[d.key](st.trueV);
   body.innerHTML=`
    <div class="lab-sthead"><b>${T("المحطة ","Station ")}${AR(i+1)}: ${LANG==="en"?d.nameEn:d.nameAr}</b>
      <span class="tag">${LANG==="en"?d.instEn:d.instAr}</span>
-     <span class="tag" dir="ltr">LC = ${d.lc} ${d.unit}</span></div>
+     <span class="tag" dir="ltr">LC = ${d.lc} ${d.unit}</span>${d.key==="micrometer"?`<span class="tag" id="stLockTag">${st.locked?T("القفل: مقفل","Lock: engaged"):T("القفل: محرَّر","Lock: released")}</span>`:""}</div>
    <div class="lab-scene" dir="ltr">${scene}</div>
    ${d.key==="cylinders"?`<p class="small" style="margin-top:8px">${T("سجّل حجم الحجر: قراءة ما بعد الغمر ناقص قراءة ما قبل الغمر.","Record the volume of the stone: the after-immersion reading minus the before-immersion reading.")}</p>`:""}
    ${d.key==="stopwatch"?`<button class="btn primary block" id="stRelease" style="margin-top:10px">${T("إفلات الكرة","Release the ball")}</button><div id="stSwMount"></div>`:""}
    <div class="lab-read-row">
-     <input class="lab-read-input" id="stInput" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="${T("قراءتك","Your reading")}" value="${st.reading!=null?st.reading:""}">
+     <input class="lab-read-input" id="stInput" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="${T("قراءتك","Your reading")}" value="${st.reading!=null?st.reading:""}"${d.key==="micrometer"&&st.locked?" disabled":""}>
      <span class="lab-unit">${LANG==="en"?d.unit:d.unitAr}</span>
      <button class="btn amber" id="stRecord">${T("تسجيل القراءة","Record")}</button>
    </div>
    <p class="small lab-hint" id="stHint"></p>`;
   const hint=body.querySelector("#stHint");
+  if(d.key==="micrometer"){
+    /* Spindle lock lever: tapping it flips the lock state on the station
+       object, repaints only the instrument scene (the typed reading and
+       the rest of the station stay untouched), and enables or freezes
+       the reading input. The displayed reading never changes with the
+       lock: it is the station's true value, exactly as audited. */
+    const paintMicro=()=>{
+      const sc=body.querySelector(".lab-scene");if(!sc)return;
+      sc.innerHTML=LAB_INSTRUMENTS.micrometer(st.trueV,{lock:!!st.locked});
+      const lk=sc.querySelector("#microLock");
+      if(lk)lk.onclick=()=>{
+        st.locked=!st.locked;
+        const inp=body.querySelector("#stInput");if(inp)inp.disabled=st.locked;
+        const tag=body.querySelector("#stLockTag");if(tag)tag.textContent=st.locked?T("القفل: مقفل","Lock: engaged"):T("القفل: محرَّر","Lock: released");
+        paintMicro();
+        hint.textContent=st.locked?T("أُقفل المغزل: تجمّدت الطارة عند فتحتها الحالية، والقراءة المعروضة بقيت كما هي.","Spindle locked: the thimble is frozen at its current opening, and the displayed reading stays as it was."):T("حُرّر القفل: المغزل حر الآن، اقرأ السماكة على الميكرومتر ثم سجّل قراءتك.","Lock released: the spindle is free now. Read the thickness on the micrometer, then record your reading.");
+      };
+    };
+    paintMicro();
+  }
   if(d.key==="stopwatch"){
     const mount=body.querySelector("#stSwMount");
     if(session.sw)mount.appendChild(session.sw.el);
@@ -18278,6 +18333,7 @@ function renderStation(session){
     if(st.ballDone)ball.setAttribute("transform","translate(316 105)");
   }
   body.querySelector("#stRecord").onclick=()=>{
+    if(d.key==="micrometer"&&st.locked){hint.textContent=T("قفل المغزل مقفل: حرّر القفل أولًا بلمس ذراع القفل الصغيرة على هيكل الميكرومتر، فالمغزل مقفل ولا يمكن القياس أو التسجيل وهو مقفل.","The spindle lock is engaged: release the lock first by tapping the small lock lever on the micrometer frame, because the spindle is locked and no measurement or recording is possible while it is locked.");return;}
     const v=parseReading(body.querySelector("#stInput").value);
     if(isNaN(v)){hint.textContent=T("اكتب قراءتك كرقم أولًا.","Type your reading as a number first.");return;}
     st.reading=v;
@@ -18346,7 +18402,18 @@ function newCalSample(session){
    the scene; this scene only presents the apparatus. Water warmth,
    steam, the coil glow and the supply lamp all follow the bench
    state (dispT, heating, heated), repainted with the thermometer
-   during the heating animation. */
+   during the heating animation.
+   TOUCHES SWEEP: the power supply carries a real rocker switch on
+   its front. The supply starts OFF (bench state powerOn): the lamp
+   is dark whatever the run state, the coil never glows, and the
+   bench refuses recording and disables the heating time slider.
+   Tapping the switch flips the rocker and lights the lamp (red at
+   standby, yellow while heating, green when heated, exactly the
+   audited lamp states once power is on); tapping it again switches
+   off and heating pauses with the temperature held. The switch
+   state lives in session.bench.powerOn and survives repaints; the
+   heating model, the generator and the 15 degree record gate are
+   unchanged. */
 const CAL_SAMP_TINT={aluminium:["#dde1e6","#969ea6"],copper:["#e0a061","#9c5a24"],iron:["#aeb4ba","#5f666d"],brass:["#e8cb6a","#a87f1f"]};
 function calSceneSVG(session){
   const b=session.bench;
@@ -18365,8 +18432,18 @@ function calSceneSVG(session){
     }).join("");
   }
   const stirDy=b.heating?(Math.sin(ph*2.4)*1.6).toFixed(1):0;
-  const lamp=b.heating?`<circle cx="258" cy="210" r="12" fill="#f5c542" opacity=".35"/><circle cx="258" cy="210" r="7" fill="#f5c542" stroke="#8a5f06" stroke-width="1.2"/>`:(b.heated?`<circle cx="258" cy="210" r="7" fill="#7fb069" stroke="#3d5a2e" stroke-width="1.2"/>`:`<circle cx="258" cy="210" r="7" fill="#5d6b78" stroke="var(--ink)" stroke-width="1.2"/>`);
-  const coil=b.heating?`<path d="M136 114 L152 120 L136 126 L152 132 L136 138" fill="none" stroke="#e8762c" stroke-width="7" stroke-linecap="round" opacity=".28"/><path d="M136 114 L152 120 L136 126 L152 132 L136 138" fill="none" stroke="#e8762c" stroke-width="3" stroke-linecap="round"/>`:`<path d="M136 114 L152 120 L136 126 L152 132 L136 138" fill="none" stroke="#5d6b78" stroke-width="3" stroke-linecap="round"/>`;
+  const lamp=!b.powerOn?`<circle cx="258" cy="210" r="7" fill="#5d6b78" stroke="var(--ink)" stroke-width="1.2"/>`:(b.heating?`<circle cx="258" cy="210" r="12" fill="#f5c542" opacity=".35"/><circle cx="258" cy="210" r="7" fill="#f5c542" stroke="#8a5f06" stroke-width="1.2"/>`:(b.heated?`<circle cx="258" cy="210" r="7" fill="#7fb069" stroke="#3d5a2e" stroke-width="1.2"/>`:`<circle cx="258" cy="210" r="11" fill="#e0483e" opacity=".30"/><circle cx="258" cy="210" r="7" fill="#e0483e" stroke="#7c231c" stroke-width="1.2"/>`));
+  const coil=(b.heating&&b.powerOn)?`<path d="M136 114 L152 120 L136 126 L152 132 L136 138" fill="none" stroke="#e8762c" stroke-width="7" stroke-linecap="round" opacity=".28"/><path d="M136 114 L152 120 L136 126 L152 132 L136 138" fill="none" stroke="#e8762c" stroke-width="3" stroke-linecap="round"/>`:`<path d="M136 114 L152 120 L136 126 L152 132 L136 138" fill="none" stroke="#5d6b78" stroke-width="3" stroke-linecap="round"/>`;
+  const rocker=`<g id="calPowerTap" role="button" aria-label="${T("مفتاح مصدر الطاقة: المسه لتشغيل المصدر أو إطفائه","Power supply switch: tap it to switch the supply on or off")}" style="cursor:pointer">
+    <rect x="287" y="225" width="46" height="36" fill="#ffffff" opacity="0"/>
+    <rect x="294" y="231" width="30" height="25" rx="4" fill="#0f1518" stroke="#5d6b78" stroke-width="1.2"/>
+    <g transform="rotate(${b.powerOn?-13:13} 309 243.5)">
+     <rect x="297.5" y="234.5" width="23" height="18" rx="3" fill="#46525b" stroke="#10151a" stroke-width="1"/>
+     <rect x="299.5" y="236.5" width="19" height="3.5" rx="1.75" fill="${b.powerOn?"var(--teal)":"#79838a"}"/>
+     <rect x="299.5" y="247" width="19" height="3.5" rx="1.75" fill="${b.powerOn?"#79838a":"var(--red)"}"/>
+     <text x="309" y="245.8" text-anchor="middle" fill="#dfe7ea" font-size="6.5" font-weight="700">${b.powerOn?"I":"O"}</text>
+    </g>
+   </g>`;
   return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("كالوريمتر في صندوق عازل مع غطاء ومقلّب وسخان غاطس وعينة معدنية بجواره","A calorimeter in an insulating box with a lid, a stirrer and an immersion heater, and a metal sample beside it")}">
    <defs>
     <linearGradient id="calSteelG" x1="0" y1="0" x2="1" y2="0">
@@ -18418,7 +18495,7 @@ function calSceneSVG(session){
    ${lamp}
    <text x="292" y="216" text-anchor="middle" fill="#dfe7ea" font-size="13" font-weight="700">24 W</text>
    <rect x="248" y="240" width="20" height="9" rx="3" fill="#0f1518" stroke="#5d6b78" stroke-width="1"/>
-   <rect x="292" y="240" width="32" height="9" rx="3" fill="#0f1518" stroke="#5d6b78" stroke-width="1"/>
+   ${rocker}
    <rect x="196" y="236" width="30" height="26" rx="3" fill="url(#calSampG)" stroke="var(--ink)" stroke-width="1.2"/>
    <rect x="196" y="236" width="30" height="6" rx="3" fill="#ffffff" opacity=".25"/>
    <text class="ins-lc" x="180" y="294" text-anchor="middle">${T("عينة ","Sample: ")}${LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar}</text>
@@ -18427,6 +18504,7 @@ function calSceneSVG(session){
 function buildCalBench(session){
   session.view="bench";
   const def=session.def,b=session.bench,P=def.model.power;
+  if(b.powerOn===undefined)b.powerOn=false;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -18476,26 +18554,54 @@ function buildCalBench(session){
   const paintState=()=>{
     const st=q("#calState"),hb=q("#calHeat");if(!st||!hb)return;
     const mn=LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar;
+    const ti=q("#calT");if(ti)ti.disabled=!b.powerOn;
     if(b.heating){st.textContent=T("السخان يعمل: راقب عمود الترمومتر حتى يستقر.","The heater is running: watch the thermometer column until it settles.");hb.textContent=T("جارٍ التسخين...","Heating...");hb.disabled=true;}
+    else if(!b.powerOn){
+      st.textContent=b.heated
+        ?T("مصدر الطاقة مطفأ: حرارة الماء ثابتة حيث توقفت والتسجيل متوقف. شغّل المصدر بلمس مفتاحه المتأرجح على واجهته لتسجيل الصف.","The power supply is off: the water temperature holds where it stopped and recording is paused. Switch the supply on by tapping the rocker switch on its front to record the row.")
+        :T("مصدر الطاقة مطفأ: المس مفتاحه المتأرجح على واجهة المصدر لتشغيله، فتضيء لمبته ويعمل منزلق زمن التسخين وزر السخان.","The power supply is off: tap the rocker switch on the front of the supply to switch it on, and its lamp will light and the heating time slider and the heater button will work.");
+      hb.textContent=b.heated?T("تم التسخين","Heated"):T("تشغيل السخان","Switch on the heater");
+      hb.disabled=true;
+    }
     else if(b.heated){st.textContent=T("انتهى التسخين: اقرأ الحرارة النهائية على الترمومتر، واكتب قراءاتك الثلاث، ثم سجّل الصف.","Heating is done: read the final temperature on the thermometer, type your three readings, then record the row.");hb.textContent=T("تم التسخين","Heated");hb.disabled=true;}
     else{st.textContent=T("عينة "+mn+": اقرأ كتلتها على الميزان وحرارة الماء الابتدائية على الترمومتر، ثم اختر زمن التسخين وشغّل السخان.","A sample of "+mn+": read its mass on the balance and the initial water temperature on the thermometer, then choose a heating time and switch the heater on.");hb.textContent=T("تشغيل السخان","Switch on the heater");hb.disabled=false;}
   };
   const paintAll=()=>{paintChips();paintScene();paintState();paintCalData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  /* Power supply rocker switch toggle: the state lives on the bench
+     object and survives repaints. The scene is repainted on every
+     frame of the heating animation, so the tap is caught by
+     delegation on the scene container, which itself is never
+     replaced. Switching off mid-heating freezes the run where it is:
+     the animation loop sees the power gone and stops, the displayed
+     temperature holds, and pressing Heat after switching back on
+     resumes the same run from the held temperature. */
+  const togglePower=()=>{
+    b.powerOn=!b.powerOn;
+    if(!b.powerOn&&b.heating)b.heating=false;
+    paintScene();paintState();
+    hint.textContent=b.powerOn
+      ?T("شُغّل مصدر الطاقة: أضاءت لمبته، ويمكنك الآن اختيار زمن التسخين وتشغيل السخان وتسجيل الصفوف كالمعتاد.","The power supply is on: its lamp is lit, and you can now choose a heating time, run the heater and record rows as usual.")
+      :T("أُطفئ مصدر الطاقة: توقف التسخين وثبتت حرارة الماء حيث هي، والتسجيل متوقف حتى تشغّله من جديد.","The power supply is off: heating has stopped, the water temperature holds where it is, and recording is paused until you switch it on again.");
+  };
+  const calScWrap=q("#calScene");
+  if(calScWrap)calScWrap.addEventListener("click",e=>{let n=e.target;while(n&&n.id!=="calPowerTap")n=n.parentNode;if(n)togglePower();});
   const tInp=q("#calT"),tVal=q("#calTV");
   const paintT=()=>{tVal.textContent=b.tSec+" s";};
   paintT();
   tInp.addEventListener("input",()=>{b.tSec=+tInp.value;paintT();});
   q("#calNew").onclick=()=>{if(b.heating)return;newCalSample(session);clearInputs();paintAll();hint.textContent=T("عينة جديدة جاهزة على المنصة.","A fresh sample is ready on the bench.");};
   q("#calHeat").onclick=()=>{
+    if(!b.powerOn){hint.textContent=T("مصدر الطاقة مطفأ: شغّله أولًا بلمس مفتاحه المتأرجح على واجهة المصدر.","The power supply is off: switch it on first by tapping the rocker switch on the front of the supply.");return;}
     if(b.heated||b.heating)return;
     b.tUsed=b.tSec;
     const Q=P*b.tUsed,dTtrue=Q/((b.massG/1000)*LAB_MATS[b.mat].c);
     b.T2=b.T1+Math.max(1,Math.round(dTtrue));
     b.heating=true;paintState();
-    const t0=performance.now(),from=b.T1,to=b.T2;
+    const t0=performance.now(),from=b.dispT,to=b.T2;
     const stepFn=now=>{
       if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+      if(!b.powerOn){b.heating=false;paintScene();paintState();return;}
       const th=q("#calTh");if(!th)return;
       const p=Math.min(1,(now-t0)/1100);
       b.dispT=from+(to-from)*p;
@@ -18507,6 +18613,7 @@ function buildCalBench(session){
     window.__raf=requestAnimationFrame(stepFn);
   };
   q("#calRecord").onclick=()=>{
+    if(!b.powerOn){hint.textContent=T("مصدر الطاقة مطفأ: شغّله أولًا بلمس مفتاحه المتأرجح على واجهة المصدر، فما دام مطفأ لا يسخن الماء ولا يمكن تسجيل أي صف.","The power supply is off: switch it on first by tapping the rocker switch on the front of the supply, because while it is off the water does not heat and no row can be recorded.");return;}
     if(b.heating){hint.textContent=T("انتظر حتى ينتهي التسخين ويستقر الترمومتر.","Wait until the heating finishes and the thermometer settles.");return;}
     if(!b.heated){hint.textContent=T("شغّل السخان أولًا وانتظر الحرارة النهائية، ثم سجّل الصف.","Switch on the heater first and wait for the final temperature, then record the row.");return;}
     const mG=parseReading(q("#calInM").value),t1=parseReading(q("#calInT1").value),t2=parseReading(q("#calInT2").value);
@@ -18623,12 +18730,24 @@ function paintCalData(session){
    end shift is exaggerated so the motion can be seen, and no scale
    in the scene can be read as a measurement). Steam, the rod's heat
    glow and the column all follow the bench state (dispL against the
-   run's dL), repainted during the heating animation. */
+   run's dL), repainted during the heating animation.
+   TOUCHES SWEEP: the steam inlet carries a valve wheel in the same
+   detailed style as the Searle bench steam chest (id expValveTap).
+   The bench starts with the valve CLOSED (bench state valveOpen):
+   no steam, no heat glow, the rod at its initial length, the scene
+   and kit gauge needles at zero and the kit thermometer at T0, and
+   heating and recording are both refused with a bilingual note.
+   Tapping the wheel turns it a quarter turn and the bench then
+   behaves exactly as audited; tapping again closes it and returns
+   the bench to its cold state, recorded rows untouched. The
+   generated expansion, the reading geometry, the least count and
+   the extraction are unchanged. */
 function expSceneSVG(session){
   const b=session.bench;
   let f=0;
   if(b.dL&&b.dL>0)f=Math.max(0,Math.min(1,b.dispL/b.dL));
   else if(b.heated)f=1;
+  if(b.valveOpen===false)f=0;
   const tint=CAL_SAMP_TINT[b.mat]||CAL_SAMP_TINT.aluminium;
   const temp=b.T0+f*((b.T2||b.T0)-b.T0);
   const cf=Math.max(0,Math.min(1,(temp+10)/120));
@@ -18676,6 +18795,18 @@ function expSceneSVG(session){
    ${steam}
    <path d="M112 92 C112 66 84 62 66 62" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
    <path d="M182 186 C182 224 214 232 238 240" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+   <g id="expValveTap" role="button" aria-label="${T("صمام البخار على مدخل غلاف البخار: المس العجلة لفتحه أو إغلاقه","Steam valve on the steam jacket inlet: tap the wheel to open or close it")}" style="cursor:pointer">
+    <circle cx="112" cy="74" r="19" fill="#ffffff" opacity="0"/>
+    <g transform="rotate(${b.valveOpen?90:0} 112 74)">
+     <circle cx="112" cy="74" r="12" fill="var(--surface)" stroke="${b.valveOpen?"var(--teal)":"var(--red)"}" stroke-width="2.6"/>
+     <line x1="112" y1="74" x2="112" y2="63.2" stroke="${b.valveOpen?"var(--teal)":"var(--red)"}" stroke-width="2.2" stroke-linecap="round"/>
+     <line x1="112" y1="74" x2="121.4" y2="79.4" stroke="${b.valveOpen?"var(--teal)":"var(--red)"}" stroke-width="2.2" stroke-linecap="round"/>
+     <line x1="112" y1="74" x2="102.6" y2="79.4" stroke="${b.valveOpen?"var(--teal)":"var(--red)"}" stroke-width="2.2" stroke-linecap="round"/>
+     <circle cx="112" cy="64.6" r="2" fill="${b.valveOpen?"var(--teal)":"var(--red)"}"/>
+    </g>
+    <circle class="ins-hub" cx="112" cy="74" r="3"/>
+   </g>
+   <rect class="ins-metal" x="108" y="84" width="8" height="12"/>
    <rect x="24" y="238" width="34" height="24" rx="3" fill="url(#expPostG)" stroke="var(--ink)" stroke-width="1.2"/>
    <rect x="36" y="168" width="9" height="72" fill="url(#expPostG)" stroke="var(--ink)" stroke-width="1"/>
    <rect x="30" y="130" width="13" height="40" rx="2" fill="url(#expBezelG)" stroke="var(--ink)" stroke-width="1.2"/>
@@ -18724,6 +18855,7 @@ function resetExpRun(session){
 function buildExpBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.valveOpen===undefined)b.valveOpen=false;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -18765,23 +18897,40 @@ function buildExpBench(session){
   const paintScene=()=>{
     const th=q("#exTh"),dg=q("#exDg");if(!th||!dg)return;
     const sc=q("#exScene");if(sc)sc.innerHTML=expSceneSVG(session);
-    th.innerHTML=LAB_INSTRUMENTS.thermometer(b.heated||b.heating?b.T2:b.T0);
-    dg.innerHTML=LAB_INSTRUMENTS.dialGauge(+b.dispL.toFixed(2));
+    th.innerHTML=LAB_INSTRUMENTS.thermometer(b.valveOpen&&(b.heated||b.heating)?b.T2:b.T0);
+    dg.innerHTML=LAB_INSTRUMENTS.dialGauge(b.valveOpen?+b.dispL.toFixed(2):0);
   };
   const paintState=()=>{
     const st=q("#exState"),hb=q("#exHeat");if(!st||!hb)return;
+    if(!b.valveOpen){st.textContent=T("صمام البخار مغلق: القضيب بارد، والترمومتر يعرض الحرارة الابتدائية المعلنة، وإبرة المقياس القرصي عند الصفر. افتح الصمام بلمس عجلته على مدخل البخار أعلى الغلاف قبل التسخين.","The steam valve is closed: the rod is cold, the thermometer shows the stated initial temperature, and the dial gauge needle rests at zero. Open the valve by tapping its wheel on the steam inlet above the jacket before you heat.");hb.textContent=T("تسخين القضيب","Heat the rod");hb.disabled=false;return;}
     if(b.heating){st.textContent=T("القضيب يسخن: راقب إبرة المقياس القرصي وهي تتحرك مع التمدد.","The rod is heating: watch the dial gauge needle move as it expands.");hb.textContent=T("جارٍ التسخين...","Heating...");hb.disabled=true;}
     else if(b.heated){st.textContent=T("استقر القضيب عند حرارته النهائية: اقرأ الترمومتر والمقياس القرصي واكتب قراءتيك ثم سجّل الصف.","The rod has settled at its final temperature: read the thermometer and the dial gauge, type your two readings, then record the row.");hb.textContent=T("تم التسخين","Heated");hb.disabled=true;}
     else{st.textContent=T("اختر ارتفاع الحرارة المستهدف ثم اضغط زر تسخين القضيب. الترمومتر يعرض الحرارة الابتدائية المعلنة الآن.","Choose the target temperature rise, then press Heat the rod. The thermometer now shows the stated initial temperature.");hb.textContent=T("تسخين القضيب","Heat the rod");hb.disabled=false;}
   };
   const paintAll=()=>{paintChips();paintScene();paintState();paintExpData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  /* Steam valve wheel toggle: the state lives on the bench object
+     and survives repaints. The scene is repainted during the heating
+     animation, so the tap is caught by delegation on the scene
+     container, which itself is never replaced. Closing the valve
+     returns the run to its cold state (and aborts a heating run in
+     progress through the stepFn guard below); recorded rows are
+     untouched. */
+  const toggleValve=()=>{
+    b.valveOpen=!b.valveOpen;
+    if(!b.valveOpen)resetExpRun(session);
+    paintScene();paintState();
+    hint.textContent=b.valveOpen?T("فُتح صمام البخار: وصل البخار إلى غلاف القضيب، ويمكنك التسخين والقياس والتسجيل كالمعتاد.","The steam valve is open: steam has reached the rod's jacket, and you can heat, measure and record as usual."):T("أُغلق صمام البخار: عادت المنصة إلى حالتها الباردة، والترمومتر عند الحرارة الابتدائية وإبرة المقياس عند الصفر، والتسجيل متوقف حتى تفتح الصمام.","The steam valve is closed: the bench is back to its cold state, the thermometer at the initial temperature and the gauge needle at zero, and recording is paused until you open the valve.");
+  };
+  const exScWrap=q("#exScene");
+  if(exScWrap)exScWrap.addEventListener("click",e=>{let n=e.target;while(n&&n.id!=="expValveTap")n=n.parentNode;if(n)toggleValve();});
   const rInp=q("#exRise"),rVal=q("#exRiseV");
   const paintR=()=>{rVal.textContent=b.rise+" K";};
   paintR();
   rInp.addEventListener("input",()=>{b.rise=+rInp.value;paintR();});
   q("#exCool").onclick=()=>{if(b.heating)return;resetExpRun(session);clearInputs();paintAll();hint.textContent=T("برد القضيب وعاد المقياس إلى الصفر.","The rod has cooled and the gauge is back to zero.");};
   q("#exHeat").onclick=()=>{
+    if(!b.valveOpen){hint.textContent=T("صمام البخار مغلق: افتحه أولًا بلمس عجلته على مدخل البخار أعلى الغلاف، فمن دون بخار لا يسخن القضيب ولا يتمدد.","The steam valve is closed: open it first by tapping its wheel on the steam inlet above the jacket, because without steam the rod does not heat up or expand.");return;}
     if(b.heated||b.heating)return;
     b.T2=b.T0+b.rise;
     b.dL=Math.round(LAB_MATS[b.mat].alpha*1e-3*b.rise*100)/100;
@@ -18789,6 +18938,7 @@ function buildExpBench(session){
     const t0=performance.now(),to=b.dL;
     const stepFn=now=>{
       if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+      if(!b.heating)return;
       const dg=q("#exDg");if(!dg)return;
       const p=Math.min(1,(now-t0)/850);
       b.dispL=to*(1-Math.pow(1-p,2));
@@ -18800,6 +18950,7 @@ function buildExpBench(session){
     window.__raf=requestAnimationFrame(stepFn);
   };
   q("#exRecord").onclick=()=>{
+    if(!b.valveOpen){hint.textContent=T("صمام البخار مغلق: افتح الصمام بلمس عجلته على مدخل البخار أولًا، فالقضيب بارد من دون بخار ولا يمكن تسجيل أي صف.","The steam valve is closed: open the valve by tapping its wheel on the steam inlet first, because without steam the rod is cold and no row can be recorded.");return;}
     if(b.heating){hint.textContent=T("انتظر حتى ينتهي التسخين وتستقر الإبرة.","Wait until the heating finishes and the needle settles.");return;}
     if(!b.heated){hint.textContent=T("سخّن القضيب أولًا وانتظر استقرار القراءات، ثم سجّل الصف.","Heat the rod first and wait for the readings to settle, then record the row.");return;}
     const t2=parseReading(q("#exInT2").value),dl=parseReading(q("#exInDL").value);
@@ -18903,6 +19054,14 @@ function paintExpData(session){
    consistent with the hidden model. Recording pairs the stopwatch
    time at that instant with the learner's typed thermometer
    reading; ln(T - Ta) is computed from the learner's reading alone.
+   TOUCHES SWEEP: the thermometer is a physical object in the scene
+   that starts out of the liquid, resting in its stand beside the
+   vessel; while it is out, its display reads the ambient temperature
+   and recording a row is refused with a bilingual note. Tapping it
+   lowers it into the liquid through the rim, its display then reads
+   the true liquid temperature, and tapping again lifts it out. The
+   immersion state lives in session.bench.immersed; the cooling
+   model, the extraction gate and every audited number are unchanged.
    ============================================================ */
 function coolTempAt(b,t){
   return b.Tamb+(b.T0-b.Tamb)*Math.exp(-LAB_COOL_VESSELS[b.vessel].k*t);
@@ -18951,6 +19110,42 @@ function coolSceneSVG(b){
    <rect x="116" y="112" width="15" height="164" rx="7" fill="#ffffff" opacity=".18"/>
    <rect x="90" y="96" width="180" height="14" rx="7" fill="url(#coolRimG)" stroke="var(--ink)" stroke-width="1.2"/>`;
   }
+  /* The bench thermometer is a physical object in the scene: it starts
+     OUT of the liquid, resting in its stand beside the vessel, and a tap
+     lowers it into the liquid through the rim. Its red column follows
+     what it actually touches: the ambient air while it stands out, the
+     liquid temperature (dispT, the audited model value) once immersed. */
+  let thermo="";
+  if(b.immersed){
+    const cTop=(192-(b.dispT+10)*(150/120)).toFixed(1);
+    thermo=`<g id="coolThermoTap" role="button" aria-label="${T("الترمومتر مغمور في السائل: المسه لرفعه إلى حامله بجانب الوعاء","Thermometer immersed in the liquid: tap it to lift it back into its stand")}" style="cursor:pointer">
+   <rect x="220" y="24" width="38" height="198" fill="#ffffff" opacity="0"/>
+   <rect x="232" y="30" width="13" height="168" rx="6.5" fill="#eef4f6" opacity=".88" stroke="var(--muted)" stroke-width="1.2"/>
+   <rect x="236.8" y="${cTop}" width="3.6" height="${(196-cTop).toFixed(1)}" fill="#d43a2f"/>
+   <circle cx="238.5" cy="205" r="9.5" fill="#eef4f6" opacity=".88" stroke="var(--muted)" stroke-width="1.2"/>
+   <circle cx="238.5" cy="205" r="5.5" fill="#d43a2f"/>
+   <line x1="245" y1="52" x2="250" y2="52" stroke="var(--muted)" stroke-width="1.1"/>
+   <line x1="245" y1="82" x2="250" y2="82" stroke="var(--muted)" stroke-width="1.1"/>
+   <line x1="245" y1="112" x2="250" y2="112" stroke="var(--muted)" stroke-width="1.1"/>
+   <line x1="245" y1="142" x2="250" y2="142" stroke="var(--muted)" stroke-width="1.1"/>
+  </g>`;
+  }else{
+    const cTop=(264-(b.Tamb+10)*(150/120)).toFixed(1);
+    thermo=`<g id="coolThermoTap" role="button" aria-label="${T("الترمومتر في حامله بجانب الوعاء: المسه لإنزاله في السائل","Thermometer in its stand beside the vessel: tap it to lower it into the liquid")}" style="cursor:pointer">
+   <rect x="278" y="94" width="66" height="198" fill="#ffffff" opacity="0"/>
+   <rect x="284" y="283" width="54" height="9" rx="2" fill="url(#coolMetalG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="308" y="150" width="5" height="133" fill="url(#coolMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="297" y="163" width="15" height="6" rx="2" fill="url(#coolMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="300" y="102" width="13" height="170" rx="6.5" fill="#eef4f6" opacity=".88" stroke="var(--muted)" stroke-width="1.2"/>
+   <rect x="304.8" y="${cTop}" width="3.6" height="${(268-cTop).toFixed(1)}" fill="#d43a2f"/>
+   <circle cx="306.5" cy="276" r="8.5" fill="#eef4f6" opacity=".88" stroke="var(--muted)" stroke-width="1.2"/>
+   <circle cx="306.5" cy="276" r="5" fill="#d43a2f"/>
+   <line x1="313" y1="124" x2="318" y2="124" stroke="var(--muted)" stroke-width="1.1"/>
+   <line x1="313" y1="154" x2="318" y2="154" stroke="var(--muted)" stroke-width="1.1"/>
+   <line x1="313" y1="184" x2="318" y2="184" stroke="var(--muted)" stroke-width="1.1"/>
+   <line x1="313" y1="214" x2="318" y2="214" stroke="var(--muted)" stroke-width="1.1"/>
+  </g>`;
+  }
   return `<svg viewBox="0 0 360 330" role="img" aria-label="${T("وعاء به سائل ساخن يبرد نحو حرارة الوسط","A vessel of hot liquid cooling toward the ambient temperature")}">
    <defs>
     <linearGradient id="coolLiqG" x1="0" y1="0" x2="0" y2="1">
@@ -18976,6 +19171,7 @@ function coolSceneSVG(b){
    ${body}
    <rect x="92" y="282" width="176" height="11" rx="3" fill="url(#coolMetalG)" stroke="var(--ink)" stroke-width="1.2"/>
    ${ppScrew(102,287.5)}${ppScrew(258,287.5)}
+   ${thermo}
    <text class="ins-lc" x="180" y="322" text-anchor="middle">${LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar}</text>
  </svg>`;
 }
@@ -18987,6 +19183,7 @@ function resetCoolRun(session){
 function buildCoolBench(session){
   session.view="bench";
   const def=session.def,b=session.bench,TS=def.model.timeScale;
+  if(b.immersed===undefined)b.immersed=false;
   if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(TS);
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
@@ -19000,7 +19197,7 @@ function buildCoolBench(session){
    <p class="small" style="margin:0 0 10px">${T("مقياس الزمن: كل ثانية حقيقية تساوي "+TS+" ثوانٍ من زمن التجربة، وساعة الإيقاف بالأسفل تعرض زمن التجربة.","Time scale: one real second equals "+TS+" experiment seconds, and the stopwatch below displays experiment time.")}</p>
    <div class="lab-duo">
      <div id="coolScene"></div>
-     <div id="coolTh"></div>
+     <div id="coolTh" style="cursor:pointer"></div>
    </div>
    <div id="coolSw" style="margin-top:8px"></div>
    <p class="small" id="coolState" style="margin-top:8px"></p>
@@ -19034,7 +19231,10 @@ function buildCoolBench(session){
   const paintScene=()=>{
     const sc=q("#coolScene"),th=q("#coolTh");if(!sc||!th)return;
     sc.innerHTML=coolSceneSVG(b);
-    th.innerHTML=LAB_INSTRUMENTS.thermometer(+b.dispT.toFixed(1));
+    /* Out of the liquid the thermometer touches only the room air, so
+       its display reads the ambient temperature; immersed, it reads
+       the true liquid temperature exactly as before. */
+    th.innerHTML=LAB_INSTRUMENTS.thermometer(b.immersed?+b.dispT.toFixed(1):b.Tamb);
   };
   const paintState=()=>{
     const st=q("#coolState"),sb=q("#coolStart");if(!st||!sb||!session.sw)return;
@@ -19042,8 +19242,25 @@ function buildCoolBench(session){
     if(session.sw.isRunning()){st.textContent=T("التبريد جارٍ وزمن التجربة يمر على ساعة الإيقاف: اقرأ الترمومتر في اللحظة التي تختارها ثم سجّل الصف.","Cooling is running and experiment time is passing on the stopwatch: read the thermometer at a moment you choose, then record the row.");sb.textContent=T("إيقاف مؤقت","Pause");}
     else if(t>0){st.textContent=T("التشغيل متوقف مؤقتًا: اضغط استئناف التبريد ليكمل السائل انخفاض حرارته.","The run is paused: press Resume cooling so the liquid keeps losing heat.");sb.textContent=T("استئناف التبريد","Resume cooling");}
     else{st.textContent=T("السائل ساخن عند حرارته الابتدائية: اضغط بدء التشغيل لبدء التبريد وتشغيل ساعة الإيقاف معًا.","The liquid is hot at its initial temperature: press Start the run to begin cooling and start the stopwatch together.");sb.textContent=T("بدء التشغيل","Start the run");}
+    st.textContent+=T(" · الترمومتر: "," · thermometer: ")+(b.immersed?T("مغمور في السائل","immersed in the liquid"):T("في حامله خارج السائل","in its stand, out of the liquid"));
   };
   const paintAll=()=>{paintChips();paintScene();paintState();paintCoolData(session);};
+  /* Thermometer immersion toggle: the state lives on the bench object
+     and survives repaints. The scene is repainted every animation
+     frame, so the tap is caught by delegation on the scene container,
+     which itself is never replaced; the thermometer panel beside the
+     scene toggles the same state. The cooling model is untouched: the
+     liquid cools on the stopwatch clock whether the thermometer is in
+     it or standing beside the vessel. */
+  const toggleThermo=()=>{
+    b.immersed=!b.immersed;
+    paintScene();paintState();
+    hint.textContent=b.immersed?T("أُنزل الترمومتر في السائل عبر الغطاء: يعرض الآن حرارة السائل الحقيقية، ويمكنك تسجيل الصفوف كالمعتاد.","The thermometer is lowered into the liquid through the lid: it now shows the true liquid temperature, and you can record rows as usual."):T("رُفع الترمومتر إلى حامله بجانب الوعاء: يعرض الآن حرارة الوسط، والتسجيل متوقف حتى تغمره من جديد.","The thermometer is lifted back into its stand beside the vessel: it now shows the ambient temperature, and recording is paused until you immerse it again.");
+  };
+  const scWrap=q("#coolScene");
+  if(scWrap)scWrap.addEventListener("click",e=>{let n=e.target;while(n&&n.id!=="coolThermoTap")n=n.parentNode;if(n)toggleThermo();});
+  const thWrap=q("#coolTh");
+  if(thWrap)thWrap.addEventListener("click",toggleThermo);
   q("#coolStart").onclick=()=>{if(!session.sw)return;if(session.sw.isRunning())session.sw.stop();else session.sw.start();paintState();};
   q("#coolNew").onclick=()=>{
     resetCoolRun(session);
@@ -19052,6 +19269,7 @@ function buildCoolBench(session){
     hint.textContent=T("بدأ تشغيل جديد بنفس الوعاء، ومُسحت الصفوف السابقة.","A new run has started with the same vessel, and the previous rows were cleared.");
   };
   q("#coolRecord").onclick=()=>{
+    if(!b.immersed){hint.textContent=T("الترمومتر خارج السائل: أنزله في السائل أولًا بلمس الترمومتر بجانب الوعاء، فما دام في حامله فهو يقرأ حرارة الهواء المحيط لا حرارة السائل، ولا يمكن تسجيل أي صف.","The thermometer is out of the liquid: lower it into the liquid first by tapping the thermometer beside the vessel, because while it rests in its stand it reads the surrounding air temperature, not the liquid, and no row can be recorded.");return;}
     if(!session.sw)return;
     const t=session.sw.value();
     if(!(t>0.05)){hint.textContent=T("ابدأ التشغيل أولًا واترك السائل يبرد قليلًا، ثم سجّل الصف.","Start the run first and let the liquid cool a little, then record the row.");return;}
@@ -19080,7 +19298,7 @@ function buildCoolBench(session){
       if(run!==wasRunning){wasRunning=run;paintState();}
     }
     const th=q("#coolTh"),sc=q("#coolScene");
-    if(th)th.innerHTML=LAB_INSTRUMENTS.thermometer(+b.dispT.toFixed(1));
+    if(th)th.innerHTML=LAB_INSTRUMENTS.thermometer(b.immersed?+b.dispT.toFixed(1):b.Tamb);
     if(sc)sc.innerHTML=coolSceneSVG(b);
     window.__raf=requestAnimationFrame(loop);
   };
@@ -19218,7 +19436,16 @@ function newSearleState(session){
    pours into a collecting jug on the bench while the tap is open
    (the jug level and the stream are driven by the bench loop, ids
    seaJugWater and seaStream). Composition only: the readings are
-   taken on the kit instruments below, which keep their rendering. */
+   taken on the kit instruments below, which keep their rendering.
+   TOUCHES SWEEP: the valve wheel on top of the steam chest is a
+   real control (id seaValveTap). The bench starts with the valve
+   CLOSED (bench state valveOpen): no steam wisps, no heat tint on
+   the bar, the pressure gauge needle at rest, and every thermometer
+   in the scene and on the kit panel reads the ambient temperature
+   (the inlet water temperature). Tapping the wheel turns it a
+   quarter turn and the scene takes its audited hot state; tapping
+   again returns it to the cold state. The generated steady state,
+   the flow model and the 40 mL record gate are unchanged. */
 const SEA_BAR_COLS={
   copper:["#8a4b1f","#d99a5b","#b87333","#7c3f16"],
   aluminium:["#8d979d","#e6ebee","#b9c2c7","#79838a"],
@@ -19227,6 +19454,8 @@ const SEA_BAR_COLS={
 };
 function searleSceneSVG(b){
   const cols=SEA_BAR_COLS[b.mat]||SEA_BAR_COLS.copper;
+  const hot=!!b.valveOpen,amb=b.Tin;
+  const eT1=hot?b.T1:amb,eT2=hot?b.T2:amb,eTout=hot?b.Tout:amb;
   const thBar=(x,Tv,lab)=>{
     const yOf=t=>156-t*1.045;
     let ticks="";
@@ -19266,7 +19495,7 @@ function searleSceneSVG(b){
     const r1=12.5,r2=a%60===0?8.5:10.5,rd=a*Math.PI/180;
     gauge+=`<line class="ins-tick" x1="${(50+r1*Math.sin(rd)).toFixed(1)}" y1="${(170-r1*Math.cos(rd)).toFixed(1)}" x2="${(50+r2*Math.sin(rd)).toFixed(1)}" y2="${(170-r2*Math.cos(rd)).toFixed(1)}"/>`;
   }
-  const na=-38*Math.PI/180;
+  const na=(hot?-38:-115)*Math.PI/180;
   gauge+=`<line class="ins-needle" style="stroke-width:2" x1="50" y1="170" x2="${(50+10*Math.sin(na)).toFixed(1)}" y2="${(170-10*Math.cos(na)).toFixed(1)}"/><circle class="ins-hub" cx="50" cy="170" r="2.6"/>`;
   const jugH=Math.max(0,Math.min(25,25*b.vol/100));
   return `<svg viewBox="0 0 360 306" role="img" aria-label="${T("جهاز سيرل: صندوق بخار وقضيب معدني وسترة تبريد بالماء","Searle's apparatus: a steam chest, a metal bar and a water cooling jacket")}">
@@ -19290,12 +19519,19 @@ function searleSceneSVG(b){
    <ellipse cx="180" cy="270" rx="152" ry="6" fill="#000" opacity=".10"/>
    <rect class="pp-bench" x="8" y="262" width="344" height="9"/>
    <rect class="pp-benchfront" x="8" y="271" width="344" height="11"/>
-   <path class="sea-steam" d="M38 44 q5 -9 0 -17 q-5 -8 0 -15" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/>
-   <path class="sea-steam" d="M62 46 q5 -9 0 -17 q-5 -8 0 -13" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round" style="animation-delay:1.1s"/>
-   <circle cx="50" cy="56" r="12" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
-   <line x1="50" y1="44" x2="50" y2="68" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="38" y1="56" x2="62" y2="56" stroke="var(--ink)" stroke-width="2"/>
-   <circle class="ins-hub" cx="50" cy="56" r="3"/>
+   ${hot?`<path class="sea-steam" d="M38 44 q5 -9 0 -17 q-5 -8 0 -15" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/>
+   <path class="sea-steam" d="M62 46 q5 -9 0 -17 q-5 -8 0 -13" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round" style="animation-delay:1.1s"/>`:""}
+   <g id="seaValveTap" role="button" aria-label="${T("صمام البخار على صندوق البخار: المس العجلة لفتحه أو إغلاقه","Steam valve on the steam chest: tap the wheel to open or close it")}" style="cursor:pointer">
+    <circle cx="50" cy="56" r="19" fill="#ffffff" opacity="0"/>
+    <g transform="rotate(${hot?90:0} 50 56)">
+     <circle cx="50" cy="56" r="12" fill="var(--surface)" stroke="${hot?"var(--teal)":"var(--red)"}" stroke-width="2.6"/>
+     <line x1="50" y1="56" x2="50" y2="45.2" stroke="${hot?"var(--teal)":"var(--red)"}" stroke-width="2.2" stroke-linecap="round"/>
+     <line x1="50" y1="56" x2="59.4" y2="61.4" stroke="${hot?"var(--teal)":"var(--red)"}" stroke-width="2.2" stroke-linecap="round"/>
+     <line x1="50" y1="56" x2="40.6" y2="61.4" stroke="${hot?"var(--teal)":"var(--red)"}" stroke-width="2.2" stroke-linecap="round"/>
+     <circle cx="50" cy="46.6" r="2" fill="${hot?"var(--teal)":"var(--red)"}"/>
+    </g>
+    <circle class="ins-hub" cx="50" cy="56" r="3"/>
+   </g>
    <rect class="ins-metal" x="44" y="68" width="12" height="42"/>
    <path d="M18 118 Q50 94 82 118 L82 124 L18 124 Z" fill="url(#seaChestG)" stroke="var(--ink)" stroke-width="1.5"/>
    <rect x="18" y="118" width="64" height="134" fill="url(#seaChestG)" stroke="var(--ink)" stroke-width="1.5"/>
@@ -19312,24 +19548,24 @@ function searleSceneSVG(b){
    <rect class="ins-metal" x="288" y="99" width="54" height="11"/>
    <rect class="ins-metal" x="336" y="99" width="11" height="97"/>
    <rect x="74" y="168" width="260" height="20" fill="url(#seaBarG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <rect x="74" y="168" width="260" height="20" fill="url(#seaTempG)"/>
+   ${hot?`<rect x="74" y="168" width="260" height="20" fill="url(#seaTempG)"/>`:""}
    <rect class="pp-shade" x="74" y="168" width="260" height="5"/>
    <rect x="262" y="146" width="66" height="64" rx="12" fill="url(#seaWaterG)"/>
    <path d="M272 178 c4 -12 10 -12 14 0 c4 12 10 12 14 0 c4 -12 10 -12 14 0" fill="none" stroke="#1d6fd1" stroke-width="3" opacity=".55"/>
    <rect x="262" y="146" width="66" height="64" rx="12" fill="url(#seaGlassG)" stroke="var(--muted)" stroke-width="2"/>
    <path d="M270 154 L276 202" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".20"/>
    <rect class="ins-metal" x="326" y="141" width="9" height="74" rx="3"/>
-   ${thBar(138,b.T1,"T1")}
-   ${thBar(226,b.T2,"T2")}
+   ${thBar(138,eT1,"T1")}
+   ${thBar(226,eT2,"T2")}
    <line x1="138" y1="216" x2="226" y2="216" stroke="var(--muted)" stroke-width="1"/>
    <line x1="138" y1="210" x2="138" y2="222" stroke="var(--muted)" stroke-width="1"/>
    <line x1="226" y1="210" x2="226" y2="222" stroke="var(--muted)" stroke-width="1"/>
    <text class="sea-txt-sm" x="182" y="207" text-anchor="middle" style="fill:var(--ink)">L = ${b.L.toFixed(2)} m</text>
-   ${thWater(292,50,b.Tout,T("خروج","Out"))}
+   ${thWater(292,50,eTout,T("خروج","Out"))}
    <path d="M246 256 L264 246" stroke="var(--muted)" stroke-width="2.5"/>
    ${thWater(246,198,b.Tin,T("دخول","In"))}
    <text class="sea-txt-sm" x="307" y="226" text-anchor="middle">${T("ماء التبريد","Cooling water")}</text>
-   <g id="seaStream" style="display:${b.collecting?"":"none"}">
+   <g id="seaStream" style="display:${b.collecting&&hot?"":"none"}">
      <line x1="341.5" y1="196" x2="341.5" y2="230" stroke="#1d6fd1" stroke-width="3" opacity=".7" stroke-linecap="round"/>
      <circle cx="341.5" cy="238" r="2.2" fill="#1d6fd1" opacity=".6"/>
    </g>
@@ -19342,6 +19578,7 @@ function searleSceneSVG(b){
 function buildSearleBench(session){
   session.view="bench";
   const def=session.def,b=session.bench,cw=def.model.cw;
+  if(b.valveOpen===undefined)b.valveOpen=false;
   if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatch();
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
@@ -19352,7 +19589,7 @@ function buildSearleBench(session){
    <p class="small" style="margin:0 0 6px">${T("معدن القضيب:","Bar metal:")}</p>
    <div class="lab-matrow" id="seaMats"></div>
    <p class="small" style="margin:0 0 4px">${T("طول القضيب بين نقطتي القياس ","Bar length between the measuring points ")}<b dir="ltr">L = ${b.L.toFixed(2)} m</b>${T(" · قطر القضيب "," · bar diameter ")}<b dir="ltr">d = ${b.dMm} mm</b>${T(" · مساحة المقطع "," · cross-section ")}<b dir="ltr">A = ${(b.A*1e4).toFixed(2)} cm²</b></p>
-   <p class="small" style="margin:0 0 6px">${T("الحرارة النوعية للماء ","Specific heat of water ")}<b dir="ltr">cw = ${cw} J/(kg·K)</b>${T(" · المنصة في الحالة المستقرة: كل القراءات ثابتة."," · the bench is in the steady state: every reading is constant.")}</p>
+   <p class="small" style="margin:0 0 6px">${T("الحرارة النوعية للماء ","Specific heat of water ")}<b dir="ltr">cw = ${cw} J/(kg·K)</b>${T(" · مع فتح صمام البخار تكون المنصة في الحالة المستقرة: كل القراءات ثابتة."," · with the steam valve open the bench is in the steady state: every reading is constant.")}</p>
    <p class="small" style="margin:0 0 8px">${T("قاعدة التسجيل: لا يُسجَّل أي صف بحجم مجموع أقل من "+AR(40)+" مل، لأن أصغر تدريج في الأسطوانة "+AR(2)+" مل، والحجم الأكبر يبقي خطأ قراءة الحجم النسبي صغيرًا فلا يفسد قيمة k.","Recording rule: no row is recorded with a collected volume below 40 mL, because the cylinder's least count is 2 mL and a larger volume keeps the relative volume reading error small, so it cannot spoil k.")}</p>
    <div id="seaScene"></div>
    <p class="small" style="margin:0 0 4px"><b>${T("ترمومترا القضيب:","Bar thermometers:")}</b> ${T("الأول عند النقطة القريبة من صندوق البخار، والثاني عند النقطة البعيدة عنه.","the first at the point near the steam chest, the second at the point further from it.")}</p>
@@ -19403,14 +19640,21 @@ function buildSearleBench(session){
     const t1=q("#seaTh1"),t2=q("#seaTh2"),ti=q("#seaThIn"),to=q("#seaThOut"),cy=q("#seaCyl");
     if(!t1||!t2||!ti||!to||!cy)return;
     const sc=q("#seaScene");if(sc)sc.innerHTML=searleSceneSVG(b);
-    t1.innerHTML=LAB_INSTRUMENTS.thermometer(b.T1);
-    t2.innerHTML=LAB_INSTRUMENTS.thermometer(b.T2);
+    /* Steam valve wheel toggle: the state lives on the bench object
+       and survives repaints. Closing the valve also stops any
+       collection in progress; the volume already collected and every
+       recorded row are untouched. */
+    const vv=sc?sc.querySelector("#seaValveTap"):null;
+    if(vv)vv.onclick=()=>{b.valveOpen=!b.valveOpen;if(!b.valveOpen)b.collecting=false;paintScene();paintState();hint.textContent=b.valveOpen?T("فُتح صمام البخار: وصل البخار إلى القضيب واستقرت الترمومترات عند قيم الحالة المستقرة، ويمكنك القياس والتسجيل كالمعتاد.","The steam valve is open: steam has reached the bar, the thermometers have settled at their steady state values, and you can measure and record as usual."):T("أُغلق صمام البخار: عادت المنصة إلى حالتها الباردة وكل الترمومترات تقرأ حرارة الوسط، والتسجيل متوقف حتى تفتح الصمام.","The steam valve is closed: the bench is back to its cold state, every thermometer reads the ambient temperature, and recording is paused until you open the valve.");};
+    t1.innerHTML=LAB_INSTRUMENTS.thermometer(b.valveOpen?b.T1:b.Tin);
+    t2.innerHTML=LAB_INSTRUMENTS.thermometer(b.valveOpen?b.T2:b.Tin);
     ti.innerHTML=LAB_INSTRUMENTS.thermometer(b.Tin);
-    to.innerHTML=LAB_INSTRUMENTS.thermometer(b.Tout);
+    to.innerHTML=LAB_INSTRUMENTS.thermometer(b.valveOpen?b.Tout:b.Tin);
     cy.innerHTML=LAB_INSTRUMENTS.cylinder(Math.round(b.vol*50)/50);
   };
   const paintState=()=>{
     const st=q("#seaState"),tb=q("#seaTap");if(!st||!tb)return;
+    if(!b.valveOpen){st.textContent=T("صمام البخار مغلق: القضيب بارد وكل الترمومترات تقرأ حرارة الوسط المحيط. افتح الصمام بلمس عجلته أعلى صندوق البخار قبل أي قياس.","The steam valve is closed: the bar is cold and every thermometer reads the ambient temperature. Open the valve by tapping its wheel on top of the steam chest before you measure.");tb.textContent=b.vol>0?T("فتح الصنبور من جديد","Open the tap again"):T("فتح الصنبور","Open the tap");return;}
     if(b.collecting){st.textContent=T("الصنبور مفتوح والماء يُجمع في الأسطوانة: أغلق الصنبور بعد زمن تقيسه بساعة الإيقاف.","The tap is open and water is collecting in the cylinder: close the tap after a time you measure with the stopwatch.");tb.textContent=T("إغلاق الصنبور","Close the tap");}
     else if(b.vol>0){st.textContent=T("أغلقت الصنبور: اقرأ الحجم المجموع عند أسفل المنحنى الهلالي واكتب قراءاتك الخمس ثم سجّل الصف.","The tap is closed: read the collected volume at the bottom of the meniscus, type your five readings, then record the row.");tb.textContent=T("فتح الصنبور من جديد","Open the tap again");}
     else{st.textContent=T("افتح الصنبور لبدء جمع الماء، وشغّل ساعة الإيقاف بيدك في اللحظة نفسها تقريبًا.","Open the tap to start collecting water, and start the stopwatch with your own hand at about the same instant.");tb.textContent=T("فتح الصنبور","Open the tap");}
@@ -19418,10 +19662,12 @@ function buildSearleBench(session){
   const paintAll=()=>{paintChips();paintScene();paintState();paintSearleData(session);};
   q("#seaTap").onclick=()=>{
     if(b.collecting){b.collecting=false;paintState();return;}
+    if(!b.valveOpen){hint.textContent=T("صمام البخار مغلق: افتحه أولًا بلمس عجلته أعلى صندوق البخار، فمن دون بخار لا تصل حرارة إلى ماء التبريد ولا يُجمع ماء للقياس.","The steam valve is closed: open it first by tapping its wheel on top of the steam chest, because without steam no heat reaches the cooling water and no water is collected to measure.");return;}
     if(b.vol>=100){hint.textContent=T("الأسطوانة ممتلئة: سجّل الصف الحالي أولًا أو أعد القياس بعد تسجيله.","The cylinder is full: record the current row first.");return;}
     b.collecting=true;paintState();
   };
   q("#seaRecord").onclick=()=>{
+    if(!b.valveOpen){hint.textContent=T("صمام البخار مغلق: افتح الصمام بلمس عجلته أعلى صندوق البخار أولًا، فالقضيب بارد من دون بخار ولا يمكن تسجيل أي صف.","The steam valve is closed: open the valve by tapping its wheel on top of the steam chest first, because without steam the bar is cold and no row can be recorded.");return;}
     if(b.collecting){hint.textContent=T("أغلق الصنبور أولًا وانتظر قراءة الحجم النهائية، ثم سجّل الصف.","Close the tap first and take the final volume reading, then record the row.");return;}
     const t1=parseReading(q("#seaInT1").value),t2=parseReading(q("#seaInT2").value),rise=parseReading(q("#seaInRise").value),V=parseReading(q("#seaInV").value),tt=parseReading(q("#seaInT").value);
     if(isNaN(t1)||isNaN(t2)){hint.textContent=T("اكتب قراءتي ترمومتري القضيب T1 وT2 أولًا.","Type the two bar thermometer readings, T1 and T2, first.");return;}
@@ -19449,8 +19695,8 @@ function buildSearleBench(session){
     if(session.sw)session.sw.update();
     const jw=q("#seaJugWater"),stm=q("#seaStream");
     if(jw){const jh=Math.max(0,Math.min(25,25*b.vol/100));jw.setAttribute("y",(259-jh).toFixed(1));jw.setAttribute("height",jh.toFixed(1));}
-    if(stm)stm.style.display=b.collecting?"":"none";
-    if(b.collecting){
+    if(stm)stm.style.display=(b.collecting&&b.valveOpen)?"":"none";
+    if(b.collecting&&b.valveOpen){
       b.vol=Math.min(100,b.vol+b.rate*dt);
       if(b.vol>=100){b.collecting=false;paintState();hint.textContent=T("امتلأت الأسطوانة: أوقف ساعة الإيقاف واقرأ الحجم.","The cylinder is full: stop the stopwatch and read the volume.");}
       const cy=q("#seaCyl");
@@ -19583,7 +19829,7 @@ Object.assign(LAB_DEFS,{
         const v1=2*ri(8,Math.max(9,Math.floor((96-V)/2)));
         return {label:String.fromCharCode(65+idx),mat:mk,V:V,v1:v1,v2:v1+V,massG:massG};
       });
-      session.bench={samples:samples,cur:0,guess:null};
+      session.bench={samples:samples,cur:0,guess:null,immersed:false};
     },
     instructions:{
       ar:{
@@ -19591,6 +19837,7 @@ Object.assign(LAB_DEFS,{
         moves:"الميزان القرصي أصغر تدريج فيه 5 جم، فاقرأ موضع الإبرة على مستوى عينك. الأسطوانة المدرجة أصغر تدريج فيها 2 مل، وسطح الماء فيها ينحني على شكل هلال: ضع عينك في مستوى سطح الماء تمامًا واقرأ أسفل المنحنى الهلالي، فالقراءة من أعلى أو من أسفل تزيح القيمة. على المنصة أسطوانتان: الأولى بالماء قبل الغمر والثانية بعد غمر العينة، فاقرأ المستويين واكتبهما، والحجم هو الفرق بينهما. بعد أن تحسب كثافتك من قراءاتك، اختر تخمينك للمادة من شرائح المواد قبل الضغط على زر التسجيل، لأن التخمين جزء من نتيجتك.",
         steps:[
           "اختر العينة من الشرائح المرقمة بالحروف أعلى المنصة.",
+          "المس العينة (أو مشبك الحامل) لإنزالها على خيطها في الماء داخل الأسطوانة: ما دامت العينة على المنصة بجانب الأسطوانة يعرض الماء مستواه الابتدائي فقط، ولا يمكن تسجيل حجمها حتى تغمرها، أما وزنها على الميزان فيعمل في الحالتين.",
           "اقرأ كتلة العينة على الميزان القرصي واكتبها في خانة الكتلة بالجرام.",
           "اقرأ مستوى الماء في الأسطوانة الأولى (قبل الغمر) عند أسفل المنحنى الهلالي واكتبه في خانة المستوى قبل الغمر.",
           "اقرأ مستوى الماء في الأسطوانة الثانية (بعد الغمر) بالطريقة نفسها واكتبه في خانة المستوى بعد الغمر.",
@@ -19604,6 +19851,7 @@ Object.assign(LAB_DEFS,{
         moves:"The dial balance has a least count of 5 g, so read the needle position at eye level. The graduated cylinder has a least count of 2 mL, and its water surface curves into a meniscus: put your eye exactly at the level of the water surface and read the bottom of the meniscus, because reading from above or below shifts the value. The bench shows two cylinders, the first with the water before immersion and the second after the sample is immersed; read both levels and type them in, and the volume is the difference between them. After you work out your density from your readings, pick your material guess from the material chips before pressing the record button, because the guess is part of your result.",
         steps:[
           "Choose a sample from the lettered chips above the bench.",
+          "Tap the sample (or the stand clamp) to lower it on its thread into the water in the cylinder: while the sample rests on the bench beside the cylinder the water shows only its initial level, and its volume cannot be recorded until it is immersed, while weighing it on the balance works in either state.",
           "Read the mass of the sample on the dial balance and type it into the mass box, in grams.",
           "Read the water level in the first cylinder (before immersion) at the bottom of the meniscus and type it into the level before immersion box.",
           "Read the water level in the second cylinder (after immersion) in the same way and type it into the level after immersion box.",
@@ -19644,14 +19892,15 @@ Object.assign(LAB_DEFS,{
     n:7,kind:"bench",
     formula:"h = \\frac{2\\gamma}{\\rho\\,g}\\cdot\\frac{1}{r}",
     init(session){
-      session.bench={liq:"water",tube:2,gLiq:null};
+      session.bench={liq:"water",tube:2,gLiq:null,clampDown:false};
     },
     instructions:{
       ar:{
         works:"سطح السائل يتصرف كغشاء مشدود، وهذا هو التوتر السطحي γ: قوة على وحدة الطول تعمل على تقليص مساحة السطح ما أمكن. حين يغمس أنبوب شعري رفيع في سائل يبلل جدرانه، يلتصق السائل بالجدار ويصعد داخل الأنبوب حتى يتعادل وزن عمود السائل المرتفع مع قوة التوتر السطحي على محيط الأنبوب. قانون جورين يعطي ارتفاع الصعود h: يساوي ضعف التوتر السطحي مقسومًا على كثافة السائل ρ في عجلة الجاذبية g في نصف قطر الأنبوب r. لاحظ أن h يتناسب عكسيًا مع r: الأنبوب الأضيق يصعد فيه السائل أعلى. فإذا رسمت h مقابل مقلوب نصف القطر 1/r حصلت على خط مستقيم ميله يساوي 2γ مقسومة على (ρg)، ومن هذا الميل تستخرج التوتر السطحي بنفسك. مهمتك أن تقرأ ارتفاع الصعود في كل أنبوب على المسطرة المجاورة وتسجله، والسائل الثاني المتاح له كثافة وتوتر سطحي مختلفان تمامًا.",
-        moves:"خمسة أنابيب شعرية تقف في حوض السائل، ونصف قطر كل أنبوب معلن على شريحته وفي عنوان المنصة عند اختياره. المسطرة الرأسية بجانب الأنابيب صفرها عند مستوى سطح السائل في الحوض نفسه، وتدريجها بالملليمتر. عمود السائل داخل الأنبوب سطحه هلالي مقعر، فاقرأ ارتفاعه عند أسفل المنحنى الهلالي على مستوى عينك مقابل تدريج المسطرة. اختر الأنبوب من الشرائح ثم اقرأ ارتفاعه واكتبه بالملليمتر وسجله. تغيير السائل من الشرائح العليا يبدل ارتفاعات كل الأنابيب دفعة واحدة، وصفوفك المسجلة لكل سائل محفوظة على حدة.",
+        moves:"خمسة أنابيب شعرية تقف في حوض السائل، ونصف قطر كل أنبوب معلن على شريحته وفي عنوان المنصة عند اختياره. المسطرة الرأسية بجانب الأنابيب صفرها عند مستوى سطح السائل في الحوض نفسه، وتدريجها بالملليمتر. عمود السائل داخل الأنبوب سطحه هلالي مقعر، فاقرأ ارتفاعه عند أسفل المنحنى الهلالي على مستوى عينك مقابل تدريج المسطرة. اختر الأنبوب من الشرائح ثم اقرأ ارتفاعه واكتبه بالملليمتر وسجله. تغيير السائل من الشرائح العليا يبدل ارتفاعات كل الأنابيب دفعة واحدة، وصفوفك المسجلة لكل سائل محفوظة على حدة. الأنابيب مثبتة في مشبك على حامل، والمشبك يبدأ مرفوعًا: أطراف الأنابيب فوق سطح السائل فلا يوجد أي صعود، والتسجيل مرفوض. المس يد برغي المشبك على عمود الحامل لإنزال الأنابيب في السائل قبل القراءة، ولمسها مرة أخرى يرفع المشبك ويوقف التسجيل حتى تنزله من جديد.",
         steps:[
           "اختر السائل من الشرائح أعلى المنصة، ولاحظ كثافته المعلنة ρ.",
+          "المس يد برغي المشبك على حامل الأنابيب لإنزال المشبك: تدخل أطراف الأنابيب السفلى في السائل ويظهر الصعود الشعري في كل أنبوب، فالمشبك يبدأ مرفوعًا ومن دون إنزاله يُرفض التسجيل.",
           "اختر الأنبوب الأول من شرائح الأنابيب ولاحظ نصف قطره المعلن r بالملليمتر.",
           "اقرأ ارتفاع صعود السائل h في هذا الأنبوب على المسطرة الرأسية عند أسفل المنحنى الهلالي، واكتبه في خانة الارتفاع بالملليمتر.",
           "اضغط زر تسجيل الصف: يضيف الصف السائل ونصف القطر وقراءتك للارتفاع وقيمة 1/r.",
@@ -19662,9 +19911,10 @@ Object.assign(LAB_DEFS,{
         ]},
       en:{
         works:"The surface of a liquid behaves like a stretched membrane, and that is surface tension, gamma: a force per unit length that works to shrink the surface area as much as possible. When a thin capillary tube dips into a liquid that wets its walls, the liquid clings to the wall and climbs inside the tube until the weight of the risen column balances the surface tension force around the tube's rim. Jurin's law gives the rise height h: it equals twice the surface tension divided by the liquid density rho, the gravitational acceleration g and the tube radius r. Notice that h is inversely proportional to r: the narrower the tube, the higher the liquid climbs. So if you plot h against the reciprocal of the radius, 1/r, you get a straight line whose slope equals 2 gamma divided by (rho g), and from that slope you extract the surface tension yourself. Your job is to read the rise height in every tube on the ruler beside the tubes and record it. The second available liquid has a completely different density and surface tension.",
-        moves:"Five capillary tubes stand in a reservoir of the liquid, and the radius of each tube is stated on its chip and in the bench heading when you select it. The vertical ruler beside the tubes has its zero at the level of the liquid surface in the reservoir itself, and its graduations are in millimetres. The liquid column inside a tube has a concave meniscus, so read its height at the bottom of the meniscus, at eye level, against the ruler graduations. Choose a tube from the chips, read its height, type it in millimetres and record it. Changing the liquid from the top chips changes the heights in all the tubes at once, and your recorded rows for each liquid are kept separately.",
+        moves:"Five capillary tubes stand in a reservoir of the liquid, and the radius of each tube is stated on its chip and in the bench heading when you select it. The vertical ruler beside the tubes has its zero at the level of the liquid surface in the reservoir itself, and its graduations are in millimetres. The liquid column inside a tube has a concave meniscus, so read its height at the bottom of the meniscus, at eye level, against the ruler graduations. Choose a tube from the chips, read its height, type it in millimetres and record it. Changing the liquid from the top chips changes the heights in all the tubes at once, and your recorded rows for each liquid are kept separately. The tubes are held in a clamp on the stand, and the clamp starts raised: the tube ends sit above the liquid surface, so there is no rise at all, and recording is refused. Tap the clamp's screw handle on the stand rod to lower the tubes into the liquid before you read, and tapping it again raises the clamp and pauses recording until you lower it again.",
         steps:[
           "Choose the liquid from the chips above the bench, and note its stated density rho.",
+          "Tap the clamp's screw handle on the tube stand to lower the clamp: the lower ends of the tubes enter the liquid and the capillary rise appears in every tube, because the clamp starts raised and without lowering it, recording is refused.",
           "Choose the first tube from the tube chips and note its stated radius r in millimetres.",
           "Read the rise height h of the liquid in this tube on the vertical ruler, at the bottom of the meniscus, and type it into the height box in millimetres.",
           "Press Record row: the row adds the liquid, the radius, your height reading and the value of 1/r.",
@@ -19690,14 +19940,15 @@ Object.assign(LAB_DEFS,{
     n:8,kind:"bench",
     formula:"\\eta = \\frac{2\\,r^{2}\\,g\\,(\\rho_{s}-\\rho_{o})}{9\\,v}",
     init(session){
-      session.bench={ball:1,falling:false,fallT0:0,ballPos:0,xBall:null};
+      session.bench={ball:1,falling:false,fallT0:0,ballPos:0,xBall:null,capped:true};
     },
     instructions:{
       ar:{
         works:"حين تسقط كرة صغيرة في سائل لزج تؤثر فيها ثلاث قوى: وزنها إلى أسفل، ودفع السائل عليها إلى أعلى، ومقاومة لزجة إلى أعلى وصفها ستوكس بأنها تساوي 6π في لزوجة السائل η في نصف قطر الكرة r في سرعتها v. في البداية تتسارع الكرة، لكن المقاومة تكبر مع السرعة حتى تتعادل القوى الثلاث تمامًا، ومن تلك اللحظة تسقط الكرة بسرعة ثابتة تسمى السرعة الحدية. من توازن القوى عند السرعة الحدية تأتي العلاقة التي تستخرج بها اللزوجة: η تساوي ضعف مربع نصف القطر في g في فرق كثافتي الكرة والسائل، مقسومًا على 9 في السرعة الحدية. كثافة الزيت وكثافة الصلب معلنتان على المنصة، أما لزوجة الزيت فمخفية حتى لوحة الاستخراج. مهمتك أن تقيس السرعة الحدية بنفسك: تقرأ قطر الكرة على الميكرومتر، وتوقّت سقوطها على مسافة معلنة بين علامتين بساعة الإيقاف وبضغطاتك أنت.",
-        moves:"الميكرومتر أصغر تدريج فيه 0.01 مم: اقرأ ملليمترات الكمّ وعلامة النصف ملليمتر إن ظهرت وتدريج الجلبة الذي يقابل خط الأساس، واجمعها فتحصل على قطر الكرة، ونصف قطرها هو نصف هذا القطر. على الأسطوانة علامتان أفقيتان: مسافة السقوط المعلنة بينهما 0.40 م، والمنطقة فوق العلامة العليا هي منطقة الدخول التي تصل فيها الكرة إلى سرعتها الحدية، فلا توقّت فيها. زر إسقاط الكرة يفلتها من سطح الزيت، وساعة الإيقاف في يدك أنت: شغّلها لحظة عبور الكرة العلامة العليا وأوقفها لحظة عبورها العلامة السفلى، وزمن رد فعلك جزء حقيقي من قياسك. سرعات السقوط هنا بطيئة بطبيعتها لأن الزيت شديد اللزوجة، فكل سقوط يستغرق ثواني حقيقية عدة يمكن توقيتها بأمانة.",
+        moves:"الميكرومتر أصغر تدريج فيه 0.01 مم: اقرأ ملليمترات الكمّ وعلامة النصف ملليمتر إن ظهرت وتدريج الجلبة الذي يقابل خط الأساس، واجمعها فتحصل على قطر الكرة، ونصف قطرها هو نصف هذا القطر. على الأسطوانة علامتان أفقيتان: مسافة السقوط المعلنة بينهما 0.40 م، والمنطقة فوق العلامة العليا هي منطقة الدخول التي تصل فيها الكرة إلى سرعتها الحدية، فلا توقّت فيها. زر إسقاط الكرة يفلتها من سطح الزيت، وساعة الإيقاف في يدك أنت: شغّلها لحظة عبور الكرة العلامة العليا وأوقفها لحظة عبورها العلامة السفلى، وزمن رد فعلك جزء حقيقي من قياسك. سرعات السقوط هنا بطيئة بطبيعتها لأن الزيت شديد اللزوجة، فكل سقوط يستغرق ثواني حقيقية عدة يمكن توقيتها بأمانة. للأسطوانة غطاء يستقر على حافتها، والمنصة تبدأ والغطاء في مكانه فلا يمكن إسقاط الكرة ولا بدء أي توقيت. المس الغطاء لرفعه ووضعه على المنصة بجانب الأسطوانة قبل الإسقاط، ولمسه حيث يستقر يعيده إلى الحافة ويوقف الإسقاط من جديد، أما الكرة التي تسقط بالفعل فتكمل سقوطها.",
         steps:[
           "اختر الكرة من الشرائح أعلى المنصة، ولاحظ قطرها المعلن تقريبًا ثم قسه بنفسك على الميكرومتر المعروض.",
+          "المس الغطاء على حافة الأسطوانة لرفعه ووضعه على المنصة بجانبها: ما دام الغطاء في مكانه يُرفض إسقاط الكرة ولا يبدأ أي سقوط أو توقيت.",
           "اقرأ قطر الكرة على الميكرومتر واكتبه في خانة القطر بالملليمتر.",
           "اضغط زر إسقاط الكرة وراقبها وهي تهبط في الزيت نحو العلامة العليا.",
           "شغّل ساعة الإيقاف بضغطتك لحظة عبور الكرة العلامة العليا، وأوقفها بضغطتك لحظة عبورها العلامة السفلى.",
@@ -19707,9 +19958,10 @@ Object.assign(LAB_DEFS,{
         ]},
       en:{
         works:"When a small ball falls through a viscous liquid, three forces act on it: its weight downward, the buoyancy of the liquid upward, and a viscous drag upward that Stokes described as 6 pi times the viscosity eta, times the ball radius r, times its speed v. At first the ball accelerates, but the drag grows with the speed until the three forces balance exactly, and from that moment the ball falls at a constant speed called the terminal velocity. From the force balance at the terminal velocity comes the relation you use to extract the viscosity: eta equals twice the square of the radius, times g, times the difference between the ball and oil densities, divided by 9 times the terminal velocity. The oil density and the steel density are stated on the bench, but the viscosity of the oil stays hidden until the extraction panel. Your job is to measure the terminal velocity yourself: read the ball diameter on the micrometer, and time its fall over a stated distance between two marks with the stopwatch, with your own taps.",
-        moves:"The micrometer has a least count of 0.01 mm: read the sleeve millimetres, the half millimetre mark if it is exposed, and the thimble division that meets the datum line, and add them to get the ball diameter; its radius is half of that diameter. The cylinder carries two horizontal marks: the stated fall distance between them is 0.40 m, and the region above the upper mark is the entry zone where the ball reaches its terminal velocity, so do not time there. The Drop the ball button releases it from the oil surface, and the stopwatch is in your hands: start it at the instant the ball crosses the upper mark and stop it at the instant it crosses the lower mark, and your reaction time is a genuine part of your measurement. The falls here are slow by nature because the oil is highly viscous, so every fall takes several real seconds that can be timed honestly.",
+        moves:"The micrometer has a least count of 0.01 mm: read the sleeve millimetres, the half millimetre mark if it is exposed, and the thimble division that meets the datum line, and add them to get the ball diameter; its radius is half of that diameter. The cylinder carries two horizontal marks: the stated fall distance between them is 0.40 m, and the region above the upper mark is the entry zone where the ball reaches its terminal velocity, so do not time there. The Drop the ball button releases it from the oil surface, and the stopwatch is in your hands: start it at the instant the ball crosses the upper mark and stop it at the instant it crosses the lower mark, and your reaction time is a genuine part of your measurement. The falls here are slow by nature because the oil is highly viscous, so every fall takes several real seconds that can be timed honestly. The cylinder carries a cap resting on its rim, and the bench starts with the cap on, so the ball cannot be dropped and no timing can start. Tap the cap to lift it off and set it down on the bench beside the cylinder before you drop, and tapping it where it rests puts it back on the rim and pauses dropping again, while a ball that is already falling finishes its fall.",
         steps:[
           "Choose a ball from the chips above the bench, note its roughly stated diameter, then measure it yourself on the micrometer shown.",
+          "Tap the cap on the cylinder rim to lift it off and set it down on the bench beside the cylinder: while the cap is on, dropping the ball is refused and no fall or timing can start.",
           "Read the ball diameter on the micrometer and type it into the diameter box, in millimetres.",
           "Press Drop the ball and watch it sink through the oil toward the upper mark.",
           "Start the stopwatch with your own tap at the instant the ball crosses the upper mark, and stop it with your tap at the instant it crosses the lower mark.",
@@ -19740,7 +19992,20 @@ Object.assign(LAB_DEFS,{
    themselves are taken on the shared balance and the shared
    graduated cylinder pair below it, whose rendering and reading
    geometry are untouched. A green tick marks every sample already
-   recorded in the table. */
+   recorded in the table.
+   TOUCHES SWEEP: the selected sample starts OUT of the water
+   (bench state immersed), resting on the bench beside the tall
+   cylinder, which then shows only its initial water level v1.
+   Tapping the sample, or the stand clamp at the end of the arm
+   (tap group id denSampleTap), lowers it on its thread into the
+   cylinder: the sample hangs submerged and the level stands at
+   exactly that sample's audited after-immersion level v2, with
+   the bubbles as drawn. Tapping again lifts it out and the level
+   returns to v1. Recording the sample's volume is refused while
+   it is out; weighing it on the balance works in either state, and
+   switching samples resets the new sample to out of the water.
+   The generated levels, the reading geometry, the least counts
+   and the extraction are unchanged. */
 function denShape(idx,cx,baseY,k,letter,done){
   const inner=[
     `<rect x="-16" y="-28" width="32" height="28" fill="url(#denShapeG)" stroke="var(--ink)" stroke-width="1.2"/><polygon points="-16,-28 -8,-36 24,-36 16,-28" fill="#e9edf0" stroke="var(--ink)" stroke-width="1.2"/><polygon points="16,-28 24,-36 24,-8 16,0" fill="#7e868d" stroke="var(--ink)" stroke-width="1.2"/><rect x="-16" y="-28" width="7" height="28" fill="#ffffff" opacity=".18"/>`,
@@ -19755,7 +20020,7 @@ function denShape(idx,cx,baseY,k,letter,done){
 }
 function denSceneSVG(session){
   const b=session.bench,s=b.samples[b.cur];
-  const yLvl=206-s.v2*1.68;
+  const yLvl=206-(b.immersed?s.v2:s.v1)*1.68;
   const recorded=lbl=>session.rows.some(r=>r.sample===lbl);
   const traySlots=[212,248,284,320];
   let ti=0,tray="";
@@ -19763,7 +20028,7 @@ function denSceneSVG(session){
     if(i===b.cur)return;
     tray+=denShape(i,traySlots[ti++],194,0.72,sm.label,recorded(sm.label));
   });
-  return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("عينة مجهولة مغمورة في الماء على خيط، وباقي العينات في صينية على المنصة","An unknown sample immersed in water on a thread, with the other samples in a tray on the bench")}">
+  return `<svg viewBox="0 0 360 252" role="img" aria-label="${b.immersed?T("عينة مجهولة مغمورة في الماء على خيط، وباقي العينات في صينية على المنصة","An unknown sample immersed in water on a thread, with the other samples in a tray on the bench"):T("عينة مجهولة خارج الماء على المنصة بجانب أسطوانة طويلة ماؤها عند مستواه الابتدائي","An unknown sample out of the water on the bench beside a tall cylinder whose water stands at its initial level")}">
    <defs>
     <linearGradient id="denShapeG" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#d3d8dc"/><stop offset="1" stop-color="#878f96"/>
@@ -19788,24 +20053,30 @@ function denSceneSVG(session){
    <circle cx="44" cy="13.5" r="3.4" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.1"/>
    <path class="ins-glass" d="M70 30 L70 198 Q70 210 82 210 L134 210 Q146 210 146 198 L146 30"/>
    <path d="M74 ${yLvl.toFixed(1)} Q108 ${(yLvl+5).toFixed(1)} 142 ${yLvl.toFixed(1)} L142 196 Q142 206 132 206 L84 206 Q74 206 74 196 Z" fill="url(#denWaterG)" opacity=".5"/>
-   ${denShape(b.cur,108,204,0.92,s.label,recorded(s.label))}
+   ${b.immersed?denShape(b.cur,108,204,0.92,s.label,recorded(s.label)):""}
    <path d="M74 ${yLvl.toFixed(1)} Q108 ${(yLvl+5).toFixed(1)} 142 ${yLvl.toFixed(1)} L142 196 Q142 206 132 206 L84 206 Q74 206 74 196 Z" fill="url(#denWaterG)" opacity=".38"/>
    <path class="ins-meniscus" d="M74 ${yLvl.toFixed(1)} Q108 ${(yLvl+5).toFixed(1)} 142 ${yLvl.toFixed(1)}"/>
-   <circle cx="88" cy="${(yLvl+26).toFixed(1)}" r="2.2" fill="#ffffff" opacity=".55"/>
+   ${b.immersed?`<circle cx="88" cy="${(yLvl+26).toFixed(1)}" r="2.2" fill="#ffffff" opacity=".55"/>
    <circle cx="126" cy="${(yLvl+40).toFixed(1)}" r="1.7" fill="#ffffff" opacity=".5"/>
    <circle cx="97" cy="${(yLvl+52).toFixed(1)}" r="1.4" fill="#ffffff" opacity=".45"/>
-   <line x1="108" y1="17" x2="108" y2="166" stroke="var(--ink)" stroke-width="1.1" opacity=".65"/>
+   <line x1="108" y1="17" x2="108" y2="166" stroke="var(--ink)" stroke-width="1.1" opacity=".65"/>`:""}
    <rect class="pp-glass" x="78" y="44" width="8" height="148" rx="4"/>
    <rect class="pp-glass" x="131" y="52" width="4" height="110" rx="2"/>
    <path d="M188 194 L348 194 L342 212 L194 212 Z" fill="url(#denTrayG)" stroke="var(--ink)" stroke-width="1.2"/>
    <rect x="186" y="188" width="164" height="7" rx="3" fill="url(#denTrayG)" stroke="var(--ink)" stroke-width="1.1"/>
    ${tray}
-   <text class="ins-lc" x="180" y="244" text-anchor="middle">${T("العينة ","Sample ")}${s.label}${T(" مغمورة في الماء على خيط رفيع، وباقي العينات في الصينية"," immersed in the water on a thin thread, the other samples in the tray")}</text>
+   ${b.immersed?"":denShape(b.cur,166,212,0.8,s.label,recorded(s.label))}
+   <g id="denSampleTap" role="button" aria-label="${T("العينة ومشبك الحامل: المس العينة لإنزالها في الماء على خيطها أو لرفعها منه","The sample and the stand clamp: tap the sample to lower it into the water on its thread or to lift it out")}" style="cursor:pointer">
+    <circle cx="${b.immersed?108:166}" cy="${b.immersed?187:197}" r="27" fill="#ffffff" opacity="0"/>
+    <rect x="92" y="3" width="32" height="21" rx="4" fill="#ffffff" opacity="0"/>
+   </g>
+   <text class="ins-lc" x="180" y="244" text-anchor="middle">${T("العينة ","Sample ")}${s.label}${b.immersed?T(" مغمورة في الماء على خيط رفيع، وباقي العينات في الصينية"," immersed in the water on a thin thread, the other samples in the tray"):T(" خارج الماء على المنصة بجانب الأسطوانة، والمسها لإنزالها"," out of the water on the bench beside the cylinder; tap it to lower it in")}</text>
  </svg>`;
 }
 function buildDensityBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.immersed===undefined)b.immersed=false;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -19839,7 +20110,7 @@ function buildDensityBench(session){
   const paintChips=()=>{
     const w=q("#denSamples");if(!w)return;
     w.innerHTML=b.samples.map((s,i)=>`<button type="button" class="lab-chip${i===b.cur?" on":""}${session.rows.some(r=>r.sample===s.label)?" done":""}" data-s="${i}">${s.label}</button>`).join("");
-    w.querySelectorAll("button[data-s]").forEach(x=>{x.onclick=()=>{b.cur=+x.dataset.s;b.guess=null;clearInputs();paintAll();};});
+    w.querySelectorAll("button[data-s]").forEach(x=>{x.onclick=()=>{b.cur=+x.dataset.s;b.guess=null;b.immersed=false;clearInputs();paintAll();};});
     const g=q("#denGuess");if(!g)return;
     g.innerHTML=Object.keys(LAB_DENSITY_MATS).map(k=>`<button type="button" class="lab-chip${k===b.guess?" on":""}" data-g="${k}">${LANG==="en"?LAB_DENSITY_MATS[k].en:LAB_DENSITY_MATS[k].ar}</button>`).join("");
     g.querySelectorAll("button[data-g]").forEach(x=>{x.onclick=()=>{b.guess=x.dataset.g;paintChips();};});
@@ -19850,12 +20121,27 @@ function buildDensityBench(session){
     const sc=q("#denScene");if(sc)sc.innerHTML=denSceneSVG(session);
     bal.innerHTML=LAB_INSTRUMENTS.balance(s.massG);
     cy.innerHTML=LAB_INSTRUMENTS.cylinders(s.v1,s.v2);
-    st.textContent=T("العينة "+s.label+" على الميزان وفي أسطوانة الغمر: اقرأ الكتلة والمستويين واكتب قراءاتك الثلاث، واحسب الكثافة وخمّن المادة قبل التسجيل.","Sample "+s.label+" is on the balance and in the immersion cylinder: read the mass and the two levels, type your three readings, work out the density and guess the material before recording.");
+    st.textContent=b.immersed?T("العينة "+s.label+" على الميزان وفي أسطوانة الغمر: اقرأ الكتلة والمستويين واكتب قراءاتك الثلاث، واحسب الكثافة وخمّن المادة قبل التسجيل.","Sample "+s.label+" is on the balance and in the immersion cylinder: read the mass and the two levels, type your three readings, work out the density and guess the material before recording."):T("العينة "+s.label+" خارج الماء على المنصة بجانب الأسطوانة، والماء عند مستواه الابتدائي: يمكنك وزنها على الميزان الآن، لكن المس العينة أو مشبك الحامل لإنزالها على خيطها في الماء قبل قراءة المستويين وتسجيل حجمها.","Sample "+s.label+" is out of the water on the bench beside the cylinder, and the water stands at its initial level: you can weigh it on the balance now, but tap the sample or the stand clamp to lower it on its thread into the water before you read the two levels and record its volume.");
   };
   const paintAll=()=>{paintChips();paintScene();paintDensityData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  /* Sample immersion toggle: the state lives on the bench object
+     and survives repaints. The scene is also repainted directly by
+     the data panel's delete handler, so the tap is caught by
+     delegation on the scene container, which itself is never
+     replaced. Weighing on the balance is independent of the state;
+     switching samples resets the new sample to out of the water. */
+  const toggleSample=()=>{
+    b.immersed=!b.immersed;
+    const s=cur();
+    paintScene();
+    hint.textContent=b.immersed?T("أُنزلت العينة "+s.label+" على خيطها في الماء: ارتفع مستوى الماء بمقدار حجمها، ويمكنك الآن قراءة المستويين وتسجيل العينة كالمعتاد.","Sample "+s.label+" is lowered on its thread into the water: the water level has risen by its volume, and you can now read the two levels and record the sample as usual."):T("رُفعت العينة "+s.label+" من الماء إلى المنصة: عاد مستوى الماء إلى علامته الابتدائية، وتسجيل الحجم متوقف حتى تنزلها من جديد.","Sample "+s.label+" is lifted out of the water onto the bench: the water level is back at its initial mark, and volume recording is paused until you lower it again.");
+  };
+  const denScWrap=q("#denScene");
+  if(denScWrap)denScWrap.addEventListener("click",e=>{let n=e.target;while(n&&n.id!=="denSampleTap")n=n.parentNode;if(n)toggleSample();});
   q("#denRecord").onclick=()=>{
     const s=cur();
+    if(!b.immersed){hint.textContent=T("العينة "+s.label+" خارج الماء: أنزلها في الماء أولًا بلمس العينة أو مشبك الحامل، فما دامت على المنصة لا يوجد مستوى بعد الغمر ولا يمكن تسجيل حجمها.","Sample "+s.label+" is out of the water: lower it into the water first by tapping the sample or the stand clamp, because while it rests on the bench there is no after-immersion level and its volume cannot be recorded.");return;}
     const m=parseReading(q("#denInM").value),v1=parseReading(q("#denInV1").value),v2=parseReading(q("#denInV2").value);
     if(isNaN(m)||!(m>0)){hint.textContent=T("اكتب قراءة الكتلة من الميزان بالجرام أولًا.","Type the mass reading from the balance, in grams, first.");return;}
     if(isNaN(v1)||isNaN(v2)){hint.textContent=T("اكتب قراءتي مستوى الماء قبل الغمر وبعده من الأسطوانة المدرجة.","Type the water level readings before and after immersion from the graduated cylinder.");return;}
@@ -19910,7 +20196,7 @@ function paintDensityData(session){
   }
   wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintDensityData(session);
     const dsc=stage.querySelector("#denScene");if(dsc)dsc.innerHTML=denSceneSVG(session);
-    const w2=stage.querySelector("#denSamples");if(w2){const b=session.bench;w2.innerHTML=b.samples.map((s,i)=>`<button type="button" class="lab-chip${i===b.cur?" on":""}${session.rows.some(r=>r.sample===s.label)?" done":""}" data-s="${i}">${s.label}</button>`).join("");w2.querySelectorAll("button[data-s]").forEach(y=>{y.onclick=()=>{b.cur=+y.dataset.s;b.guess=null;buildDensityBench(session);};});}
+    const w2=stage.querySelector("#denSamples");if(w2){const b=session.bench;w2.innerHTML=b.samples.map((s,i)=>`<button type="button" class="lab-chip${i===b.cur?" on":""}${session.rows.some(r=>r.sample===s.label)?" done":""}" data-s="${i}">${s.label}</button>`).join("");w2.querySelectorAll("button[data-s]").forEach(y=>{y.onclick=()=>{b.cur=+y.dataset.s;b.guess=null;b.immersed=false;buildDensityBench(session);};});}
   };});
 }
 
@@ -19934,9 +20220,21 @@ function capSceneSVG(b){
      rise level (the curve's lowest point is Y0 - h*PPM), which is
      the point the instructions tell the learner to read. The bore
      width of each tube is drawn wider for wider stated radii; the
-     heights, the only read quantity, stay true. */
+     heights, the only read quantity, stay true.
+     TOUCHES SWEEP: the tubes hang in a clamp on the stand rod and
+     the clamp starts RAISED (bench state clampDown): the whole
+     tube group stands 44 px higher and the clamp hardware (bar,
+     collars, screw knob) 24 px higher, so the tube lower ends
+     clear the reservoir surface, no liquid column or meniscus is
+     drawn in any tube, and recording is refused until the learner
+     taps the clamp's screw handle (tap group id capClampTap, the
+     knob on the rod boss) to lower the clamp. In the lowered
+     state dy and hy are both zero, so every coordinate renders
+     exactly as audited; raising the clamp again hides the rises
+     and pauses recording, and recorded rows are untouched. */
   const PPM=3.4,Y0=252;
   const liqG=b.liq==="ethanol"?"capLiqE":"capLiqW";
+  const down=!!b.clampDown,dy=down?0:-44,hy=down?0:-24;
   let ticks="";
   for(let mm=0;mm<=60;mm++){
     const y=Y0-mm*PPM,len=mm%10===0?13:(mm%5===0?9:5);
@@ -19949,19 +20247,20 @@ function capSceneSVG(b){
     const sel=i===b.tube;
     const iw=2.2+r*2.6,ow=iw+2.4;
     const wall=sel?`stroke="var(--amber)" stroke-width="2.4"`:`stroke="var(--muted)" stroke-width="1.6"`;
-    tubes+=`${sel?`<rect x="${(cx-ow-3.5).toFixed(1)}" y="27" width="${(2*ow+7).toFixed(1)}" height="264" rx="5" fill="var(--amber)" opacity=".08"/>`:""}
-    <rect x="${(cx-ow).toFixed(1)}" y="30" width="${(2*ow).toFixed(1)}" height="258" fill="url(#capGlassG)"/>
-    <rect x="${(cx-iw).toFixed(1)}" y="${edge.toFixed(1)}" width="${(2*iw).toFixed(1)}" height="${(288-edge).toFixed(1)}" fill="url(#${liqG})" opacity=".92"/>
-    <path class="ins-meniscus" d="M ${(cx-iw).toFixed(1)} ${edge.toFixed(1)} Q ${cx} ${(menY+2.2).toFixed(1)} ${(cx+iw).toFixed(1)} ${edge.toFixed(1)}"/>
-    <line x1="${(cx-ow).toFixed(1)}" y1="30" x2="${(cx-ow).toFixed(1)}" y2="288" ${wall}/>
-    <line x1="${(cx+ow).toFixed(1)}" y1="30" x2="${(cx+ow).toFixed(1)}" y2="288" ${wall}/>
-    <ellipse cx="${cx}" cy="30" rx="${ow.toFixed(1)}" ry="2.6" fill="none" ${wall}/>
-    <rect x="${(cx-ow+1.3).toFixed(1)}" y="42" width="1.8" height="196" rx=".9" fill="#ffffff" opacity=".20"/>`;
-    collars+=`<rect x="${(cx-ow-1.6).toFixed(1)}" y="36.4" width="${(2*ow+3.2).toFixed(1)}" height="9.2" rx="2" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".5"/>`;
+    tubes+=`${sel?`<rect x="${(cx-ow-3.5).toFixed(1)}" y="${(27+dy).toFixed(1)}" width="${(2*ow+7).toFixed(1)}" height="264" rx="5" fill="var(--amber)" opacity=".08"/>`:""}
+    <rect x="${(cx-ow).toFixed(1)}" y="${(30+dy).toFixed(1)}" width="${(2*ow).toFixed(1)}" height="258" fill="url(#capGlassG)"/>
+    ${down?`<rect x="${(cx-iw).toFixed(1)}" y="${edge.toFixed(1)}" width="${(2*iw).toFixed(1)}" height="${(288-edge).toFixed(1)}" fill="url(#${liqG})" opacity=".92"/>
+    <path class="ins-meniscus" d="M ${(cx-iw).toFixed(1)} ${edge.toFixed(1)} Q ${cx} ${(menY+2.2).toFixed(1)} ${(cx+iw).toFixed(1)} ${edge.toFixed(1)}"/>`:""}
+    <line x1="${(cx-ow).toFixed(1)}" y1="${(30+dy).toFixed(1)}" x2="${(cx-ow).toFixed(1)}" y2="${(288+dy).toFixed(1)}" ${wall}/>
+    <line x1="${(cx+ow).toFixed(1)}" y1="${(30+dy).toFixed(1)}" x2="${(cx+ow).toFixed(1)}" y2="${(288+dy).toFixed(1)}" ${wall}/>
+    <ellipse cx="${cx}" cy="${(30+dy).toFixed(1)}" rx="${ow.toFixed(1)}" ry="2.6" fill="none" ${wall}/>
+    ${down?"":`<ellipse cx="${cx}" cy="${(288+dy).toFixed(1)}" rx="${ow.toFixed(1)}" ry="2.6" fill="none" ${wall}/>`}
+    <rect x="${(cx-ow+1.3).toFixed(1)}" y="${(42+dy).toFixed(1)}" width="1.8" height="196" rx=".9" fill="#ffffff" opacity=".20"/>`;
+    collars+=`<rect x="${(cx-ow-1.6).toFixed(1)}" y="${(36.4+hy).toFixed(1)}" width="${(2*ow+3.2).toFixed(1)}" height="9.2" rx="2" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".5"/>`;
     chips+=`<rect x="${cx-17}" y="6" width="34" height="17" rx="8.5" fill="var(--surface)" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?2:1.2}"/>
     <text class="ins-num-sm" x="${cx}" y="18.6" text-anchor="middle" ${sel?`style="fill:var(--amber);font-weight:700"`:""}>${r.toFixed(2)}</text>`;
   });
-  return `<svg viewBox="0 0 360 330" role="img" aria-label="${T("أنابيب شعرية بأنصاف أقطار مختلفة تقف في سائل بجانبها مسطرة","Capillary tubes of different radii standing in a liquid, with a ruler beside them")}">
+  return `<svg viewBox="0 0 360 330" role="img" aria-label="${down?T("أنابيب شعرية بأنصاف أقطار مختلفة تقف في سائل بجانبها مسطرة","Capillary tubes of different radii standing in a liquid, with a ruler beside them"):T("أنابيب شعرية مرفوعة في مشبك فوق سطح السائل فلا يوجد فيها صعود، وبجانبها مسطرة","Capillary tubes raised in a clamp above the liquid surface so there is no rise in them, with a ruler beside them")}">
    <defs>
     <linearGradient id="capGlassG" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#ffffff" stop-opacity=".34"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".07"/><stop offset="1" stop-color="#ffffff" stop-opacity=".24"/>
@@ -20001,15 +20300,22 @@ function capSceneSVG(b){
    <rect class="pp-glass" x="308" y="248" width="4" height="38" rx="2"/>
    <line class="ins-datum" x1="40" y1="${Y0}" x2="328" y2="${Y0}" opacity=".5"/>
    ${tubes}
-   <rect x="52" y="38" width="291" height="6" rx="3" fill="url(#capMetalG)" stroke="var(--ink)" stroke-width="1"/>
-   <circle cx="345.5" cy="41" r="5" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.1"/>
+   <rect x="52" y="${(38+hy).toFixed(1)}" width="291" height="6" rx="3" fill="url(#capMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="345.5" cy="${(41+hy).toFixed(1)}" r="6.5" fill="url(#capMetalG)" stroke="var(--ink)" stroke-width="1.1"/>
+   <g transform="rotate(${down?90:0} 345.5 ${(41+hy).toFixed(1)})"><line x1="340.3" y1="${(41+hy).toFixed(1)}" x2="350.7" y2="${(41+hy).toFixed(1)}" stroke="var(--ink)" stroke-width="1.7" stroke-linecap="round"/></g>
+   <circle cx="345.5" cy="${(41+hy).toFixed(1)}" r="1.7" fill="var(--surface2)" stroke="var(--ink)" stroke-width=".8"/>
    ${collars}
    ${chips}
+   <g id="capClampTap" role="button" aria-label="${down?T("يد برغي المشبك: المشبك منخفض والأنابيب في السائل، المس اليد لرفع المشبك من جديد","The clamp screw handle: the clamp is lowered and the tubes are in the liquid, tap the handle to raise the clamp again"):T("يد برغي المشبك: المشبك مرفوع والأنابيب خارج السائل، المس اليد لإنزال الأنابيب في السائل","The clamp screw handle: the clamp is raised and the tubes are out of the liquid, tap the handle to lower the tubes into the liquid")}" style="cursor:pointer">
+    <rect x="322" y="${(26+hy).toFixed(1)}" width="38" height="30" fill="#ffffff" opacity="0"/>
+    <circle cx="345.5" cy="${(41+hy).toFixed(1)}" r="16" fill="#ffffff" opacity="0"/>
+   </g>
   </svg>`;
 }
 function buildCapBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.clampDown===undefined)b.clampDown=false;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -20044,11 +20350,23 @@ function buildCapBench(session){
     const sc=q("#capScene"),st=q("#capState");if(!sc||!st)return;
     sc.innerHTML=capSceneSVG(b);
     const L=LAB_CAP_LIQUIDS[b.liq];
-    st.innerHTML=T("السائل: ","Liquid: ")+"<b>"+(LANG==="en"?L.en:L.ar)+"</b>"+T(" · كثافته المعلنة "," · its stated density ")+"<b dir=\"ltr\">ρ = "+L.rho+" kg/m³</b>"+T(" · الأنبوب المختار نصف قطره "," · the selected tube has radius ")+"<b dir=\"ltr\">r = "+LAB_CAP_RADII[b.tube].toFixed(2)+" mm</b>";
+    st.innerHTML=T("السائل: ","Liquid: ")+"<b>"+(LANG==="en"?L.en:L.ar)+"</b>"+T(" · كثافته المعلنة "," · its stated density ")+"<b dir=\"ltr\">ρ = "+L.rho+" kg/m³</b>"+T(" · الأنبوب المختار نصف قطره "," · the selected tube has radius ")+"<b dir=\"ltr\">r = "+LAB_CAP_RADII[b.tube].toFixed(2)+" mm</b>"+T(" · المشبك: "," · clamp: ")+(b.clampDown?T("منخفض، والأنابيب في السائل","lowered, the tubes are in the liquid"):T("مرفوع، والأنابيب خارج السائل","raised, the tubes are out of the liquid"));
   };
   const paintAll=()=>{paintChips();paintScene();paintCapData(session);};
+  /* Clamp toggle: the state lives on the bench object and survives
+     repaints. The scene is repainted by paintScene, so the tap is
+     caught by delegation on the scene container, which itself is
+     never replaced. Raising the clamp never touches recorded rows. */
+  const toggleClamp=()=>{
+    b.clampDown=!b.clampDown;
+    paintScene();
+    hint.textContent=b.clampDown?T("أُنزل المشبك: دخلت أطراف الأنابيب في السائل وظهر الصعود الشعري في كل أنبوب، ويمكنك القراءة والتسجيل كالمعتاد.","The clamp is lowered: the tube ends are in the liquid and the capillary rise has appeared in every tube, and you can read and record as usual."):T("رُفع المشبك: خرجت أطراف الأنابيب من السائل واختفى الصعود، والتسجيل متوقف حتى تنزل المشبك من جديد.","The clamp is raised: the tube ends are out of the liquid and the rises have vanished, and recording is paused until you lower the clamp again.");
+  };
+  const capScWrap=q("#capScene");
+  if(capScWrap)capScWrap.addEventListener("click",e=>{let n=e.target;while(n&&n.id!=="capClampTap")n=n.parentNode;if(n)toggleClamp();});
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#capRecord").onclick=()=>{
+    if(!b.clampDown){hint.textContent=T("المشبك مرفوع والأنابيب خارج السائل: أنزلها أولًا بلمس يد برغي المشبك على الحامل، فما دامت الأطراف فوق السطح فلا يوجد صعود شعري يمكن قراءته ولا يمكن تسجيل أي صف.","The clamp is raised and the tubes are out of the liquid: lower them first by tapping the clamp's screw handle on the stand, because while the ends sit above the surface there is no capillary rise to read and no row can be recorded.");return;}
     const h=parseReading(q("#capInH").value);
     if(isNaN(h)||!(h>0)){hint.textContent=T("اكتب قراءة ارتفاع الصعود من المسطرة بالملليمتر أولًا.","Type the rise height reading from the ruler, in millimetres, first.");return;}
     const r=LAB_CAP_RADII[b.tube];
@@ -20195,7 +20513,17 @@ function paintCapData(session){
    the ball as a shaded steel ball bearing with a specular
    highlight, and two spare balls resting on the bench. The
    micrometer and stopwatch are the shared kit instruments,
-   untouched. */
+   untouched.
+   TOUCHES SWEEP: the cylinder carries a cap on its rim (bench
+   state capped, drawn last in the scene in the same steel style).
+   The bench starts with the cap ON: the cap covers the rim and
+   the Drop control is refused with a bench note, so no fall or
+   timing can start. Tapping the cap (tap group id viscCapTap)
+   sets it down on the bench at the left of the base plate, and
+   tapping it there puts it back on the rim. A ball already
+   falling finishes its fall, and recorded rows are untouched.
+   The oil surface, the timing marks, the ball centre x = 180,
+   PPM and Y0 are exactly as audited in both cap states. */
 function viscSceneSVG(b){
   const PPM=620,Y0=58;
   const yTop=Y0+LAB_VISC.entryM*PPM,yBot=yTop+LAB_VISC.fallM*PPM,yEnd=Y0+0.58*PPM;
@@ -20245,11 +20573,29 @@ function viscSceneSVG(b){
    <line class="ins-datum" x1="95" y1="${yTop.toFixed(0)}" x2="105" y2="${yTop.toFixed(0)}" opacity=".6"/>
    <line class="ins-datum" x1="95" y1="${yBot.toFixed(0)}" x2="105" y2="${yBot.toFixed(0)}" opacity=".6"/>
    <g><circle cx="294" cy="429" r="7" fill="url(#viscBallG)" stroke="#3c4349" stroke-width="1"/><circle cx="291.6" cy="426.4" r="2.1" fill="#ffffff" opacity=".85"/><circle cx="313" cy="431" r="5" fill="url(#viscBallG)" stroke="#3c4349" stroke-width="1"/><circle cx="311.3" cy="429.1" r="1.5" fill="#ffffff" opacity=".85"/></g>
+   ${b.capped!==false?`<g id="viscCapTap" role="button" aria-label="${T("غطاء الأسطوانة على حافتها: المس الغطاء لرفعه ووضعه على المنصة بجانب الأسطوانة","The cylinder cap on its rim: tap the cap to lift it off and set it down on the bench beside the cylinder")}" style="cursor:pointer">
+    <rect x="130" y="38" width="100" height="14" rx="3" fill="url(#viscSteelG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <ellipse cx="180" cy="38" rx="50" ry="6" fill="url(#viscSteelG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <rect x="172" y="25" width="16" height="7" rx="2.5" fill="url(#viscSteelG)" stroke="var(--ink)" stroke-width="1"/>
+    <circle cx="180" cy="21" r="6" fill="url(#viscSteelG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <circle cx="177.8" cy="18.8" r="1.8" fill="#ffffff" opacity=".8"/>
+    <line x1="136" y1="45" x2="224" y2="45" stroke="#ffffff" stroke-width="1.4" opacity=".35"/>
+    <rect x="116" y="8" width="128" height="48" fill="#ffffff" opacity="0"/>
+   </g>`:`<g id="viscCapTap" role="button" aria-label="${T("غطاء الأسطوانة على المنصة بجانبها: المس الغطاء لإعادته إلى حافة الأسطوانة","The cylinder cap on the bench beside the cylinder: tap the cap to put it back on the cylinder rim")}" style="cursor:pointer">
+    <rect x="8" y="422" width="100" height="14" rx="3" fill="url(#viscSteelG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <ellipse cx="58" cy="422" rx="50" ry="6" fill="url(#viscSteelG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <rect x="50" y="409" width="16" height="7" rx="2.5" fill="url(#viscSteelG)" stroke="var(--ink)" stroke-width="1"/>
+    <circle cx="58" cy="405" r="6" fill="url(#viscSteelG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <circle cx="55.8" cy="402.8" r="1.8" fill="#ffffff" opacity=".8"/>
+    <line x1="14" y1="429" x2="102" y2="429" stroke="#ffffff" stroke-width="1.4" opacity=".35"/>
+    <rect x="0" y="392" width="116" height="46" fill="#ffffff" opacity="0"/>
+   </g>`}
   </svg>`;
 }
 function buildViscBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.capped===undefined)b.capped=true;
   if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatch();
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
@@ -20295,9 +20641,23 @@ function buildViscBench(session){
     if(b.falling)st.textContent=T("الكرة تهبط: شغّل ساعة الإيقاف لحظة عبورها العلامة العليا وأوقفها لحظة عبورها العلامة السفلى.","The ball is sinking: start the stopwatch at the instant it crosses the upper mark and stop it at the instant it crosses the lower mark.");
     else if(b.ballPos>0)st.textContent=T("وصلت الكرة إلى القاع: اكتب قراءة الميكرومتر والزمن الذي قرأته على الساعة، ثم سجّل الصف، أو أسقط الكرة من جديد.","The ball has reached the bottom: type the micrometer reading and the time you read on the stopwatch, then record the row, or drop the ball again.");
     else st.textContent=T("اقرأ قطر الكرة على الميكرومتر أولًا، ثم أسقط الكرة ووقّت سقوطها بين العلامتين بساعة الإيقاف وبضغطاتك.","Read the ball diameter on the micrometer first, then drop the ball and time its fall between the marks with the stopwatch, with your own taps.");
+    st.textContent+=T(" · الغطاء: "," · cap: ")+(b.capped?T("على حافة الأسطوانة، المسه لرفعه","on the cylinder rim, tap it to lift it off"):T("على المنصة بجانب الأسطوانة","on the bench beside the cylinder"));
   };
   const paintAll=()=>{paintChips();paintScene();paintViscData(session);};
+  /* Cylinder cap toggle: the state lives on the bench object and
+     survives repaints. The scene is repainted by paintScene, so
+     the tap is caught by delegation on the scene container, which
+     itself is never replaced. Putting the cap back on never
+     disturbs a fall already running or any recorded row. */
+  const toggleCap=()=>{
+    b.capped=!b.capped;
+    paintScene();
+    hint.textContent=b.capped?T("أُعيد الغطاء إلى حافة الأسطوانة: إسقاط الكرة متوقف حتى ترفعه من جديد بلمسه.","The cap is back on the cylinder rim: dropping the ball is paused until you lift it off again by tapping it."):T("رُفع الغطاء عن الأسطوانة ووُضع على المنصة بجانبها: يمكنك الآن إسقاط الكرة والتوقيت والتسجيل كالمعتاد.","The cap is lifted off the cylinder and set on the bench beside it: you can now drop the ball, time it and record as usual.");
+  };
+  const vscWrap=q("#viscScene");
+  if(vscWrap)vscWrap.addEventListener("click",e=>{let n=e.target;while(n&&n.id!=="viscCapTap")n=n.parentNode;if(n)toggleCap();});
   q("#viscDrop").onclick=()=>{
+    if(b.capped){hint.textContent=T("الأسطوانة مغطاة: ارفع الغطاء أولًا بلمسه على حافة الأسطوانة وضعه على المنصة، فما دام الغطاء في مكانه لا يمكن إسقاط الكرة ولا يبدأ أي سقوط أو توقيت.","The cylinder is capped: lift the cap off first by tapping it on the cylinder rim and set it on the bench, because while the cap is on, the ball cannot be dropped and no fall or timing can start.");return;}
     b.ballPos=0;b.falling=true;b.fallT0=performance.now();
     if(session.sw)session.sw.reset();
     paintScene();
