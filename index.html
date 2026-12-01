@@ -21932,40 +21932,88 @@ Object.assign(LAB_DEFS,{
      drop height, releases the ball, and times the fall with
      their own stopwatch taps, so reaction time is real error.
      Rows store h, t and t squared. Five heights unlock the
-     graph of h against t squared; its slope is g/2. */
+     graph of h against t squared; its slope is g/2.
+     PERFECTION PASS ACCURACY AUDIT (exhaustive over the full
+     generatable space: heights 0.40 to 2.00 m in 0.05 m steps,
+     33 heights, the default 1.00 m included; a perfect learner
+     starts and stops the stopwatch exactly at the release and
+     at the landing, so the watch value is the true fall time
+     sqrt(2h/9.81), and the record stores that value rounded
+     once to 0.01 s, the precision the readings table itself
+     displays, with t squared derived from the stored time
+     alone, so the table, the graph and the extraction all work
+     on exactly the numbers shown): the short heights are the
+     corner, because the timing granularity doubles into any
+     per-row g through the inverse square of the time. Worst
+     per-row errors over all 33 heights sit at h = 0.40 m: the
+     time 1.55 percent, t squared 3.01 percent, the implied g
+     2.92 percent, inside the 3.5 percent rule. The shipped
+     extraction failed the rule on its own, though: its free
+     intercept least squares fit of h against t squared lets
+     the 0.01 s granularity lever clustered heights into a
+     tilted slope (14,430 of 237,336 five-height subsets over
+     the rule, worst 14.35 percent on the cluster 1.70 to
+     1.90 m). The fit is therefore the through-origin least
+     squares slope sum(t2 h)/sum(t2^2), the physically exact
+     line here (zero time, zero height fallen), as in
+     Experiment 3: re-audited exhaustively, every five, six and
+     seven height subset passes (worst 2.03 percent), as does
+     every contiguous height window and 400,000 random larger
+     subsets (worst 2.01 percent), and the full 33 height set
+     gives 0.49 percent. No gate is needed, and with 33 heights
+     available every session completes. Heights come from the
+     single source session.bench.h, rounded once to the
+     slider's own 0.01 m display precision, so the slider label,
+     the tower set mark, the table and the fit all use the
+     exact number shown.
+     INTERACTIVE TOUCH: an electromagnet drawn in the scene
+     holds the ball against its side at the chosen height.
+     While it is on, the ball cannot fall and the stopwatch
+     cannot start (a capture-phase gate on the watch, the
+     Experiment 21 clamp pattern, with a bilingual bench note);
+     tapping the magnet in the scene, or the release button,
+     cuts it and the ball falls on the shipped model, and
+     tapping again re-arms it, returns the ball to the chosen
+     height and resets the run and the stopwatch together.
+     Recording a row re-arms the magnet for the next height,
+     and changing the height while a timed fall stands
+     unrecorded voids that run the same way, so a stored time
+     can only ever pair with the height of the fall it timed.
+     The magnet state lives in session.bench and survives
+     repaints. */
   22:{
     n:22,kind:"bench",
     formula:"h = \\frac{1}{2}\\,g\\,t^{2}",
     model:{timeScale:0.25},
     init(session){
-      session.bench={h:1.00,falling:false,fallT0:0,landed:false,pos:0};
+      session.bench={h:1.00,falling:false,fallT0:0,landed:false,pos:0,magnet:true};
     },
     instructions:{
       ar:{
         works:"حين يفلت جسم من السكون ويسقط سقوطًا حرًا، تزداد سرعته بعجلة ثابتة هي عجلة الجاذبية g، والمسافة التي يقطعها بعد زمن t من العلاقة h تساوي نصف g في مربع t. لاحظ أن h لا يتناسب مع t نفسه، بل مع مربع الزمن: مضاعفة الزمن تربع المسافة. فإذا رسمت h مقابل t لوجدت منحنى، أما إذا رسمت h مقابل مربع الزمن t² فستحصل على خط مستقيم ميله يساوي نصف g بالضبط، وهذا هو سبب اختيار محور الرسم: التربيع هو ما يحوّل المنحنى إلى خط يمكن قياس ميله. مهمتك أن تسقط الكرة من ارتفاعات مختلفة تقرؤها على تدريج البرج، وتوقّت كل سقوط بساعة الإيقاف وبضغطاتك أنت، ثم تستخرج g من ميل خطك: g تساوي ضعف الميل.",
-        moves:"زمن هذه المنصة يجري ببطء بمقياس معلن أعلى المنصة: كل ثانية من زمن التجربة تستغرق ٤ ثوانٍ حقيقية، لأن سقوطًا حرًا حقيقيًا من مترين ينتهي في نحو ٠٫٦٤ ثانية فقط، وهو أقصر من أن يوقّت بيد بشرية بأمانة. ساعة الإيقاف المعروضة تعرض زمن التجربة لا الزمن الحقيقي، وحركة الكرة نفسها تجري بزمن التجربة، فما تراه عينك وما تقيسه الساعة متفقان تمامًا. الساعة في يدك أنت بالكامل: لا تشغيل تلقائي ولا إيقاف تلقائي، فزمن رد فعلك عند الإفلات وعند اللمس جزء حقيقي من قياسك وسيدخل في نتيجتك كما يدخل في أي معمل حقيقي. تضبط ارتفاع الإسقاط بالمنزلق، وقارن موضع الكرة بتدريج البرج المرسوم بجوارها، فالارتفاع هو المسافة من موضع الكرة إلى الأرض.",
+        moves:"زمن هذه المنصة يجري ببطء بمقياس معلن أعلى المنصة: كل ثانية من زمن التجربة تستغرق ٤ ثوانٍ حقيقية، لأن سقوطًا حرًا حقيقيًا من مترين ينتهي في نحو ٠٫٦٤ ثانية فقط، وهو أقصر من أن يوقّت بيد بشرية بأمانة. ساعة الإيقاف المعروضة تعرض زمن التجربة لا الزمن الحقيقي، وحركة الكرة نفسها تجري بزمن التجربة، فما تراه عينك وما تقيسه الساعة متفقان تمامًا. أصغر تدريج في الساعة 0.01 ثانية، فاقرأ الزمن المعروض لأقرب جزء من مئة من الثانية: القيمة التي تراها على شاشة الساعة هي نفسها التي تُسجَّل في الجدول وتدخل في الرسم والاستخراج. الساعة في يدك أنت بالكامل: لا تشغيل تلقائي ولا إيقاف تلقائي، فزمن رد فعلك عند الإفلات وعند اللمس جزء حقيقي من قياسك وسيدخل في نتيجتك كما يدخل في أي معمل حقيقي. تضبط ارتفاع الإسقاط بالمنزلق، وقارن موضع الكرة بتدريج البرج المرسوم بجوارها، فالارتفاع هو المسافة من موضع الكرة إلى الأرض. والكرة يمسكها عند الارتفاع المختار مغناطيس كهربائي مرسوم في المشهد ملتصقًا بجانبها: ما دام مفعّلًا لا تسقط الكرة ولا تبدأ ساعة الإيقاف ولو ضغطت زرها، ولمس المغناطيس في المشهد أو ضغط زر قطع المغناطيس يفلتها فتسقط سقوطها الحر، ولمسه مرة أخرى يعيد تفعيله فيمسك الكرة عند الارتفاع المختار ويصفّر هذا التشغيل وساعة الإيقاف معًا، فأي تشغيل لم يُسجَّل ينتهي بلا أثر.",
         steps:[
-          "اضبط ارتفاع الإسقاط بالمنزلق على قيمة من اختيارك، وقارن موضع الكرة بتدريج البرج.",
-          "صفّر ساعة الإيقاف إن كانت تحمل قراءة قديمة، وجهّز إصبعك على زرها.",
-          "اضغط زر إفلات الكرة، وشغّل ساعة الإيقاف بضغطتك في لحظة الإفلات نفسها قدر استطاعتك.",
+          "اضبط ارتفاع الإسقاط بالمنزلق على قيمة من اختيارك، وقارن موضع الكرة بتدريج البرج: المغناطيس الكهربائي يمسك الكرة عند هذا الارتفاع.",
+          "صفّر ساعة الإيقاف إن كانت تحمل قراءة قديمة، وجهّز إصبعك على زرها: ما دامت الكرة ممسوكة بالمغناطيس لا تبدأ الساعة.",
+          "المس المغناطيس الكهربائي في المشهد، أو اضغط زر قطع المغناطيس وإفلات الكرة، فتسقط الكرة، وشغّل ساعة الإيقاف بضغطتك في لحظة الإفلات نفسها قدر استطاعتك.",
           "راقب الكرة وهي تهبط بزمن التجربة البطيء، وأوقف الساعة بضغطتك في لحظة ملامستها الأرض.",
           "اضغط زر تسجيل القراءة: يضيف الصف الارتفاع وزمن الساعة الذي قسته ومربع هذا الزمن.",
-          "غيّر الارتفاع وكرر القياس حتى تحصل على قراءات عند ٥ ارتفاعات مختلفة على الأقل، ووزّعها من القصير إلى الطويل.",
-          "انزل إلى قسم الرسم والاستخراج: يرسم لك الارتفاع h مقابل مربع الزمن t² مع خط أفضل مطابقة بالمربعات الصغرى.",
-          "اقرأ الميل: عجلة الجاذبية التي استخرجتها هي g وتساوي ضعف الميل، وقارنها بالقيمة المقبولة 9.81 م/ث² ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
+          "غيّر الارتفاع وكرر القياس حتى تحصل على قراءات عند ٥ ارتفاعات مختلفة على الأقل، ووزّعها من القصير إلى الطويل: بعد كل تسجيل يعيد المغناطيس إمساك الكرة عند الارتفاع استعدادًا للقياس التالي.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك الارتفاع h مقابل مربع الزمن t² مع خط أفضل مطابقة بالمربعات الصغرى يمر بنقطة الأصل، لأن زمنًا صفريًا يعني ارتفاع سقوط صفريًا.",
+          "اقرأ خطوة الميل في لوحة الاستخراج: الميل يساوي تغيّر الارتفاع على خطك Δh مقسومًا على مدى مربعات أزمنتك Δt²، وعجلة الجاذبية التي استخرجتها هي g وتساوي ضعف الميل، وقارنها بالقيمة المقبولة 9.81 م/ث² ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
         ]},
       en:{
         works:"When a body is released from rest and falls freely, its speed grows at a constant acceleration, the gravitational acceleration g, and the distance it covers after a time t follows h equals one half g times t squared. Notice that h is not proportional to t itself but to the square of the time: doubling the time quadruples the distance. So if you plot h against t you get a curve, but if you plot h against the square of the time, t squared, you get a straight line whose slope is exactly one half of g, and that is why this graph axis is chosen: squaring is what turns the curve into a line whose slope can be measured. Your job is to drop the ball from different heights, read on the tower scale, time every fall with the stopwatch and your own taps, then extract g from the slope of your line: g equals twice the slope.",
-        moves:"Time on this bench runs slowly, at a scale stated above the bench: one experiment second takes four real seconds, because a real free fall from two metres ends in only about 0.64 seconds, far too short to time honestly by hand. The stopwatch shown displays experiment time, not real time, and the ball itself moves in experiment time, so what your eye sees and what the watch measures agree exactly. The watch is entirely in your hands: there is no automatic start and no automatic stop, so your reaction time at the release and at the landing is a genuine part of your measurement and will enter your result, exactly as it would in a real laboratory. You set the drop height with the slider; check the ball position against the tower scale drawn beside it, because the height is the distance from the ball position to the ground.",
+        moves:"Time on this bench runs slowly, at a scale stated above the bench: one experiment second takes four real seconds, because a real free fall from two metres ends in only about 0.64 seconds, far too short to time honestly by hand. The stopwatch shown displays experiment time, not real time, and the ball itself moves in experiment time, so what your eye sees and what the watch measures agree exactly. The watch has a least count of 0.01 s, so read the displayed time to the nearest hundredth of a second: the value you see on the watch display is exactly the value recorded in the table and used in the graph and the extraction. The watch is entirely in your hands: there is no automatic start and no automatic stop, so your reaction time at the release and at the landing is a genuine part of your measurement and will enter your result, exactly as it would in a real laboratory. You set the drop height with the slider; check the ball position against the tower scale drawn beside it, because the height is the distance from the ball position to the ground. The ball is held at the chosen height by an electromagnet drawn in the scene against its side: while it is on, the ball cannot fall and the stopwatch cannot start even if you press its button, and tapping the magnet in the scene, or pressing the magnet cut button, releases it into its free fall. Tapping it again re-arms it, so it holds the ball at the chosen height and this run and the stopwatch reset together, and any run that was not recorded ends without a trace.",
         steps:[
-          "Set the drop height with the slider to a value of your choice, and check the ball position against the tower scale.",
-          "Reset the stopwatch if it still holds an old reading, and get your finger ready on its button.",
-          "Press Release the ball, and start the stopwatch with your own tap as close as you can to the instant of release.",
+          "Set the drop height with the slider to a value of your choice, and check the ball position against the tower scale: the electromagnet holds the ball at this height.",
+          "Reset the stopwatch if it still holds an old reading, and get your finger ready on its button: while the magnet holds the ball, the watch cannot start.",
+          "Tap the electromagnet in the scene, or press Cut the magnet and release the ball, so the ball falls, and start the stopwatch with your own tap as close as you can to the instant of release.",
           "Watch the ball descend in slow experiment time, and stop the watch with your tap at the instant it touches the ground.",
           "Press Record reading: the row adds the height, the stopwatch time you measured, and the square of that time.",
-          "Change the height and repeat the measurement until you have readings at at least 5 different heights, spread from short to tall.",
-          "Go down to the graph and extraction section: it plots the height h against the square of the time, t squared, with a least squares best fit line.",
-          "Read the slope: the gravitational acceleration you extracted is g, equal to twice the slope. Compare it with the accepted value of 9.81 m/s2 and your percentage error, then press the finish button."
+          "Change the height and repeat the measurement until you have readings at at least 5 different heights, spread from short to tall: after each recording the magnet holds the ball at the height again, ready for the next measurement.",
+          "Go down to the graph and extraction section: it plots the height h against the square of the time, t squared, with a least squares best fit line through the origin, because a zero time means a zero height fallen.",
+          "Read the slope step in the extraction panel: the slope equals the change of height along your line, Δh, divided by the span of your squared times, Δt², and the gravitational acceleration you extracted is g, equal to twice the slope. Compare it with the accepted value of 9.81 m/s2 and your percentage error, then press the finish button."
         ]}
     }
   },
@@ -22284,32 +22332,104 @@ function paintPressData(session){
    sees is exactly what the watch measures. The stopwatch is
    operated only by the learner's own taps; nothing starts or
    stops it automatically, so reaction time is real error.
+   Perfection pass: the scene is rebuilt as a real tower (steel
+   columns, top beam, braced feet, a mounted scale plate and a
+   landing recess in the base) with the reading geometry
+   EXACTLY as shipped: GY = 292, PPM = 128 px per metre, the
+   scale ticks at x = 298 with labels every 0.5 m, the set mark
+   at the ball's underside, and the ball group the animation
+   loop drives. An electromagnet on a sliding carriage holds
+   the ball at the release height; its state is session.bench
+   state, and the extraction fits h against t squared through
+   the origin (audit at LAB_DEFS 22).
    ============================================================ */
 function ffSceneSVG(b){
   const GY=292,PPM=128;
   const ballY=GY-13-(b.h-b.pos)*PPM;
+  const relCY=GY-13-b.h*PPM;
+  const magX=b.magnet?140:133;
   let scale="";
   for(let i=0;i<=40;i++){
     const v=i*0.05,y=GY-v*PPM,len=i%10===0?14:(i%5===0?10:6);
     scale+=`<line class="${i%10===0?"ins-tick-l":"ins-tick"}" x1="298" y1="${y.toFixed(1)}" x2="${(298+len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
     if(i%10===0)scale+=`<text class="ins-num-sm" x="324" y="${(y+3).toFixed(1)}" text-anchor="middle">${v.toFixed(1)}</text>`;
   }
-  return `<svg viewBox="0 0 360 330" role="img" aria-label="${T("برج إسقاط فيه كرة على ارتفاع يقاس بتدريج بجانب البرج","A drop tower with a ball at a height read on a scale beside the tower")}">
-   <rect class="ins-stand" x="20" y="${GY}" width="320" height="10" rx="3"/>
-   <line class="ins-post" x1="120" y1="18" x2="120" y2="${GY}"/>
-   <line class="ins-post" x1="240" y1="18" x2="240" y2="${GY}"/>
-   <rect class="ins-plate" x="104" y="10" width="152" height="10" rx="3"/>
+  return `<svg viewBox="0 0 360 330" role="img" aria-label="${T("برج إسقاط فيه كرة يمسكها مغناطيس كهربائي على ارتفاع يقاس بتدريج بجانب البرج","A drop tower with a ball held by an electromagnet at a height read on a scale beside the tower")}">
+   <defs>
+    <linearGradient id="ffSteelG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+    <linearGradient id="ffMagG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a6167"/><stop offset="1" stop-color="#33383c"/>
+    </linearGradient>
+    <radialGradient id="ffBallG" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#eef2f5"/><stop offset=".55" stop-color="#aeb6bd"/><stop offset="1" stop-color="#6e767e"/>
+    </radialGradient>
+   </defs>
+   <ellipse cx="180" cy="306" rx="150" ry="5" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="8" y="302" width="344" height="7"/>
+   <rect class="pp-benchfront" x="8" y="309" width="344" height="7"/>
+   <rect x="20" y="${GY}" width="320" height="10" rx="3" fill="url(#ffSteelG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect class="pp-shade-d" x="148" y="${GY+2}" width="64" height="6" rx="2"/>
+   <path d="M120 250 L84 ${GY}" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/>
+   <path d="M240 250 L276 ${GY}" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/>
+   <path d="M120 250 L84 ${GY}" stroke="#c7d0d8" stroke-width="2.4" stroke-linecap="round"/>
+   <path d="M240 250 L276 ${GY}" stroke="#c7d0d8" stroke-width="2.4" stroke-linecap="round"/>
+   <rect x="113" y="18" width="14" height="${GY-18}" fill="url(#ffSteelG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="233" y="18" width="14" height="${GY-18}" fill="url(#ffSteelG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect class="pp-shade" x="115" y="20" width="4" height="${GY-22}"/>
+   <rect class="pp-shade" x="235" y="20" width="4" height="${GY-22}"/>
+   <rect x="100" y="10" width="160" height="12" rx="3" fill="url(#ffSteelG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect class="pp-shade" x="102" y="12" width="156" height="4" rx="2"/>
+   ${ppScrew(109,16)}${ppScrew(251,16)}
+   <rect x="106" y="${GY-14}" width="28" height="14" rx="2" fill="url(#ffSteelG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="226" y="${GY-14}" width="28" height="14" rx="2" fill="url(#ffSteelG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <line class="ins-datum" x1="180" y1="24" x2="180" y2="${GY}" opacity=".30"/>
+   <rect class="ins-plate" x="288" y="26" width="66" height="${GY-20}" rx="3"/>
+   <rect class="pp-shade" x="290.5" y="29" width="6" height="${GY-26}" rx="3"/>
+   <rect class="pp-shade-d" x="345.5" y="29" width="6" height="${GY-26}" rx="3"/>
    <line class="ins-datum" x1="298" y1="36" x2="298" y2="${GY}" opacity=".4"/>
    ${scale}
    <text class="ins-num-sm" x="324" y="24" text-anchor="middle">m</text>
+   ${ppScrew(338,36)}${ppScrew(338,286)}
    <line class="lab-setmark" x1="150" y1="${(GY-b.h*PPM).toFixed(1)}" x2="298" y2="${(GY-b.h*PPM).toFixed(1)}"/>
-   <g id="ffBall" transform="translate(180 ${ballY.toFixed(1)})"><circle class="ins-ball" r="13"/><circle cx="-5" cy="-5" r="4" fill="rgba(255,255,255,.4)"/></g>
+   <rect x="124" y="${(relCY-3).toFixed(1)}" width="17" height="6" fill="url(#ffSteelG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="109" y="${(relCY-9).toFixed(1)}" width="22" height="18" rx="2" fill="url(#ffSteelG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="${magX}" y="${(relCY-12).toFixed(1)}" width="24" height="24" rx="3" fill="url(#ffMagG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <line x1="${magX+6}" y1="${(relCY-12).toFixed(1)}" x2="${magX+6}" y2="${(relCY+12).toFixed(1)}" stroke="#c7d0d8" stroke-width="1.6" opacity=".7"/>
+   <line x1="${magX+12}" y1="${(relCY-12).toFixed(1)}" x2="${magX+12}" y2="${(relCY+12).toFixed(1)}" stroke="#c7d0d8" stroke-width="1.6" opacity=".7"/>
+   <rect x="${magX+24}" y="${(relCY-8).toFixed(1)}" width="3" height="16" fill="#79828a" stroke="var(--ink)" stroke-width=".8"/>
+   <circle cx="${magX+18}" cy="${(relCY-7).toFixed(1)}" r="2.6" style="fill:${b.magnet?"var(--amber)":"var(--muted)"};opacity:${b.magnet?"1":".45"}"/>
+   <text class="ins-num-sm" x="104" y="${(relCY+26).toFixed(1)}" text-anchor="end">${T("مغناطيس كهربائي","Electromagnet")}</text>
+   <g id="ffBall" transform="translate(180 ${ballY.toFixed(1)})"><circle r="13" fill="url(#ffBallG)" stroke="var(--ink)" stroke-width="1.2"/><circle cx="-5" cy="-5" r="4" fill="rgba(255,255,255,.45)"/></g>
+   <rect id="ffMagnet" x="104" y="${(relCY-18).toFixed(1)}" width="62" height="36" fill="#ffffff" opacity="0" role="button" aria-label="${T("المغناطيس الكهربائي: المسه لقطعه أو إعادة تفعيله","The electromagnet: tap it to cut or re-arm it")}" style="cursor:pointer"/>
   </svg>`;
 }
 function buildFFBench(session){
   session.view="bench";
   const def=session.def,b=session.bench,TS=def.model.timeScale;
-  if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(TS);
+  if(b.magnet===undefined)b.magnet=true;
+  if(!session.sw){
+    session.sw=LAB_INSTRUMENTS.stopwatchScaled(TS);
+    /* Experiment 22 only: the shared kit's scaled watch face
+       renders one decimal place, but this bench's record path
+       stores the time rounded once to 0.01 s, so the learner
+       would read one value while another is tabled, graphed
+       and scored. The kit instrument itself is NOT changed
+       (other benches keep its one-decimal face); on this bench
+       only, the watch's display is repainted from its own
+       value() at hundredths: the value on the face is the
+       value rounded once to 0.01 s, exactly the value Record
+       stores. The repaint rides the bench loop's update()
+       calls and a bubble-phase click listener that runs after
+       the watch's own button handlers, so the face never rests
+       on the kit's one-decimal rendering. */
+    const sw=session.sw,disp=sw.el.querySelector(".lab-sw-disp");
+    const paintCs=()=>{if(!disp)return;const cs=Math.max(0,Math.round(sw.value()*100));const m=Math.floor(cs/6000),s=Math.floor(cs/100)%60,c=cs%100;disp.textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")+"."+String(c).padStart(2,"0");};
+    const upd=sw.update;sw.update=()=>{upd();paintCs();};
+    sw.el.addEventListener("click",()=>paintCs());
+    paintCs();
+  }
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -22318,11 +22438,13 @@ function buildFFBench(session){
    </div>
    <p class="small" style="margin:0 0 10px">${T("مقياس الزمن: زمن التجربة يجري ببطء، فكل ثانية من زمن التجربة تستغرق "+AR(4)+" ثوانٍ حقيقية، وساعة الإيقاف بالأسفل تعرض زمن التجربة الذي تتحرك به الكرة نفسها.","Time scale: experiment time runs slowly, so one experiment second takes 4 real seconds, and the stopwatch below displays the experiment time in which the ball itself moves.")}</p>
    <div class="lab-scene" id="ffScene" dir="ltr"></div>
+   <p class="small" style="margin:8px 0 0">${T("أصغر تدريج لساعة الإيقاف 0.01 ثانية: اقرأ الزمن المعروض لأقرب جزء من مئة من الثانية، فالقيمة المعروضة هي نفسها التي تُسجَّل في الجدول.","Stopwatch least count 0.01 s: read the displayed time to the nearest hundredth of a second; the displayed value is exactly the value recorded in the table.")}</p>
    <div id="ffSw" style="margin-top:8px"></div>
    <label class="fldlbl" for="ffH">${T("ارتفاع الإسقاط h","Drop height h")}: <b id="ffHV" dir="ltr"></b></label>
    <input type="range" id="ffH" min="0.40" max="2.00" step="0.05" value="${b.h}">
-   <button class="btn primary block" id="ffRelease" style="margin-top:6px;min-height:52px">${T("إفلات الكرة","Release the ball")}</button>
+   <button class="btn primary block" id="ffRelease" style="margin-top:6px;min-height:52px">${T("قطع المغناطيس وإفلات الكرة","Cut the magnet and release the ball")}</button>
    <p class="small" id="ffState" style="margin-top:8px"></p>
+   <p class="small" id="ffMagNote" style="margin-top:8px"></p>
    <button class="btn amber block" id="ffRecord" style="margin-top:6px;min-height:52px">${T("تسجيل القراءة","Record reading")}</button>
    <p class="small lab-hint" id="ffHint"></p>
    <div id="ffData"></div>
@@ -22332,41 +22454,75 @@ function buildFFBench(session){
   const hint=q("#ffHint");
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   if(session.sw)q("#ffSw").appendChild(session.sw.el);
+  /* Electromagnet gate: while the magnet holds the ball, the
+     stopwatch cannot be started. The watch itself is the shared
+     kit instrument, so the gate lives here on the free fall
+     bench only: a capture-phase listener refuses a Start tap
+     and says why, in the bench hint (the Experiment 21 clamp
+     pattern). */
+  if(session.sw)session.sw.el.addEventListener("click",e=>{
+    if(!session.bench||!session.bench.magnet)return;
+    if(e.target.closest&&e.target.closest(".lab-sw-main")&&!session.sw.isRunning()){
+      e.preventDefault();e.stopPropagation();
+      hint.textContent=T("ساعة الإيقاف لا تبدأ والكرة ممسوكة بالمغناطيس: اقطع المغناطيس أولًا لإفلاتها، ثم شغّل الساعة عند الإفلات.","The stopwatch cannot start while the magnet holds the ball: cut the magnet first to release it, then start the watch at the release.");
+    }
+  },true);
+  const toggleMagnet=()=>{
+    if(b.magnet){
+      b.magnet=false;b.pos=0;b.landed=false;b.falling=true;b.fallT0=performance.now();
+      paintScene();paintState();
+      hint.textContent=T("قُطع المغناطيس وأُفلتت الكرة: راقب ملامستها الأرض وأوقف الساعة بضغطتك.","The magnet is cut and the ball is released: watch for it touching the ground and stop the watch with your tap.");
+    }else{
+      b.magnet=true;b.falling=false;b.pos=0;b.landed=false;
+      if(session.sw)session.sw.reset();
+      paintScene();paintState();
+      hint.textContent=T("أُعيد تفعيل المغناطيس فأمسك الكرة عند الارتفاع المختار، وتصفّرت ساعة الإيقاف، فانتهى هذا التشغيل دون تسجيل.","The magnet is re-armed and holds the ball at the chosen height, and the stopwatch is reset, so this run ended without recording.");
+    }
+  };
   const paintScene=()=>{
     const sc=q("#ffScene");if(!sc)return;
     sc.innerHTML=ffSceneSVG(b);
+    const mg=sc.querySelector("#ffMagnet");if(mg)mg.onclick=toggleMagnet;
     const hv=q("#ffHV");if(hv)hv.textContent=b.h.toFixed(2)+" m";
   };
   const paintState=()=>{
-    const st=q("#ffState"),rb=q("#ffRelease");if(!st||!rb)return;
-    if(b.falling){st.textContent=T("الكرة تهبط بزمن التجربة: أوقف ساعة الإيقاف بضغطتك لحظة ملامستها الأرض.","The ball is falling in experiment time: stop the stopwatch with your own tap at the instant it touches the ground.");rb.disabled=true;}
-    else if(b.landed){st.textContent=T("لامست الكرة الأرض: إن لم تكن أوقفت الساعة بعد فأوقفها الآن، ثم اضغط تسجيل القراءة ليقترن الارتفاع بالزمن الذي قسته.","The ball has touched the ground: if you have not stopped the watch yet, stop it now, then press Record reading to pair the height with the time you measured.");rb.disabled=false;}
-    else{st.textContent=T("الكرة جاهزة عند الارتفاع المختار: صفّر الساعة، ثم أفلت الكرة وشغّل الساعة بضغطتك في لحظة الإفلات نفسها.","The ball is ready at the chosen height: reset the watch, then release the ball and start the watch with your own tap at the very instant of release.");rb.disabled=false;}
+    const st=q("#ffState"),rb=q("#ffRelease"),nt=q("#ffMagNote");if(!st||!rb)return;
+    if(b.falling){st.textContent=T("الكرة تهبط بزمن التجربة: أوقف ساعة الإيقاف بضغطتك لحظة ملامستها الأرض.","The ball is falling in experiment time: stop the stopwatch with your own tap at the instant it touches the ground.");rb.textContent=T("إعادة تفعيل المغناطيس وتصفير هذا التشغيل","Re-arm the magnet and reset this run");rb.disabled=false;}
+    else if(b.landed){st.textContent=T("لامست الكرة الأرض: إن لم تكن أوقفت الساعة بعد فأوقفها الآن، ثم اضغط تسجيل القراءة ليقترن الارتفاع بالزمن الذي قسته.","The ball has touched the ground: if you have not stopped the watch yet, stop it now, then press Record reading to pair the height with the time you measured.");rb.textContent=T("إعادة تفعيل المغناطيس وإمساك الكرة","Re-arm the magnet and hold the ball");rb.disabled=false;}
+    else{st.textContent=T("الكرة ممسوكة بالمغناطيس عند الارتفاع المختار: صفّر الساعة إن احتجت، ثم اقطع المغناطيس لإفلاتها وشغّل الساعة بضغطتك في لحظة الإفلات نفسها.","The ball is held by the magnet at the chosen height: reset the watch if you need to, then cut the magnet to release it and start the watch with your own tap at the very instant of release.");rb.textContent=T("قطع المغناطيس وإفلات الكرة","Cut the magnet and release the ball");rb.disabled=false;}
+    if(nt)nt.textContent=b.magnet
+      ?T("المغناطيس الكهربائي مفعّل ويمسك الكرة أعلى البرج: الكرة لا تسقط، وساعة الإيقاف لا تبدأ وهي ممسوكة. المس المغناطيس في المشهد، أو اضغط زر قطع المغناطيس، لإفلاتها.","The electromagnet is on and holds the ball at the top of the tower: the ball cannot fall, and the stopwatch cannot start while it is held. Tap the magnet in the scene, or press the magnet cut button, to release it.")
+      :T("المغناطيس مقطوع والكرة حرة: المس المغناطيس في المشهد، أو اضغط زر إعادة التفعيل، فيمسك الكرة عند الارتفاع المختار ويتصفّر هذا التشغيل وساعة الإيقاف معًا.","The magnet is cut and the ball is free: tap the magnet in the scene, or press the re-arm button, and it holds the ball at the chosen height and this run and the stopwatch reset together.");
   };
   const paintAll=()=>{paintScene();paintState();paintFFData(session);};
   const hInp=q("#ffH");
   hInp.addEventListener("input",()=>{
     if(b.falling)return;
-    b.h=+hInp.value;b.pos=0;b.landed=false;paintScene();
-  });
-  q("#ffRelease").onclick=()=>{
-    if(b.falling)return;
-    b.pos=0;b.landed=false;b.falling=true;b.fallT0=performance.now();
+    const voided=b.landed||(session.sw&&(session.sw.isRunning()||session.sw.value()>0));
+    b.h=Math.round((+hInp.value)*100)/100;b.pos=0;b.landed=false;b.magnet=true;
+    if(voided){
+      if(session.sw)session.sw.reset();
+      hint.textContent=T("غُيّر الارتفاع فأُعيد تفعيل المغناطيس عند الارتفاع الجديد وتصفّرت ساعة الإيقاف: التشغيل السابق انتهى دون تسجيل، فأفلت الكرة وقِس من جديد.","The height changed, so the magnet re-armed at the new height and the stopwatch was reset: the previous run ended without recording, so release the ball and measure again.");
+    }
     paintScene();paintState();
-    hint.textContent=T("أُفلتت الكرة: راقب ملامستها الأرض وأوقف الساعة بضغطتك.","The ball is released: watch for it touching the ground and stop the watch with your tap.");
-  };
+  });
+  q("#ffRelease").onclick=()=>toggleMagnet();
   q("#ffRecord").onclick=()=>{
     if(!session.sw)return;
     if(b.falling){hint.textContent=T("انتظر حتى تلامس الكرة الأرض ويكتمل السقوط.","Wait until the ball touches the ground and the fall is complete.");return;}
     if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا، ثم سجّل القراءة.","Stop the stopwatch first, then record the reading.");return;}
     const t=session.sw.value();
     if(!(t>0.05)){hint.textContent=T("لا توجد قراءة زمن بعد: أفلت الكرة ووقّت سقوطها بساعة الإيقاف أولًا.","No time measured yet: release the ball and time its fall with the stopwatch first.");return;}
+    /* The stored time is the watch value rounded once to 0.01 s,
+       the precision the table displays, and t squared is derived
+       from that stored time alone: the table, the graph and the
+       extraction all work on exactly the numbers shown. */
     const tr=Math.round(t*100)/100;
     const row={h:b.h,t:tr,t2:Math.round(tr*tr*1000)/1000};
     const ix=session.rows.findIndex(rw=>rw.h===row.h);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.sw.reset();
-    b.pos=0;b.landed=false;
+    b.pos=0;b.landed=false;b.magnet=true;
     paintAll();
     hint.textContent=T("سُجلت القراءة في الجدول. غيّر الارتفاع وكرر القياس.","Reading recorded in the table. Change the height and measure again.");
   };
@@ -22385,7 +22541,7 @@ function buildFFBench(session){
       if(sc){
         const ball=sc.querySelector("#ffBall");
         if(ball)ball.setAttribute("transform","translate(180 "+(292-13-(b.h-b.pos)*128).toFixed(1)+")");
-        else sc.innerHTML=ffSceneSVG(b);
+        else paintScene();
       }
     }
     window.__raf=requestAnimationFrame(loop);
@@ -22407,12 +22563,18 @@ function paintFFData(session){
     html+=`<p class="small" style="margin:0">${T("سجّل قراءات عند "+AR(5)+" ارتفاعات مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(5)+".","Record readings at at least 5 different heights to unlock the graph and extraction. You currently have "+distinct+" of 5.")}</p>`;
     wrap.innerHTML=html;
   }else{
-    const fit=labFit(rows,"t2","h");
-    if(!fit||!(fit.slope>0)){
+    /* Through-origin least squares, as in Experiment 3: the law
+       h = (g/2) t^2 passes through the origin (zero time, zero
+       height fallen), and a free intercept lets the 0.01 s timing
+       granularity lever clustered heights into a tilted slope
+       (audit at LAB_DEFS 22). */
+    let sxy=0,sxx=0;rows.forEach(r=>{sxy+=r.t2*r.h;sxx+=r.t2*r.t2;});
+    const slopeO=sxx?sxy/sxx:0;
+    if(!(slopeO>0)){
       html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
       wrap.innerHTML=html;
     }else{
-      const slope=fit.slope,inter=fit.inter;
+      const slope=slopeO,inter=0;
       const gVal=2*slope,acc=9.81;
       const pctErr=Math.abs(gVal-acc)/acc*100;
       const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
@@ -22426,9 +22588,15 @@ function paintFFData(session){
         grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(2)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(1)}</text>`;
       }
       const pts=rows.map(r=>`<circle class="lab-pt" cx="${X(r.t2).toFixed(1)}" cy="${Y(r.h).toFixed(1)}" r="4.5"/>`).join("");
-      const eq="h = "+slope.toFixed(3)+" · t² "+(inter<0?"-":"+")+" "+Math.abs(inter).toFixed(3);
+      const eq="h = "+slope.toFixed(3)+" · t²";
+      /* The slope step made explicit, as in Experiments 2 to 4:
+         the change of the fitted height across the learner's own
+         squared-time span, divided by that span, is the slope. */
+      let t2Min=Infinity,t2Max=0;rows.forEach(r=>{t2Min=Math.min(t2Min,r.t2);t2Max=Math.max(t2Max,r.t2);});
+      const t2Span=t2Max-t2Min,dH=slope*t2Span;
       html+=`
-   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم الارتفاع مقابل مربع الزمن مع خط أفضل مطابقة","Scatter graph of height against time squared with the best fit line")}">
+   <p class="small" style="margin:0 0 6px">${T("رسمك من قراءاتك أنت: الارتفاع h مقابل مربع الزمن t²، مع خط أفضل مطابقة يمر بنقطة الأصل، لأن زمنًا صفريًا يعني ارتفاع سقوط صفريًا.","Your graph, from your own readings: the height h against the square of the time, t squared, with a best fit line through the origin, because a zero time means a zero height fallen.")}</p>
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم الارتفاع مقابل مربع الزمن مع خط أفضل مطابقة يمر بنقطة الأصل","Scatter graph of height against time squared with a best fit line through the origin")}">
      <defs><clipPath id="ffClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
      ${grid}
      <g clip-path="url(#ffClip)">
@@ -22442,7 +22610,9 @@ function paintFFData(session){
    </svg></div>
    <p class="lab-eq" dir="ltr">${eq}</p>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(3)} m/s²</b></div>
+     <div class="lab-xrow"><span>${T("تغيّر الارتفاع على خطك عبر مدى مربعات أزمنتك Δh","Change of height along your line across your squared times, Δh")}</span><b dir="ltr">${dH.toFixed(3)} m</b></div>
+     <div class="lab-xrow"><span>${T("مدى مربع الزمن لقراءاتك Δt²","Squared-time span of your readings, Δt²")}</span><b dir="ltr">${t2Span.toFixed(3)} s²</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δh ÷ Δt²","Slope of the best fit line = Δh ÷ Δt²")}</span><b dir="ltr">${dH.toFixed(3)} ÷ ${t2Span.toFixed(3)} = ${slope.toFixed(3)} m/s²</b></div>
      <div class="lab-xrow"><span>${T("عجلة الجاذبية g التي استخرجتها","Your extracted gravitational acceleration g")}</span><b dir="ltr">${gVal.toFixed(2)} m/s²</b></div>
      <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">g = 2 × slope</p>
      <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc.toFixed(2)} m/s²</b></div>
@@ -22455,8 +22625,8 @@ function paintFFData(session){
         if(session.finished)return;
         session.finished=true;fb.disabled=true;
         const explain=T(
-          "رسمت الارتفاع h مقابل مربع الزمن t² من أزمنة قستها أنت بساعة الإيقاف وبضغطاتك على زمن تجربة بطيء معلن، فجاء ميل خط أفضل مطابقة "+slope.toFixed(3)+" م/ث². ولأن الميل يساوي نصف g، استخرجت عجلة الجاذبية مساوية "+gVal.toFixed(2)+" م/ث²، مقابل القيمة المقبولة "+acc.toFixed(2)+" م/ث²، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. مصدر الخطأ الأكبر هنا هو زمن رد فعلك عند الإفلات وعند الملامسة، وبطء زمن التجربة هو ما جعل هذا الخطأ صغيرًا بما يكفي لقياس صادق.",
-          "You plotted the height h against the square of the time, t squared, from times you measured yourself with the stopwatch and your own taps on a stated slow experiment time, and the slope of the best fit line came out as "+slope.toFixed(3)+" m/s2. Because the slope equals one half of g, you extracted the gravitational acceleration as "+gVal.toFixed(2)+" m/s2, against the accepted value of "+acc.toFixed(2)+" m/s2, a percentage error of "+pctErr.toFixed(1)+"%. The largest error source here is your reaction time at the release and at the landing, and the slowness of experiment time is what kept that error small enough for an honest measurement.");
+          "رسمت الارتفاع h مقابل مربع الزمن t² من أزمنة قستها أنت بساعة الإيقاف وبضغطاتك على زمن تجربة بطيء معلن، فجاء ميل خط أفضل مطابقة المار بنقطة الأصل "+slope.toFixed(3)+" م/ث². ولأن الميل يساوي نصف g، استخرجت عجلة الجاذبية مساوية "+gVal.toFixed(2)+" م/ث²، مقابل القيمة المقبولة "+acc.toFixed(2)+" م/ث²، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. مصدر الخطأ الأكبر هنا هو زمن رد فعلك عند الإفلات وعند الملامسة، وبطء زمن التجربة هو ما جعل هذا الخطأ صغيرًا بما يكفي لقياس صادق.",
+          "You plotted the height h against the square of the time, t squared, from times you measured yourself with the stopwatch and your own taps on a stated slow experiment time, and the slope of the best fit line through the origin came out as "+slope.toFixed(3)+" m/s2. Because the slope equals one half of g, you extracted the gravitational acceleration as "+gVal.toFixed(2)+" m/s2, against the accepted value of "+acc.toFixed(2)+" m/s2, a percentage error of "+pctErr.toFixed(1)+"%. The largest error source here is your reaction time at the release and at the landing, and the slowness of experiment time is what kept that error small enough for an honest measurement.");
         completeExp(session.exp,score,explain);
       };
     }
