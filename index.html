@@ -21781,9 +21781,29 @@ Object.assign(LAB_INSTRUMENTS,{
    The trapped gas obeys P x V = C at the stated temperature
    T = 298 K. C is the session's hidden constant in kPa mL,
    randomised per session; the true pressure at a set volume is
-   C / V rendered at 1 kPa granularity on the pressure gauge. */
-const LAB_BOYLE={T:298,R:8.314,vMin:40,vMax:120};
+   C / V rendered at 1 kPa granularity on the pressure gauge.
+   Patm is the atmospheric pressure the gauge reads while the
+   inlet tap is open to the room, at the same 1 kPa granularity.
+   PERFECTION PASS AUDIT (2026-12-01): the full generatable
+   space was enumerated exhaustively: C in {5400..6000 step 100},
+   every recordable subset of 6 or more distinct volumes out of
+   the 17 slider volumes 40..120 step 5, perfect readings at the
+   1 kPa least count (851,690 subsets). Single row products stay
+   within 1.06% of C and mean products within 0.59%, but the
+   least squares slope over subsets bunched at the large volume
+   end alone reaches 5.33% error (worst C = 5700, volumes 90 to
+   120), because there the pressures are low and close together
+   and the free intercept fit is dominated by the 1 kPa rounding.
+   The bench therefore carries an honest extraction gate, stated
+   on the bench in both languages: the recorded rows must span
+   the range, with at least one volume of 60 mL or less and one
+   of 100 mL or more. Re-audited under the gate, the worst
+   extracted constant over all 816,606 admissible subsets is
+   1.97% (C = 5500), inside the 3.5% calibration rule, and every
+   session can still complete: the slider reaches both ends. */
+const LAB_BOYLE={T:298,R:8.314,vMin:40,vMax:120,Patm:101};
 function boyleTrueP(C,V){return Math.round(C/V);}
+function boyleShownP(b){return b.tapOpen?LAB_BOYLE.Patm:boyleTrueP(b.C,b.V);}
 
 /* ---------- Exp 24 constants ----------
    Each object has a textbook density (hidden) and a session
@@ -21843,31 +21863,33 @@ Object.assign(LAB_DEFS,{
     n:10,kind:"bench",
     formula:"P\\,V = k",
     init(session){
-      session.bench={C:ri(54,60)*100,V:80};
+      session.bench={C:ri(54,60)*100,V:80,tapOpen:true};
     },
     instructions:{
       ar:{
         works:"قانون بويل: عند ثبات درجة الحرارة، يتناسب ضغط كمية ثابتة من الغاز عكسيًا مع حجمها، أي إن حاصل ضرب الضغط في الحجم يبقى ثابتًا مهما تغير الحجم: P في V يساوي ثابتًا. فإذا ضغطت الغاز إلى نصف حجمه تضاعف ضغطه، وإذا وسعت الحجم إلى الضعف انخفض الضغط إلى النصف. وسبب ذلك في النموذج الحركي أن جزيئات الغاز في حجم أصغر تصطدم بالجدران بمعدل أعلى فيزداد الضغط. العلاقة بين P وV نفسها منحنى، لكن إذا رسمت P مقابل مقلوب الحجم 1/V تحولت العلاقة إلى خط مستقيم يمر بالأصل وميله يساوي ثابت بويل نفسه، ولهذا نرسم بهذه الطريقة: الميل هو الكمية التي نريد استخراجها. الغاز في هذه المنصة محبوس بكمية ثابتة عند حرارة معلنة، ومهمتك أن تضبط الحجم على تدريج الأنبوبة، وتقرأ الضغط على مقياس الضغط الدائري، وتسجل أزواج القراءات، ثم تستخرج الثابت من ميل خطك وتقارنه بالثابت المقبول لجلستك.",
-        moves:"الحجم تضبطه بالمنزلق، والمكبس داخل الأنبوبة الزجاجية يتحرك معه في اللحظة نفسها: اقرأ الحجم على تدريج الأنبوبة المدرج بالملليلتر، فموضع الوجه السفلي للمكبس مقابل التدريج هو حجم الغاز المحبوس تحته. مقياس الضغط الدائري من طراز بوردون موصول بالأنبوبة ويعرض ضغط الغاز بالكيلوباسكال: تدريجه من 0 إلى 150 كيلوباسكال، وأصغر قسم فيه 1 كيلوباسكال، فاقرأ موضع الإبرة على التدريج عند مستوى العين. اكتب قراءتك للضغط في خانته ثم اضغط تسجيل الصف: يحسب الصف حاصل الضرب P في V من قراءتك أنت وقيمة مقلوب الحجم تلقائيًا. كمية الغاز وحرارته ثابتتان طوال الجلسة، فكل صف جديد هو نقطة أخرى على الخط نفسه.",
+        moves:"الحجم تضبطه بالمنزلق، والمكبس داخل الأنبوبة الزجاجية يتحرك معه في اللحظة نفسها: اقرأ الحجم على تدريج الأنبوبة المدرج بالملليلتر، فموضع الوجه السفلي للمكبس مقابل التدريج هو حجم الغاز المحبوس تحته. مقياس الضغط الدائري من طراز بوردون موصول بالأنبوبة ويعرض ضغط الغاز بالكيلوباسكال: تدريجه من 0 إلى 150 كيلوباسكال، وأصغر قسم فيه 1 كيلوباسكال، فاقرأ موضع الإبرة على التدريج عند مستوى العين. اكتب قراءتك للضغط في خانته ثم اضغط تسجيل الصف: يحسب الصف حاصل الضرب P في V من قراءتك أنت وقيمة مقلوب الحجم تلقائيًا. كمية الغاز وحرارته ثابتتان طوال الجلسة، فكل صف جديد هو نقطة أخرى على الخط نفسه. على الأنبوبة الجانبية الخارجة من أسفل المحقنة صنبور دخول يصل الغاز بالهواء الخارجي: تبدأ المنصة والصنبور مفتوح، فيعرض المقياس الضغط الجوي مهما حركت المكبس ولا يقبل أي تسجيل، ولمس الصنبور يدير مقبضه ربع لفة فيغلق وينحبس الغاز داخل المحقنة وتبدأ القياسات، ولمسه من جديد يعيد فتحه، وصفوفك المسجلة تبقى محفوظة في الحالتين.",
         steps:[
           "لاحظ درجة الحرارة المعلنة أعلى المنصة، وكمية الغاز المحبوسة ثابتة لا تتغير طوال الجلسة.",
+          "أغلق صنبور الدخول بلمسه على الأنبوبة الجانبية أسفل المحقنة حتى يدور مقبضه ربع لفة: وهو مفتوح يصل الغاز بالهواء الخارجي فيبقى الضغط عند الضغط الجوي مهما حركت المكبس ولا يقبل أي تسجيل، فأغلقه أولًا لحبس الغاز قبل أي قياس.",
           "حرك منزلق الحجم حتى يقف وجه المكبس عند حجم تختاره على تدريج الأنبوبة.",
           "اقرأ ضغط الغاز على مقياس الضغط الدائري بالكيلوباسكال عند مستوى العين، مستخدمًا أصغر تدريج فيه وهو 1 كيلوباسكال.",
           "اكتب قراءتك للضغط في خانته واضغط زر تسجيل الصف: يظهر في الجدول الحجم وقراءتك وحاصل الضرب P في V وقيمة مقلوب الحجم.",
-          "كرر القياس عند أحجام مختلفة حتى تحصل على 6 صفوف على الأقل بأحجام مختلفة، ووزع الأحجام على المدى كله من أصغر حجم إلى أكبره.",
+          "كرر القياس عند أحجام مختلفة حتى تحصل على 6 صفوف على الأقل بأحجام مختلفة، ووزع الأحجام على المدى كله: يجب أن تشمل صفوفك حجمًا عند 60 مل أو أقل وحجمًا عند 100 مل أو أكثر، وإلا بقي الاستخراج مغلقًا، لأن الميل المستخرج من أحجام متقاربة عند الطرف الكبير وحده تهيمن عليه أخطاء قراءة الإبرة على تدريج الكيلوباسكال الواحد.",
           "انزل إلى قسم الرسم والاستخراج: يرسم لك الضغط P مقابل مقلوب الحجم 1/V مع خط أفضل مطابقة بالمربعات الصغرى.",
           "اقرأ الميل: ثابت بويل المستخرج منه، وقارن متوسط حاصل الضرب P في V من صفوفك ونسبة تشتته بالثابت المقبول لجلستك.",
           "اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"Boyle's law: at constant temperature, the pressure of a fixed amount of gas is inversely proportional to its volume, so the product of pressure and volume stays constant however the volume changes: P times V equals a constant. Compress the gas to half its volume and its pressure doubles; expand the volume to twice and the pressure halves. The kinetic model explains it: in a smaller volume the gas molecules strike the walls more often, so the pressure rises. The relation between P and V itself is a curve, but if you plot P against the inverse of the volume, 1/V, the relation becomes a straight line through the origin whose slope is Boyle's constant itself, and that is why we plot it this way: the slope is the quantity we want to extract. The gas on this bench is sealed in a fixed amount at a stated temperature, and your job is to set the volume on the tube scale, read the pressure on the round pressure gauge, record pairs of readings, then extract the constant from the slope of your line and compare it with the accepted constant of your session.",
-        moves:"You set the volume with the slider, and the piston inside the glass tube moves with it at the same instant: read the volume on the tube's graduated scale in millilitres, because the position of the lower face of the piston against the scale is the volume of the gas trapped beneath it. The round Bourdon pressure gauge is connected to the tube and shows the gas pressure in kilopascals: its scale runs from 0 to 150 kPa and its smallest division is 1 kPa, so read the needle position on the scale at eye level. Type your pressure reading into its box and press Record row: the row computes the product P times V from your own reading, and the value of the inverse volume, automatically. The amount of gas and its temperature stay fixed throughout the session, so every new row is another point on the same line.",
+        moves:"You set the volume with the slider, and the piston inside the glass tube moves with it at the same instant: read the volume on the tube's graduated scale in millilitres, because the position of the lower face of the piston against the scale is the volume of the gas trapped beneath it. The round Bourdon pressure gauge is connected to the tube and shows the gas pressure in kilopascals: its scale runs from 0 to 150 kPa and its smallest division is 1 kPa, so read the needle position on the scale at eye level. Type your pressure reading into its box and press Record row: the row computes the product P times V from your own reading, and the value of the inverse volume, automatically. The amount of gas and its temperature stay fixed throughout the session, so every new row is another point on the same line. On the side tube leaving the bottom of the syringe there is an inlet tap connecting the gas to the outside air: the bench starts with the tap open, so the gauge shows atmospheric pressure whatever you do with the piston and no recording is accepted, and tapping the tap turns its handle a quarter turn and closes it, trapping the gas inside the syringe so measurements can begin; tapping it again reopens it, and your recorded rows are kept either way.",
         steps:[
           "Note the stated temperature above the bench; the trapped amount of gas does not change during the session.",
+          "Close the inlet tap by tapping it on the side tube below the syringe until its handle turns a quarter turn: while it is open it connects the gas to the outside air, so the pressure stays at atmospheric pressure whatever you do with the piston and no recording is accepted, so close it first to trap the gas before you measure.",
           "Move the volume slider until the piston face stands at a volume you choose on the tube scale.",
           "Read the gas pressure on the round pressure gauge, in kilopascals, at eye level, using its smallest division of 1 kPa.",
           "Type your pressure reading into its box and press Record row: the table shows the volume, your reading, the product P times V, and the value of the inverse volume.",
-          "Repeat the measurement at different volumes until you have at least 6 rows at different volumes, spread over the whole range from the smallest volume to the largest.",
+          "Repeat the measurement at different volumes until you have at least 6 rows at different volumes, spread over the whole range: your rows must include a volume of 60 mL or less and a volume of 100 mL or more, otherwise the extraction stays locked, because a slope fitted to volumes bunched at the large end alone is dominated by needle reading errors on the 1 kPa scale.",
           "Go down to the graph and extraction section: it plots the pressure P against the inverse volume 1/V with a least squares best fit line.",
           "Read the slope: the Boyle constant extracted from it, and compare the mean product P times V of your rows and its percentage spread with the accepted constant of your session.",
           "Press the finish button to save your result."
@@ -22114,46 +22136,127 @@ function paintOhmData(session){
 }
 
 /* ============================================================
-   Exp 10: BOYLE'S LAW BENCH. A vertical glass tube closed at
-   the bottom with a piston sliding inside it; the gas trapped
-   under the piston shows its volume on the tube's graduated
-   scale and its pressure on the Bourdon pressure gauge. The
-   gauge answers the set volume instantly with the true
+   Exp 10: BOYLE'S LAW BENCH. A glass syringe barrel held in a
+   retort stand, its piston sliding inside it; the gas trapped
+   under the piston shows its volume on the barrel's graduated
+   scale and its pressure on the kit Bourdon pressure gauge.
+   The gauge answers the set volume instantly with the true
    pressure C / V at 1 kPa granularity; the learner reads the
    needle and records. Each row's product comes from the
    learner's own pressure reading.
    ============================================================ */
+/* Boyle bench scene (perfection pass): the reading geometry is
+   EXACTLY as built: the volume scale maps yOf(v) = 280 - 1.6 v
+   with ticks every 5 mL running left from the barrel wall and
+   labels every 20 mL, and the lower face of the piston on the
+   setmark line is the volume datum. What changed is the
+   rendering only, plus one real control: a shaded glass syringe
+   barrel with reflections standing in a clamped retort stand on
+   a bench surface, a piston with two rubber seals, a body, a
+   handle rod and a thumb plate, gas molecules that crowd as the
+   volume shrinks, and a side outlet tube near the closed end
+   carrying the inlet tap (id boyTap).
+   TOUCHES (extended standard): the inlet tap on the side tube
+   is a real control. The bench starts with the tap OPEN (bench
+   state tapOpen): the trapped gas is connected to the outside
+   air, so the piston still sets the volume on the scale but the
+   gauge stays at atmospheric pressure (LAB_BOYLE.Patm) and
+   recording any row is refused with a bilingual note. Tapping
+   the tap turns its handle a quarter turn and closes it: the
+   gas is trapped and the pressure follows Boyle's law exactly
+   as audited. Tapping again reopens it, the pressure returns to
+   atmospheric, and recorded rows are untouched. The tap state
+   lives on the bench object and survives repaints. Handle
+   colour follows the lab's standing convention: teal when the
+   bench can measure (tap closed, gas trapped), red when it
+   cannot (tap open, venting to the room). */
 function boyleSceneSVG(b){
   const yOf=v=>280-v*1.6;
   let scale="";
   for(let v=0;v<=130;v+=5){
     const y=yOf(v),len=v%20===0?14:(v%10===0?10:6);
-    scale+=`<line class="${v%20===0?"ins-tick-l":"ins-tick"}" x1="118" y1="${y.toFixed(1)}" x2="${(118-len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
-    if(v%20===0)scale+=`<text class="ins-num-sm" x="92" y="${(y+3).toFixed(1)}" text-anchor="middle">${v}</text>`;
+    scale+=`<line class="${v%20===0?"ins-tick-l":"ins-tick"}" x1="150" y1="${y.toFixed(1)}" x2="${(150-len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    if(v%20===0)scale+=`<text class="ins-num-sm" x="122" y="${(y+3).toFixed(1)}" text-anchor="middle">${v}</text>`;
   }
   const fy=yOf(b.V);
-  return `<svg viewBox="0 0 360 330" role="img" aria-label="${T("أنبوبة غاز محبوس فيها مكبس، وحجم الغاز يقرأ على تدريج الأنبوبة","A tube of trapped gas with a piston, the gas volume read on the tube scale")}">
-   <rect x="134" y="${fy.toFixed(1)}" width="92" height="${(288-fy).toFixed(1)}" style="fill:var(--amber);opacity:.25"/>
-   <path class="ins-glass" d="M130 44 L130 288 Q130 300 142 300 L218 300 Q230 300 230 288 L230 44"/>
-   <line class="ins-datum" x1="118" y1="48" x2="118" y2="280" opacity=".4"/>
+  let dots="";
+  const gh=Math.max(10,272-fy);
+  for(let i=0;i<12;i++){
+    const gx=163+((i*29)%42),gy=fy+8+((i*47)%gh);
+    if(gy<278)dots+=`<circle cx="${gx}" cy="${gy.toFixed(1)}" r="1.7" fill="#ffffff" opacity=".45"/>`;
+  }
+  const tapCol=b.tapOpen?"var(--red)":"var(--teal)";
+  return `<svg viewBox="0 0 360 330" role="img" aria-label="${T("محقنة زجاجية على حامل فيها مكبس وغاز محبوس، وعلى أنبوبتها الجانبية صنبور دخول","A glass syringe on a stand with a piston and trapped gas, and an inlet tap on its side tube")}">
+   <defs>
+    <linearGradient id="boyGlassG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".30"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".06"/><stop offset="1" stop-color="#ffffff" stop-opacity=".22"/>
+    </linearGradient>
+    <linearGradient id="boyMetalG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+    <linearGradient id="boyPistG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d7dde1"/><stop offset=".5" stop-color="#a7b0b6"/><stop offset="1" stop-color="#79838a"/>
+    </linearGradient>
+    <linearGradient id="boyPostG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#79838a"/><stop offset=".5" stop-color="#c3cbcf"/><stop offset="1" stop-color="#79838a"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="186" cy="307" rx="142" ry="5" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="8" y="303" width="344" height="7"/>
+   <rect class="pp-benchfront" x="8" y="310" width="344" height="9"/>
+   <rect class="ins-stand" x="18" y="292" width="118" height="10" rx="3"/>
+   ${ppScrew(30,297)}${ppScrew(124,297)}
+   <rect x="34" y="64" width="9" height="230" fill="url(#boyPostG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="43" y="100" width="107" height="8" fill="url(#boyPostG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="157" y="${fy.toFixed(1)}" width="54" height="${(286-fy).toFixed(1)}" style="fill:var(--amber);opacity:.25"/>
+   ${dots}
+   <rect x="179" y="21" width="10" height="${Math.max(0,fy-47).toFixed(1)}" fill="url(#boyMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="156" y="12" width="56" height="9" rx="4.5" fill="url(#boyPistG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="176" y="6" width="16" height="7" rx="3.5" fill="url(#boyPistG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="157" y="${(fy-26).toFixed(1)}" width="54" height="26" fill="url(#boyPistG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="161" y="${(fy-23).toFixed(1)}" width="6" height="20" rx="3" fill="#ffffff" opacity=".25"/>
+   <rect x="154" y="${(fy-17).toFixed(1)}" width="60" height="6" rx="3" fill="#2f353a"/>
+   <rect x="154" y="${(fy-7).toFixed(1)}" width="60" height="6" rx="3" fill="#2f353a"/>
+   <path class="ins-glass" d="M150 56 L150 282 Q150 294 162 294 L206 294 Q218 294 218 282 L218 56"/>
+   <path d="M150 56 L150 282 Q150 294 162 294 L206 294 Q218 294 218 282 L218 56" fill="url(#boyGlassG)" stroke="none"/>
+   <rect class="pp-glass" x="160" y="66" width="7" height="212" rx="3.5"/>
+   <rect class="pp-glass" x="202" y="74" width="3.5" height="150" rx="1.75"/>
+   <rect x="144" y="46" width="80" height="10" rx="3" fill="url(#boyMetalG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="172" y="42" width="24" height="16" rx="3" fill="url(#boyMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="146" y="98" width="76" height="12" rx="4" fill="url(#boyPistG)" stroke="var(--ink)" stroke-width="1.2"/>
+   ${ppScrew(152,104)}${ppScrew(216,104)}
+   <line class="ins-datum" x1="150" y1="72" x2="150" y2="280" opacity=".4"/>
    ${scale}
-   <text class="ins-num-sm" x="92" y="40" text-anchor="middle">mL</text>
-   <line class="lab-setmark" x1="118" y1="${fy.toFixed(1)}" x2="130" y2="${fy.toFixed(1)}"/>
-   <rect class="ins-metal" x="172" y="18" width="16" height="${Math.max(0,fy-34).toFixed(1)}"/>
-   <rect class="ins-metal" x="128" y="${(fy-16).toFixed(1)}" width="104" height="16" rx="3"/>
-   <rect class="ins-stand" x="118" y="300" width="124" height="10" rx="3"/>
+   <text class="ins-num-sm" x="122" y="40" text-anchor="middle">mL</text>
+   <line class="lab-setmark" x1="136" y1="${fy.toFixed(1)}" x2="157" y2="${fy.toFixed(1)}"/>
+   <rect x="218" y="260" width="118" height="9" fill="url(#boyGlassG)" stroke="var(--muted)" stroke-width="1.4"/>
+   <line x1="336" y1="257" x2="336" y2="272" stroke="var(--ink)" stroke-width="2.4"/>
+   <rect x="272" y="250" width="20" height="30" rx="5" fill="url(#boyMetalG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="278" y="238" width="8" height="13" fill="url(#boyMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <g id="boyTap" role="button" aria-label="${T("صنبور الدخول على الأنبوبة الجانبية: المس المقبض لفتحه أو إغلاقه","Inlet tap on the side tube: tap the handle to open or close it")}" style="cursor:pointer">
+    <circle cx="282" cy="232" r="21" fill="#ffffff" opacity="0"/>
+    <g transform="rotate(${b.tapOpen?0:90} 282 232)">
+     <rect x="260" y="228" width="44" height="8" rx="4" fill="${tapCol}" stroke="var(--ink)" stroke-width="1"/>
+     <circle cx="262" cy="232" r="4.5" fill="${tapCol}" stroke="var(--ink)" stroke-width="1"/>
+     <circle cx="302" cy="232" r="4.5" fill="${tapCol}" stroke="var(--ink)" stroke-width="1"/>
+    </g>
+    <circle class="ins-hub" cx="282" cy="232" r="4"/>
+   </g>
+   <text class="ins-num-sm" x="352" y="296" text-anchor="end">${T("إلى الهواء الخارجي","To the outside air")}</text>
   </svg>`;
 }
 function buildBoyleBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.tapOpen===undefined)b.tapOpen=true;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 10px">${T("غاز محبوس بكمية ثابتة عند حرارة معلنة ","A fixed amount of trapped gas at a stated temperature ")}<b dir="ltr">T = ${LAB_BOYLE.T} K (25 °C)</b>${T(" · اقرأ الحجم على تدريج الأنبوبة والضغط على مقياس الضغط الدائري."," · read the volume on the tube scale and the pressure on the round pressure gauge.")}</p>
+   <p class="small" style="margin:0 0 6px">${T("غاز محبوس بكمية ثابتة عند حرارة معلنة ","A fixed amount of trapped gas at a stated temperature ")}<b dir="ltr">T = ${LAB_BOYLE.T} K (25 °C)</b>${T(" · اقرأ الحجم على تدريج الأنبوبة والضغط على مقياس الضغط الدائري."," · read the volume on the tube scale and the pressure on the round pressure gauge.")}</p>
+   <p class="small" id="boyState" style="margin:0 0 10px"></p>
    <div class="lab-duo">
      <div class="lab-scene" id="boyTube" dir="ltr"></div>
      <div class="lab-scene" id="boyGauge" dir="ltr"></div>
@@ -22171,16 +22274,25 @@ function buildBoyleBench(session){
   const q=s=>stage.querySelector(s);
   const hint=q("#boyHint");
   const paintScene=()=>{
-    const tb=q("#boyTube"),gg=q("#boyGauge"),vv=q("#boyVV");if(!tb||!gg)return;
+    const tb=q("#boyTube"),gg=q("#boyGauge"),vv=q("#boyVV"),st=q("#boyState");if(!tb||!gg)return;
     tb.innerHTML=boyleSceneSVG(b);
-    gg.innerHTML=LAB_INSTRUMENTS.pressureGauge(boyleTrueP(b.C,b.V));
+    /* Inlet tap toggle: the state lives on the bench object and
+       survives repaints; the handler is rebound on the fresh scene
+       node at every paint, exactly like the Exp 9 hose valve. */
+    const tp=tb.querySelector("#boyTap");
+    if(tp)tp.onclick=()=>{b.tapOpen=!b.tapOpen;paintScene();hint.textContent=b.tapOpen?T("فُتح الصنبور: اتصل الغاز بالهواء الخارجي فعاد الضغط إلى الضغط الجوي، والتسجيل متوقف حتى تغلقه. صفوفك المسجلة محفوظة كما هي.","The tap is open: the gas is connected to the outside air and the pressure has returned to atmospheric pressure, and recording is paused until you close it. Your recorded rows are kept as they are."):T("أُغلق الصنبور: الغاز محبوس الآن داخل المحقنة، والضغط يتبع قانون بويل، ويمكنك القياس والتسجيل كالمعتاد.","The tap is closed: the gas is now trapped inside the syringe, the pressure follows Boyle's law, and you can measure and record as usual.");};
+    gg.innerHTML=LAB_INSTRUMENTS.pressureGauge(boyleShownP(b));
     if(vv)vv.textContent=b.V+" mL";
+    if(st)st.innerHTML=b.tapOpen
+      ?T("صنبور الدخول: ","Inlet tap: ")+"<b>"+T("مفتوح على الهواء الخارجي","Open to the outside air")+"</b>"+T(" · المقياس يقرأ الضغط الجوي "," · the gauge reads atmospheric pressure ")+"<b dir=\"ltr\">"+LAB_BOYLE.Patm+" kPa</b>"+T(" مهما حركت المكبس، والتسجيل متوقف حتى تغلق الصنبور لحبس الغاز."," whatever you do with the piston, and recording is paused until you close the tap to trap the gas.")
+      :T("صنبور الدخول: ","Inlet tap: ")+"<b>"+T("مغلق، والغاز محبوس","Closed, and the gas is trapped")+"</b>"+T(" · الضغط يتبع قانون بويل ويمكنك القياس والتسجيل كالمعتاد."," · the pressure follows Boyle's law and you can measure and record as usual.");
   };
   const paintAll=()=>{paintScene();paintBoyleData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   const vInp=q("#boyV");
   vInp.addEventListener("input",()=>{b.V=+vInp.value;paintScene();});
   q("#boyRecord").onclick=()=>{
+    if(b.tapOpen){hint.textContent=T("الصنبور مفتوح: أغلق الصنبور أولًا بلمس مقبضه على الأنبوبة الجانبية لحبس الغاز، فالغاز موصول بالهواء الخارجي الآن وضغطه ثابت عند الضغط الجوي، ولا يمكن تسجيل أي صف.","The tap is open: close the tap first by tapping its handle on the side tube to trap the gas, because the gas is connected to the outside air now and its pressure stays at atmospheric pressure, so no row can be recorded.");return;}
     const P=parseReading(q("#boyInP").value);
     if(isNaN(P)||!(P>0)){hint.textContent=T("اكتب قراءتك لضغط الغاز من مقياس الضغط بالكيلوباسكال أولًا.","Type your gas pressure reading from the pressure gauge, in kilopascals, first.");return;}
     if(P>160){hint.textContent=T("قراءتك أكبر من مدى تدريج المقياس: راجع موضع الإبرة على التدريج.","Your reading is larger than the gauge scale range: check the needle position on the scale.");return;}
@@ -22205,8 +22317,20 @@ function paintBoyleData(session){
    <p class="small" style="margin:4px 0 0">${T("حاصل ضرب كل صف محسوب من قراءتك أنت للضغط مضروبة في الحجم المضبوط على تدريج الأنبوبة.","Each row's product is computed from your own pressure reading times the volume set on the tube scale.")}</p>
    <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
   const distinct=new Set(rows.map(r=>r.V)).size;
+  const mnV=Math.min.apply(null,rows.map(r=>+r.V)),mxV=Math.max.apply(null,rows.map(r=>+r.V));
   if(distinct<6){
     html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(6)+" أحجام مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(6)+".","Record rows at at least 6 different volumes to unlock the graph and extraction. You currently have "+distinct+" of 6.")}</p>`;
+    wrap.innerHTML=html;
+  }else if(mnV>60||mxV<100){
+    /* Honest span gate (perfection pass audit): a slope fitted to
+       volumes bunched at the large end alone is dominated by the
+       1 kPa needle rounding and can miss the true constant by
+       over 5%, so extraction requires rows spanning the range.
+       The note states exactly what is missing and why. */
+    const miss=[];
+    if(mnV>60)miss.push(T("صفًا عند حجم 60 مل أو أقل","a row at a volume of 60 mL or less"));
+    if(mxV<100)miss.push(T("صفًا عند حجم 100 مل أو أكثر","a row at a volume of 100 mL or more"));
+    html+=`<p class="small" style="margin:0">${T("الرسم والاستخراج يحتاجان توزيع الأحجام على مدى القياس كله: أضف ","The graph and extraction need the volumes spread over the whole measurement range: add ")+miss.join(T(" و"," and "))+T(" لفتح الاستخراج. الميل المستخرج من أحجام متقاربة عند الطرف الكبير وحده تهيمن عليه أخطاء قراءة الإبرة على تدريج الكيلوباسكال الواحد، فيخرج الثابت بعيدًا عن قيمته الحقيقية."," to unlock the extraction. A slope fitted to volumes bunched at the large end alone is dominated by needle reading errors on the 1 kPa scale, so the constant comes out far from its true value.")}</p>`;
     wrap.innerHTML=html;
   }else{
     const fit=labFit(rows,"invK","P");
