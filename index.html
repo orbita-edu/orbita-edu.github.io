@@ -17043,6 +17043,14 @@ try{applyLang(LANG);}catch(e){}
 .ins-flag{fill:var(--amber)}
 .ins-ball{fill:var(--teal);stroke:var(--teal-d);stroke-width:2}
 .ins-stand{fill:var(--muted)}
+.lab-duo{display:flex;gap:10px}
+.lab-duo>div{flex:1;min-width:0}
+.lab-matrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.lab-matrow .lab-chip{width:auto}
+.lab-fields{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.lab-field{flex:1;min-width:104px}
+.lab-field .fldlbl{display:block;margin-bottom:2px}
+.lab-field .lab-read-input{width:100%}
 </style>
 
 <script>
@@ -17263,6 +17271,60 @@ const LAB_INSTRUMENTS={
     <text class="ins-lc" x="98" y="294" text-anchor="middle">${T("قبل الغمر","Before immersion")}</text>
     <text class="ins-lc" x="262" y="294" text-anchor="middle">${T("بعد الغمر","After immersion")}</text>
   </svg>`;
+  },
+  /* Dial gauge (micrometer dial indicator): the plunger stem touches the
+     end face of the measured object. The large needle makes exactly one
+     full revolution per 1 mm of plunger travel, and the dial carries 100
+     divisions per revolution, so one division is 0.01 mm (the least
+     count, stated on the instrument). A small inner dial counts whole
+     revolutions, that is whole millimetres: its needle advances one
+     division per millimetre and makes one revolution per 10 mm. The
+     total reading is the counter's whole millimetres plus the large
+     needle's divisions times 0.01 mm. v is the true displacement in
+     millimetres, already at 0.01 mm granularity, and both needles rest
+     exactly on its divisions. Nothing is highlighted: the learner
+     combines the two dials by eye. */
+  dialGauge(v){
+    const cx=126,cy=102,R=74;
+    const pt=(a,r)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];
+    let ticks="";
+    for(let d=0;d<100;d++){
+      const a=d*3.6*Math.PI/180,maj=d%10===0;
+      const p1=pt(a,R-2),p2=pt(a,R-(maj?15:8));
+      ticks+=`<line class="${maj?"ins-tick-l":"ins-tick"}" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+      if(maj){const pn=pt(a,R-27);ticks+=`<text class="ins-num" x="${pn[0].toFixed(1)}" y="${(pn[1]+3.5).toFixed(1)}" text-anchor="middle">${d}</text>`;}
+    }
+    const scx=cx,scy=cy+33,sr=16;
+    let ct="";
+    for(let k=0;k<10;k++){
+      const a=k*36*Math.PI/180;
+      const p1=[scx+sr*Math.sin(a),scy-sr*Math.cos(a)],p2=[scx+(sr-5)*Math.sin(a),scy-(sr-5)*Math.cos(a)];
+      ct+=`<line class="ins-tick" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+      const pn=[scx+(sr-11.5)*Math.sin(a),scy-(sr-11.5)*Math.cos(a)];
+      ct+=`<text x="${pn[0].toFixed(1)}" y="${(pn[1]+2.2).toFixed(1)}" text-anchor="middle" style="font-size:6.5px" class="ins-num-sm">${k}</text>`;
+    }
+    const na=(((v%1)+1)%1)*2*Math.PI,nd=pt(na,R-19),tl=pt(na+Math.PI,13);
+    const ca=(v%10)*36*Math.PI/180,cnd=[scx+(sr-3.5)*Math.sin(ca),scy-(sr-3.5)*Math.cos(ca)];
+    return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("مقياس قرصي مكبسه يلامس طرف قضيب معدني","A dial gauge whose plunger touches the end of a metal rod")}">
+    <rect class="ins-stand" x="14" y="214" width="332" height="9" rx="3"/>
+    <rect class="ins-metal" x="34" y="22" width="9" height="192"/>
+    <rect class="ins-metal" x="34" y="22" width="94" height="9"/>
+    <circle class="ins-hub" cx="${cx}" cy="31" r="5"/>
+    <rect class="ins-metal" x="272" y="110" width="12" height="104"/>
+    <rect class="ins-metal" x="322" y="110" width="12" height="104"/>
+    <rect class="ins-obj" x="256" y="94" width="92" height="16"/>
+    <rect class="ins-metal" x="198" y="98" width="60" height="8"/>
+    <circle class="ins-metal" cx="${cx}" cy="${cy}" r="${R+6}"/>
+    <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    ${ticks}
+    <circle class="ins-face" cx="${scx}" cy="${scy}" r="${sr}"/>
+    ${ct}
+    <line class="ins-needle" x1="${cnd[0].toFixed(1)}" y1="${cnd[1].toFixed(1)}" x2="${scx}" y2="${scy}" style="stroke-width:1.6"/>
+    <text class="ins-num-sm" x="${scx}" y="${scy+sr+11}" text-anchor="middle">mm</text>
+    <line class="ins-needle" x1="${tl[0].toFixed(1)}" y1="${tl[1].toFixed(1)}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
+    <circle class="ins-hub" cx="${cx}" cy="${cy}" r="5.5"/>
+    <text class="ins-lc" x="180" y="242" text-anchor="middle">LC = 0.01 mm</text>
+  </svg>`;
   }
 };
 
@@ -17333,6 +17395,21 @@ const LAB_SCENES={
       }};
   }
 };
+
+/* ---------- Shared bench materials (Exps 3 and 5) ----------
+   c is the accepted specific heat in J/(kg K); alpha is the accepted
+   linear expansion coefficient in units of 10^-6 /K; mass is the sample
+   mass range in grams used by the calorimeter bench. The accepted
+   values stay hidden from the learner until the extraction panel. */
+const LAB_MATS={
+  aluminium:{ar:"ألومنيوم",en:"Aluminium",c:900,alpha:23,mass:[100,180]},
+  copper:{ar:"نحاس",en:"Copper",c:385,alpha:17,mass:[230,400]},
+  iron:{ar:"حديد",en:"Iron",c:450,alpha:12,mass:[200,350]},
+  brass:{ar:"نحاس أصفر",en:"Brass",c:380,alpha:19,mass:[240,420]}
+};
+function labMatChips(cur){
+  return Object.keys(LAB_MATS).map(k=>`<button type="button" class="lab-chip${k===cur?" on":""}" data-mat="${k}">${LANG==="en"?LAB_MATS[k].en:LAB_MATS[k].ar}</button>`).join("");
+}
 
 /* ---------- Lab descriptors ---------- */
 const LAB_DEFS={
@@ -17437,6 +17514,97 @@ const LAB_DEFS={
           "Go down to the graph and extraction section: read the slope of the best fit line, extract g from g = 4π² / slope, compare your result with the accepted value of 9.81 m/s², then press the finish button."
         ]}
     }
+  },
+  /* Experiment 3: SPECIFIC HEAT, a calorimeter bench (kind:"bench").
+     Each run is one sample of a chosen metal: its mass is read on the
+     BALANCE instrument, an electric heater of fixed stated power runs
+     for a time the learner sets, and the temperature rise of the
+     calorimeter water is read on the THERMOMETER instrument (initial
+     and final). Recording a row computes Q = P t and the row's
+     c = Q/(m dT) from the learner's own typed readings. The true
+     specific heat of each metal stays hidden until extraction, which
+     unlocks at 4 recorded rows of any mix. */
+  3:{
+    n:3,kind:"bench",
+    formula:"Q = P\\,t = m\\,c\\,\\Delta T",
+    model:{power:24},
+    init(session){
+      session.bench={mat:"aluminium",tSec:120,heated:false,heating:false,T1:0,T2:null,tUsed:0,dispT:0,xMat:null};
+      newCalSample(session);
+    },
+    instructions:{
+      ar:{
+        works:"حين يعمل سخان كهربائي قدرته P لمدة t ثانية فإنه يسلّم طاقة حرارية Q = P × t. في هذه التجربة تذهب هذه الطاقة إلى عينة معدن كتلتها m فترتفع حرارتها بمقدار ΔT، وكمية الطاقة اللازمة لذلك هي Q = m × c × ΔT، حيث c هي الحرارة النوعية للمعدن: الطاقة اللازمة لرفع كيلوجرام واحد منه بمقدار درجة واحدة. المعادن تختلف في قيم c اختلافًا واضحًا، فالألومنيوم يحتاج طاقة أكبر بكثير من النحاس لتحقيق الارتفاع نفسه، ولهذا تستطيع من قياس c أن تميّز المعدن. أنت هنا من يقيس: تقرأ الكتلة على الميزان، وتتحكم في زمن التسخين، وتقرأ الحرارة الابتدائية والنهائية على الترمومتر، ومن قراءاتك وحدها يُحسب c لكل صف، ثم تقارن متوسطه بالقيمة المقبولة في لوحة الاستخراج.",
+        moves:"اختر معدن العينة من الشرائح أعلى المنصة، فتظهر عينة جديدة من هذا المعدن على الميزان بكتلة عشوائية جديدة، ويعرض الترمومتر حرارة ماء الكالوريمتر الابتدائية. الميزان أصغر تدريج فيه ٥ جم والترمومتر أصغر تدريج فيه درجة واحدة، فاقرأ كل أداة على مستوى عينك واكتب قراءتك في خاناتها. حرّك منزلق زمن التسخين لتختار الزمن، ثم اضغط زر تشغيل السخان وراقب عمود الترمومتر وهو يصعد حتى يستقر عند الحرارة النهائية. زر عينة جديدة يلغي المحاولة الحالية ويأتي بعينة أخرى بكتلة وحرارة ابتدائية جديدتين.",
+        steps:[
+          "اختر معدن العينة من الشرائح أعلى المنصة.",
+          "اقرأ كتلة العينة على الميزان القرصي واكتبها في خانة الكتلة بالجرام.",
+          "اقرأ حرارة ماء الكالوريمتر الابتدائية على الترمومتر واكتبها في خانة الحرارة الابتدائية.",
+          "اختر زمن التسخين بالمنزلق، وتذكّر أن الطاقة المسلمة Q تساوي قدرة السخان الثابتة مضروبة في الزمن الذي اخترته.",
+          "اضغط زر تشغيل السخان وانتظر حتى يستقر عمود الترمومتر عند الحرارة النهائية، ثم اقرأها واكتبها في خانة الحرارة النهائية.",
+          "اضغط زر تسجيل الصف: يحسب الصف الطاقة Q وارتفاع الحرارة ΔT والحرارة النوعية c من قراءاتك أنت، ثم تظهر عينة جديدة تلقائيًا.",
+          "كرّر القياس حتى تسجّل ٤ صفوف على الأقل، بأي توزيع على المعادن. جرّب أزمنة تسخين أطول: ارتفاع الحرارة الأكبر يجعل خطأ قراءة الترمومتر النسبي أصغر.",
+          "في لوحة الاستخراج أسفل الجدول اختر معدنًا سجّلت له صفوفًا، وقارن متوسط c الذي قسته بالقيمة المقبولة لهذا المعدن ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
+        ]},
+      en:{
+        works:"When an electric heater of power P runs for t seconds it delivers thermal energy Q = P × t. In this experiment that energy goes into a metal sample of mass m and raises its temperature by ΔT, and the energy needed for that is Q = m × c × ΔT, where c is the specific heat of the metal: the energy needed to raise one kilogram of it by one degree. Metals differ clearly in their c values: aluminium needs far more energy than copper for the same rise, which is why measuring c can identify a metal. Here you are the one who measures: you read the mass on the balance, you control the heating time, you read the initial and final temperatures on the thermometer, and c for every row is computed from your readings alone, then compared with the accepted value in the extraction panel.",
+        moves:"Choose the sample metal from the chips above the bench: a fresh sample of that metal appears on the balance with a new random mass, and the thermometer shows the initial temperature of the calorimeter water. The balance has a least count of 5 g and the thermometer a least count of 1 degree, so read each instrument at eye level and type your reading into its box. Move the heating time slider to choose the time, then press Switch on the heater and watch the thermometer column climb until it settles at the final temperature. The New sample button discards the current run and brings another sample with a new mass and initial temperature.",
+        steps:[
+          "Choose the sample metal from the chips above the bench.",
+          "Read the mass of the sample on the dial balance and type it into the mass box, in grams.",
+          "Read the initial temperature of the calorimeter water on the thermometer and type it into the initial temperature box.",
+          "Choose the heating time with the slider, and remember that the energy delivered, Q, equals the fixed heater power multiplied by the time you chose.",
+          "Press Switch on the heater and wait until the thermometer column settles at the final temperature, then read it and type it into the final temperature box.",
+          "Press Record row: the row computes the energy Q, the temperature rise ΔT and the specific heat c from your own readings, and a fresh sample then appears automatically.",
+          "Repeat the measurement until you have recorded at least 4 rows, in any mix of metals. Try longer heating times: a larger temperature rise makes the relative reading error of the thermometer smaller.",
+          "In the extraction panel below the table, choose a metal you have recorded rows for, compare the mean c you measured with the accepted value for that metal and your percentage error, then press the finish button."
+        ]}
+    }
+  },
+  /* Experiment 5: LINEAR THERMAL EXPANSION, a metal rod bench
+     (kind:"bench"). The rod length L0 = 1.000 m and the initial
+     temperature T0 are stated. The learner sets a temperature rise,
+     reads the final temperature on the THERMOMETER instrument and the
+     length increase on the DIAL GAUGE instrument, and records rows of
+     material, dT and dL. Five rows at different dT for one material
+     unlock the graph of dL against dT; the slope of the best fit line
+     is alpha times L0, from which the learner's alpha is extracted.
+     The true alpha of each metal stays hidden until extraction. */
+  5:{
+    n:5,kind:"bench",
+    formula:"\\Delta L = \\alpha\\,L_0\\,\\Delta T",
+    model:{L0:1.000},
+    init(session){
+      session.bench={mat:"aluminium",gMat:null,rise:40,heated:false,heating:false,T0:ri(18,24),T2:null,dL:null,dispL:0};
+    },
+    instructions:{
+      ar:{
+        works:"حين ترتفع حرارة قضيب معدني تتباعد ذراته فيزداد طوله بمقدار ΔL يتناسب مع طوله الأصلي L0 ومع ارتفاع الحرارة ΔT، وفق العلاقة ΔL = α × L0 × ΔT. الثابت α هو معامل التمدد الطولي للمعدن، وهو صغير جدًا، من مرتبة 0.00001 لكل درجة، فاستطالة قضيب طوله متر كامل عند تسخينه عشرات الدرجات لا تتجاوز ملليمترين اثنين. لهذا لا تصلح المسطرة العادية هنا، وتُقاس الاستطالة بمقياس قرصي دقيق أصغر تدريج فيه 0.01 مم. في هذه التجربة تسخّن القضيب بمقادير مختلفة من ΔT وتقرأ الاستطالة بنفسك، ثم ترسم ΔL مقابل ΔT، فيكون ميل خط أفضل مطابقة مساويًا α × L0، ومن هذا الميل تستخرج α لمعدنك وتقارنه بالقيمة المقبولة.",
+        moves:"المقياس القرصي في نهاية القضيب: مكبسه يلامس الطرف الحر للقضيب، فكلما تمدد القضيب دفع المكبس. الإبرة الكبيرة تدور دورة كاملة كلما تحرك المكبس ١ مم واحد، والقرص مقسم إلى ١٠٠ قسم متساوٍ، فكل قسم يساوي 0.01 مم. القرص الصغير داخل القرص الكبير يعدّ الدورات الكاملة للإبرة، أي الملليمترات الكاملة. القراءة الكلية إذن تساوي الملليمترات الكاملة على القرص الصغير زائد عدد أقسام الإبرة الكبيرة مضروبًا في 0.01 مم: فإذا كان القرص الصغير عند ١ والإبرة الكبيرة عند القسم ٨٤ فالاستطالة 1.84 مم. حرارة القضيب الابتدائية T0 معلنة أعلى المنصة ويعرضها الترمومتر قبل التسخين، وبعد التسخين يعرض الترمومتر الحرارة النهائية، وارتفاع الحرارة ΔT هو الفرق بين قراءتك النهائية وبين T0.",
+        steps:[
+          "اختر معدن القضيب من الشرائح أعلى المنصة، ولاحظ الحرارة الابتدائية المعلنة T0 وطول القضيب L0 = 1.000 م.",
+          "اختر ارتفاع الحرارة المستهدف بمنزلق التسخين.",
+          "اضغط زر تسخين القضيب وانتظر حتى يستقر الترمومتر عند الحرارة النهائية وتستقر إبرة المقياس القرصي.",
+          "اقرأ الحرارة النهائية على الترمومتر واكتبها في خانة الحرارة النهائية.",
+          "اقرأ الاستطالة ΔL على المقياس القرصي: الملليمترات الكاملة من القرص الصغير، زائد أقسام الإبرة الكبيرة مضروبة في 0.01 مم، واكتب الناتج في خانة الاستطالة.",
+          "اضغط زر تسجيل الصف: يحسب الصف ارتفاع الحرارة ΔT من قراءتك للحرارة النهائية ناقص T0، ويضيف الصف إلى الجدول، ثم يبرد القضيب تلقائيًا استعدادًا للمحاولة التالية.",
+          "كرّر القياس عند ارتفاعات حرارة مختلفة حتى تسجّل ٥ صفوف على الأقل لمعدن واحد، واحرص أن تكون ارتفاعات الحرارة مختلفة ومتباعدة لتكون نقطة الرسم موزعة جيدًا.",
+          "في قسم الرسم والاستخراج اختر المعدن، واقرأ ميل خط أفضل مطابقة، واستخرج α من العلاقة α = الميل ÷ L0، وقارن نتيجتك بالقيمة المقبولة لمعدنك ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
+        ]},
+      en:{
+        works:"When the temperature of a metal rod rises, its atoms move further apart and its length grows by ΔL, in proportion to its original length L0 and to the temperature rise ΔT, according to ΔL = α × L0 × ΔT. The constant α is the linear expansion coefficient of the metal, and it is very small, of the order of 0.00001 per degree, so a rod a full metre long heated by tens of degrees lengthens by no more than about two millimetres. An ordinary ruler is useless here, and the expansion is measured with a precision dial gauge whose least count is 0.01 mm. In this experiment you heat the rod by several different amounts ΔT and read the expansion yourself, then plot ΔL against ΔT: the slope of the best fit line equals α × L0, and from that slope you extract α for your metal and compare it with the accepted value.",
+        moves:"The dial gauge sits at the end of the rod: its plunger touches the free end of the rod, so as the rod expands it pushes the plunger in. The large needle makes one full revolution for every 1 mm of plunger travel, and the dial is divided into 100 equal divisions, so each division is 0.01 mm. The small dial inside the large one counts the needle's whole revolutions, that is the whole millimetres. The total reading is therefore the whole millimetres on the small dial plus the large needle's divisions multiplied by 0.01 mm: if the small dial stands at 1 and the large needle at division 84, the expansion is 1.84 mm. The rod's initial temperature T0 is stated above the bench and the thermometer shows it before heating; after heating the thermometer shows the final temperature, and the rise ΔT is your final reading minus T0.",
+        steps:[
+          "Choose the rod metal from the chips above the bench, and note the stated initial temperature T0 and the rod length L0 = 1.000 m.",
+          "Choose the target temperature rise with the heating slider.",
+          "Press Heat the rod and wait until the thermometer settles at the final temperature and the dial gauge needle comes to rest.",
+          "Read the final temperature on the thermometer and type it into the final temperature box.",
+          "Read the expansion ΔL on the dial gauge: the whole millimetres from the small dial, plus the large needle's divisions multiplied by 0.01 mm, and type the result into the expansion box.",
+          "Press Record row: the row works out the temperature rise ΔT from your final temperature reading minus T0, adds the row to the table, and the rod then cools automatically, ready for the next run.",
+          "Repeat the measurement at different temperature rises until you have at least 5 rows for one metal, and keep the rises different and well spread out so the graph points are well distributed.",
+          "In the graph and extraction section, choose the metal, read the slope of the best fit line, extract α from α = slope / L0, compare your result with the accepted value for your metal and your percentage error, then press the finish button."
+        ]}
+    }
   }
 };
 
@@ -17458,6 +17626,9 @@ function startBenchLab(exp){
       return st;
     });
   }
+  /* Run benches (kind:"bench") keep their apparatus state in
+     session.bench, initialised by the descriptor itself. */
+  if(def.kind==="bench"&&def.init)def.init(session);
   /* Instructions-once: the instructions view opens automatically the first
      time this learner enters this lab; the flag is per experiment. */
   let seen=false;
@@ -17653,7 +17824,9 @@ function renderLabGraph(session){
    and completion flows through completeExp with the mean accuracy.
    ============================================================ */
 function renderLabHome(session){
-  if(session.def.kind==="stations")renderStationsBench(session);else renderBench(session);
+  if(session.def.kind==="stations")renderStationsBench(session);
+  else if(session.def.kind==="bench")LAB_BENCH_BUILDERS[session.def.n](session);
+  else renderBench(session);
 }
 function parseReading(s){
   if(s==null)return NaN;
@@ -17794,6 +17967,343 @@ function renderStationTable(session){
   }else{
     fin.innerHTML=allDone?"":`<p class="small" style="margin:10px 0 0">${T("سجّلت "+AR(done.length)+" من "+AR(sts.length)+" محطات. القيم الحقيقية ونسب الخطأ تظهر بعد إتمام المحطات السبع كلها.","You have recorded "+done.length+" of "+sts.length+" stations. True values and percentage errors appear once all seven stations are recorded.")}</p>`;
   }
+}
+
+/* ============================================================
+   RUN BENCHES (kind:"bench"): one apparatus, one run per recorded
+   row. Exp 3 (calorimeter) and Exp 5 (linear expansion) share the
+   pattern: choose a material, set up a run, read the instruments
+   by eye, type the readings, record the row. The true constants
+   stay hidden until the extraction panel unlocks, and completion
+   flows through completeExp with an accuracy-derived score.
+   ============================================================ */
+const LAB_BENCH_BUILDERS={3:buildCalBench,5:buildExpBench};
+
+/* ---------- Exp 3: calorimeter bench ---------- */
+function newCalSample(session){
+  const b=session.bench,mm=LAB_MATS[b.mat].mass;
+  b.massG=5*ri(Math.ceil(mm[0]/5),Math.floor(mm[1]/5));
+  b.T1=ri(21,26);
+  b.heated=false;b.heating=false;b.T2=null;b.tUsed=0;b.dispT=b.T1;
+}
+function buildCalBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench,P=def.model.power;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 6px">${T("معدن العينة:","Sample metal:")}</p>
+   <div class="lab-matrow" id="calMats"></div>
+   <div class="lab-duo">
+     <div id="calBal"></div>
+     <div id="calTh"></div>
+   </div>
+   <p class="small" id="calState" style="margin-top:8px"></p>
+   <label class="fldlbl" for="calT">${T("زمن التسخين t","Heating time t")}: <b id="calTV" dir="ltr"></b></label>
+   <input type="range" id="calT" min="20" max="200" step="5" value="${b.tSec}">
+   <p class="small" style="margin:2px 0 0">${T("قدرة السخان ثابتة: ","Heater power is fixed: ")}<b dir="ltr">P = ${P} W</b>${T("، والطاقة المسلمة Q = P × t"," and the energy delivered is Q = P × t")}</p>
+   <div class="ctlrow" style="margin-top:10px">
+     <button class="btn primary" id="calHeat" style="flex:1;min-height:52px"></button>
+     <button class="btn ghost" id="calNew" style="min-height:52px">${T("عينة جديدة","New sample")}</button>
+   </div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="calInM">${T("قراءة الميزان: الكتلة m","Balance reading: mass m")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="calInM" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">g</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="calInT1">${T("الحرارة الابتدائية","Initial temperature")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="calInT1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">°C</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="calInT2">${T("الحرارة النهائية","Final temperature")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="calInT2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">°C</span></div></div>
+   </div>
+   <button class="btn amber block" id="calRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="calHint"></p>
+   <div id="calData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#calHint");
+  const clearInputs=()=>{["#calInM","#calInT1","#calInT2"].forEach(s=>{const el=q(s);if(el)el.value="";});};
+  const paintChips=()=>{
+    const w=q("#calMats");if(!w)return;
+    w.innerHTML=labMatChips(b.mat);
+    w.querySelectorAll("button[data-mat]").forEach(x=>{x.onclick=()=>{if(b.heating)return;b.mat=x.dataset.mat;newCalSample(session);clearInputs();paintAll();};});
+  };
+  const paintScene=()=>{
+    const bal=q("#calBal"),th=q("#calTh");if(!bal||!th)return;
+    bal.innerHTML=LAB_INSTRUMENTS.balance(b.massG);
+    th.innerHTML=LAB_INSTRUMENTS.thermometer(+b.dispT.toFixed(1));
+  };
+  const paintState=()=>{
+    const st=q("#calState"),hb=q("#calHeat");if(!st||!hb)return;
+    const mn=LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar;
+    if(b.heating){st.textContent=T("السخان يعمل: راقب عمود الترمومتر حتى يستقر.","The heater is running: watch the thermometer column until it settles.");hb.textContent=T("جارٍ التسخين...","Heating...");hb.disabled=true;}
+    else if(b.heated){st.textContent=T("انتهى التسخين: اقرأ الحرارة النهائية على الترمومتر، واكتب قراءاتك الثلاث، ثم سجّل الصف.","Heating is done: read the final temperature on the thermometer, type your three readings, then record the row.");hb.textContent=T("تم التسخين","Heated");hb.disabled=true;}
+    else{st.textContent=T("عينة "+mn+": اقرأ كتلتها على الميزان وحرارة الماء الابتدائية على الترمومتر، ثم اختر زمن التسخين وشغّل السخان.","A sample of "+mn+": read its mass on the balance and the initial water temperature on the thermometer, then choose a heating time and switch the heater on.");hb.textContent=T("تشغيل السخان","Switch on the heater");hb.disabled=false;}
+  };
+  const paintAll=()=>{paintChips();paintScene();paintState();paintCalData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const tInp=q("#calT"),tVal=q("#calTV");
+  const paintT=()=>{tVal.textContent=b.tSec+" s";};
+  paintT();
+  tInp.addEventListener("input",()=>{b.tSec=+tInp.value;paintT();});
+  q("#calNew").onclick=()=>{if(b.heating)return;newCalSample(session);clearInputs();paintAll();hint.textContent=T("عينة جديدة جاهزة على المنصة.","A fresh sample is ready on the bench.");};
+  q("#calHeat").onclick=()=>{
+    if(b.heated||b.heating)return;
+    b.tUsed=b.tSec;
+    const Q=P*b.tUsed,dTtrue=Q/((b.massG/1000)*LAB_MATS[b.mat].c);
+    b.T2=b.T1+Math.max(1,Math.round(dTtrue));
+    b.heating=true;paintState();
+    const t0=performance.now(),from=b.T1,to=b.T2;
+    const stepFn=now=>{
+      if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+      const th=q("#calTh");if(!th)return;
+      const p=Math.min(1,(now-t0)/1100);
+      b.dispT=from+(to-from)*p;
+      th.innerHTML=LAB_INSTRUMENTS.thermometer(+b.dispT.toFixed(1));
+      if(p<1){window.__raf=requestAnimationFrame(stepFn);}
+      else{b.heating=false;b.heated=true;b.dispT=to;paintState();}
+    };
+    window.__raf=requestAnimationFrame(stepFn);
+  };
+  q("#calRecord").onclick=()=>{
+    if(b.heating){hint.textContent=T("انتظر حتى ينتهي التسخين ويستقر الترمومتر.","Wait until the heating finishes and the thermometer settles.");return;}
+    if(!b.heated){hint.textContent=T("شغّل السخان أولًا وانتظر الحرارة النهائية، ثم سجّل الصف.","Switch on the heater first and wait for the final temperature, then record the row.");return;}
+    const mG=parseReading(q("#calInM").value),t1=parseReading(q("#calInT1").value),t2=parseReading(q("#calInT2").value);
+    if(isNaN(mG)||!(mG>0)){hint.textContent=T("اكتب قراءة الكتلة من الميزان بالجرام أولًا.","Type the mass reading from the balance, in grams, first.");return;}
+    if(isNaN(t1)||isNaN(t2)){hint.textContent=T("اكتب قراءتي الحرارة الابتدائية والنهائية من الترمومتر.","Type the initial and final temperature readings from the thermometer.");return;}
+    const dT=t2-t1;
+    if(dT<1){hint.textContent=T("الحرارة النهائية يجب أن تكون أعلى من الابتدائية. راجع قراءتيك، أو سخّن زمنًا أطول.","The final temperature must be higher than the initial one. Check your two readings, or heat for longer.");return;}
+    const Q=P*b.tUsed,mKg=mG/1000;
+    session.rows.push({mat:b.mat,m:mKg,Q:Q,dT:dT,c:Q/(mKg*dT)});
+    newCalSample(session);clearInputs();paintAll();
+    hint.textContent=T("سُجّل الصف في الجدول، وعينة جديدة جاهزة. غيّر المعدن أو الزمن وكرّر القياس.","Row recorded in the table, and a fresh sample is ready. Change the metal or the time and measure again.");
+  };
+  paintAll();
+}
+function paintCalData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#calData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("المعدن","Metal")}</th><th>${T("الكتلة m (كجم)","Mass m (kg)")}</th><th>${T("الطاقة Q (جول)","Energy Q (J)")}</th><th>${T("ارتفاع الحرارة ΔT (K)","Rise ΔT (K)")}</th><th>${T("الحرارة النوعية c","Specific heat c")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_MATS[r.mat].en:LAB_MATS[r.mat].ar}</td><td dir="ltr">${r.m.toFixed(3)}</td><td dir="ltr">${r.Q}</td><td dir="ltr">${r.dT.toFixed(1)}</td><td dir="ltr">${r.c.toFixed(0)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <p class="small" style="margin:4px 0 0">${T("وحدة c في الجدول: جول/(كجم·K)","Unit of c in the table: J/(kg·K)")}</p>
+   <h3 style="margin-top:14px">${T("الاستخراج","Extraction")}</h3>`;
+  if(rows.length<4){
+    html+=`<p class="small" style="margin:0">${T("سجّل "+AR(4)+" صفوف على الأقل لفتح الاستخراج. عندك الآن "+AR(rows.length)+" من "+AR(4)+".","Record at least 4 rows to unlock the extraction. You currently have "+rows.length+" of 4.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const mats=Object.keys(LAB_MATS).filter(mk=>rows.some(r=>r.mat===mk));
+    if(!b.xMat||mats.indexOf(b.xMat)<0){
+      let best=mats[0],bn=0;
+      mats.forEach(mk=>{const c=rows.filter(r=>r.mat===mk).length;if(c>bn){bn=c;best=mk;}});
+      b.xMat=best;
+    }
+    const meanOf=mk=>{const rs=rows.filter(r=>r.mat===mk);return rs.reduce((a,r)=>a+r.c,0)/rs.length;};
+    const means=mats.map(mk=>`<div class="lab-xrow"><span>${T("متوسط c الذي قسته: ","Your mean c for ")}${LANG==="en"?LAB_MATS[mk].en:LAB_MATS[mk].ar}</span><b dir="ltr">${meanOf(mk).toFixed(0)} J/(kg·K)</b></div>`).join("");
+    const acc=LAB_MATS[b.xMat].c,mean=meanOf(b.xMat);
+    const pctErr=Math.abs(mean-acc)/acc*100;
+    const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+    html+=`<div class="lab-extract">${means}</div>
+   <p class="small" style="margin:10px 0 6px">${T("قارن معدنًا بالقيمة المقبولة:","Compare one metal against its accepted value:")}</p>
+   <div class="lab-matrow" id="calXMats">${mats.map(mk=>`<button type="button" class="lab-chip${mk===b.xMat?" on":""}" data-xmat="${mk}">${LANG==="en"?LAB_MATS[mk].en:LAB_MATS[mk].ar}</button>`).join("")}</div>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("متوسط c الذي قسته","Your measured mean c")}</span><b dir="ltr">${mean.toFixed(0)} J/(kg·K)</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc} J/(kg·K)</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="calFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+    wrap.innerHTML=html;
+    wrap.querySelectorAll("button[data-xmat]").forEach(x=>{x.onclick=()=>{b.xMat=x.dataset.xmat;paintCalData(session);};});
+    const fb=wrap.querySelector("#calFinish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      const mn=LANG==="en"?LAB_MATS[b.xMat].en:LAB_MATS[b.xMat].ar;
+      const explain=T(
+        "قست الحرارة النوعية بنفسك: قرأت كتلة كل عينة على الميزان، وسلّمت طاقة معلومة Q = P × t من السخان، وقرأت ارتفاع الحرارة على الترمومتر. ومتوسط c الذي حصلت عليه لمعدن "+mn+" هو "+mean.toFixed(0)+" جول/(كجم·K)، مقابل القيمة المقبولة "+acc+" جول/(كجم·K)، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. أكبر مصادر الخطأ هنا هما قراءة الترمومتر ذات التدريج الواحد، وفقد جزء من الحرارة إلى الوسط المحيط أثناء التسخين، ولهذا يعطي ارتفاع الحرارة الأكبر نتيجة أدق.",
+        "You measured the specific heat yourself: you read the mass of every sample on the balance, delivered a known energy Q = P × t from the heater, and read the temperature rise on the thermometer. Your mean c for "+mn+" came out as "+mean.toFixed(0)+" J/(kg·K), against the accepted value of "+acc+" J/(kg·K), a percentage error of "+pctErr.toFixed(1)+"%. The largest error sources here are the one-degree graduations of the thermometer and heat lost to the surroundings during heating, which is why a larger temperature rise gives a more accurate result.");
+      completeExp(session.exp,score,explain);
+    };
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintCalData(session);};});
+}
+
+/* ---------- Exp 5: linear expansion bench ---------- */
+function resetExpRun(session){
+  const b=session.bench;
+  b.heated=false;b.heating=false;b.T2=null;b.dL=null;b.dispL=0;
+}
+function buildExpBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 6px">${T("معدن القضيب:","Rod metal:")}</p>
+   <div class="lab-matrow" id="exMats"></div>
+   <p class="small" style="margin:0 0 10px">${T("طول القضيب ","Rod length ")}<b dir="ltr">L0 = 1.000 m</b>${T(" · الحرارة الابتدائية المعلنة "," · stated initial temperature ")}<b dir="ltr">T0 = ${b.T0} °C</b></p>
+   <div class="lab-duo">
+     <div id="exTh"></div>
+     <div id="exDg"></div>
+   </div>
+   <p class="small" id="exState" style="margin-top:8px"></p>
+   <label class="fldlbl" for="exRise">${T("ارتفاع الحرارة المستهدف ΔT","Target temperature rise ΔT")}: <b id="exRiseV" dir="ltr"></b></label>
+   <input type="range" id="exRise" min="15" max="85" step="5" value="${b.rise}">
+   <div class="ctlrow" style="margin-top:10px">
+     <button class="btn primary" id="exHeat" style="flex:1;min-height:52px"></button>
+     <button class="btn ghost" id="exCool" style="min-height:52px">${T("تبريد القضيب","Cool the rod")}</button>
+   </div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="exInT2">${T("قراءة الترمومتر: الحرارة النهائية","Thermometer reading: final temperature")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="exInT2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">°C</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="exInDL">${T("قراءة المقياس القرصي: الاستطالة ΔL","Dial gauge reading: expansion ΔL")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="exInDL" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mm</span></div></div>
+   </div>
+   <button class="btn amber block" id="exRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="exHint"></p>
+   <div id="exData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#exHint");
+  const clearInputs=()=>{["#exInT2","#exInDL"].forEach(s=>{const el=q(s);if(el)el.value="";});};
+  const paintChips=()=>{
+    const w=q("#exMats");if(!w)return;
+    w.innerHTML=labMatChips(b.mat);
+    w.querySelectorAll("button[data-mat]").forEach(x=>{x.onclick=()=>{if(b.heating)return;b.mat=x.dataset.mat;resetExpRun(session);clearInputs();paintAll();};});
+  };
+  const paintScene=()=>{
+    const th=q("#exTh"),dg=q("#exDg");if(!th||!dg)return;
+    th.innerHTML=LAB_INSTRUMENTS.thermometer(b.heated||b.heating?b.T2:b.T0);
+    dg.innerHTML=LAB_INSTRUMENTS.dialGauge(+b.dispL.toFixed(2));
+  };
+  const paintState=()=>{
+    const st=q("#exState"),hb=q("#exHeat");if(!st||!hb)return;
+    if(b.heating){st.textContent=T("القضيب يسخن: راقب إبرة المقياس القرصي وهي تتحرك مع التمدد.","The rod is heating: watch the dial gauge needle move as it expands.");hb.textContent=T("جارٍ التسخين...","Heating...");hb.disabled=true;}
+    else if(b.heated){st.textContent=T("استقر القضيب عند حرارته النهائية: اقرأ الترمومتر والمقياس القرصي واكتب قراءتيك ثم سجّل الصف.","The rod has settled at its final temperature: read the thermometer and the dial gauge, type your two readings, then record the row.");hb.textContent=T("تم التسخين","Heated");hb.disabled=true;}
+    else{st.textContent=T("اختر ارتفاع الحرارة المستهدف ثم اضغط زر تسخين القضيب. الترمومتر يعرض الحرارة الابتدائية المعلنة الآن.","Choose the target temperature rise, then press Heat the rod. The thermometer now shows the stated initial temperature.");hb.textContent=T("تسخين القضيب","Heat the rod");hb.disabled=false;}
+  };
+  const paintAll=()=>{paintChips();paintScene();paintState();paintExpData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const rInp=q("#exRise"),rVal=q("#exRiseV");
+  const paintR=()=>{rVal.textContent=b.rise+" K";};
+  paintR();
+  rInp.addEventListener("input",()=>{b.rise=+rInp.value;paintR();});
+  q("#exCool").onclick=()=>{if(b.heating)return;resetExpRun(session);clearInputs();paintAll();hint.textContent=T("برد القضيب وعاد المقياس إلى الصفر.","The rod has cooled and the gauge is back to zero.");};
+  q("#exHeat").onclick=()=>{
+    if(b.heated||b.heating)return;
+    b.T2=b.T0+b.rise;
+    b.dL=Math.round(LAB_MATS[b.mat].alpha*1e-3*b.rise*100)/100;
+    b.heating=true;paintScene();paintState();
+    const t0=performance.now(),to=b.dL;
+    const stepFn=now=>{
+      if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+      const dg=q("#exDg");if(!dg)return;
+      const p=Math.min(1,(now-t0)/850);
+      b.dispL=to*(1-Math.pow(1-p,2));
+      dg.innerHTML=LAB_INSTRUMENTS.dialGauge(Math.round(b.dispL*100)/100);
+      if(p<1){window.__raf=requestAnimationFrame(stepFn);}
+      else{b.heating=false;b.heated=true;b.dispL=to;paintScene();paintState();}
+    };
+    window.__raf=requestAnimationFrame(stepFn);
+  };
+  q("#exRecord").onclick=()=>{
+    if(b.heating){hint.textContent=T("انتظر حتى ينتهي التسخين وتستقر الإبرة.","Wait until the heating finishes and the needle settles.");return;}
+    if(!b.heated){hint.textContent=T("سخّن القضيب أولًا وانتظر استقرار القراءات، ثم سجّل الصف.","Heat the rod first and wait for the readings to settle, then record the row.");return;}
+    const t2=parseReading(q("#exInT2").value),dl=parseReading(q("#exInDL").value);
+    if(isNaN(t2)){hint.textContent=T("اكتب قراءة الحرارة النهائية من الترمومتر أولًا.","Type the final temperature reading from the thermometer first.");return;}
+    const dT=t2-b.T0;
+    if(dT<1){hint.textContent=T("الحرارة النهائية يجب أن تكون أعلى من الابتدائية المعلنة T0. راجع قراءتك.","The final temperature must be higher than the stated initial temperature T0. Check your reading.");return;}
+    if(isNaN(dl)||!(dl>0)){hint.textContent=T("اكتب قراءة الاستطالة من المقياس القرصي بالملليمتر.","Type the expansion reading from the dial gauge, in millimetres.");return;}
+    session.rows.push({mat:b.mat,dT:dT,dL:dl});
+    resetExpRun(session);clearInputs();paintAll();
+    hint.textContent=T("سُجّل الصف في الجدول وبرد القضيب. غيّر ارتفاع الحرارة أو المعدن وكرّر القياس.","Row recorded in the table and the rod has cooled. Change the rise or the metal and measure again.");
+  };
+  paintAll();
+}
+function paintExpData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#exData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("المعدن","Metal")}</th><th>${T("ارتفاع الحرارة ΔT (K)","Rise ΔT (K)")}</th><th>${T("الاستطالة ΔL (مم)","Expansion ΔL (mm)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_MATS[r.mat].en:LAB_MATS[r.mat].ar}</td><td dir="ltr">${(+r.dT).toFixed(0)}</td><td dir="ltr">${(+r.dL).toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  const mats=Object.keys(LAB_MATS).filter(mk=>rows.some(r=>r.mat===mk));
+  if(!b.gMat||mats.indexOf(b.gMat)<0){
+    let best=mats[0],bn=0;
+    mats.forEach(mk=>{const c=rows.filter(r=>r.mat===mk).length;if(c>bn){bn=c;best=mk;}});
+    b.gMat=best;
+  }
+  html+=`<div class="lab-matrow" id="exGMats">${mats.map(mk=>`<button type="button" class="lab-chip${mk===b.gMat?" on":""}" data-gmat="${mk}">${LANG==="en"?LAB_MATS[mk].en:LAB_MATS[mk].ar} (${rows.filter(r=>r.mat===mk).length})</button>`).join("")}</div>`;
+  const rs=rows.filter(r=>r.mat===b.gMat);
+  const distinct=new Set(rs.map(r=>r.dT)).size;
+  if(distinct<5){
+    html+=`<p class="small" style="margin:0">${T("سجّل "+AR(5)+" صفوف على الأقل لمعدن واحد بارتفاعات حرارة مختلفة لفتح الرسم والاستخراج. معدنك المختار له الآن "+AR(distinct)+" من "+AR(5)+" ارتفاعات مختلفة.","Record at least 5 rows for one metal at different temperature rises to unlock the graph and extraction. Your selected metal currently has "+distinct+" of 5 different rises.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const fit=labFit(rs,"dT","dL");
+    if(!fit||!(fit.slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const slope=fit.slope,inter=fit.inter;
+      const alpha=slope/1000,alphaU=alpha*1e6,accU=LAB_MATS[b.gMat].alpha;
+      const pctErr=Math.abs(alphaU-accU)/accU*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+      let mx=0,my=0;rs.forEach(r=>{mx=Math.max(mx,r.dT);my=Math.max(my,r.dL);});
+      const xMax=Math.max(20,Math.ceil(mx*1.15/5)*5),yMax=Math.max(0.5,Math.ceil(my*1.15*10)/10);
+      const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+      let grid="";
+      for(let i=0;i<=4;i++){
+        const xv=xMax*i/4,yv=yMax*i/4;
+        grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(0)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(1)}</text>`;
+      }
+      const pts=rs.map(r=>`<circle class="lab-pt" cx="${X(r.dT).toFixed(1)}" cy="${Y(r.dL).toFixed(1)}" r="4.5"/>`).join("");
+      const eq="ΔL = "+slope.toFixed(4)+" · ΔT "+(inter<0?"−":"+")+" "+Math.abs(inter).toFixed(3);
+      html+=`
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم الاستطالة مقابل ارتفاع الحرارة مع خط أفضل مطابقة","Scatter graph of expansion against temperature rise with the best fit line")}">
+     <defs><clipPath id="exClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#exClip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(inter+slope*xMax).toFixed(1)}"/>
+       ${pts}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("ارتفاع الحرارة ΔT (K)","Temperature rise ΔT (K)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("الاستطالة ΔL (مم)","Expansion ΔL (mm)")}</text>
+   </svg></div>
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(4)} mm/K</b></div>
+     <div class="lab-xrow"><span>${T("معامل التمدد α الذي استخرجته","Your extracted α")}</span><b dir="ltr">${alphaU.toFixed(1)} ×10⁻⁶/K</b></div>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">α = slope / L0, L0 = 1000 mm</p>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${accU} ×10⁻⁶/K</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="exFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#exFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const mn=LANG==="en"?LAB_MATS[b.gMat].en:LAB_MATS[b.gMat].ar;
+        const explain=T(
+          "رسمت الاستطالة ΔL مقابل ارتفاع الحرارة ΔT من قراءاتك أنت على المقياس القرصي والترمومتر، فجاء ميل خط أفضل مطابقة "+slope.toFixed(4)+" مم/K. ولأن الميل يساوي α × L0 وطول القضيب L0 يساوي 1000 مم، استخرجت α لمعدن "+mn+" مساويًا "+alphaU.toFixed(1)+" ×10⁻⁶/K، مقابل القيمة المقبولة "+accU+" ×10⁻⁶/K، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. دقة قراءة المقياس القرصي إلى جزء من مئة الملليمتر، وتوزيع ارتفاعات الحرارة على مدى واسع، هما ما يجعلان الميل المستخرج دقيقًا.",
+          "You plotted the expansion ΔL against the temperature rise ΔT from your own dial gauge and thermometer readings, and the slope of the best fit line came out as "+slope.toFixed(4)+" mm/K. Because the slope equals α × L0 and the rod length L0 is 1000 mm, you extracted α for "+mn+" as "+alphaU.toFixed(1)+" ×10⁻⁶/K, against the accepted value of "+accU+" ×10⁻⁶/K, a percentage error of "+pctErr.toFixed(1)+"%. Reading the dial gauge to a hundredth of a millimetre, and spreading the temperature rises over a wide range, are what make the extracted slope accurate.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-gmat]").forEach(x=>{x.onclick=()=>{b.gMat=x.dataset.gmat;paintExpData(session);};});
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintExpData(session);};});
 }
 </script>
 </body>
