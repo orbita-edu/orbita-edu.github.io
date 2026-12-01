@@ -34202,6 +34202,37 @@ function openInstrumentSheet(key){
    from below, lowering from above), the worst errors are
    0.86 percent on h, 0.56 percent on the threshold
    frequency and 1.42 percent on the work function.
+   PERFECTION PASS RE-AUDIT (2026-12-01): those extraction
+   figures were reproduced exactly, and every bunched
+   subset passes too (any four emitting sources on the
+   fixed 0.6 grid span at least 1.8 x10^14 Hz, so no span
+   gate is needed), but the per-row stopping setting on
+   the 0.01 V grid deviated from the true stopping
+   voltage by up to 5.73 percent at the long-wavelength
+   corner (work function 1.9 eV, source 4.8 x10^14 Hz,
+   true Vs 0.085 V, where one voltmeter division of
+   0.1 V is 117 percent of the quantity), above the
+   3.5 percent ceiling. The bench therefore gained a
+   vernier fine adjust on the retarding supply (clicks
+   of 0.001 V, plus and minus 10 mV around the coarse
+   setting, in the pattern of Experiment 27), typed
+   readings are rounded at record to 0.001 V and the
+   table prints three decimals, so the displayed,
+   stored and scored precision agree. Re-audited
+   exhaustively on the final basis over all three work
+   functions, every recordable subset and both
+   strategies: worst per-row deviation 1.03 percent,
+   worst errors 0.06 percent on h, 0.05 percent on the
+   threshold frequency and 0.11 percent on the work
+   function. Instrument spans checked: the 3 V
+   voltmeter range suits the largest stopping voltage
+   (1.33 V) and is the default; the panel spans 0 to
+   20 uA against a 12 uA maximum. The pass also made
+   the seven sources a real filter wheel: choosing a
+   source rotates the wheel until that filter sits in
+   the beam, the beam is blocked and recording is
+   refused while it turns, and every recorded row is
+   tagged with its filter.
    Exp 34: accelerating voltages 100 to 300 V in 5 V steps,
    coil currents 1.00 to 2.00 A in 0.05 A steps at the
    stated 0.80 mT per ampere, the beam diameter drawn on a
@@ -34343,6 +34374,48 @@ Object.assign(LAB_INSTRUMENTS,{
 
 /* ============================================================
    EXP 33: THE PHOTOELECTRIC EFFECT
+   PERFECTION PASS (2026-12-01): the scene is rebuilt to the
+   high-detail standard (lamp housing with vents and screws,
+   the photocell tube on its stand with cathode plate and
+   anode ring, the retarding supply with a knob that follows
+   the effective voltage) and the seven sources are now
+   physical colour filters on a rotating wheel between the
+   lamp and the photocell. The wheel is a real control: its
+   state (b.fwAng, b.fwTurn, b.fwTo) lives in the bench
+   state and survives repaints, choosing a source rotates
+   it over 0.9 s into the beam along the shortest path,
+   b.src becomes the chosen filter only on arrival so the
+   model's wavelength follows the wheel from the single
+   source b.src, the beam is blocked and both record
+   buttons refuse while it turns, and every recorded row
+   carries its filter tag (row.flt) shown in the table.
+   Re-audit of the shipped basis reproduced the batch 15
+   figures exactly (worst 0.86 percent on h, 0.56 on f0,
+   1.42 on phi over all 58 recordable subsets of four or
+   more emitting sources, both approach strategies,
+   bunched subsets included), but the per-row stopping
+   setting deviated up to 5.73 percent (raising) and 6.02
+   percent (lowering) from the true stopping voltage at
+   the long-wavelength corner (phi 1.9 eV, f 4.8, true
+   Vs 0.08512 V; one 0.1 V voltmeter division is 117
+   percent of it). Fix, by design: a vernier fine adjust
+   (b.vf, clicks of 0.001 V, plus and minus 10 mV around
+   the coarse setting, Experiment 27 pattern) makes the
+   stopping setting a 0.001 V quantity; peVeff(b) is the
+   single source every consumer reads (model, needle,
+   overload, scene knob, vernier readout). Typed readings
+   are rounded at record to 0.001 V and the table prints
+   three decimals (the shipped code stored the raw typed
+   value while displaying two decimals). Re-audited
+   exhaustively on the final basis: worst per-row
+   deviation 1.03 percent, worst extraction errors 0.06
+   percent on h, 0.05 on f0 and 0.11 on phi; no span gate
+   is needed because any four emitting sources span at
+   least 1.8 (x10^14 Hz) on the fixed grid and every
+   bunched subset passes. Instrument spans: voltmeter
+   3 V range (default) suits the largest stopping
+   voltage 1.326 V, panel 0 to 20 uA against a 12 uA
+   maximum, supply 0 to 5 V.
    ============================================================ */
 const LAB_PC={KPE:0.4135668,I0:12,HACC:6.62607015,srcs:[
   {f:4.2,lam:714,col:"#ef4444",ar:"أحمر",en:"red"},
@@ -34354,13 +34427,31 @@ const LAB_PC={KPE:0.4135668,I0:12,HACC:6.62607015,srcs:[
   {f:7.8,lam:384,col:"#a855f7",ar:"قرب فوق البنفسجي",en:"near ultraviolet"}]};
 function pcVs(b,f){return LAB_PC.KPE*f-b.phi;}
 function pcEmits(b,f){return LAB_PC.KPE*f>b.phi;}
+/* The effective retarding voltage, from the single bench
+   source: the coarse control setting (0.01 V grid) plus the
+   vernier fine adjust b.vf (millivolts, -10 to +10). The
+   voltmeter needle, the photocurrent model, the overload
+   check and the supply knob in the scene all read this one
+   value, so what is displayed is always what is used. */
+function peVeff(b){return (Math.round(b.Vset*1000)+(b.vf||0))/1000;}
 function pcI(b){
   if(!b.power)return 0;
+  if(b.fwTurn)return 0; /* the turning filter wheel blocks the beam */
   const s=LAB_PC.srcs[b.src];
   if(!pcEmits(b,s.f))return 0;
-  const q=1-b.Vset/pcVs(b,s.f);
+  const q=1-peVeff(b)/pcVs(b,s.f);
   return q<=0?0:LAB_PC.I0*Math.sqrt(q);
 }
+/* The filter wheel: the seven sources are seven colour
+   filters on one wheel. Filter i sits at wheel angle
+   i*step, and the wheel rotation that brings filter i into
+   the beam (pointing toward the photocell) is -i*step.
+   b.fwAng is the wheel's current rotation in degrees and
+   lives in the bench state, so it survives repaints; while
+   b.fwTurn is set the wheel is between filters, the beam
+   is blocked and recording is refused. */
+const PE_FW={step:360/7,dur:900};
+function peFwAngleFor(i){return -i*PE_FW.step;}
 function pcIDisp(b){return Math.round(pcI(b)*100)/100;}
 function pePanelSVG(b){
   if(!b.power)return b15DarkPanel("PHOTOCURRENT",T("شغّل طاقة المنصة لتشغيل عدّاد التيار","Switch the bench power on to run the current meter"));
@@ -34381,37 +34472,59 @@ function peSceneSVG(b){
   if(em&&I>0){
     const nd=Math.max(1,Math.round(5*I/LAB_PC.I0));
     for(let i=0;i<nd;i++){
-      const x=158+i*13+(i%2)*3,y=88+((i*37)%17)-8;
+      const x=196+i*9+(i%2)*3,y=88+((i*37)%17)-8;
       dots+=`<circle cx="${x}" cy="${y}" r="2.6" fill="#fbbf24" opacity="${(0.35+0.6*I/LAB_PC.I0).toFixed(2)}"/>`;
     }
   }
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("خلية ضوئية: مصدر ضوء ملون يسقط على كاثود داخل أنبوبة زجاجية، ومصدر جهد إعاقة موصل بها","A photocell: a coloured light source falling on a cathode inside a glass tube, with a retarding voltage supply connected")}">
+  /* The seven filter windows ride on the wheel disc; the disc
+     group is rotated by b.fwAng, the wheel state, so the
+     filter drawn in the beam is the filter the model uses. */
+  let wins="";
+  for(let i=0;i<LAB_PC.srcs.length;i++){
+    const a=PE_FW.step*i*Math.PI/180,wx=104+20*Math.cos(a),wy=85+20*Math.sin(a);
+    wins+=`<circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="9.5" fill="none" stroke="var(--muted)" stroke-width="1.4"/><circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="7.6" fill="${LAB_PC.srcs[i].col}" opacity="0.88" stroke="var(--ink)" stroke-width="0.8"/>`;
+  }
+  const knobAng=(-120+240*Math.min(5,Math.max(0,peVeff(b)))/5).toFixed(1);
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("خلية ضوئية في غلافها: مصباح وعجلة مرشحات دوارة تسقط الضوء الملون على كاثود داخل أنبوبة زجاجية، ومصدر جهد إعاقة موصل بها","A photocell in its housing: a lamp and a rotating filter wheel throw coloured light on a cathode inside a glass tube, with a retarding voltage supply connected")}">
    <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
    <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
    <text class="ins-num" x="180" y="20" text-anchor="middle" dir="ltr">f = ${s.f.toFixed(1)} ×10¹⁴ Hz · λ ≈ ${s.lam} nm</text>
    <text class="ins-num-sm" x="180" y="36" text-anchor="middle">${LANG==="en"?s.en:s.ar}</text>
-   <rect class="b13-body" x="12" y="62" width="62" height="46" rx="7"/>
-   <rect class="b13-shade" x="12" y="62" width="62" height="13" rx="7"/>
-   ${b14Screw(21,71)}${b14Screw(65,71)}
-   <circle cx="78" cy="85" r="6" fill="${s.col}" stroke="var(--ink)" stroke-width="1.2" opacity="${b.power?1:0.3}"/>
-   <text class="ins-num-sm" x="43" y="124" text-anchor="middle">${T("مصدر الضوء","light source")}</text>
-   <polygon points="82,79 128,72 128,98 82,91" fill="${s.col}" opacity="${b.power?0.30:0.05}"/>
-   <rect x="126" y="52" width="124" height="70" rx="12" class="ins-glass"/>
-   <rect x="140" y="62" width="9" height="50" fill="${s.col}" opacity="0.55" stroke="var(--ink)" stroke-width="1"/>
-   <circle cx="222" cy="87" r="13" fill="none" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="235" y1="87" x2="252" y2="87" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="145" y1="112" x2="145" y2="140" stroke="var(--ink)" stroke-width="2"/>
+   <rect class="b13-body" x="6" y="58" width="50" height="54" rx="7"/>
+   <rect class="b13-shade" x="6" y="58" width="50" height="13" rx="7"/>
+   ${b14Screw(14,66)}${b14Screw(48,66)}
+   <line x1="14" y1="100" x2="34" y2="100" stroke="var(--muted)" stroke-width="1.6"/>
+   <line x1="14" y1="104" x2="34" y2="104" stroke="var(--muted)" stroke-width="1.6"/>
+   <rect class="ins-metal" x="52" y="76" width="10" height="18" rx="2"/>
+   <circle cx="66" cy="85" r="5.5" fill="#fdf6d8" stroke="var(--ink)" stroke-width="1.2" opacity="${b.power?1:0.3}"/>
+   <text class="ins-num-sm" x="31" y="128" text-anchor="middle">${T("مصدر الضوء","light source")}</text>
+   <polygon points="70,81 74,79 74,91 70,89" fill="#fdf6d8" opacity="${b.power?0.35:0.05}"/>
+   <circle cx="104" cy="85" r="36" class="b13-body"/>
+   <circle cx="104" cy="85" r="30" fill="var(--surface2)" stroke="var(--line)" stroke-width="1"/>
+   <g transform="rotate(${(b.fwAng||0).toFixed(1)} 104 85)">${wins}<circle cx="104" cy="85" r="4.6" class="ins-hub"/></g>
+   <polygon points="140,80.5 147,85 140,89.5" fill="var(--ink)" opacity="0.55"/>
+   <text class="ins-num-sm" x="104" y="138" text-anchor="middle">${T("عجلة المرشحات","filter wheel")}</text>
+   <polygon points="141,78 168,72 168,98 141,92" fill="${s.col}" opacity="${b.power&&!b.fwTurn?0.30:0.04}"/>
+   <rect x="162" y="52" width="124" height="70" rx="12" class="ins-glass"/>
+   <rect x="176" y="62" width="9" height="50" fill="${s.col}" opacity="0.55" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="172" y="58" width="17" height="5" class="ins-metal"/>
+   <circle cx="248" cy="87" r="13" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="261" y1="87" x2="280" y2="87" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="181" y1="112" x2="181" y2="140" stroke="var(--ink)" stroke-width="2"/>
    ${dots}
-   <text class="ins-num-sm" x="188" y="140" text-anchor="middle">${T("الخلية الضوئية","photocell")}</text>
-   <rect class="ins-metal" x="176" y="178" width="10" height="14"/>
-   <rect class="ins-metal" x="196" y="178" width="10" height="14"/>
-   <rect class="b13-body" x="272" y="140" width="76" height="52" rx="7"/>
-   <rect class="b13-shade" x="272" y="140" width="76" height="13" rx="7"/>
-   ${b14Screw(281,149)}${b14Screw(339,149)}
-   <text class="ins-num-sm" x="310" y="172" text-anchor="middle">${T("مصدر جهد الإعاقة","retarding supply")}</text>
-   <text class="ins-num-sm" x="310" y="186" text-anchor="middle" dir="ltr">0 - 5 V</text>
-   <polyline points="145,140 145,166 272,166" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
-   <polyline points="252,87 310,87 310,140" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+   <text class="ins-num-sm" x="224" y="140" text-anchor="middle">${T("الخلية الضوئية","photocell")}</text>
+   <rect class="ins-metal" x="204" y="178" width="10" height="14"/>
+   <rect class="ins-metal" x="224" y="178" width="10" height="14"/>
+   <rect class="b13-body" x="280" y="140" width="70" height="52" rx="7"/>
+   <rect class="b13-shade" x="280" y="140" width="70" height="13" rx="7"/>
+   ${b14Screw(288,148)}${b14Screw(342,148)}
+   <circle cx="315" cy="160" r="7.5" class="ins-metal"/>
+   <g transform="rotate(${knobAng} 315 160)"><line x1="315" y1="159" x2="315" y2="153.5" stroke="var(--red)" stroke-width="2" stroke-linecap="round"/></g>
+   <circle cx="315" cy="160" r="2.2" class="ins-hub"/>
+   <text class="ins-num-sm" x="315" y="180" text-anchor="middle">${T("مصدر جهد الإعاقة","retarding supply")}</text>
+   <text class="ins-num-sm" x="315" y="190" text-anchor="middle" dir="ltr">0 - 5 V</text>
+   <polyline points="181,140 181,166 280,166" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+   <polyline points="280,87 315,87 315,140" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
   </svg>`;
 }
 function buildPeBench(session){
@@ -34424,7 +34537,7 @@ function buildPeBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("خلية ضوئية كاثودها من معدن دالة شغله مخفية حتى الاستخراج. سبعة مصادر ضوئية معلنة التردد، بعضها تحت تردد العتبة وبعضها فوقه. لكل مصدر باعث، ارفع جهد الإعاقة حتى يهبط التيار الضوئي إلى الصفر: هذا هو جهد الإيقاف. والمصدر الذي لا يبعث أصلًا يُسجَّل بصدق: لا انبعاث.","A photocell whose cathode metal has a work function hidden until the extraction. Seven light sources of stated frequency, some below the threshold frequency and some above it. For each emitting source, raise the retarding voltage until the photocurrent falls to zero: that is the stopping voltage. A source that does not emit at all is recorded honestly: no emission.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("خلية ضوئية كاثودها من معدن دالة شغله مخفية حتى الاستخراج. سبعة مصادر ضوئية معلنة التردد مركّبة مرشحات على عجلة دوّارة: اختيار مصدر يدير العجلة حتى يجلس مرشحه في الشعاع، والشعاع محجوب أثناء الدوران. بعض المصادر تحت تردد العتبة وبعضها فوقه. لكل مصدر باعث، ارفع جهد الإعاقة حتى يهبط التيار الضوئي إلى الصفر: هذا هو جهد الإيقاف. والمصدر الذي لا يبعث أصلًا يُسجَّل بصدق: لا انبعاث.","A photocell whose cathode metal has a work function hidden until the extraction. Seven light sources of stated frequency mounted as filters on a rotating wheel: choosing a source turns the wheel until its filter sits in the beam, and the beam is blocked while it turns. Some sources are below the threshold frequency and some above it. For each emitting source, raise the retarding voltage until the photocurrent falls to zero: that is the stopping voltage. A source that does not emit at all is recorded honestly: no emission.")}</p>
    <div class="lab-matrow" style="align-items:center">
      <span id="pePwr"></span>
      <button type="button" class="lab-chip" id="peRg3"></button>
@@ -34439,8 +34552,19 @@ function buildPeBench(session){
      <div id="pePanel"></div>
    </div>
    <p class="small b15-ovl" id="peOvl" style="display:none">${T("تحذير زيادة الحمل: الجهد المضبوط فوق مدى الفولتميتر المختار، فالإبرة مثبتة عند نهاية التدريج. بدّل إلى مدى أكبر.","Overload warning: the set voltage is above the selected voltmeter range, so the needle is pinned at full scale. Switch to a higher range.")}</p>
-   <label class="fldlbl" for="peCtl" style="margin-top:10px">${T("منظم جهد الإعاقة (من غير أرقام: اقرأ الجهد على الفولتميتر)","Retarding voltage control (no numbers: read the voltage on the voltmeter)")}</label>
+   <label class="fldlbl" for="peCtl" style="margin-top:10px">${T("منظم جهد الإعاقة الخشن (من غير أرقام: اقرأ الجهد على الفولتميتر)","Coarse retarding voltage control (no numbers: read the voltage on the voltmeter)")}</label>
    <input type="range" id="peCtl" min="0" max="5" step="0.01" value="${b.Vset}">
+   <div style="display:flex;gap:12px;align-items:center;margin-top:10px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px">
+     <div id="peKnob" dir="ltr" style="flex:0 0 auto"></div>
+     <div class="grow" style="min-width:0">
+       <p style="margin:0 0 2px"><b>${T("مقبض الضبط الدقيق (فيرنيه)","Fine adjust knob (vernier)")}</b> · <span id="peFineVal" dir="ltr" style="font-variant-numeric:tabular-nums"></span></p>
+       <p class="small" id="peFineState" style="margin:0 0 8px"></p>
+       <div style="display:flex;gap:8px">
+         <button class="btn sm" id="peFineMinus" style="min-width:52px" aria-label="${T("إنقاص الضبط الدقيق","Decrease the fine adjust")}">−</button>
+         <button class="btn sm" id="peFinePlus" style="min-width:52px" aria-label="${T("زيادة الضبط الدقيق","Increase the fine adjust")}">+</button>
+       </div>
+     </div>
+   </div>
    <div class="lab-fields">
      <div class="lab-field"><label class="fldlbl" for="peInVs">${T("قراءتك لجهد الإيقاف من الفولتميتر (فولت)","Your stopping voltage reading from the voltmeter (V)")}</label>
      <input class="lab-read-input" id="peInVs" type="text" inputmode="decimal" dir="ltr" autocomplete="off"></div>
@@ -34455,35 +34579,113 @@ function buildPeBench(session){
   const hint=q("#peHint");
   const paint=()=>{
     const sc=q("#peScene");if(sc)sc.innerHTML=peSceneSVG(b);
-    const vm=q("#peVM");if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeterR(b.power?b.Vset:0,b.range);
+    const vm=q("#peVM");if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeterR(b.power?peVeff(b):0,b.range);
     const pn=q("#pePanel");if(pn)pn.innerHTML=pePanelSVG(b);
     const pw=q("#pePwr");if(pw)pw.innerHTML=b15PwrHTML("pePwrBtn",b.power);
     const pb=q("#pePwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
     const r3=q("#peRg3"),r15=q("#peRg15");
     if(r3){r3.textContent=T("مدى الفولتميتر 3 V","Voltmeter range 3 V");r3.classList.toggle("on",b.range===3);}
     if(r15){r15.textContent=T("مدى الفولتميتر 15 V","Voltmeter range 15 V");r15.classList.toggle("on",b.range===15);}
-    const ovl=q("#peOvl");if(ovl)ovl.style.display=(b.power&&b.Vset>b.range)?"":"none";
+    const ovl=q("#peOvl");if(ovl)ovl.style.display=(b.power&&peVeff(b)>b.range)?"":"none";
+    const vf=b.vf||0,Veff=peVeff(b);
+    const fv=q("#peFineVal"),fst=q("#peFineState"),kp=q("#peKnobPtr"),ks=q("#peKnobSvg");
+    if(fv)fv.textContent=(vf>0?"+":"")+vf+" mV";
+    if(fst)fst.textContent=T("الجهد الفعّال الذي تعمل به المنصة: ","The effective voltage the bench works at: ")+b.Vset.toFixed(2)+" + ("+(vf>0?"+":"")+vf+" mV) = "+Veff.toFixed(3)+" V";
+    if(kp)kp.setAttribute("transform","rotate("+(vf/10*135).toFixed(1)+" 38 38)");
+    if(ks)ks.setAttribute("aria-valuenow",vf);
     stage.querySelectorAll("#peSrcs [data-src]").forEach(ch=>{
       const i=+ch.dataset.src,row=session.rows.find(r=>Math.abs(r.f-LAB_PC.srcs[i].f)<1e-9);
       ch.classList.toggle("on",b.src===i);
       ch.classList.toggle("done",!!row);
     });
   };
-  paint();paintPeData(session);b15WireTabs(stage,"pe",b);
+  /* The vernier knob, in the pattern of Experiment 27: a
+     draggable knob plus click buttons, its state b.vf in
+     millivolts in the bench state. paint() updates its
+     pointer and readouts without rebuilding the knob, so a
+     drag is never interrupted by a repaint. */
+  const renderKnob=()=>{
+    const kw=q("#peKnob");if(!kw)return;
+    kw.innerHTML=`<svg id="peKnobSvg" viewBox="0 0 76 76" width="76" height="76" role="slider" aria-label="${T("مقبض الضبط الدقيق: اسحبه رأسيًا","Fine adjust knob: drag it vertically")}" aria-valuemin="-10" aria-valuemax="10" aria-valuenow="${b.vf||0}" style="touch-action:none;cursor:grab;display:block">
+      <circle cx="38" cy="38" r="31" class="ins-metal"/>
+      <circle cx="38" cy="38" r="24" fill="var(--surface)" stroke="var(--muted)" stroke-width="1"/>
+      <g id="peKnobPtr" transform="rotate(${((b.vf||0)/10*135).toFixed(1)} 38 38)"><line x1="38" y1="37" x2="38" y2="19" stroke="var(--amber)" stroke-width="4" stroke-linecap="round"/></g>
+      <circle cx="38" cy="38" r="4.5" class="ins-hub"/>
+    </svg>`;
+    const svg=kw.querySelector("#peKnobSvg");
+    if(svg){
+      let drag=null;
+      svg.addEventListener("pointerdown",e=>{
+        e.preventDefault();
+        try{svg.setPointerCapture(e.pointerId);}catch(_){}
+        drag={y:e.clientY,f:b.vf||0};
+      });
+      svg.addEventListener("pointermove",e=>{
+        if(!drag)return;
+        const nf=Math.max(-10,Math.min(10,Math.round(drag.f+(drag.y-e.clientY)/5)));
+        if(nf!==(b.vf||0)){b.vf=nf;paint();}
+      });
+      const endDrag=()=>{drag=null;};
+      svg.addEventListener("pointerup",endDrag);
+      svg.addEventListener("pointercancel",endDrag);
+    }
+  };
+  /* Turning the filter wheel: the wheel state (b.fwAng,
+     b.fwTurn, b.fwTo) lives in the bench state. While it
+     turns, the model source is still the outgoing filter,
+     the beam is blocked (pcI reads zero) and the record
+     handlers refuse; on arrival b.src becomes the chosen
+     filter, so the wavelength the model uses follows the
+     wheel's position from the one source b.src. */
+  const turnWheelTo=i=>{
+    if(b.fwTurn||i===b.src)return;
+    const from=b.fwAng||0;
+    let to=peFwAngleFor(i);
+    while(to-from>180)to-=360;
+    while(to-from<-180)to+=360;
+    b.fwTurn=true;b.fwTo=i;
+    const t0=Date.now();
+    const tick=()=>{
+      if(!document.getElementById("peScene")){
+        b.fwAng=to;b.src=i;b.fwTurn=false;return;
+      }
+      const p=Math.min(1,(Date.now()-t0)/PE_FW.dur);
+      b.fwAng=from+(to-from)*(p*(2-p));
+      if(p<1){paint();b.fwTimer=setTimeout(tick,40);}
+      else{b.fwAng=to;b.src=i;b.fwTurn=false;paint();}
+    };
+    b.fwTimer=setTimeout(tick,40);
+    paint();
+  };
+  paint();renderKnob();paintPeData(session);b15WireTabs(stage,"pe",b);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#peRg3").onclick=()=>{b.range=3;paint();};
   q("#peRg15").onclick=()=>{b.range=15;paint();};
-  stage.querySelectorAll("#peSrcs [data-src]").forEach(ch=>{ch.onclick=()=>{b.src=+ch.dataset.src;paint();};});
+  stage.querySelectorAll("#peSrcs [data-src]").forEach(ch=>{ch.onclick=()=>{
+    const i=+ch.dataset.src;
+    if(b.fwTurn){hint.textContent=T("عجلة المرشحات ما زالت تدور: انتظر حتى يستقر المرشح في الشعاع.","The filter wheel is still turning: wait until the filter settles into the beam.");return;}
+    turnWheelTo(i);
+  };});
   q("#peCtl").addEventListener("input",e=>{b.Vset=+e.target.value;paint();});
+  const fMinus=q("#peFineMinus"),fPlus=q("#peFinePlus");
+  if(fMinus)fMinus.onclick=()=>{b.vf=Math.max(-10,(b.vf||0)-1);paint();};
+  if(fPlus)fPlus.onclick=()=>{b.vf=Math.min(10,(b.vf||0)+1);paint();};
   q("#peRecStop").onclick=()=>{
     const s=LAB_PC.srcs[b.src];
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا تيار ولا قراءة ولا تسجيل.","The power is off: switch it on first; with no power there is no current, no reading and no recording.");return;}
+    if(b.fwTurn){hint.textContent=T("عجلة المرشحات ما زالت تدور والشعاع محجوب، فصفر العدّاد الآن ليس جهد إيقاف: انتظر حتى تستقر العجلة ثم قِس وسجّل.","The filter wheel is still turning and the beam is blocked, so the panel zero now is not a stopping voltage: wait until the wheel settles, then measure and record.");return;}
     if(!pcEmits(b,s.f)){hint.textContent=T("هذا المصدر لا يبعث أصلًا: التيار صفر حتى عند جهد إعاقة صفر لأنه تحت العتبة. سجّله بصدق بزر «لا انبعاث».","This source does not emit at all: the current is zero even at zero retarding voltage because it is below threshold. Record it honestly with the no emission button.");return;}
     if(pcIDisp(b)>0){hint.textContent=T("التيار لم يصل إلى الصفر بعد: ارفع جهد الإعاقة ببطء حتى يقرأ عدّاد التيار 0.00 بالضبط.","The current has not reached zero yet: raise the retarding voltage slowly until the current panel reads exactly 0.00.");return;}
-    const Vs=parseReading(q("#peInVs").value);
+    const VsRaw=parseReading(q("#peInVs").value);
+    /* Displayed equals used: the typed reading is rounded
+       HERE, at record time, to the 0.001 V granularity of
+       the coarse plus vernier setting, and the table prints
+       the stored value at three decimals, so the precision
+       shown is the precision stored and scored. */
+    const Vs=Math.round(VsRaw*1000)/1000;
     if(isNaN(Vs)||!(Vs>0)){hint.textContent=T("اقرأ الجهد على الفولتميتر عند هذه اللحظة واكتبه في خانته أولًا.","Read the voltage on the voltmeter at this moment and type it in its box first.");return;}
     const ix=session.rows.findIndex(r=>Math.abs(r.f-s.f)<1e-9);
-    const row={f:s.f,Vs:Vs,none:false};
+    const row={f:s.f,Vs:Vs,none:false,flt:b.src};
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.rows.sort((x,y)=>x.f-y.f);
     paint();paintPeData(session);
@@ -34492,9 +34694,10 @@ function buildPeBench(session){
   q("#peRecNone").onclick=()=>{
     const s=LAB_PC.srcs[b.src];
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا وتحقق بنفسك أن التيار صفر عند جهد إعاقة صفر قبل أن تسجّل «لا انبعاث».","The power is off: switch it on first and check for yourself that the current is zero at zero retarding voltage before recording no emission.");return;}
+    if(b.fwTurn){hint.textContent=T("عجلة المرشحات ما زالت تدور والشعاع محجوب، فلا يمكن الحكم على الانبعاث الآن: انتظر حتى تستقر العجلة.","The filter wheel is still turning and the beam is blocked, so emission cannot be judged now: wait until the wheel settles.");return;}
     if(pcEmits(b,s.f)){hint.textContent=T("هذا المصدر يبعث فعلًا: عند جهد إعاقة صفر يظهر تيار على العدّاد. أوجد جهد إيقافه بدلًا من ذلك.","This source does emit: at zero retarding voltage a current shows on the panel. Find its stopping voltage instead.");return;}
     const ix=session.rows.findIndex(r=>Math.abs(r.f-s.f)<1e-9);
-    const row={f:s.f,Vs:null,none:true};
+    const row={f:s.f,Vs:null,none:true,flt:b.src};
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.rows.sort((x,y)=>x.f-y.f);
     paint();paintPeData(session);
@@ -34510,10 +34713,10 @@ function paintPeData(session){
     pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا صفوف بعد: سجّل جهد إيقاف أو «لا انبعاث» لكل مصدر تزوره.","No rows yet: record a stopping voltage or a no emission for each source you visit.")}</p>`;
   }else{
     const body=rows.map((r,i)=>{
-      const s=LAB_PC.srcs.find(x=>Math.abs(x.f-r.f)<1e-9);
-      return `<tr><td dir="ltr">${r.f.toFixed(1)}</td><td dir="ltr">${s?s.lam:""}</td><td>${r.none?T("لا انبعاث","no emission"):`<span dir="ltr">${r.Vs.toFixed(2)} V</span>`}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;
+      const s=LAB_PC.srcs[r.flt!==undefined?r.flt:LAB_PC.srcs.findIndex(x=>Math.abs(x.f-r.f)<1e-9)];
+      return `<tr><td dir="ltr">${r.f.toFixed(1)}</td><td><span dir="ltr">${s?s.lam:""} nm</span> · ${s?(LANG==="en"?s.en:s.ar):""}</td><td>${r.none?T("لا انبعاث","no emission"):`<span dir="ltr">${r.Vs.toFixed(3)} V</span>`}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;
     }).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("التردد f (×10¹⁴ هرتز)","Frequency f (×10¹⁴ Hz)")}</th><th>${T("الطول الموجي λ (nm)","Wavelength λ (nm)")}</th><th>${T("جهد الإيقاف Vs","Stopping voltage Vs")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("التردد f (×10¹⁴ هرتز)","Frequency f (×10¹⁴ Hz)")}</th><th>${T("الطول الموجي λ والمرشح","Wavelength λ and filter")}</th><th>${T("جهد الإيقاف Vs","Stopping voltage Vs")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
   pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintPeData(session);};});
   const em=rows.filter(r=>!r.none);
@@ -35056,43 +35259,49 @@ Object.assign(LAB_DEFS,{
      more emitting sources unlock the graph of Vs against f,
      whose slope times e is their Planck constant and whose
      frequency intercept gives the threshold frequency and
-     the work function. */
+     the work function. Perfection pass (2026-12-01): the
+     retarding supply gained a vernier fine adjust so the
+     stopping setting is found on a 0.001 V grid, typed
+     readings are rounded at record to 0.001 V, and the
+     seven sources became filters on a rotating wheel that
+     blocks the beam and refuses recording while it turns;
+     every row is tagged with its filter. */
   33:{
     n:33,kind:"bench",
     formula:"e\\,V_s = h\\,f - \\varphi",
     init(session){
-      session.bench={phi:[1.9,2.1,2.3][ri(0,2)],src:0,power:false,Vset:0,range:3,tab:"t"};
+      session.bench={phi:[1.9,2.1,2.3][ri(0,2)],src:0,power:false,Vset:0,vf:0,fwAng:0,fwTurn:false,fwTo:0,range:3,tab:"t"};
     },
     instructions:{
       ar:{
         aim:"قياس ثابت بلانك ودالة شغل كاثود الخلية الضوئية من جهود إيقاف ضوء معلوم التردد.",
         idea:"تقول معادلة أينشتاين إن الفوتون الواحد يعطي إلكترونًا واحدًا طاقته كلها: hf تساوي دالة الشغل زائد أقصى طاقة حركة. وجهد الإعاقة الذي يوقف أسرع الإلكترونات بالضبط يقيس أقصى طاقة حركة مباشرة، لأن e في Vs تساويها. وتحت تردد العتبة لا انبعاث أصلًا مهما اشتد الضوء: الشدة تضيف فوتونات، ولا تضيف طاقة للفوتون الواحد.",
         steps:[
-          "لاحظ تردد كل مصدر وطوله الموجي على شريحته وفي المشهد. دالة شغل الكاثود مخفية حتى الاستخراج.",
-          "شغّل طاقة المنصة واختر المصدر الأول. عند جهد إعاقة صفر يعرض عدّاد التيار الضوئي التيار الكامل إن كان المصدر باعثًا، أو صفرًا إن كان لا يستطيع البعث.",
+          "لاحظ تردد كل مصدر وطوله الموجي على شريحته وفي المشهد: المصادر السبعة مرشحات ملوّنة على عجلة دوّارة بجانب المصباح. دالة شغل الكاثود مخفية حتى الاستخراج.",
+          "شغّل طاقة المنصة واختر المصدر الأول: تدور عجلة المرشحات حتى يجلس مرشحه في الشعاع، وأثناء الدوران يكون الشعاع محجوبًا والتسجيل مرفوضًا، فانتظر حتى تستقر العجلة. عند جهد إعاقة صفر يعرض عدّاد التيار الضوئي التيار الكامل إن كان المصدر باعثًا، أو صفرًا إن كان لا يستطيع البعث.",
           "إن كان التيار صفرًا حتى عند جهد إعاقة صفر، فالمصدر تحت العتبة: اضغط «تسجيل: لا انبعاث» وانتقل إلى المصدر التالي.",
-          "إن كان المصدر باعثًا، ارفع جهد الإعاقة ببطء بالمنظم، قارئًا الجهد على الفولتميتر، واختر مدى الفولتميتر الذي يبقي الإبرة داخل التدريج.",
-          "توقف عند أول إعداد يقرأ عنده عدّاد التيار 0.00 ميكروأمبير بالضبط. اقرأ الفولتميتر في تلك اللحظة واكتب قراءتك في خانتها واضغط «تسجيل جهد الإيقاف».",
+          "إن كان المصدر باعثًا، ارفع جهد الإعاقة ببطء بالمنظم الخشن، قارئًا الجهد على الفولتميتر، واختر مدى الفولتميتر الذي يبقي الإبرة داخل التدريج.",
+          "توقف عند أول إعداد يقرأ عنده عدّاد التيار 0.00 ميكروأمبير بالضبط، ثم أنقص مقبض الضبط الدقيق (الفيرنيه) نقرة واحدة في كل مرة، 0.001 فولت للنقرة، ما دام العدّاد عند 0.00: آخر إعداد ما زال يقرأ صفرًا هو جهد إيقافك بدقة المللي فولت. اقرأ الفولتميتر في تلك اللحظة واكتب قراءتك في خانتها واضغط «تسجيل جهد الإيقاف».",
           "كرر مع كل مصدر: جهد إيقاف لكل مصدر باعث، و«لا انبعاث» صادقة لكل مصدر تحت العتبة.",
           "حين تسجّل أربعة مصادر باعثة على الأقل افتح تبويب الرسم والاستخراج: اقرأ ثابت بلانك من الميل وتردد عتبتك ودالة شغلك، ثم اضغط زر إنهاء التجربة."
         ],
         extract:"ترسم المنصة جهد إيقافك مقابل التردد وتُمرّر خط أفضل مطابقة بمربعات صغرى. ميل الخط مضروبًا في شحنة الإلكترون e هو ثابت بلانك الذي قسته، مقابل القيمة المقبولة. ومقطع الخط مع محور التردد هو تردد عتبتك، ودالة شغلك تتبعه من φ تساوي h في تردد العتبة، ولكل نتيجة نسبتها المئوية للخطأ.",
-        watch:"أخطاء شائعة: رفع الجهد بقفزات كبيرة وتجاوز نقطة الإيقاف، فالصواب أن تسجّل أول إعداد يبلغ عنده التيار الصفر. وتسجيل جهد إيقاف لمصدر لم يبعث أصلًا: إن كان التيار صفرًا عند جهد إعاقة صفر فالسجل الصادق هو «لا انبعاث». وقراءة الفولتميتر على مدى 15 فولت الخشن بينما مدى 3 فولت يناسب الإبرة وضوحًا أكبر بكثير."
+        watch:"أخطاء شائعة: رفع الجهد بقفزات كبيرة وتجاوز نقطة الإيقاف، فالصواب أن تسجّل أول إعداد يبلغ عنده التيار الصفر ثم تضبطه بالفيرنيه. وتسجيل قراءة أثناء دوران عجلة المرشحات: الشعاع محجوب وصفر العدّاد حينها كاذب، فالمنصة ترفض التسجيل حتى تستقر العجلة. وتسجيل جهد إيقاف لمصدر لم يبعث أصلًا: إن كان التيار صفرًا عند جهد إعاقة صفر فالسجل الصادق هو «لا انبعاث». وقراءة الفولتميتر على مدى 15 فولت الخشن بينما مدى 3 فولت يناسب الإبرة وضوحًا أكبر بكثير."
       },
       en:{
         aim:"To measure Planck's constant and the work function of a photocell cathode from the stopping voltages of light of known frequencies.",
         idea:"Einstein's equation says one photon gives one electron all of its energy: hf equals the work function plus the maximum kinetic energy. A retarding voltage that just stops the fastest electrons measures that maximum kinetic energy directly, because e times Vs equals it. Below the threshold frequency there is no emission at all, however bright the light: intensity adds photons, it does not add energy to each photon.",
         steps:[
-          "Note the stated frequency and wavelength of each source on its chip and in the scene. The work function of the cathode is hidden until the extraction.",
-          "Switch the bench power on and select the first source. At zero retarding voltage the photocurrent panel shows the full current of an emitting source, or zero for a source that cannot emit.",
+          "Note the stated frequency and wavelength of each source on its chip and in the scene: the seven sources are coloured filters on a rotating wheel beside the lamp. The work function of the cathode is hidden until the extraction.",
+          "Switch the bench power on and select the first source: the filter wheel turns until its filter sits in the beam, and while it turns the beam is blocked and recording is refused, so wait until the wheel settles. At zero retarding voltage the photocurrent panel shows the full current of an emitting source, or zero for a source that cannot emit.",
           "If the current is zero even at zero retarding voltage, the source is below threshold: press Record: no emission, and move to the next source.",
-          "If the source emits, raise the retarding voltage slowly with the control, reading the voltage on the voltmeter, and choose the voltmeter range that keeps the needle on scale.",
-          "Stop at the first setting where the photocurrent panel reads exactly 0.00 microamperes. Read the voltmeter at that moment, type your reading in its box, and press Record the stopping voltage.",
+          "If the source emits, raise the retarding voltage slowly with the coarse control, reading the voltage on the voltmeter, and choose the voltmeter range that keeps the needle on scale.",
+          "Stop at the first setting where the photocurrent panel reads exactly 0.00 microamperes, then click the fine adjust knob (vernier) down one click at a time, 0.001 volts per click, while the panel stays at 0.00: the last setting still reading zero is your stopping voltage to the millivolt. Read the voltmeter at that moment, type your reading in its box, and press Record the stopping voltage.",
           "Repeat for every source: a stopping voltage for each emitting source, and an honest no emission for each source below threshold.",
           "With at least four emitting sources recorded, open the graph and extraction tab: read your Planck constant from the slope and your threshold frequency and work function, then press the finish button."
         ],
         extract:"The bench plots your stopping voltage against frequency and fits a least squares line. The slope of the line times the electron charge e is your measured Planck constant, compared with the accepted value. The intercept of the line on the frequency axis is your threshold frequency, and your work function follows from it as phi equals h times the threshold frequency, each result with its percentage error.",
-        watch:"Common mistakes: raising the voltage in big jumps and overshooting the stopping point, when the right record is the first setting at which the current reaches zero. Recording a stopping voltage for a source that never emitted: if the current is zero at zero retarding voltage, the honest record is no emission. And reading the voltmeter on the coarse 15 V range when the 3 V range fits the needle far more clearly."
+        watch:"Common mistakes: raising the voltage in big jumps and overshooting the stopping point, when the right record is the first setting at which the current reaches zero, refined with the vernier. Recording a reading while the filter wheel is turning: the beam is blocked and the panel zero then is false, so the bench refuses recording until the wheel settles. Recording a stopping voltage for a source that never emitted: if the current is zero at zero retarding voltage, the honest record is no emission. And reading the voltmeter on the coarse 15 V range when the 3 V range fits the needle far more clearly."
       }
     }
   },
