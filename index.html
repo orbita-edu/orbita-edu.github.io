@@ -17157,6 +17157,11 @@ try{applyLang(LANG);}catch(e){}
    at full width; side by side on wider screens. Scoped to this
    bench's own stage ids only. */
 @media (max-width:560px){.lab-duo:has(> #prsTank){flex-direction:column}}
+/* Exp 24 Archimedes bench: on narrow phones the tank scene and its
+   force meter stack, so the hoist, the tank meniscus and the meter
+   scale stay readable at full width; side by side on wider screens.
+   Scoped to this bench's own stage id only. */
+@media (max-width:560px){.lab-duo:has(> #arcScene){flex-direction:column}}
 /* Exp 4 Searle bench scene: one composed apparatus drawing (steam chest,
    bar with its two thermometers, water cooling jacket, outlet jug) built
    from the kit classes plus material gradients defined in the SVG itself.
@@ -23284,18 +23289,66 @@ const LAB_ARCH={g:9.81,
     steel:{ar:"صلب",en:"Steel",rho:7800},
     lead:{ar:"رصاص",en:"Lead",rho:11300}
   }};
-function archObjVol(k){
-  /* 48 to 60 mL for every object: large enough that the buoyant
-     force (about half a newton) stands well clear of the force
-     meter's 0.1 N granularity, small enough that the heaviest
-     object (lead, 6.7 N) stays on the meter's 10 N scale and the
-     displaced level stays inside the 100 mL cylinder. */
-  return 2*ri(24,30);
-}
 function archTrueW(objKey,liqKey,Vml){
   const rhoO=LAB_ARCH.objects[objKey].rho;
   const rhoEff=liqKey?rhoO-LAB_ARCH.liquids[liqKey].rho:rhoO;
   return Math.round(rhoEff*Vml*1e-6*LAB_ARCH.g*10)/10;
+}
+/* PERFECTION PASS GENERATOR CONSTRAINT (2026-12-01, full audit
+   at LAB_DEFS 24): a candidate volume is admitted for an object
+   only when archVolOK passes. It replays the bench's own record
+   path for BOTH liquids (true weights at the meter's 0.1 N
+   granularity, the buoyant force as the difference of the two
+   readings, the predicted force from the learner's exact
+   displaced volume) and admits the volume only when a perfect
+   learner's per-row error stays within 3.0 percent for both
+   liquids, inside the 3.5 percent calibration rule. */
+function archVolOK(k,V){
+  for(const lk of Object.keys(LAB_ARCH.liquids)){
+    const W=archTrueW(k,null,V),Wa=archTrueW(k,lk,V);
+    const Fb=Math.round((W-Wa)*100)/100;
+    const Fpred=Math.round(LAB_ARCH.liquids[lk].rho*LAB_ARCH.g*V*1e-6*1000)/1000;
+    if(!(Fpred>0)||Math.abs(Fb-Fpred)/Fpred*100>3.0)return false;
+  }
+  return true;
+}
+function archObjVol(k){
+  /* Even volumes from 40 to 88 mL, admitted per object by
+     archVolOK above (brass, aluminium and steel admit 42, 50,
+     52, 60 and 84 mL; lead, whose two weight readings round
+     against each other at most volumes, admits only 52 and
+     84 mL). Every admitted volume keeps the heaviest weight
+     (lead at 84 mL, 9.3 N) inside the meter's 10 N span, and
+     the bench pairs it with a starting cylinder level that
+     keeps the displaced level inside the 100 mL cylinder. */
+  const adm=[];
+  for(let V=40;V<=88;V+=2)if(archVolOK(k,V))adm.push(V);
+  return adm.length?adm[ri(0,adm.length-1)]:52;
+}
+/* Hoist geometry, shared by the scene and the force model so
+   the drawn body and the meter can never disagree: pos runs
+   0 (body in air) to 1 (fully immersed, hanging clear of the
+   tank floor) to ARC_POS_BOT (resting on the floor, cord
+   slack). The body's top edge sits at ARC_TOP_AIR in air and
+   travels ARC_TRAVEL px to the immersed detent, then drops
+   the remaining distance to the floor. */
+const ARC_SURF=178,ARC_TOP_AIR=92,ARC_TRAVEL=98,ARC_BODY_H=42,ARC_FLOOR=280,ARC_POS_BOT=1.18;
+function arcTopY(pos){
+  if(pos<=1)return ARC_TOP_AIR+pos*ARC_TRAVEL;
+  return ARC_TOP_AIR+ARC_TRAVEL+(pos-1)/(ARC_POS_BOT-1)*(ARC_FLOOR-ARC_BODY_H-(ARC_TOP_AIR+ARC_TRAVEL));
+}
+/* The single source of the force the meter shows: the true
+   weight in air less the buoyant force of the submerged part
+   of the body at the current hoist position, unrounded (the
+   instrument itself renders at its 0.1 N granularity, so at
+   the two detents this is exactly archTrueW). While the body
+   rests on the tank floor the cord is slack and the meter
+   reads zero: the floor, not the liquid, carries the body. */
+function archForceAt(b){
+  if(b.pos>1.05)return 0;
+  const V=b.vols[b.obj],rhoO=LAB_ARCH.objects[b.obj].rho,rhoL=LAB_ARCH.liquids[b.liq].rho;
+  const sub=Math.max(0,Math.min(ARC_BODY_H,arcTopY(b.pos)+ARC_BODY_H-ARC_SURF));
+  return (rhoO-(sub/ARC_BODY_H)*rhoL)*V*1e-6*LAB_ARCH.g;
 }
 
 /* ---------- Exp 25 constants ----------
@@ -23367,23 +23420,80 @@ Object.assign(LAB_DEFS,{
      readings, the displaced volume, and the predicted buoyant
      force rho g V from the stated density and their volume.
      Three objects unlock the extraction: measured against
-     predicted per object, with the mean error as the score. */
+     predicted per object, with the mean error as the score.
+     PERFECTION PASS ACCURACY AUDIT (exhaustive over the full
+     generatable space as originally shipped: 4 objects times
+     2 liquids times the 7 even volumes 48 to 60 mL, perfect
+     readings at the instruments' real granularity, the meter's
+     0.1 N and the cylinders' 2 mL): the buoyant force is a
+     small difference of two larger meter readings, and at the
+     small-volume corners one 0.1 N division is a large fraction
+     of it: 34 of the 56 combinations breached the 3.5 percent
+     calibration rule, worst 18.53 percent (lead in water at
+     50 mL: readings 5.5 and 5.1 N give a measured force of
+     0.4 N against a predicted 0.491 N). The generator is now
+     constrained at session init by archVolOK (at LAB_ARCH):
+     each object's volume is drawn only from the even volumes
+     40 to 88 mL for which a perfect learner's per-row error
+     stays within 3.0 percent in BOTH liquids (brass, aluminium
+     and steel admit 42, 50, 52, 60 and 84 mL; lead admits only
+     52 and 84 mL). Re-audited exhaustively over the whole
+     admitted space: worst per-row error 2.91 percent, worst
+     mean error over a full eight-row session 2.91 percent,
+     every weight inside the meter's 0 to 10 N span (heaviest
+     9.3 N, lead at 84 mL), every apparent weight positive
+     (smallest 0.6 N), and every displaced level inside the
+     100 mL cylinder, because each starting level is drawn at
+     or below 100 mL minus the object's volume; every session
+     can still complete, since all four objects keep at least
+     two admitted volumes. The record path also carried the
+     displayed-versus-used trap (Experiments 9, 10, 21 and 22):
+     a fractional typed reading used to be stored and used raw
+     while the table displayed it rounded to the instrument's
+     granularity. Each typed reading is now rounded once, at
+     record time, to the granularity of its instrument (weights
+     to the meter's 0.1 N, cylinder levels to the cylinders'
+     2 mL) and checked against that instrument's span (10 N,
+     100 mL), so the number shown is the number stored is the
+     number the extraction uses.
+     INTERACTIVE TOUCH: the body hangs from a HOIST on the
+     stand arm, worked by the hoist button or by tapping the
+     crank in the scene. The hoist travels for about a second
+     and a half between its detents (in air, fully immersed
+     hanging clear of the tank floor, and resting on the floor);
+     while it is travelling the immersion is only partial, so
+     the meter reading is not a valid weighing, and while the
+     body rests on the floor the cord is slack and the meter
+     reads zero, because the floor carries the body. Recording
+     is refused in both states with a bilingual note, and a row
+     can only be recorded once the body has settled fully
+     immersed during that measurement; every row stores that
+     immersion state (st:"imm") and shows it in the table. The
+     hoist state lives in session.bench and survives repaints. */
   24:{
     n:24,kind:"bench",
     formula:"F_b = \\rho\\,g\\,V",
     init(session){
       const vols={},v1s={};
-      Object.keys(LAB_ARCH.objects).forEach(k=>{vols[k]=archObjVol(k);v1s[k]=2*ri(14,19);});
-      session.bench={liq:"water",obj:"brass",immersed:false,vols:vols,v1s:v1s};
+      Object.keys(LAB_ARCH.objects).forEach(k=>{
+        vols[k]=archObjVol(k);
+        /* The starting level is paired with the object's
+           volume so the displaced level v1 + V never runs past
+           the cylinder's 100 mL end: v1 stays in the shipped
+           28 to 38 mL band whenever the volume leaves room. */
+        const hi=Math.min(19,Math.floor((100-vols[k])/2));
+        v1s[k]=2*ri(Math.min(14,hi),hi);
+      });
+      session.bench={liq:"water",obj:"brass",hoist:"air",pos:0,travelling:false,posFrom:0,posTo:0,hoistT0:0,dest:"air",waArmed:false,vols:vols,v1s:v1s};
     },
     instructions:{
       ar:{
         works:"حين يغمر جسم في سائل، يدفعه السائل إلى أعلى بقوة تسمى قوة الطفو. مصدرها فرق الضغط: ضغط السائل عند أسفل الجسم أكبر منه عند أعلاه لأن العمق أكبر، فيكون دفع السائل إلى أعلى أكبر من دفعه إلى أسفل، والفرق بينهما هو قوة الطفو. وقاعدة أرخميدس تقول إن قوة الطفو تساوي وزن السائل الذي أزاحه الجسم: F تساوي ρ في g في V، حيث ρ كثافة السائل وV حجم الجسم المغمور، وهو هنا حجم الجسم كله لأننا نغمره بالكامل. ولهذا ينقص الوزن الظاهري للجسم وهو مغمور بمقدار قوة الطفو بالضبط: الوزن الظاهري يساوي الوزن في الهواء ناقص قوة الطفو. مهمتك أن تقيس بنفسك الفرق بين الوزنين على مقياس القوة، وأن تقيس حجم الجسم بالإزاحة في الأسطوانة المدرجة، ثم تقارن قوة الطفو التي قستها بالقوة المتوقعة من كثافة السائل المعلنة وحجمك المقيس.",
-        moves:"الجسم يتدلى من خطاف فوق الحوض مربوطًا بحبل، ومقياس القوة الزنبركي يعرض وزنه: أصغر تدريج في المقياس 0.1 نيوتن. اقرأ الوزن أولًا والجسم في الهواء واكتبه، ثم اضغط زر إنزال الجسم في السائل فينزل الجسم حتى ينغمر بالكامل ويستقر، واقرأ وزنه الظاهري الجديد على المقياس نفسه واكتبه. حجم الجسم تقيسه بالأسطوانتين المدرجتين أسفل المنصة: الأولى فيها ماء قبل غمر الجسم والثانية بعد غمره، وأصغر تدريج في الأسطوانة 2 مل، فاقرأ المستوى عند قاع السطح الهلالي في كلتيهما واكتب قراءتيك. كثافة سائل الحوض معلنة أعلى المنصة: الماء 1000 كجم/م³ والمحلول الملحي 1200 كجم/م³، وتبديل السائل أو الجسم يبدل القراءات، وصفوف كل جسم وسائل محفوظة في الجدول.",
+        moves:"الجسم يتدلى من رافعة على ذراع الحامل فوق الحوض مربوطًا بحبل، ومقياس القوة الزنبركي يعرض وزنه: أصغر تدريج في المقياس 0.1 نيوتن. اقرأ الوزن أولًا والجسم في الهواء واكتبه، ثم شغّل الرافعة بزرها أو بلمس ذراع التدوير في المشهد: يسافر الجسم على الرافعة نحو ثانية ونصف حتى يستقر مغمورًا بالكامل ومعلّقًا بعيدًا عن قاع الحوض، فاقرأ وزنه الظاهري الجديد على المقياس نفسه واكتبه. وأثناء سفر الجسم يكون غمره جزئيًا فقراءة المقياس ليست وزنًا صالحًا، ولا يقبل التسجيل حتى يستقر. وزر ثانٍ ينزل الجسم أكثر حتى يرتاح على قاع الحوض: عندها يرتخي الحبل ويقرأ المقياس صفرًا لأن القاع هو الذي يحمل الجسم، فهذه ليست قراءة وزن ظاهري، والتسجيل مرفوض والجسم على القاع أيضًا، فارفعه حتى يتدلى مغمورًا بالكامل من جديد. وكل صف تسجله يحفظ حالة الغمر التي قيس فيها وزنه الظاهري. حجم الجسم تقيسه بالأسطوانتين المدرجتين أسفل المنصة: الأولى فيها ماء قبل غمر الجسم والثانية بعد غمره، وأصغر تدريج في الأسطوانة 2 مل، فاقرأ المستوى عند قاع السطح الهلالي في كلتيهما واكتب قراءتيك، فالقراءات المكتوبة تُحفظ بتدريج الجهاز الذي قرئت عليه بالضبط. كثافة سائل الحوض معلنة أعلى المنصة: الماء 1000 كجم/م³ والمحلول الملحي 1200 كجم/م³، وتبديل السائل أو الجسم يبدل القراءات ويمسح أي قراءات لم تسجلها، وصفوف كل جسم وسائل محفوظة في الجدول.",
         steps:[
           "اختر سائل الحوض من الشرائح أعلى المنصة ولاحظ كثافته المعلنة، ثم اختر الجسم من شرائح الأجسام.",
           "اقرأ وزن الجسم في الهواء على مقياس القوة الزنبركي واكتبه في خانة الوزن في الهواء.",
-          "اضغط زر إنزال الجسم في السائل وانتظر حتى ينغمر بالكامل ويستقر المؤشر، ثم اقرأ وزنه الظاهري واكتبه في خانته.",
+          "شغّل الرافعة بزرها أو بلمس ذراع التدوير في المشهد وانتظر أثناء سفر الجسم حتى يستقر مغمورًا بالكامل ومعلّقًا بعيدًا عن قاع الحوض، ثم اقرأ وزنه الظاهري واكتبه في خانته.",
           "اقرأ مستوى الماء في الأسطوانة الأولى قبل الغمر عند قاع السطح الهلالي واكتبه، ثم اقرأ مستوى الأسطوانة الثانية بعد الغمر واكتبه.",
           "اضغط زر تسجيل الصف: يحسب الصف قوة الطفو من قراءتيك للوزنين، وحجم الإزاحة من قراءتيك للمستوى، وقوة الطفو المتوقعة ρ في g في V من كثافة السائل المعلنة وحجمك.",
           "ارفع الجسم من السائل، وكرر القياس لأجسام أخرى حتى تسجل 3 أجسام مختلفة على الأقل، وجرب السائل الثاني إن شئت.",
@@ -23392,11 +23502,11 @@ Object.assign(LAB_DEFS,{
         ]},
       en:{
         works:"When a body is immersed in a liquid, the liquid pushes it upward with a force called the buoyant force. Its origin is the pressure difference: the liquid pressure at the bottom of the body is greater than at its top because the depth is greater, so the upward push of the liquid exceeds its downward push, and the difference between them is the buoyant force. Archimedes' principle states that the buoyant force equals the weight of the liquid displaced by the body: F equals rho times g times V, where rho is the density of the liquid and V is the volume of the immersed body, which here is the whole volume of the body because we immerse it completely. That is why the apparent weight of the body while immersed drops by exactly the buoyant force: the apparent weight equals the weight in air minus the buoyant force. Your job is to measure the difference between the two weights yourself on the force meter, to measure the volume of the body by displacement in the graduated cylinder, and then to compare the buoyant force you measured with the force predicted from the stated density of the liquid and your measured volume.",
-        moves:"The body hangs from a hook above the tank on a cord, and the spring force meter shows its weight: the smallest division of the meter is 0.1 N. Read the weight first with the body in air and type it in, then press the button to lower the body into the liquid; the body descends until it is fully immersed and settles, and you read its new apparent weight on the same meter and type it in. You measure the volume of the body with the two graduated cylinders below the bench: the first holds water before the body is immersed and the second after it is immersed, and the smallest division of the cylinder is 2 mL, so read the level at the bottom of the meniscus in both and type your two readings. The density of the tank liquid is stated above the bench: water is 1000 kg/m3 and the salt solution is 1200 kg/m3. Changing the liquid or the body changes the readings, and the rows of each body and liquid are kept in the table.",
+        moves:"The body hangs on a cord from a hoist on the stand arm above the tank, and the spring force meter shows its weight: the smallest division of the meter is 0.1 N. Read the weight first with the body in air and type it in, then work the hoist with its button, or by tapping the crank in the scene: the body travels on the hoist for about a second and a half until it settles fully immersed, hanging clear of the bottom of the tank, and you read its new apparent weight on the same meter and type it in. While the body is travelling its immersion is only partial, so the meter reading is not a valid weighing, and no row is accepted until it settles. A second button lowers the body further until it rests on the bottom of the tank: the cord then goes slack and the meter reads zero, because the bottom carries the body, so that is not an apparent weight reading, and recording is refused while the body is on the bottom too; lift it until it hangs fully immersed again. Every row you record stores the immersion state in which its apparent weight was measured. You measure the volume of the body with the two graduated cylinders below the bench: the first holds water before the body is immersed and the second after it is immersed, and the smallest division of the cylinder is 2 mL, so read the level at the bottom of the meniscus in both and type your two readings; typed readings are kept at exactly the granularity of the instrument they were read on. The density of the tank liquid is stated above the bench: water is 1000 kg/m3 and the salt solution is 1200 kg/m3. Changing the liquid or the body changes the readings and clears any readings you have not recorded, and the rows of each body and liquid are kept in the table.",
         steps:[
           "Choose the tank liquid from the chips above the bench and note its stated density, then choose the body from the body chips.",
           "Read the weight of the body in air on the spring force meter and type it into the weight in air box.",
-          "Press the button to lower the body into the liquid, wait until it is fully immersed and the pointer settles, then read its apparent weight and type it into its box.",
+          "Work the hoist with its button, or by tapping the crank in the scene, and wait while the body travels until it settles fully immersed, hanging clear of the bottom of the tank, then read its apparent weight and type it into its box.",
           "Read the water level in the first cylinder, before immersion, at the bottom of the meniscus and type it in, then read the level of the second cylinder, after immersion, and type it in.",
           "Press Record row: the row computes the buoyant force from your two weight readings, the displaced volume from your two level readings, and the predicted buoyant force rho times g times V from the stated liquid density and your volume.",
           "Lift the body out of the liquid and repeat the measurement for other bodies until you have recorded at least 3 different bodies; try the second liquid if you wish.",
@@ -24011,38 +24121,116 @@ function paintBoyleData(session){
 }
 
 /* ============================================================
-   Exp 24: ARCHIMEDES BENCH. The object hangs from a hook over
-   the tank; the spring force meter shows its weight in air, and
-   a button lowers it into the liquid until fully immersed, when
-   the meter shows the apparent weight. The graduated cylinder
-   pair below shows the same object displacing its volume. All
-   three readings are the learner's own; the row's buoyant
-   force is the difference of their two weight readings, and
-   the predicted force uses the stated liquid density and
-   their displaced volume.
+   Exp 24: ARCHIMEDES BENCH. The object hangs on a cord from a
+   HOIST on the stand arm over the tank; the spring force meter
+   shows its weight in air, and the hoist lowers it into the
+   liquid until fully immersed, hanging clear of the tank
+   floor, when the meter shows the apparent weight. A further
+   lowering rests it on the floor, where the cord goes slack
+   and the meter reads zero. The graduated cylinder pair below
+   shows the same object displacing its volume. All three
+   readings are the learner's own; the row's buoyant force is
+   the difference of their two weight readings, and the
+   predicted force uses the stated liquid density and their
+   displaced volume.
    ============================================================ */
+/* Archimedes scene (perfection pass): the reading geometry is
+   EXACTLY as built: the liquid surface rests at ARC_SURF, the
+   body's top edge travels from ARC_TOP_AIR by ARC_TRAVEL to
+   the immersed detent and on to the tank floor at ARC_FLOOR,
+   the same constants the force model archForceAt uses, so the
+   drawn body and the meter can never disagree. What changed
+   is the rendering only: a shaded retort stand with a hoist
+   drum and crank on its arm, a glass tank with reflections
+   and a meniscus surface standing on a bench surface, and the
+   sample drawn as a shaded metal block of its own material
+   with an eyelet and a stamped name. */
+const ARC_MATS={
+  brass:{g:"arcBrassG",ink:"#4a3405"},
+  aluminium:{g:"arcAluG",ink:"#2c343a"},
+  steel:{g:"arcSteelG",ink:"#22303c"},
+  lead:{g:"arcLeadG",ink:"#f2f4f6"}
+};
 function archSceneSVG(b){
-  const O=LAB_ARCH.objects[b.obj];
-  const topY=b.immersed?196:96;
-  const liqFill=b.liq==="water"
-    ?`<rect class="ins-water" x="114" y="178" width="212" height="102"/>`
-    :`<rect x="114" y="178" width="212" height="102" style="fill:var(--teal);opacity:.22"/>`;
-  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("جسم يتدلى من خطاف فوق حوض سائل ويمكن إنزاله فيه","A body hanging from a hook above a tank of liquid, which can be lowered into it")}">
-   <line class="ins-post" x1="40" y1="20" x2="40" y2="284"/>
-   <rect class="ins-plate" x="32" y="12" width="196" height="10" rx="3"/>
-   ${liqFill}
-   <path class="ins-glass" d="M110 150 L110 272 Q110 284 122 284 L318 284 Q330 284 330 272 L330 150"/>
-   <line class="ins-datum" x1="110" y1="178" x2="330" y2="178" opacity=".5"/>
+  const O=LAB_ARCH.objects[b.obj],M=ARC_MATS[b.obj];
+  const topY=arcTopY(b.pos);
+  const sub=Math.max(0,Math.min(ARC_BODY_H,topY+ARC_BODY_H-ARC_SURF));
+  const slack=b.pos>1.05;
+  const liqG=b.liq==="water"?"arcWatG":"arcSaltG";
+  const cordY=topY-8,midY=(45+cordY)/2;
+  const cord=slack
+    ?`<path d="M200 45 Q172 ${(midY+18).toFixed(1)} 200 ${cordY}" fill="none" stroke="var(--muted)" stroke-width="2"/>`
+    :`<line x1="200" y1="45" x2="200" y2="${cordY}" stroke="var(--ink)" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("جسم معدني يتدلى من رافعة على حامل فوق حوض سائل ويمكن إنزاله فيه حتى يرتاح على قاعه","A metal body hanging from a hoist on a stand above a tank of liquid, which can be lowered into it until it rests on its bottom")}">
+   <defs>
+    <linearGradient id="arcWatG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="rgb(150,195,225)"/><stop offset="1" stop-color="rgb(84,150,205)"/>
+    </linearGradient>
+    <linearGradient id="arcSaltG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="rgb(148,208,192)"/><stop offset="1" stop-color="rgb(64,158,146)"/>
+    </linearGradient>
+    <linearGradient id="arcGlassG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".30"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".06"/><stop offset="1" stop-color="#ffffff" stop-opacity=".22"/>
+    </linearGradient>
+    <linearGradient id="arcMetalG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+    <linearGradient id="arcStandG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8b939b"/><stop offset="1" stop-color="#565d64"/>
+    </linearGradient>
+    <linearGradient id="arcBrassG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eed488"/><stop offset="1" stop-color="#b98a2e"/>
+    </linearGradient>
+    <linearGradient id="arcAluG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef1f4"/><stop offset="1" stop-color="#a7b0b8"/>
+    </linearGradient>
+    <linearGradient id="arcSteelG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c3cedb"/><stop offset="1" stop-color="#71808f"/>
+    </linearGradient>
+    <linearGradient id="arcLeadG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a8087"/><stop offset="1" stop-color="#3a3e44"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="182" cy="289" rx="150" ry="4" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="8" y="286" width="344" height="7"/>
+   <rect class="pp-benchfront" x="8" y="293" width="344" height="7"/>
+   <rect x="14" y="274" width="78" height="11" rx="3" fill="url(#arcStandG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="45" y="22" width="8" height="254" fill="url(#arcMetalG)" stroke="var(--ink)" stroke-width=".8"/>
+   <rect x="45" y="17" width="214" height="9" rx="3" fill="url(#arcStandG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="49" cy="21.5" r="4.5" fill="url(#arcMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <path d="M114 ${ARC_SURF} Q220 ${ARC_SURF+4} 326 ${ARC_SURF} L326 268 Q326 280 314 280 L126 280 Q114 280 114 268 Z" fill="url(#${liqG})" opacity=".55"/>
+   <path class="ins-glass" d="M110 148 L110 272 Q110 284 122 284 L318 284 Q330 284 330 272 L330 148"/>
+   <path d="M110 148 L110 272 Q110 284 122 284 L318 284 Q330 284 330 272 L330 148" fill="url(#arcGlassG)" stroke="none"/>
+   <path d="M114 ${ARC_SURF} Q220 ${ARC_SURF+4} 326 ${ARC_SURF} L326 268 Q326 280 314 280 L126 280 Q114 280 114 268 Z" fill="url(#${liqG})" opacity=".28"/>
+   <path class="ins-meniscus" d="M114 ${ARC_SURF} Q220 ${ARC_SURF+4} 326 ${ARC_SURF}"/>
+   <line class="ins-datum" x1="110" y1="${ARC_SURF}" x2="330" y2="${ARC_SURF}" opacity=".45"/>
+   <path d="M106 148 Q220 140 334 148" fill="none" stroke="var(--muted)" stroke-width="2"/>
+   <rect class="pp-glass" x="119" y="158" width="8" height="108" rx="4"/>
+   <rect class="pp-glass" x="316" y="166" width="4" height="84" rx="2"/>
    <text class="ins-num-sm" x="322" y="168" text-anchor="end">${LANG==="en"?LAB_ARCH.liquids[b.liq].en:LAB_ARCH.liquids[b.liq].ar}</text>
-   <line x1="200" y1="22" x2="200" y2="${topY}" stroke="var(--ink)" stroke-width="2"/>
-   <rect class="ins-obj" x="168" y="${topY}" width="64" height="42" rx="4"/>
-   <text class="ins-num-sm" x="200" y="${topY+25}" text-anchor="middle">${LANG==="en"?O.en:O.ar}</text>
-   <rect class="ins-stand" x="16" y="284" width="328" height="10" rx="3"/>
+   <rect x="195" y="26" width="10" height="5" fill="url(#arcMetalG)" stroke="var(--ink)" stroke-width=".8"/>
+   <circle cx="200" cy="36" r="11" fill="url(#arcMetalG)" stroke="var(--ink)" stroke-width="1.3"/>
+   <circle cx="200" cy="36" r="4" fill="none" stroke="var(--ink)" stroke-width="1.1" opacity=".65"/>
+   <g transform="rotate(${(b.pos*320).toFixed(1)} 200 36)">
+     <line x1="200" y1="36" x2="200" y2="20" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
+     <circle cx="200" cy="17" r="4.2" class="ins-flag" stroke="var(--ink)" stroke-width="1"/>
+   </g>
+   <circle cx="200" cy="36" r="2.6" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1"/>
+   ${cord}
+   <circle cx="200" cy="${(topY-3).toFixed(1)}" r="5" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <rect x="168" y="${topY.toFixed(1)}" width="64" height="${ARC_BODY_H}" rx="5" fill="url(#${M.g})" stroke="var(--ink)" stroke-width="1.3"/>
+   <rect x="175" y="${(topY+5).toFixed(1)}" width="9" height="32" rx="4" fill="#ffffff" opacity=".25"/>
+   <path d="M168 ${(topY+33).toFixed(1)} L232 ${(topY+33).toFixed(1)} L232 ${(topY+37).toFixed(1)} Q232 ${(topY+42).toFixed(1)} 227 ${(topY+42).toFixed(1)} L173 ${(topY+42).toFixed(1)} Q168 ${(topY+42).toFixed(1)} 168 ${(topY+37).toFixed(1)} Z" fill="#000" opacity=".08"/>
+   ${sub>0?`<rect x="168" y="${ARC_SURF}" width="64" height="${(topY+ARC_BODY_H-ARC_SURF).toFixed(1)}" fill="url(#${liqG})" opacity=".35"/>`:""}
+   ${sub>=ARC_BODY_H?`<circle cx="183" cy="${(topY+12).toFixed(1)}" r="1.7" fill="#ffffff" opacity=".55"/><circle cx="221" cy="${(topY+22).toFixed(1)}" r="1.3" fill="#ffffff" opacity=".5"/><circle cx="207" cy="${(topY+6).toFixed(1)}" r="1.1" fill="#ffffff" opacity=".45"/>`:""}
+   <text x="200" y="${(topY+26).toFixed(1)}" text-anchor="middle" style="fill:${M.ink};font-size:10.5px;font-weight:700">${LANG==="en"?O.en:O.ar}</text>
+   <rect id="arcCrankHit" x="170" y="0" width="60" height="58" fill="#ffffff" opacity="0" role="button" aria-label="${T("رافعة الإنزال: المس ذراع التدوير لإنزال الجسم أو رفعه","The lowering hoist: tap the crank to lower or lift the body")}" style="cursor:pointer"/>
   </svg>`;
 }
 function buildArchBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.pos===undefined){b.pos=b.immersed?1:0;b.hoist=b.immersed?"immersed":"air";b.travelling=false;b.posFrom=b.pos;b.posTo=b.pos;b.dest=b.hoist;b.waArmed=!!b.immersed;}
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -24059,9 +24247,11 @@ function buildArchBench(session){
      <div>
        <div class="lab-scene" id="arcMeter" dir="ltr"></div>
        <button class="btn primary block" id="arcToggle" style="margin-top:10px;min-height:52px"></button>
+       <button class="btn ghost block" id="arcBottom" style="margin-top:8px;min-height:44px"></button>
        <p class="small" id="arcMode" style="margin-top:8px"></p>
      </div>
    </div>
+   <p class="small" id="arcHoistNote" style="margin-top:8px"></p>
    <div class="lab-scene" id="arcCyl" dir="ltr" style="margin-top:10px"></div>
    <div class="lab-fields">
      <div class="lab-field"><label class="fldlbl" for="arcInW">${T("الوزن في الهواء","Weight in air")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="arcInW" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">N</span></div></div>
@@ -24080,43 +24270,138 @@ function buildArchBench(session){
   const paintChips=()=>{
     const w=q("#arcLiqs");if(!w)return;
     w.innerHTML=Object.keys(LAB_ARCH.liquids).map(k=>`<button type="button" class="lab-chip${k===b.liq?" on":""}" data-liq="${k}">${LANG==="en"?LAB_ARCH.liquids[k].en:LAB_ARCH.liquids[k].ar}</button>`).join("");
-    w.querySelectorAll("button[data-liq]").forEach(x=>{x.onclick=()=>{b.liq=x.dataset.liq;paintAll();};});
+    w.querySelectorAll("button[data-liq]").forEach(x=>{x.onclick=()=>{if(b.travelling||x.dataset.liq===b.liq)return;b.liq=x.dataset.liq;b.waArmed=false;clearInputs();paintAll();};});
     const o=q("#arcObjs");if(!o)return;
     o.innerHTML=Object.keys(LAB_ARCH.objects).map(k=>`<button type="button" class="lab-chip${k===b.obj?" on":""}${session.rows.some(r=>r.obj===k)?" done":""}" data-obj="${k}">${LANG==="en"?LAB_ARCH.objects[k].en:LAB_ARCH.objects[k].ar}</button>`).join("");
-    o.querySelectorAll("button[data-obj]").forEach(x=>{x.onclick=()=>{b.obj=x.dataset.obj;b.immersed=false;clearInputs();paintAll();};});
+    o.querySelectorAll("button[data-obj]").forEach(x=>{x.onclick=()=>{b.obj=x.dataset.obj;b.travelling=false;b.hoist="air";b.pos=0;b.dest="air";b.waArmed=false;clearInputs();paintAll();};});
+  };
+  /* The hoist travels between its detents over about a second
+     and a half. Starting a travel never clears typed readings
+     (the weight in air is read before the lowering, and must
+     survive it), but changing the body or the liquid does,
+     because every reading belongs to the body and liquid it
+     was measured on. */
+  const startTravel=dest=>{
+    if(b.travelling)return;
+    b.dest=dest;b.posFrom=b.pos;b.posTo=dest==="immersed"?1:(dest==="bottom"?ARC_POS_BOT:0);
+    b.travelling=true;b.hoistT0=performance.now();
+    paintScene();
+    hint.textContent=T("الرافعة تتحرك: انتظر حتى يستقر الجسم قبل قراءة المقياس أو التسجيل.","The hoist is moving: wait until the body settles before reading the meter or recording.");
+  };
+  const hoistToggle=()=>{
+    if(b.travelling)return;
+    if(b.hoist==="air")startTravel("immersed");
+    else if(b.hoist==="immersed")startTravel("air");
+    else if(b.hoist==="bottom")startTravel("immersed");
   };
   const paintScene=()=>{
-    const sc=q("#arcScene"),mt=q("#arcMeter"),cy=q("#arcCyl"),st=q("#arcState"),md=q("#arcMode"),tg=q("#arcToggle");
+    const sc=q("#arcScene"),mt=q("#arcMeter"),cy=q("#arcCyl"),st=q("#arcState"),md=q("#arcMode"),tg=q("#arcToggle"),bt=q("#arcBottom"),nt=q("#arcHoistNote");
     if(!sc||!mt||!cy||!st)return;
     sc.innerHTML=archSceneSVG(b);
-    mt.innerHTML=LAB_INSTRUMENTS.forceMeter(b.immersed?archTrueW(b.obj,b.liq,b.vols[b.obj]):archTrueW(b.obj,null,b.vols[b.obj]));
+    const crank=sc.querySelector("#arcCrankHit");
+    if(crank)crank.onclick=hoistToggle;
+    mt.innerHTML=LAB_INSTRUMENTS.forceMeter(archForceAt(b));
     cy.innerHTML=LAB_INSTRUMENTS.cylinders(b.v1s[b.obj],b.v1s[b.obj]+b.vols[b.obj]);
     const L=LAB_ARCH.liquids[b.liq];
     st.innerHTML=T("سائل الحوض: ","Tank liquid: ")+"<b>"+(LANG==="en"?L.en:L.ar)+"</b>"+T(" · كثافته المعلنة "," · its stated density ")+"<b dir=\"ltr\">ρ = "+L.rho+" kg/m³</b>"+T(" · عجلة الجاذبية المعلنة "," · stated gravitational acceleration ")+"<b dir=\"ltr\">g = "+LAB_ARCH.g+" m/s²</b>";
-    if(tg)tg.textContent=b.immersed?T("رفع الجسم من السائل","Lift the body out of the liquid"):T("إنزال الجسم في السائل","Lower the body into the liquid");
-    if(md)md.textContent=b.immersed
-      ?T("الجسم مغمور بالكامل الآن: اقرأ وزنه الظاهري على مقياس القوة.","The body is now fully immersed: read its apparent weight on the force meter.")
-      :T("الجسم في الهواء الآن: اقرأ وزنه على مقياس القوة، ثم أنزله في السائل.","The body is in air now: read its weight on the force meter, then lower it into the liquid.");
+    if(tg){
+      tg.disabled=b.travelling;
+      tg.textContent=b.travelling?T("الجسم يسافر على الرافعة…","The body is travelling on the hoist…")
+        :b.hoist==="immersed"?T("رفع الجسم من السائل","Lift the body out of the liquid")
+        :b.hoist==="bottom"?T("رفع الجسم عن قاع الحوض","Lift the body off the bottom of the tank")
+        :T("إنزال الجسم في السائل بالرافعة","Lower the body into the liquid with the hoist");
+    }
+    if(bt){
+      bt.style.display=(!b.travelling&&b.hoist==="immersed")?"":"none";
+      bt.textContent=T("إنزال الجسم حتى يرتاح على قاع الحوض","Lower the body until it rests on the bottom of the tank");
+    }
+    if(md)md.textContent=b.travelling
+      ?(b.dest==="air"
+        ?T("الجسم يسافر إلى أعلى على الرافعة: قراءة المقياس أثناء السفر ليست وزنًا صالحًا، فانتظر حتى يستقر في الهواء.","The body is travelling up on the hoist: the meter reading during travel is not a valid weighing, so wait until it settles in air.")
+        :T("الجسم يسافر إلى أسفل على الرافعة: غمره جزئي أثناء السفر وقراءة المقياس ليست وزنًا صالحًا، فانتظر حتى يستقر.","The body is travelling down on the hoist: its immersion is only partial during travel and the meter reading is not a valid weighing, so wait until it settles."))
+      :b.hoist==="immersed"
+      ?T("الجسم مغمور بالكامل الآن ومعلّق بعيدًا عن قاع الحوض: اقرأ وزنه الظاهري على مقياس القوة.","The body is now fully immersed, hanging clear of the bottom of the tank: read its apparent weight on the force meter.")
+      :b.hoist==="bottom"
+      ?T("الجسم مرتاح على قاع الحوض والحبل مرتخٍ: المقياس يقرأ صفرًا لأن القاع يحمل الجسم، فهذه ليست قراءة وزن ظاهري. ارفع الجسم حتى يتدلى مغمورًا بالكامل بعيدًا عن القاع.","The body is resting on the bottom of the tank and the cord is slack: the meter reads zero because the bottom carries the body, so this is not an apparent weight reading. Lift the body until it hangs fully immersed, clear of the bottom.")
+      :T("الجسم في الهواء الآن: اقرأ وزنه على مقياس القوة، ثم أنزله بالرافعة في السائل.","The body is in air now: read its weight on the force meter, then lower it into the liquid with the hoist.");
+    if(nt)nt.textContent=b.travelling
+      ?T("الرافعة في منتصف السفر: لا يمكن تسجيل أي صف حتى يستقر الجسم عند أحد مواضعه.","The hoist is mid-travel: no row can be recorded until the body settles at one of its positions.")
+      :b.hoist==="bottom"
+      ?T("الجسم على قاع الحوض: التسجيل مرفوض في هذه الحالة، لأن القاع يحمل الجسم فلا تقيس قوة الطفو شيئًا منه.","The body is on the bottom of the tank: recording is refused in this state, because the bottom carries the body, so the buoyant force carries none of it.")
+      :T("كل صف مسجل يحمل حالة الغمر التي قيس فيها وزنه الظاهري: مغمور بالكامل ومعلّق بعيدًا عن قاع الحوض.","Every recorded row carries the immersion state its apparent weight was measured in: fully immersed and hanging clear of the bottom of the tank.");
   };
   const paintAll=()=>{paintChips();paintScene();paintArchData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#arcToggle").onclick=()=>{b.immersed=!b.immersed;paintScene();};
+  q("#arcToggle").onclick=hoistToggle;
+  q("#arcBottom").onclick=()=>{if(!b.travelling&&b.hoist==="immersed")startTravel("bottom");};
   q("#arcRecord").onclick=()=>{
-    const W=parseReading(q("#arcInW").value),Wa=parseReading(q("#arcInWa").value),v1=parseReading(q("#arcInV1").value),v2=parseReading(q("#arcInV2").value);
-    if(isNaN(W)||!(W>0)){hint.textContent=T("اكتب قراءة الوزن في الهواء من مقياس القوة بالنيوتن أولًا.","Type the weight in air reading from the force meter, in newtons, first.");return;}
-    if(isNaN(Wa)||!(Wa>0)){hint.textContent=T("اكتب قراءة الوزن الظاهري والجسم مغمور بالكامل بالنيوتن.","Type the apparent weight reading with the body fully immersed, in newtons.");return;}
+    /* Hoist gates first: a row is a pair of weighings, and a
+       weighing only exists at a settled detent. While the body
+       travels its immersion is partial; while it rests on the
+       tank floor the floor carries it; and the apparent weight
+       must have been measurable during this measurement, with
+       the body settled fully immersed, before any row is
+       accepted. */
+    if(b.travelling){hint.textContent=T("الجسم ما زال يسافر على الرافعة: انتظر حتى يستقر تمامًا قبل التسجيل، فقراءة المقياس أثناء السفر ليست قراءة صالحة.","The body is still travelling on the hoist: wait until it settles completely before recording, because the meter reading during travel is not a valid reading.");return;}
+    if(b.hoist==="bottom"){hint.textContent=T("الجسم مرتاح على قاع الحوض والقاع يحمله: ارفعه بالرافعة حتى يتدلى مغمورًا بالكامل بعيدًا عن القاع، ثم اقرأ وزنه الظاهري وسجل الصف.","The body is resting on the bottom of the tank and the bottom carries it: raise it with the hoist until it hangs fully immersed, clear of the bottom, then read its apparent weight and record the row.");return;}
+    if(!b.waArmed&&b.hoist!=="immersed"){hint.textContent=T("أنزل الجسم بالرافعة حتى ينغمر بالكامل ويستقر معلّقًا بعيدًا عن القاع واقرأ وزنه الظاهري أولًا، فلا صف يُسجل قبل أن يُقاس الوزن الظاهري في حالة الغمر الكامل.","Lower the body with the hoist until it is fully immersed and settled, hanging clear of the bottom, and read its apparent weight first: no row is recorded before the apparent weight has been measured in the fully immersed state.");return;}
+    const wRaw=parseReading(q("#arcInW").value),waRaw=parseReading(q("#arcInWa").value),v1Raw=parseReading(q("#arcInV1").value),v2Raw=parseReading(q("#arcInV2").value);
+    if(isNaN(wRaw)||!(wRaw>0)){hint.textContent=T("اكتب قراءة الوزن في الهواء من مقياس القوة بالنيوتن أولًا.","Type the weight in air reading from the force meter, in newtons, first.");return;}
+    if(isNaN(waRaw)||!(waRaw>0)){hint.textContent=T("اكتب قراءة الوزن الظاهري والجسم مغمور بالكامل بالنيوتن.","Type the apparent weight reading with the body fully immersed, in newtons.");return;}
+    if(isNaN(v1Raw)||isNaN(v2Raw)){hint.textContent=T("اكتب قراءتي مستوى الأسطوانة قبل الغمر وبعده بالملليلتر، فالثانية أكبر دائمًا.","Type the two cylinder level readings, before and after immersion, in millilitres; the second is always the larger.");return;}
+    /* Each typed reading is rounded once, here at record time,
+       to the granularity of the instrument it was read on (the
+       meter's 0.1 N, the cylinders' 2 mL) and checked against
+       that instrument's span (10 N, 100 mL): the stored row is
+       exactly what the instruments showed, and the table and
+       the extraction work on the stored row alone. */
+    const W=Math.round(wRaw*10)/10,Wa=Math.round(waRaw*10)/10,v1=Math.round(v1Raw/2)*2,v2=Math.round(v2Raw/2)*2;
+    if(!(W>0)){hint.textContent=T("اكتب قراءة الوزن في الهواء من مقياس القوة بالنيوتن أولًا.","Type the weight in air reading from the force meter, in newtons, first.");return;}
+    if(!(Wa>0)){hint.textContent=T("اكتب قراءة الوزن الظاهري والجسم مغمور بالكامل بالنيوتن.","Type the apparent weight reading with the body fully immersed, in newtons.");return;}
+    if(W>10||Wa>10){hint.textContent=T("قراءة وزن تتجاوز نهاية تدريج مقياس القوة البالغة 10 نيوتن: راجع قراءتك على المقياس.","A weight reading runs past the end of the force meter's 10 N scale: check your reading on the meter.");return;}
+    if(v1<0||v2>100){hint.textContent=T("مستوى الأسطوانة يجب أن يقع بين 0 و100 مل على تدريجها: راجع قراءتك.","A cylinder level must lie between 0 and 100 mL on its scale: check your reading.");return;}
     if(Wa>=W){hint.textContent=T("الوزن الظاهري مغمورًا أصغر دائمًا من الوزن في الهواء بمقدار قوة الطفو: راجع قراءتيك.","The apparent weight immersed is always smaller than the weight in air by the buoyant force: check your two readings.");return;}
-    if(isNaN(v1)||isNaN(v2)||!(v2>v1)){hint.textContent=T("اكتب قراءتي مستوى الأسطوانة قبل الغمر وبعده بالملليلتر، فالثانية أكبر دائمًا.","Type the two cylinder level readings, before and after immersion, in millilitres; the second is always the larger.");return;}
+    if(!(v2>v1)){hint.textContent=T("اكتب قراءتي مستوى الأسطوانة قبل الغمر وبعده بالملليلتر، فالثانية أكبر دائمًا.","Type the two cylinder level readings, before and after immersion, in millilitres; the second is always the larger.");return;}
     const vol=v2-v1;
     const rhoL=LAB_ARCH.liquids[b.liq].rho;
-    const row={obj:b.obj,liq:b.liq,W:W,Wa:Wa,Fb:Math.round((W-Wa)*100)/100,V:vol,Fpred:Math.round(rhoL*LAB_ARCH.g*vol*1e-6*1000)/1000};
+    const row={obj:b.obj,liq:b.liq,st:"imm",W:W,Wa:Wa,Fb:Math.round((W-Wa)*100)/100,V:vol,Fpred:Math.round(rhoL*LAB_ARCH.g*vol*1e-6*1000)/1000};
     const ix=session.rows.findIndex(rw=>rw.obj===row.obj&&rw.liq===row.liq);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     clearInputs();
+    b.waArmed=false;
     paintAll();
     hint.textContent=T("سُجل الصف في الجدول. اختر جسمًا آخر وكرر القياس.","Row recorded in the table. Choose another body and repeat the measurement.");
   };
   paintAll();
+  /* One animation loop on the app-wide window.__raf slot: while
+     the hoist travels it drives the body position, the crank
+     and the meter from the single force model archForceAt;
+     on settling at the immersed detent the apparent weight
+     becomes measurable for this measurement (waArmed). */
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench"){session._arcLoop=false;return;}
+    if(b.travelling){
+      const p=Math.min(1,(performance.now()-b.hoistT0)/1500);
+      const e=p*p*(3-2*p);
+      b.pos=b.posFrom+(b.posTo-b.posFrom)*e;
+      if(p>=1){
+        b.pos=b.posTo;b.travelling=false;b.hoist=b.dest;
+        if(b.dest==="immersed")b.waArmed=true;
+        paintScene();
+        hint.textContent=b.hoist==="immersed"
+          ?T("استقر الجسم مغمورًا بالكامل ومعلّقًا بعيدًا عن القاع: اقرأ وزنه الظاهري الآن.","The body has settled fully immersed, hanging clear of the bottom: read its apparent weight now.")
+          :b.hoist==="bottom"
+          ?T("الجسم الآن مرتاح على قاع الحوض والحبل مرتخٍ: ارفعه بالرافعة قبل أي قياس.","The body is now resting on the bottom of the tank with the cord slack: lift it with the hoist before any measurement.")
+          :T("استقر الجسم في الهواء: اقرأ وزنه، أو أنزله من جديد.","The body has settled in air: read its weight, or lower it again.");
+      }else{
+        const sc=q("#arcScene"),mt=q("#arcMeter");
+        if(sc){sc.innerHTML=archSceneSVG(b);const crank=sc.querySelector("#arcCrankHit");if(crank)crank.onclick=hoistToggle;}
+        if(mt)mt.innerHTML=LAB_INSTRUMENTS.forceMeter(archForceAt(b));
+      }
+    }
+    window.__raf=requestAnimationFrame(loop);
+  };
+  if(!session._arcLoop){session._arcLoop=true;window.__raf=requestAnimationFrame(loop);}
 }
 function paintArchData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
@@ -24124,7 +24409,7 @@ function paintArchData(session){
   const rows=session.rows;
   if(!rows.length){wrap.innerHTML="";return;}
   const head=`<th>${T("الجسم","Body")}</th><th>${T("السائل","Liquid")}</th><th>${T("الوزن في الهواء (N)","Weight in air (N)")}</th><th>${T("الوزن الظاهري (N)","Apparent weight (N)")}</th><th>${T("قوة الطفو من قراءاتك (N)","Buoyant force from your readings (N)")}</th><th>${T("الحجم المزاح (مل)","Displaced volume (mL)")}</th><th>${T("قوة الطفو المتوقعة ρgV (N)","Predicted buoyant force ρgV (N)")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_ARCH.objects[r.obj].en:LAB_ARCH.objects[r.obj].ar}</td><td>${LANG==="en"?LAB_ARCH.liquids[r.liq].en:LAB_ARCH.liquids[r.liq].ar}</td><td dir="ltr">${(+r.W).toFixed(1)}</td><td dir="ltr">${(+r.Wa).toFixed(1)}</td><td dir="ltr">${(+r.Fb).toFixed(2)}</td><td dir="ltr">${(+r.V).toFixed(0)}</td><td dir="ltr">${(+r.Fpred).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_ARCH.objects[r.obj].en:LAB_ARCH.objects[r.obj].ar}${r.st==="imm"?`<div class="small" style="opacity:.75">${T("الوزن الظاهري قيس مغمورًا بالكامل، معلّقًا بعيدًا عن القاع","Apparent weight measured fully immersed, hanging clear of the bottom")}</div>`:""}</td><td>${LANG==="en"?LAB_ARCH.liquids[r.liq].en:LAB_ARCH.liquids[r.liq].ar}</td><td dir="ltr">${(+r.W).toFixed(1)}</td><td dir="ltr">${(+r.Wa).toFixed(1)}</td><td dir="ltr">${(+r.Fb).toFixed(2)}</td><td dir="ltr">${(+r.V).toFixed(0)}</td><td dir="ltr">${(+r.Fpred).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
   let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
    <p class="small" style="margin:4px 0 0">${T("قوة الطفو في كل صف هي فرق قراءتيك للوزنين، وقوة الطفو المتوقعة محسوبة من كثافة السائل المعلنة وحجم الإزاحة الذي قسته أنت.","The buoyant force in each row is the difference of your two weight readings, and the predicted buoyant force is computed from the stated liquid density and the displaced volume you measured.")}</p>
