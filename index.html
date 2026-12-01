@@ -29352,17 +29352,68 @@ Object.assign(LAB_DEFS,{
      primary and secondary currents on two kit AMMETERS and
      the two voltages again, and computes the efficiency,
      which the bench's model holds at 90 percent by a stated
-     core loss of 10 percent. */
+     core loss of 10 percent.
+     CALIBRATION (perfection pass, audited over the full
+     generatable parameter space: N1 in {200, 300, 600},
+     N2 in {100, 200, 300, 600}, slider Vset from 4 to 12 V
+     in 0.5 V steps, perfect readings at the instruments'
+     real granularity, the voltmeter needle resting at
+     0.1 V and the ammeter needle at 0.02 A): 142 of the
+     204 (Vset, turns) combinations pass the shipped record
+     gates (true V2 between 2.4 V and the 15 V end of the
+     voltmeter scale, so no generatable reading can leave
+     its instrument's span), and every slider setting keeps
+     at least 4 distinct recordable turns ratios, so every
+     session can complete. The worst per row difference
+     between V2/V1 and N2/N1 over all 142 combinations is
+     1.82 percent (Vset 5.5 V, turns 200/100, V2 read as
+     2.8 V against a true 2.75 V). The shipped fit is the
+     free intercept least squares line of V2 against the
+     turns ratio, and over EVERY recordable subset with
+     four or more distinct ratios at one fixed V1 (all
+     2^12 subsets at each of the 17 slider settings were
+     enumerated) its worst slope error against that V1 is
+     0.87 percent, so unlike Experiments 3, 22 and 23 the
+     free intercept cannot break the standing rule on
+     bunched subsets here and the fit form stays as
+     shipped. At the stage B operating point the perfect
+     readings are V1 = V2 = 12.0 V, I2 = 1.20 A and
+     I1 = 1.34 A (the true 1.3333 A at the ammeter's
+     0.02 A needle granularity), giving an efficiency of
+     89.55 percent, a difference of 0.50 percent from the
+     model 90 percent. Displayed equals used: typed
+     readings are rounded at record time to the exact
+     granularity the instrument displays (voltages to
+     0.1 V, currents to 0.02 A, via elecRoundV and
+     elecRoundI), so the stored number, the table cell and
+     the number every calculation uses are one number.
+     TOUCH (extended standard): a knife switch in the
+     secondary loop of the loaded scene, the load switch,
+     drawn with a hinged blade and two clear states in the
+     pattern of Experiments 11 and 19. It starts CLOSED
+     (bench state s2.swClosed), so stage B behaves exactly
+     as shipped until the learner taps the blade: opening
+     it breaks the load circuit, the secondary voltmeter
+     still reads the open circuit voltage, both ammeters
+     return to zero, and computing the efficiency is
+     refused with a bilingual bench note, because with no
+     load current there is no output power to measure.
+     Tapping again closes it and stage B works as before;
+     stage A rows and any computed efficiency are
+     untouched, and the state lives on the bench object
+     and survives repaints. Blade handle colour follows
+     the lab's standing convention: teal while the bench
+     can measure (switch closed), red while it cannot. */
   28:{
     n:28,kind:"bench",
     formula:"\\frac{V_2}{V_1} = \\frac{N_2}{N_1}",
     init(session){
-      session.bench={N1:300,N2:300,Vset:8,s2:{eta:null}};
+      session.bench={N1:300,N2:300,Vset:8,s2:{eta:null,swClosed:true}};
     },
     instructions:{
       ar:{
         works:"المحول ملفان حول قلب حديدي واحد: التيار المتردد في الملف الابتدائي يصنع تدفقًا مغناطيسيًا متغيرًا في القلب، وهذا التدفق نفسه يقطع لفات الملف الثانوي كلها، فيتولد في كل لفة الجهد نفسه الذي يتولد في كل لفة من لفات الابتدائي. لهذا يتناسب جهد الثانوي مع جهد الابتدائي بنسبة عدد اللفات تمامًا: V2 على V1 تساوي N2 على N1، فإذا كانت لفات الثانوي ضعف لفات الابتدائي تضاعف الجهد، وإذا كانت نصفها انخفض الجهد إلى النصف. لكن الطاقة لا تخرج كاملة: جزء منها يضيع حرارة في القلب الحديدي نفسه بفعل التيارات الدوامية والهسترة المغناطيسية، فتكون القدرة الخارجة أقل من الداخلة دائمًا، وكفاءة المحول هي نسبة القدرة الخارجة إلى الداخلة. في مرحلة الحمل تقيس الكفاءة بنفسك من أربعة عدّادات: قدرة الخرج هي جهد الثانوي في تياره، وقدرة الدخل هي جهد الابتدائي في تياره، ونموذج هذه المنصة يفقد 10 بالمئة من قدرة الدخل في القلب كما هو معلن عليها، فالكفاءة الصادقة التي ستجدها قريبة من 90 بالمئة لا من 100 بالمئة.",
-        moves:"في المرحلة الأولى اختر عدد لفات الابتدائي من شرائحه المعلنة (200 أو 300 أو 600) وعدد لفات الثانوي من شرائحه (100 أو 200 أو 300 أو 600)، واضبط جهد الابتدائي بالمنزلق من غير أرقام: الجهد الحقيقي تقرؤه على فولتميتر الابتدائي، وجهد الثانوي على فولتميتر ثانٍ بجانبه، وكلاهما من عدّادات العدة التناظرية بأصغر قسم 0.5 فولت وتقدير لأقرب 0.1 فولت. لن تقبل المنصة صفًا جهده الثانوي الحقيقي خارج مدى التدريج أو أصغر من 2.4 فولت، لأن قراءة كهذه لا تكون صادقة: غيّر الجهد أو نسبة اللفات حتى يقع الجهد الثانوي في مدى مريح. سجّل صفوفًا عند أربع نسب لفات مختلفة على الأقل وبجهد ابتدائي واحد ثابت لفتح رسم الاستخراج، فالميل يُقاس عند جهد ثابت. في المرحلة الثانية تثبّت المنصة نقطة تشغيل معلنة: لفات 300 و300، وحمل 10 أوم على الثانوي، وجهد ابتدائي 12 فولت، وخسارة قلب معلنة 10 بالمئة، فاقرأ العدّادات الأربعة: الجهدين على الفولتميترين والتيارين على الأميترين، واكتب قراءاتك واضغط حساب الكفاءة.",
+        moves:"في المرحلة الأولى اختر عدد لفات الابتدائي من شرائحه المعلنة (200 أو 300 أو 600) وعدد لفات الثانوي من شرائحه (100 أو 200 أو 300 أو 600)، واضبط جهد الابتدائي بالمنزلق من غير أرقام: الجهد الحقيقي تقرؤه على فولتميتر الابتدائي، وجهد الثانوي على فولتميتر ثانٍ بجانبه، وكلاهما من عدّادات العدة التناظرية بأصغر قسم 0.5 فولت وتقدير لأقرب 0.1 فولت. قراءتك المكتوبة تُقرّب عند التسجيل إلى أقرب 0.1 فولت، وهو التدرج الذي تقف عنده إبرة الفولتميتر نفسه، فالرقم المخزّن والذي تُبنى عليه النسب والرسم هو الرقم الذي قرأته بعينه. لن تقبل المنصة صفًا جهده الثانوي الحقيقي خارج مدى التدريج أو أصغر من 2.4 فولت، لأن قراءة كهذه لا تكون صادقة: غيّر الجهد أو نسبة اللفات حتى يقع الجهد الثانوي في مدى مريح. سجّل صفوفًا عند أربع نسب لفات مختلفة على الأقل وبجهد ابتدائي واحد ثابت لفتح رسم الاستخراج، فالميل يُقاس عند جهد ثابت. في المرحلة الثانية تثبّت المنصة نقطة تشغيل معلنة: لفات 300 و300، وحمل 10 أوم على الثانوي، وجهد ابتدائي 12 فولت، وخسارة قلب معلنة 10 بالمئة، فاقرأ العدّادات الأربعة: الجهدين على الفولتميترين والتيارين على الأميترين، واكتب قراءاتك واضغط حساب الكفاءة. قراءاتك المكتوبة في هذه المرحلة تُقرّب أيضًا عند الحساب إلى التدرج الذي تعرضه كل أداة: الجهدان إلى أقرب 0.1 فولت والتياران إلى أقرب 0.02 أمبير، فالكفاءة تُحسب من الأرقام التي قرأتها بعينها. وفي الخط السفلي لدائرة الثانوي في المشهد المحمّل مفتاح سكين حقيقي هو مفتاح الحمل: يبدأ مغلقًا فتكتمل دائرة الحمل، والمس شفرته فينفتح وتنقطع دائرة الحمل: يبقى جهد الثانوي مقروءًا على فولتميتره لأنه جهد الدائرة المفتوحة، لكن تيار الثانوي يصبح صفرًا ويعود أميتر الابتدائي إلى الصفر معه، وحساب الكفاءة مرفوض ما دام المفتاح مفتوحًا لأنه لا توجد قدرة خرج تُقاس، فأغلقه بلمس الشفرة من جديد قبل أن تكتب قراءات المرحلة الثانية.",
         steps:[
           "المرحلة الأولى: اختر عددي اللفات N1 وN2 من الشرائح المعلنة أعلى المنصة.",
           "حرّك منزلق جهد الابتدائي إلى موضع تختاره، واقرأ جهد الابتدائي الحقيقي على فولتميتر الابتدائي بالفولت، مقدّرًا كسر القسم لأقرب 0.1 فولت.",
@@ -29370,12 +29421,12 @@ Object.assign(LAB_DEFS,{
           "إذا رفضت المنصة الصف لأن الجهد الثانوي خارج المدى أو صغير جدًا، غيّر موضع المنزلق أو نسبة اللفات وحاول من جديد.",
           "كرر القياس حتى تجمع أربعة صفوف على الأقل بنسب لفات مختلفة كلها عند قراءة الجهد الابتدائي نفسها، فيفتح رسم V2 مقابل نسبة اللفات واستخراجه.",
           "اقرأ ميل الخط وقارنه بجهدك الابتدائي، واقرأ فروق الصفوف المئوية، فهي صدق نسبة اللفات من قراءاتك أنت.",
-          "المرحلة الثانية: لاحظ نقطة التشغيل المعلنة (لفات 300 و300، حمل 10 أوم، جهد ابتدائي 12 فولت، خسارة قلب 10 بالمئة)، واقرأ الجهدين على الفولتميترين والتيارين على الأميترين في الدائرة المحمّلة.",
+          "المرحلة الثانية: لاحظ نقطة التشغيل المعلنة (لفات 300 و300، حمل 10 أوم، جهد ابتدائي 12 فولت، خسارة قلب 10 بالمئة)، واقرأ الجهدين على الفولتميترين والتيارين على الأميترين في الدائرة المحمّلة. ولاحظ مفتاح الحمل في الخط السفلي لدائرة الثانوي بالمشهد: جرّب فتحه بلمس شفرته فترى جهد الثانوي باقيًا على فولتميتره وتيارَي الدائرة عند الصفر، ثم أغلقه بلمس الشفرة من جديد قبل القياس، فحساب الكفاءة مرفوض والمفتاح مفتوح.",
           "اكتب قراءات العدّادات الأربعة في المرحلة الثانية واضغط حساب الكفاءة: تعرض المنصة كفاءتك المحسوبة من قراءاتك مقابل كفاءة النموذج 90 بالمئة وفرقها، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"A transformer is two coils around one iron core: the alternating current in the primary coil makes a changing magnetic flux in the core, and that same flux cuts every turn of the secondary coil, so the same voltage is induced in each turn of the secondary as in each turn of the primary. The secondary voltage is therefore proportional to the primary voltage in the exact ratio of the turn counts: V2 over V1 equals N2 over N1. If the secondary has twice the turns of the primary the voltage doubles, and if it has half the turns the voltage halves. But the energy does not come out whole: part of it is lost as heat in the iron core itself through eddy currents and magnetic hysteresis, so the output power is always less than the input power, and the efficiency of the transformer is the ratio of the output power to the input power. In the load stage you measure the efficiency yourself from four meters: the output power is the secondary voltage times its current, and the input power is the primary voltage times its current. The model of this bench loses 10 percent of the input power in the core, as stated on it, so the honest efficiency you will find is close to 90 percent, not to 100 percent.",
-        moves:"In stage 1, choose the primary turn count from its stated chips (200, 300 or 600) and the secondary turn count from its chips (100, 200, 300 or 600), and set the primary voltage with the unlabelled slider: the true voltage is read on the primary voltmeter, and the secondary voltage on a second voltmeter beside it, both of them the analog kit meters with a least count of 0.5 V and estimation to the nearest 0.1 V. The bench will not accept a row whose true secondary voltage is off the scale or smaller than 2.4 V, because such a reading cannot be honest: change the voltage or the turns ratio until the secondary voltage falls in a comfortable range. Record rows at at least four different turns ratios, all at one fixed primary voltage, to unlock the extraction graph, because the slope is measured at a fixed voltage. In stage 2 the bench fixes a stated operating point: turns 300 and 300, a load of 10 ohms on the secondary, a primary voltage of 12 V, and a stated core loss of 10 percent. Read the four meters: the two voltages on the voltmeters and the two currents on the ammeters, type your readings and press Compute the efficiency.",
+        moves:"In stage 1, choose the primary turn count from its stated chips (200, 300 or 600) and the secondary turn count from its chips (100, 200, 300 or 600), and set the primary voltage with the unlabelled slider: the true voltage is read on the primary voltmeter, and the secondary voltage on a second voltmeter beside it, both of them the analog kit meters with a least count of 0.5 V and estimation to the nearest 0.1 V. Your typed reading is rounded at record time to the nearest 0.1 V, the very granularity the voltmeter needle itself rests at, so the number stored, and the one the ratios and the graph are built from, is the number you read. The bench will not accept a row whose true secondary voltage is off the scale or smaller than 2.4 V, because such a reading cannot be honest: change the voltage or the turns ratio until the secondary voltage falls in a comfortable range. Record rows at at least four different turns ratios, all at one fixed primary voltage, to unlock the extraction graph, because the slope is measured at a fixed voltage. In stage 2 the bench fixes a stated operating point: turns 300 and 300, a load of 10 ohms on the secondary, a primary voltage of 12 V, and a stated core loss of 10 percent. Read the four meters: the two voltages on the voltmeters and the two currents on the ammeters, type your readings and press Compute the efficiency. Your typed readings in this stage are also rounded at compute time to the granularity each instrument displays: the two voltages to the nearest 0.1 V and the two currents to the nearest 0.02 A, so the efficiency is computed from the very numbers you read. In the bottom line of the secondary loop in the loaded scene there is a real knife switch, the load switch: it starts closed, completing the load circuit, and tapping its blade opens it and breaks the load circuit: the secondary voltage still reads on its voltmeter, because it is the open circuit voltage, but the secondary current becomes zero and the primary ammeter returns to zero with it, and computing the efficiency is refused while the switch is open, because there is no output power to measure. Close it again by tapping the blade before you type the stage 2 readings.",
         steps:[
           "Stage 1: choose the turn counts N1 and N2 from the stated chips above the bench.",
           "Move the primary voltage slider to a position you choose, and read the true primary voltage on the primary voltmeter in volts, estimating the fraction of a division to the nearest 0.1 V.",
@@ -29383,7 +29434,7 @@ Object.assign(LAB_DEFS,{
           "If the bench refuses the row because the secondary voltage is out of range or too small, change the slider position or the turns ratio and try again.",
           "Repeat the measurement until you have at least four rows with different turns ratios, all at the same primary voltage reading, and the graph of V2 against the turns ratio and its extraction will unlock.",
           "Read the slope of the line and compare it with your primary voltage, and read the percentage differences of the rows: they are the honesty of the turns ratio from your own readings.",
-          "Stage 2: note the stated operating point (turns 300 and 300, a load of 10 ohms, a primary voltage of 12 V, a core loss of 10 percent), and read the two voltages on the voltmeters and the two currents on the ammeters in the loaded circuit.",
+          "Stage 2: note the stated operating point (turns 300 and 300, a load of 10 ohms, a primary voltage of 12 V, a core loss of 10 percent), and read the two voltages on the voltmeters and the two currents on the ammeters in the loaded circuit. Note the load switch in the bottom line of the secondary loop in the scene: try opening it by tapping its blade and see the secondary voltage stay on its voltmeter while both circuit currents sit at zero, then close it again by tapping the blade before you measure, because computing the efficiency is refused while the switch is open.",
           "Type the four meter readings in stage 2 and press Compute the efficiency: the bench shows your efficiency computed from your readings against the model efficiency of 90 percent and their difference. Then press the finish button to save your result."
         ]}
     }
@@ -29399,26 +29450,99 @@ function trLoadTrue(){
 function trSceneSVG(session,loaded){
   const b=session.bench;
   const N1=loaded?LAB_TR.load.N1:b.N1,N2=loaded?LAB_TR.load.N2:b.N2;
-  let pLoops="",sLoops="";
-  for(let i=0;i<4;i++){pLoops+=`<path d="M ${118+i*13} 52 a 7 26 0 0 1 0 52" fill="none" stroke="var(--ink)" stroke-width="2.2"/>`;}
-  for(let i=0;i<4;i++){sLoops+=`<path d="M ${196+i*13} 52 a 7 26 0 0 0 0 52" fill="none" stroke="var(--ink)" stroke-width="2.2"/>`;}
-  return `<svg viewBox="0 0 360 178" role="img" aria-label="${T("محول: ملف ابتدائي وقلب حديدي وملف ثانوي وفولتميتر عبر كل ملف","A transformer: primary coil, iron core, secondary coil, and a voltmeter across each coil")}">
-   <circle class="ins-face" cx="34" cy="86" r="15"/>
-   <path d="M 23 86 q 5 -10 11 0 q 5 10 11 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="49" y1="86" x2="86" y2="86" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="86" y1="40" x2="86" y2="132" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="86" y1="40" x2="150" y2="40" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="86" y1="132" x2="150" y2="132" stroke="var(--ink)" stroke-width="2"/>
-   ${pLoops}
-   <rect x="172" y="44" width="7" height="88" class="ins-plate"/>
-   <rect x="183" y="44" width="7" height="88" class="ins-plate"/>
-   ${sLoops}
-   <line x1="212" y1="40" x2="300" y2="40" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="212" y1="132" x2="300" y2="132" stroke="var(--ink)" stroke-width="2"/>
-   ${loaded?`<line x1="300" y1="40" x2="300" y2="50" stroke="var(--ink)" stroke-width="2"/><path d="M 300 50 L 309 60 L 291 70 L 309 80 L 291 90 L 309 100 L 291 110 L 300 120" fill="none" stroke="var(--ink)" stroke-width="2"/><line x1="300" y1="120" x2="300" y2="132" stroke="var(--ink)" stroke-width="2"/>`:`<line x1="300" y1="40" x2="300" y2="132" stroke="var(--ink)" stroke-width="2"/>`}
-   <text class="ins-num-sm" x="140" y="152" text-anchor="middle">N1 = ${N1}</text>
-   <text class="ins-num-sm" x="222" y="152" text-anchor="middle">N2 = ${N2}</text>
-   ${loaded?`<text class="ins-num-sm" x="322" y="152" text-anchor="middle">RL = ${LAB_TR.load.RL} Ω</text>`:""}
+  const swClosed=loaded?(b.s2.swClosed!==false):true;
+  const swCol=swClosed?"var(--teal)":"var(--red)";
+  /* Wound coil on one core limb: stacked copper bands whose
+     count follows the stated turn count, so the learner sees
+     the winding grow and shrink with the chips. */
+  const coil=(x0,n)=>{
+    let s="";const y0=58,y1=124,step=(y1-y0)/n;
+    for(let i=0;i<n;i++){const y=y0+i*step;s+=`<rect x="${x0}" y="${y.toFixed(1)}" width="30" height="${Math.max(2.6,step-1.6).toFixed(1)}" rx="3" fill="url(#trCuG)" stroke="var(--ink)" stroke-width=".9"/>`;}
+    return s;
+  };
+  let lam="";
+  [151,156,161,199,204,209].forEach(x=>{lam+=`<line x1="${x}" y1="38" x2="${x}" y2="142" stroke="var(--ink)" stroke-width=".7" opacity=".28"/>`;});
+  [41.5,46.5,51.5,130.5,135.5,140.5].forEach(y=>{lam+=`<line x1="148" y1="${y}" x2="212" y2="${y}" stroke="var(--ink)" stroke-width=".7" opacity=".28"/>`;});
+  const frac=loaded?1:Math.max(0,Math.min(1,(b.Vset-4)/8));
+  const ka=(-120+240*frac)*Math.PI/180;
+  const kx=47+8.5*Math.sin(ka),ky=118-8.5*Math.cos(ka);
+  return `<svg viewBox="0 0 360 202" role="img" aria-label="${T("محول كهربائي: مصدر متردد وقلب حديدي مُصفّح وملف ابتدائي وملف ثانوي ملفوفان على طرفي القلب، وفولتميتر عبر كل ملف","An electric transformer: an AC source, a laminated iron core, a primary coil and a secondary coil wound on the two limbs of the core, and a voltmeter across each coil")}">
+   <defs>
+    <linearGradient id="trCoreG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#aeb6bd"/><stop offset=".5" stop-color="#868e95"/><stop offset="1" stop-color="#5f676e"/>
+    </linearGradient>
+    <linearGradient id="trCuG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e0a05e"/><stop offset=".55" stop-color="#bd7434"/><stop offset="1" stop-color="#8f5222"/>
+    </linearGradient>
+    <linearGradient id="trKnobG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+    <linearGradient id="trResG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e8d9b0"/><stop offset=".55" stop-color="#cbb27a"/><stop offset="1" stop-color="#a8894e"/>
+    </linearGradient>
+    <linearGradient id="trSrcG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".20"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".10"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="180" cy="184" rx="168" ry="4" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="4" y="186" width="352" height="7"/>
+   <rect class="pp-benchfront" x="4" y="193" width="352" height="9"/>
+   <path d="M 88 44 H 156 V 58" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
+   <path d="M 88 156 H 156 V 124" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
+   <path d="M 204 58 V 44 H ${loaded?306:300}" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
+   <path d="M 204 124 V 156 H ${loaded?306:300}" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
+   <rect class="pp-cab" x="10" y="30" width="74" height="140" rx="10"/>
+   <rect x="10" y="30" width="74" height="140" rx="10" fill="url(#trSrcG)"/>
+   ${ppScrew(19,39)}${ppScrew(75,39)}${ppScrew(19,161)}${ppScrew(75,161)}
+   <circle class="ins-face" cx="47" cy="72" r="16"/>
+   <path d="M 35 72 q 4 -9 8 0 q 4 9 8 0 q 4 -9 8 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <circle cx="47" cy="118" r="11" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <line x1="47" y1="118" x2="${kx.toFixed(1)}" y2="${ky.toFixed(1)}" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>
+   <circle class="ins-hub" cx="47" cy="118" r="2.6"/>
+   <circle cx="24" cy="152" r="3.4" fill="var(--amber)" stroke="var(--ink)" stroke-width=".8"/>
+   <text class="ins-num-sm" x="33" y="156">${T("مصدر متردد","AC source")}</text>
+   <circle cx="86" cy="44" r="5" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
+   <circle cx="86" cy="156" r="5" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
+   <rect x="146" y="36" width="20" height="108" fill="url(#trCoreG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="194" y="36" width="20" height="108" fill="url(#trCoreG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="146" y="36" width="68" height="18" fill="url(#trCoreG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="146" y="126" width="68" height="18" fill="url(#trCoreG)" stroke="var(--ink)" stroke-width="1.2"/>
+   ${lam}
+   <path d="M 175 72 q 7 9 0 18" fill="none" stroke="var(--muted)" stroke-width="1.6" opacity=".6"/>
+   <path d="M 171.5 86.5 L 175 92.5 L 178.5 86.5 Z" fill="var(--muted)" opacity=".6"/>
+   <path d="M 185 90 q -7 -9 0 -18" fill="none" stroke="var(--muted)" stroke-width="1.6" opacity=".6"/>
+   <path d="M 181.5 75.5 L 185 69.5 L 188.5 75.5 Z" fill="var(--muted)" opacity=".6"/>
+   ${coil(141,Math.round(3+N1/100))}
+   ${coil(189,Math.round(3+N2/100))}
+   ${loaded?`
+   <line x1="306" y1="44" x2="306" y2="70" stroke="var(--ink)" stroke-width="2.2"/>
+   <rect x="297" y="70" width="18" height="38" rx="6" fill="url(#trResG)" stroke="var(--ink)" stroke-width="1.4"/>
+   <line x1="297" y1="80" x2="315" y2="80" stroke="#c0392b" stroke-width="3.2"/>
+   <line x1="297" y1="89" x2="315" y2="89" stroke="#26221c" stroke-width="3.2"/>
+   <line x1="297" y1="98" x2="315" y2="98" stroke="#c9a227" stroke-width="3.2"/>
+   <line x1="306" y1="108" x2="306" y2="156" stroke="var(--ink)" stroke-width="2.2"/>
+   <text class="ins-num-sm" x="330" y="64" text-anchor="middle">RL = ${LAB_TR.load.RL} Ω</text>
+   <rect x="222" y="151.5" width="24" height="9" rx="2" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
+   <rect x="270" y="151.5" width="24" height="9" rx="2" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
+   <path d="M274 151.5 l4 -7 4 7 z" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1"/>
+   <path d="M282 151.5 l-4 -7 -4 7 z" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1"/>
+   <g id="trLoadSwitch" role="button" aria-label="${T("مفتاح الحمل في دائرة الثانوي: المس الشفرة لفتح دائرة الحمل أو إغلاقها","Load switch in the secondary circuit: tap the blade to open or close the load circuit")}" style="cursor:pointer">
+    <circle cx="256" cy="148" r="26" fill="#ffffff" opacity="0"/>
+    <g transform="rotate(${swClosed?0:-52} 234 156)">
+     <rect x="234" y="152.7" width="44" height="6.6" rx="3.3" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
+     <rect x="261" y="150.7" width="17" height="10.6" rx="5.3" fill="${swCol}" stroke="var(--ink)" stroke-width="1.1"/>
+    </g>
+    <circle cx="234" cy="156" r="4.6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3"/>
+    <circle cx="234" cy="156" r="1.7" fill="var(--ink)"/>
+   </g>
+   <text class="ins-num-sm" x="289" y="141" text-anchor="middle">${swClosed?"ON":"OFF"}</text>
+   <text class="ins-num-sm" x="258" y="176" text-anchor="middle">${T("مفتاح الحمل","Load switch")}</text>`
+   :`
+   <circle cx="302" cy="44" r="5" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
+   <circle cx="302" cy="156" r="5" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
+   <text class="ins-num-sm" x="300" y="176" text-anchor="middle">${T("طرفا الثانوي","Secondary terminals")}</text>`}
+   <text class="ins-num-sm" x="150" y="176" text-anchor="middle">N1 = ${N1}</text>
+   <text class="ins-num-sm" x="196" y="176" text-anchor="middle">N2 = ${N2}</text>
    ${elecMeterCircle(118,24,"V")}
    ${elecMeterCircle(252,24,"V")}
   </svg>`;
@@ -29426,6 +29550,7 @@ function trSceneSVG(session,loaded){
 function buildTrBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.s2.swClosed===undefined)b.s2.swClosed=true;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -29474,11 +29599,18 @@ function buildTrBench(session){
   const ctl=q("#trCtl");
   ctl.addEventListener("input",()=>{b.Vset=+ctl.value;paintMeters();});
   q("#trRecord").onclick=()=>{
-    const V1=parseReading(q("#trInV1").value),V2=parseReading(q("#trInV2").value);
+    let V1=parseReading(q("#trInV1").value),V2=parseReading(q("#trInV2").value);
     if(isNaN(V1)||!(V1>0)){hint.textContent=T("اكتب قراءتك لجهد الابتدائي من فولتميتره بالفولت أولًا.","Type your primary voltage reading from its voltmeter, in volts, first.");return;}
     if(V1>15.5){hint.textContent=T("قراءتك أكبر من مدى تدريج الفولتميتر: راجع موضع الإبرة.","Your reading is larger than the voltmeter scale range: check the needle position.");return;}
     if(isNaN(V2)||!(V2>0)){hint.textContent=T("اكتب قراءتك لجهد الثانوي من فولتميتره بالفولت.","Type your secondary voltage reading from its voltmeter, in volts.");return;}
     if(V2>15.5){hint.textContent=T("قراءتك أكبر من مدى تدريج الفولتميتر: راجع موضع الإبرة.","Your reading is larger than the voltmeter scale range: check the needle position.");return;}
+    /* Displayed equals used: the typed readings are rounded
+       to the voltmeter's own 0.1 V granularity HERE, at record
+       time, and the stored row, its table cells and every
+       ratio, graph point and extraction below are derived
+       from the rounded readings alone. */
+    V1=elecRoundV(V1);V2=elecRoundV(V2);
+    if(!(V1>0)||!(V2>0)){hint.textContent=T("قراءتك أصغر من نصف أصغر تدرج يعرضه الفولتميتر (0.1 فولت) فتقرّب إلى الصفر: أعد قراءة موضع الإبرة.","Your reading is smaller than half the smallest step the voltmeter displays (0.1 V) and rounds to zero: read the needle position again.");return;}
     const V2true=b.Vset*b.N2/b.N1;
     if(V2true>15){hint.textContent=T("إبرة فولتميتر الثانوي مضغوطة عند نهاية التدريج: الجهد الثانوي الحقيقي خارج المدى، فلا يمكن قراءته بصدق. اخفض جهد الابتدائي أو اختر نسبة لفات أصغر.","The needle of the secondary voltmeter is pressed at the end of its scale: the true secondary voltage is out of range and cannot be read honestly. Lower the primary voltage or choose a smaller turns ratio.");return;}
     if(V2true<2.4){hint.textContent=T("الجهد الثانوي الحقيقي أصغر من 2.4 فولت، فلا يمكن قراءته بصدق على تدريج 0.5 فولت. ارفع جهد الابتدائي أو اختر نسبة لفات أكبر.","The true secondary voltage is smaller than 2.4 V, so it cannot be read honestly on a 0.5 V scale. Raise the primary voltage or choose a larger turns ratio.");return;}
@@ -29515,6 +29647,41 @@ function trStageA(session){
   }
   return {meanDiff:sumDiff/rows.length,best:best,fit:fit,slopeErr:slopeErr};
 }
+/* Stage B scene and meters, painted from the single load
+   model and the load switch state on the bench object: the
+   two voltmeters always read the operating point voltages
+   (the secondary voltage is the open circuit voltage while
+   the switch is open), and the two ammeters read the model
+   currents while the switch is closed and rest at zero
+   while it is open. The knife switch handler is rebound on
+   the fresh scene node at every paint, exactly like the
+   Exp 11 switch, and toggling repaints only this stage, so
+   typed stage B readings and a computed efficiency survive
+   it. */
+function trPaintS2(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const b=session.bench,lt=trLoadTrue();
+  if(b.s2.swClosed===undefined)b.s2.swClosed=true;
+  const sc=stage.querySelector("#trScene2");if(!sc)return;
+  sc.innerHTML=trSceneSVG(session,true);
+  const sw=sc.querySelector("#trLoadSwitch");
+  if(sw)sw.onclick=()=>{
+    b.s2.swClosed=!b.s2.swClosed;
+    trPaintS2(session);
+    const h2=stage.querySelector("#trHint2");
+    if(h2)h2.textContent=b.s2.swClosed
+      ?T("أُغلق مفتاح الحمل: اكتملت دائرة الحمل من جديد، ويقرأ الأميتران تيارَي نقطة التشغيل، ويمكنك كتابة قراءات العدّادات الأربعة وحساب الكفاءة.","The load switch is closed: the load circuit is complete again, both ammeters read the operating point currents, and you can type the four meter readings and compute the efficiency.")
+      :T("فُتح مفتاح الحمل: انقطعت دائرة الحمل، فبقي جهد الثانوي على فولتميتره (جهد الدائرة المفتوحة) وعاد الأميتران إلى الصفر، وحساب الكفاءة متوقف حتى تغلق المفتاح. صفوف المرحلة الأولى وكفاءتك المحسوبة محفوظة كما هي.","The load switch is open: the load circuit is broken, so the secondary voltage stays on its voltmeter (the open circuit voltage) and both ammeters have returned to zero, and computing the efficiency is paused until you close the switch. Your stage 1 rows and any computed efficiency are kept as they are.");
+  };
+  const v21=stage.querySelector("#trVm21"),v22=stage.querySelector("#trVm22"),a21=stage.querySelector("#trAm21"),a22=stage.querySelector("#trAm22"),st=stage.querySelector("#trSwState");
+  if(v21)v21.innerHTML=LAB_INSTRUMENTS.voltmeter(lt.V1);
+  if(v22)v22.innerHTML=LAB_INSTRUMENTS.voltmeter(lt.V2);
+  if(a21)a21.innerHTML=LAB_INSTRUMENTS.ammeter(b.s2.swClosed?lt.I1:0);
+  if(a22)a22.innerHTML=LAB_INSTRUMENTS.ammeter(b.s2.swClosed?lt.I2:0);
+  if(st)st.innerHTML=b.s2.swClosed
+    ?T("مفتاح الحمل: ","Load switch: ")+"<b>"+T("مغلق، ودائرة الحمل مكتملة","Closed, and the load circuit is complete")+"</b>"+T(" · الأميتران يقرآن تيارَي نقطة التشغيل، ويمكنك كتابة القراءات وحساب الكفاءة. المس شفرة المفتاح في الخط السفلي لدائرة الثانوي بالمشهد لفتحه."," · both ammeters read the operating point currents, and you can type the readings and compute the efficiency. Tap the switch blade in the bottom line of the secondary loop in the scene to open it.")
+    :T("مفتاح الحمل: ","Load switch: ")+"<b>"+T("مفتوح، ودائرة الحمل مقطوعة","Open, and the load circuit is broken")+"</b>"+T(" · جهد الثانوي ما زال على فولتميتره (جهد الدائرة المفتوحة) لكن التيارين عند الصفر، وحساب الكفاءة متوقف حتى تغلق المفتاح بلمس شفرته في المشهد."," · the secondary voltage is still on its voltmeter (the open circuit voltage) but both currents rest at zero, and computing the efficiency is paused until you close the switch by tapping its blade in the scene.");
+}
 function paintTrData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
   const wrap=stage.querySelector("#trData");if(!wrap)return;
@@ -29547,6 +29714,7 @@ function paintTrData(session){
    </div>
    <h3 style="margin-top:16px">${T("المرحلة الثانية: الحمل والكفاءة","Stage 2: the load and the efficiency")}</h3>
    <p class="small" style="margin:0 0 8px">${T("نقطة تشغيل معلنة ومثبتة: لفات ","A stated, fixed operating point: turns ")}<b dir="ltr">N1 = ${LAB_TR.load.N1} · N2 = ${LAB_TR.load.N2}</b>${T("، وحمل على الثانوي "," and a load on the secondary of ")}<b dir="ltr">RL = ${LAB_TR.load.RL} Ω</b>${T("، وجهد ابتدائي مضبوط على "," and a primary voltage set to ")}<b dir="ltr">${LAB_TR.load.V1} V</b>${T("، وخسارة قلب معلنة "," and a stated core loss of ")}<b dir="ltr">${LAB_TR.load.loss}%</b>${T(" من قدرة الدخل. اقرأ العدّادات الأربعة في المشهد المحمّل واكتب قراءاتك."," of the input power. Read the four meters in the loaded scene and type your readings.")}</p>
+   <p class="small" id="trSwState" style="margin:0 0 8px"></p>
    <div class="lab-scene" id="trScene2" dir="ltr"></div>
    <div class="lab-duo">
      <div class="lab-scene" id="trVm21" dir="ltr"></div>
@@ -29568,12 +29736,7 @@ function paintTrData(session){
    <div id="trEtaOut"></div>`;
     wrap.innerHTML=html;
     const lt=trLoadTrue();
-    const s2c=wrap.querySelector("#trScene2"),v21=wrap.querySelector("#trVm21"),v22=wrap.querySelector("#trVm22"),a21=wrap.querySelector("#trAm21"),a22=wrap.querySelector("#trAm22");
-    if(s2c)s2c.innerHTML=trSceneSVG(session,true);
-    if(v21)v21.innerHTML=LAB_INSTRUMENTS.voltmeter(lt.V1);
-    if(v22)v22.innerHTML=LAB_INSTRUMENTS.voltmeter(lt.V2);
-    if(a21)a21.innerHTML=LAB_INSTRUMENTS.ammeter(lt.I1);
-    if(a22)a22.innerHTML=LAB_INSTRUMENTS.ammeter(lt.I2);
+    trPaintS2(session);
     const hint2=wrap.querySelector("#trHint2"),out=wrap.querySelector("#trEtaOut");
     const paintEta=()=>{
       if(!out)return;
@@ -29601,11 +29764,20 @@ function paintTrData(session){
     };
     const eb=wrap.querySelector("#trEta");
     if(eb)eb.onclick=()=>{
-      const V1=parseReading(wrap.querySelector("#trInLV1").value),V2=parseReading(wrap.querySelector("#trInLV2").value),I1=parseReading(wrap.querySelector("#trInLI1").value),I2=parseReading(wrap.querySelector("#trInLI2").value);
+      if(b.s2.swClosed===false){if(hint2)hint2.textContent=T("مفتاح الحمل مفتوح: دائرة الحمل مقطوعة وتيار الثانوي صفر، فلا توجد قدرة خرج تُقاس ولا يمكن حساب كفاءة من قراءات دائرة مفتوحة. أغلق مفتاح الحمل بلمس شفرته في المشهد المحمّل، ثم اكتب قراءات العدّادات الأربعة واضغط حساب الكفاءة من جديد.","The load switch is open: the load circuit is broken and the secondary current is zero, so there is no output power to measure and no efficiency can be computed from open circuit readings. Close the load switch by tapping its blade in the loaded scene, then type the four meter readings and press Compute the efficiency again.");return;}
+      let V1=parseReading(wrap.querySelector("#trInLV1").value),V2=parseReading(wrap.querySelector("#trInLV2").value),I1=parseReading(wrap.querySelector("#trInLI1").value),I2=parseReading(wrap.querySelector("#trInLI2").value);
       if(isNaN(V1)||!(V1>0)||isNaN(V2)||!(V2>0)){if(hint2)hint2.textContent=T("اكتب قراءتي الجهدين من الفولتميترين أولًا.","Type the two voltage readings from the voltmeters first.");return;}
       if(isNaN(I1)||!(I1>0)||isNaN(I2)||!(I2>0)){if(hint2)hint2.textContent=T("اكتب قراءتي التيارين من الأميترين.","Type the two current readings from the ammeters.");return;}
       if(V1>15.5||V2>15.5){if(hint2)hint2.textContent=T("قراءة جهد أكبر من مدى الفولتميتر: راجع مواضع الإبر.","A voltage reading is larger than the voltmeter range: check the needle positions.");return;}
       if(I1>3.1||I2>3.1){if(hint2)hint2.textContent=T("قراءة تيار أكبر من مدى الأميتر: راجع مواضع الإبر.","A current reading is larger than the ammeter range: check the needle positions.");return;}
+      /* Displayed equals used: the typed readings are rounded
+         to each instrument's own displayed granularity HERE,
+         at compute time (voltages to 0.1 V, currents to the
+         ammeter's 0.02 A needle step), and the stored powers
+         and efficiency are derived from the rounded readings
+         alone. */
+      V1=elecRoundV(V1);V2=elecRoundV(V2);I1=elecRoundI(I1);I2=elecRoundI(I2);
+      if(!(V1>0)||!(V2>0)||!(I1>0)||!(I2>0)){if(hint2)hint2.textContent=T("إحدى قراءاتك أصغر من نصف أصغر تدرج تعرضه أداتها فتقرّب إلى الصفر: أعد قراءة مواضع الإبر وكتابة القراءات.","One of your readings is smaller than half the smallest step its instrument displays and rounds to zero: read the needle positions again and retype the readings.");return;}
       b.s2.Pout=V2*I2;b.s2.Pin=V1*I1;b.s2.eta=b.s2.Pout/b.s2.Pin*100;
       if(hint2)hint2.textContent=T("حُسبت الكفاءة من قراءاتك: انظر النتيجة بالأسفل.","The efficiency was computed from your readings: see the result below.");
       paintEta();
