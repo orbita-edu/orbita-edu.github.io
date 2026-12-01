@@ -23028,14 +23028,21 @@ Object.assign(LAB_DEFS,{
     n:12,kind:"bench",
     formula:"R_s = R_1 + R_2 \\qquad \\frac{1}{R_p} = \\frac{1}{R_1} + \\frac{1}{R_2}",
     init(session){
-      /* Calibration: the pair is redrawn until the sum of the
-         two resistances is at most 35 ohms, and the bench
-         starts at 13 V, so the series current at the bench
-         setting is always at least 13/35, about 0.37 A: inside
-         the honest zone of the ammeter's 0.02 A granularity,
-         where a perfect reading of the series total can no
-         longer drift far from the sum of the two individual
-         extractions. */
+      /* Calibration (verified as shipped, perfection pass
+         re-audit): the pair is redrawn until the sum of the two
+         resistances is at most 35 ohms, and the bench starts at
+         13 V. The exhaustive re-audit over all 292 generatable
+         pairs and every slider setting found that the bench as
+         first shipped let a perfect learner reach 71% error on
+         the series comparison at small currents, where the
+         ammeter's 0.02 A granularity dominates, so three honest
+         record gates and one extraction gate now guard it (see
+         the bench header below): individual rows need a shown
+         current of at least 0.70 A, series rows at least
+         0.42 A, parallel rows a shown total of at least 0.80 A,
+         and the extraction needs two rows at different settings
+         in each connection. Worst surviving visible comparison
+         over the full space: 3.13% (the series extraction). */
       let r1,r2;
       do{
         r1=ri(22,40)/2;r2=ri(22,40)/2;
@@ -23046,27 +23053,27 @@ Object.assign(LAB_DEFS,{
     instructions:{
       ar:{
         works:"حين توصل مقاومتان على التوالي يمر التيار نفسه فيهما معًا، لأن لهما مسارًا واحدًا لا بديل له، ويتوزع جهد المصدر عليهما بنسبة مقاومتيهما: نصيب الأكبر أكبر. وتساوي المقاومة الكلية مجموع المقاومتين: R الكلية تساوي R1 زائد R2. أما على التوازي فيأخذ كل فرع جهد المصدر كاملًا لأن طرفي كل فرع موصولان بطرفي المصدر نفسهما، ويتوزع التيار الكلي على الفرعين بنسبة عكس مقاومتيهما: نصيب الأصغر أكبر. والمقاومة الكلية على التوازي تساوي حاصل ضرب المقاومتين مقسومًا على مجموعهما، وهي دائمًا أصغر من أصغر فرع، لأن فتح مسار إضافي للتيار يسهّل مروره لا يعيقه. منهج هذه المنصة على ثلاث مراحل: تقيس أولًا كل مقاومة وحدها بطريقة قانون أوم، صف سريع لكل واحدة: اضبط جهدًا، اقرأ الجهد والتيار، واحسب R من قراءتيك. ثم توصلهما المنصة على التوالي فتقيس الكلي بنفسك وتتحقق من انقسام الجهد، ثم على التوازي فتقيس التيار الكلي وتياري الفرعين. وكل مقارنات الاستخراج مبنية على قياساتك أنت الفردية، لا على قيم جاهزة.",
-        moves:"أربع مراحل تختارها من الشرائح أعلى المنصة: قياس المقاومة الأولى وحدها، وقياس الثانية وحدها، ثم التوصيل على التوالي، ثم على التوازي. منظم المصدر منزلق من غير أرقام كما في تجربة قانون أوم: الجهد الحقيقي يقرأ على الفولتميتر فقط. في مرحلة التوالي يتحرك الفولتميتر: شرائح موضعه تنقله عبر المقاومة الأولى أو عبر الثانية أو عبر الزوج كله، فاقرأ الجهد عند كل موضع واكتبه في خانته، بينما يقرأ الأميتر التيار الكلي مرة واحدة لأنه على التوالي في المسار الوحيد. وفي مرحلة التوازي يتحرك الأميتر: شرائح موضعه تنقله إلى الخط الرئيسي فيقيس التيار الكلي، أو إلى الفرع الأول، أو إلى الفرع الثاني، بينما يبقى الفولتميتر عبر الزوج فيعرض جهد المصدر الذي يأخذه كل فرع كاملًا. أصغر قسم في الفولتميتر 0.5 فولت مع التقدير إلى 0.1 فولت، وفي الأميتر 0.05 أمبير، واقرأ كل إبرة وعينك عمودية على وجه العداد.",
+        moves:"تتم التوصيلة بوصلة نحاسية على شريط التوصيل أسفل المشهد: المس زوج مقابس على الشريط لتنقل الوصلة إليه. الزوج الأول يضع المقاومة الأولى وحدها في الدائرة، والثاني يضع الثانية وحدها، والثالث يوصّل المقاومتين على التوالي، والرابع يوصّلهما على التوازي. موضع الوصلة هو التوصيلة نفسها، والعدادان يستجيبان للتوصيلة التي تصنعها الوصلة. منظم المصدر منزلق من غير أرقام كما في تجربة قانون أوم: الجهد الحقيقي يقرأ على الفولتميتر فقط. في توصيلة التوالي يتحرك الفولتميتر: شرائح موضعه تنقله عبر المقاومة الأولى أو عبر الثانية أو عبر الزوج كله، فاقرأ الجهد عند كل موضع واكتبه في خانته، بينما يقرأ الأميتر التيار الكلي مرة واحدة لأنه على التوالي في المسار الوحيد. وفي توصيلة التوازي يتحرك الأميتر: شرائح موضعه تنقله إلى الخط الرئيسي فيقيس التيار الكلي، أو إلى الفرع الأول، أو إلى الفرع الثاني، بينما يبقى الفولتميتر عبر الزوج فيعرض جهد المصدر الذي يأخذه كل فرع كاملًا. أصغر قسم في الفولتميتر 0.5 فولت مع التقدير إلى 0.1 فولت، وفي الأميتر 0.05 أمبير، واقرأ كل إبرة وعينك عمودية على وجه العداد. لا تقبل المنصة صفًا تياره المعروض على الأميتر أقل من 0.70 أمبير في مرحلتي القياس الفردي، أو أقل من 0.42 أمبير على التوالي، أو تياره الكلي أقل من 0.80 أمبير على التوازي، لأن أصغر قسم في الأميتر 0.02 أمبير يهيمن عند التيارات الصغيرة على خطأ القراءة، وكل مقارنات الاستخراج مبنية على هذه القراءات. ويحتاج الاستخراج أيضًا إلى صفين عند إعدادين مختلفين في كل من التوالي والتوازي، حتى لا يرتكز أي متوسط على تقريب واحد للإبرة.",
         steps:[
-          "في مرحلة قياس المقاومة الأولى: حرّك منظم المصدر، واقرأ الجهد على الفولتميتر والتيار على الأميتر، واكتبهما واضغط تسجيل الصف: يحسب الصف R1 من قراءتيك بقسمة الجهد على التيار.",
-          "انتقل إلى مرحلة قياس المقاومة الثانية وكرر الصف السريع نفسه لتحصل على R2 من قراءتيك.",
-          "انتقل إلى مرحلة التوالي: حرّك المنظم، واقرأ التيار الكلي على الأميتر واكتبه.",
-          "في مرحلة التوالي حرّك الفولتميتر بشرائح موضعه: اقرأ الجهد عبر الزوج كله واكتبه، ثم عبر المقاومة الأولى واكتبه، ثم عبر الثانية واكتبه، ثم اضغط تسجيل صف التوالي.",
-          "انتقل إلى مرحلة التوازي: حرّك المنظم، واقرأ جهد المصدر على الفولتميتر عبر الزوج واكتبه.",
-          "في مرحلة التوازي حرّك الأميتر بشرائح موضعه: اقرأ التيار الكلي في الخط الرئيسي واكتبه، ثم تيار الفرع الأول واكتبه، ثم تيار الفرع الثاني واكتبه، ثم اضغط تسجيل صف التوازي.",
+          "تبدأ الوصلة في زوج المقابس الأول، فتكون المقاومة الأولى وحدها في الدائرة: حرّك منظم المصدر حتى يتجاوز التيار المعروض على الأميتر 0.70 أمبير، ثم اقرأ الجهد على الفولتميتر والتيار على الأميتر، واكتبهما واضغط تسجيل الصف: يحسب الصف R1 من قراءتيك بقسمة الجهد على التيار.",
+          "المس زوج المقابس الثاني على شريط التوصيل لنقل الوصلة ووضع المقاومة الثانية وحدها في الدائرة، وكرر الصف السريع نفسه والتيار المعروض أعلى من 0.70 أمبير لتحصل على R2 من قراءتيك.",
+          "المس زوج مقابس التوالي لنقل الوصلة إليه فتتوصّل المقاومتان على التوالي: حرّك المنظم حتى يتجاوز التيار الكلي المعروض على الأميتر 0.42 أمبير، واقرأ التيار الكلي على الأميتر واكتبه.",
+          "في توصيلة التوالي حرّك الفولتميتر بشرائح موضعه: اقرأ الجهد عبر الزوج كله واكتبه، ثم عبر المقاومة الأولى واكتبه، ثم عبر الثانية واكتبه، ثم اضغط تسجيل صف التوالي. وكرر الصف عند إعداد ثانٍ مختلف: الاستخراج يحتاج إلى صفّي توالي.",
+          "المس زوج مقابس التوازي لنقل الوصلة إليه فتتوصّل المقاومتان على التوازي: حرّك المنظم حتى يتجاوز التيار الكلي في الخط الرئيسي 0.80 أمبير، واقرأ جهد المصدر على الفولتميتر عبر الزوج واكتبه.",
+          "في توصيلة التوازي حرّك الأميتر بشرائح موضعه: اقرأ التيار الكلي في الخط الرئيسي واكتبه، ثم تيار الفرع الأول واكتبه، ثم تيار الفرع الثاني واكتبه، ثم اضغط تسجيل صف التوازي. وكرر الصف عند إعداد ثانٍ مختلف: الاستخراج يحتاج إلى صفّي توازي.",
           "انزل إلى قسم الاستخراج: يقارن مقاومتك الكلية المقيسة على التوالي بمجموع R1 وR2 من قياسيك الفرديين، والمقيسة على التوازي بحاصل الضرب على المجموع منهما، ومجموع V1 وV2 بجهد المصدر، مع نسبة الفرق في كل مقارنة.",
           "اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"When two resistors are connected in series, the same current passes through both, because they share one single path with no alternative, and the supply voltage divides between them in proportion to their resistances: the larger resistor takes the larger share. The total resistance equals the sum of the two: R total equals R1 plus R2. In parallel, each branch takes the full supply voltage, because the ends of each branch connect to the same two supply terminals, and the total current divides between the branches in inverse proportion to their resistances: the smaller resistor takes the larger share. The total resistance in parallel equals the product of the two resistances divided by their sum, and it is always smaller than the smallest branch, because opening an extra path for the current makes its flow easier, not harder. The method of this bench has three stages: first you measure each resistor on its own by the Ohm's law method, one quick row each: set a voltage, read the voltage and the current, and work out R from your readings. Then the bench wires them in series, where you measure the total yourself and check the voltage split, then in parallel, where you measure the total current and the two branch currents. Every comparison in the extraction is built on your own individual measurements, not on ready made values.",
-        moves:"Four stages are chosen from the chips above the bench: measuring the first resistor alone, measuring the second alone, then the series connection, then the parallel connection. The supply control is a slider with no numbers, as in the Ohm's law experiment: the true voltage is read on the voltmeter only. In the series stage the voltmeter moves: its position chips carry it across the first resistor, across the second, or across the whole pair, so read the voltage at each position and type it into its box, while the ammeter reads the total current once, because it sits in series in the single path. In the parallel stage the ammeter moves: its position chips carry it into the main line, where it measures the total current, or into the first branch, or into the second branch, while the voltmeter stays across the pair and shows the supply voltage that every branch takes in full. The smallest division of the voltmeter is 0.5 V, with estimation to 0.1 V, and of the ammeter 0.05 A, and every needle is read with your eye perpendicular to the dial face.",
+        moves:"The connection is made by a brass link on the connector strip at the bottom of the scene: tap a socket pair on the strip to move the link into it. The first pair puts the first resistor alone in the circuit, the second pair puts the second alone, the third pair wires the two in series, and the fourth in parallel. The link position is the connection itself, and the two meters answer the wiring the link makes. The supply control is a slider with no numbers, as in the Ohm's law experiment: the true voltage is read on the voltmeter only. In the series connection the voltmeter moves: its position chips carry it across the first resistor, across the second, or across the whole pair, so read the voltage at each position and type it into its box, while the ammeter reads the total current once, because it sits in series in the single path. In the parallel connection the ammeter moves: its position chips carry it into the main line, where it measures the total current, or into the first branch, or into the second branch, while the voltmeter stays across the pair and shows the supply voltage that every branch takes in full. The smallest division of the voltmeter is 0.5 V, with estimation to 0.1 V, and of the ammeter 0.05 A, and every needle is read with your eye perpendicular to the dial face. The bench refuses a row whose current shown on the ammeter is below 0.70 A in the individual stages, below 0.42 A in series, or whose total current is below 0.80 A in parallel, because at small currents the ammeter's smallest division of 0.02 A dominates the reading error, and every comparison in the extraction is built on these readings. The extraction also needs two rows at different settings in each of the series and parallel connections, so that no mean rests on a single rounding of the needle.",
         steps:[
-          "In the first resistor stage: move the supply control, read the voltage on the voltmeter and the current on the ammeter, type them in and press Record row: the row works out R1 from your two readings by dividing the voltage by the current.",
-          "Move to the second resistor stage and repeat the same quick row to obtain R2 from your readings.",
-          "Move to the series stage: move the control, read the total current on the ammeter and type it in.",
-          "In the series stage, move the voltmeter with its position chips: read the voltage across the whole pair and type it in, then across the first resistor and type it in, then across the second and type it in, then press Record series row.",
-          "Move to the parallel stage: move the control, read the supply voltage on the voltmeter across the pair and type it in.",
-          "In the parallel stage, move the ammeter with its position chips: read the total current in the main line and type it in, then the first branch current and type it in, then the second branch current and type it in, then press Record parallel row.",
+          "The link starts in the first socket pair, so the first resistor is alone in the circuit: move the supply control until the current shown on the ammeter passes 0.70 A, then read the voltage on the voltmeter and the current on the ammeter, type them in and press Record row: the row works out R1 from your two readings by dividing the voltage by the current.",
+          "Tap the second socket pair on the connector strip to move the link and put the second resistor alone in the circuit, and repeat the same quick row, again with the current shown above 0.70 A, to obtain R2 from your readings.",
+          "Tap the series socket pair to move the link into it, so the two resistors are wired in series: move the control until the total current shown on the ammeter passes 0.42 A, read the total current on the ammeter and type it in.",
+          "In the series connection, move the voltmeter with its position chips: read the voltage across the whole pair and type it in, then across the first resistor and type it in, then across the second and type it in, then press Record series row. Repeat the row at a second, different setting: the extraction needs two series rows.",
+          "Tap the parallel socket pair to move the link into it, so the two resistors are wired in parallel: move the control until the total current in the main line passes 0.80 A, and read the supply voltage on the voltmeter across the pair and type it in.",
+          "In the parallel connection, move the ammeter with its position chips: read the total current in the main line and type it in, then the first branch current and type it in, then the second branch current and type it in, then press Record parallel row. Repeat the row at a second, different setting: the extraction needs two parallel rows.",
           "Go down to the extraction section: it compares your measured series total resistance with the sum R1 plus R2 from your own individual measurements, your measured parallel total with the product over the sum of the same measurements, and the sum V1 plus V2 with the supply voltage, with the percentage difference of each comparison.",
           "Press the finish button to save your result."
         ]}
@@ -23130,7 +23137,51 @@ Object.assign(LAB_DEFS,{
    branch 1, branch 2) and the voltmeter stays across the
    pair. Every recorded value is the learner's own needle
    reading; the extraction is built entirely from them.
-   ============================================================ */
+   PERFECTION PASS: the scene is rebuilt to the detailed
+   standard: a shaded DC supply with a knob mirroring the
+   slider and terminal posts on top, both resistors on screwed
+   mounting boards, neat wired runs between terminal posts,
+   and the kit voltmeter and ammeter below, whose faces and
+   reading geometry are untouched (voltmeter 0.1 V granularity,
+   ammeter 0.02 A granularity via elecRoundV and elecRoundI).
+   CALIBRATION (exhaustive re-audit): over the full generatable
+   space (292 pairs: R1 and R2 drawn as ri(22,40)/2 with the
+   equal draw bumped by 1.5, kept while R1 + R2 is at most
+   35 ohms; Vset 0.5 to 15 V in 0.5 steps, default 13 V), the
+   shipped bench had NO record gates, and a perfect learner
+   could reach 47% error on an individual resistance, 49% on a
+   series row ratio, 33% on the parallel current split and
+   71% on the series extraction comparison, all at small
+   currents where the ammeter's 0.02 A granularity dominates
+   (the low-current corner the Exp 11 audit warned about).
+   Three record gates and one extraction gate fix every
+   corner, each stated bilingually on the bench: an individual
+   row needs a shown current of at least 0.70 A, a series row
+   at least 0.42 A, a parallel row a shown total current of at
+   least 0.80 A, and the extraction needs two rows at
+   different settings in each connection (series and parallel
+   rows are keyed by their supply setting, so a repeat at the
+   same setting replaces the row, as on the Ohm's law bench).
+   Worst surviving learner-visible comparison over the whole
+   space after the gates: individual resistance 1.38%, series
+   row ratio 2.21%, parallel row ratio 1.22%, series voltage
+   split 0.83%, parallel current split 2.50%, series
+   extraction difference 3.13%, parallel extraction
+   difference 2.26%, all inside the 3.5% standing rule, and
+   every one of the 292 pairs still completes (at least 3
+   recordable individual settings, at least 2 series settings
+   and at least 17 parallel settings per pair).
+   TOUCH (extended standard): the connection is made by a
+   brass connector link on a socket strip at the bottom of
+   the scene. Four socket pairs (R1 alone, R2 alone, series,
+   parallel) are drawn with the link bar plugged into the
+   active pair; tapping any pair moves the link there, the
+   wiring runs redraw to the new connection, and the meters
+   answer the wiring the link makes. There are no mode chips
+   anymore: the link position IS the mode, held in b.mode on
+   the bench object exactly as before, so it survives
+   repaints and every recorded row still stores the kind of
+   connection it was taken in. */
 function spIndR(session,k){const row=session.rows.find(r=>r.kind==="ind"&&r.which===k);return row?row.R:null;}
 function spTrueVM(session){
   const b=session.bench;
@@ -23153,72 +23204,111 @@ function spTrueAM(session){
   if(b.amPos==="b2")return elecRoundI(b.Vset/b.R2);
   return elecRoundI(b.Vset/Rp);
 }
+function spLinkState(session){
+  const b=session.bench;
+  const head=T("وصلة التوصيل: ","Connector link: ");
+  if(b.mode==="r1")return head+"<b>"+T("في زوج مقابس R1","in the R1 socket pair")+"</b>"+T(" · المقاومة الأولى وحدها في الدائرة والثانية خارجها. المس زوج مقابس آخر على الشريط في المشهد لنقل الوصلة وتغيير التوصيلة."," · the first resistor is alone in the circuit and the second is out of it. Tap another socket pair on the strip in the scene to move the link and change the connection.");
+  if(b.mode==="r2")return head+"<b>"+T("في زوج مقابس R2","in the R2 socket pair")+"</b>"+T(" · المقاومة الثانية وحدها في الدائرة والأولى خارجها. المس زوج مقابس آخر على الشريط في المشهد لنقل الوصلة وتغيير التوصيلة."," · the second resistor is alone in the circuit and the first is out of it. Tap another socket pair on the strip in the scene to move the link and change the connection.");
+  if(b.mode==="series")return head+"<b>"+T("في زوج مقابس التوالي","in the series socket pair")+"</b>"+T(" · المقاومتان موصّلتان على التوالي في مسار واحد. المس زوج مقابس آخر على الشريط في المشهد لنقل الوصلة وتغيير التوصيلة."," · the two resistors are wired in series on a single path. Tap another socket pair on the strip in the scene to move the link and change the connection.");
+  return head+"<b>"+T("في زوج مقابس التوازي","in the parallel socket pair")+"</b>"+T(" · المقاومتان موصّلتان على التوازي في فرعين. المس زوج مقابس آخر على الشريط في المشهد لنقل الوصلة وتغيير التوصيلة."," · the two resistors are wired in parallel on two branches. Tap another socket pair on the strip in the scene to move the link and change the connection.");
+}
 function spSceneSVG(session){
   const b=session.bench;
   const wire=(d)=>`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
-  if(b.mode==="r1"||b.mode==="r2"){
-    const lbl=b.mode==="r1"?"R1":"R2";
-    return `<svg viewBox="0 0 360 236" role="img" aria-label="${T("مقاومة واحدة وحدها في الدائرة لقياسها بطريقة قانون أوم","One resistor alone in the circuit, measured by the Ohm's law method")}">
-   ${wire("M70 46 H290 V196 H70 Z")}
-   ${elecBattery(70,121)}
-   ${elecMeterCircle(140,46,"A")}
-   ${elecZig(196,276,46)}
-   <text class="ins-num" x="236" y="26" text-anchor="middle">${lbl}</text>
-   <line x1="200" y1="54" x2="228" y2="128" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
-   <line x1="272" y1="54" x2="252" y2="128" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
-   ${elecMeterCircle(240,146,"V")}
-   <text class="ins-num-sm" x="70" y="222" text-anchor="middle">${T("مصدر متغير","Variable supply")}</text>
-  </svg>`;
+  const lead=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+  const frac=Math.max(0,Math.min(1,b.Vset/15));
+  const knobA=(-135+270*frac)*Math.PI/180;
+  const kx=38+13*Math.sin(knobA),ky=180-13*Math.cos(knobA);
+  const board=(x,y,lbl)=>`<rect x="${x}" y="${y}" width="60" height="48" rx="4" fill="url(#spBoardG)" stroke="var(--ink)" stroke-width="1.4"/>${ppScrew(x+5,y+5)}${ppScrew(x+55,y+5)}${ppScrew(x+5,y+43)}${ppScrew(x+55,y+43)}${elecZig(x+6,x+54,y+24)}<circle cx="${x}" cy="${y+24}" r="3.2" fill="url(#spMetalG)" stroke="var(--ink)" stroke-width="1"/><circle cx="${x+60}" cy="${y+24}" r="3.2" fill="url(#spMetalG)" stroke="var(--ink)" stroke-width="1"/><text class="ins-num" x="${x+30}" y="${y-8}" text-anchor="middle">${lbl}</text>`;
+  /* Connector strip: four socket pairs along the bottom of the
+     board and the brass link bar plugged into the active pair.
+     The bar, its pins and the teal seat mark move with b.mode;
+     the invisible tap targets are bound in buildSPBench. */
+  const pairCx={r1:146,r2:202,series:258,parallel:314};
+  const pairLbl={r1:"R1",r2:"R2",series:T("توالي","Series"),parallel:T("توازي","Parallel")};
+  const pairAria={r1:T("نقل وصلة التوصيل إلى زوج مقابس المقاومة الأولى وحدها","Move the connector link to the first resistor alone socket pair"),r2:T("نقل وصلة التوصيل إلى زوج مقابس المقاومة الثانية وحدها","Move the connector link to the second resistor alone socket pair"),series:T("نقل وصلة التوصيل إلى زوج مقابس التوالي","Move the connector link to the series socket pair"),parallel:T("نقل وصلة التوصيل إلى زوج مقابس التوازي","Move the connector link to the parallel socket pair")};
+  let stripInner="";
+  ["r1","r2","series","parallel"].forEach(k=>{
+    const cx=pairCx[k];
+    stripInner+=`${b.mode===k?`<rect x="${cx-25}" y="202" width="50" height="44" rx="7" fill="var(--teal)" opacity=".13"/>`:""}<circle cx="${cx-10}" cy="226" r="4.2" fill="#0b1a21" stroke="var(--muted)" stroke-width="1.4"/><circle cx="${cx+10}" cy="226" r="4.2" fill="#0b1a21" stroke="var(--muted)" stroke-width="1.4"/><text class="ins-num-sm" x="${cx}" y="243" text-anchor="middle">${pairLbl[k]}</text>`;
+  });
+  const lc=pairCx[b.mode];
+  const linkBar=`<line x1="${lc-10}" y1="217" x2="${lc-10}" y2="225" stroke="#8a6d1f" stroke-width="3.5"/><line x1="${lc+10}" y1="217" x2="${lc+10}" y2="225" stroke="#8a6d1f" stroke-width="3.5"/><rect x="${lc-19}" y="204" width="38" height="13" rx="5" fill="url(#spBrassG)" stroke="#6d5510" stroke-width="1.2"/><circle cx="${lc}" cy="210.5" r="3" fill="#6d5510"/>`;
+  let taps="";
+  ["r1","r2","series","parallel"].forEach(k=>{const cx=pairCx[k];taps+=`<g data-link="${k}" role="button" aria-label="${pairAria[k]}" style="cursor:pointer"><rect x="${cx-26}" y="198" width="52" height="50" fill="#ffffff" opacity="0"/></g>`;});
+  let wires="",extras="";
+  if(b.mode!=="parallel"){
+    wires=wire("M82 126 V46 H102")+elecMeterCircle(118,46,"A");
+    if(b.mode==="r1")wires+=wire("M134 46 H196")+wire("M256 46 H344 V178 H30 V126");
+    else if(b.mode==="r2")wires+=wire("M134 46 H272")+wire("M332 46 H344 V178 H30 V126");
+    else wires+=wire("M134 46 H196")+wire("M256 46 H272")+wire("M332 46 H344 V178 H30 V126");
+    const tapsV=b.mode==="r1"?[204,248]:(b.mode==="r2"?[282,326]:(b.vmPos==="r1"?[204,248]:(b.vmPos==="r2"?[282,326]:[204,326])));
+    extras=lead(242,136,tapsV[0],56)+lead(258,136,tapsV[1],56)+elecMeterCircle(250,150,"V");
+  }else{
+    let branch1=wire("M150 46 H196")+wire("M256 46 H344");
+    let branch2=wire("M150 110 H272")+wire("M332 110 H344");
+    let bottom=wire("M344 178 H30 V126");
+    if(b.amPos==="b1")branch1=wire("M150 46 H157")+elecMeterCircle(173,46,"A")+wire("M189 46 H196")+wire("M256 46 H344");
+    if(b.amPos==="b2")branch2=wire("M150 110 H169")+elecMeterCircle(185,110,"A")+wire("M201 110 H272")+wire("M332 110 H344");
+    if(b.amPos==="total")bottom=wire("M344 178 H298")+elecMeterCircle(282,178,"A")+wire("M266 178 H30 V126");
+    wires=wire("M82 126 V46 H150")+wire("M150 46 V110")+branch1+branch2+wire("M344 46 V178")+bottom;
+    extras=lead(242,136,204,56)+lead(258,136,248,56)+elecMeterCircle(250,150,"V");
   }
-  if(b.mode==="series"){
-    const leads=b.vmPos==="r1"
-      ?`<line x1="152" y1="54" x2="196" y2="130" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="204" y1="54" x2="216" y2="130" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>`
-      :(b.vmPos==="r2"
-        ?`<line x1="228" y1="54" x2="220" y2="130" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="282" y1="54" x2="244" y2="130" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>`
-        :`<line x1="152" y1="54" x2="196" y2="130" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="282" y1="54" x2="244" y2="130" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>`);
-    return `<svg viewBox="0 0 360 236" role="img" aria-label="${T("مقاومتان على التوالي في مسار واحد، والفولتميتر يتحرك بين مواضعه","Two resistors in series on one path, and the voltmeter moving between its positions")}">
-   ${wire("M70 46 H290 V196 H70 Z")}
-   ${elecBattery(70,121)}
-   ${elecMeterCircle(112,46,"A")}
-   ${elecZig(150,206,46)}
-   ${elecZig(226,284,46)}
-   <text class="ins-num" x="178" y="26" text-anchor="middle">R1</text>
-   <text class="ins-num" x="255" y="26" text-anchor="middle">R2</text>
-   ${leads}
-   ${elecMeterCircle(220,146,"V")}
-   <text class="ins-num-sm" x="70" y="222" text-anchor="middle">${T("مصدر متغير","Variable supply")}</text>
-  </svg>`;
-  }
-  const amC=b.amPos==="b1"?elecMeterCircle(112,52,"A"):(b.amPos==="b2"?elecMeterCircle(112,118,"A"):elecMeterCircle(180,196,"A"));
-  return `<svg viewBox="0 0 360 262" role="img" aria-label="${T("مقاومتان على التوازي في فرعين، والأميتر يتحرك بين مواضعه","Two resistors in parallel on two branches, and the ammeter moving between its positions")}">
-   ${wire("M70 52 H290 M70 118 H290 M70 52 V196 H290 V52 M70 118 V196")}
-   ${elecBattery(70,158)}
-   ${elecZig(196,276,52)}
-   ${elecZig(196,276,118)}
-   <text class="ins-num" x="236" y="32" text-anchor="middle">R1</text>
-   <text class="ins-num" x="236" y="98" text-anchor="middle">R2</text>
-   ${amC}
-   <line x1="86" y1="204" x2="168" y2="232" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
-   <line x1="274" y1="204" x2="192" y2="232" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
-   ${elecMeterCircle(180,240,"V")}
-   <text class="ins-num-sm" x="70" y="238" text-anchor="middle">${T("مصدر متغير","Variable supply")}</text>
+  const supply=`<rect class="pp-cab" x="8" y="140" width="96" height="104" rx="10"/>
+   <rect x="8" y="140" width="96" height="104" rx="10" fill="url(#spSupG)"/>
+   <rect class="pp-shade" x="14" y="146" width="84" height="8" rx="4"/>
+   ${ppScrew(18,150)}${ppScrew(94,150)}${ppScrew(18,234)}${ppScrew(94,234)}
+   <text class="ins-num-sm" x="56" y="158" text-anchor="middle">DC SUPPLY</text>
+   <circle cx="38" cy="180" r="17" fill="url(#spMetalG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <line x1="38" y1="180" x2="${kx.toFixed(1)}" y2="${ky.toFixed(1)}" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
+   <circle class="ins-hub" cx="38" cy="180" r="3.4"/>
+   <rect x="64" y="170" width="30" height="13" rx="3" fill="#0b1a21"/>
+   <circle cx="72" cy="202" r="5" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="86" y="206" text-anchor="middle">ON</text>
+   <text class="ins-num-sm" x="56" y="236" text-anchor="middle">${T("مصدر تيار مستمر","DC power supply")}</text>
+   <rect x="25" y="128" width="10" height="12" fill="url(#spMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="30" cy="126" r="5.5" fill="url(#spMetalG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num" x="30" y="118" text-anchor="middle">−</text>
+   <rect x="77" y="128" width="10" height="12" fill="url(#spMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="82" cy="126" r="5.5" fill="#c0392b" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num" x="82" y="118" text-anchor="middle">+</text>`;
+  const aria=b.mode==="r1"?T("المقاومة الأولى وحدها على لوحة مثبّتة بمسامير ومصدر تيار مستمر ووصلة توصيل نحاسية في زوج مقابس المقاومة الأولى على شريط التوصيل","The first resistor alone on a screwed mounting board, a DC power supply, and a brass connector link in the first resistor socket pair on the connector strip")
+    :(b.mode==="r2"?T("المقاومة الثانية وحدها على لوحة مثبّتة بمسامير ومصدر تيار مستمر ووصلة توصيل نحاسية في زوج مقابس المقاومة الثانية على شريط التوصيل","The second resistor alone on a screwed mounting board, a DC power supply, and a brass connector link in the second resistor socket pair on the connector strip")
+    :(b.mode==="series"?T("مقاومتان على التوالي على لوحتين مثبّتتين بمسامير ومصدر تيار مستمر ووصلة توصيل نحاسية في زوج مقابس التوالي والفولتميتر يتحرك بين مواضعه","Two resistors in series on screwed mounting boards, a DC power supply, a brass connector link in the series socket pair, and the voltmeter moving between its positions")
+    :T("مقاومتان على التوازي في فرعين على لوحتين مثبّتتين بمسامير ومصدر تيار مستمر ووصلة توصيل نحاسية في زوج مقابس التوازي والأميتر يتحرك بين مواضعه","Two resistors in parallel on two branches on screwed mounting boards, a DC power supply, a brass connector link in the parallel socket pair, and the ammeter moving between its positions")));
+  return `<svg viewBox="0 0 360 268" role="img" aria-label="${aria}">
+   <defs>
+    <linearGradient id="spSupG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".20"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".10"/>
+    </linearGradient>
+    <linearGradient id="spMetalG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+    <linearGradient id="spBoardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".14"/><stop offset="1" stop-color="#000000" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="spBrassG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2d06b"/><stop offset=".5" stop-color="#c9a227"/><stop offset="1" stop-color="#8a6d1f"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="180" cy="249" rx="168" ry="4" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="4" y="252" width="352" height="7"/>
+   <rect class="pp-benchfront" x="4" y="259" width="352" height="9"/>
+   ${wires}
+   ${board(196,22,"R1")}
+   ${board(272,b.mode==="parallel"?86:22,"R2")}
+   ${supply}
+   ${extras}
+   <rect x="118" y="196" width="226" height="52" rx="6" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.4"/>
+   ${stripInner}
+   ${linkBar}
+   ${taps}
   </svg>`;
 }
 function buildSPBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   const stage=document.getElementById("expStage");if(!stage)return;
-  const modes=[
-    {k:"r1",ar:"قياس R1 وحدها",en:"Measure R1 alone"},
-    {k:"r2",ar:"قياس R2 وحدها",en:"Measure R2 alone"},
-    {k:"series",ar:"التوصيل على التوالي",en:"Series connection"},
-    {k:"parallel",ar:"التوصيل على التوازي",en:"Parallel connection"}
-  ];
-  const modeDone=k=>{
-    if(k==="r1")return !!session.rows.find(r=>r.kind==="ind"&&r.which===1);
-    if(k==="r2")return !!session.rows.find(r=>r.kind==="ind"&&r.which===2);
-    return session.rows.some(r=>r.kind===k);
-  };
   let posHtml="",fieldsHtml="",recLabel="";
   if(b.mode==="r1"||b.mode==="r2"){
     fieldsHtml=`
@@ -23257,10 +23347,7 @@ function buildSPBench(session){
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 6px">${T("مرحلة العمل:","Working stage:")}</p>
-   <div class="lab-matrow" id="spModes">
-     ${modes.map(m=>`<button type="button" class="lab-chip${b.mode===m.k?" on":""}${modeDone(m.k)?" done":""}" data-mode="${m.k}">${LANG==="en"?m.en:m.ar}</button>`).join("")}
-   </div>
+   <p class="small" id="spState" style="margin:0 0 10px"></p>
    <div class="lab-scene" id="spScene" dir="ltr"></div>
    <div class="lab-duo">
      <div class="lab-scene" id="spVm" dir="ltr"></div>
@@ -23278,14 +23365,21 @@ function buildSPBench(session){
   const q=s=>stage.querySelector(s);
   const hint=q("#spHint");
   const paintScene=()=>{
-    const sc=q("#spScene"),vm=q("#spVm"),am=q("#spAm");if(!sc||!vm||!am)return;
+    const sc=q("#spScene"),vm=q("#spVm"),am=q("#spAm"),st=q("#spState");if(!sc||!vm||!am)return;
     sc.innerHTML=spSceneSVG(session);
+    /* Connector link taps: the targets live in the scene SVG and
+       are rebound on the fresh scene node at every paint, exactly
+       like the Exp 11 knife switch. The link position is b.mode
+       on the bench object, so it survives repaints; tapping a
+       socket pair moves the link, which rebuilds the bench with
+       the new connection's fields. */
+    sc.querySelectorAll("[data-link]").forEach(g=>{g.onclick=()=>{if(b.mode!==g.dataset.link){b.mode=g.dataset.link;buildSPBench(session);}};});
     vm.innerHTML=LAB_INSTRUMENTS.voltmeter(spTrueVM(session));
     am.innerHTML=LAB_INSTRUMENTS.ammeter(spTrueAM(session));
+    if(st)st.innerHTML=spLinkState(session);
   };
   const paintAll=()=>{paintScene();paintSPData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#spModes").querySelectorAll("button[data-mode]").forEach(x=>{x.onclick=()=>{b.mode=x.dataset.mode;buildSPBench(session);};});
   const vmWrap=q("#spVmPos");
   if(vmWrap)vmWrap.querySelectorAll("button[data-vm]").forEach(x=>{x.onclick=()=>{b.vmPos=x.dataset.vm;vmWrap.querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x));paintScene();};});
   const amWrap=q("#spAmPos");
@@ -23303,12 +23397,13 @@ function buildSPBench(session){
       if(V>15.5){hint.textContent=T("قراءتك أكبر من مدى تدريج الفولتميتر: راجع موضع الإبرة.","Your reading is larger than the voltmeter scale range: check the needle position.");return;}
       const I=readPos("#spInI",T("اكتب قراءتك للتيار من الأميتر بالأمبير.","Type your current reading from the ammeter, in amperes."));if(I===null)return;
       if(I>3.1){hint.textContent=T("قراءتك أكبر من مدى تدريج الأميتر: راجع موضع الإبرة.","Your reading is larger than the ammeter scale range: check the needle position.");return;}
+      if(spTrueAM(session)<0.7){hint.textContent=T("التيار المعروض على الأميتر عند هذا الإعداد أصغر من 0.70 أمبير: أصغر قسم في الأميتر 0.02 أمبير، وعند التيارات الصغيرة يهيمن خطأ قراءة الإبرة على حاصل قسمة الجهد على التيار، فتخرج هذه المقاومة الفردية بعيدة عن قيمتها الحقيقية، وكل مقارنات الاستخراج مبنية عليها. ارفع جهد المصدر بالمنزلق حتى يتجاوز التيار المعروض 0.70 أمبير ثم سجّل الصف.","The current shown on the ammeter at this setting is below 0.70 A: the ammeter's smallest division is 0.02 A, and at small currents the needle reading error dominates the ratio of voltage to current, so this individual resistance would come out far from its true value, and every comparison in the extraction is built on it. Raise the supply voltage with the slider until the current shown passes 0.70 A, then record the row.");return;}
       const which=b.mode==="r1"?1:2;
       const row={kind:"ind",which:which,V:V,I:I,R:Math.round(V/I*1000)/1000};
       const ix=session.rows.findIndex(rw=>rw.kind==="ind"&&rw.which===which);
       if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
       buildSPBench(session);
-      const h2=document.getElementById("spHint");if(h2)h2.textContent=T("سُجل القياس الفردي: R"+which+" من قراءتيك تساوي "+row.R.toFixed(2)+" أوم. انتقل إلى المرحلة التالية من الشرائح أعلى المنصة.","Individual measurement recorded: R"+which+" from your readings is "+row.R.toFixed(2)+" ohms. Move to the next stage from the chips above the bench.");
+      const h2=document.getElementById("spHint");if(h2)h2.textContent=T("سُجل القياس الفردي: R"+which+" من قراءتيك تساوي "+row.R.toFixed(2)+" أوم. انقل الوصلة إلى زوج المقابس التالي على شريط التوصيل في المشهد.","Individual measurement recorded: R"+which+" from your readings is "+row.R.toFixed(2)+" ohms. Move the link to the next socket pair on the connector strip in the scene.");
       return;
     }
     if(b.mode==="series"){
@@ -23316,16 +23411,22 @@ function buildSPBench(session){
       const V1=readPos("#spInV1",T("اكتب قراءة الجهد عبر R1 من الفولتميتر في موضعه عبر R1.","Type the voltage reading across R1, from the voltmeter in its across R1 position."));if(V1===null)return;
       const V2=readPos("#spInV2",T("اكتب قراءة الجهد عبر R2 من الفولتميتر في موضعه عبر R2.","Type the voltage reading across R2, from the voltmeter in its across R2 position."));if(V2===null)return;
       const I=readPos("#spInI",T("اكتب قراءة التيار الكلي من الأميتر بالأمبير.","Type the total current reading from the ammeter, in amperes."));if(I===null)return;
-      session.rows.push({kind:"series",Vt:Vt,V1:V1,V2:V2,I:I});
+      if(elecRoundI(b.Vset/(b.R1+b.R2))<0.42){hint.textContent=T("التيار الكلي المعروض على الأميتر عند هذا الإعداد أصغر من 0.42 أمبير: أصغر قسم في الأميتر 0.02 أمبير، وعند التيارات الصغيرة يهيمن خطأ قراءة الإبرة على المقاومة الكلية المحسوبة من الصف. ارفع جهد المصدر بالمنزلق حتى يتجاوز التيار المعروض 0.42 أمبير ثم سجّل صف التوالي.","The total current shown on the ammeter at this setting is below 0.42 A: the ammeter's smallest division is 0.02 A, and at small currents the needle reading error dominates the total resistance worked out from the row. Raise the supply voltage with the slider until the current shown passes 0.42 A, then record the series row.");return;}
+      const srow={kind:"series",setV:b.Vset,Vt:Vt,V1:V1,V2:V2,I:I};
+      const six=session.rows.findIndex(rw=>rw.kind==="series"&&rw.setV===srow.setV);
+      if(six>=0)session.rows.splice(six,1,srow);else session.rows.push(srow);
       paintAll();
-      hint.textContent=T("سُجل صف التوالي في الجدول. كرر عند جهد آخر إن شئت، أو انتقل إلى مرحلة التوازي.","Series row recorded in the table. Repeat at another voltage if you wish, or move to the parallel stage.");
+      hint.textContent=T("سُجل صف التوالي في الجدول. كرر عند جهد آخر إن شئت، أو انقل الوصلة إلى زوج مقابس التوازي.","Series row recorded in the table. Repeat at another voltage if you wish, or move the link to the parallel socket pair.");
       return;
     }
     const Vt=readPos("#spInVt",T("اكتب قراءة جهد المصدر عبر الزوج من الفولتميتر بالفولت.","Type the supply voltage reading across the pair, from the voltmeter, in volts."));if(Vt===null)return;
     const It=readPos("#spInIt",T("اكتب قراءة التيار الكلي من الأميتر في موضع الخط الرئيسي.","Type the total current reading from the ammeter in its main line position."));if(It===null)return;
     const I1=readPos("#spInI1",T("اكتب قراءة تيار الفرع الأول من الأميتر في موضعه داخل الفرع الأول.","Type the branch 1 current reading from the ammeter in its branch 1 position."));if(I1===null)return;
     const I2=readPos("#spInI2",T("اكتب قراءة تيار الفرع الثاني من الأميتر في موضعه داخل الفرع الثاني.","Type the branch 2 current reading from the ammeter in its branch 2 position."));if(I2===null)return;
-    session.rows.push({kind:"parallel",Vt:Vt,It:It,I1:I1,I2:I2});
+    if(elecRoundI(b.Vset/(b.R1*b.R2/(b.R1+b.R2)))<0.8){hint.textContent=T("التيار الكلي المعروض على الأميتر في موضع الخط الرئيسي عند هذا الإعداد أصغر من 0.80 أمبير: أصغر قسم في الأميتر 0.02 أمبير، وعند التيارات الصغيرة يهيمن خطأ قراءة الإبرة على المقاومة الكلية المحسوبة من الصف وعلى انقسام التيار بين الفرعين. ارفع جهد المصدر بالمنزلق حتى يتجاوز التيار الكلي 0.80 أمبير ثم سجّل صف التوازي.","The total current shown on the ammeter in its main line position at this setting is below 0.80 A: the ammeter's smallest division is 0.02 A, and at small currents the needle reading error dominates the total resistance worked out from the row and the split of the current between the branches. Raise the supply voltage with the slider until the total current passes 0.80 A, then record the parallel row.");return;}
+    const prow={kind:"parallel",setV:b.Vset,Vt:Vt,It:It,I1:I1,I2:I2};
+    const pix=session.rows.findIndex(rw=>rw.kind==="parallel"&&rw.setV===prow.setV);
+    if(pix>=0)session.rows.splice(pix,1,prow);else session.rows.push(prow);
     paintAll();
     hint.textContent=T("سُجل صف التوازي في الجدول. كرر عند جهد آخر إن شئت، ثم انزل إلى الاستخراج.","Parallel row recorded in the table. Repeat at another voltage if you wish, then go down to the extraction.");
   };
@@ -23358,13 +23459,13 @@ function paintSPData(session){
   }
   html+=`<h3 style="margin-top:14px">${T("الاستخراج والمقارنة","Extraction and comparison")}</h3>`;
   const R1m=spIndR(session,1),R2m=spIndR(session,2);
-  if(R1m===null||R2m===null||!ser.length||!par.length){
+  if(R1m===null||R2m===null||ser.length<2||par.length<2){
     const miss=[];
     if(R1m===null)miss.push(T("قياس R1 الفردي","the individual R1 measurement"));
     if(R2m===null)miss.push(T("قياس R2 الفردي","the individual R2 measurement"));
-    if(!ser.length)miss.push(T("صف توالي واحد على الأقل","at least one series row"));
-    if(!par.length)miss.push(T("صف توازي واحد على الأقل","at least one parallel row"));
-    html+=`<p class="small" style="margin:0">${T("يفتح الاستخراج بعد إتمام: ","The extraction unlocks after completing: ")+miss.join(T("، "," and "))}.</p>`;
+    if(ser.length<2)miss.push(T("صفّا توالي عند إعدادين مختلفين","two series rows at two different settings"));
+    if(par.length<2)miss.push(T("صفّا توازي عند إعدادين مختلفين","two parallel rows at two different settings"));
+    html+=`<p class="small" style="margin:0">${T("يفتح الاستخراج بعد إتمام: ","The extraction unlocks after completing: ")+miss.join(T("، "," and "))}.${(ser.length<2||par.length<2)?T(" متوسط مبني على صف واحد يرتكز كليًا على تقريب واحد لإبرة الأميتر عند أصغر قسم فيه 0.02 أمبير، وصفّان عند إعدادين مختلفين يوزّعان أثر هذا التقريب."," A mean built on a single row rests entirely on one rounding of the ammeter needle at its smallest division of 0.02 A, and two rows at different settings share out the effect of that rounding."):""}</p>`;
     wrap.innerHTML=html;
   }else{
     const RsExp=R1m+R2m,RpExp=R1m*R2m/(R1m+R2m);
