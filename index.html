@@ -16656,6 +16656,28 @@ if(typeof theoryBlock==="function"){
   };
 }
 
+/* ---------- THEORY PDF LINKS (perfection pass, Part C) ----------
+   THEORY_LINKS maps an experiment number to the Google Drive URL of
+   its full theory PDF. It ships EMPTY: entries are added one
+   experiment at a time during the perfection pass. The additive rule
+   below wraps the theory renderer last: when an experiment has an
+   entry, its theory screen shows a clean panel (a short line and one
+   button opening the Drive file in a new tab) instead of the written
+   theory. Experiments without an entry keep their in-app theory
+   exactly as before, and the print path is untouched. */
+const THEORY_LINKS={};
+if(typeof theoryBlock==="function"){
+  const _tbLinkBase=theoryBlock;
+  theoryBlock=function(e,forPrint){
+    const url=(e&&THEORY_LINKS[e.n])||"";
+    if(url&&!forPrint){
+      const safe=String(url).replace(/"/g,"%22");
+      return `<div class="thlink-panel"><p>${T("نظرية هذه التجربة ملف PDF كامل بالمعادلات والرسوم","The theory of this experiment is a complete PDF file with equations and figures")}</p><a class="btn primary thlink-btn" href="${safe}" target="_blank" rel="noopener">${T("فتح النظرية PDF","Open the theory PDF")}</a></div>`;
+    }
+    return _tbLinkBase(e,forPrint);
+  };
+}
+
 /* ---------- TRANSIENT FORM STATE: cleared on sign-out and user switch ----------
    Course search (field + error + preview), the add-a-friend form and the
    friends list, and the store's gift selection are all per-user, per-moment
@@ -17076,6 +17098,23 @@ try{applyLang(LANG);}catch(e){}
 .ins-flag{fill:var(--amber)}
 .ins-ball{fill:var(--teal);stroke:var(--teal-d);stroke-width:2}
 .ins-stand{fill:var(--muted)}
+/* ===== PERFECTION PASS (Exp 1): high-detail instrument finish =====
+   Shaded bodies, bench surfaces, glass reflections, mirror strips and
+   screw heads for the instrument kit, built only from the app palette
+   so both themes hold. Rendering only: no scale geometry changes. */
+.pp-bench{fill:var(--surface2);stroke:var(--line);stroke-width:1}
+.pp-benchfront{fill:#000;opacity:.10}
+.pp-cab{fill:var(--surface2);stroke:var(--ink);stroke-width:1.5}
+.pp-shade{fill:#fff;opacity:.16}
+.pp-shade-d{fill:#000;opacity:.08}
+.pp-glass{fill:#fff;opacity:.13}
+.pp-mirror{stroke:var(--teal);opacity:.30;fill:none}
+.pp-screw{fill:var(--surface2);stroke:var(--muted);stroke-width:1}
+.pp-screwslot{stroke:var(--muted);stroke-width:1.2}
+.pp-knurl{stroke:var(--muted);stroke-width:1;opacity:.55}
+.thlink-panel{border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:18px 16px;text-align:center}
+.thlink-panel p{margin:0 0 12px;line-height:1.9}
+.thlink-btn{display:inline-block;text-decoration:none}
 .lab-duo{display:flex;gap:10px}
 .lab-duo>div{flex:1;min-width:0}
 .lab-matrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
@@ -17100,6 +17139,12 @@ try{applyLang(LANG);}catch(e){}
    ============================================================ */
 
 /* ---------- Instrument kit v1 (registry, built to grow) ---------- */
+/* Perfection-pass drawing helpers: a slotted screw head, a mirror-strip
+   arc and a glass-reflection crescent for the analog dials. Angles are
+   measured from the top of the dial, clockwise, as in the meter kit. */
+function ppScrew(x,y){return `<g><circle class="pp-screw" cx="${x}" cy="${y}" r="2.6"/><line class="pp-screwslot" x1="${(x-1.8).toFixed(1)}" y1="${y}" x2="${(x+1.8).toFixed(1)}" y2="${y}"/></g>`;}
+function ppArc(cx,cy,r,a0,a1){const p=a=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)];const st=p(a0),en=p(a1);return `M ${st[0].toFixed(1)} ${st[1].toFixed(1)} A ${r} ${r} 0 ${(a1-a0)>180?1:0} 1 ${en[0].toFixed(1)} ${en[1].toFixed(1)}`;}
+function ppGlassArc(cx,cy){return `M ${(cx-80).toFixed(1)} ${(cy-56).toFixed(1)} Q ${(cx-22).toFixed(1)} ${(cy-98).toFixed(1)} ${(cx+34).toFixed(1)} ${(cy-76).toFixed(1)} Q ${(cx-24).toFixed(1)} ${(cy-66).toFixed(1)} ${(cx-80).toFixed(1)} ${(cy-56).toFixed(1)} Z`;}
 const LAB_INSTRUMENTS={
   /* Stopwatch: operated entirely by the learner's own taps. It runs on
      real elapsed time (performance.now) and displays centiseconds.
@@ -17183,10 +17228,16 @@ const LAB_INSTRUMENTS={
       if(m%10===0)ticks+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="140" text-anchor="middle">${m/10}</text>`;
     }
     return `<svg viewBox="0 0 360 168" role="img" aria-label="${T("قضيب معدني على مسطرة مدرجة","A metal bar on a graduated ruler")}">
+    <rect class="pp-bench" x="0" y="146" width="360" height="7"/>
+    <rect class="pp-benchfront" x="0" y="153" width="360" height="15"/>
     <rect class="ins-obj" x="${X0}" y="58" width="${(v*px).toFixed(1)}" height="36"/>
+    <rect class="pp-shade" x="${X0}" y="58" width="${(v*px).toFixed(1)}" height="9"/>
+    <rect class="pp-shade-d" x="${X0}" y="86" width="${(v*px).toFixed(1)}" height="8"/>
     <rect class="ins-plate" x="14" y="94" width="342" height="30"/>
+    <rect class="pp-shade" x="14" y="94" width="342" height="6"/>
     ${ticks}
-    <text class="ins-lc" x="180" y="161" text-anchor="middle">LC = 1 mm</text>
+    ${ppScrew(21,116)}${ppScrew(349,116)}
+    <text class="ins-lc" x="180" y="165" text-anchor="middle">LC = 1 mm</text>
   </svg>`;
   },
   /* Dial balance: a 0 to 500 g dial over a 270 degree arc. Minor ticks
@@ -17204,11 +17255,17 @@ const LAB_INSTRUMENTS={
     }
     const nd=pt(v,R-24);
     return `<svg viewBox="0 0 360 280" role="img" aria-label="${T("ميزان قرصي عليه جسم","A dial balance with an object on its pan")}">
+    <rect class="pp-bench" x="20" y="266" width="320" height="7"/>
+    <rect class="pp-benchfront" x="20" y="273" width="320" height="7"/>
+    <rect class="pp-cab" x="78" y="60" width="204" height="206" rx="16"/>
     <rect class="ins-metal" x="172" y="36" width="16" height="38"/>
     <path class="ins-plate" d="M116 36 Q180 54 244 36 L244 27 Q180 43 116 27 Z"/>
     <rect class="ins-obj" x="152" y="6" width="56" height="22" rx="3"/>
+    <rect class="pp-shade" x="152" y="6" width="56" height="6" rx="3"/>
     <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    <path class="pp-glass" d="M 128 122 Q 158 92 196 104 Q 160 110 128 122 Z"/>
     ${s}
+    ${ppScrew(92,74)}${ppScrew(268,74)}${ppScrew(92,252)}${ppScrew(268,252)}
     <text class="ins-unit" x="${cx}" y="${cy-42}" text-anchor="middle">g</text>
     <line class="ins-needle" x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
     <circle class="ins-hub" cx="${cx}" cy="${cy}" r="6"/>
@@ -17229,10 +17286,16 @@ const LAB_INSTRUMENTS={
       if(t%10===0)ticks+=`<text class="ins-num" x="181" y="${(y+3.5).toFixed(1)}">${t}</text>`;
     }
     return `<svg viewBox="0 0 300 384" role="img" aria-label="${T("ترمومتر زجاجي في كأس به سائل","A glass thermometer standing in a beaker of liquid")}">
+    <rect class="pp-bench" x="36" y="360" width="228" height="9"/>
+    <rect class="pp-benchfront" x="36" y="369" width="228" height="9"/>
     <path class="ins-water" d="M70 288 L70 346 Q70 356 80 356 L220 356 Q230 356 230 346 L230 288 Z"/>
     <path class="ins-glass" d="M66 234 L66 348 Q66 360 78 360 L222 360 Q234 360 234 348 L234 234"/>
+    <rect class="pp-glass" x="76" y="244" width="10" height="100" rx="5"/>
     <rect class="ins-plate" x="112" y="34" width="92" height="284" rx="8"/>
+    <rect class="pp-shade" x="112" y="34" width="92" height="10" rx="5"/>
+    ${ppScrew(124,52)}${ppScrew(124,302)}
     <rect class="ins-glass" x="143" y="40" width="14" height="268" rx="7"/>
+    <rect class="pp-glass" x="144" y="48" width="2.6" height="238" rx="1.3"/>
     <circle class="ins-glass" cx="150" cy="318" r="17"/>
     <circle class="ins-liquid" cx="150" cy="318" r="11"/>
     <rect class="ins-liquid" x="146.5" y="${yOf(v).toFixed(1)}" width="7" height="${(318-yOf(v)).toFixed(1)}"/>
@@ -17261,14 +17324,25 @@ const LAB_INSTRUMENTS={
       if(j%5===0)vern+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="142" text-anchor="middle">${j}</text>`;
     }
     return `<svg viewBox="0 0 360 190" role="img" aria-label="${T("فرجار فيرنير يقيس قطعة صغيرة","A vernier caliper measuring a small block")}">
+    <rect class="pp-bench" x="0" y="152" width="360" height="8"/>
+    <rect class="pp-benchfront" x="0" y="160" width="360" height="16"/>
     <rect class="ins-plate" x="16" y="54" width="328" height="28"/>
+    <rect class="pp-shade" x="16" y="54" width="328" height="7"/>
     ${main}
     <rect class="ins-slider" x="${(vz-8).toFixed(1)}" y="98" width="${(19*px+18).toFixed(1)}" height="30"/>
+    <rect class="pp-shade-d" x="${(vz-8).toFixed(1)}" y="121" width="${(19*px+18).toFixed(1)}" height="7"/>
+    <rect class="ins-metal" x="${(vz+19*px-4).toFixed(1)}" y="90" width="13" height="44" rx="3"/>
+    <line class="pp-knurl" x1="${(vz+19*px-0.5).toFixed(1)}" y1="93" x2="${(vz+19*px-0.5).toFixed(1)}" y2="131"/>
+    <line class="pp-knurl" x1="${(vz+19*px+3.5).toFixed(1)}" y1="93" x2="${(vz+19*px+3.5).toFixed(1)}" y2="131"/>
+    <g><circle class="pp-screw" cx="${(vz+12).toFixed(1)}" cy="113" r="2.6"/><line class="pp-screwslot" x1="${(vz+10.2).toFixed(1)}" y1="113" x2="${(vz+13.8).toFixed(1)}" y2="113"/></g>
     <rect class="ins-metal" x="28" y="54" width="18" height="98"/>
+    <rect class="pp-shade" x="28" y="54" width="6" height="98"/>
     <rect class="ins-metal" x="${vz.toFixed(1)}" y="98" width="16" height="54"/>
+    <rect class="pp-shade" x="${vz.toFixed(1)}" y="98" width="5" height="54"/>
     <rect class="ins-obj" x="${X0}" y="106" width="${(v*px).toFixed(1)}" height="42"/>
+    <rect class="pp-shade" x="${X0}" y="106" width="${(v*px).toFixed(1)}" height="9"/>
     ${vern}
-    <text class="ins-lc" x="180" y="176" text-anchor="middle">LC = 0.05 mm</text>
+    <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 0.05 mm</text>
   </svg>`;
   },
   /* Micrometer screw gauge: sleeve with millimetre marks above the
@@ -17298,13 +17372,20 @@ const LAB_INSTRUMENTS={
     <rect class="ins-metal" x="20" y="90" width="16" height="28"/>
     <rect class="ins-obj" x="36" y="92" width="${(v*px).toFixed(1)}" height="24"/>
     <rect class="ins-metal" x="${tip.toFixed(1)}" y="99" width="${Math.max(0,120-tip).toFixed(1)}" height="10"/>
+    <rect class="pp-bench" x="0" y="192" width="360" height="8"/>
+    <rect class="pp-benchfront" x="0" y="200" width="360" height="12"/>
     <rect class="ins-plate" x="118" y="88" width="184" height="32"/>
+    <rect class="pp-shade" x="118" y="88" width="184" height="6"/>
     <line class="ins-datum" x1="124" y1="${dy}" x2="${edge.toFixed(1)}" y2="${dy}"/>
     ${sl}
     <rect class="ins-thimble" x="${edge.toFixed(1)}" y="66" width="${(338-edge).toFixed(1)}" height="76"/>
+    <rect class="pp-shade" x="${edge.toFixed(1)}" y="66" width="${(338-edge).toFixed(1)}" height="8"/>
     <line class="ins-datum" x1="${edge.toFixed(1)}" y1="66" x2="${edge.toFixed(1)}" y2="142"/>
     ${th}
     <rect class="ins-metal" x="338" y="92" width="16" height="24" rx="3"/>
+    <line class="pp-knurl" x1="342" y1="94" x2="342" y2="114"/>
+    <line class="pp-knurl" x1="346" y1="94" x2="346" y2="114"/>
+    <line class="pp-knurl" x1="350" y1="94" x2="350" y2="114"/>
     <text class="ins-lc" x="180" y="208" text-anchor="middle">LC = 0.01 mm</text>
   </svg>`;
   },
@@ -17322,6 +17403,8 @@ const LAB_INSTRUMENTS={
         if(ml%10===0)ticks+=`<text class="ins-num-sm" x="${cx+59}" y="${(y+3).toFixed(1)}">${ml}</text>`;
       }
       return `<path class="ins-glass" d="M ${cx-42} 36 L ${cx-42} 256 Q ${cx-42} 268 ${cx-30} 268 L ${cx+30} 268 Q ${cx+42} 268 ${cx+42} 256 L ${cx+42} 36"/>
+    <rect class="pp-glass" x="${cx-34}" y="48" width="9" height="190" rx="4"/>
+    <rect class="pp-bench" x="${cx-48}" y="268" width="96" height="7" rx="2"/>
     ${stone?`<polygon class="ins-stone" points="${cx-29},266 ${cx-27},243 ${cx-13},231 ${cx+7},229 ${cx+25},239 ${cx+30},253 ${cx+27},266"/>`:""}
     <path class="ins-water" d="M ${cx-38} ${(Y(level)-3).toFixed(1)} Q ${cx} ${(Y(level)+4).toFixed(1)} ${cx+38} ${(Y(level)-3).toFixed(1)} L ${cx+38} 254 Q ${cx+38} 264 ${cx+28} 264 L ${cx-28} 264 Q ${cx-38} 264 ${cx-38} 254 Z"/>
     <path class="ins-meniscus" d="M ${cx-38} ${(Y(level)-3).toFixed(1)} Q ${cx} ${(Y(level)+4).toFixed(1)} ${cx+38} ${(Y(level)-3).toFixed(1)}"/>
@@ -17329,6 +17412,8 @@ const LAB_INSTRUMENTS={
     };
     return `<svg viewBox="0 0 360 308" role="img" aria-label="${T("أسطوانتان مدرجتان قبل غمر حجر وبعده","Two graduated cylinders, before and after immersing a stone")}">
     <text class="ins-lc" x="180" y="18" text-anchor="middle">LC = 2 mL</text>
+    <rect class="pp-bench" x="0" y="275" width="360" height="8"/>
+    <rect class="pp-benchfront" x="0" y="283" width="360" height="11"/>
     ${cyl(98,v1,false)}
     ${cyl(262,v2,true)}
     <text class="ins-lc" x="98" y="294" text-anchor="middle">${T("قبل الغمر","Before immersion")}</text>
@@ -17350,7 +17435,11 @@ const LAB_INSTRUMENTS={
     }
     return `<svg viewBox="0 0 360 308" role="img" aria-label="${T("أسطوانة مدرجة يُجمع فيها سائل","A graduated cylinder collecting liquid")}">
     <text class="ins-lc" x="180" y="18" text-anchor="middle">LC = 2 mL</text>
+    <rect class="pp-bench" x="0" y="275" width="360" height="8"/>
+    <rect class="pp-benchfront" x="0" y="283" width="360" height="11"/>
     <path class="ins-glass" d="M ${cx-42} 36 L ${cx-42} 256 Q ${cx-42} 268 ${cx-30} 268 L ${cx+30} 268 Q ${cx+42} 268 ${cx+42} 256 L ${cx+42} 36"/>
+    <rect class="pp-glass" x="${cx-34}" y="48" width="9" height="190" rx="4"/>
+    <rect class="pp-bench" x="${cx-48}" y="268" width="96" height="7" rx="2"/>
     <path class="ins-water" d="M ${cx-38} ${(Y(v)-3).toFixed(1)} Q ${cx} ${(Y(v)+4).toFixed(1)} ${cx+38} ${(Y(v)-3).toFixed(1)} L ${cx+38} 254 Q ${cx+38} 264 ${cx+28} 264 L ${cx-28} 264 Q ${cx-38} 264 ${cx-38} 254 Z"/>
     <path class="ins-meniscus" d="M ${cx-38} ${(Y(v)-3).toFixed(1)} Q ${cx} ${(Y(v)+4).toFixed(1)} ${cx+38} ${(Y(v)-3).toFixed(1)}"/>
     ${ticks}
@@ -17401,6 +17490,8 @@ const LAB_INSTRUMENTS={
     <rect class="ins-metal" x="198" y="98" width="60" height="8"/>
     <circle class="ins-metal" cx="${cx}" cy="${cy}" r="${R+6}"/>
     <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    <path class="pp-glass" d="M ${(cx-46).toFixed(1)} ${(cy-34).toFixed(1)} Q ${(cx-14).toFixed(1)} ${(cy-56).toFixed(1)} ${(cx+22).toFixed(1)} ${(cy-44).toFixed(1)} Q ${(cx-14).toFixed(1)} ${(cy-38).toFixed(1)} ${(cx-46).toFixed(1)} ${(cy-34).toFixed(1)} Z"/>
+    ${ppScrew(cx-54,cy-48)}${ppScrew(cx+54,cy-48)}
     ${ticks}
     <circle class="ins-face" cx="${scx}" cy="${scy}" r="${sr}"/>
     ${ct}
@@ -18044,6 +18135,8 @@ function stationScore(st){
 function stationPctErr(st){return Math.abs(st.reading-st.trueV)/st.trueV*100;}
 function stationTrackSVG(){
   return `<svg viewBox="0 0 360 160" role="img" aria-label="${T("كرة تعبر مسارًا بين بوابتين","A ball crossing a track between two gates")}">
+    <rect class="pp-bench" x="0" y="132" width="360" height="7"/>
+    <rect class="pp-benchfront" x="0" y="139" width="360" height="12"/>
     <line x1="20" y1="128" x2="340" y2="128" class="ins-datum" opacity=".35"/>
     <rect x="30" y="118" width="300" height="7" rx="3" class="ins-plate"/>
     <line x1="44" y1="82" x2="44" y2="118" class="ins-post"/>
@@ -20446,9 +20539,17 @@ Object.assign(LAB_INSTRUMENTS,{
     const tailA=(-135+270*P/150+180)*Math.PI/180;
     const tx=cx+20*Math.sin(tailA),ty=cy-20*Math.cos(tailA);
     return `<svg viewBox="0 0 360 322" role="img" aria-label="${T("مقياس ضغط دائري من طراز بوردون بتدريج كيلوباسكال وإبرة","A round Bourdon style pressure gauge with a kilopascal scale and a needle")}">
+    <rect class="pp-cab" x="30" y="14" width="300" height="288" rx="20"/>
+    <rect class="pp-bench" x="10" y="302" width="340" height="7"/>
+    <rect class="pp-benchfront" x="10" y="309" width="340" height="9"/>
     <rect class="ins-metal" x="168" y="${cy+R-4}" width="24" height="22" rx="3"/>
     <circle cx="${cx}" cy="${cy}" r="${R+7}" style="fill:none;stroke:var(--muted);stroke-width:3"/>
     <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    <path class="pp-mirror" d="${ppArc(cx,cy,R-33,-120,120)}" stroke-width="7"/>
+    <path class="pp-glass" d="${ppGlassArc(cx,cy)}"/>
+    ${ppScrew(48,32)}${ppScrew(312,32)}${ppScrew(48,286)}${ppScrew(312,286)}
+    <circle class="ins-metal" cx="70" cy="284" r="6"/>
+    <circle class="ins-metal" cx="290" cy="284" r="6"/>
     ${ticks}
     ${nums}
     <text class="ins-unit" x="${cx}" y="${cy+54}" text-anchor="middle">kPa</text>
@@ -21335,9 +21436,17 @@ Object.assign(LAB_INSTRUMENTS,{
     const tailA=(-135+270*v/15+180)*Math.PI/180;
     const tx=cx+20*Math.sin(tailA),ty=cy-20*Math.cos(tailA);
     return `<svg viewBox="0 0 360 322" role="img" aria-label="${T("فولتميتر تناظري دائري بتدريج فولت وإبرة","A round analog voltmeter with a volt scale and a needle")}">
+    <rect class="pp-cab" x="30" y="14" width="300" height="288" rx="20"/>
+    <rect class="pp-bench" x="10" y="302" width="340" height="7"/>
+    <rect class="pp-benchfront" x="10" y="309" width="340" height="9"/>
     <rect class="ins-metal" x="168" y="${cy+R-4}" width="24" height="22" rx="3"/>
     <circle cx="${cx}" cy="${cy}" r="${R+7}" style="fill:none;stroke:var(--muted);stroke-width:3"/>
     <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    <path class="pp-mirror" d="${ppArc(cx,cy,R-33,-120,120)}" stroke-width="7"/>
+    <path class="pp-glass" d="${ppGlassArc(cx,cy)}"/>
+    ${ppScrew(48,32)}${ppScrew(312,32)}${ppScrew(48,286)}${ppScrew(312,286)}
+    <circle class="ins-metal" cx="70" cy="284" r="6"/>
+    <circle class="ins-metal" cx="290" cy="284" r="6"/>
     ${ticks}
     ${nums}
     <text class="ins-unit" x="${cx}" y="${cy+54}" text-anchor="middle">V</text>
@@ -21372,9 +21481,17 @@ Object.assign(LAB_INSTRUMENTS,{
     const tailA=(-135+270*i/3+180)*Math.PI/180;
     const tx=cx+20*Math.sin(tailA),ty=cy-20*Math.cos(tailA);
     return `<svg viewBox="0 0 360 322" role="img" aria-label="${T("أميتر تناظري دائري بتدريج أمبير وإبرة","A round analog ammeter with an ampere scale and a needle")}">
+    <rect class="pp-cab" x="30" y="14" width="300" height="288" rx="20"/>
+    <rect class="pp-bench" x="10" y="302" width="340" height="7"/>
+    <rect class="pp-benchfront" x="10" y="309" width="340" height="9"/>
     <rect class="ins-metal" x="168" y="${cy+R-4}" width="24" height="22" rx="3"/>
     <circle cx="${cx}" cy="${cy}" r="${R+7}" style="fill:none;stroke:var(--muted);stroke-width:3"/>
     <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    <path class="pp-mirror" d="${ppArc(cx,cy,R-33,-120,120)}" stroke-width="7"/>
+    <path class="pp-glass" d="${ppGlassArc(cx,cy)}"/>
+    ${ppScrew(48,32)}${ppScrew(312,32)}${ppScrew(48,286)}${ppScrew(312,286)}
+    <circle class="ins-metal" cx="70" cy="284" r="6"/>
+    <circle class="ins-metal" cx="290" cy="284" r="6"/>
     ${ticks}
     ${nums}
     <text class="ins-unit" x="${cx}" y="${cy+54}" text-anchor="middle">A</text>
@@ -22954,9 +23071,17 @@ Object.assign(LAB_INSTRUMENTS,{
     const tailA=(-135+270*(clamp(d)+50)/100+180)*Math.PI/180;
     const tx=cx+20*Math.sin(tailA),ty=cy-20*Math.cos(tailA);
     return `<svg viewBox="0 0 360 322" role="img" aria-label="${T("جلفانومتر بصفر في المنتصف وتدريج أقسام وإبرة","A center-zero galvanometer with a division scale and a needle")}">
+    <rect class="pp-cab" x="30" y="14" width="300" height="288" rx="20"/>
+    <rect class="pp-bench" x="10" y="302" width="340" height="7"/>
+    <rect class="pp-benchfront" x="10" y="309" width="340" height="9"/>
     <rect class="ins-metal" x="168" y="${cy+R-4}" width="24" height="22" rx="3"/>
     <circle cx="${cx}" cy="${cy}" r="${R+7}" style="fill:none;stroke:var(--muted);stroke-width:3"/>
     <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    <path class="pp-mirror" d="${ppArc(cx,cy,R-33,-120,120)}" stroke-width="7"/>
+    <path class="pp-glass" d="${ppGlassArc(cx,cy)}"/>
+    ${ppScrew(48,32)}${ppScrew(312,32)}${ppScrew(48,286)}${ppScrew(312,286)}
+    <circle class="ins-metal" cx="70" cy="284" r="6"/>
+    <circle class="ins-metal" cx="290" cy="284" r="6"/>
     ${ticks}
     ${marker}
     <text class="ins-unit" x="${cx}" y="${cy+54}" text-anchor="middle">div</text>
@@ -25067,9 +25192,17 @@ Object.assign(LAB_INSTRUMENTS,{
     const tailA=(-135+270*i/50+180)*Math.PI/180;
     const tx=cx+20*Math.sin(tailA),ty=cy-20*Math.cos(tailA);
     return `<svg viewBox="0 0 360 322" role="img" aria-label="${T("أميتر تناظري على مدى المللي أمبير بتدريج من صفر إلى خمسين مللي أمبير","An analog ammeter on its milliampere range, scaled from zero to fifty milliamperes")}">
+    <rect class="pp-cab" x="30" y="14" width="300" height="288" rx="20"/>
+    <rect class="pp-bench" x="10" y="302" width="340" height="7"/>
+    <rect class="pp-benchfront" x="10" y="309" width="340" height="9"/>
     <rect class="ins-metal" x="168" y="${cy+R-4}" width="24" height="22" rx="3"/>
     <circle cx="${cx}" cy="${cy}" r="${R+7}" style="fill:none;stroke:var(--muted);stroke-width:3"/>
     <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    <path class="pp-mirror" d="${ppArc(cx,cy,R-33,-120,120)}" stroke-width="7"/>
+    <path class="pp-glass" d="${ppGlassArc(cx,cy)}"/>
+    ${ppScrew(48,32)}${ppScrew(312,32)}${ppScrew(48,286)}${ppScrew(312,286)}
+    <circle class="ins-metal" cx="70" cy="284" r="6"/>
+    <circle class="ins-metal" cx="290" cy="284" r="6"/>
     ${ticks}
     ${nums}
     <text class="ins-unit" x="${cx}" y="${cy+54}" text-anchor="middle">mA</text>
@@ -28342,9 +28475,17 @@ Object.assign(LAB_INSTRUMENTS,{
     const tailA=(-135+270*vv/fs+180)*Math.PI/180;
     const tx=cx+20*Math.sin(tailA),ty=cy-20*Math.cos(tailA);
     return `<svg viewBox="0 0 360 322" role="img" aria-label="${T("فولتميتر تناظري بمدى قابل للتبديل وإبرة","An analog voltmeter with a switchable range and a needle")}">
+    <rect class="pp-cab" x="30" y="14" width="300" height="288" rx="20"/>
+    <rect class="pp-bench" x="10" y="302" width="340" height="7"/>
+    <rect class="pp-benchfront" x="10" y="309" width="340" height="9"/>
     <rect class="ins-metal" x="168" y="${cy+R-4}" width="24" height="22" rx="3"/>
     <circle cx="${cx}" cy="${cy}" r="${R+7}" style="fill:none;stroke:var(--muted);stroke-width:3"/>
     <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    <path class="pp-mirror" d="${ppArc(cx,cy,R-33,-120,120)}" stroke-width="7"/>
+    <path class="pp-glass" d="${ppGlassArc(cx,cy)}"/>
+    ${ppScrew(48,32)}${ppScrew(312,32)}${ppScrew(48,286)}${ppScrew(312,286)}
+    <circle class="ins-metal" cx="70" cy="284" r="6"/>
+    <circle class="ins-metal" cx="290" cy="284" r="6"/>
     ${ticks}
     ${nums}
     <text class="ins-unit" x="${cx}" y="${cy+54}" text-anchor="middle">V</text>
@@ -33151,7 +33292,10 @@ function scThermSVG(Tv){
   }
   return `<svg viewBox="0 0 300 384" role="img" aria-label="${T("ترمومتر زجاجي للحرارة المنخفضة في الكريوستات، تدريجه من صفر إلى 130 كلفن","A low temperature glass thermometer in the cryostat, its scale running from 0 to 130 kelvin")}">
     <rect class="ins-plate" x="112" y="34" width="92" height="284" rx="8"/>
+    <rect class="pp-shade" x="112" y="34" width="92" height="10" rx="5"/>
+    ${ppScrew(124,52)}${ppScrew(124,302)}
     <rect class="ins-glass" x="143" y="40" width="14" height="268" rx="7"/>
+    <rect class="pp-glass" x="144" y="48" width="2.6" height="238" rx="1.3"/>
     <circle class="ins-glass" cx="150" cy="318" r="17"/>
     <circle cx="150" cy="318" r="11" fill="#38bdf8"/>
     <rect x="146.5" y="${yOf(Tv).toFixed(1)}" width="7" height="${(318-yOf(Tv)).toFixed(1)}" fill="#38bdf8"/>
