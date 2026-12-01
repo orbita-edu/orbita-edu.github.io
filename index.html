@@ -4785,6 +4785,18 @@ function startLab(exp){
      is exactly the "stuck finished state" students reported on Retry. */
   const _fb=document.getElementById("expFeedback");
   if(_fb){_fb.className="feedback";_fb.innerHTML="";}
+  /* LAB ENGINE (descriptor-driven benches): an experiment present in LAB_DEFS
+     runs on the new hands-on bench instead of the legacy per-type starter.
+     Everything above (daily modifier setup, feedback wipe) still applies,
+     and completion still flows through completeExp unchanged. If the bench
+     ever fails to build, the legacy starter below runs as before. */
+  const _pbL=document.getElementById("phaseBar");
+  if(typeof LAB_DEFS!=="undefined"&&LAB_DEFS[exp.n]&&typeof startBenchLab==="function"){
+    if(_pbL)_pbL.style.display="none";
+    const _msL=document.getElementById("labMission");if(_msL)_msL.style.display="none";
+    try{startBenchLab(exp);return;}catch(err){if(window.console&&console.error)console.error("Bench init failed:",err);if(_pbL)_pbL.style.display="";}
+  }
+  if(_pbL)_pbL.style.display="";
   try{
     ({units:startUnits,heat:startHeat,marker:startMarker,choice:startChoice,circuit:startCircuit,
       digital:startDigital,geiger:startGeiger,photo:startPhoto,fringe:startFringe,decay:startDecay}[exp.type]||startMarker)(exp);
@@ -16955,6 +16967,420 @@ applyLang=function(l){
   try{if(typeof currentScreen!=="undefined"&&currentScreen==="scr-certs")renderCerts();}catch(e){}
 };
 try{applyLang(LANG);}catch(e){}
+</script>
+
+<style>
+/* ===== LAB ENGINE v1: benches, instruments, graph (uses the app palette) ===== */
+.lab-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.lab-lawbox{text-align:center;font-size:1.2rem;margin:6px 0 12px;direction:ltr}
+.lab-top .lab-lawbox{margin:0;text-align:start}
+.lab-scene svg{width:100%;height:auto;display:block;background:var(--surface2);border:1px solid var(--line);border-radius:12px;touch-action:none}
+.lab-stand{fill:var(--muted);stroke:var(--muted);stroke-width:3}
+.lab-ruler rect{fill:var(--surface);stroke:var(--line)}
+.lab-ruler line{stroke:var(--muted);stroke-width:1}
+.lab-ruler text{fill:var(--muted);font-size:10px}
+.lab-setmark{stroke:var(--amber);stroke-width:3}
+.lab-rest{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 5;opacity:.55}
+.lab-arc{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4;opacity:.6}
+.lab-lowpt{fill:none;stroke:var(--amber);stroke-width:2}
+.lab-string{stroke:var(--ink);stroke-width:2}
+.lab-pivot{fill:var(--ink)}
+.lab-bob{fill:var(--teal);stroke:var(--teal-d);stroke-width:2;cursor:grab}
+.lab-bobhit{fill:rgba(0,0,0,0);cursor:grab}
+.lab-bobshine{fill:rgba(255,255,255,.35)}
+.lab-sw{border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:12px;margin:12px 0 4px;text-align:center}
+.lab-sw-disp{font-size:2.3rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25;color:var(--ink)}
+.lab-sw-btns{display:flex;gap:10px;justify-content:center;margin-top:8px}
+.lab-sw-btns .btn{flex:1;max-width:190px}
+.lab-hint{min-height:1.5em;margin-top:6px}
+.lab-steps{margin:0 0 14px;padding-inline-start:22px}
+.lab-steps li{margin-bottom:7px}
+.lab-graph svg{width:100%;height:auto;display:block;background:var(--surface2);border:1px solid var(--line);border-radius:12px}
+.lab-grid{stroke:var(--line);stroke-width:1}
+.lab-axis{stroke:var(--muted);stroke-width:1.5}
+.lab-tick{fill:var(--muted);font-size:10px}
+.lab-axttl{fill:var(--ink);font-size:11.5px;font-weight:600}
+.lab-pt{fill:var(--amber);stroke:var(--ink);stroke-width:.75}
+.lab-fit{stroke:var(--teal);stroke-width:2.5}
+.lab-eq{text-align:center;font-weight:700;font-size:1.05rem;margin:10px 0 0}
+.lab-extract{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+.lab-xrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.lab-xrow:last-child{border-bottom:none}
+.lab-xrow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+
+<script>
+"use strict";
+/* ============================================================
+   LAB ENGINE v1 (Phase 1): descriptor-driven hands-on benches.
+   A lab is DATA (an entry in LAB_DEFS) plus registered parts:
+   a scene renderer (LAB_SCENES) and instruments (LAB_INSTRUMENTS).
+   The engine renders the bench into the existing lab stage:
+   scene area, instrument area, controls, record button, then a
+   table and graph section that grows with the learner's own
+   readings. Completion flows through the existing completeExp,
+   so XP, progress and daily rewards behave exactly as before.
+   ============================================================ */
+
+/* ---------- Instrument kit v1 (registry, built to grow) ---------- */
+const LAB_INSTRUMENTS={
+  /* Stopwatch: operated entirely by the learner's own taps. It runs on
+     real elapsed time (performance.now) and displays centiseconds.
+     The bench animation loop calls update() to repaint the display. */
+  stopwatch(){
+    let running=false,t0=0,acc=0;
+    const el=document.createElement("div");el.className="lab-sw";
+    el.innerHTML=`<div class="lab-sw-disp" dir="ltr">00:00.00</div>
+      <div class="lab-sw-btns">
+        <button type="button" class="btn primary lab-sw-main"></button>
+        <button type="button" class="btn lab-sw-reset"></button>
+      </div>`;
+    const disp=el.querySelector(".lab-sw-disp");
+    const main=el.querySelector(".lab-sw-main");
+    const rst=el.querySelector(".lab-sw-reset");
+    const labels=()=>{main.textContent=running?T("إيقاف","Stop"):T("ابدأ","Start");rst.textContent=T("تصفير","Reset");};
+    const fmt=ms=>{const cs=Math.max(0,Math.floor(ms/10));const m=Math.floor(cs/6000),s=Math.floor(cs/100)%60,c=cs%100;
+      return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")+"."+String(c).padStart(2,"0");};
+    const val=()=>running?acc+(performance.now()-t0):acc;
+    const paint=()=>{disp.textContent=fmt(val());};
+    main.onclick=()=>{if(running){acc+=performance.now()-t0;running=false;}else{t0=performance.now();running=true;}labels();paint();};
+    rst.onclick=()=>{running=false;acc=0;labels();paint();};
+    labels();paint();
+    return {el,update:paint,value:()=>val()/1000,isRunning:()=>running,
+      reset(){running=false;acc=0;labels();paint();}};
+  },
+  /* Ruler: an SVG graduated scale drawn against the measured object, so
+     lengths are set and read against real graduations.
+     opts: x, y0 (pixel row of the zero mark), pxPerM, maxM, minorM
+     (the smallest graduation, in metres). Returns an SVG group string. */
+  ruler(o){
+    const steps=Math.round(o.maxM/o.minorM);
+    let s=`<g class="lab-ruler"><rect x="${o.x}" y="${o.y0}" width="16" height="${(o.maxM*o.pxPerM).toFixed(1)}" rx="2"/>`;
+    for(let i=0;i<=steps;i++){
+      const v=i*o.minorM,y=o.y0+v*o.pxPerM;
+      const half=Math.abs(v*2-Math.round(v*2))<1e-9, tenth=Math.abs(v*10-Math.round(v*10))<1e-9;
+      const len=half?14:(tenth?10:6);
+      s+=`<line x1="${o.x+16}" y1="${y.toFixed(1)}" x2="${o.x+16-len}" y2="${y.toFixed(1)}"/>`;
+      if(half)s+=`<text x="${o.x-5}" y="${(y+4).toFixed(1)}" text-anchor="end">${v.toFixed(1)}</text>`;
+    }
+    return s+"</g>";
+  }
+};
+
+/* ---------- Scene renderers (registry) ---------- */
+const LAB_SCENES={
+  /* Simple pendulum: support, string and bob swinging with the true model
+     period T = 2π√(L/g), small-angle motion. The ruler scale stands beside
+     the string, an amber mark on it shows the set length, and the bob can
+     be dragged up or down to change the length against the graduations. */
+  pendulum(mount,session){
+    const P={x:196,y:36},PXM=118,TH=session.def.model.thetaMax;
+    const pL=session.def.params[0];
+    mount.innerHTML=`<svg viewBox="0 0 360 330" role="img" aria-label="${T("بندول بسيط يتأرجح","A swinging simple pendulum")}">
+      <rect class="lab-stand" x="56" y="20" width="248" height="10" rx="3"/>
+      <line class="lab-stand" x1="76" y1="30" x2="60" y2="322"/>
+      <line class="lab-stand" x1="284" y1="30" x2="300" y2="322"/>
+      ${LAB_INSTRUMENTS.ruler({x:104,y0:P.y,pxPerM:PXM,maxM:2,minorM:0.05})}
+      <line id="labSetMark" class="lab-setmark" x1="98" y1="154" x2="126" y2="154"/>
+      <line class="lab-rest" x1="${P.x}" y1="${P.y}" x2="${P.x}" y2="${P.y+2*PXM}"/>
+      <path id="labArc" class="lab-arc" d=""/>
+      <circle id="labLowPt" class="lab-lowpt" r="4.5"/>
+      <line id="labString" class="lab-string" x1="${P.x}" y1="${P.y}" x2="${P.x}" y2="${P.y+PXM}"/>
+      <circle class="lab-pivot" cx="${P.x}" cy="${P.y}" r="5"/>
+      <g id="labBobG">
+        <circle class="lab-bobhit" r="27"/>
+        <circle class="lab-bob" r="15"/>
+        <circle class="lab-bobshine" r="5" cx="-5" cy="-5"/>
+      </g>
+    </svg>`;
+    const svg=mount.querySelector("svg");
+    const q=id=>mount.querySelector("#"+id);
+    const str=q("labString"),bob=q("labBobG"),arc=q("labArc"),low=q("labLowPt"),mark=q("labSetMark");
+    let lastL=null;
+    function draw(){
+      const L=session.params.L,Lpx=L*PXM,th=TH*Math.cos(session.phase);
+      const bx=P.x+Math.sin(th)*Lpx,by=P.y+Math.cos(th)*Lpx;
+      str.setAttribute("x2",bx.toFixed(1));str.setAttribute("y2",by.toFixed(1));
+      bob.setAttribute("transform",`translate(${bx.toFixed(1)} ${by.toFixed(1)})`);
+      low.setAttribute("cx",P.x);low.setAttribute("cy",(P.y+Lpx).toFixed(1));
+      if(L!==lastL){lastL=L;
+        mark.setAttribute("y1",(P.y+Lpx).toFixed(1));mark.setAttribute("y2",(P.y+Lpx).toFixed(1));
+        const x1=P.x+Math.sin(-TH)*Lpx,y1=P.y+Math.cos(-TH)*Lpx,x2=P.x+Math.sin(TH)*Lpx,y2=P.y+Math.cos(TH)*Lpx;
+        arc.setAttribute("d",`M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${Lpx.toFixed(1)} ${Lpx.toFixed(1)} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+      }
+    }
+    let dragging=false;
+    const setFromEvent=e=>{
+      const r=svg.getBoundingClientRect();if(!r.height)return;
+      const y=(e.clientY-r.top)*(330/r.height);
+      let L=(y-P.y)/PXM;
+      L=Math.round(L/pL.step)*pL.step;
+      L=Math.max(pL.min,Math.min(pL.max,+L.toFixed(2)));
+      session.params.L=L;
+      if(session.onParam)session.onParam("L");
+    };
+    bob.addEventListener("pointerdown",e=>{dragging=true;try{svg.setPointerCapture(e.pointerId);}catch(err){}setFromEvent(e);e.preventDefault();});
+    svg.addEventListener("pointermove",e=>{if(dragging)setFromEvent(e);});
+    svg.addEventListener("pointerup",()=>{dragging=false;});
+    svg.addEventListener("pointercancel",()=>{dragging=false;});
+    draw();
+    return {draw,
+      update(dt){
+        if(session.running&&!dragging){
+          const Tper=2*Math.PI*Math.sqrt(session.params.L/session.def.model.g);
+          session.phase+=2*Math.PI*dt/Tper;
+        }
+        draw();
+      }};
+  }
+};
+
+/* ---------- Lab descriptors ---------- */
+const LAB_DEFS={
+  21:{
+    n:21,
+    formula:"T = 2\\pi\\sqrt{\\frac{L}{g}}",
+    params:[
+      {key:"L",ar:"طول الخيط L",en:"String length L",unit:"m",unitAr:"م",min:0.20,max:2.00,def:1.00,step:0.05}
+    ],
+    model:{g:9.81,oscillations:10,thetaMax:0.21},
+    scene:"pendulum",
+    instruments:["stopwatch","ruler"],
+    columns:[
+      {field:"L",ar:"الطول L (م)",en:"Length L (m)",dec:2},
+      {field:"t",ar:"زمن ١٠ ذبذبات t (ث)",en:"Time for 10 oscillations t (s)",dec:2},
+      {field:"T",ar:"الزمن الدوري T (ث)",en:"Period T (s)",dec:3},
+      {field:"T2",ar:"مربع الزمن T² (ث²)",en:"Period squared T² (s²)",dec:3}
+    ],
+    rowFrom(L,t,osc){const T=t/osc;return {L:L,t:t,T:T,T2:T*T};},
+    graph:{xField:"L",yField:"T2",fit:"linear",minDistinct:5,
+      xAr:"الطول L (م)",xEn:"Length L (m)",yAr:"مربع الزمن الدوري T² (ث²)",yEn:"Period squared T² (s²)",
+      extractAr:"عجلة الجاذبية g",extractEn:"Gravitational acceleration g",extractUnit:"m/s²",
+      accepted:9.81,
+      extractFromSlope:slope=>4*Math.PI*Math.PI/slope},
+    instructions:{
+      ar:{
+        works:"زمن ذبذبة البندول البسيط يعتمد على طول الخيط فقط: لا كتلة الكرة تغيّره، ولا سعة الاهتزاز ما دامت صغيرة. فإذا قست الزمن الدوري عند أطوال مختلفة ثم رسمت مربع الزمن T² مقابل الطول L، حصلت على خط مستقيم ميله يساوي 4π²/g، ومن هذا الميل تستخرج عجلة الجاذبية الأرضية g بنفسك من قياساتك وحدها.",
+        moves:"اسحب كرة البندول إلى أعلى أو أسفل لضبط طول الخيط، وقارن موضعها بتدريج المسطرة المرسومة بجوار الخيط، أو استخدم منزلق الطول أسفل المشهد. زر «إفلات البندول» يبدأ التأرجح المنتظم، وزر الإيقاف المؤقت يعلّقه. أما ساعة الإيقاف فهي في يدك أنت: تشغّلها وتوقفها بضغطاتك، ولا يوجد أي توقيت تلقائي، فزمن رد فعلك جزء حقيقي من قياسك.",
+        steps:[
+          "اضبط طول الخيط على قيمة من اختيارك وقارنها بتدريج المسطرة.",
+          "اضغط «إفلات البندول» واترك الكرة تتأرجح بانتظام.",
+          "شغّل ساعة الإيقاف في اللحظة التي تمر فيها الكرة بأدنى نقطة في مسارها.",
+          "عُدّ ١٠ ذبذبات كاملة، والذبذبة الواحدة هي ذهاب الكرة وإيابها حتى تعود إلى الوضع نفسه.",
+          "أوقف الساعة عند مرور الكرة بأدنى نقطة بعد إتمام الذبذبة العاشرة مباشرة.",
+          "اضغط «تسجيل القراءة» فتُضاف إلى الجدول: الطول، وزمن العشر ذبذبات، والزمن الدوري، ومربع الزمن الدوري.",
+          "غيّر الطول وكرّر القياس حتى تحصل على قراءات عند ٥ أطوال مختلفة على الأقل.",
+          "انزل إلى قسم الرسم والاستخراج: اقرأ ميل خط أفضل مطابقة، واستخرج g من العلاقة g = 4π² ÷ الميل، وقارن نتيجتك بالقيمة المقبولة 9.81 م/ث²، ثم اضغط زر إنهاء التجربة."
+        ]},
+      en:{
+        works:"The period of a simple pendulum depends on the length of the string only: the mass of the bob does not change it, and neither does the swing amplitude as long as it stays small. If you measure the period at several lengths and then plot the period squared, T², against the length L, you obtain a straight line whose slope equals 4π²/g. From that slope you extract the gravitational acceleration g yourself, from your own measurements alone.",
+        moves:"Drag the bob up or down to set the string length, and check its position against the graduations of the ruler drawn beside the string, or use the length slider below the scene. The Release button starts the steady swing, and Pause holds it. The stopwatch is in your hands: you start it and stop it with your own taps, and there is no automatic timing anywhere, so your reaction time is a genuine part of your measurement.",
+        steps:[
+          "Set the string length to a value of your choice and check it against the ruler graduations.",
+          "Press Release and let the bob swing steadily.",
+          "Start the stopwatch at the instant the bob passes the lowest point of its path.",
+          "Count 10 full oscillations; one oscillation is the bob going and returning to the same position.",
+          "Stop the watch as the bob passes the lowest point right after completing the tenth oscillation.",
+          "Press Record reading to add a row to the table: the length, the time for 10 oscillations, the period, and the period squared.",
+          "Change the length and repeat the measurement until you have readings at at least 5 different lengths.",
+          "Go down to the graph and extraction section: read the slope of the best fit line, extract g from g = 4π² / slope, compare your result with the accepted value of 9.81 m/s², then press the finish button."
+        ]}
+    }
+  }
+};
+
+/* ---------- Bench engine ---------- */
+let LAB_SESSION=null;
+function startBenchLab(exp){
+  if(LAB_SESSION)LAB_SESSION.alive=false;
+  const def=LAB_DEFS[exp.n];if(!def)return;
+  const session={exp,def,params:{},running:false,hasRun:false,phase:0,rows:[],sw:null,sceneApi:null,alive:true,view:"bench",finished:false,onParam:null};
+  def.params.forEach(p=>{session.params[p.key]=p.def;});
+  LAB_SESSION=session;
+  /* Instructions-once: the instructions view opens automatically the first
+     time this learner enters this lab; the flag is per experiment. */
+  let seen=false;
+  try{seen=localStorage.getItem("il_lab_instr_"+exp.n)==="1";}catch(e){}
+  if(!seen){
+    try{localStorage.setItem("il_lab_instr_"+exp.n,"1");}catch(e){}
+    renderLabInstructions(session,false);
+  }else{
+    renderBench(session);
+  }
+}
+function renderLabInstructions(session,resume){
+  session.view="instr";
+  const def=session.def;
+  const ins=LANG==="en"?def.instructions.en:def.instructions.ar;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <h2>${T("تعليمات التجربة","Experiment instructions")}</h2>
+   <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+   <h3>${T("كيف تعمل التجربة","How the experiment works")}</h3>
+   <p>${ins.works}</p>
+   <h3>${T("كيف تتحرك الأشياء وتُشغَّل","How things move and operate")}</h3>
+   <p>${ins.moves}</p>
+   <h3>${T("خطوات التنفيذ","What to do, step by step")}</h3>
+   <ol class="lab-steps">${ins.steps.map(s=>`<li>${s}</li>`).join("")}</ol>
+   <button class="btn primary block" id="labStartBtn" style="min-height:54px">${resume?T("العودة إلى المنصة","Back to the bench"):T("ابدأ التجربة","Start the experiment")}</button>`;
+  try{typesetInlineTex(stage);}catch(e){}
+  document.getElementById("labStartBtn").onclick=()=>renderBench(session);
+  window.scrollTo(0,0);
+}
+function renderBench(session){
+  session.view="bench";
+  const exp=session.exp,def=session.def;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  if(!session.sw&&def.instruments.indexOf("stopwatch")>=0)session.sw=LAB_INSTRUMENTS.stopwatch();
+  const osc=def.model.oscillations;
+  const paramHtml=def.params.map(p=>`
+    <label class="fldlbl" for="labP-${p.key}">${LANG==="en"?p.en:p.ar}: <b id="labPV-${p.key}"></b></label>
+    <input type="range" id="labP-${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${session.params[p.key]}">`).join("");
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <div class="lab-scene" id="labScene" dir="ltr"></div>
+   <div id="labInst"></div>
+   <p class="small" style="margin-top:2px">${T("قِس زمن "+AR(osc)+" ذبذبات كاملة بساعة الإيقاف: شغّلها لحظة مرور الكرة بأدنى نقطة، وأوقفها عند مرورها بها بعد الذبذبة الأخيرة.","Time "+osc+" full oscillations with the stopwatch: start it as the bob passes the lowest point, and stop it as the bob passes there after the last oscillation.")}</p>
+   ${paramHtml}
+   <button class="btn primary block" id="labRelBtn" style="margin-top:6px"></button>
+   <button class="btn amber block" id="labRecord" style="margin-top:10px;min-height:52px">${T("تسجيل القراءة","Record reading")}</button>
+   <p class="small lab-hint" id="labHint"></p>
+   <div id="labTableCard" style="display:none">
+     <h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+     <div id="labTableWrap"></div>
+   </div>
+   <div id="labGraphCard">
+     <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>
+     <div id="labGraphBody"></div>
+   </div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  if(session.sw)stage.querySelector("#labInst").appendChild(session.sw.el);
+  session.sceneApi=LAB_SCENES[def.scene](stage.querySelector("#labScene"),session);
+  const relBtn=stage.querySelector("#labRelBtn");
+  const relLabel=()=>{relBtn.textContent=session.running?T("إيقاف مؤقت","Pause"):(session.hasRun?T("استئناف التأرجح","Resume the swing"):T("إفلات البندول","Release the pendulum"));};
+  relLabel();
+  relBtn.onclick=()=>{session.running=!session.running;if(session.running)session.hasRun=true;relLabel();};
+  def.params.forEach(p=>{
+    const inp=stage.querySelector("#labP-"+p.key),val=stage.querySelector("#labPV-"+p.key);
+    const paint=()=>{val.textContent=(+session.params[p.key]).toFixed(2)+" "+(LANG==="en"?p.unit:p.unitAr);};
+    paint();
+    inp.addEventListener("input",()=>{session.params[p.key]=+inp.value;paint();});
+    session.onParam=()=>{inp.value=session.params[p.key];paint();};
+  });
+  stage.querySelector("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const hint=stage.querySelector("#labHint");
+  stage.querySelector("#labRecord").onclick=()=>{
+    if(!session.sw)return;
+    if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا، ثم سجّل القراءة.","Stop the stopwatch first, then record the reading.");return;}
+    const t=session.sw.value();
+    if(!(t>0)){hint.textContent=T("لا توجد قراءة زمن بعد: شغّل ساعة الإيقاف وقِس زمن الذبذبات أولًا.","No time measured yet: run the stopwatch and time the oscillations first.");return;}
+    session.rows.push(def.rowFrom(session.params.L,+t.toFixed(2),def.model.oscillations));
+    session.sw.reset();
+    hint.textContent=T("سُجّلت القراءة في الجدول. غيّر الطول وكرّر القياس.","Reading recorded in the table. Change the length and measure again.");
+    renderLabData(session);
+  };
+  renderLabData(session);
+  /* One animation loop drives the scene and the instruments. It uses the
+     app-wide window.__raf slot, so stopTimers() halts it on navigation. */
+  let last=performance.now();
+  const loop=now=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    const dt=Math.min(0.05,(now-last)/1000);last=now;
+    if(session.sceneApi)session.sceneApi.update(dt);
+    if(session.sw)session.sw.update();
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function renderLabData(session){
+  const def=session.def,stage=document.getElementById("expStage");if(!stage)return;
+  const rows=session.rows;
+  const tCard=stage.querySelector("#labTableCard"),tWrap=stage.querySelector("#labTableWrap");
+  if(!tCard||!tWrap)return;
+  if(rows.length){
+    tCard.style.display="block";
+    const head=def.columns.map(c=>`<th>${LANG==="en"?c.en:c.ar}</th>`).join("");
+    const body=rows.map((r,i)=>`<tr>${def.columns.map(c=>`<td>${(+r[c.field]).toFixed(c.dec)}</td>`).join("")}<td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف القراءة","Delete reading")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+    tWrap.innerHTML=`<table class="tt"><thead><tr>${head}<th></th></tr></thead><tbody>${body}</tbody></table>`;
+    tWrap.querySelectorAll("button[data-i]").forEach(b=>{b.onclick=()=>{session.rows.splice(+b.dataset.i,1);renderLabData(session);};});
+  }else{
+    tCard.style.display="none";tWrap.innerHTML="";
+  }
+  renderLabGraph(session);
+}
+function labFit(rows,xf,yf){
+  const n=rows.length;let sx=0,sy=0,sxx=0,sxy=0;
+  rows.forEach(r=>{const x=r[xf],y=r[yf];sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;});
+  const den=n*sxx-sx*sx;
+  if(!den)return null;
+  const slope=(n*sxy-sx*sy)/den;
+  return {slope,inter:(sy-slope*sx)/n};
+}
+function renderLabGraph(session){
+  const def=session.def,g=def.graph,stage=document.getElementById("expStage");if(!stage)return;
+  const body=stage.querySelector("#labGraphBody");if(!body)return;
+  const rows=session.rows;
+  const distinct=new Set(rows.map(r=>r[g.xField])).size;
+  if(distinct<g.minDistinct){
+    body.innerHTML=`<p class="small" style="margin:0">${T("سجّل قراءات عند "+AR(g.minDistinct)+" أطوال مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(g.minDistinct)+".","Record readings at at least "+g.minDistinct+" different lengths to unlock the graph and extraction. You currently have "+distinct+" of "+g.minDistinct+".")}</p>`;
+    return;
+  }
+  const fit=labFit(rows,g.xField,g.yField);
+  if(!fit||!(fit.slope>0)){
+    body.innerHTML=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    return;
+  }
+  const slope=fit.slope,inter=fit.inter;
+  const gVal=g.extractFromSlope(slope);
+  const pctErr=Math.abs(gVal-g.accepted)/g.accepted*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+  let mx=0,my=0;rows.forEach(r=>{mx=Math.max(mx,r[g.xField]);my=Math.max(my,r[g.yField]);});
+  const xMax=Math.max(0.5,Math.ceil(mx*1.15*2)/2),yMax=Math.max(0.5,Math.ceil(my*1.15*10)/10);
+  const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+  let grid="";
+  for(let i=0;i<=4;i++){
+    const xv=xMax*i/4,yv=yMax*i/4;
+    grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(1)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(1)}</text>`;
+  }
+  const pts=rows.map(r=>`<circle class="lab-pt" cx="${X(r[g.xField]).toFixed(1)}" cy="${Y(r[g.yField]).toFixed(1)}" r="4.5"/>`).join("");
+  const eq=`T² = ${slope.toFixed(3)} · L ${inter<0?"−":"+"} ${Math.abs(inter).toFixed(3)}`;
+  body.innerHTML=`
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم مربع الزمن الدوري مقابل الطول مع خط أفضل مطابقة","Scatter graph of period squared against length with the best fit line")}">
+     <defs><clipPath id="labClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#labClip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(inter+slope*xMax).toFixed(1)}"/>
+       ${pts}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${LANG==="en"?g.xEn:g.xAr}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${LANG==="en"?g.yEn:g.yAr}</text>
+   </svg></div>
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(3)} s²/m</b></div>
+     <div class="lab-xrow"><span>${LANG==="en"?g.extractEn:g.extractAr}</span><b dir="ltr">${gVal.toFixed(2)} ${g.extractUnit}</b></div>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">g = 4π² / slope</p>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${g.accepted.toFixed(2)} ${g.extractUnit}</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="labFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  const fb=body.querySelector("#labFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "رسمت مربع الزمن الدوري T² مقابل الطول L من قراءاتك أنت، فجاء ميل خط أفضل مطابقة "+slope.toFixed(3)+" ث²/م. ومن العلاقة g = 4π² / الميل استخرجت g = "+gVal.toFixed(2)+" م/ث²، مقابل القيمة المقبولة "+g.accepted.toFixed(2)+" م/ث²، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. مصدر الخطأ الأكبر هنا هو زمن رد فعلك عند تشغيل الساعة وإيقافها، وقياس ١٠ ذبذبات دفعة واحدة يقسم أثر هذا الخطأ على عشرة، ولهذا جاءت نتيجتك بهذه الدقة.",
+      "You plotted period squared T² against length L from your own readings, and the slope of the best fit line came out as "+slope.toFixed(3)+" s²/m. From g = 4π² / slope you extracted g = "+gVal.toFixed(2)+" m/s², against the accepted value of "+g.accepted.toFixed(2)+" m/s², a percentage error of "+pctErr.toFixed(1)+"%. The largest error source here is your reaction time when starting and stopping the watch, and timing 10 oscillations at once divides the effect of that error by ten, which is why your result reached this accuracy.");
+    completeExp(session.exp,score,explain);
+  };
+}
 </script>
 </body>
 </html>
