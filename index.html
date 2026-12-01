@@ -33516,15 +33516,75 @@ Object.assign(LAB_INSTRUMENTS,{
 function b14Screw(x,y){return `<g><circle cx="${x}" cy="${y}" r="2.6" class="b13-screw"/><line x1="${(x-1.8).toFixed(1)}" y1="${y}" x2="${(x+1.8).toFixed(1)}" y2="${y}" class="b13-screwslot"/></g>`;}
 
 /* ---------- Exp 46 constants and helpers ---------- */
-const LAB_SPEC={lamRef:546.1,refCol:"#4ade80",Ns:[300,400,500,600],
+/* Perfection pass audit (2026-12-02). The full generatable
+   space was enumerated: grating density N in {300, 400,
+   500, 600} lines per mm (the four turret cartridges) x
+   the three unordered unknown pairs drawn from the pool
+   {404.7, 435.8, 579.1} nm = 12 sessions, each driven
+   with perfect readings rounded once at record time to
+   the readout window's 0.1 degree least count. Worst
+   learner-visible errors over the 12 sessions, before
+   and after this pass (the model numbers did not change;
+   the defects fixed were structural: no aim, no power
+   switch, no tabs, no graph, and the recorded angle was
+   not rounded at record time): calibrated spacing 0.222
+   percent (N = 300), the first-order spacing alone 0.309
+   percent, the second-order alone 0.135 percent, line A
+   0.601 percent (N = 300, A = 404.7 nm), line B 0.383
+   percent; every session scores 100 and every visible
+   comparison sits far inside the 3.5 percent rule. The
+   extraction averages the two order estimates of the
+   SAME reference line, and each estimate is individually
+   bounded above, so no bunched subset can skew the mean
+   past the rule. Closest line pair: 404.7 and 435.8 nm
+   at N = 300 stand 0.539 degrees apart in first order
+   (5.4 least counts) and 1.105 degrees (11 least counts)
+   in second order; in the telescope view every line is
+   labelled and colour coded and the centred line is
+   glow-marked, so a correct reading cannot land on the
+   wrong line. Largest angle needed: the reference in
+   second order at N = 600, 40.94 degrees, inside the 45
+   degree slider and the 48 degree numbered scale. Every
+   angle is measured on the one side of the direct beam
+   where the scale runs, from the zero order, which the
+   field view itself shows as the white line at 0
+   degrees: there is no second side to mirror a reading
+   into. The stated grating relation d = 1/N is the exact
+   value the model and the extraction use (d = 1e6/N nm),
+   and the stated reference wavelength 546.1 nm is
+   b.lamRef everywhere it appears. */
+const LAB_SPEC={lamRef:546.1,refCol:"#4ade80",Ns:[300,400,500,600],WARM:1800,
+  cartCols:["#a8b0ba","#d9a441","#7fb2d9","#b08fd9"],
   pool:[{lam:404.7,col:"#a78bfa",ar:"البنفسجي",en:"violet"},{lam:435.8,col:"#60a5fa",ar:"الأزرق",en:"blue"},{lam:579.1,col:"#fbbf24",ar:"الأصفر",en:"yellow"}]};
 function specAng(b,lam,m){return Math.asin(m*lam/b.d)*180/Math.PI;}
 function specLines(b){return [{key:"R",lam:b.lamRef,col:LAB_SPEC.refCol},{key:"A",lam:b.A.lam,col:b.A.col},{key:"B",lam:b.B.lam,col:b.B.col}];}
 function specTargetOrder(b){return b.target==="R2"?2:1;}
 function specTargetKey(b){return (b.target==="R1"||b.target==="R2")?"R":(b.target==="UA"?"A":"B");}
+/* The lamp brightness, from the single bench source: 0
+   with the high-voltage supply off, the flickering
+   warm-up factor b.warmF while the discharge strikes and
+   settles, and 1 once it is stable. The discharge capsule
+   in the collimator, the beam, and every line in the
+   telescope field all read this one factor, so what the
+   learner sees is always the state the bench is in. */
+function specGlowF(b){
+  if(!b.power)return 0;
+  if(b.warm)return Math.max(0.04,Math.min(1,(b.warmF===undefined?0.3:b.warmF)));
+  return 1;
+}
 function specSceneSVG(b){
   const C={x:140,y:84},rad=d=>d*Math.PI/180,th=b.ang,m=specTargetOrder(b),tKey=specTargetKey(b);
   const lines=specLines(b),tLine=lines.find(l=>l.key===tKey);
+  const glow=specGlowF(b),warm=!!(b.power&&b.warm);
+  /* The full circular scale of the spectrometer table:
+     faint ticks run all the way round the table rim, and
+     the working quadrant carries the strong numbered
+     scale the telescope actually reads, 0 to 48 degrees. */
+  let ring="";
+  for(let a=0;a<360;a+=6){
+    const c=Math.cos(rad(a)),s=Math.sin(rad(a));
+    ring+=`<line x1="${(C.x+58.5*c).toFixed(1)}" y1="${(C.y-58.5*s).toFixed(1)}" x2="${(C.x+65*c).toFixed(1)}" y2="${(C.y-65*s).toFixed(1)}" stroke="var(--muted)" stroke-width="0.7" opacity="0.35"/>`;
+  }
   let scale="";
   for(let a=0;a<=48;a+=2){
     const c=Math.cos(rad(a)),s=Math.sin(rad(a));
@@ -33532,85 +33592,243 @@ function specSceneSVG(b){
     scale+=`<line x1="${(C.x+r1*c).toFixed(1)}" y1="${(C.y-r1*s).toFixed(1)}" x2="${(C.x+r2*c).toFixed(1)}" y2="${(C.y-r2*s).toFixed(1)}" class="${a%10===0?"ins-tick-l":"ins-tick"}"/>`;
     if(a%10===0)scale+=`<text class="ins-num-sm" x="${(C.x+75*c).toFixed(1)}" y="${(C.y-75*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
   }
+  /* The grating plate seen edge on: fine ruled lines
+     across its face, tinted with the mounted cartridge's
+     colour, in the kit metal style. */
+  let ruling="";
+  for(let gy=71;gy<=97;gy+=3.25)ruling+=`<line x1="137.6" y1="${gy.toFixed(1)}" x2="142.4" y2="${gy.toFixed(1)}" stroke="var(--ink)" stroke-width="0.55" opacity="0.65"/>`;
+  /* The vernier plate riding on the telescope arm against
+     the main scale: eleven fine divisions with the amber
+     zero index at the arm's own axis, the plate the
+     readout window's 0.1 degree least count comes from. */
+  let vplate="";
+  for(let f=-7;f<=7;f++){
+    const c=Math.cos(rad(f)),s=Math.sin(rad(f));
+    vplate+=`${f===-7?"M":"L"} ${(54.5*c).toFixed(1)} ${(-54.5*s).toFixed(1)} `;
+  }
+  for(let f=7;f>=-7;f--){
+    const c=Math.cos(rad(f)),s=Math.sin(rad(f));
+    vplate+=`L ${(44*c).toFixed(1)} ${(-44*s).toFixed(1)} `;
+  }
+  vplate+="Z";
+  let vern="";
+  for(let f=-5;f<=5;f++){
+    const c=Math.cos(rad(f)),s=Math.sin(rad(f)),r2=f===0?56:53;
+    vern+=`<line x1="${(45*c).toFixed(1)}" y1="${(-45*s).toFixed(1)}" x2="${(r2*c).toFixed(1)}" y2="${(-r2*s).toFixed(1)}" stroke="${f===0?"var(--amber)":"var(--ink)"}" stroke-width="${f===0?1.7:0.8}" opacity="0.9"/>`;
+  }
+  /* The grating turret: four cartridges on a rotary dial,
+     the mounted one turned to the amber pointer at the
+     top. Pressing the dial turns the next cartridge in;
+     the dial, the grating plate tint and every line angle
+     in the field all read the one mounted cartridge b.gi. */
+  const TC={x:296,y:120};
+  let carts="";
+  for(let k=0;k<4;k++){
+    const a=rad(k*90),px=TC.x+19*Math.cos(a),py=TC.y+19*Math.sin(a);
+    carts+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="10" fill="${LAB_SPEC.cartCols[k]}" stroke="var(--ink)" stroke-width="1"/><text x="${px.toFixed(1)}" y="${(py+3).toFixed(1)}" text-anchor="middle" style="font-size:8px;font-weight:700" fill="#1f2937">G${k+1}</text>`;
+  }
+  const turret=`<g id="specTurret" style="cursor:pointer">
+    <circle cx="${TC.x}" cy="${TC.y}" r="29" class="b13-body"/>
+    <circle cx="${TC.x}" cy="${TC.y}" r="29" fill="none" stroke="var(--ink)" stroke-width="1"/>
+    <g transform="rotate(${(-90-b.gi*90).toFixed(0)} ${TC.x} ${TC.y})">${carts}<circle cx="${TC.x}" cy="${TC.y}" r="4.5" class="ins-hub"/></g>
+    <polygon points="${TC.x-5},${TC.y-37} ${TC.x+5},${TC.y-37} ${TC.x},${TC.y-30}" fill="var(--amber)" stroke="var(--ink)" stroke-width="0.8"/>
+    <circle cx="${TC.x}" cy="${TC.y}" r="30" fill="#ffffff" opacity="0"/>
+  </g>`;
   let field="";
-  lines.forEach(l=>{
-    const off=specAng(b,l.lam,m)-th;
-    if(Math.abs(off)>4.3)return;
-    const x=180+off*36,cen=Math.abs(off)<=0.06;
-    if(cen)field+=`<rect x="${(x-5).toFixed(1)}" y="206" width="10" height="58" fill="${l.col}" opacity="0.22"/>`;
-    field+=`<rect x="${(x-1.6).toFixed(1)}" y="206" width="3.2" height="58" fill="${l.col}" opacity="${cen?1:0.8}"/>`;
-    field+=`<text x="${x.toFixed(1)}" y="200" text-anchor="middle" style="font-size:8.5px;font-weight:700" fill="${l.col}">${l.key==="R"?"546.1":l.key}</text>`;
-  });
+  if(glow>0){
+    /* The zero order: the direct beam itself, a white slit
+       image standing at exactly 0 degrees, shown whenever
+       the telescope points near it, so the reference every
+       angle is measured from is visible in the view. */
+    if(Math.abs(th)<=4.3){
+      const x=180-th*36;
+      field+=`<rect x="${(x-1.6).toFixed(1)}" y="206" width="3.2" height="58" fill="#f8fafc" opacity="${(0.9*glow).toFixed(2)}"/>`;
+      field+=`<text x="${x.toFixed(1)}" y="200" text-anchor="middle" style="font-size:8.5px;font-weight:700" fill="#f8fafc" opacity="${glow.toFixed(2)}">0</text>`;
+    }
+    lines.forEach(l=>{
+      const off=specAng(b,l.lam,m)-th;
+      if(Math.abs(off)>4.3)return;
+      const x=180+off*36,cen=Math.abs(off)<=0.06;
+      if(cen)field+=`<rect x="${(x-5).toFixed(1)}" y="206" width="10" height="58" fill="${l.col}" opacity="${(0.22*glow).toFixed(2)}"/>`;
+      field+=`<rect x="${(x-1.6).toFixed(1)}" y="206" width="3.2" height="58" fill="${l.col}" opacity="${((cen?1:0.8)*glow).toFixed(2)}"/>`;
+      field+=`<text x="${x.toFixed(1)}" y="200" text-anchor="middle" style="font-size:8.5px;font-weight:700" fill="${l.col}" opacity="${glow.toFixed(2)}">${l.key==="R"?"546.1":l.key}</text>`;
+    });
+    if(warm)field+=`<text x="34" y="196" style="font-size:8.5px;font-weight:700" fill="var(--amber)">WARMING UP</text>`;
+  }
   const ex=C.x+100*Math.cos(rad(th)),ey=C.y-100*Math.sin(rad(th));
-  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("مطياف محزز من الأعلى: مصباح ومجمع وشبكة حيود عند المركز وتلسكوب يدور على تدريج درجات، وأسفله منظر التلسكوب بخطوط الطيف وشعيرة تصويب","A grating spectrometer from above: a lamp and collimator, the grating at the centre and a telescope turning over a degree scale, and below it the telescope view with the spectral lines and a crosshair")}">
+  const lampCol=!b.power?"#475569":(warm?"#fbbf24":"#57e389");
+  const lampOp=!b.power?0.55:(warm?(0.35+0.65*glow).toFixed(2):1);
+  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("مطياف محزز من الأعلى: مصدر جهد عالٍ يغذي مصباح تفريغ زئبقي داخل مجمع بشق، وقرص خراطيش محززات دوّار، ومحزز على طاولته عند مركز تدريج دائري كامل وتلسكوب يدور فوقه بلوحة فيرنير، وأسفله منظر التلسكوب بخطوط الطيف وشعيرة تصويب والخط الأبيض للرتبة صفر","A grating spectrometer from above: a high-voltage supply feeding a mercury discharge lamp inside a collimator with a slit, a rotary grating cartridge turret, the grating on its table at the centre of a full circular scale and a telescope turning over it with a vernier plate, and below it the telescope view with the spectral lines, a crosshair and the white zero-order line")}">
+   <rect class="b13-body" x="6" y="6" width="158" height="46" rx="7"/>
+   <rect class="b13-shade" x="6" y="6" width="158" height="13" rx="7"/>
+   ${b14Screw(15,15)}${b14Screw(155,15)}${b14Screw(15,43)}${b14Screw(155,43)}
+   <text class="ins-num-sm" x="85" y="17" text-anchor="middle">HIGH-VOLTAGE SUPPLY</text>
+   <circle cx="24" cy="34" r="5.5" fill="${lampCol}" opacity="${lampOp}" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="36" y="38">${!b.power?"OFF":(warm?"WARMING":"READY")}</text>
+   <text class="ins-num-sm" x="150" y="38" text-anchor="end">Hg</text>
+   <path d="M 84 52 C 84 64, 90 66, 94 74" fill="none" stroke="var(--ink)" stroke-width="2.4" opacity="0.8"/>
    <rect x="230" y="8" width="124" height="42" rx="6" fill="#0b1a21"/>
    <text x="292" y="24" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">TELESCOPE</text>
-   <text x="292" y="42" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">θ = ${th.toFixed(1)}°</text>
-   <rect class="b13-body" x="8" y="76" width="86" height="16" rx="4"/>
-   <rect class="b13-shade" x="8" y="76" width="86" height="6" rx="4"/>
-   ${b14Screw(18,84)}${b14Screw(84,84)}
-   <circle cx="100" cy="84" r="3.2" fill="#a5f3fc" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num-sm" x="51" y="66" text-anchor="middle">${T("المجمّع والمصباح الزئبقي","collimator and mercury lamp")}</text>
-   <line x1="103" y1="84" x2="${C.x}" y2="84" stroke="#e2e8f0" stroke-width="2.2" opacity="0.55"/>
+   <text x="292" y="42" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?("θ = "+th.toFixed(1)+"°"):"OFF"}</text>
+   <rect class="b13-body" x="8" y="74" width="88" height="20" rx="5"/>
+   <rect class="b13-shade" x="8" y="74" width="88" height="7" rx="5"/>
+   ${b14Screw(17,84)}${b14Screw(87,84)}
+   <rect x="20" y="79.5" width="52" height="9" rx="4.5" fill="#5eead4" opacity="${(0.10+0.78*glow).toFixed(2)}" stroke="var(--ink)" stroke-width="0.9"/>
+   <rect x="23" y="82.6" width="46" height="2.8" rx="1.4" fill="#5eead4" opacity="${(0.15+0.85*glow).toFixed(2)}"/>
+   <rect class="ins-metal" x="16" y="80.5" width="4" height="7"/>
+   <rect class="ins-metal" x="72" y="80.5" width="4" height="7"/>
+   <rect class="ins-metal" x="94" y="78" width="3" height="12"/>
+   <circle cx="100" cy="84" r="3.2" fill="#5eead4" stroke="var(--ink)" stroke-width="1" opacity="${(0.25+0.75*glow).toFixed(2)}"/>
+   <text class="ins-num-sm" x="51" y="66" text-anchor="middle">${T("المجمّع ومصباح الزئبق","collimator and mercury lamp")}</text>
+   <line x1="103" y1="84" x2="${C.x}" y2="84" stroke="#e2e8f0" stroke-width="2.2" opacity="${(0.12+0.43*glow).toFixed(2)}"/>
    <line x1="${C.x}" y1="84" x2="322" y2="84" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.7"/>
    <circle class="b13-body" cx="${C.x}" cy="${C.y}" r="42"/>
+   <circle cx="${C.x}" cy="${C.y}" r="35" fill="none" stroke="var(--muted)" stroke-width="0.8" opacity="0.55"/>
+   ${ring}
    ${scale}
    <line x1="${C.x}" y1="84" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${tLine.col}" stroke-width="3" opacity="0.5"/>
    <g transform="translate(${C.x} ${C.y}) rotate(${(-th).toFixed(1)})">
-     <rect class="b13-body" x="24" y="-7" width="68" height="14" rx="4"/>
-     <rect class="b13-shade" x="24" y="-7" width="68" height="5" rx="4"/>
-     ${b14Screw(34,0)}${b14Screw(82,0)}
-     <rect class="ins-metal" x="92" y="-4" width="11" height="8"/>
+     <path d="${vplate}" fill="var(--surface2)" stroke="var(--ink)" stroke-width="0.8" opacity="0.95"/>
+     ${vern}
+     <rect class="b13-body" x="24" y="-8" width="70" height="16" rx="5"/>
+     <rect class="b13-shade" x="24" y="-8" width="70" height="6" rx="5"/>
+     ${b14Screw(34,0)}${b14Screw(84,0)}
+     <rect class="ins-metal" x="94" y="-5" width="12" height="10" rx="2"/>
+     <rect class="ins-metal" x="15" y="-4.5" width="9" height="9" rx="2"/>
      <polygon points="58,-3.5 67,0 58,3.5" fill="var(--amber)"/>
    </g>
-   <rect class="ins-metal" x="137" y="70" width="6" height="28"/>
-   <line x1="139" y1="72" x2="139" y2="96" stroke="var(--ink)" stroke-width="0.8"/>
-   <line x1="141" y1="72" x2="141" y2="96" stroke="var(--ink)" stroke-width="0.8"/>
+   <rect class="ins-metal" x="136.8" y="69" width="6.4" height="30"/>
+   <rect x="136.8" y="69" width="6.4" height="30" fill="${LAB_SPEC.cartCols[b.gi]}" opacity="0.45"/>
+   ${ruling}
    <circle class="ins-hub" cx="${C.x}" cy="${C.y}" r="4"/>
    <rect class="ins-metal" x="134" y="126" width="12" height="26"/>
    <rect class="b13-body" x="100" y="152" width="80" height="9" rx="3"/>
    <rect class="b13-bench" x="0" y="161" width="360" height="7"/>
-   <text class="ins-num-sm" x="176" y="140">${T("محزز الحيود","diffraction grating")}</text>
-   <text class="ins-num-sm" x="226" y="140">${T("تدريج الدرجات","degree scale")}</text>
+   <text class="ins-num-sm" x="116" y="140" text-anchor="middle">${T("محزز الحيود، خرطوشة ","diffraction grating, cartridge ")}G${b.gi+1}</text>
+   <text class="ins-num-sm" x="248" y="140" text-anchor="middle">${T("تدريج الدرجات","degree scale")}</text>
+   <text class="ins-num-sm" x="296" y="80" text-anchor="middle">${T("مبدّل المحززات","grating turret")}</text>
+   ${turret}
+   <text class="ins-num-sm" x="296" y="158" text-anchor="middle">${T("اضغط القرص للتبديل","press the turret to swap")}</text>
    <text class="ins-num-sm" x="24" y="178">${T("منظر التلسكوب، الرتبة ","Telescope view, order ")}${m}</text>
-   <rect x="24" y="182" width="312" height="92" fill="#0b1a21"/>
-   <rect x="24" y="182" width="312" height="92" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   <rect x="24" y="182" width="312" height="92" rx="6" fill="#0b1a21"/>
+   <rect x="24" y="182" width="312" height="92" rx="6" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
    ${field}
    <line x1="180" y1="182" x2="180" y2="274" stroke="var(--amber)" stroke-width="1.6"/>
    <line x1="24" y1="235" x2="336" y2="235" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/>
-   <text class="ins-lc" x="180" y="292" text-anchor="middle">${T("نافذة القراءة: زاوية التلسكوب لأقرب 0.1° بأسلوب الفيرنير","Readout window: the telescope angle to the nearest 0.1°, vernier style")}</text>
+   <text class="ins-lc" x="180" y="292" text-anchor="middle">${T("نافذة القراءة: زاوية التلسكوب لأقرب 0.1° بفيرنير المنصة","Readout window: telescope angle to the nearest 0.1°")}</text>
   </svg>`;
 }
 function buildSpecBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(!b.tab)b.tab="t";
+  if(b.gi===undefined){b.gi=LAB_SPEC.Ns.indexOf(b.N);if(b.gi<0)b.gi=0;}
+  if(b.power===undefined){b.power=false;b.warm=false;b.warmT0=0;b.warmF=0;}
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 8px">${T("مصباح تفريغ زئبقي يضيء محزز حيود كثافة خطوطه مخفية. الخط الأخضر من الزئبق معلن وطوله الموجي ","A mercury discharge lamp lights a diffraction grating whose line density is hidden. The green mercury line is stated, of wavelength ")}<b dir="ltr">λ = 546.1 nm</b>${T("، وخطان آخران من المصباح نفسه مجهولا الطول الموجي: الخط A "," , and two further lines of the same lamp are of unknown wavelength: line A, the ")}<b>${LANG==="en"?b.A.en:b.A.ar}</b>${T("، والخط B "," line, and line B, the ")}<b>${LANG==="en"?b.B.en:b.B.ar}</b>${T(" الخط. عايِر المحزز أولًا بقراءة زاوية الخط المرجعي في الرتبة الأولى والرتبة الثانية، فكل رتبة تعطي تباعد المحزز من قراءتك أنت، ثم قِس زاوية كل خط مجهول في الرتبة الأولى واحسب طوله الموجي من تباعدك المعايَر.", " line. Calibrate the grating first by reading the angle of the reference line in first and second order, each order giving the grating spacing from your own reading, then measure the angle of each unknown line in first order and compute its wavelength from your calibrated spacing.")}</p>
-   <div class="lab-scene" id="specScene" dir="ltr"></div>
-   <div class="lab-matrow" style="margin-top:10px">
+   ${b15AimHTML(def)}
+   <p class="small" style="margin:0 0 8px">${T("مصباح تفريغ زئبقي يضيء محزز حيود مركّبًا على طاولة المطياف، وتباعد خطوطه مخفي. الخط الأخضر من الزئبق معلن وطوله الموجي ","A mercury discharge lamp lights a diffraction grating mounted on the spectrometer table, its line spacing hidden. The green mercury line is stated, of wavelength ")}<b dir="ltr">λ = 546.1 nm</b>${T("، وخطان آخران من المصباح نفسه مجهولا الطول الموجي: الخط A "," , and two further lines of the same lamp are of unknown wavelength: line A, the ")}<b>${LANG==="en"?b.A.en:b.A.ar}</b>${T("، والخط B "," line, and line B, the ")}<b>${LANG==="en"?b.B.en:b.B.ar}</b>${T(" الخط. عايِر المحزز أولًا بقراءة زاوية الخط المرجعي في الرتبة الأولى والرتبة الثانية، فكل رتبة تعطي تباعد المحزز من قراءتك أنت، ثم قِس زاوية كل خط مجهول في الرتبة الأولى واحسب طوله الموجي من تباعدك المعايَر. وزر الطاقة هو مفتاح مصدر الجهد العالي للمصباح: تشغيله يبدأ إحماءً قصيرًا تومض فيه الخطوط حتى يستقر التفريغ، ولا يُقبل أي تسجيل قبل الاستقرار. وتحمل الطاولة قرص خراطيش دوّارًا فيه أربع خراطيش محزز: اضغط القرص في المشهد فتدور الخرطوشة التالية إلى موضع العمل ويتبدّل المحزز المركّب فعلًا، فتتحرك كل الخطوط إلى زواياها الجديدة وتُمسح أي زوايا مسجلة لأنها تنتمي إلى المحزز السابق، فبدّل قبل أن تبدأ القياس لا في منتصفه.", " line. Calibrate the grating first by reading the angle of the reference line in first and second order, each order giving the grating spacing from your own reading, then measure the angle of each unknown line in first order and compute its wavelength from your calibrated spacing. The power button is the switch of the lamp's high-voltage supply: switching it on starts a short warm-up in which the lines flicker until the discharge settles, and no recording is accepted before it settles. The table carries a rotary cartridge turret with four grating cartridges: press the turret in the scene and the next cartridge turns into the working position and the mounted grating really changes, so every line moves to its new angle and any recorded angles are cleared because they belong to the previous grating, so swap before you start measuring, not in the middle of it.")}</p>
+   <div class="lab-matrow" style="align-items:center">
+     <span id="specPwr"></span>
      <button type="button" class="lab-chip" id="specChipR1"></button>
      <button type="button" class="lab-chip" id="specChipR2"></button>
      <button type="button" class="lab-chip" id="specChipUA"></button>
      <button type="button" class="lab-chip" id="specChipUB"></button>
    </div>
-   <label class="fldlbl" for="specCtl">${T("زاوية التلسكوب (أدِره حتى يجلس الخط الهدف تمامًا على شعيرة التصويب في منظر التلسكوب، ثم اقرأ الزاوية في نافذة القراءة)","Telescope angle (turn it until the target line sits exactly on the crosshair in the telescope view, then read the angle in the readout window)")}</label>
+   <p class="small" id="specHvState" style="margin:2px 0 0"></p>
+   <div class="lab-scene" id="specScene" dir="ltr"></div>
+   <label class="fldlbl" for="specCtl" style="margin-top:10px">${T("زاوية التلسكوب (أدِره حتى يجلس الخط الهدف تمامًا على شعيرة التصويب في منظر التلسكوب، ثم اقرأ الزاوية في نافذة القراءة)","Telescope angle (turn it until the target line sits exactly on the crosshair in the telescope view, then read the angle in the readout window)")}</label>
    <input type="range" id="specCtl" min="0" max="45" step="0.1" value="${b.ang}">
    <button class="btn amber block" id="specRecord" style="margin-top:10px;min-height:52px">${T("تسجيل هذا الخط","Record this line")}</button>
    <p class="small lab-hint" id="specHint"></p>
-   <div id="specData"></div>
+   ${b15TabsHTML("sp")}
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#specHint");
   const chipIds={R1:"#specChipR1",R2:"#specChipR2",UA:"#specChipUA",UB:"#specChipUB"};
   const chipLbl={R1:T("المرجعي، الرتبة 1","Reference, order 1"),R2:T("المرجعي، الرتبة 2","Reference, order 2"),UA:T("المجهول A، الرتبة 1","Unknown A, order 1"),UB:T("المجهول B، الرتبة 1","Unknown B, order 1")};
+  if(b.warm===undefined){b.warm=false;b.warmT0=0;b.warmF=0;}
+  /* The discharge warm-up: the state (b.warm, b.warmT0,
+     b.warmF) lives in the bench state and survives
+     repaints. The tick advances the flicker factor the
+     scene reads through specGlowF: the discharge strikes
+     dim, flickers as it catches, and steadies at full
+     brightness when the warm-up completes, which is also
+     the moment recording opens. Switching the supply off
+     cancels the warm-up, and switching it on again starts
+     a fresh one, as a real lamp restrikes. The timer id
+     is held in this closure, not in the bench state, and
+     every tick first checks that this build's own scene
+     box is still the connected one: if the bench has
+     been rebuilt since (a resumed or re-entered bench
+     writes a fresh scene box into the stage), the stale
+     tick stops silently and can never repaint its old
+     state over the live bench. */
+  const mySceneBox=q("#specScene");
+  let warmTimerId=null;
+  const stopWarmTimer=()=>{if(warmTimerId){clearTimeout(warmTimerId);warmTimerId=null;}};
+  const warmTick=()=>{
+    if(!mySceneBox||!document.contains(mySceneBox))return;
+    const p=Math.min(1,(Date.now()-b.warmT0)/LAB_SPEC.WARM);
+    b.warmF=Math.min(1,0.15+0.95*p)*(0.55+0.45*Math.sin(Date.now()/55));
+    if(p>=1){
+      b.warm=false;b.warmF=1;stopWarmTimer();paint();
+      hint.textContent=T("استقر التفريغ وثبتت الخطوط: حاذِ الخط الهدف على شعيرة التصويب وسجّل زاويته.","The discharge has settled and the lines are steady: align the target line on the crosshair and record its angle.");
+      return;
+    }
+    paint();
+    warmTimerId=setTimeout(warmTick,90);
+  };
+  const startWarm=()=>{stopWarmTimer();b.warm=true;b.warmT0=Date.now();b.warmF=0.15;warmTimerId=setTimeout(warmTick,90);};
+  /* The warm-up state is a function of elapsed time, so
+     it is also settled lazily: any paint or record
+     attempt first checks the clock, and once the warm-up
+     duration has elapsed the discharge counts as settled
+     even if the flicker timer was starved (a backgrounded
+     or throttled page may not run its timers on time).
+     The timer remains the animator; this check is the
+     guarantee that a learner is never blocked by it. */
+  const settleWarm=()=>{if(b.power&&b.warm&&Date.now()-b.warmT0>=LAB_SPEC.WARM){b.warm=false;b.warmF=1;stopWarmTimer();}};
+  /* The grating turret: pressing the dial in the scene
+     turns the next cartridge into the working position.
+     The mounted cartridge is the single source: b.N and
+     b.d follow it at once, the grating plate takes its
+     tint, every line angle in the field is recomputed
+     from the new spacing, and the recorded angles are
+     cleared because they were measured on the previous
+     grating. */
+  const swapGrat=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها: المحزز المركّب الآن هو الذي قامت عليه نتيجتك.","The experiment is finished and its result saved: the grating mounted now is the one your result stands on.");return;}
+    b.gi=(b.gi+1)%LAB_SPEC.Ns.length;
+    b.N=LAB_SPEC.Ns[b.gi];b.d=1e6/b.N;
+    const had=Object.keys(b.rec).length>0;
+    b.rec={};b.target="R1";
+    paint();paintSpecData(session);
+    hint.textContent=had
+      ?T("دار قرص الخراطيش إلى الخرطوشة G"+(b.gi+1)+" وتبدّل المحزز المركّب فعلًا: تحركت كل الخطوط إلى زواياها عند التباعد الجديد، ومُسحت الزوايا المسجلة لأنها تنتمي إلى المحزز السابق. عايِر هذا المحزز من جديد بالخط المرجعي في الرتبتين.","The turret turned to cartridge G"+(b.gi+1)+" and the mounted grating really changed: every line moved to its angle at the new spacing, and the recorded angles were cleared because they belong to the previous grating. Calibrate this grating afresh with the reference line in both orders.")
+      :T("دار قرص الخراطيش إلى الخرطوشة G"+(b.gi+1)+" وتبدّل المحزز المركّب فعلًا: تحركت كل الخطوط إلى زواياها عند التباعد الجديد. عايِر هذا المحزز بالخط المرجعي في الرتبتين ثم قِس الخطين المجهولين.","The turret turned to cartridge G"+(b.gi+1)+" and the mounted grating really changed: every line moved to its angle at the new spacing. Calibrate this grating with the reference line in both orders, then measure the two unknown lines.");
+  };
   const paint=()=>{
+    settleWarm();
     const sc=q("#specScene");if(sc)sc.innerHTML=specSceneSVG(b);
+    const pw=q("#specPwr");if(pw)pw.innerHTML=b15PwrHTML("specPwrBtn",b.power);
+    const pb=q("#specPwrBtn");if(pb)pb.onclick=()=>{
+      b.power=!b.power;
+      if(b.power){startWarm();hint.textContent=T("يعمل مصدر الجهد العالي: المصباح يُشعِل تفريغه ويومض أثناء الإحماء، فانتظر حتى تستقر الخطوط قبل أي تسجيل.","The high-voltage supply is on: the lamp is striking its discharge and flickering through its warm-up, so wait until the lines settle before any recording.");}
+      else{stopWarmTimer();b.warm=false;b.warmF=0;hint.textContent=T("أُطفئ مصدر الجهد العالي: المصباح مظلم ولا طيف ولا تسجيل حتى تشغّله وتستقر الخطوط من جديد.","The high-voltage supply is off: the lamp is dark, there is no spectrum and no recording until you switch it on and the lines settle again.");}
+      paint();
+    };
+    const hs=q("#specHvState");
+    if(hs)hs.textContent=!b.power
+      ?T("مصدر الجهد العالي: مطفأ. المصباح مظلم ولا يوجد طيف. شغّله وانتظر انتهاء الإحماء حتى تستقر الخطوط.","High-voltage supply: OFF. The lamp is dark and there is no spectrum. Switch it on and wait out the warm-up until the lines settle.")
+      :(b.warm
+        ?T("مصدر الجهد العالي: يُحمّي. التفريغ يُشعِل الآن والخطوط تومض وغير مستقرة، والتسجيل مرفوض حتى تستقر.","High-voltage supply: WARMING UP. The discharge is striking now, the lines flicker and are not steady, and recording is refused until they settle.")
+        :T("مصدر الجهد العالي: يعمل والتفريغ مستقر. الخطوط ثابتة ويمكن محاذاتها على الشعيرة وتسجيلها.","High-voltage supply: ON and the discharge is stable. The lines are steady and can be aligned on the crosshair and recorded."));
     Object.keys(chipIds).forEach(k=>{
       const el=q(chipIds[k]);if(!el)return;
       el.textContent=chipLbl[k]+(b.rec[k]!=null?T("، سُجّل "," , recorded ")+b.rec[k].toFixed(1)+"°":"");
@@ -33618,67 +33836,93 @@ function buildSpecBench(session){
       el.classList.toggle("done",b.rec[k]!=null);
     });
   };
-  paint();paintSpecData(session);
+  paint();paintSpecData(session);b15WireTabs(stage,"sp",b);
+  if(b.power&&b.warm)startWarm();
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const sceneBox=q("#specScene");
+  if(sceneBox)sceneBox.addEventListener("click",e=>{
+    let t=e.target;
+    while(t&&t!==sceneBox){if(t.id==="specTurret"){swapGrat();return;}t=t.parentNode;}
+  });
   const ctl=q("#specCtl");
-  ctl.addEventListener("input",()=>{b.ang=+ctl.value;const sc=q("#specScene");if(sc)sc.innerHTML=specSceneSVG(b);});
+  ctl.addEventListener("input",()=>{b.ang=+ctl.value;settleWarm();const sc=q("#specScene");if(sc)sc.innerHTML=specSceneSVG(b);});
   Object.keys(chipIds).forEach(k=>{q(chipIds[k]).onclick=()=>{b.target=k;paint();};});
   q("#specRecord").onclick=()=>{
-    b.rec[b.target]=b.ang;
+    settleWarm();
+    if(!b.power){hint.textContent=T("مصدر الجهد العالي مطفأ: شغّله أولًا، فمن غير جهد عالٍ لا يتوهج المصباح ولا تُرى الخطوط ولا تسجيل.","The high-voltage supply is off: switch it on first; with no high voltage the lamp does not glow, no lines are seen and recording is disabled.");return;}
+    if(b.warm){hint.textContent=T("المصباح ما زال في إحمائه: الخطوط تومض ومركزها غير ثابت بعد، فأي زاوية الآن ليست قراءة. انتظر حتى تستقر الخطوط ثم حاذِ وسجّل.","The lamp is still warming up: the lines flicker and their centre is not steady yet, so any angle now is not a reading. Wait until the lines settle, then align and record.");return;}
+    /* Displayed equals stored equals scored: the angle is
+       rounded HERE, at record time, to the readout
+       window's own 0.1 degree least count, and the
+       readout, the table, the graph and every computed
+       spacing and wavelength derive from this one stored
+       angle. */
+    b.rec[b.target]=Math.round(b.ang*10)/10;
     paint();paintSpecData(session);
     hint.textContent=T("سُجّل الخط في الجدول. اختر الهدف التالي وحاذِ خطه على الشعيرة وسجّله.","Line recorded in the table. Choose the next target, align its line on the crosshair, and record it.");
   };
 }
 function paintSpecData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const wrap=stage.querySelector("#specData");if(!wrap)return;
+  const pT=stage.querySelector("#spPaneT"),pG=stage.querySelector("#spPaneG");
+  if(!pT||!pG)return;
   const b=session.bench,rec=b.rec;
-  const keys=["R1","R2","UA","UB"].filter(k=>rec[k]!=null);
-  if(!keys.length){wrap.innerHTML="";return;}
   const lineName=k=>k[0]==="R"?T("الخط المرجعي 546.1 nm","Reference line 546.1 nm"):(k==="UA"?T("الخط المجهول A","Unknown line A")+" ("+(LANG==="en"?b.A.en:b.A.ar)+")":T("الخط المجهول B","Unknown line B")+" ("+(LANG==="en"?b.B.en:b.B.ar)+")");
   const orderOf=k=>k==="R2"?2:1;
-  const body=keys.map(k=>`<tr><td>${lineName(k)}</td><td dir="ltr">${orderOf(k)}</td><td dir="ltr">${rec[k].toFixed(1)}°</td></tr>`).join("");
-  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
-   <table class="tt"><thead><tr><th>${T("الخط","Line")}</th><th>${T("الرتبة","Order")}</th><th>${T("الزاوية θ (درجة)","Angle θ (deg)")}</th></tr></thead><tbody>${body}</tbody></table>`;
-  if(keys.length<4){
-    const miss=["R1","R2","UA","UB"].filter(k=>rec[k]==null).map(k=>lineName(k)+" · "+T("الرتبة ","order ")+orderOf(k));
-    html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تسجّل القياسات الأربعة كلها. الناقص الآن: ","The extraction unlocks when all four measurements are recorded. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
-    wrap.innerHTML=html;return;
+  const keys=["R1","R2","UA","UB"].filter(k=>rec[k]!=null);
+  if(!keys.length){
+    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا زوايا مسجلة بعد: شغّل مصدر الجهد العالي وانتظر استقرار الخطوط، ثم اختر هدفًا وحاذِ خطه على شعيرة التصويب وسجّل زاويته من نافذة القراءة.","No angles recorded yet: switch the high-voltage supply on and wait for the lines to settle, then choose a target, align its line on the crosshair, and record its angle from the readout window.")}</p>`;
+  }else{
+    const body=keys.map(k=>`<tr><td>${lineName(k)}</td><td dir="ltr">${orderOf(k)}</td><td dir="ltr">${rec[k].toFixed(1)}°</td></tr>`).join("");
+    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("الخط","Line")}</th><th>${T("الرتبة","Order")}</th><th>${T("الزاوية θ (درجة)","Angle θ (deg)")}</th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  if(!keys.length){
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تسجّل القياسات الأربعة: الخط المرجعي في الرتبة الأولى والثانية، ثم كل خط مجهول في الرتبة الأولى.","The graph and extraction unlock when all four measurements are recorded: the reference line in first and second order, then each unknown line in first order.")}</p>`;
+    return;
   }
   const rad=Math.PI/180;
+  const pts=keys.map(k=>({x:orderOf(k),y:Math.sin(rec[k]*rad)}));
+  const bothR=rec.R1!=null&&rec.R2!=null;
+  let d1=null,d2=null,dHat=null;
+  if(bothR){d1=b.lamRef/Math.sin(rec.R1*rad);d2=2*b.lamRef/Math.sin(rec.R2*rad);dHat=(d1+d2)/2;}
+  let html=labPlot12(pts,{prefix:"spG",aria:T("رسم جيب زاوية كل خط مسجل مقابل رتبته من زواياك أنت، مع خط المعايرة من تباعدك المعايَر حين تكتمل رتبتا المرجعي","Graph of the sine of each recorded line's angle against its order, from your own angles, with the calibration line from your calibrated spacing once both reference orders are in"),xTitle:T("رتبة الحيود m","Diffraction order m"),yTitle:T("جا θ","sin θ"),xMin:0,xMax:2.5,yMin:0,yMax:1,fit:bothR?{slope:b.lamRef/dHat,inter:0}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(2)});
+  if(keys.length<4){
+    const miss=["R1","R2","UA","UB"].filter(k=>rec[k]==null).map(k=>lineName(k)+" · "+T("الرتبة ","order ")+orderOf(k));
+    html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تسجّل القياسات الأربعة كلها. الناقص الآن: ","The extraction unlocks when all four measurements are recorded. Still missing: ")}${miss.join(T(" · "," · "))}${T(". المعايرة تحتاج رتبتي المرجعي معًا: كل رتبة تعطي التباعد من زاويتك أنت، ومتوسطهما هو تباعدك المعايَر الذي تُبنى عليه الأطوال الموجية."," . The calibration needs both orders of the reference together: each order gives the spacing from your own angle, and their mean is your calibrated spacing, on which the wavelengths are built.")}</p>`;
+    pG.innerHTML=html;return;
+  }
   const s1=Math.sin(rec.R1*rad),s2=Math.sin(rec.R2*rad);
   if(!(s1>0.02&&s2>0.05)){
     html+=`<p class="small" style="margin:8px 0 0">${T("الزوايا المسجلة لا تعطي معايرة صالحة: زاوية قريبة من الصفر لا يمكن أن تكون زاوية خط حيود. أعد قياس الخطوط بحذاء الشعيرة.","The recorded angles do not give a usable calibration: an angle near zero cannot be the angle of a diffracted line. Remeasure the lines on the crosshair.")}</p>`;
-    wrap.innerHTML=html;return;
+    pG.innerHTML=html;return;
   }
-  const d1=b.lamRef/s1, d2=2*b.lamRef/s2, dHat=(d1+d2)/2;
   const dErr=Math.abs(dHat-b.d)/b.d*100;
   const lamA=dHat*Math.sin(rec.UA*rad), lamB=dHat*Math.sin(rec.UB*rad);
   const eA=Math.abs(lamA-b.A.lam)/b.A.lam*100, eB=Math.abs(lamB-b.B.lam)/b.B.lam*100;
   const score=Math.max(0,Math.min(100,Math.round(100-(dErr+eA+eB)/3)));
   html+=`<h3 style="margin-top:14px">${T("المعايرة والاستخراج","Calibration and extraction")}</h3>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("تباعد المحزز من الرتبة الأولى وحدها","Grating spacing from first order alone")}</span><b dir="ltr">${(d1/1000).toFixed(3)} µm</b></div>
-     <div class="lab-xrow"><span>${T("تباعد المحزز من الرتبة الثانية وحدها","Grating spacing from second order alone")}</span><b dir="ltr">${(d2/1000).toFixed(3)} µm</b></div>
-     <div class="lab-xrow"><span>${T("تباعدك المعايَر (متوسط الرتبتين)، وما يقابله من خطوط في المليمتر","Your calibrated spacing (mean of the two orders), and its lines per millimetre")}</span><b dir="ltr">${(dHat/1000).toFixed(3)} µm · ${(1e6/dHat).toFixed(0)} /mm</b></div>
-     <div class="lab-xrow"><span>${T("التباعد المقبول","Accepted spacing")}</span><b dir="ltr">${(b.d/1000).toFixed(3)} µm · ${b.N} /mm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الرتبة الأولى: تباعد المحزز من زاوية المرجعي فيها، d1 = λ المرجعي ÷ جا θ1 = ","First-order step: the grating spacing from the reference angle in it, d1 = λref / sin θ1 = ")}<span dir="ltr">546.1 / sin(${rec.R1.toFixed(1)}°) = 546.1 / ${s1.toFixed(5)}</span></span><b dir="ltr">${(d1/1000).toFixed(3)} µm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الرتبة الثانية: تباعد المحزز من زاوية المرجعي فيها، d2 = 2 × λ المرجعي ÷ جا θ2 = ","Second-order step: the grating spacing from the reference angle in it, d2 = 2 × λref / sin θ2 = ")}<span dir="ltr">1092.2 / sin(${rec.R2.toFixed(1)}°) = 1092.2 / ${s2.toFixed(5)}</span></span><b dir="ltr">${(d2/1000).toFixed(3)} µm</b></div>
+     <div class="lab-xrow"><span>${T("تباعدك المعايَر، متوسط الرتبتين: ","Your calibrated spacing, the mean of the two orders: ")}<span dir="ltr">(${(d1).toFixed(1)} + ${(d2).toFixed(1)}) / 2</span>${T(" نانومتر، وما يقابله من خطوط في المليمتر"," nm, and its lines per millimetre")}</span><b dir="ltr">${(dHat/1000).toFixed(3)} µm · ${(1e6/dHat).toFixed(0)} /mm</b></div>
+     <div class="lab-xrow"><span>${T("التباعد المقبول للمحزز المركّب (خرطوشة ","Accepted spacing of the mounted grating (cartridge ")}G${b.gi+1})</span><b dir="ltr">${(b.d/1000).toFixed(3)} µm · ${b.N} /mm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ التباعد","Percentage error of the spacing")}</span><b dir="ltr">${dErr.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("طولك الموجي للخط A","Your wavelength of line A")}</span><b dir="ltr">${lamA.toFixed(0)} nm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الخط A: طوله الموجي من تباعدك المعايَر، λA = d̂ × جا θA = ","Line A step: its wavelength from your calibrated spacing, λA = d̂ × sin θA = ")}<span dir="ltr">${dHat.toFixed(1)} × sin(${rec.UA.toFixed(1)}°) = ${dHat.toFixed(1)} × ${Math.sin(rec.UA*rad).toFixed(5)}</span></span><b dir="ltr">${lamA.toFixed(0)} nm</b></div>
      <div class="lab-xrow"><span>${T("الطول الموجي المقبول للخط A","Accepted wavelength of line A")}</span><b dir="ltr">${b.A.lam.toFixed(1)} nm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ الخط A","Percentage error of line A")}</span><b dir="ltr">${eA.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("طولك الموجي للخط B","Your wavelength of line B")}</span><b dir="ltr">${lamB.toFixed(0)} nm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الخط B: طوله الموجي من تباعدك المعايَر، λB = d̂ × جا θB = ","Line B step: its wavelength from your calibrated spacing, λB = d̂ × sin θB = ")}<span dir="ltr">${dHat.toFixed(1)} × sin(${rec.UB.toFixed(1)}°) = ${dHat.toFixed(1)} × ${Math.sin(rec.UB*rad).toFixed(5)}</span></span><b dir="ltr">${lamB.toFixed(0)} nm</b></div>
      <div class="lab-xrow"><span>${T("الطول الموجي المقبول للخط B","Accepted wavelength of line B")}</span><b dir="ltr">${b.B.lam.toFixed(1)} nm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ الخط B","Percentage error of line B")}</span><b dir="ltr">${eB.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="specFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  wrap.innerHTML=html;
-  const fb=wrap.querySelector("#specFinish");
+  pG.innerHTML=html;
+  const fb=pG.querySelector("#specFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
     const explain=T(
-      "عايرت مطيافًا بنفسك قبل أن تقيس به: قرأت زاوية الخط الأخضر المرجعي المعلن طوله الموجي على تدريج المطياف في الرتبة الأولى فأعطت تباعدًا "+AR((d1/1000).toFixed(3))+" ميكرومتر، وفي الرتبة الثانية فأعطت "+AR((d2/1000).toFixed(3))+" ميكرومتر، فجاء تباعدك المعايَر بمتوسطهما "+AR((dHat/1000).toFixed(3))+" ميكرومتر مقابل المقبول "+AR((b.d/1000).toFixed(3))+" ميكرومتر، بنسبة خطأ "+AR(dErr.toFixed(1))+"٪. ثم قست زاويتي الخطين المجهولين في الرتبة الأولى فجاء طولا موجتيك "+AR(lamA.toFixed(0))+" نانومتر للخط A مقابل المقبول "+AR(b.A.lam.toFixed(1))+" (خطأ "+AR(eA.toFixed(1))+"٪) و"+AR(lamB.toFixed(0))+" نانومتر للخط B مقابل المقبول "+AR(b.B.lam.toFixed(1))+" (خطأ "+AR(eB.toFixed(1))+"٪). الدرس: المطياف لا يقيس طولًا موجيًا إلا بمعايرة تسبقه، والرتبة الثانية ليست تكرارًا بل فحص مستقل للتباعد نفسه، واتفاق الرتبتين هو ما يجعل أطوالك الموجية جديرة بالثقة.",
-      "You calibrated a spectrometer yourself before measuring with it: you read the angle of the stated green reference line on the spectrometer scale in first order, giving a spacing of "+(d1/1000).toFixed(3)+" micrometres, and in second order, giving "+(d2/1000).toFixed(3)+" micrometres, so your calibrated spacing, their mean, came out as "+(dHat/1000).toFixed(3)+" micrometres against the accepted "+(b.d/1000).toFixed(3)+" micrometres, a percentage error of "+dErr.toFixed(1)+"%. You then measured the angles of the two unknown lines in first order, and your wavelengths came out as "+lamA.toFixed(0)+" nm for line A against the accepted "+b.A.lam.toFixed(1)+" nm (error "+eA.toFixed(1)+"%) and "+lamB.toFixed(0)+" nm for line B against the accepted "+b.B.lam.toFixed(1)+" nm (error "+eB.toFixed(1)+"%). The lesson: a spectrometer measures no wavelength until it has been calibrated, the second order is not a repetition but an independent check of the same spacing, and the agreement of the two orders is what makes your wavelengths trustworthy.");
+      "عايرت مطيافًا بنفسك قبل أن تقيس به، على خرطوشة المحزز G"+(b.gi+1)+" المركّبة: قرأت زاوية الخط الأخضر المرجعي المعلن طوله الموجي على تدريج المطياف في الرتبة الأولى فأعطت تباعدًا "+AR((d1/1000).toFixed(3))+" ميكرومتر، وفي الرتبة الثانية فأعطت "+AR((d2/1000).toFixed(3))+" ميكرومتر، فجاء تباعدك المعايَر بمتوسطهما "+AR((dHat/1000).toFixed(3))+" ميكرومتر مقابل المقبول "+AR((b.d/1000).toFixed(3))+" ميكرومتر، بنسبة خطأ "+AR(dErr.toFixed(1))+"٪. ثم قست زاويتي الخطين المجهولين في الرتبة الأولى فجاء طولا موجتيك "+AR(lamA.toFixed(0))+" نانومتر للخط A مقابل المقبول "+AR(b.A.lam.toFixed(1))+" (خطأ "+AR(eA.toFixed(1))+"٪) و"+AR(lamB.toFixed(0))+" نانومتر للخط B مقابل المقبول "+AR(b.B.lam.toFixed(1))+" (خطأ "+AR(eB.toFixed(1))+"٪). الدرس: المطياف لا يقيس طولًا موجيًا إلا بمعايرة تسبقه، والرتبة الثانية ليست تكرارًا بل فحص مستقل للتباعد نفسه، واتفاق الرتبتين هو ما يجعل أطوالك الموجية جديرة بالثقة.",
+      "You calibrated a spectrometer yourself before measuring with it, on the mounted grating cartridge G"+(b.gi+1)+": you read the angle of the stated green reference line on the spectrometer scale in first order, giving a spacing of "+(d1/1000).toFixed(3)+" micrometres, and in second order, giving "+(d2/1000).toFixed(3)+" micrometres, so your calibrated spacing, their mean, came out as "+(dHat/1000).toFixed(3)+" micrometres against the accepted "+(b.d/1000).toFixed(3)+" micrometres, a percentage error of "+dErr.toFixed(1)+"%. You then measured the angles of the two unknown lines in first order, and your wavelengths came out as "+lamA.toFixed(0)+" nm for line A against the accepted "+b.A.lam.toFixed(1)+" nm (error "+eA.toFixed(1)+"%) and "+lamB.toFixed(0)+" nm for line B against the accepted "+b.B.lam.toFixed(1)+" nm (error "+eB.toFixed(1)+"%). The lesson: a spectrometer measures no wavelength until it has been calibrated, the second order is not a repetition but an independent check of the same spacing, and the agreement of the two orders is what makes your wavelengths trustworthy.");
     completeExp(session.exp,score,explain);
   };
 }
@@ -34120,49 +34364,72 @@ function paintFibreData(session){
 
 Object.assign(LAB_DEFS,{
   /* Experiment 46: DIFFRACTION GRATING SPECTROMETER.
-     A mercury discharge lamp and a grating of hidden line
-     density. Stage 1 calibrates: the stated green reference
-     line of 546.1 nm is read on the spectrometer degree
-     scale, through a vernier style readout window at 0.1
-     degree granularity, in first and second order, and each
-     order gives the grating spacing from the learner's own
-     angle. Stage 2 measures two unknown lines, identified
-     by colour, in first order, and their wavelengths follow
-     from the calibrated spacing. Rows store line, order and
-     angle. */
+     A mercury discharge lamp lights the grating mounted
+     from a rotary turret of four cartridges, each of
+     hidden line density. The lamp's high-voltage supply
+     switch starts a short warm-up; while the discharge
+     flickers, recording is refused. Stage 1 calibrates:
+     the stated green reference line of 546.1 nm is read on
+     the spectrometer degree scale, through the vernier
+     readout window at 0.1 degree granularity, in first
+     and second order, and each order gives the grating
+     spacing from the learner's own angle, the recorded
+     angle rounded once at record time to that least
+     count. Stage 2 measures two unknown lines, identified
+     by colour, in first order, and their wavelengths
+     follow from the calibrated spacing. The bench plots
+     sin theta against order from the learner's own rows,
+     with the calibration line from their calibrated
+     spacing. Pressing the turret in the scene turns the
+     next cartridge in: the mounted grating really
+     changes, every line moves to its new angle, and the
+     recorded angles clear, because they belong to the
+     previous grating. Full audit in the comment above
+     LAB_SPEC: worst perfect-learner error over the 12
+     generatable sessions is 0.601 percent. */
   46:{
     n:46,kind:"bench",
     formula:"d\\,\\sin\\theta = m\\,\\lambda",
     init(session){
       const i1=ri(0,2);let i2=ri(0,2);while(i2===i1)i2=ri(0,2);
-      const N=LAB_SPEC.Ns[ri(0,LAB_SPEC.Ns.length-1)];
-      session.bench={N:N,d:1e6/N,lamRef:LAB_SPEC.lamRef,A:LAB_SPEC.pool[Math.min(i1,i2)],B:LAB_SPEC.pool[Math.max(i1,i2)],ang:10,target:"R1",rec:{}};
+      const gi=ri(0,LAB_SPEC.Ns.length-1),N=LAB_SPEC.Ns[gi];
+      session.bench={gi:gi,N:N,d:1e6/N,lamRef:LAB_SPEC.lamRef,A:LAB_SPEC.pool[Math.min(i1,i2)],B:LAB_SPEC.pool[Math.max(i1,i2)],power:false,warm:false,warmT0:0,warmF:0,ang:10,target:"R1",rec:{},tab:"t"};
     },
     instructions:{
       ar:{
-        works:"المحزز سطح مخطط بآلاف الخطوط المتساوية التباعد. يمر ضوء مصباح التفريغ في المجمّع شعاعًا متوازيًا فيضرب المحزز، فيخرج كل طول موجي بزاويته الخاصة المعطاة بمعادلة المحزز: التباعد في جيب الزاوية يساوي رتبة الحيود في الطول الموجي، والزاوية مقاسة من الشعاع المباشر. ولأن التباعد مخفي فلا يقيس المطياف شيئًا قبل معايرته: يُرصد خط معلوم الطول الموجي في الرتبة الأولى والثانية، وكل رتبة تعطي التباعد من قراءة زاويتك أنت، فتفحص الرتبتان إحداهما الأخرى. وبعد معايرة التباعد من قراءاتك تعطي زاوية أي خط آخر في الرتبة الأولى طوله الموجي مباشرة. وهذا هو عمل المطيافية اليومي: تُعرف العناصر من أطوال خطوطها الموجية، في المصابيح وفي اللهب وفي النجوم.",
-        moves:"يدور التلسكوب حول مركز طاولة المطياف ويقف المحزز عند المركز. اختر الخط الهدف ورتبته بالشرائح فوق المنصة، ثم حرّك منزلق التلسكوب: في منظر التلسكوب أسفل المشهد تنزلق خطوط تلك الرتبة عبر شعيرة التصويب، ونافذة القراءة أعلى المشهد تعرض زاوية التلسكوب لأقرب 0.1 درجة. أدِر حتى يجلس الخط الهدف تمامًا على الشعيرة، واقرأ الزاوية في النافذة، واضغط تسجيل هذا الخط. الخط المرجعي هو خط الزئبق الأخضر 546.1 نانومتر، والخطان المجهولان معروفان بلونيهما. سجّل المرجعي في الرتبتين الأولى والثانية أولًا، ثم كل خط مجهول في الرتبة الأولى.",
+        aim:"معايرة تباعد محزز حيود مجهول التباعد من زاويتي الخط الأخضر المرجعي المعلن في الرتبة الأولى والثانية، ثم قياس الطول الموجي لخطين مجهولين من زاويتيهما في الرتبة الأولى.",
+        idea:"المحزز سطح مخطط بآلاف الخطوط المتساوية التباعد. يمر ضوء مصباح التفريغ في المجمّع شعاعًا متوازيًا فيضرب المحزز، فيخرج كل طول موجي بزاويته الخاصة المعطاة بمعادلة المحزز: التباعد في جيب الزاوية يساوي رتبة الحيود في الطول الموجي، والزاوية مقاسة من الشعاع المباشر. ولأن التباعد مخفي فلا يقيس المطياف شيئًا قبل معايرته: يُرصد خط معلوم الطول الموجي في الرتبة الأولى والثانية، وكل رتبة تعطي التباعد من قراءة زاويتك أنت، فتفحص الرتبتان إحداهما الأخرى. وبعد معايرة التباعد من قراءاتك تعطي زاوية أي خط آخر في الرتبة الأولى طوله الموجي مباشرة. وهذا هو عمل المطيافية اليومي: تُعرف العناصر من أطوال خطوطها الموجية، في المصابيح وفي اللهب وفي النجوم.",
         steps:[
-          "لاحظ المصباح المعلن (مصباح تفريغ زئبقي) والخط المرجعي المعلن 546.1 نانومتر ولوني الخطين المجهولين A وB. تباعد المحزز مخفي ومعايرتك هي ما يكشفه.",
+          "شغّل مفتاح مصدر الجهد العالي للمصباح (زر الطاقة) وانتظر انتهاء الإحماء القصير: تومض الخطوط أثناء الإحماء، والتسجيل مرفوض حتى تستقر.",
+          "لاحظ المصباح المعلن (مصباح تفريغ زئبقي) والخط المرجعي المعلن 546.1 نانومتر ولوني الخطين المجهولين A وB. تباعد المحزز المركّب مخفي ومعايرتك هي ما تكشفه.",
+          "إن أردت محززًا آخر اضغط قرص الخراطيش في المشهد قبل أن تبدأ القياس: كل خرطوشة محزز مجهول التباعد، والتبديل ينقل كل الخطوط إلى زواياها الجديدة ويمسح أي زوايا مسجلة لأنها تنتمي إلى المحزز السابق.",
           "اختر شريحة المرجعي، الرتبة 1. حرّك منزلق التلسكوب ببطء وراقب خطوط الرتبة الأولى تنزلق في منظر التلسكوب حتى يجلس الخط الأخضر المرجعي تمامًا على شعيرة التصويب.",
           "اقرأ الزاوية في نافذة القراءة أعلى المشهد، لأقرب 0.1 درجة، واضغط تسجيل هذا الخط.",
           "اختر شريحة المرجعي، الرتبة 2 وكرر عند الخط الأخضر نفسه في الرتبة الثانية، وهو يقف عند زاوية أكبر.",
           "اختر المجهول A، الرتبة 1 وسجّل زاويته بالطريقة نفسها، ثم المجهول B، الرتبة 1.",
           "افحص الجدول: أربعة صفوف، الخط والرتبة والزاوية. أعد تسجيل أي خط تبدو زاويته في غير موضعها، فالخط المسجل بعيدًا عن الشعيرة خطأ حقيقي لا يصلحه أي حساب لاحق.",
-          "اقرأ الاستخراج: تباعدك المعايَر من كل رتبة ومتوسطهما مقابل التباعد المقبول، ثم طولا موجتيك مقابل المقبولين، واضغط زر الإنهاء."
-        ]},
+          "افتح تبويب الرسم والاستخراج: ترسم المنصة جا زواياك مقابل الرتبة مع خط معايرتك، وتقرأ تباعدك المعايَر من كل رتبة ومتوسطهما مقابل التباعد المقبول، ثم طولي موجتيك مقابل المقبولين، واضغط زر الإنهاء."
+        ],
+        extract:"ترسم المنصة جا زاوية كل خط سجلته مقابل رتبته من زواياك أنت، وحين تكتمل رتبتا المرجعي ترسم خط المعايرة الذي ميله الطول الموجي المرجعي على تباعدك المعايَر. ومن زاويتيك للخط المرجعي تحسب المنصة تباعد المحزز مرتين بخطوتين معروضتين بأرقامهما: من الرتبة الأولى، الطول الموجي المرجعي على جا زاويتها، ومن الرتبة الثانية، ضعف الطول الموجي المرجعي على جا زاويتها، وتأخذ تباعدك المعايَر متوسطهما وتقارنه بالتباعد المقبول للمحزز المركّب مع نسبة الخطأ. ثم يأتي الطول الموجي لكل خط مجهول بخطوته المعروضة من تباعدك المعايَر في جا زاويته في الرتبة الأولى، ويقارن بالطول الموجي المقبول مع نسبة خطئه، ونتيجتك متوسط نسب الخطأ الثلاث: التباعد والخط A والخط B.",
+        watch:"أخطاء شائعة: التسجيل أثناء إحماء المصباح والخطوط تومض، فمركز الخط الوامض ليس موضعًا يُقرأ: انتظر حتى يستقر التفريغ. وتسجيل خط لم يجلس تمامًا على شعيرة التصويب: الزاوية المسجلة هي زاوية التلسكوب لحظة الضغط، فلا تضغط حتى يجلس الخط الهدف على الشعيرة. والخلط بين الرتبتين: خط الرتبة الثانية يقف عند زاوية أكبر من مثيله في الأولى، والشريحة المختارة هي التي تحدد أي رتبة يعرضها منظر التلسكوب، فطابق الشريحة مع الرتبة التي تقيسها. وقراءة الزاوية من جهة خاطئة من الشعاع المباشر: كل زوايا هذه المنصة على جهة واحدة من الشعاع المباشر (الرتبة صفر)، حيث يجري تدريج الدرجات، والخط الأبيض المعلّم بصفر في المنظر هو الشعاع المباشر نفسه حين يشير التلسكوب إليه. وتبديل خرطوشة المحزز في منتصف القياس: التبديل يمسح زواياك المسجلة لأنها تنتمي إلى المحزز السابق، فبدّل قبل أن تبدأ لا بعد أن سجلت. والخطان المجهولان قد يتقاربان في الزاوية: ميّز خطك بلونه وبحرفه المكتوب فوقه في المنظر، لا بموضعه وحده."
+      },
       en:{
-        works:"A diffraction grating is a surface ruled with thousands of equally spaced lines. Light from the discharge lamp passes through the collimator as a parallel beam and strikes the grating, and each wavelength leaves at its own angle, given by the grating equation: the spacing times the sine of the angle equals the diffraction order times the wavelength, with the angle measured from the direct beam. Because the spacing is hidden, the spectrometer measures nothing before it is calibrated: a line of known wavelength is observed in first and second order, and each order gives the spacing from your own angle reading, so the two orders check each other. With the spacing calibrated from your readings, the angle of any other line in first order gives its wavelength at once. This is the daily work of spectroscopy: elements are identified by the wavelengths of their lines, in lamps, in flames and in stars.",
-        moves:"The telescope turns about the centre of the spectrometer table and the grating stands at the centre. Choose the target line and its order with the chips above the bench, then move the telescope slider: in the telescope view under the scene the lines of that order slide past the crosshair, and the readout window at the top of the scene shows the telescope angle to the nearest 0.1 degree. Turn until the target line sits exactly on the crosshair, read the angle in the window, and press Record this line. The reference line is the green mercury line of 546.1 nm, and the two unknown lines are identified by their colours. Record the reference in orders 1 and 2 first, then each unknown line in order 1.",
+        aim:"To calibrate the spacing of a diffraction grating of hidden spacing from the angles of the stated green reference line in first and second order, then measure the wavelengths of two unknown lines from their first-order angles.",
+        idea:"A diffraction grating is a surface ruled with thousands of equally spaced lines. Light from the discharge lamp passes through the collimator as a parallel beam and strikes the grating, and each wavelength leaves at its own angle, given by the grating equation: the spacing times the sine of the angle equals the diffraction order times the wavelength, with the angle measured from the direct beam. Because the spacing is hidden, the spectrometer measures nothing before it is calibrated: a line of known wavelength is observed in first and second order, and each order gives the spacing from your own angle reading, so the two orders check each other. With the spacing calibrated from your readings, the angle of any other line in first order gives its wavelength at once. This is the daily work of spectroscopy: elements are identified by the wavelengths of their lines, in lamps, in flames and in stars.",
         steps:[
-          "Note the stated lamp (a mercury discharge lamp), the stated reference line of 546.1 nm, and the colours of the two unknown lines, A and B. The grating spacing is hidden: your calibration is what reveals it.",
+          "Switch on the lamp's high-voltage supply (the power button) and wait out the short warm-up: the lines flicker during the warm-up, and recording is refused until they settle.",
+          "Note the stated lamp (a mercury discharge lamp), the stated reference line of 546.1 nm, and the colours of the two unknown lines, A and B. The spacing of the mounted grating is hidden: your calibration is what reveals it.",
+          "If you want a different grating, press the cartridge turret in the scene before you start measuring: each cartridge is a grating of hidden spacing, and swapping moves every line to its new angle and clears any recorded angles, because they belong to the previous grating.",
           "Select the Reference, order 1 chip. Move the telescope slider slowly and watch the lines of order 1 slide through the telescope view until the green reference line sits exactly on the crosshair.",
           "Read the angle in the readout window at the top of the scene, to 0.1 degree, and press Record this line.",
           "Select the Reference, order 2 chip and repeat at the same green line in second order, which stands at a larger angle.",
           "Select Unknown A, order 1 and record its angle the same way, then Unknown B, order 1.",
           "Check the table: four rows, line, order and angle. Re-record any line whose angle looks out of place; a line recorded off the crosshair is a real error that no later step can repair.",
-          "Read the extraction: your calibrated spacing from each order and their mean, against the accepted spacing, then your two wavelengths against the accepted wavelengths, and press the finish button."
-        ]}
+          "Open the graph and extraction tab: the bench plots the sines of your angles against order with your calibration line, and you read your calibrated spacing from each order and their mean against the accepted spacing, then your two wavelengths against the accepted wavelengths, and press the finish button."
+        ],
+        extract:"The bench plots the sine of the angle of every line you recorded against its order, from your own angles, and once both reference orders are in it draws the calibration line whose slope is the reference wavelength over your calibrated spacing. From your two angles for the reference line the bench computes the grating spacing twice, in steps shown with their numbers: from first order, the reference wavelength over the sine of its angle, and from second order, twice the reference wavelength over the sine of its angle; it takes your calibrated spacing as their mean and compares it with the accepted spacing of the mounted grating, with the percentage error. The wavelength of each unknown line then follows in its own shown step, from your calibrated spacing times the sine of its first-order angle, and is compared with the accepted wavelength with its percentage error, and your result is the mean of the three percentage errors: the spacing, line A and line B.",
+        watch:"Common mistakes: recording during the lamp's warm-up while the lines flicker, since the centre of a flickering line is not a position that can be read: wait until the discharge settles. Recording a line that is not sitting exactly on the crosshair: the recorded angle is the telescope angle at the moment you press, so do not press until the target line sits on the crosshair. Confusing the two orders: the second-order line stands at a larger angle than its first-order fellow, and the selected chip is what decides which order the telescope view shows, so match the chip to the order you are measuring. Reading the angle on the wrong side of the direct beam: every angle on this bench is on the one side of the direct beam (order zero) where the degree scale runs, and the white line marked 0 in the view is the direct beam itself when the telescope points at it. Swapping the grating cartridge in the middle of measuring: the swap clears your recorded angles because they belong to the previous grating, so swap before you start, not after you have recorded. And the two unknown lines can stand close in angle: identify your line by its colour and by the letter written above it in the view, not by its position alone."
+      }
     }
   },
   /* Experiment 47: LASER AND OPTICAL COHERENCE. Stage 1
