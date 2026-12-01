@@ -20404,6 +20404,11 @@ function viscEta(rMm,v){
   const r=rMm/1000;
   return 2*r*r*9.81*(LAB_VISC.rhoSteel-LAB_VISC.rhoOil)/(9*v);
 }
+/* Through-origin least squares slope of v against r squared, the
+   line the physics fixes (a ball of zero radius has zero terminal
+   velocity): slope = sum(v x r2) / sum(r2^2), with r in mm, so the
+   slope carries units of (m/s) per mm2. */
+function viscSlope(rows){let sxy=0,sxx=0;rows.forEach(r=>{const x=r.r*r.r;sxy+=r.v*x;sxx+=x*x;});return sxx?sxy/sxx:0;}
 
 Object.assign(LAB_DEFS,{
   /* Experiment 6: DENSITY. Five unknown samples, each a different
@@ -20604,10 +20609,14 @@ Object.assign(LAB_DEFS,{
      the MICROMETER, drops the ball, and times it over the stated
      fall distance between the two marks with the STOPWATCH, their
      own taps, so reaction time is real. Four rows with different
-     ball sizes unlock the extraction: the learner's mean
-     viscosity, the accepted value for the oil, and the error. The
-     oil and distances are chosen so the timed falls take several
-     seconds of real time. */
+     ball sizes unlock the graph of the learner's own terminal
+     velocity against the squared radius, with the best fit line
+     through the origin the physics fixes (zero radius, zero
+     velocity): the viscosity is extracted from the slope of that
+     line, eta = 2 g (rhoSteel - rhoOil) / (9 x slope), with the
+     slope step shown explicitly, beside the accepted value for
+     the oil and the error. The oil and distances are chosen so
+     the timed falls take several seconds of real time. */
   8:{
     n:8,kind:"bench",
     formula:"\\eta = \\frac{2\\,r^{2}\\,g\\,(\\rho_{s}-\\rho_{o})}{9\\,v}",
@@ -20619,27 +20628,29 @@ Object.assign(LAB_DEFS,{
         works:"حين تسقط كرة صغيرة في سائل لزج تؤثر فيها ثلاث قوى: وزنها إلى أسفل، ودفع السائل عليها إلى أعلى، ومقاومة لزجة إلى أعلى وصفها ستوكس بأنها تساوي 6π في لزوجة السائل η في نصف قطر الكرة r في سرعتها v. في البداية تتسارع الكرة، لكن المقاومة تكبر مع السرعة حتى تتعادل القوى الثلاث تمامًا، ومن تلك اللحظة تسقط الكرة بسرعة ثابتة تسمى السرعة الحدية. من توازن القوى عند السرعة الحدية تأتي العلاقة التي تستخرج بها اللزوجة: η تساوي ضعف مربع نصف القطر في g في فرق كثافتي الكرة والسائل، مقسومًا على 9 في السرعة الحدية. كثافة الزيت وكثافة الصلب معلنتان على المنصة، أما لزوجة الزيت فمخفية حتى لوحة الاستخراج. مهمتك أن تقيس السرعة الحدية بنفسك: تقرأ قطر الكرة على الميكرومتر، وتوقّت سقوطها على مسافة معلنة بين علامتين بساعة الإيقاف وبضغطاتك أنت.",
         moves:"الميكرومتر أصغر تدريج فيه 0.01 مم: اقرأ ملليمترات الكمّ وعلامة النصف ملليمتر إن ظهرت وتدريج الجلبة الذي يقابل خط الأساس، واجمعها فتحصل على قطر الكرة، ونصف قطرها هو نصف هذا القطر. على الأسطوانة علامتان أفقيتان: مسافة السقوط المعلنة بينهما 0.40 م، والمنطقة فوق العلامة العليا هي منطقة الدخول التي تصل فيها الكرة إلى سرعتها الحدية، فلا توقّت فيها. زر إسقاط الكرة يفلتها من سطح الزيت، وساعة الإيقاف في يدك أنت: شغّلها لحظة عبور الكرة العلامة العليا وأوقفها لحظة عبورها العلامة السفلى، وزمن رد فعلك جزء حقيقي من قياسك. سرعات السقوط هنا بطيئة بطبيعتها لأن الزيت شديد اللزوجة، فكل سقوط يستغرق ثواني حقيقية عدة يمكن توقيتها بأمانة. للأسطوانة غطاء يستقر على حافتها، والمنصة تبدأ والغطاء في مكانه فلا يمكن إسقاط الكرة ولا بدء أي توقيت. المس الغطاء لرفعه ووضعه على المنصة بجانب الأسطوانة قبل الإسقاط، ولمسه حيث يستقر يعيده إلى الحافة ويوقف الإسقاط من جديد، أما الكرة التي تسقط بالفعل فتكمل سقوطها.",
         steps:[
-          "اختر الكرة من الشرائح أعلى المنصة، ولاحظ قطرها المعلن تقريبًا ثم قسه بنفسك على الميكرومتر المعروض.",
+          "اختر الكرة من الشرائح أعلى المنصة، ولاحظ قطرها المعلن ثم قسه بنفسك على الميكرومتر المعروض.",
           "المس الغطاء على حافة الأسطوانة لرفعه ووضعه على المنصة بجانبها: ما دام الغطاء في مكانه يُرفض إسقاط الكرة ولا يبدأ أي سقوط أو توقيت.",
           "اقرأ قطر الكرة على الميكرومتر واكتبه في خانة القطر بالملليمتر.",
           "اضغط زر إسقاط الكرة وراقبها وهي تهبط في الزيت نحو العلامة العليا.",
           "شغّل ساعة الإيقاف بضغطتك لحظة عبور الكرة العلامة العليا، وأوقفها بضغطتك لحظة عبورها العلامة السفلى.",
-          "اضغط زر تسجيل الصف: يحسب الصف نصف القطر من قراءتك، والسرعة الحدية من مسافة السقوط المعلنة والزمن الذي قسته، ولزوجة هذا الصف من علاقة ستوكس.",
+          "اضغط زر تسجيل الصف: يحسب الصف نصف القطر ومربع نصف القطر من قراءتك، والسرعة الحدية من مسافة السقوط المعلنة والزمن الذي قسته، ولزوجة هذا الصف من علاقة ستوكس.",
           "كرر القياس مع الكرات الأربع كلها بأحجامها المختلفة حتى تحصل على 4 صفوف على الأقل.",
-          "في لوحة الاستخراج أسفل الجدول ترى متوسط اللزوجة الذي قسته والقيمة المقبولة لزيت الخروع ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك سرعتك الحدية v مقابل مربع نصف القطر r² من صفوفك أنت، مع خط أفضل مطابقة يمر بنقطة الأصل.",
+          "اقرأ خطوة الميل في لوحة الاستخراج: الميل يساوي تغيّر سرعة الخط Δv مقسومًا على مدى مربعات أنصاف أقطارك Δ(r²)، واللزوجة التي استخرجتها هي η وتساوي ضعف g في فرق الكثافتين مقسومًا على 9 في الميل. قارنها بالقيمة المقبولة لزيت الخروع ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
         ]},
       en:{
         works:"When a small ball falls through a viscous liquid, three forces act on it: its weight downward, the buoyancy of the liquid upward, and a viscous drag upward that Stokes described as 6 pi times the viscosity eta, times the ball radius r, times its speed v. At first the ball accelerates, but the drag grows with the speed until the three forces balance exactly, and from that moment the ball falls at a constant speed called the terminal velocity. From the force balance at the terminal velocity comes the relation you use to extract the viscosity: eta equals twice the square of the radius, times g, times the difference between the ball and oil densities, divided by 9 times the terminal velocity. The oil density and the steel density are stated on the bench, but the viscosity of the oil stays hidden until the extraction panel. Your job is to measure the terminal velocity yourself: read the ball diameter on the micrometer, and time its fall over a stated distance between two marks with the stopwatch, with your own taps.",
         moves:"The micrometer has a least count of 0.01 mm: read the sleeve millimetres, the half millimetre mark if it is exposed, and the thimble division that meets the datum line, and add them to get the ball diameter; its radius is half of that diameter. The cylinder carries two horizontal marks: the stated fall distance between them is 0.40 m, and the region above the upper mark is the entry zone where the ball reaches its terminal velocity, so do not time there. The Drop the ball button releases it from the oil surface, and the stopwatch is in your hands: start it at the instant the ball crosses the upper mark and stop it at the instant it crosses the lower mark, and your reaction time is a genuine part of your measurement. The falls here are slow by nature because the oil is highly viscous, so every fall takes several real seconds that can be timed honestly. The cylinder carries a cap resting on its rim, and the bench starts with the cap on, so the ball cannot be dropped and no timing can start. Tap the cap to lift it off and set it down on the bench beside the cylinder before you drop, and tapping it where it rests puts it back on the rim and pauses dropping again, while a ball that is already falling finishes its fall.",
         steps:[
-          "Choose a ball from the chips above the bench, note its roughly stated diameter, then measure it yourself on the micrometer shown.",
+          "Choose a ball from the chips above the bench, note its stated diameter, then measure it yourself on the micrometer shown.",
           "Tap the cap on the cylinder rim to lift it off and set it down on the bench beside the cylinder: while the cap is on, dropping the ball is refused and no fall or timing can start.",
           "Read the ball diameter on the micrometer and type it into the diameter box, in millimetres.",
           "Press Drop the ball and watch it sink through the oil toward the upper mark.",
           "Start the stopwatch with your own tap at the instant the ball crosses the upper mark, and stop it with your tap at the instant it crosses the lower mark.",
-          "Press Record row: the row computes the radius from your reading, the terminal velocity from the stated fall distance and the time you measured, and this row's viscosity from the Stokes relation.",
+          "Press Record row: the row computes the radius and the squared radius from your reading, the terminal velocity from the stated fall distance and the time you measured, and this row's viscosity from the Stokes relation.",
           "Repeat the measurement with all four balls of different sizes until you have at least 4 rows.",
-          "In the extraction panel below the table you will see the mean viscosity you measured, the accepted value for castor oil and your percentage error. Then press the finish button."
+          "Go down to the graph and extraction section: it plots your terminal velocity v against the squared radius r² from your own rows, with a best fit line through the origin.",
+          "Read the slope step in the extraction panel: the slope equals the change of the line's velocity, Δv, divided by the span of your squared radii, Δ(r²), and the viscosity you extracted is eta, equal to twice g times the density difference, divided by 9 times the slope. Compare it with the accepted value for castor oil and your percentage error, then press the finish button."
         ]}
     }
   }
@@ -21254,7 +21265,50 @@ function paintCapData(session){
    mean, sits well inside the 3.5 percent calibration rule, and
    a valid session exists for the one generatable combination
    (all four balls, every fall several real seconds long).
-   ============================================================ */
+   DEEPENING ROUND (fresh error hunt, re-audited from zero):
+   the constants were re-checked (castor oil rho 961 kg/m3 and
+   accepted eta 0.68 Pa s, steel rho 7800 kg/m3, g = 9.81 in the
+   model, in every row and in the extraction alike); the true
+   falls recompute to 11.68, 8.11, 4.56 and 2.92 s and the
+   Reynolds numbers rhoOil v d / eta to 0.12, 0.21, 0.50 and
+   0.97, inside the Stokes regime; every displayed number reads
+   the one LAB_VISC object (the ball chips, the micrometer, the
+   scene ball and the fall animation all take ballsD, the stated
+   L on the bench, in the scene dimension and in every row is
+   fallM, and the two densities printed on the bench are the
+   rhoOil and rhoSteel the formulas use), so the displayed
+   number is the used number in every ball and state; the cap
+   refuses Drop while on, toggling it mid-fall leaves fallT0 and
+   the falling flag untouched so the fall finishes, and recorded
+   rows are never disturbed. Two small defects were found and
+   fixed: the Drop control could be pressed again mid-fall,
+   silently restarting the fall and resetting the stopwatch
+   (it is now refused with a bench note until the fall ends),
+   and the instructions called the stated diameter "rough"
+   although the chips and the micrometer state it exactly (the
+   word is gone in both languages). The learning shape is now
+   the graphical one of Experiments 2 to 7: the table gains the
+   r squared column, the graph plots the learner's own terminal
+   velocity against the squared radius with a best fit line
+   through the origin, and the viscosity comes from the slope
+   of that fit with the slope step shown explicitly (the change
+   of the line's velocity across the squared radius span,
+   divided by that span, is the slope, and eta follows from it
+   with the two densities and g = 9.81 printed). Re-audit of
+   the slope extraction at real granularity (exact diameters,
+   stopwatch times truncated to centiseconds: 11.67, 8.10, 4.56
+   and 2.91 s): the through origin slope is 0.021971 (m/s)/mm2
+   and the extracted eta is 0.6786 Pa s, an error of 0.21
+   percent; a free intercept fit would give 0.37 percent, and
+   the worst single row stays 0.31 percent, all inside the 3.5
+   percent rule; an adversarial plus or minus one centisecond
+   on every fall moves the slope eta by at most 0.49 percent.
+   The score keeps its form (100 minus the percentage error)
+   with the error now taken from the slope viscosity, the one
+   change the new extraction forces. The reading geometry
+   (PPM 620, Y0 58, marks at entryM and fallM), the micrometer
+   and stopwatch least counts and the cap behaviour are
+   untouched. */
 /* Viscosity bench scene (perfection pass): the reading geometry
    is EXACTLY as built: PPM = 620 px per metre, the oil surface at
    Y0 = 58, the timing marks at Y0 + 0.10 m and a further 0.40 m
@@ -21400,6 +21454,7 @@ function buildViscBench(session){
     else if(b.ballPos>0)st.textContent=T("وصلت الكرة إلى القاع: اكتب قراءة الميكرومتر والزمن الذي قرأته على الساعة، ثم سجّل الصف، أو أسقط الكرة من جديد.","The ball has reached the bottom: type the micrometer reading and the time you read on the stopwatch, then record the row, or drop the ball again.");
     else st.textContent=T("اقرأ قطر الكرة على الميكرومتر أولًا، ثم أسقط الكرة ووقّت سقوطها بين العلامتين بساعة الإيقاف وبضغطاتك.","Read the ball diameter on the micrometer first, then drop the ball and time its fall between the marks with the stopwatch, with your own taps.");
     st.textContent+=T(" · الغطاء: "," · cap: ")+(b.capped?T("على حافة الأسطوانة، المسه لرفعه","on the cylinder rim, tap it to lift it off"):T("على المنصة بجانب الأسطوانة","on the bench beside the cylinder"));
+    st.textContent+=T(" · الكرات المسجلة: "," · balls recorded: ")+session.rows.length+" / 4";
   };
   const paintAll=()=>{paintChips();paintScene();paintViscData(session);};
   /* Cylinder cap toggle: the state lives on the bench object and
@@ -21416,6 +21471,7 @@ function buildViscBench(session){
   if(vscWrap)vscWrap.addEventListener("click",e=>{let n=e.target;while(n&&n.id!=="viscCapTap")n=n.parentNode;if(n)toggleCap();});
   q("#viscDrop").onclick=()=>{
     if(b.capped){hint.textContent=T("الأسطوانة مغطاة: ارفع الغطاء أولًا بلمسه على حافة الأسطوانة وضعه على المنصة، فما دام الغطاء في مكانه لا يمكن إسقاط الكرة ولا يبدأ أي سقوط أو توقيت.","The cylinder is capped: lift the cap off first by tapping it on the cylinder rim and set it on the bench, because while the cap is on, the ball cannot be dropped and no fall or timing can start.");return;}
+    if(b.falling){hint.textContent=T("الكرة تهبط بالفعل: انتظر حتى تصل إلى القاع قبل إسقاطها من جديد، حتى لا يضيع توقيتك الحالي.","The ball is already falling: wait until it reaches the bottom before dropping it again, so your current timing is not lost.");return;}
     b.ballPos=0;b.falling=true;b.fallT0=performance.now();
     if(session.sw)session.sw.reset();
     paintScene();
@@ -21461,35 +21517,85 @@ function paintViscData(session){
   const wrap=stage.querySelector("#viscData");if(!wrap)return;
   const rows=session.rows;
   if(!rows.length){wrap.innerHTML="";return;}
-  const head=`<th>${T("نصف القطر r (مم)","Radius r (mm)")}</th><th>${T("المسافة L (م)","Distance L (m)")}</th><th>${T("الزمن t (ث)","Time t (s)")}</th><th>${T("السرعة v (م/ث)","Velocity v (m/s)")}</th><th>${T("لزوجة الصف η (Pa·s)","Row viscosity η (Pa·s)")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.r).toFixed(2)}</td><td dir="ltr">${(+r.L).toFixed(2)}</td><td dir="ltr">${(+r.t).toFixed(2)}</td><td dir="ltr">${(+r.v).toFixed(3)}</td><td dir="ltr">${(+r.eta).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  const head=`<th>${T("نصف القطر r (مم)","Radius r (mm)")}</th><th dir="ltr">r² (mm²)</th><th>${T("المسافة L (م)","Distance L (m)")}</th><th>${T("الزمن t (ث)","Time t (s)")}</th><th>${T("السرعة v (م/ث)","Velocity v (m/s)")}</th><th>${T("لزوجة الصف η (Pa·s)","Row viscosity η (Pa·s)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.r).toFixed(2)}</td><td dir="ltr">${(r.r*r.r).toFixed(3)}</td><td dir="ltr">${(+r.L).toFixed(2)}</td><td dir="ltr">${(+r.t).toFixed(2)}</td><td dir="ltr">${(+r.v).toFixed(3)}</td><td dir="ltr">${(+r.eta).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
   let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-   <h3 style="margin-top:14px">${T("الاستخراج","Extraction")}</h3>`;
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
   const distinct=new Set(rows.map(r=>r.ball)).size;
   if(rows.length<4||distinct<4){
-    html+=`<p class="small" style="margin:0">${T("سجّل "+AR(4)+" صفوف على الأقل بأحجام كرات مختلفة لفتح الاستخراج. عندك الآن "+AR(rows.length)+" صفوف عند "+AR(distinct)+" من "+AR(4)+" أحجام مختلفة.","Record at least 4 rows with different ball sizes to unlock the extraction. You currently have "+rows.length+" rows at "+distinct+" of 4 different sizes.")}</p>`;
+    html+=`<p class="small" style="margin:0">${T("سجّل "+AR(4)+" صفوف على الأقل بأحجام كرات مختلفة لفتح الرسم والاستخراج: سرعتك الحدية مقابل مربع نصف القطر، ولزوجتك من ميل خطها. عندك الآن "+AR(rows.length)+" صفوف عند "+AR(distinct)+" من "+AR(4)+" أحجام مختلفة.","Record at least 4 rows with different ball sizes to unlock the graph and extraction: your terminal velocity against the squared radius, and your viscosity from the slope of its line. You currently have "+rows.length+" rows at "+distinct+" of 4 different sizes.")}</p>`;
     wrap.innerHTML=html;
   }else{
-    const mean=rows.reduce((a,r)=>a+r.eta,0)/rows.length,acc=LAB_VISC.eta;
-    const pctErr=Math.abs(mean-acc)/acc*100;
-    const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
-    html+=`<div class="lab-extract">
-     <div class="lab-xrow"><span>${T("متوسط اللزوجة الذي قسته","Your measured mean viscosity")}</span><b dir="ltr">${mean.toFixed(3)} Pa·s</b></div>
+    /* The viscosity comes from the slope of the learner's own fit:
+       v against r squared, best fit through the origin, because a
+       ball of zero radius has zero terminal velocity. The slope in
+       (m/s) per mm2 converts to SI by 10^6, and eta follows from
+       eta = 2 g (rhoSteel - rhoOil) / (9 x slope). */
+    const rs=rows.slice().sort((a,c)=>(a.r*a.r)-(c.r*c.r));
+    const slope=viscSlope(rs);
+    if(!(slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const slopeSI=slope*1e6;
+      const eta=2*9.81*(LAB_VISC.rhoSteel-LAB_VISC.rhoOil)/(9*slopeSI),acc=LAB_VISC.eta;
+      const pctErr=Math.abs(eta-acc)/acc*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      /* The slope step made explicit, as in Experiments 2 to 7:
+         the change of the fitted line's velocity across the
+         learner's own squared radius span, divided by that span,
+         is the slope, and eta follows from it with the two stated
+         densities and g = 9.81 printed with their numbers. */
+      const xLo=rs[0].r*rs[0].r,xHi=rs[rs.length-1].r*rs[rs.length-1].r;
+      const dR2=xHi-xLo,dV=slope*dR2;
+      const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+      let mx=0,my=0;rs.forEach(r=>{mx=Math.max(mx,r.r*r.r);my=Math.max(my,r.v);});
+      const xMax=Math.max(1,Math.ceil(mx*1.15)),yMax=Math.max(0.05,Math.ceil(my*1.15/0.05)*0.05);
+      const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+      let grid="";
+      for(let i=0;i<=4;i++){
+        const xv=xMax*i/4,yv=yMax*i/4;
+        grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(1)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(2)}</text>`;
+      }
+      const pts=rs.map(r=>`<circle class="lab-pt" cx="${X(r.r*r.r).toFixed(1)}" cy="${Y(r.v).toFixed(1)}" r="4.5"/>`).join("");
+      const eq="v = "+slope.toFixed(5)+" · r²";
+      html+=`
+   <p class="small" style="margin:0 0 6px">${T("رسمك من قراءاتك أنت: سرعتك الحدية v مقابل مربع نصف القطر r² لكراتك الأربع، مع خط أفضل مطابقة يمر بنقطة الأصل، لأن كرة نصف قطرها صفر سرعتها الحدية صفر.","Your graph, from your own readings: your terminal velocity v against the squared radius r² for your four balls, with a best fit line through the origin, because a ball of zero radius has zero terminal velocity.")}</p>
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم السرعة الحدية مقابل مربع نصف القطر مع خط أفضل مطابقة يمر بنقطة الأصل","Scatter graph of terminal velocity against squared radius with a best fit line through the origin")}">
+     <defs><clipPath id="viscClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#viscClip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(0).toFixed(1)}" x2="${X(xMax)}" y2="${Y(slope*xMax).toFixed(1)}"/>
+       ${pts}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">r² (mm²)</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("السرعة الحدية v (م/ث)","Terminal velocity v (m/s)")}</text>
+   </svg></div>
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("تغيّر سرعة خطك على مدى مربعات أنصاف أقطارك Δv","Change of your line's velocity across your squared radii, Δv")}</span><b dir="ltr">${dV.toFixed(3)} m/s</b></div>
+     <div class="lab-xrow"><span>${T("مدى مربعات أنصاف أقطارك Δ(r²)","Span of your squared radii, Δ(r²)")}</span><b dir="ltr">${dR2.toFixed(3)} mm²</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δv ÷ Δ(r²)","Slope of the best fit line = Δv ÷ Δ(r²)")}</span><b dir="ltr">${dV.toFixed(3)} ÷ ${dR2.toFixed(3)} = ${slope.toFixed(5)} (m/s)/mm²</b></div>
+     <div class="lab-xrow"><span>${T("اللزوجة η التي استخرجتها من ميل خطك","Your viscosity η, extracted from your line's slope")}</span><b dir="ltr">${eta.toFixed(3)} Pa·s</b></div>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">η = 2 g (ρs − ρo) / (9 × slope) = 2 × 9.81 × (${LAB_VISC.rhoSteel} − ${LAB_VISC.rhoOil}) / (9 × ${slopeSI.toFixed(0)})</p>
      <div class="lab-xrow"><span>${T("القيمة المقبولة لزيت الخروع","Accepted value for castor oil")}</span><b dir="ltr">${acc.toFixed(2)} Pa·s</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="viscFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-    wrap.innerHTML=html;
-    const fb=wrap.querySelector("#viscFinish");
-    if(fb)fb.onclick=()=>{
-      if(session.finished)return;
-      session.finished=true;fb.disabled=true;
-      const explain=T(
-        "قست لزوجة زيت الخروع بطريقة ستوكس بنفسك: قرأت قطر كل كرة على الميكرومتر، ووقّتّ سقوطها على مسافة 0.40 م بين العلامتين بساعة الإيقاف وبضغطاتك، وحسبت سرعتها الحدية ولزوجة كل صف من توازن قوى ستوكس. وجاء متوسط اللزوجة الذي حصلت عليه مساويًا "+mean.toFixed(3)+" Pa·s، مقابل القيمة المقبولة "+acc.toFixed(2)+" Pa·s، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. أكبر مصادر الخطأ هنا هما زمن رد فعلك عند العلامتين، ودقة قراءة القطر لأن اللزوجة تعتمد على مربع نصف القطر، ولهذا تحسّن الكرات الأبطأ سقوطًا النتيجة لأن توقيتها أصدق.",
-        "You measured the viscosity of castor oil by Stokes' method yourself: you read the diameter of every ball on the micrometer, timed its fall over the 0.40 m between the marks with the stopwatch and your own taps, and computed its terminal velocity and each row's viscosity from the Stokes force balance. Your mean viscosity came out as "+mean.toFixed(3)+" Pa·s, against the accepted value of "+acc.toFixed(2)+" Pa·s, a percentage error of "+pctErr.toFixed(1)+"%. The largest error sources here are your reaction time at the two marks and the precision of the diameter reading, because the viscosity depends on the square of the radius, which is why the slower falling balls improve the result: their timing is more honest.");
-      completeExp(session.exp,score,explain);
-    };
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#viscFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "قست لزوجة زيت الخروع بطريقة ستوكس بنفسك: قرأت قطر كل كرة على الميكرومتر، ووقّتّ سقوطها على مسافة 0.40 م بين العلامتين بساعة الإيقاف وبضغطاتك، وحسبت سرعتها الحدية من قراءاتك، ثم رسمت السرعة الحدية مقابل مربع نصف القطر من صفوفك أنت فجاء ميل خط أفضل مطابقة المار بنقطة الأصل مساويًا "+slope.toFixed(5)+" (م/ث)/مم². ولأن الميل يساوي 2g في فرق الكثافتين مقسومًا على 9η، وكثافة الصلب المعلنة "+LAB_VISC.rhoSteel+" كجم/م³ وكثافة الزيت المعلنة "+LAB_VISC.rhoOil+" كجم/م³، استخرجت اللزوجة مساوية "+eta.toFixed(3)+" Pa·s، مقابل القيمة المقبولة "+acc.toFixed(2)+" Pa·s، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. أكبر مصادر الخطأ هنا هما زمن رد فعلك عند العلامتين، ودقة قراءة القطر لأن السرعة تعتمد على مربع نصف القطر، ولهذا تحسّن الكرات الأبطأ سقوطًا الميل لأن توقيتها أصدق.",
+          "You measured the viscosity of castor oil by Stokes' method yourself: you read the diameter of every ball on the micrometer, timed its fall over the 0.40 m between the marks with the stopwatch and your own taps, and computed its terminal velocity from your readings, then plotted the terminal velocity against the squared radius from your own rows, and the slope of the best fit line through the origin came out as "+slope.toFixed(5)+" (m/s)/mm². Because the slope equals 2 g times the density difference divided by 9 eta, and the stated steel density is "+LAB_VISC.rhoSteel+" kg/m3 and the stated oil density is "+LAB_VISC.rhoOil+" kg/m3, you extracted the viscosity as "+eta.toFixed(3)+" Pa·s, against the accepted value of "+acc.toFixed(2)+" Pa·s, a percentage error of "+pctErr.toFixed(1)+"%. The largest error sources here are your reaction time at the two marks and the precision of the diameter reading, because the velocity depends on the square of the radius, which is why the slower falling balls improve the slope: their timing is more honest.");
+        completeExp(session.exp,score,explain);
+      };
+    }
   }
   wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintViscData(session);buildViscBench(session);};});
 }
