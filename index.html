@@ -38015,6 +38015,32 @@ function paintHlData(session){
    with the accepted value and asks them to identify the
    peak nucleus of their own curve, checked against the
    accepted peak region.
+
+   CALIBRATION (perfection pass, audited over the full
+   generatable parameter space): the session offer is two
+   choices of heavy nucleus times fifteen choices of four
+   mid nuclei from six, thirty offers of seven nuclei, each
+   necessarily holding deuterium, iron-56 and the heavy one.
+   Every stated atomic mass is the exact four-decimal
+   rounding of the real neutral atomic mass, and with the
+   stated constants (hydrogen atom 1.007825 u, neutron
+   1.008665 u, 931.5 MeV per u) the bench value of binding
+   energy per nucleon departs from the real accepted value
+   by at most 0.103 percent (deuterium; every other nucleus
+   is within 0.08 percent). A perfect learner who types the
+   panel mass exactly gets an iron-56 error of exactly zero,
+   because the accepted value is computed by the same
+   beCalc from the same stated mass and constants, and
+   iron-56 is the highest of their own values in all thirty
+   offers, so the peak identification is always attainable.
+   The typed reading is rounded once at record time to the
+   panel least count of 0.0001 u, so the displayed mass is
+   the stored mass is the scored mass. A peak pick counts
+   only while its row is still in the table. The scene
+   carries a real sample changer: pressing the vial or its
+   rotary dial loads the next sample of the session list,
+   the dial pointer, the vial, the panel and the chips all
+   reading the one selection state.
    ============================================================ */
 const LAB_BE={MH:1.007825,MN:1.008665,CONV:931.5,
   nucs:[
@@ -38047,36 +38073,90 @@ function bePanelSVG(b){
   if(!b.power)return b15DarkPanel("ATOMIC MASS",T("شغّل طاقة المنصة لتشغيل لوحة الكتلة الدقيقة","Switch the bench power on to run the precision mass panel"));
   return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة كتلة ذرية دقيقة تعرض كتلة النواة المختارة بوحدة الكتل الذرية حتى أربعة أرقام عشرية","A precision atomic mass panel displaying the selected nuclide mass in atomic mass units to four decimal places")}">
     <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    ${b14Screw(30,26)}${b14Screw(330,26)}${b14Screw(30,144)}${b14Screw(330,144)}
     <text class="ins-num-sm" x="180" y="37" text-anchor="middle">ATOMIC MASS · ${nuc.sym}</text>
+    <circle cx="322" cy="33" r="4" fill="#4ade80"/>
     <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
+    <rect x="58" y="52" width="244" height="12" rx="6" fill="#ffffff" opacity="0.06"/>
     <text class="dig-num" x="180" y="95" text-anchor="middle">${nuc.M.toFixed(4)}</text>
     <text class="dig-unit" x="292" y="95" text-anchor="middle">u</text>
     <circle cx="68" cy="138" r="5" class="ins-hub"/>
-    <text class="ins-num-sm" x="84" y="142">A = ${nuc.A} · Z = ${nuc.Z}</text>
+    <text class="ins-num-sm" x="84" y="142" style="direction:ltr;unicode-bidi:embed">A = ${nuc.A} · Z = ${nuc.Z} · N = ${nuc.A-nuc.Z}</text>
     <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 0.0001 u</text>
   </svg>`;
 }
 function beSceneSVG(b){
   const nuc=beNuc(b.sel);
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("مطياف كتلة مبسط: مصدر تأين وقوس مغناطيسي وكاشف، وعينة النواة المختارة في حجرة المصدر","A simplified mass spectrometer: an ion source, a magnetic arc and a detector, with the selected nuclide sample in the source chamber")}">
+  /* The rotary sample changer: its dial pointer angle, the
+     vial in the source window, the panel readout and the
+     selector chips all read the one source, b.sel, so the
+     sample the scene shows loaded is the sample the panel
+     measures and the record uses. Pressing the vial or the
+     dial loads the next sample of the session list. */
+  const ix=b.offer.findIndex(n=>n.key===b.sel);
+  const span=b.offer.length>1?140/(b.offer.length-1):0;
+  const dialAng=-70+ix*span;
+  const rad=dialAng*Math.PI/180;
+  let ticks="";
+  for(let i=0;i<b.offer.length;i++){
+    const a=(-70+i*span)*Math.PI/180;
+    ticks+=`<line x1="${(63+13.5*Math.sin(a)).toFixed(1)}" y1="${(38-13.5*Math.cos(a)).toFixed(1)}" x2="${(63+15.5*Math.sin(a)).toFixed(1)}" y2="${(38-15.5*Math.cos(a)).toFixed(1)}" stroke="var(--muted)" stroke-width="1.1"/>`;
+  }
+  const glow=b.power?0.88:0.22,beam=b.power?0.75:0.12;
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("مطياف كتلة: حجرة مصدر تأين فيها قارورة عينة النواة المختارة وفوقها قرص مبدّل عينات دوّار يشير إلى موضع العينة في قائمة الجلسة، وأنبوب طيران مفرّغ، وقطاع مغناطيسي يثني الأيونات بحسب كتلتها، وكاشف. الضغط على القارورة أو على القرص يحمّل العينة التالية من قائمة الجلسة","A mass spectrometer: an ion source chamber holding the sample vial of the selected nucleus, a rotary sample changer dial above it pointing at the sample position in the session list, an evacuated flight tube, a magnetic sector that bends the ions by mass, and a detector. Pressing the vial or the dial loads the next sample of the session list")}">
+   <rect x="6" y="24" width="348" height="144" rx="12" fill="var(--surface2)" opacity="0.4"/>
    <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
    <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
-   <rect class="b13-body" x="18" y="66" width="86" height="66" rx="8"/>
-   <rect class="b13-shade" x="18" y="66" width="86" height="13" rx="8"/>
-   ${b14Screw(28,76)}${b14Screw(94,76)}
-   <rect x="48" y="90" width="26" height="26" rx="3" class="ins-glass"/>
-   <circle cx="61" cy="103" r="6" fill="#f59e0b" opacity="${b.power?0.85:0.25}"/>
-   <text class="ins-num" x="61" y="152" text-anchor="middle">${nuc.sym}</text>
-   <text class="ins-num-sm" x="61" y="56" text-anchor="middle">${T("مصدر التأين والعينة","ion source and sample")}</text>
-   <path d="M104 99 L196 99" stroke="#fbbf24" stroke-width="2.2" opacity="${b.power?0.7:0.12}"/>
-   <path d="M196 99 A52 52 0 0 1 248 151" fill="none" stroke="#fbbf24" stroke-width="2.2" opacity="${b.power?0.7:0.12}"/>
-   <path d="M150 58 A86 86 0 0 1 262 128 L236 154 A60 60 0 0 0 168 84 Z" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.2" opacity="0.85"/>
-   <text class="ins-num-sm" x="212" y="52" text-anchor="middle">${T("المغناطيس: يثني الأيونات بحسب كتلتها","magnet: bends the ions by mass")}</text>
+   <ellipse cx="63" cy="190" rx="54" ry="4" fill="var(--ink)" opacity="0.10"/>
+   <ellipse cx="267" cy="190" rx="38" ry="3.5" fill="var(--ink)" opacity="0.10"/>
+   <text class="ins-num-sm" x="63" y="16" text-anchor="middle">${T("مصدر التأين والعينة","ion source and sample")}</text>
+   ${ticks}
+   <g data-beswap="1" style="cursor:pointer">
+     <title>${T("مبدّل العينات: اضغط لتحميل العينة التالية","Sample changer: press to load the next sample")}</title>
+     <circle cx="63" cy="38" r="11" class="ins-metal"/>
+     <line x1="63" y1="38" x2="${(63+8.5*Math.sin(rad)).toFixed(1)}" y2="${(38-8.5*Math.cos(rad)).toFixed(1)}" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/>
+     <circle cx="63" cy="38" r="2.2" class="ins-hub"/>
+   </g>
+   <rect class="b13-body" x="16" y="52" width="94" height="118" rx="9"/>
+   <rect class="b13-shade" x="16" y="52" width="94" height="14" rx="8"/>
+   ${b14Screw(26,62)}${b14Screw(100,62)}${b14Screw(26,160)}${b14Screw(100,160)}
+   <rect x="34" y="74" width="58" height="66" rx="5" class="ins-glass"/>
+   <g data-beswap="1" style="cursor:pointer">
+     <title>${T("قارورة العينة: اضغط لتحميل العينة التالية من قائمة الجلسة","Sample vial: press to load the next sample of the session list")}</title>
+     <rect x="30" y="70" width="66" height="74" fill="transparent"/>
+     <path d="M52 140 L52 98 Q52 90 60 90 L66 90 Q74 90 74 98 L74 140 Z" fill="#f59e0b" opacity="${glow}"/>
+     <path d="M54.5 140 L54.5 114 Q63 108 71.5 114 L71.5 140 Z" fill="#b45309" opacity="${b.power?0.35:0.15}"/>
+     <line x1="54.5" y1="126" x2="71.5" y2="126" stroke="#92400e" stroke-width="0.8" opacity="0.55"/>
+     <rect class="ins-metal" x="55" y="81" width="16" height="9" rx="2"/>
+     ${b14Screw(63,85)}
+   </g>
+   <text class="ins-num" x="63" y="156" text-anchor="middle">${nuc.sym}</text>
+   <text class="ins-num-sm" x="63" y="167" text-anchor="middle">A = ${nuc.A} · Z = ${nuc.Z}</text>
+   <rect class="ins-metal" x="28" y="170" width="12" height="22" rx="2"/>
+   <rect class="ins-metal" x="86" y="170" width="12" height="22" rx="2"/>
+   <rect class="ins-metal" x="110" y="93" width="86" height="13" rx="6"/>
+   <rect x="118" y="90" width="7" height="19" rx="2" class="b13-body"/>
+   <rect x="181" y="90" width="7" height="19" rx="2" class="b13-body"/>
+   <path d="M110 99.5 L196 99.5" stroke="#fbbf24" stroke-width="2.2" opacity="${beam}"/>
+   <text class="ins-num-sm" x="153" y="124" text-anchor="middle">${T("أنبوب الطيران","flight tube")}</text>
+   <path d="M150 58 A86 86 0 0 1 262 128 L236 154 A60 60 0 0 0 168 84 Z" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.2" opacity="0.9"/>
+   <path d="M158 66 A78 78 0 0 1 254 126 L234 146 A54 54 0 0 0 174 88 Z" fill="var(--ink)" opacity="0.07"/>
+   <circle cx="209" cy="82" r="3" fill="none" stroke="var(--muted)" stroke-width="1.1"/><circle cx="209" cy="82" r="0.9" fill="var(--muted)"/>
+   <circle cx="228" cy="97" r="3" fill="none" stroke="var(--muted)" stroke-width="1.1"/><circle cx="228" cy="97" r="0.9" fill="var(--muted)"/>
+   <circle cx="219" cy="118" r="3" fill="none" stroke="var(--muted)" stroke-width="1.1"/><circle cx="219" cy="118" r="0.9" fill="var(--muted)"/>
+   <path d="M196 99.5 A52 52 0 0 1 248 151.5" fill="none" stroke="#fbbf24" stroke-width="2.2" opacity="${beam}"/>
+   <text class="ins-num-sm" x="216" y="48" text-anchor="middle">${T("المغناطيس: يثني الأيونات بحسب كتلتها","magnet: bends the ions by mass")}</text>
+   <rect class="ins-metal" x="250" y="180" width="10" height="12" rx="2"/>
+   <rect class="ins-metal" x="274" y="180" width="10" height="12" rx="2"/>
    <rect class="b13-body" x="238" y="146" width="58" height="34" rx="6"/>
    <rect class="b13-shade" x="238" y="146" width="58" height="9" rx="6"/>
    ${b14Screw(247,155)}${b14Screw(287,155)}
-   <text class="ins-num-sm" x="267" y="196" text-anchor="middle">${T("الكاشف","detector")}</text>
-   <text class="ins-lc" x="180" y="186" text-anchor="middle">${T("لوحة الكتلة الدقيقة بالأسفل تعرض كتلة الذرة المحايدة كاملة بإلكتروناتها","The precision mass panel below shows the full neutral atomic mass, electrons included")}</text>
+   <rect x="250" y="159" width="34" height="12" rx="2" class="dig-screen"/>
+   <rect x="254" y="165" width="4" height="4" fill="#fbbf24" opacity="${b.power?0.9:0.15}"/>
+   <rect x="261" y="162" width="4" height="7" fill="#fbbf24" opacity="${b.power?0.9:0.15}"/>
+   <rect x="268" y="164" width="4" height="5" fill="#fbbf24" opacity="${b.power?0.9:0.15}"/>
+   <rect x="275" y="161" width="4" height="8" fill="#fbbf24" opacity="${b.power?0.9:0.15}"/>
+   <text class="ins-num-sm" x="267" y="140" text-anchor="middle">${T("الكاشف","detector")}</text>
   </svg>`;
 }
 function buildBeBench(session){
@@ -38108,7 +38188,22 @@ function buildBeBench(session){
   const q=s=>stage.querySelector(s);
   const hint=q("#beHint");
   const paint=()=>{
-    const sc=q("#beScene");if(sc)sc.innerHTML=beSceneSVG(b);
+    const sc=q("#beScene");
+    if(sc){
+      sc.innerHTML=beSceneSVG(b);
+      /* The in-scene sample changer: pressing the vial or the
+         rotary dial loads the next sample of the session list
+         into the source. The swap changes b.sel, the single
+         source the panel, the chips and the record all read,
+         and clears any half-typed mass of the previous sample
+         so it can never be recorded against the new nucleus. */
+      sc.querySelectorAll("[data-beswap]").forEach(el=>{el.onclick=()=>{
+        const ix=b.offer.findIndex(n=>n.key===b.sel);
+        b.sel=b.offer[(ix+1)%b.offer.length].key;
+        const inp=q("#beMassIn");if(inp)inp.value="";
+        paint();
+      };});
+    }
     const pn=q("#bePanel");if(pn)pn.innerHTML=bePanelSVG(b);
     const pw=q("#bePwr");if(pw)pw.innerHTML=b15PwrHTML("bePwrBtn",b.power);
     const pb=q("#bePwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
@@ -38118,14 +38213,20 @@ function buildBeBench(session){
         const done=session.rows.some(r=>r.key===n.key);
         return `<button type="button" class="lab-chip${n.key===b.sel?" on":""}${done?" done":""}" data-nuc="${n.key}">${n.sym} · ${LANG==="en"?n.nameEn:n.nameAr}</button>`;
       }).join("");
-      ch.querySelectorAll("button[data-nuc]").forEach(x=>{x.onclick=()=>{b.sel=x.dataset.nuc;paint();};});
+      ch.querySelectorAll("button[data-nuc]").forEach(x=>{x.onclick=()=>{b.sel=x.dataset.nuc;const inp=q("#beMassIn");if(inp)inp.value="";paint();};});
     }
   };
   paint();paintBeData(session);b15WireTabs(stage,"be",b);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#beRec").onclick=()=>{
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة اللوحة مظلمة ولا قراءة ولا تسجيل.","The power is off: switch it on first; with no power the panel is dark, there is no reading and no recording.");return;}
-    const v=parseReading(q("#beMassIn").value);
+    /* The panel least count is 0.0001 u: the typed reading is
+       rounded once, here at record time, to that least count,
+       so the mass the table displays is the mass stored is the
+       mass the defect, the binding energies and the score are
+       all computed from. */
+    const rawV=parseReading(q("#beMassIn").value);
+    const v=isNaN(rawV)?NaN:Math.round(rawV*10000)/10000;
     if(isNaN(v)||!(v>0)){hint.textContent=T("اكتب الكتلة التي قرأتها على اللوحة كرقم أولًا، بأرقامها العشرية الأربعة كما هي معروضة.","Type the mass you read on the panel as a number first, with its four decimal places exactly as displayed.");return;}
     const nuc=beNuc(b.sel);
     const c=beCalc(nuc,v);
@@ -38165,7 +38266,11 @@ function paintBeData(session){
   }
   const feAcc=beCalc(beNuc("fe56"),beNuc("fe56").M);
   const feErr=Math.abs(fe.ba-feAcc.ba)/feAcc.ba*100;
-  const pick=b.peakPick?beNuc(b.peakPick):null;
+  /* A peak pick counts only while its row is still in the
+     learner's own table: a pick whose row was deleted is no
+     pick at all, so the finish button and the score can never
+     rest on a nucleus that is not in their curve. */
+  const pick=(b.peakPick&&rows.some(r=>r.key===b.peakPick))?beNuc(b.peakPick):null;
   const pickOK=pick?(pick.A>=50&&pick.A<=65):false;
   const score=Math.max(0,Math.min(100,Math.round(100-feErr-(pick&&!pickOK?25:0))));
   let html=labPlot12(rows.map(r=>({x:r.A,y:r.ba})),{prefix:"beG",aria:T("رسم طاقة الربط لكل نيوكليون مقابل عدد الكتلة من قيمك المحسوبة","Graph of binding energy per nucleon against mass number from your computed values"),xTitle:T("عدد الكتلة A","Mass number A"),yTitle:T("طاقة الربط لكل نيوكليون (MeV)","Binding energy per nucleon (MeV)"),zeroX:true,zeroY:true,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
