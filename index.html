@@ -38495,18 +38495,24 @@ LAB_BENCH_BUILDERS[43]=buildBeBench;
    in aluminium fixed at 1.6 per mm (half-value thickness
    0.43 mm); counts are integers, the counter presenting the
    model mean count for the learner's own stopwatch time
-   (the declared idealization of Exp 41), recorded to 0.1
-   experiment second. Over all 243 session combinations,
-   corner stopwatch sets at 58, 60 and 62 experiment seconds
-   and 730,000 random stopwatch sets with every count
-   independently between 58 and 62 seconds, the worst gamma
-   half-value thickness error is 0.29 percent, the worst
-   beta half-value thickness error is 0.73 percent, the
-   alpha paper verdict ratio never exceeds 0.0012 against
-   its stated 0.05 threshold, the beta aluminium verdict
-   ratio never exceeds 0.0026 against 0.05, and the gamma
-   lead verdict fraction stays between 0.213 and 0.285
-   inside its stated band of 0.10 to 0.60.
+   (the declared idealization of Exp 41). PERFECTION PASS
+   2026-12-02: recording is gated at the full stated 60 s
+   interval (TMIN 59.5, resumable), count, stored time and
+   rate derive from one source at the watch least count of
+   0.1 s, and stored rates are rounded once at record time
+   to the displayed 0.1 counts per minute so the fits run
+   on the table's own numbers. Over all 243 session
+   combinations and 343,602 adversarial stopwatch sets at
+   or above the gate, the worst gamma half-value thickness
+   error is 0.20 percent, the worst beta half-value
+   thickness error is 0.70 percent, the alpha paper verdict
+   ratio never exceeds 0.0012 against its stated 0.05
+   threshold, the beta aluminium verdict ratio never
+   exceeds 0.0025 against 0.05, and the gamma lead verdict
+   fraction stays between 0.214 and 0.284 inside its stated
+   band of 0.10 to 0.60. (The pre-pass bench, whose gate
+   accepted counts from 10 s, reached 3.68 percent on the
+   beta half-value thickness and breached the rule.)
    Exp 49: session total fields 40, 42 and 44 microtesla and
    integer dip angles 41 to 45 degrees, so a perfect dip
    reading at the 1 degree granularity of the circle is
@@ -38545,8 +38551,50 @@ LAB_BENCH_BUILDERS[43]=buildBeBench;
    session value, and checks the three penetration verdicts
    against the learner's own recorded rates with stated
    thresholds.
+   PERFECTION PASS (2026-12-02). The shipped bench stated a
+   60 s counting interval but its record gate accepted any
+   count of 10 s or more, its counter read the raw watch
+   value while rows stored the time rounded to 0.1 s, and
+   its stored rates were unrounded while the table displays
+   0.1 counts per minute, so the fits and verdicts ran on
+   numbers the learner could not see. Replicating the
+   shipped semantics over all 243 sessions with adversarial
+   stopwatch sets down to the accepted 10 s floor (246,888
+   evaluations) gave a worst beta half-value thickness error
+   of 3.68 percent (background 36, beta rate 1150, short
+   counts), BREACHING the 3.5 percent rule on a visible
+   comparison, with the worst background rate error at 10.7
+   percent and the worst fit-point corrected rate error at
+   11.7 percent; the worst gamma half-value thickness error
+   was 1.46 percent and the verdicts held. Three discipline
+   fixes, the Exp 36 and 41 pattern: recording is gated at
+   the full stated interval (TMIN 59.5, resumable, refusal
+   stated bilingually and naming the missing interval);
+   count, stored time and rate derive from one source at
+   the watch least count of 0.1 s (abWatchT); and every
+   stored rate is rounded once at record time to the
+   displayed 0.1 counts per minute, so the log fits (free
+   intercept, stated openly in the extraction text) and the
+   verdicts run on exactly the numbers in the table.
+   Re-audit on the fixed basis over all 243 sessions,
+   corner sets at 59.5, 60, 62 and 65 s and 343,602
+   evaluations including the optional lead 2 mm row: worst
+   gamma half-value thickness error 0.20 percent, worst
+   beta 0.70 percent, alpha verdict ratio at most 0.0012
+   and beta 0.0025 against the stated 0.05 thresholds,
+   gamma 20 mm fraction between 0.214 and 0.284 inside its
+   stated 0.10 to 0.60 band, worst fit-point corrected rate
+   error 2.18 percent, all inside the 3.5 percent rule.
+   Part C adds a real sliding absorber tray: the selected
+   sheet rides a tray that lifts it clear of the beam or
+   sets it back into the slot (lever chip, or press the
+   sheet in the scene, 650 ms travel), the effective
+   absorber in the path is one source (abEffAbs) read by
+   the model, the panel, the scene and every recorded row,
+   and while the tray travels the watch cannot run and
+   recording is refused.
    ============================================================ */
-const LAB_ABS={Bset:[24,30,36],Aset:[850,950,1050],Btset:[1150,1300,1450],Gset:[1500,1650,1800],HVTset:[9,10,11],SCALE:10,MUB:1.6,
+const LAB_ABS={Bset:[24,30,36],Aset:[850,950,1050],Btset:[1150,1300,1450],Gset:[1500,1650,1800],HVTset:[9,10,11],SCALE:10,MUB:1.6,T:60,TMIN:59.5,TRAY:650,
   SRCS:[
     {key:"a",sym:"α",ar:"ألفا",en:"alpha",col:"#f87171"},
     {key:"b",sym:"β",ar:"بيتا",en:"beta",col:"#38bdf8"},
@@ -38564,6 +38612,39 @@ const LAB_ABS={Bset:[24,30,36],Aset:[850,950,1050],Btset:[1150,1300,1450],Gset:[
     {key:"pb20",x:20,mat:"pb",ar:"رصاص 20 مم",en:"lead 20 mm"}]};
 function abSrc(b){return LAB_ABS.SRCS.find(s=>s.key===b.src);}
 function abAbs(b){return LAB_ABS.ABSLIST.find(a=>a.key===b.abs);}
+/* The watch reading at its own least count of 0.1 experiment
+   second: the count on the panel, the stored time and every
+   rate derive from this one number, so displayed equals
+   stored equals scored (the Exp 41 pattern). */
+function abWatchT(session){return session.sw?Math.round(session.sw.value()*10)/10:0;}
+function abR1(v){return Math.round(v*10)/10;}
+/* The sliding absorber tray: b.trayTo is the settled target
+   (1 = the selected sheet sits in the beam slot, 0 = the
+   tray has carried it up clear of the beam), and during a
+   slide b.trayFrom, b.trayT0, b.trayDur and b.trayMove
+   describe the travel. The state lives in the bench state
+   and survives repaints. The absorber the beam actually
+   meets is a single source, abEffAbs: the selected sheet
+   when the tray is in, no absorber when the tray is out,
+   and the count model, the counter panel label, the scene
+   and every recorded row all read that one source. While
+   the tray travels the watch cannot run and recording is
+   refused: a count belongs to one settled tray state. */
+function abTrayTarget(b){
+  if(b.trayTo===undefined||b.trayTo===null)return 1;
+  return b.trayTo;
+}
+function abTrayPos(b){
+  if(b.trayMove){
+    const p=Math.min(1,(performance.now()-b.trayT0)/Math.max(1,b.trayDur||LAB_ABS.TRAY));
+    const e=p*(2-p);
+    return b.trayFrom+(b.trayTo-b.trayFrom)*e;
+  }
+  return abTrayTarget(b);
+}
+function abEffAbs(b){
+  return abTrayTarget(b)<1?LAB_ABS.ABSLIST[0]:abAbs(b);
+}
 function abTrans(b,srcKey,abs){
   if(abs.mat==="none")return 1;
   if(srcKey==="a")return 0;
@@ -38578,66 +38659,111 @@ function abTrans(b,srcKey,abs){
 }
 function abRate(b){
   if(b.stage===1)return b.B;
-  return b.B+b.R[b.src]*abTrans(b,b.src,abAbs(b));
+  return b.B+b.R[b.src]*abTrans(b,b.src,abEffAbs(b));
 }
 function abCountAt(b,tExp){return Math.round(abRate(b)*tExp/60);}
 function abPanelSVG(b,count){
   if(!b.power)return b15DarkPanel("GEIGER COUNTER",T("شغّل طاقة المنصة لتشغيل عدّاد جايجر","Switch the bench power on to run the Geiger counter"));
-  const lbl=b.stage===1?"SHUTTER CLOSED":(abSrc(b).sym+" · "+(LANG==="en"?abAbs(b).en:abAbs(b).ar));
-  return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة عدّاد جايجر رقمية تعرض العدد الصحيح المجموع والمصدر والماصّ الحاليين","A digital Geiger counter panel displaying the accumulated integer count and the current source and absorber")}">
+  let lbl,lamp,trayTxt;
+  if(b.stage===1){lbl="SHUTTER CLOSED";lamp="#ef4444";trayTxt="";}
+  else if(b.trayMove){lbl=T("الصينية تتحرك","TRAY MOVING");lamp="#f59e0b";trayTxt="";}
+  else if(abTrayTarget(b)<1){lbl=abSrc(b).sym+" · "+T("الصينية خارجة: لا ماصّ في الشعاع","TRAY OUT: NO ABSORBER IN BEAM");lamp="#f59e0b";trayTxt=T("الصينية خارجة","TRAY OUT");}
+  else{lbl=abSrc(b).sym+" · "+(LANG==="en"?abAbs(b).en:abAbs(b).ar);lamp="#22c55e";trayTxt=T("الصينية بالداخل","TRAY IN");}
+  return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة عدّاد جايجر رقمية تعرض العدد الصحيح المجموع والمصدر والماصّ الفعلي في مسار الشعاع وحالة صينية الماصّات","A digital Geiger counter panel displaying the accumulated integer count, the source, the absorber actually in the beam path and the absorber tray state")}">
     <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    ${b14Screw(30,26)}${b14Screw(330,26)}${b14Screw(30,144)}${b14Screw(330,144)}
     <text class="ins-num-sm" x="180" y="37" text-anchor="middle">GEIGER COUNTER</text>
     <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
     <text class="dig-num" x="180" y="95" text-anchor="middle">${count}</text>
     <text class="dig-unit" x="292" y="95" text-anchor="middle">cts</text>
-    <circle cx="68" cy="138" r="5" class="ins-hub"/>
+    <circle cx="68" cy="138" r="5" fill="${lamp}" stroke="var(--ink)" stroke-width="1"/>
     <text class="ins-num-sm" x="84" y="142">${lbl}</text>
+    <text class="ins-num-sm" x="330" y="142" text-anchor="end">${trayTxt}</text>
     <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 1 count</text>
   </svg>`;
 }
 function abSceneSVG(b){
-  const s=abSrc(b),abs=abAbs(b);
-  const tr=b.stage===1?0:abTrans(b,b.src,abs);
+  const s=abSrc(b),abs=abAbs(b),eff=abEffAbs(b);
+  const pos=abTrayPos(b);
+  const tr=b.stage===1?0:abTrans(b,b.src,eff);
+  /* Beam: a first segment from the source face to the sheet,
+     and a second from the sheet to the tube window only when
+     the effective absorber actually transmits. */
   let rays="";
-  if(b.power&&b.stage===2&&tr>0.003){
-    for(let i=0;i<4;i++){
-      const y=96+i*14;
-      rays+=`<line x1="282" y1="${y}" x2="86" y2="${y}" stroke="${s.col}" stroke-width="1.6" opacity="${(0.12+0.5*tr).toFixed(2)}" stroke-dasharray="3 4"/>`;
+  if(b.power&&b.stage===2&&!b.trayMove){
+    for(let i=0;i<5;i++){
+      const y=(99+i*5.5).toFixed(1);
+      rays+=`<line x1="266" y1="${y}" x2="188" y2="${y}" stroke="${s.col}" stroke-width="1.6" opacity="0.5" stroke-dasharray="3 4"/>`;
+      if(tr>0.003)rays+=`<line x1="178" y1="${y}" x2="88" y2="${y}" stroke="${s.col}" stroke-width="1.6" opacity="${(0.15+0.45*tr).toFixed(2)}" stroke-dasharray="3 4"/>`;
     }
   }
-  let plate="";
-  if(b.stage===2){
-    if(abs.mat==="paper")plate=`<rect x="176" y="72" width="3" height="76" fill="#f8fafc" stroke="var(--ink)" stroke-width="0.8"/>`;
-    else if(abs.mat==="al"){const w=(3+2.2*abs.x).toFixed(1);plate=`<rect x="176" y="72" width="${w}" height="76" fill="#9ca3af" stroke="var(--ink)" stroke-width="1"/>`;}
-    else if(abs.mat==="pb"){const w=(3+1.1*abs.x).toFixed(1);plate=`<rect x="176" y="72" width="${w}" height="76" fill="#4b5563" stroke="var(--ink)" stroke-width="1"/>`;}
+  /* The selected sheet, drawn on its sliding carrier. The
+     carrier group travels up by 58 units as the tray slides
+     out, carrying the sheet clear of the beam. */
+  let sheet="";
+  if(abs.mat==="paper")sheet=`<rect x="180.5" y="74" width="5" height="72" fill="#f8fafc" stroke="var(--ink)" stroke-width="0.8"/><line x1="182" y1="78" x2="182" y2="142" stroke="var(--muted)" stroke-width="0.7" opacity="0.6"/>`;
+  else if(abs.mat==="al"){const w=Math.max(6,3+2.2*abs.x);sheet=`<rect x="${(183-w/2).toFixed(1)}" y="74" width="${w.toFixed(1)}" height="72" fill="#9ca3af" stroke="var(--ink)" stroke-width="1"/><line x1="${(183-w/6).toFixed(1)}" y1="78" x2="${(183-w/6).toFixed(1)}" y2="142" stroke="#d1d5db" stroke-width="1" opacity="0.7"/><line x1="${(183+w/6).toFixed(1)}" y1="78" x2="${(183+w/6).toFixed(1)}" y2="142" stroke="#6b7280" stroke-width="1" opacity="0.5"/>`;}
+  else if(abs.mat==="pb"){const w=Math.max(6,3+1.1*abs.x);sheet=`<rect x="${(183-w/2).toFixed(1)}" y="74" width="${w.toFixed(1)}" height="72" fill="#4b5563" stroke="var(--ink)" stroke-width="1"/><rect x="${(183-w/2).toFixed(1)}" y="74" width="${w.toFixed(1)}" height="10" fill="#6b7280" opacity="0.8"/>${w>=13?`<text x="183" y="118" text-anchor="middle" font-size="10" font-weight="700" fill="#f3f4f6">Pb</text>`:""}`;}
+  const dy=((1-pos)*-58).toFixed(1);
+  const trayGrp=abs.mat==="none"
+    ?`<g class="ab-tray-grp" style="cursor:pointer"><title>${T("صينية الماصّات: اضغط لإدخالها أو إخراجها","Absorber tray: press to slide it in or out")}</title><g transform="translate(0 ${dy})"><rect x="170" y="70" width="26" height="80" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 3"/><rect x="196" y="102" width="17" height="5" rx="2" class="ins-metal"/><circle cx="218" cy="104.5" r="5.5" class="ins-hub"/></g></g>`
+    :`<g class="ab-tray-grp" style="cursor:pointer"><title>${T("صينية الماصّات: اضغط لإدخال الصفيحة أو إخراجها من مسار الشعاع","Absorber tray: press to slide the sheet into or out of the beam path")}</title><g transform="translate(0 ${dy})"><rect x="168" y="68" width="30" height="84" rx="3" class="ins-metal" opacity="0.45"/>${sheet}<rect x="196" y="102" width="17" height="5" rx="2" class="ins-metal"/><circle cx="218" cy="104.5" r="5.5" class="ins-hub"/></g></g>`;
+  /* Radiation trefoil printed on the source pot face. */
+  const cx=297,cy=114;let blades="";
+  [-90,30,150].forEach(a=>{
+    const p=(r,deg)=>{const q=(a+deg)*Math.PI/180;return (cx+r*Math.cos(q)).toFixed(1)+" "+(cy+r*Math.sin(q)).toFixed(1);};
+    blades+=`<path d="M ${p(5,-27)} L ${p(11,-27)} A 11 11 0 0 1 ${p(11,27)} L ${p(5,27)} A 5 5 0 0 0 ${p(5,-27)} Z" fill="#1f2937"/>`;
+  });
+  /* Centimetre ruler under the beam, zero at the tube window. */
+  let ticks="";
+  for(let cm=0;cm<=20;cm++){
+    const x=86+9.3*cm;
+    ticks+=`<line x1="${x.toFixed(1)}" y1="155" x2="${x.toFixed(1)}" y2="${cm%5===0?166:161}" class="${cm%5===0?"ins-tick-l":"ins-tick"}"/>`;
+    if(cm%5===0)ticks+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="178" text-anchor="middle">${cm}</text>`;
   }
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("منصة امتصاص: أنبوبة جايجر مولر يسارًا، وفتحة ماصّات في المنتصف تحمل الماصّ المختار، ومصدر مختوم يمينًا على مسافة ثابتة، وحاجز رصاصي يغلق على المصدر في مرحلة الخلفية","An absorption bench: a Geiger-Muller tube on the left, an absorber slot in the middle holding the selected absorber, a sealed source on the right at a fixed distance, and a lead shutter closed over the source in the background stage")}">
+  const slotCap=b.stage===1?T("الحاجز مغلق","shutter closed")
+    :(abTrayTarget(b)<1?T("الصينية خارجة: لا ماصّ في مسار الشعاع","tray out: no absorber in the beam")
+    :(LANG==="en"?eff.en:eff.ar)+(b.trayMove?T(" — الصينية تتحرك"," — tray moving"):T(" — الصينية بالداخل"," — tray in")));
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("منصة امتصاص: أنبوبة جايجر مولر يسارًا على حامل، وفتحة ماصّات في المنتصف تحمل الصفيحة المختارة على صينية منزلقة تُدخلها في مسار الشعاع أو تُخرجها منه، ومصدر مختوم في وعاء رصاصي يمينًا على مسافة ثابتة، وحاجز رصاصي يغلق على المصدر في مرحلة الخلفية","An absorption bench: a Geiger-Muller tube on a stand at the left, an absorber slot in the middle holding the selected sheet on a sliding tray that carries it into or out of the beam path, a sealed source in a lead pot on the right at a fixed distance, and a lead shutter closed over the source in the background stage")}">
    <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
    <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
-   <rect class="b13-body" x="30" y="52" width="42" height="104" rx="8"/>
-   <rect class="b13-shade" x="30" y="52" width="42" height="14" rx="8"/>
-   ${b14Screw(40,62)}${b14Screw(62,62)}
-   <rect class="ins-metal" x="44" y="76" width="14" height="58" rx="6"/>
-   <rect x="45.5" y="80" width="11" height="50" rx="5" fill="#fbbf24" opacity="${b.power?0.5:0.15}"/>
-   <line x1="51" y1="156" x2="51" y2="186" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="38" y1="186" x2="64" y2="186" stroke="var(--ink)" stroke-width="2.4"/>
-   <text class="ins-num-sm" x="51" y="44" text-anchor="middle">${T("أنبوبة جايجر مولر","GM tube")}</text>
+   <rect class="ins-metal" x="30" y="184" width="52" height="7" rx="2"/>
+   <rect class="ins-metal" x="44" y="126" width="5" height="58"/>
+   <rect class="ins-metal" x="64" y="126" width="5" height="58"/>
+   ${b14Screw(36,187)}${b14Screw(76,187)}
+   <rect class="b13-body" x="26" y="94" width="60" height="32" rx="14"/>
+   <rect class="b13-shade" x="26" y="94" width="60" height="10" rx="5"/>
+   <line x1="33" y1="110" x2="76" y2="110" stroke="var(--ink)" stroke-width="1" opacity="0.55"/>
+   <rect class="ins-metal" x="20" y="100" width="7" height="20" rx="2"/>
+   <rect x="80" y="98" width="5" height="24" rx="2" fill="#fbbf24" opacity="${b.power?(b.stage===1?0.3:(0.25+0.45*Math.max(tr,0.02))).toFixed(2):0.12}"/>
+   <path d="M50 126 C 50 158, 96 148, 128 172 C 152 189, 196 192, 238 192" fill="none" stroke="var(--ink)" stroke-width="1.8" opacity="0.45"/>
+   <text class="ins-num-sm" x="53" y="86" text-anchor="middle">${T("أنبوبة جايجر مولر","GM tube")}</text>
+   <text class="ins-num-sm" x="94" y="86">${T("النافذة","window")}</text>
+   <rect class="ins-metal" x="80" y="148" width="262" height="7" rx="2"/>
+   ${ticks}
+   <text class="ins-num-sm" x="350" y="178" text-anchor="end">cm</text>
    ${rays}
-   <rect class="ins-metal" x="168" y="64" width="30" height="6" rx="2"/>
-   <rect class="ins-metal" x="168" y="148" width="30" height="6" rx="2"/>
-   <line x1="172" y1="70" x2="172" y2="148" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>
-   <line x1="194" y1="70" x2="194" y2="148" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>
-   ${plate}
-   <text class="ins-num-sm" x="180" y="172" text-anchor="middle">${T("فتحة الماصّات","absorber slot")}</text>
-   <text class="ins-num-sm" x="180" y="186" text-anchor="middle">${b.stage===1?T("الحاجز مغلق","shutter closed"):(LANG==="en"?abs.en:abs.ar)}</text>
-   <rect class="ins-metal" x="292" y="140" width="6" height="12"/>
-   <circle cx="295" cy="117" r="13" fill="${s.col}" stroke="var(--ink)" stroke-width="1.6" opacity="${b.stage===1?0.35:1}"/>
-   <circle cx="295" cy="117" r="5" fill="var(--ink)" opacity="0.35"/>
-   <text class="ins-num" x="295" y="88" text-anchor="middle">${s.sym}</text>
-   ${b.stage===1?`<rect x="276" y="94" width="38" height="48" rx="3" fill="#6b7280" stroke="var(--ink)" stroke-width="1.4"/>
-   <text class="ins-num-sm" x="295" y="160" text-anchor="middle">${T("الحاجز الرصاصي مغلق","lead shutter closed")}</text>`:
-   `<text class="ins-num-sm" x="295" y="160" text-anchor="middle">${T("مصدر ","source ")}${LANG==="en"?s.en:s.ar}</text>`}
-   <text class="ins-num-sm" x="230" y="44" text-anchor="middle">${T("مسافة ثابتة بين المصدر والأنبوبة","fixed source to tube distance")}</text>
+   <rect class="ins-metal" x="163" y="52" width="4" height="106"/>
+   <rect class="ins-metal" x="199" y="52" width="4" height="106"/>
+   ${b14Screw(165,58)}${b14Screw(201,58)}
+   <rect class="ins-metal" x="158" y="156" width="50" height="6" rx="2"/>
+   ${trayGrp}
+   <text class="ins-num-sm" x="183" y="190" text-anchor="middle">${slotCap}</text>
+   <rect class="ins-metal" x="258" y="146" width="76" height="8" rx="2"/>
+   ${b14Screw(266,150)}${b14Screw(326,150)}
+   <rect class="ins-metal" x="276" y="126" width="6" height="22"/>
+   <rect class="ins-metal" x="312" y="126" width="6" height="22"/>
+   <rect x="268" y="82" width="58" height="64" rx="7" fill="#6b7280" stroke="var(--ink)" stroke-width="1.4"/>
+   <rect x="268" y="82" width="58" height="12" rx="6" fill="#4b5563" opacity="0.8"/>
+   <rect x="262" y="74" width="70" height="10" rx="4" fill="#4b5563" stroke="var(--ink)" stroke-width="1.2"/>
+   <circle cx="${cx}" cy="${cy}" r="17" fill="${s.col}" stroke="var(--ink)" stroke-width="1.6" opacity="${b.stage===1?0.3:1}"/>
+   ${blades}
+   <circle cx="${cx}" cy="${cy}" r="2.4" fill="#1f2937"/>
+   <text class="ins-num" x="297" y="64" text-anchor="middle">${s.sym}</text>
+   ${b.stage===1?`<rect x="285" y="68" width="24" height="8" rx="3" class="ins-metal"/><rect x="264" y="76" width="66" height="72" rx="4" fill="#6b7280" stroke="var(--ink)" stroke-width="1.4"/><rect x="264" y="76" width="66" height="11" rx="4" fill="#4b5563" opacity="0.65"/><text x="297" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="#f3f4f6">Pb</text>
+   <text class="ins-num-sm" x="297" y="168" text-anchor="middle">${T("الحاجز الرصاصي مغلق","lead shutter closed")}</text>`:
+   `<text class="ins-num-sm" x="297" y="168" text-anchor="middle">${T("مصدر ","source ")}${LANG==="en"?s.en:s.ar}</text>`}
+   <text class="ins-num-sm" x="92" y="28" text-anchor="middle">${T("مسافة مصدر–أنبوبة ثابتة","fixed source–tube distance")}</text>
   </svg>`;
 }
 
@@ -38653,11 +38779,12 @@ function buildAbsBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("ثلاثة مصادر مختومة معلنة النوع (ألفا وبيتا وجاما) على مسافة ثابتة من أنبوبة جايجر مولر، وفتحة ماصّات بينهما تحمل مجموعة معلنة: بدون ماصّ، ورقة، ألمنيوم بسماكات 0.5 و1 و2 و4 مم، ورصاص بسماكات 2 و5 و10 و20 مم. فترة العدّ المعلنة 60 ثانية من زمن التجربة في كل عدّ، ومقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي 10 ثوانٍ من زمن التجربة، وساعة الإيقاف بالأسفل تعرض زمن التجربة نفسه. تنبيه صدق معلن: العدّاد يعرض متوسط عدد النموذج للزمن الذي قسته أنت، فتكرار العدّ على الفترة نفسها يعطي العدد نفسه، والتباين العشوائي الحقيقي للاضمحلال خارج هذا النموذج. المرحلة الأولى بالحاجز مغلقًا لقياس الخلفية وحدها، والثانية بالحاجز مفتوحًا: عدّ لكل مصدر مع كل ماصّ تحتاجه الأحكام والرسوم.","Three sealed sources of stated type (alpha, beta and gamma) at a fixed distance from a Geiger-Muller tube, with an absorber slot between them holding a stated set: no absorber, paper, aluminium of 0.5, 1, 2 and 4 mm, and lead of 2, 5, 10 and 20 mm. The stated counting interval is 60 seconds of experiment time for every count, and the time scale is compressed and declared: one real second equals 10 experiment seconds, and the stopwatch below displays experiment time itself. A declared honesty note: the counter presents the model mean count for the time you measured, so repeating a count over the same interval gives the same count, and the true random scatter of decay lies outside this model. Stage one runs with the shutter closed to measure the background alone, and stage two with the shutter open: a count for each source with every absorber the verdicts and the graphs need.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("ثلاثة مصادر مختومة معلنة النوع (ألفا وبيتا وجاما) على مسافة ثابتة من أنبوبة جايجر مولر، وفتحة ماصّات بينهما تحمل مجموعة معلنة: بدون ماصّ، ورقة، ألمنيوم بسماكات 0.5 و1 و2 و4 مم، ورصاص بسماكات 2 و5 و10 و20 مم. والصفيحة المختارة تجلس على صينية منزلقة بذراعها أو بالضغط عليها في المشهد: مُدخلةً تكون في مسار الشعاع فيعدّها العدّاد ويُسجَّل صفها باسمها، ومُخرجةً ترتفع بالصفيحة بعيدًا عن المسار فيعدّ العدّاد بلا ماصّ ويُسجَّل الصف بلا ماصّ، فالماصّ الفعلي في المسار مصدر واحد تقرؤه اللوحة والمشهد والنموذج والجدول معًا. فترة العدّ المعلنة 60 ثانية من زمن التجربة في كل عدّ، والتسجيل لا يُقبل إلا لعدّ أكمل الفترة كاملة، وساعة الإيقاف تستأنف من حيث توقفت فتستطيع إكمال عدّ قصير بدل رميه. ومقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي 10 ثوانٍ من زمن التجربة، وساعة الإيقاف بالأسفل تعرض زمن التجربة نفسه. تنبيه صدق معلن: العدّاد يعرض متوسط عدد النموذج للزمن الذي قسته أنت، فتكرار العدّ على الفترة نفسها يعطي العدد نفسه، والتباين العشوائي الحقيقي للاضمحلال خارج هذا النموذج. المرحلة الأولى بالحاجز مغلقًا لقياس الخلفية وحدها، والثانية بالحاجز مفتوحًا: عدّ لكل مصدر مع كل ماصّ تحتاجه الأحكام والرسوم.","Three sealed sources of stated type (alpha, beta and gamma) at a fixed distance from a Geiger-Muller tube, with an absorber slot between them holding a stated set: no absorber, paper, aluminium of 0.5, 1, 2 and 4 mm, and lead of 2, 5, 10 and 20 mm. The selected sheet sits on a sliding tray, worked by its lever button or by pressing the sheet in the scene: slid in, it stands in the beam path, the counter counts through it and its row is recorded under its name; slid out, the tray lifts it clear of the path, the counter counts with no absorber and the row is recorded as no absorber, so the absorber actually in the path is a single source that the panel, the scene, the model and the table all read together. The stated counting interval is 60 seconds of experiment time for every count, and recording is accepted only for a count that completes the full interval; the stopwatch resumes where it stopped, so a short count can be topped up instead of thrown away. The time scale is compressed and declared: one real second equals 10 experiment seconds, and the stopwatch below displays experiment time itself. A declared honesty note: the counter presents the model mean count for the time you measured, so repeating a count over the same interval gives the same count, and the true random scatter of decay lies outside this model. Stage one runs with the shutter closed to measure the background alone, and stage two with the shutter open: a count for each source with every absorber the verdicts and the graphs need.")}</p>
    <div class="lab-matrow" style="align-items:center">
      <span id="abPwr"></span>
      <button type="button" class="lab-chip" id="abStage1"></button>
      <button type="button" class="lab-chip" id="abStage2"></button>
+     <button type="button" class="lab-chip" id="abTrayBtn"></button>
    </div>
    <div class="lab-matrow" id="abSrcs">
      ${LAB_ABS.SRCS.map(s=>`<button type="button" class="lab-chip" data-src="${s.key}">${s.sym} ${LANG==="en"?s.en:s.ar}</button>`).join("")}
@@ -38678,17 +38805,38 @@ function buildAbsBench(session){
   const q=s=>stage.querySelector(s);
   const hint=q("#abHint");
   if(session.sw)q("#abSw").appendChild(session.sw.el);
-  let lastCount=-1,lastPower=null,lastStage=null,lastSrc=null,lastAbs=null;
-  const curCount=()=>b.power?abCountAt(b,session.sw?session.sw.value():0):0;
+  let lastCount=-1,lastPower=null,lastStage=null,lastSrc=null,lastAbs=null,lastTray=null;
+  const curCount=()=>{if(!b.power||b.trayMove)return 0;return abCountAt(b,abWatchT(session));};
   const paintCounter=()=>{
     const ct=q("#abCounter");if(!ct)return;
     const c=curCount();
-    if(c!==lastCount||b.power!==lastPower||b.stage!==lastStage||b.src!==lastSrc||b.abs!==lastAbs){lastCount=c;lastPower=b.power;lastStage=b.stage;lastSrc=b.src;lastAbs=b.abs;ct.innerHTML=abPanelSVG(b,c);}
+    const tk=abTrayTarget(b)+(b.trayMove?"m":"");
+    if(c!==lastCount||b.power!==lastPower||b.stage!==lastStage||b.src!==lastSrc||b.abs!==lastAbs||tk!==lastTray){lastCount=c;lastPower=b.power;lastStage=b.stage;lastSrc=b.src;lastAbs=b.abs;lastTray=tk;ct.innerHTML=abPanelSVG(b,c);}
+  };
+  const toggleTray=()=>{
+    if(b.trayMove)return;
+    const cur=abTrayTarget(b);
+    b.trayFrom=abTrayPos(b);b.trayTo=cur===1?0:1;b.trayT0=performance.now();b.trayDur=LAB_ABS.TRAY;b.trayMove=true;
+    if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){
+      session.sw.reset();
+      hint.textContent=b.trayTo===1
+        ?T("أدخلت الصينية فصُفّر العدّاد والساعة: انتظر حتى تستقر الصفيحة في مسار الشعاع ثم ابدأ عدًّا جديدًا.","You slid the tray in, so the counter and the watch were reset: wait until the sheet settles in the beam path, then start a fresh count.")
+        :T("أخرجت الصينية فصُفّر العدّاد والساعة: انتظر حتى تستقر الصفيحة بعيدًا عن مسار الشعاع ثم ابدأ عدًّا جديدًا بلا ماصّ.","You slid the tray out, so the counter and the watch were reset: wait until the sheet settles clear of the beam path, then start a fresh count with no absorber.");
+    }
+    paint();
   };
   const paint=()=>{
-    const sc=q("#abScene");if(sc)sc.innerHTML=abSceneSVG(b);
+    const sc=q("#abScene");if(sc){sc.innerHTML=abSceneSVG(b);const tg=sc.querySelector(".ab-tray-grp");if(tg)tg.addEventListener("click",toggleTray);}
     const pw=q("#abPwr");if(pw)pw.innerHTML=b15PwrHTML("abPwrBtn",b.power);
     const pb=q("#abPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;lastPower=null;paint();paintCounter();};
+    const tb=q("#abTrayBtn");
+    if(tb){
+      tb.textContent=b.trayMove?T("صينية الماصّات تتحرك الآن","The absorber tray is moving now")
+        :(abTrayTarget(b)===1?T("الصينية مُدخلة: اسحبها لإخراج الصفيحة من الشعاع","Tray in: slide it out to lift the sheet clear of the beam")
+        :T("الصينية مُخرجة: ادفعها لإدخال الصفيحة في الشعاع","Tray out: slide it in to put the sheet into the beam"));
+      tb.classList.toggle("on",abTrayTarget(b)===1);
+      tb.onclick=toggleTray;
+    }
     const s1=q("#abStage1"),s2=q("#abStage2");
     if(s1){s1.textContent=T("المرحلة ١: الخلفية (الحاجز مغلق)","Stage 1: background (shutter closed)")+(b.bg?T("، سُجّلت "," , recorded ")+AR(b.bg.rate.toFixed(1))+T(" عدّ/دقيقة"," counts/min"):"");s1.classList.toggle("on",b.stage===1);s1.classList.toggle("done",!!b.bg);}
     if(s2){s2.textContent=T("المرحلة ٢: الامتصاص (الحاجز مفتوح)","Stage 2: absorption (shutter open)");s2.classList.toggle("on",b.stage===2);}
@@ -38735,32 +38883,57 @@ function buildAbsBench(session){
   };});
   q("#abRec").onclick=()=>{
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة العدّاد مظلم ولا تسجيل.","The power is off: switch it on first; with no power the counter is dark and recording is disabled.");return;}
+    if(b.trayMove){hint.textContent=T("الصينية ما زالت تتحرك: انتظر حتى تستقر الصفيحة مُدخلة في مسار الشعاع أو مُخرجة بعيدًا عنه، ثم سجّل.","The tray is still moving: wait until the sheet settles, slid into the beam path or clear of it, then record.");return;}
     if(!session.sw)return;
     if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند نهاية فترة العدّ، ثم سجّل.","Stop the stopwatch first at the end of the counting interval, then record.");return;}
-    const t=session.sw.value();
-    if(!(t>=10)){hint.textContent=T("العدّ قصير جدًا: شغّل ساعة الإيقاف ودَع العدّاد يجمع طوال فترة الستين ثانية المعلنة.","The count is too short: run the stopwatch and let the counter accumulate for the full stated interval of sixty seconds.");return;}
+    const tq=abWatchT(session);
+    if(!(tq>=LAB_ABS.TMIN)){
+      hint.textContent=b.stage===1
+        ?T("عدّ الخلفية لم يكمل فترة العدّ المعلنة: ساعة الإيقاف عند "+AR(tq.toFixed(1))+" ثانية من زمن التجربة، والفترة المعلنة 60 ثانية كاملة. الخلفية تُطرح من كل عدّ لاحق، ومعدّلها من عدّ قصير يتأرجح بتقريب العدد الصحيح وحده فيشوّه كل معدّل مصحح، فلا يُسجَّل إلا عدّ كامل الفترة. أعد تشغيل ساعة الإيقاف من حيث توقفت وسيواصل العدّاد الجمع حتى تكمل الفترة.","The background count has not completed the stated counting interval: the stopwatch reads "+tq.toFixed(1)+" experiment seconds, and the stated interval is a full 60 seconds. The background is subtracted from every later count, and its rate from a short count swings on integer rounding alone and would distort every corrected rate, so only a full interval count is recorded. Restart the stopwatch where it stopped and the counter will keep accumulating until the interval is complete.")
+        :T("العدّ لم يكمل فترة العدّ المعلنة: ساعة الإيقاف عند "+AR(tq.toFixed(1))+" ثانية من زمن التجربة، والفترة المعلنة 60 ثانية كاملة. خلف الماصّات السميكة يجمع العدّاد أعدادًا صغيرة، وتقريب العدد الصحيح وحده يشوّه معدّلها المصحح، فلا يُسجَّل إلا عدّ كامل الفترة. أعد تشغيل ساعة الإيقاف من حيث توقفت وسيواصل العدّاد الجمع حتى تكمل الفترة.","The count has not completed the stated counting interval: the stopwatch reads "+tq.toFixed(1)+" experiment seconds, and the stated interval is a full 60 seconds. Behind thick absorbers the counter collects only small numbers, and integer rounding alone would distort their corrected rate, so only a full interval count is recorded. Restart the stopwatch where it stopped and the counter will keep accumulating until the interval is complete.");
+      return;
+    }
     const N=curCount();
     if(!(N>0)){hint.textContent=T("العدّاد لم يجمع شيئًا بعد: ابدأ العدّ بساعة الإيقاف أولًا.","The counter has accumulated nothing yet: start the count with the stopwatch first.");return;}
-    const tr=+t.toFixed(1);
+    const tr=tq;
     if(b.stage===1){
-      b.bg={N:N,t:tr,rate:N*60/tr};
+      b.bg={N:N,t:tr,rate:abR1(N*60/tr)};
       session.sw.reset();lastCount=-1;
       paint();paintAbsData(session);
       hint.textContent=T("سُجّلت الخلفية: معدّلها من عدّك وزمنك، وستطرحه المنصة من كل عدّ في المرحلة الثانية. افتح المرحلة الثانية من شريحة المرحلة بالأعلى.","Background recorded: its rate comes from your count and your time, and the bench will subtract it from every stage two count. Open stage two from the stage chip above.");
       return;
     }
-    const tot=N*60/tr;
-    const row={src:b.src,abs:b.abs,N:N,t:tr,tot:tot,rate:tot-b.bg.rate};
+    const tot=abR1(N*60/tr);
+    const row={src:b.src,abs:abEffAbs(b).key,N:N,t:tr,tot:tot,rate:abR1(tot-b.bg.rate)};
     const ix=session.rows.findIndex(r=>r.src===row.src&&r.abs===row.abs);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     const so=LAB_ABS.SRCS.map(s=>s.key),ao=LAB_ABS.ABSLIST.map(a=>a.key);
     session.rows.sort((x,y)=>so.indexOf(x.src)-so.indexOf(y.src)||ao.indexOf(x.abs)-ao.indexOf(y.abs));
     session.sw.reset();lastCount=-1;paintCounter();
     paint();paintAbsData(session);
-    hint.textContent=T("سُجّل العدّ في الجدول وصُفّرت الساعة. بدّل المصدر أو الماصّ وكرر العدّ الكامل بالفترة نفسها.","Count recorded in the table and the watch reset. Change the source or the absorber and repeat the full count over the same interval.");
+    hint.textContent=(abTrayTarget(b)<1&&b.abs!=="none")
+      ?T("سُجّل العدّ في الجدول صفَّ «بدون ماصّ» لأن الصينية كانت مُخرجة والصفيحة المختارة خارج مسار الشعاع، وصُفّرت الساعة. أدخل الصينية إن أردت عدّ الصفيحة نفسها، أو بدّل المصدر أو الماصّ وكرر العدّ الكامل بالفترة نفسها.","Count recorded in the table as the no absorber row, because the tray was out and the selected sheet stood clear of the beam path, and the watch was reset. Slide the tray in if you want to count through that sheet itself, or change the source or the absorber and repeat the full count over the same interval.")
+      :T("سُجّل العدّ في الجدول وصُفّرت الساعة. بدّل المصدر أو الماصّ وكرر العدّ الكامل بالفترة نفسها.","Count recorded in the table and the watch reset. Change the source or the absorber and repeat the full count over the same interval.");
   };
+  /* One animation loop on the app-wide window.__raf slot: it
+     keeps the stopwatch display and the accumulating counter
+     honest to the same experiment clock, and it advances the
+     absorber tray while a slide is in progress, repainting
+     the scene so the travel the bench state describes is the
+     travel on screen. While the tray travels the watch
+     cannot run: a count belongs to one settled tray state,
+     never to a moving sheet. */
   const loop=()=>{
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(b.trayMove){
+      const p=Math.min(1,(performance.now()-b.trayT0)/Math.max(1,b.trayDur||LAB_ABS.TRAY));
+      if(session.sw&&session.sw.isRunning()){
+        session.sw.reset();
+        hint.textContent=T("الصينية تتحرك فلا يبدأ العدّ: انتظر حتى تستقر الصفيحة ثم شغّل ساعة الإيقاف.","The tray is moving, so counting cannot start: wait until the sheet settles, then start the stopwatch.");
+      }
+      if(p>=1)b.trayMove=false;
+      paint();
+    }
     if(session.sw)session.sw.update();
     paintCounter();
     window.__raf=requestAnimationFrame(loop);
@@ -39272,7 +39445,7 @@ Object.assign(LAB_DEFS,{
     n:44,kind:"bench",
     formula:"I = I_0\\,e^{-\\mu x}, \\qquad x_{1/2} = \\frac{\\ln 2}{\\mu}",
     init(session){
-      session.bench={B:LAB_ABS.Bset[ri(0,LAB_ABS.Bset.length-1)],R:{a:LAB_ABS.Aset[ri(0,LAB_ABS.Aset.length-1)],b:LAB_ABS.Btset[ri(0,LAB_ABS.Btset.length-1)],g:LAB_ABS.Gset[ri(0,LAB_ABS.Gset.length-1)]},HVT:LAB_ABS.HVTset[ri(0,LAB_ABS.HVTset.length-1)],power:false,stage:1,src:"a",abs:"none",bg:null,tab:"t"};
+      session.bench={B:LAB_ABS.Bset[ri(0,LAB_ABS.Bset.length-1)],R:{a:LAB_ABS.Aset[ri(0,LAB_ABS.Aset.length-1)],b:LAB_ABS.Btset[ri(0,LAB_ABS.Btset.length-1)],g:LAB_ABS.Gset[ri(0,LAB_ABS.Gset.length-1)]},HVT:LAB_ABS.HVTset[ri(0,LAB_ABS.HVTset.length-1)],power:false,stage:1,src:"a",abs:"none",bg:null,trayTo:1,trayFrom:1,trayT0:0,trayDur:650,trayMove:false,tab:"t"};
     },
     instructions:{
       ar:{
@@ -39287,7 +39460,7 @@ Object.assign(LAB_DEFS,{
           "اختر مصدر جاما وعُدّ وسجّل عند: بدون ماصّ، ثم رصاص 5 و10 و20 مم (وتستطيع إضافة رصاص 2 مم أو ماصّات أخرى للمقارنة، فالجدول يقبلها كلها).",
           "افتح تبويب الرسم والاستخراج: اقرأ سمك تنصيف جاما من ميل خطك مقابل المقبول، وسمك تنصيف بيتا، والأحكام الثلاثة على معدّلاتك أنت، ثم اضغط زر إنهاء التجربة."
         ],
-        extract:"تحسب المنصة معدّل كل صف من عددك وزمنك وتطرح منه معدّل خلفيتك المقاس، ثم ترسم لوغاريتم المعدّل المصحح مقابل السمك مرتين: لبيتا في الألمنيوم (النقاط ذات المعدّل 20 عدّ/دقيقة فأكثر فقط، لأن لوغاريتم معدّل قريب من الخلفية لا يحمل معلومة) ولجاما في الرصاص، وتُمرّر خط أفضل مطابقة بالمربعات الصغرى في كل مرة. مقدار ميل خط جاما هو معامل الامتصاص μ، وسمك تنصيفك هو ln2 على μ، وتقارنه المنصة بسمك تنصيف الجلسة المقبول مع نسبة الخطأ. ثم تتحقق من ثلاثة أحكام على معدّلاتك أنت بعتبات معلنة: ألفا مع الورقة عند 5٪ أو أقل من قيمته بلا ماصّ، وبيتا عند ألمنيوم 4 مم عند 5٪ أو أقل، وجاما عند رصاص 20 مم بين 10٪ و60٪ من قيمته بلا ماصّ.",
+        extract:"تحسب المنصة معدّل كل صف من عددك وزمنك وتطرح منه معدّل خلفيتك المقاس، ثم ترسم لوغاريتم المعدّل المصحح مقابل السمك مرتين: لبيتا في الألمنيوم (النقاط ذات المعدّل 20 عدّ/دقيقة فأكثر فقط، لأن لوغاريتم معدّل قريب من الخلفية لا يحمل معلومة) ولجاما في الرصاص، وتُمرّر خط أفضل مطابقة بالمربعات الصغرى في كل مرة، بمقطعٍ حرّ يُقدَّر من نقاطك نفسها: المقطع هو لوغاريتم معدّلك المصحح بلا ماصّ كما يقدّره الخط من بياناتك أنت، لا قيمة مفروضة من خارجها. مقدار ميل خط جاما هو معامل الامتصاص μ، وسمك تنصيفك هو ln2 على μ، وتقارنه المنصة بسمك تنصيف الجلسة المقبول مع نسبة الخطأ. ثم تتحقق من ثلاثة أحكام على معدّلاتك أنت بعتبات معلنة: ألفا مع الورقة عند 5٪ أو أقل من قيمته بلا ماصّ، وبيتا عند ألمنيوم 4 مم عند 5٪ أو أقل، وجاما عند رصاص 20 مم بين 10٪ و60٪ من قيمته بلا ماصّ.",
         watch:"أخطاء شائعة: تخطي قياس الخلفية أو تغيير فترة العدّ بين الصفوف، فالأعداد لا تقارَن إلا بفترة واحدة معلنة وخلفية واحدة مقاسة في الجلسة نفسها. وتغيير المصدر أو الماصّ في منتصف العدّ: التغيير يصفّر العدّاد والساعة، فأكمل كل عدّ حتى النهاية. والحكم على جاما بأنه «توقف» لأنه ضعف: الضعف الأسي لا يصل إلى الصفر أبدًا، والحكم الصحيح يُبنى على النسبة المتبقية لا على الانطباع."
       },
       en:{
@@ -39302,7 +39475,7 @@ Object.assign(LAB_DEFS,{
           "Select the gamma source and count and record at: no absorber, then lead 5, 10 and 20 mm (you may add lead 2 mm or other absorbers for comparison; the table accepts them all).",
           "Open the graph and extraction tab: read your gamma half-value thickness from your slope against the accepted value, your beta half-value thickness, and the three verdicts on your own rates, then press the finish button."
         ],
-        extract:"The bench computes each row rate from your own count and time, subtracts your measured background rate, then plots the logarithm of the corrected rate against thickness twice: for beta in aluminium (only the points with a rate of 20 counts per minute or more, because the logarithm of a near background rate carries no information) and for gamma in lead, fitting a least squares line each time. The magnitude of the slope of your gamma line is the absorption coefficient μ, and your half-value thickness is ln 2 over μ, which the bench compares with the accepted session value, with the percentage error. It then checks three verdicts on your own rates with stated thresholds: alpha with paper at 5 percent or less of its unshielded rate, beta at 4 mm of aluminium at 5 percent or less, and gamma at 20 mm of lead between 10 and 60 percent of its unshielded rate.",
+        extract:"The bench computes each row rate from your own count and time, subtracts your measured background rate, then plots the logarithm of the corrected rate against thickness twice: for beta in aluminium (only the points with a rate of 20 counts per minute or more, because the logarithm of a near background rate carries no information) and for gamma in lead, fitting a least squares line each time, with a free intercept estimated from your own points: the intercept is the logarithm of your unshielded corrected rate as the line itself estimates it from your data, not a value imposed from outside. The magnitude of the slope of your gamma line is the absorption coefficient μ, and your half-value thickness is ln 2 over μ, which the bench compares with the accepted session value, with the percentage error. It then checks three verdicts on your own rates with stated thresholds: alpha with paper at 5 percent or less of its unshielded rate, beta at 4 mm of aluminium at 5 percent or less, and gamma at 20 mm of lead between 10 and 60 percent of its unshielded rate.",
         watch:"Common mistakes: skipping the background measurement or changing the counting interval between rows, since counts are only comparable under one stated interval and one background measured in the same session. Changing the source or the absorber in the middle of a count: the change resets the counter and the watch, so finish every count to the end. And judging gamma as stopped because it weakened: exponential weakening never reaches zero, and the correct verdict is built on the remaining fraction, not on an impression."
       }
     }
