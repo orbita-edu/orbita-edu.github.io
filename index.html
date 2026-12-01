@@ -17913,73 +17913,117 @@ const LAB_DEFS={
      end. The bar length L between the two thermometer points and the
      bar cross-section A are stated on the bench, and the true
      conductivity k of the chosen metal stays hidden until extraction.
-     At steady state the learner reads the two bar temperatures on two
-     THERMOMETER instruments, the cooling water inlet and outlet
-     temperatures on two more thermometer readings (entering the rise
-     they work out themselves), and the water flow rate by collecting
-     a volume in the GRADUATED CYLINDER over a STOPWATCH interval.
-     Each recorded row computes the conducted heat rate from the water
-     side, Q = m_dot x cw x rise with cw stated on the bench, and then
-     k from the bar gradient formula. Three rows for one metal unlock
-     the extraction: the learner's mean k, the accepted k, and the
-     percentage error. The session values are generated so that both
-     sides agree exactly: the flow rate is derived from the bar side
-     heat rate and the chosen water temperature rise.
-     PERFECTION PASS ACCURACY AUDIT (exhaustive over the whole
-     generatable space: 4 metals x every L, diameter, T1 and bar
-     temperature difference, 6174 sessions, crossed with every
-     collection choice): every generated temperature is a whole
-     degree, so a perfect learner's thermometer readings and water
-     rise are exact, and the flow rate is derived from the rounded
-     whole-degree water rise, so the two sides agree exactly. The
-     one granularity that bites is the cylinder's 2 mL least count:
-     a perfect learner's row k error is the volume rounding ratio,
-     up to 33% on a 3 mL collection and still 4.8% at 21 mL. The
-     bench therefore carries a RECORD GATE, stated on the bench in
-     both languages: no row is recorded with a collected volume
-     below 40 mL. Re-audited under the gate (typed volume 40 to
-     100 mL, true volume adversarially a full half least count off,
-     stopwatch display truncated to centiseconds), the worst row k
-     and row Q error over every generatable session is 2.61%
-     (aluminium, L = 0.25 m, d = 26 mm, bar difference 29 degrees,
-     water rise 2 K, 40 mL typed over a true 39 mL), inside the
-     3.5% calibration rule, and a valid in-gate collection exists
-     for every session (rates run 0.70 to 1.79 mL/s, so 40 mL takes
-     22 to 57 s of the 100 mL cylinder). */
+     DEEPENING ROUND: the bench now runs a SERIES of steady states.
+     A steam supply level control (low, medium, high) sets the steam
+     pressure; each level is its own steady state with its own whole
+     degree bar temperatures T1 and T2, its own bar difference and
+     its own heat rate, all generated per metal so that both sides
+     agree exactly at every level: the bar difference at the medium
+     and low levels is 0.80 and 0.62 of the high level difference
+     (rounded to whole degrees, always three distinct values), T1
+     falls by 8 to 12 degrees per level, and at each level the water
+     flow rate is derived from that level's bar side heat rate and
+     its whole degree water rise. At steady state the learner reads
+     the two bar temperatures on two THERMOMETER instruments, the
+     cooling water inlet and outlet temperatures on two more
+     thermometer readings (entering the rise they work out
+     themselves), and the water flow rate by collecting a volume in
+     the GRADUATED CYLINDER over a STOPWATCH interval. Each recorded
+     row computes the conducted heat rate from the water side,
+     Q = m_dot x cw x rise with cw stated on the bench, and then the
+     row's k from the bar gradient formula. Four rows for one metal
+     covering all three steam levels unlock the graph and
+     extraction: the learner's own Q is plotted against their own
+     bar difference (T1 - T2), a through-origin least squares line
+     is fitted (no gradient, no heat flow), and k comes from the
+     slope of their own fit, k = slope x L / A, with the slope step
+     shown explicitly, as in Experiments 2 and 3. Each metal's
+     generated state is cached for the session, so switching metals
+     away and back returns the same bar, the same geometry and the
+     same three steady states, and every row stores its metal's L
+     and A so the extraction groups rows by one consistent geometry.
+     PERFECTION PASS ACCURACY AUDIT (kept, re-verified in the
+     deepening round over the whole generatable space: 4 metals x
+     every L, diameter, T1 and bar temperature difference, 6174
+     sessions, crossed with every collection choice): every
+     generated temperature is a whole degree, so a perfect learner's
+     thermometer readings and water rise are exact, and the flow
+     rate is derived from the rounded whole-degree water rise, so
+     the two sides agree exactly. The one granularity that bites is
+     the cylinder's 2 mL least count: a perfect learner's row k
+     error is the volume rounding ratio, up to 33% on a 3 mL
+     collection and still 4.8% at 21 mL. The bench therefore
+     carries a RECORD GATE, stated on the bench in both languages:
+     no row is recorded with a collected volume below 40 mL.
+     Re-audited under the gate (typed volume 40 to 100 mL, true
+     volume adversarially a full half least count off, stopwatch
+     display truncated to centiseconds), the worst row k and row Q
+     error over every generatable session is 2.60% (aluminium,
+     L = 0.25 m, d = 26 mm, 40 mL typed over a true 39 mL), inside
+     the 3.5% calibration rule, and a valid in-gate collection
+     exists for every session (rates run 0.70 to 1.79 mL/s, so
+     40 mL takes 22 to 57 s of the 100 mL cylinder).
+     DEEPENING ROUND ACCURACY AUDIT (exhaustive over the new
+     generatable space: 4 metals x every L, diameter, high level
+     T1 and bar difference, inlet temperature and both T1 drops,
+     1,080,450 session variants x 3 steam levels): the three bar
+     differences are always distinct, T2 always stays above the
+     inlet temperature, every water rise is a whole number of
+     degrees from 1 to 8 (the clamp minimum is 1, reached only by
+     the lowest heat rate level and metal combinations; the rise
+     is a difference of two whole degree thermometer readings, so
+     it stays exact for a perfect learner), and the level flow
+     rates run 0.83 to 2.10 mL/s, so 40 mL takes at most 48 s at
+     every level of every session and no level fills the 100 mL
+     cylinder in under 47 s. The through-origin slope error of a
+     perfect learner is a weighted mean of the row errors with
+     weights (T1 - T2) squared, so it cannot exceed the worst row
+     error, 2.60%; confirmed directly on 7,872 adversarial row
+     sets (4 to 6 rows covering all three levels, typed volumes
+     40 to 100 mL, every row's true volume pushed a full half
+     least count in the slope-worsening direction): worst
+     extracted k error 2.55%, inside the 3.5% calibration rule,
+     and every generatable session reaches four in-gate rows
+     covering all three levels, so every session stays
+     completable. */
   4:{
     n:4,kind:"bench",
     formula:"Q = k\\,A\\,\\frac{T_1 - T_2}{L} = \\dot{m}\\,c_w\\,\\Delta T_w",
     model:{cw:4186},
     init(session){
-      session.bench={mat:"copper",xMat:null,vol:0,collecting:false,valveOpen:false};
+      session.bench={mat:"copper",xMat:null,vol:0,collecting:false,valveOpen:false,level:1,levelKey:"med",states:{}};
       newSearleState(session);
     },
     instructions:{
       ar:{
-        works:"في جهاز سيرل لقياس التوصيل الحراري يصل قضيب معدني بين صندوق بخار ساخن وطرف يبرَّد بماء جارٍ. عند الوصول إلى الحالة المستقرة تستقر درجات الحرارة على القضيب فلا تتغير أي قراءة مع الزمن، وتسري الحرارة عبر القضيب بمعدل ثابت واحد. قانون فورييه يعطي معدل الحرارة الموصلة عبر القضيب: Q يساوي معامل التوصيل k في مساحة المقطع A في فرق الحرارة بين نقطتين على القضيب (T1 ناقص T2)، مقسومًا على المسافة L بين النقطتين. وهذه الحرارة نفسها هي التي يمتصها ماء التبريد الجاري عند الطرف البارد، فمعدلها يساوي أيضًا معدل تدفق كتلة الماء مضروبًا في حرارته النوعية cw في ارتفاع حرارته ΔTw. ولأن الجانبين يقيسان معدل الحرارة نفسه، يجب أن يتفقا تمامًا، ومن مساواتهما تستخرج معامل التوصيل k لمعدن القضيب، وهو ثابت يظل مخفيًا عنك حتى لوحة الاستخراج.",
-        moves:"صمام البخار ذو العجلة أعلى صندوق البخار يبدأ مغلقًا: ما دام مغلقًا لا يصل بخار إلى القضيب، فتقرأ كل الترمومترات حرارة الوسط المحيط، وتبقى أسطوانة الجمع فارغة، ويُرفض تسجيل أي صف، فالمس عجلة الصمام لفتحه قبل أي قياس. وحين يكون الصمام مفتوحًا تصل المنصة إلى الحالة المستقرة فتثبت قراءات كل الترمومترات ولا تتغير، ولمس العجلة مرة أخرى يغلق الصمام فتعود المنصة إلى حالتها الباردة. ترمومتران على القضيب يعرضان T1 عند النقطة القريبة من صندوق البخار وT2 عند النقطة البعيدة عنه، وترمومتران آخران يعرضان حرارة ماء التبريد عند دخوله وخروجه، وارتفاع حرارة الماء هو الفرق بين قراءتيك لهما وتحسبه وتكتبه أنت بنفسك. ومعدل تدفق الماء تقيسه بجمع الماء: افتح الصنبور فيبدأ الماء يملأ الأسطوانة المدرجة بمعدل ثابت، وشغّل ساعة الإيقاف بيدك في اللحظة نفسها تقريبًا، وبعد زمن تختاره أغلق الصنبور وأوقف الساعة، ثم اقرأ الحجم المجموع عند أسفل المنحنى الهلالي واكتب الحجم والزمن اللذين قرأتهما. المعطيات المعلنة على المنصة: طول القضيب L بين نقطتي الترمومترين، وقطر القضيب الذي تحسب منه مساحة المقطع A، والحرارة النوعية للماء cw وتساوي 4186 جول/(كجم·K).",
+        works:"في جهاز سيرل لقياس التوصيل الحراري يصل قضيب معدني بين صندوق بخار ساخن وطرف يبرَّد بماء جارٍ. عند الوصول إلى الحالة المستقرة تستقر درجات الحرارة على القضيب فلا تتغير أي قراءة مع الزمن، وتسري الحرارة عبر القضيب بمعدل ثابت واحد. قانون فورييه يعطي معدل الحرارة الموصلة عبر القضيب: Q يساوي معامل التوصيل k في مساحة المقطع A في فرق الحرارة بين نقطتين على القضيب (T1 ناقص T2)، مقسومًا على المسافة L بين النقطتين. وهذه الحرارة نفسها هي التي يمتصها ماء التبريد الجاري عند الطرف البارد، فمعدلها يساوي أيضًا معدل تدفق كتلة الماء مضروبًا في حرارته النوعية cw في ارتفاع حرارته ΔTw. ولأن الجانبين يقيسان معدل الحرارة نفسه، يجب أن يتفقا تمامًا. ولن تكتفي هنا بحالة مستقرة واحدة: تستطيع تغيير ضغط البخار المغذي للصندوق بين ثلاثة مستويات، وكل مستوى يعطي حالة مستقرة مختلفة، حرارتا قضيب مختلفتين وفرق حرارة مختلفًا ومعدل حرارة Q مختلفًا، بينما يبقى k ثابت المعدن نفسه في المستويات كلها. ولأن Q تتناسب مع فرق الحرارة (T1 ناقص T2) تناسبًا طرديًا، فإن رسم Q التي تقيسها من جهة الماء مقابل فرق الحرارة الذي تقرؤه على القضيب يعطي خطًا مستقيمًا يمر بنقطة الأصل، ميله يساوي k في A مقسومًا على L، ومن ميل خطك أنت تستخرج معامل التوصيل k لمعدن القضيب، وهو ثابت يظل مخفيًا عنك حتى لوحة الاستخراج.",
+        moves:"صمام البخار ذو العجلة أعلى صندوق البخار يبدأ مغلقًا: ما دام مغلقًا لا يصل بخار إلى القضيب، فتقرأ كل الترمومترات حرارة الوسط المحيط، وتبقى أسطوانة الجمع فارغة، ويُرفض تسجيل أي صف، فالمس عجلة الصمام لفتحه قبل أي قياس. وحين يكون الصمام مفتوحًا تصل المنصة إلى الحالة المستقرة فتثبت قراءات كل الترمومترات ولا تتغير، ولمس العجلة مرة أخرى يغلق الصمام فتعود المنصة إلى حالتها الباردة. وتحت شرائح المعدن شرائح مستوى البخار الثلاثة: منخفض ومتوسط وعالٍ، وهي تضبط ضغط البخار الواصل إلى الصندوق، وترى أثرها في إبرة مقياس الضغط على الصندوق وفي قراءات الترمومترات. كل مستوى حالة مستقرة كاملة بقراءاتها الثابتة الخاصة بها، وتبديل المستوى يبدأ جمعًا جديدًا فيفرّغ الأسطوانة، أما الصفوف المسجلة فتبقى في الجدول معلّمة بمستواها. وتبديل معدن القضيب ينقلك إلى قضيب ذلك المعدن بحالاته المستقرة الثلاث الخاصة به، والعودة إلى معدن سابق تعيد قضيبه نفسه بحالاته نفسها. ترمومتران على القضيب يعرضان T1 عند النقطة القريبة من صندوق البخار وT2 عند النقطة البعيدة عنه، وترمومتران آخران يعرضان حرارة ماء التبريد عند دخوله وخروجه، وارتفاع حرارة الماء هو الفرق بين قراءتيك لهما وتحسبه وتكتبه أنت بنفسك. ومعدل تدفق الماء تقيسه بجمع الماء: افتح الصنبور فيبدأ الماء يملأ الأسطوانة المدرجة بمعدل ثابت، وشغّل ساعة الإيقاف بيدك في اللحظة نفسها تقريبًا، وبعد زمن تختاره أغلق الصنبور وأوقف الساعة، ثم اقرأ الحجم المجموع عند أسفل المنحنى الهلالي واكتب الحجم والزمن اللذين قرأتهما. المعطيات المعلنة على المنصة: طول القضيب L بين نقطتي الترمومترين، وقطر القضيب الذي تحسب منه مساحة المقطع A، والحرارة النوعية للماء cw وتساوي 4186 جول/(كجم·K).",
         steps:[
           "اختر معدن القضيب من الشرائح أعلى المنصة، ولاحظ المعطيات المعلنة: الطول L بين نقطتي القياس، وقطر القضيب ومساحة مقطعه A، والحرارة النوعية للماء cw.",
           "افتح صمام البخار بلمس عجلته أعلى صندوق البخار، وتأكد أن قراءات الترمومترات استقرت عند قيم الحالة المستقرة وأن البخار يتصاعد من الصندوق.",
+          "اختر مستوى البخار من الشرائح تحت شرائح المعدن: منخفض أو متوسط أو عالٍ، فكل مستوى حالة مستقرة مختلفة بحرارتي قضيب خاصتين به.",
           "اقرأ حرارة النقطة الساخنة T1 وحرارة النقطة الباردة T2 على ترمومتري القضيب واكتبهما في خانتيهما.",
           "اقرأ حرارة ماء التبريد عند الدخول وعند الخروج على الترمومترين، واحسب ارتفاع حرارة الماء ΔTw بنفسك واكتبه في خانة الارتفاع.",
           "اضغط زر فتح الصنبور لبدء جمع الماء في الأسطوانة المدرجة، وشغّل ساعة الإيقاف بيدك في اللحظة نفسها تقريبًا.",
-          "بعد زمن كافٍ لجمع حجم واضح، أغلق الصنبور وأوقف ساعة الإيقاف، واقرأ الحجم المجموع في الأسطوانة عند أسفل المنحنى الهلالي.",
-          "اكتب الحجم المجموع بالملليلتر وزمن الجمع بالثانية في خانتيهما، ثم اضغط زر تسجيل الصف: يحسب الصف معدل الحرارة Q من جهة الماء، ثم معامل التوصيل k من صيغة تدرج القضيب.",
-          "كرر القياس حتى تسجل ٣ صفوف على الأقل لمعدن واحد، ثم قارن في لوحة الاستخراج متوسط k الذي قسته بالقيمة المقبولة لمعدنك ونسبة خطئك، واضغط زر إنهاء التجربة."
+          "اجمع ٤٠ مل على الأقل، ثم أغلق الصنبور وأوقف ساعة الإيقاف، واقرأ الحجم المجموع في الأسطوانة عند أسفل المنحنى الهلالي.",
+          "اكتب الحجم المجموع بالملليلتر وزمن الجمع بالثانية في خانتيهما، ثم اضغط زر تسجيل الصف: يحسب الصف معدل الحرارة Q من جهة الماء، ثم معامل التوصيل k من صيغة تدرج القضيب عند هذا المستوى.",
+          "بدّل مستوى البخار وكرر القياس عند المستويات الثلاثة كلها حتى تسجل ٤ صفوف على الأقل لمعدن واحد تغطي المستويات الثلاثة، فكل مستوى يعطيك نقطة مختلفة على الرسم: فرق حرارة مختلف وQ مختلفة.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك Q مقابل فرق الحرارة (T1 ناقص T2) من صفوفك أنت، مع خط أفضل مطابقة يمر بنقطة الأصل. واقرأ خطوة الميل في لوحة الاستخراج: الميل يساوي تغيّر Q على مدى فروق الحرارة لصفوفك مقسومًا على هذا المدى، ومعامل التوصيل الذي قسته هو k ويساوي الميل مضروبًا في L ومقسومًا على A. قارنه بالقيمة المقبولة لمعدنك ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
         ]},
       en:{
-        works:"In Searle's apparatus for measuring thermal conductivity, a metal bar joins a steam chest to an end cooled by running water. Once the steady state is reached, the temperatures along the bar settle and no reading changes with time, and heat flows through the bar at one constant rate. Fourier's law gives the rate of heat conducted through the bar: Q equals the conductivity k times the cross-sectional area A times the temperature difference between two points on the bar (T1 minus T2), divided by the distance L between the points. That same heat is what the cooling water carries away at the cold end, so its rate also equals the mass flow rate of the water times its specific heat cw times its temperature rise ΔTw. Because both sides measure the same heat rate, they must agree exactly, and equating them lets you extract the conductivity k of the bar metal, a constant that stays hidden from you until the extraction panel.",
-        moves:"The steam valve, a wheel on top of the steam chest, starts closed: while it is closed no steam reaches the bar, every thermometer reads the ambient temperature, the collecting cylinder stays empty, and recording any row is refused, so tap the valve wheel to open it before you measure. With the valve open the bench reaches the steady state and every thermometer reading stays constant; tapping the wheel again closes the valve and the bench returns to its cold state. Two thermometers on the bar show T1 at the point near the steam chest and T2 at the point further from it, and two more thermometers show the cooling water temperature at its inlet and its outlet; the water temperature rise is the difference between your two readings, which you work out and enter yourself. You measure the water flow rate by collecting water: open the tap and the water starts filling the graduated cylinder at a steady rate, start the stopwatch with your own hand at about the same instant, and after a time of your choosing close the tap and stop the watch, then read the collected volume at the bottom of the meniscus and type the volume and the time you read. The data stated on the bench: the bar length L between the two thermometer points, the bar diameter from which the cross-section A follows, and the specific heat of water cw, equal to 4186 J/(kg K).",
+        works:"In Searle's apparatus for measuring thermal conductivity, a metal bar joins a steam chest to an end cooled by running water. Once the steady state is reached, the temperatures along the bar settle and no reading changes with time, and heat flows through the bar at one constant rate. Fourier's law gives the rate of heat conducted through the bar: Q equals the conductivity k times the cross-sectional area A times the temperature difference between two points on the bar (T1 minus T2), divided by the distance L between the points. That same heat is what the cooling water carries away at the cold end, so its rate also equals the mass flow rate of the water times its specific heat cw times its temperature rise ΔTw. Because both sides measure the same heat rate, they must agree exactly. Here you will not stop at a single steady state: you can change the pressure of the steam feeding the chest between three levels, and each level gives a different steady state, with different bar temperatures, a different temperature difference and a different heat rate Q, while k stays the same constant of the metal at every level. Because Q is directly proportional to the temperature difference (T1 minus T2), plotting the Q you measure from the water side against the temperature difference you read on the bar gives a straight line through the origin whose slope equals k times A divided by L, and from the slope of your own line you extract the conductivity k of the bar metal, a constant that stays hidden from you until the extraction panel.",
+        moves:"The steam valve, a wheel on top of the steam chest, starts closed: while it is closed no steam reaches the bar, every thermometer reads the ambient temperature, the collecting cylinder stays empty, and recording any row is refused, so tap the valve wheel to open it before you measure. With the valve open the bench reaches the steady state and every thermometer reading stays constant; tapping the wheel again closes the valve and the bench returns to its cold state. Below the metal chips are the three steam level chips, low, medium and high, which set the pressure of the steam reaching the chest; you can see their effect in the needle of the pressure gauge on the chest and in the thermometer readings. Each level is a complete steady state with its own constant readings, and switching the level starts a fresh collection, so the cylinder empties, while recorded rows stay in the table marked with their level. Switching the bar metal takes you to that metal's bar with its own three steady states, and returning to an earlier metal brings back the same bar with the same states. Two thermometers on the bar show T1 at the point near the steam chest and T2 at the point further from it, and two more thermometers show the cooling water temperature at its inlet and its outlet; the water temperature rise is the difference between your two readings, which you work out and enter yourself. You measure the water flow rate by collecting water: open the tap and the water starts filling the graduated cylinder at a steady rate, start the stopwatch with your own hand at about the same instant, and after a time of your choosing close the tap and stop the watch, then read the collected volume at the bottom of the meniscus and type the volume and the time you read. The data stated on the bench: the bar length L between the two thermometer points, the bar diameter from which the cross-section A follows, and the specific heat of water cw, equal to 4186 J/(kg K).",
         steps:[
           "Choose the bar metal from the chips above the bench, and note the stated data: the length L between the measuring points, the bar diameter and its cross-section A, and the specific heat of water cw.",
           "Open the steam valve by tapping its wheel on top of the steam chest, and check that the thermometer readings have settled at their steady state values and steam is drifting from the chest.",
+          "Choose the steam level from the chips below the metal chips: low, medium or high, because each level is a different steady state with its own pair of bar temperatures.",
           "Read the hot point temperature T1 and the cold point temperature T2 on the two bar thermometers and type them into their boxes.",
           "Read the cooling water temperature at the inlet and at the outlet on their thermometers, work out the water temperature rise ΔTw yourself, and type it into the rise box.",
           "Press Open the tap to start collecting water in the graduated cylinder, and start the stopwatch with your own hand at about the same instant.",
-          "After enough time to collect a clear volume, close the tap and stop the stopwatch, and read the collected volume in the cylinder at the bottom of the meniscus.",
-          "Type the collected volume in millilitres and the collection time in seconds into their boxes, then press Record row: the row computes the heat rate Q from the water side, then the conductivity k from the bar gradient formula.",
-          "Repeat the measurement until you have recorded at least 3 rows for one metal, then compare, in the extraction panel, the mean k you measured with the accepted value for your metal and your percentage error, and press the finish button."
+          "Collect at least 40 mL, then close the tap and stop the stopwatch, and read the collected volume in the cylinder at the bottom of the meniscus.",
+          "Type the collected volume in millilitres and the collection time in seconds into their boxes, then press Record row: the row computes the heat rate Q from the water side, then the conductivity k from the bar gradient formula at this level.",
+          "Change the steam level and repeat the measurement at all three levels until you have recorded at least 4 rows for one metal covering all three levels, because each level gives you a different point on the graph: a different temperature difference and a different Q.",
+          "Go down to the graph and extraction section: it plots your Q against the temperature difference (T1 minus T2) from your own rows, with a best fit line through the origin. Read the slope step in the extraction panel: the slope equals the change of Q across the temperature difference span of your rows divided by that span, and the conductivity you measured is k, equal to the slope multiplied by L and divided by A. Compare it with the accepted value for your metal and your percentage error, then press the finish button."
         ]}
     }
   },
@@ -19629,32 +19673,122 @@ function paintCoolData(session){
 }
 
 /* ============================================================
-   Exp 4: SEARLE-STYLE THERMAL CONDUCTION BENCH. The session's
-   steady state is generated so both sides agree exactly: the bar
-   side heat rate Q = k A (T1 - T2) / L fixes the water mass flow
-   rate through the chosen water temperature rise, and the cylinder
-   fills at exactly that rate, so a learner who reads every
-   instrument perfectly recovers the hidden k. Each recorded row
-   computes Q from the water side and k from the bar gradient
-   formula, using the learner's own typed readings throughout.
+   Exp 4: SEARLE-STYLE THERMAL CONDUCTION BENCH. Each metal's
+   session state holds THREE steady states, one per steam supply
+   level, generated so both sides agree exactly at every level:
+   the bar side heat rate Q = k A (T1 - T2) / L fixes the water
+   mass flow rate through that level's whole degree water
+   temperature rise, and the cylinder fills at exactly that rate,
+   so a learner who reads every instrument perfectly recovers the
+   hidden k at every level. Each recorded row computes Q from the
+   water side and k from the bar gradient formula, using the
+   learner's own typed readings throughout, and stores its steam
+   level and its metal's L and A. A metal's state is generated
+   once per session and cached on the bench, so switching metals
+   away and back returns the same bar and the same three steady
+   states. The extraction groups one metal's rows by their stored
+   geometry and fits Q against (T1 - T2) through the origin.
    ============================================================ */
+const SEA_LEVELS=[
+  {key:"low",ar:"منخفض",en:"Low",ratio:0.62},
+  {key:"med",ar:"متوسط",en:"Medium",ratio:0.80},
+  {key:"high",ar:"عالٍ",en:"High",ratio:1}
+];
+function seaLevelName(key){
+  const d=SEA_LEVELS.find(l=>l.key===key)||SEA_LEVELS[1];
+  return LANG==="en"?d.en:d.ar;
+}
 function newSearleState(session){
   const b=session.bench,m=LAB_SEARLE_MATS[b.mat];
-  const lowK=(b.mat==="iron"||b.mat==="steel");
-  b.L=lowK?[0.15,0.18,0.20][ri(0,2)]:[0.18,0.20,0.22,0.25][ri(0,3)];
-  b.dMm=lowK?[28,30,32][ri(0,2)]:[24,26,28,30][ri(0,3)];
-  b.A=Math.PI*Math.pow(b.dMm/2000,2);
-  b.T1=ri(88,96);
-  const dTbar=lowK?ri(38,52):ri(26,38);
-  b.T2=b.T1-dTbar;
-  const Q=m.k*b.A*dTbar/b.L;
-  let dTw=Math.round(Q/(4186*(lowK?0.0011:0.0014)));
-  dTw=Math.max(2,Math.min(8,dTw));
-  b.dTw=dTw;
-  b.Tin=ri(17,23);
-  b.Tout=b.Tin+dTw;
-  b.rate=(Q/(4186*dTw))*1000;
+  if(!b.states)b.states={};
+  let st=b.states[b.mat];
+  if(!st){
+    const lowK=(b.mat==="iron"||b.mat==="steel");
+    const L=lowK?[0.15,0.18,0.20][ri(0,2)]:[0.18,0.20,0.22,0.25][ri(0,3)];
+    const dMm=lowK?[28,30,32][ri(0,2)]:[24,26,28,30][ri(0,3)];
+    const A=Math.PI*Math.pow(dMm/2000,2);
+    const Tin=ri(17,23);
+    const T1H=ri(88,96),dTH=lowK?ri(38,52):ri(26,38);
+    const drop1=ri(8,12),drop2=ri(8,12);
+    const mdotT=lowK?0.0011:0.0014;
+    const T1s={high:T1H,med:T1H-drop1,low:T1H-drop1-drop2};
+    const levels=SEA_LEVELS.map(ld=>{
+      const dT=Math.round(dTH*ld.ratio);
+      const Q=m.k*A*dT/L;
+      let dTw=Math.round(Q/(4186*mdotT));
+      dTw=Math.max(1,Math.min(8,dTw));
+      return {key:ld.key,T1:T1s[ld.key],T2:T1s[ld.key]-dT,dT:dT,Q:Q,dTw:dTw,Tout:Tin+dTw,rate:Q/(4186*dTw)*1000};
+    });
+    st={L:L,dMm:dMm,A:A,Tin:Tin,levels:levels,level:1};
+    b.states[b.mat]=st;
+  }
+  b.L=st.L;b.dMm=st.dMm;b.A=st.A;b.Tin=st.Tin;
+  seaApplyLevel(session);
   b.vol=0;b.collecting=false;
+}
+function seaApplyLevel(session){
+  const b=session.bench,st=b.states&&b.states[b.mat];
+  if(!st)return;
+  const lv=st.levels[st.level];
+  b.level=st.level;b.levelKey=lv.key;
+  b.T1=lv.T1;b.T2=lv.T2;b.dTw=lv.dTw;b.Tout=lv.Tout;b.rate=lv.rate;
+}
+function seaSetLevel(session,idx){
+  const b=session.bench,st=b.states&&b.states[b.mat];
+  if(!st||st.level===idx)return false;
+  st.level=idx;seaApplyLevel(session);
+  b.vol=0;b.collecting=false;
+  return true;
+}
+/* The single source of bar geometry: each metal's generated state
+   on the bench (b.states) holds its L, diameter and A, and every
+   display and computation of geometry reads from here and nowhere
+   else: the givens line, the recorded rows and the extraction
+   alike. The numbers on the learner's screen and the numbers
+   inside k = slope x L / A are therefore the same numbers by
+   construction, in every session and after every switch. */
+function seaGeom(session,mk){
+  const b=session.bench,st=b.states&&b.states[mk];
+  if(st)return {L:st.L,dMm:st.dMm,A:st.A};
+  if(mk===b.mat)return {L:b.L,dMm:b.dMm,A:b.A};
+  return {L:0,dMm:0,A:0};
+}
+/* One metal's extraction group: all of its rows, fitted with the
+   geometry from the bench state (seaGeom), the same source the
+   givens line displays for that metal. With the per-session state
+   cache every row of a metal was recorded under that one geometry,
+   so fitting all of the metal's rows is the same set the modal
+   grouping used to select. */
+function seaGroup(session,mk){
+  const rs=session.rows.filter(r=>r.mat===mk);
+  const gm=seaGeom(session,mk);
+  let L=gm.L,A=gm.A;
+  if(!(L>0)&&rs.length){L=rs[0].L;A=rs[0].A;}
+  return {rows:rs,levels:new Set(rs.map(r=>r.level)).size,L:L,A:A};
+}
+/* The bench flow at a glance: five steps (open the steam valve,
+   steady state, collect and read, record, graph and extract) with
+   the current step highlighted from the live bench state. */
+function seaStepsHTML(session){
+  const b=session.bench;
+  const unlocked=Object.keys(LAB_SEARLE_MATS).some(mk=>{const g=seaGroup(session,mk);return g.rows.length>=4&&g.levels>=3;});
+  let cur;
+  if(unlocked)cur=4;
+  else if(!b.valveOpen)cur=0;
+  else if(b.collecting)cur=2;
+  else if(b.vol>0)cur=3;
+  else cur=2;
+  const labels=[
+    T("افتح صمام البخار","Open the steam valve"),
+    T("الحالة المستقرة","Steady state"),
+    T("اجمع واقرأ","Collect and read"),
+    T("سجّل الصف","Record the row"),
+    T("الرسم والاستخراج","Graph and extract")];
+  return labels.map((lb,i)=>{
+    if(i<cur||(unlocked&&i<4))return `<span style="display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--teal);color:var(--teal-d);border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:700">✓ ${lb}</span>`;
+    if(i===cur)return `<span style="display:inline-flex;align-items:center;gap:5px;background:var(--teal);color:var(--bg);border:1.5px solid var(--teal);border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:700">${AR(i+1)} · ${lb}</span>`;
+    return `<span style="display:inline-flex;align-items:center;gap:5px;background:var(--surface2);color:var(--muted);border:1.5px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:700">${AR(i+1)} · ${lb}</span>`;
+  }).join("");
 }
 /* Exp 4 bench scene: the whole Searle apparatus composed in one
    drawing at the approved instrument standard: a flanged steam chest
@@ -19678,7 +19812,12 @@ function newSearleState(session){
    (the inlet water temperature). Tapping the wheel turns it a
    quarter turn and the scene takes its audited hot state; tapping
    again returns it to the cold state. The generated steady state,
-   the flow model and the 40 mL record gate are unchanged. */
+   the flow model and the 40 mL record gate are unchanged.
+   DEEPENING ROUND: the pressure gauge needle now also follows the
+   selected steam level (low, medium, high) while the valve is
+   open, and the scene caption names the current level; both are
+   qualitative scene state, the readings stay on the kit
+   instruments below. */
 const SEA_BAR_COLS={
   copper:["#8a4b1f","#d99a5b","#b87333","#7c3f16"],
   aluminium:["#8d979d","#e6ebee","#b9c2c7","#79838a"],
@@ -19728,7 +19867,7 @@ function searleSceneSVG(b){
     const r1=12.5,r2=a%60===0?8.5:10.5,rd=a*Math.PI/180;
     gauge+=`<line class="ins-tick" x1="${(50+r1*Math.sin(rd)).toFixed(1)}" y1="${(170-r1*Math.cos(rd)).toFixed(1)}" x2="${(50+r2*Math.sin(rd)).toFixed(1)}" y2="${(170-r2*Math.cos(rd)).toFixed(1)}"/>`;
   }
-  const na=(hot?-38:-115)*Math.PI/180;
+  const na=(hot?[-80,-52,-26][b.level==null?1:b.level]:-115)*Math.PI/180;
   gauge+=`<line class="ins-needle" style="stroke-width:2" x1="50" y1="170" x2="${(50+10*Math.sin(na)).toFixed(1)}" y2="${(170-10*Math.cos(na)).toFixed(1)}"/><circle class="ins-hub" cx="50" cy="170" r="2.6"/>`;
   const jugH=Math.max(0,Math.min(25,25*b.vol/100));
   return `<svg viewBox="0 0 360 306" role="img" aria-label="${T("جهاز سيرل: صندوق بخار وقضيب معدني وسترة تبريد بالماء","Searle's apparatus: a steam chest, a metal bar and a water cooling jacket")}">
@@ -19805,7 +19944,7 @@ function searleSceneSVG(b){
    <rect class="ins-glass" x="325" y="228" width="33" height="34" rx="3"/>
    <rect id="seaJugWater" x="328" y="${(259-jugH).toFixed(1)}" width="27" height="${jugH.toFixed(1)}" fill="#1d6fd1" opacity=".45"/>
    <rect class="pp-glass" x="328" y="232" width="5" height="24" rx="2.5"/>
-   <text class="sea-txt-sm" x="180" y="298" text-anchor="middle">${LANG==="en"?LAB_SEARLE_MATS[b.mat].en+" bar":("قضيب "+LAB_SEARLE_MATS[b.mat].ar)} · ${T("جهاز سيرل","Searle's apparatus")}</text>
+   <text class="sea-txt-sm" x="180" y="298" text-anchor="middle">${LANG==="en"?LAB_SEARLE_MATS[b.mat].en+" bar":("قضيب "+LAB_SEARLE_MATS[b.mat].ar)} · ${T("جهاز سيرل","Searle's apparatus")} · ${T("بخار ","Steam ")}${seaLevelName(b.levelKey||"med")}</text>
  </svg>`;
 }
 function buildSearleBench(session){
@@ -19819,9 +19958,12 @@ function buildSearleBench(session){
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
+   <div id="seaSteps" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px"></div>
    <p class="small" style="margin:0 0 6px">${T("معدن القضيب:","Bar metal:")}</p>
    <div class="lab-matrow" id="seaMats"></div>
-   <p class="small" style="margin:0 0 4px">${T("طول القضيب بين نقطتي القياس ","Bar length between the measuring points ")}<b dir="ltr">L = ${b.L.toFixed(2)} m</b>${T(" · قطر القضيب "," · bar diameter ")}<b dir="ltr">d = ${b.dMm} mm</b>${T(" · مساحة المقطع "," · cross-section ")}<b dir="ltr">A = ${(b.A*1e4).toFixed(2)} cm²</b></p>
+   <p class="small" style="margin:0 0 6px">${T("مستوى البخار:","Steam level:")}</p>
+   <div class="lab-matrow" id="seaLevels"></div>
+   <p class="small" id="seaGivens" style="margin:0 0 4px"></p>
    <p class="small" style="margin:0 0 6px">${T("الحرارة النوعية للماء ","Specific heat of water ")}<b dir="ltr">cw = ${cw} J/(kg·K)</b>${T(" · مع فتح صمام البخار تكون المنصة في الحالة المستقرة: كل القراءات ثابتة."," · with the steam valve open the bench is in the steady state: every reading is constant.")}</p>
    <p class="small" style="margin:0 0 8px">${T("قاعدة التسجيل: لا يُسجَّل أي صف بحجم مجموع أقل من "+AR(40)+" مل، لأن أصغر تدريج في الأسطوانة "+AR(2)+" مل، والحجم الأكبر يبقي خطأ قراءة الحجم النسبي صغيرًا فلا يفسد قيمة k.","Recording rule: no row is recorded with a collected volume below 40 mL, because the cylinder's least count is 2 mL and a larger volume keeps the relative volume reading error small, so it cannot spoil k.")}</p>
    <div id="seaScene"></div>
@@ -19865,9 +20007,38 @@ function buildSearleBench(session){
     w.innerHTML=Object.keys(LAB_SEARLE_MATS).map(k=>`<button type="button" class="lab-chip${k===b.mat?" on":""}" data-mat="${k}">${LANG==="en"?LAB_SEARLE_MATS[k].en:LAB_SEARLE_MATS[k].ar}</button>`).join("");
     w.querySelectorAll("button[data-mat]").forEach(x=>{x.onclick=()=>{
       if(x.dataset.mat===b.mat)return;
-      b.mat=x.dataset.mat;newSearleState(session);clearInputs();paintAll();
-      hint.textContent=T("قضيب جديد من المعدن المختار في حالة مستقرة جديدة: أعد قراءة كل الأدوات.","A new bar of the chosen metal is in a fresh steady state: read every instrument again.");
+      b.mat=x.dataset.mat;newSearleState(session);b.xMat=b.mat;if(session.sw)session.sw.reset();clearInputs();paintAll();
+      hint.textContent=T("قضيب المعدن المختار بحالاته المستقرة الثلاث عند مستويات البخار: أعد قراءة كل الأدوات.","The chosen metal's bar, with its three steady states at the steam levels: read every instrument again.");
     };});
+  };
+  const paintLevels=()=>{
+    const w=q("#seaLevels");if(!w)return;
+    w.innerHTML=SEA_LEVELS.map((ld,i)=>`<button type="button" class="lab-chip${i===b.level?" on":""}" data-lvl="${i}">${LANG==="en"?ld.en:ld.ar}</button>`).join("");
+    w.querySelectorAll("button[data-lvl]").forEach(x=>{x.onclick=()=>{
+      if(!seaSetLevel(session,+x.dataset.lvl))return;
+      if(session.sw)session.sw.reset();clearInputs();paintAll();
+      hint.textContent=T("مستوى بخار جديد: وصلت المنصة إلى حالته المستقرة الخاصة به، فأعد قراءة الترمومترات واجمع حجمًا جديدًا لهذا المستوى.","A new steam level: the bench has reached this level's own steady state, so read the thermometers again and collect a fresh volume for this level.");
+    };});
+  };
+  /* The stated geometry line is repainted with the bench: it names
+     the CURRENT metal's L, diameter and cross-section, read from
+     the bench state through seaGeom, the single geometry source
+     the extraction also uses, and the current steam level's steady
+     state values follow on the instruments. The cross-section is
+     stated in cm² and again in the exact m² form the extraction
+     line prints inside k = slope x L / A, so the learner can
+     reproduce that arithmetic digit for digit from this line.
+     (Deepening round fix: this line used to be rendered once with
+     the first metal's geometry and went stale after a metal
+     switch, while the bar and the extraction had already moved
+     to the new metal.) */
+  const paintGivens=()=>{
+    const g=q("#seaGivens");if(!g)return;
+    const gm=seaGeom(session,b.mat);
+    g.innerHTML=`${T("طول القضيب بين نقطتي القياس ","Bar length between the measuring points ")}<b dir="ltr">L = ${gm.L.toFixed(2)} m</b>${T(" · قطر القضيب "," · bar diameter ")}<b dir="ltr">d = ${gm.dMm} mm</b>${T(" · مساحة المقطع "," · cross-section ")}<b dir="ltr">A = ${(gm.A*1e4).toFixed(2)} cm² = ${gm.A.toExponential(2)} m²</b>`;
+  };
+  const paintSteps=()=>{
+    const s=q("#seaSteps");if(s)s.innerHTML=seaStepsHTML(session);
   };
   const paintScene=()=>{
     const t1=q("#seaTh1"),t2=q("#seaTh2"),ti=q("#seaThIn"),to=q("#seaThOut"),cy=q("#seaCyl");
@@ -19887,12 +20058,13 @@ function buildSearleBench(session){
   };
   const paintState=()=>{
     const st=q("#seaState"),tb=q("#seaTap");if(!st||!tb)return;
+    paintSteps();
     if(!b.valveOpen){st.textContent=T("صمام البخار مغلق: القضيب بارد وكل الترمومترات تقرأ حرارة الوسط المحيط. افتح الصمام بلمس عجلته أعلى صندوق البخار قبل أي قياس.","The steam valve is closed: the bar is cold and every thermometer reads the ambient temperature. Open the valve by tapping its wheel on top of the steam chest before you measure.");tb.textContent=b.vol>0?T("فتح الصنبور من جديد","Open the tap again"):T("فتح الصنبور","Open the tap");return;}
     if(b.collecting){st.textContent=T("الصنبور مفتوح والماء يُجمع في الأسطوانة: أغلق الصنبور بعد زمن تقيسه بساعة الإيقاف.","The tap is open and water is collecting in the cylinder: close the tap after a time you measure with the stopwatch.");tb.textContent=T("إغلاق الصنبور","Close the tap");}
     else if(b.vol>0){st.textContent=T("أغلقت الصنبور: اقرأ الحجم المجموع عند أسفل المنحنى الهلالي واكتب قراءاتك الخمس ثم سجّل الصف.","The tap is closed: read the collected volume at the bottom of the meniscus, type your five readings, then record the row.");tb.textContent=T("فتح الصنبور من جديد","Open the tap again");}
     else{st.textContent=T("افتح الصنبور لبدء جمع الماء، وشغّل ساعة الإيقاف بيدك في اللحظة نفسها تقريبًا.","Open the tap to start collecting water, and start the stopwatch with your own hand at about the same instant.");tb.textContent=T("فتح الصنبور","Open the tap");}
   };
-  const paintAll=()=>{paintChips();paintScene();paintState();paintSearleData(session);};
+  const paintAll=()=>{paintChips();paintLevels();paintGivens();paintScene();paintState();paintSteps();paintSearleData(session);};
   q("#seaTap").onclick=()=>{
     if(b.collecting){b.collecting=false;paintState();return;}
     if(!b.valveOpen){hint.textContent=T("صمام البخار مغلق: افتحه أولًا بلمس عجلته أعلى صندوق البخار، فمن دون بخار لا تصل حرارة إلى ماء التبريد ولا يُجمع ماء للقياس.","The steam valve is closed: open it first by tapping its wheel on top of the steam chest, because without steam no heat reaches the cooling water and no water is collected to measure.");return;}
@@ -19911,11 +20083,18 @@ function buildSearleBench(session){
     if(isNaN(tt)||!(tt>0)){hint.textContent=T("اكتب زمن الجمع الذي قرأته على ساعة الإيقاف بالثانية.","Type the collection time you read on the stopwatch, in seconds.");return;}
     const mdot=(V/1000)/tt;
     const Q=mdot*cw*rise;
-    const kk=Q*b.L/(b.A*(t1-t2));
-    session.rows.push({mat:b.mat,T1:t1,T2:t2,dTw:rise,V:V,t:tt,Q:Q,k:kk});
+    const gm=seaGeom(session,b.mat);
+    const kk=Q*gm.L/(gm.A*(t1-t2));
+    session.rows.push({mat:b.mat,level:b.levelKey,L:gm.L,A:gm.A,T1:t1,T2:t2,dTw:rise,V:V,t:tt,Q:Q,k:kk});
     b.vol=0;b.collecting=false;
+    /* The cylinder restarts empty for the next collection, so the
+       stopwatch restarts with it: the two instruments of one
+       collection stay paired, and a learner who forgets to reset
+       the watch by hand cannot carry a previous interval into the
+       next row's time. */
+    if(session.sw)session.sw.reset();
     clearInputs();paintAll();
-    hint.textContent=T("سُجّل الصف في الجدول. كرر القياس بجمع حجم جديد لصف آخر.","Row recorded in the table. Repeat the measurement with a fresh collection for another row.");
+    hint.textContent=T("سُجّل الصف في الجدول معلّمًا بمستوى بخاره. بدّل مستوى البخار وكرر القياس حتى تغطي المستويات الثلاثة بأربعة صفوف على الأقل لمعدن واحد، فيفتح الرسم والاستخراج.","Row recorded in the table, marked with its steam level. Change the steam level and repeat the measurement until one metal has at least four rows covering all three levels, and the graph and extraction will unlock.");
   };
   paintAll();
   /* One animation loop on the app-wide window.__raf slot: it fills
@@ -19942,47 +20121,114 @@ function buildSearleBench(session){
 function paintSearleData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
   const wrap=stage.querySelector("#seaData");if(!wrap)return;
+  const ss=stage.querySelector("#seaSteps");if(ss)ss.innerHTML=seaStepsHTML(session);
   const b=session.bench,rows=session.rows;
   if(!rows.length){wrap.innerHTML="";return;}
-  const head=`<th>${T("المعدن","Metal")}</th><th dir="ltr">T1 (°C)</th><th dir="ltr">T2 (°C)</th><th dir="ltr">ΔTw (K)</th><th dir="ltr">V (mL)</th><th dir="ltr">t (s)</th><th dir="ltr">Q (W)</th><th dir="ltr">k (W/(m·K))</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_SEARLE_MATS[r.mat].en:LAB_SEARLE_MATS[r.mat].ar}</td><td dir="ltr">${(+r.T1).toFixed(0)}</td><td dir="ltr">${(+r.T2).toFixed(0)}</td><td dir="ltr">${(+r.dTw).toFixed(1)}</td><td dir="ltr">${(+r.V).toFixed(0)}</td><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.Q).toFixed(1)}</td><td dir="ltr">${(+r.k).toFixed(0)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  const head=`<th>${T("المعدن","Metal")}</th><th>${T("البخار","Steam")}</th><th dir="ltr">T1 (°C)</th><th dir="ltr">T2 (°C)</th><th dir="ltr">ΔTw (K)</th><th dir="ltr">V (mL)</th><th dir="ltr">t (s)</th><th dir="ltr">Q (W)</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_SEARLE_MATS[r.mat].en:LAB_SEARLE_MATS[r.mat].ar}</td><td>${seaLevelName(r.level)}</td><td dir="ltr">${(+r.T1).toFixed(0)}</td><td dir="ltr">${(+r.T2).toFixed(0)}</td><td dir="ltr">${(+r.dTw).toFixed(0)}</td><td dir="ltr">${(+r.V).toFixed(0)}</td><td dir="ltr">${(+r.t).toFixed(2)}</td><td dir="ltr">${(+r.Q).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
   let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <style>#seaData table.tt th,#seaData table.tt td{padding:5px 3px;font-size:.78rem}#seaData table.tt .btn{padding:3px 6px;min-height:30px;font-size:.78rem}</style>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-   <p class="small" style="margin:4px 0 0">${T("كل صف: Q من جهة الماء (معدل التدفق × cw × الارتفاع)، ثم k من صيغة تدرج القضيب.","Each row: Q from the water side (mass flow rate × cw × rise), then k from the bar gradient formula.")}</p>
-   <h3 style="margin-top:14px">${T("الاستخراج","Extraction")}</h3>`;
+   <p class="small" style="margin:4px 0 0">${T("كل صف: Q من جهة الماء (معدل التدفق × cw × الارتفاع) عند مستوى بخاره، وفرق حرارة قضيبه (T1 ناقص T2) هو إحداثي نقطته على الرسم في الأسفل.","Each row: Q from the water side (mass flow rate × cw × rise) at its steam level, and its bar temperature difference (T1 minus T2) is the coordinate of its point on the graph below.")}</p>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
   const mats=Object.keys(LAB_SEARLE_MATS).filter(mk=>rows.some(r=>r.mat===mk));
-  if(!b.xMat||mats.indexOf(b.xMat)<0){
-    let best=mats[0],bn=0;
+  /* The extraction panel presents the bench's current metal: the
+     metal chip handler moves b.xMat with every bench metal switch,
+     so the L and A inside the extraction line are always the ones
+     the givens line states for the bar on the bench. Only a first
+     render with no selection yet falls back to a metal that has
+     rows, preferring the bench metal on a tie. A selected metal
+     with no rows yet keeps the panel in its locked state below
+     instead of silently showing another metal's extraction with
+     that metal's different L and A. */
+  if(!b.xMat||!LAB_SEARLE_MATS[b.xMat]){
+    let best=mats.indexOf(b.mat)>=0?b.mat:mats[0];
+    let bn=rows.filter(r=>r.mat===best).length;
     mats.forEach(mk=>{const c=rows.filter(r=>r.mat===mk).length;if(c>bn){bn=c;best=mk;}});
     b.xMat=best;
   }
-  html+=`<div class="lab-matrow" id="seaXMats">${mats.map(mk=>`<button type="button" class="lab-chip${mk===b.xMat?" on":""}" data-xmat="${mk}">${LANG==="en"?LAB_SEARLE_MATS[mk].en:LAB_SEARLE_MATS[mk].ar} (${rows.filter(r=>r.mat===mk).length})</button>`).join("")}</div>`;
-  const rs=rows.filter(r=>r.mat===b.xMat);
-  if(rs.length<3){
-    html+=`<p class="small" style="margin:0">${T("سجّل "+AR(3)+" صفوف على الأقل لمعدن واحد لفتح الاستخراج. معدنك المختار له الآن "+AR(rs.length)+" من "+AR(3)+".","Record at least 3 rows for one metal to unlock the extraction. Your selected metal currently has "+rs.length+" of 3.")}</p>`;
+  const chipMats=mats.slice();
+  if(b.xMat&&chipMats.indexOf(b.xMat)<0)chipMats.push(b.xMat);
+  html+=`<div class="lab-matrow" id="seaXMats">${chipMats.map(mk=>`<button type="button" class="lab-chip${mk===b.xMat?" on":""}" data-xmat="${mk}">${LANG==="en"?LAB_SEARLE_MATS[mk].en:LAB_SEARLE_MATS[mk].ar} (${rows.filter(r=>r.mat===mk).length})</button>`).join("")}</div>`;
+  const grp=seaGroup(session,b.xMat),rs=grp.rows;
+  if(rs.length<4||grp.levels<3){
+    html+=`<p class="small" style="margin:0">${T("سجّل "+AR(4)+" صفوف على الأقل لمعدن واحد تغطي مستويات البخار الثلاثة كلها لفتح الرسم والاستخراج. معدنك المختار له الآن "+AR(rs.length)+" من "+AR(4)+" صفوف، وتغطي "+AR(grp.levels)+" من "+AR(3)+" مستويات.","Record at least 4 rows for one metal covering all three steam levels to unlock the graph and extraction. Your selected metal currently has "+rs.length+" of 4 rows, covering "+grp.levels+" of 3 levels.")}</p>`;
     wrap.innerHTML=html;
   }else{
-    const mean=rs.reduce((a,r)=>a+r.k,0)/rs.length;
-    const acc=LAB_SEARLE_MATS[b.xMat].k;
-    const pctErr=Math.abs(mean-acc)/acc*100;
-    const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
-    const mn=LANG==="en"?LAB_SEARLE_MATS[b.xMat].en:LAB_SEARLE_MATS[b.xMat].ar;
-    html+=`<div class="lab-extract">
-     <div class="lab-xrow"><span>${T("متوسط k الذي قسته: ","Your mean k for ")}${mn}</span><b dir="ltr">${mean.toFixed(0)} W/(m·K)</b></div>
+    /* Through-origin least squares fit of the learner's own rows:
+       slope = sum((T1 - T2) x Q) / sum((T1 - T2)^2), the line the
+       physics fixes, because no temperature difference means no
+       heat flow. k then follows from the slope of the learner's
+       own fit: k = slope x L / A for the group's bench state
+       geometry (seaGeom, the givens line's own source).
+       A free intercept fit is not used, exactly as in Experiment
+       3: one least count of volume rounding levered through a free
+       intercept tilts the slope, while this fit's worst perfect
+       learner error over the full generatable space is 2.55%
+       (see LAB_DEFS[4]). */
+    let sxx=0,sxy=0;rs.forEach(r=>{const x=r.T1-r.T2;sxx+=x*x;sxy+=x*r.Q;});
+    const slope=sxx?sxy/sxx:0;
+    if(!(slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const kVal=slope*grp.L/grp.A,acc=LAB_SEARLE_MATS[b.xMat].k;
+      const pctErr=Math.abs(kVal-acc)/acc*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const mn=LANG==="en"?LAB_SEARLE_MATS[b.xMat].en:LAB_SEARLE_MATS[b.xMat].ar;
+      const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+      let mx=0,my=0;rs.forEach(r=>{mx=Math.max(mx,r.T1-r.T2);my=Math.max(my,r.Q);});
+      const xMax=Math.max(20,Math.ceil(mx*1.15/10)*10),yMax=Math.max(20,Math.ceil(my*1.15/10)*10);
+      const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+      let grid="";
+      for(let i=0;i<=4;i++){
+        const xv=xMax*i/4,yv=yMax*i/4;
+        grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(0)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(0)}</text>`;
+      }
+      const pts=rs.map(r=>`<circle class="lab-pt" cx="${X(r.T1-r.T2).toFixed(1)}" cy="${Y(r.Q).toFixed(1)}" r="4.5"/>`).join("");
+      const eq="Q = "+slope.toFixed(3)+" · (T1 − T2)";
+      /* The slope step made explicit, as in Experiments 2 and 3:
+         the change of the fitted heat rate across the learner's
+         own bar difference span, divided by that span, is the
+         slope the extraction uses. */
+      let xMin=Infinity,xMaxR=0;rs.forEach(r=>{const x=r.T1-r.T2;xMin=Math.min(xMin,x);xMaxR=Math.max(xMaxR,x);});
+      const xSpan=xMaxR-xMin,dQ=slope*xSpan;
+      html+=`
+   <p class="small" style="margin:0 0 6px">${T("رسمك من قراءاتك أنت: معدل الحرارة Q مقابل فرق حرارة القضيب (T1 ناقص T2) لقضيب "+mn+" عند مستويات البخار الثلاثة، مع خط أفضل مطابقة يمر بنقطة الأصل، لأن فرق حرارة صفرًا يعني معدل حرارة صفرًا.","Your graph, from your own readings: the heat rate Q against the bar temperature difference (T1 minus T2) for your "+mn+" bar at the three steam levels, with a best fit line through the origin, because a zero temperature difference means a zero heat rate.")}</p>
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم معدل الحرارة مقابل فرق حرارة القضيب مع خط أفضل مطابقة يمر بنقطة الأصل","Scatter graph of heat rate against bar temperature difference with a best fit line through the origin")}">
+     <defs><clipPath id="seaClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#seaClip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(0).toFixed(1)}" x2="${X(xMax)}" y2="${Y(slope*xMax).toFixed(1)}"/>
+       ${pts}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("فرق حرارة القضيب T1 − T2 (K)","Bar temperature difference T1 − T2 (K)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("معدل الحرارة Q (واط)","Heat rate Q (W)")}</text>
+   </svg></div>
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("مدى فرق حرارة القضيب لصفوفك Δ(T1 − T2)","Bar temperature difference span of your rows, Δ(T1 − T2)")}</span><b dir="ltr">${xSpan.toFixed(0)} K</b></div>
+     <div class="lab-xrow"><span>${T("تغيّر Q على هذا المدى ΔQ","Change of Q across that span, ΔQ")}</span><b dir="ltr">${dQ.toFixed(1)} W</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = ΔQ ÷ Δ(T1 − T2)","Slope of the best fit line = ΔQ ÷ Δ(T1 − T2)")}</span><b dir="ltr">${dQ.toFixed(1)} ÷ ${xSpan.toFixed(0)} = ${slope.toFixed(3)} W/K</b></div>
+     <div class="lab-xrow"><span>${T("معامل التوصيل k الذي استخرجته: ","Your extracted conductivity k for ")}${mn}</span><b dir="ltr">${kVal.toFixed(0)} W/(m·K)</b></div>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">k = slope × L / A = ${slope.toFixed(3)} × ${grp.L.toFixed(2)} / ${grp.A.toExponential(2)}</p>
      <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc} W/(m·K)</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="seaFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-    wrap.innerHTML=html;
-    const fb=wrap.querySelector("#seaFinish");
-    if(fb)fb.onclick=()=>{
-      if(session.finished)return;
-      session.finished=true;fb.disabled=true;
-      const explain=T(
-        "قست التوصيل الحراري بجهاز سيرل بنفسك: قرأت حرارتي نقطتي القضيب على الترمومترين، وحسبت ارتفاع حرارة ماء التبريد من قراءتي الدخول والخروج، وقست معدل تدفق الماء بجمع حجم معلوم في الأسطوانة المدرجة على زمن قسته بساعة الإيقاف. ومن مساواة معدل الحرارة من جهة الماء بمعدلها عبر القضيب، جاء متوسط k الذي حصلت عليه لمعدن "+mn+" مساويًا "+mean.toFixed(0)+" واط/(م·K)، مقابل القيمة المقبولة "+acc+" واط/(م·K)، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. اتفاق الجانبين هو قلب طريقة سيرل: الحرارة التي يعبر القضيب هي نفسها التي يحملها الماء بعيدًا.",
-        "You measured thermal conductivity with Searle's apparatus yourself: you read the two bar point temperatures on the thermometers, worked out the cooling water temperature rise from the inlet and outlet readings, and measured the water flow rate by collecting a known volume in the graduated cylinder over a time you measured with the stopwatch. Equating the heat rate from the water side with the rate through the bar, your mean k for "+mn+" came out as "+mean.toFixed(0)+" W/(m·K), against the accepted value of "+acc+" W/(m·K), a percentage error of "+pctErr.toFixed(1)+"%. The agreement of the two sides is the heart of Searle's method: the heat that crosses the bar is exactly the heat the water carries away.");
-      completeExp(session.exp,score,explain);
-    };
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#seaFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "قست التوصيل الحراري بجهاز سيرل بنفسك عبر سلسلة من الحالات المستقرة: عند كل مستوى من مستويات البخار الثلاثة قرأت حرارتي نقطتي القضيب على الترمومترين، وحسبت ارتفاع حرارة ماء التبريد من قراءتي الدخول والخروج، وقست معدل تدفق الماء بجمع حجم معلوم في الأسطوانة المدرجة على زمن قسته بساعة الإيقاف. ثم رسمت معدل الحرارة Q مقابل فرق حرارة القضيب (T1 ناقص T2) من صفوفك أنت، فجاء ميل خط أفضل مطابقة المار بنقطة الأصل "+slope.toFixed(3)+" واط/K. ولأن الميل يساوي k في A مقسومًا على L، استخرجت k لمعدن "+mn+" مساوية "+kVal.toFixed(0)+" واط/(م·K)، مقابل القيمة المقبولة "+acc+" واط/(م·K)، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. اتفاق الجانبين عند كل مستوى هو قلب طريقة سيرل: الحرارة التي تعبر القضيب هي نفسها التي يحملها الماء بعيدًا، وثبات k نفسه عبر المستويات الثلاثة هو ما جعل خطك مستقيمًا.",
+          "You measured thermal conductivity with Searle's apparatus yourself through a series of steady states: at each of the three steam levels you read the two bar point temperatures on the thermometers, worked out the cooling water temperature rise from the inlet and outlet readings, and measured the water flow rate by collecting a known volume in the graduated cylinder over a time you measured with the stopwatch. You then plotted the heat rate Q against the bar temperature difference (T1 minus T2) from your own rows, and the slope of the best fit line through the origin came out as "+slope.toFixed(3)+" W/K. Because the slope equals k times A divided by L, you extracted k for "+mn+" as "+kVal.toFixed(0)+" W/(m·K), against the accepted value of "+acc+" W/(m·K), a percentage error of "+pctErr.toFixed(1)+"%. The agreement of the two sides at every level is the heart of Searle's method: the heat that crosses the bar is exactly the heat the water carries away, and k staying the same across the three levels is what made your line straight.");
+        completeExp(session.exp,score,explain);
+      };
+    }
   }
   wrap.querySelectorAll("button[data-xmat]").forEach(x=>{x.onclick=()=>{b.xMat=x.dataset.xmat;paintSearleData(session);};});
   wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintSearleData(session);};});
