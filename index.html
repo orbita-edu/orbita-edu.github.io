@@ -18973,7 +18973,62 @@ function paintCalData(session){
    behaves exactly as audited; tapping again closes it and returns
    the bench to its cold state, recorded rows untouched. The
    generated expansion, the reading geometry, the least count and
-   the extraction are unchanged. */
+   the extraction are unchanged.
+   DEEPENING ROUND (fresh error hunt): three findings, all fixed.
+   (1) L0 was stated in the header, the generation formula and the
+   extraction as three separate hard-coded numbers (1.000 m in the
+   header, an implicit 1000 mm in alpha x 1e-3 x rise, slope / 1000
+   in the extraction); they agreed numerically, but were not one
+   source. All three now derive from def.model.L0, so the displayed
+   length and the used length cannot drift apart. (2) The kit
+   thermometer jumped to the final temperature on the first frame
+   of heating while the gauge was still animating; it now follows
+   the same easing as the expansion (bench state dispT, whole
+   degrees at its 1 degree least count) and settles on T2 exactly
+   when the needle settles. Recording stays blocked while heating,
+   so no recorded value changes. (3) The extraction panel showed
+   the slope and alpha but not the slope step itself; it now shows
+   the change of the fitted expansion across the learner's own rise
+   span divided by that span, then alpha = slope / L0 with the L0
+   used printed, in the pattern of Experiments 2 to 4, and the
+   table gained the learner's final temperature column so each
+   row's rise is visibly T2 minus the stated T0. The generation
+   keeps its exact audited multiplication chain with the model L0
+   folded in (alpha x L0 x 1e-3 x rise, L0 = 1), so every generated
+   expansion is bit-identical to the perfection pass values; this
+   matters because several expansions sit exactly on a half least
+   count boundary, where reordering the multiplication would flip
+   the rounding. Checked clean with
+   evidence: the expansion model (alpha x L0 x rise at the gauge's
+   0.01 mm granularity), the thermometer range (the hottest
+   generatable final temperature is 24 + 85 = 109 degrees, inside
+   its -10 to 110 scale, and every final temperature is a whole
+   degree), the dial gauge geometry (one revolution per millimetre,
+   100 divisions, the counter counting whole millimetres, exactly
+   the kit instrument, untouched), the valve in both states (closed
+   refuses heating and recording and holds both instruments at the
+   cold state; closing mid-run aborts the run and keeps the rows),
+   a metal switch mid-session (rows of other metals stay, the run
+   resets), scoring (round of 100 minus the extracted alpha's
+   percentage error, unchanged) and both language texts (the works
+   text's two millimetre bound holds: aluminium at the largest rise
+   expands 1.96 mm). The fit is untouched and every generated
+   value is bit-identical to the perfection pass code, and the
+   calibration was re-audited exhaustively in this round with the
+   exact shipped arithmetic: over every recordable set of at
+   least 5 distinct rises per metal the worst extracted-alpha
+   errors are aluminium 1.74, copper 0.97, brass 2.11 and iron
+   0.00 percent, and over every duplicate-weighted multiset of
+   5 to 8 rows the worst are 2.17, 1.25, 2.63 and 0.00 percent,
+   all inside the 3.5 percent rule, with a valid positive-slope
+   fit for every set, so every generatable session completes.
+   Note: the figures recorded for the perfection pass (1.19,
+   1.53, 1.44) do not reproduce under the shipped floating point
+   chain, because several expansions sit exactly on a half least
+   count boundary and the rounding direction depends on the
+   multiplication order used to compute them; the numbers above
+   are the ones the shipped code actually produces, and the rule
+   holds under both. */
 function expSceneSVG(session){
   const b=session.bench;
   let f=0;
@@ -19082,12 +19137,19 @@ function expSceneSVG(session){
 }
 function resetExpRun(session){
   const b=session.bench;
-  b.heated=false;b.heating=false;b.T2=null;b.dL=null;b.dispL=0;
+  b.heated=false;b.heating=false;b.T2=null;b.dL=null;b.dispL=0;b.dispT=b.T0;
 }
 function buildExpBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* L0 single source (deepening round): the rod length lives only in
+     def.model.L0 (metres). The header display, the generated expansion
+     and the extraction in paintExpData all derive their L0 from that
+     one value, so the length the learner is shown can never drift
+     from the length the physics uses. */
+  const L0M=def.model.L0,L0MM=def.model.L0*1000;
   if(b.valveOpen===undefined)b.valveOpen=false;
+  if(b.dispT===undefined)b.dispT=b.T0;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -19096,7 +19158,7 @@ function buildExpBench(session){
    </div>
    <p class="small" style="margin:0 0 6px">${T("معدن القضيب:","Rod metal:")}</p>
    <div class="lab-matrow" id="exMats"></div>
-   <p class="small" style="margin:0 0 10px">${T("طول القضيب ","Rod length ")}<b dir="ltr">L0 = 1.000 m</b>${T(" · الحرارة الابتدائية المعلنة "," · stated initial temperature ")}<b dir="ltr">T0 = ${b.T0} °C</b></p>
+   <p class="small" style="margin:0 0 10px">${T("طول القضيب ","Rod length ")}<b dir="ltr">L0 = ${def.model.L0.toFixed(3)} m</b>${T(" · الحرارة الابتدائية المعلنة "," · stated initial temperature ")}<b dir="ltr">T0 = ${b.T0} °C</b></p>
    <div id="exScene" style="margin:0 auto 10px;max-width:520px"></div>
    <div class="lab-duo">
      <div id="exTh"></div>
@@ -19129,7 +19191,7 @@ function buildExpBench(session){
   const paintScene=()=>{
     const th=q("#exTh"),dg=q("#exDg");if(!th||!dg)return;
     const sc=q("#exScene");if(sc)sc.innerHTML=expSceneSVG(session);
-    th.innerHTML=LAB_INSTRUMENTS.thermometer(b.valveOpen&&(b.heated||b.heating)?b.T2:b.T0);
+    th.innerHTML=LAB_INSTRUMENTS.thermometer(!b.valveOpen?b.T0:(b.heated?b.T2:(b.heating?Math.round(b.dispT):b.T0)));
     dg.innerHTML=LAB_INSTRUMENTS.dialGauge(b.valveOpen?+b.dispL.toFixed(2):0);
   };
   const paintState=()=>{
@@ -19165,19 +19227,22 @@ function buildExpBench(session){
     if(!b.valveOpen){hint.textContent=T("صمام البخار مغلق: افتحه أولًا بلمس عجلته على مدخل البخار أعلى الغلاف، فمن دون بخار لا يسخن القضيب ولا يتمدد.","The steam valve is closed: open it first by tapping its wheel on the steam inlet above the jacket, because without steam the rod does not heat up or expand.");return;}
     if(b.heated||b.heating)return;
     b.T2=b.T0+b.rise;
-    b.dL=Math.round(LAB_MATS[b.mat].alpha*1e-3*b.rise*100)/100;
+    b.dL=Math.round(LAB_MATS[b.mat].alpha*L0M*1e-3*b.rise*100)/100;
+    b.dispT=b.T0;
     b.heating=true;paintScene();paintState();
-    const t0=performance.now(),to=b.dL;
+    const t0=performance.now(),to=b.dL,T0c=b.T0,dTc=b.T2-b.T0;
     const stepFn=now=>{
       if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
       if(!b.heating)return;
       const dg=q("#exDg");if(!dg)return;
-      const p=Math.min(1,(now-t0)/850);
-      b.dispL=to*(1-Math.pow(1-p,2));
+      const p=Math.min(1,(now-t0)/850),ease=1-Math.pow(1-p,2);
+      b.dispL=to*ease;
+      b.dispT=T0c+dTc*ease;
       dg.innerHTML=LAB_INSTRUMENTS.dialGauge(Math.round(b.dispL*100)/100);
+      const th=q("#exTh");if(th)th.innerHTML=LAB_INSTRUMENTS.thermometer(Math.round(b.dispT));
       const sc=q("#exScene");if(sc)sc.innerHTML=expSceneSVG(session);
       if(p<1){window.__raf=requestAnimationFrame(stepFn);}
-      else{b.heating=false;b.heated=true;b.dispL=to;paintScene();paintState();}
+      else{b.heating=false;b.heated=true;b.dispL=to;b.dispT=b.T2;paintScene();paintState();}
     };
     window.__raf=requestAnimationFrame(stepFn);
   };
@@ -19190,7 +19255,7 @@ function buildExpBench(session){
     const dT=t2-b.T0;
     if(dT<1){hint.textContent=T("الحرارة النهائية يجب أن تكون أعلى من الابتدائية المعلنة T0. راجع قراءتك.","The final temperature must be higher than the stated initial temperature T0. Check your reading.");return;}
     if(isNaN(dl)||!(dl>0)){hint.textContent=T("اكتب قراءة الاستطالة من المقياس القرصي بالملليمتر.","Type the expansion reading from the dial gauge, in millimetres.");return;}
-    session.rows.push({mat:b.mat,dT:dT,dL:dl});
+    session.rows.push({mat:b.mat,T2:t2,dT:dT,dL:dl});
     resetExpRun(session);clearInputs();paintAll();
     hint.textContent=T("سُجّل الصف في الجدول وبرد القضيب. غيّر ارتفاع الحرارة أو المعدن وكرّر القياس.","Row recorded in the table and the rod has cooled. Change the rise or the metal and measure again.");
   };
@@ -19201,8 +19266,8 @@ function paintExpData(session){
   const wrap=stage.querySelector("#exData");if(!wrap)return;
   const b=session.bench,rows=session.rows;
   if(!rows.length){wrap.innerHTML="";return;}
-  const head=`<th>${T("المعدن","Metal")}</th><th>${T("ارتفاع الحرارة ΔT (K)","Rise ΔT (K)")}</th><th>${T("الاستطالة ΔL (مم)","Expansion ΔL (mm)")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_MATS[r.mat].en:LAB_MATS[r.mat].ar}</td><td dir="ltr">${(+r.dT).toFixed(0)}</td><td dir="ltr">${(+r.dL).toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  const head=`<th>${T("المعدن","Metal")}</th><th>${T("الحرارة النهائية T2 (°م)","Final temperature T2 (°C)")}</th><th>${T("ارتفاع الحرارة ΔT (K)","Rise ΔT (K)")}</th><th>${T("الاستطالة ΔL (مم)","Expansion ΔL (mm)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_MATS[r.mat].en:LAB_MATS[r.mat].ar}</td><td dir="ltr">${(+r.T2).toFixed(0)}</td><td dir="ltr">${(+r.dT).toFixed(0)}</td><td dir="ltr">${(+r.dL).toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
   let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
    <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
@@ -19225,7 +19290,16 @@ function paintExpData(session){
       wrap.innerHTML=html;
     }else{
       const slope=fit.slope,inter=fit.inter;
-      const alpha=slope/1000,alphaU=alpha*1e6,accU=LAB_MATS[b.gMat].alpha;
+      const L0MM=session.def.model.L0*1000;
+      const alpha=slope/L0MM,alphaU=alpha*1e6,accU=LAB_MATS[b.gMat].alpha;
+      /* The slope step made explicit, as in Experiments 2 to 4: the
+         change of the fitted expansion across the learner's own
+         temperature rise span, divided by that span, is the slope
+         the extraction uses. */
+      let tMin=Infinity,tMax=-Infinity;rs.forEach(r=>{tMin=Math.min(tMin,r.dT);tMax=Math.max(tMax,r.dT);});
+      const tSpan=tMax-tMin,dExp=slope*tSpan;
+      const tSpanTxt=(tSpan%1===0?tSpan.toFixed(0):tSpan.toFixed(1));
+      const mnL=LANG==="en"?LAB_MATS[b.gMat].en:LAB_MATS[b.gMat].ar;
       const pctErr=Math.abs(alphaU-accU)/accU*100;
       const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
       const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
@@ -19240,6 +19314,7 @@ function paintExpData(session){
       const pts=rs.map(r=>`<circle class="lab-pt" cx="${X(r.dT).toFixed(1)}" cy="${Y(r.dL).toFixed(1)}" r="4.5"/>`).join("");
       const eq="ΔL = "+slope.toFixed(4)+" · ΔT "+(inter<0?"−":"+")+" "+Math.abs(inter).toFixed(3);
       html+=`
+   <p class="small" style="margin:0 0 6px">${T("رسمك من قراءاتك أنت: الاستطالة ΔL مقابل ارتفاع الحرارة ΔT لقضيب "+mnL+"، مع خط أفضل مطابقة لصفوفك. ميل هذا الخط هو α × L0، ومنه تستخرج α في اللوحة بالأسفل.","Your graph, from your own readings: the expansion ΔL against the temperature rise ΔT for your "+mnL+" rod, with a best fit line through your rows. The slope of this line is α × L0, and α is extracted from it in the panel below.")}</p>
    <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم الاستطالة مقابل ارتفاع الحرارة مع خط أفضل مطابقة","Scatter graph of expansion against temperature rise with the best fit line")}">
      <defs><clipPath id="exClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
      ${grid}
@@ -19254,9 +19329,11 @@ function paintExpData(session){
    </svg></div>
    <p class="lab-eq" dir="ltr">${eq}</p>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(4)} mm/K</b></div>
+     <div class="lab-xrow"><span>${T("تغيّر الاستطالة على مدى ارتفاعاتك Δ(ΔL)","Change of the expansion across your rises, Δ(ΔL)")}</span><b dir="ltr">${dExp.toFixed(3)} mm</b></div>
+     <div class="lab-xrow"><span>${T("مدى ارتفاع الحرارة لصفوفك Δ(ΔT)","Temperature rise span of your rows, Δ(ΔT)")}</span><b dir="ltr">${tSpanTxt} K</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δ(ΔL) ÷ Δ(ΔT)","Slope of the best fit line = Δ(ΔL) ÷ Δ(ΔT)")}</span><b dir="ltr">${dExp.toFixed(3)} ÷ ${tSpanTxt} = ${slope.toFixed(4)} mm/K</b></div>
      <div class="lab-xrow"><span>${T("معامل التمدد α الذي استخرجته","Your extracted α")}</span><b dir="ltr">${alphaU.toFixed(1)} ×10⁻⁶/K</b></div>
-     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">α = slope / L0, L0 = 1000 mm</p>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">α = slope / L0, L0 = ${L0MM} mm</p>
      <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${accU} ×10⁻⁶/K</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
    </div>
@@ -19268,8 +19345,8 @@ function paintExpData(session){
         session.finished=true;fb.disabled=true;
         const mn=LANG==="en"?LAB_MATS[b.gMat].en:LAB_MATS[b.gMat].ar;
         const explain=T(
-          "رسمت الاستطالة ΔL مقابل ارتفاع الحرارة ΔT من قراءاتك أنت على المقياس القرصي والترمومتر، فجاء ميل خط أفضل مطابقة "+slope.toFixed(4)+" مم/K. ولأن الميل يساوي α × L0 وطول القضيب L0 يساوي 1000 مم، استخرجت α لمعدن "+mn+" مساويًا "+alphaU.toFixed(1)+" ×10⁻⁶/K، مقابل القيمة المقبولة "+accU+" ×10⁻⁶/K، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. دقة قراءة المقياس القرصي إلى جزء من مئة الملليمتر، وتوزيع ارتفاعات الحرارة على مدى واسع، هما ما يجعلان الميل المستخرج دقيقًا.",
-          "You plotted the expansion ΔL against the temperature rise ΔT from your own dial gauge and thermometer readings, and the slope of the best fit line came out as "+slope.toFixed(4)+" mm/K. Because the slope equals α × L0 and the rod length L0 is 1000 mm, you extracted α for "+mn+" as "+alphaU.toFixed(1)+" ×10⁻⁶/K, against the accepted value of "+accU+" ×10⁻⁶/K, a percentage error of "+pctErr.toFixed(1)+"%. Reading the dial gauge to a hundredth of a millimetre, and spreading the temperature rises over a wide range, are what make the extracted slope accurate.");
+          "رسمت الاستطالة ΔL مقابل ارتفاع الحرارة ΔT من قراءاتك أنت على المقياس القرصي والترمومتر، فجاء ميل خط أفضل مطابقة "+slope.toFixed(4)+" مم/K. ولأن الميل يساوي α × L0 وطول القضيب L0 يساوي "+L0MM+" مم، استخرجت α لمعدن "+mn+" مساويًا "+alphaU.toFixed(1)+" ×10⁻⁶/K، مقابل القيمة المقبولة "+accU+" ×10⁻⁶/K، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. دقة قراءة المقياس القرصي إلى جزء من مئة الملليمتر، وتوزيع ارتفاعات الحرارة على مدى واسع، هما ما يجعلان الميل المستخرج دقيقًا.",
+          "You plotted the expansion ΔL against the temperature rise ΔT from your own dial gauge and thermometer readings, and the slope of the best fit line came out as "+slope.toFixed(4)+" mm/K. Because the slope equals α × L0 and the rod length L0 is "+L0MM+" mm, you extracted α for "+mn+" as "+alphaU.toFixed(1)+" ×10⁻⁶/K, against the accepted value of "+accU+" ×10⁻⁶/K, a percentage error of "+pctErr.toFixed(1)+"%. Reading the dial gauge to a hundredth of a millimetre, and spreading the temperature rises over a wide range, are what make the extracted slope accurate.");
         completeExp(session.exp,score,explain);
       };
     }
