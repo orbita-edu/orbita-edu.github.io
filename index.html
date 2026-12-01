@@ -30967,6 +30967,955 @@ LAB_BENCH_BUILDERS[42]=buildHlBench;
 LAB_BENCH_BUILDERS[43]=buildBeBench;
 </script>
 
+<script>
+"use strict";
+/* ============================================================
+   PHASE 2, BATCH 18: Experiments 44, 49 and 51 (alpha, beta,
+   gamma and penetration; the Earth's magnetic field; X-ray
+   diffraction) as hands-on benches on the same lab engine,
+   reusing the kit instruments: the SCALED STOPWATCH and the
+   Geiger counter pattern of Exp 41 (Exp 44), the kit SCALED
+   STOPWATCH in the learner's own hands (Exp 49), and the
+   spectrometer reading pattern of batch 14, a degree scale
+   with a vernier style readout window at 0.1 degree
+   (Exp 51). Descriptors are merged into LAB_DEFS and builders
+   into LAB_BENCH_BUILDERS below, so the existing routing
+   picks them up with no other system change.
+
+   THE STANDING RULES of batches 15 to 17 apply in full:
+   every bench and its instructions screen open with a
+   one-sentence AIM; instructions follow the fixed structure
+   (Aim, The idea in brief, Your steps, How you extract the
+   result, Watch out) through the structured descriptor
+   fields; the layout is compact, with the table, graph and
+   extraction in the b15 tabbed sections; controls are real,
+   with a working power switch on every bench that has a
+   supply (off means a dark counter panel and recording
+   disabled; Exp 49 has no supply at all, a dip circle and a
+   suspended magnet being passive instruments); scenes use
+   the approved high-detail style (b13 shaded bodies,
+   screws, printed scales, bench surface).
+
+   CALIBRATION (audited over the full generatable parameter
+   space with perfect readings at real instrument
+   granularity, worst case on every learner-visible
+   comparison kept at or under 3.5 percent):
+   Exp 44: session backgrounds 24, 30 and 36 counts per
+   minute, unshielded source rates 850, 950 and 1050 (alpha),
+   1150, 1300 and 1450 (beta) and 1500, 1650 and 1800
+   (gamma) counts per minute, gamma half-value thicknesses
+   in lead of 9, 10 and 11 mm, beta attenuation coefficient
+   in aluminium fixed at 1.6 per mm (half-value thickness
+   0.43 mm); counts are integers, the counter presenting the
+   model mean count for the learner's own stopwatch time
+   (the declared idealization of Exp 41), recorded to 0.1
+   experiment second. Over all 243 session combinations,
+   corner stopwatch sets at 58, 60 and 62 experiment seconds
+   and 730,000 random stopwatch sets with every count
+   independently between 58 and 62 seconds, the worst gamma
+   half-value thickness error is 0.29 percent, the worst
+   beta half-value thickness error is 0.73 percent, the
+   alpha paper verdict ratio never exceeds 0.0012 against
+   its stated 0.05 threshold, the beta aluminium verdict
+   ratio never exceeds 0.0026 against 0.05, and the gamma
+   lead verdict fraction stays between 0.213 and 0.285
+   inside its stated band of 0.10 to 0.60.
+   Exp 49: session total fields 40, 42 and 44 microtesla and
+   integer dip angles 41 to 45 degrees, so a perfect dip
+   reading at the 1 degree granularity of the circle is
+   exact; the stated magnet (magnetic moment 0.90 A m^2,
+   moment of inertia 4.2e-6 kg m^2) then has periods of
+   2.36 to 2.55 s, and 20 oscillations take 47.1 to 51.0
+   experiment seconds on the scaled stopwatch. With the
+   recorded time off by up to a full display step of 0.1
+   experiment second in either direction, the worst error
+   on the horizontal component and on the total field is
+   0.61 percent.
+   Exp 51: stated wavelength 0.154 nm (copper K alpha),
+   hidden lattice constants 0.360, 0.405, 0.450, 0.495 and
+   0.540 nm, the four stated FCC rings (111), (200), (220)
+   and (311) at 2-theta between 28.6 and 90.4 degrees, read
+   at the 0.1 degree granularity of the readout window.
+   Over every session value and every ring, the worst
+   per-ring lattice constant error is 0.13 percent, the
+   worst error of the mean over the four rings is 0.05
+   percent, and the worst consistency spread of the
+   per-ring values is 0.18 percent.
+   ============================================================ */
+
+/* ============================================================
+   EXP 44: ALPHA, BETA, GAMMA AND PENETRATION
+   The Geiger counter pattern of Exp 41 on a fixed geometry:
+   the background is measured first with the shutter closed
+   over the selected source position and subtracted from
+   every later row. Three stated sources (alpha, beta,
+   gamma) and a stated absorber set (none, paper, aluminium
+   0.5, 1, 2 and 4 mm, lead 2, 5, 10 and 20 mm). The bench
+   plots ln corrected rate against thickness for beta in
+   aluminium and for gamma in lead, each with a least
+   squares line; the extraction takes the gamma half-value
+   thickness in lead from the slope against the accepted
+   session value, and checks the three penetration verdicts
+   against the learner's own recorded rates with stated
+   thresholds.
+   ============================================================ */
+const LAB_ABS={Bset:[24,30,36],Aset:[850,950,1050],Btset:[1150,1300,1450],Gset:[1500,1650,1800],HVTset:[9,10,11],SCALE:10,MUB:1.6,
+  SRCS:[
+    {key:"a",sym:"α",ar:"ألفا",en:"alpha",col:"#f87171"},
+    {key:"b",sym:"β",ar:"بيتا",en:"beta",col:"#38bdf8"},
+    {key:"g",sym:"γ",ar:"جاما",en:"gamma",col:"#a78bfa"}],
+  ABSLIST:[
+    {key:"none",x:0,mat:"none",ar:"بدون ماصّ",en:"no absorber"},
+    {key:"paper",x:0,mat:"paper",ar:"ورقة",en:"paper sheet"},
+    {key:"al05",x:0.5,mat:"al",ar:"ألمنيوم 0.5 مم",en:"aluminium 0.5 mm"},
+    {key:"al1",x:1,mat:"al",ar:"ألمنيوم 1 مم",en:"aluminium 1 mm"},
+    {key:"al2",x:2,mat:"al",ar:"ألمنيوم 2 مم",en:"aluminium 2 mm"},
+    {key:"al4",x:4,mat:"al",ar:"ألمنيوم 4 مم",en:"aluminium 4 mm"},
+    {key:"pb2",x:2,mat:"pb",ar:"رصاص 2 مم",en:"lead 2 mm"},
+    {key:"pb5",x:5,mat:"pb",ar:"رصاص 5 مم",en:"lead 5 mm"},
+    {key:"pb10",x:10,mat:"pb",ar:"رصاص 10 مم",en:"lead 10 mm"},
+    {key:"pb20",x:20,mat:"pb",ar:"رصاص 20 مم",en:"lead 20 mm"}]};
+function abSrc(b){return LAB_ABS.SRCS.find(s=>s.key===b.src);}
+function abAbs(b){return LAB_ABS.ABSLIST.find(a=>a.key===b.abs);}
+function abTrans(b,srcKey,abs){
+  if(abs.mat==="none")return 1;
+  if(srcKey==="a")return 0;
+  if(srcKey==="b"){
+    if(abs.mat==="paper")return 0.97;
+    if(abs.mat==="al")return Math.exp(-LAB_ABS.MUB*abs.x);
+    return Math.exp(-3*abs.x);
+  }
+  if(abs.mat==="paper")return 0.995;
+  if(abs.mat==="al")return Math.exp(-0.02*abs.x);
+  return Math.exp(-Math.LN2/b.HVT*abs.x);
+}
+function abRate(b){
+  if(b.stage===1)return b.B;
+  return b.B+b.R[b.src]*abTrans(b,b.src,abAbs(b));
+}
+function abCountAt(b,tExp){return Math.round(abRate(b)*tExp/60);}
+function abPanelSVG(b,count){
+  if(!b.power)return b15DarkPanel("GEIGER COUNTER",T("شغّل طاقة المنصة لتشغيل عدّاد جايجر","Switch the bench power on to run the Geiger counter"));
+  const lbl=b.stage===1?"SHUTTER CLOSED":(abSrc(b).sym+" · "+(LANG==="en"?abAbs(b).en:abAbs(b).ar));
+  return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة عدّاد جايجر رقمية تعرض العدد الصحيح المجموع والمصدر والماصّ الحاليين","A digital Geiger counter panel displaying the accumulated integer count and the current source and absorber")}">
+    <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    <text class="ins-num-sm" x="180" y="37" text-anchor="middle">GEIGER COUNTER</text>
+    <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
+    <text class="dig-num" x="180" y="95" text-anchor="middle">${count}</text>
+    <text class="dig-unit" x="292" y="95" text-anchor="middle">cts</text>
+    <circle cx="68" cy="138" r="5" class="ins-hub"/>
+    <text class="ins-num-sm" x="84" y="142">${lbl}</text>
+    <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 1 count</text>
+  </svg>`;
+}
+function abSceneSVG(b){
+  const s=abSrc(b),abs=abAbs(b);
+  const tr=b.stage===1?0:abTrans(b,b.src,abs);
+  let rays="";
+  if(b.power&&b.stage===2&&tr>0.003){
+    for(let i=0;i<4;i++){
+      const y=96+i*14;
+      rays+=`<line x1="282" y1="${y}" x2="86" y2="${y}" stroke="${s.col}" stroke-width="1.6" opacity="${(0.12+0.5*tr).toFixed(2)}" stroke-dasharray="3 4"/>`;
+    }
+  }
+  let plate="";
+  if(b.stage===2){
+    if(abs.mat==="paper")plate=`<rect x="176" y="72" width="3" height="76" fill="#f8fafc" stroke="var(--ink)" stroke-width="0.8"/>`;
+    else if(abs.mat==="al"){const w=(3+2.2*abs.x).toFixed(1);plate=`<rect x="176" y="72" width="${w}" height="76" fill="#9ca3af" stroke="var(--ink)" stroke-width="1"/>`;}
+    else if(abs.mat==="pb"){const w=(3+1.1*abs.x).toFixed(1);plate=`<rect x="176" y="72" width="${w}" height="76" fill="#4b5563" stroke="var(--ink)" stroke-width="1"/>`;}
+  }
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("منصة امتصاص: أنبوبة جايجر مولر يسارًا، وفتحة ماصّات في المنتصف تحمل الماصّ المختار، ومصدر مختوم يمينًا على مسافة ثابتة، وحاجز رصاصي يغلق على المصدر في مرحلة الخلفية","An absorption bench: a Geiger-Muller tube on the left, an absorber slot in the middle holding the selected absorber, a sealed source on the right at a fixed distance, and a lead shutter closed over the source in the background stage")}">
+   <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
+   <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
+   <rect class="b13-body" x="30" y="52" width="42" height="104" rx="8"/>
+   <rect class="b13-shade" x="30" y="52" width="42" height="14" rx="8"/>
+   ${b14Screw(40,62)}${b14Screw(62,62)}
+   <rect class="ins-metal" x="44" y="76" width="14" height="58" rx="6"/>
+   <rect x="45.5" y="80" width="11" height="50" rx="5" fill="#fbbf24" opacity="${b.power?0.5:0.15}"/>
+   <line x1="51" y1="156" x2="51" y2="186" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="38" y1="186" x2="64" y2="186" stroke="var(--ink)" stroke-width="2.4"/>
+   <text class="ins-num-sm" x="51" y="44" text-anchor="middle">${T("أنبوبة جايجر مولر","GM tube")}</text>
+   ${rays}
+   <rect class="ins-metal" x="168" y="64" width="30" height="6" rx="2"/>
+   <rect class="ins-metal" x="168" y="148" width="30" height="6" rx="2"/>
+   <line x1="172" y1="70" x2="172" y2="148" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>
+   <line x1="194" y1="70" x2="194" y2="148" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>
+   ${plate}
+   <text class="ins-num-sm" x="180" y="172" text-anchor="middle">${T("فتحة الماصّات","absorber slot")}</text>
+   <text class="ins-num-sm" x="180" y="186" text-anchor="middle">${b.stage===1?T("الحاجز مغلق","shutter closed"):(LANG==="en"?abs.en:abs.ar)}</text>
+   <rect class="ins-metal" x="292" y="140" width="6" height="12"/>
+   <circle cx="295" cy="117" r="13" fill="${s.col}" stroke="var(--ink)" stroke-width="1.6" opacity="${b.stage===1?0.35:1}"/>
+   <circle cx="295" cy="117" r="5" fill="var(--ink)" opacity="0.35"/>
+   <text class="ins-num" x="295" y="88" text-anchor="middle">${s.sym}</text>
+   ${b.stage===1?`<rect x="276" y="94" width="38" height="48" rx="3" fill="#6b7280" stroke="var(--ink)" stroke-width="1.4"/>
+   <text class="ins-num-sm" x="295" y="160" text-anchor="middle">${T("الحاجز الرصاصي مغلق","lead shutter closed")}</text>`:
+   `<text class="ins-num-sm" x="295" y="160" text-anchor="middle">${T("مصدر ","source ")}${LANG==="en"?s.en:s.ar}</text>`}
+   <text class="ins-num-sm" x="230" y="44" text-anchor="middle">${T("مسافة ثابتة بين المصدر والأنبوبة","fixed source to tube distance")}</text>
+  </svg>`;
+}
+
+
+function buildAbsBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_ABS.SCALE);
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" style="margin:0 0 8px">${T("ثلاثة مصادر مختومة معلنة النوع (ألفا وبيتا وجاما) على مسافة ثابتة من أنبوبة جايجر مولر، وفتحة ماصّات بينهما تحمل مجموعة معلنة: بدون ماصّ، ورقة، ألمنيوم بسماكات 0.5 و1 و2 و4 مم، ورصاص بسماكات 2 و5 و10 و20 مم. فترة العدّ المعلنة 60 ثانية من زمن التجربة في كل عدّ، ومقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي 10 ثوانٍ من زمن التجربة، وساعة الإيقاف بالأسفل تعرض زمن التجربة نفسه. تنبيه صدق معلن: العدّاد يعرض متوسط عدد النموذج للزمن الذي قسته أنت، فتكرار العدّ على الفترة نفسها يعطي العدد نفسه، والتباين العشوائي الحقيقي للاضمحلال خارج هذا النموذج. المرحلة الأولى بالحاجز مغلقًا لقياس الخلفية وحدها، والثانية بالحاجز مفتوحًا: عدّ لكل مصدر مع كل ماصّ تحتاجه الأحكام والرسوم.","Three sealed sources of stated type (alpha, beta and gamma) at a fixed distance from a Geiger-Muller tube, with an absorber slot between them holding a stated set: no absorber, paper, aluminium of 0.5, 1, 2 and 4 mm, and lead of 2, 5, 10 and 20 mm. The stated counting interval is 60 seconds of experiment time for every count, and the time scale is compressed and declared: one real second equals 10 experiment seconds, and the stopwatch below displays experiment time itself. A declared honesty note: the counter presents the model mean count for the time you measured, so repeating a count over the same interval gives the same count, and the true random scatter of decay lies outside this model. Stage one runs with the shutter closed to measure the background alone, and stage two with the shutter open: a count for each source with every absorber the verdicts and the graphs need.")}</p>
+   <div class="lab-matrow" style="align-items:center">
+     <span id="abPwr"></span>
+     <button type="button" class="lab-chip" id="abStage1"></button>
+     <button type="button" class="lab-chip" id="abStage2"></button>
+   </div>
+   <div class="lab-matrow" id="abSrcs">
+     ${LAB_ABS.SRCS.map(s=>`<button type="button" class="lab-chip" data-src="${s.key}">${s.sym} ${LANG==="en"?s.en:s.ar}</button>`).join("")}
+   </div>
+   <div class="lab-matrow" id="abAbss">
+     ${LAB_ABS.ABSLIST.map(a=>`<button type="button" class="lab-chip" data-abs="${a.key}">${LANG==="en"?a.en:a.ar}</button>`).join("")}
+   </div>
+   <div class="lab-scene" id="abScene" dir="ltr"></div>
+   <div class="lab-duo" style="margin-top:10px">
+     <div id="abCounter"></div>
+     <div id="abSw"></div>
+   </div>
+   <button class="btn amber block" id="abRec" style="margin-top:10px;min-height:52px"></button>
+   <p class="small lab-hint" id="abHint"></p>
+   ${b15TabsHTML("ab")}
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#abHint");
+  if(session.sw)q("#abSw").appendChild(session.sw.el);
+  let lastCount=-1,lastPower=null,lastStage=null,lastSrc=null,lastAbs=null;
+  const curCount=()=>b.power?abCountAt(b,session.sw?session.sw.value():0):0;
+  const paintCounter=()=>{
+    const ct=q("#abCounter");if(!ct)return;
+    const c=curCount();
+    if(c!==lastCount||b.power!==lastPower||b.stage!==lastStage||b.src!==lastSrc||b.abs!==lastAbs){lastCount=c;lastPower=b.power;lastStage=b.stage;lastSrc=b.src;lastAbs=b.abs;ct.innerHTML=abPanelSVG(b,c);}
+  };
+  const paint=()=>{
+    const sc=q("#abScene");if(sc)sc.innerHTML=abSceneSVG(b);
+    const pw=q("#abPwr");if(pw)pw.innerHTML=b15PwrHTML("abPwrBtn",b.power);
+    const pb=q("#abPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;lastPower=null;paint();paintCounter();};
+    const s1=q("#abStage1"),s2=q("#abStage2");
+    if(s1){s1.textContent=T("المرحلة ١: الخلفية (الحاجز مغلق)","Stage 1: background (shutter closed)")+(b.bg?T("، سُجّلت "," , recorded ")+AR(b.bg.rate.toFixed(1))+T(" عدّ/دقيقة"," counts/min"):"");s1.classList.toggle("on",b.stage===1);s1.classList.toggle("done",!!b.bg);}
+    if(s2){s2.textContent=T("المرحلة ٢: الامتصاص (الحاجز مفتوح)","Stage 2: absorption (shutter open)");s2.classList.toggle("on",b.stage===2);}
+    stage.querySelectorAll("#abSrcs [data-src]").forEach(ch=>{
+      const k=ch.dataset.src;
+      ch.disabled=(b.stage===1);
+      ch.classList.toggle("on",b.src===k);
+      ch.classList.toggle("done",session.rows.some(r=>r.src===k));
+    });
+    stage.querySelectorAll("#abAbss [data-abs]").forEach(ch=>{
+      const k=ch.dataset.abs;
+      ch.disabled=(b.stage===1);
+      ch.classList.toggle("on",b.abs===k);
+      ch.classList.toggle("done",session.rows.some(r=>r.src===b.src&&r.abs===k));
+    });
+    const rec=q("#abRec");if(rec)rec.textContent=b.stage===1?T("تسجيل عدّ الخلفية (العدد والزمن)","Record the background count (count and time)"):T("تسجيل هذا العدّ (المصدر والماصّ والعدد الكلي والمعدّل المصحح)","Record this count (source, absorber, total count and corrected rate)");
+    paintCounter();
+  };
+  paint();paintAbsData(session);b15WireTabs(stage,"ab",b);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const resetSwSoft=msg=>{
+    if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){session.sw.reset();lastCount=-1;if(msg)hint.textContent=msg;}
+  };
+  q("#abStage1").onclick=()=>{
+    if(b.stage===1)return;
+    b.stage=1;resetSwSoft(T("رجعت إلى مرحلة الخلفية فصُفّر العدّاد والساعة: ابدأ عدًّا جديدًا بالحاجز مغلقًا.","You returned to the background stage, so the counter and the watch were reset: start a fresh count with the shutter closed."));
+    paint();
+  };
+  q("#abStage2").onclick=()=>{
+    if(!b.bg){hint.textContent=T("المرحلة الثانية مقفلة حتى تقيس الخلفية: الخلفية تُقاس أولًا دائمًا، لأن كل عدّ لاحق يشملها ويجب طرحها منه.","Stage two stays locked until you measure the background: the background is always measured first, because every later count includes it and it must be subtracted.");return;}
+    if(b.stage===2)return;
+    b.stage=2;resetSwSoft(T("فتحت الحاجز فصُفّر العدّاد والساعة: ابدأ عدّ المصدر الأول.","You opened the shutter, so the counter and the watch were reset: start the count of your first source."));
+    paint();
+  };
+  stage.querySelectorAll("#abSrcs [data-src]").forEach(ch=>{ch.onclick=()=>{
+    if(b.stage===1||ch.dataset.src===b.src)return;
+    b.src=ch.dataset.src;resetSwSoft(T("غيّرت المصدر فصُفّر العدّاد والساعة: ابدأ عدًّا جديدًا.","You changed the source, so the counter and the watch were reset: start a fresh count."));
+    paint();
+  };});
+  stage.querySelectorAll("#abAbss [data-abs]").forEach(ch=>{ch.onclick=()=>{
+    if(b.stage===1||ch.dataset.abs===b.abs)return;
+    b.abs=ch.dataset.abs;resetSwSoft(T("غيّرت الماصّ فصُفّر العدّاد والساعة: ابدأ عدًّا جديدًا.","You changed the absorber, so the counter and the watch were reset: start a fresh count."));
+    paint();
+  };});
+  q("#abRec").onclick=()=>{
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة العدّاد مظلم ولا تسجيل.","The power is off: switch it on first; with no power the counter is dark and recording is disabled.");return;}
+    if(!session.sw)return;
+    if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند نهاية فترة العدّ، ثم سجّل.","Stop the stopwatch first at the end of the counting interval, then record.");return;}
+    const t=session.sw.value();
+    if(!(t>=10)){hint.textContent=T("العدّ قصير جدًا: شغّل ساعة الإيقاف ودَع العدّاد يجمع طوال فترة الستين ثانية المعلنة.","The count is too short: run the stopwatch and let the counter accumulate for the full stated interval of sixty seconds.");return;}
+    const N=curCount();
+    if(!(N>0)){hint.textContent=T("العدّاد لم يجمع شيئًا بعد: ابدأ العدّ بساعة الإيقاف أولًا.","The counter has accumulated nothing yet: start the count with the stopwatch first.");return;}
+    const tr=+t.toFixed(1);
+    if(b.stage===1){
+      b.bg={N:N,t:tr,rate:N*60/tr};
+      session.sw.reset();lastCount=-1;
+      paint();paintAbsData(session);
+      hint.textContent=T("سُجّلت الخلفية: معدّلها من عدّك وزمنك، وستطرحه المنصة من كل عدّ في المرحلة الثانية. افتح المرحلة الثانية من شريحة المرحلة بالأعلى.","Background recorded: its rate comes from your count and your time, and the bench will subtract it from every stage two count. Open stage two from the stage chip above.");
+      return;
+    }
+    const tot=N*60/tr;
+    const row={src:b.src,abs:b.abs,N:N,t:tr,tot:tot,rate:tot-b.bg.rate};
+    const ix=session.rows.findIndex(r=>r.src===row.src&&r.abs===row.abs);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    const so=LAB_ABS.SRCS.map(s=>s.key),ao=LAB_ABS.ABSLIST.map(a=>a.key);
+    session.rows.sort((x,y)=>so.indexOf(x.src)-so.indexOf(y.src)||ao.indexOf(x.abs)-ao.indexOf(y.abs));
+    session.sw.reset();lastCount=-1;paintCounter();
+    paint();paintAbsData(session);
+    hint.textContent=T("سُجّل العدّ في الجدول وصُفّرت الساعة. بدّل المصدر أو الماصّ وكرر العدّ الكامل بالفترة نفسها.","Count recorded in the table and the watch reset. Change the source or the absorber and repeat the full count over the same interval.");
+  };
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(session.sw)session.sw.update();
+    paintCounter();
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintAbsData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#abPaneT"),pG=stage.querySelector("#abPaneG");
+  if(!pT||!pG)return;
+  const b=session.bench,rows=session.rows;
+  const bgLine=b.bg?`<p class="small" style="margin:8px 0 0">${T("الخلفية التي قستها: ","Your measured background: ")}<b dir="ltr">${b.bg.N} cts / ${b.bg.t.toFixed(1)} s = ${b.bg.rate.toFixed(1)} counts/min</b>${T("، مطروحة من كل صف بالأسفل."," , subtracted from every row below.")}</p>`:"";
+  if(!rows.length){
+    pT.innerHTML=bgLine+`<p class="small" style="margin:8px 0 0">${T("لا صفوف بعد في المرحلة الثانية: قِس الخلفية أولًا، ثم افتح الحاجز وعدّ عند مصدر وماصّ وسجّل.","No stage two rows yet: measure the background first, then open the shutter, count at a source and absorber, and record it.")}</p>`;
+  }else{
+    const body=rows.map((r,i)=>{
+      const s=LAB_ABS.SRCS.find(x=>x.key===r.src),a=LAB_ABS.ABSLIST.find(x=>x.key===r.abs);
+      return `<tr><td>${s.sym} ${LANG==="en"?s.en:s.ar}</td><td>${LANG==="en"?a.en:a.ar}</td><td dir="ltr">${r.N}</td><td dir="ltr">${r.t.toFixed(1)}</td><td dir="ltr">${r.tot.toFixed(1)}</td><td dir="ltr">${r.rate.toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;
+    }).join("");
+    pT.innerHTML=bgLine+`<table class="tt"><thead><tr><th>${T("المصدر","Source")}</th><th>${T("الماصّ","Absorber")}</th><th>${T("العدد الكلي N","Total count N")}</th><th>${T("زمن العدّ t (ث)","Counting time t (s)")}</th><th>${T("المعدّل الكلي (عدّ/دقيقة)","Total rate (counts/min)")}</th><th>${T("المعدّل المصحح (عدّ/دقيقة)","Corrected rate (counts/min)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintAbsData(session);};});
+  const rowOf=(src,abs)=>rows.find(r=>r.src===src&&r.abs===abs);
+  const need=[
+    ["a","none",T("ألفا بدون ماصّ","alpha with no absorber")],
+    ["a","paper",T("ألفا مع الورقة","alpha with paper")],
+    ["b","none",T("بيتا بدون ماصّ","beta with no absorber")],
+    ["b","al05",T("بيتا مع ألمنيوم 0.5 مم","beta with aluminium 0.5 mm")],
+    ["b","al1",T("بيتا مع ألمنيوم 1 مم","beta with aluminium 1 mm")],
+    ["b","al2",T("بيتا مع ألمنيوم 2 مم","beta with aluminium 2 mm")],
+    ["b","al4",T("بيتا مع ألمنيوم 4 مم","beta with aluminium 4 mm")],
+    ["g","none",T("جاما بدون ماصّ","gamma with no absorber")],
+    ["g","pb5",T("جاما مع رصاص 5 مم","gamma with lead 5 mm")],
+    ["g","pb10",T("جاما مع رصاص 10 مم","gamma with lead 10 mm")],
+    ["g","pb20",T("جاما مع رصاص 20 مم","gamma with lead 20 mm")]];
+  const miss=[];
+  if(!b.bg)miss.push(T("قياس الخلفية في المرحلة الأولى","the background measurement of stage one"));
+  need.forEach(n=>{if(!rowOf(n[0],n[1]))miss.push(n[2]);});
+  if(miss.length){
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل البيانات. الناقص الآن: ","The graphs and extraction unlock when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    return;
+  }
+  /* Beta: ln corrected rate against aluminium thickness, points with
+     a corrected rate of at least 20 counts per minute only, because
+     the logarithm of a near background rate carries no information. */
+  const bPts=rows.filter(r=>r.src==="b"&&(r.abs==="none"||LAB_ABS.ABSLIST.find(a=>a.key===r.abs).mat==="al")&&r.rate>=20)
+    .map(r=>({x:LAB_ABS.ABSLIST.find(a=>a.key===r.abs).x,y:Math.log(r.rate)})).sort((x,y)=>x.x-y.x);
+  const bFit=bPts.length>=3?labFit(bPts,"x","y"):null;
+  /* Gamma: ln corrected rate against lead thickness. */
+  const gPts=rows.filter(r=>r.src==="g"&&(r.abs==="none"||LAB_ABS.ABSLIST.find(a=>a.key===r.abs).mat==="pb")&&r.rate>0)
+    .map(r=>({x:LAB_ABS.ABSLIST.find(a=>a.key===r.abs).x,y:Math.log(r.rate)})).sort((x,y)=>x.x-y.x);
+  const gFit=gPts.length>=3?labFit(gPts,"x","y"):null;
+  if(!bFit||!(bFit.slope<0)||!gFit||!(gFit.slope<0)){
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خطوط استخراج صالحة. راجع الجدول واحذف أي صف غير منطقي ثم عُدّ من جديد.","The current readings do not give usable extraction lines. Review the table, delete any row that looks wrong, and count again.")}</p>`;
+    return;
+  }
+  const hvtB=Math.LN2/(-bFit.slope),hvtBAcc=Math.LN2/LAB_ABS.MUB;
+  const errB=Math.abs(hvtB-hvtBAcc)/hvtBAcc*100;
+  const hvtG=Math.LN2/(-gFit.slope);
+  const errG=Math.abs(hvtG-b.HVT)/b.HVT*100;
+  /* The three penetration verdicts, checked against the learner's own
+     recorded rates with the thresholds stated beside each verdict. */
+  const vA={ok:rowOf("a","paper").rate<=0.05*rowOf("a","none").rate,ratio:rowOf("a","paper").rate/rowOf("a","none").rate};
+  const vB={ok:rowOf("b","al4").rate<=0.05*rowOf("b","none").rate,ratio:rowOf("b","al4").rate/rowOf("b","none").rate};
+  const gFrac=rowOf("g","pb20").rate/rowOf("g","none").rate;
+  const vG={ok:gFrac>=0.10&&gFrac<=0.60,ratio:gFrac};
+  const fails=(vA.ok?0:1)+(vB.ok?0:1)+(vG.ok?0:1);
+  const score=Math.max(0,Math.min(100,Math.round(100-errG-12*fails)));
+  const mark=ok=>ok?T("ناجح ✓","PASS ✓"):T("غير ناجح ✗","FAIL ✗");
+  let html=labPlot12(bPts,{prefix:"abB",aria:T("رسم لوغاريتم المعدّل المصحح لبيتا مقابل سمك الألمنيوم من قراءاتك مع خط أفضل مطابقة","Graph of the logarithm of the corrected beta rate against aluminium thickness from your readings with the best fit line"),xTitle:T("سمك الألمنيوم x (مم)","Aluminium thickness x (mm)"),yTitle:T("لوغاريتم المعدّل المصحح ln R","Logarithm of corrected rate, ln R"),xMin:0,xMax:2.5,fit:bFit,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(1)});
+  html+=labPlot12(gPts,{prefix:"abG",aria:T("رسم لوغاريتم المعدّل المصحح لجاما مقابل سمك الرصاص من قراءاتك مع خط أفضل مطابقة","Graph of the logarithm of the corrected gamma rate against lead thickness from your readings with the best fit line"),xTitle:T("سمك الرصاص x (مم)","Lead thickness x (mm)"),yTitle:T("لوغاريتم المعدّل المصحح ln R","Logarithm of corrected rate, ln R"),xMin:0,xMax:22,fit:gFit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  html+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("سمك تنصيف بيتا في الألمنيوم من ميل خطك","Your beta half-value thickness in aluminium, from your slope")}</span><b dir="ltr">${hvtB.toFixed(2)} mm</b></div>
+     <div class="lab-xrow"><span>${T("سمك التنصيف المقبول لبيتا في الألمنيوم","Accepted beta half-value thickness in aluminium")}</span><b dir="ltr">${hvtBAcc.toFixed(2)} mm</b></div>
+     <div class="lab-xrow"><span>${T("نسبة الفرق في سمك تنصيف بيتا","Percentage difference of the beta half-value thickness")}</span><b dir="ltr">${errB.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط جاما في الرصاص (يساوي سالب معامل الامتصاص μ)","Slope of your gamma line in lead (equals minus the absorption coefficient μ)")}</span><b dir="ltr">${gFit.slope.toFixed(4)} /mm</b></div>
+     <div class="lab-xrow"><span>${T("سمك تنصيف جاما في الرصاص من ميلك: ln2 على μ","Your gamma half-value thickness in lead, from your slope: ln 2 over μ")}</span><b dir="ltr">${hvtG.toFixed(2)} mm</b></div>
+     <div class="lab-xrow"><span>${T("سمك التنصيف المقبول لجاما في رصاص هذه الجلسة","Accepted gamma half-value thickness in lead for this session")}</span><b dir="ltr">${b.HVT.toFixed(1)} mm</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ سمك تنصيف جاما","Percentage error of the gamma half-value thickness")}</span><b dir="ltr">${errG.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("الحكم ١: ألفا توقفه الورقة (معدّلك المصحح مع الورقة عند 5٪ أو أقل من معدّلك بلا ماصّ: نسبتك ","Verdict 1: paper stops alpha (your corrected rate with paper at 5% or less of your rate with no absorber: your ratio ")}${(vA.ratio*100).toFixed(1)}%)</span><b>${mark(vA.ok)}</b></div>
+     <div class="lab-xrow"><span>${T("الحكم ٢: بيتا يوقفه ألمنيوم بسمك مليمترات قليلة (معدّلك المصحح عند 4 مم عند 5٪ أو أقل من معدّلك بلا ماصّ: نسبتك ","Verdict 2: a few millimetres of aluminium stop beta (your corrected rate at 4 mm at 5% or less of your rate with no absorber: your ratio ")}${(vB.ratio*100).toFixed(1)}%)</span><b>${mark(vB.ok)}</b></div>
+     <div class="lab-xrow"><span>${T("الحكم ٣: جاما يضعفه الرصاص ولا يوقفه (معدّلك المصحح عند رصاص 20 مم بين 10٪ و60٪ من معدّلك بلا ماصّ: نسبتك ","Verdict 3: lead only reduces gamma, it does not stop it (your corrected rate at 20 mm of lead between 10% and 60% of your rate with no absorber: your ratio ")}${(vG.ratio*100).toFixed(1)}%)</span><b>${mark(vG.ok)}</b></div>
+   </div>
+   <button class="btn primary block" id="abFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pG.innerHTML=html;
+  const fb=pG.querySelector("#abFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "قست اختراق الإشعاعات الثلاثة بنفسك: بدأت بالخلفية والحاجز مغلق فجاء معدّلها "+AR(b.bg.rate.toFixed(1))+" عدّ/دقيقة من عدّك وزمنك وطُرح من كل صف، ثم عددت عند كل مصدر مع ماصّاته بالفترة نفسها 60 ثانية. فرسم لوغاريتم معدّلك المصحح لجاما مقابل سمك الرصاص استقام على خط ميله "+AR(gFit.slope.toFixed(4))+" لكل مليمتر، فجاء سمك تنصيفك "+AR(hvtG.toFixed(2))+" مم مقابل المقبول "+AR(b.HVT.toFixed(1))+" مم، بنسبة خطأ "+AR(errG.toFixed(1))+"٪، وجاء سمك تنصيف بيتا في الألمنيوم من خطك "+AR(hvtB.toFixed(2))+" مم. والأحكام الثلاثة على معدّلاتك أنت: ألفا مع الورقة "+(vA.ok?"توقف":"لم يتوقف كما يجب")+"، وبيتا عند ألمنيوم 4 مم "+(vB.ok?"توقف":"لم يتوقف كما يجب")+"، وجاما عند رصاص 20 مم بقي عند "+AR((vG.ratio*100).toFixed(1))+"٪ من قيمته بلا ماصّ فهو "+(vG.ok?"مُضعَف فقط لا موقوف":"خارج النطاق المتوقع")+". الدرس: الأكثر تأيينًا هو الأقصر مدى، فألفا توقفه ورقة وبيتا مليمترات من المعدن، أما جاما فلا مدى قاطعًا له ويُدار بالتنصيف المتكرر في الرصاص.",
+      "You measured the penetration of the three radiations yourself: you began with the background, shutter closed, and its rate came out as "+b.bg.rate.toFixed(1)+" counts per minute from your own count and time and was subtracted from every row, then you counted at each source with its absorbers over the same 60 second interval. Your graph of the logarithm of your corrected gamma rate against lead thickness straightened onto a line of slope "+gFit.slope.toFixed(4)+" per millimetre, giving your half-value thickness as "+hvtG.toFixed(2)+" mm against the accepted "+b.HVT.toFixed(1)+" mm, a percentage error of "+errG.toFixed(1)+"%, and your beta half-value thickness in aluminium from your line was "+hvtB.toFixed(2)+" mm. The three verdicts on your own rates: alpha with paper was "+(vA.ok?"stopped":"not stopped as it should be")+", beta at 4 mm of aluminium was "+(vB.ok?"stopped":"not stopped as it should be")+", and gamma at 20 mm of lead remained at "+(vG.ratio*100).toFixed(1)+"% of its unshielded value, so it was "+(vG.ok?"only reduced, not stopped":"outside the expected band")+". The lesson: the strongest ioniser has the shortest range, so paper stops alpha and millimetres of metal stop beta, while gamma has no definite range at all and is managed by repeated halving in lead.");
+    completeExp(session.exp,score,explain);
+  };
+}
+
+/* ============================================================
+   EXP 49: THE EARTH'S MAGNETIC FIELD
+   Two passive measurements, so this bench has no power
+   supply and no power switch. Stage 1: a dip circle whose
+   needle rests at the session dip angle on a printed degree
+   scale; the learner reads it at the circle's 1 degree
+   granularity and records their reading. Stage 2: a small
+   magnet of stated magnetic moment and moment of inertia,
+   suspended to oscillate in the horizontal plane; the
+   learner times 20 oscillations with the kit scaled
+   stopwatch in their own hands, and the period gives the
+   horizontal component Bh = 4 pi^2 I / (m T^2). The
+   extraction compares their Bh with the accepted session
+   value, and their total field B = Bh / cos(dip), built
+   from their own two measurements, with the accepted total.
+   ============================================================ */
+const LAB_EF={Bset:[40,42,44],DIPset:[41,42,43,44,45],M:0.90,I:4.2e-6,SCALE:4,NOSC:20};
+function efBhAcc(b){return b.Bacc*Math.cos(b.dip*Math.PI/180);}
+function efPeriod(b){return 2*Math.PI*Math.sqrt(LAB_EF.I/(LAB_EF.M*efBhAcc(b)*1e-6));}
+function efBhOf(T){return 4*Math.PI*Math.PI*LAB_EF.I/(LAB_EF.M*T*T)*1e6;}
+function efDipSVG(b){
+  const cx=180,cy=122,R=88;
+  let ticks="";
+  for(let p=0;p<360;p+=5){
+    const a=p*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+    const is10=p%10===0,r1=is10?R-11:R-6;
+    ticks+=`<line x1="${(cx+r1*c).toFixed(1)}" y1="${(cy+r1*s).toFixed(1)}" x2="${(cx+R*c).toFixed(1)}" y2="${(cy+R*s).toFixed(1)}" class="${is10?"ins-tick-l":"ins-tick"}"/>`;
+    if(is10){
+      const rd=90-Math.abs(90-(p%180));
+      ticks+=`<text class="ins-num-sm" x="${(cx+(R+13)*c).toFixed(1)}" y="${(cy+(R+13)*s+3).toFixed(1)}" text-anchor="middle">${rd}</text>`;
+    }
+  }
+  const da=b.dip*Math.PI/180;
+  const nx=cx+(R-16)*Math.cos(da),ny=cy+(R-16)*Math.sin(da);
+  const tx=cx-(R-22)*Math.cos(da),ty=cy-(R-22)*Math.sin(da);
+  return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("دائرة ميل: إبرة مغناطيسية حرة في مستوٍ رأسي تستقر مائلة تحت الأفق على تدريج درجات مطبوع حول قرص، صفره عند الأفقي و90 عند الرأسي","A dip circle: a magnetic needle free in a vertical plane resting tilted below the horizontal on a printed degree scale around a disc, zero at the horizontal and 90 at the vertical")}">
+   <rect class="b13-bench" x="0" y="238" width="360" height="6"/>
+   <rect class="ins-metal" x="150" y="212" width="60" height="10" rx="3"/>
+   <rect class="ins-metal" x="172" y="196" width="16" height="18"/>
+   <circle class="b13-body" cx="${cx}" cy="${cy}" r="${R+6}"/>
+   <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+   ${ticks}
+   <line x1="${cx-R}" y1="${cy}" x2="${cx+R}" y2="${cy}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="5 4" opacity="0.8"/>
+   <line x1="${cx}" y1="${cy-R}" x2="${cx}" y2="${cy+R}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="5 4" opacity="0.45"/>
+   <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
+   <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#dc2626" stroke-width="3.4" stroke-linecap="round"/>
+   <circle class="ins-hub" cx="${cx}" cy="${cy}" r="6"/>
+   <text x="${(nx+8).toFixed(1)}" y="${(ny+4).toFixed(1)}" style="fill:#dc2626;font-size:12px;font-weight:800">N</text>
+   <text class="ins-num-sm" x="${cx+R+2}" y="${cy-8}" text-anchor="end">${T("الأفقي","horizontal")}</text>
+   <text class="ins-num-sm" x="180" y="18" text-anchor="middle">${T("دائرة الميل: اقرأ موضع طرف الإبرة الشمالي على التدريج لأقرب درجة","Dip circle: read the position of the north tip of the needle on the scale to the nearest degree")}</text>
+   <text class="ins-lc" x="180" y="248" text-anchor="middle">LC = 1°</text>
+  </svg>`;
+}
+function efOscSVG(b){
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("منظر علوي لمغناطيس قضيبي صغير معلّق بخيط رفيع من حامل، يتذبذب في المستوى الأفقي حول خط الزوال المغناطيسي المرجعي المتقطع","A view from above of a small bar magnet suspended by a fine thread from a stand, oscillating in the horizontal plane about the dashed magnetic meridian reference line")}">
+   <rect class="b13-bench" x="0" y="196" width="360" height="6"/>
+   <rect class="b13-benchfront" x="0" y="202" width="360" height="14"/>
+   <rect class="b13-body" x="150" y="8" width="60" height="16" rx="4"/>
+   <rect class="b13-shade" x="150" y="8" width="60" height="6" rx="4"/>
+   ${b14Screw(160,16)}${b14Screw(200,16)}
+   <line x1="180" y1="24" x2="180" y2="96" stroke="var(--muted)" stroke-width="1.2"/>
+   <line x1="60" y1="122" x2="300" y2="122" stroke="var(--teal)" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.8"/>
+   <text class="ins-num-sm" x="304" y="118">${T("خط الزوال المغناطيسي","magnetic meridian")}</text>
+   <text class="ins-num-sm" x="180" y="46" text-anchor="middle">${T("منظر من الأعلى","view from above")}</text>
+   <g id="efMagG">
+     <rect x="118" y="109" width="62" height="26" rx="4" fill="#2563eb" stroke="var(--ink)" stroke-width="1.2"/>
+     <rect x="180" y="109" width="62" height="26" rx="4" fill="#dc2626" stroke="var(--ink)" stroke-width="1.2"/>
+     <text x="149" y="127" text-anchor="middle" style="fill:#fff;font-size:12px;font-weight:800">S</text>
+     <text x="211" y="127" text-anchor="middle" style="fill:#fff;font-size:12px;font-weight:800">N</text>
+   </g>
+   <circle class="ins-hub" cx="180" cy="122" r="4.5"/>
+   <text class="ins-num-sm" x="180" y="168" text-anchor="middle">${T("مغناطيس معلّق يتذبذب أفقيًا: عدّ 20 ذبذبة كاملة من عبور إلى العبور التالي في الاتجاه نفسه","A suspended magnet oscillating horizontally: count 20 full oscillations from one crossing to the next in the same direction")}</text>
+   <text class="ins-num-sm" x="180" y="186" text-anchor="middle" dir="ltr">m = 0.90 A·m² · I = 4.20 ×10⁻⁶ kg·m²</text>
+  </svg>`;
+}
+function buildEfBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_EF.SCALE);
+  if(b.t0==null)b.t0=performance.now();
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" style="margin:0 0 8px">${T("قياسان سلبيان بلا أي مصدر طاقة. المرحلة الأولى: دائرة ميل إبرتها مستقرة عند زاوية ميل هذه الجلسة، وتدريجها المطبوع أصغر قسم فيه درجة واحدة. المرحلة الثانية: مغناطيس صغير معلّق يتذبذب أفقيًا، عزمُه المغناطيسي المعلن ","Two passive measurements with no power supply at all. Stage one: a dip circle whose needle rests at the dip angle of this session, its printed scale having a least count of one degree. Stage two: a small suspended magnet oscillating horizontally, its stated magnetic moment ")}<b dir="ltr">m = 0.90 A·m²</b>${T(" وعزم قصوره المعلن "," and its stated moment of inertia ")}<b dir="ltr">I = 4.20 ×10⁻⁶ kg·m²</b>${T(". ومقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي 4 ثوانٍ من زمن التجربة، وساعة الإيقاف تعرض زمن التجربة نفسه. القيم المقبولة للمجال مخفية حتى الاستخراج.",". The time scale is compressed and declared: one real second equals 4 experiment seconds, and the stopwatch displays experiment time itself. The accepted field values stay hidden until the extraction.")}</p>
+   <div class="lab-matrow" style="align-items:center">
+     <button type="button" class="lab-chip" id="efStage1"></button>
+     <button type="button" class="lab-chip" id="efStage2"></button>
+   </div>
+   <div id="efSec1">
+     <div class="lab-scene" id="efDipScene" dir="ltr"></div>
+     <div class="lab-fields">
+       <div class="lab-field"><label class="fldlbl" for="efInDip">${T("قراءتك لزاوية الميل من تدريج الدائرة (درجة)","Your dip angle reading from the circle scale (degrees)")}</label>
+       <input class="lab-read-input" id="efInDip" type="text" inputmode="decimal" dir="ltr" autocomplete="off"></div>
+     </div>
+     <button class="btn amber block" id="efRecDip" style="margin-top:10px;min-height:52px">${T("تسجيل زاوية الميل","Record the dip angle")}</button>
+   </div>
+   <div id="efSec2">
+     <div class="lab-scene" id="efOscScene" dir="ltr"></div>
+     <div class="lab-duo" style="margin-top:10px">
+       <div id="efSw"></div>
+       <div class="lab-extract" style="align-self:start">
+         <div class="lab-xrow"><span>${T("العزم المغناطيسي المعلن m","Stated magnetic moment m")}</span><b dir="ltr">0.90 A·m²</b></div>
+         <div class="lab-xrow"><span>${T("عزم القصور المعلن I","Stated moment of inertia I")}</span><b dir="ltr">4.20 ×10⁻⁶ kg·m²</b></div>
+         <div class="lab-xrow"><span>${T("عدد الذبذبات المطلوب توقيته","Oscillations to time")}</span><b dir="ltr">20</b></div>
+       </div>
+     </div>
+     <button class="btn amber block" id="efRecT" style="margin-top:10px;min-height:52px">${T("تسجيل زمن العشرين ذبذبة","Record the time of the 20 oscillations")}</button>
+   </div>
+   <p class="small lab-hint" id="efHint"></p>
+   ${b15TabsHTML("ef")}
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#efHint");
+  if(session.sw)q("#efSw").appendChild(session.sw.el);
+  const paint=()=>{
+    const s1=q("#efStage1"),s2=q("#efStage2");
+    if(s1){s1.textContent=T("المرحلة ١: زاوية الميل","Stage 1: the dip angle")+(b.dipRead!=null?T("، سُجّلت "," , recorded ")+AR(b.dipRead)+"°":"");s1.classList.toggle("on",b.stage===1);s1.classList.toggle("done",b.dipRead!=null);}
+    if(s2){s2.textContent=T("المرحلة ٢: ذبذبة المغناطيس","Stage 2: the magnet oscillation")+(session.rows.length?T("، محاولات مسجلة: "," , attempts recorded: ")+AR(session.rows.length):"");s2.classList.toggle("on",b.stage===2);s2.classList.toggle("done",session.rows.length>0);}
+    const sec1=q("#efSec1"),sec2=q("#efSec2");
+    if(sec1)sec1.style.display=b.stage===1?"":"none";
+    if(sec2)sec2.style.display=b.stage===2?"":"none";
+    const ds=q("#efDipScene");if(ds&&b.stage===1)ds.innerHTML=efDipSVG(b);
+    const os=q("#efOscScene");if(os&&b.stage===2&&!os.innerHTML)os.innerHTML=efOscSVG(b);
+  };
+  paint();paintEfData(session);b15WireTabs(stage,"ef",b);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#efStage1").onclick=()=>{if(b.stage!==1){b.stage=1;paint();}};
+  q("#efStage2").onclick=()=>{if(b.stage!==2){b.stage=2;paint();}};
+  q("#efRecDip").onclick=()=>{
+    const v=parseReading(q("#efInDip").value);
+    if(isNaN(v)||!(v>0)||v>90){hint.textContent=T("اقرأ موضع طرف الإبرة الشمالي على تدريج الدائرة لأقرب درجة واكتب قراءتك في خانتها أولًا.","Read the position of the north tip of the needle on the circle scale to the nearest degree and type your reading in its box first.");return;}
+    b.dipRead=Math.round(v);
+    paint();paintEfData(session);
+    hint.textContent=T("سُجّلت زاوية الميل في الجدول. انتقل إلى المرحلة الثانية من شريحة المرحلة بالأعلى.","Dip angle recorded in the table. Move to stage two from the stage chip above.");
+  };
+  q("#efRecT").onclick=()=>{
+    if(!session.sw)return;
+    if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا لحظة إتمام الذبذبة العشرين، ثم سجّل.","Stop the stopwatch first at the instant the twentieth oscillation completes, then record.");return;}
+    const t=session.sw.value();
+    if(!(t>=20)){hint.textContent=T("الزمن قصير جدًا على عشرين ذبذبة: شغّل الساعة عند عبور للمغناطيس وعدّ عشرين ذبذبة كاملة قبل أن توقفها.","The time is far too short for twenty oscillations: start the watch at a crossing of the magnet and count twenty full oscillations before stopping it.");return;}
+    const tr=+t.toFixed(1),Tm=tr/LAB_EF.NOSC;
+    session.rows.push({t:tr,T:Tm,Bh:efBhOf(Tm)});
+    session.sw.reset();
+    paint();paintEfData(session);
+    hint.textContent=T("سُجّلت المحاولة في الجدول. كرر التوقيت مرة أو مرتين إن أردت، فالاستخراج يأخذ متوسط زمنك الدوري.","Attempt recorded in the table. Repeat the timing once or twice if you wish; the extraction takes the mean of your periods.");
+  };
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(session.sw)session.sw.update();
+    if(b.stage===2){
+      const g=stage.querySelector("#efMagG");
+      if(g){
+        const tExp=(performance.now()-b.t0)*LAB_EF.SCALE/1000;
+        const phi=28*Math.cos(2*Math.PI*tExp/efPeriod(b));
+        g.setAttribute("transform",`rotate(${phi.toFixed(2)} 180 122)`);
+      }
+    }
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintEfData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#efPaneT"),pG=stage.querySelector("#efPaneG");
+  if(!pT||!pG)return;
+  const b=session.bench,rows=session.rows;
+  if(b.dipRead==null&&!rows.length){
+    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا قياسات بعد: اقرأ زاوية الميل في المرحلة الأولى، ثم وقّت عشرين ذبذبة في المرحلة الثانية.","No measurements yet: read the dip angle in stage one, then time twenty oscillations in stage two.")}</p>`;
+  }else{
+    let body="";
+    if(b.dipRead!=null)body+=`<tr><td>${T("زاوية الميل δ","Dip angle δ")}</td><td dir="ltr">${b.dipRead}°</td><td dir="ltr">-</td><td dir="ltr">-</td></tr>`;
+    body+=rows.map((r,i)=>`<tr><td>${T("زمن 20 ذبذبة، محاولة ","Time of 20 oscillations, attempt ")}${i+1}</td><td dir="ltr">${r.t.toFixed(1)} s</td><td dir="ltr">${r.T.toFixed(3)}</td><td dir="ltr">${r.Bh.toFixed(2)}</td></tr>`).join("");
+    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("القياس","Measurement")}</th><th>${T("قيمتك","Your value")}</th><th>${T("الزمن الدوري T (ث)","Period T (s)")}</th><th>${T("مركّبتك الأفقية Bh (µT)","Your horizontal component Bh (µT)")}</th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  if(b.dipRead==null||!rows.length){
+    const miss=[];
+    if(b.dipRead==null)miss.push(T("زاوية ميل مسجلة من المرحلة الأولى","a recorded dip angle from stage one"));
+    if(!rows.length)miss.push(T("توقيت واحد على الأقل لعشرين ذبذبة من المرحلة الثانية","at least one timing of twenty oscillations from stage two"));
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين يكتمل القياسان. الناقص الآن: ","The extraction unlocks when both measurements are complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    return;
+  }
+  const Tmean=rows.reduce((s,r)=>s+r.T,0)/rows.length;
+  const Bh=efBhOf(Tmean),BhAcc=efBhAcc(b);
+  const errBh=Math.abs(Bh-BhAcc)/BhAcc*100;
+  const Btot=Bh/Math.cos(b.dipRead*Math.PI/180);
+  const errB=Math.abs(Btot-b.Bacc)/b.Bacc*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-(errBh+errB)/2)));
+  let html="";
+  if(rows.length>=2){
+    html+=labPlot12(rows.map((r,i)=>({x:i+1,y:r.Bh})),{prefix:"efG",aria:T("رسم مركّبتك الأفقية من كل محاولة توقيت مقابل القيمة المقبولة","Graph of your horizontal component from each timing attempt against the accepted value"),xTitle:T("المحاولة","Attempt"),yTitle:"Bh (µT)",hline:BhAcc,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  }
+  html+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("زاوية ميلك المقروءة","Your read dip angle")}</span><b dir="ltr">${b.dipRead}°</b></div>
+     <div class="lab-xrow"><span>${T("زاوية الميل المقبولة لهذه الجلسة","Accepted dip angle of this session")}</span><b dir="ltr">${b.dip}°</b></div>
+     <div class="lab-xrow"><span>${T("متوسط زمنك الدوري من محاولاتك","Mean period from your attempts")}</span><b dir="ltr">${Tmean.toFixed(3)} s</b></div>
+     <div class="lab-xrow"><span>${T("مركّبتك الأفقية Bh من زمنك الدوري","Your horizontal component Bh from your period")}</span><b dir="ltr">${Bh.toFixed(2)} µT</b></div>
+     <div class="lab-xrow"><span>${T("المركّبة الأفقية المقبولة","Accepted horizontal component")}</span><b dir="ltr">${BhAcc.toFixed(2)} µT</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ المركّبة الأفقية","Percentage error of the horizontal component")}</span><b dir="ltr">${errBh.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("مجالك الكلي B من قياسيك معًا: Bh على جيب تمام زاوية ميلك","Your total field B from your two measurements together: Bh over cos of your dip angle")}</span><b dir="ltr">${Btot.toFixed(2)} µT</b></div>
+     <div class="lab-xrow"><span>${T("المجال الكلي المقبول","Accepted total field")}</span><b dir="ltr">${b.Bacc.toFixed(1)} µT</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ المجال الكلي","Percentage error of the total field")}</span><b dir="ltr">${errB.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="efFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pG.innerHTML=html;
+  const fb=pG.querySelector("#efFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "قست مجال الأرض الأرضي بقياسين من يديك: قرأت زاوية الميل على دائرة الميل فجاءت "+AR(b.dipRead)+" درجة مقابل المقبولة "+AR(b.dip)+" درجة لهذه الجلسة، ثم وقّتّ عشرين ذبذبة كاملة للمغناطيس المعلّق بساعة الإيقاف في "+AR(rows.length)+" محاولة فجاء متوسط زمنك الدوري "+AR(Tmean.toFixed(3))+" ثانية. ومن العلاقة Bh تساوي 4π²I على mT² بالثابتين المعلنين جاءت مركّبتك الأفقية "+AR(Bh.toFixed(2))+" ميكروتسلا مقابل المقبولة "+AR(BhAcc.toFixed(2))+"، بنسبة خطأ "+AR(errBh.toFixed(1))+"٪. وقسمتها على جيب تمام زاوية ميلك أعطت مجالك الكلي "+AR(Btot.toFixed(2))+" ميكروتسلا مقابل المقبول "+AR(b.Bacc.toFixed(1))+"، بنسبة خطأ "+AR(errB.toFixed(1))+"٪. الدرس: البوصلة العادية ترى المركّبة الأفقية وحدها، والمجال الحقيقي مائل تحتها، ولا يكشفه كاملًا إلا قياس الميل وقياس الذبذبة معًا.",
+      "You measured the Earth's field with two measurements from your own hands: you read the dip angle on the dip circle as "+b.dipRead+" degrees against the accepted "+b.dip+" degrees of this session, then you timed twenty full oscillations of the suspended magnet with the stopwatch in "+rows.length+" attempts, giving a mean period of "+Tmean.toFixed(3)+" seconds. From Bh equals 4 pi squared I over m T squared, with the two stated constants, your horizontal component came out as "+Bh.toFixed(2)+" microtesla against the accepted "+BhAcc.toFixed(2)+", a percentage error of "+errBh.toFixed(1)+"%. Dividing it by the cosine of your dip angle gave your total field, "+Btot.toFixed(2)+" microtesla against the accepted "+b.Bacc.toFixed(1)+", a percentage error of "+errB.toFixed(1)+"%. The lesson: an ordinary compass sees the horizontal component alone, while the true field tilts beneath it, and only the dip measurement and the oscillation measurement together reveal it whole.");
+    completeExp(session.exp,score,explain);
+  };
+}
+
+/* ============================================================
+   EXP 51: X-RAY DIFFRACTION (XRD)
+   A powder diffractometer in the spectrometer reading
+   pattern of batch 14: a degree scale with a vernier style
+   readout window at 0.1 degree, as in Exp 37. The X-ray
+   wavelength is stated on the bench (copper K alpha,
+   0.154 nm). The sample is a cubic powder of hidden lattice
+   constant; the learner turns the detector arm to centre
+   each of the four stated FCC rings, (111), (200), (220)
+   and (311), on the crosshair of the detector view and
+   records its 2-theta. The bench computes each spacing d
+   from Bragg's law and each per-ring lattice constant; the
+   extraction compares their mean a with the accepted value
+   and reports the consistency spread of the per-ring values.
+   ============================================================ */
+const LAB_XRD={LAM:0.154,Aset:[0.360,0.405,0.450,0.495,0.540],
+  RINGS:[{key:"111",hkl:"(111)",N:3},{key:"200",hkl:"(200)",N:4},{key:"220",hkl:"(220)",N:8},{key:"311",hkl:"(311)",N:11}]};
+function xrRing(b,key){return LAB_XRD.RINGS.find(r=>r.key===key);}
+function xrTwoTheta(b,N){
+  const d=b.a/Math.sqrt(N);
+  return 2*Math.asin(LAB_XRD.LAM/(2*d))*180/Math.PI;
+}
+function xrSceneSVG(b){
+  const C={x:140,y:92},rad=d=>d*Math.PI/180,th=b.ang;
+  const ring=xrRing(b,b.ring),trueT=xrTwoTheta(b,ring.N);
+  let scale="";
+  for(let a=0;a<=100;a+=2){
+    const c=Math.cos(rad(a)),s=Math.sin(rad(a));
+    const r1=a%10===0?58:61.5,r2=68;
+    scale+=`<line x1="${(C.x+r1*c).toFixed(1)}" y1="${(C.y-r1*s).toFixed(1)}" x2="${(C.x+r2*c).toFixed(1)}" y2="${(C.y-r2*s).toFixed(1)}" class="${a%10===0?"ins-tick-l":"ins-tick"}"/>`;
+    if(a%10===0)scale+=`<text class="ins-num-sm" x="${(C.x+79*c).toFixed(1)}" y="${(C.y-79*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
+  }
+  const ex=C.x+104*Math.cos(rad(th)),ey=C.y-104*Math.sin(rad(th));
+  let field="";
+  if(b.power){
+    const off=trueT-th;
+    if(Math.abs(off)<=4.3){
+      const x=180+off*36,cen=Math.abs(off)<=0.05;
+      if(cen)field+=`<rect x="${(x-6).toFixed(1)}" y="212" width="12" height="52" fill="#fbbf24" opacity="0.22"/>`;
+      field+=`<polygon points="${(x-7).toFixed(1)},264 ${x.toFixed(1)},${cen?216:224} ${(x+7).toFixed(1)},264" fill="#fbbf24" opacity="${cen?1:0.8}"/>`;
+      field+=`<text x="${x.toFixed(1)}" y="208" text-anchor="middle" style="font-size:8.5px;font-weight:700" fill="#fbbf24">${ring.hkl}</text>`;
+    }
+  }
+  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("مقياس حيود أشعة سينية من الأعلى: أنبوبة أشعة سينية يسارًا وعينة مسحوق عند المركز وذراع كاشف تدور على تدريج درجات، وأسفله منظر الكاشف بقمة الحلقة المستهدفة وشعيرة تصويب","An X-ray diffractometer from above: an X-ray tube on the left, a powder sample at the centre and a detector arm turning over a degree scale, and below it the detector view with the target ring peak and a crosshair")}">
+   <rect x="230" y="8" width="124" height="42" rx="6" fill="#0b1a21"/>
+   <text x="292" y="24" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">DETECTOR</text>
+   <text x="292" y="42" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?("2θ = "+th.toFixed(1)+"°"):"OFF"}</text>
+   <rect class="b13-body" x="8" y="84" width="86" height="16" rx="4"/>
+   <rect class="b13-shade" x="8" y="84" width="86" height="6" rx="4"/>
+   ${b14Screw(18,92)}${b14Screw(84,92)}
+   <circle cx="100" cy="92" r="3.2" fill="#fde68a" stroke="var(--ink)" stroke-width="1" opacity="${b.power?1:0.25}"/>
+   <text class="ins-num-sm" x="51" y="74" text-anchor="middle">${T("أنبوبة الأشعة السينية","X-ray tube")}</text>
+   <line x1="103" y1="92" x2="${C.x}" y2="92" stroke="#fde68a" stroke-width="2.2" opacity="${b.power?0.55:0.12}"/>
+   <line x1="${C.x}" y1="92" x2="330" y2="92" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.7"/>
+   <circle class="b13-body" cx="${C.x}" cy="${C.y}" r="44"/>
+   ${scale}
+   <line x1="${C.x}" y1="92" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#fbbf24" stroke-width="3" opacity="0.5"/>
+   <g transform="translate(${C.x} ${C.y}) rotate(${(-th).toFixed(1)})">
+     <rect class="b13-body" x="24" y="-7" width="68" height="14" rx="4"/>
+     <rect class="b13-shade" x="24" y="-7" width="68" height="5" rx="4"/>
+     ${b14Screw(34,0)}${b14Screw(82,0)}
+     <rect class="ins-metal" x="92" y="-4" width="11" height="8"/>
+     <polygon points="58,-3.5 67,0 58,3.5" fill="var(--amber)"/>
+   </g>
+   <circle cx="${C.x}" cy="${C.y}" r="7" fill="#e7e5e4" stroke="var(--ink)" stroke-width="1.2"/>
+   <circle cx="${C.x-2}" cy="${C.y-2}" r="1.4" fill="var(--muted)"/>
+   <circle cx="${C.x+3}" cy="${C.y+1}" r="1.1" fill="var(--muted)"/>
+   <circle cx="${C.x}" cy="${C.y+4}" r="1.2" fill="var(--muted)"/>
+   <circle class="ins-hub" cx="${C.x}" cy="${C.y}" r="3"/>
+   <rect class="ins-metal" x="134" y="136" width="12" height="24"/>
+   <rect class="b13-body" x="100" y="160" width="80" height="9" rx="3"/>
+   <rect class="b13-bench" x="0" y="169" width="360" height="7"/>
+   <text class="ins-num-sm" x="180" y="150">${T("عينة مسحوق مكعبة","cubic powder sample")}</text>
+   <text class="ins-num-sm" x="238" y="150">${T("تدريج الدرجات (2θ)","degree scale (2θ)")}</text>
+   <text class="ins-num-sm" x="24" y="190">${T("منظر الكاشف: قمّة الحلقة ","Detector view: the peak of ring ")}${ring.hkl}</text>
+   <rect x="24" y="196" width="312" height="76" fill="#0b1a21"/>
+   <rect x="24" y="196" width="312" height="76" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   ${field}
+   <line x1="180" y1="196" x2="180" y2="272" stroke="var(--amber)" stroke-width="1.6"/>
+   <line x1="24" y1="264" x2="336" y2="264" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/>
+   <text class="ins-lc" x="180" y="290" text-anchor="middle">${T("نافذة القراءة: زاوية الكاشف 2θ لأقرب 0.1° بأسلوب الفيرنير","Readout window: the detector angle 2θ to the nearest 0.1°, vernier style")}</text>
+  </svg>`;
+}
+function buildXrBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" style="margin:0 0 8px">${T("مقياس حيود لمسحوق بلوري مكعب ثابت شبيكته مخفي حتى الاستخراج. الطول الموجي المعلن للأشعة السينية: ","A diffractometer for a cubic crystal powder whose lattice constant stays hidden until the extraction. The stated X-ray wavelength: ")}<b dir="ltr">λ = 0.154 nm</b>${T(" (خط النحاس Kα). أربع حلقات معلنة المؤشرات: (111) و(200) و(220) و(311). أدِر ذراع الكاشف حتى تجلس قمة الحلقة المستهدفة تمامًا على شعيرة التصويب في منظر الكاشف، واقرأ زاويتها 2θ في نافذة القراءة، وتحسب المنصة تباعدها d من قانون براج وثابت الشبيكة من كل حلقة على حدة."," (the copper K alpha line). Four rings of stated indices: (111), (200), (220) and (311). Turn the detector arm until the peak of the target ring sits exactly on the crosshair of the detector view, read its angle 2θ in the readout window, and the bench computes its spacing d from Bragg's law and the lattice constant from each ring separately.")}</p>
+   <div class="lab-matrow" style="align-items:center">
+     <span id="xrPwr"></span>
+     ${LAB_XRD.RINGS.map(r=>`<button type="button" class="lab-chip" data-ring="${r.key}">${T("الحلقة ","Ring ")}${r.hkl}</button>`).join("")}
+   </div>
+   <div class="lab-scene" id="xrScene" dir="ltr"></div>
+   <label class="fldlbl" for="xrCtl" style="margin-top:10px">${T("زاوية الكاشف 2θ (أدِر الذراع حتى تجلس قمة الحلقة الهدف تمامًا على شعيرة التصويب، ثم اقرأ الزاوية في نافذة القراءة)","Detector angle 2θ (turn the arm until the peak of the target ring sits exactly on the crosshair, then read the angle in the readout window)")}</label>
+   <input type="range" id="xrCtl" min="20" max="95" step="0.1" value="${b.ang}">
+   <button class="btn amber block" id="xrRec" style="margin-top:10px;min-height:52px">${T("تسجيل زاوية هذه الحلقة","Record the angle of this ring")}</button>
+   <p class="small lab-hint" id="xrHint"></p>
+   ${b15TabsHTML("xr")}
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#xrHint");
+  const paint=()=>{
+    const sc=q("#xrScene");if(sc)sc.innerHTML=xrSceneSVG(b);
+    const pw=q("#xrPwr");if(pw)pw.innerHTML=b15PwrHTML("xrPwrBtn",b.power);
+    const pb=q("#xrPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
+    stage.querySelectorAll("[data-ring]").forEach(ch=>{
+      const k=ch.dataset.ring;
+      ch.classList.toggle("on",b.ring===k);
+      ch.classList.toggle("done",b.rec[k]!=null);
+      if(b.rec[k]!=null&&b.ring!==k)ch.textContent=T("الحلقة ","Ring ")+xrRing(b,k).hkl+T("، سُجّلت "," , recorded ")+b.rec[k].toFixed(1)+"°";
+      else if(b.rec[k]!=null)ch.textContent=T("الحلقة ","Ring ")+xrRing(b,k).hkl+T("، سُجّلت "," , recorded ")+b.rec[k].toFixed(1)+"°";
+      else ch.textContent=T("الحلقة ","Ring ")+xrRing(b,k).hkl;
+    });
+  };
+  paint();paintXrData(session);b15WireTabs(stage,"xr",b);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  stage.querySelectorAll("[data-ring]").forEach(ch=>{ch.onclick=()=>{b.ring=ch.dataset.ring;paint();};});
+  q("#xrCtl").addEventListener("input",e=>{b.ang=+e.target.value;const sc=q("#xrScene");if(sc)sc.innerHTML=xrSceneSVG(b);});
+  q("#xrRec").onclick=()=>{
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا أشعة ولا قمم ولا تسجيل.","The power is off: switch it on first; with no power there is no beam, no peaks and no recording.");return;}
+    b.rec[b.ring]=b.ang;
+    paint();paintXrData(session);
+    hint.textContent=T("سُجّلت زاوية الحلقة في الجدول وحُسب تباعدها وثابت الشبيكة منها. اختر الحلقة التالية وحاذِ قمتها على الشعيرة وسجّلها.","Ring angle recorded in the table, and its spacing and lattice constant computed from it. Choose the next ring, align its peak on the crosshair, and record it.");
+  };
+}
+function paintXrData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#xrPaneT"),pG=stage.querySelector("#xrPaneG");
+  if(!pT||!pG)return;
+  const b=session.bench,rec=b.rec;
+  const dOf=r=>{const th=rec[r.key]/2*Math.PI/180;return LAB_XRD.LAM/(2*Math.sin(th));};
+  const aOf=r=>dOf(r)*Math.sqrt(r.N);
+  const done=LAB_XRD.RINGS.filter(r=>rec[r.key]!=null);
+  if(!done.length){
+    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا حلقات بعد: اختر حلقة، وحاذِ قمتها على شعيرة التصويب في منظر الكاشف، وسجّل زاويتها من نافذة القراءة.","No rings yet: choose a ring, align its peak on the crosshair of the detector view, and record its angle from the readout window.")}</p>`;
+  }else{
+    const body=done.map(r=>`<tr><td dir="ltr">${r.hkl}</td><td dir="ltr">${r.N}</td><td dir="ltr">${rec[r.key].toFixed(1)}°</td><td dir="ltr">${(rec[r.key]/2).toFixed(2)}°</td><td dir="ltr">${dOf(r).toFixed(4)}</td><td dir="ltr">${aOf(r).toFixed(4)}</td></tr>`).join("");
+    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("مؤشرات الحلقة (hkl)","Ring indices (hkl)")}</th><th>${T("h²+k²+l²","h²+k²+l²")}</th><th>${T("زاويتك 2θ (درجة)","Your 2θ (deg)")}</th><th>${T("زاويتك θ (درجة)","Your θ (deg)")}</th><th>${T("تباعدك d (nm)","Your spacing d (nm)")}</th><th>${T("ثابت شبيكتك من هذه الحلقة a (nm)","Your lattice constant from this ring a (nm)")}</th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  if(done.length<LAB_XRD.RINGS.length){
+    const miss=LAB_XRD.RINGS.filter(r=>rec[r.key]==null).map(r=>r.hkl);
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تسجّل الحلقات الأربع كلها. الناقص الآن: ","The graph and extraction unlock when all four rings are recorded. Still missing: ")}${miss.join(" · ")}.</p>`;
+    return;
+  }
+  const ais=LAB_XRD.RINGS.map(aOf);
+  const mean=ais.reduce((s,v)=>s+v,0)/ais.length;
+  const spread=(Math.max.apply(null,ais)-Math.min.apply(null,ais))/mean*100;
+  const errA=Math.abs(mean-b.a)/b.a*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-errA-spread/2)));
+  const pts=LAB_XRD.RINGS.map(r=>{const th=rec[r.key]/2*Math.PI/180;return {x:r.N,y:Math.pow(Math.sin(th),2)};});
+  const fit=labFit(pts,"x","y");
+  let html=labPlot12(pts,{prefix:"xrG",aria:T("رسم مربع جيب زاويتك مقابل h²+k²+l² من قراءاتك مع خط أفضل مطابقة","Graph of the square of the sine of your angle against h squared plus k squared plus l squared from your readings with the best fit line"),xTitle:"h² + k² + l²",yTitle:"sin² θ",xMin:0,xMax:12,yMin:0,fit:fit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(2)});
+  html+=`<div class="lab-extract">
+     ${LAB_XRD.RINGS.map((r,i)=>`<div class="lab-xrow"><span>${T("ثابت شبيكتك من الحلقة ","Your lattice constant from ring ")}${r.hkl}</span><b dir="ltr">${ais[i].toFixed(4)} nm</b></div>`).join("")}
+     <div class="lab-xrow"><span>${T("متوسط ثابت شبيكتك على الحلقات الأربع","Mean of your lattice constant over the four rings")}</span><b dir="ltr">${mean.toFixed(4)} nm</b></div>
+     <div class="lab-xrow"><span>${T("ثابت الشبيكة المقبول لهذه العينة","Accepted lattice constant of this sample")}</span><b dir="ltr">${b.a.toFixed(3)} nm</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ متوسطك","Percentage error of your mean")}</span><b dir="ltr">${errA.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("اتساق قيمك: مدى الحلقات الأربع (الأكبر ناقص الأصغر) على المتوسط","Consistency of your values: the spread of the four rings (largest minus smallest) over the mean")}</span><b dir="ltr">${spread.toFixed(2)}%</b></div>
+   </div>
+   <button class="btn primary block" id="xrFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pG.innerHTML=html;
+  const fb=pG.querySelector("#xrFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const det=LAB_XRD.RINGS.map((r,i)=>r.hkl+" "+T("عند ","at ")+rec[r.key].toFixed(1)+"°"+T(" أعطت "," giving ")+"a = "+ais[i].toFixed(4)+" nm").join(T("، و"," , "));
+    const explain=T(
+      "قست حيود الأشعة السينية لمسحوق مكعب بنفسك: أدرت ذراع الكاشف حتى جلست قمة كل حلقة من الحلقات الأربع المعلنة المؤشرات على شعيرة تصويب منظر الكاشف وقرأت زاويتها 2θ في نافذة القراءة لأقرب 0.1 درجة عند الطول الموجي المعلن 0.154 nm، فحسب قانون براج تباعد كل حلقة وثابت الشبيكة منها: "+det+". فجاء متوسط ثابت شبيكتك "+AR(mean.toFixed(4))+" nm مقابل المقبول "+AR(b.a.toFixed(3))+" nm، بنسبة خطأ "+AR(errA.toFixed(1))+"٪، وبمدى اتساق بين قيم حلقاتك "+AR(spread.toFixed(2))+"٪ فقط. الدرس: البلورة نفسها هي المحزز، وكل حلقة مستوى بلوري يلمع وحده عند زاوية براج الخاصة به، وتطابق ثابت الشبيكة من حلقات مختلفة هو توقيع البنية المكعبة الصحيحة.",
+      "You measured the X-ray diffraction of a cubic powder yourself: you turned the detector arm until the peak of each of the four rings of stated indices sat on the crosshair of the detector view and read its angle 2θ in the readout window to the nearest 0.1 degree at the stated wavelength of 0.154 nm, and Bragg's law gave each ring spacing and the lattice constant from it: "+det+". Your mean lattice constant came out as "+mean.toFixed(4)+" nm against the accepted "+b.a.toFixed(3)+" nm, a percentage error of "+errA.toFixed(1)+"%, with a consistency spread between your ring values of only "+spread.toFixed(2)+"%. The lesson: the crystal itself is the grating, each ring is one family of crystal planes flashing alone at its own Bragg angle, and the agreement of the lattice constant from different rings is the signature of the correct cubic structure.");
+    completeExp(session.exp,score,explain);
+  };
+}
+
+/* ---------- Batch 18 descriptors ---------- */
+Object.assign(LAB_DEFS,{
+  /* Experiment 44: ALPHA, BETA, GAMMA AND PENETRATION. The
+     Geiger counter pattern of Exp 41 on a fixed geometry:
+     background first with the shutter closed, then counts
+     for three stated sources against a stated absorber set.
+     The graphs of ln corrected rate against thickness for
+     beta in aluminium and gamma in lead give the half-value
+     thicknesses, and the extraction checks the three
+     penetration verdicts against the learner's own rates
+     with stated thresholds. */
+  44:{
+    n:44,kind:"bench",
+    formula:"I = I_0\\,e^{-\\mu x}, \\qquad x_{1/2} = \\frac{\\ln 2}{\\mu}",
+    init(session){
+      session.bench={B:LAB_ABS.Bset[ri(0,LAB_ABS.Bset.length-1)],R:{a:LAB_ABS.Aset[ri(0,LAB_ABS.Aset.length-1)],b:LAB_ABS.Btset[ri(0,LAB_ABS.Btset.length-1)],g:LAB_ABS.Gset[ri(0,LAB_ABS.Gset.length-1)]},HVT:LAB_ABS.HVTset[ri(0,LAB_ABS.HVTset.length-1)],power:false,stage:1,src:"a",abs:"none",bg:null,tab:"t"};
+    },
+    instructions:{
+      ar:{
+        aim:"قياس كيف تخترق إشعاعات ألفا وبيتا وجاما ماصّات معلنة، واستخراج سمك تنصيف جاما في الرصاص من معدّلاتك المصححة.",
+        idea:"الإشعاعات الثلاثة شخصيات مختلفة: ألفا ثقيل ومشحون فيفرّغ طاقته بالتأيين الكثيف على مسافة قصيرة فتوقفه ورقة، وبيتا أخف وأسرع فيمتد مداه مليمترات في المعدن، وجاما فوتونات بلا مدى قاطع: كل سمك إضافي من الرصاص يضرب شدته في العامل نفسه، فتهبط أسيًا ولا تقف أبدًا عند سمك محدد. وسمك التنصيف هو السمك الذي يخفض المعدّل إلى نصفه بالضبط، وهو ثابت لكل مادة وطاقة. وكما في كل عدّ إشعاعي، الخلفية جزء من كل عدد، فتُقاس أولًا بالحاجز مغلقًا وتُطرح من كل صف بشفافية.",
+        steps:[
+          "شغّل طاقة المنصة وابقَ في المرحلة الأولى: الحاجز الرصاصي مغلق على المصدر، فالعدّاد يعدّ إشعاع الخلفية وحده.",
+          "شغّل ساعة الإيقاف بزرها واترك العدّاد يجمع طوال فترة العدّ المعلنة كاملة، 60 ثانية من زمن التجربة، ثم أوقفها قرب 60.0 قدر استطاعتك: زمنك أنت هو ما يُسجَّل ويُحسب به المعدّل.",
+          "اضغط زر تسجيل عدّ الخلفية: تحفظ المنصة معدّل خلفيتك لتطرحه من كل صف لاحق، ثم افتح المرحلة الثانية من شريحة المرحلة.",
+          "اختر مصدر ألفا و«بدون ماصّ» وعُدّ بالفترة نفسها بالضبط وسجّل، ثم اختر الورقة وعُدّ وسجّل: هذان الصفان هما حكم الورقة على ألفا.",
+          "اختر مصدر بيتا وعُدّ وسجّل عند: بدون ماصّ، ثم ألمنيوم 0.5 و1 و2 و4 مم بالترتيب.",
+          "اختر مصدر جاما وعُدّ وسجّل عند: بدون ماصّ، ثم رصاص 5 و10 و20 مم (وتستطيع إضافة رصاص 2 مم أو ماصّات أخرى للمقارنة، فالجدول يقبلها كلها).",
+          "افتح تبويب الرسم والاستخراج: اقرأ سمك تنصيف جاما من ميل خطك مقابل المقبول، وسمك تنصيف بيتا، والأحكام الثلاثة على معدّلاتك أنت، ثم اضغط زر إنهاء التجربة."
+        ],
+        extract:"تحسب المنصة معدّل كل صف من عددك وزمنك وتطرح منه معدّل خلفيتك المقاس، ثم ترسم لوغاريتم المعدّل المصحح مقابل السمك مرتين: لبيتا في الألمنيوم (النقاط ذات المعدّل 20 عدّ/دقيقة فأكثر فقط، لأن لوغاريتم معدّل قريب من الخلفية لا يحمل معلومة) ولجاما في الرصاص، وتُمرّر خط أفضل مطابقة بالمربعات الصغرى في كل مرة. مقدار ميل خط جاما هو معامل الامتصاص μ، وسمك تنصيفك هو ln2 على μ، وتقارنه المنصة بسمك تنصيف الجلسة المقبول مع نسبة الخطأ. ثم تتحقق من ثلاثة أحكام على معدّلاتك أنت بعتبات معلنة: ألفا مع الورقة عند 5٪ أو أقل من قيمته بلا ماصّ، وبيتا عند ألمنيوم 4 مم عند 5٪ أو أقل، وجاما عند رصاص 20 مم بين 10٪ و60٪ من قيمته بلا ماصّ.",
+        watch:"أخطاء شائعة: تخطي قياس الخلفية أو تغيير فترة العدّ بين الصفوف، فالأعداد لا تقارَن إلا بفترة واحدة معلنة وخلفية واحدة مقاسة في الجلسة نفسها. وتغيير المصدر أو الماصّ في منتصف العدّ: التغيير يصفّر العدّاد والساعة، فأكمل كل عدّ حتى النهاية. والحكم على جاما بأنه «توقف» لأنه ضعف: الضعف الأسي لا يصل إلى الصفر أبدًا، والحكم الصحيح يُبنى على النسبة المتبقية لا على الانطباع."
+      },
+      en:{
+        aim:"To measure how alpha, beta and gamma radiation penetrate stated absorbers, and to extract the half-value thickness of gamma in lead from your own corrected rates.",
+        idea:"The three radiations are different characters: alpha is heavy and charged, so it dumps its energy in dense ionisation over a short distance and a sheet of paper stops it; beta is lighter and faster, so its range stretches to millimetres in metal; gamma photons have no definite range at all, because every added thickness of lead multiplies their intensity by the same factor, so it falls exponentially and never stops at a definite thickness. The half-value thickness is the thickness that reduces the rate to exactly half, a constant for each material and energy. And as in all radiation counting, the background is part of every count, so it is measured first with the shutter closed and subtracted transparently from every row.",
+        steps:[
+          "Switch the bench power on and stay in stage one: the lead shutter is closed over the source, so the counter counts background radiation alone.",
+          "Start the stopwatch with its own button and let the counter accumulate for the full stated counting interval, 60 seconds of experiment time, then stop it as close to 60.0 as you can: your own time is what is recorded and what the rate is computed from.",
+          "Press Record the background count: the bench stores your background rate to subtract from every later row, then open stage two from the stage chip.",
+          "Select the alpha source and no absorber, count over exactly the same interval and record, then select paper, count and record: these two rows are the verdict of paper on alpha.",
+          "Select the beta source and count and record at: no absorber, then aluminium 0.5, 1, 2 and 4 mm in order.",
+          "Select the gamma source and count and record at: no absorber, then lead 5, 10 and 20 mm (you may add lead 2 mm or other absorbers for comparison; the table accepts them all).",
+          "Open the graph and extraction tab: read your gamma half-value thickness from your slope against the accepted value, your beta half-value thickness, and the three verdicts on your own rates, then press the finish button."
+        ],
+        extract:"The bench computes each row rate from your own count and time, subtracts your measured background rate, then plots the logarithm of the corrected rate against thickness twice: for beta in aluminium (only the points with a rate of 20 counts per minute or more, because the logarithm of a near background rate carries no information) and for gamma in lead, fitting a least squares line each time. The magnitude of the slope of your gamma line is the absorption coefficient μ, and your half-value thickness is ln 2 over μ, which the bench compares with the accepted session value, with the percentage error. It then checks three verdicts on your own rates with stated thresholds: alpha with paper at 5 percent or less of its unshielded rate, beta at 4 mm of aluminium at 5 percent or less, and gamma at 20 mm of lead between 10 and 60 percent of its unshielded rate.",
+        watch:"Common mistakes: skipping the background measurement or changing the counting interval between rows, since counts are only comparable under one stated interval and one background measured in the same session. Changing the source or the absorber in the middle of a count: the change resets the counter and the watch, so finish every count to the end. And judging gamma as stopped because it weakened: exponential weakening never reaches zero, and the correct verdict is built on the remaining fraction, not on an impression."
+      }
+    }
+  },
+  /* Experiment 49: THE EARTH'S MAGNETIC FIELD. Two passive
+     measurements: the dip angle read at 1 degree granularity
+     on a dip circle, and the period of a suspended magnet
+     from the learner's own stopwatch timing of 20
+     oscillations, with the stated magnetic moment and moment
+     of inertia giving the horizontal component; the total
+     field follows from the learner's own two measurements. */
+  49:{
+    n:49,kind:"bench",
+    formula:"B_h = \\frac{4\\pi^2 I}{m\\,T^2}, \\qquad B = \\frac{B_h}{\\cos\\delta}",
+    init(session){
+      session.bench={Bacc:LAB_EF.Bset[ri(0,LAB_EF.Bset.length-1)],dip:LAB_EF.DIPset[ri(0,LAB_EF.DIPset.length-1)],stage:1,dipRead:null,t0:null,tab:"t"};
+    },
+    instructions:{
+      ar:{
+        aim:"قياس مجال الأرض المغناطيسي كاملًا: زاوية ميله على دائرة ميل، ومركّبته الأفقية من زمن ذبذبة مغناطيس معلّق، ثم مجاله الكلي من قياسيك معًا.",
+        idea:"مجال الأرض ليس أفقيًا: إبرة حرة في مستوٍ رأسي تميل تحت الأفق بزاوية الميل δ، صفرًا عند خط الاستواء المغناطيسي و90 درجة عند القطبين، وقيمتها هنا في نطاق خطوط العرض المتوسطة الشمالية. والبوصلة العادية لا ترى إلا المركّبة الأفقية Bh، وهي التي تعيد المغناطيس المعلّق إلى خط الزوال كلما أُزيح، فيتذبذب بزمن دوري يطيع T تساوي 2π في جذر (I على mBh): كلما قويّت المركّبة الأفقية أسرع الذبذبة. فإذا قست الزاوية والزمن الدوري عرفت المركّبة الأفقية من الذبذبة، والمجال الكلي من قسمتها على جيب تمام زاوية ميلك.",
+        steps:[
+          "المرحلة الأولى: انظر إلى دائرة الميل. الإبرة مستقرة وطرفها الشمالي الأحمر مائل تحت الخط الأفقي المتقطع. اقرأ موضع طرفها على التدريج المطبوع لأقرب درجة واحدة واكتب قراءتك في خانتها واضغط «تسجيل زاوية الميل».",
+          "انتقل إلى المرحلة الثانية من شريحة المرحلة: المغناطيس المعلّق يتذبذب أفقيًا حول خط الزوال المتقطع، وعزمُه المغناطيسي وعزم قصوره معلنان على المنصة.",
+          "شغّل ساعة الإيقاف بضغطة منك لحظة عبور المغناطيس خط الزوال في اتجاه بعينه، وعدّ ذبذبة كاملة كلما عاد إلى العبور نفسه بالاتجاه نفسه.",
+          "عند إتمام الذبذبة العشرين أوقف الساعة بضغطة منك في اللحظة نفسها، واضغط «تسجيل زمن العشرين ذبذبة»: يحفظ الصف زمنك وزمنك الدوري ومركّبتك الأفقية منه.",
+          "كرر التوقيت مرة أو مرتين إن أردت مزيدًا من الثقة: الاستخراج يأخذ متوسط زمنك الدوري من محاولاتك كلها.",
+          "افتح تبويب الرسم والاستخراج: اقرأ مركّبتك الأفقية مقابل المقبولة، ومجالك الكلي من قياسيك معًا مقابل المقبول، ثم اضغط زر إنهاء التجربة."
+        ],
+        extract:"من متوسط زمنك الدوري تحسب المنصة مركّبتك الأفقية بالعلاقة Bh تساوي 4π²I على mT² بالثابتين المعلنين، وتقارنها بالمركّبة المقبولة لجلسة اليوم مع نسبة الخطأ. ثم تبني مجالك الكلي من قياسيك أنت معًا: Bh التي قستها مقسومة على جيب تمام زاوية الميل التي قرأتها، وتقارنه بالمجال الكلي المقبول مع نسبة الخطأ. وتظهر زاوية ميلك أيضًا بجانب المقبولة لترى جودة قراءتك للتدريج.",
+        watch:"أخطاء شائعة: توقيت ذبذبة واحدة بدل عشرين، فخطأ رد فعلك عند البدء والإيقاف يقع كله على زمن دوري واحد قصير، بينما توقيت عشرين ذبذبة يقسم الخطأ نفسه على عشرين. وعدّ العبورات في الاتجاهين ذبذبات كاملة: الذبذبة الكاملة تنتهي عند العبور نفسه وبالاتجاه نفسه. وقراءة زاوية الميل من الطرف الجنوبي للإبرة بدل طرفها الشمالي الأحمر، فينعكس اتجاه الميل."
+      },
+      en:{
+        aim:"To measure the Earth's magnetic field in full: its dip angle on a dip circle, its horizontal component from the oscillation period of a suspended magnet, and its total field from your two measurements together.",
+        idea:"The Earth's field is not horizontal: a needle free in a vertical plane tilts below the horizontal by the dip angle δ, zero at the magnetic equator and 90 degrees at the poles, and here it lies in the range of middle northern latitudes. An ordinary compass sees only the horizontal component Bh, and that component is what swings a suspended magnet back to the meridian whenever it is displaced, so it oscillates with a period obeying T equals 2 pi times the root of I over m Bh: the stronger the horizontal component, the faster the oscillation. So if you measure the angle and the period, the oscillation gives you the horizontal component, and dividing it by the cosine of your dip angle gives you the total field.",
+        steps:[
+          "Stage one: look at the dip circle. The needle is at rest with its red north tip tilted below the dashed horizontal line. Read the position of its tip on the printed scale to the nearest one degree, type your reading in its box, and press Record the dip angle.",
+          "Move to stage two from the stage chip: the suspended magnet oscillates horizontally about the dashed meridian line, and its magnetic moment and moment of inertia are stated on the bench.",
+          "Start the stopwatch with your own tap at the instant the magnet crosses the meridian in one chosen direction, and count one full oscillation each time it returns to the same crossing in the same direction.",
+          "At the completion of the twentieth oscillation, stop the watch with your own tap at that same instant, and press Record the time of the 20 oscillations: the row stores your time, your period, and your horizontal component from it.",
+          "Repeat the timing once or twice if you want more confidence: the extraction takes the mean of your periods over all your attempts.",
+          "Open the graph and extraction tab: read your horizontal component against the accepted value, and your total field from your two measurements together against the accepted total, then press the finish button."
+        ],
+        extract:"From the mean of your periods the bench computes your horizontal component with Bh equals 4 pi squared I over m T squared, using the two stated constants, and compares it with the accepted component of this session, with the percentage error. It then builds your total field from your own two measurements together: your measured Bh divided by the cosine of the dip angle you read, and compares it with the accepted total field, with the percentage error. Your dip angle is also shown beside the accepted one so you can see the quality of your scale reading.",
+        watch:"Common mistakes: timing one oscillation instead of twenty, because your reaction error at start and stop then falls entirely on one short period, while timing twenty oscillations divides the same error by twenty. Counting crossings in both directions as full oscillations: a full oscillation ends at the same crossing in the same direction. And reading the dip angle from the south end of the needle instead of its red north tip, which reverses the direction of the dip."
+      }
+    }
+  },
+  /* Experiment 51: X-RAY DIFFRACTION. A powder diffractometer
+     in the spectrometer reading pattern of batch 14: the
+     learner centres each of the four stated FCC rings on the
+     crosshair of the detector view and records its 2-theta
+     at 0.1 degree granularity; the bench computes each
+     spacing from Bragg's law, and the extraction compares
+     the mean lattice constant over the rings with the
+     accepted value and reports the consistency spread. */
+  51:{
+    n:51,kind:"bench",
+    formula:"2\\,d\\,\\sin\\theta = \\lambda, \\qquad d_{hkl} = \\frac{a}{\\sqrt{h^2+k^2+l^2}}",
+    init(session){
+      session.bench={a:LAB_XRD.Aset[ri(0,LAB_XRD.Aset.length-1)],power:false,ring:"111",ang:30,rec:{},tab:"t"};
+    },
+    instructions:{
+      ar:{
+        aim:"تحديد ثابت شبيكة مسحوق بلوري مكعب مجهول من زوايا حيود أربع حلقات معلنة المؤشرات تقيسها بنفسك.",
+        idea:"أطوال موجات الأشعة السينية بحجم المسافات بين ذرات البلورة، فتعمل مستويات البلورة المتوازية عمل مرايا نصف شفافة مكدّسة: الشعاع المنعكس عن المستوى الأعمق يقطع مسافة إضافية 2d sinθ، ولا يتداخل الانعكاسان بناءً إلا حين تساوي هذه الإضافة أعدادًا صحيحة من الطول الموجي، وهذا هو قانون براج. والجهاز لا يقيس θ نفسها: الكاشف يدور بضعف زاوية السقوط، فما تقرؤه على التدريج وفي نافذة القراءة هو 2θ دائمًا، ونصفها هو ما يدخل قانون براج. وفي البلورة المكعبة يرتبط تباعد كل عائلة مستويات (hkl) بثابت الشبيكة الواحد a، فكل حلقة طريق مستقل إلى الثابت نفسه، واتفاق الطرق الأربعة هو فحص البنية.",
+        steps:[
+          "شغّل طاقة المنصة فتضيء نافذة قراءة الكاشف. لاحظ الطول الموجي المعلن 0.154 nm وثابت الشبيكة مخفي حتى الاستخراج.",
+          "اختر الحلقة الأولى (111) من شرائح الحلقات. أدِر ذراع الكاشف بالمنظم ببطء وراقب منظر الكاشف بالأسفل: قمة الحلقة تنزلق عبر المنظر كلما اقتربت زاويتك من زاويتها الحقيقية.",
+          "توقف حين تجلس القمة تمامًا على شعيرة التصويب الصفراء في مركز المنظر وتتوهج. اقرأ 2θ في نافذة القراءة العلوية: الزاوية المعروضة هي قراءتك لأقرب 0.1 درجة.",
+          "اضغط «تسجيل زاوية هذه الحلقة»: يحفظ الصف زاويتك ويحسب تباعد الحلقة d من قانون براج وثابت الشبيكة منها.",
+          "كرر مع الحلقات (200) و(220) و(311) بالترتيب نفسه: محاذاة على الشعيرة، قراءة من النافذة، تسجيل.",
+          "افتح تبويب الرسم والاستخراج: اقرأ ثابت شبيكتك من كل حلقة ومتوسطها مقابل المقبول ومدى اتساق قيمك، ثم اضغط زر إنهاء التجربة."
+        ],
+        extract:"من زاويتك 2θ لكل حلقة تأخذ المنصة نصفها θ وتحسب التباعد من قانون براج d تساوي λ على 2 sinθ، ثم ثابت الشبيكة من هذه الحلقة بضرب d في جذر (h²+k²+l²) المعلن بجانبها. متوسط ثوابتك الأربعة هو نتيجتك، وتقارنه المنصة بثابت العينة المقبول مع نسبة الخطأ، وتعرض أيضًا مدى الاتساق: الفرق بين أكبر قيمك وأصغرها مقسومًا على المتوسط، فالقيم الأربع المتقاربة توقيع قياس نظيف وبنية مكعبة صحيحة. وترسم المنصة مربع جيب زاويتك مقابل (h²+k²+l²) مع خط أفضل مطابقة: استقامته على خط يمر قرب الأصل فحص بصري ثانٍ للقانون نفسه.",
+        watch:"أخطاء شائعة: إدخال 2θ كاملة في قانون براج بدل نصفها θ، وهو خطأ بعامل يقارب الضعف في التباعد. وتسجيل الزاوية والقمة ما زالت منحرفة عن الشعيرة: لا تسجّل إلا حين تجلس القمة على الشعيرة وتتوهج. وخلط ترتيب الحلقات: الزوايا تكبر مع (h²+k²+l²)، فالحلقة (311) أبعد الحلقات زاوية دائمًا، وأي صف يخالف هذا الترتيب قراءة خاطئة تُعاد."
+      },
+      en:{
+        aim:"To determine the lattice constant of an unknown cubic crystal powder from the diffraction angles of four rings of stated indices that you measure yourself.",
+        idea:"X-ray wavelengths are the size of the spacings between the atoms of a crystal, so the parallel crystal planes act as a stack of half transparent mirrors: the ray reflected from the deeper plane travels an extra distance of 2d sin theta, and the two reflections reinforce only when that extra distance equals whole numbers of wavelengths, which is Bragg's law. The instrument does not measure theta itself: the detector turns through twice the incidence angle, so what you read on the scale and in the readout window is always 2 theta, and half of it is what enters Bragg's law. In a cubic crystal the spacing of each family of planes (hkl) is tied to the single lattice constant a, so every ring is an independent route to the same constant, and the agreement of the four routes is the check of the structure.",
+        steps:[
+          "Switch the bench power on so the detector readout window lights. Note the stated wavelength of 0.154 nm; the lattice constant stays hidden until the extraction.",
+          "Select the first ring, (111), from the ring chips. Turn the detector arm slowly with the control and watch the detector view below: the ring peak slides across the view as your angle approaches its true angle.",
+          "Stop when the peak sits exactly on the yellow crosshair at the centre of the view and glows. Read 2θ in the readout window above: the displayed angle is your reading to the nearest 0.1 degree.",
+          "Press Record the angle of this ring: the row stores your angle and computes the ring spacing d from Bragg's law and the lattice constant from it.",
+          "Repeat with rings (200), (220) and (311) in the same way: align on the crosshair, read from the window, record.",
+          "Open the graph and extraction tab: read your lattice constant from each ring, its mean against the accepted value, and the consistency spread of your values, then press the finish button."
+        ],
+        extract:"From your 2θ for each ring the bench takes its half, theta, and computes the spacing from Bragg's law, d equals lambda over 2 sin theta, then the lattice constant from that ring by multiplying d by the root of (h squared plus k squared plus l squared) stated beside it. The mean of your four constants is your result, which the bench compares with the accepted constant of the sample, with the percentage error, and it also shows the consistency spread: the difference between your largest and smallest values divided by the mean, since four close values are the signature of a clean measurement and a correct cubic structure. The bench also plots the square of the sine of your angle against (h squared plus k squared plus l squared) with a best fit line: its straightness on a line through near the origin is a second, visual check of the same law.",
+        watch:"Common mistakes: putting the full 2θ into Bragg's law instead of its half theta, an error of nearly a factor of two in the spacing. Recording the angle while the peak still sits off the crosshair: record only when the peak sits on the crosshair and glows. And mixing up the order of the rings: the angles grow with (h squared plus k squared plus l squared), so ring (311) is always the widest angle, and any row that breaks this order is a wrong reading to be repeated."
+      }
+    }
+  }
+});
+
+/* Register the batch 18 builders with the existing bench engine. */
+LAB_BENCH_BUILDERS[44]=buildAbsBench;
+LAB_BENCH_BUILDERS[49]=buildEfBench;
+LAB_BENCH_BUILDERS[51]=buildXrBench;
+</script>
+
 </body>
 </html>
-
