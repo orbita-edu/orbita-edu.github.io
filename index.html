@@ -9190,6 +9190,7 @@ fringe:["اسحب على شريط الشاشة نفسه: علامتك هي مو�
 decay:["اسحب على مشهد الذرات نفسه: علامتك على المحور هي توقعك (العمر أو النسبة المتبقية)، والسحب من الصفر وبدقة (السلايدر بديل مكافئ). أكّد وابدأ الاضمحلال، وبعده سؤال متابعة عليه ٣٠٪ من نتيجتك.","Drag on the atoms scene itself: your mark on the axis is your prediction (the age or the remaining percentage), starting from zero, precisely (the slider is an equivalent alternative). Confirm and start the decay — a follow-up question worth 30% of your score comes after."]};
 function fillMission(exp){
   const box=document.getElementById("labMission");if(!box||!exp)return;
+  if(typeof LAB_DEFS!=="undefined"&&LAB_DEFS[exp.n]){box.style.display="none";return;}
   const m=MISSION[exp.n],h=HOWTO[exp.type]||HOWTO.marker;
   document.getElementById("msnChipT").textContent=T("مهمتك","Your mission");
   document.getElementById("msnChipH").textContent=T("إزاي تلعب","How to play");
@@ -16988,7 +16989,7 @@ try{applyLang(LANG);}catch(e){}
 <style>
 /* ===== LAB ENGINE v1: benches, instruments, graph (uses the app palette) ===== */
 .lab-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
-.lab-lawbox{text-align:center;font-size:1.2rem;margin:6px 0 12px;direction:ltr}
+.lab-lawbox{text-align:center;font-size:1.2rem;margin:6px 0 12px;direction:ltr;overflow-x:auto}
 .lab-top .lab-lawbox{margin:0;text-align:start}
 .lab-scene svg{width:100%;height:auto;display:block;background:var(--surface2);border:1px solid var(--line);border-radius:12px;touch-action:none}
 .lab-stand{fill:var(--muted);stroke:var(--muted);stroke-width:3}
@@ -21995,6 +21996,856 @@ LAB_BENCH_BUILDERS[11]=buildOhmBench;
 LAB_BENCH_BUILDERS[12]=buildSPBench;
 LAB_BENCH_BUILDERS[19]=buildPowBench;
 
+/* ============================================================
+   PHASE 2 BATCH 8: Experiments 13, 14 and 17 are rebuilt as
+   hands-on benches on the same lab engine, reusing the kit
+   instruments (the analog ammeter and voltmeter of batch 7
+   and the spring force meter of batch 5). Descriptors are
+   merged into LAB_DEFS and builders into LAB_BENCH_BUILDERS
+   below, so the existing routing in startExp picks them up
+   with no other system change. True constants stay hidden
+   until each bench's extraction panel, exactly as in the
+   earlier benches.
+
+   CALIBRATION (audited over the full generatable parameter
+   space, perfect readings at the instruments' real
+   granularity, worst case on every learner-visible
+   comparison kept at or under 3.5 percent):
+   Exp 13: the compass distance is fixed at r = 1.2 cm, the
+   hidden horizontal field Bh is drawn from 24.0 to 30.0 uT,
+   and the current control offers exactly six settings, 1.0
+   to 3.0 A in 0.4 A steps, so the only dataset that can
+   unlock the graph is the full spread of six currents; the
+   audited worst error of the extracted Bh over all 61
+   generatable Bh values is 2.45 percent.
+   Exp 14: the hidden constant c is drawn from 0.0055 to
+   0.0070 N per (turn A). Series A fixes the turns at 600 and
+   offers five currents, 0.7 to 1.9 A in 0.3 A steps; series
+   B fixes the current at 2.0 A and offers five turn counts,
+   200 to 600. Over all 16 generatable c values and every
+   recordable subset of four or more rows in each series,
+   the audited worst errors are 2.36 percent (constant from
+   the F against I slope), 1.79 percent (from the F against
+   N slope), 3.29 percent (the visible consistency
+   difference between the two constants) and 1.94 percent
+   (the combined constant against the accepted value). All
+   holding forces stay between 2.2 and 8.4 N, inside the
+   force meter's 0 to 10 N range.
+   Exp 17: the supplies are stated at E1 = 12 V and E2 = 9 V,
+   and each set draws R1 and R3 from 5.0 to 10.0 ohm and the
+   middle R2 from 3.0 to 6.0 ohm in 0.5 ohm steps. Over all
+   847 generatable sets, with currents read at 0.02 A and
+   voltages at 0.1 V, the audited worst closures from a
+   perfect learner's own readings are 2.08 percent (junction
+   rule), 0.83 percent (left loop) and 1.11 percent (right
+   loop), and every branch current and resistor voltage
+   stays inside the meters' ranges.
+   ============================================================ */
+
+/* ---------- Batch 8 shared graph helper ----------
+   A scatter graph with a least squares line, in the same
+   visual language as the earlier benches' graphs. Returns
+   the fit together with the SVG markup, or null when the
+   rows cannot be fitted. */
+function b8Graph(rows,xf,yf,prefix,aria,xTitle,yTitle,xDec,yDec){
+  const fit=labFit(rows,xf,yf);
+  if(!fit)return null;
+  const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+  let mx=0,my=0;rows.forEach(r=>{mx=Math.max(mx,r[xf]);my=Math.max(my,r[yf]);});
+  const xMax=Math.max(1,Math.ceil(mx*1.2*2)/2),yMax=Math.max(1,Math.ceil(my*1.2*2)/2);
+  const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+  let grid="";
+  for(let i=0;i<=4;i++){
+    const xv=xMax*i/4,yv=yMax*i/4;
+    grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(xDec)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(yDec)}</text>`;
+  }
+  const pts=rows.map(r=>`<circle class="lab-pt" cx="${X(r[xf]).toFixed(1)}" cy="${Y(r[yf]).toFixed(1)}" r="4.5"/>`).join("");
+  const svg=`<div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}">
+     <defs><clipPath id="${prefix}Clip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#${prefix}Clip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(fit.inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(fit.inter+fit.slope*xMax).toFixed(1)}"/>
+       ${pts}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${xTitle}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${yTitle}</text>
+   </svg></div>`;
+  return {fit:fit,svg:svg};
+}
+
+/* ---------- Exp 13 constants ----------
+   The compass stands due north of the vertical wire at the
+   stated distance r = 1.2 cm, where the wire's field points
+   due west, perpendicular to the Earth's horizontal field.
+   kTan = mu0 / (2 pi r) is the wire's field per ampere at
+   the compass, in microtesla per ampere. The session's true
+   Bh is hidden until the extraction. The current control
+   offers exactly the six settings listed here. */
+const LAB_TAN={r:0.012,currents:[1.0,1.4,1.8,2.2,2.6,3.0]};
+function tanK(){return 2e-7/LAB_TAN.r*1e6;}
+function tanThetaDeg(I,Bh){return Math.atan(tanK()*I/Bh)*180/Math.PI;}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 13: MAGNETIC FIELD AROUND A WIRE, by the
+     tangent deflection method of the SCU catalog's tangent
+     galvanometer model. A vertical wire carries a current
+     the learner sets with an unlabelled control and reads on
+     the AMMETER; a compass at the stated distance r deflects
+     through an angle the learner reads on a protractor scale
+     of 1 degree granularity rendered in the scene. Rows store
+     their I, their theta and tan theta computed from their
+     theta. Six currents unlock the graph of tan theta against
+     I; the slope is (mu0 / 2 pi r) / Bh, so the extraction
+     gives the learner's horizontal component of the Earth's
+     field against the bench's accepted value. */
+  13:{
+    n:13,kind:"bench",
+    formula:"\\tan\\theta = \\frac{\\mu_0\\,I}{2\\pi r\\,B_h}",
+    init(session){
+      session.bench={Iset:1.8,Bh:ri(240,300)/10};
+    },
+    instructions:{
+      ar:{
+        works:"يحيط بالسلك المستقيم الطويل الذي يمر فيه تيار مجال مغناطيسي على هيئة دوائر متحدة المركز حول السلك، وقوة هذا المجال على بعد r من السلك تساوي B تساوي μ0 في I مقسومة على 2π في r، واتجاهه عند كل نقطة هو مماس الدائرة المارة بها. وإبرة البوصلة مغناطيس صغير يدور حتى يستقر على اتجاه المجال المغناطيسي الكلي عند موضعه. على هذه المنصة تقف البوصلة شمال السلك تمامًا، وعند هذا الموضع يشير مجال السلك إلى الغرب تمامًا، أي عموديًا على المركبة الأفقية لمجال الأرض التي تشير إلى الشمال. فتستقر الإبرة على محصلة مجالين متعامدين: مركبة الأرض الأفقية B_h نحو الشمال ومجال السلك نحو الغرب، ومن مثلث القائمتين يكون ظل زاوية الانحراف هو نسبة المجالين: tan θ تساوي مجال السلك على B_h، أي μ0 في I على 2π في r في B_h. ولأن r ثابتة ومعلنة، يتناسب tan θ طرديًا مع التيار، فيكون رسم tan θ مقابل I خطًا مستقيمًا يمر بالأصل ميله يساوي μ0 على 2π في r، مقسومًا على B_h. فقياس هذا الميل هو في الحقيقة قياس للمركبة الأفقية لمجال الأرض نفسها، وهي قيمة تبقى مخفية عنك حتى لوحة الاستخراج.",
+        moves:"منظم التيار منزلق من غير أرقام وله ستة مواضع فقط: التيار الحقيقي تعرفه فقط من الأميتر الدائري الموصول على التوالي مع السلك، وأصغر قسم في تدريجه 0.05 أمبير وتقف إبرته عند التيار الحقيقي بدقة 0.02 أمبير. تقف البوصلة على البعد المعلن r يساوي 1.2 سم شمال السلك، وهي مرسومة أعلى المنصة، ومنقلتها مدرجة بدرجات مفردة من 0 إلى 90 نحو الغرب، وهو الجانب الذي تنحرف إليه الإبرة. اقرأ الإبرة حيث تعبر تدريج المنقلة، لأقرب درجة، وعينك عمودية على قرص البوصلة. ومن غير تيار تشير الإبرة إلى الشمال على الخط المتقطع صفر. اكتب قراءة الأميتر وقراءتك للزاوية في خانتيهما واضغط تسجيل الصف: يخزن الصف تيارك وزاويتك وظل زاويتك الذي تحسبه المنصة من زاويتك أنت. القيمة المقبولة لمركبة الأرض الأفقية في جلستك مخفية حتى الاستخراج.",
+        steps:[
+          "لاحظ البعد المعلن بين البوصلة والسلك أعلى المنصة: r تساوي 1.2 سم، فهو البعد الذي سيدخل في حساب الاستخراج.",
+          "حرّك منظم التيار إلى أحد مواضعه الستة، وانتظر استقرار إبرة الأميتر وإبرة البوصلة.",
+          "اقرأ التيار على الأميتر بالأمبير وعينك عمودية على وجهه.",
+          "اقرأ زاوية انحراف إبرة البوصلة على المنقلة بالدرجات، لأقرب درجة مفردة، من خط الصفر الشمالي نحو الغرب.",
+          "اكتب قراءتيك في خانتي التيار والزاوية واضغط زر تسجيل الصف: يظهر الصف بتيارك وزاويتك وظل زاويتك.",
+          "كرر القياس عند المواضع الستة كلها للمنظم، موضعًا بعد موضع، حتى تكتمل ستة صفوف بستة تيارات مختلفة.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك tan θ مقابل I مع خط أفضل مطابقة بالمربعات الصغرى.",
+          "اقرأ الميل: منه تستخرج المنصة مركبتك الأفقية لمجال الأرض B_h بالميكروتسلا، وقارنها بالقيمة المقبولة لجلستك ونسبة خطئك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"A long straight wire carrying a current is surrounded by a magnetic field in the form of concentric circles around the wire, and the strength of that field at a distance r from the wire is B equals mu0 times I divided by 2 pi r, directed along the tangent to the circle through that point. A compass needle is a small magnet that turns until it settles along the total magnetic field at its position. On this bench the compass stands due north of the wire, and at that position the wire's field points due west, exactly perpendicular to the horizontal component of the Earth's field, which points north. The needle therefore settles along the resultant of two perpendicular fields: the Earth's horizontal component B_h to the north and the wire's field to the west. From the right angled triangle of the two fields, the tangent of the deflection angle is the ratio of the two fields: tan theta equals the wire's field over B_h, that is mu0 times I over 2 pi r B_h. Because r is fixed and stated, tan theta is directly proportional to the current, so a graph of tan theta against I is a straight line through the origin whose slope is mu0 over 2 pi r, divided by B_h. Measuring that slope is therefore a measurement of the horizontal component of the Earth's field itself, a value that stays hidden from you until the extraction panel.",
+        moves:"The current control is a slider with no numbers and only six positions: the true current is known only from the round ammeter connected in series with the wire, whose smallest division is 0.05 A and whose needle rests at the true current at 0.02 A granularity. The compass stands at the stated distance r of 1.2 cm north of the wire, drawn at the top of the bench, and its protractor is graduated in single degrees from 0 to 90 toward the west, the side to which the needle deflects. Read the needle where it crosses the protractor scale, to the nearest degree, with your eye perpendicular to the compass disc. With no current the needle points north along the dashed zero line. Type your ammeter reading and your angle reading into their boxes and press Record row: the row stores your current, your angle, and the tangent of your angle, which the bench computes from your own angle. The accepted value of B_h for your session is hidden until the extraction.",
+        steps:[
+          "Note the stated distance between the compass and the wire above the bench: r equals 1.2 cm. It is the distance that enters the extraction calculation.",
+          "Move the current control to one of its six positions, and wait for the ammeter needle and the compass needle to settle.",
+          "Read the current on the ammeter, in amperes, with your eye perpendicular to its face.",
+          "Read the deflection angle of the compass needle on the protractor, in degrees, to the nearest single degree, from the northern zero line toward the west.",
+          "Type your two readings into the current and angle boxes and press Record row: the row appears with your current, your angle and the tangent of your angle.",
+          "Repeat the measurement at all six positions of the control, one position after another, until six rows with six different currents are complete.",
+          "Go down to the graph and extraction section: it plots tan theta against I with a least squares best fit line.",
+          "Read the slope: from it the bench extracts your horizontal component of the Earth's field, B_h, in microtesla. Compare it with the accepted value of your session and your percentage error, then press the finish button to save your result."
+        ]}
+    }
+  }
+});
+
+/* ============================================================
+   Exp 13: TANGENT DEFLECTION BENCH. Top view of the bench:
+   the vertical wire below (drawn as a circled dot, current
+   upward toward the viewer) and the compass on its
+   protractor disc due north of it, joined by the stated
+   distance r. The needle rests at the TRUE deflection angle
+   for the set current and the session's hidden Bh; the
+   protractor is graduated in single degrees, so the learner
+   reads the angle to the nearest degree. The ammeter below
+   the scene answers the set current at 0.02 A granularity.
+   ============================================================ */
+function tanSceneSVG(session){
+  const b=session.bench;
+  const th=tanThetaDeg(b.Iset,b.Bh);
+  const cx=180,cy=118,R=80;
+  const dir=d=>{const a=d*Math.PI/180;return [-Math.sin(a),-Math.cos(a)];};
+  let ticks="";
+  for(let d=0;d<=90;d++){
+    const v=dir(d),len=d%10===0?13:(d%5===0?9:5);
+    const x1=cx+R*v[0],y1=cy+R*v[1],x2=cx+(R-len)*v[0],y2=cy+(R-len)*v[1];
+    ticks+=`<line class="${d%10===0?"ins-tick-l":"ins-tick"}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+    if(d%10===0){const pn=[cx+58*v[0],cy+58*v[1]];ticks+=`<text class="ins-num-sm" x="${pn[0].toFixed(1)}" y="${(pn[1]+3).toFixed(1)}" text-anchor="middle">${d}</text>`;}
+  }
+  const nv=dir(th);
+  const nx=cx+62*nv[0],ny=cy+62*nv[1],tx=cx-20*nv[0],ty=cy-20*nv[1];
+  return `<svg viewBox="0 0 360 312" role="img" aria-label="${T("منظر علوي: سلك رأسي وبوصلة على قرص منقلة شماله على البعد المعلن، وإبرة منحرفة بزاوية الانحراف","Top view: a vertical wire and a compass on a protractor disc due north of it at the stated distance, its needle deflected by the deflection angle")}">
+   <rect class="ins-plate" x="8" y="8" width="344" height="296" rx="12"/>
+   <text class="ins-num-sm" x="318" y="24" text-anchor="middle">N</text>
+   <polygon points="318,30 312,42 324,42" style="fill:var(--muted)"/>
+   <circle cx="${cx}" cy="${cy}" r="${R+5}" style="fill:none;stroke:var(--muted);stroke-width:3"/>
+   <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+   ${ticks}
+   <line class="ins-datum" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-62}" stroke-dasharray="4 3"/>
+   <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${cx}" y2="${cy}" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/>
+   <line class="ins-needle" x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}"/>
+   <circle class="ins-hub" cx="${cx}" cy="${cy}" r="6"/>
+   <line class="ins-datum" x1="${cx}" y1="${cy+R+5}" x2="${cx}" y2="240" stroke-dasharray="4 3"/>
+   <text class="ins-num-sm" x="192" y="222">r = 1.2 cm</text>
+   <circle cx="180" cy="258" r="27" style="fill:none;stroke:var(--muted);stroke-width:1.6" stroke-dasharray="4 3"/>
+   <polygon points="207,244 200,258 214,258" style="fill:var(--muted)"/>
+   <circle class="ins-metal" cx="180" cy="258" r="14"/>
+   <circle cx="180" cy="258" r="4.5" style="fill:var(--ink)"/>
+   <text class="ins-num-sm" x="180" y="298" text-anchor="middle">${T("سلك رأسي، التيار لأعلى","Vertical wire, current upward")}</text>
+  </svg>`;
+}
+function buildTanBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 10px">${T("بوصلة على بعد معلن ","A compass at a stated distance of ")}<b dir="ltr">r = 1.2 cm</b>${T(" شمال سلك رأسي يمر فيه تيار تضبطه بالمنزلق وتقرؤه على الأميتر. المركبة الأفقية لمجال الأرض مخفية حتى الاستخراج."," north of a vertical wire carrying a current you set with the slider and read on the ammeter. The horizontal component of the Earth's field is hidden until the extraction.")}</p>
+   <div class="lab-scene" id="tanScene" dir="ltr"></div>
+   <div class="lab-scene" id="tanAm" dir="ltr" style="margin-top:10px"></div>
+   <label class="fldlbl" for="tanCtl">${T("منظم التيار (من غير أرقام: اقرأ التيار على الأميتر)","Current control (no numbers: read the current on the ammeter)")}</label>
+   <input type="range" id="tanCtl" min="1" max="3" step="0.4" value="${b.Iset}">
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="tanInI">${T("قراءة الأميتر I","Ammeter reading I")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="tanInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="tanInTh">${T("زاوية الانحراف على المنقلة θ","Deflection angle on the protractor θ")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="tanInTh" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">°</span></div></div>
+   </div>
+   <button class="btn amber block" id="tanRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="tanHint"></p>
+   <div id="tanData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#tanHint");
+  const paintScene=()=>{
+    const sc=q("#tanScene"),am=q("#tanAm");if(!sc||!am)return;
+    sc.innerHTML=tanSceneSVG(session);
+    am.innerHTML=LAB_INSTRUMENTS.ammeter(elecRoundI(b.Iset));
+  };
+  const paintAll=()=>{paintScene();paintTanData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const ctl=q("#tanCtl");
+  ctl.addEventListener("input",()=>{b.Iset=+ctl.value;paintScene();});
+  q("#tanRecord").onclick=()=>{
+    const I=parseReading(q("#tanInI").value),th=parseReading(q("#tanInTh").value);
+    if(isNaN(I)||!(I>0)){hint.textContent=T("اكتب قراءتك للتيار من الأميتر بالأمبير أولًا.","Type your current reading from the ammeter, in amperes, first.");return;}
+    if(I>3.1){hint.textContent=T("قراءتك أكبر من مدى تدريج الأميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the ammeter scale range: check the needle position on the scale.");return;}
+    if(isNaN(th)||!(th>0)||th>=90){hint.textContent=T("اكتب زاوية الانحراف التي قرأتها على المنقلة بالدرجات، بين صفر و90.","Type the deflection angle you read on the protractor, in degrees, between zero and 90.");return;}
+    const row={setI:b.Iset,I:I,th:th,tan:Math.round(Math.tan(th*Math.PI/180)*1000)/1000};
+    const ix=session.rows.findIndex(rw=>rw.setI===row.setI);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    session.rows.sort((x,y)=>x.setI-y.setI);
+    const ii=q("#tanInI"),it=q("#tanInTh");if(ii)ii.value="";if(it)it.value="";
+    paintAll();
+    hint.textContent=T("سُجل الصف في الجدول. انقل المنظم إلى موضع آخر وكرر القياس.","Row recorded in the table. Move the control to another position and repeat the measurement.");
+  };
+  paintAll();
+}
+function paintTanData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#tanData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("زاوية الانحراف θ (درجة)","Deflection angle θ (degrees)")}</th><th>${T("ظل الزاوية من زاويتك tan θ","Tangent of your angle tan θ")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(+r.th).toFixed(0)}</td><td dir="ltr">${(+r.tan).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <p class="small" style="margin:4px 0 0">${T("ظل كل صف محسوب من زاوية الانحراف التي قرأتها أنت على المنقلة.","Each row's tangent is computed from the deflection angle you read yourself on the protractor.")}</p>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  if(rows.length<6){
+    html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(6)+" تيارات مختلفة لفتح الرسم والاستخراج: المنظم له ستة مواضع وكلها مطلوبة. عندك الآن "+AR(rows.length)+" من "+AR(6)+".","Record rows at 6 different currents to unlock the graph and extraction: the control has six positions and all of them are needed. You currently have "+rows.length+" of 6.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const g=b8Graph(rows,"I","tan","tan",T("رسم ظل زاوية الانحراف مقابل التيار مع خط أفضل مطابقة","Scatter graph of tan theta against current with the best fit line"),T("التيار I (أمبير)","Current I (A)"),T("ظل الزاوية tan θ","Tangent tan θ"),1,2);
+    if(!g||!(g.fit.slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const slope=g.fit.slope,inter=g.fit.inter;
+      const BhFit=tanK()/slope,BhAcc=b.Bh;
+      const pctErr=Math.abs(BhFit-BhAcc)/BhAcc*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const eq="tan θ = "+slope.toFixed(3)+" · I "+(inter<0?"-":"+")+" "+Math.abs(inter).toFixed(3);
+      html+=`
+   ${g.svg}
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(3)} /A</b></div>
+     <div class="lab-xrow"><span>${T("البعد المعلن بين البوصلة والسلك","Stated distance between the compass and the wire")}</span><b dir="ltr">r = 1.2 cm</b></div>
+     <div class="lab-xrow"><span>${T("ثابت السلك عند هذا البعد: μ0 ÷ (2π r)","Wire constant at this distance: μ0 / (2 pi r)")}</span><b dir="ltr">${tanK().toFixed(2)} µT/A</b></div>
+     <div class="lab-xrow"><span>${T("مركبتك الأفقية لمجال الأرض من ميلك: B_h = الثابت ÷ الميل","Your horizontal component of the Earth's field from your slope: B_h = constant / slope")}</span><b dir="ltr">${BhFit.toFixed(1)} µT</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة لمركبة الأرض الأفقية في هذه الجلسة","Accepted horizontal component of the Earth's field in this session")}</span><b dir="ltr">${BhAcc.toFixed(1)} µT</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="tanFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#tanFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "قست انحراف إبرة بوصلة تقف على بعد 1.2 سم شمال سلك يمر فيه تيار، عند ستة تيارات قرأتها بنفسك على الأميتر، وقرأت زاوية الانحراف عند كل تيار على منقلة مدرجة بدرجات مفردة. ورسمت ظل الزاوية tan θ مقابل التيار I فجاء ميل خط أفضل مطابقة "+slope.toFixed(3)+" لكل أمبير. ولأن الميل يساوي ثابت السلك μ0 على 2π في r، وهو "+tanK().toFixed(2)+" ميكروتسلا لكل أمبير عند هذا البعد، مقسومًا على المركبة الأفقية لمجال الأرض، جاءت مركبتك المستخرجة "+BhFit.toFixed(1)+" ميكروتسلا مقابل المقبولة لهذه الجلسة "+BhAcc.toFixed(1)+" ميكروتسلا، بنسبة خطأ "+pctErr.toFixed(1)+"٪. ظهور الظل في القانون هو توقيع مجالين متعامدين يجمعهما مثلث قائم الزاوية، وقراءتك الهادئة للزاوية لأقرب درجة عند التيارات الستة كلها هي ما جعل ميلك دقيقًا.",
+          "You measured the deflection of a compass needle standing 1.2 cm north of a current carrying wire, at six currents you read yourself on the ammeter, reading the deflection angle at each current on a protractor graduated in single degrees. You plotted the tangent tan theta against the current I, and the slope of the best fit line came out as "+slope.toFixed(3)+" per ampere. Because the slope equals the wire constant mu0 over 2 pi r, which is "+tanK().toFixed(2)+" microtesla per ampere at this distance, divided by the horizontal component of the Earth's field, your extracted component came out as "+BhFit.toFixed(1)+" microtesla against the accepted value of this session, "+BhAcc.toFixed(1)+" microtesla, a percentage error of "+pctErr.toFixed(1)+"%. The appearance of the tangent in the law is the signature of two perpendicular fields combined in a right angled triangle, and your calm reading of the angle to the nearest degree at all six currents is what made your slope accurate.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintTanData(session);};});
+}
+
+/* ---------- Exp 14 constants ----------
+   The holding force of the electromagnet follows F = c N I,
+   with the session constant c hidden until the extraction.
+   Series A fixes the turns at NA = 600 and varies the
+   current over the five control settings listed here;
+   series B fixes the current at IB = 2.0 A and varies the
+   turns over the five stated counts. The true force is
+   rendered on the force meter at its 0.1 N granularity. */
+const LAB_EMAG={NA:600,IB:2.0,turns:[200,300,400,500,600],currents:[0.7,1.0,1.3,1.6,1.9]};
+function emagTrueF(c,N,I){return Math.round(c*N*I*10)/10;}
+function emagCurN(session){return session.bench.mode==="A"?LAB_EMAG.NA:session.bench.N;}
+function emagCurI(session){return session.bench.mode==="A"?session.bench.Iset:LAB_EMAG.IB;}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 14: ELECTROMAGNET. An iron core coil whose
+     turns the learner selects from stated counts carries a
+     current read on the AMMETER. Its lifting strength is
+     measured by hanging masses until the load drops; the
+     SPRING FORCE METER renders the holding force at the drop
+     point. Rows store turns N, current I and holding force F.
+     Two series are collected, varying I at fixed N and
+     varying N at fixed I; four rows in each unlock the two
+     graphs, both linear. The extraction reports the two
+     slopes, checks the consistency of the two constants they
+     imply (F proportional to N times I), and compares the
+     combined constant with the bench's accepted value. */
+  14:{
+    n:14,kind:"bench",
+    formula:"F = k\\,N\\,I",
+    init(session){
+      session.bench={mode:"A",Iset:1.3,N:300,c:ri(55,70)/10000,Fdisp:0,hangW:0,loadY:0,hanging:false,dropped:false,done:false,doneKey:"",hangT0:0,dropT:0};
+    },
+    instructions:{
+      ar:{
+        works:"المغناطيس الكهربائي ملف حول قلب حديدي: كل لفة تحمل التيار نفسه وتضيف مجالها إلى مجال باقي اللفات، فيقوى المجال الكلي بعدد اللفات N، ويقوى أيضًا بشدة التيار I لأن مجال كل لفة يتناسب مع التيار المار فيها. والقلب الحديدي يجمع خطوط المجال ويوجهها عبر قطبيه، فتكون قوة جذب المغناطيس لقطعة حديد معلقة فيه، أي قوة إمساكه، متناسبة مع حاصل ضرب اللفات في التيار: F تساوي k في N في I، حيث k ثابت يجمع أثر القلب والهندسة ويبقى مخفيًا عنك حتى الاستخراج. ولأن القوة تعتمد على حاصل الضرب لا على كل عامل وحده، تجمع هذه المنصة سلسلتين: الأولى تثبّت اللفات عند 600 لفة وتغيّر التيار، فتكشف التناسب مع I وحده، والثانية تثبّت التيار عند 2.0 أمبير وتغيّر اللفات، فتكشف التناسب مع N وحده. ميل كل رسم يعطيك الثابت k نفسه بطريق مستقل: ميل رسم القوة مقابل التيار مقسومًا على اللفات الثابتة، وميل رسم القوة مقابل اللفات مقسومًا على التيار الثابت، فإذا اتفقت القيمتان في حدود التسامح المعلن تأكد قانون حاصل الضرب من قياساتك أنت.",
+        moves:"شرائح أعلى المنصة تختار السلسلة التي تعمل عليها. في السلسلة الأولى اللفات مثبتة عند 600 لفة، ومنظم التيار منزلق من غير أرقام له خمسة مواضع: التيار الحقيقي يقرأ على الأميتر الدائري فقط، وأصغر قسم فيه 0.05 أمبير. وفي السلسلة الثانية التيار مثبت عند 2.0 أمبير يظهر على الأميتر، واللفات تختارها من شرائح الأعداد المعلنة: 200 أو 300 أو 400 أو 500 أو 600 لفة. قوة الإمساك تقاس بطريقة نقطة السقوط: اضغط زر تعليق الحمل فتُضاف الكتل إلى الحمل المعلّق خطوة بعد خطوة ويرتفع مؤشر مقياس القوة الزنبركي مع وزن الحمل، حتى يتجاوز الوزن قوة إمساك المغناطيس فيسقط الحمل، وعندها يستقر مؤشر المقياس على قوة الإمساك نفسها بتدريجه الذي أصغر قسم فيه 0.1 نيوتن. اقرأ القوة المستقرة والتيار، واكتبهما واضغط تسجيل الصف: يخزن الصف اللفات المعلنة وقراءتيك. تغيير السلسلة أو اللفات أو موضع المنظم يصفّر المقياس ويستلزم تعليقًا جديدًا قبل التسجيل.",
+        steps:[
+          "ابدأ بالسلسلة الأولى من الشرائح أعلى المنصة: اللفات مثبتة عند 600 لفة.",
+          "حرّك منظم التيار إلى أحد مواضعه الخمسة، واقرأ التيار على الأميتر بالأمبير وعينك عمودية على وجهه.",
+          "اضغط زر تعليق الحمل وراقب مقياس القوة: ترتفع قراءته مع الكتل المضافة حتى يسقط الحمل، ثم يستقر المؤشر على قوة الإمساك.",
+          "اكتب قراءة الأميتر وقراءة مقياس القوة المستقرة بالنيوتن في خانتيهما واضغط تسجيل الصف.",
+          "كرر القياس عند مواضع المنظم الخمسة حتى تسجل أربعة صفوف على الأقل في السلسلة الأولى.",
+          "انتقل إلى السلسلة الثانية: التيار مثبت عند 2.0 أمبير، واختر عدد اللفات من الشرائح المعلنة.",
+          "علّق الحمل وسجل الصف بالطريقة نفسها عند أربعة أعداد لفات مختلفة على الأقل.",
+          "انزل إلى قسم الرسوم والاستخراج: يرسم لك القوة مقابل التيار والقوة مقابل اللفات، ويستخرج الثابت من كل ميل، ويفحص اتفاق القيمتين في حدود التسامح المعلن 5٪، ويقارن الثابت المدمج بالقيمة المقبولة لجلستك ونسبة خطئه، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"An electromagnet is a coil around an iron core: every turn carries the same current and adds its field to the field of the other turns, so the total field grows with the number of turns N, and it also grows with the current I, because the field of each turn is proportional to the current in it. The iron core gathers the field lines and guides them through its poles, so the force with which the magnet holds a hanging piece of iron, its holding force, is proportional to the product of the turns and the current: F equals k times N times I, where k is a constant that gathers the effect of the core and the geometry and stays hidden from you until the extraction. Because the force depends on the product and not on either factor alone, this bench collects two series: the first fixes the turns at 600 and varies the current, revealing the proportionality with I alone, and the second fixes the current at 2.0 A and varies the turns, revealing the proportionality with N alone. The slope of each graph gives the same constant k by an independent route: the slope of the force against current graph divided by the fixed turns, and the slope of the force against turns graph divided by the fixed current. If the two values agree within the stated tolerance, the product law is confirmed from your own measurements.",
+        moves:"Chips above the bench choose the series you are working on. In the first series the turns are fixed at 600, and the current control is a slider with no numbers and five positions: the true current is read only on the round ammeter, whose smallest division is 0.05 A. In the second series the current is fixed at 2.0 A, shown on the ammeter, and the turns are chosen from chips with stated counts: 200, 300, 400, 500 or 600 turns. The holding force is measured by the drop point method: press the Hang the load button and masses are added to the hanging load step by step while the pointer of the spring force meter climbs with the weight of the load, until the weight exceeds the holding force of the magnet and the load drops; the meter pointer then rests at the holding force itself, on a scale whose smallest division is 0.1 N. Read the resting force and the current, type them in and press Record row: the row stores the stated turns and your two readings. Changing the series, the turns or the position of the control zeroes the meter and requires a fresh hang before recording.",
+        steps:[
+          "Start with the first series from the chips above the bench: the turns are fixed at 600.",
+          "Move the current control to one of its five positions, and read the current on the ammeter, in amperes, with your eye perpendicular to its face.",
+          "Press the Hang the load button and watch the force meter: its reading climbs with the added masses until the load drops, then the pointer rests at the holding force.",
+          "Type the ammeter reading and the resting force meter reading, in newtons, into their boxes and press Record row.",
+          "Repeat the measurement at the five positions of the control until you have recorded at least four rows in the first series.",
+          "Move to the second series: the current is fixed at 2.0 A, and choose the number of turns from the stated chips.",
+          "Hang the load and record the row in the same way at at least four different turn counts.",
+          "Go down to the graphs and extraction section: it plots the force against the current and the force against the turns, extracts the constant from each slope, checks the agreement of the two values within the stated tolerance of 5%, and compares the combined constant with the accepted value of your session and its percentage error. Then press the finish button to save your result."
+        ]}
+    }
+  }
+});
+
+/* ============================================================
+   Exp 14: ELECTROMAGNET BENCH. The coil on its iron core
+   hangs from a stand, holding a load pan through a keeper
+   plate. Pressing Hang the load adds masses step by step:
+   the force meter climbs with the hanging weight until the
+   weight passes the true holding force, the load drops to
+   the bench, and the meter pointer comes to rest at the
+   holding force itself, at 0.1 N granularity, ready to be
+   read. Two series are collected under mode chips: series A
+   varies the current at 600 fixed turns, series B varies
+   the turns at a fixed current of 2.0 A.
+   ============================================================ */
+function emagSceneSVG(session){
+  const b=session.bench;
+  const N=emagCurN(session);
+  const bands=Math.max(2,Math.round(N/100));
+  let coil="";
+  for(let i=0;i<bands;i++)coil+=`<rect x="140" y="${50+i*12}" width="80" height="9" rx="4" style="fill:var(--amber);opacity:.55"/>`;
+  const blocks=Math.max(0,Math.min(5,Math.round(b.hangW/2)));
+  let mass="";
+  for(let i=0;i<blocks;i++)mass+=`<rect class="ins-metal" x="${i%2?171:165}" y="${166+b.loadY-i*10}" width="26" height="9" rx="2"/>`;
+  return `<svg viewBox="0 0 360 250" role="img" aria-label="${T("مغناطيس كهربائي بقلب حديدي يحمل حوض كتل، والحوض ساقط على المنصة بعد تجاوز قوة الإمساك أو معلّق تحت المغناطيس","An electromagnet on an iron core holding a pan of masses, the pan resting on the bench after the holding force was passed or hanging under the magnet")}">
+   <rect class="ins-stand" x="24" y="16" width="312" height="10" rx="3"/>
+   <line x1="163" y1="26" x2="163" y2="42" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="197" y1="26" x2="197" y2="42" stroke="var(--ink)" stroke-width="2"/>
+   <rect class="ins-metal" x="148" y="42" width="64" height="78" rx="3"/>
+   ${coil}
+   <text class="ins-num-sm" x="66" y="86" text-anchor="middle">${T("مغناطيس كهربائي","Electromagnet")}</text>
+   <text class="ins-num" x="230" y="78">N = ${N}</text>
+   <text class="ins-num-sm" x="230" y="96">${T("لفة","turns")}</text>
+   <rect class="ins-obj" x="134" y="${120+b.loadY}" width="92" height="11" rx="2"/>
+   <line x1="142" y1="${131+b.loadY}" x2="158" y2="${176+b.loadY}" stroke="var(--ink)" stroke-width="1.8"/>
+   <line x1="218" y1="${131+b.loadY}" x2="202" y2="${176+b.loadY}" stroke="var(--ink)" stroke-width="1.8"/>
+   ${mass}
+   <path d="M148 ${176+b.loadY} H212 L200 ${190+b.loadY} H160 Z" class="ins-plate"/>
+   <text class="ins-num-sm" x="272" y="186" text-anchor="middle">${T("الحمل","Load")}</text>
+   <line class="ins-datum" x1="24" y1="238" x2="336" y2="238"/>
+  </svg>`;
+}
+function buildEmagBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const modes=[
+    {k:"A",ar:"السلسلة الأولى: تيار متغير، لفات ثابتة 600",en:"Series A: varying current, turns fixed at 600"},
+    {k:"B",ar:"السلسلة الثانية: لفات متغيرة، تيار ثابت 2.0 A",en:"Series B: varying turns, current fixed at 2.0 A"}
+  ];
+  const modeDone=k=>session.rows.filter(r=>r.series===k).length>=4;
+  let ctlHtml="";
+  if(b.mode==="A"){
+    ctlHtml=`
+   <p class="small" style="margin:0 0 6px">${T("اللفات في هذه السلسلة مثبتة عند ","Turns in this series are fixed at ")}<b dir="ltr">600</b>${T(" لفة. غيّر التيار بالمنزلق واقرؤه على الأميتر."," turns. Vary the current with the slider and read it on the ammeter.")}</p>
+   <label class="fldlbl" for="emagCtl">${T("منظم التيار (من غير أرقام: اقرأ التيار على الأميتر)","Current control (no numbers: read the current on the ammeter)")}</label>
+   <input type="range" id="emagCtl" min="0.7" max="1.9" step="0.3" value="${b.Iset}">`;
+  }else{
+    ctlHtml=`
+   <p class="small" style="margin:0 0 6px">${T("التيار في هذه السلسلة مثبت عند ","Current in this series is fixed at ")}<b dir="ltr">2.0 A</b>${T(" كما يظهر على الأميتر. اختر عدد اللفات:"," as shown on the ammeter. Choose the number of turns:")}</p>
+   <div class="lab-matrow" id="emagTurns">
+     ${LAB_EMAG.turns.map(n=>`<button type="button" class="lab-chip${b.N===n?" on":""}${session.rows.some(r=>r.series==="B"&&r.setN===n)?" done":""}" data-n="${n}">${n}</button>`).join("")}
+   </div>`;
+  }
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 6px">${T("سلسلة العمل:","Working series:")}</p>
+   <div class="lab-matrow" id="emagModes">
+     ${modes.map(m=>`<button type="button" class="lab-chip${b.mode===m.k?" on":""}${modeDone(m.k)?" done":""}" data-mode="${m.k}">${LANG==="en"?m.en:m.ar}</button>`).join("")}
+   </div>
+   ${ctlHtml}
+   <div class="lab-scene" id="emagScene" dir="ltr" style="margin-top:6px"></div>
+   <div class="lab-duo">
+     <div class="lab-scene" id="emagAm" dir="ltr"></div>
+     <div class="lab-scene" id="emagFm" dir="ltr"></div>
+   </div>
+   <p class="small" id="emagState" style="margin-top:2px"></p>
+   <button class="btn primary block" id="emagHang" style="min-height:52px">${T("تعليق الحمل حتى السقوط","Hang the load until it drops")}</button>
+   <div class="lab-fields" style="margin-top:10px">
+     <div class="lab-field"><label class="fldlbl" for="emagInI">${T("قراءة الأميتر I","Ammeter reading I")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="emagInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="emagInF">${T("قوة الإمساك على مقياس القوة بعد السقوط F","Holding force on the force meter after the drop F")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="emagInF" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">N</span></div></div>
+   </div>
+   <button class="btn amber block" id="emagRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="emagHint"></p>
+   <div id="emagData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#emagHint");
+  const testKey=()=>b.mode+"|"+emagCurN(session)+"|"+emagCurI(session);
+  const resetTest=()=>{b.Fdisp=0;b.hangW=0;b.loadY=0;b.dropped=false;b.done=false;b.doneKey="";};
+  const paintScene=()=>{
+    const sc=q("#emagScene"),am=q("#emagAm"),fm=q("#emagFm");if(!sc||!am||!fm)return;
+    sc.innerHTML=emagSceneSVG(session);
+    am.innerHTML=LAB_INSTRUMENTS.ammeter(elecRoundI(emagCurI(session)));
+    fm.innerHTML=LAB_INSTRUMENTS.forceMeter(b.Fdisp);
+  };
+  const paintState=()=>{
+    const st=q("#emagState"),hb=q("#emagHang");if(!st||!hb)return;
+    if(b.hanging){st.textContent=T("التعليق جارٍ: الكتل تُضاف خطوة بعد خطوة وراقب مقياس القوة حتى يسقط الحمل.","The hang is running: masses are being added step by step, watch the force meter until the load drops.");hb.disabled=true;}
+    else if(b.done){st.textContent=T("سقط الحمل واستقر مقياس القوة على قوة الإمساك: اقرأها واقرأ التيار على الأميتر، واكتبهما ثم سجل الصف، أو علّق من جديد إن فاتتك القراءة.","The load has dropped and the force meter rests at the holding force: read it and the current on the ammeter, type both in and record the row, or hang again if you missed the reading.");hb.disabled=false;}
+    else{st.textContent=T("اضبط اللفات أو التيار بحسب سلسلتك، ثم اضغط زر تعليق الحمل وراقب مقياس القوة طوال التعليق.","Set the turns or the current for your series, then press the Hang the load button and watch the force meter throughout the hang.");hb.disabled=false;}
+  };
+  const paintAll=()=>{paintScene();paintState();paintEmagData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#emagModes").querySelectorAll("button[data-mode]").forEach(x=>{x.onclick=()=>{if(b.hanging)return;b.mode=x.dataset.mode;resetTest();buildEmagBench(session);};});
+  const tw=q("#emagTurns");
+  if(tw)tw.querySelectorAll("button[data-n]").forEach(x=>{x.onclick=()=>{if(b.hanging)return;b.N=+x.dataset.n;resetTest();buildEmagBench(session);};});
+  const ctl=q("#emagCtl");
+  if(ctl)ctl.addEventListener("input",()=>{b.Iset=+ctl.value;resetTest();paintScene();paintState();});
+  q("#emagHang").onclick=()=>{
+    if(b.hanging)return;
+    resetTest();
+    b.hanging=true;b.hangT0=performance.now();
+    paintState();
+    hint.textContent=T("بدأ التعليق: عينك على مقياس القوة حتى يسقط الحمل ويستقر المؤشر.","The hang has started: keep your eye on the force meter until the load drops and the pointer rests.");
+  };
+  q("#emagRecord").onclick=()=>{
+    if(b.hanging){hint.textContent=T("انتظر حتى يسقط الحمل ويستقر مقياس القوة.","Wait until the load drops and the force meter rests.");return;}
+    if(!b.done||b.doneKey!==testKey()){hint.textContent=T("علّق الحمل أولًا عند هذا الإعداد حتى يسقط، ثم سجل الصف من قراءتيك بعد السقوط.","Hang the load at this setting first until it drops, then record the row from your readings after the drop.");return;}
+    const I=parseReading(q("#emagInI").value),F=parseReading(q("#emagInF").value);
+    if(isNaN(I)||!(I>0)){hint.textContent=T("اكتب قراءتك للتيار من الأميتر بالأمبير أولًا.","Type your current reading from the ammeter, in amperes, first.");return;}
+    if(I>3.1){hint.textContent=T("قراءتك أكبر من مدى تدريج الأميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the ammeter scale range: check the needle position on the scale.");return;}
+    if(isNaN(F)||!(F>0)){hint.textContent=T("اكتب قوة الإمساك التي استقر عليها مقياس القوة بعد السقوط، بالنيوتن.","Type the holding force the force meter rested at after the drop, in newtons.");return;}
+    if(F>10.5){hint.textContent=T("قراءتك أكبر من مدى مقياس القوة: راجع موضع المؤشر على التدريج.","Your reading is larger than the force meter range: check the pointer position on the scale.");return;}
+    const row={series:b.mode,N:emagCurN(session),I:I,F:F,setI:b.Iset,setN:b.N};
+    const ix=session.rows.findIndex(rw=>rw.series===row.series&&(row.series==="A"?rw.setI===row.setI:rw.setN===row.setN));
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    const ii=q("#emagInI"),fi=q("#emagInF");if(ii)ii.value="";if(fi)fi.value="";
+    resetTest();
+    buildEmagBench(session);
+    const h2=document.getElementById("emagHint");if(h2)h2.textContent=T("سُجل الصف في جدول سلسلته. غيّر الإعداد وعلّق من جديد لقياس آخر.","Row recorded in its series table. Change the setting and hang again for another measurement.");
+  };
+  paintAll();
+  /* One animation loop on the app-wide window.__raf slot: while
+     a hang runs it adds the hanging weight in 1 N steps, drops
+     the load the instant the weight passes the true holding
+     force, lets the pan fall to the bench, and leaves the
+     force meter resting at the holding force. */
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench"){session._emLoop=false;return;}
+    if(b.hanging){
+      const F=emagTrueF(b.c,emagCurN(session),emagCurI(session));
+      const t=(performance.now()-b.hangT0)/1000;
+      if(!b.dropped){
+        const w=Math.floor(t/0.22);
+        if(w<=F){b.hangW=w;b.Fdisp=w;b.loadY=0;}
+        else{b.dropped=true;b.dropT=performance.now();b.Fdisp=F;b.hangW=F;}
+      }else{
+        const dt2=(performance.now()-b.dropT)/1000;
+        b.loadY=Math.min(44,dt2*170);
+        if(dt2>0.5){b.hanging=false;b.done=true;b.doneKey=testKey();paintState();const h3=q("#emagHint");if(h3)h3.textContent=T("سقط الحمل: اكتب قوة الإمساك المستقرة وقراءة الأميتر ثم سجل الصف.","The load has dropped: type the resting holding force and the ammeter reading, then record the row.");}
+      }
+      paintScene();
+    }
+    window.__raf=requestAnimationFrame(loop);
+  };
+  if(!session._emLoop){session._emLoop=true;window.__raf=requestAnimationFrame(loop);}
+}
+function paintEmagData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#emagData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const rowsA=rows.filter(r=>r.series==="A").sort((x,y)=>x.I-y.I);
+  const rowsB=rows.filter(r=>r.series==="B").sort((x,y)=>x.N-y.N);
+  let html="";
+  if(rowsA.length){
+    html+=`<h3 style="margin-top:14px">${T("السلسلة الأولى: القوة مقابل التيار (اللفات 600)","Series A: force against current (turns 600)")}</h3>
+   <table class="tt"><thead><tr><th>${T("اللفات N","Turns N")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("قوة الإمساك F (نيوتن)","Holding force F (N)")}</th><th></th></tr></thead><tbody>
+   ${rowsA.map(r=>{const gi=rows.indexOf(r);return `<tr><td dir="ltr">${r.N}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(+r.F).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${gi}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;}).join("")}
+   </tbody></table>`;
+  }
+  if(rowsB.length){
+    html+=`<h3 style="margin-top:14px">${T("السلسلة الثانية: القوة مقابل اللفات (التيار 2.0 A)","Series B: force against turns (current 2.0 A)")}</h3>
+   <table class="tt"><thead><tr><th>${T("اللفات N","Turns N")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("قوة الإمساك F (نيوتن)","Holding force F (N)")}</th><th></th></tr></thead><tbody>
+   ${rowsB.map(r=>{const gi=rows.indexOf(r);return `<tr><td dir="ltr">${r.N}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(+r.F).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${gi}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;}).join("")}
+   </tbody></table>`;
+  }
+  html+=`<h3 style="margin-top:14px">${T("الرسوم والاستخراج","Graphs and extraction")}</h3>`;
+  if(rowsA.length<4||rowsB.length<4){
+    const miss=[];
+    if(rowsA.length<4)miss.push(T("السلسلة الأولى: عندك "+AR(rowsA.length)+" من "+AR(4)+" صفوف","Series A: you have "+rowsA.length+" of 4 rows"));
+    if(rowsB.length<4)miss.push(T("السلسلة الثانية: عندك "+AR(rowsB.length)+" من "+AR(4)+" صفوف","Series B: you have "+rowsB.length+" of 4 rows"));
+    html+=`<p class="small" style="margin:0">${T("يفتح الاستخراج بعد أربعة صفوف في كل سلسلة. ","The extraction unlocks after four rows in each series. ")+miss.join(T(" · "," · "))}.</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const gA=b8Graph(rowsA,"I","F","emagA",T("رسم قوة الإمساك مقابل التيار مع خط أفضل مطابقة","Scatter graph of holding force against current with the best fit line"),T("التيار I (أمبير)","Current I (A)"),T("قوة الإمساك F (نيوتن)","Holding force F (N)"),1,1);
+    const gB=b8Graph(rowsB,"N","F","emagB",T("رسم قوة الإمساك مقابل عدد اللفات مع خط أفضل مطابقة","Scatter graph of holding force against number of turns with the best fit line"),T("عدد اللفات N","Number of turns N"),T("قوة الإمساك F (نيوتن)","Holding force F (N)"),0,1);
+    if(!gA||!gB||!(gA.fit.slope>0)||!(gB.fit.slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطين صالحين للاستخراج. راجع الجداول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give usable fit lines. Review the tables, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const slopeA=gA.fit.slope,slopeB=gB.fit.slope;
+      const cA=slopeA/LAB_EMAG.NA,cB=slopeB/LAB_EMAG.IB;
+      const cons=Math.abs(cA-cB)/((cA+cB)/2)*100;
+      const cComb=(cA+cB)/2,cAcc=b.c;
+      const pctErr=Math.abs(cComb-cAcc)/cAcc*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const within=cons<=5;
+      html+=`
+   ${gA.svg}
+   <p class="lab-eq" dir="ltr">F = ${slopeA.toFixed(3)} · I ${(gA.fit.inter<0?"-":"+")+" "+Math.abs(gA.fit.inter).toFixed(2)}</p>
+   ${gB.svg}
+   <p class="lab-eq" dir="ltr">F = ${slopeB.toFixed(4)} · N ${(gB.fit.inter<0?"-":"+")+" "+Math.abs(gB.fit.inter).toFixed(2)}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل رسم القوة مقابل التيار (لفات 600)","Slope of the force against current graph (600 turns)")}</span><b dir="ltr">${slopeA.toFixed(3)} N/A</b></div>
+     <div class="lab-xrow"><span>${T("الثابت من السلسلة الأولى: الميل ÷ 600","Constant from series A: slope / 600")}</span><b dir="ltr">${cA.toFixed(4)} N/(turn·A)</b></div>
+     <div class="lab-xrow"><span>${T("ميل رسم القوة مقابل اللفات (تيار 2.0 A)","Slope of the force against turns graph (2.0 A)")}</span><b dir="ltr">${slopeB.toFixed(4)} N/turn</b></div>
+     <div class="lab-xrow"><span>${T("الثابت من السلسلة الثانية: الميل ÷ 2.0","Constant from series B: slope / 2.0")}</span><b dir="ltr">${cB.toFixed(4)} N/(turn·A)</b></div>
+     <div class="lab-xrow"><span>${T("فرق الاتفاق بين الثابتين","Consistency difference between the two constants")}</span><b dir="ltr">${cons.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("فحص الاتفاق في حدود التسامح المعلن 5%","Consistency check within the stated tolerance of 5%")}</span><b dir="ltr">${within?T("متفقان: F تتناسب مع N × I","In agreement: F is proportional to N x I"):T("خارج التسامح: أعد قياس السلسلة الأضعف","Outside tolerance: remeasure the weaker series")}</b></div>
+     <div class="lab-xrow"><span>${T("الثابت المدمج (متوسط القيمتين)","Combined constant (mean of the two values)")}</span><b dir="ltr">${cComb.toFixed(4)} N/(turn·A)</b></div>
+     <div class="lab-xrow"><span>${T("الثابت المقبول لهذه الجلسة","Accepted constant of this session")}</span><b dir="ltr">${cAcc.toFixed(4)} N/(turn·A)</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ الثابت المدمج","Percentage error of the combined constant")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="emagFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#emagFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "قست قوة إمساك مغناطيس كهربائي بطريقة نقطة السقوط في سلسلتين من قياساتك أنت: في الأولى ثبّتّ اللفات عند 600 وغيّرت التيار فجاء ميل رسم القوة مقابل التيار "+slopeA.toFixed(3)+" نيوتن لكل أمبير، أي ثابت "+cA.toFixed(4)+" نيوتن لكل (لفة·أمبير)، وفي الثانية ثبّتّ التيار عند 2.0 أمبير وغيّرت اللفات فجاء الميل "+slopeB.toFixed(4)+" نيوتن لكل لفة، أي ثابت "+cB.toFixed(4)+". وفرق الاتفاق بين الثابتين "+cons.toFixed(1)+"٪، "+(within?"وهو داخل التسامح المعلن 5٪، فيتأكد من بياناتك أن القوة تتناسب مع حاصل ضرب اللفات في التيار":"وهو خارج التسامح المعلن 5٪، فإحدى السلسلتين تحمل قراءات أضعف من الأخرى")+". والثابت المدمج "+cComb.toFixed(4)+" مقابل المقبول لهذه الجلسة "+cAcc.toFixed(4)+" بنسبة خطأ "+pctErr.toFixed(1)+"٪. قراءة قوة الإمساك لحظة استقرار المقياس بعد السقوط، وقراءة التيار على الأميتر عند كل إعداد، هما صلب هذه التجربة.",
+          "You measured the holding force of an electromagnet by the drop point method in two series of your own measurements: in the first you fixed the turns at 600 and varied the current, and the slope of the force against current graph came out as "+slopeA.toFixed(3)+" newtons per ampere, a constant of "+cA.toFixed(4)+" newtons per (turn ampere); in the second you fixed the current at 2.0 A and varied the turns, and the slope came out as "+slopeB.toFixed(4)+" newtons per turn, a constant of "+cB.toFixed(4)+". The consistency difference between the two constants is "+cons.toFixed(1)+"%, "+(within?"which is within the stated tolerance of 5%, so your own data confirm that the force is proportional to the product of the turns and the current":"which is outside the stated tolerance of 5%, so one of the two series carries weaker readings than the other")+". The combined constant is "+cComb.toFixed(4)+" against the accepted value of this session, "+cAcc.toFixed(4)+", a percentage error of "+pctErr.toFixed(1)+"%. Reading the holding force at the instant the meter rests after the drop, and the current on the ammeter at every setting, are the heart of this experiment.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);buildEmagBench(session);};});
+}
+
+/* ---------- Exp 17 constants ----------
+   Two supplies of stated voltages, E1 = 12 V on the left
+   branch and E2 = 9 V on the right branch, feed three
+   branches between a top and a bottom junction: branch 1
+   holds E1 and R1, the middle branch holds R2 alone, and
+   branch 3 holds E2 and R3. Each measurement set draws fresh
+   resistor values in 0.5 ohm steps: R1 and R3 from 5.0 to
+   10.0 ohm, R2 from 3.0 to 6.0 ohm. With V the top junction
+   voltage over the bottom rail, the branch currents entering
+   the top junction are I1 = (E1 - V) / R1 and I3 = (E2 - V) /
+   R3, and the current leaving it through the middle branch
+   is I2 = V / R2, so the junction rule I1 + I3 = I2 and the
+   loop rules E1 = V_R1 + V_R2 and E2 = V_R3 + V_R2 hold
+   exactly for the true values. */
+const LAB_KIR={E1:12,E2:9};
+function kirGenSet(){return {R1:ri(10,20)/2,R2:ri(6,12)/2,R3:ri(10,20)/2};}
+function kirSolve(R){
+  const V=(LAB_KIR.E1/R.R1+LAB_KIR.E2/R.R3)/(1/R.R1+1/R.R2+1/R.R3);
+  return {V:V,I1:(LAB_KIR.E1-V)/R.R1,I2:V/R.R2,I3:(LAB_KIR.E2-V)/R.R3,VR1:LAB_KIR.E1-V,VR2:V,VR3:LAB_KIR.E2-V};
+}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 17: KIRCHHOFF'S LAWS. A two loop circuit with
+     two supplies of stated voltages and three resistors of
+     stated values, randomized per measurement set. The
+     learner measures with the moving AMMETER the three
+     branch currents and with the moving VOLTMETER the
+     voltage across each resistor, and records all six
+     readings per set. The bench then checks, from THEIR
+     readings, the junction rule and both loop rules, each as
+     a closure percentage. Two complete sets unlock the
+     verdict panel, and the score derives from how small the
+     closures are. */
+  17:{
+    n:17,kind:"bench",
+    formula:"I_1 + I_3 = I_2 \\qquad E_1 = V_1 + V_2 \\qquad E_2 = V_3 + V_2",
+    init(session){
+      session.bench={set:kirGenSet(),amPos:"b1",vmPos:"r1"};
+    },
+    instructions:{
+      ar:{
+        works:"قانونا كيرشوف وجهان لقانوني حفظ أساسيين. قاعدة العقدة وجه لحفظ الشحنة: الشحنة لا تُخلق ولا تتراكم عند عقدة في دائرة مستقرة، فكل شحنة تدخل العقدة في الثانية الواحدة يجب أن تخرج منها، أي إن مجموع التيارات الداخلة يساوي التيار الخارج: في دائرتنا يدخل التياران I1 وI3 إلى العقدة العليا من الفرعين الخارجيين، ويخرج التيار I2 منها عبر الفرع الأوسط، فيكون I1 زائد I3 يساوي I2. وقاعدة الحلقة وجه لحفظ الطاقة: الشحنة التي تدور في حلقة مغلقة وتعود إلى نقطة بدايتها يجب أن ينتهي رصيد طاقتها إلى الصفر، فمجموع فروق الجهد الموقعة حول الحلقة يساوي صفرًا: في الحلقة اليسرى يعطي المصدر E1 طاقة تستهلكها المقاومتان R1 وR2، فيكون E1 يساوي V1 زائد V2، وفي الحلقة اليمنى يكون E2 يساوي V3 زائد V2، والمقاومة الوسطى R2 مشتركة بين الحلقتين وتحمل أكبر تيار فيهما. مهمة هذه المنصة أن تتحقق من القاعدتين بقراءاتك أنت: كلما صغرت فروق الإغلاق بين طرفي كل قاعدة كما تحسبها من أرقامك، كان قياسك أنظف وكانت القاعدتان مؤكدتين بيدك.",
+        moves:"الدائرة مرسومة أعلى المنصة بفرعيها الخارجيين والفرع الأوسط بين عقدتين، وقيمتا المصدرين معلنتان: E1 يساوي 12 فولت في الفرع الأيسر وE2 يساوي 9 فولت في الفرع الأيمن، وقيم المقاومات الثلاث معلنة فوق الرسم لكل مجموعة قياس. الأميتر يتحرك: شرائح موضعه تنقله إلى الفرع الأول أو الفرع الأوسط أو الفرع الثالث فيقيس تيار ذلك الفرع، وتدريجه من 0 إلى 3 أمبير وأصغر قسم فيه 0.05 أمبير. والفولتميتر يتحرك أيضًا: شرائح موضعه تنقله عبر المقاومة الأولى أو الوسطى أو الثالثة فيقيس الجهد عبرها، وتدريجه من 0 إلى 15 فولت وأصغر قسم فيه 0.5 فولت مع التقدير إلى 0.1 فولت. الإشارة والاتجاه مهمان: التياران الخارجيان يدخلان العقدة العليا والتيار الأوسط يخرج منها، وجهود المقاومات في كل حلقة تُجمع بوصفها استهلاكًا يقابل مصدر حلقتها. اقرأ كل إبرة وعينك عمودية على وجه العداد وانتظر استقرارها. كل مجموعة قياس ست قراءات: ثلاثة تيارات وثلاثة جهود، تكتبها كلها ثم تضغط تسجيل المجموعة، فتضع المنصة مجموعة مقاومات جديدة معلنة مكانها تلقائيًا. زر مجموعة جديدة يستبدل المقاومات الحالية قبل تسجيلها إن أردت تجاوزها.",
+        steps:[
+          "لاحظ القيم المعلنة أعلى المنصة: جهدا المصدرين E1 وE2 وقيم المقاومات R1 وR2 وR3 لهذه المجموعة.",
+          "حرّك الأميتر بشرائح موضعه إلى الفرع الأول، واقرأ تياره I1 بالأمبير واكتبه في خانته.",
+          "حرّك الأميتر إلى الفرع الأوسط واقرأ I2، ثم إلى الفرع الثالث واقرأ I3، واكتب كل قراءة في خانتها.",
+          "حرّك الفولتميتر بشرائح موضعه عبر المقاومة الأولى واقرأ جهدها V1 بالفولت واكتبه.",
+          "حرّك الفولتميتر عبر المقاومة الوسطى واقرأ V2، ثم عبر الثالثة واقرأ V3، واكتب كل قراءة في خانتها.",
+          "اضغط زر تسجيل مجموعة القياس: يظهر صف المجموعة في الجدول بقراءاتك الست وقيم المقاومات المعلنة، وتضع المنصة مجموعة مقاومات جديدة معلنة.",
+          "كرر القياس الكامل على المجموعة الجديدة حتى تسجل مجموعتين كاملتين على الأقل.",
+          "انزل إلى لوحة الحكم: تحسب من قراءاتك لكل مجموعة فرق إغلاق قاعدة العقدة كنسبة من التيار الخارج، وفرق إغلاق كل حلقة كنسبة من جهد مصدرها، ثم متوسط الفروق الذي تُبنى عليه نتيجتك، واضغط زر إنهاء التجربة لحفظها."
+        ]},
+      en:{
+        works:"Kirchhoff's two rules are two faces of two basic conservation laws. The junction rule is the face of charge conservation: charge is neither created nor accumulated at a junction in a steady circuit, so every charge that enters the junction in one second must leave it, that is, the sum of the entering currents equals the leaving current. In our circuit the two currents I1 and I3 enter the top junction from the two outer branches, and the current I2 leaves it through the middle branch, so I1 plus I3 equals I2. The loop rule is the face of energy conservation: a charge that travels around a closed loop and returns to its starting point must end with a zero energy balance, so the signed sum of the voltages around the loop is zero. In the left loop the supply E1 gives energy that the resistors R1 and R2 consume, so E1 equals V1 plus V2, and in the right loop E2 equals V3 plus V2, with the middle resistor R2 shared between the two loops and carrying the largest current in them. The task of this bench is to verify both rules with your own readings: the smaller the closure differences between the two sides of each rule, as computed from your numbers, the cleaner your measurement and the more firmly the two rules are confirmed by your hand.",
+        moves:"The circuit is drawn above the bench with its two outer branches and the middle branch between two junctions, and the two supply values are stated: E1 equals 12 V in the left branch and E2 equals 9 V in the right branch, and the values of the three resistors are stated above the drawing for each measurement set. The ammeter moves: its position chips carry it into the first branch, the middle branch or the third branch, where it measures that branch's current; its scale runs from 0 to 3 A and its smallest division is 0.05 A. The voltmeter moves too: its position chips carry it across the first, the middle or the third resistor, where it measures the voltage across it; its scale runs from 0 to 15 V and its smallest division is 0.5 V, with estimation to 0.1 V. Sign and direction matter: the two outer currents enter the top junction and the middle current leaves it, and the resistor voltages in each loop are added as consumption matched against that loop's supply. Read every needle with your eye perpendicular to the dial face and wait for it to settle. Each measurement set is six readings: three currents and three voltages, all typed in before you press Record measurement set, after which the bench automatically places a new stated resistor set in the circuit. A New resistor set button replaces the current resistors before recording if you want to skip them.",
+        steps:[
+          "Note the stated values above the bench: the two supply voltages E1 and E2 and the resistor values R1, R2 and R3 of this set.",
+          "Move the ammeter with its position chips into the first branch, read its current I1 in amperes and type it into its box.",
+          "Move the ammeter into the middle branch and read I2, then into the third branch and read I3, typing each reading into its box.",
+          "Move the voltmeter with its position chips across the first resistor and read its voltage V1 in volts and type it in.",
+          "Move the voltmeter across the middle resistor and read V2, then across the third and read V3, typing each reading into its box.",
+          "Press the Record measurement set button: the set appears in the table with your six readings and the stated resistor values, and the bench places a new stated resistor set.",
+          "Repeat the full measurement on the new set until at least two complete sets are recorded.",
+          "Go down to the verdict panel: from your readings it computes, for each set, the closure difference of the junction rule as a percentage of the leaving current, and the closure difference of each loop as a percentage of its supply voltage, then the mean difference on which your result is built. Press the finish button to save it."
+        ]}
+    }
+  }
+});
+
+/* ============================================================
+   Exp 17: KIRCHHOFF BENCH. The schematic shows the three
+   branches between the top and bottom junctions: the left
+   branch with supply E1 and resistor R1, the middle branch
+   with R2 alone, and the right branch with supply E2 and
+   resistor R3. The AMMETER circle sits in the branch chosen
+   by its position chips and the VOLTMETER circle below is
+   wired by dashed leads across the resistor chosen by its
+   chips; the two panel meters under the scene show the true
+   values at the chosen positions, at 0.02 A and 0.1 V
+   granularity. Every check in the verdict is computed from
+   the learner's own six readings per set.
+   ============================================================ */
+function kirZigV(x,y1,y2){
+  const n=6,step=(y2-y1)/(n*2),amp=10;
+  let p=`M ${x} ${y1}`;
+  for(let k=0;k<n*2;k++){p+=` L ${(x+(k%2===0?amp:-amp)).toFixed(1)} ${(y1+step*(k+0.5)).toFixed(1)}`;}
+  p+=` L ${x} ${y2}`;
+  return `<path d="${p}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+}
+function kirSceneSVG(session){
+  const b=session.bench,R=b.set;
+  const wire=(d)=>`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  const batt=(x)=>`<line x1="${x-14}" y1="90" x2="${x+14}" y2="90" stroke="var(--ink)" stroke-width="3.5"/><line x1="${x-7}" y1="99" x2="${x+7}" y2="99" stroke="var(--ink)" stroke-width="5"/>`;
+  const amC=b.amPos==="b1"?elecMeterCircle(56,122,"A"):(b.amPos==="b2"?elecMeterCircle(180,196,"A"):elecMeterCircle(304,122,"A"));
+  const leads=b.vmPos==="r1"
+    ?`<line x1="56" y1="150" x2="167" y2="266" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="56" y1="204" x2="167" y2="282" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>`
+    :(b.vmPos==="r2"
+      ?`<line x1="180" y1="92" x2="172" y2="260" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="180" y1="158" x2="188" y2="260" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>`
+      :`<line x1="304" y1="150" x2="193" y2="266" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="304" y1="204" x2="193" y2="282" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>`);
+  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("دائرة حلقتين: فرعان خارجيان بمصدرين وفرع أوسط، والأميتر والفولتميتر يتحركان بين مواضعهما","A two loop circuit: two outer branches with supplies and a middle branch, and the ammeter and voltmeter moving between their positions")}">
+   ${wire("M56 56 H304 M56 244 H304 M56 56 V244 M180 56 V244 M304 56 V244")}
+   ${batt(56)}
+   ${batt(304)}
+   ${kirZigV(56,150,204)}
+   ${kirZigV(180,92,158)}
+   ${kirZigV(304,150,204)}
+   <circle cx="180" cy="56" r="3.5" style="fill:var(--ink)"/>
+   <circle cx="180" cy="244" r="3.5" style="fill:var(--ink)"/>
+   <polygon points="56,217 50,229 62,229" style="fill:var(--ink)"/>
+   <polygon points="304,217 298,229 310,229" style="fill:var(--ink)"/>
+   <polygon points="180,229 174,217 186,217" style="fill:var(--ink)"/>
+   <text class="ins-num-sm" x="56" y="78" text-anchor="middle">E1 = 12 V</text>
+   <text class="ins-num-sm" x="304" y="78" text-anchor="middle">E2 = 9 V</text>
+   <text class="ins-num-sm" x="72" y="180">R1 = ${R.R1.toFixed(1)} Ω</text>
+   <text class="ins-num-sm" x="196" y="130">R2 = ${R.R2.toFixed(1)} Ω</text>
+   <text class="ins-num-sm" x="288" y="180" text-anchor="end">R3 = ${R.R3.toFixed(1)} Ω</text>
+   ${amC}
+   ${leads}
+   ${elecMeterCircle(180,274,"V")}
+  </svg>`;
+}
+function kirTrueAM(session){
+  const s=kirSolve(session.bench.set),p=session.bench.amPos;
+  return elecRoundI(p==="b1"?s.I1:(p==="b2"?s.I2:s.I3));
+}
+function kirTrueVM(session){
+  const s=kirSolve(session.bench.set),p=session.bench.vmPos;
+  return elecRoundV(p==="r1"?s.VR1:(p==="r2"?s.VR2:s.VR3));
+}
+function buildKirBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 6px">${T("المصدران المعلنان: ","Stated supplies: ")}<b dir="ltr">E1 = 12 V</b>${T(" في الفرع الأيسر و "," in the left branch and ")}<b dir="ltr">E2 = 9 V</b>${T(" في الفرع الأيمن. مقاومات هذه المجموعة المعلنة: "," in the right branch. Stated resistors of this set: ")}<b dir="ltr">R1 = ${b.set.R1.toFixed(1)} Ω · R2 = ${b.set.R2.toFixed(1)} Ω · R3 = ${b.set.R3.toFixed(1)} Ω</b></p>
+   <button class="btn ghost sm" id="kirNewSet" style="margin-bottom:8px">${T("مجموعة مقاومات جديدة","New resistor set")}</button>
+   <div class="lab-scene" id="kirScene" dir="ltr"></div>
+   <p class="small" style="margin:10px 0 6px">${T("موضع الأميتر:","Ammeter position:")}</p>
+   <div class="lab-matrow" id="kirAmPos">
+     <button type="button" class="lab-chip${b.amPos==="b1"?" on":""}" data-am="b1">${T("الفرع الأول R1","Branch 1 (R1)")}</button>
+     <button type="button" class="lab-chip${b.amPos==="b2"?" on":""}" data-am="b2">${T("الفرع الأوسط R2","Middle branch (R2)")}</button>
+     <button type="button" class="lab-chip${b.amPos==="b3"?" on":""}" data-am="b3">${T("الفرع الثالث R3","Branch 3 (R3)")}</button>
+   </div>
+   <p class="small" style="margin:10px 0 6px">${T("موضع الفولتميتر:","Voltmeter position:")}</p>
+   <div class="lab-matrow" id="kirVmPos">
+     <button type="button" class="lab-chip${b.vmPos==="r1"?" on":""}" data-vm="r1">${T("عبر R1","Across R1")}</button>
+     <button type="button" class="lab-chip${b.vmPos==="r2"?" on":""}" data-vm="r2">${T("عبر R2","Across R2")}</button>
+     <button type="button" class="lab-chip${b.vmPos==="r3"?" on":""}" data-vm="r3">${T("عبر R3","Across R3")}</button>
+   </div>
+   <div class="lab-duo">
+     <div class="lab-scene" id="kirVm" dir="ltr"></div>
+     <div class="lab-scene" id="kirAm" dir="ltr"></div>
+   </div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="kirInI1">${T("تيار الفرع الأول I1","Branch 1 current I1")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="kirInI1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="kirInI2">${T("تيار الفرع الأوسط I2","Middle branch current I2")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="kirInI2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="kirInI3">${T("تيار الفرع الثالث I3","Branch 3 current I3")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="kirInI3" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="kirInV1">${T("الجهد عبر R1","Voltage across R1")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="kirInV1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="kirInV2">${T("الجهد عبر R2","Voltage across R2")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="kirInV2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="kirInV3">${T("الجهد عبر R3","Voltage across R3")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="kirInV3" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+   </div>
+   <button class="btn amber block" id="kirRecord" style="margin-top:12px;min-height:52px">${T("تسجيل مجموعة القياس","Record measurement set")}</button>
+   <p class="small lab-hint" id="kirHint"></p>
+   <div id="kirData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#kirHint");
+  const paintScene=()=>{
+    const sc=q("#kirScene"),vm=q("#kirVm"),am=q("#kirAm");if(!sc||!vm||!am)return;
+    sc.innerHTML=kirSceneSVG(session);
+    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(kirTrueVM(session));
+    am.innerHTML=LAB_INSTRUMENTS.ammeter(kirTrueAM(session));
+  };
+  const paintAll=()=>{paintScene();paintKirData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#kirNewSet").onclick=()=>{b.set=kirGenSet();buildKirBench(session);const h2=document.getElementById("kirHint");if(h2)h2.textContent=T("وُضعت مجموعة مقاومات جديدة معلنة في الدائرة، والمجموعة السابقة غير المسجلة حُذفت.","A new stated resistor set is in the circuit, and the previous unrecorded set was discarded.");};
+  q("#kirAmPos").querySelectorAll("button[data-am]").forEach(x=>{x.onclick=()=>{b.amPos=x.dataset.am;q("#kirAmPos").querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x));paintScene();};});
+  q("#kirVmPos").querySelectorAll("button[data-vm]").forEach(x=>{x.onclick=()=>{b.vmPos=x.dataset.vm;q("#kirVmPos").querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x));paintScene();};});
+  q("#kirRecord").onclick=()=>{
+    const readI=(sel,msg)=>{
+      const v=parseReading(q(sel).value);
+      if(isNaN(v)||!(v>0)){hint.textContent=msg;return null;}
+      if(v>3.1){hint.textContent=T("قراءتك أكبر من مدى تدريج الأميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the ammeter scale range: check the needle position on the scale.");return null;}
+      return v;
+    };
+    const readV=(sel,msg)=>{
+      const v=parseReading(q(sel).value);
+      if(isNaN(v)||!(v>0)){hint.textContent=msg;return null;}
+      if(v>15.5){hint.textContent=T("قراءتك أكبر من مدى تدريج الفولتميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the voltmeter scale range: check the needle position on the scale.");return null;}
+      return v;
+    };
+    const I1=readI("#kirInI1",T("اكتب قراءة تيار الفرع الأول من الأميتر في موضعه داخل الفرع الأول.","Type the branch 1 current reading from the ammeter in its branch 1 position."));if(I1===null)return;
+    const I2=readI("#kirInI2",T("اكتب قراءة تيار الفرع الأوسط من الأميتر في موضعه داخل الفرع الأوسط.","Type the middle branch current reading from the ammeter in its middle branch position."));if(I2===null)return;
+    const I3=readI("#kirInI3",T("اكتب قراءة تيار الفرع الثالث من الأميتر في موضعه داخل الفرع الثالث.","Type the branch 3 current reading from the ammeter in its branch 3 position."));if(I3===null)return;
+    const V1=readV("#kirInV1",T("اكتب قراءة الجهد عبر R1 من الفولتميتر في موضعه عبر R1.","Type the voltage reading across R1 from the voltmeter in its across R1 position."));if(V1===null)return;
+    const V2=readV("#kirInV2",T("اكتب قراءة الجهد عبر R2 من الفولتميتر في موضعه عبر R2.","Type the voltage reading across R2 from the voltmeter in its across R2 position."));if(V2===null)return;
+    const V3=readV("#kirInV3",T("اكتب قراءة الجهد عبر R3 من الفولتميتر في موضعه عبر R3.","Type the voltage reading across R3 from the voltmeter in its across R3 position."));if(V3===null)return;
+    session.rows.push({R1:b.set.R1,R2:b.set.R2,R3:b.set.R3,I1:I1,I2:I2,I3:I3,V1:V1,V2:V2,V3:V3});
+    b.set=kirGenSet();
+    buildKirBench(session);
+    const h2=document.getElementById("kirHint");if(h2)h2.textContent=T("سُجلت مجموعة القياس في الجدول، ووُضعت مجموعة مقاومات جديدة معلنة في الدائرة: كرر القياسات الست عليها.","Measurement set recorded in the table, and a new stated resistor set is in the circuit: repeat the six measurements on it.");
+  };
+  paintAll();
+}
+function kirClosures(r){
+  return {
+    j:Math.abs(r.I1+r.I3-r.I2)/r.I2*100,
+    l1:Math.abs(r.V1+r.V2-LAB_KIR.E1)/LAB_KIR.E1*100,
+    l2:Math.abs(r.V3+r.V2-LAB_KIR.E2)/LAB_KIR.E2*100
+  };
+}
+function paintKirData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#kirData");if(!wrap)return;
+  const rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  let html=`<h3 style="margin-top:14px">${T("مجموعات القياس المسجلة","Recorded measurement sets")}</h3>
+   <table class="tt"><thead><tr><th>${T("المجموعة","Set")}</th><th>${T("المقاومات المعلنة R1 · R2 · R3 (أوم)","Stated resistors R1 · R2 · R3 (Ω)")}</th><th>${T("تياراتك I1 · I2 · I3 (أمبير)","Your currents I1 · I2 · I3 (A)")}</th><th>${T("جهودك V1 · V2 · V3 (فولت)","Your voltages V1 · V2 · V3 (V)")}</th><th></th></tr></thead><tbody>
+   ${rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.R1.toFixed(1)} · ${r.R2.toFixed(1)} · ${r.R3.toFixed(1)}</td><td dir="ltr">${(+r.I1).toFixed(2)} · ${(+r.I2).toFixed(2)} · ${(+r.I3).toFixed(2)}</td><td dir="ltr">${(+r.V1).toFixed(1)} · ${(+r.V2).toFixed(1)} · ${(+r.V3).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف المجموعة","Delete set")}">${T("حذف","Delete")}</button></td></tr>`).join("")}
+   </tbody></table>
+   <h3 style="margin-top:14px">${T("لوحة الحكم: قاعدتا كيرشوف من قراءاتك","Verdict panel: Kirchhoff's two rules from your readings")}</h3>`;
+  if(rows.length<2){
+    html+=`<p class="small" style="margin:0">${T("تفتح لوحة الحكم بعد مجموعتين كاملتين على الأقل. عندك الآن "+AR(rows.length)+" من "+AR(2)+".","The verdict panel unlocks after at least 2 complete sets. You currently have "+rows.length+" of 2.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const cls=rows.map(kirClosures);
+    const meanJ=cls.reduce((s,c)=>s+c.j,0)/cls.length;
+    const meanL1=cls.reduce((s,c)=>s+c.l1,0)/cls.length;
+    const meanL2=cls.reduce((s,c)=>s+c.l2,0)/cls.length;
+    const meanAll=(meanJ+meanL1+meanL2)/3;
+    const score=Math.max(0,Math.min(100,Math.round(100-meanAll)));
+    html+=`
+   <table class="tt"><thead><tr><th>${T("المجموعة","Set")}</th><th>${T("إغلاق قاعدة العقدة: فرق I1 + I3 عن I2 (%)","Junction rule closure: difference of I1 + I3 from I2 (%)")}</th><th>${T("إغلاق الحلقة اليسرى: فرق V1 + V2 عن E1 (%)","Left loop closure: difference of V1 + V2 from E1 (%)")}</th><th>${T("إغلاق الحلقة اليمنى: فرق V3 + V2 عن E2 (%)","Right loop closure: difference of V3 + V2 from E2 (%)")}</th></tr></thead><tbody>
+   ${cls.map((c,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${c.j.toFixed(1)}</td><td dir="ltr">${c.l1.toFixed(1)}</td><td dir="ltr">${c.l2.toFixed(1)}</td></tr>`).join("")}
+   </tbody></table>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("متوسط إغلاق قاعدة العقدة (حفظ الشحنة)","Mean junction rule closure (charge conservation)")}</span><b dir="ltr">${meanJ.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("متوسط إغلاق الحلقة اليسرى (حفظ الطاقة)","Mean left loop closure (energy conservation)")}</span><b dir="ltr">${meanL1.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("متوسط إغلاق الحلقة اليمنى (حفظ الطاقة)","Mean right loop closure (energy conservation)")}</span><b dir="ltr">${meanL2.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("متوسط فروق الإغلاق الثلاثة","Mean of the three closure differences")}</span><b dir="ltr">${meanAll.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("الحكم","Verdict")}</span><b>${meanAll<=5?T("القاعدتان متحققتان من قراءاتك في حدود دقة العدادين","Both rules hold from your readings within the accuracy of the two meters"):T("الفروق أكبر من دقة العدادين: أعد قياس أضعف مجموعة","The differences exceed the accuracy of the two meters: remeasure the weakest set")}</b></div>
+   </div>
+   <button class="btn primary block" id="kirFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+    wrap.innerHTML=html;
+    const fb=wrap.querySelector("#kirFinish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      const explain=T(
+        "تحققت من قاعدتي كيرشوف بقراءاتك أنت على "+AR(rows.length)+" مجموعات مقاومات مختلفة، فنقلت الأميتر بين الفروع الثلاثة وقرأت التيارات، ونقلت الفولتميتر بين المقاومات الثلاث وقرأت الجهود. قاعدة العقدة أغلقت بمتوسط فرق "+meanJ.toFixed(1)+"٪ بين مجموع التيارين الداخلين I1 وI3 والتيار الخارج I2، وهو وجه حفظ الشحنة عند العقدة. والحلقة اليسرى أغلقت بمتوسط "+meanL1.toFixed(1)+"٪ بين مجموع V1 وV2 والمصدر E1، والحلقة اليمنى بمتوسط "+meanL2.toFixed(1)+"٪ بين مجموع V3 وV2 والمصدر E2، وهما وجه حفظ الطاقة حول كل حلقة. ومتوسط الفروق الثلاثة "+meanAll.toFixed(1)+"٪ هو أساس نتيجتك، وهو في حدود ما تسمح به دقة إبرتي العدادين حين تُقرآن بهدوء وعين عمودية على وجهيهما.",
+        "You verified Kirchhoff's two rules with your own readings on "+rows.length+" different resistor sets, moving the ammeter between the three branches to read the currents and the voltmeter between the three resistors to read the voltages. The junction rule closed with a mean difference of "+meanJ.toFixed(1)+"% between the sum of the two entering currents I1 and I3 and the leaving current I2, which is the face of charge conservation at the junction. The left loop closed with a mean of "+meanL1.toFixed(1)+"% between the sum V1 plus V2 and the supply E1, and the right loop with a mean of "+meanL2.toFixed(1)+"% between the sum V3 plus V2 and the supply E2, the two faces of energy conservation around each loop. The mean of the three differences, "+meanAll.toFixed(1)+"%, is the basis of your result, and it lies within what the accuracy of the two meter needles allows when they are read calmly with the eye perpendicular to their faces.");
+      completeExp(session.exp,score,explain);
+    };
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintKirData(session);};});
+}
+
+/* Register the batch 8 builders with the existing bench engine. */
+LAB_BENCH_BUILDERS[13]=buildTanBench;
+LAB_BENCH_BUILDERS[14]=buildEmagBench;
+LAB_BENCH_BUILDERS[17]=buildKirBench;
+
 
 </script>
 
@@ -22142,7 +22993,7 @@ forceMeter:{
   works:{ar:"يقوم المقياس على قانون هوك: زنبرك داخلي يستطيل بمقدار يتناسب طرديًا مع قوة الشد المؤثرة فيه ما دام داخل حد مرونته. ويرتبط بالزنبرك منزلق يحمل مؤشرًا يتحرك على تدريج مدرّج بالنيوتن مباشرة، فموضع المؤشر هو قياس الاستطالة، وبالتالي قياس القوة نفسها. وبساطته هذه تجعله الأداة الطبيعية لقياس قوى الاحتكاك والوزن الظاهري، حيث تهمّ المقارنة بين قراءة قصوى لحظية وقراءة ثابتة مستمرة.",en:"The meter rests on Hooke's law: an internal spring stretches by an amount directly proportional to the pulling force, as long as it stays within its elastic limit. A slider attached to the spring carries a pointer that moves along a scale graduated directly in newtons, so the position of the pointer measures the extension, and therefore the force itself. This simplicity makes it the natural instrument for friction forces and apparent weight, where the comparison between a momentary peak reading and a steady sustained reading is what matters."},
   steps:{ar:["تأكد أن المؤشر واقف على الصفر قبل أي شد.","اسحب الجسم أو علّقه بثبات ومن غير اهتزاز ولا شدّات مفاجئة.","انتظر حتى يستقر المؤشر على قراءة ثابتة.","اقرأ التدريجة عند حافة المؤشر وسجّلها بالنيوتن.","ميّز دائمًا بين القمة اللحظية عند بدء الحركة (الاحتكاك الساكن الأقصى) والقراءة الثابتة أثناء الانزلاق المنتظم (الاحتكاك الحركي)."],en:["Check that the pointer stands at zero before any pull.","Pull or hang the object steadily, with no shaking and no sudden jerks.","Wait until the pointer settles on a steady reading.","Read the graduation at the edge of the pointer and record it in newtons.","Always distinguish the momentary peak at the start of motion (maximum static friction) from the steady reading during uniform sliding (kinetic friction)."]},
   errors:{ar:["عدم تصفير المؤشر قبل القياس.","تسجيل قمة بدء الحركة اللحظية بدل القراءة المستقرة عند قياس الاحتكاك الحركي، أو العكس.","السحب بزاوية بدل اتجاه التدريج، فيقلّ أثر القوة المقاس عن قيمتها الحقيقية.","اهتزاز اليد أثناء القراءة فيتأرجح المؤشر حول القيمة الصحيحة."],en:["Failing to zero the pointer before measuring.","Recording the momentary starting peak instead of the steady reading for kinetic friction, or the reverse.","Pulling at an angle instead of along the scale, so the measured effect is less than the true force.","A shaking hand during reading, making the pointer swing around the correct value."]},
-  exps:[23,24]
+  exps:[14,23,24]
 },
 pressureGauge:{
   name:{ar:"مقياس الضغط (بوردون)",en:"Pressure gauge (Bourdon)"},
@@ -22175,7 +23026,7 @@ voltmeter:{
   works:{ar:"قلب الفولتميتر التناظري ملف متحرك صغير في مجال مغناطيس دائم: يمر فيه تيار ضئيل يتناسب مع الجهد المطبق على طرفي الجهاز، فيدور الملف وتنحرف إبرته بمقدار يتناسب مع هذا الجهد. وحتى لا يسحب الجهاز نفسه تيارًا يغيّر الدائرة التي يقيسها، توصل في داخله مقاومة كبيرة على التوالي مع الملف تسمى المقاومة المضاعفة، فتكون مقاومة الفولتميتر الكلية كبيرة جدًا، ولهذا يوصل دائمًا على التوازي عبر العنصر المراد قياس جهده: يأخذ الجهد نفسه ولا يكاد يأخذ تيارًا. تدريجه على هذه المنصة من 0 إلى 15 فولت، وأقسام التدريج كل 0.5 فولت، لكن الإبرة تقف عند الجهد الحقيقي أينما كان بين الأقسام، فيقدّر القارئ كسر القسم بعينه ليقرأ لأقرب 0.1 فولت.",en:"The heart of an analog voltmeter is a small moving coil in the field of a permanent magnet: a tiny current proportional to the voltage applied across the instrument flows through the coil, so the coil turns and its needle deflects by an amount proportional to that voltage. So that the instrument itself does not draw a current that would change the circuit it measures, a large resistance called the multiplier is connected inside it in series with the coil, making the total resistance of the voltmeter very large. That is why it is always connected in parallel across the element whose voltage is to be measured: it takes the same voltage and almost no current. Its scale on this platform runs from 0 to 15 V, its divisions are every 0.5 V, but the needle rests at the true voltage wherever that lies between divisions, so the reader estimates the fraction of a division by eye to read to the nearest 0.1 V."},
   steps:{ar:["وصّل الفولتميتر على التوازي عبر العنصر المراد قياس جهده، لا على التوالي في مسار التيار أبدًا.","لاحظ القطبية: الطرف الموجب للعداد نحو الطرف الأعلى جهدًا، وإلا انحرفت الإبرة تحت الصفر.","اضبط المصدر وانتظر حتى تستقر الإبرة تمامًا وتتوقف عن التأرجح.","ضع عينك عمودية على وجه العداد تمامًا فوق الإبرة، حتى لا ينزاح موضعها الظاهر بين الأقسام.","اقرأ القسم الذي تقف عنده الإبرة، ثم قدّر كسر القسم التالي بعينك لأقرب 0.1 فولت، وسجّل الجهد بالفولت."],en:["Connect the voltmeter in parallel across the element whose voltage is to be measured, never in series in the path of the current.","Observe the polarity: the positive terminal of the meter toward the higher potential end, otherwise the needle deflects below zero.","Set the supply and wait until the needle settles completely and stops swinging.","Place your eye exactly perpendicular to the dial face, above the needle, so its apparent position does not shift between divisions.","Read the division where the needle rests, then estimate the fraction of the next division by eye to the nearest 0.1 V, and record the voltage in volts."]},
   errors:{ar:["توصيل الفولتميتر على التوالي في الدائرة، فتكاد تمنع التيار بمقاومتها الكبيرة وتقيس جهدًا لا معنى له.","النظر إلى القرص بزاوية مائلة، فينزاح موضع الإبرة الظاهر عن قسمها الحقيقي (خطأ اختلاف المنظر).","القراءة قبل استقرار الإبرة وهي ما زالت تتأرجح حول القيمة الصحيحة.","عكس القطبية فتنضغط الإبرة تحت الصفر وتُقرأ قيمة خاطئة أو لا تُقرأ أصلًا.","ادعاء دقة أفقية أصغر من 0.1 فولت: التقدير بين الأقسام له حد، وكتابته كأنه قراءة مؤكدة تضلل الحساب."],en:["Connecting the voltmeter in series in the circuit, so its large resistance nearly stops the current and it measures a meaningless voltage.","Looking at the dial at a slanting angle, so the apparent position of the needle shifts away from its true division (parallax error).","Reading before the needle has settled, while it is still swinging around the correct value.","Reversing the polarity, so the needle is pressed below zero and a wrong value, or none, is read.","Claiming a fineness smaller than 0.1 V: estimation between divisions has a limit, and writing it as if it were a certain reading misleads the calculation."]},
-  exps:[11,12,19]
+  exps:[11,12,17,19]
 },
 ammeter:{
   name:{ar:"الأميتر التناظري",en:"Analog ammeter"},
@@ -22186,7 +23037,7 @@ ammeter:{
   works:{ar:"الأميتر التناظري ملف متحرك كالفولتميتر، لكنه مبني على النقيض منه: مقاومته الداخلية صغيرة جدًا، لأن مقاومة تفرعية دقيقة (شنت) توصل على التوازي مع ملفه داخل الجهاز فتمر الغالبية العظمى من التيار فيها، ولا يمر في الملف إلا كسر ثابت صغير منه يتناسب مع التيار الكلي، فتنحرف الإبرة بمقدار يتناسب مع التيار كله. وبمقاومته الصغيرة هذه يوصل على التوالي في الدائرة، فيمر فيه تيار الدائرة كله من غير أن يغيّره تغييرًا يذكر. تدريجه على هذه المنصة من 0 إلى 3 أمبير وأصغر قسم فيه 0.05 أمبير، وتقف إبرته عند التيار الحقيقي الذي يولّده النموذج بدقة 0.02 أمبير، فيقرأ المتعلم أقرب قسم ويقدّر ما بين الأقسام بعينه.",en:"An analog ammeter is a moving coil instrument like the voltmeter, but built as its opposite: its internal resistance is very small, because a precise shunt resistance is connected inside it in parallel with its coil, so the great majority of the current passes through the shunt and only a small fixed fraction of it passes through the coil, in proportion to the total current, and the needle deflects in proportion to the whole current. With this small resistance it is connected in series in the circuit, so the whole circuit current passes through it without being changed by any amount worth mentioning. Its scale on this platform runs from 0 to 3 A and its smallest division is 0.05 A, and its needle rests at the true current, which the model produces at 0.02 A granularity, so the learner reads the nearest division and estimates between divisions by eye."},
   steps:{ar:["افصل الدائرة ووصّل الأميتر على التوالي في المسار الذي تريد قياس تياره، بحيث يمر فيه التيار كله.","لاحظ القطبية: يدخل التيار من الطرف الموجب للعداد ويخرج من طرفه السالب.","أعد توصيل الدائرة واضبط المصدر، وانتظر حتى تستقر الإبرة تمامًا.","ضع عينك عمودية على وجه العداد تمامًا فوق الإبرة.","اقرأ القسم الذي تقف عنده الإبرة على تدريج الأمبير، مقدّرًا ما بين الأقسام بعينك، وسجّل التيار بالأمبير."],en:["Break the circuit and connect the ammeter in series in the path whose current you want to measure, so that the whole current passes through it.","Observe the polarity: the current enters at the positive terminal of the meter and leaves at its negative terminal.","Reconnect the circuit and set the supply, and wait until the needle settles completely.","Place your eye exactly perpendicular to the dial face, above the needle.","Read the division where the needle rests on the ampere scale, estimating between divisions by eye, and record the current in amperes."]},
   errors:{ar:["توصيل الأميتر على التوازي عبر عنصر أو مصدر: بمقاومته الصغيرة جدًا يصنع دائرة قصر ويسحب تيارًا هائلًا قد يتلفه ويلف الدائرة.","القراءة بزاوية مائلة فينزاح موضع الإبرة الظاهر (خطأ اختلاف المنظر)، وهو خطأ كبير نسبيًا على تدريج الأمبير الصغير.","عكس القطبية فتنضغط الإبرة تحت الصفر.","القراءة قبل استقرار الإبرة بعد تغيير إعداد المصدر.","الخلط بين تدريجه وتدريج الفولتميتر المجاور له في المنصة نفسها، فيُسجل تيار بقراءة جهد أو العكس."],en:["Connecting the ammeter in parallel across an element or a supply: with its very small resistance it creates a short circuit and draws an enormous current that can damage it and the circuit.","Reading at a slanting angle, so the apparent position of the needle shifts (parallax error), an error that is relatively large on the small ampere scale.","Reversing the polarity, so the needle is pressed below zero.","Reading before the needle has settled after changing the setting of the supply.","Confusing its scale with the scale of the voltmeter beside it on the same bench, so a current is recorded with a voltage reading, or the reverse."]},
-  exps:[11,12,19]
+  exps:[11,12,13,14,17,19]
 }
 };
 let CUR_INST=null;
