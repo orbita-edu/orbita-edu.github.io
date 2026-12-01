@@ -1358,6 +1358,22 @@ html[dir="ltr"] .sc-ribbon{transform:rotate(45deg)}
   </div>
 </section>
 
+<!-- ============ MEASURING INSTRUMENTS REFERENCE (index + data sheets) ============ -->
+<section class="screen" id="scr-instruments">
+  <div class="wrap">
+    <button class="btn sm" id="instBackBtn" type="button">→ رجوع</button>
+    <h1 id="instIndexH" style="margin-top:10px">أدوات القياس</h1>
+    <p class="small" id="instIndexSub"></p>
+    <div id="instIndexList"></div>
+  </div>
+</section>
+<section class="screen" id="scr-instrument">
+  <div class="wrap">
+    <button class="btn sm" id="instSheetBackBtn" type="button">→ كل الأدوات</button>
+    <div id="instSheetBody" style="margin-top:10px"></div>
+  </div>
+</section>
+
 <!-- ============ DUEL ============ -->
 <section class="screen" id="scr-duel">
   <div class="wrap">
@@ -21120,6 +21136,251 @@ function paintResData(session){
 LAB_BENCH_BUILDERS[10]=buildBoyleBench;
 LAB_BENCH_BUILDERS[24]=buildArchBench;
 LAB_BENCH_BUILDERS[25]=buildResBench;
+</script>
+
+<style>
+/* ================= MEASURING INSTRUMENTS REFERENCE =================
+   Entry card at the top of the theories list, the instruments index and
+   the data sheets. Built only from the app palette variables so it sits
+   inside both themes unchanged. */
+.insref-entry{display:flex;width:100%;align-items:center;gap:10px;text-align:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:var(--shadow);color:var(--ink);font:inherit;cursor:pointer;min-height:56px}
+.insref-entry-main{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.insref-entry-main b{font-size:1.05rem}
+.insref-chev{font-size:1.3rem;line-height:1;color:var(--muted);flex:none}
+.insref-row{display:flex;width:100%;align-items:center;gap:10px;text-align:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;color:var(--ink);font:inherit;cursor:pointer;min-height:56px}
+.insref-row-main{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.insref-row-main b{font-size:1rem}
+.insref-specs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.insref-spec{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.insref-spec span{display:block;font-size:.78rem;color:var(--muted);margin-bottom:2px}
+.insref-spec b{font-size:1rem}
+.insref-steps{margin:4px 0 0;padding-inline-start:22px}
+.insref-steps li{margin-bottom:6px;line-height:1.8}
+.insref-exps{display:flex;flex-direction:column;gap:8px}
+.insref-expbtn{justify-content:flex-start;gap:8px;text-align:start}
+</style>
+
+<script>
+"use strict";
+/* ================= MEASURING INSTRUMENTS REFERENCE =================
+   A single data registry drives everything: the index of instruments
+   and every data sheet are rendered from INSTRUMENT_SHEETS alone, keyed
+   by the LAB_INSTRUMENTS kit ids, so a future instrument joins the
+   reference by appending one entry here (and one id to
+   INSTRUMENT_ORDER). Each sheet states the measured quantity and its
+   unit, the physical principle, the reading steps, the least count,
+   the range on this platform, the common reading errors, and the
+   platform experiments that use the instrument, each a button into
+   that experiment. */
+const INSTRUMENT_ORDER=["stopwatch","ruler","balance","thermometer","vernier","micrometer","cylinder","dialGauge","manometer","forceMeter","pressureGauge","soundMeter"];
+const INSTRUMENT_SHEETS={
+stopwatch:{
+  name:{ar:"ساعة الإيقاف",en:"Stopwatch"},
+  qty:{ar:"الزمن (فاصل زمني)",en:"Time (an interval)"},
+  unit:{ar:"الثانية (s)",en:"Second (s)"},
+  lc:{ar:"0.01 s",en:"0.01 s"},
+  range:{ar:"من 0.00 s صعودًا، بصيغة دقائق : ثوانٍ . أجزاء من المئة",en:"From 0.00 s upward, shown as minutes : seconds . hundredths"},
+  works:{ar:"تعتمد ساعة الإيقاف الرقمية على مذبذب من بلورة الكوارتز يهتز بتردد ثابت ودقيق، وتعدّ الدائرة الإلكترونية اهتزازاته وتحوّلها إلى زمن معروض بأجزاء المئة من الثانية. لكن في القياس اليدوي لا يبدأ العدّ ولا يتوقف تلقائيًا مع الحدث: إصبع المتعلم هي التي تضغط الزر، ولذلك يدخل زمن رد فعل الإنسان (نحو 0.1 إلى 0.3 ثانية) في كل قياس خطأً حقيقيًا، وهو عادة أكبر بكثير من حد دقة الساعة نفسها. لهذا تكون ساعة الإيقاف في المنصة بيد المتعلم دائمًا، وزمن رد فعله جزء صادق من قياسه.",en:"A digital stopwatch is driven by a quartz crystal oscillator vibrating at a fixed, precise frequency; the electronic circuit counts the vibrations and converts them into a displayed time in hundredths of a second. In hand timing, however, the count neither starts nor stops by itself with the event: the finger of the learner presses the button, so human reaction time (about 0.1 to 0.3 s) enters every measurement as a genuine error, usually far larger than the resolution of the watch itself. That is why the stopwatch on this platform is always in the hand of the learner, and reaction time is an honest part of the measurement."},
+  steps:{ar:["صفّر الساعة قبل كل قياس جديد.","شغّلها بضغطة واحدة في لحظة بدء الحدث نفسها: إفلات الكرة، أو مرور كرة البندول بأدنى نقطة.","أوقفها بضغطة واحدة في لحظة انتهاء الحدث: عبور البوابة، أو إتمام العدد المطلوب من الذبذبات.","اقرأ الشاشة بصيغة دقائق : ثوانٍ . أجزاء من المئة، وسجّل القراءة بالثانية.","كرّر القياس وخذ المتوسط، فالتكرار يقلل أثر زمن رد الفعل."],en:["Reset the watch to zero before every new measurement.","Start it with one tap at the exact instant the event begins: the release of a ball, or the pendulum bob passing its lowest point.","Stop it with one tap at the exact instant the event ends: the crossing of the gate, or the completion of the counted oscillations.","Read the display as minutes : seconds . hundredths, and record the reading in seconds.","Repeat the measurement and take the mean; repetition reduces the effect of reaction time."]},
+  errors:{ar:["البدء أو الإيقاف متأخرًا بسبب زمن رد الفعل، وهو الخطأ الحقيقي الغالب هنا وليس دقة الساعة.","توقّع الحدث والضغط قبله، فتأتي القراءة أقصر من الحقيقة.","قياس حدث واحد قصير جدًا بدل عدّ عدة ذبذبات أو عبورات ثم قسمة الناتج على عددها.","نسيان التصفير، فتُضاف قراءة سابقة إلى القراءة الجديدة."],en:["Starting or stopping late because of reaction time, which is the real dominant error here, not the resolution of the watch.","Anticipating the event and pressing early, so the reading comes out shorter than the truth.","Timing one very short event instead of counting several oscillations or crossings and dividing by their number.","Forgetting to reset, so an earlier reading is added to the new one."]},
+  exps:[1,2,4,8,21,22]
+},
+ruler:{
+  name:{ar:"المسطرة",en:"Ruler"},
+  qty:{ar:"الطول",en:"Length"},
+  unit:{ar:"المليمتر والسنتيمتر (mm, cm)",en:"Millimetre and centimetre (mm, cm)"},
+  lc:{ar:"1 mm",en:"1 mm"},
+  range:{ar:"من 0 إلى 150 mm في مسطرة محطة القياس، وتظهر بمقاييس أطول داخل مشاهد بعض التجارب",en:"0 to 150 mm on the measuring station ruler, and at longer scales inside some experiment scenes"},
+  works:{ar:"المسطرة أداة مقارنة مباشرة: تُحاذى تدريجاتها المتباعدة بمسافات معلومة ومضبوطة مع طرفي الجسم، فيُقرأ الطول بعدّ الوحدات بين الطرفين. ودقتها محدودة بأصغر تدريجة فيها، فلا يمكن لأي قراءة عليها أن تكون أصدق من مليمتر واحد مهما كانت عين القارئ حادة. وهي أبسط أدوات الطول وأساس فهم فكرة التدريج نفسها قبل الانتقال إلى الفيرنير والميكرومتر.",en:"A ruler is a direct comparison instrument: its graduations, spaced at known and calibrated distances, are aligned with the two ends of the object, and the length is read by counting the units between them. Its precision is limited by its smallest graduation, so no reading on it can ever be truer than one millimetre, however sharp the eye of the reader. It is the simplest length instrument, and the basis for understanding the very idea of a scale before moving on to the vernier and the micrometer."},
+  steps:{ar:["ضع بداية الجسم عند صفر المسطرة تمامًا، لا عند حافتها الفيزيائية.","ثبّت المسطرة بمحاذاة الجسم من غير ميل ولا انحراف.","انظر عموديًا فوق طرف الجسم الثاني واقرأ التدريجة الواقعة عنده.","سجّل القراءة بالمليمتر، وتذكّر أن كل سنتيمتر يساوي 10 mm."],en:["Place the start of the object exactly at the zero of the ruler, not at its physical edge.","Hold the ruler alongside the object with no tilt or slant.","Look vertically down at the far end of the object and read the graduation there.","Record the reading in millimetres, remembering that each centimetre equals 10 mm."]},
+  errors:{ar:["البدء من حافة المسطرة لا من صفرها، فيزيد خطأ ثابت على كل قراءة.","النظر بزاوية مائلة، فيتحرك موضع القراءة الظاهر (خطأ اختلاف المنظر).","قراءة السنتيمترات وكتابتها مليمترات أو العكس.","ترك فجوة بين بداية الجسم والصفر."],en:["Starting from the edge of the ruler instead of its zero, adding a constant error to every reading.","Looking at an angle, so the apparent reading shifts (parallax error).","Reading centimetres and writing them as millimetres, or the reverse.","Leaving a gap between the start of the object and the zero."]},
+  exps:[1,{n:5,note:{ar:"مقياس المشهد",en:"Scene scale"}},7,{n:9,note:{ar:"تدريج العمق",en:"Depth scale"}},22,25]
+},
+balance:{
+  name:{ar:"الميزان القرصي",en:"Dial balance"},
+  qty:{ar:"الكتلة",en:"Mass"},
+  unit:{ar:"الجرام (g)",en:"Gram (g)"},
+  lc:{ar:"5 g",en:"5 g"},
+  range:{ar:"من 0 إلى 500 g",en:"0 to 500 g"},
+  works:{ar:"يقوم الميزان القرصي على موازنة وزن الجسم بقوة زنبرك ينضغط بمقدار يتناسب مع الوزن، وتحوّل آلية مسنّنة هذا الانضغاط الخطي الصغير إلى دوران واسع لإبرة على قرص مدرج بالجرام. ولأن عجلة الجاذبية ثابتة عمليًا في المكان الواحد، يتناسب الوزن مع الكتلة تناسبًا مباشرًا، فيُدرّج القرص بوحدات الكتلة نفسها. وتدريجاته كل 5 g، فهذه هي أصغر خطوة يمكن الوثوق بها في قراءته.",en:"A dial balance balances the weight of the object against a spring that compresses by an amount proportional to the weight, and a geared mechanism converts this small linear compression into a wide rotation of a needle over a dial graduated in grams. Because the acceleration of gravity is practically constant in one place, weight is directly proportional to mass, so the dial is graduated in mass units themselves. Its steps are 5 g, and that is the smallest step that can be trusted in its reading."},
+  steps:{ar:["تأكد أن الإبرة واقفة على الصفر والكفة فارغة قبل وضع الجسم.","ضع الجسم في منتصف الكفة برفق.","انتظر حتى تستقر الإبرة تمامًا وتتوقف عن التأرجح.","اقرأ التدريجة التي تشير إليها الإبرة وعينك في مستوى القرص، وسجّلها بالجرام."],en:["Check that the needle rests at zero with the pan empty before placing the object.","Place the object gently in the centre of the pan.","Wait until the needle settles completely and stops swinging.","Read the graduation the needle points to, with your eye level with the dial, and record it in grams."]},
+  errors:{ar:["القراءة قبل استقرار الإبرة وهي ما زالت تتأرجح.","النظر إلى القرص من زاوية، فينحرف موضع الإبرة الظاهر عن تدريجتها الحقيقية.","تقدير كسور بين تدريجتين أدق من 5 g وكتابتها كأنها قراءة حقيقية.","وضع الجسم على حافة الكفة لا في منتصفها."],en:["Reading before the needle has settled, while it is still swinging.","Looking at the dial from an angle, so the apparent position of the needle shifts away from its true graduation.","Estimating fractions finer than 5 g between steps and writing them as if they were a real reading.","Placing the object on the edge of the pan instead of its centre."]},
+  exps:[1,3,6,23]
+},
+thermometer:{
+  name:{ar:"الترمومتر الزجاجي",en:"Glass thermometer"},
+  qty:{ar:"درجة الحرارة",en:"Temperature"},
+  unit:{ar:"الدرجة المئوية (°C)",en:"Degree Celsius (°C)"},
+  lc:{ar:"1 °C",en:"1 °C"},
+  range:{ar:"من -10 إلى 110 °C",en:"-10 to 110 °C"},
+  works:{ar:"يعتمد الترمومتر الزجاجي على التمدد الحراري للسائل: يتمدد السائل الأحمر في البصلة كلما سخن فيصعد في أنبوبة شعرية ضيقة منتظمة المقطع، فيكون ارتفاع العمود متناسبًا مع درجة الحرارة. وضيق الأنبوبة هو سر حساسيته: تغيّر صغير في حجم السائل يظهر ارتفاعًا واضحًا في العمود يمكن قراءته بالدرجة الكاملة. ولا يقيس الترمومتر حرارة الوسط إلا بعد أن تتساوى حرارته هو نفسه مع حرارة الوسط، لذلك يحتاج وقتًا قصيرًا ليستقر.",en:"A glass thermometer relies on the thermal expansion of a liquid: the red liquid in the bulb expands as it warms and rises into a narrow capillary tube of uniform bore, so the height of the column is proportional to the temperature. The narrowness of the tube is the secret of its sensitivity: a small change in the volume of the liquid shows as a clear rise of the column, readable to the whole degree. The thermometer only measures the temperature of its surroundings once its own temperature has become equal to theirs, so it needs a short time to settle."},
+  steps:{ar:["تأكد أن بصلة الترمومتر مغمورة في السائل المراد قياسه، من غير أن تلامس قاع الوعاء أو جداره.","انتظر حتى يثبت ارتفاع العمود ولا يعود يتحرك.","ضع عينك في مستوى قمة العمود تمامًا.","اقرأ التدريجة الواقعة عند قمة العمود الأحمر وسجّلها بالدرجة المئوية."],en:["Make sure the bulb of the thermometer is immersed in the liquid being measured, without touching the bottom or the wall of the vessel.","Wait until the height of the column is steady and no longer moving.","Place your eye exactly at the level of the top of the column.","Read the graduation at the top of the red column and record it in degrees Celsius."]},
+  errors:{ar:["قراءة أسفل العمود أو وسطه بدل قمته.","النظر من أعلى أو من أسفل بدل مستوى العمود، فينزاح الموضع الظاهر.","القراءة قبل أن يستقر العمود بعد تغيّر الحرارة.","ملامسة البصلة لجدار الوعاء الساخن، فتقرأ حرارة الجدار لا حرارة السائل."],en:["Reading the bottom or the middle of the column instead of its top.","Looking from above or below instead of at the level of the column, so the apparent position shifts.","Reading before the column has settled after a change of temperature.","The bulb touching the hot wall of the vessel, so it reads the temperature of the wall, not of the liquid."]},
+  exps:[1,2,3,4,5]
+},
+vernier:{
+  name:{ar:"فرجار الفيرنير",en:"Vernier caliper"},
+  qty:{ar:"الطول (الأبعاد الصغيرة)",en:"Length (small dimensions)"},
+  unit:{ar:"المليمتر (mm)",en:"Millimetre (mm)"},
+  lc:{ar:"0.05 mm",en:"0.05 mm"},
+  range:{ar:"من 0 إلى 64 mm على التدريج الرئيسي",en:"0 to 64 mm on the main scale"},
+  works:{ar:"يقيس الفرجار طولًا بين فكين ينزلق أحدهما على مسطرة رئيسية مدرجة بالمليمتر، ويحمل المنزلق تدريجًا مساعدًا هو الفيرنير: عشرون قسمًا منه تساوي 19 mm، فيكون الفرق بين قسم رئيسي وقسم فيرنير 0.05 mm فقط. وعند إغلاق الفكين على الجسم لا يتطابق مع خطوط التدريج الرئيسي تطابقًا تامًا إلا خط فيرنير واحد، ورقم هذا الخط مضروبًا في 0.05 mm يعطي كسر المليمتر الذي لا تستطيع العين قراءته على التدريج الرئيسي وحده. هكذا يقرأ الفرجار بدقة عشرين ضعف دقة المسطرة من غير أي تدريج أصغر.",en:"The caliper measures a length between two jaws, one of which slides along a main scale graduated in millimetres, and the slider carries an auxiliary scale, the vernier: twenty of its divisions equal 19 mm, so the difference between one main division and one vernier division is only 0.05 mm. When the jaws close on the object, exactly one vernier line coincides perfectly with a main scale line, and the number of that line multiplied by 0.05 mm gives the fraction of a millimetre that the eye cannot read on the main scale alone. The caliper thus reads twenty times more finely than a ruler, with no finer graduations anywhere."},
+  steps:{ar:["أغلق الفكين على الجسم برفق حتى يلامساه من غير ضغط زائد.","اقرأ على التدريج الرئيسي عدد المليمترات الكاملة الواقعة قبل صفر الفيرنير مباشرة.","ابحث بعينك عن خط الفيرنير الوحيد المتطابق تمامًا مع خط من خطوط التدريج الرئيسي، وسجّل رقمه.","اضرب رقم الخط في 0.05 mm وأضف الناتج إلى قراءة التدريج الرئيسي لتحصل على الطول كاملًا."],en:["Close the jaws gently on the object until they just touch it, with no extra pressure.","Read on the main scale the whole millimetres lying immediately before the vernier zero.","Search with your eye for the one vernier line that coincides exactly with a main scale line, and note its number.","Multiply the line number by 0.05 mm and add the result to the main scale reading to get the full length."]},
+  errors:{ar:["قراءة المليمترات الواقعة بعد صفر الفيرنير بدل التي قبله.","اختيار خط قريب من التطابق لا الخط المتطابق تمامًا، وكل خطأ برقم واحد يزيح القراءة 0.05 mm.","نسيان ضرب رقم الخط في 0.05 mm أو نسيان إضافته إلى القراءة الرئيسية.","الضغط الزائد على الفكين فينضغط الجسم أو ينزلق من مكانه."],en:["Reading the millimetres after the vernier zero instead of those before it.","Choosing a line that is nearly coincident instead of the exactly coincident one; each line of error shifts the reading by 0.05 mm.","Forgetting to multiply the line number by 0.05 mm, or forgetting to add it to the main reading.","Pressing the jaws too hard, so the object is compressed or slips out of place."]},
+  exps:[1]
+},
+micrometer:{
+  name:{ar:"الميكرومتر",en:"Micrometer screw gauge"},
+  qty:{ar:"الطول (السماكات الصغيرة جدًا)",en:"Length (very small thicknesses)"},
+  unit:{ar:"المليمتر (mm)",en:"Millimetre (mm)"},
+  lc:{ar:"0.01 mm",en:"0.01 mm"},
+  range:{ar:"من 0 إلى 25 mm",en:"0 to 25 mm"},
+  works:{ar:"قلب الميكرومتر برغي دقيق: دورة كاملة من الطارة تقدّم المغزل 0.5 mm، ومحيط الطارة مقسّم إلى خمسين قسمًا، فيقابل كل قسم تقدمًا قدره 0.01 mm فقط. هكذا تتحول حركة دورانية كبيرة سهلة القراءة إلى تقدم خطي بالغ الصغر. وتُقرأ النتيجة من جزأين يجتمعان: تدريج الأسطوانة (الكُمّ) يعطي المليمترات الكاملة وأنصافها، وتدريج الطارة يعطي أجزاء المئة من المليمتر، فيصل الميكرومتر إلى دقة لا تبلغها أي أداة تدريج عادية.",en:"The heart of the micrometer is a precision screw: one full turn of the thimble advances the spindle by 0.5 mm, and the circumference of the thimble is divided into fifty divisions, so each division corresponds to an advance of only 0.01 mm. A large, easily read rotational movement is thus converted into a minute linear advance. The result is read from two parts combined: the sleeve scale gives the whole millimetres and half millimetres, and the thimble scale gives the hundredths of a millimetre, reaching a precision no ordinary graduated instrument can match."},
+  steps:{ar:["ضع الصفيحة بين السندان والمغزل وأدر الطارة حتى يلامسها المغزل برفق.","اقرأ على الأسطوانة عدد المليمترات الكاملة الظاهرة فوق خط الأساس.","إن ظهرت علامة نصف المليمتر أسفل خط الأساس فأضف 0.5 mm.","اقرأ رقم قسم الطارة الواقع على خط الأساس تمامًا واضربه في 0.01 mm.","اجمع الأجزاء: المليمترات، ونصف المليمتر إن وجد، وأجزاء المئة من الطارة."],en:["Place the sheet between the anvil and the spindle and turn the thimble until the spindle just touches it, gently.","Read on the sleeve the whole millimetres visible above the datum line.","If the half millimetre mark below the datum line is exposed, add 0.5 mm.","Read the number of the thimble division lying exactly on the datum line and multiply it by 0.01 mm.","Add the parts together: the millimetres, the half millimetre if present, and the hundredths from the thimble."]},
+  errors:{ar:["نسيان إضافة نصف المليمتر عندما تكون علامته ظاهرة.","قراءة قسم الطارة المجاور لخط الأساس بدل القسم الواقع عليه تمامًا.","الشد الزائد على الطارة فينضغط الجسم المقاس وتقل القراءة.","جمع قراءتي الأسطوانة والطارة بترتيب مقلوب أو إسقاط إحداهما."],en:["Forgetting to add the half millimetre when its mark is exposed.","Reading the thimble division next to the datum line instead of the one exactly on it.","Overtightening the thimble, so the measured object is compressed and the reading shrinks.","Combining the sleeve and thimble readings in the wrong order, or dropping one of them."]},
+  exps:[1,8]
+},
+cylinder:{
+  name:{ar:"الأسطوانة المدرجة",en:"Graduated cylinder"},
+  qty:{ar:"الحجم",en:"Volume"},
+  unit:{ar:"المليلتر (mL)",en:"Millilitre (mL)"},
+  lc:{ar:"2 mL",en:"2 mL"},
+  range:{ar:"من 0 إلى 100 mL",en:"0 to 100 mL"},
+  works:{ar:"الأسطوانة المدرجة وعاء ضيق منتظم المقطع مدرّج بالحجم مباشرة، فيتناسب ارتفاع السائل فيها مع حجمه. ولقياس حجم جسم صلب لا يذوب تُستخدم طريقة الإزاحة: يرفع الجسم المغمور مستوى السائل بمقدار يساوي حجمه هو بالضبط، فيكون حجمه هو الفرق بين قراءة بعد الغمر وقراءة قبله. وسطح الماء فيها ليس مستويًا بل منحنيًا على شكل هلال بسبب التوتر السطحي وانجذاب الماء إلى الجدار، وتُقرأ أدنى نقطة في هذا السطح الهلالي.",en:"A graduated cylinder is a narrow vessel of uniform bore graduated directly in volume, so the height of liquid in it is proportional to its volume. To measure the volume of an insoluble solid, the displacement method is used: the immersed body raises the level of the liquid by exactly its own volume, so its volume is the difference between the reading after immersion and the reading before it. The water surface in the cylinder is not flat but curved into a meniscus by surface tension and the attraction of the wall, and the lowest point of that meniscus is what is read."},
+  steps:{ar:["ضع الأسطوانة على سطح مستوٍ بعد صب السائل فيها.","ضع عينك في مستوى سطح السائل تمامًا.","اقرأ التدريجة عند أدنى نقطة في السطح الهلالي وسجّلها.","في قياس الإزاحة: سجّل القراءة قبل الغمر، ثم أغمر الجسم كاملًا من غير تناثر، وسجّل القراءة بعد الغمر، واطرح الأولى من الثانية."],en:["Stand the cylinder on a level surface after pouring the liquid in.","Place your eye exactly at the level of the liquid surface.","Read the graduation at the lowest point of the meniscus and record it.","For displacement: record the reading before immersion, immerse the body fully without splashing, record the reading after immersion, and subtract the first from the second."]},
+  errors:{ar:["قراءة الحافة العليا للسطح الهلالي بدل أدنى نقطة فيه.","النظر من أعلى أو من أسفل بدل مستوى السطح.","نسيان طرح قراءة ما قبل الغمر في طريقة الإزاحة.","فقاعات هواء ملتصقة بالجسم المغمور ترفع المستوى فتزيد الحجم الظاهر."],en:["Reading the upper edge of the meniscus instead of its lowest point.","Looking from above or below instead of at the level of the surface.","Forgetting to subtract the before immersion reading in the displacement method.","Air bubbles clinging to the immersed body, raising the level and inflating the apparent volume."]},
+  exps:[1,4,6,24]
+},
+dialGauge:{
+  name:{ar:"المقياس القرصي (مؤشر القياس)",en:"Dial gauge"},
+  qty:{ar:"الإزاحة الخطية الصغيرة",en:"Small linear displacement"},
+  unit:{ar:"المليمتر (mm)",en:"Millimetre (mm)"},
+  lc:{ar:"0.01 mm",en:"0.01 mm"},
+  range:{ar:"من 0 إلى 10 mm بعدّاد اللفات",en:"0 to 10 mm on the revolution counter"},
+  works:{ar:"يلامس مكبس المقياس طرف الجسم المقاس، وأي حركة خطية للمكبس تديرها مسنّنات دقيقة إلى إبرة كبيرة على قرص فيه مئة قسم لكل دورة كاملة، والدورة الكاملة تقابل 1 mm واحدًا من حركة المكبس، فيساوي القسم الواحد 0.01 mm. أما المليمترات الكاملة فتُعدّ على قرص داخلي صغير هو عدّاد اللفات: تتقدم إبرته قسمًا واحدًا مع كل مليمتر كامل. وبهذا الزوج من القرصين يقيس المقياس استطالات بالغة الصغر، كاستطالة قضيب يسخن، لا تراها العين ولا تبلغها المسطرة.",en:"The plunger of the gauge touches the end of the measured object, and any linear movement of the plunger is geared up into the rotation of a large needle over a dial of one hundred divisions per full revolution; one full revolution corresponds to exactly 1 mm of plunger travel, so one division equals 0.01 mm. The whole millimetres are counted on a small inner dial, the revolution counter, whose needle advances one division for each whole millimetre. With this pair of dials the gauge measures displacements far too small for the eye or a ruler, such as the expansion of a heated rod."},
+  steps:{ar:["تأكد أن المكبس يلامس طرف الجسم وأن الإبرة مستقرة، ودوّن القراءة الابتدائية إن كنت تقيس تغيّرًا.","اقرأ أولًا عدّاد اللفات الداخلي: عدد المليمترات الكاملة.","اقرأ بعدها موضع الإبرة الكبيرة على القرص الخارجي واضرب عدد أقسامها في 0.01 mm.","اجمع الجزأين: المليمترات الكاملة زائد أجزاء المئة.","عند قياس استطالة أو تغيّر، اطرح القراءة الابتدائية من القراءة النهائية."],en:["Make sure the plunger touches the end of the object and the needle is steady, and note the initial reading if you are measuring a change.","Read the inner revolution counter first: the number of whole millimetres.","Then read the position of the large needle on the outer dial and multiply its divisions by 0.01 mm.","Add the two parts: the whole millimetres plus the hundredths.","When measuring an expansion or a change, subtract the initial reading from the final reading."]},
+  errors:{ar:["قراءة القرص الكبير وحده ونسيان المليمترات الكاملة على العدّاد الداخلي.","قراءة القسم المجاور للذي تقف عليه الإبرة تمامًا.","إهمال القراءة الابتدائية، فتُسجّل القراءة المطلقة بدل مقدار الاستطالة.","لمس المكبس أو تحريك الجسم أثناء القراءة فيتغير موضع الإبرة."],en:["Reading the large dial alone and forgetting the whole millimetres on the inner counter.","Reading the division next to the one the needle actually rests on.","Neglecting the initial reading, so the absolute reading is recorded instead of the expansion.","Touching the plunger or moving the object during reading, shifting the needle."]},
+  exps:[5]
+},
+manometer:{
+  name:{ar:"المانومتر الأنبوبي (U)",en:"U-tube manometer"},
+  qty:{ar:"الضغط",en:"Pressure"},
+  unit:{ar:"الباسكال (Pa)، من فرق ارتفاع بالمليمتر",en:"Pascal (Pa), from a height difference in mm"},
+  lc:{ar:"1 mm",en:"1 mm"},
+  range:{ar:"تدريج من 0 إلى 80 mm بين الذراعين",en:"A 0 to 80 mm scale between the arms"},
+  works:{ar:"الأنبوب على شكل حرف U وفيه سائل كثيف (الزئبق في منصة هذه التجربة)، يُوصل أحد ذراعيه بمجس الضغط ويُترك الآخر مفتوحًا للهواء. يدفع الضغط المقاس السائل في ذراعه إلى أسفل ويرفعه في الذراع المفتوحة حتى يستقر فرق الارتفاع عند قيمة يتوازن عندها وزن عمود السائل الزائد مع الضغط: فالضغط يساوي كثافة سائل المانومتر في عجلة الجاذبية في فرق الارتفاع Δh. وهكذا يتحول ضغط لا يُرى إلى فرق ارتفاع تقرأه العين على تدريج مليمتري.",en:"The tube is bent into a U and holds a dense liquid (mercury on this bench); one arm connects to the pressure probe and the other is left open to the air. The measured pressure pushes the liquid down in its arm and up in the open arm until the height difference settles where the weight of the excess liquid column balances the pressure: the pressure equals the density of the manometer liquid times g times the height difference Δh. A pressure that cannot be seen is thus turned into a height difference the eye can read on a millimetre scale."},
+  steps:{ar:["اقرأ مستوى السائل في الذراع المتصلة بالمجس على التدريج المليمتري، وعينك في مستوى السطح.","اقرأ مستوى السائل في الذراع المفتوحة على التدريج نفسه.","اطرح القراءة الصغرى من الكبرى لتحصل على فرق الارتفاع Δh بالمليمتر.","حوّل إلى ضغط: P تساوي كثافة سائل المانومتر في g في Δh، مع تحويل Δh من المليمتر إلى المتر أولًا."],en:["Read the liquid level in the arm connected to the probe on the millimetre scale, with your eye at the level of the surface.","Read the liquid level in the open arm on the same scale.","Subtract the smaller reading from the larger to get the height difference Δh in millimetres.","Convert to pressure: P equals the density of the manometer liquid times g times Δh, converting Δh from millimetres to metres first."]},
+  errors:{ar:["قراءة مستوى ذراع واحدة بدل فرق المستويين.","طرح القراءتين بترتيب مقلوب فينتج فرق سالب أو قيمة خاطئة.","نسيان تحويل Δh من المليمتر إلى المتر قبل حساب الضغط.","قراءة مستوى السائل من زاوية لا من مستوى العين."],en:["Reading the level of one arm instead of the difference of the two levels.","Subtracting the two readings in the wrong order, giving a negative or wrong difference.","Forgetting to convert Δh from millimetres to metres before computing the pressure.","Reading the liquid level at an angle instead of at eye level."]},
+  exps:[9]
+},
+forceMeter:{
+  name:{ar:"مقياس القوة الزنبركي",en:"Spring force meter"},
+  qty:{ar:"القوة",en:"Force"},
+  unit:{ar:"النيوتن (N)",en:"Newton (N)"},
+  lc:{ar:"0.1 N",en:"0.1 N"},
+  range:{ar:"من 0 إلى 10 N",en:"0 to 10 N"},
+  works:{ar:"يقوم المقياس على قانون هوك: زنبرك داخلي يستطيل بمقدار يتناسب طرديًا مع قوة الشد المؤثرة فيه ما دام داخل حد مرونته. ويرتبط بالزنبرك منزلق يحمل مؤشرًا يتحرك على تدريج مدرّج بالنيوتن مباشرة، فموضع المؤشر هو قياس الاستطالة، وبالتالي قياس القوة نفسها. وبساطته هذه تجعله الأداة الطبيعية لقياس قوى الاحتكاك والوزن الظاهري، حيث تهمّ المقارنة بين قراءة قصوى لحظية وقراءة ثابتة مستمرة.",en:"The meter rests on Hooke's law: an internal spring stretches by an amount directly proportional to the pulling force, as long as it stays within its elastic limit. A slider attached to the spring carries a pointer that moves along a scale graduated directly in newtons, so the position of the pointer measures the extension, and therefore the force itself. This simplicity makes it the natural instrument for friction forces and apparent weight, where the comparison between a momentary peak reading and a steady sustained reading is what matters."},
+  steps:{ar:["تأكد أن المؤشر واقف على الصفر قبل أي شد.","اسحب الجسم أو علّقه بثبات ومن غير اهتزاز ولا شدّات مفاجئة.","انتظر حتى يستقر المؤشر على قراءة ثابتة.","اقرأ التدريجة عند حافة المؤشر وسجّلها بالنيوتن.","ميّز دائمًا بين القمة اللحظية عند بدء الحركة (الاحتكاك الساكن الأقصى) والقراءة الثابتة أثناء الانزلاق المنتظم (الاحتكاك الحركي)."],en:["Check that the pointer stands at zero before any pull.","Pull or hang the object steadily, with no shaking and no sudden jerks.","Wait until the pointer settles on a steady reading.","Read the graduation at the edge of the pointer and record it in newtons.","Always distinguish the momentary peak at the start of motion (maximum static friction) from the steady reading during uniform sliding (kinetic friction)."]},
+  errors:{ar:["عدم تصفير المؤشر قبل القياس.","تسجيل قمة بدء الحركة اللحظية بدل القراءة المستقرة عند قياس الاحتكاك الحركي، أو العكس.","السحب بزاوية بدل اتجاه التدريج، فيقلّ أثر القوة المقاس عن قيمتها الحقيقية.","اهتزاز اليد أثناء القراءة فيتأرجح المؤشر حول القيمة الصحيحة."],en:["Failing to zero the pointer before measuring.","Recording the momentary starting peak instead of the steady reading for kinetic friction, or the reverse.","Pulling at an angle instead of along the scale, so the measured effect is less than the true force.","A shaking hand during reading, making the pointer swing around the correct value."]},
+  exps:[23,24]
+},
+pressureGauge:{
+  name:{ar:"مقياس الضغط (بوردون)",en:"Pressure gauge (Bourdon)"},
+  qty:{ar:"الضغط",en:"Pressure"},
+  unit:{ar:"الكيلوباسكال (kPa)",en:"Kilopascal (kPa)"},
+  lc:{ar:"1 kPa",en:"1 kPa"},
+  range:{ar:"من 0 إلى 150 kPa",en:"0 to 150 kPa"},
+  works:{ar:"قلب المقياس أنبوب بوردون: أنبوب معدني منحني ذو مقطع بيضاوي، مغلق من أحد طرفيه ومتصل من الطرف الآخر بمصدر الضغط. حين يرتفع الضغط داخل الأنبوب يحاول مقطعه البيضاوي أن يستدير، فيستقيم الأنبوب المنحني قليلًا، وتنقل روافع ومسنّنات هذه الحركة الصغيرة المضخّمة إلى إبرة تدور على قرص مدرّج بالكيلوباسكال. فكلما زاد الضغط زادت استقامة الأنبوب وزاد انحراف الإبرة، وتُقرأ القيمة ضغطًا مباشرًا من غير أي تحويل.",en:"The heart of the gauge is the Bourdon tube: a curved metal tube of oval cross section, closed at one end and connected at the other to the pressure source. When the pressure inside the tube rises, its oval section tries to become rounder, so the curved tube straightens slightly, and levers and gears carry this small amplified movement to a needle over a dial graduated in kilopascals. The greater the pressure, the straighter the tube and the larger the deflection of the needle, and the value is read directly as a pressure with no conversion at all."},
+  steps:{ar:["لاحظ موضع الإبرة في حالة البداية قبل تغيير أي شيء في الغاز.","غيّر حالة الغاز (كضغطه إلى حجم أصغر) وانتظر حتى تستقر الإبرة.","اقرأ التدريجة التي تقف عندها الإبرة وعينك عمودية على وجه القرص.","سجّل القراءة بالكيلوباسكال كما هي، فالمقياس يعطي الضغط مباشرة."],en:["Note the position of the needle in the starting state before changing anything about the gas.","Change the state of the gas (such as compressing it to a smaller volume) and wait for the needle to settle.","Read the graduation where the needle rests, with your eye perpendicular to the dial face.","Record the reading in kilopascals as it stands; the gauge gives the pressure directly."]},
+  errors:{ar:["القراءة والإبرة ما زالت تتأرجح بعد تغيير مفاجئ في الحجم.","النظر بزاوية إلى القرص فينزاح موضع الإبرة الظاهر بين تدريجتين.","الخلط بينه وبين المانومتر: هنا القراءة ضغط مباشر بالكيلوباسكال، لا فرق ارتفاع يحتاج تحويلًا.","تقدير كسور أصغر من 1 kPa وكتابتها كأنها قراءة دقيقة."],en:["Reading while the needle is still swinging after a sudden change of volume.","Looking at the dial at an angle, so the apparent position of the needle shifts between graduations.","Confusing it with the manometer: here the reading is a direct pressure in kilopascals, not a height difference needing conversion.","Estimating fractions finer than 1 kPa and writing them as if they were a precise reading."]},
+  exps:[10]
+},
+soundMeter:{
+  name:{ar:"مقياس مستوى الصوت",en:"Sound level meter"},
+  qty:{ar:"مستوى شدة الصوت",en:"Sound level"},
+  unit:{ar:"الديسيبل (dB)",en:"Decibel (dB)"},
+  lc:{ar:"1 dB",en:"1 dB"},
+  range:{ar:"من 40 إلى 100 dB",en:"40 to 100 dB"},
+  works:{ar:"يحوّل ميكروفون المقياس اهتزازات ضغط الهواء إلى إشارة كهربائية تتناسب مع ضغط الصوت، ثم يعرض الجهاز هذا الضغط على مقياس لوغاريتمي بالديسيبل، لأن مدى ضغوط الصوت المسموعة هائل لا يناسبه مقياس خطي، ولأن إحساس الأذن نفسها بالارتفاع لوغاريتمي تقريبًا. وفي تجربة أنبوبة الرنين لا تهمّ القيمة المطلقة بقدر ما تهمّ القمم: فحين يقفز مستوى الصوت إلى ذروة حادة عند طول معين لعمود الهواء يكون هذا الطول طول رنين، والفرق بين طولي رنين متتاليين يساوي نصف الطول الموجي.",en:"The microphone of the meter converts the pressure vibrations of the air into an electrical signal proportional to the sound pressure, and the instrument displays that pressure on a logarithmic scale in decibels, because the range of audible sound pressures is far too vast for a linear scale, and because the sensation of loudness of the ear itself is roughly logarithmic. In the resonance tube experiment the absolute value matters less than the peaks: when the sound level jumps to a sharp maximum at a certain length of the air column, that length is a resonance length, and the difference between two successive resonance lengths equals half a wavelength."},
+  steps:{ar:["ثبّت الشوكة الرنانة ومقياس الصوت في مواضعهما، ولا تغيّرهما أثناء المسح كله.","غيّر طول عمود الهواء ببطء، خطوة صغيرة في كل مرة.","عند كل طول، اقرأ أعلى موضع تستقر عنده الإبرة بالديسيبل.","دوّن الأطوال التي تقفز عندها القراءة إلى قمم واضحة: هذه أطوال الرنين.","احسب الفرق بين طولي رنين متتاليين، فهو نصف الطول الموجي."],en:["Fix the tuning fork and the sound level meter in their positions, and do not move them during the whole scan.","Change the length of the air column slowly, one small step at a time.","At each length, read the highest position where the needle settles, in decibels.","Note the lengths at which the reading jumps to clear peaks: these are the resonance lengths.","Work out the difference between two successive resonance lengths; it is half a wavelength."]},
+  errors:{ar:["الحكم على الرنين من قراءة عابرة واحدة بدل تتبّع القمة أثناء تغيير الطول ببطء.","تغيير موضع الشوكة أو المقياس بين القراءات، فتتغير الشدة لسبب هندسي لا علاقة له بالرنين.","الخلط بين ارتفاع تدريجي في القراءة وقمة رنين حادة.","تجاهل ضجيج الخلفية الذي يرفع كل القراءات: الدليل هو القمم ومواضعها، لا الأرقام المطلقة وحدها."],en:["Judging resonance from a single passing reading instead of tracking the peak while the length changes slowly.","Moving the fork or the meter between readings, so the level changes for a geometric reason unrelated to resonance.","Mistaking a gradual rise in the reading for a sharp resonance peak.","Ignoring background noise, which lifts every reading: the evidence is the peaks and their positions, not the absolute numbers alone."]},
+  exps:[25]
+}
+};
+let CUR_INST=null;
+function insL(o){return LANG==="en"?o.en:o.ar;}
+function openInstrumentsIndex(){
+  const h=document.getElementById("instIndexH");if(h)h.textContent=T("أدوات القياس","Measuring Instruments");
+  const sub=document.getElementById("instIndexSub");if(sub)sub.textContent=T("مرجع الأدوات الاثنتي عشرة التي تقيس بها في مختبرات المنصة: مبدأ عمل كل أداة، وكيف تُقرأ خطوة بخطوة، وأقل تدريجة لها، وأخطاء القراءة الشائعة، والتجارب التي تستخدمها.","A reference for the twelve measuring instruments you work with in the labs of this platform: the working principle of each instrument, how to read it step by step, its least count, the common reading errors, and the experiments that use it.");
+  const bb=document.getElementById("instBackBtn");if(bb)bb.textContent=T("→ رجوع","← Back");
+  const list=document.getElementById("instIndexList");if(!list)return;
+  list.innerHTML=INSTRUMENT_ORDER.map(k=>{const s=INSTRUMENT_SHEETS[k];if(!s)return "";
+    return `<button type="button" class="insref-row" data-inst="${k}"><span class="insref-row-main"><b>${insL(s.name)}</b><span class="small">${T("تقيس: ","Measures: ")}${insL(s.qty)} · ${T("أقل تدريجة: ","Least count: ")}<span dir="ltr">${insL(s.lc)}</span></span></span><span class="insref-chev">${T("‹","›")}</span></button>`;}).join("");
+  list.querySelectorAll("[data-inst]").forEach(b=>b.onclick=()=>openInstrumentSheet(b.dataset.inst));
+  showScreen("scr-instruments");
+}
+function openInstrumentSheet(key){
+  const s=INSTRUMENT_SHEETS[key];if(!s)return;
+  CUR_INST=key;
+  const bb=document.getElementById("instSheetBackBtn");if(bb)bb.textContent=T("→ كل الأدوات","← All instruments");
+  const body=document.getElementById("instSheetBody");if(!body)return;
+  const spec=(lbl,val)=>`<div class="insref-spec"><span>${lbl}</span><b>${val}</b></div>`;
+  const exps=s.exps.map(x=>{
+    const n=(typeof x==="number")?x:x.n;
+    const e=CATALOG.find(c=>c.n===n);if(!e)return "";
+    const title=LANG==="en"?(EN_T[n]||e.t):e.t;
+    const note=(typeof x==="object"&&x.note)?` <span class="tag">${insL(x.note)}</span>`:"";
+    return `<button type="button" class="btn sm insref-expbtn" data-exp="${n}"><span>${T("تجربة ","Experiment ")}${AR(n)}: ${title}</span>${note}</button>`;
+  }).join("");
+  body.innerHTML=`
+  <h1>${insL(s.name)}</h1>
+  <div class="card"><div class="insref-specs">
+    ${spec(T("الكمية التي تقيسها","Quantity it measures"),insL(s.qty))}
+    ${spec(T("الوحدة","Unit"),insL(s.unit))}
+    ${spec(T("أقل تدريجة","Least count"),`<span dir="ltr">${insL(s.lc)}</span>`)}
+    ${spec(T("المدى على هذه المنصة","Range on this platform"),insL(s.range))}
+  </div></div>
+  <div class="card"><h2>${T("كيف تعمل؟","How it works")}</h2><p style="line-height:1.9;margin:4px 0 0">${insL(s.works)}</p></div>
+  <div class="card"><h2>${T("كيف تقرأها خطوة بخطوة","How to read it, step by step")}</h2><ol class="insref-steps">${insL(s.steps).map(st=>`<li>${st}</li>`).join("")}</ol></div>
+  <div class="card"><h2>${T("أخطاء قراءة شائعة","Common reading errors")}</h2><ul class="thtopics">${insL(s.errors).map(er=>`<li>${er}</li>`).join("")}</ul></div>
+  <div class="card"><h2>${T("تجارب المنصة التي تستخدمها","Platform experiments that use it")}</h2><div class="insref-exps" style="margin-top:8px">${exps}</div></div>`;
+  body.querySelectorAll("[data-exp]").forEach(b=>b.onclick=()=>openExp(+b.dataset.exp));
+  showScreen("scr-instrument");
+}
+(function(){
+  const bb=document.getElementById("instBackBtn");if(bb)bb.onclick=()=>showScreen("scr-exps");
+  const sb=document.getElementById("instSheetBackBtn");if(sb)sb.onclick=()=>openInstrumentsIndex();
+  /* Entry card at the very top of the theories list: wrapping the
+     existing renderTheory (the same pattern earlier upgrades use) so
+     the card appears whenever the list is shown unfiltered, in both
+     languages, and never disturbs any existing rendering. */
+  const _rtInsRef=renderTheory;
+  renderTheory=function(q){
+    _rtInsRef(q);
+    try{
+      if(q)return;
+      const list=document.getElementById("theoryList");if(!list)return;
+      if(document.getElementById("insRefEntry"))return;
+      const card=document.createElement("button");
+      card.type="button";card.className="insref-entry";card.id="insRefEntry";
+      card.innerHTML=`<span class="insref-entry-main"><b>${T("أدوات القياس","Measuring Instruments")}</b><span class="small">${T("مرجع أدوات القياس الاثنتي عشرة: كيف تعمل كل أداة وكيف تُقرأ وأين تستخدمها","A reference for the twelve measuring instruments: how each one works, how to read it, and where you use it")}</span></span><span class="chip">${AR(INSTRUMENT_ORDER.length)} ${T("أداة","instruments")}</span><span class="insref-chev">${T("‹","›")}</span>`;
+      card.onclick=openInstrumentsIndex;
+      list.insertBefore(card,list.firstChild);
+    }catch(e){/* the reference entry must never disturb the theories list */}
+  };
+  try{renderTheory(document.getElementById("thSearch")?document.getElementById("thSearch").value.trim():"");}catch(e){}
+  /* A language switch while a reference screen is open re-renders it. */
+  if(typeof applyLang==="function"){
+    const _alInsRef=applyLang;
+    applyLang=function(l){
+      _alInsRef(l);
+      try{
+        if(currentScreen==="scr-instruments")openInstrumentsIndex();
+        else if(currentScreen==="scr-instrument"&&CUR_INST)openInstrumentSheet(CUR_INST);
+      }catch(e){}
+    };
+  }
+})();
 </script>
 </body>
 </html>
