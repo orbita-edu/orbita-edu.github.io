@@ -22849,6 +22849,849 @@ LAB_BENCH_BUILDERS[17]=buildKirBench;
 
 </script>
 
+<script>
+"use strict";
+/* ============================================================
+   PHASE 2, BATCH 9: Experiments 15, 16 and 50 as hands-on
+   benches, plus ONE new instrument in the kit: the
+   GALVANOMETER, a center-zero sensitive panel meter whose
+   scale is in divisions (least count 1 division). Its data
+   sheet joins INSTRUMENT_SHEETS, and the sheets of the
+   reused instruments (voltmeter, ammeter, stopwatch) gain
+   their new experiment links. Descriptors are merged into
+   LAB_DEFS and builders into LAB_BENCH_BUILDERS below, so
+   the existing routing picks them up with no other system
+   change. True constants stay hidden until each bench's
+   extraction panel, exactly as in the earlier benches.
+
+   CALIBRATION (audited over the full generatable parameter
+   space, perfect readings at the instruments' real
+   granularity, worst case on every learner-visible
+   comparison kept at or under 3.5 percent):
+   Exp 15: the accepted constant K (divisions per turn at
+   the reference speed) is drawn from 0.04 and 0.05 only,
+   the turn counts are 100, 200 and 300, and the relative
+   speeds are exactly 1, 2 and 3, so every peak deflection
+   K x N x speed is a whole number of divisions (largest 45
+   of the 50 division half scale). A perfect learner's three
+   proportionality checks and the combined constant all come
+   out exact: audited worst error 0.00 percent.
+   Exp 16: the stated resistance is drawn from 10, 12 and
+   15 kohm, the hidden time constant from 40, 48, 56 and 64
+   experiment seconds (time scale 5, stated on the bench),
+   the supply is a stated 12 V, and the voltmeter renders
+   the true voltage at 0.1 V granularity. Over all 12
+   generatable (R, tau) pairs and seven honest sampling
+   strategies of 7 to 10 rows meeting the unlock conditions
+   (first reading at or above 10 V, last at or below 3 V),
+   the audited worst error of the extracted capacitance is
+   1.09 percent.
+   Exp 50: the hidden figure of merit is drawn from 1.25,
+   2 and 2.5 microampere per division, and the stated source
+   settings are 10 to 50 microampere in 10 microampere
+   steps, so every stage 1 deflection is a whole number of
+   divisions and the slope of I against divisions is exact:
+   audited worst error 0.00 percent. In stage 2 the stated
+   test current is 0.8 A and the stated test voltage is
+   8 V, four fifths of the converted ranges, so with correct
+   predictions both test deflections are exactly 40
+   divisions and both reference meters render the test
+   values exactly: audited worst difference 0.00 percent.
+   ============================================================ */
+
+/* ---------- New instrument: GALVANOMETER ----------
+   A center-zero moving-coil panel meter: the scale runs
+   from -50 to +50 divisions over a 270 degree arc, with
+   minor ticks every 5 divisions and numbers every 25.
+   Least count 1 division, stated on the instrument. The
+   needle rests at the signed deflection d in divisions,
+   already at 1 division granularity (fractional values
+   appear only transiently during the Exp 15 kick
+   animation). An optional peak marker (a small triangle
+   at the rim) holds a past peak deflection readable after
+   the needle has settled back to zero. Nothing else is
+   highlighted: the learner reads the needle or the marker
+   against the divisions by eye. */
+Object.assign(LAB_INSTRUMENTS,{
+  galvanometer(d,peak){
+    const cx=180,cy=158,R=126;
+    const clamp=v=>Math.max(-50,Math.min(50,v));
+    const pt=(val,r)=>{const a=(-135+270*(clamp(val)+50)/100)*Math.PI/180;return [cx+r*Math.sin(a),cy-r*Math.cos(a)];};
+    let ticks="";
+    for(let v=-50;v<=50;v+=5){
+      const maj=(v%25===0),mid=(v%10===0);
+      const p1=pt(v,R-2),p2=pt(v,R-2-(maj?17:(mid?12:7)));
+      ticks+=`<line class="${maj?"ins-tick-l":"ins-tick"}" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+      if(maj){const pn=pt(v,R-42);ticks+=`<text class="ins-num" x="${pn[0].toFixed(1)}" y="${(pn[1]+4).toFixed(1)}" text-anchor="middle">${v}</text>`;}
+    }
+    let marker="";
+    if(peak!=null&&isFinite(peak)){
+      const pm=pt(peak,R+1),pl=pt(peak,R-24);
+      const side=pt(peak,R+1);
+      const a=(-135+270*(clamp(peak)+50)/100)*Math.PI/180;
+      const txv=Math.cos(a),tyv=Math.sin(a);
+      const bx=side[0],by=side[1];
+      const pA=[bx-7*txv,by-7*tyv],pB=[bx+7*txv,by+7*tyv];
+      marker=`<line x1="${pm[0].toFixed(1)}" y1="${pm[1].toFixed(1)}" x2="${pl[0].toFixed(1)}" y2="${pl[1].toFixed(1)}" stroke="var(--amber)" stroke-width="2" stroke-dasharray="3 3"/><polygon points="${pA[0].toFixed(1)},${pA[1].toFixed(1)} ${pB[0].toFixed(1)},${pB[1].toFixed(1)} ${pl[0].toFixed(1)},${pl[1].toFixed(1)}" style="fill:var(--amber)"/>`;
+    }
+    const nd=pt(d,R-28);
+    const tailA=(-135+270*(clamp(d)+50)/100+180)*Math.PI/180;
+    const tx=cx+20*Math.sin(tailA),ty=cy-20*Math.cos(tailA);
+    return `<svg viewBox="0 0 360 322" role="img" aria-label="${T("جلفانومتر بصفر في المنتصف وتدريج أقسام وإبرة","A center-zero galvanometer with a division scale and a needle")}">
+    <rect class="ins-metal" x="168" y="${cy+R-4}" width="24" height="22" rx="3"/>
+    <circle cx="${cx}" cy="${cy}" r="${R+7}" style="fill:none;stroke:var(--muted);stroke-width:3"/>
+    <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    ${ticks}
+    ${marker}
+    <text class="ins-unit" x="${cx}" y="${cy+54}" text-anchor="middle">div</text>
+    <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${cx}" y2="${cy}" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/>
+    <line class="ins-needle" x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
+    <circle class="ins-hub" cx="${cx}" cy="${cy}" r="7"/>
+    <text class="ins-lc" x="180" y="314" text-anchor="middle">LC = 1 div</text>
+  </svg>`;
+  }
+});
+
+/* ---------- Exp 15 constants ----------
+   Peak deflection in divisions: d = K x N x s, where N is
+   the stated turn count, s the stated relative speed
+   (slow 1, medium 2, fast 3) and K the bench's accepted
+   constant in divisions per turn at the reference speed,
+   hidden until the extraction. The sign follows the pole
+   that enters the coil first. */
+const LAB_IND={turns:[100,200,300],speeds:[1,2,3],Kset:[0.04,0.05]};
+function indKey(b){return b.pole+"|"+b.N+"|"+b.s;}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 15: ELECTROMAGNETIC INDUCTION. A coil is
+     connected to the GALVANOMETER and a bar magnet passes
+     through it. The learner chooses the entering pole, the
+     speed of the pass (slow, medium, fast, as stated
+     relative speeds 1, 2, 3) and the coil turns (stated
+     counts), triggers the pass, and reads the peak
+     deflection the needle kicks to, in divisions, from the
+     peak marker the bench holds after the needle settles
+     back. Rows store pole sign, turns, speed setting and
+     peak divisions. The extraction checks the three
+     proportionalities from the learner's own rows and the
+     combined constant against the bench's accepted K. */
+  15:{
+    n:15,kind:"bench",
+    formula:"\\varepsilon = -N\\,\\frac{\\Delta\\Phi}{\\Delta t}",
+    init(session){
+      session.bench={pole:"N",N:200,s:2,K:LAB_IND.Kset[ri(0,LAB_IND.Kset.length-1)],needle:0,peak:null,passing:false,passT0:0,magX:-150,passKey:null};
+    },
+    instructions:{
+      ar:{
+        works:"حين يتغير التدفق المغناطيسي عبر ملف يتولد فيه تيار مستحث، وهذا هو الحث الكهرومغناطيسي. التدفق هو حاصل ضرب شدة المجال في مساحة الملف في عدد لفاته، فكلما زادت اللفات جمع الملف تدفقًا أكبر. وإذا مررت مغناطيسًا عبر الملف بسرعة أكبر تغير التدفق نفسه في زمن أقصر، فكانت القوة الدافعة المستحثة أكبر وكان التيار أكبر. أما إشارة التيار فتتحدد باتجاه تغير التدفق: إدخال القطب الشمالي يغيّر التدفق في اتجاه، وإدخال القطب الجنوبي يغيّره في الاتجاه المعاكس، فتنعكس إشارة التيار وينحرف مؤشر الجلفانومتر إلى الجهة الأخرى. الجلفانومتر هنا عدّاد بصفر في المنتصف: لا يقيس قيمة مطلقة بالميكروأمبير في هذه التجربة، بل يرسم التيار المستحث اللحظي كانحراف بالأقسام، وقمة الانحراف أثناء مرور المغناطيس هي قراءتك. ولأن الانحراف يتناسب مع عدد اللفات ومع سرعة المرور معًا، تستطيع من صفوفك أنت أن تتحقق من التناسبين وأن تستخرج ثابت المنصة: عدد الأقسام لكل لفة عند السرعة المرجعية، وهو ثابت يبقى مخفيًا عنك حتى لوحة الاستخراج.",
+        moves:"اختر القطب الذي يدخل أولًا من الشريحتين: الشمالي يعطي انحرافًا موجبًا إلى اليمين، والجنوبي يعطي انحرافًا سالبًا إلى اليسار. واختر عدد لفات الملف من الشرائح المعلنة: 100 أو 200 أو 300 لفة، وسرعة المرور من شرائحها: بطيئة بسرعة نسبية 1، أو متوسطة بسرعة نسبية 2، أو سريعة بسرعة نسبية 3. ثم اضغط زر تمرير المغناطيس: يعبر المغناطيس الملف، وتقفز إبرة الجلفانومتر إلى قمة ثم تتأرجح وتعود إلى الصفر، لكن المنصة تثبّت علامة قمة صفراء عند موضع القمة فتبقى قابلة للقراءة بهدوء. اقرأ موضع العلامة على تدريج الأقسام: أصغر تدريج في الجلفانومتر قسم واحد، وسجّل القمة بإشارتها، موجبة لليمين وسالبة لليسار. تغيير أي إعداد بعد المرور يمحو العلامة ويستلزم مرورًا جديدًا قبل التسجيل.",
+        steps:[
+          "اختر القطب الذي يدخل أولًا وعدد اللفات وسرعة المرور من الشرائح أعلى المنصة.",
+          "اضغط زر تمرير المغناطيس عبر الملف وراقب إبرة الجلفانومتر وهي تقفز ثم تعود إلى الصفر.",
+          "اقرأ موضع علامة القمة المثبتة على تدريج الأقسام، ولاحظ جهتها: يمين الصفر موجبة ويساره سالبة.",
+          "اكتب قمة الانحراف في خانة القراءة بإشارتها وبعدد الأقسام، ثم اضغط زر تسجيل الصف.",
+          "لأجل فحص تناسب اللفات: سجّل صفين بعددَي لفات مختلفين عند السرعة نفسها والقطب نفسه.",
+          "لأجل فحص تناسب السرعة: سجّل ثلاثة صفوف بالسرعات الثلاث كلها عند عدد اللفات نفسه والقطب نفسه.",
+          "لأجل فحص انعكاس الإشارة: سجّل صفين بالقطبين معًا عند عدد اللفات نفسه والسرعة نفسها.",
+          "انزل إلى قسم الاستخراج: يعرض اتفاق الفحوص الثلاثة بالنسب المئوية من صفوفك أنت، وثابتك المستخرج من كل الصفوف مقابل الثابت المقبول للمنصة ونسبة خطئه، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"When the magnetic flux through a coil changes, an induced current flows in it: that is electromagnetic induction. The flux is the product of the field strength, the area of the coil and its number of turns, so more turns collect more flux. If you pass a magnet through the coil faster, the same flux changes in a shorter time, so the induced electromotive force is larger and the current is larger. The sign of the current is set by the direction of the flux change: pushing the north pole in changes the flux one way, pushing the south pole in changes it the opposite way, so the sign of the current reverses and the galvanometer needle kicks to the other side. The galvanometer here is a center-zero meter: in this experiment it does not measure an absolute value in microamperes, it draws the momentary induced current as a deflection in divisions, and the peak deflection during the pass is your reading. Because the deflection is proportional to the number of turns and to the speed of the pass together, your own rows let you verify both proportionalities and extract the constant of the bench: the divisions per turn at the reference speed, a constant that stays hidden from you until the extraction panel.",
+        moves:"Choose the pole that enters first from the two chips: the north pole gives a positive deflection to the right, the south pole a negative deflection to the left. Choose the number of turns of the coil from the stated chips: 100, 200 or 300 turns, and the speed of the pass from its chips: slow at relative speed 1, medium at relative speed 2, or fast at relative speed 3. Then press the Pass the magnet button: the magnet crosses the coil, the galvanometer needle kicks to a peak, swings and returns to zero, but the bench holds an amber peak marker at the position of the peak, so it stays readable in calm. Read the position of the marker on the division scale: the least count of the galvanometer is one division, and record the peak with its sign, positive to the right of zero and negative to the left. Changing any setting after a pass clears the marker and requires a fresh pass before recording.",
+        steps:[
+          "Choose the entering pole, the number of turns and the speed of the pass from the chips above the bench.",
+          "Press Pass the magnet through the coil and watch the galvanometer needle kick and then return to zero.",
+          "Read the position of the held peak marker on the division scale, and note its side: right of zero is positive, left of zero is negative.",
+          "Type the peak deflection into the reading box, with its sign and in divisions, then press Record row.",
+          "For the turns proportionality check: record two rows with two different turn counts at the same speed and the same pole.",
+          "For the speed proportionality check: record three rows with all three speeds at the same turn count and the same pole.",
+          "For the sign reversal check: record two rows with both poles at the same turn count and the same speed.",
+          "Go down to the extraction section: it shows the percentage agreement of the three checks from your own rows, and your extracted constant from all the rows against the accepted constant of the bench and its percentage error. Then press the finish button to save your result."
+        ]}
+    }
+  },
+  /* Experiment 16: CHARGING AND DISCHARGING A CAPACITOR,
+     following the RC model of the SCU catalog. A capacitor
+     of hidden capacitance is charged from a stated supply
+     voltage and discharges through a stated resistance.
+     The bench runs at a stated time scale of 5 so the
+     transient lasts long enough to sample honestly. The
+     learner starts the discharge and records rows pairing
+     STOPWATCH times (experiment time, auto-paired at the
+     record instant) with their VOLTMETER readings of the
+     capacitor voltage. At least 7 rows spanning from at or
+     above 10 V down to at or below 3 V unlock the graph of
+     ln V against t; the slope is minus 1/(RC), giving the
+     learner's capacitance from the stated R. */
+  16:{
+    n:16,kind:"bench",
+    formula:"V(t) = V_0\\,e^{-t/(R\\,C)}",
+    model:{timeScale:5,V0:12},
+    init(session){
+      const Rs=[10000,12000,15000],taus=[40,48,56,64];
+      session.bench={R:Rs[ri(0,2)],tau:taus[ri(0,3)],dispV:12,started:false};
+    },
+    instructions:{
+      ar:{
+        works:"المكثف المشحون إلى جهد V0 ثم وُصّل عبر مقاومة R يفرّغ شحنته بتيار يتناقص مع الزمن، لأن التيار نفسه يتناسب مع الجهد المتبقي على المكثف، وكلما فرّغ المكثف جزءًا من شحنته قلّ جهده فقلّ التيار الذي يفرّغه أكثر. هذه الحلقة المغلقة من التناقص تعطي اضمحلالًا أسيًا: V تساوي V0 في الأس سالب t على RC، حيث حاصل ضرب RC هو الثابت الزمني للتفريغ، وهو الزمن الذي ينخفض فيه الجهد إلى نحو 37 بالمئة من قيمته الابتدائية. واللوغاريتم الطبيعي يحوّل هذا المنحنى الأسي إلى خط مستقيم: ln V مقابل t خط ميله يساوي سالب واحد على RC. فإذا قست الميل من رسمك وعرفت R المعلنة، استخرجت سعة المكثف C من قراءاتك وحدها، وهي سعة تبقى مخفية عنك حتى لوحة الاستخراج. والنقاط المبكرة هي الأغنى بالمعلومات لأن الجهد يتغير فيها بسرعة، فازرع قراءاتك بكثافة في بداية التفريغ ثم باعد بينها كلما بطؤ التغير.",
+        moves:"الدائرة معلنة أعلى المنصة: مقاومة R بقيمتها المعلنة بالكيلو أوم، ومكثف مشحون من مصدر جهده المعلن 12 فولت. زمن هذه المنصة مضغوط بمقياس معلن: كل ثانية حقيقية تمر عليك تساوي 5 ثوانٍ من زمن التجربة، وساعة الإيقاف على المنصة تعرض زمن التجربة، ونموذج التفريغ يعمل بزمن الساعة نفسه. الفولتميتر موصول عبر المكثف ويعرض جهده لحظة بلحظة، وأصغر قسم في تدريجه 0.5 فولت وتقف إبرته عند الجهد الحقيقي بدقة 0.1 فولت، فقدّر ما بين الأقسام بعينك لأقرب 0.1 فولت. زر بدء التفريغ يفتح مفتاح التفريغ ويشغّل ساعة الإيقاف معًا، وزر الإيقاف المؤقت يعلّق الاثنين. عند ضغط تسجيل الصف يُقترن زمن الساعة في تلك اللحظة تلقائيًا بقراءة الجهد التي تكتبها أنت.",
+        steps:[
+          "لاحظ المعطيات المعلنة أعلى المنصة: قيمة المقاومة R، وجهد المصدر 12 فولت الذي شُحن إليه المكثف، ومقياس الزمن المعلن.",
+          "اضغط زر بدء التفريغ لبدء التفريغ وتشغيل ساعة الإيقاف التي تعرض زمن التجربة معًا.",
+          "منذ اللحظات الأولى اقرأ جهد المكثف على الفولتميتر واكتبه في خانة قراءة الجهد، ثم اضغط تسجيل الصف فيُقترن بزمن الساعة تلقائيًا.",
+          "كثّف قراءاتك في البداية حيث يهبط الجهد بسرعة، ثم باعد بينها تدريجيًا كلما بطؤ الهبوط.",
+          "واصل التسجيل حتى تحصل على 7 صفوف على الأقل، تبدأ من جهد 10 فولت فأعلى وتنزل حتى 3 فولت فأقل، فهذا المدى هو ما يجعل الميل المستخرج دقيقًا.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك ln V مقابل زمن التجربة t مع خط أفضل مطابقة بالمربعات الصغرى ومعادلته.",
+          "اقرأ الميل: منه تستخرج المنصة سعتك C بالميكروفاراد من العلاقة C تساوي سالب واحد مقسومًا على الميل في R، وقارنها بالسعة المقبولة ونسبة خطئك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"A capacitor charged to a voltage V0 and then connected across a resistance R discharges with a current that falls with time, because the current itself is proportional to the voltage remaining on the capacitor: the more charge the capacitor loses, the lower its voltage, and the smaller the current that discharges it further. This closed loop of decrease gives an exponential decay: V equals V0 times e to the power minus t over RC, where the product RC is the time constant of the discharge, the time in which the voltage falls to about 37 percent of its initial value. The natural logarithm turns this exponential curve into a straight line: ln V against t is a line whose slope equals minus one over RC. If you measure the slope from your graph and you know the stated R, you extract the capacitance C of the capacitor from your readings alone, a capacitance that stays hidden from you until the extraction panel. The early points carry the most information because the voltage changes fastest there, so plant your readings densely at the start of the discharge and space them out as the change slows.",
+        moves:"The circuit is stated above the bench: a resistance R with its stated value in kilohms, and a capacitor charged from a supply of a stated 12 V. Time on this bench is compressed by a stated scale: one real second that passes for you equals 5 experiment seconds, the stopwatch on the bench displays experiment time, and the discharge model runs on that same stopwatch time. The voltmeter is connected across the capacitor and shows its voltage moment by moment; its smallest division is 0.5 V and its needle rests at the true voltage at 0.1 V granularity, so estimate between divisions by eye to the nearest 0.1 V. The Start the discharge button opens the discharge switch and starts the stopwatch together, and the Pause button holds both. When you press Record row, the stopwatch time at that instant is paired automatically with the voltage reading you type.",
+        steps:[
+          "Note the stated data above the bench: the resistance value R, the 12 V supply the capacitor was charged from, and the stated time scale.",
+          "Press Start the discharge to begin the discharge and start the stopwatch, which displays experiment time, together.",
+          "From the first moments, read the capacitor voltage on the voltmeter, type it into the voltage reading box, then press Record row: it is paired with the stopwatch time automatically.",
+          "Take your readings densely at the start, where the voltage falls quickly, then space them out gradually as the fall slows.",
+          "Keep recording until you have at least 7 rows, starting from a voltage of 10 V or more and going down to 3 V or less, because that span is what makes the extracted slope accurate.",
+          "Go down to the graph and extraction section: it plots ln V against experiment time t with a least squares best fit line and its equation.",
+          "Read the slope: from it the bench extracts your capacitance C in microfarads, from C equals minus one divided by the slope times R. Compare it with the accepted capacitance and your percentage error, then press the finish button to save your result."
+        ]}
+    }
+  },
+  /* Experiment 50: THE GALVANOMETER ITSELF. Stage 1:
+     known currents from stated microampere source settings
+     pass through the GALVANOMETER and the learner reads
+     the deflections in divisions; the slope of their graph
+     of I against divisions is their measured figure of
+     merit (current per division). Stage 2: from their
+     figure of merit the learner predicts the shunt that
+     turns the galvanometer (stated coil resistance) into
+     an ammeter of a stated range of 1 A, and the multiplier
+     that turns it into a voltmeter of a stated range of
+     10 V. The bench fits their predicted resistances and
+     tests the converted meters at a stated test current of
+     0.8 A and a stated test voltage of 8 V, read on the kit
+     AMMETER and VOLTMETER, and the extraction compares the
+     converted meters' readings with the reference meters. */
+  50:{
+    n:50,kind:"bench",
+    formula:"I = k\\,d",
+    init(session){
+      const ks=[1.25,2,2.5];
+      session.bench={kFig:ks[ri(0,2)],srcI:30,Rg:100,s2:{Rsh:"",Rm:"",fitted:false,dA:0,dV:0,dAin:"",refAin:"",dVin:"",refVin:"",compared:false}};
+    },
+    instructions:{
+      ar:{
+        works:"الجلفانومتر ملف صغير يدور في مجال مغناطيسي حين يمر فيه تيار، فينحرف مؤشره بمقدار يتناسب مع التيار. وثابت التناسب هذا هو معامل الجدارة: التيار اللازم لانحراف قسم واحد، ويُقاس بالميكروأمبير لكل قسم. وهو لا يُعرف من شكل الجهاز، بل يُقاس: تمرّر تيارات معلومة وتقرأ انحرافاتها، فرسم التيار I مقابل الانحراف d خط مستقيم ميله هو معامل الجدارة نفسه. وبمعرفة معامل الجدارة والتيار اللازم للانحراف الكامل (50 قسمًا) تتحول الأداة الحساسة إلى عدّاد عملي: فإذا أردت قياس تيارات أكبر بكثير من تيار الانحراف الكامل وصّلت مقاومة صغيرة جدًا على التوازي مع الملف تسمى الشنت، فيمر فيها فائض التيار ولا يصل إلى الملف إلا الكسر المصمم له، وهذا هو الأميتر. وإذا أردت قياس جهود وصّلت مقاومة كبيرة على التوالي مع الملف تسمى المضاعف، فتأخذ هي معظم الجهد ولا يصل إلى الملف إلا تيار يتناسب مع الجهد الكلي، وهذا هو الفولتميتر. في هذه المنصة تقيس معامل الجدارة بنفسك في المرحلة الأولى، ثم تتنبأ بقيمتي الشنت والمضاعف من قياسك أنت في المرحلة الثانية، وتختبر المنصة عدّاديك المحوّلين ضد الأميتر والفولتميتر المرجعيين.",
+        moves:"في المرحلة الأولى اختر إعداد مصدر التيار من الشرائح المعلنة بالميكروأمبير: 10 أو 20 أو 30 أو 40 أو 50 ميكروأمبير، فيمر التيار في الجلفانومتر وتستقر إبرته عند انحرافه. اقرأ الانحراف على تدريج الأقسام، وأصغر تدريج فيه قسم واحد، واكتبه في خانته واضغط تسجيل الصف: يخزن الصف إعداد المصدر المعلن وقراءتك للانحراف. أربعة صفوف على الأقل تفتح رسم المرحلة الأولى واستخراج معامل جدارتك من ميله. في المرحلة الثانية تظهر لك مقاومة ملف الجلفانومتر المعلنة 100 أوم ومديا التحويل المطلوبان: أميتر حتى 1 أمبير وفولتميتر حتى 10 فولت، ومعهما تيار الانحراف الكامل المحسوب من معامل جدارتك أنت. اكتب تنبؤك بالشنت بالأوم وتنبؤك بالمضاعف بالأوم، ثم اضغط زر تركيب واختبار: تركّب المنصة مقاومتَيك وتختبر الأميتر المحوّل عند تيار اختبار معلن 0.8 أمبير يقرأ على أميتر العدة، والفولتميتر المحوّل عند جهد اختبار معلن 8 فولت يقرأ على فولتميتر العدة، فتقرأ انحراف الجلفانومتر وقراءة العدّاد المرجعي في كل اختبار وتسجلهما.",
+        steps:[
+          "المرحلة الأولى: اختر إعداد المصدر الأول من الشرائح المعلنة بالميكروأمبير، واقرأ انحراف الجلفانومتر على تدريج الأقسام واكتبه، ثم اضغط تسجيل الصف.",
+          "كرر القياس عند إعدادات المصدر المختلفة حتى تسجل أربعة صفوف على الأقل بأربعة تيارات مختلفة.",
+          "انزل إلى رسم المرحلة الأولى: التيار I مقابل الانحراف d، واقرأ الميل: هو معامل جدارتك المقاس بالميكروأمبير لكل قسم.",
+          "المرحلة الثانية: لاحظ مقاومة الملف المعلنة 100 أوم، واحسب تيار الانحراف الكامل من معامل جدارتك: 50 قسمًا في معامل الجدارة.",
+          "احسب الشنت اللازم لأميتر مداه 1 أمبير من العلاقة: الشنت يساوي تيار الانحراف الكامل في مقاومة الملف، مقسومًا على مدى الأميتر ناقص تيار الانحراف الكامل، واكتب تنبؤك بالأوم.",
+          "احسب المضاعف اللازم لفولتميتر مداه 10 فولت من العلاقة: المضاعف يساوي مدى الفولتميتر مقسومًا على تيار الانحراف الكامل، ناقص مقاومة الملف، واكتب تنبؤك بالأوم.",
+          "اضغط زر تركيب الشنت والمضاعف واختبار العدّادين: في اختبار التيار اقرأ انحراف الجلفانومتر وقراءة أميتر العدة وسجلهما، وفي اختبار الجهد اقرأ انحراف الجلفانومتر وقراءة فولتميتر العدة وسجلهما.",
+          "اضغط زر مقارنة العدّادين المحوّلين: تحسب المنصة قراءة عدّادك المحوّل من انحرافك ومداه المعلن، وتقارنها بقراءة العدّاد المرجعي ونسبة الفرق، وتعرض معامل الجدارة المقبول وقيمتي الشنت والمضاعف الصحيحتين، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"A galvanometer is a small coil that turns in a magnetic field when a current passes through it, so its needle deflects in proportion to the current. The constant of that proportionality is the figure of merit: the current needed for a deflection of one division, measured in microamperes per division. It cannot be known from the look of the instrument; it is measured: you pass known currents and read their deflections, and a graph of the current I against the deflection d is a straight line whose slope is the figure of merit itself. Knowing the figure of merit, and with it the current for full scale deflection (50 divisions), the sensitive instrument becomes a practical meter: to measure currents far larger than the full scale current, you connect a very small resistance in parallel with the coil, called the shunt, so the excess current passes through it and only the designed fraction reaches the coil, and that is an ammeter. To measure voltages, you connect a large resistance in series with the coil, called the multiplier, so it takes most of the voltage and only a current proportional to the total voltage reaches the coil, and that is a voltmeter. On this bench you measure the figure of merit yourself in stage 1, then predict the shunt and the multiplier from your own measurement in stage 2, and the bench tests your converted meters against the reference ammeter and voltmeter.",
+        moves:"In stage 1, choose a source setting from the stated chips in microamperes: 10, 20, 30, 40 or 50 microamperes. The current passes through the galvanometer and its needle settles at its deflection. Read the deflection on the division scale, whose least count is one division, type it into its box and press Record row: the row stores the stated source setting and your deflection reading. At least four rows unlock the stage 1 graph and the extraction of your figure of merit from its slope. In stage 2 you are shown the stated coil resistance of the galvanometer, 100 ohms, and the two conversion ranges required: an ammeter up to 1 A and a voltmeter up to 10 V, together with the full scale current computed from your own figure of merit. Type your predicted shunt in ohms and your predicted multiplier in ohms, then press the Fit and test button: the bench fits your two resistances and tests the converted ammeter at a stated test current of 0.8 A read on the kit ammeter, and the converted voltmeter at a stated test voltage of 8 V read on the kit voltmeter, and you read the galvanometer deflection and the reference meter reading in each test and record them.",
+        steps:[
+          "Stage 1: choose the first source setting from the stated chips in microamperes, read the galvanometer deflection on the division scale and type it in, then press Record row.",
+          "Repeat the measurement at the different source settings until you have recorded at least four rows at four different currents.",
+          "Go down to the stage 1 graph: current I against deflection d, and read the slope: it is your measured figure of merit in microamperes per division.",
+          "Stage 2: note the stated coil resistance of 100 ohms, and work out the full scale current from your figure of merit: 50 divisions times the figure of merit.",
+          "Work out the shunt needed for an ammeter of range 1 A from the relation: the shunt equals the full scale current times the coil resistance, divided by the ammeter range minus the full scale current, and type your prediction in ohms.",
+          "Work out the multiplier needed for a voltmeter of range 10 V from the relation: the multiplier equals the voltmeter range divided by the full scale current, minus the coil resistance, and type your prediction in ohms.",
+          "Press Fit the shunt and multiplier and test the meters: in the current test, read the galvanometer deflection and the kit ammeter reading and record them; in the voltage test, read the galvanometer deflection and the kit voltmeter reading and record them.",
+          "Press Compare the converted meters: the bench works out the reading of your converted meter from your deflection and its stated range, compares it with the reference meter reading and the percentage difference, and shows the accepted figure of merit and the correct shunt and multiplier values. Then press the finish button to save your result."
+        ]}
+    }
+  }
+});
+
+/* ============================================================
+   Exp 15: ELECTROMAGNETIC INDUCTION BENCH. A bar magnet on
+   a rail passes through a coil wired to the galvanometer.
+   Pressing Pass animates the magnet across the coil at the
+   chosen relative speed while the needle kicks to the true
+   peak deflection K x N x s (signed by the entering pole),
+   swings, and settles back to zero; an amber peak marker
+   stays at the peak so the learner reads it in calm at the
+   1 division granularity of the instrument.
+   ============================================================ */
+function indSceneSVG(session){
+  const b=session.bench;
+  let loops="";
+  for(let i=0;i<6;i++){
+    const cx=176+i*13;
+    loops+=`<ellipse cx="${cx}" cy="96" rx="11" ry="40" fill="none" stroke="var(--ink)" stroke-width="2.4"/>`;
+  }
+  const nFirst=b.pole==="N";
+  return `<svg viewBox="0 0 360 208" role="img" aria-label="${T("مغناطيس قضيبي يعبر ملفًا موصولًا بجلفانومتر","A bar magnet passing through a coil connected to a galvanometer")}">
+   <rect class="ins-plate" x="8" y="168" width="344" height="10" rx="4"/>
+   <line x1="20" y1="150" x2="340" y2="150" class="ins-datum" opacity=".4"/>
+   ${loops}
+   <line x1="180" y1="136" x2="180" y2="188" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="180" y1="188" x2="316" y2="188" stroke="var(--ink)" stroke-width="2"/>
+   <text class="ins-num-sm" x="208" y="146" text-anchor="middle">${T("ملف","Coil")} · N = ${b.N}</text>
+   <g transform="translate(${b.magX.toFixed(0)} 0)">
+     <rect x="0" y="80" width="46" height="32" rx="3" style="fill:${nFirst?"var(--red)":"var(--muted)"}"/>
+     <rect x="46" y="80" width="46" height="32" rx="3" style="fill:${nFirst?"var(--muted)":"var(--red)"}"/>
+     <text x="23" y="102" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:15px">${nFirst?"N":"S"}</text>
+     <text x="69" y="102" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:15px">${nFirst?"S":"N"}</text>
+   </g>
+   <text class="ins-num-sm" x="180" y="30" text-anchor="middle">${T("يعبر المغناطيس الملف من اليسار إلى اليمين","The magnet crosses the coil from left to right")}</text>
+  </svg>`;
+}
+function buildIndBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 8px">${T("ملف موصول بجلفانومتر بصفر في المنتصف (أصغر تدريج: قسم واحد). اختر القطب الداخل وعدد اللفات وسرعة المرور، ثم مرّر المغناطيس واقرأ قمة الانحراف من علامة القمة المثبتة. ثابت المنصة (أقسام لكل لفة عند السرعة المرجعية) مخفي حتى الاستخراج.","A coil connected to a center-zero galvanometer (least count: one division). Choose the entering pole, the turn count and the speed of the pass, then pass the magnet and read the peak deflection from the held peak marker. The constant of the bench (divisions per turn at the reference speed) is hidden until the extraction.")}</p>
+   <p class="small" style="margin:0 0 4px">${T("القطب الذي يدخل أولًا:","Pole that enters first:")}</p>
+   <div class="lab-matrow" id="indPoles"></div>
+   <p class="small" style="margin:6px 0 4px">${T("عدد لفات الملف:","Coil turns:")}</p>
+   <div class="lab-matrow" id="indTurns"></div>
+   <p class="small" style="margin:6px 0 4px">${T("سرعة المرور:","Speed of the pass:")}</p>
+   <div class="lab-matrow" id="indSpeeds"></div>
+   <div class="lab-scene" id="indScene" dir="ltr" style="margin-top:10px"></div>
+   <div class="lab-scene" id="indGalv" dir="ltr" style="margin-top:10px"></div>
+   <button class="btn primary block" id="indPass" style="margin-top:10px;min-height:52px">${T("تمرير المغناطيس عبر الملف","Pass the magnet through the coil")}</button>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="indInD">${T("قمة الانحراف من علامة القمة (قسم، بإشارتها)","Peak deflection from the peak marker (divisions, with its sign)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="indInD" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">div</span></div></div>
+   </div>
+   <button class="btn amber block" id="indRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="indHint"></p>
+   <div id="indData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#indHint");
+  const speedName=s=>s===1?T("بطيئة، سرعة نسبية 1","Slow, relative speed 1"):(s===2?T("متوسطة، سرعة نسبية 2","Medium, relative speed 2"):T("سريعة، سرعة نسبية 3","Fast, relative speed 3"));
+  const clearPeak=()=>{b.peak=null;b.passKey=null;b.needle=0;};
+  const paintChips=()=>{
+    const pw=q("#indPoles"),tw=q("#indTurns"),sw=q("#indSpeeds");if(!pw||!tw||!sw)return;
+    pw.innerHTML=["N","S"].map(p=>`<button type="button" class="lab-chip${b.pole===p?" on":""}" data-pole="${p}">${p==="N"?T("الشمالي أولًا","North first"):T("الجنوبي أولًا","South first")}</button>`).join("");
+    tw.innerHTML=LAB_IND.turns.map(n=>`<button type="button" class="lab-chip${b.N===n?" on":""}" data-n="${n}"><span dir="ltr">${n}</span> ${T("لفة","turns")}</button>`).join("");
+    sw.innerHTML=LAB_IND.speeds.map(s=>`<button type="button" class="lab-chip${b.s===s?" on":""}" data-s="${s}">${speedName(s)}</button>`).join("");
+    pw.querySelectorAll("button[data-pole]").forEach(x=>{x.onclick=()=>{if(b.passing)return;b.pole=x.dataset.pole;clearPeak();paintAll();};});
+    tw.querySelectorAll("button[data-n]").forEach(x=>{x.onclick=()=>{if(b.passing)return;b.N=+x.dataset.n;clearPeak();paintAll();};});
+    sw.querySelectorAll("button[data-s]").forEach(x=>{x.onclick=()=>{if(b.passing)return;b.s=+x.dataset.s;clearPeak();paintAll();};});
+  };
+  const paintScene=()=>{
+    const sc=q("#indScene"),gv=q("#indGalv");if(!sc||!gv)return;
+    sc.innerHTML=indSceneSVG(session);
+    gv.innerHTML=LAB_INSTRUMENTS.galvanometer(b.needle,b.peak);
+  };
+  const paintAll=()=>{paintChips();paintScene();paintIndData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#indPass").onclick=()=>{
+    if(b.passing)return;
+    const peakVal=(b.pole==="N"?1:-1)*Math.round(b.K*b.N*b.s);
+    b.passing=true;b.passKey=indKey(b);b.peak=null;b.passT0=performance.now();
+    const dur=2100/b.s,t0=b.passT0;
+    const stepFn=now=>{
+      if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+      const p=Math.min(1,(now-t0)/dur);
+      b.magX=-150+p*600;
+      const pc=0.52;
+      const bump=Math.exp(-Math.pow(p-pc,2)/(2*0.055));
+      let wig=0;
+      if(p>pc)wig=0.13*Math.sin((p-pc)*46)*Math.exp(-5.5*(p-pc));
+      b.needle=peakVal*(bump+wig*(p<1?1:0));
+      if(p>=1){b.passing=false;b.needle=0;b.peak=peakVal;b.magX=-150;}
+      paintScene();
+      if(p<1)window.__raf=requestAnimationFrame(stepFn);
+    };
+    window.__raf=requestAnimationFrame(stepFn);
+  };
+  q("#indRecord").onclick=()=>{
+    if(b.passing){hint.textContent=T("انتظر حتى ينتهي المرور وتثبت علامة القمة.","Wait until the pass finishes and the peak marker is held.");return;}
+    if(b.passKey!==indKey(b)||b.peak==null){hint.textContent=T("مرّر المغناطيس بالإعدادات الحالية أولًا، ثم اقرأ علامة القمة وسجّل الصف.","Pass the magnet with the current settings first, then read the peak marker and record the row.");return;}
+    const v=parseReading(q("#indInD").value);
+    if(isNaN(v)||v===0){hint.textContent=T("اكتب قمة الانحراف التي قرأتها من علامة القمة، بعدد الأقسام وبإشارتها.","Type the peak deflection you read from the peak marker, in divisions and with its sign.");return;}
+    if(Math.abs(v)>50){hint.textContent=T("قراءتك أكبر من مدى تدريج الجلفانومتر (50 قسمًا في كل جهة): راجع موضع العلامة.","Your reading is larger than the galvanometer scale range (50 divisions each way): check the position of the marker.");return;}
+    if((b.pole==="N"&&v<0)||(b.pole==="S"&&v>0)){hint.textContent=T("إشارة قراءتك لا توافق جهة العلامة لهذا القطب: القطب الشمالي الداخل يقفز بالمؤشر يمينًا والجنوبي يسارًا. راجع جهة العلامة.","The sign of your reading does not match the side of the marker for this pole: an entering north pole kicks the needle to the right and a south pole to the left. Check the side of the marker.");return;}
+    const row={pole:b.pole,N:b.N,s:b.s,d:v};
+    const ix=session.rows.findIndex(rw=>rw.pole===row.pole&&rw.N===row.N&&rw.s===row.s);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    const inp=q("#indInD");if(inp)inp.value="";
+    paintIndData(session);
+    hint.textContent=T("سُجل الصف في الجدول. غيّر القطب أو اللفات أو السرعة ومرّر من جديد.","Row recorded in the table. Change the pole, the turns or the speed and pass again.");
+  };
+  paintAll();
+}
+function paintIndData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#indData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const poleName=p=>p==="N"?T("شمالي","North"):T("جنوبي","South");
+  const speedName=s=>s===1?T("بطيئة (1)","Slow (1)"):(s===2?T("متوسطة (2)","Medium (2)"):T("سريعة (3)","Fast (3)"));
+  const head=`<th>${T("القطب الداخل","Entering pole")}</th><th>${T("اللفات N","Turns N")}</th><th>${T("السرعة النسبية","Relative speed")}</th><th>${T("قمة الانحراف (قسم)","Peak deflection (div)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td>${poleName(r.pole)}</td><td dir="ltr">${r.N}</td><td>${speedName(r.s)}</td><td dir="ltr">${(+r.d).toFixed(0)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الفحوص والاستخراج","Checks and extraction")}</h3>`;
+  /* The three checks, each located inside the learner's own rows. */
+  let turnsPair=null,speedTriple=null,signPair=null;
+  rows.forEach(r1=>{rows.forEach(r2=>{
+    if(r1.pole===r2.pole&&r1.s===r2.s&&r2.N>r1.N){if(!turnsPair||(r2.N/r1.N)>(turnsPair[1].N/turnsPair[0].N))turnsPair=[r1,r2];}
+    if(r1.N===r2.N&&r1.s===r2.s&&r1.pole!==r2.pole)signPair=[r1,r2];
+  });});
+  const byNS={};
+  rows.forEach(r=>{const k=r.pole+"|"+r.N;(byNS[k]=byNS[k]||{})[r.s]=r;});
+  Object.keys(byNS).forEach(k=>{const g=byNS[k];if(g[1]&&g[2]&&g[3])speedTriple=[g[1],g[2],g[3]];});
+  const missing=[];
+  if(!turnsPair)missing.push(T("صفان بعددَي لفات مختلفين عند السرعة والقطب نفسيهما","two rows with different turn counts at the same speed and pole"));
+  if(!speedTriple)missing.push(T("ثلاثة صفوف بالسرعات الثلاث عند عدد اللفات والقطب نفسيهما","three rows at all three speeds at the same turn count and pole"));
+  if(!signPair)missing.push(T("صفان بالقطبين معًا عند عدد اللفات والسرعة نفسيهما","two rows with both poles at the same turn count and speed"));
+  if(missing.length){
+    html+=`<p class="small" style="margin:0">${T("لفتح الاستخراج أكمل الفحوص الثلاثة من صفوفك. ينقصك: ","To unlock the extraction, complete the three checks from your rows. Still missing: ")}${missing.join(T("؛ ","; "))}.</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const tExp=turnsPair[1].N/turnsPair[0].N,tMeas=Math.abs(turnsPair[1].d)/Math.abs(turnsPair[0].d);
+    const turnsErr=Math.abs(tMeas-tExp)/tExp*100;
+    const s1=Math.abs(speedTriple[0].d);
+    const spE1=Math.abs(Math.abs(speedTriple[1].d)/s1-2)/2*100,spE2=Math.abs(Math.abs(speedTriple[2].d)/s1-3)/3*100;
+    const speedErr=(spE1+spE2)/2;
+    const dPos=signPair[0].pole==="N"?Math.abs(signPair[0].d):Math.abs(signPair[1].d);
+    const dNeg=signPair[0].pole==="S"?Math.abs(signPair[0].d):Math.abs(signPair[1].d);
+    const signErr=Math.abs(dPos-dNeg)/((dPos+dNeg)/2)*100;
+    const Kest=rows.reduce((a,r)=>a+Math.abs(r.d)/(r.N*r.s),0)/rows.length;
+    const KErr=Math.abs(Kest-b.K)/b.K*100;
+    const meanErr=(turnsErr+speedErr+signErr+KErr)/4;
+    const score=Math.max(0,Math.min(100,Math.round(100-meanErr)));
+    const agree=e=>Math.max(0,100-e).toFixed(1)+"%";
+    html+=`
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("فحص تناسب اللفات: الانحراف عند ","Turns check: deflection at ")}<span dir="ltr">${turnsPair[1].N}</span>${T(" لفة مقابل "," turns against ")}<span dir="ltr">${turnsPair[0].N}</span>${T(" لفة عند السرعة نفسها"," turns at the same speed")}</span><b dir="ltr">${tMeas.toFixed(2)} / ${tExp.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("اتفاق فحص اللفات","Agreement of the turns check")}</span><b dir="ltr">${agree(turnsErr)}</b></div>
+     <div class="lab-xrow"><span>${T("فحص تناسب السرعة: الانحرافات عند السرعات 1 و2 و3 عند اللفات نفسها","Speed check: deflections at speeds 1, 2 and 3 at the same turns")}</span><b dir="ltr">${Math.abs(speedTriple[0].d).toFixed(0)} : ${Math.abs(speedTriple[1].d).toFixed(0)} : ${Math.abs(speedTriple[2].d).toFixed(0)}</b></div>
+     <div class="lab-xrow"><span>${T("اتفاق فحص السرعة","Agreement of the speed check")}</span><b dir="ltr">${agree(speedErr)}</b></div>
+     <div class="lab-xrow"><span>${T("فحص انعكاس الإشارة: مقدار الانحراف بالقطبين عند الإعداد نفسه","Sign check: magnitude of the deflection with both poles at the same setting")}</span><b dir="ltr">+${dPos.toFixed(0)} / -${dNeg.toFixed(0)}</b></div>
+     <div class="lab-xrow"><span>${T("اتفاق فحص الإشارة","Agreement of the sign check")}</span><b dir="ltr">${agree(signErr)}</b></div>
+     <div class="lab-xrow"><span>${T("ثابتك من كل صفوفك: متوسط الانحراف مقسومًا على اللفات في السرعة","Your constant from all your rows: mean deflection over turns times speed")}</span><b dir="ltr">${Kest.toFixed(3)} div/turn</b></div>
+     <div class="lab-xrow"><span>${T("الثابت المقبول للمنصة (أقسام لكل لفة عند السرعة المرجعية)","Accepted constant of the bench (divisions per turn at the reference speed)")}</span><b dir="ltr">${b.K.toFixed(3)} div/turn</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ ثابتك","Percentage error of your constant")}</span><b dir="ltr">${KErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="indFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+    wrap.innerHTML=html;
+    const fb=wrap.querySelector("#indFinish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      const explain=T(
+        "مررت مغناطيسًا عبر ملف موصول بجلفانومتر وسجلت قمم الانحراف من علامة القمة المثبتة عند أعداد لفات وسرعات وأقطاب مختلفة. من صفوفك اتفق فحص تناسب اللفات بنسبة "+agree(turnsErr)+" وفحص تناسب السرعة بنسبة "+agree(speedErr)+" وفحص انعكاس الإشارة مع القطب بنسبة "+agree(signErr)+". وجاء ثابتك المستخرج من كل الصفوف "+Kest.toFixed(3)+" قسم لكل لفة عند السرعة المرجعية، مقابل الثابت المقبول للمنصة "+b.K.toFixed(3)+"، بنسبة خطأ "+KErr.toFixed(1)+"٪. الذي يهم في الحث ليس موضع المغناطيس بل سرعة تغير التدفق عبر الملف: لهذا تقفز الإبرة أثناء العبور فقط، وتعود إلى الصفر حين يثبت المغناطيس مهما كان قريبًا من الملف.",
+        "You passed a magnet through a coil connected to a galvanometer and recorded the peak deflections from the held peak marker at different turn counts, speeds and poles. From your rows, the turns proportionality check agreed by "+agree(turnsErr)+", the speed proportionality check by "+agree(speedErr)+", and the sign reversal check with the pole by "+agree(signErr)+". Your constant extracted from all the rows came out as "+Kest.toFixed(3)+" divisions per turn at the reference speed, against the accepted constant of the bench of "+b.K.toFixed(3)+", a percentage error of "+KErr.toFixed(1)+"%. What matters in induction is not the position of the magnet but the rate of change of the flux through the coil: that is why the needle kicks only during the crossing, and returns to zero when the magnet rests, however close to the coil it is.");
+      completeExp(session.exp,score,explain);
+    };
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintIndData(session);};});
+}
+
+/* ============================================================
+   Exp 16: CAPACITOR DISCHARGE BENCH. The model clock is
+   the scaled stopwatch itself (time scale 5, stated on the
+   bench): the capacitor voltage shown on the voltmeter is
+   V0 e^(-t / tau) with t the stopwatch's experiment time
+   and tau the session's hidden RC product, so what the
+   learner reads and records is always consistent with the
+   hidden model. Recording pairs the stopwatch time at that
+   instant with the learner's typed voltmeter reading;
+   ln V is computed from the learner's reading alone.
+   ============================================================ */
+function rcSceneSVG(session){
+  const b=session.bench;
+  return `<svg viewBox="0 0 360 190" role="img" aria-label="${T("دائرة مقاومة ومكثف: بطارية ومفتاح ومقاومة معلنة ومكثف وفولتميتر عبر المكثف","A resistor capacitor circuit: battery, switch, stated resistor, capacitor, and a voltmeter across the capacitor")}">
+   <rect x="40" y="30" width="280" height="120" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   ${elecBattery(40,90)}
+   <line x1="120" y1="30" x2="150" y2="14" stroke="var(--ink)" stroke-width="2"/>
+   <circle cx="120" cy="30" r="3.5" style="fill:var(--ink)"/><circle cx="152" cy="30" r="3.5" style="fill:var(--ink)"/>
+   ${elecZig(190,262,30)}
+   <text class="ins-num-sm" x="226" y="16" text-anchor="middle">R = ${(b.R/1000).toFixed(0)} kΩ</text>
+   <line x1="320" y1="66" x2="320" y2="84" stroke="var(--ink)" stroke-width="3.5"/>
+   <line x1="320" y1="96" x2="320" y2="114" stroke="var(--ink)" stroke-width="3.5"/>
+   <line x1="302" y1="84" x2="338" y2="84" stroke="var(--ink)" stroke-width="3"/>
+   <line x1="302" y1="96" x2="338" y2="96" stroke="var(--ink)" stroke-width="3"/>
+   <text class="ins-num-sm" x="292" y="94" text-anchor="middle">C = ?</text>
+   <line x1="320" y1="150" x2="320" y2="168" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="252" y1="150" x2="252" y2="168" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="252" y1="168" x2="320" y2="168" stroke="var(--ink)" stroke-width="2"/>
+   ${elecMeterCircle(286,168,"V")}
+   <text class="ins-num-sm" x="180" y="182" text-anchor="middle">${T("فولتميتر عبر المكثف","Voltmeter across the capacitor")}</text>
+  </svg>`;
+}
+function buildRcBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench,TS=def.model.timeScale,V0=def.model.V0;
+  if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(TS);
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 4px">${T("مقاومة التفريغ المعلنة ","Stated discharge resistance ")}<b dir="ltr">R = ${(b.R/1000).toFixed(0)} kΩ</b>${T(" · شُحن المكثف من مصدر "," · the capacitor was charged from a supply of ")}<b dir="ltr">V0 = ${V0} V</b>${T(". سعة المكثف مخفية حتى الاستخراج.",". The capacitance is hidden until the extraction.")}</p>
+   <p class="small" style="margin:0 0 10px">${T("مقياس الزمن: كل ثانية حقيقية تساوي "+TS+" ثوانٍ من زمن التجربة، وساعة الإيقاف بالأسفل تعرض زمن التجربة.","Time scale: one real second equals "+TS+" experiment seconds, and the stopwatch below displays experiment time.")}</p>
+   <div class="lab-scene" id="rcScene" dir="ltr"></div>
+   <div class="lab-scene" id="rcVm" dir="ltr" style="margin-top:10px"></div>
+   <div id="rcSw" style="margin-top:8px"></div>
+   <p class="small" id="rcState" style="margin-top:8px"></p>
+   <div class="ctlrow" style="margin-top:6px">
+     <button class="btn primary" id="rcStart" style="flex:1;min-height:52px"></button>
+     <button class="btn ghost" id="rcNew" style="min-height:52px">${T("تشغيل جديد","New run")}</button>
+   </div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="rcInV">${T("قراءة الفولتميتر: جهد المكثف V","Voltmeter reading: capacitor voltage V")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="rcInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+   </div>
+   <button class="btn amber block" id="rcRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="rcHint"></p>
+   <div id="rcData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#rcHint");
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  if(session.sw)q("#rcSw").appendChild(session.sw.el);
+  const paintScene=()=>{const sc=q("#rcScene");if(sc)sc.innerHTML=rcSceneSVG(session);};
+  const paintVm=()=>{const vm=q("#rcVm");if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeter(b.dispV);};
+  const paintState=()=>{
+    const st=q("#rcState"),sb=q("#rcStart");if(!st||!sb||!session.sw)return;
+    const t=session.sw.value();
+    if(session.sw.isRunning()){st.textContent=T("التفريغ جارٍ وزمن التجربة يمر على ساعة الإيقاف: اقرأ جهد المكثف على الفولتميتر في اللحظة التي تختارها ثم سجّل الصف، وكثّف قراءاتك في البداية.","The discharge is running and experiment time is passing on the stopwatch: read the capacitor voltage on the voltmeter at a moment you choose, then record the row, and keep your readings dense at the start.");sb.textContent=T("إيقاف مؤقت","Pause");}
+    else if(t>0){st.textContent=T("التفريغ متوقف مؤقتًا: اضغط استئناف التفريغ ليكمل المكثف هبوط جهده.","The discharge is paused: press Resume the discharge so the capacitor keeps losing voltage.");sb.textContent=T("استئناف التفريغ","Resume the discharge");}
+    else{st.textContent=T("المكثف مشحون إلى جهد المصدر المعلن: اضغط بدء التفريغ لبدء التفريغ وتشغيل ساعة الإيقاف معًا.","The capacitor is charged to the stated supply voltage: press Start the discharge to begin the discharge and start the stopwatch together.");sb.textContent=T("بدء التفريغ","Start the discharge");}
+  };
+  const paintAll=()=>{paintScene();paintVm();paintState();paintRcData(session);};
+  q("#rcStart").onclick=()=>{if(!session.sw)return;if(session.sw.isRunning())session.sw.stop();else session.sw.start();paintState();};
+  q("#rcNew").onclick=()=>{
+    if(session.sw)session.sw.reset();
+    session.rows=[];session.finished=false;b.dispV=V0;
+    const inp=q("#rcInV");if(inp)inp.value="";
+    paintAll();
+    hint.textContent=T("بدأ تشغيل جديد بمكثف مشحون من جديد، ومُسحت الصفوف السابقة.","A new run has started with a freshly charged capacitor, and the previous rows were cleared.");
+  };
+  q("#rcRecord").onclick=()=>{
+    if(!session.sw)return;
+    const t=session.sw.value();
+    if(!(t>0.05)){hint.textContent=T("ابدأ التفريغ أولًا واترك الجهد يهبط قليلًا، ثم سجّل الصف.","Start the discharge first and let the voltage fall a little, then record the row.");return;}
+    const rows=session.rows;
+    if(rows.length&&t<=rows[rows.length-1].t+0.05){hint.textContent=T("زمن هذا الصف يجب أن يكون بعد زمن الصف السابق: اترك التفريغ يتقدم ثم سجّل.","This row's time must be later than the previous row's time: let the discharge advance, then record.");return;}
+    const vv=parseReading(q("#rcInV").value);
+    if(isNaN(vv)){hint.textContent=T("اكتب قراءة جهد المكثف من الفولتميتر أولًا.","Type the capacitor voltage reading from the voltmeter first.");return;}
+    if(vv<=0.3){hint.textContent=T("قراءتك صغيرة جدًا بحيث لا تُقرأ بصدق على تدريج الفولتميتر: سجّل في لحظة أبكر من التفريغ.","Your reading is too small to be read honestly on the voltmeter scale: record at an earlier moment of the discharge.");return;}
+    if(vv>V0+0.3){hint.textContent=T("قراءتك أعلى من جهد الشحن المعلن: راجع قراءة الفولتميتر.","Your reading is above the stated charging voltage: check the voltmeter reading.");return;}
+    rows.push({t:+t.toFixed(1),V:vv,lnV:Math.log(vv)});
+    const inp=q("#rcInV");if(inp)inp.value="";
+    paintRcData(session);
+    hint.textContent=T("سُجّل الصف في الجدول مقترنًا بزمن الساعة. واصل القراءة والتسجيل وأنت تنزل بالجهد.","Row recorded in the table, paired with the stopwatch time. Keep reading and recording as the voltage falls.");
+  };
+  paintAll();
+  let wasRunning=null;
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(session.sw){
+      session.sw.update();
+      b.dispV=V0*Math.exp(-session.sw.value()/b.tau);
+      const run=session.sw.isRunning();
+      if(run!==wasRunning){wasRunning=run;paintState();}
+    }
+    paintVm();
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintRcData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#rcData");if(!wrap)return;
+  const b=session.bench,rows=session.rows,V0=session.def.model.V0;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("زمن التجربة t (ث)","Experiment time t (s)")}</th><th>${T("الجهد V (فولت)","Voltage V (V)")}</th><th dir="ltr">ln V</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.lnV).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  let mxV=0,mnV=1e9;
+  rows.forEach(r=>{mxV=Math.max(mxV,r.V);mnV=Math.min(mnV,r.V);});
+  if(rows.length<7||mxV<10||mnV>3.0){
+    html+=`<p class="small" style="margin:0">${T("سجّل "+AR(7)+" صفوف على الأقل، تبدأ من جهد "+AR(10)+" فولت فأعلى وتنزل حتى "+AR(3)+" فولت فأقل، لفتح الرسم والاستخراج. عندك الآن "+AR(rows.length)+" صفوف، وأعلى جهد "+AR(mxV.toFixed(1))+" فولت وأقل جهد "+(mnV===1e9?"...":AR(mnV.toFixed(1)))+" فولت.","Record at least 7 rows, starting from a voltage of 10 V or more and going down to 3 V or less, to unlock the graph and extraction. You currently have "+rows.length+" rows, with a highest voltage of "+mxV.toFixed(1)+" V and a lowest of "+(mnV===1e9?"...":mnV.toFixed(1))+" V.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const g=b8Graph(rows,"t","lnV","rc",T("رسم لوغاريتم جهد المكثف مقابل زمن التجربة مع خط أفضل مطابقة","Scatter graph of the logarithm of the capacitor voltage against experiment time with the best fit line"),T("زمن التجربة t (ث)","Experiment time t (s)"),"ln V",0,1);
+    if(!g||!(g.fit.slope<0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const slope=g.fit.slope,inter=g.fit.inter;
+      const CuF=-1/(slope*b.R)*1e6,Cacc=b.tau/b.R*1e6;
+      const pctErr=Math.abs(CuF-Cacc)/Cacc*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const eq="ln V = "+inter.toFixed(3)+" "+(slope<0?"-":"+")+" "+Math.abs(slope).toFixed(4)+" · t";
+      html+=`
+   ${g.svg}
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(4)} /s</b></div>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">slope = −1/(R·C)</p>
+     <div class="lab-xrow"><span>${T("المقاومة المعلنة","Stated resistance")}</span><b dir="ltr">R = ${(b.R/1000).toFixed(0)} kΩ</b></div>
+     <div class="lab-xrow"><span>${T("سعتك المستخرجة من ميلك","Your extracted capacitance from your slope")}</span><b dir="ltr">${CuF.toFixed(0)} µF</b></div>
+     <div class="lab-xrow"><span>${T("السعة المقبولة للمكثف","Accepted capacitance of the capacitor")}</span><b dir="ltr">${Cacc.toFixed(0)} µF</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="rcFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#rcFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "فرّغت مكثفًا مشحونًا إلى "+V0+" فولت عبر مقاومة معلنة "+(b.R/1000).toFixed(0)+" كيلو أوم، وقرأت جهده على الفولتميتر في لحظات اخترتها أنت وسجلتها مع أزمنة ساعة الإيقاف بزمن التجربة. ورسمت اللوغاريتم الطبيعي للجهد ln V مقابل الزمن t فجاء ميل خط أفضل مطابقة "+slope.toFixed(4)+" لكل ثانية. ولأن الميل يساوي سالب واحد على RC، استخرجت سعة المكثف "+CuF.toFixed(0)+" ميكروفاراد، مقابل السعة المقبولة "+Cacc.toFixed(0)+" ميكروفاراد، بنسبة خطأ "+pctErr.toFixed(1)+"٪. اللوغاريتم هو ما حوّل الاضمحلال الأسي إلى خط مستقيم، وتكثيف قراءاتك في بداية التفريغ حيث يتغير الجهد بسرعة هو ما أعطى ميلك وزنه الحقيقي.",
+          "You discharged a capacitor charged to "+V0+" V through a stated resistance of "+(b.R/1000).toFixed(0)+" kohm, read its voltage on the voltmeter at moments you chose, and recorded them with the stopwatch times in experiment time. You plotted the natural logarithm of the voltage, ln V, against time t, and the slope of the best fit line came out as "+slope.toFixed(4)+" per second. Because the slope equals minus one over RC, you extracted a capacitance of "+CuF.toFixed(0)+" microfarads, against the accepted capacitance of "+Cacc.toFixed(0)+" microfarads, a percentage error of "+pctErr.toFixed(1)+"%. The logarithm is what turned the exponential decay into a straight line, and taking your readings densely at the start of the discharge, where the voltage changes fastest, is what gave your slope its real weight.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintRcData(session);};});
+}
+
+/* ============================================================
+   Exp 50: GALVANOMETER CHARACTERIZATION BENCH. Stage 1: a
+   stated microampere source drives the galvanometer; the
+   learner reads deflections and the slope of I against
+   divisions is their figure of merit. Stage 2: from their
+   figure of merit they predict a shunt (ammeter range
+   1 A) and a multiplier (voltmeter range 10 V) for the
+   stated coil resistance; the bench fits their values and
+   tests the converted meters at 0.8 A and 8 V against the
+   kit ammeter and voltmeter.
+   ============================================================ */
+const LAB_GALV={src:[10,20,30,40,50],rangeA:1,rangeV:10,testA:0.8,testV:8};
+function galvFreshS2(){return {Rsh:"",Rm:"",fitted:false,dA:0,dV:0,dAin:"",refAin:"",dVin:"",refVin:"",compared:false,res:null};}
+function galvKFit(session){
+  if(session.rows.length<2)return null;
+  const f=labFit(session.rows,"d","I");
+  if(!f||!(f.slope>0))return null;
+  return f.slope;
+}
+function buildGalvBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <h3 style="margin-top:2px">${T("المرحلة الأولى: قياس معامل الجدارة","Stage 1: measuring the figure of merit")}</h3>
+   <p class="small" style="margin:0 0 6px">${T("مصدر تيار بإعدادات معلنة بالميكروأمبير يمرّر تياره في الجلفانومتر (أصغر تدريج: قسم واحد). اقرأ الانحراف عند كل إعداد وسجّله: ميل رسم التيار مقابل الانحراف هو معامل جدارتك.","A current source with stated settings in microamperes passes its current through the galvanometer (least count: one division). Read the deflection at each setting and record it: the slope of current against deflection is your figure of merit.")}</p>
+   <p class="small" style="margin:0 0 4px">${T("إعداد المصدر:","Source setting:")}</p>
+   <div class="lab-matrow" id="galvSrc"></div>
+   <div class="lab-scene" id="galvMeter" dir="ltr" style="margin-top:10px"></div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="galvInD">${T("انحراف الجلفانومتر (قسم)","Galvanometer deflection (divisions)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="galvInD" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">div</span></div></div>
+   </div>
+   <button class="btn amber block" id="galvRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="galvHint"></p>
+   <div id="galvData"></div>
+   <div id="galvStage2"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#galvHint");
+  const paintChips=()=>{
+    const w=q("#galvSrc");if(!w)return;
+    w.innerHTML=LAB_GALV.src.map(v=>`<button type="button" class="lab-chip${b.srcI===v?" on":""}" data-v="${v}"><span dir="ltr">${v} µA</span></button>`).join("");
+    w.querySelectorAll("button[data-v]").forEach(x=>{x.onclick=()=>{b.srcI=+x.dataset.v;paintAll();};});
+  };
+  const paintMeter=()=>{const m=q("#galvMeter");if(m)m.innerHTML=LAB_INSTRUMENTS.galvanometer(Math.round(b.srcI/b.kFig),null);};
+  const paintAll=()=>{paintChips();paintMeter();paintGalvData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#galvRecord").onclick=()=>{
+    const v=parseReading(q("#galvInD").value);
+    if(isNaN(v)||v<0){hint.textContent=T("اكتب انحراف الجلفانومتر الذي قرأته على تدريج الأقسام.","Type the galvanometer deflection you read on the division scale.");return;}
+    if(v>50){hint.textContent=T("قراءتك أكبر من مدى تدريج الجلفانومتر (50 قسمًا): راجع موضع الإبرة.","Your reading is larger than the galvanometer scale range (50 divisions): check the needle position.");return;}
+    const row={I:b.srcI,d:v};
+    const ix=session.rows.findIndex(rw=>rw.I===row.I);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    session.rows.sort((x,y)=>x.I-y.I);
+    b.s2=galvFreshS2();
+    const inp=q("#galvInD");if(inp)inp.value="";
+    paintGalvData(session);paintGalvStage2(session);
+    hint.textContent=T("سُجل الصف في الجدول. غيّر إعداد المصدر وكرّر القياس.","Row recorded in the table. Change the source setting and repeat the measurement.");
+  };
+  paintAll();
+  paintGalvStage2(session);
+}
+function paintGalvData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#galvData");if(!wrap)return;
+  const rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("تيار المصدر المعلن I (µA)","Stated source current I (µA)")}</th><th>${T("الانحراف d (قسم)","Deflection d (div)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.I).toFixed(0)}</td><td dir="ltr">${(+r.d).toFixed(0)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول قراءات المرحلة الأولى","Stage 1 readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("رسم المرحلة الأولى واستخراج معامل الجدارة","Stage 1 graph and figure of merit extraction")}</h3>`;
+  if(rows.length<4){
+    html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(4)+" تيارات مختلفة على الأقل لفتح الرسم واستخراج معامل الجدارة. عندك الآن "+AR(rows.length)+" من "+AR(4)+".","Record rows at at least 4 different currents to unlock the graph and the figure of merit extraction. You currently have "+rows.length+" of 4.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const g=b8Graph(rows,"d","I","g50",T("رسم التيار مقابل انحراف الجلفانومتر مع خط أفضل مطابقة","Scatter graph of current against galvanometer deflection with the best fit line"),T("الانحراف d (قسم)","Deflection d (div)"),T("التيار I (µA)","Current I (µA)"),0,0);
+    if(!g||!(g.fit.slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const kL=g.fit.slope;
+      const eq="I = "+kL.toFixed(3)+" · d "+(g.fit.inter<0?"-":"+")+" "+Math.abs(g.fit.inter).toFixed(2);
+      html+=`
+   ${g.svg}
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة: معامل جدارتك المقاس","Slope of the best fit line: your measured figure of merit")}</span><b dir="ltr">${kL.toFixed(3)} µA/div</b></div>
+     <div class="lab-xrow"><span>${T("تيار الانحراف الكامل من معامل جدارتك (50 قسمًا)","Full scale current from your figure of merit (50 divisions)")}</span><b dir="ltr">${(50*kL).toFixed(1)} µA</b></div>
+     <p class="small" style="margin:4px 0 0">${T("القيمة المقبولة لمعامل الجدارة تبقى مخفية حتى نهاية المرحلة الثانية.","The accepted figure of merit stays hidden until the end of stage 2.")}</p>
+   </div>`;
+      wrap.innerHTML=html;
+    }
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);session.bench.s2=galvFreshS2();paintGalvData(session);paintGalvStage2(session);};});
+}
+function paintGalvStage2(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#galvStage2");if(!wrap)return;
+  const b=session.bench,s2=b.s2,rows=session.rows;
+  let html=`<h3 style="margin-top:16px">${T("المرحلة الثانية: تحويل الجلفانومتر إلى أميتر وفولتميتر","Stage 2: converting the galvanometer into an ammeter and a voltmeter")}</h3>`;
+  const kL=galvKFit(session);
+  if(rows.length<4||!kL){
+    html+=`<p class="small" style="margin:0">${T("أكمل المرحلة الأولى أولًا: أربعة صفوف على الأقل ومعامل جدارة مستخرج من رسمك، ثم تفتح هذه المرحلة.","Complete stage 1 first: at least four rows and a figure of merit extracted from your graph, then this stage unlocks.")}</p>`;
+    wrap.innerHTML=html;return;
+  }
+  const IgL=50*kL;
+  if(!s2.fitted){
+    html+=`
+   <p class="small" style="margin:0 0 6px">${T("مقاومة ملف الجلفانومتر المعلنة ","Stated galvanometer coil resistance ")}<b dir="ltr">Rg = ${b.Rg} Ω</b>${T(" · معامل جدارتك المقاس "," · your measured figure of merit ")}<b dir="ltr">${kL.toFixed(3)} µA/div</b>${T(" · تيار الانحراف الكامل من قياسك "," · full scale current from your measurement ")}<b dir="ltr">Ig = ${IgL.toFixed(1)} µA</b></p>
+   <p class="small" style="margin:0 0 6px">${T("المطلوب: أميتر مداه ","Required: an ammeter of range ")}<b dir="ltr">${LAB_GALV.rangeA} A</b>${T(" بشانت على التوازي، وفولتميتر مداه "," with a shunt in parallel, and a voltmeter of range ")}<b dir="ltr">${LAB_GALV.rangeV} V</b>${T(" بمضاعف على التوالي."," with a multiplier in series.")}</p>
+   <p class="small" dir="ltr" style="margin:0 0 4px">Rsh = Ig·Rg / (${LAB_GALV.rangeA} − Ig) · Rm = ${LAB_GALV.rangeV} / Ig − Rg</p>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="g50InSh">${T("تنبؤك بالشنت (أوم)","Your predicted shunt (ohms)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="g50InSh" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${s2.Rsh}"><span class="lab-unit">Ω</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="g50InRm">${T("تنبؤك بالمضاعف (أوم)","Your predicted multiplier (ohms)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="g50InRm" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${s2.Rm}"><span class="lab-unit">Ω</span></div></div>
+   </div>
+   <button class="btn primary block" id="g50Fit" style="margin-top:12px;min-height:52px">${T("تركيب الشنت والمضاعف واختبار العدّادين","Fit the shunt and multiplier and test the meters")}</button>
+   <p class="small lab-hint" id="g50Hint"></p>`;
+    wrap.innerHTML=html;
+    const hint=wrap.querySelector("#g50Hint");
+    wrap.querySelector("#g50Fit").onclick=()=>{
+      const sh=parseReading(wrap.querySelector("#g50InSh").value),rm=parseReading(wrap.querySelector("#g50InRm").value);
+      if(isNaN(sh)||!(sh>0)){hint.textContent=T("اكتب تنبؤك بالشنت بالأوم أولًا.","Type your predicted shunt, in ohms, first.");return;}
+      if(isNaN(rm)||!(rm>0)){hint.textContent=T("اكتب تنبؤك بالمضاعف بالأوم أولًا.","Type your predicted multiplier, in ohms, first.");return;}
+      s2.Rsh=wrap.querySelector("#g50InSh").value;s2.Rm=wrap.querySelector("#g50InRm").value;
+      const IgA=LAB_GALV.testA*(sh/(b.Rg+sh))*1e6;
+      const IgV=(LAB_GALV.testV/(b.Rg+rm))*1e6;
+      s2.dA=Math.round(IgA/b.kFig);
+      s2.dV=Math.round(IgV/b.kFig);
+      s2.fitted=true;s2.compared=false;s2.res=null;
+      paintGalvStage2(session);
+    };
+    return;
+  }
+  const res=s2.res;
+  html+=`
+   <p class="small" style="margin:0 0 6px">${T("رُكّب الشنت ","The fitted shunt is ")}<b dir="ltr">${s2.Rsh} Ω</b>${T(" والمضاعف "," and the fitted multiplier is ")}<b dir="ltr">${s2.Rm} Ω</b>${T(". اختبار التيار عند "," · the current test is at ")}<b dir="ltr">${LAB_GALV.testA} A</b>${T(" واختبار الجهد عند "," and the voltage test at ")}<b dir="ltr">${LAB_GALV.testV} V</b>.</p>
+   <h3 style="margin-top:12px">${T("اختبار التيار: أميترك المحوّل ضد أميتر العدة","Current test: your converted ammeter against the kit ammeter")}</h3>
+   <div class="lab-duo">
+     <div id="g50TestAm"></div>
+     <div id="g50TestGa"></div>
+   </div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="g50InDA">${T("انحراف الجلفانومتر في اختبار التيار (قسم)","Galvanometer deflection in the current test (div)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="g50InDA" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${s2.dAin}"><span class="lab-unit">div</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="g50InRefA">${T("قراءة أميتر العدة (أمبير)","Kit ammeter reading (A)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="g50InRefA" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${s2.refAin}"><span class="lab-unit">A</span></div></div>
+   </div>
+   <h3 style="margin-top:14px">${T("اختبار الجهد: فولتميترك المحوّل ضد فولتميتر العدة","Voltage test: your converted voltmeter against the kit voltmeter")}</h3>
+   <div class="lab-duo">
+     <div id="g50TestVm"></div>
+     <div id="g50TestGv"></div>
+   </div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="g50InDV">${T("انحراف الجلفانومتر في اختبار الجهد (قسم)","Galvanometer deflection in the voltage test (div)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="g50InDV" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${s2.dVin}"><span class="lab-unit">div</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="g50InRefV">${T("قراءة فولتميتر العدة (فولت)","Kit voltmeter reading (V)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="g50InRefV" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${s2.refVin}"><span class="lab-unit">V</span></div></div>
+   </div>
+   <div class="ctlrow" style="margin-top:12px">
+     <button class="btn primary" id="g50Compare" style="flex:1;min-height:52px">${T("مقارنة العدّادين المحوّلين بالمرجعيين","Compare the converted meters with the references")}</button>
+     <button class="btn ghost" id="g50Refit" style="min-height:52px">${T("تعديل التنبؤين","Change the predictions")}</button>
+   </div>
+   <p class="small lab-hint" id="g50Hint2"></p>`;
+  if(s2.compared&&res){
+    html+=`
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("معامل جدارتك المقاس","Your measured figure of merit")}</span><b dir="ltr">${res.kL.toFixed(3)} µA/div</b></div>
+     <div class="lab-xrow"><span>${T("معامل الجدارة المقبول","Accepted figure of merit")}</span><b dir="ltr">${b.kFig.toFixed(2)} µA/div</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ معامل جدارتك","Percentage error of your figure of merit")}</span><b dir="ltr">${res.kErr.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("شنتك المتنبأ به / الشنت الصحيح","Your predicted shunt / the correct shunt")}</span><b dir="ltr">${res.sh} Ω / ${res.shCorr.toFixed(5)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("مضاعفك المتنبأ به / المضاعف الصحيح","Your predicted multiplier / the correct multiplier")}</span><b dir="ltr">${res.rm} Ω / ${res.rmCorr.toFixed(0)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("قراءة أميترك المحوّل عند تيار الاختبار","Reading of your converted ammeter at the test current")}</span><b dir="ltr">${res.convA.toFixed(2)} A</b></div>
+     <div class="lab-xrow"><span>${T("قراءة أميتر العدة عند التيار نفسه","Kit ammeter reading at the same current")}</span><b dir="ltr">${res.refA.toFixed(2)} A</b></div>
+     <div class="lab-xrow"><span>${T("نسبة فرق الأميتر المحوّل","Percentage difference of the converted ammeter")}</span><b dir="ltr">${res.diffA.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("قراءة فولتميترك المحوّل عند جهد الاختبار","Reading of your converted voltmeter at the test voltage")}</span><b dir="ltr">${res.convV.toFixed(1)} V</b></div>
+     <div class="lab-xrow"><span>${T("قراءة فولتميتر العدة عند الجهد نفسه","Kit voltmeter reading at the same voltage")}</span><b dir="ltr">${res.refV.toFixed(1)} V</b></div>
+     <div class="lab-xrow"><span>${T("نسبة فرق الفولتميتر المحوّل","Percentage difference of the converted voltmeter")}</span><b dir="ltr">${res.diffV.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="g50Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  }
+  wrap.innerHTML=html;
+  const am=wrap.querySelector("#g50TestAm"),ga=wrap.querySelector("#g50TestGa"),vm=wrap.querySelector("#g50TestVm"),gv=wrap.querySelector("#g50TestGv");
+  if(am)am.innerHTML=LAB_INSTRUMENTS.ammeter(elecRoundI(LAB_GALV.testA));
+  if(ga)ga.innerHTML=LAB_INSTRUMENTS.galvanometer(s2.dA,null);
+  if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeter(LAB_GALV.testV);
+  if(gv)gv.innerHTML=LAB_INSTRUMENTS.galvanometer(s2.dV,null);
+  const hint2=wrap.querySelector("#g50Hint2");
+  const saveInputs=()=>{
+    s2.dAin=wrap.querySelector("#g50InDA").value;s2.refAin=wrap.querySelector("#g50InRefA").value;
+    s2.dVin=wrap.querySelector("#g50InDV").value;s2.refVin=wrap.querySelector("#g50InRefV").value;
+  };
+  wrap.querySelector("#g50Refit").onclick=()=>{saveInputs();s2.fitted=false;s2.compared=false;s2.res=null;paintGalvStage2(session);};
+  wrap.querySelector("#g50Compare").onclick=()=>{
+    saveInputs();
+    const dA=parseReading(s2.dAin),refA=parseReading(s2.refAin),dV=parseReading(s2.dVin),refV=parseReading(s2.refVin);
+    if(isNaN(dA)||dA<0||isNaN(refA)||!(refA>0)){hint2.textContent=T("اكتب انحراف الجلفانومتر وقراءة أميتر العدة في اختبار التيار أولًا.","Type the galvanometer deflection and the kit ammeter reading in the current test first.");return;}
+    if(isNaN(dV)||dV<0||isNaN(refV)||!(refV>0)){hint2.textContent=T("اكتب انحراف الجلفانومتر وقراءة فولتميتر العدة في اختبار الجهد أولًا.","Type the galvanometer deflection and the kit voltmeter reading in the voltage test first.");return;}
+    const sh=parseReading(s2.Rsh),rm=parseReading(s2.Rm);
+    const IgTrue=50*b.kFig*1e-6;
+    const shCorr=IgTrue*b.Rg/(LAB_GALV.rangeA-IgTrue),rmCorr=LAB_GALV.rangeV/IgTrue-b.Rg;
+    const convA=dA/50*LAB_GALV.rangeA,convV=dV/50*LAB_GALV.rangeV;
+    const diffA=Math.abs(convA-refA)/refA*100,diffV=Math.abs(convV-refV)/refV*100;
+    const kErr=Math.abs(kL-b.kFig)/b.kFig*100;
+    const score=Math.max(0,Math.min(100,Math.round(100-(kErr+diffA+diffV)/3)));
+    s2.res={kL:kL,kErr:kErr,sh:sh,rm:rm,shCorr:shCorr,rmCorr:rmCorr,convA:convA,refA:refA,diffA:diffA,convV:convV,refV:refV,diffV:diffV,score:score};
+    s2.compared=true;
+    paintGalvStage2(session);
+  };
+  if(s2.compared&&res){
+    const fb=wrap.querySelector("#g50Finish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      const explain=T(
+        "قست معامل جدارة الجلفانومتر من قراءاتك أنت: مررت تيارات معلومة من مصدر معلن بالميكروأمبير وقرأت انحرافاتها بالأقسام، فجاء ميل رسم التيار مقابل الانحراف "+res.kL.toFixed(3)+" ميكروأمبير لكل قسم، مقابل القيمة المقبولة "+b.kFig.toFixed(2)+"، بنسبة خطأ "+res.kErr.toFixed(1)+"٪. ومن قياسك تنبأت بشانت "+res.sh+" أوم لأميتر مداه 1 أمبير (الصحيح "+res.shCorr.toFixed(5)+" أوم) وبمضاعف "+res.rm+" أوم لفولتميتر مداه 10 فولت (الصحيح "+res.rmCorr.toFixed(0)+" أوم). وعند الاختبار قرأ أميترك المحوّل "+res.convA.toFixed(2)+" أمبير مقابل "+res.refA.toFixed(2)+" أمبير على أميتر العدة (فرق "+res.diffA.toFixed(1)+"٪)، وقرأ فولتميترك المحوّل "+res.convV.toFixed(1)+" فولت مقابل "+res.refV.toFixed(1)+" فولت على فولتميتر العدة (فرق "+res.diffV.toFixed(1)+"٪). الشنت على التوازي لأنه يقتطع فائض التيار بعيدًا عن الملف، والمضاعف على التوالي لأنه يقتطع فائض الجهد بعيدًا عنه، وبهذين التركيبين تتحول أداة تقيس الميكروأمبير إلى عدّادات تقيس الأمبير والفولت.",
+        "You measured the figure of merit of the galvanometer from your own readings: you passed known currents from a stated microampere source and read their deflections in divisions, and the slope of current against deflection came out as "+res.kL.toFixed(3)+" microamperes per division, against the accepted value of "+b.kFig.toFixed(2)+", a percentage error of "+res.kErr.toFixed(1)+"%. From your measurement you predicted a shunt of "+res.sh+" ohms for an ammeter of range 1 A (the correct value is "+res.shCorr.toFixed(5)+" ohms) and a multiplier of "+res.rm+" ohms for a voltmeter of range 10 V (the correct value is "+res.rmCorr.toFixed(0)+" ohms). At the tests, your converted ammeter read "+res.convA.toFixed(2)+" A against "+res.refA.toFixed(2)+" A on the kit ammeter (a difference of "+res.diffA.toFixed(1)+"%), and your converted voltmeter read "+res.convV.toFixed(1)+" V against "+res.refV.toFixed(1)+" V on the kit voltmeter (a difference of "+res.diffV.toFixed(1)+"%). The shunt goes in parallel because it diverts the excess current away from the coil, and the multiplier goes in series because it drops the excess voltage away from it, and with these two fittings an instrument that measures microamperes becomes meters that measure amperes and volts.");
+      completeExp(session.exp,res.score,explain);
+    };
+  }
+}
+
+/* Register the batch 9 builders with the existing bench engine. */
+LAB_BENCH_BUILDERS[15]=buildIndBench;
+LAB_BENCH_BUILDERS[16]=buildRcBench;
+LAB_BENCH_BUILDERS[50]=buildGalvBench;
+</script>
+
 <style>
 /* ================= MEASURING INSTRUMENTS REFERENCE =================
    Entry card at the top of the theories list, the instruments index and
@@ -22883,7 +23726,7 @@ LAB_BENCH_BUILDERS[17]=buildKirBench;
    the range on this platform, the common reading errors, and the
    platform experiments that use the instrument, each a button into
    that experiment. */
-const INSTRUMENT_ORDER=["stopwatch","ruler","balance","thermometer","vernier","micrometer","cylinder","dialGauge","manometer","forceMeter","pressureGauge","soundMeter","voltmeter","ammeter"];
+const INSTRUMENT_ORDER=["stopwatch","ruler","balance","thermometer","vernier","micrometer","cylinder","dialGauge","manometer","forceMeter","pressureGauge","soundMeter","voltmeter","ammeter","galvanometer"];
 const INSTRUMENT_SHEETS={
 stopwatch:{
   name:{ar:"ساعة الإيقاف",en:"Stopwatch"},
@@ -22894,7 +23737,7 @@ stopwatch:{
   works:{ar:"تعتمد ساعة الإيقاف الرقمية على مذبذب من بلورة الكوارتز يهتز بتردد ثابت ودقيق، وتعدّ الدائرة الإلكترونية اهتزازاته وتحوّلها إلى زمن معروض بأجزاء المئة من الثانية. لكن في القياس اليدوي لا يبدأ العدّ ولا يتوقف تلقائيًا مع الحدث: إصبع المتعلم هي التي تضغط الزر، ولذلك يدخل زمن رد فعل الإنسان (نحو 0.1 إلى 0.3 ثانية) في كل قياس خطأً حقيقيًا، وهو عادة أكبر بكثير من حد دقة الساعة نفسها. لهذا تكون ساعة الإيقاف في المنصة بيد المتعلم دائمًا، وزمن رد فعله جزء صادق من قياسه.",en:"A digital stopwatch is driven by a quartz crystal oscillator vibrating at a fixed, precise frequency; the electronic circuit counts the vibrations and converts them into a displayed time in hundredths of a second. In hand timing, however, the count neither starts nor stops by itself with the event: the finger of the learner presses the button, so human reaction time (about 0.1 to 0.3 s) enters every measurement as a genuine error, usually far larger than the resolution of the watch itself. That is why the stopwatch on this platform is always in the hand of the learner, and reaction time is an honest part of the measurement."},
   steps:{ar:["صفّر الساعة قبل كل قياس جديد.","شغّلها بضغطة واحدة في لحظة بدء الحدث نفسها: إفلات الكرة، أو مرور كرة البندول بأدنى نقطة.","أوقفها بضغطة واحدة في لحظة انتهاء الحدث: عبور البوابة، أو إتمام العدد المطلوب من الذبذبات.","اقرأ الشاشة بصيغة دقائق : ثوانٍ . أجزاء من المئة، وسجّل القراءة بالثانية.","كرّر القياس وخذ المتوسط، فالتكرار يقلل أثر زمن رد الفعل."],en:["Reset the watch to zero before every new measurement.","Start it with one tap at the exact instant the event begins: the release of a ball, or the pendulum bob passing its lowest point.","Stop it with one tap at the exact instant the event ends: the crossing of the gate, or the completion of the counted oscillations.","Read the display as minutes : seconds . hundredths, and record the reading in seconds.","Repeat the measurement and take the mean; repetition reduces the effect of reaction time."]},
   errors:{ar:["البدء أو الإيقاف متأخرًا بسبب زمن رد الفعل، وهو الخطأ الحقيقي الغالب هنا وليس دقة الساعة.","توقّع الحدث والضغط قبله، فتأتي القراءة أقصر من الحقيقة.","قياس حدث واحد قصير جدًا بدل عدّ عدة ذبذبات أو عبورات ثم قسمة الناتج على عددها.","نسيان التصفير، فتُضاف قراءة سابقة إلى القراءة الجديدة."],en:["Starting or stopping late because of reaction time, which is the real dominant error here, not the resolution of the watch.","Anticipating the event and pressing early, so the reading comes out shorter than the truth.","Timing one very short event instead of counting several oscillations or crossings and dividing by their number.","Forgetting to reset, so an earlier reading is added to the new one."]},
-  exps:[1,2,4,8,21,22]
+  exps:[1,2,4,8,16,21,22]
 },
 ruler:{
   name:{ar:"المسطرة",en:"Ruler"},
@@ -23026,7 +23869,7 @@ voltmeter:{
   works:{ar:"قلب الفولتميتر التناظري ملف متحرك صغير في مجال مغناطيس دائم: يمر فيه تيار ضئيل يتناسب مع الجهد المطبق على طرفي الجهاز، فيدور الملف وتنحرف إبرته بمقدار يتناسب مع هذا الجهد. وحتى لا يسحب الجهاز نفسه تيارًا يغيّر الدائرة التي يقيسها، توصل في داخله مقاومة كبيرة على التوالي مع الملف تسمى المقاومة المضاعفة، فتكون مقاومة الفولتميتر الكلية كبيرة جدًا، ولهذا يوصل دائمًا على التوازي عبر العنصر المراد قياس جهده: يأخذ الجهد نفسه ولا يكاد يأخذ تيارًا. تدريجه على هذه المنصة من 0 إلى 15 فولت، وأقسام التدريج كل 0.5 فولت، لكن الإبرة تقف عند الجهد الحقيقي أينما كان بين الأقسام، فيقدّر القارئ كسر القسم بعينه ليقرأ لأقرب 0.1 فولت.",en:"The heart of an analog voltmeter is a small moving coil in the field of a permanent magnet: a tiny current proportional to the voltage applied across the instrument flows through the coil, so the coil turns and its needle deflects by an amount proportional to that voltage. So that the instrument itself does not draw a current that would change the circuit it measures, a large resistance called the multiplier is connected inside it in series with the coil, making the total resistance of the voltmeter very large. That is why it is always connected in parallel across the element whose voltage is to be measured: it takes the same voltage and almost no current. Its scale on this platform runs from 0 to 15 V, its divisions are every 0.5 V, but the needle rests at the true voltage wherever that lies between divisions, so the reader estimates the fraction of a division by eye to read to the nearest 0.1 V."},
   steps:{ar:["وصّل الفولتميتر على التوازي عبر العنصر المراد قياس جهده، لا على التوالي في مسار التيار أبدًا.","لاحظ القطبية: الطرف الموجب للعداد نحو الطرف الأعلى جهدًا، وإلا انحرفت الإبرة تحت الصفر.","اضبط المصدر وانتظر حتى تستقر الإبرة تمامًا وتتوقف عن التأرجح.","ضع عينك عمودية على وجه العداد تمامًا فوق الإبرة، حتى لا ينزاح موضعها الظاهر بين الأقسام.","اقرأ القسم الذي تقف عنده الإبرة، ثم قدّر كسر القسم التالي بعينك لأقرب 0.1 فولت، وسجّل الجهد بالفولت."],en:["Connect the voltmeter in parallel across the element whose voltage is to be measured, never in series in the path of the current.","Observe the polarity: the positive terminal of the meter toward the higher potential end, otherwise the needle deflects below zero.","Set the supply and wait until the needle settles completely and stops swinging.","Place your eye exactly perpendicular to the dial face, above the needle, so its apparent position does not shift between divisions.","Read the division where the needle rests, then estimate the fraction of the next division by eye to the nearest 0.1 V, and record the voltage in volts."]},
   errors:{ar:["توصيل الفولتميتر على التوالي في الدائرة، فتكاد تمنع التيار بمقاومتها الكبيرة وتقيس جهدًا لا معنى له.","النظر إلى القرص بزاوية مائلة، فينزاح موضع الإبرة الظاهر عن قسمها الحقيقي (خطأ اختلاف المنظر).","القراءة قبل استقرار الإبرة وهي ما زالت تتأرجح حول القيمة الصحيحة.","عكس القطبية فتنضغط الإبرة تحت الصفر وتُقرأ قيمة خاطئة أو لا تُقرأ أصلًا.","ادعاء دقة أفقية أصغر من 0.1 فولت: التقدير بين الأقسام له حد، وكتابته كأنه قراءة مؤكدة تضلل الحساب."],en:["Connecting the voltmeter in series in the circuit, so its large resistance nearly stops the current and it measures a meaningless voltage.","Looking at the dial at a slanting angle, so the apparent position of the needle shifts away from its true division (parallax error).","Reading before the needle has settled, while it is still swinging around the correct value.","Reversing the polarity, so the needle is pressed below zero and a wrong value, or none, is read.","Claiming a fineness smaller than 0.1 V: estimation between divisions has a limit, and writing it as if it were a certain reading misleads the calculation."]},
-  exps:[11,12,17,19]
+  exps:[11,12,16,17,19,50]
 },
 ammeter:{
   name:{ar:"الأميتر التناظري",en:"Analog ammeter"},
@@ -23037,14 +23880,25 @@ ammeter:{
   works:{ar:"الأميتر التناظري ملف متحرك كالفولتميتر، لكنه مبني على النقيض منه: مقاومته الداخلية صغيرة جدًا، لأن مقاومة تفرعية دقيقة (شنت) توصل على التوازي مع ملفه داخل الجهاز فتمر الغالبية العظمى من التيار فيها، ولا يمر في الملف إلا كسر ثابت صغير منه يتناسب مع التيار الكلي، فتنحرف الإبرة بمقدار يتناسب مع التيار كله. وبمقاومته الصغيرة هذه يوصل على التوالي في الدائرة، فيمر فيه تيار الدائرة كله من غير أن يغيّره تغييرًا يذكر. تدريجه على هذه المنصة من 0 إلى 3 أمبير وأصغر قسم فيه 0.05 أمبير، وتقف إبرته عند التيار الحقيقي الذي يولّده النموذج بدقة 0.02 أمبير، فيقرأ المتعلم أقرب قسم ويقدّر ما بين الأقسام بعينه.",en:"An analog ammeter is a moving coil instrument like the voltmeter, but built as its opposite: its internal resistance is very small, because a precise shunt resistance is connected inside it in parallel with its coil, so the great majority of the current passes through the shunt and only a small fixed fraction of it passes through the coil, in proportion to the total current, and the needle deflects in proportion to the whole current. With this small resistance it is connected in series in the circuit, so the whole circuit current passes through it without being changed by any amount worth mentioning. Its scale on this platform runs from 0 to 3 A and its smallest division is 0.05 A, and its needle rests at the true current, which the model produces at 0.02 A granularity, so the learner reads the nearest division and estimates between divisions by eye."},
   steps:{ar:["افصل الدائرة ووصّل الأميتر على التوالي في المسار الذي تريد قياس تياره، بحيث يمر فيه التيار كله.","لاحظ القطبية: يدخل التيار من الطرف الموجب للعداد ويخرج من طرفه السالب.","أعد توصيل الدائرة واضبط المصدر، وانتظر حتى تستقر الإبرة تمامًا.","ضع عينك عمودية على وجه العداد تمامًا فوق الإبرة.","اقرأ القسم الذي تقف عنده الإبرة على تدريج الأمبير، مقدّرًا ما بين الأقسام بعينك، وسجّل التيار بالأمبير."],en:["Break the circuit and connect the ammeter in series in the path whose current you want to measure, so that the whole current passes through it.","Observe the polarity: the current enters at the positive terminal of the meter and leaves at its negative terminal.","Reconnect the circuit and set the supply, and wait until the needle settles completely.","Place your eye exactly perpendicular to the dial face, above the needle.","Read the division where the needle rests on the ampere scale, estimating between divisions by eye, and record the current in amperes."]},
   errors:{ar:["توصيل الأميتر على التوازي عبر عنصر أو مصدر: بمقاومته الصغيرة جدًا يصنع دائرة قصر ويسحب تيارًا هائلًا قد يتلفه ويلف الدائرة.","القراءة بزاوية مائلة فينزاح موضع الإبرة الظاهر (خطأ اختلاف المنظر)، وهو خطأ كبير نسبيًا على تدريج الأمبير الصغير.","عكس القطبية فتنضغط الإبرة تحت الصفر.","القراءة قبل استقرار الإبرة بعد تغيير إعداد المصدر.","الخلط بين تدريجه وتدريج الفولتميتر المجاور له في المنصة نفسها، فيُسجل تيار بقراءة جهد أو العكس."],en:["Connecting the ammeter in parallel across an element or a supply: with its very small resistance it creates a short circuit and draws an enormous current that can damage it and the circuit.","Reading at a slanting angle, so the apparent position of the needle shifts (parallax error), an error that is relatively large on the small ampere scale.","Reversing the polarity, so the needle is pressed below zero.","Reading before the needle has settled after changing the setting of the supply.","Confusing its scale with the scale of the voltmeter beside it on the same bench, so a current is recorded with a voltage reading, or the reverse."]},
-  exps:[11,12,13,14,17,19]
+  exps:[11,12,13,14,17,19,50]
+},
+galvanometer:{
+  name:{ar:"الجلفانومتر",en:"Galvanometer"},
+  qty:{ar:"التيارات الكهربائية الصغيرة جدًا",en:"Very small electric currents"},
+  unit:{ar:"الميكروأمبير (µA)، ويُقرأ الانحراف بالأقسام (div)",en:"Microampere (µA), with the deflection read in divisions (div)"},
+  lc:{ar:"1 قسم (1 div)",en:"1 division (1 div)"},
+  range:{ar:"من -50 إلى +50 قسمًا حول صفر في المنتصف",en:"From -50 to +50 divisions about a center zero"},
+  works:{ar:"الجلفانومتر ملف صغير معلّق أو محمول على محامل دقيقة داخل مجال مغناطيس دائم، يقاوم دورانه زنبرك شعري رفيع. حين يمر تيار في الملف يدفعه المجال ليدور بزاوية تتناسب مع التيار، ويتوازن دفع المجال مع مقاومة الزنبرك عند انحراف يتناسب طرديًا مع التيار نفسه. ولأنه مصمم لتيارات بالغة الصغر، يقاس أداؤه بمعامل الجدارة: التيار اللازم لانحراف قسم واحد على تدريجه، بالميكروأمبير لكل قسم، وهو ثابت لا يُقرأ من شكل الجهاز بل يُقاس بتمرير تيارات معلومة وقراءة انحرافاتها. وصفره في منتصف التدريج لا عند طرفه، فينحرف مؤشره يمينًا أو يسارًا بحسب اتجاه التيار، ولهذا يكشف اتجاه التيار لا مقداره فقط: في تجربة الحث الكهرومغناطيسي تراه يقفز يمينًا بدخول قطب ويسارًا بدخول القطب الآخر. وبمعرفة معامل جدارته وتيار انحرافه الكامل يتحول بشانت على التوازي إلى أميتر، وبمضاعف على التوالي إلى فولتميتر.",en:"A galvanometer is a small coil, suspended or carried on fine bearings inside the field of a permanent magnet, its turning resisted by a fine hairspring. When a current passes through the coil, the field drives it to turn through an angle proportional to the current, and the drive of the field balances the resistance of the spring at a deflection directly proportional to the current itself. Because it is built for extremely small currents, its performance is measured by its figure of merit: the current needed for a deflection of one division of its scale, in microamperes per division, a constant that cannot be read from the look of the instrument but is measured by passing known currents and reading their deflections. Its zero is in the middle of the scale, not at its end, so its needle deflects to the right or to the left according to the direction of the current, which is why it reveals the direction of a current and not only its size: in the electromagnetic induction experiment you see it kick to the right as one pole enters and to the left as the other pole enters. And once its figure of merit and its full scale current are known, a shunt in parallel turns it into an ammeter, and a multiplier in series turns it into a voltmeter."},
+  steps:{ar:["لاحظ أن الصفر في منتصف التدريج: الانحراف يمينًا موجب ويسارًا سالب، وسجّل الإشارة مع العدد دائمًا.","انتظر حتى تستقر الإبرة تمامًا بعد أي تغيّر في التيار، أو حتى تثبت علامة القمة إن كنت تقرأ قمة لحظية.","ضع عينك عمودية على وجه العدّاد تمامًا فوق الإبرة أو العلامة.","اقرأ عدد الأقسام بين الصفر وموضع الإبرة: التدريجات الصغرى كل 5 أقسام والأرقام كل 25 قسمًا، وأصغر تدريج قسم واحد.","إن أردت التيار نفسه فاضرب الانحراف بالأقسام في معامل الجدارة بالميكروأمبير لكل قسم."],en:["Note that the zero is in the middle of the scale: a deflection to the right is positive and to the left is negative, and always record the sign with the number.","Wait until the needle has settled completely after any change of current, or until the peak marker is held if you are reading a momentary peak.","Place your eye exactly perpendicular to the dial face, above the needle or the marker.","Read the number of divisions between the zero and the position of the needle: the minor graduations are every 5 divisions and the numbers every 25 divisions, and the least count is one division.","If you want the current itself, multiply the deflection in divisions by the figure of merit in microamperes per division."]},
+  errors:{ar:["إهمال إشارة الانحراف: في عدّاد بصفر في المنتصف الاتجاه نصف المعلومة، وقراءته من غير إشارة قراءة ناقصة.","القراءة قبل استقرار الإبرة وهي ما زالت تتأرجح حول موضعها الصحيح.","قراءة قمة انحراف لحظية بعد زوالها من ذاكرة العين بدل علامة القمة المثبتة على المنصة.","الخلط بين الأقسام والميكروأمبير: التدريج أقسام، والتحويل إلى تيار يحتاج معامل الجدارة.","النظر بزاوية مائلة فينزاح موضع الإبرة الظاهر بين الأقسام (خطأ اختلاف المنظر)."],en:["Neglecting the sign of the deflection: in a center-zero meter the direction is half of the information, and reading it without its sign is an incomplete reading.","Reading before the needle has settled, while it is still swinging around its correct position.","Reading a momentary peak deflection after it has gone, from memory, instead of the peak marker held on the bench.","Confusing divisions with microamperes: the scale is in divisions, and converting to a current needs the figure of merit.","Looking at a slanting angle, so the apparent position of the needle shifts between divisions (parallax error)."]},
+  exps:[15,50]
 }
 };
 let CUR_INST=null;
 function insL(o){return LANG==="en"?o.en:o.ar;}
 function openInstrumentsIndex(){
   const h=document.getElementById("instIndexH");if(h)h.textContent=T("أدوات القياس","Measuring Instruments");
-  const sub=document.getElementById("instIndexSub");if(sub)sub.textContent=T("مرجع الأدوات الأربع عشرة التي تقيس بها في مختبرات المنصة: مبدأ عمل كل أداة، وكيف تُقرأ خطوة بخطوة، وأقل تدريجة لها، وأخطاء القراءة الشائعة، والتجارب التي تستخدمها.","A reference for the fourteen measuring instruments you work with in the labs of this platform: the working principle of each instrument, how to read it step by step, its least count, the common reading errors, and the experiments that use it.");
+  const sub=document.getElementById("instIndexSub");if(sub)sub.textContent=T("مرجع الأدوات الخمس عشرة التي تقيس بها في مختبرات المنصة: مبدأ عمل كل أداة، وكيف تُقرأ خطوة بخطوة، وأقل تدريجة لها، وأخطاء القراءة الشائعة، والتجارب التي تستخدمها.","A reference for the fifteen measuring instruments you work with in the labs of this platform: the working principle of each instrument, how to read it step by step, its least count, the common reading errors, and the experiments that use it.");
   const bb=document.getElementById("instBackBtn");if(bb)bb.textContent=T("→ رجوع","← Back");
   const list=document.getElementById("instIndexList");if(!list)return;
   list.innerHTML=INSTRUMENT_ORDER.map(k=>{const s=INSTRUMENT_SHEETS[k];if(!s)return "";
@@ -23096,7 +23950,7 @@ function openInstrumentSheet(key){
       if(document.getElementById("insRefEntry"))return;
       const card=document.createElement("button");
       card.type="button";card.className="insref-entry";card.id="insRefEntry";
-      card.innerHTML=`<span class="insref-entry-main"><b>${T("أدوات القياس","Measuring Instruments")}</b><span class="small">${T("مرجع أدوات القياس الأربع عشرة: كيف تعمل كل أداة وكيف تُقرأ وأين تستخدمها","A reference for the fourteen measuring instruments: how each one works, how to read it, and where you use it")}</span></span><span class="chip">${AR(INSTRUMENT_ORDER.length)} ${T("أداة","instruments")}</span><span class="insref-chev">${T("‹","›")}</span>`;
+      card.innerHTML=`<span class="insref-entry-main"><b>${T("أدوات القياس","Measuring Instruments")}</b><span class="small">${T("مرجع أدوات القياس الخمس عشرة: كيف تعمل كل أداة وكيف تُقرأ وأين تستخدمها","A reference for the fifteen measuring instruments: how each one works, how to read it, and where you use it")}</span></span><span class="chip">${AR(INSTRUMENT_ORDER.length)} ${T("أداة","instruments")}</span><span class="insref-chev">${T("‹","›")}</span>`;
       card.onclick=openInstrumentsIndex;
       list.insertBefore(card,list.firstChild);
     }catch(e){/* the reference entry must never disturb the theories list */}
