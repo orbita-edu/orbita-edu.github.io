@@ -19710,6 +19710,81 @@ Object.assign(LAB_DEFS,{
    recording. True materials and densities appear only in the
    extraction panel, at 4 or more recorded samples.
    ============================================================ */
+/* Density bench scene (perfection pass): the five unknown samples
+   rest in a tray on the bench, each a shaded solid of a different
+   shape (cube, cylinder, sphere, bar, rock) in one neutral stone
+   grey, so nothing about the scene hints at any sample's hidden
+   material. The selected sample hangs on a thin thread from a
+   retort stand arm, fully immersed in a tall glass cylinder of
+   water whose surface stands at the sample's own after-immersion
+   level, so the immersion and the rise read at a glance and follow
+   the bench state. This scene is presentation only: the readings
+   themselves are taken on the shared balance and the shared
+   graduated cylinder pair below it, whose rendering and reading
+   geometry are untouched. A green tick marks every sample already
+   recorded in the table. */
+function denShape(idx,cx,baseY,k,letter,done){
+  const inner=[
+    `<rect x="-16" y="-28" width="32" height="28" fill="url(#denShapeG)" stroke="var(--ink)" stroke-width="1.2"/><polygon points="-16,-28 -8,-36 24,-36 16,-28" fill="#e9edf0" stroke="var(--ink)" stroke-width="1.2"/><polygon points="16,-28 24,-36 24,-8 16,0" fill="#7e868d" stroke="var(--ink)" stroke-width="1.2"/><rect x="-16" y="-28" width="7" height="28" fill="#ffffff" opacity=".18"/>`,
+    `<rect x="-14" y="-30" width="28" height="30" fill="url(#denShapeG)" stroke="var(--ink)" stroke-width="1.2"/><ellipse cx="0" cy="-30" rx="14" ry="5" fill="#e9edf0" stroke="var(--ink)" stroke-width="1.2"/><rect x="-9" y="-28" width="5" height="26" fill="#ffffff" opacity=".20"/>`,
+    `<circle cx="0" cy="-16" r="16" fill="url(#denShapeG)" stroke="var(--ink)" stroke-width="1.2"/><circle cx="-6" cy="-23" r="5" fill="#ffffff" opacity=".38"/>`,
+    `<rect x="-22" y="-15" width="36" height="15" fill="url(#denShapeG)" stroke="var(--ink)" stroke-width="1.2"/><polygon points="-22,-15 -14,-22 22,-22 14,-15" fill="#e9edf0" stroke="var(--ink)" stroke-width="1.2"/><polygon points="14,-15 22,-22 22,-7 14,0" fill="#7e868d" stroke="var(--ink)" stroke-width="1.2"/>`,
+    `<polygon points="-18,0 -20,-12 -12,-25 -2,-31 10,-27 18,-16 20,-4" fill="url(#denShapeG)" stroke="var(--ink)" stroke-width="1.2"/><polyline points="-12,-25 0,-12 10,-27" fill="none" stroke="rgba(0,0,0,.20)" stroke-width="1.4"/><polygon points="-12,-25 0,-12 -2,-31" fill="#ffffff" opacity=".14"/>`
+  ][idx%5];
+  const by=[-38,-37,-34,-24,-33][idx%5];
+  const tick=done?`<g transform="translate(-17 ${by+2})"><circle r="7" fill="#15803d" stroke="var(--surface)" stroke-width="1.6"/><path d="M-3.4 0 L-1 2.4 L3.6 -2.4" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>`:"";
+  return `<g transform="translate(${cx} ${baseY}) scale(${k})">${inner}${tick}<g transform="translate(17 ${by})"><circle r="8" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3"/><text y="3.6" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)">${letter}</text></g></g>`;
+}
+function denSceneSVG(session){
+  const b=session.bench,s=b.samples[b.cur];
+  const yLvl=206-s.v2*1.68;
+  const recorded=lbl=>session.rows.some(r=>r.sample===lbl);
+  const traySlots=[212,248,284,320];
+  let ti=0,tray="";
+  b.samples.forEach((sm,i)=>{
+    if(i===b.cur)return;
+    tray+=denShape(i,traySlots[ti++],194,0.72,sm.label,recorded(sm.label));
+  });
+  return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("عينة مجهولة مغمورة في الماء على خيط، وباقي العينات في صينية على المنصة","An unknown sample immersed in water on a thread, with the other samples in a tray on the bench")}">
+   <defs>
+    <linearGradient id="denShapeG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d3d8dc"/><stop offset="1" stop-color="#878f96"/>
+    </linearGradient>
+    <linearGradient id="denWaterG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="rgb(150,195,225)"/><stop offset="1" stop-color="rgb(100,160,205)"/>
+    </linearGradient>
+    <linearGradient id="denTrayG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c2c8cd"/><stop offset="1" stop-color="#868e95"/>
+    </linearGradient>
+    <linearGradient id="denRodG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="108" cy="216" rx="62" ry="5" fill="#000" opacity=".10"/>
+   <ellipse cx="268" cy="216" rx="86" ry="5" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="8" y="212" width="344" height="9"/>
+   <rect class="pp-benchfront" x="8" y="221" width="344" height="11"/>
+   <rect x="24" y="204" width="42" height="8" rx="2" fill="url(#denTrayG)" stroke="var(--ink)" stroke-width="1.1"/>
+   <rect x="41" y="16" width="6" height="190" fill="url(#denRodG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="41" y="10" width="74" height="7" rx="3" fill="url(#denRodG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="44" cy="13.5" r="3.4" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.1"/>
+   <path class="ins-glass" d="M70 30 L70 198 Q70 210 82 210 L134 210 Q146 210 146 198 L146 30"/>
+   <path d="M74 ${yLvl.toFixed(1)} Q108 ${(yLvl+5).toFixed(1)} 142 ${yLvl.toFixed(1)} L142 196 Q142 206 132 206 L84 206 Q74 206 74 196 Z" fill="url(#denWaterG)" opacity=".5"/>
+   ${denShape(b.cur,108,204,0.92,s.label,recorded(s.label))}
+   <path d="M74 ${yLvl.toFixed(1)} Q108 ${(yLvl+5).toFixed(1)} 142 ${yLvl.toFixed(1)} L142 196 Q142 206 132 206 L84 206 Q74 206 74 196 Z" fill="url(#denWaterG)" opacity=".38"/>
+   <path class="ins-meniscus" d="M74 ${yLvl.toFixed(1)} Q108 ${(yLvl+5).toFixed(1)} 142 ${yLvl.toFixed(1)}"/>
+   <circle cx="88" cy="${(yLvl+26).toFixed(1)}" r="2.2" fill="#ffffff" opacity=".55"/>
+   <circle cx="126" cy="${(yLvl+40).toFixed(1)}" r="1.7" fill="#ffffff" opacity=".5"/>
+   <circle cx="97" cy="${(yLvl+52).toFixed(1)}" r="1.4" fill="#ffffff" opacity=".45"/>
+   <line x1="108" y1="17" x2="108" y2="166" stroke="var(--ink)" stroke-width="1.1" opacity=".65"/>
+   <rect class="pp-glass" x="78" y="44" width="8" height="148" rx="4"/>
+   <rect class="pp-glass" x="131" y="52" width="4" height="110" rx="2"/>
+   <path d="M188 194 L348 194 L342 212 L194 212 Z" fill="url(#denTrayG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="186" y="188" width="164" height="7" rx="3" fill="url(#denTrayG)" stroke="var(--ink)" stroke-width="1.1"/>
+   ${tray}
+   <text class="ins-lc" x="180" y="244" text-anchor="middle">${T("العينة ","Sample ")}${s.label}${T(" مغمورة في الماء على خيط رفيع، وباقي العينات في الصينية"," immersed in the water on a thin thread, the other samples in the tray")}</text>
+ </svg>`;
+}
 function buildDensityBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
@@ -19721,6 +19796,7 @@ function buildDensityBench(session){
    </div>
    <p class="small" style="margin:0 0 6px">${T("العينة المجهولة:","Unknown sample:")}</p>
    <div class="lab-matrow" id="denSamples"></div>
+   <div class="lab-scene" id="denScene" dir="ltr" style="margin:0 auto 10px;max-width:520px"></div>
    <div class="lab-duo">
      <div id="denBal"></div>
      <div id="denCyl"></div>
@@ -19753,6 +19829,7 @@ function buildDensityBench(session){
   const paintScene=()=>{
     const bal=q("#denBal"),cy=q("#denCyl"),st=q("#denState");if(!bal||!cy||!st)return;
     const s=cur();
+    const sc=q("#denScene");if(sc)sc.innerHTML=denSceneSVG(session);
     bal.innerHTML=LAB_INSTRUMENTS.balance(s.massG);
     cy.innerHTML=LAB_INSTRUMENTS.cylinders(s.v1,s.v2);
     st.textContent=T("العينة "+s.label+" على الميزان وفي أسطوانة الغمر: اقرأ الكتلة والمستويين واكتب قراءاتك الثلاث، واحسب الكثافة وخمّن المادة قبل التسجيل.","Sample "+s.label+" is on the balance and in the immersion cylinder: read the mass and the two levels, type your three readings, work out the density and guess the material before recording.");
@@ -19814,6 +19891,7 @@ function paintDensityData(session){
     };
   }
   wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintDensityData(session);
+    const dsc=stage.querySelector("#denScene");if(dsc)dsc.innerHTML=denSceneSVG(session);
     const w2=stage.querySelector("#denSamples");if(w2){const b=session.bench;w2.innerHTML=b.samples.map((s,i)=>`<button type="button" class="lab-chip${i===b.cur?" on":""}${session.rows.some(r=>r.sample===s.label)?" done":""}" data-s="${i}">${s.label}</button>`).join("");w2.querySelectorAll("button[data-s]").forEach(y=>{y.onclick=()=>{b.cur=+y.dataset.s;b.guess=null;buildDensityBench(session);};});}
   };});
 }
