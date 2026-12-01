@@ -33932,7 +33932,7 @@ function laserD(b,L){return b.D0+b.th*L;}
 function laserSceneSVG(b){
   const Ld=b.dist==="L1"?b.L1:b.L2, D=laserD(b,Ld);
   const scrX=36+Ld*75,pxMm=1.8,cxF=180,rPx=D/2*pxMm,mx=cxF+b.marker*pxMm;
-  const halfSide=D/2*0.5;
+  const halfSide=D/2*0.5,on=b.power!==false;
   let ruler="";
   for(let v=-45;v<=45;v++){
     const x=cxF+v*pxMm,h=v%10===0?11:(v%5===0?7:4);
@@ -33945,81 +33945,124 @@ function laserSceneSVG(b){
     rail+=`<line x1="${x.toFixed(1)}" y1="100" x2="${x.toFixed(1)}" y2="${whole?110:106}" stroke="var(--muted)" stroke-width="0.8"/>`;
     if(whole)rail+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="122" text-anchor="middle">${L}</text>`;
   }
-  return `<svg viewBox="0 0 360 360" role="img" aria-label="${T("ليزر على سكة مدرجة بالمتر وشاشة عند المسافة المختارة، وأسفلها منظر الشاشة الأمامي ببقعة الليزر ومسطرة مليمترية وعلامة قياس متحركة","A laser on a rail graduated in metres with a screen at the selected distance, and below it the front view of the screen with the laser spot, a millimetre ruler and a movable measuring marker")}">
+  return `<svg viewBox="0 0 360 360" role="img" aria-label="${T("ليزر دايود بملصق تحذير ولمبة طاقة على سكة مدرجة بالمتر، وشاشة على عربة تقف عند المسافة المختارة بالضبط، وأسفلها منظر الشاشة الأمامي ببقعة الليزر ومسطرة مليمترية وعلامة قياس متحركة","A diode laser with a warning label and a power lamp on a rail graduated in metres, a screen on a carriage standing exactly at the selected distance, and below it the front view of the screen with the laser spot, a millimetre ruler and a movable measuring marker")}">
    <defs><radialGradient id="b14spotG"><stop offset="0%" stop-color="#f87171" stop-opacity="0.95"/><stop offset="78%" stop-color="#f87171" stop-opacity="0.88"/><stop offset="92%" stop-color="#f87171" stop-opacity="0.4"/><stop offset="100%" stop-color="#f87171" stop-opacity="0"/></radialGradient></defs>
-   <text class="ins-num-sm" x="30" y="22">${T("السكة، منظر جانبي (التدريج بالمتر)","Rail, side view (the scale is in metres)")}</text>
-   <polygon points="73,72.6 ${scrX.toFixed(1)},${(74-halfSide).toFixed(1)} ${scrX.toFixed(1)},${(74+halfSide).toFixed(1)} 73,75.4" fill="#f87171" opacity="0.16"/>
-   <line x1="73" y1="74" x2="${scrX.toFixed(1)}" y2="74" stroke="#f87171" stroke-width="1.6" opacity="0.8"/>
+   <text class="ins-num-sm" x="30" y="14">${T("السكة، منظر جانبي (التدريج بالمتر)","Rail, side view (the scale is in metres)")}</text>
+   ${on?`<polygon points="74,72.6 ${scrX.toFixed(1)},${(74-halfSide).toFixed(1)} ${scrX.toFixed(1)},${(74+halfSide).toFixed(1)} 74,75.4" fill="#f87171" opacity="0.16"/>
+   <line x1="74" y1="74" x2="${scrX.toFixed(1)}" y2="74" stroke="#f87171" stroke-width="1.6" opacity="0.8"/>`:""}
    <g transform="translate(48 74)">
-     <rect class="b13-body" x="-16" y="-15" width="32" height="32" rx="6"/>
-     <rect class="b13-shade" x="-16" y="-15" width="32" height="9" rx="6"/>
-     ${b14Screw(-9,-7)}${b14Screw(9,-7)}
-     <rect class="ins-metal" x="16" y="-4" width="7" height="8"/>
-     <circle cx="25" cy="0" r="3" fill="#f87171" stroke="var(--ink)" stroke-width="1"/>
+     <rect class="b13-body" x="-18" y="-17" width="36" height="36" rx="6"/>
+     <rect class="b13-shade" x="-18" y="-17" width="36" height="10" rx="6"/>
+     ${b14Screw(-11,-9)}${b14Screw(11,-9)}
+     <line x1="-13" y1="-2" x2="-13" y2="6" stroke="var(--muted)" stroke-width="1.4"/>
+     <line x1="-9.5" y1="-2" x2="-9.5" y2="6" stroke="var(--muted)" stroke-width="1.4"/>
+     <circle cx="11" cy="-11" r="2.6" fill="${on?"#4ade80":"#475569"}" stroke="var(--ink)" stroke-width="0.8"/>
+     <rect x="-14" y="8" width="28" height="8" rx="1.5" fill="#facc15"/>
+     <text x="0" y="14.6" text-anchor="middle" style="font-size:6px;font-weight:700" fill="#1f2937">LASER</text>
+     <rect class="ins-metal" x="18" y="-4.5" width="8" height="9"/>
+     <circle cx="27" cy="0" r="3" fill="${on?"#f87171":"#64748b"}" stroke="var(--ink)" stroke-width="1"/>
+     <rect class="ins-metal" x="-6" y="19" width="12" height="6"/>
    </g>
-   <text class="ins-num-sm" x="48" y="46" text-anchor="middle">${T("ليزر","laser")}</text>
-   <rect class="ins-face" x="${scrX.toFixed(1)}" y="34" width="8" height="80"/>
+   <text class="ins-num-sm" x="48" y="44" text-anchor="middle">${T("ليزر دايود","diode laser")}</text>
+   <rect class="b13-body" x="${(scrX-4).toFixed(1)}" y="90" width="16" height="11" rx="2"/>
+   <rect class="ins-face" x="${scrX.toFixed(1)}" y="34" width="8" height="58"/>
    <text class="ins-num-sm" x="${(scrX+4).toFixed(1)}" y="26" text-anchor="middle" dir="ltr">L = ${Ld.toFixed(2)} m</text>
+   <rect class="ins-metal" x="58" y="107" width="10" height="12"/>
+   <rect class="ins-metal" x="292" y="107" width="10" height="12"/>
    <rect class="b13-body" x="30" y="100" width="312" height="7" rx="3"/>
    ${rail}
    <text class="ins-num-sm" x="330" y="138" text-anchor="end">${T("الشاشة من الأمام","screen, front view")}</text>
    <rect x="24" y="142" width="312" height="156" fill="#0b1a21"/>
    <rect x="24" y="142" width="312" height="156" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
-   <circle cx="180" cy="220" r="${rPx.toFixed(1)}" fill="url(#b14spotG)"/>
+   <circle cx="32" cy="150" r="2.2" fill="rgba(125,211,252,.35)"/><circle cx="328" cy="150" r="2.2" fill="rgba(125,211,252,.35)"/><circle cx="32" cy="290" r="2.2" fill="rgba(125,211,252,.35)"/><circle cx="328" cy="290" r="2.2" fill="rgba(125,211,252,.35)"/>
+   ${on?`<circle cx="180" cy="220" r="${rPx.toFixed(1)}" fill="url(#b14spotG)"/>`:`<text x="180" y="225" text-anchor="middle" style="fill:#54707c;font-size:13px;font-weight:700">${T("الليزر مطفأ","LASER OFF")}</text>`}
    <rect x="88" y="304" width="184" height="14" class="b13-body"/>
    ${ruler}
    <line x1="${mx.toFixed(1)}" y1="136" x2="${mx.toFixed(1)}" y2="320" stroke="var(--amber)" stroke-width="2"/>
    <polygon points="${mx.toFixed(1)},130 ${(mx-5).toFixed(1)},140 ${(mx+5).toFixed(1)},140" fill="var(--amber)"/>
-   <text class="ins-lc" x="180" y="352" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 mm، وتُقدَّر المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions estimated to 0.5 mm")}</text>
+   <text class="ins-lc" x="180" y="352" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 mm، وتُقرأ المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions read to the nearest 0.5 mm")}</text>
   </svg>`;
 }
 function michV(b,x){
   const q=Math.max(0,x-b.x0)/b.T;
   return q>=1-1e-9?0:1-Math.pow(q,8);
 }
+/* The movable mirror rides a carriage on its rail: the
+   carriage offset in the scene is (mx - x0) at 5 px per
+   millimetre, from the one bench state b.mx that the
+   micrometer slider, the scene drag and the micrometer
+   readout all share. The fringe rings are drawn at an
+   opacity equal to the model visibility michV itself, so
+   what the learner sees fade is exactly the quantity the
+   record gates judge. */
+function michCarDy(b){return -(b.mx-b.x0)*5;}
 function michSceneSVG(b){
-  const V=michV(b,b.mx),alpha=V<=0?0:0.25+0.75*V;
+  const V=michV(b,b.mx),on=b.power!==false,alpha=on?V:0;
   let rings="";
-  [8,15,22,29,36,43].forEach(r=>{rings+=`<circle cx="272" cy="196" r="${r}" fill="none" stroke="#f87171" stroke-opacity="${alpha.toFixed(2)}" stroke-width="3.2"/>`;});
-  rings+=`<circle cx="272" cy="196" r="2.6" fill="#f87171" fill-opacity="${alpha.toFixed(2)}"/>`;
-  const m1y=52-(b.mx-b.x0)*1.5;
-  return `<svg viewBox="0 0 360 268" role="img" aria-label="${T("مقياس تداخل مايكلسون من الأعلى: ليزر ومقسم شعاع ومرآة متحركة على ميكرومتر ومرآة ثابتة، ونافذة فيها أهداب دائرية تبهت مع حركة المرآة","A Michelson interferometer from above: a laser, a beam splitter, a movable mirror on a micrometer and a fixed mirror, and a window with circular fringes that fade as the mirror moves")}">
+  [8,15,22,29,36,43].forEach(r=>{rings+=`<circle cx="272" cy="196" r="${r}" fill="none" stroke="#f87171" stroke-width="3.2"/>`;});
+  rings+=`<circle cx="272" cy="196" r="2.6" fill="#f87171" stroke="none"/>`;
+  let railT="";
+  for(let k=0;k<=6;k++){const y=76-k*5;railT+=`<line x1="107" y1="${y}" x2="${k%5===0?99:103}" y2="${y}" stroke="var(--muted)" stroke-width="0.8"/>`;}
+  return `<svg viewBox="0 0 360 268" role="img" aria-label="${T("مقياس تداخل مايكلسون من الأعلى على لوحة بصرية: ليزر بملصق تحذير ولمبة طاقة، ومقسم شعاع، ومرآة ثابتة في حامل، ومرآة متحركة على عربة تنزلق على قضيب مدرج ويمكن سحبها، ونافذة شاشة فيها أهداب دائرية شفافيتها هي رؤية الأهداب نفسها فتبهت مع حركة المرآة حتى تنغسل","A Michelson interferometer from above on an optical plate: a laser with a warning label and a power lamp, a beam splitter, a fixed mirror in a mount, a movable mirror on a carriage that slides on a graduated rail and can be dragged, and a screen window with circular fringes whose opacity is the fringe visibility itself, fading as the mirror moves until they wash out")}">
+   <rect class="b13-bench" x="8" y="10" width="344" height="222" rx="8"/>
+   ${b14Screw(20,22)}${b14Screw(340,22)}${b14Screw(20,220)}${b14Screw(340,220)}
    <rect class="b13-bench" x="0" y="238" width="360" height="8"/>
    <rect class="b13-benchfront" x="0" y="246" width="360" height="22"/>
-   <line x1="56" y1="150" x2="214" y2="150" stroke="#f87171" stroke-width="2.2" opacity="0.55"/>
-   <line x1="120" y1="${(m1y+6).toFixed(1)}" x2="120" y2="212" stroke="#f87171" stroke-width="2.2" opacity="0.55"/>
+   ${on?`<line x1="64" y1="150" x2="214" y2="150" stroke="#f87171" stroke-width="2.2" opacity="0.55"/>
+   <line id="lzBeamM" x1="120" y1="${(76+michCarDy(b)).toFixed(1)}" x2="120" y2="212" stroke="#f87171" stroke-width="2.2" opacity="0.55"/>`:""}
    <g transform="translate(40 150)">
-     <rect class="b13-body" x="-15" y="-14" width="30" height="30" rx="6"/>
-     <rect class="b13-shade" x="-15" y="-14" width="30" height="9" rx="6"/>
-     ${b14Screw(-8,-6)}${b14Screw(8,-6)}
-     <rect class="ins-metal" x="15" y="-3.5" width="6" height="7"/>
-     <circle cx="23" cy="0" r="2.8" fill="#f87171" stroke="var(--ink)" stroke-width="1"/>
+     <rect class="b13-body" x="-16" y="-15" width="32" height="32" rx="6"/>
+     <rect class="b13-shade" x="-16" y="-15" width="32" height="9" rx="6"/>
+     ${b14Screw(-9,-7)}${b14Screw(9,-7)}
+     <circle cx="10" cy="-9" r="2.4" fill="${on?"#4ade80":"#475569"}" stroke="var(--ink)" stroke-width="0.8"/>
+     <rect x="-13" y="6" width="26" height="8" rx="1.5" fill="#facc15"/>
+     <text x="0" y="12.6" text-anchor="middle" style="font-size:6px;font-weight:700" fill="#1f2937">LASER</text>
+     <rect class="ins-metal" x="16" y="-3.5" width="6" height="7"/>
+     <circle cx="24" cy="0" r="2.8" fill="${on?"#f87171":"#64748b"}" stroke="var(--ink)" stroke-width="1"/>
    </g>
    <text class="ins-num-sm" x="40" y="124" text-anchor="middle">${T("ليزر","laser")}</text>
+   <rect class="ins-metal" x="115" y="155" width="10" height="12"/>
    <rect x="112" y="142" width="16" height="16" transform="rotate(45 120 150)" fill="rgba(125,211,252,.30)" stroke="var(--ink)" stroke-width="1.2"/>
    <text class="ins-num-sm" x="152" y="140">${T("مقسّم الشعاع","beam splitter")}</text>
-   <rect class="ins-metal" x="102" y="${m1y.toFixed(1)}" width="36" height="6"/>
-   <rect class="ins-metal" x="117" y="${(m1y-14).toFixed(1)}" width="6" height="14"/>
-   <text class="ins-num-sm" x="120" y="${(m1y-22).toFixed(1)}" text-anchor="middle">${T("المرآة المتحركة","movable mirror")}</text>
+   <rect class="ins-metal" x="112" y="34" width="16" height="72" rx="3"/>
+   ${railT}
+   <g id="lzDrag" transform="translate(0 ${michCarDy(b).toFixed(1)})" style="cursor:grab;touch-action:none">
+     <rect class="b13-body" x="100" y="56" width="40" height="13" rx="3"/>
+     ${b14Screw(106,62.5)}${b14Screw(134,62.5)}
+     <rect class="ins-metal" x="117" y="69" width="6" height="7"/>
+     <rect class="ins-metal" x="102" y="76" width="36" height="6"/>
+   </g>
+   <text class="ins-num-sm" x="120" y="26" text-anchor="middle">${T("المرآة المتحركة (اسحب العربة)","movable mirror (drag the carriage)")}</text>
+   <text class="ins-num" id="lzDragPos" x="150" y="${(66+michCarDy(b)).toFixed(1)}" dir="ltr">x = ${b.mx.toFixed(2)} mm</text>
    <rect class="ins-metal" x="214" y="132" width="6" height="36"/>
-   <text class="ins-num-sm" x="217" y="124" text-anchor="middle">${T("المرآة الثابتة","fixed mirror")}</text>
+   <rect class="b13-body" x="220" y="140" width="10" height="20" rx="2"/>
+   <circle cx="225" cy="136" r="3" class="b13-screw"/><circle cx="225" cy="164" r="3" class="b13-screw"/>
+   <text class="ins-num-sm" x="217" y="114" text-anchor="middle">${T("المرآة الثابتة","fixed mirror")}</text>
    <rect class="ins-face" x="104" y="206" width="32" height="10"/>
    <text class="ins-num-sm" x="120" y="230" text-anchor="middle">${T("الشاشة","screen")}</text>
    <text class="ins-num-sm" x="272" y="136" text-anchor="middle">${T("الأهداب على الشاشة","fringes on the screen")}</text>
    <rect x="220" y="144" width="104" height="104" rx="8" fill="#0b1a21"/>
-   ${rings}
+   <g id="lzRings" opacity="${alpha.toFixed(3)}" stroke-opacity="1" fill-opacity="1">${rings}</g>
   </svg>`;
 }
 function buildLaserBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.power===undefined)b.power=false;
+  if(!b.tab)b.tab="t";
   const stage=document.getElementById("expStage");if(!stage)return;
+  const mxMax=+Math.min(9.95,b.x0+b.T+0.6).toFixed(2);
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <h3 style="margin:2px 0 6px">${T("المرحلة 1: انحراف الشعاع","Stage 1: beam divergence")}</h3>
+   ${b15AimHTML(def)}
+   <div class="lab-matrow" style="align-items:center">
+     <span id="lzPwr"></span>
+   </div>
+   <p class="small" id="lzPwrState" style="margin:2px 0 0"></p>
+   <h3 style="margin:10px 0 6px">${T("المرحلة 1: انحراف الشعاع","Stage 1: beam divergence")}</h3>
    <p class="small" style="margin:0 0 8px">${T("ليزر دايود على سكة، وشاشة تقف عند مسافتين معلنتين تقرؤهما على تدريج السكة: ","A diode laser on a rail, with a screen standing at two stated distances that you read on the rail scale: ")}<b dir="ltr">L1 = ${b.L1.toFixed(2)} m</b>${T(" و"," and ")}<b dir="ltr">L2 = ${b.L2.toFixed(2)} m</b>${T(". قِس قطر البقعة بمسطرة الشاشة عند كل مسافة: نمو القطر عبر فرق المسافتين هو انحراف الشعاع، وهو مخفي حتى الاستخراج.", ". Measure the spot diameter with the screen ruler at each distance: the growth of the diameter across the difference of the two distances is the beam divergence, hidden until the extraction.")}</p>
    <div class="lab-scene" id="laserScene" dir="ltr"></div>
    <div class="lab-matrow" style="margin-top:10px">
@@ -34033,33 +34076,84 @@ function buildLaserBench(session){
    <button class="btn amber block" id="lzRecord" style="margin-top:10px;min-height:52px">${T("تسجيل موضع هذه الحافة","Record this edge position")}</button>
    <p class="small lab-hint" id="lzHint"></p>
    <h3 style="margin:16px 0 6px">${T("المرحلة 2: طول التماسك","Stage 2: coherence length")}</h3>
-   <p class="small" style="margin:0 0 8px">${T("مقياس تداخل مايكلسون: المرآة المتحركة تبدأ عند موضع أفضل رؤية للأهداب، وقراءة الميكرومتر هناك معلنة ","A Michelson interferometer: the movable mirror starts at the position of best fringe visibility, whose micrometer reading is stated as ")}<b dir="ltr">x0 = ${b.x0.toFixed(2)} mm</b>${T(". حرّك المرآة إلى الخارج بالميكرومتر خطوات صغيرة وراقب الأهداب تبهت: سجّل موضعًا تكون فيه الأهداب واضحة تمامًا، ثم الموضع الأول الذي تنغسل عنده الأهداب تمامًا. ولأن الضوء يقطع الطريق إلى المرآة ويعود، فطول التماسك ضعف انتقال المرآة الذي تنجو عبره الأهداب.", ". Move the mirror outward with the micrometer in small steps and watch the fringes fade: record a position where the fringes are clearly visible, then the first position where they have completely washed out. Because the light travels to the mirror and back, the coherence length is twice the mirror travel over which the fringes survive.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("مقياس تداخل مايكلسون: المرآة المتحركة تبدأ عند موضع أفضل رؤية للأهداب، وقراءة الميكرومتر هناك معلنة ","A Michelson interferometer: the movable mirror starts at the position of best fringe visibility, whose micrometer reading is stated as ")}<b dir="ltr">x0 = ${b.x0.toFixed(2)} mm</b>${T(". حرّك المرآة إلى الخارج بالميكرومتر خطوات صغيرة، أو اسحب عربتها في المشهد نفسه، وراقب الأهداب تبهت: سجّل موضعًا تكون فيه الأهداب واضحة تمامًا، ثم الموضع الأول الذي تنغسل عنده الأهداب تمامًا. ولأن الضوء يقطع الطريق إلى المرآة ويعود، فطول التماسك ضعف انتقال المرآة الذي تنجو عبره الأهداب.", ". Move the mirror outward with the micrometer in small steps, or drag its carriage in the scene itself, and watch the fringes fade: record a position where the fringes are clearly visible, then the first position where they have completely washed out. Because the light travels to the mirror and back, the coherence length is twice the mirror travel over which the fringes survive.")}</p>
    <div class="lab-scene" id="michScene" dir="ltr"></div>
    <div id="michMicro" style="margin-top:10px"></div>
    <label class="fldlbl" for="miCtl">${T("ميكرومتر المرآة المتحركة (أدِره إلى الخارج بعيدًا عن موضع أفضل رؤية، بخطوات 0.05 mm)","Movable mirror micrometer (turn it outward, away from the best visibility position, in steps of 0.05 mm)")}</label>
-   <input type="range" id="miCtl" min="${b.x0}" max="${Math.min(9.95,b.x0+b.T+0.6).toFixed(2)}" step="0.05" value="${b.mx}">
+   <input type="range" id="miCtl" min="${b.x0}" max="${mxMax}" step="0.05" value="${b.mx}">
    <div style="display:flex;gap:8px;margin-top:10px">
      <button class="btn amber" id="miClear" style="flex:1;min-height:52px">${T("تسجيل: الأهداب واضحة هنا","Record: fringes clearly visible here")}</button>
      <button class="btn amber" id="miWash" style="flex:1;min-height:52px">${T("تسجيل: الأهداب انغسلت هنا","Record: fringes washed out here")}</button>
    </div>
    <p class="small lab-hint" id="miHint"></p>
-   <div id="laserData"></div>
+   ${b15TabsHTML("lz")}
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#lzHint"),hint2=q("#miHint");
+  /* The mirror carriage in the Michelson scene is a real
+     control: dragging it slides the carriage on its rail,
+     and b.mx follows at the micrometer's own 0.05 mm step,
+     so the carriage, the slider, the micrometer readout,
+     the beam and the fringe visibility all read the one
+     mirror position. During the drag the moving parts are
+     updated in place (a full repaint would destroy the
+     element holding the pointer); on release the bench
+     repaints once and rebinds. */
+  const bindDrag=()=>{
+    const g=q("#lzDrag");if(!g)return;
+    let st=null;
+    g.addEventListener("pointerdown",e=>{
+      st={y:e.clientY,mx:b.mx};
+      try{g.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+    });
+    g.addEventListener("pointermove",e=>{
+      if(!st)return;
+      const svg=g.ownerSVGElement;if(!svg)return;
+      const r=svg.getBoundingClientRect();if(!r.height)return;
+      const dySvg=(e.clientY-st.y)*268/r.height;
+      let nmx=Math.round((st.mx-dySvg/5)/0.05)*0.05;
+      nmx=+Math.max(b.x0,Math.min(mxMax,nmx)).toFixed(2);
+      if(nmx===b.mx)return;
+      b.mx=nmx;
+      const dy=michCarDy(b);
+      g.setAttribute("transform",`translate(0 ${dy.toFixed(1)})`);
+      const bm=q("#lzBeamM");if(bm)bm.setAttribute("y1",(76+dy).toFixed(1));
+      const dp=q("#lzDragPos");if(dp){dp.setAttribute("y",(66+dy).toFixed(1));dp.textContent="x = "+b.mx.toFixed(2)+" mm";}
+      const rg=q("#lzRings");if(rg)rg.setAttribute("opacity",(b.power?michV(b,b.mx):0).toFixed(3));
+      const mi=q("#miCtl");if(mi)mi.value=b.mx;
+      const mm=q("#michMicro");if(mm)mm.innerHTML=LAB_INSTRUMENTS.micrometer(b.mx);
+    });
+    const endDrag=()=>{if(!st)return;st=null;paint();};
+    g.addEventListener("pointerup",endDrag);
+    g.addEventListener("pointercancel",endDrag);
+  };
   const paint=()=>{
     const sc=q("#laserScene"),ms=q("#michScene"),mi=q("#michMicro");
     if(sc)sc.innerHTML=laserSceneSVG(b);
     if(ms)ms.innerHTML=michSceneSVG(b);
     if(mi)mi.innerHTML=LAB_INSTRUMENTS.micrometer(b.mx);
+    const pw=q("#lzPwr");if(pw)pw.innerHTML=b15PwrHTML("lzPwrBtn",b.power);
+    const pb=q("#lzPwrBtn");if(pb)pb.onclick=()=>{
+      b.power=!b.power;
+      hint.textContent=b.power
+        ?T("يعمل الليزر: الشعاع والبقعة والأهداب ظاهرة الآن، ويمكنك القياس والتسجيل.","The laser is on: the beam, the spot and the fringes are now showing, and you can measure and record.")
+        :T("أُطفئ الليزر: لا شعاع ولا بقعة ولا أهداب، والتسجيل مرفوض حتى تشغّله من جديد. قراءاتك المسجلة محفوظة كما هي.","The laser is off: no beam, no spot and no fringes, and recording is refused until you switch it on again. Your recorded readings are kept as they are.");
+      paint();
+    };
+    const ps=q("#lzPwrState");
+    if(ps)ps.textContent=b.power
+      ?T("الليزر: يعمل. الشعاع يضيء الشاشة في المرحلة الأولى وأهداب مايكلسون في الثانية.","Laser: ON. The beam lights the screen in stage 1 and the Michelson fringes in stage 2.")
+      :T("الليزر: مطفأ. شغّل زر الطاقة لتظهر البقعة والأهداب ويُفتح التسجيل.","Laser: OFF. Switch the power on for the spot and the fringes to appear and for recording to open.");
     const d1=q("#lzDist1"),d2=q("#lzDist2"),el=q("#lzEdgeL"),er=q("#lzEdgeR");
     if(d1){d1.textContent=T("الشاشة عند ","Screen at ")+"L1 = "+b.L1.toFixed(2)+" m";d1.classList.toggle("on",b.dist==="L1");d1.classList.toggle("done",b.rec.L1L!=null&&b.rec.L1R!=null);}
     if(d2){d2.textContent=T("الشاشة عند ","Screen at ")+"L2 = "+b.L2.toFixed(2)+" m";d2.classList.toggle("on",b.dist==="L2");d2.classList.toggle("done",b.rec.L2L!=null&&b.rec.L2R!=null);}
     if(el){el.textContent=T("الحافة اليسرى","Left edge")+(b.rec[b.dist+"L"]!=null?T("، سُجّلت "," , recorded ")+b.rec[b.dist+"L"].toFixed(1)+" mm":"");el.classList.toggle("on",b.edge==="L");el.classList.toggle("done",b.rec[b.dist+"L"]!=null);}
     if(er){er.textContent=T("الحافة اليمنى","Right edge")+(b.rec[b.dist+"R"]!=null?T("، سُجّلت "," , recorded ")+b.rec[b.dist+"R"].toFixed(1)+" mm":"");er.classList.toggle("on",b.edge==="R");er.classList.toggle("done",b.rec[b.dist+"R"]!=null);}
+    bindDrag();
   };
-  paint();paintLaserData(session);
+  paint();paintLaserData(session);b15WireTabs(stage,"lz",b);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   const ctl=q("#lzCtl");
   ctl.addEventListener("input",()=>{b.marker=+ctl.value;const sc=q("#laserScene");if(sc)sc.innerHTML=laserSceneSVG(b);});
@@ -34068,84 +34162,114 @@ function buildLaserBench(session){
   q("#lzEdgeL").onclick=()=>{b.edge="L";paint();};
   q("#lzEdgeR").onclick=()=>{b.edge="R";paint();};
   q("#lzRecord").onclick=()=>{
+    if(!b.power){hint.textContent=T("الليزر مطفأ: لا بقعة على الشاشة لتُقاس حافتها. شغّل زر الطاقة أولًا.","The laser is off: there is no spot on the screen whose edge could be measured. Switch the power on first.");return;}
     if(b.edge==="L"&&!(b.marker<0)){hint.textContent=T("الحافة اليسرى تقع يسار مركز البقعة: حرّك العلامة إلى اليسار من الصفر.","The left edge sits to the left of the spot centre: move the marker to the left of zero.");return;}
     if(b.edge==="R"&&!(b.marker>0)){hint.textContent=T("الحافة اليمنى تقع يمين مركز البقعة: حرّك العلامة إلى اليمين من الصفر.","The right edge sits to the right of the spot centre: move the marker to the right of zero.");return;}
-    b.rec[b.dist+b.edge]=b.marker;
+    /* Rounded once, here at record time, to the screen
+       ruler's own 0.5 mm granularity: the stored value is
+       the displayed value is the scored value. */
+    b.rec[b.dist+b.edge]=Math.round(b.marker*2)/2;
     paint();paintLaserData(session);
     hint.textContent=T("سُجّل موضع الحافة. اختر الحافة الأخرى أو المسافة الأخرى وتابع.","Edge position recorded. Choose the other edge or the other distance and continue.");
   };
   const mi=q("#miCtl");
-  mi.addEventListener("input",()=>{b.mx=+mi.value;const ms=q("#michScene");if(ms)ms.innerHTML=michSceneSVG(b);const mm=q("#michMicro");if(mm)mm.innerHTML=LAB_INSTRUMENTS.micrometer(b.mx);});
+  mi.addEventListener("input",()=>{b.mx=+mi.value;paint();});
   q("#miClear").onclick=()=>{
+    if(!b.power){hint2.textContent=T("الليزر مطفأ: لا أهداب على الشاشة لتُسجَّل رؤيتها. شغّل زر الطاقة أولًا.","The laser is off: there are no fringes on the screen whose visibility could be recorded. Switch the power on first.");return;}
     if(michV(b,b.mx)<0.5){hint2.textContent=T("الأهداب هنا باهتة أو منغسلة، لا واضحة: ارجع بالمرآة نحو موضع أفضل رؤية وسجّل حيث تراها حادة تمامًا.","The fringes here are faint or washed out, not clear: move the mirror back toward the best visibility position and record where you see them fully sharp.");return;}
-    b.clearX=b.mx;paintLaserData(session);
+    /* Rounded once, here at record time, to the
+       micrometer slider's own 0.05 mm step. */
+    b.clearX=Math.round(b.mx*20)/20;paintLaserData(session);
     hint2.textContent=T("سُجّل موضع الوضوح. تابع تحريك المرآة إلى الخارج بخطوات صغيرة حتى تنغسل الأهداب.","Clear position recorded. Keep moving the mirror outward in small steps until the fringes wash out.");
   };
   q("#miWash").onclick=()=>{
+    if(!b.power){hint2.textContent=T("الليزر مطفأ: الشاشة مظلمة لأن الليزر مطفأ لا لأن الأهداب انغسلت. شغّل زر الطاقة أولًا.","The laser is off: the screen is dark because the laser is off, not because the fringes washed out. Switch the power on first.");return;}
     if(michV(b,b.mx)>0){hint2.textContent=T("الأهداب ما زالت ظاهرة هنا ولو باهتة: تابع إلى الخارج بخطوات صغيرة حتى تختفي تمامًا ثم سجّل.","The fringes are still visible here, even if faint: continue outward in small steps until they have completely gone, then record.");return;}
-    b.washX=b.mx;paintLaserData(session);
-    hint2.textContent=T("سُجّل موضع الانغسال. انزل إلى الاستخراج.","Washout position recorded. Go down to the extraction.");
+    b.washX=Math.round(b.mx*20)/20;paintLaserData(session);
+    hint2.textContent=T("سُجّل موضع الانغسال. افتح تبويب الرسم والاستخراج.","Washout position recorded. Open the graph and extraction tab.");
   };
 }
 function paintLaserData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const wrap=stage.querySelector("#laserData");if(!wrap)return;
+  const pT=stage.querySelector("#lzPaneT"),pG=stage.querySelector("#lzPaneG");
+  if(!pT||!pG)return;
   const b=session.bench,rec=b.rec;
   const has1=rec.L1L!=null||rec.L1R!=null||rec.L2L!=null||rec.L2R!=null;
   const has2=b.clearX!=null||b.washX!=null;
-  if(!has1&&!has2){wrap.innerHTML="";return;}
   const fmt=v=>v==null?"":v.toFixed(1);
   const dia=(l,r)=>l==null||r==null?"":(r-l).toFixed(1);
-  let html="";
+  let tHtml="";
+  if(!has1&&!has2){
+    tHtml=`<p class="small" style="margin:8px 0 0">${T("لا قراءات مسجلة بعد: شغّل الليزر، وحاذِ علامة القياس على حافتي البقعة عند المسافتين وسجّلهما، ثم سجّل موضعي وضوح الأهداب وانغسالها في مرحلة مايكلسون.","No readings recorded yet: switch the laser on, align the measuring marker on the two edges of the spot at the two distances and record them, then record the clear and washed out fringe positions in the Michelson stage.")}</p>`;
+  }
   if(has1){
-    html+=`<h3 style="margin-top:14px">${T("مواضع حواف البقعة","Spot edge positions")}</h3>
+    tHtml+=`<h3 style="margin-top:14px">${T("مواضع حواف البقعة","Spot edge positions")}</h3>
    <table class="tt"><thead><tr><th>${T("المسافة","Distance")}</th><th>${T("الحافة اليسرى (mm)","Left edge (mm)")}</th><th>${T("الحافة اليمنى (mm)","Right edge (mm)")}</th><th>${T("قطر البقعة (mm)","Spot diameter (mm)")}</th></tr></thead><tbody>
    <tr><td dir="ltr">L1 = ${b.L1.toFixed(2)} m</td><td dir="ltr">${fmt(rec.L1L)}</td><td dir="ltr">${fmt(rec.L1R)}</td><td dir="ltr">${dia(rec.L1L,rec.L1R)}</td></tr>
    <tr><td dir="ltr">L2 = ${b.L2.toFixed(2)} m</td><td dir="ltr">${fmt(rec.L2L)}</td><td dir="ltr">${fmt(rec.L2R)}</td><td dir="ltr">${dia(rec.L2L,rec.L2R)}</td></tr>
    </tbody></table>`;
   }
   if(has2){
-    html+=`<h3 style="margin-top:14px">${T("مواضع المرآة على الميكرومتر","Mirror positions on the micrometer")}</h3>
+    tHtml+=`<h3 style="margin-top:14px">${T("مواضع المرآة على الميكرومتر","Mirror positions on the micrometer")}</h3>
    <table class="tt"><thead><tr><th>${T("الموضع","Position")}</th><th>${T("قراءة الميكرومتر (mm)","Micrometer reading (mm)")}</th></tr></thead><tbody>
    <tr><td>${T("أفضل رؤية (معلن)","Best visibility (stated)")}</td><td dir="ltr">${b.x0.toFixed(2)}</td></tr>
    <tr><td>${T("الأهداب واضحة (قراءتك)","Fringes clearly visible (your record)")}</td><td dir="ltr">${b.clearX==null?"":b.clearX.toFixed(2)}</td></tr>
    <tr><td>${T("الأهداب انغسلت (قراءتك)","Fringes washed out (your record)")}</td><td dir="ltr">${b.washX==null?"":b.washX.toFixed(2)}</td></tr>
    </tbody></table>`;
   }
+  pT.innerHTML=tHtml;
   const stage1Done=rec.L1L!=null&&rec.L1R!=null&&rec.L2L!=null&&rec.L2R!=null;
   const stage2Done=b.clearX!=null&&b.washX!=null;
-  if(!stage1Done||!stage2Done){
+  if(!stage1Done){
     const miss=[];
-    if(!stage1Done)miss.push(T("حواف البقعة الأربع عند المسافتين","the four spot edges at the two distances"));
-    if(b.clearX==null)miss.push(T("موضع وضوح الأهداب","the clearly visible fringe position"));
-    if(b.washX==null)miss.push(T("موضع انغسال الأهداب","the fringe washout position"));
-    html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل المرحلتان. الناقص الآن: ","The extraction unlocks when both stages are complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
-    wrap.innerHTML=html;return;
+    if(rec.L1L==null)miss.push(T("الحافة اليسرى عند L1","the left edge at L1"));
+    if(rec.L1R==null)miss.push(T("الحافة اليمنى عند L1","the right edge at L1"));
+    if(rec.L2L==null)miss.push(T("الحافة اليسرى عند L2","the left edge at L2"));
+    if(rec.L2R==null)miss.push(T("الحافة اليمنى عند L2","the right edge at L2"));
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تسجّل حواف البقعة الأربع. الناقص الآن: ","The graph and extraction unlock when all four spot edges are recorded. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    return;
   }
   const D1=rec.L1R-rec.L1L, D2=rec.L2R-rec.L2L;
   if(!(D2>D1)){
-    html+=`<p class="small" style="margin:8px 0 0">${T("قطراك المسجلان لا يعطيان انحرافًا صالحًا: يجب أن تكون البقعة عند المسافة الأكبر أوسع من البقعة عند الأصغر. أعد قياس الحواف.","Your recorded diameters do not give a usable divergence: the spot at the larger distance must be wider than the spot at the smaller one. Remeasure the edges.")}</p>`;
-    wrap.innerHTML=html;return;
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("قطراك المسجلان لا يعطيان انحرافًا صالحًا: يجب أن تكون البقعة عند المسافة الأكبر أوسع من البقعة عند الأصغر. أعد قياس الحواف.","Your recorded diameters do not give a usable divergence: the spot at the larger distance must be wider than the spot at the smaller one. Remeasure the edges.")}</p>`;
+    return;
   }
   const thHat=(D2-D1)/(b.L2-b.L1);
   const divErr=Math.abs(thHat-b.th)/b.th*100;
+  /* The graph plots the learner's own two recorded
+     diameters against the stated distances, with the
+     straight line through their two points: its slope is
+     their divergence, and it is deliberately not forced
+     through the origin, because the spot leaves the laser
+     aperture with a real starting diameter, which the
+     line's intercept on the diameter axis shows. */
+  let html=labPlot12([{x:b.L1,y:D1},{x:b.L2,y:D2}],{prefix:"lzG",aria:T("رسم قطر البقعة المسجل مقابل المسافة من قراءاتك أنت، مع الخط المستقيم المار بنقطتيك وميله انحرافك","Graph of your recorded spot diameter against distance, from your own readings, with the straight line through your two points whose slope is your divergence"),xTitle:T("مسافة الشاشة L (m)","Screen distance L (m)"),yTitle:T("قطر البقعة D (mm)","Spot diameter D (mm)"),xMin:0,xMax:4.5,yMin:0,fit:{slope:thHat,inter:D1-thHat*b.L1},xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
+  html+=`<p class="small" style="margin:6px 0 0">${T("الخط يمر بنقطتيك أنت وميله انحرافك؛ وهو لا يُجبَر على المرور بنقطة الأصل، لأن البقعة تخرج من فتحة الليزر بقطر ابتدائي حقيقي يقرؤه تقاطع الخط مع محور القطر.","The line passes through your own two points and its slope is your divergence; it is not forced through the origin, because the spot leaves the laser aperture with a real starting diameter, read off where the line meets the diameter axis.")}</p>`;
+  if(!stage2Done){
+    const miss=[];
+    if(b.clearX==null)miss.push(T("موضع وضوح الأهداب","the clearly visible fringe position"));
+    if(b.washX==null)miss.push(T("موضع انغسال الأهداب","the fringe washout position"));
+    html+=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج طول التماسك حين تكتمل مرحلة مايكلسون. الناقص الآن: ","The coherence length extraction unlocks when the Michelson stage is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    pG.innerHTML=html;return;
+  }
   const travel=b.washX-b.x0, LcHat=2*travel;
   const lcErr=Math.abs(LcHat-b.Lc)/b.Lc*100;
   const score=Math.max(0,Math.min(100,Math.round(100-(divErr+lcErr)/2)));
   html+=`<h3 style="margin-top:14px">${T("الاستخراج","Extraction")}</h3>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("نمو قطر البقعة عبر فرق المسافتين","Growth of the spot diameter across the distance difference")}</span><b dir="ltr">${(D2-D1).toFixed(1)} mm / ${(b.L2-b.L1).toFixed(2)} m</b></div>
-     <div class="lab-xrow"><span>${T("انحراف شعاعك (زاوية كاملة)","Your beam divergence (full angle)")}</span><b dir="ltr">${thHat.toFixed(2)} mrad</b></div>
+     <div class="lab-xrow"><span>${T("خطوة القطر عند L1: الحافة اليمنى ناقص اليسرى = ","Diameter step at L1: right edge minus left edge = ")}<span dir="ltr">${rec.L1R.toFixed(1)} − (${rec.L1L.toFixed(1)})</span></span><b dir="ltr">D1 = ${D1.toFixed(1)} mm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة القطر عند L2: الحافة اليمنى ناقص اليسرى = ","Diameter step at L2: right edge minus left edge = ")}<span dir="ltr">${rec.L2R.toFixed(1)} − (${rec.L2L.toFixed(1)})</span></span><b dir="ltr">D2 = ${D2.toFixed(1)} mm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الانحراف: نمو القطر عبر فرق المسافتين المعلن = ","Divergence step: the growth of the diameter over the stated distance difference = ")}<span dir="ltr">(${D2.toFixed(1)} − ${D1.toFixed(1)}) / ${(b.L2-b.L1).toFixed(2)}</span></span><b dir="ltr">θ = ${thHat.toFixed(2)} mrad</b></div>
      <div class="lab-xrow"><span>${T("الانحراف المقبول","Accepted divergence")}</span><b dir="ltr">${b.th.toFixed(1)} mrad</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ الانحراف","Percentage error of the divergence")}</span><b dir="ltr">${divErr.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("انتقال مرآتك عبر نجاة الأهداب (موضع الانغسال ناقص موضع أفضل رؤية)","Your mirror travel over which the fringes survived (washout position minus best visibility position)")}</span><b dir="ltr">${travel.toFixed(2)} mm</b></div>
-     <div class="lab-xrow"><span>${T("طول تماسكك (ضعف الانتقال، لذهاب الضوء وعودته)","Your coherence length (twice the travel, for the round trip of the light)")}</span><b dir="ltr">${LcHat.toFixed(1)} mm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الانتقال: موضع الانغسال ناقص موضع أفضل رؤية المعلن = ","Travel step: washout position minus the stated best visibility position = ")}<span dir="ltr">${b.washX.toFixed(2)} − ${b.x0.toFixed(2)}</span></span><b dir="ltr">Δx = ${travel.toFixed(2)} mm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة طول التماسك: ضعف الانتقال، لذهاب الضوء إلى المرآة وعودته = ","Coherence length step: twice the travel, for the round trip of the light = ")}<span dir="ltr">2 × ${travel.toFixed(2)}</span></span><b dir="ltr">Lc = ${LcHat.toFixed(1)} mm</b></div>
      <div class="lab-xrow"><span>${T("طول التماسك المقبول","Accepted coherence length")}</span><b dir="ltr">${b.Lc.toFixed(1)} mm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ طول التماسك","Percentage error of the coherence length")}</span><b dir="ltr">${lcErr.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="laserFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  wrap.innerHTML=html;
-  const fb=wrap.querySelector("#laserFinish");
+  pG.innerHTML=html;
+  const fb=pG.querySelector("#laserFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
@@ -34441,41 +34565,81 @@ Object.assign(LAB_DEFS,{
      the learner records a position where the fringes are
      clearly visible and the first position where they wash
      out, and the coherence length is twice the mirror
-     travel between best visibility and washout. */
+     travel between best visibility and washout.
+     Perfection pass (2026-12-02) adversarial re-audit,
+     perfect readings at the bench's own granularity
+     (spot edges to 0.5 mm on the screen ruler, mirror
+     positions to the micrometer slider's 0.05 mm step),
+     enumerated over the full generatable space: stage 1
+     is 20 divergences x 3 starting diameters = 60
+     sessions, stage 2 is 15 starting positions x 26
+     coherence travels = 390 sessions. BEFORE: the worst
+     perfect-learner divergence error was 3.333 percent,
+     at the single corner session th = 10.0 mrad with
+     D0 = 3 mm, where both spot diameters sit exactly on
+     rounding ties of the 0.5 mm granularity and can
+     break against the learner at both distances at
+     once (every other session was at most 2.381
+     percent); the worst coherence-length error was
+     0 percent in all 390 sessions, because the washout
+     point x0 + T always falls exactly on the 0.05 mm
+     step grid, and the visibility one step before
+     washout is still 7.2 to 12.6 percent, so the gate
+     and the fading rings agree. FIX: the generator's
+     divergence floor was raised from 10.0 to 10.5 mrad
+     (the divergence is hidden, so no stated text
+     changes), and the worst perfect-learner error over
+     the whole space is now 2.381 percent. The pass also
+     gave the bench the five-part instructions, the aim
+     box, the tabbed table and graph panes, a power
+     switch for the laser, a fringe display whose ring
+     opacity is the model visibility itself (it was
+     floored at 25 percent, overstating faint fringes),
+     and a draggable mirror carriage in the Michelson
+     scene that drives the same b.mx as the micrometer
+     slider and the micrometer readout. */
   47:{
     n:47,kind:"bench",
     formula:"\\theta = \\frac{D_2 - D_1}{L_2 - L_1} \\qquad L_c = 2\\,\\Delta x",
     init(session){
-      session.bench={th:10+0.5*ri(0,20),D0:[3,4,5][ri(0,2)],L1:0.75,L2:3.75,dist:"L1",edge:"L",marker:0,rec:{},
-        x0:(30+ri(0,14))/10,T:(30+ri(0,25))/10,mx:0,clearX:null,washX:null};
+      session.bench={th:10.5+0.5*ri(0,19),D0:[3,4,5][ri(0,2)],L1:0.75,L2:3.75,dist:"L1",edge:"L",marker:0,rec:{},
+        x0:(30+ri(0,14))/10,T:(30+ri(0,25))/10,mx:0,clearX:null,washX:null,power:false,tab:"t"};
       session.bench.Lc=2*session.bench.T;
       session.bench.mx=session.bench.x0;
     },
     instructions:{
       ar:{
-        works:"شعاع الليزر شبه متوازٍ لكنه ليس متوازيًا تمامًا: بقعته تنمو ببطء مع المسافة، ومعدل نموها هو انحراف الشعاع، زاوية كاملة صغيرة بالملي راديان تقاس من قطرين عند مسافتين. وهذا النمو البطيء هو التماسك المكاني منظورًا إليه من طرفه العملي. أما التماسك الزمني فيظهر في التداخل: في مقياس مايكلسون ينقسم الشعاع إلى ذراعين ويعاد جمعهما، فلا تظهر الأهداب إلا حين يبقى فرق المسار بين الذراعين داخل طول التماسك، وهو المسافة التي يحافظ الضوء عبرها على علاقة طور يمكن التنبؤ بها. وحين تتحرك المرآة بعيدًا عن موضع تساوي الذراعين يزيد فرق المسار، وتبقى الأهداب ما دام الفرق داخل طول التماسك ثم تنغسل. ولأن الضوء يذهب إلى المرآة المتحركة ويعود منها، فإن تحريك المرآة بمقدار ما يغيّر فرق المسار بضعف هذا المقدار، ولهذا يكون طول التماسك ضعف انتقال المرآة الذي تنجو عبره الأهداب.",
-        moves:"في المرحلة الأولى تقف الشاشة عند المسافة المختارة بالشرائح، وتنظر إليها من الأمام فوق مسطرة مليمترية. حرّك منزلق علامة القياس حتى يجلس خطها على حافة البقعة حيث يخبو التوهج، واقرأ موضعها على المسطرة لأقرب 0.5 مليمتر، واضغط تسجيل موضع هذه الحافة. سجّل الحافتين عند المسافتين. وفي المرحلة الثانية يعرض الميكرومتر أسفل مشهد مايكلسون قراءة مرآة المنصة نفسها: منزلقه هو طارة الميكرومتر. أبعِد المرآة عن موضع أفضل رؤية بخطوات صغيرة، نحو 0.1 مليمتر في المرة قرب النهاية، وراقب حلقات الأهداب في نافذة الشاشة وهي تبهت، وسجّل بالزر الأول موضعًا أهدابه واضحة تمامًا، وبالزر الثاني الموضع الأول الذي اختفت عنده الأهداب تمامًا.",
+        aim:"قياس انحراف شعاع ليزر دايود من نمو قطر بقعته بين مسافتين معلنتين على السكة، وقياس طول تماسكه الزمني من انتقال مرآة مقياس تداخل مايكلسون من موضع أفضل رؤية للأهداب حتى موضع انغسالها.",
+        idea:"شعاع الليزر شبه متوازٍ لكنه ليس متوازيًا تمامًا: بقعته تنمو ببطء مع المسافة، ومعدل نموها هو انحراف الشعاع، زاوية كاملة صغيرة بالملي راديان تقاس من قطرين عند مسافتين. وهذا النمو البطيء هو التماسك المكاني منظورًا إليه من طرفه العملي. أما التماسك الزمني فيظهر في التداخل: في مقياس مايكلسون ينقسم الشعاع إلى ذراعين ويعاد جمعهما، فلا تظهر الأهداب إلا حين يبقى فرق المسار بين الذراعين داخل طول التماسك، وهو المسافة التي يحافظ الضوء عبرها على علاقة طور يمكن التنبؤ بها. وحين تتحرك المرآة بعيدًا عن موضع تساوي الذراعين يزيد فرق المسار، وتبقى الأهداب ما دام الفرق داخل طول التماسك ثم تنغسل. ولأن الضوء يذهب إلى المرآة المتحركة ويعود منها، فإن تحريك المرآة بمقدار ما يغيّر فرق المسار بضعف هذا المقدار، ولهذا يكون طول التماسك ضعف انتقال المرآة الذي تنجو عبره الأهداب.",
         steps:[
+          "شغّل زر الطاقة أولًا: هو مفتاح الليزر نفسه، فلا شعاع ولا بقعة ولا أهداب ولا تسجيل وهو مطفأ، ولمبة الليزر في المشهدين تريك حالته.",
           "لاحظ المسافتين المعلنتين للشاشة على تدريج السكة، 0.75 متر و3.75 متر. الانحراف وطول التماسك كلاهما مخفي.",
-          "المرحلة 1: اختر الشاشة عند المسافة الأولى وهدف الحافة اليسرى. حرّك منزلق العلامة حتى يجلس خطها على الحافة اليسرى للبقعة، حيث يخبو التوهج، واضغط تسجيل موضع هذه الحافة.",
+          "المرحلة 1: اختر الشاشة عند المسافة الأولى وهدف الحافة اليسرى. حرّك منزلق العلامة حتى يجلس خطها على الحافة اليسرى للبقعة، حيث يخبو التوهج، واقرأ موضعها على المسطرة لأقرب 0.5 مليمتر، واضغط تسجيل موضع هذه الحافة.",
           "اختر هدف الحافة اليمنى وسجّل الحافة اليمنى بالطريقة نفسها. قطر البقعة عند هذه المسافة هو فرق موضعيك.",
           "اختر الشاشة عند المسافة الثانية وسجّل الحافتين من جديد. البقعة أوسع هنا: نمو القطر عبر فرق المسافتين المعلن هو الانحراف.",
           "المرحلة 2: تبدأ المرآة عند موضع أفضل رؤية للأهداب وقراءته على الميكرومتر معلنة. سجّل بالزر الأول أن الأهداب واضحة عند موضع قريب من البداية.",
-          "أدِر منزلق الميكرومتر إلى الخارج بخطوات صغيرة، نحو 0.1 مليمتر في المرة قرب النهاية، وراقب الأهداب تبهت. عند أول موضع اختفت فيه الأهداب تمامًا اضغط الزر الثاني.",
-          "اقرأ الاستخراج: انحرافك مقابل الانحراف المقبول، وطول تماسكك، ضعف انتقال مرآتك المسجل، مقابل القيمة المقبولة، واضغط زر الإنهاء."
-        ]},
+          "أدِر منزلق الميكرومتر إلى الخارج بخطوات صغيرة، 0.05 مليمتر في المرة قرب النهاية، أو اسحب عربة المرآة نفسها في مشهد مايكلسون: العربة والمنزلق والميكرومتر أسفل المشهد كلها تحرك مرآة واحدة وتقرأ قراءة واحدة. راقب حلقات الأهداب في نافذة الشاشة وهي تبهت، وعند أول موضع اختفت فيه الأهداب تمامًا اضغط الزر الثاني.",
+          "افتح تبويب الرسم والاستخراج: ترسم المنصة قطريك مقابل المسافة مع الخط المار بنقطتيك، وتقرأ انحرافك مقابل الانحراف المقبول وطول تماسكك، ضعف انتقال مرآتك المسجل، مقابل القيمة المقبولة، واضغط زر الإنهاء."
+        ],
+        extract:"ترسم المنصة قطر البقعة الذي سجلته مقابل المسافة من نقطتيك أنت، وترسم الخط المستقيم المار بهما: ميل هذا الخط هو انحرافك، وهو لا يُجبَر على المرور بنقطة الأصل، لأن للبقعة قطرًا ابتدائيًا حقيقيًا عند فتحة الليزر نفسها، فيقطع الخط محور القطر عند قطرك الابتدائي كما تستنتجه قراءاتك. وتُعرض خطوات الحساب بأرقامك: قطراك من فرق حافتيك عند كل مسافة، ثم الانحراف من فرق القطرين مقسومًا على فرق المسافتين المعلن، ويقارن بالانحراف المقبول مع نسبة الخطأ. وطول التماسك يأتي بخطوته المعروضة من انتقال مرآتك المسجل، وهو موضع الانغسال الذي سجلته ناقص موضع أفضل رؤية المعلن، مضروبًا في اثنين لأن الضوء يذهب إلى المرآة ويعود منها، ويقارن بالقيمة المقبولة مع نسبة الخطأ، ونتيجتك متوسط نسبتي الخطأ: الانحراف وطول التماسك.",
+        watch:"أخطاء شائعة: التسجيل والليزر مطفأ، فلا بقعة ولا أهداب تُقاس أصلًا: شغّل الطاقة أولًا وانتبه للمبة الليزر في المشهد. ووضع علامة القياس على حافة النواة الساطعة للبقعة لا على حافتها الخارجية حيث يخبو التوهج تمامًا: القطر يُقاس عند انطفاء التوهج لا عند اشتداده. وتبديل الحافتين: الحافة اليسرى تقع يسار صفر المسطرة دائمًا واليمنى يمينه، والمنصة ترفض تسجيل علامة في الجهة الخاطئة للهدف المختار. وفي مرحلة التماسك، القفز بالميكرومتر قفزات كبيرة قرب النهاية: الانغسال يحدث عند موضع واحد محدد، فتقدّم بخطوات 0.05 مليمتر قرب النهاية حتى لا تتجاوزه وتسجّل موضعًا أبعد من الحقيقي. وتسجيل «الأهداب واضحة» حيث بدأت الحلقات تبهت فعلًا: الزر يرفض أي موضع رؤيته دون النصف، فسجّل الوضوح حيث الحلقات حادة تمامًا قرب موضع البداية. وتسجيل «الانغسال» والحلقات ما زالت تُرى ولو باهتة: الزر يرفضه، فلا تضغط حتى تختفي الحلقات من نافذة الشاشة تمامًا. وسحب عربة المرآة في المشهد وتحريك منزلق الميكرومتر شيء واحد: كلاهما يدير المرآة نفسها، وقراءتها هي قراءة الميكرومتر أسفل المشهد."
+      },
       en:{
-        works:"A laser beam is nearly parallel but not perfectly parallel: its spot grows slowly with distance, and the rate of that growth is the beam divergence, a small full angle in milliradians measured from two diameters at two distances. This slow growth is spatial coherence seen from its practical side. Temporal coherence shows itself in interference: in a Michelson interferometer the beam is split into two arms and recombined, and fringes appear only while the path difference between the arms stays within the coherence length, the distance over which the light keeps a predictable phase relation. As the mirror moves away from the equal arms position, the path difference grows; the fringes survive while the difference stays inside the coherence length and then wash out. Because the light travels to the movable mirror and back, moving the mirror by some amount changes the path difference by twice that amount, which is why the coherence length is twice the mirror travel over which the fringes survive.",
-        moves:"In stage 1 the screen stands at the distance selected with the chips, and you look at it from the front over a millimetre ruler. Move the measuring marker slider until its line sits on the edge of the spot, where the glow fades out, read its position on the ruler to 0.5 mm, and press Record this edge position. Record both edges at both distances. In stage 2 the micrometer under the Michelson scene shows the reading of the bench mirror itself: its slider is the micrometer thimble. Move the mirror away from the best visibility position in small steps, about 0.1 mm at a time near the end, watch the fringe rings in the screen window fade, record with the first button a position where the fringes are clearly visible, and with the second button the first position where the fringes have completely disappeared.",
+        aim:"To measure the divergence of a diode laser beam from the growth of its spot diameter between two stated distances on the rail, and to measure its temporal coherence length from the travel of a Michelson interferometer mirror from the position of best fringe visibility to the position where the fringes wash out.",
+        idea:"A laser beam is nearly parallel but not perfectly parallel: its spot grows slowly with distance, and the rate of that growth is the beam divergence, a small full angle in milliradians measured from two diameters at two distances. This slow growth is spatial coherence seen from its practical side. Temporal coherence shows itself in interference: in a Michelson interferometer the beam is split into two arms and recombined, and fringes appear only while the path difference between the arms stays within the coherence length, the distance over which the light keeps a predictable phase relation. As the mirror moves away from the equal arms position, the path difference grows; the fringes survive while the difference stays inside the coherence length and then wash out. Because the light travels to the movable mirror and back, moving the mirror by some amount changes the path difference by twice that amount, which is why the coherence length is twice the mirror travel over which the fringes survive.",
         steps:[
+          "Switch the power button on first: it is the laser's own switch, and with it off there is no beam, no spot, no fringes and no recording; the laser's lamp in both scenes shows its state.",
           "Note the two stated screen distances on the rail scale, 0.75 m and 3.75 m. The divergence and the coherence length are both hidden.",
-          "Stage 1: select the screen at the first distance and the left edge target. Move the marker slider until its line sits on the left edge of the spot, where the glow fades out, and press Record this edge position.",
+          "Stage 1: select the screen at the first distance and the left edge target. Move the marker slider until its line sits on the left edge of the spot, where the glow fades out, read its position on the ruler to 0.5 mm, and press Record this edge position.",
           "Select the right edge target and record the right edge the same way. The spot diameter at this distance is the difference of your two positions.",
           "Select the screen at the second distance and record both edges again. The spot is wider here: the growth of the diameter across the stated distance difference is the divergence.",
           "Stage 2: the mirror starts at the position of best fringe visibility, whose micrometer reading is stated. Record with the first button that the fringes are clear at a position near the start.",
-          "Turn the micrometer slider outward in small steps, about 0.1 mm at a time near the end, and watch the fringes fade. At the first position where the fringes have completely gone, press the second button.",
-          "Read the extraction: your divergence against the accepted divergence, and your coherence length, twice your recorded mirror travel, against the accepted value, then press the finish button."
-        ]}
+          "Turn the micrometer slider outward in small steps, 0.05 mm at a time near the end, or drag the mirror carriage itself in the Michelson scene: the carriage, the slider and the micrometer under the scene all move one and the same mirror and read one and the same reading. Watch the fringe rings in the screen window fade, and at the first position where the fringes have completely gone, press the second button.",
+          "Open the graph and extraction tab: the bench plots your two diameters against distance with the line through your two points, and you read your divergence against the accepted divergence and your coherence length, twice your recorded mirror travel, against the accepted value, then press the finish button."
+        ],
+        extract:"The bench plots your recorded spot diameter against distance from your own two points and draws the straight line through them: the slope of this line is your divergence, and the line is not forced through the origin, because the spot has a real starting diameter at the laser aperture itself, so the line meets the diameter axis at your starting diameter as your readings infer it. The computation steps are shown with your numbers: your two diameters from the differences of your edge pairs at each distance, then the divergence from the difference of the diameters divided by the stated difference of the distances, compared with the accepted divergence with its percentage error. The coherence length follows in its own shown step from your recorded mirror travel, the washout position you recorded minus the stated best visibility position, multiplied by two because the light travels to the mirror and back, and is compared with the accepted value with its percentage error; your result is the mean of the two percentage errors: the divergence and the coherence length.",
+        watch:"Common mistakes: recording with the laser off, when there is no spot and no fringes to measure at all: switch the power on first and mind the laser's lamp in the scene. Placing the measuring marker on the edge of the bright core of the spot instead of its outer edge where the glow fades out completely: the diameter is measured where the glow dies, not where it is strongest. Swapping the two edges: the left edge always sits to the left of the ruler's zero and the right edge to its right, and the bench refuses to record a marker on the wrong side for the selected target. In the coherence stage, jumping the micrometer in large steps near the end: the washout happens at one definite position, so advance in 0.05 mm steps near the end so you do not overshoot it and record a position beyond the true one. Recording 'fringes clearly visible' where the rings have already begun to fade: the button refuses any position whose visibility is below half, so record the clarity where the rings are fully sharp, near the starting position. Recording the washout while the rings can still be seen, however faintly: the button refuses it, so do not press until the rings have completely left the screen window. And dragging the mirror carriage in the scene and moving the micrometer slider are one and the same thing: both turn the same mirror, and its reading is the micrometer reading under the scene."
+      }
     }
   },
   /* Experiment 48: OPTICAL FIBRES. Stage 1 measures the
