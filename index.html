@@ -19621,7 +19621,25 @@ Object.assign(LAB_DEFS,{
      beside the tubes. Five rows at different radii for one liquid
      unlock the graph of h against 1/r; its least squares slope is
      2 gamma / (rho g), from which gamma is extracted with the
-     stated liquid density. */
+     stated liquid density.
+     PERFECTION PASS ACCURACY AUDIT (exhaustive: the generatable
+     space is deterministic, 2 liquids x the 5 fixed stated radii,
+     and the extraction needs all 5 radii of one liquid, so exactly
+     one perfect session exists per liquid): with perfect readings
+     at the ruler's real granularity (least count 1 mm, each true
+     rise rounded to the nearest millimetre: water 49, 33, 25, 19,
+     13 mm and ethanol 19, 13, 10, 7, 5 mm) the extracted gamma
+     error is 1.01% for water and 0.19% for ethanol. Cross-checked
+     under two harsher reading models: estimating to the nearest
+     half millimetre (worst 0.69%, ethanol) and reading the bottom
+     of the meniscus exactly as drawn, a systematic 0.51 mm low on
+     every column (worst 0.46%, ethanol). The smallest rise in the
+     space (ethanol in the widest tube, 5.24 mm, where a millimetre
+     is a fifth of the column) is inside every model. No record
+     gate or generator constraint is needed: the worst perfect
+     learner error, 1.01% on water, sits well inside the 3.5%
+     calibration rule, and a valid session exists for every
+     generatable combination (both liquids). */
   7:{
     n:7,kind:"bench",
     formula:"h = \\frac{2\\gamma}{\\rho\\,g}\\cdot\\frac{1}{r}",
@@ -19904,31 +19922,89 @@ function paintDensityData(session){
    against 1/r and the extraction of gamma from its slope.
    ============================================================ */
 function capSceneSVG(b){
+  /* Perfection pass scene: the reading geometry is EXACTLY as built:
+     PPM = 3.4 px per mm, the ruler zero (datum) at Y0 = 252 on the
+     reservoir surface, ruler ticks at x = 34 running left, tube
+     centres at 86 + i*56, and every column height from capRiseMm.
+     What changed is the rendering only: shaded glass reservoir and
+     tubes with reflections, a clamp stand holding the tubes, a
+     mounted ruler plate, a bench surface, and liquid whose colour
+     follows the chosen liquid. One honesty fix inside the geometry:
+     the BOTTOM of each meniscus curve now sits exactly at the true
+     rise level (the curve's lowest point is Y0 - h*PPM), which is
+     the point the instructions tell the learner to read. The bore
+     width of each tube is drawn wider for wider stated radii; the
+     heights, the only read quantity, stay true. */
   const PPM=3.4,Y0=252;
+  const liqG=b.liq==="ethanol"?"capLiqE":"capLiqW";
   let ticks="";
   for(let mm=0;mm<=60;mm++){
     const y=Y0-mm*PPM,len=mm%10===0?13:(mm%5===0?9:5);
     ticks+=`<line class="${mm%10===0?"ins-tick-l":"ins-tick"}" x1="34" y1="${y.toFixed(1)}" x2="${(34-len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
     if(mm%10===0)ticks+=`<text class="ins-num-sm" x="17" y="${(y+3).toFixed(1)}" text-anchor="middle">${mm}</text>`;
   }
-  let tubes="";
+  let tubes="",collars="",chips="";
   LAB_CAP_RADII.forEach((r,i)=>{
-    const cx=86+i*56,h=capRiseMm(b.liq,r),top=Y0-h*PPM;
+    const cx=86+i*56,h=capRiseMm(b.liq,r),menY=Y0-h*PPM,edge=menY-2.2;
     const sel=i===b.tube;
-    tubes+=`<path class="ins-glass" d="M ${cx-8} 36 L ${cx-8} 288 M ${cx+8} 36 L ${cx+8} 288" ${sel?`style="stroke:var(--amber);stroke-width:3"`:""}/>
-    <rect class="ins-water" x="${cx-6}" y="${top.toFixed(1)}" width="12" height="${(288-top).toFixed(1)}"/>
-    <path class="ins-meniscus" d="M ${cx-6} ${top.toFixed(1)} Q ${cx} ${(top+3.5).toFixed(1)} ${cx+6} ${top.toFixed(1)}"/>
-    <text class="ins-num-sm" x="${cx}" y="322" text-anchor="middle">${r.toFixed(2)}</text>`;
+    const iw=2.2+r*2.6,ow=iw+2.4;
+    const wall=sel?`stroke="var(--amber)" stroke-width="2.4"`:`stroke="var(--muted)" stroke-width="1.6"`;
+    tubes+=`${sel?`<rect x="${(cx-ow-3.5).toFixed(1)}" y="27" width="${(2*ow+7).toFixed(1)}" height="264" rx="5" fill="var(--amber)" opacity=".08"/>`:""}
+    <rect x="${(cx-ow).toFixed(1)}" y="30" width="${(2*ow).toFixed(1)}" height="258" fill="url(#capGlassG)"/>
+    <rect x="${(cx-iw).toFixed(1)}" y="${edge.toFixed(1)}" width="${(2*iw).toFixed(1)}" height="${(288-edge).toFixed(1)}" fill="url(#${liqG})" opacity=".92"/>
+    <path class="ins-meniscus" d="M ${(cx-iw).toFixed(1)} ${edge.toFixed(1)} Q ${cx} ${(menY+2.2).toFixed(1)} ${(cx+iw).toFixed(1)} ${edge.toFixed(1)}"/>
+    <line x1="${(cx-ow).toFixed(1)}" y1="30" x2="${(cx-ow).toFixed(1)}" y2="288" ${wall}/>
+    <line x1="${(cx+ow).toFixed(1)}" y1="30" x2="${(cx+ow).toFixed(1)}" y2="288" ${wall}/>
+    <ellipse cx="${cx}" cy="30" rx="${ow.toFixed(1)}" ry="2.6" fill="none" ${wall}/>
+    <rect x="${(cx-ow+1.3).toFixed(1)}" y="42" width="1.8" height="196" rx=".9" fill="#ffffff" opacity=".20"/>`;
+    collars+=`<rect x="${(cx-ow-1.6).toFixed(1)}" y="36.4" width="${(2*ow+3.2).toFixed(1)}" height="9.2" rx="2" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".5"/>`;
+    chips+=`<rect x="${cx-17}" y="6" width="34" height="17" rx="8.5" fill="var(--surface)" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?2:1.2}"/>
+    <text class="ins-num-sm" x="${cx}" y="18.6" text-anchor="middle" ${sel?`style="fill:var(--amber);font-weight:700"`:""}>${r.toFixed(2)}</text>`;
   });
   return `<svg viewBox="0 0 360 330" role="img" aria-label="${T("أنابيب شعرية بأنصاف أقطار مختلفة تقف في سائل بجانبها مسطرة","Capillary tubes of different radii standing in a liquid, with a ruler beside them")}">
-   <rect class="ins-plate" x="36" y="40" width="4" height="216"/>
+   <defs>
+    <linearGradient id="capGlassG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".34"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".07"/><stop offset="1" stop-color="#ffffff" stop-opacity=".24"/>
+    </linearGradient>
+    <linearGradient id="capLiqW" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="rgb(150,195,225)"/><stop offset="1" stop-color="rgb(84,150,205)"/>
+    </linearGradient>
+    <linearGradient id="capLiqE" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="rgb(240,219,150)"/><stop offset="1" stop-color="rgb(216,175,84)"/>
+    </linearGradient>
+    <linearGradient id="capMetalG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="190" cy="308" rx="142" ry="4.5" fill="#000" opacity=".10"/>
+   <ellipse cx="38" cy="308" rx="24" ry="3.4" fill="#000" opacity=".08"/>
+   <rect class="pp-bench" x="8" y="306" width="344" height="8"/>
+   <rect class="pp-benchfront" x="8" y="314" width="344" height="10"/>
+   <rect x="343" y="14" width="5" height="292" fill="url(#capMetalG)" stroke="var(--ink)" stroke-width=".8"/>
+   <rect x="326" y="300" width="30" height="6" rx="2" fill="url(#capMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="36" y="258" width="5" height="48" fill="url(#capMetalG)"/>
+   <rect x="24" y="300" width="30" height="6" rx="2" fill="url(#capMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect class="ins-plate" x="4" y="36" width="37" height="222" rx="3"/>
+   <rect class="pp-shade" x="6" y="38" width="7" height="218" rx="3"/>
+   <rect class="pp-shade-d" x="33" y="38" width="6" height="218" rx="3"/>
    ${ticks}
    <text class="ins-lc" x="20" y="28" text-anchor="middle">mm</text>
-   <path class="ins-glass" d="M52 236 L52 292 Q52 304 64 304 L316 304 Q328 304 328 292 L328 236"/>
-   <rect class="ins-water" x="56" y="${Y0}" width="268" height="48"/>
+   <path d="M56 ${Y0} Q 190 ${(Y0+5).toFixed(1)} 324 ${Y0} L324 290 Q324 302 312 302 L68 302 Q56 302 56 290 Z" fill="url(#${liqG})" opacity=".55"/>
+   <path class="ins-glass" d="M52 234 L52 292 Q52 306 66 306 L314 306 Q328 306 328 292 L328 234"/>
+   <path d="M52 234 Q190 241 328 234" fill="none" stroke="var(--muted)" stroke-width="2"/>
+   <path d="M56 ${Y0} Q 190 ${(Y0+5).toFixed(1)} 324 ${Y0} L324 290 Q324 302 312 302 L68 302 Q56 302 56 290 Z" fill="url(#${liqG})" opacity=".30"/>
+   <path class="ins-meniscus" d="M56 ${Y0} Q 190 ${(Y0+5).toFixed(1)} 324 ${Y0}"/>
+   <circle cx="92" cy="${Y0+24}" r="2.1" fill="#ffffff" opacity=".5"/>
+   <circle cx="238" cy="${Y0+34}" r="1.6" fill="#ffffff" opacity=".45"/>
+   <circle cx="150" cy="${Y0+40}" r="1.3" fill="#ffffff" opacity=".4"/>
+   <rect class="pp-glass" x="62" y="244" width="8" height="50" rx="4"/>
+   <rect class="pp-glass" x="308" y="248" width="4" height="38" rx="2"/>
    <line class="ins-datum" x1="40" y1="${Y0}" x2="328" y2="${Y0}" opacity=".5"/>
    ${tubes}
-   <text class="ins-lc" x="190" y="322" text-anchor="middle"></text>
+   <rect x="52" y="38" width="291" height="6" rx="3" fill="url(#capMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="345.5" cy="41" r="5" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.1"/>
+   ${collars}
+   ${chips}
   </svg>`;
 }
 function buildCapBench(session){
