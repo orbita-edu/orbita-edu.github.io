@@ -28214,17 +28214,32 @@ LAB_BENCH_BUILDERS[50]=buildGalvBench;
    comparison kept at or under 3.5 percent):
    Exp 26: the supply amplitude is a stated 6.0 V, shown on
    channel 1 at a stated 2 V per division, exactly 3.0
-   divisions. The sense resistor is a stated 2 ohm and the
-   hidden inductance is drawn from 50, 60, 70, 80 and 90 mH.
-   At each of the five stated frequencies (100 to 500 Hz)
-   the perfect learner picks the finest channel 2 volts per
-   division setting that keeps the sense trace on screen
-   (amplitudes land between 3.2 and 3.9 divisions) and reads
-   both amplitudes to 0.2 division. Over all five generatable
-   inductances the audited worst error of the extracted
-   inductance from the slope of Z against f is 1.49 percent,
-   and the sense resistor's own contribution to the slope
-   (the model nonlinearity) is at most 0.04 percent.
+   divisions. The sense resistor is a stated 2 ohm. The
+   perfection pass re-audited the shipped inductance set
+   (50, 60, 70, 80 and 90 mH) at the real record path and
+   found per row impedance errors up to 4.52 percent (the
+   small sense voltage at the higher frequencies rounds
+   badly at 0.2 division on the only volts per division
+   setting that keeps it on screen), so the generator is
+   now constrained at build time by an acceptance gate in
+   the pattern of Experiments 23 and 24: candidate
+   inductances from 40 to 100 mH in 1 mH steps are replayed
+   through the bench's own perfect record path (finest
+   channel 2 setting that keeps the sense trace on screen
+   and at least 1.5 divisions, both amplitudes rounded to
+   0.2 division at record time, exactly as the record
+   handler now stores them), and only a candidate whose
+   worst per row impedance error and whose extracted
+   inductance error from the shipped free intercept least
+   squares slope both stay at or under 3.0 percent can be
+   dealt. 26 of the 61 candidates pass. Typed amplitudes
+   are rounded to the 0.2 division least count at record
+   time, so the number the learner reads, the number the
+   table derives from and the number the fit uses are one
+   and the same. The bench also carries a real trigger
+   level knob: a level outside the displayed wave's peak
+   leaves the trace rolling, and recording stays locked
+   until the level is brought back inside the wave.
    Exp 27: R is a stated 30 ohm, the sense resistor a stated
    10 ohm, C a stated 1.0 microfarad, and the hidden L is
    drawn from 20, 25, 30, 35 and 40 mH, so the accepted
@@ -28327,11 +28342,83 @@ function oscAmpGuard(ampDiv){
    stated 2 V/div. The inductor (hidden L) is in series with
    the stated sense resistor Rs = 2 ohm; channel 2 shows the
    sense resistor waveform, so I0 = Vs / Rs and the total
-   impedance the learner computes is Z = V0 / I0. */
-const LAB_AC={V0:6,Rs:2,vd1:2,freqs:[100,200,300,400,500],vd2s:[0.02,0.05,0.1,0.2,0.5],Lset:[0.05,0.06,0.07,0.08,0.09]};
+   impedance the learner computes is Z = V0 / I0. The hidden
+   inductance is dealt by the acceptance gate below, not
+   from a fixed set: the shipped fixed set failed the
+   standing 3.5 percent rule on single rows (worst 4.52
+   percent), because at the higher frequencies the sense
+   voltage is small against the 0.2 division least count on
+   the only channel 2 setting that keeps it on screen. */
+const LAB_AC={V0:6,Rs:2,vd1:2,freqs:[100,200,300,400,500],vd2s:[0.02,0.05,0.1,0.2,0.5],LmHMin:40,LmHMax:100};
+/* The record handler rounds every typed amplitude to the
+   oscilloscope's least count of 0.2 division at record
+   time; this is that single rounding, used by the record
+   path and by the acceptance gate alike, so the displayed,
+   stored and scored reading can never diverge. */
+function acRoundDiv(x){return Math.round(x*5)/5;}
 function acTrue(b,f){
   const X=2*Math.PI*f*b.L,Z=Math.sqrt(LAB_AC.Rs*LAB_AC.Rs+X*X),I0=LAB_AC.V0/Z;
   return {Z:Z,I0:I0,Vs:I0*LAB_AC.Rs};
+}
+/* One perfect record at frequency f for a candidate L,
+   replayed exactly as the bench records it: the finest
+   channel 2 setting whose true amplitude stays on screen
+   and at least 1.5 divisions, both amplitudes rounded to
+   0.2 division, then V0, I0 and Z derived from the rounded
+   readings alone. Null when no setting can hold the trace. */
+function acPerfectRow(L,f){
+  const tr=acTrue({L:L},f);
+  let vd=null;
+  for(let i=0;i<LAB_AC.vd2s.length;i++){const a=tr.Vs/LAB_AC.vd2s[i];if(a<=4.02&&a>=1.5){vd=LAB_AC.vd2s[i];break;}}
+  if(vd===null)return null;
+  const V0=acRoundDiv(LAB_AC.V0/LAB_AC.vd1)*LAB_AC.vd1,I0=acRoundDiv(tr.Vs/vd)*vd/LAB_AC.Rs;
+  return {f:f,V0:V0,I0:I0,Z:V0/I0,trueZ:tr.Z};
+}
+/* The generator acceptance gate: a candidate inductance is
+   dealable only when a perfect learner's worst single row
+   impedance error and the extracted inductance error from
+   the shipped free intercept least squares fit of Z
+   against f both stay at or under 3.0 percent, inside the
+   standing 3.5 percent rule with margin. */
+function acAcceptable(L){
+  const rows=[];
+  for(let i=0;i<LAB_AC.freqs.length;i++){
+    const r=acPerfectRow(L,LAB_AC.freqs[i]);
+    if(!r)return false;
+    if(Math.abs(r.Z-r.trueZ)/r.trueZ*100>3)return false;
+    rows.push(r);
+  }
+  const fit=labFit(rows,"f","Z");
+  if(!fit||!(fit.slope>0))return false;
+  const LmH=fit.slope/(2*Math.PI)*1000;
+  return Math.abs(LmH-L*1000)/(L*1000)*100<=3;
+}
+function acPickL(){
+  const ok=[];
+  for(let m=LAB_AC.LmHMin;m<=LAB_AC.LmHMax;m++){const L=m/1000;if(acAcceptable(L))ok.push(L);}
+  if(!ok.length)return 0.08;
+  return ok[ri(0,ok.length-1)];
+}
+/* The trigger state of the bench's oscilloscope: the trace
+   is triggered (steady) only while the trigger level, in
+   screen divisions, lies strictly inside the peak of the
+   wave it is set against. Outside the peak the trace rolls
+   and no amplitude on it can be read honestly. */
+function acTrigAmp(b){
+  const tr=acTrue(b,b.f);
+  return b.chan==="ch1"?LAB_AC.V0/LAB_AC.vd1:tr.Vs/b.vd2;
+}
+function acTrigOK(b){
+  return Math.abs(b.trig||0)<acTrigAmp(b)-1e-9;
+}
+/* Recording needs BOTH waves steady, not only the displayed
+   one: the row is built from the channel 1 reading and the
+   channel 2 reading together, so the level must lie inside
+   the channel 1 peak (always 3.0 divisions) and inside the
+   channel 2 peak at the chosen setting as well. */
+function acTrigOKBoth(b){
+  const t=Math.abs(b.trig||0);
+  return t<LAB_AC.V0/LAB_AC.vd1-1e-9&&t<acTrue(b,b.f).Vs/b.vd2-1e-9;
 }
 
 Object.assign(LAB_DEFS,{
@@ -28350,31 +28437,33 @@ Object.assign(LAB_DEFS,{
     n:26,kind:"bench",
     formula:"Z = \\frac{V_0}{I_0}",
     init(session){
-      session.bench={L:LAB_AC.Lset[ri(0,LAB_AC.Lset.length-1)],f:100,chan:"ch2",vd2:0.1};
+      session.bench={L:acPickL(),f:100,chan:"ch2",vd2:0.1,trig:0,trigPhase:0};
     },
     instructions:{
       ar:{
         works:"في دوائر التيار المتردد لا تقاوم الملفات التيار بمقاومة أومية عادية، بل بمفاعلة حثية XL تساوي 2π في f في L: كلما زاد التردد أو زاد الحث الذاتي صعُب على التيار أن يتغير، فكبرت المفاعلة. والمعاوقة Z هي المقاومة الكلية التي يراها المصدر، وهي هنا طول الوتر في مثلث المقاومة والمفاعلة: الجذر التربيعي لمجموع مربع مقاومة الاستشعار الصغيرة ومربع المفاعلة الحثية، ولأن مقاومة الاستشعار صغيرة جدًا بجانب المفاعلة في كل ترددات هذه المنصة، تنمو Z مع التردد نموًا خطيًا تقريبًا، ميله 2πL. فإذا قست Z عند عدة ترددات ورسمتها مقابل f، أعطاك ميل خط أفضل مطابقة الحث الذاتي L للملف، وهو ثابت يبقى مخفيًا عنك حتى لوحة الاستخراج. والتيار نفسه لا يُقاس مباشرة هنا: يُقاس الجهد عبر مقاومة استشعار صغيرة معلومة القيمة على القناة الثانية لراسم الإشارات، ويُحسب التيار من قانون أوم، وهذه هي طريقة القياس الحقيقية حين لا تريد قطع الدائرة لإدخال أميتر.",
-        moves:"مولد الدوال يغذي الدائرة بسعة جهد معلنة 6.0 فولت، وتردداته المعلنة خمسة: 100 و200 و300 و400 و500 هرتز تختارها من الشرائح. راسم الإشارات له قناتان تعرضهما بالتناوب من شريحتي القناة: القناة الأولى عبر المصدر بإعداد معلن ثابت 2 فولت لكل قسم، والقناة الثانية عبر مقاومة الاستشعار 2 أوم وإعدادها تختاره أنت من شرائح الفولت لكل قسم. الشاشة مقسومة إلى 10 أقسام أفقية في 8 رأسية، وعلى الخطين المركزيين تدريجات صغرى كل 0.2 قسم: هذا هو أصغر تدريج للأداة، فاقرأ سعة الموجة بعدد الأقسام من خط المنتصف إلى القمة مقدّرًا لأقرب 0.2 قسم، واضرب في إعداد الفولت لكل قسم الخاص بالقناة لتحصل على السعة بالفولت. اختر للقناة الثانية أنعم إعداد يبقي الموجة كاملة داخل الشاشة: إذا خرجت الموجة عن الشاشة أو صغُرت عن قسم ونصف لن تقبل المنصة التسجيل، لأن قراءة كهذه لا تكون صادقة. قاعدة الزمن معلنة بجانب الشاشة وتتغير مع التردد بحيث ترى دورتين كاملتين دائمًا.",
+        moves:"مولد الدوال يغذي الدائرة بسعة جهد معلنة 6.0 فولت، وتردداته المعلنة خمسة: 100 و200 و300 و400 و500 هرتز تختارها من الشرائح. راسم الإشارات له قناتان تعرضهما بالتناوب من شريحتي القناة: القناة الأولى عبر المصدر بإعداد معلن ثابت 2 فولت لكل قسم، والقناة الثانية عبر مقاومة الاستشعار 2 أوم وإعدادها تختاره أنت من شرائح الفولت لكل قسم. الشاشة مقسومة إلى 10 أقسام أفقية في 8 رأسية، وعلى الخطين المركزيين تدريجات صغرى كل 0.2 قسم: هذا هو أصغر تدريج للأداة، فاقرأ سعة الموجة بعدد الأقسام من خط المنتصف إلى القمة مقدّرًا لأقرب 0.2 قسم، واضرب في إعداد الفولت لكل قسم الخاص بالقناة لتحصل على السعة بالفولت. اختر للقناة الثانية أنعم إعداد يبقي الموجة كاملة داخل الشاشة: إذا خرجت الموجة عن الشاشة أو صغُرت عن قسم ونصف لن تقبل المنصة التسجيل، لأن قراءة كهذه لا تكون صادقة. قاعدة الزمن معلنة بجانب الشاشة وتتغير مع التردد بحيث ترى دورتين كاملتين دائمًا. قراءتاك المكتوبتان بالأقسام تُقرّبان عند التسجيل إلى أقرب 0.2 قسم، وهو أصغر تدريج الأداة، فالرقم المخزّن والذي تُحسب منه المعاوقة هو الرقم الذي قرأته بعينه. وأسفل الشاشة مقبض مستوى زناد حقيقي: اسحبه رأسيًا أو حرّكه بزرّي الناقص والزائد بخطوات 0.2 قسم، فيتحرك خط الزناد المتقطع على الشاشة معه. ما دام مستوى الزناد داخل قمة الموجة يبقى الأثر ثابتًا ومقروءًا، فإذا أخرجت المستوى عن القمة تدحرج الأثر على الشاشة وامتنع التسجيل حتى تعيد المستوى داخل الموجتين، لأن سعة أثر متدحرج لا تُقرأ بصدق.",
         steps:[
           "لاحظ المعطيات المعلنة أعلى المنصة: سعة المصدر 6.0 فولت، ومقاومة الاستشعار 2 أوم، وأن الحث الذاتي للملف مخفي حتى الاستخراج.",
           "اختر التردد الأول 100 هرتز من شرائح التردد.",
           "افتح القناة الأولى واقرأ سعة موجة المصدر بالأقسام من خط المنتصف إلى القمة، لأقرب 0.2 قسم، واكتبها في خانة سعة القناة الأولى.",
           "افتح القناة الثانية، واختر من شرائح الفولت لكل قسم أنعم إعداد يبقي الموجة كاملة داخل الشاشة وكبيرة، ثم اقرأ سعتها بالأقسام واكتبها في خانة سعة القناة الثانية.",
-          "اضغط تسجيل الصف: تحسب المنصة من قراءتيك سعة الجهد V0 وسعة التيار I0 من مقاومة الاستشعار والمعاوقة Z، ويظهر الصف في الجدول.",
+          "دقق مقبض مستوى الزناد أسفل الشاشة: خط الزناد المتقطع يجب أن يقع داخل قمة الموجة المعروضة حتى يثبت الأثر. جرّب إخراج المستوى عن القمة لترى الأثر يتدحرج، ثم أعده إلى الداخل، فلا تسجيل يقبل والأثر متدحرج.",
+          "اضغط تسجيل الصف: تُقرّب المنصة قراءتيك إلى أقرب 0.2 قسم ثم تحسب منهما سعة الجهد V0 وسعة التيار I0 من مقاومة الاستشعار والمعاوقة Z، ويظهر الصف في الجدول.",
           "كرر القياس عند الترددات الخمسة كلها، ترددًا بعد تردد، مع ضبط إعداد القناة الثانية عند كل تردد.",
           "انزل إلى قسم الرسم والاستخراج: يرسم لك Z مقابل f مع خط أفضل مطابقة بالمربعات الصغرى ومعادلته.",
           "اقرأ الميل: منه تستخرج المنصة حثك الذاتي L من العلاقة الميل يساوي 2πL، وقارنه بالقيمة المقبولة ونسبة خطئك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"In alternating current circuits an inductor does not oppose the current with an ordinary ohmic resistance but with an inductive reactance XL equal to 2 pi times f times L: the higher the frequency or the larger the inductance, the harder it is for the current to change, and the larger the reactance. The impedance Z is the total opposition the source sees, and here it is the hypotenuse of the resistance and reactance triangle: the square root of the sum of the square of the small sense resistance and the square of the inductive reactance. Because the sense resistance is very small beside the reactance at every frequency of this bench, Z grows with frequency almost linearly, with a slope of 2 pi L. If you measure Z at several frequencies and plot it against f, the slope of the best fit line gives you the inductance L of the coil, a constant that stays hidden from you until the extraction panel. The current itself is not measured directly here: the voltage across a small sense resistor of known value is measured on channel 2 of the oscilloscope, and the current is worked out from Ohm's law, which is the real measuring method when you do not want to break the circuit to insert an ammeter.",
-        moves:"The function generator feeds the circuit with a stated voltage amplitude of 6.0 V, and its stated frequency settings are five: 100, 200, 300, 400 and 500 Hz, chosen from the chips. The oscilloscope has two channels that you view in turn from the channel chips: channel 1 across the supply at a fixed stated setting of 2 volts per division, and channel 2 across the 2 ohm sense resistor, with a setting you choose yourself from the volts per division chips. The screen is divided into 10 horizontal divisions by 8 vertical ones, and along the two centre lines there are minor ticks every 0.2 division: that is the least count of the instrument. Read the amplitude of the wave in divisions from the centre line to the peak, estimating to the nearest 0.2 division, and multiply by the volts per division setting of that channel to get the amplitude in volts. For channel 2 choose the finest setting that keeps the whole wave inside the screen: if the wave runs off the screen or shrinks below one and a half divisions the bench will not record the row, because such a reading cannot be honest. The timebase is stated beside the screen and changes with the frequency so that you always see two full periods.",
+        moves:"The function generator feeds the circuit with a stated voltage amplitude of 6.0 V, and its stated frequency settings are five: 100, 200, 300, 400 and 500 Hz, chosen from the chips. The oscilloscope has two channels that you view in turn from the channel chips: channel 1 across the supply at a fixed stated setting of 2 volts per division, and channel 2 across the 2 ohm sense resistor, with a setting you choose yourself from the volts per division chips. The screen is divided into 10 horizontal divisions by 8 vertical ones, and along the two centre lines there are minor ticks every 0.2 division: that is the least count of the instrument. Read the amplitude of the wave in divisions from the centre line to the peak, estimating to the nearest 0.2 division, and multiply by the volts per division setting of that channel to get the amplitude in volts. For channel 2 choose the finest setting that keeps the whole wave inside the screen: if the wave runs off the screen or shrinks below one and a half divisions the bench will not record the row, because such a reading cannot be honest. The timebase is stated beside the screen and changes with the frequency so that you always see two full periods. Your two typed amplitudes in divisions are rounded at record time to the nearest 0.2 division, the least count of the instrument, so the number that is stored and worked from is the very number you read. Below the screen there is a real trigger level knob: drag it vertically or move it with the minus and plus buttons in steps of 0.2 division, and the dashed trigger line on the screen moves with it. While the trigger level lies inside the peak of the wave the trace stays steady and readable; take the level outside the peak and the trace rolls across the screen and recording stays locked until you bring the level back inside both waves, because the amplitude of a rolling trace cannot be read honestly.",
         steps:[
           "Note the stated data above the bench: the supply amplitude of 6.0 V, the sense resistor of 2 ohms, and that the inductance of the coil is hidden until the extraction.",
           "Choose the first frequency, 100 Hz, from the frequency chips.",
           "Open channel 1 and read the amplitude of the supply wave in divisions, from the centre line to the peak, to the nearest 0.2 division, and type it into the channel 1 amplitude box.",
           "Open channel 2, choose from the volts per division chips the finest setting that keeps the wave complete inside the screen and large, then read its amplitude in divisions and type it into the channel 2 amplitude box.",
-          "Press Record row: the bench works out from your two readings the voltage amplitude V0, the current amplitude I0 from the sense resistor, and the impedance Z, and the row appears in the table.",
+          "Check the trigger level knob below the screen: the dashed trigger line must fall inside the peak of the displayed wave for the trace to hold steady. Try taking the level outside the peak to watch the trace roll, then bring it back inside, because no recording is accepted while the trace is rolling.",
+          "Press Record row: the bench rounds your two readings to the nearest 0.2 division and then works out from them the voltage amplitude V0, the current amplitude I0 from the sense resistor, and the impedance Z, and the row appears in the table.",
           "Repeat the measurement at all five frequencies, one frequency at a time, adjusting the channel 2 setting at each frequency.",
           "Go down to the graph and extraction section: it plots Z against f with a least squares best fit line and its equation.",
           "Read the slope: from it the bench extracts your inductance L from the relation slope equals 2 pi L. Compare it with the accepted value and your percentage error, then press the finish button to save your result."
@@ -28394,25 +28483,126 @@ Object.assign(LAB_DEFS,{
    ============================================================ */
 function acSceneSVG(session){
   const b=session.bench;
-  return `<svg viewBox="0 0 360 178" role="img" aria-label="${T("مولد دوال يغذي ملفًا ومقاومة استشعار على التوالي، وراسم إشارات بقناتين","A function generator feeding an inductor and a sense resistor in series, with a two channel oscilloscope")}">
-   <rect x="52" y="34" width="256" height="104" fill="none" stroke="var(--ink)" stroke-width="2"/>
-   <circle class="ins-face" cx="52" cy="86" r="17"/>
-   <path d="M 40 86 q 6 -12 12 0 q 6 12 12 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
-   <text class="ins-num-sm" x="52" y="126" text-anchor="middle">~ ${b.f} Hz</text>
-   <path d="M 130 34 a 10 12 0 0 1 20 0 a 10 12 0 0 1 20 0 a 10 12 0 0 1 20 0" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
-   <text class="ins-num-sm" x="160" y="18" text-anchor="middle">L = ?</text>
-   ${elecZig(238,292,34)}
-   <text class="ins-num-sm" x="265" y="18" text-anchor="middle">Rs = ${LAB_AC.Rs} Ω</text>
-   <text class="ins-num-sm" x="120" y="162" text-anchor="middle">CH1</text>
-   <line x1="120" y1="138" x2="120" y2="150" stroke="var(--ink)" stroke-width="1.6"/>
-   <line x1="52" y1="150" x2="265" y2="150" stroke="var(--ink)" stroke-width="1.6"/>
-   <text class="ins-num-sm" x="265" y="162" text-anchor="middle">CH2</text>
-   <line x1="265" y1="138" x2="265" y2="150" stroke="var(--ink)" stroke-width="1.6"/>
+  return `<svg viewBox="0 0 360 244" role="img" aria-label="${T("مولد دوال بشاشة ومقابض يغذي ملفًا على قلب حديدي ومقاومة استشعار أسطوانية على التوالي، ومجسا راسم إشارات عبر المصدر وعبر مقاومة الاستشعار","A function generator with a screen and knobs feeding an inductor on an iron core and a cylindrical sense resistor in series, with oscilloscope probes across the supply and across the sense resistor")}">
+   <defs>
+    <linearGradient id="acGenG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c7ccd1"/><stop offset=".5" stop-color="#9aa2a8"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+    <linearGradient id="acCoreG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8b939b"/><stop offset="1" stop-color="#565d64"/>
+    </linearGradient>
+    <linearGradient id="acResG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8d9b0"/><stop offset=".55" stop-color="#cbb27a"/><stop offset="1" stop-color="#a8894e"/>
+    </linearGradient>
+    <linearGradient id="acKnobG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="182" cy="228" rx="160" ry="4" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="6" y="222" width="348" height="7"/>
+   <rect class="pp-benchfront" x="6" y="229" width="348" height="7"/>
+   <line x1="126" y1="86" x2="150" y2="86" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="150" y1="86" x2="150" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="150" y1="44" x2="168" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="234" y1="44" x2="258" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="306" y1="44" x2="334" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="334" y1="44" x2="334" y2="196" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="334" y1="196" x2="126" y2="196" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="126" y1="170" x2="126" y2="196" stroke="var(--ink)" stroke-width="2.4"/>
+   <circle cx="150" cy="44" r="3.4" class="ins-hub"/>
+   <circle cx="334" cy="196" r="3.4" class="ins-hub"/>
+   <rect x="170" y="37" width="62" height="14" rx="3" fill="url(#acCoreG)" stroke="var(--ink)" stroke-width="1"/>
+   <path d="M 172 44 a 7.5 14 0 0 1 15 0 a 7.5 14 0 0 1 15 0 a 7.5 14 0 0 1 15 0 a 7.5 14 0 0 1 15 0" fill="none" stroke="var(--ink)" stroke-width="2.6"/>
+   <circle cx="168" cy="44" r="4" fill="url(#acKnobG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="234" cy="44" r="4" fill="url(#acKnobG)" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="201" y="24" text-anchor="middle">L = ?</text>
+   <rect x="258" y="35" width="48" height="18" rx="9" fill="url(#acResG)" stroke="var(--ink)" stroke-width="1.4"/>
+   <line x1="270" y1="35" x2="270" y2="53" stroke="#c0392b" stroke-width="3.4"/>
+   <line x1="279" y1="35" x2="279" y2="53" stroke="#26221c" stroke-width="3.4"/>
+   <line x1="294" y1="35" x2="294" y2="53" stroke="#c9a227" stroke-width="3.4"/>
+   <text class="ins-num-sm" x="282" y="24" text-anchor="middle">Rs = ${LAB_AC.Rs} Ω</text>
+   <rect x="14" y="58" width="112" height="150" rx="10" fill="url(#acGenG)" stroke="var(--ink)" stroke-width="1.6"/>
+   <rect x="14" y="58" width="112" height="150" rx="10" fill="#fff" opacity=".07"/>
+   <rect x="24" y="68" width="92" height="46" rx="4" fill="#0b1a21" stroke="var(--ink)" stroke-width="1"/>
+   <path d="M 28 91 q 6 -14 12 0 q 6 14 12 0 q 6 -14 12 0 q 6 14 12 0" fill="none" stroke="#57e389" stroke-width="1.8"/>
+   <text x="110" y="82" text-anchor="end" style="font-size:9.5px;font-weight:700" fill="#57e389">${b.f} Hz</text>
+   <text x="110" y="106" text-anchor="end" style="font-size:9.5px;font-weight:700" fill="#57e389">6.0 V</text>
+   <circle cx="40" cy="140" r="13" fill="url(#acKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <line x1="40" y1="140" x2="47" y2="131" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/>
+   <circle cx="40" cy="140" r="2.4" class="ins-hub"/>
+   <circle cx="88" cy="140" r="13" fill="url(#acKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <line x1="88" y1="140" x2="81" y2="131" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/>
+   <circle cx="88" cy="140" r="2.4" class="ins-hub"/>
+   <text class="ins-num-sm" x="40" y="164" text-anchor="middle">FREQ</text>
+   <text class="ins-num-sm" x="88" y="164" text-anchor="middle">AMPL</text>
+   <circle cx="126" cy="86" r="7" fill="url(#acKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <circle cx="126" cy="86" r="2.6" fill="#c0392b"/>
+   <circle cx="126" cy="170" r="7" fill="url(#acKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <circle cx="126" cy="170" r="2.6" class="ins-hub"/>
+   <text class="ins-num-sm" x="112" y="80" text-anchor="end">OUT +</text>
+   <text class="ins-num-sm" x="112" y="164" text-anchor="end">OUT −</text>
+   <circle cx="30" cy="188" r="3.2" fill="var(--amber)" stroke="var(--ink)" stroke-width=".8"/>
+   <text class="ins-num-sm" x="38" y="191.5">POWER</text>
+   <text class="ins-num-sm" x="116" y="200" text-anchor="end">GENERATOR</text>
+   <path d="M 262 53 q -2 26 -14 34 q -10 7 -8 22" fill="none" stroke="var(--teal)" stroke-width="2.6"/>
+   <path d="M 302 53 q 2 22 12 30 q 9 7 8 24" fill="none" stroke="var(--teal)" stroke-width="2.6"/>
+   <path d="M 240 109 q -1 40 -16 62 q -8 12 -6 30" fill="none" stroke="var(--teal)" stroke-width="2.6" opacity=".85"/>
+   <path d="M 322 107 q 1 34 -8 56 q -6 14 -4 34" fill="none" stroke="var(--teal)" stroke-width="2.6" opacity=".85"/>
+   <circle cx="262" cy="50" r="3.6" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="302" cy="50" r="3.6" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="282" y="126" text-anchor="middle" style="fill:var(--teal-d);font-weight:700">CH2</text>
+   <path d="M 133 86 q 16 22 13 52 q -2 24 -10 40" fill="none" stroke="var(--amber)" stroke-width="2.6"/>
+   <path d="M 133 170 q 12 6 13 22 q 1 14 -6 24" fill="none" stroke="var(--amber)" stroke-width="2.6" opacity=".85"/>
+   <circle cx="130" cy="86" r="3.6" fill="var(--amber)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="130" cy="170" r="3.6" fill="var(--amber)" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="176" y="152" text-anchor="middle" style="fill:var(--amber);font-weight:700">CH1</text>
+  </svg>`;
+}
+/* The Exp 26 oscilloscope rendering: the same 10 by 8
+   graticule, minor ticks and least count as the kit
+   oscilloscope (its reading geometry is untouched), drawn
+   locally so the trace can carry the trigger state of THIS
+   bench: the dashed trigger level line at the knob's level,
+   a steady trace at phase zero while the level lies inside
+   the wave's peak, and a rolling trace at the bench's roll
+   phase while it lies outside. Experiment 27 keeps using
+   the shared kit instrument exactly as shipped. */
+function acScopeSVG(ampDiv,trigDiv,phaseDiv,triggered){
+  const X0=40,Y0=26,DW=32,W=10*DW,H=8*DW,CY=Y0+H/2,CX=X0+W/2,perDiv=5;
+  let grid="";
+  for(let i=0;i<=10;i++){const x=X0+i*DW;grid+=`<line x1="${x}" y1="${Y0}" x2="${x}" y2="${Y0+H}" stroke="rgba(125,211,252,${i===5?0.38:0.15})" stroke-width="1"/>`;}
+  for(let j=0;j<=8;j++){const y=Y0+j*DW;grid+=`<line x1="${X0}" y1="${y}" x2="${X0+W}" y2="${y}" stroke="rgba(125,211,252,${j===4?0.38:0.15})" stroke-width="1"/>`;}
+  let ticks="";
+  for(let k=0;k<=50;k++){const x=X0+k*DW/5;ticks+=`<line x1="${x.toFixed(1)}" y1="${CY-4}" x2="${x.toFixed(1)}" y2="${CY+4}" stroke="rgba(125,211,252,.4)" stroke-width="1"/>`;}
+  for(let k=0;k<=40;k++){const y=Y0+k*DW/5;ticks+=`<line x1="${CX-4}" y1="${y.toFixed(1)}" x2="${CX+4}" y2="${y.toFixed(1)}" stroke="rgba(125,211,252,.4)" stroke-width="1"/>`;}
+  let dAttr="";
+  for(let x=0;x<=W;x+=4){
+    const y=CY-ampDiv*DW*Math.sin(2*Math.PI*((x/DW)-phaseDiv)/perDiv);
+    dAttr+=(x===0?"M":"L")+(X0+x).toFixed(1)+" "+y.toFixed(1)+" ";
+  }
+  const ty=CY-trigDiv*DW;
+  return `<svg viewBox="0 0 400 336" role="img" aria-label="${T("راسم إشارات: شاشة بمقياس عشرة أقسام في ثمانية وموجة جيبية وخط مستوى زناد","Oscilloscope: a screen with a ten by eight graticule, a sine wave and a trigger level line")}">
+    <rect x="4" y="4" width="392" height="298" rx="14" class="osc-body"/>
+    <rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="#0b1a21"/>
+    ${grid}
+    ${ticks}
+    <defs><clipPath id="acOscClip"><rect x="${X0}" y="${Y0}" width="${W}" height="${H}"/></clipPath></defs>
+    <g clip-path="url(#acOscClip)">
+      <line x1="${X0}" y1="${ty.toFixed(1)}" x2="${X0+W}" y2="${ty.toFixed(1)}" stroke="#f5c542" stroke-width="1.6" stroke-dasharray="7 5" opacity=".9"/>
+      <path d="${dAttr}" fill="none" stroke="#57e389" stroke-width="6" opacity="0.16" stroke-linejoin="round"/>
+      <path d="${dAttr}" fill="none" stroke="#57e389" stroke-width="2.4" stroke-linejoin="round"/>
+    </g>
+    <path d="M ${X0+W+3} ${ty.toFixed(1)} l 9 -5 l 0 10 z" fill="#f5c542"/>
+    <rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.4"/>
+    <text x="${X0+8}" y="${Y0+16}" style="font-size:10.5px;font-weight:700" fill="${triggered?"#57e389":"#f5c542"}">${triggered?"TRIG'D":"NO TRIG · ROLLING"}</text>
+    <text class="ins-lc" x="200" y="326" text-anchor="middle">LC = 0.2 div</text>
   </svg>`;
 }
 function buildAcBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.trig===undefined)b.trig=0;
+  if(b.trigPhase===undefined)b.trigPhase=0;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -28428,6 +28618,17 @@ function buildAcBench(session){
    <div id="acVdRow"></div>
    <p class="small" id="acSettings" dir="ltr" style="margin:0 0 6px"></p>
    <div class="lab-scene" id="acScope" dir="ltr"></div>
+   <div style="display:flex;gap:12px;align-items:center;margin-top:10px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px">
+     <div id="acKnob" dir="ltr" style="flex:0 0 auto"></div>
+     <div class="grow" style="min-width:0">
+       <p style="margin:0 0 2px"><b>${T("مقبض مستوى الزناد","Trigger level knob")}</b> · <span id="acTrigVal" dir="ltr" style="font-variant-numeric:tabular-nums"></span></p>
+       <p class="small" id="acTrigState" style="margin:0 0 8px"></p>
+       <div style="display:flex;gap:8px">
+         <button class="btn sm" id="acTrigMinus" style="min-width:52px" aria-label="${T("إنقاص مستوى الزناد","Decrease the trigger level")}">−</button>
+         <button class="btn sm" id="acTrigPlus" style="min-width:52px" aria-label="${T("زيادة مستوى الزناد","Increase the trigger level")}">+</button>
+       </div>
+     </div>
+   </div>
    <div class="lab-fields">
      <div class="lab-field"><label class="fldlbl" for="acInD1">${T("سعة القناة الأولى من الشاشة (قسم)","Channel 1 amplitude from the screen (div)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="acInD1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">div</span></div></div>
      <div class="lab-field"><label class="fldlbl" for="acInD2">${T("سعة القناة الثانية من الشاشة (قسم)","Channel 2 amplitude from the screen (div)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="acInD2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">div</span></div></div>
@@ -28449,6 +28650,55 @@ function buildAcBench(session){
     w.innerHTML=[["ch1",T("القناة 1: جهد المصدر","Channel 1: supply voltage")],["ch2",T("القناة 2: جهد مقاومة الاستشعار","Channel 2: sense resistor voltage")]].map(c=>`<button type="button" class="lab-chip${b.chan===c[0]?" on":""}" data-ch="${c[0]}">${c[1]}</button>`).join("");
     w.querySelectorAll("button[data-ch]").forEach(x=>{x.onclick=()=>{b.chan=x.dataset.ch;paintAll();};});
   };
+  const scopeNow=()=>{
+    const tr=acTrue(b,b.f);
+    const amp=b.chan==="ch1"?LAB_AC.V0/LAB_AC.vd1:tr.Vs/b.vd2;
+    const ok=acTrigOK(b);
+    return acScopeSVG(amp,b.trig,ok?0:(b.trigPhase||0),ok);
+  };
+  const paintTrig=()=>{
+    const kw=q("#acKnob"),val=q("#acTrigVal"),st=q("#acTrigState");
+    if(!kw||!val||!st)return;
+    const ang=(b.trig/4*135).toFixed(1),ok=acTrigOK(b);
+    kw.innerHTML=`<svg id="acKnobSvg" viewBox="0 0 76 76" width="76" height="76" role="slider" aria-label="${T("مقبض مستوى الزناد: اسحبه رأسيًا","Trigger level knob: drag it vertically")}" aria-valuemin="-4" aria-valuemax="4" aria-valuenow="${b.trig.toFixed(1)}" style="touch-action:none;cursor:grab;display:block">
+      <circle cx="38" cy="38" r="31" class="ins-metal"/>
+      <circle cx="38" cy="38" r="24" fill="var(--surface)" stroke="var(--muted)" stroke-width="1"/>
+      <g id="acKnobPtr" transform="rotate(${ang} 38 38)"><line x1="38" y1="37" x2="38" y2="19" stroke="var(--amber)" stroke-width="4" stroke-linecap="round"/></g>
+      <circle cx="38" cy="38" r="4.5" class="ins-hub"/>
+    </svg>`;
+    val.textContent=(b.trig>0?"+":"")+b.trig.toFixed(1)+" div";
+    st.textContent=ok
+      ?T("مستوى الزناد داخل قمة الموجة المعروضة: الأثر ثابت، والتسجيل مفتوح ما دام المستوى داخل الموجتين معًا.","The trigger level is inside the peak of the displayed wave: the trace is steady, and recording is open while the level stays inside both waves.")
+      :T("مستوى الزناد خارج قمة الموجة المعروضة: الأثر يتدحرج على الشاشة، والتسجيل مغلق حتى تعيد المستوى داخل الموجة.","The trigger level is outside the peak of the displayed wave: the trace is rolling across the screen, and recording is locked until you bring the level back inside the wave.");
+    const svg=kw.querySelector("#acKnobSvg");
+    if(svg){
+      let drag=null;
+      svg.addEventListener("pointerdown",e=>{
+        e.preventDefault();
+        try{svg.setPointerCapture(e.pointerId);}catch(_){}
+        drag={y:e.clientY,t:b.trig};
+      });
+      svg.addEventListener("pointermove",e=>{
+        if(!drag)return;
+        const nt=acRoundDiv(Math.max(-4,Math.min(4,drag.t+(drag.y-e.clientY)*0.025)));
+        if(nt!==b.trig){
+          b.trig=nt;
+          if(acTrigOK(b))b.trigPhase=0;
+          const ptr=kw.querySelector("#acKnobPtr");
+          if(ptr)ptr.setAttribute("transform","rotate("+(b.trig/4*135).toFixed(1)+" 38 38)");
+          svg.setAttribute("aria-valuenow",b.trig.toFixed(1));
+          val.textContent=(b.trig>0?"+":"")+b.trig.toFixed(1)+" div";
+          st.textContent=acTrigOK(b)
+            ?T("مستوى الزناد داخل قمة الموجة المعروضة: الأثر ثابت، والتسجيل مفتوح ما دام المستوى داخل الموجتين معًا.","The trigger level is inside the peak of the displayed wave: the trace is steady, and recording is open while the level stays inside both waves.")
+            :T("مستوى الزناد خارج قمة الموجة المعروضة: الأثر يتدحرج على الشاشة، والتسجيل مغلق حتى تعيد المستوى داخل الموجة.","The trigger level is outside the peak of the displayed wave: the trace is rolling across the screen, and recording is locked until you bring the level back inside the wave.");
+          const so=q("#acScope");if(so)so.innerHTML=scopeNow();
+        }
+      });
+      const endDrag=()=>{if(drag){drag=null;paintScope();}};
+      svg.addEventListener("pointerup",endDrag);
+      svg.addEventListener("pointercancel",endDrag);
+    }
+  };
   const paintScope=()=>{
     const sc=q("#acScene"),so=q("#acScope"),vd=q("#acVdRow"),st=q("#acSettings");
     if(!sc||!so||!vd||!st)return;
@@ -28457,27 +28707,37 @@ function buildAcBench(session){
     if(b.chan==="ch1"){
       vd.innerHTML="";
       st.textContent="CH1 · "+LAB_AC.vd1+" V/div · "+oscTbText(b.f);
-      so.innerHTML=LAB_INSTRUMENTS.oscilloscope(LAB_AC.V0/LAB_AC.vd1,5);
     }else{
       vd.innerHTML=`<p class="small" style="margin:0 0 4px">${T("إعداد الفولت لكل قسم للقناة الثانية:","Channel 2 volts per division setting:")}</p><div class="lab-matrow" id="acVds">${LAB_AC.vd2s.map(v=>`<button type="button" class="lab-chip${b.vd2===v?" on":""}" data-vd="${v}"><span dir="ltr">${v}</span> V/div</button>`).join("")}</div>`;
       vd.querySelectorAll("button[data-vd]").forEach(x=>{x.onclick=()=>{b.vd2=+x.dataset.vd;paintScope();};});
       st.textContent="CH2 · "+b.vd2+" V/div · "+oscTbText(b.f);
-      so.innerHTML=LAB_INSTRUMENTS.oscilloscope(tr.Vs/b.vd2,5);
     }
+    so.innerHTML=scopeNow();
+    paintTrig();
   };
   const paintAll=()=>{paintFreqs();paintChans();paintScope();paintAcData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const tMinus=q("#acTrigMinus"),tPlus=q("#acTrigPlus");
+  if(tMinus)tMinus.onclick=()=>{b.trig=acRoundDiv(Math.max(-4,b.trig-0.2));if(acTrigOK(b))b.trigPhase=0;paintScope();};
+  if(tPlus)tPlus.onclick=()=>{b.trig=acRoundDiv(Math.min(4,b.trig+0.2));if(acTrigOK(b))b.trigPhase=0;paintScope();};
   q("#acRecord").onclick=()=>{
-    const d1=parseReading(q("#acInD1").value),d2=parseReading(q("#acInD2").value);
-    if(isNaN(d1)||!(d1>0)){hint.textContent=T("اقرأ سعة موجة القناة الأولى من الشاشة واكتبها بالأقسام أولًا.","Read the channel 1 wave amplitude from the screen and type it in divisions first.");return;}
-    if(d1>4){hint.textContent=T("سعة القناة الأولى لا يمكن أن تتجاوز 4 أقسام، نصف ارتفاع الشاشة: راجع قراءتك من خط المنتصف إلى القمة.","The channel 1 amplitude cannot exceed 4 divisions, half the height of the screen: check your reading from the centre line to the peak.");return;}
-    if(isNaN(d2)||!(d2>0)){hint.textContent=T("اقرأ سعة موجة القناة الثانية من الشاشة واكتبها بالأقسام.","Read the channel 2 wave amplitude from the screen and type it in divisions.");return;}
-    if(d2>4){hint.textContent=T("سعة القناة الثانية لا يمكن أن تتجاوز 4 أقسام، نصف ارتفاع الشاشة: راجع قراءتك من خط المنتصف إلى القمة.","The channel 2 amplitude cannot exceed 4 divisions, half the height of the screen: check your reading from the centre line to the peak.");return;}
+    const d1in=parseReading(q("#acInD1").value),d2in=parseReading(q("#acInD2").value);
+    if(isNaN(d1in)||!(d1in>0)){hint.textContent=T("اقرأ سعة موجة القناة الأولى من الشاشة واكتبها بالأقسام أولًا.","Read the channel 1 wave amplitude from the screen and type it in divisions first.");return;}
+    if(d1in>4){hint.textContent=T("سعة القناة الأولى لا يمكن أن تتجاوز 4 أقسام، نصف ارتفاع الشاشة: راجع قراءتك من خط المنتصف إلى القمة.","The channel 1 amplitude cannot exceed 4 divisions, half the height of the screen: check your reading from the centre line to the peak.");return;}
+    if(isNaN(d2in)||!(d2in>0)){hint.textContent=T("اقرأ سعة موجة القناة الثانية من الشاشة واكتبها بالأقسام.","Read the channel 2 wave amplitude from the screen and type it in divisions.");return;}
+    if(d2in>4){hint.textContent=T("سعة القناة الثانية لا يمكن أن تتجاوز 4 أقسام، نصف ارتفاع الشاشة: راجع قراءتك من خط المنتصف إلى القمة.","The channel 2 amplitude cannot exceed 4 divisions, half the height of the screen: check your reading from the centre line to the peak.");return;}
+    /* Displayed equals used: the typed amplitudes are rounded
+       to the instrument's least count of 0.2 division HERE, at
+       record time, and every stored and scored quantity below
+       is derived from the rounded readings alone. */
+    const d1=acRoundDiv(d1in),d2=acRoundDiv(d2in);
+    if(!(d1>0)||!(d2>0)){hint.textContent=T("إحدى قراءتيك أصغر من نصف أصغر تدريج للأداة (0.2 قسم) فتقرّب إلى الصفر: أعد قراءة السعة من خط المنتصف إلى القمة.","One of your readings is smaller than half the instrument's least count (0.2 division) and rounds to zero: read the amplitude again from the centre line to the peak.");return;}
+    if(!acTrigOKBoth(b)){hint.textContent=T("الأثر متدحرج لأن مستوى الزناد خارج قمة إحدى الموجتين: أعد مستوى الزناد بالمقبض إلى داخل قمة الموجة الأصغر حتى يثبت الأثر، فلا قراءة صادقة على أثر متدحرج.","The trace is rolling because the trigger level is outside the peak of one of the two waves: bring the trigger level back with the knob to inside the smaller wave's peak until the trace holds steady, because no reading on a rolling trace is honest.");return;}
     const tr=acTrue(b,b.f),amp2=tr.Vs/b.vd2,guard=oscAmpGuard(amp2);
     if(guard==="clip"){hint.textContent=T("موجة القناة الثانية تخرج عن الشاشة عند إعداد الفولت لكل قسم الحالي، فلا يمكن قراءة قمتها بصدق: اختر إعدادًا أكبر (فولت لكل قسم أعلى) حتى ترى الموجة كاملة.","The channel 2 wave runs off the screen at the current volts per division setting, so its peak cannot be read honestly: choose a larger setting (more volts per division) until you see the whole wave.");return;}
     if(guard==="small"){hint.textContent=T("موجة القناة الثانية أصغر من قسم ونصف عند الإعداد الحالي، فلا يمكن قراءتها بصدق بدقة 0.2 قسم: اختر إعدادًا أنعم (فولت لكل قسم أقل) حتى تكبر الموجة.","The channel 2 wave is smaller than one and a half divisions at the current setting, so it cannot be read honestly at 0.2 division granularity: choose a finer setting (fewer volts per division) until the wave grows.");return;}
     const V0r=d1*LAB_AC.vd1,Vsr=d2*b.vd2,I0r=Vsr/LAB_AC.Rs;
-    const row={f:b.f,V0:V0r,I0:I0r,Z:V0r/I0r};
+    const row={f:b.f,V0:V0r,I0:I0r,Z:V0r/I0r,d1:d1,d2:d2,vd2:b.vd2};
     const ix=session.rows.findIndex(rw=>rw.f===row.f);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.rows.sort((a,c)=>a.f-c.f);
@@ -28486,6 +28746,28 @@ function buildAcBench(session){
     hint.textContent=T("سُجل الصف في الجدول. غيّر التردد وكرر القراءتين.","Row recorded in the table. Change the frequency and repeat the two readings.");
   };
   paintAll();
+  /* One animation loop on the app-wide window.__raf slot: while
+     the trigger level lies outside the displayed wave's peak,
+     the trace rolls: the roll phase advances with real time
+     and only the scope screen is repainted, from the single
+     bench state, so the trace the learner sees rolling is the
+     trace the record gate judges. Bringing the level back
+     inside the peak stops the roll at phase zero. */
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench"){session._acLoop=false;return;}
+    if(!acTrigOK(b)){
+      const now=performance.now();
+      if(b._trigLast==null)b._trigLast=now;
+      const dt=Math.min(120,now-b._trigLast);
+      b._trigLast=now;
+      b.trigPhase=(b.trigPhase+dt*0.0016)%5;
+      const so=q("#acScope");if(so)so.innerHTML=scopeNow();
+    }else{
+      b._trigLast=null;
+    }
+    window.__raf=requestAnimationFrame(loop);
+  };
+  if(!session._acLoop){session._acLoop=true;window.__raf=requestAnimationFrame(loop);}
 }
 function paintAcData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
