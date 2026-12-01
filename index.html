@@ -29206,6 +29206,864 @@ LAB_BENCH_BUILDERS[34]=buildEmBench;
 LAB_BENCH_BUILDERS[40]=buildPolBench;
 </script>
 
+<script>
+"use strict";
+/* ============================================================
+   PHASE 2, BATCH 16: Experiments 35, 36 and 37 (Franck-Hertz,
+   Rutherford scattering, Bohr model and line spectra) as
+   hands-on benches on the same lab engine, reusing the kit
+   instruments: the ranged VOLTMETER of batch 15 (Exp 35), the
+   scaled STOPWATCH of the kit (Exp 36), and the spectrometer
+   reading pattern of batch 14, a degree scale with a vernier
+   style readout window at 0.1 degree (Exp 37). Descriptors
+   are merged into LAB_DEFS and builders into
+   LAB_BENCH_BUILDERS below, so the existing routing picks
+   them up with no other system change.
+
+   THE STANDING RULES of batch 15 apply in full: every bench
+   and its instructions screen open with a one-sentence AIM;
+   instructions follow the fixed structure (Aim, The idea in
+   brief, Your steps, How you extract the result, Watch out)
+   through the structured descriptor fields; the layout is
+   compact, with the table, graph and extraction in the b15
+   tabbed sections; controls are real, with a working power
+   switch on every bench that has a supply (off means dark
+   panels, needles at zero and recording disabled) and the
+   voltmeter range switch on Exp 35 (an over-range voltage
+   pins the needle and prints the overload warning); scenes
+   use the approved high-detail style (b13 shaded bodies,
+   screws, printed scales, bench surface).
+
+   CALIBRATION (audited over the full generatable parameter
+   space with perfect readings at real instrument
+   granularity, worst case on every learner-visible
+   comparison kept at or under 3.5 percent):
+   Exp 35: session peak current scales 9, 11 and 13 uA and
+   contact offsets 0.2, 0.4 and 0.6 V; the current is
+   displayed at 0.01 uA and the voltage control runs on a
+   0.1 V grid. Peaks are marked from the learner's own rows
+   by local maxima with a parabolic refinement, guarded by a
+   real dip between successive peaks, no unmarked maximum
+   between them and no data gap wider than 3 V. Over uniform
+   sweeps of 0.5, 0.25, 0.2 and 0.1 V steps to 12 and 15 V,
+   a mixed survey-plus-fine strategy and reversed recording,
+   the worst excitation error is 0.17 percent; over random
+   75 percent subsets of the 0.5 and 0.25 V survey grids the
+   worst is 0.49 percent, and over fully random point sets
+   the extraction never returns a spacing above 0.88 percent
+   error (sparse sets that cannot mark two peaks honestly
+   keep the extraction locked with guidance instead).
+   Exp 36: session rate constants 2.2, 2.6 and 3.0 counts
+   per minute in the model rate C / sin^4(theta/2), counts
+   accumulated as the rounded model count for the learner's
+   own stopwatch time (experiment seconds, time scale 10),
+   recorded to 0.1 s. Over stated angle sets, random angle
+   sets of 6 to 11 angles including 20 and 40 degrees, and
+   stopwatch stop jitter of plus or minus 2.5 experiment
+   seconds, the worst fitted log-log slope difference from
+   minus 4 is 0.24 percent and the worst rate ratio error
+   at 20 over 40 degrees is 0.33 percent.
+   Exp 37: stated gratings of 500 and 600 lines per mm, the
+   three visible Balmer lines read at the readout window's
+   0.1 degree granularity: the worst wavelength error is
+   0.26 percent and the worst Rydberg constant error is
+   0.28 percent.
+   ============================================================ */
+
+/* ============================================================
+   EXP 35: THE FRANCK-HERTZ EXPERIMENT
+   A mercury vapour tube on a safe stylized model. The
+   collector current follows I0 times a saturating rise times
+   a cosine modulation of period E0 = 4.9 V in the effective
+   voltage V - Vc, so the current peaks repeat every 4.9 V
+   and the dips sit between them. The session draws a peak
+   current scale I0 and a contact offset Vc, both hidden;
+   the SPACING of the peaks, which is what the learner
+   extracts, is 4.9 V whatever the session drew.
+   ============================================================ */
+const LAB_FH={E0:4.9,I0set:[9,11,13],VcSet:[0.2,0.4,0.6]};
+function fhI(b,V){
+  if(!b.power)return 0;
+  const w=V-b.Vc;if(w<=0)return 0;
+  const G=w>=3.2?1:w/3.2;
+  const M=0.68+0.32*Math.cos(2*Math.PI*w/LAB_FH.E0);
+  return b.I0*G*M;
+}
+function fhIDisp(b){return Math.round(fhI(b,b.Vset)*100)/100;}
+function fhPanelSVG(b){
+  if(!b.power)return b15DarkPanel("COLLECTOR CURRENT",T("شغّل طاقة المنصة لتشغيل عدّاد تيار المجمّع","Switch the bench power on to run the collector current meter"));
+  return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة تيار مجمّع رقمية تعرض التيار بالميكروأمبير","A digital collector current panel displaying the current in microamperes")}">
+    <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    <text class="ins-num-sm" x="180" y="37" text-anchor="middle">COLLECTOR CURRENT</text>
+    <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
+    <text class="dig-num" x="180" y="95" text-anchor="middle">${fhIDisp(b).toFixed(2)}</text>
+    <text class="dig-unit" x="292" y="95" text-anchor="middle">µA</text>
+    <circle cx="68" cy="138" r="5" class="ins-hub"/>
+    <text class="ins-num-sm" x="84" y="142">0 - 20 µA</text>
+    <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 0.01 µA</text>
+  </svg>`;
+}
+function fhSceneSVG(b){
+  const I=fhI(b,b.Vset),frac=b.power?I/Math.max(1,b.I0):0;
+  let dots="";
+  if(b.power&&I>0.3){
+    const nd=Math.max(1,Math.round(6*frac));
+    for(let i=0;i<nd;i++){
+      const x=150+i*11+(i%2)*3,y=84+((i*29)%15)-7;
+      dots+=`<circle cx="${x}" cy="${y}" r="2.4" fill="#fbbf24" opacity="${(0.3+0.65*frac).toFixed(2)}"/>`;
+    }
+  }
+  let vapour="";
+  for(let i=0;i<7;i++){
+    vapour+=`<circle cx="${118+i*19}" cy="${66+((i*41)%34)}" r="2" fill="#a5f3fc" opacity="${b.power?0.5:0.18}"/>`;
+  }
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("أنبوبة فرانك هيرتز: كاثود ساخن وشبكة تسريع ولوح مجمّع داخل أنبوبة زجاجية فيها بخار زئبق، ومصدر جهد تسريع موصل بها","A Franck-Hertz tube: a hot cathode, an accelerating grid and a collector plate inside a glass tube holding mercury vapour, with an accelerating voltage supply connected")}">
+   <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
+   <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
+   <text class="ins-num" x="180" y="20" text-anchor="middle">${T("بخار الزئبق، نموذج مبسّط وآمن","Mercury vapour, a safe stylized model")}</text>
+   <rect x="96" y="46" width="168" height="76" rx="16" class="ins-glass"/>
+   ${vapour}
+   <rect x="110" y="58" width="7" height="52" fill="#f97316" opacity="${b.power?0.85:0.25}" stroke="var(--ink)" stroke-width="1"/>
+   <path d="M106 104 q4 -6 8 0 q4 6 8 0" fill="none" stroke="#f97316" stroke-width="1.6" opacity="${b.power?0.9:0.25}"/>
+   <text class="ins-num-sm" x="113" y="138" text-anchor="middle">${T("الكاثود","cathode")}</text>
+   <g stroke="var(--ink)" stroke-width="1" opacity="0.75">
+     <line x1="168" y1="56" x2="168" y2="112"/><line x1="174" y1="56" x2="174" y2="112"/><line x1="180" y1="56" x2="180" y2="112"/>
+     <line x1="164" y1="66" x2="184" y2="66"/><line x1="164" y1="84" x2="184" y2="84"/><line x1="164" y1="102" x2="184" y2="102"/>
+   </g>
+   <text class="ins-num-sm" x="174" y="138" text-anchor="middle">${T("شبكة التسريع","accelerating grid")}</text>
+   <rect x="238" y="58" width="7" height="52" fill="var(--muted)" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="242" y="138" text-anchor="middle">${T("المجمّع","collector")}</text>
+   ${dots}
+   <line x1="113" y1="122" x2="113" y2="166" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="242" y1="122" x2="242" y2="166" stroke="var(--ink)" stroke-width="2"/>
+   <rect class="ins-metal" x="168" y="160" width="10" height="14"/>
+   <rect class="b13-body" x="272" y="140" width="76" height="52" rx="7"/>
+   <rect class="b13-shade" x="272" y="140" width="76" height="13" rx="7"/>
+   ${b14Screw(281,149)}${b14Screw(339,149)}
+   <text class="ins-num-sm" x="310" y="172" text-anchor="middle">${T("مصدر جهد التسريع","accelerating supply")}</text>
+   <text class="ins-num-sm" x="310" y="186" text-anchor="middle" dir="ltr">0 - 15 V</text>
+   <polyline points="113,166 272,166" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+   <polyline points="242,166 310,166 310,140" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+   <text class="ins-num-sm" x="180" y="158" text-anchor="middle">${T("أنبوبة فرانك هيرتز","Franck-Hertz tube")}</text>
+  </svg>`;
+}
+/* Peak marking from the learner's own rows, exactly as audited:
+   a peak is a local maximum carrying at least half the largest
+   recorded current, with recorded neighbours within 1.05 V on
+   both sides so a parabola through the three points can refine
+   its position; successive peaks must be at least 3 V apart,
+   must have a real dip between them (a recorded point at or
+   below 70 percent of the lower peak), must have no unmarked
+   local maximum between them, and the data between them must
+   have no gap wider than 3 V. Anything less keeps the
+   extraction locked with guidance instead of inventing a
+   spacing the data does not mark. */
+function fhPeaks(rows){
+  if(rows.length<3)return [];
+  let mx=0;rows.forEach(r=>{mx=Math.max(mx,r.I);});
+  const thr=0.5*mx,cand=[];
+  for(let i=1;i<rows.length-1;i++){
+    const r=rows[i];
+    if(!(r.I>rows[i-1].I&&r.I>=rows[i+1].I&&r.I>=thr))continue;
+    cand.push({pos:r.V,I:r.I,ix:i,ok:(r.V-rows[i-1].V<=1.05&&rows[i+1].V-r.V<=1.05)});
+  }
+  const marked=cand.filter(p=>p.ok);
+  const out=[];
+  marked.forEach(p=>{
+    if(out.length){
+      const last=out[out.length-1];
+      if(p.pos-last.pos<3){if(p.I>last.I)out[out.length-1]=p;return;}
+      if(cand.some(c=>!c.ok&&c.pos>last.pos&&c.pos<p.pos))return;
+      let mn=Infinity;
+      for(let j=last.ix+1;j<p.ix;j++)mn=Math.min(mn,rows[j].I);
+      if(!(mn<=0.7*Math.min(last.I,p.I)))return;
+      for(let j=last.ix+1;j<p.ix;j++)if(rows[j].V-rows[j-1].V>3)return;
+    }
+    let pos=p.pos;
+    const a=rows[p.ix-1],r=rows[p.ix],c=rows[p.ix+1];
+    const den=(a.V-r.V)*(a.V-c.V)*(r.V-c.V);
+    if(den!==0){
+      const A=(c.V*(r.I-a.I)+r.V*(a.I-c.I)+a.V*(c.I-r.I))/den;
+      const B=(c.V*c.V*(a.I-r.I)+r.V*r.V*(c.I-a.I)+a.V*a.V*(r.I-c.I))/den;
+      if(A<0){const vx=-B/(2*A);if(Math.abs(vx-r.V)<=1.05)pos=vx;}
+    }
+    out.push({pos:pos,I:p.I,ix:p.ix,ok:true});
+  });
+  return out;
+}
+function fhPlotSVG(rows,peaks){
+  const W=360,H=300,ml=54,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+  let my=0;rows.forEach(r=>{my=Math.max(my,r.I);});
+  const xMin=0,xMax=16,yMin=0,yMax=Math.max(2,Math.ceil(my*1.2*2)/2);
+  const X=v=>ml+(v-xMin)/(xMax-xMin)*pw,Y=v=>mt+ph-(v-yMin)/(yMax-yMin)*ph;
+  let grid="";
+  for(let i=0;i<=4;i++){
+    const xv=xMin+(xMax-xMin)*i/4,yv=yMin+(yMax-yMin)*i/4;
+    grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(0)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(1)}</text>`;
+  }
+  const pts=rows.map(r=>`<circle class="lab-pt" cx="${X(r.V).toFixed(1)}" cy="${Y(r.I).toFixed(1)}" r="4"/>`).join("");
+  const marks=peaks.map((p,k)=>`<line x1="${X(p.pos).toFixed(1)}" y1="${Y(p.I).toFixed(1)}" x2="${X(p.pos).toFixed(1)}" y2="${mt+ph}" stroke="var(--amber)" stroke-width="1.2" stroke-dasharray="4 3"/><circle class="lab-pt-peak" cx="${X(p.pos).toFixed(1)}" cy="${Y(p.I).toFixed(1)}" r="7"/><text class="lab-tick" x="${X(p.pos).toFixed(1)}" y="${(Y(p.I)-12).toFixed(1)}" text-anchor="middle" style="font-weight:700">P${k+1} ${p.pos.toFixed(1)} V</text>`).join("");
+  return `<div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم تيار المجمّع مقابل جهد التسريع من قراءاتك، وقمم التيار معلّمة من بياناتك","Graph of collector current against accelerating voltage from your readings, with the current peaks marked from your data")}">
+     <defs><clipPath id="fhClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#fhClip)">${pts}${marks}</g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("جهد التسريع V (فولت)","Accelerating voltage V (V)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("تيار المجمّع I (µA)","Collector current I (µA)")}</text>
+   </svg></div>`;
+}
+function buildFhBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" style="margin:0 0 8px">${T("أنبوبة بخار زئبق على نموذج مبسّط وآمن. ارفع جهد التسريع بخطوات دقيقة معلنة قدرها 0.1 فولت، قارئًا الجهد على الفولتميتر ذي المدى، وسجّل تيار المجمّع من عدّاده الحساس عند كل خطوة. امسح من صفر إلى 15 فولت بخطوات 0.5 فولت، ثم أضف نقاطًا أدق بخطوات 0.1 فولت حول كل قمة وكل هبوط، حتى تجمع 14 نقطة على الأقل تشمل قمّتين.","A mercury vapour tube on a safe stylized model. Raise the accelerating voltage in fine stated steps of 0.1 V, reading the voltage on the ranged voltmeter, and record the collector current from its sensitive meter at each step. Sweep from 0 to 15 V in 0.5 V steps, then add finer points at 0.1 V steps around each peak and each dip, until you hold at least 14 points spanning two peaks.")}</p>
+   <div class="lab-matrow" style="align-items:center">
+     <span id="fhPwr"></span>
+     <button type="button" class="lab-chip" id="fhRg3"></button>
+     <button type="button" class="lab-chip" id="fhRg15"></button>
+   </div>
+   <div class="lab-scene" id="fhScene" dir="ltr"></div>
+   <div class="lab-duo" style="margin-top:10px">
+     <div id="fhVM"></div>
+     <div id="fhPanel"></div>
+   </div>
+   <p class="small b15-ovl" id="fhOvl" style="display:none">${T("تحذير زيادة الحمل: الجهد المضبوط فوق مدى الفولتميتر المختار، فالإبرة مثبتة عند نهاية التدريج. بدّل إلى مدى أكبر.","Overload warning: the set voltage is above the selected voltmeter range, so the needle is pinned at full scale. Switch to a higher range.")}</p>
+   <label class="fldlbl" for="fhCtl" style="margin-top:10px">${T("منظم جهد التسريع بخطوات 0.1 فولت (اقرأ الجهد على الفولتميتر)","Accelerating voltage control in 0.1 V steps (read the voltage on the voltmeter)")}</label>
+   <input type="range" id="fhCtl" min="0" max="15" step="0.1" value="${b.Vset}">
+   <button class="btn amber block" id="fhRec" style="margin-top:10px;min-height:52px">${T("تسجيل هذه النقطة (الجهد والتيار على العدّاد)","Record this point (the voltage and the current on the meter)")}</button>
+   <p class="small lab-hint" id="fhHint"></p>
+   ${b15TabsHTML("fh")}
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#fhHint");
+  const paint=()=>{
+    const sc=q("#fhScene");if(sc)sc.innerHTML=fhSceneSVG(b);
+    const vm=q("#fhVM");if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeterR(b.power?b.Vset:0,b.range);
+    const pn=q("#fhPanel");if(pn)pn.innerHTML=fhPanelSVG(b);
+    const pw=q("#fhPwr");if(pw)pw.innerHTML=b15PwrHTML("fhPwrBtn",b.power);
+    const pb=q("#fhPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
+    const r3=q("#fhRg3"),r15=q("#fhRg15");
+    if(r3){r3.textContent=T("مدى الفولتميتر 3 V","Voltmeter range 3 V");r3.classList.toggle("on",b.range===3);}
+    if(r15){r15.textContent=T("مدى الفولتميتر 15 V","Voltmeter range 15 V");r15.classList.toggle("on",b.range===15);}
+    const ovl=q("#fhOvl");if(ovl)ovl.style.display=(b.power&&b.Vset>b.range)?"":"none";
+  };
+  paint();paintFhData(session);b15WireTabs(stage,"fh",b);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#fhRg3").onclick=()=>{b.range=3;paint();};
+  q("#fhRg15").onclick=()=>{b.range=15;paint();};
+  q("#fhCtl").addEventListener("input",e=>{b.Vset=+e.target.value;paint();});
+  q("#fhRec").onclick=()=>{
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا تيار ولا قراءة ولا تسجيل.","The power is off: switch it on first; with no power there is no current, no reading and no recording.");return;}
+    const row={V:b.Vset,I:fhIDisp(b)};
+    const ix=session.rows.findIndex(r=>Math.abs(r.V-row.V)<1e-9);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    session.rows.sort((x,y)=>x.V-y.V);
+    paintFhData(session);
+    hint.textContent=T("سُجّلت النقطة في الجدول. حرّك الجهد إلى الخطوة التالية وكرر، وتذكّر الخطوات الأدق حول القمم والهبوطات.","Point recorded in the table. Move the voltage to the next step and repeat, and remember the finer steps around the peaks and dips.");
+  };
+}
+function paintFhData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#fhPaneT"),pG=stage.querySelector("#fhPaneG");
+  if(!pT||!pG)return;
+  const rows=session.rows;
+  if(!rows.length){
+    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا نقاط بعد: اضبط الجهد، واقرأ التيار على العدّاد، وسجّل أول نقطة.","No points yet: set the voltage, read the current on the meter, and record your first point.")}</p>`;
+  }else{
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.V.toFixed(1)}</td><td dir="ltr">${r.I.toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("جهد التسريع V (فولت)","Accelerating voltage V (V)")}</th><th>${T("تيار المجمّع I (µA)","Collector current I (µA)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFhData(session);};});
+  const peaks=fhPeaks(rows);
+  if(rows.length<14||peaks.length<2){
+    const miss=[];
+    if(rows.length<14)miss.push(T("نقاط مسجلة: "+AR(rows.length)+" من "+AR(14),"recorded points: "+rows.length+" of 14"));
+    if(peaks.length<2)miss.push(T("قمّتا تيار معلّمتان من بياناتك نفسها: امسح حتى 15 فولت بخطوات منتظمة وأضف نقاطًا بخطوات 0.1 فولت حول كل قمة حتى تُعلَّم قمّتان بهبوط حقيقي بينهما","two current peaks marked from your own data: sweep to 15 V in regular steps and add points at 0.1 V steps around each peak until two peaks are marked with a real dip between them"));
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل البيانات. الناقص الآن: ","The graph and extraction unlock when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    return;
+  }
+  const spacing=(peaks[peaks.length-1].pos-peaks[0].pos)/(peaks.length-1);
+  const err=Math.abs(spacing-LAB_FH.E0)/LAB_FH.E0*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-err)));
+  const peakRows=peaks.map((p,k)=>`<div class="lab-xrow"><span>${T("موضع القمة ","Position of peak ")}P${k+1}${T(" من بياناتك"," from your data")}</span><b dir="ltr">${p.pos.toFixed(2)} V</b></div>`).join("");
+  let html=fhPlotSVG(rows,peaks);
+  html+=`<div class="lab-extract">
+     ${peakRows}
+     <div class="lab-xrow"><span>${T("متوسط التباعد بين القمم المتتالية","Mean spacing between successive peaks")}</span><b dir="ltr">${spacing.toFixed(2)} V</b></div>
+     <div class="lab-xrow"><span>${T("طاقة الإثارة التي قستها (التباعد في eV)","Your excitation energy (the spacing in eV)")}</span><b dir="ltr">${spacing.toFixed(2)} eV</b></div>
+     <div class="lab-xrow"><span>${T("طاقة إثارة الزئبق المقبولة","Accepted mercury excitation energy")}</span><b dir="ltr">4.90 eV</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${err.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="fhFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pG.innerHTML=html;
+  const fb=pG.querySelector("#fhFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "أعدت تجربة فرانك هيرتز بنفسك: رفعت جهد التسريع في أنبوبة بخار الزئبق بخطوات دقيقة وسجّلت تيار المجمّع عند "+AR(rows.length)+" نقطة، فرسمت نقاطك منحنى يرتفع ثم يهبط ثم يرتفع من جديد. وعلّمت المنصة قمم التيار من بياناتك نفسها عند "+peaks.map(p=>AR(p.pos.toFixed(2))).join(" و")+" فولت، فجاء متوسط التباعد بين القمم المتتالية "+AR(spacing.toFixed(2))+" فولت، أي طاقة إثارة "+AR(spacing.toFixed(2))+" إلكترون فولت مقابل المقبولة 4.90 للزئبق، بنسبة خطأ "+AR(err.toFixed(1))+"٪. الدرس: الهبوط يعني أن الإلكترونات سلّمت طاقتها دفعة واحدة لإثارة ذرات الزئبق في تصادم غير مرن، وتكرار التباعد نفسه عند كل قمة هو الدليل المباشر على أن مستويات طاقة الذرة مكمّاة ومتساوية البعد هنا.",
+      "You repeated the Franck-Hertz experiment yourself: you raised the accelerating voltage in the mercury vapour tube in fine steps and recorded the collector current at "+rows.length+" points, and your points drew a curve that rises, dips, and rises again. The bench marked the current peaks from your own data at "+peaks.map(p=>p.pos.toFixed(2)).join(" and ")+" volts, so the mean spacing between successive peaks came out as "+spacing.toFixed(2)+" V, an excitation energy of "+spacing.toFixed(2)+" eV against the accepted 4.90 eV for mercury, a percentage error of "+err.toFixed(1)+"%. The lesson: a dip means the electrons handed over their energy in one lump to excite mercury atoms in an inelastic collision, and the same spacing repeating at every peak is the direct evidence that the atom's energy levels are quantised and equally spaced here.");
+    completeExp(session.exp,score,explain);
+  };
+}
+
+/* ============================================================
+   EXP 36: RUTHERFORD SCATTERING
+   A counting bench. The model rate at angle theta is
+   C / sin^4(theta/2) counts per minute, with the session
+   constant C hidden. While the learner runs the scaled
+   stopwatch (time scale 10, declared on the bench), the
+   counter accumulates the model count for the elapsed
+   experiment time, shown as an integer; the recorded row
+   pairs that count with the learner's own stopwatch time,
+   so the rate is honest whatever moment they stop at. The
+   extraction fits log rate against log sin(theta/2), whose
+   slope should be minus 4, and compares the learner's rate
+   ratio at 20 and 40 degrees with the model's ratio.
+   ============================================================ */
+const LAB_RU={Cset:[2.2,2.6,3.0],T:60,SCALE:10,
+  RATIO:Math.pow(Math.sin(20*Math.PI/180)/Math.sin(10*Math.PI/180),4)};
+function ruRate(b,th){return b.C/Math.pow(Math.sin(th*Math.PI/360),4);}
+function ruCountAt(b,tExp){return Math.round(ruRate(b,b.ang)*tExp/60);}
+function ruCounterSVG(b,count){
+  if(!b.power)return b15DarkPanel("ALPHA COUNTER",T("شغّل طاقة المنصة لتشغيل عدّاد ألفا","Switch the bench power on to run the alpha counter"));
+  return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة عدّاد ألفا رقمية تعرض عدد الجسيمات المعدودة عددًا صحيحًا","A digital alpha counter panel displaying the counted particles as an integer")}">
+    <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    <text class="ins-num-sm" x="180" y="37" text-anchor="middle">ALPHA COUNTER</text>
+    <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
+    <text class="dig-num" x="180" y="95" text-anchor="middle">${count}</text>
+    <text class="dig-unit" x="292" y="95" text-anchor="middle">cts</text>
+    <circle cx="68" cy="138" r="5" class="ins-hub"/>
+    <text class="ins-num-sm" x="84" y="142">θ = ${b.ang}°</text>
+    <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 1 count</text>
+  </svg>`;
+}
+function ruSceneSVG(b){
+  const F={x:186,y:104},R=104,rad=d=>d*Math.PI/180;
+  const dx=F.x+R*Math.cos(rad(b.ang)),dy=F.y-R*Math.sin(rad(b.ang));
+  let arc="";
+  for(let a=0;a<=60;a+=5){
+    const c=Math.cos(rad(a)),s=Math.sin(rad(a));
+    const r1=a%10===0?R-9:R-5;
+    arc+=`<line x1="${(F.x+r1*c).toFixed(1)}" y1="${(F.y-r1*s).toFixed(1)}" x2="${(F.x+R*c).toFixed(1)}" y2="${(F.y-R*s).toFixed(1)}" class="${a%10===0?"ins-tick-l":"ins-tick"}"/>`;
+    if(a%10===0)arc+=`<text class="ins-num-sm" x="${(F.x+(R+13)*c).toFixed(1)}" y="${(F.y-(R+13)*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
+  }
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("جهاز رذرفورد من الأعلى: مصدر ألفا ورقاقة ذهب رقيقة عند المركز وكاشف على ذراع دوّارة يقف عند زاوية التشتت على تدريج درجات مطبوع","The Rutherford apparatus from above: an alpha source, a thin gold foil at the centre and a detector on a rotating arm standing at the scattering angle on a printed degree scale")}">
+   <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
+   <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
+   <rect class="b13-body" x="10" y="88" width="58" height="34" rx="6"/>
+   <rect class="b13-shade" x="10" y="88" width="58" height="10" rx="6"/>
+   ${b14Screw(19,97)}${b14Screw(59,97)}
+   <circle cx="72" cy="105" r="4" fill="#fbbf24" stroke="var(--ink)" stroke-width="1.2" opacity="${b.power?1:0.3}"/>
+   <text class="ins-num-sm" x="39" y="140" text-anchor="middle">${T("مصدر ألفا","alpha source")}</text>
+   <line x1="74" y1="105" x2="${F.x}" y2="${F.y}" stroke="#fbbf24" stroke-width="2.4" opacity="${b.power?0.8:0.15}"/>
+   <line x1="${F.x}" y1="${F.y}" x2="330" y2="${F.y}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.7"/>
+   <path d="M ${F.x} ${F.y-104} A 104 104 0 0 1 ${(F.x+104).toFixed(1)} ${F.y}" fill="none" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
+   ${arc}
+   <rect x="${F.x-3}" y="${F.y-24}" width="6" height="48" fill="#f59e0b" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="${F.x}" y="${F.y+42}" text-anchor="middle">${T("رقاقة الذهب","gold foil")}</text>
+   <line x1="${F.x}" y1="${F.y}" x2="${dx.toFixed(1)}" y2="${dy.toFixed(1)}" stroke="#fbbf24" stroke-width="2.2" opacity="${b.power?0.8:0.15}"/>
+   <g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${(-b.ang).toFixed(1)})">
+     <rect class="b13-body" x="-8" y="-13" width="30" height="26" rx="5"/>
+     <rect class="b13-shade" x="-8" y="-13" width="30" height="8" rx="5"/>
+     ${b14Screw(0,-6)}${b14Screw(14,-6)}
+   </g>
+   <circle class="ins-hub" cx="${F.x}" cy="${F.y}" r="4"/>
+   <text class="ins-num-sm" x="${dx.toFixed(1)}" y="${(dy-24).toFixed(1)}" text-anchor="middle">${T("الكاشف","detector")}</text>
+   <text class="ins-lc" x="180" y="186" text-anchor="middle">${T("تدريج زاوية التشتت: خطوة 5°، والزاوية مضبوطة لأقرب 1°","Scattering angle scale: 5° steps, the angle set to the nearest 1°")}</text>
+  </svg>`;
+}
+function buildRuBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_RU.SCALE);
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" style="margin:0 0 8px">${T("مصدر ألفا نشاطه نحو ","An alpha source of activity about ")}<b dir="ltr">3.7×10⁵ Bq</b>${T(" يقذف رقاقة ذهب رقيقة، والكاشف يدور حولها على تدريج درجات مطبوع. فترة العدّ المعلنة 60 ثانية من زمن التجربة، ومقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي 10 ثوانٍ من زمن التجربة، وساعة الإيقاف بالأسفل تعرض زمن التجربة نفسه. عُدّ عند ست زوايا على الأقل من الصغيرة إلى الكبيرة، وبينها الزاويتان المعلنتان 20° و40° اللتان يقارن الاستخراج معدّليهما."," bombards a thin gold foil, and the detector turns around it on a printed degree scale. The stated counting interval is 60 seconds of experiment time, and the time scale is compressed and declared: one real second equals 10 experiment seconds, and the stopwatch below displays experiment time itself. Count at at least six angles from small to large, including the two stated angles 20 and 40 degrees whose rates the extraction compares.")}</p>
+   <div class="lab-matrow" style="align-items:center">
+     <span id="ruPwr"></span>
+   </div>
+   <div class="lab-scene" id="ruScene" dir="ltr"></div>
+   <div class="lab-duo" style="margin-top:10px">
+     <div id="ruCounter"></div>
+     <div id="ruSw"></div>
+   </div>
+   <label class="fldlbl" for="ruCtl" style="margin-top:10px">${T("زاوية التشتت θ على التدريج المطبوع (درجة): ","Scattering angle θ on the printed scale (deg): ")}<b id="ruAngVal" dir="ltr">${b.ang}°</b></label>
+   <input type="range" id="ruCtl" min="10" max="60" step="1" value="${b.ang}">
+   <button class="btn amber block" id="ruRec" style="margin-top:10px;min-height:52px">${T("تسجيل هذا العدّ (الزاوية والزمن والعدد والمعدّل)","Record this count (angle, time, count and rate)")}</button>
+   <p class="small lab-hint" id="ruHint"></p>
+   ${b15TabsHTML("ru")}
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#ruHint");
+  if(session.sw)q("#ruSw").appendChild(session.sw.el);
+  let lastCount=-1,lastPower=null;
+  const curCount=()=>b.power?ruCountAt(b,session.sw?session.sw.value():0):0;
+  const paintCounter=()=>{
+    const ct=q("#ruCounter");if(!ct)return;
+    const c=curCount();
+    if(c!==lastCount||b.power!==lastPower){lastCount=c;lastPower=b.power;ct.innerHTML=ruCounterSVG(b,c);}
+  };
+  const paint=()=>{
+    const sc=q("#ruScene");if(sc)sc.innerHTML=ruSceneSVG(b);
+    const pw=q("#ruPwr");if(pw)pw.innerHTML=b15PwrHTML("ruPwrBtn",b.power);
+    const pb=q("#ruPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;lastPower=null;paint();paintCounter();};
+    const av=q("#ruAngVal");if(av)av.textContent=b.ang+"°";
+    paintCounter();
+  };
+  paint();paintRuData(session);b15WireTabs(stage,"ru",b);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#ruCtl").addEventListener("input",e=>{
+    const na=+e.target.value;
+    if(na!==b.ang){
+      b.ang=na;
+      if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){
+        session.sw.reset();
+        hint.textContent=T("غيّرت الزاوية فصُفّر العدّاد والساعة: ابدأ عدًّا جديدًا عند الزاوية الجديدة.","You changed the angle, so the counter and the watch were reset: start a fresh count at the new angle.");
+      }
+      paint();
+    }
+  });
+  q("#ruRec").onclick=()=>{
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة العدّاد مظلم ولا تسجيل.","The power is off: switch it on first; with no power the counter is dark and recording is disabled.");return;}
+    if(!session.sw)return;
+    if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند نهاية فترة العدّ، ثم سجّل.","Stop the stopwatch first at the end of the counting interval, then record.");return;}
+    const t=session.sw.value();
+    if(!(t>=10)){hint.textContent=T("العدّ قصير جدًا: شغّل ساعة الإيقاف ودَع العدّاد يجمع طوال فترة الستين ثانية المعلنة.","The count is too short: run the stopwatch and let the counter accumulate for the full stated interval of sixty seconds.");return;}
+    const N=curCount();
+    if(!(N>0)){hint.textContent=T("العدّاد لم يجمع شيئًا بعد: ابدأ العدّ بساعة الإيقاف أولًا.","The counter has accumulated nothing yet: start the count with the stopwatch first.");return;}
+    const tr=+t.toFixed(1);
+    const row={th:b.ang,t:tr,N:N,rate:N/tr*60};
+    const ix=session.rows.findIndex(r=>r.th===row.th);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    session.rows.sort((x,y)=>x.th-y.th);
+    session.sw.reset();lastCount=-1;paintCounter();
+    paintRuData(session);
+    hint.textContent=T("سُجّل العدّ في الجدول وصُفّرت الساعة. انقل الكاشف إلى الزاوية التالية وكرر العدّ الكامل.","Count recorded in the table and the watch reset. Move the detector to the next angle and repeat the full count.");
+  };
+  /* One animation loop on the app-wide window.__raf slot: it keeps
+     the stopwatch display and the accumulating counter honest to
+     the same experiment clock. */
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(session.sw)session.sw.update();
+    paintCounter();
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintRuData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#ruPaneT"),pG=stage.querySelector("#ruPaneG");
+  if(!pT||!pG)return;
+  const rows=session.rows;
+  if(!rows.length){
+    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا صفوف بعد: اضبط الزاوية، وشغّل ساعة الإيقاف طوال فترة العدّ، وأوقفها، ثم سجّل العدّ.","No rows yet: set the angle, run the stopwatch for the counting interval, stop it, then record the count.")}</p>`;
+  }else{
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.th}°</td><td dir="ltr">${r.t.toFixed(1)}</td><td dir="ltr">${r.N}</td><td dir="ltr">${r.rate.toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("الزاوية θ (درجة)","Angle θ (deg)")}</th><th>${T("زمن العدّ t (ث)","Counting time t (s)")}</th><th>${T("العدد N","Count N")}</th><th>${T("المعدّل (عدّ/دقيقة)","Rate (counts/min)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintRuData(session);};});
+  const distinct=new Set(rows.map(r=>r.th)).size;
+  const r20=rows.find(r=>r.th===20),r40=rows.find(r=>r.th===40);
+  if(distinct<6||!r20||!r40){
+    const miss=[];
+    if(distinct<6)miss.push(T("زوايا مختلفة مسجلة: "+AR(distinct)+" من "+AR(6),"distinct recorded angles: "+distinct+" of 6"));
+    if(!r20)miss.push(T("صف عند الزاوية المعلنة 20°","a row at the stated angle of 20 degrees"));
+    if(!r40)miss.push(T("صف عند الزاوية المعلنة 40°","a row at the stated angle of 40 degrees"));
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل البيانات. الناقص الآن: ","The graph and extraction unlock when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    return;
+  }
+  const logRows=rows.map(r=>({x:Math.log10(Math.sin(r.th*Math.PI/360)),y:Math.log10(r.rate)}));
+  const fit=labFit(logRows,"x","y");
+  if(!fit){
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خط استخراج صالحًا. راجع الجدول واحذف أي صف غير منطقي ثم عُدّ من جديد.","The current readings do not give a usable extraction line. Review the table, delete any row that looks wrong, and count again.")}</p>`;
+    return;
+  }
+  const slope=fit.slope;
+  const errS=Math.abs(slope+4)/4*100;
+  const ratioHat=r20.rate/r40.rate;
+  const errR=Math.abs(ratioHat-LAB_RU.RATIO)/LAB_RU.RATIO*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-(errS+errR)/2)));
+  let html=labPlot12(rows.map(r=>({x:r.th,y:r.rate})),{prefix:"ruG1",aria:T("رسم معدّل العدّ مقابل زاوية التشتت من قراءاتك","Graph of count rate against scattering angle from your readings"),xTitle:T("زاوية التشتت θ (درجة)","Scattering angle θ (deg)"),yTitle:T("المعدّل (عدّ/دقيقة)","Rate (counts/min)"),xMin:0,xMax:65,yMin:0,xFmt:v=>v.toFixed(0),yFmt:v=>v>=1000?(v/1000).toFixed(0)+"k":v.toFixed(0)});
+  html+=labPlot12(logRows,{prefix:"ruG2",aria:T("رسم لوغاريتم المعدّل مقابل لوغاريتم جيب نصف الزاوية من قراءاتك مع خط أفضل مطابقة","Graph of log rate against log sine of half the angle from your readings with the best fit line"),xTitle:"log sin(θ/2)",yTitle:"log rate",fit:fit,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(1)});
+  html+=`<p class="lab-eq" dir="ltr">log rate = ${slope.toFixed(3)} · log sin(θ/2) ${fit.inter<0?"−":"+"} ${Math.abs(fit.inter).toFixed(3)}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط اللوغاريتمات الذي قسته","Slope of your log-log line")}</span><b dir="ltr">${slope.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("الميل الذي يتنبأ به نموذج رذرفورد","Slope predicted by the Rutherford model")}</span><b dir="ltr">-4.00</b></div>
+     <div class="lab-xrow"><span>${T("نسبة الفرق في الميل","Percentage difference of the slope")}</span><b dir="ltr">${errS.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("نسبة معدّليك عند 20° إلى 40°","Your rate ratio at 20 degrees over 40 degrees")}</span><b dir="ltr">${ratioHat.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("نسبة النموذج عند الزاويتين نفسيهما","Model ratio at the same two angles")}</span><b dir="ltr">${LAB_RU.RATIO.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ النسبة","Percentage error of the ratio")}</span><b dir="ltr">${errR.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="ruFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pG.innerHTML=html;
+  const fb=pG.querySelector("#ruFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "أعدت تجربة رذرفورد بنفسك: أدرت الكاشف إلى "+AR(distinct)+" زوايا تشتت مختلفة، وعند كل زاوية شغّلت ساعة الإيقاف طوال فترة العدّ المعلنة وسجّلت عدد ألفا الذي جمعه العدّاد وزمن عدّك، فحسبت المنصة معدّل كل زاوية من أرقامك أنت. ورسم لوغاريتم المعدّل مقابل لوغاريتم جيب نصف الزاوية استقام على خط ميله "+AR(slope.toFixed(2))+" مقابل ميل النموذج −4، بنسبة فرق "+AR(errS.toFixed(1))+"٪. ونسبة معدّليك عند 20° و40° جاءت "+AR(ratioHat.toFixed(2))+" مقابل نسبة النموذج "+AR(LAB_RU.RATIO.toFixed(2))+"، بنسبة خطأ "+AR(errR.toFixed(1))+"٪. الدرس: معظم جسيمات ألفا تعبر الذرة مستقيمة لأنها فراغ أغلبها، والمعدّل ينهار مع الزاوية بقانون جيب نصف الزاوية مرفوعًا للأس الرابع، وهو توقيع قوة كولوم من نواة صغيرة مركزة.",
+      "You repeated the Rutherford experiment yourself: you turned the detector to "+distinct+" different scattering angles, and at each angle you ran the stopwatch for the full stated counting interval and recorded the alpha count the counter accumulated and your counting time, so the bench computed each rate from your own numbers. Your graph of log rate against log sine of half the angle straightened onto a line of slope "+slope.toFixed(2)+" against the model slope of minus 4, a percentage difference of "+errS.toFixed(1)+"%. And your rate ratio at 20 and 40 degrees came out as "+ratioHat.toFixed(2)+" against the model ratio of "+LAB_RU.RATIO.toFixed(2)+", a percentage error of "+errR.toFixed(1)+"%. The lesson: most alpha particles cross the atom straight through because it is mostly empty space, and the rate collapses with angle as sine of half the angle to the fourth power, the signature of a Coulomb force from a tiny concentrated nucleus.");
+    completeExp(session.exp,score,explain);
+  };
+}
+
+/* ============================================================
+   EXP 37: THE BOHR MODEL AND LINE SPECTRA
+   A hydrogen discharge tube on the batch 14 spectrometer:
+   a degree scale with a vernier style readout window at
+   0.1 degree. The grating is stated on the bench (500 or
+   600 lines per mm by session), so there is no calibration
+   stage: the learner centres each visible Balmer line on
+   the crosshair in first order, records its angle, and the
+   bench computes the wavelength from the stated grating
+   equation. The extraction compares each wavelength with
+   the accepted Balmer value and builds the learner's
+   Rydberg constant from their own wavelengths.
+   ============================================================ */
+const LAB_BOHR={R:1.097e7,Nset:[500,600],
+  lines:[
+    {key:"a",n:3,lam:656.3,col:"#f87171",ar:"الأحمر",en:"red"},
+    {key:"b",n:4,lam:486.1,col:"#22d3ee",ar:"السماوي",en:"blue-green"},
+    {key:"g",n:5,lam:434.0,col:"#a78bfa",ar:"البنفسجي",en:"violet"}]};
+function boAng(b,lam){return Math.asin(lam/b.d)*180/Math.PI;}
+function boSceneSVG(b){
+  const C={x:140,y:84},rad=d=>d*Math.PI/180,th=b.ang;
+  const lines=LAB_BOHR.lines,tLine=lines.find(l=>l.key===b.target);
+  let scale="";
+  for(let a=0;a<=32;a+=2){
+    const c=Math.cos(rad(a)),s=Math.sin(rad(a));
+    const r1=a%10===0?55:58.5,r2=65;
+    scale+=`<line x1="${(C.x+r1*c).toFixed(1)}" y1="${(C.y-r1*s).toFixed(1)}" x2="${(C.x+r2*c).toFixed(1)}" y2="${(C.y-r2*s).toFixed(1)}" class="${a%10===0?"ins-tick-l":"ins-tick"}"/>`;
+    if(a%10===0)scale+=`<text class="ins-num-sm" x="${(C.x+75*c).toFixed(1)}" y="${(C.y-75*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
+  }
+  let field="";
+  if(b.power){
+    lines.forEach(l=>{
+      const off=boAng(b,l.lam)-th;
+      if(Math.abs(off)>4.3)return;
+      const x=180+off*36,cen=Math.abs(off)<=0.06;
+      if(cen)field+=`<rect x="${(x-5).toFixed(1)}" y="206" width="10" height="58" fill="${l.col}" opacity="0.22"/>`;
+      field+=`<rect x="${(x-1.6).toFixed(1)}" y="206" width="3.2" height="58" fill="${l.col}" opacity="${cen?1:0.8}"/>`;
+      field+=`<text x="${x.toFixed(1)}" y="200" text-anchor="middle" style="font-size:8.5px;font-weight:700" fill="${l.col}">n = ${l.n}</text>`;
+    });
+  }
+  const ex=C.x+100*Math.cos(rad(th)),ey=C.y-100*Math.sin(rad(th));
+  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("مطياف محزز من الأعلى: أنبوبة تفريغ هيدروجين ومجمع ومحزز معلن الكثافة عند المركز وتلسكوب يدور على تدريج درجات، وأسفله منظر التلسكوب بخطوط بالمر وشعيرة تصويب","A grating spectrometer from above: a hydrogen discharge tube and collimator, a grating of stated density at the centre and a telescope turning over a degree scale, and below it the telescope view with the Balmer lines and a crosshair")}">
+   <rect x="230" y="8" width="124" height="42" rx="6" fill="#0b1a21"/>
+   <text x="292" y="24" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">TELESCOPE</text>
+   <text x="292" y="42" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?("θ = "+th.toFixed(1)+"°"):"OFF"}</text>
+   <rect class="b13-body" x="8" y="76" width="86" height="16" rx="4"/>
+   <rect class="b13-shade" x="8" y="76" width="86" height="6" rx="4"/>
+   ${b14Screw(18,84)}${b14Screw(84,84)}
+   <circle cx="100" cy="84" r="3.2" fill="#f0abfc" stroke="var(--ink)" stroke-width="1" opacity="${b.power?1:0.25}"/>
+   <text class="ins-num-sm" x="51" y="66" text-anchor="middle">${T("المجمّع وأنبوبة الهيدروجين","collimator and hydrogen tube")}</text>
+   <line x1="103" y1="84" x2="${C.x}" y2="84" stroke="#e2e8f0" stroke-width="2.2" opacity="${b.power?0.55:0.12}"/>
+   <line x1="${C.x}" y1="84" x2="322" y2="84" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.7"/>
+   <circle class="b13-body" cx="${C.x}" cy="${C.y}" r="42"/>
+   ${scale}
+   <line x1="${C.x}" y1="84" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${tLine.col}" stroke-width="3" opacity="0.5"/>
+   <g transform="translate(${C.x} ${C.y}) rotate(${(-th).toFixed(1)})">
+     <rect class="b13-body" x="24" y="-7" width="68" height="14" rx="4"/>
+     <rect class="b13-shade" x="24" y="-7" width="68" height="5" rx="4"/>
+     ${b14Screw(34,0)}${b14Screw(82,0)}
+     <rect class="ins-metal" x="92" y="-4" width="11" height="8"/>
+     <polygon points="58,-3.5 67,0 58,3.5" fill="var(--amber)"/>
+   </g>
+   <rect class="ins-metal" x="137" y="70" width="6" height="28"/>
+   <line x1="139" y1="72" x2="139" y2="96" stroke="var(--ink)" stroke-width="0.8"/>
+   <line x1="141" y1="72" x2="141" y2="96" stroke="var(--ink)" stroke-width="0.8"/>
+   <circle class="ins-hub" cx="${C.x}" cy="${C.y}" r="4"/>
+   <rect class="ins-metal" x="134" y="126" width="12" height="26"/>
+   <rect class="b13-body" x="100" y="152" width="80" height="9" rx="3"/>
+   <rect class="b13-bench" x="0" y="161" width="360" height="7"/>
+   <text class="ins-num-sm" x="176" y="140">${T("محزز الحيود","diffraction grating")}</text>
+   <text class="ins-num-sm" x="226" y="140">${T("تدريج الدرجات","degree scale")}</text>
+   <text class="ins-num-sm" x="24" y="178">${T("منظر التلسكوب، الرتبة الأولى","Telescope view, first order")}</text>
+   <rect x="24" y="182" width="312" height="92" fill="#0b1a21"/>
+   <rect x="24" y="182" width="312" height="92" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   ${field}
+   <line x1="180" y1="182" x2="180" y2="274" stroke="var(--amber)" stroke-width="1.6"/>
+   <line x1="24" y1="235" x2="336" y2="235" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/>
+   <text class="ins-lc" x="180" y="292" text-anchor="middle">${T("نافذة القراءة: زاوية التلسكوب لأقرب 0.1° بأسلوب الفيرنير","Readout window: the telescope angle to the nearest 0.1°, vernier style")}</text>
+  </svg>`;
+}
+function buildBoBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" style="margin:0 0 8px">${T("أنبوبة تفريغ هيدروجين تضيء محزز حيود كثافة خطوطه معلنة على هذه المنصة: ","A hydrogen discharge tube lights a diffraction grating whose line density is stated on this bench: ")}<b dir="ltr">${b.N} lines/mm</b>${T("، أي تباعد "," , a spacing of ")}<b dir="ltr">d = ${(1000/b.N).toFixed(3)} µm</b>${T(". لا مرحلة معايرة هنا: المحزز معايَر ومعلن. قِس زاوية الرتبة الأولى لكل خط من خطوط بالمر المرئية: الأحمر من الانتقال n = 3 إلى 2، والسماوي من n = 4 إلى 2، والبنفسجي من n = 5 إلى 2، وتحسب المنصة الطول الموجي لكل خط من معادلة المحزز المعلنة: الطول الموجي يساوي تباعد المحزز في جيب الزاوية.",". There is no calibration stage here: the grating is calibrated and stated. Measure the first order angle of each visible Balmer line: the red from the transition n = 3 to 2, the blue-green from n = 4 to 2, and the violet from n = 5 to 2, and the bench computes each wavelength from the stated grating equation, d times sine of the angle.")}</p>
+   <div class="lab-matrow" style="align-items:center">
+     <span id="boPwr"></span>
+     <button type="button" class="lab-chip" id="boChipA"></button>
+     <button type="button" class="lab-chip" id="boChipB"></button>
+     <button type="button" class="lab-chip" id="boChipG"></button>
+   </div>
+   <div class="lab-scene" id="boScene" dir="ltr"></div>
+   <label class="fldlbl" for="boCtl" style="margin-top:10px">${T("زاوية التلسكوب (أدِره حتى يجلس الخط الهدف تمامًا على شعيرة التصويب في منظر التلسكوب، ثم اقرأ الزاوية في نافذة القراءة)","Telescope angle (turn it until the target line sits exactly on the crosshair in the telescope view, then read the angle in the readout window)")}</label>
+   <input type="range" id="boCtl" min="0" max="30" step="0.1" value="${b.ang}">
+   <button class="btn amber block" id="boRec" style="margin-top:10px;min-height:52px">${T("تسجيل زاوية هذا الخط","Record the angle of this line")}</button>
+   <p class="small lab-hint" id="boHint"></p>
+   ${b15TabsHTML("bo")}
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#boHint");
+  const chipIds={a:"#boChipA",b:"#boChipB",g:"#boChipG"};
+  const chipLbl={};
+  LAB_BOHR.lines.forEach(l=>{chipLbl[l.key]=T("الخط ","Line ")+(LANG==="en"?l.en:l.ar)+T("، ن = "," , n = ")+l.n;});
+  const paint=()=>{
+    const sc=q("#boScene");if(sc)sc.innerHTML=boSceneSVG(b);
+    const pw=q("#boPwr");if(pw)pw.innerHTML=b15PwrHTML("boPwrBtn",b.power);
+    const pb=q("#boPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
+    LAB_BOHR.lines.forEach(l=>{
+      const el=q(chipIds[l.key]);if(!el)return;
+      el.textContent=chipLbl[l.key]+(b.rec[l.key]!=null?T("، سُجّل "," , recorded ")+b.rec[l.key].toFixed(1)+"°":"");
+      el.classList.toggle("on",b.target===l.key);
+      el.classList.toggle("done",b.rec[l.key]!=null);
+    });
+  };
+  paint();paintBoData(session);b15WireTabs(stage,"bo",b);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  LAB_BOHR.lines.forEach(l=>{q(chipIds[l.key]).onclick=()=>{b.target=l.key;paint();};});
+  q("#boCtl").addEventListener("input",e=>{b.ang=+e.target.value;const sc=q("#boScene");if(sc)sc.innerHTML=boSceneSVG(b);});
+  q("#boRec").onclick=()=>{
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا تتوهج الأنبوبة ولا تُرى الخطوط ولا تسجيل.","The power is off: switch it on first; with no power the tube does not glow, no lines are seen and recording is disabled.");return;}
+    b.rec[b.target]=b.ang;
+    paint();paintBoData(session);
+    hint.textContent=T("سُجّلت زاوية الخط في الجدول وحُسب طوله الموجي من زاويتك. اختر الخط التالي وحاذِه على الشعيرة وسجّله.","Line angle recorded in the table and its wavelength computed from your angle. Choose the next line, align it on the crosshair, and record it.");
+  };
+}
+function paintBoData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#boPaneT"),pG=stage.querySelector("#boPaneG");
+  if(!pT||!pG)return;
+  const b=session.bench,rec=b.rec;
+  const lamOf=l=>b.d*Math.sin(rec[l.key]*Math.PI/180);
+  const done=LAB_BOHR.lines.filter(l=>rec[l.key]!=null);
+  if(!done.length){
+    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا خطوط بعد: اختر خطًا، وحاذِه على شعيرة التصويب، وسجّل زاويته من نافذة القراءة.","No lines yet: choose a line, align it on the crosshair, and record its angle from the readout window.")}</p>`;
+  }else{
+    const body=done.map(l=>`<tr><td>${LANG==="en"?l.en:l.ar} (n = ${l.n})</td><td dir="ltr">${rec[l.key].toFixed(1)}°</td><td dir="ltr">${lamOf(l).toFixed(1)}</td></tr>`).join("");
+    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("الخط","Line")}</th><th>${T("الزاوية θ (درجة)","Angle θ (deg)")}</th><th>${T("طولك الموجي λ = d sin θ (nm)","Your wavelength λ = d sin θ (nm)")}</th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  if(done.length<3){
+    const miss=LAB_BOHR.lines.filter(l=>rec[l.key]==null).map(l=>(LANG==="en"?l.en:l.ar));
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تسجّل الخطوط المرئية الثلاثة كلها. الناقص الآن: ","The extraction unlocks when all three visible lines are recorded. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    return;
+  }
+  const rowsX=LAB_BOHR.lines.map(l=>{
+    const lam=lamOf(l);
+    const eL=Math.abs(lam-l.lam)/l.lam*100;
+    const R=1/(lam*1e-9*(0.25-1/(l.n*l.n)));
+    return {l:l,lam:lam,eL:eL,R:R};
+  });
+  const meanLamErr=rowsX.reduce((s,r)=>s+r.eL,0)/3;
+  const Rmean=rowsX.reduce((s,r)=>s+r.R,0)/3;
+  const errR=Math.abs(Rmean-LAB_BOHR.R)/LAB_BOHR.R*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-(meanLamErr+errR)/2)));
+  const lineRows=rowsX.map(r=>`
+     <div class="lab-xrow"><span>${T("طولك الموجي للخط ","Your wavelength of the ")}${LANG==="en"?r.l.en:r.l.ar}${T(" (ن = "," line (n = ")}${r.l.n})</span><b dir="ltr">${r.lam.toFixed(1)} nm</b></div>
+     <div class="lab-xrow"><span>${T("الطول الموجي المقبول لهذا الخط","Accepted wavelength of this line")}</span><b dir="ltr">${r.l.lam.toFixed(1)} nm</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ هذا الخط","Percentage error of this line")}</span><b dir="ltr">${r.eL.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("ثابت ريدبرغ من هذا الخط وحده","Rydberg constant from this line alone")}</span><b dir="ltr">${(r.R/1e7).toFixed(4)} ×10⁷ /m</b></div>`).join("");
+  let html=`<div class="lab-extract">
+     ${lineRows}
+     <div class="lab-xrow"><span>${T("متوسط ثابت ريدبرغ من خطوطك الثلاثة","Mean Rydberg constant from your three lines")}</span><b dir="ltr">${(Rmean/1e7).toFixed(4)} ×10⁷ /m</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة لثابت ريدبرغ","Accepted value of the Rydberg constant")}</span><b dir="ltr">1.0970 ×10⁷ /m</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ ثابت ريدبرغ","Percentage error of the Rydberg constant")}</span><b dir="ltr">${errR.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="boFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pG.innerHTML=html;
+  const fb=pG.querySelector("#boFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const det=rowsX.map(r=>(LANG==="en"?r.l.en:r.l.ar)+" "+r.lam.toFixed(1)+" nm ("+T("خطأ ","error ")+r.eL.toFixed(1)+"%)").join(T("، و"," , "));
+    const explain=T(
+      "قست طيف الهيدروجين بنفسك على مطياف محززه معلن الكثافة "+AR(b.N)+" خطًا في المليمتر: حاذيت كل خط من خطوط بالمر المرئية على شعيرة تصويب التلسكوب في الرتبة الأولى وقرأت زاويته في نافذة القراءة لأقرب 0.1 درجة، فجاءت أطوالك الموجية من معادلة المحزز: "+det+". ثم بنيت ثابت ريدبرغ من أطوالك أنت بصيغة بالمر عند كل خط، فجاء متوسطه "+AR((Rmean/1e7).toFixed(4))+" ×10⁷ لكل متر مقابل المقبول 1.0970، بنسبة خطأ "+AR(errR.toFixed(1))+"٪. الدرس: الذرة لا تشعّ إلا عند انتقال إلكترون بين مستويين محددين، ولهذا يأتي الطيف خطوطًا منفصلة لا شريطًا متصلًا، وكل خط بصمة لفرق طاقة بعينه في سلسلة بالمر.",
+      "You measured the hydrogen spectrum yourself on a spectrometer whose grating is stated at "+b.N+" lines per millimetre: you aligned each visible Balmer line on the telescope crosshair in first order and read its angle in the readout window to the nearest 0.1 degree, and your wavelengths followed from the grating equation: "+det+". You then built the Rydberg constant from your own wavelengths with the Balmer formula at each line, and its mean came out as "+(Rmean/1e7).toFixed(4)+" x10^7 per metre against the accepted 1.0970, a percentage error of "+errR.toFixed(1)+"%. The lesson: an atom radiates only when an electron jumps between two definite levels, which is why the spectrum comes as separate lines and not a continuous band, each line the fingerprint of one definite energy difference in the Balmer series.");
+    completeExp(session.exp,score,explain);
+  };
+}
+
+/* ---------- Batch 16 descriptors ---------- */
+Object.assign(LAB_DEFS,{
+  /* Experiment 35: THE FRANCK-HERTZ EXPERIMENT. A mercury
+     vapour tube on a safe stylized model. The learner raises
+     the accelerating voltage in fine stated steps of 0.1 V,
+     read on the kit voltmeter with its range switch, and
+     records the collector current on the sensitive digital
+     panel at each step, at least 14 points spanning two
+     excitation peaks. The bench plots their I against V
+     curve, marks the peak positions from their own data, and
+     the extraction takes the mean spacing between successive
+     peaks as the excitation energy in electron volts,
+     compared with the accepted mercury value of 4.9 eV. */
+  35:{
+    n:35,kind:"bench",
+    formula:"e\\,\\Delta V = E_{\\mathrm{exc}}",
+    init(session){
+      session.bench={I0:LAB_FH.I0set[ri(0,LAB_FH.I0set.length-1)],Vc:LAB_FH.VcSet[ri(0,LAB_FH.VcSet.length-1)],power:false,Vset:0,range:15,tab:"t"};
+    },
+    instructions:{
+      ar:{
+        aim:"قياس طاقة إثارة ذرة الزئبق من تباعد قمم التيار في منحنى فرانك هيرتز الذي ترسمه بنفسك.",
+        idea:"تتسارع الإلكترونات في بخار الزئبق فتصطدم بالذرات مرنًا وتحتفظ بطاقتها، حتى تبلغ طاقتها طاقة إثارة الذرة بالضبط: عندها يصير التصادم غير مرن، فتسلّم الإلكترونات طاقتها دفعة واحدة لإثارة الذرات ويهبط التيار فجأة: هذا هو معنى الهبوط. وحين يزيد الجهد أكثر تستعيد الإلكترونات طاقتها وتبلغ طاقة الإثارة مرة ثانية فيتكرر الهبوط، ولهذا يثبت تباعد القمم عند جهد الإثارة نفسه مهما تكرر.",
+        steps:[
+          "شغّل طاقة المنصة واختر مدى الفولتميتر 15 فولت: مدى 3 فولت سيُثبّت الإبرة عند نهاية التدريج فوق 3 فولت مع تحذير زيادة الحمل.",
+          "ابدأ من صفر فولت. ارفع جهد التسريع بالمنظم بخطوات 0.5 فولت، قارئًا الجهد على الفولتميتر، واضغط «تسجيل هذه النقطة» عند كل خطوة لتسجيل الجهد وتيار المجمّع الذي يعرضه العدّاد.",
+          "حين يقترب التيار من قمة ثم يهبط، عُد حول القمة والهبوط وأضف نقاطًا أدق بخطوات 0.1 فولت حتى تُرسم القمة والهبوط بوضوح من نقاطك.",
+          "واصل المسح حتى 15 فولت بالطريقة نفسها: خطوات 0.5 فولت، وخطوات 0.1 فولت حول القمة الثانية وهبوطها.",
+          "اجمع 14 نقطة على الأقل تشمل قمّتين وهبوطًا حقيقيًا بينهما، من غير فجوات واسعة في نقاطك.",
+          "افتح تبويب الرسم والاستخراج: تُعلّم المنصة مواضع القمم من بياناتك نفسها وتحسب متوسط التباعد بينها. اقرأ طاقة إثارتك ونسبة خطئها ثم اضغط زر إنهاء التجربة."
+        ],
+        extract:"ترسم المنصة تيارك مقابل الجهد وتُعلّم قمم التيار من قراءاتك أنت، بلا أي قيمة جاهزة. متوسط التباعد بين القمم المتتالية بالفولت هو طاقة الإثارة بالإلكترون فولت، لأن إلكترونًا واحدًا يعبر فرق جهد قدره فولت واحد فيكسب إلكترون فولت واحدًا. تقارن المنصة نتيجتك بالقيمة المقبولة لطاقة إثارة الزئبق 4.9 إلكترون فولت وتُظهر نسبة الخطأ.",
+        watch:"أخطاء شائعة: المسح بخطوات واسعة فوق القمة فيضيع موضعها بين نقطتين متباعدتين، فالصواب خطوات 0.1 فولت حول كل قمة. وترك فجوة واسعة بلا نقاط بين القمم: المنصة لا تُعلّم قمة لا تحيط بها نقاط قريبة من الجانبين. وقراءة الفولتميتر على مدى تجاوزته الإبرة: الإبرة المثبتة مع تحذير زيادة الحمل ليست قراءة، بدّل المدى."
+      },
+      en:{
+        aim:"To measure the excitation energy of the mercury atom from the spacing of the current peaks in a Franck-Hertz curve you plot yourself.",
+        idea:"Electrons accelerate through mercury vapour and collide elastically with the atoms, keeping their energy, until their energy exactly reaches the excitation energy of the atom: the collision then turns inelastic, the electrons hand over their energy in one lump to excite the atoms, and the current suddenly dips: that is what a dip means. As the voltage rises further the electrons regain their energy and reach the excitation energy a second time, so the dip repeats, which is why the peak spacing stays fixed at the excitation voltage itself however often it repeats.",
+        steps:[
+          "Switch the bench power on and choose the 15 V voltmeter range: the 3 V range will pin the needle at full scale above 3 V with the overload warning.",
+          "Start at zero volts. Raise the accelerating voltage with the control in 0.5 V steps, reading the voltage on the voltmeter, and press Record this point at each step to store the voltage and the collector current the meter shows.",
+          "When the current nears a peak and then dips, go back around the peak and the dip and add finer points at 0.1 V steps until the peak and the dip are clearly drawn by your points.",
+          "Continue the sweep to 15 V in the same way: 0.5 V steps, with 0.1 V steps around the second peak and its dip.",
+          "Collect at least 14 points spanning two peaks with a real dip between them, with no wide gaps in your points.",
+          "Open the graph and extraction tab: the bench marks the peak positions from your own data and computes the mean spacing between them. Read your excitation energy and its percentage error, then press the finish button."
+        ],
+        extract:"The bench plots your current against voltage and marks the current peaks from your own readings, with no ready-made values. The mean spacing between successive peaks, in volts, is the excitation energy in electron volts, because one electron crossing a potential difference of one volt gains one electron volt. The bench compares your result with the accepted mercury excitation energy of 4.9 eV and shows the percentage error.",
+        watch:"Common mistakes: sweeping over a peak in wide steps so its position is lost between two distant points, when the right move is 0.1 V steps around each peak. Leaving a wide gap with no points between the peaks: the bench cannot mark a peak that has no close points on both sides. And reading the voltmeter on a range the needle has over-run: a pinned needle with the overload warning is not a reading, so switch the range."
+      }
+    }
+  },
+  /* Experiment 36: RUTHERFORD SCATTERING. A counting bench:
+     the learner sets the detector angle on the printed
+     degree scale, runs the scaled stopwatch for the stated
+     counting interval while the counter accumulates the
+     model count for that angle and time, and records angle,
+     counting time, count and rate. At least six angles from
+     small to large, including the stated 20 and 40 degrees.
+     The extraction fits log rate against log sin(theta/2),
+     whose slope should be minus 4, and compares the
+     learner's rate ratio at 20 and 40 degrees with the
+     model's ratio at the same angles. */
+  36:{
+    n:36,kind:"bench",
+    formula:"N(\\theta) \\propto \\frac{1}{\\sin^{4}(\\theta/2)}",
+    init(session){
+      session.bench={C:LAB_RU.Cset[ri(0,LAB_RU.Cset.length-1)],power:false,ang:20,tab:"t"};
+    },
+    instructions:{
+      ar:{
+        aim:"قياس كيف ينهار معدّل تشتت جسيمات ألفا مع زاوية التشتت، والتحقق من قانون رذرفورد بأسّه الرابع.",
+        idea:"الذرة فراغ أغلبها: جسيم ألفا الذي يعبر بعيدًا عن النواة الضئيلة لا يكاد يشعر بشيء فيمضي مستقيمًا، ولهذا تعبر معظم الجسيمات الرقاقة من غير انحراف يذكر. والذي يقترب من النواة يصده تنافر كولوم بقوة، وكلما كبرت زاوية التشتت المطلوبة وجب أن يكون الاقتراب أوثق وأنذر، فينهار المعدّل مع الزاوية انهيارًا حادًا يصفه نموذج رذرفورد: المعدّل يتناسب مع واحد على جيب نصف الزاوية مرفوعًا للأس الرابع.",
+        steps:[
+          "شغّل طاقة المنصة. لاحظ فترة العدّ المعلنة: 60 ثانية من زمن التجربة، وأن ساعة الإيقاف تعرض زمن التجربة بمقياس مضغوط معلن، عشر ثوانٍ تجريبية لكل ثانية حقيقية.",
+          "اضبط الكاشف على الزاوية الأولى الصغيرة، 15 درجة مثلًا، على التدريج المطبوع بالمنظم.",
+          "شغّل ساعة الإيقاف بزرها واترك العدّاد يجمع طوال الفترة كاملة، ثم أوقفها عند 60.0 ثانية بالضبط قدر استطاعتك: العدّ الصادق هو عدّ الفترة الكاملة، وزمنك أنت هو ما يُسجَّل في الصف.",
+          "اضغط «تسجيل هذا العدّ»: يحفظ الصف الزاوية وزمن عدّك والعدد الصحيح الذي جمعه العدّاد والمعدّل المحسوب منهما.",
+          "كرر عند ست زوايا على الأقل موزعة من الصغيرة إلى الكبيرة حتى 60 درجة، وبينها حتمًا الزاويتان المعلنتان 20 و40 درجة اللتان يقارن الاستخراج معدّليهما.",
+          "افتح تبويب الرسم والاستخراج: اقرأ ميل خط اللوغاريتمات مقابل ناقص 4 ونسبة معدّليك عند 20 و40 درجة مقابل نسبة النموذج، ثم اضغط زر إنهاء التجربة."
+        ],
+        extract:"تحسب المنصة معدّل كل صف من عددك وزمنك أنت، وترسم المعدّل مقابل الزاوية، ثم ترسم لوغاريتم المعدّل مقابل لوغاريتم جيب نصف الزاوية وتُمرّر خط أفضل مطابقة: ميله يجب أن يساوي ناقص 4 في نموذج رذرفورد، وتُظهر المنصة نسبة الفرق بين ميلك وناقص 4. وتقارن أيضًا نسبة معدّليك عند 20 و40 درجة بنسبة النموذج عند الزاويتين نفسيهما مع نسبة الخطأ.",
+        watch:"أخطاء شائعة: إيقاف العدّ قبل نهاية الفترة المعلنة، فالعدود القصيرة عند الزوايا الكبيرة أعداد صغيرة يتضخم فيها أثر أي تقريب. وتغيير الزاوية في منتصف العدّ: تغيير الزاوية يصفّر العدّاد والساعة، فأكمل عدّ كل زاوية حتى النهاية. وتكديس زواياك كلها صغيرة: الميل اللوغاريتمي يحتاج زوايا كبيرة أيضًا، فوزّعها حتى 60 درجة."
+      },
+      en:{
+        aim:"To measure how the scattering rate of alpha particles collapses with scattering angle, and to test Rutherford's fourth-power law.",
+        idea:"The atom is mostly empty space: an alpha particle passing far from the tiny nucleus feels almost nothing and goes straight on, which is why most particles cross the foil with barely any deflection. One that comes close is repelled hard by the Coulomb force, and the larger the scattering angle demanded, the closer and rarer the approach must be, so the rate collapses steeply with angle. The Rutherford model describes that collapse: the rate is proportional to one over sine of half the angle raised to the fourth power.",
+        steps:[
+          "Switch the bench power on. Note the stated counting interval: 60 seconds of experiment time, and that the stopwatch displays experiment time on a declared compressed scale, ten experiment seconds for each real second.",
+          "Set the detector to your first small angle, 15 degrees for example, on the printed scale with the control.",
+          "Start the stopwatch with its own button and let the counter accumulate for the whole interval, then stop it as exactly at 60.0 seconds as you can: an honest count is a full-interval count, and your own time is what the row records.",
+          "Press Record this count: the row stores the angle, your counting time, the integer count the counter accumulated, and the rate computed from them.",
+          "Repeat at at least six angles spread from small to large up to 60 degrees, necessarily including the two stated angles of 20 and 40 degrees whose rates the extraction compares.",
+          "Open the graph and extraction tab: read the slope of your log-log line against minus 4 and your rate ratio at 20 and 40 degrees against the model ratio, then press the finish button."
+        ],
+        extract:"The bench computes each row's rate from your own count and time, plots rate against angle, then plots log rate against log sine of half the angle and fits a best fit line: its slope should equal minus 4 in the Rutherford model, and the bench shows the percentage difference between your slope and minus 4. It also compares your rate ratio at 20 and 40 degrees with the model ratio at the same two angles, with its percentage error.",
+        watch:"Common mistakes: stopping the count before the stated interval ends, since the counts at large angles are small numbers in which any rounding looms large. Changing the angle in the middle of a count: changing the angle resets the counter and the watch, so finish each angle's count to the end. And crowding all your angles at the small end: the log-log slope needs large angles too, so spread them out to 60 degrees."
+      }
+    }
+  },
+  /* Experiment 37: THE BOHR MODEL AND LINE SPECTRA. A
+     hydrogen discharge tube on the batch 14 spectrometer,
+     whose grating is stated on the bench (500 or 600 lines
+     per mm), so there is no calibration stage. The learner
+     measures the first order angles of the three visible
+     Balmer lines at the readout window's 0.1 degree
+     granularity, the bench computes each wavelength from
+     the stated grating equation, and the extraction compares
+     them with the accepted Balmer wavelengths and builds
+     the learner's Rydberg constant from their own
+     wavelengths by the Balmer formula. */
+  37:{
+    n:37,kind:"bench",
+    formula:"d\\,\\sin\\theta = m\\,\\lambda",
+    init(session){
+      const N=LAB_BOHR.Nset[ri(0,LAB_BOHR.Nset.length-1)];
+      session.bench={N:N,d:1e6/N,power:false,ang:0,target:"a",rec:{a:null,b:null,g:null},tab:"t"};
+    },
+    instructions:{
+      ar:{
+        aim:"قياس أطوال موجات خطوط بالمر المرئية للهيدروجين بمطياف محزز معلن، واستخراج ثابت ريدبرغ منها.",
+        idea:"إلكترون الذرة لا يسكن إلا مستويات طاقة محددة، ولا يشعّ إلا حين يقفز بين مستويين، فيخرج الفوتون بطاقة تساوي فرق المستويين بالضبط: ولهذا يأتي طيف الهيدروجين خطوطًا منفصلة حادة لا شريطًا متصلًا من الألوان، فكل خط بصمة قفزة بعينها. وخطوط بالمر هي القفزات النازلة إلى المستوى الثاني، وألوانها وأطوالها الموجية تتنبأ بها صيغة بالمر بثابت واحد هو ثابت ريدبرغ.",
+        steps:[
+          "شغّل طاقة المنصة فتتوهج أنبوبة الهيدروجين. لاحظ كثافة المحزز المعلنة أعلى المنصة وتباعده المحسوب منها: المحزز معايَر ومعلن، فلا مرحلة معايرة هنا.",
+          "اختر الخط الأحمر أولًا بشريحته. أدِر التلسكوب بالمنظم ببطء حتى يجلس الخط الأحمر تمامًا على شعيرة التصويب في منظر التلسكوب.",
+          "اقرأ الزاوية بصدق في نافذة القراءة كما هي معروضة لأقرب 0.1 درجة، فالزاوية المسجلة هي زاوية المنظم لحظة الضغط: لا تسجّل حتى يستقر الخط على الشعيرة.",
+          "اضغط «تسجيل زاوية هذا الخط»: يحفظ الصف زاويتك ويحسب طولك الموجي من معادلة المحزز المعلنة.",
+          "كرر مع الخط السماوي ثم الخط البنفسجي: حاذِ كل خط على الشعيرة وسجّل زاويته.",
+          "افتح تبويب الرسم والاستخراج: قارن أطوالك الموجية بالمقبولة، واقرأ ثابت ريدبرغ الذي بنيته من أطوالك أنت بمتوسط الخطوط الثلاثة، ثم اضغط زر إنهاء التجربة."
+        ],
+        extract:"من زاويتك لكل خط تحسب المنصة الطول الموجي بمعادلة المحزز المعلنة، الطول الموجي يساوي التباعد في جيب الزاوية عند الرتبة الأولى، وتقارنه بالطول المقبول لذلك الخط من سلسلة بالمر مع نسبة خطئه. ثم تبني ثابت ريدبرغ من كل طول موجي قسته بصيغة بالمر، واحد على الطول الموجي يساوي الثابت في فرق مقلوبي المربعين، وتأخذ متوسط الخطوط الثلاثة مقابل القيمة المقبولة مع نسبة الخطأ.",
+        watch:"أخطاء شائعة: التسجيل والخط لم يستقر على الشعيرة بعد، فزاوية بعيدة عن مركز الخط بعُشر درجة تزيح الطول الموجي كله. وخلط الخطوط: الأحمر هو أبعدها زاوية والأقل انحرافًا في اللون لا يعني الأقرب، فرتّب بخريطة الألوان على الشرائح. والبحث عن رتبة ثانية: هذه المنصة تقيس الرتبة الأولى فقط كما هو معلن."
+      },
+      en:{
+        aim:"To measure the wavelengths of the visible Balmer lines of hydrogen with a stated grating spectrometer, and to extract the Rydberg constant from them.",
+        idea:"An atom's electron lives only in definite energy levels, and radiates only when it jumps between two of them, so the photon comes out with exactly the energy difference of the two levels: that is why the hydrogen spectrum is a set of separate sharp lines and not a continuous band of colours, each line the fingerprint of one definite jump. The Balmer lines are the jumps down to the second level, and one constant, the Rydberg constant, predicts all their colours and wavelengths through the Balmer formula.",
+        steps:[
+          "Switch the bench power on so the hydrogen tube glows. Note the stated grating density above the bench and the spacing computed from it: the grating is calibrated and stated, so there is no calibration stage here.",
+          "Select the red line first with its chip. Turn the telescope slowly with the control until the red line sits exactly on the crosshair in the telescope view.",
+          "Read the angle honestly in the readout window as displayed, to the nearest 0.1 degree: the recorded angle is the control's angle at the moment you press, so do not record until the line rests on the crosshair.",
+          "Press Record the angle of this line: the row stores your angle and computes your wavelength from the stated grating equation.",
+          "Repeat with the blue-green line and then the violet line: align each line on the crosshair and record its angle.",
+          "Open the graph and extraction tab: compare your wavelengths with the accepted ones, and read the Rydberg constant you built from your own wavelengths as the mean of the three lines, then press the finish button."
+        ],
+        extract:"From your angle for each line the bench computes the wavelength with the stated grating equation, wavelength equals spacing times sine of the angle at first order, and compares it with the accepted wavelength of that Balmer line, with its percentage error. It then builds the Rydberg constant from each wavelength you measured with the Balmer formula, one over wavelength equals the constant times the difference of the inverse squares, and takes the mean of the three lines against the accepted value, with the percentage error.",
+        watch:"Common mistakes: recording while the line has not settled on the crosshair, since an angle a tenth of a degree off the line's centre shifts the whole wavelength. Mixing the lines up: the red is the one at the largest angle, so order them by the colour map on the chips. And hunting for a second order: this bench measures first order only, as stated."
+      }
+    }
+  }
+});
+
+/* Register the batch 16 builders with the existing bench engine. */
+LAB_BENCH_BUILDERS[35]=buildFhBench;
+LAB_BENCH_BUILDERS[36]=buildRuBench;
+LAB_BENCH_BUILDERS[37]=buildBoBench;
+
+</script>
+
 </body>
 </html>
 
