@@ -23720,6 +23720,25 @@ LAB_BENCH_BUILDERS[19]=buildPowBench;
    (the combined constant against the accepted value). All
    holding forces stay between 2.2 and 8.4 N, inside the
    force meter's 0 to 10 N range.
+   Perfection pass re-audit (extended standard): the full
+   space was enumerated again, all 16 c values, every
+   recordable subset of four or five rows in each series
+   (576 fit combinations), perfect readings at the real
+   granularity (currents exact, being multiples of the
+   ammeter's 0.02 A step; forces at the force meter's
+   0.1 N). The shipped worst cases were reproduced exactly:
+   2.36, 1.79, 3.29 and 1.94 percent, and the worst single
+   row rounding is 2.04 percent at the smallest corner
+   (c = 0.0056, series A at 0.7 A: a true 2.352 N read as
+   2.4 N). No corner fails, so no generator constraint and
+   no record gate was needed for the iron core law. The
+   sliding iron core touch adds an air core state whose
+   holding force is the same model at 0.12 of the constant
+   (0.3 to 1.0 N over the whole space, rendered by the same
+   rounded model value the meter rests at); recording is
+   refused in that state, stated bilingually on the bench,
+   so no air core row can enter either fit and both core
+   states stay inside this audit.
    Exp 17: the supplies are stated at E1 = 12 V and E2 = 9 V,
    and each set draws R1 and R3 from 5.0 to 10.0 ohm and the
    middle R2 from 3.0 to 6.0 ohm in 0.5 ohm steps. Over all
@@ -24141,9 +24160,16 @@ function paintTanData(session){
    current over the five control settings listed here;
    series B fixes the current at IB = 2.0 A and varies the
    turns over the five stated counts. The true force is
-   rendered on the force meter at its 0.1 N granularity. */
-const LAB_EMAG={NA:600,IB:2.0,turns:[200,300,400,500,600],currents:[0.7,1.0,1.3,1.6,1.9]};
+   rendered on the force meter at its 0.1 N granularity.
+   With the iron core slid out of the coil (the bench's
+   touch), the same product model holds with the constant
+   scaled by LAB_EMAG.air: an air core coil of these
+   dimensions holds only a small fraction of the iron core
+   force, and the drop point renders that value on the
+   same force meter at the same granularity. */
+const LAB_EMAG={NA:600,IB:2.0,turns:[200,300,400,500,600],currents:[0.7,1.0,1.3,1.6,1.9],air:0.12};
 function emagTrueF(c,N,I){return Math.round(c*N*I*10)/10;}
+function emagTrueFcore(session,N,I){const b=session.bench;return b.coreIn===false?Math.round(b.c*LAB_EMAG.air*N*I*10)/10:emagTrueF(b.c,N,I);}
 function emagCurN(session){return session.bench.mode==="A"?LAB_EMAG.NA:session.bench.N;}
 function emagCurI(session){return session.bench.mode==="A"?session.bench.Iset:LAB_EMAG.IB;}
 
@@ -24164,17 +24190,18 @@ Object.assign(LAB_DEFS,{
     n:14,kind:"bench",
     formula:"F = k\\,N\\,I",
     init(session){
-      session.bench={mode:"A",Iset:1.3,N:300,c:ri(55,70)/10000,Fdisp:0,hangW:0,loadY:0,hanging:false,dropped:false,done:false,doneKey:"",hangT0:0,dropT:0};
+      session.bench={mode:"A",Iset:1.3,N:300,c:ri(55,70)/10000,coreIn:true,Fdisp:0,hangW:0,loadY:0,hanging:false,dropped:false,done:false,doneKey:"",hangT0:0,dropT:0};
     },
     instructions:{
       ar:{
         works:"المغناطيس الكهربائي ملف حول قلب حديدي: كل لفة تحمل التيار نفسه وتضيف مجالها إلى مجال باقي اللفات، فيقوى المجال الكلي بعدد اللفات N، ويقوى أيضًا بشدة التيار I لأن مجال كل لفة يتناسب مع التيار المار فيها. والقلب الحديدي يجمع خطوط المجال ويوجهها عبر قطبيه، فتكون قوة جذب المغناطيس لقطعة حديد معلقة فيه، أي قوة إمساكه، متناسبة مع حاصل ضرب اللفات في التيار: F تساوي k في N في I، حيث k ثابت يجمع أثر القلب والهندسة ويبقى مخفيًا عنك حتى الاستخراج. ولأن القوة تعتمد على حاصل الضرب لا على كل عامل وحده، تجمع هذه المنصة سلسلتين: الأولى تثبّت اللفات عند 600 لفة وتغيّر التيار، فتكشف التناسب مع I وحده، والثانية تثبّت التيار عند 2.0 أمبير وتغيّر اللفات، فتكشف التناسب مع N وحده. ميل كل رسم يعطيك الثابت k نفسه بطريق مستقل: ميل رسم القوة مقابل التيار مقسومًا على اللفات الثابتة، وميل رسم القوة مقابل اللفات مقسومًا على التيار الثابت، فإذا اتفقت القيمتان في حدود التسامح المعلن تأكد قانون حاصل الضرب من قياساتك أنت.",
-        moves:"شرائح أعلى المنصة تختار السلسلة التي تعمل عليها. في السلسلة الأولى اللفات مثبتة عند 600 لفة، ومنظم التيار منزلق من غير أرقام له خمسة مواضع: التيار الحقيقي يقرأ على الأميتر الدائري فقط، وأصغر قسم فيه 0.05 أمبير. وفي السلسلة الثانية التيار مثبت عند 2.0 أمبير يظهر على الأميتر، واللفات تختارها من شرائح الأعداد المعلنة: 200 أو 300 أو 400 أو 500 أو 600 لفة. قوة الإمساك تقاس بطريقة نقطة السقوط: اضغط زر تعليق الحمل فتُضاف الكتل إلى الحمل المعلّق خطوة بعد خطوة ويرتفع مؤشر مقياس القوة الزنبركي مع وزن الحمل، حتى يتجاوز الوزن قوة إمساك المغناطيس فيسقط الحمل، وعندها يستقر مؤشر المقياس على قوة الإمساك نفسها بتدريجه الذي أصغر قسم فيه 0.1 نيوتن. اقرأ القوة المستقرة والتيار، واكتبهما واضغط تسجيل الصف: يخزن الصف اللفات المعلنة وقراءتيك. تغيير السلسلة أو اللفات أو موضع المنظم يصفّر المقياس ويستلزم تعليقًا جديدًا قبل التسجيل.",
+        moves:"شرائح أعلى المنصة تختار السلسلة التي تعمل عليها. في السلسلة الأولى اللفات مثبتة عند 600 لفة، ومنظم التيار منزلق من غير أرقام له خمسة مواضع: التيار الحقيقي يقرأ على الأميتر الدائري فقط، وأصغر قسم فيه 0.05 أمبير. وفي السلسلة الثانية التيار مثبت عند 2.0 أمبير يظهر على الأميتر، واللفات تختارها من شرائح الأعداد المعلنة: 200 أو 300 أو 400 أو 500 أو 600 لفة. قوة الإمساك تقاس بطريقة نقطة السقوط: اضغط زر تعليق الحمل فتُضاف الكتل إلى الحمل المعلّق خطوة بعد خطوة ويرتفع مؤشر مقياس القوة الزنبركي مع وزن الحمل، حتى يتجاوز الوزن قوة إمساك المغناطيس فيسقط الحمل، وعندها يستقر مؤشر المقياس على قوة الإمساك نفسها بتدريجه الذي أصغر قسم فيه 0.1 نيوتن. اقرأ القوة المستقرة والتيار، واكتبهما واضغط تسجيل الصف: يخزن الصف اللفات المعلنة وقراءتيك. تغيير السلسلة أو اللفات أو موضع المنظم يصفّر المقياس ويستلزم تعليقًا جديدًا قبل التسجيل. والقلب الحديدي نفسه تحكم حقيقي: المس القلب أعلى الملف فينزلق خارج الملف ويبقى موضعه في الملف فارغًا باينًا، فتنهار قوة الإمساك إلى قيمة الملف الهوائي الضعيفة التي يعطيها النموذج نفسه، وتراها على مقياس القوة لحظة سقوط الحمل، ويستقر الحمل على المنصة لأن القلب لم يعد يمسكه، والمس القلب مرة أخرى فينزلق راجعًا إلى داخل الملف وتعود قوة الإمساك الكاملة. التسجيل مرفوض والقلب خارج الملف، لأن قانون هذه التجربة هو قانون المغناطيس بقلبه الحديدي داخل الملف، وقوة الملف الهوائي أضعف من أن تدخل في استخراج الثابت؛ كل صف في الجدول موسوم بحالة القلب التي سُجل فيها، ولا يُقبل إلا صف موسوم القلب داخل.",
         steps:[
           "ابدأ بالسلسلة الأولى من الشرائح أعلى المنصة: اللفات مثبتة عند 600 لفة.",
           "حرّك منظم التيار إلى أحد مواضعه الخمسة، واقرأ التيار على الأميتر بالأمبير وعينك عمودية على وجهه.",
           "اضغط زر تعليق الحمل وراقب مقياس القوة: ترتفع قراءته مع الكتل المضافة حتى يسقط الحمل، ثم يستقر المؤشر على قوة الإمساك.",
           "اكتب قراءة الأميتر وقراءة مقياس القوة المستقرة بالنيوتن في خانتيهما واضغط تسجيل الصف.",
+          "جرّب القلب الحديدي بنفسك: المس القلب أعلى الملف فينزلق خارج الملف، وعلّق الحمل لترى قوة الملف الهوائي الضعيفة على مقياس القوة لحظة السقوط والحمل يستقر على المنصة، ثم المس القلب مرة أخرى ليرجع داخل الملف قبل تسجيل أي صف، فالتسجيل مرفوض والقلب خارج الملف وكل صف موسوم بحالة قلبه.",
           "كرر القياس عند مواضع المنظم الخمسة حتى تسجل أربعة صفوف على الأقل في السلسلة الأولى.",
           "انتقل إلى السلسلة الثانية: التيار مثبت عند 2.0 أمبير، واختر عدد اللفات من الشرائح المعلنة.",
           "علّق الحمل وسجل الصف بالطريقة نفسها عند أربعة أعداد لفات مختلفة على الأقل.",
@@ -24182,12 +24209,13 @@ Object.assign(LAB_DEFS,{
         ]},
       en:{
         works:"An electromagnet is a coil around an iron core: every turn carries the same current and adds its field to the field of the other turns, so the total field grows with the number of turns N, and it also grows with the current I, because the field of each turn is proportional to the current in it. The iron core gathers the field lines and guides them through its poles, so the force with which the magnet holds a hanging piece of iron, its holding force, is proportional to the product of the turns and the current: F equals k times N times I, where k is a constant that gathers the effect of the core and the geometry and stays hidden from you until the extraction. Because the force depends on the product and not on either factor alone, this bench collects two series: the first fixes the turns at 600 and varies the current, revealing the proportionality with I alone, and the second fixes the current at 2.0 A and varies the turns, revealing the proportionality with N alone. The slope of each graph gives the same constant k by an independent route: the slope of the force against current graph divided by the fixed turns, and the slope of the force against turns graph divided by the fixed current. If the two values agree within the stated tolerance, the product law is confirmed from your own measurements.",
-        moves:"Chips above the bench choose the series you are working on. In the first series the turns are fixed at 600, and the current control is a slider with no numbers and five positions: the true current is read only on the round ammeter, whose smallest division is 0.05 A. In the second series the current is fixed at 2.0 A, shown on the ammeter, and the turns are chosen from chips with stated counts: 200, 300, 400, 500 or 600 turns. The holding force is measured by the drop point method: press the Hang the load button and masses are added to the hanging load step by step while the pointer of the spring force meter climbs with the weight of the load, until the weight exceeds the holding force of the magnet and the load drops; the meter pointer then rests at the holding force itself, on a scale whose smallest division is 0.1 N. Read the resting force and the current, type them in and press Record row: the row stores the stated turns and your two readings. Changing the series, the turns or the position of the control zeroes the meter and requires a fresh hang before recording.",
+        moves:"Chips above the bench choose the series you are working on. In the first series the turns are fixed at 600, and the current control is a slider with no numbers and five positions: the true current is read only on the round ammeter, whose smallest division is 0.05 A. In the second series the current is fixed at 2.0 A, shown on the ammeter, and the turns are chosen from chips with stated counts: 200, 300, 400, 500 or 600 turns. The holding force is measured by the drop point method: press the Hang the load button and masses are added to the hanging load step by step while the pointer of the spring force meter climbs with the weight of the load, until the weight exceeds the holding force of the magnet and the load drops; the meter pointer then rests at the holding force itself, on a scale whose smallest division is 0.1 N. Read the resting force and the current, type them in and press Record row: the row stores the stated turns and your two readings. Changing the series, the turns or the position of the control zeroes the meter and requires a fresh hang before recording. The iron core itself is a real control: tap the core above the coil and it slides out of the coil, leaving its place inside the coil visibly empty, and the holding force collapses to the weak air core value the same model gives, which you see on the force meter the moment the load drops, and the load comes to rest on the bench because the core no longer holds it; tap the core again and it slides back into the coil and the full holding force returns. Recording is refused while the core is out of the coil, because the law of this experiment is the law of the magnet with its iron core inside the coil, and the air core force is far too weak to enter the extraction of the constant; every row in the table is tagged with the core state it was recorded in, and only a row tagged Core in is accepted.",
         steps:[
           "Start with the first series from the chips above the bench: the turns are fixed at 600.",
           "Move the current control to one of its five positions, and read the current on the ammeter, in amperes, with your eye perpendicular to its face.",
           "Press the Hang the load button and watch the force meter: its reading climbs with the added masses until the load drops, then the pointer rests at the holding force.",
           "Type the ammeter reading and the resting force meter reading, in newtons, into their boxes and press Record row.",
+          "Try the iron core yourself: tap the core above the coil and it slides out of the coil; hang the load to see the weak air core force on the force meter at the drop, with the load resting on the bench, then tap the core again to slide it back into the coil before recording any row, because recording is refused while the core is out and every row is tagged with its core state.",
           "Repeat the measurement at the five positions of the control until you have recorded at least four rows in the first series.",
           "Move to the second series: the current is fixed at 2.0 A, and choose the number of turns from the stated chips.",
           "Hang the load and record the row in the same way at at least four different turn counts.",
@@ -24198,47 +24226,138 @@ Object.assign(LAB_DEFS,{
 });
 
 /* ============================================================
-   Exp 14: ELECTROMAGNET BENCH. The coil on its iron core
-   hangs from a stand, holding a load pan through a keeper
-   plate. Pressing Hang the load adds masses step by step:
-   the force meter climbs with the hanging weight until the
-   weight passes the true holding force, the load drops to
-   the bench, and the meter pointer comes to rest at the
-   holding force itself, at 0.1 N granularity, ready to be
-   read. Two series are collected under mode chips: series A
-   varies the current at 600 fixed turns, series B varies
-   the turns at a fixed current of 2.0 A.
+   Exp 14: ELECTROMAGNET BENCH (perfection pass). The coil on
+   its former hangs from a stand, holding a load pan through
+   a keeper plate. Pressing Hang the load adds masses step
+   by step: the force meter climbs with the hanging weight
+   until the weight passes the true holding force, the load
+   drops to the bench, and the meter pointer comes to rest
+   at the holding force itself, at 0.1 N granularity, ready
+   to be read. Two series are collected under mode chips:
+   series A varies the current at 600 fixed turns, series B
+   varies the turns at a fixed current of 2.0 A.
+   VISUAL REBUILD: the rendering only. The kit ammeter and
+   the spring force meter keep their shipped reading
+   geometry and least counts untouched. The scene is redrawn
+   in the kit's detailed style: a shaded bench plate, a DC
+   supply with red and black terminal posts, a rheostat
+   whose slider follows the set current, connecting wires to
+   the coil's lead terminals, a stand with a bracket, and the
+   coil as shaded copper windings on their former, the
+   winding count still following the stated turns.
+   TOUCH (extended standard): the iron core is the bench's
+   real control. It is drawn with its handle above the former
+   and its pole below it (id emagCore, a tap target over the
+   core and former). The state lives on the bench object
+   (bench.coreIn) and survives repaints. Tapping slides the
+   core up out of the coil: the former's interior shows
+   empty, the keeper and load come to rest on the bench, and
+   a hang now drops at the air core force the model gives
+   (the same product law at 0.12 of the constant), which the
+   force meter rests at. Recording is refused while the core
+   is out, stated in the hint in both languages, because the
+   extraction law is the iron core law; every recorded row
+   stores and displays its core tag, and only Core in rows
+   exist. Tapping again slides the core back in and the full
+   holding force returns. Toggling zeroes the meter and
+   requires a fresh hang, like any other setting change.
    ============================================================ */
 function emagSceneSVG(session){
   const b=session.bench;
   const N=emagCurN(session);
+  const coreIn=b.coreIn!==false;
   const bands=Math.max(2,Math.round(N/100));
   let coil="";
-  for(let i=0;i<bands;i++)coil+=`<rect x="140" y="${50+i*12}" width="80" height="9" rx="4" style="fill:var(--amber);opacity:.55"/>`;
+  for(let i=0;i<bands;i++){
+    const y=136+i*12.2;
+    coil+=`<rect x="168" y="${y.toFixed(1)}" width="84" height="10" rx="5" fill="url(#emagCopperG)" stroke="var(--ink)" stroke-width=".8"/><line x1="175" y1="${(y+3).toFixed(1)}" x2="245" y2="${(y+3).toFixed(1)}" stroke="#ffffff" stroke-width="1.3" opacity=".28"/>`;
+  }
+  const ay=coreIn?b.loadY:28;
   const blocks=Math.max(0,Math.min(5,Math.round(b.hangW/2)));
   let mass="";
-  for(let i=0;i<blocks;i++)mass+=`<rect class="ins-metal" x="${i%2?171:165}" y="${166+b.loadY-i*10}" width="26" height="9" rx="2"/>`;
-  return `<svg viewBox="0 0 360 250" role="img" aria-label="${T("مغناطيس كهربائي بقلب حديدي يحمل حوض كتل، والحوض ساقط على المنصة بعد تجاوز قوة الإمساك أو معلّق تحت المغناطيس","An electromagnet on an iron core holding a pan of masses, the pan resting on the bench after the holding force was passed or hanging under the magnet")}">
-   <rect class="ins-stand" x="24" y="16" width="312" height="10" rx="3"/>
-   <line x1="163" y1="26" x2="163" y2="42" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="197" y1="26" x2="197" y2="42" stroke="var(--ink)" stroke-width="2"/>
-   <rect class="ins-metal" x="148" y="42" width="64" height="78" rx="3"/>
+  for(let i=0;i<blocks;i++)mass+=`<rect class="ins-metal" x="${i%2?203:197}" y="${(249+ay-i*9).toFixed(1)}" width="26" height="9" rx="2"/>`;
+  const knobX=252+Math.min(1,Math.max(0,(emagCurI(session)-0.7)/1.2))*78;
+  const coreShift=coreIn?0:-92;
+  return `<svg viewBox="0 0 360 340" role="img" aria-label="${T("مغناطيس كهربائي: ملف بملفات نحاسية على قالبه وقلب حديدي ","An electromagnet: a coil of copper windings on its former with an iron core ")+(coreIn?T("داخل الملف، يحمل حوض كتل بماسك، وبجواره مصدر تيار مستمر ومقاومة متغيرة وأسلاك توصيل","inside the coil, holding a pan of masses by a keeper, with a DC supply, a rheostat and connecting wires beside it"):T("خارج الملف منزلقًا لأعلى، والحوض مستقر على المنصة، وبجواره مصدر تيار مستمر ومقاومة متغيرة وأسلاك توصيل","slid up out of the coil, the pan resting on the bench, with a DC supply, a rheostat and connecting wires beside it"))}">
+   <defs>
+    <linearGradient id="emagWoodG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a4713d"/><stop offset=".5" stop-color="#8a5a2e"/><stop offset="1" stop-color="#6f4522"/>
+    </linearGradient>
+    <linearGradient id="emagCopperG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8a56f"/><stop offset=".5" stop-color="#c07a42"/><stop offset="1" stop-color="#8f5527"/>
+    </linearGradient>
+    <linearGradient id="emagFormerG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5d4a33"/><stop offset=".5" stop-color="#7d6547"/><stop offset="1" stop-color="#4c3a28"/>
+    </linearGradient>
+    <linearGradient id="emagIronG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7d8894"/><stop offset=".5" stop-color="#aeb9c2"/><stop offset="1" stop-color="#646e78"/>
+    </linearGradient>
+    <linearGradient id="emagBrassG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
+    </linearGradient>
+    <linearGradient id="emagSteelG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5f6a72"/><stop offset=".5" stop-color="#97a3ab"/><stop offset="1" stop-color="#525c63"/>
+    </linearGradient>
+   </defs>
+   <rect x="8" y="8" width="344" height="324" rx="12" fill="url(#emagWoodG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect class="pp-shade" x="8" y="8" width="344" height="24" rx="12"/>
+   <rect x="8" y="300" width="344" height="32" rx="12" fill="#000000" opacity=".16"/>
+   <line x1="8" y1="300" x2="352" y2="300" stroke="#000" stroke-width="1" opacity=".25"/>
+   ${ppScrew(20,20)}${ppScrew(340,20)}${ppScrew(20,320)}${ppScrew(340,320)}
+   <rect x="30" y="290" width="124" height="10" rx="3" fill="url(#emagSteelG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="89" y="96" width="7" height="194" fill="url(#emagSteelG)" stroke="var(--ink)" stroke-width=".8"/>
+   <rect x="89" y="90" width="93" height="8" rx="3" fill="url(#emagSteelG)" stroke="var(--ink)" stroke-width=".8"/>
+   <rect x="172" y="90" width="7" height="38" fill="url(#emagSteelG)" stroke="var(--ink)" stroke-width=".8"/>
+   <path d="M42 226 L42 200 L160 200 L160 150 L168 150" fill="none" stroke="var(--red)" stroke-width="2.4"/>
+   <path d="M94 226 L94 214 L226 214 L226 256 L238 256" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
+   <path d="M344 256 L346 256 L346 150 L252 150" fill="none" stroke="var(--red)" stroke-width="2.4"/>
+   <rect class="ins-plate" x="16" y="236" width="106" height="50" rx="7"/>
+   <rect class="pp-shade" x="16" y="236" width="106" height="10" rx="5"/>
+   <rect class="ins-metal" x="39" y="228" width="6" height="10"/>
+   <rect class="ins-metal" x="91" y="228" width="6" height="10"/>
+   <circle cx="42" cy="226" r="6.5" fill="url(#emagBrassG)" stroke="var(--ink)" stroke-width="1.1"/><circle cx="42" cy="226" r="2.4" style="fill:var(--red)"/>
+   <circle cx="94" cy="226" r="6.5" fill="url(#emagBrassG)" stroke="var(--ink)" stroke-width="1.1"/><circle cx="94" cy="226" r="2.4" style="fill:var(--ink)"/>
+   <text class="ins-num" x="42" y="262" text-anchor="middle">+</text>
+   <text class="ins-num" x="94" y="262" text-anchor="middle">−</text>
+   <text class="ins-num-sm" x="69" y="279" text-anchor="middle">${T("مصدر تيار مستمر","DC supply")}</text>
+   <rect class="ins-plate" x="238" y="236" width="106" height="50" rx="7"/>
+   <rect class="pp-shade" x="238" y="236" width="106" height="10" rx="5"/>
+   ${elecZig(252,330,256)}
+   <rect class="ins-metal" x="${(knobX-6).toFixed(1)}" y="245" width="12" height="22" rx="3"/>
+   <text class="ins-num-sm" x="291" y="279" text-anchor="middle">${T("مقاومة متغيرة","Rheostat")}</text>
+   <g transform="translate(0 ${coreShift})">
+    <rect x="192" y="102" width="36" height="13" rx="5" fill="url(#emagBrassG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <circle class="ins-metal" cx="210" cy="102" r="5"/>
+    <rect x="196" y="114" width="28" height="100" fill="url(#emagIronG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <rect x="200" y="118" width="5" height="92" fill="#ffffff" opacity=".20"/>
+    <rect x="192" y="214" width="36" height="7" fill="#59616a" stroke="var(--ink)" stroke-width="1"/>
+   </g>
+   ${coreIn?"":`<rect x="194" y="132" width="32" height="76" fill="#241a12"/><rect x="194" y="132" width="3" height="76" fill="#000000" opacity=".4"/><rect x="223" y="132" width="3" height="76" fill="#000000" opacity=".4"/>`}
+   <rect x="174" y="128" width="7" height="84" fill="url(#emagFormerG)" stroke="var(--ink)" stroke-width=".8"/>
+   <rect x="239" y="128" width="7" height="84" fill="url(#emagFormerG)" stroke="var(--ink)" stroke-width=".8"/>
+   <rect x="174" y="124" width="72" height="7" rx="3" fill="url(#emagFormerG)" stroke="var(--ink)" stroke-width=".9"/>
+   <rect x="174" y="208" width="72" height="7" rx="3" fill="url(#emagFormerG)" stroke="var(--ink)" stroke-width=".9"/>
    ${coil}
-   <text class="ins-num-sm" x="66" y="86" text-anchor="middle">${T("مغناطيس كهربائي","Electromagnet")}</text>
-   <text class="ins-num" x="230" y="78">N = ${N}</text>
-   <text class="ins-num-sm" x="230" y="96">${T("لفة","turns")}</text>
-   <rect class="ins-obj" x="134" y="${120+b.loadY}" width="92" height="11" rx="2"/>
-   <line x1="142" y1="${131+b.loadY}" x2="158" y2="${176+b.loadY}" stroke="var(--ink)" stroke-width="1.8"/>
-   <line x1="218" y1="${131+b.loadY}" x2="202" y2="${176+b.loadY}" stroke="var(--ink)" stroke-width="1.8"/>
+   <circle cx="168" cy="150" r="4.5" fill="url(#emagBrassG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="252" cy="150" r="4.5" fill="url(#emagBrassG)" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="85" y="64" text-anchor="middle" style="fill:#f3e2c7">${T("مغناطيس كهربائي","Electromagnet")}</text>
+   <text class="ins-num" x="266" y="126" style="fill:#f3e2c7">N = ${N}</text>
+   <text class="ins-num-sm" x="266" y="142" style="fill:#f3e2c7">${T("لفة","turns")}</text>
+   <text class="ins-num-sm" x="85" y="120" text-anchor="middle" style="font-weight:700;fill:${coreIn?"var(--teal)":"var(--red)"}">${coreIn?T("القلب داخل الملف","Core in the coil"):T("القلب خارج الملف","Core out of the coil")}</text>
+   <text class="ins-num-sm" x="85" y="136" text-anchor="middle" style="fill:#f3e2c7">${T("المس القلب لزلقه","Tap the core to slide it")}</text>
+   <rect class="ins-obj" x="164" y="${220+ay}" width="92" height="9" rx="2"/>
+   <line x1="172" y1="${229+ay}" x2="186" y2="${258+ay}" stroke="var(--ink)" stroke-width="1.8"/>
+   <line x1="248" y1="${229+ay}" x2="234" y2="${258+ay}" stroke="var(--ink)" stroke-width="1.8"/>
    ${mass}
-   <path d="M148 ${176+b.loadY} H212 L200 ${190+b.loadY} H160 Z" class="ins-plate"/>
-   <text class="ins-num-sm" x="272" y="186" text-anchor="middle">${T("الحمل","Load")}</text>
-   <line class="ins-datum" x1="24" y1="238" x2="336" y2="238"/>
+   <path d="M186 ${258+ay} H234 L226 ${272+ay} H194 Z" class="ins-plate"/>
+   <text class="ins-num-sm" x="148" y="${266+ay}" text-anchor="middle" style="fill:#f3e2c7">${T("الحمل","Load")}</text>
+   <rect id="emagCore" x="${coreIn?158:158}" y="${coreIn?94:2}" width="104" height="${coreIn?140:134}" fill="#ffffff" opacity="0" role="button" aria-label="${T("القلب الحديدي: المسه لزلقه خارج الملف أو إعادته داخله","Iron core: tap it to slide it out of the coil or back in")}" style="cursor:pointer"/>
   </svg>`;
 }
 function buildEmagBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.coreIn===undefined)b.coreIn=true;
   const stage=document.getElementById("expStage");if(!stage)return;
   const modes=[
     {k:"A",ar:"السلسلة الأولى: تيار متغير، لفات ثابتة 600",en:"Series A: varying current, turns fixed at 600"},
@@ -24268,6 +24387,7 @@ function buildEmagBench(session){
      ${modes.map(m=>`<button type="button" class="lab-chip${b.mode===m.k?" on":""}${modeDone(m.k)?" done":""}" data-mode="${m.k}">${LANG==="en"?m.en:m.ar}</button>`).join("")}
    </div>
    ${ctlHtml}
+   <p class="small" id="emagCoreState" style="margin:2px 0 6px"></p>
    <div class="lab-scene" id="emagScene" dir="ltr" style="margin-top:6px"></div>
    <div class="lab-duo">
      <div class="lab-scene" id="emagAm" dir="ltr"></div>
@@ -24286,17 +24406,35 @@ function buildEmagBench(session){
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#emagHint");
-  const testKey=()=>b.mode+"|"+emagCurN(session)+"|"+emagCurI(session);
+  const testKey=()=>b.mode+"|"+emagCurN(session)+"|"+emagCurI(session)+"|"+(b.coreIn?"in":"out");
   const resetTest=()=>{b.Fdisp=0;b.hangW=0;b.loadY=0;b.dropped=false;b.done=false;b.doneKey="";};
   const paintScene=()=>{
     const sc=q("#emagScene"),am=q("#emagAm"),fm=q("#emagFm");if(!sc||!am||!fm)return;
     sc.innerHTML=emagSceneSVG(session);
+    /* Iron core toggle: the state lives on the bench object
+       and survives repaints; the handler is rebound on the
+       fresh scene node at every paint, exactly like the
+       Exp 13 reversing switch. Toggling zeroes the meter and
+       requires a fresh hang, like any setting change. */
+    const cv=sc.querySelector("#emagCore");
+    if(cv)cv.onclick=()=>{
+      if(b.hanging)return;
+      b.coreIn=!b.coreIn;resetTest();paintScene();paintState();
+      hint.textContent=b.coreIn
+        ?T("القلب الحديدي داخل الملف الآن: عادت قوة الإمساك الكاملة. علّق الحمل وسجل صفوفك، وستُوسم القلب داخل.","The iron core is inside the coil now: the full holding force is back. Hang the load and record your rows, and they will be tagged Core in.")
+        :T("القلب الحديدي خارج الملف الآن: الملف هوائي وقوة إمساكه ضعيفة، والحمل مستقر على المنصة. علّق الحمل لترى القوة الضعيفة على المقياس، لكن التسجيل مرفوض في هذه الحالة: المس القلب مرة أخرى لإعادته داخل الملف قبل التسجيل.","The iron core is out of the coil now: the coil is an air core coil and its holding force is weak, and the load rests on the bench. Hang the load to see the weak force on the meter, but recording is refused in this state: tap the core again to slide it back into the coil before recording.");
+    };
+    const cs=q("#emagCoreState");
+    if(cs)cs.innerHTML=b.coreIn
+      ?T("القلب الحديدي: ","Iron core: ")+"<b>"+T("داخل الملف","Inside the coil")+"</b>"+T(" · قوة الإمساك كاملة بقانون F = k·N·I. المس القلب في المشهد لزلقه خارج الملف وتجربة الملف الهوائي."," · the holding force is at its full value by the law F = k.N.I. Tap the core in the scene to slide it out of the coil and try the air core coil.")
+      :T("القلب الحديدي: ","Iron core: ")+"<b>"+T("خارج الملف","Out of the coil")+"</b>"+T(" · الملف هوائي الآن وقوة إمساكه ضعيفة، والتسجيل مرفوض في هذه الحالة. المس القلب في المشهد لإعادته داخل الملف."," · the coil is an air core coil now, its holding force is weak, and recording is refused in this state. Tap the core in the scene to slide it back into the coil.");
     am.innerHTML=LAB_INSTRUMENTS.ammeter(elecRoundI(emagCurI(session)));
     fm.innerHTML=LAB_INSTRUMENTS.forceMeter(b.Fdisp);
   };
   const paintState=()=>{
     const st=q("#emagState"),hb=q("#emagHang");if(!st||!hb)return;
     if(b.hanging){st.textContent=T("التعليق جارٍ: الكتل تُضاف خطوة بعد خطوة وراقب مقياس القوة حتى يسقط الحمل.","The hang is running: masses are being added step by step, watch the force meter until the load drops.");hb.disabled=true;}
+    else if(b.done&&!b.coreIn){st.textContent=T("سقط الحمل سريعًا واستقر مقياس القوة على قوة الملف الهوائي الضعيفة لأن القلب خارج الملف: هذه قراءة استعراضية فقط والتسجيل مرفوض فيها. المس القلب لإعادته داخل الملف ثم علّق من جديد للتسجيل.","The load dropped quickly and the force meter rests at the weak air core force because the core is out of the coil: this reading is a demonstration only and recording is refused in this state. Tap the core to slide it back into the coil, then hang again to record.");hb.disabled=false;}
     else if(b.done){st.textContent=T("سقط الحمل واستقر مقياس القوة على قوة الإمساك: اقرأها واقرأ التيار على الأميتر، واكتبهما ثم سجل الصف، أو علّق من جديد إن فاتتك القراءة.","The load has dropped and the force meter rests at the holding force: read it and the current on the ammeter, type both in and record the row, or hang again if you missed the reading.");hb.disabled=false;}
     else{st.textContent=T("اضبط اللفات أو التيار بحسب سلسلتك، ثم اضغط زر تعليق الحمل وراقب مقياس القوة طوال التعليق.","Set the turns or the current for your series, then press the Hang the load button and watch the force meter throughout the hang.");hb.disabled=false;}
   };
@@ -24316,13 +24454,14 @@ function buildEmagBench(session){
   };
   q("#emagRecord").onclick=()=>{
     if(b.hanging){hint.textContent=T("انتظر حتى يسقط الحمل ويستقر مقياس القوة.","Wait until the load drops and the force meter rests.");return;}
+    if(!b.coreIn){hint.textContent=T("التسجيل مرفوض والقلب الحديدي خارج الملف: ما قسته الآن هو قوة الملف الهوائي الضعيفة، وقانون هذه التجربة واستخراجها للمغناطيس بقلبه الحديدي داخل الملف. المس القلب في المشهد لزلقه راجعًا إلى داخل الملف، ثم علّق الحمل وسجل الصف.","Recording is refused while the iron core is out of the coil: what you have just measured is the weak air core force, and the law of this experiment and its extraction belong to the magnet with its iron core inside the coil. Tap the core in the scene to slide it back into the coil, then hang the load and record the row.");return;}
     if(!b.done||b.doneKey!==testKey()){hint.textContent=T("علّق الحمل أولًا عند هذا الإعداد حتى يسقط، ثم سجل الصف من قراءتيك بعد السقوط.","Hang the load at this setting first until it drops, then record the row from your readings after the drop.");return;}
     const I=parseReading(q("#emagInI").value),F=parseReading(q("#emagInF").value);
     if(isNaN(I)||!(I>0)){hint.textContent=T("اكتب قراءتك للتيار من الأميتر بالأمبير أولًا.","Type your current reading from the ammeter, in amperes, first.");return;}
     if(I>3.1){hint.textContent=T("قراءتك أكبر من مدى تدريج الأميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the ammeter scale range: check the needle position on the scale.");return;}
     if(isNaN(F)||!(F>0)){hint.textContent=T("اكتب قوة الإمساك التي استقر عليها مقياس القوة بعد السقوط، بالنيوتن.","Type the holding force the force meter rested at after the drop, in newtons.");return;}
     if(F>10.5){hint.textContent=T("قراءتك أكبر من مدى مقياس القوة: راجع موضع المؤشر على التدريج.","Your reading is larger than the force meter range: check the pointer position on the scale.");return;}
-    const row={series:b.mode,N:emagCurN(session),I:I,F:F,setI:b.Iset,setN:b.N};
+    const row={series:b.mode,N:emagCurN(session),I:I,F:F,setI:b.Iset,setN:b.N,core:b.coreIn?"in":"out"};
     const ix=session.rows.findIndex(rw=>rw.series===row.series&&(row.series==="A"?rw.setI===row.setI:rw.setN===row.setN));
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     const ii=q("#emagInI"),fi=q("#emagInF");if(ii)ii.value="";if(fi)fi.value="";
@@ -24339,7 +24478,7 @@ function buildEmagBench(session){
   const loop=()=>{
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench"){session._emLoop=false;return;}
     if(b.hanging){
-      const F=emagTrueF(b.c,emagCurN(session),emagCurI(session));
+      const F=emagTrueFcore(session,emagCurN(session),emagCurI(session));
       const t=(performance.now()-b.hangT0)/1000;
       if(!b.dropped){
         const w=Math.floor(t/0.22);
@@ -24347,8 +24486,8 @@ function buildEmagBench(session){
         else{b.dropped=true;b.dropT=performance.now();b.Fdisp=F;b.hangW=F;}
       }else{
         const dt2=(performance.now()-b.dropT)/1000;
-        b.loadY=Math.min(44,dt2*170);
-        if(dt2>0.5){b.hanging=false;b.done=true;b.doneKey=testKey();paintState();const h3=q("#emagHint");if(h3)h3.textContent=T("سقط الحمل: اكتب قوة الإمساك المستقرة وقراءة الأميتر ثم سجل الصف.","The load has dropped: type the resting holding force and the ammeter reading, then record the row.");}
+        b.loadY=Math.min(24,dt2*170);
+        if(dt2>0.5){b.hanging=false;b.done=true;b.doneKey=testKey();paintState();const h3=q("#emagHint");if(h3)h3.textContent=b.coreIn?T("سقط الحمل: اكتب قوة الإمساك المستقرة وقراءة الأميتر ثم سجل الصف.","The load has dropped: type the resting holding force and the ammeter reading, then record the row."):T("سقط الحمل عند قوة الملف الهوائي الضعيفة لأن القلب خارج الملف: لاحظ الفرق، ثم أعد القلب داخل الملف وعلّق من جديد للتسجيل.","The load dropped at the weak air core force because the core is out of the coil: note the difference, then slide the core back into the coil and hang again to record.");}
       }
       paintScene();
     }
@@ -24366,14 +24505,14 @@ function paintEmagData(session){
   let html="";
   if(rowsA.length){
     html+=`<h3 style="margin-top:14px">${T("السلسلة الأولى: القوة مقابل التيار (اللفات 600)","Series A: force against current (turns 600)")}</h3>
-   <table class="tt"><thead><tr><th>${T("اللفات N","Turns N")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("قوة الإمساك F (نيوتن)","Holding force F (N)")}</th><th></th></tr></thead><tbody>
-   ${rowsA.map(r=>{const gi=rows.indexOf(r);return `<tr><td dir="ltr">${r.N}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(+r.F).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${gi}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;}).join("")}
+   <table class="tt"><thead><tr><th>${T("اللفات N","Turns N")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("قوة الإمساك F (نيوتن)","Holding force F (N)")}</th><th>${T("القلب","Core")}</th><th></th></tr></thead><tbody>
+   ${rowsA.map(r=>{const gi=rows.indexOf(r);return `<tr><td dir="ltr">${r.N}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(+r.F).toFixed(1)}</td><td>${r.core==="out"?T("خارج","Out"):T("داخل","In")}</td><td><button class="btn ghost sm" data-i="${gi}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;}).join("")}
    </tbody></table>`;
   }
   if(rowsB.length){
     html+=`<h3 style="margin-top:14px">${T("السلسلة الثانية: القوة مقابل اللفات (التيار 2.0 A)","Series B: force against turns (current 2.0 A)")}</h3>
-   <table class="tt"><thead><tr><th>${T("اللفات N","Turns N")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("قوة الإمساك F (نيوتن)","Holding force F (N)")}</th><th></th></tr></thead><tbody>
-   ${rowsB.map(r=>{const gi=rows.indexOf(r);return `<tr><td dir="ltr">${r.N}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(+r.F).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${gi}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;}).join("")}
+   <table class="tt"><thead><tr><th>${T("اللفات N","Turns N")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("قوة الإمساك F (نيوتن)","Holding force F (N)")}</th><th>${T("القلب","Core")}</th><th></th></tr></thead><tbody>
+   ${rowsB.map(r=>{const gi=rows.indexOf(r);return `<tr><td dir="ltr">${r.N}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(+r.F).toFixed(1)}</td><td>${r.core==="out"?T("خارج","Out"):T("داخل","In")}</td><td><button class="btn ghost sm" data-i="${gi}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;}).join("")}
    </tbody></table>`;
   }
   html+=`<h3 style="margin-top:14px">${T("الرسوم والاستخراج","Graphs and extraction")}</h3>`;
