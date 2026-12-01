@@ -20531,7 +20531,35 @@ Object.assign(LAB_DEFS,{
      gate or generator constraint is needed: the worst perfect
      learner error, 1.01% on water, sits well inside the 3.5%
      calibration rule, and a valid session exists for every
-     generatable combination (both liquids). */
+     generatable combination (both liquids).
+     DEEPENING ROUND (fresh error hunt, re-audited from zero):
+     the constants were re-checked against standard textbook
+     values and are exact (water gamma 0.0728 N/m and rho
+     1000 kg/m3; ethanol gamma 0.0223 N/m and rho 789 kg/m3);
+     capRiseMm is Jurin's law with perfect wetting, the same
+     9.81 in the model and in the extraction; the five radii are
+     fixed (no generator), and every place a radius is shown
+     (tube chips, the in-scene chips, the state line, the table)
+     and every place it is used (the recorded row, its 1/r, the
+     fit) reads the one LAB_CAP_RADII array, so the displayed
+     radius is the used radius in every tube and state; the
+     ruler is the kit ruler untouched (least count 1 mm, zero at
+     the reservoir surface Y0 = 252, PPM 3.4), and the bottom of
+     each drawn meniscus sits exactly at Y0 - h*PPM, the true
+     rise level; the clamp refuses recording while raised and
+     restores the exact audited coordinates when lowered, in
+     both liquids. No numerical error was found in the shipped
+     model, so the model, the fit and the scoring are unchanged
+     and the perfection pass audit figures stand (worst perfect
+     learner error 1.01% on water, inside the 3.5% rule). The
+     changes in this round are presentational only: the table
+     now prints 1/r to three decimals so the shown reciprocal
+     matches the fitted one to a thousandth, and the extraction
+     panel gains the explicit slope step in the pattern of
+     Experiments 2 to 6 (the change of the fitted rise across
+     the learner's own reciprocal radius span, divided by that
+     span, is the slope, and gamma follows from it with the
+     density and g = 9.81 printed with their numbers). */
   7:{
     n:7,kind:"bench",
     formula:"h = \\frac{2\\gamma}{\\rho\\,g}\\cdot\\frac{1}{r}",
@@ -20551,7 +20579,7 @@ Object.assign(LAB_DEFS,{
           "كرر مع الأنابيب الخمسة كلها حتى تحصل على 5 صفوف بأنصاف أقطار مختلفة لسائل واحد.",
           "جرّب السائل الثاني إن شئت وسجل صفوفه أيضًا، فلكل سائل رسمه واستخراجه الخاص.",
           "انزل إلى قسم الرسم والاستخراج: يرسم لك h مقابل 1/r مع خط أفضل مطابقة بالمربعات الصغرى لسائل تختاره.",
-          "اقرأ الميل: التوتر السطحي الذي استخرجته هو γ يساوي الميل في ρ في g مقسومًا على 2، وقارنه بالقيمة المقبولة لسائلك ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
+          "اقرأ خطوة الميل في لوحة الاستخراج: الميل يساوي تغيّر ارتفاع الخط Δh مقسومًا على مدى مقلوبات أنصاف أقطارك Δ(1/r)، والتوتر السطحي الذي استخرجته هو γ ويساوي الميل مضروبًا في ρ في g مقسومًا على 2. قارنه بالقيمة المقبولة لسائلك ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
         ]},
       en:{
         works:"The surface of a liquid behaves like a stretched membrane, and that is surface tension, gamma: a force per unit length that works to shrink the surface area as much as possible. When a thin capillary tube dips into a liquid that wets its walls, the liquid clings to the wall and climbs inside the tube until the weight of the risen column balances the surface tension force around the tube's rim. Jurin's law gives the rise height h: it equals twice the surface tension divided by the liquid density rho, the gravitational acceleration g and the tube radius r. Notice that h is inversely proportional to r: the narrower the tube, the higher the liquid climbs. So if you plot h against the reciprocal of the radius, 1/r, you get a straight line whose slope equals 2 gamma divided by (rho g), and from that slope you extract the surface tension yourself. Your job is to read the rise height in every tube on the ruler beside the tubes and record it. The second available liquid has a completely different density and surface tension.",
@@ -20565,7 +20593,7 @@ Object.assign(LAB_DEFS,{
           "Repeat with all five tubes until you have 5 rows at different radii for one liquid.",
           "Try the second liquid if you wish and record its rows too; each liquid has its own graph and extraction.",
           "Go down to the graph and extraction section: it plots h against 1/r with a least squares best fit line for a liquid you choose.",
-          "Read the slope: the surface tension you extracted is gamma, equal to the slope times rho times g, divided by 2. Compare it with the accepted value for your liquid and your percentage error, then press the finish button."
+          "Read the slope step in the extraction panel: the slope equals the change of the line's rise, Δh, divided by the span of your reciprocal radii, Δ(1/r), and the surface tension you extracted is gamma, equal to the slope times rho times g, divided by 2. Compare it with the accepted value for your liquid and your percentage error, then press the finish button."
         ]}
     }
   },
@@ -21044,7 +21072,7 @@ function buildCapBench(session){
    <p class="small" style="margin:0 0 6px">${T("السائل:","Liquid:")}</p>
    <div class="lab-matrow" id="capLiqs"></div>
    <p class="small" id="capState" style="margin:0 0 6px"></p>
-   <div class="lab-scene" id="capScene" dir="ltr"></div>
+   <div class="lab-scene" id="capScene" dir="ltr" style="margin:0 auto;max-width:520px"></div>
    <p class="small" style="margin:8px 0 6px">${T("الأنبوب (نصف القطر المعلن r بالمليمتر):","Tube (stated radius r in millimetres):")}</p>
    <div class="lab-matrow" id="capTubes"></div>
    <div class="lab-fields">
@@ -21069,7 +21097,8 @@ function buildCapBench(session){
     const sc=q("#capScene"),st=q("#capState");if(!sc||!st)return;
     sc.innerHTML=capSceneSVG(b);
     const L=LAB_CAP_LIQUIDS[b.liq];
-    st.innerHTML=T("السائل: ","Liquid: ")+"<b>"+(LANG==="en"?L.en:L.ar)+"</b>"+T(" · كثافته المعلنة "," · its stated density ")+"<b dir=\"ltr\">ρ = "+L.rho+" kg/m³</b>"+T(" · الأنبوب المختار نصف قطره "," · the selected tube has radius ")+"<b dir=\"ltr\">r = "+LAB_CAP_RADII[b.tube].toFixed(2)+" mm</b>"+T(" · المشبك: "," · clamp: ")+(b.clampDown?T("منخفض، والأنابيب في السائل","lowered, the tubes are in the liquid"):T("مرفوع، والأنابيب خارج السائل","raised, the tubes are out of the liquid"));
+    const doneN=new Set(session.rows.filter(r=>r.liq===b.liq).map(r=>r.r)).size;
+    st.innerHTML=T("السائل: ","Liquid: ")+"<b>"+(LANG==="en"?L.en:L.ar)+"</b>"+T(" · كثافته المعلنة "," · its stated density ")+"<b dir=\"ltr\">ρ = "+L.rho+" kg/m³</b>"+T(" · الأنبوب المختار نصف قطره "," · the selected tube has radius ")+"<b dir=\"ltr\">r = "+LAB_CAP_RADII[b.tube].toFixed(2)+" mm</b>"+T(" · المشبك: "," · clamp: ")+(b.clampDown?T("منخفض، والأنابيب في السائل","lowered, the tubes are in the liquid"):T("مرفوع، والأنابيب خارج السائل","raised, the tubes are out of the liquid"))+T(" · سجلت "+AR(doneN)+" من "+AR(5)+" أنابيب لهذا السائل"," · recorded "+doneN+" of 5 tubes for this liquid");
   };
   const paintAll=()=>{paintChips();paintScene();paintCapData(session);};
   /* Clamp toggle: the state lives on the bench object and survives
@@ -21104,7 +21133,7 @@ function paintCapData(session){
   const b=session.bench,rows=session.rows;
   if(!rows.length){wrap.innerHTML="";return;}
   const head=`<th>${T("السائل","Liquid")}</th><th>${T("نصف القطر r (مم)","Radius r (mm)")}</th><th>${T("الارتفاع h (مم)","Height h (mm)")}</th><th dir="ltr">1/r (mm⁻¹)</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_CAP_LIQUIDS[r.liq].en:LAB_CAP_LIQUIDS[r.liq].ar}</td><td dir="ltr">${(+r.r).toFixed(2)}</td><td dir="ltr">${(+r.h).toFixed(1)}</td><td dir="ltr">${(+r.inv).toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_CAP_LIQUIDS[r.liq].en:LAB_CAP_LIQUIDS[r.liq].ar}</td><td dir="ltr">${(+r.r).toFixed(2)}</td><td dir="ltr">${(+r.h).toFixed(1)}</td><td dir="ltr">${(+r.inv).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
   let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
    <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
@@ -21129,6 +21158,13 @@ function paintCapData(session){
     }else{
       const slope=fit.slope,inter=fit.inter,L=LAB_CAP_LIQUIDS[b.gLiq];
       const gamma=slope*1e-6*L.rho*9.81/2,acc=L.gamma;
+      /* The slope step made explicit, as in Experiments 2 to 6:
+         the change of the fitted line's rise across the learner's
+         own reciprocal radius span, divided by that span, is the
+         slope the extraction uses, and gamma follows from that
+         slope with the stated density and g = 9.81. */
+      const xs=frs.map(p=>p.x),xLo=Math.min.apply(null,xs),xHi=Math.max.apply(null,xs);
+      const dInv=xHi-xLo,dH=slope*dInv;
       const pctErr=Math.abs(gamma-acc)/acc*100;
       const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
       const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
@@ -21143,6 +21179,7 @@ function paintCapData(session){
       const pts=frs.map(r=>`<circle class="lab-pt" cx="${X(r.x).toFixed(1)}" cy="${Y(r.y).toFixed(1)}" r="4.5"/>`).join("");
       const eq="h = "+slope.toFixed(2)+" · (1/r) "+(inter<0?"-":"+")+" "+Math.abs(inter).toFixed(2);
       html+=`
+   <p class="small" style="margin:0 0 6px">${T("رسمك من قراءاتك أنت: ارتفاع الصعود h مقابل مقلوب نصف القطر 1/r لصفوف ","Your graph, from your own readings: the rise height h against the reciprocal radius 1/r for your ")}${LANG==="en"?L.en:L.ar}${T("، مع خط أفضل مطابقة بالمربعات الصغرى."," rows, with a least squares best fit line.")}</p>
    <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم ارتفاع الصعود مقابل مقلوب نصف القطر مع خط أفضل مطابقة","Scatter graph of rise height against the reciprocal of the radius with the best fit line")}">
      <defs><clipPath id="capClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
      ${grid}
@@ -21157,9 +21194,11 @@ function paintCapData(session){
    </svg></div>
    <p class="lab-eq" dir="ltr">${eq}</p>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(2)} mm²</b></div>
+     <div class="lab-xrow"><span>${T("تغيّر ارتفاع خطك على مدى مقلوبات أنصاف أقطارك Δh","Change of your line's rise across your reciprocal radii, Δh")}</span><b dir="ltr">${dH.toFixed(2)} mm</b></div>
+     <div class="lab-xrow"><span>${T("مدى مقلوبات أنصاف أقطارك Δ(1/r)","Span of your reciprocal radii, Δ(1/r)")}</span><b dir="ltr">${dInv.toFixed(3)} mm⁻¹</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δh ÷ Δ(1/r)","Slope of the best fit line = Δh ÷ Δ(1/r)")}</span><b dir="ltr">${dH.toFixed(2)} ÷ ${dInv.toFixed(3)} = ${slope.toFixed(2)} mm²</b></div>
      <div class="lab-xrow"><span>${T("التوتر السطحي γ الذي استخرجته","Your extracted surface tension γ")}</span><b dir="ltr">${gamma.toFixed(4)} N/m</b></div>
-     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">γ = slope × ρ × g / 2, ρ = ${L.rho} kg/m³</p>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">γ = slope × ρ × g / 2 = ${slope.toFixed(2)}×10⁻⁶ m² × ${L.rho} kg/m³ × 9.81 m/s² / 2</p>
      <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc.toFixed(4)} N/m</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
    </div>
