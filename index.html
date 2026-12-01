@@ -32196,18 +32196,40 @@ LAB_BENCH_BUILDERS[39]=buildLdrBench;
    reads zero and recording is refused.
    Exp 32: the generator draws (liquid, base length, end
    thickness) only from combinations whose fringe spacing
-   beta = lambda L / (2 n t) is at least 0.55 mm (the single
-   failing combination, glycerol at L = 80 mm and 0.03 mm,
-   beta = 0.499 mm, is excluded). The end thickness is
+   beta = lambda L / (2 n t) is at least 0.55 mm (two of the
+   eighteen combinations fail that floor and are excluded:
+   glycerol at L = 80 mm and 0.03 mm, beta = 0.499 mm, and
+   sugar solution at L = 80 mm and 0.03 mm, beta = 0.524 mm;
+   sixteen combinations are kept). The end thickness is
    generated on the micrometer's own 0.01 mm grid, so a
    perfect micrometer reading is exact; fringe positions are
    read at 0.1 mm granularity and the spacing comes from a
-   least squares line. Over every kept combination, every
-   starting fringe phase and every run of 6 or more
-   successive fringes, the worst wedge angle error is 2.61
-   percent (sugar solution, L = 90 mm, 0.03 mm, six fringes),
-   and the thickness at the stated distance carries the same
-   relative error.
+   least squares line. Perfection pass re-audit (2026-12-01):
+   the space was re-enumerated exhaustively over all sixteen
+   kept combinations, every starting fringe in the 30 mm
+   window and every run length from 6 to the 14 row cap, with
+   positions rounded to the scale's 0.1 mm at record time;
+   the worst wedge angle error is 2.61 percent (sugar
+   solution, L = 90 mm, 0.03 mm, six fringes starting at the
+   thirteenth fringe), and the thickness at the stated
+   distance and the two angle difference carry the same
+   relative error, so every learner visible comparison stays
+   inside the 3.5 percent rule. There is no colour chart and
+   no order identification on this bench: despite the
+   experiment title, the learner never matches a colour to a
+   wavelength (the dominant wavelength 550 nm is stated) and
+   never names an order; the fringes are counted in sequence
+   from the record order itself and the thickness at the
+   stated distance is computed continuously from the fringe
+   angle, so neither the colour step corner nor the order
+   slip corner exists here. Recorded positions are stored at
+   exactly the 0.1 mm the readout window displays, and the
+   typed micrometer reading is rounded to the micrometer's
+   0.01 mm least count before any use, so the displayed,
+   stored and scored numbers are one and the same. The bench
+   also carries a working shutter on the white light lamp:
+   closed, the fringes and colour bands leave the scene and
+   recording a fringe is refused.
    Exp 45: the generator keeps only (wavelength, slit
    separation, screen distance) combinations whose fringe
    spacing lies between 2.0 and 4.2 mm, and states the span
@@ -32448,9 +32470,9 @@ function wedgeCombos(){
   return out;
 }
 function wedgeSceneSVG(b){
-  const pxMm=320/30,x0=20;
+  const pxMm=320/30,x0=20,shut=!!b.shut;
   let fringes="";
-  for(let j=0;j*b.beta<=30;j++){
+  if(!shut)for(let j=0;j*b.beta<=30;j++){
     const x=x0+j*b.beta*pxMm;
     fringes+=`<rect x="${x.toFixed(1)}" y="64" width="${(b.beta*pxMm).toFixed(1)}" height="92" fill="hsl(${(j*53)%360} 70% 55%)" opacity="0.10"/>`;
     fringes+=`<rect x="${(x-0.9).toFixed(1)}" y="64" width="1.8" height="92" fill="#000" opacity="0.30"/>`;
@@ -32463,22 +32485,44 @@ function wedgeSceneSVG(b){
     if(v%50===0)ticks+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="226" text-anchor="middle">${v/10}</text>`;
   }
   const cx=x0+b.pos*pxMm;
-  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("غشاء إسفيني من الأعلى: أهداب داكنة متوازية متساوية التباعد، ومسطرة متنقلة بشعيرة تصويب وتدريج مليمتري أسفلها","A wedge film from above: parallel, equally spaced dark fringes, and a travelling scale with a crosshair and a millimetre scale beneath it")}">
+  const blade=shut?{x:86,y:38}:{x:97,y:24};
+  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("منصة غشاء إسفيني من الأعلى: مصباح ضوء أبيض بمصراع، ولوحان زجاجيان بينهما الغشاء وأهدابه الداكنة، ومسطرة متنقلة بعربة وشعيرة تصويب وتدريج مليمتري أسفلها","A wedge film bench from above: a white light lamp with a shutter, two glass plates holding the film with its dark fringes, and a travelling scale with a carriage, a crosshair and a millimetre scale beneath it")}">
    <rect class="b13-bench" x="0" y="252" width="360" height="9"/>
    <rect class="b13-benchfront" x="0" y="261" width="360" height="39"/>
-   <text class="ins-num-sm" x="20" y="40">${T("منظر علوي: أهداب داكنة","Top view: dark fringes")}</text>
+   <g>
+     <rect class="b13-body" x="14" y="10" width="118" height="36" rx="7"/>
+     <rect class="b13-shade" x="14" y="10" width="118" height="11" rx="7"/>
+     ${filmScrew(23,17)}${filmScrew(123,17)}
+     <rect x="30" y="26" width="52" height="13" rx="3" fill="#0b1a21" stroke="var(--ink)" stroke-width="1"/>
+     <rect x="33" y="29" width="46" height="7" rx="2" fill="${shut?"#3a3f45":"#fff7d6"}" opacity="${shut?0.5:0.95}"/>
+     <circle cx="93" cy="32" r="3" fill="${shut?"#d64545":"#2fbf71"}" stroke="var(--ink)" stroke-width="0.8"/>
+     <line x1="86" y1="24" x2="${blade.x}" y2="${blade.y}" stroke="var(--ink)" stroke-width="2"/>
+     <circle cx="${blade.x}" cy="${blade.y}" r="5.5" fill="#2b3138" stroke="var(--ink)" stroke-width="1.1"/>
+     <text class="ins-num-sm" x="73" y="58" text-anchor="middle">${T("مصباح ضوء أبيض بمصراع","white light lamp with shutter")}</text>
+   </g>
    <rect x="188" y="12" width="158" height="36" rx="6" fill="#0b1a21"/>
    <text x="267" y="28" text-anchor="middle" style="fill:#9fd8bb;font-size:9px;font-weight:700">CROSSHAIR</text>
    <text x="267" y="43" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.pos.toFixed(1)} mm</text>
+   ${shut?"":`<polygon points="36,48 150,48 168,64 24,64" fill="#fff7d6" opacity="0.20"/><polygon points="60,48 126,48 138,64 52,64" fill="#fff7d6" opacity="0.22"/>`}
+   <rect class="b13-body" x="13" y="59" width="334" height="102" rx="5"/>
    <rect x="${x0}" y="64" width="320" height="92" fill="rgba(125,211,252,.14)" stroke="var(--ink)" stroke-width="1.4"/>
    ${fringes}
+   ${shut?`<rect x="${x0}" y="64" width="320" height="92" fill="#0b1a21" opacity="0.34"/>`:`<polygon points="20,64 150,64 96,156 20,156" fill="#ffffff" opacity="0.07"/>`}
    <line x1="${x0}" y1="60" x2="${x0}" y2="160" stroke="var(--ink)" stroke-width="3"/>
-   <text class="ins-num-sm" x="${x0+4}" y="58">${T("حافة الإسفين: السماكة صفر","wedge edge: zero thickness")}</text>
+   <text class="ins-num-sm" x="${x0+4}" y="56">${T("حافة الإسفين: السماكة صفر","wedge edge: zero thickness")}</text>
+   ${filmScrew(340,66)}${filmScrew(340,152)}
+   <text class="ins-num-sm" x="336" y="56" text-anchor="end">${shut?T("المصراع مغلق: لا أهداب","shutter closed: no fringes"):T("منظر علوي: أهداب داكنة","Top view: dark fringes")}</text>
+   <line x1="14" y1="184" x2="346" y2="184" stroke="var(--muted)" stroke-width="2" opacity="0.55"/>
+   <line x1="14" y1="188" x2="346" y2="188" stroke="var(--muted)" stroke-width="1" opacity="0.35"/>
    <rect class="b13-body" x="14" y="192" width="332" height="30" rx="4"/>
    ${ticks}
-   <line x1="${cx.toFixed(1)}" y1="56" x2="${cx.toFixed(1)}" y2="196" stroke="var(--amber)" stroke-width="2"/>
+   <rect x="${(cx-13).toFixed(1)}" y="188" width="26" height="40" rx="4" fill="none" stroke="var(--amber)" stroke-width="1.4" opacity="0.85"/>
+   <line x1="${cx.toFixed(1)}" y1="60" x2="${cx.toFixed(1)}" y2="196" stroke="var(--amber)" stroke-width="2"/>
    <circle cx="${cx.toFixed(1)}" cy="110" r="10" fill="none" stroke="var(--amber)" stroke-width="1.6"/>
    <polygon points="${cx.toFixed(1)},232 ${(cx-5).toFixed(1)},222 ${(cx+5).toFixed(1)},222" fill="var(--amber)"/>
+   <line x1="${cx.toFixed(1)}" y1="228" x2="${cx.toFixed(1)}" y2="233" stroke="var(--amber)" stroke-width="2"/>
+   <circle cx="${cx.toFixed(1)}" cy="240" r="7.5" class="ins-metal"/>
+   <line x1="${(cx-4.5).toFixed(1)}" y1="240" x2="${(cx+4.5).toFixed(1)}" y2="240" stroke="var(--ink)" stroke-width="1.2"/>
    <text class="ins-lc" x="180" y="284" text-anchor="middle">${T("المسطرة المتنقلة: تدريج مليمتري، وتُقدَّر المواضع لأقرب 0.1 mm","Travelling scale: millimetre graduations, positions estimated to 0.1 mm")}</text>
   </svg>`;
 }
@@ -32487,7 +32531,11 @@ function wedgeSideSVG(b){
    <text class="ins-num-sm" x="30" y="26">${T("منظر جانبي (زاوية الإسفين مكبّرة جدًا للتوضيح)","Side view (the wedge angle is greatly exaggerated for clarity)")}</text>
    <polygon points="30,52 330,52 330,62 30,62" class="ins-glass"/>
    <polygon points="30,62 330,54 330,66 30,74" class="ins-glass"/>
-   <rect class="ins-obj" x="320" y="54" width="7" height="9"/>
+   <polygon points="30,63 330,58 330,64 30,72" fill="var(--amber)" opacity="0.38"/>
+   <line x1="36" y1="56" x2="322" y2="56" stroke="#ffffff" stroke-width="1.6" opacity="0.35"/>
+   <rect class="ins-obj" x="319" y="53" width="9" height="11"/>
+   <line x1="321.5" y1="54" x2="321.5" y2="63" stroke="var(--ink)" stroke-width="0.8" opacity="0.6"/>
+   <line x1="325.5" y1="54" x2="325.5" y2="63" stroke="var(--ink)" stroke-width="0.8" opacity="0.6"/>
    <text class="ins-num-sm" x="327" y="46" text-anchor="end">${T("الفاصل: سماكته على الميكرومتر","spacer: its thickness is on the micrometer")}</text>
    <line x1="30" y1="98" x2="330" y2="98" class="ins-datum"/>
    <line x1="30" y1="92" x2="30" y2="104" class="ins-datum"/>
@@ -32506,8 +32554,9 @@ function buildWedgeBench(session){
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 8px">${T("غشاء إسفيني من ","A wedge film of ")}<b>${LANG==="en"?b.liq.en:b.liq.ar}</b>${T("، معامل انكساره المعلن "," , with the stated refractive index ")}<b dir="ltr">n = ${b.liq.n.toFixed(2)}</b>${T("، محصور بين لوحين زجاجيين تحت ضوء أبيض طوله الموجي الغالب المعلن "," , held between two glass plates under white light of the stated dominant wavelength ")}<b dir="ltr">λ = 550 nm</b>${T(". طول قاعدة الإسفين المعلن من الحافة إلى الفاصل الطرفي "," . The stated base length of the wedge, from the edge to the end spacer, is ")}<b dir="ltr">L = ${b.L} mm</b>${T("، وستُطلب سماكة الغشاء عند مسافة معلنة من الحافة قدرها "," , and your film thickness will be asked at the stated distance of ")}<b dir="ltr">${b.xs} mm</b>${T(" من الحافة. زاوية الإسفين نفسها مخفية حتى الاستخراج.", " from the edge. The wedge angle itself stays hidden until the extraction.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("غشاء إسفيني من ","A wedge film of ")}<b>${LANG==="en"?b.liq.en:b.liq.ar}</b>${T("، معامل انكساره المعلن "," , with the stated refractive index ")}<b dir="ltr">n = ${b.liq.n.toFixed(2)}</b>${T("، محصور بين لوحين زجاجيين تحت ضوء أبيض طوله الموجي الغالب المعلن "," , held between two glass plates under white light of the stated dominant wavelength ")}<b dir="ltr">λ = 550 nm</b>${T(". طول قاعدة الإسفين المعلن من الحافة إلى الفاصل الطرفي "," . The stated base length of the wedge, from the edge to the end spacer, is ")}<b dir="ltr">L = ${b.L} mm</b>${T("، وستُطلب سماكة الغشاء عند مسافة معلنة من الحافة قدرها "," , and your film thickness will be asked at the stated distance of ")}<b dir="ltr">${b.xs} mm</b>${T(" من الحافة. زاوية الإسفين نفسها مخفية حتى الاستخراج.", " from the edge. The wedge angle itself stays hidden until the extraction.")}${T(" وعلى مصباح الضوء الأبيض مصراع: حين يُغلق تنقطع الإضاءة كلها، فتختفي الأهداب وعصابات الألوان من المشهد، ولا يُقبل تسجيل أي هدب وهو مغلق.", " The white light lamp carries a shutter: when it is closed the illumination is cut entirely, the fringes and colour bands leave the scene, and no fringe is accepted while it is closed.")}</p>
    <div class="lab-scene" id="wedgeScene" dir="ltr"></div>
+   <button class="btn ghost block" id="wedgeShutter" style="margin-top:10px;min-height:48px"></button>
    <label class="fldlbl" for="wedgeCtl">${T("شعيرة المسطرة المتنقلة (اقرأ موضعها في نافذة القراءة في المشهد، لأقرب 0.1 mm)","Travelling scale crosshair (read its position in the readout window in the scene, to 0.1 mm)")}</label>
    <input type="range" id="wedgeCtl" min="0" max="30" step="0.1" value="${b.pos}">
    <button class="btn amber block" id="wedgeRecord" style="margin-top:10px;min-height:52px">${T("تسجيل هذا الهدب","Record this fringe")}</button>
@@ -32525,21 +32574,27 @@ function buildWedgeBench(session){
   const q=s=>stage.querySelector(s);
   const hint=q("#wedgeHint");
   const paint=()=>{
-    const sc=q("#wedgeScene"),mi=q("#wedgeMicro"),sd=q("#wedgeSide");
+    const sc=q("#wedgeScene"),mi=q("#wedgeMicro"),sd=q("#wedgeSide"),sh=q("#wedgeShutter");
     if(sc)sc.innerHTML=wedgeSceneSVG(b);
     if(mi)mi.innerHTML=LAB_INSTRUMENTS.micrometer(b.tEnd);
     if(sd)sd.innerHTML=wedgeSideSVG(b);
+    if(sh)sh.textContent=T("مصراع مصباح الضوء الأبيض: ","White light lamp shutter: ")+(b.shut?T("مغلق","CLOSED"):T("مفتوح","OPEN"))+T(" (اضغط للتبديل)"," (tap to toggle)");
   };
   paint();paintWedgeData(session);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#wedgeShutter").onclick=()=>{
+    b.shut=!b.shut;paint();
+    hint.textContent=b.shut?T("أُغلق مصراع المصباح: انقطعت الإضاءة عن الغشاء، فاختفت الأهداب من المشهد، والتسجيل متوقف حتى تفتحه.","The lamp shutter is closed: the illumination is cut from the film, the fringes have left the scene, and recording is paused until you open it."):T("فُتح مصراع المصباح: عادت الإضاءة إلى الغشاء وظهرت الأهداب من جديد.","The lamp shutter is open: the illumination is back on the film and the fringes are showing again.");
+  };
   const ctl=q("#wedgeCtl");
-  ctl.addEventListener("input",()=>{b.pos=+ctl.value;const sc=q("#wedgeScene");if(sc)sc.innerHTML=wedgeSceneSVG(b);});
+  ctl.addEventListener("input",()=>{b.pos=Math.round((+ctl.value)*10)/10;const sc=q("#wedgeScene");if(sc)sc.innerHTML=wedgeSceneSVG(b);});
   q("#wedgeInMicro").addEventListener("input",()=>paintWedgeData(session));
   q("#wedgeRecord").onclick=()=>{
+    if(b.shut){hint.textContent=T("مصراع المصباح مغلق: لا أهداب تُرى لأنه لا ضوء يصل إلى الغشاء. افتح مصراع المصباح أولًا ثم سجّل.","The lamp shutter is closed: no fringes can be seen because no light reaches the film. Open the lamp shutter first, then record.");return;}
     const last=session.rows.length?session.rows[session.rows.length-1].x:-Infinity;
     if(!(b.pos>last)){hint.textContent=T("شعيرة التصويب ليست بعد موضع آخر هدب سجّلته: حرّكها إلى الهدب الداكن التالي بالترتيب ثم سجّل.","The crosshair is not past the last fringe you recorded: move it to the next dark fringe in order, then record.");return;}
     if(session.rows.length>=14){hint.textContent=T("سجّلت أهدابًا كافية: أكمل قراءة الميكرومتر وانزل إلى الاستخراج.","You have recorded enough fringes: complete the micrometer reading and go down to the extraction.");return;}
-    session.rows.push({k:session.rows.length,x:b.pos});
+    session.rows.push({k:session.rows.length,x:Math.round(b.pos*10)/10});
     paintWedgeData(session);
     hint.textContent=T("سُجّل الهدب في الجدول. حرّك الشعيرة إلى الهدب الداكن التالي وسجّله.","Fringe recorded in the table. Move the crosshair to the next dark fringe and record it.");
   };
@@ -32549,7 +32604,11 @@ function paintWedgeData(session){
   const wrap=stage.querySelector("#wedgeData");if(!wrap)return;
   const b=session.bench,rows=session.rows;
   const microEl=stage.querySelector("#wedgeInMicro");
-  const microR=microEl?parseReading(microEl.value):NaN;
+  /* The typed micrometer reading is rounded to the micrometer's own
+     0.01 mm least count before any use, so the number the extraction
+     works on is a number the instrument can actually show. */
+  const microRaw=microEl?parseReading(microEl.value):NaN;
+  const microR=isNaN(microRaw)?NaN:Math.round(microRaw*100)/100;
   if(!rows.length){wrap.innerHTML="";return;}
   const head=`<th>${T("رقم الهدب","Fringe number")}</th><th>${T("موضعه على المسطرة المتنقلة (mm)","Its position on the travelling scale (mm)")}</th><th></th>`;
   const body=rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${(+r.x).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
@@ -32843,14 +32902,15 @@ Object.assign(LAB_DEFS,{
     formula:"\\beta = \\lambda / (2\\,n\\,\\alpha)",
     init(session){
       const cs=wedgeCombos(),c=cs[ri(0,cs.length-1)];
-      session.bench={liq:LAB_WEDGE.liquids[c.liq],L:c.L,tEnd:c.tEnd,beta:c.beta,alpha:c.tEnd/c.L,xs:[15,20,25][ri(0,2)],pos:2};
+      session.bench={liq:LAB_WEDGE.liquids[c.liq],L:c.L,tEnd:c.tEnd,beta:c.beta,alpha:c.tEnd/c.L,xs:[15,20,25][ri(0,2)],pos:2,shut:false};
     },
     instructions:{
       ar:{
         works:"يلتقي لوحان زجاجيان على طول حافة واحدة ويفصل بينهما عند الطرف البعيد فاصل رقيق، فالسائل المحصور بينهما غشاء إسفيني سماكته تنمو بخط مستقيم من الصفر عند الحافة. وينعكس الضوء عن وجهي الغشاء فيتداخل، ولأن السماكة تنمو بانتظام تأتي الأهداب الداكنة مستقيمة ومتوازية ومتساوية التباعد: كل هدب داكن تالٍ يجلس حيث صار الغشاء أسمك بنصف طول موجي داخل السائل. ولهذا يقيس تباعد الأهداب زاوية الإسفين مباشرة. ويأتي قياس ثانٍ مستقل للزاوية نفسها من طرف الإسفين: سماكة الفاصل، مقروءة على الميكرومتر، مقسومة على طول القاعدة المعلن من الحافة إلى الفاصل. فإذا كان تباعد أهدابك صادقًا اتفقت الزاويتان، وتتبعهما سماكة الغشاء عند أي مسافة معلنة من الحافة من رتبة الهدب هناك.",
-        moves:"تجري المسطرة المتنقلة تحت الإسفين: شعيرة تصويب تنزلق بها على امتداد تدريج مليمتري، وتقرأ موضعها لأقرب عُشر مليمتر في نافذة القراءة في المشهد. واقرأ من غير اختلاف منظر: خط الشعيرة نفسه هو مؤشرك، فحاذِ مركزه تمامًا على مركز الهدب الداكن واقرأ الموضع في تلك اللحظة نفسها، ولا تقرأ موضعًا محفوظًا في ذاكرتك بعد أن تتحرك. حرّك المنزلق، وحاذِ الشعيرة على هدب داكن، واضغط تسجيل هذا الهدب: تحفظ المنصة الموضع بوصفه الهدب التالي في التسلسل. سجّل ستة أهداب داكنة متتالية على الأقل، بالترتيب ومن غير تخطٍّ. والميكرومتر أسفل المشهد مغلق أصلًا على الفاصل عند طرف الإسفين: اقرأه بالطريقة المعتادة، مليمترات الأسطوانة، وعلامة نصف المليمتر إن ظهرت، وقسم الطارة مضروبًا في 0.01 مليمتر، واكتب المجموع.",
+        moves:"تجري المسطرة المتنقلة تحت الإسفين: شعيرة تصويب تنزلق بها على امتداد تدريج مليمتري، وتقرأ موضعها لأقرب عُشر مليمتر في نافذة القراءة في المشهد. واقرأ من غير اختلاف منظر: خط الشعيرة نفسه هو مؤشرك، فحاذِ مركزه تمامًا على مركز الهدب الداكن واقرأ الموضع في تلك اللحظة نفسها، ولا تقرأ موضعًا محفوظًا في ذاكرتك بعد أن تتحرك. حرّك المنزلق، وحاذِ الشعيرة على هدب داكن، واضغط تسجيل هذا الهدب: تحفظ المنصة الموضع بوصفه الهدب التالي في التسلسل. سجّل ستة أهداب داكنة متتالية على الأقل، بالترتيب ومن غير تخطٍّ. والميكرومتر أسفل المشهد مغلق أصلًا على الفاصل عند طرف الإسفين: اقرأه بالطريقة المعتادة، مليمترات الأسطوانة، وعلامة نصف المليمتر إن ظهرت، وقسم الطارة مضروبًا في 0.01 مليمتر، واكتب المجموع. وعلى مصباح الضوء الأبيض مصراع تديره بالزر أسفل المشهد: أغلقه فتنقطع الإضاءة كلها عن الغشاء وتختفي الأهداب من المشهد ويُرفض أي تسجيل، وافتحه فتعود الإضاءة والأهداب.",
         steps:[
           "لاحظ السائل المعلن ومعامل انكساره، والطول الموجي الغالب المعلن للضوء الأبيض 550 نانومتر، وطول القاعدة المعلن من حافة الإسفين إلى الفاصل.",
+          "جرّب مصراع المصباح مرة قبل القياس: أغلقه بالزر أسفل المشهد فراقب الأهداب تختفي من الغشاء، ثم افتحه من جديد وتأكد أن الأهداب عادت؛ فلا تسجيل يُقبل والمصراع مغلق.",
           "حرّك الشعيرة إلى أول هدب داكن ستستخدمه واقرأ موضعه في نافذة القراءة، لأقرب 0.1 مليمتر.",
           "اضغط تسجيل هذا الهدب، ثم انتقل إلى الهدب الداكن التالي، وحاذِ مركز الشعيرة على مركز الهدب، وسجّل من جديد. تابع بالترتيب حتى ستة أهداب متتالية على الأقل.",
           "اقرأ سماكة الطرف على الميكرومتر واكتبها في خانتها: هذا هو القياس الثاني لزاوية الإسفين.",
@@ -32860,9 +32920,10 @@ Object.assign(LAB_DEFS,{
         ]},
       en:{
         works:"Two glass plates touch along one edge and are held apart at the far end by a thin spacer, so the liquid trapped between them is a wedge whose thickness grows in a straight line from zero at the edge. Light reflecting from the two faces of the film interferes, and because the thickness grows uniformly, the dark fringes are straight, parallel and equally spaced: each successive dark fringe sits where the film has grown thicker by half a wavelength in the liquid. The fringe spacing therefore measures the wedge angle directly. A second, independent measurement of the same angle comes from the end of the wedge: the thickness of the spacer, read on the micrometer, divided by the stated base length from the edge to the spacer. If your fringe spacing is honest, the two angles agree, and the thickness of the film at any stated distance from the edge follows from the fringe order there.",
-        moves:"The travelling scale runs under the wedge: a crosshair that you slide along a millimetre scale, reading its position to a tenth of a millimetre in the readout window in the scene. Read without parallax: the crosshair line itself is your pointer, so align its centre exactly on the centre of a dark fringe and read the position at that instant, never from a remembered position after you have moved on. Move the slider, align the crosshair on one dark fringe, and press Record this fringe: the bench files the position as the next fringe in sequence. Record at least six successive dark fringes, in order, without skipping. The micrometer below the scene is already closed on the spacer at the end of the wedge: read it in the usual way, sleeve millimetres, the half millimetre mark if it is exposed, and the thimble division times 0.01 mm, and type the total.",
+        moves:"The travelling scale runs under the wedge: a crosshair that you slide along a millimetre scale, reading its position to a tenth of a millimetre in the readout window in the scene. Read without parallax: the crosshair line itself is your pointer, so align its centre exactly on the centre of a dark fringe and read the position at that instant, never from a remembered position after you have moved on. Move the slider, align the crosshair on one dark fringe, and press Record this fringe: the bench files the position as the next fringe in sequence. Record at least six successive dark fringes, in order, without skipping. The micrometer below the scene is already closed on the spacer at the end of the wedge: read it in the usual way, sleeve millimetres, the half millimetre mark if it is exposed, and the thimble division times 0.01 mm, and type the total. The white light lamp carries a shutter worked by the button under the scene: close it and the illumination is cut from the film entirely, the fringes leave the scene and any recording is refused; open it and the illumination and the fringes return.",
         steps:[
           "Note the stated liquid and its refractive index, the stated dominant wavelength of the white light, 550 nm, and the stated base length from the wedge edge to the spacer.",
+          "Try the lamp shutter once before measuring: close it with the button under the scene and watch the fringes vanish from the film, then open it again and check the fringes are back; no recording is accepted while the shutter is closed.",
           "Slide the crosshair to the first dark fringe you will use and read its position in the readout window, to 0.1 mm.",
           "Press Record this fringe, then move to the next dark fringe, align the centre of the crosshair on the centre of the fringe, and record again. Continue in order for at least six successive fringes.",
           "Read the end thickness on the micrometer and type it in its box: this is the second measurement of the wedge angle.",
