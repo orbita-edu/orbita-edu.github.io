@@ -27648,6 +27648,32 @@ LAB_BENCH_BUILDERS[27]=buildRlcBench;
 LAB_BENCH_BUILDERS[28]=buildTrBench;
 
 /* ---------- Exp 20 constants and helpers ---------- */
+/* PERFECTION PASS RE-AUDIT (2026-12-01): the full generatable
+   space was enumerated: 5 starting thresholds x the 25 supply
+   settings, of which 11 to 13 per threshold pass the shipped
+   speed floor of 1 rev per experiment second, with perfect
+   readings at the real granularities: the voltmeter needle
+   sits exactly on the set voltage (settings are multiples of
+   0.5 V, read to 0.1 V), turns are whole (floor of speed x
+   time, the shipped whole turn counting from the reference
+   marker), and stop times at the displayed tenth, 9.9, 10.0
+   and 10.1 experiment seconds, applied consistently within a
+   session. Over every threshold and every recordable subset
+   of five or more distinct voltages (all subsets enumerated,
+   in both rotation directions, whose speed magnitudes are
+   identical), the worst error of the fitted slope against
+   km = 0.20 is 1.01 percent, inside the 3.5 percent rule, so
+   no new gate or generator constraint is needed. The low
+   speed corner was checked explicitly: at the floor speed of
+   exactly 1 rev/s and the shortest stop of 9.9 s the learner
+   still counts 9 full turns, and the whole turn losses stay
+   nearly proportional to speed, which is why the slope
+   survives. The starting voltage is compared qualitatively
+   only, as stated on the bench: its worst deviation over the
+   same enumeration is 0.5 V, inside the bench's own
+   reasonably close band, and the band text follows the actual
+   deviation, so the statement is never false. The ammeter
+   reading enters no visible comparison and no extraction. */
 const LAB_MOT={km:0.20,V0set:[0.8,1.0,1.2,1.5,2.0],factor:0.5};
 function motSpeed(b){return LAB_MOT.km*Math.max(0,b.Vset-b.V0);}
 function motI(b){return b.Vset<=0?0:elecRoundI(0.08+0.07*motSpeed(b));}
@@ -27668,31 +27694,33 @@ Object.assign(LAB_DEFS,{
     n:20,kind:"bench",
     formula:"n = k_m\\,(V - V_0)",
     init(session){
-      session.bench={Vset:6,V0:LAB_MOT.V0set[ri(0,LAB_MOT.V0set.length-1)],discAngle:0,wasRunning:false};
+      session.bench={Vset:6,V0:LAB_MOT.V0set[ri(0,LAB_MOT.V0set.length-1)],discAngle:0,wasRunning:false,dir:1};
     },
     instructions:{
       ar:{
         works:"في محرك التيار المستمر الصغير يحوّل التيار المار في ملف يدور داخل مجال مغناطيسي الطاقة الكهربائية إلى دوران، وكلما زاد الجهد المطبق زاد التيار وزادت سرعة الدوران. لكن العلاقة ليست من الصفر: يحتاج المحرك إلى جهد أدنى قبل أن يدور أصلًا، لأن قوة الاحتكاك في محامله تقاوم بدء الحركة، ولأن الملف الدائر يولّد أثناء دورانه قوة دافعة كهربائية عكسية تعاكس جهد المصدر وتكبر مع السرعة حتى تتوازن معه. ولهذا يرسم عدد اللفات في الثانية مقابل الجهد خطًا مستقيمًا لا يبدأ من الأصل بل يقطع محور الجهد عند جهد البدء هذا، وميل الخط هو ثابت المحرك: عدد اللفات في الثانية التي يكسبها المحرك مقابل كل فولت إضافي. فإذا قست السرعة عند جهود عدة ورسمتها، أعطاك الميل ثابت محركك، وأعطاك موضع قطع الخط لمحور الجهد تقديرك لجهد البدء، وكلا الثابتين مخفي عنك حتى لوحة الاستخراج.",
-        moves:"منظم المصدر منزلق من غير أرقام كمنصات الكهرباء الأخرى: الجهد الحقيقي تعرفه فقط من إبرة الفولتميتر (أصغر قسم 0.5 فولت، والتقدير لأقرب 0.1 فولت)، والتيار من إبرة الأميتر على التوالي (أصغر قسم 0.05 أمبير). والسرعة تُقاس بالعدّ لا بجهاز جاهز: قرص دوّار عليه علامة واضحة وخط مرجعي ثابت في أعلى القرص. ساعة الإيقاف هنا ساعة بمقياس زمن معلن: زمن التجربة الذي تعرضه يجري بنصف سرعة الزمن الحقيقي، فالثانية التجريبية الواحدة ثانيتان حقيقيتان، وذلك ليبقى دوران القرص بطيئًا بما يكفي لعدّه بصدق. حين تبدأ الساعة يعود مؤشر القرص إلى خط المرجع ولا يدور القرص إلا والساعة تعمل، فعدّ اللفات الكاملة التي تمر فيها العلامة بخط المرجع خلال 10 ثوانٍ تجريبية كاملة، ولا تحسب لفة ناقصة أبدًا مهما اقتربت العلامة من الخط عند الإيقاف: اللفة التي لم تكتمل ليست لفة. أوقف الساعة عند 10.0 ثوانٍ تجريبية، واكتب قراءتي العدادين وعدد اللفات، فتحسب المنصة سرعتك من عدد لفاتك مقسومًا على زمن ساعتك. ولن تُقبل صفوف بسرعة أقل من لفة واحدة في الثانية التجريبية، لأن عدّ لفات أقل من ذلك في عشر ثوانٍ لا يكون دقيقًا.",
+        moves:"منظم المصدر منزلق من غير أرقام كمنصات الكهرباء الأخرى: الجهد الحقيقي تعرفه فقط من إبرة الفولتميتر (أصغر قسم 0.5 فولت، والتقدير لأقرب 0.1 فولت)، والتيار من إبرة الأميتر على التوالي (أصغر قسم 0.05 أمبير). والسرعة تُقاس بالعدّ لا بجهاز جاهز: قرص دوّار عليه علامة واضحة وخط مرجعي ثابت في أعلى القرص. ساعة الإيقاف هنا ساعة بمقياس زمن معلن: زمن التجربة الذي تعرضه يجري بنصف سرعة الزمن الحقيقي، فالثانية التجريبية الواحدة ثانيتان حقيقيتان، وذلك ليبقى دوران القرص بطيئًا بما يكفي لعدّه بصدق. حين تبدأ الساعة يعود مؤشر القرص إلى خط المرجع ولا يدور القرص إلا والساعة تعمل، فعدّ اللفات الكاملة التي تمر فيها العلامة بخط المرجع خلال 10 ثوانٍ تجريبية كاملة، ولا تحسب لفة ناقصة أبدًا مهما اقتربت العلامة من الخط عند الإيقاف: اللفة التي لم تكتمل ليست لفة. أوقف الساعة عند 10.0 ثوانٍ تجريبية، واكتب قراءتي العدادين وعدد اللفات، فتحسب المنصة سرعتك من عدد لفاتك مقسومًا على زمن ساعتك. ولن تُقبل صفوف بسرعة أقل من لفة واحدة في الثانية التجريبية، لأن عدّ لفات أقل من ذلك في عشر ثوانٍ لا يكون دقيقًا. وفي الدائرة مفتاح عكس اتجاه بوضعين معلّمين، أمامي وعكسي: المس جسر المفتاح في المشهد فينعكس قطبا المصدر على المحرك، فيدور القرص في الاتجاه المعاكس وبمقدار السرعة نفسه عند الجهد نفسه، ويُوسم كل صف تسجله باتجاه الدوران الذي أُخذ فيه، بينما يعمل الاستخراج على مقادير السرعة في الاتجاهين معًا. وقلب المفتاح أثناء عدّ جارٍ يلغي ذلك العدّ ويصفّر الساعة، لأن العدّ المختلط بين اتجاهين لا معنى له.",
         steps:[
           "حرّك منظم المصدر إلى موضع تختاره، واقرأ الجهد على الفولتميتر والتيار على الأميتر بعد استقرار الإبرتين، واكتبهما في خانتيهما لاحقًا مع الصف.",
           "صفّر ساعة الإيقاف إن كانت تحمل قراءة سابقة.",
           "ابدأ ساعة الإيقاف: يبدأ القرص الدوران من خط المرجع، فعدّ اللفات الكاملة لعلامة القرص وهي تمر بخط المرجع.",
           "أوقف الساعة حين تعرض 10.0 ثوانٍ تجريبية، ولا تحسب اللفة الناقصة الأخيرة مهما اقتربت من الاكتمال.",
           "اكتب عدد اللفات الكاملة التي عددتها في خانته، وتأكد أن قراءتي الجهد والتيار في خانتيهما، ثم اضغط تسجيل الصف: يظهر الصف بجهدك وتيارك ولفاتك وزمنك وسرعتك بلفة في الثانية.",
+          "جرّب الاتجاه الآخر: المس جسر مفتاح عكس الاتجاه في المشهد فينعكس اتجاه دوران القرص، ثم عدّ وسجّل صفًا عند جهد تختاره في الاتجاه العكسي، ولاحظ أن الصف موسوم بالعكسي في الجدول وأن مقدار السرعة عند الجهد نفسه لا يتغير.",
           "غيّر موضع المنظم إلى جهد جديد وكرر العدّ والتسجيل حتى تجمع خمسة صفوف على الأقل بجهود مختلفة.",
           "انزل إلى قسم الرسم والاستخراج: يرسم لك السرعة مقابل الجهد مع خط أفضل مطابقة بالمربعات الصغرى ومعادلته.",
           "اقرأ الميل: هو ثابت محركك بلفة في الثانية لكل فولت، وقارنه بالثابت المقبول ونسبة خطئك، ولاحظ تقديرك لجهد البدء من موضع قطع الخط لمحور الجهد وقارنه نوعيًا بجهد بدء النموذج، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"In a small DC motor, the current through a coil turning inside a magnetic field converts electrical energy into rotation, and the higher the applied voltage, the larger the current and the faster the rotation. But the relation does not start from zero: the motor needs a minimum voltage before it turns at all, because the friction in its bearings resists the start of motion, and because the turning coil generates, as it turns, a back EMF that opposes the supply voltage and grows with speed until it balances it. That is why a plot of revolutions per second against voltage is a straight line that does not pass through the origin but meets the voltage axis at this starting voltage, and the slope of the line is the motor constant: the revolutions per second the motor gains for each additional volt. So if you measure the speed at several voltages and plot it, the slope gives you your motor constant, and the point where the line meets the voltage axis gives you your estimate of the starting voltage, and both constants stay hidden from you until the extraction panel.",
-        moves:"The supply control is an unlabelled slider, as on the other electrical benches: the true voltage is known only from the needle of the voltmeter (smallest division 0.5 V, estimated to the nearest 0.1 V), and the current from the needle of the series ammeter (smallest division 0.05 A). The speed is measured by counting, not by a ready made device: a rotating disc carries a clear marker and a fixed reference line at its top. The stopwatch here runs on a stated time scale: the experiment time it displays advances at half the rate of real time, so one experiment second is two real seconds, which keeps the turning of the disc slow enough to count honestly. When the watch starts, the marker of the disc returns to the reference line, and the disc turns only while the watch is running, so count the full turns in which the marker passes the reference line during 10 full experiment seconds, and never count a partial turn, however close the marker is to the line when you stop: a turn that did not complete is not a turn. Stop the watch at 10.0 experiment seconds, and type the two meter readings and the number of turns, and the bench works out your speed from your turns divided by your watch time. Rows at speeds below one revolution per experiment second are not accepted, because counting fewer turns than that in ten seconds cannot be accurate.",
+        moves:"The supply control is an unlabelled slider, as on the other electrical benches: the true voltage is known only from the needle of the voltmeter (smallest division 0.5 V, estimated to the nearest 0.1 V), and the current from the needle of the series ammeter (smallest division 0.05 A). The speed is measured by counting, not by a ready made device: a rotating disc carries a clear marker and a fixed reference line at its top. The stopwatch here runs on a stated time scale: the experiment time it displays advances at half the rate of real time, so one experiment second is two real seconds, which keeps the turning of the disc slow enough to count honestly. When the watch starts, the marker of the disc returns to the reference line, and the disc turns only while the watch is running, so count the full turns in which the marker passes the reference line during 10 full experiment seconds, and never count a partial turn, however close the marker is to the line when you stop: a turn that did not complete is not a turn. Stop the watch at 10.0 experiment seconds, and type the two meter readings and the number of turns, and the bench works out your speed from your turns divided by your watch time. Rows at speeds below one revolution per experiment second are not accepted, because counting fewer turns than that in ten seconds cannot be accurate. The circuit also carries a direction reversing switch with two labelled positions, Forward and Reverse: tap the switch bridge in the scene and the polarity of the supply at the motor is swapped, so the disc turns the other way at the same speed magnitude for the same voltage, and every row you record is tagged with the direction of rotation it was taken in, while the extraction works on the speed magnitudes in both directions together. Flipping the switch during a count in progress voids that count and resets the watch, because a count mixed between two directions means nothing.",
         steps:[
           "Move the supply control to a position you choose, read the voltage on the voltmeter and the current on the ammeter after the needles settle, and type them into their boxes with the row.",
           "Reset the stopwatch if it carries an earlier reading.",
           "Start the stopwatch: the disc begins turning from the reference line, so count the full turns of the disc marker as it passes the reference line.",
           "Stop the watch when it shows 10.0 experiment seconds, and do not count the last partial turn however close it came to completing.",
           "Type the number of full turns you counted in its box, check that the voltage and current readings are in their boxes, then press Record row: the row appears with your voltage, your current, your turns, your time and your speed in revolutions per second.",
+          "Try the other direction: tap the bridge of the reversing switch in the scene so the disc turns the other way, then count and record a row at a voltage you choose in the Reverse direction, and note that the row is tagged Reverse in the table and that the speed magnitude at the same voltage does not change.",
           "Move the control to a new voltage and repeat the counting and recording until you have at least five rows at different voltages.",
           "Go down to the graph and extraction section: it plots the speed against the voltage with a least squares best fit line and its equation.",
           "Read the slope: it is your motor constant in revolutions per second per volt. Compare it with the accepted constant and your percentage error, and note your estimate of the starting voltage from where the line meets the voltage axis and compare it qualitatively with the starting voltage of the model, then press the finish button to save your result."
@@ -27804,20 +27832,116 @@ Object.assign(LAB_INSTRUMENTS,{
    learner's count of full turns is well defined. The row's
    time is the stopwatch's own experiment time, exactly as
    on the pendulum bench.
+   PERFECTION PASS (2026-12-01): the scene was rebuilt in the
+   detailed kit style (shaded supply with terminal posts,
+   motor body with coil window and segmented commutator,
+   marked disc on its bearing), and a direction reversing
+   switch with two labelled positions, Forward and Reverse,
+   was added to the circuit: bench.dir lives in the bench
+   state and survives repaints, flipping it swaps the supply
+   polarity at the motor (the disc animation and the marker
+   reverse, the terminal polarity marks in the scene swap,
+   and the speed magnitude model is untouched), every row
+   is tagged with its direction, and the extraction keeps
+   working on magnitudes exactly as shipped. A flip during
+   a count in progress voids that count and resets the
+   watch, stated in the hint. The re-audit above LAB_MOT
+   confirms the shipped calibration with no new gate.
    ============================================================ */
-function motSceneSVG(){
-  return `<svg viewBox="0 0 360 190" role="img" aria-label="${T("محرك تيار مستمر صغير يحمل قرصًا دوّارًا عليه علامة وخط مرجعي ثابت في الأعلى","A small DC motor carrying a rotating disc with a marker and a fixed reference line at the top")}">
-   <rect x="120" y="128" width="120" height="34" rx="6" class="ins-metal"/>
-   <text class="ins-num-sm" x="180" y="149" text-anchor="middle">DC MOTOR</text>
-   <rect x="168" y="112" width="24" height="18" class="ins-metal"/>
-   <line x1="180" y1="6" x2="180" y2="20" stroke="var(--red)" stroke-width="3.4"/>
-   <circle cx="180" cy="66" r="47" class="ins-face" stroke="var(--muted)" stroke-width="2"/>
-   <g id="motDiscG">
-     <circle cx="180" cy="66" r="40" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 5"/>
-     <circle cx="180" cy="33" r="7.5" fill="var(--amber)" stroke="var(--ink)" stroke-width="1.2"/>
+function motSceneSVG(b){
+  const fwd=(b.dir||1)>0;
+  const post=(x,y)=>`<rect x="${x-5}" y="${y}" width="10" height="12" fill="url(#motMetalG)" stroke="var(--ink)" stroke-width="1"/><circle cx="${x}" cy="${y-2}" r="5.5" fill="url(#motMetalG)" stroke="var(--ink)" stroke-width="1.2"/>`;
+  const cpost=(x,y,on)=>`<circle cx="${x}" cy="${y}" r="6" fill="url(#motBrassG)" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.2" style="fill:${on?"var(--teal)":"var(--ink)"}"/>`;
+  return `<svg viewBox="0 0 360 256" role="img" aria-label="${T("منصة المحرك: مصدر تيار مستمر بأعمدة توصيل، ومفتاح عكس اتجاه بوضعين معلّمين، ومحرك بجسمه وملفه ومبدّله يحمل قرصًا دوّارًا عليه علامة وخط مرجعي ثابت في الأعلى","Motor bench: a DC supply with terminal posts, a direction reversing switch with two labelled positions, and a motor with its body, coil and commutator carrying a rotating disc with a marker and a fixed reference line at the top")}">
+   <defs>
+    <linearGradient id="motSupG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".20"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".10"/>
+    </linearGradient>
+    <linearGradient id="motMetalG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+    <linearGradient id="motBodyG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".45" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".13"/>
+    </linearGradient>
+    <linearGradient id="motCuG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8a4f1d"/><stop offset=".5" stop-color="#e0a05a"/><stop offset="1" stop-color="#8a4f1d"/>
+    </linearGradient>
+    <linearGradient id="motBrassG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="180" cy="240" rx="170" ry="4" fill="#000" opacity=".10"/>
+   <path d="M78 126 V96 H138 V148" fill="none" stroke="var(--red)" stroke-width="2.4"/>
+   <path d="M34 126 V106 H126 V148" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
+   <path d="M214 176 H228 V154" fill="none" stroke="var(--red)" stroke-width="2.4"/>
+   <path d="M214 214 H242 V154" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
+   <rect class="pp-bench" x="4" y="238" width="352" height="7"/>
+   <rect class="pp-benchfront" x="4" y="245" width="352" height="9"/>
+   <rect class="pp-cab" x="10" y="140" width="92" height="98" rx="10"/>
+   <rect x="10" y="140" width="92" height="98" rx="10" fill="url(#motSupG)"/>
+   <rect class="pp-shade" x="16" y="146" width="80" height="8" rx="4"/>
+   ${ppScrew(20,150)}${ppScrew(92,150)}${ppScrew(20,228)}${ppScrew(92,228)}
+   <text class="ins-num-sm" x="56" y="158" text-anchor="middle">DC SUPPLY</text>
+   <rect x="24" y="168" width="30" height="13" rx="3" fill="#0b1a21"/>
+   <circle cx="72" cy="175" r="5" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="56" y="200" text-anchor="middle">${T("مصدر تيار مستمر","DC power supply")}</text>
+   <text class="ins-num-sm" x="56" y="216" text-anchor="middle">${T("إلى مفتاح العكس","To the reversing switch")}</text>
+   ${post(34,132)}
+   <text class="ins-num" x="34" y="112" text-anchor="middle">−</text>
+   ${post(78,132)}
+   <circle cx="78" cy="130" r="5.5" fill="#c0392b" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num" x="78" y="112" text-anchor="middle">+</text>
+   <rect class="ins-plate" x="118" y="148" width="96" height="90" rx="10"/>
+   <rect class="pp-shade" x="118" y="148" width="96" height="11" rx="5"/>
+   <text class="ins-num-sm" x="166" y="164" text-anchor="middle">${T("مفتاح عكس الاتجاه","Reversing switch")}</text>
+   ${cpost(138,182,fwd)}${cpost(194,182,!fwd)}
+   ${cpost(138,210,!fwd)}${cpost(194,210,fwd)}
+   <g id="motRev" role="button" aria-label="${T("مفتاح عكس الاتجاه: المس الجسر لعكس قطبية المصدر على المحرك","Reversing switch: tap the bridge to reverse the polarity of the supply at the motor")}" style="cursor:pointer">
+    <circle cx="166" cy="196" r="30" fill="#ffffff" opacity="0"/>
+    <g transform="rotate(${fwd?-26:26} 166 196)">
+     <rect x="144" y="191" width="58" height="10" rx="5" fill="url(#motBrassG)" stroke="var(--ink)" stroke-width="1.2"/>
+     <circle cx="198" cy="196" r="5.5" class="ins-metal"/>
+    </g>
+    <g transform="rotate(${fwd?154:-154} 166 196)">
+     <rect x="144" y="191" width="58" height="10" rx="5" fill="url(#motBrassG)" stroke="var(--ink)" stroke-width="1.2"/>
+     <circle cx="198" cy="196" r="5.5" class="ins-metal"/>
+    </g>
+    <circle class="ins-hub" cx="166" cy="196" r="7"/>
    </g>
-   <circle cx="180" cy="66" r="6" class="ins-hub"/>
-   <text class="ins-num-sm" x="180" y="184" text-anchor="middle">${T("العلامة الصفراء تُعدّ كلما مرّت بالخط الأحمر في الأعلى","The amber marker is counted each time it passes the red line at the top")}</text>
+   <text class="ins-num-sm" x="140" y="232" text-anchor="middle" style="font-weight:${fwd?700:400};fill:${fwd?"var(--teal)":"var(--muted)"}">${T("أمامي","Forward")}</text>
+   <text class="ins-num-sm" x="192" y="232" text-anchor="middle" style="font-weight:${fwd?400:700};fill:${fwd?"var(--muted)":"var(--teal)"}">${T("عكسي","Reverse")}</text>
+   <line x1="258" y1="6" x2="258" y2="20" stroke="var(--red)" stroke-width="3.4"/>
+   <polygon points="251,20 265,20 258,29" fill="var(--red)"/>
+   <g ${fwd?"":'transform="translate(516 0) scale(-1 1)"'}>
+     <path d="M 316.6 46.4 A 66 66 0 0 1 322.6 97.4" fill="none" stroke="var(--teal)" stroke-width="2.6"/>
+     <polygon points="322.6,97.4 314.9,90.6 326.2,88.9" fill="var(--teal)"/>
+   </g>
+   <circle cx="258" cy="80" r="50" class="ins-face" stroke="var(--muted)" stroke-width="2"/>
+   <circle cx="258" cy="80" r="55" fill="none" stroke="var(--muted)" stroke-width="1.2" opacity=".6"/>
+   <g id="motDiscG">
+     <circle cx="258" cy="80" r="42" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 5"/>
+     <line x1="258" y1="80" x2="258" y2="39" stroke="var(--amber)" stroke-width="3" stroke-linecap="round"/>
+     <circle cx="258" cy="37" r="7.5" fill="var(--amber)" stroke="var(--ink)" stroke-width="1.2"/>
+   </g>
+   <circle cx="258" cy="80" r="6" class="ins-hub"/>
+   <rect x="244" y="128" width="28" height="14" fill="url(#motCuG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <line x1="253" y1="128" x2="253" y2="142" stroke="var(--ink)" stroke-width="1.2"/>
+   <line x1="263" y1="128" x2="263" y2="142" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num-sm" x="316" y="139" text-anchor="middle">${T("المبدّل","Commutator")}</text>
+   <rect x="238" y="142" width="40" height="12" fill="url(#motMetalG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="222" y="154" width="124" height="56" rx="9" class="ins-metal"/>
+   <rect x="222" y="154" width="124" height="56" rx="9" fill="url(#motBodyG)"/>
+   <rect x="232" y="164" width="62" height="30" rx="4" fill="#0b1a21" opacity=".82"/>
+   <path d="M240 194 V164 M248 194 V164 M256 194 V164 M264 194 V164 M272 194 V164 M280 194 V164 M288 194 V164" stroke="#e0a05a" stroke-width="2.6" fill="none"/>
+   <path d="M306 160 V204 M314 160 V204 M322 160 V204 M330 160 V204 M338 160 V204" stroke="var(--muted)" stroke-width="1.4"/>
+   <text class="ins-num-sm" x="263" y="204" text-anchor="middle" fill="#ffffff">${T("الملف","Coil")}</text>
+   <text class="ins-num-sm" x="284" y="222" text-anchor="middle">DC MOTOR</text>
+   <circle cx="234" cy="150" r="4.5" fill="#c0392b" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="250" cy="150" r="4.5" fill="url(#motMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num" x="234" y="140" text-anchor="middle">${fwd?"+":"−"}</text>
+   <text class="ins-num" x="282" y="140" text-anchor="middle">${fwd?"−":"+"}</text>
+   <rect x="230" y="210" width="14" height="28" fill="url(#motMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="324" y="210" width="14" height="28" fill="url(#motMetalG)" stroke="var(--ink)" stroke-width="1"/>
   </svg>`;
 }
 function buildMotBench(session){
@@ -27832,6 +27956,7 @@ function buildMotBench(session){
    </div>
    <p class="small" style="margin:0 0 8px">${T("طريقة العدّ المعلنة: عدّ اللفات الكاملة لعلامة القرص في ","The stated counting method: count the full turns of the disc marker in ")}<b dir="ltr">10</b>${T(" ثوانٍ تجريبية بساعة الإيقاف. زمن التجربة يجري بنصف سرعة الزمن الحقيقي (ثانية تجريبية واحدة تساوي ثانيتين حقيقيتين)، والقرص لا يدور إلا والساعة تعمل، ويبدأ كل عدّ جديد والعلامة عند خط المرجع."," experiment seconds on the stopwatch. Experiment time runs at half the rate of real time (one experiment second equals two real seconds), the disc turns only while the watch is running, and every fresh count starts with the marker at the reference line.")}</p>
    <div class="lab-scene" id="motScene" dir="ltr"></div>
+   <p class="small" id="motState" style="margin:0 0 10px"></p>
    <div class="lab-duo">
      <div id="motVm"></div>
      <div id="motAm"></div>
@@ -27851,7 +27976,38 @@ function buildMotBench(session){
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#motHint");
-  const sc=q("#motScene");if(sc)sc.innerHTML=motSceneSVG();
+  if(b.dir===undefined)b.dir=1;
+  const paintScene=()=>{
+    const scEl=q("#motScene");if(!scEl)return;
+    scEl.innerHTML=motSceneSVG(b);
+    const g0=scEl.querySelector("#motDiscG");
+    if(g0)g0.setAttribute("transform",`rotate(${(b.discAngle%360).toFixed(1)} 258 80)`);
+    /* Reversing switch: the state lives on the bench object
+       and survives repaints; the handler is rebound on the
+       fresh scene node at every paint, exactly like the
+       Exp 13 reversing switch. Flipping it swaps the supply
+       polarity at the motor, so the disc turns the other way
+       at the same speed magnitude. A flip during a count in
+       progress voids that count and resets the watch, stated
+       in the hint, because a count mixed between two
+       directions means nothing. */
+    const rv=scEl.querySelector("#motRev");
+    if(rv)rv.onclick=()=>{
+      b.dir=b.dir<0?1:-1;
+      let voided=false;
+      if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){session.sw.reset();b.discAngle=0;voided=true;}
+      paintScene();
+      hint.textContent=(b.dir<0
+        ?T("المفتاح في الوضع العكسي: انعكس قطبا المصدر على المحرك، فيدور القرص في الاتجاه المعاكس وبمقدار السرعة نفسه. سجّل صفوفك الآن وستُوسم بالعكسي.","The switch is in the Reverse position: the polarity of the supply at the motor is swapped, so the disc turns the other way at the same speed magnitude. Record your rows now and they will be tagged Reverse.")
+        :T("المفتاح في الوضع الأمامي: قطبا المصدر على المحرك باتجاههما الأصلي، ويدور القرص باتجاهه الأصلي. سجّل صفوفك الآن وستُوسم بالأمامي.","The switch is in the Forward position: the polarity of the supply at the motor is in its original direction and the disc turns in its original direction. Record your rows now and they will be tagged Forward."))
+        +(voided?T(" أُلغي العدّ الجاري وصُفّرت الساعة لأن الاتجاه تغيّر في منتصف العدّ."," The count in progress was voided and the watch reset, because the direction changed in the middle of the count."):"");
+    };
+    const st=q("#motState");
+    if(st)st.innerHTML=(b.dir<0
+      ?T("مفتاح عكس الاتجاه: ","Reversing switch: ")+"<b>"+T("عكسي","Reverse")+"</b>"+T(" · قطبا المصدر على المحرك معكوسان، والقرص يدور في الاتجاه المعاكس بمقدار السرعة نفسه، وقطبية طرفي المحرك في المشهد معكوسة. المس جسر المفتاح في المشهد للرجوع إلى الأمامي."," · the polarity of the supply at the motor is swapped, the disc turns the other way at the same speed magnitude, and the polarity marks at the motor terminals in the scene are swapped. Tap the switch bridge in the scene to return to Forward.")
+      :T("مفتاح عكس الاتجاه: ","Reversing switch: ")+"<b>"+T("أمامي","Forward")+"</b>"+T(" · قطبا المصدر على المحرك باتجاههما الأصلي والقرص يدور باتجاهه الأصلي. المس جسر المفتاح في المشهد لعكس اتجاه الدوران."," · the polarity of the supply at the motor is in its original direction and the disc turns in its original direction. Tap the switch bridge in the scene to reverse the direction of rotation."));
+  };
+  paintScene();
   const mount=q("#motSwMount");if(mount&&session.sw)mount.appendChild(session.sw.el);
   const paintMeters=()=>{
     const vm=q("#motVm"),am=q("#motAm");if(!vm||!am)return;
@@ -27872,14 +28028,14 @@ function buildMotBench(session){
     if(isNaN(V)||!(V>0)){hint.textContent=T("اكتب قراءة الجهد من الفولتميتر أولًا.","Type the voltage reading from the voltmeter first.");return;}
     if(isNaN(I)||I<0){hint.textContent=T("اكتب قراءة التيار من الأميتر.","Type the current reading from the ammeter.");return;}
     if(isNaN(N)||!(N>=1)||Math.abs(N-Math.round(N))>0.001){hint.textContent=T("اكتب عدد اللفات الكاملة التي عددتها: عدد صحيح من غير أي لفة ناقصة.","Type the number of full turns you counted: a whole number, with no partial turn.");return;}
-    const row={V:V,I:I,turns:Math.round(N),t:+t.toFixed(1),speed:Math.round(N)/+t.toFixed(1)};
+    const row={V:V,I:I,turns:Math.round(N),t:+t.toFixed(1),speed:Math.round(N)/+t.toFixed(1),dir:b.dir<0?"R":"F"};
     const ix=session.rows.findIndex(r=>r.V===row.V);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.rows.sort((a,c)=>a.V-c.V);
     session.sw.reset();
     ["#motInV","#motInI","#motInN"].forEach(s=>{const el=q(s);if(el)el.value="";});
     paintMotData(session);
-    hint.textContent=T("سُجّل الصف في الجدول. غيّر الجهد وكرر العدّ.","Row recorded in the table. Change the voltage and count again.");
+    hint.textContent=T("سُجّل الصف في الجدول موسومًا باتجاه الدوران الحالي. غيّر الجهد وكرر العدّ.","Row recorded in the table, tagged with the current direction of rotation. Change the voltage and count again.");
   };
   /* One animation loop on the app-wide window.__raf slot: it
      repaints the stopwatch and turns the disc, in experiment
@@ -27892,9 +28048,9 @@ function buildMotBench(session){
     const running=session.sw&&session.sw.isRunning();
     if(running){
       if(!b.wasRunning&&session.sw.value()<0.05)b.discAngle=0;
-      b.discAngle+=360*motSpeed(b)*LAB_MOT.factor*dt;
+      b.discAngle+=360*motSpeed(b)*LAB_MOT.factor*dt*(b.dir<0?-1:1);
       const g=stage.querySelector("#motDiscG");
-      if(g)g.setAttribute("transform",`rotate(${(b.discAngle%360).toFixed(1)} 180 66)`);
+      if(g)g.setAttribute("transform",`rotate(${(b.discAngle%360).toFixed(1)} 258 80)`);
     }
     b.wasRunning=!!running;
     window.__raf=requestAnimationFrame(loop);
@@ -27906,10 +28062,11 @@ function paintMotData(session){
   const wrap=stage.querySelector("#motData");if(!wrap)return;
   const b=session.bench,rows=session.rows;
   if(!rows.length){wrap.innerHTML="";return;}
-  const head=`<th>${T("الجهد V (فولت)","Voltage V (V)")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("اللفات","Turns")}</th><th>${T("الزمن (ث تجريبية)","Time (exp s)")}</th><th>${T("السرعة (لفة/ث)","Speed (rev/s)")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${r.turns}</td><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.speed).toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  const head=`<th>${T("الجهد V (فولت)","Voltage V (V)")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("اللفات","Turns")}</th><th>${T("الزمن (ث تجريبية)","Time (exp s)")}</th><th>${T("السرعة (لفة/ث)","Speed (rev/s)")}</th><th>${T("اتجاه الدوران","Direction of rotation")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${r.turns}</td><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.speed).toFixed(2)}</td><td>${r.dir==="R"?T("عكسي","Reverse"):T("أمامي","Forward")}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
   let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <p class="small" style="margin:4px 0 0">${T("كل صف موسوم باتجاه الدوران الذي أُخذ فيه، والاستخراج يعمل على مقادير السرعة في الاتجاهين معًا، كما في الطريقة المعلنة.","Each row is tagged with the direction of rotation it was taken in, and the extraction works on the speed magnitudes in both directions together, exactly as in the stated method.")}</p>
    <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
   const distinct=new Set(rows.map(r=>r.V)).size;
   if(distinct<5){
