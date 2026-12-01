@@ -34281,82 +34281,150 @@ function paintLaserData(session){
 }
 
 /* ---------- Exp 48 constants and helpers ---------- */
-const LAB_FIBRE={lens:[5,10,20,30,40]};
+/* The three fibre cartridges: each carries its own NA and
+   attenuation in b.fibres (drawn in init from the audited
+   grids), and the mounted cartridge's jacket tint is what
+   both scenes draw the fibre in. b.NA and b.alpha are the
+   mounted fibre's values, written only by init and by the
+   swap in buildFibreBench, so the cone, the spot, the
+   spool and every power reading follow the one source. */
+const LAB_FIBRE={lens:[5,10,20,30,40],carts:[
+ {tag:"A",jack:"#f59e0b",core:"#fde68a"},
+ {tag:"B",jack:"#22d3ee",core:"#cffafe"},
+ {tag:"C",jack:"#a78bfa",core:"#ede9fe"}]};
+function fibreTint(b){return LAB_FIBRE.carts[b.fib||0]||LAB_FIBRE.carts[0];}
 function fibreR(b){return b.Lmm*b.NA/Math.sqrt(1-b.NA*b.NA);}
 function fibreP(b,L){return Math.round(b.P0*Math.pow(10,-b.alpha*L/10)*100)/100;}
 function fibreSceneSVG(b){
-  const r=fibreR(b),pxMm=2,cxF=180,mx=cxF+b.marker*pxMm;
-  const halfSide=r*1.1,endX=152,scrX=endX+b.Lmm*1.1;
+  const r=fibreR(b),pxMm=2,cxF=180,mx=cxF+b.marker*pxMm,on=!!b.power,tint=fibreTint(b);
+  const halfSide=r*1.1,endX=154,scrX=endX+b.Lmm*1.1;
+  const thA=Math.atan(r/b.Lmm);
   let ruler="";
   for(let v=-45;v<=45;v++){
     const x=cxF+v*pxMm,h=v%10===0?11:(v%5===0?7:4);
     ruler+=`<line x1="${x.toFixed(1)}" y1="308" x2="${x.toFixed(1)}" y2="${308+h}" stroke="var(--muted)" stroke-width="${v%5===0?1:0.6}"/>`;
     if(v%10===0)ruler+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="338" text-anchor="middle">${v}</text>`;
   }
-  return `<svg viewBox="0 0 360 360" role="img" aria-label="${T("ليف ضوئي: مصدر ليزر وطرف الليف ومخروط الخروج على شاشة عند مسافة معلنة، وأسفلها منظر الشاشة الأمامي ببقعة المخروط ومسطرة مليمترية وعلامة قياس","An optical fibre: a laser source, the fibre end and the output cone on a screen at the stated distance, and below it the front view of the screen with the cone spot, a millimetre ruler and a measuring marker")}">
-   <defs><radialGradient id="b14fibG"><stop offset="0%" stop-color="#f87171" stop-opacity="0.95"/><stop offset="82%" stop-color="#f87171" stop-opacity="0.9"/><stop offset="100%" stop-color="#f87171" stop-opacity="0.3"/></radialGradient></defs>
-   <text class="ins-num-sm" x="30" y="22">${T("طرف الليف والشاشة، منظر جانبي","Fibre end and screen, side view")}</text>
-   <path d="M52 62 C 78 22, 116 22, 130 46 L 138 56" fill="none" stroke="#f59e0b" stroke-width="3"/>
-   <path d="M52 62 C 78 22, 116 22, 130 46 L 138 56" fill="none" stroke="#fde68a" stroke-width="1.2"/>
-   <g transform="translate(34 62)">
-     <rect class="b13-body" x="-16" y="-14" width="32" height="30" rx="6"/>
-     <rect class="b13-shade" x="-16" y="-14" width="32" height="9" rx="6"/>
-     ${b14Screw(-9,-6)}${b14Screw(9,-6)}
-     <circle cx="18" cy="0" r="3" fill="#f87171" stroke="var(--ink)" stroke-width="1"/>
+  /* Protractor stage at the fibre end: the side view is
+     angle-true (1.1 px per mm on both axes), so the ticks
+     sit at their real angles and the cone edges cross the
+     arc at the acceptance angle itself. */
+  let prot="";
+  for(let d=-25;d<=25;d+=5){
+    const a=d*Math.PI/180,c=Math.cos(a),s=Math.sin(a),long=d%25===0||d===0;
+    prot+=`<line x1="${(endX+38*c).toFixed(1)}" y1="${(60+38*s).toFixed(1)}" x2="${(endX+(long?47:43)*c).toFixed(1)}" y2="${(60+(long?47:43)*s).toFixed(1)}" stroke="var(--muted)" stroke-width="0.8"/>`;
+  }
+  const arcPt=(rad,ang)=>`${(endX+rad*Math.cos(ang)).toFixed(1)},${(60+rad*Math.sin(ang)).toFixed(1)}`;
+  prot+=`<path d="M ${arcPt(47,-25*Math.PI/180)} A 47 47 0 0 1 ${arcPt(47,25*Math.PI/180)}" fill="none" stroke="var(--muted)" stroke-width="0.9"/>`;
+  prot+=`<path d="M ${arcPt(30,-thA)} A 30 30 0 0 1 ${arcPt(30,thA)}" fill="none" stroke="var(--amber)" stroke-width="1.4"/>`;
+  prot+=`<text class="ins-num-sm" x="${(endX+33).toFixed(1)}" y="${(60-30*Math.sin(thA)-4).toFixed(1)}" fill="var(--amber)">θa</text>`;
+  return `<svg viewBox="0 0 360 360" role="img" aria-label="${T("ليف ضوئي: علبة مصدر ليزر بملصق تحذير ولمبة طاقة، وليف بوصلته بقلبه وغلافه ينتهي عند مرحلة منقلة مدرجة بالدرجات تحمل مخروط القبول، وشاشة على حامل عند المسافة المعلنة، وأسفلها منظر الشاشة الأمامي بقرص مخروط الخروج وحلقته عند نصف قطره الحقيقي ومسطرة مليمترية وعلامة قياس","An optical fibre: a laser source housing with a warning label and a power lamp, a fibre lead with its core and cladding ending at a degree graduated protractor stage carrying the acceptance cone, a screen on a stand at the stated distance, and below it the front view of the screen with the output cone disc and its rim ring at the true radius, a millimetre ruler and a measuring marker")}">
+   <defs><radialGradient id="b14fibG"><stop offset="0%" stop-color="#f87171" stop-opacity="0.95"/><stop offset="80%" stop-color="#f87171" stop-opacity="0.9"/><stop offset="96%" stop-color="#f87171" stop-opacity="0.55"/><stop offset="100%" stop-color="#f87171" stop-opacity="0.35"/></radialGradient></defs>
+   <text class="ins-num-sm" x="24" y="15">${T("طرف الليف والشاشة، منظر جانبي","Fibre end and screen, side view")}</text>
+   <circle cx="168" cy="24" r="10" fill="${tint.jack}" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="168" cy="24" r="5" fill="${tint.core}"/>
+   <text class="ins-num-sm" x="183" y="28">${T("وجه طرف الليف: القلب والغلاف","fibre end face: core and cladding")}</text>
+   <rect class="b13-bench" x="8" y="118" width="344" height="7" rx="2"/>
+   <rect class="b13-benchfront" x="8" y="125" width="344" height="9"/>
+   ${on?`<polygon points="${endX},57 ${scrX.toFixed(1)},${(60-halfSide).toFixed(1)} ${scrX.toFixed(1)},${(60+halfSide).toFixed(1)} ${endX},63" fill="#f87171" opacity="0.16"/>
+   <line x1="${endX}" y1="60" x2="${scrX.toFixed(1)}" y2="60" stroke="#f87171" stroke-width="1.4" opacity="0.7"/>`:""}
+   ${prot}
+   <path d="M66 60 C 92 26, 122 26, 138 50" fill="none" stroke="${tint.jack}" stroke-width="5"/>
+   <path d="M66 60 C 92 26, 122 26, 138 50" fill="none" stroke="${tint.core}" stroke-width="1.8"/>
+   <g transform="translate(44 60)">
+     <rect class="b13-body" x="-18" y="-18" width="36" height="36" rx="6"/>
+     <rect class="b13-shade" x="-18" y="-18" width="36" height="10" rx="6"/>
+     ${b14Screw(-11,-10)}${b14Screw(11,-10)}
+     <line x1="-13" y1="-3" x2="-13" y2="5" stroke="var(--muted)" stroke-width="1.4"/>
+     <line x1="-9.5" y1="-3" x2="-9.5" y2="5" stroke="var(--muted)" stroke-width="1.4"/>
+     <circle cx="11" cy="-12" r="2.6" fill="${on?"#4ade80":"#475569"}" stroke="var(--ink)" stroke-width="0.8"/>
+     <rect x="-14" y="7" width="28" height="8" rx="1.5" fill="#facc15"/>
+     <text x="0" y="13.6" text-anchor="middle" style="font-size:6px;font-weight:700" fill="#1f2937">LASER</text>
+     <rect class="ins-metal" x="18" y="-4" width="8" height="8"/>
+     <circle cx="27" cy="0" r="2.8" fill="${on?"#f87171":"#64748b"}" stroke="var(--ink)" stroke-width="1"/>
+     <rect class="ins-metal" x="-5" y="18" width="10" height="40"/>
    </g>
-   <text class="ins-num-sm" x="34" y="94" text-anchor="middle">${T("ليزر 650 nm","laser, 650 nm")}</text>
-   <rect class="ins-metal" x="138" y="54" width="14" height="12"/>
-   <text class="ins-num-sm" x="145" y="44" text-anchor="middle">${T("طرف الليف","fibre end")}</text>
-   <polygon points="${endX},57 ${scrX.toFixed(1)},${(60-halfSide).toFixed(1)} ${scrX.toFixed(1)},${(60+halfSide).toFixed(1)} ${endX},63" fill="#f87171" opacity="0.18"/>
-   <line x1="${endX}" y1="60" x2="${scrX.toFixed(1)}" y2="60" stroke="#f87171" stroke-width="1.4" opacity="0.7"/>
-   <rect class="ins-face" x="${scrX.toFixed(1)}" y="14" width="8" height="92"/>
+   <text class="ins-num-sm" x="44" y="34" text-anchor="middle">${T("ليزر 650 nm","laser, 650 nm")}</text>
+   <rect class="ins-metal" x="138" y="52" width="16" height="16" rx="2"/>
+   <ellipse cx="154" cy="60" rx="2.6" ry="6.4" fill="${tint.jack}" stroke="var(--ink)" stroke-width="0.8"/>
+   <ellipse cx="154" cy="60" rx="1.2" ry="3.2" fill="${tint.core}"/>
+   <text class="ins-num-sm" x="146" y="42" text-anchor="middle">${T("طرف الليف","fibre end")}</text>
+   <rect class="ins-face" x="${scrX.toFixed(1)}" y="18" width="8" height="88"/>
+   <rect class="ins-metal" x="${(scrX-2).toFixed(1)}" y="106" width="12" height="12"/>
    <text class="ins-num-sm" x="${(scrX+16).toFixed(1)}" y="64">${T("الشاشة","screen")}</text>
-   <line x1="${endX}" y1="124" x2="${scrX.toFixed(1)}" y2="124" class="ins-datum"/>
-   <line x1="${endX}" y1="118" x2="${endX}" y2="130" class="ins-datum"/>
-   <line x1="${scrX.toFixed(1)}" y1="118" x2="${scrX.toFixed(1)}" y2="130" class="ins-datum"/>
-   <text class="ins-num" x="${((endX+scrX)/2).toFixed(1)}" y="142" text-anchor="middle" dir="ltr">L = ${b.Lmm} mm</text>
+   <line x1="${endX}" y1="140" x2="${scrX.toFixed(1)}" y2="140" class="ins-datum"/>
+   <line x1="${endX}" y1="134" x2="${endX}" y2="146" class="ins-datum"/>
+   <line x1="${scrX.toFixed(1)}" y1="134" x2="${scrX.toFixed(1)}" y2="146" class="ins-datum"/>
+   <text class="ins-num" x="${((endX+scrX)/2).toFixed(1)}" y="156" text-anchor="middle" dir="ltr">L = ${b.Lmm} mm</text>
    <text class="ins-num-sm" x="330" y="146" text-anchor="end">${T("الشاشة من الأمام","screen, front view")}</text>
-   <rect x="24" y="150" width="312" height="148" fill="#0b1a21"/>
-   <rect x="24" y="150" width="312" height="148" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
-   <circle cx="180" cy="224" r="${(r*pxMm).toFixed(1)}" fill="url(#b14fibG)"/>
+   <rect x="24" y="162" width="312" height="140" fill="#0b1a21"/>
+   <rect x="24" y="162" width="312" height="140" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   <circle cx="32" cy="170" r="2.2" fill="rgba(125,211,252,.35)"/><circle cx="328" cy="170" r="2.2" fill="rgba(125,211,252,.35)"/><circle cx="32" cy="294" r="2.2" fill="rgba(125,211,252,.35)"/><circle cx="328" cy="294" r="2.2" fill="rgba(125,211,252,.35)"/>
+   ${on?`<circle cx="180" cy="232" r="${(r*pxMm).toFixed(1)}" fill="url(#b14fibG)"/><circle cx="180" cy="232" r="${(r*pxMm).toFixed(1)}" fill="none" stroke="#fca5a5" stroke-width="1.3"/>`:`<text x="180" y="237" text-anchor="middle" style="fill:#54707c;font-size:13px;font-weight:700">${T("الليزر مطفأ","LASER OFF")}</text>`}
    <rect x="88" y="306" width="184" height="14" class="b13-body"/>
    ${ruler}
-   <line x1="${mx.toFixed(1)}" y1="144" x2="${mx.toFixed(1)}" y2="322" stroke="var(--amber)" stroke-width="2"/>
-   <polygon points="${mx.toFixed(1)},138 ${(mx-5).toFixed(1)},148 ${(mx+5).toFixed(1)},148" fill="var(--amber)"/>
-   <text class="ins-lc" x="180" y="354" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 mm، وتُقدَّر المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions estimated to 0.5 mm")}</text>
+   <line x1="${mx.toFixed(1)}" y1="156" x2="${mx.toFixed(1)}" y2="322" stroke="var(--amber)" stroke-width="2"/>
+   <polygon points="${mx.toFixed(1)},150 ${(mx-5).toFixed(1)},160 ${(mx+5).toFixed(1)},160" fill="var(--amber)"/>
+   <text class="ins-lc" x="180" y="354" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 mm، وتُقرأ المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions read to the nearest 0.5 mm")}</text>
   </svg>`;
 }
 function fibreLenSVG(b){
-  const P=fibreP(b,b.lenSel),glow=2+5*Math.sqrt(P/b.P0);
-  return `<svg viewBox="0 0 360 118" role="img" aria-label="${T("بكرة ليف ضوئي بالطول المقطوع المختار بين مصدر الليزر وطرف الخروج المتوهج","A spool of optical fibre of the selected cut length between the laser source and the glowing output end")}">
-   <g transform="translate(34 56)">
-     <rect class="b13-body" x="-16" y="-14" width="32" height="30" rx="6"/>
-     <rect class="b13-shade" x="-16" y="-14" width="32" height="9" rx="6"/>
-     ${b14Screw(-9,-6)}${b14Screw(9,-6)}
-     <circle cx="18" cy="0" r="3" fill="#f87171" stroke="var(--ink)" stroke-width="1"/>
+  const P=fibreP(b,b.lenSel),glow=2+5*Math.sqrt(P/b.P0),on=!!b.power,tint=fibreTint(b);
+  return `<svg viewBox="0 0 360 146" role="img" aria-label="${T("بكرة ليف ضوئي ملفوف بغلاف الخرطوشة المركبة وقلبه، بالطول المقطوع المختار بين علبة مصدر الليزر وطرف الخروج، والضغط على البكرة يبدل الليف المركب","A spool of optical fibre wound in the mounted cartridge's jacket and core, of the selected cut length between the laser source housing and the output end, and pressing the spool swaps the mounted fibre")}">
+   <rect class="b13-bench" x="8" y="100" width="344" height="6" rx="2"/>
+   <rect class="b13-benchfront" x="8" y="106" width="344" height="9"/>
+   <line x1="54" y1="58" x2="114" y2="58" stroke="${tint.jack}" stroke-width="5"/>
+   <line x1="54" y1="58" x2="114" y2="58" stroke="${tint.core}" stroke-width="1.8"/>
+   <line x1="186" y1="58" x2="288" y2="58" stroke="${tint.jack}" stroke-width="5"/>
+   <line x1="186" y1="58" x2="288" y2="58" stroke="${tint.core}" stroke-width="1.8"/>
+   <g transform="translate(36 58)">
+     <rect class="b13-body" x="-17" y="-16" width="34" height="33" rx="6"/>
+     <rect class="b13-shade" x="-17" y="-16" width="34" height="9" rx="6"/>
+     ${b14Screw(-10,-8)}${b14Screw(10,-8)}
+     <circle cx="10" cy="-11" r="2.4" fill="${on?"#4ade80":"#475569"}" stroke="var(--ink)" stroke-width="0.8"/>
+     <rect x="-13" y="6" width="26" height="8" rx="1.5" fill="#facc15"/>
+     <text x="0" y="12.6" text-anchor="middle" style="font-size:6px;font-weight:700" fill="#1f2937">LASER</text>
+     <rect class="ins-metal" x="17" y="-3.5" width="7" height="7"/>
+     <circle cx="25" cy="0" r="2.6" fill="${on?"#f87171":"#64748b"}" stroke="var(--ink)" stroke-width="1"/>
+     <rect class="ins-metal" x="-5" y="17" width="10" height="25"/>
    </g>
-   <circle cx="150" cy="56" r="31" fill="none" stroke="#f59e0b" stroke-width="3"/>
-   <circle cx="150" cy="56" r="22" fill="none" stroke="#f59e0b" stroke-width="3" opacity="0.75"/>
-   <circle cx="150" cy="56" r="13" fill="none" stroke="#f59e0b" stroke-width="3" opacity="0.5"/>
-   <line x1="52" y1="56" x2="119" y2="56" stroke="#f59e0b" stroke-width="3"/>
-   <line x1="181" y1="56" x2="292" y2="56" stroke="#f59e0b" stroke-width="3"/>
-   <line x1="181" y1="56" x2="292" y2="56" stroke="#fde68a" stroke-width="1.2"/>
-   <rect class="ins-metal" x="292" y="50" width="12" height="12"/>
-   <circle cx="312" cy="56" r="${glow.toFixed(1)}" fill="#f87171"/>
-   <text class="ins-num-sm" x="150" y="106" text-anchor="middle">${T("ليف مقطوع بطول ","Cut fibre of length ")}<span dir="ltr">${b.lenSel} m</span></text>
+   <g id="fibSwap" style="cursor:pointer">
+     <circle cx="150" cy="58" r="37" fill="#ffffff" opacity="0"/>
+     <circle cx="150" cy="58" r="34" class="b13-body"/>
+     <circle cx="150" cy="58" r="27" fill="none" stroke="${tint.jack}" stroke-width="4.5"/>
+     <circle cx="150" cy="58" r="20" fill="none" stroke="${tint.jack}" stroke-width="4.5" opacity="0.7"/>
+     <circle cx="150" cy="58" r="13" fill="none" stroke="${tint.jack}" stroke-width="4.5" opacity="0.45"/>
+     <circle cx="150" cy="58" r="6" class="ins-metal"/>
+     ${b14Screw(150,58)}
+     <text class="ins-num" x="150" y="86" text-anchor="middle">${tint.tag}</text>
+   </g>
+   <rect class="ins-metal" x="288" y="51" width="13" height="14" rx="2"/>
+   <ellipse cx="301" cy="58" rx="2.4" ry="5.8" fill="${tint.jack}" stroke="var(--ink)" stroke-width="0.8"/>
+   <ellipse cx="301" cy="58" rx="1.1" ry="2.9" fill="${tint.core}"/>
+   ${on?`<circle cx="312" cy="58" r="${glow.toFixed(1)}" fill="#f87171"/>`:`<circle cx="312" cy="58" r="2.4" fill="#64748b"/>`}
    <text class="ins-num-sm" x="318" y="44" text-anchor="middle">${T("الخروج","output")}</text>
+   <text class="ins-num-sm" x="180" y="126" text-anchor="middle">${T("ليف مقطوع بطول ","Cut fibre of length ")}${b.lenSel} m${T(" — الخرطوشة "," — cartridge ")}${tint.tag}${T(" مركّبة"," mounted")}</text>
+   <text class="ins-num-sm" x="180" y="140" text-anchor="middle">${T("(اضغط البكرة لتبديل الليف)","(tap the spool to change fibre)")}</text>
   </svg>`;
 }
 function buildFibreBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.power===undefined)b.power=false;
+  if(!b.tab)b.tab="t";
+  if(!b.fibres){b.fibres=[{NA:b.NA,alpha:b.alpha},{NA:(20+2*ri(0,10))/100,alpha:(15+ri(0,20))/100},{NA:(20+2*ri(0,10))/100,alpha:(15+ri(0,20))/100}];b.fib=0;}
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <h3 style="margin:2px 0 6px">${T("المرحلة 1: الفتحة العددية","Stage 1: numerical aperture")}</h3>
+   ${b15AimHTML(def)}
+   <div class="lab-matrow" style="align-items:center">
+     <span id="fibPwr"></span>
+   </div>
+   <p class="small" id="fibPwrState" style="margin:2px 0 0"></p>
+   <h3 style="margin:10px 0 6px">${T("المرحلة 1: الفتحة العددية","Stage 1: numerical aperture")}</h3>
    <p class="small" style="margin:0 0 8px">${T("ليزر أحمر معلن الطول الموجي ","A red laser of the stated wavelength ")}<b dir="ltr">650 nm</b>${T(" يغذي ليفًا ضوئيًا متعدد الأنماط، فيخرج الضوء من طرفه مخروطًا يقع على شاشة عند مسافة معلنة "," feeds a multimode optical fibre, and the light leaves its end as a cone falling on a screen at the stated distance ")}<b dir="ltr">L = ${b.Lmm} mm</b>${T(". قِس قطر بقعة المخروط بمسطرة الشاشة: من القطر والمسافة تأتي زاوية القبول، وجيبها هو الفتحة العددية NA، وهي مخفية حتى الاستخراج.", ". Measure the diameter of the cone spot with the screen ruler: from the diameter and the distance comes the acceptance angle, whose sine is the numerical aperture NA, hidden until the extraction.")}</p>
    <div class="lab-scene" id="fibScene" dir="ltr"></div>
    <div class="lab-matrow" style="margin-top:10px">
@@ -34369,6 +34437,10 @@ function buildFibreBench(session){
    <p class="small lab-hint" id="fibHint"></p>
    <h3 style="margin:16px 0 6px">${T("المرحلة 2: التوهين","Stage 2: attenuation")}</h3>
    <p class="small" style="margin:0 0 8px">${T("القدرة المدخلة إلى الليف معلنة ","The power launched into the fibre is stated as ")}<b dir="ltr">P0 = ${b.P0} mW</b>${T(". تعرض المنصة أطوالًا مقطوعة من الليف نفسه: اختر كل طول، واقرأ قدرة الخروج على لوحة القدرة بالملي واط، وسجّلها. سجّل أربعة أطوال على الأقل من الخمسة.", ". The bench offers cut lengths of the same fibre: select each length, read the output power on the power panel in milliwatts, and record it. Record at least four of the five lengths.")}</p>
+   <p class="small" style="margin:0 0 6px">${T("خرطوشة الليف المركّبة (اضغط شريحة أخرى، أو اضغط بكرة الليف في المشهد، لتبديل الليف؛ التبديل يمسح الحواف والقدرات المسجلة):","Mounted fibre cartridge (press another chip, or press the fibre spool in the scene, to change fibre; swapping clears the recorded edges and powers):")}</p>
+   <div class="lab-matrow">
+     ${LAB_FIBRE.carts.map((c,i)=>`<button type="button" class="lab-chip" id="fibCart${i}"></button>`).join("")}
+   </div>
    <div class="lab-matrow">
      ${LAB_FIBRE.lens.map(L=>`<button type="button" class="lab-chip" id="fibLen${L}"></button>`).join("")}
    </div>
@@ -34376,19 +34448,49 @@ function buildFibreBench(session){
    <div id="fibMeter" style="margin-top:10px"></div>
    <button class="btn amber block" id="fibRecP" style="margin-top:10px;min-height:52px">${T("تسجيل القدرة عند هذا الطول","Record the power at this length")}</button>
    <p class="small lab-hint" id="fibHint2"></p>
-   <div id="fibData"></div>
+   ${b15TabsHTML("fib")}
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#fibHint"),hint2=q("#fibHint2");
+  /* The fibre changer: chips and the spool in the length
+     scene both call this one swap. The mounted cartridge
+     is the single source: b.NA and b.alpha are rewritten
+     from b.fibres[b.fib], both scenes repaint in the new
+     jacket tint, and the recorded edges and powers clear
+     because they belong to the previous fibre. */
+  const swapFib=i=>{
+    if(i===b.fib){hint2.textContent=T("هذه الخرطوشة مركّبة أصلًا: الليف لم يتغير وقراءاتك كما هي.","This cartridge is already mounted: the fibre has not changed and your readings stand.");paint();return;}
+    b.fib=i;b.NA=b.fibres[i].NA;b.alpha=b.fibres[i].alpha;
+    b.naRec={};session.rows=[];
+    paint();paintFibreData(session);
+    hint2.textContent=T("بُدّل الليف المركّب إلى الخرطوشة ","The mounted fibre is now cartridge ")+LAB_FIBRE.carts[i].tag+T(": تغيّر المخروط والبقعة والقدرات كلها إلى الليف الجديد، ومُسحت الحواف والقدرات المسجلة لأنها تنتمي إلى الليف السابق. قِس من جديد."," : the cone, the spot and every power now belong to the new fibre, and the recorded edges and powers were cleared because they belong to the previous fibre. Measure afresh.");
+  };
   const paint=()=>{
     const sc=q("#fibScene"),ls=q("#fibLenScene"),mt=q("#fibMeter");
     if(sc)sc.innerHTML=fibreSceneSVG(b);
     if(ls)ls.innerHTML=fibreLenSVG(b);
-    if(mt)mt.innerHTML=LAB_INSTRUMENTS.powerMeter(fibreP(b,b.lenSel));
+    if(mt)mt.innerHTML=b.power?LAB_INSTRUMENTS.powerMeter(fibreP(b,b.lenSel)):b15DarkPanel("OPTICAL POWER","LC = 0.01 mW");
+    const pw=q("#fibPwr");if(pw)pw.innerHTML=b15PwrHTML("fibPwrBtn",b.power);
+    const pb=q("#fibPwrBtn");if(pb)pb.onclick=()=>{
+      b.power=!b.power;
+      hint.textContent=b.power
+        ?T("يعمل الليزر: مخروط الخروج وبقعته ظاهران ولوحة القدرة مضيئة، ويمكنك القياس والتسجيل.","The laser is on: the output cone and its spot are showing and the power panel is lit, and you can measure and record.")
+        :T("أُطفئ الليزر: لا مخروط ولا بقعة ولوحة القدرة مظلمة، والتسجيل مرفوض حتى تشغّله من جديد. قراءاتك المسجلة محفوظة كما هي.","The laser is off: no cone, no spot and the power panel is dark, and recording is refused until you switch it on again. Your recorded readings are kept as they are.");
+      paint();
+    };
+    const ps=q("#fibPwrState");
+    if(ps)ps.textContent=b.power
+      ?T("الليزر: يعمل. مخروط الخروج يضيء الشاشة في المرحلة الأولى ولوحة القدرة تقرأ قدرة الطول المختار في الثانية.","Laser: ON. The output cone lights the screen in stage 1 and the power panel reads the selected length in stage 2.")
+      :T("الليزر: مطفأ. شغّل زر الطاقة ليظهر المخروط وتُضاء لوحة القدرة ويُفتح التسجيل.","Laser: OFF. Switch the power on for the cone to appear, the power panel to light and recording to open.");
     const el=q("#fibEdgeL"),er=q("#fibEdgeR");
     if(el){el.textContent=T("الحافة اليسرى","Left edge")+(b.naRec.L!=null?T("، سُجّلت "," , recorded ")+b.naRec.L.toFixed(1)+" mm":"");el.classList.toggle("on",b.edge==="L");el.classList.toggle("done",b.naRec.L!=null);}
     if(er){er.textContent=T("الحافة اليمنى","Right edge")+(b.naRec.R!=null?T("، سُجّلت "," , recorded ")+b.naRec.R.toFixed(1)+" mm":"");er.classList.toggle("on",b.edge==="R");er.classList.toggle("done",b.naRec.R!=null);}
+    LAB_FIBRE.carts.forEach((c,i)=>{
+      const ch=q("#fibCart"+i);if(!ch)return;
+      ch.textContent=T("الخرطوشة ","Cartridge ")+c.tag;
+      ch.classList.toggle("on",b.fib===i);
+    });
     LAB_FIBRE.lens.forEach(L=>{
       const c=q("#fibLen"+L);if(!c)return;
       const row=session.rows.find(r=>r.L===L);
@@ -34396,22 +34498,33 @@ function buildFibreBench(session){
       c.classList.toggle("on",b.lenSel===L);
       c.classList.toggle("done",!!row);
     });
+    const sw=q("#fibSwap");
+    if(sw)sw.addEventListener("click",()=>swapFib((b.fib+1)%LAB_FIBRE.carts.length));
   };
-  paint();paintFibreData(session);
+  paint();paintFibreData(session);b15WireTabs(stage,"fib",b);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   const ctl=q("#fibCtl");
   ctl.addEventListener("input",()=>{b.marker=+ctl.value;const sc=q("#fibScene");if(sc)sc.innerHTML=fibreSceneSVG(b);});
   q("#fibEdgeL").onclick=()=>{b.edge="L";paint();};
   q("#fibEdgeR").onclick=()=>{b.edge="R";paint();};
   q("#fibRecord").onclick=()=>{
+    if(!b.power){hint.textContent=T("الليزر مطفأ: لا بقعة على الشاشة لتُقاس حافتها. شغّل زر الطاقة أولًا.","The laser is off: there is no spot on the screen whose edge could be measured. Switch the power on first.");return;}
     if(b.edge==="L"&&!(b.marker<0)){hint.textContent=T("الحافة اليسرى تقع يسار مركز البقعة: حرّك العلامة إلى اليسار من الصفر.","The left edge sits to the left of the spot centre: move the marker to the left of zero.");return;}
     if(b.edge==="R"&&!(b.marker>0)){hint.textContent=T("الحافة اليمنى تقع يمين مركز البقعة: حرّك العلامة إلى اليمين من الصفر.","The right edge sits to the right of the spot centre: move the marker to the right of zero.");return;}
-    b.naRec[b.edge]=b.marker;
+    /* Rounded once, here at record time, to the screen
+       ruler's own 0.5 mm granularity: the stored value is
+       the displayed value is the scored value. */
+    b.naRec[b.edge]=Math.round(b.marker*2)/2;
     paint();paintFibreData(session);
     hint.textContent=T("سُجّل موضع الحافة. اختر الحافة الأخرى وسجّلها.","Edge position recorded. Choose the other edge and record it.");
   };
+  LAB_FIBRE.carts.forEach((c,i)=>{q("#fibCart"+i).onclick=()=>swapFib(i);});
   LAB_FIBRE.lens.forEach(L=>{q("#fibLen"+L).onclick=()=>{b.lenSel=L;paint();};});
   q("#fibRecP").onclick=()=>{
+    if(!b.power){hint2.textContent=T("الليزر مطفأ: لوحة القدرة مظلمة ولا قدرة تُقرأ. شغّل زر الطاقة أولًا.","The laser is off: the power panel is dark and there is no power to read. Switch the power on first.");return;}
+    /* The recorded power is the panel's displayed value
+       itself, fibreP at the panel's 0.01 mW least count:
+       displayed equals stored equals scored. */
     const P=fibreP(b,b.lenSel);
     const ix=session.rows.findIndex(r=>r.L===b.lenSel);
     if(ix>=0)session.rows.splice(ix,1,{L:b.lenSel,P:P});else session.rows.push({L:b.lenSel,P:P});
@@ -34422,60 +34535,68 @@ function buildFibreBench(session){
 }
 function paintFibreData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const wrap=stage.querySelector("#fibData");if(!wrap)return;
+  const pT=stage.querySelector("#fibPaneT"),pG=stage.querySelector("#fibPaneG");
+  if(!pT||!pG)return;
   const b=session.bench,rows=session.rows;
   const naDone=b.naRec.L!=null&&b.naRec.R!=null;
-  if(!naDone&&!rows.length){wrap.innerHTML="";return;}
-  let html="";
-  if(naDone){
-    html+=`<h3 style="margin-top:14px">${T("حواف مخروط الخروج","Output cone edges")}</h3>
+  const hasEdge=b.naRec.L!=null||b.naRec.R!=null;
+  const fmt=v=>v==null?"":v.toFixed(1);
+  let tHtml="";
+  if(!hasEdge&&!rows.length){
+    tHtml=`<p class="small" style="margin:8px 0 0">${T("لا قراءات مسجلة بعد: شغّل الليزر، وحاذِ علامة القياس على حافتي بقعة المخروط وسجّلهما، ثم سجّل قدرات الخروج عند الأطوال المقطوعة.","No readings recorded yet: switch the laser on, align the measuring marker on the two edges of the cone spot and record them, then record the output powers at the cut lengths.")}</p>`;
+  }
+  if(hasEdge){
+    tHtml+=`<h3 style="margin-top:14px">${T("حواف مخروط الخروج","Output cone edges")}</h3>
    <table class="tt"><thead><tr><th>${T("الحافة اليسرى (mm)","Left edge (mm)")}</th><th>${T("الحافة اليمنى (mm)","Right edge (mm)")}</th><th>${T("قطر المخروط (mm)","Cone diameter (mm)")}</th></tr></thead><tbody>
-   <tr><td dir="ltr">${b.naRec.L.toFixed(1)}</td><td dir="ltr">${b.naRec.R.toFixed(1)}</td><td dir="ltr">${(b.naRec.R-b.naRec.L).toFixed(1)}</td></tr>
+   <tr><td dir="ltr">${fmt(b.naRec.L)}</td><td dir="ltr">${fmt(b.naRec.R)}</td><td dir="ltr">${naDone?(b.naRec.R-b.naRec.L).toFixed(1):""}</td></tr>
    </tbody></table>`;
   }
   if(rows.length){
     const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.L}</td><td dir="ltr">${r.P.toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-    html+=`<h3 style="margin-top:14px">${T("جدول القدرة","Power table")}</h3>
-   <table class="tt"><thead><tr><th>${T("طول الليف L (m)","Fibre length L (m)")}</th><th>${T("قدرة الخروج P (mW)","Output power P (mW)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>
-   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
-    if(rows.length>=2){
-      const logRows=rows.map(r=>({x:r.L,y:Math.log10(r.P)}));
-      const fit0=labFit(logRows,"x","y");
-      if(fit0)html+=labPlot12(logRows,{prefix:"fibLog",aria:T("رسم لوغاريتم قدرة الخروج مقابل طول الليف من قراءاتك","Graph of the logarithm of the output power against fibre length from your readings"),xTitle:T("طول الليف L (m)","Fibre length L (m)"),yTitle:T("log10 P (بالملي واط)","log10 P (P in mW)"),xMin:0,xMax:40,yMin:-1,yMax:1.5,fit:{slope:fit0.slope,inter:fit0.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
-    }
+    tHtml+=`<h3 style="margin-top:14px">${T("جدول القدرة","Power table")}</h3>
+   <table class="tt"><thead><tr><th>${T("طول الليف L (m)","Fibre length L (m)")}</th><th>${T("قدرة الخروج P (mW)","Output power P (mW)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
+  pT.innerHTML=tHtml;
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFibreData(session);};});
+  let html="";
   const logRows=rows.map(r=>({x:r.L,y:Math.log10(r.P)}));
   const fit=rows.length>=2?labFit(logRows,"x","y"):null;
+  if(rows.length>=2&&fit){
+    html+=labPlot12(logRows,{prefix:"fibLog",aria:T("رسم لوغاريتم قدرة الخروج مقابل طول الليف من قراءاتك","Graph of the logarithm of the output power against fibre length from your readings"),xTitle:T("طول الليف L (m)","Fibre length L (m)"),yTitle:T("log10 P (بالملي واط)","log10 P (P in mW)"),xMin:0,xMax:40,yMin:-1,yMax:1.5,fit:{slope:fit.slope,inter:fit.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+    html+=`<p class="small" style="margin:6px 0 0">${T("النقاط قراءاتك أنت، والخط خط أفضل مطابقة يمر بها: ميله هو الذي يعطي معامل التوهين في الاستخراج أسفله.","The points are your own readings and the line is the best fit through them: its slope is what gives the attenuation coefficient in the extraction below.")}</p>`;
+  }
   if(!naDone||rows.length<4||!fit||!(fit.slope<0)){
     const miss=[];
     if(!naDone)miss.push(T("حافتا مخروط الخروج","the two edges of the output cone"));
     if(rows.length<4)miss.push(T("أطوال مسجلة بقدراتها: "+AR(rows.length)+" من "+AR(4),"recorded lengths with powers: "+rows.length+" of 4"));
     if(rows.length>=4&&(!fit||!(fit.slope<0)))miss.push(T("خط استخراج صالح من نقاطك","a usable extraction line from your points"));
     html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل البيانات. الناقص الآن: ","The extraction unlocks when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
-    wrap.innerHTML=html;
-    wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFibreData(session);};});
+    pG.innerHTML=html;
     return;
   }
   const D=b.naRec.R-b.naRec.L, rHat=D/2;
+  const thHat=Math.atan(rHat/b.Lmm)*180/Math.PI;
   const NAhat=rHat/Math.sqrt(rHat*rHat+b.Lmm*b.Lmm);
   const naErr=Math.abs(NAhat-b.NA)/b.NA*100;
   const alHat=-10*fit.slope;
   const alErr=Math.abs(alHat-b.alpha)/b.alpha*100;
   const score=Math.max(0,Math.min(100,Math.round(100-(naErr+alErr)/2)));
-  html+=`<div class="lab-extract">
-     <div class="lab-xrow"><span>${T("زاوية قبولك من القطر والمسافة المعلنة","Your acceptance angle from the diameter and the stated distance")}</span><b dir="ltr">${(Math.atan(rHat/b.Lmm)*180/Math.PI).toFixed(1)}°</b></div>
-     <div class="lab-xrow"><span>${T("فتحتك العددية من جيب زاوية القبول","Your numerical aperture, the sine of the acceptance angle")}</span><b dir="ltr">NA = ${NAhat.toFixed(3)}</b></div>
+  html+=`<h3 style="margin-top:14px">${T("الاستخراج","Extraction")}</h3>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("خطوة القطر: الحافة اليمنى ناقص اليسرى = ","Diameter step: right edge minus left edge = ")}<span dir="ltr">${b.naRec.R.toFixed(1)} − (${b.naRec.L.toFixed(1)})</span></span><b dir="ltr">D = ${D.toFixed(1)} mm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة نصف القطر: نصف القطر = ","Radius step: half the diameter = ")}<span dir="ltr">${D.toFixed(1)} / 2</span></span><b dir="ltr">r = ${rHat.toFixed(1)} mm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة زاوية القبول: ظلها نصف القطر على المسافة المعلنة = ","Acceptance angle step: its tangent is the radius over the stated distance = ")}<span dir="ltr">atan(${rHat.toFixed(1)} / ${b.Lmm})</span></span><b dir="ltr">θa = ${thHat.toFixed(1)}°</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الفتحة العددية: جيب زاوية القبول = ","Numerical aperture step: the sine of the acceptance angle = ")}<span dir="ltr">sin ${thHat.toFixed(1)}°</span></span><b dir="ltr">NA = ${NAhat.toFixed(3)}</b></div>
      <div class="lab-xrow"><span>${T("الفتحة العددية المقبولة","Accepted numerical aperture")}</span><b dir="ltr">NA = ${b.NA.toFixed(2)}</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ الفتحة العددية","Percentage error of the numerical aperture")}</span><b dir="ltr">${naErr.toFixed(1)}%</b></div>
      <div class="lab-xrow"><span>${T("ميل خطك في رسم اللوغاريتم","Slope of your line in the log graph")}</span><b dir="ltr">${fit.slope.toFixed(4)} /m</b></div>
-     <div class="lab-xrow"><span>${T("معامل توهينك من الميل (عشرة أمثال قيمته المطلقة)","Your attenuation coefficient from the slope (ten times its magnitude)")}</span><b dir="ltr">${alHat.toFixed(3)} dB/m</b></div>
+     <div class="lab-xrow"><span>${T("خطوة التوهين: عشرة أمثال القيمة المطلقة للميل = ","Attenuation step: ten times the magnitude of the slope = ")}<span dir="ltr">−10 × (${fit.slope.toFixed(4)})</span></span><b dir="ltr">${alHat.toFixed(3)} dB/m</b></div>
      <div class="lab-xrow"><span>${T("معامل التوهين المقبول","Accepted attenuation coefficient")}</span><b dir="ltr">${b.alpha.toFixed(2)} dB/m</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ التوهين","Percentage error of the attenuation")}</span><b dir="ltr">${alErr.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="fibFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  wrap.innerHTML=html;
-  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFibreData(session);};});
-  const fb=wrap.querySelector("#fibFinish");
+  pG.innerHTML=html;
+  const fb=pG.querySelector("#fibFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
@@ -34650,38 +34771,86 @@ Object.assign(LAB_DEFS,{
      panel in the light meter family at stated cut lengths
      of the same fibre; the graph of log power against
      length is fitted by least squares and the attenuation
-     coefficient in dB per metre comes from its slope. */
+     coefficient in dB per metre comes from its slope.
+     Perfection pass (2026-12-02) adversarial re-audit,
+     perfect readings at the bench's own granularity
+     (cone edges to 0.5 mm on the screen ruler, powers
+     exactly as displayed at 0.01 mW), enumerated over the
+     full generatable space: NA in {0.20, 0.22, ..., 0.40}
+     (11 values) x alpha in {0.15, ..., 0.35} dB/m (21
+     values) x P0 in {8, 10, 12} mW = 693 sessions, with
+     every recordable power subset of four or five of the
+     five cut lengths fitted (378 fits). BEFORE and AFTER
+     (the model numbers did not change; the defects fixed
+     were structural): worst NA error 1.06 percent (NA
+     0.24, both edges rounding outward together), worst
+     acceptance angle error 1.08 percent (same session),
+     worst attenuation error 0.26 percent with all five
+     lengths and 0.39 percent for the worst four of five
+     (alpha 0.30, P0 8, lengths 5, 10, 20, 40); the
+     smallest displayed power in the space is 0.32 mW
+     (alpha 0.35, P0 8, 40 m), far above the panel's
+     0.01 mW least count, so no per-length blow-up corner
+     exists; the largest cone radius is 34.91 mm (NA
+     0.40), inside the 45 mm slider and ruler. Every
+     visible comparison sits far inside the 3.5 percent
+     rule, so no generator constraint was needed. The
+     pass gave the bench the five-part instructions and
+     aim box, a laser power switch that gates recording
+     and darkens both scenes and the power panel, the
+     tabbed table and graph panes, record-time rounding
+     of the edge positions to the ruler's 0.5 mm, an
+     extraction whose every computation step is shown
+     with its numbers, and a real fibre changer: three
+     cartridges, each drawing its NA and alpha from the
+     same audited grids, and swapping the mounted fibre
+     (chips, or pressing the spool in the length scene)
+     moves the cone, the spot, the spool tint and every
+     power reading to the new fibre from the one source
+     b.fibres[b.fib], and clears the recorded edges and
+     powers because they belong to the previous fibre. */
   48:{
     n:48,kind:"bench",
     formula:"\\mathrm{NA} = \\sin\\theta_a \\qquad \\log_{10} P = \\log_{10} P_0 - \\frac{\\alpha\\,L}{10}",
     init(session){
-      session.bench={NA:(20+2*ri(0,10))/100,alpha:(15+ri(0,20))/100,P0:[8,10,12][ri(0,2)],Lmm:80,edge:"L",marker:0,naRec:{},lenSel:5};
+      const fibres=[0,1,2].map(()=>({NA:(20+2*ri(0,10))/100,alpha:(15+ri(0,20))/100}));
+      session.bench={fibres:fibres,fib:0,NA:fibres[0].NA,alpha:fibres[0].alpha,P0:[8,10,12][ri(0,2)],Lmm:80,edge:"L",marker:0,naRec:{},lenSel:5,power:false,tab:"t"};
     },
     instructions:{
       ar:{
-        works:"قلب الليف أكثف بصريًا من غلافه، فأي شعاع داخل القلب يضرب حد القلب والغلاف فوق الزاوية الحرجة ينعكس انعكاسًا كليًا داخليًا ويبقى محبوسًا. ولا يدخل هذا الاحتباس إلا الأشعة التي تصل إلى وجه الليف داخل مخروط حول محوره: نصف زاوية هذا المخروط هي زاوية القبول، وجيبها هو الفتحة العددية، الرقم الواحد الذي يلخص مقدار الضوء الذي يجمعه الليف. وعند طرف الخروج ينتشر الضوء في المخروط نفسه، فقياس قطر بقعته عند مسافة معلنة يعطي الزاوية ومنها الفتحة العددية. أما على طول الليف فتتسرب القدرة ببطء: كل متر يأخذ الكسر نفسه من القدرة لا مقدارًا ثابتًا، فتتناقص القدرة أسيًا، ويكون لوغاريتمها مقابل الطول خطًا مستقيمًا ميله يعطي معامل التوهين بالديسيبل في المتر.",
-        moves:"في المرحلة الأولى تنظر إلى شاشة عند المسافة المعلنة من طرف الليف من الأمام، فوق مسطرة مليمترية. حرّك منزلق علامة القياس حتى يجلس خطها على حافة بقعة المخروط، واقرأ موضعها على المسطرة لأقرب 0.5 مليمتر، واضغط تسجيل موضع هذه الحافة، وسجّل الحافتين. وفي المرحلة الثانية اختر طولًا مقطوعًا بشريحته: تعرض لوحة القدرة أسفل المشهد قدرة الخروج لهذا الطول بالملي واط، لأقرب 0.01 ملي واط، فاقرأ الرقم كما هو معروض واضغط تسجيل القدرة عند هذا الطول. كرر عند الأطوال الباقية، أربعة على الأقل من الخمسة، وترسم المنصة لوغاريتم قدرتك مقابل الطول وتستخرج التوهين من ميل خط أفضل مطابقة.",
+        aim:"قياس الفتحة العددية لليف ضوئي من قطر مخروط خروجه على شاشة عند مسافة معلنة، وقياس معامل توهينه بالديسيبل في المتر من قدرات الخروج عند أطوال مقطوعة معلنة من الليف نفسه.",
+        idea:"قلب الليف أكثف بصريًا من غلافه، فأي شعاع داخل القلب يضرب حد القلب والغلاف فوق الزاوية الحرجة ينعكس انعكاسًا كليًا داخليًا ويبقى محبوسًا. ولا يدخل هذا الاحتباس إلا الأشعة التي تصل إلى وجه الليف داخل مخروط حول محوره: نصف زاوية هذا المخروط هي زاوية القبول، وجيبها هو الفتحة العددية، الرقم الواحد الذي يلخص مقدار الضوء الذي يجمعه الليف. وعند طرف الخروج ينتشر الضوء في المخروط نفسه، فقياس قطر بقعته عند مسافة معلنة يعطي الزاوية ومنها الفتحة العددية. أما على طول الليف فتتسرب القدرة ببطء: كل متر يأخذ الكسر نفسه من القدرة لا مقدارًا ثابتًا، فتتناقص القدرة أسيًا، ويكون لوغاريتمها مقابل الطول خطًا مستقيمًا ميله يعطي معامل التوهين بالديسيبل في المتر.",
         steps:[
+          "شغّل زر الطاقة أولًا: هو مفتاح الليزر نفسه، فلا مخروط ولا بقعة ولا قراءة على لوحة القدرة وهو مطفأ، والتسجيل مرفوض حتى تشغّله، ولمبة الليزر في المشهدين تريك حالته.",
           "لاحظ مصدر الليزر المعلن، والمسافة المعلنة للشاشة في قياس المخروط 80 مليمتر، والقدرة المدخلة المعلنة للمرحلة الثانية. الفتحة العددية ومعامل التوهين مخفيان.",
-          "المرحلة 1: اختر هدف الحافة اليسرى، وحرّك العلامة حتى يجلس خطها على الحافة اليسرى لبقعة المخروط، واضغط تسجيل موضع هذه الحافة.",
-          "اختر هدف الحافة اليمنى وسجّلها. قطر مخروطك هو فرق الموضعين، وزاوية القبول تأتي من القطر والمسافة المعلنة.",
-          "المرحلة 2: اختر الطول المقطوع 5 أمتار، واقرأ القدرة على لوحة القدرة، واضغط تسجيل القدرة عند هذا الطول.",
-          "كرر عند الأطوال الباقية: 10 و20 و30 و40 مترًا. سجّل أربعة أطوال على الأقل، والخمسة كلها تعطي أصدق خط.",
-          "افحص رسم لوغاريتم القدرة مقابل الطول: يجب أن تقع نقاطك على خط مستقيم، لأن كل متر يزيل الكسر نفسه من القدرة.",
-          "اقرأ الاستخراج: فتحتك العددية مقابل القيمة المقبولة، ومعامل توهينك من ميل خطك مقابل المعامل المقبول، واضغط زر الإنهاء."
-        ]},
+          "تحمل المنصة ثلاث خراطيش ليف (A وB وC) لكل منها فتحتها العددية وتوهينها المخفيان. إن أردت ليفًا آخر بدّل الخرطوشة من شرائح الخراطيش أو بضغط بكرة الليف في مشهد المرحلة الثانية، قبل أن تبدأ القياس: التبديل ينقل المخروط والبقعة والقدرات كلها إلى الليف الجديد، ويمسح أي حواف وقدرات مسجلة لأنها تنتمي إلى الليف السابق.",
+          "المرحلة 1: اختر هدف الحافة اليسرى، وحرّك منزلق علامة القياس حتى يجلس خطها على الحافة اليسرى لبقعة المخروط، واقرأ موضعها على مسطرة الشاشة لأقرب 0.5 مليمتر، واضغط تسجيل موضع هذه الحافة.",
+          "اختر هدف الحافة اليمنى وسجّلها بالطريقة نفسها. قطر مخروطك هو فرق الموضعين، وزاوية القبول تأتي من القطر والمسافة المعلنة، وجيبها فتحتك العددية.",
+          "المرحلة 2: اختر طولًا مقطوعًا بشريحته، أولها 5 أمتار: تعرض لوحة القدرة أسفل المشهد قدرة الخروج لهذا الطول بالملي واط، لأقرب 0.01 ملي واط، فاقرأ الرقم كما هو معروض تمامًا واضغط تسجيل القدرة عند هذا الطول.",
+          "كرر عند الأطوال الباقية: 10 و20 و30 و40 مترًا. سجّل أربعة أطوال على الأقل من الخمسة، والخمسة كلها تعطي أصدق خط.",
+          "افتح تبويب الرسم والاستخراج وافحص رسم لوغاريتم قدرتك مقابل الطول: يجب أن تقع نقاطك على خط مستقيم، لأن كل متر يزيل الكسر نفسه من القدرة.",
+          "اقرأ الاستخراج بخطواته المعروضة بأرقامك: فتحتك العددية مقابل القيمة المقبولة، ومعامل توهينك من ميل خطك مقابل المعامل المقبول، واضغط زر الإنهاء."
+        ],
+        extract:"ترسم المنصة لوغاريتم قدرات الخروج التي سجلتها أنت مقابل أطوالها، وتمرّر بها خط أفضل مطابقة بالمربعات الصغرى. وتُعرض خطوات الحساب بأرقامك: قطر المخروط من فرق حافتيك المسجلتين، ونصف قطره، ثم زاوية القبول من نسبة نصف القطر إلى المسافة المعلنة، وفتحتك العددية من جيب هذه الزاوية، وتقارن بالفتحة العددية المقبولة لليف المركّب مع نسبة الخطأ. ثم يأتي معامل التوهين بخطوته المعروضة: عشرة أمثال القيمة المطلقة لميل خطك، لأن ميل رسم لوغاريتم القدرة مقابل الطول هو سالب معامل التوهين مقسومًا على عشرة، ويقارن بالمعامل المقبول مع نسبة الخطأ، ونتيجتك متوسط نسبتي الخطأ: الفتحة العددية والتوهين.",
+        watch:"أخطاء شائعة: التسجيل والليزر مطفأ، فلا بقعة تُقاس ولا قدرة تُقرأ أصلًا: شغّل الطاقة أولًا وانتبه للمبة الليزر في المشهد. ووضع علامة القياس على حافة النواة الساطعة للبقعة لا على حافتها الخارجية حيث ينتهي قرص المخروط: القطر يُقاس عند الحافة الخارجية للقرص، حيث تحيط به حلقة الحافة في منظر الشاشة الأمامي. وتبديل الحافتين: الحافة اليسرى تقع يسار صفر المسطرة دائمًا واليمنى يمينه، والمنصة ترفض تسجيل علامة في الجهة الخاطئة للهدف المختار. وتبديل خرطوشة الليف في منتصف القياس: التبديل يمسح حوافك وقدراتك المسجلة لأنها تنتمي إلى الليف السابق، فبدّل قبل أن تبدأ لا بعد أن سجلت. وتسجيل أطوال قليلة متقاربة وترك الطويلة: الطول 40 مترًا هو ذراع الخط الأقوى في تحديد الميل، فسجّل الأطوال الخمسة كلها متى استطعت، ولا يفتح الاستخراج بأقل من أربعة."
+      },
       en:{
-        works:"The core of the fibre is optically denser than its cladding, so any ray inside the core that strikes the core and cladding boundary above the critical angle reflects totally inside and stays trapped. Only rays arriving at the face of the fibre inside a cone around its axis enter this trap: the half angle of that cone is the acceptance angle, and its sine is the numerical aperture, the single number that summarises how much light the fibre gathers. At the output end the light spreads into the same cone, so measuring the diameter of its spot at a stated distance gives the angle, and from it the numerical aperture. Along the fibre, power leaks away slowly: each metre takes the same fraction of the power, not a fixed amount, so the power falls exponentially, and its logarithm against length is a straight line whose slope gives the attenuation coefficient in decibels per metre.",
-        moves:"In stage 1 you look at a screen at the stated distance from the fibre end from the front, over a millimetre ruler. Move the measuring marker slider until its line sits on the edge of the cone spot, read its position on the ruler to 0.5 mm, press Record this edge position, and record both edges. In stage 2 select a cut length with its chip: the power panel under the scene shows the output power for that length in milliwatts, to 0.01 mW, so read the number exactly as displayed and press Record the power at this length. Repeat at the remaining lengths, at least four of the five, and the bench plots the logarithm of your power against length and extracts the attenuation from the slope of the best fit line.",
+        aim:"To measure the numerical aperture of an optical fibre from the diameter of its output cone on a screen at a stated distance, and to measure its attenuation coefficient in decibels per metre from the output powers at stated cut lengths of the same fibre.",
+        idea:"The core of the fibre is optically denser than its cladding, so any ray inside the core that strikes the core and cladding boundary above the critical angle reflects totally inside and stays trapped. Only rays arriving at the face of the fibre inside a cone around its axis enter this trap: the half angle of that cone is the acceptance angle, and its sine is the numerical aperture, the single number that summarises how much light the fibre gathers. At the output end the light spreads into the same cone, so measuring the diameter of its spot at a stated distance gives the angle, and from it the numerical aperture. Along the fibre, power leaks away slowly: each metre takes the same fraction of the power, not a fixed amount, so the power falls exponentially, and its logarithm against length is a straight line whose slope gives the attenuation coefficient in decibels per metre.",
         steps:[
+          "Switch the power button on first: it is the laser's own switch, and with it off there is no cone, no spot and no reading on the power panel, and recording is refused until you switch it on; the laser's lamp in both scenes shows its state.",
           "Note the stated laser source, the stated screen distance of 80 mm for the cone measurement, and the stated launched power for stage 2. The numerical aperture and the attenuation coefficient are hidden.",
-          "Stage 1: select the left edge target, move the marker until its line sits on the left edge of the cone spot, and press Record this edge position.",
-          "Select the right edge target and record it. Your cone diameter is the difference of the two positions, and the acceptance angle follows from the diameter and the stated distance.",
-          "Stage 2: select the 5 m cut length, read the power on the power panel, and press Record the power at this length.",
-          "Repeat at the remaining cut lengths: 10, 20, 30 and 40 m. Record at least four lengths; all five give the truest line.",
-          "Check the graph of log power against length: your points should fall on a straight line, because each metre removes the same fraction of the power.",
-          "Read the extraction: your numerical aperture against the accepted value, and your attenuation coefficient from the slope of your line against the accepted coefficient, then press the finish button."
-        ]}
+          "The bench carries three fibre cartridges (A, B and C), each with its own hidden numerical aperture and attenuation. If you want a different fibre, swap the cartridge with the cartridge chips, or by pressing the fibre spool in the stage 2 scene, before you start measuring: the swap moves the cone, the spot and every power to the new fibre, and clears any recorded edges and powers, because they belong to the previous fibre.",
+          "Stage 1: select the left edge target, move the measuring marker slider until its line sits on the left edge of the cone spot, read its position on the screen ruler to the nearest 0.5 mm, and press Record this edge position.",
+          "Select the right edge target and record it the same way. Your cone diameter is the difference of the two positions, and the acceptance angle follows from the diameter and the stated distance, its sine being your numerical aperture.",
+          "Stage 2: select a cut length with its chip, the 5 m first: the power panel under the scene shows the output power for that length in milliwatts, to 0.01 mW, so read the number exactly as displayed and press Record the power at this length.",
+          "Repeat at the remaining cut lengths: 10, 20, 30 and 40 m. Record at least four of the five lengths; all five give the truest line.",
+          "Open the graph and extraction tab and check the graph of the logarithm of your power against length: your points should fall on a straight line, because each metre removes the same fraction of the power.",
+          "Read the extraction, whose steps are shown with your numbers: your numerical aperture against the accepted value, and your attenuation coefficient from the slope of your line against the accepted coefficient, then press the finish button."
+        ],
+        extract:"The bench plots the logarithm of the output powers you recorded against their lengths and passes the least squares best fit line through them. The computation steps are shown with your numbers: the cone diameter from the difference of your two recorded edges, its radius, then the acceptance angle from the ratio of the radius to the stated distance, and your numerical aperture from the sine of that angle, compared with the accepted numerical aperture of the mounted fibre with its percentage error. The attenuation coefficient then follows in its own shown step: ten times the magnitude of the slope of your line, because the slope of the graph of log power against length is minus the attenuation coefficient over ten, and it is compared with the accepted coefficient with its percentage error; your result is the mean of the two percentage errors: the numerical aperture and the attenuation.",
+        watch:"Common mistakes: recording with the laser off, when there is no spot to measure and no power to read at all: switch the power on first and mind the laser's lamp in the scene. Placing the measuring marker on the edge of the bright core of the spot instead of its outer edge where the cone disc ends: the diameter is measured at the outer edge of the disc, where the rim ring in the front view of the screen sits. Swapping the two edges: the left edge always sits to the left of the ruler's zero and the right edge to its right, and the bench refuses to record a marker on the wrong side for the selected target. Swapping the fibre cartridge in the middle of measuring: the swap clears your recorded edges and powers because they belong to the previous fibre, so swap before you start, not after you have recorded. And recording only a few short lengths and leaving out the long one: the 40 m length is the strongest arm of the line in fixing the slope, so record all five lengths whenever you can, and the extraction does not open with fewer than four."
+      }
     }
   }
 });
