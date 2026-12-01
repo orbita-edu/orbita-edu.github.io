@@ -20153,24 +20153,98 @@ function paintCapData(session){
    takes the radius from the learner's micrometer reading of the
    diameter and the velocity from the stated distance over their
    measured time.
+   PERFECTION PASS ACCURACY AUDIT (exhaustive: the generatable
+   space is deterministic, one oil of accepted viscosity 0.68
+   Pa s x the 4 fixed stated ball diameters, and the extraction
+   needs all 4 balls, so exactly one perfect session exists):
+   the micrometer least count is 0.01 mm and every stated
+   diameter (2.5, 3.0, 4.0, 5.0 mm) sits exactly on a graduation,
+   so a perfect learner's diameter and radius readings are exact.
+   The one granularity that bites is the stopwatch display,
+   truncated to centiseconds: the true falls over the stated
+   0.40 m take 11.68, 8.11, 4.56 and 2.92 s, the displayed times
+   floor to 11.67, 8.10, 4.56 and 2.91 s, and because each row's
+   viscosity is proportional to its timed t, the row errors are
+   0.05, 0.10, 0.02 and 0.31 percent, worst on the fastest fall
+   (the 5.0 mm ball), and the extracted mean viscosity error is
+   0.12 percent. Cross-checked adversarially: a full centisecond
+   of timing error on the fastest fall costs 0.34 percent, and a
+   half least count diameter misread (beyond a perfect reading)
+   costs at most 0.85 percent on the smallest ball. The Reynolds
+   numbers of the four falls run 0.12 to 0.97, inside the Stokes
+   regime the bench states. No record gate or generator
+   constraint is needed: the worst perfect learner error, 0.31
+   percent on a single row and 0.12 percent on the extracted
+   mean, sits well inside the 3.5 percent calibration rule, and
+   a valid session exists for the one generatable combination
+   (all four balls, every fall several real seconds long).
    ============================================================ */
+/* Viscosity bench scene (perfection pass): the reading geometry
+   is EXACTLY as built: PPM = 620 px per metre, the oil surface at
+   Y0 = 58, the timing marks at Y0 + 0.10 m and a further 0.40 m
+   down, the ball centre on x = 180 moving only through the
+   #viscBall transform the animation loop rewrites, and the drawn
+   ball radius br = max(4, d x 1.7) unchanged, so the instant the
+   ball's centre crosses each mark line is the same instant as
+   before. What changed is the rendering only: a clamped glass
+   cylinder with rim, reflections and a rounded base standing in
+   a steel base plate on the bench, castor oil with a golden
+   depth gradient, a surface meniscus and a tint pass over the
+   ball so it reads as immersed, red timing bands centred on the
+   exact mark lines with their labels and the 0.40 m dimension,
+   the ball as a shaded steel ball bearing with a specular
+   highlight, and two spare balls resting on the bench. The
+   micrometer and stopwatch are the shared kit instruments,
+   untouched. */
 function viscSceneSVG(b){
   const PPM=620,Y0=58;
   const yTop=Y0+LAB_VISC.entryM*PPM,yBot=yTop+LAB_VISC.fallM*PPM,yEnd=Y0+0.58*PPM;
   const d=LAB_VISC.ballsD[b.ball],br=Math.max(4,d*1.7);
   const by=Y0+b.ballPos*PPM;
+  const oilBot=(yEnd+8).toFixed(0);
   return `<svg viewBox="0 0 360 448" role="img" aria-label="${T("أسطوانة طويلة من زيت الخروع تسقط فيها كرة صلب بين علامتين","A tall cylinder of castor oil with a steel ball falling between two marks")}">
-   <rect x="128" y="${Y0-14}" width="104" height="${(yEnd-Y0+14).toFixed(0)}" fill="var(--amber)" opacity=".16"/>
-   <rect class="ins-water" x="132" y="${Y0}" width="96" height="${(yEnd-Y0).toFixed(0)}" style="fill:var(--amber);opacity:.30"/>
+   <defs>
+    <linearGradient id="viscOilG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2d47e"/><stop offset=".45" stop-color="#e7b84e"/><stop offset="1" stop-color="#cf8f22"/>
+    </linearGradient>
+    <radialGradient id="viscBallG" cx=".35" cy=".3" r=".95">
+      <stop offset="0" stop-color="#f7f9fa"/><stop offset=".35" stop-color="#c3cbd1"/><stop offset=".72" stop-color="#79838b"/><stop offset="1" stop-color="#454d53"/>
+    </radialGradient>
+    <linearGradient id="viscSteelG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9cfd4"/><stop offset="1" stop-color="#78828a"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="180" cy="437" rx="86" ry="4.5" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="8" y="436" width="344" height="6"/>
+   <rect class="pp-benchfront" x="8" y="442" width="344" height="6"/>
+   <rect x="109" y="30" width="6" height="406" fill="url(#viscSteelG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="109" y="47" width="24" height="7" rx="3" fill="url(#viscSteelG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="112" cy="50.5" r="3.6" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.1"/>
+   <rect x="106" y="428" width="148" height="9" rx="3" fill="url(#viscSteelG)" stroke="var(--ink)" stroke-width="1.1"/>
+   <path d="M132 ${Y0} L132 ${(yEnd-2).toFixed(0)} Q132 ${oilBot} 144 ${oilBot} L216 ${oilBot} Q228 ${oilBot} 228 ${(yEnd-2).toFixed(0)} L228 ${Y0} Z" fill="url(#viscOilG)" opacity=".52"/>
+   <rect x="132" y="${Y0}" width="96" height="${(yTop-Y0).toFixed(0)}" fill="#ffffff" opacity=".10"/>
+   <ellipse cx="180" cy="${Y0}" rx="46" ry="4.5" fill="#f8e3a1" opacity=".75"/>
+   <path d="M134 ${Y0} Q180 ${(Y0+5).toFixed(0)} 226 ${Y0}" fill="none" stroke="#b97e14" stroke-width="1.2" opacity=".7"/>
+   <circle cx="140" cy="${(yBot+34).toFixed(0)}" r="2" fill="#ffffff" opacity=".5"/>
+   <circle cx="222" cy="${(yTop+52).toFixed(0)}" r="1.6" fill="#ffffff" opacity=".45"/>
+   <circle cx="143" cy="${(yTop+120).toFixed(0)}" r="1.3" fill="#ffffff" opacity=".4"/>
+   <g id="viscBall" transform="translate(180 ${by.toFixed(1)})"><circle r="${br.toFixed(1)}" fill="url(#viscBallG)" stroke="#3c4349" stroke-width="1.1"/><circle cx="${(-br*0.34).toFixed(1)}" cy="${(-br*0.38).toFixed(1)}" r="${(br*0.30).toFixed(1)}" fill="#ffffff" opacity=".85"/><circle cx="${(br*0.30).toFixed(1)}" cy="${(br*0.34).toFixed(1)}" r="${(br*0.16).toFixed(1)}" fill="#ffffff" opacity=".18"/></g>
+   <path d="M132 ${Y0} L132 ${(yEnd-2).toFixed(0)} Q132 ${oilBot} 144 ${oilBot} L216 ${oilBot} Q228 ${oilBot} 228 ${(yEnd-2).toFixed(0)} L228 ${Y0} Z" fill="url(#viscOilG)" opacity=".16"/>
+   <rect x="120" y="${(yTop-3).toFixed(0)}" width="120" height="6" fill="var(--red)" opacity=".55"/>
+   <rect x="120" y="${(yBot-3).toFixed(0)}" width="120" height="6" fill="var(--red)" opacity=".55"/>
    <path class="ins-glass" d="M128 ${Y0-14} L128 ${yEnd.toFixed(0)} Q128 ${(yEnd+12).toFixed(0)} 142 ${(yEnd+12).toFixed(0)} L218 ${(yEnd+12).toFixed(0)} Q232 ${(yEnd+12).toFixed(0)} 232 ${yEnd.toFixed(0)} L232 ${Y0-14}"/>
+   <ellipse cx="180" cy="${Y0-14}" rx="52" ry="5.5" fill="var(--surface)" fill-opacity=".35" stroke="var(--muted)" stroke-width="1.6"/>
+   <rect class="pp-glass" x="136" y="62" width="7" height="${(yEnd-96).toFixed(0)}" rx="3.5"/>
+   <rect class="pp-glass" x="219" y="76" width="4" height="150" rx="2"/>
    <line class="ins-datum" x1="112" y1="${yTop.toFixed(0)}" x2="248" y2="${yTop.toFixed(0)}" style="stroke:var(--red);stroke-width:2"/>
    <line class="ins-datum" x1="112" y1="${yBot.toFixed(0)}" x2="248" y2="${yBot.toFixed(0)}" style="stroke:var(--red);stroke-width:2"/>
    <text class="ins-num-sm" x="254" y="${(yTop+3).toFixed(0)}">${T("العلامة العليا","Upper mark")}</text>
    <text class="ins-num-sm" x="254" y="${(yBot+3).toFixed(0)}">${T("العلامة السفلى","Lower mark")}</text>
    <text class="ins-num-sm" x="60" y="${(((yTop+yBot)/2)+3).toFixed(0)}">0.40 m</text>
    <line class="ins-datum" x1="100" y1="${yTop.toFixed(0)}" x2="100" y2="${yBot.toFixed(0)}" opacity=".6"/>
-   <g id="viscBall" transform="translate(180 ${by.toFixed(1)})"><circle class="ins-ball" r="${br.toFixed(1)}"/><circle cx="${(-br*0.35).toFixed(1)}" cy="${(-br*0.35).toFixed(1)}" r="${(br*0.32).toFixed(1)}" fill="rgba(255,255,255,.45)"/></g>
-   <rect class="ins-stand" x="96" y="${(yEnd+16).toFixed(0)}" width="168" height="9" rx="3"/>
+   <line class="ins-datum" x1="95" y1="${yTop.toFixed(0)}" x2="105" y2="${yTop.toFixed(0)}" opacity=".6"/>
+   <line class="ins-datum" x1="95" y1="${yBot.toFixed(0)}" x2="105" y2="${yBot.toFixed(0)}" opacity=".6"/>
+   <g><circle cx="294" cy="429" r="7" fill="url(#viscBallG)" stroke="#3c4349" stroke-width="1"/><circle cx="291.6" cy="426.4" r="2.1" fill="#ffffff" opacity=".85"/><circle cx="313" cy="431" r="5" fill="url(#viscBallG)" stroke="#3c4349" stroke-width="1"/><circle cx="311.3" cy="429.1" r="1.5" fill="#ffffff" opacity=".85"/></g>
   </svg>`;
 }
 function buildViscBench(session){
