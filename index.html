@@ -17136,6 +17136,7 @@ try{applyLang(LANG);}catch(e){}
    columns. Scoped to this bench's own stage ids only. */
 #coolSw .lab-sw-disp{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 10px;box-shadow:inset 0 2px 7px rgba(0,0,0,.10);letter-spacing:.05em}
 #coolScene svg,#coolTh svg{width:100%;height:auto;display:block}
+#calScene svg{width:100%;height:auto;display:block}
 .lab-matrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .lab-matrow .lab-chip{width:auto}
 .lab-fields{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
@@ -18303,6 +18304,92 @@ function newCalSample(session){
   b.T1=ri(21,26);
   b.heated=false;b.heating=false;b.T2=null;b.tUsed=0;b.dispT=b.T1;
 }
+/* Calorimeter bench scene (perfection pass): the calorimeter vessel
+   in its insulating box, with its lid, stirrer and immersion heater,
+   the heater power supply with its lamp and cable, and the metal
+   sample resting on the bench beside the box, tinted by metal. The
+   balance and the thermometer stay the shared kit instruments below
+   the scene; this scene only presents the apparatus. Water warmth,
+   steam, the coil glow and the supply lamp all follow the bench
+   state (dispT, heating, heated), repainted with the thermometer
+   during the heating animation. */
+const CAL_SAMP_TINT={aluminium:["#dde1e6","#969ea6"],copper:["#e0a061","#9c5a24"],iron:["#aeb4ba","#5f666d"],brass:["#e8cb6a","#a87f1f"]};
+function calSceneSVG(session){
+  const b=session.bench;
+  const f=Math.max(0,Math.min(1,(b.dispT-20)/45));
+  const wt=`rgb(${Math.round(150+50*f)},${Math.round(195-45*f)},${Math.round(225-80*f)})`;
+  const wb=`rgb(${Math.round(105+55*f)},${Math.round(165-40*f)},${Math.round(205-70*f)})`;
+  const tint=CAL_SAMP_TINT[b.mat]||CAL_SAMP_TINT.aluminium;
+  const ph=performance.now()/1000;
+  let steam="";
+  if(b.dispT>=38||b.heating){
+    const base=b.heating?0.5:0.32;
+    steam=[92,122].map((x,i)=>{
+      const oy=(Math.sin(ph*1.4+i*2.2)*3).toFixed(1);
+      const op=(base*(0.65+0.35*Math.sin(ph*1.4+i*2.2))).toFixed(2);
+      return `<path d="M${x} 84 q8 -13 0 -25 q-8 -12 0 -23" fill="none" stroke="var(--muted)" stroke-width="3.2" stroke-linecap="round" opacity="${op}" transform="translate(0 ${oy})"/>`;
+    }).join("");
+  }
+  const stirDy=b.heating?(Math.sin(ph*2.4)*1.6).toFixed(1):0;
+  const lamp=b.heating?`<circle cx="258" cy="210" r="12" fill="#f5c542" opacity=".35"/><circle cx="258" cy="210" r="7" fill="#f5c542" stroke="#8a5f06" stroke-width="1.2"/>`:(b.heated?`<circle cx="258" cy="210" r="7" fill="#7fb069" stroke="#3d5a2e" stroke-width="1.2"/>`:`<circle cx="258" cy="210" r="7" fill="#5d6b78" stroke="var(--ink)" stroke-width="1.2"/>`);
+  const coil=b.heating?`<path d="M136 114 L152 120 L136 126 L152 132 L136 138" fill="none" stroke="#e8762c" stroke-width="7" stroke-linecap="round" opacity=".28"/><path d="M136 114 L152 120 L136 126 L152 132 L136 138" fill="none" stroke="#e8762c" stroke-width="3" stroke-linecap="round"/>`:`<path d="M136 114 L152 120 L136 126 L152 132 L136 138" fill="none" stroke="#5d6b78" stroke-width="3" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("كالوريمتر في صندوق عازل مع غطاء ومقلّب وسخان غاطس وعينة معدنية بجواره","A calorimeter in an insulating box with a lid, a stirrer and an immersion heater, and a metal sample beside it")}">
+   <defs>
+    <linearGradient id="calSteelG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#aeb6bb"/><stop offset=".3" stop-color="#dde3e6"/><stop offset=".58" stop-color="#b4bdc2"/><stop offset="1" stop-color="#868f95"/>
+    </linearGradient>
+    <linearGradient id="calWoodG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a7850"/><stop offset=".5" stop-color="#86643f"/><stop offset="1" stop-color="#6f5233"/>
+    </linearGradient>
+    <linearGradient id="calLidG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8edef"/><stop offset="1" stop-color="#98a4aa"/>
+    </linearGradient>
+    <linearGradient id="calWaterG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${wt}"/><stop offset="1" stop-color="${wb}"/>
+    </linearGradient>
+    <linearGradient id="calPsuG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3c4850"/><stop offset="1" stop-color="#232d34"/>
+    </linearGradient>
+    <linearGradient id="calSampG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${tint[0]}"/><stop offset="1" stop-color="${tint[1]}"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="110" cy="266" rx="98" ry="6" fill="#000" opacity=".10"/>
+   <ellipse cx="282" cy="266" rx="54" ry="5" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="8" y="262" width="344" height="9"/>
+   <rect class="pp-benchfront" x="8" y="271" width="344" height="11"/>
+   ${steam}
+   <path d="M282 178 C282 122 202 92 148 88" fill="none" stroke="var(--ink)" stroke-width="3"/>
+   <rect x="52" y="100" width="116" height="132" rx="7" fill="url(#calSteelG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect x="59" y="116" width="102" height="56" fill="url(#calWaterG)"/>
+   <ellipse cx="110" cy="116" rx="51" ry="4.5" fill="${wt}"/>
+   <rect x="66" y="106" width="9" height="58" rx="4.5" fill="#ffffff" opacity=".20"/>
+   ${coil}
+   <line x1="144" y1="86" x2="144" y2="114" stroke="var(--ink)" stroke-width="3.5"/>
+   <rect x="30" y="158" width="160" height="104" rx="4" fill="url(#calWoodG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <line x1="83" y1="162" x2="83" y2="258" stroke="rgba(0,0,0,.20)" stroke-width="2"/>
+   <line x1="137" y1="162" x2="137" y2="258" stroke="rgba(0,0,0,.20)" stroke-width="2"/>
+   <rect x="24" y="150" width="172" height="12" rx="4" fill="url(#calLidG)" stroke="var(--ink)" stroke-width="1.2"/>
+   ${ppScrew(44,246)}${ppScrew(176,246)}
+   <g transform="translate(0 ${stirDy})">
+     <circle cx="78" cy="56" r="9" fill="none" stroke="var(--ink)" stroke-width="3"/>
+     <line x1="78" y1="65" x2="78" y2="140" stroke="var(--ink)" stroke-width="3"/>
+     <rect x="69" y="134" width="18" height="6" rx="2" fill="var(--ink)"/>
+   </g>
+   <rect x="44" y="92" width="132" height="12" rx="6" fill="url(#calLidG)" stroke="var(--ink)" stroke-width="1.2"/>
+   ${ppScrew(56,98)}${ppScrew(164,98)}
+   <rect x="228" y="178" width="108" height="84" rx="8" fill="url(#calPsuG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect x="228" y="178" width="108" height="10" rx="5" fill="#ffffff" opacity=".10"/>
+   <rect x="240" y="192" width="84" height="38" rx="5" fill="#171f24"/>
+   ${lamp}
+   <text x="292" y="216" text-anchor="middle" fill="#dfe7ea" font-size="13" font-weight="700">24 W</text>
+   <rect x="248" y="240" width="20" height="9" rx="3" fill="#0f1518" stroke="#5d6b78" stroke-width="1"/>
+   <rect x="292" y="240" width="32" height="9" rx="3" fill="#0f1518" stroke="#5d6b78" stroke-width="1"/>
+   <rect x="196" y="236" width="30" height="26" rx="3" fill="url(#calSampG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="196" y="236" width="30" height="6" rx="3" fill="#ffffff" opacity=".25"/>
+   <text class="ins-lc" x="180" y="294" text-anchor="middle">${T("عينة ","Sample: ")}${LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar}</text>
+ </svg>`;
+}
 function buildCalBench(session){
   session.view="bench";
   const def=session.def,b=session.bench,P=def.model.power;
@@ -18314,6 +18401,7 @@ function buildCalBench(session){
    </div>
    <p class="small" style="margin:0 0 6px">${T("معدن العينة:","Sample metal:")}</p>
    <div class="lab-matrow" id="calMats"></div>
+   <div id="calScene" style="margin:0 auto 10px;max-width:520px"></div>
    <div class="lab-duo">
      <div id="calBal"></div>
      <div id="calTh"></div>
@@ -18322,6 +18410,7 @@ function buildCalBench(session){
    <label class="fldlbl" for="calT">${T("زمن التسخين t","Heating time t")}: <b id="calTV" dir="ltr"></b></label>
    <input type="range" id="calT" min="20" max="200" step="5" value="${b.tSec}">
    <p class="small" style="margin:2px 0 0">${T("قدرة السخان ثابتة: ","Heater power is fixed: ")}<b dir="ltr">P = ${P} W</b>${T("، والطاقة المسلمة Q = P × t"," and the energy delivered is Q = P × t")}</p>
+   <p class="small" style="margin:4px 0 0">${T("صف يُسجَّل يحتاج ارتفاع حرارة لا يقل عن "+AR(15)+" درجة: الترمومتر يقرأ بدرجات كاملة، وعند ارتفاع أصغر يكون خطأ القراءة وحده أكبر من أن يعطي حرارة نوعية موثوقة، فاختر زمن تسخين يكفي للوصول إلى هذا الارتفاع.","A recorded row needs a temperature rise of at least 15 degrees: the thermometer reads in whole degrees, and with a smaller rise the reading error alone is too large for a reliable specific heat, so choose a heating time long enough to reach that rise.")}</p>
    <div class="ctlrow" style="margin-top:10px">
      <button class="btn primary" id="calHeat" style="flex:1;min-height:52px"></button>
      <button class="btn ghost" id="calNew" style="min-height:52px">${T("عينة جديدة","New sample")}</button>
@@ -18346,6 +18435,7 @@ function buildCalBench(session){
   };
   const paintScene=()=>{
     const bal=q("#calBal"),th=q("#calTh");if(!bal||!th)return;
+    const sc=q("#calScene");if(sc)sc.innerHTML=calSceneSVG(session);
     bal.innerHTML=LAB_INSTRUMENTS.balance(b.massG);
     th.innerHTML=LAB_INSTRUMENTS.thermometer(+b.dispT.toFixed(1));
   };
@@ -18376,8 +18466,9 @@ function buildCalBench(session){
       const p=Math.min(1,(now-t0)/1100);
       b.dispT=from+(to-from)*p;
       th.innerHTML=LAB_INSTRUMENTS.thermometer(+b.dispT.toFixed(1));
+      const sc=q("#calScene");if(sc)sc.innerHTML=calSceneSVG(session);
       if(p<1){window.__raf=requestAnimationFrame(stepFn);}
-      else{b.heating=false;b.heated=true;b.dispT=to;paintState();}
+      else{b.heating=false;b.heated=true;b.dispT=to;paintScene();paintState();}
     };
     window.__raf=requestAnimationFrame(stepFn);
   };
@@ -18389,6 +18480,27 @@ function buildCalBench(session){
     if(isNaN(t1)||isNaN(t2)){hint.textContent=T("اكتب قراءتي الحرارة الابتدائية والنهائية من الترمومتر.","Type the initial and final temperature readings from the thermometer.");return;}
     const dT=t2-t1;
     if(dT<1){hint.textContent=T("الحرارة النهائية يجب أن تكون أعلى من الابتدائية. راجع قراءتيك، أو سخّن زمنًا أطول.","The final temperature must be higher than the initial one. Check your two readings, or heat for longer.");return;}
+    /* Record gate (perfection pass audit): the row's c is computed from
+       the learner's own whole degree rise, so its error against the
+       accepted c is the rounding gap of the true rise divided by the
+       recorded rise. Over the full generatable space (every mass at
+       the 5 g least count, every slider time) an ungated perfect
+       learner reaches 16.6 percent (iron, 305 g, 20 s, true rise
+       3.50 recorded as 3). Requiring a recorded rise of at least 15
+       degrees bounds every recordable row: audited worst cases are
+       aluminium 3.23 percent (155 g, 90 s), copper 3.22 percent
+       (365 g, 85 s), iron 3.23 percent (310 g, 90 s) and brass
+       3.28 percent (265 g, 65 s), and every sample can reach the
+       gate by 100 s of the 200 s slider range. The extraction mean
+       of gated rows inherits the same bound. A rejected run resets
+       the same sample to its initial state so the learner can heat
+       the same sample for longer at once. */
+    if(dT<15){
+      b.heated=false;b.heating=false;b.T2=null;b.tUsed=0;b.dispT=b.T1;
+      clearInputs();paintAll();
+      hint.textContent=T("ارتفاع الحرارة في هذا التشغيل أصغر من "+AR(15)+" درجة، فلم يُسجَّل الصف: الترمومتر يقرأ بدرجات كاملة، وعند ارتفاع صغير يجعل خطأ القراءة وحده الحرارة النوعية غير موثوقة. العينة نفسها جاهزة من جديد على المنصة: اختر زمن تسخين أطول وسخّن مرة أخرى.","The temperature rise in this run is smaller than 15 degrees, so the row was not recorded: the thermometer reads in whole degrees, and at a small rise the reading error alone makes the specific heat unreliable. The same sample is ready again on the bench: choose a longer heating time and heat once more.");
+      return;
+    }
     const Q=P*b.tUsed,mKg=mG/1000;
     session.rows.push({mat:b.mat,m:mKg,Q:Q,dT:dT,c:Q/(mKg*dT)});
     newCalSample(session);clearInputs();paintAll();
