@@ -17093,6 +17093,36 @@ const LAB_INSTRUMENTS={
     return {el,update:paint,value:()=>val()/1000,isRunning:()=>running,
       reset(){running=false;acc=0;labels();paint();}};
   },
+  /* Scaled stopwatch: the same hand-operated stopwatch, but its display
+     and its value() run on EXPERIMENT time, which advances factor times
+     faster than real time. Benches whose model runs on a compressed
+     time scale use it so the learner reads experiment time directly
+     from the instrument. start() and stop() let the bench drive the
+     same clock the learner sees. */
+  stopwatchScaled(factor){
+    let running=false,t0=0,acc=0;
+    const el=document.createElement("div");el.className="lab-sw";
+    el.innerHTML=`<div class="lab-sw-disp" dir="ltr">00:00.0</div>
+      <div class="lab-sw-btns">
+        <button type="button" class="btn primary lab-sw-main"></button>
+        <button type="button" class="btn lab-sw-reset"></button>
+      </div>`;
+    const disp=el.querySelector(".lab-sw-disp");
+    const main=el.querySelector(".lab-sw-main");
+    const rst=el.querySelector(".lab-sw-reset");
+    const labels=()=>{main.textContent=running?T("إيقاف","Stop"):T("ابدأ","Start");rst.textContent=T("تصفير","Reset");};
+    const fmt=ms=>{const ts=Math.max(0,ms*factor/1000);const m=Math.floor(ts/60),s=ts-m*60;
+      return String(m).padStart(2,"0")+":"+(s<10?"0":"")+s.toFixed(1);};
+    const valMs=()=>running?acc+(performance.now()-t0):acc;
+    const paint=()=>{disp.textContent=fmt(valMs());};
+    const start=()=>{if(!running){t0=performance.now();running=true;labels();paint();}};
+    const stop=()=>{if(running){acc+=performance.now()-t0;running=false;labels();paint();}};
+    main.onclick=()=>{if(running)stop();else start();};
+    rst.onclick=()=>{running=false;acc=0;labels();paint();};
+    labels();paint();
+    return {el,update:paint,value:()=>valMs()*factor/1000,isRunning:()=>running,start,stop,
+      reset(){running=false;acc=0;labels();paint();}};
+  },
   /* Ruler: an SVG graduated scale drawn against the measured object, so
      lengths are set and read against real graduations.
      opts: x, y0 (pixel row of the zero mark), pxPerM, maxM, minorM
@@ -17272,6 +17302,28 @@ const LAB_INSTRUMENTS={
     <text class="ins-lc" x="262" y="294" text-anchor="middle">${T("بعد الغمر","After immersion")}</text>
   </svg>`;
   },
+  /* Single graduated cylinder: the same 0 to 100 mL cylinder as the
+     immersion pair above, on its own, for collecting a volume of
+     liquid. Minor ticks every 2 mL (the least count, stated on the
+     instrument); the lowest point of the meniscus sits exactly on
+     the true collected volume's graduation. */
+  cylinder(v){
+    const Y=ml=>262-ml*2.2,cx=180;
+    let ticks="";
+    for(let ml=0;ml<=100;ml+=2){
+      const y=Y(ml),len=ml%10===0?13:7;
+      ticks+=`<line class="${ml%10===0?"ins-tick-l":"ins-tick"}" x1="${cx+42}" y1="${y.toFixed(1)}" x2="${cx+42+len}" y2="${y.toFixed(1)}"/>`;
+      if(ml%10===0)ticks+=`<text class="ins-num-sm" x="${cx+59}" y="${(y+3).toFixed(1)}">${ml}</text>`;
+    }
+    return `<svg viewBox="0 0 360 308" role="img" aria-label="${T("أسطوانة مدرجة يُجمع فيها سائل","A graduated cylinder collecting liquid")}">
+    <text class="ins-lc" x="180" y="18" text-anchor="middle">LC = 2 mL</text>
+    <path class="ins-glass" d="M ${cx-42} 36 L ${cx-42} 256 Q ${cx-42} 268 ${cx-30} 268 L ${cx+30} 268 Q ${cx+42} 268 ${cx+42} 256 L ${cx+42} 36"/>
+    <path class="ins-water" d="M ${cx-38} ${(Y(v)-3).toFixed(1)} Q ${cx} ${(Y(v)+4).toFixed(1)} ${cx+38} ${(Y(v)-3).toFixed(1)} L ${cx+38} 254 Q ${cx+38} 264 ${cx+28} 264 L ${cx-28} 264 Q ${cx-38} 264 ${cx-38} 254 Z"/>
+    <path class="ins-meniscus" d="M ${cx-38} ${(Y(v)-3).toFixed(1)} Q ${cx} ${(Y(v)+4).toFixed(1)} ${cx+38} ${(Y(v)-3).toFixed(1)}"/>
+    ${ticks}
+    <text class="ins-lc" x="180" y="294" text-anchor="middle">mL</text>
+  </svg>`;
+  },
   /* Dial gauge (micrometer dial indicator): the plunger stem touches the
      end face of the measured object. The large needle makes exactly one
      full revolution per 1 mm of plunger travel, and the dial carries 100
@@ -17407,6 +17459,21 @@ const LAB_MATS={
   iron:{ar:"حديد",en:"Iron",c:450,alpha:12,mass:[200,350]},
   brass:{ar:"نحاس أصفر",en:"Brass",c:380,alpha:19,mass:[240,420]}
 };
+/* Exp 2 vessels: each vessel type has its own cooling constant k
+   (per experiment second), hidden until the extraction panel. */
+const LAB_COOL_VESSELS={
+  bare:{ar:"معدني مكشوف",en:"Bare metal",k:0.0060},
+  insulated:{ar:"معزول",en:"Insulated",k:0.0030},
+  double:{ar:"مزدوج الجدران",en:"Double-walled",k:0.0016}
+};
+/* Exp 4 (Searle) bar metals: k is the accepted thermal conductivity
+   in W/(m K), hidden until the extraction panel. */
+const LAB_SEARLE_MATS={
+  copper:{ar:"نحاس",en:"Copper",k:401},
+  aluminium:{ar:"ألومنيوم",en:"Aluminium",k:237},
+  iron:{ar:"حديد",en:"Iron",k:80},
+  steel:{ar:"صلب",en:"Steel",k:50}
+};
 function labMatChips(cur){
   return Object.keys(LAB_MATS).map(k=>`<button type="button" class="lab-chip${k===cur?" on":""}" data-mat="${k}">${LANG==="en"?LAB_MATS[k].en:LAB_MATS[k].ar}</button>`).join("");
 }
@@ -17515,6 +17582,55 @@ const LAB_DEFS={
         ]}
     }
   },
+  /* Experiment 2: HEAT AND HEAT TRANSFER, a Newton's law of cooling
+     bench (kind:"bench"). A vessel of hot liquid cools toward the
+     stated ambient temperature Ta: T = Ta + (T0 - Ta) e^(-k t). Each
+     vessel type (bare metal, insulated, double-walled) has its own
+     hidden cooling constant k, revealed only at extraction. The bench
+     runs at a stated time scale: experiment time advances
+     model.timeScale times faster than real time, and the stopwatch
+     instrument on the bench displays experiment time, which is also
+     the model's clock. The learner starts the run, reads the liquid
+     temperature on the THERMOMETER instrument at moments of their own
+     choosing, and records rows pairing the stopwatch time with their
+     typed temperature. At least 6 rows spanning a good temperature
+     range unlock the graph of ln(T - Ta) against t, whose least
+     squares slope is minus k. */
+  2:{
+    n:2,kind:"bench",
+    formula:"\\ln\\,(T - T_a) = \\ln\\,(T_0 - T_a) - k\\,t",
+    model:{timeScale:8},
+    init(session){
+      session.bench={vessel:"bare",Tamb:ri(20,26),T0:ri(78,90),dispT:0};
+      session.bench.dispT=session.bench.T0;
+    },
+    instructions:{
+      ar:{
+        works:"حين يترك سائل ساخن في وسط أبرد منه، يفقد الحرارة إلى الوسط المحيط بمعدل يتناسب مع الفرق بين حرارته وحرارة الوسط، وهذا هو قانون نيوتن للتبريد. نتيجة ذلك أن الفرق بين حرارة السائل وحرارة الوسط يتناقص أسيًا مع الزمن: ينخفض بسرعة في البداية، ثم يبطؤ انخفاضه كلما اقترب السائل من حرارة الوسط. وإذا أخذت اللوغاريتم الطبيعي لهذا الفرق، أي ln(T ناقص Ta)، ورسمته مقابل الزمن، تحول المنحنى الأسي إلى خط مستقيم ميله يساوي سالب ثابت التبريد k. اللوغاريتم إذن هو ما يحوّل الانحناء إلى استقامة يمكن قياس ميلها. وثابت k ليس واحدًا لكل الأوعية: الوعاء المعدني المكشوف يبرد أسرع من المعزول، والمعزول أسرع من مزدوج الجدران، ولكل نوع ثابت تبريد خاص به يظل مخفيًا عنك حتى لوحة الاستخراج. مهمتك أن تقيس بنفسك: تشغّل التجربة، وتقرأ حرارة السائل على الترمومتر في لحظات تختارها أنت، وتسجّل كل قراءة مع زمن ساعة الإيقاف، ثم تستخرج k من ميل خطك أنت.",
+        moves:"زمن هذه المنصة مضغوط بمقياس معلن أعلى المنصة: كل ثانية حقيقية تمر عليك تساوي ٨ ثوانٍ من زمن التجربة، وساعة الإيقاف المعروضة على المنصة تعرض زمن التجربة لا الزمن الحقيقي، وزمن التبريد في النموذج هو زمن الساعة نفسه. اختر نوع الوعاء من الشرائح أعلى المنصة قبل بدء التشغيل، فتغيير النوع بعد ذلك يبدأ تجربة جديدة ويمسح الصفوف المسجلة. زر بدء التشغيل يشغّل ساعة الإيقاف ويبدأ التبريد معًا، وإيقاف الساعة من زرها أو من زر الإيقاف المؤقت يعلّق الاثنين معًا. الترمومتر أصغر تدريج فيه درجة واحدة، فاقرأ قمة عمود السائل الأحمر على مستوى عينك واكتب قراءتك في خانة الحرارة، ثم اضغط زر تسجيل الصف فيُقترن زمن الساعة في تلك اللحظة تلقائيًا بقراءتك.",
+        steps:[
+          "اختر نوع الوعاء من الشرائح أعلى المنصة، ولاحظ حرارة الوسط المعلنة Ta وحرارة السائل الابتدائية T0 ومقياس الزمن المعلن.",
+          "اضغط زر بدء التشغيل لبدء التبريد وتشغيل ساعة الإيقاف التي تعرض زمن التجربة.",
+          "راقب عمود الترمومتر وهو ينخفض، وفي لحظة تختارها اقرأ حرارة السائل على الترمومتر واكتبها في خانة قراءة الحرارة.",
+          "اضغط زر تسجيل الصف: يضيف الصف زمن الساعة الحالي وقراءتك للحرارة وقيمة ln(T ناقص Ta) المحسوبة من قراءتك أنت.",
+          "كرر القراءة والتسجيل في لحظات متباعدة حتى تحصل على ٦ صفوف على الأقل، ووزّعها على مدى واسع من الحرارة، من قرب البداية حتى ينخفض فرق الحرارة كثيرًا، فتوزيع النقاط على مدى واسع هو ما يجعل الميل المستخرج دقيقًا.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك ln(T ناقص Ta) مقابل زمن التجربة t مع خط أفضل مطابقة بالمربعات الصغرى ومعادلته.",
+          "اقرأ الميل: ثابت التبريد الذي قسته هو k ويساوي سالب الميل، وقارنه بالقيمة المقبولة لنوع وعائك ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
+        ]},
+      en:{
+        works:"When a hot liquid is left in cooler surroundings, it loses heat to those surroundings at a rate proportional to the difference between its temperature and the ambient temperature. That is Newton's law of cooling. As a result, the difference between the liquid temperature and the ambient temperature decays exponentially with time: it falls quickly at first, then more slowly as the liquid approaches the ambient temperature. If you take the natural logarithm of that difference, ln(T minus Ta), and plot it against time, the exponential curve becomes a straight line whose slope equals minus the cooling constant k. The logarithm is what straightens the curve so its slope can be measured. The constant k is not the same for every vessel: a bare metal vessel cools faster than an insulated one, and an insulated one faster than a double-walled one, and each type has its own cooling constant, hidden from you until the extraction panel. Your job is to measure it yourself: start the run, read the liquid temperature on the thermometer at moments you choose, record each reading together with the stopwatch time, then extract k from the slope of your own line.",
+        moves:"Time on this bench is compressed by a scale stated above the bench: one real second that passes for you equals 8 experiment seconds, the stopwatch shown on the bench displays experiment time rather than real time, and the cooling model's clock is that same stopwatch time. Choose the vessel type from the chips above the bench before starting the run; changing the type afterwards starts a new run and clears the recorded rows. The Start the run button starts the stopwatch and the cooling together, and stopping the watch, from its own button or from the Pause button, holds both together. The thermometer has a least count of one degree, so read the top of the red liquid column at eye level, type your reading into the temperature box, then press Record row: the stopwatch time at that instant is paired with your reading automatically.",
+        steps:[
+          "Choose the vessel type from the chips above the bench, and note the stated ambient temperature Ta, the initial liquid temperature T0, and the stated time scale.",
+          "Press Start the run to begin the cooling and start the stopwatch, which displays experiment time.",
+          "Watch the thermometer column fall, and at a moment you choose, read the liquid temperature on the thermometer and type it into the temperature reading box.",
+          "Press Record row: the row adds the current stopwatch time, your temperature reading, and the value of ln(T minus Ta) computed from your own reading.",
+          "Repeat the reading and recording at well separated moments until you have at least 6 rows, spread over a wide temperature range, from near the start until the temperature difference has fallen a long way, because spreading the points over a wide range is what makes the extracted slope accurate.",
+          "Go down to the graph and extraction section: it plots ln(T minus Ta) against experiment time t with a least squares best fit line and its equation.",
+          "Read the slope: the cooling constant you measured is k, equal to minus the slope. Compare it with the accepted value for your vessel type and your percentage error, then press the finish button."
+        ]}
+    }
+  },
   /* Experiment 3: SPECIFIC HEAT, a calorimeter bench (kind:"bench").
      Each run is one sample of a chosen metal: its mass is read on the
      BALANCE instrument, an electric heater of fixed stated power runs
@@ -17558,6 +17674,58 @@ const LAB_DEFS={
           "Press Record row: the row computes the energy Q, the temperature rise ΔT and the specific heat c from your own readings, and a fresh sample then appears automatically.",
           "Repeat the measurement until you have recorded at least 4 rows, in any mix of metals. Try longer heating times: a larger temperature rise makes the relative reading error of the thermometer smaller.",
           "In the extraction panel below the table, choose a metal you have recorded rows for, compare the mean c you measured with the accepted value for that metal and your percentage error, then press the finish button."
+        ]}
+    }
+  },
+  /* Experiment 4: THERMAL CONDUCTION, a Searle-style bar bench
+     (kind:"bench"). A metal bar joins a steam chest to a water-cooled
+     end. The bar length L between the two thermometer points and the
+     bar cross-section A are stated on the bench, and the true
+     conductivity k of the chosen metal stays hidden until extraction.
+     At steady state the learner reads the two bar temperatures on two
+     THERMOMETER instruments, the cooling water inlet and outlet
+     temperatures on two more thermometer readings (entering the rise
+     they work out themselves), and the water flow rate by collecting
+     a volume in the GRADUATED CYLINDER over a STOPWATCH interval.
+     Each recorded row computes the conducted heat rate from the water
+     side, Q = m_dot x cw x rise with cw stated on the bench, and then
+     k from the bar gradient formula. Three rows for one metal unlock
+     the extraction: the learner's mean k, the accepted k, and the
+     percentage error. The session values are generated so that both
+     sides agree exactly: the flow rate is derived from the bar side
+     heat rate and the chosen water temperature rise. */
+  4:{
+    n:4,kind:"bench",
+    formula:"Q = k\\,A\\,\\frac{T_1 - T_2}{L} = \\dot{m}\\,c_w\\,\\Delta T_w",
+    model:{cw:4186},
+    init(session){
+      session.bench={mat:"copper",xMat:null,vol:0,collecting:false};
+      newSearleState(session);
+    },
+    instructions:{
+      ar:{
+        works:"في جهاز سيرل لقياس التوصيل الحراري يصل قضيب معدني بين صندوق بخار ساخن وطرف يبرَّد بماء جارٍ. عند الوصول إلى الحالة المستقرة تستقر درجات الحرارة على القضيب فلا تتغير أي قراءة مع الزمن، وتسري الحرارة عبر القضيب بمعدل ثابت واحد. قانون فورييه يعطي معدل الحرارة الموصلة عبر القضيب: Q يساوي معامل التوصيل k في مساحة المقطع A في فرق الحرارة بين نقطتين على القضيب (T1 ناقص T2)، مقسومًا على المسافة L بين النقطتين. وهذه الحرارة نفسها هي التي يمتصها ماء التبريد الجاري عند الطرف البارد، فمعدلها يساوي أيضًا معدل تدفق كتلة الماء مضروبًا في حرارته النوعية cw في ارتفاع حرارته ΔTw. ولأن الجانبين يقيسان معدل الحرارة نفسه، يجب أن يتفقا تمامًا، ومن مساواتهما تستخرج معامل التوصيل k لمعدن القضيب، وهو ثابت يظل مخفيًا عنك حتى لوحة الاستخراج.",
+        moves:"المنصة في الحالة المستقرة من لحظة فتحها، فقراءات كل الترمومترات ثابتة لا تتغير. ترمومتران على القضيب يعرضان T1 عند النقطة القريبة من صندوق البخار وT2 عند النقطة البعيدة عنه، وترمومتران آخران يعرضان حرارة ماء التبريد عند دخوله وخروجه، وارتفاع حرارة الماء هو الفرق بين قراءتيك لهما وتحسبه وتكتبه أنت بنفسك. ومعدل تدفق الماء تقيسه بجمع الماء: افتح الصنبور فيبدأ الماء يملأ الأسطوانة المدرجة بمعدل ثابت، وشغّل ساعة الإيقاف بيدك في اللحظة نفسها تقريبًا، وبعد زمن تختاره أغلق الصنبور وأوقف الساعة، ثم اقرأ الحجم المجموع عند أسفل المنحنى الهلالي واكتب الحجم والزمن اللذين قرأتهما. المعطيات المعلنة على المنصة: طول القضيب L بين نقطتي الترمومترين، وقطر القضيب الذي تحسب منه مساحة المقطع A، والحرارة النوعية للماء cw وتساوي 4186 جول/(كجم·K).",
+        steps:[
+          "اختر معدن القضيب من الشرائح أعلى المنصة، ولاحظ المعطيات المعلنة: الطول L بين نقطتي القياس، وقطر القضيب ومساحة مقطعه A، والحرارة النوعية للماء cw.",
+          "اقرأ حرارة النقطة الساخنة T1 وحرارة النقطة الباردة T2 على ترمومتري القضيب واكتبهما في خانتيهما.",
+          "اقرأ حرارة ماء التبريد عند الدخول وعند الخروج على الترمومترين، واحسب ارتفاع حرارة الماء ΔTw بنفسك واكتبه في خانة الارتفاع.",
+          "اضغط زر فتح الصنبور لبدء جمع الماء في الأسطوانة المدرجة، وشغّل ساعة الإيقاف بيدك في اللحظة نفسها تقريبًا.",
+          "بعد زمن كافٍ لجمع حجم واضح، أغلق الصنبور وأوقف ساعة الإيقاف، واقرأ الحجم المجموع في الأسطوانة عند أسفل المنحنى الهلالي.",
+          "اكتب الحجم المجموع بالملليلتر وزمن الجمع بالثانية في خانتيهما، ثم اضغط زر تسجيل الصف: يحسب الصف معدل الحرارة Q من جهة الماء، ثم معامل التوصيل k من صيغة تدرج القضيب.",
+          "كرر القياس حتى تسجل ٣ صفوف على الأقل لمعدن واحد، ثم قارن في لوحة الاستخراج متوسط k الذي قسته بالقيمة المقبولة لمعدنك ونسبة خطئك، واضغط زر إنهاء التجربة."
+        ]},
+      en:{
+        works:"In Searle's apparatus for measuring thermal conductivity, a metal bar joins a steam chest to an end cooled by running water. Once the steady state is reached, the temperatures along the bar settle and no reading changes with time, and heat flows through the bar at one constant rate. Fourier's law gives the rate of heat conducted through the bar: Q equals the conductivity k times the cross-sectional area A times the temperature difference between two points on the bar (T1 minus T2), divided by the distance L between the points. That same heat is what the cooling water carries away at the cold end, so its rate also equals the mass flow rate of the water times its specific heat cw times its temperature rise ΔTw. Because both sides measure the same heat rate, they must agree exactly, and equating them lets you extract the conductivity k of the bar metal, a constant that stays hidden from you until the extraction panel.",
+        moves:"The bench is already in the steady state from the moment it opens, so every thermometer reading is constant. Two thermometers on the bar show T1 at the point near the steam chest and T2 at the point further from it, and two more thermometers show the cooling water temperature at its inlet and its outlet; the water temperature rise is the difference between your two readings, which you work out and enter yourself. You measure the water flow rate by collecting water: open the tap and the water starts filling the graduated cylinder at a steady rate, start the stopwatch with your own hand at about the same instant, and after a time of your choosing close the tap and stop the watch, then read the collected volume at the bottom of the meniscus and type the volume and the time you read. The data stated on the bench: the bar length L between the two thermometer points, the bar diameter from which the cross-section A follows, and the specific heat of water cw, equal to 4186 J/(kg K).",
+        steps:[
+          "Choose the bar metal from the chips above the bench, and note the stated data: the length L between the measuring points, the bar diameter and its cross-section A, and the specific heat of water cw.",
+          "Read the hot point temperature T1 and the cold point temperature T2 on the two bar thermometers and type them into their boxes.",
+          "Read the cooling water temperature at the inlet and at the outlet on their thermometers, work out the water temperature rise ΔTw yourself, and type it into the rise box.",
+          "Press Open the tap to start collecting water in the graduated cylinder, and start the stopwatch with your own hand at about the same instant.",
+          "After enough time to collect a clear volume, close the tap and stop the stopwatch, and read the collected volume in the cylinder at the bottom of the meniscus.",
+          "Type the collected volume in millilitres and the collection time in seconds into their boxes, then press Record row: the row computes the heat rate Q from the water side, then the conductivity k from the bar gradient formula.",
+          "Repeat the measurement until you have recorded at least 3 rows for one metal, then compare, in the extraction panel, the mean k you measured with the accepted value for your metal and your percentage error, and press the finish button."
         ]}
     }
   },
@@ -17977,7 +18145,7 @@ function renderStationTable(session){
    stay hidden until the extraction panel unlocks, and completion
    flows through completeExp with an accuracy-derived score.
    ============================================================ */
-const LAB_BENCH_BUILDERS={3:buildCalBench,5:buildExpBench};
+const LAB_BENCH_BUILDERS={2:buildCoolBench,3:buildCalBench,4:buildSearleBench,5:buildExpBench};
 
 /* ---------- Exp 3: calorimeter bench ---------- */
 function newCalSample(session){
@@ -18304,6 +18472,406 @@ function paintExpData(session){
   }
   wrap.querySelectorAll("button[data-gmat]").forEach(x=>{x.onclick=()=>{b.gMat=x.dataset.gmat;paintExpData(session);};});
   wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintExpData(session);};});
+}
+
+/* ============================================================
+   Exp 2: NEWTON'S LAW OF COOLING BENCH. The cooling model clock is
+   the scaled stopwatch instrument itself: the temperature shown on
+   the thermometer is Ta + (T0 - Ta) e^(-k t) with t the stopwatch's
+   experiment time, so what the learner reads and records is always
+   consistent with the hidden model. Recording pairs the stopwatch
+   time at that instant with the learner's typed thermometer
+   reading; ln(T - Ta) is computed from the learner's reading alone.
+   ============================================================ */
+function coolTempAt(b,t){
+  return b.Tamb+(b.T0-b.Tamb)*Math.exp(-LAB_COOL_VESSELS[b.vessel].k*t);
+}
+function coolSceneSVG(b){
+  const f=Math.max(0,Math.min(1,(b.dispT-b.Tamb)/Math.max(1,(b.T0-b.Tamb))));
+  const r=Math.round(80+140*f),g=Math.round(130-45*f),bl=Math.round(205-150*f);
+  const steam=f>0.25?`<path d="M140 64 q6 -12 0 -24 M180 64 q6 -12 0 -24 M220 64 q6 -12 0 -24" fill="none" stroke="var(--muted)" stroke-width="3" stroke-linecap="round" opacity="${(0.2+0.55*f).toFixed(2)}"/>`:"";
+  const jacket=b.vessel==="insulated"?`<rect class="ins-plate" x="84" y="94" width="192" height="202" rx="12" opacity=".5"/>`:"";
+  const wall2=b.vessel==="double"?`<path class="ins-glass" d="M106 110 L106 268 Q106 282 120 282 L240 282 Q254 282 254 268 L254 110"/>`:"";
+  return `<svg viewBox="0 0 360 330" role="img" aria-label="${T("وعاء به سائل ساخن يبرد نحو حرارة الوسط","A vessel of hot liquid cooling toward the ambient temperature")}">
+   ${steam}
+   ${jacket}
+   <path class="ins-glass" d="M96 100 L96 276 Q96 292 112 292 L248 292 Q264 292 264 276 L264 100"/>
+   <path d="M100 152 L100 274 Q100 288 114 288 L246 288 Q260 288 260 274 L260 152 Q180 162 100 152 Z" fill="rgb(${r},${g},${bl})" opacity=".8"/>
+   ${wall2}
+   <text class="ins-lc" x="180" y="318" text-anchor="middle">${LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar}</text>
+ </svg>`;
+}
+function resetCoolRun(session){
+  if(session.sw)session.sw.reset();
+  session.rows=[];session.finished=false;
+  session.bench.dispT=session.bench.T0;
+}
+function buildCoolBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench,TS=def.model.timeScale;
+  if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(TS);
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 6px">${T("نوع الوعاء:","Vessel type:")}</p>
+   <div class="lab-matrow" id="coolVessels"></div>
+   <p class="small" style="margin:0 0 4px">${T("حرارة الوسط المحيط ","Ambient temperature ")}<b dir="ltr">Ta = ${b.Tamb} °C</b>${T(" · حرارة السائل الابتدائية "," · initial liquid temperature ")}<b dir="ltr">T0 = ${b.T0} °C</b></p>
+   <p class="small" style="margin:0 0 10px">${T("مقياس الزمن: كل ثانية حقيقية تساوي "+TS+" ثوانٍ من زمن التجربة، وساعة الإيقاف بالأسفل تعرض زمن التجربة.","Time scale: one real second equals "+TS+" experiment seconds, and the stopwatch below displays experiment time.")}</p>
+   <div class="lab-duo">
+     <div id="coolScene"></div>
+     <div id="coolTh"></div>
+   </div>
+   <div id="coolSw" style="margin-top:8px"></div>
+   <p class="small" id="coolState" style="margin-top:8px"></p>
+   <div class="ctlrow" style="margin-top:6px">
+     <button class="btn primary" id="coolStart" style="flex:1;min-height:52px"></button>
+     <button class="btn ghost" id="coolNew" style="min-height:52px">${T("تشغيل جديد","New run")}</button>
+   </div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="coolInT">${T("قراءة الترمومتر: حرارة السائل T","Thermometer reading: liquid temperature T")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="coolInT" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">°C</span></div></div>
+   </div>
+   <button class="btn amber block" id="coolRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="coolHint"></p>
+   <div id="coolData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#coolHint");
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  if(session.sw)q("#coolSw").appendChild(session.sw.el);
+  const paintChips=()=>{
+    const w=q("#coolVessels");if(!w)return;
+    w.innerHTML=Object.keys(LAB_COOL_VESSELS).map(k=>`<button type="button" class="lab-chip${k===b.vessel?" on":""}" data-vessel="${k}">${LANG==="en"?LAB_COOL_VESSELS[k].en:LAB_COOL_VESSELS[k].ar}</button>`).join("");
+    w.querySelectorAll("button[data-vessel]").forEach(x=>{x.onclick=()=>{
+      if(x.dataset.vessel===b.vessel)return;
+      b.vessel=x.dataset.vessel;resetCoolRun(session);
+      const inp=q("#coolInT");if(inp)inp.value="";
+      paintAll();
+      hint.textContent=T("بدأت تجربة جديدة بالوعاء المختار، ومُسحت الصفوف السابقة.","A new run has started with the chosen vessel, and the previous rows were cleared.");
+    };});
+  };
+  const paintScene=()=>{
+    const sc=q("#coolScene"),th=q("#coolTh");if(!sc||!th)return;
+    sc.innerHTML=coolSceneSVG(b);
+    th.innerHTML=LAB_INSTRUMENTS.thermometer(+b.dispT.toFixed(1));
+  };
+  const paintState=()=>{
+    const st=q("#coolState"),sb=q("#coolStart");if(!st||!sb||!session.sw)return;
+    const t=session.sw.value();
+    if(session.sw.isRunning()){st.textContent=T("التبريد جارٍ وزمن التجربة يمر على ساعة الإيقاف: اقرأ الترمومتر في اللحظة التي تختارها ثم سجّل الصف.","Cooling is running and experiment time is passing on the stopwatch: read the thermometer at a moment you choose, then record the row.");sb.textContent=T("إيقاف مؤقت","Pause");}
+    else if(t>0){st.textContent=T("التشغيل متوقف مؤقتًا: اضغط استئناف التبريد ليكمل السائل انخفاض حرارته.","The run is paused: press Resume cooling so the liquid keeps losing heat.");sb.textContent=T("استئناف التبريد","Resume cooling");}
+    else{st.textContent=T("السائل ساخن عند حرارته الابتدائية: اضغط بدء التشغيل لبدء التبريد وتشغيل ساعة الإيقاف معًا.","The liquid is hot at its initial temperature: press Start the run to begin cooling and start the stopwatch together.");sb.textContent=T("بدء التشغيل","Start the run");}
+  };
+  const paintAll=()=>{paintChips();paintScene();paintState();paintCoolData(session);};
+  q("#coolStart").onclick=()=>{if(!session.sw)return;if(session.sw.isRunning())session.sw.stop();else session.sw.start();paintState();};
+  q("#coolNew").onclick=()=>{
+    resetCoolRun(session);
+    const inp=q("#coolInT");if(inp)inp.value="";
+    paintAll();
+    hint.textContent=T("بدأ تشغيل جديد بنفس الوعاء، ومُسحت الصفوف السابقة.","A new run has started with the same vessel, and the previous rows were cleared.");
+  };
+  q("#coolRecord").onclick=()=>{
+    if(!session.sw)return;
+    const t=session.sw.value();
+    if(!(t>0.05)){hint.textContent=T("ابدأ التشغيل أولًا واترك السائل يبرد قليلًا، ثم سجّل الصف.","Start the run first and let the liquid cool a little, then record the row.");return;}
+    const rows=session.rows;
+    if(rows.length&&t<=rows[rows.length-1].t+0.05){hint.textContent=T("زمن هذا الصف يجب أن يكون بعد زمن الصف السابق: اترك التبريد يتقدم ثم سجّل.","This row's time must be later than the previous row's time: let the cooling advance, then record.");return;}
+    const tv=parseReading(q("#coolInT").value);
+    if(isNaN(tv)){hint.textContent=T("اكتب قراءة حرارة السائل من الترمومتر أولًا.","Type the liquid temperature reading from the thermometer first.");return;}
+    if(tv<=b.Tamb+0.5){hint.textContent=T("قراءتك عند حرارة الوسط أو أقل منها: راجع قراءة الترمومتر.","Your reading is at or below the ambient temperature: check the thermometer reading.");return;}
+    if(tv>b.T0+0.5){hint.textContent=T("قراءتك أعلى من الحرارة الابتدائية المعلنة: راجع قراءة الترمومتر.","Your reading is above the stated initial temperature: check the thermometer reading.");return;}
+    rows.push({t:+t.toFixed(1),T:tv,lnV:Math.log(tv-b.Tamb)});
+    const inp=q("#coolInT");if(inp)inp.value="";
+    paintCoolData(session);
+    hint.textContent=T("سُجّل الصف في الجدول. اترك السائل يبرد أكثر ثم سجّل صفًا آخر في لحظة لاحقة.","Row recorded in the table. Let the liquid cool further, then record another row at a later moment.");
+  };
+  paintAll();
+  /* One animation loop on the app-wide window.__raf slot: it repaints
+     the thermometer and the vessel from the stopwatch's experiment
+     time, so the displayed temperature always matches the model. */
+  let wasRunning=null;
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(session.sw){
+      session.sw.update();
+      b.dispT=coolTempAt(b,session.sw.value());
+      const run=session.sw.isRunning();
+      if(run!==wasRunning){wasRunning=run;paintState();}
+    }
+    const th=q("#coolTh"),sc=q("#coolScene");
+    if(th)th.innerHTML=LAB_INSTRUMENTS.thermometer(+b.dispT.toFixed(1));
+    if(sc)sc.innerHTML=coolSceneSVG(b);
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintCoolData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#coolData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("زمن التجربة t (ث)","Experiment time t (s)")}</th><th>${T("الحرارة T (°م)","Temperature T (°C)")}</th><th dir="ltr">ln(T − Ta)</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.T).toFixed(1)}</td><td dir="ltr">${(+r.lnV).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  let mxT=rows[0].T,mnT=rows[0].T;
+  rows.forEach(r=>{mxT=Math.max(mxT,r.T);mnT=Math.min(mnT,r.T);});
+  const range=mxT-mnT;
+  if(rows.length<6||range<15){
+    html+=`<p class="small" style="margin:0">${T("سجّل "+AR(6)+" صفوف على الأقل بمدى حرارة لا يقل عن "+AR(15)+" درجة لفتح الرسم والاستخراج. عندك الآن "+AR(rows.length)+" صفوف بمدى "+AR(Math.round(range))+" درجة.","Record at least 6 rows spanning a temperature range of at least 15 degrees to unlock the graph and extraction. You currently have "+rows.length+" rows spanning "+Math.round(range)+" degrees.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const fit=labFit(rows,"t","lnV");
+    if(!fit||!(fit.slope<0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const slope=fit.slope,inter=fit.inter;
+      const kVal=-slope,kAcc=LAB_COOL_VESSELS[b.vessel].k;
+      const pctErr=Math.abs(kVal-kAcc)/kAcc*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+      let mx=0,my=0;rows.forEach(r=>{mx=Math.max(mx,r.t);my=Math.max(my,r.lnV);});
+      const xMax=Math.max(30,Math.ceil(mx*1.15/10)*10),yMax=Math.max(1,Math.ceil(my*1.15*2)/2);
+      const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+      let grid="";
+      for(let i=0;i<=4;i++){
+        const xv=xMax*i/4,yv=yMax*i/4;
+        grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(0)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(1)}</text>`;
+      }
+      const pts=rows.map(r=>`<circle class="lab-pt" cx="${X(r.t).toFixed(1)}" cy="${Y(r.lnV).toFixed(1)}" r="4.5"/>`).join("");
+      const eq="ln(T − Ta) = "+inter.toFixed(3)+" − "+kVal.toFixed(4)+" · t";
+      const vn=LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar;
+      html+=`
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم لوغاريتم فرق الحرارة مقابل زمن التجربة مع خط أفضل مطابقة","Scatter graph of the logarithm of the temperature difference against experiment time with the best fit line")}">
+     <defs><clipPath id="coolClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#coolClip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(inter+slope*xMax).toFixed(1)}"/>
+       ${pts}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("زمن التجربة t (ث)","Experiment time t (s)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">ln(T − Ta)</text>
+   </svg></div>
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(4)} /s</b></div>
+     <div class="lab-xrow"><span>${T("ثابت التبريد k الذي استخرجته","Your extracted cooling constant k")}</span><b dir="ltr">${kVal.toFixed(4)} /s</b></div>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">k = −slope</p>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة لوعاء ","Accepted value for the ")}${vn}</span><b dir="ltr">${kAcc.toFixed(4)} /s</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="coolFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#coolFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "رسمت اللوغاريتم الطبيعي لفرق الحرارة ln(T ناقص Ta) مقابل زمن التجربة t من قراءاتك أنت على الترمومتر وساعة الإيقاف، فجاء ميل خط أفضل مطابقة "+slope.toFixed(4)+" لكل ثانية. ولأن الميل يساوي سالب ثابت التبريد، استخرجت k لوعاء "+vn+" مساويًا "+kVal.toFixed(4)+" لكل ثانية، مقابل القيمة المقبولة "+kAcc.toFixed(4)+" لكل ثانية، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. اللوغاريتم هو ما حوّل منحنى التبريد الأسي إلى خط مستقيم يمكن قياس ميله، وتوزيع قراءاتك على مدى واسع من الحرارة هو ما جعل هذا الميل دقيقًا.",
+          "You plotted the natural logarithm of the temperature difference, ln(T minus Ta), against experiment time t from your own thermometer and stopwatch readings, and the slope of the best fit line came out as "+slope.toFixed(4)+" per second. Because the slope equals minus the cooling constant, you extracted k for the "+vn+" vessel as "+kVal.toFixed(4)+" per second, against the accepted value of "+kAcc.toFixed(4)+" per second, a percentage error of "+pctErr.toFixed(1)+"%. The logarithm is what turned the exponential cooling curve into a straight line whose slope can be measured, and spreading your readings over a wide temperature range is what made that slope accurate.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintCoolData(session);};});
+}
+
+/* ============================================================
+   Exp 4: SEARLE-STYLE THERMAL CONDUCTION BENCH. The session's
+   steady state is generated so both sides agree exactly: the bar
+   side heat rate Q = k A (T1 - T2) / L fixes the water mass flow
+   rate through the chosen water temperature rise, and the cylinder
+   fills at exactly that rate, so a learner who reads every
+   instrument perfectly recovers the hidden k. Each recorded row
+   computes Q from the water side and k from the bar gradient
+   formula, using the learner's own typed readings throughout.
+   ============================================================ */
+function newSearleState(session){
+  const b=session.bench,m=LAB_SEARLE_MATS[b.mat];
+  const lowK=(b.mat==="iron"||b.mat==="steel");
+  b.L=lowK?[0.15,0.18,0.20][ri(0,2)]:[0.18,0.20,0.22,0.25][ri(0,3)];
+  b.dMm=lowK?[28,30,32][ri(0,2)]:[24,26,28,30][ri(0,3)];
+  b.A=Math.PI*Math.pow(b.dMm/2000,2);
+  b.T1=ri(88,96);
+  const dTbar=lowK?ri(38,52):ri(26,38);
+  b.T2=b.T1-dTbar;
+  const Q=m.k*b.A*dTbar/b.L;
+  let dTw=Math.round(Q/(4186*(lowK?0.0011:0.0014)));
+  dTw=Math.max(2,Math.min(8,dTw));
+  b.dTw=dTw;
+  b.Tin=ri(17,23);
+  b.Tout=b.Tin+dTw;
+  b.rate=(Q/(4186*dTw))*1000;
+  b.vol=0;b.collecting=false;
+}
+function buildSearleBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench,cw=def.model.cw;
+  if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatch();
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 6px">${T("معدن القضيب:","Bar metal:")}</p>
+   <div class="lab-matrow" id="seaMats"></div>
+   <p class="small" style="margin:0 0 4px">${T("طول القضيب بين نقطتي القياس ","Bar length between the measuring points ")}<b dir="ltr">L = ${b.L.toFixed(2)} m</b>${T(" · قطر القضيب "," · bar diameter ")}<b dir="ltr">d = ${b.dMm} mm</b>${T(" · مساحة المقطع "," · cross-section ")}<b dir="ltr">A = ${(b.A*1e4).toFixed(2)} cm²</b></p>
+   <p class="small" style="margin:0 0 10px">${T("الحرارة النوعية للماء ","Specific heat of water ")}<b dir="ltr">cw = ${cw} J/(kg·K)</b>${T(" · المنصة في الحالة المستقرة: كل القراءات ثابتة."," · the bench is in the steady state: every reading is constant.")}</p>
+   <p class="small" style="margin:0 0 4px"><b>${T("ترمومترا القضيب:","Bar thermometers:")}</b> ${T("الأول عند النقطة القريبة من صندوق البخار، والثاني عند النقطة البعيدة عنه.","the first at the point near the steam chest, the second at the point further from it.")}</p>
+   <div class="lab-duo">
+     <div id="seaTh1"></div>
+     <div id="seaTh2"></div>
+   </div>
+   <p class="small" style="margin:10px 0 4px"><b>${T("ترمومترا ماء التبريد:","Cooling water thermometers:")}</b> ${T("الأول عند دخول الماء، والثاني عند خروجه.","the first at the water inlet, the second at the outlet.")}</p>
+   <div class="lab-duo">
+     <div id="seaThIn"></div>
+     <div id="seaThOut"></div>
+   </div>
+   <p class="small" id="seaState" style="margin-top:10px"></p>
+   <div class="lab-duo">
+     <div id="seaCyl"></div>
+     <div>
+       <button class="btn primary block" id="seaTap" style="min-height:52px"></button>
+       <div id="seaSw" style="margin-top:10px"></div>
+     </div>
+   </div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="seaInT1">${T("قراءة الترمومتر: T1","Thermometer reading: T1")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="seaInT1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">°C</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="seaInT2">${T("قراءة الترمومتر: T2","Thermometer reading: T2")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="seaInT2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">°C</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="seaInRise">${T("ارتفاع حرارة الماء ΔTw","Water temperature rise ΔTw")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="seaInRise" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">K</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="seaInV">${T("قراءة الأسطوانة: الحجم V","Cylinder reading: volume V")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="seaInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mL</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="seaInT">${T("قراءة الساعة: زمن الجمع t","Stopwatch reading: collection time t")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="seaInT" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">s</span></div></div>
+   </div>
+   <button class="btn amber block" id="seaRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="seaHint"></p>
+   <div id="seaData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#seaHint");
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  if(session.sw)q("#seaSw").appendChild(session.sw.el);
+  const clearInputs=()=>{["#seaInT1","#seaInT2","#seaInRise","#seaInV","#seaInT"].forEach(s=>{const el=q(s);if(el)el.value="";});};
+  const paintChips=()=>{
+    const w=q("#seaMats");if(!w)return;
+    w.innerHTML=Object.keys(LAB_SEARLE_MATS).map(k=>`<button type="button" class="lab-chip${k===b.mat?" on":""}" data-mat="${k}">${LANG==="en"?LAB_SEARLE_MATS[k].en:LAB_SEARLE_MATS[k].ar}</button>`).join("");
+    w.querySelectorAll("button[data-mat]").forEach(x=>{x.onclick=()=>{
+      if(x.dataset.mat===b.mat)return;
+      b.mat=x.dataset.mat;newSearleState(session);clearInputs();paintAll();
+      hint.textContent=T("قضيب جديد من المعدن المختار في حالة مستقرة جديدة: أعد قراءة كل الأدوات.","A new bar of the chosen metal is in a fresh steady state: read every instrument again.");
+    };});
+  };
+  const paintScene=()=>{
+    const t1=q("#seaTh1"),t2=q("#seaTh2"),ti=q("#seaThIn"),to=q("#seaThOut"),cy=q("#seaCyl");
+    if(!t1||!t2||!ti||!to||!cy)return;
+    t1.innerHTML=LAB_INSTRUMENTS.thermometer(b.T1);
+    t2.innerHTML=LAB_INSTRUMENTS.thermometer(b.T2);
+    ti.innerHTML=LAB_INSTRUMENTS.thermometer(b.Tin);
+    to.innerHTML=LAB_INSTRUMENTS.thermometer(b.Tout);
+    cy.innerHTML=LAB_INSTRUMENTS.cylinder(Math.round(b.vol*50)/50);
+  };
+  const paintState=()=>{
+    const st=q("#seaState"),tb=q("#seaTap");if(!st||!tb)return;
+    if(b.collecting){st.textContent=T("الصنبور مفتوح والماء يُجمع في الأسطوانة: أغلق الصنبور بعد زمن تقيسه بساعة الإيقاف.","The tap is open and water is collecting in the cylinder: close the tap after a time you measure with the stopwatch.");tb.textContent=T("إغلاق الصنبور","Close the tap");}
+    else if(b.vol>0){st.textContent=T("أغلقت الصنبور: اقرأ الحجم المجموع عند أسفل المنحنى الهلالي واكتب قراءاتك الخمس ثم سجّل الصف.","The tap is closed: read the collected volume at the bottom of the meniscus, type your five readings, then record the row.");tb.textContent=T("فتح الصنبور من جديد","Open the tap again");}
+    else{st.textContent=T("افتح الصنبور لبدء جمع الماء، وشغّل ساعة الإيقاف بيدك في اللحظة نفسها تقريبًا.","Open the tap to start collecting water, and start the stopwatch with your own hand at about the same instant.");tb.textContent=T("فتح الصنبور","Open the tap");}
+  };
+  const paintAll=()=>{paintChips();paintScene();paintState();paintSearleData(session);};
+  q("#seaTap").onclick=()=>{
+    if(b.collecting){b.collecting=false;paintState();return;}
+    if(b.vol>=100){hint.textContent=T("الأسطوانة ممتلئة: سجّل الصف الحالي أولًا أو أعد القياس بعد تسجيله.","The cylinder is full: record the current row first.");return;}
+    b.collecting=true;paintState();
+  };
+  q("#seaRecord").onclick=()=>{
+    if(b.collecting){hint.textContent=T("أغلق الصنبور أولًا وانتظر قراءة الحجم النهائية، ثم سجّل الصف.","Close the tap first and take the final volume reading, then record the row.");return;}
+    const t1=parseReading(q("#seaInT1").value),t2=parseReading(q("#seaInT2").value),rise=parseReading(q("#seaInRise").value),V=parseReading(q("#seaInV").value),tt=parseReading(q("#seaInT").value);
+    if(isNaN(t1)||isNaN(t2)){hint.textContent=T("اكتب قراءتي ترمومتري القضيب T1 وT2 أولًا.","Type the two bar thermometer readings, T1 and T2, first.");return;}
+    if(!(t1>t2)){hint.textContent=T("حرارة النقطة الساخنة T1 يجب أن تكون أعلى من T2. راجع قراءتيك.","The hot point temperature T1 must be higher than T2. Check your two readings.");return;}
+    if(isNaN(rise)||!(rise>0)){hint.textContent=T("اكتب ارتفاع حرارة الماء الذي حسبته من قراءتي الدخول والخروج.","Type the water temperature rise you worked out from the inlet and outlet readings.");return;}
+    if(isNaN(V)||!(V>0)){hint.textContent=T("اكتب الحجم المجموع من الأسطوانة المدرجة بالملليلتر.","Type the collected volume from the graduated cylinder, in millilitres.");return;}
+    if(isNaN(tt)||!(tt>0)){hint.textContent=T("اكتب زمن الجمع الذي قرأته على ساعة الإيقاف بالثانية.","Type the collection time you read on the stopwatch, in seconds.");return;}
+    const mdot=(V/1000)/tt;
+    const Q=mdot*cw*rise;
+    const kk=Q*b.L/(b.A*(t1-t2));
+    session.rows.push({mat:b.mat,T1:t1,T2:t2,dTw:rise,V:V,t:tt,Q:Q,k:kk});
+    b.vol=0;b.collecting=false;
+    clearInputs();paintAll();
+    hint.textContent=T("سُجّل الصف في الجدول. كرر القياس بجمع حجم جديد لصف آخر.","Row recorded in the table. Repeat the measurement with a fresh collection for another row.");
+  };
+  paintAll();
+  /* One animation loop on the app-wide window.__raf slot: it fills
+     the cylinder at the model's exact volumetric rate while the tap
+     is open, and keeps the stopwatch display fresh. */
+  let last=performance.now();
+  const loop=now=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    const dt=Math.min(0.05,(now-last)/1000);last=now;
+    if(session.sw)session.sw.update();
+    if(b.collecting){
+      b.vol=Math.min(100,b.vol+b.rate*dt);
+      if(b.vol>=100){b.collecting=false;paintState();hint.textContent=T("امتلأت الأسطوانة: أوقف ساعة الإيقاف واقرأ الحجم.","The cylinder is full: stop the stopwatch and read the volume.");}
+      const cy=q("#seaCyl");
+      if(cy)cy.innerHTML=LAB_INSTRUMENTS.cylinder(Math.round(b.vol*50)/50);
+    }
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintSearleData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#seaData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("المعدن","Metal")}</th><th dir="ltr">T1 (°C)</th><th dir="ltr">T2 (°C)</th><th dir="ltr">ΔTw (K)</th><th dir="ltr">V (mL)</th><th dir="ltr">t (s)</th><th dir="ltr">Q (W)</th><th dir="ltr">k (W/(m·K))</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_SEARLE_MATS[r.mat].en:LAB_SEARLE_MATS[r.mat].ar}</td><td dir="ltr">${(+r.T1).toFixed(0)}</td><td dir="ltr">${(+r.T2).toFixed(0)}</td><td dir="ltr">${(+r.dTw).toFixed(1)}</td><td dir="ltr">${(+r.V).toFixed(0)}</td><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.Q).toFixed(1)}</td><td dir="ltr">${(+r.k).toFixed(0)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <p class="small" style="margin:4px 0 0">${T("كل صف: Q من جهة الماء (معدل التدفق × cw × الارتفاع)، ثم k من صيغة تدرج القضيب.","Each row: Q from the water side (mass flow rate × cw × rise), then k from the bar gradient formula.")}</p>
+   <h3 style="margin-top:14px">${T("الاستخراج","Extraction")}</h3>`;
+  const mats=Object.keys(LAB_SEARLE_MATS).filter(mk=>rows.some(r=>r.mat===mk));
+  if(!b.xMat||mats.indexOf(b.xMat)<0){
+    let best=mats[0],bn=0;
+    mats.forEach(mk=>{const c=rows.filter(r=>r.mat===mk).length;if(c>bn){bn=c;best=mk;}});
+    b.xMat=best;
+  }
+  html+=`<div class="lab-matrow" id="seaXMats">${mats.map(mk=>`<button type="button" class="lab-chip${mk===b.xMat?" on":""}" data-xmat="${mk}">${LANG==="en"?LAB_SEARLE_MATS[mk].en:LAB_SEARLE_MATS[mk].ar} (${rows.filter(r=>r.mat===mk).length})</button>`).join("")}</div>`;
+  const rs=rows.filter(r=>r.mat===b.xMat);
+  if(rs.length<3){
+    html+=`<p class="small" style="margin:0">${T("سجّل "+AR(3)+" صفوف على الأقل لمعدن واحد لفتح الاستخراج. معدنك المختار له الآن "+AR(rs.length)+" من "+AR(3)+".","Record at least 3 rows for one metal to unlock the extraction. Your selected metal currently has "+rs.length+" of 3.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const mean=rs.reduce((a,r)=>a+r.k,0)/rs.length;
+    const acc=LAB_SEARLE_MATS[b.xMat].k;
+    const pctErr=Math.abs(mean-acc)/acc*100;
+    const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+    const mn=LANG==="en"?LAB_SEARLE_MATS[b.xMat].en:LAB_SEARLE_MATS[b.xMat].ar;
+    html+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("متوسط k الذي قسته: ","Your mean k for ")}${mn}</span><b dir="ltr">${mean.toFixed(0)} W/(m·K)</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc} W/(m·K)</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="seaFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+    wrap.innerHTML=html;
+    const fb=wrap.querySelector("#seaFinish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      const explain=T(
+        "قست التوصيل الحراري بجهاز سيرل بنفسك: قرأت حرارتي نقطتي القضيب على الترمومترين، وحسبت ارتفاع حرارة ماء التبريد من قراءتي الدخول والخروج، وقست معدل تدفق الماء بجمع حجم معلوم في الأسطوانة المدرجة على زمن قسته بساعة الإيقاف. ومن مساواة معدل الحرارة من جهة الماء بمعدلها عبر القضيب، جاء متوسط k الذي حصلت عليه لمعدن "+mn+" مساويًا "+mean.toFixed(0)+" واط/(م·K)، مقابل القيمة المقبولة "+acc+" واط/(م·K)، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. اتفاق الجانبين هو قلب طريقة سيرل: الحرارة التي يعبر القضيب هي نفسها التي يحملها الماء بعيدًا.",
+        "You measured thermal conductivity with Searle's apparatus yourself: you read the two bar point temperatures on the thermometers, worked out the cooling water temperature rise from the inlet and outlet readings, and measured the water flow rate by collecting a known volume in the graduated cylinder over a time you measured with the stopwatch. Equating the heat rate from the water side with the rate through the bar, your mean k for "+mn+" came out as "+mean.toFixed(0)+" W/(m·K), against the accepted value of "+acc+" W/(m·K), a percentage error of "+pctErr.toFixed(1)+"%. The agreement of the two sides is the heart of Searle's method: the heat that crosses the bar is exactly the heat the water carries away.");
+      completeExp(session.exp,score,explain);
+    };
+  }
+  wrap.querySelectorAll("button[data-xmat]").forEach(x=>{x.onclick=()=>{b.xMat=x.dataset.xmat;paintSearleData(session);};});
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintSearleData(session);};});
 }
 </script>
 </body>
