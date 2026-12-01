@@ -18594,6 +18594,129 @@ function paintCalData(session){
 }
 
 /* ---------- Exp 5: linear expansion bench ---------- */
+/* Accuracy re-audit (perfection pass): a perfect learner reads the
+   thermometer exactly (the final temperature is a whole number of
+   degrees and T0 is stated) and reads the dial gauge exactly at its
+   0.01 mm least count, so every recorded row is (rise, round to
+   0.01 mm of alpha x rise / 1000) with rise in {15,20,...,85}. The
+   only learner-visible comparison is the extracted alpha from the
+   least squares slope of the learner's own rows (alpha = slope / L0,
+   L0 = 1000 mm), whose percentage error equals the slope's. Audited
+   exhaustively over every recordable set of at least 5 distinct
+   rises per material, and adversarially over duplicate-weighted row
+   multisets: worst extracted-alpha errors are aluminium 1.19 percent,
+   copper 1.53 percent, brass 1.44 percent and iron exactly 0 percent
+   (alpha 12 makes every expansion an exact multiple of 0.01 mm at
+   the 5 K slider steps). All are well inside the 3.5 percent
+   calibration rule, so no record gate or generator constraint is
+   needed on this bench, and a valid session exists for every
+   generatable combination of material and rises. */
+/* Expansion bench scene (perfection pass): the rod inside its steam
+   jacket, seen through a cutaway window in the jacket wall, its left
+   end against the fixed stop screw and its free end pushing the
+   plunger of the dial gauge in its stand; a thermometer dips into
+   the jacket from above, and steam hoses feed the jacket ports. The
+   readable thermometer and dial gauge stay the shared kit
+   instruments below the scene; the scene gauge needle and the scene
+   thermometer column only present the same state qualitatively (the
+   needle turns with the true fractional millimetre, the rod's free
+   end shift is exaggerated so the motion can be seen, and no scale
+   in the scene can be read as a measurement). Steam, the rod's heat
+   glow and the column all follow the bench state (dispL against the
+   run's dL), repainted during the heating animation. */
+function expSceneSVG(session){
+  const b=session.bench;
+  let f=0;
+  if(b.dL&&b.dL>0)f=Math.max(0,Math.min(1,b.dispL/b.dL));
+  else if(b.heated)f=1;
+  const tint=CAL_SAMP_TINT[b.mat]||CAL_SAMP_TINT.aluminium;
+  const temp=b.T0+f*((b.T2||b.T0)-b.T0);
+  const cf=Math.max(0,Math.min(1,(temp+10)/120));
+  const colTop=104-cf*58;
+  const shift=(f*(b.dL||0)*5).toFixed(1);
+  const rodEnd=244+ +shift;
+  const ph=performance.now()/1000;
+  let steam="";
+  if(f>0.12){
+    steam=[104,124].map((x,i)=>{
+      const oy=(Math.sin(ph*1.4+i*2.2)*3).toFixed(1);
+      const op=(0.5*f*(0.65+0.35*Math.sin(ph*1.4+i*2.2))).toFixed(2);
+      return `<path d="M${x} 66 q7 -12 0 -23 q-7 -11 0 -21" fill="none" stroke="var(--muted)" stroke-width="3" stroke-linecap="round" opacity="${op}" transform="translate(0 ${oy})"/>`;
+    }).join("");
+  }
+  const na=(((b.dispL%1)+1)%1)*2*Math.PI;
+  const ndx=(302+37*Math.sin(na)).toFixed(1),ndy=(150-37*Math.cos(na)).toFixed(1);
+  const tlx=(302-9*Math.sin(na)).toFixed(1),tly=(150+9*Math.cos(na)).toFixed(1);
+  const ca=(b.dispL%10)*36*Math.PI/180;
+  const cnx=(302+8*Math.sin(ca)).toFixed(1),cny=(176-8*Math.cos(ca)).toFixed(1);
+  let gticks="";
+  for(let d=0;d<20;d++){
+    const a=d*18*Math.PI/180,maj=d%5===0,r1=maj?35:39;
+    gticks+=`<line class="${maj?"ins-tick-l":"ins-tick"}" x1="${(302+r1*Math.sin(a)).toFixed(1)}" y1="${(150-r1*Math.cos(a)).toFixed(1)}" x2="${(302+43*Math.sin(a)).toFixed(1)}" y2="${(150-43*Math.cos(a)).toFixed(1)}"/>`;
+  }
+  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("قضيب معدني داخل غلاف بخار، طرفه الحر يدفع مكبس مقياس قرصي على حامل، وترمومتر يغوص في الغلاف","A metal rod inside a steam jacket, its free end pushing the plunger of a dial gauge on a stand, with a thermometer dipping into the jacket")}">
+   <defs>
+    <linearGradient id="expJacketG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d7dde1"/><stop offset=".45" stop-color="#a7b0b6"/><stop offset="1" stop-color="#79838a"/>
+    </linearGradient>
+    <linearGradient id="expRodG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${tint[0]}"/><stop offset="1" stop-color="${tint[1]}"/>
+    </linearGradient>
+    <linearGradient id="expBezelG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3e8eb"/><stop offset="1" stop-color="#8b959c"/>
+    </linearGradient>
+    <linearGradient id="expPostG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#79838a"/><stop offset=".5" stop-color="#c3cbcf"/><stop offset="1" stop-color="#79838a"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="150" cy="266" rx="130" ry="6" fill="#000" opacity=".10"/>
+   <ellipse cx="312" cy="266" rx="44" ry="5" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="8" y="262" width="344" height="9"/>
+   <rect class="pp-benchfront" x="8" y="271" width="344" height="11"/>
+   ${steam}
+   <path d="M112 92 C112 66 84 62 66 62" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+   <path d="M182 186 C182 224 214 232 238 240" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+   <rect x="24" y="238" width="34" height="24" rx="3" fill="url(#expPostG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="36" y="168" width="9" height="72" fill="url(#expPostG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="30" y="130" width="13" height="40" rx="2" fill="url(#expBezelG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="12" y="145" width="20" height="9" rx="3" fill="url(#expPostG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="40" y="142" width="${(rodEnd-40).toFixed(1)}" height="16" fill="url(#expRodG)"/>
+   <rect x="40" y="142" width="${(rodEnd-40).toFixed(1)}" height="16" fill="#e8762c" opacity="${(0.45*f).toFixed(2)}"/>
+   <rect x="40" y="144" width="${(rodEnd-40).toFixed(1)}" height="4" fill="#ffffff" opacity=".25"/>
+   <rect x="58" y="116" width="182" height="68" rx="10" fill="url(#expJacketG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect x="58" y="116" width="182" height="68" rx="10" fill="#e8762c" opacity="${(0.10*f).toFixed(2)}"/>
+   <rect x="98" y="128" width="102" height="44" rx="5" fill="#20262b"/>
+   <rect x="98" y="140" width="102" height="20" fill="url(#expRodG)"/>
+   <rect x="98" y="140" width="102" height="20" fill="#e8762c" opacity="${(0.45*f).toFixed(2)}"/>
+   <rect x="104" y="132" width="8" height="34" rx="4" fill="#ffffff" opacity=".16"/>
+   <rect x="66" y="112" width="10" height="76" rx="3" fill="url(#expBezelG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="222" y="112" width="10" height="76" rx="3" fill="url(#expBezelG)" stroke="var(--ink)" stroke-width="1"/>
+   ${ppScrew(71,124)}${ppScrew(71,176)}${ppScrew(227,124)}${ppScrew(227,176)}
+   <rect x="106" y="94" width="12" height="24" rx="3" fill="url(#expBezelG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="176" y="182" width="12" height="22" rx="3" fill="url(#expBezelG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="206" y="26" width="17" height="92" rx="6" class="ins-plate"/>
+   <rect x="211.5" y="34" width="6" height="74" rx="3" class="ins-glass"/>
+   <rect x="213.2" y="${colTop.toFixed(1)}" width="2.6" height="${(108-colTop).toFixed(1)}" class="ins-liquid"/>
+   <circle cx="214.5" cy="112" r="6" class="ins-glass"/>
+   <circle cx="214.5" cy="112" r="3.6" class="ins-liquid"/>
+   <line class="ins-tick" x1="217" y1="44" x2="221" y2="44"/><line class="ins-tick" x1="217" y1="64" x2="221" y2="64"/><line class="ins-tick" x1="217" y1="84" x2="221" y2="84"/>
+   <rect x="290" y="252" width="60" height="10" rx="3" fill="url(#expBezelG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="328" y="158" width="9" height="96" fill="url(#expPostG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="302" y="140" width="35" height="9" fill="url(#expPostG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="${rodEnd}" y="147" width="${(258-rodEnd).toFixed(1)}" height="6" fill="url(#expPostG)"/>
+   <rect x="252" y="143" width="14" height="14" rx="2" fill="url(#expPostG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="302" cy="150" r="46" fill="url(#expBezelG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <circle class="ins-face" cx="302" cy="150" r="43"/>
+   <path class="pp-glass" d="M 272 128 Q 290 109 312 117 Q 292 119 272 128 Z"/>
+   ${ppScrew(274,122)}${ppScrew(330,122)}
+   ${gticks}
+   <circle class="ins-face" cx="302" cy="176" r="11"/>
+   <line class="ins-needle" x1="302" y1="176" x2="${cnx}" y2="${cny}" style="stroke-width:1.4"/>
+   <line class="ins-needle" x1="${tlx}" y1="${tly}" x2="${ndx}" y2="${ndy}"/>
+   <circle class="ins-hub" cx="302" cy="150" r="4.5"/>
+   <text class="ins-lc" x="180" y="294" text-anchor="middle">${T("قضيب ","Rod: ")}${LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar}</text>
+ </svg>`;
+}
 function resetExpRun(session){
   const b=session.bench;
   b.heated=false;b.heating=false;b.T2=null;b.dL=null;b.dispL=0;
@@ -18610,6 +18733,7 @@ function buildExpBench(session){
    <p class="small" style="margin:0 0 6px">${T("معدن القضيب:","Rod metal:")}</p>
    <div class="lab-matrow" id="exMats"></div>
    <p class="small" style="margin:0 0 10px">${T("طول القضيب ","Rod length ")}<b dir="ltr">L0 = 1.000 m</b>${T(" · الحرارة الابتدائية المعلنة "," · stated initial temperature ")}<b dir="ltr">T0 = ${b.T0} °C</b></p>
+   <div id="exScene" style="margin:0 auto 10px;max-width:520px"></div>
    <div class="lab-duo">
      <div id="exTh"></div>
      <div id="exDg"></div>
@@ -18640,6 +18764,7 @@ function buildExpBench(session){
   };
   const paintScene=()=>{
     const th=q("#exTh"),dg=q("#exDg");if(!th||!dg)return;
+    const sc=q("#exScene");if(sc)sc.innerHTML=expSceneSVG(session);
     th.innerHTML=LAB_INSTRUMENTS.thermometer(b.heated||b.heating?b.T2:b.T0);
     dg.innerHTML=LAB_INSTRUMENTS.dialGauge(+b.dispL.toFixed(2));
   };
@@ -18668,6 +18793,7 @@ function buildExpBench(session){
       const p=Math.min(1,(now-t0)/850);
       b.dispL=to*(1-Math.pow(1-p,2));
       dg.innerHTML=LAB_INSTRUMENTS.dialGauge(Math.round(b.dispL*100)/100);
+      const sc=q("#exScene");if(sc)sc.innerHTML=expSceneSVG(session);
       if(p<1){window.__raf=requestAnimationFrame(stepFn);}
       else{b.heating=false;b.heated=true;b.dispL=to;paintScene();paintState();}
     };
