@@ -19517,6 +19517,868 @@ function paintViscData(session){
 LAB_BENCH_BUILDERS[6]=buildDensityBench;
 LAB_BENCH_BUILDERS[7]=buildCapBench;
 LAB_BENCH_BUILDERS[8]=buildViscBench;
+
+/* ============================================================
+   PHASE 2 BATCH 5: two new instruments join the kit, and
+   Experiments 9, 22 and 23 are rebuilt as hands-on benches on
+   the same lab engine. Descriptors are merged into LAB_DEFS and
+   builders into LAB_BENCH_BUILDERS below, so the existing
+   routing in startExp and renderLabHome picks them up with no
+   other system change. True constants stay hidden until each
+   bench's extraction panel, exactly as in the earlier benches.
+   ============================================================ */
+
+/* ---------- New instrument 1: U-TUBE MANOMETER ----------
+   A U-shaped glass tube partly filled with a dense liquid. One
+   arm connects to the pressure probe, the other is open to the
+   air, so a gauge pressure pushes the near column down and the
+   far column up. A millimetre scale stands between the arms:
+   minor ticks every 1 mm (the least count, stated on the
+   instrument), numbered every 10 mm, on an absolute scale whose
+   values grow upward. dh is the TRUE height difference in
+   millimetres, already at 1 mm granularity: the two surfaces
+   rest exactly dh millimetres apart on the scale, symmetrically
+   about the equal level mark of 40 mm, and the learner reads
+   both levels and subtracts. Nothing is highlighted. */
+Object.assign(LAB_INSTRUMENTS,{
+  manometer(dh){
+    dh=Math.round(dh);
+    const PPM=2.6,YB=262,H0=40;
+    const yOf=v=>YB-v*PPM;
+    const yL=yOf(H0-dh/2),yR=yOf(H0+dh/2);
+    let ticks="";
+    for(let mm=0;mm<=80;mm++){
+      const y=yOf(mm),len=mm%10===0?15:(mm%5===0?10:5.5);
+      ticks+=`<line class="${mm%10===0?"ins-tick-l":"ins-tick"}" x1="160" y1="${y.toFixed(1)}" x2="${(160+len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+      if(mm%10===0)ticks+=`<text class="ins-num-sm" x="190" y="${(y+3).toFixed(1)}" text-anchor="middle">${mm}</text>`;
+    }
+    return `<svg viewBox="0 0 360 314" role="img" aria-label="${T("مانومتر أنبوبي على شكل U بسائل كثيف وتدريج ملليمتري بين ذراعيه","A U-tube manometer with a dense liquid and a millimetre scale between its arms")}">
+    <path d="M107 54 L107 34 L36 34" fill="none" stroke="var(--muted)" stroke-width="3"/>
+    <text class="ins-num-sm" x="30" y="24">${T("إلى المجس","To the probe")}</text>
+    <text class="ins-num-sm" x="330" y="24" text-anchor="end">${T("مفتوح للهواء","Open to air")}</text>
+    <path d="M100 54 L100 256 Q100 284 128 284 L232 284 Q260 284 260 256 L260 54 M114 54 L114 254 Q114 266 132 266 L228 266 Q246 266 246 254 L246 54" style="fill:none" class="ins-glass"/>
+    <path style="fill:var(--muted);opacity:.55" d="M100 ${yL.toFixed(1)} L100 256 Q100 284 128 284 L232 284 Q260 284 260 256 L260 ${yR.toFixed(1)} L246 ${yR.toFixed(1)} L246 254 Q246 266 228 266 L132 266 Q114 266 114 254 L114 ${yL.toFixed(1)} Z"/>
+    <line class="ins-meniscus" x1="100" y1="${yL.toFixed(1)}" x2="114" y2="${yL.toFixed(1)}"/>
+    <line class="ins-meniscus" x1="246" y1="${yR.toFixed(1)}" x2="260" y2="${yR.toFixed(1)}"/>
+    <rect class="ins-plate" x="154" y="46" width="52" height="224" rx="3"/>
+    ${ticks}
+    <text class="ins-num-sm" x="180" y="284" text-anchor="middle">mm</text>
+    <line class="ins-datum" x1="92" y1="${yOf(H0).toFixed(1)}" x2="268" y2="${yOf(H0).toFixed(1)}" opacity=".3"/>
+    <text class="ins-lc" x="180" y="306" text-anchor="middle">LC = 1 mm</text>
+  </svg>`;
+  },
+  /* ---------- New instrument 2: SPRING FORCE METER ----------
+     A horizontal dynamometer: a casing with a newton scale along
+     the top, 0 to 10 N, minor ticks every 0.1 N (the least count,
+     stated on the instrument), numbered every 1 N. Inside, a
+     spring fixed at the left stretches as the pull grows, and a
+     slider with a red pointer travels along the scale. F is the
+     TRUE force in newtons, already at 0.1 N granularity: the
+     pointer rests exactly on its graduation. Nothing else moves
+     on the scale, so the learner reads the pointer position. */
+  forceMeter(F){
+    F=Math.round(F*10)/10;
+    const X0=52,PPM=26;
+    const xOf=v=>X0+v*PPM;
+    let ticks="";
+    for(let d=0;d<=100;d++){
+      const v=d/10,x=xOf(v),len=d%10===0?14:(d%5===0?10:6);
+      ticks+=`<line class="${d%10===0?"ins-tick-l":"ins-tick"}" x1="${x.toFixed(1)}" y1="46" x2="${x.toFixed(1)}" y2="${(46+len).toFixed(1)}"/>`;
+      if(d%10===0)ticks+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="36" text-anchor="middle">${v}</text>`;
+    }
+    const px=xOf(F);
+    const sx=24,ex=Math.max(sx+34,px-16);
+    let pts=sx+",94";
+    for(let i=1;i<16;i++){const x=sx+(ex-sx)*i/16;pts+=" "+x.toFixed(1)+","+(i%2?84:104);}
+    pts+=" "+ex.toFixed(1)+",94";
+    return `<svg viewBox="0 0 360 162" role="img" aria-label="${T("مقياس قوة زنبركي أفقي بتدريج نيوتن ومؤشر منزلق","A horizontal spring force meter with a newton scale and a sliding pointer")}">
+    <rect class="ins-plate" x="14" y="42" width="332" height="84" rx="10"/>
+    ${ticks}
+    <text class="ins-unit" x="330" y="36" text-anchor="end">N</text>
+    <rect class="ins-metal" x="18" y="86" width="10" height="16" rx="2"/>
+    <polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="2"/>
+    <line x1="${(px-16).toFixed(1)}" y1="94" x2="${px.toFixed(1)}" y2="94" stroke="var(--ink)" stroke-width="2"/>
+    <rect class="ins-metal" x="${(px-5).toFixed(1)}" y="80" width="10" height="28" rx="2"/>
+    <line class="ins-needle" x1="${px.toFixed(1)}" y1="46" x2="${px.toFixed(1)}" y2="120"/>
+    <line x1="${px.toFixed(1)}" y1="94" x2="338" y2="94" stroke="var(--ink)" stroke-width="2"/>
+    <path d="M338 94 q10 -8 14 0 q-4 8 -14 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
+    <text class="ins-lc" x="180" y="152" text-anchor="middle">LC = 0.1 N</text>
+  </svg>`;
+  }
+});
+
+/* ---------- Exp 9 constants ----------
+   The two tank liquids have STATED densities that the hidden
+   model uses exactly. The manometer fluid is mercury with a
+   stated density of 13600 kg/m3: a gauge pressure P at depth h
+   in the tank liquid, P = rho g h, shows as a height difference
+   dh = P / (rho_mano g), rendered at 1 mm granularity. */
+const LAB_PRESS={g:9.81,manoRho:13600,
+  liquids:{
+    water:{ar:"ماء",en:"Water",rho:1000},
+    glycerine:{ar:"جليسرين",en:"Glycerine",rho:1260}
+  }};
+function pressDhMm(liq,h){return Math.round(LAB_PRESS.liquids[liq].rho*h/LAB_PRESS.manoRho*1000);}
+
+/* ---------- Exp 23 constants ----------
+   Each surface has a hidden friction coefficient pair. The
+   session jitters each pair slightly around its textbook value,
+   so the accepted pair revealed at extraction is this session's
+   true pair. g is stated on the bench, and the true peak and
+   steady forces are rendered at 0.1 N granularity. */
+const LAB_FRIC={g:9.81,added:[0,200,400,600],
+  surfaces:{
+    wood:{ar:"خشب",en:"Wood",mus:0.45,muk:0.32},
+    glass:{ar:"زجاج",en:"Glass",mus:0.25,muk:0.18},
+    rough:{ar:"لوح خشن",en:"Rough board",mus:0.65,muk:0.50}
+  }};
+function fricTrueForces(coeff,massKg){
+  const N=massKg*LAB_FRIC.g;
+  return {Fs:Math.round(coeff.mus*N*10)/10,Fk:Math.round(coeff.muk*N*10)/10};
+}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 9: PRESSURE IN LIQUIDS. A tank of the chosen
+     liquid (density stated) holds a pressure probe the learner
+     lowers to depths set against the depth scale. The probe
+     connects to the U-TUBE MANOMETER: the learner reads the
+     height difference dh on its millimetre scale and records
+     the depth, their dh reading, and the row's gauge pressure,
+     which the bench computes from the stated manometer fluid
+     density as P = rho_mano g dh. Five depths for one liquid
+     unlock the graph of P against h; its least squares slope
+     is rho g, so the learner's liquid density is slope / g. */
+  9:{
+    n:9,kind:"bench",
+    formula:"P = \\rho\\,g\\,h",
+    init(session){
+      session.bench={liq:"water",depth:0.30,gLiq:null};
+    },
+    instructions:{
+      ar:{
+        works:"ضغط السائل عند نقطة داخله لا يأتي من وزن عمود الهواء فوقه، بل من وزن السائل نفسه فوق تلك النقطة: كلما نزلت أعمق زاد ارتفاع عمود السائل فوقك، فيزداد الضغط بالعلاقة P يساوي ρ في g في h، حيث ρ كثافة السائل وh العمق تحت السطح الحر. الضغط إذن يتناسب طرديًا مع العمق، ورسم P مقابل h يعطي خطًا مستقيمًا ميله يساوي ρ في g. لكن كيف نقيس ضغطًا داخل سائل؟ المانومتر الأنبوبي على شكل U يحوّل الضغط إلى فرق ارتفاع تراه عينك: يوصل أحد ذراعيه بمجس الضغط الغائص في السائل، ويترك الذراع الآخر مفتوحًا للهواء، فيدفع ضغط السائل عمود سائل المانومتر الكثيف إلى أسفل في ذراع المجس وإلى أعلى في الذراع المفتوح، ويستقر فرق الارتفاع Δh بحيث يساوي الضغط المقاس ρ المانومتر في g في Δh. مهمتك أن تغوص بالمجس إلى أعماق تختارها، وتقرأ فرق الارتفاع على تدريج المانومتر بالملليمتر، وتسجل قراءاتك، ثم تستخرج كثافة السائل من ميل خطك أنت وتقارنها بالكثافة المعلنة.",
+        moves:"ذراعا المانومتر بينهما تدريج ملليمتري أصغر قسم فيه ١ مم، وقيم التدريج تكبر إلى أعلى. اقرأ مستوى سطح السائل في كل ذراع على حدة مقابل التدريج، وفرق الارتفاع Δh يساوي قراءة الذراع المفتوح (الأعلى) ناقص قراءة ذراع المجس (الأدنى). سائل المانومتر هو الزئبق وكثافته المعلنة 13600 كجم/م³، ولهذا تكون فروق الارتفاع صغيرة نسبيًا وتحتاج قراءة دقيقة على مستوى العين. عمق المجس تضبطه بالمنزلق أسفل الخزان، وتدريج العمق المرسوم بجانب الخزان صفره عند سطح السائل، والمجس داخل السائل يتحرك مع المنزلق والمانومتر يستجيب في اللحظة نفسها. كثافة سائل الخزان معلنة أعلى المنصة: الماء 1000 كجم/م³ والجليسرين 1260 كجم/م³، وتبديل السائل يبدل استجابة المانومتر عند العمق نفسه، وصفوف كل سائل محفوظة على حدة.",
+        steps:[
+          "اختر سائل الخزان من الشرائح أعلى المنصة، ولاحظ كثافته المعلنة وكثافة سائل المانومتر المعلنة.",
+          "حرّك منزلق العمق حتى يصل المجس إلى عمق تختاره، وقارن موضعه بتدريج العمق بجانب الخزان.",
+          "اقرأ مستوى سائل المانومتر في الذراعين على التدريج الملليمتري، واحسب فرق الارتفاع Δh بنفسك: قراءة الذراع المفتوح ناقص قراءة ذراع المجس.",
+          "اكتب قراءتك لفرق الارتفاع Δh بالملليمتر في خانته، ثم اضغط زر تسجيل الصف: يضيف الصف العمق وقراءتك والضغط المحسوب منها بصيغة ρ المانومتر في g في Δh.",
+          "كرر القياس عند أعماق مختلفة حتى تحصل على ٥ صفوف على الأقل بأعماق مختلفة لسائل واحد، ووزّع الأعماق على مدى واسع من الضحل إلى العميق.",
+          "جرّب السائل الثاني إن شئت وسجل صفوفه أيضًا، فلكل سائل رسمه واستخراجه الخاص.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك الضغط P مقابل العمق h مع خط أفضل مطابقة بالمربعات الصغرى لسائل تختاره.",
+          "اقرأ الميل: كثافة السائل التي استخرجتها تساوي الميل مقسومًا على g، وقارنها بالكثافة المعلنة لسائلك ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
+        ]},
+      en:{
+        works:"The pressure at a point inside a liquid does not come from the air above it; it comes from the weight of the liquid itself above that point. The deeper you go, the taller the column of liquid above you, and the pressure grows according to P equals rho times g times h, where rho is the density of the liquid and h is the depth below the free surface. Pressure is therefore directly proportional to depth, and plotting P against h gives a straight line whose slope equals rho times g. But how do you measure a pressure inside a liquid? The U-tube manometer turns pressure into a height difference your eye can read: one arm connects to the pressure probe immersed in the liquid and the other arm is left open to the air, so the liquid pressure pushes the dense manometer liquid down in the probe arm and up in the open arm, and the height difference dh settles so that the measured pressure equals rho of the manometer liquid times g times dh. Your job is to lower the probe to depths you choose, read the height difference on the manometer scale in millimetres, record your readings, then extract the density of the liquid from the slope of your own line and compare it with the stated density.",
+        moves:"Between the two arms of the manometer stands a millimetre scale whose smallest division is 1 mm, and its values grow upward. Read the liquid surface level in each arm separately against the scale, and the height difference dh is the reading of the open arm (the higher one) minus the reading of the probe arm (the lower one). The manometer liquid is mercury, with a stated density of 13600 kg/m3, so the height differences are fairly small and need a careful reading at eye level. You set the probe depth with the slider below the tank; the depth scale drawn beside the tank has its zero at the liquid surface, the probe inside the liquid moves with the slider, and the manometer responds at the same instant. The density of the tank liquid is stated above the bench: water is 1000 kg/m3 and glycerine is 1260 kg/m3. Changing the liquid changes the manometer response at the same depth, and the rows of each liquid are kept separately.",
+        steps:[
+          "Choose the tank liquid from the chips above the bench, and note its stated density and the stated density of the manometer liquid.",
+          "Move the depth slider until the probe reaches a depth you choose, and check its position against the depth scale beside the tank.",
+          "Read the manometer liquid level in both arms on the millimetre scale, and work out the height difference dh yourself: the open arm reading minus the probe arm reading.",
+          "Type your height difference reading dh, in millimetres, into its box, then press Record row: the row adds the depth, your reading, and the pressure computed from it as rho of the manometer liquid times g times dh.",
+          "Repeat the measurement at different depths until you have at least 5 rows at different depths for one liquid, and spread the depths over a wide range, from shallow to deep.",
+          "Try the second liquid if you wish and record its rows too; each liquid has its own graph and extraction.",
+          "Go down to the graph and extraction section: it plots the pressure P against the depth h with a least squares best fit line for a liquid you choose.",
+          "Read the slope: the liquid density you extracted equals the slope divided by g. Compare it with the stated density of your liquid and your percentage error, then press the finish button."
+        ]}
+    }
+  },
+  /* Experiment 22: FREE FALL. A drop tower with heights read on
+     its scale. The bench runs at a stated SLOW time scale:
+     experiment time advances at one quarter of real time, and
+     the scaled stopwatch displays experiment time, exactly the
+     inverse of the Experiment 2 pattern. The learner picks a
+     drop height, releases the ball, and times the fall with
+     their own stopwatch taps, so reaction time is real error.
+     Rows store h, t and t squared. Five heights unlock the
+     graph of h against t squared; its slope is g/2. */
+  22:{
+    n:22,kind:"bench",
+    formula:"h = \\frac{1}{2}\\,g\\,t^{2}",
+    model:{timeScale:0.25},
+    init(session){
+      session.bench={h:1.00,falling:false,fallT0:0,landed:false,pos:0};
+    },
+    instructions:{
+      ar:{
+        works:"حين يفلت جسم من السكون ويسقط سقوطًا حرًا، تزداد سرعته بعجلة ثابتة هي عجلة الجاذبية g، والمسافة التي يقطعها بعد زمن t من العلاقة h تساوي نصف g في مربع t. لاحظ أن h لا يتناسب مع t نفسه، بل مع مربع الزمن: مضاعفة الزمن تربع المسافة. فإذا رسمت h مقابل t لوجدت منحنى، أما إذا رسمت h مقابل مربع الزمن t² فستحصل على خط مستقيم ميله يساوي نصف g بالضبط، وهذا هو سبب اختيار محور الرسم: التربيع هو ما يحوّل المنحنى إلى خط يمكن قياس ميله. مهمتك أن تسقط الكرة من ارتفاعات مختلفة تقرؤها على تدريج البرج، وتوقّت كل سقوط بساعة الإيقاف وبضغطاتك أنت، ثم تستخرج g من ميل خطك: g تساوي ضعف الميل.",
+        moves:"زمن هذه المنصة يجري ببطء بمقياس معلن أعلى المنصة: كل ثانية من زمن التجربة تستغرق ٤ ثوانٍ حقيقية، لأن سقوطًا حرًا حقيقيًا من مترين ينتهي في نحو ٠٫٦٤ ثانية فقط، وهو أقصر من أن يوقّت بيد بشرية بأمانة. ساعة الإيقاف المعروضة تعرض زمن التجربة لا الزمن الحقيقي، وحركة الكرة نفسها تجري بزمن التجربة، فما تراه عينك وما تقيسه الساعة متفقان تمامًا. الساعة في يدك أنت بالكامل: لا تشغيل تلقائي ولا إيقاف تلقائي، فزمن رد فعلك عند الإفلات وعند اللمس جزء حقيقي من قياسك وسيدخل في نتيجتك كما يدخل في أي معمل حقيقي. تضبط ارتفاع الإسقاط بالمنزلق، وقارن موضع الكرة بتدريج البرج المرسوم بجوارها، فالارتفاع هو المسافة من موضع الكرة إلى الأرض.",
+        steps:[
+          "اضبط ارتفاع الإسقاط بالمنزلق على قيمة من اختيارك، وقارن موضع الكرة بتدريج البرج.",
+          "صفّر ساعة الإيقاف إن كانت تحمل قراءة قديمة، وجهّز إصبعك على زرها.",
+          "اضغط زر إفلات الكرة، وشغّل ساعة الإيقاف بضغطتك في لحظة الإفلات نفسها قدر استطاعتك.",
+          "راقب الكرة وهي تهبط بزمن التجربة البطيء، وأوقف الساعة بضغطتك في لحظة ملامستها الأرض.",
+          "اضغط زر تسجيل القراءة: يضيف الصف الارتفاع وزمن الساعة الذي قسته ومربع هذا الزمن.",
+          "غيّر الارتفاع وكرر القياس حتى تحصل على قراءات عند ٥ ارتفاعات مختلفة على الأقل، ووزّعها من القصير إلى الطويل.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك الارتفاع h مقابل مربع الزمن t² مع خط أفضل مطابقة بالمربعات الصغرى.",
+          "اقرأ الميل: عجلة الجاذبية التي استخرجتها هي g وتساوي ضعف الميل، وقارنها بالقيمة المقبولة 9.81 م/ث² ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
+        ]},
+      en:{
+        works:"When a body is released from rest and falls freely, its speed grows at a constant acceleration, the gravitational acceleration g, and the distance it covers after a time t follows h equals one half g times t squared. Notice that h is not proportional to t itself but to the square of the time: doubling the time quadruples the distance. So if you plot h against t you get a curve, but if you plot h against the square of the time, t squared, you get a straight line whose slope is exactly one half of g, and that is why this graph axis is chosen: squaring is what turns the curve into a line whose slope can be measured. Your job is to drop the ball from different heights, read on the tower scale, time every fall with the stopwatch and your own taps, then extract g from the slope of your line: g equals twice the slope.",
+        moves:"Time on this bench runs slowly, at a scale stated above the bench: one experiment second takes four real seconds, because a real free fall from two metres ends in only about 0.64 seconds, far too short to time honestly by hand. The stopwatch shown displays experiment time, not real time, and the ball itself moves in experiment time, so what your eye sees and what the watch measures agree exactly. The watch is entirely in your hands: there is no automatic start and no automatic stop, so your reaction time at the release and at the landing is a genuine part of your measurement and will enter your result, exactly as it would in a real laboratory. You set the drop height with the slider; check the ball position against the tower scale drawn beside it, because the height is the distance from the ball position to the ground.",
+        steps:[
+          "Set the drop height with the slider to a value of your choice, and check the ball position against the tower scale.",
+          "Reset the stopwatch if it still holds an old reading, and get your finger ready on its button.",
+          "Press Release the ball, and start the stopwatch with your own tap as close as you can to the instant of release.",
+          "Watch the ball descend in slow experiment time, and stop the watch with your tap at the instant it touches the ground.",
+          "Press Record reading: the row adds the height, the stopwatch time you measured, and the square of that time.",
+          "Change the height and repeat the measurement until you have readings at at least 5 different heights, spread from short to tall.",
+          "Go down to the graph and extraction section: it plots the height h against the square of the time, t squared, with a least squares best fit line.",
+          "Read the slope: the gravitational acceleration you extracted is g, equal to twice the slope. Compare it with the accepted value of 9.81 m/s2 and your percentage error, then press the finish button."
+        ]}
+    }
+  },
+  /* Experiment 23: FRICTION. A block rests on a selectable
+     surface, each surface with a hidden friction coefficient
+     pair. The learner reads the total mass (block plus added
+     masses) on the BALANCE, then pulls with the SPRING FORCE
+     METER: the pull force climbs to a peak at the instant of
+     slipping (the static force), then settles to a steady
+     value while the block slides (the kinetic force). Rows
+     record N = m g with g stated, the static force and the
+     kinetic force. Four different masses for one surface
+     unlock the graph of friction force against N for both
+     series; the two slopes are the learner's mus and muk. */
+  23:{
+    n:23,kind:"bench",
+    formula:"f = \\mu\\,N",
+    init(session){
+      const coeff={};
+      Object.keys(LAB_FRIC.surfaces).forEach(k=>{
+        const S=LAB_FRIC.surfaces[k];
+        const mus=Math.round((S.mus+(Math.random()*0.04-0.02))*100)/100;
+        coeff[k]={mus:mus,muk:Math.round(mus*(S.muk/S.mus)*100)/100};
+      });
+      session.bench={surf:"wood",added:200,baseMass:5*ri(60,100),coeff:coeff,pulling:false,pullT0:0,F:0,slide:0,done:false,gSurf:null};
+    },
+    instructions:{
+      ar:{
+        works:"حين يرقد جسم على سطح، يقاوم الاحتكاك أي محاولة لتحريكه. اسحب الجسم بقوة صغيرة فلن يتحرك: الاحتكاك الساكن يكبر مع قوة سحبك ويساويها تمامًا، حتى يصل إلى حد أقصى عند لحظة الانزلاق يساوي μs في قوة التماس العمودية N. هذه القمة التي تراها على مقياس القوة في لحظة بدء الحركة هي أهم قراءة في التجربة، لأنها وحدها التي تعطي معامل الاحتكاك الساكن. فإذا انزلق الجسم فعلًا واستمررت في سحبه بسرعة ثابتة، استقرت القوة على قيمة أصغر هي قوة الاحتكاك الحركي، وتساوي μk في N، فمعامل الاحتكاك الحركي أصغر دائمًا من الساكن. وقوة التماس العمودية على سطح أفقي تساوي وزن الجسم: N تساوي m في g، فكلما زدت الكتلة بكتل مضافة كبرت N وكبرت معها قوتا الاحتكاك بنفس النسبة. لهذا ترسم قوة الاحتكاك مقابل N فتحصل على خط مستقيم ميله هو معامل الاحتكاك نفسه، خط للساكن وخط للحركي. مهمتك أن تقيس القمتين بنفسك لأربع كتل مختلفة على سطح واحد، ثم تستخرج المعاملين من ميلي خطيك.",
+        moves:"كتلة الجسم الكلية تقرؤها على الميزان القرصي: كتلة القالب وحده معلنة باختيارك للكتل المضافة من الشرائح (٠ أو ٢٠٠ أو ٤٠٠ أو ٦٠٠ جم)، والميزان يعرض المجموع وعليك قراءته وكتابته. مقياس القوة الزنبركي أصغر تدريج فيه 0.1 نيوتن: حين تضغط زر الشد يبدأ المؤشر في الصعود تدريجيًا والقالب ساكن، ثم عند لحظة الانزلاق يبلغ المؤشر قمته ويثبت عندها لحظة قصيرة، وبعدها يهبط إلى قيمة ثابتة أصغر بينما ينزلق القالب، وتستقر هذه القيمة حتى نهاية الشد. راقب المؤشر طوال الشد ولا تنشغل بالكتابة إلا بعد انتهائه: القمة هي قوة الاحتكاك الساكن، والقيمة المستقرة أثناء الانزلاق هي قوة الاحتكاك الحركي، واكتبهما من ذاكرتك البصرية في خانتيهما ثم سجل الصف. وإن فاتتك القمة فاسحب من جديد، فالشد قابل للتكرار بالقيم نفسها للكتلة والسطح نفسيهما.",
+        steps:[
+          "اختر سطح التجربة من الشرائح أعلى المنصة، واختر الكتلة المضافة من شرائح الكتل.",
+          "اقرأ الكتلة الكلية للقالب مع الكتل المضافة على الميزان القرصي واكتبها في خانة الكتلة بالجرام.",
+          "اضغط زر الشد وراقب مؤشر مقياس القوة: يصعد تدريجيًا حتى قمة عند لحظة الانزلاق، ثم يستقر على قيمة أصغر أثناء انزلاق القالب.",
+          "اكتب قوة القمة التي رأيتها في خانة قوة الاحتكاك الساكن، والقيمة المستقرة أثناء الانزلاق في خانة قوة الاحتكاك الحركي، وكلتاهما بالنيوتن.",
+          "اضغط زر تسجيل الصف: يحسب الصف قوة التماس العمودية N من قراءتك للكتلة بصيغة N تساوي m في g.",
+          "غيّر الكتلة المضافة وكرر القياس حتى تحصل على ٤ صفوف على الأقل بكتل مختلفة لسطح واحد.",
+          "جرّب سطحًا آخر إن شئت وسجل صفوفه أيضًا، فلكل سطح رسمه واستخراجه الخاص بمعامليه المخفيين.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك قوتي الاحتكاك مقابل N مع خطي أفضل مطابقة، وميلا الخطين هما μs وμk اللذان استخرجتهما، وقارنهما بالزوج المقبول لسطحك ونسبتي خطئك، ثم اضغط زر إنهاء التجربة."
+        ]},
+      en:{
+        works:"When a body rests on a surface, friction resists any attempt to move it. Pull the body with a small force and it will not move: static friction grows with your pull and matches it exactly, until it reaches a maximum at the instant of slipping, equal to mus times the normal contact force N. That peak, which you see on the force meter at the instant the motion starts, is the most important reading in the experiment, because it alone gives the coefficient of static friction. Once the body is actually sliding and you keep pulling it at a steady speed, the force settles to a smaller value, the kinetic friction force, equal to muk times N, because the coefficient of kinetic friction is always smaller than the static one. On a horizontal surface the normal force equals the weight of the body: N equals m times g, so as you increase the mass with added masses, N grows and both friction forces grow in the same proportion. That is why you plot the friction force against N and obtain a straight line whose slope is the friction coefficient itself, one line for static and one for kinetic. Your job is to measure both forces yourself, for four different masses on one surface, then extract the two coefficients from the slopes of your two lines.",
+        moves:"You read the total mass of the block on the dial balance: you choose the added mass from the chips (0, 200, 400 or 600 g), the balance shows the total, and you read it and type it in. The spring force meter has a least count of 0.1 N: when you press the Pull button the pointer climbs gradually while the block stays still, then at the instant of slipping the pointer reaches its peak and holds there briefly, after which it drops to a smaller steady value while the block slides, and that value stays steady until the pull ends. Watch the pointer throughout the pull and do not write anything until it ends: the peak is the static friction force, the steady value during sliding is the kinetic friction force, so type both from your visual memory into their boxes and record the row. If you miss the peak, pull again: the pull can be repeated with the same values for the same mass and surface.",
+        steps:[
+          "Choose the experiment surface from the chips above the bench, and choose the added mass from the mass chips.",
+          "Read the total mass of the block with its added masses on the dial balance and type it into the mass box, in grams.",
+          "Press the Pull button and watch the force meter pointer: it climbs gradually to a peak at the instant of slipping, then settles to a smaller value while the block slides.",
+          "Type the peak force you saw into the static friction force box, and the steady value during sliding into the kinetic friction force box, both in newtons.",
+          "Press Record row: the row computes the normal force N from your mass reading, as N equals m times g.",
+          "Change the added mass and repeat the measurement until you have at least 4 rows at different masses for one surface.",
+          "Try another surface if you wish and record its rows too; each surface has its own graph and extraction, with its own hidden coefficient pair.",
+          "Go down to the graph and extraction section: it plots both friction forces against N with two best fit lines, and the two slopes are the mus and muk you extracted. Compare them with the accepted pair for your surface and your two percentage errors, then press the finish button."
+        ]}
+    }
+  }
+});
+
+/* ============================================================
+   Exp 9: PRESSURE IN LIQUIDS BENCH. A tank with a depth scale
+   and a movable probe on one side, the U-tube manometer on the
+   other. The manometer answers the set depth instantly with the
+   true height difference at 1 mm granularity; the learner reads
+   both levels, subtracts, and records. Each row's pressure is
+   computed from the learner's own dh reading with the stated
+   manometer fluid density.
+   ============================================================ */
+function pressSceneSVG(b){
+  const PPM=356,YS=64;
+  const yOf=h=>YS+h*PPM;
+  let scale="";
+  for(let i=0;i<=12;i++){
+    const v=i*0.05,y=yOf(v),len=i%2===0?13:8;
+    scale+=`<line class="${i%2===0?"ins-tick-l":"ins-tick"}" x1="56" y1="${y.toFixed(1)}" x2="${(56-len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    if(i%2===0)scale+=`<text class="ins-num-sm" x="34" y="${(y+3).toFixed(1)}" text-anchor="middle">${v.toFixed(1)}</text>`;
+  }
+  const py=yOf(b.depth);
+  const liqFill=b.liq==="water"
+    ?`<rect class="ins-water" x="74" y="${YS}" width="222" height="210"/>`
+    :`<rect x="74" y="${YS}" width="222" height="210" style="fill:var(--amber);opacity:.28"/>`;
+  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("خزان سائل فيه مجس ضغط على عمق يقاس بتدريج عمق بجانب الخزان","A tank of liquid with a pressure probe at a depth read on a depth scale beside the tank")}">
+   ${liqFill}
+   <path class="ins-glass" d="M70 40 L70 272 Q70 284 82 284 L288 284 Q300 284 300 272 L300 40"/>
+   <line class="ins-datum" x1="70" y1="${YS}" x2="300" y2="${YS}" opacity=".5"/>
+   <line class="ins-datum" x1="56" y1="${YS}" x2="56" y2="${yOf(0.6).toFixed(1)}" opacity=".4"/>
+   ${scale}
+   <text class="ins-num-sm" x="34" y="${YS-8}" text-anchor="middle">m</text>
+   <line class="lab-setmark" x1="56" y1="${py.toFixed(1)}" x2="182" y2="${py.toFixed(1)}"/>
+   <path d="M200 ${py.toFixed(1)} L200 26 L336 26" fill="none" stroke="var(--muted)" stroke-width="3"/>
+   <ellipse class="ins-metal" cx="200" cy="${py.toFixed(1)}" rx="17" ry="6"/>
+   <text class="ins-num-sm" x="330" y="16" text-anchor="end">${T("إلى المانومتر","To the manometer")}</text>
+  </svg>`;
+}
+function buildPressBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 6px">${T("سائل الخزان:","Tank liquid:")}</p>
+   <div class="lab-matrow" id="prsLiqs"></div>
+   <p class="small" id="prsState" style="margin:0 0 10px"></p>
+   <div class="lab-duo">
+     <div class="lab-scene" id="prsTank" dir="ltr"></div>
+     <div class="lab-scene" id="prsMano" dir="ltr"></div>
+   </div>
+   <label class="fldlbl" for="prsDepth">${T("عمق المجس h","Probe depth h")}: <b id="prsDepthV" dir="ltr"></b></label>
+   <input type="range" id="prsDepth" min="0.10" max="0.60" step="0.05" value="${b.depth}">
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="prsInDh">${T("قراءة المانومتر: فرق الارتفاع Δh","Manometer reading: height difference Δh")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="prsInDh" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mm</span></div></div>
+   </div>
+   <button class="btn amber block" id="prsRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="prsHint"></p>
+   <div id="prsData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#prsHint");
+  const paintChips=()=>{
+    const w=q("#prsLiqs");if(!w)return;
+    w.innerHTML=Object.keys(LAB_PRESS.liquids).map(k=>`<button type="button" class="lab-chip${k===b.liq?" on":""}" data-liq="${k}">${LANG==="en"?LAB_PRESS.liquids[k].en:LAB_PRESS.liquids[k].ar}</button>`).join("");
+    w.querySelectorAll("button[data-liq]").forEach(x=>{x.onclick=()=>{b.liq=x.dataset.liq;const inp=q("#prsInDh");if(inp)inp.value="";paintAll();};});
+  };
+  const paintScene=()=>{
+    const tk=q("#prsTank"),mn=q("#prsMano"),st=q("#prsState"),dv=q("#prsDepthV");if(!tk||!mn||!st)return;
+    tk.innerHTML=pressSceneSVG(b);
+    mn.innerHTML=LAB_INSTRUMENTS.manometer(pressDhMm(b.liq,b.depth));
+    const L=LAB_PRESS.liquids[b.liq];
+    st.innerHTML=T("سائل الخزان: ","Tank liquid: ")+"<b>"+(LANG==="en"?L.en:L.ar)+"</b>"+T(" · كثافته المعلنة "," · its stated density ")+"<b dir=\"ltr\">ρ = "+L.rho+" kg/m³</b>"+T(" · سائل المانومتر: زئبق، كثافته المعلنة "," · manometer liquid: mercury, stated density ")+"<b dir=\"ltr\">ρ = "+LAB_PRESS.manoRho+" kg/m³</b>"+T(" · اقرأ مستويي الذراعين واطرحهما لتحصل على Δh."," · read both arm levels and subtract them to get Δh.");
+    if(dv)dv.textContent=b.depth.toFixed(2)+" m";
+  };
+  const paintAll=()=>{paintChips();paintScene();paintPressData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const dInp=q("#prsDepth");
+  dInp.addEventListener("input",()=>{b.depth=+dInp.value;paintScene();});
+  q("#prsRecord").onclick=()=>{
+    const dh=parseReading(q("#prsInDh").value);
+    if(isNaN(dh)||!(dh>0)){hint.textContent=T("اكتب قراءتك لفرق الارتفاع Δh من المانومتر بالملليمتر أولًا.","Type your height difference reading Δh from the manometer, in millimetres, first.");return;}
+    if(dh>90){hint.textContent=T("قراءتك أكبر من مدى تدريج المانومتر: راجع قراءة المستويين وطرحهما.","Your reading is larger than the manometer scale range: check the two level readings and their subtraction.");return;}
+    const row={liq:b.liq,h:b.depth,dh:dh,P:LAB_PRESS.manoRho*LAB_PRESS.g*dh/1000};
+    const ix=session.rows.findIndex(rw=>rw.liq===row.liq&&rw.h===row.h);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    const inp=q("#prsInDh");if(inp)inp.value="";
+    paintAll();
+    hint.textContent=T("سُجل الصف في الجدول. غيّر العمق بالمنزلق وكرر القياس.","Row recorded in the table. Change the depth with the slider and repeat the measurement.");
+  };
+  paintAll();
+}
+function paintPressData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#prsData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("السائل","Liquid")}</th><th>${T("العمق h (م)","Depth h (m)")}</th><th>${T("فرق الارتفاع Δh (مم)","Height difference Δh (mm)")}</th><th>${T("الضغط P (Pa)","Pressure P (Pa)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_PRESS.liquids[r.liq].en:LAB_PRESS.liquids[r.liq].ar}</td><td dir="ltr">${(+r.h).toFixed(2)}</td><td dir="ltr">${(+r.dh).toFixed(0)}</td><td dir="ltr">${(+r.P).toFixed(0)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <p class="small" style="margin:4px 0 0">${T("ضغط كل صف محسوب من قراءتك أنت لفرق الارتفاع: P تساوي كثافة سائل المانومتر في g في Δh.","Each row's pressure is computed from your own height difference reading: P equals the manometer liquid density times g times Δh.")}</p>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  const liqs=Object.keys(LAB_PRESS.liquids).filter(lk=>rows.some(r=>r.liq===lk));
+  if(!b.gLiq||liqs.indexOf(b.gLiq)<0){
+    let best=liqs[0],bn=0;
+    liqs.forEach(lk=>{const c=new Set(rows.filter(r=>r.liq===lk).map(r=>r.h)).size;if(c>bn){bn=c;best=lk;}});
+    b.gLiq=best;
+  }
+  html+=`<div class="lab-matrow" id="prsGLiqs">${liqs.map(lk=>`<button type="button" class="lab-chip${lk===b.gLiq?" on":""}" data-gliq="${lk}">${LANG==="en"?LAB_PRESS.liquids[lk].en:LAB_PRESS.liquids[lk].ar} (${new Set(rows.filter(r=>r.liq===lk).map(r=>r.h)).size})</button>`).join("")}</div>`;
+  const rs=rows.filter(r=>r.liq===b.gLiq);
+  const distinct=new Set(rs.map(r=>r.h)).size;
+  if(distinct<5){
+    html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(5)+" أعماق مختلفة لسائل واحد لفتح الرسم والاستخراج. سائلك المختار له الآن "+AR(distinct)+" من "+AR(5)+".","Record rows at 5 different depths for one liquid to unlock the graph and extraction. Your selected liquid currently has "+distinct+" of 5.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const fit=labFit(rs,"h","P");
+    if(!fit||!(fit.slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const slope=fit.slope,inter=fit.inter,L=LAB_PRESS.liquids[b.gLiq];
+      const rho=slope/LAB_PRESS.g,acc=L.rho;
+      const pctErr=Math.abs(rho-acc)/acc*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const W=360,H=300,ml=52,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+      let mx=0,my=0;rs.forEach(r=>{mx=Math.max(mx,r.h);my=Math.max(my,r.P);});
+      const xMax=Math.max(0.2,Math.ceil(mx*1.15*10)/10),yMax=Math.max(1000,Math.ceil(my*1.15/1000)*1000);
+      const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+      let grid="";
+      for(let i=0;i<=4;i++){
+        const xv=xMax*i/4,yv=yMax*i/4;
+        grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(2)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(0)}</text>`;
+      }
+      const pts=rs.map(r=>`<circle class="lab-pt" cx="${X(r.h).toFixed(1)}" cy="${Y(r.P).toFixed(1)}" r="4.5"/>`).join("");
+      const eq="P = "+slope.toFixed(0)+" · h "+(inter<0?"-":"+")+" "+Math.abs(inter).toFixed(0);
+      html+=`
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم الضغط مقابل العمق مع خط أفضل مطابقة","Scatter graph of pressure against depth with the best fit line")}">
+     <defs><clipPath id="prsClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#prsClip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(inter+slope*xMax).toFixed(1)}"/>
+       ${pts}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("العمق h (م)","Depth h (m)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("الضغط P (Pa)","Pressure P (Pa)")}</text>
+   </svg></div>
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(0)} Pa/m</b></div>
+     <div class="lab-xrow"><span>${T("كثافة السائل التي استخرجتها","Your extracted liquid density")}</span><b dir="ltr">${rho.toFixed(0)} kg/m³</b></div>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">ρ = slope / g, g = ${LAB_PRESS.g} m/s²</p>
+     <div class="lab-xrow"><span>${T("الكثافة المعلنة","Stated density")}</span><b dir="ltr">${acc} kg/m³</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="prsFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#prsFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const ln=LANG==="en"?L.en:L.ar;
+        const explain=T(
+          "رسمت الضغط P مقابل العمق h من قراءاتك أنت على المانومتر، فجاء ميل خط أفضل مطابقة "+slope.toFixed(0)+" Pa/م. ولأن الميل يساوي ρ في g، استخرجت كثافة "+ln+" مساوية "+rho.toFixed(0)+" كجم/م³، مقابل الكثافة المعلنة "+acc+" كجم/م³، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. المانومتر حوّل كل ضغط إلى فرق ارتفاع قرأته بعينك على تدريج الملليمتر، ودقة طرحك لمستويي الذراعين وتوزيع أعماقك على مدى واسع هما ما جعلا الميل المستخرج دقيقًا.",
+          "You plotted the pressure P against the depth h from your own manometer readings, and the slope of the best fit line came out as "+slope.toFixed(0)+" Pa/m. Because the slope equals rho times g, you extracted the density of "+ln+" as "+rho.toFixed(0)+" kg/m3, against the stated density of "+acc+" kg/m3, a percentage error of "+pctErr.toFixed(1)+"%. The manometer turned every pressure into a height difference that you read by eye on the millimetre scale, and the care of your subtraction of the two arm levels, together with spreading your depths over a wide range, is what made the extracted slope accurate.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-gliq]").forEach(x=>{x.onclick=()=>{b.gLiq=x.dataset.gliq;paintPressData(session);};});
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintPressData(session);buildPressBench(session);};});
+}
+
+/* ============================================================
+   Exp 22: FREE FALL BENCH. The drop tower runs on experiment
+   time at one quarter of real time: the ball's motion and the
+   scaled stopwatch share that same clock, so what the learner
+   sees is exactly what the watch measures. The stopwatch is
+   operated only by the learner's own taps; nothing starts or
+   stops it automatically, so reaction time is real error.
+   ============================================================ */
+function ffSceneSVG(b){
+  const GY=292,PPM=128;
+  const ballY=GY-13-(b.h-b.pos)*PPM;
+  let scale="";
+  for(let i=0;i<=40;i++){
+    const v=i*0.05,y=GY-v*PPM,len=i%10===0?14:(i%5===0?10:6);
+    scale+=`<line class="${i%10===0?"ins-tick-l":"ins-tick"}" x1="298" y1="${y.toFixed(1)}" x2="${(298+len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    if(i%10===0)scale+=`<text class="ins-num-sm" x="324" y="${(y+3).toFixed(1)}" text-anchor="middle">${v.toFixed(1)}</text>`;
+  }
+  return `<svg viewBox="0 0 360 330" role="img" aria-label="${T("برج إسقاط فيه كرة على ارتفاع يقاس بتدريج بجانب البرج","A drop tower with a ball at a height read on a scale beside the tower")}">
+   <rect class="ins-stand" x="20" y="${GY}" width="320" height="10" rx="3"/>
+   <line class="ins-post" x1="120" y1="18" x2="120" y2="${GY}"/>
+   <line class="ins-post" x1="240" y1="18" x2="240" y2="${GY}"/>
+   <rect class="ins-plate" x="104" y="10" width="152" height="10" rx="3"/>
+   <line class="ins-datum" x1="298" y1="36" x2="298" y2="${GY}" opacity=".4"/>
+   ${scale}
+   <text class="ins-num-sm" x="324" y="24" text-anchor="middle">m</text>
+   <line class="lab-setmark" x1="150" y1="${(GY-b.h*PPM).toFixed(1)}" x2="298" y2="${(GY-b.h*PPM).toFixed(1)}"/>
+   <g id="ffBall" transform="translate(180 ${ballY.toFixed(1)})"><circle class="ins-ball" r="13"/><circle cx="-5" cy="-5" r="4" fill="rgba(255,255,255,.4)"/></g>
+  </svg>`;
+}
+function buildFFBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench,TS=def.model.timeScale;
+  if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(TS);
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 10px">${T("مقياس الزمن: زمن التجربة يجري ببطء، فكل ثانية من زمن التجربة تستغرق "+AR(4)+" ثوانٍ حقيقية، وساعة الإيقاف بالأسفل تعرض زمن التجربة الذي تتحرك به الكرة نفسها.","Time scale: experiment time runs slowly, so one experiment second takes 4 real seconds, and the stopwatch below displays the experiment time in which the ball itself moves.")}</p>
+   <div class="lab-scene" id="ffScene" dir="ltr"></div>
+   <div id="ffSw" style="margin-top:8px"></div>
+   <label class="fldlbl" for="ffH">${T("ارتفاع الإسقاط h","Drop height h")}: <b id="ffHV" dir="ltr"></b></label>
+   <input type="range" id="ffH" min="0.40" max="2.00" step="0.05" value="${b.h}">
+   <button class="btn primary block" id="ffRelease" style="margin-top:6px;min-height:52px">${T("إفلات الكرة","Release the ball")}</button>
+   <p class="small" id="ffState" style="margin-top:8px"></p>
+   <button class="btn amber block" id="ffRecord" style="margin-top:6px;min-height:52px">${T("تسجيل القراءة","Record reading")}</button>
+   <p class="small lab-hint" id="ffHint"></p>
+   <div id="ffData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#ffHint");
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  if(session.sw)q("#ffSw").appendChild(session.sw.el);
+  const paintScene=()=>{
+    const sc=q("#ffScene");if(!sc)return;
+    sc.innerHTML=ffSceneSVG(b);
+    const hv=q("#ffHV");if(hv)hv.textContent=b.h.toFixed(2)+" m";
+  };
+  const paintState=()=>{
+    const st=q("#ffState"),rb=q("#ffRelease");if(!st||!rb)return;
+    if(b.falling){st.textContent=T("الكرة تهبط بزمن التجربة: أوقف ساعة الإيقاف بضغطتك لحظة ملامستها الأرض.","The ball is falling in experiment time: stop the stopwatch with your own tap at the instant it touches the ground.");rb.disabled=true;}
+    else if(b.landed){st.textContent=T("لامست الكرة الأرض: إن لم تكن أوقفت الساعة بعد فأوقفها الآن، ثم اضغط تسجيل القراءة ليقترن الارتفاع بالزمن الذي قسته.","The ball has touched the ground: if you have not stopped the watch yet, stop it now, then press Record reading to pair the height with the time you measured.");rb.disabled=false;}
+    else{st.textContent=T("الكرة جاهزة عند الارتفاع المختار: صفّر الساعة، ثم أفلت الكرة وشغّل الساعة بضغطتك في لحظة الإفلات نفسها.","The ball is ready at the chosen height: reset the watch, then release the ball and start the watch with your own tap at the very instant of release.");rb.disabled=false;}
+  };
+  const paintAll=()=>{paintScene();paintState();paintFFData(session);};
+  const hInp=q("#ffH");
+  hInp.addEventListener("input",()=>{
+    if(b.falling)return;
+    b.h=+hInp.value;b.pos=0;b.landed=false;paintScene();
+  });
+  q("#ffRelease").onclick=()=>{
+    if(b.falling)return;
+    b.pos=0;b.landed=false;b.falling=true;b.fallT0=performance.now();
+    paintScene();paintState();
+    hint.textContent=T("أُفلتت الكرة: راقب ملامستها الأرض وأوقف الساعة بضغطتك.","The ball is released: watch for it touching the ground and stop the watch with your tap.");
+  };
+  q("#ffRecord").onclick=()=>{
+    if(!session.sw)return;
+    if(b.falling){hint.textContent=T("انتظر حتى تلامس الكرة الأرض ويكتمل السقوط.","Wait until the ball touches the ground and the fall is complete.");return;}
+    if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا، ثم سجّل القراءة.","Stop the stopwatch first, then record the reading.");return;}
+    const t=session.sw.value();
+    if(!(t>0.05)){hint.textContent=T("لا توجد قراءة زمن بعد: أفلت الكرة ووقّت سقوطها بساعة الإيقاف أولًا.","No time measured yet: release the ball and time its fall with the stopwatch first.");return;}
+    const tr=Math.round(t*100)/100;
+    const row={h:b.h,t:tr,t2:Math.round(tr*tr*1000)/1000};
+    const ix=session.rows.findIndex(rw=>rw.h===row.h);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    session.sw.reset();
+    b.pos=0;b.landed=false;
+    paintAll();
+    hint.textContent=T("سُجلت القراءة في الجدول. غيّر الارتفاع وكرر القياس.","Reading recorded in the table. Change the height and measure again.");
+  };
+  paintAll();
+  /* One animation loop on the app-wide window.__raf slot: it
+     advances the ball on experiment time (real elapsed times
+     the stated scale) and keeps the stopwatch display fresh. */
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench"){session._ffLoop=false;return;}
+    if(session.sw)session.sw.update();
+    if(b.falling){
+      const tExp=(performance.now()-b.fallT0)*TS/1000;
+      b.pos=Math.min(b.h,0.5*9.81*tExp*tExp);
+      if(b.pos>=b.h){b.falling=false;b.landed=true;paintState();}
+      const sc=q("#ffScene");
+      if(sc){
+        const ball=sc.querySelector("#ffBall");
+        if(ball)ball.setAttribute("transform","translate(180 "+(292-13-(b.h-b.pos)*128).toFixed(1)+")");
+        else sc.innerHTML=ffSceneSVG(b);
+      }
+    }
+    window.__raf=requestAnimationFrame(loop);
+  };
+  if(!session._ffLoop){session._ffLoop=true;window.__raf=requestAnimationFrame(loop);}
+}
+function paintFFData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#ffData");if(!wrap)return;
+  const rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("الارتفاع h (م)","Height h (m)")}</th><th>${T("الزمن t (ث)","Time t (s)")}</th><th>${T("مربع الزمن t² (ث²)","Time squared t² (s²)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.h).toFixed(2)}</td><td dir="ltr">${(+r.t).toFixed(2)}</td><td dir="ltr">${(+r.t2).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  const distinct=new Set(rows.map(r=>r.h)).size;
+  if(distinct<5){
+    html+=`<p class="small" style="margin:0">${T("سجّل قراءات عند "+AR(5)+" ارتفاعات مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(5)+".","Record readings at at least 5 different heights to unlock the graph and extraction. You currently have "+distinct+" of 5.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const fit=labFit(rows,"t2","h");
+    if(!fit||!(fit.slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const slope=fit.slope,inter=fit.inter;
+      const gVal=2*slope,acc=9.81;
+      const pctErr=Math.abs(gVal-acc)/acc*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+      let mx=0,my=0;rows.forEach(r=>{mx=Math.max(mx,r.t2);my=Math.max(my,r.h);});
+      const xMax=Math.max(0.2,Math.ceil(mx*1.15*10)/10),yMax=Math.max(0.5,Math.ceil(my*1.15*10)/10);
+      const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+      let grid="";
+      for(let i=0;i<=4;i++){
+        const xv=xMax*i/4,yv=yMax*i/4;
+        grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(2)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(1)}</text>`;
+      }
+      const pts=rows.map(r=>`<circle class="lab-pt" cx="${X(r.t2).toFixed(1)}" cy="${Y(r.h).toFixed(1)}" r="4.5"/>`).join("");
+      const eq="h = "+slope.toFixed(3)+" · t² "+(inter<0?"-":"+")+" "+Math.abs(inter).toFixed(3);
+      html+=`
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم الارتفاع مقابل مربع الزمن مع خط أفضل مطابقة","Scatter graph of height against time squared with the best fit line")}">
+     <defs><clipPath id="ffClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#ffClip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(inter+slope*xMax).toFixed(1)}"/>
+       ${pts}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("مربع الزمن t² (ث²)","Time squared t² (s²)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("الارتفاع h (م)","Height h (m)")}</text>
+   </svg></div>
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(3)} m/s²</b></div>
+     <div class="lab-xrow"><span>${T("عجلة الجاذبية g التي استخرجتها","Your extracted gravitational acceleration g")}</span><b dir="ltr">${gVal.toFixed(2)} m/s²</b></div>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">g = 2 × slope</p>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc.toFixed(2)} m/s²</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="ffFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#ffFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "رسمت الارتفاع h مقابل مربع الزمن t² من أزمنة قستها أنت بساعة الإيقاف وبضغطاتك على زمن تجربة بطيء معلن، فجاء ميل خط أفضل مطابقة "+slope.toFixed(3)+" م/ث². ولأن الميل يساوي نصف g، استخرجت عجلة الجاذبية مساوية "+gVal.toFixed(2)+" م/ث²، مقابل القيمة المقبولة "+acc.toFixed(2)+" م/ث²، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. مصدر الخطأ الأكبر هنا هو زمن رد فعلك عند الإفلات وعند الملامسة، وبطء زمن التجربة هو ما جعل هذا الخطأ صغيرًا بما يكفي لقياس صادق.",
+          "You plotted the height h against the square of the time, t squared, from times you measured yourself with the stopwatch and your own taps on a stated slow experiment time, and the slope of the best fit line came out as "+slope.toFixed(3)+" m/s2. Because the slope equals one half of g, you extracted the gravitational acceleration as "+gVal.toFixed(2)+" m/s2, against the accepted value of "+acc.toFixed(2)+" m/s2, a percentage error of "+pctErr.toFixed(1)+"%. The largest error source here is your reaction time at the release and at the landing, and the slowness of experiment time is what kept that error small enough for an honest measurement.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFFData(session);};});
+}
+
+/* ============================================================
+   Exp 23: FRICTION BENCH. One pull runs a fixed script on the
+   force meter: the pointer climbs while the block stays still,
+   peaks at the true static force at the instant of slipping,
+   holds briefly, then settles at the true kinetic force while
+   the block slides. Both true forces sit at 0.1 N granularity,
+   so a careful watch of the meter recovers them exactly. The
+   learner types the peak and the steady value from memory
+   after the pull, together with their balance reading of the
+   total mass; the row's N comes from their own mass reading.
+   ============================================================ */
+function fricSceneSVG(b){
+  let surfFill,tex="";
+  if(b.surf==="wood"){
+    surfFill=`<rect x="20" y="132" width="320" height="18" style="fill:var(--amber);opacity:.40"/>`;
+    for(let x=36;x<330;x+=36)tex+=`<line x1="${x}" y1="134" x2="${x+14}" y2="148" stroke="var(--muted)" stroke-width="1" opacity=".5"/>`;
+  }else if(b.surf==="glass"){
+    surfFill=`<rect x="20" y="132" width="320" height="18" style="fill:var(--blue);opacity:.18"/>`;
+    tex=`<line x1="30" y1="138" x2="330" y2="138" stroke="var(--surface)" stroke-width="2" opacity=".7"/>`;
+  }else{
+    surfFill=`<rect x="20" y="132" width="320" height="18" style="fill:var(--muted);opacity:.5"/>`;
+    for(let x=28;x<336;x+=12)tex+=`<line x1="${x}" y1="150" x2="${x+6}" y2="140" stroke="var(--ink)" stroke-width="1.4" opacity=".55"/>`;
+  }
+  return `<svg viewBox="0 0 360 176" role="img" aria-label="${T("قالب على سطح يُسحب بحبل إلى مقياس قوة","A block on a surface, pulled by a cord toward a force meter")}">
+   ${surfFill}
+   ${tex}
+   <rect class="ins-stand" x="20" y="150" width="320" height="8" rx="3"/>
+   <g id="fricBlock">
+     <rect class="ins-obj" x="52" y="96" width="66" height="36" rx="3"/>
+     ${b.added>0?`<rect class="ins-metal" x="66" y="82" width="38" height="14" rx="2"/>`:""}
+   </g>
+   <line id="fricCord" x1="118" y1="110" x2="330" y2="110" stroke="var(--ink)" stroke-width="2"/>
+   <rect class="ins-metal" x="330" y="100" width="14" height="20" rx="3"/>
+   <text class="ins-num-sm" x="180" y="170" text-anchor="middle">${LANG==="en"?LAB_FRIC.surfaces[b.surf].en:LAB_FRIC.surfaces[b.surf].ar}</text>
+  </svg>`;
+}
+function buildFricBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 6px">${T("سطح التجربة:","Experiment surface:")}</p>
+   <div class="lab-matrow" id="fricSurfs"></div>
+   <p class="small" style="margin:0 0 6px">${T("الكتلة المضافة على القالب:","Added mass on the block:")}</p>
+   <div class="lab-matrow" id="fricAdded"></div>
+   <p class="small" style="margin:0 0 10px">${T("عجلة الجاذبية المعلنة ","Stated gravitational acceleration ")}<b dir="ltr">g = ${LAB_FRIC.g} m/s²</b>${T(" · قوة التماس العمودية N تساوي الكتلة الكلية في g."," · the normal force N equals the total mass times g.")}</p>
+   <div class="lab-duo">
+     <div id="fricBal"></div>
+     <div>
+       <p class="small" id="fricState" style="margin-top:2px"></p>
+       <button class="btn primary block" id="fricPull" style="min-height:52px">${T("الشد بالمقياس","Pull with the meter")}</button>
+     </div>
+   </div>
+   <div class="lab-scene" id="fricScene" dir="ltr" style="margin-top:10px"></div>
+   <div class="lab-scene" id="fricMeter" dir="ltr" style="margin-top:10px"></div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="fricInM">${T("قراءة الميزان: الكتلة الكلية m","Balance reading: total mass m")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="fricInM" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">g</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="fricInFs">${T("قمة المقياس عند الانزلاق: قوة الاحتكاك الساكن","Meter peak at slipping: static friction force")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="fricInFs" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">N</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="fricInFk">${T("قيمة المقياس المستقرة أثناء الانزلاق: قوة الاحتكاك الحركي","Steady meter value while sliding: kinetic friction force")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="fricInFk" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">N</span></div></div>
+   </div>
+   <button class="btn amber block" id="fricRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="fricHint"></p>
+   <div id="fricData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#fricHint");
+  const totalMassG=()=>b.baseMass+b.added;
+  const clearInputs=()=>{["#fricInM","#fricInFs","#fricInFk"].forEach(s=>{const el=q(s);if(el)el.value="";});};
+  const paintChips=()=>{
+    const w=q("#fricSurfs");if(!w)return;
+    w.innerHTML=Object.keys(LAB_FRIC.surfaces).map(k=>`<button type="button" class="lab-chip${k===b.surf?" on":""}" data-surf="${k}">${LANG==="en"?LAB_FRIC.surfaces[k].en:LAB_FRIC.surfaces[k].ar}</button>`).join("");
+    w.querySelectorAll("button[data-surf]").forEach(x=>{x.onclick=()=>{if(b.pulling)return;b.surf=x.dataset.surf;b.F=0;b.slide=0;b.done=false;paintAll();};});
+    const a=q("#fricAdded");if(!a)return;
+    a.innerHTML=LAB_FRIC.added.map(v=>`<button type="button" class="lab-chip${v===b.added?" on":""}${session.rows.some(r=>r.surf===b.surf&&r.added===v)?" done":""}" data-add="${v}">${v} g</button>`).join("");
+    a.querySelectorAll("button[data-add]").forEach(x=>{x.onclick=()=>{if(b.pulling)return;b.added=+x.dataset.add;b.F=0;b.slide=0;b.done=false;paintAll();};});
+  };
+  const paintScene=()=>{
+    const bal=q("#fricBal"),sc=q("#fricScene"),mt=q("#fricMeter");if(!bal||!sc||!mt)return;
+    bal.innerHTML=LAB_INSTRUMENTS.balance(totalMassG());
+    sc.innerHTML=fricSceneSVG(b);
+    mt.innerHTML=LAB_INSTRUMENTS.forceMeter(b.F);
+  };
+  const paintState=()=>{
+    const st=q("#fricState"),pb=q("#fricPull");if(!st||!pb)return;
+    if(b.pulling){st.textContent=T("الشد جارٍ: راقب مؤشر المقياس، القمة عند لحظة الانزلاق والقيمة المستقرة أثناء الانزلاق.","The pull is running: watch the meter pointer, the peak at the instant of slipping and the steady value while sliding.");pb.disabled=true;}
+    else if(b.done){st.textContent=T("انتهى الشد: اكتب القمة والقيمة المستقرة اللتين رأيتهما وقراءة الميزان، ثم سجل الصف، أو اسحب من جديد إن فاتتك القمة.","The pull has ended: type the peak and the steady value you saw and the balance reading, then record the row, or pull again if you missed the peak.");pb.disabled=false;}
+    else{st.textContent=T("اقرأ الكتلة الكلية على الميزان، ثم اضغط زر الشد وراقب مؤشر مقياس القوة طوال الشد.","Read the total mass on the balance, then press the Pull button and watch the force meter pointer throughout the pull.");pb.disabled=false;}
+  };
+  const paintAll=()=>{paintChips();paintScene();paintState();paintFricData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#fricPull").onclick=()=>{
+    if(b.pulling)return;
+    b.pulling=true;b.done=false;b.slide=0;b.F=0;b.pullT0=performance.now();
+    paintState();
+    hint.textContent=T("الشد بدأ: عينك على مؤشر المقياس حتى نهاية الشد.","The pull has started: keep your eye on the meter pointer until the pull ends.");
+  };
+  q("#fricRecord").onclick=()=>{
+    if(b.pulling){hint.textContent=T("انتظر حتى ينتهي الشد ويستقر القالب.","Wait until the pull ends and the block settles.");return;}
+    const mG=parseReading(q("#fricInM").value),fs=parseReading(q("#fricInFs").value),fk=parseReading(q("#fricInFk").value);
+    if(isNaN(mG)||!(mG>0)){hint.textContent=T("اكتب قراءة الكتلة الكلية من الميزان بالجرام أولًا.","Type the total mass reading from the balance, in grams, first.");return;}
+    if(isNaN(fs)||!(fs>0)){hint.textContent=T("اكتب قمة قوة المقياس عند لحظة الانزلاق بالنيوتن.","Type the peak force at the instant of slipping, in newtons.");return;}
+    if(isNaN(fk)||!(fk>0)){hint.textContent=T("اكتب قيمة المقياس المستقرة أثناء الانزلاق بالنيوتن.","Type the steady meter value while sliding, in newtons.");return;}
+    if(fk>fs){hint.textContent=T("القوة الحركية لا تتجاوز القمة الساكنة: راجع قراءتيك، فالقمة هي الأكبر دائمًا.","The kinetic force cannot exceed the static peak: check your two readings, the peak is always the larger one.");return;}
+    const mKg=mG/1000;
+    const row={surf:b.surf,added:b.added,m:mKg,N:mKg*LAB_FRIC.g,Fs:fs,Fk:fk};
+    const ix=session.rows.findIndex(rw=>rw.surf===row.surf&&rw.added===row.added);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    clearInputs();
+    b.F=0;b.slide=0;b.done=false;
+    paintAll();
+    hint.textContent=T("سُجل الصف في الجدول. غيّر الكتلة المضافة وكرر القياس.","Row recorded in the table. Change the added mass and repeat the measurement.");
+  };
+  paintAll();
+  /* One animation loop on the app-wide window.__raf slot: while a
+     pull runs it drives the meter pointer and the block through
+     the pull script, rise, peak hold, drop to the kinetic value,
+     and a steady slide. */
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench"){session._fricLoop=false;return;}
+    if(b.pulling){
+      const tf=fricTrueForces(b.coeff[b.surf],totalMassG()/1000);
+      const t=(performance.now()-b.pullT0)/1000;
+      if(t<1.8){b.F=tf.Fs*t/1.8;b.slide=0;}
+      else if(t<2.4){b.F=tf.Fs;b.slide=0;}
+      else if(t<2.75){b.F=tf.Fs+(tf.Fk-tf.Fs)*(t-2.4)/0.35;b.slide=110*(t-2.4)/2.9;}
+      else if(t<5.3){b.F=tf.Fk;b.slide=110*(t-2.4)/2.9;}
+      else{b.pulling=false;b.done=true;b.F=0;b.slide=110;paintState();}
+      const mt=q("#fricMeter");
+      if(mt)mt.innerHTML=LAB_INSTRUMENTS.forceMeter(b.F);
+      const sc=q("#fricScene");
+      if(sc){
+        const blk=sc.querySelector("#fricBlock"),cord=sc.querySelector("#fricCord");
+        if(blk)blk.setAttribute("transform","translate("+b.slide.toFixed(1)+" 0)");
+        if(cord)cord.setAttribute("x1",(118+b.slide).toFixed(1));
+        if(!blk)sc.innerHTML=fricSceneSVG(b);
+      }
+    }
+    window.__raf=requestAnimationFrame(loop);
+  };
+  if(!session._fricLoop){session._fricLoop=true;window.__raf=requestAnimationFrame(loop);}
+}
+function paintFricData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#fricData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("السطح","Surface")}</th><th>${T("الكتلة m (كجم)","Mass m (kg)")}</th><th>${T("قوة التماس N (N)","Normal force N (N)")}</th><th>${T("الساكنة (N)","Static (N)")}</th><th>${T("الحركية (N)","Kinetic (N)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_FRIC.surfaces[r.surf].en:LAB_FRIC.surfaces[r.surf].ar}</td><td dir="ltr">${(+r.m).toFixed(3)}</td><td dir="ltr">${(+r.N).toFixed(2)}</td><td dir="ltr">${(+r.Fs).toFixed(1)}</td><td dir="ltr">${(+r.Fk).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  const surfs=Object.keys(LAB_FRIC.surfaces).filter(sk=>rows.some(r=>r.surf===sk));
+  if(!b.gSurf||surfs.indexOf(b.gSurf)<0){
+    let best=surfs[0],bn=0;
+    surfs.forEach(sk=>{const c=new Set(rows.filter(r=>r.surf===sk).map(r=>r.added)).size;if(c>bn){bn=c;best=sk;}});
+    b.gSurf=best;
+  }
+  html+=`<div class="lab-matrow" id="fricGSurfs">${surfs.map(sk=>`<button type="button" class="lab-chip${sk===b.gSurf?" on":""}" data-gsurf="${sk}">${LANG==="en"?LAB_FRIC.surfaces[sk].en:LAB_FRIC.surfaces[sk].ar} (${new Set(rows.filter(r=>r.surf===sk).map(r=>r.added)).size})</button>`).join("")}</div>`;
+  const rs=rows.filter(r=>r.surf===b.gSurf);
+  const distinct=new Set(rs.map(r=>r.added)).size;
+  if(distinct<4){
+    html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(4)+" كتل مختلفة لسطح واحد لفتح الرسم والاستخراج. سطحك المختار له الآن "+AR(distinct)+" من "+AR(4)+".","Record rows at 4 different masses for one surface to unlock the graph and extraction. Your selected surface currently has "+distinct+" of 4.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const fitS=labFit(rs,"N","Fs"),fitK=labFit(rs,"N","Fk");
+    if(!fitS||!fitK||!(fitS.slope>0)||!(fitK.slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطوطًا صالحة للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give usable fit lines. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const mus=fitS.slope,muk=fitK.slope,coeff=b.coeff[b.gSurf];
+      const errS=Math.abs(mus-coeff.mus)/coeff.mus*100,errK=Math.abs(muk-coeff.muk)/coeff.muk*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-(errS+errK)/2)));
+      const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+      let mx=0,my=0;rs.forEach(r=>{mx=Math.max(mx,r.N);my=Math.max(my,r.Fs);});
+      const xMax=Math.max(2,Math.ceil(mx*1.15)),yMax=Math.max(1,Math.ceil(my*1.15));
+      const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+      let grid="";
+      for(let i=0;i<=4;i++){
+        const xv=xMax*i/4,yv=yMax*i/4;
+        grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(0)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(1)}</text>`;
+      }
+      const ptsS=rs.map(r=>`<circle class="lab-pt" style="fill:var(--teal)" cx="${X(r.N).toFixed(1)}" cy="${Y(r.Fs).toFixed(1)}" r="4.5"/>`).join("");
+      const ptsK=rs.map(r=>`<circle class="lab-pt" cx="${X(r.N).toFixed(1)}" cy="${Y(r.Fk).toFixed(1)}" r="4.5"/>`).join("");
+      const sn=LANG==="en"?LAB_FRIC.surfaces[b.gSurf].en:LAB_FRIC.surfaces[b.gSurf].ar;
+      html+=`
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم قوتي الاحتكاك الساكن والحركي مقابل قوة التماس العمودية مع خطي أفضل مطابقة","Scatter graph of the static and kinetic friction forces against the normal force with two best fit lines")}">
+     <defs><clipPath id="fricClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#fricClip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(fitS.inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(fitS.inter+fitS.slope*xMax).toFixed(1)}"/>
+       <line style="stroke:var(--amber);stroke-width:2.5" x1="${X(0)}" y1="${Y(fitK.inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(fitK.inter+fitK.slope*xMax).toFixed(1)}"/>
+       ${ptsS}
+       ${ptsK}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("قوة التماس العمودية N (N)","Normal force N (N)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("قوة الاحتكاك f (N)","Friction force f (N)")}</text>
+   </svg></div>
+   <p class="small" style="text-align:center;margin:8px 0 0"><span style="color:var(--teal)">●</span> ${T("الاحتكاك الساكن","Static friction")} &nbsp; <span style="color:var(--amber)">●</span> ${T("الاحتكاك الحركي","Kinetic friction")}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("معامل الاحتكاك الساكن μs الذي استخرجته","Your extracted μs")}</span><b dir="ltr">${mus.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة μs لسطح ","Accepted μs for the ")}${sn}</span><b dir="ltr">${coeff.mus.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ μs","Percentage error of μs")}</span><b dir="ltr">${errS.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("معامل الاحتكاك الحركي μk الذي استخرجته","Your extracted μk")}</span><b dir="ltr">${muk.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة μk لسطح ","Accepted μk for the ")}${sn}</span><b dir="ltr">${coeff.muk.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ μk","Percentage error of μk")}</span><b dir="ltr">${errK.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="fricFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#fricFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "رسمت قوتي الاحتكاك مقابل قوة التماس العمودية N من قراءاتك أنت على الميزان ومقياس القوة لسطح "+sn+"، فجاء ميل خط الاحتكاك الساكن "+mus.toFixed(3)+" وميل خط الاحتكاك الحركي "+muk.toFixed(3)+". ولأن الميل هو معامل الاحتكاك نفسه، استخرجت μs مساويًا "+mus.toFixed(3)+" مقابل المقبول "+coeff.mus.toFixed(2)+" بنسبة خطأ "+errS.toFixed(1)+"٪، وμk مساويًا "+muk.toFixed(3)+" مقابل المقبول "+coeff.muk.toFixed(2)+" بنسبة خطأ "+errK.toFixed(1)+"٪. قراءة قمة المؤشر في لحظة الانزلاق هي قلب هذه التجربة، فهي اللحظة الوحيدة التي يبلغ فيها الاحتكاك الساكن حده الأقصى.",
+          "You plotted both friction forces against the normal force N from your own balance and force meter readings for the "+sn+" surface, and the slope of the static line came out as "+mus.toFixed(3)+" and the slope of the kinetic line as "+muk.toFixed(3)+". Because the slope is the friction coefficient itself, you extracted mus as "+mus.toFixed(3)+" against the accepted "+coeff.mus.toFixed(2)+", a percentage error of "+errS.toFixed(1)+"%, and muk as "+muk.toFixed(3)+" against the accepted "+coeff.muk.toFixed(2)+", a percentage error of "+errK.toFixed(1)+"%. Reading the pointer peak at the instant of slipping is the heart of this experiment, because that is the only instant at which static friction reaches its maximum.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-gsurf]").forEach(x=>{x.onclick=()=>{b.gSurf=x.dataset.gsurf;paintFricData(session);};});
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFricData(session);buildFricBench(session);};});
+}
+
+/* Register the batch 5 builders with the existing bench engine. */
+LAB_BENCH_BUILDERS[9]=buildPressBench;
+LAB_BENCH_BUILDERS[22]=buildFFBench;
+LAB_BENCH_BUILDERS[23]=buildFricBench;
 </script>
 </body>
 </html>
