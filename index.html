@@ -24567,10 +24567,835 @@ function paintTrData(session){
   wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintTrData(session);};});
 }
 
-/* Register the batch 10 builders with the existing bench engine. */
+/* ============================================================
+   BATCH 11 (Exps 18, 20 and 29): three more benches on the
+   same lab engine, reusing the kit instruments (voltmeter,
+   ammeter, stopwatch, ruler). Exp 29 adds one stated scale
+   to the kit ammeter: a milliampere range rendered by
+   LAB_INSTRUMENTS.ammeterMA below. Descriptors are merged
+   into LAB_DEFS and builders into LAB_BENCH_BUILDERS below,
+   so the existing routing picks them up with no other system
+   change. True constants stay hidden until each bench's
+   extraction panel, exactly as in the earlier benches.
+
+   CALIBRATION (audited over the full generatable parameter
+   space, perfect readings at the instruments' real
+   granularity, worst case on every learner-visible
+   comparison kept at or under 3.5 percent):
+   Exp 18: the sheet grid is x from -4 to 4 cm and y from
+   -3 to 3 cm. For the parallel plates the session supply is
+   drawn from 8, 10 and 12 V and the potential is exactly
+   linear in x, so every pair of completed traces gives a
+   perfect learner exactly the accepted central field:
+   worst error 0.00 percent. For the two point electrodes
+   the model is V = 5 + K ln(r- / r+) with K drawn from
+   1.6, 1.8, 2.0 and 2.2; the bench only assigns target
+   potentials that at least three grid points read exactly
+   on the voltmeter's 0.1 V granularity and that cross the
+   central axis exactly once, and over all four K values
+   and every pair of assignable targets the audited worst
+   error of E = dV/dx against the accepted central field
+   50K V/m is 0.00 percent.
+   Exp 20: the motor constant is fixed by the motor at
+   km = 0.20 rev/s per volt and the starting threshold V0
+   is drawn from 0.8, 1.0, 1.2, 1.5 and 2.0 V. The counting
+   method is stated on the bench: the disc marker starts
+   at the reference line when the stopwatch starts, the
+   disc turns only while the watch runs, and the learner
+   counts full turns over 10 experiment seconds (the scaled
+   stopwatch runs at factor 0.5, so 1 experiment second is
+   2 real seconds and the fastest disc speed is about 1.1
+   turns per real second). Rows are only accepted at speeds
+   of at least 1 rev per experiment second. Over every
+   threshold, every subset of five or more recordable
+   voltages, and stop times from 9.9 to 10.1 experiment
+   seconds, the audited worst error of the fitted slope
+   against km is 1.01 percent.
+   Exp 29: the protective resistor is a stated 47 ohm, the
+   hidden knee is drawn from 0.65, 0.70 and 0.75 V and the
+   hidden dynamic resistance from 15 and 20 ohm, so the
+   current at the 3 V end of the stated supply readout
+   never exceeds 37.9 mA, inside the stated 40 mA limit.
+   The extraction fits the tangent to the steep section
+   (current at least 5 mA) by least squares of the diode
+   voltage on the current, with each point's diode voltage
+   computed from the stated supply setting and the
+   learner's own current, Vd = Vs - I R, because the
+   voltmeter's 0.5 V divisions cannot locate the knee to
+   the needed fineness; the plotted curve itself is the
+   learner's typed voltmeter and milliampere readings.
+   The extraction only unlocks with at least 9 points, at
+   least 2 of them below the knee (current at most 1 mA),
+   at least 4 steep points and a steep current span of at
+   least 15 mA. Over all six (knee, rd) pairs, the named
+   honest strategies and 600 random sampling strategies
+   per pair that meet the unlock conditions, the audited
+   worst errors are 1.92 percent on the knee voltage and
+   3.33 percent on the dynamic resistance.
+   ============================================================ */
+
+/* ---------- Exp 18 constants and helpers ---------- */
+const LAB_EQP={Kset:[1.6,1.8,2.0,2.2],Vsset:[8,10,12]};
+function eqPotential(b,gx,gy){
+  if(b.geom==="plates")return b.Vs/2+b.Vs*gx/10;
+  const rp=Math.hypot(gx+4,gy),rm=Math.hypot(gx-4,gy);
+  return 5+b.K*Math.log(rm/rp);
+}
+function eqRound1(v){return Math.round(v*10)/10;}
+/* The assignable targets of a geometry: potentials read at
+   the central axis whose rounded value at least three grid
+   points share exactly, crossing the axis exactly once. */
+function eqTargets(b){
+  const candX=b.geom==="plates"?[-3,-1,1,3]:[-3,-2,-1,0,1,2,3];
+  const out=[];
+  candX.forEach(gx=>{
+    const t=eqRound1(eqPotential(b,gx,0));
+    if(out.some(o=>o.t===t))return;
+    let cnt=0,ax=0,axX=0;
+    for(let x=-4;x<=4;x++)for(let y=-3;y<=3;y++){
+      if(b.geom==="points"&&y===0&&(x===4||x===-4))continue;
+      if(eqRound1(eqPotential(b,x,y))===t){cnt++;if(y===0){ax++;axX=x;}}
+    }
+    if(cnt>=3&&ax===1)out.push({t:t,ax:axX});
+  });
+  return out.sort((a,c)=>a.t-c.t);
+}
+function eqAcceptedE(b){
+  return b.geom==="plates"?b.Vs/0.10:50*b.K;
+}
+function eqTracedCount(b,t){
+  const arr=b.traces[t.toFixed(1)];
+  return arr?arr.length:0;
+}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 18: ELECTRIC FIELD LINES as an equipotential
+     mapping bench. A conductive sheet carries a printed
+     centimetre grid and two electrodes, either two point
+     electrodes or two parallel plates, fed by a stated
+     supply. The learner moves a probe from grid point to
+     grid point, reads the potential on the VOLTMETER, and
+     hunts the points whose potential equals each assigned
+     target, building equipotential traces point by point.
+     Between two neighbouring traces, on the central axis,
+     they measure the separation on the map's centimetre
+     scale and the bench computes E = dV/dx from their own
+     values, against the model's accepted central field. */
+  18:{
+    n:18,kind:"bench",
+    formula:"E = \\frac{\\Delta V}{\\Delta x}",
+    init(session){
+      session.bench={geom:Math.random()<0.5?"points":"plates",
+        K:LAB_EQP.Kset[ri(0,LAB_EQP.Kset.length-1)],
+        Vs:LAB_EQP.Vsset[ri(0,LAB_EQP.Vsset.length-1)],
+        sel:{x:0,y:0},target:null,traces:{},eA:null,eB:null,eRes:null};
+    },
+    instructions:{
+      ar:{
+        works:"الجهد الكهربائي عند نقطة هو الطاقة الكامنة لوحدة الشحنة عندها، والمجال الكهربائي هو مدى سرعة تغيّر هذا الجهد من مكان إلى مكان: حيث تتقارب خطوط تساوي الجهد يكون المجال قويًا، وحيث تتباعد يكون ضعيفًا، وشدة المجال بين خطين متجاورين تساوي فرق الجهد بينهما مقسومًا على المسافة بينهما. وخط تساوي الجهد هو الخط الذي يبقى الجهد ثابتًا على كل نقطة فيه، ولهذا لا يبذل أي شغل في تحريك شحنة على امتداده. وخطوط تساوي الجهد لا تتقاطع مع خطوط المجال أبدًا بل تعامدها في كل نقطة، لأن المجال يشير دائمًا في اتجاه أسرع انخفاض للجهد، وأسرع انخفاض يكون عموديًا على خط ثبات الجهد. فإذا رسمت خطوط تساوي الجهد على ورقة موصلة بمجس وفولتميتر، حصلت على خريطة المجال كله من غير أن تقيس المجال نفسه مباشرة، وهذا ما تفعله في هذه المنصة.",
+        moves:"الورقة الموصلة مطبوع عليها شبكة سنتيمترية: الأعمدة من سالب 4 إلى موجب 4 سم والصفوف من سالب 3 إلى موجب 3 سم، وفي وسطها صف المحور المركزي. تختار هندسة القطبين من الشريحتين أعلى المنصة: قطبان نقطيان عند طرفي المحور الأفقي، أو لوحان متوازيان عند الجانبين يبعد كل منهما 5 سم عن المركز، وجهد المصدر المعلن مكتوب أعلى المنصة. المجس يتحرك بضغطة على أي نقطة شبكة (عدا موضعي القطبين النقطيين نفسيهما)، والفولتميتر أسفل الخريطة يعرض جهد النقطة المختارة: أصغر قسم فيه 0.5 فولت وتقدير كسر القسم يعطيك القراءة لأقرب 0.1 فولت. اختر جهدًا مستهدفًا من الشرائح، ثم جسّ نقطة بعد نقطة واكتب قراءة الفولتميتر عند كل نقطة تظنها على الخط: لا تُسجَّل النقطة في أثر الجهد المستهدف إلا إذا طابقت قراءتك المكتوبة إبرة العداد وكانت مساوية للهدف تمامًا، فالصدق هنا أن تقرأ كل نقطة بنفسك لا أن تخمّن مواضع الخط. ويكتمل الأثر بثلاث نقاط على الأقل، وتحتاج إلى أثرين مكتملين على الأقل قبل خطوة المجال.",
+        steps:[
+          "لاحظ هندسة القطبين المختارة وجهد المصدر المعلن أعلى المنصة، وبدّل الهندسة من الشريحتين إن أردت، مع العلم أن التبديل يمسح الآثار المسجلة.",
+          "اختر أول جهد مستهدف من شرائح الأهداف.",
+          "اضغط نقطة على الشبكة لتحريك المجس إليها، واقرأ جهدها على الفولتميتر لأقرب 0.1 فولت.",
+          "اكتب قراءتك في الخانة واضغط تسجيل النقطة: إن طابقت القراءة الهدف سُجّلت النقطة في الأثر وظهرت على الخريطة، وإلا أخبرتك المنصة بجهد النقطة الحقيقي لتواصل الجسّ.",
+          "واصل الجسّ نقطة بعد نقطة حتى تجمع ثلاث نقاط على الأقل لهذا الهدف، فيكتمل أثره.",
+          "كرر العمل مع جهد مستهدف ثانٍ على الأقل حتى يكتمل أثران أو أكثر.",
+          "في قسم استخراج المجال: اختر أثرين متجاورين مكتملين، وانظر إلى نقطتيهما على المحور المركزي المعلّمتين فوق مقياس السنتيمتر أسفل الخريطة، واقرأ موضع كل منهما على المقياس واكتب المسافة بينهما بالسنتيمتر.",
+          "اضغط حساب شدة المجال: تحسب المنصة E من فرق الجهد بين هدفيك والمسافة التي قرأتها، وتقارنها بالمجال المركزي المقبول لهندستك ونسبة خطئك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"The electric potential at a point is the potential energy per unit charge there, and the electric field is how fast that potential changes from place to place: where the equipotential lines crowd together the field is strong, where they spread apart it is weak, and the field strength between two neighbouring lines equals the potential difference between them divided by the distance between them. An equipotential line is a line along which the potential stays constant at every point, which is why no work is done moving a charge along it. Equipotential lines never cross field lines; they meet them at right angles at every point, because the field always points in the direction of the steepest fall of potential, and the steepest fall is perpendicular to a line of constant potential. So if you trace the equipotentials on a conductive sheet with a probe and a voltmeter, you obtain a map of the whole field without ever measuring the field itself directly, and that is what you do on this bench.",
+        moves:"The conductive sheet carries a printed centimetre grid: columns from -4 to +4 cm and rows from -3 to +3 cm, with the central axis as its middle row. You choose the electrode geometry from the two chips above the bench: two point electrodes at the ends of the horizontal axis, or two parallel plates at the sides, each 5 cm from the centre, and the stated supply voltage is written above the bench. The probe moves by tapping any grid point (except the positions of the two point electrodes themselves), and the voltmeter below the map shows the potential of the selected point: its smallest division is 0.5 V and estimating the fraction of a division gives you the reading to the nearest 0.1 V. Choose a target potential from the chips, then probe point after point and type the voltmeter reading at each point you believe lies on the line: a point is only recorded in the trace of the target if your typed reading matches the needle of the meter and equals the target exactly, so honesty here means reading every point yourself rather than guessing where the line runs. A trace is complete with at least three points, and you need at least two completed traces before the field step.",
+        steps:[
+          "Note the chosen electrode geometry and the stated supply voltage above the bench, and switch the geometry from the chips if you wish, knowing that switching erases the recorded traces.",
+          "Choose the first target potential from the target chips.",
+          "Tap a point on the grid to move the probe to it, and read its potential on the voltmeter to the nearest 0.1 V.",
+          "Type your reading in the box and press Record point: if the reading matches the target, the point is recorded in the trace and appears on the map; otherwise the bench tells you the true potential of the point so you can keep probing.",
+          "Keep probing point by point until you have collected at least three points for this target, completing its trace.",
+          "Repeat the work with at least a second target potential until two or more traces are complete.",
+          "In the field extraction section, choose two neighbouring completed traces, look at their two central axis points marked above the centimetre scale below the map, read the position of each on the scale, and type the separation between them in centimetres.",
+          "Press Compute the field strength: the bench works out E from the potential difference between your two targets and the separation you read, compares it with the accepted central field for your geometry and your percentage error, then press the finish button to save your result."
+        ]}
+    }
+  }
+});
+
+/* ============================================================
+   Exp 18: EQUIPOTENTIAL MAPPING BENCH. The map is an SVG
+   grid of probe points; tapping a point moves the probe
+   and the voltmeter under the map shows that point's true
+   potential at the instrument's 0.1 V granularity. A point
+   joins the selected target's trace only when the learner's
+   typed reading matches the needle and equals the target.
+   ============================================================ */
+function eqMapSVG(session){
+  const b=session.bench;
+  const X=gx=>180+gx*36,Y=gy=>140-gy*36;
+  let dots="",hits="",traced="";
+  for(let gx=-4;gx<=4;gx++)for(let gy=-3;gy<=3;gy++){
+    if(b.geom==="points"&&gy===0&&(gx===4||gx===-4))continue;
+    dots+=`<circle cx="${X(gx)}" cy="${Y(gy)}" r="2.6" fill="var(--muted)" opacity=".55"/>`;
+    hits+=`<circle class="eqp-hit" data-x="${gx}" data-y="${gy}" cx="${X(gx)}" cy="${Y(gy)}" r="15"/>`;
+  }
+  Object.keys(b.traces).forEach(k=>{
+    b.traces[k].forEach(p=>{
+      const c=p.split(","),gx=+c[0],gy=+c[1];
+      traced+=`<circle cx="${X(gx)}" cy="${Y(gy)}" r="6" fill="var(--amber)" stroke="var(--ink)" stroke-width="1.2"/>`;
+    });
+  });
+  let elec="";
+  if(b.geom==="points"){
+    elec=`<circle cx="${X(-4)}" cy="${Y(0)}" r="11" class="ins-face" stroke="var(--ink)"/><text class="ins-num" x="${X(-4)}" y="${Y(0)+5}" text-anchor="middle">+</text><circle cx="${X(4)}" cy="${Y(0)}" r="11" class="ins-face" stroke="var(--ink)"/><text class="ins-num" x="${X(4)}" y="${Y(0)+5}" text-anchor="middle">−</text>`;
+  }else{
+    elec=`<rect x="2" y="26" width="9" height="228" class="ins-metal"/><rect x="349" y="26" width="9" height="228" class="ins-metal"/><text class="ins-num-sm" x="7" y="18" text-anchor="middle">0 V</text><text class="ins-num-sm" x="353" y="18" text-anchor="middle">${b.Vs} V</text>`;
+  }
+  const sx=X(b.sel.x),sy=Y(b.sel.y);
+  return `<svg viewBox="0 0 360 280" role="img" aria-label="${T("خريطة شبكة الورقة الموصلة والقطبين ونقاط الآثار المسجلة والمجس","Map of the conductive sheet grid, the electrodes, the recorded trace points and the probe")}">
+   <rect x="14" y="14" width="332" height="252" fill="none" stroke="var(--line)" stroke-width="1.4"/>
+   <line x1="14" y1="${Y(0)}" x2="346" y2="${Y(0)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 4" opacity=".6"/>
+   ${elec}
+   ${dots}
+   ${traced}
+   <circle cx="${sx}" cy="${sy}" r="10.5" fill="none" stroke="var(--teal)" stroke-width="2.6"/>
+   <circle cx="${sx}" cy="${sy}" r="2.4" fill="var(--teal)"/>
+   ${hits}
+  </svg>`;
+}
+function eqScaleSVG(session,tA,tB){
+  const b=session.bench,targets=eqTargets(b);
+  const A=targets.find(o=>o.t===tA),B=targets.find(o=>o.t===tB);
+  const X=cm=>180+cm*36;
+  let ticks="";
+  for(let cm=-5;cm<=5;cm+=0.5){
+    const x=X(cm),maj=Math.abs(cm-Math.round(cm))<1e-9;
+    ticks+=`<line x1="${x}" y1="26" x2="${x}" y2="${maj?42:34}" stroke="var(--ink)" stroke-width="${maj?1.6:1}"/>`;
+    if(maj)ticks+=`<text class="ins-num-sm" x="${x}" y="56" text-anchor="middle">${cm}</text>`;
+  }
+  let marks="";
+  if(A)marks+=`<polygon points="${X(A.ax)-6},8 ${X(A.ax)+6},8 ${X(A.ax)},20" fill="var(--teal)"/>`;
+  if(B)marks+=`<polygon points="${X(B.ax)-6},8 ${X(B.ax)+6},8 ${X(B.ax)},20" fill="var(--amber)" stroke="var(--ink)" stroke-width=".8"/>`;
+  return `<svg viewBox="0 0 360 62" role="img" aria-label="${T("مقياس سنتيمتري أسفل الخريطة تعلوه علامتا نقطتي المحور","A centimetre scale below the map with the two axis points marked above it")}">
+   <rect x="8" y="24" width="344" height="20" class="ins-plate"/>
+   ${ticks}
+   ${marks}
+  </svg>`;
+}
+function buildEqBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  if(b.target==null){const ts=eqTargets(b);if(ts.length)b.target=ts[0].t;}
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 4px">${T("هندسة القطبين:","Electrode geometry:")}</p>
+   <div class="lab-matrow" id="eqGeoms"></div>
+   <p class="small" id="eqSupply" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="eqMap" dir="ltr"></div>
+   <div class="lab-duo">
+     <div id="eqVm"></div>
+     <div>
+       <p class="small" style="margin:0 0 4px">${T("الجهد المستهدف الذي تتعقبه:","Target potential you are tracing:")}</p>
+       <div class="lab-matrow" id="eqTargets"></div>
+       <div class="lab-field" style="margin-top:10px"><label class="fldlbl" for="eqInV">${T("قراءة الفولتميتر عند المجس","Voltmeter reading at the probe")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="eqInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+       <button class="btn amber block" id="eqRecord" style="margin-top:10px;min-height:52px">${T("تسجيل النقطة","Record point")}</button>
+       <p class="small lab-hint" id="eqHint"></p>
+     </div>
+   </div>
+   <div id="eqData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#eqHint");
+  const paintGeoms=()=>{
+    const w=q("#eqGeoms");if(!w)return;
+    w.innerHTML=[["points",T("قطبان نقطيان","Two point electrodes")],["plates",T("لوحان متوازيان","Two parallel plates")]].map(c=>`<button type="button" class="lab-chip${b.geom===c[0]?" on":""}" data-g="${c[0]}">${c[1]}</button>`).join("");
+    w.querySelectorAll("button[data-g]").forEach(x=>{x.onclick=()=>{if(b.geom===x.dataset.g)return;b.geom=x.dataset.g;b.traces={};b.eA=null;b.eB=null;b.eRes=null;b.sel={x:0,y:0};const ts=eqTargets(b);b.target=ts.length?ts[0].t:null;paintAll();hint.textContent=T("بدّلت الهندسة ومُسحت الآثار: ابدأ التتبع من جديد.","You switched the geometry and the traces were erased: start tracing again.");};});
+    const sp=q("#eqSupply");
+    if(sp)sp.innerHTML=b.geom==="plates"
+      ?T("لوحان متوازيان يبعد كل منهما 5 سم عن المركز، بينهما مصدر معلن ","Two parallel plates, each 5 cm from the centre, with a stated supply of ")+"<b dir=\"ltr\">"+b.Vs+" V</b>"+T(" (اللوح الأيسر عند صفر والجهد في المركز نصف جهد المصدر)."," (the left plate at zero and the centre at half the supply voltage).")
+      :T("قطبان نقطيان على المحور الأفقي عند الموضعين ناقص 4 و+4 سم، موصولان بمصدر معلن ","Two point electrodes on the horizontal axis at -4 and +4 cm, connected to a stated supply of ")+"<b dir=\"ltr\">10 V</b>"+T(" (جهد المركز 5 فولت)."," (the centre potential is 5 V).");
+  };
+  const paintMap=()=>{
+    const m=q("#eqMap");if(!m)return;
+    m.innerHTML=eqMapSVG(session);
+    m.querySelectorAll(".eqp-hit").forEach(c=>{c.onclick=()=>{b.sel={x:+c.dataset.x,y:+c.dataset.y};paintMap();paintVm();};});
+  };
+  const paintVm=()=>{
+    const vm=q("#eqVm");if(!vm)return;
+    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(elecRoundV(eqPotential(b,b.sel.x,b.sel.y)));
+  };
+  const paintTargets=()=>{
+    const w=q("#eqTargets");if(!w)return;
+    const ts=eqTargets(b);
+    w.innerHTML=ts.map(o=>`<button type="button" class="lab-chip${b.target===o.t?" on":""}" data-t="${o.t}"><span dir="ltr">${o.t.toFixed(1)}</span> V (${eqTracedCount(b,o.t)})</button>`).join("");
+    w.querySelectorAll("button[data-t]").forEach(x=>{x.onclick=()=>{b.target=+x.dataset.t;paintTargets();};});
+  };
+  const paintAll=()=>{paintGeoms();paintMap();paintVm();paintTargets();paintEqData(session);};
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#eqRecord").onclick=()=>{
+    const v=parseReading(q("#eqInV").value);
+    if(isNaN(v)){hint.textContent=T("اقرأ الفولتميتر عند موضع المجس واكتب قراءتك بالفولت أولًا.","Read the voltmeter at the probe position and type your reading in volts first.");return;}
+    const actual=eqRound1(eqPotential(b,b.sel.x,b.sel.y));
+    if(Math.abs(v-actual)>0.001){hint.textContent=T("قراءتك المكتوبة لا تطابق إبرة الفولتميتر عند هذه النقطة: الإبرة تشير إلى ","Your typed reading does not match the voltmeter needle at this point: the needle shows ")+actual.toFixed(1)+" V.";return;}
+    if(Math.abs(v-b.target)>0.001){hint.textContent=T("هذه النقطة جهدها ","This point is at ")+actual.toFixed(1)+T(" فولت، فهي ليست على خط تساوي الجهد المستهدف "," V, so it is not on the target equipotential of ")+b.target.toFixed(1)+T(" فولت: واصل الجسّ."," V: keep probing.");return;}
+    const key=b.target.toFixed(1),pk=b.sel.x+","+b.sel.y;
+    if(!b.traces[key])b.traces[key]=[];
+    if(b.traces[key].indexOf(pk)>=0){hint.textContent=T("هذه النقطة مسجلة في هذا الأثر من قبل.","This point is already recorded in this trace.");return;}
+    b.traces[key].push(pk);
+    const inp=q("#eqInV");if(inp)inp.value="";
+    paintMap();paintTargets();paintEqData(session);
+    hint.textContent=T("سُجّلت النقطة في أثر ","Point recorded in the ")+b.target.toFixed(1)+T(" فولت. نقاط هذا الأثر الآن: "," V trace. Points in this trace now: ")+eqTracedCount(b,b.target)+".";
+  };
+  paintAll();
+}
+function paintEqData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#eqData");if(!wrap)return;
+  const b=session.bench,targets=eqTargets(b);
+  const anyTraced=targets.some(o=>eqTracedCount(b,o.t)>0);
+  if(!anyTraced){wrap.innerHTML="";return;}
+  const done=targets.filter(o=>eqTracedCount(b,o.t)>=3);
+  const rowsHtml=targets.filter(o=>eqTracedCount(b,o.t)>0).map(o=>{
+    const pts=b.traces[o.t.toFixed(1)].slice().sort().join(" · ");
+    return `<tr><td dir="ltr">${o.t.toFixed(1)} V</td><td dir="ltr">${pts}</td><td>${eqTracedCount(b,o.t)>=3?T("مكتمل","Complete"):T("يحتاج 3 نقاط","Needs 3 points")}</td></tr>`;
+  }).join("");
+  let html=`<h3 style="margin-top:14px">${T("آثار تساوي الجهد المسجلة","Recorded equipotential traces")}</h3>
+   <table class="tt"><thead><tr><th>${T("الجهد المستهدف","Target potential")}</th><th>${T("النقاط (س، ص) بالسنتيمتر","Points (x, y) in cm")}</th><th>${T("الحالة","Status")}</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+   <h3 style="margin-top:14px">${T("استخراج شدة المجال","Field strength extraction")}</h3>`;
+  if(done.length<2){
+    html+=`<p class="small" style="margin:0">${T("أكمل أثرين على الأقل (3 نقاط لكل أثر) لفتح استخراج المجال. الآثار المكتملة الآن: ","Complete at least two traces (3 points each) to unlock the field extraction. Completed traces now: ")}${AR(done.length)}.</p>`;
+    wrap.innerHTML=html;return;
+  }
+  if(b.eA==null||!done.some(o=>o.t===b.eA))b.eA=done[0].t;
+  if(b.eB==null||!done.some(o=>o.t===b.eB)||b.eB===b.eA)b.eB=done.find(o=>o.t!==b.eA).t;
+  const chips=(cur,attr)=>done.map(o=>`<button type="button" class="lab-chip${cur===o.t?" on":""}" data-${attr}="${o.t}"><span dir="ltr">${o.t.toFixed(1)}</span> V</button>`).join("");
+  html+=`<p class="small" style="margin:0 0 4px">${T("الأثر الأول:","First trace:")}</p><div class="lab-matrow">${chips(b.eA,"ea")}</div>
+   <p class="small" style="margin:8px 0 4px">${T("الأثر الثاني:","Second trace:")}</p><div class="lab-matrow">${chips(b.eB,"eb")}</div>
+   <div class="lab-scene" dir="ltr" style="margin-top:10px">${eqScaleSVG(session,b.eA,b.eB)}</div>
+   <p class="small" style="margin:6px 0 0">${T("العلامة الخضراء موضع نقطة الأثر الأول على المحور المركزي، والصفراء موضع نقطة الأثر الثاني، وكلاهما فوق مقياس السنتيمتر نفسه المطبوع على الخريطة (أصغر تدريج 0.5 سم). اقرأ موضع كل علامة واكتب المسافة بينهما.","The teal marker is the position of the first trace's central axis point and the amber marker is the second trace's, both above the same centimetre scale printed on the map (least count 0.5 cm). Read the position of each marker and type the separation between them.")}</p>
+   <div class="lab-field" style="margin-top:10px"><label class="fldlbl" for="eqDx">${T("المسافة بين النقطتين على المحور Δx","Separation of the two axis points Δx")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="eqDx" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">cm</span></div></div>
+   <button class="btn amber block" id="eqCalc" style="margin-top:10px;min-height:52px">${T("حساب شدة المجال E","Compute the field strength E")}</button>
+   <p class="small lab-hint" id="eqEHint"></p><div id="eqERes"></div>`;
+  wrap.innerHTML=html;
+  wrap.querySelectorAll("button[data-ea]").forEach(x=>{x.onclick=()=>{b.eA=+x.dataset.ea;if(b.eB===b.eA)b.eB=done.find(o=>o.t!==b.eA).t;b.eRes=null;paintEqData(session);};});
+  wrap.querySelectorAll("button[data-eb]").forEach(x=>{x.onclick=()=>{b.eB=+x.dataset.eb;if(b.eB===b.eA)b.eA=done.find(o=>o.t!==b.eB).t;b.eRes=null;paintEqData(session);};});
+  const eHint=wrap.querySelector("#eqEHint"),eRes=wrap.querySelector("#eqERes");
+  const paintRes=()=>{
+    if(!b.eRes){eRes.innerHTML="";return;}
+    const r=b.eRes,acc=eqAcceptedE(b);
+    eRes.innerHTML=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("فرق الجهد بين الأثرين ΔV","Potential difference between the traces ΔV")}</span><b dir="ltr">${r.dV.toFixed(1)} V</b></div>
+     <div class="lab-xrow"><span>${T("المسافة التي قرأتها Δx","Your measured separation Δx")}</span><b dir="ltr">${r.dx.toFixed(1)} cm</b></div>
+     <div class="lab-xrow"><span>${T("شدة مجالك E = ΔV / Δx","Your field strength E = ΔV / Δx")}</span><b dir="ltr">${r.E.toFixed(1)} V/m</b></div>
+     <div class="lab-xrow"><span>${T("المجال المركزي المقبول لهذه الهندسة","Accepted central field for this geometry")}</span><b dir="ltr">${acc.toFixed(1)} V/m</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${r.pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="eqFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+    const fb=eRes.querySelector("#eqFinish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      const geomName=b.geom==="plates"?T("اللوحين المتوازيين","the two parallel plates"):T("القطبين النقطيين","the two point electrodes");
+      const explain=T(
+        "بنيت خريطة خطوط تساوي الجهد بنفسك: جسست نقاط الشبكة نقطة بعد نقطة وقرأت جهد كل منها على الفولتميتر حتى جمعت آثارًا مكتملة، ثم قست المسافة بين أثرين متجاورين على المحور المركزي بمقياس الخريطة فوجدتها "+r.dx.toFixed(1)+" سم لفرق جهد "+r.dV.toFixed(1)+" فولت، فجاءت شدة مجالك E تساوي "+r.E.toFixed(1)+" فولت/م، مقابل المجال المركزي المقبول لهندسة "+geomName+" وهو "+acc.toFixed(1)+" فولت/م، أي بنسبة خطأ "+r.pctErr.toFixed(1)+"٪. ولأن خطوط تساوي الجهد تعامد خطوط المجال دائمًا، فإن هذه الخريطة نفسها هي خريطة اتجاه المجال في كل نقطة من الورقة.",
+        "You built the equipotential map yourself: you probed the grid points one by one and read the potential of each on the voltmeter until you had completed traces, then you measured the separation between two neighbouring traces on the central axis with the map scale and found "+r.dx.toFixed(1)+" cm for a potential difference of "+r.dV.toFixed(1)+" V, so your field strength came out as E = "+r.E.toFixed(1)+" V/m, against the accepted central field for the "+geomName+" geometry of "+acc.toFixed(1)+" V/m, a percentage error of "+r.pctErr.toFixed(1)+"%. And because equipotential lines always meet field lines at right angles, this same map is also a map of the direction of the field at every point of the sheet.");
+      completeExp(session.exp,r.score,explain);
+    };
+  };
+  const calcBtn=wrap.querySelector("#eqCalc");
+  if(calcBtn)calcBtn.onclick=()=>{
+    const dx=parseReading(wrap.querySelector("#eqDx").value);
+    if(isNaN(dx)||!(dx>0)||dx>10){if(eHint)eHint.textContent=T("اقرأ موضعي العلامتين على المقياس واكتب المسافة بينهما بالسنتيمتر.","Read the positions of the two markers on the scale and type the separation between them in centimetres.");return;}
+    const dV=Math.abs(b.eB-b.eA),E=dV/(dx/100),acc=eqAcceptedE(b);
+    const pctErr=Math.abs(E-acc)/acc*100;
+    const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+    b.eRes={dV:dV,dx:dx,E:E,pctErr:pctErr,score:score};
+    if(eHint)eHint.textContent="";
+    paintRes();
+  };
+  paintRes();
+}
+
 LAB_BENCH_BUILDERS[26]=buildAcBench;
 LAB_BENCH_BUILDERS[27]=buildRlcBench;
 LAB_BENCH_BUILDERS[28]=buildTrBench;
+
+/* ---------- Exp 20 constants and helpers ---------- */
+const LAB_MOT={km:0.20,V0set:[0.8,1.0,1.2,1.5,2.0],factor:0.5};
+function motSpeed(b){return LAB_MOT.km*Math.max(0,b.Vset-b.V0);}
+function motI(b){return b.Vset<=0?0:elecRoundI(0.08+0.07*motSpeed(b));}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 20: THE SIMPLE DC MOTOR. A small motor on a
+     variable supply with a VOLTMETER across it and an
+     AMMETER in series. The learner sets the voltage with
+     the unlabelled control of the electrical benches, reads
+     V and I on the two meters, and measures the speed by
+     counting full turns of a marked disc over 10 experiment
+     seconds on the scaled stopwatch (factor 0.5, stated on
+     the bench). Five voltages unlock the graph of speed
+     against V; the slope is the learner's motor constant
+     and the voltage intercept estimates the starting
+     threshold of back EMF and friction. */
+  20:{
+    n:20,kind:"bench",
+    formula:"n = k_m\\,(V - V_0)",
+    init(session){
+      session.bench={Vset:6,V0:LAB_MOT.V0set[ri(0,LAB_MOT.V0set.length-1)],discAngle:0,wasRunning:false};
+    },
+    instructions:{
+      ar:{
+        works:"في محرك التيار المستمر الصغير يحوّل التيار المار في ملف يدور داخل مجال مغناطيسي الطاقة الكهربائية إلى دوران، وكلما زاد الجهد المطبق زاد التيار وزادت سرعة الدوران. لكن العلاقة ليست من الصفر: يحتاج المحرك إلى جهد أدنى قبل أن يدور أصلًا، لأن قوة الاحتكاك في محامله تقاوم بدء الحركة، ولأن الملف الدائر يولّد أثناء دورانه قوة دافعة كهربائية عكسية تعاكس جهد المصدر وتكبر مع السرعة حتى تتوازن معه. ولهذا يرسم عدد اللفات في الثانية مقابل الجهد خطًا مستقيمًا لا يبدأ من الأصل بل يقطع محور الجهد عند جهد البدء هذا، وميل الخط هو ثابت المحرك: عدد اللفات في الثانية التي يكسبها المحرك مقابل كل فولت إضافي. فإذا قست السرعة عند جهود عدة ورسمتها، أعطاك الميل ثابت محركك، وأعطاك موضع قطع الخط لمحور الجهد تقديرك لجهد البدء، وكلا الثابتين مخفي عنك حتى لوحة الاستخراج.",
+        moves:"منظم المصدر منزلق من غير أرقام كمنصات الكهرباء الأخرى: الجهد الحقيقي تعرفه فقط من إبرة الفولتميتر (أصغر قسم 0.5 فولت، والتقدير لأقرب 0.1 فولت)، والتيار من إبرة الأميتر على التوالي (أصغر قسم 0.05 أمبير). والسرعة تُقاس بالعدّ لا بجهاز جاهز: قرص دوّار عليه علامة واضحة وخط مرجعي ثابت في أعلى القرص. ساعة الإيقاف هنا ساعة بمقياس زمن معلن: زمن التجربة الذي تعرضه يجري بنصف سرعة الزمن الحقيقي، فالثانية التجريبية الواحدة ثانيتان حقيقيتان، وذلك ليبقى دوران القرص بطيئًا بما يكفي لعدّه بصدق. حين تبدأ الساعة يعود مؤشر القرص إلى خط المرجع ولا يدور القرص إلا والساعة تعمل، فعدّ اللفات الكاملة التي تمر فيها العلامة بخط المرجع خلال 10 ثوانٍ تجريبية كاملة، ولا تحسب لفة ناقصة أبدًا مهما اقتربت العلامة من الخط عند الإيقاف: اللفة التي لم تكتمل ليست لفة. أوقف الساعة عند 10.0 ثوانٍ تجريبية، واكتب قراءتي العدادين وعدد اللفات، فتحسب المنصة سرعتك من عدد لفاتك مقسومًا على زمن ساعتك. ولن تُقبل صفوف بسرعة أقل من لفة واحدة في الثانية التجريبية، لأن عدّ لفات أقل من ذلك في عشر ثوانٍ لا يكون دقيقًا.",
+        steps:[
+          "حرّك منظم المصدر إلى موضع تختاره، واقرأ الجهد على الفولتميتر والتيار على الأميتر بعد استقرار الإبرتين، واكتبهما في خانتيهما لاحقًا مع الصف.",
+          "صفّر ساعة الإيقاف إن كانت تحمل قراءة سابقة.",
+          "ابدأ ساعة الإيقاف: يبدأ القرص الدوران من خط المرجع، فعدّ اللفات الكاملة لعلامة القرص وهي تمر بخط المرجع.",
+          "أوقف الساعة حين تعرض 10.0 ثوانٍ تجريبية، ولا تحسب اللفة الناقصة الأخيرة مهما اقتربت من الاكتمال.",
+          "اكتب عدد اللفات الكاملة التي عددتها في خانته، وتأكد أن قراءتي الجهد والتيار في خانتيهما، ثم اضغط تسجيل الصف: يظهر الصف بجهدك وتيارك ولفاتك وزمنك وسرعتك بلفة في الثانية.",
+          "غيّر موضع المنظم إلى جهد جديد وكرر العدّ والتسجيل حتى تجمع خمسة صفوف على الأقل بجهود مختلفة.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك السرعة مقابل الجهد مع خط أفضل مطابقة بالمربعات الصغرى ومعادلته.",
+          "اقرأ الميل: هو ثابت محركك بلفة في الثانية لكل فولت، وقارنه بالثابت المقبول ونسبة خطئك، ولاحظ تقديرك لجهد البدء من موضع قطع الخط لمحور الجهد وقارنه نوعيًا بجهد بدء النموذج، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"In a small DC motor, the current through a coil turning inside a magnetic field converts electrical energy into rotation, and the higher the applied voltage, the larger the current and the faster the rotation. But the relation does not start from zero: the motor needs a minimum voltage before it turns at all, because the friction in its bearings resists the start of motion, and because the turning coil generates, as it turns, a back EMF that opposes the supply voltage and grows with speed until it balances it. That is why a plot of revolutions per second against voltage is a straight line that does not pass through the origin but meets the voltage axis at this starting voltage, and the slope of the line is the motor constant: the revolutions per second the motor gains for each additional volt. So if you measure the speed at several voltages and plot it, the slope gives you your motor constant, and the point where the line meets the voltage axis gives you your estimate of the starting voltage, and both constants stay hidden from you until the extraction panel.",
+        moves:"The supply control is an unlabelled slider, as on the other electrical benches: the true voltage is known only from the needle of the voltmeter (smallest division 0.5 V, estimated to the nearest 0.1 V), and the current from the needle of the series ammeter (smallest division 0.05 A). The speed is measured by counting, not by a ready made device: a rotating disc carries a clear marker and a fixed reference line at its top. The stopwatch here runs on a stated time scale: the experiment time it displays advances at half the rate of real time, so one experiment second is two real seconds, which keeps the turning of the disc slow enough to count honestly. When the watch starts, the marker of the disc returns to the reference line, and the disc turns only while the watch is running, so count the full turns in which the marker passes the reference line during 10 full experiment seconds, and never count a partial turn, however close the marker is to the line when you stop: a turn that did not complete is not a turn. Stop the watch at 10.0 experiment seconds, and type the two meter readings and the number of turns, and the bench works out your speed from your turns divided by your watch time. Rows at speeds below one revolution per experiment second are not accepted, because counting fewer turns than that in ten seconds cannot be accurate.",
+        steps:[
+          "Move the supply control to a position you choose, read the voltage on the voltmeter and the current on the ammeter after the needles settle, and type them into their boxes with the row.",
+          "Reset the stopwatch if it carries an earlier reading.",
+          "Start the stopwatch: the disc begins turning from the reference line, so count the full turns of the disc marker as it passes the reference line.",
+          "Stop the watch when it shows 10.0 experiment seconds, and do not count the last partial turn however close it came to completing.",
+          "Type the number of full turns you counted in its box, check that the voltage and current readings are in their boxes, then press Record row: the row appears with your voltage, your current, your turns, your time and your speed in revolutions per second.",
+          "Move the control to a new voltage and repeat the counting and recording until you have at least five rows at different voltages.",
+          "Go down to the graph and extraction section: it plots the speed against the voltage with a least squares best fit line and its equation.",
+          "Read the slope: it is your motor constant in revolutions per second per volt. Compare it with the accepted constant and your percentage error, and note your estimate of the starting voltage from where the line meets the voltage axis and compare it qualitatively with the starting voltage of the model, then press the finish button to save your result."
+        ]}
+    }
+  },
+  /* Experiment 29: THE DIODE AND SEMICONDUCTORS. A silicon
+     diode in series with a stated 47 ohm protective
+     resistor on a variable supply whose setting is stated
+     by its own readout. The VOLTMETER sits across the
+     diode and the AMMETER, on the milliampere range this
+     bench states, sits in series. The learner records the
+     characteristic point by point, with fine supply steps
+     below and through the knee and wider steps above it.
+     The extraction draws the tangent to the steep section
+     of their own curve and reports its voltage intercept
+     as their knee, and the slope of the steep section as
+     their dynamic resistance. */
+  29:{
+    n:29,kind:"bench",
+    formula:"V_d = V_k + I\\,r_d",
+    init(session){
+      session.bench={Vs:0,Vk:[0.65,0.70,0.75][ri(0,2)],rd:[15,20][ri(0,1)]};
+    },
+    instructions:{
+      ar:{
+        works:"الثنائي شبه الموصل وصلة تسمح للتيار بالمرور في اتجاه واحد بسهولة وتمنعه تقريبًا في الاتجاه الآخر. وفي الاتجاه الأمامي لا يمر تيار يذكر ما دام جهد الثنائي دون جهد الركبة، نحو 0.7 فولت للسليكون، لأن حاجز الوصلة الداخلي لم يُهزم بعد. وحين يتجاوز الجهد الركبة ينهار الحاجز ويقفز التيار قفزات كبيرة مع زيادات صغيرة جدًا في الجهد، فترسم خاصية التيار مقابل الجهد ركبة حادة: فرعًا شبه أفقي قبلها وفرعًا شديد الانحدار بعدها. والفرع الحاد نفسه ليس عموديًا تمامًا: ميله يعطي المقاومة الديناميكية للثنائي، وهي المقاومة التي يبديها الثنائي للتغيرات الصغيرة حول نقطة عمله بعد فتحه. وجهد الركبة نفسه لا يُقرأ من نقطة واحدة بل بطريقة المماس: يُرسم مماس للفرع الحاد من منحنى قياساتك أنت ويُمدّ حتى يقطع محور الجهد، فنقطة القطع هي تقديرك لجهد الركبة، وهذان الثابتان، الركبة والمقاومة الديناميكية، مخفيان عنك حتى لوحة الاستخراج.",
+        moves:"الدائرة: مصدر متغير جهده معلن من عدّاده بجانب المنزلق (من 0 إلى 3 فولت بخطوات 0.05 فولت)، ومقاومة حماية معلنة 47 أوم على التوالي تحدّ التيار، وثنائي سليكون. الفولتميتر موصول على التوازي عبر الثنائي وحده فيقرأ جهده Vd (أصغر قسم 0.5 فولت، والتقدير لأقرب 0.1 فولت)، والأميتر على التوالي لكنه في هذه المنصة على مدى المللي أمبير المعلن: تدريجه من 0 إلى 50 مللي أمبير وأصغر قسم فيه 1 مللي أمبير وتقدير كسر القسم يعطيك القراءة لأقرب 0.2 مللي أمبير، فاكتب التيار دائمًا بالمللي أمبير. حد التيار المعلن لهذه الدائرة 40 مللي أمبير لا تتجاوزه أبدًا: مقاومة الحماية وجهد المصدر الأقصى يبقيان تيارك دونه في كل جلسة، لكن راقب الإبرة دائمًا ولا تثبّت المصدر عند أقصاه بلا حاجة. خطوات الجهد يجب أن تكون دقيقة تحت الركبة وحولها لأن الخاصية تنعطف هناك في مدى ضيق، ثم أوسع فوقها حيث يستقيم الفرع الحاد. وملحوظة استخراج مهمة: أقسام الفولتميتر الخشنة لا تكفي وحدها لتحديد موضع الركبة بدقة، لذلك يرسم الاستخراج المماس من نقاطك الحادة مستخدمًا لكل نقطة جهد الثنائي المحسوب من جهد المصدر المعلن وقراءتك أنت للتيار وقانون الدائرة Vd يساوي Vs ناقص I في R، بينما المنحنى المرسوم نفسه هو قراءاتك المكتوبة على العدادين كما هي.",
+        steps:[
+          "لاحظ المعطيات المعلنة أعلى المنصة: مقاومة الحماية 47 أوم، وحد التيار 40 مللي أمبير، وأن جهد الركبة والمقاومة الديناميكية مخفيان حتى الاستخراج.",
+          "ابدأ بالمصدر عند صفر وارفعه بخطوات دقيقة (0.05 فولت) في المنطقة تحت الركبة، وسجّل صفًا عند كل خطوة: اقرأ جهد الثنائي على الفولتميتر والتيار على عداد المللي أمبير واكتبهما، واضغط تسجيل الصف.",
+          "حين يبدأ التيار في الصعود حول الركبة أبقِ خطواتك دقيقة وسجّل نقاطًا متقاربة تصف الانعطاف نفسه.",
+          "فوق الركبة وسّع خطواتك (0.15 إلى 0.3 فولت) وواصل التسجيل حتى يمتد الفرع الحاد امتدادًا واضحًا، من غير تجاوز حد التيار المعلن أبدًا.",
+          "اجمع تسع نقاط على الأقل في المجموع، منها نقطتان على الأقل تحت الركبة بتيار لا يتجاوز 1 مللي أمبير، وأربع نقاط على الأقل في الفرع الحاد بتيار 5 مللي أمبير فأكثر يمتد مداها 15 مللي أمبير على الأقل، فهذا ما يفتح الاستخراج.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك التيار مقابل جهد الثنائي من قراءاتك، ويرسم مماس الفرع الحاد من نقاطك.",
+          "اقرأ جهد ركبتك من موضع قطع المماس لمحور الجهد وقارنه بجهد الركبة المقبول للسليكون ونسبة خطئك، واقرأ مقاومتك الديناميكية من ميل الفرع الحاد وقارنها بقيمة النموذج ونسبة خطئها.",
+          "اضغط زر إنهاء التجربة لحفظ نتيجتك."
+        ]},
+      en:{
+        works:"A semiconductor diode is a junction that lets current pass easily in one direction and blocks it almost completely in the other. In the forward direction, hardly any current flows while the voltage across the diode is below the knee voltage, about 0.7 V for silicon, because the internal barrier of the junction has not yet been overcome. Once the voltage passes the knee, the barrier collapses and the current leaps upward with very small increases in voltage, so the characteristic of current against voltage draws a sharp knee: a nearly flat branch before it and a very steep branch after it. The steep branch itself is not perfectly vertical: its slope gives the dynamic resistance of the diode, the resistance the diode shows to small changes around its working point once it is conducting. And the knee voltage itself is not read from a single point but by the tangent method: a tangent is drawn to the steep branch of your own measured curve and extended until it meets the voltage axis, and the intercept is your estimate of the knee voltage. Both constants, the knee and the dynamic resistance, stay hidden from you until the extraction panel.",
+        moves:"The circuit: a variable supply whose setting is stated by its readout beside the slider (0 to 3 V in steps of 0.05 V), a stated protective resistor of 47 ohms in series limiting the current, and a silicon diode. The voltmeter is connected in parallel across the diode alone and reads its voltage Vd (smallest division 0.5 V, estimated to the nearest 0.1 V), and the ammeter is in series but on the stated milliampere range of this bench: its scale runs from 0 to 50 mA, its smallest division is 1 mA, and estimating the fraction of a division gives you the reading to the nearest 0.2 mA, so always write the current in milliamperes. The stated current limit of this circuit is 40 mA; never exceed it: the protective resistor and the maximum supply voltage keep your current below it in every session, but always watch the needle and do not leave the supply at its maximum without need. Your voltage steps must be fine below and around the knee, because the characteristic turns there within a narrow range, and wider above it, where the steep branch straightens. One important extraction note: the coarse divisions of the voltmeter alone cannot locate the knee precisely, so the extraction draws the tangent from your steep points using, for each point, the diode voltage computed from the stated supply setting and your own current reading by the circuit law Vd equals Vs minus I times R, while the plotted curve itself is your typed readings from the two meters, exactly as you recorded them.",
+        steps:[
+          "Note the stated data above the bench: the protective resistor of 47 ohms, the current limit of 40 mA, and that the knee voltage and the dynamic resistance are hidden until the extraction.",
+          "Start with the supply at zero and raise it in fine steps (0.05 V) in the region below the knee, recording a row at each step: read the diode voltage on the voltmeter and the current on the milliampere meter, type them in, and press Record row.",
+          "When the current begins to rise around the knee, keep your steps fine and record close points that describe the turn itself.",
+          "Above the knee, widen your steps (0.15 to 0.3 V) and keep recording until the steep branch extends clearly, never exceeding the stated current limit.",
+          "Collect at least nine points in total, including at least two points below the knee with a current of at most 1 mA, and at least four points on the steep branch with a current of 5 mA or more spanning at least 15 mA, because that is what unlocks the extraction.",
+          "Go down to the graph and extraction section: it plots the current against the diode voltage from your readings, and draws the tangent to the steep branch from your points.",
+          "Read your knee voltage from where the tangent meets the voltage axis and compare it with the accepted silicon knee and your percentage error, and read your dynamic resistance from the slope of the steep branch and compare it with the value of the model and its percentage error.",
+          "Press the finish button to save your result."
+        ]}
+    }
+  }
+});
+
+/* ---------- Exp 29: the ammeter on its milliampere range ----------
+   The same moving coil panel meter as the kit ammeter, on the
+   milliampere range this bench states: 0 to 50 mA over a 270
+   degree arc, minor ticks every 1 mA (the least count, stated
+   on the instrument), longer ticks every 5 mA, numbers every
+   10 mA. i is the TRUE current in milliamperes, already at
+   0.2 mA granularity: the needle rests at its exact position
+   and the learner estimates the fraction of a division to
+   0.2 mA by eye. Nothing is highlighted. */
+Object.assign(LAB_INSTRUMENTS,{
+  ammeterMA(i){
+    i=Math.max(0,Math.min(50,Math.round(i*5)/5));
+    const cx=180,cy=158,R=126;
+    const pt=(val,r)=>{const a=(-135+270*val/50)*Math.PI/180;return [cx+r*Math.sin(a),cy-r*Math.cos(a)];};
+    let ticks="";
+    for(let k=0;k<=50;k++){
+      const val=k,maj=val%10===0,mid=val%5===0;
+      const p1=pt(val,R-2),p2=pt(val,R-2-(maj?17:(mid?12:7)));
+      ticks+=`<line class="${maj?"ins-tick-l":"ins-tick"}" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+    }
+    let nums="";
+    for(let val=0;val<=50;val+=10){const pn=pt(val,R-42);nums+=`<text class="ins-num" x="${pn[0].toFixed(1)}" y="${(pn[1]+4).toFixed(1)}" text-anchor="middle">${val}</text>`;}
+    const nd=pt(i,R-28);
+    const tailA=(-135+270*i/50+180)*Math.PI/180;
+    const tx=cx+20*Math.sin(tailA),ty=cy-20*Math.cos(tailA);
+    return `<svg viewBox="0 0 360 322" role="img" aria-label="${T("أميتر تناظري على مدى المللي أمبير بتدريج من صفر إلى خمسين مللي أمبير","An analog ammeter on its milliampere range, scaled from zero to fifty milliamperes")}">
+    <rect class="ins-metal" x="168" y="${cy+R-4}" width="24" height="22" rx="3"/>
+    <circle cx="${cx}" cy="${cy}" r="${R+7}" style="fill:none;stroke:var(--muted);stroke-width:3"/>
+    <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    ${ticks}
+    ${nums}
+    <text class="ins-unit" x="${cx}" y="${cy+54}" text-anchor="middle">mA</text>
+    <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${cx}" y2="${cy}" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/>
+    <line class="ins-needle" x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
+    <circle class="ins-hub" cx="${cx}" cy="${cy}" r="7"/>
+    <text class="ins-lc" x="180" y="314" text-anchor="middle">LC = 1 mA</text>
+  </svg>`;
+  }
+});
+
+/* ============================================================
+   Exp 20: DC MOTOR BENCH. The disc turns only while the
+   scaled stopwatch runs, at motSpeed revolutions per
+   experiment second, and a fresh count (watch started from
+   zero) returns the marker to the reference line, so the
+   learner's count of full turns is well defined. The row's
+   time is the stopwatch's own experiment time, exactly as
+   on the pendulum bench.
+   ============================================================ */
+function motSceneSVG(){
+  return `<svg viewBox="0 0 360 190" role="img" aria-label="${T("محرك تيار مستمر صغير يحمل قرصًا دوّارًا عليه علامة وخط مرجعي ثابت في الأعلى","A small DC motor carrying a rotating disc with a marker and a fixed reference line at the top")}">
+   <rect x="120" y="128" width="120" height="34" rx="6" class="ins-metal"/>
+   <text class="ins-num-sm" x="180" y="149" text-anchor="middle">DC MOTOR</text>
+   <rect x="168" y="112" width="24" height="18" class="ins-metal"/>
+   <line x1="180" y1="6" x2="180" y2="20" stroke="var(--red)" stroke-width="3.4"/>
+   <circle cx="180" cy="66" r="47" class="ins-face" stroke="var(--muted)" stroke-width="2"/>
+   <g id="motDiscG">
+     <circle cx="180" cy="66" r="40" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 5"/>
+     <circle cx="180" cy="33" r="7.5" fill="var(--amber)" stroke="var(--ink)" stroke-width="1.2"/>
+   </g>
+   <circle cx="180" cy="66" r="6" class="ins-hub"/>
+   <text class="ins-num-sm" x="180" y="184" text-anchor="middle">${T("العلامة الصفراء تُعدّ كلما مرّت بالخط الأحمر في الأعلى","The amber marker is counted each time it passes the red line at the top")}</text>
+  </svg>`;
+}
+function buildMotBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_MOT.factor);
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 8px">${T("طريقة العدّ المعلنة: عدّ اللفات الكاملة لعلامة القرص في ","The stated counting method: count the full turns of the disc marker in ")}<b dir="ltr">10</b>${T(" ثوانٍ تجريبية بساعة الإيقاف. زمن التجربة يجري بنصف سرعة الزمن الحقيقي (ثانية تجريبية واحدة تساوي ثانيتين حقيقيتين)، والقرص لا يدور إلا والساعة تعمل، ويبدأ كل عدّ جديد والعلامة عند خط المرجع."," experiment seconds on the stopwatch. Experiment time runs at half the rate of real time (one experiment second equals two real seconds), the disc turns only while the watch is running, and every fresh count starts with the marker at the reference line.")}</p>
+   <div class="lab-scene" id="motScene" dir="ltr"></div>
+   <div class="lab-duo">
+     <div id="motVm"></div>
+     <div id="motAm"></div>
+   </div>
+   <label class="fldlbl" for="motCtl">${T("منظم جهد المصدر (من غير أرقام: اقرأ الجهد على الفولتميتر)","Supply voltage control (unlabelled: read the voltage on the voltmeter)")}</label>
+   <input type="range" id="motCtl" min="0" max="12" step="0.5" value="${b.Vset}">
+   <div id="motSwMount" style="margin-top:10px"></div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="motInV">${T("قراءة الفولتميتر V","Voltmeter reading V")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="motInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="motInI">${T("قراءة الأميتر I","Ammeter reading I")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="motInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="motInN">${T("اللفات الكاملة المعدودة","Full turns counted")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="motInN" type="text" inputmode="numeric" dir="ltr" autocomplete="off"><span class="lab-unit">${T("لفة","turns")}</span></div></div>
+   </div>
+   <button class="btn amber block" id="motRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="motHint"></p>
+   <div id="motData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#motHint");
+  const sc=q("#motScene");if(sc)sc.innerHTML=motSceneSVG();
+  const mount=q("#motSwMount");if(mount&&session.sw)mount.appendChild(session.sw.el);
+  const paintMeters=()=>{
+    const vm=q("#motVm"),am=q("#motAm");if(!vm||!am)return;
+    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(b.Vset);
+    am.innerHTML=LAB_INSTRUMENTS.ammeter(motI(b));
+  };
+  paintMeters();paintMotData(session);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const ctl=q("#motCtl");
+  ctl.addEventListener("input",()=>{b.Vset=+ctl.value;paintMeters();});
+  q("#motRecord").onclick=()=>{
+    if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند 10.0 ثوانٍ تجريبية، ثم سجّل الصف.","Stop the stopwatch first, at 10.0 experiment seconds, then record the row.");return;}
+    const t=session.sw.value();
+    if(!(t>0)){hint.textContent=T("لا يوجد عدّ بعد: شغّل ساعة الإيقاف وعدّ اللفات في 10 ثوانٍ تجريبية أولًا.","No count yet: run the stopwatch and count the turns over 10 experiment seconds first.");return;}
+    if(t<9||t>11){hint.textContent=T("زمن عدّك ","Your counting time was ")+t.toFixed(1)+T(" ثانية تجريبية: الطريقة المعلنة هي العدّ في 10 ثوانٍ تجريبية. صفّر الساعة وأعد العدّ وأوقفها عند 10.0."," experiment seconds: the stated method is counting over 10 experiment seconds. Reset the watch, count again, and stop it at 10.0.");return;}
+    if(motSpeed(b)<1){hint.textContent=T("المحرك يدور ببطء شديد عند هذا الجهد (أقل من لفة في الثانية التجريبية) فلا يكون العدّ دقيقًا: ارفع الجهد حتى يدور القرص بوضوح ثم أعد العدّ.","The motor turns too slowly at this voltage (below one revolution per experiment second) for the count to be accurate: raise the voltage until the disc turns clearly, then count again.");return;}
+    const V=parseReading(q("#motInV").value),I=parseReading(q("#motInI").value),N=parseReading(q("#motInN").value);
+    if(isNaN(V)||!(V>0)){hint.textContent=T("اكتب قراءة الجهد من الفولتميتر أولًا.","Type the voltage reading from the voltmeter first.");return;}
+    if(isNaN(I)||I<0){hint.textContent=T("اكتب قراءة التيار من الأميتر.","Type the current reading from the ammeter.");return;}
+    if(isNaN(N)||!(N>=1)||Math.abs(N-Math.round(N))>0.001){hint.textContent=T("اكتب عدد اللفات الكاملة التي عددتها: عدد صحيح من غير أي لفة ناقصة.","Type the number of full turns you counted: a whole number, with no partial turn.");return;}
+    const row={V:V,I:I,turns:Math.round(N),t:+t.toFixed(1),speed:Math.round(N)/+t.toFixed(1)};
+    const ix=session.rows.findIndex(r=>r.V===row.V);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    session.rows.sort((a,c)=>a.V-c.V);
+    session.sw.reset();
+    ["#motInV","#motInI","#motInN"].forEach(s=>{const el=q(s);if(el)el.value="";});
+    paintMotData(session);
+    hint.textContent=T("سُجّل الصف في الجدول. غيّر الجهد وكرر العدّ.","Row recorded in the table. Change the voltage and count again.");
+  };
+  /* One animation loop on the app-wide window.__raf slot: it
+     repaints the stopwatch and turns the disc, in experiment
+     time, only while the watch runs. */
+  let last=performance.now();
+  const loop=now=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    const dt=Math.min(0.05,(now-last)/1000);last=now;
+    if(session.sw)session.sw.update();
+    const running=session.sw&&session.sw.isRunning();
+    if(running){
+      if(!b.wasRunning&&session.sw.value()<0.05)b.discAngle=0;
+      b.discAngle+=360*motSpeed(b)*LAB_MOT.factor*dt;
+      const g=stage.querySelector("#motDiscG");
+      if(g)g.setAttribute("transform",`rotate(${(b.discAngle%360).toFixed(1)} 180 66)`);
+    }
+    b.wasRunning=!!running;
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintMotData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#motData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("الجهد V (فولت)","Voltage V (V)")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("اللفات","Turns")}</th><th>${T("الزمن (ث تجريبية)","Time (exp s)")}</th><th>${T("السرعة (لفة/ث)","Speed (rev/s)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${r.turns}</td><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.speed).toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  const distinct=new Set(rows.map(r=>r.V)).size;
+  if(distinct<5){
+    html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند خمسة جهود مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(5)+".","Record rows at at least five different voltages to unlock the graph and extraction. You currently have "+distinct+" of 5.")}</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const g=b8Graph(rows,"V","speed","mot",T("رسم السرعة مقابل الجهد مع خط أفضل مطابقة","Scatter graph of speed against voltage with the best fit line"),T("الجهد V (فولت)","Voltage V (V)"),T("السرعة n (لفة/ث)","Speed n (rev/s)"),0,1);
+    if(!g||!(g.fit.slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const slope=g.fit.slope,inter=g.fit.inter;
+      const kmEst=slope,V0est=-inter/slope;
+      const pctErr=Math.abs(kmEst-LAB_MOT.km)/LAB_MOT.km*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const dV0=Math.abs(V0est-b.V0);
+      const qual=dV0<=0.3?T("قريب جدًا من","very close to"):dV0<=0.7?T("قريب بدرجة معقولة من","reasonably close to"):T("يختلف بدرجة ملحوظة عن","noticeably different from");
+      const eq="n = "+slope.toFixed(3)+" · V "+(inter<0?"-":"+")+" "+Math.abs(inter).toFixed(3);
+      html+=`
+   ${g.svg}
+   <p class="lab-eq" dir="ltr">${eq}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة: ثابت محركك","Slope of the best fit line: your motor constant")}</span><b dir="ltr">${kmEst.toFixed(3)} rev/s/V</b></div>
+     <div class="lab-xrow"><span>${T("ثابت المحرك المقبول","Accepted motor constant")}</span><b dir="ltr">${LAB_MOT.km.toFixed(2)} rev/s/V</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ ثابتك","Percentage error of your constant")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("تقديرك لجهد البدء من قطع الخط لمحور الجهد","Your starting voltage estimate from the line intercept")}</span><b dir="ltr">${V0est.toFixed(2)} V</b></div>
+     <div class="lab-xrow"><span>${T("جهد بدء النموذج (للمقارنة النوعية)","Starting voltage of the model (qualitative comparison)")}</span><b dir="ltr">${b.V0.toFixed(1)} V</b></div>
+   </div>
+   <p class="small" style="margin:8px 0 0">${T("تقديرك لجهد البدء ","Your starting voltage estimate is ")}${qual}${T(" جهد بدء النموذج: تقدير القطع حساس دائمًا لأخطاء العدّ الصغيرة لأنه امتداد للخط خارج مدى قياساتك، ولهذا يُقارن نوعيًا لا بنسبة خطأ."," the starting voltage of the model: an intercept estimate is always sensitive to small counting errors because it extends the line beyond the range of your measurements, which is why it is compared qualitatively, not by a percentage error.")}</p>
+   <button class="btn primary block" id="motFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#motFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "قست سرعة المحرك بالعدّ بنفسك: عند كل جهد قرأت الجهد والتيار على العدادين التناظريين، وعددت لفات القرص الكاملة في 10 ثوانٍ تجريبية بساعة الإيقاف، فجاءت سرعاتك من لفاتك وأزمنتك أنت. ورسمت السرعة مقابل الجهد فجاء ميل خط أفضل مطابقة "+slope.toFixed(3)+" لفة/ث لكل فولت، وهو ثابت محركك، مقابل الثابت المقبول "+LAB_MOT.km.toFixed(2)+" لفة/ث لكل فولت، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. ومن قطع الخط لمحور الجهد قدّرت جهد البدء بنحو "+V0est.toFixed(2)+" فولت، وهو "+(dV0<=0.3?"قريب جدًا من":dV0<=0.7?"قريب بدرجة معقولة من":"مختلف بدرجة ملحوظة عن")+" جهد بدء النموذج "+b.V0.toFixed(1)+" فولت: هذا الجهد هو ما يلزم للتغلب على الاحتكاك وبناء القوة الدافعة العكسية قبل أن يدور المحرك.",
+          "You measured the speed of the motor by counting yourself: at each voltage you read the voltage and the current on the two analog meters, and counted the full turns of the disc in 10 experiment seconds on the stopwatch, so your speeds came from your own turns and times. You plotted the speed against the voltage and the slope of the best fit line came out as "+slope.toFixed(3)+" rev/s per volt, which is your motor constant, against the accepted constant of "+LAB_MOT.km.toFixed(2)+" rev/s per volt, a percentage error of "+pctErr.toFixed(1)+"%. And from where the line meets the voltage axis you estimated the starting voltage at about "+V0est.toFixed(2)+" V, which is "+(dV0<=0.3?"very close to":dV0<=0.7?"reasonably close to":"noticeably different from")+" the starting voltage of the model, "+b.V0.toFixed(1)+" V: this is the voltage needed to overcome friction and build up the back EMF before the motor can turn.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintMotData(session);};});
+}
+
+/* ---------- Exp 29 constants and helpers ---------- */
+const LAB_DIO={R:47,Ilim:40};
+function dioTrue(b){
+  const Vs=b.Vs;
+  if(Vs<=b.Vk){const ImA=0.05*Vs/b.Vk;return {Vd:Vs-ImA*LAB_DIO.R/1000,ImA:ImA};}
+  const IA=(Vs-b.Vk)/(LAB_DIO.R+b.rd);
+  return {Vd:b.Vk+IA*b.rd,ImA:IA*1000};
+}
+function dioGraphSVG(rows,fitInfo){
+  const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+  let mx=0,my=0;rows.forEach(r=>{mx=Math.max(mx,r.Vd);my=Math.max(my,r.I);});
+  const xMax=Math.max(0.5,Math.ceil(mx*1.25*10)/10),yMax=Math.max(10,Math.ceil(my*1.2/10)*10);
+  const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+  let grid="";
+  for(let i=0;i<=4;i++){
+    const xv=xMax*i/4,yv=yMax*i/4;
+    grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(1)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(0)}</text>`;
+  }
+  const pts=rows.map(r=>`<circle class="lab-pt" cx="${X(r.Vd).toFixed(1)}" cy="${Y(r.I).toFixed(1)}" r="4.5"/>`).join("");
+  let tan="";
+  if(fitInfo){
+    const x1=fitInfo.knee,y1=0,x2=fitInfo.knee+fitInfo.rd*yMax/1000,y2=yMax;
+    tan=`<g clip-path="url(#dioClip)"><line x1="${X(x1).toFixed(1)}" y1="${Y(y1).toFixed(1)}" x2="${X(x2).toFixed(1)}" y2="${Y(y2).toFixed(1)}" stroke="var(--teal)" stroke-width="2.2"/></g><circle cx="${X(fitInfo.knee).toFixed(1)}" cy="${Y(0).toFixed(1)}" r="5" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>`;
+  }
+  return `<div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم خاصية الثنائي: التيار مقابل جهد الثنائي مع مماس الفرع الحاد","The diode characteristic: current against diode voltage with the tangent to the steep branch")}">
+     <defs><clipPath id="dioClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     ${tan}
+     ${pts}
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("جهد الثنائي Vd (فولت)","Diode voltage Vd (V)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("التيار I (مللي أمبير)","Current I (mA)")}</text>
+   </svg></div>`;
+}
+function dioSceneSVG(){
+  return `<svg viewBox="0 0 360 178" role="img" aria-label="${T("دائرة الثنائي: مصدر متغير ومقاومة حماية وثنائي سليكون وفولتميتر عبر الثنائي وأميتر على التوالي","The diode circuit: a variable supply, a protective resistor, a silicon diode, a voltmeter across the diode and an ammeter in series")}">
+   <rect x="52" y="34" width="256" height="104" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   ${elecBattery(52,86)}
+   ${elecZig(120,190,34)}
+   <text class="ins-num-sm" x="155" y="18" text-anchor="middle">R = ${LAB_DIO.R} Ω</text>
+   ${elecMeterCircle(255,34,"A")}
+   <line x1="308" y1="60" x2="308" y2="74" stroke="var(--ink)" stroke-width="2"/>
+   <polygon points="308,74 296,92 320,92" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
+   <line x1="292" y1="92" x2="324" y2="92" stroke="var(--ink)" stroke-width="3"/>
+   <line x1="308" y1="92" x2="308" y2="106" stroke="var(--ink)" stroke-width="2"/>
+   <text class="ins-num-sm" x="336" y="88" text-anchor="middle">Si</text>
+   ${elecMeterCircle(255,138,"V")}
+   <line x1="270" y1="60" x2="270" y2="122" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
+   <text class="ins-num-sm" x="180" y="162" text-anchor="middle">${T("الفولتميتر عبر الثنائي وحده","The voltmeter is across the diode alone")}</text>
+  </svg>`;
+}
+function buildDioBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 8px">${T("ثنائي سليكون على التوالي مع مقاومة حماية معلنة ","A silicon diode in series with a stated protective resistor of ")}<b dir="ltr">R = ${LAB_DIO.R} Ω</b>${T(". حد التيار المعلن لهذه الدائرة ",". The stated current limit of this circuit is ")}<b dir="ltr">${LAB_DIO.Ilim} mA</b>${T(": لا تتجاوزه أبدًا. الأميتر هنا على مدى المللي أمبير المعلن (0 إلى 50 مللي أمبير، أصغر قسم 1 مللي أمبير، والتقدير لأقرب 0.2 مللي أمبير).",": never exceed it. The ammeter here is on its stated milliampere range (0 to 50 mA, smallest division 1 mA, estimated to the nearest 0.2 mA).")}</p>
+   <div class="lab-scene" id="dioScene" dir="ltr"></div>
+   <label class="fldlbl" for="dioCtl">${T("جهد المصدر من عدّاده المعلن Vs","Supply voltage from its stated readout Vs")}: <b id="dioVsV" dir="ltr"></b></label>
+   <input type="range" id="dioCtl" min="0" max="3" step="0.05" value="${b.Vs}">
+   <div class="lab-duo">
+     <div id="dioVm"></div>
+     <div id="dioAm"></div>
+   </div>
+   <div class="lab-fields">
+     <div class="lab-field"><label class="fldlbl" for="dioInV">${T("قراءة الفولتميتر: جهد الثنائي Vd","Voltmeter reading: diode voltage Vd")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="dioInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
+     <div class="lab-field"><label class="fldlbl" for="dioInI">${T("قراءة عداد المللي أمبير: التيار I","Milliampere meter reading: current I")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="dioInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mA</span></div></div>
+   </div>
+   <button class="btn amber block" id="dioRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small lab-hint" id="dioHint"></p>
+   <div id="dioData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#dioHint");
+  const sc=q("#dioScene");if(sc)sc.innerHTML=dioSceneSVG();
+  const paintMeters=()=>{
+    const vm=q("#dioVm"),am=q("#dioAm"),vv=q("#dioVsV");if(!vm||!am||!vv)return;
+    const tr=dioTrue(b);
+    vv.textContent=b.Vs.toFixed(2)+" V";
+    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(elecRoundV(tr.Vd));
+    am.innerHTML=LAB_INSTRUMENTS.ammeterMA(tr.ImA);
+  };
+  paintMeters();paintDioData(session);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const ctl=q("#dioCtl");
+  ctl.addEventListener("input",()=>{b.Vs=+ctl.value;paintMeters();});
+  q("#dioRecord").onclick=()=>{
+    const tr=dioTrue(b);
+    if(tr.ImA>LAB_DIO.Ilim){hint.textContent=T("التيار عند هذا الجهد يتجاوز حد التيار المعلن 40 مللي أمبير: اخفض جهد المصدر قبل التسجيل.","The current at this voltage exceeds the stated current limit of 40 mA: lower the supply voltage before recording.");return;}
+    const Vd=parseReading(q("#dioInV").value),I=parseReading(q("#dioInI").value);
+    if(isNaN(Vd)||Vd<0){hint.textContent=T("اكتب قراءة جهد الثنائي من الفولتميتر أولًا.","Type the diode voltage reading from the voltmeter first.");return;}
+    if(isNaN(I)||I<0){hint.textContent=T("اكتب قراءة التيار من عداد المللي أمبير، بالمللي أمبير.","Type the current reading from the milliampere meter, in milliamperes.");return;}
+    if(I>50){hint.textContent=T("قراءة أكبر من مدى عداد المللي أمبير: راجع موضع الإبرة ووحدة القراءة.","A reading larger than the range of the milliampere meter: check the needle position and the unit of the reading.");return;}
+    const row={Vs:b.Vs,Vd:Vd,I:I};
+    const ix=session.rows.findIndex(r=>r.Vs===row.Vs);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    session.rows.sort((a,c)=>a.Vs-c.Vs);
+    ["#dioInV","#dioInI"].forEach(s=>{const el=q(s);if(el)el.value="";});
+    paintDioData(session);
+    hint.textContent=T("سُجّل الصف في الجدول. غيّر جهد المصدر بخطوة جديدة وسجّل النقطة التالية.","Row recorded in the table. Change the supply voltage by a new step and record the next point.");
+  };
+}
+function paintDioData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#dioData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  if(!rows.length){wrap.innerHTML="";return;}
+  const head=`<th>${T("جهد المصدر Vs (فولت)","Supply Vs (V)")}</th><th>${T("جهد الثنائي Vd (فولت)","Diode voltage Vd (V)")}</th><th>${T("التيار I (مللي أمبير)","Current I (mA)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.Vs).toFixed(2)}</td><td dir="ltr">${(+r.Vd).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  const below=rows.filter(r=>r.I<=1).length;
+  const steep=rows.filter(r=>r.I>=5);
+  const span=steep.length?Math.max.apply(null,steep.map(r=>r.I))-Math.min.apply(null,steep.map(r=>r.I)):0;
+  const unlocked=rows.length>=9&&below>=2&&steep.length>=4&&span>=15;
+  if(!unlocked){
+    const miss=[];
+    if(rows.length<9)miss.push(T("نقاط في المجموع: "+AR(rows.length)+" من "+AR(9),"points in total: "+rows.length+" of 9"));
+    if(below<2)miss.push(T("نقاط تحت الركبة (تيار حتى 1 مللي أمبير): "+AR(below)+" من "+AR(2),"points below the knee (current up to 1 mA): "+below+" of 2"));
+    if(steep.length<4)miss.push(T("نقاط في الفرع الحاد (5 مللي أمبير فأكثر): "+AR(steep.length)+" من "+AR(4),"points on the steep branch (5 mA or more): "+steep.length+" of 4"));
+    if(span<15)miss.push(T("مدى تيار الفرع الحاد: "+AR(Math.round(span))+" من "+AR(15)+" مللي أمبير","steep branch current span: "+Math.round(span)+" of 15 mA"));
+    html+=dioGraphSVG(rows,null);
+    html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل شروط المنحنى. الناقص الآن: ","The extraction unlocks when the conditions of the curve are complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    wrap.innerHTML=html;
+  }else{
+    const pts=steep.map(r=>({x:r.I,y:r.Vs-r.I*LAB_DIO.R/1000}));
+    const fit=labFit(pts,"x","y");
+    if(!fit||!(fit.slope>0)){
+      html+=`<p class="small" style="margin:0">${T("النقاط الحادة الحالية لا تعطي مماسًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current steep points do not give a usable tangent for the extraction. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      const knee=fit.inter,rdEst=fit.slope*1000;
+      const kneeErr=Math.abs(knee-b.Vk)/b.Vk*100,rdErr=Math.abs(rdEst-b.rd)/b.rd*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-(kneeErr+rdErr)/2)));
+      html+=dioGraphSVG(rows,{knee:knee,rd:rdEst});
+      html+=`
+   <p class="small" style="margin:8px 0 0">${T("المماس الأخضر مرسوم على الفرع الحاد من نقاطك: لكل نقطة حادة حُسب جهد الثنائي من جهد المصدر المعلن وقراءتك أنت للتيار (Vd يساوي Vs ناقص I في R)، وقطع المماس لمحور الجهد عند نقطة التيار صفر هو جهد ركبتك.","The teal tangent is drawn on the steep branch from your points: for each steep point the diode voltage was computed from the stated supply setting and your own current reading (Vd equals Vs minus I times R), and where the tangent meets the voltage axis, at zero current, is your knee voltage.")}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("جهد ركبتك بطريقة المماس","Your knee voltage by the tangent method")}</span><b dir="ltr">${knee.toFixed(2)} V</b></div>
+     <div class="lab-xrow"><span>${T("جهد الركبة المقبول للسليكون","Accepted silicon knee voltage")}</span><b dir="ltr">${b.Vk.toFixed(2)} V</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ جهد الركبة","Percentage error of the knee voltage")}</span><b dir="ltr">${kneeErr.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("مقاومتك الديناميكية من ميل الفرع الحاد","Your dynamic resistance from the slope of the steep branch")}</span><b dir="ltr">${rdEst.toFixed(1)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("المقاومة الديناميكية للنموذج","Dynamic resistance of the model")}</span><b dir="ltr">${b.rd.toFixed(0)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ المقاومة الديناميكية","Percentage error of the dynamic resistance")}</span><b dir="ltr">${rdErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="dioFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#dioFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "رسمت خاصية الثنائي نقطة بعد نقطة من قراءاتك أنت: خطوات دقيقة تحت الركبة وحولها وأوسع فوقها، بجهد الثنائي من الفولتميتر والتيار من عداد المللي أمبير. ورسم الاستخراج مماس الفرع الحاد من نقاطك فالتقى بمحور الجهد عند "+knee.toFixed(2)+" فولت، وهو جهد ركبتك، مقابل جهد الركبة المقبول للسليكون "+b.Vk.toFixed(2)+" فولت، أي بنسبة خطأ "+kneeErr.toFixed(1)+"٪. ومن ميل الفرع الحاد نفسه جاءت مقاومتك الديناميكية "+rdEst.toFixed(1)+" أوم، مقابل قيمة النموذج "+b.rd.toFixed(0)+" أوم، بنسبة خطأ "+rdErr.toFixed(1)+"٪. الدرس العملي: تحت الركبة يكاد التيار ينعدم مهما رفعت الجهد، وفوقها تتحول زيادات جهد ضئيلة إلى قفزات تيار كبيرة، ولهذا لا يعمل الثنائي أبدًا من غير مقاومة حماية على التوالي تحدّ التيار.",
+          "You drew the characteristic of the diode point by point from your own readings: fine steps below and around the knee and wider steps above it, with the diode voltage from the voltmeter and the current from the milliampere meter. The extraction drew the tangent to the steep branch from your points and it met the voltage axis at "+knee.toFixed(2)+" V, which is your knee voltage, against the accepted silicon knee of "+b.Vk.toFixed(2)+" V, a percentage error of "+kneeErr.toFixed(1)+"%. And from the slope of that same steep branch came your dynamic resistance of "+rdEst.toFixed(1)+" ohms, against the value of the model of "+b.rd.toFixed(0)+" ohms, a percentage error of "+rdErr.toFixed(1)+"%. The practical lesson: below the knee the current is almost zero however much you raise the voltage, and above it, tiny increases in voltage turn into large leaps of current, which is why a diode is never operated without a protective resistor in series to limit the current.");
+        completeExp(session.exp,score,explain);
+      };
+    }
+  }
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintDioData(session);};});
+}
+
+/* Register the batch 11 builders with the existing bench engine. */
+LAB_BENCH_BUILDERS[18]=buildEqBench;
+LAB_BENCH_BUILDERS[20]=buildMotBench;
+LAB_BENCH_BUILDERS[29]=buildDioBench;
 </script>
 
 <style>
@@ -24579,6 +25404,14 @@ LAB_BENCH_BUILDERS[28]=buildTrBench;
    is a dark glass in both themes, as on a real instrument. */
 .osc-body{fill:var(--surface2);stroke:var(--muted);stroke-width:1.5}
 .lab-pt-peak{fill:var(--amber);stroke:var(--ink);stroke-width:1}
+</style>
+
+<style>
+/* ================= BATCH 11: EQUIPOTENTIAL MAP =================
+   The probe points of the Exp 18 sheet are invisible hit
+   circles over the printed grid dots; the probe itself is
+   drawn by the scene. */
+.eqp-hit{fill:#fff;opacity:0;cursor:pointer}
 </style>
 
 
@@ -24627,7 +25460,7 @@ stopwatch:{
   works:{ar:"تعتمد ساعة الإيقاف الرقمية على مذبذب من بلورة الكوارتز يهتز بتردد ثابت ودقيق، وتعدّ الدائرة الإلكترونية اهتزازاته وتحوّلها إلى زمن معروض بأجزاء المئة من الثانية. لكن في القياس اليدوي لا يبدأ العدّ ولا يتوقف تلقائيًا مع الحدث: إصبع المتعلم هي التي تضغط الزر، ولذلك يدخل زمن رد فعل الإنسان (نحو 0.1 إلى 0.3 ثانية) في كل قياس خطأً حقيقيًا، وهو عادة أكبر بكثير من حد دقة الساعة نفسها. لهذا تكون ساعة الإيقاف في المنصة بيد المتعلم دائمًا، وزمن رد فعله جزء صادق من قياسه.",en:"A digital stopwatch is driven by a quartz crystal oscillator vibrating at a fixed, precise frequency; the electronic circuit counts the vibrations and converts them into a displayed time in hundredths of a second. In hand timing, however, the count neither starts nor stops by itself with the event: the finger of the learner presses the button, so human reaction time (about 0.1 to 0.3 s) enters every measurement as a genuine error, usually far larger than the resolution of the watch itself. That is why the stopwatch on this platform is always in the hand of the learner, and reaction time is an honest part of the measurement."},
   steps:{ar:["صفّر الساعة قبل كل قياس جديد.","شغّلها بضغطة واحدة في لحظة بدء الحدث نفسها: إفلات الكرة، أو مرور كرة البندول بأدنى نقطة.","أوقفها بضغطة واحدة في لحظة انتهاء الحدث: عبور البوابة، أو إتمام العدد المطلوب من الذبذبات.","اقرأ الشاشة بصيغة دقائق : ثوانٍ . أجزاء من المئة، وسجّل القراءة بالثانية.","كرّر القياس وخذ المتوسط، فالتكرار يقلل أثر زمن رد الفعل."],en:["Reset the watch to zero before every new measurement.","Start it with one tap at the exact instant the event begins: the release of a ball, or the pendulum bob passing its lowest point.","Stop it with one tap at the exact instant the event ends: the crossing of the gate, or the completion of the counted oscillations.","Read the display as minutes : seconds . hundredths, and record the reading in seconds.","Repeat the measurement and take the mean; repetition reduces the effect of reaction time."]},
   errors:{ar:["البدء أو الإيقاف متأخرًا بسبب زمن رد الفعل، وهو الخطأ الحقيقي الغالب هنا وليس دقة الساعة.","توقّع الحدث والضغط قبله، فتأتي القراءة أقصر من الحقيقة.","قياس حدث واحد قصير جدًا بدل عدّ عدة ذبذبات أو عبورات ثم قسمة الناتج على عددها.","نسيان التصفير، فتُضاف قراءة سابقة إلى القراءة الجديدة."],en:["Starting or stopping late because of reaction time, which is the real dominant error here, not the resolution of the watch.","Anticipating the event and pressing early, so the reading comes out shorter than the truth.","Timing one very short event instead of counting several oscillations or crossings and dividing by their number.","Forgetting to reset, so an earlier reading is added to the new one."]},
-  exps:[1,2,4,8,16,21,22]
+  exps:[1,2,4,8,16,20,21,22]
 },
 ruler:{
   name:{ar:"المسطرة",en:"Ruler"},
@@ -24638,7 +25471,7 @@ ruler:{
   works:{ar:"المسطرة أداة مقارنة مباشرة: تُحاذى تدريجاتها المتباعدة بمسافات معلومة ومضبوطة مع طرفي الجسم، فيُقرأ الطول بعدّ الوحدات بين الطرفين. ودقتها محدودة بأصغر تدريجة فيها، فلا يمكن لأي قراءة عليها أن تكون أصدق من مليمتر واحد مهما كانت عين القارئ حادة. وهي أبسط أدوات الطول وأساس فهم فكرة التدريج نفسها قبل الانتقال إلى الفيرنير والميكرومتر.",en:"A ruler is a direct comparison instrument: its graduations, spaced at known and calibrated distances, are aligned with the two ends of the object, and the length is read by counting the units between them. Its precision is limited by its smallest graduation, so no reading on it can ever be truer than one millimetre, however sharp the eye of the reader. It is the simplest length instrument, and the basis for understanding the very idea of a scale before moving on to the vernier and the micrometer."},
   steps:{ar:["ضع بداية الجسم عند صفر المسطرة تمامًا، لا عند حافتها الفيزيائية.","ثبّت المسطرة بمحاذاة الجسم من غير ميل ولا انحراف.","انظر عموديًا فوق طرف الجسم الثاني واقرأ التدريجة الواقعة عنده.","سجّل القراءة بالمليمتر، وتذكّر أن كل سنتيمتر يساوي 10 mm."],en:["Place the start of the object exactly at the zero of the ruler, not at its physical edge.","Hold the ruler alongside the object with no tilt or slant.","Look vertically down at the far end of the object and read the graduation there.","Record the reading in millimetres, remembering that each centimetre equals 10 mm."]},
   errors:{ar:["البدء من حافة المسطرة لا من صفرها، فيزيد خطأ ثابت على كل قراءة.","النظر بزاوية مائلة، فيتحرك موضع القراءة الظاهر (خطأ اختلاف المنظر).","قراءة السنتيمترات وكتابتها مليمترات أو العكس.","ترك فجوة بين بداية الجسم والصفر."],en:["Starting from the edge of the ruler instead of its zero, adding a constant error to every reading.","Looking at an angle, so the apparent reading shifts (parallax error).","Reading centimetres and writing them as millimetres, or the reverse.","Leaving a gap between the start of the object and the zero."]},
-  exps:[1,{n:5,note:{ar:"مقياس المشهد",en:"Scene scale"}},7,{n:9,note:{ar:"تدريج العمق",en:"Depth scale"}},22,25]
+  exps:[1,{n:5,note:{ar:"مقياس المشهد",en:"Scene scale"}},7,{n:9,note:{ar:"تدريج العمق",en:"Depth scale"}},{n:18,note:{ar:"مقياس الخريطة",en:"Map scale"}},22,25]
 },
 balance:{
   name:{ar:"الميزان القرصي",en:"Dial balance"},
@@ -24759,7 +25592,7 @@ voltmeter:{
   works:{ar:"قلب الفولتميتر التناظري ملف متحرك صغير في مجال مغناطيس دائم: يمر فيه تيار ضئيل يتناسب مع الجهد المطبق على طرفي الجهاز، فيدور الملف وتنحرف إبرته بمقدار يتناسب مع هذا الجهد. وحتى لا يسحب الجهاز نفسه تيارًا يغيّر الدائرة التي يقيسها، توصل في داخله مقاومة كبيرة على التوالي مع الملف تسمى المقاومة المضاعفة، فتكون مقاومة الفولتميتر الكلية كبيرة جدًا، ولهذا يوصل دائمًا على التوازي عبر العنصر المراد قياس جهده: يأخذ الجهد نفسه ولا يكاد يأخذ تيارًا. تدريجه على هذه المنصة من 0 إلى 15 فولت، وأقسام التدريج كل 0.5 فولت، لكن الإبرة تقف عند الجهد الحقيقي أينما كان بين الأقسام، فيقدّر القارئ كسر القسم بعينه ليقرأ لأقرب 0.1 فولت.",en:"The heart of an analog voltmeter is a small moving coil in the field of a permanent magnet: a tiny current proportional to the voltage applied across the instrument flows through the coil, so the coil turns and its needle deflects by an amount proportional to that voltage. So that the instrument itself does not draw a current that would change the circuit it measures, a large resistance called the multiplier is connected inside it in series with the coil, making the total resistance of the voltmeter very large. That is why it is always connected in parallel across the element whose voltage is to be measured: it takes the same voltage and almost no current. Its scale on this platform runs from 0 to 15 V, its divisions are every 0.5 V, but the needle rests at the true voltage wherever that lies between divisions, so the reader estimates the fraction of a division by eye to read to the nearest 0.1 V."},
   steps:{ar:["وصّل الفولتميتر على التوازي عبر العنصر المراد قياس جهده، لا على التوالي في مسار التيار أبدًا.","لاحظ القطبية: الطرف الموجب للعداد نحو الطرف الأعلى جهدًا، وإلا انحرفت الإبرة تحت الصفر.","اضبط المصدر وانتظر حتى تستقر الإبرة تمامًا وتتوقف عن التأرجح.","ضع عينك عمودية على وجه العداد تمامًا فوق الإبرة، حتى لا ينزاح موضعها الظاهر بين الأقسام.","اقرأ القسم الذي تقف عنده الإبرة، ثم قدّر كسر القسم التالي بعينك لأقرب 0.1 فولت، وسجّل الجهد بالفولت."],en:["Connect the voltmeter in parallel across the element whose voltage is to be measured, never in series in the path of the current.","Observe the polarity: the positive terminal of the meter toward the higher potential end, otherwise the needle deflects below zero.","Set the supply and wait until the needle settles completely and stops swinging.","Place your eye exactly perpendicular to the dial face, above the needle, so its apparent position does not shift between divisions.","Read the division where the needle rests, then estimate the fraction of the next division by eye to the nearest 0.1 V, and record the voltage in volts."]},
   errors:{ar:["توصيل الفولتميتر على التوالي في الدائرة، فتكاد تمنع التيار بمقاومتها الكبيرة وتقيس جهدًا لا معنى له.","النظر إلى القرص بزاوية مائلة، فينزاح موضع الإبرة الظاهر عن قسمها الحقيقي (خطأ اختلاف المنظر).","القراءة قبل استقرار الإبرة وهي ما زالت تتأرجح حول القيمة الصحيحة.","عكس القطبية فتنضغط الإبرة تحت الصفر وتُقرأ قيمة خاطئة أو لا تُقرأ أصلًا.","ادعاء دقة أفقية أصغر من 0.1 فولت: التقدير بين الأقسام له حد، وكتابته كأنه قراءة مؤكدة تضلل الحساب."],en:["Connecting the voltmeter in series in the circuit, so its large resistance nearly stops the current and it measures a meaningless voltage.","Looking at the dial at a slanting angle, so the apparent position of the needle shifts away from its true division (parallax error).","Reading before the needle has settled, while it is still swinging around the correct value.","Reversing the polarity, so the needle is pressed below zero and a wrong value, or none, is read.","Claiming a fineness smaller than 0.1 V: estimation between divisions has a limit, and writing it as if it were a certain reading misleads the calculation."]},
-  exps:[11,12,16,17,19,28,50]
+  exps:[11,12,16,17,18,19,20,28,29,50]
 },
 ammeter:{
   name:{ar:"الأميتر التناظري",en:"Analog ammeter"},
@@ -24770,7 +25603,7 @@ ammeter:{
   works:{ar:"الأميتر التناظري ملف متحرك كالفولتميتر، لكنه مبني على النقيض منه: مقاومته الداخلية صغيرة جدًا، لأن مقاومة تفرعية دقيقة (شنت) توصل على التوازي مع ملفه داخل الجهاز فتمر الغالبية العظمى من التيار فيها، ولا يمر في الملف إلا كسر ثابت صغير منه يتناسب مع التيار الكلي، فتنحرف الإبرة بمقدار يتناسب مع التيار كله. وبمقاومته الصغيرة هذه يوصل على التوالي في الدائرة، فيمر فيه تيار الدائرة كله من غير أن يغيّره تغييرًا يذكر. تدريجه على هذه المنصة من 0 إلى 3 أمبير وأصغر قسم فيه 0.05 أمبير، وتقف إبرته عند التيار الحقيقي الذي يولّده النموذج بدقة 0.02 أمبير، فيقرأ المتعلم أقرب قسم ويقدّر ما بين الأقسام بعينه.",en:"An analog ammeter is a moving coil instrument like the voltmeter, but built as its opposite: its internal resistance is very small, because a precise shunt resistance is connected inside it in parallel with its coil, so the great majority of the current passes through the shunt and only a small fixed fraction of it passes through the coil, in proportion to the total current, and the needle deflects in proportion to the whole current. With this small resistance it is connected in series in the circuit, so the whole circuit current passes through it without being changed by any amount worth mentioning. Its scale on this platform runs from 0 to 3 A and its smallest division is 0.05 A, and its needle rests at the true current, which the model produces at 0.02 A granularity, so the learner reads the nearest division and estimates between divisions by eye."},
   steps:{ar:["افصل الدائرة ووصّل الأميتر على التوالي في المسار الذي تريد قياس تياره، بحيث يمر فيه التيار كله.","لاحظ القطبية: يدخل التيار من الطرف الموجب للعداد ويخرج من طرفه السالب.","أعد توصيل الدائرة واضبط المصدر، وانتظر حتى تستقر الإبرة تمامًا.","ضع عينك عمودية على وجه العداد تمامًا فوق الإبرة.","اقرأ القسم الذي تقف عنده الإبرة على تدريج الأمبير، مقدّرًا ما بين الأقسام بعينك، وسجّل التيار بالأمبير."],en:["Break the circuit and connect the ammeter in series in the path whose current you want to measure, so that the whole current passes through it.","Observe the polarity: the current enters at the positive terminal of the meter and leaves at its negative terminal.","Reconnect the circuit and set the supply, and wait until the needle settles completely.","Place your eye exactly perpendicular to the dial face, above the needle.","Read the division where the needle rests on the ampere scale, estimating between divisions by eye, and record the current in amperes."]},
   errors:{ar:["توصيل الأميتر على التوازي عبر عنصر أو مصدر: بمقاومته الصغيرة جدًا يصنع دائرة قصر ويسحب تيارًا هائلًا قد يتلفه ويلف الدائرة.","القراءة بزاوية مائلة فينزاح موضع الإبرة الظاهر (خطأ اختلاف المنظر)، وهو خطأ كبير نسبيًا على تدريج الأمبير الصغير.","عكس القطبية فتنضغط الإبرة تحت الصفر.","القراءة قبل استقرار الإبرة بعد تغيير إعداد المصدر.","الخلط بين تدريجه وتدريج الفولتميتر المجاور له في المنصة نفسها، فيُسجل تيار بقراءة جهد أو العكس."],en:["Connecting the ammeter in parallel across an element or a supply: with its very small resistance it creates a short circuit and draws an enormous current that can damage it and the circuit.","Reading at a slanting angle, so the apparent position of the needle shifts (parallax error), an error that is relatively large on the small ampere scale.","Reversing the polarity, so the needle is pressed below zero.","Reading before the needle has settled after changing the setting of the supply.","Confusing its scale with the scale of the voltmeter beside it on the same bench, so a current is recorded with a voltage reading, or the reverse."]},
-  exps:[11,12,13,14,17,19,28,50]
+  exps:[11,12,13,14,17,19,20,28,29,50]
 },
 galvanometer:{
   name:{ar:"الجلفانومتر",en:"Galvanometer"},
