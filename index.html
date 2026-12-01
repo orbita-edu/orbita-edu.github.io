@@ -32174,6 +32174,26 @@ LAB_BENCH_BUILDERS[39]=buildLdrBench;
    source and order combinations and every extremum angle is
    0.30 percent. The scan range 10 to 65 degrees holds
    exactly one minimum of the stated order in every session.
+   Perfection pass re-audit (2026-12-01): the extraction was
+   re-enumerated over EVERY recordable subset (the result
+   depends only on the lowest recorded panel value and the
+   recorded angles attaining it, plus filler feasibility).
+   With the shipped bracket gate alone, a flank-only set that
+   never samples near the dip could unlock at 16.21 percent
+   thickness error, so the gate now also requires the nearest
+   recorded angle on each side of the lowest reading to lie
+   within 3 degrees of it, the sampling density the
+   instructions teach (fill in one degree at a time around
+   the lowest readings). The exact worst case over all 3104
+   sessions and every gate passing subset is then 2.50
+   percent; honest strategies (full scan, the seven nearest
+   degrees, any contiguous run of seven or more) stay at
+   0.27 percent. Typed intensities are rounded to the panel's
+   0.5 unit least count at record time, so the displayed,
+   stored and scored intensity is one and the same number.
+   The bench also carries a working shutter on the source
+   aperture: closed, the beams leave the scene, the panel
+   reads zero and recording is refused.
    Exp 32: the generator draws (liquid, base length, end
    thickness) only from combinations whose fringe spacing
    beta = lambda L / (2 n t) is at least 0.55 mm (the single
@@ -32229,7 +32249,7 @@ const LAB_FILM={
 };
 function filmCosT(thDeg,n){const s=Math.sin(thDeg*Math.PI/180)/n;return Math.sqrt(Math.max(0,1-s*s));}
 function filmTrueI(b,thDeg){const s=2*b.film.n*b.t*filmCosT(thDeg,b.film.n)/b.src.lam;return 100*Math.pow(Math.sin(Math.PI*s),2);}
-function filmPanelI(b){return Math.round(filmTrueI(b,b.ang)*2)/2;}
+function filmPanelI(b){if(b.shut)return 0;return Math.round(filmTrueI(b,b.ang)*2)/2;}
 function filmScrew(x,y){return `<g><circle cx="${x}" cy="${y}" r="2.6" class="b13-screw"/><line x1="${(x-1.8).toFixed(1)}" y1="${y}" x2="${(x+1.8).toFixed(1)}" y2="${y}" class="b13-screwslot"/></g>`;}
 function filmSceneSVG(b){
   const th=b.ang,C={x:180,y:168},R=126,rad=d=>d*Math.PI/180;
@@ -32247,41 +32267,59 @@ function filmSceneSVG(b){
   const o1=arcPt(-73,100),o2=arcPt(73,100),i2=arcPt(73,85),i1=arcPt(-73,85);
   const band=`<path d="M ${o1[0]} ${o1[1]} A 100 100 0 0 1 ${o2[0]} ${o2[1]} L ${i2[0]} ${i2[1]} A 85 85 0 0 0 ${i1[0]} ${i1[1]} Z" class="b13-prot"/>`;
   const ptr=(a)=>{const s=Math.sin(rad(a)),c=Math.cos(rad(a));return `<line x1="${(C.x+82*s).toFixed(1)}" y1="${(C.y-82*c).toFixed(1)}" x2="${(C.x+104*s).toFixed(1)}" y2="${(C.y-104*c).toFixed(1)}" stroke="var(--amber)" stroke-width="3"/>`;};
-  const thPos={x:C.x-54*Math.sin(rad(th/2)),y:C.y-54*Math.cos(rad(th/2))};
-  const col=b.src.col;
-  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("منصة دوارة تحمل غشاء رقيقًا، ومصدر أحادي اللون وكاشف على ذراعين، وتدريج زوايا مطبوع حول المنصة","A rotating stage carrying a thin film, a monochromatic source and a detector on two arms, and a printed angle scale around the stage")}">
+  const thPos={x:C.x-70*Math.sin(rad(th/2)),y:C.y-70*Math.cos(rad(th/2))};
+  const col=b.src.col,shut=b.shut;
+  const arcS=arcPt(0,56),arcE=arcPt(-th,56);
+  const beam=(x1,y1,x2,y2)=>shut?"":`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="7" opacity="0.14"/><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="2.6" opacity="0.9"/>`;
+  const blade=shut?{x:0,y:24}:{x:13,y:9};
+  const finLines=[-11,-3.7,3.7,11].map(fx=>`<line x1="${fx}" y1="-3" x2="${fx}" y2="9" stroke="var(--muted)" stroke-width="1.1"/>`).join("");
+  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("منصة دوارة تحمل غشاء رقيقًا على قاعدة زجاجية، ومصدر أحادي اللون بمصراع وكاشف على ذراعين، وتدريج زوايا مطبوع حول المنصة","A rotating stage carrying a thin film on a glass substrate, a monochromatic source with a shutter and a detector on two arms, and a printed angle scale around the stage")}">
    <rect class="b13-bench" x="0" y="250" width="360" height="9"/>
    <rect class="b13-benchfront" x="0" y="259" width="360" height="41"/>
+   <circle cx="180" cy="168" r="106" fill="var(--surface2)" stroke="var(--line)" stroke-width="1.2"/>
    ${band}
    ${prot}
+   <g transform="translate(180 168) rotate(${-th})"><rect class="b13-body" x="-5" y="-120" width="10" height="90" rx="3"/></g>
+   <g transform="translate(180 168) rotate(${th})"><rect class="b13-body" x="-5" y="-120" width="10" height="90" rx="3"/></g>
    ${ptr(-th)}${ptr(th)}
-   <line class="lab-rest" x1="${C.x}" y1="${C.y}" x2="${C.x}" y2="${C.y-58}"/>
-   <line x1="${lensS.x.toFixed(1)}" y1="${lensS.y.toFixed(1)}" x2="${C.x}" y2="${C.y}" stroke="${col}" stroke-width="7" opacity="0.14"/>
-   <line x1="${lensS.x.toFixed(1)}" y1="${lensS.y.toFixed(1)}" x2="${C.x}" y2="${C.y}" stroke="${col}" stroke-width="2.6" opacity="0.9"/>
-   <line x1="${C.x}" y1="${C.y}" x2="${winD.x.toFixed(1)}" y2="${winD.y.toFixed(1)}" stroke="${col}" stroke-width="7" opacity="0.14"/>
-   <line x1="${C.x}" y1="${C.y}" x2="${winD.x.toFixed(1)}" y2="${winD.y.toFixed(1)}" stroke="${col}" stroke-width="2.6" opacity="0.9"/>
+   ${beam(lensS.x,lensS.y,C.x,C.y)}
+   ${beam(C.x,C.y,winD.x,winD.y)}
+   <line x1="180" y1="168" x2="180" y2="98" class="ins-datum" stroke-dasharray="4 3"/>
+   <path d="M ${arcS[0]} ${arcS[1]} A 56 56 0 0 0 ${arcE[0]} ${arcE[1]}" fill="none" stroke="var(--muted)" stroke-width="1.2"/>
+   <rect class="ins-metal" x="175" y="198" width="10" height="52"/>
+   <rect class="b13-body" x="138" y="190" width="84" height="8" rx="3"/>
+   <rect class="b13-body" x="169" y="178" width="22" height="12"/>
+   <rect class="ins-glass" x="140" y="169" width="80" height="9"/>
+   <rect x="140" y="165.5" width="80" height="3.5" fill="var(--amber)" opacity="0.55"/>
+   <rect x="140" y="164.6" width="80" height="1.4" fill="var(--amber)"/>
+   ${shut?"":`<circle cx="180" cy="167" r="4.5" fill="${col}" opacity="0.9"/>`}
    <g transform="translate(${S.x.toFixed(1)} ${S.y.toFixed(1)}) rotate(${-th})">
-     <rect class="b13-body" x="-17" y="-14" width="34" height="30" rx="6"/>
-     <rect class="b13-shade" x="-17" y="-14" width="34" height="9" rx="6"/>
-     ${filmScrew(-10,-6)}${filmScrew(10,-6)}
-     <rect class="ins-metal" x="-6" y="14" width="12" height="6" rx="2"/>
-     <circle cx="0" cy="21" r="4" fill="${col}" stroke="var(--ink)" stroke-width="1"/>
+     <rect class="b13-body" x="-19" y="-15" width="38" height="32" rx="7"/>
+     <rect class="b13-shade" x="-19" y="-15" width="38" height="10" rx="7"/>
+     ${finLines}
+     ${filmScrew(-12,-7)}${filmScrew(12,-7)}
+     <circle cx="-13" cy="11" r="2.6" fill="${shut?"#d64545":"#2fbf71"}" stroke="var(--ink)" stroke-width="0.8"/>
+     <rect class="ins-metal" x="-6" y="17" width="12" height="6" rx="2"/>
+     <circle cx="0" cy="24" r="6.5" fill="#0b1a21" stroke="var(--ink)" stroke-width="1.2"/>
+     <circle cx="0" cy="24" r="3.6" fill="${col}"/>
+     <line x1="8" y1="16" x2="${blade.x}" y2="${blade.y}" stroke="var(--ink)" stroke-width="2"/>
+     <circle cx="${blade.x}" cy="${blade.y}" r="6" fill="#2b3138" stroke="var(--ink)" stroke-width="1.2"/>
+     <circle cx="8" cy="16" r="1.8" fill="var(--muted)"/>
    </g>
    <g transform="translate(${D.x.toFixed(1)} ${D.y.toFixed(1)}) rotate(${th})">
-     <rect class="b13-body" x="-17" y="-14" width="34" height="30" rx="6"/>
-     <rect class="b13-shade" x="-17" y="-14" width="34" height="9" rx="6"/>
-     ${filmScrew(-10,-6)}${filmScrew(10,-6)}
-     <rect x="-7" y="13" width="14" height="7" rx="2" fill="#0b1a21" stroke="var(--ink)" stroke-width="1"/>
+     <rect class="b13-body" x="-19" y="-15" width="38" height="32" rx="7"/>
+     <rect class="b13-shade" x="-19" y="-15" width="38" height="10" rx="7"/>
+     ${filmScrew(-12,-7)}${filmScrew(12,-7)}
+     <circle cx="13" cy="11" r="2.6" fill="${shut?"var(--surface2)":"#2fbf71"}" stroke="var(--muted)" stroke-width="0.8"/>
+     <rect x="-8" y="13" width="16" height="9" rx="2" fill="#0b1a21" stroke="var(--ink)" stroke-width="1"/>
+     <rect x="-5" y="15.5" width="10" height="4" fill="${col}" opacity="${shut?0.12:0.85}"/>
+     <path d="M 12 17 q 8 12 2 26" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
    </g>
-   <text class="ins-num-sm" x="${S.x.toFixed(1)}" y="${(S.y-32).toFixed(1)}" text-anchor="middle">${LANG==="en"?b.src.en:b.src.ar}</text>
-   <text class="ins-num-sm" x="${S.x.toFixed(1)}" y="${(S.y-21).toFixed(1)}" text-anchor="middle" dir="ltr">λ = ${b.src.lam} nm</text>
-   <text class="ins-num-sm" x="${D.x.toFixed(1)}" y="${(D.y-24).toFixed(1)}" text-anchor="middle">${T("الكاشف","detector")}</text>
+   <text class="ins-num-sm" x="${S.x.toFixed(1)}" y="${(S.y-33).toFixed(1)}" text-anchor="middle">${LANG==="en"?b.src.en:b.src.ar}</text>
+   <text class="ins-num-sm" x="${S.x.toFixed(1)}" y="${(S.y-22).toFixed(1)}" text-anchor="middle" dir="ltr">λ = ${b.src.lam} nm</text>
+   <text class="ins-num-sm" x="${D.x.toFixed(1)}" y="${(D.y-26).toFixed(1)}" text-anchor="middle">${T("الكاشف","detector")}</text>
    <text class="ins-num" x="${thPos.x.toFixed(1)}" y="${thPos.y.toFixed(1)}" text-anchor="middle">θ</text>
-   <rect class="ins-metal" x="173" y="186" width="14" height="64"/>
-   <rect class="b13-body" x="136" y="177" width="88" height="10" rx="4"/>
-   <rect x="144" y="164" width="72" height="8" rx="2" fill="rgba(125,211,252,.28)" stroke="var(--ink)" stroke-width="1.4"/>
-   <rect x="144" y="164" width="72" height="2.6" fill="var(--amber)" opacity="0.85"/>
-   <text class="ins-num-sm" x="222" y="171">${T("الغشاء","film")}</text>
+   <text class="ins-num-sm" x="228" y="171">${T("الغشاء","film")}</text>
    <text class="ins-num-sm" x="196" y="234">${T("منصة دوارة","rotating stage")}</text>
    <text class="ins-lc" x="180" y="292" text-anchor="middle">${T("تدريج المنصة الدوارة: أصغر قسم 1°","Rotating stage scale: LC = 1°")}</text>
   </svg>`;
@@ -32295,8 +32333,9 @@ function buildFilmBench(session){
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 8px">${T("غشاء رقيق من ","A thin film of ")}<b>${LANG==="en"?b.film.en:b.film.ar}</b>${T("، معامل انكساره المعلن "," , with the stated refractive index ")}<b dir="ltr">n = ${b.film.n.toFixed(2)}</b>${T("، يقف على منصة دوارة تحت مصدر أحادي اللون معلن الطول الموجي "," , stands on a rotating stage under a stated monochromatic source of wavelength ")}<b dir="ltr">λ = ${b.src.lam} nm</b>${T(". الانعكاس عن السطح العلوي (من الهواء إلى الغشاء الأكثف) يعكس الطور، والانعكاس عن السطح السفلي (من الغشاء إلى الهواء) لا يعكسه، فبفرق طور واحد تنعكس الشدة عند حد أدنى حين يتحقق "," . The reflection from the top surface (air into the denser film) reverses phase, and the reflection from the bottom surface (film into air) does not, so with exactly one phase reversal the reflected intensity passes through a minimum where ")}<b dir="ltr">2 n t cos θt = m λ</b>${T(" يتحقق. اصطد زاوية السقوط التي يمر عندها الانعكاس بالحد الأدنى من الرتبة المعلنة "," holds. Hunt the angle of incidence where the reflection passes through the minimum of the stated order ")}<b dir="ltr">m = ${b.m}</b>${T(": لوحة الشدة تقرأ بوحدات اختيارية من 0 إلى 100 بخطوات 0.5، وتدريج المنصة يقرأ الزاوية لأقرب درجة.", ": the intensity panel reads in arbitrary units, 0 to 100 in steps of 0.5, and the stage scale reads the angle to the nearest degree.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("غشاء رقيق من ","A thin film of ")}<b>${LANG==="en"?b.film.en:b.film.ar}</b>${T("، معامل انكساره المعلن "," , with the stated refractive index ")}<b dir="ltr">n = ${b.film.n.toFixed(2)}</b>${T("، يقف على منصة دوارة تحت مصدر أحادي اللون معلن الطول الموجي "," , stands on a rotating stage under a stated monochromatic source of wavelength ")}<b dir="ltr">λ = ${b.src.lam} nm</b>${T(". الانعكاس عن السطح العلوي (من الهواء إلى الغشاء الأكثف) يعكس الطور، والانعكاس عن السطح السفلي (من الغشاء إلى الهواء) لا يعكسه، فبفرق طور واحد تنعكس الشدة عند حد أدنى حين يتحقق "," . The reflection from the top surface (air into the denser film) reverses phase, and the reflection from the bottom surface (film into air) does not, so with exactly one phase reversal the reflected intensity passes through a minimum where ")}<b dir="ltr">2 n t cos θt = m λ</b>${T(" يتحقق. اصطد زاوية السقوط التي يمر عندها الانعكاس بالحد الأدنى من الرتبة المعلنة "," holds. Hunt the angle of incidence where the reflection passes through the minimum of the stated order ")}<b dir="ltr">m = ${b.m}</b>${T(": لوحة الشدة تقرأ بوحدات اختيارية من 0 إلى 100 بخطوات 0.5، وتدريج المنصة يقرأ الزاوية لأقرب درجة.", ": the intensity panel reads in arbitrary units, 0 to 100 in steps of 0.5, and the stage scale reads the angle to the nearest degree.")}${T(" وعلى فتحة المصدر مصراع: حين يُغلق يقطع الإضاءة كلها، فيختفي الشعاع من المشهد وتقرأ اللوحة صفرًا، ولا يُقبل تسجيل أي صف وهو مغلق.", " The source aperture carries a shutter: when it is closed it cuts the illumination entirely, the beam leaves the scene, the panel reads zero, and no row is accepted while it is closed.")}</p>
    <div class="lab-scene" id="filmScene" dir="ltr"></div>
+   <button class="btn ghost block" id="filmShutter" style="margin-top:10px;min-height:48px"></button>
    <label class="fldlbl" for="filmCtl">${T("زاوية المنصة الدوارة (اقرأ زاوية السقوط على التدريج المطبوع حول المنصة في المشهد)","Rotating stage angle (read the angle of incidence on the printed scale around the stage in the scene)")}</label>
    <input type="range" id="filmCtl" min="10" max="65" step="1" value="${b.ang}">
    <div id="filmPanel"></div>
@@ -32312,19 +32351,25 @@ function buildFilmBench(session){
   const q=s=>stage.querySelector(s);
   const hint=q("#filmHint");
   const paint=()=>{
-    const sc=q("#filmScene"),pn=q("#filmPanel");
+    const sc=q("#filmScene"),pn=q("#filmPanel"),sh=q("#filmShutter");
     if(sc)sc.innerHTML=filmSceneSVG(b);
     if(pn)pn.innerHTML=LAB_INSTRUMENTS.intensityMeter(filmPanelI(b));
+    if(sh)sh.textContent=T("مصراع مصدر الضوء: ","Light source shutter: ")+(b.shut?T("مغلق","CLOSED"):T("مفتوح","OPEN"))+T(" (اضغط للتبديل)"," (tap to toggle)");
   };
   paint();paintFilmData(session);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#filmShutter").onclick=()=>{
+    b.shut=!b.shut;paint();
+    hint.textContent=b.shut?T("أُغلق المصراع: انقطعت الإضاءة عن الغشاء، واللوحة تقرأ صفرًا، والتسجيل متوقف حتى تفتحه.","The shutter is closed: the illumination is cut from the film, the panel reads zero, and recording is paused until you open it."):T("فُتح المصراع: عادت الإضاءة إلى الغشاء واللوحة تقرأ من جديد.","The shutter is open: the illumination is back on the film and the panel reads again.");
+  };
   const ctl=q("#filmCtl");
   ctl.addEventListener("input",()=>{b.ang=+ctl.value;paint();});
   q("#filmRecord").onclick=()=>{
+    if(b.shut){hint.textContent=T("المصراع مغلق: اللوحة تقرأ صفرًا لأنه لا ضوء يصل إلى الكاشف. افتح مصراع المصدر أولًا ثم سجّل.","The shutter is closed: the panel reads zero because no light reaches the detector. Open the source shutter first, then record.");return;}
     const a=parseReading(q("#filmInA").value),I=parseReading(q("#filmInI").value);
     if(isNaN(a)||Math.abs(a-Math.round(a))>0.001||a<10||a>65){hint.textContent=T("اكتب زاوية السقوط التي قرأتها على تدريج المنصة أولًا: درجات كاملة بين 10 و65.","Type the angle of incidence you read on the stage scale first: whole degrees between 10 and 65.");return;}
     if(isNaN(I)||I<0||I>100){hint.textContent=T("اكتب قراءة لوحة الشدة بالوحدات الاختيارية.","Type the intensity panel reading, in arbitrary units.");return;}
-    const row={a:Math.round(a),I:I};
+    const row={a:Math.round(a),I:Math.round(I*2)/2};
     const ix=session.rows.findIndex(r=>r.a===row.a);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.rows.sort((x,y)=>x.a-y.a);
@@ -32346,14 +32391,19 @@ function paintFilmData(session){
   let mn=Infinity;rows.forEach(r=>{mn=Math.min(mn,r.I);});
   const at=rows.filter(r=>r.I===mn).map(r=>r.a);
   const thHat=at.reduce((x,y)=>x+y,0)/at.length;
-  const below=rows.filter(r=>r.a<at[0]).length, above=rows.filter(r=>r.a>at[at.length-1]).length;
-  const unlocked=rows.length>=7&&below>=2&&above>=2;
+  const belowRows=rows.filter(r=>r.a<at[0]), aboveRows=rows.filter(r=>r.a>at[at.length-1]);
+  const below=belowRows.length, above=aboveRows.length;
+  const gapB=below?at[0]-Math.max.apply(null,belowRows.map(r=>r.a)):Infinity;
+  const gapA=above?Math.min.apply(null,aboveRows.map(r=>r.a))-at[at.length-1]:Infinity;
+  const unlocked=rows.length>=7&&below>=2&&above>=2&&gapB<=3&&gapA<=3;
   html+=labPlot12(rows.map(r=>({x:r.a,y:r.I})),{prefix:"filmIA",aria:T("رسم الشدة المنعكسة مقابل زاوية السقوط من قراءاتك","Graph of reflected intensity against angle of incidence from your readings"),xTitle:T("زاوية السقوط θ (درجة)","Angle of incidence θ (deg)"),yTitle:T("الشدة المنعكسة I (وحدة اختيارية)","Reflected intensity I (a.u.)"),xMin:5,xMax:70,yMin:0,yMax:105,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0),mark:unlocked?{x:thHat,y:mn}:null});
   if(!unlocked){
     const miss=[];
     if(rows.length<7)miss.push(T("زوايا مسجلة: "+AR(rows.length)+" من "+AR(7),"recorded angles: "+rows.length+" of 7"));
     if(below<2)miss.push(T("زوايا تحت أدنى قراءة: "+AR(below)+" من "+AR(2),"angles below the lowest reading: "+below+" of 2"));
     if(above<2)miss.push(T("زوايا فوق أدنى قراءة: "+AR(above)+" من "+AR(2),"angles above the lowest reading: "+above+" of 2"));
+    if(below>=2&&gapB>3)miss.push(T("أقرب زاوية مسجلة تحت أدنى قراءة تبعد "+AR(gapB)+" درجات (المطلوب 3 أو أقل: املأ الزوايا درجة درجة حول القاع)","nearest recorded angle below the lowest reading is "+gapB+" degrees away (3 or fewer required: fill in the angles one degree at a time around the dip)"));
+    if(above>=2&&gapA>3)miss.push(T("أقرب زاوية مسجلة فوق أدنى قراءة تبعد "+AR(gapA)+" درجات (المطلوب 3 أو أقل: املأ الزوايا درجة درجة حول القاع)","nearest recorded angle above the lowest reading is "+gapA+" degrees away (3 or fewer required: fill in the angles one degree at a time around the dip)"));
     html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تقابل بياناتك الحد الأدنى من الجانبين. الناقص الآن: ","The extraction unlocks when your data brackets the minimum from both sides. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
     wrap.innerHTML=html;
   }else{
@@ -32730,21 +32780,29 @@ Object.assign(LAB_DEFS,{
      the angles sharing the lowest reading), and extracts the
      film thickness from the minimum condition
      2 n t cos(theta_t) = m lambda, the phase rule (one
-     reversal, at the denser top surface) stated on the bench. */
+     reversal, at the denser top surface) stated on the bench.
+     The extraction gate also requires the nearest recorded
+     angle on each side of the lowest reading to lie within
+     3 degrees of it, so a set that never samples near the dip
+     cannot unlock (see the batch calibration note). A working
+     shutter on the source aperture gates the illumination:
+     closed, the beams leave the scene, the panel reads zero
+     and recording is refused. */
   31:{
     n:31,kind:"bench",
     formula:"2\\,n\\,t\\,\\cos\\theta_t = m\\,\\lambda",
     init(session){
       const f=LAB_FILM.films[ri(0,LAB_FILM.films.length-1)],src=LAB_FILM.sources[ri(0,LAB_FILM.sources.length-1)],m=LAB_FILM.orders[ri(0,LAB_FILM.orders.length-1)];
       const thStar=28+0.25*ri(0,96);
-      session.bench={film:f,src:src,m:m,thStar:thStar,t:m*src.lam/(2*f.n*filmCosT(thStar,f.n)),ang:25};
+      session.bench={film:f,src:src,m:m,thStar:thStar,t:m*src.lam/(2*f.n*filmCosT(thStar,f.n)),ang:25,shut:false};
     },
     instructions:{
       ar:{
         works:"يضرب شعاع أحادي اللون غشاء شفافًا رقيقًا، فيصل إلى الكاشف شعاعان منعكسان. الأول ينعكس عن السطح العلوي للغشاء، وهو الحد الذي يمر عنده الضوء من الهواء إلى الغشاء الأكثف بصريًا، والانعكاس عن سطح أكثف يعكس طور الموجة، أي يغيّره بنصف طول موجي. والثاني يدخل الغشاء وينعكس عن سطحه السفلي، حيث يلتقي الغشاء بالهواء من جديد فلا يحدث انعكاس للطور، ثم يخرج. فيتداخل الشعاعان بفرق مسار تحدده ضعف السماكة البصرية للغشاء مخفضة بجيب تمام زاوية الانكسار داخله، مضافًا إليه انعكاس الطور الوحيد. وعند أغلب الزوايا تكون الشدة المنعكسة متوسطة، لكن حيث يتحقق شرط الرتبة المعلنة تمامًا يلغي الشعاعان أحدهما الآخر وتهبط الشدة المنعكسة إلى حد أدنى. وبإدارتك المنصة تتغير زاوية الانكسار، فيمر الشرط بالرتبة المعلنة عند زاوية سقوط واحدة خاصة، وتتبعها السماكة من شرط الحد الأدنى نفسه، مع زاوية الانكسار مأخوذة من زاوية السقوط بقانون سنل.",
-        moves:"تحمل المنصة الدوارة الغشاء، ويركب المصدر والكاشف على ذراعين يبقيان الانعكاس متماثلًا أثناء إدارتك المنصة بالمنزلق. وتُقرأ زاوية السقوط على تدريج الزوايا المطبوع حول المنصة، بالدرجات، وأصغر قسم فيه درجة واحدة: اقرأ حيث تعبر مؤشرة ذراع المصدر التدريج. ويغذي الكاشف لوحة الشدة أسفل المشهد، وهي تقرأ الشدة المنعكسة بوحدات اختيارية من 0 إلى 100 بخطوات 0.5. اضبط زاوية، واقرأ اللوحة، واكتب القراءتين، الزاوية من التدريج والشدة من اللوحة، ثم اضغط تسجيل الصف. واصطد الحد الأدنى بالمقابلة: خذ عينات على جانبي القاع حتى تصبح أدنى قراءة محاطة بقراءات أعلى منها على الجانبين، وبسبع زوايا مسجلة على الأقل في المجموع. ترسم المنصة شدتك مقابل الزاوية، وتعلّم زاوية القيمة القصوى من صفوفك أنت (متوسط الزوايا التي تشترك في أدنى قراءة)، وتستخرج منها سماكة الغشاء.",
+        moves:"تحمل المنصة الدوارة الغشاء، ويركب المصدر والكاشف على ذراعين يبقيان الانعكاس متماثلًا أثناء إدارتك المنصة بالمنزلق. وتُقرأ زاوية السقوط على تدريج الزوايا المطبوع حول المنصة، بالدرجات، وأصغر قسم فيه درجة واحدة: اقرأ حيث تعبر مؤشرة ذراع المصدر التدريج. ويغذي الكاشف لوحة الشدة أسفل المشهد، وهي تقرأ الشدة المنعكسة بوحدات اختيارية من 0 إلى 100 بخطوات 0.5. اضبط زاوية، واقرأ اللوحة، واكتب القراءتين، الزاوية من التدريج والشدة من اللوحة، ثم اضغط تسجيل الصف. واصطد الحد الأدنى بالمقابلة: خذ عينات على جانبي القاع حتى تصبح أدنى قراءة محاطة بقراءات أعلى منها على الجانبين، وبسبع زوايا مسجلة على الأقل في المجموع. ترسم المنصة شدتك مقابل الزاوية، وتعلّم زاوية القيمة القصوى من صفوفك أنت (متوسط الزوايا التي تشترك في أدنى قراءة)، وتستخرج منها سماكة الغشاء. وعلى فتحة المصدر مصراع تديره بالزر أسفل المشهد: أغلقه فينقطع الضوء كله عن الغشاء وتقرأ اللوحة صفرًا ويُرفض أي تسجيل، وافتحه فتعود الإضاءة والقياس.",
         steps:[
           "لاحظ مادة الغشاء المعلنة ومعامل انكسارها، والطول الموجي المعلن، ورتبة الحد الأدنى المعلنة التي تصطادها.",
+          "جرّب مصراع المصدر مرة قبل القياس: أغلقه بالزر أسفل المشهد فراقب الشعاع يختفي واللوحة تقرأ صفرًا، ثم افتحه من جديد وتأكد أن الشدة عادت؛ فلا تسجيل يُقبل والمصراع مغلق.",
           "حرّك منزلق المنصة وراقب مؤشرة ذراع المصدر تعبر تدريج الزوايا: هكذا ستقرأ كل زاوية، لأقرب درجة.",
           "ابدأ بعيدًا عن القاع من أحد جانبيه، حول 25 درجة، وسجّل الزاوية وشدة اللوحة هناك، ثم تقدّم بخطوات نحو 4 درجات مسجلًا في كل مرة، حتى تهبط الشدة ثم تصعد من جديد: صار القاع محاصَرًا بين قراءاتك.",
           "املأ الزوايا داخل الحصار درجة درجة حول أدنى القراءات حتى تحمل سبع زوايا مسجلة على الأقل، بزاويتين مسجلتين على الأقل في كل جانب من أدنى قراءة.",
@@ -32754,9 +32812,10 @@ Object.assign(LAB_DEFS,{
         ]},
       en:{
         works:"A monochromatic beam strikes a thin transparent film, and two reflected beams reach the detector. The first reflects from the top surface of the film, the boundary where light passes from air into the optically denser film, and reflection at a denser surface reverses the phase of the wave, a change of half a wavelength. The second beam enters the film, reflects from the bottom surface, where the film meets air again and no phase change happens, and comes back out. The two beams therefore interfere with a path difference set by twice the optical thickness of the film, reduced by the cosine of the refraction angle inside it, plus the single phase reversal. At most angles the reflected intensity is middling, but where the path condition for the stated order is met exactly, the two beams cancel and the reflected intensity falls to a minimum. As you rotate the stage, the refraction angle changes, the condition sweeps through the stated order at one special angle of incidence, and the thickness follows from that angle through the minimum condition, with the refraction angle found from the incidence angle by Snell's law.",
-        moves:"The rotating stage carries the film, and the source and the detector ride on arms that keep the reflection symmetric as you turn the stage with the slider. The angle of incidence is read on the protractor scale printed around the stage, in degrees, with a least count of 1 degree: read where the pointer of the source arm crosses the scale. The detector feeds the intensity panel under the scene, which reads the reflected intensity in arbitrary units from 0 to 100, in steps of 0.5. Set an angle, read the panel, and type both readings, the angle from the scale and the intensity from the panel, then press Record row. Hunt the minimum by bracketing: sample angles on both sides of the dip until the lowest reading has higher neighbours on both sides, with at least seven recorded angles in total. The bench plots your intensity against angle, marks the extremum angle from your own rows (the mean of the angles that share your lowest reading), and extracts the film thickness from it.",
+        moves:"The rotating stage carries the film, and the source and the detector ride on arms that keep the reflection symmetric as you turn the stage with the slider. The angle of incidence is read on the protractor scale printed around the stage, in degrees, with a least count of 1 degree: read where the pointer of the source arm crosses the scale. The detector feeds the intensity panel under the scene, which reads the reflected intensity in arbitrary units from 0 to 100, in steps of 0.5. Set an angle, read the panel, and type both readings, the angle from the scale and the intensity from the panel, then press Record row. Hunt the minimum by bracketing: sample angles on both sides of the dip until the lowest reading has higher neighbours on both sides, with at least seven recorded angles in total. The bench plots your intensity against angle, marks the extremum angle from your own rows (the mean of the angles that share your lowest reading), and extracts the film thickness from it. The source aperture carries a shutter worked by the button under the scene: close it and the light is cut from the film entirely, the panel reads zero and any recording is refused; open it and the illumination and the measurement return.",
         steps:[
           "Note the stated film material and its refractive index, the stated wavelength, and the stated order of the minimum you are hunting.",
+          "Try the source shutter once before measuring: close it with the button under the scene and watch the beam vanish and the panel read zero, then open it again and check the intensity is back; no recording is accepted while the shutter is closed.",
           "Move the stage slider and watch the pointer of the source arm cross the protractor scale: this is how you will read every angle, to the nearest degree.",
           "Start well to one side of the dip, around 25 degrees, record the angle and the panel intensity there, then step the angle up in strides of about 4 degrees, recording as you go, until the intensity has fallen and risen again: the dip is now bracketed.",
           "Fill in angles inside the bracket one degree at a time around the lowest readings until you hold at least seven recorded angles, with at least two angles recorded on each side of the lowest one.",
