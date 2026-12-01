@@ -17836,50 +17836,75 @@ const LAB_DEFS={
     }
   },
   /* Experiment 3: SPECIFIC HEAT, a calorimeter bench (kind:"bench").
-     Each run is one sample of a chosen metal: its mass is read on the
-     BALANCE instrument, an electric heater of fixed stated power runs
-     for a time the learner sets, and the temperature rise of the
-     calorimeter water is read on the THERMOMETER instrument (initial
-     and final). Recording a row computes Q = P t and the row's
-     c = Q/(m dT) from the learner's own typed readings. The true
-     specific heat of each metal stays hidden until extraction, which
-     unlocks at 4 recorded rows of any mix. */
+     Each metal has ONE sample of a fixed mass (generated once per
+     metal per session, read on the BALANCE instrument). A series of
+     runs heats that same sample at different learner-set times, so
+     the delivered energy Q = P t varies from run to run; the
+     temperature rise of the sample is read on the THERMOMETER
+     instrument (initial and final). Recording a row stores the run's
+     time, energy Q and rise dT from the learner's own typed readings.
+     The graph plots the learner's own dT against Q for one metal;
+     because dT = Q/(m c) the fitted line passes through the origin
+     with slope 1/(m c), and the extraction takes c = 1/(m x slope)
+     from the slope of the learner's own fit. The true specific heat
+     of each metal stays hidden until extraction, which unlocks at 5
+     runs of one metal at 5 different energies.
+     DEEPENING ROUND ACCURACY AUDIT (exhaustive over the full
+     generatable space: 4 metals x every mass at the 5 g least count
+     x every slider time, perfect learner readings at instrument
+     granularity, the standing 15 degree record gate kept): a free
+     intercept least squares fit FAILS the calibration rule badly
+     (worst extracted c error 41.0 percent on clustered times, still
+     6.6 percent with a 2400 J energy span gate), because one-degree
+     rounding levered through a free intercept tilts the slope. The
+     fit is therefore the through-origin least squares slope
+     sum(Q dT)/sum(Q^2), the physically exact line here (no energy,
+     no rise): worst extracted c error over every recordable set of
+     5 or 6 distinct energies is 2.60 percent (copper, 320 g, times
+     75 to 95 s), and 1.87 percent over 105k adversarial larger sets,
+     duplicate-weighted multisets and structured time grids, inside
+     the 3.5 percent rule with no span gate needed. Every generatable
+     sample reaches 5 distinct in-gate energies (its allowed times
+     number 20 to 29), so every session stays completable. The
+     previous per-row extraction was re-verified on the same space
+     before replacement: worst single-row c error 3.28 percent
+     (brass, 265 g, 65 s), exactly the perfection pass figure. */
   3:{
     n:3,kind:"bench",
     formula:"Q = P\\,t = m\\,c\\,\\Delta T",
     model:{power:24},
     init(session){
-      session.bench={mat:"aluminium",tSec:120,heated:false,heating:false,T1:0,T2:null,tUsed:0,dispT:0,xMat:null,powerOn:false};
+      session.bench={mat:"aluminium",tSec:120,heated:false,heating:false,T1:0,T2:null,tUsed:0,dispT:0,xMat:null,powerOn:false,massByMat:{}};
       newCalSample(session);
     },
     instructions:{
       ar:{
-        works:"حين يعمل سخان كهربائي قدرته P لمدة t ثانية فإنه يسلّم طاقة حرارية Q = P × t. في هذه التجربة تذهب هذه الطاقة إلى عينة معدن كتلتها m فترتفع حرارتها بمقدار ΔT، وكمية الطاقة اللازمة لذلك هي Q = m × c × ΔT، حيث c هي الحرارة النوعية للمعدن: الطاقة اللازمة لرفع كيلوجرام واحد منه بمقدار درجة واحدة. المعادن تختلف في قيم c اختلافًا واضحًا، فالألومنيوم يحتاج طاقة أكبر بكثير من النحاس لتحقيق الارتفاع نفسه، ولهذا تستطيع من قياس c أن تميّز المعدن. أنت هنا من يقيس: تقرأ الكتلة على الميزان، وتتحكم في زمن التسخين، وتقرأ الحرارة الابتدائية والنهائية على الترمومتر، ومن قراءاتك وحدها يُحسب c لكل صف، ثم تقارن متوسطه بالقيمة المقبولة في لوحة الاستخراج.",
-        moves:"اختر معدن العينة من الشرائح أعلى المنصة، فتظهر عينة جديدة من هذا المعدن على الميزان بكتلة عشوائية جديدة، ويعرض الترمومتر حرارة ماء الكالوريمتر الابتدائية. مصدر الطاقة الذي يغذي السخان يبدأ مطفأ: لمبته مطفأة، ومنزلق زمن التسخين معطّل، وحرارة الماء ثابتة عند قيمتها الابتدائية، ويُرفض تسجيل أي صف. شغّله بلمس مفتاحه المتأرجح على واجهة المصدر فتضيء لمبته ويعمل المنزلق وزر السخان، ولمسه مرة أخرى يطفئه فيتوقف التسخين وتثبت حرارة الماء حيث هي ويتوقف التسجيل من جديد. الميزان أصغر تدريج فيه ٥ جم والترمومتر أصغر تدريج فيه درجة واحدة، فاقرأ كل أداة على مستوى عينك واكتب قراءتك في خاناتها. حرّك منزلق زمن التسخين لتختار الزمن، ثم اضغط زر تشغيل السخان وراقب عمود الترمومتر وهو يصعد حتى يستقر عند الحرارة النهائية. زر عينة جديدة يلغي المحاولة الحالية ويأتي بعينة أخرى بكتلة وحرارة ابتدائية جديدتين.",
+        works:"حين يعمل سخان كهربائي قدرته P لمدة t ثانية فإنه يسلّم طاقة حرارية Q = P × t. في هذه التجربة تذهب هذه الطاقة إلى عينة معدن كتلتها m فترتفع حرارتها بمقدار ΔT، وكمية الطاقة اللازمة لذلك هي Q = m × c × ΔT، حيث c هي الحرارة النوعية للمعدن: الطاقة اللازمة لرفع كيلوجرام واحد منه بمقدار درجة واحدة. المعادن تختلف في قيم c اختلافًا واضحًا، فالألومنيوم يحتاج طاقة أكبر بكثير من النحاس لتحقيق الارتفاع نفسه، ولهذا تستطيع من قياس c أن تميّز المعدن. ولن تكتفي هنا بتشغيل واحد: العينة نفسها من المعدن تُسخَّن مرات عدة بأزمنة تسخين مختلفة، فتختلف الطاقة المسلمة من تشغيل لآخر، وتسجّل في كل تشغيل الطاقة Q وارتفاع الحرارة ΔT. ولأن ΔT تساوي Q مقسومة على (m × c)، فإن رسم ارتفاع الحرارة مقابل الطاقة يعطي خطًا مستقيمًا يمر بنقطة الأصل، ميله يساوي ١ ÷ (m × c)، ومن ميل خطك أنت تستخرج c. أنت هنا من يقيس: تقرأ الكتلة على الميزان، وتتحكم في زمن التسخين، وتقرأ الحرارة الابتدائية والنهائية على الترمومتر.",
+        moves:"اختر معدن العينة من الشرائح أعلى المنصة: لكل معدن عينة واحدة ثابتة الكتلة تستخدمها في كل تشغيلات هذا المعدن، فيعرض الميزان كتلتها ويعرض الترمومتر حرارة العينة الابتدائية. مصدر الطاقة الذي يغذي السخان يبدأ مطفأ: لمبته مطفأة، ومنزلق زمن التسخين معطّل، وحرارة العينة ثابتة عند قيمتها الابتدائية، ويُرفض تسجيل أي صف. شغّله بلمس مفتاحه المتأرجح على واجهة المصدر فتضيء لمبته ويعمل المنزلق وزر السخان، ولمسه مرة أخرى يطفئه فيتوقف التسخين وتثبت حرارة العينة حيث هي ويتوقف التسجيل من جديد. الميزان أصغر تدريج فيه ٥ جم والترمومتر أصغر تدريج فيه درجة واحدة، فاقرأ كل أداة على مستوى عينك واكتب قراءتك في خاناتها. حرّك منزلق زمن التسخين لتختار الزمن، فزمن التشغيل هو ما يغيّر الطاقة المسلمة Q = P × t من تشغيل لآخر، ثم اضغط زر تشغيل السخان وراقب عمود الترمومتر وهو يصعد حتى يستقر عند الحرارة النهائية. زر تشغيل جديد يلغي التشغيل الحالي ويعيد العينة نفسها إلى حرارة ابتدائية جديدة، فتبقى العينة وكتلتها كما هما. وتبديل المعدن ينقلك إلى عينة ذلك المعدن وكتلتها، وصفوف كل معدن محفوظة في الجدول.",
         steps:[
-          "اختر معدن العينة من الشرائح أعلى المنصة.",
+          "اختر معدن العينة من الشرائح أعلى المنصة، ولاحظ أن كل تشغيلات هذا المعدن ستستخدم العينة نفسها وبالكتلة نفسها.",
           "شغّل مصدر الطاقة بلمس مفتاحه المتأرجح على واجهة المصدر، وتأكد أن لمبته أضاءت.",
           "اقرأ كتلة العينة على الميزان القرصي واكتبها في خانة الكتلة بالجرام.",
-          "اقرأ حرارة ماء الكالوريمتر الابتدائية على الترمومتر واكتبها في خانة الحرارة الابتدائية.",
-          "اختر زمن التسخين بالمنزلق، وتذكّر أن الطاقة المسلمة Q تساوي قدرة السخان الثابتة مضروبة في الزمن الذي اخترته.",
+          "اقرأ حرارة العينة الابتدائية على الترمومتر واكتبها في خانة الحرارة الابتدائية.",
+          "اختر زمن التسخين بالمنزلق، وتذكّر أن الطاقة المسلمة Q تساوي قدرة السخان الثابتة مضروبة في الزمن الذي اخترته، وأن تغيير الزمن من تشغيل لآخر هو ما يعطيك الطاقات المختلفة.",
           "اضغط زر تشغيل السخان وانتظر حتى يستقر عمود الترمومتر عند الحرارة النهائية، ثم اقرأها واكتبها في خانة الحرارة النهائية.",
-          "اضغط زر تسجيل الصف: يحسب الصف الطاقة Q وارتفاع الحرارة ΔT والحرارة النوعية c من قراءاتك أنت، ثم تظهر عينة جديدة تلقائيًا.",
-          "كرّر القياس حتى تسجّل ٤ صفوف على الأقل، بأي توزيع على المعادن. جرّب أزمنة تسخين أطول: ارتفاع الحرارة الأكبر يجعل خطأ قراءة الترمومتر النسبي أصغر.",
-          "في لوحة الاستخراج أسفل الجدول اختر معدنًا سجّلت له صفوفًا، وقارن متوسط c الذي قسته بالقيمة المقبولة لهذا المعدن ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
+          "اضغط زر تسجيل الصف: يحسب الصف الطاقة Q وارتفاع الحرارة ΔT من قراءاتك أنت، ثم تبرد العينة نفسها وتجهز لتشغيل جديد.",
+          "كرّر القياس على المعدن نفسه حتى تسجّل ٥ تشغيلات على الأقل بطاقات مختلفة، أي بأزمنة تسخين مختلفة. وتذكّر أن الصف لا يُسجَّل إلا إذا كان ارتفاع الحرارة ١٥ درجة على الأقل، فاختر أزمنة طويلة بما يكفي للوصول إلى هذا الارتفاع.",
+          "انزل إلى قسم الرسم والاستخراج: يرسم لك ارتفاع الحرارة ΔT مقابل الطاقة Q من صفوفك أنت، مع خط أفضل مطابقة يمر بنقطة الأصل. واقرأ خطوة الميل في لوحة الاستخراج: الميل يساوي تغيّر ارتفاع الحرارة Δ(ΔT) مقسومًا على مدى الطاقة ΔQ لتشغيلاتك، والحرارة النوعية التي قستها هي c وتساوي ١ ÷ (الكتلة × الميل). قارنها بالقيمة المقبولة لمعدنك ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
         ]},
       en:{
-        works:"When an electric heater of power P runs for t seconds it delivers thermal energy Q = P × t. In this experiment that energy goes into a metal sample of mass m and raises its temperature by ΔT, and the energy needed for that is Q = m × c × ΔT, where c is the specific heat of the metal: the energy needed to raise one kilogram of it by one degree. Metals differ clearly in their c values: aluminium needs far more energy than copper for the same rise, which is why measuring c can identify a metal. Here you are the one who measures: you read the mass on the balance, you control the heating time, you read the initial and final temperatures on the thermometer, and c for every row is computed from your readings alone, then compared with the accepted value in the extraction panel.",
-        moves:"Choose the sample metal from the chips above the bench: a fresh sample of that metal appears on the balance with a new random mass, and the thermometer shows the initial temperature of the calorimeter water. The power supply feeding the heater starts switched off: its lamp is dark, the heating time slider is disabled, the water temperature stays at its initial value, and recording a row is refused. Switch it on by tapping the rocker switch on the front of the supply: its lamp lights and the slider and the heater button work; tapping the switch again turns it off, heating stops, the water temperature holds where it is, and recording is refused again. The balance has a least count of 5 g and the thermometer a least count of 1 degree, so read each instrument at eye level and type your reading into its box. Move the heating time slider to choose the time, then press Switch on the heater and watch the thermometer column climb until it settles at the final temperature. The New sample button discards the current run and brings another sample with a new mass and initial temperature.",
+        works:"When an electric heater of power P runs for t seconds it delivers thermal energy Q = P × t. In this experiment that energy goes into a metal sample of mass m and raises its temperature by ΔT, and the energy needed for that is Q = m × c × ΔT, where c is the specific heat of the metal: the energy needed to raise one kilogram of it by one degree. Metals differ clearly in their c values: aluminium needs far more energy than copper for the same rise, which is why measuring c can identify a metal. Here you will not stop at a single run: the same sample of the metal is heated several times at different heating times, so the energy delivered differs from run to run, and for every run you record the energy Q and the temperature rise ΔT. Because ΔT equals Q divided by (m × c), plotting the temperature rise against the energy gives a straight line through the origin whose slope equals 1 / (m × c), and from the slope of your own line you extract c. Here you are the one who measures: you read the mass on the balance, you control the heating time, and you read the initial and final temperatures on the thermometer.",
+        moves:"Choose the sample metal from the chips above the bench: each metal has one sample of a fixed mass that you use for every run of that metal, so the balance shows its mass and the thermometer shows the initial temperature of the sample. The power supply feeding the heater starts switched off: its lamp is dark, the heating time slider is disabled, the sample temperature stays at its initial value, and recording a row is refused. Switch it on by tapping the rocker switch on the front of the supply: its lamp lights and the slider and the heater button work; tapping the switch again turns it off, heating stops, the sample temperature holds where it is, and recording is refused again. The balance has a least count of 5 g and the thermometer a least count of 1 degree, so read each instrument at eye level and type your reading into its box. Move the heating time slider to choose the time, because the run time is what changes the energy delivered, Q = P × t, from run to run, then press Switch on the heater and watch the thermometer column climb until it settles at the final temperature. The New run button discards the current run and brings the same sample back to a fresh initial temperature, so the sample and its mass stay exactly as they are. Switching the metal takes you to that metal's sample and mass, and every metal's rows stay in the table.",
         steps:[
-          "Choose the sample metal from the chips above the bench.",
+          "Choose the sample metal from the chips above the bench, and note that every run of this metal will use the same sample with the same mass.",
           "Switch the power supply on by tapping the rocker switch on its front, and check that its lamp has lit.",
           "Read the mass of the sample on the dial balance and type it into the mass box, in grams.",
-          "Read the initial temperature of the calorimeter water on the thermometer and type it into the initial temperature box.",
-          "Choose the heating time with the slider, and remember that the energy delivered, Q, equals the fixed heater power multiplied by the time you chose.",
+          "Read the initial temperature of the sample on the thermometer and type it into the initial temperature box.",
+          "Choose the heating time with the slider, and remember that the energy delivered, Q, equals the fixed heater power multiplied by the time you chose, and that changing the time from run to run is what gives you the different energies.",
           "Press Switch on the heater and wait until the thermometer column settles at the final temperature, then read it and type it into the final temperature box.",
-          "Press Record row: the row computes the energy Q, the temperature rise ΔT and the specific heat c from your own readings, and a fresh sample then appears automatically.",
-          "Repeat the measurement until you have recorded at least 4 rows, in any mix of metals. Try longer heating times: a larger temperature rise makes the relative reading error of the thermometer smaller.",
-          "In the extraction panel below the table, choose a metal you have recorded rows for, compare the mean c you measured with the accepted value for that metal and your percentage error, then press the finish button."
+          "Press Record row: the row computes the energy Q and the temperature rise ΔT from your own readings, and the same sample then cools and is ready for a new run.",
+          "Repeat the measurement on the same metal until you have recorded at least 5 runs at different energies, that is, at different heating times. Remember that a row is recorded only if the temperature rise is at least 15 degrees, so choose times long enough to reach that rise.",
+          "Go down to the graph and extraction section: it plots your temperature rise ΔT against the energy Q from your own rows, with a best fit line through the origin. Read the slope step in the extraction panel: the slope equals the change of the temperature rise, Δ(ΔT), divided by the energy span of your runs, ΔQ, and the specific heat you measured is c, equal to 1 / (mass × slope). Compare it with the accepted value for your metal and your percentage error, then press the finish button."
         ]}
     }
   },
@@ -18489,9 +18514,18 @@ function renderStationTable(session){
 const LAB_BENCH_BUILDERS={2:buildCoolBench,3:buildCalBench,4:buildSearleBench,5:buildExpBench};
 
 /* ---------- Exp 3: calorimeter bench ---------- */
+/* Deepening round: each metal keeps ONE sample for the whole session.
+   Its mass is generated once, at the balance's 5 g least count, the
+   first time the metal is selected, and every run of that metal
+   reuses the same sample and mass (stored in bench.massByMat), so a
+   series of runs at different heating times shares the m that the
+   slope extraction divides by. A fresh run only redraws the initial
+   temperature and resets the run state. */
 function newCalSample(session){
   const b=session.bench,mm=LAB_MATS[b.mat].mass;
-  b.massG=5*ri(Math.ceil(mm[0]/5),Math.floor(mm[1]/5));
+  if(!b.massByMat)b.massByMat={};
+  if(b.massByMat[b.mat]==null)b.massByMat[b.mat]=5*ri(Math.ceil(mm[0]/5),Math.floor(mm[1]/5));
+  b.massG=b.massByMat[b.mat];
   b.T1=ri(21,26);
   b.heated=false;b.heating=false;b.T2=null;b.tUsed=0;b.dispT=b.T1;
 }
@@ -18624,9 +18658,10 @@ function buildCalBench(session){
    <input type="range" id="calT" min="20" max="200" step="5" value="${b.tSec}">
    <p class="small" style="margin:2px 0 0">${T("قدرة السخان ثابتة: ","Heater power is fixed: ")}<b dir="ltr">P = ${P} W</b>${T("، والطاقة المسلمة Q = P × t"," and the energy delivered is Q = P × t")}</p>
    <p class="small" style="margin:4px 0 0">${T("صف يُسجَّل يحتاج ارتفاع حرارة لا يقل عن "+AR(15)+" درجة: الترمومتر يقرأ بدرجات كاملة، وعند ارتفاع أصغر يكون خطأ القراءة وحده أكبر من أن يعطي حرارة نوعية موثوقة، فاختر زمن تسخين يكفي للوصول إلى هذا الارتفاع.","A recorded row needs a temperature rise of at least 15 degrees: the thermometer reads in whole degrees, and with a smaller rise the reading error alone is too large for a reliable specific heat, so choose a heating time long enough to reach that rise.")}</p>
+   <p class="small" style="margin:4px 0 0">${T("كل تشغيلات المعدن الواحد تستخدم العينة نفسها وبالكتلة نفسها: غيّر زمن التسخين من تشغيل لآخر لتحصل على طاقات مختلفة، وسجّل "+AR(5)+" تشغيلات بطاقات مختلفة لمعدن واحد لفتح الرسم والاستخراج.","Every run of one metal uses the same sample with the same mass: change the heating time from run to run to get different energies, and record 5 runs at different energies for one metal to unlock the graph and extraction.")}</p>
    <div class="ctlrow" style="margin-top:10px">
      <button class="btn primary" id="calHeat" style="flex:1;min-height:52px"></button>
-     <button class="btn ghost" id="calNew" style="min-height:52px">${T("عينة جديدة","New sample")}</button>
+     <button class="btn ghost" id="calNew" style="min-height:52px">${T("تشغيل جديد","New run")}</button>
    </div>
    <div class="lab-fields">
      <div class="lab-field"><label class="fldlbl" for="calInM">${T("قراءة الميزان: الكتلة m","Balance reading: mass m")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="calInM" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">g</span></div></div>
@@ -18659,13 +18694,13 @@ function buildCalBench(session){
     if(b.heating){st.textContent=T("السخان يعمل: راقب عمود الترمومتر حتى يستقر.","The heater is running: watch the thermometer column until it settles.");hb.textContent=T("جارٍ التسخين...","Heating...");hb.disabled=true;}
     else if(!b.powerOn){
       st.textContent=b.heated
-        ?T("مصدر الطاقة مطفأ: حرارة الماء ثابتة حيث توقفت والتسجيل متوقف. شغّل المصدر بلمس مفتاحه المتأرجح على واجهته لتسجيل الصف.","The power supply is off: the water temperature holds where it stopped and recording is paused. Switch the supply on by tapping the rocker switch on its front to record the row.")
+        ?T("مصدر الطاقة مطفأ: حرارة العينة ثابتة حيث توقفت والتسجيل متوقف. شغّل المصدر بلمس مفتاحه المتأرجح على واجهته لتسجيل الصف.","The power supply is off: the sample temperature holds where it stopped and recording is paused. Switch the supply on by tapping the rocker switch on its front to record the row.")
         :T("مصدر الطاقة مطفأ: المس مفتاحه المتأرجح على واجهة المصدر لتشغيله، فتضيء لمبته ويعمل منزلق زمن التسخين وزر السخان.","The power supply is off: tap the rocker switch on the front of the supply to switch it on, and its lamp will light and the heating time slider and the heater button will work.");
       hb.textContent=b.heated?T("تم التسخين","Heated"):T("تشغيل السخان","Switch on the heater");
       hb.disabled=true;
     }
     else if(b.heated){st.textContent=T("انتهى التسخين: اقرأ الحرارة النهائية على الترمومتر، واكتب قراءاتك الثلاث، ثم سجّل الصف.","Heating is done: read the final temperature on the thermometer, type your three readings, then record the row.");hb.textContent=T("تم التسخين","Heated");hb.disabled=true;}
-    else{st.textContent=T("عينة "+mn+": اقرأ كتلتها على الميزان وحرارة الماء الابتدائية على الترمومتر، ثم اختر زمن التسخين وشغّل السخان.","A sample of "+mn+": read its mass on the balance and the initial water temperature on the thermometer, then choose a heating time and switch the heater on.");hb.textContent=T("تشغيل السخان","Switch on the heater");hb.disabled=false;}
+    else{st.textContent=T("عينة "+mn+": اقرأ كتلتها على الميزان وحرارتها الابتدائية على الترمومتر، ثم اختر زمن التسخين وشغّل السخان.","A sample of "+mn+": read its mass on the balance and its initial temperature on the thermometer, then choose a heating time and switch the heater on.");hb.textContent=T("تشغيل السخان","Switch on the heater");hb.disabled=false;}
   };
   const paintAll=()=>{paintChips();paintScene();paintState();paintCalData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
@@ -18683,7 +18718,7 @@ function buildCalBench(session){
     paintScene();paintState();
     hint.textContent=b.powerOn
       ?T("شُغّل مصدر الطاقة: أضاءت لمبته، ويمكنك الآن اختيار زمن التسخين وتشغيل السخان وتسجيل الصفوف كالمعتاد.","The power supply is on: its lamp is lit, and you can now choose a heating time, run the heater and record rows as usual.")
-      :T("أُطفئ مصدر الطاقة: توقف التسخين وثبتت حرارة الماء حيث هي، والتسجيل متوقف حتى تشغّله من جديد.","The power supply is off: heating has stopped, the water temperature holds where it is, and recording is paused until you switch it on again.");
+      :T("أُطفئ مصدر الطاقة: توقف التسخين وثبتت حرارة العينة حيث هي، والتسجيل متوقف حتى تشغّله من جديد.","The power supply is off: heating has stopped, the sample temperature holds where it is, and recording is paused until you switch it on again.");
   };
   const calScWrap=q("#calScene");
   if(calScWrap)calScWrap.addEventListener("click",e=>{let n=e.target;while(n&&n.id!=="calPowerTap")n=n.parentNode;if(n)togglePower();});
@@ -18691,7 +18726,7 @@ function buildCalBench(session){
   const paintT=()=>{tVal.textContent=b.tSec+" s";};
   paintT();
   tInp.addEventListener("input",()=>{b.tSec=+tInp.value;paintT();});
-  q("#calNew").onclick=()=>{if(b.heating)return;newCalSample(session);clearInputs();paintAll();hint.textContent=T("عينة جديدة جاهزة على المنصة.","A fresh sample is ready on the bench.");};
+  q("#calNew").onclick=()=>{if(b.heating)return;newCalSample(session);clearInputs();paintAll();hint.textContent=T("تشغيل جديد جاهز: العينة نفسها بردت إلى حرارة ابتدائية جديدة، وكتلتها كما هي.","A new run is ready: the same sample has cooled to a fresh initial temperature, with its mass unchanged.");};
   q("#calHeat").onclick=()=>{
     if(!b.powerOn){hint.textContent=T("مصدر الطاقة مطفأ: شغّله أولًا بلمس مفتاحه المتأرجح على واجهة المصدر.","The power supply is off: switch it on first by tapping the rocker switch on the front of the supply.");return;}
     if(b.heated||b.heating)return;
@@ -18714,7 +18749,7 @@ function buildCalBench(session){
     window.__raf=requestAnimationFrame(stepFn);
   };
   q("#calRecord").onclick=()=>{
-    if(!b.powerOn){hint.textContent=T("مصدر الطاقة مطفأ: شغّله أولًا بلمس مفتاحه المتأرجح على واجهة المصدر، فما دام مطفأ لا يسخن الماء ولا يمكن تسجيل أي صف.","The power supply is off: switch it on first by tapping the rocker switch on the front of the supply, because while it is off the water does not heat and no row can be recorded.");return;}
+    if(!b.powerOn){hint.textContent=T("مصدر الطاقة مطفأ: شغّله أولًا بلمس مفتاحه المتأرجح على واجهة المصدر، فما دام مطفأ لا تسخن العينة ولا يمكن تسجيل أي صف.","The power supply is off: switch it on first by tapping the rocker switch on the front of the supply, because while it is off the sample does not heat and no row can be recorded.");return;}
     if(b.heating){hint.textContent=T("انتظر حتى ينتهي التسخين ويستقر الترمومتر.","Wait until the heating finishes and the thermometer settles.");return;}
     if(!b.heated){hint.textContent=T("شغّل السخان أولًا وانتظر الحرارة النهائية، ثم سجّل الصف.","Switch on the heater first and wait for the final temperature, then record the row.");return;}
     const mG=parseReading(q("#calInM").value),t1=parseReading(q("#calInT1").value),t2=parseReading(q("#calInT2").value);
@@ -18722,21 +18757,20 @@ function buildCalBench(session){
     if(isNaN(t1)||isNaN(t2)){hint.textContent=T("اكتب قراءتي الحرارة الابتدائية والنهائية من الترمومتر.","Type the initial and final temperature readings from the thermometer.");return;}
     const dT=t2-t1;
     if(dT<1){hint.textContent=T("الحرارة النهائية يجب أن تكون أعلى من الابتدائية. راجع قراءتيك، أو سخّن زمنًا أطول.","The final temperature must be higher than the initial one. Check your two readings, or heat for longer.");return;}
-    /* Record gate (perfection pass audit): the row's c is computed from
-       the learner's own whole degree rise, so its error against the
-       accepted c is the rounding gap of the true rise divided by the
-       recorded rise. Over the full generatable space (every mass at
-       the 5 g least count, every slider time) an ungated perfect
-       learner reaches 16.6 percent (iron, 305 g, 20 s, true rise
-       3.50 recorded as 3). Requiring a recorded rise of at least 15
-       degrees bounds every recordable row: audited worst cases are
-       aluminium 3.23 percent (155 g, 90 s), copper 3.22 percent
-       (365 g, 85 s), iron 3.23 percent (310 g, 90 s) and brass
-       3.28 percent (265 g, 65 s), and every sample can reach the
-       gate by 100 s of the 200 s slider range. The extraction mean
-       of gated rows inherits the same bound. A rejected run resets
-       the same sample to its initial state so the learner can heat
-       the same sample for longer at once. */
+    /* Record gate (perfection pass audit, kept in the deepening
+       round): a row's rise is the learner's own whole degree rise, so
+       its rounding gap against the true rise is at most half a degree
+       divided by the recorded rise. Over the full generatable space
+       (every mass at the 5 g least count, every slider time) an
+       ungated perfect learner reaches 16.6 percent on a single row
+       (iron, 305 g, 20 s, true rise 3.50 recorded as 3). Requiring a
+       recorded rise of at least 15 degrees bounds every recordable
+       row (worst 3.28 percent, brass, 265 g, 65 s, re-verified in the
+       deepening audit), and the slope extraction built on gated rows
+       is audited in the LAB_DEFS[3] comment: worst 2.60 percent.
+       Every sample can reach the gate by 100 s of the 200 s slider
+       range. A rejected run resets the same sample to its initial
+       state so the learner can heat the same sample for longer. */
     if(dT<15){
       b.heated=false;b.heating=false;b.T2=null;b.tUsed=0;b.dispT=b.T1;
       clearInputs();paintAll();
@@ -18744,9 +18778,12 @@ function buildCalBench(session){
       return;
     }
     const Q=P*b.tUsed,mKg=mG/1000;
-    session.rows.push({mat:b.mat,m:mKg,Q:Q,dT:dT,c:Q/(mKg*dT)});
+    session.rows.push({mat:b.mat,m:mKg,t:b.tUsed,Q:Q,dT:dT});
+    const runMat=b.mat;
     newCalSample(session);clearInputs();paintAll();
-    hint.textContent=T("سُجّل الصف في الجدول، وعينة جديدة جاهزة. غيّر المعدن أو الزمن وكرّر القياس.","Row recorded in the table, and a fresh sample is ready. Change the metal or the time and measure again.");
+    const dn=new Set(session.rows.filter(r=>r.mat===runMat).map(r=>r.Q)).size;
+    const mn2=LANG==="en"?LAB_MATS[runMat].en:LAB_MATS[runMat].ar;
+    hint.textContent=T("سُجّل الصف في الجدول، والعينة نفسها جاهزة لتشغيل جديد. غيّر زمن التسخين وكرّر القياس على المعدن نفسه: عندك الآن "+AR(dn)+" من "+AR(5)+" طاقات مختلفة لمعدن "+mn2+".","Row recorded in the table, and the same sample is ready for a new run. Change the heating time and measure again on the same metal: you now have "+dn+" of 5 different energies for "+mn2+".");
   };
   paintAll();
 }
@@ -18755,49 +18792,99 @@ function paintCalData(session){
   const wrap=stage.querySelector("#calData");if(!wrap)return;
   const b=session.bench,rows=session.rows;
   if(!rows.length){wrap.innerHTML="";return;}
-  const head=`<th>${T("المعدن","Metal")}</th><th>${T("الكتلة m (كجم)","Mass m (kg)")}</th><th>${T("الطاقة Q (جول)","Energy Q (J)")}</th><th>${T("ارتفاع الحرارة ΔT (K)","Rise ΔT (K)")}</th><th>${T("الحرارة النوعية c","Specific heat c")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_MATS[r.mat].en:LAB_MATS[r.mat].ar}</td><td dir="ltr">${r.m.toFixed(3)}</td><td dir="ltr">${r.Q}</td><td dir="ltr">${r.dT.toFixed(1)}</td><td dir="ltr">${r.c.toFixed(0)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  const head=`<th>${T("المعدن","Metal")}</th><th>${T("الكتلة m (كجم)","Mass m (kg)")}</th><th>${T("زمن التسخين t (ث)","Heating time t (s)")}</th><th>${T("الطاقة Q (جول)","Energy Q (J)")}</th><th>${T("ارتفاع الحرارة ΔT (K)","Rise ΔT (K)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_MATS[r.mat].en:LAB_MATS[r.mat].ar}</td><td dir="ltr">${r.m.toFixed(3)}</td><td dir="ltr">${r.t}</td><td dir="ltr">${r.Q}</td><td dir="ltr">${r.dT.toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
   let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-   <p class="small" style="margin:4px 0 0">${T("وحدة c في الجدول: جول/(كجم·K)","Unit of c in the table: J/(kg·K)")}</p>
-   <h3 style="margin-top:14px">${T("الاستخراج","Extraction")}</h3>`;
-  if(rows.length<4){
-    html+=`<p class="small" style="margin:0">${T("سجّل "+AR(4)+" صفوف على الأقل لفتح الاستخراج. عندك الآن "+AR(rows.length)+" من "+AR(4)+".","Record at least 4 rows to unlock the extraction. You currently have "+rows.length+" of 4.")}</p>`;
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  const mats=Object.keys(LAB_MATS).filter(mk=>rows.some(r=>r.mat===mk));
+  if(!b.xMat||mats.indexOf(b.xMat)<0){
+    let best=mats[0],bn=0;
+    mats.forEach(mk=>{const c=rows.filter(r=>r.mat===mk).length;if(c>bn){bn=c;best=mk;}});
+    b.xMat=best;
+  }
+  html+=`<div class="lab-matrow" id="calXMats">${mats.map(mk=>`<button type="button" class="lab-chip${mk===b.xMat?" on":""}" data-xmat="${mk}">${LANG==="en"?LAB_MATS[mk].en:LAB_MATS[mk].ar} (${rows.filter(r=>r.mat===mk).length})</button>`).join("")}</div>`;
+  const rs=rows.filter(r=>r.mat===b.xMat);
+  const distinct=new Set(rs.map(r=>r.Q)).size;
+  if(distinct<5){
+    html+=`<p class="small" style="margin:0">${T("سجّل "+AR(5)+" تشغيلات على الأقل لمعدن واحد بطاقات مختلفة (أزمنة تسخين مختلفة) لفتح الرسم والاستخراج. معدنك المختار له الآن "+AR(distinct)+" من "+AR(5)+" طاقات مختلفة.","Record at least 5 runs for one metal at different energies (different heating times) to unlock the graph and extraction. Your selected metal currently has "+distinct+" of 5 different energies.")}</p>`;
     wrap.innerHTML=html;
   }else{
-    const mats=Object.keys(LAB_MATS).filter(mk=>rows.some(r=>r.mat===mk));
-    if(!b.xMat||mats.indexOf(b.xMat)<0){
-      let best=mats[0],bn=0;
-      mats.forEach(mk=>{const c=rows.filter(r=>r.mat===mk).length;if(c>bn){bn=c;best=mk;}});
-      b.xMat=best;
-    }
-    const meanOf=mk=>{const rs=rows.filter(r=>r.mat===mk);return rs.reduce((a,r)=>a+r.c,0)/rs.length;};
-    const means=mats.map(mk=>`<div class="lab-xrow"><span>${T("متوسط c الذي قسته: ","Your mean c for ")}${LANG==="en"?LAB_MATS[mk].en:LAB_MATS[mk].ar}</span><b dir="ltr">${meanOf(mk).toFixed(0)} J/(kg·K)</b></div>`).join("");
-    const acc=LAB_MATS[b.xMat].c,mean=meanOf(b.xMat);
-    const pctErr=Math.abs(mean-acc)/acc*100;
-    const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
-    html+=`<div class="lab-extract">${means}</div>
-   <p class="small" style="margin:10px 0 6px">${T("قارن معدنًا بالقيمة المقبولة:","Compare one metal against its accepted value:")}</p>
-   <div class="lab-matrow" id="calXMats">${mats.map(mk=>`<button type="button" class="lab-chip${mk===b.xMat?" on":""}" data-xmat="${mk}">${LANG==="en"?LAB_MATS[mk].en:LAB_MATS[mk].ar}</button>`).join("")}</div>
+    /* Through-origin least squares fit of the learner's own rows:
+       slope = sum(Q x dT) / sum(Q^2), the line the physics fixes,
+       because no energy means no rise. A free intercept fit fails
+       the calibration rule on one-degree rounding (audited worst
+       41.0 percent); this fit's worst perfect learner error over the
+       full generatable space is 2.60 percent (see LAB_DEFS[3]). */
+    let sxx=0,sxy=0;rs.forEach(r=>{sxx+=r.Q*r.Q;sxy+=r.Q*r.dT;});
+    const slope=sxx?sxy/sxx:0;
+    if(!(slope>0)){
+      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+      wrap.innerHTML=html;
+    }else{
+      /* The sample mass of the series, from the learner's own typed
+         readings: the value they recorded most often for this metal. */
+      const mCount={};rs.forEach(r=>{const k=r.m.toFixed(3);mCount[k]=(mCount[k]||0)+1;});
+      let mMode=rs[0].m,mBn=0;Object.keys(mCount).forEach(k=>{if(mCount[k]>mBn){mBn=mCount[k];mMode=parseFloat(k);}});
+      const cVal=1/(mMode*slope),acc=LAB_MATS[b.xMat].c;
+      const pctErr=Math.abs(cVal-acc)/acc*100;
+      const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+      const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+      let mx=0,my=0;rs.forEach(r=>{mx=Math.max(mx,r.Q);my=Math.max(my,r.dT);});
+      const xMax=Math.max(600,Math.ceil(mx*1.15/600)*600),yMax=Math.max(10,Math.ceil(my*1.15/5)*5);
+      const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+      let grid="";
+      for(let i=0;i<=4;i++){
+        const xv=xMax*i/4,yv=yMax*i/4;
+        grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(0)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(0)}</text>`;
+      }
+      const pts=rs.map(r=>`<circle class="lab-pt" cx="${X(r.Q).toFixed(1)}" cy="${Y(r.dT).toFixed(1)}" r="4.5"/>`).join("");
+      const eq="ΔT = "+slope.toFixed(5)+" · Q";
+      /* The slope step made explicit, as in Experiment 2: the change
+         of the fitted rise across the learner's own energy span,
+         divided by that span, is the slope the extraction uses. */
+      let qMin=Infinity,qMax=0;rs.forEach(r=>{qMin=Math.min(qMin,r.Q);qMax=Math.max(qMax,r.Q);});
+      const qSpan=qMax-qMin,dRise=slope*qSpan;
+      const mn=LANG==="en"?LAB_MATS[b.xMat].en:LAB_MATS[b.xMat].ar;
+      html+=`
+   <p class="small" style="margin:0 0 6px">${T("رسمك من قراءاتك أنت: ارتفاع الحرارة ΔT مقابل الطاقة Q لعينة "+mn+"، مع خط أفضل مطابقة يمر بنقطة الأصل، لأن طاقة صفر تعني ارتفاع حرارة صفرًا.","Your graph, from your own readings: the temperature rise ΔT against the energy Q for your "+mn+" sample, with a best fit line through the origin, because zero energy means a zero temperature rise.")}</p>
+   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم ارتفاع الحرارة مقابل الطاقة مع خط أفضل مطابقة يمر بنقطة الأصل","Scatter graph of temperature rise against energy with a best fit line through the origin")}">
+     <defs><clipPath id="calClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
+     ${grid}
+     <g clip-path="url(#calClip)">
+       <line class="lab-fit" x1="${X(0)}" y1="${Y(0).toFixed(1)}" x2="${X(xMax)}" y2="${Y(slope*xMax).toFixed(1)}"/>
+       ${pts}
+     </g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("الطاقة Q (جول)","Energy Q (J)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("ارتفاع الحرارة ΔT (K)","Temperature rise ΔT (K)")}</text>
+   </svg></div>
+   <p class="lab-eq" dir="ltr">${eq}</p>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("متوسط c الذي قسته","Your measured mean c")}</span><b dir="ltr">${mean.toFixed(0)} J/(kg·K)</b></div>
+     <div class="lab-xrow"><span>${T("كتلة عينتك m","Mass of your sample m")}</span><b dir="ltr">${mMode.toFixed(3)} kg</b></div>
+     <div class="lab-xrow"><span>${T("تغيّر ارتفاع الحرارة على مدى طاقاتك Δ(ΔT)","Change of the temperature rise across your energies, Δ(ΔT)")}</span><b dir="ltr">${dRise.toFixed(2)} K</b></div>
+     <div class="lab-xrow"><span>${T("مدى الطاقة لتشغيلاتك ΔQ","Energy span of your runs, ΔQ")}</span><b dir="ltr">${qSpan} J</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δ(ΔT) ÷ ΔQ","Slope of the best fit line = Δ(ΔT) ÷ ΔQ")}</span><b dir="ltr">${dRise.toFixed(2)} ÷ ${qSpan} = ${slope.toFixed(5)} K/J</b></div>
+     <div class="lab-xrow"><span>${T("الحرارة النوعية c التي استخرجتها","Your extracted specific heat c")}</span><b dir="ltr">${cVal.toFixed(0)} J/(kg·K)</b></div>
+     <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">c = 1 / (m × slope)</p>
      <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc} J/(kg·K)</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="calFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-    wrap.innerHTML=html;
-    wrap.querySelectorAll("button[data-xmat]").forEach(x=>{x.onclick=()=>{b.xMat=x.dataset.xmat;paintCalData(session);};});
-    const fb=wrap.querySelector("#calFinish");
-    if(fb)fb.onclick=()=>{
-      if(session.finished)return;
-      session.finished=true;fb.disabled=true;
-      const mn=LANG==="en"?LAB_MATS[b.xMat].en:LAB_MATS[b.xMat].ar;
-      const explain=T(
-        "قست الحرارة النوعية بنفسك: قرأت كتلة كل عينة على الميزان، وسلّمت طاقة معلومة Q = P × t من السخان، وقرأت ارتفاع الحرارة على الترمومتر. ومتوسط c الذي حصلت عليه لمعدن "+mn+" هو "+mean.toFixed(0)+" جول/(كجم·K)، مقابل القيمة المقبولة "+acc+" جول/(كجم·K)، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. أكبر مصادر الخطأ هنا هما قراءة الترمومتر ذات التدريج الواحد، وفقد جزء من الحرارة إلى الوسط المحيط أثناء التسخين، ولهذا يعطي ارتفاع الحرارة الأكبر نتيجة أدق.",
-        "You measured the specific heat yourself: you read the mass of every sample on the balance, delivered a known energy Q = P × t from the heater, and read the temperature rise on the thermometer. Your mean c for "+mn+" came out as "+mean.toFixed(0)+" J/(kg·K), against the accepted value of "+acc+" J/(kg·K), a percentage error of "+pctErr.toFixed(1)+"%. The largest error sources here are the one-degree graduations of the thermometer and heat lost to the surroundings during heating, which is why a larger temperature rise gives a more accurate result.");
-      completeExp(session.exp,score,explain);
-    };
+      wrap.innerHTML=html;
+      const fb=wrap.querySelector("#calFinish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        const explain=T(
+          "رسمت ارتفاع الحرارة ΔT مقابل الطاقة Q من تشغيلاتك أنت على عينة "+mn+"، فجاء ميل خط أفضل مطابقة المار بنقطة الأصل "+slope.toFixed(5)+" K/J. ولأن الميل يساوي ١ ÷ (m × c) وكتلة عينتك "+mMode.toFixed(3)+" كجم، استخرجت c مساوية "+cVal.toFixed(0)+" جول/(كجم·K)، مقابل القيمة المقبولة "+acc+" جول/(كجم·K)، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. أكبر مصادر الخطأ هنا هما قراءة الترمومتر ذات التدريج الواحد وفقد جزء من الحرارة إلى الوسط المحيط أثناء التسخين، وتوزيع تشغيلاتك على طاقات مختلفة هو ما جعل الميل المستخرج من خطك دقيقًا.",
+          "You plotted the temperature rise ΔT against the energy Q from your own runs on the "+mn+" sample, and the slope of the best fit line through the origin came out as "+slope.toFixed(5)+" K/J. Because the slope equals 1 / (m × c) and your sample mass is "+mMode.toFixed(3)+" kg, you extracted c as "+cVal.toFixed(0)+" J/(kg·K), against the accepted value of "+acc+" J/(kg·K), a percentage error of "+pctErr.toFixed(1)+"%. The largest error sources here are the one-degree graduations of the thermometer and heat lost to the surroundings during heating, and spreading your runs over different energies is what made the slope extracted from your line accurate.");
+        completeExp(session.exp,score,explain);
+      };
+    }
   }
+  wrap.querySelectorAll("button[data-xmat]").forEach(x=>{x.onclick=()=>{b.xMat=x.dataset.xmat;paintCalData(session);};});
   wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintCalData(session);};});
 }
 
