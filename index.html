@@ -23357,7 +23357,39 @@ function archForceAt(b){
    closed tube are L1 = lambda/4 and L2 = 3 lambda/4 with
    lambda = 343 / f. The sound level model peaks sharply at
    those lengths and sits near the background level elsewhere,
-   rendered at 1 dB granularity on the sound level meter. */
+   rendered at 1 dB granularity on the sound level meter.
+   PERFECTION PASS RE-AUDIT (2026-12-01): the full generatable
+   space of this bench is small and fixed: the three forks
+   (288, 384, 480 Hz), the accepted v = 343 m/s, and the slider
+   grid of air column lengths, 5 to 95 cm in 0.5 cm steps (the
+   default session opens on the 384 Hz fork at L = 30 cm).
+   Replaying the hunt exactly as the learner works it, with
+   resLevel as the single source of the meter reading at its
+   1 dB granularity: at every one of the six resonance peaks
+   the maximal meter reading (88 dB at the first resonance,
+   86 dB at the second) is attained at exactly ONE slider
+   step, and that step is the nearest step to the true peak
+   (worst peak location error 0.226 cm, at the 288 Hz first
+   resonance). A perfect learner's recorded lengths are
+   therefore the nearest grid steps, and the errors that
+   follow stay far inside the 3.5 percent calibration rule:
+   the worst per-fork speed error is 0.64 percent (480 Hz:
+   recorded L1 18.0 and L2 53.5 against the true 17.86 and
+   53.59, so the recorded difference 35.5 cm against the true
+   35.73 cm), and the worst mean over the three forks is
+   0.36 percent. The extraction is a plain mean of the three
+   per-fork speeds, with no fitted line and no free intercept,
+   and it unlocks only on the full set of three forks, so no
+   bunched subset can be extracted at all. Displayed equals
+   stored equals used: the length label, the ruler setmark and
+   the water surface all render the same bench L that the
+   captures store, lengths live on the 0.5 cm slider grid
+   (the drain tap of this pass moves the level along the same
+   grid), there are no typed readings to round, and the table
+   and the extraction read the stored row alone. No generator
+   constraint or calibration gate is needed on this bench;
+   the only record gate this pass adds is the tap validity
+   gate in buildResBench. */
 const LAB_RES={v:343,forks:[288,384,480]};
 function resTrueLengths(f){const lam=LAB_RES.v/f;return {L1:lam*25,L2:lam*75};}
 function resLevel(L,f){
@@ -23524,21 +23556,35 @@ Object.assign(LAB_DEFS,{
      the fork frequency and the learner's first and second
      resonance lengths L1 and L2. Three forks unlock the
      extraction: lambda = 2 (L2 - L1) and v = f lambda per fork,
-     the mean v, the accepted 343 m/s, and the percentage error. */
+     the mean v, the accepted 343 m/s, and the percentage error.
+     PERFECTION PASS (2026-12-01): the scene is rebuilt as a
+     drawn apparatus (retort stand and clamp, reservoir
+     cylinder, brass drain tap) around the untouched reading
+     geometry (the ruler scale at 2.42 px per cm from the same
+     mouth datum, the kit sound level meter), and the bench
+     gains the reservoir drain tap as a real control: opening
+     it drains the water so the level falls along the slider
+     grid while the meter sweeps, and while it is open no
+     capture or record is accepted, because the level is
+     moving. The full calibration re-audit is documented at
+     LAB_RES above: the shipped model already holds the
+     3.5 percent rule at every generatable point (worst
+     per-fork error 0.64 percent), so no constant, fork or
+     formula changes. */
   25:{
     n:25,kind:"bench",
     formula:"v = f\\,\\lambda",
     init(session){
-      session.bench={fork:384,L:30,L1:null,L2:null};
+      session.bench={fork:384,L:30,L1:null,L2:null,tapOpen:false};
     },
     instructions:{
       ar:{
         works:"الأنبوبة المفتوحة من أعلى والمغلقة من أسفل بسطح الماء تسمى أنبوبة رنين مغلقة الطرف: حين تهتز شوكة رنانة فوق فوهتها، تتكون داخل عمود الهواء موجة واقفة، عقدة عند سطح الماء لأن الهواء هناك لا يتحرك، وبطن عند الفوهة المفتوحة. ولا يحدث الرنين القوي إلا إذا كان طول عمود الهواء ربع طول موجي أو ثلاثة أرباعه أو خمسة أرباعه، أي مضاعفات فردية لربع الطول الموجي. ولهذا تتكرر الرنينات كل نصف طول موجي بالضبط: الفرق بين طولي رنينين متتاليين L2 ناقص L1 يساوي نصف الطول الموجي، ومنه الطول الموجي λ يساوي ضعف هذا الفرق، وسرعة الصوت v تساوي التردد f في λ. مهمتك أن تصطاد الرنينين الأول والثاني بنفسك: حرك مستوى الماء ببطء وراقب مقياس مستوى الصوت، فموضع القمة الحادة في قراءة المقياس هو طول الرنين، وسجل الطولين لكل شوكة.",
-        moves:"طول عمود الهواء تضبطه بالمنزلق، ومستوى الماء داخل الأنبوبة يتحرك معه في اللحظة نفسها: اقرأ الطول على تدريج المسطرة المرسوم بجانب الأنبوبة بالسنتيمتر، فالطول هو المسافة من فوهة الأنبوبة العليا إلى سطح الماء. مقياس مستوى الصوت يعرض مستوى صوت الشوكة بالديسيبل وأصغر تدريج فيه 1 ديسيبل: بعيدًا عن الرنين تبقى القراءة منخفضة قريبة من مستوى الخلفية، وعند طول الرنين تقفز القراءة إلى قمة حادة. اصطد القمة بأمانة: حرك المنزلق ببطء ذهابًا وإيابًا حول الموضع الذي تبلغ فيه القراءة أقصاها، فأنت تبحث عن أعلى قراءة يستطيع المقياس إظهارها، ولا تسجل الطول إلا عند هذه القمة. اضغط زر تسجيل الرنين الأول عند قمة الرنين الأول وزر تسجيل الرنين الثاني عند قمة الرنين الثاني الأطول، ثم اضغط تسجيل الصف. لكل شوكة ترددها المعلن وطولاها الخاصان بها.",
+        moves:"طول عمود الهواء تضبطه بالمنزلق، ومستوى الماء داخل الأنبوبة يتحرك معه في اللحظة نفسها: اقرأ الطول على تدريج المسطرة المرسوم بجانب الأنبوبة بالسنتيمتر، فالطول هو المسافة من فوهة الأنبوبة العليا إلى سطح الماء. مقياس مستوى الصوت يعرض مستوى صوت الشوكة بالديسيبل وأصغر تدريج فيه 1 ديسيبل: بعيدًا عن الرنين تبقى القراءة منخفضة قريبة من مستوى الخلفية، وعند طول الرنين تقفز القراءة إلى قمة حادة. اصطد القمة بأمانة: حرك المنزلق ببطء ذهابًا وإيابًا حول الموضع الذي تبلغ فيه القراءة أقصاها، فأنت تبحث عن أعلى قراءة يستطيع المقياس إظهارها، ولا تسجل الطول إلا عند هذه القمة. اضغط زر تسجيل الرنين الأول عند قمة الرنين الأول وزر تسجيل الرنين الثاني عند قمة الرنين الثاني الأطول، ثم اضغط تسجيل الصف. لكل شوكة ترددها المعلن وطولاها الخاصان بها. وللخزان صنبور تصريف نحاسي على واجهته: المسه في المشهد أو اضغط زر الصنبور أسفل المشهد لفتحه وإغلاقه. والصنبور مغلق يثبت مستوى الماء عند الطول الذي ضبطته بالمنزلق. افتحه فيسيل الماء إلى كأس التصريف ويهبط المستوى داخل الأنبوبة بثبات على تدريج المنزلق نفسه، فيطول عمود الهواء ويعبر الرنينات أمامك على المقياس، وهي طريقة الصيد الكلاسيكية في هذه التجربة: راقب المقياس أثناء التصريف وأغلق الصنبور لحظة بلوغ القمة فيثبت المستوى، ثم دقق الموضع بالمنزلق ذهابًا وإيابًا. وما دام الصنبور مفتوحًا فالمستوى متحرك، فلا يقبل التقاط رنين ولا تسجيل صف، ويبقى المنزلق مقفلًا حتى تغلق الصنبور. ولرفع المستوى من جديد أغلق الصنبور وحرك المنزلق نحو أطوال أقصر.",
         steps:[
           "اختر الشوكة الرنانة من الشرائح أعلى المنصة ولاحظ ترددها المعلن بالهرتز.",
-          "حرك منزلق مستوى الماء ببطء من الأطوال القصيرة إلى الطويلة، وراقب قراءة مقياس مستوى الصوت، وقارن طول عمود الهواء بتدريج المسطرة.",
-          "عند أول قمة حادة في قراءة المقياس توقف، ودقق الموضع بالتحرك ذهابًا وإيابًا حتى تبلغ القراءة أقصاها، ثم اضغط زر تسجيل الرنين الأول L1.",
+          "حرك منزلق مستوى الماء ببطء من الأطوال القصيرة إلى الطويلة، وراقب قراءة مقياس مستوى الصوت، وقارن طول عمود الهواء بتدريج المسطرة. أو افتح صنبور الخزان ليهبط المستوى بثبات ويعبر الرنينات أمامك على المقياس، وأغلقه لحظة بلوغ القمة ليثبت المستوى.",
+          "عند أول قمة حادة في قراءة المقياس توقف، ودقق الموضع بالتحرك ذهابًا وإيابًا حتى تبلغ القراءة أقصاها، ثم اضغط زر تسجيل الرنين الأول L1. تأكد قبل الالتقاط أن الصنبور مغلق والمستوى ثابت، فلا التقاط يقبل والمستوى متحرك.",
           "واصل تحريك المنزلق نحو أطوال أكبر حتى تجد القمة الحادة الثانية، ودقق موضعها بالطريقة نفسها، ثم اضغط زر تسجيل الرنين الثاني L2.",
           "اضغط زر تسجيل الصف: يظهر في الجدول تردد الشوكة وطولاك اللذان سجلتهما.",
           "كرر الصيد للشوكتين الباقيتين حتى تسجل الشوكات الثلاث كلها.",
@@ -23547,11 +23593,11 @@ Object.assign(LAB_DEFS,{
         ]},
       en:{
         works:"A tube open at the top and closed at the bottom by the water surface is a closed end resonance tube: when a tuning fork vibrates above its mouth, a standing wave forms inside the air column, with a node at the water surface because the air there cannot move, and an antinode at the open mouth. Strong resonance occurs only when the length of the air column is a quarter of a wavelength, or three quarters, or five quarters: odd multiples of a quarter wavelength. That is why the resonances repeat every half wavelength exactly: the difference between two successive resonance lengths, L2 minus L1, equals half a wavelength, so the wavelength lambda equals twice this difference, and the speed of sound v equals the frequency f times lambda. Your job is to hunt the first and second resonances yourself: move the water level slowly and watch the sound level meter, because the sharp peak in the meter reading marks the resonance length, and record both lengths for each fork.",
-        moves:"You set the length of the air column with the slider, and the water level inside the tube moves with it at the same instant: read the length on the ruler scale drawn beside the tube, in centimetres, because the length is the distance from the top rim of the tube down to the water surface. The sound level meter shows the sound level of the fork in decibels and its smallest division is 1 dB: away from resonance the reading stays low, near the background level, and at a resonance length the reading jumps to a sharp peak. Hunt the peak honestly: move the slider slowly back and forth around the position where the reading is at its highest, because you are looking for the largest reading the meter can show, and record the length only at that peak. Press the Record first resonance button at the peak of the first resonance and the Record second resonance button at the peak of the second, longer, resonance, then press Record row. Each fork has its stated frequency and its own two lengths.",
+        moves:"You set the length of the air column with the slider, and the water level inside the tube moves with it at the same instant: read the length on the ruler scale drawn beside the tube, in centimetres, because the length is the distance from the top rim of the tube down to the water surface. The sound level meter shows the sound level of the fork in decibels and its smallest division is 1 dB: away from resonance the reading stays low, near the background level, and at a resonance length the reading jumps to a sharp peak. Hunt the peak honestly: move the slider slowly back and forth around the position where the reading is at its highest, because you are looking for the largest reading the meter can show, and record the length only at that peak. Press the Record first resonance button at the peak of the first resonance and the Record second resonance button at the peak of the second, longer, resonance, then press Record row. Each fork has its stated frequency and its own two lengths. The reservoir carries a brass drain tap on its front: tap it in the scene or press the tap button below the scene to open and close it. While the tap is closed the water level holds at the length you set with the slider. Open it and the water runs out into the drain cup and the level inside the tube falls steadily along the slider's own grid, so the air column grows and sweeps past the resonances in front of you on the meter, which is the classic hunting method in this experiment: watch the meter while it drains and close the tap the moment it peaks so the level holds, then refine the position with the slider, back and forth. While the tap is open the level is moving, so no resonance capture and no row recording is accepted, and the slider stays locked until you close the tap. To raise the level again, close the tap and move the slider toward shorter lengths.",
         steps:[
           "Choose the tuning fork from the chips above the bench and note its stated frequency in hertz.",
-          "Move the water level slider slowly from short lengths to long ones, watch the sound level meter reading, and check the air column length against the ruler scale.",
-          "At the first sharp peak in the meter reading, stop, refine the position by moving back and forth until the reading is at its maximum, then press the Record first resonance L1 button.",
+          "Move the water level slider slowly from short lengths to long ones, watch the sound level meter reading, and check the air column length against the ruler scale. Or open the reservoir tap to let the level fall steadily and sweep past the resonances in front of you on the meter, and close it the moment it peaks so the level holds.",
+          "At the first sharp peak in the meter reading, stop, refine the position by moving back and forth until the reading is at its maximum, then press the Record first resonance L1 button. Before capturing, make sure the tap is closed and the level is steady, because no capture is accepted while the level is moving.",
           "Keep moving the slider toward longer lengths until you find the second sharp peak, refine its position in the same way, then press the Record second resonance L2 button.",
           "Press Record row: the table shows the fork frequency and the two lengths you recorded.",
           "Repeat the hunt for the remaining two forks until all three forks are recorded.",
@@ -24448,49 +24494,118 @@ function paintArchData(session){
 }
 
 /* ============================================================
-   Exp 25: RESONANCE TUBE BENCH. A vertical tube stands in a
-   water reservoir; the slider sets the water level, and with it
-   the air column length, read on the ruler scale beside the
-   tube. The sound level meter answers the set length instantly
-   with the true level of the fork's sound at 1 dB granularity:
-   near the background except at the two resonance lengths of
-   the chosen fork, where it peaks sharply. The learner hunts
-   the peaks, captures L1 and L2 at them, and records the fork.
+   Exp 25: RESONANCE TUBE BENCH (perfection pass). A vertical
+   tube stands in a tall water reservoir cylinder on a retort
+   stand; the slider sets the water level, and with it the air
+   column length, read on the ruler scale beside the tube,
+   whose reading geometry is untouched (2.42 px per cm from
+   the mouth datum at y = 66, ticks on the same x = 130 line,
+   the same setmark and L dimension line). The sound level
+   meter answers the set length instantly with the true level
+   of the fork's sound at 1 dB granularity: near the background
+   except at the two resonance lengths of the chosen fork,
+   where it peaks sharply. The learner hunts the peaks,
+   captures L1 and L2 at them, and records the fork. The pass
+   adds the reservoir's brass DRAIN TAP as a real control:
+   open, it drains the water into a cup so the level falls
+   along the slider grid (0.5 cm steps) while the meter sweeps
+   through the resonances; while it is open the level is
+   moving, so the capture and record buttons refuse and the
+   slider is locked, and closing the tap holds the level. The
+   tap state lives in the bench state and survives repaints.
    ============================================================ */
 function resSceneSVG(b){
   const PPC=2.42,YT=66;
   const wy=YT+b.L*PPC;
+  const tapOpen=!!b.tapOpen;
   let scale="";
   for(let cm=0;cm<=95;cm++){
     const y=YT+cm*PPC,len=cm%10===0?13:(cm%5===0?9:5);
     scale+=`<line class="${cm%10===0?"ins-tick-l":"ins-tick"}" x1="${(130-len).toFixed(1)}" y1="${y.toFixed(1)}" x2="130" y2="${y.toFixed(1)}"/>`;
     if(cm%10===0)scale+=`<text class="ins-num-sm" x="106" y="${(y+3).toFixed(1)}" text-anchor="end">${cm}</text>`;
   }
-  return `<svg viewBox="0 0 360 330" role="img" aria-label="${T("أنبوبة رنين رأسية في ماء بجوارها تدريج مسطرة وفوقها شوكة رنانة","A vertical resonance tube in water with a ruler scale beside it and a tuning fork above it")}">
-   <g>
-     <rect class="ins-metal" x="170" y="10" width="7" height="32" rx="3"/>
-     <rect class="ins-metal" x="187" y="10" width="7" height="32" rx="3"/>
-     <rect class="ins-metal" x="170" y="38" width="24" height="8" rx="2"/>
-     <rect class="ins-metal" x="179" y="46" width="6" height="12"/>
-   </g>
-   <text class="ins-num" x="206" y="30">${b.fork} Hz</text>
-   <rect x="142" y="${wy.toFixed(1)}" width="146" height="${(296-wy).toFixed(1)}" class="ins-water"/>
-   <path class="ins-glass" d="M138 150 L138 294 Q138 306 150 306 L280 306 Q292 306 292 294 L292 150"/>
-   <path class="ins-glass" d="M150 66 L150 292 Q150 302 160 302 L204 302 Q214 302 214 292 L214 66"/>
-   <rect class="ins-plate" x="144" y="58" width="76" height="8" rx="2"/>
-   <line class="ins-meniscus" x1="142" y1="${wy.toFixed(1)}" x2="288" y2="${wy.toFixed(1)}"/>
+  const jarD="M138 70 L138 284 Q138 296 150 296 L280 296 Q292 296 292 284 L292 70";
+  const tubeD="M150 66 L150 280 Q150 290 160 290 L204 290 Q214 290 214 280 L214 66";
+  return `<svg viewBox="0 0 360 330" role="img" aria-label="${T("أنبوبة رنين رأسية داخل أسطوانة خزان ماء على حامل، بجوارها تدريج مسطرة وفوقها شوكة رنانة وعلى الخزان صنبور تصريف","A vertical resonance tube inside a tall water reservoir cylinder on a stand, with a ruler scale beside it, a tuning fork above it and a drain tap on the reservoir")}">
+   <defs>
+    <linearGradient id="resWatG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="rgb(165,205,232)"/><stop offset="1" stop-color="rgb(84,148,203)"/>
+    </linearGradient>
+    <linearGradient id="resGlassG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".30"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".06"/><stop offset="1" stop-color="#ffffff" stop-opacity=".22"/>
+    </linearGradient>
+    <linearGradient id="resMetalG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+    <linearGradient id="resStandG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8b939b"/><stop offset="1" stop-color="#565d64"/>
+    </linearGradient>
+    <linearGradient id="resForkG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8ecf0"/><stop offset="1" stop-color="#98a2ac"/>
+    </linearGradient>
+    <linearGradient id="resBrassG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eed488"/><stop offset="1" stop-color="#b98a2e"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="182" cy="309" rx="150" ry="4" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="6" y="304" width="348" height="7"/>
+   <rect class="pp-benchfront" x="6" y="311" width="348" height="7"/>
+   <rect x="100" y="296" width="244" height="9" rx="3" fill="url(#resStandG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="326" y="34" width="8" height="264" fill="url(#resMetalG)" stroke="var(--ink)" stroke-width=".8"/>
+   <circle cx="330" cy="32" r="5" fill="url(#resMetalG)" stroke="var(--ink)" stroke-width=".8"/>
+   <rect x="218" y="88" width="110" height="7" fill="url(#resStandG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="330" cy="91.5" r="6" fill="url(#resMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="330" cy="91.5" r="2.4" fill="var(--surface2)" stroke="var(--ink)" stroke-width=".8"/>
+   <rect x="138" y="83" width="12" height="17" rx="2" fill="url(#resStandG)" stroke="var(--ink)" stroke-width=".8"/>
+   <rect x="214" y="83" width="10" height="17" rx="2" fill="url(#resStandG)" stroke="var(--ink)" stroke-width=".8"/>
+   <rect x="142" y="${wy.toFixed(1)}" width="146" height="${(292-wy).toFixed(1)}" fill="url(#resWatG)" opacity=".8"/>
+   <rect x="142" y="${wy.toFixed(1)}" width="146" height="2.5" fill="#ffffff" opacity=".22"/>
+   <path d="${jarD}" fill="url(#resGlassG)" stroke="none"/>
+   <path class="ins-glass" d="${jarD}"/>
+   <path d="${tubeD}" fill="url(#resGlassG)" stroke="none"/>
+   <path class="ins-glass" d="${tubeD}"/>
+   <rect class="pp-glass" x="147" y="80" width="9" height="196" rx="4.5"/>
+   <rect class="pp-glass" x="157" y="74" width="7" height="200" rx="3.5"/>
+   <rect x="135" y="66" width="160" height="6" rx="3" class="ins-plate"/>
+   <rect x="114" y="54" width="19" height="250" rx="3" fill="var(--surface2)" stroke="var(--line)" stroke-width="1"/>
    <line class="ins-datum" x1="130" y1="${YT}" x2="130" y2="${(YT+95*PPC).toFixed(1)}" opacity=".4"/>
    ${scale}
    <text class="ins-num-sm" x="106" y="52" text-anchor="end">cm</text>
+   <rect class="ins-plate" x="144" y="58" width="76" height="8" rx="2"/>
    <line class="lab-setmark" x1="130" y1="${wy.toFixed(1)}" x2="150" y2="${wy.toFixed(1)}"/>
    <line class="ins-datum" x1="226" y1="${YT}" x2="226" y2="${wy.toFixed(1)}" stroke-dasharray="3 4"/>
+   <line class="ins-datum" x1="220" y1="${YT}" x2="232" y2="${YT}" opacity=".6"/>
+   <line class="ins-datum" x1="220" y1="${wy.toFixed(1)}" x2="232" y2="${wy.toFixed(1)}" opacity=".6"/>
    <text class="ins-num" x="234" y="${((YT+wy)/2).toFixed(1)}">L</text>
-   <rect class="ins-stand" x="120" y="306" width="190" height="9" rx="3"/>
+   ${tapOpen
+     ?`<path class="ins-meniscus" d="M142 ${wy.toFixed(1)} Q178.5 ${(wy-3).toFixed(1)} 215 ${wy.toFixed(1)} T288 ${wy.toFixed(1)}"/>`
+     :`<line class="ins-meniscus" x1="142" y1="${wy.toFixed(1)}" x2="288" y2="${wy.toFixed(1)}"/>`}
+   <g>
+     <rect x="165" y="10" width="9" height="30" rx="4" fill="url(#resForkG)" opacity=".18"/>
+     <rect x="190" y="10" width="9" height="30" rx="4" fill="url(#resForkG)" opacity=".18"/>
+     <rect x="169" y="8" width="9" height="33" rx="4" fill="url(#resForkG)" stroke="var(--ink)" stroke-width=".9"/>
+     <rect x="186" y="8" width="9" height="33" rx="4" fill="url(#resForkG)" stroke="var(--ink)" stroke-width=".9"/>
+     <rect x="169" y="39" width="26" height="8" rx="2" fill="url(#resForkG)" stroke="var(--ink)" stroke-width=".9"/>
+     <rect x="178" y="47" width="8" height="11" fill="url(#resForkG)" stroke="var(--ink)" stroke-width=".9"/>
+   </g>
+   <text class="ins-num" x="206" y="30">${b.fork} Hz</text>
+   <rect x="226" y="297" width="58" height="7" rx="3" fill="url(#resStandG)" stroke="var(--ink)" stroke-width=".8"/>
+   <rect x="250" y="260" width="10" height="16" fill="url(#resBrassG)" stroke="var(--ink)" stroke-width="1"/>
+   <path d="M250 276 L260 276 L257.5 287 L252.5 287 Z" fill="url(#resBrassG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="255" cy="257" r="6.5" fill="url(#resBrassG)" stroke="var(--ink)" stroke-width="1"/>
+   <g transform="rotate(${tapOpen?48:0} 255 249)">
+     <rect x="252.5" y="243" width="5" height="8" fill="url(#resBrassG)" stroke="var(--ink)" stroke-width=".8"/>
+     <rect x="237" y="236" width="36" height="7" rx="3.5" fill="#a34a38" stroke="var(--ink)" stroke-width="1"/>
+   </g>
+   ${tapOpen?`<path d="M255 287 q1.5 5 0 10" stroke="rgb(125,185,230)" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/>
+   <ellipse cx="255" cy="299" rx="8" ry="1.8" fill="rgb(125,185,230)" opacity=".45"/>`:""}
+   <rect id="resTapHit" x="228" y="230" width="54" height="62" fill="#ffffff" opacity="0" role="button" aria-label="${T("صنبور تصريف الخزان: المسه لفتحه أو إغلاقه","The reservoir drain tap: tap it to open or close it")}" style="cursor:pointer"/>
   </svg>`;
 }
 function buildResBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.tapOpen===undefined)b.tapOpen=false;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -24503,6 +24618,8 @@ function buildResBench(session){
      <div class="lab-scene" id="resScene" dir="ltr"></div>
      <div class="lab-scene" id="resMeter" dir="ltr"></div>
    </div>
+   <button class="btn primary block" id="resTapBtn" style="margin-top:10px;min-height:52px"></button>
+   <p class="small" id="resTapNote" style="margin-top:8px"></p>
    <label class="fldlbl" for="resL">${T("طول عمود الهواء L","Air column length L")}: <b id="resLV" dir="ltr"></b></label>
    <input type="range" id="resL" min="5" max="95" step="0.5" value="${b.L}">
    <p class="small" id="resCap" style="margin:8px 0 0"></p>
@@ -24527,11 +24644,30 @@ function buildResBench(session){
       paintAll();
     };});
   };
+  const toggleTap=()=>{
+    b.tapOpen=!b.tapOpen;
+    if(b.tapOpen)b.tapLast=performance.now();
+    paintScene();
+    hint.textContent=b.tapOpen
+      ?T("فُتح الصنبور: الماء ينساب إلى كأس التصريف ومستوى الماء يهبط. راقب المقياس وأغلق الصنبور عند قمة الرنين.","The tap is open: the water is running into the drain cup and the level is falling. Watch the meter and close the tap at the resonance peak.")
+      :T("أُغلق الصنبور وثبت مستوى الماء: دقق الموضع بالمنزلق ثم التقط الرنين.","The tap is closed and the water level is held: refine the position with the slider, then capture the resonance.");
+  };
   const paintScene=()=>{
     const sc=q("#resScene"),mt=q("#resMeter"),lv=q("#resLV");if(!sc||!mt)return;
     sc.innerHTML=resSceneSVG(b);
+    const tapHit=sc.querySelector("#resTapHit");
+    if(tapHit)tapHit.onclick=toggleTap;
     mt.innerHTML=LAB_INSTRUMENTS.soundMeter(resLevel(b.L,b.fork));
     if(lv)lv.textContent=b.L.toFixed(1)+" cm";
+    const li=q("#resL");
+    if(li){if(+li.value!==b.L)li.value=b.L;li.disabled=b.tapOpen;}
+    const tb=q("#resTapBtn"),nt=q("#resTapNote");
+    if(tb)tb.textContent=b.tapOpen?T("إغلاق صنبور الخزان","Close the reservoir tap"):T("فتح صنبور الخزان للتصريف","Open the reservoir tap to drain");
+    if(nt)nt.textContent=b.tapOpen
+      ?(b.L>=95
+        ?T("الصنبور مفتوح وقد فرغت الأنبوبة حتى نهاية التدريج: أغلق الصنبور ثم ارفع المستوى بالمنزلق من جديد.","The tap is open and the tube has drained to the end of the scale: close the tap, then raise the level again with the slider.")
+        :T("الصنبور مفتوح والماء ينساب إلى كأس التصريف: مستوى الماء يهبط وعمود الهواء يطول، والمقياس يعبر الرنينات أمامك. أغلق الصنبور عند القمة ليثبت المستوى، فلا التقاط ولا تسجيل يقبل والمستوى متحرك.","The tap is open and the water is running into the drain cup: the water level is falling and the air column growing, and the meter is sweeping past the resonances in front of you. Close the tap at the peak to hold the level, because no capture or recording is accepted while the level is moving."))
+      :T("الصنبور مغلق ومستوى الماء ثابت عند طولك المضبوط: افتح الصنبور ليهبط المستوى بثبات ويعبر الرنينات، أو حرك المنزلق مباشرة.","The tap is closed and the water level is held at your set length: open the tap to let the level fall steadily past the resonances, or move the slider directly.");
   };
   const paintCap=()=>{
     const cp=q("#resCap");if(!cp)return;
@@ -24541,11 +24677,19 @@ function buildResBench(session){
   };
   const paintAll=()=>{paintChips();paintScene();paintCap();paintResData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#resTapBtn").onclick=toggleTap;
   const lInp=q("#resL");
-  lInp.addEventListener("input",()=>{b.L=+lInp.value;paintScene();});
-  q("#resSetL1").onclick=()=>{b.L1=b.L;paintCap();hint.textContent=T("سُجل L1 عند هذا الطول. واصل التحرك نحو أطوال أكبر لصيد الرنين الثاني.","L1 captured at this length. Keep moving toward longer lengths to hunt the second resonance.");};
-  q("#resSetL2").onclick=()=>{b.L2=b.L;paintCap();hint.textContent=T("سُجل L2 عند هذا الطول. اضغط تسجيل صف الشوكة لحفظ الطولين.","L2 captured at this length. Press Record fork row to save the two lengths.");};
+  lInp.addEventListener("input",()=>{if(b.tapOpen)return;b.L=+lInp.value;paintScene();});
+  /* Tap validity gate: while the tap is open the water level
+     is moving along the grid, so a length captured or recorded
+     then is not a resonance length of a settled column. The
+     captures and the row record all refuse until the tap is
+     closed and the level is held. */
+  const tapMoving=()=>{hint.textContent=T("المستوى متحرك والصنبور مفتوح: أغلق الصنبور وانتظر ثبات المستوى قبل الالتقاط أو التسجيل، فالقراءة أثناء الحركة ليست طول رنين.","The level is moving with the tap open: close the tap and let the level settle before capturing or recording, because a reading taken during motion is not a resonance length.");};
+  q("#resSetL1").onclick=()=>{if(b.tapOpen){tapMoving();return;}b.L1=b.L;paintCap();hint.textContent=T("سُجل L1 عند هذا الطول. واصل التحرك نحو أطوال أكبر لصيد الرنين الثاني.","L1 captured at this length. Keep moving toward longer lengths to hunt the second resonance.");};
+  q("#resSetL2").onclick=()=>{if(b.tapOpen){tapMoving();return;}b.L2=b.L;paintCap();hint.textContent=T("سُجل L2 عند هذا الطول. اضغط تسجيل صف الشوكة لحفظ الطولين.","L2 captured at this length. Press Record fork row to save the two lengths.");};
   q("#resRecord").onclick=()=>{
+    if(b.tapOpen){tapMoving();return;}
     if(b.L1==null||b.L2==null){hint.textContent=T("اصطد الرنينين أولًا: سجل L1 عند القمة الأولى وL2 عند القمة الثانية لهذه الشوكة.","Hunt both resonances first: record L1 at the first peak and L2 at the second peak for this fork.");return;}
     if(!(b.L2>b.L1+10)){hint.textContent=T("الرنين الثاني أطول من الأول دائمًا بفارق واضح يقارب نصف الطول الموجي: راجع طوليك.","The second resonance is always clearly longer than the first, by about half a wavelength: check your two lengths.");return;}
     const row={f:b.fork,L1:b.L1,L2:b.L2};
@@ -24555,6 +24699,30 @@ function buildResBench(session){
     hint.textContent=T("سُجل صف الشوكة في الجدول. اختر الشوكة التالية واصطد رنينيها.","Fork row recorded in the table. Choose the next fork and hunt its two resonances.");
   };
   paintAll();
+  /* One animation loop on the app-wide window.__raf slot: while
+     the drain tap is open it walks the water level down the
+     slider grid, one 0.5 cm step about every 130 ms, repainting
+     the scene, the meter, the length label and the slider from
+     the single bench L, so the level the learner sees while it
+     moves is exactly the level a capture would store once the
+     tap is closed and it settles. Closing the tap stops the
+     walk and holds L where it is. */
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench"){session._resLoop=false;return;}
+    if(b.tapOpen&&b.L<95){
+      const now=performance.now();
+      if(b.tapLast==null)b.tapLast=now;
+      const steps=Math.floor((now-b.tapLast)/130);
+      if(steps>0){
+        b.L=Math.min(95,b.L+0.5*steps);
+        b.tapLast+=steps*130;
+        paintScene();
+        if(b.L>=95)hint.textContent=T("فرغت الأنبوبة حتى نهاية التدريج والصنبور ما زال مفتوحًا: أغلقه ثم ارفع المستوى بالمنزلق من جديد.","The tube has drained to the end of the scale and the tap is still open: close it, then raise the level with the slider again.");
+      }
+    }
+    window.__raf=requestAnimationFrame(loop);
+  };
+  if(!session._resLoop){session._resLoop=true;window.__raf=requestAnimationFrame(loop);}
 }
 function paintResData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
