@@ -21991,37 +21991,141 @@ Object.assign(LAB_DEFS,{
 });
 
 /* ============================================================
-   Exp 11: OHM'S LAW BENCH. A schematic DC circuit at the top:
-   supply, ammeter in series, resistor, voltmeter across the
-   resistor. Below it the two analog panel meters themselves,
-   answering the set supply instantly: the voltmeter shows the
-   true set voltage at 0.1 V granularity and the ammeter the
-   true current V / R at 0.02 A granularity. The learner reads
-   both needles and records; every row's pair is their own.
-   ============================================================ */
-function ohmSceneSVG(){
-  return `<svg viewBox="0 0 360 236" role="img" aria-label="${T("دائرة تيار مستمر: مصدر وأميتر على التوالي ومقاومة وفولتميتر عبرها","A DC circuit: a supply, an ammeter in series, a resistor, and a voltmeter across it")}">
-   <path d="M70 46 H290 V196 H70 Z" fill="none" stroke="var(--ink)" stroke-width="2"/>
-   ${elecBattery(70,121)}
-   ${elecMeterCircle(140,46,"A")}
-   ${elecZig(196,276,46)}
-   <text class="ins-num" x="236" y="26" text-anchor="middle">R</text>
-   <line x1="200" y1="54" x2="228" y2="128" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
-   <line x1="272" y1="54" x2="252" y2="128" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
-   ${elecMeterCircle(240,146,"V")}
-   <text class="ins-num-sm" x="70" y="222" text-anchor="middle">${T("مصدر متغير","Variable supply")}</text>
+   Exp 11: OHM'S LAW BENCH (perfection pass). The bench scene is
+   a composed apparatus drawing: a shaded DC power supply with
+   its real knob and terminal posts, a rheostat whose sliding
+   contact rides a ruled track, the unknown resistor on a
+   screwed mounting board, connecting wires with terminal
+   posts, and the kit voltmeter and ammeter below it, whose
+   faces and reading geometry are untouched: the voltmeter
+   shows the true set voltage at 0.1 V granularity and the
+   ammeter the true current V / R at 0.02 A granularity. The
+   knob angle and the rheostat contact both mirror the one
+   supply control (b.Vset), exactly as the Boyle piston mirrors
+   its slider. The learner reads both needles and records;
+   every row's pair is their own.
+   CALIBRATION (exhaustive re-audit, perfection pass): over the
+   full generatable space (R = ri(12,30)/2, that is 6.0 to
+   15.0 ohms in 0.5 steps, and Vset 0.5 to 15 V in 0.5 steps),
+   a perfect learner's per-row V/I ratio errs by up to 19.0%
+   at small currents (worst R 10.5, V 0.5, I read 0.04 A) and
+   the least squares slope of six bunched rows errs by up to
+   9.6% (worst R 13, rows at 2 to 4.5 V), because the ammeter's
+   0.02 A granularity dominates there. Two honest gates fix
+   every corner: (1) a RECORD gate: a row whose shown current
+   elecRoundI(Vset/R) is below 0.30 A is refused with a bench
+   note (worst surviving per-row ratio error 3.02%, at R 14.5,
+   V 4.5, I 0.32 A); (2) an EXTRACTION span gate in the Boyle
+   pattern: the recorded set must include a row at 5 V or less
+   and a row at 14 V or more (exhaustive over all 6-row subsets
+   of the surviving settings for every R: worst slope error
+   3.00%, at R 14.5; adversarial search over larger subsets
+   found at most 3.02%). Every session stays completable: for
+   every R there are recordable settings at or below 5 V and
+   at or above 14 V (22 to 27 recordable settings per R).
+   TOUCH (extended standard): a knife switch in the main
+   (bottom) circuit line, drawn with a hinged blade and two
+   clear states. The bench starts with the switch OPEN (bench
+   state swClosed): both meter needles rest at zero whatever
+   the supply and rheostat are set to, and recording a row is
+   refused with a bilingual bench note. Tapping the switch
+   swings the blade shut; the meters then respond exactly as
+   audited and recording works as before. Tapping again opens
+   it and the needles return to zero; recorded rows are
+   untouched. The switch state lives on the bench object and
+   survives repaints. Blade handle colour follows the lab's
+   standing convention: teal when the bench can measure
+   (switch closed, circuit complete), red when it cannot
+   (switch open, circuit broken). */
+function ohmSceneSVG(b){
+  const frac=Math.max(0,Math.min(1,b.Vset/15));
+  const knobA=(-135+270*frac)*Math.PI/180;
+  const kx=38+13*Math.sin(knobA),ky=166-13*Math.cos(knobA);
+  const sx=176+72*frac;
+  let ticks="";
+  for(let x=176;x<=248;x+=8){const maj=(x-176)%24===0;ticks+=`<line class="${maj?"ins-tick-l":"ins-tick"}" x1="${x}" y1="56" x2="${x}" y2="${maj?64:61}"/>`;}
+  const swCol=b.swClosed?"var(--teal)":"var(--red)";
+  return `<svg viewBox="0 0 360 248" role="img" aria-label="${T("منصة قانون أوم: مصدر تيار مستمر ومقاومة متغيرة منزلقة ومقاومة مجهولة على لوحة ومفتاح سكين في الخط الرئيسي","Ohm's law bench: a DC power supply, a sliding rheostat, an unknown resistor on a board, and a knife switch in the main line")}">
+   <defs>
+    <linearGradient id="ohmSupG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".20"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".10"/>
+    </linearGradient>
+    <linearGradient id="ohmMetalG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    </linearGradient>
+    <linearGradient id="ohmBoardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".14"/><stop offset="1" stop-color="#000000" stop-opacity=".08"/>
+    </linearGradient>
+   </defs>
+   <ellipse cx="180" cy="233" rx="168" ry="4" fill="#000" opacity=".10"/>
+   <path d="M82 128 V48 H140" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <path d="M156 48 H172" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <path d="M252 48 H254" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <path d="M306 48 H312 V204 H212" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <path d="M148 204 H30 V128" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <rect class="pp-bench" x="4" y="228" width="352" height="7"/>
+   <rect class="pp-benchfront" x="4" y="235" width="352" height="9"/>
+   <rect class="pp-cab" x="8" y="128" width="96" height="100" rx="10"/>
+   <rect x="8" y="128" width="96" height="100" rx="10" fill="url(#ohmSupG)"/>
+   <rect class="pp-shade" x="14" y="134" width="84" height="8" rx="4"/>
+   ${ppScrew(18,138)}${ppScrew(94,138)}${ppScrew(18,218)}${ppScrew(94,218)}
+   <text class="ins-num-sm" x="56" y="144" text-anchor="middle">DC SUPPLY</text>
+   <circle cx="38" cy="166" r="17" fill="url(#ohmMetalG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <line x1="38" y1="166" x2="${kx.toFixed(1)}" y2="${ky.toFixed(1)}" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
+   <circle class="ins-hub" cx="38" cy="166" r="3.4"/>
+   <rect x="64" y="156" width="30" height="13" rx="3" fill="#0b1a21"/>
+   <circle cx="72" cy="190" r="5" fill="${swCol}" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="86" y="194" text-anchor="middle">${b.swClosed?"ON":"OFF"}</text>
+   <text class="ins-num-sm" x="56" y="222" text-anchor="middle">${T("مصدر تيار مستمر","DC power supply")}</text>
+   <rect x="25" y="118" width="10" height="12" fill="url(#ohmMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="30" cy="116" r="5.5" fill="url(#ohmMetalG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num" x="30" y="108" text-anchor="middle">−</text>
+   <rect x="77" y="118" width="10" height="12" fill="url(#ohmMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="82" cy="116" r="5.5" fill="#c0392b" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num" x="82" y="108" text-anchor="middle">+</text>
+   ${elecMeterCircle(140,48,"A")}
+   <rect x="172" y="40" width="80" height="16" rx="3" fill="url(#ohmBoardG)" stroke="var(--ink)" stroke-width="1.4"/>
+   <rect x="176" y="45" width="72" height="6" fill="url(#ohmMetalG)" stroke="var(--ink)" stroke-width=".8"/>
+   ${ticks}
+   <rect x="${(sx-10).toFixed(1)}" y="28" width="20" height="13" rx="3" fill="url(#ohmMetalG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <line x1="${sx.toFixed(1)}" y1="41" x2="${sx.toFixed(1)}" y2="48" stroke="var(--ink)" stroke-width="2.4"/>
+   <circle cx="${sx.toFixed(1)}" cy="34.5" r="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="212" y="78" text-anchor="middle">${T("مقاومة متغيرة منزلقة","Sliding rheostat")}</text>
+   <rect x="254" y="22" width="58" height="52" rx="4" fill="url(#ohmBoardG)" stroke="var(--ink)" stroke-width="1.4"/>
+   ${ppScrew(259,27)}${ppScrew(307,27)}${ppScrew(259,69)}${ppScrew(307,69)}
+   ${elecZig(258,306,48)}
+   <text class="ins-num" x="283" y="16" text-anchor="middle">R</text>
+   <line x1="262" y1="56" x2="238" y2="128" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
+   <line x1="302" y1="56" x2="266" y2="128" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/>
+   ${elecMeterCircle(252,146,"V")}
+   <rect x="138" y="196" width="20" height="9" rx="2" fill="url(#ohmMetalG)" stroke="var(--ink)" stroke-width="1.1"/>
+   <rect x="202" y="196" width="20" height="9" rx="2" fill="url(#ohmMetalG)" stroke="var(--ink)" stroke-width="1.1"/>
+   <path d="M206 196 l4 -7 4 7 z" fill="url(#ohmMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <path d="M214 196 l-4 -7 -4 7 z" fill="url(#ohmMetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <g id="ohmSwitch" role="button" aria-label="${T("مفتاح السكين في الخط الرئيسي: المس الشفرة لفتح الدائرة أو إغلاقها","Knife switch in the main line: tap the blade to open or close the circuit")}" style="cursor:pointer">
+    <circle cx="180" cy="188" r="26" fill="#ffffff" opacity="0"/>
+    <g transform="rotate(${b.swClosed?0:-52} 148 199)">
+     <rect x="148" y="195.5" width="64" height="7" rx="3.5" fill="url(#ohmMetalG)" stroke="var(--ink)" stroke-width="1.1"/>
+     <rect x="196" y="193.5" width="17" height="11" rx="5.5" fill="${swCol}" stroke="var(--ink)" stroke-width="1.1"/>
+    </g>
+    <circle cx="148" cy="199" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3"/>
+    <circle cx="148" cy="199" r="1.8" fill="var(--ink)"/>
+   </g>
+   <text class="ins-num-sm" x="180" y="222" text-anchor="middle">${T("مفتاح سكين","Knife switch")}</text>
   </svg>`;
 }
 function buildOhmBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.swClosed===undefined)b.swClosed=false;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 10px">${T("مقاومة واحدة قيمتها مخفية حتى الاستخراج، يغذيها مصدر متغير تضبطه بالمنزلق. الفولتميتر عبر المقاومة والأميتر على التوالي معها، والجهد الحقيقي لا يظهر إلا على إبرة الفولتميتر.","One resistor whose value stays hidden until the extraction, fed by a variable supply you set with the slider. The voltmeter is across the resistor and the ammeter in series with it, and the true voltage appears only on the voltmeter needle.")}</p>
+   <p class="small" style="margin:0 0 6px">${T("مقاومة واحدة قيمتها مخفية حتى الاستخراج، يغذيها مصدر متغير تضبطه بالمنزلق. الفولتميتر عبر المقاومة والأميتر على التوالي معها، والجهد الحقيقي لا يظهر إلا على إبرة الفولتميتر.","One resistor whose value stays hidden until the extraction, fed by a variable supply you set with the slider. The voltmeter is across the resistor and the ammeter in series with it, and the true voltage appears only on the voltmeter needle.")}</p>
+   <p class="small" id="ohmState" style="margin:0 0 10px"></p>
    <div class="lab-scene" id="ohmScene" dir="ltr"></div>
    <div class="lab-duo">
      <div class="lab-scene" id="ohmVm" dir="ltr"></div>
@@ -22041,21 +22145,31 @@ function buildOhmBench(session){
   const q=s=>stage.querySelector(s);
   const hint=q("#ohmHint");
   const paintScene=()=>{
-    const sc=q("#ohmScene"),vm=q("#ohmVm"),am=q("#ohmAm");if(!sc||!vm||!am)return;
-    sc.innerHTML=ohmSceneSVG();
-    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(b.Vset);
-    am.innerHTML=LAB_INSTRUMENTS.ammeter(elecRoundI(b.Vset/b.R));
+    const sc=q("#ohmScene"),vm=q("#ohmVm"),am=q("#ohmAm"),st=q("#ohmState");if(!sc||!vm||!am)return;
+    sc.innerHTML=ohmSceneSVG(b);
+    /* Knife switch toggle: the state lives on the bench object
+       and survives repaints; the handler is rebound on the fresh
+       scene node at every paint, exactly like the Exp 10 tap. */
+    const sw=sc.querySelector("#ohmSwitch");
+    if(sw)sw.onclick=()=>{b.swClosed=!b.swClosed;paintScene();hint.textContent=b.swClosed?T("أُغلق المفتاح: اكتملت الدائرة الآن، والإبرتان تستجيبان للمصدر والمقاومة المتغيرة، ويمكنك القياس والتسجيل كالمعتاد.","The switch is closed: the circuit is now complete, both needles respond to the supply and the rheostat, and you can measure and record as usual."):T("فُتح المفتاح: انقطعت الدائرة وعادت الإبرتان إلى الصفر، والتسجيل متوقف حتى تغلقه. صفوفك المسجلة محفوظة كما هي.","The switch is open: the circuit is broken, both needles have returned to zero, and recording is paused until you close it. Your recorded rows are kept as they are.");};
+    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(b.swClosed?b.Vset:0);
+    am.innerHTML=LAB_INSTRUMENTS.ammeter(b.swClosed?elecRoundI(b.Vset/b.R):0);
+    if(st)st.innerHTML=b.swClosed
+      ?T("مفتاح السكين: ","Knife switch: ")+"<b>"+T("مغلق، والدائرة مكتملة","Closed, and the circuit is complete")+"</b>"+T(" · الإبرتان تستجيبان للمصدر ويمكنك القياس والتسجيل كالمعتاد."," · both needles respond to the supply and you can measure and record as usual.")
+      :T("مفتاح السكين: ","Knife switch: ")+"<b>"+T("مفتوح، والدائرة مقطوعة","Open, and the circuit is broken")+"</b>"+T(" · الإبرتان عند الصفر مهما ضبطت المصدر والمقاومة المتغيرة، والتسجيل متوقف حتى تغلق المفتاح بلمس شفرته في المشهد."," · both needles rest at zero whatever you set the supply and rheostat to, and recording is paused until you close the switch by tapping its blade in the scene.");
   };
   const paintAll=()=>{paintScene();paintOhmData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   const ctl=q("#ohmCtl");
   ctl.addEventListener("input",()=>{b.Vset=+ctl.value;paintScene();});
   q("#ohmRecord").onclick=()=>{
+    if(!b.swClosed){hint.textContent=T("المفتاح مفتوح: أغلق مفتاح السكين أولًا بلمس شفرته في الخط الرئيسي بالمشهد لإكمال الدائرة، فالدائرة مقطوعة الآن والإبرتان عند الصفر، ولا يمكن تسجيل أي صف.","The switch is open: close the knife switch first by tapping its blade in the main line in the scene to complete the circuit, because the circuit is broken now and both needles rest at zero, so no row can be recorded.");return;}
     const V=parseReading(q("#ohmInV").value),I=parseReading(q("#ohmInI").value);
     if(isNaN(V)||!(V>0)){hint.textContent=T("اكتب قراءتك للجهد من الفولتميتر بالفولت أولًا.","Type your voltage reading from the voltmeter, in volts, first.");return;}
     if(V>15.5){hint.textContent=T("قراءتك أكبر من مدى تدريج الفولتميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the voltmeter scale range: check the needle position on the scale.");return;}
     if(isNaN(I)||!(I>0)){hint.textContent=T("اكتب قراءتك للتيار من الأميتر بالأمبير.","Type your current reading from the ammeter, in amperes.");return;}
     if(I>3.1){hint.textContent=T("قراءتك أكبر من مدى تدريج الأميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the ammeter scale range: check the needle position on the scale.");return;}
+    if(elecRoundI(b.Vset/b.R)<0.3){hint.textContent=T("التيار المعروض على الأميتر عند هذا الإعداد أصغر من 0.30 أمبير: أصغر قسم في الأميتر 0.02 أمبير، وعند التيارات الصغيرة يهيمن خطأ قراءة الإبرة على نسبة الجهد إلى التيار فيخرج الصف بعيدًا عن المقاومة الحقيقية. ارفع جهد المصدر بالمنزلق حتى يتجاوز التيار 0.30 أمبير ثم سجّل الصف.","The current shown on the ammeter at this setting is below 0.30 A: the ammeter's smallest division is 0.02 A, and at small currents the needle reading error dominates the ratio of voltage to current, so the row would land far from the true resistance. Raise the supply voltage with the slider until the current passes 0.30 A, then record the row.");return;}
     const row={setV:b.Vset,V:V,I:I};
     const ix=session.rows.findIndex(rw=>rw.setV===row.setV);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
@@ -22076,8 +22190,22 @@ function paintOhmData(session){
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
    <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
   const distinct=new Set(rows.map(r=>r.setV)).size;
+  const mnV=Math.min.apply(null,rows.map(r=>+r.V)),mxV=Math.max.apply(null,rows.map(r=>+r.V));
   if(distinct<6){
     html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(6)+" إعدادات مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(6)+".","Record rows at at least 6 different settings to unlock the graph and extraction. You currently have "+distinct+" of 6.")}</p>`;
+    wrap.innerHTML=html;
+  }else if(mnV>5||mxV<14){
+    /* Honest span gate (perfection pass audit): a slope fitted to
+       voltages bunched in a narrow band is dominated by the
+       ammeter's 0.02 A needle rounding and can miss the true
+       resistance by over 9%, so extraction requires the recorded
+       voltages to span the range: one row at 5 V or less and one
+       at 14 V or more. The note states exactly what is missing
+       and why, in the Boyle pattern. */
+    const miss=[];
+    if(mnV>5)miss.push(T("صفًا عند جهد 5 فولت أو أقل","a row at a voltage of 5 V or less"));
+    if(mxV<14)miss.push(T("صفًا عند جهد 14 فولت أو أكثر","a row at a voltage of 14 V or more"));
+    html+=`<p class="small" style="margin:0">${T("الرسم والاستخراج يحتاجان توزيع الجهود على مدى القياس كله: أضف ","The graph and extraction need the voltages spread over the whole measurement range: add ")+miss.join(T(" و"," and "))+T(" لفتح الاستخراج. الميل المستخرج من جهود متقاربة في نطاق ضيق وحده تهيمن عليه أخطاء قراءة إبرة الأميتر على تدريج 0.02 أمبير، فتخرج المقاومة بعيدة عن قيمتها الحقيقية."," to unlock the extraction. A slope fitted to voltages bunched in a narrow band alone is dominated by needle reading errors on the ammeter's 0.02 A scale, so the resistance comes out far from its true value.")}</p>`;
     wrap.innerHTML=html;
   }else{
     const fit=labFit(rows,"I","V");
@@ -22850,31 +22978,33 @@ Object.assign(LAB_DEFS,{
     n:11,kind:"bench",
     formula:"V = I\\,R",
     init(session){
-      session.bench={Vset:6,R:ri(12,30)/2};
+      session.bench={Vset:6,R:ri(12,30)/2,swClosed:false};
     },
     instructions:{
       ar:{
         works:"قانون أوم: في مقاومة معدنية عند حرارة ثابتة، يتناسب التيار المار فيها طرديًا مع فرق الجهد بين طرفيها، وثابت التناسب هو مقلوب مقاومتها: V تساوي I في R. فإذا ضاعفت الجهد تضاعف التيار، وإذا ضاعفت المقاومة عند الجهد نفسه انخفض التيار إلى النصف. ولأن العلاقة خطية، فإن رسم الجهد V مقابل التيار I يعطي خطًا مستقيمًا يمر بالأصل، وميل هذا الخط هو المقاومة R نفسها: كلما كان الخط أكثر انحدارًا كانت المقاومة أكبر. لهذا لا نكتفي بقياس واحد: نسجل أزواجًا من الجهد والتيار عند إعدادات مختلفة للمصدر، ونرسمها، ونستخرج المقاومة من ميل خط أفضل مطابقة، فتتوزع أخطاء قراءة الإبرتين على النقاط كلها بدل أن يتحملها قياس واحد. مقاومة مقاومة هذه المنصة مخفية عنك حتى لوحة الاستخراج، ومهمتك أن تقيسها بنفسك من قراءاتك على العدادين التناظريين.",
-        moves:"منظم المصدر منزلق من غير أرقام: موضعه يضبط جهد المصدر بين صفر و15 فولت، لكن لا رقم على المنصة يخبرك بالجهد المضبوط، فالجهد الحقيقي تعرفه فقط من قراءة إبرة الفولتميتر. الفولتميتر الدائري موصول على التوازي عبر المقاومة، وتدريجه من 0 إلى 15 فولت وأصغر قسم فيه 0.5 فولت، وتقدير كسر القسم بعينك يعطيك الجهد لأقرب 0.1 فولت. والأميتر الدائري موصول على التوالي في الدائرة، وتدريجه من 0 إلى 3 أمبير وأصغر قسم فيه 0.05 أمبير. اقرأ كل إبرة وعينك عمودية على وجه العداد تمامًا حتى لا ينزاح موضعها الظاهر (خطأ اختلاف المنظر)، وانتظر استقرار الإبرة قبل القراءة. اكتب قراءتيك في خانتيهما واضغط تسجيل الصف، فيظهر الصف بجهدك وتيارك أنت، وتغيير المنظم إلى موضع جديد يعطي نقطة جديدة على الخط نفسه لأن المقاومة لا تتغير طوال الجلسة.",
+        moves:"في الخط الرئيسي للدائرة مفتاح سكين يبدأ مفتوحًا: ما دام مفتوحًا تبقى إبرتا العدادين عند الصفر مهما ضبطت المصدر والمقاومة المتغيرة، ولا يمكن تسجيل أي صف، فالمس شفرة المفتاح في المشهد لإغلاقه وإكمال الدائرة قبل أي قياس، والمسها ثانية متى أردت فتح الدائرة فتعود الإبرتان إلى الصفر وتبقى صفوفك المسجلة كما هي. منظم المصدر منزلق من غير أرقام: موضعه يضبط جهد المصدر بين صفر و15 فولت، لكن لا رقم على المنصة يخبرك بالجهد المضبوط، فالجهد الحقيقي تعرفه فقط من قراءة إبرة الفولتميتر. الفولتميتر الدائري موصول على التوازي عبر المقاومة، وتدريجه من 0 إلى 15 فولت وأصغر قسم فيه 0.5 فولت، وتقدير كسر القسم بعينك يعطيك الجهد لأقرب 0.1 فولت. والأميتر الدائري موصول على التوالي في الدائرة، وتدريجه من 0 إلى 3 أمبير وأصغر قسم فيه 0.05 أمبير. اقرأ كل إبرة وعينك عمودية على وجه العداد تمامًا حتى لا ينزاح موضعها الظاهر (خطأ اختلاف المنظر)، وانتظر استقرار الإبرة قبل القراءة. اكتب قراءتيك في خانتيهما واضغط تسجيل الصف، فيظهر الصف بجهدك وتيارك أنت، وتغيير المنظم إلى موضع جديد يعطي نقطة جديدة على الخط نفسه لأن المقاومة لا تتغير طوال الجلسة. ولا تقبل المنصة صفًا يقل التيار المعروض فيه على الأميتر عن 0.30 أمبير، لأن أصغر قسم في الأميتر 0.02 أمبير يهيمن خطأ قراءته على التيارات الصغيرة، فارفع الجهد حتى يتجاوز التيار هذا الحد. ويشترط فتح الاستخراج أن تشمل صفوفك صفًا عند 5 فولت أو أقل وصفًا عند 14 فولت أو أكثر، حتى يتوزع خطك على مدى القياس كله.",
         steps:[
+          "المس شفرة مفتاح السكين في الخط الرئيسي بالمشهد لإغلاق الدائرة: ما دام المفتاح مفتوحًا تبقى الإبرتان عند الصفر ولا يمكن تسجيل أي صف.",
           "حرّك منظم جهد المصدر إلى موضع تختاره، من غير أن تعرف رقمه: الجهد الحقيقي ستقرؤه على الفولتميتر.",
           "انتظر استقرار إبرتي العدادين، واقرأ الجهد على الفولتميتر بالفولت وعينك عمودية على وجهه، مقدّرًا كسر أصغر قسم (0.5 فولت) إلى أقرب 0.1 فولت.",
           "اقرأ التيار على الأميتر بالأمبير بالطريقة نفسها، على أصغر قسم فيه وهو 0.05 أمبير.",
           "اكتب قراءتيك في خانتي الجهد والتيار واضغط زر تسجيل الصف: يظهر الصف في الجدول بقراءتيك أنت.",
-          "غيّر موضع المنظم وكرر القياس حتى تسجل 6 إعدادات مختلفة على الأقل، ووزّع الإعدادات على المدى كله من الجهود الصغيرة إلى الكبيرة، فتوزيع النقاط على مدى واسع يجعل الميل أدق.",
+          "غيّر موضع المنظم وكرر القياس حتى تسجل 6 إعدادات مختلفة على الأقل، ووزّع الإعدادات على المدى كله من الجهود الصغيرة إلى الكبيرة، فتوزيع النقاط على مدى واسع يجعل الميل أدق: احرص أن تشمل صفوفك صفًا عند 5 فولت أو أقل وصفًا عند 14 فولت أو أكثر، وألا يقل التيار المعروض على الأميتر في أي صف عن 0.30 أمبير.",
           "انزل إلى قسم الرسم والاستخراج: يرسم لك الجهد V مقابل التيار I مع خط أفضل مطابقة بالمربعات الصغرى.",
           "اقرأ الميل: هو مقاومتك المستخرجة بالأوم، وقارنها بالمقاومة المقبولة لجلستك ونسبة خطئك.",
           "اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"Ohm's law: in a metal resistor at constant temperature, the current through it is directly proportional to the potential difference across it, and the constant of proportionality is the reciprocal of its resistance: V equals I times R. Double the voltage and the current doubles; double the resistance at the same voltage and the current halves. Because the relation is linear, plotting the voltage V against the current I gives a straight line through the origin, and the slope of that line is the resistance R itself: the steeper the line, the larger the resistance. That is why one measurement is not enough: we record pairs of voltage and current at several settings of the supply, plot them, and extract the resistance from the slope of the best fit line, so the reading errors of the two needles are shared across all the points instead of resting on a single measurement. The resistance of this bench's resistor is hidden from you until the extraction panel, and your job is to measure it yourself from your readings on the two analog meters.",
-        moves:"The supply control is a slider with no numbers: its position sets the supply voltage between zero and 15 V, but no number anywhere on the bench tells you the set voltage, so the true voltage is known only from the needle of the voltmeter. The round voltmeter is connected in parallel across the resistor; its scale runs from 0 to 15 V and its smallest division is 0.5 V, and estimating the fraction of a division by eye gives you the voltage to the nearest 0.1 V. The round ammeter is connected in series in the circuit; its scale runs from 0 to 3 A and its smallest division is 0.05 A. Read each needle with your eye exactly perpendicular to the dial face so its apparent position does not shift (parallax error), and wait for the needle to settle before reading. Type your two readings into their boxes and press Record row: the row appears with your own voltage and current, and moving the control to a new position gives a new point on the same line, because the resistance does not change during the session.",
+        moves:"In the main line of the circuit there is a knife switch that starts open: while it is open, both meter needles rest at zero whatever you set the supply and rheostat to, and no row can be recorded, so tap the switch blade in the scene to close it and complete the circuit before any measurement, and tap it again whenever you want to open the circuit, which returns the needles to zero and keeps your recorded rows as they are. The supply control is a slider with no numbers: its position sets the supply voltage between zero and 15 V, but no number anywhere on the bench tells you the set voltage, so the true voltage is known only from the needle of the voltmeter. The round voltmeter is connected in parallel across the resistor; its scale runs from 0 to 15 V and its smallest division is 0.5 V, and estimating the fraction of a division by eye gives you the voltage to the nearest 0.1 V. The round ammeter is connected in series in the circuit; its scale runs from 0 to 3 A and its smallest division is 0.05 A. Read each needle with your eye exactly perpendicular to the dial face so its apparent position does not shift (parallax error), and wait for the needle to settle before reading. Type your two readings into their boxes and press Record row: the row appears with your own voltage and current, and moving the control to a new position gives a new point on the same line, because the resistance does not change during the session. The bench does not accept a row whose current shown on the ammeter is below 0.30 A, because the ammeter's smallest division of 0.02 A dominates the reading error at small currents, so raise the voltage until the current passes that limit. Unlocking the extraction also requires your rows to include a row at 5 V or less and a row at 14 V or more, so your line is spread over the whole measurement range.",
         steps:[
+          "Tap the blade of the knife switch in the main line in the scene to close the circuit: while the switch is open, both needles rest at zero and no row can be recorded.",
           "Move the supply voltage control to a position you choose, without knowing its number: the true voltage will be read on the voltmeter.",
           "Wait for both needles to settle, and read the voltage on the voltmeter, in volts, with your eye perpendicular to its face, estimating the fraction of the smallest division (0.5 V) to the nearest 0.1 V.",
           "Read the current on the ammeter, in amperes, in the same way, on its smallest division of 0.05 A.",
           "Type your two readings into the voltage and current boxes and press Record row: the row appears in the table with your own readings.",
-          "Change the position of the control and repeat the measurement until you have recorded at least 6 different settings, spread over the whole range from small voltages to large ones, because spreading the points over a wide range makes the slope more accurate.",
+          "Change the position of the control and repeat the measurement until you have recorded at least 6 different settings, spread over the whole range from small voltages to large ones, because spreading the points over a wide range makes the slope more accurate: make sure your rows include a row at 5 V or less and a row at 14 V or more, and that the current shown on the ammeter in every row is at least 0.30 A.",
           "Go down to the graph and extraction section: it plots the voltage V against the current I with a least squares best fit line.",
           "Read the slope: it is your extracted resistance in ohms. Compare it with the accepted resistance of your session and your percentage error.",
           "Press the finish button to save your result."
