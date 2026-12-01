@@ -36226,16 +36226,78 @@ function paintRuData(session){
    equation. The extraction compares each wavelength with
    the accepted Balmer value and builds the learner's
    Rydberg constant from their own wavelengths.
+   PERFECTION PASS (2026-12-01): the scene is rebuilt to
+   the high-detail standard (the discharge tube drawn as a
+   glass capillary with electrodes inside its housing, its
+   high-voltage supply box with a state lamp and a cable to
+   the tube, the collimator with its slit, the grating
+   plate on its table over the printed degree scale, and a
+   detailed telescope), with the reading geometry exactly
+   as shipped: the same scale centre and radii, the same
+   telescope field mapping of 36 px per degree with the
+   same 4.3 degree window and 0.06 degree centred glow,
+   and the readout window at 0.1 degree.
+   RE-AUDIT on the shipped basis (both generatable
+   sessions, N = 500 and 600 lines per mm, perfect readings
+   at the real granularity: the telescope angle rounded to
+   the readout window's 0.1 degree): the worst wavelength
+   error is 0.26 percent (violet line, N = 500), the worst
+   single-line Rydberg error is 0.28 percent, and the worst
+   mean Rydberg error is 0.10 percent, all far inside the
+   3.5 percent rule. The extraction needs all three lines,
+   so no bunched subset exists, and the extraction is a
+   per-line Balmer evaluation plus a mean, not a fit, so
+   no intercept question arises. Line identification: the
+   closest pair of lines (blue-green and violet) stands
+   1.53 degrees apart at N = 500 and 1.86 degrees at
+   N = 600, fifteen times the reading granularity, and
+   each line is labelled with its n and colour in the
+   field, so a correct reading cannot land on the wrong
+   transition; the crowding direction of the series (the
+   higher Balmer lines beyond n = 5) is not part of this
+   bench, which measures the three stated lines only.
+   Displayed equals stored equals scored: the recorded
+   angle is rounded at record time to the readout window's
+   own 0.1 degree least count, and the readout, the table
+   and every wavelength and Rydberg value derive from that
+   one stored angle.
+   THE INTERACTIVE TOUCH: the power switch is the tube's
+   high-voltage supply switch, and it now carries the
+   honest piece a real discharge tube has and the shipped
+   bench lacked: a strike and warm-up state. The warm-up
+   state (b.warm, b.warmT0, b.warmF) lives in the bench
+   state and survives repaints. While it runs, the tube
+   flickers as the discharge strikes, the lines in the
+   field flicker with it from the single glow source
+   boGlowF, the supply lamp burns amber, and recording is
+   refused with bilingual guidance, because a line that is
+   still striking has no steady centre to read. Switching
+   off and on again restarts the warm-up, as a real tube
+   restrikes. Off still means a dark tube, no spectrum and
+   no recording, exactly as shipped.
    ============================================================ */
-const LAB_BOHR={R:1.097e7,Nset:[500,600],
+const LAB_BOHR={R:1.097e7,Nset:[500,600],WARM:1800,
   lines:[
     {key:"a",n:3,lam:656.3,col:"#f87171",ar:"الأحمر",en:"red"},
     {key:"b",n:4,lam:486.1,col:"#22d3ee",ar:"السماوي",en:"blue-green"},
     {key:"g",n:5,lam:434.0,col:"#a78bfa",ar:"البنفسجي",en:"violet"}]};
 function boAng(b,lam){return Math.asin(lam/b.d)*180/Math.PI;}
+/* The discharge brightness, from the single bench source:
+   0 with the high-voltage supply off, the flickering
+   warm-up factor b.warmF while the discharge strikes and
+   settles, and 1 once it is stable. The tube glow in the
+   top view, the beam, and every line in the telescope
+   field all read this one factor, so what the learner
+   sees is always the state the bench is in. */
+function boGlowF(b){
+  if(!b.power)return 0;
+  if(b.warm)return Math.max(0.04,Math.min(1,(b.warmF===undefined?0.3:b.warmF)));
+  return 1;
+}
 function boSceneSVG(b){
   const C={x:140,y:84},rad=d=>d*Math.PI/180,th=b.ang;
   const lines=LAB_BOHR.lines,tLine=lines.find(l=>l.key===b.target);
+  const glow=boGlowF(b),warm=!!(b.power&&b.warm);
   let scale="";
   for(let a=0;a<=32;a+=2){
     const c=Math.cos(rad(a)),s=Math.sin(rad(a));
@@ -36243,42 +36305,63 @@ function boSceneSVG(b){
     scale+=`<line x1="${(C.x+r1*c).toFixed(1)}" y1="${(C.y-r1*s).toFixed(1)}" x2="${(C.x+r2*c).toFixed(1)}" y2="${(C.y-r2*s).toFixed(1)}" class="${a%10===0?"ins-tick-l":"ins-tick"}"/>`;
     if(a%10===0)scale+=`<text class="ins-num-sm" x="${(C.x+75*c).toFixed(1)}" y="${(C.y-75*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
   }
+  /* The grating plate seen edge on: fine ruled lines across
+     its face, in the kit metal style. */
+  let ruling="";
+  for(let gy=71;gy<=97;gy+=3.25)ruling+=`<line x1="137.6" y1="${gy.toFixed(1)}" x2="142.4" y2="${gy.toFixed(1)}" stroke="var(--ink)" stroke-width="0.55" opacity="0.65"/>`;
   let field="";
-  if(b.power){
+  if(glow>0){
     lines.forEach(l=>{
       const off=boAng(b,l.lam)-th;
       if(Math.abs(off)>4.3)return;
       const x=180+off*36,cen=Math.abs(off)<=0.06;
-      if(cen)field+=`<rect x="${(x-5).toFixed(1)}" y="206" width="10" height="58" fill="${l.col}" opacity="0.22"/>`;
-      field+=`<rect x="${(x-1.6).toFixed(1)}" y="206" width="3.2" height="58" fill="${l.col}" opacity="${cen?1:0.8}"/>`;
-      field+=`<text x="${x.toFixed(1)}" y="200" text-anchor="middle" style="font-size:8.5px;font-weight:700" fill="${l.col}">n = ${l.n}</text>`;
+      if(cen)field+=`<rect x="${(x-5).toFixed(1)}" y="206" width="10" height="58" fill="${l.col}" opacity="${(0.22*glow).toFixed(2)}"/>`;
+      field+=`<rect x="${(x-1.6).toFixed(1)}" y="206" width="3.2" height="58" fill="${l.col}" opacity="${((cen?1:0.8)*glow).toFixed(2)}"/>`;
+      field+=`<text x="${x.toFixed(1)}" y="200" text-anchor="middle" style="font-size:8.5px;font-weight:700" fill="${l.col}" opacity="${glow.toFixed(2)}">n = ${l.n}</text>`;
     });
+    if(warm)field+=`<text x="34" y="196" style="font-size:8.5px;font-weight:700" fill="var(--amber)">WARMING UP</text>`;
   }
   const ex=C.x+100*Math.cos(rad(th)),ey=C.y-100*Math.sin(rad(th));
-  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("مطياف محزز من الأعلى: أنبوبة تفريغ هيدروجين ومجمع ومحزز معلن الكثافة عند المركز وتلسكوب يدور على تدريج درجات، وأسفله منظر التلسكوب بخطوط بالمر وشعيرة تصويب","A grating spectrometer from above: a hydrogen discharge tube and collimator, a grating of stated density at the centre and a telescope turning over a degree scale, and below it the telescope view with the Balmer lines and a crosshair")}">
+  const lampCol=!b.power?"#475569":(warm?"#fbbf24":"#57e389");
+  const lampOp=!b.power?0.55:(warm?(0.35+0.65*glow).toFixed(2):1);
+  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("مطياف محزز من الأعلى: مصدر جهد عالٍ بكابل يغذي أنبوبة تفريغ هيدروجين زجاجية بأقطاب داخل مجمع بشق، ومحزز معلن الكثافة على طاولته عند المركز وتلسكوب يدور على تدريج درجات، وأسفله منظر التلسكوب بخطوط بالمر وشعيرة تصويب","A grating spectrometer from above: a high-voltage supply with a cable feeding a glass hydrogen discharge tube with electrodes inside a collimator with a slit, a grating of stated density on its table at the centre and a telescope turning over a degree scale, and below it the telescope view with the Balmer lines and a crosshair")}">
+   <rect class="b13-body" x="6" y="6" width="158" height="46" rx="7"/>
+   <rect class="b13-shade" x="6" y="6" width="158" height="13" rx="7"/>
+   ${b14Screw(15,15)}${b14Screw(155,15)}${b14Screw(15,43)}${b14Screw(155,43)}
+   <text class="ins-num-sm" x="85" y="17" text-anchor="middle">HIGH-VOLTAGE SUPPLY</text>
+   <circle cx="24" cy="34" r="5.5" fill="${lampCol}" opacity="${lampOp}" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="36" y="38">${!b.power?"OFF":(warm?"WARMING":"READY")}</text>
+   <text class="ins-num-sm" x="150" y="38" text-anchor="end">5 kV</text>
+   <path d="M 84 52 C 84 64, 90 66, 94 74" fill="none" stroke="var(--ink)" stroke-width="2.4" opacity="0.8"/>
    <rect x="230" y="8" width="124" height="42" rx="6" fill="#0b1a21"/>
    <text x="292" y="24" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">TELESCOPE</text>
    <text x="292" y="42" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?("θ = "+th.toFixed(1)+"°"):"OFF"}</text>
-   <rect class="b13-body" x="8" y="76" width="86" height="16" rx="4"/>
-   <rect class="b13-shade" x="8" y="76" width="86" height="6" rx="4"/>
-   ${b14Screw(18,84)}${b14Screw(84,84)}
-   <circle cx="100" cy="84" r="3.2" fill="#f0abfc" stroke="var(--ink)" stroke-width="1" opacity="${b.power?1:0.25}"/>
+   <rect class="b13-body" x="8" y="74" width="88" height="20" rx="5"/>
+   <rect class="b13-shade" x="8" y="74" width="88" height="7" rx="5"/>
+   ${b14Screw(17,84)}${b14Screw(87,84)}
+   <rect x="20" y="79.5" width="52" height="9" rx="4.5" fill="#f0abfc" opacity="${(0.10+0.78*glow).toFixed(2)}" stroke="var(--ink)" stroke-width="0.9"/>
+   <rect x="23" y="82.6" width="46" height="2.8" rx="1.4" fill="#f0abfc" opacity="${(0.15+0.85*glow).toFixed(2)}"/>
+   <rect class="ins-metal" x="16" y="80.5" width="4" height="7"/>
+   <rect class="ins-metal" x="72" y="80.5" width="4" height="7"/>
+   <rect class="ins-metal" x="94" y="78" width="3" height="12"/>
+   <circle cx="100" cy="84" r="3.2" fill="#f0abfc" stroke="var(--ink)" stroke-width="1" opacity="${(0.25+0.75*glow).toFixed(2)}"/>
    <text class="ins-num-sm" x="51" y="66" text-anchor="middle">${T("المجمّع وأنبوبة الهيدروجين","collimator and hydrogen tube")}</text>
-   <line x1="103" y1="84" x2="${C.x}" y2="84" stroke="#e2e8f0" stroke-width="2.2" opacity="${b.power?0.55:0.12}"/>
+   <line x1="103" y1="84" x2="${C.x}" y2="84" stroke="#e2e8f0" stroke-width="2.2" opacity="${(0.12+0.43*glow).toFixed(2)}"/>
    <line x1="${C.x}" y1="84" x2="322" y2="84" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.7"/>
    <circle class="b13-body" cx="${C.x}" cy="${C.y}" r="42"/>
+   <circle cx="${C.x}" cy="${C.y}" r="35" fill="none" stroke="var(--muted)" stroke-width="0.8" opacity="0.55"/>
    ${scale}
    <line x1="${C.x}" y1="84" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${tLine.col}" stroke-width="3" opacity="0.5"/>
    <g transform="translate(${C.x} ${C.y}) rotate(${(-th).toFixed(1)})">
-     <rect class="b13-body" x="24" y="-7" width="68" height="14" rx="4"/>
-     <rect class="b13-shade" x="24" y="-7" width="68" height="5" rx="4"/>
-     ${b14Screw(34,0)}${b14Screw(82,0)}
-     <rect class="ins-metal" x="92" y="-4" width="11" height="8"/>
+     <rect class="b13-body" x="24" y="-8" width="70" height="16" rx="5"/>
+     <rect class="b13-shade" x="24" y="-8" width="70" height="6" rx="5"/>
+     ${b14Screw(34,0)}${b14Screw(84,0)}
+     <rect class="ins-metal" x="94" y="-5" width="12" height="10" rx="2"/>
+     <rect class="ins-metal" x="15" y="-4.5" width="9" height="9" rx="2"/>
      <polygon points="58,-3.5 67,0 58,3.5" fill="var(--amber)"/>
    </g>
-   <rect class="ins-metal" x="137" y="70" width="6" height="28"/>
-   <line x1="139" y1="72" x2="139" y2="96" stroke="var(--ink)" stroke-width="0.8"/>
-   <line x1="141" y1="72" x2="141" y2="96" stroke="var(--ink)" stroke-width="0.8"/>
+   <rect class="ins-metal" x="136.8" y="69" width="6.4" height="30"/>
+   ${ruling}
    <circle class="ins-hub" cx="${C.x}" cy="${C.y}" r="4"/>
    <rect class="ins-metal" x="134" y="126" width="12" height="26"/>
    <rect class="b13-body" x="100" y="152" width="80" height="9" rx="3"/>
@@ -36286,8 +36369,8 @@ function boSceneSVG(b){
    <text class="ins-num-sm" x="176" y="140">${T("محزز الحيود","diffraction grating")}</text>
    <text class="ins-num-sm" x="226" y="140">${T("تدريج الدرجات","degree scale")}</text>
    <text class="ins-num-sm" x="24" y="178">${T("منظر التلسكوب، الرتبة الأولى","Telescope view, first order")}</text>
-   <rect x="24" y="182" width="312" height="92" fill="#0b1a21"/>
-   <rect x="24" y="182" width="312" height="92" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   <rect x="24" y="182" width="312" height="92" rx="6" fill="#0b1a21"/>
+   <rect x="24" y="182" width="312" height="92" rx="6" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
    ${field}
    <line x1="180" y1="182" x2="180" y2="274" stroke="var(--amber)" stroke-width="1.6"/>
    <line x1="24" y1="235" x2="336" y2="235" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/>
@@ -36304,13 +36387,14 @@ function buildBoBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("أنبوبة تفريغ هيدروجين تضيء محزز حيود كثافة خطوطه معلنة على هذه المنصة: ","A hydrogen discharge tube lights a diffraction grating whose line density is stated on this bench: ")}<b dir="ltr">${b.N} lines/mm</b>${T("، أي تباعد "," , a spacing of ")}<b dir="ltr">d = ${(1000/b.N).toFixed(3)} µm</b>${T(". لا مرحلة معايرة هنا: المحزز معايَر ومعلن. قِس زاوية الرتبة الأولى لكل خط من خطوط بالمر المرئية: الأحمر من الانتقال n = 3 إلى 2، والسماوي من n = 4 إلى 2، والبنفسجي من n = 5 إلى 2، وتحسب المنصة الطول الموجي لكل خط من معادلة المحزز المعلنة: الطول الموجي يساوي تباعد المحزز في جيب الزاوية.",". There is no calibration stage here: the grating is calibrated and stated. Measure the first order angle of each visible Balmer line: the red from the transition n = 3 to 2, the blue-green from n = 4 to 2, and the violet from n = 5 to 2, and the bench computes each wavelength from the stated grating equation, d times sine of the angle.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("أنبوبة تفريغ هيدروجين تضيء محزز حيود كثافة خطوطه معلنة على هذه المنصة: ","A hydrogen discharge tube lights a diffraction grating whose line density is stated on this bench: ")}<b dir="ltr">${b.N} lines/mm</b>${T("، أي تباعد "," , a spacing of ")}<b dir="ltr">d = ${(1000/b.N).toFixed(3)} µm</b>${T(". لا مرحلة معايرة هنا: المحزز معايَر ومعلن. قِس زاوية الرتبة الأولى لكل خط من خطوط بالمر المرئية: الأحمر من الانتقال n = 3 إلى 2، والسماوي من n = 4 إلى 2، والبنفسجي من n = 5 إلى 2، وتحسب المنصة الطول الموجي لكل خط من معادلة المحزز المعلنة: الطول الموجي يساوي تباعد المحزز في جيب الزاوية. وزر الطاقة هو مفتاح مصدر الجهد العالي للأنبوبة: تشغيله يبدأ إحماءً قصيرًا تومض فيه الأنبوبة وخطوطها حتى يستقر التفريغ، ولا يُقبل أي تسجيل قبل الاستقرار.",". There is no calibration stage here: the grating is calibrated and stated. Measure the first order angle of each visible Balmer line: the red from the transition n = 3 to 2, the blue-green from n = 4 to 2, and the violet from n = 5 to 2, and the bench computes each wavelength from the stated grating equation, d times sine of the angle. The power button is the switch of the tube's high-voltage supply: switching it on starts a short warm-up in which the tube and its lines flicker until the discharge settles, and no recording is accepted before it settles.")}</p>
    <div class="lab-matrow" style="align-items:center">
      <span id="boPwr"></span>
      <button type="button" class="lab-chip" id="boChipA"></button>
      <button type="button" class="lab-chip" id="boChipB"></button>
      <button type="button" class="lab-chip" id="boChipG"></button>
    </div>
+   <p class="small" id="boHvState" style="margin:2px 0 0"></p>
    <div class="lab-scene" id="boScene" dir="ltr"></div>
    <label class="fldlbl" for="boCtl" style="margin-top:10px">${T("زاوية التلسكوب (أدِره حتى يجلس الخط الهدف تمامًا على شعيرة التصويب في منظر التلسكوب، ثم اقرأ الزاوية في نافذة القراءة)","Telescope angle (turn it until the target line sits exactly on the crosshair in the telescope view, then read the angle in the readout window)")}</label>
    <input type="range" id="boCtl" min="0" max="30" step="0.1" value="${b.ang}">
@@ -36324,10 +36408,45 @@ function buildBoBench(session){
   const chipIds={a:"#boChipA",b:"#boChipB",g:"#boChipG"};
   const chipLbl={};
   LAB_BOHR.lines.forEach(l=>{chipLbl[l.key]=T("الخط ","Line ")+(LANG==="en"?l.en:l.ar)+T("، ن = "," , n = ")+l.n;});
+  if(b.warm===undefined){b.warm=false;b.warmT0=0;b.warmF=0;}
+  /* The discharge warm-up: the state (b.warm, b.warmT0,
+     b.warmF) lives in the bench state and survives
+     repaints. The tick advances the flicker factor the
+     scene reads through boGlowF: the discharge strikes
+     dim, flickers as it catches, and steadies at full
+     brightness when the warm-up completes, which is also
+     the moment recording opens. Switching the supply off
+     cancels the warm-up, and switching it on again starts
+     a fresh one, as a real tube restrikes. */
+  const stopWarmTimer=()=>{if(b.warmTimer){clearTimeout(b.warmTimer);b.warmTimer=null;}};
+  const warmTick=()=>{
+    if(!document.getElementById("boScene")){b.warm=false;b.warmF=0;stopWarmTimer();return;}
+    const p=Math.min(1,(Date.now()-b.warmT0)/LAB_BOHR.WARM);
+    b.warmF=Math.min(1,0.15+0.95*p)*(0.55+0.45*Math.sin(Date.now()/55));
+    if(p>=1){
+      b.warm=false;b.warmF=1;stopWarmTimer();paint();
+      hint.textContent=T("استقر التفريغ وثبتت الخطوط: حاذِ الخط الهدف على شعيرة التصويب وسجّل زاويته.","The discharge has settled and the lines are steady: align the target line on the crosshair and record its angle.");
+      return;
+    }
+    paint();
+    b.warmTimer=setTimeout(warmTick,90);
+  };
+  const startWarm=()=>{stopWarmTimer();b.warm=true;b.warmT0=Date.now();b.warmF=0.15;b.warmTimer=setTimeout(warmTick,90);};
   const paint=()=>{
     const sc=q("#boScene");if(sc)sc.innerHTML=boSceneSVG(b);
     const pw=q("#boPwr");if(pw)pw.innerHTML=b15PwrHTML("boPwrBtn",b.power);
-    const pb=q("#boPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
+    const pb=q("#boPwrBtn");if(pb)pb.onclick=()=>{
+      b.power=!b.power;
+      if(b.power){startWarm();hint.textContent=T("يعمل مصدر الجهد العالي: الأنبوبة تُشعِل تفريغها وتومض أثناء الإحماء، فانتظر حتى تستقر الخطوط قبل أي تسجيل.","The high-voltage supply is on: the tube is striking its discharge and flickering through its warm-up, so wait until the lines settle before any recording.");}
+      else{stopWarmTimer();b.warm=false;b.warmF=0;hint.textContent=T("أُطفئ مصدر الجهد العالي: الأنبوبة مظلمة ولا طيف ولا تسجيل حتى تشغّله وتستقر الخطوط من جديد.","The high-voltage supply is off: the tube is dark, there is no spectrum and no recording until you switch it on and the lines settle again.");}
+      paint();
+    };
+    const hs=q("#boHvState");
+    if(hs)hs.textContent=!b.power
+      ?T("مصدر الجهد العالي: مطفأ. الأنبوبة مظلمة ولا يوجد طيف. شغّله وانتظر انتهاء الإحماء حتى تستقر الخطوط.","High-voltage supply: OFF. The tube is dark and there is no spectrum. Switch it on and wait out the warm-up until the lines settle.")
+      :(b.warm
+        ?T("مصدر الجهد العالي: يُحمّي. التفريغ يُشعِل الآن والخطوط تومض وغير مستقرة، والتسجيل مرفوض حتى تستقر.","High-voltage supply: WARMING UP. The discharge is striking now, the lines flicker and are not steady, and recording is refused until they settle.")
+        :T("مصدر الجهد العالي: يعمل والتفريغ مستقر. الخطوط ثابتة ويمكن محاذاتها على الشعيرة وتسجيلها.","High-voltage supply: ON and the discharge is stable. The lines are steady and can be aligned on the crosshair and recorded."));
     LAB_BOHR.lines.forEach(l=>{
       const el=q(chipIds[l.key]);if(!el)return;
       el.textContent=chipLbl[l.key]+(b.rec[l.key]!=null?T("، سُجّل "," , recorded ")+b.rec[l.key].toFixed(1)+"°":"");
@@ -36336,12 +36455,19 @@ function buildBoBench(session){
     });
   };
   paint();paintBoData(session);b15WireTabs(stage,"bo",b);
+  if(b.power&&b.warm)startWarm();
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   LAB_BOHR.lines.forEach(l=>{q(chipIds[l.key]).onclick=()=>{b.target=l.key;paint();};});
   q("#boCtl").addEventListener("input",e=>{b.ang=+e.target.value;const sc=q("#boScene");if(sc)sc.innerHTML=boSceneSVG(b);});
   q("#boRec").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا تتوهج الأنبوبة ولا تُرى الخطوط ولا تسجيل.","The power is off: switch it on first; with no power the tube does not glow, no lines are seen and recording is disabled.");return;}
-    b.rec[b.target]=b.ang;
+    if(!b.power){hint.textContent=T("مصدر الجهد العالي مطفأ: شغّله أولًا، فمن غير جهد عالٍ لا تتوهج الأنبوبة ولا تُرى الخطوط ولا تسجيل.","The high-voltage supply is off: switch it on first; with no high voltage the tube does not glow, no lines are seen and recording is disabled.");return;}
+    if(b.warm){hint.textContent=T("الأنبوبة ما زالت في إحمائها: الخطوط تومض ومركزها غير ثابت بعد، فأي زاوية الآن ليست قراءة. انتظر حتى تستقر الخطوط ثم حاذِ وسجّل.","The tube is still warming up: the lines flicker and their centre is not steady yet, so any angle now is not a reading. Wait until the lines settle, then align and record.");return;}
+    /* Displayed equals stored equals scored: the angle is
+       rounded HERE, at record time, to the readout window's
+       own 0.1 degree least count, and the readout, the
+       table and every computed wavelength and Rydberg value
+       derive from this one stored angle. */
+    b.rec[b.target]=Math.round(b.ang*10)/10;
     paint();paintBoData(session);
     hint.textContent=T("سُجّلت زاوية الخط في الجدول وحُسب طوله الموجي من زاويتك. اختر الخط التالي وحاذِه على الشعيرة وسجّله.","Line angle recorded in the table and its wavelength computed from your angle. Choose the next line, align it on the crosshair, and record it.");
   };
@@ -36513,20 +36639,28 @@ Object.assign(LAB_DEFS,{
      the stated grating equation, and the extraction compares
      them with the accepted Balmer wavelengths and builds
      the learner's Rydberg constant from their own
-     wavelengths by the Balmer formula. */
+     wavelengths by the Balmer formula. Perfection pass
+     2026-12-01: the scene is rebuilt in detail, the
+     recorded angle is rounded at record time to the
+     readout window's 0.1 degree least count, and the
+     power switch is the tube's high-voltage supply switch
+     with a real strike and warm-up state: while the
+     discharge warms up the lines flicker and recording is
+     refused, and off means a dark tube and no spectrum.
+     Full audit in the comment above LAB_BOHR. */
   37:{
     n:37,kind:"bench",
     formula:"d\\,\\sin\\theta = m\\,\\lambda",
     init(session){
       const N=LAB_BOHR.Nset[ri(0,LAB_BOHR.Nset.length-1)];
-      session.bench={N:N,d:1e6/N,power:false,ang:0,target:"a",rec:{a:null,b:null,g:null},tab:"t"};
+      session.bench={N:N,d:1e6/N,power:false,warm:false,warmT0:0,warmF:0,ang:0,target:"a",rec:{a:null,b:null,g:null},tab:"t"};
     },
     instructions:{
       ar:{
         aim:"قياس أطوال موجات خطوط بالمر المرئية للهيدروجين بمطياف محزز معلن، واستخراج ثابت ريدبرغ منها.",
         idea:"إلكترون الذرة لا يسكن إلا مستويات طاقة محددة، ولا يشعّ إلا حين يقفز بين مستويين، فيخرج الفوتون بطاقة تساوي فرق المستويين بالضبط: ولهذا يأتي طيف الهيدروجين خطوطًا منفصلة حادة لا شريطًا متصلًا من الألوان، فكل خط بصمة قفزة بعينها. وخطوط بالمر هي القفزات النازلة إلى المستوى الثاني، وألوانها وأطوالها الموجية تتنبأ بها صيغة بالمر بثابت واحد هو ثابت ريدبرغ.",
         steps:[
-          "شغّل طاقة المنصة فتتوهج أنبوبة الهيدروجين. لاحظ كثافة المحزز المعلنة أعلى المنصة وتباعده المحسوب منها: المحزز معايَر ومعلن، فلا مرحلة معايرة هنا.",
+          "شغّل مفتاح مصدر الجهد العالي للأنبوبة (زر الطاقة) وانتظر انتهاء الإحماء القصير: تومض الأنبوبة وخطوطها وهي تُشعِل التفريغ، والتسجيل مرفوض حتى تستقر الخطوط وتثبت، وإطفاء المصدر وإعادة تشغيله يعيدان الإحماء من جديد. ثم لاحظ كثافة المحزز المعلنة أعلى المنصة وتباعده المحسوب منها: المحزز معايَر ومعلن، فلا مرحلة معايرة هنا.",
           "اختر الخط الأحمر أولًا بشريحته. أدِر التلسكوب بالمنظم ببطء حتى يجلس الخط الأحمر تمامًا على شعيرة التصويب في منظر التلسكوب.",
           "اقرأ الزاوية بصدق في نافذة القراءة كما هي معروضة لأقرب 0.1 درجة، فالزاوية المسجلة هي زاوية المنظم لحظة الضغط: لا تسجّل حتى يستقر الخط على الشعيرة.",
           "اضغط «تسجيل زاوية هذا الخط»: يحفظ الصف زاويتك ويحسب طولك الموجي من معادلة المحزز المعلنة.",
@@ -36534,13 +36668,13 @@ Object.assign(LAB_DEFS,{
           "افتح تبويب الرسم والاستخراج: قارن أطوالك الموجية بالمقبولة، واقرأ ثابت ريدبرغ الذي بنيته من أطوالك أنت بمتوسط الخطوط الثلاثة، ثم اضغط زر إنهاء التجربة."
         ],
         extract:"من زاويتك لكل خط تحسب المنصة الطول الموجي بمعادلة المحزز المعلنة، الطول الموجي يساوي التباعد في جيب الزاوية عند الرتبة الأولى، وتقارنه بالطول المقبول لذلك الخط من سلسلة بالمر مع نسبة خطئه. ثم تبني ثابت ريدبرغ من كل طول موجي قسته بصيغة بالمر، واحد على الطول الموجي يساوي الثابت في فرق مقلوبي المربعين، وتأخذ متوسط الخطوط الثلاثة مقابل القيمة المقبولة مع نسبة الخطأ.",
-        watch:"أخطاء شائعة: التسجيل والخط لم يستقر على الشعيرة بعد، فزاوية بعيدة عن مركز الخط بعُشر درجة تزيح الطول الموجي كله. وخلط الخطوط: الأحمر هو أبعدها زاوية والأقل انحرافًا في اللون لا يعني الأقرب، فرتّب بخريطة الألوان على الشرائح. والبحث عن رتبة ثانية: هذه المنصة تقيس الرتبة الأولى فقط كما هو معلن."
+        watch:"أخطاء شائعة: التسجيل أثناء إحماء الأنبوبة والخطوط ما زالت تومض، فمركز الخط الوامض ليس موضعًا يُقرأ، فانتظر استقرار التفريغ دائمًا. والتسجيل والخط لم يستقر على الشعيرة بعد، فزاوية بعيدة عن مركز الخط بعُشر درجة تزيح الطول الموجي كله. وخلط الخطوط: الأحمر هو أبعدها زاوية والأقل انحرافًا في اللون لا يعني الأقرب، فرتّب بخريطة الألوان على الشرائح. والبحث عن رتبة ثانية: هذه المنصة تقيس الرتبة الأولى فقط كما هو معلن."
       },
       en:{
         aim:"To measure the wavelengths of the visible Balmer lines of hydrogen with a stated grating spectrometer, and to extract the Rydberg constant from them.",
         idea:"An atom's electron lives only in definite energy levels, and radiates only when it jumps between two of them, so the photon comes out with exactly the energy difference of the two levels: that is why the hydrogen spectrum is a set of separate sharp lines and not a continuous band of colours, each line the fingerprint of one definite jump. The Balmer lines are the jumps down to the second level, and one constant, the Rydberg constant, predicts all their colours and wavelengths through the Balmer formula.",
         steps:[
-          "Switch the bench power on so the hydrogen tube glows. Note the stated grating density above the bench and the spacing computed from it: the grating is calibrated and stated, so there is no calibration stage here.",
+          "Switch on the tube's high-voltage supply (the power button) and wait out the short warm-up: the tube and its lines flicker while the discharge strikes, and recording is refused until the lines settle and hold steady, and switching the supply off and on again restarts the warm-up. Then note the stated grating density above the bench and the spacing computed from it: the grating is calibrated and stated, so there is no calibration stage here.",
           "Select the red line first with its chip. Turn the telescope slowly with the control until the red line sits exactly on the crosshair in the telescope view.",
           "Read the angle honestly in the readout window as displayed, to the nearest 0.1 degree: the recorded angle is the control's angle at the moment you press, so do not record until the line rests on the crosshair.",
           "Press Record the angle of this line: the row stores your angle and computes your wavelength from the stated grating equation.",
@@ -36548,7 +36682,7 @@ Object.assign(LAB_DEFS,{
           "Open the graph and extraction tab: compare your wavelengths with the accepted ones, and read the Rydberg constant you built from your own wavelengths as the mean of the three lines, then press the finish button."
         ],
         extract:"From your angle for each line the bench computes the wavelength with the stated grating equation, wavelength equals spacing times sine of the angle at first order, and compares it with the accepted wavelength of that Balmer line, with its percentage error. It then builds the Rydberg constant from each wavelength you measured with the Balmer formula, one over wavelength equals the constant times the difference of the inverse squares, and takes the mean of the three lines against the accepted value, with the percentage error.",
-        watch:"Common mistakes: recording while the line has not settled on the crosshair, since an angle a tenth of a degree off the line's centre shifts the whole wavelength. Mixing the lines up: the red is the one at the largest angle, so order them by the colour map on the chips. And hunting for a second order: this bench measures first order only, as stated."
+        watch:"Common mistakes: recording during the tube's warm-up while the lines still flicker, since the centre of a flickering line is not a position that can be read, so always wait for the discharge to settle. Recording while the line has not settled on the crosshair, since an angle a tenth of a degree off the line's centre shifts the whole wavelength. Mixing the lines up: the red is the one at the largest angle, so order them by the colour map on the chips. And hunting for a second order: this bench measures first order only, as stated."
       }
     }
   }
