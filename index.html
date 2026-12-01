@@ -26990,6 +26990,827 @@ Object.assign(LAB_DEFS,{
 LAB_BENCH_BUILDERS[31]=buildFilmBench;
 LAB_BENCH_BUILDERS[32]=buildWedgeBench;
 LAB_BENCH_BUILDERS[45]=buildSlitBench;
+
+/* ============================================================
+   PHASE 2, BATCH 14: Experiments 46, 47 and 48 (optics:
+   spectrometer, laser, fibres) as hands-on benches on the
+   same lab engine, reusing the kit instruments (the kit
+   MICROMETER for the Michelson mirror of Exp 47, screen
+   rulers in the manner of Exp 45, and a power readout in
+   the light meter panel family for Exp 48, a readout style
+   of the panel, not a separate registry instrument).
+   Exp 46 reads diffraction angles on a spectrometer degree
+   scale through a vernier style readout window at 0.1
+   degree granularity. Exp 47 measures a laser spot diameter
+   on a screen ruler at two stated rail distances, then a
+   Michelson mirror travel on the kit micrometer. Exp 48
+   measures a fibre output cone on a screen ruler and the
+   output power at stated cut fibre lengths. Descriptors
+   are merged into LAB_DEFS and builders into
+   LAB_BENCH_BUILDERS below, so the existing routing picks
+   them up with no other system change. True constants stay
+   hidden until each bench's extraction panel. The ruler,
+   micrometer and light meter data sheets gain the new
+   experiment links.
+
+   CALIBRATION (audited over the full generatable parameter
+   space, perfect readings at the instruments' real
+   granularity, worst case on every learner-visible
+   comparison kept at or under 3.5 percent):
+   Exp 46: grating densities 300, 400, 500 and 600 lines per
+   mm, the mercury reference line 546.1 nm read in orders 1
+   and 2, and two unknown lines drawn from 404.7, 435.8 and
+   579.1 nm, angles rounded to the readout window's 0.1
+   degree: the worst calibrated spacing error is 0.22
+   percent and the worst unknown wavelength error is 0.60
+   percent (300 lines per mm, the 404.7 nm line).
+   Exp 47: divergence 10 to 20 mrad in 0.5 mrad steps, exit
+   spot diameters 3, 4 and 5 mm, screens at 0.75 and 3.75 m,
+   spot edges read to 0.5 mm: the worst divergence error is
+   1.59 percent (10.5 mrad, 3 mm exit diameter). The
+   coherence mirror travel is generated on the 0.1 mm grid
+   and the fringe visibility reaches exactly zero first at
+   that travel, so a perfect learner stepping the
+   micrometer in 0.05 mm steps finds the washout at the
+   true travel exactly.
+   Exp 48: numerical apertures 0.20 to 0.40 in 0.02 steps
+   at a stated screen distance of 80 mm, cone edges read to
+   0.5 mm: the worst NA error is 1.06 percent (NA 0.24).
+   Attenuation 0.15 to 0.35 dB per metre in 0.01 steps,
+   launched powers 8, 10 and 12 mW, cut lengths 5, 10, 20,
+   30 and 40 m, powers read to 0.01 mW and fitted in
+   log10: the worst attenuation error is 0.26 percent with
+   all five lengths and 0.39 percent for any four of five.
+   ============================================================ */
+
+/* ---------- Power meter (light meter panel family) ----------
+   The same digital panel family as the light meter, reading
+   optical power in milliwatts, 0 to 20 mW in steps of
+   0.01 mW. A readout style of the panel, not a separate
+   registry instrument. */
+Object.assign(LAB_INSTRUMENTS,{
+  powerMeter(P){
+    P=Math.max(0,Math.min(20,Math.round(P*100)/100));
+    return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة قدرة رقمية تعرض القدرة الضوئية بالملي واط","A digital power panel displaying the optical power in milliwatts")}">
+    <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    <text class="ins-num-sm" x="180" y="37" text-anchor="middle">OPTICAL POWER</text>
+    <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
+    <text class="dig-num" x="180" y="95" text-anchor="middle">${P.toFixed(2)}</text>
+    <text class="dig-unit" x="292" y="95" text-anchor="middle">mW</text>
+    <circle cx="68" cy="138" r="5" class="ins-hub"/>
+    <text class="ins-num-sm" x="84" y="142">0 - 20 mW</text>
+    <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 0.01 mW</text>
+  </svg>`;
+  }
+});
+
+function b14Screw(x,y){return `<g><circle cx="${x}" cy="${y}" r="2.6" class="b13-screw"/><line x1="${(x-1.8).toFixed(1)}" y1="${y}" x2="${(x+1.8).toFixed(1)}" y2="${y}" class="b13-screwslot"/></g>`;}
+
+/* ---------- Exp 46 constants and helpers ---------- */
+const LAB_SPEC={lamRef:546.1,refCol:"#4ade80",Ns:[300,400,500,600],
+  pool:[{lam:404.7,col:"#a78bfa",ar:"البنفسجي",en:"violet"},{lam:435.8,col:"#60a5fa",ar:"الأزرق",en:"blue"},{lam:579.1,col:"#fbbf24",ar:"الأصفر",en:"yellow"}]};
+function specAng(b,lam,m){return Math.asin(m*lam/b.d)*180/Math.PI;}
+function specLines(b){return [{key:"R",lam:b.lamRef,col:LAB_SPEC.refCol},{key:"A",lam:b.A.lam,col:b.A.col},{key:"B",lam:b.B.lam,col:b.B.col}];}
+function specTargetOrder(b){return b.target==="R2"?2:1;}
+function specTargetKey(b){return (b.target==="R1"||b.target==="R2")?"R":(b.target==="UA"?"A":"B");}
+function specSceneSVG(b){
+  const C={x:140,y:84},rad=d=>d*Math.PI/180,th=b.ang,m=specTargetOrder(b),tKey=specTargetKey(b);
+  const lines=specLines(b),tLine=lines.find(l=>l.key===tKey);
+  let scale="";
+  for(let a=0;a<=48;a+=2){
+    const c=Math.cos(rad(a)),s=Math.sin(rad(a));
+    const r1=a%10===0?55:58.5,r2=65;
+    scale+=`<line x1="${(C.x+r1*c).toFixed(1)}" y1="${(C.y-r1*s).toFixed(1)}" x2="${(C.x+r2*c).toFixed(1)}" y2="${(C.y-r2*s).toFixed(1)}" class="${a%10===0?"ins-tick-l":"ins-tick"}"/>`;
+    if(a%10===0)scale+=`<text class="ins-num-sm" x="${(C.x+75*c).toFixed(1)}" y="${(C.y-75*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
+  }
+  let field="";
+  lines.forEach(l=>{
+    const off=specAng(b,l.lam,m)-th;
+    if(Math.abs(off)>4.3)return;
+    const x=180+off*36,cen=Math.abs(off)<=0.06;
+    if(cen)field+=`<rect x="${(x-5).toFixed(1)}" y="206" width="10" height="58" fill="${l.col}" opacity="0.22"/>`;
+    field+=`<rect x="${(x-1.6).toFixed(1)}" y="206" width="3.2" height="58" fill="${l.col}" opacity="${cen?1:0.8}"/>`;
+    field+=`<text x="${x.toFixed(1)}" y="200" text-anchor="middle" style="font-size:8.5px;font-weight:700" fill="${l.col}">${l.key==="R"?"546.1":l.key}</text>`;
+  });
+  const ex=C.x+100*Math.cos(rad(th)),ey=C.y-100*Math.sin(rad(th));
+  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("مطياف محزز من الأعلى: مصباح ومجمع وشبكة حيود عند المركز وتلسكوب يدور على تدريج درجات، وأسفله منظر التلسكوب بخطوط الطيف وشعيرة تصويب","A grating spectrometer from above: a lamp and collimator, the grating at the centre and a telescope turning over a degree scale, and below it the telescope view with the spectral lines and a crosshair")}">
+   <rect x="230" y="8" width="124" height="42" rx="6" fill="#0b1a21"/>
+   <text x="292" y="24" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">TELESCOPE</text>
+   <text x="292" y="42" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">θ = ${th.toFixed(1)}°</text>
+   <rect class="b13-body" x="8" y="76" width="86" height="16" rx="4"/>
+   <rect class="b13-shade" x="8" y="76" width="86" height="6" rx="4"/>
+   ${b14Screw(18,84)}${b14Screw(84,84)}
+   <circle cx="100" cy="84" r="3.2" fill="#a5f3fc" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="51" y="66" text-anchor="middle">${T("المجمّع والمصباح الزئبقي","collimator and mercury lamp")}</text>
+   <line x1="103" y1="84" x2="${C.x}" y2="84" stroke="#e2e8f0" stroke-width="2.2" opacity="0.55"/>
+   <line x1="${C.x}" y1="84" x2="322" y2="84" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.7"/>
+   <circle class="b13-body" cx="${C.x}" cy="${C.y}" r="42"/>
+   ${scale}
+   <line x1="${C.x}" y1="84" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${tLine.col}" stroke-width="3" opacity="0.5"/>
+   <g transform="translate(${C.x} ${C.y}) rotate(${(-th).toFixed(1)})">
+     <rect class="b13-body" x="24" y="-7" width="68" height="14" rx="4"/>
+     <rect class="b13-shade" x="24" y="-7" width="68" height="5" rx="4"/>
+     ${b14Screw(34,0)}${b14Screw(82,0)}
+     <rect class="ins-metal" x="92" y="-4" width="11" height="8"/>
+     <polygon points="58,-3.5 67,0 58,3.5" fill="var(--amber)"/>
+   </g>
+   <rect class="ins-metal" x="137" y="70" width="6" height="28"/>
+   <line x1="139" y1="72" x2="139" y2="96" stroke="var(--ink)" stroke-width="0.8"/>
+   <line x1="141" y1="72" x2="141" y2="96" stroke="var(--ink)" stroke-width="0.8"/>
+   <circle class="ins-hub" cx="${C.x}" cy="${C.y}" r="4"/>
+   <rect class="ins-metal" x="134" y="126" width="12" height="26"/>
+   <rect class="b13-body" x="100" y="152" width="80" height="9" rx="3"/>
+   <rect class="b13-bench" x="0" y="161" width="360" height="7"/>
+   <text class="ins-num-sm" x="176" y="140">${T("محزز الحيود","diffraction grating")}</text>
+   <text class="ins-num-sm" x="226" y="140">${T("تدريج الدرجات","degree scale")}</text>
+   <text class="ins-num-sm" x="24" y="178">${T("منظر التلسكوب، الرتبة ","Telescope view, order ")}${m}</text>
+   <rect x="24" y="182" width="312" height="92" fill="#0b1a21"/>
+   <rect x="24" y="182" width="312" height="92" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   ${field}
+   <line x1="180" y1="182" x2="180" y2="274" stroke="var(--amber)" stroke-width="1.6"/>
+   <line x1="24" y1="235" x2="336" y2="235" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/>
+   <text class="ins-lc" x="180" y="292" text-anchor="middle">${T("نافذة القراءة: زاوية التلسكوب لأقرب 0.1° بأسلوب الفيرنير","Readout window: the telescope angle to the nearest 0.1°, vernier style")}</text>
+  </svg>`;
+}
+function buildSpecBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <p class="small" style="margin:0 0 8px">${T("مصباح تفريغ زئبقي يضيء محزز حيود كثافة خطوطه مخفية. الخط الأخضر من الزئبق معلن وطوله الموجي ","A mercury discharge lamp lights a diffraction grating whose line density is hidden. The green mercury line is stated, of wavelength ")}<b dir="ltr">λ = 546.1 nm</b>${T("، وخطان آخران من المصباح نفسه مجهولا الطول الموجي: الخط A "," , and two further lines of the same lamp are of unknown wavelength: line A, the ")}<b>${LANG==="en"?b.A.en:b.A.ar}</b>${T("، والخط B "," line, and line B, the ")}<b>${LANG==="en"?b.B.en:b.B.ar}</b>${T(" الخط. عايِر المحزز أولًا بقراءة زاوية الخط المرجعي في الرتبة الأولى والرتبة الثانية، فكل رتبة تعطي تباعد المحزز من قراءتك أنت، ثم قِس زاوية كل خط مجهول في الرتبة الأولى واحسب طوله الموجي من تباعدك المعايَر.", " line. Calibrate the grating first by reading the angle of the reference line in first and second order, each order giving the grating spacing from your own reading, then measure the angle of each unknown line in first order and compute its wavelength from your calibrated spacing.")}</p>
+   <div class="lab-scene" id="specScene" dir="ltr"></div>
+   <div class="lab-matrow" style="margin-top:10px">
+     <button type="button" class="lab-chip" id="specChipR1"></button>
+     <button type="button" class="lab-chip" id="specChipR2"></button>
+     <button type="button" class="lab-chip" id="specChipUA"></button>
+     <button type="button" class="lab-chip" id="specChipUB"></button>
+   </div>
+   <label class="fldlbl" for="specCtl">${T("زاوية التلسكوب (أدِره حتى يجلس الخط الهدف تمامًا على شعيرة التصويب في منظر التلسكوب، ثم اقرأ الزاوية في نافذة القراءة)","Telescope angle (turn it until the target line sits exactly on the crosshair in the telescope view, then read the angle in the readout window)")}</label>
+   <input type="range" id="specCtl" min="0" max="45" step="0.1" value="${b.ang}">
+   <button class="btn amber block" id="specRecord" style="margin-top:10px;min-height:52px">${T("تسجيل هذا الخط","Record this line")}</button>
+   <p class="small lab-hint" id="specHint"></p>
+   <div id="specData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#specHint");
+  const chipIds={R1:"#specChipR1",R2:"#specChipR2",UA:"#specChipUA",UB:"#specChipUB"};
+  const chipLbl={R1:T("المرجعي، الرتبة 1","Reference, order 1"),R2:T("المرجعي، الرتبة 2","Reference, order 2"),UA:T("المجهول A، الرتبة 1","Unknown A, order 1"),UB:T("المجهول B، الرتبة 1","Unknown B, order 1")};
+  const paint=()=>{
+    const sc=q("#specScene");if(sc)sc.innerHTML=specSceneSVG(b);
+    Object.keys(chipIds).forEach(k=>{
+      const el=q(chipIds[k]);if(!el)return;
+      el.textContent=chipLbl[k]+(b.rec[k]!=null?T("، سُجّل "," , recorded ")+b.rec[k].toFixed(1)+"°":"");
+      el.classList.toggle("on",b.target===k);
+      el.classList.toggle("done",b.rec[k]!=null);
+    });
+  };
+  paint();paintSpecData(session);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const ctl=q("#specCtl");
+  ctl.addEventListener("input",()=>{b.ang=+ctl.value;const sc=q("#specScene");if(sc)sc.innerHTML=specSceneSVG(b);});
+  Object.keys(chipIds).forEach(k=>{q(chipIds[k]).onclick=()=>{b.target=k;paint();};});
+  q("#specRecord").onclick=()=>{
+    b.rec[b.target]=b.ang;
+    paint();paintSpecData(session);
+    hint.textContent=T("سُجّل الخط في الجدول. اختر الهدف التالي وحاذِ خطه على الشعيرة وسجّله.","Line recorded in the table. Choose the next target, align its line on the crosshair, and record it.");
+  };
+}
+function paintSpecData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#specData");if(!wrap)return;
+  const b=session.bench,rec=b.rec;
+  const keys=["R1","R2","UA","UB"].filter(k=>rec[k]!=null);
+  if(!keys.length){wrap.innerHTML="";return;}
+  const lineName=k=>k[0]==="R"?T("الخط المرجعي 546.1 nm","Reference line 546.1 nm"):(k==="UA"?T("الخط المجهول A","Unknown line A")+" ("+(LANG==="en"?b.A.en:b.A.ar)+")":T("الخط المجهول B","Unknown line B")+" ("+(LANG==="en"?b.B.en:b.B.ar)+")");
+  const orderOf=k=>k==="R2"?2:1;
+  const body=keys.map(k=>`<tr><td>${lineName(k)}</td><td dir="ltr">${orderOf(k)}</td><td dir="ltr">${rec[k].toFixed(1)}°</td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+   <table class="tt"><thead><tr><th>${T("الخط","Line")}</th><th>${T("الرتبة","Order")}</th><th>${T("الزاوية θ (درجة)","Angle θ (deg)")}</th></tr></thead><tbody>${body}</tbody></table>`;
+  if(keys.length<4){
+    const miss=["R1","R2","UA","UB"].filter(k=>rec[k]==null).map(k=>lineName(k)+" · "+T("الرتبة ","order ")+orderOf(k));
+    html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تسجّل القياسات الأربعة كلها. الناقص الآن: ","The extraction unlocks when all four measurements are recorded. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    wrap.innerHTML=html;return;
+  }
+  const rad=Math.PI/180;
+  const s1=Math.sin(rec.R1*rad),s2=Math.sin(rec.R2*rad);
+  if(!(s1>0.02&&s2>0.05)){
+    html+=`<p class="small" style="margin:8px 0 0">${T("الزوايا المسجلة لا تعطي معايرة صالحة: زاوية قريبة من الصفر لا يمكن أن تكون زاوية خط حيود. أعد قياس الخطوط بحذاء الشعيرة.","The recorded angles do not give a usable calibration: an angle near zero cannot be the angle of a diffracted line. Remeasure the lines on the crosshair.")}</p>`;
+    wrap.innerHTML=html;return;
+  }
+  const d1=b.lamRef/s1, d2=2*b.lamRef/s2, dHat=(d1+d2)/2;
+  const dErr=Math.abs(dHat-b.d)/b.d*100;
+  const lamA=dHat*Math.sin(rec.UA*rad), lamB=dHat*Math.sin(rec.UB*rad);
+  const eA=Math.abs(lamA-b.A.lam)/b.A.lam*100, eB=Math.abs(lamB-b.B.lam)/b.B.lam*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-(dErr+eA+eB)/3)));
+  html+=`<h3 style="margin-top:14px">${T("المعايرة والاستخراج","Calibration and extraction")}</h3>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("تباعد المحزز من الرتبة الأولى وحدها","Grating spacing from first order alone")}</span><b dir="ltr">${(d1/1000).toFixed(3)} µm</b></div>
+     <div class="lab-xrow"><span>${T("تباعد المحزز من الرتبة الثانية وحدها","Grating spacing from second order alone")}</span><b dir="ltr">${(d2/1000).toFixed(3)} µm</b></div>
+     <div class="lab-xrow"><span>${T("تباعدك المعايَر (متوسط الرتبتين)، وما يقابله من خطوط في المليمتر","Your calibrated spacing (mean of the two orders), and its lines per millimetre")}</span><b dir="ltr">${(dHat/1000).toFixed(3)} µm · ${(1e6/dHat).toFixed(0)} /mm</b></div>
+     <div class="lab-xrow"><span>${T("التباعد المقبول","Accepted spacing")}</span><b dir="ltr">${(b.d/1000).toFixed(3)} µm · ${b.N} /mm</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ التباعد","Percentage error of the spacing")}</span><b dir="ltr">${dErr.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("طولك الموجي للخط A","Your wavelength of line A")}</span><b dir="ltr">${lamA.toFixed(0)} nm</b></div>
+     <div class="lab-xrow"><span>${T("الطول الموجي المقبول للخط A","Accepted wavelength of line A")}</span><b dir="ltr">${b.A.lam.toFixed(1)} nm</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ الخط A","Percentage error of line A")}</span><b dir="ltr">${eA.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("طولك الموجي للخط B","Your wavelength of line B")}</span><b dir="ltr">${lamB.toFixed(0)} nm</b></div>
+     <div class="lab-xrow"><span>${T("الطول الموجي المقبول للخط B","Accepted wavelength of line B")}</span><b dir="ltr">${b.B.lam.toFixed(1)} nm</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ الخط B","Percentage error of line B")}</span><b dir="ltr">${eB.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="specFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  wrap.innerHTML=html;
+  const fb=wrap.querySelector("#specFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "عايرت مطيافًا بنفسك قبل أن تقيس به: قرأت زاوية الخط الأخضر المرجعي المعلن طوله الموجي على تدريج المطياف في الرتبة الأولى فأعطت تباعدًا "+AR((d1/1000).toFixed(3))+" ميكرومتر، وفي الرتبة الثانية فأعطت "+AR((d2/1000).toFixed(3))+" ميكرومتر، فجاء تباعدك المعايَر بمتوسطهما "+AR((dHat/1000).toFixed(3))+" ميكرومتر مقابل المقبول "+AR((b.d/1000).toFixed(3))+" ميكرومتر، بنسبة خطأ "+AR(dErr.toFixed(1))+"٪. ثم قست زاويتي الخطين المجهولين في الرتبة الأولى فجاء طولا موجتيك "+AR(lamA.toFixed(0))+" نانومتر للخط A مقابل المقبول "+AR(b.A.lam.toFixed(1))+" (خطأ "+AR(eA.toFixed(1))+"٪) و"+AR(lamB.toFixed(0))+" نانومتر للخط B مقابل المقبول "+AR(b.B.lam.toFixed(1))+" (خطأ "+AR(eB.toFixed(1))+"٪). الدرس: المطياف لا يقيس طولًا موجيًا إلا بمعايرة تسبقه، والرتبة الثانية ليست تكرارًا بل فحص مستقل للتباعد نفسه، واتفاق الرتبتين هو ما يجعل أطوالك الموجية جديرة بالثقة.",
+      "You calibrated a spectrometer yourself before measuring with it: you read the angle of the stated green reference line on the spectrometer scale in first order, giving a spacing of "+(d1/1000).toFixed(3)+" micrometres, and in second order, giving "+(d2/1000).toFixed(3)+" micrometres, so your calibrated spacing, their mean, came out as "+(dHat/1000).toFixed(3)+" micrometres against the accepted "+(b.d/1000).toFixed(3)+" micrometres, a percentage error of "+dErr.toFixed(1)+"%. You then measured the angles of the two unknown lines in first order, and your wavelengths came out as "+lamA.toFixed(0)+" nm for line A against the accepted "+b.A.lam.toFixed(1)+" nm (error "+eA.toFixed(1)+"%) and "+lamB.toFixed(0)+" nm for line B against the accepted "+b.B.lam.toFixed(1)+" nm (error "+eB.toFixed(1)+"%). The lesson: a spectrometer measures no wavelength until it has been calibrated, the second order is not a repetition but an independent check of the same spacing, and the agreement of the two orders is what makes your wavelengths trustworthy.");
+    completeExp(session.exp,score,explain);
+  };
+}
+
+/* ---------- Exp 47 constants and helpers ---------- */
+function laserD(b,L){return b.D0+b.th*L;}
+function laserSceneSVG(b){
+  const Ld=b.dist==="L1"?b.L1:b.L2, D=laserD(b,Ld);
+  const scrX=36+Ld*75,pxMm=1.8,cxF=180,rPx=D/2*pxMm,mx=cxF+b.marker*pxMm;
+  const halfSide=D/2*0.5;
+  let ruler="";
+  for(let v=-45;v<=45;v++){
+    const x=cxF+v*pxMm,h=v%10===0?11:(v%5===0?7:4);
+    ruler+=`<line x1="${x.toFixed(1)}" y1="306" x2="${x.toFixed(1)}" y2="${306+h}" stroke="var(--muted)" stroke-width="${v%5===0?1:0.6}"/>`;
+    if(v%10===0)ruler+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="330" text-anchor="middle">${v}</text>`;
+  }
+  let rail="";
+  for(let i=0;i<=16;i++){
+    const L=i*0.25,x=36+L*75,whole=i%4===0;
+    rail+=`<line x1="${x.toFixed(1)}" y1="100" x2="${x.toFixed(1)}" y2="${whole?110:106}" stroke="var(--muted)" stroke-width="0.8"/>`;
+    if(whole)rail+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="122" text-anchor="middle">${L}</text>`;
+  }
+  return `<svg viewBox="0 0 360 360" role="img" aria-label="${T("ليزر على سكة مدرجة بالمتر وشاشة عند المسافة المختارة، وأسفلها منظر الشاشة الأمامي ببقعة الليزر ومسطرة مليمترية وعلامة قياس متحركة","A laser on a rail graduated in metres with a screen at the selected distance, and below it the front view of the screen with the laser spot, a millimetre ruler and a movable measuring marker")}">
+   <defs><radialGradient id="b14spotG"><stop offset="0%" stop-color="#f87171" stop-opacity="0.95"/><stop offset="78%" stop-color="#f87171" stop-opacity="0.88"/><stop offset="92%" stop-color="#f87171" stop-opacity="0.4"/><stop offset="100%" stop-color="#f87171" stop-opacity="0"/></radialGradient></defs>
+   <text class="ins-num-sm" x="30" y="22">${T("السكة، منظر جانبي (التدريج بالمتر)","Rail, side view (the scale is in metres)")}</text>
+   <polygon points="73,72.6 ${scrX.toFixed(1)},${(74-halfSide).toFixed(1)} ${scrX.toFixed(1)},${(74+halfSide).toFixed(1)} 73,75.4" fill="#f87171" opacity="0.16"/>
+   <line x1="73" y1="74" x2="${scrX.toFixed(1)}" y2="74" stroke="#f87171" stroke-width="1.6" opacity="0.8"/>
+   <g transform="translate(48 74)">
+     <rect class="b13-body" x="-16" y="-15" width="32" height="32" rx="6"/>
+     <rect class="b13-shade" x="-16" y="-15" width="32" height="9" rx="6"/>
+     ${b14Screw(-9,-7)}${b14Screw(9,-7)}
+     <rect class="ins-metal" x="16" y="-4" width="7" height="8"/>
+     <circle cx="25" cy="0" r="3" fill="#f87171" stroke="var(--ink)" stroke-width="1"/>
+   </g>
+   <text class="ins-num-sm" x="48" y="46" text-anchor="middle">${T("ليزر","laser")}</text>
+   <rect class="ins-face" x="${scrX.toFixed(1)}" y="34" width="8" height="80"/>
+   <text class="ins-num-sm" x="${(scrX+4).toFixed(1)}" y="26" text-anchor="middle" dir="ltr">L = ${Ld.toFixed(2)} m</text>
+   <rect class="b13-body" x="30" y="100" width="312" height="7" rx="3"/>
+   ${rail}
+   <text class="ins-num-sm" x="330" y="138" text-anchor="end">${T("الشاشة من الأمام","screen, front view")}</text>
+   <rect x="24" y="142" width="312" height="156" fill="#0b1a21"/>
+   <rect x="24" y="142" width="312" height="156" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   <circle cx="180" cy="220" r="${rPx.toFixed(1)}" fill="url(#b14spotG)"/>
+   <rect x="88" y="304" width="184" height="14" class="b13-body"/>
+   ${ruler}
+   <line x1="${mx.toFixed(1)}" y1="136" x2="${mx.toFixed(1)}" y2="320" stroke="var(--amber)" stroke-width="2"/>
+   <polygon points="${mx.toFixed(1)},130 ${(mx-5).toFixed(1)},140 ${(mx+5).toFixed(1)},140" fill="var(--amber)"/>
+   <text class="ins-lc" x="180" y="352" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 mm، وتُقدَّر المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions estimated to 0.5 mm")}</text>
+  </svg>`;
+}
+function michV(b,x){
+  const q=Math.max(0,x-b.x0)/b.T;
+  return q>=1-1e-9?0:1-Math.pow(q,8);
+}
+function michSceneSVG(b){
+  const V=michV(b,b.mx),alpha=V<=0?0:0.25+0.75*V;
+  let rings="";
+  [8,15,22,29,36,43].forEach(r=>{rings+=`<circle cx="272" cy="196" r="${r}" fill="none" stroke="#f87171" stroke-opacity="${alpha.toFixed(2)}" stroke-width="3.2"/>`;});
+  rings+=`<circle cx="272" cy="196" r="2.6" fill="#f87171" fill-opacity="${alpha.toFixed(2)}"/>`;
+  const m1y=52-(b.mx-b.x0)*1.5;
+  return `<svg viewBox="0 0 360 268" role="img" aria-label="${T("مقياس تداخل مايكلسون من الأعلى: ليزر ومقسم شعاع ومرآة متحركة على ميكرومتر ومرآة ثابتة، ونافذة فيها أهداب دائرية تبهت مع حركة المرآة","A Michelson interferometer from above: a laser, a beam splitter, a movable mirror on a micrometer and a fixed mirror, and a window with circular fringes that fade as the mirror moves")}">
+   <rect class="b13-bench" x="0" y="238" width="360" height="8"/>
+   <rect class="b13-benchfront" x="0" y="246" width="360" height="22"/>
+   <line x1="56" y1="150" x2="214" y2="150" stroke="#f87171" stroke-width="2.2" opacity="0.55"/>
+   <line x1="120" y1="${(m1y+6).toFixed(1)}" x2="120" y2="212" stroke="#f87171" stroke-width="2.2" opacity="0.55"/>
+   <g transform="translate(40 150)">
+     <rect class="b13-body" x="-15" y="-14" width="30" height="30" rx="6"/>
+     <rect class="b13-shade" x="-15" y="-14" width="30" height="9" rx="6"/>
+     ${b14Screw(-8,-6)}${b14Screw(8,-6)}
+     <rect class="ins-metal" x="15" y="-3.5" width="6" height="7"/>
+     <circle cx="23" cy="0" r="2.8" fill="#f87171" stroke="var(--ink)" stroke-width="1"/>
+   </g>
+   <text class="ins-num-sm" x="40" y="124" text-anchor="middle">${T("ليزر","laser")}</text>
+   <rect x="112" y="142" width="16" height="16" transform="rotate(45 120 150)" fill="rgba(125,211,252,.30)" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num-sm" x="152" y="140">${T("مقسّم الشعاع","beam splitter")}</text>
+   <rect class="ins-metal" x="102" y="${m1y.toFixed(1)}" width="36" height="6"/>
+   <rect class="ins-metal" x="117" y="${(m1y-14).toFixed(1)}" width="6" height="14"/>
+   <text class="ins-num-sm" x="120" y="${(m1y-22).toFixed(1)}" text-anchor="middle">${T("المرآة المتحركة","movable mirror")}</text>
+   <rect class="ins-metal" x="214" y="132" width="6" height="36"/>
+   <text class="ins-num-sm" x="217" y="124" text-anchor="middle">${T("المرآة الثابتة","fixed mirror")}</text>
+   <rect class="ins-face" x="104" y="206" width="32" height="10"/>
+   <text class="ins-num-sm" x="120" y="230" text-anchor="middle">${T("الشاشة","screen")}</text>
+   <text class="ins-num-sm" x="272" y="136" text-anchor="middle">${T("الأهداب على الشاشة","fringes on the screen")}</text>
+   <rect x="220" y="144" width="104" height="104" rx="8" fill="#0b1a21"/>
+   ${rings}
+  </svg>`;
+}
+function buildLaserBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <h3 style="margin:2px 0 6px">${T("المرحلة 1: انحراف الشعاع","Stage 1: beam divergence")}</h3>
+   <p class="small" style="margin:0 0 8px">${T("ليزر دايود على سكة، وشاشة تقف عند مسافتين معلنتين تقرؤهما على تدريج السكة: ","A diode laser on a rail, with a screen standing at two stated distances that you read on the rail scale: ")}<b dir="ltr">L1 = ${b.L1.toFixed(2)} m</b>${T(" و"," and ")}<b dir="ltr">L2 = ${b.L2.toFixed(2)} m</b>${T(". قِس قطر البقعة بمسطرة الشاشة عند كل مسافة: نمو القطر عبر فرق المسافتين هو انحراف الشعاع، وهو مخفي حتى الاستخراج.", ". Measure the spot diameter with the screen ruler at each distance: the growth of the diameter across the difference of the two distances is the beam divergence, hidden until the extraction.")}</p>
+   <div class="lab-scene" id="laserScene" dir="ltr"></div>
+   <div class="lab-matrow" style="margin-top:10px">
+     <button type="button" class="lab-chip" id="lzDist1"></button>
+     <button type="button" class="lab-chip" id="lzDist2"></button>
+     <button type="button" class="lab-chip" id="lzEdgeL"></button>
+     <button type="button" class="lab-chip" id="lzEdgeR"></button>
+   </div>
+   <label class="fldlbl" for="lzCtl">${T("علامة القياس على مسطرة الشاشة (حاذِ خطها على حافة البقعة حيث يخبو التوهج، واقرأ موضعها على المسطرة)","Measuring marker on the screen ruler (align its line on the edge of the spot, where the glow fades out, and read its position on the ruler)")}</label>
+   <input type="range" id="lzCtl" min="-45" max="45" step="0.5" value="${b.marker}">
+   <button class="btn amber block" id="lzRecord" style="margin-top:10px;min-height:52px">${T("تسجيل موضع هذه الحافة","Record this edge position")}</button>
+   <p class="small lab-hint" id="lzHint"></p>
+   <h3 style="margin:16px 0 6px">${T("المرحلة 2: طول التماسك","Stage 2: coherence length")}</h3>
+   <p class="small" style="margin:0 0 8px">${T("مقياس تداخل مايكلسون: المرآة المتحركة تبدأ عند موضع أفضل رؤية للأهداب، وقراءة الميكرومتر هناك معلنة ","A Michelson interferometer: the movable mirror starts at the position of best fringe visibility, whose micrometer reading is stated as ")}<b dir="ltr">x0 = ${b.x0.toFixed(2)} mm</b>${T(". حرّك المرآة إلى الخارج بالميكرومتر خطوات صغيرة وراقب الأهداب تبهت: سجّل موضعًا تكون فيه الأهداب واضحة تمامًا، ثم الموضع الأول الذي تنغسل عنده الأهداب تمامًا. ولأن الضوء يقطع الطريق إلى المرآة ويعود، فطول التماسك ضعف انتقال المرآة الذي تنجو عبره الأهداب.", ". Move the mirror outward with the micrometer in small steps and watch the fringes fade: record a position where the fringes are clearly visible, then the first position where they have completely washed out. Because the light travels to the mirror and back, the coherence length is twice the mirror travel over which the fringes survive.")}</p>
+   <div class="lab-scene" id="michScene" dir="ltr"></div>
+   <div id="michMicro" style="margin-top:10px"></div>
+   <label class="fldlbl" for="miCtl">${T("ميكرومتر المرآة المتحركة (أدِره إلى الخارج بعيدًا عن موضع أفضل رؤية، بخطوات 0.05 mm)","Movable mirror micrometer (turn it outward, away from the best visibility position, in steps of 0.05 mm)")}</label>
+   <input type="range" id="miCtl" min="${b.x0}" max="${Math.min(9.95,b.x0+b.T+0.6).toFixed(2)}" step="0.05" value="${b.mx}">
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button class="btn amber" id="miClear" style="flex:1;min-height:52px">${T("تسجيل: الأهداب واضحة هنا","Record: fringes clearly visible here")}</button>
+     <button class="btn amber" id="miWash" style="flex:1;min-height:52px">${T("تسجيل: الأهداب انغسلت هنا","Record: fringes washed out here")}</button>
+   </div>
+   <p class="small lab-hint" id="miHint"></p>
+   <div id="laserData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#lzHint"),hint2=q("#miHint");
+  const paint=()=>{
+    const sc=q("#laserScene"),ms=q("#michScene"),mi=q("#michMicro");
+    if(sc)sc.innerHTML=laserSceneSVG(b);
+    if(ms)ms.innerHTML=michSceneSVG(b);
+    if(mi)mi.innerHTML=LAB_INSTRUMENTS.micrometer(b.mx);
+    const d1=q("#lzDist1"),d2=q("#lzDist2"),el=q("#lzEdgeL"),er=q("#lzEdgeR");
+    if(d1){d1.textContent=T("الشاشة عند ","Screen at ")+"L1 = "+b.L1.toFixed(2)+" m";d1.classList.toggle("on",b.dist==="L1");d1.classList.toggle("done",b.rec.L1L!=null&&b.rec.L1R!=null);}
+    if(d2){d2.textContent=T("الشاشة عند ","Screen at ")+"L2 = "+b.L2.toFixed(2)+" m";d2.classList.toggle("on",b.dist==="L2");d2.classList.toggle("done",b.rec.L2L!=null&&b.rec.L2R!=null);}
+    if(el){el.textContent=T("الحافة اليسرى","Left edge")+(b.rec[b.dist+"L"]!=null?T("، سُجّلت "," , recorded ")+b.rec[b.dist+"L"].toFixed(1)+" mm":"");el.classList.toggle("on",b.edge==="L");el.classList.toggle("done",b.rec[b.dist+"L"]!=null);}
+    if(er){er.textContent=T("الحافة اليمنى","Right edge")+(b.rec[b.dist+"R"]!=null?T("، سُجّلت "," , recorded ")+b.rec[b.dist+"R"].toFixed(1)+" mm":"");er.classList.toggle("on",b.edge==="R");er.classList.toggle("done",b.rec[b.dist+"R"]!=null);}
+  };
+  paint();paintLaserData(session);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const ctl=q("#lzCtl");
+  ctl.addEventListener("input",()=>{b.marker=+ctl.value;const sc=q("#laserScene");if(sc)sc.innerHTML=laserSceneSVG(b);});
+  q("#lzDist1").onclick=()=>{b.dist="L1";paint();};
+  q("#lzDist2").onclick=()=>{b.dist="L2";paint();};
+  q("#lzEdgeL").onclick=()=>{b.edge="L";paint();};
+  q("#lzEdgeR").onclick=()=>{b.edge="R";paint();};
+  q("#lzRecord").onclick=()=>{
+    if(b.edge==="L"&&!(b.marker<0)){hint.textContent=T("الحافة اليسرى تقع يسار مركز البقعة: حرّك العلامة إلى اليسار من الصفر.","The left edge sits to the left of the spot centre: move the marker to the left of zero.");return;}
+    if(b.edge==="R"&&!(b.marker>0)){hint.textContent=T("الحافة اليمنى تقع يمين مركز البقعة: حرّك العلامة إلى اليمين من الصفر.","The right edge sits to the right of the spot centre: move the marker to the right of zero.");return;}
+    b.rec[b.dist+b.edge]=b.marker;
+    paint();paintLaserData(session);
+    hint.textContent=T("سُجّل موضع الحافة. اختر الحافة الأخرى أو المسافة الأخرى وتابع.","Edge position recorded. Choose the other edge or the other distance and continue.");
+  };
+  const mi=q("#miCtl");
+  mi.addEventListener("input",()=>{b.mx=+mi.value;const ms=q("#michScene");if(ms)ms.innerHTML=michSceneSVG(b);const mm=q("#michMicro");if(mm)mm.innerHTML=LAB_INSTRUMENTS.micrometer(b.mx);});
+  q("#miClear").onclick=()=>{
+    if(michV(b,b.mx)<0.5){hint2.textContent=T("الأهداب هنا باهتة أو منغسلة، لا واضحة: ارجع بالمرآة نحو موضع أفضل رؤية وسجّل حيث تراها حادة تمامًا.","The fringes here are faint or washed out, not clear: move the mirror back toward the best visibility position and record where you see them fully sharp.");return;}
+    b.clearX=b.mx;paintLaserData(session);
+    hint2.textContent=T("سُجّل موضع الوضوح. تابع تحريك المرآة إلى الخارج بخطوات صغيرة حتى تنغسل الأهداب.","Clear position recorded. Keep moving the mirror outward in small steps until the fringes wash out.");
+  };
+  q("#miWash").onclick=()=>{
+    if(michV(b,b.mx)>0){hint2.textContent=T("الأهداب ما زالت ظاهرة هنا ولو باهتة: تابع إلى الخارج بخطوات صغيرة حتى تختفي تمامًا ثم سجّل.","The fringes are still visible here, even if faint: continue outward in small steps until they have completely gone, then record.");return;}
+    b.washX=b.mx;paintLaserData(session);
+    hint2.textContent=T("سُجّل موضع الانغسال. انزل إلى الاستخراج.","Washout position recorded. Go down to the extraction.");
+  };
+}
+function paintLaserData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#laserData");if(!wrap)return;
+  const b=session.bench,rec=b.rec;
+  const has1=rec.L1L!=null||rec.L1R!=null||rec.L2L!=null||rec.L2R!=null;
+  const has2=b.clearX!=null||b.washX!=null;
+  if(!has1&&!has2){wrap.innerHTML="";return;}
+  const fmt=v=>v==null?"":v.toFixed(1);
+  const dia=(l,r)=>l==null||r==null?"":(r-l).toFixed(1);
+  let html="";
+  if(has1){
+    html+=`<h3 style="margin-top:14px">${T("مواضع حواف البقعة","Spot edge positions")}</h3>
+   <table class="tt"><thead><tr><th>${T("المسافة","Distance")}</th><th>${T("الحافة اليسرى (mm)","Left edge (mm)")}</th><th>${T("الحافة اليمنى (mm)","Right edge (mm)")}</th><th>${T("قطر البقعة (mm)","Spot diameter (mm)")}</th></tr></thead><tbody>
+   <tr><td dir="ltr">L1 = ${b.L1.toFixed(2)} m</td><td dir="ltr">${fmt(rec.L1L)}</td><td dir="ltr">${fmt(rec.L1R)}</td><td dir="ltr">${dia(rec.L1L,rec.L1R)}</td></tr>
+   <tr><td dir="ltr">L2 = ${b.L2.toFixed(2)} m</td><td dir="ltr">${fmt(rec.L2L)}</td><td dir="ltr">${fmt(rec.L2R)}</td><td dir="ltr">${dia(rec.L2L,rec.L2R)}</td></tr>
+   </tbody></table>`;
+  }
+  if(has2){
+    html+=`<h3 style="margin-top:14px">${T("مواضع المرآة على الميكرومتر","Mirror positions on the micrometer")}</h3>
+   <table class="tt"><thead><tr><th>${T("الموضع","Position")}</th><th>${T("قراءة الميكرومتر (mm)","Micrometer reading (mm)")}</th></tr></thead><tbody>
+   <tr><td>${T("أفضل رؤية (معلن)","Best visibility (stated)")}</td><td dir="ltr">${b.x0.toFixed(2)}</td></tr>
+   <tr><td>${T("الأهداب واضحة (قراءتك)","Fringes clearly visible (your record)")}</td><td dir="ltr">${b.clearX==null?"":b.clearX.toFixed(2)}</td></tr>
+   <tr><td>${T("الأهداب انغسلت (قراءتك)","Fringes washed out (your record)")}</td><td dir="ltr">${b.washX==null?"":b.washX.toFixed(2)}</td></tr>
+   </tbody></table>`;
+  }
+  const stage1Done=rec.L1L!=null&&rec.L1R!=null&&rec.L2L!=null&&rec.L2R!=null;
+  const stage2Done=b.clearX!=null&&b.washX!=null;
+  if(!stage1Done||!stage2Done){
+    const miss=[];
+    if(!stage1Done)miss.push(T("حواف البقعة الأربع عند المسافتين","the four spot edges at the two distances"));
+    if(b.clearX==null)miss.push(T("موضع وضوح الأهداب","the clearly visible fringe position"));
+    if(b.washX==null)miss.push(T("موضع انغسال الأهداب","the fringe washout position"));
+    html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل المرحلتان. الناقص الآن: ","The extraction unlocks when both stages are complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    wrap.innerHTML=html;return;
+  }
+  const D1=rec.L1R-rec.L1L, D2=rec.L2R-rec.L2L;
+  if(!(D2>D1)){
+    html+=`<p class="small" style="margin:8px 0 0">${T("قطراك المسجلان لا يعطيان انحرافًا صالحًا: يجب أن تكون البقعة عند المسافة الأكبر أوسع من البقعة عند الأصغر. أعد قياس الحواف.","Your recorded diameters do not give a usable divergence: the spot at the larger distance must be wider than the spot at the smaller one. Remeasure the edges.")}</p>`;
+    wrap.innerHTML=html;return;
+  }
+  const thHat=(D2-D1)/(b.L2-b.L1);
+  const divErr=Math.abs(thHat-b.th)/b.th*100;
+  const travel=b.washX-b.x0, LcHat=2*travel;
+  const lcErr=Math.abs(LcHat-b.Lc)/b.Lc*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-(divErr+lcErr)/2)));
+  html+=`<h3 style="margin-top:14px">${T("الاستخراج","Extraction")}</h3>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("نمو قطر البقعة عبر فرق المسافتين","Growth of the spot diameter across the distance difference")}</span><b dir="ltr">${(D2-D1).toFixed(1)} mm / ${(b.L2-b.L1).toFixed(2)} m</b></div>
+     <div class="lab-xrow"><span>${T("انحراف شعاعك (زاوية كاملة)","Your beam divergence (full angle)")}</span><b dir="ltr">${thHat.toFixed(2)} mrad</b></div>
+     <div class="lab-xrow"><span>${T("الانحراف المقبول","Accepted divergence")}</span><b dir="ltr">${b.th.toFixed(1)} mrad</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ الانحراف","Percentage error of the divergence")}</span><b dir="ltr">${divErr.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("انتقال مرآتك عبر نجاة الأهداب (موضع الانغسال ناقص موضع أفضل رؤية)","Your mirror travel over which the fringes survived (washout position minus best visibility position)")}</span><b dir="ltr">${travel.toFixed(2)} mm</b></div>
+     <div class="lab-xrow"><span>${T("طول تماسكك (ضعف الانتقال، لذهاب الضوء وعودته)","Your coherence length (twice the travel, for the round trip of the light)")}</span><b dir="ltr">${LcHat.toFixed(1)} mm</b></div>
+     <div class="lab-xrow"><span>${T("طول التماسك المقبول","Accepted coherence length")}</span><b dir="ltr">${b.Lc.toFixed(1)} mm</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ طول التماسك","Percentage error of the coherence length")}</span><b dir="ltr">${lcErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="laserFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  wrap.innerHTML=html;
+  const fb=wrap.querySelector("#laserFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "قست صفتي تماسك الليزر بنفسك. في مرحلة الانحراف حاذيت علامة القياس على حافتي البقعة عند المسافتين المعلنتين، فجاء قطراك "+AR(D1.toFixed(1))+" مليمتر عند "+AR(b.L1.toFixed(2))+" متر و"+AR(D2.toFixed(1))+" مليمتر عند "+AR(b.L2.toFixed(2))+" متر، وانحرافك من نمو القطر عبر فرق المسافة "+AR(thHat.toFixed(2))+" ملي راديان مقابل المقبول "+AR(b.th.toFixed(1))+" ملي راديان، بنسبة خطأ "+AR(divErr.toFixed(1))+"٪. وفي مرحلة التماسك أدرت ميكرومتر مرآة مايكلسون من موضع أفضل رؤية حتى انغسلت الأهداب، فكان انتقال المرآة "+AR(travel.toFixed(2))+" مليمتر، وطول تماسكك بضعفه "+AR(LcHat.toFixed(1))+" مليمتر مقابل المقبول "+AR(b.Lc.toFixed(1))+" مليمتر، بنسبة خطأ "+AR(lcErr.toFixed(1))+"٪. الدرس: الانحراف تماسك مكاني تراه في نمو البقعة، وطول التماسك تماسك زمني تراه في بقاء الأهداب، والضعف في طول التماسك ليس اتفاقًا بل لأن الضوء يذهب إلى المرآة ويعود.",
+      "You measured both coherence properties of the laser yourself. In the divergence stage you aligned the marker on the two edges of the spot at the two stated distances, and your diameters came out as "+D1.toFixed(1)+" mm at "+b.L1.toFixed(2)+" m and "+D2.toFixed(1)+" mm at "+b.L2.toFixed(2)+" m, giving your divergence from the growth of the diameter across the distance difference as "+thHat.toFixed(2)+" mrad against the accepted "+b.th.toFixed(1)+" mrad, a percentage error of "+divErr.toFixed(1)+"%. In the coherence stage you turned the micrometer of the Michelson mirror from the position of best visibility until the fringes washed out, a mirror travel of "+travel.toFixed(2)+" mm, and your coherence length, twice that travel, came out as "+LcHat.toFixed(1)+" mm against the accepted "+b.Lc.toFixed(1)+" mm, a percentage error of "+lcErr.toFixed(1)+"%. The lesson: divergence is spatial coherence seen in the growth of the spot, the coherence length is temporal coherence seen in the survival of the fringes, and the factor of two in the coherence length is no convention: the light goes to the mirror and comes back.");
+    completeExp(session.exp,score,explain);
+  };
+}
+
+/* ---------- Exp 48 constants and helpers ---------- */
+const LAB_FIBRE={lens:[5,10,20,30,40]};
+function fibreR(b){return b.Lmm*b.NA/Math.sqrt(1-b.NA*b.NA);}
+function fibreP(b,L){return Math.round(b.P0*Math.pow(10,-b.alpha*L/10)*100)/100;}
+function fibreSceneSVG(b){
+  const r=fibreR(b),pxMm=2,cxF=180,mx=cxF+b.marker*pxMm;
+  const halfSide=r*1.1,endX=152,scrX=endX+b.Lmm*1.1;
+  let ruler="";
+  for(let v=-45;v<=45;v++){
+    const x=cxF+v*pxMm,h=v%10===0?11:(v%5===0?7:4);
+    ruler+=`<line x1="${x.toFixed(1)}" y1="308" x2="${x.toFixed(1)}" y2="${308+h}" stroke="var(--muted)" stroke-width="${v%5===0?1:0.6}"/>`;
+    if(v%10===0)ruler+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="338" text-anchor="middle">${v}</text>`;
+  }
+  return `<svg viewBox="0 0 360 360" role="img" aria-label="${T("ليف ضوئي: مصدر ليزر وطرف الليف ومخروط الخروج على شاشة عند مسافة معلنة، وأسفلها منظر الشاشة الأمامي ببقعة المخروط ومسطرة مليمترية وعلامة قياس","An optical fibre: a laser source, the fibre end and the output cone on a screen at the stated distance, and below it the front view of the screen with the cone spot, a millimetre ruler and a measuring marker")}">
+   <defs><radialGradient id="b14fibG"><stop offset="0%" stop-color="#f87171" stop-opacity="0.95"/><stop offset="82%" stop-color="#f87171" stop-opacity="0.9"/><stop offset="100%" stop-color="#f87171" stop-opacity="0.3"/></radialGradient></defs>
+   <text class="ins-num-sm" x="30" y="22">${T("طرف الليف والشاشة، منظر جانبي","Fibre end and screen, side view")}</text>
+   <path d="M52 62 C 78 22, 116 22, 130 46 L 138 56" fill="none" stroke="#f59e0b" stroke-width="3"/>
+   <path d="M52 62 C 78 22, 116 22, 130 46 L 138 56" fill="none" stroke="#fde68a" stroke-width="1.2"/>
+   <g transform="translate(34 62)">
+     <rect class="b13-body" x="-16" y="-14" width="32" height="30" rx="6"/>
+     <rect class="b13-shade" x="-16" y="-14" width="32" height="9" rx="6"/>
+     ${b14Screw(-9,-6)}${b14Screw(9,-6)}
+     <circle cx="18" cy="0" r="3" fill="#f87171" stroke="var(--ink)" stroke-width="1"/>
+   </g>
+   <text class="ins-num-sm" x="34" y="94" text-anchor="middle">${T("ليزر 650 nm","laser, 650 nm")}</text>
+   <rect class="ins-metal" x="138" y="54" width="14" height="12"/>
+   <text class="ins-num-sm" x="145" y="44" text-anchor="middle">${T("طرف الليف","fibre end")}</text>
+   <polygon points="${endX},57 ${scrX.toFixed(1)},${(60-halfSide).toFixed(1)} ${scrX.toFixed(1)},${(60+halfSide).toFixed(1)} ${endX},63" fill="#f87171" opacity="0.18"/>
+   <line x1="${endX}" y1="60" x2="${scrX.toFixed(1)}" y2="60" stroke="#f87171" stroke-width="1.4" opacity="0.7"/>
+   <rect class="ins-face" x="${scrX.toFixed(1)}" y="14" width="8" height="92"/>
+   <text class="ins-num-sm" x="${(scrX+16).toFixed(1)}" y="64">${T("الشاشة","screen")}</text>
+   <line x1="${endX}" y1="124" x2="${scrX.toFixed(1)}" y2="124" class="ins-datum"/>
+   <line x1="${endX}" y1="118" x2="${endX}" y2="130" class="ins-datum"/>
+   <line x1="${scrX.toFixed(1)}" y1="118" x2="${scrX.toFixed(1)}" y2="130" class="ins-datum"/>
+   <text class="ins-num" x="${((endX+scrX)/2).toFixed(1)}" y="142" text-anchor="middle" dir="ltr">L = ${b.Lmm} mm</text>
+   <text class="ins-num-sm" x="330" y="146" text-anchor="end">${T("الشاشة من الأمام","screen, front view")}</text>
+   <rect x="24" y="150" width="312" height="148" fill="#0b1a21"/>
+   <rect x="24" y="150" width="312" height="148" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   <circle cx="180" cy="224" r="${(r*pxMm).toFixed(1)}" fill="url(#b14fibG)"/>
+   <rect x="88" y="306" width="184" height="14" class="b13-body"/>
+   ${ruler}
+   <line x1="${mx.toFixed(1)}" y1="144" x2="${mx.toFixed(1)}" y2="322" stroke="var(--amber)" stroke-width="2"/>
+   <polygon points="${mx.toFixed(1)},138 ${(mx-5).toFixed(1)},148 ${(mx+5).toFixed(1)},148" fill="var(--amber)"/>
+   <text class="ins-lc" x="180" y="354" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 mm، وتُقدَّر المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions estimated to 0.5 mm")}</text>
+  </svg>`;
+}
+function fibreLenSVG(b){
+  const P=fibreP(b,b.lenSel),glow=2+5*Math.sqrt(P/b.P0);
+  return `<svg viewBox="0 0 360 118" role="img" aria-label="${T("بكرة ليف ضوئي بالطول المقطوع المختار بين مصدر الليزر وطرف الخروج المتوهج","A spool of optical fibre of the selected cut length between the laser source and the glowing output end")}">
+   <g transform="translate(34 56)">
+     <rect class="b13-body" x="-16" y="-14" width="32" height="30" rx="6"/>
+     <rect class="b13-shade" x="-16" y="-14" width="32" height="9" rx="6"/>
+     ${b14Screw(-9,-6)}${b14Screw(9,-6)}
+     <circle cx="18" cy="0" r="3" fill="#f87171" stroke="var(--ink)" stroke-width="1"/>
+   </g>
+   <circle cx="150" cy="56" r="31" fill="none" stroke="#f59e0b" stroke-width="3"/>
+   <circle cx="150" cy="56" r="22" fill="none" stroke="#f59e0b" stroke-width="3" opacity="0.75"/>
+   <circle cx="150" cy="56" r="13" fill="none" stroke="#f59e0b" stroke-width="3" opacity="0.5"/>
+   <line x1="52" y1="56" x2="119" y2="56" stroke="#f59e0b" stroke-width="3"/>
+   <line x1="181" y1="56" x2="292" y2="56" stroke="#f59e0b" stroke-width="3"/>
+   <line x1="181" y1="56" x2="292" y2="56" stroke="#fde68a" stroke-width="1.2"/>
+   <rect class="ins-metal" x="292" y="50" width="12" height="12"/>
+   <circle cx="312" cy="56" r="${glow.toFixed(1)}" fill="#f87171"/>
+   <text class="ins-num-sm" x="150" y="106" text-anchor="middle">${T("ليف مقطوع بطول ","Cut fibre of length ")}<span dir="ltr">${b.lenSel} m</span></text>
+   <text class="ins-num-sm" x="318" y="44" text-anchor="middle">${T("الخروج","output")}</text>
+  </svg>`;
+}
+function buildFibreBench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   <h3 style="margin:2px 0 6px">${T("المرحلة 1: الفتحة العددية","Stage 1: numerical aperture")}</h3>
+   <p class="small" style="margin:0 0 8px">${T("ليزر أحمر معلن الطول الموجي ","A red laser of the stated wavelength ")}<b dir="ltr">650 nm</b>${T(" يغذي ليفًا ضوئيًا متعدد الأنماط، فيخرج الضوء من طرفه مخروطًا يقع على شاشة عند مسافة معلنة "," feeds a multimode optical fibre, and the light leaves its end as a cone falling on a screen at the stated distance ")}<b dir="ltr">L = ${b.Lmm} mm</b>${T(". قِس قطر بقعة المخروط بمسطرة الشاشة: من القطر والمسافة تأتي زاوية القبول، وجيبها هو الفتحة العددية NA، وهي مخفية حتى الاستخراج.", ". Measure the diameter of the cone spot with the screen ruler: from the diameter and the distance comes the acceptance angle, whose sine is the numerical aperture NA, hidden until the extraction.")}</p>
+   <div class="lab-scene" id="fibScene" dir="ltr"></div>
+   <div class="lab-matrow" style="margin-top:10px">
+     <button type="button" class="lab-chip" id="fibEdgeL"></button>
+     <button type="button" class="lab-chip" id="fibEdgeR"></button>
+   </div>
+   <label class="fldlbl" for="fibCtl">${T("علامة القياس على مسطرة الشاشة (حاذِ خطها على حافة بقعة المخروط واقرأ موضعها على المسطرة)","Measuring marker on the screen ruler (align its line on the edge of the cone spot and read its position on the ruler)")}</label>
+   <input type="range" id="fibCtl" min="-45" max="45" step="0.5" value="${b.marker}">
+   <button class="btn amber block" id="fibRecord" style="margin-top:10px;min-height:52px">${T("تسجيل موضع هذه الحافة","Record this edge position")}</button>
+   <p class="small lab-hint" id="fibHint"></p>
+   <h3 style="margin:16px 0 6px">${T("المرحلة 2: التوهين","Stage 2: attenuation")}</h3>
+   <p class="small" style="margin:0 0 8px">${T("القدرة المدخلة إلى الليف معلنة ","The power launched into the fibre is stated as ")}<b dir="ltr">P0 = ${b.P0} mW</b>${T(". تعرض المنصة أطوالًا مقطوعة من الليف نفسه: اختر كل طول، واقرأ قدرة الخروج على لوحة القدرة بالملي واط، وسجّلها. سجّل أربعة أطوال على الأقل من الخمسة.", ". The bench offers cut lengths of the same fibre: select each length, read the output power on the power panel in milliwatts, and record it. Record at least four of the five lengths.")}</p>
+   <div class="lab-matrow">
+     ${LAB_FIBRE.lens.map(L=>`<button type="button" class="lab-chip" id="fibLen${L}"></button>`).join("")}
+   </div>
+   <div class="lab-scene" id="fibLenScene" dir="ltr"></div>
+   <div id="fibMeter" style="margin-top:10px"></div>
+   <button class="btn amber block" id="fibRecP" style="margin-top:10px;min-height:52px">${T("تسجيل القدرة عند هذا الطول","Record the power at this length")}</button>
+   <p class="small lab-hint" id="fibHint2"></p>
+   <div id="fibData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#fibHint"),hint2=q("#fibHint2");
+  const paint=()=>{
+    const sc=q("#fibScene"),ls=q("#fibLenScene"),mt=q("#fibMeter");
+    if(sc)sc.innerHTML=fibreSceneSVG(b);
+    if(ls)ls.innerHTML=fibreLenSVG(b);
+    if(mt)mt.innerHTML=LAB_INSTRUMENTS.powerMeter(fibreP(b,b.lenSel));
+    const el=q("#fibEdgeL"),er=q("#fibEdgeR");
+    if(el){el.textContent=T("الحافة اليسرى","Left edge")+(b.naRec.L!=null?T("، سُجّلت "," , recorded ")+b.naRec.L.toFixed(1)+" mm":"");el.classList.toggle("on",b.edge==="L");el.classList.toggle("done",b.naRec.L!=null);}
+    if(er){er.textContent=T("الحافة اليمنى","Right edge")+(b.naRec.R!=null?T("، سُجّلت "," , recorded ")+b.naRec.R.toFixed(1)+" mm":"");er.classList.toggle("on",b.edge==="R");er.classList.toggle("done",b.naRec.R!=null);}
+    LAB_FIBRE.lens.forEach(L=>{
+      const c=q("#fibLen"+L);if(!c)return;
+      const row=session.rows.find(r=>r.L===L);
+      c.textContent=L+" m"+(row?T("، سُجّلت "," , recorded ")+row.P.toFixed(2)+" mW":"");
+      c.classList.toggle("on",b.lenSel===L);
+      c.classList.toggle("done",!!row);
+    });
+  };
+  paint();paintFibreData(session);
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  const ctl=q("#fibCtl");
+  ctl.addEventListener("input",()=>{b.marker=+ctl.value;const sc=q("#fibScene");if(sc)sc.innerHTML=fibreSceneSVG(b);});
+  q("#fibEdgeL").onclick=()=>{b.edge="L";paint();};
+  q("#fibEdgeR").onclick=()=>{b.edge="R";paint();};
+  q("#fibRecord").onclick=()=>{
+    if(b.edge==="L"&&!(b.marker<0)){hint.textContent=T("الحافة اليسرى تقع يسار مركز البقعة: حرّك العلامة إلى اليسار من الصفر.","The left edge sits to the left of the spot centre: move the marker to the left of zero.");return;}
+    if(b.edge==="R"&&!(b.marker>0)){hint.textContent=T("الحافة اليمنى تقع يمين مركز البقعة: حرّك العلامة إلى اليمين من الصفر.","The right edge sits to the right of the spot centre: move the marker to the right of zero.");return;}
+    b.naRec[b.edge]=b.marker;
+    paint();paintFibreData(session);
+    hint.textContent=T("سُجّل موضع الحافة. اختر الحافة الأخرى وسجّلها.","Edge position recorded. Choose the other edge and record it.");
+  };
+  LAB_FIBRE.lens.forEach(L=>{q("#fibLen"+L).onclick=()=>{b.lenSel=L;paint();};});
+  q("#fibRecP").onclick=()=>{
+    const P=fibreP(b,b.lenSel);
+    const ix=session.rows.findIndex(r=>r.L===b.lenSel);
+    if(ix>=0)session.rows.splice(ix,1,{L:b.lenSel,P:P});else session.rows.push({L:b.lenSel,P:P});
+    session.rows.sort((x,y)=>x.L-y.L);
+    paint();paintFibreData(session);
+    hint2.textContent=T("سُجّلت القدرة في الجدول. اختر الطول المقطوع التالي وسجّل قدرته.","Power recorded in the table. Choose the next cut length and record its power.");
+  };
+}
+function paintFibreData(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const wrap=stage.querySelector("#fibData");if(!wrap)return;
+  const b=session.bench,rows=session.rows;
+  const naDone=b.naRec.L!=null&&b.naRec.R!=null;
+  if(!naDone&&!rows.length){wrap.innerHTML="";return;}
+  let html="";
+  if(naDone){
+    html+=`<h3 style="margin-top:14px">${T("حواف مخروط الخروج","Output cone edges")}</h3>
+   <table class="tt"><thead><tr><th>${T("الحافة اليسرى (mm)","Left edge (mm)")}</th><th>${T("الحافة اليمنى (mm)","Right edge (mm)")}</th><th>${T("قطر المخروط (mm)","Cone diameter (mm)")}</th></tr></thead><tbody>
+   <tr><td dir="ltr">${b.naRec.L.toFixed(1)}</td><td dir="ltr">${b.naRec.R.toFixed(1)}</td><td dir="ltr">${(b.naRec.R-b.naRec.L).toFixed(1)}</td></tr>
+   </tbody></table>`;
+  }
+  if(rows.length){
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.L}</td><td dir="ltr">${r.P.toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+    html+=`<h3 style="margin-top:14px">${T("جدول القدرة","Power table")}</h3>
+   <table class="tt"><thead><tr><th>${T("طول الليف L (m)","Fibre length L (m)")}</th><th>${T("قدرة الخروج P (mW)","Output power P (mW)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+    if(rows.length>=2){
+      const logRows=rows.map(r=>({x:r.L,y:Math.log10(r.P)}));
+      const fit0=labFit(logRows,"x","y");
+      if(fit0)html+=labPlot12(logRows,{prefix:"fibLog",aria:T("رسم لوغاريتم قدرة الخروج مقابل طول الليف من قراءاتك","Graph of the logarithm of the output power against fibre length from your readings"),xTitle:T("طول الليف L (m)","Fibre length L (m)"),yTitle:T("log10 P (بالملي واط)","log10 P (P in mW)"),xMin:0,xMax:40,yMin:-1,yMax:1.5,fit:{slope:fit0.slope,inter:fit0.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+    }
+  }
+  const logRows=rows.map(r=>({x:r.L,y:Math.log10(r.P)}));
+  const fit=rows.length>=2?labFit(logRows,"x","y"):null;
+  if(!naDone||rows.length<4||!fit||!(fit.slope<0)){
+    const miss=[];
+    if(!naDone)miss.push(T("حافتا مخروط الخروج","the two edges of the output cone"));
+    if(rows.length<4)miss.push(T("أطوال مسجلة بقدراتها: "+AR(rows.length)+" من "+AR(4),"recorded lengths with powers: "+rows.length+" of 4"));
+    if(rows.length>=4&&(!fit||!(fit.slope<0)))miss.push(T("خط استخراج صالح من نقاطك","a usable extraction line from your points"));
+    html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل البيانات. الناقص الآن: ","The extraction unlocks when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    wrap.innerHTML=html;
+    wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFibreData(session);};});
+    return;
+  }
+  const D=b.naRec.R-b.naRec.L, rHat=D/2;
+  const NAhat=rHat/Math.sqrt(rHat*rHat+b.Lmm*b.Lmm);
+  const naErr=Math.abs(NAhat-b.NA)/b.NA*100;
+  const alHat=-10*fit.slope;
+  const alErr=Math.abs(alHat-b.alpha)/b.alpha*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-(naErr+alErr)/2)));
+  html+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("زاوية قبولك من القطر والمسافة المعلنة","Your acceptance angle from the diameter and the stated distance")}</span><b dir="ltr">${(Math.atan(rHat/b.Lmm)*180/Math.PI).toFixed(1)}°</b></div>
+     <div class="lab-xrow"><span>${T("فتحتك العددية من جيب زاوية القبول","Your numerical aperture, the sine of the acceptance angle")}</span><b dir="ltr">NA = ${NAhat.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("الفتحة العددية المقبولة","Accepted numerical aperture")}</span><b dir="ltr">NA = ${b.NA.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ الفتحة العددية","Percentage error of the numerical aperture")}</span><b dir="ltr">${naErr.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("ميل خطك في رسم اللوغاريتم","Slope of your line in the log graph")}</span><b dir="ltr">${fit.slope.toFixed(4)} /m</b></div>
+     <div class="lab-xrow"><span>${T("معامل توهينك من الميل (عشرة أمثال قيمته المطلقة)","Your attenuation coefficient from the slope (ten times its magnitude)")}</span><b dir="ltr">${alHat.toFixed(3)} dB/m</b></div>
+     <div class="lab-xrow"><span>${T("معامل التوهين المقبول","Accepted attenuation coefficient")}</span><b dir="ltr">${b.alpha.toFixed(2)} dB/m</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ التوهين","Percentage error of the attenuation")}</span><b dir="ltr">${alErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="fibFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  wrap.innerHTML=html;
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFibreData(session);};});
+  const fb=wrap.querySelector("#fibFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "قست ليفًا ضوئيًا بنفسك بقياسين. في مرحلة الفتحة العددية حاذيت علامة القياس على حافتي بقعة مخروط الخروج عند المسافة المعلنة "+AR(b.Lmm)+" مليمتر، فجاء قطر مخروطك "+AR(D.toFixed(1))+" مليمتر، وزاوية قبولك "+AR((Math.atan(rHat/b.Lmm)*180/Math.PI).toFixed(1))+" درجة، وفتحتك العددية بجيبها "+AR(NAhat.toFixed(3))+" مقابل المقبولة "+AR(b.NA.toFixed(2))+"، بنسبة خطأ "+AR(naErr.toFixed(1))+"٪. وفي مرحلة التوهين قرأت قدرة الخروج على لوحة القدرة عند "+AR(rows.length)+" أطوال مقطوعة، فرسمت لوغاريتم القدرة مقابل الطول فجاء خطًا ميله "+AR(fit.slope.toFixed(4))+" في المتر، ومعامل توهينك منه "+AR(alHat.toFixed(3))+" ديسيبل في المتر مقابل المقبول "+AR(b.alpha.toFixed(2))+"، بنسبة خطأ "+AR(alErr.toFixed(1))+"٪. الدرس: الانعكاس الكلي الداخلي يحبس الضوء داخل القلب، وزاوية القبول هي بوابته التي تلخصها الفتحة العددية، والتوهين لوغاريتمي لأن كل متر يأخذ الكسر نفسه من القدرة لا مقدارًا ثابتًا، فلا يظهر معدله إلا على رسم لوغاريتمي.",
+      "You measured an optical fibre yourself with two measurements. In the numerical aperture stage you aligned the marker on the two edges of the output cone spot at the stated distance of "+b.Lmm+" mm, and your cone diameter came out as "+D.toFixed(1)+" mm, your acceptance angle as "+(Math.atan(rHat/b.Lmm)*180/Math.PI).toFixed(1)+" degrees, and your numerical aperture, its sine, as "+NAhat.toFixed(3)+" against the accepted "+b.NA.toFixed(2)+", a percentage error of "+naErr.toFixed(1)+"%. In the attenuation stage you read the output power on the power panel at "+rows.length+" cut lengths, plotted the logarithm of the power against length, and your line had a slope of "+fit.slope.toFixed(4)+" per metre, giving your attenuation coefficient of "+alHat.toFixed(3)+" dB/m against the accepted "+b.alpha.toFixed(2)+" dB/m, a percentage error of "+alErr.toFixed(1)+"%. The lesson: total internal reflection traps the light inside the core, the acceptance angle is its gate, summarised by the numerical aperture, and attenuation is logarithmic because each metre takes the same fraction of the power, not a fixed amount, so its rate only appears on a logarithmic graph.");
+    completeExp(session.exp,score,explain);
+  };
+}
+
+Object.assign(LAB_DEFS,{
+  /* Experiment 46: DIFFRACTION GRATING SPECTROMETER.
+     A mercury discharge lamp and a grating of hidden line
+     density. Stage 1 calibrates: the stated green reference
+     line of 546.1 nm is read on the spectrometer degree
+     scale, through a vernier style readout window at 0.1
+     degree granularity, in first and second order, and each
+     order gives the grating spacing from the learner's own
+     angle. Stage 2 measures two unknown lines, identified
+     by colour, in first order, and their wavelengths follow
+     from the calibrated spacing. Rows store line, order and
+     angle. */
+  46:{
+    n:46,kind:"bench",
+    formula:"d\\,\\sin\\theta = m\\,\\lambda",
+    init(session){
+      const i1=ri(0,2);let i2=ri(0,2);while(i2===i1)i2=ri(0,2);
+      const N=LAB_SPEC.Ns[ri(0,LAB_SPEC.Ns.length-1)];
+      session.bench={N:N,d:1e6/N,lamRef:LAB_SPEC.lamRef,A:LAB_SPEC.pool[Math.min(i1,i2)],B:LAB_SPEC.pool[Math.max(i1,i2)],ang:10,target:"R1",rec:{}};
+    },
+    instructions:{
+      ar:{
+        works:"المحزز سطح مخطط بآلاف الخطوط المتساوية التباعد. يمر ضوء مصباح التفريغ في المجمّع شعاعًا متوازيًا فيضرب المحزز، فيخرج كل طول موجي بزاويته الخاصة المعطاة بمعادلة المحزز: التباعد في جيب الزاوية يساوي رتبة الحيود في الطول الموجي، والزاوية مقاسة من الشعاع المباشر. ولأن التباعد مخفي فلا يقيس المطياف شيئًا قبل معايرته: يُرصد خط معلوم الطول الموجي في الرتبة الأولى والثانية، وكل رتبة تعطي التباعد من قراءة زاويتك أنت، فتفحص الرتبتان إحداهما الأخرى. وبعد معايرة التباعد من قراءاتك تعطي زاوية أي خط آخر في الرتبة الأولى طوله الموجي مباشرة. وهذا هو عمل المطيافية اليومي: تُعرف العناصر من أطوال خطوطها الموجية، في المصابيح وفي اللهب وفي النجوم.",
+        moves:"يدور التلسكوب حول مركز طاولة المطياف ويقف المحزز عند المركز. اختر الخط الهدف ورتبته بالشرائح فوق المنصة، ثم حرّك منزلق التلسكوب: في منظر التلسكوب أسفل المشهد تنزلق خطوط تلك الرتبة عبر شعيرة التصويب، ونافذة القراءة أعلى المشهد تعرض زاوية التلسكوب لأقرب 0.1 درجة. أدِر حتى يجلس الخط الهدف تمامًا على الشعيرة، واقرأ الزاوية في النافذة، واضغط تسجيل هذا الخط. الخط المرجعي هو خط الزئبق الأخضر 546.1 نانومتر، والخطان المجهولان معروفان بلونيهما. سجّل المرجعي في الرتبتين الأولى والثانية أولًا، ثم كل خط مجهول في الرتبة الأولى.",
+        steps:[
+          "لاحظ المصباح المعلن (مصباح تفريغ زئبقي) والخط المرجعي المعلن 546.1 نانومتر ولوني الخطين المجهولين A وB. تباعد المحزز مخفي ومعايرتك هي ما يكشفه.",
+          "اختر شريحة المرجعي، الرتبة 1. حرّك منزلق التلسكوب ببطء وراقب خطوط الرتبة الأولى تنزلق في منظر التلسكوب حتى يجلس الخط الأخضر المرجعي تمامًا على شعيرة التصويب.",
+          "اقرأ الزاوية في نافذة القراءة أعلى المشهد، لأقرب 0.1 درجة، واضغط تسجيل هذا الخط.",
+          "اختر شريحة المرجعي، الرتبة 2 وكرر عند الخط الأخضر نفسه في الرتبة الثانية، وهو يقف عند زاوية أكبر.",
+          "اختر المجهول A، الرتبة 1 وسجّل زاويته بالطريقة نفسها، ثم المجهول B، الرتبة 1.",
+          "افحص الجدول: أربعة صفوف، الخط والرتبة والزاوية. أعد تسجيل أي خط تبدو زاويته في غير موضعها، فالخط المسجل بعيدًا عن الشعيرة خطأ حقيقي لا يصلحه أي حساب لاحق.",
+          "اقرأ الاستخراج: تباعدك المعايَر من كل رتبة ومتوسطهما مقابل التباعد المقبول، ثم طولا موجتيك مقابل المقبولين، واضغط زر الإنهاء."
+        ]},
+      en:{
+        works:"A diffraction grating is a surface ruled with thousands of equally spaced lines. Light from the discharge lamp passes through the collimator as a parallel beam and strikes the grating, and each wavelength leaves at its own angle, given by the grating equation: the spacing times the sine of the angle equals the diffraction order times the wavelength, with the angle measured from the direct beam. Because the spacing is hidden, the spectrometer measures nothing before it is calibrated: a line of known wavelength is observed in first and second order, and each order gives the spacing from your own angle reading, so the two orders check each other. With the spacing calibrated from your readings, the angle of any other line in first order gives its wavelength at once. This is the daily work of spectroscopy: elements are identified by the wavelengths of their lines, in lamps, in flames and in stars.",
+        moves:"The telescope turns about the centre of the spectrometer table and the grating stands at the centre. Choose the target line and its order with the chips above the bench, then move the telescope slider: in the telescope view under the scene the lines of that order slide past the crosshair, and the readout window at the top of the scene shows the telescope angle to the nearest 0.1 degree. Turn until the target line sits exactly on the crosshair, read the angle in the window, and press Record this line. The reference line is the green mercury line of 546.1 nm, and the two unknown lines are identified by their colours. Record the reference in orders 1 and 2 first, then each unknown line in order 1.",
+        steps:[
+          "Note the stated lamp (a mercury discharge lamp), the stated reference line of 546.1 nm, and the colours of the two unknown lines, A and B. The grating spacing is hidden: your calibration is what reveals it.",
+          "Select the Reference, order 1 chip. Move the telescope slider slowly and watch the lines of order 1 slide through the telescope view until the green reference line sits exactly on the crosshair.",
+          "Read the angle in the readout window at the top of the scene, to 0.1 degree, and press Record this line.",
+          "Select the Reference, order 2 chip and repeat at the same green line in second order, which stands at a larger angle.",
+          "Select Unknown A, order 1 and record its angle the same way, then Unknown B, order 1.",
+          "Check the table: four rows, line, order and angle. Re-record any line whose angle looks out of place; a line recorded off the crosshair is a real error that no later step can repair.",
+          "Read the extraction: your calibrated spacing from each order and their mean, against the accepted spacing, then your two wavelengths against the accepted wavelengths, and press the finish button."
+        ]}
+    }
+  },
+  /* Experiment 47: LASER AND OPTICAL COHERENCE. Stage 1
+     measures the spot diameter with a screen ruler at two
+     stated rail distances and takes the divergence from the
+     growth of the diameter. Stage 2 is a Michelson readout:
+     the mirror starts at the stated position of best fringe
+     visibility and is moved outward on the kit micrometer;
+     the learner records a position where the fringes are
+     clearly visible and the first position where they wash
+     out, and the coherence length is twice the mirror
+     travel between best visibility and washout. */
+  47:{
+    n:47,kind:"bench",
+    formula:"\\theta = \\frac{D_2 - D_1}{L_2 - L_1} \\qquad L_c = 2\\,\\Delta x",
+    init(session){
+      session.bench={th:10+0.5*ri(0,20),D0:[3,4,5][ri(0,2)],L1:0.75,L2:3.75,dist:"L1",edge:"L",marker:0,rec:{},
+        x0:(30+ri(0,14))/10,T:(30+ri(0,25))/10,mx:0,clearX:null,washX:null};
+      session.bench.Lc=2*session.bench.T;
+      session.bench.mx=session.bench.x0;
+    },
+    instructions:{
+      ar:{
+        works:"شعاع الليزر شبه متوازٍ لكنه ليس متوازيًا تمامًا: بقعته تنمو ببطء مع المسافة، ومعدل نموها هو انحراف الشعاع، زاوية كاملة صغيرة بالملي راديان تقاس من قطرين عند مسافتين. وهذا النمو البطيء هو التماسك المكاني منظورًا إليه من طرفه العملي. أما التماسك الزمني فيظهر في التداخل: في مقياس مايكلسون ينقسم الشعاع إلى ذراعين ويعاد جمعهما، فلا تظهر الأهداب إلا حين يبقى فرق المسار بين الذراعين داخل طول التماسك، وهو المسافة التي يحافظ الضوء عبرها على علاقة طور يمكن التنبؤ بها. وحين تتحرك المرآة بعيدًا عن موضع تساوي الذراعين يزيد فرق المسار، وتبقى الأهداب ما دام الفرق داخل طول التماسك ثم تنغسل. ولأن الضوء يذهب إلى المرآة المتحركة ويعود منها، فإن تحريك المرآة بمقدار ما يغيّر فرق المسار بضعف هذا المقدار، ولهذا يكون طول التماسك ضعف انتقال المرآة الذي تنجو عبره الأهداب.",
+        moves:"في المرحلة الأولى تقف الشاشة عند المسافة المختارة بالشرائح، وتنظر إليها من الأمام فوق مسطرة مليمترية. حرّك منزلق علامة القياس حتى يجلس خطها على حافة البقعة حيث يخبو التوهج، واقرأ موضعها على المسطرة لأقرب 0.5 مليمتر، واضغط تسجيل موضع هذه الحافة. سجّل الحافتين عند المسافتين. وفي المرحلة الثانية يعرض الميكرومتر أسفل مشهد مايكلسون قراءة مرآة المنصة نفسها: منزلقه هو طارة الميكرومتر. أبعِد المرآة عن موضع أفضل رؤية بخطوات صغيرة، نحو 0.1 مليمتر في المرة قرب النهاية، وراقب حلقات الأهداب في نافذة الشاشة وهي تبهت، وسجّل بالزر الأول موضعًا أهدابه واضحة تمامًا، وبالزر الثاني الموضع الأول الذي اختفت عنده الأهداب تمامًا.",
+        steps:[
+          "لاحظ المسافتين المعلنتين للشاشة على تدريج السكة، 0.75 متر و3.75 متر. الانحراف وطول التماسك كلاهما مخفي.",
+          "المرحلة 1: اختر الشاشة عند المسافة الأولى وهدف الحافة اليسرى. حرّك منزلق العلامة حتى يجلس خطها على الحافة اليسرى للبقعة، حيث يخبو التوهج، واضغط تسجيل موضع هذه الحافة.",
+          "اختر هدف الحافة اليمنى وسجّل الحافة اليمنى بالطريقة نفسها. قطر البقعة عند هذه المسافة هو فرق موضعيك.",
+          "اختر الشاشة عند المسافة الثانية وسجّل الحافتين من جديد. البقعة أوسع هنا: نمو القطر عبر فرق المسافتين المعلن هو الانحراف.",
+          "المرحلة 2: تبدأ المرآة عند موضع أفضل رؤية للأهداب وقراءته على الميكرومتر معلنة. سجّل بالزر الأول أن الأهداب واضحة عند موضع قريب من البداية.",
+          "أدِر منزلق الميكرومتر إلى الخارج بخطوات صغيرة، نحو 0.1 مليمتر في المرة قرب النهاية، وراقب الأهداب تبهت. عند أول موضع اختفت فيه الأهداب تمامًا اضغط الزر الثاني.",
+          "اقرأ الاستخراج: انحرافك مقابل الانحراف المقبول، وطول تماسكك، ضعف انتقال مرآتك المسجل، مقابل القيمة المقبولة، واضغط زر الإنهاء."
+        ]},
+      en:{
+        works:"A laser beam is nearly parallel but not perfectly parallel: its spot grows slowly with distance, and the rate of that growth is the beam divergence, a small full angle in milliradians measured from two diameters at two distances. This slow growth is spatial coherence seen from its practical side. Temporal coherence shows itself in interference: in a Michelson interferometer the beam is split into two arms and recombined, and fringes appear only while the path difference between the arms stays within the coherence length, the distance over which the light keeps a predictable phase relation. As the mirror moves away from the equal arms position, the path difference grows; the fringes survive while the difference stays inside the coherence length and then wash out. Because the light travels to the movable mirror and back, moving the mirror by some amount changes the path difference by twice that amount, which is why the coherence length is twice the mirror travel over which the fringes survive.",
+        moves:"In stage 1 the screen stands at the distance selected with the chips, and you look at it from the front over a millimetre ruler. Move the measuring marker slider until its line sits on the edge of the spot, where the glow fades out, read its position on the ruler to 0.5 mm, and press Record this edge position. Record both edges at both distances. In stage 2 the micrometer under the Michelson scene shows the reading of the bench mirror itself: its slider is the micrometer thimble. Move the mirror away from the best visibility position in small steps, about 0.1 mm at a time near the end, watch the fringe rings in the screen window fade, record with the first button a position where the fringes are clearly visible, and with the second button the first position where the fringes have completely disappeared.",
+        steps:[
+          "Note the two stated screen distances on the rail scale, 0.75 m and 3.75 m. The divergence and the coherence length are both hidden.",
+          "Stage 1: select the screen at the first distance and the left edge target. Move the marker slider until its line sits on the left edge of the spot, where the glow fades out, and press Record this edge position.",
+          "Select the right edge target and record the right edge the same way. The spot diameter at this distance is the difference of your two positions.",
+          "Select the screen at the second distance and record both edges again. The spot is wider here: the growth of the diameter across the stated distance difference is the divergence.",
+          "Stage 2: the mirror starts at the position of best fringe visibility, whose micrometer reading is stated. Record with the first button that the fringes are clear at a position near the start.",
+          "Turn the micrometer slider outward in small steps, about 0.1 mm at a time near the end, and watch the fringes fade. At the first position where the fringes have completely gone, press the second button.",
+          "Read the extraction: your divergence against the accepted divergence, and your coherence length, twice your recorded mirror travel, against the accepted value, then press the finish button."
+        ]}
+    }
+  },
+  /* Experiment 48: OPTICAL FIBRES. Stage 1 measures the
+     output cone of a stated laser fed fibre: the spot
+     diameter on a screen ruler at a stated distance gives
+     the acceptance angle, and the numerical aperture is
+     its sine. Stage 2 reads the output power on a power
+     panel in the light meter family at stated cut lengths
+     of the same fibre; the graph of log power against
+     length is fitted by least squares and the attenuation
+     coefficient in dB per metre comes from its slope. */
+  48:{
+    n:48,kind:"bench",
+    formula:"\\mathrm{NA} = \\sin\\theta_a \\qquad \\log_{10} P = \\log_{10} P_0 - \\frac{\\alpha\\,L}{10}",
+    init(session){
+      session.bench={NA:(20+2*ri(0,10))/100,alpha:(15+ri(0,20))/100,P0:[8,10,12][ri(0,2)],Lmm:80,edge:"L",marker:0,naRec:{},lenSel:5};
+    },
+    instructions:{
+      ar:{
+        works:"قلب الليف أكثف بصريًا من غلافه، فأي شعاع داخل القلب يضرب حد القلب والغلاف فوق الزاوية الحرجة ينعكس انعكاسًا كليًا داخليًا ويبقى محبوسًا. ولا يدخل هذا الاحتباس إلا الأشعة التي تصل إلى وجه الليف داخل مخروط حول محوره: نصف زاوية هذا المخروط هي زاوية القبول، وجيبها هو الفتحة العددية، الرقم الواحد الذي يلخص مقدار الضوء الذي يجمعه الليف. وعند طرف الخروج ينتشر الضوء في المخروط نفسه، فقياس قطر بقعته عند مسافة معلنة يعطي الزاوية ومنها الفتحة العددية. أما على طول الليف فتتسرب القدرة ببطء: كل متر يأخذ الكسر نفسه من القدرة لا مقدارًا ثابتًا، فتتناقص القدرة أسيًا، ويكون لوغاريتمها مقابل الطول خطًا مستقيمًا ميله يعطي معامل التوهين بالديسيبل في المتر.",
+        moves:"في المرحلة الأولى تنظر إلى شاشة عند المسافة المعلنة من طرف الليف من الأمام، فوق مسطرة مليمترية. حرّك منزلق علامة القياس حتى يجلس خطها على حافة بقعة المخروط، واقرأ موضعها على المسطرة لأقرب 0.5 مليمتر، واضغط تسجيل موضع هذه الحافة، وسجّل الحافتين. وفي المرحلة الثانية اختر طولًا مقطوعًا بشريحته: تعرض لوحة القدرة أسفل المشهد قدرة الخروج لهذا الطول بالملي واط، لأقرب 0.01 ملي واط، فاقرأ الرقم كما هو معروض واضغط تسجيل القدرة عند هذا الطول. كرر عند الأطوال الباقية، أربعة على الأقل من الخمسة، وترسم المنصة لوغاريتم قدرتك مقابل الطول وتستخرج التوهين من ميل خط أفضل مطابقة.",
+        steps:[
+          "لاحظ مصدر الليزر المعلن، والمسافة المعلنة للشاشة في قياس المخروط 80 مليمتر، والقدرة المدخلة المعلنة للمرحلة الثانية. الفتحة العددية ومعامل التوهين مخفيان.",
+          "المرحلة 1: اختر هدف الحافة اليسرى، وحرّك العلامة حتى يجلس خطها على الحافة اليسرى لبقعة المخروط، واضغط تسجيل موضع هذه الحافة.",
+          "اختر هدف الحافة اليمنى وسجّلها. قطر مخروطك هو فرق الموضعين، وزاوية القبول تأتي من القطر والمسافة المعلنة.",
+          "المرحلة 2: اختر الطول المقطوع 5 أمتار، واقرأ القدرة على لوحة القدرة، واضغط تسجيل القدرة عند هذا الطول.",
+          "كرر عند الأطوال الباقية: 10 و20 و30 و40 مترًا. سجّل أربعة أطوال على الأقل، والخمسة كلها تعطي أصدق خط.",
+          "افحص رسم لوغاريتم القدرة مقابل الطول: يجب أن تقع نقاطك على خط مستقيم، لأن كل متر يزيل الكسر نفسه من القدرة.",
+          "اقرأ الاستخراج: فتحتك العددية مقابل القيمة المقبولة، ومعامل توهينك من ميل خطك مقابل المعامل المقبول، واضغط زر الإنهاء."
+        ]},
+      en:{
+        works:"The core of the fibre is optically denser than its cladding, so any ray inside the core that strikes the core and cladding boundary above the critical angle reflects totally inside and stays trapped. Only rays arriving at the face of the fibre inside a cone around its axis enter this trap: the half angle of that cone is the acceptance angle, and its sine is the numerical aperture, the single number that summarises how much light the fibre gathers. At the output end the light spreads into the same cone, so measuring the diameter of its spot at a stated distance gives the angle, and from it the numerical aperture. Along the fibre, power leaks away slowly: each metre takes the same fraction of the power, not a fixed amount, so the power falls exponentially, and its logarithm against length is a straight line whose slope gives the attenuation coefficient in decibels per metre.",
+        moves:"In stage 1 you look at a screen at the stated distance from the fibre end from the front, over a millimetre ruler. Move the measuring marker slider until its line sits on the edge of the cone spot, read its position on the ruler to 0.5 mm, press Record this edge position, and record both edges. In stage 2 select a cut length with its chip: the power panel under the scene shows the output power for that length in milliwatts, to 0.01 mW, so read the number exactly as displayed and press Record the power at this length. Repeat at the remaining lengths, at least four of the five, and the bench plots the logarithm of your power against length and extracts the attenuation from the slope of the best fit line.",
+        steps:[
+          "Note the stated laser source, the stated screen distance of 80 mm for the cone measurement, and the stated launched power for stage 2. The numerical aperture and the attenuation coefficient are hidden.",
+          "Stage 1: select the left edge target, move the marker until its line sits on the left edge of the cone spot, and press Record this edge position.",
+          "Select the right edge target and record it. Your cone diameter is the difference of the two positions, and the acceptance angle follows from the diameter and the stated distance.",
+          "Stage 2: select the 5 m cut length, read the power on the power panel, and press Record the power at this length.",
+          "Repeat at the remaining cut lengths: 10, 20, 30 and 40 m. Record at least four lengths; all five give the truest line.",
+          "Check the graph of log power against length: your points should fall on a straight line, because each metre removes the same fraction of the power.",
+          "Read the extraction: your numerical aperture against the accepted value, and your attenuation coefficient from the slope of your line against the accepted coefficient, then press the finish button."
+        ]}
+    }
+  }
+});
+
+/* Register the batch 14 builders with the existing bench engine. */
+LAB_BENCH_BUILDERS[46]=buildSpecBench;
+LAB_BENCH_BUILDERS[47]=buildLaserBench;
+LAB_BENCH_BUILDERS[48]=buildFibreBench;
+
 </script>
 
 <style>
@@ -27080,7 +27901,7 @@ ruler:{
   works:{ar:"المسطرة أداة مقارنة مباشرة: تُحاذى تدريجاتها المتباعدة بمسافات معلومة ومضبوطة مع طرفي الجسم، فيُقرأ الطول بعدّ الوحدات بين الطرفين. ودقتها محدودة بأصغر تدريجة فيها، فلا يمكن لأي قراءة عليها أن تكون أصدق من مليمتر واحد مهما كانت عين القارئ حادة. وهي أبسط أدوات الطول وأساس فهم فكرة التدريج نفسها قبل الانتقال إلى الفيرنير والميكرومتر.",en:"A ruler is a direct comparison instrument: its graduations, spaced at known and calibrated distances, are aligned with the two ends of the object, and the length is read by counting the units between them. Its precision is limited by its smallest graduation, so no reading on it can ever be truer than one millimetre, however sharp the eye of the reader. It is the simplest length instrument, and the basis for understanding the very idea of a scale before moving on to the vernier and the micrometer."},
   steps:{ar:["ضع بداية الجسم عند صفر المسطرة تمامًا، لا عند حافتها الفيزيائية.","ثبّت المسطرة بمحاذاة الجسم من غير ميل ولا انحراف.","انظر عموديًا فوق طرف الجسم الثاني واقرأ التدريجة الواقعة عنده.","سجّل القراءة بالمليمتر، وتذكّر أن كل سنتيمتر يساوي 10 mm."],en:["Place the start of the object exactly at the zero of the ruler, not at its physical edge.","Hold the ruler alongside the object with no tilt or slant.","Look vertically down at the far end of the object and read the graduation there.","Record the reading in millimetres, remembering that each centimetre equals 10 mm."]},
   errors:{ar:["البدء من حافة المسطرة لا من صفرها، فيزيد خطأ ثابت على كل قراءة.","النظر بزاوية مائلة، فيتحرك موضع القراءة الظاهر (خطأ اختلاف المنظر).","قراءة السنتيمترات وكتابتها مليمترات أو العكس.","ترك فجوة بين بداية الجسم والصفر."],en:["Starting from the edge of the ruler instead of its zero, adding a constant error to every reading.","Looking at an angle, so the apparent reading shifts (parallax error).","Reading centimetres and writing them as millimetres, or the reverse.","Leaving a gap between the start of the object and the zero."]},
-  exps:[1,{n:5,note:{ar:"مقياس المشهد",en:"Scene scale"}},7,{n:9,note:{ar:"تدريج العمق",en:"Depth scale"}},{n:18,note:{ar:"مقياس الخريطة",en:"Map scale"}},22,25,{n:45,note:{ar:"مسطرة الشاشة",en:"Screen ruler"}}]
+  exps:[1,{n:5,note:{ar:"مقياس المشهد",en:"Scene scale"}},7,{n:9,note:{ar:"تدريج العمق",en:"Depth scale"}},{n:18,note:{ar:"مقياس الخريطة",en:"Map scale"}},22,25,{n:45,note:{ar:"مسطرة الشاشة",en:"Screen ruler"}},{n:47,note:{ar:"مسطرة شاشة السكة",en:"Rail screen ruler"}},{n:48,note:{ar:"مسطرة مخروط الليف",en:"Fibre cone ruler"}}]
 },
 balance:{
   name:{ar:"الميزان القرصي",en:"Dial balance"},
@@ -27124,7 +27945,7 @@ micrometer:{
   works:{ar:"قلب الميكرومتر برغي دقيق: دورة كاملة من الطارة تقدّم المغزل 0.5 mm، ومحيط الطارة مقسّم إلى خمسين قسمًا، فيقابل كل قسم تقدمًا قدره 0.01 mm فقط. هكذا تتحول حركة دورانية كبيرة سهلة القراءة إلى تقدم خطي بالغ الصغر. وتُقرأ النتيجة من جزأين يجتمعان: تدريج الأسطوانة (الكُمّ) يعطي المليمترات الكاملة وأنصافها، وتدريج الطارة يعطي أجزاء المئة من المليمتر، فيصل الميكرومتر إلى دقة لا تبلغها أي أداة تدريج عادية.",en:"The heart of the micrometer is a precision screw: one full turn of the thimble advances the spindle by 0.5 mm, and the circumference of the thimble is divided into fifty divisions, so each division corresponds to an advance of only 0.01 mm. A large, easily read rotational movement is thus converted into a minute linear advance. The result is read from two parts combined: the sleeve scale gives the whole millimetres and half millimetres, and the thimble scale gives the hundredths of a millimetre, reaching a precision no ordinary graduated instrument can match."},
   steps:{ar:["ضع الصفيحة بين السندان والمغزل وأدر الطارة حتى يلامسها المغزل برفق.","اقرأ على الأسطوانة عدد المليمترات الكاملة الظاهرة فوق خط الأساس.","إن ظهرت علامة نصف المليمتر أسفل خط الأساس فأضف 0.5 mm.","اقرأ رقم قسم الطارة الواقع على خط الأساس تمامًا واضربه في 0.01 mm.","اجمع الأجزاء: المليمترات، ونصف المليمتر إن وجد، وأجزاء المئة من الطارة."],en:["Place the sheet between the anvil and the spindle and turn the thimble until the spindle just touches it, gently.","Read on the sleeve the whole millimetres visible above the datum line.","If the half millimetre mark below the datum line is exposed, add 0.5 mm.","Read the number of the thimble division lying exactly on the datum line and multiply it by 0.01 mm.","Add the parts together: the millimetres, the half millimetre if present, and the hundredths from the thimble."]},
   errors:{ar:["نسيان إضافة نصف المليمتر عندما تكون علامته ظاهرة.","قراءة قسم الطارة المجاور لخط الأساس بدل القسم الواقع عليه تمامًا.","الشد الزائد على الطارة فينضغط الجسم المقاس وتقل القراءة.","جمع قراءتي الأسطوانة والطارة بترتيب مقلوب أو إسقاط إحداهما."],en:["Forgetting to add the half millimetre when its mark is exposed.","Reading the thimble division next to the datum line instead of the one exactly on it.","Overtightening the thimble, so the measured object is compressed and the reading shrinks.","Combining the sleeve and thimble readings in the wrong order, or dropping one of them."]},
-  exps:[1,8,32]
+  exps:[1,8,32,{n:47,note:{ar:"مرآة مايكلسون",en:"Michelson mirror"}}]
 },
 cylinder:{
   name:{ar:"الأسطوانة المدرجة",en:"Graduated cylinder"},
@@ -27245,7 +28066,7 @@ lightMeter:{
   works:{ar:"قلب مقياس الإضاءة خلية ضوئية، فوتودايود سليكوني غالبًا: فوتونات الضوء الساقط عليها تحرّر شحنات داخلها، فيمر تيار يتناسب مع عدد الفوتونات الواصلة في كل ثانية، أي مع شدة الإضاءة نفسها المقاسة باللوكس (لومن لكل متر مربع). وتعالج دائرة إلكترونية هذا التيار وتعرضه رقمًا على شاشة رقمية، فلا إبرة هنا ولا تدريج تُقدَّر كسوره بالعين: القراءة هي الرقم المعروض نفسه، وأصغر خطوة يعرضها الجهاز على هذه المنصة هي 1 لوكس واحد. ولهذا يكون صدق القياس به مرهونًا بموضع الخلية واتجاهها: فالخلية تقيس الإضاءة الساقطة عليها هي، فإذا حجبها شيء أو مالت عن مواجهة المصدر قرأت إضاءة أضعف من إضاءة الموضع المقصود قياسه.",en:"The heart of a light meter is a photocell, usually a silicon photodiode: the photons of the light falling on it free charges inside it, so a current flows in proportion to the number of photons arriving each second, that is, in proportion to the illuminance itself, measured in lux (lumens per square metre). An electronic circuit processes this current and displays it as a number on a digital screen, so there is no needle here and no scale whose fractions the eye must estimate: the reading is the displayed number itself, and the smallest step the instrument shows on this platform is a single lux. The honesty of a measurement with it therefore hangs on the position and direction of the cell: the cell measures the illuminance falling on itself, so if something shades it, or it tilts away from facing the source, it reads a weaker illuminance than that of the place meant to be measured."},
   steps:{ar:["ضع الخلية الضوئية في الموضع الذي تريد قياس إضاءته بالضبط، فالجهاز يقيس ما يسقط عليها هي لا ما يسقط على غيرها.","وجّه سطح الخلية نحو مصدر الضوء مباشرة، فالميل عن المواجهة يضعف القراءة.","انتظر لحظة حتى يستقر الرقم على الشاشة.","اقرأ الرقم المعروض كما هو باللوكس وسجّله: لا كسور تُقدَّر ولا أقسام تُعدّ.","أبعد يدك وجسمك عن الخلية أثناء القراءة حتى لا تحجب عنها الضوء ولا تعكس عليها ضوءًا إضافيًا."],en:["Place the photocell exactly at the position whose illuminance you want to measure, because the instrument measures what falls on the cell itself, not what falls anywhere else.","Face the surface of the cell directly toward the light source, because tilting away from facing it weakens the reading.","Wait a moment until the number on the display settles.","Read the displayed number as it stands, in lux, and record it: there are no fractions to estimate and no divisions to count.","Keep your hand and body away from the cell while reading, so you neither shade it from the light nor reflect extra light onto it."]},
   errors:{ar:["حجب الخلية بيد أو جسم أثناء القراءة، فتنخفض القراءة عن إضاءة الموضع الحقيقية.","إمالة الخلية عن مواجهة المصدر، فالإضاءة المقاسة تضعف كلما مال سطح الاستقبال عن المواجهة.","الخلط بين اللوكس ووحدات أخرى: اللوكس إضاءة سطح (لومن لكل متر مربع)، لا شدة المصدر نفسه ولا سطوعه.","ادعاء كسور أصغر من 1 لوكس: الرقم المعروض صادق إلى آخر خانة فيه فقط، وما بعدها غير موجود في القياس."],en:["Shading the cell with a hand or a body during the reading, so the reading falls below the true illuminance of the place.","Tilting the cell away from facing the source: the measured illuminance weakens as the receiving surface tilts away from facing it.","Confusing the lux with other units: the lux is the illuminance of a surface (lumens per square metre), not the intensity of the source itself nor its brightness.","Claiming fractions finer than 1 lux: the displayed number is true only to its last digit, and anything beyond it is not in the measurement."]},
-  exps:[39]
+  exps:[39,{n:48,note:{ar:"قراءة القدرة الضوئية",en:"Optical power readout"}}]
 }
 };
 let CUR_INST=null;
