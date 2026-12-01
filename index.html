@@ -27042,6 +27042,31 @@ function paintTrData(session){
    ============================================================ */
 
 /* ---------- Exp 18 constants and helpers ---------- */
+/* PERFECTION PASS RE-AUDIT (2026-12-01): the full generatable
+   space was enumerated, 24 sessions (2 geometries x 4 K values
+   x 3 supply voltages; K is inert for plates and Vs for points,
+   so 7 physically distinct sessions, all enumerated anyway),
+   with perfect readings at the real granularities: the
+   voltmeter needle at its 0.1 V granularity and the map scale
+   at its 0.5 cm least count, whose trace markers sit exactly
+   on integer centimetre positions, so a perfect separation
+   reading is exact. The bench is EXACT BY CONSTRUCTION. The
+   record check compares the typed reading with the needle
+   value itself, so a checked potential carries 0 percent
+   error, and the unrounded true potential of any recordable
+   point deviates from its trace target by at most 1.26
+   percent (at most 0.05 V, the needle granularity). For the
+   field extraction, over all 216 ordered pairs of completed
+   traces a learner can select, E = dV/dx reproduces the
+   accepted central field with 0.000 percent error in every
+   session: the plates field is uniform so dV/dx is exact,
+   and for point electrodes the surviving targets are the
+   symmetric centre three, whose rounded values satisfy
+   round1(V at plus or minus 1 cm) = 5 minus or plus K/2
+   exactly for all four K values. Every session offers at
+   least 3 completable targets (points: 3 targets of 3, 7 and
+   3 points; plates: 4 targets of at least 7 points), so no
+   gate or generator constraint is needed. */
 const LAB_EQP={Kset:[1.6,1.8,2.0,2.2],Vsset:[8,10,12]};
 function eqPotential(b,gx,gy){
   if(b.geom==="plates")return b.Vs/2+b.Vs*gx/10;
@@ -27095,31 +27120,31 @@ Object.assign(LAB_DEFS,{
       session.bench={geom:Math.random()<0.5?"points":"plates",
         K:LAB_EQP.Kset[ri(0,LAB_EQP.Kset.length-1)],
         Vs:LAB_EQP.Vsset[ri(0,LAB_EQP.Vsset.length-1)],
-        sel:{x:0,y:0},target:null,traces:{},eA:null,eB:null,eRes:null};
+        sel:{x:0,y:0},contact:false,target:null,traces:{},eA:null,eB:null,eRes:null};
     },
     instructions:{
       ar:{
         works:"الجهد الكهربائي عند نقطة هو الطاقة الكامنة لوحدة الشحنة عندها، والمجال الكهربائي هو مدى سرعة تغيّر هذا الجهد من مكان إلى مكان: حيث تتقارب خطوط تساوي الجهد يكون المجال قويًا، وحيث تتباعد يكون ضعيفًا، وشدة المجال بين خطين متجاورين تساوي فرق الجهد بينهما مقسومًا على المسافة بينهما. وخط تساوي الجهد هو الخط الذي يبقى الجهد ثابتًا على كل نقطة فيه، ولهذا لا يبذل أي شغل في تحريك شحنة على امتداده. وخطوط تساوي الجهد لا تتقاطع مع خطوط المجال أبدًا بل تعامدها في كل نقطة، لأن المجال يشير دائمًا في اتجاه أسرع انخفاض للجهد، وأسرع انخفاض يكون عموديًا على خط ثبات الجهد. فإذا رسمت خطوط تساوي الجهد على ورقة موصلة بمجس وفولتميتر، حصلت على خريطة المجال كله من غير أن تقيس المجال نفسه مباشرة، وهذا ما تفعله في هذه المنصة.",
-        moves:"الورقة الموصلة مطبوع عليها شبكة سنتيمترية: الأعمدة من سالب 4 إلى موجب 4 سم والصفوف من سالب 3 إلى موجب 3 سم، وفي وسطها صف المحور المركزي. تختار هندسة القطبين من الشريحتين أعلى المنصة: قطبان نقطيان عند طرفي المحور الأفقي، أو لوحان متوازيان عند الجانبين يبعد كل منهما 5 سم عن المركز، وجهد المصدر المعلن مكتوب أعلى المنصة. المجس يتحرك بضغطة على أي نقطة شبكة (عدا موضعي القطبين النقطيين نفسيهما)، والفولتميتر أسفل الخريطة يعرض جهد النقطة المختارة: أصغر قسم فيه 0.5 فولت وتقدير كسر القسم يعطيك القراءة لأقرب 0.1 فولت. اختر جهدًا مستهدفًا من الشرائح، ثم جسّ نقطة بعد نقطة واكتب قراءة الفولتميتر عند كل نقطة تظنها على الخط: لا تُسجَّل النقطة في أثر الجهد المستهدف إلا إذا طابقت قراءتك المكتوبة إبرة العداد وكانت مساوية للهدف تمامًا، فالصدق هنا أن تقرأ كل نقطة بنفسك لا أن تخمّن مواضع الخط. ويكتمل الأثر بثلاث نقاط على الأقل، وتحتاج إلى أثرين مكتملين على الأقل قبل خطوة المجال.",
+        moves:"الورقة الموصلة مطبوع عليها شبكة سنتيمترية: الأعمدة من سالب 4 إلى موجب 4 سم والصفوف من سالب 3 إلى موجب 3 سم، وفي وسطها صف المحور المركزي. تختار هندسة القطبين من الشريحتين أعلى المنصة: قطبان نقطيان عند طرفي المحور الأفقي، أو لوحان متوازيان عند الجانبين يبعد كل منهما 5 سم عن المركز، وجهد المصدر المعلن مكتوب أعلى المنصة. المجس يتحرك بضغطة على أي نقطة شبكة (عدا موضعي القطبين النقطيين نفسيهما) وهو مرفوع عن الورقة، ويبدأ مرفوعًا فلا يعرض الفولتميتر أي قراءة: اضغط مقبض المجس نفسه في المشهد لينزل طرفه على الورقة عند النقطة المختارة فيلامسها، واضغطه مرة أخرى ليرتفع، فلا يتحرك المجس إلى نقطة جديدة إلا وهو مرفوع ولا تُسجَّل أي نقطة إلا وهو ملامس. والفولتميتر أسفل الخريطة يعرض جهد النقطة المختارة حين يكون المجس ملامسًا: أصغر قسم فيه 0.5 فولت وتقدير كسر القسم يعطيك القراءة لأقرب 0.1 فولت. اختر جهدًا مستهدفًا من الشرائح، ثم جسّ نقطة بعد نقطة واكتب قراءة الفولتميتر عند كل نقطة تظنها على الخط: لا تُسجَّل النقطة في أثر الجهد المستهدف إلا إذا طابقت قراءتك المكتوبة إبرة العداد وكانت مساوية للهدف تمامًا، فالصدق هنا أن تقرأ كل نقطة بنفسك لا أن تخمّن مواضع الخط. ويكتمل الأثر بثلاث نقاط على الأقل، وتحتاج إلى أثرين مكتملين على الأقل قبل خطوة المجال.",
         steps:[
           "لاحظ هندسة القطبين المختارة وجهد المصدر المعلن أعلى المنصة، وبدّل الهندسة من الشريحتين إن أردت، مع العلم أن التبديل يمسح الآثار المسجلة.",
           "اختر أول جهد مستهدف من شرائح الأهداف.",
-          "اضغط نقطة على الشبكة لتحريك المجس إليها، واقرأ جهدها على الفولتميتر لأقرب 0.1 فولت.",
+          "اضغط نقطة على الشبكة لتحريك المجس إليها وهو مرفوع عن الورقة، ثم اضغط مقبض المجس نفسه في المشهد لينزل طرفه على الورقة ويلامسها، واقرأ جهد النقطة على الفولتميتر لأقرب 0.1 فولت.",
           "اكتب قراءتك في الخانة واضغط تسجيل النقطة: إن طابقت القراءة الهدف سُجّلت النقطة في الأثر وظهرت على الخريطة، وإلا أخبرتك المنصة بجهد النقطة الحقيقي لتواصل الجسّ.",
-          "واصل الجسّ نقطة بعد نقطة حتى تجمع ثلاث نقاط على الأقل لهذا الهدف، فيكتمل أثره.",
+          "ارفع المجس بضغطة ثانية على مقبضه وحرّكه إلى النقطة التالية ثم اضغطه عليها، وواصل الجسّ نقطة بعد نقطة حتى تجمع ثلاث نقاط على الأقل لهذا الهدف، فيكتمل أثره.",
           "كرر العمل مع جهد مستهدف ثانٍ على الأقل حتى يكتمل أثران أو أكثر.",
           "في قسم استخراج المجال: اختر أثرين متجاورين مكتملين، وانظر إلى نقطتيهما على المحور المركزي المعلّمتين فوق مقياس السنتيمتر أسفل الخريطة، واقرأ موضع كل منهما على المقياس واكتب المسافة بينهما بالسنتيمتر.",
           "اضغط حساب شدة المجال: تحسب المنصة E من فرق الجهد بين هدفيك والمسافة التي قرأتها، وتقارنها بالمجال المركزي المقبول لهندستك ونسبة خطئك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"The electric potential at a point is the potential energy per unit charge there, and the electric field is how fast that potential changes from place to place: where the equipotential lines crowd together the field is strong, where they spread apart it is weak, and the field strength between two neighbouring lines equals the potential difference between them divided by the distance between them. An equipotential line is a line along which the potential stays constant at every point, which is why no work is done moving a charge along it. Equipotential lines never cross field lines; they meet them at right angles at every point, because the field always points in the direction of the steepest fall of potential, and the steepest fall is perpendicular to a line of constant potential. So if you trace the equipotentials on a conductive sheet with a probe and a voltmeter, you obtain a map of the whole field without ever measuring the field itself directly, and that is what you do on this bench.",
-        moves:"The conductive sheet carries a printed centimetre grid: columns from -4 to +4 cm and rows from -3 to +3 cm, with the central axis as its middle row. You choose the electrode geometry from the two chips above the bench: two point electrodes at the ends of the horizontal axis, or two parallel plates at the sides, each 5 cm from the centre, and the stated supply voltage is written above the bench. The probe moves by tapping any grid point (except the positions of the two point electrodes themselves), and the voltmeter below the map shows the potential of the selected point: its smallest division is 0.5 V and estimating the fraction of a division gives you the reading to the nearest 0.1 V. Choose a target potential from the chips, then probe point after point and type the voltmeter reading at each point you believe lies on the line: a point is only recorded in the trace of the target if your typed reading matches the needle of the meter and equals the target exactly, so honesty here means reading every point yourself rather than guessing where the line runs. A trace is complete with at least three points, and you need at least two completed traces before the field step.",
+        moves:"The conductive sheet carries a printed centimetre grid: columns from -4 to +4 cm and rows from -3 to +3 cm, with the central axis as its middle row. You choose the electrode geometry from the two chips above the bench: two point electrodes at the ends of the horizontal axis, or two parallel plates at the sides, each 5 cm from the centre, and the stated supply voltage is written above the bench. The probe moves by tapping any grid point (except the positions of the two point electrodes themselves) while it is lifted off the sheet, and it starts lifted, so the voltmeter shows no reading: tap the handle of the probe itself in the scene to press its tip onto the sheet at the selected point so it makes contact, and tap it again to lift it, so the probe only moves to a new point while lifted and a point can only be recorded while it is in contact. The voltmeter below the map shows the potential of the selected point while the probe is in contact: its smallest division is 0.5 V and estimating the fraction of a division gives you the reading to the nearest 0.1 V. Choose a target potential from the chips, then probe point after point and type the voltmeter reading at each point you believe lies on the line: a point is only recorded in the trace of the target if your typed reading matches the needle of the meter and equals the target exactly, so honesty here means reading every point yourself rather than guessing where the line runs. A trace is complete with at least three points, and you need at least two completed traces before the field step.",
         steps:[
           "Note the chosen electrode geometry and the stated supply voltage above the bench, and switch the geometry from the chips if you wish, knowing that switching erases the recorded traces.",
           "Choose the first target potential from the target chips.",
-          "Tap a point on the grid to move the probe to it, and read its potential on the voltmeter to the nearest 0.1 V.",
+          "Tap a point on the grid to move the probe to it while it is lifted off the sheet, then tap the handle of the probe itself in the scene so its tip presses onto the sheet in contact, and read the point's potential on the voltmeter to the nearest 0.1 V.",
           "Type your reading in the box and press Record point: if the reading matches the target, the point is recorded in the trace and appears on the map; otherwise the bench tells you the true potential of the point so you can keep probing.",
-          "Keep probing point by point until you have collected at least three points for this target, completing its trace.",
+          "Lift the probe with a second tap on its handle, move it to the next point and press it down again, and keep probing point by point until you have collected at least three points for this target, completing its trace.",
           "Repeat the work with at least a second target potential until two or more traces are complete.",
           "In the field extraction section, choose two neighbouring completed traces, look at their two central axis points marked above the centimetre scale below the map, read the position of each on the scale, and type the separation between them in centimetres.",
           "Press Compute the field strength: the bench works out E from the potential difference between your two targets and the separation you read, compares it with the accepted central field for your geometry and your percentage error, then press the finish button to save your result."
@@ -27130,43 +27155,153 @@ Object.assign(LAB_DEFS,{
 
 /* ============================================================
    Exp 18: EQUIPOTENTIAL MAPPING BENCH. The map is an SVG
-   grid of probe points; tapping a point moves the probe
-   and the voltmeter under the map shows that point's true
-   potential at the instrument's 0.1 V granularity. A point
-   joins the selected target's trace only when the learner's
-   typed reading matches the needle and equals the target.
+   scene of the conductive sheet on its board; the probe is
+   a stylus with a real CONTACT STATE in the bench state. It
+   starts LIFTED off the sheet: the voltmeter under the map
+   rests at zero with no reading, the probe only moves while
+   lifted, and recording is refused with a bilingual note.
+   Tapping the probe handle presses its tip onto the sheet
+   at the selected point (tip down, contact shadow), the
+   voltmeter then shows that point's true potential at the
+   instrument's 0.1 V granularity, and tapping again lifts
+   it. A point joins the selected target's trace only when
+   the learner's typed reading matches the needle and equals
+   the target.
    ============================================================ */
 function eqMapSVG(session){
   const b=session.bench;
   const X=gx=>180+gx*36,Y=gy=>140-gy*36;
-  let dots="",hits="",traced="";
-  for(let gx=-4;gx<=4;gx++)for(let gy=-3;gy<=3;gy++){
-    if(b.geom==="points"&&gy===0&&(gx===4||gx===-4))continue;
-    dots+=`<circle cx="${X(gx)}" cy="${Y(gy)}" r="2.6" fill="var(--muted)" opacity=".55"/>`;
-    hits+=`<circle class="eqp-hit" data-x="${gx}" data-y="${gy}" cx="${X(gx)}" cy="${Y(gy)}" r="15"/>`;
+  const f1=v=>Math.round(v*10)/10;
+  let grid="",dots="",hits="";
+  for(let gx=-4;gx<=4;gx++)grid+=`<line x1="${X(gx)}" y1="28" x2="${X(gx)}" y2="252" stroke="#3a3f45" stroke-width="${gx===0?1.2:0.6}" opacity="${gx===0?0.38:0.18}"/>`;
+  for(let gy=-3;gy<=3;gy++)grid+=`<line x1="30" y1="${Y(gy)}" x2="330" y2="${Y(gy)}" stroke="#3a3f45" stroke-width="${gy===0?1.2:0.6}" opacity="${gy===0?0.38:0.18}"/>`;
+  for(let gx=-4;gx<=4;gx++){
+    grid+=`<text class="ins-num-sm" x="${X(gx)}" y="258" text-anchor="middle" style="fill:#3a3f45">${gx}</text>`;
+    for(let gy=-3;gy<=3;gy++){
+      if(b.geom==="points"&&gy===0&&(gx===4||gx===-4))continue;
+      dots+=`<circle cx="${X(gx)}" cy="${Y(gy)}" r="2.6" fill="#3a3f45" opacity=".55"/>`;
+      hits+=`<circle class="eqp-hit" data-x="${gx}" data-y="${gy}" cx="${X(gx)}" cy="${Y(gy)}" r="15"/>`;
+    }
   }
+  /* The learner's own traces in clean style: a line through the
+     recorded points of each target, the points themselves, and,
+     on a completed trace, short field stubs perpendicular to
+     the trace at its points, because the field meets every
+     equipotential at right angles. The stubs come only from
+     the learner's own recorded points, never from the model. */
+  let traced="";
   Object.keys(b.traces).forEach(k=>{
-    b.traces[k].forEach(p=>{
-      const c=p.split(","),gx=+c[0],gy=+c[1];
-      traced+=`<circle cx="${X(gx)}" cy="${Y(gy)}" r="6" fill="var(--amber)" stroke="var(--ink)" stroke-width="1.2"/>`;
+    const pts=b.traces[k].map(p=>{const c=p.split(",");return {x:+c[0],y:+c[1]};}).sort((a,c)=>a.y-c.y||a.x-c.x);
+    if(pts.length>=2)traced+=`<path d="${pts.map((p,i)=>(i?"L":"M")+X(p.x)+" "+Y(p.y)).join(" ")}" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`;
+    if(pts.length>=3)pts.forEach((p,i)=>{
+      const p0=pts[Math.max(0,i-1)],p1=pts[Math.min(pts.length-1,i+1)];
+      let tx=X(p1.x)-X(p0.x),ty=Y(p1.y)-Y(p0.y);
+      const L=Math.hypot(tx,ty)||1;tx/=L;ty/=L;
+      const nx=-ty*8,ny=tx*8,cx=X(p.x),cy=Y(p.y);
+      traced+=`<line x1="${f1(cx-nx)}" y1="${f1(cy-ny)}" x2="${f1(cx+nx)}" y2="${f1(cy+ny)}" stroke="var(--teal)" stroke-width="1.6" opacity=".7"/>`;
     });
+    pts.forEach(p=>{traced+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5.6" fill="var(--amber)" stroke="var(--ink)" stroke-width="1.2"/>`;});
   });
-  let elec="";
+  let elec="",wires="";
   if(b.geom==="points"){
-    elec=`<circle cx="${X(-4)}" cy="${Y(0)}" r="11" class="ins-face" stroke="var(--ink)"/><text class="ins-num" x="${X(-4)}" y="${Y(0)+5}" text-anchor="middle">+</text><circle cx="${X(4)}" cy="${Y(0)}" r="11" class="ins-face" stroke="var(--ink)"/><text class="ins-num" x="${X(4)}" y="${Y(0)+5}" text-anchor="middle">−</text>`;
+    elec=[-4,4].map(gx=>`
+     <rect x="${X(gx)-2.5}" y="${Y(0)-27}" width="5" height="15" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width=".8"/>
+     <circle cx="${X(gx)}" cy="${Y(0)-29}" r="5" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width="1"/>
+     <circle cx="${X(gx)}" cy="${Y(0)}" r="12" fill="url(#eqMetalG)" stroke="var(--ink)" stroke-width="1.4"/>
+     <circle cx="${X(gx)-4}" cy="${Y(0)-4}" r="3.6" fill="#ffffff" opacity=".4"/>
+     <text class="ins-num" x="${X(gx)}" y="${Y(0)+5}" text-anchor="middle">${gx<0?"+":"−"}</text>`).join("");
+    wires=`<path d="M38 276 L38 271 L14 271 L14 140 L23.5 140" fill="none" stroke="var(--red)" stroke-width="2.2"/>
+     <path d="M66 276 L66 266 L346 266 L346 140 L336.5 140" fill="none" stroke="#2e3438" stroke-width="2.2"/>`;
   }else{
-    elec=`<rect x="2" y="26" width="9" height="228" class="ins-metal"/><rect x="349" y="26" width="9" height="228" class="ins-metal"/><text class="ins-num-sm" x="7" y="18" text-anchor="middle">0 V</text><text class="ins-num-sm" x="353" y="18" text-anchor="middle">${b.Vs} V</text>`;
+    elec=`
+     <rect x="8" y="28" width="10" height="224" fill="url(#eqPlateG)" stroke="var(--ink)" stroke-width="1.2"/>
+     <rect x="342" y="28" width="10" height="224" fill="url(#eqPlateG)" stroke="var(--ink)" stroke-width="1.2"/>
+     <rect x="11" y="18" width="4" height="10" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width=".8"/>
+     <circle cx="13" cy="16" r="4.5" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width="1"/>
+     <rect x="345" y="18" width="4" height="10" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width=".8"/>
+     <circle cx="347" cy="16" r="4.5" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width="1"/>
+     <text class="ins-num-sm" x="21" y="40" style="fill:#3a3f45">0 V</text>
+     <text class="ins-num-sm" x="339" y="40" text-anchor="end" style="fill:#3a3f45">${b.Vs} V</text>`;
+    wires=`<path d="M38 276 L38 266 L347 266 L347 254" fill="none" stroke="var(--red)" stroke-width="2.2"/>
+     <path d="M66 276 L66 271 L13 271 L13 254" fill="none" stroke="#2e3438" stroke-width="2.2"/>`;
   }
+  /* The probe as a real stylus. Its axis unit vector u points
+     from the tip along the handle and v is its perpendicular.
+     Pressed: the tip sits on the selected point, the handle
+     stands vertical, and a dark contact shadow hugs the tip.
+     Lifted: the tip hovers 12 units above the point, the
+     handle leans away, a dashed guide drops to the point and
+     the shadow floats offset on the sheet. */
   const sx=X(b.sel.x),sy=Y(b.sel.y);
-  return `<svg viewBox="0 0 360 280" role="img" aria-label="${T("خريطة شبكة الورقة الموصلة والقطبين ونقاط الآثار المسجلة والمجس","Map of the conductive sheet grid, the electrodes, the recorded trace points and the probe")}">
-   <rect x="14" y="14" width="332" height="252" fill="none" stroke="var(--line)" stroke-width="1.4"/>
-   <line x1="14" y1="${Y(0)}" x2="346" y2="${Y(0)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 4" opacity=".6"/>
+  const pressed=b.contact;
+  const tipX=sx,tipY=pressed?sy:sy-12;
+  const u=pressed?[0,-1]:[0.8,-0.6],v=pressed?[1,0]:[0.6,0.8];
+  const P=(t,w)=>[f1(tipX+u[0]*t+v[0]*w),f1(tipY+u[1]*t+v[1]*w)];
+  const pTip=P(0,0),pC1=P(8,-3.4),pC2=P(8,3.4),pK1=P(6.5,-4.8),pK2=P(6.5,4.8),pK3=P(11.5,4.8),pK4=P(11.5,-4.8),
+        pH1=P(11,-5.2),pH2=P(11,5.2),pH3=P(28,4.4),pH4=P(28,-4.4),pG1a=P(17,-4.9),pG1b=P(17,4.9),pG2a=P(22,-4.7),pG2b=P(22,4.7),pKnob=P(28,0);
+  const probe=`
+   <ellipse cx="${pressed?sx:sx+7}" cy="${sy+3}" rx="${pressed?9:11}" ry="${pressed?3:3.5}" fill="#000000" opacity="${pressed?0.32:0.15}"/>
+   ${pressed?"":`<line x1="${tipX}" y1="${tipY+1}" x2="${sx}" y2="${sy-2}" stroke="#3a3f45" stroke-width="1.1" stroke-dasharray="3 3" opacity=".5"/>`}
+   <path d="M ${pKnob[0]} ${pKnob[1]} C ${f1(pKnob[0]+44)} ${f1(pKnob[1]-14)}, 334 84, 334 310" fill="none" stroke="#2e3438" stroke-width="1.9" opacity=".8"/>
+   <path d="M ${pC1[0]} ${pC1[1]} L ${pC2[0]} ${pC2[1]} L ${pTip[0]} ${pTip[1]} Z" fill="url(#eqSteelG)" stroke="var(--ink)" stroke-width=".8"/>
+   <path d="M ${pK1[0]} ${pK1[1]} L ${pK2[0]} ${pK2[1]} L ${pK3[0]} ${pK3[1]} L ${pK4[0]} ${pK4[1]} Z" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width=".8"/>
+   <path d="M ${pH1[0]} ${pH1[1]} L ${pH2[0]} ${pH2[1]} L ${pH3[0]} ${pH3[1]} L ${pH4[0]} ${pH4[1]} Z" fill="#2e3438" stroke="var(--ink)" stroke-width="1"/>
+   <line x1="${pG1a[0]}" y1="${pG1a[1]}" x2="${pG1b[0]}" y2="${pG1b[1]}" stroke="#000000" stroke-width="1.4" opacity=".35"/>
+   <line x1="${pG2a[0]}" y1="${pG2a[1]}" x2="${pG2b[0]}" y2="${pG2b[1]}" stroke="#000000" stroke-width="1.4" opacity=".35"/>
+   <circle cx="${pKnob[0]}" cy="${pKnob[1]}" r="5.6" fill="#454d52" stroke="var(--ink)" stroke-width="1.1"/>
+   <circle cx="${f1(pKnob[0]-1.6)}" cy="${f1(pKnob[1]-1.6)}" r="1.8" fill="#ffffff" opacity=".35"/>
+   ${pressed?`<circle cx="${pKnob[0]}" cy="${pKnob[1]}" r="2.2" fill="var(--teal)"/>`:`<circle cx="${pKnob[0]}" cy="${pKnob[1]}" r="10.5" fill="none" stroke="var(--teal)" stroke-width="1.4" stroke-dasharray="3.5 3" opacity=".85"/>`}`;
+  /* The knob tap zone is emitted after the grid hit circles in
+     the scene so that a tap on the handle reaches it. */
+  const probeZone=`<circle class="eqp-probe" cx="${pKnob[0]}" cy="${pKnob[1]}" r="12" fill="#ffffff" opacity="0" style="cursor:pointer" role="button" aria-label="${pressed?T("ارفع المجس عن الورقة","Lift the probe off the sheet"):T("اضغط المجس على الورقة","Press the probe onto the sheet")}"/>`;
+  return `<svg viewBox="0 0 360 316" role="img" aria-label="${T("الورقة الموصلة على لوحها والقطبان والمصدر وآثار تساوي الجهد المسجلة والمجس","The conductive sheet on its board, the electrodes, the supply, the recorded equipotential traces and the probe")}${pressed?T(" ملامس للورقة"," in contact with the sheet"):T(" مرفوع عن الورقة"," lifted off the sheet")}">
+   <defs>
+    <linearGradient id="eqWoodG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a4713d"/><stop offset=".5" stop-color="#8a5a2e"/><stop offset="1" stop-color="#6f4522"/>
+    </linearGradient>
+    <linearGradient id="eqSheetG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#edeade"/><stop offset="1" stop-color="#d6d2c2"/>
+    </linearGradient>
+    <radialGradient id="eqMetalG" cx="0.38" cy="0.35" r="0.9">
+      <stop offset="0" stop-color="#dfe6ec"/><stop offset=".55" stop-color="#9fb0bc"/><stop offset="1" stop-color="#67757f"/>
+    </radialGradient>
+    <linearGradient id="eqPlateG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#67757f"/><stop offset=".5" stop-color="#c8d2da"/><stop offset="1" stop-color="#67757f"/>
+    </linearGradient>
+    <linearGradient id="eqBrassG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
+    </linearGradient>
+    <linearGradient id="eqSteelG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5f6a72"/><stop offset=".5" stop-color="#aeb9c1"/><stop offset="1" stop-color="#525c63"/>
+    </linearGradient>
+    <linearGradient id="eqSupplyG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#97a3ab"/><stop offset="1" stop-color="#5f6a72"/>
+    </linearGradient>
+   </defs>
+   <rect x="4" y="4" width="352" height="308" rx="12" fill="url(#eqWoodG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect class="pp-shade" x="4" y="4" width="352" height="22" rx="12"/>
+   <rect x="4" y="284" width="352" height="28" rx="12" fill="#000000" opacity=".16"/>
+   ${ppScrew(16,16)}${ppScrew(344,16)}${ppScrew(16,300)}${ppScrew(344,300)}
+   <text class="ins-num-sm" x="180" y="17" text-anchor="middle" style="fill:#f3e2c7">${T("ورقة موصلة","Conductive sheet")}</text>
+   <rect x="24" y="22" width="312" height="240" rx="4" fill="url(#eqSheetG)" stroke="#3a3f45" stroke-width="1.2"/>
+   ${grid}
+   ${wires}
+   <rect x="16" y="276" width="128" height="32" rx="7" fill="url(#eqSupplyG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect class="pp-shade" x="16" y="276" width="128" height="10" rx="5"/>
+   <circle cx="38" cy="276" r="5" fill="#c0392b" stroke="var(--ink)" stroke-width="1"/>
+   <circle cx="66" cy="276" r="5" fill="#2e3438" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="38" y="291" text-anchor="middle" style="fill:#f3e2c7">+</text>
+   <text class="ins-num-sm" x="66" y="291" text-anchor="middle" style="fill:#f3e2c7">−</text>
+   <text class="ins-num-sm" x="107" y="290" text-anchor="middle" style="fill:#f3e2c7">${T("مصدر تيار مستمر","DC supply")}</text>
+   <text class="ins-num-sm" x="107" y="302" text-anchor="middle" style="fill:#f3e2c7">${b.geom==="plates"?b.Vs:10} V</text>
    ${elec}
    ${dots}
    ${traced}
    <circle cx="${sx}" cy="${sy}" r="10.5" fill="none" stroke="var(--teal)" stroke-width="2.6"/>
    <circle cx="${sx}" cy="${sy}" r="2.4" fill="var(--teal)"/>
+   ${probe}
    ${hits}
+   ${probeZone}
   </svg>`;
 }
 function eqScaleSVG(session,tA,tB){
@@ -27192,6 +27327,7 @@ function buildEqBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   const stage=document.getElementById("expStage");if(!stage)return;
+  if(b.contact===undefined)b.contact=false;
   if(b.target==null){const ts=eqTargets(b);if(ts.length)b.target=ts[0].t;}
   stage.innerHTML=`
    <div class="lab-top">
@@ -27202,6 +27338,7 @@ function buildEqBench(session){
    <div class="lab-matrow" id="eqGeoms"></div>
    <p class="small" id="eqSupply" style="margin:0 0 8px"></p>
    <div class="lab-scene" id="eqMap" dir="ltr"></div>
+   <p class="small" id="eqState" style="margin:6px 0 0"></p>
    <div class="lab-duo">
      <div id="eqVm"></div>
      <div>
@@ -27220,20 +27357,43 @@ function buildEqBench(session){
   const paintGeoms=()=>{
     const w=q("#eqGeoms");if(!w)return;
     w.innerHTML=[["points",T("قطبان نقطيان","Two point electrodes")],["plates",T("لوحان متوازيان","Two parallel plates")]].map(c=>`<button type="button" class="lab-chip${b.geom===c[0]?" on":""}" data-g="${c[0]}">${c[1]}</button>`).join("");
-    w.querySelectorAll("button[data-g]").forEach(x=>{x.onclick=()=>{if(b.geom===x.dataset.g)return;b.geom=x.dataset.g;b.traces={};b.eA=null;b.eB=null;b.eRes=null;b.sel={x:0,y:0};const ts=eqTargets(b);b.target=ts.length?ts[0].t:null;paintAll();hint.textContent=T("بدّلت الهندسة ومُسحت الآثار: ابدأ التتبع من جديد.","You switched the geometry and the traces were erased: start tracing again.");};});
+    w.querySelectorAll("button[data-g]").forEach(x=>{x.onclick=()=>{if(b.geom===x.dataset.g)return;b.geom=x.dataset.g;b.traces={};b.eA=null;b.eB=null;b.eRes=null;b.sel={x:0,y:0};b.contact=false;const ts=eqTargets(b);b.target=ts.length?ts[0].t:null;paintAll();hint.textContent=T("بدّلت الهندسة ومُسحت الآثار: ابدأ التتبع من جديد.","You switched the geometry and the traces were erased: start tracing again.");};});
     const sp=q("#eqSupply");
     if(sp)sp.innerHTML=b.geom==="plates"
       ?T("لوحان متوازيان يبعد كل منهما 5 سم عن المركز، بينهما مصدر معلن ","Two parallel plates, each 5 cm from the centre, with a stated supply of ")+"<b dir=\"ltr\">"+b.Vs+" V</b>"+T(" (اللوح الأيسر عند صفر والجهد في المركز نصف جهد المصدر)."," (the left plate at zero and the centre at half the supply voltage).")
       :T("قطبان نقطيان على المحور الأفقي عند الموضعين ناقص 4 و+4 سم، موصولان بمصدر معلن ","Two point electrodes on the horizontal axis at -4 and +4 cm, connected to a stated supply of ")+"<b dir=\"ltr\">10 V</b>"+T(" (جهد المركز 5 فولت)."," (the centre potential is 5 V).");
   };
+  const paintState=()=>{
+    const st=q("#eqState");if(!st)return;
+    st.textContent=b.contact
+      ?T("المجس ملامس للورقة عند النقطة (","The probe is in contact with the sheet at point (")+b.sel.x+", "+b.sel.y+")"+T(": اقرأ الفولتميتر وسجّل النقطة، واضغط مقبض المجس أو نقطته الحالية ليرتفع قبل تحريكه.",": read the voltmeter and record the point, and tap the probe handle or its current point to lift it before moving it.")
+      :T("المجس مرفوع عن الورقة: لا قراءة على الفولتميتر. اضغط نقطة شبكة لتحريكه إليها، واضغط مقبضه لينزل طرفه على الورقة.","The probe is lifted off the sheet: there is no reading on the voltmeter. Tap a grid point to move it there, and tap its handle to press its tip onto the sheet.");
+  };
   const paintMap=()=>{
     const m=q("#eqMap");if(!m)return;
     m.innerHTML=eqMapSVG(session);
-    m.querySelectorAll(".eqp-hit").forEach(c=>{c.onclick=()=>{b.sel={x:+c.dataset.x,y:+c.dataset.y};paintMap();paintVm();};});
+    m.querySelectorAll(".eqp-hit").forEach(c=>{c.onclick=()=>{
+      const gx=+c.dataset.x,gy=+c.dataset.y;
+      if(b.contact){
+        if(gx===b.sel.x&&gy===b.sel.y){b.contact=false;paintMap();paintVm();hint.textContent=T("ارتفع المجس عن الورقة وانقطعت القراءة: اضغط أي نقطة شبكة لتحريكه إليها، ثم اضغط مقبضه لينزل عليها.","The probe is lifted off the sheet and the reading is gone: tap any grid point to move it there, then tap its handle to press it down.");return;}
+        hint.textContent=T("المجس ملامس للورقة فلا يتحرك وهو مضغوط: اضغط مقبضه أو نقطته الحالية ليرتفع عن الورقة أولًا.","The probe is in contact with the sheet, so it cannot move while pressed: tap its handle or its current point to lift it off the sheet first.");return;
+      }
+      b.sel={x:gx,y:gy};paintMap();paintVm();
+    };});
+    m.querySelectorAll(".eqp-probe").forEach(c=>{c.onclick=()=>{
+      b.contact=!b.contact;paintMap();paintVm();
+      hint.textContent=b.contact
+        ?T("نزل طرف المجس على الورقة عند النقطة (","The probe tip is pressed onto the sheet at point (")+b.sel.x+", "+b.sel.y+")"+T(": اقرأ الفولتميتر لأقرب 0.1 فولت ثم سجّل النقطة.",": read the voltmeter to the nearest 0.1 V, then record the point.")
+        :T("ارتفع المجس عن الورقة وانقطعت القراءة: اضغط نقطة شبكة لتحريكه إليها.","The probe is lifted off the sheet and the reading is gone: tap a grid point to move it there.");
+    };});
+    paintState();
   };
   const paintVm=()=>{
     const vm=q("#eqVm");if(!vm)return;
-    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(elecRoundV(eqPotential(b,b.sel.x,b.sel.y)));
+    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(b.contact?elecRoundV(eqPotential(b,b.sel.x,b.sel.y)):0)
+      +`<p class="small lab-hint" style="text-align:center;margin:2px 0 0">${b.contact
+        ?T("المجس ملامس للورقة: الإبرة تعرض جهد النقطة المختارة.","The probe is in contact: the needle shows the potential of the selected point.")
+        :T("المجس مرفوع عن الورقة: الإبرة عند الصفر ولا توجد قراءة حتى ينزل طرف المجس على الورقة.","The probe is lifted off the sheet: the needle rests at zero and there is no reading until the probe tip is pressed onto the sheet.")}</p>`;
   };
   const paintTargets=()=>{
     const w=q("#eqTargets");if(!w)return;
@@ -27244,6 +27404,7 @@ function buildEqBench(session){
   const paintAll=()=>{paintGeoms();paintMap();paintVm();paintTargets();paintEqData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#eqRecord").onclick=()=>{
+    if(!b.contact){hint.textContent=T("لا توجد قراءة والمجس مرفوع عن الورقة: اضغط مقبض المجس في المشهد لينزل طرفه على الورقة عند النقطة المختارة أولًا، ثم اقرأ الفولتميتر وسجّل النقطة.","There is no reading while the probe is lifted off the sheet: tap the probe handle in the scene to press its tip onto the sheet at the selected point first, then read the voltmeter and record the point.");return;}
     const v=parseReading(q("#eqInV").value);
     if(isNaN(v)){hint.textContent=T("اقرأ الفولتميتر عند موضع المجس واكتب قراءتك بالفولت أولًا.","Read the voltmeter at the probe position and type your reading in volts first.");return;}
     const actual=eqRound1(eqPotential(b,b.sel.x,b.sel.y));
