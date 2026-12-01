@@ -31314,47 +31314,119 @@ function digGate(name,a,b){
   return a^b;
 }
 function digOut(b){return digGate(b.gate,b.A,b.B);}
+/* PERFECTION PASS Exp 30 re-audit (2026-12-01): every comparison on
+   this bench is discrete and exact. The generatable space is the
+   hidden gate (5) x the stage 2 gate (3) x the stated pair (4) =
+   60 sessions; the voltmeter shows exactly 0.0 V or exactly the
+   stated 5 V supply and the lamp agrees, and rows are classified
+   at the stated half supply threshold, so a perfect learner's
+   truth table, identification and stage 2 prediction are exact:
+   worst error 0.00 percent on every visible comparison, from any
+   recordable subset (the full four rows are required before any
+   extraction opens). Instrument span: the only generatable
+   readings are 0 V and 5 V, both inside the kit voltmeter's
+   0 to 15 V scale, and 15 V is the finest kit range that holds
+   5 V (the ranged voltmeter's 3 V range would pin and overload),
+   so the range is suited to the quantity. No fit is shipped.
+   Displayed versus used: typed voltmeter readings are rounded
+   at record time to the nearest 0.1 V, the precision the bench
+   states and displays (toFixed(1) in the table), and the
+   classification is computed from that same rounded value, so
+   the stored, displayed and used numbers are one number.
+   The bench power breaker (b.power, starts open) gates the
+   live output: digLive is what the lamp and the voltmeter
+   actually show, and recording and stage 2 verification are
+   refused while the breaker is open. */
+function digLive(b){return b.power?digOut(b):0;}
+function digLive2(b){return b.power?(1-digGate(b.s2.gate,b.s2.A,b.s2.B)):0;}
 function digSceneSVG(b){
-  const out=digOut(b);
-  return `<svg viewBox="0 0 360 190" role="img" aria-label="${T("دائرة رقمية: مدخلان A وB وبوابة مخفية ومصباح بيان على الخرج","A digital circuit: two inputs A and B, a hidden gate and an indicator lamp on the output")}">
-   <text class="ins-num" x="44" y="42" text-anchor="middle">A</text>
-   <circle cx="44" cy="62" r="5" class="ins-hub"/>
-   <text class="ins-num-sm" x="44" y="86" text-anchor="middle">A = ${b.A}</text>
-   <line x1="49" y1="62" x2="140" y2="80" stroke="var(--ink)" stroke-width="2"/>
-   <text class="ins-num" x="44" y="108" text-anchor="middle">B</text>
-   <circle cx="44" cy="128" r="5" class="ins-hub"/>
-   <text class="ins-num-sm" x="44" y="152" text-anchor="middle">B = ${b.B}</text>
-   <line x1="49" y1="128" x2="140" y2="110" stroke="var(--ink)" stroke-width="2"/>
-   <rect class="ins-face" x="140" y="52" width="88" height="86" rx="10"/>
-   <text class="ins-num" x="184" y="106" text-anchor="middle" style="font-size:32px">?</text>
-   <text class="ins-num-sm" x="184" y="128" text-anchor="middle">${T("بوابة مخفية","hidden gate")}</text>
-   <line x1="228" y1="95" x2="297" y2="95" stroke="var(--ink)" stroke-width="2"/>
-   <text class="ins-num" x="314" y="66" text-anchor="middle">Y</text>
-   <circle cx="314" cy="95" r="15" class="${out?"lamp-on":"lamp-off"}"/>
-   <text class="ins-num-sm" x="314" y="128" text-anchor="middle">Y = ${out}</text>
-   <text class="ins-num-sm" x="180" y="176" text-anchor="middle">${T("المصباح يضيء عند المنطق 1 وينطفئ عند المنطق 0","The lamp is lit at logic 1 and dark at logic 0")}</text>
+  const out=digLive(b),pw=b.power?1:0;
+  let holes="";
+  for(let r=0;r<5;r++)for(let c=0;c<9;c++)holes+=`<circle cx="${120+c*16}" cy="${92+r*16}" r="1.6" class="dg-hole"/>`;
+  let pins="";
+  for(let k=0;k<4;k++){pins+=`<rect class="dg-pin" x="${142+k*17}" y="99" width="7" height="9" rx="1"/><rect class="dg-pin" x="${142+k*17}" y="148" width="7" height="9" rx="1"/>`;}
+  const lever=(v,cy)=>v?`<line x1="51" y1="${cy}" x2="51" y2="${cy-13}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="51" cy="${cy-15}" r="4" fill="var(--ink)"/>`:`<line x1="51" y1="${cy}" x2="51" y2="${cy+13}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="51" cy="${cy+15}" r="4" fill="var(--ink)"/>`;
+  return `<svg viewBox="0 0 360 224" role="img" aria-label="${T("منصة تدريب رقمية: مصدر تيار مستمر وقاطع طاقة رئيسي ومفتاحا تبديل للمدخلين وشريحة بوابة مخفية على لوحة تجارب ومصباح بيان في حامل","A digital trainer bench: a DC supply, a main power breaker, two toggle switches for the inputs, a hidden gate chip on a breadboard and an indicator lamp in a holder")}">
+   <rect class="dg-panel" x="10" y="8" width="340" height="192" rx="12"/>
+   <rect class="dg-bench" x="0" y="200" width="360" height="8"/>
+   <rect class="dg-benchfront" x="0" y="208" width="360" height="16"/>
+   <rect class="dg-supply" x="20" y="18" width="84" height="38" rx="6"/>
+   <text class="dg-supplytxt" x="62" y="34" text-anchor="middle">DC SUPPLY</text>
+   <text class="dg-supplytxt" x="62" y="50" text-anchor="middle" dir="ltr">5 V</text>
+   <line x1="104" y1="37" x2="116" y2="37" stroke="#d3382c" stroke-width="2.4"/>
+   <g id="digBreakerSvg" class="dg-brk" role="button" aria-label="${T("قاطع الطاقة الرئيسي: المسه للتبديل","Main power breaker: tap to toggle")}">
+     <rect class="dg-brkbase" x="116" y="18" width="54" height="38" rx="6"/>
+     ${pw?`<line x1="138" y1="46" x2="138" y2="27" stroke="var(--good)" stroke-width="5" stroke-linecap="round"/><circle cx="138" cy="25" r="4.4" fill="var(--good)" stroke="var(--ink)" stroke-width="1"/>`:`<line x1="138" y1="46" x2="123" y2="32" stroke="var(--red)" stroke-width="5" stroke-linecap="round"/><circle cx="121" cy="30" r="4.4" fill="var(--red)" stroke="var(--ink)" stroke-width="1"/>`}
+     <circle cx="160" cy="27" r="4" class="${pw?"dg-led-on":"dg-led-off"}"/>
+     <circle cx="126" cy="48" r="2.6" class="dg-screw"/><circle cx="160" cy="48" r="2.6" class="dg-screw"/>
+   </g>
+   <text class="ins-num-sm" x="143" y="70" text-anchor="middle">${T("قاطع الطاقة","POWER")}: ${pw?T("مشغّل","ON"):T("مفتوح","OFF")}</text>
+   <rect class="dg-board" x="108" y="80" width="148" height="98" rx="6"/>
+   ${holes}
+   ${pins}
+   <rect class="dg-ic" x="134" y="108" width="84" height="40" rx="5"/>
+   <path d="M 168 108 a 8 5 0 0 0 16 0" class="dg-notch"/>
+   <text class="dg-ictxt" x="176" y="128" text-anchor="middle" style="font-size:19px;font-weight:700">?</text>
+   <text class="dg-ictxt" x="176" y="142" text-anchor="middle" style="font-size:8.5px">${T("بوابة مخفية","HIDDEN GATE")}</text>
+   <text class="ins-num-sm" x="182" y="192" text-anchor="middle">${T("لوحة تجارب","breadboard")}</text>
+   <rect class="dg-plate" x="24" y="84" width="54" height="44" rx="6"/>
+   <circle cx="51" cy="100" r="9" class="dg-nut"/>${lever(b.A,100)}<circle cx="51" cy="100" r="3.2" class="ins-hub"/>
+   <text class="ins-num" x="51" y="122" text-anchor="middle" style="font-size:13px">A</text>
+   <path d="M 78 96 L 98 96 L 98 114 L 134 114" fill="none" stroke="#1d6fd1" stroke-width="2.4"/>
+   <rect class="dg-plate" x="24" y="140" width="54" height="44" rx="6"/>
+   <circle cx="51" cy="156" r="9" class="dg-nut"/>${lever(b.B,156)}<circle cx="51" cy="156" r="3.2" class="ins-hub"/>
+   <text class="ins-num" x="51" y="178" text-anchor="middle" style="font-size:13px">B</text>
+   <path d="M 78 160 L 98 160 L 98 142 L 134 142" fill="none" stroke="#c0730a" stroke-width="2.4"/>
+   <path d="M 218 122 L 272 122 L 272 122 L 289 122" fill="none" stroke="#d3382c" stroke-width="2.4"/>
+   <rect class="dg-lampbase" x="282" y="150" width="46" height="12" rx="3"/>
+   <rect class="dg-lampneck" x="299" y="138" width="12" height="12"/>
+   <circle cx="305" cy="122" r="16" class="${out?"lamp-on":"lamp-off"}"/>
+   ${out?`<circle cx="299" cy="116" r="5" fill="#fff" opacity="0.55"/>`:""}
+   <text class="ins-num" x="305" y="98" text-anchor="middle">Y</text>
+   <text class="ins-num-sm" x="305" y="178" text-anchor="middle">Y = ${out}</text>
+   <text class="ins-num-sm" x="180" y="218" text-anchor="middle">${pw?T("المصباح يضيء عند المنطق 1 وينطفئ عند المنطق 0","The lamp is lit at logic 1 and dark at logic 0"):T("الطاقة مفتوحة: لا إشارة على المصباح ولا الفولتميتر حتى تشغّل القاطع","Power is off: no signal on the lamp or the voltmeter until you switch the breaker on")}</text>
   </svg>`;
 }
 function digScene2SVG(b){
-  const out=1-digGate(b.s2.gate,b.s2.A,b.s2.B);
-  return `<svg viewBox="0 0 360 190" role="img" aria-label="${T("دائرة المرحلة الثانية: بوابة معلنة يتبعها نفي ومصباح بيان","The stage 2 circuit: a stated gate followed by a NOT and an indicator lamp")}">
-   <text class="ins-num" x="30" y="42" text-anchor="middle">A</text>
-   <circle cx="30" cy="62" r="5" class="ins-hub"/>
-   <text class="ins-num-sm" x="30" y="86" text-anchor="middle">A = ${b.s2.A}</text>
-   <line x1="35" y1="62" x2="112" y2="80" stroke="var(--ink)" stroke-width="2"/>
-   <text class="ins-num" x="30" y="108" text-anchor="middle">B</text>
-   <circle cx="30" cy="128" r="5" class="ins-hub"/>
-   <text class="ins-num-sm" x="30" y="152" text-anchor="middle">B = ${b.s2.B}</text>
-   <line x1="35" y1="128" x2="112" y2="110" stroke="var(--ink)" stroke-width="2"/>
-   <rect class="ins-face" x="112" y="52" width="72" height="86" rx="10"/>
-   <text class="ins-num" x="148" y="102" text-anchor="middle" style="font-size:16px">${b.s2.gate}</text>
-   <line x1="184" y1="95" x2="218" y2="95" stroke="var(--ink)" stroke-width="2"/>
-   <rect class="ins-face" x="218" y="62" width="62" height="66" rx="10"/>
-   <text class="ins-num" x="249" y="102" text-anchor="middle" style="font-size:15px">NOT</text>
-   <line x1="280" y1="95" x2="299" y2="95" stroke="var(--ink)" stroke-width="2"/>
-   <text class="ins-num" x="316" y="66" text-anchor="middle">Y</text>
-   <circle cx="316" cy="95" r="14" class="${out?"lamp-on":"lamp-off"}"/>
-   <text class="ins-num-sm" x="316" y="126" text-anchor="middle">Y = ${out}</text>
+  const out=digLive2(b),pw=b.power?1:0,s2=b.s2;
+  const lever=(v,cy)=>v?`<line x1="45" y1="${cy}" x2="45" y2="${cy-12}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="45" cy="${cy-14}" r="3.8" fill="var(--ink)"/>`:`<line x1="45" y1="${cy}" x2="45" y2="${cy+12}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="45" cy="${cy+14}" r="3.8" fill="var(--ink)"/>`;
+  let pins="";
+  for(let k=0;k<3;k++){pins+=`<rect class="dg-pin" x="${128+k*16}" y="97" width="6" height="8" rx="1"/><rect class="dg-pin" x="${128+k*16}" y="141" width="6" height="8" rx="1"/>`;}
+  return `<svg viewBox="0 0 360 224" role="img" aria-label="${T("دائرة المرحلة الثانية على منصة التدريب: بوابة معلنة على شريحة يتبعها نفي مثلث ومصباح بيان وقاطع الطاقة","The stage 2 circuit on the trainer bench: a stated gate on a chip followed by a triangular NOT, an indicator lamp and the power breaker")}">
+   <rect class="dg-panel" x="10" y="8" width="340" height="192" rx="12"/>
+   <rect class="dg-bench" x="0" y="200" width="360" height="8"/>
+   <rect class="dg-benchfront" x="0" y="208" width="360" height="16"/>
+   <g id="digBreakerSvg2" class="dg-brk" role="button" aria-label="${T("قاطع الطاقة الرئيسي: المسه للتبديل","Main power breaker: tap to toggle")}">
+     <rect class="dg-brkbase" x="20" y="18" width="54" height="38" rx="6"/>
+     ${pw?`<line x1="42" y1="46" x2="42" y2="27" stroke="var(--good)" stroke-width="5" stroke-linecap="round"/><circle cx="42" cy="25" r="4.4" fill="var(--good)" stroke="var(--ink)" stroke-width="1"/>`:`<line x1="42" y1="46" x2="27" y2="32" stroke="var(--red)" stroke-width="5" stroke-linecap="round"/><circle cx="25" cy="30" r="4.4" fill="var(--red)" stroke="var(--ink)" stroke-width="1"/>`}
+     <circle cx="64" cy="27" r="4" class="${pw?"dg-led-on":"dg-led-off"}"/>
+   </g>
+   <text class="ins-num-sm" x="47" y="70" text-anchor="middle">${T("الطاقة","POWER")}: ${pw?T("مشغّلة","ON"):T("مفتوحة","OFF")}</text>
+   <text class="ins-num-sm" x="180" y="40" text-anchor="middle" dir="ltr">${s2.gate} → NOT</text>
+   <text class="ins-num-sm" x="180" y="56" text-anchor="middle">${T("المرحلة الثانية","stage 2")}</text>
+   <rect class="dg-plate" x="20" y="88" width="50" height="42" rx="6"/>
+   <circle cx="45" cy="102" r="8.5" class="dg-nut"/>${lever(s2.A,102)}<circle cx="45" cy="102" r="3" class="ins-hub"/>
+   <text class="ins-num" x="45" y="124" text-anchor="middle" style="font-size:12px">A</text>
+   <rect class="dg-plate" x="20" y="142" width="50" height="42" rx="6"/>
+   <circle cx="45" cy="156" r="8.5" class="dg-nut"/>${lever(s2.B,156)}<circle cx="45" cy="156" r="3" class="ins-hub"/>
+   <text class="ins-num" x="45" y="178" text-anchor="middle" style="font-size:12px">B</text>
+   <path d="M 70 98 L 92 98 L 92 112 L 118 112" fill="none" stroke="#1d6fd1" stroke-width="2.4"/>
+   <path d="M 70 160 L 92 160 L 92 138 L 118 138" fill="none" stroke="#c0730a" stroke-width="2.4"/>
+   ${pins}
+   <rect class="dg-ic" x="118" y="105" width="62" height="36" rx="5"/>
+   <path d="M 142 105 a 7 4 0 0 0 14 0" class="dg-notch"/>
+   <text class="dg-ictxt" x="149" y="128" text-anchor="middle" style="font-size:13px;font-weight:700">${s2.gate}</text>
+   <path d="M 180 123 L 202 123" stroke="var(--ink)" stroke-width="2.4"/>
+   <polygon points="202,106 202,140 232,123" class="dg-not"/>
+   <circle cx="236" cy="123" r="4.5" class="dg-notbub"/>
+   <path d="M 241 123 L 288 123" stroke="#d3382c" stroke-width="2.4"/>
+   <rect class="dg-lampbase" x="282" y="150" width="46" height="12" rx="3"/>
+   <rect class="dg-lampneck" x="299" y="138" width="12" height="12"/>
+   <circle cx="305" cy="122" r="16" class="${out?"lamp-on":"lamp-off"}"/>
+   ${out?`<circle cx="299" cy="116" r="5" fill="#fff" opacity="0.55"/>`:""}
+   <text class="ins-num" x="305" y="98" text-anchor="middle">Y</text>
+   <text class="ins-num-sm" x="305" y="178" text-anchor="middle">Y = ${out}</text>
+   <text class="ins-num-sm" x="180" y="218" text-anchor="middle">${pw?T("خرج البوابة المعلنة بعد النفي يقود المصباح","The stated gate output, after the NOT, drives the lamp"):T("الطاقة مفتوحة: لا إشارة حتى تشغّل القاطع","Power is off: no signal until you switch the breaker on")}</text>
   </svg>`;
 }
 function buildDigBench(session){
@@ -31369,6 +31441,7 @@ function buildDigBench(session){
    <p class="small" style="margin:0 0 8px">${T("جهد المصدر المعلن ","The stated supply is ")}<b dir="ltr">${LAB_DIG.Vs} V</b>${T(": المنطق 1 عند جهد المصدر والمنطق 0 عند الصفر، وعتبة التصنيف المعلنة هي نصف المصدر "," : logic 1 sits at the supply voltage and logic 0 at zero, and the stated classification threshold is half the supply, ")}<b dir="ltr">2.5 V</b>${T(". بوابة واحدة من خمس (AND وOR وNAND وNOR وXOR) مخفية داخل الصندوق، ولا تُعرف إلا بالجسّ.", ". One gate of five (AND, OR, NAND, NOR, XOR) is hidden inside the box, and it can only be known by probing.")}</p>
    <div class="lab-scene" id="digScene" dir="ltr"></div>
    <div class="lab-matrow" style="margin-top:10px">
+     <button type="button" class="lab-chip" id="digPower" style="width:auto"></button>
      <button type="button" class="lab-chip" id="digSwA" style="width:auto"></button>
      <button type="button" class="lab-chip" id="digSwB" style="width:auto"></button>
    </div>
@@ -31384,21 +31457,28 @@ function buildDigBench(session){
   const q=s=>stage.querySelector(s);
   const hint=q("#digHint");
   const paint=()=>{
-    const sc=q("#digScene"),vm=q("#digVm"),sa=q("#digSwA"),sb=q("#digSwB");
-    if(sc)sc.innerHTML=digSceneSVG(b);
-    if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeter(digOut(b)?LAB_DIG.Vs:0);
+    const sc=q("#digScene"),vm=q("#digVm"),sa=q("#digSwA"),sb=q("#digSwB"),pw=q("#digPower");
+    if(sc){sc.innerHTML=digSceneSVG(b);const br=sc.querySelector("#digBreakerSvg");if(br)br.onclick=()=>togglePower();}
+    if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeter(digLive(b)?LAB_DIG.Vs:0);
+    if(pw){pw.textContent=T("قاطع الطاقة: ","Power breaker: ")+(b.power?T("مشغّل","ON"):T("مفتوح","OFF"));pw.classList.toggle("on",!!b.power);}
     if(sa){sa.textContent=T("المفتاح ","Switch ")+"A = "+b.A;sa.classList.toggle("on",b.A===1);}
     if(sb){sb.textContent=T("المفتاح ","Switch ")+"B = "+b.B;sb.classList.toggle("on",b.B===1);}
   };
+  const togglePower=()=>{b.power=!b.power;paint();paintDigData(session);};
+  session._digRepaint=()=>{paint();};
   paint();paintDigData(session);
+  if(!b.power)hint.textContent=T("قاطع الطاقة مفتوح: المس ذراع القاطع في المشهد أو شريحة قاطع الطاقة لتشغيل المنصة قبل أي جسّ أو تسجيل.","The power breaker is open: tap the breaker lever in the scene or the power breaker chip to switch the bench on before any probing or recording.");
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#digPower").onclick=()=>togglePower();
   q("#digSwA").onclick=()=>{b.A=b.A?0:1;paint();};
   q("#digSwB").onclick=()=>{b.B=b.B?0:1;paint();};
   q("#digRecord").onclick=()=>{
+    if(!b.power){hint.textContent=T("الطاقة مفتوحة: شغّل قاطع الطاقة أولًا، فالفولتميتر عند الصفر الآن ولا توجد إشارة خرج تُجسّ أو تُسجّل.","The power is off: switch the power breaker on first, because the voltmeter rests at zero now and there is no output signal to probe or record.");return;}
     const V=parseReading(q("#digInV").value);
     if(isNaN(V)||V<0||V>15){hint.textContent=T("اكتب قراءة الفولتميتر على الخرج أولًا، بالفولت.","Type the voltmeter reading on the output first, in volts.");return;}
-    const out=V>=LAB_DIG.Vs/2?1:0;
-    b.rec[b.A+","+b.B]={V:V,out:out};
+    const Vr=Math.round(V*10)/10;
+    const out=Vr>=LAB_DIG.Vs/2?1:0;
+    b.rec[b.A+","+b.B]={V:Vr,out:out};
     const el=q("#digInV");if(el)el.value="";
     paintDigData(session);
     const n=Object.keys(b.rec).length;
@@ -31475,8 +31555,8 @@ function paintDigData(session){
     wrap.innerHTML=html;
     const sc2=wrap.querySelector("#digScene2"),vm2=wrap.querySelector("#digVm2");
     const paint2=()=>{
-      if(sc2)sc2.innerHTML=digScene2SVG(b);
-      if(vm2)vm2.innerHTML=LAB_INSTRUMENTS.voltmeter((1-digGate(s2.gate,s2.A,s2.B))?LAB_DIG.Vs:0);
+      if(sc2){sc2.innerHTML=digScene2SVG(b);const br2=sc2.querySelector("#digBreakerSvg2");if(br2)br2.onclick=()=>{b.power=!b.power;if(session._digRepaint)session._digRepaint();paintDigData(session);};}
+      if(vm2)vm2.innerHTML=LAB_INSTRUMENTS.voltmeter(digLive2(b)?LAB_DIG.Vs:0);
       const sa=wrap.querySelector("#digSwA2"),sb=wrap.querySelector("#digSwB2");
       if(sa){sa.textContent=T("المفتاح ","Switch ")+"A = "+s2.A;sa.classList.toggle("on",s2.A===1);}
       if(sb){sb.textContent=T("المفتاح ","Switch ")+"B = "+s2.B;sb.classList.toggle("on",s2.B===1);}
@@ -31489,6 +31569,7 @@ function paintDigData(session){
     const vf=wrap.querySelector("#digVerify");
     if(vf)vf.onclick=()=>{
       const h=wrap.querySelector("#digHint2");
+      if(!b.power){if(h)h.textContent=T("الطاقة مفتوحة: شغّل قاطع الطاقة أولًا، فلا إشارة على مصباح الدائرة الثانية ولا فولتميترها تُجسّ بها.","The power is off: switch the power breaker on first, because there is no signal on the second circuit lamp or voltmeter to probe with.");return;}
       if(s2.pred==null){if(h)h.textContent=T("سجّل توقعك أولًا قبل التحقق.","Record your prediction first, before verifying.");return;}
       if(s2.A!==s2.pairA||s2.B!==s2.pairB){if(h)h.textContent=T("المفتاحان ليسا على الزوج المعلن بعد: اضبطهما على ","The switches are not on the stated pair yet: set them to ")+("A = "+s2.pairA+", B = "+s2.pairB)+".";return;}
       s2.verified=true;paintDigData(session);
@@ -31879,35 +31960,37 @@ Object.assign(LAB_DEFS,{
     n:30,kind:"bench",
     formula:"Y = f(A,\\,B)",
     init(session){
-      session.bench={gate:LAB_DIG.gates[ri(0,LAB_DIG.gates.length-1)],A:0,B:0,rec:{},identSel:null,ident:null,identDone:false,
+      session.bench={gate:LAB_DIG.gates[ri(0,LAB_DIG.gates.length-1)],power:false,A:0,B:0,rec:{},identSel:null,ident:null,identDone:false,
         s2:{gate:LAB_DIG.combos[ri(0,LAB_DIG.combos.length-1)],pairA:ri(0,1),pairB:ri(0,1),pred:null,A:0,B:0,verified:false}};
     },
     instructions:{
       ar:{
         works:"كل دائرة رقمية تتكلم بمستويين فقط: سلك يحمل مستوى عاليًا قريبًا من جهد المصدر فنقرؤه منطق 1، أو مستوى منخفضًا قريبًا من الصفر فنقرؤه منطق 0. والبوابة المنطقية دائرة صغيرة تراقب مداخلها وتقرر خرجها بقاعدة واحدة ثابتة: AND لا تعطي 1 إلا إذا كان المدخلان 1 معًا، وOR تعطي 1 إذا كان أحد المدخلين على الأقل 1، وNAND وNOR هما النقيض التام لـ AND وOR، وXOR تعطي 1 فقط إذا اختلف المدخلان. وسلوك أي بوابة كاملًا يتسع له جدول حقيقتها: صف لكل تركيبة مداخل، أربعة صفوف لمدخلين اثنين. على هذه المنصة تختبئ بوابة واحدة من هذه الخمس داخل الصندوق، والطريقة الصادقة الوحيدة لمعرفة قاعدتها هي جسّها بنفسك: اضبط المداخل، واقرأ الخرج، ودع الصفوف الأربعة المجسوسة تسمّي البوابة لك، فصف واحد يناسب بوابات عدة ولا يفرّق بينها إلا الجدول الكامل.",
-        moves:"مفتاحان يضبطان المدخلين A وB: اضغط شريحة المفتاح لقلبه بين 0 و1. وخرج البوابة المخفية يقود مصباح بيان في المشهد وسلكًا يمكنك قياسه: الفولتميتر أسفل المشهد موصول بالخرج، فالمنطق 1 يظهر المصباح مضيئًا والإبرة عند جهد المصدر المعلن 5 فولت، والمنطق 0 يظهر المصباح مطفأً والإبرة عند الصفر. اكتب قراءة الفولتميتر التي تراها بالفولت واضغط تسجيل هذه التركيبة: تحفظ المنصة الصف تحت إعداد المفتاحين الحالي وتصنّف قراءتك عند العتبة المعلنة، نصف جهد المصدر (2.5 فولت): عندها أو فوقها يعدّ الصف منطق 1، ودونها يعدّ منطق 0. سجّل التركيبات الأربع كلها قبل أن تسمح لك المنصة بتسمية البوابة. وفي المرحلة الثانية تعلن المنصة تركيبة من بوابتين (بوابة تغذّي بوابة NOT) وزوج مداخل واحدًا: توقّع خرجها النهائي أولًا وسجّل توقعك، ثم اضبط مفتاحي الدائرة الثانية على الزوج المعلن واجسّ خرجها بمصباحها وفولتميترها للتحقق من توقعك.",
+        moves:"مفتاحان يضبطان المدخلين A وB: اضغط شريحة المفتاح لقلبه بين 0 و1. وخرج البوابة المخفية يقود مصباح بيان في المشهد وسلكًا يمكنك قياسه: الفولتميتر أسفل المشهد موصول بالخرج، فالمنطق 1 يظهر المصباح مضيئًا والإبرة عند جهد المصدر المعلن 5 فولت، والمنطق 0 يظهر المصباح مطفأً والإبرة عند الصفر. اكتب قراءة الفولتميتر التي تراها بالفولت واضغط تسجيل هذه التركيبة: تحفظ المنصة الصف تحت إعداد المفتاحين الحالي وتصنّف قراءتك عند العتبة المعلنة، نصف جهد المصدر (2.5 فولت): عندها أو فوقها يعدّ الصف منطق 1، ودونها يعدّ منطق 0. سجّل التركيبات الأربع كلها قبل أن تسمح لك المنصة بتسمية البوابة. وفي المرحلة الثانية تعلن المنصة تركيبة من بوابتين (بوابة تغذّي بوابة NOT) وزوج مداخل واحدًا: توقّع خرجها النهائي أولًا وسجّل توقعك، ثم اضبط مفتاحي الدائرة الثانية على الزوج المعلن واجسّ خرجها بمصباحها وفولتميترها للتحقق من توقعك. وفي مدخل المنصة قاطع طاقة رئيسي يبدأ مفتوحًا: المس ذراع القاطع المرسومة في المشهد أو شريحة قاطع الطاقة أسفل المشهد لتشغيل المنصة، فما دام القاطع مفتوحًا يبقى مصباحا الدائرتين مطفأين وإبرتا فولتميتريهما عند الصفر مهما بدّلت المفاتيح، ولا تقبل المنصة تسجيل أي تركيبة ولا تحقق المرحلة الثانية، وفتحه في أي وقت يبقي صفوفك وتحديدك وتوقعك كما هي.",
         steps:[
           "لاحظ جهد المصدر المعلن 5 فولت والعتبة المعلنة 2.5 فولت أعلى المنصة: القراءات عند العتبة أو فوقها تعدّ منطق 1 ودونها منطق 0.",
+          "شغّل قاطع الطاقة الرئيسي: المس ذراع القاطع في المشهد أو شريحة قاطع الطاقة أسفل المشهد حتى يظهر مشغّلًا وتضيء لمبته الخضراء، فبدون طاقة لا إشارة على المصباح ولا على الفولتميتر ولا يقبل أي تسجيل.",
           "اضبط المفتاح A والمفتاح B على التركيبة الأولى (0 و0) بشرائح المفاتيح.",
           "انظر إلى مصباح البيان واقرأ جهد الخرج على الفولتميتر لأقرب 0.1 فولت.",
           "اكتب قراءة الفولتميتر في خانتها واضغط تسجيل هذه التركيبة: ينضم الصف إلى جدول حقيقتك بخرجه المصنّف من قراءتك.",
           "كرر الجسّ والتسجيل للتركيبات الثلاث الباقية (0 و1، و1 و0، و1 و1) حتى تكتمل الصفوف الأربعة.",
           "اختر البوابة التي يطابق جدولها القياسي صفوفك الأربعة من قائمة الاختيار وأكّد التحديد: تعرض المنصة جدول الحقيقة القياسي للبوابة الحقيقية بجانب خرجك المسجّل وتعلّم أي صف يختلف.",
           "المرحلة الثانية: اقرأ تركيبة البوابتين المعلنة وزوج المداخل المعلن، وسجّل توقعك للخرج النهائي (0 أو 1) قبل أي جسّ.",
-          "اضبط مفتاحي الدائرة الثانية على الزوج المعلن، واقرأ مصباحها وفولتميترها، واضغط تحقق بالجسّ: تقارن المنصة الخرج الحقيقي بتوقعك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+          "اضبط مفتاحي الدائرة الثانية على الزوج المعلن وتأكد أن قاطع الطاقة ما زال مشغّلًا، واقرأ مصباحها وفولتميترها، واضغط تحقق بالجسّ: تقارن المنصة الخرج الحقيقي بتوقعك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"Every digital circuit speaks in two levels only. A wire either carries a high level, near the supply voltage, which we read as logic 1, or a low level, near zero volts, which we read as logic 0. A logic gate is a small circuit that watches its inputs and decides its output by one fixed rule: AND gives 1 only when both inputs are 1, OR gives 1 when at least one input is 1, NAND and NOR are the exact opposites of AND and OR, and XOR gives 1 only when the two inputs differ. The complete behaviour of any gate fits in its truth table: one row for every input combination, four rows for two inputs. On this bench one gate of these five is hidden inside the box, and the only honest way to learn its rule is to probe it yourself: set the inputs, read the output, and let the four probed rows name the gate for you, because a single row fits several gates and only the full table separates them.",
-        moves:"Two switches set the inputs A and B: tap a switch chip to flip it between 0 and 1. The output of the hidden gate drives an indicator lamp in the scene and a wire you can measure: the voltmeter under the scene is connected to the output, so a logic 1 shows the lamp lit and the needle at the stated supply of 5 V, while a logic 0 shows the lamp dark and the needle at zero. Type the voltmeter reading you see, in volts, and press Record this combination: the bench files the row under the current switch settings and classifies your reading at the stated threshold, half the supply (2.5 V): at or above it the row counts as logic 1, and below it as logic 0. Record all four combinations before the bench lets you name the gate. In the second stage the bench states a two gate combination (a gate feeding a NOT gate) and one input pair: predict its final output first and record your prediction, then set the switches of the second circuit to the stated pair and probe its output on its lamp and voltmeter to check your prediction.",
+        moves:"Two switches set the inputs A and B: tap a switch chip to flip it between 0 and 1. The output of the hidden gate drives an indicator lamp in the scene and a wire you can measure: the voltmeter under the scene is connected to the output, so a logic 1 shows the lamp lit and the needle at the stated supply of 5 V, while a logic 0 shows the lamp dark and the needle at zero. Type the voltmeter reading you see, in volts, and press Record this combination: the bench files the row under the current switch settings and classifies your reading at the stated threshold, half the supply (2.5 V): at or above it the row counts as logic 1, and below it as logic 0. Record all four combinations before the bench lets you name the gate. In the second stage the bench states a two gate combination (a gate feeding a NOT gate) and one input pair: predict its final output first and record your prediction, then set the switches of the second circuit to the stated pair and probe its output on its lamp and voltmeter to check your prediction. At the input of the bench there is a main power breaker that starts open: tap the breaker lever drawn in the scene or the power breaker chip below the scene to switch the bench on, because while the breaker is open the lamps of both circuits stay dark and both voltmeter needles rest at zero whatever you do with the switches, and the bench accepts no recorded combination and no stage 2 verification, and opening it at any time keeps your rows, identification and prediction exactly as they are.",
         steps:[
           "Note the stated supply of 5 V and the stated threshold of 2.5 V above the bench: readings at or above the threshold count as logic 1 and readings below it as logic 0.",
+          "Switch the main power breaker on: tap the breaker lever in the scene or the power breaker chip below the scene until it shows ON and its green lamp lights, because without power there is no signal on the lamp or the voltmeter and no recording is accepted.",
           "Set switch A and switch B to the first combination (0 and 0) with the switch chips.",
           "Look at the indicator lamp and read the output voltage on the voltmeter to the nearest 0.1 V.",
           "Type your voltmeter reading in its box and press Record this combination: the row joins your truth table with its output classified from your reading.",
           "Repeat the probing and recording for the other three combinations (0 and 1, 1 and 0, 1 and 1) until all four rows are complete.",
           "Choose the gate whose standard table matches your four rows from the choice list and confirm the identification: the bench shows the standard truth table of the true gate beside your recorded outputs and marks any row that differs.",
           "Stage 2: read the stated two gate combination and the stated input pair, and record your prediction of the final output (0 or 1) before any probing.",
-          "Set the switches of the second circuit to the stated pair, read its lamp and voltmeter, and press Verify by probing: the bench compares the true output with your prediction, then press the finish button to save your result."
+          "Set the switches of the second circuit to the stated pair and make sure the power breaker is still on, read its lamp and voltmeter, and press Verify by probing: the bench compares the true output with your prediction, then press the finish button to save your result."
         ]}
     }
   },
@@ -32026,6 +32109,30 @@ LAB_BENCH_BUILDERS[39]=buildLdrBench;
 .lamp-on{fill:var(--amber);stroke:var(--ink);stroke-width:1.5}
 .lamp-off{fill:var(--surface);stroke:var(--muted);stroke-width:1.5}
 .dig-diff td{background:color-mix(in srgb,var(--red) 16%,transparent)}
+/* Exp 30 trainer scene objects (perfection pass): panel, supply,
+   breaker, breadboard, IC, toggle plates and lamp holder. */
+.dg-panel{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.dg-bench{fill:var(--muted);opacity:.55}
+.dg-benchfront{fill:var(--surface2);stroke:var(--line)}
+.dg-supply{fill:var(--surface2);stroke:var(--muted);stroke-width:1.4}
+.dg-supplytxt{fill:var(--ink);font-size:10.5px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.dg-brk{cursor:pointer}
+.dg-brkbase{fill:var(--surface2);stroke:var(--ink);stroke-width:1.4}
+.dg-screw{fill:var(--muted)}
+.dg-led-on{fill:#2fbf71;stroke:var(--ink);stroke-width:1}
+.dg-led-off{fill:var(--surface);stroke:var(--muted);stroke-width:1.2}
+.dg-board{fill:var(--surface2);stroke:var(--muted);stroke-width:1.2}
+.dg-hole{fill:var(--muted);opacity:.5}
+.dg-pin{fill:#b9c2c9;stroke:#6b7880;stroke-width:.6}
+.dg-ic{fill:#232a30;stroke:#0b0e11;stroke-width:1.4}
+.dg-notch{fill:var(--surface2);stroke:#0b0e11;stroke-width:1}
+.dg-ictxt{fill:#e8edf0;font-family:ui-monospace,Menlo,Consolas,monospace}
+.dg-plate{fill:var(--surface2);stroke:var(--muted);stroke-width:1.2}
+.dg-nut{fill:var(--surface);stroke:var(--muted);stroke-width:1.4}
+.dg-lampbase{fill:#3a3f45;stroke:var(--ink);stroke-width:1}
+.dg-lampneck{fill:#6b7280;stroke:var(--ink);stroke-width:1}
+.dg-not{fill:var(--surface2);stroke:var(--ink);stroke-width:1.6}
+.dg-notbub{fill:var(--surface2);stroke:var(--ink);stroke-width:1.6}
 </style>
 
 <script>
