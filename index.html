@@ -43034,17 +43034,22 @@ LAB_BENCH_BUILDERS[57]=buildStmBench;
    Exp 58: session radii 350, 400, 450 and 500 nm (the
    diffraction spacing is twice the radius, a close packed
    monolayer), bath temperatures 50, 55 and 60 degrees with
-   the stated water viscosities 0.55, 0.50 and 0.47 mPa s.
-   Stage 1 spot positions are read on the screen ruler at
-   0.5 cm granularity: over every session radius and every
-   rounding combination of the two spots, the worst
-   diffraction spacing error is 0.58 percent. Stage 2 step
-   squared displacements equal 4 D t for the learner's own
-   stopwatch time (the declared model), positions are read
-   with the crosshair at 0.1 micrometre granularity: over
-   every session combination and 20,000 random walks per
-   combination with stopwatch times jittered by up to
-   0.4 s, the worst fitted radius error is 2.54 percent.
+   the stated water viscosities 0.55, 0.50 and 0.47 mPa s
+   (the learner may also set the bath to any of the three
+   temperatures before stepping; every readout follows the
+   one bench temperature). Stage 1 spot positions are read
+   on the screen ruler at 0.5 cm granularity: over every
+   session radius with each spot read to its nearest mark,
+   the worst diffraction spacing error is 0.25 percent.
+   Stage 2 step squared displacements equal 4 D t for the
+   learner's own stopwatch time rounded once at settle to
+   the watch's 0.1 s display (the declared model), positions
+   are read with the crosshair at 0.1 micrometre
+   granularity: over every session combination and 240,000
+   random walks with stopwatch times jittered by up to
+   0.4 s, the worst fitted radius error is 2.84 percent and
+   the worst two-ruler consistency difference is 2.92
+   percent.
    Exp 59: accelerating voltages 100 to 300 V in 5 V steps
    read on the ranged voltmeter at its least count (0.5 V
    on the 150 range, 10 V on the 300 range, the finest
@@ -43107,41 +43112,74 @@ function npScene1SVG(b){
     if(v%10===0)ruler+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="300" text-anchor="middle">${v}</text>`;
   }
   const scrX=300;
+  let mono="";
+  for(let rI=0;rI<4;rI++)for(let cI=0;cI<5;cI++){
+    mono+=`<circle cx="${(148.2+cI*3.0+(rI%2)*1.5).toFixed(1)}" cy="${(84+rI*3.6).toFixed(1)}" r="1.4" fill="#f59e0b" stroke="#b45309" stroke-width="0.4" opacity="${b.power?0.95:0.6}"/>`;
+  }
   const spots=b.power?`
+   <circle cx="${cxS}" cy="222" r="17" fill="url(#npSpotGlow)"/>
+   <circle cx="${(cxS-xCm*pxCm).toFixed(1)}" cy="222" r="14" fill="url(#npSpotGlow)"/>
+   <circle cx="${(cxS+xCm*pxCm).toFixed(1)}" cy="222" r="14" fill="url(#npSpotGlow)"/>
    <circle cx="${cxS}" cy="222" r="6" fill="${col}" opacity="0.95"/>
    <circle cx="${(cxS-xCm*pxCm).toFixed(1)}" cy="222" r="5" fill="${col}" opacity="0.9"/>
-   <circle cx="${(cxS+xCm*pxCm).toFixed(1)}" cy="222" r="5" fill="${col}" opacity="0.9"/>`:"";
+   <circle cx="${(cxS+xCm*pxCm).toFixed(1)}" cy="222" r="5" fill="${col}" opacity="0.9"/>
+   <text x="${(cxS-xCm*pxCm).toFixed(1)}" y="203" text-anchor="middle" style="fill:#9fd8bb;font-size:9px;font-weight:700">−1</text>
+   <text x="${cxS}" y="203" text-anchor="middle" style="fill:#9fd8bb;font-size:9px;font-weight:700">0</text>
+   <text x="${(cxS+xCm*pxCm).toFixed(1)}" y="203" text-anchor="middle" style="fill:#9fd8bb;font-size:9px;font-weight:700">+1</text>`:"";
   const mx=cxS+b.marker*pxCm;
   return `<svg viewBox="0 0 360 320" role="img" aria-label="${T("سكة بصرية: ليزر أخضر وعينة جسيمات نانوية وشاشة على بعد نصف متر، وأسفلها منظر الشاشة الأمامي ببقعتي الحيود من الرتبة الأولى على جانبي البقعة المركزية ومسطرة سنتيمترية وعلامة قياس متحركة","An optical rail: a green laser, a nanoparticle sample and a screen half a metre away, and below it the front view of the screen with the two first order diffraction spots beside the central spot, a centimetre ruler and a movable measuring marker")}">
+   <defs>
+     <radialGradient id="npSpotGlow"><stop offset="0%" stop-color="#4ade80" stop-opacity="0.5"/><stop offset="100%" stop-color="#4ade80" stop-opacity="0"/></radialGradient>
+     <linearGradient id="npScreenGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#14333f"/><stop offset="55%" stop-color="#0b1a21"/><stop offset="100%" stop-color="#071218"/></linearGradient>
+   </defs>
    <rect class="b13-bench" x="0" y="158" width="360" height="8"/>
+   <ellipse cx="42" cy="156" rx="30" ry="3" fill="#000" opacity="0.22"/>
+   <ellipse cx="154" cy="156" rx="18" ry="2.6" fill="#000" opacity="0.22"/>
+   <ellipse cx="306" cy="156" rx="20" ry="2.6" fill="#000" opacity="0.22"/>
    <text class="ins-num-sm" x="16" y="34">${T("السكة البصرية، منظر جانبي (المسافة إلى الشاشة 0.50 m)","Optical rail, side view (screen distance 0.50 m)")}</text>
    <g transform="translate(42 94)">
-     <rect class="b13-body" x="-18" y="-16" width="36" height="34" rx="6"/>
-     <rect class="b13-shade" x="-18" y="-16" width="36" height="10" rx="6"/>
-     ${filmScrew(-11,-8)}${filmScrew(11,-8)}
-     <rect class="ins-metal" x="-4" y="18" width="8" height="12"/>
-     <circle cx="18" cy="0" r="3.5" fill="${col}" stroke="var(--ink)" stroke-width="1" opacity="${b.power?1:0.25}"/>
+     <rect class="b13-body" x="-19" y="-17" width="38" height="36" rx="6"/>
+     <rect class="b13-shade" x="-19" y="-17" width="38" height="10" rx="6"/>
+     <line x1="-13" y1="2" x2="-13" y2="12" stroke="var(--muted)" stroke-width="1.4"/>
+     <line x1="-8" y1="2" x2="-8" y2="12" stroke="var(--muted)" stroke-width="1.4"/>
+     <line x1="-3" y1="2" x2="-3" y2="12" stroke="var(--muted)" stroke-width="1.4"/>
+     ${filmScrew(-13,-11)}${filmScrew(13,-11)}
+     <circle cx="8" cy="-11" r="2.4" fill="${b.power?"#4ade80":"#475569"}" stroke="var(--ink)" stroke-width="0.7"/>
+     <rect class="ins-metal" x="-4" y="19" width="8" height="11"/>
+     <rect class="ins-metal" x="17" y="-4" width="5" height="8" rx="1.5"/>
+     <circle cx="19.5" cy="0" r="3.2" fill="${col}" stroke="var(--ink)" stroke-width="1" opacity="${b.power?1:0.25}"/>
    </g>
    <text class="ins-num-sm" x="42" y="68" text-anchor="middle">${T("ليزر 532 nm","laser 532 nm")}</text>
    <line x1="64" y1="94" x2="150" y2="94" stroke="${col}" stroke-width="2.4" opacity="${b.power?0.9:0.12}"/>
-   <rect class="ins-metal" x="150" y="66" width="8" height="56"/>
-   <circle cx="154" cy="94" r="5" fill="#fbbf24" opacity="${b.power?0.85:0.3}"/>
+   <rect class="ins-metal" x="151" y="118" width="6" height="6"/>
+   <rect class="ins-metal" x="147" y="104" width="14" height="14" rx="2"/>
+   <rect x="144" y="60" width="20" height="46" rx="2" fill="rgba(186,230,253,0.13)" stroke="var(--muted)" stroke-width="1"/>
+   ${mono}
+   <line x1="144" y1="60" x2="164" y2="60" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="144" y1="106" x2="164" y2="106" stroke="var(--ink)" stroke-width="2.4"/>
    <text class="ins-num-sm" x="154" y="56" text-anchor="middle">${T("عينة الجسيمات","nanoparticle sample")}</text>
    <line x1="158" y1="94" x2="${scrX}" y2="64" stroke="${col}" stroke-width="1.3" opacity="${b.power?0.32:0.06}"/>
    <line x1="158" y1="94" x2="${scrX}" y2="94" stroke="${col}" stroke-width="1.3" opacity="${b.power?0.45:0.06}"/>
    <line x1="158" y1="94" x2="${scrX}" y2="124" stroke="${col}" stroke-width="1.3" opacity="${b.power?0.32:0.06}"/>
+   <rect class="b13-body" x="${scrX+9}" y="50" width="5" height="88" rx="2"/>
    <rect class="ins-face" x="${scrX}" y="54" width="9" height="80"/>
    <text class="ins-num-sm" x="${scrX+5}" y="44" text-anchor="middle">${T("الشاشة","screen")}</text>
    <rect class="b13-body" x="16" y="124" width="328" height="8" rx="3"/>
+   <line x1="20" y1="128" x2="340" y2="128" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/>
+   <rect class="ins-metal" x="30" y="132" width="10" height="26"/>
+   <rect class="ins-metal" x="320" y="132" width="10" height="26"/>
    <text class="ins-num-sm" x="336" y="176" text-anchor="end">${T("الشاشة من الأمام","screen, front view")}</text>
-   <rect x="24" y="180" width="312" height="86" fill="#0b1a21"/>
+   <rect x="24" y="180" width="312" height="86" fill="url(#npScreenGrad)"/>
    ${spots}
    <rect x="24" y="180" width="312" height="86" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   <rect x="20" y="176" width="320" height="94" fill="none" stroke="var(--muted)" stroke-width="1" opacity="0.55"/>
    <rect x="24" y="270" width="312" height="18" class="b13-body"/>
    ${ruler}
+   ${filmScrew(31,279)}${filmScrew(329,279)}
+   <rect x="${(mx-4).toFixed(1)}" y="159" width="8" height="7" rx="2" fill="var(--amber)"/>
    <line x1="${mx.toFixed(1)}" y1="172" x2="${mx.toFixed(1)}" y2="290" stroke="var(--amber)" stroke-width="2"/>
    <polygon points="${mx.toFixed(1)},166 ${(mx-5).toFixed(1)},176 ${(mx+5).toFixed(1)},176" fill="var(--amber)"/>
-   <text class="ins-lc" x="180" y="316" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 cm، وتُقدَّر المواضع لأقرب 0.5 cm","Screen ruler: 1 cm graduations, positions estimated to the nearest 0.5 cm")}</text>
+   <text class="ins-lc" x="180" y="316" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 cm، وتُقرأ المواضع لأقرب 0.5 cm","Screen ruler: 1 cm graduations, positions read to the nearest 0.5 cm")}</text>
   </svg>`;
 }
 function npScene2SVG(b,rows){
@@ -43152,18 +43190,27 @@ function npScene2SVG(b,rows){
     grid+=`<line x1="${x}" y1="15" x2="${x}" y2="285" stroke="rgba(125,211,252,${v%15===0?0.28:0.12})" stroke-width="0.8"/><line x1="45" y1="${y}" x2="315" y2="${y}" stroke="rgba(125,211,252,${v%15===0?0.28:0.12})" stroke-width="0.8"/>`;
     if(v%15===0&&v!==0){grid+=`<text x="${x}" y="298" text-anchor="middle" style="fill:#7dd3fc;font-size:8.5px">${v}</text><text x="34" y="${(y+3).toFixed(1)}" text-anchor="end" style="fill:#7dd3fc;font-size:8.5px">${v}</text>`;}
   }
-  let trail="";
-  rows.forEach((r,i)=>{trail+=`<circle cx="${(cx0+r.x*sc).toFixed(1)}" cy="${(cy0-r.y*sc).toFixed(1)}" r="3" fill="#e2e8f0" opacity="0.4"/><text x="${(cx0+r.x*sc+6).toFixed(1)}" y="${(cy0-r.y*sc-5).toFixed(1)}" style="fill:#e2e8f0;font-size:8.5px">${i+1}</text>`;});
+  let trail="",pathPts=`${cx0},${cy0}`;
+  rows.forEach((r,i)=>{pathPts+=` ${(cx0+r.x*sc).toFixed(1)},${(cy0-r.y*sc).toFixed(1)}`;trail+=`<circle cx="${(cx0+r.x*sc).toFixed(1)}" cy="${(cy0-r.y*sc).toFixed(1)}" r="3" fill="#e2e8f0" opacity="0.4"/><text x="${(cx0+r.x*sc+6).toFixed(1)}" y="${(cy0-r.y*sc-5).toFixed(1)}" style="fill:#e2e8f0;font-size:8.5px">${i+1}</text>`;});
+  if(rows.length)trail=`<polyline points="${pathPts}" fill="none" stroke="#e2e8f0" stroke-width="1" opacity="0.28" stroke-dasharray="3 3"/>`+trail;
   const px=cx0+(b.px+(b.jigx||0))*sc,py=cy0-(b.py+(b.jigy||0))*sc;
   const hx=cx0+b.cx*sc,hy=cy0-b.cy*sc;
   return `<svg viewBox="0 0 360 308" role="img" aria-label="${T("منظر مجهر لسائل فيه جسيم نانوي واحد على شبكة ميكرومترية: الجسيم يخطو خطوات براونية، وشعيرة التصويب الصفراء تتبع موضعه وتُقرأ إحداثياتها في نافذة القراءة","A microscope view of a liquid holding one nanoparticle on a micrometre grid: the particle takes Brownian steps, and the amber crosshair follows its position, its coordinates read in the readout window")}">
+   <defs>
+     <radialGradient id="npPartGlow"><stop offset="0%" stop-color="#4ade80" stop-opacity="0.5"/><stop offset="100%" stop-color="#4ade80" stop-opacity="0"/></radialGradient>
+   </defs>
+   <rect class="b13-body" x="30" y="2" width="300" height="296" rx="16"/>
+   ${filmScrew(39,11)}${filmScrew(321,11)}${filmScrew(39,289)}${filmScrew(321,289)}
    <rect x="45" y="15" width="270" height="270" fill="#0b1a21"/>
    ${grid}
    <line x1="${cx0}" y1="15" x2="${cx0}" y2="285" stroke="rgba(125,211,252,0.45)" stroke-width="1"/>
    <line x1="45" y1="${cy0}" x2="315" y2="${cy0}" stroke="rgba(125,211,252,0.45)" stroke-width="1"/>
+   <polygon points="45,285 150,15 205,15 100,285" fill="#ffffff" opacity="0.05"/>
    ${trail}
    <circle cx="${cx0}" cy="${cy0}" r="3" fill="none" stroke="#e2e8f0" stroke-width="1" opacity="0.6"/>
-   ${b.power?`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9" fill="#4ade80" opacity="0.25"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="#4ade80" stroke="#dcfce7" stroke-width="1"/>`:""}
+   ${b.power?`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="12" fill="url(#npPartGlow)"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="#4ade80" stroke="#dcfce7" stroke-width="1"/><circle cx="${(px-1.3).toFixed(1)}" cy="${(py-1.3).toFixed(1)}" r="1.3" fill="#f0fdf4" opacity="0.85"/>`:""}
+   <g stroke="#7dd3fc" stroke-width="1.4"><line x1="55" y1="274" x2="85" y2="274"/><line x1="55" y1="270" x2="55" y2="278"/><line x1="85" y1="270" x2="85" y2="278"/></g>
+   <text x="70" y="266" text-anchor="middle" style="fill:#7dd3fc;font-size:8.5px">10 µm</text>
    <line x1="${hx.toFixed(1)}" y1="15" x2="${hx.toFixed(1)}" y2="285" stroke="var(--amber)" stroke-width="1.4"/>
    <line x1="45" y1="${hy.toFixed(1)}" x2="315" y2="${hy.toFixed(1)}" stroke="var(--amber)" stroke-width="1.4"/>
    <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="6" fill="none" stroke="var(--amber)" stroke-width="1.4"/>
@@ -43221,6 +43268,12 @@ function buildNpBench(session){
      <button class="btn amber block" id="npRecSpot" style="margin-top:10px;min-height:52px">${T("تسجيل موضع هذا الهدف","Record this target position")}</button>
    </div>
    <div id="npCtl2" style="display:none">
+     <div class="lab-matrow" style="margin-top:10px;align-items:center">
+       <span class="small">${T("حرارة حمّام الماء (تضبط الترمومتر واللزوجة المعلنة وحجم الخطوات):","Water bath temperature (sets the thermometer, the stated viscosity and the step sizes):")}</span>
+       <button type="button" class="lab-chip" id="npTc50" dir="ltr">50 °C</button>
+       <button type="button" class="lab-chip" id="npTc55" dir="ltr">55 °C</button>
+       <button type="button" class="lab-chip" id="npTc60" dir="ltr">60 °C</button>
+     </div>
      <p class="small" id="npStepInfo" style="margin:10px 0 6px"></p>
      <div class="lab-duo">
        <div id="npTherm"></div>
@@ -43255,6 +43308,7 @@ function buildNpBench(session){
     const tl=q("#npTgtL"),tr=q("#npTgtR");
     if(tl){tl.textContent=T("الهدف الأيسر: الرتبة −1","Left target: order −1")+(b.recL!=null?T("، سُجّل "," , recorded ")+b.recL.toFixed(1)+" cm":"");tl.classList.toggle("on",b.target==="L");tl.classList.toggle("done",b.recL!=null);}
     if(tr){tr.textContent=T("الهدف الأيمن: الرتبة +1","Right target: order +1")+(b.recR!=null?T("، سُجّل "," , recorded ")+b.recR.toFixed(1)+" cm":"");tr.classList.toggle("on",b.target==="R");tr.classList.toggle("done",b.recR!=null);}
+    [50,55,60].forEach(tc=>{const c=q("#npTc"+tc);if(c)c.classList.toggle("on",b.Tc===tc);});
     const th=q("#npTherm");if(th)th.innerHTML=LAB_INSTRUMENTS.thermometer(b.Tc);
     const dt=q("#npData");if(dt)dt.innerHTML=npDataSVG(b);
     const si=q("#npStepInfo");
@@ -43274,6 +43328,20 @@ function buildNpBench(session){
     if(!(b.recL!=null&&b.recR!=null)){hint.textContent=T("المرحلة الثانية مقفلة حتى تكتمل الأولى: سجّل موضعي بقعتي الرتبة الأولى على مسطرة الشاشة.","Stage two stays locked until stage one is complete: record both first order spot positions on the screen ruler.");return;}
     b.stage=2;paint();
   };
+  const setTc=(tc)=>{
+    if(tc===b.Tc)return;
+    if(session.rows.length||b.settled){
+      hint.textContent=T("حرارة الحمّام مقفلة في هذه الجولة: الخطوات المسجلة قِيست عند "+AR(b.Tc)+" °C واللزوجة المعلنة عندها "+AR(LAB_NP.ETA[b.Tc].toFixed(2))+" mPa·s، وخلط حرارة ثانية في خط المطابقة نفسه يخلط ثابتَي انتشار مختلفين. احذف الخطوات المسجلة من تبويب الجدول أولًا، ثم غيّر الحرارة.","The bath temperature is locked for this run: the recorded steps were measured at "+b.Tc+" °C with the viscosity stated there, "+LAB_NP.ETA[b.Tc].toFixed(2)+" mPa·s, and mixing a second temperature into the same fit line would mix two different diffusion constants. Delete the recorded steps from the table tab first, then change the temperature.");
+      return;
+    }
+    b.Tc=tc;
+    if(session.sw)session.sw.reset();
+    paint();
+    hint.textContent=T("ضُبط حمّام الماء على "+AR(tc)+" °C: الترمومتر وبطاقة اللزوجة المعلنة وحجم كل خطوة براونية قادمة والاستخراج كلها تتبع الحرارة الجديدة.","The water bath is set to "+tc+" °C: the thermometer, the stated viscosity card, the size of every coming Brownian step and the extraction all follow the new temperature.");
+  };
+  q("#npTc50").onclick=()=>setTc(50);
+  q("#npTc55").onclick=()=>setTc(55);
+  q("#npTc60").onclick=()=>setTc(60);
   q("#npTgtL").onclick=()=>{b.target="L";paint();};
   q("#npTgtR").onclick=()=>{b.target="R";paint();};
   q("#npCtlM").addEventListener("input",e=>{b.marker=+e.target.value;const sc=q("#npScene");if(sc&&b.stage===1)sc.innerHTML=npScene1SVG(b);});
@@ -43310,15 +43378,19 @@ function buildNpBench(session){
     if(session.sw)session.sw.update();
     if(b.stage===2&&!b.done2){
       const running=session.sw&&session.sw.isRunning();
-      if(running){
+      if(running&&!b.settled){
         const now=performance.now();
         if(now-lastJig>130){
           lastJig=now;
           b.jigx=(Math.random()-0.5)*1.6;b.jigy=(Math.random()-0.5)*1.6;
           const sc=q("#npScene");if(sc)sc.innerHTML=npScene2SVG(b,session.rows);
         }
-      }else if(session.sw&&!b.settled&&session.sw.value()>0){
-        const t=session.sw.value(),tau=LAB_NP.TAUS[b.step-1];
+      }else if(!running&&(b.jigx||b.jigy)){
+        b.jigx=0;b.jigy=0;
+        const sc=q("#npScene");if(sc)sc.innerHTML=npScene2SVG(b,session.rows);
+      }
+      if(!running&&session.sw&&!b.settled&&session.sw.value()>0){
+        const t=+session.sw.value().toFixed(1),tau=LAB_NP.TAUS[b.step-1];
         if(t>2.5*tau){
           session.sw.reset();
           hint.textContent=T("تركت الخطوة تعمل أطول بكثير من فترتها المعلنة، فأُلغيت: صفّرت المنصة الساعة، فأعد الخطوة ","You let the step run far beyond its stated interval, so it was cancelled: the bench reset the watch, so redo step ")+AR(b.step)+T(" من أولها."," from its start.");
@@ -43328,7 +43400,7 @@ function buildNpBench(session){
           do{const a=Math.random()*2*Math.PI;nx=b.px+mag*Math.cos(a);ny=b.py+mag*Math.sin(a);tries++;}
           while((Math.abs(nx)>43||Math.abs(ny)>43)&&tries<80);
           b.px=nx;b.py=ny;b.jigx=0;b.jigy=0;
-          b.stepT=+t.toFixed(1);b.settled=true;
+          b.stepT=t;b.settled=true;
           paint();
           hint.textContent=T("استقر الجسيم عند موضعه الجديد بعد ","The particle settled at its new position after ")+AR(b.stepT.toFixed(1))+T(" ثانية: حاذِ الشعيرة على مركزه وسجّل الموضع."," s: align the crosshair on its centre and record the position.");
         }else if(t>0.5&&!b.hintedShort){
@@ -43383,6 +43455,7 @@ function paintNpData(session){
   const errD=Math.abs(dHat-dAcc)/dAcc*100;
   let out=`<div class="lab-extract">
      <div class="lab-xrow"><span>${T("الامتداد المقاس بين البقعتين","Measured span between the two spots")}</span><b dir="ltr">${span.toFixed(1)} cm</b></div>
+     <div class="lab-xrow"><span>${T("زاوية الحيود من نصف امتدادك وبعد الشاشة: θ = atan((الامتداد/2) ÷ L)","Your diffraction angle from half your span and the screen distance: θ = atan((span/2) / L)")}</span><b dir="ltr">θ = ${(Math.atan((xBar/100)/LAB_NP.L)*180/Math.PI).toFixed(2)}°</b></div>
      <div class="lab-xrow"><span>${T("تباعد جسيماتك من الحيود (d = λ / sin θ)","Your particle spacing from diffraction (d = λ / sin θ)")}</span><b dir="ltr">${dHat.toFixed(0)} nm</b></div>
      <div class="lab-xrow"><span>${T("التباعد المقبول في هذه الجلسة","Accepted spacing in this session")}</span><b dir="ltr">${dAcc} nm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ قياس الحيود","Percentage error of the diffraction measurement")}</span><b dir="ltr">${errD.toFixed(1)}%</b></div>
@@ -43405,7 +43478,7 @@ function paintNpData(session){
   out=labPlot12(pts,{prefix:"npG",aria:T("رسم مربع إزاحة الخطوة مقابل زمن الخطوة من قراءاتك مع خط أفضل مطابقة ميله أربعة أمثال ثابت الانتشار","Graph of the step squared displacement against the step time from your readings, with a best fit line whose slope is four times the diffusion constant"),xTitle:T("زمن الخطوة t (s)","Step time t (s)"),yTitle:T("مربع إزاحة الخطوة (µm²)","Step squared displacement (µm²)"),zeroX:true,zeroY:true,fit:fit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)})+out;
   out+=`<p class="lab-eq" dir="ltr">⟨Δr²⟩ = ${(fit.slope).toFixed(2)} · t ${fit.inter<0?"−":"+"} ${Math.abs(fit.inter).toFixed(2)} µm²</p>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("ثابت انتشارك من الميل (الميل ÷ 4)","Your diffusion constant from the slope (slope / 4)")}</span><b dir="ltr">D = ${DHat.toFixed(3)} µm²/s</b></div>
+     <div class="lab-xrow"><span>${T("ثابت انتشارك من الميل (الميل ÷ 4)","Your diffusion constant from the slope (slope / 4)")}</span><b dir="ltr">D = ${fit.slope.toFixed(2)} / 4 = ${DHat.toFixed(3)} µm²/s</b></div>
      <div class="lab-xrow"><span>${T("نصف قطرك من علاقة ستوكس أينشتاين عند حرارة ولزوجة معلنتين","Your radius from the Stokes-Einstein relation at the stated temperature and viscosity")}</span><b dir="ltr">${rHat.toFixed(0)} nm</b></div>
      <div class="lab-xrow"><span>${T("نصف القطر المقبول في هذه الجلسة","Accepted radius in this session")}</span><b dir="ltr">${b.r} nm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ نصف قطرك","Percentage error of your radius")}</span><b dir="ltr">${errR.toFixed(1)}%</b></div>
