@@ -41922,12 +41922,28 @@ LAB_BENCH_BUILDERS[54]=buildEdBench;
    and 94 K, transition widths 1.6, 2.0 and 2.4 K, normal
    resistances 2.40, 3.60 and 4.80 ohm and magnet fields
    300, 360 and 420 mT; temperature is set and read at
-   1 K granularity and resistance at 0.01 ohm. Over every
-   session combination and every sampling strategy from
-   1 K to 5 K steps across the transition satisfying the
-   bench guards, the worst midpoint critical temperature
-   error is 0.24 percent. The Meissner verdict is checked
-   against the learner's own two probe readings.
+   1 K granularity and resistance at 0.01 ohm. The
+   perfection pass re-audit found the original guards
+   insufficient: a guard passing dataset recorded entirely
+   below the transition (never reaching the normal plateau)
+   gave a midpoint critical temperature error of 14.13
+   percent. The stage one guards now pin both plateaus (a
+   recorded point at least 15 K above the transition and
+   one at least 15 K below it) and require the two recorded
+   points bracketing the midpoint of the drop to be at most
+   4 K apart; over every session combination the exhaustive
+   bracket enumeration bound and 106,000 random guard
+   passing datasets agree on a worst midpoint critical
+   temperature error of 0.201 percent. The extraction shows
+   its interpolation step with the learner's own numbers.
+   A coolant valve control drives the actual temperature
+   towards the set value only while it is open; the
+   thermometer, both meters, the scene and the recording
+   all read the one actual temperature, and recording waits
+   for it to settle. The Meissner verdict is checked
+   against the learner's own two probe readings (worst
+   expulsion ratio at the stage two gate extremes 1.69
+   percent, under the 5 percent verdict threshold).
    Exp 57: session barrier heights 3.8, 4.2, 4.6 and
    5.0 eV; the gap is set at 10 pm granularity from 400
    to 700 pm and the current is displayed at 0.001 nA.
@@ -42173,22 +42189,31 @@ function paintCmData(session){
 
 /* ============================================================
    EXP 56: SUPERCONDUCTIVITY AND THE MEISSNER EFFECT
-   Two stages on one cryostat bench. Stage 1: the learner
-   sets the temperature (read on the low temperature glass
-   thermometer at 1 K granularity) and records the sample
-   resistance from the ohmmeter panel at 0.01 ohm, at
-   least eight temperatures spanning the transition; the
-   extraction takes their critical temperature as the
-   midpoint of their own curve's drop. Stage 2: a stated
-   magnet above the sample and a gaussmeter style field
-   probe panel: the learner records the probe reading
-   above and below the transition and reports the
+   Two stages on one cryostat bench. A coolant valve
+   control drives the actual temperature towards the set
+   value only while it is open; the glass thermometer, the
+   ohmmeter, the field probe, the scene (whose magnet
+   levitates as the model fraction falls below one half)
+   and the recording all read the one actual temperature,
+   and recording waits for it to settle. Stage 1: the
+   learner records the sample resistance from the ohmmeter
+   panel at 0.01 ohm at at least eight temperatures; the
+   guards pin both plateaus (a point at least 15 K above
+   the transition and one at least 15 K below it) and
+   require the two points bracketing the midpoint of the
+   drop to be at most 4 K apart, and the extraction takes
+   their critical temperature as that midpoint, by linear
+   interpolation shown with their own numbers. Stage 2: a
+   stated magnet above the sample and a gaussmeter style
+   field probe panel: the learner records the probe
+   reading above and below the transition and reports the
    expulsion verdict from their own two readings.
    ============================================================ */
 const LAB_SC={TcSet:[86,88,90,92,94],WSet:[1.6,2.0,2.4],RnSet:[2.40,3.60,4.80],B0Set:[300,360,420]};
 function scFrac(b,T){return 1/(1+Math.exp(-(T-b.Tc)/b.w));}
-function scR(b){return Math.round(b.Rn*scFrac(b,b.Tset)*100)/100;}
-function scB(b){return Math.round(b.B0*scFrac(b,b.Tset));}
+function scT(b){return Math.round(b.Tact==null?b.Tset:b.Tact);}
+function scR(b){return Math.round(b.Rn*scFrac(b,scT(b))*100)/100;}
+function scB(b){return Math.round(b.B0*scFrac(b,scT(b)));}
 function scThermSVG(Tv){
   const yOf=t=>306-t*(260/130);
   let ticks="";
@@ -42238,55 +42263,107 @@ function scGaussSVG(b){
   </svg>`;
 }
 function scSceneSVG(b){
-  const cold=b.Tset<60,sup=b.power&&scFrac(b,b.Tset)<0.05;
+  const Tv=scT(b),f=scFrac(b,Tv);
+  const lift=b.power?Math.max(0,Math.min(1,(0.5-f)/0.45)):0;
+  const gap=lift*20,magBot=138-gap,magTop=magBot-16;
+  const cold=Tv<=70,sup=b.power&&f<0.5;
   let lines="";
-  for(let i=0;i<5;i++){
-    const x=128+i*26;
-    if(sup){
-      lines+=`<path d="M ${x} 30 q -16 44 0 84" fill="none" stroke="#60a5fa" stroke-width="1.6" opacity="0.75"/>`;
-      lines+=`<path d="M ${x+13} 30 q 16 44 0 84" fill="none" stroke="#60a5fa" stroke-width="1.6" opacity="0.75"/>`;
-    }else{
-      lines+=`<line x1="${x+6}" y1="30" x2="${x+6}" y2="116" stroke="#60a5fa" stroke-width="1.6" opacity="${b.power?0.7:0.25}"/>`;
-    }
-  }
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("كريوستات فيه عينة سيراميكية فائقة التوصيل ومغناطيس معلن فوقها: خطوط المجال تخترق العينة في حالتها العادية وتنحني حولها مطرودة حين تصبح فائقة التوصيل","A cryostat holding a ceramic superconducting sample with a stated magnet above it: the field lines pass through the sample in its normal state and bend around it, expelled, when it becomes superconducting")}">
+  [-24,-8,8,24].forEach(dx=>{
+    const sx=180+dx,sy=magBot+2;
+    const bow=lift*(dx>=0?30:-30)*(Math.abs(dx)/24),ex=sx+lift*(dx>=0?20:-20);
+    lines+=`<path d="M ${sx} ${sy.toFixed(1)} Q ${(sx+bow).toFixed(1)} ${((sy+170)/2).toFixed(1)} ${ex.toFixed(1)} 170" fill="none" stroke="#60a5fa" stroke-width="1.6" opacity="${b.power?0.8:0.25}"/>`;
+  });
+  let frost="";
+  if(cold){for(let i=0;i<14;i++){frost+=`<circle cx="${(98+(i*53)%164)}" cy="${(174+(i*29)%13)}" r="1.7" fill="#bae6fd" opacity="0.85"/>`;}}
+  let flow="";
+  if(b.power&&b.valve){[262,284,306].forEach(x=>{flow+=`<path d="M ${x} 11 l 7 5 l -7 5" fill="none" stroke="#7dd3fc" stroke-width="2"/>`;});}
+  const cap=!b.power?T("شغّل الطاقة لتشغيل الكريوستات والمقاييس","Switch the power on to run the cryostat and the meters")
+    :(b.Tact!==b.Tset?(!b.valve?T("صمام المبرّد مغلق: الحرارة ثابتة عند ","Coolant valve closed: the temperature is holding at ")+Tv+" K"
+      :T("الحرارة تتحرك نحو القيمة المضبوطة…","The temperature is moving towards the set value…"))
+    :(sup?T("تحت الحرارة الحرجة: المغناطيس طافٍ فوق العينة والمجال مطرود منها (مايسنر)","Below the critical temperature: the magnet levitates above the sample and the field is expelled from it (Meissner)")
+      :T("الحالة العادية: المغناطيس مستقر على العينة والمجال يخترقها","Normal state: the magnet rests on the sample and the field passes through it")));
+  const capCol=(!b.power||b.Tact===b.Tset)?(sup?"#38bdf8":"var(--muted)"):"#f59e0b";
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("كريوستات مبرّد فيه عينة سيراميكية فائقة التوصيل تقيسها أربعة مجسات، وفوقها مغناطيس يستقر عليها في الحالة العادية ويطفو فوقها حين تبرد تحت حرارتها الحرجة فتطرد المجال من داخلها، وصمام مبرّد على أنبوب التبريد يتحكم في حركة الحرارة","A cooled cryostat holding a ceramic superconducting sample measured by four probes, with a magnet above it that rests on it in the normal state and levitates above it once it cools below its critical temperature and expels the field from its interior, and a coolant valve on the cooling pipe controlling the temperature motion")}">
+   <defs>
+     <linearGradient id="scGradSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7e1ec"/><stop offset="0.45" stop-color="#9db1c7"/><stop offset="1" stop-color="#c3d0de"/></linearGradient>
+     <linearGradient id="scGradWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2436"/><stop offset="1" stop-color="#12334a"/></linearGradient>
+   </defs>
    <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
    <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
-   <rect class="b13-body" x="96" y="120" width="168" height="72" rx="10"/>
-   <rect class="b13-shade" x="96" y="120" width="168" height="14" rx="10"/>
-   ${b14Screw(107,128)}${b14Screw(253,128)}${b14Screw(107,184)}${b14Screw(253,184)}
-   <rect x="104" y="142" width="152" height="34" rx="6" fill="#0b1a21"/>
-   <rect x="156" y="150" width="48" height="18" rx="3" fill="${sup?"#38bdf8":"#b45309"}" stroke="var(--ink)" stroke-width="1.2"/>
-   <text class="ins-num-sm" x="180" y="162" text-anchor="middle" style="fill:#e2e8f0;font-size:8.5px;font-weight:700">SAMPLE</text>
+   <path d="M 240 46 V 16 H 330 V 30" fill="none" stroke="#7d8fa8" stroke-width="6" stroke-linecap="round"/>
+   <path d="M 240 46 V 16 H 330 V 30" fill="none" stroke="#aebdcf" stroke-width="2.4" stroke-linecap="round"/>
+   ${flow}
+   <g stroke="${b.valve?"#38bdf8":"#8fa0b5"}" stroke-width="3" fill="none">
+     <circle cx="240" cy="28" r="10.5"/>
+     <line x1="240" y1="17.5" x2="240" y2="38.5"/><line x1="229.5" y1="28" x2="250.5" y2="28"/>
+     <line x1="232.6" y1="20.6" x2="247.4" y2="35.4"/><line x1="247.4" y1="20.6" x2="232.6" y2="35.4"/>
+   </g>
+   <circle cx="240" cy="28" r="2.6" fill="${b.valve?"#38bdf8":"#8fa0b5"}"/>
+   <text class="ins-num-sm" x="292" y="42" text-anchor="middle" style="fill:${b.valve?"#38bdf8":"var(--muted)"};font-weight:700">${T("الصمام ","valve ")}${b.valve?T("مفتوح","OPEN"):T("مغلق","CLOSED")}</text>
+   <rect x="78" y="46" width="204" height="17" rx="7" class="b13-body"/>
+   <rect x="78" y="46" width="204" height="7" rx="3.5" class="b13-shade"/>
+   ${b14Screw(89,54)}${b14Screw(271,54)}
+   <rect x="86" y="63" width="188" height="129" rx="12" fill="url(#scGradSteel)" stroke="var(--ink)" stroke-width="1.4"/>
+   <line x1="86" y1="76" x2="274" y2="76" stroke="#7d8fa8" stroke-width="1" opacity="0.6"/>
+   <line x1="86" y1="182" x2="274" y2="182" stroke="#7d8fa8" stroke-width="1" opacity="0.6"/>
+   ${cold?`<rect x="88" y="150" width="184" height="40" rx="10" fill="#e0f2fe" opacity="0.20"/>`:""}
+   ${frost}
+   <rect x="104" y="80" width="152" height="94" rx="10" fill="url(#scGradWin)" stroke="#54687e" stroke-width="2"/>
+   <rect x="173" y="80" width="14" height="20" fill="#8fa6bd" stroke="var(--ink)" stroke-width="0.8"/>
+   <line x1="180" y1="84" x2="180" y2="${magTop.toFixed(1)}" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.45"/>
    ${lines}
-   <path d="M 150 8 v 14 a 30 22 0 0 0 60 0 V 8" fill="none" stroke="var(--ink)" stroke-width="7"/>
-   <path d="M 150 8 v 14 a 30 22 0 0 0 60 0 V 8" fill="none" stroke="#ef4444" stroke-width="3.4" stroke-dasharray="18 40" stroke-dashoffset="0"/>
-   <rect x="143" y="0" width="14" height="12" fill="#ef4444" stroke="var(--ink)" stroke-width="1"/>
-   <rect x="203" y="0" width="14" height="12" fill="#3b82f6" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num-sm" x="180" y="26" text-anchor="middle">${T("المغناطيس المعلن فوق العينة","stated magnet above the sample")}</text>
-   ${cold?`<text x="52" y="150" style="font-size:17px" fill="#7dd3fc">❄</text><text x="292" y="150" style="font-size:17px" fill="#7dd3fc">❄</text>`:""}
-   <text class="ins-num-sm" x="180" y="186" text-anchor="middle">${T("الكريوستات والعينة","cryostat and sample")}</text>
+   <rect x="166" y="152" width="28" height="18" fill="#8fa6bd" stroke="var(--ink)" stroke-width="0.8"/>
+   <ellipse cx="180" cy="139" rx="${(30-lift*8).toFixed(1)}" ry="3" fill="#000000" opacity="${(0.38-lift*0.22).toFixed(2)}"/>
+   <rect x="140" y="138" width="80" height="14" rx="4" fill="${sup?"#38bdf8":"#b45309"}" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="140" y="138" width="80" height="5" rx="2.5" fill="#ffffff" opacity="0.18"/>
+   <text x="180" y="148.5" text-anchor="middle" style="fill:#f8fafc;font-size:8px;font-weight:700">SAMPLE</text>
+   <path d="M 150 138 C 138 122 128 112 116 104" fill="none" stroke="#fbbf24" stroke-width="1.1" opacity="0.9"/>
+   <path d="M 168 138 C 160 120 148 106 132 98" fill="none" stroke="#fbbf24" stroke-width="1.1" opacity="0.9"/>
+   <path d="M 192 138 C 200 120 212 106 228 98" fill="none" stroke="#fbbf24" stroke-width="1.1" opacity="0.9"/>
+   <path d="M 210 138 C 222 122 232 112 244 104" fill="none" stroke="#fbbf24" stroke-width="1.1" opacity="0.9"/>
+   <circle cx="150" cy="138" r="2.3" fill="#fbbf24" stroke="var(--ink)" stroke-width="0.6"/>
+   <circle cx="168" cy="138" r="2.3" fill="#fbbf24" stroke="var(--ink)" stroke-width="0.6"/>
+   <circle cx="192" cy="138" r="2.3" fill="#fbbf24" stroke="var(--ink)" stroke-width="0.6"/>
+   <circle cx="210" cy="138" r="2.3" fill="#fbbf24" stroke="var(--ink)" stroke-width="0.6"/>
+   <g>
+     <rect x="148" y="${magTop.toFixed(1)}" width="32" height="16" rx="3" fill="#ef4444" stroke="var(--ink)" stroke-width="1.2"/>
+     <rect x="180" y="${magTop.toFixed(1)}" width="32" height="16" rx="3" fill="#3b82f6" stroke="var(--ink)" stroke-width="1.2"/>
+     <rect x="148" y="${magTop.toFixed(1)}" width="64" height="5" rx="2.5" fill="#ffffff" opacity="0.20"/>
+     <text x="164" y="${(magTop+12).toFixed(1)}" text-anchor="middle" style="fill:#ffffff;font-size:9px;font-weight:700">N</text>
+     <text x="196" y="${(magTop+12).toFixed(1)}" text-anchor="middle" style="fill:#ffffff;font-size:9px;font-weight:700">S</text>
+   </g>
+   <text class="ins-num-sm" x="180" y="190" text-anchor="middle" style="fill:${capCol};font-weight:700">${cap}</text>
   </svg>`;
 }
-function scTcHat(rows){
+function scBracket(rows){
   const s=rows.slice().sort((a,b)=>a.T-b.T);
   let Rmax=-Infinity,Rmin=Infinity;
   s.forEach(r=>{Rmax=Math.max(Rmax,r.R);Rmin=Math.min(Rmin,r.R);});
   const mid=(Rmax+Rmin)/2;
   for(let i=0;i<s.length-1;i++){
     const a=s[i],c=s[i+1];
-    if((a.R-mid)*(c.R-mid)<=0&&c.R!==a.R)return a.T+(mid-a.R)*(c.T-a.T)/(c.R-a.R);
+    if((a.R-mid)*(c.R-mid)<=0&&c.R!==a.R)return {a:a,c:c,mid:mid,Rmax:Rmax,Rmin:Rmin,th:a.T+(mid-a.R)*(c.T-a.T)/(c.R-a.R)};
   }
   return null;
 }
-function scStage1Ready(rows){
+function scTcHat(rows){
+  const br=scBracket(rows);
+  return br?br.th:null;
+}
+function scStage1Ready(rows,b){
   if(rows.length<8)return false;
   let Rmax=-Infinity;
   rows.forEach(r=>{Rmax=Math.max(Rmax,r.R);});
   if(!(Rmax>0))return false;
+  if(b){
+    if(!rows.some(r=>r.T>=b.Tc+15))return false;
+    if(!rows.some(r=>r.T<=b.Tc-15))return false;
+  }
   const low=rows.some(r=>r.R<=0.15*Rmax),high=rows.some(r=>r.R>=0.85*Rmax);
   const midN=rows.filter(r=>r.R>0.15*Rmax&&r.R<0.85*Rmax).length;
-  return low&&high&&midN>=2;
+  if(!(low&&high&&midN>=2))return false;
+  const br=scBracket(rows);
+  return !!br&&(br.c.T-br.a.T)<=4;
 }
 function buildScBench(session){
   session.view="bench";
@@ -42298,9 +42375,10 @@ function buildScBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("عينة سيراميكية داخل كريوستات تضبط حرارتها بالمنظم وتقرؤها على الترمومتر الزجاجي للحرارة المنخفضة بتدريج 1 K بين 4 و120 K. المرحلة الأولى: سجّل مقاومة العينة على الأومميتر (تدريج 0.01 Ω) عند ثماني درجات حرارة على الأقل تمتد عبر الانتقال، بخطوات واسعة بعيدًا عنه وخطوات 1 أو 2 K عبره، فتستخرج المنصة حرارتك الحرجة من نقطة منتصف هبوط منحنى قراءاتك نفسه. المرحلة الثانية تفتح بعد اكتمال الأولى: مغناطيس معلن فوق العينة ومجس مجال بأسلوب الجاوسميتر يقيس المجال داخلها بالملي تسلا: سجّل قراءة المجس فوق الانتقال وقراءة أخرى أسفل منه بكثير، ثم احكم بنفسك على الطرد من قراءتيك.","A ceramic sample inside a cryostat whose temperature you set with the control and read on the low temperature glass thermometer at 1 K granularity between 4 and 120 K. Stage one: record the sample resistance on the ohmmeter (0.01 ohm granularity) at at least eight temperatures spanning the transition, in wide steps far from it and steps of 1 or 2 K across it, and the bench extracts your critical temperature from the midpoint of the drop of your own readings curve. Stage two opens once stage one is complete: a stated magnet above the sample and a gaussmeter style field probe measuring the field inside it in millitesla: record a probe reading above the transition and another well below it, then judge the expulsion yourself from your own two readings.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("عينة سيراميكية داخل كريوستات تضبط حرارتها المستهدفة بالمنظم وتقرأ حرارتها الفعلية على الترمومتر الزجاجي للحرارة المنخفضة بتدريج 1 K بين 4 و120 K، ولا تتحرك الحرارة الفعلية نحو المضبوطة إلا وصمام المبرّد مفتوح، فانتظر استقرار الترمومتر عليها قبل كل تسجيل. المرحلة الأولى: سجّل مقاومة العينة على الأومميتر (تدريج 0.01 Ω) عند ثماني درجات حرارة على الأقل تمتد من الهضبة العادية فوق الانتقال إلى الصفر أسفله، بخطوات واسعة بعيدًا عنه وخطوات 1 أو 2 K عبره بحيث تحيط نقطتان بمنتصف الهبوط وبينهما 4 K على الأكثر، فتستخرج المنصة حرارتك الحرجة من منتصف هبوط منحنى قراءاتك نفسه بالاستيفاء الخطي بين نقطتيك المحيطتين به. المرحلة الثانية تفتح بعد اكتمال الأولى: مغناطيس فوق العينة يطفو حين تبرد تحت الانتقال، ومجس مجال بأسلوب الجاوسميتر يقيس المجال داخلها بالملي تسلا: سجّل قراءة المجس فوق الانتقال وقراءة أخرى أسفل منه بكثير، ثم احكم بنفسك على الطرد من قراءتيك.","A ceramic sample inside a cryostat whose target temperature you set with the control and whose actual temperature you read on the low temperature glass thermometer at 1 K granularity between 4 and 120 K; the actual temperature moves towards the set value only while the coolant valve is open, so wait for the thermometer to settle on it before every recording. Stage one: record the sample resistance on the ohmmeter (0.01 ohm granularity) at at least eight temperatures extending from the normal plateau above the transition to zero below it, in wide steps far from it and steps of 1 or 2 K across it so that two points bracket the midpoint of the drop at most 4 K apart, and the bench extracts your critical temperature from the midpoint of the drop of your own readings curve by linear interpolation between your two bracketing points. Stage two opens once stage one is complete: a magnet above the sample that levitates once it cools below the transition, and a gaussmeter style field probe measuring the field inside it in millitesla: record a probe reading above the transition and another well below it, then judge the expulsion yourself from your own two readings.")}</p>
    <div class="lab-matrow" style="align-items:center">
      <span id="scPwr"></span>
+     <button type="button" class="lab-chip" id="scValve"></button>
      <button type="button" class="lab-chip" id="scStage1"></button>
      <button type="button" class="lab-chip" id="scStage2"></button>
    </div>
@@ -42309,7 +42387,7 @@ function buildScBench(session){
      <div id="scTherm"></div>
      <div id="scMeter"></div>
    </div>
-   <label class="fldlbl" for="scCtl" style="margin-top:10px">${T("منظم حرارة الكريوستات بخطوات 1 K (اقرأ الحرارة على الترمومتر): ","Cryostat temperature control in 1 K steps (read the temperature on the thermometer): ")}<b id="scTVal" dir="ltr">${b.Tset} K</b></label>
+   <label class="fldlbl" for="scCtl" style="margin-top:10px">${T("حرارة الكريوستات المستهدفة بالمنظم بخطوات 1 K (الحرارة الفعلية على الترمومتر): ","Cryostat target temperature on the control in 1 K steps (the actual temperature is on the thermometer): ")}<b id="scTVal" dir="ltr">${b.Tset} K</b></label>
    <input type="range" id="scCtl" min="4" max="120" step="1" value="${b.Tset}">
    <button class="btn amber block" id="scRec" style="margin-top:10px;min-height:52px"></button>
    <p class="small lab-hint" id="scHint"></p>
@@ -42320,36 +42398,59 @@ function buildScBench(session){
   const hint=q("#scHint");
   const paint=()=>{
     const sc=q("#scScene");if(sc)sc.innerHTML=scSceneSVG(b);
-    const th=q("#scTherm");if(th)th.innerHTML=scThermSVG(b.Tset);
+    const th=q("#scTherm");if(th)th.innerHTML=scThermSVG(scT(b));
     const mt=q("#scMeter");if(mt)mt.innerHTML=b.stage===1?scOhmSVG(b):scGaussSVG(b);
     const pw=q("#scPwr");if(pw)pw.innerHTML=b15PwrHTML("scPwrBtn",b.power);
-    const pb=q("#scPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
+    const pb=q("#scPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();scMove();};
+    const vl=q("#scValve");if(vl){vl.textContent=T("صمام المبرّد: ","Coolant valve: ")+(b.valve?T("مفتوح","open"):T("مغلق","closed"));vl.classList.toggle("on",b.valve);}
     const s1=q("#scStage1"),s2=q("#scStage2");
-    if(s1){s1.textContent=T("المرحلة 1: المقاومة ضد الحرارة","Stage 1: resistance against temperature");s1.classList.toggle("on",b.stage===1);s1.classList.toggle("done",scStage1Ready(session.rows));}
-    if(s2){const ready=scStage1Ready(session.rows);s2.textContent=T("المرحلة 2: مايسنر","Stage 2: Meissner")+(ready?"":T(" (تفتح بعد المرحلة 1)"," (opens after stage 1)"));s2.classList.toggle("on",b.stage===2);s2.classList.toggle("done",b.meiss.length>=2);}
+    if(s1){s1.textContent=T("المرحلة 1: المقاومة ضد الحرارة","Stage 1: resistance against temperature");s1.classList.toggle("on",b.stage===1);s1.classList.toggle("done",scStage1Ready(session.rows,b));}
+    if(s2){const ready=scStage1Ready(session.rows,b);s2.textContent=T("المرحلة 2: مايسنر","Stage 2: Meissner")+(ready?"":T(" (تفتح بعد المرحلة 1)"," (opens after stage 1)"));s2.classList.toggle("on",b.stage===2);s2.classList.toggle("done",b.meiss.length>=2);}
     const tv=q("#scTVal");if(tv)tv.textContent=b.Tset+" K";
     const rec=q("#scRec");if(rec)rec.textContent=b.stage===1?T("تسجيل هذه النقطة (الحرارة والمقاومة على العدّاد)","Record this point (the temperature and the resistance on the meter)"):T("تسجيل قراءة المجس عند هذه الحرارة","Record the probe reading at this temperature");
   };
   paint();paintScData(session);b15WireTabs(stage,"sc",b);
+  let scMoveOn=false;
+  const scMove=()=>{
+    if(scMoveOn||!b.power||!b.valve||b.Tact===b.Tset)return;
+    scMoveOn=true;
+    const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const step=()=>{
+      if(!b.power||!b.valve){scMoveOn=false;paint();return;}
+      const d=b.Tset-b.Tact;
+      if(reduced||Math.abs(d)<=2){b.Tact=b.Tset;scMoveOn=false;paint();return;}
+      b.Tact+=Math.sign(d)*2;
+      paint();
+      setTimeout(step,50);
+    };
+    setTimeout(step,50);
+  };
+  q("#scValve").onclick=()=>{b.valve=!b.valve;paint();scMove();};
+  scMove();
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#scStage1").onclick=()=>{b.stage=1;paint();};
   q("#scStage2").onclick=()=>{
-    if(!scStage1Ready(session.rows)){hint.textContent=T("المرحلة الثانية مقفلة حتى تكتمل المرحلة الأولى: ثماني نقاط على الأقل تمتد عبر الانتقال بنقطتين على الأقل داخل هبوطه.","Stage two stays locked until stage one is complete: at least eight points spanning the transition with at least two points inside its drop.");return;}
+    if(!scStage1Ready(session.rows,b)){hint.textContent=T("المرحلة الثانية مقفلة حتى تكتمل المرحلة الأولى: ثماني نقاط على الأقل تمتد من الهضبة العادية فوق الانتقال إلى الصفر أسفله، بنقطتين داخل الهبوط ونقطتين تحيطان بمنتصفه وبينهما 4 K على الأكثر.","Stage two stays locked until stage one is complete: at least eight points extending from the normal plateau above the transition to zero below it, with two points inside its drop and two points bracketing its midpoint at most 4 K apart.");return;}
     b.stage=2;paint();
     hint.textContent=T("سجّل قراءة المجس عند حرارة فوق انتقالك بكثير، ثم برّد أسفل منه بكثير وسجّل القراءة الثانية.","Record a probe reading at a temperature well above your transition, then cool well below it and record the second reading.");
   };
-  q("#scCtl").addEventListener("input",e=>{b.Tset=+e.target.value;paint();});
+  q("#scCtl").addEventListener("input",e=>{b.Tset=+e.target.value;paint();scMove();});
   q("#scRec").onclick=()=>{
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة اللوحات مظلمة ولا تسجيل.","The power is off: switch it on first; with no power the panels are dark and recording is disabled.");return;}
+    if(b.Tact!==b.Tset){
+      hint.textContent=!b.valve?T("صمام المبرّد مغلق: الحرارة لا تتحرك والصمام مغلق. افتح الصمام وانتظر حتى يستقر الترمومتر على الحرارة المضبوطة، فالتسجيل يكون بالحرارة الفعلية المستقرة وحدها.","The coolant valve is closed: the temperature cannot move while it is closed. Open the valve and wait until the thermometer settles at the set temperature, for recording uses the settled actual temperature only.")
+      :T("الحرارة ما زالت تتحرك نحو القيمة المضبوطة: انتظر حتى يستقر الترمومتر عليها تمامًا، فالتسجيل يكون بالحرارة الفعلية المستقرة وحدها.","The temperature is still moving towards the set value: wait until the thermometer settles on it exactly, for recording uses the settled actual temperature only.");
+      return;
+    }
     if(b.stage===1){
-      const row={T:b.Tset,R:scR(b)};
+      const row={T:scT(b),R:scR(b)};
       const ix=session.rows.findIndex(r=>r.T===row.T);
       if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
       session.rows.sort((x,y)=>x.T-y.T);
       paintScData(session);paint();
       hint.textContent=T("سُجّلت النقطة في الجدول. غيّر الحرارة إلى الخطوة التالية وكرر، وتذكّر الخطوات الدقيقة عبر الهبوط.","Point recorded in the table. Change the temperature to the next step and repeat, and remember the fine steps across the drop.");
     }else{
-      const row={T:b.Tset,B:scB(b)};
+      const row={T:scT(b),B:scB(b)};
       const ix=b.meiss.findIndex(r=>r.T===row.T);
       if(ix>=0)b.meiss.splice(ix,1,row);else b.meiss.push(row);
       b.meiss.sort((x,y)=>x.T-y.T);
@@ -42376,7 +42477,7 @@ function paintScData(session){
   }
   pT.innerHTML=html;
   pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintScData(session);};});
-  if(!scStage1Ready(rows)){
+  if(!scStage1Ready(rows,b)){
     const miss=[];
     if(rows.length<8)miss.push(T("نقاط مسجلة: "+AR(rows.length)+" من "+AR(8),"recorded points: "+rows.length+" of 8"));
     if(rows.length){
@@ -42384,11 +42485,15 @@ function paintScData(session){
       if(!rows.some(r=>r.R<=0.15*Rmax))miss.push(T("نقطة أسفل الانتقال بمقاومة شبه صفرية","a point below the transition with near zero resistance"));
       if(!rows.some(r=>r.R>=0.85*Rmax))miss.push(T("نقطة فوق الانتقال بالمقاومة العادية الكاملة","a point above the transition with the full normal resistance"));
       if(rows.filter(r=>r.R>0.15*Rmax&&r.R<0.85*Rmax).length<2)miss.push(T("نقطتان على الأقل داخل هبوط المقاومة نفسه بخطوات 1 أو 2 K","at least two points inside the resistance drop itself, at steps of 1 or 2 K"));
+      if(!rows.some(r=>r.T>=b.Tc+15))miss.push(T("نقطة على الهضبة العادية المسطحة بعيدًا فوق الانتقال (ابدأ من 120 K وسجّل نقطة القمة)","a point on the flat normal plateau well above the transition (start from 120 K and record the top point)"));
+      if(!rows.some(r=>r.T<=b.Tc-15))miss.push(T("نقطة أسفل الانتقال بكثير حيث استقرت المقاومة عند الصفر","a point well below the transition where the resistance has settled to zero"));
+      const brW=scBracket(rows);
+      if(brW&&(brW.c.T-brW.a.T)>4)miss.push(T("نقطتان تحيطان بمنتصف الهبوط وبينهما 4 K على الأكثر: خذ خطوات 1 أو 2 K عبر الهبوط نفسه","two points bracketing the midpoint of the drop at most 4 K apart: take steps of 1 or 2 K across the drop itself"));
     }
     pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل المرحلة الأولى. الناقص الآن: ","The graph and extraction unlock when stage one is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
     return;
   }
-  const tcHat=scTcHat(rows);
+  const tcHat=scTcHat(rows);const br=scBracket(rows);
   const diffK=tcHat-b.Tc,err=Math.abs(diffK)/b.Tc*100;
   const pts=rows.map(r=>({x:r.T,y:r.R}));
   let out=labPlot12(pts,{prefix:"scG",aria:T("رسم مقاومة العينة مقابل الحرارة من قراءاتك، والهبوط الحاد هو الانتقال إلى الموصلية الفائقة","Graph of the sample resistance against temperature from your readings, the sharp drop being the transition into superconductivity"),xTitle:T("الحرارة T (K)","Temperature T (K)"),yTitle:T("المقاومة R (Ω)","Resistance R (Ω)"),zeroX:true,zeroY:true,xMin:0,xMax:125,mark:{x:tcHat,y:(Math.max.apply(null,rows.map(r=>r.R))+Math.min.apply(null,rows.map(r=>r.R)))/2},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
@@ -42397,6 +42502,12 @@ function paintScData(session){
      <div class="lab-xrow"><span>${T("الحرارة الحرجة المقبولة لهذه العينة","Accepted critical temperature of this sample")}</span><b dir="ltr">${b.Tc} K</b></div>
      <div class="lab-xrow"><span>${T("الفرق بالكلفن","Difference in kelvin")}</span><b dir="ltr">${diffK>=0?"+":""}${diffK.toFixed(1)} K</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${err.toFixed(1)}%</b></div>
+   </div>
+   <div class="lab-extract" style="margin-top:8px">
+     <div class="lab-xrow"><span>${T("خطوة الحساب: أعلى مقاومة سجلتها على الهضبة العادية، وأدنى مقاومة سجلتها أسفل الانتقال","Computation step: the highest resistance you recorded on the normal plateau, and the lowest you recorded below the transition")}</span><b dir="ltr">${br.Rmax.toFixed(2)} Ω · ${br.Rmin.toFixed(2)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الحساب: منتصف الهبوط = (الأعلى + الأدنى) ÷ 2","Computation step: midpoint of the drop = (highest + lowest) / 2")}</span><b dir="ltr">(${br.Rmax.toFixed(2)} + ${br.Rmin.toFixed(2)}) / 2 = ${br.mid.toFixed(2)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الحساب: نقطتاك المحيطتان بالمنتصف (الحرارة، المقاومة)","Computation step: your two points bracketing the midpoint (temperature, resistance)")}</span><b dir="ltr">(${br.a.T} K, ${br.a.R.toFixed(2)} Ω) · (${br.c.T} K, ${br.c.R.toFixed(2)} Ω)</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الحساب: الاستيفاء الخطي بين نقطتيك يعطي حرارتك الحرجة","Computation step: linear interpolation between your two points gives your critical temperature")}</span><b dir="ltr">${br.a.T} + (${br.mid.toFixed(2)} - ${br.a.R.toFixed(2)}) x ${br.c.T-br.a.T} / ${(br.c.R-br.a.R).toFixed(2)} = ${tcHat.toFixed(1)} K</b></div>
    </div>`;
   const hi=b.meiss.length?b.meiss[b.meiss.length-1]:null,lo=b.meiss.length?b.meiss[0]:null;
   const meissReady=hi&&lo&&hi!==lo&&hi.T>=b.Tc+10&&lo.T<=b.Tc-10;
@@ -42409,7 +42520,7 @@ function paintScData(session){
   out+=`<div class="lab-extract" style="margin-top:10px">
      <div class="lab-xrow"><span>${T("قراءة مجسك فوق الانتقال عند ","Your probe reading above the transition at ")}<b dir="ltr">${hi.T} K</b></span><b dir="ltr">${hi.B} mT</b></div>
      <div class="lab-xrow"><span>${T("قراءة مجسك أسفل الانتقال عند ","Your probe reading below the transition at ")}<b dir="ltr">${lo.T} K</b></span><b dir="ltr">${lo.B} mT</b></div>
-     <div class="lab-xrow"><span>${T("نسبة القراءة السفلى إلى العليا","Ratio of the lower reading to the upper reading")}</span><b dir="ltr">${(ratio*100).toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الحساب: نسبة القراءة السفلى إلى العليا","Computation step: ratio of the lower reading to the upper reading")}</span><b dir="ltr">${lo.B} / ${hi.B} = ${(ratio*100).toFixed(1)}%</b></div>
    </div>
    <p class="small" style="margin:10px 0 6px">${T("احكم من قراءتيك: هل طردت العينة المجال من داخلها حين أصبحت فائقة التوصيل؟","Judge from your two readings: did the sample expel the field from its interior when it became superconducting?")}</p>
    <div class="lab-matrow">
@@ -42730,9 +42841,11 @@ Object.assign(LAB_DEFS,{
     }
   },
   /* Experiment 56: SUPERCONDUCTIVITY AND THE MEISSNER
-     EFFECT. A two stage cryostat bench: resistance against
-     temperature at 1 K and 0.01 ohm granularity, at least
-     eight points spanning the transition, the critical
+     EFFECT. A two stage cryostat bench with a coolant
+     valve driving the actual temperature: resistance
+     against temperature at 1 K and 0.01 ohm granularity,
+     at least eight points with both plateaus pinned and
+     the drop midpoint bracketed within 4 K, the critical
      temperature taken as the midpoint of the learner's own
      drop; then the field probe above and below the
      transition and the learner's own expulsion verdict. */
@@ -42740,14 +42853,14 @@ Object.assign(LAB_DEFS,{
     n:56,kind:"bench",
     formula:"R(T_c) = \\tfrac{1}{2} R_n, \\qquad B_{\\mathrm{in}} = 0 \\quad (T < T_c)",
     init(session){
-      session.bench={Tc:LAB_SC.TcSet[ri(0,LAB_SC.TcSet.length-1)],w:LAB_SC.WSet[ri(0,LAB_SC.WSet.length-1)],Rn:LAB_SC.RnSet[ri(0,LAB_SC.RnSet.length-1)],B0:LAB_SC.B0Set[ri(0,LAB_SC.B0Set.length-1)],power:false,Tset:120,stage:1,meiss:[],verdict:null,tab:"t"};
+      session.bench={Tc:LAB_SC.TcSet[ri(0,LAB_SC.TcSet.length-1)],w:LAB_SC.WSet[ri(0,LAB_SC.WSet.length-1)],Rn:LAB_SC.RnSet[ri(0,LAB_SC.RnSet.length-1)],B0:LAB_SC.B0Set[ri(0,LAB_SC.B0Set.length-1)],power:false,Tset:120,Tact:120,valve:false,stage:1,meiss:[],verdict:null,tab:"t"};
     },
     instructions:{
       ar:{
         aim:"قياس الحرارة الحرجة لعينة فائقة التوصيل من منحنى مقاومتها الذي ترسمه بنفسك، وإثبات طردها للمجال المغناطيسي بقراءتي مجس تقيسهما بنفسك.",
         idea:"تحت حرارة حرجة حادة تنهار مقاومة مواد معينة إلى الصفر التام، لا إلى قيمة صغيرة: الانتقال يحدث عبر درجات قليلة فقط، ونقطة منتصف هبوط المقاومة هي تعريف الحرارة الحرجة العملي. لكن المقاومة الصفرية ليست القصة كلها: موصل مثالي عديم المقاومة يجمّد المجال الذي كان داخله، أما الموصل الفائق فيطرد المجال من داخله طردًا نشطًا مهما كان تاريخه، وهذا الطرد هو تأثير مايسنر، وهو الدليل الأعمق على الحالة الفائقة.",
         steps:[
-          "شغّل طاقة المنصة وابقَ في المرحلة الأولى. ابدأ من 120 K: اضبط الحرارة بالمنظم واقرأها على الترمومتر الزجاجي، واقرأ المقاومة على الأومميتر، وسجّل النقطة.",
+          "شغّل طاقة المنصة وابقَ في المرحلة الأولى، وافتح صمام المبرّد: الحرارة الفعلية لا تتحرك نحو المضبوطة والصمام مغلق. ابدأ من 120 K: اضبط الحرارة بالمنظم وانتظر حتى يستقر الترمومتر الزجاجي عليها، واقرأ المقاومة على الأومميتر، وسجّل النقطة.",
           "انزل بالحرارة بخطوات واسعة (10 أو 15 K) وأنت بعيد عن الهبوط، مسجلًا نقطة عند كل خطوة، وراقب المقاومة وهي ثابتة تقريبًا عند قيمتها العادية.",
           "حين تبدأ المقاومة بالهبوط صغّر خطواتك إلى 1 أو 2 K وسجّل نقطتين على الأقل داخل الهبوط نفسه، ثم أكمل أسفل منه حتى تستقر المقاومة عند الصفر تقريبًا.",
           "اجمع ثماني نقاط على الأقل تمتد عبر الانتقال كله: فوقه بالمقاومة الكاملة، وداخله، وأسفل منه بالمقاومة الصفرية.",
@@ -42755,14 +42868,14 @@ Object.assign(LAB_DEFS,{
           "افتح المرحلة الثانية من شريحتها: سجّل قراءة مجس المجال عند حرارة فوق انتقالك بعشر درجات على الأقل، ثم برّد أسفل منه بعشر درجات على الأقل وسجّل القراءة الثانية.",
           "عد إلى تبويب الرسم والاستخراج واحكم بنفسك من قراءتيك: هل طُرد المجال؟ اختر حكمك ثم اضغط زر إنهاء التجربة."
         ],
-        extract:"ترسم المنصة مقاومتك مقابل الحرارة من صفوفك، وتأخذ حرارتك الحرجة نقطةَ الحرارة التي يعبر عندها المنحنى نصف قيمته العادية، بالاستيفاء الخطي بين نقطتيك المحيطتين بنصف الارتفاع، وتقارنها بالحرارة الحرجة المقبولة لهذه العينة مع الفرق بالكلفن ونسبة الخطأ. وفي المرحلة الثانية تعرض قراءتي مجسك ونسبتهما، وتتحقق من حكمك: الطرد الكامل يعني هبوط القراءة السفلى إلى خمسة في المئة أو أقل من قراءة فوق الانتقال.",
-        watch:"أخطاء شائعة: القفز بخطوات واسعة عبر الانتقال نفسه، فتضيع نقطة المنتصف بين نقطتين بعيدتين: الحدة هي الظاهرة، والخطوات الدقيقة عبر الهبوط شرط. والحكم على مايسنر بقراءة واحدة أسفل الانتقال من غير قراءة فوقه: الطرد حكم نسبي يحتاج القراءتين معًا. والخلط بين المقاومة الصفرية والموصلية الفائقة الكاملة: عينة مقاومتها صفر ومجالها الداخلي غير مطرود ليست فائقة التوصيل بالمعنى الكامل."
+        extract:"ترسم المنصة مقاومتك مقابل الحرارة من صفوفك، وتأخذ حرارتك الحرجة نقطةَ الحرارة التي يعبر عندها منحنى قراءاتك منتصفَ هبوطه: المنتصف بين أعلى مقاومة سجلتها على الهضبة العادية وأدنى مقاومة سجلتها أسفل الانتقال، بالاستيفاء الخطي بين نقطتيك المحيطتين بهذا المنتصف، وتعرض المنصة خطوة الاستيفاء بأرقامك قبل النتيجة، وتقارنها بالحرارة الحرجة المقبولة لهذه العينة مع الفرق بالكلفن ونسبة الخطأ. ولا يكتمل الاستخراج إلا بنقطة على الهضبة العادية بعيدًا فوق الانتقال ونقطة أسفل منه بكثير ونقطتين تحيطان بالمنتصف وبينهما 4 K على الأكثر. وفي المرحلة الثانية تعرض قراءتي مجسك ونسبتهما، وتتحقق من حكمك: الطرد الكامل يعني هبوط القراءة السفلى إلى خمسة في المئة أو أقل من قراءة فوق الانتقال.",
+        watch:"أخطاء شائعة: القفز بخطوات واسعة عبر الانتقال نفسه، فتضيع نقطة المنتصف بين نقطتين بعيدتين: الحدة هي الظاهرة، والخطوات الدقيقة عبر الهبوط شرط. والحكم على مايسنر بقراءة واحدة أسفل الانتقال من غير قراءة فوقه: الطرد حكم نسبي يحتاج القراءتين معًا. والخلط بين المقاومة الصفرية والموصلية الفائقة الكاملة: عينة مقاومتها صفر ومجالها الداخلي غير مطرود ليست فائقة التوصيل بالمعنى الكامل. وتسجيل نقطة والحرارة ما زالت تتحرك نحو المضبوطة أو الصمام مغلق: الترمومتر المستقر وحده هو القراءة، فانتظر الاستقرار بعد كل تغيير."
       },
       en:{
         aim:"To measure the critical temperature of a superconducting sample from its resistance curve that you plot yourself, and to prove its expulsion of the magnetic field with two probe readings that you measure yourself.",
         idea:"Below a sharp critical temperature the resistance of certain materials collapses to exactly zero, not to a small value: the transition happens across only a few degrees, and the midpoint of the resistance drop is the working definition of the critical temperature. But zero resistance is not the whole story: a perfect conductor of zero resistance freezes in the field that was inside it, while a superconductor actively expels the field from its interior whatever its history, and that expulsion is the Meissner effect, the deeper evidence of the superconducting state.",
         steps:[
-          "Switch the bench power on and stay in stage one. Start at 120 K: set the temperature with the control, read it on the glass thermometer, read the resistance on the ohmmeter, and record the point.",
+          "Switch the bench power on and stay in stage one, and open the coolant valve: the actual temperature cannot move towards the set value while the valve is closed. Start at 120 K: set the temperature with the control, wait until the glass thermometer settles on it, read the resistance on the ohmmeter, and record the point.",
           "Come down in temperature in wide steps (10 or 15 K) while you are far from the drop, recording a point at each step, and watch the resistance stay almost fixed at its normal value.",
           "When the resistance starts to drop, shrink your steps to 1 or 2 K and record at least two points inside the drop itself, then continue below it until the resistance settles at nearly zero.",
           "Collect at least eight points spanning the whole transition: above it at the full resistance, inside it, and below it at zero resistance.",
@@ -42770,8 +42883,8 @@ Object.assign(LAB_DEFS,{
           "Open stage two from its chip: record a field probe reading at a temperature at least ten degrees above your transition, then cool at least ten degrees below it and record the second reading.",
           "Return to the graph and extraction tab and judge from your own two readings: was the field expelled? Choose your verdict, then press the finish button."
         ],
-        extract:"The bench plots your resistance against temperature from your rows and takes your critical temperature as the temperature at which the curve crosses half its normal value, by linear interpolation between your two points bracketing the half height, and compares it with the accepted critical temperature of this sample, with the difference in kelvin and the percentage error. In stage two it displays your two probe readings and their ratio, and checks your verdict: complete expulsion means the lower reading falls to five percent or less of the reading above the transition.",
-        watch:"Common mistakes: jumping in wide steps across the transition itself, so the midpoint is lost between two distant points: the sharpness is the phenomenon, and fine steps across the drop are a condition. Judging Meissner from a single reading below the transition without one above it: expulsion is a relative judgement needing both readings together. And confusing zero resistance with full superconductivity: a sample whose resistance is zero but whose interior field is not expelled is not superconducting in the full sense."
+        extract:"The bench plots your resistance against temperature from your rows and takes your critical temperature as the temperature at which your readings curve crosses the midpoint of its drop: the midpoint between the highest resistance you recorded on the normal plateau and the lowest you recorded below the transition, by linear interpolation between your two points bracketing that midpoint, and the bench shows the interpolation step with your numbers before the result, then compares it with the accepted critical temperature of this sample, with the difference in kelvin and the percentage error. The extraction completes only with a point on the normal plateau well above the transition, a point well below it, and two points bracketing the midpoint at most 4 K apart. In stage two it displays your two probe readings and their ratio, and checks your verdict: complete expulsion means the lower reading falls to five percent or less of the reading above the transition.",
+        watch:"Common mistakes: jumping in wide steps across the transition itself, so the midpoint is lost between two distant points: the sharpness is the phenomenon, and fine steps across the drop are a condition. Judging Meissner from a single reading below the transition without one above it: expulsion is a relative judgement needing both readings together. And confusing zero resistance with full superconductivity: a sample whose resistance is zero but whose interior field is not expelled is not superconducting in the full sense. And recording a point while the temperature is still moving towards the set value, or with the valve closed: only the settled thermometer is the reading, so wait for it to settle after every change."
       }
     }
   },
