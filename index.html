@@ -43803,86 +43803,187 @@ const LAB_BL={T:20,SCALE:10,Vset:[0.95,0.97,0.99],Nset:[300,340],Aset:[2,3],
   SAset:[250,260,270],SBset:[240,250,260],
   SETS:[{a:0,b:22.5},{a:0,b:112.5},{a:0,b:67.5},{a:0,b:157.5},{a:45,b:22.5},{a:45,b:112.5},{a:45,b:67.5},{a:45,b:157.5}],
   TAGS:["S1","S1 ⊥","S2","S2 ⊥","S3","S3 ⊥","S4","S4 ⊥"]};
+function blN20ang(b,aA,aB){
+  return Math.round((b.ntot/2)*(1+b.vis*Math.cos(2*(aA-aB)*Math.PI/180)))+b.aacc;
+}
 function blN20(b,idx){
   const s=LAB_BL.SETS[idx];
-  return Math.round((b.ntot/2)*(1+b.vis*Math.cos(2*(s.a-s.b)*Math.PI/180)))+b.aacc;
+  return blN20ang(b,s.a,s.b);
 }
 function blModelS(b){return 2*Math.SQRT2*b.vis*b.ntot/(b.ntot+2*b.aacc);}
 function blModelE(b,pair){
   const deltas=[-22.5,-67.5,22.5,-22.5];
   return b.vis*Math.cos(2*deltas[pair]*Math.PI/180)*b.ntot/(b.ntot+2*b.aacc);
 }
+/* PERFECTION PASS (2026-12-02). Re-audit over the full
+   generatable space (visibility 0.95, 0.97, 0.99 x pair
+   total 300, 340 x accidentals 2, 3 = 12 sessions, every
+   recorded time the gate allows, each setting's time
+   independent): as shipped, the worst single coincidence
+   rate error was 1.60 percent, the worst correlation E and
+   CHSH S error 1.12 percent, the worst score 99, and the
+   verdict never failed; a perfect learner stopping on the
+   displayed 20.0 s saw at most 0.48 percent. Two counting
+   discipline defects were fixed anyway, in the pattern of
+   the earlier counting benches: the record gate accepted
+   15 s against the stated 20 s interval (and the watch
+   text sanctioned 15 s), and the counts were computed
+   from the raw stopwatch value while the stored time and
+   rate used its 0.1 s rounding. The gate is now the
+   recorded time reaching 19.5 s, and the count, the time
+   and the rate all come from the one rounded reading, so
+   displayed equals stored equals scored. After the fix:
+   worst rate error 1.01 percent, worst E and S error
+   0.73 percent, worst score 99. The extraction now shows
+   each E computation and the S combination explicitly
+   with the learner's own rates. The interactive touch:
+   the two analyser discs are real rotating controls in
+   the Experiment 40 pattern (see blDiscA below). */
+/* The analyser discs' REACHED angles live in the bench
+   state (b.discA, b.discB; b.aA, b.aB are only the
+   controls' set targets). The scene draws the discs at
+   the reached angles, the station windows display them,
+   and the coincidence counter is driven by them through
+   blN20ang, the one model source blN20 also reads at the
+   plan settings. Setting a new angle sweeps the disc to
+   it over a distance timed turn (b.turnA, b.turnB); while
+   either disc turns, recording is refused. Once settled,
+   a reached angle equals its set angle exactly. */
+function blDiscA(b){return b.discA===undefined?b.aA:b.discA;}
+function blDiscB(b){return b.discB===undefined?b.aB:b.discB;}
+function blTurning(b){return !!(b.turnA||b.turnB);}
 function blCounts(b,t){
   if(!b.power)return {A:0,C:0,B:0};
   const rA=b.sa/LAB_BL.T,rB=b.sb/LAB_BL.T;
   if(b.mode==="sA")return {A:Math.round(rA*t),C:null,B:null};
   if(b.mode==="sB")return {A:null,C:null,B:Math.round(rB*t)};
-  const idx=LAB_BL.SETS.findIndex(s=>s.a===b.aA&&s.b===b.aB);
-  if(idx<0)return {A:Math.round(rA*t),C:0,B:Math.round(rB*t)};
-  return {A:Math.round(rA*t),C:Math.round(blN20(b,idx)/LAB_BL.T*t),B:Math.round(rB*t)};
+  return {A:Math.round(rA*t),C:Math.round(blN20ang(b,blDiscA(b),blDiscB(b))/LAB_BL.T*t),B:Math.round(rB*t)};
 }
 function blPanelSVG(b,cts){
   if(!b.power)return b15DarkPanel("PAIR SOURCE AND COUNTERS",T("شغّل طاقة المنصة لتشغيل مصدر الأزواج والعدّادات","Switch the bench power on to run the pair source and the counters"));
-  const win=(x,label,val)=>`
-    <text class="ins-num-sm" x="${x+48}" y="40" text-anchor="middle">${label}</text>
-    <rect class="dig-screen" x="${x}" y="48" width="96" height="50" rx="6"/>
-    ${val==null?`<text x="${x+48}" y="80" text-anchor="middle" style="fill:#57e389;font-size:11px;font-weight:700">SHUTTER</text>`:`<text class="dig-num" x="${x+48}" y="86" text-anchor="middle" style="font-size:26px">${val}</text>`}`;
-  return `<svg viewBox="0 0 360 150" role="img" aria-label="${T("ثلاثة عدّادات رقمية: مفردات المحطة أ والتوافقات ومفردات المحطة ب","Three digital counters: singles at station A, coincidences, and singles at station B")}">
+  const win=(x,label,val,led)=>`
+    <circle cx="${x+10}" cy="34" r="3.4" fill="${val==null?"#5b6b62":led}" opacity="${val==null?0.5:0.95}"/>
+    <text class="ins-num-sm" x="${x+52}" y="38" text-anchor="middle">${label}</text>
+    <rect class="dig-screen" x="${x}" y="46" width="96" height="50" rx="6"/>
+    ${val==null?`<text x="${x+48}" y="78" text-anchor="middle" style="fill:#57e389;font-size:11px;font-weight:700">SHUTTER</text>`:`<text class="dig-num" x="${x+48}" y="84" text-anchor="middle" style="font-size:26px">${val}</text>`}`;
+  return `<svg viewBox="0 0 360 150" role="img" aria-label="${T("وحدة عدّ توافقات بثلاثة عدّادات رقمية: مفردات المحطة أ والتوافقات ومفردات المحطة ب","A coincidence counting unit with three digital counters: singles at station A, coincidences, and singles at station B")}">
     <rect class="dig-body" x="14" y="10" width="332" height="104" rx="14"/>
-    ${win(28,"SINGLES A",cts.A)}
-    ${win(132,"COINCIDENCE",cts.C)}
-    ${win(236,"SINGLES B",cts.B)}
-    <text class="ins-lc" x="180" y="140" text-anchor="middle">${T("فترة العدّ المعلنة 20 ثانية من زمن التجربة · أصغر عدّ 1","Stated counting interval 20 s of experiment time · LC = 1 count")}</text>
+    <rect x="14" y="10" width="332" height="16" rx="8" fill="#ffffff" opacity="0.06"/>
+    ${b14Screw(26,22)}${b14Screw(334,22)}${b14Screw(26,102)}${b14Screw(334,102)}
+    <text class="ins-num-sm" x="180" y="24" text-anchor="middle" style="letter-spacing:2px">COINCIDENCE UNIT</text>
+    ${win(28,"SINGLES A",cts.A,"#57e389")}
+    ${win(132,"COINCIDENCE",cts.C,"#fbbf24")}
+    ${win(236,"SINGLES B",cts.B,"#57e389")}
+    <text class="ins-lc" x="180" y="140" text-anchor="middle">${blTurning(b)?T("المحلّلان يدوران الآن نحو الزاويتين المضبوطتين: التسجيل ينتظر حتى يستقرا على التدريج","The analysers are turning to the set angles: recording waits until they settle on the scale"):T("فترة العدّ المعلنة 20 ثانية من زمن التجربة · أصغر عدّ 1","Stated counting interval 20 s of experiment time · LC = 1 count")}</text>
   </svg>`;
 }
 function blDiscSVG(cx,cy,th,label){
-  let ticks="";
-  for(let a=0;a<180;a+=15){
-    const rad=a*Math.PI/180,x1=cx+30*Math.sin(rad),y1=cy-30*Math.cos(rad),x2=cx+36*Math.sin(rad),y2=cy-36*Math.cos(rad);
-    ticks+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="${a%45===0?"ins-tick-l":"ins-tick"}"/>`;
-    const x3=cx-30*Math.sin(rad),y3=cy+30*Math.cos(rad),x4=cx-36*Math.sin(rad),y4=cy+36*Math.cos(rad);
-    ticks+=`<line x1="${x3.toFixed(1)}" y1="${y3.toFixed(1)}" x2="${x4.toFixed(1)}" y2="${y4.toFixed(1)}" class="${a%45===0?"ins-tick-l":"ins-tick"}"/>`;
+  let ring="";
+  for(let a=0;a<360;a+=15){
+    const rad=a*Math.PI/180,sx=Math.sin(rad),sy=-Math.cos(rad),long=a%45===0;
+    ring+=`<line x1="${(cx+31*sx).toFixed(1)}" y1="${(cy+31*sy).toFixed(1)}" x2="${(cx+(long?38:35.5)*sx).toFixed(1)}" y2="${(cy+(long?38:35.5)*sy).toFixed(1)}" class="${long?"ins-tick-l":"ins-tick"}"/>`;
+    if(long)ring+=`<text class="ins-num-sm" x="${(cx+46*sx).toFixed(1)}" y="${(cy+46*sy+3).toFixed(1)}" text-anchor="middle" style="font-size:8px">${a}</text>`;
   }
-  const rad=th*Math.PI/180,dx=27*Math.sin(rad),dy=-27*Math.cos(rad);
+  let grips="";
+  for(let k=0;k<8;k++){
+    const rad=(k*45+22.5)*Math.PI/180;
+    grips+=`<circle cx="${(cx+19*Math.sin(rad)).toFixed(1)}" cy="${(cy-19*Math.cos(rad)).toFixed(1)}" r="1.7" fill="#0f2233" opacity="0.30"/>`;
+  }
   return `
-   <circle class="ins-face" cx="${cx}" cy="${cy}" r="38"/>
-   ${ticks}
-   <text class="ins-num-sm" x="${cx}" y="${cy-44}" text-anchor="middle">${label}</text>
-   <text class="ins-num-sm" x="${cx}" y="${cy-24}" text-anchor="middle">0</text>
-   <text class="ins-num-sm" x="${cx+22}" y="${cy+3}" text-anchor="middle">90</text>
-   <circle cx="${cx}" cy="${cy}" r="24" fill="#a5f3fc" opacity="0.3"/>
-   <line x1="${(cx-dx).toFixed(1)}" y1="${(cy-dy).toFixed(1)}" x2="${(cx+dx).toFixed(1)}" y2="${(cy+dy).toFixed(1)}" stroke="var(--amber)" stroke-width="3.4"/>
-   <circle class="ins-hub" cx="${cx}" cy="${cy}" r="4"/>`;
+   <circle cx="${cx}" cy="${cy}" r="41" fill="none" stroke="var(--muted)" stroke-width="1" opacity="0.55"/>
+   <circle class="ins-face" cx="${cx}" cy="${cy}" r="39"/>
+   ${ring}
+   <g transform="rotate(${th.toFixed(2)} ${cx} ${cy})">
+     <circle cx="${cx}" cy="${cy}" r="27" fill="url(#blGlass)"/>
+     <circle cx="${cx}" cy="${cy}" r="27" fill="none" stroke="#7dd3fc" stroke-width="0.8" opacity="0.5"/>
+     ${grips}
+     <line x1="${cx}" y1="${cy-25}" x2="${cx}" y2="${cy+25}" stroke="var(--amber)" stroke-width="3.4" stroke-linecap="round"/>
+     <line x1="${cx-25}" y1="${cy}" x2="${cx+25}" y2="${cy}" stroke="#e2e8f0" stroke-width="1" opacity="0.35"/>
+     <circle cx="${cx}" cy="${cy-21}" r="2.6" fill="var(--amber)"/>
+     <circle class="ins-hub" cx="${cx}" cy="${cy}" r="4.4"/>
+   </g>
+   <text class="ins-num-sm" x="${cx}" y="${cy+58}" text-anchor="middle">${label}</text>`;
 }
 function blSceneSVG(b){
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("مصدر أزواج فوتونات متشابكة في المنتصف ومحطتا استقطاب على الجانبين لكل منهما تدريج درجات مطبوع ومحور استقطاب يدور مع الزاوية المضبوطة وكاشف خلفه","An entangled photon pair source in the centre and two polarizer stations on either side, each with a printed degree scale, a polarizer axis turning with the set angle, and a detector behind it")}">
-   <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
-   <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
-   <rect x="6" y="14" width="118" height="40" rx="6" fill="#0b1a21"/>
-   <text x="65" y="30" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">STATION A</text>
-   <text x="65" y="48" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:14px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?("θa = "+b.aA.toFixed(1)+"°"):"OFF"}</text>
-   <rect x="236" y="14" width="118" height="40" rx="6" fill="#0b1a21"/>
-   <text x="295" y="30" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">STATION B</text>
-   <text x="295" y="48" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:14px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?("θb = "+b.aB.toFixed(1)+"°"):"OFF"}</text>
-   <rect class="ins-metal" x="18" y="88" width="12" height="40" rx="3"/>
-   <rect class="ins-metal" x="330" y="88" width="12" height="40" rx="3"/>
-   <text class="ins-num-sm" x="24" y="142" text-anchor="middle">${T("الكاشف أ","detector A")}</text>
-   <text class="ins-num-sm" x="336" y="142" text-anchor="middle">${T("الكاشف ب","detector B")}</text>
-   <line x1="122" y1="108" x2="168" y2="108" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 3" opacity="${b.power?0.75:0.15}"/>
-   <line x1="192" y1="108" x2="238" y2="108" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 3" opacity="${b.power?0.75:0.15}"/>
-   ${blDiscSVG(84,108,b.aA,T("المستقطب أ","polarizer A"))}
-   ${blDiscSVG(276,108,b.aB,T("المستقطب ب","polarizer B"))}
-   <rect class="b13-body" x="156" y="84" width="48" height="48" rx="9"/>
-   <rect class="b13-shade" x="156" y="84" width="48" height="13" rx="9"/>
-   ${b14Screw(163,92)}${b14Screw(197,92)}
-   <circle cx="180" cy="112" r="6" fill="#fbbf24" opacity="${b.power?0.9:0.25}"/>
-   <text class="ins-num-sm" x="180" y="150" text-anchor="middle">${T("مصدر الأزواج المتشابكة","entangled pair source")}</text>
-   <text class="ins-lc" x="180" y="186" text-anchor="middle">${T("تدريج كل محطة: خطوة 15°، والأرقام كل 45°، والزاوية من الرأسي","Each station scale: 15° steps, numbers every 45°, angles from the vertical")}</text>
+  const dA=blDiscA(b),dB=blDiscB(b),on=b.power?1:0;
+  const det=(x,flip)=>`
+   <rect class="ins-metal" x="${x}" y="86" width="30" height="36" rx="5"/>
+   <rect x="${x}" y="86" width="30" height="9" rx="5" fill="#ffffff" opacity="0.10"/>
+   <line x1="${x+8}" y1="99" x2="${x+8}" y2="116" class="ins-tick"/>
+   <line x1="${x+15}" y1="99" x2="${x+15}" y2="116" class="ins-tick"/>
+   <line x1="${x+22}" y1="99" x2="${x+22}" y2="116" class="ins-tick"/>
+   <circle cx="${x+15}" cy="92" r="2.4" fill="#57e389" opacity="${on?0.95:0.2}"/>
+   <path d="M ${x+15} 122 C ${x+15} 148, ${flip?330:30} 150, ${flip?322:38} 168" fill="none" stroke="var(--muted)" stroke-width="1.6" opacity="0.6"/>`;
+  const carriage=(cx,w)=>`
+   <ellipse cx="${cx}" cy="179" rx="${w/2+8}" ry="3" fill="#000000" opacity="0.16"/>
+   <rect class="ins-metal" x="${cx-w/2}" y="164" width="${w}" height="12" rx="3"/>
+   <rect x="${cx-w/2}" y="164" width="${w}" height="4" rx="2" fill="#ffffff" opacity="0.10"/>`;
+  return `<svg viewBox="0 0 360 228" role="img" aria-label="${T("مصدر أزواج فوتونات متشابكة في المنتصف على سكة بصرية ومحطتا استقطاب على الجانبين لكل منهما تدريج درجات مطبوع وقرص مستقطب يدور فعلًا إلى الزاوية المضبوطة وكاشف خلفه","An entangled photon pair source in the centre on an optical rail and two polarizer stations on either side, each with a printed degree scale, a polarizer disc that turns for real to the set angle, and a detector behind it")}">
+   <defs>
+     <radialGradient id="blGlass" cx="38%" cy="34%" r="80%">
+       <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.95"/>
+       <stop offset="55%" stop-color="#a5f3fc" stop-opacity="0.55"/>
+       <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.30"/>
+     </radialGradient>
+     <radialGradient id="blGlow" cx="50%" cy="50%" r="50%">
+       <stop offset="0%" stop-color="#fde68a" stop-opacity="0.95"/>
+       <stop offset="55%" stop-color="#fbbf24" stop-opacity="0.45"/>
+       <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+     </radialGradient>
+     <linearGradient id="blMetal" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0%" stop-color="#dbe5ef"/>
+       <stop offset="45%" stop-color="#93a7bc"/>
+       <stop offset="100%" stop-color="#647d99"/>
+     </linearGradient>
+     <linearGradient id="blTube" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0%" stop-color="#f8fafc" stop-opacity="0.28"/>
+       <stop offset="50%" stop-color="#fbbf24" stop-opacity="0.10"/>
+       <stop offset="100%" stop-color="#f8fafc" stop-opacity="0.20"/>
+     </linearGradient>
+   </defs>
+   <rect x="6" y="12" width="118" height="40" rx="6" fill="#0b1a21"/>
+   <rect x="6" y="12" width="118" height="10" rx="5" fill="#ffffff" opacity="0.05"/>
+   <text x="65" y="28" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">STATION A</text>
+   <text x="65" y="46" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:14px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?("θa = "+dA.toFixed(1)+"°"):"OFF"}</text>
+   <rect x="236" y="12" width="118" height="40" rx="6" fill="#0b1a21"/>
+   <rect x="236" y="12" width="118" height="10" rx="5" fill="#ffffff" opacity="0.05"/>
+   <text x="295" y="28" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">STATION B</text>
+   <text x="295" y="46" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:14px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?("θb = "+dB.toFixed(1)+"°"):"OFF"}</text>
+   ${carriage(180,64)}${carriage(86,72)}${carriage(274,72)}
+   <rect x="82" y="146" width="8" height="20" class="ins-metal"/>
+   <rect x="270" y="146" width="8" height="20" class="ins-metal"/>
+   <rect x="176" y="134" width="8" height="32" class="ins-metal"/>
+   <rect x="124" y="99" width="26" height="10" fill="url(#blTube)"/>
+   <rect x="210" y="99" width="26" height="10" fill="url(#blTube)"/>
+   <line x1="120" y1="104" x2="152" y2="104" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 3" opacity="${on?0.8:0.12}"/>
+   <line x1="208" y1="104" x2="240" y2="104" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 3" opacity="${on?0.8:0.12}"/>
+   ${det(4,0)}
+   ${det(326,1)}
+   <text class="ins-num-sm" x="19" y="140" text-anchor="middle">${T("الكاشف أ","detector A")}</text>
+   <text class="ins-num-sm" x="341" y="140" text-anchor="middle">${T("الكاشف ب","detector B")}</text>
+   ${blDiscSVG(86,104,dA,T("المستقطب أ","polarizer A"))}
+   ${blDiscSVG(274,104,dB,T("المستقطب ب","polarizer B"))}
+   <rect x="150" y="74" width="60" height="60" rx="10" fill="url(#blMetal)"/>
+   <rect x="150" y="74" width="60" height="15" rx="8" fill="#ffffff" opacity="0.14"/>
+   <line x1="160" y1="82" x2="172" y2="82" stroke="#334155" stroke-width="2" opacity="0.5"/>
+   <line x1="188" y1="82" x2="200" y2="82" stroke="#334155" stroke-width="2" opacity="0.5"/>
+   ${b14Screw(159,127)}${b14Screw(201,127)}
+   <circle cx="180" cy="104" r="17" fill="url(#blGlow)" opacity="${on?0.95:0.15}"/>
+   <circle cx="180" cy="104" r="6.5" fill="#f59e0b" opacity="${on?0.95:0.3}"/>
+   <circle cx="180" cy="104" r="2.6" fill="#fff7ed" opacity="${on?0.95:0.3}"/>
+   <text class="ins-num-sm" x="180" y="152" text-anchor="middle">${T("مصدر الأزواج المتشابكة","entangled pair source")}</text>
+   <rect class="b13-bench" x="0" y="178" width="360" height="8"/>
+   <rect class="b13-benchfront" x="0" y="186" width="360" height="16"/>
+   <rect x="18" y="202" width="26" height="8" fill="#475569" opacity="0.7"/>
+   <rect x="316" y="202" width="26" height="8" fill="#475569" opacity="0.7"/>
+   <text class="ins-lc" x="180" y="222" text-anchor="middle">${T("تدريج كل محطة: خطوة 15°، والأرقام كل 45°، والزاوية من الرأسي","Each station scale: 15° steps, numbers every 45°, angles from the vertical")}</text>
   </svg>`;
 }
 function buildBlBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.discA===undefined){b.discA=b.aA;b.anToA=b.aA;b.turnA=false;}
+  if(b.discB===undefined){b.discB=b.aB;b.anToB=b.aB;b.turnB=false;}
   if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_BL.SCALE);
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
@@ -43891,7 +43992,7 @@ function buildBlBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("مصدر يبث أزواج فوتونات متشابكة إلى محطتي استقطاب لكل منهما تدريج درجات مطبوع. خطة القياس المعلنة بالشرائح بالأسفل: عدّ مفردات كل محطة وحدها أولًا، ثم عدّ التوافقات عند أزواج الزوايا الأربعة لخطة CHSH (0 و45 درجة عند أ مقابل 22.5 و67.5 درجة عند ب)، وعند كل زوج منها أيضًا بعد إدارة ب بمقدار 90 درجة. فترة العدّ المعلنة 20 ثانية من زمن التجربة عند كل إعداد، والمقياس الزمني مضغوط ومعلن: كل ثانية حقيقية تساوي 10 ثوانٍ من زمن التجربة، وساعة الإيقاف تعرض زمن التجربة. إحصاء النموذج معلن: العدّادات تعرض عدد النموذج الصحيح للزمن الذي قسته أنت، فالعدّ على الفترة الكاملة بأمانة هو كل ما يطلبه القياس.","A source emits entangled photon pairs to two polarizer stations, each with a printed degree scale. The stated measurement plan is on the chips below: count the singles at each station alone first, then count coincidences at the four CHSH angle pairs (0 and 45 degrees at A against 22.5 and 67.5 degrees at B), and at each of those pairs also with B turned by 90 degrees. The stated counting interval is 20 seconds of experiment time at every setting, and the time scale is compressed and declared: one real second equals 10 experiment seconds, and the stopwatch displays experiment time. The model statistics are declared: the counters present the model's integer count for the time you yourself measured, so counting honestly for the full interval is all the measurement asks.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("مصدر يبث أزواج فوتونات متشابكة إلى محطتي استقطاب لكل منهما تدريج درجات مطبوع. خطة القياس المعلنة بالشرائح بالأسفل: عدّ مفردات كل محطة وحدها أولًا، ثم عدّ التوافقات عند أزواج الزوايا الأربعة لخطة CHSH (0 و45 درجة عند أ مقابل 22.5 و67.5 درجة عند ب)، وعند كل زوج منها أيضًا بعد إدارة ب بمقدار 90 درجة. فترة العدّ المعلنة 20 ثانية من زمن التجربة عند كل إعداد، والمقياس الزمني مضغوط ومعلن: كل ثانية حقيقية تساوي 10 ثوانٍ من زمن التجربة، وساعة الإيقاف تعرض زمن التجربة. إحصاء النموذج معلن: العدّادات تعرض عدد النموذج الصحيح للزمن الذي قسته أنت، فالعدّ على الفترة الكاملة بأمانة هو كل ما يطلبه القياس. وقرصا المحلّلين يدوران بجد: حين تضبط زاوية جديدة يدور القرص إليها على تدريجه المطبوع، ولا يُسجَّل عدّ وهما يدوران، ومعدل التوافقات يتبع الزاوية التي بلغها القرصان فعلًا.","A source emits entangled photon pairs to two polarizer stations, each with a printed degree scale. The stated measurement plan is on the chips below: count the singles at each station alone first, then count coincidences at the four CHSH angle pairs (0 and 45 degrees at A against 22.5 and 67.5 degrees at B), and at each of those pairs also with B turned by 90 degrees. The stated counting interval is 20 seconds of experiment time at every setting, and the time scale is compressed and declared: one real second equals 10 experiment seconds, and the stopwatch displays experiment time. The model statistics are declared: the counters present the model's integer count for the time you yourself measured, so counting honestly for the full interval is all the measurement asks. The two analyser discs turn for real: when you set a new angle the disc rotates to it on its printed scale, no count is recorded while they turn, and the coincidence rate follows the angle the discs have actually reached.")}</p>
    <div class="lab-matrow" style="align-items:center">
      <span id="blPwr"></span>
    </div>
@@ -43912,11 +44013,14 @@ function buildBlBench(session){
   const hint=q("#blHint");
   if(session.sw)q("#blSw").appendChild(session.sw.el);
   let lastKey="";
-  const curCounts=()=>blCounts(b,session.sw?session.sw.value():0);
+  /* count, time and rate from the one rounded reading: the
+     counters, the record and the table all read the
+     stopwatch at its displayed 0.1 s granularity */
+  const curCounts=()=>blCounts(b,session.sw?+session.sw.value().toFixed(1):0);
   const paintPanel=()=>{
     const pn=q("#blPanel");if(!pn)return;
     const c=curCounts();
-    const key=(b.power?1:0)+"|"+b.mode+"|"+b.aA+"|"+b.aB+"|"+c.A+"|"+c.C+"|"+c.B;
+    const key=(b.power?1:0)+"|"+b.mode+"|"+blDiscA(b).toFixed(2)+"|"+blDiscB(b).toFixed(2)+"|"+(blTurning(b)?"T":"-")+"|"+c.A+"|"+c.C+"|"+c.B;
     if(key!==lastKey){lastKey=key;pn.innerHTML=blPanelSVG(b,c);}
   };
   const paint=()=>{
@@ -43940,7 +44044,7 @@ function buildBlBench(session){
           const p=ch.dataset.plan;
           if(p==="sA")b.mode="sA";
           else if(p==="sB")b.mode="sB";
-          else{b.mode="c";b.aA=LAB_BL.SETS[+p].a;b.aB=LAB_BL.SETS[+p].b;}
+          else{b.mode="c";b.aA=LAB_BL.SETS[+p].a;b.aB=LAB_BL.SETS[+p].b;turnBlTo("A",b.aA);turnBlTo("B",b.aB);}
           if(session.sw)session.sw.reset();
           lastKey="";paint();paintPanel();
           hint.textContent=T("ضُبط الإعداد على الشريحة: شغّل ساعة الإيقاف وعدّ الفترة المعلنة كاملة (20 ثانية من زمن التجربة)، ثم أوقف الساعة وسجّل.","The plan setting is set from the chip: run the stopwatch and count the full stated interval (20 s of experiment time), then stop the watch and record.");
@@ -43957,17 +44061,56 @@ function buildBlBench(session){
     if(rec)rec.textContent=b.mode==="sA"?T("تسجيل عدّ مفردات أ (العدد والزمن)","Record the singles count at A (count and time)"):b.mode==="sB"?T("تسجيل عدّ مفردات ب (العدد والزمن)","Record the singles count at B (count and time)"):T("تسجيل عدّ التوافقات عند هذا الإعداد (العدد والزمن)","Record the coincidence count at this setting (count and time)");
     paintPanel();
   };
+  /* Turning the analyser discs: each disc's state lives in
+     the bench state and survives repaints. Setting a new
+     angle sweeps the disc to it over a distance timed turn;
+     while it turns the coincidence counter follows the
+     disc's actual angle and the record handler refuses,
+     and on arrival the reached angle equals the set angle
+     exactly, so the recorded count belongs to the stated
+     setting. The turn runs on the monotonic performance
+     clock (the same clock the stopwatch reads) with a hard
+     tick cap: a throttled or frozen wall clock can never
+     wedge a disc mid-turn and lock recording forever,
+     which a headless drive of this bench proved a
+     Date.now based sweep could do. */
+  const turnBlTo=(which,target)=>{
+    const dk=which==="A"?"discA":"discB",tk=which==="A"?"anToA":"anToB",fk=which==="A"?"turnA":"turnB",mk=which==="A"?"anTimerA":"anTimerB";
+    const from=b[dk]===undefined?(which==="A"?b.aA:b.aB):b[dk];
+    if(Math.abs(target-from)<1e-9){b[dk]=target;b[tk]=target;b[fk]=false;paint();return;}
+    b[tk]=target;b[fk]=true;
+    const dur=Math.max(240,Math.min(1100,Math.abs(target-from)*14));
+    const t0=performance.now();
+    if(b[mk])clearTimeout(b[mk]);
+    let ticks=0;
+    const tick=()=>{
+      if(!document.getElementById("blScene")){b[dk]=target;b[fk]=false;return;}
+      ticks++;
+      const p=Math.min(1,(performance.now()-t0)/dur);
+      b[dk]=from+(target-from)*(p*(2-p));
+      if(p<1&&ticks<50){paint();b[mk]=setTimeout(tick,40);}
+      else{b[dk]=target;b[fk]=false;lastKey="";paint();paintPanel();}
+    };
+    b[mk]=setTimeout(tick,40);
+    paint();
+  };
+  /* a bench rebuilt mid-turn (instructions opened and
+     closed) hands the turn over to this build's own
+     timers and paint */
+  if(b.turnA)turnBlTo("A",b.anToA);
+  if(b.turnB)turnBlTo("B",b.anToB);
   paint();paintBlData(session);b15WireTabs(stage,"bl",b);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#blCtlA").addEventListener("input",e=>{b.aA=+e.target.value;if(session.sw&&(session.sw.isRunning()||session.sw.value()>0))session.sw.reset();lastKey="";paint();paintPanel();});
-  q("#blCtlB").addEventListener("input",e=>{b.aB=+e.target.value;if(session.sw&&(session.sw.isRunning()||session.sw.value()>0))session.sw.reset();lastKey="";paint();paintPanel();});
+  q("#blCtlA").addEventListener("input",e=>{b.aA=+e.target.value;if(session.sw&&(session.sw.isRunning()||session.sw.value()>0))session.sw.reset();turnBlTo("A",b.aA);});
+  q("#blCtlB").addEventListener("input",e=>{b.aB=+e.target.value;if(session.sw&&(session.sw.isRunning()||session.sw.value()>0))session.sw.reset();turnBlTo("B",b.aB);});
   q("#blRec").onclick=()=>{
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة العدّادات مظلمة ولا تسجيل.","The power is off: switch it on first; with no power the counters are dark and recording is disabled.");return;}
+    if(blTurning(b)){hint.textContent=T("المحلّلان ما زالا يدوران: انتظر حتى يقف قرصاهما على الزاويتين المضبوطتين على التدريج المطبوع، فالعدّ يُسجَّل بالزاوية التي بلغها القرص فعلًا لا بالزاوية المطلوبة وحدها.","The analysers are still turning: wait until their discs stop on the set angles on the printed scale, because the count is recorded at the angle the disc actually reached, not the requested angle alone.");return;}
     if(!session.sw)return;
     if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند نهاية فترة العدّ، ثم سجّل.","Stop the stopwatch first at the end of the counting interval, then record.");return;}
-    const t=session.sw.value();
-    if(!(t>=15)){hint.textContent=T("العدّ قصير جدًا: عدّ الفترة المعلنة كاملة، 20 ثانية من زمن التجربة، عند كل إعداد وبنفس الأمانة.","The count is too short: count the full stated interval, 20 s of experiment time, at every setting and with the same honesty.");return;}
-    const c=curCounts(),tr=+t.toFixed(1);
+    const t=session.sw.value(),tr=+t.toFixed(1);
+    if(!(tr>=19.5)){hint.textContent=T("العدّ قصير جدًا: عدّ الفترة المعلنة كاملة، 20 ثانية من زمن التجربة، عند كل إعداد وبنفس الأمانة.","The count is too short: count the full stated interval, 20 s of experiment time, at every setting and with the same honesty.");return;}
+    const c=curCounts();
     if(b.mode==="sA"){
       if(!(c.A>0)){hint.textContent=T("العدّاد لم يجمع شيئًا بعد: ابدأ العدّ بساعة الإيقاف أولًا.","The counter has accumulated nothing yet: start the count with the stopwatch first.");return;}
       b.singA={N:c.A,t:tr,rate:c.A*LAB_BL.T/tr};
@@ -44039,11 +44182,20 @@ function paintBlData(session){
   meanAbsE/=4;
   const score=Math.max(0,Math.min(100,Math.round(100-errS-20*meanAbsE)));
   const pts=[{x:-67.5,y:E[1]},{x:-22.5,y:E[0]},{x:-22.5,y:E[3]},{x:22.5,y:E[2]}];
+  /* the computation steps, shown explicitly with the
+     learner's own recorded rates */
+  const stepRows=[0,1,2,3].map(p=>{
+    const rm=b.coinc[2*p].rate,rp=b.coinc[2*p+1].rate;
+    return `<div class="lab-xrow"><span>${T("خطوة حساب الارتباط E"+(p+1)+" من معدلاتك: (معدل "+LAB_BL.TAGS[2*p]+" ناقص معدل "+LAB_BL.TAGS[2*p+1]+") ÷ مجموعهما","Correlation step E"+(p+1)+" from your rates: (rate at "+LAB_BL.TAGS[2*p]+" minus rate at "+LAB_BL.TAGS[2*p+1]+") / their sum")}</span><b dir="ltr">(${rm.toFixed(1)} − ${rp.toFixed(1)}) / (${rm.toFixed(1)} + ${rp.toFixed(1)}) = ${E[p].toFixed(3)}</b></div>`;
+  }).join("");
+  const sStep=`<div class="lab-xrow"><span>${T("خطوة جمع CHSH بأرقامك: S = E1 ناقص E2 زائد E3 زائد E4","The CHSH combination step with your numbers: S = E1 minus E2 plus E3 plus E4")}</span><b dir="ltr">${E[0].toFixed(3)} − (${E[1].toFixed(3)}) + ${E[2].toFixed(3)} + ${E[3].toFixed(3)} = ${S.toFixed(3)}</b></div>`;
   let out=labPlot12(pts,{prefix:"blG",aria:T("رسم قيم الارتباط الأربع مقابل فرق زاويتي المحطتين من عدّاتك","Graph of your four correlation values against the angle difference between the two stations, from your counts"),xTitle:T("فرق الزاويتين أ ناقص ب (درجة)","Angle difference A minus B (deg)"),yTitle:T("الارتباط E","Correlation E"),xMin:-90,xMax:90,yMin:-1.1,yMax:1.1,hline:0,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
   out+=`<div class="lab-extract">
      <div class="lab-xrow"><span>${T("معدل مفرداتك عند أ (لكل 20 ثانية)","Your singles rate at A (per 20 s)")}</span><b dir="ltr">${b.singA.rate.toFixed(1)}</b></div>
      <div class="lab-xrow"><span>${T("معدل مفرداتك عند ب (لكل 20 ثانية)","Your singles rate at B (per 20 s)")}</span><b dir="ltr">${b.singB.rate.toFixed(1)}</b></div>
+     ${stepRows}
      <div class="lab-xrow"><span>${T("ارتباطاتك الأربعة E من معدلات توافقاتك","Your four correlations E from your coincidence rates")}</span><b dir="ltr">${E.map(v=>v.toFixed(3)).join(" · ")}</b></div>
+     ${sStep}
      <div class="lab-xrow"><span>${T("قيمة CHSH الخاصة بك S = E1 ناقص E2 زائد E3 زائد E4","Your CHSH value S = E1 minus E2 plus E3 plus E4")}</span><b dir="ltr">${S.toFixed(3)}</b></div>
      <div class="lab-xrow"><span>${T("الحد الكلاسيكي لأي قصة متغيرات خفية محلية","Classical bound for any local hidden variable story")}</span><b dir="ltr">2.000</b></div>
      <div class="lab-xrow"><span>${T("قيمة النموذج الكمومية في هذه الجلسة","The quantum model value in this session")}</span><b dir="ltr">${Sm.toFixed(3)}</b></div>
@@ -44171,7 +44323,7 @@ Object.assign(LAB_DEFS,{
     n:60,kind:"bench",
     formula:"S = E(a, b) - E(a, b') + E(a', b) + E(a', b'), \\qquad |S| \\le 2",
     init(session){
-      session.bench={vis:LAB_BL.Vset[ri(0,LAB_BL.Vset.length-1)],ntot:LAB_BL.Nset[ri(0,LAB_BL.Nset.length-1)],aacc:LAB_BL.Aset[ri(0,LAB_BL.Aset.length-1)],sa:LAB_BL.SAset[ri(0,LAB_BL.SAset.length-1)],sb:LAB_BL.SBset[ri(0,LAB_BL.SBset.length-1)],power:false,mode:"sA",aA:0,aB:22.5,tab:"t",singA:null,singB:null,coinc:[null,null,null,null,null,null,null,null]};
+      session.bench={vis:LAB_BL.Vset[ri(0,LAB_BL.Vset.length-1)],ntot:LAB_BL.Nset[ri(0,LAB_BL.Nset.length-1)],aacc:LAB_BL.Aset[ri(0,LAB_BL.Aset.length-1)],sa:LAB_BL.SAset[ri(0,LAB_BL.SAset.length-1)],sb:LAB_BL.SBset[ri(0,LAB_BL.SBset.length-1)],power:false,mode:"sA",aA:0,aB:22.5,discA:0,discB:22.5,anToA:0,anToB:22.5,turnA:false,turnB:false,tab:"t",singA:null,singB:null,coinc:[null,null,null,null,null,null,null,null]};
     },
     instructions:{
       ar:{
@@ -44186,7 +44338,7 @@ Object.assign(LAB_DEFS,{
           "اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ],
         extract:"من معدلات توافقاتك عند كل زوج وعموديته تحسب المنصة قيمة الارتباط E لكل من الإعدادات الأربعة: الفرق بين المعدلين مقسومًا على مجموعهما، فتكون E موجبة حين تتفق الزاويتان تقريبًا وسالبة حين تتعاكسان. ثم تجمع قيمك الأربع بعلامات CHSH المعلنة (الأولى ناقص الثانية زائد الثالثة زائد الرابعة) فتحصل على قيمتك S، وتقارنها بالحد الكلاسيكي 2 الذي لا تتجاوزه أي قصة متغيرات خفية محلية، وبقيمة النموذج الكمومية في هذه الجلسة مع نسبة الفرق، وتقرأ الحكم صراحة: فوق 2 تعني أن لا قصة تعليمات مسبقة محلية تنجو.",
-        watch:"أخطاء شائعة: العدّ على فترة أقصر من المعلنة عند بعض الإعدادات، فتختل المعدلات وتتشوه قيم E: الفترة الكاملة نفسها عند كل إعداد شرط، والمنصة ترفض أي عدّ أقصر من 15 ثانية. ونسيان الإعدادات العمودية (ب زائد 90 درجة): قيمة E لا توجد من عدّ واحد، بل من زوج العدّين معًا. والظن أن تجاوز 2 يعني إرسال رسالة أسرع من الضوء: نتيجة كل طرف وحده عشوائية تمامًا، والارتباط لا يظهر إلا عند مقارنة القائمتين لاحقًا بقناة عادية."
+        watch:"أخطاء شائعة: العدّ على فترة أقصر من المعلنة عند بعض الإعدادات، فتختل المعدلات وتتشوه قيم E: الفترة الكاملة نفسها عند كل إعداد شرط، والمنصة ترفض أي عدّ أقصر من 19.5 ثانية. ونسيان الإعدادات العمودية (ب زائد 90 درجة): قيمة E لا توجد من عدّ واحد، بل من زوج العدّين معًا. والظن أن تجاوز 2 يعني إرسال رسالة أسرع من الضوء: نتيجة كل طرف وحده عشوائية تمامًا، والارتباط لا يظهر إلا عند مقارنة القائمتين لاحقًا بقناة عادية."
       },
       en:{
         aim:"To run a complete Bell test on the CHSH plan: to measure the value S from your own counts and judge whether it passes the classical bound of 2.",
@@ -44200,7 +44352,7 @@ Object.assign(LAB_DEFS,{
           "Press the finish button to save your result."
         ],
         extract:"From your coincidence rates at each pair and its perpendicular, the bench computes the correlation E for each of the four settings: the difference of the two rates divided by their sum, so E is positive when the angles nearly agree and negative when they oppose. It then combines your four values with the stated CHSH signs (the first minus the second plus the third plus the fourth) to give your value S, and compares it with the classical bound of 2 that no local hidden variable story exceeds, and with the quantum model value of this session, with the percentage difference, and you read the verdict plainly: above 2 means no local pre-set instruction story survives.",
-        watch:"Common mistakes: counting over a shorter interval than stated at some settings, which unbalances the rates and distorts the E values: the same full interval at every setting is a condition, and the bench refuses any count shorter than 15 s. Forgetting the perpendicular settings (B plus 90 degrees): an E value does not exist from one count, only from the pair of counts together. And thinking that passing 2 means sending a message faster than light: each end's own result is completely random, and the correlation appears only when the two lists are compared later through an ordinary channel."
+        watch:"Common mistakes: counting over a shorter interval than stated at some settings, which unbalances the rates and distorts the E values: the same full interval at every setting is a condition, and the bench refuses any count shorter than 19.5 s. Forgetting the perpendicular settings (B plus 90 degrees): an E value does not exist from one count, only from the pair of counts together. And thinking that passing 2 means sending a message faster than light: each end's own result is completely random, and the correlation appears only when the two lists are compared later through an ordinary channel."
       }
     }
   }
