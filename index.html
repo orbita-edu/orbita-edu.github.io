@@ -2247,7 +2247,7 @@ E(50,"الجلفانومتر وقياس التيارات الصغيرة",LAB_E,1
 /* ---------- ADVANCED 51-60 ---------- */
 E(51,"حيود الأشعة السينية XRD","حيود وبلورات",2,"fringe",null,"من نمط حيود أشعة سينية على بلورة تقدّر زاوية براج للرتبة الأولى.",["قانون براج 2d sinθ = nλ","البنية البلورية","حيود الأشعة السينية","تحديد المواد من بصمة الحيود"],"زاوية براج لأول قمة حيود.",{kind:"xrd"}),
 E(52,"التأريخ بالكربون المشع","نووية متقدمة",2,"decay",null,"تقدّر عمر قطعة خشب أثرية من نسبة الكربون-14 المتبقية فيها.",["الكربون-14 وتكوّنه في الغلاف الجوي","عمر نصف الكربون-14 (5730 سنة)","معايرة التأريخ","حدود طريقة الكربون المشع"],"عمر العينة من نسبة الكربون المتبقية.",{half:5730}),
-E(53,"تداخل الفوتون الواحد مع نفسه","كمومية",2,"fringe",null,"فوتونات بتتبعت واحد واحد وبتتراكم لحد ما نمط التداخل يظهر — تقدّر شكل النمط النهائي.",["ازدواجية الموجة والجسيم","احتمالات كمومية","مبدأ بورن الاحتمالي","التداخل الذاتي للفوتون"],"موضع أول قمة جانبية في نمط التداخل المتراكم.",{kind:"photon"}),
+E(53,"تداخل الفوتون الواحد مع نفسه","كمومية",2,"fringe",null,"فوتونات بتتبعت واحد واحد وبتتراكم لحد ما نمط التداخل يظهر — قِس وضوح أهدابه وطوله الموجي من التراكم نفسه.",["ازدواجية الموجة والجسيم","احتمالات كمومية","مبدأ بورن الاحتمالي","التداخل الذاتي للفوتون"],"موضع أول قمة جانبية في نمط التداخل المتراكم.",{kind:"photon"}),
 E(54,"حيود الإلكترونات","كمومية",2,"fringe",null,"تشوف حلقات حيود إلكترونات على بلورة وتقدّر طول موجة دي برولي.",["فرضية دي برولي λ = h/p","حيود الإلكترونات (دافيسون-جيرمر)","المجهر الإلكتروني","الطبيعة الموجية للمادة"],"موضع أول حلقة حيود.",{kind:"electron"}),
 E(55,"تأثير كومبتون","كمومية",2,"marker","scatter","فوتون أشعة سينية بيصطدم بإلكترون — تقدّر مقدار انزياح الطول الموجي.",["تشتت كومبتون","الطبيعة الجسيمية للضوء","حفظ الطاقة والزخم في التصادم","انزياح كومبتون"],"انزياح الطول الموجي بعد التشتت بزاوية معلومة.",{unit:"بيكومتر",min:0,max:5,cue:"فوتون اصطدم بإلكترون شبه حر واتشتت بزاوية 90°. انزياح كومبتون عند 90° قيمة ثابتة مشهورة — خمنها بالبيكومتر (أصغر مما تتخيل)."}),
 E(56,"الموصلية الفائقة وتأثير مايسنر","مواد متقدمة",2,"choice",null,"تشوف مغناطيس بيطفو فوق موصل فائق مبرّد وتقدّر سلوك المجال داخله.",["المقاومة الصفرية","تأثير مايسنر: طرد المجال","درجة الحرارة الحرجة","الرفع المغناطيسي"],"اختيار سلوك المجال المغناطيسي داخل الموصل الفائق.",{q:"موصل فائق اتبرّد تحت حرارته الحرجة وهو جوه مجال مغناطيسي. المجال جوه الموصل هيبقى إيه؟",opts:["زي بره بالظبط","صفر — المجال بيُطرد تمامًا","أقوى من بره"],ans:1,ex:"تأثير مايسنر: الموصل الفائق بيطرد المجال المغناطيسي من داخله تمامًا، فبتتولد تيارات سطحية تلغي المجال جوه. عشان كده المغناطيس بيطفو فوقه."}),
@@ -41072,7 +41072,16 @@ function paintRdData(session){
    screen ruler, in the span method of Exp 45, and the
    extraction takes their fringe visibility from the final
    run bin counts against the model's visibility at the
-   same bins, and their wavelength from the span.
+   same bins, and their wavelength from the span. The watch
+   stops itself at the exact end of a run (12 experiment
+   seconds), each recorded row stores the full histogram
+   the readout displayed, and a blocker slide on the slit
+   plate covers the second slit: phIntensity then returns
+   the single-slit envelope alone, so the scene dots, the
+   histogram, the bin probabilities and the model
+   visibility all follow the one model, and flipping the
+   slide restarts the accumulation so the two patterns
+   never mix in one table.
    ============================================================ */
 const LAB_PH={lams:[405,532,650],ds:[0.20,0.25,0.30,0.40],Ds:[0.90,1.00,1.10,1.20],Vset:[0.84,0.88,0.92],BATCH:300,RUNLEN:12,SCALE:6,MAXRUN:6,STRIP:30,
   cols:{405:"#a78bfa",532:"#4ade80",650:"#f87171"}};
@@ -41090,6 +41099,7 @@ function phCombos(){
 function phIntensity(b,x){
   const u=Math.PI*x/(12*b.dy);
   const env=u===0?1:Math.pow(Math.sin(u)/u,2);
+  if(b.blocked)return env;
   return env*(1+b.V0*Math.cos(2*Math.PI*x/b.dy))/(1+b.V0);
 }
 function phIntegrate(b,x0,x1){
@@ -41142,7 +41152,7 @@ function phSceneSVG(b,shown){
     let path="";
     const n=Math.min(shown,b.dots.length);
     for(let i=0;i<n;i++){
-      const px=cxS+b.dots[i].x*pxMm,py=72+b.dots[i].y*102;
+      const px=cxS+b.dots[i].x*pxMm,py=76+b.dots[i].y*102;
       path+="M"+px.toFixed(1)+" "+py.toFixed(1)+"h2.2v2.2h-2.2Z";
     }
     dots=`<path d="${path}" fill="${col}" opacity="0.85"/>`;
@@ -41150,34 +41160,52 @@ function phSceneSVG(b,shown){
   let ruler="";
   for(let v=-50;v<=50;v++){
     const x=cxS+v*pxMm,h=v%10===0?11:(v%5===0?7:4);
-    ruler+=`<line x1="${x}" y1="190" x2="${x}" y2="${190+h}" stroke="var(--muted)" stroke-width="${v%5===0?1.1:0.7}"/>`;
-    if(v%10===0)ruler+=`<text class="ins-num-sm" x="${x}" y="216" text-anchor="middle">${v}</text>`;
+    ruler+=`<line x1="${x}" y1="194" x2="${x}" y2="${194+h}" stroke="var(--muted)" stroke-width="${v%5===0?1.1:0.7}"/>`;
+    if(v%10===0)ruler+=`<text class="ins-num-sm" x="${x}" y="220" text-anchor="middle">${v}</text>`;
   }
   const mx=cxS+b.marker*pxMm;
   return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("مصدر فوتونات مفردة وشق مزدوج وشاشة كاشفة حساسة للموضع تتراكم عليها نقاط الفوتونات واحدة واحدة، ومسطرة مليمترية تحت الشاشة وعلامة قياس متحركة","A single-photon source, a double slit and a position-sensitive detector screen on which the photon dots accumulate one at a time, with a millimetre ruler under the screen and a movable measuring marker")}">
-   <rect class="b13-body" x="18" y="12" width="46" height="26" rx="6"/>
-   <rect class="b13-shade" x="18" y="12" width="46" height="9" rx="6"/>
-   ${b14Screw(26,20)}${b14Screw(56,20)}
-   <circle cx="68" cy="25" r="3.2" fill="${col}" stroke="var(--ink)" stroke-width="1" opacity="${b.power?1:0.3}"/>
+   <rect class="ins-metal" x="8" y="40" width="344" height="4" rx="2"/>
+   <rect class="b13-body" x="14" y="6" width="54" height="30" rx="6"/>
+   <rect class="b13-shade" x="14" y="6" width="54" height="9" rx="6"/>
+   <line x1="59" y1="18" x2="59" y2="32" stroke="var(--muted)" stroke-width="1.1"/>
+   <line x1="62.5" y1="18" x2="62.5" y2="32" stroke="var(--muted)" stroke-width="1.1"/>
+   <line x1="66" y1="18" x2="66" y2="32" stroke="var(--muted)" stroke-width="1.1"/>
+   ${b14Screw(22,12)}${b14Screw(50,12)}
+   <circle cx="29" cy="26" r="6.2" class="ins-face"/>
+   <line x1="29" y1="26" x2="33" y2="22.5" stroke="var(--ink)" stroke-width="1.2"/>
+   <circle cx="71" cy="21" r="3.4" fill="${col}" stroke="var(--ink)" stroke-width="1" opacity="${b.power?1:0.3}"/>
    <text class="ins-num-sm" x="41" y="52" text-anchor="middle">${T("مصدر فوتونات مفردة","single-photon source")}</text>
-   <line x1="71" y1="25" x2="118" y2="25" stroke="${col}" stroke-width="1.8" opacity="${b.power?0.75:0.1}"/>
-   <rect class="ins-metal" x="119" y="8" width="6" height="13"/>
-   <rect class="ins-metal" x="119" y="29" width="6" height="13"/>
+   <line x1="74" y1="21" x2="118" y2="21" stroke="${col}" stroke-width="1.8" opacity="${b.power?0.75:0.1}"/>
+   <rect class="ins-metal" x="114" y="36" width="16" height="4"/>
+   <rect class="ins-metal" x="118" y="2" width="8" height="13"/>
+   <rect class="ins-metal" x="118" y="18" width="8" height="6"/>
+   <rect class="ins-metal" x="118" y="27" width="8" height="11"/>
+   ${b.blocked?`<rect x="115" y="23" width="14" height="7" fill="#1f2937" stroke="var(--amber)" stroke-width="1"/>
+   <line x1="122" y1="23" x2="122" y2="12" stroke="var(--amber)" stroke-width="1.6"/>
+   <circle cx="122" cy="10" r="2.6" fill="var(--amber)"/>
+   <text class="ins-num-sm" x="136" y="13" style="fill:var(--amber)">${T("الشق الثاني محجوب","second slit blocked")}</text>`:""}
    <text class="ins-num-sm" x="122" y="56" text-anchor="middle" dir="ltr">d = ${b.d.toFixed(2)} mm</text>
-   <line x1="125" y1="25" x2="330" y2="12" stroke="${col}" stroke-width="1.1" opacity="${b.power?0.3:0.05}"/>
-   <line x1="125" y1="25" x2="330" y2="25" stroke="${col}" stroke-width="1.1" opacity="${b.power?0.45:0.05}"/>
-   <line x1="125" y1="25" x2="330" y2="38" stroke="${col}" stroke-width="1.1" opacity="${b.power?0.3:0.05}"/>
-   <rect class="ins-face" x="330" y="6" width="7" height="38"/>
+   <polygon points="126,21 330,7 330,35" fill="${col}" opacity="${b.power?(b.blocked?0.04:0.07):0.015}"/>
+   <line x1="126" y1="21" x2="330" y2="9" stroke="${col}" stroke-width="1.1" opacity="${b.power?0.3:0.05}"/>
+   <line x1="126" y1="21" x2="330" y2="21" stroke="${col}" stroke-width="1.1" opacity="${b.power?0.45:0.05}"/>
+   <line x1="126" y1="21" x2="330" y2="33" stroke="${col}" stroke-width="1.1" opacity="${b.power?0.3:0.05}"/>
+   <rect class="b13-body" x="337" y="0" width="6" height="42" rx="2"/>
+   <rect class="ins-face" x="330" y="2" width="7" height="38"/>
    <text class="ins-num-sm" x="300" y="56" text-anchor="middle" dir="ltr">L = ${b.D.toFixed(2)} m</text>
    <text class="ins-num-sm" x="180" y="56" text-anchor="middle">${T("الشاشة الكاشفة من الأمام: النقاط تتراكم فوتونًا فوتونًا","detector screen, front view: dots accumulate photon by photon")}</text>
-   <rect x="15" y="64" width="330" height="118" fill="#0b1a21"/>
+   <rect class="b13-body" x="9" y="64" width="342" height="150" rx="10"/>
+   <rect class="b13-shade" x="9" y="64" width="342" height="12" rx="10"/>
+   ${b14Screw(19,70)}${b14Screw(341,70)}
+   <rect x="15" y="70" width="330" height="116" fill="#0b1a21"/>
    ${dots}
+   <polygon points="15,70 150,70 90,186 15,186" fill="#ffffff" opacity="0.045"/>
    ${b.power?"":`<text x="180" y="128" text-anchor="middle" style="fill:#33503f;font-size:15px;font-weight:700">${T("الشاشة مظلمة: الطاقة مطفأة","SCREEN DARK: POWER OFF")}</text>`}
-   <rect x="15" y="64" width="330" height="118" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
-   <rect x="15" y="188" width="330" height="16" class="b13-body"/>
+   <rect x="15" y="70" width="330" height="116" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   <rect x="15" y="192" width="330" height="16" class="ins-face"/>
    ${ruler}
-   <line x1="${mx.toFixed(1)}" y1="58" x2="${mx.toFixed(1)}" y2="206" stroke="var(--amber)" stroke-width="2"/>
-   <polygon points="${mx.toFixed(1)},52 ${(mx-5).toFixed(1)},62 ${(mx+5).toFixed(1)},62" fill="var(--amber)"/>
+   <line x1="${mx.toFixed(1)}" y1="64" x2="${mx.toFixed(1)}" y2="212" stroke="var(--amber)" stroke-width="2"/>
+   <polygon points="${mx.toFixed(1)},58 ${(mx-5).toFixed(1)},68 ${(mx+5).toFixed(1)},68" fill="var(--amber)"/>
    <text class="ins-lc" x="180" y="240" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 mm، وتُقدَّر المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions estimated to 0.5 mm")}</text>
   </svg>`;
 }
@@ -41191,7 +41219,7 @@ function phHistSVG(b,total){
     bars+=`<rect x="${x.toFixed(1)}" y="${(128-h).toFixed(1)}" width="4" height="${h.toFixed(1)}" fill="${i===sel?"#f59e0b":"#2dd4bf"}" opacity="${i===sel?1:0.75}"/>`;
   }
   const selC=counts[sel],selPos=sel-LAB_PH.STRIP;
-  const binName={"c0":T("خانة القمة المركزية","central maximum bin"),"c1l":T("خانة القمة من الرتبة الأولى يسارًا","first-order maximum bin, left"),"c1r":T("خانة القمة من الرتبة الأولى يمينًا","first-order maximum bin, right"),"min":T("خانة الحد الأدنى الأول","first minimum bin")}[b.binSel];
+  const binName=(b.blocked?{"c0":T("الخانة المركزية","central bin"),"c1l":T("خانة عند ","bin at ")+(-Math.round(b.dy))+" mm","c1r":T("خانة عند ","bin at ")+"+"+Math.round(b.dy)+" mm","min":T("خانة عند ","bin at ")+"+"+Math.round(b.dy/2)+" mm"}:{"c0":T("خانة القمة المركزية","central maximum bin"),"c1l":T("خانة القمة من الرتبة الأولى يسارًا","first-order maximum bin, left"),"c1r":T("خانة القمة من الرتبة الأولى يمينًا","first-order maximum bin, right"),"min":T("خانة الحد الأدنى الأول","first minimum bin")})[b.binSel];
   return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("قراءة المدرج التكراري للكاشف: أعداد صحيحة في خانات مليمترية على شريط الكاشف","The detector histogram readout: integer counts in millimetre bins along the detector strip")}">
     <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
     <text class="ins-num-sm" x="180" y="37" text-anchor="middle">DETECTOR HISTOGRAM</text>
@@ -41215,9 +41243,10 @@ function buildPhBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("مصدر يرسل الفوتونات واحدًا واحدًا نحو شق مزدوج فصلُه المعلن ","A source sends photons one at a time towards a double slit of the stated separation ")}<b dir="ltr">d = ${b.d.toFixed(2)} mm</b>${T("، وشريط كاشف حساس للموضع على بُعد معلن "," , and a position-sensitive detector strip at the stated distance of ")}<b dir="ltr">L = ${b.D.toFixed(2)} m</b>${T(". كل تشغيل تراكم يستمر "," . Each accumulation run lasts ")}<b dir="ltr">12</b>${T(" ثانية من زمن التجربة على ساعة الإيقاف بالأسفل ويضيف "," seconds of experiment time on the stopwatch below and adds ")}<b dir="ltr">${LAB_PH.BATCH}</b>${T(" فوتون. مقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي 6 ثوانٍ من زمن التجربة، والساعة تعرض زمن التجربة نفسه. تنبيه صدق معلن: تعرض المنصة النمط المتراكم للنموذج، فأعداد الخانات هي متوسطات النموذج للعدد الكلي المتراكم، وهي مثالية معلنة لإحصاءات العدّ الحقيقية. الطول الموجي ووضوح الأهداب مخفيان حتى الاستخراج."," photons. The time scale is compressed and declared: one real second equals 6 experiment seconds, and the watch displays experiment time itself. A declared honesty note: the bench presents the model's accumulated pattern, so the bin counts are the model mean counts for the accumulated total, a declared idealization of true counting statistics. The wavelength and the fringe visibility stay hidden until the extraction.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("مصدر يرسل الفوتونات واحدًا واحدًا نحو شق مزدوج فصلُه المعلن ","A source sends photons one at a time towards a double slit of the stated separation ")}<b dir="ltr">d = ${b.d.toFixed(2)} mm</b>${T("، وشريط كاشف حساس للموضع على بُعد معلن "," , and a position-sensitive detector strip at the stated distance of ")}<b dir="ltr">L = ${b.D.toFixed(2)} m</b>${T(". كل تشغيل تراكم يستمر "," . Each accumulation run lasts ")}<b dir="ltr">12</b>${T(" ثانية من زمن التجربة على ساعة الإيقاف بالأسفل ويضيف "," seconds of experiment time on the stopwatch below and adds ")}<b dir="ltr">${LAB_PH.BATCH}</b>${T(" فوتون. مقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي 6 ثوانٍ من زمن التجربة، والساعة تعرض زمن التجربة نفسه. تنبيه صدق معلن: تعرض المنصة النمط المتراكم للنموذج، فأعداد الخانات هي متوسطات النموذج للعدد الكلي المتراكم، وهي مثالية معلنة لإحصاءات العدّ الحقيقية. الطول الموجي ووضوح الأهداب مخفيان حتى الاستخراج. وعلى لوحة الشقين مزلاج حجب: حرّكه ليغطي الشق الثاني فينهار النمط إلى توزيع الشق الواحد في المشهد والأعداد معًا، وكل تبديل للمزلاج يبدأ التراكم من الصفر لأن أعداد النمطين لا تختلط أبدًا في جدول واحد."," photons. The time scale is compressed and declared: one real second equals 6 experiment seconds, and the watch displays experiment time itself. A declared honesty note: the bench presents the model's accumulated pattern, so the bin counts are the model mean counts for the accumulated total, a declared idealization of true counting statistics. The wavelength and the fringe visibility stay hidden until the extraction. A blocker slide sits on the slit plate: move it to cover the second slit and the pattern collapses to the single-slit distribution in the scene and in the counts together, and every flip of the slide restarts the accumulation from zero, because the counts of the two patterns never mix in one table.")}</p>
    <div class="lab-matrow" style="align-items:center">
      <span id="phPwr"></span>
+     <button type="button" class="lab-chip" id="phBlock" style="width:auto"></button>
      <span class="lab-chip" id="phStat"></span>
    </div>
    <div class="lab-scene" id="phScene" dir="ltr"></div>
@@ -41272,9 +41301,11 @@ function buildPhBench(session){
     const pb=q("#phPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;lastKey="";paint();};
     const st=q("#phStat");
     if(st)st.textContent=T("تشغيلات مسجلة: "+AR(b.runs)+" من "+AR(LAB_PH.MAXRUN)+" · فوتونات متراكمة: "+AR(accPhotons()),"Recorded runs: "+b.runs+" of "+LAB_PH.MAXRUN+" · accumulated photons: "+accPhotons());
+    const blk=q("#phBlock");
+    if(blk){blk.textContent=b.blocked?T("مزلاج الحجب: الشق الثاني محجوب","Blocker slide: second slit blocked"):T("مزلاج الحجب: الشقان مفتوحان","Blocker slide: both slits open");blk.classList.toggle("on",b.blocked);}
     stage.querySelectorAll("[data-bin]").forEach(ch=>{
       const k=ch.dataset.bin;
-      ch.textContent={"c0":T("خانة القمة المركزية","Central maximum bin"),"c1l":T("قمة الرتبة الأولى يسارًا","First-order maximum, left"),"c1r":T("قمة الرتبة الأولى يمينًا","First-order maximum, right"),"min":T("خانة الحد الأدنى الأول","First minimum bin")}[k];
+      ch.textContent=(b.blocked?{"c0":T("الخانة المركزية","Central bin"),"c1l":T("خانة عند ","Bin at ")+(-Math.round(b.dy))+" mm","c1r":T("خانة عند ","Bin at ")+"+"+Math.round(b.dy)+" mm","min":T("خانة عند ","Bin at ")+"+"+Math.round(b.dy/2)+" mm"}:{"c0":T("خانة القمة المركزية","Central maximum bin"),"c1l":T("قمة الرتبة الأولى يسارًا","First-order maximum, left"),"c1r":T("قمة الرتبة الأولى يمينًا","First-order maximum, right"),"min":T("خانة الحد الأدنى الأول","First minimum bin")})[k];
       ch.classList.toggle("on",b.binSel===k);
     });
     const tl=q("#phTgtL"),tr=q("#phTgtR");
@@ -41284,10 +41315,22 @@ function buildPhBench(session){
   paint();paintPhData(session);b15WireTabs(stage,"ph",b);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   stage.querySelectorAll("[data-bin]").forEach(ch=>{ch.onclick=()=>{b.binSel=ch.dataset.bin;lastKey="";paint();};});
+  q("#phBlock").onclick=()=>{
+    b.blocked=!b.blocked;
+    b.probs=phBinProbs(b);b.Vmodel=phVisModel(b);b.dots=phMakeDots(b,b.seed);
+    session.rows=[];b.runs=0;b.runState="idle";b.recL=null;b.recR=null;
+    if(session.sw)session.sw.reset();
+    lastKey="";lastShown=-1;
+    paint();paintPhData(session);
+    hint.textContent=b.blocked?T("حُجب الشق الثاني بالمزلاج: النمط الآن توزيع شق واحد في المشهد والمدرج معًا، وبدأ التراكم من الصفر لأن أعداد النمطين لا تختلط في جدول واحد. شغّل تشغيلات جديدة لترى التوزيع العريض بلا أهداب.","The blocker slide now covers the second slit: the pattern is a single-slit distribution in the scene and in the histogram together, and the accumulation restarted from zero because the counts of the two patterns never mix in one table. Run new runs to see the broad distribution with no fringes."):T("فُتح الشقان: عاد نمط التداخل، وبدأ التراكم من الصفر لأن أعداد النمطين لا تختلط في جدول واحد.","Both slits are open again: the interference pattern is back, and the accumulation restarted from zero because the counts of the two patterns never mix in one table.");
+  };
   q("#phCtl").addEventListener("input",e=>{b.marker=+e.target.value;paintScene(true);});
   q("#phTgtL").onclick=()=>{b.target="L";paint();};
   q("#phTgtR").onclick=()=>{b.target="R";paint();};
   q("#phRecPos").onclick=()=>{
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة الشاشة مظلمة ولا نمط يُقاس عليه.","The power is off: switch it on first; with no power the screen is dark and there is no pattern to measure.");return;}
+    if(b.blocked){hint.textContent=T("الشق الثاني محجوب: النمط الحالي توزيع شق واحد بلا قمم تداخل تُقاس مواضعها. افتح الشقين بمزلاج الحجب وسجّل المواضع من نمط التداخل.","The second slit is blocked: the present pattern is a single-slit distribution with no interference peaks whose positions can be measured. Open both slits with the blocker slide and record the positions from the interference pattern.");return;}
+    if(b.runs<4){hint.textContent=T("المواضع تُقرأ من النمط المتراكم نفسه: أكمل أربعة تشغيلات مسجلة على الأقل أولًا حتى تقف قمم الرتبتين واضحة في التراكم.","Positions are read from the accumulated pattern itself: complete at least four recorded runs first, until the peaks of the two orders stand clearly in the accumulation.");return;}
     if(b.target==="L"){
       if(!(b.marker<0)){hint.textContent=T("الهدف الأيسر يقع يسار القمة المركزية: حرّك العلامة إلى اليسار من الصفر.","The left target sits to the left of the central maximum: move the marker to the left of zero.");return;}
       b.recL=b.marker;
@@ -41307,7 +41350,8 @@ function buildPhBench(session){
     if(swT()<LAB_PH.RUNLEN){hint.textContent=T("التشغيل لم يكتمل: أكمله حتى 12 ثانية كاملة من زمن التجربة على الساعة ثم أوقفها وسجّل، فكل تشغيل يضيف الدفعة المعلنة نفسها.","The run is not complete: complete it to the full 12 seconds of experiment time on the watch, then stop it and record, because every run adds the same stated batch.");return;}
     const total=(b.runs+1)*LAB_PH.BATCH;
     const c=phCountsAt(b,total);
-    session.rows.push({run:b.runs+1,total:total,c0:c.c0,c1l:c.c1l,c1r:c.c1r,cmin:c.cmin});
+    const hist=[];for(let i=0;i<b.probs.length;i++)hist.push(Math.round(total*b.probs[i]));
+    session.rows.push({run:b.runs+1,total:total,c0:c.c0,c1l:c.c1l,c1r:c.c1r,cmin:c.cmin,hist:hist});
     b.runs++;b.runState="idle";
     session.sw.reset();lastShown=-1;lastKey="";
     paint();paintPhData(session);
@@ -41318,6 +41362,7 @@ function buildPhBench(session){
     if(session.sw){
       if(!b.power&&session.sw.isRunning()&&typeof session.sw.stop==="function")session.sw.stop();
       if(b.power&&session.sw.isRunning()&&b.runState==="idle"&&b.runs<LAB_PH.MAXRUN)b.runState="running";
+      if(session.sw.isRunning()&&b.runs<LAB_PH.MAXRUN&&swT()>=LAB_PH.RUNLEN)session.sw.stop();
       session.sw.update();
     }
     paintScene(false);paintHist();
@@ -41354,14 +41399,18 @@ function paintPhData(session){
   const errL=Math.abs(lamHat-b.lam)/b.lam*100;
   const score=Math.max(0,Math.min(100,Math.round(100-(vDiff+errL)/2)));
   const pts=[];
-  for(let i=0;i<b.probs.length;i++)pts.push({x:i-LAB_PH.STRIP,y:Math.round(last.total*b.probs[i])});
-  let html=labPlot12(pts,{prefix:"phG",aria:T("رسم أعداد خانات التشغيل الأخير مقابل موضع الخانة على شريط الكاشف","Graph of the bin counts of the final run against bin position on the detector strip"),xTitle:T("موضع الخانة (mm)","Bin position (mm)"),yTitle:T("العدد في الخانة","Count in bin"),zeroY:true,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+  for(let i=0;i<b.probs.length;i++)pts.push({x:i-LAB_PH.STRIP,y:(last.hist&&last.hist[i]!=null)?last.hist[i]:Math.round(last.total*b.probs[i])});
+  let html=labPlot12(pts,{prefix:"phG",aria:T("رسم أعداد خانات تشغيلك الأخير المسجلة مقابل موضع الخانة على شريط الكاشف","Graph of the recorded bin counts of your final run against bin position on the detector strip"),xTitle:T("موضع الخانة (mm)","Bin position (mm)"),yTitle:T("العدد في الخانة","Count in bin"),zeroY:true,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
   html+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("خطوة حساب الوضوح: (عدد خانة القمة المركزية − عدد خانة الحد الأدنى الأول) ÷ مجموعهما، بأعداد تشغيلك الأخير المسجلة نفسها","Visibility computation step: (count of the central maximum bin − count of the first minimum bin) ÷ their sum, with the recorded counts of your final run themselves")}</span><b dir="ltr">(${last.c0} − ${last.cmin}) ÷ (${last.c0} + ${last.cmin}) = ${vHat.toFixed(3)}</b></div>
      <div class="lab-xrow"><span>${T("وضوح أهدابك من أعداد التشغيل الأخير: (المركزية ناقص الدنيا) على (المركزية زائد الدنيا)","Your fringe visibility from the final run counts: (central minus minimum) over (central plus minimum)")}</span><b dir="ltr">${vHat.toFixed(3)}</b></div>
      <div class="lab-xrow"><span>${T("وضوح النموذج عند الخانات نفسها","Model visibility at the same bins")}</span><b dir="ltr">${b.Vmodel.toFixed(3)}</b></div>
      <div class="lab-xrow"><span>${T("نسبة الفرق في الوضوح","Percentage difference of the visibility")}</span><b dir="ltr">${vDiff.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("خطوة حساب الامتداد: موضع قمة الرتبة اليمنى − موضع قمة الرتبة اليسرى، بقراءتيك على مسطرة الشاشة","Span computation step: position of the right order peak − position of the left order peak, with your two screen-ruler readings")}</span><b dir="ltr">${b.recR.toFixed(1)} − (${b.recL.toFixed(1)}) = ${span.toFixed(1)} mm</b></div>
      <div class="lab-xrow"><span>${T("الامتداد المقاس عبر قمتي الرتبتين","Measured span across the two order peaks")}</span><b dir="ltr">${span.toFixed(1)} mm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة حساب تباعد الأهداب: الامتداد ÷ عدد التباعدات بين الرتبتين","Fringe spacing computation step: the span ÷ the number of spacings between the two orders")}</span><b dir="ltr">${span.toFixed(1)} ÷ ${2*b.N} = ${dyHat.toFixed(3)} mm</b></div>
      <div class="lab-xrow"><span>${T("تباعد أهدابك (الامتداد ÷ عدد التباعدات)","Your fringe spacing (span / number of spacings)")}</span><b dir="ltr">${dyHat.toFixed(3)} mm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة حساب الطول الموجي: تباعد الأهداب × فصل الشقين ÷ بعد الشاشة، بأرقامك والمعلن على المنصة","Wavelength computation step: fringe spacing × slit separation ÷ screen distance, with your numbers and the values stated on the bench")}</span><b dir="ltr">${dyHat.toFixed(3)} × ${b.d.toFixed(2)} ÷ ${b.D.toFixed(2)} × 1000 = ${lamHat.toFixed(0)} nm</b></div>
      <div class="lab-xrow"><span>${T("طولك الموجي من λ = Δy · d / L","Your wavelength from λ = Δy · d / L")}</span><b dir="ltr">${lamHat.toFixed(0)} nm</b></div>
      <div class="lab-xrow"><span>${T("الطول الموجي المقبول للمصدر","Accepted wavelength of the source")}</span><b dir="ltr">${b.lam} nm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ الطول الموجي","Percentage error of the wavelength")}</span><b dir="ltr">${errL.toFixed(1)}%</b></div>
@@ -41614,10 +41663,11 @@ Object.assign(LAB_DEFS,{
     formula:"\\Delta y = \\frac{\\lambda L}{d}, \\qquad V = \\frac{N_{max} - N_{min}}{N_{max} + N_{min}}",
     init(session){
       const cs=phCombos(),c=cs[ri(0,cs.length-1)];
-      const b={lam:c.lam,d:c.d,D:c.D,dy:c.dy,N:c.N,V0:LAB_PH.Vset[ri(0,LAB_PH.Vset.length-1)],power:false,binSel:"c0",runs:0,runState:"idle",marker:0,target:"L",recL:null,recR:null,tab:"t"};
+      const b={lam:c.lam,d:c.d,D:c.D,dy:c.dy,N:c.N,V0:LAB_PH.Vset[ri(0,LAB_PH.Vset.length-1)],power:false,blocked:false,binSel:"c0",runs:0,runState:"idle",marker:0,target:"L",recL:null,recR:null,tab:"t"};
       b.probs=phBinProbs(b);
       b.Vmodel=phVisModel(b);
-      b.dots=phMakeDots(b,ri(1,1000000000));
+      b.seed=ri(1,1000000000);
+      b.dots=phMakeDots(b,b.seed);
       session.bench=b;
     },
     instructions:{
