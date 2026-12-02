@@ -15022,9 +15022,43 @@ try{applyLang(LANG);}catch(e){}
 .segbtn.on{background:var(--teal);color:#fff}
 .lsframe{position:relative;width:100%;aspect-ratio:16/9;background:#0c0c0c;border-radius:12px;overflow:hidden}
 .lsframe iframe,.lsframe video{position:absolute;inset:0;width:100%;height:100%;border:0}
-.lsprog{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden}
+/* video lesson layout: the player owns its own area, the lesson text sits
+   directly under it with calm, consistent spacing (theory lessons share
+   the same text rhythm via .ls-lesson-text) */
+.ls-lesson-card{padding:14px}
+.ls-video-shell{background:#0c0c0c;border-radius:12px;overflow:hidden;margin-top:12px}
+.ls-video-shell .lsframe{border-radius:0}
+.ls-lesson-text{padding-top:16px}
+.ls-lesson-text h2{margin:0 0 6px;line-height:1.5}
+.ls-lesson-text .ls-kindline{margin:0 0 10px}
+.ls-lesson-body p{line-height:1.95;margin:0 0 12px}
+.ls-lesson-body p:last-child{margin-bottom:0}
+.ls-watch-box{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.ls-watch-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ls-watch-state{font-weight:700}
+.ls-watch-state.done{color:var(--good)}
+.lsprog{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-top:8px}
 .lsprog i{display:block;height:100%;background:var(--teal);border-radius:99px;transition:width .4s ease}
+.lsprog.done i{background:var(--good)}
+.ls-watch-note{margin-top:8px}
+.ls-source-link{margin-top:10px;word-break:break-all}
 .lsrowbtns{display:flex;gap:4px;flex:none;flex-wrap:wrap}
+/* teacher per-course progress: one card per student, stacked on a phone,
+   with a per-lesson breakdown that wraps instead of scrolling sideways */
+.ls-tprog-list{display:grid;gap:10px;margin-top:10px}
+.ls-tprog-card{border:1px solid var(--line);border-radius:12px;background:var(--surface2);padding:12px}
+.ls-tprog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ls-tprog-name{font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+.ls-tprog-meta{font-size:.85rem;color:var(--muted);margin-top:2px}
+.ls-tprog-bar{height:6px;background:var(--surface);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+.ls-tprog-bar i{display:block;height:100%;background:var(--teal);border-radius:99px}
+.ls-tprog-toggle{margin-top:10px}
+.ls-tprog-break{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:6px}
+.ls-tprog-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.92rem;padding:6px 0;border-bottom:1px solid var(--line)}
+.ls-tprog-row:last-child{border-bottom:none}
+.ls-tprog-row .grow{flex:1;min-width:140px;overflow-wrap:anywhere}
+.ls-tprog-empty{border:1px dashed var(--line);border-radius:12px;padding:18px 14px;text-align:center;margin-top:10px}
+.ls-tprog-empty b{display:block;margin-bottom:4px}
 .certcard{position:relative;border-radius:18px;padding:28px 20px;text-align:center;background:var(--surface);color:var(--ink);overflow:hidden;line-height:1.8}
 .certcard::before{content:"";position:absolute;inset:0;border-radius:18px;padding:3px;background:linear-gradient(135deg,var(--teal),var(--amber));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
 .certlogo{width:74px;height:74px;object-fit:contain}
@@ -15344,25 +15378,113 @@ async function lsDelete(c,id){
   delete LS_DATA[c.sid];
   lsRenderPanel();
 }
-/* ---------------- teacher: student progress table (course_progress RPC) ---------------- */
+/* ---------------- teacher: per-course student progress ----------------
+   Read and presentation only. The roster comes from the existing
+   course_members rows for this course, names from profiles, and the
+   per-lesson states from the existing lesson_progress rows for this
+   course's lessons (the same rows students write while learning, with
+   watched_pct holding the best watched fraction for video lessons).
+   The course_progress RPC still supplies the exam best score and the
+   certificate flag, matched to a student by display name when the RPC
+   row lines up. No new tracking is written here. */
+let LS_TPROG_OPEN={};
 async function lsRenderProgress(c){
   const pb=document.getElementById("tcProgBody");if(!pb)return;
   if(!lsOnline()||!c.sid){pb.innerHTML="";return;}
   pb.innerHTML=`<button class="btn sm" id="lsProgRefresh">${T("↻ تحديث تقدم الطلاب","↻ Refresh student progress")}</button><p class="small" style="margin-top:8px">${T("جارٍ التحميل من السيرفر…","Loading from the server…")}</p>`;
   const rb0=document.getElementById("lsProgRefresh");if(rb0)rb0.onclick=()=>lsRenderProgress(c);
-  let rows=[];
+  let lessons=[];
+  try{const d=await lsFetch(c.sid,true);if(d&&d.loaded)lessons=d.lessons||[];}catch(e){}
+  let memberIds=[];
+  try{
+    const r=await sbCall(SB.from("course_members").select("user_id").eq("course_id",c.sid).limit(2000));
+    if(!r.error&&r.data)memberIds=r.data.map(x=>x.user_id).filter(Boolean);
+    else if(r.error)console.error("[teacher-progress] course_members load failed:",r.error);
+  }catch(e){console.error("[teacher-progress] course_members load failed:",e);}
+  let rpcRows=[];
   try{
     const r=await sbCall(SB.rpc("course_progress",{p_course:c.sid}));
-    if(!r.error&&r.data)rows=r.data;
+    if(!r.error&&r.data)rpcRows=r.data;
     else if(r.error)console.error("[course-progress] rpc failed:",r.error);
   }catch(e){console.error("[course-progress] rpc failed:",e);}
+  /* lesson_progress rows for every enrolled student in this course */
+  const progByUser={};
+  const lessonIds=lessons.map(l=>l.id);
+  if(lessonIds.length&&memberIds.length){
+    try{
+      const r=await sbCall(SB.from("lesson_progress").select("*").in("lesson_id",lessonIds).limit(5000));
+      if(!r.error&&r.data)r.data.forEach(p=>{if(memberIds.indexOf(p.user_id)>=0){(progByUser[p.user_id]=progByUser[p.user_id]||{})[p.lesson_id]=p;}});
+      else if(r.error)console.error("[teacher-progress] lesson_progress load failed:",r.error);
+    }catch(e){console.error("[teacher-progress] lesson_progress load failed:",e);}
+  }
+  /* a student who recorded progress but whose membership row is missing
+     from the read above still belongs in the list */
+  Object.keys(progByUser).forEach(uid=>{if(memberIds.indexOf(uid)<0)memberIds.push(uid);});
+  const pmap={};
+  if(memberIds.length){
+    try{
+      const pr=await sbCall(SB.from("profiles").select("id,display_name,nickname").in("id",memberIds.slice(0,500)));
+      if(!pr.error&&pr.data)pr.data.forEach(p=>{pmap[p.id]=((p.nickname||"").trim())||((p.display_name||"").trim())||"";});
+    }catch(e){}
+  }
   const cur=document.getElementById("tcProgBody");if(!cur)return;
   const cc=LS_TC_KEY?czByKey(LS_TC_KEY):null;
   if(!cc||cc.sid!==c.sid)return;
+  const total=lessons.length;
+  const rpcByName={};
+  rpcRows.forEach(r=>{if(r.display_name)rpcByName[String(r.display_name).trim()]=r;});
+  let students=memberIds.map(uid=>{
+    const name=pmap[uid]||T("طالب","Student");
+    const prog=progByUser[uid]||{};
+    const doneN=lessons.filter(l=>prog[l.id]&&prog[l.id].completed).length;
+    const pct=total?Math.round(doneN/total*100):0;
+    const rpc=rpcByName[String(name).trim()]||null;
+    return{uid:uid,name:name,prog:prog,doneN:doneN,pct:pct,rpc:rpc};
+  });
+  /* fallback: if the membership read returned nobody but the RPC knows
+     students (older rows), show the RPC summary so the teacher is never
+     told the course is empty when it is not */
+  if(!students.length&&rpcRows.length){
+    students=rpcRows.map(r=>{
+      const doneN=r.lessons_done||0,tt=r.lessons_total||total;
+      return{uid:null,name:r.display_name||T("طالب","Student"),prog:{},doneN:doneN,pct:tt?Math.round(doneN/tt*100):0,rpc:r,summaryOnly:true};
+    });
+  }
+  const pctSuffix=LANG==="en"?"%":"٪";
+  const stateFor=(l,p)=>{
+    if(p&&p.completed)return`<span class="chip l0">${T("مكتملة ✓","Completed ✓")}</span>`;
+    if(l.kind==="video"&&(p&&((p.watched_pct||0)>0)))return`<span class="chip l1">${T("شاهد ","Watched ")}${AR(p.watched_pct)}${pctSuffix}</span>`;
+    if(p&&(p.watched_pct||0)>0)return`<span class="chip l1">${T("بدأها","Started")}</span>`;
+    return`<span class="chip">${T("لم يبدأها","Not started")}</span>`;
+  };
   cur.innerHTML=`<button class="btn sm" id="lsProgRefresh">${T("↻ تحديث تقدم الطلاب","↻ Refresh student progress")}</button>`
-    +(rows.length?`<div style="margin-top:8px">${rows.map(r=>`<div class="owrow"><span class="grow"><b>${escHTML(r.display_name||"")}</b></span><span class="chip l0">${AR(r.lessons_done||0)} / ${AR(r.lessons_total||0)} ${T("محاضرة","lectures")}</span><span class="chip l0">${r.exam_best==null?"—":AR(r.exam_best)+(LANG==="en"?"%":"٪")}</span>${r.certified?`<span class="chip l1">🎓 ✓</span>`:""}</div>`).join("")}</div>`
-    :`<p class="small" style="margin-top:8px">${T("لسه مفيش طلاب سجلوا تقدم في الكورس ده.","No students have recorded progress in this course yet.")}</p>`);
+    +(students.length?`<div class="ls-tprog-list">${students.map(st=>{
+      const key=st.uid||("n:"+st.name);
+      const open=!!LS_TPROG_OPEN[key];
+      const breakdown=st.summaryOnly
+        ?`<p class="small" style="margin-top:10px">${T("تفاصيل كل محاضرة على حدة غير متاحة لهذا الطالب من السجلات الحالية.","The per-lesson breakdown is not available for this student from the current records.")}</p>`
+        :(total?`<div class="ls-tprog-break" data-tprog-break="${escHTML(key)}" style="display:${open?"grid":"none"}">${lessons.map((l,i)=>`<div class="ls-tprog-row"><span class="czbadge">${AR(i+1)}</span><span class="grow"><b>${l.kind==="video"?"🎥":"📖"} ${escHTML(l.title||"")}</b></span>${stateFor(l,st.prog[l.id])}</div>`).join("")}</div>`
+          :`<p class="small" data-tprog-break="${escHTML(key)}" style="display:${open?"block":"none"};margin-top:10px">${T("الكورس لسه مفيهوش محاضرات.","This course has no lessons yet.")}</p>`);
+      return`<div class="ls-tprog-card">
+        <div class="ls-tprog-head"><div><div class="ls-tprog-name">${escHTML(st.name)}</div><div class="ls-tprog-meta">${AR(st.doneN)} ${T("من","of")} ${AR(st.summaryOnly?((st.rpc&&st.rpc.lessons_total)||total):total)} ${T("محاضرات مكتملة","lessons completed")}</div></div>
+        <span class="chip ${st.pct>=100?"l0":"l1"}">${AR(st.pct)}${pctSuffix}</span></div>
+        <div class="ls-tprog-bar"><i style="width:${st.pct}%"></i></div>
+        <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${st.rpc&&st.rpc.exam_best!=null?`<span class="chip l0">${T("أفضل نتيجة اختبار نهائي: ","Best final exam: ")}${AR(st.rpc.exam_best)}${pctSuffix}</span>`:""}${st.rpc&&st.rpc.certified?`<span class="chip l1">🎓 ${T("حاصل على الشهادة","Certified")}</span>`:""}</div>
+        ${st.summaryOnly?breakdown:`<button class="btn sm ls-tprog-toggle" data-tprog-toggle="${escHTML(key)}">${open?T("إخفاء تفاصيل المحاضرات","Hide lesson details"):T("تفاصيل كل محاضرة","Per-lesson details")}</button>
+        ${breakdown}`}
+      </div>`;}).join("")}</div>`
+    :`<div class="ls-tprog-empty"><b>${T("لسه مفيش طلاب في الكورس ده","No students in this course yet")}</b><p class="small" style="margin:0">${T("أول ما طالب ينضم بالكود ويبدأ المحاضرات، هيظهر هنا اسمه وتقدمه محاضرة محاضرة.","As soon as a student joins with the code and starts the lessons, their name and lesson by lesson progress will appear here.")}</p></div>`);
   const rb=document.getElementById("lsProgRefresh");if(rb)rb.onclick=()=>lsRenderProgress(c);
+  cur.querySelectorAll("[data-tprog-toggle]").forEach(b=>{
+    b.onclick=()=>{
+      const k=b.dataset.tprogToggle;
+      LS_TPROG_OPEN[k]=!LS_TPROG_OPEN[k];
+      let br=null;
+      cur.querySelectorAll("[data-tprog-break]").forEach(el=>{if(el.dataset.tprogBreak===k)br=el;});
+      if(br)br.style.display=LS_TPROG_OPEN[k]?(br.classList.contains("ls-tprog-break")?"grid":"block"):"none";
+      b.textContent=LS_TPROG_OPEN[k]?T("إخفاء تفاصيل المحاضرات","Hide lesson details"):T("تفاصيل كل محاضرة","Per-lesson details");
+    };
+  });
 }
 (function(){
   const cl=document.getElementById("lsTcClose");
@@ -15485,44 +15607,131 @@ function lsYtApiReady(){
     if(!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')){
       const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s);
     }
-    setTimeout(fin,6000); /* API blocked → resolve anyway; the plain embed + manual fallback still work */
+    setTimeout(fin,6000); /* API blocked: resolve anyway; the plain embed still shows, watch tracking simply waits for the API */
   });
   return LS_YT_API;
 }
+/* Real watch tracking, interval union method.
+   How the watched fraction is stored: the fraction lives in the EXISTING
+   lesson_progress.watched_pct integer column (0 to 100), written through
+   the existing lsSaveProgress upsert on (user_id, lesson_id), alongside
+   the existing completed flag. No new server field was needed.
+   How it is measured: only spans that actually played are accumulated.
+   Each observation while the player is playing contributes the interval
+   from the previous observed position to the current one, and only when
+   the step is a plausible continuous-play step. A seek jumps the position
+   without a plausible step, so the skipped span is never added. The
+   watched seconds are the size of the UNION of all played intervals, so
+   replaying a span never double counts. Completion needs union/duration
+   at 90 percent or more, and fires once (the completed flag is only set
+   on the transition and persisted saves are idempotent upserts).
+   Resuming: the stored watched_pct seeds a base interval from the start
+   of the video (the honest best reconstruction from a single stored
+   fraction), so a returning student keeps their accumulated fraction and
+   continues from it instead of restarting at zero. */
+function lsUnionSeconds(intervals){
+  if(!intervals||!intervals.length)return 0;
+  const sorted=intervals.filter(iv=>iv&&isFinite(iv[0])&&isFinite(iv[1])&&iv[1]>iv[0]).slice().sort((a,b)=>a[0]-b[0]);
+  if(!sorted.length)return 0;
+  let total=0,cs=sorted[0][0],ce=sorted[0][1];
+  for(let i=1;i<sorted.length;i++){
+    if(sorted[i][0]<=ce){if(sorted[i][1]>ce)ce=sorted[i][1];}
+    else{total+=ce-cs;cs=sorted[i][0];ce=sorted[i][1];}
+  }
+  return total+(ce-cs);
+}
+function lsVidEnsureBase(){
+  const v=LS_VID;if(!v||v.baseInit||!(v.duration>0))return;
+  v.baseInit=true;
+  if(v.basePct>0)v.intervals.push([0,v.duration*v.basePct/100]);
+}
+function lsVidObserve(cur,dur,isPlaying,maxStep){
+  const v=LS_VID;if(!v)return;
+  if(typeof dur==="number"&&isFinite(dur)&&dur>0&&v.duration!==dur){v.duration=dur;lsVidEnsureBase();}
+  if(typeof cur!=="number"||!isFinite(cur)||cur<0)return;
+  if(v.duration>0&&cur>v.duration)cur=v.duration;
+  if(!isPlaying){v.lastT=null;return;}
+  if(v.lastT!=null){
+    const delta=cur-v.lastT;
+    const stepLimit=(typeof maxStep==="number"&&maxStep>0)?maxStep:2.5;
+    if(delta>0&&delta<=stepLimit)v.intervals.push([v.lastT,cur]);
+  }
+  v.lastT=cur;
+  lsVidRecalc();
+}
+function lsVidRecalc(){
+  const v=LS_VID;if(!v)return;
+  if(!(v.duration>0))return;
+  lsVidEnsureBase();
+  const union=lsUnionSeconds(v.intervals);
+  let pct=Math.floor(100*union/v.duration);
+  pct=Math.max(0,Math.min(100,pct));
+  if(pct>v.max)v.max=pct;
+  const was=v.completed;
+  if(v.max>=90&&!v.completed)v.completed=true;
+  const p=document.getElementById("lsWatchPct");if(p)p.textContent=AR(v.max)+(LANG==="en"?"%":"٪");
+  const b=document.getElementById("lsWatchBar");if(b)b.style.width=v.max+"%";
+  const bar=document.getElementById("lsWatchProg");if(bar)bar.classList.toggle("done",!!v.completed);
+  const st=document.getElementById("lsWatchState");
+  if(st){st.textContent=v.completed?T("تمت المشاهدة ✓","Watched ✓"):T("جارية المشاهدة","Watching");st.classList.toggle("done",!!v.completed);}
+  const d=LS_DATA[v.sid];
+  if(d){const ex=d.prog[v.lessonId]||{};ex.watched_pct=Math.max(ex.watched_pct||0,v.max);if(v.completed)ex.completed=true;d.prog[v.lessonId]=ex;}
+  if(v.completed&&!was){
+    const dl=document.getElementById("lsDoneLbl");if(dl)dl.textContent=T("أكملت هذه المحاضرة ✓","You completed this lecture ✓");
+    if(!v.doneToast){v.doneToast=true;if(typeof toast==="function")toast(T("أكملت المحاضرة ✓","Lecture completed ✓"));}
+    lsVidPersist();
+  }else if(v.max-v.lastSaved>=2){
+    lsVidPersist();
+  }
+}
+/* kept as a thin alias: older call sites ticked with a position percent,
+   which is exactly what must NOT be trusted on its own anymore */
+function lsVidTick(){lsVidRecalc();}
 function lsRenderVideoView(ctx){
   const c=ctx.c,l=ctx.l,d=ctx.d;
   const body=document.getElementById("csBody");if(!body)return;
   lsCleanupVideo(false);
   const prog=d.prog[l.id]||{};
   const kind=lsVideoKind(l.video_url);
-  LS_VID={sid:c.sid,lessonId:l.id,max:prog.watched_pct||0,lastSaved:prog.watched_pct||0,completed:!!prog.completed,doneToast:!!prog.completed,player:null,timer:null,videoEl:null,kind:kind?kind.type:null};
-  body.innerHTML=`<div class="card">
+  const basePct=Math.max(0,Math.min(100,Math.floor(prog.watched_pct||0)));
+  LS_VID={sid:c.sid,lessonId:l.id,max:basePct,basePct:basePct,baseInit:false,intervals:[],duration:0,lastT:null,lastSaved:basePct,savedCompleted:!!prog.completed,completed:!!prog.completed,doneToast:!!prog.completed,player:null,timer:null,videoEl:null,kind:kind?kind.type:null};
+  const written=String(l.theory_text||l.description||l.desc||"").trim();
+  const writtenHTML=written?`<div class="ls-lesson-body">${written.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(x=>`<p>${escHTML(x).replace(/\n/g,"<br>")}</p>`).join("")}</div>`:"";
+  body.innerHTML=`<div class="card ls-lesson-card">
     <button class="btn sm" id="lsBackPath">→ ${T("ارجع لمسار الكورس","Back to the course path")}</button>
-    <h2 style="margin-top:12px">🎥 ${escHTML(l.title||"")}</h2>
-    <div class="lsframe" id="lsFrame"></div>
-    <p class="small" style="margin-top:12px">${T("شاهدت ","You watched ")}<b id="lsWatchPct">${AR(LS_VID.max)}${LANG==="en"?"%":"٪"}</b>${T(" من المحاضرة"," of the lecture")}</p>
-    <div class="lsprog"><i id="lsWatchBar" style="width:${LS_VID.max}%"></i></div>
-    <p class="small" id="lsDoneLbl" style="margin-top:8px">${LS_VID.completed?T("أكملت هذه المحاضرة ✓","You completed this lecture ✓"):T("المحاضرة بتتعلم مكتملة عند مشاهدة ٩٠٪ منها على الأقل.","The lecture is marked complete once you have watched at least 90% of it.")}</p>
-    <button class="btn block" id="lsManualDone" style="margin-top:10px">${T("أكملت مشاهدة المحاضرة ✓","I finished watching this lecture ✓")}</button>
-    <p class="small" style="margin-top:8px">${T("لو الفيديو ما اشتغلش هنا، افتحه من الرابط ده وبعدين ارجع علّم الإتمام من الزر اللي فوق:","If the video does not play here, open it from this link and then mark completion with the button above:")} <a href="${escHTML(l.video_url||"#")}" target="_blank" rel="noopener" dir="ltr">${escHTML(l.video_url||"")}</a></p>
+    <div class="ls-video-shell"><div class="lsframe" id="lsFrame"></div></div>
+    <div class="ls-lesson-text">
+      <h2>🎥 ${escHTML(l.title||"")}</h2>
+      <p class="small ls-kindline"><span class="chip l1">${T("محاضرة فيديو","Video lesson")}</span></p>
+      ${writtenHTML}
+      <div class="ls-watch-box">
+        <div class="ls-watch-head"><span class="small" style="margin:0">${T("شاهدت ","You watched ")}<b id="lsWatchPct">${AR(LS_VID.max)}${LANG==="en"?"%":"٪"}</b>${T(" من المحاضرة"," of the lecture")}</span><span class="ls-watch-state ${LS_VID.completed?"done":""}" id="lsWatchState">${LS_VID.completed?T("تمت المشاهدة ✓","Watched ✓"):T("جارية المشاهدة","Watching")}</span></div>
+        <div class="lsprog ${LS_VID.completed?"done":""}" id="lsWatchProg"><i id="lsWatchBar" style="width:${LS_VID.max}%"></i></div>
+        <p class="small ls-watch-note" id="lsDoneLbl">${LS_VID.completed?T("أكملت هذه المحاضرة ✓","You completed this lecture ✓"):T("المحاضرة بتتعلم مكتملة لما تشاهد ٩٠٪ منها على الأقل فعليًا. التقديم السريع فوق أجزاء لم تشاهدها لا يحتسب من المشاهدة.","The lecture is marked complete once you have actually watched at least 90 percent of it. Skipping ahead over parts you have not watched does not count toward your watched time.")}</p>
+      </div>
+      <p class="small ls-source-link">${T("لو الفيديو ما اشتغلش هنا، تقدر تفتحه من مصدره من الرابط ده. المشاهدة خارج المشغل هنا لا تحتسب في تقدمك.","If the video does not play here, you can open it at its source from this link. Watching outside the player here does not count toward your progress.")} <a href="${escHTML(l.video_url||"#")}" target="_blank" rel="noopener" dir="ltr">${escHTML(l.video_url||"")}</a></p>
+    </div>
   </div>`;
   const bk=document.getElementById("lsBackPath");if(bk)bk.onclick=lsBackToPath;
-  const md=document.getElementById("lsManualDone");
-  if(md)md.onclick=()=>{if(!LS_VID)return;LS_VID.max=100;lsVidTick(100);};
   const frame=document.getElementById("lsFrame");if(!frame)return;
   if(kind&&kind.type==="mp4"){
     frame.innerHTML=`<video id="lsVideoEl" controls playsinline src="${escHTML(l.video_url||"")}"></video>`;
     const v=document.getElementById("lsVideoEl");
     if(v){
       LS_VID.videoEl=v;
-      v.addEventListener("timeupdate",()=>{if(v.duration&&isFinite(v.duration)&&v.duration>0)lsVidTick(Math.floor(100*v.currentTime/v.duration));});
-      v.addEventListener("ended",()=>lsVidTick(100));
+      v.addEventListener("loadedmetadata",()=>{if(LS_VID&&v.duration&&isFinite(v.duration)&&v.duration>0){LS_VID.duration=v.duration;lsVidEnsureBase();lsVidRecalc();}});
+      v.addEventListener("play",()=>{if(LS_VID)LS_VID.lastT=v.currentTime;});
+      v.addEventListener("pause",()=>{if(!LS_VID)return;if(LS_VID.lastT!=null&&v.duration>0)lsVidObserve(v.currentTime,v.duration,true,1.5);if(LS_VID)LS_VID.lastT=null;});
+      v.addEventListener("seeking",()=>{if(LS_VID)LS_VID.lastT=null;});
+      v.addEventListener("seeked",()=>{if(LS_VID)LS_VID.lastT=v.currentTime;});
+      v.addEventListener("timeupdate",()=>{if(v.duration&&isFinite(v.duration)&&v.duration>0)lsVidObserve(v.currentTime,v.duration,!v.paused&&!v.ended,1.5);});
+      v.addEventListener("ended",()=>{if(v.duration&&isFinite(v.duration)&&v.duration>0){lsVidObserve(v.duration,v.duration,true,1.5);if(LS_VID)LS_VID.lastT=null;lsVidPersist();}});
     }
   }else if(kind&&kind.type==="yt"){
     frame.innerHTML=`<iframe id="lsYtFrame" src="https://www.youtube-nocookie.com/embed/${kind.id}?enablejsapi=1&rel=0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen title="${escHTML(l.title||"")}"></iframe>`;
     lsYtSetup();
   }else{
-    frame.innerHTML=`<p class="small" style="color:#fff;padding:16px;line-height:1.8">${T("رابط الفيديو ده مش قابل للعرض هنا — استخدم الرابط اللي تحت أو زر الإتمام اليدوي.","This video link cannot be embedded here — use the link below or the manual completion button.")}</p>`;
+    frame.innerHTML=`<p class="small" style="color:#fff;padding:16px;line-height:1.8">${T("رابط الفيديو ده مش قابل للعرض هنا. استخدم رابط المصدر اللي تحت عنوان المحاضرة.","This video link cannot be embedded here. Use the source link below the lecture title.")}</p>`;
   }
 }
 function lsYtSetup(){
@@ -15533,7 +15742,12 @@ function lsYtSetup(){
       try{
         LS_VID.player=new YT.Player("lsYtFrame",{events:{
           onReady:()=>lsYtStartPoll(),
-          onStateChange:(e)=>{try{if(e.data===YT.PlayerState.ENDED)lsVidTick(100);}catch(_){}}
+          onStateChange:(e)=>{try{
+            if(!LS_VID)return;
+            if(e.data===YT.PlayerState.ENDED){const p=LS_VID.player;if(p&&typeof p.getDuration==="function"){const dur=p.getDuration();if(dur>0)lsVidObserve(dur,dur,true,2.5);}if(LS_VID)LS_VID.lastT=null;lsVidPersist();}
+            else if(e.data===YT.PlayerState.PAUSED){const p2=LS_VID.player;if(p2&&typeof p2.getCurrentTime==="function"&&typeof p2.getDuration==="function")lsVidObserve(p2.getCurrentTime(),p2.getDuration(),true,2.5);if(LS_VID)LS_VID.lastT=null;}
+            else if(e.data===YT.PlayerState.PLAYING){const p3=LS_VID.player;if(p3&&typeof p3.getCurrentTime==="function"&&LS_VID)LS_VID.lastT=p3.getCurrentTime();}
+          }catch(_){}}
         }});
       }catch(e){}
     }
@@ -15545,51 +15759,44 @@ function lsYtStartPoll(){
   v.timer=setInterval(()=>{
     const p=LS_VID&&LS_VID.player;
     if(!p||typeof p.getCurrentTime!=="function"||typeof p.getDuration!=="function")return;
-    try{const dur=p.getDuration(),t=p.getCurrentTime();if(dur>0)lsVidTick(Math.floor(100*t/dur));}catch(e){}
-  },5000);
-}
-function lsVidTick(pct){
-  const v=LS_VID;if(!v)return;
-  pct=Math.max(0,Math.min(100,pct|0));
-  if(pct>v.max)v.max=pct;
-  const was=v.completed;
-  if(v.max>=90)v.completed=true;
-  const p=document.getElementById("lsWatchPct");if(p)p.textContent=AR(v.max)+(LANG==="en"?"%":"٪");
-  const b=document.getElementById("lsWatchBar");if(b)b.style.width=v.max+"%";
-  const d=LS_DATA[v.sid];
-  if(d){const ex=d.prog[v.lessonId]||{};ex.watched_pct=Math.max(ex.watched_pct||0,v.max);if(v.completed)ex.completed=true;d.prog[v.lessonId]=ex;}
-  if(v.completed&&!was){
-    const dl=document.getElementById("lsDoneLbl");if(dl)dl.textContent=T("أكملت هذه المحاضرة ✓","You completed this lecture ✓");
-    if(!v.doneToast){v.doneToast=true;if(typeof toast==="function")toast(T("أكملت المحاضرة ✓","Lecture completed ✓"));}
-    lsVidPersist();
-  }else if(v.max-v.lastSaved>=2){
-    lsVidPersist();
-  }
+    try{
+      const dur=p.getDuration(),t=p.getCurrentTime();
+      let playing=false;
+      if(typeof p.getPlayerState==="function"&&window.YT&&YT.PlayerState)playing=(p.getPlayerState()===YT.PlayerState.PLAYING);
+      else playing=LS_VID.lastT!=null;
+      if(dur>0)lsVidObserve(t,dur,playing,2.5);
+    }catch(e){}
+  },1000);
 }
 function lsVidPersist(){
   const v=LS_VID;if(!v)return;
-  v.lastSaved=v.max;
+  if(v.max<=(v.lastSaved||0)&&v.completed===v.savedCompleted)return;
+  v.lastSaved=v.max;v.savedCompleted=v.completed;
   lsSaveProgress(v.lessonId,v.max,v.completed);
 }
 function lsCleanupVideo(save){
   const v=LS_VID;if(!v)return;
   if(v.timer){clearInterval(v.timer);v.timer=null;}
-  if(save&&(v.max>(v.lastSaved||0)||v.completed))lsVidPersist();
+  if(save)lsVidPersist();
   if(v.player&&typeof v.player.destroy==="function"){try{v.player.destroy();}catch(e){}}
   if(v.videoEl){try{v.videoEl.pause();}catch(e){}}
   LS_VID=null;
 }
+window.__lsWatchTest={unionSeconds:lsUnionSeconds,observeNote:"watched_pct in lesson_progress via lsSaveProgress; union of played intervals; completion at 90"};
 /* ---- theory lesson ---- */
 function lsRenderTheoryView(ctx){
   const c=ctx.c,l=ctx.l,d=ctx.d;
   const body=document.getElementById("csBody");if(!body)return;
   const done=!!(d.prog[l.id]&&d.prog[l.id].completed);
   const paras=String(l.theory_text||"").split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(x=>`<p style="line-height:1.95;margin:0 0 12px">${escHTML(x).replace(/\n/g,"<br>")}</p>`).join("");
-  body.innerHTML=`<div class="card">
+  body.innerHTML=`<div class="card ls-lesson-card">
     <button class="btn sm" id="lsBackPath">→ ${T("ارجع لمسار الكورس","Back to the course path")}</button>
-    <h2 style="margin-top:12px">📖 ${escHTML(l.title||"")}</h2>
-    <div style="margin-top:10px">${paras||`<p class="small">${T("المحاضرة دي من غير نص مكتوب.","This lecture has no written text.")}</p>`}</div>
-    <button class="btn primary block" id="lsTheoryDone" style="margin-top:16px">${done?T("قرأتها — مكتملة ✓","Read — completed ✓"):T("قرأت المحاضرة — إتمام الدرس ✓","I read the lecture — complete the lesson ✓")}</button>
+    <div class="ls-lesson-text" style="padding-top:12px">
+      <h2>📖 ${escHTML(l.title||"")}</h2>
+      <p class="small ls-kindline"><span class="chip l0">${T("محاضرة مكتوبة","Written lesson")}</span>${done?` <span class="chip l0">${T("مكتملة ✓","Completed ✓")}</span>`:""}</p>
+      <div class="ls-lesson-body">${paras||`<p class="small">${T("المحاضرة دي من غير نص مكتوب.","This lecture has no written text.")}</p>`}</div>
+      <button class="btn primary block" id="lsTheoryDone" style="margin-top:16px">${done?T("قرأتها، مكتملة ✓","Read, completed ✓"):T("قرأت المحاضرة، إتمام الدرس ✓","I read the lecture, complete the lesson ✓")}</button>
+    </div>
   </div>`;
   const bk=document.getElementById("lsBackPath");if(bk)bk.onclick=lsBackToPath;
   const dn=document.getElementById("lsTheoryDone");
