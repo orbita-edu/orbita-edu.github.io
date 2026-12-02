@@ -40697,10 +40697,11 @@ LAB_BENCH_BUILDERS[51]=buildXrBench;
    13500 and 15500 years; counts are integers, the counter
    presenting the model mean count for the learner's own
    stopwatch time (a declared idealization on the bench),
-   recorded to 0.1 experiment second. Over every session
-   combination and every stopwatch stop between 54 and 66
-   experiment seconds on the background run and on every
-   stage count, the worst age error is 1.58 percent.
+   recorded to 0.1 experiment second. (Superseded by the
+   2026-12-02 perfection pass audit above LAB_RD: recording
+   is now gated at the full stated interval, and the worst
+   age error over the full generatable space is 1.26
+   percent.)
    Exp 53: wavelength, slit separation and screen distance
    drawn from the Exp 45 combination set (fringe spacing
    2.0 to 4.2 mm, span order 6, 7 or 8 with a span of at
@@ -40736,15 +40737,58 @@ LAB_BENCH_BUILDERS[51]=buildXrBench;
    reference corrected rate, with the stated carbon-14
    half-life of 5730 years.
    ============================================================ */
-const LAB_RD={Bset:[24,30,36],R0set:[480,540,600],A1set:[3500,4500,5500,6500],A2set:[9500,11500,13500,15500],TH:5730,SCALE:10};
+/* PERFECTION PASS AUDIT, Exp 52 (2026-12-02): the full
+   generatable space is 3 backgrounds x 3 reference rates x
+   4 first ages x 4 second ages = 144 sessions, the stated
+   half-life 5730 years being the exact value the model
+   (rdFrac) and the extraction (LAB_RD.TH) both use. BEFORE
+   this pass the record gate accepted any count of 10 s or
+   more although the stated interval is 60 s, the stored
+   count came from the raw watch value while the stored
+   time was its 0.1 s rounding (two sources), and the
+   stored rates were never rounded, so displayed differed
+   from used. Enumerating every recordable stop of every
+   stage on the 0.1 s grid from 10 to 66 s and combining
+   the extremes, a perfect learner could be shown a
+   background rate 10.71 percent off, a corrected rate for
+   sample B 7.22 percent off, and age errors of 6.63
+   percent (sample A) and 4.48 percent (sample B): three
+   breaches of the 3.5 percent rule. AFTER this pass,
+   recording is gated at the full stated interval (TMIN
+   59.5 s at the watch least count, resumable, refusal
+   stated bilingually, in the counting discipline of Exps
+   36, 41 and 44), the count, the stored time and the rate
+   all come from the one rounded watch reading rdWatchT,
+   and every rate is rounded once at record time to the
+   displayed 0.1 counts/min (rdR1), so displayed equals
+   stored equals scored. Re-enumerating the extremes over
+   stops from 59.5 to 70 s: worst background rate error
+   2.08 percent, worst corrected reference rate error 0.21
+   percent, worst corrected sample rate errors 0.44 and
+   1.37 percent, worst age errors 1.26 percent (sample A,
+   B 24, R0 480, age 3500) and 0.85 percent (sample B):
+   every learner-visible comparison inside the rule, and
+   longer stops only shrink the errors. The bench also
+   gained a physical lead-shutter lever (b.shutter, the
+   single source for rdRate and for the scene plate): with
+   the shutter closed no sample radiation reaches the tube,
+   the counter accumulates background alone, and recording
+   a sample stage is refused bilingually until it is
+   opened, while the background stage is refused with it
+   open. The extraction now shows the logarithm steps with
+   the learner's own numbers for both samples. */
+const LAB_RD={Bset:[24,30,36],R0set:[480,540,600],A1set:[3500,4500,5500,6500],A2set:[9500,11500,13500,15500],TH:5730,SCALE:10,T:60,TMIN:59.5};
 function rdFrac(age){return Math.pow(2,-age/LAB_RD.TH);}
 function rdRate(b){
   if(b.stage===1)return b.B;
+  if(!b.shutter)return b.B;
   if(b.stage===2)return b.B+b.R0;
   if(b.stage===3)return b.B+b.R0*rdFrac(b.age1);
   return b.B+b.R0*rdFrac(b.age2);
 }
 function rdCountAt(b,tExp){return Math.round(rdRate(b)*tExp/60);}
+function rdWatchT(session){return session.sw?Math.round(session.sw.value()*10)/10:0;}
+function rdR1(v){return Math.round(v*10)/10;}
 function rdRecKey(stage){return ["","bg","ref","s1","s2"][stage];}
 function rdStageName(stage){
   return [T("الخلفية (الحاجز مغلق)","Background (shutter closed)"),
@@ -40754,8 +40798,9 @@ function rdStageName(stage){
 }
 function rdPanelSVG(b,count){
   if(!b.power)return b15DarkPanel("GEIGER COUNTER",T("شغّل طاقة المنصة لتشغيل عدّاد جايجر","Switch the bench power on to run the Geiger counter"));
-  const tag=["SHUTTER CLOSED","MODERN REFERENCE","SAMPLE A","SAMPLE B"][b.stage-1];
-  return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة عدّاد جايجر رقمية تعرض العدد الصحيح المجموع للمرحلة الحالية","A digital Geiger counter panel displaying the accumulated integer count of the current stage")}">
+  const tag=["BACKGROUND","MODERN REFERENCE","SAMPLE A","SAMPLE B"][b.stage-1];
+  const shut=b.stage===1?"SHUTTER CLOSED (BACKGROUND)":(b.shutter?"SHUTTER OPEN":"SHUTTER CLOSED — BACKGROUND ONLY");
+  return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة عدّاد جايجر رقمية تعرض العدد الصحيح المجموع للمرحلة الحالية وحالة الحاجز الرصاصي","A digital Geiger counter panel displaying the accumulated integer count of the current stage and the state of the lead shutter")}">
     <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
     <text class="ins-num-sm" x="180" y="37" text-anchor="middle">GEIGER COUNTER</text>
     <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
@@ -40763,34 +40808,65 @@ function rdPanelSVG(b,count){
     <text class="dig-unit" x="292" y="95" text-anchor="middle">cts</text>
     <circle cx="68" cy="138" r="5" class="ins-hub"/>
     <text class="ins-num-sm" x="84" y="142">${tag}</text>
+    <text class="ins-num-sm" x="336" y="142" text-anchor="end">${shut}</text>
     <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 1 count</text>
   </svg>`;
 }
 function rdSceneSVG(b){
-  const puckCols=["#9ca3af","#b45309","#374151","#e7e5e4"];
-  const puck=puckCols[b.stage-1];
-  const rays=(b.power&&b.stage>1)?`<line x1="150" y1="118" x2="70" y2="112" stroke="#fbbf24" stroke-width="1.6" opacity="0.55" stroke-dasharray="3 4"/>
-   <line x1="150" y1="134" x2="70" y2="136" stroke="#fbbf24" stroke-width="1.6" opacity="0.55" stroke-dasharray="3 4"/>`:"";
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("منصة تأريخ بالكربون المشع: أنبوبة جايجر مولر وصينية عينات تحمل العينة الحالية، وحاجز رصاصي يغلق في مرحلة الخلفية","A radiocarbon dating bench: a Geiger-Muller tube and a sample tray holding the current sample, with a lead shutter closed in the background stage")}">
+  /* Sample discs as the bench models them: the modern
+     reference is a fresh wood disc with growth rings, sample
+     A a charcoal disc with chunk facets, sample B a bone
+     disc with crack lines. The loaded disc is drawn from the
+     same stage source as the counter rate; the two discs not
+     loaded rest on the standards rack at the right. */
+  const disc=(cx,cy,stage)=>{
+    if(stage===2)return `<ellipse cx="${cx}" cy="${cy}" rx="25" ry="9" fill="#b45309" stroke="var(--ink)" stroke-width="1.4"/><ellipse cx="${cx}" cy="${cy-2}" rx="17" ry="5.5" fill="none" stroke="#7c2d12" stroke-width="1" opacity="0.7"/><ellipse cx="${cx}" cy="${cy-2}" rx="9" ry="3" fill="none" stroke="#7c2d12" stroke-width="1" opacity="0.7"/>`;
+    if(stage===3)return `<ellipse cx="${cx}" cy="${cy}" rx="25" ry="9" fill="#26262a" stroke="var(--ink)" stroke-width="1.4"/><path d="M${cx-16} ${cy-3} L${cx-4} ${cy-6} L${cx+2} ${cy-1} L${cx-8} ${cy+3} Z" fill="#3f3f46" opacity="0.85"/><path d="M${cx+4} ${cy-5} L${cx+17} ${cy-2} L${cx+9} ${cy+4} L${cx+1} ${cy+1} Z" fill="#17171a" opacity="0.9"/>`;
+    if(stage===4)return `<ellipse cx="${cx}" cy="${cy}" rx="25" ry="9" fill="#e7e0cd" stroke="var(--ink)" stroke-width="1.4"/><path d="M${cx-15} ${cy-4} L${cx-3} ${cy-1} L${cx+6} ${cy-5} M${cx-3} ${cy-1} L${cx+2} ${cy+4}" stroke="#a89f83" stroke-width="1.1" fill="none"/>`;
+    return "";
+  };
+  const rackDisc=(cx,cy,stage)=>{
+    if(stage===b.stage)return `<ellipse cx="${cx}" cy="${cy}" rx="15" ry="5.5" fill="none" stroke="var(--ink)" stroke-width="0.9" stroke-dasharray="3 3" opacity="0.55"/>`;
+    if(stage===2)return `<ellipse cx="${cx}" cy="${cy}" rx="15" ry="5.5" fill="#b45309" stroke="var(--ink)" stroke-width="1.1"/><ellipse cx="${cx}" cy="${cy-1}" rx="9" ry="3" fill="none" stroke="#7c2d12" stroke-width="0.9" opacity="0.7"/>`;
+    if(stage===3)return `<ellipse cx="${cx}" cy="${cy}" rx="15" ry="5.5" fill="#26262a" stroke="var(--ink)" stroke-width="1.1"/><path d="M${cx-8} ${cy-2} L${cx+1} ${cy-3.5} L${cx+5} ${cy} L${cx-3} ${cy+2} Z" fill="#3f3f46" opacity="0.85"/>`;
+    return `<ellipse cx="${cx}" cy="${cy}" rx="15" ry="5.5" fill="#e7e0cd" stroke="var(--ink)" stroke-width="1.1"/><path d="M${cx-8} ${cy-2} L${cx} ${cy} L${cx+7} ${cy-2}" stroke="#a89f83" stroke-width="1" fill="none"/>`;
+  };
+  const plateX=b.shutter?64:0;
+  const raysFull=(b.power&&b.stage>1&&b.shutter)?`<line x1="168" y1="128" x2="176" y2="106" stroke="#fbbf24" stroke-width="1.6" opacity="0.6" stroke-dasharray="3 4"/><line x1="184" y1="130" x2="180" y2="106" stroke="#fbbf24" stroke-width="1.6" opacity="0.6" stroke-dasharray="3 4"/><line x1="198" y1="128" x2="186" y2="106" stroke="#fbbf24" stroke-width="1.6" opacity="0.6" stroke-dasharray="3 4"/>`:"";
+  const raysBlocked=(b.power&&b.stage>1&&!b.shutter)?`<line x1="170" y1="128" x2="177" y2="118" stroke="#fbbf24" stroke-width="1.6" opacity="0.6" stroke-dasharray="3 4"/><line x1="196" y1="128" x2="189" y2="118" stroke="#fbbf24" stroke-width="1.6" opacity="0.6" stroke-dasharray="3 4"/>`:"";
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("منصة تأريخ بالكربون المشع: حجرة عينات مبطنة بالرصاص تحمل العينة الحالية تحت أنبوبة جايجر مولر، ولوح حاجز رصاصي منزلق يتحرك بذراع الحاجز، ورف معايير يحمل القرصين غير المحملين","A radiocarbon dating bench: a lead-lined sample chamber holding the current sample under a Geiger-Muller tube, a sliding lead shutter plate moved by the shutter lever, and a standards rack holding the two discs not loaded")}">
+   <defs>
+    <linearGradient id="rdSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8ccd2"/><stop offset="0.5" stop-color="#9aa0a8"/><stop offset="1" stop-color="#767c85"/></linearGradient>
+    <linearGradient id="rdLead" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b939e"/><stop offset="1" stop-color="#5d646e"/></linearGradient>
+    <linearGradient id="rdCham" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5058"/><stop offset="1" stop-color="#2e3238"/></linearGradient>
+   </defs>
    <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
    <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
-   <rect class="b13-body" x="26" y="60" width="40" height="96" rx="8"/>
-   <rect class="b13-shade" x="26" y="60" width="40" height="13" rx="8"/>
-   ${b14Screw(36,70)}${b14Screw(56,70)}
-   <rect class="ins-metal" x="40" y="82" width="13" height="52" rx="6"/>
-   <rect x="41.5" y="86" width="10" height="44" rx="5" fill="#fbbf24" opacity="${b.power?0.5:0.15}"/>
-   <line x1="46" y1="156" x2="46" y2="186" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="34" y1="186" x2="58" y2="186" stroke="var(--ink)" stroke-width="2.4"/>
-   <text class="ins-num-sm" x="46" y="50" text-anchor="middle">${T("أنبوبة جايجر مولر","GM tube")}</text>
-   <rect class="ins-metal" x="128" y="150" width="130" height="8" rx="3"/>
-   <rect class="ins-metal" x="188" y="140" width="10" height="10"/>
-   <ellipse cx="193" cy="132" rx="24" ry="9" fill="${puck}" stroke="var(--ink)" stroke-width="1.4" opacity="${b.stage===1?0.3:1}"/>
-   <ellipse cx="193" cy="129" rx="17" ry="5.5" fill="none" stroke="var(--ink)" stroke-width="0.8" opacity="0.45"/>
-   ${rays}
-   ${b.stage===1?`<rect x="160" y="96" width="66" height="52" rx="3" fill="#6b7280" stroke="var(--ink)" stroke-width="1.4"/>
-   <text class="ins-num-sm" x="193" y="86" text-anchor="middle">${T("الحاجز الرصاصي مغلق: الخلفية وحدها","lead shutter closed: background alone")}</text>`:
-   `<text class="ins-num-sm" x="193" y="104" text-anchor="middle">${rdStageName(b.stage)}</text>`}
-   <text class="ins-num-sm" x="193" y="176" text-anchor="middle">${T("صينية العينات","sample tray")}</text>
+   <path d="M188 34 C 226 22, 258 30, 288 22" fill="none" stroke="var(--ink)" stroke-width="2" opacity="0.65"/>
+   <rect x="168" y="26" width="30" height="66" rx="9" fill="url(#rdSteel)" stroke="var(--ink)" stroke-width="1.4"/>
+   <rect x="168" y="26" width="30" height="12" rx="9" fill="#ffffff" opacity="0.28"/>
+   <rect x="173" y="48" width="20" height="30" rx="6" fill="#fbbf24" opacity="${b.power?0.55:0.14}"/>
+   <rect x="164" y="90" width="38" height="9" rx="3" fill="url(#rdLead)" stroke="var(--ink)" stroke-width="1.2"/>
+   <line x1="183" y1="99" x2="183" y2="106" stroke="var(--ink)" stroke-width="2.2"/>
+   <text class="ins-num-sm" x="150" y="20" text-anchor="middle">${T("أنبوبة جايجر مولر","GM tube")}</text>
+   <rect x="96" y="104" width="174" height="88" rx="10" fill="url(#rdCham)" stroke="var(--ink)" stroke-width="1.6"/>
+   <rect x="104" y="112" width="158" height="72" rx="7" fill="#1d2025"/>
+   ${b14Screw(108,116)}${b14Screw(258,116)}${b14Screw(108,180)}${b14Screw(258,180)}
+   <rect x="126" y="158" width="114" height="9" rx="3" class="ins-metal"/>
+   <rect x="176" y="148" width="14" height="11" class="ins-metal"/>
+   ${b.stage>1?disc(183,146,b.stage):`<ellipse cx="183" cy="146" rx="25" ry="9" fill="none" stroke="#8a8f98" stroke-width="1.1" stroke-dasharray="4 3"/>`}
+   ${raysFull}${raysBlocked}
+   <g transform="translate(${plateX} 0)">
+     <rect x="118" y="108" width="130" height="10" rx="2.5" fill="url(#rdLead)" stroke="var(--ink)" stroke-width="1.3"/>
+     <rect x="118" y="108" width="130" height="3.5" rx="1.7" fill="#ffffff" opacity="0.25"/>
+     <rect x="242" y="105" width="16" height="16" rx="3" fill="url(#rdSteel)" stroke="var(--ink)" stroke-width="1.2"/>
+   </g>
+   <text class="ins-num-sm" x="6" y="20">${b.shutter?T("الحاجز: مفتوح","shutter: open"):T("الحاجز: مغلق","shutter: closed")}</text>
+   <text class="ins-num-sm" x="183" y="212" text-anchor="middle" style="fill:var(--muted)">${b.stage===1?T("حجرة العينات فارغة: الخلفية وحدها","sample chamber empty: background alone"):rdStageName(b.stage)}</text>
+   <rect x="288" y="96" width="60" height="96" rx="8" class="b13-body"/>
+   <rect x="288" y="96" width="60" height="12" rx="8" class="b13-shade"/>
+   ${rackDisc(318,124,2)}${rackDisc(318,148,3)}${rackDisc(318,172,4)}
+   <text class="ins-num-sm" x="318" y="88" text-anchor="middle">${T("رف العينات","sample rack")}</text>
   </svg>`;
 }
 function buildRdBench(session){
@@ -40812,6 +40888,10 @@ function buildRdBench(session){
      <button type="button" class="lab-chip" id="rdStage3"></button>
      <button type="button" class="lab-chip" id="rdStage4"></button>
    </div>
+   <p class="small" style="margin:0 0 8px">${T("ذراع الحاجز الرصاصي بالأسفل تحكّم مادي حقيقي: اللوح الرصاصي في المشهد ينزلق به، والحاجز مغلقًا لا يصل إشعاع أي عينة إلى الأنبوبة فيعدّ العدّاد الخلفية وحدها، ولا يُسجَّل عدّ عينة إلا والحاجز مفتوح، ولا يُسجَّل عدّ الخلفية إلا والحاجز مغلق. ولا يُسجَّل أي عدّ قبل اكتمال فترة الستين ثانية كاملة: إن أوقفت الساعة قبل اكتمالها فأعد تشغيلها من حيث توقفت وسيواصل العدّاد الجمع.","The lead shutter lever below is a real physical control: the lead plate in the scene slides with it, and with the shutter closed no sample radiation reaches the tube, so the counter accumulates background alone; a sample count is recorded only with the shutter open, and the background count only with it closed. And no count is recorded before the full sixty second interval is complete: if you stop the watch early, restart it where it stopped and the counter keeps accumulating.")}</p>
+   <div class="lab-matrow" style="align-items:center">
+     <span id="rdShutter"></span>
+   </div>
    <div class="lab-scene" id="rdScene" dir="ltr"></div>
    <div class="lab-duo" style="margin-top:10px">
      <div id="rdCounter"></div>
@@ -40826,7 +40906,7 @@ function buildRdBench(session){
   const hint=q("#rdHint");
   if(session.sw)q("#rdSw").appendChild(session.sw.el);
   let lastCount=-1,lastPower=null,lastStage=null;
-  const curCount=()=>b.power?rdCountAt(b,session.sw?session.sw.value():0):0;
+  const curCount=()=>b.power?rdCountAt(b,rdWatchT(session)):0;
   const paintCounter=()=>{
     const ct=q("#rdCounter");if(!ct)return;
     const c=curCount();
@@ -40836,6 +40916,14 @@ function buildRdBench(session){
     const sc=q("#rdScene");if(sc)sc.innerHTML=rdSceneSVG(b);
     const pw=q("#rdPwr");if(pw)pw.innerHTML=b15PwrHTML("rdPwrBtn",b.power);
     const pb=q("#rdPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;lastPower=null;paint();paintCounter();};
+    const sh=q("#rdShutter");if(sh)sh.innerHTML=`<button type="button" class="b15-pwr${b.shutter?" on":""}" id="rdShutterBtn" aria-pressed="${b.shutter}"><span class="b15-track"><span class="b15-knob"></span></span><span>${T("ذراع الحاجز الرصاصي: ","Lead shutter lever: ")}${b.shutter?T("مفتوح","OPEN"):T("مغلق","CLOSED")}</span></button>`;
+    const sb=q("#rdShutterBtn");if(sb)sb.onclick=()=>{
+      b.shutter=!b.shutter;lastCount=-1;
+      if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){session.sw.reset();hint.textContent=b.shutter
+        ?T("فتحت الحاجز الرصاصي فانزلق لوحه في المشهد وصُفّر العدّاد والساعة: العدّ الواحد يكون على حالة حاجز واحدة، فابدأ عدًّا جديدًا كاملًا والحاجز مفتوح.","You opened the lead shutter and its plate slid in the scene, so the counter and the watch were reset: one count belongs to one shutter state, so start a fresh full count with the shutter open.")
+        :T("أغلقت الحاجز الرصاصي فانزلق لوحه فوق العينة وصُفّر العدّاد والساعة: العدّ الواحد يكون على حالة حاجز واحدة، فابدأ عدًّا جديدًا كاملًا والحاجز مغلق.","You closed the lead shutter and its plate slid over the sample, so the counter and the watch were reset: one count belongs to one shutter state, so start a fresh full count with the shutter closed.");}
+      paint();
+    };
     for(let s=1;s<=4;s++){
       const ch=q("#rdStage"+s);if(!ch)continue;
       const rec=b[rdRecKey(s)];
@@ -40858,23 +40946,30 @@ function buildRdBench(session){
     b.stage=s;
     resetSwSoft(T("غيّرت المرحلة فصُفّر العدّاد والساعة: ابدأ عدًّا جديدًا كاملًا لهذه المرحلة.","You changed the stage, so the counter and the watch were reset: start a fresh full count for this stage."));
     paint();
+    if(s>1&&!b.shutter)hint.textContent=T("المرحلة مفتوحة، لكن الحاجز الرصاصي ما زال مغلقًا: افتحه بذراع الحاجز قبل بدء العدّ، فالحاجز مغلقًا لا يصل إشعاع العينة إلى الأنبوبة ويعدّ العدّاد الخلفية وحدها.","The stage is open, but the lead shutter is still closed: open it with the shutter lever before you start counting, because with the shutter closed no sample radiation reaches the tube and the counter counts background alone.");
+    if(s===1&&b.shutter)hint.textContent=T("رجعت إلى مرحلة الخلفية والحاجز الرصاصي مفتوح: أغلقه بذراع الحاجز قبل العدّ، فالخلفية تُعرَّف بالحاجز مغلقًا.","You are back at the background stage with the lead shutter open: close it with the shutter lever before counting, because the background is defined with the shutter closed.");
   };
   for(let s=1;s<=4;s++){const ch=q("#rdStage"+s);if(ch)ch.onclick=()=>goStage(s);}
   q("#rdRec").onclick=()=>{
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة العدّاد مظلم ولا تسجيل.","The power is off: switch it on first; with no power the counter is dark and recording is disabled.");return;}
     if(!session.sw)return;
     if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند نهاية فترة العدّ، ثم سجّل.","Stop the stopwatch first at the end of the counting interval, then record.");return;}
-    const t=session.sw.value();
-    if(!(t>=10)){hint.textContent=T("العدّ قصير جدًا: شغّل ساعة الإيقاف ودَع العدّاد يجمع طوال فترة الستين ثانية المعلنة.","The count is too short: run the stopwatch and let the counter accumulate for the full stated interval of sixty seconds.");return;}
+    if(b.stage===1&&b.shutter){hint.textContent=T("الحاجز الرصاصي مفتوح: عدّ الخلفية يُعرَّف بالحاجز مغلقًا والحجرة فارغة، فأغلق الحاجز بذراعه ثم أعد العدّ كاملًا من الصفر، فلا يُسجَّل عدّ خلفية والحاجز مفتوح.","The lead shutter is open: the background count is defined with the shutter closed and the chamber empty, so close the shutter with its lever and repeat the full count from zero; no background count is recorded with the shutter open.");return;}
+    if(b.stage>1&&!b.shutter){hint.textContent=T("الحاجز الرصاصي مغلق: لوح الرصاص يحجب إشعاع العينة عن الأنبوبة، فما جمعته حتى الآن هو الخلفية وحدها لا نشاط العينة. افتح الحاجز بذراعه ثم أعد العدّ كاملًا من الصفر، فلا يُسجَّل عدّ عينة والحاجز مغلق.","The lead shutter is closed: the lead plate blocks the sample radiation from the tube, so what you have accumulated so far is background alone, not the sample activity. Open the shutter with its lever and repeat the full count from zero; no sample count is recorded with the shutter closed.");return;}
+    const tq=rdWatchT(session);
+    if(!(tq>=LAB_RD.TMIN)){
+      hint.textContent=T("العدّ لم يكمل فترة العدّ المعلنة: ساعة الإيقاف عند "+AR(tq.toFixed(1))+" ثانية من زمن التجربة، والفترة المعلنة 60 ثانية كاملة. عند هذه المعدّلات الصغيرة يشوّه تقريب العدد الصحيح وحده المعدّل المصحح، وفي العينة الأقدم يحرّك اللوغاريتمَ هذا التشويه إلى خطأ كبير في العمر، فلا يُسجَّل إلا عدّ كامل الفترة. أعد تشغيل ساعة الإيقاف من حيث توقفت وسيواصل العدّاد الجمع حتى تكمل الفترة.","The count has not completed the stated counting interval: the stopwatch reads "+tq.toFixed(1)+" experiment seconds, and the stated interval is a full 60 seconds. At these small rates, integer rounding alone distorts the corrected rate, and in the older sample the logarithm turns that distortion into a large error in the age, so only a full interval count is recorded. Restart the stopwatch where it stopped and the counter will keep accumulating until the interval is complete.");
+      return;
+    }
     const N=curCount();
     if(!(N>0)){hint.textContent=T("العدّاد لم يجمع شيئًا بعد: ابدأ العدّ بساعة الإيقاف أولًا.","The counter has accumulated nothing yet: start the count with the stopwatch first.");return;}
-    const tr=+t.toFixed(1);
-    if(b.stage===1)b.bg={N:N,t:tr,rate:N*60/tr};
-    else b[rdRecKey(b.stage)]={N:N,t:tr,tot:N*60/tr};
+    const tr=tq;
+    if(b.stage===1)b.bg={N:N,t:tr,rate:rdR1(N*60/tr)};
+    else b[rdRecKey(b.stage)]={N:N,t:tr,tot:rdR1(N*60/tr)};
     session.sw.reset();lastCount=-1;
     paint();paintRdData(session);
     hint.textContent=b.stage===1
-      ?T("سُجّلت الخلفية: معدّلها من عدّك وزمنك، وستطرحه المنصة من كل مرحلة لاحقة. افتح المرحلة الثانية من شرائح المراحل بالأعلى.","Background recorded: its rate comes from your count and your time, and the bench will subtract it from every later stage. Open stage two from the stage chips above.")
+      ?T("سُجّلت الخلفية: معدّلها من عدّك وزمنك، وستطرحه المنصة من كل مرحلة لاحقة. افتح الحاجز الرصاصي بذراعه، ثم افتح المرحلة الثانية من شرائح المراحل بالأعلى.","Background recorded: its rate comes from your count and your time, and the bench will subtract it from every later stage. Open the lead shutter with its lever, then open stage two from the stage chips above.")
       :T("سُجّل عدّ المرحلة في الجدول وصُفّرت الساعة. انتقل إلى المرحلة التالية من الشرائح بالأعلى وكرر العدّ الكامل بالفترة نفسها.","Stage count recorded in the table and the watch reset. Move to the next stage from the chips above and repeat the full count over the same interval.");
   };
   const loop=()=>{
@@ -40892,9 +40987,9 @@ function paintRdData(session){
   const b=session.bench;
   const recs=[];
   if(b.bg)recs.push({stage:1,N:b.bg.N,t:b.bg.t,tot:b.bg.rate,corr:null});
-  if(b.ref)recs.push({stage:2,N:b.ref.N,t:b.ref.t,tot:b.ref.tot,corr:b.ref.tot-b.bg.rate});
-  if(b.s1)recs.push({stage:3,N:b.s1.N,t:b.s1.t,tot:b.s1.tot,corr:b.s1.tot-b.bg.rate});
-  if(b.s2)recs.push({stage:4,N:b.s2.N,t:b.s2.t,tot:b.s2.tot,corr:b.s2.tot-b.bg.rate});
+  if(b.ref)recs.push({stage:2,N:b.ref.N,t:b.ref.t,tot:b.ref.tot,corr:rdR1(b.ref.tot-b.bg.rate)});
+  if(b.s1)recs.push({stage:3,N:b.s1.N,t:b.s1.t,tot:b.s1.tot,corr:rdR1(b.s1.tot-b.bg.rate)});
+  if(b.s2)recs.push({stage:4,N:b.s2.N,t:b.s2.t,tot:b.s2.tot,corr:rdR1(b.s2.tot-b.bg.rate)});
   if(!recs.length){
     pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا مراحل مسجلة بعد: قِس الخلفية أولًا بالحاجز مغلقًا، ثم المرجعية، ثم العينتين بالترتيب.","No stages recorded yet: measure the background first with the shutter closed, then the reference, then the two samples in order.")}</p>`;
   }else{
@@ -40911,10 +41006,11 @@ function paintRdData(session){
     pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل المراحل الأربع. الناقص الآن: ","The graph and extraction unlock when all four stages are complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
     return;
   }
-  const corrRef=b.ref.tot-b.bg.rate,corr1=b.s1.tot-b.bg.rate,corr2=b.s2.tot-b.bg.rate;
+  const corrRef=rdR1(b.ref.tot-b.bg.rate),corr1=rdR1(b.s1.tot-b.bg.rate),corr2=rdR1(b.s2.tot-b.bg.rate);
   const C=LAB_RD.TH/Math.LN2;
   const age1=corr1>0?C*Math.log(corrRef/corr1):NaN;
   const age2=corr2>0?C*Math.log(corrRef/corr2):NaN;
+  const ratio1=corrRef/corr1,ratio2=corrRef/corr2,ln1=Math.log(ratio1),ln2=Math.log(ratio2);
   if(!(age1>0)||!(age2>0)){
     pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("المعدّلات المصححة الحالية لا تعطي عمرين صالحين: معدّل عينة أقدم يجب أن يكون أصغر من معدّل المرجعية. راجع الجدول وأعد عدّ أي مرحلة تبدو غير منطقية.","The current corrected rates do not give two valid ages: the rate of an older sample must be smaller than the reference rate. Review the table and recount any stage that looks wrong.")}</p>`;
     return;
@@ -40929,10 +41025,16 @@ function paintRdData(session){
    <div class="lab-extract">
      <div class="lab-xrow"><span>${T("المعدّل المصحح للمرجعية الحديثة (نقطة صفر الساعة)","Corrected rate of the modern reference (the zero point of the clock)")}</span><b dir="ltr">${corrRef.toFixed(1)} counts/min</b></div>
      <div class="lab-xrow"><span>${T("المعدّل المصحح للعينة أ","Corrected rate of sample A")}</span><b dir="ltr">${corr1.toFixed(1)} counts/min</b></div>
+     <div class="lab-xrow"><span>${T("خطوة حساب عمر أ ١: نسبة المعدّلين R₀ على R بأرقامك أنت","Age A computation step 1: the ratio of the rates R0 over R, with your own numbers")}</span><b dir="ltr">${corrRef.toFixed(1)} ÷ ${corr1.toFixed(1)} = ${ratio1.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("خطوة حساب عمر أ ٢: لوغاريتم النسبة","Age A computation step 2: the logarithm of the ratio")}</span><b dir="ltr">ln ${ratio1.toFixed(3)} = ${ln1.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("خطوة حساب عمر أ ٣: العمر يساوي (عمر النصف على ln2) في لوغاريتم النسبة","Age A computation step 3: the age equals (half-life over ln 2) times the logarithm of the ratio")}</span><b dir="ltr">${C.toFixed(1)} × ${ln1.toFixed(3)} = ${Math.round(age1)} yr</b></div>
      <div class="lab-xrow"><span>${T("عمرك للعينة أ من نسبة المعدّلين","Your age for sample A from the ratio of the rates")}</span><b dir="ltr">${Math.round(age1)} yr</b></div>
      <div class="lab-xrow"><span>${T("العمر المقبول للعينة أ في هذه الجلسة","Accepted age of sample A in this session")}</span><b dir="ltr">${b.age1} yr</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ عمر العينة أ","Percentage error of the age of sample A")}</span><b dir="ltr">${err1.toFixed(1)}%</b></div>
      <div class="lab-xrow"><span>${T("المعدّل المصحح للعينة ب","Corrected rate of sample B")}</span><b dir="ltr">${corr2.toFixed(1)} counts/min</b></div>
+     <div class="lab-xrow"><span>${T("خطوة حساب عمر ب ١: نسبة المعدّلين R₀ على R بأرقامك أنت","Age B computation step 1: the ratio of the rates R0 over R, with your own numbers")}</span><b dir="ltr">${corrRef.toFixed(1)} ÷ ${corr2.toFixed(1)} = ${ratio2.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("خطوة حساب عمر ب ٢: لوغاريتم النسبة","Age B computation step 2: the logarithm of the ratio")}</span><b dir="ltr">ln ${ratio2.toFixed(3)} = ${ln2.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("خطوة حساب عمر ب ٣: العمر يساوي (عمر النصف على ln2) في لوغاريتم النسبة","Age B computation step 3: the age equals (half-life over ln 2) times the logarithm of the ratio")}</span><b dir="ltr">${C.toFixed(1)} × ${ln2.toFixed(3)} = ${Math.round(age2)} yr</b></div>
      <div class="lab-xrow"><span>${T("عمرك للعينة ب من نسبة المعدّلين","Your age for sample B from the ratio of the rates")}</span><b dir="ltr">${Math.round(age2)} yr</b></div>
      <div class="lab-xrow"><span>${T("العمر المقبول للعينة ب في هذه الجلسة","Accepted age of sample B in this session")}</span><b dir="ltr">${b.age2} yr</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ عمر العينة ب","Percentage error of the age of sample B")}</span><b dir="ltr">${err2.toFixed(1)}%</b></div>
@@ -41464,37 +41566,37 @@ Object.assign(LAB_DEFS,{
     n:52,kind:"bench",
     formula:"t = \\frac{T_{1/2}}{\\ln 2}\\,\\ln\\frac{R_0}{R}, \\qquad T_{1/2} = 5730\\ \\mathrm{yr}",
     init(session){
-      session.bench={B:LAB_RD.Bset[ri(0,LAB_RD.Bset.length-1)],R0:LAB_RD.R0set[ri(0,LAB_RD.R0set.length-1)],age1:LAB_RD.A1set[ri(0,LAB_RD.A1set.length-1)],age2:LAB_RD.A2set[ri(0,LAB_RD.A2set.length-1)],power:false,stage:1,bg:null,ref:null,s1:null,s2:null,tab:"t"};
+      session.bench={B:LAB_RD.Bset[ri(0,LAB_RD.Bset.length-1)],R0:LAB_RD.R0set[ri(0,LAB_RD.R0set.length-1)],age1:LAB_RD.A1set[ri(0,LAB_RD.A1set.length-1)],age2:LAB_RD.A2set[ri(0,LAB_RD.A2set.length-1)],power:false,shutter:false,stage:1,bg:null,ref:null,s1:null,s2:null,tab:"t"};
     },
     instructions:{
       ar:{
         aim:"تأريخ عينتين أثريتين مجهولتين بقياس معدّل عدّ الكربون 14 فيهما نسبة إلى عينة حديثة مرجعية تقيسها بنفسك.",
         idea:"الكائن الحي يتبادل الكربون مع الغلاف الجوي طوال حياته، فتبقى نسبة الكربون 14 إلى الكربون 12 فيه ثابتة عند القيمة الجوية. فإذا مات توقف التبادل وبدأت الساعة: مخزون الكربون 14 يضمحل بعمر نصف 5730 سنة ولا يُعوَّض، فتهبط النسبة بلا توقف. ولأن المعدّل الذي يعدّه الجهاز يتناسب مع النسبة الباقية، فإن نسبة معدّل العينة المصحح إلى معدّل عينة حديثة هي كسر البقاء نفسه، واللوغاريتم يقلب هذا الكسر إلى زمن. ولا عدّ يخلو من الخلفية، فتُقاس أولًا بالحاجز مغلقًا وتُطرح من كل مرحلة.",
         steps:[
-          "شغّل طاقة المنصة وابقَ في المرحلة الأولى: الحاجز الرصاصي مغلق، فالعدّاد يعدّ إشعاع الخلفية وحده.",
-          "شغّل ساعة الإيقاف بزرها واترك العدّاد يجمع طوال فترة العدّ المعلنة كاملة، 60 ثانية من زمن التجربة، ثم أوقفها قرب 60.0 قدر استطاعتك: زمنك أنت هو ما يُسجَّل ويُحسب به المعدّل.",
+          "شغّل طاقة المنصة وابقَ في المرحلة الأولى وتأكد أن ذراع الحاجز الرصاصي على «مغلق»: اللوح الرصاصي فوق الحجرة الفارغة، فالعدّاد يعدّ إشعاع الخلفية وحده.",
+          "شغّل ساعة الإيقاف بزرها واترك العدّاد يجمع طوال فترة العدّ المعلنة كاملة، 60 ثانية من زمن التجربة، ثم أوقفها عند 60.0: لا يُسجَّل أي عدّ قبل اكتمال الفترة كاملة (59.5 ثانية على الأقل بدقة الساعة)، فإن أوقفتها قبل اكتمالها فأعد تشغيلها من حيث توقفت وسيواصل العدّاد الجمع حتى تكمل الفترة، وزمنك المسجل بدقة 0.1 ثانية هو ما يُحسب به المعدّل.",
           "اضغط زر تسجيل عدّ المرحلة: تحفظ المنصة العدد والزمن ومعدّل الخلفية المحسوب منهما لتطرحه من كل مرحلة لاحقة.",
-          "افتح المرحلة الثانية من شرائح المراحل: العينة المرجعية الحديثة على الصينية. عُدّ بالفترة نفسها بالضبط وسجّل: معدّلها المصحح هو نقطة صفر ساعتك.",
+          "افتح الحاجز الرصاصي بذراع الحاجز حتى ينزلق لوحه جانبًا، ثم افتح المرحلة الثانية من شرائح المراحل: العينة المرجعية الحديثة على الصينية. عُدّ بالفترة نفسها كاملة وسجّل: معدّلها المصحح هو نقطة صفر ساعتك. والحاجز مغلقًا لا يصل إشعاع أي عينة إلى العدّاد، فلا يُسجَّل عدّ عينة والحاجز مغلق.",
           "افتح المرحلة الثالثة: العينة أ، فحم من موقد قديم. عُدّ بالفترة نفسها بالضبط وسجّل.",
           "افتح المرحلة الرابعة: العينة ب، عظم من مدفن قديم. عُدّ بالفترة نفسها بالضبط وسجّل.",
           "افتح تبويب الرسم والاستخراج: اقرأ عمر كل عينة من نسبة معدّلها المصحح إلى معدّل المرجعية مقابل عمرها المقبول ونسبة الخطأ، ثم اضغط زر إنهاء التجربة."
         ],
-        extract:"تحسب المنصة معدّل كل مرحلة من عددك وزمنك أنت وتطرح منه معدّل خلفيتك المقاس، ثم تؤرخ كل عينة بالعلاقة المعلنة: العمر يساوي عمر النصف على ln2 مضروبًا في لوغاريتم نسبة معدّل المرجعية المصحح إلى معدّل العينة المصحح. وتقارن عمرك لكل عينة بعمرها المقبول في هذه الجلسة مع نسبة الخطأ، وترسم لوغاريتم المعدّل المصحح مقابل أعمارك المقاسة مع خط أفضل مطابقة لترى الهبوط الأسي نفسه.",
+        extract:"تحسب المنصة معدّل كل مرحلة من عددك وزمنك أنت وتطرح منه معدّل خلفيتك المقاس، ثم تؤرخ كل عينة بالعلاقة المعلنة: العمر يساوي عمر النصف على ln2 مضروبًا في لوغاريتم نسبة معدّل المرجعية المصحح إلى معدّل العينة المصحح. وتقارن عمرك لكل عينة بعمرها المقبول في هذه الجلسة مع نسبة الخطأ، وترسم لوغاريتم المعدّل المصحح مقابل أعمارك المقاسة مع خط أفضل مطابقة لترى الهبوط الأسي نفسه. وفي تبويب الاستخراج ترى خطوات حساب كل عمر بأرقامك أنت معروضة خطوة خطوة: نسبة المعدّلين المصححين، ثم لوغاريتمها الطبيعي، ثم ضربها في عمر النصف على ln2.",
         watch:"أخطاء شائعة: تخطي قياس الخلفية أو قياسها بعد العينات، فكل عدّ يشمل الخلفية والطرح لا يصح إلا بخلفية مقاسة في الجلسة نفسها وبالترتيب نفسه. وتغيير فترة العدّ بين المراحل: الفترة المختلفة تجعل المعدّلات غير قابلة للمقارنة في نسبة واحدة، فالفترة الواحدة المعلنة لكل عدّ. وتغيير المرحلة في منتصف العدّ: التغيير يصفّر العدّاد والساعة، فأكمل عدّ كل مرحلة حتى النهاية."
       },
       en:{
         aim:"To date two unknown ancient samples by measuring their carbon-14 count rates relative to a modern reference sample that you measure yourself.",
         idea:"A living organism exchanges carbon with the atmosphere all its life, so the ratio of carbon-14 to carbon-12 inside it stays fixed at the atmospheric value. When it dies the exchange stops and the clock starts: the carbon-14 stock decays with a half-life of 5730 years and is never replaced, so the ratio falls without pause. Because the rate the counter registers is proportional to the surviving fraction, the ratio of a sample corrected rate to the rate of a modern sample is the survival fraction itself, and the logarithm turns that fraction into a time. And no count is free of the background, so it is measured first with the shutter closed and subtracted from every stage.",
         steps:[
-          "Switch the bench power on and stay in stage one: the lead shutter is closed, so the counter counts background radiation alone.",
-          "Start the stopwatch with its own button and let the counter accumulate for the full stated counting interval, 60 seconds of experiment time, then stop it as close to 60.0 as you can: your own time is what is recorded and what the rate is computed from.",
+          "Switch the bench power on and stay in stage one, and make sure the lead shutter lever is at CLOSED: the lead plate sits over the empty chamber, so the counter counts background radiation alone.",
+          "Start the stopwatch with its own button and let the counter accumulate for the full stated counting interval, 60 seconds of experiment time, then stop it at 60.0: no count is recorded before the full interval is complete (at least 59.5 seconds at the watch least count), and if you stop it early, restart it where it stopped and the counter keeps accumulating until the interval is complete; your recorded time, at 0.1 second granularity, is what the rate is computed from.",
           "Press Record the count of this stage: the bench stores the count, the time, and the background rate computed from them, to subtract from every later stage.",
-          "Open stage two from the stage chips: the modern reference sample is on the tray. Count over exactly the same interval and record: its corrected rate is the zero point of your clock.",
+          "Open the lead shutter with the shutter lever until its plate slides aside, then open stage two from the stage chips: the modern reference sample is on the tray. Count over the full same interval and record: its corrected rate is the zero point of your clock. With the shutter closed no sample radiation reaches the counter, so no sample count is recorded with the shutter closed.",
           "Open stage three: sample A, charcoal from an ancient hearth. Count over exactly the same interval and record.",
           "Open stage four: sample B, bone from an ancient burial. Count over exactly the same interval and record.",
           "Open the graph and extraction tab: read the age of each sample from the ratio of its corrected rate to the reference rate, against its accepted age and the percentage error, then press the finish button."
         ],
-        extract:"The bench computes each stage rate from your own count and time and subtracts your measured background rate, then dates each sample with the stated relation: the age equals the half-life over ln 2 times the logarithm of the ratio of the reference corrected rate to the sample corrected rate. It compares your age for each sample with its accepted age in this session, with the percentage error, and plots the logarithm of the corrected rate against your measured ages with a best fit line so you can see the exponential fall itself.",
+        extract:"The bench computes each stage rate from your own count and time and subtracts your measured background rate, then dates each sample with the stated relation: the age equals the half-life over ln 2 times the logarithm of the ratio of the reference corrected rate to the sample corrected rate. It compares your age for each sample with its accepted age in this session, with the percentage error, and plots the logarithm of the corrected rate against your measured ages with a best fit line so you can see the exponential fall itself. In the extraction tab you see the computation steps of each age with your own numbers, step by step: the ratio of the two corrected rates, then its natural logarithm, then its product with the half-life over ln 2.",
         watch:"Common mistakes: skipping the background measurement or measuring it after the samples, since every count includes the background and the subtraction is only valid with a background measured in the same session and in the same order. Changing the counting interval between stages: different intervals make the rates not comparable in a single ratio, so keep the one stated interval for every count. And changing the stage in the middle of a count: changing the stage resets the counter and the watch, so finish each stage count to the end."
       }
     }
