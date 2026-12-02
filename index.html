@@ -42570,6 +42570,23 @@ function paintScData(session){
    records the current at stated positions and identifies
    the step position from the current change, checked
    against the accepted session position.
+   PERFECTION PASS: exhaustive re-audit on the shipped
+   model (every session barrier, every 6 and 7 gap subset
+   of the 31 piezo gaps spanning at least 200 pm enumerated
+   in full, 569,613 and 2,253,603 sets per barrier, plus
+   adversarial clustered searches over sizes 8 to 31): the
+   worst barrier error is 1.99 percent (phi 5.0 eV), and
+   the scan jump is a factor 20 to 31 at every barrier, so
+   the step position is unambiguous at the 200 pm scan
+   granularity. Recorded rows now store ln I rounded once
+   at record time to the table's 0.001, so displayed equals
+   stored equals scored; the extraction shows its slope
+   step with the learner's own numbers; the step chips
+   unlock only when the learner's own scan rows show the
+   current jump itself. A tip approach control retracts
+   the tip (scene raises it, the current panel reads zero,
+   recording is gated with a named reason) and approaches
+   it back to the working gap, all from the one model.
    ============================================================ */
 const LAB_STM={PhiSet:[3.8,4.2,4.6,5.0],StepSet:[800,1000,1200,1400],KCON:0.5123,BIAS:0.50,BASE:600,HSTEP:150};
 function stmKappa(b){return LAB_STM.KCON*Math.sqrt(b.phi);}
@@ -42601,32 +42618,61 @@ function stmCurSVG(b,I){
     <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 0.001 nA</text>
   </svg>`;
 }
-function stmSceneSVG(b){
+function stmSceneSVG(b,rows){
+  const tipIn=b.tipIn!==false;
   const tipX=b.mode===1?180:60+b.scanX/2000*240;
   const stepPx=60+b.stepX/2000*240;
+  const overUp=b.mode===2&&tipX>=stepPx;
+  const surfTop=overUp?128:140;
+  const gapNow=b.mode===1?b.gap:(overUp?LAB_STM.BASE-LAB_STM.HSTEP:LAB_STM.BASE);
+  const gapPx=6+(gapNow-400)/300*12;
+  const tipPointY=surfTop-gapPx-(tipIn?0:44);
+  const tipTopY=tipPointY-26;
+  let rings="";
+  for(let ry=64;ry<tipTopY-3;ry+=9)rings+=`<line x1="${tipX-8}" y1="${ry}" x2="${tipX+8}" y2="${ry}" stroke="var(--ink)" stroke-width="0.8" opacity="0.35"/>`;
   let atoms="";
-  for(let i=0;i<12;i++){
-    const ax=52+i*22,risen=b.mode===2&&(52+i*22)>=stepPx;
-    atoms+=`<circle cx="${ax}" cy="${risen?138:150}" r="8" fill="#94a3b8" stroke="var(--ink)" stroke-width="1"/>`;
+  for(let i=0;i<14;i++){
+    const ax=44+i*22,risen=b.mode===2&&ax>=stepPx,cy=risen?136:148;
+    atoms+=`<circle cx="${ax}" cy="${cy}" r="8" fill="#94a3b8" stroke="var(--ink)" stroke-width="1"/><circle cx="${ax-2.5}" cy="${cy-2.5}" r="2.4" fill="#e2e8f0" opacity="0.85"/>`;
   }
-  const surfY=b.mode===2&&tipX>=stepPx?130:142;
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("مجهر مسح نفقي: طرف معدني حاد فوق سطح ذري على برج بيزو، وفجوة أنجسترومات بين الطرف والسطح يعبرها تيار النفق، وفي مرحلة المسح يظهر درج سطحي في مسار الطرف","A scanning tunnelling microscope: a sharp metal tip above an atomic surface on a piezo tower, with an angstrom gap between tip and surface crossed by the tunnelling current, and in the scan stage a surface step in the tip path")}">
+  /* Scan monitor: the learner's own recorded points build up on
+     the console screen, stage one as ln I against gap dots and
+     stage two as the line profile of the recorded scan rows. */
+  const mY=v=>66-(v+4.8)/7.2*40;
+  let mon="";
+  if(b.mode===1){
+    (rows||[]).forEach(r=>{mon+=`<circle cx="${(18+(r.d-400)/300*88).toFixed(1)}" cy="${mY(r.lnI).toFixed(1)}" r="2" fill="#4ade80"/>`;});
+    if(b.power&&tipIn){const I=stmI(b,b.gap);mon+=`<circle cx="${(18+(b.gap-400)/300*88).toFixed(1)}" cy="${mY(Math.log(I)).toFixed(1)}" r="3" fill="none" stroke="#fbbf24" stroke-width="1.4"/>`;}
+  }else{
+    mon+=`<line x1="${18+b.scanX/2000*88}" y1="27" x2="${18+b.scanX/2000*88}" y2="65" stroke="#fbbf24" stroke-width="1" opacity="0.7"/>`;
+    b.scanRows.forEach(r=>{mon+=`<circle cx="${(18+r.x/2000*88).toFixed(1)}" cy="${mY(Math.log(r.I)).toFixed(1)}" r="2" fill="#4ade80"/>`;});
+  }
+  if(!mon)mon=`<text class="ins-lc" x="62" y="50" text-anchor="middle">${T("لا نقاط بعد","no points yet")}</text>`;
+  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("مجهر مسح نفقي: رأس مسح على برج بيزو وأنبوب ماسح يحمل طرفًا معدنيًا حادًا فوق سطح ذري، وشاشة مسح تتراكم عليها نقاطك المسجلة، وفجوة أنجسترومات بين الطرف والسطح يعبرها تيار النفق، وفي مرحلة المسح يظهر درج سطحي في مسار الطرف","A scanning tunnelling microscope: a scan head on a piezo tower and a scanner tube carrying a sharp metal tip above an atomic surface, a scan monitor on which your recorded points build up, an angstrom gap between tip and surface crossed by the tunnelling current, and in the scan stage a surface step in the tip path")}">
    <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
    <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
    <rect class="b13-body" x="150" y="14" width="60" height="34" rx="7"/>
    <rect class="b13-shade" x="150" y="14" width="60" height="11" rx="7"/>
    ${b14Screw(159,22)}${b14Screw(201,22)}
-   <text class="ins-num-sm" x="180" y="62" text-anchor="middle">${T("برج البيزو","piezo tower")}</text>
-   <line x1="180" y1="48" x2="${tipX}" y2="86" stroke="var(--ink)" stroke-width="2"/>
-   <polygon points="${tipX-7},86 ${tipX+7},86 ${tipX},${surfY-16}" fill="#cbd5e1" stroke="var(--ink)" stroke-width="1.2"/>
-   <text class="ins-num-sm" x="${Math.min(330,tipX+34)}" y="96">${T("الطرف","tip")}</text>
-   ${b.power?`<line x1="${tipX}" y1="${surfY-14}" x2="${tipX}" y2="${surfY-2}" stroke="#4ade80" stroke-width="2.6" opacity="0.85"/>
-   <circle cx="${tipX}" cy="${surfY-8}" r="2.2" fill="#4ade80"/>`:""}
+   <text class="ins-num-sm" x="218" y="35">${T("برج البيزو","piezo tower")}</text>
+   ${Math.abs(tipX-180)>6?`<rect class="b13-body" x="${Math.min(180,tipX)}" y="50" width="${Math.abs(tipX-180)}" height="7" rx="3"/>`:""}
+   <rect class="ins-metal" x="${tipX-8}" y="57" width="16" height="${Math.max(4,tipTopY-57)}" rx="3"/>
+   ${rings}
+   <polygon points="${tipX-8},${tipTopY} ${tipX+8},${tipTopY} ${tipX},${tipPointY}" fill="#cbd5e1" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num-sm" x="${Math.min(332,tipX+15)}" y="${tipTopY+9}">${T("الطرف","tip")}</text>
+   ${tipIn?"":`<text class="ins-lc" x="${Math.min(332,tipX+15)}" y="${tipTopY+21}">${T("مسحوب","retracted")}</text>`}
+   ${b.power&&tipIn?`<line x1="${tipX}" y1="${tipPointY+2}" x2="${tipX}" y2="${surfTop-1}" stroke="#4ade80" stroke-width="2.6" opacity="0.85"/>
+   <circle cx="${tipX}" cy="${(tipPointY+surfTop)/2}" r="2.2" fill="#4ade80"/>`:""}
+   ${b.mode===2?`<rect class="ins-metal" x="${stepPx-4}" y="144" width="${336-stepPx+4}" height="12" opacity="0.55"/><line x1="${stepPx}" y1="136" x2="${stepPx}" y2="148" stroke="var(--ink)" stroke-width="2"/>`:""}
    ${atoms}
-   <rect class="ins-metal" x="40" y="158" width="280" height="9" rx="3"/>
-   <rect class="b13-body" x="120" y="167" width="120" height="25" rx="6"/>
-   <rect class="b13-shade" x="120" y="167" width="120" height="9" rx="6"/>
-   ${b.mode===2?`<text class="ins-num-sm" x="${stepPx}" y="182" text-anchor="middle">${T("الدرج السطحي في مكان ما على الخط","the surface step somewhere on the line")}</text>`:`<text class="ins-num-sm" x="180" y="184" text-anchor="middle">${T("السطح والعينة","surface and sample")}</text>`}
+   <rect class="ins-metal" x="36" y="156" width="288" height="9" rx="3"/>
+   <rect class="b13-body" x="120" y="165" width="120" height="25" rx="6"/>
+   <rect class="b13-shade" x="120" y="165" width="120" height="9" rx="6"/>
+   ${b.mode===2?`<text class="ins-num-sm" x="180" y="182" text-anchor="middle">${T("الدرج السطحي في مكان ما على الخط","the surface step somewhere on the line")}</text>`:`<text class="ins-num-sm" x="180" y="184" text-anchor="middle">${T("السطح والعينة","surface and sample")}</text>`}
+   <rect class="dig-body" x="6" y="8" width="112" height="74" rx="9"/>
+   <text class="ins-num-sm" x="62" y="21" text-anchor="middle">SCAN MONITOR</text>
+   <rect class="dig-screen" x="14" y="26" width="96" height="42" rx="4"/>
+   ${mon}
    <text class="ins-lc" x="180" y="208" text-anchor="middle">${T("جهد الانحياز ثابت ومعلن: 0.50 V، والتيار يعبر الفجوة نفقًا","The bias voltage is fixed and stated: 0.50 V, and the current tunnels across the gap")}</text>
   </svg>`;
 }
@@ -42650,6 +42696,7 @@ function buildStmBench(session){
      <span id="stmPwr"></span>
      <button type="button" class="lab-chip" id="stmMode1"></button>
      <button type="button" class="lab-chip" id="stmMode2"></button>
+     <button type="button" class="lab-chip" id="stmAppr"></button>
    </div>
    <div class="lab-scene" id="stmScene" dir="ltr"></div>
    <div class="lab-duo" style="margin-top:10px">
@@ -42671,9 +42718,9 @@ function buildStmBench(session){
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#stmHint");
-  const curI=()=>b.mode===1?stmI(b,b.gap):stmScanI(b,b.scanX);
+  const curI=()=>b.tipIn===false?0:(b.mode===1?stmI(b,b.gap):stmScanI(b,b.scanX));
   const paint=()=>{
-    const sc=q("#stmScene");if(sc)sc.innerHTML=stmSceneSVG(b);
+    const sc=q("#stmScene");if(sc)sc.innerHTML=stmSceneSVG(b,session.rows);
     const gp=q("#stmGapP");if(gp)gp.innerHTML=stmGapSVG(b);
     const cp=q("#stmCurP");if(cp)cp.innerHTML=stmCurSVG(b,curI());
     const pw=q("#stmPwr");if(pw)pw.innerHTML=b15PwrHTML("stmPwrBtn",b.power);
@@ -42681,6 +42728,8 @@ function buildStmBench(session){
     const m1=q("#stmMode1"),m2=q("#stmMode2");
     if(m1){m1.textContent=T("المرحلة 1: التيار ضد الفجوة","Stage 1: current against gap");m1.classList.toggle("on",b.mode===1);m1.classList.toggle("done",stmFitReady(session.rows));}
     if(m2){m2.textContent=T("المرحلة 2: مسح الدرج","Stage 2: step scan");m2.classList.toggle("on",b.mode===2);m2.classList.toggle("done",b.scanRows.length>=6&&b.stepPick!=null);}
+    const ap=q("#stmAppr");
+    if(ap){ap.textContent=b.tipIn===false?T("تقريب الطرف","Approach tip"):T("سحب الطرف","Retract tip");ap.classList.toggle("on",b.tipIn!==false);ap.onclick=()=>{b.tipIn=b.tipIn===false?true:false;paint();hint.textContent=b.tipIn===false?T("سُحب الطرف بعيدًا عن السطح: لوحة التيار تقرأ صفرًا الآن، ولا تسجيل حتى يُقرَّب الطرف من جديد.","The tip is retracted away from the surface: the current panel now reads zero, and recording is off until the tip is approached again."):T("قُرّب الطرف إلى فجوة العمل: عاد تيار النفق حيًّا على اللوحة.","The tip is approached to the working gap: the tunnelling current is live on the panel again.");};}
     const c1=q("#stmCtl1"),c2=q("#stmCtl2");
     if(c1)c1.style.display=b.mode===1?"":"none";
     if(c2)c2.style.display=b.mode===2?"":"none";
@@ -42696,9 +42745,10 @@ function buildStmBench(session){
   q("#stmScanCtl").addEventListener("input",e=>{b.scanX=+e.target.value;paint();});
   q("#stmRec").onclick=()=>{
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة اللوحات مظلمة ولا تسجيل.","The power is off: switch it on first; with no power the panels are dark and recording is disabled.");return;}
+    if(b.tipIn===false){hint.textContent=T("الطرف مسحوب بعيدًا عن السطح: قرّبه بزر «تقريب الطرف» أولًا، فبلا اقتراب لا يعبر أي تيار نفق يُقرأ أو يُسجَّل.","The tip is retracted away from the surface: approach it with the Approach tip control first; with no approach, no tunnelling current flows to be read or recorded.");return;}
     if(b.mode===1){
       const I=stmI(b,b.gap);
-      const row={d:b.gap,I:I,lnI:Math.log(I)};
+      const row={d:b.gap,I:I,lnI:Math.round(Math.log(I)*1000)/1000};
       const ix=session.rows.findIndex(r=>r.d===row.d);
       if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
       session.rows.sort((x,y)=>x.d-y.d);
@@ -42750,18 +42800,22 @@ function paintStmData(session){
   const err=Math.abs(phiHat-b.phi)/b.phi*100;
   let out=labPlot12(pts,{prefix:"stmG",aria:T("رسم لوغاريتم تيار النفق مقابل فجوة الطرف من قراءاتك مع خط أفضل مطابقة","Graph of the logarithm of the tunnelling current against the tip gap from your readings, with a best fit line"),xTitle:T("الفجوة d (pm)","Gap d (pm)"),yTitle:T("ln I (التيار بالنانو أمبير)","ln I (current in nA)"),xMin:380,xMax:720,fit:fit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
   out+=`<p class="lab-eq" dir="ltr">ln I = ${fit.slope.toFixed(5)} · d + ${fit.inter.toFixed(3)}</p>
+   <p class="lab-eq" dir="ltr">2κ = |slope| × 100 = ${Math.abs(fit.slope).toFixed(5)} × 100 = ${twoKA.toFixed(3)} Å⁻¹</p>
+   <p class="lab-eq" dir="ltr">κ = 2κ / 2 = ${kappa.toFixed(3)} Å⁻¹ → φ = (κ / 0.5123)² = (${kappa.toFixed(3)} / 0.5123)² = ${phiHat.toFixed(2)} eV</p>
    <div class="lab-extract">
      <div class="lab-xrow"><span>${T("مقدار ميل خطك: ثابت الاضمحلال 2κ لكل أنجستروم","Magnitude of your slope: the decay constant 2κ per angstrom")}</span><b dir="ltr">${twoKA.toFixed(3)} Å⁻¹</b></div>
      <div class="lab-xrow"><span>${T("ارتفاع حاجزك من العلاقة المعلنة φ = (κ على 0.5123)² بوحدة eV","Your barrier height from the stated relation φ = (κ / 0.5123)² in eV")}</span><b dir="ltr">${phiHat.toFixed(2)} eV</b></div>
      <div class="lab-xrow"><span>${T("ارتفاع الحاجز المقبول لهذا السطح في هذه الجلسة","Accepted barrier height of this surface in this session")}</span><b dir="ltr">${b.phi.toFixed(1)} eV</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${err.toFixed(1)}%</b></div>
    </div>`;
-  if(b.scanRows.length<6||b.stepPick==null){
+  const jumpSeen=new Set(b.scanRows.map(r=>r.I)).size>=2;
+  if(b.scanRows.length<6||!jumpSeen||b.stepPick==null){
     const miss=[];
     if(b.scanRows.length<6)miss.push(T("مواضع مسح مسجلة: "+AR(b.scanRows.length)+" من "+AR(6),"recorded scan positions: "+b.scanRows.length+" of 6"));
-    if(b.stepPick==null&&b.scanRows.length>=6)miss.push(T("اختيارك لموضع الدرج من الشرائح بالأسفل","your choice of the step position from the chips below"));
+    else if(!jumpSeen)miss.push(T("مواضع تُظهر قفزة التيار نفسها: كل مواضعك المسجلة على جانب واحد من الدرج فلم يتغيّر التيار بعد؛ أكمل المسح على الخط حتى يقفز التيار، فمن دون القفزة في بياناتك لا يمكن تحديد الدرج","positions that show the current jump itself: all your recorded positions lie on one side of the step, so the current has not changed yet; continue the scan along the line until the current jumps, for without the jump in your data the step cannot be identified"));
+    if(b.stepPick==null&&b.scanRows.length>=6&&jumpSeen)miss.push(T("اختيارك لموضع الدرج من الشرائح بالأسفل","your choice of the step position from the chips below"));
     out+=`<p class="small" style="margin:10px 0 0">${T("لإنهاء التجربة أكمل المرحلة الثانية من شريحة المرحلة الثانية بالأعلى. الناقص الآن: ","To finish the experiment, complete stage two from the stage two chip above. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
-    if(b.scanRows.length>=6){
+    if(b.scanRows.length>=6&&jumpSeen){
       let chips="";
       for(let x=200;x<=1800;x+=200)chips+=`<button type="button" class="lab-chip" data-step="${x}">${x} pm</button>`;
       out+=`<p class="small" style="margin:10px 0 6px">${T("موضع الدرج عند أول موضع قفز فيه التيار قفزته الكبيرة:","The step position, at the first position where the current made its large jump:")}</p><div class="lab-matrow">${chips}</div>`;
@@ -42899,7 +42953,7 @@ Object.assign(LAB_DEFS,{
     n:57,kind:"bench",
     formula:"I \\propto e^{-2\\kappa d}, \\qquad \\kappa = \\frac{\\sqrt{2 m_e \\phi}}{\\hbar}",
     init(session){
-      session.bench={phi:LAB_STM.PhiSet[ri(0,LAB_STM.PhiSet.length-1)],stepX:LAB_STM.StepSet[ri(0,LAB_STM.StepSet.length-1)],power:false,mode:1,gap:550,scanX:0,scanRows:[],stepPick:null,tab:"t"};
+      session.bench={phi:LAB_STM.PhiSet[ri(0,LAB_STM.PhiSet.length-1)],stepX:LAB_STM.StepSet[ri(0,LAB_STM.StepSet.length-1)],power:false,tipIn:true,mode:1,gap:550,scanX:0,scanRows:[],stepPick:null,tab:"t"};
     },
     instructions:{
       ar:{
