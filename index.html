@@ -1259,6 +1259,7 @@ html[dir="ltr"] .sc-ribbon{transform:rotate(45deg)}
 .orbi-msg .orbi-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .orbi-act{background:var(--surface2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
 .orbi-spk{background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;color:var(--muted)}
+.orbi-msg img.orbi-img{display:block;max-width:220px;max-height:220px;border-radius:10px;margin:0 0 6px}
 .orbi-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .orbi-chip{background:var(--surface);border:1.5px solid var(--teal);color:var(--teal);border-radius:999px;padding:7px 13px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
 .orbi-inputrow{display:flex;gap:8px;align-items:center}
@@ -2085,6 +2086,8 @@ document.addEventListener("DOMContentLoaded",orbLogoHydrate);
     <div class="orbi-listen" id="orbiListenP" aria-live="polite"><i></i><span id="orbiListenTxtP"></span></div>
     <div class="orbi-inputrow">
       <input class="fld" id="orbiInputP" type="text" placeholder="اسأل أوربي عن تجربة أو قانون أو أي حاجة في المنصة">
+      <button class="orbi-micbtn" id="orbiAttachP" type="button" aria-label="إرفاق صورة">📎</button>
+      <input type="file" id="orbiFileP" accept="image/*" style="display:none">
       <button class="orbi-micbtn" id="orbiMicP" type="button" aria-label="إدخال صوتي">🎤</button>
       <button class="orbi-sendbtn" id="orbiSendP" type="button" aria-label="إرسال">➤</button>
     </div>
@@ -2498,6 +2501,8 @@ document.addEventListener("DOMContentLoaded",orbLogoHydrate);
     <div class="orbi-listen" id="orbiListen" aria-live="polite"><i></i><span id="orbiListenTxt"></span></div>
     <div class="orbi-inputrow">
       <input class="fld" id="orbiInput" type="text" placeholder="اسأل أوربي عن تجربة أو قانون أو أي حاجة في المنصة">
+      <button class="orbi-micbtn" id="orbiAttach" type="button" aria-label="إرفاق صورة">📎</button>
+      <input type="file" id="orbiFile" accept="image/*" style="display:none">
       <button class="orbi-micbtn" id="orbiMic" type="button" aria-label="إدخال صوتي">🎤</button>
       <button class="orbi-sendbtn" id="orbiSend" type="button" aria-label="إرسال">➤</button>
     </div>
@@ -58500,11 +58505,15 @@ window.addEventListener("pointercancel",function(){pDown=false;},{passive:true})
    character, full chat, and Orbi's settings inside the page), while the
    floating button opens a Messenger-style panel over the other screens;
    closing the panel returns the learner to the exact screen and scroll
-   position they were on. The answer engine is fully local and free: it
-   indexes the whole platform content (every experiment title, aim, all
-   five instruction parts and full theory in Arabic and English, every
-   instrument data sheet, and expanded platform help) and matches with
-   Arabic-aware normalization, synonyms and intent patterns. */
+   position they were on. The answer engine is local first and free: it
+   indexes the whole platform content once (every experiment title, aim,
+   all five instruction parts and full theory in Arabic and English,
+   every instrument data sheet, and expanded platform help) and matches
+   with Arabic-aware normalization, synonyms and intent patterns, each
+   match carrying a numeric confidence. A smart router keeps confident
+   platform answers local and sends only weak matches, open questions
+   and images to the server brain (the orbi-brain edge function), with
+   the local engine as the always-on fallback. */
 (function(){
 var rig=document.getElementById("orbiRig"),stage=document.getElementById("orbiStage"),
 chat=document.getElementById("orbiChat"),chipsBox=document.getElementById("orbiChips"),
@@ -58566,6 +58575,7 @@ function setSpkBtn(btn,on){
 }
 function stopSpeak(){
   speakSeq++;
+  srvStopAudio();
   try{if("speechSynthesis" in window)window.speechSynthesis.cancel();}catch(e){}
   if(speakingBtn)setSpkBtn(speakingBtn,false);
   speakingBtn=null;speakingText=null;
@@ -58699,12 +58709,10 @@ function chunkRun(t){
   });
   return out.filter(function(x){return /[\u0600-\u06FFA-Za-z0-9]/.test(x);});
 }
-function speak(text,btn){
+function speakDevice(text,btn){
   try{
     if(!("speechSynthesis" in window))return;
     var tx=String(text);
-    if(speakingText===tx&&(btn&&btn===speakingBtn)){stopSpeak();return;}
-    stopSpeak();
     var cleaned=expandUnitsGlobal(cleanForSpeech(tx));
     if(!cleaned)return;
     var gender=(CFG.vgender==="female")?"female":"male";
@@ -58739,6 +58747,121 @@ function speak(text,btn){
       window.speechSynthesis.speak(u);
     });
   }catch(e){}
+}
+/* ---------- the server brain: chat, vision and neural voice ----------
+   One edge function (orbi-brain) on the app's own Supabase project,
+   called with the public anon key and, when signed in, the session
+   access token. Every failure here is silent to the learner: chat
+   falls back to the local engine and voice falls back to the device. */
+function sbToken(){
+  return new Promise(function(resolve){
+    try{
+      if(typeof SB!=="undefined"&&SB&&SB.auth&&typeof SB.auth.getSession==="function"){
+        SB.auth.getSession().then(function(r){
+          resolve((r&&r.data&&r.data.session&&r.data.session.access_token)||null);
+        }).catch(function(){resolve(null);});
+      }else resolve(null);
+    }catch(e){resolve(null);}
+  });
+}
+function brainFetch(body,timeoutMs){
+  return sbToken().then(function(tok){
+    return new Promise(function(resolve,reject){
+      var done=false;
+      var ctl=("AbortController" in window)?new AbortController():null;
+      var to=setTimeout(function(){
+        if(done)return;done=true;
+        if(ctl)try{ctl.abort();}catch(e){}
+        reject(new Error("timeout"));
+      },timeoutMs||25000);
+      var opt={method:"POST",
+        headers:{"Content-Type":"application/json","apikey":SB_ANON,"Authorization":"Bearer "+(tok||SB_ANON)},
+        body:JSON.stringify(body)};
+      if(ctl)opt.signal=ctl.signal;
+      fetch(SB_URL+"/functions/v1/orbi-brain",opt).then(function(r){
+        return r.json().then(function(j){return {ok:r.ok,j:j};}).catch(function(){return {ok:r.ok,j:null};});
+      }).then(function(res){
+        if(done)return;done=true;clearTimeout(to);
+        if(res.ok&&res.j)resolve(res.j);else reject(new Error("brain"));
+      }).catch(function(err){
+        if(done)return;done=true;clearTimeout(to);reject(err);
+      });
+    });
+  });
+}
+/* ----- neural voice playback: server PCM wrapped in a WAV header ----- */
+var srvAudio=null,srvUrl=null;
+function srvStopAudio(){
+  if(srvAudio){try{srvAudio.pause();}catch(e){}srvAudio=null;}
+  if(srvUrl){try{URL.revokeObjectURL(srvUrl);}catch(e){}srvUrl=null;}
+}
+function pcmWavUrl(b64){
+  var bin=atob(b64),pcm=new Uint8Array(bin.length),i;
+  for(i=0;i<bin.length;i++)pcm[i]=bin.charCodeAt(i);
+  var rate=24000,hdr=new ArrayBuffer(44),v=new DataView(hdr);
+  function ws(off,s){for(var j=0;j<s.length;j++)v.setUint8(off+j,s.charCodeAt(j));}
+  ws(0,"RIFF");v.setUint32(4,36+pcm.length,true);ws(8,"WAVE");ws(12,"fmt ");
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  ws(36,"data");v.setUint32(40,pcm.length,true);
+  return URL.createObjectURL(new Blob([hdr,pcm],{type:"audio/wav"}));
+}
+function ttsChunks(t){
+  var s=String(t||"").replace(/\s+/g," ").trim();
+  if(!s)return [];
+  var parts=s.match(/[^.!?؟…\n]+[.!?؟…]*\s*/g)||[s],out=[],cur="";
+  parts.forEach(function(p){
+    if((cur+p).length>800){
+      if(cur.trim())out.push(cur.trim());
+      while(p.length>800){out.push(p.slice(0,800));p=p.slice(800);}
+      cur=p;
+    }else cur+=p;
+  });
+  if(cur.trim())out.push(cur.trim());
+  return out;
+}
+function speakServer(text,btn){
+  var tx=String(text),mySeq=speakSeq;
+  speakingText=tx;speakingBtn=btn||null;
+  if(speakingBtn)setSpkBtn(speakingBtn,true);
+  var chunks=ttsChunks(cleanForSpeech(tx));
+  var voice=(CFG.vgender==="female")?"female":"male";
+  var idx=0,failed=false;
+  function finish(){
+    if(mySeq!==speakSeq)return;
+    if(failed){speakDevice(tx,btn);return;}
+    if(speakingBtn)setSpkBtn(speakingBtn,false);
+    if(speakingText===tx){speakingBtn=null;speakingText=null;}
+  }
+  function next(){
+    if(mySeq!==speakSeq)return;
+    if(idx>=chunks.length){finish();return;}
+    var chunk=chunks[idx++];
+    brainFetch({mode:"tts",text:chunk,voice:voice},30000).then(function(r){
+      if(mySeq!==speakSeq)return;
+      if(!r||!r.audio){failed=true;finish();return;}
+      try{
+        srvStopAudio();
+        srvUrl=pcmWavUrl(r.audio);
+        var a=new Audio(srvUrl);srvAudio=a;
+        a.onended=function(){if(srvAudio===a)srvAudio=null;next();};
+        a.onerror=function(){if(mySeq===speakSeq){failed=true;finish();}};
+        var p=a.play();
+        if(p&&typeof p.catch==="function")p.catch(function(){if(mySeq===speakSeq){failed=true;finish();}});
+      }catch(e){failed=true;finish();}
+    }).catch(function(){if(mySeq===speakSeq){failed=true;finish();}});
+  }
+  if(!chunks.length){finish();return;}
+  next();
+}
+/* playback entry point: the server voice is preferred whenever voice
+   replies are on; any failure lands silently on the device voice */
+function speak(text,btn){
+  var tx=String(text);
+  if(speakingText===tx&&(btn&&btn===speakingBtn)){stopSpeak();return;}
+  stopSpeak();
+  if(CFG.voice)speakServer(tx,btn);
+  else speakDevice(tx,btn);
 }
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
 var mic=document.getElementById("orbiMic"),recog=null,
@@ -58796,6 +58919,7 @@ function ensureWelcome(){
 function openPanel(){
   if(panelOpen)return;
   captureCtx();
+  try{buildIndex();}catch(e){}
   panelOpen=true;panelOpenedAt=Date.now();
   panel.removeAttribute("inert");
   panel.classList.add("open");shade.classList.add("open");
@@ -58829,10 +58953,17 @@ function addMsg(who,text,opts){
   scrollChat();
   return d;
 }
+function richHTML(t){
+  var s=String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  return s.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+}
 function buildMsg(who,text,opts){
   opts=opts||{};
   var d=document.createElement("div");d.className="orbi-msg "+(who==="me"?"me":"bot");
-  var body=document.createElement("span");body.textContent=text;d.appendChild(body);
+  if(opts.img){var im=document.createElement("img");im.className="orbi-img";im.src=opts.img;im.alt=L("صورة مرفقة","Attached image");d.appendChild(im);}
+  var body=document.createElement("span");
+  if(opts.rich)body.innerHTML=richHTML(text);else body.textContent=text;
+  d.appendChild(body);
   if(who==="bot"){
     var sp=document.createElement("button");sp.className="orbi-spk";sp.type="button";sp.textContent="🔊";
     sp.setAttribute("aria-label",L("اسمع الرد","Listen to the reply"));
@@ -58896,6 +59027,8 @@ function stripAl(w){
 var STOP={"ايه":1,"ما":1,"هو":1,"هي":1,"في":1,"من":1,"علي":1,"الى":1,"ان":1,"لو":1,"بس":1,"كده":1,"ازاي":1,"ازاى":1,"كيف":1,"يعني":1,"بكام":1,"فين":1,"امتي":1,"متى":1,"لماذا":1,"ليه":1,"what":1,"is":1,"the":1,"a":1,"an":1,"how":1,"do":1,"does":1,"can":1,"i":1,"me":1,"my":1,"in":1,"of":1,"to":1,"please":1,"tell":1,"about":1,"اريد":1,"عايز":1,"عاوز":1,"محتاج":1,"اشرح":1,"اشرحلي":1,"قولي":1,"قول":1,"عرفني":1,"بيقول":1,"تقول":1,"say":1,"says":1,"عشان":1,"علشان":1,"دلوقتي":1,"كمان":1,"جدا":1};
 var EXPAND={
   "جواهر":["جيم","gems","gem"],"جيم":["جواهر","gems"],"gems":["جواهر","جيم"],
+  "تجربه":["معمل","مختبر","experiment"],"معمل":["مختبر","تجربه","lab"],"مختبر":["معمل","تجربه","lab"],"experiment":["تجربه"],
+  "نقاط":["جواهر"],"دوره":["كورس","كورسات"],
   "كورس":["كورسات","course"],"كورسات":["كورس","courses"],"course":["كورس","كورسات"],"courses":["كورسات","كورس"],
   "سعر":["بكام","ثمن","price"],"اسعار":["سعر","prices"],"بكام":["سعر","price"],"price":["سعر","بكام"],"cost":["سعر","بكام"],
   "فرجار":["فيرنير","vernier","caliper"],"فيرنير":["فرجار","vernier"],"vernier":["فرجار","فيرنير"],
@@ -58984,6 +59117,10 @@ function lawOf(n){
 function expTitle(e){return (isEn()&&(typeof EN_T!=="undefined"&&EN_T[e.n]))?EN_T[e.n]:e.t;}
 function expGoal(e){return (isEn()&&(typeof EN_G!=="undefined"&&EN_G[e.n]))?EN_G[e.n]:e.goal;}
 var INDEX=null;
+/* router confidence: every local answer carries a numeric confidence in
+   lastConf; at or above this single threshold the router answers locally
+   and never calls the server brain */
+var ORBI_CONF_THRESHOLD=0.55,lastConf=0;
 function buildIndex(){
   if(INDEX)return INDEX;
   INDEX={exps:[],inss:[],help:[]};
@@ -59233,6 +59370,7 @@ function composeHelp(h){
 
 /* ---------- the answer engine ---------- */
 function answer(qRaw){
+  lastConf=1;
   var q=norm(qRaw),qt=toks(qRaw),iv=intents(q);
   var isEnQ=/[a-z]/.test(q)&&!/[؀-ۿ]/.test(q);
   /* conversational intents */
@@ -59304,14 +59442,14 @@ function answer(qRaw){
   });
   rankedHelp.sort(function(a,b){return b.s-a.s;});
   /* routing */
-  if((iv.price||iv.where||iv.howmany)&&bestHelp&&bestHelpScore>=11)return composeHelp(bestHelp);
+  if((iv.price||iv.where||iv.howmany)&&bestHelp&&bestHelpScore>=11){lastConf=Math.min(1,bestHelpScore/16);return composeHelp(bestHelp);}
   var expOK=bestExp&&(bestExpScore>=22||bestExpAnchor>=4||(ctxExp&&bestExp.n===ctxExp&&bestExpScore>=8));
   var insOK=bestIns&&(bestInsScore>=18||bestInsAnchor>=5);
-  if(bestIns&&insOK&&bestInsScore>=10&&bestInsScore>=bestExpScore)return composeIns(bestIns,iv);
-  if(bestExp&&expOK&&bestExpScore>=8&&bestExpScore>=bestHelpScore)return composeExp(bestExp,iv);
-  if(bestHelp&&bestHelpScore>=11)return composeHelp(bestHelp);
-  if(bestExp&&expOK&&bestExpScore>=8)return composeExp(bestExp,iv);
-  if(bestIns&&insOK&&bestInsScore>=8)return composeIns(bestIns,iv);
+  if(bestIns&&insOK&&bestInsScore>=10&&bestInsScore>=bestExpScore){lastConf=Math.min(1,Math.max(bestInsScore/36,bestInsAnchor>=5?0.75:0));return composeIns(bestIns,iv);}
+  if(bestExp&&expOK&&bestExpScore>=8&&bestExpScore>=bestHelpScore){lastConf=Math.min(1,Math.max(bestExpScore/36,bestExpAnchor>=4?0.75:0));return composeExp(bestExp,iv);}
+  if(bestHelp&&bestHelpScore>=11){lastConf=Math.min(1,bestHelpScore/16);return composeHelp(bestHelp);}
+  if(bestExp&&expOK&&bestExpScore>=8){lastConf=Math.min(1,Math.max(bestExpScore/36,bestExpAnchor>=4?0.75:0));return composeExp(bestExp,iv);}
+  if(bestIns&&insOK&&bestInsScore>=8){lastConf=Math.min(1,Math.max(bestInsScore/36,bestInsAnchor>=5?0.75:0));return composeIns(bestIns,iv);}
   /* honest fallback with the three closest indexed topics */
   var pool=[];
   rankedExp.forEach(function(r){if(r.s>0)pool.push({s:r.s,label:expTitle(r.e),q:expTitle(r.e)});});
@@ -59319,6 +59457,7 @@ function answer(qRaw){
   rankedHelp.forEach(function(r){if(r.s>0)pool.push({s:r.s*0.9,label:r.h.topic,q:r.h.topic});});
   pool.sort(function(a,b){return b.s-a.s;});
   var near=pool.slice(0,3);
+  lastConf=pool.length?Math.min(0.4,pool[0].s/45):0;
   if(!near.length){
     near=[{label:L("قانون بويل للغازات","Boyle's law for gases"),q:L("قانون بويل","Boyle law")},
           {label:L("كسب الجواهر","Earning gems"),q:L("ازاي اكسب جواهر","How do I earn gems")},
@@ -59328,29 +59467,96 @@ function answer(qRaw){
   return {text:L("بصراحة، السؤال ده مش لاقي له إجابة جوه محتوى المنصة اللي أعرفه. أنا بجاوب من تجارب المختبر وأدواته وأدلة المنصة بس. دي أقرب مواضيع لكلامك، اختار واحد وأنا أشرحه لك، أو اسألني بصياغة تانية.","Honestly, I cannot find an answer to that inside the platform content I know. I answer from the lab experiments, its instruments and the platform guides only. These are the closest topics to your words; pick one and I will explain it, or ask me in different words."),
     state:"talking",actions:acts};
 }
-function ask(raw){
-  var text=String(raw||"").trim();if(!text||busy)return;busy=true;
-  addMsg("me",text);input.value="";if(inputP)inputP.value="";
+/* ---------- one shared conversation memory (feeds the brain history) ---------- */
+var CONV=[];
+function pushConv(role,text){
+  if(!text)return;
+  CONV.push({role:role,text:String(text).slice(0,2000)});
+  if(CONV.length>40)CONV=CONV.slice(-40);
+}
+function deliverRes(res){
+  if(res.state==="explaining"&&res.law&&res.exp){
+    var _ht=L("القانون: ","The law: ")+expTitle(res.exp),_hl=res.law.law,_hn=res.law.d?String(res.law.d).slice(0,220):(res.law.der?String(res.law.der).slice(0,220):"");
+    document.getElementById("orbiHoloTitle").textContent=_ht;
+    document.getElementById("orbiHoloLaw").textContent=_hl;
+    document.getElementById("orbiHoloNote").textContent=_hn;
+    var _pt=document.getElementById("orbiHoloTitleP"),_pl=document.getElementById("orbiHoloLawP"),_pn=document.getElementById("orbiHoloNoteP");
+    if(_pt)_pt.textContent=_ht;if(_pl)_pl.textContent=_hl;if(_pn)_pn.textContent=_hn;
+    holoExp=res.exp.n;setState("explaining");
+  }else if(res.state==="greeting"){setState("greeting",res.hold||1700);}
+  else if(res.state==="celebrating"){setState("celebrating",1500);}
+  else setState("talking");
+  addMsg("bot",res.text,{source:res.source,actions:res.actions,rich:res.rich});
+  pushConv("assistant",res.text);
+  if(CFG.voice){var _ac=(typeof currentScreen!=="undefined"&&currentScreen==="scr-orbi"&&chatP)?chatP:chat;var _spk=_ac.querySelectorAll(".orbi-spk");speak(res.text,_spk.length?_spk[_spk.length-1]:null);}
+  if(res.state!=="explaining"&&res.state!=="celebrating"){stateTimer=setTimeout(function(){if(rig.dataset.state==="talking")setState("idle");},4200);}
+}
+/* ---------- the smart router ----------
+   The local engine always runs first. A confident platform answer (at
+   or above ORBI_CONF_THRESHOLD) is delivered locally and never touches
+   the server. Weak or absent matches, open questions and every image
+   go to the server brain, unless the scope setting is platform only.
+   A brain failure falls back to the best local answer when one exists. */
+function ask(raw,img){
+  var text=String(raw||"").trim();
+  if(busy)return;
+  if(!text&&!img)return;
+  busy=true;
+  addMsg("me",text,{img:img?img.url:""});
+  pushConv("user",text||L("[صورة مرفقة]","[attached image]"));
+  input.value="";if(inputP)inputP.value="";
   setState("thinking");
-  setTimeout(function(){
-    var res;
-    try{res=answer(text);}catch(e){res={text:L("حصلت مشكلة صغيرة وأنا بدور على الإجابة. جرب تسألني بصياغة تانية.","Something small went wrong while I looked for the answer. Try asking in different words."),state:"talking"};}
-    if(res.state==="explaining"&&res.law&&res.exp){
-      var _ht=L("القانون: ","The law: ")+expTitle(res.exp),_hl=res.law.law,_hn=res.law.d?String(res.law.d).slice(0,220):(res.law.der?String(res.law.der).slice(0,220):"");
-      document.getElementById("orbiHoloTitle").textContent=_ht;
-      document.getElementById("orbiHoloLaw").textContent=_hl;
-      document.getElementById("orbiHoloNote").textContent=_hn;
-      var _pt=document.getElementById("orbiHoloTitleP"),_pl=document.getElementById("orbiHoloLawP"),_pn=document.getElementById("orbiHoloNoteP");
-      if(_pt)_pt.textContent=_ht;if(_pl)_pl.textContent=_hl;if(_pn)_pn.textContent=_hn;
-      holoExp=res.exp.n;setState("explaining");
-    }else if(res.state==="greeting"){setState("greeting",res.hold||1700);}
-    else if(res.state==="celebrating"){setState("celebrating",1500);}
-    else setState("talking");
-    addMsg("bot",res.text,{source:res.source,actions:res.actions});
-    if(CFG.voice){var _ac=(typeof currentScreen!=="undefined"&&currentScreen==="scr-orbi"&&chatP)?chatP:chat;var _spk=_ac.querySelectorAll(".orbi-spk");speak(res.text,_spk.length?_spk[_spk.length-1]:null);}
-    if(res.state!=="explaining"&&res.state!=="celebrating"){stateTimer=setTimeout(function(){if(rig.dataset.state==="talking")setState("idle");},4200);}
+  var local=null,conf=0;
+  if(!img){
+    try{local=answer(text);conf=lastConf;}
+    catch(e){local={text:L("حصلت مشكلة صغيرة وأنا بدور على الإجابة. جرب تسألني بصياغة تانية.","Something small went wrong while I looked for the answer. Try asking in different words."),state:"talking"};conf=1;}
+  }
+  var useBrain=!!img||(CFG.scope!=="platform"&&conf<ORBI_CONF_THRESHOLD);
+  if(!useBrain){
+    setTimeout(function(){deliverRes(local);busy=false;},950);
+    return;
+  }
+  var body={message:text||L("اشرح لي الصورة دي","Explain this image for me"),history:CONV.slice(0,CONV.length-1).slice(-8)};
+  if(img){body.image=img.b64;body.imageMime=img.mime;}
+  brainFetch(body,25000).then(function(r){
+    if(!r||!r.reply)throw new Error("brain");
+    deliverRes({text:String(r.reply),state:"talking",rich:true});
     busy=false;
-  },950);
+  }).catch(function(){
+    if(local)deliverRes(local);
+    else deliverRes({text:L("مخي الذكي واخد راحة دلوقتي، فمش هقدر أجاوب على الأسئلة المفتوحة اللحظة دي. لكني أقدر أجاوبك عن أي حاجة في المنصة: التجارب والقوانين والأدوات والكورسات والجواهر والشهادات. جرّب تسألني عن أي تجربة.","My smart brain is resting right now, so I cannot take open questions at this moment. I can still answer anything about the platform: experiments, laws, instruments, courses, gems and certificates. Try asking me about any experiment."),state:"talking"});
+    busy=false;
+  });
+}
+/* ---------- image attach: downscale on a canvas to at most 1024 px on
+   the longest side, JPEG quality 0.8, then send with the message ---------- */
+function handleImageFile(file,srcInput){
+  if(!file||!/^image\//.test(file.type||""))return;
+  var url=URL.createObjectURL(file),im=new Image();
+  im.onload=function(){
+    try{
+      var iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
+      var scale=Math.min(1,1024/Math.max(iw,ih));
+      var cv=document.createElement("canvas");
+      cv.width=Math.max(1,Math.round(iw*scale));cv.height=Math.max(1,Math.round(ih*scale));
+      cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+      URL.revokeObjectURL(url);
+      var dataUrl=cv.toDataURL("image/jpeg",0.8),b64=dataUrl.split(",")[1]||"";
+      if(b64)ask(srcInput?srcInput.value:"",{b64:b64,mime:"image/jpeg",url:dataUrl});
+    }catch(e){try{URL.revokeObjectURL(url);}catch(_){}}
+  };
+  im.onerror=function(){try{URL.revokeObjectURL(url);}catch(e){}};
+  im.src=url;
+}
+var attachBtn=document.getElementById("orbiAttach"),fileInp=document.getElementById("orbiFile"),
+    attachBtnP=document.getElementById("orbiAttachP"),fileInpP=document.getElementById("orbiFileP");
+if(attachBtn&&fileInp){
+  attachBtn.addEventListener("click",function(){fileInp.click();});
+  fileInp.addEventListener("change",function(){var f=fileInp.files&&fileInp.files[0];fileInp.value="";handleImageFile(f,input);});
+}
+if(attachBtnP&&fileInpP){
+  attachBtnP.addEventListener("click",function(){fileInpP.click();});
+  fileInpP.addEventListener("change",function(){var f=fileInpP.files&&fileInpP.files[0];fileInpP.value="";handleImageFile(f,inputP);});
 }
 if(holoBtn)holoBtn.addEventListener("click",function(){if(holoExp)navTo(function(){if(typeof openExp==="function")openExp(holoExp);});});
 if(holoBtnP)holoBtnP.addEventListener("click",function(){if(holoExp)navTo(function(){if(typeof openExp==="function")openExp(holoExp);});});
@@ -59497,6 +59703,7 @@ showScreen=function(id){
     closePanel();captureCtx();
     _showScreen(id);
     renderChips();syncSettingsUI();syncPageText();
+    try{buildIndex();}catch(e){}
     try{if(typeof orbiLookSync==="function")orbiLookSync();}catch(e){}
     if(!ensureWelcome())setState("greeting",900);
     updateFab();
