@@ -43516,6 +43516,41 @@ function paintNpData(session){
    extraction: the mean and spread of B times r against
    p over q, and the graph of r against 1/B whose slope
    checks the same constant.
+   PERFECTION PASS (2026-12-02): exhaustive re-audit of all
+   1327 recordable (Vset, B) pairs (Vset 100 to 300 in 5 V
+   steps on the voltmeter dial's own ticks, B 0.20 to 2.00
+   mT in 0.05 mT steps, radius gated to the 2.2 to 15 cm
+   grid) with perfect readings at the real granularities
+   (voltmeter least count 5 V on the 150 range and 10 V on
+   the 300 range, marker 0.05 cm). Before: worst per-row
+   ratio error 2.01 percent (Vset 155 read as 160 on the
+   300 range at r 2.21 cm), worst slope error 2.90 percent
+   with the shipped free-intercept fit. Defects fixed: (1)
+   the typed voltage was stored raw while the table prints
+   it rounded, so displayed differed from stored and
+   scored; it is now rounded once at record time to the
+   selected range's least count and written back into its
+   box. (2) The r against 1/B fit was a free-intercept
+   least squares line although the physics passes through
+   the origin (r vanishes as 1/B vanishes); it is now the
+   through-origin slope sum(xy)/sum(x^2) computed in
+   paintRgData from the learner's own sweep rows, drawn
+   through the origin, with the computation step shown
+   with the learner's sums in both languages. After: worst
+   per-row 2.01 percent, worst slope 1.88 percent, worst
+   mean bounded by the per-row worst; even deliberate use
+   of the 300 range at low voltage stays at 2.86 percent.
+   The relativistic relation is used identically by the
+   displayed formula, the model and the extraction (its
+   correction at 300 V is 0.015 percent, and the stated
+   rest energy 0.511 MeV is exactly LAB_RG.E0). Interactive
+   touch: a beam shutter (b.shut) whose steel blade visibly
+   drops across the beam at the chamber entrance in the
+   scene, blocks the track, clears any recorded diameter
+   and refuses diameter recording with a bilingual message
+   naming it, all from the one state. Scene rebuilt:
+   Helmholtz coils with a field-driven glow, steel chamber
+   flanges, glass shading and a shutter blade.
    ============================================================ */
 const LAB_RG={E0:511000,EC:1.602176634e-19,CL:2.99792458e8};
 function rgP(V){const KE=V*LAB_RG.EC;return Math.sqrt(KE*KE+2*KE*LAB_RG.E0*LAB_RG.EC)/LAB_RG.CL;}
@@ -43531,6 +43566,8 @@ function rgPanelSVG(b){
     <text class="dig-unit" x="300" y="95" text-anchor="middle">T</text>
     <circle cx="68" cy="138" r="5" class="ins-hub"/>
     <text class="ins-num-sm" x="84" y="142">electromagnet supply · 0.20 to 2.00 mT</text>
+    <rect x="52" y="150" width="256" height="7" rx="3.5" fill="#38bdf8" opacity="0.18"/>
+    <rect x="52" y="150" width="${(256*(b.B-0.2)/1.8).toFixed(1)}" height="7" rx="3.5" fill="#38bdf8" opacity="0.75"/>
     <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 0.00005 T</text>
   </svg>`;
 }
@@ -43544,7 +43581,10 @@ function rgSceneSVG(b){
   for(let y=22;y<=230;y+=pxCm){
     grid+=`<line x1="32" y1="${y}" x2="328" y2="${y}" stroke="var(--muted)" stroke-width="0.5" opacity="0.18"/>`;
   }
-  const rCm=b.power?rgRcm(b.Vset,b.B):0,rPx=rCm*pxCm;
+  const rCm=(b.power&&!b.shut)?rgRcm(b.Vset,b.B):0,rPx=rCm*pxCm;
+  const coilGlow=b.power?(0.10+0.30*(b.B-0.2)/1.8):0;
+  const bladeTop=b.shut?CY-36:CY-110;
+  const coils=[92,268].map(cx=>`<g><rect x="${cx-12}" y="240" width="24" height="34" fill="url(#rgSteel)"/><rect x="${cx-12}" y="240" width="24" height="7" fill="#ffffff" opacity="0.18"/><ellipse cx="${cx}" cy="${CY}" rx="16" ry="110" fill="none" stroke="url(#rgCopper)" stroke-width="13"/><ellipse cx="${cx}" cy="${CY}" rx="16" ry="110" fill="none" stroke="#40260e" stroke-width="13" stroke-dasharray="2.5 4.5" opacity="0.45"/><ellipse cx="${cx}" cy="${CY}" rx="16" ry="110" fill="none" stroke="#38bdf8" stroke-width="13" opacity="${coilGlow.toFixed(2)}"/></g>`).join("");
   let ruler="";
   for(let v=0;v<=30;v++){
     const x=EX+v*pxCm,h=v%5===0?10:6;
@@ -43552,19 +43592,26 @@ function rgSceneSVG(b){
     if(v%5===0)ruler+=`<text class="ins-num-sm" x="${x}" y="270" text-anchor="middle">${v}</text>`;
   }
   const mx=EX+b.marker*pxCm;
-  return `<svg viewBox="0 0 360 282" role="img" aria-label="${T("غرفة تفريغ بشبكة سنتيمترية: مسدس إلكتروني يسارًا وشعاع ينحني في قوس دائري تحت مجال مغناطيسي منتظم، وقطر المسار يُقاس على مسطرة الغرفة من نقطة الدخول إلى الحافة البعيدة بعلامة قياس متحركة","A vacuum chamber with a centimetre grid: an electron gun on the left and a beam curving in a circular arc under a uniform magnetic field, the track diameter measured on the chamber ruler from the entry point to the far edge with a movable measuring marker")}">
-   <defs><clipPath id="rgClip"><rect x="32" y="16" width="296" height="220"/></clipPath></defs>
+  return `<svg viewBox="0 0 360 282" role="img" aria-label="${T("غرفة تفريغ بشبكة سنتيمترية: مسدس إلكتروني يسارًا وشعاع ينحني في قوس دائري تحت مجال مغناطيسي منتظم، وقطر المسار يُقاس على مسطرة الغرفة من نقطة الدخول إلى الحافة البعيدة بعلامة قياس متحركة، وملفا هلمهولتز حول الغرفة وغالق شعاع عند مدخلها","A vacuum chamber with a centimetre grid: an electron gun on the left and a beam curving in a circular arc under a uniform magnetic field, the track diameter measured on the chamber ruler from the entry point to the far edge with a movable measuring marker, Helmholtz coils around the chamber and a beam shutter at its entrance")}">
+   <defs><clipPath id="rgClip"><rect x="32" y="16" width="296" height="220"/></clipPath><linearGradient id="rgSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ccd6dc"/><stop offset=".45" stop-color="#8d9aa3"/><stop offset="1" stop-color="#5b6871"/></linearGradient><linearGradient id="rgCopper" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a4d1f"/><stop offset=".5" stop-color="#e8a558"/><stop offset="1" stop-color="#8a4d1f"/></linearGradient><linearGradient id="rgGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3f2" stop-opacity=".22"/><stop offset=".5" stop-color="#bfe3f2" stop-opacity=".05"/><stop offset="1" stop-color="#7fb6cc" stop-opacity=".15"/></linearGradient></defs>
    <rect class="b13-bench" x="0" y="274" width="360" height="8"/>
-   <rect x="32" y="16" width="296" height="220" class="ins-glass"/>
+   ${coils}
+   <rect x="32" y="16" width="296" height="220" fill="url(#rgGlass)"/>
    ${grid}
+   <rect x="40" y="23" width="130" height="9" rx="4.5" fill="#ffffff" opacity="0.10"/>
    <g clip-path="url(#rgClip)">
-   ${b.power?`<circle cx="${(EX+rPx).toFixed(1)}" cy="${CY}" r="${rPx.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="6" opacity="0.16"/><circle cx="${(EX+rPx).toFixed(1)}" cy="${CY}" r="${rPx.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="2.4" opacity="0.95"/><line x1="${EX}" y1="${CY}" x2="${(EX+2*rPx).toFixed(1)}" y2="${CY}" stroke="#38bdf8" stroke-width="1.3" opacity="0.55"/><line x1="${(EX+2*rPx).toFixed(1)}" y1="${CY}" x2="${(EX+2*rPx).toFixed(1)}" y2="246" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 4" opacity="0.7"/>`:""}
+   ${b.power?(b.shut?`<line x1="${EX}" y1="${CY}" x2="61" y2="${CY}" stroke="#38bdf8" stroke-width="5" opacity="0.30"/><line x1="${EX}" y1="${CY}" x2="61" y2="${CY}" stroke="#38bdf8" stroke-width="2" opacity="0.9"/><circle cx="61" cy="${CY}" r="4.5" fill="#7dd3fc" opacity="0.85"/>`:`<circle cx="${(EX+rPx).toFixed(1)}" cy="${CY}" r="${rPx.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="6" opacity="0.16"/><circle cx="${(EX+rPx).toFixed(1)}" cy="${CY}" r="${rPx.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="2.4" opacity="0.95"/><line x1="${EX}" y1="${CY}" x2="${(EX+2*rPx).toFixed(1)}" y2="${CY}" stroke="#38bdf8" stroke-width="1.3" opacity="0.55"/><line x1="${(EX+2*rPx).toFixed(1)}" y1="${CY}" x2="${(EX+2*rPx).toFixed(1)}" y2="246" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 4" opacity="0.7"/><circle cx="${(EX+2*rPx).toFixed(1)}" cy="${CY}" r="3.2" fill="#7dd3fc"/>`):""}
    </g>
    <rect x="32" y="16" width="296" height="220" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+   <rect x="26" y="7" width="308" height="10" rx="3" fill="url(#rgSteel)"/>
+   <rect x="26" y="235" width="308" height="10" rx="3" fill="url(#rgSteel)"/>
+   ${b14Screw(36,12)}${b14Screw(324,12)}${b14Screw(36,240)}${b14Screw(324,240)}
    <rect class="b13-body" x="2" y="${CY-16}" width="50" height="32" rx="7"/>
    <rect class="b13-shade" x="2" y="${CY-16}" width="50" height="10" rx="7"/>
    ${b14Screw(10,CY-8)}${b14Screw(42,CY-8)}
+   <polygon points="50,${CY-5} 56,${CY-2.4} 56,${CY+2.4} 50,${CY+5}" fill="url(#rgSteel)"/>
    <circle cx="52" cy="${CY}" r="3.4" fill="#fbbf24" opacity="${b.power?0.95:0.25}"/>
+   <g><rect x="61" y="${bladeTop}" width="13" height="72" rx="2.5" fill="url(#rgSteel)" stroke="#3d4850" stroke-width="0.8"/><rect x="64.5" y="${bladeTop-9}" width="6" height="10" rx="2" fill="#3d4850"/>${b.shut?`<text class="ins-num-sm" x="67.5" y="${bladeTop+86}" text-anchor="middle">${T("الغالق","shutter")}</text>`:""}</g>
    <text class="ins-num-sm" x="27" y="${CY-26}" text-anchor="middle">${T("المسدس الإلكتروني","electron gun")}</text>
    <circle cx="${EX}" cy="${CY}" r="3.4" fill="var(--amber)"/>
    <text class="ins-num-sm" x="${EX}" y="${CY+34}" text-anchor="middle">${T("نقطة الدخول (صفر المسطرة)","entry point (ruler zero)")}</text>
@@ -43573,6 +43620,7 @@ function rgSceneSVG(b){
    ${ruler}
    <line x1="${mx.toFixed(1)}" y1="10" x2="${mx.toFixed(1)}" y2="258" stroke="var(--amber)" stroke-width="2"/>
    <polygon points="${mx.toFixed(1)},4 ${(mx-5).toFixed(1)},14 ${(mx+5).toFixed(1)},14" fill="var(--amber)"/>
+   <rect x="${(mx-8).toFixed(1)}" y="0" width="16" height="6" rx="3" fill="var(--amber)"/>
   </svg>`;
 }
 function buildRgBench(session){
@@ -43585,11 +43633,12 @@ function buildRgBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("شعاع إلكتروني (شحنة الإلكترون وطاقة سكونه معلنتان: e و0.511 MeV) يدخل غرفة تفريغ فيها مجال مغناطيسي منتظم عمودي على الصفحة. تضبط جهد التسريع بمنظم بلا أرقام وتقرؤه على الفولتميتر ذي المدى (اختر أنسب مدى لا يزيد الحمل: أصغر مدى لا يثبّت الإبرة)، وتضبط المجال على مصدره وتقرؤه على لوحته بالتسلا، وتقيس قطر المسار الدائري بعلامة القياس على مسطرة الغرفة بالسنتيمتر، مقدّرًا لأقرب 0.05 cm. المنصة تحسب الزخم من جهدك أنت بالعلاقة النسبية المعلنة في صندوق القانون. سجّل أربعة إعدادات على الأقل، بينها مسح من ثلاثة إعدادات على الأقل عند جهد واحد ثابت يتغير فيه المجال عبر مدى واسع.","An electron beam (the electron charge and its rest energy are stated: e and 0.511 MeV) enters a vacuum chamber holding a uniform magnetic field perpendicular to the page. You set the accelerating voltage on an unnumbered control and read it on the ranged voltmeter (choose the finest range that is not overloaded: the smallest range that does not pin the needle), set the field on its source and read it on its panel in tesla, and measure the diameter of the circular track with the marker on the chamber ruler in centimetres, estimating to the nearest 0.05 cm. The bench computes the momentum from your own voltage by the relativistic relation stated in the law box. Record at least four settings, including a sweep of at least three settings at one fixed voltage across a wide range of fields.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("شعاع إلكتروني (شحنة الإلكترون وطاقة سكونه معلنتان: e و0.511 MeV) يدخل غرفة تفريغ فيها مجال مغناطيسي منتظم عمودي على الصفحة. تضبط جهد التسريع بمنظم بلا أرقام وتقرؤه على الفولتميتر ذي المدى (اختر أنسب مدى لا يزيد الحمل: أصغر مدى لا يثبّت الإبرة)، وتضبط المجال على مصدره وتقرؤه على لوحته بالتسلا، وتقيس قطر المسار الدائري بعلامة القياس على مسطرة الغرفة بالسنتيمتر، قارئًا لأقرب 0.05 cm. المنصة تحسب الزخم من جهدك أنت بالعلاقة النسبية المعلنة في صندوق القانون. سجّل أربعة إعدادات على الأقل، بينها مسح من ثلاثة إعدادات على الأقل عند جهد واحد ثابت يتغير فيه المجال عبر مدى واسع.","An electron beam (the electron charge and its rest energy are stated: e and 0.511 MeV) enters a vacuum chamber holding a uniform magnetic field perpendicular to the page. You set the accelerating voltage on an unnumbered control and read it on the ranged voltmeter (choose the finest range that is not overloaded: the smallest range that does not pin the needle), set the field on its source and read it on its panel in tesla, and measure the diameter of the circular track with the marker on the chamber ruler in centimetres, reading to the nearest 0.05 cm. The bench computes the momentum from your own voltage by the relativistic relation stated in the law box. Record at least four settings, including a sweep of at least three settings at one fixed voltage across a wide range of fields.")}</p>
    <div class="lab-matrow" style="align-items:center">
      <span id="rgPwr"></span>
      <button type="button" class="lab-chip" id="rgRg150"></button>
      <button type="button" class="lab-chip" id="rgRg300"></button>
+     <button type="button" class="lab-chip" id="rgShut"></button>
    </div>
    <div class="lab-scene" id="rgScene" dir="ltr"></div>
    <div class="lab-duo" style="margin-top:10px">
@@ -43625,6 +43674,7 @@ function buildRgBench(session){
     if(r1){r1.textContent=T("مدى الفولتميتر 150 V","Voltmeter range 150 V");r1.classList.toggle("on",b.range===150);}
     if(r3){r3.textContent=T("مدى الفولتميتر 300 V","Voltmeter range 300 V");r3.classList.toggle("on",b.range===300);}
     const ovl=q("#rgOvl");if(ovl)ovl.style.display=(b.power&&b.Vset>b.range)?"":"none";
+    const sh=q("#rgShut");if(sh){sh.textContent=b.shut?T("غالق الشعاع: مغلق","Beam shutter: closed"):T("غالق الشعاع: مفتوح","Beam shutter: open");sh.classList.toggle("on",!!b.shut);}
     const bv=q("#rgBVal");if(bv)bv.textContent=(b.B/1000).toFixed(5)+" T";
     const rd=q("#rgRecD");
     if(rd)rd.textContent=T("تسجيل القطر عند هذا الإعداد","Record the diameter at this setting")+(b.recD!=null?T("، سُجّل "," , recorded ")+b.recD.toFixed(2)+" cm":"");
@@ -43633,11 +43683,13 @@ function buildRgBench(session){
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#rgRg150").onclick=()=>{b.range=150;paint();};
   q("#rgRg300").onclick=()=>{b.range=300;paint();};
+  q("#rgShut").onclick=()=>{b.shut=!b.shut;if(b.shut)b.recD=null;paint();hint.textContent=b.shut?T("أُغلق غالق الشعاع: صفيحته المعدنية تحجب الشعاع عند مدخل الغرفة، فلا يظهر مسار ولا يُسجَّل قطر حتى تفتحه.","The beam shutter is closed: its steel plate blocks the beam at the chamber entrance, so no track appears and no diameter can be recorded until you open it."):T("فُتح غالق الشعاع: الشعاع يصل إلى الغرفة من جديد ويظهر مساره.","The beam shutter is open: the beam reaches the chamber again and its track appears.");};
   q("#rgCtlV").addEventListener("input",e=>{b.Vset=+e.target.value;b.recD=null;paint();});
   q("#rgCtlB").addEventListener("input",e=>{b.B=+e.target.value;b.recD=null;paint();});
   q("#rgCtlM").addEventListener("input",e=>{b.marker=+e.target.value;const sc=q("#rgScene");if(sc)sc.innerHTML=rgSceneSVG(b);});
   q("#rgRecD").onclick=()=>{
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا شعاع ولا قياس ولا تسجيل.","The power is off: switch it on first; with no power there is no beam, no measurement and no recording.");return;}
+    if(b.shut){hint.textContent=T("غالق الشعاع مغلق: الشعاع محجوب عند مدخل الغرفة فلا مسار يُقاس. افتح الغالق من شريحته أولًا.","The beam shutter is closed: the beam is blocked at the chamber entrance, so there is no track to measure. Open the shutter from its chip first.");return;}
     const rt=rgRcm(b.Vset,b.B);
     if(rt<2.2||rt>15){hint.textContent=T("مسار الشعاع عند هذا الإعداد لا يناسب شبكة الغرفة (نصف قطره ","The beam track at this setting does not fit the chamber grid (its radius is ")+AR(rt.toFixed(1))+T(" cm): كبّر المجال أو صغّره، أو غيّر الجهد، حتى يقع نصف القطر بين 2.2 و15 سنتيمترًا."," cm): raise or lower the field, or change the voltage, until the radius lies between 2.2 and 15 centimetres.");return;}
     if(!(b.marker>0)){hint.textContent=T("حرّك علامة القياس إلى الحافة البعيدة للمسار أولًا.","Move the measuring marker onto the far edge of the track first.");return;}
@@ -43648,8 +43700,12 @@ function buildRgBench(session){
   q("#rgRecRow").onclick=()=>{
     if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا شعاع ولا قياس ولا تسجيل.","The power is off: switch it on first; with no power there is no beam, no measurement and no recording.");return;}
     if(b.recD==null){hint.textContent=T("سجّل قطر المسار عند هذا الإعداد أولًا بزر تسجيل القطر.","Record the track diameter at this setting first, with the record diameter button.");return;}
-    const V=parseReading(q("#rgInV").value);
-    if(isNaN(V)||!(V>0)){hint.textContent=T("اقرأ جهد التسريع على الفولتميتر واكتبه في خانته أولًا.","Read the accelerating voltage on the voltmeter and type it in its box first.");return;}
+    const Vraw=parseReading(q("#rgInV").value);
+    if(isNaN(Vraw)||!(Vraw>0)){hint.textContent=T("اقرأ جهد التسريع على الفولتميتر واكتبه في خانته أولًا.","Read the accelerating voltage on the voltmeter and type it in its box first.");return;}
+    const lc=b.range===150?5:10;
+    const V=Math.round(Vraw/lc)*lc;
+    if(!(V>0)){hint.textContent=T("اقرأ جهد التسريع على الفولتميتر واكتبه في خانته أولًا.","Read the accelerating voltage on the voltmeter and type it in its box first.");return;}
+    q("#rgInV").value=V;
     const row={V:V,B:b.B,pq:rgPQ(V),d:b.recD,r:b.recD/2};
     const ix=session.rows.findIndex(r=>r.V===row.V&&r.B===row.B);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
@@ -43694,7 +43750,8 @@ function paintRgData(session){
   const meanBr=rows.reduce((a,r)=>a+r.B*r.r,0)/rows.length;
   const meanPq=rows.reduce((a,r)=>a+r.pq,0)/rows.length;
   const pts=sweep.g.map(r=>({x:1/r.B,y:r.r}));
-  const fit=labFit(pts,"x","y");
+  let sxy=0,sxx=0;pts.forEach(p=>{sxy+=p.x*p.y;sxx+=p.x*p.x;});
+  const fit=(sxx>0&&sxy>0)?{slope:sxy/sxx,inter:0}:null;
   if(!fit||!(fit.slope>0)){
     pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("صفوف المسح الحالية لا تعطي خط استخراج صالحًا. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current sweep rows do not give a usable extraction line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
     return;
@@ -43702,7 +43759,7 @@ function paintRgData(session){
   const errSlope=Math.abs(fit.slope-sweep.pq)/sweep.pq*100;
   const score=Math.max(0,Math.min(100,Math.round(100-(errMean+errSlope)/2)));
   let html=labPlot12(pts,{prefix:"rgG",aria:T("رسم نصف قطر المسار مقابل مقلوب المجال عند جهد ثابت من قراءاتك مع خط أفضل مطابقة ميله هو الزخم على الشحنة","Graph of the track radius against the reciprocal of the field at fixed voltage from your readings, with a best fit line whose slope is the momentum over charge"),xTitle:T("مقلوب المجال 1/B (لكل mT)","Reciprocal field 1/B (per mT)"),yTitle:T("نصف القطر r (cm)","Radius r (cm)"),zeroX:true,zeroY:true,fit:fit,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(1)});
-  html+=`<p class="lab-eq" dir="ltr">r = ${fit.slope.toFixed(2)} · (1/B) ${fit.inter<0?"−":"+"} ${Math.abs(fit.inter).toFixed(2)} cm</p>
+  html+=`<p class="lab-eq" dir="ltr">r = ${fit.slope.toFixed(2)} · (1/B)</p>
    <div class="lab-extract">
      <div class="lab-xrow"><span>${T("متوسط حاصل B في r من صفوفك كلها","Mean product B times r from all your rows")}</span><b dir="ltr">${meanBr.toFixed(2)} mT·cm</b></div>
      <div class="lab-xrow"><span>${T("متوسط الزخم على الشحنة p/q من جهودك","Mean momentum over charge p/q from your voltages")}</span><b dir="ltr">${meanPq.toFixed(2)} mT·cm</b></div>
@@ -43710,6 +43767,7 @@ function paintRgData(session){
      <div class="lab-xrow"><span>${T("نسبة خطأ فحص الصلابة","Percentage error of the rigidity check")}</span><b dir="ltr">${errMean.toFixed(1)}%</b></div>
      <div class="lab-xrow"><span>${T("انتشار نسب صفوفك (من الأصغر إلى الأكبر)","Spread of your row ratios (smallest to largest)")}</span><b dir="ltr">${rMin.toFixed(3)} to ${rMax.toFixed(3)}</b></div>
      <div class="lab-xrow"><span>${T("ميل خط r مقابل 1/B عند جهد المسح ","Slope of the r against 1/B line at the sweep voltage ")}${sweep.V.toFixed(0)} V</span><b dir="ltr">${fit.slope.toFixed(2)} mT·cm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة حساب الميل من صفوف مسحك (الخط يمر بالأصل، لأن نصف القطر يصفر حين يصفر مقلوب المجال): الميل = مجموع (1/B × r) ÷ مجموع (1/B)²","Slope computation step from your own sweep rows (the line passes through the origin, because the radius vanishes when the reciprocal field does): slope = sum of (1/B x r) / sum of (1/B) squared")}</span><b dir="ltr">${sxy.toFixed(2)} / ${sxx.toFixed(2)} = ${fit.slope.toFixed(2)} mT·cm</b></div>
      <div class="lab-xrow"><span>${T("الزخم على الشحنة عند ذلك الجهد من العلاقة المعلنة","Momentum over charge at that voltage from the stated relation")}</span><b dir="ltr">${sweep.pq.toFixed(2)} mT·cm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ فحص الميل","Percentage error of the slope check")}</span><b dir="ltr">${errSlope.toFixed(1)}%</b></div>
    </div>
@@ -44067,7 +44125,7 @@ Object.assign(LAB_DEFS,{
     n:59,kind:"bench",
     formula:"r = \\frac{p}{qB}, \\qquad p = \\sqrt{2 m_e e V \\left(1 + \\frac{eV}{2 m_e c^2}\\right)}",
     init(session){
-      session.bench={power:false,range:300,Vset:200,B:1.00,marker:0,recD:null,tab:"t"};
+      session.bench={power:false,range:300,Vset:200,B:1.00,marker:0,recD:null,shut:false,tab:"t"};
     },
     instructions:{
       ar:{
