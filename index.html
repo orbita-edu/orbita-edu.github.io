@@ -515,6 +515,32 @@ details.th ul{margin:4px 0;padding-inline-start:20px}
 .avwrap.diamond{background:conic-gradient(from 30deg,#ffffff 0deg 40deg,#8fd8ef 40deg 85deg,#eafcff 85deg 130deg,#5fb8d9 130deg 175deg,#ffffff 175deg 220deg,#bdeffb 220deg 265deg,#dff7ff 265deg 310deg,#8fd8ef 310deg 360deg)}
 .avwrap.gold{background:radial-gradient(58% 26% at 50% -4%,rgba(255,252,214,.95),rgba(255,252,214,0) 70%),conic-gradient(from 25deg,#8a5f06,#d9a521 11%,#ffe98a 24%,#f7dc6f 37%,#a87408 50%,#8a5f06 60%,#f1c40f 74%,#fff3b0 87%,#b8860b 95%,#8a5f06)}
 .avwrap.leaf{background:conic-gradient(from 15deg,#a7d489,#7fb069 17%,#5da85f 34%,#8fce62 51%,#3e8e4f 68%,#a7d489 85%,#7fb069 94%,#a7d489)}
+/* ===== animated profile pictures (store items avatar_fx_*) =====
+   A bought treatment wraps the finished avatar (picture + any frame) in
+   .avfx with one modifier class per treatment, emitted by avatarFxWrap.
+   No treatment = no wrapper at all, so an untreated avatar renders
+   exactly as before. Every treatment animates transform / opacity /
+   filter only, loops smoothly, and is sized in % or a few px so it
+   reads the same at list size (26-34px) and at profile size (56px). */
+.avfx{position:relative;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;vertical-align:middle;flex:0 0 auto;line-height:0;z-index:0}
+/* breath: a gentle slow zoom, as if the picture itself is breathing */
+.avfx-breath>.avatar,.avfx-breath>.avwrap{animation:avfxBreath 4.4s ease-in-out infinite}
+@keyframes avfxBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+/* shine: a soft band of light sweeps across the picture, then rests */
+.avfx-shine::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.55) 50%,transparent 68%);background-size:280% 100%;background-position:130% 0;animation:avfxShine 5s ease-in-out infinite}
+@keyframes avfxShine{0%{background-position:130% 0}42%,100%{background-position:-130% 0}}
+/* particles: two layers of small soft dots drifting upward and fading */
+.avfx-particles::before,.avfx-particles::after{content:"";position:absolute;inset:-4%;border-radius:50%;pointer-events:none;animation:avfxParticles 3.9s ease-in-out infinite}
+.avfx-particles::before{background:radial-gradient(circle at 24% 82%,rgba(255,233,168,.95) 0 2px,transparent 3.5px),radial-gradient(circle at 52% 90%,rgba(168,240,255,.9) 0 1.6px,transparent 3px),radial-gradient(circle at 78% 80%,rgba(255,255,255,.92) 0 2px,transparent 3.5px)}
+.avfx-particles::after{background:radial-gradient(circle at 12% 60%,rgba(168,240,255,.85) 0 1.6px,transparent 3px),radial-gradient(circle at 88% 58%,rgba(255,233,168,.85) 0 1.6px,transparent 3px),radial-gradient(circle at 64% 94%,rgba(255,255,255,.8) 0 1.4px,transparent 2.6px);animation-duration:5.2s;animation-delay:-2.1s}
+@keyframes avfxParticles{0%{transform:translateY(7%);opacity:0}28%{opacity:1}72%{opacity:1}100%{transform:translateY(-11%);opacity:0}}
+/* orbit: a glowing ring turning slowly around the picture */
+.avfx-orbit::after{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;border:2px solid transparent;border-top-color:#ffd34d;border-bottom-color:rgba(255,211,77,.5);filter:drop-shadow(0 0 4px rgba(255,190,40,.8));animation:avfxOrbit 5.5s linear infinite}
+@keyframes avfxOrbit{to{transform:rotate(360deg)}}
+/* aurora: a slow shifting aurora glow behind and around the picture */
+.avfx-aurora::before{content:"";position:absolute;inset:-24%;border-radius:50%;pointer-events:none;z-index:-1;background:conic-gradient(from 0deg,#2ee6a8,#37b6e0,#8d7ff0,#e07fd0,#f5c86e,#2ee6a8);filter:blur(8px) saturate(1.15);opacity:.6;animation:avfxAurora 10s linear infinite}
+@keyframes avfxAurora{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.avfx-breath>.avatar,.avfx-breath>.avwrap,.avfx-shine::after,.avfx-particles::before,.avfx-particles::after,.avfx-orbit::after,.avfx-aurora::before{animation:none}}
 /* store accent themes (equip_cosmetic 'theme'): each theme is a small design
    system — accent (--teal/--teal-d), second accent (--amber + --acc2), a
    two-stop gradient (--acc-grad), a soft glow (--acc-glow), a chip/tint
@@ -9100,7 +9126,7 @@ function fillOwnerPanel(){
      was the panel's main cost on mid-range phones. */
   const accSig=accs.map(a=>[a.email,a.role,(a.progress&&a.progress.xp)||0,(a.profile&&a.profile.pic)||"",(a.profile&&a.profile.frame)||"",a.name||""].join(":")).join("|")+LANG;
   if(al&&al.dataset.sig!==accSig){al.dataset.sig=accSig;al.innerHTML=accs.length?safeMap(accs,a=>{const isT=a.role==="teacher";const roleLbl=a.role==="owner"?T("المالك","Owner"):isT?T("معلم","Teacher"):T("مستخدم","User");
-    const av=(typeof anyAvatarHTML==="function")?anyAvatarHTML((a.profile&&a.profile.nick)||a.name||"",a.profile&&a.profile.pic,30,(typeof frameOfAccount==="function")?frameOfAccount(a):""):"";
+    const av=(typeof anyAvatarHTML==="function")?anyAvatarHTML((a.profile&&a.profile.nick)||a.name||"",a.profile&&a.profile.pic,30,(typeof frameOfAccount==="function")?frameOfAccount(a):"",(a.profile&&a.profile.avatarFx)||""):"";
     return `<div class="owrow">${av}<span class="grow"><b>${escHTML(a.name||"")}</b> <span class="small" dir="ltr">${escHTML(a.email||"")}</span></span><span class="chip ${a.role==="owner"?"l1":"l0"}">${roleLbl}</span><span class="small">${AR((a.progress&&a.progress.xp)||0)} XP</span>${a.role==="owner"?"":`<button class="btn sm" data-roletgl="${escHTML(a.email||"")}">${isT?T("إرجاعه طالبًا","Back to student"):T("اجعله معلمًا","Make teacher")}</button>`}</div>`;}).join(""):`<p class="small">${T("لا توجد حسابات مسجّلة بعد في هذه الجلسة.","No accounts registered yet in this session.")}</p>`;
     al.querySelectorAll("[data-roletgl]").forEach(b=>{b.onclick=()=>{const acc=ACCOUNTS[b.dataset.roletgl];if(!acc||acc.role==="owner")return;
       acc.role=(acc.role==="teacher")?"user":"teacher";
@@ -9300,7 +9326,7 @@ function owFrameRenderUsers(){
   const box=document.getElementById("owFrameUsers");if(!box)return;
   const q=OW_FRAME.q.trim().toLowerCase();
   const users=owGiftUsers().filter(u=>!q||u.name.toLowerCase().indexOf(q)>=0||u.email.toLowerCase().indexOf(q)>=0);
-  box.innerHTML=users.length?users.map(u=>{const acc=Object.values(ACCOUNTS).find(a=>a&&a._uid===u.uid);const av=(typeof anyAvatarHTML==="function")?anyAvatarHTML(u.name,(acc&&acc.profile&&acc.profile.pic)||"",30,(typeof frameOfAccount==="function")?frameOfAccount(acc):""):"";return `<div class="owrow" data-fuser="${escHTML(u.uid)}" style="cursor:pointer;${OW_FRAME.uid===u.uid?"background:var(--amber-bg);border-radius:8px;padding-inline:6px":""}">${av}<span class="grow"><b>${escHTML(u.name)}</b> <span class="small" dir="ltr">${escHTML(u.email)}</span></span>${OW_FRAME.uid===u.uid?`<span class="chip l1">${T("مختار","Selected")}</span>`:""}</div>`;}).join(""):`<p class="small">${T("لا توجد حسابات مطابقة للبحث.","No accounts match your search.")}</p>`;
+  box.innerHTML=users.length?users.map(u=>{const acc=Object.values(ACCOUNTS).find(a=>a&&a._uid===u.uid);const av=(typeof anyAvatarHTML==="function")?anyAvatarHTML(u.name,(acc&&acc.profile&&acc.profile.pic)||"",30,(typeof frameOfAccount==="function")?frameOfAccount(acc):"",(acc&&acc.profile&&acc.profile.avatarFx)||""):"";return `<div class="owrow" data-fuser="${escHTML(u.uid)}" style="cursor:pointer;${OW_FRAME.uid===u.uid?"background:var(--amber-bg);border-radius:8px;padding-inline:6px":""}">${av}<span class="grow"><b>${escHTML(u.name)}</b> <span class="small" dir="ltr">${escHTML(u.email)}</span></span>${OW_FRAME.uid===u.uid?`<span class="chip l1">${T("مختار","Selected")}</span>`:""}</div>`;}).join(""):`<p class="small">${T("لا توجد حسابات مطابقة للبحث.","No accounts match your search.")}</p>`;
   box.querySelectorAll("[data-fuser]").forEach(r=>{r.onclick=()=>{const u=owGiftUsers().find(x=>x.uid===r.dataset.fuser);if(!u)return;OW_FRAME.uid=u.uid;OW_FRAME.name=u.name;OW_FRAME.email=u.email;OW_FRAME.confirm=false;OW_FRAME.err="";owFrameRenderUsers();owFrameRenderConfirm();owFrameSyncMsg();};});
 }
 function owFrameSyncChoice(){
@@ -9986,12 +10012,36 @@ function frameWrap(inner,frame,px){
   const bs=size>=64?Math.round(size*.40):(size>40?Math.round(size*.42):Math.round(size*.48)); /* badge px: relatively bigger when small, so it stays crisp */
   return `<span class="avwrap ${frame}${tier}">${inner}<span class="avbadge" aria-hidden="true" style="font-size:${bs}px">${badge}</span></span>`;
 }
+/* ================= ANIMATED PROFILE PICTURES (avatar_fx) =================
+   A learner can buy a motion treatment for their OWN profile picture in
+   the store (items avatar_fx_breath / _shine / _particles / _orbit /
+   _aurora). The equipped treatment is the item id stored on the user's
+   profiles row (avatar_fx; null = none) and hydrates into
+   profile.avatarFx exactly like the Orbi look fields. avatarFxWrap is
+   THE shared application point: every avatar renderer (own avatar via
+   avatarHTML, leaderboard rows via sbAvatarFor, and every other user's
+   avatar via anyAvatarHTML) passes its finished HTML through it with
+   THAT displayed user's own avatar_fx value, so the treatment follows
+   the picture everywhere. A null/unknown value returns the HTML
+   untouched — rendering is byte-for-byte what it has always been. */
+const AVATAR_FX_SHORTS=["breath","shine","particles","orbit","aurora"];
+function avatarFxShort(v){
+  if(!v||typeof v!=="string")return "";
+  const s=v.indexOf("avatar_fx_")===0?v.slice(10):v;
+  return AVATAR_FX_SHORTS.indexOf(s)>=0?s:"";
+}
+function avatarFxWrap(inner,fx){
+  const s=avatarFxShort(fx);
+  if(!s)return inner;
+  return `<span class="avfx avfx-${s}">${inner}</span>`;
+}
+function ownAvatarFx(){const p=profOf();return (p&&p.avatarFx)||"";}
 function avatarHTML(px){
   const p=profOf();
   const frame=frameOfAccount(profAccount());
-  if(p&&p.pic)return frameWrap(`<img class="avatar" style="width:${px}px;height:${px}px" src="${p.pic}" alt="">`,frame,px);
+  if(p&&p.pic)return avatarFxWrap(frameWrap(`<img class="avatar" style="width:${px}px;height:${px}px" src="${p.pic}" alt="">`,frame,px),ownAvatarFx());
   const nm=displayName()||"?";
-  return frameWrap(`<span class="avatar letter" style="width:${px}px;height:${px}px;font-size:${Math.max(11,Math.round(px*.48))}px">${escHTML(String(nm).trim().charAt(0)||"?")}</span>`,frame,px);
+  return avatarFxWrap(frameWrap(`<span class="avatar letter" style="width:${px}px;height:${px}px;font-size:${Math.max(11,Math.round(px*.48))}px">${escHTML(String(nm).trim().charAt(0)||"?")}</span>`,frame,px),ownAvatarFx());
 }
 let pfPendingPic; // undefined = unchanged, "" = removed, dataURL = new picture
 function syncProfileUI(){
@@ -10659,7 +10709,7 @@ async function sbEnterWithSession(session){
      panel, teacher space) reads ACCOUNTS — the shadow is filled FROM the server
      and every edit is written back TO the server by the hooks below. */
   ACCOUNTS[email]={name:dispName,nameEn:dispName,email:email,phone:meta.phone||"",dob:meta.dob||"",role:role,progress:freshProgress(),
-    profile:{pic:(prof&&prof.avatar_url)||"",nick:(prof&&prof.nickname)||"",about:(prof&&prof.about)||"",frame:(prof&&prof.frame)||"",title:(prof&&prof.title_key)||"",theme:(prof&&prof.theme_key)||"",orbiGlow:(prof&&prof.orbi_glow)||"natural",orbiFx:(prof&&prof.orbi_effect)||"",orbiOutfit:(prof&&prof.orbi_outfit)||""},courses:[],_uid:uid,_server:true};
+    profile:{pic:(prof&&prof.avatar_url)||"",nick:(prof&&prof.nickname)||"",about:(prof&&prof.about)||"",frame:(prof&&prof.frame)||"",title:(prof&&prof.title_key)||"",theme:(prof&&prof.theme_key)||"",orbiGlow:(prof&&prof.orbi_glow)||"natural",orbiFx:(prof&&prof.orbi_effect)||"",orbiOutfit:(prof&&prof.orbi_outfit)||"",avatarFx:(prof&&prof.avatar_fx)||""},courses:[],_uid:uid,_server:true};
   try{if(typeof applyAccentTheme==="function")applyAccentTheme((prof&&prof.theme_key)||"");}catch(e){}
   SESSION={mode:role==="owner"?"owner":"user",email:email,guestLeft:0,guestTimer:null,expired:false,server:true,uid:uid};
   try{if(typeof orbiLookSync==="function")orbiLookSync();}catch(e){}
@@ -10870,7 +10920,7 @@ async function sbLoadOwnerExtras(){
     pr.data.forEach(p=>{
       const em=(p.email||"").toLowerCase();if(!em||em===SESSION.email)return;
       const prev=ACCOUNTS[em];
-      ACCOUNTS[em]={name:p.display_name||em,nameEn:p.display_name||em,email:em,phone:"",dob:"",role:p.role||"student",progress:{xp:sums[p.id]||0},profile:{pic:p.avatar_url||"",nick:p.nickname||"",about:p.about||"",frame:p.frame||"",title:p.title_key||"",theme:p.theme_key||""},courses:(prev&&prev.courses)||[],_uid:p.id,_server:true};
+      ACCOUNTS[em]={name:p.display_name||em,nameEn:p.display_name||em,email:em,phone:"",dob:"",role:p.role||"student",progress:{xp:sums[p.id]||0},profile:{pic:p.avatar_url||"",nick:p.nickname||"",about:p.about||"",frame:p.frame||"",title:p.title_key||"",theme:p.theme_key||"",avatarFx:p.avatar_fx||""},courses:(prev&&prev.courses)||[],_uid:p.id,_server:true};
     });
     const rq=await sbCall(SB.from("exp_requests").select("*").order("created_at",{ascending:false}).limit(100));
     if(!rq.error&&rq.data){
@@ -11292,22 +11342,24 @@ renderBoard=function(){
 function sbAvatarFor(p,px){
   const frame=(typeof frameResolve==="function")?frameResolve(p&&p.frame,p&&p.role):"";
   const wrap=(h)=>(typeof frameWrap==="function")?frameWrap(h,frame,px):h;
-  if(p&&p.avatar_url)return wrap(`<img class="avatar" style="width:${px}px;height:${px}px" src="${escHTML(p.avatar_url)}" alt="">`);
+  const fx=(typeof avatarFxWrap==="function")?(h)=>avatarFxWrap(h,p&&p.avatar_fx):(h)=>h;
+  if(p&&p.avatar_url)return fx(wrap(`<img class="avatar" style="width:${px}px;height:${px}px" src="${escHTML(p.avatar_url)}" alt="">`));
   const nm=p?((p.nickname||p.display_name||"").trim()):"";
-  return wrap(`<span class="avatar letter" style="width:${px}px;height:${px}px;font-size:${Math.max(11,Math.round(px*.48))}px">${escHTML(nm.charAt(0)||"؟")}</span>`);
+  return fx(wrap(`<span class="avatar letter" style="width:${px}px;height:${px}px;font-size:${Math.max(11,Math.round(px*.48))}px">${escHTML(nm.charAt(0)||"؟")}</span>`));
 }
 /* Any-user avatar from a plain (name, picture) pair — used wherever users see
    each other outside the leaderboard (owner dashboard rows, teacher course
    member lists). A user with no photo gets an elegant initials
    disc: the first letter of the display name on a colour derived stably
    from the name itself, so the same person always wears the same colour. */
-function anyAvatarHTML(name,pic,px,frame){
+function anyAvatarHTML(name,pic,px,frame,fx){
   px=px||30;
   const wrap=(h)=>(typeof frameWrap==="function")?frameWrap(h,frame||"",px):h;
-  if(pic)return wrap(`<img class="avatar" style="width:${px}px;height:${px}px" src="${escHTML(pic)}" alt="">`);
+  const fxw=(h)=>(typeof avatarFxWrap==="function")?avatarFxWrap(h,fx):h;
+  if(pic)return fxw(wrap(`<img class="avatar" style="width:${px}px;height:${px}px" src="${escHTML(pic)}" alt="">`));
   const nm=String(name||"").trim();
   let hue=174;for(let i=0;i<nm.length;i++)hue=(hue*31+nm.charCodeAt(i))%360;
-  return wrap(`<span class="avatar letter" style="width:${px}px;height:${px}px;font-size:${Math.max(11,Math.round(px*.48))}px;background:hsl(${hue},52%,42%)">${escHTML(nm.charAt(0)||"؟")}</span>`);
+  return fxw(wrap(`<span class="avatar letter" style="width:${px}px;height:${px}px;font-size:${Math.max(11,Math.round(px*.48))}px;background:hsl(${hue},52%,42%)">${escHTML(nm.charAt(0)||"؟")}</span>`));
 }
 /* branded skeleton for the standings board while the server rows are in
    flight: shown only when the local paint has no rows of its own (the
@@ -12701,7 +12753,7 @@ function czOpenManage(id){
     <div class="czcode">${escHTML(c.code)}</div>
     <p class="small" style="margin-top:8px">${c.passH?T("الكورس مقفول بكلمة سر دلوقتي — الطالب بيكتب الكود وكلمة السر معًا في الرئيسية.","The course is password-locked — students enter the code and the password together on Home."):T("الكورس مفتوح بكود الانضمام بس — أي طالب معاه الكود يقدر ينضم.","The course is open with the join code only — any student with the code can join.")}</p>
     <p class="small" style="margin-top:10px"><b>${T("الطلاب المنضمون:","Enrolled students:")} ${AR(czMemberCount(c))}</b>${(c._srvMembers||0)>students.length?` <span class="small">(${T("العدد الإجمالي من الخادم — يشمل طلابًا انضموا من أجهزة أخرى","total from the server — includes students who joined from other devices")})</span>`:""}</p>
-    ${(()=>{const srv=(Array.isArray(c._srvStudents)?c._srvStudents:[]).filter(sv=>!students.some(s=>s.name===sv.name));const all=students.concat(srv);return all.length?all.map(s=>`<div class="owrow">${(typeof anyAvatarHTML==="function")?anyAvatarHTML(s.nick||s.name||"",s.pic||"",30,s.frame||""):""}<span class="grow"><b>${escHTML(s.name||"")}</b>${s.email?` <span class="small" dir="ltr">${escHTML(s.email)}</span>`:""}</span></div>`).join(""):`<p class="small">${T("لسه محدش انضم — ابعت الكود (وكلمة السر لو فيه) لطلابك.","No one has joined yet — send the code (and the password, if any) to your students.")}</p>`;})()}`;
+    ${(()=>{const srv=(Array.isArray(c._srvStudents)?c._srvStudents:[]).filter(sv=>!students.some(s=>s.name===sv.name));const all=students.concat(srv);return all.length?all.map(s=>`<div class="owrow">${(typeof anyAvatarHTML==="function")?anyAvatarHTML(s.nick||s.name||"",s.pic||"",30,s.frame||"",s.fx||""):""}<span class="grow"><b>${escHTML(s.name||"")}</b>${s.email?` <span class="small" dir="ltr">${escHTML(s.email)}</span>`:""}</span></div>`).join(""):`<p class="small">${T("لسه محدش انضم — ابعت الكود (وكلمة السر لو فيه) لطلابك.","No one has joined yet — send the code (and the password, if any) to your students.")}</p>`;})()}`;
   const msg=document.getElementById("tcManMsg");if(msg)msg.textContent="";
   const np=document.getElementById("tcNewPass");if(np)np.value="";
   mg.scrollIntoView({behavior:"smooth",block:"center"});
@@ -12914,9 +12966,9 @@ async function czServerExtras(uid,role){
           try{
             const uids=[...new Set(rows.data.map(r=>r.user_id).filter(Boolean))];
             if(uids.length){
-              const pr=await sbCall(SB.from("profiles").select("id,display_name,nickname,avatar_url,frame,role").in("id",uids.slice(0,500)));
+              const pr=await sbCall(SB.from("profiles").select("id,display_name,nickname,avatar_url,frame,role,avatar_fx").in("id",uids.slice(0,500)));
               if(!pr.error&&pr.data){const pmap={};pr.data.forEach(p=>{pmap[p.id]=p;});
-                mine.forEach(c=>{c._srvStudents=rows.data.filter(r=>r.course_id===c.sid).map(r=>{const p=pmap[r.user_id];return p?{name:((p.nickname||"").trim())||((p.display_name||"").trim())||"",pic:p.avatar_url||"",nick:(p.nickname||"").trim(),frame:(typeof frameResolve==="function")?frameResolve(p.frame,p.role):(p.frame||"")}:null;}).filter(Boolean);});}
+                mine.forEach(c=>{c._srvStudents=rows.data.filter(r=>r.course_id===c.sid).map(r=>{const p=pmap[r.user_id];return p?{name:((p.nickname||"").trim())||((p.display_name||"").trim())||"",pic:p.avatar_url||"",nick:(p.nickname||"").trim(),frame:(typeof frameResolve==="function")?frameResolve(p.frame,p.role):(p.frame||""),fx:p.avatar_fx||""}:null;}).filter(Boolean);});}
             }
           }catch(e){}
         }
@@ -13520,7 +13572,7 @@ async function qzFetch(sid,force){
   try{
     const uids=[...new Set(d.results.map(r=>r.user_id).filter(u=>u&&u!==SESSION.uid))];
     if(uids.length){
-      const pr=await sbCall(SB.from("profiles").select("id,display_name,nickname,avatar_url,frame,role").in("id",uids.slice(0,500)));
+      const pr=await sbCall(SB.from("profiles").select("id,display_name,nickname,avatar_url,frame,role,avatar_fx").in("id",uids.slice(0,500)));
       if(!pr.error&&pr.data)pr.data.forEach(p=>{d.profiles[p.id]=p;});
     }
   }catch(e){}
@@ -13736,7 +13788,7 @@ function qzRenderTcResults(body,c){
     const avg=order.length?Math.round(order.reduce((s,u)=>{const l=byUser[u].latest;return s+(l.total?l.score/l.total:0);},0)/order.length*100):0;
     const rows=order.map(uid=>{
       const g=byUser[uid],r=g.latest;
-      const av=(typeof anyAvatarHTML==="function")?anyAvatarHTML(((d.profiles[uid]||{}).nickname||"")||qzName(d,uid),(d.profiles[uid]||{}).avatar_url||"",30,(typeof frameResolve==="function")?frameResolve((d.profiles[uid]||{}).frame,(d.profiles[uid]||{}).role):""):"";
+      const av=(typeof anyAvatarHTML==="function")?anyAvatarHTML(((d.profiles[uid]||{}).nickname||"")||qzName(d,uid),(d.profiles[uid]||{}).avatar_url||"",30,(typeof frameResolve==="function")?frameResolve((d.profiles[uid]||{}).frame,(d.profiles[uid]||{}).role):"",(d.profiles[uid]||{}).avatar_fx||""):"";
       return `<div class="owrow">${av}<span class="grow"><b>${escHTML(qzName(d,uid))}</b>${g.count>1?` <span class="small">(${AR(g.count)} ${T("محاولات — المعروضة هي الأحدث","attempts — showing the latest")})</span>`:""}<br><span class="small">${qzDateStr(r.created_at)}</span></span><span class="chip l0"><b>${AR(r.score)} / ${AR(r.total)}</b></span></div>`;
     }).join("");
     body.innerHTML=`<button class="btn sm" id="qzBackList2">${T("→ كل الاختبارات","← All quizzes")}</button>
@@ -14256,6 +14308,62 @@ function orbiStoreHTML(){
     +`<h3 class="store-sec-h">${T("الحركات المميزة","Signature effects")}</h3><div class="storegrid">${fxs}</div>`
     +`<h3 class="store-sec-h">${T("الملابس","Outfits")}</h3><div class="storegrid">${outfits}</div>`;
 }
+/* ---------- animated profile pictures: five motion treatments ----------
+   The learner buys a treatment for their OWN profile picture (items
+   avatar_fx_breath / _shine / _particles / _orbit / _aurora, bought
+   through buy_item like everything else; ownership = purchases rows).
+   The equipped treatment is the item id on the learner's own profiles
+   row (avatar_fx), written through the same profile self-update path
+   as the Orbi look, and avatarFxWrap applies it wherever the picture
+   renders. Buying equips immediately. Every card below previews the
+   treatment LIVE on the learner's own current picture (the letter
+   disc when they have no photo yet). */
+const AVATAR_FX=[
+  {item:"avatar_fx_breath",price:150,ar:"التنفّس الهادئ",en:"Gentle breath",band:"linear-gradient(120deg,#0e7490,#083344)",da:"تكبير بطيء ونبض هادئ لصورتك، كأنها تتنفس",de:"A slow gentle zoom, as if your picture is breathing"},
+  {item:"avatar_fx_shine",price:200,ar:"لمعة الضوء",en:"Light shine",band:"linear-gradient(120deg,#b45309,#451a03)",da:"شريط ضوء ناعم يعبر صورتك كل شوية",de:"A soft band of light sweeps across your picture now and then"},
+  {item:"avatar_fx_particles",price:250,ar:"الجسيمات الصاعدة",en:"Rising particles",band:"linear-gradient(120deg,#155e75,#0b2536)",da:"جسيمات صغيرة مضيئة تصعد حول صورتك",de:"Small glowing particles drift upward around your picture"},
+  {item:"avatar_fx_orbit",price:300,ar:"الحلقة المدارية",en:"Orbit ring",band:"linear-gradient(120deg,#334155,#0b1120)",da:"حلقة مضيئة تدور ببطء حول صورتك",de:"A glowing ring slowly circles your picture"},
+  {item:"avatar_fx_aurora",price:400,ar:"توهج الشفق",en:"Aurora glow",band:"linear-gradient(120deg,#0f766e,#1e1b4b)",da:"توهج ملوّن يتحرك ببطء خلف صورتك وحولها",de:"A shifting colored glow moves slowly behind and around your picture"}];
+function avatarFxCatItem(item){return AVATAR_FX.find(x=>x.item===item)||null;}
+function avatarFxPreviewHTML(item,px){
+  const p=(typeof profOf==="function")?profOf():null;
+  const frame=(typeof frameOfAccount==="function")?frameOfAccount((typeof profAccount==="function")?profAccount():null):"";
+  let inner;
+  if(p&&p.pic)inner=`<img class="avatar" style="width:${px}px;height:${px}px" src="${p.pic}" alt="">`;
+  else{const nm=(typeof displayName==="function")?displayName():"?";inner=`<span class="avatar letter" style="width:${px}px;height:${px}px;font-size:${Math.max(11,Math.round(px*.48))}px">${escHTML(String(nm||"?").trim().charAt(0)||"?")}</span>`;}
+  return avatarFxWrap(frameWrap(inner,frame,px),item);
+}
+function avatarFxCardFoot(it){
+  const equipped=(typeof ownAvatarFx==="function")&&ownAvatarFx()===it.item;
+  if(equipped)return `<span class="chip l1">${T("مُفعّلة الآن ✓","Active now ✓")}</span><button class="btn sm" data-avfx-off="1">${T("إيقاف","Unequip")}</button>`;
+  if(ownsItem(it.item))return `<button class="btn primary sm" data-avfx-equip="${it.item}">${T("تفعيل","Equip")}</button>`;
+  return `<span class="pricepill${(S.gems||0)<it.price?" cant":""}">💠 ${AR(it.price)}</span><button class="btn primary sm" data-buy="${it.item}">${T("شراء","Buy")}</button>`;
+}
+function avatarFxStoreHTML(){
+  const cards=AVATAR_FX.map(it=>{
+    const equipped=(typeof ownAvatarFx==="function")&&ownAvatarFx()===it.item;
+    return `<div class="storecard">`+(equipped?`<span class="sc-ribbon">${T("مُفعّلة ✓","Active ✓")}</span>`:"")
+    +`<div class="sc-band" style="background:${it.band}"><div class="grow"><div class="sc-name">${escHTML(LANG==="en"?it.en:it.ar)}</div><div class="sc-bandsub">${escHTML(LANG==="en"?it.de:it.da)}</div></div><span class="sc-preview">${avatarFxPreviewHTML(it.item,52)}</span></div>`
+    +`<div class="sc-body"><div class="sc-foot">${avatarFxCardFoot(it)}</div></div></div>`;
+  }).join("");
+  return `<p class="small" style="margin-top:0">${T("معاينة حية على صورتك الحالية: الحركة اللي تفعّلها تظهر على صورتك في كل مكان في المنصة، في ملفك وترتيبك وقوائم أصدقائك وكورساتك.","A live preview on your current picture: the motion you activate shows on your picture everywhere on the platform, in your profile, the standings, your friends lists and your courses.")}</p>`
+    +`<div class="storegrid" style="margin-top:10px">${cards}</div>`;
+}
+/* equip (item id) or unequip ("") the signed-in learner's OWN treatment:
+   local profile first so every avatar re-renders at once, then the
+   profiles.avatar_fx self-update on the server, exactly the Orbi path */
+async function avatarFxEquip(item){
+  if(item&&!ownsItem(item))return;
+  const a=(typeof profAccount==="function")?profAccount():null;
+  if(a){if(!a.profile)a.profile={pic:"",nick:"",about:""};a.profile.avatarFx=item||"";try{saveCurrentAccount();}catch(e){}}
+  if(storeServer()&&typeof SESSION!=="undefined"&&SESSION&&SESSION.uid){
+    try{await sbCall(SB.from("profiles").update({avatar_fx:item||null}).eq("id",SESSION.uid));}catch(e){}
+  }
+  try{syncProfileUI();}catch(e){}
+  try{renderHub();}catch(e){}
+  try{renderStore();}catch(e){}
+  storeToast(item?T("تم تفعيل الحركة على صورتك ✓","The motion is now active on your picture ✓"):T("تم إيقاف حركة الصورة","Picture motion turned off"));
+}
 async function storeRefreshPurchases(){
   try{
     if(!((typeof sbServerSession==="function")&&sbServerSession()))return;
@@ -14365,9 +14473,9 @@ function storeSyncGems(){
 }
 function storeAvatarInner(px){
   const p=(typeof profOf==="function")?profOf():null;
-  if(p&&p.pic)return `<img class="avatar" style="width:${px}px;height:${px}px" src="${p.pic}" alt="">`;
+  if(p&&p.pic)return avatarFxWrap(`<img class="avatar" style="width:${px}px;height:${px}px" src="${p.pic}" alt="">`,(typeof ownAvatarFx==="function")?ownAvatarFx():"");
   const nm=(typeof displayName==="function")?displayName():"?";
-  return `<span class="avatar letter" style="width:${px}px;height:${px}px;font-size:${Math.max(11,Math.round(px*.48))}px">${escHTML(String(nm||"?").trim().charAt(0)||"?")}</span>`;
+  return avatarFxWrap(`<span class="avatar letter" style="width:${px}px;height:${px}px;font-size:${Math.max(11,Math.round(px*.48))}px">${escHTML(String(nm||"?").trim().charAt(0)||"?")}</span>`,(typeof ownAvatarFx==="function")?ownAvatarFx():"");
 }
 function bundleContentsHTML(b){
   const chips=b.frames.map(f=>`<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${frameWrap(storeAvatarInner(26),f,26)} ${escHTML(LANG==="en"?FRAME_META[f].en:FRAME_META[f].ar)}</span>`).join(" ");
@@ -14381,7 +14489,7 @@ function bundleContentsHTML(b){
    learner is standing in. Only the first section (bundles) starts
    open. Presentation only: prices, buy and equip flows, ownership
    states and server calls are exactly as before. */
-const STORE_ACC={bundles:true,orbi:false,ess:false,gift:false};
+const STORE_ACC={bundles:true,orbi:false,avfx:false,ess:false,gift:false};
 function storeAccHTML(key,title,hint,body){
   const open=!!STORE_ACC[key];
   return `<div class="acc${open?" open":""}"><button type="button" class="acc-h" data-acc-t="${key}" aria-expanded="${open?"true":"false"}"><span class="grow"><span class="acc-t">${title}</span><span class="acc-hint">${hint}</span></span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="acc-b"><div class="acc-in"><div class="acc-pad">${body}</div></div></div></div>`;
@@ -14420,6 +14528,7 @@ function renderStore(){
     +orbiHeroHTML()
     +storeAccHTML("bundles",T("حزم الإطارات والألقاب والثيمات","Frame, title and theme bundles"),AR(STORE_BUNDLES.length)+" "+T("حزم","bundles"),`<div class="storegrid" style="margin-top:0">${bundles}</div>`)
     +storeAccHTML("orbi",T("تخصيص أوربي","Orbi Customization"),T("توهجات ومؤثرات وملابس لأوربي","Glows, effects and outfits for Orbi"),orbiStoreHTML())
+    +storeAccHTML("avfx",T("الصورة الشخصية المتحركة","Animated Profile Picture"),T("خمس حركات حية لصورتك الشخصية","Five live motions for your profile picture"),avatarFxStoreHTML())
     +storeAccHTML("ess",T("أساسيات","Essentials"),T("درع السلسلة ومحاولة إضافية لتحدي اليوم","A streak shield and an extra daily attempt"),`<div class="storegrid" style="margin-top:0">${ess}</div>`)
     +storeAccHTML("gift",T("🎁 إهداء حزمة لصديق","🎁 Gift a bundle to a friend"),T("الحزمة توصل لصديقك فورًا","The bundle reaches your friend at once"),
       `<p class="small" style="margin-top:0">${T("اختار الحزمة والصديق — الحزمة بتوصله فورًا وبيتلبس أول إطار فيها تلقائيًا، وبيوصله إشعار بالهدية.","Pick the bundle and the friend — it reaches them at once, its first frame is auto-worn, and they get a gift notification.")}</p>`
@@ -14430,6 +14539,8 @@ function renderStore(){
   zone.querySelectorAll("[data-acc-t]").forEach(h=>{h.onclick=()=>{const k=h.dataset.accT;STORE_ACC[k]=!STORE_ACC[k];const acc=h.parentElement;if(acc){acc.classList.toggle("open",STORE_ACC[k]);h.setAttribute("aria-expanded",STORE_ACC[k]?"true":"false");}};});
   zone.querySelectorAll("[data-buy]").forEach(btn=>{btn.onclick=()=>{storeAskConfirm(btn.dataset.buy,null,"");};});
   zone.querySelectorAll("[data-orbi-equip]").forEach(btn=>{btn.onclick=()=>{const pr=String(btn.dataset.orbiEquip||"").split(":");orbiEquip(pr[0],pr[1]||"");};});
+  zone.querySelectorAll("[data-avfx-equip]").forEach(btn=>{btn.onclick=()=>{avatarFxEquip(btn.dataset.avfxEquip);};});
+  zone.querySelectorAll("[data-avfx-off]").forEach(btn=>{btn.onclick=()=>{avatarFxEquip("");};});
   zone.querySelectorAll("[data-gbundle]").forEach(btn=>{btn.onclick=()=>{STORE.giftBundle=btn.dataset.gbundle;STORE.msg="";renderStore();};});
   const gb=document.getElementById("storeGiftBtn");
   if(gb)gb.onclick=()=>{
@@ -14454,16 +14565,18 @@ function renderStoreGiftUsers(){
   const gb=document.getElementById("storeGiftBtn");
   if(!list.length){if(gb)gb.style.display="none";box.innerHTML=hint;wireHint();return;}
   if(gb)gb.style.display="";
-  box.innerHTML=list.map(u=>`<div class="owrow" data-sfriend="${escHTML(u.uid)}" style="cursor:pointer;${STORE.giftUid===u.uid?"background:var(--amber-bg);border-radius:8px;padding-inline:6px":""}">${(typeof anyAvatarHTML==="function")?anyAvatarHTML(u.name,u.pic||"",30,u.frame||""):""}<span class="grow"><b>${escHTML(u.name)}</b>${u.nick?` <span class="small">@${escHTML(u.nick)}</span>`:""}</span>${STORE.giftUid===u.uid?`<span class="chip l1">${T("مختار","Selected")}</span>`:""}</div>`).join("")+hint;
+  box.innerHTML=list.map(u=>`<div class="owrow" data-sfriend="${escHTML(u.uid)}" style="cursor:pointer;${STORE.giftUid===u.uid?"background:var(--amber-bg);border-radius:8px;padding-inline:6px":""}">${(typeof anyAvatarHTML==="function")?anyAvatarHTML(u.name,u.pic||"",30,u.frame||"",u.fx||""):""}<span class="grow"><b>${escHTML(u.name)}</b>${u.nick?` <span class="small">@${escHTML(u.nick)}</span>`:""}</span>${STORE.giftUid===u.uid?`<span class="chip l1">${T("مختار","Selected")}</span>`:""}</div>`).join("")+hint;
   box.querySelectorAll("[data-sfriend]").forEach(r=>{r.onclick=()=>{const u=list.find(x=>x.uid===r.dataset.sfriend);if(!u)return;STORE.giftUid=u.uid;STORE.giftName=u.name;STORE.msg="";renderStoreGiftUsers();renderStoreConfirm();};});
   wireHint();
 }
 function storeItemLabel(item){
+  const af=avatarFxCatItem(item);if(af)return LANG==="en"?af.en:af.ar;
   const oi=orbiCatItem(item);if(oi)return LANG==="en"?oi.en:oi.ar;
   if(item.indexOf("bundle:")===0){const b=STORE_BUNDLES.find(x=>"bundle:"+x.k===item);return b?(LANG==="en"?b.en:b.ar):item;}
   const e=STORE_ESSENTIALS.find(x=>x.item===item);return e?(LANG==="en"?e.en:e.ar):item;
 }
 function storeItemPrice(item){
+  const af=avatarFxCatItem(item);if(af)return af.price;
   const oi=orbiCatItem(item);if(oi)return oi.price;
   if(item.indexOf("bundle:")===0){const b=STORE_BUNDLES.find(x=>"bundle:"+x.k===item);return b?b.price:0;}
   const e=STORE_ESSENTIALS.find(x=>x.item===item);return e?e.price:0;
@@ -14585,6 +14698,9 @@ async function storeDoBuy(){
     refreshGemUI();
     await storeSyncGems();
     await storeRefreshPurchases();
+    /* buying an animated-picture treatment equips it immediately, the
+       same buy-then-wear feel as the rest of the store */
+    if(!c.target&&c.item.indexOf("avatar_fx_")===0){try{await avatarFxEquip(c.item);}catch(e){}}
   }catch(e){
     /* backstop: the balance changed between the pre-check and the server
        call — the server's insufficient_gems gets the same named message */
@@ -16126,10 +16242,10 @@ function friendsLoad(force){
       if(ids.length){
         /* profiles of MY friends only — the ids come from my own friends
            rows, never from a directory listing */
-        const pr=await sbCall(SB.from("profiles").select("id,display_name,nickname,avatar_url,frame,role").in("id",ids));
+        const pr=await sbCall(SB.from("profiles").select("id,display_name,nickname,avatar_url,frame,role,avatar_fx").in("id",ids));
         if(pr&&!pr.error&&Array.isArray(pr.data))pr.data.forEach(pf=>{profs[pf.id]=pf;});
       }
-      const fresh=ids.map(id=>{const pf=profs[id]||{};return {uid:id,name:((pf.nickname||"").trim())||((pf.display_name||"").trim())||T("طالب","Student"),nick:(pf.nickname||"").trim(),pic:pf.avatar_url||"",frame:(typeof frameResolve==="function")?frameResolve(pf.frame,pf.role||""):""};});
+      const fresh=ids.map(id=>{const pf=profs[id]||{};return {uid:id,name:((pf.nickname||"").trim())||((pf.display_name||"").trim())||T("طالب","Student"),nick:(pf.nickname||"").trim(),pic:pf.avatar_url||"",frame:(typeof frameResolve==="function")?frameResolve(pf.frame,pf.role||""):"",fx:pf.avatar_fx||""};});
       if(FRIENDS.gen===gen)FRIENDS.list=fresh;
     }catch(e){/* keep the list we already had — the screen shows its honest state */}
     if(FRIENDS.gen===gen){FRIENDS.loaded=true;FRIENDS.loading=null;}
@@ -16163,7 +16279,7 @@ function renderFriendsList(){
      rendered as my own friend */
   const myUid=(typeof SESSION!=="undefined"&&SESSION&&SESSION.uid)||null;
   const list=(FRIENDS.list||[]).filter(u=>u&&u.uid&&(!myUid||u.uid!==myUid));
-  box.innerHTML=list.length?list.map(u=>`<div class="owrow">${(typeof anyAvatarHTML==="function")?anyAvatarHTML(u.name,u.pic||"",34,u.frame||""):""}<span class="grow"><b>${escHTML(u.name)}</b>${u.nick?` <span class="small">@${escHTML(u.nick)}</span>`:""}</span><button class="btn sm" data-frdel="${escHTML(u.uid)}">${T("حذف","Remove")}</button></div>`).join("")
+  box.innerHTML=list.length?list.map(u=>`<div class="owrow">${(typeof anyAvatarHTML==="function")?anyAvatarHTML(u.name,u.pic||"",34,u.frame||"",u.fx||""):""}<span class="grow"><b>${escHTML(u.name)}</b>${u.nick?` <span class="small">@${escHTML(u.nick)}</span>`:""}</span><button class="btn sm" data-frdel="${escHTML(u.uid)}">${T("حذف","Remove")}</button></div>`).join("")
     :`<p class="small">${T("لسه معندكش أصدقاء — شارك معرفك مع أصحابك، أو ضيف صديق بمعرفه من فوق.","No friends yet — share your ID with your friends, or add a friend by their ID above.")}</p>`;
   box.querySelectorAll("[data-frdel]").forEach(b=>{b.onclick=()=>friendsRemove(b.dataset.frdel);});
 }
