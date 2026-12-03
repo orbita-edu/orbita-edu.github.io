@@ -58739,7 +58739,9 @@ function speakDevice(text,btn){
       if(v)u.voice=v;
       u.lang=(c.l==="ar")?"ar-EG":"en-US";
       u.rate=1;
-      u.pitch=(gender==="female")?1.05:1;
+      /* on devices with a single Arabic voice the pitch shift is the
+         only audible difference between the two gender choices */
+      u.pitch=(gender==="female")?1.15:0.88;
       if(idx===lastIdx){
         u.onend=function(){if(mySeq===speakSeq){if(speakingBtn)setSpkBtn(speakingBtn,false);speakingBtn=null;speakingText=null;}};
         u.onerror=function(){if(mySeq===speakSeq){if(speakingBtn)setSpkBtn(speakingBtn,false);speakingBtn=null;speakingText=null;}};
@@ -58826,10 +58828,18 @@ function speakServer(text,btn){
   if(speakingBtn)setSpkBtn(speakingBtn,true);
   var chunks=ttsChunks(cleanForSpeech(tx));
   var voice=(CFG.vgender==="female")?"female":"male";
-  var idx=0,failed=false;
+  var idx=0,failed=false,played=false;
   function finish(){
     if(mySeq!==speakSeq)return;
-    if(failed){speakDevice(tx,btn);return;}
+    if(failed){
+      /* fall back to the device voice only when nothing was heard yet;
+         if part of the reply already played in the neural voice, stop
+         quietly instead of replaying the whole text in the phone voice */
+      if(!played){speakDevice(tx,btn);return;}
+      if(speakingBtn)setSpkBtn(speakingBtn,false);
+      if(speakingText===tx){speakingBtn=null;speakingText=null;}
+      return;
+    }
     if(speakingBtn)setSpkBtn(speakingBtn,false);
     if(speakingText===tx){speakingBtn=null;speakingText=null;}
   }
@@ -58847,21 +58857,25 @@ function speakServer(text,btn){
         a.onended=function(){if(srvAudio===a)srvAudio=null;next();};
         a.onerror=function(){if(mySeq===speakSeq){failed=true;finish();}};
         var p=a.play();
-        if(p&&typeof p.catch==="function")p.catch(function(){if(mySeq===speakSeq){failed=true;finish();}});
+        if(p&&typeof p.then==="function"){p.then(function(){played=true;},function(){if(mySeq===speakSeq){failed=true;finish();}});}
+        else played=true;
       }catch(e){failed=true;finish();}
     }).catch(function(){if(mySeq===speakSeq){failed=true;finish();}});
   }
   if(!chunks.length){finish();return;}
   next();
 }
-/* playback entry point: the server voice is preferred whenever voice
-   replies are on; any failure lands silently on the device voice */
+/* playback entry point: every spoken reply, automatic or from the
+   listen button, goes to the server neural voice first, in the gender
+   chosen in Orbi's settings; the device voice is only the silent
+   fallback when the server voice cannot be reached. The settings
+   toggle (CFG.voice) decides only whether replies are spoken
+   automatically, never which voice is used. */
 function speak(text,btn){
   var tx=String(text);
   if(speakingText===tx&&(btn&&btn===speakingBtn)){stopSpeak();return;}
   stopSpeak();
-  if(CFG.voice)speakServer(tx,btn);
-  else speakDevice(tx,btn);
+  speakServer(tx,btn);
 }
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
 var mic=document.getElementById("orbiMic"),recog=null,
@@ -59651,8 +59665,8 @@ function syncSettingsUI(){
 }
 function wireSettings(){
   function bind(id,fn){var el=document.getElementById(id);if(el)el.addEventListener("change",function(){fn(el);saveCfg();});}
-  bind("orbiSetVoice",function(el){CFG.voice=el.checked;if(CFG.voice)speak(L("تمام، الردود الصوتية اشتغلت.","Voice replies are on."));});
-  bind("orbiSetVGender",function(el){CFG.vgender=el.value;if(CFG.voice)speak(L("تمام، بقى صوتي كده.","Done, this is my voice now."));});
+  bind("orbiSetVoice",function(el){CFG.voice=el.checked;if(CFG.voice)speak(L("تمام، الردود الصوتية اشتغلت.","Voice replies are on."));else stopSpeak();});
+  bind("orbiSetVGender",function(el){CFG.vgender=el.value;speak(L("تمام، بقى صوتي كده.","Done, this is my voice now."));});
   bind("orbiSetScope",function(el){CFG.scope=el.value;});
   bind("orbiSetDetail",function(el){CFG.detail=el.value;});
   bind("orbiSetStyle",function(el){CFG.style=el.value;});
