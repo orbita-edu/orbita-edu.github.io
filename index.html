@@ -9507,7 +9507,7 @@ startQuiz=function(exp){_sqMission(exp);const b=document.getElementById("labMiss
 /* ================= INVITE-A-FRIEND SYSTEM =================
    "+" in Settings -> friend's email -> a unique invite code + link tied to the
    inviter's account (max 5). When the friend registers with the code and
-   completes their first experiment, the inviter is credited +100 gems once. */
+   completes their first experiment, the inviter is credited +1000 gems once. */
 function findInviteByCode(code){
   if(!code)return null;code=String(code).trim().toUpperCase();
   for(const em in ACCOUNTS){const pr=ACCOUNTS[em]&&ACCOUNTS[em].progress;
@@ -9547,7 +9547,7 @@ function newInviteCode(){
   return c;
 }
 function inviteStatus(iv){
-  if(iv.rewarded)return T("اكتملت — وصلك +100 💠","Completed — you received +100 💠");
+  if(iv.rewarded)return T("اكتملت — وصلك +1000 💠","Completed — you received +1000 💠");
   if(ACCOUNTS[iv.email])return T("سجّل — بانتظار إكمال أول تجربة","Registered — awaiting their first experiment");
   return T("بانتظار التسجيل","Awaiting registration");
 }
@@ -9598,7 +9598,7 @@ function renderInvites(){
   const canInvite=(SESSION.mode==="user"||SESSION.mode==="owner");
   const totalCodes=srvTotal!=null?Math.max(srvTotal,invs.length):invs.length;
   if(add){const dis=!canInvite||totalCodes>=5;add.disabled=dis;add.style.opacity=dis?.45:1;}
-  list.innerHTML=invs.length?invs.map(iv=>`<div class="invitem"><div><b>${escHTML(iv.email||(iv.srvUid?(SB_INV_NAMES[iv.srvUid]||""):"")||T("صديق سجّل بدعوتك","A friend who joined via your invite"))}</b><div class="small">${escHTML(iv.code)} — ${inviteStatus(iv)}${iv.personal?" · "+T("سجّل بكودك الشخصي","Registered with your personal code"):""}</div></div><span class="chip">${iv.rewarded?"+100 💠":T("قيد الانتظار","Pending")}</span></div>`).join("")
+  list.innerHTML=invs.length?invs.map(iv=>`<div class="invitem"><div><b>${escHTML(iv.email||(iv.srvUid?(SB_INV_NAMES[iv.srvUid]||""):"")||T("صديق سجّل بدعوتك","A friend who joined via your invite"))}</b><div class="small">${escHTML(iv.code)} — ${inviteStatus(iv)}${iv.personal?" · "+T("سجّل بكودك الشخصي","Registered with your personal code"):""}</div></div><span class="chip">${iv.rewarded?"+1000 💠":T("قيد الانتظار","Pending")}</span></div>`).join("")
     :`<p class="small">${T("لسه ما بعتّش أي دعوة — اضغط + وادعُ أول صديق.","No invites sent yet — tap + and invite your first friend.")}</p>`;
 }
 /* Re-read this account's invite rows from the server (codes + used_by), learn
@@ -9674,7 +9674,7 @@ function creditInviteReward(){
     if(res){res.style.display="block";
       const lo=document.getElementById("invLinkOut");if(lo)lo.value=inviteLink(code);
       const co=document.getElementById("invCodeOut");if(co)co.value=code;
-      const nt=document.getElementById("invResultNote");if(nt)nt.textContent=T("ابعت الرابط أو الكود لصديقك — لما يسجّل بيه ويخلّص أول تجربة، هيوصلك +100 💠.","Send the link or the code to your friend — when they register with it and finish their first experiment, you receive +100 💠.");
+      const nt=document.getElementById("invResultNote");if(nt)nt.textContent=T("ابعت الرابط أو الكود لصديقك — لما يسجّل بيه ويخلّص أول تجربة، هيوصلك +1000 💠.","Send the link or the code to your friend — when they register with it and finish their first experiment, you receive +1000 💠.");
     }
     say("");renderInvites();
   };
@@ -9843,7 +9843,7 @@ Object.assign(I18N,{
  "inv_my_d":["أي صديق يسجّل بكودك الشخصي أو من رابطك ويكمل أول تجربة له يضيف لك 1000 💠. وتُحتسب الدعوة ضمن حد الدعوات الخمس لحسابك.","Any friend who registers with your personal code or link and completes their first experiment adds 1000 💠 to you, and the invite counts toward your account's 5-invite limit."],
  "inv_copy_code":["نسخ الكود","Copy code"],
  "inv_share":["مشاركة الدعوة","Share invite"],
- "set_inv_d":["اضغط + واكتب إيميل صديقك — هيتولد له رابط دعوة وكود خاص بحسابك. لما يسجّل بالكود ويخلّص أول تجربة، هيوصلك +100 💠. الحد الأقصى 5 دعوات لكل حساب.","Tap + and enter your friend's email — an invite link and a code tied to your account are generated. When they register with the code and complete their first experiment, you receive +100 💠. Maximum 5 invites per account."],
+ "set_inv_d":["اضغط + واكتب إيميل صديقك — هيتولد له رابط دعوة وكود خاص بحسابك. لما يسجّل بالكود ويخلّص أول تجربة، هيوصلك 1000 💠. الحد الأقصى 5 دعوات لكل حساب.","Tap + and enter your friend's email — an invite link and a code tied to your account are generated. When they register with the code and complete their first experiment, you receive 1000 💠. Maximum 5 invites per account."],
  "bot_initial":["ب","B"],
  "rank_how3":["إعادة نفس التجربة: <b>5 XP</b> أساسية + <b>مكافأة تحسين</b> لو كسرت رقمك الشخصي الأفضل فيها (فرق الـXP المستحق عن أفضل نتيجة سابقة). العب وجرّب بحرية.","Replaying the same experiment: <b>5 XP</b> base + an <b>improvement bonus</b> if you beat your personal best in it (the difference in entitled completion XP over your previous best). Play and retry freely."]
 });
@@ -11126,7 +11126,7 @@ if(_bumpSb){
    Called by the invited user's own client, it validates the caller's
    signup metadata (invited_by code, inv_rewarded flag), requires at least
    one completed experiment in progress, then atomically marks the invite
-   used, inserts the inviter's +100 gems 'invite' row, and sets the
+   used, inserts the inviter's +1000 gems 'invite' row, and sets the
    caller's inv_rewarded metadata. Idempotent: it answers 'ok' exactly
    once, 'already' afterwards, and 'notyet' before the first completion.
    Every failure and non-'ok' answer is silent — a later sign-in or
