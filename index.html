@@ -1295,6 +1295,9 @@ html[dir="ltr"] .sc-ribbon{transform:rotate(45deg)}
 .orbi-act{background:var(--surface2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
 .orbi-spk{background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;color:var(--muted)}
 .orbi-msg img.orbi-img{display:block;max-width:220px;max-height:220px;border-radius:10px;margin:0 0 6px}
+.orbi-msg .orbi-math{direction:ltr;unicode-bidi:isolate}
+.orbi-msg .orbi-math.disp{display:block;text-align:center;margin:8px 0;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.orbi-msg .katex{font-size:1.05em}
 .orbi-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .orbi-sugg{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
 .orbi-chip{background:var(--surface);border:1.5px solid var(--teal);color:var(--teal);border-radius:999px;padding:7px 13px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
@@ -64002,12 +64005,113 @@ function richHTML(t){
   var s=String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   return s.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
 }
+/* ---------- LaTeX rendering inside chat messages ----------
+   Bot and user message text passes through splitMath: $$...$$ and
+   \[...\] become display math, \(...\) and $...$ become inline math,
+   and every math segment is typeset by the page's own KaTeX into real
+   math (fractions, roots, powers) while the Arabic text around it
+   keeps its direction and line order. A message with no math is
+   rendered exactly as before, byte for byte. The single-$ form is
+   guarded: a $...$ span is treated as math only when its content
+   really looks like math (a LaTeX command, braces/superscripts, or
+   letters combined with operators), so prices like $5 — or a price
+   range like $5 to $10 — stay plain text. If KaTeX has not loaded
+   yet when a message arrives, the segment is kept as its raw source
+   text and typeset as soon as KaTeX appears; the message is never
+   lost and never broken. */
+function looksMath(c){
+  if(!c||c.length>200)return false;
+  if(/^\s|\s$/.test(c))return false;
+  if(c.indexOf("\n")>=0)return false;
+  if(/\\[a-zA-Z]+/.test(c))return true;
+  if(/[\^_{}]/.test(c)&&/[a-zA-Z0-9]/.test(c))return true;
+  if(/[a-zA-Zα-ωΑ-Ω]/.test(c)&&/[=+*\/<>]/.test(c))return true;
+  if(/[∀-⋿Δπ√∫∑∞≤≥≠±×÷]/.test(c))return true;
+  return false;
+}
+function splitMath(text){
+  var s=String(text||""),segs=[],buf="",i=0,n=s.length;
+  function pushBuf(){if(buf){segs.push({text:buf});buf="";}}
+  while(i<n){
+    var c=s[i],j=-1;
+    if(c==="$"&&s[i+1]==="$"){
+      j=s.indexOf("$$",i+2);
+      if(j>i+2){pushBuf();segs.push({math:1,display:1,tex:s.slice(i+2,j),raw:s.slice(i,j+2)});i=j+2;continue;}
+    }else if(c==="\\"&&s[i+1]==="["){
+      j=s.indexOf("\\]",i+2);
+      if(j>i+2){pushBuf();segs.push({math:1,display:1,tex:s.slice(i+2,j),raw:s.slice(i,j+2)});i=j+2;continue;}
+    }else if(c==="\\"&&s[i+1]==="("){
+      j=s.indexOf("\\)",i+2);
+      if(j>i+2){pushBuf();segs.push({math:1,tex:s.slice(i+2,j),raw:s.slice(i,j+2)});i=j+2;continue;}
+    }else if(c==="\\"&&s[i+1]==="$"){
+      buf+="$";i+=2;continue;
+    }else if(c==="$"){
+      j=s.indexOf("$",i+1);
+      if(j>i+1&&looksMath(s.slice(i+1,j))){
+        pushBuf();segs.push({math:1,tex:s.slice(i+1,j),raw:s.slice(i,j+1)});i=j+1;continue;
+      }
+    }
+    buf+=c;i++;
+  }
+  pushBuf();
+  return segs;
+}
+var orbiMathPending=[],orbiMathTimer=null;
+function orbiMathFlush(){
+  if(!window.katex||typeof katex.render!=="function")return;
+  var list=orbiMathPending;orbiMathPending=[];
+  list.forEach(function(p){
+    if(p.el&&p.el.isConnected){
+      try{katex.render(p.tex,p.el,{displayMode:!!p.display,throwOnError:false,strict:false});}
+      catch(e){p.el.textContent=p.raw;}
+    }
+  });
+}
+function orbiMathWatch(){
+  if(orbiMathTimer)return;
+  var tries=0;
+  orbiMathTimer=setInterval(function(){
+    tries++;
+    if(window.katex&&typeof katex.render==="function"){
+      clearInterval(orbiMathTimer);orbiMathTimer=null;orbiMathFlush();
+    }else if(tries>=60){clearInterval(orbiMathTimer);orbiMathTimer=null;}
+  },250);
+}
+function renderMathInto(w,seg){
+  if(window.katex&&typeof katex.render==="function"){
+    try{katex.render(seg.tex,w,{displayMode:!!seg.display,throwOnError:false,strict:false});return;}
+    catch(e){}
+  }
+  w.textContent=seg.raw;
+  orbiMathPending.push({el:w,tex:seg.tex,display:seg.display,raw:seg.raw});
+  orbiMathWatch();
+}
+function fillMsgBody(body,text,rich){
+  var segs=splitMath(text),hasMath=false,i;
+  for(i=0;i<segs.length;i++)if(segs[i].math){hasMath=true;break;}
+  if(!hasMath){
+    if(rich)body.innerHTML=richHTML(text);else body.textContent=text;
+    return;
+  }
+  segs.forEach(function(sg){
+    if(!sg.math){
+      if(rich){var sp=document.createElement("span");sp.innerHTML=richHTML(sg.text);body.appendChild(sp);}
+      else body.appendChild(document.createTextNode(sg.text));
+    }else{
+      var w=document.createElement("span");
+      w.className="orbi-math"+(sg.display?" disp":"");
+      w.setAttribute("dir","ltr");
+      renderMathInto(w,sg);
+      body.appendChild(w);
+    }
+  });
+}
 function buildMsg(who,text,opts){
   opts=opts||{};
   var d=document.createElement("div");d.className="orbi-msg "+(who==="me"?"me":"bot");
   if(opts.img){var im=document.createElement("img");im.className="orbi-img";im.src=opts.img;im.alt=L("صورة مرفقة","Attached image");d.appendChild(im);}
   var body=document.createElement("span");
-  if(opts.rich)body.innerHTML=richHTML(text);else body.textContent=text;
+  fillMsgBody(body,text,!!opts.rich);
   d.appendChild(body);
   if(who==="bot"){
     var sp=document.createElement("button");sp.className="orbi-spk";sp.type="button";sp.textContent="🔊";
@@ -65376,6 +65480,92 @@ function profanityCheck(text){
   for(i=0;i<PROF_SQUASH.length;i++){t=PROF_SQUASH[i];var ts=profSquash(t);if(ts.length>=4&&sq.indexOf(ts)>=0)return t;}
   return null;
 }
+/* ---------- identity guard for server replies ----------
+   The server brain is instructed to be Orbi; this is only a
+   client-side safety belt. When a server reply OPENS with an explicit
+   self-identification as an external model — "أنا Gemini…",
+   "I am a language model developed by Google…", "As an AI language
+   model, …" — that opening is rewritten to Orbi before the reply is
+   shown or spoken. It fires only on explicit self-ID phrases at the
+   very start of the reply (a short greeting may precede them): the
+   identity span may contain identity vocabulary only and a real
+   identity token must appear within its first words, so ordinary
+   content — including any scientific mention of Gemini or AI later
+   in the reply, or an opening like "أنا هشرح لك الذكاء الاصطناعي" —
+   is never touched. */
+var ORBI_ID_PROPER={gemini:1,"جيميناي":1,"جيمني":1,google:1,"جوجل":1,bard:1,"بارد":1};
+var ORBI_ID_ISH={language:1,model:1,ai:1,llm:1,"نموذج":1,"لغوي":1,"لغوية":1,"لغة":1,"ذكاء":1,"اصطناعي":1};
+var ORBI_ID_VOCAB={a:1,an:1,the:1,artificial:1,intelligence:1,large:1,assistant:1,virtual:1,digital:1,chatbot:1,conversational:1,advanced:1,smart:1,developed:1,created:1,built:1,made:1,trained:1,by:1,from:1,
+"مساعد":1,"افتراضي":1,"رقمي":1,"ذكي":1,"كبير":1,"ضخم":1,"من":1,"بواسطة":1,"بواسطه":1,"تم":1,"تطويره":1,"تطويري":1,"تطويرها":1,"طورته":1,"طورها":1,"صممته":1,"صممها":1,"أنشأته":1,"انشأته":1,"صنعته":1,"اسمي":1};
+function orbiIdWord(w){
+  return String(w||"").toLowerCase()
+    .replace(/[ً-ٰٟـ]/g,"")
+    .replace(/^[^a-zA-Z0-9_ء-يٮ-ۓ]+|[^a-zA-Z0-9_ء-يٮ-ۓ]+$/g,"");
+}
+/* set membership tolerant of tanwin spelling: "نموذجًا" normalizes to
+   "نموذجا", so a trailing ا is retried without it */
+function orbiIdHas(set,w){
+  if(set[w])return true;
+  if(w.length>3&&w.charAt(w.length-1)==="ا"&&set[w.slice(0,-1)])return true;
+  return false;
+}
+function orbiIdentityGuard(raw){
+  var s=String(raw||"");
+  if(!s.trim())return s;
+  var t=s.replace(/^\s+/,""),pre="";
+  var gm=t.match(/^((?:مرحب|أهل)[ااً]*\s*(?:بك|بيك|وسهل[ااً]*)?|السلام عليكم|hello|hi|hey)\s*[!،,.]*\s+/i);
+  if(gm){pre=gm[0];t=t.slice(pre.length);}
+  /* subordinate-clause opening: "As an AI language model, …" /
+     "بصفتي نموذجًا لغويًا، …" — strip the clause, keep the reply. */
+  var sm=t.match(/^(as\s+(?:an?|the)\s+[^,.\n]{1,80}|بصفتي\s+[^،.\n]{1,60}|كنموذج\s+[^،.\n]{1,60}|كوني\s+[^،.\n]{1,60})\s*[,،]\s*/i);
+  if(sm&&/(gemini|جيميناي|جيمني|google|جوجل|bard|بارد|language model|نموذج|ذكاء اصطناعي|artificial intelligence|\bai\b)/i.test(sm[1])){
+    var rest=t.slice(sm[0].length);
+    if(rest&&/[a-z]/.test(rest.charAt(0)))rest=rest.charAt(0).toUpperCase()+rest.slice(1);
+    return pre+rest;
+  }
+  /* direct opening: "أنا …" / "اسمي …" / "I am …" / "I'm …" / "My name is …" */
+  var im=t.match(/^(أنا\s+اسمي|أنا|اسمي|I\s+am|I['’]m|My\s+name\s+is)\s+/i);
+  if(!im)return s;
+  var intro=im[0],after=t.slice(intro.length);
+  var sent=after.match(/^[^.!؟\n]{1,200}/);
+  if(!sent)return s;
+  var clause=sent[0];
+  if(!/(gemini|جيميناي|جيمني|google|جوجل|bard|بارد|language model|نموذج لغوي|نموذج لغة|ذكاء اصطناعي|artificial intelligence)/i.test(clause))return s;
+  var wre=/\S+/g,wm,words=[];
+  while((wm=wre.exec(clause))!==null)words.push({raw:wm[0],end:wm.index+wm[0].length});
+  var consumed=0,firstId=-1,lastId=-1,k;
+  for(k=0;k<words.length;k++){
+    var w=orbiIdWord(words[k].raw);
+    if(orbiIdHas(ORBI_ID_PROPER,w)||orbiIdHas(ORBI_ID_ISH,w)){if(firstId<0)firstId=k;lastId=k;consumed=k+1;}
+    else if(orbiIdHas(ORBI_ID_VOCAB,w)){consumed=k+1;}
+    else break;
+  }
+  /* fire only on a real identity span: non-empty, with an identity
+     token appearing early. When the span stops mid-clause at a
+     content word, it ends at that identity token (any trailing
+     identity-vocabulary words stay in the sentence); when it runs
+     to the end of the clause, it is absorbed whole. */
+  if(!consumed||firstId<0||firstId>4)return s;
+  /* the span must carry real identity evidence: a proper model or
+     company name, an adjacent identity pair (language model /
+     نموذج لغوي / ذكاء اصطناعي), or "AI" paired with a role word.
+     A lone generic word ("I am an AI enthusiast") is not evidence. */
+  var hasProper=false,hasPair=false,hasAI=false,hasMate=false,prevIsh=false;
+  for(k=0;k<consumed;k++){
+    var w2=orbiIdWord(words[k].raw),ish=orbiIdHas(ORBI_ID_ISH,w2);
+    if(orbiIdHas(ORBI_ID_PROPER,w2))hasProper=true;
+    if(ish&&prevIsh)hasPair=true;
+    prevIsh=ish;
+    if(w2==="ai")hasAI=true;
+    if(w2==="model"||w2==="language"||w2==="assistant"||w2==="chatbot")hasMate=true;
+  }
+  if(!(hasProper||hasPair||(hasAI&&hasMate)))return s;
+  if(consumed<words.length)consumed=lastId+1;
+  var lastRaw=words[consumed-1].raw;
+  var punct=(lastRaw.match(/[.,،!؟:;]+$/)||[""])[0];
+  var name=/[؀-ۿ]/.test(intro)?"أوربي":"Orbi";
+  return pre+intro+name+after.slice(words[consumed-1].end-punct.length);
+}
 /* ---------- the smart router ----------
    The local engine always runs first. A confident platform answer (at
    or above ORBI_CONF_THRESHOLD) is delivered locally and never touches
@@ -65425,7 +65615,7 @@ function ask(raw,img){
   if(img){body.image=img.b64;body.imageMime=img.mime;}
   brainFetch(body,25000).then(function(r){
     if(!r||!r.reply)throw new Error("brain");
-    deliverRes({text:String(r.reply),state:"talking",rich:true});
+    deliverRes({text:orbiIdentityGuard(String(r.reply)),state:"talking",rich:true});
     busy=false;
   }).catch(function(){
     if(local)deliverRes(local);
