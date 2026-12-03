@@ -692,22 +692,26 @@ body.guest-on .screen .wrap{padding-top:46px}
 .scell.got .sm{color:#fff}
 .scell.today{border-color:var(--amber);box-shadow:inset 0 0 0 2px var(--amber)}
 /* ===== INFO (?) BUTTON ON THE LOGIN PAGE + ABOUT SCREEN =====
-   A DOCKED button: position:absolute at the bottom-start corner of the
-   #scr-login section itself, shown on the login screen only. It used to
-   float with position:fixed over the viewport, but the login card is
-   taller than a phone viewport, so at most scroll positions the card
-   slid underneath the floating button and the button covered the
-   card's bottom corner text. Docked inside the section instead, the
-   button sits in the reserved strip below the card (the "Made by" line
-   plus the login wrap's generous bottom padding give it a clear zone
-   of about 170px, more than twice the button's height), so its box can
-   never intersect the card's box at any width, in either theme or
-   language, at any scroll position. Visibility: hidden by default; the
-   .fabon class (kept in sync with #scr-login's .on state by a
-   MutationObserver next to its click wiring) shows it on the login
-   screen only, and the section itself is display:none elsewhere. */
+   A FLOATING button: position:fixed at the bottom-start corner of the
+   viewport, shown on the login screen only, floating above the page
+   content with its shadow (the .q circle's box-shadow). The login
+   card is taller than a phone viewport and scrolls through every
+   fixed vertical band, so the one spot that stays clear of it at any
+   scroll position is beside it: at phone widths the card keeps a
+   clear corridor on its inline-start side (the @media rule below),
+   wide enough for this button plus a gap in both languages (the
+   English caption is the wider one), so the button's box can never
+   intersect the card's box at 360 to 430 px, in either theme or
+   language, at any scroll position. The button element sits outside
+   #scr-login (right after the section): the section's entry
+   animation leaves a filled transform on it, and a transformed
+   ancestor would anchor a fixed descendant to the section instead
+   of the viewport. Visibility: hidden by default; the .fabon class
+   (kept in sync with #scr-login's .on state by a MutationObserver
+   next to its click wiring) shows it on the login screen only. */
 #scr-login .wrap{padding-bottom:118px}
-.infofab{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);inset-inline-start:12px;z-index:55;display:none;flex-direction:column;align-items:center;gap:3px;background:none;border:none;padding:4px;color:var(--teal-d);font-weight:700;min-height:0;cursor:pointer}
+@media (max-width:480px){#scr-login .card{margin-inline-start:112px}}
+.infofab{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);inset-inline-start:12px;z-index:55;display:none;flex-direction:column;align-items:center;gap:3px;background:none;border:none;padding:4px;color:var(--teal-d);font-weight:700;min-height:0;cursor:pointer}
 .infofab.fabon{display:flex}
 .infofab .q{width:54px;height:54px;border-radius:50%;background:var(--surface);border:2px solid var(--teal);color:var(--teal-d);font-size:1.7rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.22);line-height:1;transition:transform .12s ease}
 .infofab .cap{font-size:.72rem;background:var(--surface);border:1px solid var(--line);padding:1px 8px;border-radius:999px;box-shadow:var(--shadow)}
@@ -1590,15 +1594,21 @@ document.addEventListener("DOMContentLoaded",orbLogoHydrate);
     </div>
     <p class="madeby" dir="ltr">Made by Mohamed Nader Lotfy Abouelnaga</p>
   </div>
-  <!-- "About" button for the LOGIN screen only. It is docked inside
-       #scr-login itself, in the reserved strip below the login card
-       (see the .infofab CSS note), so its box can never overlap the
-       card or any of its text at any width or scroll position. -->
-  <button class="infofab" id="infoFab" type="button" aria-label="عن أوربيتا">
-    <span class="q" aria-hidden="true">؟</span>
-    <span class="cap" data-i18n="info_fab">عن الموقع</span>
-  </button>
 </section>
+
+<!-- "About" button for the LOGIN screen only. It floats with
+     position:fixed in the viewport's bottom-start corner (see the
+     .infofab CSS note), clear of the login card and all of its text
+     at any width or scroll position. It lives OUTSIDE #scr-login on
+     purpose: the section's entry animation leaves a filled transform
+     on the section, and a transformed ancestor would anchor this
+     fixed button to the section instead of the viewport. Its
+     visibility is still synced to the login screen alone by the
+     .fabon MutationObserver next to its click wiring. -->
+<button class="infofab" id="infoFab" type="button" aria-label="عن أوربيتا">
+  <span class="q" aria-hidden="true">؟</span>
+  <span class="cap" data-i18n="info_fab">عن الموقع</span>
+</button>
 
 <!-- ============ ABOUT / HOW THE LAB WORKS ============ -->
 <section class="screen" id="scr-info">
@@ -13439,11 +13449,12 @@ function renderInfo(){
 }
 const _ifab=document.getElementById("infoFab");
 if(_ifab)_ifab.onclick=()=>showScreen("scr-info");
-/* #infoFab lives inside #scr-login, docked below the login card (see its
-   CSS note); keep it visible on the login screen ONLY by mirroring
-   #scr-login's .on class onto it. Every screen switch goes through class
-   toggles on the sections, so a MutationObserver stays in sync with all
-   of them. */
+/* #infoFab floats over the viewport with position:fixed from outside
+   #scr-login (see its CSS note for why it cannot live inside the
+   section); keep it visible on the login screen ONLY by mirroring
+   #scr-login's .on class onto it. Every screen switch goes through
+   class toggles on the sections, so a MutationObserver stays in sync
+   with all of them. */
 (function(){
   const fab=document.getElementById("infoFab"),login=document.getElementById("scr-login");
   if(!fab||!login)return;
