@@ -64103,17 +64103,33 @@ function toks(s){
   });
   return out;
 }
+/* raw tokens: whole words only, normalized and stripped like toks()
+   but with NO synonym expansion. Identification scoring runs on raw
+   tokens only, so a generic word and its synonyms can never stack
+   into fake evidence, and a Latin word can only ever match the same
+   whole word, never a substring inside a longer word. */
+function rawToks(s){
+  var out=[],seen={};
+  norm(s).split(" ").forEach(function(w){
+    if(w.length<2)return;
+    var v=stripAl(w);
+    if(v.length<2||STOP[v]||STOP[w])return;
+    if(!seen[v]){seen[v]=1;out.push(v);}
+  });
+  return out;
+}
 function fieldOf(text,w){
   var set={},arr=toks(text);
   arr.forEach(function(t){set[t]=1;});
-  return {w:w,set:set,text:norm(text)};
+  var raw={},arrR=rawToks(text);
+  arrR.forEach(function(t){raw[t]=1;});
+  return {w:w,set:set,raw:raw,text:norm(text)};
 }
 function scoreFields(fields,qt,q){
   var s=0;
   qt.forEach(function(t){
     fields.forEach(function(f){
-      if(f.set[t])s+=f.w;
-      else if(f.w>=4&&t.length>=4&&f.text.indexOf(t)>=0)s+=f.w*0.5;
+      if(f.raw&&f.raw[t])s+=f.w;
     });
   });
   return s;
@@ -64212,6 +64228,29 @@ function buildIndex(){
       INDEX.inss.push({key:key,sh:sh,fields:[fieldOf(nm+" "+key,10),fieldOf(specs,5),fieldOf(body,1.2)]});
     });
   }
+  /* identity cards: for every experiment, the raw tokens of its
+     identity (Arabic and English title, Arabic and English goal, and
+     its theory topics) plus a document frequency for each token
+     across all experiments. A token found in many experiments is
+     generic and carries no identifying weight; a token found in one
+     or two is distinctive. Local delivery of an experiment answer is
+     gated on this identity evidence, never on scattered matches in
+     long explanation or instruction texts. */
+  var idf={};
+  INDEX.exps.forEach(function(d){
+    var seen={};
+    rawToks(d.e.t+" "+(((typeof EN_T!=="undefined")&&EN_T[d.e.n])||"")+" "+d.e.goal+" "+(((typeof EN_G!=="undefined")&&EN_G[d.e.n])||"")+" "+((d.e.theory||[]).join(" "))).forEach(function(t){seen[t]=1;});
+    d.idSet=seen;
+    Object.keys(seen).forEach(function(t){idf[t]=(idf[t]||0)+1;});
+  });
+  INDEX.idf=idf;
+  INDEX.exps.forEach(function(d){
+    d.idW=function(t){
+      var f=idf[t]||0;
+      if(!f||!d.idSet[t])return 0;
+      return f<=3?2:(f<=8?1:0);
+    };
+  });
   INDEX.help=buildHelp();
   INDEX.lang=isEn()?"en":"ar";
   return INDEX;
@@ -64657,10 +64696,21 @@ function identifyExp(q,qt,kb){
     if(s>cBestScore){cSecond=cBestScore;cBestScore=s;cBest=rec;}
     else if(s>cSecond)cSecond=s;
   });
-  if(cBest&&cBestScore>=25&&cBestScore>cSecond)return cBest;
+  /* scattered content evidence must be plural and unambiguous: one
+     lone distinctive token (25) can be a filler word that happens to
+     be rare in the corpus, so identification needs at least two
+     distinctive tokens, or a distinctive token plus a distinctive
+     adjacent word pair (50 or more), strictly ahead of the runner-up */
+  if(cBest&&cBestScore>=50&&cBestScore>cSecond)return cBest;
   var byFuzzy=bestTitle(kb,qRaw,q,true);
   if(byFuzzy)return byFuzzy;
-  if(ctxExp&&kb.byN[ctxExp])return kb.byN[ctxExp];
+  /* the experiment on screen is only ever used when the question
+     explicitly refers to it, or names its title; an ambiguous
+     question never inherits the open experiment by default */
+  if(ctxExp&&kb.byN[ctxExp]){
+    var ctxRec=kb.byN[ctxExp];
+    if(q.indexOf("التجربه دي")>=0||q.indexOf("التجربه الحاليه")>=0||q.indexOf("this experiment")>=0||titleScore(ctxRec,qRaw,q,false)>=10)return ctxRec;
+  }
   return null;
 }
 function composeInsPart(rec,part,enQ,qt){
@@ -64799,15 +64849,36 @@ function answer(qRaw){
     if(CFG.scope==="platform")return {text:L("أنا تمام والحمد لله، بس إعداداتي دلوقتي على أسئلة المنصة بس. اسألني عن تجربة أو قانون أو أي حاجة في أوربيتا وهجاوبك فورا.","I am fine, thanks, but my settings are currently limited to platform questions only. Ask me about an experiment, a law, or anything in Orbita and I will answer right away."),state:"talking"};
     return {text:L("أنا تمام والحمد لله، جاهز أساعدك. لو عندك سؤال في تجربة أو قانون أو أداة، قولي وأنا أشرحه لك.","I am great, thanks, and ready to help. If you have a question about an experiment, a law or an instrument, tell me and I will explain it."),state:"talking"};
   }
+  if(typeof INDEX!=="undefined"&&INDEX&&INDEX.lang!==(isEn()?"en":"ar"))INDEX=null;
+  var idx=buildIndex();
+  var qtR=rawToks(qRaw);
+  /* platform vocabulary: every identity token of every experiment,
+     every instrument sheet token, and every help key and guide token.
+     A Latin token outside this vocabulary is evidence of a topic the
+     platform does not hold. */
+  var vocab={};
+  idx.exps.forEach(function(d){Object.keys(d.idSet||{}).forEach(function(t){vocab[t]=1;});});
+  idx.inss.forEach(function(d){d.fields.forEach(function(f){Object.keys(f.raw||{}).forEach(function(t){vocab[t]=1;});});});
+  idx.help.forEach(function(h){(h.keys||[]).forEach(function(kw){rawToks(kw).forEach(function(t){vocab[t]=1;});});Object.keys((h.search&&h.search.raw)||{}).forEach(function(t){vocab[t]=1;});});
+  /* off-platform topic guard: two or more Latin tokens that appear in
+     no identity card and in no platform vocabulary mark a foreign
+     technical topic; the local engine must never answer it as if it
+     were one of our experiments, so it falls through to the honest
+     low-confidence path and on to the brain */
+  var latAbsent=qtR.filter(function(t){return /^[a-z][a-z0-9]*$/.test(t)&&t.length>=3&&!vocab[t];});
+  var extGuard=latAbsent.length>=2;
+  /* content tokens of the question that no experiment identity and
+     no platform vocabulary knows: evidence against any local
+     experiment identification */
+  var qContent=qtR.filter(function(t){return t.length>=4;});
+  var unmatched=qContent.filter(function(t){return !vocab[t];});
   /* instructions knowledge layer: questions about an experiment's
      instructions or practical work are platform questions, answered
      locally from the shipped instructions and bench facts, so they
      keep lastConf at 1 and never reach the brain */
   var kbRes=null;
-  try{kbRes=answerIns(q,qt,iv,isEnQ);}catch(e){kbRes=null;}
+  if(!extGuard){try{kbRes=answerIns(q,qt,iv,isEnQ);}catch(e){kbRes=null;}}
   if(kbRes)return kbRes;
-  if(typeof INDEX!=="undefined"&&INDEX&&INDEX.lang!==(isEn()?"en":"ar"))INDEX=null;
-  var idx=buildIndex();
   /* explicit experiment number */
   var numMatch=q.match(/(?:تجربه|experiment|exp)\s*(\d{1,2})/);
   if(numMatch&&typeof CATALOG!=="undefined"){
@@ -64820,46 +64891,81 @@ function answer(qRaw){
     var ce=null;CATALOG.forEach(function(e){if(e.n===ctxExp)ce=e;});
     if(ce)return composeExp(ce,iv);
   }
-  /* score everything */
+  /* score everything: field scores run on raw whole-word tokens
+     only, and in parallel every experiment earns an identity score
+     from the discriminative weight of the identity tokens the
+     question actually names */
   var bestExp=null,bestExpScore=0,bestExpAnchor=0,rankedExp=[];
+  var bestId=0,secondId=0,winRec=null;
   idx.exps.forEach(function(d){
-    var s=scoreFields(d.fields,qt,q);
-    var a=anchorOf(d.fields,qt,q,4);
-    if(q.length>=6&&norm(d.e.t).indexOf(q)>=0){s+=18;a+=18;}
-    if(ctxExp&&d.e.n===ctxExp)s+=14;
-    rankedExp.push({e:d.e,s:s,a:a});
+    var s=scoreFields(d.fields,qtR,q);
+    var a=anchorOf(d.fields,qtR,q,4);
+    var id=0,titleRaw=d.fields[0].raw||{};
+    qtR.forEach(function(t){
+      id+=d.idW(t);
+      /* a token from the experiment's own title is stronger identity
+         evidence than the same token inside a goal text */
+      if(titleRaw[t]&&((idx.idf[t]||99)<=8))id+=1;
+    });
+    if(q.length>=6&&norm(d.e.t).indexOf(q)>=0){s+=18;a+=18;id+=4;}
+    /* the open experiment earns its context bonus only when the
+       question actually identifies it; context alone never lifts an
+       unrelated question */
+    if(ctxExp&&d.e.n===ctxExp&&id>0)s+=14;
+    var rec={e:d.e,s:s,a:a,id:id,d:d};
+    rankedExp.push(rec);
+    if(id>bestId){secondId=bestId;bestId=id;winRec=rec;}
+    else if(id>secondId)secondId=id;
     if(s>bestExpScore){bestExpScore=s;bestExp=d.e;bestExpAnchor=a;}
   });
   rankedExp.sort(function(a,b){return b.s-a.s;});
   var bestIns=null,bestInsScore=0,bestInsAnchor=0,rankedIns=[];
+  var nmIns=null,nmInsScore=0,nmInsAnchor=0;
   idx.inss.forEach(function(d){
-    var s=scoreFields(d.fields,qt,q);
-    var nmT=toks(pickLang(d.sh.name));
-    for(var k=0;k<nmT.length;k++){if(nmT[k].length>=4&&qt.indexOf(nmT[k])>=0){s+=10;break;}}
-    var a=anchorOf(d.fields,qt,q,5);
+    var s=scoreFields(d.fields,qtR,q);
+    var nmHit=qtR.some(function(t){return d.fields[0].raw&&d.fields[0].raw[t];});
+    var a=anchorOf(d.fields,qtR,q,5);
     rankedIns.push({d:d,s:s,a:a});
     if(s>bestInsScore){bestInsScore=s;bestIns=d;bestInsAnchor=a;}
+    if(nmHit&&s>nmInsScore){nmInsScore=s;nmIns=d;nmInsAnchor=a;}
   });
   rankedIns.sort(function(a,b){return b.s-a.s;});
   var bestHelp=null,bestHelpScore=0,rankedHelp=[];
+  var qWords={};
+  q.split(" ").forEach(function(w){if(w){qWords[w]=1;qWords[stripAl(w)]=1;}});
   idx.help.forEach(function(h){
     var s=0;
-    (h.keys||[]).forEach(function(kw){if(q.indexOf(norm(kw))>=0)s+=11;});
-    s+=scoreFields([h.search],qt,q)*0.6;
+    /* help keys match as whole words (the ال prefix aside), never as
+       substrings: a short key like "xp" must not fire inside an
+       unrelated word like "experiment" */
+    (h.keys||[]).forEach(function(kw){
+      var kn=norm(kw);if(!kn)return;
+      var ok=kn.split(" ").every(function(w){return qWords[w]||qWords[stripAl(w)];});
+      if(ok)s+=11;
+    });
+    s+=scoreFields([h.search],qtR,q)*0.6;
     if(iv.price&&(h.topic.indexOf("أسعار")>=0||h.topic.indexOf("prices")>=0||/store items/i.test(h.topic)))s+=8;
     rankedHelp.push({h:h,s:s});
     if(s>bestHelpScore){bestHelpScore=s;bestHelp=h;}
   });
   rankedHelp.sort(function(a,b){return b.s-a.s;});
-  /* routing */
+  /* routing: an experiment is delivered locally only on real
+     identification: enough distinctive identity evidence, a clear
+     margin over the runner-up experiment, and the question's own
+     content not dominated by tokens no identity knows. On any doubt
+     the engine stays honest and lets the question fall through to
+     the low-confidence path instead of picking the least-bad
+     experiment. An instrument is delivered only when its own name
+     was actually mentioned. */
   if((iv.price||iv.where||iv.howmany)&&bestHelp&&bestHelpScore>=11){lastConf=Math.min(1,bestHelpScore/16);return composeHelp(bestHelp);}
-  var expOK=bestExp&&(bestExpScore>=22||bestExpAnchor>=4||(ctxExp&&bestExp.n===ctxExp&&bestExpScore>=8));
-  var insOK=bestIns&&(bestInsScore>=18||bestInsAnchor>=5);
-  if(bestIns&&insOK&&bestInsScore>=10&&bestInsScore>=bestExpScore){lastConf=Math.min(1,Math.max(bestInsScore/36,bestInsAnchor>=5?0.75:0));return composeIns(bestIns,iv);}
-  if(bestExp&&expOK&&bestExpScore>=8&&bestExpScore>=bestHelpScore){lastConf=Math.min(1,Math.max(bestExpScore/36,bestExpAnchor>=4?0.75:0));return composeExp(bestExp,iv);}
+  var winMatched=winRec?qContent.filter(function(t){return winRec.d.idSet[t];}).length:0;
+  var expOK=!extGuard&&!!winRec&&bestId>=2&&bestId>secondId&&winRec.s>=8&&!(unmatched.length>=2&&winMatched<unmatched.length);
+  var insOK=!extGuard&&!!nmIns&&nmInsScore>=10;
+  if(nmIns&&insOK&&(!expOK||nmInsScore>=winRec.s)){lastConf=Math.min(1,Math.max(nmInsScore/36,nmInsAnchor>=5?0.75:0));return composeIns(nmIns,iv);}
+  if(winRec&&expOK&&winRec.s>=bestHelpScore){lastConf=bestId>=3?0.92:0.8;return composeExp(winRec.e,iv);}
   if(bestHelp&&bestHelpScore>=11){lastConf=Math.min(1,bestHelpScore/16);return composeHelp(bestHelp);}
-  if(bestExp&&expOK&&bestExpScore>=8){lastConf=Math.min(1,Math.max(bestExpScore/36,bestExpAnchor>=4?0.75:0));return composeExp(bestExp,iv);}
-  if(bestIns&&insOK&&bestInsScore>=8){lastConf=Math.min(1,Math.max(bestInsScore/36,bestInsAnchor>=5?0.75:0));return composeIns(bestIns,iv);}
+  if(winRec&&expOK){lastConf=bestId>=3?0.92:0.8;return composeExp(winRec.e,iv);}
+  if(nmIns&&insOK){lastConf=Math.min(1,Math.max(nmInsScore/36,nmInsAnchor>=5?0.75:0));return composeIns(nmIns,iv);}
   /* honest fallback with the three closest indexed topics */
   var pool=[];
   rankedExp.forEach(function(r){if(r.s>0)pool.push({s:r.s,label:expTitle(r.e),q:expTitle(r.e)});});
