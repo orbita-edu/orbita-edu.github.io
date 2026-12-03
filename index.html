@@ -8910,9 +8910,50 @@ function texOf(el){const n=+el.getAttribute("data-fx");const th=(typeof THEORY!=
 function typesetInlineTex(root){
   const els=Array.from((root||document).querySelectorAll(".fxl[data-tex]:not([data-done])"));
   if(!els.length)return;
-  if(window.katex){els.forEach(el=>{const tex=el.getAttribute("data-tex");try{katex.render(tex,el,{displayMode:false,throwOnError:false,strict:false});}catch(e){el.textContent=tex;}el.setAttribute("data-done","1");});return;}
-  els.forEach(el=>{el.textContent="\\("+el.getAttribute("data-tex")+"\\)";el.classList.add("mj-pending");el.setAttribute("data-done","1");});
+  if(window.katex){els.forEach(el=>{const tex=el.getAttribute("data-tex");try{katex.render(tex,el,{displayMode:false,throwOnError:false,strict:false});}catch(e){el.textContent=tex;}el.setAttribute("data-done","1");lawFit(el);});return;}
+  els.forEach(el=>{el.textContent="\\("+el.getAttribute("data-tex")+"\\)";el.classList.add("mj-pending");el.setAttribute("data-done","1");lawFit(el);});
   if(window.MathJax&&MathJax.typesetPromise)mjTypeset();
+}
+/* A bench law (.lab-lawbox) is stored as ONE TeX string whose separate
+   equations are joined by top-level \qquad (or ", \quad") separators.
+   Rendered as a single nowrap line, a multi-equation law outgrew the
+   bench header strip and hid behind an internal horizontal scroll.
+   The law is first rendered exactly as it always was; fitLawbox then
+   MEASURES it, and only a law that does not fit its strip is re-rendered
+   as per-equation chunks (.law-eq) that wrap onto as many lines as the
+   strip needs — a law that fits keeps its original single-line render
+   untouched. The print/PDF stage keeps its fixed page width throughout. */
+function lawFit(el){
+  const box=el.closest?el.closest(".lab-lawbox"):null;
+  if(box&&!el.closest("#pdfStage,#printSheet")){try{fitLawbox(box);}catch(e){}}
+}
+function renderLawChunks(fxl,tex){
+  fxl.innerHTML="";
+  splitLawTex(tex).forEach(p=>{
+    const s=document.createElement("span");s.className="law-eq";
+    if(window.katex){try{katex.render(p,s,{displayMode:false,throwOnError:false,strict:false});}catch(e){s.textContent=p;}}
+    else{s.textContent="\\("+p+"\\)";s.classList.add("mj-pending");}
+    fxl.appendChild(s);
+  });
+  if(!window.katex&&window.MathJax&&MathJax.typesetPromise)mjTypeset();
+}
+/* Split a law's TeX at top-level (brace-depth 0) equation separators:
+   \qquad anywhere, and \quad only when it follows a comma (a bare \quad
+   is spacing inside one equation, e.g. "B = 0 \quad (T < Tc)"). */
+function splitLawTex(tex){
+  const out=[];let depth=0,cur="";
+  const push=()=>{const s=cur.replace(/(\\,|[\s,])+$/,"").trim();if(s)out.push(s);cur="";};
+  for(let i=0;i<tex.length;i++){
+    const ch=tex[i];
+    if(ch==="{")depth++;else if(ch==="}")depth=Math.max(0,depth-1);
+    if(depth===0&&ch==="\\"){
+      if(tex.startsWith("\\qquad",i)){push();i+=6;continue;}
+      if(tex.startsWith("\\quad",i)&&/,\s*$/.test(cur)){push();i+=4;continue;}
+    }
+    cur+=ch;
+  }
+  push();
+  return out.length?out:[tex];
 }
 let _texQueue=[],_texBusy=false;
 function typesetMath(root){
@@ -8962,7 +9003,7 @@ function mjTypeset(){
   if(!(window.MathJax&&MathJax.typesetPromise))return;
   const pend=Array.from(document.querySelectorAll(".mj-pending"));
   if(!pend.length)return;
-  MathJax.typesetPromise(pend).then(()=>{pend.forEach(el=>{el.setAttribute("data-done","1");el.classList.remove("mj-pending");fitFormula(el);});}).catch(()=>{});
+  MathJax.typesetPromise(pend).then(()=>{pend.forEach(el=>{el.setAttribute("data-done","1");el.classList.remove("mj-pending");fitFormula(el);});try{fitAllFormulas();}catch(e){}}).catch(()=>{});
 }
 let _tsT=null;
 function queueTypeset(){if(_tsT)clearTimeout(_tsT);_tsT=setTimeout(()=>typesetMath(document),60);}
@@ -8991,7 +9032,106 @@ function fitFormula(el){
     el.style.fontSize=next.toFixed(1)+"px";
   }
 }
-function fitAllFormulas(){Array.from(document.querySelectorAll(".formula[data-done]")).forEach(el=>{try{fitFormula(el);}catch(e){}});}
+function fitAllFormulas(){Array.from(document.querySelectorAll(".formula[data-done]")).forEach(el=>{try{fitFormula(el);}catch(e){}});Array.from(document.querySelectorAll(".lab-lawbox")).forEach(el=>{try{fitLawbox(el);}catch(e){}});try{fitSceneTexts(document.getElementById("expStage"));}catch(e){}}
+/* ================= LAW STRIP + SCENE TEXT FIT =================
+   fitLawbox: a single equation chunk can still be wider than the strip
+   (a long one-equation law, or the widest equation of a multi-equation
+   law). Like fitFormula, the chunk is MEASURED against the strip and its
+   font scaled down (never below 8px) until the whole equation sits
+   inside — no internal scroll, no clipped glyph, in either language. */
+function fitLawbox(box){
+  if(!box||!box.isConnected||box.closest("#pdfStage,#printSheet"))return;
+  if(box.clientWidth<=0)return; /* hidden: fitted when it appears */
+  const par=box.parentElement;
+  const limit=Math.min(box.clientWidth,par?par.clientWidth:box.clientWidth);
+  if(limit<=0)return;
+  const fxl=box.querySelector(".fxl");if(!fxl)return;
+  if(!fxl.querySelector(".law-eq")){
+    /* single-line render: split into wrap-able equation chunks ONLY if
+       the whole law does not fit the strip at this width — or, for a
+       multi-equation law, if even its trailing glyph overhang spills
+       past the strip (the chunks' own margins absorb that overhang) */
+    const tex=fxl.getAttribute("data-tex");
+    if(!tex)return;
+    if(fxl.getBoundingClientRect().width<=limit+1&&!(box.scrollWidth>limit+1&&splitLawTex(tex).length>1))return;
+    renderLawChunks(fxl,tex);
+  }
+  box.querySelectorAll(".law-eq").forEach(c=>{
+    c.style.fontSize="";
+    for(let pass=0;pass<3;pass++){
+      const w=c.getBoundingClientRect().width;
+      if(w<=limit-18)return; /* the chunk's own side margins stay inside too */
+      const cur=parseFloat(getComputedStyle(c).fontSize)||19;
+      const next=Math.max(8,cur*((limit-18)/w)*0.99);
+      c.style.fontSize=next.toFixed(1)+"px";
+      if(next>=cur-0.1)return;
+    }
+  });
+}
+/* fitSceneTexts: SVG scene captions (.ins-lc) and edge labels
+   (.ins-num-sm) were authored once and clipped at the scene edges
+   whenever the rendered string outgrew the scene — long bottom captions
+   lost words on BOTH sides, and labels anchored near an edge crossed it
+   (worst in the other language, whose strings run longer). Every such
+   text in the bench stage is now MEASURED against its own scene: if it
+   is wider than the scene its font is scaled down until it fits, then
+   its x/y is clamped so the whole text renders inside the scene box.
+   A text that already fits is never touched, so healthy scenes render
+   exactly as authored. The pass re-runs after every scene repaint (the
+   stage observer below), on tab clicks (panes painted while hidden
+   measure 0 and are fitted when they appear), when webfonts land, and
+   from fitAllFormulas on screen shows and resizes. */
+function fitSceneTexts(root){
+  if(!root)return;
+  const M=1.5;
+  root.querySelectorAll("svg").forEach(svg=>{
+    const sr=svg.getBoundingClientRect();
+    if(sr.width<20||!sr.height)return;
+    const vb=svg.viewBox&&svg.viewBox.baseVal;
+    if(!vb||!vb.width||!vb.height)return;
+    const kx=vb.width/sr.width,ky=vb.height/sr.height;
+    svg.querySelectorAll("text.ins-lc,text.ins-num-sm").forEach(t=>{
+      if(t.closest("svg")!==svg)return;
+      let r=t.getBoundingClientRect();
+      if(!r.width&&!r.height)return;
+      if(r.width>sr.width-2*M){
+        /* iterate to convergence: a single scaled step can undershoot
+           when the first measurement caught a font or layout still in
+           flux, so re-measure and scale again until the text fits */
+        for(let pass=0;pass<3;pass++){
+          const cur=parseFloat(getComputedStyle(t).fontSize)||11;
+          const next=Math.max(5,cur*((sr.width-2*M)/r.width)*0.99);
+          if(next>=cur-0.05)break;
+          t.style.fontSize=next.toFixed(1)+"px";
+          r=t.getBoundingClientRect();
+          if(r.width<=sr.width-2*M)break;
+        }
+      }
+      if(t.querySelector("tspan"))return;
+      const xs=t.getAttribute("x");
+      if(xs&&/\s/.test(xs.trim()))return;
+      if(r.left<sr.left+M){t.setAttribute("x",(((parseFloat(xs)||0)+(sr.left+M-r.left)*kx)).toFixed(1));r=t.getBoundingClientRect();}
+      if(r.right>sr.right-M){t.setAttribute("x",(((parseFloat(t.getAttribute("x"))||0)-(r.right-(sr.right-M))*kx)).toFixed(1));r=t.getBoundingClientRect();}
+      const ys=t.getAttribute("y");
+      if(r.top<sr.top+1){t.setAttribute("y",(((parseFloat(ys)||0)+(sr.top+1-r.top)*ky)).toFixed(1));r=t.getBoundingClientRect();}
+      if(r.bottom>sr.bottom-1){t.setAttribute("y",(((parseFloat(t.getAttribute("y"))||0)-(r.bottom-(sr.bottom-1))*ky)).toFixed(1));}
+    });
+  });
+}
+(function(){
+  const stage=document.getElementById("expStage");
+  if(!stage)return;
+  let pend=false,settleT=null;
+  const run=()=>{pend=false;try{fitSceneTexts(stage);}catch(e){}};
+  const sched=()=>{if(!pend){pend=true;if(window.requestAnimationFrame)requestAnimationFrame(run);else setTimeout(run,30);}
+    /* a second pass once the burst has settled: fonts and layout can
+       still be in flux on the first frame after a repaint */
+    if(settleT)clearTimeout(settleT);settleT=setTimeout(run,320);};
+  if(window.MutationObserver)new MutationObserver(sched).observe(stage,{childList:true,subtree:true});
+  stage.addEventListener("click",()=>setTimeout(sched,90),true);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>setTimeout(()=>{sched();try{fitAllFormulas();}catch(e){}},60));
+  if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",()=>setTimeout(()=>{try{fitAllFormulas();}catch(e){}},40));
+})();
 const _ssFit=showScreen;
 showScreen=function(id){
   /* STABILITY: the underlying screen render — the _ssFit(id) call itself —
@@ -16891,9 +17031,21 @@ try{applyLang(LANG);}catch(e){}
 
 <style>
 /* ===== LAB ENGINE v1: benches, instruments, graph (uses the app palette) ===== */
-.lab-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
-.lab-lawbox{text-align:center;font-size:1.2rem;margin:6px 0 12px;direction:ltr;overflow-x:auto}
-.lab-top .lab-lawbox{margin:0;text-align:start}
+.lab-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.lab-lawbox{text-align:center;font-size:1.2rem;margin:6px 0 12px;direction:ltr;max-width:100%}
+.lab-top .lab-lawbox{margin:0;text-align:start;flex:0 1 auto;min-width:0}
+.lab-lawbox .fxl{white-space:normal}
+/* Experiment 63 (sonometer) only: the KaTeX ink of the law's final glyph
+   overhangs its strip by 2px (scrollWidth = clientWidth + 2 in both
+   languages at phone widths) even though the strip shows the glyph fully.
+   The strip is content-sized, so shrinking the law alone cannot close the
+   gap (measured: the box shrinks with the law and the ink overhang stays
+   +2). The strip instead carries 4px of trailing room inside its own box,
+   which absorbs the ink overhang: measured scrollWidth = clientWidth at
+   390px Arabic and 360px English, the law itself at its original size.
+   No other bench carries this class or is affected. */
+.lab-top .lab-lawbox.lawbox-e63{padding-right:4px}
+.law-eq{display:inline-block;margin:1px 8px;vertical-align:middle}
 .lab-scene svg{width:100%;height:auto;display:block;background:var(--surface2);border:1px solid var(--line);border-radius:12px;touch-action:none}
 .lab-stand{fill:var(--muted);stroke:var(--muted);stroke-width:3}
 .lab-ruler rect{fill:var(--surface);stroke:var(--line)}
@@ -16998,6 +17150,12 @@ try{applyLang(LANG);}catch(e){}
 .thlink-btn{display:inline-block;text-decoration:none;min-width:min(280px,100%);text-align:center}
 .lab-duo{display:flex;gap:10px}
 .lab-duo>div{flex:1;min-width:0}
+/* Exp 32's wedge side view and Exp 55's analyser/data panels are inset
+   scenes whose labels were authored for an LTR canvas, exactly like every
+   main .lab-scene (which carries dir="ltr"). Without the pin, the Arabic
+   page direction flips their start/end text anchors and pushes the labels
+   outside the mini scene; pin the authoring direction on those insets. */
+#wedgeSide,#cmPanel,#cmData{direction:ltr}
 /* Exp 2 cooling bench presentation: the scaled stopwatch reads as a
    recessed LCD instrument panel, and both duo scenes scale to their
    columns. Scoped to this bench's own stage ids only. */
@@ -45382,7 +45540,7 @@ function buildSonoBench(session){
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
-     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <div class="lab-lawbox lawbox-e63"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
