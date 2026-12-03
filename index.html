@@ -63843,9 +63843,15 @@ function anchorOf(fields,qt,q,minW){
 }
 function intents(q){
   return {
-    steps:/خطوات|ازاي اعمل|ازاي انفذ|انفذها ازاي|steps|how to (do|run|perform|carry out)/.test(q)||((/ازاي|كيف|how/.test(q))&&/تجرب|experiment|اعمل|انفذ|اشغل/.test(q)),
+    steps:/خطوات|ازاي اعمل|ازاي انفذ|انفذها ازاي|بتتعمل|تتعمل|اعمل ايه|steps|how to (do|run|perform|carry out)|how is .* done/.test(q)||((/ازاي|كيف|how/.test(q))&&/تجرب|experiment|اعمل|انفذ|اشغل/.test(q)),
     theory:/نظري|معادل|اشتقاق|theory|equation|formula/.test(q)||((/قانون|law/.test(q))&&!/هدف|aim|goal/.test(q)),
-    aim:/هدف|غرض|aim|goal|purpose/.test(q),
+    aim:/هدف|غرض|مطلوب|aim|goal|purpose|objective/.test(q),
+    extract:/استخرج|استخراج|اطلع النتيجه|طلع النتيجه|extract|work out the result|get the result|derive the result/.test(q),
+    watch:/اخلي بالي|خلي بالي|اخد بالي|انتبه|احذر|اخطاء|غلطات|watch out|be careful|careful|mistake|avoid|caution/.test(q),
+    idea:/فكره|الفكره|idea|in brief/.test(q),
+    reject:/اترفض|اترفضت|ترفض|يرفض|مرفوض|رفضت|استبعد|مستبعد|مش راضي|مش راضيه|مش بيسجل|مش بتتسجل|مش بيقبل|مش نافع|reject|refus|excluded|discarded/.test(q),
+    bench:/بيقيس|تقيس|يقيس|ادوات|اداه|instrument|measures|measuring|which tool|what tool/.test(q),
+    values:/قيم معلنه|القيم المعلنه|ارقام معلنه|stated value|stated values/.test(q),
     price:/بكام|سعر|اسعار|ثمن|تكلف|يكلف|price|cost|how much/.test(q),
     where:/فين|اين|where|مكان/.test(q),
     howmany:/كام|عدد|how many|how much/.test(q),
@@ -63901,7 +63907,7 @@ function buildIndex(){
           var ia=LAB_DEFS[e.n].instructions;
           [ia.ar,ia.en].forEach(function(p){
             if(!p)return;
-            insAll+=" "+(p.works||"")+" "+(p.moves||"")+" "+((p.steps||[]).join(" "))+" "+(p.extract||"")+" "+(p.watch||"");
+            insAll+=" "+(p.aim||"")+" "+(p.idea||"")+" "+(p.works||"")+" "+(p.moves||"")+" "+((p.steps||[]).join(" "))+" "+(p.extract||"")+" "+(p.watch||"");
           });
         }
       }catch(err){}
@@ -64133,6 +64139,358 @@ function composeHelp(h){
     actions:[screenAction(h.label,h.scr)],state:"talking"};
 }
 
+/* ---------- instructions knowledge layer ----------
+   Built once and cached, following the same one-time index pattern as
+   the platform index above. For every experiment it holds, in both
+   languages: the full instructions (aim, the idea in brief, the
+   numbered steps, how the result is extracted, watch out; the earlier
+   descriptors carry works and moves instead of idea, extract and
+   watch, and their aim is the catalogue goal), plus the practical
+   work of the bench: the instruments the experiment uses and what
+   each one measures, the stated values the bench shows when the
+   descriptor declares them, and the honesty gates, meaning the
+   sentences in the experiment's own instructions that state when a
+   reading is refused or discarded and why. Questions about any of
+   this are platform questions: this layer answers them locally from
+   the shipped content and they never reach the brain. */
+var INSKB=null;
+var TITLE_GENERIC={"تجربه":1,"معمل":1,"مختبر":1,"experiment":1,"experiments":1,"lab":1,"exp":1,"مقياس":1,"ادوات":1,"اداه":1,"جهاز":1,"the":1,"of":1,"a":1,"an":1,"in":1,"on":1,"for":1,"and":1};
+function titleVariants(w){
+  var out=[],v=stripAl(w);
+  if(v.length>=2)out.push(v);
+  if(w.length>5&&w.indexOf("و")===0){
+    var v2=stripAl(w.slice(1));
+    if(v2.length>=2&&v2!==v)out.push(v2);
+  }
+  return out;
+}
+function rawTitleToks(s){
+  var out=[],seen={};
+  norm(s).split(" ").forEach(function(w){
+    titleVariants(w).forEach(function(v){
+      if(v.length<3||TITLE_GENERIC[v]||seen[v])return;
+      seen[v]=1;out.push(v);
+    });
+  });
+  return out;
+}
+function editDist1(a,b){
+  if(a===b)return true;
+  var la=a.length,lb=b.length;
+  if(Math.abs(la-lb)>1)return false;
+  var i=0,j=0,diff=0;
+  while(i<la&&j<lb){
+    if(a.charAt(i)===b.charAt(j)){i++;j++;continue;}
+    diff++;if(diff>1)return false;
+    if(la>lb)i++;else if(lb>la)j++;else{i++;j++;}
+  }
+  if(i<la||j<lb)diff++;
+  return diff<=1;
+}
+function pickL(o,lang){
+  if(o==null)return "";
+  if(typeof o==="string")return o;
+  return (lang==="en"?(o.en||o.ar):(o.ar||o.en))||"";
+}
+function insPartsLang(n,lang){
+  try{
+    if(typeof LAB_DEFS==="undefined"||!LAB_DEFS[n]||!LAB_DEFS[n].instructions)return null;
+    var ins=LAB_DEFS[n].instructions;
+    return (lang==="en"?(ins.en||ins.ar):(ins.ar||ins.en))||null;
+  }catch(e){return null;}
+}
+function splitSents(t){
+  var s=String(t||"").replace(/\s+/g," ").trim(),out=[],m,re=/[^.!?؟]+[.!?؟]*/g;
+  while((m=re.exec(s))){var v=m[0].trim();if(v.length>2)out.push(v);}
+  return out;
+}
+var GATE_RE_AR=/يرفض|ترفض|مرفوض|تستبعد|يستبعد|مستبعد|لا يقبل|غير مقبول|لا يمكن تسجيل|لا يسجل|يمسح|تمسح|تلغي|يلغي|لا تسجل الا|لا تحتسب|لا يبدا|لا تبدا/;
+var GATE_RE_EN=/refus|reject|exclud|discard|not record|not be recorded|cannot record|clears|cleared|erased|not accepted|invalid|record only|only record/i;
+function gateSents(p,lang){
+  if(!p)return [];
+  var out=[],seen={};
+  function hit(s){var k=norm(s);return lang==="en"?GATE_RE_EN.test(s):GATE_RE_AR.test(k);}
+  function scan(t){splitSents(t).forEach(function(s){var k=norm(s);if(hit(s)&&!seen[k]){seen[k]=1;out.push(s);}});}
+  scan(p.watch);scan(p.moves);scan(p.extract);
+  (p.steps||[]).forEach(function(s){var k=norm(s);if(hit(s)&&!seen[k]){seen[k]=1;out.push(s);}});
+  return out.slice(0,4);
+}
+function buildInsKB(){
+  if(INSKB)return INSKB;
+  INSKB={byN:{},list:[]};
+  if(typeof CATALOG==="undefined")return INSKB;
+  /* distinctive tokens of every instrument sheet name: a token that
+     appears in the names of at most three sheets can identify its
+     instrument inside an experiment's own text */
+  var sheetList=[];
+  try{
+    if(typeof INSTRUMENT_SHEETS!=="undefined"&&typeof INSTRUMENT_ORDER!=="undefined"){
+      var df={};
+      INSTRUMENT_ORDER.forEach(function(key){
+        var sh=INSTRUMENT_SHEETS[key];if(!sh||!sh.name)return;
+        var tk={};
+        toks(pickL(sh.name,"ar")+" "+pickL(sh.name,"en")).forEach(function(t){tk[t]=1;});
+        Object.keys(tk).forEach(function(t){df[t]=(df[t]||0)+1;});
+        sheetList.push({key:key,sh:sh,tk:tk});
+      });
+      sheetList.forEach(function(s){
+        s.dist=Object.keys(s.tk).filter(function(t){return df[t]<=3&&t.length>=3;});
+      });
+    }
+  }catch(e){sheetList=[];}
+  CATALOG.forEach(function(e){
+    var def=null;try{def=(typeof LAB_DEFS!=="undefined")?LAB_DEFS[e.n]:null;}catch(err){}
+    if(!def||!def.instructions)return;
+    var rec={e:e,parts:{},insts:[],params:[],graph:null,gates:{ar:[],en:[]}};
+    ["ar","en"].forEach(function(lang){
+      var p=insPartsLang(e.n,lang);if(!p)return;
+      var goal=lang==="en"?(((typeof EN_G!=="undefined")&&EN_G[e.n])||e.goal):e.goal;
+      rec.parts[lang]={
+        aim:p.aim||goal||"",
+        idea:p.idea||p.works||"",
+        steps:p.steps||[],
+        extract:p.extract||"",
+        watch:p.watch||"",
+        moves:p.moves||""
+      };
+      rec.gates[lang]=gateSents(p,lang);
+    });
+    if(!rec.parts.ar&&!rec.parts.en)return;
+    /* the instruments of the bench: the academy stations and the
+       descriptor list when the bench declares them, then every kit
+       instrument the experiment's own instructions and goal name */
+    var seenInst={};
+    function addInst(key,nameAr,nameEn,qtyAr,qtyEn){
+      var id=key||norm(nameEn||nameAr||"");
+      if(!id||seenInst[id])return;seenInst[id]=1;
+      rec.insts.push({key:key||null,nameAr:nameAr||"",nameEn:nameEn||"",qtyAr:qtyAr||"",qtyEn:qtyEn||""});
+    }
+    try{
+      if(def.stations)def.stations.forEach(function(st){addInst(null,st.instAr,st.instEn,st.nameAr,st.nameEn);});
+      if(def.instruments)def.instruments.forEach(function(key){
+        var sh=(typeof INSTRUMENT_SHEETS!=="undefined")?INSTRUMENT_SHEETS[key]:null;
+        if(sh)addInst(key,pickL(sh.name,"ar"),pickL(sh.name,"en"),pickL(sh.qty,"ar"),pickL(sh.qty,"en"));
+      });
+    }catch(err){}
+    try{
+      if(!def.instruments&&!def.stations){
+      var cset={},ctext=(e.goal||"")+" "+(((typeof EN_G!=="undefined")&&EN_G[e.n])||"");
+      ["ar","en"].forEach(function(lang){
+        var p=insPartsLang(e.n,lang);if(!p)return;
+        ctext+=" "+(p.aim||"")+" "+(p.idea||p.works||"")+" "+(p.moves||"")+" "+((p.steps||[]).join(" "))+" "+(p.extract||"")+" "+(p.watch||"");
+      });
+      norm(ctext).split(" ").forEach(function(w){if(w.length>=2)cset[stripAl(w)]=1;});
+      sheetList.forEach(function(s){
+        if(s.dist.some(function(t){return cset[t];}))addInst(s.key,pickL(s.sh.name,"ar"),pickL(s.sh.name,"en"),pickL(s.sh.qty,"ar"),pickL(s.sh.qty,"en"));
+      });
+      }
+    }catch(err){}
+    /* stated values the bench shows, when the descriptor declares them */
+    try{
+      if(def.params)def.params.forEach(function(p){rec.params.push({ar:p.ar||"",en:p.en||"",unit:p.unit||p.unitAr||"",min:p.min,max:p.max,def:p.def});});
+      if(def.graph)rec.graph={extractAr:def.graph.extractAr||"",extractEn:def.graph.extractEn||"",unit:def.graph.extractUnit||"",accepted:def.graph.accepted};
+    }catch(err){}
+    rec.titleRaw={};
+    rawTitleToks(e.t+" "+(((typeof EN_T!=="undefined")&&EN_T[e.n])||"")).forEach(function(t){rec.titleRaw[t]=1;});
+    rec.titleArN=norm(e.t);
+    rec.titleEnN=norm(((typeof EN_T!=="undefined")&&EN_T[e.n])||"");
+    INSKB.byN[e.n]=rec;INSKB.list.push(rec);
+  });
+  /* distinctive content tokens of each experiment's aim, idea and
+     catalogue goal in both languages: a token that appears in that
+     corpus of at most three experiments can identify its experiment
+     when a question names the subject but not the exact title, and
+     so can a distinctive adjacent word pair of the same corpus */
+  var cdf={},bdf={};
+  var CONTENT_GENERIC={"ادوات":1,"اداه":1,"instruments":1,"instrument":1,"خطوات":1,"steps":1,"نتيجه":1,"result":1,"هدف":1,"aim":1,"قراءه":1,"reading":1,"تجربه":1,"experiment":1};
+  INSKB.list.forEach(function(rec){
+    var seen={},bseen={};
+    ["ar","en"].forEach(function(lang){
+      var P=rec.parts[lang];if(!P)return;
+      var goal=lang==="en"?(((typeof EN_G!=="undefined")&&EN_G[rec.e.n])||""):rec.e.goal;
+      var corpus=P.aim+" "+P.idea+" "+(goal||"");
+      toks(corpus).forEach(function(t){if(t.length>=4&&!CONTENT_GENERIC[t])seen[t]=1;});
+      var seq=norm(corpus).split(" ").map(function(w){return stripAl(w);}).filter(function(w){return w.length>=2;});
+      for(var i=0;i+1<seq.length;i++){
+        if(seq[i].length>=3&&seq[i+1].length>=3)bseen[seq[i]+" "+seq[i+1]]=1;
+      }
+    });
+    rec._ctoks=Object.keys(seen);rec._bigrams=Object.keys(bseen);
+    rec._ctoks.forEach(function(t){cdf[t]=(cdf[t]||0)+1;});
+    rec._bigrams.forEach(function(t){bdf[t]=(bdf[t]||0)+1;});
+  });
+  INSKB.list.forEach(function(rec){
+    rec.contentDist={};
+    rec._ctoks.forEach(function(t){if(cdf[t]<=3)rec.contentDist[t]=1;});
+    delete rec._ctoks;
+    rec.bigramDist={};
+    rec._bigrams.forEach(function(t){if(bdf[t]<=2)rec.bigramDist[t]=1;});
+    delete rec._bigrams;
+  });
+  return INSKB;
+}
+function titleScore(rec,qRaw,q,fuzzy){
+  var s=0,usedQ={};
+  if(rec.titleArN&&rec.titleArN.length>=6&&q.indexOf(rec.titleArN)>=0)s+=40;
+  if(rec.titleEnN&&rec.titleEnN.length>=6&&q.indexOf(rec.titleEnN)>=0)s+=40;
+  Object.keys(rec.titleRaw).forEach(function(t){
+    if(qRaw[t]&&!usedQ[t]){usedQ[t]=1;s+=10;}
+  });
+  if(fuzzy){
+    Object.keys(rec.titleRaw).forEach(function(t){
+      if(qRaw[t]||t.length<5)return;
+      for(var u in qRaw){
+        if(!usedQ[u]&&u.length>=5&&editDist1(t,u)){usedQ[u]=1;s+=10;break;}
+      }
+    });
+  }
+  return s;
+}
+function bestTitle(kb,qRaw,q,fuzzy){
+  var best=null,bestScore=0,second=0;
+  kb.list.forEach(function(rec){
+    var s=titleScore(rec,qRaw,q,fuzzy);
+    if(s>bestScore){second=bestScore;bestScore=s;best=rec;}
+    else if(s>second)second=s;
+  });
+  return (best&&(bestScore>=40||(bestScore>=10&&bestScore>second)))?best:null;
+}
+function identifyExp(q,qt,kb){
+  var nm=q.match(/(?:تجربه|experiment|exp|رقم)\s*(\d{1,2})/);
+  if(nm){var r0=kb.byN[parseInt(nm[1],10)];if(r0)return r0;}
+  var qRaw={},qSeq=[];
+  q.split(" ").forEach(function(w){
+    titleVariants(w).forEach(function(v){qRaw[v]=1;});
+    var sv=stripAl(w);if(sv.length>=2)qSeq.push(sv);
+  });
+  var qBigrams={};
+  for(var bi=0;bi+1<qSeq.length;bi++){
+    if(qSeq[bi].length>=3&&qSeq[bi+1].length>=3)qBigrams[qSeq[bi]+" "+qSeq[bi+1]]=1;
+  }
+  var byTitle=bestTitle(kb,qRaw,q,false);
+  if(byTitle)return byTitle;
+  var cBest=null,cBestScore=0,cSecond=0;
+  kb.list.forEach(function(rec){
+    var s=0;
+    qt.forEach(function(t){if(rec.contentDist&&rec.contentDist[t])s+=25;});
+    Object.keys(qBigrams).forEach(function(bg){if(rec.bigramDist&&rec.bigramDist[bg])s+=30;});
+    if(s>cBestScore){cSecond=cBestScore;cBestScore=s;cBest=rec;}
+    else if(s>cSecond)cSecond=s;
+  });
+  if(cBest&&cBestScore>=25&&cBestScore>cSecond)return cBest;
+  var byFuzzy=bestTitle(kb,qRaw,q,true);
+  if(byFuzzy)return byFuzzy;
+  if(ctxExp&&kb.byN[ctxExp])return kb.byN[ctxExp];
+  return null;
+}
+function composeInsPart(rec,part,enQ,qt){
+  var e=rec.e,detailed=CFG.detail==="detailed";
+  var lang=enQ?"en":"ar";
+  var P=rec.parts[lang]||rec.parts[enQ?"ar":"en"];
+  if(!P)return null;
+  var title=enQ?(((typeof EN_T!=="undefined")&&EN_T[e.n])||e.t):e.t;
+  function ql(ar,en){return enQ?en:ar;}
+  var parts=[];
+  if(part==="steps"){
+    if(!P.steps||!P.steps.length)return null;
+    parts.push(ql("تمام، دي خطوات تنفيذ ","Alright, here are the steps of ")+title+":");
+    P.steps.forEach(function(s,i){parts.push(num(i+1)+". "+s);});
+  }else if(part==="aim"){
+    if(!P.aim)return null;
+    parts.push(ql("هدف ","The aim of ")+title+": "+P.aim);
+  }else if(part==="idea"){
+    if(!P.idea)return null;
+    parts.push(ql("فكرة ","The idea of ")+title+": "+clip(P.idea,detailed?1100:640));
+  }else if(part==="extract"){
+    var ex=P.extract||"";
+    if(!ex){
+      var bits=[];
+      if(rec.graph&&(rec.graph.extractAr||rec.graph.extractEn)){
+        bits.push(ql("بتستخرج ","You extract ")+(enQ?rec.graph.extractEn:rec.graph.extractAr)+(rec.graph.unit?(" ("+rec.graph.unit+")"):"")+(rec.graph.accepted!=null?ql("، والقيمة المقبولة "," , and the accepted value is ")+num(rec.graph.accepted)+(rec.graph.unit?(" "+rec.graph.unit):""):""));
+      }
+      var kw=/استخرج|استخراج|رسم|ميل|extract|plot|slope|graph/i;
+      var xs=(P.steps||[]).filter(function(s){return kw.test(s);});
+      if(!xs.length&&(P.steps||[]).length)xs=[P.steps[P.steps.length-1]];
+      xs.forEach(function(s){bits.push(s);});
+      ex=bits.join(" ");
+    }
+    if(!ex)return null;
+    parts.push(ql("استخراج النتيجة في ","Extracting the result in ")+title+": "+clip(ex,detailed?1150:720));
+  }else if(part==="watch"){
+    var w=P.watch||"";
+    if(!w&&P.moves)w=clip(P.moves,detailed?950:600);
+    if(!w)return null;
+    parts.push(ql("خلي بالك في ","Watch out in ")+title+": "+w);
+  }else if(part==="reject"){
+    var g=rec.gates[lang]||[];
+    if(g.length){
+      parts.push(ql("القراءة بتترفض أو بتتستبعد في ","A reading is refused or discarded in ")+title+ql(" في الحالات دي:"," in these cases:"));
+      g.slice(0,3).forEach(function(s){parts.push(clip(s,340));});
+    }else if(P.watch){
+      parts.push(ql("التعليمات نفسها بتحذر إن الحالات دي بتضيع القراءة أو بتخليها تتستبعد في ","The instructions themselves warn that these cases spoil a reading or get it discarded in ")+title+": "+clip(P.watch,detailed?800:520));
+    }else if(P.moves){
+      var cs=splitSents(P.moves).filter(function(s){return /لا |يجب|احذر|انتبه|must|never|only|careful/i.test(s);}).slice(0,3);
+      if(!cs.length)return null;
+      parts.push(ql("من تعليمات تشغيل ","From the operating instructions of ")+title+ql("، دي الحالات اللي بتوقف التسجيل أو تبوظ القراءة:",", these are the cases that stop recording or spoil a reading:"));
+      cs.forEach(function(s){parts.push(clip(s,320));});
+    }else return null;
+  }else if(part==="bench"){
+    if(!rec.insts.length&&!rec.params.length&&!rec.graph)return null;
+    var ordered=rec.insts.slice();
+    var matched=ordered.filter(function(it){
+      var set={};toks(it.qtyAr+" "+it.qtyEn+" "+it.nameAr+" "+it.nameEn).forEach(function(t){set[t]=1;});
+      return qt.some(function(t){return set[t];});
+    });
+    if(matched.length)ordered=matched.concat(ordered.filter(function(it){return matched.indexOf(it)<0;}));
+    if(ordered.length){
+      parts.push(ql("أدوات ","The instruments of ")+title+ql(" وكل أداة بتقيس إيه:",", and what each one measures:"));
+      ordered.slice(0,7).forEach(function(it){
+        var nm2=enQ?(it.nameEn||it.nameAr):(it.nameAr||it.nameEn);
+        var qy=enQ?(it.qtyEn||it.qtyAr):(it.qtyAr||it.qtyEn);
+        parts.push(nm2+(qy?ql(": بتقيس ",": measures ")+qy:""));
+      });
+    }
+    if(rec.params.length){
+      var pl=rec.params.map(function(p){
+        var seg=enQ?(p.en||p.ar):(p.ar||p.en);
+        if(p.min!=null&&p.max!=null)seg+=ql(" من "," from ")+num(p.min)+ql(" إلى "," to ")+num(p.max);
+        if(p.def!=null)seg+=ql("، والافتراضي "," , default ")+num(p.def);
+        if(p.unit)seg+=" "+p.unit;
+        return seg;
+      });
+      parts.push(ql("القيم المعلنة على المنصة: ","Stated values on the bench: ")+pl.join(ql("؛ ","; ")));
+    }
+    if(rec.graph&&(rec.graph.extractAr||rec.graph.extractEn)){
+      var gl=ql("النتيجة المستخرجة: ","The extracted result: ")+(enQ?rec.graph.extractEn:rec.graph.extractAr);
+      if(rec.graph.accepted!=null)gl+=ql("، قيمتها المقبولة "," , its accepted value is ")+num(rec.graph.accepted)+(rec.graph.unit?(" "+rec.graph.unit):"");
+      parts.push(gl);
+    }
+    if(!parts.length)return null;
+  }
+  if(!parts.length)return null;
+  return {text:parts.join("\n"),
+    source:ql("المصدر: تجربة ","Source: Experiment ")+num(e.n)+ql("، تعليماتها وشغلها العملي"," , its instructions and practical work"),
+    actions:expActions(e.n),state:"talking"};
+}
+function answerIns(q,qt,iv,isEnQ){
+  var part=null;
+  var benchStrong=/بيقيس|تقيس|يقيس|instrument|measures|measuring|which tool|what tool/.test(q);
+  if(iv.reject)part="reject";
+  else if(iv.extract)part="extract";
+  else if(iv.watch)part="watch";
+  else if(iv.steps&&!benchStrong)part="steps";
+  else if(iv.bench||iv.values)part="bench";
+  else if(iv.steps)part="steps";
+  else if(iv.idea)part="idea";
+  else if(iv.aim)part="aim";
+  if(!part)return null;
+  var kb=buildInsKB();
+  if(!kb.list.length)return null;
+  var rec=identifyExp(q,qt,kb);
+  if(!rec)return null;
+  return composeInsPart(rec,part,isEnQ,qt);
+}
+
 /* ---------- the answer engine ---------- */
 function answer(qRaw){
   lastConf=1;
@@ -64161,6 +64519,13 @@ function answer(qRaw){
     if(CFG.scope==="platform")return {text:L("أنا تمام والحمد لله، بس إعداداتي دلوقتي على أسئلة المنصة بس. اسألني عن تجربة أو قانون أو أي حاجة في أوربيتا وهجاوبك فورا.","I am fine, thanks, but my settings are currently limited to platform questions only. Ask me about an experiment, a law, or anything in Orbita and I will answer right away."),state:"talking"};
     return {text:L("أنا تمام والحمد لله، جاهز أساعدك. لو عندك سؤال في تجربة أو قانون أو أداة، قولي وأنا أشرحه لك.","I am great, thanks, and ready to help. If you have a question about an experiment, a law or an instrument, tell me and I will explain it."),state:"talking"};
   }
+  /* instructions knowledge layer: questions about an experiment's
+     instructions or practical work are platform questions, answered
+     locally from the shipped instructions and bench facts, so they
+     keep lastConf at 1 and never reach the brain */
+  var kbRes=null;
+  try{kbRes=answerIns(q,qt,iv,isEnQ);}catch(e){kbRes=null;}
+  if(kbRes)return kbRes;
   if(typeof INDEX!=="undefined"&&INDEX&&INDEX.lang!==(isEn()?"en":"ar"))INDEX=null;
   var idx=buildIndex();
   /* explicit experiment number */
