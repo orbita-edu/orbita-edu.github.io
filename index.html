@@ -59895,7 +59895,7 @@ function polScaleSVG(a){
    <text class="ins-num-sm" x="16" y="334">${T("المقياس الرئيسي بأقسام درجة واحدة، والورنية عشرة أقسام في تسع درجات، وأقل قراءة 0.1 درجة","The main scale is in one degree divisions, the vernier is ten divisions spanning nine degrees, and the least count is 0.1 degree")}</text>
    <text class="ins-num-sm" x="344" y="334" text-anchor="end" dir="ltr">LC = 0.1°</text>`;
 }
-function polSceneSVG(b){
+function pol87SceneSVG(b){
   const st=polState(b);
   const tubeName=b.tubeC>0
     ?T("محلول سكر تركيزه ","Sugar solution of concentration ")+polFmt2(b.tubeC)+" g/mL"
@@ -60050,7 +60050,7 @@ Object.assign(EN_G,{"87":"You measure the specific rotation of a sugar solution 
 <script>
 "use strict";
 /* ---------- Exp 87 bench builder ---------- */
-function buildPolBench(session){
+function buildPol87Bench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   const stage=document.getElementById("expStage");if(!stage)return;
@@ -60094,7 +60094,7 @@ function buildPolBench(session){
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#polHint");
-  const paintScene=()=>{const sc=q("#polScene");if(sc)sc.innerHTML=polSceneSVG(b);};
+  const paintScene=()=>{const sc=q("#polScene");if(sc)sc.innerHTML=pol87SceneSVG(b);};
   const paint=()=>{
     if(!q("#polScene"))return;
     const st=polState(b);
@@ -60117,7 +60117,7 @@ function buildPolBench(session){
       :b.zeroRec==null?T("المرحلة الأولى: زاوية الصفر بالماء المقطر لم تُسجَّل بعد، وما في الأنبوبة الآن هو ","Phase one: the distilled water zero angle is not recorded yet, and what is in the tube now is ")+(b.tubeC>0?T("محلول سكر تركيزه ","a sugar solution of concentration ")+polFmt2(b.tubeC)+" g/mL":T("ماء مقطر","distilled water"))+T("، وسطوع المجال الآن "," , and the brightness of the field now is ")+st.ind+T(" بالمئة. قياساتك المحسوبة "," percent. Your counted runs ")+ex.gates.counted+T(" من "," of ")+LAB_POL.RUNS+T(" مطلوبة عند تركيزات مختلفة، ومجموع قياساتك المسجلة "," required at distinct concentrations, and your total recorded runs ")+b.runs.length+T(" من أصل "," of at most ")+LAB_POL.MAXRUNS+"."
       :T("المرحلة الثانية: زاوية الصفر ثبتت بقراءتك عند ","Phase two: the zero angle was fixed by your reading at ")+polFmt1(b.zeroRec)+T(" درجة، وما في الأنبوبة الآن هو "," degrees, and what is in the tube now is ")+(b.tubeC>0?T("محلول سكر تركيزه ","a sugar solution of concentration ")+polFmt2(b.tubeC)+" g/mL":T("ماء مقطر","distilled water"))+T("، وسطوع المجال الآن "," , and the brightness of the field now is ")+st.ind+T(" بالمئة. قياساتك المحسوبة "," percent. Your counted runs ")+ex.gates.counted+T(" من "," of ")+LAB_POL.RUNS+T(" مطلوبة عند تركيزات مختلفة، ومجموع قياساتك المسجلة "," required at distinct concentrations, and your total recorded runs ")+b.runs.length+T(" من أصل "," of at most ")+LAB_POL.MAXRUNS+".";
     paintScene();
-    paintPolData(session);
+    paintPol87Data(session);
   };
   session._polPaint=paint;
   const snapA=v=>Math.round(v*10)/10;
@@ -60240,12 +60240,12 @@ function buildPolBench(session){
 <script>
 "use strict";
 /* Register the batch 48 builder with the existing bench engine. */
-LAB_BENCH_BUILDERS[87]=buildPolBench;
+LAB_BENCH_BUILDERS[87]=buildPol87Bench;
 </script>
 <script>
 "use strict";
 /* ---------- Exp 87 readings table, graph and extraction ---------- */
-function paintPolData(session){
+function paintPol87Data(session){
   const stage=document.getElementById("expStage");if(!stage)return;
   const pT=stage.querySelector("#polPaneT"),pG=stage.querySelector("#polPaneG");
   if(!pT||!pG)return;
@@ -60270,7 +60270,7 @@ function paintPolData(session){
   }
   th+=`<p class="small" style="margin:8px 0 0">${gateLine}</p>`;
   pT.innerHTML=th;
-  pT.querySelectorAll("button[data-delpol]").forEach(bt=>bt.onclick=()=>{b.runs.splice(+bt.dataset.delpol,1);if(session._polPaint)session._polPaint();else paintPolData(session);});
+  pT.querySelectorAll("button[data-delpol]").forEach(bt=>bt.onclick=()=>{b.runs.splice(+bt.dataset.delpol,1);if(session._polPaint)session._polPaint();else paintPol87Data(session);});
   /* ----- graph and extraction pane ----- */
   let out=`<h3 style="margin:12px 0 4px">${T("الدوران النوعي هو ميل خط الدوران ضد التركيز المار بالأصل مقسومًا على طول الأنبوبة","The specific rotation is the slope of the line of rotation against concentration through the origin, divided by the tube length")}</h3>`;
   if(ex.pts&&ex.pts.length>=1){
