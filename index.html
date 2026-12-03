@@ -64151,7 +64151,11 @@ function intents(q){
     price:/بكام|سعر|اسعار|ثمن|تكلف|يكلف|price|cost|how much/.test(q),
     where:/فين|اين|where|مكان/.test(q),
     howmany:/كام|عدد|how many|how much/.test(q),
-    when:/امتي|متي|when/.test(q)
+    when:/امتي|متي|when/.test(q),
+    whereami:/انا فين|فين انا|وصلت لفين|واقف فين|انا واقف|where am i|which step am i|what step am i/.test(q),
+    nextstep:/اعمل ايه دلوقتي|اعمل ايه بعد|الخطوه (الجايه|التاليه)|ايه اللي جاي|اكمل ازاي|اكمل منين|what (do i do|should i do) (now|next)|what'?s next|what next|what now/.test(q),
+    valcheck:/القيمه دي صح|الرقم ده صح|القراءه دي صح|صح ولا غلط|is (this|that|the) (value|number|reading|result) (right|correct|ok)|المفروض (اطلع|تطلع|يطلع|تكون) كام|اطلع كام|كام تقريبا|expected (value|result|reading)|what should (i get|the result be|it be)/.test(q),
+    wrongdiag:/غلطان في ايه|ايه غلطتي|غلطتي ايه|ايه اللي غلط|بعمل ايه غلط|انا غلطان|what am i doing wrong|what('s| is) wrong|where (did i|am i) go wrong/.test(q)
   };
 }
 
@@ -64607,7 +64611,18 @@ function buildInsKB(){
     /* stated values the bench shows, when the descriptor declares them */
     try{
       if(def.params)def.params.forEach(function(p){rec.params.push({ar:p.ar||"",en:p.en||"",unit:p.unit||p.unitAr||"",min:p.min,max:p.max,def:p.def});});
-      if(def.graph)rec.graph={extractAr:def.graph.extractAr||"",extractEn:def.graph.extractEn||"",unit:def.graph.extractUnit||"",accepted:def.graph.accepted};
+      if(def.graph)rec.graph={extractAr:def.graph.extractAr||"",extractEn:def.graph.extractEn||"",unit:def.graph.extractUnit||"",accepted:def.graph.accepted,minDistinct:def.graph.minDistinct||null};
+    }catch(err){}
+    /* expected-values narrative of the theory itself (what readings
+       and results to expect, in the theory's own words), and the
+       station metadata of multi-station benches: both feed the
+       contextual value answers of the live layer below */
+    try{
+      var thx=(typeof THEORY!=="undefined")?THEORY[e.n]:null,thxe=(typeof THEORY_EN!=="undefined")?THEORY_EN[e.n]:null;
+      rec.expAr=(thx&&thx.exp)||"";rec.expEn=(thxe&&thxe.exp)||rec.expAr||"";
+    }catch(err){}
+    try{
+      if(def.kind==="stations"&&def.stations)rec.stations=def.stations.map(function(sd){return {nameAr:sd.nameAr||"",nameEn:sd.nameEn||"",instAr:sd.instAr||"",instEn:sd.instEn||"",unit:sd.unit||"",unitAr:sd.unitAr||"",lc:sd.lc||"",reads:sd.reads||1};});
     }catch(err){}
     rec.titleRaw={};
     rawTitleToks(e.t+" "+(((typeof EN_T!=="undefined")&&EN_T[e.n])||"")).forEach(function(t){rec.titleRaw[t]=1;});
@@ -64821,6 +64836,328 @@ function answerIns(q,qt,iv,isEnQ){
   return composeInsPart(rec,part,isEnQ,qt);
 }
 
+/* ---------- live bench context layer ----------
+   When a question is asked, Orbi first reads ONE uniform snapshot of
+   the bench the learner is actually standing in, harvested only from
+   the structure every bench shares: the experiment screen itself
+   (#expTitle and curExp), the bench card (#expStage), its own status
+   paragraph (the element whose id ends in "State", which every bench
+   uses to state the current stage's task), the shared verdict line
+   (.lab-hint, where every refusal and guidance message lands), the
+   visible controls and their labels, the readings table (table rows
+   inside the bench card), the extraction rows (.lab-extract), the
+   active readings/graph tab, and the bench session object when one
+   exists (phase key, station progress, finished flag). No bench code
+   is touched and nothing is read while the learner plays: the
+   harvest runs at question time only, costs a few DOM reads, and any
+   missing piece simply leaves that field empty. The snapshot powers
+   five contextual intents (where am I, what do I do now, why was
+   that refused, is this value right / what should I get, what am I
+   doing wrong), answered from the snapshot plus the instructions
+   knowledge layer. Routing discipline is unchanged: a contextual
+   intent binds ONLY to the bench the learner is inside, a question
+   naming a different experiment falls back to the normal engine, and
+   the foreign-topic guard runs before this layer, so live context
+   can strengthen identification but never fabricate it. */
+function ctxText(el){return el?String(el.textContent||"").replace(/\s+/g," ").trim():"";}
+function harvestBench(){
+  var snap=null;
+  try{
+    var scr=(typeof currentScreen!=="undefined")?currentScreen:"";
+    var onExp=(scr==="scr-exp")||(scr==="scr-orbi"&&ctxScreen==="scr-exp");
+    if(!onExp)return null;
+    var n=null;
+    try{if(typeof curExp!=="undefined"&&curExp)n=curExp.n;}catch(e){}
+    if(!n)n=ctxExp;
+    if(!n)return null;
+    snap={n:n,inLab:false,view:null,phaseKey:"",stateText:"",stageText:"",hint:"",action:"",tab:"",
+      controls:[],headers:[],rows:[],rowTotal:0,extract:[],gateLine:"",feedback:"",
+      finished:false,doneBefore:false,station:null};
+    try{snap.inLab=(typeof inLab!=="undefined")?!!inLab:false;}catch(e){}
+    try{var gst=(typeof S!=="undefined")?S:null;if(gst&&gst.done&&typeof gst.done.has==="function")snap.doneBefore=!!gst.done.has(n);}catch(e){}
+    var LS=null;
+    try{LS=(typeof LAB_SESSION!=="undefined")?LAB_SESSION:null;}catch(e){}
+    if(LS&&LS.exp&&LS.exp.n===n){
+      snap.view=LS.view||null;
+      snap.finished=!!LS.finished;
+      if(LS.bench&&LS.bench.phase)snap.phaseKey=String(LS.bench.phase);
+      if(Array.isArray(LS.rows)&&LS.rows.length)snap.rowTotal=Math.max(snap.rowTotal,LS.rows.length);
+      if(LS.def&&LS.def.kind==="stations"&&LS.stations&&LS.stations.length){
+        var si=LS.curStation||0,st=LS.stations[si];
+        if(st){
+          var dn=0,tot=0;
+          LS.stations.forEach(function(x){tot+=x.targets.length;x.targets.forEach(function(t){if(t.reading!=null)dn++;});});
+          snap.station={idx:si,total:LS.stations.length,
+            name:isEn()?((st.def.nameEn||st.def.nameAr||"")):((st.def.nameAr||st.def.nameEn||"")),
+            inst:isEn()?((st.def.instEn||st.def.instAr||"")):((st.def.instAr||st.def.instEn||"")),
+            cur:(st.cur||0)+1,of:st.targets.length,readings:dn,readingsOf:tot};
+          snap.rowTotal=Math.max(snap.rowTotal,dn);
+        }
+      }
+    }
+    var fb=document.getElementById("expFeedback");
+    if(fb){var ft=ctxText(fb);if(ft){snap.feedback=ft.slice(0,320);}}
+    if(!snap.inLab)return snap;
+    var stageEl=document.getElementById("expStage");
+    if(stageEl){
+      var stEl=stageEl.querySelector("[id$='State']");
+      if(stEl)snap.stateText=ctxText(stEl);
+      if(!snap.stateText){var cn=stageEl.querySelector("#labClampNote");if(cn)snap.stateText=ctxText(cn);}
+      var sh=stageEl.querySelector(".lab-sthead");
+      if(sh)snap.stageText=ctxText(sh);
+      var hints=stageEl.querySelectorAll(".lab-hint");
+      for(var hi=hints.length-1;hi>=0;hi--){var ht=ctxText(hints[hi]);if(ht){snap.hint=ht;break;}}
+      var ab=stageEl.querySelector("button.amber");
+      if(ab)snap.action=ctxText(ab);
+      var tb=stageEl.querySelector(".b15-tab.on");
+      if(tb)snap.tab=ctxText(tb);
+      var inps=stageEl.querySelectorAll("input,select,textarea");
+      for(var ii=0;ii<inps.length&&snap.controls.length<10;ii++){
+        var inp=inps[ii];
+        if(!inp||inp.type==="file"||inp.type==="hidden")continue;
+        var lbl="";
+        if(inp.id){var lb=stageEl.querySelector("label[for='"+inp.id+"']");if(lb)lbl=ctxText(lb);}
+        if(!lbl&&inp.closest){var f=inp.closest(".lab-field,label");if(f)lbl=ctxText(f);}
+        if(!lbl)lbl=inp.getAttribute("placeholder")||"";
+        lbl=lbl.replace(/[:：]\s*$/,"").slice(0,64);
+        var c={label:lbl,value:(inp.type==="checkbox")?(inp.checked?"on":"off"):String(inp.value!=null?inp.value:"")};
+        if(inp.type==="range"){c.min=inp.min;c.max=inp.max;}
+        snap.controls.push(c);
+      }
+      var tbls=stageEl.querySelectorAll("table");
+      for(var ti=0;ti<tbls.length;ti++){
+        var ths=tbls[ti].querySelectorAll("thead th"),hd=[];
+        for(var hj=0;hj<ths.length;hj++){var hv=ctxText(ths[hj]);if(hv)hd.push(hv);}
+        var trs=tbls[ti].querySelectorAll("tbody tr"),rr=[];
+        for(var rj=0;rj<trs.length;rj++){
+          var cells=[],tds=trs[rj].querySelectorAll("td");
+          for(var cj=0;cj<tds.length;cj++){var cv=ctxText(tds[cj]);if(cv&&cv!=="حذف"&&cv!=="Delete")cells.push(cv);}
+          if(cells.length)rr.push(cells.join(" | "));
+        }
+        if(rr.length){snap.headers=hd;snap.rows=rr.slice(-8);snap.rowTotal=Math.max(snap.rowTotal,rr.length);}
+      }
+      var xr=stageEl.querySelectorAll(".lab-extract .lab-xrow");
+      for(var xi=0;xi<xr.length&&snap.extract.length<6;xi++){
+        var sp=xr[xi].querySelector("span"),bb=xr[xi].querySelector("b");
+        if(sp&&bb)snap.extract.push(ctxText(sp)+": "+ctxText(bb));
+      }
+      var ps=stageEl.querySelectorAll("p");
+      for(var gi=0;gi<ps.length;gi++){
+        var gt=ctxText(ps[gi]);
+        if(gt&&(gt.indexOf("بوابات الاستخراج")>=0||/extraction gate/i.test(gt))&&gt.length<700){snap.gateLine=gt;break;}
+      }
+    }
+    if(!snap.stateText&&!snap.stageText){
+      var mt=document.getElementById("msnTask"),mh=document.getElementById("msnHow");
+      if(mt&&ctxText(mt))snap.stateText=ctxText(mt)+(mh&&ctxText(mh)?" — "+ctxText(mh):"");
+      var ph=document.querySelector("#phaseBar .on");
+      if(ph)snap.stageText=ctxText(ph);
+    }
+  }catch(e){return snap;}
+  return snap;
+}
+function ctxRefuseLike(t){return /مرفوض|اترفض|رفض|لا يمكن|لا تسجل|لا يسجل|اوقف اولا|أوقف أولا|انتظر|لازم|يجب|حرر القفل|مقفل|refus|reject|must|wait|stop .* first|cannot|not yet|locked/i.test(t||"");}
+function ctxNumbers(q,snap){
+  var s=q.replace(/(?:تجربه|experiment|exp)\s*\d{1,2}/g," ");
+  var m=s.match(/\d+(?:\.\d+)?/g);
+  var out=m?m.map(function(x){return parseFloat(x);}):[];
+  return out.filter(function(v){return isFinite(v);});
+}
+function answerContext(q,qt,iv,isEnQ){
+  if(!iv.whereami&&!iv.nextstep&&!iv.steps&&!iv.reject&&!iv.valcheck&&!iv.wrongdiag)return null;
+  var snap=harvestBench();
+  if(!snap)return null;
+  var wantWhere=!!iv.whereami;
+  var wantNext=!!iv.nextstep||(iv.steps&&!/خطوات|steps/.test(q));
+  var wantRej=!!iv.reject,wantVal=!!iv.valcheck,wantWrong=!!iv.wrongdiag;
+  if(!wantWhere&&!wantNext&&!wantRej&&!wantVal&&!wantWrong)return null;
+  if(!wantWhere){
+    try{var kb0=buildInsKB();var rec0=identifyExp(q,qt,kb0);if(rec0&&rec0.e.n!==snap.n)return null;}catch(e){}
+  }
+  var e=null;
+  try{if(typeof CATALOG!=="undefined")CATALOG.forEach(function(x){if(x.n===snap.n)e=x;});}catch(err){}
+  if(!e)return null;
+  var kb=buildInsKB(),rec=kb.byN[snap.n]||null;
+  var lang=isEnQ?"en":"ar";
+  var P=rec?(rec.parts[lang]||rec.parts[lang==="en"?"ar":"en"]):null;
+  var title=isEnQ?(((typeof EN_T!=="undefined")&&EN_T[e.n])||e.t):e.t;
+  function ql(ar,en){return isEnQ?en:ar;}
+  var src=ql("المصدر: حالتك الحية في تجربة "+num(snap.n)+" دلوقتي وتعليماتها","Source: your live state in experiment "+num(snap.n)+" right now, and its instructions");
+  function done(res){res.source=src;res.actions=expActions(e.n);res.state="talking";return res;}
+  function stageLine(){
+    if(snap.station)return ql("محطة ","Station ")+num(snap.station.idx+1)+ql(" من "," of ")+num(snap.station.total)+ql(": ","")+snap.station.name+(snap.station.inst?ql(" — الأداة: "," — instrument: ")+snap.station.inst:"")+ql("، القياس "," , measurement ")+num(snap.station.cur)+ql(" من "," of ")+num(snap.station.of)+ql(" في المحطة دي."," at this station.");
+    if(snap.stageText)return snap.stageText;
+    return "";
+  }
+  function progressLine(){
+    var bits=[];
+    if(snap.rowTotal>0)bits.push(ql("سجلت ","You have recorded ")+num(snap.rowTotal)+ql(" قراءة/صف لحد دلوقتي."," readings/rows so far."));
+    else if(snap.inLab&&snap.view!=="instr")bits.push(ql("لسه مسجلتش أي قراءة في الجدول.","You have not recorded any reading in the table yet."));
+    if(snap.rows.length)bits.push(ql("آخر صف في جدولك: ","Your last table row: ")+snap.rows[snap.rows.length-1]);
+    if(snap.gateLine)bits.push(clip(snap.gateLine,300));
+    if(snap.extract.length)bits.push(ql("الاستخراج بيقول: ","The extraction says: ")+snap.extract.slice(0,3).join(ql("؛ ","; ")));
+    return bits.join(" ");
+  }
+  function controlsLine(max){
+    var cs=snap.controls.filter(function(c){return c.label||c.value!=="";}).slice(0,max||4);
+    if(!cs.length)return "";
+    return ql("القيم اللي على المنصة دلوقتي: ","The values on the bench right now: ")+cs.map(function(c){return (c.label||ql("خانة","field"))+" = "+(c.value===""?ql("(فاضية)","(empty)"):c.value)+(c.min!=null?(" ("+c.min+"–"+c.max+")"):"");}).join(ql("، "," , "))+ql(".",".");
+  }
+  /* ----- where am I ----- */
+  if(wantWhere){
+    var parts=[ql("أنت في تجربة ","You are in experiment ")+num(snap.n)+ql(": ",": ")+title+ql(".",".")];
+    if(!snap.inLab)parts.push(ql("أنت لسه في خطوة «الهدف والنظرية»، ولسه مدخلتش المعمل التفاعلي. لما تخلص قراءة النظرية اضغط زر دخول المعمل وتبدأ الشغل بيدك.","You are still on the aim and theory step, and have not entered the interactive lab yet. When you finish the theory, press the enter lab button and the hands-on work begins."));
+    else if(snap.view==="instr")parts.push(ql("أنت فاتح صفحة تعليمات التجربة دلوقتي، ولسه مبدأتش على المنصة. اضغط «ابدأ التجربة» أو «العودة إلى المنصة» وكمّل من مكانك.","You are looking at the experiment instructions right now, and have not started on the bench. Press start, or back to the bench, and continue from where you are."));
+    else{
+      var sl=stageLine();
+      parts.push(ql("أنت جوه المعمل التفاعلي، شغال على المنصة نفسها.","You are inside the interactive lab, working on the bench itself."));
+      if(sl)parts.push(ql("مرحلتك الحالية: ","Your current stage: ")+sl);
+      if(snap.stateText)parts.push(ql("مهمة المرحلة دي زي ما المنصة كاتباها لك: ","The task of this stage, exactly as the bench states it for you: ")+clip(snap.stateText,430));
+      var pl=progressLine();if(pl)parts.push(pl);
+      var cl=controlsLine(4);if(cl)parts.push(cl);
+      if(snap.finished)parts.push(ql("والتجربة دي خلصت واتسلمت خلاص: نتيجتها محفوظة عندك.","And this experiment is finished and submitted: its result is saved."));
+      else if(snap.doneBefore)parts.push(ql("ملحوظة: التجربة دي كمّلتها قبل كده، فاللي شغال دلوقتي محاولة جديدة.","Note: you completed this experiment before, so what is running now is a fresh attempt."));
+    }
+    return done({text:parts.join("\n")});
+  }
+  /* ----- what do I do now ----- */
+  if(wantNext){
+    if(snap.finished)return done({text:ql("التجربة دي خلصت واتسلمت خلاص، فنتيجتها محفوظة عندك. لو عايز تعيدها، ارجع للمعمل وابدأ تشغيل جديد، أو افتح تجربة تانية من المختبر.","This experiment is already finished and submitted, so its result is saved. To redo it, go back to the lab and start a fresh run, or open another experiment from the laboratory.")});
+    if(!snap.inLab)return done({text:ql("أنت لسه في خطوة الهدف والنظرية في ","You are still on the aim and theory step of ")+title+ql(". الخطوة الجاية: اخلص قراءة النظرية، وبعدين اضغط زر «فهمت النظرية: ادخل المعمل التفاعلي» عشان تبدأ الشغل بيدك على المنصة.",". Your next step: finish reading the theory, then press the enter the interactive lab button to start the hands-on bench work.")});
+    if(snap.view==="instr")return done({text:ql("أنت في صفحة تعليمات ","You are on the instructions page of ")+title+ql(". اضغط زر البدء/العودة إلى المنصة عشان تكمل على المنصة نفسها، وهناك هتلاقي مهمة مرحلتك مكتوبة فوق المشهد.",". Press the start / back to bench button to continue on the bench itself, where the task of your stage is written above the scene.")});
+    var np=[ql("اللي تعمله دلوقتي في ","What you do now in ")+title+ql(": ",": ")];
+    var sl2=stageLine();if(sl2)np.push(sl2);
+    if(snap.stateText)np.push(clip(snap.stateText,470));
+    if(snap.action)np.push(ql("والزرار الجاهز لخطوتك دلوقتي مكتوب عليه: «","And the button ready for your step right now reads: \"")+snap.action+ql("».","\""));
+    if(snap.hint&&snap.hint!==snap.stateText)np.push(ql("آخر رسالة من المنصة لك: ","The latest message the bench showed you: ")+clip(snap.hint,300));
+    if(rec&&rec.graph&&rec.graph.minDistinct&&snap.rowTotal>0&&snap.rowTotal<rec.graph.minDistinct)np.push(ql("وللاستخراج: لسه محتاج قراءات عند قيم مختلفة — عندك ","For the extraction: you still need readings at different values — you have ")+num(snap.rowTotal)+ql(" والرسم بيفتح عند "," and the graph unlocks at ")+num(rec.graph.minDistinct)+ql(" على الأقل."," at least."));
+    var pl2=progressLine();if(pl2)np.push(pl2);
+    if(np.length<=1){
+      if(P&&P.steps&&P.steps.length){
+        var ix=Math.min(P.steps.length-1,Math.max(0,snap.rowTotal));
+        np.push(ql("حسب تقدمك، خطوتك دلوقتي من تعليمات التجربة: ","From the experiment instructions, the step matching your progress: ")+P.steps[ix]);
+        if(P.extract)np.push(ql("والاستخراج في الآخر: ","And the extraction at the end: ")+clip(P.extract,300));
+      }else np.push(ql("كمّل من حيث واقف: اقرأ مهمة المرحلة المكتوبة فوق مشهد المنصة ونفّذها، وسجّل قراءتك من زرار التسجيل.","Continue from where you stand: read the stage task written above the bench scene, do it, and record your reading with the record button."));
+    }
+    return done({text:np.join("\n")});
+  }
+  /* ----- why was it refused ----- */
+  if(wantRej){
+    var gates=rec?(rec.gates[lang]||rec.gates[lang==="en"?"ar":"en"]||[]):[];
+    var rp=[];
+    if(snap.hint&&ctxRefuseLike(snap.hint)){
+      rp.push(ql("آخر رسالة حكم ظهرت لك في ","The last verdict message shown to you in ")+title+ql(" كانت دي بالحرف: "," was this, word for word: "));
+      rp.push("«"+clip(snap.hint,420)+"»");
+      rp.push(ql("دي مش رسالة عامة: دي قاعدة القبول اللي المنصة طبّقتها على محاولتك دي بالذات.","That is not a generic message: it is the acceptance rule the bench applied to this very attempt of yours."));
+      if(gates.length){
+        var hToks={};rawToks(snap.hint).forEach(function(t){hToks[t]=1;});
+        var match=gates.filter(function(g){return rawToks(g).some(function(t){return hToks[t]&&t.length>=4;});});
+        var show=(match.length?match:gates).slice(0,2);
+        rp.push(ql("ومن تعليمات التجربة نفسها، قواعد الرفض والاستبعاد المعلنة: ","And from the experiment's own instructions, the stated refusal and exclusion rules: "));
+        show.forEach(function(g){rp.push("• "+clip(g,320));});
+      }
+    }else if(snap.hint){
+      rp.push(ql("آخر رسالة ظهرت لك في ","The last message shown to you in ")+title+ql(" مكنتش رفض صريح، كانت: "," was not an outright refusal; it was: "));
+      rp.push("«"+clip(snap.hint,380)+"»");
+      if(gates.length){rp.push(ql("وقواعد الرفض المعلنة في تعليمات التجربة دي: ","And the stated refusal rules in this experiment's instructions: "));gates.slice(0,3).forEach(function(g){rp.push("• "+clip(g,320));});}
+    }else if(gates.length){
+      rp.push(ql("مفيش رسالة رفض ظاهرة قدامي في ","I cannot see a refusal message right now in ")+title+ql("، لكن تعليمات التجربة نفسها بتعلن إن القراءة بتترفض أو بتتستبعد في الحالات دي: "," , but its instructions state that a reading is refused or discarded in these cases: "));
+      gates.slice(0,3).forEach(function(g){rp.push("• "+clip(g,320));});
+    }else if(P&&P.watch){
+      rp.push(ql("مفيش رسالة رفض ظاهرة قدامي دلوقتي، وتعليمات ","No refusal message is visible to me right now, and the instructions of ")+title+ql(" بتحذر إن الحالات دي بتضيع القراءة أو توقف التسجيل: "," warn that these cases spoil a reading or stop recording: ")+clip(P.watch,520));
+    }else{
+      rp.push(ql("مفيش رسالة رفض ظاهرة قدامي في ","I cannot see a refusal message in ")+title+ql(" دلوقتي: لو لسه حصل رفض، سيب الرسالة ظاهرة قدامك واسألني على طول، وهقولك سببها من نصها نفسه."," right now: if a refusal just happened, leave its message on screen and ask me at once, and I will tell you its reason from its own text."));
+    }
+    return done({text:rp.join("\n")});
+  }
+  /* ----- is this value right / what should I get ----- */
+  if(wantVal){
+    var nums=ctxNumbers(q,snap);
+    var vp=[];
+    var acc=(rec&&rec.graph&&rec.graph.accepted!=null)?rec.graph.accepted:null;
+    var accUnit=(rec&&rec.graph)?(rec.graph.unit||""):"";
+    if(nums.length){
+      var v=nums[nums.length-1];
+      vp.push(ql("عن القيمة ","About the value ")+num(v)+ql(" في "," in ")+title+ql(": ",": "));
+      var judged=false;
+      if(acc!=null&&isFinite(acc)&&acc!==0){
+        var dPct=Math.abs(v-acc)/Math.abs(acc)*100;
+        if(dPct<=5){vp.push(ql("دي قريبة جدًا من القيمة المقبولة للاستخراج: ","This is very close to the accepted extraction value: ")+num(acc)+(accUnit?(" "+accUnit):"")+ql(" (فرق "," (a difference of ")+num(Math.round(dPct*10)/10)+ql("٪ بس).","% only)."));judged=true;}
+        else if(dPct<=15){vp.push(ql("دي في المدى المعقول حوالين القيمة المقبولة ","This is within a reasonable range around the accepted value ")+num(acc)+(accUnit?(" "+accUnit):"")+ql("، بس فرقها "," , but its difference is ")+num(Math.round(dPct*10)/10)+ql("٪ — راجع قراءاتك لو عايز دقة أعلى.","% — review your readings if you want better accuracy."));judged=true;}
+        else{vp.push(ql("دي بعيدة عن القيمة المقبولة للاستخراج: ","This is far from the accepted extraction value: ")+num(acc)+(accUnit?(" "+accUnit):"")+ql(" (فرق "," (a difference of ")+num(Math.round(dPct*10)/10)+ql("٪). غالبًا في قراءة متسجلة غلط أو خطوة اتخطّت: راجع جدولك وقواعد القبول.","%). Most likely a reading was recorded wrong or a step was skipped: review your table and the acceptance rules."));judged=true;}
+      }
+      if(rec&&rec.params&&rec.params.length){
+        rec.params.forEach(function(p){
+          if(p.min!=null&&p.max!=null){
+            if(v>=p.min&&v<=p.max)vp.push(ql("والقيمة دي جوه مدى «","And this value is inside the stated range of \"")+(lang==="en"?(p.en||p.ar):(p.ar||p.en))+ql("» المعلن: ","\": ")+num(p.min)+ql(" إلى "," to ")+num(p.max)+(p.unit?(" "+p.unit):"")+ql(".","."));
+            judged=true;
+          }
+        });
+      }
+      var cl2=controlsLine(4);if(cl2)vp.push(cl2);
+      if(snap.rows.length)vp.push(ql("وآخر صف سجلته فعلًا: ","And the last row you actually recorded: ")+snap.rows[snap.rows.length-1]);
+      if(!judged)vp.push(ql("التجربة دي مفيهاش قيمة مقبولة واحدة معلنة أقارن بيها الرقم ده مباشرة، فاحكم عليه من مديات المنصة المعلنة ومن استخراجك لما يفتح.","This experiment has no single stated accepted value to compare this number against directly, so judge it by the bench's stated ranges and by your extraction when it unlocks."));
+      return done({text:vp.join("\n")});
+    }
+    vp.push(ql("المفروض تطلع بكام في ","What you should get in ")+title+ql("؟",":"));
+    if(acc!=null)vp.push(ql("القيمة المقبولة اللي استخراجك بيتحاكم عليها: ","The accepted value your extraction is judged against: ")+num(acc)+(accUnit?(" "+accUnit):"")+ql(". قرّب منها بقراءات دقيقة وانت قريب من الصح.",". Get close to it with careful readings and you are near right."));
+    var expTxt=rec?(lang==="en"?rec.expEn:rec.expAr):"";
+    if(expTxt)vp.push(clip(expTxt,560));
+    if(rec&&rec.params&&rec.params.length){
+      vp.push(ql("المديات المعلنة على المنصة: ","The ranges stated on the bench: ")+rec.params.map(function(p){
+        var seg=(lang==="en"?(p.en||p.ar):(p.ar||p.en));
+        if(p.min!=null&&p.max!=null)seg+=" "+num(p.min)+ql("–","-")+num(p.max);
+        if(p.unit)seg+=" "+p.unit;
+        return seg;
+      }).join(ql("؛ ","; "))+ql(".","."));
+    }
+    if(rec&&rec.stations&&snap.station){
+      var stm=rec.stations[snap.station.idx];
+      if(stm)vp.push(ql("محطتك الحالية بتقيس بـ","Your current station measures with ")+(lang==="en"?(stm.instEn||stm.nameEn):(stm.instAr||stm.nameAr))+ql("، وأصغر تدريج "," , and its least count is ")+(stm.lc||"")+ql(" — قراءتك لازم تكون من مضاعفاته."," — your reading must be a multiple of it."));
+    }
+    var pl3=progressLine();if(pl3)vp.push(pl3);
+    if(P&&P.extract)vp.push(ql("وطريقة الاستخراج: ","And the extraction method: ")+clip(P.extract,340));
+    if(vp.length<=1)vp.push(ql("التجربة دي نتيجتها بتتبني من قراءاتك أنت خطوة بخطوة، ومفيش قيمة مقبولة معلنة واحدة ليها: سجّل قراءاتك بدقة والاستخراج هيحكم على نتيجتك لما يفتح.","This experiment's result is built from your own readings step by step, with no single stated accepted value: record carefully and the extraction will judge your result when it unlocks."));
+    return done({text:vp.join("\n")});
+  }
+  /* ----- what am I doing wrong ----- */
+  if(wantWrong){
+    var wp=[ql("من لقطة حالتك الحية في ","From the live snapshot of your state in ")+title+ql(": ",": ")];
+    var finds=[];
+    if(snap.finished)wp.push(ql("التجربة خلصت واتسلمت خلاص، فمفيش غلطة واقفة قدامك دلوقتي.","The experiment is finished and submitted, so nothing is standing in your way right now."));
+    else{
+      if(snap.hint&&ctxRefuseLike(snap.hint))finds.push(ql("الحاجز الحالي هو آخر رسالة من المنصة: «","The current blocker is the bench's last message: \"")+clip(snap.hint,340)+ql("»","\""));
+      if(snap.inLab&&snap.view!=="instr"&&snap.rowTotal===0&&!snap.station)if(!snap.finished)finds.push(ql("لسه مسجلتش ولا قراءة واحدة في الجدول، فأي استخراج لسه مقفول: نفّذ مهمة المرحلة وسجّل أول قراءة.","You have not recorded a single reading in the table yet, so any extraction is still locked: do the stage task and record your first reading."));
+      if(snap.station&&snap.station.readings<snap.station.readingsOf)if(!snap.finished)finds.push(ql("قياسات ناقصة: سجلت ","Missing measurements: you recorded ")+num(snap.station.readings)+ql(" من "," of ")+num(snap.station.readingsOf)+ql(" قياسات عبر المحطات، ولسه فاضل "," measurements across the stations, with ")+num(snap.station.readingsOf-snap.station.readings)+ql("."," remaining."));
+      var emptyC=snap.controls.filter(function(c){return c.value===""&&c.label;});
+      if(emptyC.length&&snap.action&&/تسجيل|record/i.test(snap.action))finds.push(ql("في خانات فاضية وانت واقف على التسجيل: ","There are empty fields while you are at recording: ")+emptyC.slice(0,3).map(function(c){return "«"+c.label+"»";}).join(ql("، "," , "))+ql(" — اكتب قراءتك فيها الأول."," — type your reading there first."));
+      if(rec&&rec.params&&rec.params.length){
+        snap.controls.forEach(function(c){
+          var cv=parseFloat(c.value);if(!isFinite(cv))return;
+          var cToks={};rawToks(c.label).forEach(function(t){cToks[t]=1;});
+          rec.params.forEach(function(p){
+            if(p.min==null||p.max==null)return;
+            var hit=rawToks((p.ar||"")+" "+(p.en||"")).some(function(t){return cToks[t]&&t.length>=4;});
+            if(hit&&(cv<p.min||cv>p.max))finds.push(ql("قيمة بره المدى: «","A value out of range: \"")+c.label+ql("» = ","\" = ")+c.value+ql("، والمدى المعلن "," , while the stated range is ")+num(p.min)+ql("–","-")+num(p.max)+(p.unit?(" "+p.unit):"")+ql(".","."));
+          });
+        });
+      }
+      if(snap.gateLine)if(!snap.finished)finds.push(ql("بوابات الاستخراج عندك: ","Your extraction gates: ")+clip(snap.gateLine,320));
+      if(rec&&rec.graph&&rec.graph.minDistinct&&snap.rowTotal>0&&snap.rowTotal<rec.graph.minDistinct)if(!snap.finished)finds.push(ql("قراءاتك أقل من اللي بيفتح الرسم والاستخراج: عندك ","Your readings are fewer than what unlocks the graph and extraction: you have ")+num(snap.rowTotal)+ql(" والمطلوب قراءات عند "," and readings are needed at ")+num(rec.graph.minDistinct)+ql(" قيم مختلفة على الأقل."," different values at least."));
+      if(finds.length){
+        wp.push(ql("اللي شايفه واقف قدامك دلوقتي:","Here is what I can see standing in your way right now:"));
+        finds.slice(0,4).forEach(function(f){wp.push("• "+f);});
+      }else{
+        wp.push(ql("بصراحة، مش شايف غلطة ظاهرة في حالتك دلوقتي: لا رسالة رفض واقفة، ولا خانة ناقصة، ولا قيمة بره مداها المعلن.","Honestly, I cannot see an obvious mistake in your state right now: no refusal message standing, no missing field, and no value outside its stated range."));
+        var pl4=progressLine();if(pl4)wp.push(pl4);
+        if(snap.stateText)wp.push(ql("كمّل مهمة مرحلتك الحالية: ","Continue your current stage task: ")+clip(snap.stateText,300));
+      }
+    }
+    return done({text:wp.join("\n")});
+  }
+  return null;
+}
+
 /* ---------- the answer engine ---------- */
 function answer(qRaw){
   lastConf=1;
@@ -64876,6 +65213,15 @@ function answer(qRaw){
      instructions or practical work are platform questions, answered
      locally from the shipped instructions and bench facts, so they
      keep lastConf at 1 and never reach the brain */
+  /* live bench context: contextual intents about the learner's own
+     position inside a bench are answered from the live snapshot
+     first. The foreign-topic guard above has already run, so an
+     outside topic asked from inside a bench never reaches this
+     layer, and a contextual question that names a different
+     experiment falls back to the normal engine inside answerContext */
+  var ctxRes=null;
+  if(!extGuard){try{ctxRes=answerContext(q,qt,iv,isEnQ);}catch(e){ctxRes=null;}}
+  if(ctxRes)return ctxRes;
   var kbRes=null;
   if(!extGuard){try{kbRes=answerIns(q,qt,iv,isEnQ);}catch(e){kbRes=null;}}
   if(kbRes)return kbRes;
@@ -65136,6 +65482,8 @@ function chipSetFor(scr){
     {label:L("ازاي أكسب جواهر؟","How do I earn gems?"),q:L("ازاي اكسب جواهر","How do I earn gems")},
     {label:L("ايه هي الكورسات؟","What are the courses?"),q:L("ايه هي الكورسات","What are the courses")}];
   if(ce&&scr==="scr-exp")return [
+    {label:L("أعمل إيه دلوقتي؟","What do I do now?"),q:L("اعمل ايه دلوقتي","What do I do now")},
+    {label:L("أنا فين؟","Where am I?"),q:L("انا فين دلوقتي","Where am I now")},
     {label:L("ازاي أشتغل التجربة دي؟","How do I run this experiment?"),q:L("ازاي انفذ تجربة ","How do I run the experiment ")+expTitle(ce)},
     {label:L("ازاي أطلع النتيجة؟","How do I extract the result?"),q:L("ازاي استخرج نتيجة تجربة ","How do I extract the result of the experiment ")+expTitle(ce)},
     {label:L("ايه فكرة التجربة دي؟","What is the idea of this experiment?"),q:L("ايه هدف تجربة ","What is the aim of the experiment ")+expTitle(ce)}];
