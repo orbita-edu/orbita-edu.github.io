@@ -64170,10 +64170,26 @@ function norm(s){
     .replace(/[؟،؛٪٫٬]/g," ").replace(/[^؀-ۿa-z0-9\s]/g," ").replace(/\s+/g," ").trim();
 }
 function stripAl(w){
+  /* إلكترون and its family carry ال as root letters, not as the
+     definite article: stripping it forges a different token
+     (كترون) that rarity weighting then rewards by mistake */
+  if(/^الكترون/.test(w))return w;
   if(w.length>4&&w.indexOf("ال")===0)return w.slice(2);
   return w;
 }
-var STOP={"ايه":1,"ما":1,"هو":1,"هي":1,"في":1,"من":1,"علي":1,"الى":1,"ان":1,"لو":1,"بس":1,"كده":1,"ازاي":1,"ازاى":1,"كيف":1,"يعني":1,"بكام":1,"فين":1,"امتي":1,"متى":1,"لماذا":1,"ليه":1,"what":1,"is":1,"the":1,"a":1,"an":1,"how":1,"do":1,"does":1,"can":1,"i":1,"me":1,"my":1,"in":1,"of":1,"to":1,"please":1,"tell":1,"about":1,"اريد":1,"عايز":1,"عاوز":1,"محتاج":1,"اشرح":1,"اشرحلي":1,"قولي":1,"قول":1,"عرفني":1,"بيقول":1,"تقول":1,"say":1,"says":1,"عشان":1,"علشان":1,"دلوقتي":1,"كمان":1,"جدا":1};
+var STOP={"ايه":1,"ما":1,"هو":1,"هي":1,"في":1,"من":1,"علي":1,"الى":1,"ان":1,"لو":1,"بس":1,"كده":1,"ازاي":1,"ازاى":1,"كيف":1,"يعني":1,"بكام":1,"فين":1,"امتي":1,"متى":1,"لماذا":1,"ليه":1,"what":1,"is":1,"the":1,"a":1,"an":1,"how":1,"do":1,"does":1,"can":1,"i":1,"me":1,"my":1,"in":1,"of":1,"to":1,"please":1,"tell":1,"about":1,"اريد":1,"عايز":1,"عاوز":1,"محتاج":1,"اشرح":1,"اشرحلي":1,"قولي":1,"قول":1,"عرفني":1,"بيقول":1,"تقول":1,"say":1,"says":1,"عشان":1,"علشان":1,"دلوقتي":1,"كمان":1,"جدا":1,"دي":1,"ده":1,"دا":1,"دول":1,"ذاك":1,"تلك":1,"هذا":1,"هذه":1,"بتتعمل":1,"بيتعمل":1,"بتتعملوا":1,"بتتكلم":1,"بتقيس":1,"بيقيس":1,"تقيس":1,"يقيس":1,"انفذ":1,"اشغل":1,"بتشتغل":1,"بيشتغل":1};
+/* zero-identity words: pure grammar and platform nouns. They can
+   never carry identification weight for any experiment, in any path:
+   "دي" is the Egyptian demonstrative "this" (its collision with
+   "دي برولي", de Broglie, once let a platform question summon
+   electron diffraction), and "المنصة/الموقع/التطبيق" and their
+   English counterparts name the platform itself or, inside bench
+   texts, a bench surface; neither can ever identify an experiment. */
+var ORBI_GENERIC0={"دي":1,"ده":1,"دا":1,"دول":1,"منصه":1,"موقع":1,"تطبيق":1,"ابليكيشن":1,"platform":1,"website":1,"site":1,"app":1,"orbita":1,"اوربيتا":1};
+/* question-frame words: they frame the ask ("نظرية كذا", "انهي تجربة")
+   and are not content evidence for or against any topic, so the
+   coverage gate never counts them as unknown content */
+var ORBI_FRAME_Q={"نظريه":1,"نظري":1,"انهي":1,"انهو":1,"theory":1};
 var EXPAND={
   "جواهر":["جيم","gems","gem"],"جيم":["جواهر","gems"],"gems":["جواهر","جيم"],
   "تجربه":["معمل","مختبر","experiment"],"معمل":["مختبر","تجربه","lab"],"مختبر":["معمل","تجربه","lab"],"experiment":["تجربه"],
@@ -64199,11 +64215,16 @@ function toks(s){
   var out=[],seen={};
   norm(s).split(" ").forEach(function(w){
     if(w.length<2)return;
-    var v=stripAl(w);
-    if(v.length<2||STOP[v]||STOP[w])return;
-    if(!seen[v]){seen[v]=1;out.push(v);}
-    var ex=EXPAND[v]||EXPAND[w];
-    if(ex)ex.forEach(function(x){if(!seen[x]){seen[x]=1;out.push(x);}});
+    /* the same spelling variants as rawToks (titleVariants), so the
+       token stream of a question and of any text agree everywhere:
+       للإلكترون must become الإلكترون here too, not only in the
+       title matcher */
+    titleVariants(w).forEach(function(v){
+      if(v.length<2||STOP[v]||STOP[w])return;
+      if(!seen[v]){seen[v]=1;out.push(v);}
+      var ex=EXPAND[v]||EXPAND[w];
+      if(ex)ex.forEach(function(x){if(!seen[x]){seen[x]=1;out.push(x);}});
+    });
   });
   return out;
 }
@@ -64216,9 +64237,13 @@ function rawToks(s){
   var out=[],seen={};
   norm(s).split(" ").forEach(function(w){
     if(w.length<2)return;
-    var v=stripAl(w);
-    if(v.length<2||STOP[v]||STOP[w])return;
-    if(!seen[v]){seen[v]=1;out.push(v);}
+    /* the same spelling variants the title matcher uses (ال aside,
+       the conjunction و aside, the plural ات aside), so a token is
+       the same token in a question, a title and a goal */
+    titleVariants(w).forEach(function(v){
+      if(v.length<2||STOP[v]||STOP[w])return;
+      if(!seen[v]){seen[v]=1;out.push(v);}
+    });
   });
   return out;
 }
@@ -64347,13 +64372,21 @@ function buildIndex(){
   var idf={};
   INDEX.exps.forEach(function(d){
     var seen={};
-    rawToks(d.e.t+" "+(((typeof EN_T!=="undefined")&&EN_T[d.e.n])||"")+" "+d.e.goal+" "+(((typeof EN_G!=="undefined")&&EN_G[d.e.n])||"")+" "+((d.e.theory||[]).join(" "))).forEach(function(t){seen[t]=1;});
+    rawToks(d.e.t+" "+(((typeof EN_T!=="undefined")&&EN_T[d.e.n])||"")+" "+d.e.goal+" "+(((typeof EN_G!=="undefined")&&EN_G[d.e.n])||"")+" "+((d.e.theory||[]).join(" "))).forEach(function(t){if(!ORBI_GENERIC0[t])seen[t]=1;});
     d.idSet=seen;
     Object.keys(seen).forEach(function(t){idf[t]=(idf[t]||0)+1;});
   });
   INDEX.idf=idf;
   INDEX.exps.forEach(function(d){
+    /* the identity text as a stream of stripped tokens, for
+       adjacent-pair evidence: a question phrase that appears in the
+       identity card (الطول الموجي inside the electron-diffraction
+       goal) is stronger than the same two words scattered
+       separately; both sides are token streams, so the article and
+       the spelling variants cannot break the match */
+    d.idText=rawToks(d.e.t+" "+(((typeof EN_T!=="undefined")&&EN_T[d.e.n])||"")+" "+d.e.goal+" "+(((typeof EN_G!=="undefined")&&EN_G[d.e.n])||"")+" "+((d.e.theory||[]).join(" "))).join(" ");
     d.idW=function(t){
+      if(ORBI_GENERIC0[t])return 0;
       var f=idf[t]||0;
       if(!f||!d.idSet[t])return 0;
       return f<=3?2:(f<=8?1:0);
@@ -64581,13 +64614,29 @@ function composeHelp(h){
    this are platform questions: this layer answers them locally from
    the shipped content and they never reach the brain. */
 var INSKB=null;
-var TITLE_GENERIC={"تجربه":1,"معمل":1,"مختبر":1,"experiment":1,"experiments":1,"lab":1,"exp":1,"مقياس":1,"ادوات":1,"اداه":1,"جهاز":1,"the":1,"of":1,"a":1,"an":1,"in":1,"on":1,"for":1,"and":1};
+var TITLE_GENERIC={"تجربه":1,"معمل":1,"مختبر":1,"experiment":1,"experiments":1,"lab":1,"exp":1,"مقياس":1,"ادوات":1,"اداه":1,"جهاز":1,"the":1,"of":1,"a":1,"an":1,"in":1,"on":1,"for":1,"and":1,"منصه":1,"موقع":1,"تطبيق":1,"platform":1,"site":1,"app":1,"website":1};
 function titleVariants(w){
   var out=[],v=stripAl(w);
   if(v.length>=2)out.push(v);
   if(w.length>5&&w.indexOf("و")===0){
     var v2=stripAl(w.slice(1));
     if(v2.length>=2&&v2!==v)out.push(v2);
+  }
+  /* the feminine plural ending ات is a spelling variant of the same
+     word, not a different one: الإلكترونات in a title and الإلكترون
+     in a question are one identity token */
+  if(v.length>=6&&/ات$/.test(v)){
+    var v3=v.slice(0,v.length-2);
+    if(v3.length>=3&&out.indexOf(v3)<0)out.push(v3);
+  }
+  /* preposition clitics fused to the article (لل/بال/كال/فال) are
+     spelling variants too: للإلكترون in a question is الإلكترون.
+     After ل the article's alif is dropped in writing (للإلكترون is
+     ل + ال + إلكترون written with two letters fused), so لل sheds
+     two letters while بال/كال/فال shed one plus the article */
+  if(w.length>5&&/^(لل|بال|كال|فال)/.test(w)){
+    var v4=(w.indexOf("لل")===0)?w.slice(2):stripAl(w.slice(1));
+    if(v4.length>=3&&out.indexOf(v4)<0)out.push(v4);
   }
   return out;
 }
@@ -64740,7 +64789,7 @@ function buildInsKB(){
      when a question names the subject but not the exact title, and
      so can a distinctive adjacent word pair of the same corpus */
   var cdf={},bdf={};
-  var CONTENT_GENERIC={"ادوات":1,"اداه":1,"instruments":1,"instrument":1,"خطوات":1,"steps":1,"نتيجه":1,"result":1,"هدف":1,"aim":1,"قراءه":1,"reading":1,"تجربه":1,"experiment":1};
+  var CONTENT_GENERIC={"ادوات":1,"اداه":1,"instruments":1,"instrument":1,"خطوات":1,"steps":1,"نتيجه":1,"result":1,"هدف":1,"aim":1,"قراءه":1,"reading":1,"تجربه":1,"experiment":1,"منصه":1,"موقع":1,"تطبيق":1,"platform":1,"site":1,"app":1,"website":1};
   INSKB.list.forEach(function(rec){
     var seen={},bseen={};
     ["ar","en"].forEach(function(lang){
@@ -64767,12 +64816,19 @@ function buildInsKB(){
   });
   return INSKB;
 }
-function titleScore(rec,qRaw,q,fuzzy){
+function titleScore(rec,qRaw,q,fuzzy,tdf){
   var s=0,usedQ={};
   if(rec.titleArN&&rec.titleArN.length>=6&&q.indexOf(rec.titleArN)>=0)s+=40;
   if(rec.titleEnN&&rec.titleEnN.length>=6&&q.indexOf(rec.titleEnN)>=0)s+=40;
   Object.keys(rec.titleRaw).forEach(function(t){
-    if(qRaw[t]&&!usedQ[t]){usedQ[t]=1;s+=10;}
+    if(qRaw[t]&&!usedQ[t]){
+      usedQ[t]=1;
+      /* a title token that belongs to one title only is far stronger
+         identity evidence than a token shared by many titles */
+      var bonus=0;
+      if(tdf){var f=tdf[t]||0;if(f===1)bonus=10;else if(f<=3)bonus=4;}
+      s+=10+bonus;
+    }
   });
   if(fuzzy){
     Object.keys(rec.titleRaw).forEach(function(t){
@@ -64785,21 +64841,50 @@ function titleScore(rec,qRaw,q,fuzzy){
   return s;
 }
 function bestTitle(kb,qRaw,q,fuzzy){
+  var tdf={};
+  kb.list.forEach(function(r){Object.keys(r.titleRaw).forEach(function(t){tdf[t]=(tdf[t]||0)+1;});});
+  /* a question token that is a title token of exactly ONE experiment
+     is decisive evidence for that experiment: no other experiment
+     may win the title path while ignoring it */
+  var uniqHit={},anyUniq=false;
+  Object.keys(qRaw).forEach(function(t){
+    if(tdf[t]===1){
+      kb.list.forEach(function(r){if(r.titleRaw[t]){uniqHit[r.e.n]=1;anyUniq=true;}});
+    }
+  });
   var best=null,bestScore=0,second=0;
   kb.list.forEach(function(rec){
-    var s=titleScore(rec,qRaw,q,fuzzy);
+    if(anyUniq&&!uniqHit[rec.e.n])return;
+    var s=titleScore(rec,qRaw,q,fuzzy,tdf);
     if(s>bestScore){second=bestScore;bestScore=s;best=rec;}
     else if(s>second)second=s;
   });
-  return (best&&(bestScore>=40||(bestScore>=10&&bestScore>second)))?best:null;
+  if(!best||!(bestScore>=40||(bestScore>=10&&bestScore>second)))return null;
+  /* rare-token veto: if the question carries a rare title token
+     (a title token of at most two experiments) that belongs to a
+     DIFFERENT experiment and the winner does not hold it, the
+     winner is answering past the question's own subject: the title
+     path yields and deeper, gated paths decide instead */
+  {
+    var veto=false;
+    Object.keys(qRaw).forEach(function(t){
+      if(veto)return;
+      var f=tdf[t]||0;
+      if(f>=1&&f<=2&&!best.titleRaw[t]){
+        kb.list.forEach(function(r){if(r!==best&&r.titleRaw[t])veto=true;});
+      }
+    });
+    if(veto)return null;
+  }
+  return best;
 }
 function identifyExp(q,qt,kb){
   var nm=q.match(/(?:تجربه|experiment|exp|رقم)\s*(\d{1,2})/);
   if(nm){var r0=kb.byN[parseInt(nm[1],10)];if(r0)return r0;}
   var qRaw={},qSeq=[];
   q.split(" ").forEach(function(w){
-    titleVariants(w).forEach(function(v){qRaw[v]=1;});
-    var sv=stripAl(w);if(sv.length>=2)qSeq.push(sv);
+    titleVariants(w).forEach(function(v){if(!ORBI_GENERIC0[v])qRaw[v]=1;});
+    var sv=stripAl(w);if(sv.length>=2&&!ORBI_GENERIC0[sv])qSeq.push(sv);
   });
   var qBigrams={};
   for(var bi=0;bi+1<qSeq.length;bi++){
@@ -64807,10 +64892,28 @@ function identifyExp(q,qt,kb){
   }
   var byTitle=bestTitle(kb,qRaw,q,false);
   if(byTitle)return byTitle;
+  /* deep content fields (the aim, idea and goal prose of the
+     instructions layer) may only RANK experiments that already carry
+     identity evidence; they never create an identification out of
+     nothing. A candidate counts as identified when the question
+     shares at least one weighted identity token with its identity
+     card (title, goal, theory topics); generic words count for
+     nothing, so a question with no identity evidence at all can
+     never be handed an experiment by this path. */
+  var idCand={};
+  try{
+    var ix=buildIndex();
+    ix.exps.forEach(function(d){
+      var hit=false;
+      qt.forEach(function(t){if(!ORBI_GENERIC0[t]&&d.idW(t)>0)hit=true;});
+      if(hit)idCand[d.e.n]=1;
+    });
+  }catch(e){idCand={};}
   var cBest=null,cBestScore=0,cSecond=0;
   kb.list.forEach(function(rec){
+    if(!idCand[rec.e.n])return;
     var s=0;
-    qt.forEach(function(t){if(rec.contentDist&&rec.contentDist[t])s+=25;});
+    qt.forEach(function(t){if(!ORBI_GENERIC0[t]&&rec.contentDist&&rec.contentDist[t])s+=25;});
     Object.keys(qBigrams).forEach(function(bg){if(rec.bigramDist&&rec.bigramDist[bg])s+=30;});
     if(s>cBestScore){cSecond=cBestScore;cBestScore=s;cBest=rec;}
     else if(s>cSecond)cSecond=s;
@@ -64921,6 +65024,12 @@ function composeInsPart(rec,part,enQ,qt){
     source:ql("المصدر: تجربة ","Source: Experiment ")+num(e.n)+ql("، تعليماتها وشغلها العملي"," , its instructions and practical work"),
     actions:expActions(e.n),state:"talking"};
 }
+/* conversation topic memory for follow-up questions ("اشرح أكتر",
+   "والتانية؟"): the last experiment and instrument actually delivered
+   with identity evidence, plus the runner-up experiment of the last
+   scoring. A follow-up binds only to this memory; with no memory it
+   falls through to the honest path like any unidentified question. */
+var ORBI_LAST={exp:0,alt:0,ins:""};
 function answerIns(q,qt,iv,isEnQ){
   var part=null;
   var benchStrong=/بيقيس|تقيس|يقيس|instrument|measures|measuring|which tool|what tool/.test(q);
@@ -64937,7 +65046,9 @@ function answerIns(q,qt,iv,isEnQ){
   if(!kb.list.length)return null;
   var rec=identifyExp(q,qt,kb);
   if(!rec)return null;
-  return composeInsPart(rec,part,isEnQ,qt);
+  var res=composeInsPart(rec,part,isEnQ,qt);
+  if(res)ORBI_LAST.exp=rec.e.n;
+  return res;
 }
 
 /* ---------- live bench context layer ----------
@@ -65262,6 +65373,92 @@ function answerContext(q,qt,iv,isEnQ){
   return null;
 }
 
+/* ---------- about-the-platform intent ----------
+   Questions about the platform, the site or the app ITSELF are
+   platform knowledge with full local confidence: Orbita's own About
+   page defines it, so the local engine answers them directly and
+   they never fall through to experiment matching, where generic
+   words like "المنصة" used to summon a random bench. The intent
+   needs a platform noun (منصة/موقع/تطبيق/أوربيتا/orbita/platform/
+   site/app) together with real definitional framing; the bare word
+   alone, with no framing, is an ultra-vague question and follows
+   the honest route like any other unidentified question. */
+function platformAbout(q){
+  if(!/(منصه|موقع|تطبيق|اوربيتا|orbita|platform|website|site|app)/.test(q))return null;
+  var hasExpWord=/تجربه|experiment/.test(q);
+  var maker=/(مين|من)\s+(اللي\s+)?(عمل|صاحب|طور|اسس|انشا|بني)/.test(q)||/who\s+(made|created|built|developed|founded)/.test(q);
+  if(maker&&!hasExpWord){
+    return {text:L("المنصة من تطوير محمد نادر لطفي أبو النجا (Mohamed Nader Lotfy Abouelnaga)، وهتلاقي توقيعه «Made by Mohamed Nader Lotfy Abouelnaga» مكتوب في صفحة تسجيل الدخول وفي الإعدادات. هو اللي بنى أوربيتا بمختبرها وكورساتها ونظام الجواهر والشهادات، وأنا أوربي مساعدها الذكي.","The platform was developed by Mohamed Nader Lotfy Abouelnaga, and you will find his signature, \\\"Made by Mohamed Nader Lotfy Abouelnaga\\\", on the sign-in page and in Settings. He built Orbita with its laboratory, courses, gems and certificates, and I am Orbi, its smart assistant."),
+      source:L("المصدر: دليل المنصة","Source: platform guide"),
+      actions:[screenAction(L("افتح «عن أوربيتا»","Open About Orbita"),"scr-info"),screenAction(L("افتح المختبر","Open the laboratory"),"scr-exps")],state:"talking"};
+  }
+  if(hasExpWord)return null;
+  var def=/(ايه|ما|ماذا|يعني|what|which)(.{0,20}?)(منصه|موقع|تطبيق|اوربيتا|orbita|platform|website|site|app)(\s|$)/.test(q)
+    ||/(منصه|موقع|تطبيق|platform|website|site|app)(.{0,12}?)(عباره|ايه|what)/.test(q)
+    ||/(orbita|اوربيتا)(.{0,10}?)(ايه|ما|what)/.test(q)
+    ||/about\s+(orbita|this|the)\s*(platform|site|app)?/.test(q);
+  if(!def)return null;
+  var tot=91;try{if(typeof CATALOG!=="undefined"&&CATALOG.length)tot=CATALOG.length;}catch(e){}
+  return {text:L("أوربيتا منصة لتعليم الفيزياء بالعربية والإنجليزية، بتجمع بين كورسات منظمة ومختبر فيزياء افتراضي تفاعلي فيه "+num(tot)+" تجربة عملية بمستوى جامعي. الفرق الجوهري هنا إنك مش بتتفرج على التجربة ولا بتقرأ نتيجتها جاهزة: بتنفذها بنفسك من أول خطوة لآخر خطوة — تضبط الأجهزة، وتقيس بأدوات قياس حقيقية (مسطرة وفرجار وميكرومتر وميزان وترمومتر وغيرها)، وتسجل قراءاتك في جدول، وترسم المنحنى، وتستخرج النتيجة وتقارنها بالقيمة المقبولة. وحوالين المختبر هتلاقي كورسات بتنضم لها بكود من معلمك، ونظام جواهر ومتجر، وشهادات إنجاز وكورسات، وترتيب ورتب بين المتعلمين، وتحدي اليوم وسلسلة الدخول. وأنا أوربي، المساعد الذكي اللي جوه المنصة: اسألني عن أي تجربة أو قانون أو أداة وهجاوبك من محتواها نفسه.",
+      "Orbita is a physics learning platform in Arabic and English that brings together structured courses and an interactive virtual physics laboratory with "+num(tot)+" hands-on, university-level experiments. The essential difference is that you do not just watch an experiment or read its result ready-made: you perform it yourself from the first step to the last, setting up the apparatus, measuring with real instruments (ruler, vernier caliper, micrometer, balance, thermometer and more), recording your readings in a table, plotting the graph, extracting the result and comparing it with the accepted value. Around the laboratory you will find courses you join with a code from your teacher, a gems system and a store, achievement and course certificates, a leaderboard and tiers among learners, the daily challenge and the login streak. And I am Orbi, the smart assistant inside the platform: ask me about any experiment, law or instrument and I will answer from its own content."),
+    source:L("المصدر: دليل المنصة","Source: platform guide"),
+    actions:[screenAction(L("افتح المختبر","Open the laboratory"),"scr-exps"),screenAction(L("افتح الكورسات","Open courses"),"scr-courses")],state:"talking"};
+}
+/* ---------- follow-up questions ----------
+   Short follow-ups ("اشرح أكتر", "طب ودي؟", "والتانية؟") bind to the
+   topic memory of what was actually delivered before them in this
+   conversation. With no delivered topic in memory they are
+   unidentified questions and fall through to the honest route. */
+function followUpAnswer(q){
+  var words=q.split(" ").filter(function(w){return w;});
+  if(!words.length||words.length>6)return null;
+  var more=/اشرح اكتر|كمل|وضح اكتر|زود|ايه كمان|تفاصيل اكتر|اكتر شويه|elaborate|explain more|more detail|go on/.test(q);
+  var other=/التانيه|التاني|الثانيه|الثاني|the other|the second/.test(q);
+  var thisOne=/^ودي|طب ودي|ودي ايه|ودي$|this one/.test(q);
+  if(!more&&!other&&!thisOne)return null;
+  function expByN(n){var f=null;try{if(typeof CATALOG!=="undefined")CATALOG.forEach(function(e){if(e.n===n)f=e;});}catch(e){}return f;}
+  if(other&&ORBI_LAST.alt){
+    var ea=expByN(ORBI_LAST.alt);
+    if(ea){ORBI_LAST.exp=ea.n;ORBI_LAST.alt=0;return composeExp(ea,intents(q));}
+  }
+  if((more||thisOne)&&ORBI_LAST.exp){
+    var e=expByN(ORBI_LAST.exp);if(!e)return null;
+    var old=CFG.detail;CFG.detail="detailed";
+    var r=composeExp(e,intents(q));
+    CFG.detail=old;
+    return r;
+  }
+  if(more&&ORBI_LAST.ins){
+    var idx=buildIndex(),hit=null;
+    idx.inss.forEach(function(d){if(d.key===ORBI_LAST.ins)hit=d;});
+    if(hit){
+      var old2=CFG.detail;CFG.detail="detailed";
+      var r2=composeIns(hit,intents(q));
+      CFG.detail=old2;
+      return r2;
+    }
+  }
+  return null;
+}
+/* ---------- two-experiment comparison ----------
+   When a question names two experiments, each with real identity
+   evidence, the honest local answer compares the two real contents
+   instead of crowning one and silently dropping the other. */
+function composeCompare(e1,e2){
+  function block(e){
+    var law=lawOf(e.n);
+    var s=expTitle(e)+": "+expGoal(e);
+    if(law)s+="\n"+L("القانون الأساسي: ","The key law: ")+law.law;
+    return s;
+  }
+  return {text:L("دي مقارنة سريعة بين التجربتين، من محتوى المنصة نفسه:\n","Here is a quick comparison of the two experiments, from the platform content itself:\n")+block(e1)+"\n\n"+block(e2)+"\n"+L("افتح أي واحدة فيهم من الأزرار اللي تحت عشان تشتغل عليها.","Open either one from the buttons below to work on it."),
+    source:L("المصدر: تجربتا ","Source: Experiments ")+num(e1.n)+L(" و"," and ")+num(e2.n),
+    actions:[
+      {label:L("افتح ","Open ")+expTitle(e1),fn:function(){navTo(function(){if(typeof openExp==="function")openExp(e1.n);});}},
+      {label:L("افتح ","Open ")+expTitle(e2),fn:function(){navTo(function(){if(typeof openExp==="function")openExp(e2.n);});}}
+    ],state:"talking"};
+}
+
 /* ---------- the answer engine ---------- */
 function answer(qRaw){
   lastConf=1;
@@ -65272,7 +65469,11 @@ function answer(qRaw){
   var howru=q.indexOf("عامل ايه")>=0||q.indexOf("ازيك")>=0||q.indexOf("اخبارك")>=0||q.indexOf("how are you")>=0;
   var whoare=q.indexOf("مين انت")>=0||q.indexOf("اسمك ايه")>=0||q.indexOf("who are you")>=0||q.indexOf("عرف بنفسك")>=0||q.indexOf("your name")>=0;
   var thanks=/شكرا|متشكر|تسلم|thanks|thank you|thx/.test(q);
-  var bye=/مع السلامه|باي|اشوفك|goodbye|bye|see you/.test(q);
+  /* word boundaries are load-bearing here: باي is also a substring
+     of الكهربائي (electric) after normalization, and a substring
+     match once turned every electricity experiment title into a
+     farewell */
+  var bye=/(^|\s)(مع السلامه|باي|اشوفك|goodbye|bye|see you)(\s|$)/.test(q);
   var whatdo=/انت (بتعمل|بتعرف)|بتعرف تعمل ايه|تقدر تعمل ايه|مساعده|ساعدني|help|what can you do|your abilities|ممكن تساعدني/.test(q);
   if(thanks){setState("celebrating",1500);confetti();return {text:L("العفو، أنا مبسوط إني ساعدتك. لو عندك سؤال عن تجربة أو قانون أو أداة، اسألني على طول.","You are welcome, glad I could help. If you have a question about an experiment, a law or an instrument, just ask."),state:"celebrating"};}
   if(bye){return {text:L("مع السلامة، وبالتوفيق في تجاربك. أنا هنا وقت ما تحتاجني، من الزرار الأخضر أو من خانة أوربي تحت.","Goodbye, and good luck with your experiments. I am here whenever you need me, from the green button or the Orbi slot below."),state:"greeting",hold:1200};}
@@ -65290,6 +65491,14 @@ function answer(qRaw){
     if(CFG.scope==="platform")return {text:L("أنا تمام والحمد لله، بس إعداداتي دلوقتي على أسئلة المنصة بس. اسألني عن تجربة أو قانون أو أي حاجة في أوربيتا وهجاوبك فورا.","I am fine, thanks, but my settings are currently limited to platform questions only. Ask me about an experiment, a law, or anything in Orbita and I will answer right away."),state:"talking"};
     return {text:L("أنا تمام والحمد لله، جاهز أساعدك. لو عندك سؤال في تجربة أو قانون أو أداة، قولي وأنا أشرحه لك.","I am great, thanks, and ready to help. If you have a question about an experiment, a law or an instrument, tell me and I will explain it."),state:"talking"};
   }
+  /* about-the-platform intent: a question about the platform itself
+     is platform knowledge, answered locally at full confidence, and
+     never reaches any experiment path */
+  var pAbout=null;try{pAbout=platformAbout(q);}catch(e){pAbout=null;}
+  if(pAbout)return pAbout;
+  /* follow-ups bind to the delivered topic memory only */
+  var fuRes=null;try{fuRes=followUpAnswer(q);}catch(e){fuRes=null;}
+  if(fuRes)return fuRes;
   if(typeof INDEX!=="undefined"&&INDEX&&INDEX.lang!==(isEn()?"en":"ar"))INDEX=null;
   var idx=buildIndex();
   var qtR=rawToks(qRaw);
@@ -65311,7 +65520,7 @@ function answer(qRaw){
   /* content tokens of the question that no experiment identity and
      no platform vocabulary knows: evidence against any local
      experiment identification */
-  var qContent=qtR.filter(function(t){return t.length>=4;});
+  var qContent=qtR.filter(function(t){return t.length>=4&&!ORBI_FRAME_Q[t];});
   var unmatched=qContent.filter(function(t){return !vocab[t];});
   /* instructions knowledge layer: questions about an experiment's
      instructions or practical work are platform questions, answered
@@ -65325,7 +65534,7 @@ function answer(qRaw){
      experiment falls back to the normal engine inside answerContext */
   var ctxRes=null;
   if(!extGuard){try{ctxRes=answerContext(q,qt,iv,isEnQ);}catch(e){ctxRes=null;}}
-  if(ctxRes)return ctxRes;
+  if(ctxRes){if(ctxExp)ORBI_LAST.exp=ctxExp;return ctxRes;}
   var kbRes=null;
   if(!extGuard){try{kbRes=answerIns(q,qt,iv,isEnQ);}catch(e){kbRes=null;}}
   if(kbRes)return kbRes;
@@ -65334,38 +65543,74 @@ function answer(qRaw){
   if(numMatch&&typeof CATALOG!=="undefined"){
     var nn=parseInt(numMatch[1],10),found=null;
     CATALOG.forEach(function(e){if(e.n===nn)found=e;});
-    if(found)return composeExp(found,iv);
+    if(found){ORBI_LAST.exp=found.n;ORBI_LAST.alt=0;return composeExp(found,iv);}
   }
   /* direct reference to the experiment on screen */
   if(ctxExp&&(q.indexOf("التجربه دي")>=0||q.indexOf("this experiment")>=0||q.indexOf("التجربه الحاليه")>=0)&&typeof CATALOG!=="undefined"){
     var ce=null;CATALOG.forEach(function(e){if(e.n===ctxExp)ce=e;});
-    if(ce)return composeExp(ce,iv);
+    if(ce){ORBI_LAST.exp=ce.n;ORBI_LAST.alt=0;return composeExp(ce,iv);}
   }
   /* score everything: field scores run on raw whole-word tokens
      only, and in parallel every experiment earns an identity score
      from the discriminative weight of the identity tokens the
      question actually names */
+  /* identity scoring runs on identity-bearing tokens only: generic
+     words (ORBI_GENERIC0) are removed before any field or identity
+     score is computed, so they can neither create evidence nor
+     inflate the field score that gates delivery */
+  var qtID=qtR.filter(function(t){return !ORBI_GENERIC0[t];});
+  /* the question's adjacent word pairs, one canonical token per
+     written word, for the pair evidence inside the scoring loop */
+  var qPairs=[];
+  (function(){
+    var canon=q.split(" ").map(function(w){var vs=titleVariants(w);return vs.length?vs[0]:"";});
+    for(var i=0;i+1<canon.length;i++){
+      if(canon[i].length>=3&&canon[i+1].length>=3&&!ORBI_GENERIC0[canon[i]]&&!ORBI_GENERIC0[canon[i+1]])qPairs.push(canon[i]+" "+canon[i+1]);
+    }
+  })();
   var bestExp=null,bestExpScore=0,bestExpAnchor=0,rankedExp=[];
-  var bestId=0,secondId=0,winRec=null;
+  var bestId=0,secondId=0,winRec=null,winRec2=null;
   idx.exps.forEach(function(d){
-    var s=scoreFields(d.fields,qtR,q);
-    var a=anchorOf(d.fields,qtR,q,4);
+    var s=scoreFields(d.fields,qtID,q);
+    var a=anchorOf(d.fields,qtID,q,4);
     var id=0,titleRaw=d.fields[0].raw||{};
-    qtR.forEach(function(t){
+    qtID.forEach(function(t){
       id+=d.idW(t);
       /* a token from the experiment's own title is stronger identity
          evidence than the same token inside a goal text */
       if(titleRaw[t]&&((idx.idf[t]||99)<=8))id+=1;
     });
     if(q.length>=6&&norm(d.e.t).indexOf(q)>=0){s+=18;a+=18;id+=4;}
+    /* the question quoting the experiment's full title, in either
+       language, is the strongest identity evidence there is */
+    var tArN=norm(d.e.t),tEnN=norm(((typeof EN_T!=="undefined")&&EN_T[d.e.n])||"");
+    if(tArN.length>=6&&q.indexOf(tArN)>=0){s+=18;a+=18;id+=4;}
+    else if(tEnN.length>=6&&q.indexOf(tEnN)>=0){s+=18;a+=18;id+=4;}
     /* the open experiment earns its context bonus only when the
        question actually identifies it; context alone never lifts an
        unrelated question */
     if(ctxExp&&d.e.n===ctxExp&&id>0)s+=14;
+    /* coverage: an experiment whose identity card covers more of the
+       question's own tokens is likelier to be its subject than one
+       covering a single token, however rare; frequency weighting
+       alone once let a lone qualifier (للإلكترون) crown the wrong
+       experiment over the one covering the whole phrase */
+    var cov=0;
+    qtID.forEach(function(t){if(d.idSet[t])cov++;});
+    if(cov>1)id+=cov-1;
+    /* adjacent-pair evidence: a two-word phrase of the question
+       appearing in the identity token stream (الطول الموجي in the
+       goal of the electron-diffraction experiment) outranks the
+       same words scattered across unrelated cards */
+    var pairBonus=0;
+    for(var pi=0;pi<qPairs.length;pi++){
+      if(d.idText.indexOf(qPairs[pi])>=0)pairBonus+=2;
+    }
+    id+=Math.min(4,pairBonus);
     var rec={e:d.e,s:s,a:a,id:id,d:d};
     rankedExp.push(rec);
-    if(id>bestId){secondId=bestId;bestId=id;winRec=rec;}
-    else if(id>secondId)secondId=id;
+    if(id>bestId){secondId=bestId;winRec2=winRec;bestId=id;winRec=rec;}
+    else if(id>secondId){secondId=id;winRec2=rec;}
     if(s>bestExpScore){bestExpScore=s;bestExp=d.e;bestExpAnchor=a;}
   });
   rankedExp.sort(function(a,b){return b.s-a.s;});
@@ -65380,7 +65625,7 @@ function answer(qRaw){
     if(nmHit&&s>nmInsScore){nmInsScore=s;nmIns=d;nmInsAnchor=a;}
   });
   rankedIns.sort(function(a,b){return b.s-a.s;});
-  var bestHelp=null,bestHelpScore=0,rankedHelp=[];
+  var bestHelp=null,bestHelpScore=0,bestHelpPhrase=false,rankedHelp=[];
   var qWords={};
   q.split(" ").forEach(function(w){if(w){qWords[w]=1;qWords[stripAl(w)]=1;}});
   idx.help.forEach(function(h){
@@ -65395,8 +65640,16 @@ function answer(qRaw){
     });
     s+=scoreFields([h.search],qtR,q)*0.6;
     if(iv.price&&(h.topic.indexOf("أسعار")>=0||h.topic.indexOf("prices")>=0||/store items/i.test(h.topic)))s+=8;
+    /* a multi-word help key appearing verbatim in the question is an
+       exact named platform feature (مؤشر تقدم التعلم, شهادة كورس):
+       stronger evidence than any single shared word */
+    var phrase=(h.keys||[]).some(function(kw){
+      var kn=norm(kw);
+      if(kn.indexOf(" ")<0)return false;
+      return kn.split(" ").every(function(w){return qWords[w]||qWords[stripAl(w)];})&&q.indexOf(kn)>=0;
+    });
     rankedHelp.push({h:h,s:s});
-    if(s>bestHelpScore){bestHelpScore=s;bestHelp=h;}
+    if(s>bestHelpScore){bestHelpScore=s;bestHelp=h;bestHelpPhrase=phrase;}
   });
   rankedHelp.sort(function(a,b){return b.s-a.s;});
   /* routing: an experiment is delivered locally only on real
@@ -65408,14 +65661,36 @@ function answer(qRaw){
      experiment. An instrument is delivered only when its own name
      was actually mentioned. */
   if((iv.price||iv.where||iv.howmany)&&bestHelp&&bestHelpScore>=11){lastConf=Math.min(1,bestHelpScore/16);return composeHelp(bestHelp);}
+  /* two experiments, each named with real identity evidence: the
+     honest local answer compares the two real contents instead of
+     crowning one and dropping the other. Without an explicit
+     comparison marker this needs an exact identity tie; with one,
+     a near tie is enough. A clear winner is always delivered alone. */
+  var cmpMarker=/قارن|مقارنه|الفرق|فرق بين|بينما|ايهما|افضل|احسن|vs|versus|compare|comparison|difference/.test(q);
+  var cmpFire=!extGuard&&winRec&&winRec2&&winRec.e.n!==winRec2.e.n&&bestId>=3&&
+    ((cmpMarker&&winRec2.id>=2&&winRec2.id>=bestId-2)||(!cmpMarker&&winRec2.id>=3&&winRec2.id===bestId));
+  if(cmpFire){
+    ORBI_LAST.exp=winRec.e.n;ORBI_LAST.alt=winRec2.e.n;
+    lastConf=0.9;
+    return composeCompare(winRec.e,winRec2.e);
+  }
   var winMatched=winRec?qContent.filter(function(t){return winRec.d.idSet[t];}).length:0;
-  var expOK=!extGuard&&!!winRec&&bestId>=2&&bestId>secondId&&winRec.s>=8&&!(unmatched.length>=2&&winMatched<unmatched.length);
+  /* a single-token identification (bestId at most 3) is the weakest
+     evidence the gate ever accepts, so it must stand alone: one
+     content token that no platform reference knows (an unknown head
+     noun like أوتار in "نظرية الأوتار الفائقة", or radio in
+     "transistor radio") defeats it and the question routes on */
+  var expOK=!extGuard&&!!winRec&&bestId>=2&&bestId>secondId&&winRec.s>=8&&!(unmatched.length>=2&&winMatched<=unmatched.length)&&!(bestId<=3&&unmatched.length>=1);
   var insOK=!extGuard&&!!nmIns&&nmInsScore>=10;
-  if(nmIns&&insOK&&(!expOK||nmInsScore>=winRec.s)){lastConf=Math.min(1,Math.max(nmInsScore/36,nmInsAnchor>=5?0.75:0));return composeIns(nmIns,iv);}
-  if(winRec&&expOK&&winRec.s>=bestHelpScore){lastConf=bestId>=3?0.92:0.8;return composeExp(winRec.e,iv);}
+  /* an exactly named platform feature beats a one-word instrument
+     name collision (مؤشر in "مؤشر تقدم التعلم" is the progress index,
+     not the dial gauge) */
+  if(bestHelp&&bestHelpPhrase&&bestHelpScore>=11){lastConf=Math.min(1,bestHelpScore/16);return composeHelp(bestHelp);}
+  if(nmIns&&insOK&&(!expOK||nmInsScore>=winRec.s)){lastConf=Math.min(1,Math.max(nmInsScore/36,nmInsAnchor>=5?0.75:0));ORBI_LAST.ins=nmIns.key;return composeIns(nmIns,iv);}
+  if(winRec&&expOK&&winRec.s>=bestHelpScore){lastConf=bestId>=3?0.92:0.8;ORBI_LAST.exp=winRec.e.n;ORBI_LAST.alt=winRec2?winRec2.e.n:0;return composeExp(winRec.e,iv);}
   if(bestHelp&&bestHelpScore>=11){lastConf=Math.min(1,bestHelpScore/16);return composeHelp(bestHelp);}
-  if(winRec&&expOK){lastConf=bestId>=3?0.92:0.8;return composeExp(winRec.e,iv);}
-  if(nmIns&&insOK){lastConf=Math.min(1,Math.max(nmInsScore/36,nmInsAnchor>=5?0.75:0));return composeIns(nmIns,iv);}
+  if(winRec&&expOK){lastConf=bestId>=3?0.92:0.8;ORBI_LAST.exp=winRec.e.n;ORBI_LAST.alt=winRec2?winRec2.e.n:0;return composeExp(winRec.e,iv);}
+  if(nmIns&&insOK){lastConf=Math.min(1,Math.max(nmInsScore/36,nmInsAnchor>=5?0.75:0));ORBI_LAST.ins=nmIns.key;return composeIns(nmIns,iv);}
   /* honest fallback with the three closest indexed topics */
   var pool=[];
   rankedExp.forEach(function(r){if(r.s>0)pool.push({s:r.s,label:expTitle(r.e),q:expTitle(r.e)});});
