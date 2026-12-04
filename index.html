@@ -67245,6 +67245,139 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
 })();
 </script>
 
+<style id="desktopModeStyles">
+/* ================================================================
+   ORBITA DESKTOP MODE — presentation layer only (≥1024px).
+   Nothing below 1024px changes: every rule lives inside a
+   min-width media query. No experiment physics, engine, or DOM
+   structure is touched — this block only re-flows the existing
+   layout: side navigation instead of the bottom bar, a content
+   column that grows with the screen, multi-column grids, benches
+   with the controls beside the scene and the table beside the
+   graph, and a type scale that suits large screens. It uses the
+   same CSS variables as the rest of the app, so both themes
+   (light/dark) and both languages (RTL Arabic / LTR English,
+   via logical properties) apply unchanged.
+   ================================================================ */
+@media (min-width:1024px){
+  /* ---------- type scale for large screens ---------- */
+  html{font-size:17px}
+  h1{font-size:1.62rem}
+  h2{font-size:1.28rem}
+  .small{font-size:.88rem}
+
+  /* ---------- shell: side navigation replaces the bottom bar ---------- */
+  body{padding-bottom:28px;padding-inline-start:248px}
+  body.auth{padding-inline-start:0}
+  .bnav{top:0;bottom:0;inset-inline-start:0;inset-inline-end:auto;width:248px;
+    flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;
+    padding:26px 16px 20px;border-top:none;border-inline-end:1px solid var(--line);
+    box-shadow:0 0 28px rgba(20,30,40,.05)}
+  .bnav button{flex:0 0 auto;width:100%;flex-direction:row;align-items:center;
+    justify-content:flex-start;gap:13px;min-height:54px;padding:12px 16px;
+    border-radius:14px;font-size:.98rem;text-align:start;position:relative}
+  [dir="ltr"] .bnav button{font-size:.95rem;letter-spacing:0}
+  .bnav button svg{width:25px;height:25px;flex:0 0 auto}
+  .bnav button .orbi-nav-ic{width:27px;height:27px}
+  .bnav button.on{background:var(--chip)}
+  html[data-accent] .bnav button.on{box-shadow:none}
+  .bnav button.on::before{content:"";position:absolute;inset-inline-start:0;
+    top:24%;bottom:24%;width:4px;border-radius:99px;background:var(--teal)}
+  .bnav button:last-child{margin-top:auto}
+  .infofab{inset-inline-start:262px;bottom:18px}
+  /* centered toasts recenter over the content column, not the viewport */
+  [dir="ltr"] #pdfToast,[dir="ltr"] .guesttoast,[dir="ltr"] .streaktoast{transform:translateX(calc(-50% + 124px))}
+  [dir="rtl"] #pdfToast,[dir="rtl"] .guesttoast,[dir="rtl"] .streaktoast{transform:translateX(calc(-50% - 124px))}
+
+  /* ---------- content column grows with the screen ---------- */
+  .wrap{max-width:1480px;padding:32px 44px 56px}
+  .card{padding:20px 22px;margin-bottom:16px}
+  body.auth .wrap{max-width:620px;padding-top:64px}
+  #scr-login .wrap{padding-bottom:56px}
+  /* reading-width screens stay focused instead of stretching */
+  #scr-orbi .wrap{max-width:1020px}
+  #scr-orbi .orbi-chat{height:min(calc(100dvh - 330px),660px)}
+  #scr-appearance .wrap,#scr-install .wrap,#scr-feedback .wrap,
+  #scr-invites .wrap,#scr-friends .wrap{max-width:940px}
+  #orbiPanel{bottom:18px;inset-inline-end:18px;height:min(82dvh,780px)}
+
+  /* ---------- home ---------- */
+  .orbhero{padding:26px 8px 10px}
+  .orbhero-logo{width:184px}
+  .orbhero-name{font-size:2.35rem}
+  .orbhero-tag{font-size:1.05rem}
+  .pillars{gap:16px;margin:20px 0 10px}
+  .pillar{padding:20px 22px}
+  .pillar b{font-size:1.18rem}
+  .home-quick-access{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 6px}
+  .lvlcards{grid-template-columns:repeat(3,1fr);gap:14px}
+  .quick{grid-template-columns:repeat(4,1fr);gap:14px}
+  .quick .btn.block{grid-column:1/-1}
+
+  /* ---------- catalog: 3 → 4 → 5 columns as the screen grows ---------- */
+  .expgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .expgrid .expcard{padding:16px}
+  .specgroup{margin-bottom:30px}
+  .specrow{flex-wrap:wrap;overflow-x:visible}
+  .search{padding:13px 16px}
+
+  /* ---------- account hub, store, certificates ---------- */
+  .hubgrid{grid-template-columns:1fr 1fr;gap:14px}
+  .hubcard{padding:18px}
+  .storegrid{grid-template-columns:repeat(3,1fr);gap:14px}
+
+  /* ---------- progress: cards in two columns ---------- */
+  #scr-progress .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  #scr-progress .wrap>h1,#scr-progress .wrap>p,#scr-progress .wrap>.btn{grid-column:1/-1}
+  #scr-progress .card{margin-bottom:0}
+
+  /* ---------- experiment step 1: goal beside the theory ---------- */
+  #expPrep{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}
+  #expPrep>.card{margin-bottom:0}
+  #expPrep>#enterLabBtn,#expPrep>p{grid-column:1/-1}
+
+  /* prediction scenes: keep the drawn canvas near its native scale */
+  #expStage canvas.sim{max-width:1000px;margin-inline:auto}
+}
+@media (min-width:1200px){
+  /* ---------- bench: scene column + controls rail (≥1200px) ---------- */
+  #expStage:has(> .lab-scene),#expStage:has(> .lab-duo){
+    display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+    column-gap:26px;row-gap:12px;align-items:start}
+  #expStage:has(> .lab-scene)>*,#expStage:has(> .lab-duo)>*{grid-column:9/13;min-width:0}
+  #expStage>.lab-top{grid-column:1/-1}
+  #expStage>.lab-scene,#expStage>.lab-duo,#expStage>[id$="Scene"]{grid-column:1/9}
+  #expStage>#labScene{grid-row:span 14}
+  #expStage>.lab-scene:not(#labScene),#expStage>.lab-duo{grid-row:span 6}
+  /* generic engine: readings table and graph side by side */
+  #expStage>#labTableCard{grid-column:1/7}
+  #expStage>#labGraphCard{grid-column:7/13}
+  /* custom benches: data section full width, table beside graph inside it */
+  #expStage>[id$="Data"]{grid-column:1/-1}
+  #expStage>[id$="Data"]:has(> table){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start}
+  #expStage>[id$="Data"]>h3:first-of-type{grid-column:1;grid-row:1}
+  #expStage>[id$="Data"]>table{grid-column:1;grid-row:2/span 10}
+  #expStage>[id$="Data"]>h3:nth-of-type(2){grid-column:2;grid-row:1}
+  #expStage>[id$="Data"]>:not(h3):not(table){grid-column:2}
+  #expStage>.feedback{grid-column:1/-1}
+  #expStage .lab-fields{flex-direction:column;flex-wrap:nowrap}
+  #expStage .lab-fields .lab-field{width:100%}
+}
+@media (min-width:1280px){
+  .expgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (min-width:1500px){
+  .storegrid{grid-template-columns:repeat(4,1fr)}
+  .hubgrid{grid-template-columns:repeat(3,1fr)}
+  .pcgrid{grid-template-columns:repeat(3,1fr)}
+}
+@media (min-width:1700px){
+  html{font-size:18px}
+  .wrap{max-width:1600px;padding:36px 52px 64px}
+  .expgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+</style>
+
 </body>
 
 </html>
