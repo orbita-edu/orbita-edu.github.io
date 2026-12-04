@@ -3242,6 +3242,7 @@ function renderExps(){
           <h3>${LANG==="en"?(EN_T[e.n]||e.t):e.t}</h3>
           <div class="expmeta"><span class="chip l${e.lvl}">${LVL[e.lvl]}</span></div>
         </div>
+        <p class="expgoal">${escAttr(LANG==="en"?(EN_G[e.n]||e.goal):e.goal)}</p>
         <button class="btn primary sm block" data-open="${e.n}">${T("افتح التجربة","Open experiment")}</button>
       </div>`).join("")}</div>
     </div>`;
@@ -16282,6 +16283,10 @@ html[dir="ltr"] .quizq h3{line-height:1.7}
 .expgrid .expnum{width:36px;height:36px;font-size:.95rem;border-radius:10px}
 .expgrid .expcard h3{font-size:.97rem;line-height:1.55;margin:0 0 6px}
 .expgrid .expcard .btn{margin-top:auto}
+/* the goal line exists in every card's markup but only renders in
+   the wide horizontal strips (small sections, desktop) — normal
+   grid cards keep their compact form unchanged */
+.expgrid .expcard .expgoal{display:none}
 .chip.specchip{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}
 @media (max-width:380px){.expgrid{gap:8px}.expgrid .expcard{padding:10px}}
 </style>
@@ -67467,12 +67472,15 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
   .bnav button:last-child{margin-top:auto}
   .orbhero{padding-top:16px}
   .orbhero-logo{width:126px}
-  /* welcome card: the content spreads across the whole card width —
-     Orbi's image on one side, the greeting text block filling all
-     the remaining width beside it (space-between), no empty half */
-  .orbi-welcome{padding:20px 22px;max-width:800px;justify-content:space-between;gap:20px}
+  /* welcome card: sized to its own content so the content truly
+     fills it — Orbi's image (taller here) on one side and the
+     greeting text block flexing across ALL the remaining width,
+     its lines wrapping over the full measure: measured on the
+     rendered element, image + text span ≥90% of the card width
+     in Arabic and English, for guest and signed-in alike */
+  .orbi-welcome{padding:20px 22px;max-width:620px;justify-content:space-between;gap:20px}
   .orbi-welcome .grow{flex:1 1 auto;min-width:0}
-  .orbi-welcome-img{height:118px;object-fit:contain}
+  .orbi-welcome-img{height:140px;object-fit:contain}
   .card.hero{padding:24px 26px}
   .statgrid{gap:14px}
   .stat{padding:16px 18px}
@@ -67499,7 +67507,16 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
     flex:0 0 auto;min-height:0}
   .expgrid>.expcard:only-child .grow,
   .expgrid:has(>.expcard:nth-child(2):last-child)>.expcard .grow{
-    flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+    flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+  /* the middle of the strip is a real content element, not air:
+     the experiment's own goal line (from its instruction data)
+     stretches flex:1 between the title block and the open button,
+     clamped to two lines, so no blind gap is left in the row */
+  .expgrid>.expcard:only-child .expgoal,
+  .expgrid:has(>.expcard:nth-child(2):last-child)>.expcard .expgoal{
+    display:-webkit-box;flex:1 1 auto;min-width:0;margin:0;
+    font-size:.88rem;line-height:1.7;color:var(--muted);
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .expgrid>.expcard:only-child h3,
   .expgrid:has(>.expcard:nth-child(2):last-child)>.expcard h3{
     margin:0;font-size:1.08rem}
@@ -67523,10 +67540,10 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
      stack straight onto the input row below with a single small
      gap, no empty strip in between. Once the learner sends a first
      message the fixed-height scrolling chat returns unchanged. */
-  #scr-orbi .orbi-chat:not(:has(.orbi-msg.me)){height:auto;min-height:0}
+  #scr-orbi .orbi-chat:not(:has(.orbi-msg.me)){height:auto;min-height:0;padding-bottom:6px}
   #scr-orbi .orbi-chat:not(:has(.orbi-msg.me)) .orbi-sugg{margin-bottom:0}
   #scr-orbi .orbi-inputrow{border-radius:0 0 18px 18px;border-top:none;
-    background:color-mix(in srgb,var(--surface2) 45%,transparent);padding:8px 10px}
+    background:color-mix(in srgb,var(--surface2) 45%,transparent);padding:6px 10px}
   #scr-orbi .orbi-listen{margin:0}
   .orbi-welcome-img{object-fit:contain}
 
