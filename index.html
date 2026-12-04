@@ -67417,6 +67417,9 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
 .ws-panel-body{padding:8px 14px 14px}
 .ws-panel-body table.tt{width:100%;margin-top:6px}
 .ws-panel-body .ws-empty{text-align:center;color:var(--muted);padding:16px 10px;font-size:.92rem}
+/* heading of the graph/extraction section below the workspace
+   (pane-family benches carry no heading of their own) */
+.ws-graph-head{margin:16px 0 2px;font-size:1.08rem}
 /* originals of cloned tables/headings are hidden in the data section */
 .ws-on [id$="Data"] table.tt.ws-src,.ws-on [id$="PaneT"] table.tt.ws-src{display:none}
 .ws-on [id$="Data"] h3.ws-src{display:none}
@@ -67433,8 +67436,20 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
 @media (min-width:1024px){
   /* ---------- workspace: one screen height, no text walls ---------- */
   .ws-on .ws-box p.small:not(.lab-hint){display:none}
-  .ws-box .lab-scene svg{max-height:min(540px,calc(100dvh - 330px))}
-  .ws-box .lab-duo .lab-scene svg{max-height:min(300px,calc(100dvh - 420px))}
+  .ws-box .lab-scene svg{max-height:min(500px,calc(100dvh - 400px))}
+  .ws-box .lab-duo .lab-scene svg{max-height:min(280px,calc(100dvh - 470px))}
+  /* workspace grid already from 1024px: scene beside the controls
+     rail, so the whole bench fits one screen height */
+  .ws-box{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+    column-gap:22px;row-gap:12px;align-items:start}
+  .ws-box>*{grid-column:9/13;min-width:0}
+  .ws-box>.ws-bar{grid-column:1/-1}
+  .ws-box>.lab-scene,.ws-box>.lab-duo,.ws-box>[id$="Scene"]{grid-column:1/9}
+  .ws-box>#labScene{grid-row:span 14}
+  .ws-box>.lab-scene:not(#labScene),.ws-box>.lab-duo{grid-row:span 6}
+  .ws-box>.ws-scrim,.ws-box>.ws-panel{grid-column:auto}
+  .ws-box .lab-fields{flex-direction:column;flex-wrap:nowrap}
+  .ws-box .lab-fields .lab-field{width:100%}
   /* lab instructions screen: comfortable reading width, start button close */
   #expStage:has(> #labStartBtn){max-width:84ch;margin-inline:auto}
   #expStage:has(> #labStartBtn) #labStartBtn{margin-top:18px}
@@ -67448,11 +67463,12 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
   .pwtoggle{inset-inline-end:auto;inset-inline-start:auto;right:6px}
 
   /* ---------- home ---------- */
-  .bnav{justify-content:space-evenly}
-  .bnav button:last-child{margin-top:0}
+  .bnav{justify-content:flex-start}
+  .bnav button:last-child{margin-top:auto}
   .orbhero{padding-top:16px}
   .orbhero-logo{width:126px}
-  .orbi-welcome{padding:20px 22px}
+  .orbi-welcome{padding:20px 22px;max-width:800px}
+  .orbi-welcome .grow{flex:0 1 auto}
   .orbi-welcome-img{height:118px;object-fit:contain}
   .card.hero{padding:24px 26px}
   .statgrid{gap:14px}
@@ -67466,6 +67482,10 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
   .specgroup{margin-bottom:22px}
   .expgrid{gap:14px}
   .expgrid .expcard{padding:14px 15px}
+  /* small sections never leave a near-empty row: a lone card spans
+     two columns, and a two-card section fills its row */
+  .expgrid>.expcard:only-child{grid-column:span 2}
+  .expgrid:has(>.expcard:nth-child(2):last-child)>.expcard:first-child{grid-column:span 2}
 
   /* ---------- experiment prep (goal + theory + start) ---------- */
   #expPrep{display:block;max-width:84ch;margin-inline:auto}
@@ -67478,6 +67498,10 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
   #scr-orbi .orbi-gearbtn{margin-inline-start:10px}
   #scr-orbi .orbi-chat{height:min(calc(100dvh - 372px),600px);margin-bottom:0;
     border-radius:18px 18px 0 0;border-bottom:none}
+  /* empty conversation: the card hugs its content instead of
+     stretching to the full chat height with a void in the middle */
+  #scr-orbi .orbi-chat:not(:has(.orbi-msg)){height:auto;min-height:150px}
+  #scr-orbi .orbi-chat:not(:has(.orbi-msg)) .orbi-empty{margin:auto}
   #scr-orbi .orbi-inputrow{border-radius:0 0 18px 18px;border-top:none;
     background:color-mix(in srgb,var(--surface2) 45%,transparent);padding:8px 10px}
   #scr-orbi .orbi-listen{margin:0}
@@ -67503,7 +67527,15 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
   .ws-box>.ws-scrim,.ws-box>.ws-panel{grid-column:auto}
   .ws-box .lab-fields{flex-direction:column;flex-wrap:nowrap}
   .ws-box .lab-fields .lab-field{width:100%}
-  .ws-box .lab-scene svg{max-height:min(600px,calc(100dvh - 300px))}
+  .ws-box .lab-scene svg{max-height:min(560px,calc(100dvh - 340px))}
+}
+@media (min-width:1280px){
+  /* two-card catalog sections fill their 4-column row */
+  .expgrid:has(>.expcard:nth-child(2):last-child)>.expcard{grid-column:span 2}
+}
+@media (min-width:1700px){
+  /* two-card catalog sections fill their 5-column row */
+  .expgrid:has(>.expcard:nth-child(2):last-child)>.expcard:first-child{grid-column:span 3}
 }
 </style>
 
@@ -67544,14 +67576,63 @@ function wsSkeletonTable(session){
 }
 function wsRowCount(session){
   if(session.stations)return session.stations.reduce((a,st)=>a+st.targets.filter(t=>t.reading!=null).length,0);
-  return session.rows?session.rows.length:0;
+  if(session.rows)return session.rows.length;
+  /* bench family (33–91): the rows live on the bench state, not on
+     the session — count them there so the badge moves with every
+     recording in every family */
+  const b=session.bench;
+  if(b){
+    if(b.rows&&b.rows.length)return b.rows.length;
+    if(b.runs&&b.runs.length)return b.runs.length;
+  }
+  return 0;
+}
+/* Count the rows the bench's own table actually shows (its tbody),
+   skipping the empty-state placeholder row. This is the ground
+   truth the badge mirrors, whatever store a bench keeps. */
+function wsDomRowCount(stage,ws){
+  let n=0;
+  stage.querySelectorAll('[id$="Data"],[id$="PaneT"],#labTableWrap,#stTableWrap').forEach(c=>{
+    if(ws.contains(c))return;
+    c.querySelectorAll("table.tt").forEach(tb=>{
+      if(ws.contains(tb))return;
+      tb.querySelectorAll("tbody tr").forEach(tr=>{
+        const td=tr.querySelector("td");
+        if(td&&(td.classList.contains("ws-empty")||td.colSpan>1))return;
+        n++;
+      });
+    });
+  });
+  return n;
+}
+/* Fit the whole workspace into the visible screen height: when the
+   bench is taller than the space left under the page chrome, scale
+   the workspace down proportionally (zoom keeps the scene's aspect
+   ratio untouched) so the scene, the meters and the record controls
+   are all on one screen with no scrolling. */
+let _wsFitRaf=0;
+function wsFit(ws){
+  if(!ws||_wsFitRaf)return;
+  _wsFitRaf=requestAnimationFrame(()=>{
+    _wsFitRaf=0;
+    if(!document.body.contains(ws))return;
+    ws.style.zoom="";
+    const top=ws.getBoundingClientRect().top;
+    const avail=window.innerHeight-top-10;
+    const h=ws.offsetHeight;
+    if(avail>240&&h>avail){
+      const z=Math.max(.5,avail/h);
+      if(z<1)ws.style.zoom=z.toFixed(3);
+    }
+  });
 }
 function wsSyncTable(session){
   const stage=document.getElementById("expStage");if(!stage)return;
   const ws=stage.querySelector(".ws-box");if(!ws)return;
   const body=ws.querySelector(".ws-panel-body");if(!body)return;
   const cnt=ws.querySelector(".ws-count");
-  if(cnt)cnt.textContent=AR(wsRowCount(session));
+  if(cnt)cnt.textContent=AR(Math.max(wsRowCount(session),wsDomRowCount(stage,ws)));
+  wsFit(ws);
   const originals=[];
   stage.querySelectorAll('[id$="Data"],[id$="PaneT"],#labTableWrap,#stTableWrap').forEach(c=>{
     if(ws.contains(c))return;
@@ -67602,6 +67683,26 @@ function applyWorkspace(session){
   ws.appendChild(scrim);
   ws.appendChild(panel);
   stage.classList.add("ws-on");
+  /* Pane-family benches (33–91): their graph/extraction pane sits
+     below the workspace with no heading of its own — give the
+     section its visible heading, like the other families have. */
+  stage.querySelectorAll('[id$="PaneG"]').forEach(pg=>{
+    const prev=pg.previousElementSibling;
+    if(prev&&prev.classList&&prev.classList.contains("ws-graph-head"))return;
+    const h=document.createElement("h3");h.className="ws-graph-head";
+    h.textContent=T("الرسم والاستخراج","Graph and extraction");
+    pg.parentNode.insertBefore(h,pg);
+  });
+  /* refit the workspace to the screen height on resize and as the
+     bench repaints its controls */
+  if(window._wsFitResize)window.removeEventListener("resize",window._wsFitResize);
+  window._wsFitResize=()=>wsFit(ws);
+  window.addEventListener("resize",window._wsFitResize);
+  let fitT=0;
+  const fitObs=new MutationObserver(()=>{clearTimeout(fitT);fitT=setTimeout(()=>wsFit(ws),200);});
+  fitObs.observe(ws,{childList:true,subtree:true});
+  wsFit(ws);
+  setTimeout(()=>wsFit(ws),350);
   const toggle=open=>{panel.classList.toggle("open",open);scrim.classList.toggle("open",open);};
   bar.querySelector("#wsTableBtn").onclick=()=>toggle(!panel.classList.contains("open"));
   panel.querySelector(".ws-close").onclick=()=>toggle(false);
