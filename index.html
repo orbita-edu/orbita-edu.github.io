@@ -2768,7 +2768,7 @@ Object.assign(I18N,{"home_tag":["تعلّم الفيزياء بالتطبيق ا
 "use strict";
 /* ================= STATE (session only) ================= */
 const S={xp:0,xpLog:[],attempts:0,accSum:0,reports:{},done:new Set(),lastExp:1,theoryRead:new Set(),dailyDay:-1,days:new Set(),streakAwardedFor:0};
-function todayNum(){return Math.floor(Date.now()/86400000);}
+function todayNum(){return localDayNum();} /* activity days share the ONE platform-day basis (Africa/Cairo, see localDayNum): this used to be a UTC day number, which the progress index then compared against a localDayNum window — two different day bases for the same calendar */
 S.days.add(todayNum());
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -2857,8 +2857,8 @@ function checkTierUps(){
 }
 /* ================= DAILY LOGIN STREAK =================
    A repeating 7-day cycle for REGISTERED users (guests are excluded — nothing
-   is saved for them): signing in on consecutive calendar days (the user's own
-   local day) pays escalating XP on cycle days 1–6 (10/15/20/25/30/40) and
+   is saved for them): signing in on consecutive calendar days (Africa/Cairo
+   days — see localDayNum) pays escalating XP on cycle days 1–6 (10/15/20/25/30/40) and
    50 gems on day 7, then a new weekly cycle begins while the run continues.
    Missing one full day restarts the counter at day 1. The reward is granted
    ONCE per day, at the first sign-in / session restore of that day, through
@@ -2871,7 +2871,31 @@ function checkTierUps(){
 /* ===== LOGIN STREAK ENGINE (pure) ===== */
 const STREAK_XP=[10,15,20,25,30,40];
 const STREAK_GEMS=50;
-function localDayNum(ts){const d=new Date(ts==null?Date.now():ts);return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);}
+/* THE PLATFORM DAY: every day-based feature in the app (the login streak,
+   the daily challenge and its extra attempts, the streak-shield bridge, the
+   store's per-day counts, the activity-days window) counts days through this
+   ONE function, and a "day" here is the AFRICA/CAIRO calendar day — never
+   the viewing browser's own local day. The browser-local definition was a
+   real off-by-one: a browser whose timezone sits a few hours behind Cairo
+   (an automated check browser, a travelling or misconfigured device) has
+   its midnight in the middle of the Cairo morning, so activity at 03:50
+   and 05:12 Cairo of the SAME day fell on two different "local days" and
+   a first-day account was shown a 2-day streak. Anchoring the day to
+   Cairo makes one calendar day count exactly once, in every browser, and
+   keeps "now", the ledger timestamps and the claim marker on one basis.
+   Falls back to the device-local day only if Intl has no Cairo data. */
+let _cairoDayFmt=null;
+function localDayNum(ts){
+  const d=new Date(ts==null?Date.now():ts);
+  try{
+    if(!_cairoDayFmt)_cairoDayFmt=new Intl.DateTimeFormat("en-US",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"});
+    const parts=_cairoDayFmt.formatToParts(d);
+    let y=0,m=0,dd=0;
+    for(let i=0;i<parts.length;i++){const p=parts[i];if(p.type==="year")y=+p.value;else if(p.type==="month")m=+p.value;else if(p.type==="day")dd=+p.value;}
+    if(y&&m&&dd)return Math.floor(Date.UTC(y,m-1,dd)/86400000);
+  }catch(e){}
+  return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+}
 function streakAdvance(st,today){
   st=(st&&typeof st==="object")?st:{last:null,count:0};
   if(st.last===today)return {claimed:false,count:st.count||0,cycleDay:st.count?((st.count-1)%7)+1:0,xp:0,gems:0};
