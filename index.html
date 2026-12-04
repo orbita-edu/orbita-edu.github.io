@@ -64831,7 +64831,15 @@ function composeExp(e,iv){
     if(ins&&ins.extract)parts.push(L("وفي الآخر بتستخرج النتيجة كده: ","At the end you extract the result like this: ")+clip(ins.extract,detailed?460:300));
   }else if(iv.theory||iv.thlink){
     parts.push(L("نظرية ","The theory of ")+title+":");
-    if(th&&th.s)parts.push(clip(th.s,detailed?700:360));
+    /* the idea paragraph of a theory answer is delivered COMPLETE,
+       never clipped: a learner who asked for the theory gets the
+       whole idea text of this experiment, in either language, so its
+       last sentence always arrives whole. (A length clip here once
+       cut the paragraph down — and in plainer builds cut it inside a
+       word — which is exactly the truncation this branch must never
+       reintroduce; the law and the file link below complete the
+       bundle.) */
+    if(th&&th.s)parts.push(th.s);
     if(law)parts.push(L("القانون الأساسي: ","The key law: ")+law.law);
     if(detailed&&th&&th.d)parts.push(clip(th.d,380));
     if(!th&&!law)parts.push(L("الهدف: ","The aim: ")+goal);
@@ -65702,14 +65710,17 @@ function platformAbout(q){
    conversation. With no delivered topic in memory they are
    unidentified questions and fall through to the honest route. */
 /* a law follow-up gets the law itself, focused: the law's own
-   statement for THIS experiment, a brief explanation of it, and the
-   experiment's actions — never the whole theory bundle again */
+   statement for THIS experiment (clipped only at a clean sentence
+   boundary when the full statement is long), a brief explanation of
+   it, and the experiment's actions — never the whole theory bundle
+   again: no idea paragraph, no theory file link, and clearly
+   shorter than the theory answer it follows */
 function composeLawAnswer(e){
   var law=lawOf(e.n);if(!law)return null;
   var detailed=CFG.detail==="detailed";
-  var parts=[L("قانون ","The law of ")+expTitle(e)+": "+law.law];
+  var parts=[L("قانون ","The law of ")+expTitle(e)+": "+clip(law.law,detailed?900:460)];
   var expl=law.d||law.der||"";
-  if(expl)parts.push(clip(expl,detailed?720:430));
+  if(expl)parts.push(clip(expl,detailed?560:320));
   return {text:parts.join("\n"),
     source:L("المصدر: تجربة ","Source: Experiment ")+num(e.n)+L("، قانونها وشرحه"," , its law and its explanation"),
     actions:expActions(e.n),sugg:expSugg(e,{theory:true}),state:"explaining",rich:true,law:law,exp:e};
