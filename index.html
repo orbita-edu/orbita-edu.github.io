@@ -27365,46 +27365,64 @@ function kirSolve(R){
 Object.assign(LAB_DEFS,{
   /* Experiment 17: KIRCHHOFF'S LAWS. A two loop circuit with
      two supplies of stated voltages and three resistors of
-     stated values, randomized per measurement set. The
-     learner measures with the moving AMMETER the three
-     branch currents and with the moving VOLTMETER the
-     voltage across each resistor, and records all six
-     readings per set. The bench then checks, from THEIR
-     readings, the junction rule and both loop rules, each as
-     a closure percentage. Two complete sets unlock the
-     verdict panel, and the score derives from how small the
-     closures are. */
+     stated values; three such sets sit on the bench's tray,
+     drawn per attempt by the standing generator. The learner
+     measures with the plug-in digital AMMETER the three
+     branch currents and with the moving digital VOLTMETER
+     the voltage across each resistor, capturing all six
+     readings per set from the two displays. The bench then
+     checks, from THEIR readings, the junction rule and both
+     loop rules, each as a closure percentage. Recorded sets
+     on two different tray sets unlock the verdict panel, and
+     the score derives from how small the closures are. */
   17:{
     n:17,kind:"bench",
     formula:"I_1 + I_3 = I_2 \\qquad E_1 = V_1 + V_2 \\qquad E_2 = V_3 + V_2",
     init(session){
-      session.bench={set:kirGenSet(),amPos:"b1",vmPos:"r1",amSeen:{b1:true},amPath:["b1"]};
+      /* Three resistor sets on the tray, each drawn by the
+         standing generator (kirGenSet: R1 and R3 in 5.0 to
+         10.0 ohm, R2 in 3.0 to 6.0 ohm, 0.5 ohm steps) and
+         clearly distinct from the others (at least one
+         resistor differing by 1.0 ohm or more). The first set
+         is fitted at the start; each set keeps its own
+         captured slots and plug path in bench.meas, and the
+         verdict still needs recorded rows on at least two
+         different sets, the shipped two-set gate. */
+      const sets=[kirGenSet()];
+      let guard=0;
+      while(sets.length<3&&guard++<600){
+        const s=kirGenSet();
+        if(sets.every(o=>Math.abs(o.R1-s.R1)>=1||Math.abs(o.R2-s.R2)>=1||Math.abs(o.R3-s.R3)>=1))sets.push(s);
+      }
+      while(sets.length<3)sets.push(kirGenSet());
+      session.bench={sets:sets,setIx:0,set:sets[0],amPos:"b1",vmPos:"r1",
+        meas:sets.map(()=>({amSeen:{},amPath:[],cap:{}})),amSeen:{b1:true},amPath:["b1"]};
     },
     instructions:{
       ar:{
         works:"قانونا كيرشوف وجهان لقانوني حفظ أساسيين. قاعدة العقدة وجه لحفظ الشحنة: الشحنة لا تُخلق ولا تتراكم عند عقدة في دائرة مستقرة، فكل شحنة تدخل العقدة في الثانية الواحدة يجب أن تخرج منها، أي إن مجموع التيارات الداخلة يساوي التيار الخارج: في دائرتنا يدخل التياران I1 وI3 إلى العقدة العليا من الفرعين الخارجيين، ويخرج التيار I2 منها عبر الفرع الأوسط، فيكون I1 زائد I3 يساوي I2. وقاعدة الحلقة وجه لحفظ الطاقة: الشحنة التي تدور في حلقة مغلقة وتعود إلى نقطة بدايتها يجب أن ينتهي رصيد طاقتها إلى الصفر، فمجموع فروق الجهد الموقعة حول الحلقة يساوي صفرًا: في الحلقة اليسرى يعطي المصدر E1 طاقة تستهلكها المقاومتان R1 وR2، فيكون E1 يساوي V1 زائد V2، وفي الحلقة اليمنى يكون E2 يساوي V3 زائد V2، والمقاومة الوسطى R2 مشتركة بين الحلقتين وتحمل أكبر تيار فيهما. مهمة هذه المنصة أن تتحقق من القاعدتين بقراءاتك أنت: كلما صغرت فروق الإغلاق بين طرفي كل قاعدة كما تحسبها من أرقامك، كان قياسك أنظف وكانت القاعدتان مؤكدتين بيدك.",
-        moves:"الدائرة مرسومة أعلى المنصة بفرعيها الخارجيين والفرع الأوسط بين عقدتين، وقيمتا المصدرين معلنتان: E1 يساوي 12 فولت في الفرع الأيسر وE2 يساوي 9 فولت في الفرع الأيمن، وقيم المقاومات الثلاث معلنة فوق الرسم لكل مجموعة قياس. الأميتر يتحرك: شرائح موضعه تنقله إلى الفرع الأول أو الفرع الأوسط أو الفرع الثالث فيقيس تيار ذلك الفرع، وتدريجه من 0 إلى 3 أمبير وأصغر قسم فيه 0.05 أمبير. والفولتميتر يتحرك أيضًا: شرائح موضعه تنقله عبر المقاومة الأولى أو الوسطى أو الثالثة فيقيس الجهد عبرها، وتدريجه من 0 إلى 15 فولت وأصغر قسم فيه 0.5 فولت مع التقدير إلى 0.1 فولت. الإشارة والاتجاه مهمان: التياران الخارجيان يدخلان العقدة العليا والتيار الأوسط يخرج منها، وجهود المقاومات في كل حلقة تُجمع بوصفها استهلاكًا يقابل مصدر حلقتها. اقرأ كل إبرة وعينك عمودية على وجه العداد وانتظر استقرارها. كل مجموعة قياس ست قراءات: ثلاثة تيارات وثلاثة جهود، تكتبها كلها ثم تضغط تسجيل المجموعة، فتضع المنصة مجموعة مقاومات جديدة معلنة مكانها تلقائيًا. زر مجموعة جديدة يستبدل المقاومات الحالية قبل تسجيلها إن أردت تجاوزها. والأميتر فيشة حقيقية تنتقل بيدك: المس زوج المقبس في أي فرع داخل المشهد نفسه، أو استخدم شرائح موضعه، فتنتقل الفيشة إلى ذلك الفرع ويُقرأ تيار ذلك الفرع وحده على العداد، ولا تُسجل المجموعة حتى توصل الأميتر في الفروع الثلاثة كلها بالتناوب وتقرأ تيار كل فرع وهو موصول فيه، ويُعلَّم كل صف مسجل بمسار الأميتر الذي قطعته فيه.",
+        moves:"الدائرة مرسومة على لوحة توصيل أعلى طاولة المعمل بفرعيها الخارجيين والفرع الأوسط بين عقدتين، وقيمتا المصدرين معلنتان أعلى اللوحة: E1 يساوي 12 فولت في الفرع الأيسر وE2 يساوي 9 فولت في الفرع الأيمن، وقيم المقاومات الثلاث معلنة بجوار كل مقاومة لكل مجموعة مركبة. وعلى الصينية أسفل يمين المشهد ثلاث مجموعات مقاومات بقيم مختلفة من نفس مدى التوليد: المس مجموعة لتركيبها على اللوحة مكان المركبة، ولكل مجموعة خانات التقاطها ومسار فيشتها المحفوظة عند التبديل، ويحتاج الحكم إلى مجموعتين مسجلتين على مجموعتين مختلفتين على الأقل. الأميتر الرقمي فيشة حقيقية تنتقل بيدك: المس زوج مقبس أي فرع على اللوحة فينتقل جسم الأميتر إليه ويجلس في قطع ذلك الفرع ويعرض تياره وحده على شاشته الرقمية بدقة 0.02 أمبير، والفروع التي لا يجلس فيها يغلق قطعها بوصلة نحاسية. والفولتميتر الرقمي على الطاولة أسفل يسار المشهد: المس جسم أي مقاومة على اللوحة فتنتقل أسلاك اختباره عبرها، ويعرض الجهد عبرها على شاشته بدقة 0.1 فولت، ودقة العدادين جزء من معايرة هذه المنصة فلكل منهما مدى واحد مقصود. لا توجد أي خانات كتابة في هذه المنصة: المس جسم الأميتر وهو جالس في فرع فيلتقط تياره المعروض في خانة ذلك الفرع أسفل المشهد، والمس جسم الفولتميتر فيلتقط جهده المعروض في خانة مقاومته، فتمتلئ الخانات الست واحدة بعد الأخرى من الشاشتين نفسيهما. الإشارة والاتجاه مهمان: التياران الخارجيان يدخلان العقدة العليا والتيار الأوسط يخرج منها كما ترسم الأسهم على اللوحة، وجهود المقاومات في كل حلقة تُجمع بوصفها استهلاكًا يقابل مصدر حلقتها. الحساب داخل المنصة بدقة كاملة، والتقريب يحدث عند العرض على الشاشتين فقط. ولا تُسجل المجموعة حتى تجلس الفيشة في الفروع الثلاثة كلها بالتناوب وتلتقط تيار كل فرع وهو جالس فيه، ويُعلَّم كل صف مسجل برقم مجموعته ومسار الأميتر الذي قطعته فيها.",
         steps:[
-          "لاحظ القيم المعلنة أعلى المنصة: جهدا المصدرين E1 وE2 وقيم المقاومات R1 وR2 وR3 لهذه المجموعة.",
-          "وصّل الأميتر في الفرع الأول بلمس زوج مقبسيه في المشهد (أو بشريحة موضعه)، واقرأ تياره I1 بالأمبير واكتبه في خانته.",
-          "انقل فيشة الأميتر إلى الفرع الأوسط واقرأ I2، ثم إلى الفرع الثالث واقرأ I3، واكتب كل قراءة في خانتها: لا تُسجل المجموعة ما لم توصل الفيشة في الفروع الثلاثة كلها.",
-          "حرّك الفولتميتر بشرائح موضعه عبر المقاومة الأولى واقرأ جهدها V1 بالفولت واكتبه.",
-          "حرّك الفولتميتر عبر المقاومة الوسطى واقرأ V2، ثم عبر الثالثة واقرأ V3، واكتب كل قراءة في خانتها.",
-          "اضغط زر «تسجيل مجموعة القياس»: يظهر صف المجموعة في الجدول بقراءاتك الست وقيم المقاومات المعلنة ومسار الأميتر الذي قطعته فيها، وتضع المنصة «مجموعة مقاومات جديدة» معلنة.",
-          "كرر القياس الكامل على المجموعة الجديدة حتى تسجل مجموعتين كاملتين على الأقل.",
+          "لاحظ القيم المعلنة أعلى اللوحة: جهدا المصدرين E1 وE2، وقيم مقاومات المجموعة المركبة R1 وR2 وR3 مكتوبة بجوار كل مقاومة وعلى صينية المجموعات أسفل المشهد.",
+          "الأميتر جالس عند البداية في قطع الفرع الأول وشاشته تعرض تياره: المس جسم الأميتر فيلتقط تياره المعروض في خانة الفرع الأول I1 أسفل المشهد.",
+          "المس زوج مقبس الفرع الأوسط على اللوحة فينتقل الأميتر إليه، والمس جسمه لالتقاط I2، ثم المس زوج مقبس الفرع الثالث والمس جسمه لالتقاط I3: لا تُسجل المجموعة ما لم تجلس الفيشة في الفروع الثلاثة كلها وتلتقط تيار كل فرع وهو جالس فيه.",
+          "المس جسم المقاومة الأولى على اللوحة فتنتقل أسلاك الفولتميتر عبرها، ثم المس جسم الفولتميتر فيلتقط جهدها V1 في خانته.",
+          "كرر مع المقاومة الوسطى لالتقاط V2، ثم مع الثالثة لالتقاط V3.",
+          "اضغط زر «تسجيل مجموعة القياس»: يظهر صف المجموعة في الجدول بقراءاتك الست الملتقطة وقيم مقاوماتها المعلنة ومسار الأميتر الذي قطعته فيها.",
+          "ركّب مجموعة أخرى من الصينية أسفل المشهد وكرر القياسات الست عليها، حتى تسجل مجموعتين كاملتين على مجموعتين مختلفتين على الأقل.",
           "انزل إلى لوحة الحكم: تحسب من قراءاتك لكل مجموعة فرق إغلاق قاعدة العقدة كنسبة من التيار الخارج، وفرق إغلاق كل حلقة كنسبة من جهد مصدرها، ثم متوسط الفروق الذي تُبنى عليه نتيجتك، واضغط زر إنهاء التجربة لحفظها."
         ]},
       en:{
         works:"Kirchhoff's two rules are two faces of two basic conservation laws. The junction rule is the face of charge conservation: charge is neither created nor accumulated at a junction in a steady circuit, so every charge that enters the junction in one second must leave it, that is, the sum of the entering currents equals the leaving current. In our circuit the two currents I1 and I3 enter the top junction from the two outer branches, and the current I2 leaves it through the middle branch, so I1 plus I3 equals I2. The loop rule is the face of energy conservation: a charge that travels around a closed loop and returns to its starting point must end with a zero energy balance, so the signed sum of the voltages around the loop is zero. In the left loop the supply E1 gives energy that the resistors R1 and R2 consume, so E1 equals V1 plus V2, and in the right loop E2 equals V3 plus V2, with the middle resistor R2 shared between the two loops and carrying the largest current in them. The task of this bench is to verify both rules with your own readings: the smaller the closure differences between the two sides of each rule, as computed from your numbers, the cleaner your measurement and the more firmly the two rules are confirmed by your hand.",
-        moves:"The circuit is drawn above the bench with its two outer branches and the middle branch between two junctions, and the two supply values are stated: E1 equals 12 V in the left branch and E2 equals 9 V in the right branch, and the values of the three resistors are stated above the drawing for each measurement set. The ammeter moves: its position chips carry it into the first branch, the middle branch or the third branch, where it measures that branch's current; its scale runs from 0 to 3 A and its smallest division is 0.05 A. The voltmeter moves too: its position chips carry it across the first, the middle or the third resistor, where it measures the voltage across it; its scale runs from 0 to 15 V and its smallest division is 0.5 V, with estimation to 0.1 V. Sign and direction matter: the two outer currents enter the top junction and the middle current leaves it, and the resistor voltages in each loop are added as consumption matched against that loop's supply. Read every needle with your eye perpendicular to the dial face and wait for it to settle. Each measurement set is six readings: three currents and three voltages, all typed in before you press Record measurement set, after which the bench automatically places a new stated resistor set in the circuit. A New resistor set button replaces the current resistors before recording if you want to skip them. The ammeter is a real plug that moves by your hand: tap the socket pair of any branch inside the scene itself, or use its position chips, and the plug moves into that branch and only that branch's current shows on the meter. A set is not recorded until the ammeter has been plugged into all three branches in turn and each branch's current read while it sat there, and every recorded row is tagged with the ammeter path you took through it.",
+        moves:"The circuit is drawn on a wired board at the top of the lab table, with its two outer branches and the middle branch between two junctions, and the two supply values are stated at the top of the board: E1 equals 12 V in the left branch and E2 equals 9 V in the right branch, and the values of the three resistors are stated beside each resistor for the fitted set. On the tray at the bottom right of the scene sit three resistor sets of different values from the same generator range: tap a set to fit it on the board in place of the fitted one; each set keeps its own capture slots and plug path when you switch, and the verdict needs recorded sets on at least two different sets. The digital ammeter is a real plug that moves by your hand: tap the socket pair of any branch on the board and the ammeter body moves into it, sits in that branch's break, and shows that branch's current alone on its digital display at 0.02 A resolution, while the breaks it is not sitting in are closed by a brass jumper. The digital voltmeter sits on the table at the bottom left of the scene: tap the body of any resistor on the board and its test leads move across it, and it shows the voltage across it on its display at 0.1 V resolution; the two meters' resolutions are part of this bench's calibration, so each has one deliberate range. There are no typing boxes anywhere on this bench: tap the ammeter body while it sits in a branch and it captures its displayed current into that branch's slot below the scene, and tap the voltmeter body and it captures its displayed voltage into its resistor's slot, so the six slots fill one after another from the two displays themselves. Sign and direction matter: the two outer currents enter the top junction and the middle current leaves it, as the arrows on the board show, and the resistor voltages in each loop are added as consumption matched against that loop's supply. The bench computes at full precision internally, and rounding happens only at the two displays. A set is not recorded until the plug has sat in all three branches in turn and each branch's current has been captured while it sat there, and every recorded row is tagged with its set number and the ammeter path you took through it.",
         steps:[
-          "Note the stated values above the bench: the two supply voltages E1 and E2 and the resistor values R1, R2 and R3 of this set.",
-          "Plug the ammeter into the first branch by tapping its socket pair in the scene (or its position chip), read its current I1 in amperes and type it into its box.",
-          "Move the ammeter plug into the middle branch and read I2, then into the third branch and read I3, typing each reading into its box: the set is not recorded unless the plug has visited all three branches.",
-          "Move the voltmeter with its position chips across the first resistor and read its voltage V1 in volts and type it in.",
-          "Move the voltmeter across the middle resistor and read V2, then across the third and read V3, typing each reading into its box.",
-          "Press the «Record measurement set» button: the set appears in the table with your six readings, the stated resistor values and the ammeter path you took through it, and the bench places a new stated resistor set.",
-          "Repeat the full measurement on the new set until at least two complete sets are recorded.",
+          "Note the stated values at the top of the board: the two supply voltages E1 and E2, and the resistor values R1, R2 and R3 of the fitted set, written beside each resistor and on the sets tray below the scene.",
+          "The ammeter starts sitting in the break of the first branch, with its display showing its current: tap the ammeter body and it captures its displayed current into the branch 1 slot I1 below the scene.",
+          "Tap the socket pair of the middle branch on the board and the ammeter moves into it; tap its body to capture I2, then tap the third branch's socket pair and tap its body to capture I3: the set is not recorded unless the plug has sat in all three branches and each branch's current has been captured while it sat there.",
+          "Tap the body of the first resistor on the board and the voltmeter's leads move across it, then tap the voltmeter body to capture its voltage V1 into its slot.",
+          "Repeat with the middle resistor to capture V2, then with the third to capture V3.",
+          "Press the «Record measurement set» button: the set's row appears in the table with your six captured readings, its stated resistor values and the ammeter path you took through it.",
+          "Fit another set from the tray below the scene and repeat the six measurements on it, until at least two complete sets on two different sets are recorded.",
           "Go down to the verdict panel: from your readings it computes, for each set, the closure difference of the junction rule as a percentage of the leaving current, and the closure difference of each loop as a percentage of its supply voltage, then the mean difference on which your result is built. Press the finish button to save it."
         ]}
     }
@@ -27412,174 +27430,272 @@ Object.assign(LAB_DEFS,{
 });
 
 /* ============================================================
-   Exp 17: KIRCHHOFF BENCH (perfection pass). The scene is a
-   wired board: the three branches run between the top and
-   bottom junctions, the two supplies sit in shaded casings
-   beside the outer branches with terminal posts on the
-   branch wires, and the three resistors stand on screwed
-   mounting boards. The AMMETER is a real plug: each branch
-   carries a socket pair in the scene, tapping a pair (or the
-   position chips) moves the plug into that branch, its pins
-   and leads re-dress, empty pairs show their jumper link,
-   and only the branch it sits in shows on the panel ammeter.
-   A set records only after the plug has visited all three
-   branches in that set, and every recorded row is tagged
-   with the plug path taken. The VOLTMETER circle below is
-   wired by dashed leads across the resistor chosen by its
-   chips; the two panel meters under the scene show the true
-   values at the chosen positions, at 0.02 A and 0.1 V
-   granularity, their faces and reading geometry untouched.
-   Every check in the verdict is computed from the learner's
-   own six readings per set.
-   Re-audit (2026-12-01, shipped JS semantics): the full
-   generatable space is 847 sets (R1 and R3 in 5.0 to 10.0
-   ohm, R2 in 3.0 to 6.0 ohm, all in 0.5 ohm steps). With
-   perfect readings at the shipped granularity (currents at
-   0.02 A, voltages at 0.1 V) the worst junction closure is
-   2.08 percent (at R = 9.5, 6.0, 10.0), the worst left loop
-   closure is 0.83 percent and the worst right loop closure
-   is 1.11 percent: every generatable set passes the 3.5
-   percent rule on every visible comparison, the small
-   branch currents included (the smallest branch current in
-   the space is I3 = 0.193 A, and its rounding is absorbed
-   by the large middle current in the junction sum), so no
-   generator constraint and no calibration gate was forced.
-   ============================================================ */
-function kirZigV(x,y1,y2){
-  const n=6,step=(y2-y1)/(n*2),amp=10;
-  let p=`M ${x} ${y1}`;
-  for(let k=0;k<n*2;k++){p+=` L ${(x+(k%2===0?amp:-amp)).toFixed(1)} ${(y1+step*(k+0.5)).toFixed(1)}`;}
-  p+=` L ${x} ${y2}`;
-  return `<path d="${p}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+   Exp 17: KIRCHHOFF BENCH — FLAGSHIP REBUILD (the Exp 11/12/16
+   template). The old schematic board, the analogue kit meters
+   and the six typed reading inputs are gone. In their place:
+   one composed apparatus scene on the dark lab table — a wired
+   board carrying the two-loop circuit between its top and
+   bottom junctions, a DIGITAL AMMETER that is a real plug-in
+   module: it sits bodily in the break of the branch it
+   measures, its LCD showing that branch's current, and the
+   breaks it is not in are closed by a brass jumper; a separate
+   DIGITAL VOLTMETER on the table whose two test leads move
+   across the resistor the learner taps; and a tray of THREE
+   resistor sets at the bottom right of the table.
+   SINGLE SOURCE OF TRUTH: kirSolve (unchanged above) computes
+   the circuit at full precision from the fitted set; rounding
+   happens ONLY at the two LCDs, at the standing resolutions
+   (ammeter 0.02 A via elecRoundI, voltmeter 0.1 V via
+   elecRoundV) — the same values the shipped kirTrueAM /
+   kirTrueVM produced, so every captured reading is
+   bit-identical to what the old bench's perfect learner
+   typed. GENERATOR, GATES AND SCORING UNCHANGED: sets are
+   drawn by kirGenSet (R1 and R3 in 5.0 to 10.0 ohm, R2 in
+   3.0 to 6.0 ohm, 0.5 ohm steps; E1 = 12 V, E2 = 9 V); a set
+   records only after the plug has visited all three branches
+   and all six readings have been captured from the displays;
+   the verdict still needs recorded sets on at least two
+   different tray sets, and the score is still 100 minus the
+   mean of the three mean closure percentages, every closure
+   computed from the learner's own captured readings.
+   SAMPLES RULE: the three tray sets are this bench's samples,
+   each drawn from the same generator range and kept clearly
+   distinct (at least one resistor differing by 1.0 ohm or
+   more); each set keeps its own captured slots and plug path
+   on the bench (bench.meas) when the learner switches, and
+   every recorded row is tagged with its set and its plug
+   path, exactly as the shipped bench tagged its rows.
+   RANGES: both meters are single-range BY DESIGN, like Exp
+   12: their resolutions are part of this bench's audited
+   calibration — the exhaustive audit over all 847
+   generatable sets at exactly 0.02 A / 0.1 V granularity
+   gives a worst junction closure of 2.08 percent, a worst
+   left loop closure of 0.83 percent and a worst right loop
+   closure of 1.11 percent, so every generatable set passes
+   the verdict on every visible comparison, and a finer range
+   would change the audited numbers, not the physics.
+   WIRING: the board's fixed runs are straight channels
+   between the two rails and the branch posts, every run ends
+   inside its own socket ring or terminal, the supplies sit
+   in the outer branches with their positive plate toward the
+   top junction (the outer currents enter it, the middle
+   current leaves it, as the arrows on the board show), and
+   the voltmeter's two flexible test leads drape from its
+   posts to clips on the wire at the chosen resistor's two
+   ends without crossing a device, a display or a label.
+   Interaction is direct manipulation only: pointer events
+   with pointer capture on the persistent SVG root, hit
+   tested by coordinates with the letterboxed conversion of
+   Exp 12; repaints replace only the SVG's inner content. */
+function kir2Wire(d,color){
+  return `<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/><path d="${d}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
-function kirSceneSVG(session){
-  const b=session.bench,R=b.set;
-  const wire=(d)=>`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
-  const supply=(x,side,lab)=>{
-    const bx=side<0?x-46:x+8,edge=side<0?bx+38:bx;
-    return `<g>
-     <rect x="${bx}" y="70" width="38" height="40" rx="5" fill="url(#kirSupG)" stroke="var(--ink)" stroke-width="1"/>
-     <rect x="${bx+2}" y="72" width="34" height="8" rx="3" fill="#ffffff" opacity=".16"/>
-     <line x1="${bx+8}" y1="90" x2="${bx+30}" y2="90" stroke="#f2f2f2" stroke-width="3.2"/>
-     <line x1="${bx+13}" y1="97" x2="${bx+25}" y2="97" stroke="#f2f2f2" stroke-width="4.6"/>
-     ${ppScrew(bx+6,76)}${ppScrew(bx+32,76)}${ppScrew(bx+6,104)}${ppScrew(bx+32,104)}
-     <rect x="${bx-5}" y="34" width="52" height="14" rx="3" fill="var(--surface)" opacity=".88"/>
-     <text class="ins-num-sm" x="${bx+19}" y="44" text-anchor="middle" style="fill:var(--ink)">${lab}</text>
+function kir2Lead(d,color){
+  return `<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="5.5" stroke-linecap="round" opacity=".45"/><path d="${d}" fill="none" stroke="${color}" stroke-width="3.2" stroke-linecap="round"/>`;
+}
+function kir2Post(x,ty,cap){
+  return `<rect x="${(x-4.5).toFixed(1)}" y="${ty-20}" width="9" height="20" fill="url(#kir2Steel)" stroke="#14171b" stroke-width=".8"/>
+   <circle cx="${x}" cy="${ty-24}" r="8.5" fill="${cap}" stroke="#101216" stroke-width="1.4"/>
+   <circle cx="${x}" cy="${ty-24}" r="3" fill="#0c0e10"/>`;
+}
+function kir2LCD(x,y,w,val,unit){
+  return `<rect x="${x}" y="${y}" width="${w}" height="46" rx="7" fill="#101216"/>
+   <rect x="${x+5}" y="${y+5}" width="${w-10}" height="36" rx="4" fill="#c9dcb2"/>
+   <text x="${x+w-32}" y="${y+33}" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="27" font-weight="700" fill="#1d2812">${val}</text>
+   <text x="${x+w-24}" y="${y+33}" font-size="13" font-weight="700" fill="#1d2812">${unit}</text>`;
+}
+function kir2Screw(x,y){
+  return `<g><circle cx="${x}" cy="${y}" r="3.2" fill="#59616a" stroke="#14171b" stroke-width="1"/><line x1="${x-2}" y1="${y}" x2="${x+2}" y2="${y}" stroke="#14171b" stroke-width="1.1"/></g>`;
+}
+function kir2Calc(b){
+  const s=kirSolve(b.set);
+  return {I1:elecRoundI(s.I1),I2:elecRoundI(s.I2),I3:elecRoundI(s.I3),
+          V1:elecRoundV(s.VR1),V2:elecRoundV(s.VR2),V3:elecRoundV(s.VR3)};
+}
+function kir2Meas(b){
+  if(!b.meas)b.meas=b.sets.map(()=>({amSeen:{},amPath:[],cap:{}}));
+  const m=b.meas[b.setIx];
+  if(!m.amSeen[b.amPos]){m.amSeen[b.amPos]=true;if(m.amPath.indexOf(b.amPos)<0)m.amPath.push(b.amPos);}
+  b.amSeen=m.amSeen;b.amPath=m.amPath;
+  return m;
+}
+function kir2SceneInner(b){
+  const c=kir2Calc(b),R=b.set,m=kir2Meas(b);
+  const RED="#cf3a2c",BLK="#23262b",WIRE="#cfd4da";
+  const BX={b1:140,b2:360,b3:580};
+  const tints=["url(#kir2Samp1)","url(#kir2Samp2)","url(#kir2Samp3)"];
+  const bw=d=>`<path d="${d}" fill="none" stroke="${WIRE}" stroke-width="3"/>`;
+  /* one branch: rail-to-rail wire, the ammeter break with its
+     two socket rings, then the branch components below */
+  const branch=(pos,withSupply,E,RLab,RVal)=>{
+    const x=BX[pos],fitted=b.amPos===pos;
+    let s=bw(`M ${x} 64 V 104`)+bw(`M ${x} 216 V 322`);
+    s+=`<circle cx="${x}" cy="104" r="6" fill="#0c0e10" stroke="${fitted?"#eec96a":"#79838e"}" stroke-width="${fitted?2.4:1.6}"/>
+        <circle cx="${x}" cy="216" r="6" fill="#0c0e10" stroke="${fitted?"#eec96a":"#79838e"}" stroke-width="${fitted?2.4:1.6}"/>`;
+    if(fitted){
+      const val=pos==="b1"?c.I1:(pos==="b2"?c.I2:c.I3);
+      s+=`<rect x="${x-3}" y="98" width="6" height="16" fill="url(#kir2Steel)" stroke="#14171b" stroke-width=".7"/>
+        <rect x="${x-3}" y="206" width="6" height="16" fill="url(#kir2Steel)" stroke="#14171b" stroke-width=".7"/>
+        <rect x="${x-82}" y="112" width="164" height="100" rx="11" fill="url(#kir2Body)" stroke="#101216" stroke-width="1.5"/>
+        <rect x="${x-82}" y="112" width="164" height="12" rx="6" fill="#ffffff" opacity=".07"/>
+        <text x="${x}" y="134" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">AMMETER</text>
+        ${kir2LCD(x-66,140,132,val.toFixed(2),"A")}
+        <text x="${x}" y="202" text-anchor="middle" font-size="8.5" letter-spacing="1.5" fill="#7d8791">0 – 3 A · SERIES PLUG</text>`;
+    }else{
+      s+=`<rect x="${x+9}" y="104" width="7" height="112" rx="3.5" fill="url(#kir2Gold)" stroke="#6d5510" stroke-width="1"/>
+        <line x1="${x}" y1="104" x2="${x+12}" y2="104" stroke="#c99b3a" stroke-width="3"/>
+        <line x1="${x}" y1="216" x2="${x+12}" y2="216" stroke="#c99b3a" stroke-width="3"/>`;
+    }
+    /* current direction: the outer currents enter the top
+       junction (up), the middle current leaves it (down) */
+    s+=pos==="b2"
+      ?`<polygon points="${x},94 ${x-6},80 ${x+6},80" fill="#e8eef4"/>`
+      :`<polygon points="${x},74 ${x-6},88 ${x+6},88" fill="#e8eef4"/>`;
+    if(withSupply){
+      s+=`<line x1="${x-19}" y1="238" x2="${x+19}" y2="238" stroke="${WIRE}" stroke-width="4"/>
+        <line x1="${x-10}" y1="250" x2="${x+10}" y2="250" stroke="${WIRE}" stroke-width="6"/>
+        <text x="${x-27}" y="243" text-anchor="end" font-size="14" font-weight="700" fill="#ff8a7a">+</text>
+        <text x="${x-27}" y="230" text-anchor="end" font-size="10.5" font-weight="700" fill="#b9b09a">${E}</text>`;
+    }
+    const rY1=withSupply?264:240;
+    s+=`<rect x="${x-15}" y="${rY1}" width="30" height="${314-rY1}" rx="8" fill="${tints[b.setIx]}" stroke="#8a7f63" stroke-width="1.2"/>
+      <rect x="${x-15}" y="${rY1+6}" width="30" height="6" fill="#b3a586"/>
+      <rect x="${x-15}" y="${302}" width="30" height="6" fill="#b3a586"/>
+      <rect x="${x-12}" y="${rY1+3}" width="24" height="5" rx="2.5" fill="#ffffff" opacity=".35"/>`;
+    s+=pos==="b2"
+      ?`<text x="${x+26}" y="282" font-size="11.5" font-weight="700" fill="#ece5d3">${RLab}</text>`
+      :`<text x="${x+24}" y="292" font-size="11.5" font-weight="700" fill="#ece5d3">${RLab}</text>`;
+    return s;
+  };
+  /* the voltmeter's test leads: clips on the wire at the two
+     ends of the chosen resistor */
+  const vmTap={r1:[140,257,140,318],r2:[360,228,360,318],r3:[580,257,580,318]}[b.vmPos];
+  const vmLeadR=b.vmPos==="r1"?"M 52 340 C 62 312, 112 282, 134 260"
+    :(b.vmPos==="r2"?"M 52 340 C 140 368, 290 356, 322 322 C 336 302, 330 262, 338 234 C 341 230, 350 228, 357 228"
+    :"M 52 340 C 220 372, 500 366, 545 300 C 552 282, 540 262, 552 256 C 562 252, 572 254, 578 256");
+  const vmLeadB=b.vmPos==="r1"?"M 260 340 C 205 350, 152 338, 141 320"
+    :(b.vmPos==="r2"?"M 260 340 C 320 358, 400 346, 376 330 C 368 324, 362 320, 361 318"
+    :"M 260 340 C 380 368, 545 356, 574 332 C 579 326, 580 322, 580 319");
+  const vmVal=b.vmPos==="r1"?c.V1:(b.vmPos==="r2"?c.V2:c.V3);
+  /* the tray of three resistor sets */
+  let trayRows="";
+  for(let s=0;s<3;s++){
+    const cy=416+s*40,fitted=s===b.setIx,st=b.sets[s];
+    trayRows+=`
+    <circle cx="448" cy="${cy}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
+    <text x="448" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
+    <g opacity="${fitted?0.38:1}">
+      <rect x="466" y="${cy-8}" width="30" height="16" rx="4" fill="${tints[s]}" stroke="#14171b" stroke-width=".9"/>
+      <rect x="502" y="${cy-8}" width="30" height="16" rx="4" fill="${tints[s]}" stroke="#14171b" stroke-width=".9"/>
+      <rect x="538" y="${cy-8}" width="30" height="16" rx="4" fill="${tints[s]}" stroke="#14171b" stroke-width=".9"/>
     </g>
-    <line x1="${edge}" y1="82" x2="${x}" y2="82" stroke="var(--ink)" stroke-width="2"/>
-    <line x1="${edge}" y1="98" x2="${x}" y2="98" stroke="var(--ink)" stroke-width="2"/>
-    <circle cx="${x}" cy="82" r="3.4" style="fill:var(--red)" stroke="var(--ink)" stroke-width="1"/>
-    <circle cx="${x}" cy="98" r="3.4" style="fill:var(--ink)"/>`;
-  };
-  const board=(x,y1,y2,z1,z2)=>`<rect x="${x-24}" y="${y1}" width="48" height="${y2-y1}" rx="5" fill="url(#kirBakG)" stroke="var(--ink)" stroke-width="1"/>
-   <rect x="${x-24}" y="${y1}" width="48" height="7" rx="3" fill="#ffffff" opacity=".13"/>
-   ${ppScrew(x-18,y1+7)}${ppScrew(x+18,y1+7)}${ppScrew(x-18,y2-7)}${ppScrew(x+18,y2-7)}
-   <line x1="${x}" y1="${y1}" x2="${x}" y2="${z1}" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="${x}" y1="${z2}" x2="${x}" y2="${y2}" stroke="var(--ink)" stroke-width="2"/>
-   ${kirZigV(x,z1,z2)}`;
-  const sockets=(x,y1,y2,pos)=>{
-    const on=b.amPos===pos,cy=(y1+y2)/2;
-    const ring=(y)=>`<circle cx="${x}" cy="${y}" r="4.6" fill="var(--bg)" stroke="${on?"var(--amber)":"var(--muted)"}" stroke-width="${on?2.4:1.6}"/>`;
-    const mid=on
-      ?`<line x1="${x}" y1="${y1+4}" x2="${x}" y2="${cy-15}" stroke="var(--amber)" stroke-width="2.6"/><line x1="${x}" y1="${cy+15}" x2="${x}" y2="${y2-4}" stroke="var(--amber)" stroke-width="2.6"/>${elecMeterCircle(x,cy,"A")}`
-      :`<line x1="${x+9}" y1="${y1}" x2="${x+9}" y2="${y2}" stroke="var(--muted)" stroke-width="2"/><line x1="${x}" y1="${y1}" x2="${x+9}" y2="${y1}" stroke="var(--muted)" stroke-width="2"/><line x1="${x}" y1="${y2}" x2="${x+9}" y2="${y2}" stroke="var(--muted)" stroke-width="2"/>`;
-    return mid+ring(y1)+ring(y2)+`<rect data-sock="${pos}" x="${x-26}" y="${y1-9}" width="52" height="${y2-y1+18}" fill="#ffffff" opacity="0" style="cursor:pointer"><title>${T("المس لتوصيل الأميتر في هذا الفرع","Tap to plug the ammeter into this branch")}</title></rect>`;
-  };
-  const leads=b.vmPos==="r1"
-    ?`<line x1="56" y1="158" x2="167" y2="266" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="56" y1="206" x2="167" y2="282" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="56" cy="158" r="2.6" style="fill:var(--ink)"/><circle cx="56" cy="206" r="2.6" style="fill:var(--ink)"/>`
-    :(b.vmPos==="r2"
-      ?`<line x1="180" y1="92" x2="172" y2="260" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="180" y1="158" x2="188" y2="260" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="180" cy="92" r="2.6" style="fill:var(--ink)"/><circle cx="180" cy="158" r="2.6" style="fill:var(--ink)"/>`
-      :`<line x1="304" y1="158" x2="193" y2="266" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="304" y1="206" x2="193" y2="282" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="304" cy="158" r="2.6" style="fill:var(--ink)"/><circle cx="304" cy="206" r="2.6" style="fill:var(--ink)"/>`);
-  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("دائرة حلقتين على لوحة توصيل: مصدران بأطراف توصيل، وثلاث مقاومات على لوحات تثبيت، وأميتر بفيشة يتنقل بين أزواج مقابس الفروع الثلاثة، وفولتميتر موصول بأسلاك متقطعة عبر المقاومة المختارة","A two loop circuit on a wired board: two supplies with terminal posts, three resistors on mounting boards, an ammeter on a plug moving between the socket pairs of the three branches, and a voltmeter on dashed leads across the chosen resistor")}">
+    <text x="578" y="${cy+1}" font-size="10.5" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":"#cfd6dd"}">${st.R1.toFixed(1)} · ${st.R2.toFixed(1)} · ${st.R3.toFixed(1)} Ω</text>
+    <text x="578" y="${cy+13}" font-size="8.5" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":"#8b96a1"}">${fitted?T("مركّبة الآن","FITTED"):T("اضغط للتركيب","TAP TO FIT")}</text>
+    ${fitted?"":`<rect x="428" y="${cy-17}" width="266" height="34" fill="#ffffff" opacity="0" style="cursor:pointer"/>`}`;
+  }
+  return `
    <defs>
-    <linearGradient id="kirBoardG" x1="0" y1="0" x2="0" y2="1">
-     <stop offset="0" stop-color="#9a7a4e"/><stop offset=".55" stop-color="#7d5f39"/><stop offset="1" stop-color="#64492a"/>
+    <linearGradient id="kir2Bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/>
     </linearGradient>
-    <linearGradient id="kirSupG" x1="0" y1="0" x2="0" y2="1">
-     <stop offset="0" stop-color="#4d5a68"/><stop offset=".55" stop-color="#37434f"/><stop offset="1" stop-color="#27313b"/>
+    <linearGradient id="kir2Body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/>
     </linearGradient>
-    <linearGradient id="kirBakG" x1="0" y1="0" x2="0" y2="1">
-     <stop offset="0" stop-color="#6e5136"/><stop offset=".55" stop-color="#573f29"/><stop offset="1" stop-color="#42301e"/>
+    <linearGradient id="kir2Steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/>
+    </linearGradient>
+    <linearGradient id="kir2Gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eec96a"/><stop offset=".55" stop-color="#c99b3a"/><stop offset="1" stop-color="#a1762a"/>
+    </linearGradient>
+    <linearGradient id="kir2Board" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a5342"/><stop offset="1" stop-color="#3e382c"/>
+    </linearGradient>
+    <linearGradient id="kir2Samp1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eae4d4"/><stop offset="1" stop-color="#c6bb9f"/>
+    </linearGradient>
+    <linearGradient id="kir2Samp2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9e2ea"/><stop offset="1" stop-color="#a7b6c4"/>
+    </linearGradient>
+    <linearGradient id="kir2Samp3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eeddc0"/><stop offset="1" stop-color="#cda87e"/>
     </linearGradient>
    </defs>
-   <rect x="6" y="6" width="348" height="252" rx="10" fill="url(#kirBoardG)" stroke="var(--ink)" stroke-width="1"/>
-   <rect x="6" y="252" width="348" height="6" rx="3" fill="#000000" opacity=".18"/>
-   ${wire("M56 56 H304 M56 244 H304")}
-   ${wire("M56 56 V104 M56 140 V244 M304 56 V104 M304 140 V244 M180 56 V178 M180 214 V244")}
-   ${supply(56,-1,"E1 = 12 V")}
-   ${supply(304,1,"E2 = 9 V")}
-   ${board(56,150,214,158,206)}
-   ${board(180,84,166,92,158)}
-   ${board(304,150,214,158,206)}
-   ${sockets(56,104,140,"b1")}
-   ${sockets(180,178,214,"b2")}
-   ${sockets(304,104,140,"b3")}
-   <polygon points="56,217 50,229 62,229" style="fill:var(--ink)"/>
-   <polygon points="304,217 298,229 310,229" style="fill:var(--ink)"/>
-   <polygon points="180,74 174,62 186,62" style="fill:var(--ink)"/>
-   <circle cx="180" cy="56" r="8" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".45"/>
-   <circle cx="180" cy="56" r="4.6" style="fill:var(--ink)"/>
-   <circle cx="180" cy="244" r="8" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".45"/>
-   <circle cx="180" cy="244" r="4.6" style="fill:var(--ink)"/>
-   <circle cx="56" cy="56" r="3" style="fill:var(--ink)"/>
-   <circle cx="304" cy="56" r="3" style="fill:var(--ink)"/>
-   <circle cx="56" cy="244" r="3" style="fill:var(--ink)"/>
-   <circle cx="304" cy="244" r="3" style="fill:var(--ink)"/>
-   <rect x="84" y="174" width="64" height="14" rx="3" fill="var(--surface)" opacity=".88"/>
-   <text class="ins-num-sm" x="88" y="184" style="fill:var(--ink)">R1 = ${R.R1.toFixed(1)} Ω</text>
-   <rect x="208" y="118" width="64" height="14" rx="3" fill="var(--surface)" opacity=".88"/>
-   <text class="ins-num-sm" x="212" y="128" style="fill:var(--ink)">R2 = ${R.R2.toFixed(1)} Ω</text>
-   <rect x="212" y="174" width="64" height="14" rx="3" fill="var(--surface)" opacity=".88"/>
-   <text class="ins-num-sm" x="272" y="184" text-anchor="end" style="fill:var(--ink)">R3 = ${R.R3.toFixed(1)} Ω</text>
-   ${leads}
-   ${elecMeterCircle(180,274,"V")}
-  </svg>`;
-}
-function kirTrueAM(session){
-  const s=kirSolve(session.bench.set),p=session.bench.amPos;
-  return elecRoundI(p==="b1"?s.I1:(p==="b2"?s.I2:s.I3));
-}
-function kirTrueVM(session){
-  const s=kirSolve(session.bench.set),p=session.bench.vmPos;
-  return elecRoundV(p==="r1"?s.VR1:(p==="r2"?s.VR2:s.VR3));
+   <rect x="0" y="0" width="720" height="540" fill="url(#kir2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <ellipse cx="156" cy="452" rx="130" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="562" cy="452" rx="130" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="360" cy="362" rx="320" ry="6" fill="#000" opacity=".28"/>
+   <g>
+    <rect x="16" y="16" width="688" height="336" rx="10" fill="url(#kir2Board)" stroke="#17130c" stroke-width="1.4"/>
+    ${kir2Screw(28,28)}${kir2Screw(692,28)}${kir2Screw(28,340)}${kir2Screw(692,340)}
+    <text x="360" y="42" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#b9b09a">${T("دائرة الحلقتين · المصدران: E1 = 12 V و E2 = 9 V","TWO-LOOP CIRCUIT · SUPPLIES: E1 = 12 V, E2 = 9 V")}</text>
+    ${bw("M 110 64 H 610 M 110 322 H 610")}
+    <circle cx="140" cy="64" r="4" fill="url(#kir2Gold)" stroke="#6d5510" stroke-width="1"/>
+    <circle cx="360" cy="64" r="5.5" fill="url(#kir2Gold)" stroke="#6d5510" stroke-width="1.2"/>
+    <circle cx="580" cy="64" r="4" fill="url(#kir2Gold)" stroke="#6d5510" stroke-width="1"/>
+    <circle cx="140" cy="322" r="4" fill="url(#kir2Gold)" stroke="#6d5510" stroke-width="1"/>
+    <circle cx="360" cy="322" r="5.5" fill="url(#kir2Gold)" stroke="#6d5510" stroke-width="1.2"/>
+    <circle cx="580" cy="322" r="4" fill="url(#kir2Gold)" stroke="#6d5510" stroke-width="1"/>
+    ${branch("b1",true,"E1","R1 = "+R.R1.toFixed(1)+" Ω")}
+    ${branch("b2",false,"","R2 = "+R.R2.toFixed(1)+" Ω")}
+    ${branch("b3",true,"E2","R3 = "+R.R3.toFixed(1)+" Ω")}
+    ${b.vmPos==="r1"?`<rect x="116" y="258" width="48" height="62" rx="8" fill="#3ddc74" opacity=".13" stroke="#3ddc74" stroke-width="1.6"/>`:(b.vmPos==="r2"?`<rect x="336" y="234" width="48" height="86" rx="8" fill="#3ddc74" opacity=".13" stroke="#3ddc74" stroke-width="1.6"/>`:`<rect x="556" y="258" width="48" height="62" rx="8" fill="#3ddc74" opacity=".13" stroke="#3ddc74" stroke-width="1.6"/>`)}
+   </g>
+   ${kir2Lead(vmLeadR,RED)}
+   ${kir2Lead(vmLeadB,BLK)}
+   <circle cx="${vmTap[0]}" cy="${vmTap[1]}" r="4.6" fill="none" stroke="#eec96a" stroke-width="2"/>
+   <circle cx="${vmTap[2]}" cy="${vmTap[3]}" r="4.6" fill="none" stroke="#eec96a" stroke-width="2"/>
+   <g>
+    <rect x="12" y="364" width="288" height="156" rx="12" fill="url(#kir2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="12" y="364" width="288" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    ${kir2Post(52,364,"#c23a2e")}
+    ${kir2Post(260,364,"#26292e")}
+    <text x="39" y="362" text-anchor="end" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="273" y="362" text-anchor="start" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="156" y="394" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">VOLTMETER</text>
+    ${kir2LCD(32,404,248,vmVal.toFixed(1),"V")}
+    <text x="156" y="466" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">VOLTAGE</text>
+    <text x="156" y="488" text-anchor="middle" font-size="9.5" fill="#79838e">0 – 15 V</text>
+    ${kir2Screw(24,508)}${kir2Screw(288,508)}
+   </g>
+   <g>
+    <rect x="420" y="372" width="284" height="156" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="423" y="375" width="278" height="150" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="562" y="393" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">${T("مجموعات المقاومات","RESISTOR SETS")}</text>
+    ${trayRows}
+   </g>`;
 }
 function buildKirBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* migration for sessions opened before the rebuild */
+  if(!b.sets){
+    const sets=[b.set||kirGenSet()];let guard=0;
+    while(sets.length<3&&guard++<600){
+      const s=kirGenSet();
+      if(sets.every(o=>Math.abs(o.R1-s.R1)>=1||Math.abs(o.R2-s.R2)>=1||Math.abs(o.R3-s.R3)>=1))sets.push(s);
+    }
+    while(sets.length<3)sets.push(kirGenSet());
+    b.sets=sets;b.setIx=0;
+  }
+  if(b.setIx===undefined)b.setIx=0;
+  b.set=b.sets[b.setIx];
+  if(!b.meas)b.meas=b.sets.map(()=>({amSeen:{},amPath:[],cap:{}}));
+  if(!b.amPos)b.amPos="b1";
+  if(!b.vmPos)b.vmPos="r1";
+  kir2Meas(b);
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 6px">${T("المصدران المعلنان: ","Stated supplies: ")}<b dir="ltr">E1 = 12 V</b>${T(" في الفرع الأيسر و "," in the left branch and ")}<b dir="ltr">E2 = 9 V</b>${T(" في الفرع الأيمن. مقاومات هذه المجموعة المعلنة: "," in the right branch. Stated resistors of this set: ")}<b dir="ltr">R1 = ${b.set.R1.toFixed(1)} Ω · R2 = ${b.set.R2.toFixed(1)} Ω · R3 = ${b.set.R3.toFixed(1)} Ω</b></p>
-   <button class="btn ghost sm" id="kirNewSet" style="margin-bottom:8px">${T("مجموعة مقاومات جديدة","New resistor set")}</button>
-   <div class="lab-scene" id="kirScene" dir="ltr"></div>
-   <p class="small" id="kirAmState" style="margin:8px 0 0"></p>
-   <p class="small" style="margin:10px 0 6px">${T("موضع الأميتر:","Ammeter position:")}</p>
-   <div class="lab-matrow" id="kirAmPos">
-     <button type="button" class="lab-chip${b.amPos==="b1"?" on":""}" data-am="b1">${T("الفرع الأول R1","Branch 1 (R1)")}</button>
-     <button type="button" class="lab-chip${b.amPos==="b2"?" on":""}" data-am="b2">${T("الفرع الأوسط R2","Middle branch (R2)")}</button>
-     <button type="button" class="lab-chip${b.amPos==="b3"?" on":""}" data-am="b3">${T("الفرع الثالث R3","Branch 3 (R3)")}</button>
-   </div>
-   <p class="small" style="margin:10px 0 6px">${T("موضع الفولتميتر:","Voltmeter position:")}</p>
-   <div class="lab-matrow" id="kirVmPos">
-     <button type="button" class="lab-chip${b.vmPos==="r1"?" on":""}" data-vm="r1">${T("عبر R1","Across R1")}</button>
-     <button type="button" class="lab-chip${b.vmPos==="r2"?" on":""}" data-vm="r2">${T("عبر R2","Across R2")}</button>
-     <button type="button" class="lab-chip${b.vmPos==="r3"?" on":""}" data-vm="r3">${T("عبر R3","Across R3")}</button>
-   </div>
-   <div class="lab-duo">
-     <div class="lab-scene" id="kirVm" dir="ltr"></div>
-     <div class="lab-scene" id="kirAm" dir="ltr"></div>
-   </div>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="kirInI1">${T("تيار الفرع الأول I1","Branch 1 current I1")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="kirInI1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="kirInI2">${T("تيار الفرع الأوسط I2","Middle branch current I2")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="kirInI2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="kirInI3">${T("تيار الفرع الثالث I3","Branch 3 current I3")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="kirInI3" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="kirInV1">${T("الجهد عبر R1","Voltage across R1")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="kirInV1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="kirInV2">${T("الجهد عبر R2","Voltage across R2")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="kirInV2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="kirInV3">${T("الجهد عبر R3","Voltage across R3")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="kirInV3" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
-   </div>
+   <p class="small" id="kir2State" style="margin:0 0 10px"></p>
+   <div class="lab-scene" id="kirScene" dir="ltr"><svg id="kir2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة كيرشوف: لوحة توصيل عليها دائرة حلقتين بمصدرين وثلاث مقاومات، وأميتر رقمي بفيشة يجلس في قطع الفرع الذي يقيسه، وفولتميتر رقمي على الطاولة بسلكي اختبار، وصينية عليها ثلاث مجموعات مقاومات","Kirchhoff bench: a wired board carrying a two loop circuit with two supplies and three resistors, a digital ammeter on a plug sitting in the break of the branch it measures, a digital voltmeter on the table with two test leads, and a tray of three resistor sets")}"></svg></div>
+   <div id="kir2Caps" style="margin-top:10px"></div>
    <button class="btn amber block" id="kirRecord" style="margin-top:12px;min-height:52px">${T("تسجيل مجموعة القياس","Record measurement set")}</button>
    <p class="small lab-hint" id="kirHint"></p>
    <div id="kirData"></div>
@@ -27587,66 +27703,100 @@ function buildKirBench(session){
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#kirHint");
-  const moveAm=(pos)=>{
-    b.amPos=pos;
-    if(!b.amSeen){b.amSeen={};b.amPath=[];}
-    if(!b.amSeen[pos]){b.amSeen[pos]=true;b.amPath.push(pos);}
-    const row=q("#kirAmPos");if(row)row.querySelectorAll("button").forEach(y=>y.classList.toggle("on",y.dataset.am===pos));
-    paintScene();
+  const svg=q("#kir2Svg");
+  const nmAr={b1:"الفرع الأول",b2:"الفرع الأوسط",b3:"الفرع الثالث"},nmEn={b1:"branch 1",b2:"the middle branch",b3:"branch 3"};
+  const capName={I1:T("تيار الفرع الأول I1","Branch 1 current I1"),I2:T("تيار الفرع الأوسط I2","Middle branch current I2"),I3:T("تيار الفرع الثالث I3","Branch 3 current I3"),V1:T("الجهد عبر R1","Voltage across R1"),V2:T("الجهد عبر R2","Voltage across R2"),V3:T("الجهد عبر R3","Voltage across R3")};
+  const paintCaps=()=>{
+    const wrap=q("#kir2Caps");if(!wrap)return;
+    const m=kir2Meas(b),cap=m.cap;
+    const unit=k=>k[0]==="I"?" A":" V";
+    wrap.innerHTML=`<div class="lab-matrow">${["I1","I2","I3","V1","V2","V3"].map(k=>`<span class="lab-chip${cap[k]!=null?" on":""}">${capName[k]}: <b dir="ltr">${cap[k]!=null?cap[k].toFixed(k[0]==="I"?2:1)+unit(k):"—"}</b></span>`).join("")}</div>
+   <p class="small" style="margin:6px 0 0">${T("المس زوج مقبس أي فرع على اللوحة فينتقل الأميتر إليه، ثم المس جسم الأميتر لالتقاط تيار ذلك الفرع. والمس جسم أي مقاومة فتنتقل أسلاك الفولتميتر عبرها، ثم المس جسم الفولتميتر لالتقاط جهدها.","Tap the socket pair of any branch on the board and the ammeter moves into it, then tap the ammeter body to capture that branch's current. Tap the body of any resistor and the voltmeter's leads move across it, then tap the voltmeter body to capture its voltage.")}</p>`;
   };
   const paintScene=()=>{
-    const sc=q("#kirScene"),vm=q("#kirVm"),am=q("#kirAm");if(!sc||!vm||!am)return;
-    if(!b.amSeen){b.amSeen={};b.amSeen[b.amPos]=true;b.amPath=[b.amPos];}
-    sc.innerHTML=kirSceneSVG(session);
-    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(kirTrueVM(session));
-    am.innerHTML=LAB_INSTRUMENTS.ammeter(kirTrueAM(session));
-    sc.querySelectorAll("[data-sock]").forEach(el=>{el.onclick=()=>moveAm(el.dataset.sock);});
-    const st=q("#kirAmState");
-    if(st){
-      const nmAr={b1:"الفرع الأول",b2:"الفرع الأوسط",b3:"الفرع الثالث"},nmEn={b1:"branch 1",b2:"the middle branch",b3:"branch 3"};
-      const seen=["b1","b2","b3"].filter(p=>b.amSeen[p]),miss=["b1","b2","b3"].filter(p=>!b.amSeen[p]);
-      st.innerHTML=miss.length
-        ?T("فيشة الأميتر موصولة الآن في "+nmAr[b.amPos]+". الفروع المقيسة في هذه المجموعة: "+seen.map(p=>nmAr[p]).join("، ")+". باقي أن توصله في: "+miss.map(p=>nmAr[p]).join("، ")+". التسجيل مقفل حتى تُقاس الفروع الثلاثة كلها.",
-           "The ammeter plug is now in "+nmEn[b.amPos]+". Branches measured in this set: "+seen.map(p=>nmEn[p]).join(", ")+". Still to plug into: "+miss.map(p=>nmEn[p]).join(", ")+". Recording stays locked until all three branches have been measured.")
-        :T("فيشة الأميتر موصولة الآن في "+nmAr[b.amPos]+". قست الفروع الثلاثة كلها في هذه المجموعة: اكتب القراءات الست ثم سجل المجموعة.",
-           "The ammeter plug is now in "+nmEn[b.amPos]+". You have measured all three branches in this set: type the six readings and record the set.");
-    }
+    if(!svg)return;
+    svg.innerHTML=kir2SceneInner(b);
+    const st=q("#kir2State");if(!st)return;
+    const m=kir2Meas(b),R=b.set;
+    const seen=["b1","b2","b3"].filter(p=>m.amSeen[p]),miss=["b1","b2","b3"].filter(p=>!m.amSeen[p]);
+    st.innerHTML=T("المصدران المعلنان: ","Stated supplies: ")+"<b dir=\"ltr\">E1 = 12 V</b>"+T(" في الفرع الأيسر و "," in the left branch and ")+"<b dir=\"ltr\">E2 = 9 V</b>"+T(" في الفرع الأيمن. المجموعة المركبة الآن: "," in the right branch. Set now fitted: ")+"<b>"+(b.setIx+1)+"</b>"+T(" من ٣ على الصينية، مقاوماتها المعلنة: "," of 3 on the tray, its stated resistors: ")+"<b dir=\"ltr\">R1 = "+R.R1.toFixed(1)+" Ω · R2 = "+R.R2.toFixed(1)+" Ω · R3 = "+R.R3.toFixed(1)+" Ω</b>"
+      +T(" · الأميتر جالس الآن في "," · The ammeter now sits in ")+"<b>"+(LANG==="en"?nmEn[b.amPos]:nmAr[b.amPos])+"</b>"
+      +(miss.length
+        ?T(" · الفروع المقيسة في هذه المجموعة: "," · Branches measured in this set: ")+seen.map(p=>LANG==="en"?nmEn[p]:nmAr[p]).join(T("، ", ", "))+T(" · باقي أن يجلس في: "," · Still to sit in: ")+miss.map(p=>LANG==="en"?nmEn[p]:nmAr[p]).join(T("، ", ", "))+T(" · التسجيل مقفل حتى تُقاس الفروع الثلاثة كلها وتُلتقط القراءات الست."," · Recording stays locked until all three branches have been measured and the six readings captured.")
+        :T(" · قست الفروع الثلاثة كلها في هذه المجموعة: التقط القراءات الست ثم سجّل المجموعة."," · You have measured all three branches in this set: capture the six readings, then record the set."));
   };
-  const paintAll=()=>{paintScene();paintKirData(session);};
+  const paintAll=()=>{paintScene();paintCaps();paintKirData(session);};
+  const mountSet=ix=>{
+    if(ix===b.setIx)return;
+    b.setIx=ix;b.set=b.sets[ix];kir2Meas(b);
+    paintAll();
+    hint.textContent=T("رُكّبت مجموعة المقاومات "+AR(ix+1)+" على اللوحة مكان المركبة: العدادان يقيسانها هي الآن، وخانات التقاطها ومسار فيشتها كما تركتهما ("+AR(["I1","I2","I3","V1","V2","V3"].filter(k=>kir2Meas(b).cap[k]!=null).length)+" قراءات ملتقطة لها). قراءات المجموعات الأخرى وصفوفها المسجلة محفوظة كما هي.","Resistor set "+(ix+1)+" is now fitted on the board in place of the previous set: the two meters measure it now, and its capture slots and plug path are as you left them ("+["I1","I2","I3","V1","V2","V3"].filter(k=>kir2Meas(b).cap[k]!=null).length+" readings captured for it). The other sets' readings and recorded rows are kept exactly as they are.");
+  };
+  const moveAm=pos=>{
+    if(pos===b.amPos)return;
+    b.amPos=pos;kir2Meas(b);
+    paintScene();
+    hint.textContent=T("انتقل الأميتر إلى "+nmAr[pos]+": شاشته تعرض تيار هذا الفرع وحده الآن. المس جسم الأميتر لالتقاط قراءته في خانة هذا الفرع.","The ammeter has moved into "+nmEn[pos]+": its display now shows this branch's current alone. Tap the ammeter body to capture its reading into this branch's slot.");
+  };
+  const captureAM=()=>{
+    const c=kir2Calc(b),m=kir2Meas(b);
+    const k=b.amPos==="b1"?"I1":(b.amPos==="b2"?"I2":"I3");
+    m.cap[k]=c[k];paintCaps();
+    hint.textContent=T("التُقطت قراءة الأميتر في خانة "+(LANG==="en"?nmEn[b.amPos]:nmAr[b.amPos])+": "+c[k].toFixed(2)+" أمبير.","Ammeter reading captured into the "+nmEn[b.amPos]+" slot: "+c[k].toFixed(2)+" A.");
+  };
+  const captureVM=()=>{
+    const c=kir2Calc(b),m=kir2Meas(b);
+    const k=b.vmPos==="r1"?"V1":(b.vmPos==="r2"?"V2":"V3");
+    m.cap[k]=c[k];paintCaps();
+    hint.textContent=T("التُقطت قراءة الفولتميتر في خانة الجهد عبر "+(b.vmPos==="r1"?"R1":(b.vmPos==="r2"?"R2":"R3"))+": "+c[k].toFixed(1)+" فولت.","Voltmeter reading captured into the voltage across "+(b.vmPos==="r1"?"R1":(b.vmPos==="r2"?"R2":"R3"))+" slot: "+c[k].toFixed(1)+" V.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#kirNewSet").onclick=()=>{b.set=kirGenSet();b.amSeen={};b.amSeen[b.amPos]=true;b.amPath=[b.amPos];buildKirBench(session);const h2=document.getElementById("kirHint");if(h2)h2.textContent=T("وُضعت مجموعة مقاومات جديدة معلنة في الدائرة، والمجموعة السابقة غير المسجلة حُذفت.","A new stated resistor set is in the circuit, and the previous unrecorded set was discarded.");};
-  q("#kirAmPos").querySelectorAll("button[data-am]").forEach(x=>{x.onclick=()=>moveAm(x.dataset.am);});
-  q("#kirVmPos").querySelectorAll("button[data-vm]").forEach(x=>{x.onclick=()=>{b.vmPos=x.dataset.vm;q("#kirVmPos").querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===x));paintScene();};});
+  /* Direct manipulation only: handlers live on the persistent
+     SVG root and hit-test by coordinates with the letterboxed
+     conversion, so repaints (which replace only the SVG's
+     inner content) never drop a tap. */
+  const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/540),ox=(r.width-720*s)/2,oy=(r.height-540*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
+  svg.addEventListener("pointerdown",e=>{
+    const p=svgPt(e);
+    const trayHit=(p.x>=420&&p.x<=704&&p.y>=399&&p.y<=513)?Math.floor((p.y-399)/40):-1;
+    if(trayHit>=0&&trayHit<3&&trayHit!==b.setIx){mountSet(trayHit);return;}
+    if(p.x>=12&&p.x<=300&&p.y>=364&&p.y<=520){captureVM();return;}
+    const BX={b1:140,b2:360,b3:580};
+    if(Math.abs(p.x-BX[b.amPos])<=86&&p.y>=106&&p.y<=218){captureAM();return;}
+    for(const pos of ["b1","b2","b3"]){
+      if(Math.abs(p.x-BX[pos])<=48&&p.y>=92&&p.y<=228){moveAm(pos);return;}
+    }
+    const RZ={r1:[116,258,164,320],r2:[336,234,384,320],r3:[556,258,604,320]};
+    for(const pos of ["r1","r2","r3"]){
+      const z=RZ[pos];
+      if(p.x>=z[0]&&p.x<=z[2]&&p.y>=z[1]&&p.y<=z[3]){
+        if(b.vmPos!==pos){b.vmPos=pos;paintScene();}
+        hint.textContent=T("انتقلت أسلاك الفولتميتر عبر "+(pos==="r1"?"R1":(pos==="r2"?"R2":"R3"))+": شاشته تعرض الجهد عبرها الآن. المس جسم الفولتميتر لالتقاط قراءته في خانة هذه المقاومة.","The voltmeter's leads have moved across "+(pos==="r1"?"R1":(pos==="r2"?"R2":"R3"))+": its display now shows the voltage across it. Tap the voltmeter body to capture its reading into this resistor's slot.");
+        return;
+      }
+    }
+  });
   q("#kirRecord").onclick=()=>{
-    if(!b.amSeen||["b1","b2","b3"].some(p=>!b.amSeen[p])){
-      const nmAr={b1:"الفرع الأول",b2:"الفرع الأوسط",b3:"الفرع الثالث"},nmEn={b1:"branch 1",b2:"the middle branch",b3:"branch 3"};
-      const miss=["b1","b2","b3"].filter(p=>!b.amSeen||!b.amSeen[p]);
-      hint.textContent=T("لا يمكن تسجيل المجموعة بعد: فيشة الأميتر لم تُوصَل في "+miss.map(p=>nmAr[p]).join(" ولا ")+" بعد. المس زوج مقبس كل فرع ناقص في المشهد (أو شريحة موضعه) واقرأ تياره وهو موصول فيه، ثم حاول التسجيل من جديد.",
-        "The set cannot be recorded yet: the ammeter plug has not been into "+miss.map(p=>nmEn[p]).join(" or ")+" yet. Tap the socket pair of each missing branch in the scene (or its position chip), read its current while the plug sits there, then try recording again.");
+    const m=kir2Meas(b);
+    const missB=["b1","b2","b3"].filter(p=>!m.amSeen[p]);
+    if(missB.length){
+      hint.textContent=T("لا يمكن تسجيل المجموعة بعد: فيشة الأميتر لم تجلس في "+missB.map(p=>nmAr[p]).join(" ولا ")+" في هذه المجموعة. المس زوج مقبس كل فرع ناقص على اللوحة واقرأ تياره وهو جالس فيه، ثم حاول التسجيل من جديد.",
+        "The set cannot be recorded yet: the ammeter plug has not sat in "+missB.map(p=>nmEn[p]).join(" or ")+" in this set. Tap the socket pair of each missing branch on the board, read its current while the plug sits there, then try recording again.");
       return;
     }
-    const readI=(sel,msg)=>{
-      const v=parseReading(q(sel).value);
-      if(isNaN(v)||!(v>0)){hint.textContent=msg;return null;}
-      if(v>3.1){hint.textContent=T("قراءتك أكبر من مدى تدريج الأميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the ammeter scale range: check the needle position on the scale.");return null;}
-      return v;
-    };
-    const readV=(sel,msg)=>{
-      const v=parseReading(q(sel).value);
-      if(isNaN(v)||!(v>0)){hint.textContent=msg;return null;}
-      if(v>15.5){hint.textContent=T("قراءتك أكبر من مدى تدريج الفولتميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the voltmeter scale range: check the needle position on the scale.");return null;}
-      return v;
-    };
-    const I1=readI("#kirInI1",T("اكتب قراءة تيار الفرع الأول من الأميتر في موضعه داخل الفرع الأول.","Type the branch 1 current reading from the ammeter in its branch 1 position."));if(I1===null)return;
-    const I2=readI("#kirInI2",T("اكتب قراءة تيار الفرع الأوسط من الأميتر في موضعه داخل الفرع الأوسط.","Type the middle branch current reading from the ammeter in its middle branch position."));if(I2===null)return;
-    const I3=readI("#kirInI3",T("اكتب قراءة تيار الفرع الثالث من الأميتر في موضعه داخل الفرع الثالث.","Type the branch 3 current reading from the ammeter in its branch 3 position."));if(I3===null)return;
-    const V1=readV("#kirInV1",T("اكتب قراءة الجهد عبر R1 من الفولتميتر في موضعه عبر R1.","Type the voltage reading across R1 from the voltmeter in its across R1 position."));if(V1===null)return;
-    const V2=readV("#kirInV2",T("اكتب قراءة الجهد عبر R2 من الفولتميتر في موضعه عبر R2.","Type the voltage reading across R2 from the voltmeter in its across R2 position."));if(V2===null)return;
-    const V3=readV("#kirInV3",T("اكتب قراءة الجهد عبر R3 من الفولتميتر في موضعه عبر R3.","Type the voltage reading across R3 from the voltmeter in its across R3 position."));if(V3===null)return;
-    session.rows.push({R1:b.set.R1,R2:b.set.R2,R3:b.set.R3,I1:I1,I2:I2,I3:I3,V1:V1,V2:V2,V3:V3,path:(b.amPath||["b1","b2","b3"]).slice()});
-    b.set=kirGenSet();b.amSeen={};b.amSeen[b.amPos]=true;b.amPath=[b.amPos];
-    buildKirBench(session);
-    const h2=document.getElementById("kirHint");if(h2)h2.textContent=T("سُجلت مجموعة القياس في الجدول، ووُضعت مجموعة مقاومات جديدة معلنة في الدائرة: كرر القياسات الست عليها.","Measurement set recorded in the table, and a new stated resistor set is in the circuit: repeat the six measurements on it.");
+    const missC=["I1","I2","I3","V1","V2","V3"].filter(k=>m.cap[k]==null);
+    if(missC.length){
+      hint.textContent=T("قبل تسجيل المجموعة التقط من الشاشتين: ","Before recording the set, capture from the two displays: ")+missC.map(k=>capName[k]).join(T("، ", ", "))+T(". المس جسم العداد المطلوب وهو في موضعه للالتقاط.",". Tap the body of the needed meter while it is in its position to capture.");
+      return;
+    }
+    const row={setIx:b.setIx,R1:b.set.R1,R2:b.set.R2,R3:b.set.R3,
+      I1:m.cap.I1,I2:m.cap.I2,I3:m.cap.I3,V1:m.cap.V1,V2:m.cap.V2,V3:m.cap.V3,
+      path:(m.amPath||["b1","b2","b3"]).slice()};
+    const ix=session.rows.findIndex(rw=>rw.setIx===row.setIx);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    b.meas[b.setIx]={amSeen:{},amPath:[],cap:{}};kir2Meas(b);
+    paintAll();
+    hint.textContent=T("سُجلت مجموعة القياس في الجدول بقراءاتك الست الملتقطة من الشاشتين. ركّب مجموعة أخرى من الصينية وكرر القياس عليها: الحكم يحتاج إلى مجموعتين مسجلتين على مجموعتين مختلفتين.","The measurement set is recorded in the table with your six readings captured from the two displays. Fit another set from the tray and repeat the measurement on it: the verdict needs recorded sets on two different sets.");
   };
   paintAll();
 }
@@ -27663,12 +27813,13 @@ function paintKirData(session){
   const rows=session.rows;
   if(!rows.length){wrap.innerHTML="";return;}
   let html=`<h3 style="margin-top:14px">${T("مجموعات القياس المسجلة","Recorded measurement sets")}</h3>
-   <table class="tt"><thead><tr><th>${T("المجموعة","Set")}</th><th>${T("المقاومات المعلنة R1 · R2 · R3 (أوم)","Stated resistors R1 · R2 · R3 (Ω)")}</th><th>${T("تياراتك I1 · I2 · I3 (أمبير)","Your currents I1 · I2 · I3 (A)")}</th><th>${T("جهودك V1 · V2 · V3 (فولت)","Your voltages V1 · V2 · V3 (V)")}</th><th>${T("مسار الأميتر","Ammeter path")}</th><th></th></tr></thead><tbody>
-   ${rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.R1.toFixed(1)} · ${r.R2.toFixed(1)} · ${r.R3.toFixed(1)}</td><td dir="ltr">${(+r.I1).toFixed(2)} · ${(+r.I2).toFixed(2)} · ${(+r.I3).toFixed(2)}</td><td dir="ltr">${(+r.V1).toFixed(1)} · ${(+r.V2).toFixed(1)} · ${(+r.V3).toFixed(1)}</td><td dir="ltr">${r.path?r.path.map(p=>p==="b1"?"B1":(p==="b2"?"B2":"B3")).join(" → "):"·"}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف المجموعة","Delete set")}">${T("حذف","Delete")}</button></td></tr>`).join("")}
+   <table class="tt"><thead><tr><th>${T("مجموعة الصينية","Tray set")}</th><th>${T("المقاومات المعلنة R1 · R2 · R3 (أوم)","Stated resistors R1 · R2 · R3 (Ω)")}</th><th>${T("تياراتك I1 · I2 · I3 (أمبير)","Your currents I1 · I2 · I3 (A)")}</th><th>${T("جهودك V1 · V2 · V3 (فولت)","Your voltages V1 · V2 · V3 (V)")}</th><th>${T("مسار الأميتر","Ammeter path")}</th><th></th></tr></thead><tbody>
+   ${rows.map((r,i)=>`<tr><td dir="ltr">${(r.setIx!=null?r.setIx+1:"·")}</td><td dir="ltr">${r.R1.toFixed(1)} · ${r.R2.toFixed(1)} · ${r.R3.toFixed(1)}</td><td dir="ltr">${(+r.I1).toFixed(2)} · ${(+r.I2).toFixed(2)} · ${(+r.I3).toFixed(2)}</td><td dir="ltr">${(+r.V1).toFixed(1)} · ${(+r.V2).toFixed(1)} · ${(+r.V3).toFixed(1)}</td><td dir="ltr">${r.path?r.path.map(p=>p==="b1"?"B1":(p==="b2"?"B2":"B3")).join(" → "):"·"}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف المجموعة","Delete set")}">${T("حذف","Delete")}</button></td></tr>`).join("")}
    </tbody></table>
    <h3 style="margin-top:14px">${T("لوحة الحكم: قاعدتا كيرشوف من قراءاتك","Verdict panel: Kirchhoff's two rules from your readings")}</h3>`;
-  if(rows.length<2){
-    html+=`<p class="small" style="margin:0">${T("تفتح لوحة الحكم بعد مجموعتين كاملتين على الأقل. عندك الآن "+AR(rows.length)+" من "+AR(2)+".","The verdict panel unlocks after at least 2 complete sets. You currently have "+rows.length+" of 2.")}</p>`;
+  const distinctSets=new Set(rows.map(r=>r.setIx)).size;
+  if(rows.length<2||distinctSets<2){
+    html+=`<p class="small" style="margin:0">${T("تفتح لوحة الحكم بعد مجموعتين كاملتين على مجموعتين مختلفتين من الصينية على الأقل. عندك الآن "+AR(rows.length)+" مجموعة مسجلة على "+AR(distinctSets)+" من المجموعات المختلفة، والمطلوب مجموعتان على مجموعتين مختلفتين.","The verdict panel unlocks after at least 2 complete sets on two different tray sets. You currently have "+rows.length+" recorded sets on "+distinctSets+" different sets, and the verdict needs sets on two different sets.")}</p>`;
     wrap.innerHTML=html;
   }else{
     const cls=rows.map(kirClosures);
@@ -27679,7 +27830,7 @@ function paintKirData(session){
     const score=Math.max(0,Math.min(100,Math.round(100-meanAll)));
     html+=`
    <table class="tt"><thead><tr><th>${T("المجموعة","Set")}</th><th>${T("إغلاق قاعدة العقدة: فرق I1 + I3 عن I2 (%)","Junction rule closure: difference of I1 + I3 from I2 (%)")}</th><th>${T("إغلاق الحلقة اليسرى: فرق V1 + V2 عن E1 (%)","Left loop closure: difference of V1 + V2 from E1 (%)")}</th><th>${T("إغلاق الحلقة اليمنى: فرق V3 + V2 عن E2 (%)","Right loop closure: difference of V3 + V2 from E2 (%)")}</th></tr></thead><tbody>
-   ${cls.map((c,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${c.j.toFixed(1)}</td><td dir="ltr">${c.l1.toFixed(1)}</td><td dir="ltr">${c.l2.toFixed(1)}</td></tr>`).join("")}
+   ${cls.map((c,i)=>`<tr><td dir="ltr">${rows[i].setIx!=null?rows[i].setIx+1:i+1}</td><td dir="ltr">${c.j.toFixed(1)}</td><td dir="ltr">${c.l1.toFixed(1)}</td><td dir="ltr">${c.l2.toFixed(1)}</td></tr>`).join("")}
    </tbody></table>
    <div class="lab-extract">
      <div class="lab-xrow"><span>${T("متوسط إغلاق قاعدة العقدة (حفظ الشحنة)","Mean junction rule closure (charge conservation)")}</span><b dir="ltr">${meanJ.toFixed(1)}%</b></div>
@@ -27695,8 +27846,8 @@ function paintKirData(session){
       if(session.finished)return;
       session.finished=true;fb.disabled=true;
       const explain=T(
-        "تحققت من قاعدتي كيرشوف بقراءاتك أنت على "+AR(rows.length)+" مجموعات مقاومات مختلفة، فنقلت الأميتر بين الفروع الثلاثة وقرأت التيارات، ونقلت الفولتميتر بين المقاومات الثلاث وقرأت الجهود. قاعدة العقدة أغلقت بمتوسط فرق "+meanJ.toFixed(1)+"٪ بين مجموع التيارين الداخلين I1 وI3 والتيار الخارج I2، وهو وجه حفظ الشحنة عند العقدة. والحلقة اليسرى أغلقت بمتوسط "+meanL1.toFixed(1)+"٪ بين مجموع V1 وV2 والمصدر E1، والحلقة اليمنى بمتوسط "+meanL2.toFixed(1)+"٪ بين مجموع V3 وV2 والمصدر E2، وهما وجه حفظ الطاقة حول كل حلقة. ومتوسط الفروق الثلاثة "+meanAll.toFixed(1)+"٪ هو أساس نتيجتك، وهو في حدود ما تسمح به دقة إبرتي العدادين حين تُقرآن بهدوء وعين عمودية على وجهيهما.",
-        "You verified Kirchhoff's two rules with your own readings on "+rows.length+" different resistor sets, moving the ammeter between the three branches to read the currents and the voltmeter between the three resistors to read the voltages. The junction rule closed with a mean difference of "+meanJ.toFixed(1)+"% between the sum of the two entering currents I1 and I3 and the leaving current I2, which is the face of charge conservation at the junction. The left loop closed with a mean of "+meanL1.toFixed(1)+"% between the sum V1 plus V2 and the supply E1, and the right loop with a mean of "+meanL2.toFixed(1)+"% between the sum V3 plus V2 and the supply E2, the two faces of energy conservation around each loop. The mean of the three differences, "+meanAll.toFixed(1)+"%, is the basis of your result, and it lies within what the accuracy of the two meter needles allows when they are read calmly with the eye perpendicular to their faces.");
+        "تحققت من قاعدتي كيرشوف بقراءاتك أنت على "+AR(rows.length)+" مجموعات مقاومات مختلفة، فنقلت الأميتر بين الفروع الثلاثة وقرأت التيارات، ونقلت الفولتميتر بين المقاومات الثلاث وقرأت الجهود. قاعدة العقدة أغلقت بمتوسط فرق "+meanJ.toFixed(1)+"٪ بين مجموع التيارين الداخلين I1 وI3 والتيار الخارج I2، وهو وجه حفظ الشحنة عند العقدة. والحلقة اليسرى أغلقت بمتوسط "+meanL1.toFixed(1)+"٪ بين مجموع V1 وV2 والمصدر E1، والحلقة اليمنى بمتوسط "+meanL2.toFixed(1)+"٪ بين مجموع V3 وV2 والمصدر E2، وهما وجه حفظ الطاقة حول كل حلقة. ومتوسط الفروق الثلاثة "+meanAll.toFixed(1)+"٪ هو أساس نتيجتك، وهو في حدود ما تسمح به دقة عرض العدادين الرقميين حين تُلتقط قراءاتهما بهدوء من شاشتيهما.",
+        "You verified Kirchhoff's two rules with your own readings on "+rows.length+" different resistor sets, moving the ammeter between the three branches to read the currents and the voltmeter between the three resistors to read the voltages. The junction rule closed with a mean difference of "+meanJ.toFixed(1)+"% between the sum of the two entering currents I1 and I3 and the leaving current I2, which is the face of charge conservation at the junction. The left loop closed with a mean of "+meanL1.toFixed(1)+"% between the sum V1 plus V2 and the supply E1, and the right loop with a mean of "+meanL2.toFixed(1)+"% between the sum V3 plus V2 and the supply E2, the two faces of energy conservation around each loop. The mean of the three differences, "+meanAll.toFixed(1)+"%, is the basis of your result, and it lies within what the accuracy of the two digital displays allows when their readings are captured calmly from their screens.");
       completeExp(session.exp,score,explain);
     };
   }
@@ -31023,361 +31174,557 @@ Object.assign(LAB_DEFS,{
      mapping bench. A conductive sheet carries a printed
      centimetre grid and two electrodes, either two point
      electrodes or two parallel plates, fed by a stated
-     supply. The learner moves a probe from grid point to
-     grid point, reads the potential on the VOLTMETER, and
-     hunts the points whose potential equals each assigned
-     target, building equipotential traces point by point.
-     Between two neighbouring traces, on the central axis,
-     they measure the separation on the map's centimetre
-     scale and the bench computes E = dV/dx from their own
-     values, against the model's accepted central field. */
+     supply; three such field configurations sit on the
+     bench's tray, drawn per attempt by the standing
+     generator. The learner moves a probe from grid point to
+     grid point, reads the potential on the digital
+     VOLTMETER, and hunts the points whose potential equals
+     each assigned target, building equipotential traces
+     point by point. Between two neighbouring traces, on the
+     central axis, they measure the separation with two
+     cursors on the map's centimetre scale and the bench
+     computes E = dV/dx from their own values, against the
+     model's accepted central field. */
   18:{
     n:18,kind:"bench",
     formula:"E = \\frac{\\Delta V}{\\Delta x}",
     init(session){
-      session.bench={geom:Math.random()<0.5?"points":"plates",
-        K:LAB_EQP.Kset[ri(0,LAB_EQP.Kset.length-1)],
-        Vs:LAB_EQP.Vsset[ri(0,LAB_EQP.Vsset.length-1)],
-        sel:{x:0,y:0},contact:false,target:null,traces:{},eA:null,eB:null,eRes:null};
+      /* Three field configurations on the tray at the top of
+         the scene, each drawn from the standing generator
+         (geometry by coin flip, K from LAB_EQP.Kset, Vs from
+         LAB_EQP.Vsset) and distinct from the others: the
+         second always takes the opposite geometry, so every
+         attempt offers both geometries. Each configuration
+         keeps its own traces, extraction choice and result
+         in bench.cfgs, and completing any one configuration
+         achieves the experiment's goal. The top-level geom /
+         K / Vs mirror the fitted configuration. */
+      const draw=(geom)=>{
+        return {geom:geom||(Math.random()<0.5?"points":"plates"),
+          K:LAB_EQP.Kset[ri(0,LAB_EQP.Kset.length-1)],
+          Vs:LAB_EQP.Vsset[ri(0,LAB_EQP.Vsset.length-1)],
+          sel:{x:0,y:0},contact:false,target:null,traces:{},eA:null,eB:null,eRes:null,curA:-5,curB:5};
+      };
+      const c0=draw();
+      const c1=draw(c0.geom==="points"?"plates":"points");
+      let c2=draw();
+      let guard=0;
+      while(guard++<60&&(c2.geom===c0.geom&&c2.K===c0.K&&c2.Vs===c0.Vs||c2.geom===c1.geom&&c2.K===c1.K&&c2.Vs===c1.Vs))c2=draw();
+      const cfgs=[c0,c1,c2];
+      session.bench={cfgs:cfgs,cfgIx:0,geom:c0.geom,K:c0.K,Vs:c0.Vs,
+        sel:c0.sel,contact:false,target:null,traces:c0.traces,eA:null,eB:null,eRes:null};
     },
     instructions:{
       ar:{
         works:"الجهد الكهربائي عند نقطة هو الطاقة الكامنة لوحدة الشحنة عندها، والمجال الكهربائي هو مدى سرعة تغيّر هذا الجهد من مكان إلى مكان: حيث تتقارب خطوط تساوي الجهد يكون المجال قويًا، وحيث تتباعد يكون ضعيفًا، وشدة المجال بين خطين متجاورين تساوي فرق الجهد بينهما مقسومًا على المسافة بينهما. وخط تساوي الجهد هو الخط الذي يبقى الجهد ثابتًا على كل نقطة فيه، ولهذا لا يبذل أي شغل في تحريك شحنة على امتداده. وخطوط تساوي الجهد لا تتقاطع مع خطوط المجال أبدًا بل تعامدها في كل نقطة، لأن المجال يشير دائمًا في اتجاه أسرع انخفاض للجهد، وأسرع انخفاض يكون عموديًا على خط ثبات الجهد. فإذا رسمت خطوط تساوي الجهد على ورقة موصلة بمجس وفولتميتر، حصلت على خريطة المجال كله من غير أن تقيس المجال نفسه مباشرة، وهذا ما تفعله في هذه المنصة.",
-        moves:"الورقة الموصلة مطبوع عليها شبكة سنتيمترية: الأعمدة من سالب 4 إلى موجب 4 سم والصفوف من سالب 3 إلى موجب 3 سم، وفي وسطها صف المحور المركزي. تختار هندسة القطبين من الشريحتين أعلى المنصة: قطبان نقطيان عند طرفي المحور الأفقي، أو لوحان متوازيان عند الجانبين يبعد كل منهما 5 سم عن المركز، وجهد المصدر المعلن مكتوب أعلى المنصة. المجس يتحرك بضغطة على أي نقطة شبكة (عدا موضعي القطبين النقطيين نفسيهما) وهو مرفوع عن الورقة، ويبدأ مرفوعًا فلا يعرض الفولتميتر أي قراءة: اضغط مقبض المجس نفسه في المشهد لينزل طرفه على الورقة عند النقطة المختارة فيلامسها، واضغطه مرة أخرى ليرتفع، فلا يتحرك المجس إلى نقطة جديدة إلا وهو مرفوع ولا تُسجَّل أي نقطة إلا وهو ملامس. والفولتميتر أسفل الخريطة يعرض جهد النقطة المختارة حين يكون المجس ملامسًا: أصغر قسم فيه 0.5 فولت وتقدير كسر القسم يعطيك القراءة لأقرب 0.1 فولت. اختر جهدًا مستهدفًا من الشرائح، ثم جسّ نقطة بعد نقطة واكتب قراءة الفولتميتر عند كل نقطة تظنها على الخط: لا تُسجَّل النقطة في أثر الجهد المستهدف إلا إذا طابقت قراءتك المكتوبة إبرة العداد وكانت مساوية للهدف تمامًا، فالصدق هنا أن تقرأ كل نقطة بنفسك لا أن تقدّر مواضع الخط. ويكتمل الأثر بثلاث نقاط على الأقل، وتحتاج إلى أثرين مكتملين على الأقل قبل خطوة المجال.",
+        moves:"الورقة الموصلة على لوحتها أعلى طاولة المعمل مطبوع عليها شبكة سنتيمترية: الأعمدة من سالب 4 إلى موجب 4 سم والصفوف من سالب 3 إلى موجب 3 سم، وفي وسطها صف المحور المركزي. وعلى الصينية أعلى المشهد ثلاثة إعدادات مجال مختلفة مرسومة من نفس مولّد المنصة: قطبان نقطيان عند طرفي المحور الأفقي، أو لوحان متوازيان عند الجانبين يبعد كل منهما 5 سم عن المركز، بجهد مصدر معلن لكل إعداد مكتوب على بطاقته وعلى شاشة مصدر التيار أسفل المشهد. المس بطاقة إعداد لتركيبه على اللوحة مكان المركب، ولكل إعداد آثاره واستخراجه المحفوظة عند التبديل، فالتبديل لا يمسح شيئًا، وإكمال أي إعداد واحد يحقق هدف التجربة. المجس يتحرك بضغطة على أي نقطة شبكة (عدا موضعي القطبين النقطيين نفسيهما) وهو مرفوع عن الورقة، ويبدأ مرفوعًا فتبقى شاشة الفولتميتر الرقمي عند الصفر: اضغط مقبض المجس نفسه في المشهد لينزل طرفه على الورقة عند النقطة المختارة فيلامسها، واضغطه مرة أخرى ليرتفع، فلا يتحرك المجس إلى نقطة جديدة إلا وهو مرفوع ولا تُسجَّل أي نقطة إلا وهو ملامس. والفولتميتر الرقمي على الطاولة أسفل يمين المشهد موصول بالمجس بسلكيه، ويعرض على شاشته جهد النقطة المختارة حين يكون المجس ملامسًا بدقة 0.1 فولت، وهي الدقة التي بُنيت عليها معايرة هذه المنصة فمداه واحد مقصود. اختر جهدًا مستهدفًا من الشرائح أسفل المشهد، ثم جسّ نقطة بعد نقطة واضغط «تسجيل النقطة» فيلتقط الزر الجهد المعروض على الشاشة في تلك اللحظة: لا تُسجَّل النقطة في أثر الجهد المستهدف إلا إذا كان المعروض مساويًا للهدف تمامًا، وإلا أخبرتك المنصة بجهد النقطة الحقيقي لتواصل الجسّ، فالصدق هنا أن تقرأ كل نقطة بنفسك على الشاشة لا أن تقدّر مواضع الخط. ويكتمل الأثر بثلاث نقاط على الأقل، وتحتاج إلى أثرين مكتملين على الأقل قبل خطوة المجال. وفي خطوة المجال تسحب مؤشرَي مقياس السنتيمتر بإصبعك أو بالماوس حتى يقف كل منهما عند موضع نقطة أثره على المحور المركزي، فتُقرأ المسافة بينهما من موضعيهما نفسهما.",
         steps:[
-          "لاحظ هندسة القطبين المختارة وجهد المصدر المعلن أعلى المنصة، وبدّل الهندسة من الشريحتين إن أردت، مع العلم أن التبديل يمسح الآثار المسجلة.",
-          "اختر أول جهد مستهدف من شرائح الأهداف.",
-          "اضغط نقطة على الشبكة لتحريك المجس إليها وهو مرفوع عن الورقة، ثم اضغط مقبض المجس نفسه في المشهد لينزل طرفه على الورقة ويلامسها، واقرأ جهد النقطة على الفولتميتر لأقرب 0.1 فولت.",
-          "اكتب قراءتك في الخانة واضغط «تسجيل النقطة»: إن طابقت القراءة الهدف سُجّلت النقطة في الأثر وظهرت على الخريطة، وإلا أخبرتك المنصة بجهد النقطة الحقيقي لتواصل الجسّ.",
+          "لاحظ الإعداد المركب الآن على صينية الإعدادات أعلى المشهد: هندسته وجهد مصدره المعلن على بطاقته، وركّب إعدادًا آخر بالضغط على بطاقته إن أردت، فلكل إعداد آثاره المحفوظة ولا يمسح التبديل شيئًا.",
+          "اختر أول جهد مستهدف من شرائح الأهداف أسفل المشهد.",
+          "اضغط نقطة على الشبكة لتحريك المجس إليها وهو مرفوع عن الورقة، ثم اضغط مقبض المجس نفسه في المشهد لينزل طرفه على الورقة ويلامسها، واقرأ جهد النقطة على شاشة الفولتميتر الرقمي لأقرب 0.1 فولت.",
+          "اضغط «تسجيل النقطة»: يلتقط الزر الجهد المعروض على الشاشة، فإن طابق الهدف سُجّلت النقطة في الأثر وظهرت على الخريطة، وإلا أخبرتك المنصة بجهد النقطة الحقيقي لتواصل الجسّ.",
           "ارفع المجس بضغطة ثانية على مقبضه وحرّكه إلى النقطة التالية ثم اضغطه عليها، وواصل الجسّ نقطة بعد نقطة حتى تجمع ثلاث نقاط على الأقل لهذا الهدف، فيكتمل أثره.",
           "كرر العمل مع جهد مستهدف ثانٍ على الأقل حتى يكتمل أثران أو أكثر.",
-          "في قسم استخراج المجال: اختر أثرين متجاورين مكتملين، وانظر إلى نقطتيهما على المحور المركزي المعلّمتين فوق مقياس السنتيمتر أسفل الخريطة، واقرأ موضع كل منهما على المقياس واكتب المسافة بينهما بالسنتيمتر.",
-          "اضغط حساب شدة المجال: تحسب المنصة E من فرق الجهد بين هدفيك والمسافة التي قرأتها، وتقارنها بالمجال المركزي المقبول لهندستك ونسبة خطئك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+          "في قسم استخراج المجال: اختر أثرين متجاورين مكتملين، ثم اسحب مؤشرَي مقياس السنتيمتر حتى يقف المؤشر الأخضر عند موضع نقطة الأثر الأول على المحور المركزي والمؤشر الكهرماني عند موضع نقطة الأثر الثاني، كما تعلّمهما العلامتان فوق المقياس، فتظهر المسافة بينهما Δx بالسنتيمتر.",
+          "اضغط حساب شدة المجال: تحسب المنصة E من فرق الجهد بين هدفيك والمسافة التي وقف عندها المؤشران، وتقارنها بالمجال المركزي المقبول لإعدادك ونسبة خطئك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك. وإن أردت مزيدًا من التدريب، ركّب إعدادًا آخر من الصينية وكرر العمل عليه."
         ]},
       en:{
         works:"The electric potential at a point is the potential energy per unit charge there, and the electric field is how fast that potential changes from place to place: where the equipotential lines crowd together the field is strong, where they spread apart it is weak, and the field strength between two neighbouring lines equals the potential difference between them divided by the distance between them. An equipotential line is a line along which the potential stays constant at every point, which is why no work is done moving a charge along it. Equipotential lines never cross field lines; they meet them at right angles at every point, because the field always points in the direction of the steepest fall of potential, and the steepest fall is perpendicular to a line of constant potential. So if you trace the equipotentials on a conductive sheet with a probe and a voltmeter, you obtain a map of the whole field without ever measuring the field itself directly, and that is what you do on this bench.",
-        moves:"The conductive sheet carries a printed centimetre grid: columns from -4 to +4 cm and rows from -3 to +3 cm, with the central axis as its middle row. You choose the electrode geometry from the two chips above the bench: two point electrodes at the ends of the horizontal axis, or two parallel plates at the sides, each 5 cm from the centre, and the stated supply voltage is written above the bench. The probe moves by tapping any grid point (except the positions of the two point electrodes themselves) while it is lifted off the sheet, and it starts lifted, so the voltmeter shows no reading: tap the handle of the probe itself in the scene to press its tip onto the sheet at the selected point so it makes contact, and tap it again to lift it, so the probe only moves to a new point while lifted and a point can only be recorded while it is in contact. The voltmeter below the map shows the potential of the selected point while the probe is in contact: its smallest division is 0.5 V and estimating the fraction of a division gives you the reading to the nearest 0.1 V. Choose a target potential from the chips, then probe point after point and type the voltmeter reading at each point you believe lies on the line: a point is only recorded in the trace of the target if your typed reading matches the needle of the meter and equals the target exactly, so honesty here means reading every point yourself rather than guessing where the line runs. A trace is complete with at least three points, and you need at least two completed traces before the field step.",
+        moves:"The conductive sheet on its board at the top of the lab table carries a printed centimetre grid: columns from -4 to +4 cm and rows from -3 to +3 cm, with the central axis as its middle row. On the tray at the top of the scene sit three different field configurations drawn from the same bench generator: two point electrodes at the ends of the horizontal axis, or two parallel plates at the sides, each 5 cm from the centre, with a stated supply voltage for each configuration written on its card and on the display of the DC supply below the scene. Tap a configuration's card to fit it on the board in place of the fitted one; each configuration keeps its own traces and extraction when you switch, so switching erases nothing, and completing any one configuration achieves the experiment's goal. The probe moves by tapping any grid point (except the positions of the two point electrodes themselves) while it is lifted off the sheet, and it starts lifted, so the digital voltmeter's display rests at zero: tap the handle of the probe itself in the scene to press its tip onto the sheet at the selected point so it makes contact, and tap it again to lift it, so the probe only moves to a new point while lifted and a point can only be recorded while it is in contact. The digital voltmeter on the table at the bottom right of the scene is wired to the probe by its two leads, and its display shows the potential of the selected point while the probe is in contact, at 0.1 V resolution, the resolution this bench's calibration is built on, so its single range is deliberate. Choose a target potential from the chips below the scene, then probe point after point and press «Record point», and the button captures the potential shown on the display at that instant: a point is only recorded in the trace of the target if the displayed value equals the target exactly; otherwise the bench tells you the true potential of the point so you can keep probing, so honesty here means reading every point yourself on the display rather than guessing where the line runs. A trace is complete with at least three points, and you need at least two completed traces before the field step. In the field step you drag the two cursors of the centimetre scale with your finger or the mouse until each stands at the position of its trace's central axis point, and the separation is read from the cursors' own positions.",
         steps:[
-          "Note the chosen electrode geometry and the stated supply voltage above the bench, and switch the geometry from the chips if you wish, knowing that switching erases the recorded traces.",
-          "Choose the first target potential from the target chips.",
-          "Tap a point on the grid to move the probe to it while it is lifted off the sheet, then tap the handle of the probe itself in the scene so its tip presses onto the sheet in contact, and read the point's potential on the voltmeter to the nearest 0.1 V.",
-          "Type your reading in the box and press «Record point»: if the reading matches the target, the point is recorded in the trace and appears on the map; otherwise the bench tells you the true potential of the point so you can keep probing.",
+          "Note the configuration now fitted on the configurations tray at the top of the scene: its geometry and its stated supply voltage on its card, and fit another configuration by tapping its card if you wish; each configuration keeps its own saved traces and switching erases nothing.",
+          "Choose the first target potential from the target chips below the scene.",
+          "Tap a point on the grid to move the probe to it while it is lifted off the sheet, then tap the handle of the probe itself in the scene so its tip presses onto the sheet in contact, and read the point's potential on the digital voltmeter's display to the nearest 0.1 V.",
+          "Press «Record point»: the button captures the potential shown on the display; if it matches the target, the point is recorded in the trace and appears on the map; otherwise the bench tells you the true potential of the point so you can keep probing.",
           "Lift the probe with a second tap on its handle, move it to the next point and press it down again, and keep probing point by point until you have collected at least three points for this target, completing its trace.",
           "Repeat the work with at least a second target potential until two or more traces are complete.",
-          "In the field extraction section, choose two neighbouring completed traces, look at their two central axis points marked above the centimetre scale below the map, read the position of each on the scale, and type the separation between them in centimetres.",
-          "Press Compute the field strength: the bench works out E from the potential difference between your two targets and the separation you read, compares it with the accepted central field for your geometry and your percentage error, then press the finish button to save your result."
+          "In the field extraction section, choose two neighbouring completed traces, then drag the two cursors of the centimetre scale until the teal cursor stands at the position of the first trace's central axis point and the amber cursor at the second trace's, as the markers above the scale show them, and the separation Δx between them appears in centimetres.",
+          "Press Compute the field strength: the bench works out E from the potential difference between your two targets and the separation the cursors stand at, compares it with the accepted central field for your configuration and your percentage error, then press the finish button to save your result. If you want more practice, fit another configuration from the tray and repeat the work on it."
         ]}
     }
   }
 });
 
 /* ============================================================
-   Exp 18: EQUIPOTENTIAL MAPPING BENCH. The map is an SVG
-   scene of the conductive sheet on its board; the probe is
-   a stylus with a real CONTACT STATE in the bench state. It
-   starts LIFTED off the sheet: the voltmeter under the map
-   rests at zero with no reading, the probe only moves while
-   lifted, and recording is refused with a bilingual note.
-   Tapping the probe handle presses its tip onto the sheet
-   at the selected point (tip down, contact shadow), the
-   voltmeter then shows that point's true potential at the
-   instrument's 0.1 V granularity, and tapping again lifts
-   it. A point joins the selected target's trace only when
-   the learner's typed reading matches the needle and equals
-   the target.
-   ============================================================ */
-function eqMapSVG(session){
-  const b=session.bench;
-  const X=gx=>180+gx*36,Y=gy=>140-gy*36;
+   Exp 18: EQUIPOTENTIAL MAPPING BENCH — FLAGSHIP REBUILD
+   (the Exp 11/12/16 template). The old light map scene, the
+   analogue needle voltmeter and the two typed inputs (the
+   point reading and the axis separation) are gone. In their
+   place: one composed apparatus scene on the dark lab table —
+   the conductive sheet on its dark board, a fixed DC SUPPLY
+   device with its stated voltage on its LCD and two
+   orthogonally routed feed wires to the electrodes, a
+   DIGITAL VOLTMETER device on the table wired to the probe
+   by its two test leads, and a tray of THREE field
+   configurations across the top of the scene. The probe is
+   the same real stylus with a CONTACT STATE: it starts
+   LIFTED, the voltmeter LCD rests at zero, the probe only
+   moves while lifted, and tapping its handle presses its
+   tip onto the sheet, when the LCD shows that point's
+   potential. «Record point» captures the displayed value —
+   nothing is typed anywhere — and a point joins the selected
+   target's trace only when the displayed value equals the
+   target exactly, the shipped gate with the typing removed.
+   The field extraction keeps its measurement act: the
+   learner drags two cursors on the centimetre scale until
+   each stands at its trace's central axis point (marked
+   above the scale), and the separation is read from the
+   cursors' own positions, snapped to the scale's 0.5 cm
+   least count.
+   SINGLE SOURCE OF TRUTH: eqPotential / eqTargets /
+   eqAcceptedE above are untouched; the display rounds only
+   at the LCD, at the standing 0.1 V granularity (eqRound1),
+   so a captured value is bit-identical to what the old
+   bench's perfect learner typed against the needle. The
+   voltmeter is single-range BY DESIGN, like Exp 12: its
+   0.1 V granularity is part of this bench's audited
+   calibration — the bench is exact by construction at
+   exactly that granularity (the unrounded true potential
+   of any recordable point deviates from its trace target
+   by at most 0.05 V, and over all 216 ordered pairs of
+   completable traces E = dV/dx reproduces the accepted
+   central field with 0.000 percent error in every one of
+   the 24 generatable configurations).
+   SAMPLES RULE: the three tray configurations are this
+   bench's samples: each is drawn from the standing
+   generator (geometry by coin flip, K from LAB_EQP.Kset,
+   Vs from LAB_EQP.Vsset), the second always takes the
+   opposite geometry so every attempt offers both, and each
+   keeps its own traces, extraction choice, cursor positions
+   and result when the learner switches; completing any one
+   configuration achieves the experiment's goal.
+   WIRING: the supply feeds run in right-angle channels —
+   left, bottom and right channels around the board, in the
+   same polarity as shipped (red from the + post to the left
+   point electrode or the right plate, black from the −
+   post to the other electrode) — and every run ends inside
+   its own terminal cap. The voltmeter's two flexible leads
+   drape from its posts to the probe handle without crossing
+   a device, a display or a label.
+   Interaction is direct manipulation only: pointer events
+   on the persistent SVG root, hit tested by coordinates
+   with the letterboxed conversion of Exp 12. */
+function eq2Wire(d,color){
+  return `<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/><path d="${d}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function eq2Lead(d,color){
+  return `<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="5.5" stroke-linecap="round" opacity=".45"/><path d="${d}" fill="none" stroke="${color}" stroke-width="3.2" stroke-linecap="round"/>`;
+}
+function eq2Post(x,ty,cap){
+  return `<rect x="${(x-4.5).toFixed(1)}" y="${ty-20}" width="9" height="20" fill="url(#eq2Steel)" stroke="#14171b" stroke-width=".8"/>
+   <circle cx="${x}" cy="${ty-24}" r="8.5" fill="${cap}" stroke="#101216" stroke-width="1.4"/>
+   <circle cx="${x}" cy="${ty-24}" r="3" fill="#0c0e10"/>`;
+}
+function eq2LCD(x,y,w,val,unit,on){
+  return `<rect x="${x}" y="${y}" width="${w}" height="46" rx="7" fill="#101216"/>
+   <rect x="${x+5}" y="${y+5}" width="${w-10}" height="36" rx="4" fill="${on?"#c9dcb2":"#67735d"}"/>
+   <text x="${x+w-32}" y="${y+33}" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="27" font-weight="700" fill="${on?"#1d2812":"rgba(20,28,14,.55)"}">${val}</text>
+   <text x="${x+w-24}" y="${y+33}" font-size="13" font-weight="700" fill="${on?"#1d2812":"rgba(20,28,14,.55)"}">${unit}</text>`;
+}
+function eq2Screw(x,y){
+  return `<g><circle cx="${x}" cy="${y}" r="3.2" fill="#59616a" stroke="#14171b" stroke-width="1"/><line x1="${x-2}" y1="${y}" x2="${x+2}" y2="${y}" stroke="#14171b" stroke-width="1.1"/></g>`;
+}
+function eq2Cfg(b){
+  if(!b.cfgs||!b.cfgs.length){
+    const draw=(geom)=>({geom:geom||(Math.random()<0.5?"points":"plates"),
+      K:LAB_EQP.Kset[ri(0,LAB_EQP.Kset.length-1)],Vs:LAB_EQP.Vsset[ri(0,LAB_EQP.Vsset.length-1)],
+      sel:{x:0,y:0},contact:false,target:null,traces:{},eA:null,eB:null,eRes:null,curA:-5,curB:5});
+    const c0={geom:b.geom||"points",K:b.K||2,Vs:b.Vs||10,sel:b.sel||{x:0,y:0},contact:!!b.contact,
+      target:b.target!=null?b.target:null,traces:b.traces||{},eA:b.eA,eB:b.eB,eRes:b.eRes,curA:-5,curB:5};
+    b.cfgs=[c0,draw(c0.geom==="points"?"plates":"points"),draw()];
+    b.cfgIx=0;
+  }
+  const C=b.cfgs[b.cfgIx||0];
+  b.geom=C.geom;b.K=C.K;b.Vs=C.Vs;b.sel=C.sel;b.contact=C.contact;b.target=C.target;
+  b.traces=C.traces;b.eA=C.eA;b.eB=C.eB;b.eRes=C.eRes;
+  return C;
+}
+function eq2ProbeGeom(C){
+  const sx=360+C.sel.x*40,sy=235-C.sel.y*40,pressed=!!C.contact;
+  const tipX=sx,tipY=pressed?sy:sy-19;
+  const u=pressed?[0,-1]:[0.8,-0.6],v=pressed?[1,0]:[0.6,0.8];
+  return {sx:sx,sy:sy,tipX:tipX,tipY:tipY,u:u,v:v,pressed:pressed,knobX:tipX+u[0]*45,knobY:tipY+u[1]*45};
+}
+function eq2SceneInner(b){
+  const C=eq2Cfg(b);
+  const RED="#cf3a2c",BLK="#23262b";
+  const X=gx=>360+gx*40,Y=gy=>235-gy*40;
   const f1=v=>Math.round(v*10)/10;
-  let grid="",dots="",hits="";
-  for(let gx=-4;gx<=4;gx++)grid+=`<line x1="${X(gx)}" y1="28" x2="${X(gx)}" y2="252" stroke="#3a3f45" stroke-width="${gx===0?1.2:0.6}" opacity="${gx===0?0.38:0.18}"/>`;
-  for(let gy=-3;gy<=3;gy++)grid+=`<line x1="30" y1="${Y(gy)}" x2="330" y2="${Y(gy)}" stroke="#3a3f45" stroke-width="${gy===0?1.2:0.6}" opacity="${gy===0?0.38:0.18}"/>`;
+  /* the tray of three field configurations */
+  let tray="";
+  for(let i=0;i<3;i++){
+    const cf=b.cfgs[i],x=12+i*232,fitted=i===(b.cfgIx||0);
+    const glyph=cf.geom==="points"
+      ?`<circle cx="${x+58}" cy="39" r="4.5" fill="#cfd6dd"/><circle cx="${x+80}" cy="39" r="4.5" fill="#cfd6dd"/><line x1="${x+58}" y1="39" x2="${x+80}" y2="39" stroke="#79838e" stroke-width="1.6"/>`
+      :`<rect x="${x+54}" y="27" width="5" height="24" fill="#cfd6dd"/><rect x="${x+75}" y="27" width="5" height="24" fill="#cfd6dd"/>`;
+    tray+=`<g opacity="${fitted?1:0.72}">
+     <rect x="${x}" y="12" width="224" height="54" rx="9" fill="#242a31" stroke="${fitted?"#3ddc74":"#14171b"}" stroke-width="${fitted?2:1.3}"/>
+     <circle cx="${x+26}" cy="39" r="10" fill="#39424c" stroke="#14171b" stroke-width="1"/>
+     <text x="${x+26}" y="43" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${i+1}</text>
+     ${glyph}
+     <text x="${x+92}" y="35" font-size="11" font-weight="700" fill="#e8eef4">${cf.geom==="points"?T("قطبان نقطيان","Point electrodes"):T("لوحان متوازيان","Parallel plates")}</text>
+     <text x="${x+92}" y="51" font-size="9.5" fill="#9fb0bd">${cf.geom==="plates"?("Vs = "+cf.Vs+" V"):("10 V · K = "+cf.K.toFixed(1))}</text>
+     ${fitted?`<text x="${x+214}" y="51" text-anchor="end" font-size="8.5" font-weight="700" fill="#7ee2a0">${T("مركّب","FITTED")}</text>`:`<text x="${x+214}" y="51" text-anchor="end" font-size="8.5" fill="#8b96a1">${T("اضغط للتركيب","TAP TO FIT")}</text>`}
+    </g>`;
+  }
+  let grid="",dots="";
+  for(let gx=-4;gx<=4;gx++)grid+=`<line x1="${X(gx)}" y1="110" x2="${X(gx)}" y2="360" stroke="#3a3f45" stroke-width="${gx===0?1.6:0.8}" opacity="${gx===0?0.4:0.2}"/>`;
+  for(let gy=-3;gy<=3;gy++)grid+=`<line x1="176" y1="${Y(gy)}" x2="544" y2="${Y(gy)}" stroke="#3a3f45" stroke-width="${gy===0?1.6:0.8}" opacity="${gy===0?0.4:0.2}"/>`;
   for(let gx=-4;gx<=4;gx++){
-    grid+=`<text class="ins-num-sm" x="${X(gx)}" y="258" text-anchor="middle" style="fill:#3a3f45">${gx}</text>`;
+    grid+=`<text x="${X(gx)}" y="363" text-anchor="middle" font-size="8.5" fill="#3a3f45">${gx}</text>`;
     for(let gy=-3;gy<=3;gy++){
-      if(b.geom==="points"&&gy===0&&(gx===4||gx===-4))continue;
+      if(C.geom==="points"&&gy===0&&(gx===4||gx===-4))continue;
       dots+=`<circle cx="${X(gx)}" cy="${Y(gy)}" r="2.6" fill="#3a3f45" opacity=".55"/>`;
-      hits+=`<circle class="eqp-hit" data-x="${gx}" data-y="${gy}" cx="${X(gx)}" cy="${Y(gy)}" r="15"/>`;
     }
   }
-  /* The learner's own traces in clean style: a line through the
-     recorded points of each target, the points themselves, and,
-     on a completed trace, short field stubs perpendicular to
-     the trace at its points, because the field meets every
-     equipotential at right angles. The stubs come only from
-     the learner's own recorded points, never from the model. */
+  let elec="";
+  if(C.geom==="points"){
+    elec=[-4,4].map(gx=>`
+     <rect x="${X(gx)-2.5}" y="210" width="5" height="13" fill="url(#eq2Brass)" stroke="#14171b" stroke-width=".8"/>
+     <circle cx="${X(gx)}" cy="207" r="5" fill="url(#eq2Brass)" stroke="#14171b" stroke-width="1"/>
+     <circle cx="${X(gx)}" cy="235" r="12" fill="url(#eq2Metal)" stroke="#14171b" stroke-width="1.4"/>
+     <circle cx="${X(gx)-4}" cy="231" r="3.6" fill="#ffffff" opacity=".4"/>
+     <text x="${X(gx)}" y="240" text-anchor="middle" font-size="13" font-weight="700" fill="#23272b">${gx<0?"+":"−"}</text>`).join("");
+  }else{
+    elec=`
+     <rect x="176" y="110" width="10" height="250" fill="url(#eq2Plate)" stroke="#3a3f45" stroke-width="1"/>
+     <rect x="534" y="110" width="10" height="250" fill="url(#eq2Plate)" stroke="#3a3f45" stroke-width="1"/>
+     <rect x="181" y="100" width="4" height="10" fill="url(#eq2Brass)" stroke="#14171b" stroke-width=".8"/>
+     <circle cx="183" cy="98" r="4.5" fill="url(#eq2Brass)" stroke="#14171b" stroke-width="1"/>
+     <rect x="535" y="100" width="4" height="10" fill="url(#eq2Brass)" stroke="#14171b" stroke-width=".8"/>
+     <circle cx="537" cy="98" r="4.5" fill="url(#eq2Brass)" stroke="#14171b" stroke-width="1"/>
+     <text x="196" y="126" font-size="10.5" font-weight="700" fill="#3a3f45">0 V</text>
+     <text x="524" y="126" text-anchor="end" font-size="10.5" font-weight="700" fill="#3a3f45">${C.Vs} V</text>`;
+  }
+  const wires=C.geom==="points"
+    ?eq2Wire("M 180 380 L 180 394 L 92 394 L 92 92 L 200 92 L 200 207",RED)
+     +eq2Wire("M 48 380 L 48 398 L 640 398 L 640 92 L 520 92 L 520 207",BLK)
+    :eq2Wire("M 180 380 L 180 394 L 640 394 L 640 92 L 537 92 L 537 98",RED)
+     +eq2Wire("M 48 380 L 48 398 L 104 398 L 104 92 L 183 92 L 183 98",BLK);
+  /* the learner's own traces, as shipped: a line through the
+     recorded points of each target, the points themselves,
+     and short field stubs perpendicular to a completed trace */
   let traced="";
-  Object.keys(b.traces).forEach(k=>{
-    const pts=b.traces[k].map(p=>{const c=p.split(",");return {x:+c[0],y:+c[1]};}).sort((a,c)=>a.y-c.y||a.x-c.x);
-    if(pts.length>=2)traced+=`<path d="${pts.map((p,i)=>(i?"L":"M")+X(p.x)+" "+Y(p.y)).join(" ")}" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`;
+  Object.keys(C.traces).forEach(k=>{
+    const pts=C.traces[k].map(p=>{const c=p.split(",");return {x:+c[0],y:+c[1]};}).sort((a,c)=>a.y-c.y||a.x-c.x);
+    if(pts.length>=2)traced+=`<path d="${pts.map((p,i)=>(i?"L":"M")+X(p.x)+" "+Y(p.y)).join(" ")}" fill="none" stroke="#d99a16" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>`;
     if(pts.length>=3)pts.forEach((p,i)=>{
       const p0=pts[Math.max(0,i-1)],p1=pts[Math.min(pts.length-1,i+1)];
       let tx=X(p1.x)-X(p0.x),ty=Y(p1.y)-Y(p0.y);
       const L=Math.hypot(tx,ty)||1;tx/=L;ty/=L;
-      const nx=-ty*8,ny=tx*8,cx=X(p.x),cy=Y(p.y);
-      traced+=`<line x1="${f1(cx-nx)}" y1="${f1(cy-ny)}" x2="${f1(cx+nx)}" y2="${f1(cy+ny)}" stroke="var(--teal)" stroke-width="1.6" opacity=".7"/>`;
+      const nx=-ty*9,ny=tx*9,cx=X(p.x),cy=Y(p.y);
+      traced+=`<line x1="${f1(cx-nx)}" y1="${f1(cy-ny)}" x2="${f1(cx+nx)}" y2="${f1(cy+ny)}" stroke="#1f8a70" stroke-width="1.8" opacity=".75"/>`;
     });
-    pts.forEach(p=>{traced+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5.6" fill="var(--amber)" stroke="var(--ink)" stroke-width="1.2"/>`;});
+    pts.forEach(p=>{traced+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5.6" fill="#d99a16" stroke="#14171b" stroke-width="1.2"/>`;});
   });
-  let elec="",wires="";
-  if(b.geom==="points"){
-    elec=[-4,4].map(gx=>`
-     <rect x="${X(gx)-2.5}" y="${Y(0)-27}" width="5" height="15" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width=".8"/>
-     <circle cx="${X(gx)}" cy="${Y(0)-29}" r="5" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width="1"/>
-     <circle cx="${X(gx)}" cy="${Y(0)}" r="12" fill="url(#eqMetalG)" stroke="var(--ink)" stroke-width="1.4"/>
-     <circle cx="${X(gx)-4}" cy="${Y(0)-4}" r="3.6" fill="#ffffff" opacity=".4"/>
-     <text class="ins-num" x="${X(gx)}" y="${Y(0)+5}" text-anchor="middle">${gx<0?"+":"−"}</text>`).join("");
-    wires=`<path d="M38 276 L38 271 L14 271 L14 140 L23.5 140" fill="none" stroke="var(--red)" stroke-width="2.2"/>
-     <path d="M66 276 L66 266 L346 266 L346 140 L336.5 140" fill="none" stroke="#2e3438" stroke-width="2.2"/>`;
-  }else{
-    elec=`
-     <rect x="8" y="28" width="10" height="224" fill="url(#eqPlateG)" stroke="var(--ink)" stroke-width="1.2"/>
-     <rect x="342" y="28" width="10" height="224" fill="url(#eqPlateG)" stroke="var(--ink)" stroke-width="1.2"/>
-     <rect x="11" y="18" width="4" height="10" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width=".8"/>
-     <circle cx="13" cy="16" r="4.5" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width="1"/>
-     <rect x="345" y="18" width="4" height="10" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width=".8"/>
-     <circle cx="347" cy="16" r="4.5" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width="1"/>
-     <text class="ins-num-sm" x="21" y="40" style="fill:#3a3f45">0 V</text>
-     <text class="ins-num-sm" x="339" y="40" text-anchor="end" style="fill:#3a3f45">${b.Vs} V</text>`;
-    wires=`<path d="M38 276 L38 266 L347 266 L347 254" fill="none" stroke="var(--red)" stroke-width="2.2"/>
-     <path d="M66 276 L66 271 L13 271 L13 254" fill="none" stroke="#2e3438" stroke-width="2.2"/>`;
-  }
-  /* The probe as a real stylus. Its axis unit vector u points
-     from the tip along the handle and v is its perpendicular.
-     Pressed: the tip sits on the selected point, the handle
-     stands vertical, and a dark contact shadow hugs the tip.
-     Lifted: the tip hovers 12 units above the point, the
-     handle leans away, a dashed guide drops to the point and
-     the shadow floats offset on the sheet. */
-  const sx=X(b.sel.x),sy=Y(b.sel.y);
-  const pressed=b.contact;
-  const tipX=sx,tipY=pressed?sy:sy-12;
-  const u=pressed?[0,-1]:[0.8,-0.6],v=pressed?[1,0]:[0.6,0.8];
-  const P=(t,w)=>[f1(tipX+u[0]*t+v[0]*w),f1(tipY+u[1]*t+v[1]*w)];
-  const pTip=P(0,0),pC1=P(8,-3.4),pC2=P(8,3.4),pK1=P(6.5,-4.8),pK2=P(6.5,4.8),pK3=P(11.5,4.8),pK4=P(11.5,-4.8),
-        pH1=P(11,-5.2),pH2=P(11,5.2),pH3=P(28,4.4),pH4=P(28,-4.4),pG1a=P(17,-4.9),pG1b=P(17,4.9),pG2a=P(22,-4.7),pG2b=P(22,4.7),pKnob=P(28,0);
+  const pg=eq2ProbeGeom(C);
+  const P=(t,w)=>[f1(pg.tipX+pg.u[0]*t+pg.v[0]*w),f1(pg.tipY+pg.u[1]*t+pg.v[1]*w)];
+  const pTip=P(0,0),pC1=P(13,-5.4),pC2=P(13,5.4),pK1=P(10,-7.7),pK2=P(10,7.7),pK3=P(18,7.7),pK4=P(18,-7.7),
+        pH1=P(17,-8.3),pH2=P(17,8.3),pH3=P(45,7),pH4=P(45,-7),pG1a=P(27,-7.9),pG1b=P(27,7.9),pG2a=P(35,-7.5),pG2b=P(35,7.5);
   const probe=`
-   <ellipse cx="${pressed?sx:sx+7}" cy="${sy+3}" rx="${pressed?9:11}" ry="${pressed?3:3.5}" fill="#000000" opacity="${pressed?0.32:0.15}"/>
-   ${pressed?"":`<line x1="${tipX}" y1="${tipY+1}" x2="${sx}" y2="${sy-2}" stroke="#3a3f45" stroke-width="1.1" stroke-dasharray="3 3" opacity=".5"/>`}
-   <path d="M ${pKnob[0]} ${pKnob[1]} C ${f1(pKnob[0]+44)} ${f1(pKnob[1]-14)}, 334 84, 334 310" fill="none" stroke="#2e3438" stroke-width="1.9" opacity=".8"/>
-   <path d="M ${pC1[0]} ${pC1[1]} L ${pC2[0]} ${pC2[1]} L ${pTip[0]} ${pTip[1]} Z" fill="url(#eqSteelG)" stroke="var(--ink)" stroke-width=".8"/>
-   <path d="M ${pK1[0]} ${pK1[1]} L ${pK2[0]} ${pK2[1]} L ${pK3[0]} ${pK3[1]} L ${pK4[0]} ${pK4[1]} Z" fill="url(#eqBrassG)" stroke="var(--ink)" stroke-width=".8"/>
-   <path d="M ${pH1[0]} ${pH1[1]} L ${pH2[0]} ${pH2[1]} L ${pH3[0]} ${pH3[1]} L ${pH4[0]} ${pH4[1]} Z" fill="#2e3438" stroke="var(--ink)" stroke-width="1"/>
-   <line x1="${pG1a[0]}" y1="${pG1a[1]}" x2="${pG1b[0]}" y2="${pG1b[1]}" stroke="#000000" stroke-width="1.4" opacity=".35"/>
-   <line x1="${pG2a[0]}" y1="${pG2a[1]}" x2="${pG2b[0]}" y2="${pG2b[1]}" stroke="#000000" stroke-width="1.4" opacity=".35"/>
-   <circle cx="${pKnob[0]}" cy="${pKnob[1]}" r="5.6" fill="#454d52" stroke="var(--ink)" stroke-width="1.1"/>
-   <circle cx="${f1(pKnob[0]-1.6)}" cy="${f1(pKnob[1]-1.6)}" r="1.8" fill="#ffffff" opacity=".35"/>
-   ${pressed?`<circle cx="${pKnob[0]}" cy="${pKnob[1]}" r="2.2" fill="var(--teal)"/>`:`<circle cx="${pKnob[0]}" cy="${pKnob[1]}" r="10.5" fill="none" stroke="var(--teal)" stroke-width="1.4" stroke-dasharray="3.5 3" opacity=".85"/>`}`;
-  /* The knob tap zone is emitted after the grid hit circles in
-     the scene so that a tap on the handle reaches it. */
-  const probeZone=`<circle class="eqp-probe" cx="${pKnob[0]}" cy="${pKnob[1]}" r="12" fill="#ffffff" opacity="0" style="cursor:pointer" role="button" aria-label="${pressed?T("ارفع المجس عن الورقة","Lift the probe off the sheet"):T("اضغط المجس على الورقة","Press the probe onto the sheet")}"/>`;
-  return `<svg viewBox="0 0 360 316" role="img" aria-label="${T("الورقة الموصلة على لوحها والقطبان والمصدر وآثار تساوي الجهد المسجلة والمجس","The conductive sheet on its board, the electrodes, the supply, the recorded equipotential traces and the probe")}${pressed?T(" ملامس للورقة"," in contact with the sheet"):T(" مرفوع عن الورقة"," lifted off the sheet")}">
+   <ellipse cx="${pg.pressed?pg.sx:pg.sx+11}" cy="${pg.sy+5}" rx="${pg.pressed?14:17}" ry="${pg.pressed?4.5:5.5}" fill="#000000" opacity="${pg.pressed?0.32:0.15}"/>
+   ${pg.pressed?"":`<line x1="${pg.tipX}" y1="${pg.tipY+2}" x2="${pg.sx}" y2="${pg.sy-3}" stroke="#3a3f45" stroke-width="1.4" stroke-dasharray="4 3" opacity=".55"/>`}
+   <path d="M ${pC1[0]} ${pC1[1]} L ${pC2[0]} ${pC2[1]} L ${pTip[0]} ${pTip[1]} Z" fill="url(#eq2Steel)" stroke="#14171b" stroke-width=".9"/>
+   <path d="M ${pK1[0]} ${pK1[1]} L ${pK2[0]} ${pK2[1]} L ${pK3[0]} ${pK3[1]} L ${pK4[0]} ${pK4[1]} Z" fill="url(#eq2Brass)" stroke="#14171b" stroke-width=".9"/>
+   <path d="M ${pH1[0]} ${pH1[1]} L ${pH2[0]} ${pH2[1]} L ${pH3[0]} ${pH3[1]} L ${pH4[0]} ${pH4[1]} Z" fill="#2e3438" stroke="#14171b" stroke-width="1.1"/>
+   <line x1="${pG1a[0]}" y1="${pG1a[1]}" x2="${pG1b[0]}" y2="${pG1b[1]}" stroke="#000000" stroke-width="1.6" opacity=".35"/>
+   <line x1="${pG2a[0]}" y1="${pG2a[1]}" x2="${pG2b[0]}" y2="${pG2b[1]}" stroke="#000000" stroke-width="1.6" opacity=".35"/>
+   <circle cx="${pg.knobX.toFixed(1)}" cy="${pg.knobY.toFixed(1)}" r="8.5" fill="#454d52" stroke="#14171b" stroke-width="1.2"/>
+   ${pg.pressed?`<circle cx="${pg.knobX.toFixed(1)}" cy="${pg.knobY.toFixed(1)}" r="3.2" fill="#3ddc74"/>`:`<circle cx="${pg.knobX.toFixed(1)}" cy="${pg.knobY.toFixed(1)}" r="15" fill="none" stroke="#3ddc74" stroke-width="1.6" stroke-dasharray="4 3.5" opacity=".9"/>`}
+   <circle cx="${pg.knobX.toFixed(1)}" cy="${pg.knobY.toFixed(1)}" r="17" fill="#ffffff" opacity="0" style="cursor:pointer"/>`;
+  const dispV=C.contact?eqRound1(eqPotential(C,C.sel.x,C.sel.y)):0;
+  const statedV=C.geom==="plates"?C.Vs:10;
+  return `
    <defs>
-    <linearGradient id="eqWoodG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#a4713d"/><stop offset=".5" stop-color="#8a5a2e"/><stop offset="1" stop-color="#6f4522"/>
+    <linearGradient id="eq2Bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/>
     </linearGradient>
-    <linearGradient id="eqSheetG" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="eq2Body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/>
+    </linearGradient>
+    <linearGradient id="eq2Steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/>
+    </linearGradient>
+    <linearGradient id="eq2Board" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a5342"/><stop offset="1" stop-color="#3e382c"/>
+    </linearGradient>
+    <linearGradient id="eq2Sheet" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#edeade"/><stop offset="1" stop-color="#d6d2c2"/>
     </linearGradient>
-    <radialGradient id="eqMetalG" cx="0.38" cy="0.35" r="0.9">
+    <radialGradient id="eq2Metal" cx="0.38" cy="0.35" r="0.9">
       <stop offset="0" stop-color="#dfe6ec"/><stop offset=".55" stop-color="#9fb0bc"/><stop offset="1" stop-color="#67757f"/>
     </radialGradient>
-    <linearGradient id="eqPlateG" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="eq2Plate" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#67757f"/><stop offset=".5" stop-color="#c8d2da"/><stop offset="1" stop-color="#67757f"/>
     </linearGradient>
-    <linearGradient id="eqBrassG" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="eq2Brass" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
     </linearGradient>
-    <linearGradient id="eqSteelG" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#5f6a72"/><stop offset=".5" stop-color="#aeb9c1"/><stop offset="1" stop-color="#525c63"/>
-    </linearGradient>
-    <linearGradient id="eqSupplyG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#97a3ab"/><stop offset="1" stop-color="#5f6a72"/>
-    </linearGradient>
    </defs>
-   <rect x="4" y="4" width="352" height="308" rx="12" fill="url(#eqWoodG)" stroke="var(--ink)" stroke-width="1.5"/>
-   <rect class="pp-shade" x="4" y="4" width="352" height="22" rx="12"/>
-   <rect x="4" y="284" width="352" height="28" rx="12" fill="#000000" opacity=".16"/>
-   ${ppScrew(16,16)}${ppScrew(344,16)}${ppScrew(16,300)}${ppScrew(344,300)}
-   <text class="ins-num-sm" x="180" y="17" text-anchor="middle" style="fill:#f3e2c7">${T("ورقة موصلة","Conductive sheet")}</text>
-   <rect x="24" y="22" width="312" height="240" rx="4" fill="url(#eqSheetG)" stroke="#3a3f45" stroke-width="1.2"/>
-   ${grid}
+   <rect x="0" y="0" width="720" height="540" fill="url(#eq2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <ellipse cx="114" cy="452" rx="100" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="589" cy="452" rx="112" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="360" cy="394" rx="200" ry="6" fill="#000" opacity=".28"/>
+   ${tray}
+   <g>
+    <rect x="150" y="84" width="420" height="302" rx="10" fill="url(#eq2Board)" stroke="#17130c" stroke-width="1.4"/>
+    ${eq2Screw(162,96)}${eq2Screw(558,96)}${eq2Screw(162,374)}${eq2Screw(558,374)}
+    <rect x="170" y="104" width="380" height="262" rx="4" fill="url(#eq2Sheet)" stroke="#3a3f45" stroke-width="1.2"/>
+    <text x="360" y="99" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#b9b09a">${T("ورقة موصلة","CONDUCTIVE SHEET")}</text>
+    ${grid}
+    ${elec}
+    ${dots}
+    ${traced}
+    <circle cx="${pg.sx}" cy="${pg.sy}" r="10.5" fill="none" stroke="#1f8a70" stroke-width="2.6"/>
+    <circle cx="${pg.sx}" cy="${pg.sy}" r="2.4" fill="#1f8a70"/>
+   </g>
    ${wires}
-   <rect x="16" y="276" width="128" height="32" rx="7" fill="url(#eqSupplyG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <rect class="pp-shade" x="16" y="276" width="128" height="10" rx="5"/>
-   <circle cx="38" cy="276" r="5" fill="#c0392b" stroke="var(--ink)" stroke-width="1"/>
-   <circle cx="66" cy="276" r="5" fill="#2e3438" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num-sm" x="38" y="291" text-anchor="middle" style="fill:#f3e2c7">+</text>
-   <text class="ins-num-sm" x="66" y="291" text-anchor="middle" style="fill:#f3e2c7">−</text>
-   <text class="ins-num-sm" x="107" y="290" text-anchor="middle" style="fill:#f3e2c7">${T("مصدر تيار مستمر","DC supply")}</text>
-   <text class="ins-num-sm" x="107" y="302" text-anchor="middle" style="fill:#f3e2c7">${b.geom==="plates"?b.Vs:10} V</text>
-   ${elec}
-   ${dots}
-   ${traced}
-   <circle cx="${sx}" cy="${sy}" r="10.5" fill="none" stroke="var(--teal)" stroke-width="2.6"/>
-   <circle cx="${sx}" cy="${sy}" r="2.4" fill="var(--teal)"/>
+   ${eq2Lead(`M 510 380 C 570 348, ${(pg.knobX+56).toFixed(1)} ${(pg.knobY+26).toFixed(1)}, ${pg.knobX.toFixed(1)} ${pg.knobY.toFixed(1)}`,RED)}
+   ${eq2Lead(`M 668 380 C 676 322, ${(pg.knobX+84).toFixed(1)} ${(pg.knobY+8).toFixed(1)}, ${pg.knobX.toFixed(1)} ${pg.knobY.toFixed(1)}`,BLK)}
    ${probe}
-   ${hits}
-   ${probeZone}
-  </svg>`;
+   <g>
+    <rect x="12" y="404" width="204" height="128" rx="12" fill="url(#eq2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="12" y="404" width="204" height="12" rx="6" fill="#ffffff" opacity=".07"/>
+    ${eq2Post(48,404,"#26292e")}
+    ${eq2Post(180,404,"#c23a2e")}
+    <text x="35" y="402" text-anchor="end" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="193" y="402" text-anchor="start" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="114" y="432" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">DC SUPPLY</text>
+    ${eq2LCD(30,442,120,statedV.toFixed(1),"V",true)}
+    <text x="90" y="504" text-anchor="middle" font-size="8.5" letter-spacing="1.5" fill="#7d8791">OUTPUT</text>
+    ${eq2Screw(24,520)}${eq2Screw(204,520)}
+   </g>
+   <g>
+    <rect x="470" y="404" width="238" height="128" rx="12" fill="url(#eq2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="470" y="404" width="238" height="12" rx="6" fill="#ffffff" opacity=".07"/>
+    ${eq2Post(510,404,"#c23a2e")}
+    ${eq2Post(668,404,"#26292e")}
+    <text x="497" y="402" text-anchor="end" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="681" y="402" text-anchor="start" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="589" y="432" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">VOLTMETER</text>
+    ${eq2LCD(490,442,168,dispV.toFixed(1),"V",!!C.contact)}
+    <text x="589" y="504" text-anchor="middle" font-size="8.5" letter-spacing="1.5" fill="#7d8791">VOLTAGE · 0 – 15 V</text>
+    ${eq2Screw(482,520)}${eq2Screw(696,520)}
+   </g>`;
 }
-function eqScaleSVG(session,tA,tB){
-  const b=session.bench,targets=eqTargets(b);
+function eq2ScaleSVG(C,tA,tB){
+  const targets=eqTargets(C);
   const A=targets.find(o=>o.t===tA),B=targets.find(o=>o.t===tB);
   const X=cm=>180+cm*36;
   let ticks="";
   for(let cm=-5;cm<=5;cm+=0.5){
     const x=X(cm),maj=Math.abs(cm-Math.round(cm))<1e-9;
-    ticks+=`<line x1="${x}" y1="26" x2="${x}" y2="${maj?42:34}" stroke="var(--ink)" stroke-width="${maj?1.6:1}"/>`;
-    if(maj)ticks+=`<text class="ins-num-sm" x="${x}" y="56" text-anchor="middle">${cm}</text>`;
+    ticks+=`<line x1="${x}" y1="34" x2="${x}" y2="${maj?50:42}" stroke="var(--ink)" stroke-width="${maj?1.6:1}"/>`;
+    if(maj)ticks+=`<text class="ins-num-sm" x="${x}" y="64" text-anchor="middle">${cm}</text>`;
   }
   let marks="";
-  if(A)marks+=`<polygon points="${X(A.ax)-6},8 ${X(A.ax)+6},8 ${X(A.ax)},20" fill="var(--teal)"/>`;
-  if(B)marks+=`<polygon points="${X(B.ax)-6},8 ${X(B.ax)+6},8 ${X(B.ax)},20" fill="var(--amber)" stroke="var(--ink)" stroke-width=".8"/>`;
-  return `<svg viewBox="0 0 360 62" role="img" aria-label="${T("مقياس سنتيمتري أسفل الخريطة تعلوه علامتا نقطتي المحور","A centimetre scale below the map with the two axis points marked above it")}">
-   <rect x="8" y="24" width="344" height="20" class="ins-plate"/>
+  if(A)marks+=`<polygon points="${X(A.ax)-5},6 ${X(A.ax)+5},6 ${X(A.ax)},15" fill="#1f8a70"/>`;
+  if(B)marks+=`<polygon points="${X(B.ax)-5},6 ${X(B.ax)+5},6 ${X(B.ax)},15" fill="#d99a16"/>`;
+  const cursor=(cm,col,id)=>`<g id="${id}" style="cursor:ew-resize">
+    <line x1="${X(cm)}" y1="18" x2="${X(cm)}" y2="52" stroke="${col}" stroke-width="2"/>
+    <polygon points="${X(cm)-8},16 ${X(cm)+8},16 ${X(cm)},27" fill="${col}" stroke="#ffffff" stroke-width="1.2"/>
+    <rect x="${X(cm)-13}" y="12" width="26" height="22" fill="#ffffff" opacity="0"/>
+  </g>`;
+  return `<svg id="eq2ScaleSvg" viewBox="0 0 360 70" role="img" aria-label="${T("مقياس سنتيمتري تعلوه علامتا نقطتي المحور ومؤشران قابلان للسحب","A centimetre scale with the two axis point markers above it and two draggable cursors")}">
+   <rect x="8" y="32" width="344" height="20" class="ins-plate"/>
    ${ticks}
    ${marks}
+   ${cursor(C.curA!=null?C.curA:-5,"#1f8a70","eq2CurA")}
+   ${cursor(C.curB!=null?C.curB:5,"#d99a16","eq2CurB")}
   </svg>`;
 }
 function buildEqBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   const stage=document.getElementById("expStage");if(!stage)return;
-  if(b.contact===undefined)b.contact=false;
-  if(b.target==null){const ts=eqTargets(b);if(ts.length)b.target=ts[0].t;}
+  const C0=eq2Cfg(b);
+  if(C0.target==null){const ts=eqTargets(C0);if(ts.length)C0.target=ts[0].t;}
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 4px">${T("هندسة القطبين:","Electrode geometry:")}</p>
-   <div class="lab-matrow" id="eqGeoms"></div>
-   <p class="small" id="eqSupply" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="eqMap" dir="ltr"></div>
-   <p class="small" id="eqState" style="margin:6px 0 0"></p>
-   <div class="lab-duo">
-     <div id="eqVm"></div>
-     <div>
-       <p class="small" style="margin:0 0 4px">${T("الجهد المستهدف الذي تتعقبه:","Target potential you are tracing:")}</p>
-       <div class="lab-matrow" id="eqTargets"></div>
-       <div class="lab-field" style="margin-top:10px"><label class="fldlbl" for="eqInV">${T("قراءة الفولتميتر عند المجس","Voltmeter reading at the probe")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="eqInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
-       <button class="btn amber block" id="eqRecord" style="margin-top:10px;min-height:52px">${T("تسجيل النقطة","Record point")}</button>
-       <p class="small lab-hint" id="eqHint"></p>
-     </div>
-   </div>
+   <p class="small" id="eq2State" style="margin:0 0 10px"></p>
+   <div class="lab-scene" id="eqScene" dir="ltr"><svg id="eq2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة خطوط تساوي الجهد: صينية عليها ثلاثة إعدادات مجال، وورقة موصلة على لوحتها عليها شبكة سنتيمترية وقطبان، ومصدر تيار مستمر بشاشة رقمية، وفولتميتر رقمي على الطاولة موصول بمجس متحرك","Equipotential lines bench: a tray of three field configurations, a conductive sheet on its board with a centimetre grid and two electrodes, a DC supply with a digital display, and a digital voltmeter on the table wired to a movable probe")}"></svg></div>
+   <p class="small" style="margin:10px 0 6px">${T("الجهد المستهدف الذي تتعقبه:","Target potential you are tracing:")}</p>
+   <div class="lab-matrow" id="eq2Targets"></div>
+   <button class="btn amber block" id="eq2Record" style="margin-top:12px;min-height:52px">${T("تسجيل النقطة","Record point")}</button>
+   <p class="small lab-hint" id="eq2Hint"></p>
    <div id="eqData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
-  const hint=q("#eqHint");
-  const paintGeoms=()=>{
-    const w=q("#eqGeoms");if(!w)return;
-    w.innerHTML=[["points",T("قطبان نقطيان","Two point electrodes")],["plates",T("لوحان متوازيان","Two parallel plates")]].map(c=>`<button type="button" class="lab-chip${b.geom===c[0]?" on":""}" data-g="${c[0]}">${c[1]}</button>`).join("");
-    w.querySelectorAll("button[data-g]").forEach(x=>{x.onclick=()=>{if(b.geom===x.dataset.g)return;b.geom=x.dataset.g;b.traces={};b.eA=null;b.eB=null;b.eRes=null;b.sel={x:0,y:0};b.contact=false;const ts=eqTargets(b);b.target=ts.length?ts[0].t:null;paintAll();hint.textContent=T("بدّلت الهندسة ومُسحت الآثار: ابدأ التتبع من جديد.","You switched the geometry and the traces were erased: start tracing again.");};});
-    const sp=q("#eqSupply");
-    if(sp)sp.innerHTML=b.geom==="plates"
-      ?T("لوحان متوازيان يبعد كل منهما 5 سم عن المركز، بينهما مصدر معلن ","Two parallel plates, each 5 cm from the centre, with a stated supply of ")+"<b dir=\"ltr\">"+b.Vs+" V</b>"+T(" (اللوح الأيسر عند صفر والجهد في المركز نصف جهد المصدر)."," (the left plate at zero and the centre at half the supply voltage).")
-      :T("قطبان نقطيان على المحور الأفقي عند الموضعين ناقص 4 و+4 سم، موصولان بمصدر معلن ","Two point electrodes on the horizontal axis at -4 and +4 cm, connected to a stated supply of ")+"<b dir=\"ltr\">10 V</b>"+T(" (جهد المركز 5 فولت)."," (the centre potential is 5 V).");
-  };
+  const hint=q("#eq2Hint");
+  const svg=q("#eq2Svg");
   const paintState=()=>{
-    const st=q("#eqState");if(!st)return;
-    st.textContent=b.contact
-      ?T("المجس ملامس للورقة عند النقطة (","The probe is in contact with the sheet at point (")+b.sel.x+", "+b.sel.y+")"+T(": اقرأ الفولتميتر وسجّل النقطة، واضغط مقبض المجس أو نقطته الحالية ليرتفع قبل تحريكه.",": read the voltmeter and record the point, and tap the probe handle or its current point to lift it before moving it.")
-      :T("المجس مرفوع عن الورقة: لا قراءة على الفولتميتر. اضغط نقطة شبكة لتحريكه إليها، واضغط مقبضه لينزل طرفه على الورقة.","The probe is lifted off the sheet: there is no reading on the voltmeter. Tap a grid point to move it there, and tap its handle to press its tip onto the sheet.");
+    const st=q("#eq2State");if(!st)return;
+    const C=eq2Cfg(b);
+    const geomTxt=C.geom==="plates"
+      ?T("لوحان متوازيان يبعد كل منهما 5 سم عن المركز، بينهما مصدر معلن ","Two parallel plates, each 5 cm from the centre, with a stated supply of ")+"<b dir=\"ltr\">"+C.Vs+" V</b>"+T(" (اللوح الأيسر عند صفر والجهد في المركز نصف جهد المصدر)."," (the left plate at zero and the centre at half the supply voltage).")
+      :T("قطبان نقطيان على المحور الأفقي عند الموضعين ناقص 4 و+4 سم، موصولان بمصدر معلن ","Two point electrodes on the horizontal axis at -4 and +4 cm, connected to a stated supply of ")+"<b dir=\"ltr\">10 V</b>"+T(" (جهد المركز 5 فولت)."," (the centre potential is 5 V).");
+    st.innerHTML=T("الإعداد المركب الآن: ","Configuration now fitted: ")+"<b>"+((b.cfgIx||0)+1)+"</b>"+T(" من ٣ على الصينية · "," of 3 on the tray · ")+geomTxt
+      +(C.contact
+        ?T(" المجس ملامس للورقة عند النقطة ("," The probe is in contact with the sheet at point (")+C.sel.x+", "+C.sel.y+")"+T(": اقرأ شاشة الفولتميتر وسجّل النقطة، واضغط مقبض المجس أو نقطته الحالية ليرتفع قبل تحريكه.",": read the voltmeter display and record the point, and tap the probe handle or its current point to lift it before moving it.")
+        :T(" المجس مرفوع عن الورقة: لا قراءة على شاشة الفولتميتر. اضغط نقطة شبكة لتحريكه إليها، واضغط مقبضه لينزل طرفه على الورقة."," The probe is lifted off the sheet: there is no reading on the voltmeter display. Tap a grid point to move it there, and tap its handle to press its tip onto the sheet."));
   };
-  const paintMap=()=>{
-    const m=q("#eqMap");if(!m)return;
-    m.innerHTML=eqMapSVG(session);
-    m.querySelectorAll(".eqp-hit").forEach(c=>{c.onclick=()=>{
-      const gx=+c.dataset.x,gy=+c.dataset.y;
-      if(b.contact){
-        if(gx===b.sel.x&&gy===b.sel.y){b.contact=false;paintMap();paintVm();hint.textContent=T("ارتفع المجس عن الورقة وانقطعت القراءة: اضغط أي نقطة شبكة لتحريكه إليها، ثم اضغط مقبضه لينزل عليها.","The probe is lifted off the sheet and the reading is gone: tap any grid point to move it there, then tap its handle to press it down.");return;}
-        hint.textContent=T("المجس ملامس للورقة فلا يتحرك وهو مضغوط: اضغط مقبضه أو نقطته الحالية ليرتفع عن الورقة أولًا.","The probe is in contact with the sheet, so it cannot move while pressed: tap its handle or its current point to lift it off the sheet first.");return;
-      }
-      b.sel={x:gx,y:gy};paintMap();paintVm();
-    };});
-    m.querySelectorAll(".eqp-probe").forEach(c=>{c.onclick=()=>{
-      b.contact=!b.contact;paintMap();paintVm();
-      hint.textContent=b.contact
-        ?T("نزل طرف المجس على الورقة عند النقطة (","The probe tip is pressed onto the sheet at point (")+b.sel.x+", "+b.sel.y+")"+T(": اقرأ الفولتميتر لأقرب 0.1 فولت ثم سجّل النقطة.",": read the voltmeter to the nearest 0.1 V, then record the point.")
-        :T("ارتفع المجس عن الورقة وانقطعت القراءة: اضغط نقطة شبكة لتحريكه إليها.","The probe is lifted off the sheet and the reading is gone: tap a grid point to move it there.");
-    };});
-    paintState();
-  };
-  const paintVm=()=>{
-    const vm=q("#eqVm");if(!vm)return;
-    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(b.contact?elecRoundV(eqPotential(b,b.sel.x,b.sel.y)):0)
-      +`<p class="small lab-hint" style="text-align:center;margin:2px 0 0">${b.contact
-        ?T("المجس ملامس للورقة: الإبرة تعرض جهد النقطة المختارة.","The probe is in contact: the needle shows the potential of the selected point.")
-        :T("المجس مرفوع عن الورقة: الإبرة عند الصفر ولا توجد قراءة حتى ينزل طرف المجس على الورقة.","The probe is lifted off the sheet: the needle rests at zero and there is no reading until the probe tip is pressed onto the sheet.")}</p>`;
-  };
+  const paintScene=()=>{if(svg)svg.innerHTML=eq2SceneInner(b);paintState();};
   const paintTargets=()=>{
-    const w=q("#eqTargets");if(!w)return;
-    const ts=eqTargets(b);
-    w.innerHTML=ts.map(o=>`<button type="button" class="lab-chip${b.target===o.t?" on":""}" data-t="${o.t}"><span dir="ltr">${o.t.toFixed(1)}</span> V (${eqTracedCount(b,o.t)})</button>`).join("");
-    w.querySelectorAll("button[data-t]").forEach(x=>{x.onclick=()=>{b.target=+x.dataset.t;paintTargets();};});
+    const w=q("#eq2Targets");if(!w)return;
+    const C=eq2Cfg(b),ts=eqTargets(C);
+    w.innerHTML=ts.map(o=>`<button type="button" class="lab-chip${C.target===o.t?" on":""}" data-t="${o.t}"><span dir="ltr">${o.t.toFixed(1)}</span> V (${eqTracedCount(C,o.t)})</button>`).join("");
+    w.querySelectorAll("button[data-t]").forEach(x=>{x.onclick=()=>{C.target=+x.dataset.t;paintTargets();};});
   };
-  const paintAll=()=>{paintGeoms();paintMap();paintVm();paintTargets();paintEqData(session);};
+  const paintAll=()=>{paintScene();paintTargets();paintEqData(session);};
+  const fitCfg=ix=>{
+    if(ix===(b.cfgIx||0))return;
+    b.cfgIx=ix;
+    const C=eq2Cfg(b);
+    if(C.target==null){const ts=eqTargets(C);if(ts.length)C.target=ts[0].t;}
+    paintAll();
+    hint.textContent=T("رُكّب إعداد المجال "+AR(ix+1)+" على اللوحة مكان المركب: آثاره واستخراجه كما تركتهما ("+AR(eqTargets(C).reduce((s,o)=>s+eqTracedCount(C,o.t),0))+" نقطة مسجلة له). آثار الإعدادات الأخرى محفوظة كما هي، ويمكنك الرجوع إليها بتركيبها من جديد من الصينية.","Field configuration "+(ix+1)+" is now fitted on the board in place of the previous one: its traces and extraction are as you left them ("+eqTargets(C).reduce((s,o)=>s+eqTracedCount(C,o.t),0)+" points recorded for it). The other configurations' traces are kept exactly as they are, and you can return to them by fitting them again from the tray.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#eqRecord").onclick=()=>{
-    if(!b.contact){hint.textContent=T("لا توجد قراءة والمجس مرفوع عن الورقة: اضغط مقبض المجس في المشهد لينزل طرفه على الورقة عند النقطة المختارة أولًا، ثم اقرأ الفولتميتر وسجّل النقطة.","There is no reading while the probe is lifted off the sheet: tap the probe handle in the scene to press its tip onto the sheet at the selected point first, then read the voltmeter and record the point.");return;}
-    const v=parseReading(q("#eqInV").value);
-    if(isNaN(v)){hint.textContent=T("اقرأ الفولتميتر عند موضع المجس واكتب قراءتك بالفولت أولًا.","Read the voltmeter at the probe position and type your reading in volts first.");return;}
-    const actual=eqRound1(eqPotential(b,b.sel.x,b.sel.y));
-    if(Math.abs(v-actual)>0.001){hint.textContent=T("قراءتك المكتوبة لا تطابق إبرة الفولتميتر عند هذه النقطة: الإبرة تشير إلى ","Your typed reading does not match the voltmeter needle at this point: the needle shows ")+actual.toFixed(1)+" V.";return;}
-    if(Math.abs(v-b.target)>0.001){hint.textContent=T("هذه النقطة جهدها ","This point is at ")+actual.toFixed(1)+T(" فولت، فهي ليست على خط تساوي الجهد المستهدف "," V, so it is not on the target equipotential of ")+b.target.toFixed(1)+T(" فولت: واصل الجسّ."," V: keep probing.");return;}
-    const key=b.target.toFixed(1),pk=b.sel.x+","+b.sel.y;
-    if(!b.traces[key])b.traces[key]=[];
-    if(b.traces[key].indexOf(pk)>=0){hint.textContent=T("هذه النقطة مسجلة في هذا الأثر من قبل.","This point is already recorded in this trace.");return;}
-    b.traces[key].push(pk);
-    const inp=q("#eqInV");if(inp)inp.value="";
-    paintMap();paintTargets();paintEqData(session);
-    hint.textContent=T("سُجّلت النقطة في أثر ","Point recorded in the ")+b.target.toFixed(1)+T(" فولت. نقاط هذا الأثر الآن: "," V trace. Points in this trace now: ")+eqTracedCount(b,b.target)+".";
+  /* Direct manipulation only: handlers live on the persistent
+     SVG root and hit-test by coordinates with the letterboxed
+     conversion, so repaints never drop a tap. */
+  const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/540),ox=(r.width-720*s)/2,oy=(r.height-540*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
+  svg.addEventListener("pointerdown",e=>{
+    const p=svgPt(e),C=eq2Cfg(b);
+    if(p.y>=12&&p.y<=66){
+      for(let i=0;i<3;i++){
+        if(p.x>=12+i*232&&p.x<=236+i*232){fitCfg(i);return;}
+      }
+    }
+    const pg=eq2ProbeGeom(C);
+    if(Math.hypot(p.x-pg.knobX,p.y-pg.knobY)<=26){
+      C.contact=!C.contact;b.contact=C.contact;
+      paintScene();
+      hint.textContent=C.contact
+        ?T("نزل طرف المجس على الورقة عند النقطة (","The probe tip is pressed onto the sheet at point (")+C.sel.x+", "+C.sel.y+")"+T(": اقرأ شاشة الفولتميتر لأقرب 0.1 فولت ثم اضغط «تسجيل النقطة» فيلتقطها الزر من الشاشة.",": read the voltmeter display to the nearest 0.1 V, then press «Record point» and the button captures it from the display.")
+        :T("ارتفع المجس عن الورقة وانقطعت القراءة: اضغط نقطة شبكة لتحريكه إليها.","The probe is lifted off the sheet and the reading is gone: tap a grid point to move it there.");
+      return;
+    }
+    /* nearest grid point within half a cell */
+    let best=null,bd=1e9;
+    for(let gx=-4;gx<=4;gx++)for(let gy=-3;gy<=3;gy++){
+      if(C.geom==="points"&&gy===0&&(gx===4||gx===-4))continue;
+      const d=Math.hypot(p.x-(360+gx*40),p.y-(235-gy*40));
+      if(d<bd){bd=d;best={x:gx,y:gy};}
+    }
+    if(!best||bd>21)return;
+    if(C.contact){
+      if(best.x===C.sel.x&&best.y===C.sel.y){
+        C.contact=false;b.contact=false;paintScene();
+        hint.textContent=T("ارتفع المجس عن الورقة وانقطعت القراءة: اضغط أي نقطة شبكة لتحريكه إليها، ثم اضغط مقبضه لينزل عليها.","The probe is lifted off the sheet and the reading is gone: tap any grid point to move it there, then tap its handle to press it down.");
+      }else{
+        hint.textContent=T("المجس ملامس للورقة فلا يتحرك وهو مضغوط: اضغط مقبضه أو نقطته الحالية ليرتفع عن الورقة أولًا.","The probe is in contact with the sheet, so it cannot move while pressed: tap its handle or its current point to lift it off the sheet first.");
+      }
+      return;
+    }
+    C.sel={x:best.x,y:best.y};b.sel=C.sel;
+    paintScene();
+  });
+  q("#eq2Record").onclick=()=>{
+    const C=eq2Cfg(b);
+    if(!C.contact){hint.textContent=T("لا توجد قراءة والمجس مرفوع عن الورقة: اضغط مقبض المجس في المشهد لينزل طرفه على الورقة عند النقطة المختارة أولًا، ثم اقرأ شاشة الفولتميتر وسجّل النقطة.","There is no reading while the probe is lifted off the sheet: tap the probe handle in the scene to press its tip onto the sheet at the selected point first, then read the voltmeter display and record the point.");return;}
+    if(C.target==null){hint.textContent=T("اختر جهدًا مستهدفًا من الشرائح أولًا.","Choose a target potential from the chips first.");return;}
+    const actual=eqRound1(eqPotential(C,C.sel.x,C.sel.y));
+    if(Math.abs(actual-C.target)>0.001){hint.textContent=T("هذه النقطة جهدها المعروض على الشاشة ","The displayed potential of this point is ")+actual.toFixed(1)+T(" فولت، فهي ليست على خط تساوي الجهد المستهدف "," V, so it is not on the target equipotential of ")+C.target.toFixed(1)+T(" فولت: واصل الجسّ."," V: keep probing.");return;}
+    const key=C.target.toFixed(1),pk=C.sel.x+","+C.sel.y;
+    if(!C.traces[key])C.traces[key]=[];
+    if(C.traces[key].indexOf(pk)>=0){hint.textContent=T("هذه النقطة مسجلة في هذا الأثر من قبل.","This point is already recorded in this trace.");return;}
+    C.traces[key].push(pk);
+    paintAll();
+    hint.textContent=T("سُجّلت النقطة في أثر ","Point recorded in the ")+C.target.toFixed(1)+T(" فولت. نقاط هذا الأثر الآن: "," V trace. Points in this trace now: ")+eqTracedCount(C,C.target)+".";
   };
   paintAll();
 }
 function paintEqData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
   const wrap=stage.querySelector("#eqData");if(!wrap)return;
-  const b=session.bench,targets=eqTargets(b);
-  const anyTraced=targets.some(o=>eqTracedCount(b,o.t)>0);
+  const b=session.bench,C=eq2Cfg(b),targets=eqTargets(C);
+  const anyTraced=targets.some(o=>eqTracedCount(C,o.t)>0);
   if(!anyTraced){wrap.innerHTML="";return;}
-  const done=targets.filter(o=>eqTracedCount(b,o.t)>=3);
-  const rowsHtml=targets.filter(o=>eqTracedCount(b,o.t)>0).map(o=>{
-    const pts=b.traces[o.t.toFixed(1)].slice().sort().join(" · ");
-    return `<tr><td dir="ltr">${o.t.toFixed(1)} V</td><td dir="ltr">${pts}</td><td>${eqTracedCount(b,o.t)>=3?T("مكتمل","Complete"):T("يحتاج 3 نقاط","Needs 3 points")}</td></tr>`;
+  const done=targets.filter(o=>eqTracedCount(C,o.t)>=3);
+  const rowsHtml=targets.filter(o=>eqTracedCount(C,o.t)>0).map(o=>{
+    const pts=C.traces[o.t.toFixed(1)].slice().sort().join(" · ");
+    return `<tr><td dir="ltr">${o.t.toFixed(1)} V</td><td dir="ltr">${pts}</td><td>${eqTracedCount(C,o.t)>=3?T("مكتمل","Complete"):T("يحتاج 3 نقاط","Needs 3 points")}</td></tr>`;
   }).join("");
-  let html=`<h3 style="margin-top:14px">${T("آثار تساوي الجهد المسجلة","Recorded equipotential traces")}</h3>
+  let html=`<p class="small" style="margin:10px 0 0">${T("البيانات المعروضة هي بيانات الإعداد المركب الآن (إعداد "+AR((b.cfgIx||0)+1)+" من ٣): بدّل الإعداد من الصينية أعلى المشهد لعرض بيانات إعداد آخر.","The data shown belongs to the configuration now fitted (configuration "+((b.cfgIx||0)+1)+" of 3): fit another configuration from the tray at the top of the scene to see its data.")}</p>
+   <h3 style="margin-top:14px">${T("آثار تساوي الجهد المسجلة","Recorded equipotential traces")}</h3>
    <table class="tt"><thead><tr><th>${T("الجهد المستهدف","Target potential")}</th><th>${T("النقاط (س، ص) بالسنتيمتر","Points (x, y) in cm")}</th><th>${T("الحالة","Status")}</th></tr></thead><tbody>${rowsHtml}</tbody></table>
    <h3 style="margin-top:14px">${T("استخراج شدة المجال","Field strength extraction")}</h3>`;
   if(done.length<2){
     html+=`<p class="small" style="margin:0">${T("أكمل أثرين على الأقل (3 نقاط لكل أثر) لفتح استخراج المجال. الآثار المكتملة الآن: ","Complete at least two traces (3 points each) to unlock the field extraction. Completed traces now: ")}${AR(done.length)}.</p>`;
     wrap.innerHTML=html;return;
   }
-  if(b.eA==null||!done.some(o=>o.t===b.eA))b.eA=done[0].t;
-  if(b.eB==null||!done.some(o=>o.t===b.eB)||b.eB===b.eA)b.eB=done.find(o=>o.t!==b.eA).t;
+  if(C.eA==null||!done.some(o=>o.t===C.eA))C.eA=done[0].t;
+  if(C.eB==null||!done.some(o=>o.t===C.eB)||C.eB===C.eA)C.eB=done.find(o=>o.t!==C.eA).t;
   const chips=(cur,attr)=>done.map(o=>`<button type="button" class="lab-chip${cur===o.t?" on":""}" data-${attr}="${o.t}"><span dir="ltr">${o.t.toFixed(1)}</span> V</button>`).join("");
-  html+=`<p class="small" style="margin:0 0 4px">${T("الأثر الأول:","First trace:")}</p><div class="lab-matrow">${chips(b.eA,"ea")}</div>
-   <p class="small" style="margin:8px 0 4px">${T("الأثر الثاني:","Second trace:")}</p><div class="lab-matrow">${chips(b.eB,"eb")}</div>
-   <div class="lab-scene" dir="ltr" style="margin-top:10px">${eqScaleSVG(session,b.eA,b.eB)}</div>
-   <p class="small" style="margin:6px 0 0">${T("العلامة الخضراء موضع نقطة الأثر الأول على المحور المركزي، والصفراء موضع نقطة الأثر الثاني، وكلاهما فوق مقياس السنتيمتر نفسه المطبوع على الخريطة (أصغر تدريج 0.5 سم). اقرأ موضع كل علامة واكتب المسافة بينهما.","The teal marker is the position of the first trace's central axis point and the amber marker is the second trace's, both above the same centimetre scale printed on the map (least count 0.5 cm). Read the position of each marker and type the separation between them.")}</p>
-   <div class="lab-field" style="margin-top:10px"><label class="fldlbl" for="eqDx">${T("المسافة بين النقطتين على المحور Δx","Separation of the two axis points Δx")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="eqDx" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">cm</span></div></div>
+  html+=`<p class="small" style="margin:0 0 4px">${T("الأثر الأول:","First trace:")}</p><div class="lab-matrow">${chips(C.eA,"ea")}</div>
+   <p class="small" style="margin:8px 0 4px">${T("الأثر الثاني:","Second trace:")}</p><div class="lab-matrow">${chips(C.eB,"eb")}</div>
+   <div class="lab-scene" dir="ltr" style="margin-top:10px">${eq2ScaleSVG(C,C.eA,C.eB)}</div>
+   <p class="small" style="margin:6px 0 0">${T("العلامة الخضراء الصغيرة موضع نقطة الأثر الأول على المحور المركزي، والكهرمانية موضع نقطة الأثر الثاني، وكلاهما فوق مقياس السنتيمتر نفسه المطبوع على الخريطة (أصغر تدريج 0.5 سم). اسحب المؤشر الأخضر حتى يقف عند موضع نقطة الأثر الأول، والمؤشر الكهرماني حتى يقف عند موضع نقطة الأثر الثاني: ","The small teal marker is the position of the first trace's central axis point and the amber marker is the second trace's, both above the same centimetre scale printed on the map (least count 0.5 cm). Drag the teal cursor until it stands at the position of the first trace's axis point, and the amber cursor until it stands at the second trace's: ")}<b dir="ltr">Δx = <span id="eq2DxVal">${Math.abs((C.curB!=null?C.curB:5)-(C.curA!=null?C.curA:-5)).toFixed(1)}</span> cm</b></p>
    <button class="btn amber block" id="eqCalc" style="margin-top:10px;min-height:52px">${T("حساب شدة المجال E","Compute the field strength E")}</button>
    <p class="small lab-hint" id="eqEHint"></p><div id="eqERes"></div>`;
   wrap.innerHTML=html;
-  wrap.querySelectorAll("button[data-ea]").forEach(x=>{x.onclick=()=>{b.eA=+x.dataset.ea;if(b.eB===b.eA)b.eB=done.find(o=>o.t!==b.eA).t;b.eRes=null;paintEqData(session);};});
-  wrap.querySelectorAll("button[data-eb]").forEach(x=>{x.onclick=()=>{b.eB=+x.dataset.eb;if(b.eB===b.eA)b.eA=done.find(o=>o.t!==b.eB).t;b.eRes=null;paintEqData(session);};});
+  wrap.querySelectorAll("button[data-ea]").forEach(x=>{x.onclick=()=>{C.eA=+x.dataset.ea;if(C.eB===C.eA)C.eB=done.find(o=>o.t!==C.eA).t;C.eRes=null;C.curA=-5;C.curB=5;b.eA=C.eA;b.eB=C.eB;b.eRes=null;paintEqData(session);};});
+  wrap.querySelectorAll("button[data-eb]").forEach(x=>{x.onclick=()=>{C.eB=+x.dataset.eb;if(C.eB===C.eA)C.eA=done.find(o=>o.t!==C.eB).t;C.eRes=null;C.curA=-5;C.curB=5;b.eA=C.eA;b.eB=C.eB;b.eRes=null;paintEqData(session);};});
+  /* the two scale cursors: drag by pointer, snapped to the
+     scale's 0.5 cm least count; the bench reads the
+     separation from the cursors' own positions */
+  const scaleSvg=wrap.querySelector("#eq2ScaleSvg");
+  if(scaleSvg){
+    const X=cm=>180+cm*36;
+    let dragCur=null;
+    const setCur=(which,cm)=>{
+      cm=Math.max(-5,Math.min(5,Math.round(cm*2)/2));
+      if(which==="A")C.curA=cm;else C.curB=cm;
+      const g=scaleSvg.querySelector(which==="A"?"#eq2CurA":"#eq2CurB");
+      if(g){
+        const nx=X(cm);
+        g.querySelectorAll("line,polygon,rect").forEach(el=>{
+          if(el.tagName==="line"){el.setAttribute("x1",nx);el.setAttribute("x2",nx);}
+          else if(el.tagName==="polygon"){el.setAttribute("points",(nx-8)+",16 "+(nx+8)+",16 "+nx+",27");}
+          else{el.setAttribute("x",nx-13);}
+        });
+      }
+      const dv=wrap.querySelector("#eq2DxVal");
+      if(dv)dv.textContent=Math.abs(C.curB-C.curA).toFixed(1);
+    };
+    const svgCm=e=>{
+      const r=scaleSvg.getBoundingClientRect();
+      return (e.clientX-r.left)/r.width*360;
+    };
+    scaleSvg.addEventListener("pointerdown",e=>{
+      const px=svgCm(e);
+      const dA=Math.abs(px-X(C.curA)),dB=Math.abs(px-X(C.curB));
+      dragCur=dA<=dB?"A":"B";
+      if(Math.min(dA,dB)>26){dragCur=null;return;}
+      try{scaleSvg.setPointerCapture(e.pointerId);}catch(err){}
+      setCur(dragCur,(px-180)/36);
+      e.preventDefault();
+    });
+    scaleSvg.addEventListener("pointermove",e=>{
+      if(!dragCur)return;
+      setCur(dragCur,(svgCm(e)-180)/36);
+    });
+    scaleSvg.addEventListener("pointerup",()=>{dragCur=null;});
+    scaleSvg.addEventListener("pointercancel",()=>{dragCur=null;});
+  }
   const eHint=wrap.querySelector("#eqEHint"),eRes=wrap.querySelector("#eqERes");
   const paintRes=()=>{
-    if(!b.eRes){eRes.innerHTML="";return;}
-    const r=b.eRes,acc=eqAcceptedE(b);
+    if(!C.eRes){eRes.innerHTML="";return;}
+    const r=C.eRes,acc=eqAcceptedE(C);
     eRes.innerHTML=`<div class="lab-extract">
      <div class="lab-xrow"><span>${T("فرق الجهد بين الأثرين ΔV","Potential difference between the traces ΔV")}</span><b dir="ltr">${r.dV.toFixed(1)} V</b></div>
-     <div class="lab-xrow"><span>${T("المسافة التي قرأتها Δx","Your measured separation Δx")}</span><b dir="ltr">${r.dx.toFixed(1)} cm</b></div>
+     <div class="lab-xrow"><span>${T("المسافة بين موضعي المؤشرين Δx","Separation of the two cursor positions Δx")}</span><b dir="ltr">${r.dx.toFixed(1)} cm</b></div>
      <div class="lab-xrow"><span>${T("شدة مجالك E = ΔV / Δx","Your field strength E = ΔV / Δx")}</span><b dir="ltr">${r.E.toFixed(1)} V/m</b></div>
-     <div class="lab-xrow"><span>${T("المجال المركزي المقبول لهذه الهندسة","Accepted central field for this geometry")}</span><b dir="ltr">${acc.toFixed(1)} V/m</b></div>
+     <div class="lab-xrow"><span>${T("المجال المركزي المقبول لهذا الإعداد","Accepted central field for this configuration")}</span><b dir="ltr">${acc.toFixed(1)} V/m</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${r.pctErr.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="eqFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
@@ -31385,21 +31732,21 @@ function paintEqData(session){
     if(fb)fb.onclick=()=>{
       if(session.finished)return;
       session.finished=true;fb.disabled=true;
-      const geomName=b.geom==="plates"?T("اللوحين المتوازيين","the two parallel plates"):T("القطبين النقطيين","the two point electrodes");
+      const geomName=C.geom==="plates"?T("اللوحين المتوازيين","the two parallel plates"):T("القطبين النقطيين","the two point electrodes");
       const explain=T(
-        "بنيت خريطة خطوط تساوي الجهد بنفسك: جسست نقاط الشبكة نقطة بعد نقطة وقرأت جهد كل منها على الفولتميتر حتى جمعت آثارًا مكتملة، ثم قست المسافة بين أثرين متجاورين على المحور المركزي بمقياس الخريطة فوجدتها "+r.dx.toFixed(1)+" سم لفرق جهد "+r.dV.toFixed(1)+" فولت، فجاءت شدة مجالك E تساوي "+r.E.toFixed(1)+" فولت/م، مقابل المجال المركزي المقبول لهندسة "+geomName+" وهو "+acc.toFixed(1)+" فولت/م، أي بنسبة خطأ "+r.pctErr.toFixed(1)+"٪. ولأن خطوط تساوي الجهد تعامد خطوط المجال دائمًا، فإن هذه الخريطة نفسها هي خريطة اتجاه المجال في كل نقطة من الورقة.",
-        "You built the equipotential map yourself: you probed the grid points one by one and read the potential of each on the voltmeter until you had completed traces, then you measured the separation between two neighbouring traces on the central axis with the map scale and found "+r.dx.toFixed(1)+" cm for a potential difference of "+r.dV.toFixed(1)+" V, so your field strength came out as E = "+r.E.toFixed(1)+" V/m, against the accepted central field for the "+geomName+" geometry of "+acc.toFixed(1)+" V/m, a percentage error of "+r.pctErr.toFixed(1)+"%. And because equipotential lines always meet field lines at right angles, this same map is also a map of the direction of the field at every point of the sheet.");
+        "بنيت خريطة خطوط تساوي الجهد بنفسك: جسست نقاط الشبكة نقطة بعد نقطة وقرأت جهد كل منها على شاشة الفولتميتر الرقمي حتى جمعت آثارًا مكتملة، ثم وقفت بمؤشرَي مقياس السنتيمتر عند نقطتي أثرين متجاورين على المحور المركزي فكانت المسافة بينهما "+r.dx.toFixed(1)+" سم لفرق جهد "+r.dV.toFixed(1)+" فولت، فجاءت شدة مجالك E تساوي "+r.E.toFixed(1)+" فولت/م، مقابل المجال المركزي المقبول لهندسة "+geomName+" وهو "+acc.toFixed(1)+" فولت/م، أي بنسبة خطأ "+r.pctErr.toFixed(1)+"٪. ولأن خطوط تساوي الجهد تعامد خطوط المجال دائمًا، فإن هذه الخريطة نفسها هي خريطة اتجاه المجال في كل نقطة من الورقة.",
+        "You built the equipotential map yourself: you probed the grid points one by one and read the potential of each on the digital voltmeter's display until you had completed traces, then you stood the two cursors of the centimetre scale at the axis points of two neighbouring traces and the separation between them was "+r.dx.toFixed(1)+" cm for a potential difference of "+r.dV.toFixed(1)+" V, so your field strength came out as E = "+r.E.toFixed(1)+" V/m, against the accepted central field for the "+geomName+" geometry of "+acc.toFixed(1)+" V/m, a percentage error of "+r.pctErr.toFixed(1)+"%. And because equipotential lines always meet field lines at right angles, this same map is also a map of the direction of the field at every point of the sheet.");
       completeExp(session.exp,r.score,explain);
     };
   };
   const calcBtn=wrap.querySelector("#eqCalc");
   if(calcBtn)calcBtn.onclick=()=>{
-    const dx=parseReading(wrap.querySelector("#eqDx").value);
-    if(isNaN(dx)||!(dx>0)||dx>10){if(eHint)eHint.textContent=T("اقرأ موضعي العلامتين على المقياس واكتب المسافة بينهما بالسنتيمتر.","Read the positions of the two markers on the scale and type the separation between them in centimetres.");return;}
-    const dV=Math.abs(b.eB-b.eA),E=dV/(dx/100),acc=eqAcceptedE(b);
+    const dx=Math.abs(C.curB-C.curA);
+    if(!(dx>0)){if(eHint)eHint.textContent=T("حرّك المؤشرين حتى يقف كل منهما عند موضع نقطة أثره: المسافة بينهما الآن صفر.","Move the two cursors until each stands at its trace's axis point position: their separation is zero now.");return;}
+    const dV=Math.abs(C.eB-C.eA),E=dV/(dx/100),acc=eqAcceptedE(C);
     const pctErr=Math.abs(E-acc)/acc*100;
     const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
-    b.eRes={dV:dV,dx:dx,E:E,pctErr:pctErr,score:score};
+    C.eRes={dV:dV,dx:dx,E:E,pctErr:pctErr,score:score};b.eRes=C.eRes;
     if(eHint)eHint.textContent="";
     paintRes();
   };
