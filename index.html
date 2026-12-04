@@ -28273,21 +28273,22 @@ Object.assign(LAB_DEFS,{
     n:50,kind:"bench",
     formula:"I = k\\,d",
     init(session){
-      const ks=[1.25,2,2.5];
-      session.bench={kFig:ks[ri(0,2)],srcI:30,Rg:100,power:false,rev:false,tab:"t",s2:{Rsh:"",Rm:"",fitted:false,dA:0,dV:0,dAin:"",refAin:"",dVin:"",refVin:"",compared:false}};
+      const ks=[1.25,2,2.5],pool=ks.slice(),S=[];
+      while(S.length<3&&pool.length)S.push(pool.splice(ri(0,pool.length-1),1)[0]);
+      session.bench={kFig:S[0],samples:S,sampleIx:0,srcI:30,Rg:100,power:false,rev:false};
     },
     instructions:{
       ar:{
         aim:"قياس معامل جدارة جلفانومتر ذي ملف متحرك وصفر في المنتصف من قراءاتك أنت، ثم حساب الشنت والمضاعف اللذين يحوّلانه إلى أميتر مداه 1 أمبير وفولتميتر مداه 10 فولت، واختبار عدّاديك المحوّلين ضد أميتر وفولتميتر العدة المرجعيين.",
         idea:"الجلفانومتر ملف صغير يدور في مجال مغناطيسي حين يمر فيه تيار، فينحرف مؤشره بمقدار يتناسب مع التيار. وثابت التناسب هذا هو معامل الجدارة: التيار اللازم لانحراف قسم واحد، ويُقاس بالميكروأمبير لكل قسم. وهو لا يُعرف من شكل الجهاز، بل يُقاس: تمرّر تيارات معلومة وتقرأ انحرافاتها، فرسم التيار I مقابل الانحراف d خط مستقيم ميله هو معامل الجدارة نفسه. وبمعرفة معامل الجدارة والتيار اللازم للانحراف الكامل (50 قسمًا) تتحول الأداة الحساسة إلى عدّاد عملي: فإذا أردت قياس تيارات أكبر بكثير من تيار الانحراف الكامل وصّلت مقاومة صغيرة جدًا على التوازي مع الملف تسمى الشنت، فيمر فيها فائض التيار ولا يصل إلى الملف إلا الكسر المصمم له، وهذا هو الأميتر. وإذا أردت قياس جهود وصّلت مقاومة كبيرة على التوالي مع الملف تسمى المضاعف، فتأخذ هي معظم الجهد ولا يصل إلى الملف إلا تيار يتناسب مع الجهد الكلي، وهذا هو الفولتميتر. في هذه المنصة تقيس معامل الجدارة بنفسك في المرحلة الأولى، ثم تحسب قيمتي الشنت والمضاعف من قياسك أنت في المرحلة الثانية، وتختبر المنصة عدّاديك المحوّلين ضد الأميتر والفولتميتر المرجعيين.",
-        steps:["المرحلة الأولى: شغّل طاقة المنصة من مفتاح الطاقة، ثم اختر إعداد المصدر الأول من الشرائح المعلنة بالميكروأمبير، واقرأ انحراف الجلفانومتر على تدريج الأقسام واكتبه، ثم اضغط «تسجيل الصف».", "كرر القياس عند إعدادات المصدر المختلفة حتى تسجل أربعة صفوف على الأقل بأربعة تيارات مختلفة.", "جرّب مفتاح العكس (الكوميوتيتور) في لوحة الدائرة: المس جسَره فينعكس التيار في الملف وينحرف المؤشر إلى الجانب الآخر من الصفر بالمقدار نفسه. سجّل صفوفك بمقدار الانحراف (عدد الأقسام) في الوضعين، فكل صف يُوسم بوضع المفتاح الذي قِيس فيه: أمامي أو عكسي.", "انزل إلى رسم المرحلة الأولى: التيار I مقابل الانحراف d، واقرأ الميل: هو معامل جدارتك المقاس بالميكروأمبير لكل قسم.", "المرحلة الثانية: لاحظ مقاومة الملف المعلنة 100 أوم، واحسب تيار الانحراف الكامل من معامل جدارتك: 50 قسمًا في معامل الجدارة.", "احسب الشنت اللازم لأميتر مداه 1 أمبير من العلاقة: الشنت يساوي تيار الانحراف الكامل في مقاومة الملف، مقسومًا على مدى الأميتر ناقص تيار الانحراف الكامل، واكتب قيمتك المحسوبة بالأوم.", "احسب المضاعف اللازم لفولتميتر مداه 10 فولت من العلاقة: المضاعف يساوي مدى الفولتميتر مقسومًا على تيار الانحراف الكامل، ناقص مقاومة الملف، واكتب قيمتك المحسوبة بالأوم.", "اضغط زر «تركيب الشنت والمضاعف واختبار العدّادين»: في اختبار التيار اقرأ انحراف الجلفانومتر وقراءة أميتر العدة وسجلهما، وفي اختبار الجهد اقرأ انحراف الجلفانومتر وقراءة فولتميتر العدة وسجلهما.", "اضغط زر مقارنة العدّادين المحوّلين: تحسب المنصة قراءة عدّادك المحوّل من انحرافك ومداه المعلن، وتقارنها بقراءة العدّاد المرجعي ونسبة الفرق، وتعرض معامل الجدارة المقبول وقيمتي الشنت والمضاعف الصحيحتين، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."],
+        steps:["المرحلة الأولى: على صينية العينات ثلاث عينات جلفانومتر مرقّمة بمعاملات جدارة مختلفة مخفية: المس أي عينة لتركيبها (لكل عينة جدولها ورسمها ومرحلتها الثانية المحفوظة عند التبديل، وإكمال عينة واحدة يحقق الهدف). شغّل الطاقة من مفتاح الطاقة على جهاز المصدر، ثم اختر إعداد المصدر الأول ببكرة الاختيار على المصدر نفسه (اسحبها بحركة دائرية أو المسها للتقدم موضعًا) واقرأ قيمته على شاشته، واقرأ انحراف الجلفانومتر على تدريجه، ثم اضغط «تسجيل القراءة» فيلتقط الانحراف المعروض بعينه.", "كرر القياس عند إعدادات المصدر المختلفة حتى تسجل أربعة صفوف على الأقل بأربعة تيارات مختلفة.", "جرّب مفتاح العكس (الكوميوتيتور): المس لوحته فيدور جسَره إلى القطر الآخر فينعكس التيار في الملف وينحرف المؤشر إلى الجانب الآخر من الصفر بالمقدار نفسه. سجّل صفوفك بمقدار الانحراف (عدد الأقسام) في الوضعين، فكل صف يُوسم بوضع المفتاح الذي قِيس فيه: أمامي أو عكسي.", "انزل إلى رسم المرحلة الأولى: التيار I مقابل الانحراف d، واقرأ الميل: هو معامل جدارتك المقاس بالميكروأمبير لكل قسم.", "المرحلة الثانية: لاحظ مقاومة الملف المعلنة 100 أوم، واحسب تيار الانحراف الكامل من معامل جدارتك: 50 قسمًا في معامل الجدارة.", "احسب الشنت اللازم لأميتر مداه 1 أمبير من العلاقة: الشنت يساوي تيار الانحراف الكامل في مقاومة الملف، مقسومًا على مدى الأميتر ناقص تيار الانحراف الكامل، ثم اضبط قيمتك المحسوبة على عجلات صندوق الشنت العشري في المشهد: المس العجلة لتدويرها خطوة أو اسحبها بحركة دائرية لضبط الرقم مباشرة.", "احسب المضاعف اللازم لفولتميتر مداه 10 فولت من العلاقة: المضاعف يساوي مدى الفولتميتر مقسومًا على تيار الانحراف الكامل، ناقص مقاومة الملف، ثم اضبط قيمتك المحسوبة على عجلات صندوق المضاعف العشري بالطريقة نفسها.", "اضغط زر «تركيب القيمتين على العدّادين»: يُركَّب الصندوقان على الجلفانومتر وتظهر انحرافات الاختبارين على عدّاديك المحوّلين وقراءتا عدّادي العدة على شاشتيهما. التقط قراءة اختبار التيار بزرّها وقراءة اختبار الجهد بزرّها: كل زر يلتقط الانحراف المعروض وقراءة عدّاد العدة المعروضة بعينهما.", "اضغط زر مقارنة العدّادين المحوّلين: تحسب المنصة قراءة عدّادك المحوّل من انحرافك ومداه المعلن، وتقارنها بقراءة العدّاد المرجعي ونسبة الفرق، وتعرض معامل الجدارة المقبول وقيمتي الشنت والمضاعف الصحيحتين، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."],
         extract:"ترسم المنصة قراءاتك أنت في المرحلة الأولى: التيار I مقابل الانحراف d، وتمرّ بها خط أفضل مطابقة وتُظهر معادلته بأرقامه، فميله هو معامل جدارتك المقاس بالميكروأمبير لكل قسم، ومنه تيار الانحراف الكامل = 50 قسمًا × معامل الجدارة. وفي المرحلة الثانية تحسب المنصة قراءة كل عدّاد محوّل من انحرافك المسجل ومداه المعلن بخطوة حساب ظاهرة الأرقام: قراءة الأميتر المحوّل = (الانحراف ÷ 50) × 1 أمبير، وقراءة الفولتميتر المحوّل = (الانحراف ÷ 50) × 10 فولت، وتقارن كلًّا منهما بقراءة عدّاد العدة التي سجلتها عند الاختبار نفسه مع نسبة الفرق، ثم تعرض معامل الجدارة المقبول وقيمتي الشنت والمضاعف الصحيحتين ونسبة خطأ معامل جدارتك.",
         watch:"أخطاء شائعة: قراءة الانحراف بكسور من القسم والتدريج أصغر قسم فيه قسم كامل: تُقرَّب كل قراءة عند تسجيلها إلى أقرب قسم (وفي الاختبارين إلى أصغر تدريج لعدّاد العدة)، فما يظهر في الجدول هو ما يُخزن وهو ما يُحسَب منه. وتغيير إعداد المصدر قبل استقرار الإبرة. وفي وضع العكس ينحرف المؤشر يسار الصفر: سجّل مقدار الانحراف بعدد الأقسام ودَع وسم الصف يبيّن الوضع. وانتبه لوحدات تيار الانحراف الكامل في حساب الشنت: الشنت الصحيح صغير جدًا (بضعة أجزاء من ألف الأوم) والمضاعف الصحيح كبير (عشرات آلاف الأوم)، فإذا جاءت قيمتاك متقاربتين فراجع التحويل بين الميكروأمبير والأمبير. وإذا كانت الطاقة مطفأة بقيت الإبرة عند الصفر وتوقف التسجيل حتى تشغّلها."
       },
       en:{
         aim:"To measure the figure of merit of a centre-zero moving-coil galvanometer from your own readings, then calculate the shunt and the multiplier that convert it into an ammeter of range 1 A and a voltmeter of range 10 V, and test your converted meters against the reference kit ammeter and voltmeter.",
         idea:"A galvanometer is a small coil that turns in a magnetic field when a current passes through it, so its needle deflects in proportion to the current. The constant of that proportionality is the figure of merit: the current needed for a deflection of one division, measured in microamperes per division. It cannot be known from the look of the instrument; it is measured: you pass known currents and read their deflections, and a graph of the current I against the deflection d is a straight line whose slope is the figure of merit itself. Knowing the figure of merit, and with it the current for full scale deflection (50 divisions), the sensitive instrument becomes a practical meter: to measure currents far larger than the full scale current, you connect a very small resistance in parallel with the coil, called the shunt, so the excess current passes through it and only the designed fraction reaches the coil, and that is an ammeter. To measure voltages, you connect a large resistance in series with the coil, called the multiplier, so it takes most of the voltage and only a current proportional to the total voltage reaches the coil, and that is a voltmeter. On this bench you measure the figure of merit yourself in stage 1, then calculate the shunt and the multiplier from your own measurement in stage 2, and the bench tests your converted meters against the reference ammeter and voltmeter.",
-        steps:["Stage 1: switch the bench power on, then choose the first source setting from the stated chips in microamperes, read the galvanometer deflection on the division scale and type it in, then press «Record row».", "Repeat the measurement at the different source settings until you have recorded at least four rows at four different currents.", "Try the reversing switch (commutator) on the circuit panel: tap its bridge and the current in the coil reverses, so the needle deflects to the other side of zero by the same amount. Record your rows by the magnitude of the deflection (the number of divisions) in both positions: every row is tagged with the switch position it was measured in, Forward or Reverse.", "Go down to the stage 1 graph: current I against deflection d, and read the slope: it is your measured figure of merit in microamperes per division.", "Stage 2: note the stated coil resistance of 100 ohms, and work out the full scale current from your figure of merit: 50 divisions times the figure of merit.", "Work out the shunt needed for an ammeter of range 1 A from the relation: the shunt equals the full scale current times the coil resistance, divided by the ammeter range minus the full scale current, and type your calculated value in ohms.", "Work out the multiplier needed for a voltmeter of range 10 V from the relation: the multiplier equals the voltmeter range divided by the full scale current, minus the coil resistance, and type your calculated value in ohms.", "Press Fit the shunt and multiplier and test the meters: in the current test, read the galvanometer deflection and the kit ammeter reading and record them; in the voltage test, read the galvanometer deflection and the kit voltmeter reading and record them.", "Press Compare the converted meters: the bench works out the reading of your converted meter from your deflection and its stated range, compares it with the reference meter reading and the percentage difference, and shows the accepted figure of merit and the correct shunt and multiplier values. Then press the finish button to save your result."],
+        steps:["Stage 1: on the samples tray there are three numbered galvanometer samples with different hidden figures of merit: tap one to fit it (each sample keeps its own table, graph and stage 2 when you switch, and completing one sample meets the goal). Switch the power on with the rocker on the source unit, then choose the first source setting with the source unit's own selector knob (drag it in a circle, or tap to advance one detent) and read its value on the unit's LCD, read the galvanometer deflection on its scale, then press «Record reading»: it captures the displayed deflection itself.", "Repeat the measurement at the different source settings until you have recorded at least four rows at four different currents.", "Try the reversing switch (commutator): tap its panel and its bridge swings to the other diagonal, the current in the coil reverses, and the needle deflects to the other side of zero by the same amount. Record your rows by the magnitude of the deflection (the number of divisions) in both positions: every row is tagged with the switch position it was measured in, Forward or Reverse.", "Go down to the stage 1 graph: current I against deflection d, and read the slope: it is your measured figure of merit in microamperes per division.", "Stage 2: note the stated coil resistance of 100 ohms, and work out the full scale current from your figure of merit: 50 divisions times the figure of merit.", "Work out the shunt needed for an ammeter of range 1 A from the relation: the shunt equals the full scale current times the coil resistance, divided by the ammeter range minus the full scale current, then set your calculated value on the dials of the shunt decade box in the scene: tap a dial to step it, or drag it in a circle to set the digit directly.", "Work out the multiplier needed for a voltmeter of range 10 V from the relation: the multiplier equals the voltmeter range divided by the full scale current, minus the coil resistance, then set your calculated value on the dials of the multiplier decade box the same way.", "Press Fit the two values on the meters: the two boxes are fitted to the galvanometer and the two test deflections appear on your converted meters, with the kit meters' readings on their own displays. Capture the current test with its button and the voltage test with its button: each captures the displayed deflection and the displayed kit reading exactly.", "Press Compare the converted meters: the bench works out the reading of your converted meter from your deflection and its stated range, compares it with the reference meter reading and the percentage difference, and shows the accepted figure of merit and the correct shunt and multiplier values. Then press the finish button to save your result."],
         extract:"In stage 1 the bench plots your own readings, current I against deflection d, passes the best fit line through them and shows its equation with its numbers: its slope is your measured figure of merit in microamperes per division, and from it the full scale current = 50 divisions × the figure of merit. In stage 2 the bench works out the reading of each converted meter from your recorded deflection and its stated range with the computation step shown with its numbers: the converted ammeter reading = (deflection ÷ 50) × 1 A, and the converted voltmeter reading = (deflection ÷ 50) × 10 V, compares each with the kit meter reading you recorded at the same test together with the percentage difference, and then shows the accepted figure of merit, the correct shunt and multiplier values, and the percentage error of your figure of merit.",
         watch:"Common mistakes: reading the deflection in fractions of a division when the smallest division of the scale is one whole division: every reading is rounded once, when it is recorded, to the nearest division (and in the two tests to the least count of the kit meter), so what appears in the table is what is stored and what is scored from. Changing the source setting before the needle settles. In the Reverse position the needle deflects to the left of zero: record the magnitude of the deflection in divisions and let the row tag show the position. Watch the units of the full scale current in the shunt calculation: the correct shunt is very small (a few thousandths of an ohm) and the correct multiplier is large (tens of thousands of ohms), so if your two values come out close together, recheck the conversion between microamperes and amperes. With the power off the needle stays at zero and recording is paused until you switch it on."
       }
@@ -29187,7 +29188,7 @@ function paintRcData(session){
    positions lie on the same I = k d line.
    ============================================================ */
 const LAB_GALV={src:[10,20,30,40,50],rangeA:1,rangeV:10,testA:0.8,testV:8};
-function galvFreshS2(){return {Rsh:"",Rm:"",fitted:false,dA:0,dV:0,dAin:"",refAin:"",dVin:"",refVin:"",compared:false,res:null};}
+function galvFreshS2(){return {shD:[0,0,0,0],rmD:[0,0,0,0],fitted:false,dA:0,dV:0,capA:null,capV:null,compared:false,res:null};}
 function galvKFit(session){
   if(session.rows.length<2)return null;
   const f=labFit(session.rows,"d","I");
@@ -29210,91 +29211,414 @@ function galvDistinct(session){return new Set(session.rows.map(r=>r.I)).size;}
    the setting window and the lamp all follow the bench
    state (bench.rev, bench.power, bench.srcI) as their
    single source. */
-function galvCircSVG(session){
-  const b=session.bench,fwd=!b.rev,on=!!b.power;
-  const post=(x,y,act)=>`<circle cx="${x}" cy="${y}" r="6" fill="url(#g50BrassG)" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.2" style="fill:${act?"var(--teal)":"var(--ink)"}"/>`;
-  return `<svg viewBox="0 0 360 322" role="img" aria-label="${T("لوحة الدائرة: مصدر ميكروأمبير معلن الإعداد ومفتاح عكس تيار بوضعين معلّمين، أمامي وعكسي","Circuit panel: a stated microampere source and a reversing switch with two labelled positions, Forward and Reverse")}">
+/* ============================================================
+   Exp 50 FLAGSHIP REBUILD (the Exp 11 / Exp 26 pattern).
+   Stage 1 is ONE composed 720x540 SVG scene on the dark lab
+   table: a stated microampere source with a five-detent
+   rotary selector knob, a power rocker and a digital setting
+   window; a reversing switch (commutator) panel whose two
+   brass bars pivot on the galvanometer-side contacts and
+   swing between the Forward pair and the Reverse pair when
+   the panel is tapped; and a large centre-zero galvanometer
+   whose needle rests on whole divisions. A tray of THREE
+   galvanometer samples sits at the top of the table.
+   Stage 2 is a second composed scene: the conversion panel
+   (the shunt branch in parallel with the coil, the
+   multiplier in series with it) above two real decade
+   resistance boxes on the table, whose rotary decade dials
+   the learner turns to the values THEY calculated (tap a
+   dial to step it, or drag it in a circle to set it
+   directly); after fitting, a test strip appears with the
+   kit ammeter and voltmeter drawn as analogue gauges, and
+   the two test readings are CAPTURED from the needles by
+   buttons, never typed. No HTML slider, no chips and no
+   typed physical value anywhere on the bench.
+   PHYSICS, GENERATOR, GATES AND SCORING UNCHANGED: the
+   source settings are still LAB_GALV.src (10 to 50 µA), the
+   figure of merit still comes from the same generator set
+   {1.25, 2, 2.5} µA/div, Rg is still the stated 100 ohm,
+   stage 1 still needs 4 distinct currents, the fit is still
+   labFit of I against d, the test points are still 0.8 A
+   and 8 V against the kit meters at their own least counts
+   (elecRoundI, elecRoundV), and the score is still 100
+   minus the mean of the figure-of-merit error and the two
+   converted-meter differences. The record captures the
+   needle's resting division, the instrument's own 1
+   division least count, so displayed = stored = scored.
+   SAMPLES (the standing rule): the measured component is
+   the galvanometer itself, so each attempt deals all three
+   figure-of-merit values of the generator set as three
+   numbered samples in a dealt order; each sample keeps its
+   own stage 1 rows, graph and stage 2 state (bench.rowsSet
+   and bench.s2Set; session.rows and bench.s2 always point
+   at the fitted sample's), and completing any one sample
+   completes the experiment.
+   DECADE BOX RESOLUTION (audited): the shunt box dials are
+   x0.1, x0.01, x0.001 and x0.0001 ohm (finest step
+   0.0001 ohm) and the multiplier box dials are x100k, x10k,
+   x1k and x100 ohm (finest step 100 ohm). The three correct
+   multipliers (159900, 99900, 79900 ohm) are exactly
+   dialable, and the nearest dialable shunts to the three
+   correct values (0.00625039, 0.01000100, 0.01250156 ohm)
+   drive the model's test deflections to exactly 40
+   divisions for every sample, so a perfect learner's
+   converted-meter differences stay 0.00 percent, exactly
+   as the audited typed bench scored them.
+   RANGE NOTE (template point 6): the galvanometer's scale
+   is a single fixed centre-zero scale of +-50 divisions at
+   1 division least count; that least count is itself part
+   of this experiment's audited calibration (every stage 1
+   deflection is a whole number of divisions at it), so the
+   single range is intended, in the pattern of Experiment
+   12's fixed meter resolutions.
+   ============================================================ */
+function galv2Calc(b){
+  const dMag=b.power?Math.round(b.srcI/b.kFig):0;
+  return {on:!!b.power,dMag:dMag,dSigned:b.power?(b.rev?-1:1)*dMag:0};
+}
+function galv2ShVal(s2){return s2.shD[0]*0.1+s2.shD[1]*0.01+s2.shD[2]*0.001+s2.shD[3]*0.0001;}
+function galv2RmVal(s2){return s2.rmD[0]*100000+s2.rmD[1]*10000+s2.rmD[2]*1000+s2.rmD[3]*100;}
+function galv2FmtR(v){return v>=100?String(Math.round(v)):String(parseFloat(v.toFixed(4)));}
+function galv2SceneInner(b){
+  const c=galv2Calc(b);
+  const RED="#cf3a2c",BLK="#23262b";
+  const wire=(d,color)=>`<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><path d="${d}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const post=(x,ty,cap)=>`<rect x="${(x-4.5).toFixed(1)}" y="${ty-20}" width="9" height="20" fill="url(#galv2Steel)" stroke="#14171b" stroke-width=".8"/>
+   <circle cx="${x}" cy="${ty-24}" r="8.5" fill="${cap}" stroke="#101216" stroke-width="1.4"/>
+   <circle cx="${x}" cy="${ty-24}" r="3" fill="#0c0e10"/>`;
+  const screw=(x,y)=>`<g><circle cx="${x}" cy="${y}" r="3.2" fill="#59616a" stroke="#14171b" stroke-width="1"/><line x1="${x-2}" y1="${y}" x2="${x+2}" y2="${y}" stroke="#14171b" stroke-width="1.1"/></g>`;
+  const lcd=(x,y,w,val,unit,on)=>`<rect x="${x}" y="${y}" width="${w}" height="46" rx="7" fill="#101216"/>
+   <rect x="${x+5}" y="${y+5}" width="${w-10}" height="36" rx="4" fill="${on?"#c9dcb2":"#67735d"}"/>
+   <text x="${x+w-32}" y="${y+33}" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="27" font-weight="700" fill="${on?"#1d2812":"rgba(20,28,14,.55)"}">${val}</text>
+   <text x="${x+w-24}" y="${y+33}" font-size="13" font-weight="700" fill="${on?"#1d2812":"rgba(20,28,14,.55)"}">${unit}</text>`;
+  /* the samples tray: three galvanometer samples, drawn as
+     small meter faces with their needles at rest, numbered;
+     the fitted one is ghosted and marked */
+  const sampIx=b.sampleIx||0;
+  let trayRows="";
+  for(let s=0;s<3;s++){
+    const cy=76+s*28,fitted=s===sampIx;
+    trayRows+=`
+    <circle cx="498" cy="${cy}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
+    <text x="498" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
+    <g opacity="${fitted?0.38:1}">
+      <circle cx="528" cy="${cy}" r="10" fill="url(#galv2Face)" stroke="#14171b" stroke-width=".9"/>
+      <line x1="528" y1="${cy}" x2="528" y2="${cy-7}" stroke="#8e2418" stroke-width="1.6"/>
+      <circle cx="528" cy="${cy}" r="1.8" fill="#1e2227"/>
+      <line x1="518" y1="${cy+13}" x2="538" y2="${cy+13}" stroke="#cfd4da" stroke-width="2"/>
+    </g>
+    <text x="578" y="${cy+4}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":"#8b96a1"}">${fitted?T("مركّبة الآن","FITTED"):T("اضغط للتركيب","TAP TO FIT")}</text>
+    ${fitted?"":`<rect x="480" y="${cy-13}" width="176" height="26" fill="#ffffff" opacity="0" style="cursor:pointer"/>`}`;
+  }
+  /* source selector knob: five detents, -135 to +135 deg */
+  const sIx=Math.max(0,LAB_GALV.src.indexOf(b.srcI));
+  const sa=(-135+67.5*sIx)*Math.PI/180;
+  const skx=(76+20*Math.sin(sa)).toFixed(1),sky=(398-20*Math.cos(sa)).toFixed(1);
+  let sTicks="",sLabels="";
+  for(let i=0;i<5;i++){
+    const a=(-135+67.5*i)*Math.PI/180;
+    sTicks+=`<line x1="${(76+34*Math.sin(a)).toFixed(1)}" y1="${(398-34*Math.cos(a)).toFixed(1)}" x2="${(76+40*Math.sin(a)).toFixed(1)}" y2="${(398-40*Math.cos(a)).toFixed(1)}" stroke="#79838e" stroke-width="2"/>`;
+    sLabels+=`<text x="${(76+51*Math.sin(a)).toFixed(1)}" y="${(398-51*Math.cos(a)+3).toFixed(1)}" text-anchor="middle" font-size="9" fill="${i===sIx?"#e8eef4":"#8b96a1"}" font-weight="${i===sIx?800:400}">${LAB_GALV.src[i]}</text>`;
+  }
+  let grips="";
+  for(let k=0;k<12;k++){
+    const a=k*Math.PI/6;
+    grips+=`<line x1="${(76+23.5*Math.sin(a)).toFixed(1)}" y1="${(398-23.5*Math.cos(a)).toFixed(1)}" x2="${(76+28*Math.sin(a)).toFixed(1)}" y2="${(398-28*Math.cos(a)).toFixed(1)}" stroke="#14171b" stroke-width="2.2" opacity=".55"/>`;
+  }
+  /* the galvanometer scale: centre zero, ticks every 5
+     divisions, numbers every 25, the needle at the signed
+     resting deflection from the single model source */
+  const GC={x:588,y:356,R:70};
+  const gPt=(v,r)=>{const a=(-135+270*(Math.max(-50,Math.min(50,v))+50)/100)*Math.PI/180;return [GC.x+r*Math.sin(a),GC.y-r*Math.cos(a)];};
+  let gTicks="";
+  for(let v=-50;v<=50;v+=5){
+    const maj=(v%25===0),mid=(v%10===0);
+    const p1=gPt(v,GC.R-4),p2=gPt(v,GC.R-4-(maj?15:(mid?11:6)));
+    gTicks+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#2a2d33" stroke-width="${maj?2:1.2}"/>`;
+    if(maj){const pn=gPt(v,GC.R-32);gTicks+=`<text x="${pn[0].toFixed(1)}" y="${(pn[1]+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#2a2d33">${v}</text>`;}
+  }
+  const nd=gPt(c.dSigned,GC.R-16);
+  const tailA=(-135+270*(Math.max(-50,Math.min(50,c.dSigned))+50)/100+180)*Math.PI/180;
+  const tx=GC.x+15*Math.sin(tailA),ty=GC.y-15*Math.cos(tailA);
+  /* the commutator bridge: one brass bar through the centre
+     hub resting on one diagonal pair of contacts, the other
+     pair carrying the teal active marks; tapping the panel
+     swings the bar to the other diagonal and the needle
+     follows to the opposite side of zero, exactly as the
+     shipped commutator depiction of this bench */
+  const fwd=!b.rev;
+  const contact=(x,y,act)=>`<circle cx="${x}" cy="${y}" r="8" fill="url(#galv2Brass)" stroke="#101216" stroke-width="1.3"/><circle cx="${x}" cy="${y}" r="2.6" fill="${act?"#3ddc74":"#0c0e10"}"/>`;
+  return `
    <defs>
-    <linearGradient id="g50BrassG" x1="0" y1="0" x2="1" y2="0">
-     <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
+    <linearGradient id="galv2Bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/>
     </linearGradient>
+    <linearGradient id="galv2Body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/>
+    </linearGradient>
+    <linearGradient id="galv2Steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/>
+    </linearGradient>
+    <linearGradient id="galv2Brass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
+    </linearGradient>
+    <linearGradient id="galv2Face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6f2e4"/><stop offset="1" stop-color="#ddd5bf"/>
+    </linearGradient>
+    <radialGradient id="galv2KnobG" cx=".38" cy=".34" r=".95">
+      <stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/>
+    </radialGradient>
    </defs>
-   <rect class="pp-cab" x="8" y="8" width="344" height="296" rx="12"/>
-   <rect class="pp-bench" x="10" y="302" width="340" height="7"/>
-   <rect class="pp-benchfront" x="10" y="309" width="340" height="9"/>
-   <rect class="ins-plate" x="20" y="84" width="104" height="162" rx="8"/>
-   <rect class="pp-shade" x="20" y="84" width="104" height="12" rx="6"/>
-   ${ppScrew(30,94)}${ppScrew(114,94)}${ppScrew(30,236)}${ppScrew(114,236)}
-   <circle class="ins-metal" cx="46" cy="122" r="7"/><text class="ins-num" x="46" y="146" text-anchor="middle">+</text>
-   <circle class="ins-metal" cx="98" cy="122" r="7"/><text class="ins-num" x="98" y="146" text-anchor="middle">−</text>
-   <rect x="34" y="158" width="76" height="30" rx="5" style="fill:#14231c;stroke:var(--line)"/>
-   <text x="72" y="179" text-anchor="middle" style="fill:${on?"#7ee2a0":"#33503f"};font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${on?b.srcI+" µA":"OFF"}</text>
-   <circle cx="52" cy="216" r="6" style="fill:${on?"var(--teal)":"var(--muted)"};stroke:var(--ink);stroke-width:1"/>
-   <text class="ins-num-sm" x="86" y="220" text-anchor="middle">${T("طاقة","Power")}</text>
-   <text class="ins-num-sm" x="72" y="262" text-anchor="middle">${T("مصدر ميكروأمبير معلن","Stated µA source")}</text>
-   <path d="M46 115 L46 62 L150 62 L150 152" fill="none" stroke="var(--red)" stroke-width="2.4"/>
-   <path d="M98 115 L98 272 L150 272 L150 218" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
-   <rect class="ins-plate" x="140" y="118" width="204" height="134" rx="10"/>
-   <rect class="pp-shade" x="140" y="118" width="204" height="12" rx="6"/>
-   <text class="ins-num-sm" x="242" y="140" text-anchor="middle">${T("مفتاح عكس التيار","Reversing switch")}</text>
-   <line x1="150" y1="152" x2="174" y2="158" stroke="var(--red)" stroke-width="2.4"/>
-   <line x1="150" y1="218" x2="174" y2="212" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="310" y1="158" x2="348" y2="158" stroke="var(--red)" stroke-width="2.4"/>
-   <line x1="310" y1="212" x2="348" y2="212" stroke="var(--ink)" stroke-width="2.4"/>
-   ${post(174,158,fwd)}${post(174,212,!fwd)}
-   ${post(310,158,!fwd)}${post(310,212,fwd)}
-   <g id="g50Rev" role="button" aria-label="${T("مفتاح عكس التيار: المس الجسر لعكس التيار في ملف الجلفانومتر","Reversing switch: tap the bridge to reverse the current in the galvanometer coil")}" style="cursor:pointer">
-    <circle cx="242" cy="185" r="30" fill="#ffffff" opacity="0"/>
-    <g transform="rotate(${fwd?-21:21} 242 185)">
-     <rect x="176" y="180" width="132" height="10" rx="5" fill="url(#g50BrassG)" stroke="var(--ink)" stroke-width="1.2"/>
-     <circle cx="304" cy="185" r="6" class="ins-metal"/>
-    </g>
-    <g transform="rotate(${fwd?159:-159} 242 185)">
-     <rect x="176" y="180" width="132" height="10" rx="5" fill="url(#g50BrassG)" stroke="var(--ink)" stroke-width="1.2"/>
-     <circle cx="304" cy="185" r="6" class="ins-metal"/>
-    </g>
-    <circle class="ins-hub" cx="242" cy="185" r="7"/>
+   <rect x="0" y="0" width="720" height="540" fill="url(#galv2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <ellipse cx="118" cy="456" rx="106" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="346" cy="456" rx="100" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="588" cy="456" rx="106" ry="8" fill="#000" opacity=".32"/>
+   <g>
+    <rect x="476" y="30" width="184" height="118" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="479" y="33" width="178" height="112" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="568" y="51" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">${T("عينات الجلفانومتر","GALVANOMETER SAMPLES")}</text>
+    ${trayRows}
    </g>
-   <text class="ins-num-sm" x="176" y="240" text-anchor="middle" style="font-weight:${fwd?700:400};fill:${fwd?"var(--teal)":"var(--muted)"}">${T("أمامي","Forward")}</text>
-   <text class="ins-num-sm" x="308" y="240" text-anchor="middle" style="font-weight:${fwd?400:700};fill:${fwd?"var(--muted)":"var(--teal)"}">${T("عكسي","Reverse")}</text>
-   <text class="ins-num-sm" x="242" y="288" text-anchor="middle">${T("إلى الجلفانومتر","To the galvanometer")}</text>
-  </svg>`;
+   ${wire("M 178 228 L 280 228",RED)}
+   ${wire("M 44 228 L 28 228 L 28 180 L 330 180 L 330 228",BLK)}
+   ${wire("M 380 228 L 380 202 L 424 202",RED)}
+   ${wire("M 436 202 L 516 202 L 516 228",RED)}
+   ${wire("M 430 228 L 430 164 L 646 164 L 646 228",BLK)}
+   <g>
+    <rect x="20" y="252" width="196" height="200" rx="14" fill="url(#galv2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="20" y="252" width="196" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    ${post(44,252,"#26292e")}
+    ${post(178,252,"#c23a2e")}
+    <text x="44" y="214" text-anchor="middle" font-size="16" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="178" y="214" text-anchor="middle" font-size="16" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="118" y="282" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="1.5" fill="#b6c1ca">µA SOURCE</text>
+    ${lcd(38,292,120,c.on?b.srcI:"OFF","µA",c.on)}
+    <text x="98" y="352" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">STATED SETTING</text>
+    ${sTicks}
+    ${sLabels}
+    <circle cx="76" cy="398" r="30" fill="url(#galv2KnobG)" stroke="#101216" stroke-width="1.5"/>
+    ${grips}
+    <line x1="76" y1="398" x2="${skx}" y2="${sky}" stroke="#f2f5f7" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="76" cy="398" r="6" fill="#1e2227" stroke="#79838e" stroke-width="1"/>
+    <circle cx="76" cy="398" r="56" fill="#ffffff" opacity="0" style="cursor:grab"/>
+    ${c.on?'<circle cx="181" cy="344" r="9" fill="#3ddc74" opacity=".30"/>':""}
+    <circle cx="181" cy="344" r="5" fill="${c.on?"#3ddc74":"#3a4046"}" stroke="#101216" stroke-width="1"/>
+    <rect x="162" y="356" width="38" height="58" rx="9" fill="#1b1f24" stroke="#101216" stroke-width="1.4"/>
+    <rect x="166" y="360" width="30" height="25" rx="6" fill="${c.on?"#39414a":"#59626c"}"/>
+    <rect x="166" y="387" width="30" height="24" rx="6" fill="${c.on?"#59626c":"#39414a"}"/>
+    <text x="181" y="378" text-anchor="middle" font-size="11" font-weight="700" fill="#cfd6dd">I</text>
+    <text x="181" y="405" text-anchor="middle" font-size="11" font-weight="700" fill="#cfd6dd">O</text>
+    <text x="181" y="430" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">POWER</text>
+    <rect x="156" y="348" width="50" height="72" fill="#ffffff" opacity="0" style="cursor:pointer"/>
+   </g>
+   <g>
+    <rect x="236" y="252" width="220" height="200" rx="12" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="239" y="255" width="214" height="194" rx="9" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    ${post(280,252,"#353a41")}
+    ${post(330,252,"#353a41")}
+    ${post(380,252,"#353a41")}
+    ${post(430,252,"#353a41")}
+    <text x="280" y="284" text-anchor="middle" font-size="8.5" fill="#8b96a1">SRC +</text>
+    <text x="330" y="284" text-anchor="middle" font-size="8.5" fill="#8b96a1">SRC −</text>
+    <text x="380" y="284" text-anchor="middle" font-size="8.5" fill="#8b96a1">G +</text>
+    <text x="430" y="284" text-anchor="middle" font-size="8.5" fill="#8b96a1">G −</text>
+    <text x="346" y="308" text-anchor="middle" font-size="8.5" letter-spacing="1.5" fill="#7d8791">REVERSING SWITCH</text>
+    ${contact(296,336,fwd)}
+    ${contact(396,336,!fwd)}
+    ${contact(296,412,!fwd)}
+    ${contact(396,412,fwd)}
+    <g transform="rotate(${fwd?-37.2:37.2} 346 374)">
+      <rect x="280" y="370" width="132" height="8" rx="4" fill="url(#galv2Brass)" stroke="#101216" stroke-width="1.2"/>
+      <circle cx="286" cy="374" r="6.5" fill="url(#galv2Steel)" stroke="#101216" stroke-width="1.1"/>
+      <circle cx="406" cy="374" r="6.5" fill="url(#galv2Steel)" stroke="#101216" stroke-width="1.1"/>
+    </g>
+    <circle cx="346" cy="374" r="7" fill="url(#galv2Steel)" stroke="#101216" stroke-width="1.2"/>
+    <circle cx="346" cy="374" r="2.6" fill="#0c0e10"/>
+    <text x="346" y="442" text-anchor="middle" font-size="11.5" font-weight="800" fill="${fwd?"#3ddc74":"#f5c542"}">${fwd?T("أمامي","FORWARD"):T("عكسي","REVERSE")}</text>
+    <rect x="236" y="252" width="220" height="200" fill="#ffffff" opacity="0" style="cursor:pointer"/>
+   </g>
+   <g>
+    <rect x="476" y="252" width="224" height="200" rx="12" fill="url(#galv2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="476" y="252" width="224" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    ${post(516,252,"#c23a2e")}
+    ${post(646,252,"#26292e")}
+    <text x="503" y="290" text-anchor="end" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="659" y="290" text-anchor="start" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="588" y="282" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">GALVANOMETER</text>
+    <circle cx="${GC.x}" cy="${GC.y}" r="${GC.R+6}" fill="none" stroke="#14171b" stroke-width="2"/>
+    <circle cx="${GC.x}" cy="${GC.y}" r="${GC.R}" fill="url(#galv2Face)" stroke="#101216" stroke-width="1.4"/>
+    ${gTicks}
+    <text x="${GC.x}" y="${GC.y+44}" text-anchor="middle" font-size="10" fill="#55503e">div</text>
+    <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${GC.x}" y2="${GC.y}" stroke="#8e2418" stroke-width="3" stroke-linecap="round"/>
+    <line x1="${GC.x}" y1="${GC.y}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}" stroke="#8e2418" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="${GC.x}" cy="${GC.y}" r="6.5" fill="#1e2227" stroke="#79838e" stroke-width="1"/>
+    <text x="588" y="447" text-anchor="middle" font-size="9.5" fill="#7d8791">LC = 1 div</text>
+    ${screw(488,264)}${screw(688,264)}
+   </g>`;
 }
-/* Exp 50 conversion panel (stage 2): the two fitted
-   resistor boxes drawn as they are connected, their values
-   read from the single stored source (s2.Rsh, s2.Rm): the
-   shunt box in parallel with the galvanometer coil for the
-   ammeter conversion, and the multiplier box in series
-   with it for the voltmeter conversion. */
-function galvConvSVG(session){
-  const s2=session.bench.s2;
-  const coil=(cx,cy)=>`<circle class="ins-face" cx="${cx}" cy="${cy}" r="34"/><circle class="ins-hub" cx="${cx}" cy="${cy}" r="5"/><line class="ins-needle" x1="${cx}" y1="${cy}" x2="${cx+20}" y2="${cy-24}"/><text class="ins-num-sm" x="${cx}" y="${cy+52}" text-anchor="middle">G</text>`;
-  return `<svg viewBox="0 0 720 218" role="img" aria-label="${T("لوحة التحويل: صندوق الشنت على التوازي مع ملف الجلفانومتر وصندوق المضاعف على التوالي معه، بالقيمتين المركّبتين","Conversion panel: the shunt box in parallel with the galvanometer coil and the multiplier box in series with it, at the fitted values")}">
-   <rect class="pp-cab" x="6" y="6" width="708" height="194" rx="12"/>
-   <rect class="pp-bench" x="8" y="200" width="704" height="6"/>
-   <rect class="pp-benchfront" x="8" y="206" width="704" height="8"/>
-   <text class="ins-num-sm" x="180" y="30" text-anchor="middle">${T("الأميتر المحوّل: الشنت على التوازي","Converted ammeter: shunt in parallel")}</text>
-   <path d="M28 92 L84 92" stroke="var(--ink)" stroke-width="2.2" fill="none"/>
-   ${coil(118,92)}
-   <path d="M152 92 L332 92 L332 152 L28 152 L28 92" stroke="var(--ink)" stroke-width="2.2" fill="none"/>
-   <rect class="ins-plate" x="118" y="138" width="124" height="28" rx="6"/>
-   <text class="ins-num-sm" x="180" y="156" text-anchor="middle" dir="ltr">Rsh = ${s2.Rsh} Ω</text>
-   <text class="ins-num-sm" x="540" y="30" text-anchor="middle">${T("الفولتميتر المحوّل: المضاعف على التوالي","Converted voltmeter: multiplier in series")}</text>
-   <path d="M388 92 L428 92" stroke="var(--ink)" stroke-width="2.2" fill="none"/>
-   <rect class="ins-plate" x="428" y="78" width="130" height="28" rx="6"/>
-   <text class="ins-num-sm" x="493" y="96" text-anchor="middle" dir="ltr">Rm = ${s2.Rm} Ω</text>
-   <path d="M558 92 L572 92" stroke="var(--ink)" stroke-width="2.2" fill="none"/>
-   ${coil(606,92)}
-   <path d="M640 92 L692 92" stroke="var(--ink)" stroke-width="2.2" fill="none"/>
-  </svg>`;
+function galv2Dial(cx,cy,digit,decade){
+  const a=(-135+30*digit)*Math.PI/180;
+  const px=(cx+13*Math.sin(a)).toFixed(1),py=(cy-13*Math.cos(a)).toFixed(1);
+  let tks="";
+  for(let k=0;k<=9;k++){
+    const ta=(-135+30*k)*Math.PI/180;
+    tks+=`<line x1="${(cx+25*Math.sin(ta)).toFixed(1)}" y1="${(cy-25*Math.cos(ta)).toFixed(1)}" x2="${(cx+28*Math.sin(ta)).toFixed(1)}" y2="${(cy-28*Math.cos(ta)).toFixed(1)}" stroke="#79838e" stroke-width="1.4"/>`;
+  }
+  return `${tks}
+    <circle cx="${cx}" cy="${cy}" r="22" fill="url(#galv2KnobG)" stroke="#101216" stroke-width="1.3"/>
+    <line x1="${cx}" y1="${cy}" x2="${px}" y2="${py}" stroke="#f2f5f7" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="9.5" fill="#101216"/>
+    <text x="${cx}" y="${cy+4.5}" text-anchor="middle" font-size="12" font-weight="800" fill="#e8eef4">${digit}</text>
+    <text x="${cx}" y="${cy+44}" text-anchor="middle" font-size="9" fill="#8b96a1">×${decade}</text>`;
 }
-function buildGalvBench(session){
+/* A small converted-meter gauge for the stage 2 panel: the
+   galvanometer face at a smaller radius, its needle at the
+   given resting deflection (0 before fitting). */
+function galv2MiniGauge(cx,cy,r,dVal){
+  const pt=(v,rr)=>{const a=(-135+270*(Math.max(-50,Math.min(50,v))+50)/100)*Math.PI/180;return [cx+rr*Math.sin(a),cy-rr*Math.cos(a)];};
+  let tks="";
+  for(let v=-50;v<=50;v+=10){
+    const p1=pt(v,r-3),p2=pt(v,r-3-(v%25===0?10:6));
+    tks+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#2a2d33" stroke-width="1.2"/>`;
+  }
+  const nd=pt(dVal,r-12);
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#galv2Face)" stroke="#101216" stroke-width="1.3"/>
+    ${tks}
+    <text x="${cx}" y="${cy+r-8}" text-anchor="middle" font-size="8.5" fill="#55503e">div</text>
+    <line x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}" stroke="#8e2418" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="4.5" fill="#1e2227"/>`;
+}
+/* An analogue kit meter gauge for the test strip: a
+   0-to-max scale over a 240 degree sweep, its needle at
+   the stated test value at the meter's own least count. */
+function galv2KitGauge(cx,cy,r,val,max,unit){
+  const pt=(v,rr)=>{const a=(-120+240*Math.max(0,Math.min(1,v/max)))*Math.PI/180;return [cx+rr*Math.sin(a),cy-rr*Math.cos(a)];};
+  let tks="";
+  const steps=max<=1?10:10;
+  for(let i=0;i<=steps;i++){
+    const v=max*i/steps,maj=i%5===0;
+    const p1=pt(v,r-3),p2=pt(v,r-3-(maj?11:6));
+    tks+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#2a2d33" stroke-width="${maj?1.8:1.1}"/>`;
+    if(maj){const pn=pt(v,r-24);tks+=`<text x="${pn[0].toFixed(1)}" y="${(pn[1]+3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2a2d33">${max<=1?v.toFixed(1):Math.round(v)}</text>`;}
+  }
+  const nd=pt(val,r-14);
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#galv2Face)" stroke="#101216" stroke-width="1.3"/>
+    ${tks}
+    <text x="${cx}" y="${cy+20}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#55503e">${unit}</text>
+    <line x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}" stroke="#8e2418" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="4.5" fill="#1e2227"/>`;
+}
+/* The stage 2 scene: the conversion panel (shunt branch in
+   parallel with the coil on the left, multiplier in series
+   with the coil on the right, both gauges' needles at the
+   fitted test deflections once fitted) above the two decade
+   resistance boxes whose dials carry the learner's own
+   calculated values; after fitting, a test strip with the
+   two kit reference meters joins the scene below. */
+function galv2ConvSceneInner(session){
+  const b=session.bench,s2=b.s2;
+  const sh=galv2ShVal(s2),rm=galv2RmVal(s2);
+  const fitted=!!s2.fitted;
+  const H=fitted?650:470;
+  const dialRow=(x0,digits,decades)=>digits.map((dg,i)=>galv2Dial(x0+i*74,392,dg,decades[i])).join("");
+  let testStrip="";
+  if(fitted){
+    testStrip=`
+   <g>
+    <rect x="20" y="480" width="680" height="150" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <text x="360" y="508" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">${T("عدادات العدة المرجعية","KIT REFERENCE METERS")}</text>
+    ${galv2KitGauge(150,568,42,elecRoundI(LAB_GALV.testA),1,"A")}
+    <text x="150" y="624" text-anchor="middle" font-size="9" fill="#8b96a1">${T("أميتر العدة","KIT AMMETER")} · ${elecRoundI(LAB_GALV.testA).toFixed(2)} A</text>
+    ${galv2KitGauge(570,568,42,elecRoundV(LAB_GALV.testV),10,"V")}
+    <text x="570" y="624" text-anchor="middle" font-size="9" fill="#8b96a1">${T("فولتميتر العدة","KIT VOLTMETER")} · ${elecRoundV(LAB_GALV.testV).toFixed(1)} V</text>
+    <text x="360" y="556" text-anchor="middle" font-size="10.5" fill="#c8d2db">${T("اختبار التيار عند ","Current test at ")}${LAB_GALV.testA} A${T(" · انحراف عدّادك المحوّل "," · your converted meter deflects ")}${s2.dA} div</text>
+    <text x="360" y="580" text-anchor="middle" font-size="10.5" fill="#c8d2db">${T("اختبار الجهد عند ","Voltage test at ")}${LAB_GALV.testV} V${T(" · انحراف عدّادك المحوّل "," · your converted meter deflects ")}${s2.dV} div</text>
+    <text x="360" y="604" text-anchor="middle" font-size="9.5" fill="#8b96a1">${T("التقط قراءات الاختبارين من الإبر بالزرين أسفل المشهد","Capture the two tests' readings from the needles with the buttons below the scene")}</text>
+   </g>`;
+  }
+  return `
+   <defs>
+    <linearGradient id="galv2Bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/>
+    </linearGradient>
+    <linearGradient id="galv2Body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/>
+    </linearGradient>
+    <linearGradient id="galv2Steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/>
+    </linearGradient>
+    <linearGradient id="galv2Brass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
+    </linearGradient>
+    <linearGradient id="galv2Face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6f2e4"/><stop offset="1" stop-color="#ddd5bf"/>
+    </linearGradient>
+    <radialGradient id="galv2KnobG" cx=".38" cy=".34" r=".95">
+      <stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/>
+    </radialGradient>
+   </defs>
+   <rect x="0" y="0" width="720" height="${H}" fill="url(#galv2Bg)"/>
+   <g>
+    <rect x="20" y="20" width="680" height="230" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <text x="185" y="46" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="1" fill="#9fb0bd">${T("الأميتر المحوّل: الشنت على التوازي","CONVERTED AMMETER: SHUNT IN PARALLEL")}</text>
+    <text x="535" y="46" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="1" fill="#9fb0bd">${T("الفولتميتر المحوّل: المضاعف على التوالي","CONVERTED VOLTMETER: MULTIPLIER IN SERIES")}</text>
+    <line x1="40" y1="110" x2="84" y2="110" stroke="#cfd4da" stroke-width="3"/>
+    <line x1="176" y1="110" x2="330" y2="110" stroke="#cfd4da" stroke-width="3"/>
+    <path d="M 60 110 L 60 190 L 300 190 L 300 110" fill="none" stroke="#cfd4da" stroke-width="3"/>
+    <rect x="118" y="176" width="124" height="28" rx="6" fill="#1b1f24" stroke="#101216" stroke-width="1.2"/>
+    <text x="180" y="194" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">Rsh = ${galv2FmtR(sh)} Ω</text>
+    ${galv2MiniGauge(130,110,46,fitted?s2.dA:0)}
+    <text x="185" y="238" text-anchor="middle" font-size="9" fill="#8b96a1">${T("الملف وحده يقيس حتى ","The coil alone measures up to ")}${50*b.kFig} µA</text>
+    <line x1="390" y1="110" x2="428" y2="110" stroke="#cfd4da" stroke-width="3"/>
+    <rect x="428" y="94" width="128" height="32" rx="6" fill="#1b1f24" stroke="#101216" stroke-width="1.2"/>
+    <text x="492" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">Rm = ${galv2FmtR(rm)} Ω</text>
+    <line x1="556" y1="110" x2="570" y2="110" stroke="#cfd4da" stroke-width="3"/>
+    <line x1="662" y1="110" x2="690" y2="110" stroke="#cfd4da" stroke-width="3"/>
+    ${galv2MiniGauge(616,110,46,fitted?s2.dV:0)}
+   </g>
+   <path d="M 190 280 C 190 258 182 232 181 206" fill="none" stroke="#2ea8a0" stroke-width="2.6"/>
+   <path d="M 530 280 C 530 210 498 160 494 128" fill="none" stroke="#d9932c" stroke-width="2.6"/>
+   <g>
+    <rect x="30" y="280" width="320" height="170" rx="10" fill="url(#galv2Body)" stroke="#101216" stroke-width="1.5"/>
+    <text x="190" y="306" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.5" fill="#b6c1ca">${T("صندوق الشنت","SHUNT BOX")} · Ω</text>
+    <rect x="70" y="316" width="240" height="32" rx="6" fill="#101216"/>
+    <rect x="75" y="321" width="230" height="22" rx="4" fill="#c9dcb2"/>
+    <text x="295" y="337" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="17" font-weight="700" fill="#1d2812" dir="ltr">${galv2FmtR(sh)} Ω</text>
+    ${dialRow(75,s2.shD,["0.1","0.01","0.001","0.0001"])}
+   </g>
+   <g>
+    <rect x="370" y="280" width="320" height="170" rx="10" fill="url(#galv2Body)" stroke="#101216" stroke-width="1.5"/>
+    <text x="530" y="306" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.5" fill="#b6c1ca">${T("صندوق المضاعف","MULTIPLIER BOX")} · Ω</text>
+    <rect x="410" y="316" width="240" height="32" rx="6" fill="#101216"/>
+    <rect x="415" y="321" width="230" height="22" rx="4" fill="#c9dcb2"/>
+    <text x="635" y="337" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="17" font-weight="700" fill="#1d2812" dir="ltr">${galv2FmtR(rm)} Ω</text>
+    ${dialRow(415,s2.rmD,["100k","10k","1k","100"])}
+   </g>
+   ${testStrip}`;
+}
+function buildGalv2Bench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   if(b.power===undefined)b.power=false;
   if(b.rev===undefined)b.rev=false;
-  if(!b.tab)b.tab="t";
-  if(!b.s2)b.s2=galvFreshS2();
+  if(b.srcI===undefined)b.srcI=30;
+  if(b.Rg===undefined)b.Rg=100;
+  if(!b.samples||b.samples.length!==3){
+    const ks=[1.25,2,2.5],pool=ks.slice(),S=[];
+    if(b.kFig&&pool.indexOf(b.kFig)>=0)S.push(pool.splice(pool.indexOf(b.kFig),1)[0]);
+    while(S.length<3&&pool.length)S.push(pool.splice(ri(0,pool.length-1),1)[0]);
+    b.samples=S;
+  }
+  if(b.sampleIx===undefined)b.sampleIx=0;
+  if(!b.rowsSet)b.rowsSet=[session.rows||[],[],[]];
+  if(!b.s2Set)b.s2Set=[galvFreshS2(),galvFreshS2(),galvFreshS2()];
+  session.rows=b.rowsSet[b.sampleIx];
+  b.kFig=b.samples[b.sampleIx];
+  b.s2=b.s2Set[b.sampleIx];
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -29302,96 +29626,120 @@ function buildGalvBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <div class="lab-matrow" style="align-items:center">
-     <span id="g50PwrWrap"></span>
-   </div>
-   <p class="small" id="g50PwrState" style="margin:2px 0 0"></p>
+   <p class="small" id="galv2State" style="margin:0 0 10px"></p>
    <h3 style="margin-top:10px">${T("المرحلة الأولى: قياس معامل الجدارة","Stage 1: measuring the figure of merit")}</h3>
-   <p class="small" style="margin:0 0 4px">${T("إعداد المصدر:","Source setting:")}</p>
-   <div class="lab-matrow" id="galvSrc"></div>
-   <div class="lab-duo" style="margin-top:10px">
-     <div id="galvCirc" dir="ltr"></div>
-     <div id="galvMeter" dir="ltr"></div>
-   </div>
-   <p class="small" id="g50RevState" style="margin:4px 0 0"></p>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="galvInD">${T("انحراف الجلفانومتر (قسم)","Galvanometer deflection (divisions)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="galvInD" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">div</span></div></div>
-   </div>
-   <button class="btn amber block" id="galvRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
-   <p class="small lab-hint" id="galvHint"></p>
-   <div id="galvData">${b15TabsHTML("g50")}</div>
-   <div id="galvStage2"></div>
+   <div class="lab-scene" id="galv2Scene" dir="ltr"><svg id="galv2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة الجلفانومتر: مصدر ميكروأمبير معلن ببكرة اختيار دوّارة ومفتاح طاقة، ولوحة مفتاح عكس تيار بذراعين نحاسيتين، وجلفانومتر كبير بصفر مركزي، وصينية عليها ثلاث عينات جلفانومتر تُركَّب إحداها بالضغط عليها","Galvanometer bench: a stated microampere source with a rotary selector knob and a power switch, a reversing switch panel with two brass bars, a large centre-zero galvanometer, and a tray of three galvanometer samples of which one is fitted by tapping it")}"></svg></div>
+   <button class="btn amber block" id="galv2Record" style="margin-top:12px;min-height:52px">${T("تسجيل القراءة","Record reading")}</button>
+   <p class="small lab-hint" id="galv2Hint"></p>
+   <div id="galv2Data"></div>
+   <div id="galv2Stage2"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
-  const hint=q("#galvHint");
-  b15WireTabs(stage,"g50",b);
-  const paintChips=()=>{
-    const w=q("#galvSrc");if(!w)return;
-    w.innerHTML=LAB_GALV.src.map(v=>`<button type="button" class="lab-chip${b.srcI===v?" on":""}" data-v="${v}"><span dir="ltr">${v} µA</span></button>`).join("");
-    w.querySelectorAll("button[data-v]").forEach(x=>{x.onclick=()=>{b.srcI=+x.dataset.v;paintAll();};});
+  const hint=q("#galv2Hint");
+  const svg=q("#galv2Svg");
+  const paintScene=()=>{
+    if(!svg)return;
+    svg.innerHTML=galv2SceneInner(b);
+    const st=q("#galv2State");
+    if(st)st.innerHTML=(b.power
+      ?T("الطاقة: ","Power: ")+"<b>"+T("تعمل، ومصدر الميكروأمبير يمرّر إعداده المعلن في الجلفانومتر عبر مفتاح العكس","On, and the microampere source passes its stated setting through the galvanometer through the reversing switch")+"</b>"
+      :T("الطاقة: ","Power: ")+"<b>"+T("مطفأة، والإبرة عند الصفر والتسجيل متوقف حتى تضغط مفتاح الطاقة على واجهة المصدر","Off, the needle rests at zero and recording is paused until you press the power switch on the source's front panel")+"</b>")
+      +T(" · مفتاح العكس: "," · Reversing switch: ")+"<b>"+(b.rev?T("عكسي، فينحرف المؤشر يسار الصفر بالمقدار نفسه","Reverse, so the needle deflects to the left of zero by the same amount"):T("أمامي، فينحرف المؤشر يمين الصفر","Forward, so the needle deflects to the right of zero"))+"</b>"
+      +T(" · العينة المركبة الآن: "," · Sample now fitted: ")+"<b>"+(b.sampleIx+1)+"</b>"+T(" من ٣ على الصينية."," of 3 on the tray.");
   };
-  const paintCirc=()=>{
-    const c=q("#galvCirc");if(!c)return;
-    c.innerHTML=galvCircSVG(session);
-    const rv=c.querySelector("#g50Rev");
-    if(rv)rv.onclick=()=>{b.rev=!b.rev;paintAll();};
-    const st=q("#g50RevState");
-    if(st)st.innerHTML=b.rev
-      ?T("مفتاح العكس: ","Reversing switch: ")+"<b>"+T("عكسي","Reverse")+"</b>"+T(" · التيار في الملف معكوس، فينحرف المؤشر يسار الصفر بالمقدار نفسه. سجّل مقدار الانحراف بعدد الأقسام، وسيُوسم صفك بعكسي. المس الجسر في لوحة الدائرة للرجوع إلى الأمامي."," · the current in the coil is reversed, so the needle deflects to the left of zero by the same amount. Record the magnitude of the deflection in divisions, and your row will be tagged Reverse. Tap the bridge on the circuit panel to return to Forward.")
-      :T("مفتاح العكس: ","Reversing switch: ")+"<b>"+T("أمامي","Forward")+"</b>"+T(" · التيار في الملف باتجاهه الأصلي، فينحرف المؤشر يمين الصفر. المس الجسر في لوحة الدائرة لعكس التيار والقياس على الجانب الآخر من الصفر."," · the current in the coil runs in its original direction, so the needle deflects to the right of zero. Tap the bridge on the circuit panel to reverse the current and measure on the other side of zero.");
+  const paintAll=()=>{paintScene();paintGalv2Data(session);paintGalv2Stage2(session);};
+  /* Fitting a sample: the bench state points at the sample's
+     own figure of merit, its own saved rows and its own
+     stage 2 state, so everything below shows that sample's
+     data; every other sample's work stays untouched. */
+  const mountSample=ix=>{
+    if(ix===b.sampleIx)return;
+    b.sampleIx=ix;b.kFig=b.samples[ix];session.rows=b.rowsSet[ix];b.s2=b.s2Set[ix];
+    paintAll();
+    hint.textContent=T("رُكّبت العينة "+AR(ix+1)+" على المنصة مكان العينة السابقة: المصدر يمرّر تياراته فيها هي الآن، والجدول والرسم والمرحلة الثانية المعروضة هي بياناتها هي ("+AR(session.rows.length)+" صفوف محفوظة لها). أعمال العينات الأخرى محفوظة كما هي، ويمكنك الرجوع إليها بتركيبها من جديد من الصينية.","Sample "+(ix+1)+" is now fitted on the bench in place of the previous sample: the source passes its currents through it now, and the table, graph and stage 2 shown are its own ("+session.rows.length+" rows saved for it). The other samples' work is kept exactly as it is, and you can return to it by fitting them again from the tray.");
   };
-  const paintMeter=()=>{const m=q("#galvMeter");if(m)m.innerHTML=LAB_INSTRUMENTS.galvanometer(b.power?(b.rev?-1:1)*Math.round(b.srcI/b.kFig):0,null);};
-  const paintPwr=()=>{
-    const w=q("#g50PwrWrap");
-    if(w){w.innerHTML=b15PwrHTML("g50Pwr",b.power);const pb=w.querySelector("#g50Pwr");if(pb)pb.onclick=()=>{b.power=!b.power;paintAll();};}
-    const st=q("#g50PwrState");
-    if(st)st.innerHTML=b.power
-      ?T("الطاقة تعمل: مصدر الميكروأمبير يمرّر إعداده المعلن في الجلفانومتر عبر مفتاح العكس.","Power is on: the microampere source passes its stated setting through the galvanometer through the reversing switch.")
-      :T("الطاقة مطفأة: الإبرة عند الصفر والتسجيل متوقف حتى تشغّل الطاقة. صفوفك المسجلة محفوظة كما هي.","Power is off: the needle rests at zero and recording is paused until you switch the power on. Your recorded rows are kept as they are.");
-  };
-  const paintAll=()=>{paintChips();paintCirc();paintMeter();paintPwr();paintGalvData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#galvRecord").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّل مفتاح الطاقة أولًا حتى يمر تيار المصدر في الجلفانومتر، ثم اقرأ الانحراف وسجّله.","The power is off: switch the power on first so the source current passes through the galvanometer, then read the deflection and record it.");return;}
-    const raw=parseReading(q("#galvInD").value);
-    if(isNaN(raw)||raw<0){hint.textContent=T("اكتب انحراف الجلفانومتر الذي قرأته على تدريج الأقسام.","Type the galvanometer deflection you read on the division scale.");return;}
-    /* Round ONCE at record time to the instrument's least count
-       (1 division): the rounded value is what the table shows,
-       what is stored, and what the fit and the score run on. */
-    const v=Math.round(raw);
-    if(v>50){hint.textContent=T("قراءتك أكبر من مدى تدريج الجلفانومتر (50 قسمًا): راجع موضع الإبرة.","Your reading is larger than the galvanometer scale range (50 divisions): check the needle position.");return;}
-    if(v===0){hint.textContent=T("انحراف مقداره صفر لا يضيف قياسًا: اختر إعداد مصدر أعلى، أو راجع مفتاح الطاقة ومفتاح العكس.","A deflection of zero adds no measurement: choose a higher source setting, or check the power switch and the reversing switch.");return;}
-    const row={I:b.srcI,d:v,pol:b.rev?"R":"F"};
+  /* Direct manipulation only: a circular drag (or tap to
+     step) on the source selector knob, a tap on the power
+     rocker, a tap anywhere on the reversing switch panel to
+     swing its bars, and taps on the tray samples. Handlers
+     live on the persistent SVG root and hit-test by
+     coordinates, so the rAF-throttled repaints (which
+     replace only the SVG's inner content) never drop a drag
+     or its pointer capture. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
+  const svgPt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720,y:(e.clientY-r.top)/r.height*540};};
+  const knobDeg=(p,cx,cy)=>Math.atan2(p.x-cx,-(p.y-cy))*180/Math.PI;
+  const detentIx=(p,cx,cy)=>Math.max(0,Math.min(4,Math.round((knobDeg(p,cx,cy)+135)/67.5)));
+  const inRocker=p=>p.x>=156&&p.x<=208&&p.y>=346&&p.y<=422;
+  svg.addEventListener("pointerdown",e=>{
+    const p=svgPt(e);
+    const trayHit=(p.x>=480&&p.x<=656&&p.y>=63&&p.y<=145)?Math.floor((p.y-63)/28):-1;
+    if(trayHit>=0&&trayHit<3&&trayHit!==b.sampleIx){mountSample(trayHit);return;}
+    if(p.x>=236&&p.x<=456&&p.y>=252&&p.y<=452){
+      b.rev=!b.rev;paintScene();
+      hint.textContent=b.rev
+        ?T("انعكس التيار في الملف: المؤشر ينحرف الآن يسار الصفر بالمقدار نفسه، وصفوفك في هذا الوضع تُوسم «عكسي» ويجري استخراجها بمقدار الانحراف نفسه.","The current in the coil is reversed: the needle now deflects to the left of zero by the same amount, and your rows in this position are tagged Reverse and are extracted by the same deflection magnitude.")
+        :T("عاد التيار إلى اتجاهه الأصلي: المؤشر ينحرف يمين الصفر، وصفوفك في هذا الوضع تُوسم «أمامي».","The current is back in its original direction: the needle deflects to the right of zero, and your rows in this position are tagged Forward.");
+      return;
+    }
+    if(Math.hypot(p.x-76,p.y-398)<=56)drag={m:"s",moved:false};
+    else if(inRocker(p))drag={m:"p"};
+    else return;
+    try{svg.setPointerCapture(e.pointerId);}catch(err){}
+    e.preventDefault();
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag||drag.m!=="s")return;
+    const p=svgPt(e);
+    const ix=detentIx(p,76,398);
+    if(LAB_GALV.src[ix]!==b.srcI){b.srcI=LAB_GALV.src[ix];drag.moved=true;paintSoon();}
+  });
+  svg.addEventListener("pointerup",e=>{
+    if(!drag)return;
+    if(drag.m==="s"&&!drag.moved){b.srcI=LAB_GALV.src[(Math.max(0,LAB_GALV.src.indexOf(b.srcI))+1)%5];paintScene();}
+    else if(drag.m==="p"&&inRocker(svgPt(e))){
+      b.power=!b.power;
+      paintScene();
+      hint.textContent=b.power
+        ?T("شُغّلت الطاقة: مصدر الميكروأمبير يمرّر إعداده المعلن في الجلفانومتر الآن، فاقرأ الانحراف على التدريج وسجّل القراءة.","The power is on: the microampere source now passes its stated setting through the galvanometer, so read the deflection on the scale and record the reading.")
+        :T("أُطفئت الطاقة: عادت الإبرة إلى الصفر، والتسجيل متوقف حتى تشغّلها. صفوفك المسجلة محفوظة كما هي.","The power is off: the needle has returned to zero, and recording is paused until you switch it on. Your recorded rows are kept as they are.");
+    }
+    drag=null;
+  });
+  svg.addEventListener("pointercancel",()=>{drag=null;});
+  q("#galv2Record").onclick=()=>{
+    const c=galv2Calc(b);
+    if(!c.on){hint.textContent=T("الطاقة مطفأة: شغّل مفتاح الطاقة أولًا حتى يمر تيار المصدر في الجلفانومتر، ثم اقرأ الانحراف وسجّله.","The power is off: switch the power on first so the source current passes through the galvanometer, then read the deflection and record it.");return;}
+    if(c.dMag===0){hint.textContent=T("انحراف مقداره صفر لا يضيف قياسًا: اختر إعداد مصدر أعلى، أو راجع مفتاح الطاقة ومفتاح العكس.","A deflection of zero adds no measurement: choose a higher source setting, or check the power switch and the reversing switch.");return;}
+    const row={I:b.srcI,d:c.dMag,pol:b.rev?"R":"F"};
     const ix=session.rows.findIndex(rw=>rw.I===row.I&&rw.pol===row.pol);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.rows.sort((x,y)=>x.I-y.I||(x.pol<y.pol?-1:1));
-    b.s2=galvFreshS2();
-    const inp=q("#galvInD");if(inp)inp.value="";
-    paintGalvData(session);paintGalvStage2(session);
-    hint.textContent=T("سُجل الصف في الجدول كما يظهر فيه بالضبط، مقرّبًا إلى أقرب قسم. غيّر إعداد المصدر وكرّر القياس.","Row recorded in the table exactly as it appears there, rounded to the nearest division. Change the source setting and repeat the measurement.");
+    b.s2=galvFreshS2();b.s2Set[b.sampleIx]=b.s2;
+    paintGalv2Data(session);paintGalv2Stage2(session);
+    hint.textContent=T("سُجل الصف في الجدول كما يظهر فيه بالضبط: الانحراف الذي استقرت عليه الإبرة عند أصغر تدريج للأداة (قسم كامل). غيّر إعداد المصدر ببكرته وكرّر القياس.","Row recorded in the table exactly as it appears there: the deflection the needle rested on, at the instrument's least count of one whole division. Change the source setting with its knob and repeat the measurement.");
   };
   paintAll();
-  paintGalvStage2(session);
 }
-function paintGalvData(session){
+function paintGalv2Data(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#g50PaneT"),pG=stage.querySelector("#g50PaneG");if(!pT||!pG)return;
-  const rows=session.rows,nd=galvDistinct(session);
-  if(!rows.length){pT.innerHTML="";pG.innerHTML="";return;}
+  const wrap=stage.querySelector("#galv2Data");if(!wrap)return;
+  const b=session.bench,rows=session.rows,nd=galvDistinct(session);
+  if(!rows.length){wrap.innerHTML=`<p class="small" style="margin:10px 0 0">${T("لا صفوف مسجلة بعد للعينة "+AR(b.sampleIx+1)+": شغّل الطاقة من مفتاح المصدر، واختر إعدادًا ببكرة الاختيار، واقرأ انحراف الإبرة ثم اضغط «تسجيل القراءة».","No rows recorded yet for sample "+(b.sampleIx+1)+": switch the power on at the source switch, choose a setting with the selector knob, read the needle deflection, then press «Record reading».")}</p>`;return;}
   const head=`<th>${T("تيار المصدر المعلن I (µA)","Stated source current I (µA)")}</th><th>${T("الانحراف d (قسم)","Deflection d (div)")}</th><th>${T("وضع مفتاح العكس","Reversing switch position")}</th><th></th>`;
   const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.I).toFixed(0)}</td><td dir="ltr">${(+r.d).toFixed(0)}</td><td>${r.pol==="R"?T("عكسي","Reverse"):T("أمامي","Forward")}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-  pT.innerHTML=`<h3 style="margin-top:6px">${T("جدول قراءات المرحلة الأولى","Stage 1 readings table")}</h3>
-   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
-  let html=`<h3 style="margin-top:6px">${T("رسم المرحلة الأولى واستخراج معامل الجدارة","Stage 1 graph and figure of merit extraction")}</h3>`;
+  let html=`<h3 style="margin-top:14px">${T("جدول قراءات المرحلة الأولى","Stage 1 readings table")} — ${T("العينة","Sample")} ${b.sampleIx+1}</h3>
+   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+   <h3 style="margin-top:14px">${T("رسم المرحلة الأولى واستخراج معامل الجدارة","Stage 1 graph and figure of merit extraction")} — ${T("العينة","Sample")} ${b.sampleIx+1}</h3>`;
   if(nd<4){
     html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(4)+" تيارات مختلفة على الأقل لفتح الرسم واستخراج معامل الجدارة. عندك الآن "+AR(nd)+" من "+AR(4)+".","Record rows at at least 4 different currents to unlock the graph and the figure of merit extraction. You currently have "+nd+" of 4.")}</p>`;
-    pG.innerHTML=html;
   }else{
     const g=b8Graph(rows,"d","I","g50",T("رسم التيار مقابل انحراف الجلفانومتر مع خط أفضل مطابقة","Scatter graph of current against galvanometer deflection with the best fit line"),T("الانحراف d (قسم)","Deflection d (div)"),T("التيار I (µA)","Current I (µA)"),0,0);
     if(!g||!(g.fit.slope>0)){
       html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
-      pG.innerHTML=html;
     }else{
       const kL=g.fit.slope;
       const eq="I = "+kL.toFixed(3)+" · d "+(g.fit.inter<0?"-":"+")+" "+Math.abs(g.fit.inter).toFixed(2);
@@ -29403,84 +29751,54 @@ function paintGalvData(session){
      <div class="lab-xrow"><span>${T("تيار الانحراف الكامل من معامل جدارتك (50 قسمًا)","Full scale current from your figure of merit (50 divisions)")}</span><b dir="ltr">${(50*kL).toFixed(1)} µA</b></div>
      <p class="small" style="margin:4px 0 0">${T("القيمة المقبولة لمعامل الجدارة تبقى مخفية حتى نهاية المرحلة الثانية.","The accepted figure of merit stays hidden until the end of stage 2.")}</p>
    </div>`;
-      pG.innerHTML=html;
     }
   }
-  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);session.bench.s2=galvFreshS2();paintGalvData(session);paintGalvStage2(session);};});
+  wrap.innerHTML=html;
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);b.s2=galvFreshS2();b.s2Set[b.sampleIx]=b.s2;paintGalv2Data(session);paintGalv2Stage2(session);};});
 }
-function paintGalvStage2(session){
+function paintGalv2Stage2(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const wrap=stage.querySelector("#galvStage2");if(!wrap)return;
-  const b=session.bench,s2=b.s2,rows=session.rows;
-  let html=`<h3 style="margin-top:16px">${T("المرحلة الثانية: تحويل الجلفانومتر إلى أميتر وفولتميتر","Stage 2: converting the galvanometer into an ammeter and a voltmeter")}</h3>`;
+  const wrap=stage.querySelector("#galv2Stage2");if(!wrap)return;
+  const b=session.bench,s2=b.s2;
+  let html=`<h3 style="margin-top:16px">${T("المرحلة الثانية: تحويل الجلفانومتر إلى أميتر وفولتميتر","Stage 2: converting the galvanometer into an ammeter and a voltmeter")} — ${T("العينة","Sample")} ${b.sampleIx+1}</h3>`;
   const kL=galvKFit(session);
   if(galvDistinct(session)<4||!kL){
-    html+=`<p class="small" style="margin:0">${T("أكمل المرحلة الأولى أولًا: صفوف عند أربعة تيارات مختلفة على الأقل ومعامل جدارة مستخرج من رسمك، ثم تفتح هذه المرحلة.","Complete stage 1 first: rows at at least four different currents and a figure of merit extracted from your graph, then this stage unlocks.")}</p>`;
+    html+=`<p class="small" style="margin:0">${T("أكمل المرحلة الأولى أولًا لهذه العينة: صفوف عند أربعة تيارات مختلفة على الأقل ومعامل جدارة مستخرج من رسمك، ثم تفتح هذه المرحلة.","Complete stage 1 for this sample first: rows at at least four different currents and a figure of merit extracted from your graph, then this stage unlocks.")}</p>`;
     wrap.innerHTML=html;return;
   }
   const IgL=50*kL;
+  const sh=galv2ShVal(s2),rm=galv2RmVal(s2);
+  html+=`
+   <p class="small" style="margin:0 0 6px">${T("مقاومة ملف الجلفانومتر المعلنة ","Stated galvanometer coil resistance ")}<b dir="ltr">Rg = ${b.Rg} Ω</b>${T(" · معامل جدارتك المقاس "," · your measured figure of merit ")}<b dir="ltr">${kL.toFixed(3)} µA/div</b>${T(" · تيار الانحراف الكامل من قياسك "," · full scale current from your measurement ")}<b dir="ltr">Ig = ${IgL.toFixed(1)} µA</b></p>
+   <p class="small" style="margin:0 0 6px">${T("المطلوب: أميتر مداه ","Required: an ammeter of range ")}<b dir="ltr">${LAB_GALV.rangeA} A</b>${T(" بشانت على التوازي، وفولتميتر مداه "," with a shunt in parallel, and a voltmeter of range ")}<b dir="ltr">${LAB_GALV.rangeV} V</b>${T(" بمضاعف على التوالي. احسب القيمتين من معامل جدارتك، ثم اضبطهما على عجلات صندوقي المقاومات العشرية في المشهد: المس العجلة لتدويرها خطوة، أو اسحبها بحركة دائرية لضبطها مباشرة."," with a multiplier in series. Work the two values out from your figure of merit, then set them on the dials of the two decade resistance boxes in the scene: tap a dial to step it, or drag it in a circle to set it directly.")}</p>
+   <p class="small" dir="ltr" style="margin:0 0 4px">Rsh = Ig·Rg / (${LAB_GALV.rangeA} − Ig) · Rm = ${LAB_GALV.rangeV} / Ig − Rg</p>
+   <div class="lab-scene" id="galv2ConvScene" dir="ltr"><svg id="galv2ConvSvg" viewBox="0 0 720 ${s2.fitted?650:470}" role="img" aria-label="${T("لوحة التحويل وصندوقا المقاومات العشرية: الشنت على التوازي مع ملف الجلفانومتر والمضاعف على التوالي معه، وأربع عجلات عشرية في كل صندوق","The conversion panel and the two decade resistance boxes: the shunt in parallel with the galvanometer coil and the multiplier in series with it, with four decade dials in each box")}"></svg></div>`;
   if(!s2.fitted){
     html+=`
-   <p class="small" style="margin:0 0 6px">${T("مقاومة ملف الجلفانومتر المعلنة ","Stated galvanometer coil resistance ")}<b dir="ltr">Rg = ${b.Rg} Ω</b>${T(" · معامل جدارتك المقاس "," · your measured figure of merit ")}<b dir="ltr">${kL.toFixed(3)} µA/div</b>${T(" · تيار الانحراف الكامل من قياسك "," · full scale current from your measurement ")}<b dir="ltr">Ig = ${IgL.toFixed(1)} µA</b></p>
-   <p class="small" style="margin:0 0 6px">${T("المطلوب: أميتر مداه ","Required: an ammeter of range ")}<b dir="ltr">${LAB_GALV.rangeA} A</b>${T(" بشانت على التوازي، وفولتميتر مداه "," with a shunt in parallel, and a voltmeter of range ")}<b dir="ltr">${LAB_GALV.rangeV} V</b>${T(" بمضاعف على التوالي."," with a multiplier in series.")}</p>
-   <p class="small" dir="ltr" style="margin:0 0 4px">Rsh = Ig·Rg / (${LAB_GALV.rangeA} − Ig) · Rm = ${LAB_GALV.rangeV} / Ig − Rg</p>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="g50InSh">${T("قيمتك المحسوبة للشنت (أوم)","Your calculated shunt (ohms)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="g50InSh" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${s2.Rsh}"><span class="lab-unit">Ω</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="g50InRm">${T("قيمتك المحسوبة للمضاعف (أوم)","Your calculated multiplier (ohms)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="g50InRm" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${s2.Rm}"><span class="lab-unit">Ω</span></div></div>
-   </div>
    <button class="btn primary block" id="g50Fit" style="margin-top:12px;min-height:52px">${T("تركيب الشنت والمضاعف واختبار العدّادين","Fit the shunt and multiplier and test the meters")}</button>
    <p class="small lab-hint" id="g50Hint"></p>`;
-    wrap.innerHTML=html;
-    const hint=wrap.querySelector("#g50Hint");
-    wrap.querySelector("#g50Fit").onclick=()=>{
-      const sh=parseReading(wrap.querySelector("#g50InSh").value),rm=parseReading(wrap.querySelector("#g50InRm").value);
-      if(isNaN(sh)||!(sh>0)){hint.textContent=T("اكتب قيمتك المحسوبة للشنت بالأوم أولًا.","Type your calculated shunt, in ohms, first.");return;}
-      if(isNaN(rm)||!(rm>0)){hint.textContent=T("اكتب قيمتك المحسوبة للمضاعف بالأوم أولًا.","Type your calculated multiplier, in ohms, first.");return;}
-      s2.Rsh=wrap.querySelector("#g50InSh").value;s2.Rm=wrap.querySelector("#g50InRm").value;
-      const IgA=LAB_GALV.testA*(sh/(b.Rg+sh))*1e6;
-      const IgV=(LAB_GALV.testV/(b.Rg+rm))*1e6;
-      s2.dA=Math.round(IgA/b.kFig);
-      s2.dV=Math.round(IgV/b.kFig);
-      s2.fitted=true;s2.compared=false;s2.res=null;
-      paintGalvStage2(session);
-    };
-    return;
-  }
-  const res=s2.res;
-  html+=`
-   <p class="small" style="margin:0 0 6px">${T("رُكّب الشنت ","The fitted shunt is ")}<b dir="ltr">${s2.Rsh} Ω</b>${T(" والمضاعف "," and the fitted multiplier is ")}<b dir="ltr">${s2.Rm} Ω</b>${T(". اختبار التيار عند "," · the current test is at ")}<b dir="ltr">${LAB_GALV.testA} A</b>${T(" واختبار الجهد عند "," and the voltage test at ")}<b dir="ltr">${LAB_GALV.testV} V</b>.</p>
-   <div class="lab-scene" id="g50Conv" dir="ltr"></div>
-   <h3 style="margin-top:12px">${T("اختبار التيار: أميترك المحوّل ضد أميتر العدة","Current test: your converted ammeter against the kit ammeter")}</h3>
-   <div class="lab-duo">
-     <div id="g50TestAm"></div>
-     <div id="g50TestGa"></div>
+  }else{
+    html+=`
+   <p class="small" style="margin:10px 0 6px">${T("رُكّب الشنت ","The fitted shunt is ")}<b dir="ltr">${galv2FmtR(sh)} Ω</b>${T(" والمضاعف "," and the fitted multiplier is ")}<b dir="ltr">${galv2FmtR(rm)} Ω</b>${T(". اختبار التيار عند "," · the current test is at ")}<b dir="ltr">${LAB_GALV.testA} A</b>${T(" واختبار الجهد عند "," and the voltage test at ")}<b dir="ltr">${LAB_GALV.testV} V</b>${T(". التقط قراءة كل اختبار من إبرتيه بالزر الخاص به.",". Capture each test's reading from its two needles with its own button.")}</p>
+   <div class="ctlrow" style="margin-top:8px">
+     <button class="btn ${s2.capA?"ghost":"amber"}" id="g50CapA" style="flex:1;min-height:52px">${s2.capA?T("قراءة اختبار التيار الملتقطة: ","Captured current test reading: ")+s2.capA.d+" div · "+s2.capA.ref.toFixed(2)+" A":T("التقاط قراءة اختبار التيار من الإبر","Capture the current test reading from the needles")}</button>
+     <button class="btn ${s2.capV?"ghost":"amber"}" id="g50CapV" style="flex:1;min-height:52px">${s2.capV?T("قراءة اختبار الجهد الملتقطة: ","Captured voltage test reading: ")+s2.capV.d+" div · "+s2.capV.ref.toFixed(1)+" V":T("التقاط قراءة اختبار الجهد من الإبر","Capture the voltage test reading from the needles")}</button>
    </div>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="g50InDA">${T("انحراف الجلفانومتر في اختبار التيار (قسم)","Galvanometer deflection in the current test (div)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="g50InDA" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${s2.dAin}"><span class="lab-unit">div</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="g50InRefA">${T("قراءة أميتر العدة (أمبير)","Kit ammeter reading (A)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="g50InRefA" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${s2.refAin}"><span class="lab-unit">A</span></div></div>
-   </div>
-   <h3 style="margin-top:14px">${T("اختبار الجهد: فولتميترك المحوّل ضد فولتميتر العدة","Voltage test: your converted voltmeter against the kit voltmeter")}</h3>
-   <div class="lab-duo">
-     <div id="g50TestVm"></div>
-     <div id="g50TestGv"></div>
-   </div>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="g50InDV">${T("انحراف الجلفانومتر في اختبار الجهد (قسم)","Galvanometer deflection in the voltage test (div)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="g50InDV" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${s2.dVin}"><span class="lab-unit">div</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="g50InRefV">${T("قراءة فولتميتر العدة (فولت)","Kit voltmeter reading (V)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="g50InRefV" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${s2.refVin}"><span class="lab-unit">V</span></div></div>
-   </div>
-   <div class="ctlrow" style="margin-top:12px">
+   <div class="ctlrow" style="margin-top:10px">
      <button class="btn primary" id="g50Compare" style="flex:1;min-height:52px">${T("مقارنة العدّادين المحوّلين بالمرجعيين","Compare the converted meters with the references")}</button>
-     <button class="btn ghost" id="g50Refit" style="min-height:52px">${T("تعديل القيمتين المحسوبتين","Change the two calculated values")}</button>
+     <button class="btn ghost" id="g50Refit" style="min-height:52px">${T("تعديل قيمتي الصندوقين","Change the two box values")}</button>
    </div>
    <p class="small lab-hint" id="g50Hint2"></p>`;
+  }
+  const res=s2.res;
   if(s2.compared&&res){
     html+=`
    <div class="lab-extract">
      <div class="lab-xrow"><span>${T("معامل جدارتك المقاس","Your measured figure of merit")}</span><b dir="ltr">${res.kL.toFixed(3)} µA/div</b></div>
      <div class="lab-xrow"><span>${T("معامل الجدارة المقبول","Accepted figure of merit")}</span><b dir="ltr">${b.kFig.toFixed(2)} µA/div</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ معامل جدارتك","Percentage error of your figure of merit")}</span><b dir="ltr">${res.kErr.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("شنتك المحسوب / الشنت الصحيح","Your calculated shunt / the correct shunt")}</span><b dir="ltr">${res.sh} Ω / ${res.shCorr.toFixed(5)} Ω</b></div>
-     <div class="lab-xrow"><span>${T("مضاعفك المحسوب / المضاعف الصحيح","Your calculated multiplier / the correct multiplier")}</span><b dir="ltr">${res.rm} Ω / ${res.rmCorr.toFixed(0)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("شنتك المحسوب / الشنت الصحيح","Your calculated shunt / the correct shunt")}</span><b dir="ltr">${galv2FmtR(res.sh)} Ω / ${res.shCorr.toFixed(5)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("مضاعفك المحسوب / المضاعف الصحيح","Your calculated multiplier / the correct multiplier")}</span><b dir="ltr">${galv2FmtR(res.rm)} Ω / ${res.rmCorr.toFixed(0)} Ω</b></div>
      <div class="lab-xrow"><span>${T("خطوة حساب قراءة الأميتر المحوّل: (الانحراف ÷ 50) × مدى الأميتر","Computation step for the converted ammeter reading: (deflection ÷ 50) × ammeter range")}</span><b dir="ltr">(${res.dA} ÷ 50) × ${LAB_GALV.rangeA} A = ${res.convA.toFixed(2)} A</b></div>
      <div class="lab-xrow"><span>${T("قراءة أميتر العدة عند التيار نفسه","Kit ammeter reading at the same current")}</span><b dir="ltr">${res.refA.toFixed(2)} A</b></div>
      <div class="lab-xrow"><span>${T("نسبة فرق الأميتر المحوّل","Percentage difference of the converted ammeter")}</span><b dir="ltr">${res.diffA.toFixed(1)}%</b></div>
@@ -29491,41 +29809,85 @@ function paintGalvStage2(session){
    <button class="btn primary block" id="g50Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   }
   wrap.innerHTML=html;
-  const cv=wrap.querySelector("#g50Conv");if(cv)cv.innerHTML=galvConvSVG(session);
-  const am=wrap.querySelector("#g50TestAm"),ga=wrap.querySelector("#g50TestGa"),vm=wrap.querySelector("#g50TestVm"),gv=wrap.querySelector("#g50TestGv");
-  if(am)am.innerHTML=LAB_INSTRUMENTS.ammeter(elecRoundI(LAB_GALV.testA));
-  if(ga)ga.innerHTML=LAB_INSTRUMENTS.galvanometer(s2.dA,null);
-  if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeter(LAB_GALV.testV);
-  if(gv)gv.innerHTML=LAB_INSTRUMENTS.galvanometer(s2.dV,null);
+  const svg=wrap.querySelector("#galv2ConvSvg");
+  if(svg)svg.innerHTML=galv2ConvSceneInner(session);
+  /* The decade dials: active only while the boxes are
+     unfitted. A tap steps a dial by one digit; a circular
+     drag sets it by angle (30 degrees per digit over the
+     -135 to +135 sweep). The scene repaints on release, so
+     a drag is never dropped by a repaint. */
+  if(svg&&!s2.fitted){
+    const dials=[];
+    for(let i=0;i<4;i++)dials.push({cx:75+i*74,cy:392,set:"shD",ix:i});
+    for(let i=0;i<4;i++)dials.push({cx:415+i*74,cy:392,set:"rmD",ix:i});
+    let dDrag=null;
+    const svgPt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720,y:(e.clientY-r.top)/r.height*(s2.fitted?650:470)};};
+    const dialDeg=(p,d)=>{let a=Math.atan2(p.x-d.cx,-(p.y-d.cy))*180/Math.PI;if(a>135)a=135;if(a<-135)a=-135;return Math.max(0,Math.min(9,Math.round((a+135)/30)));};
+    svg.addEventListener("pointerdown",e=>{
+      const p=svgPt(e);
+      const d=dials.find(dd=>Math.hypot(p.x-dd.cx,p.y-dd.cy)<=30);
+      if(!d)return;
+      dDrag={d:d,moved:false};
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+    });
+    svg.addEventListener("pointermove",e=>{
+      if(!dDrag)return;
+      const dg=dialDeg(svgPt(e),dDrag.d);
+      if(dg!==s2[dDrag.d.set][dDrag.d.ix]){s2[dDrag.d.set][dDrag.d.ix]=dg;dDrag.moved=true;}
+    });
+    svg.addEventListener("pointerup",()=>{
+      if(!dDrag)return;
+      if(!dDrag.moved)s2[dDrag.d.set][dDrag.d.ix]=(s2[dDrag.d.set][dDrag.d.ix]+1)%10;
+      dDrag=null;
+      paintGalv2Stage2(session);
+    });
+    svg.addEventListener("pointercancel",()=>{dDrag=null;});
+  }
+  if(!s2.fitted){
+    const hint=wrap.querySelector("#g50Hint");
+    const fitBtn=wrap.querySelector("#g50Fit");
+    if(fitBtn)fitBtn.onclick=()=>{
+      if(!(sh>0)){hint.textContent=T("صندوق الشنت ما زال على الصفر: اضبط عجلاته أولًا على قيمتك المحسوبة للشنت بالأوم.","The shunt box is still at zero: set its dials first to your calculated shunt value in ohms.");return;}
+      if(!(rm>0)){hint.textContent=T("صندوق المضاعف ما زال على الصفر: اضبط عجلاته أولًا على قيمتك المحسوبة للمضاعف بالأوم.","The multiplier box is still at zero: set its dials first to your calculated multiplier value in ohms.");return;}
+      const IgA=LAB_GALV.testA*(sh/(b.Rg+sh))*1e6;
+      const IgV=(LAB_GALV.testV/(b.Rg+rm))*1e6;
+      s2.dA=Math.round(IgA/b.kFig);
+      s2.dV=Math.round(IgV/b.kFig);
+      s2.fitted=true;s2.compared=false;s2.res=null;s2.capA=null;s2.capV=null;
+      paintGalv2Stage2(session);
+    };
+    return;
+  }
   const hint2=wrap.querySelector("#g50Hint2");
-  const saveInputs=()=>{
-    s2.dAin=wrap.querySelector("#g50InDA").value;s2.refAin=wrap.querySelector("#g50InRefA").value;
-    s2.dVin=wrap.querySelector("#g50InDV").value;s2.refVin=wrap.querySelector("#g50InRefV").value;
+  const capABtn=wrap.querySelector("#g50CapA"),capVBtn=wrap.querySelector("#g50CapV");
+  if(capABtn)capABtn.onclick=()=>{
+    /* Capture = the two needles as they stand, each at its
+       own instrument's least count: the converted meter's
+       whole-division deflection and the kit ammeter's
+       0.02 A display. Stored exactly as captured. */
+    s2.capA={d:s2.dA,ref:elecRoundI(LAB_GALV.testA)};
+    paintGalv2Stage2(session);
   };
-  wrap.querySelector("#g50Refit").onclick=()=>{saveInputs();s2.fitted=false;s2.compared=false;s2.res=null;paintGalvStage2(session);};
+  if(capVBtn)capVBtn.onclick=()=>{
+    s2.capV={d:s2.dV,ref:elecRoundV(LAB_GALV.testV)};
+    paintGalv2Stage2(session);
+  };
+  wrap.querySelector("#g50Refit").onclick=()=>{s2.fitted=false;s2.compared=false;s2.res=null;s2.capA=null;s2.capV=null;paintGalv2Stage2(session);};
   wrap.querySelector("#g50Compare").onclick=()=>{
-    saveInputs();
-    const dAr=parseReading(s2.dAin),refAr=parseReading(s2.refAin),dVr=parseReading(s2.dVin),refVr=parseReading(s2.refVin);
-    if(isNaN(dAr)||dAr<0||isNaN(refAr)||!(refAr>0)){hint2.textContent=T("اكتب انحراف الجلفانومتر وقراءة أميتر العدة في اختبار التيار أولًا.","Type the galvanometer deflection and the kit ammeter reading in the current test first.");return;}
-    if(isNaN(dVr)||dVr<0||isNaN(refVr)||!(refVr>0)){hint2.textContent=T("اكتب انحراف الجلفانومتر وقراءة فولتميتر العدة في اختبار الجهد أولًا.","Type the galvanometer deflection and the kit voltmeter reading in the voltage test first.");return;}
-    /* Round each typed reading ONCE, here at its record point, to
-       its instrument's least count (galvanometer 1 division, kit
-       ammeter 0.02 A, kit voltmeter 0.1 V): the rounded values are
-       written back into the boxes below, stored, and scored, so
-       displayed = stored = scored. */
-    const dA=Math.round(dAr),refA=elecRoundI(refAr),dV=Math.round(dVr),refV=elecRoundV(refVr);
-    if(dA>50||dV>50){hint2.textContent=T("انحراف أكبر من مدى تدريج الجلفانومتر (50 قسمًا) لا يمكن قراءته على تدريجه: راجع موضع الإبرة في الاختبارين.","A deflection larger than the galvanometer scale range (50 divisions) cannot be read on its scale: check the needle position in both tests.");return;}
-    s2.dAin=""+dA;s2.refAin=""+refA;s2.dVin=""+dV;s2.refVin=""+refV;
-    const sh=parseReading(s2.Rsh),rm=parseReading(s2.Rm);
+    if(!s2.capA){hint2.textContent=T("التقط قراءة اختبار التيار من إبرتيه أولًا بالزر الخاص به.","Capture the current test reading from its two needles first, with its own button.");return;}
+    if(!s2.capV){hint2.textContent=T("التقط قراءة اختبار الجهد من إبرتيه أولًا بالزر الخاص به.","Capture the voltage test reading from its two needles first, with its own button.");return;}
+    const dA=s2.capA.d,refA=s2.capA.ref,dV=s2.capV.d,refV=s2.capV.ref;
+    const kLf=galvKFit(session);
     const IgTrue=50*b.kFig*1e-6;
     const shCorr=IgTrue*b.Rg/(LAB_GALV.rangeA-IgTrue),rmCorr=LAB_GALV.rangeV/IgTrue-b.Rg;
     const convA=dA/50*LAB_GALV.rangeA,convV=dV/50*LAB_GALV.rangeV;
     const diffA=Math.abs(convA-refA)/refA*100,diffV=Math.abs(convV-refV)/refV*100;
-    const kErr=Math.abs(kL-b.kFig)/b.kFig*100;
+    const kErr=Math.abs(kLf-b.kFig)/b.kFig*100;
     const score=Math.max(0,Math.min(100,Math.round(100-(kErr+diffA+diffV)/3)));
-    s2.res={kL:kL,kErr:kErr,sh:sh,rm:rm,shCorr:shCorr,rmCorr:rmCorr,dA:dA,convA:convA,refA:refA,diffA:diffA,dV:dV,convV:convV,refV:refV,diffV:diffV,score:score};
+    s2.res={kL:kLf,kErr:kErr,sh:sh,rm:rm,shCorr:shCorr,rmCorr:rmCorr,dA:dA,convA:convA,refA:refA,diffA:diffA,dV:dV,convV:convV,refV:refV,diffV:diffV,score:score};
     s2.compared=true;
-    paintGalvStage2(session);
+    paintGalv2Stage2(session);
   };
   if(s2.compared&&res){
     const fb=wrap.querySelector("#g50Finish");
@@ -29533,8 +29895,8 @@ function paintGalvStage2(session){
       if(session.finished)return;
       session.finished=true;fb.disabled=true;
       const explain=T(
-        "قست معامل جدارة الجلفانومتر من قراءاتك أنت: مررت تيارات معلومة من مصدر معلن بالميكروأمبير وقرأت انحرافاتها بالأقسام، فجاء ميل رسم التيار مقابل الانحراف "+res.kL.toFixed(3)+" ميكروأمبير لكل قسم، مقابل القيمة المقبولة "+b.kFig.toFixed(2)+"، بنسبة خطأ "+res.kErr.toFixed(1)+"٪. ومن قياسك حسبت شانتًا "+res.sh+" أوم لأميتر مداه 1 أمبير (الصحيح "+res.shCorr.toFixed(5)+" أوم) ومضاعفًا "+res.rm+" أوم لفولتميتر مداه 10 فولت (الصحيح "+res.rmCorr.toFixed(0)+" أوم). وعند الاختبار قرأ أميترك المحوّل "+res.convA.toFixed(2)+" أمبير مقابل "+res.refA.toFixed(2)+" أمبير على أميتر العدة (فرق "+res.diffA.toFixed(1)+"٪)، وقرأ فولتميترك المحوّل "+res.convV.toFixed(1)+" فولت مقابل "+res.refV.toFixed(1)+" فولت على فولتميتر العدة (فرق "+res.diffV.toFixed(1)+"٪). الشنت على التوازي لأنه يقتطع فائض التيار بعيدًا عن الملف، والمضاعف على التوالي لأنه يقتطع فائض الجهد بعيدًا عنه، وبهذين التركيبين تتحول أداة تقيس الميكروأمبير إلى عدّادات تقيس الأمبير والفولت.",
-        "You measured the figure of merit of the galvanometer from your own readings: you passed known currents from a stated microampere source and read their deflections in divisions, and the slope of current against deflection came out as "+res.kL.toFixed(3)+" microamperes per division, against the accepted value of "+b.kFig.toFixed(2)+", a percentage error of "+res.kErr.toFixed(1)+"%. From your measurement you calculated a shunt of "+res.sh+" ohms for an ammeter of range 1 A (the correct value is "+res.shCorr.toFixed(5)+" ohms) and a multiplier of "+res.rm+" ohms for a voltmeter of range 10 V (the correct value is "+res.rmCorr.toFixed(0)+" ohms). At the tests, your converted ammeter read "+res.convA.toFixed(2)+" A against "+res.refA.toFixed(2)+" A on the kit ammeter (a difference of "+res.diffA.toFixed(1)+"%), and your converted voltmeter read "+res.convV.toFixed(1)+" V against "+res.refV.toFixed(1)+" V on the kit voltmeter (a difference of "+res.diffV.toFixed(1)+"%). The shunt goes in parallel because it diverts the excess current away from the coil, and the multiplier goes in series because it drops the excess voltage away from it, and with these two fittings an instrument that measures microamperes becomes meters that measure amperes and volts.");
+        "قست معامل جدارة الجلفانومتر من قراءاتك أنت: مررت تيارات معلومة من مصدر معلن بالميكروأمبير وقرأت انحرافاتها بالأقسام، فجاء ميل رسم التيار مقابل الانحراف "+res.kL.toFixed(3)+" ميكروأمبير لكل قسم، مقابل القيمة المقبولة "+b.kFig.toFixed(2)+"، بنسبة خطأ "+res.kErr.toFixed(1)+"٪. ومن قياسك حسبت شانتًا "+galv2FmtR(res.sh)+" أوم لأميتر مداه 1 أمبير (الصحيح "+res.shCorr.toFixed(5)+" أوم) ومضاعفًا "+galv2FmtR(res.rm)+" أوم لفولتميتر مداه 10 فولت (الصحيح "+res.rmCorr.toFixed(0)+" أوم). وعند الاختبار قرأ أميترك المحوّل "+res.convA.toFixed(2)+" أمبير مقابل "+res.refA.toFixed(2)+" أمبير على أميتر العدة (فرق "+res.diffA.toFixed(1)+"٪)، وقرأ فولتميترك المحوّل "+res.convV.toFixed(1)+" فولت مقابل "+res.refV.toFixed(1)+" فولت على فولتميتر العدة (فرق "+res.diffV.toFixed(1)+"٪). الشنت على التوازي لأنه يقتطع فائض التيار بعيدًا عن الملف، والمضاعف على التوالي لأنه يقتطع فائض الجهد بعيدًا عنه، وبهذين التركيبين تتحول أداة تقيس الميكروأمبير إلى عدّادات تقيس الأمبير والفولت.",
+        "You measured the figure of merit of the galvanometer from your own readings: you passed known currents from a stated microampere source and read their deflections in divisions, and the slope of current against deflection came out as "+res.kL.toFixed(3)+" microamperes per division, against the accepted value of "+b.kFig.toFixed(2)+", a percentage error of "+res.kErr.toFixed(1)+"%. From your measurement you calculated a shunt of "+galv2FmtR(res.sh)+" ohms for an ammeter of range 1 A (the correct value is "+res.shCorr.toFixed(5)+" ohms) and a multiplier of "+galv2FmtR(res.rm)+" ohms for a voltmeter of range 10 V (the correct value is "+res.rmCorr.toFixed(0)+" ohms). At the tests, your converted ammeter read "+res.convA.toFixed(2)+" A against "+res.refA.toFixed(2)+" A on the kit ammeter (a difference of "+res.diffA.toFixed(1)+"%), and your converted voltmeter read "+res.convV.toFixed(1)+" V against "+res.refV.toFixed(1)+" V on the kit voltmeter (a difference of "+res.diffV.toFixed(1)+"%). The shunt goes in parallel because it diverts the excess current away from the coil, and the multiplier goes in series because it drops the excess voltage away from it, and with these two fittings an instrument that measures microamperes becomes meters that measure amperes and volts.");
       completeExp(session.exp,res.score,explain);
     };
   }
@@ -29543,7 +29905,7 @@ function paintGalvStage2(session){
 /* Register the batch 9 builders with the existing bench engine. */
 LAB_BENCH_BUILDERS[15]=buildIndBench;
 LAB_BENCH_BUILDERS[16]=buildRcBench;
-LAB_BENCH_BUILDERS[50]=buildGalvBench;
+LAB_BENCH_BUILDERS[50]=buildGalv2Bench;
 </script>
 
 <script>
@@ -30476,34 +30838,35 @@ Object.assign(LAB_DEFS,{
     n:27,kind:"bench",
     formula:"f_0 = \\frac{1}{2\\pi\\sqrt{L\\,C}}",
     init(session){
-      const Ls=[0.020,0.025,0.030,0.035,0.040];
-      session.bench={L:Ls[ri(0,Ls.length-1)],f:1000,fine:0,vd:0.5};
+      const Ls=[0.020,0.025,0.030,0.035,0.040],pool=Ls.slice(),S=[];
+      while(S.length<3&&pool.length)S.push(pool.splice(ri(0,pool.length-1),1)[0]);
+      session.bench={L:S[0],samples:S,sampleIx:0,f:1000,fine:0,vd:0.5};
     },
     instructions:{
       ar:{
         works:"في دائرة RLC على التوالي تتنافس مفاعلتان متعاكستان: المفاعلة الحثية تكبر مع التردد، والمفاعلة السعوية تصغر مع التردد. وعند تردد واحد بعينه تتساوى المفاعلتان فتلغي إحداهما الأخرى تمامًا، ولا يبقى أمام المصدر إلا المقاومة وحدها، فيمر أكبر تيار ممكن: هذا هو الرنين، وتردده f0 يساوي واحدًا مقسومًا على 2π في الجذر التربيعي لحاصل ضرب L في C. بعيدًا عن الرنين تكبر إحدى المفاعلتين فتخنق التيار، ولهذا يرسم التيار مقابل التردد قمة حادة عند f0. والقمة نفسها تُقاس بصدق من نقطتي نصف القدرة: الترددين اللذين ينخفض عندهما التيار إلى قمته مقسومة على الجذر التربيعي لاثنين، لأن حاصل ضرب هذين الترددين يساوي مربع تردد الرنين تمامًا في هذه الدائرة. فإذا وجدت نقطتي نصف القدرة من صفوفك بالاستيفاء بين القراءات، حصلت على f0 من غير أن تحتاج إلى الوقوف على القمة نفسها بدقة، ومن f0 والسعة المعلنة C تحسب الحث الذاتي L الذي يبقى مخفيًا عنك حتى لوحة الاستخراج.",
-        moves:"المعطيات المعلنة أعلى المنصة: مقاومة R تساوي 30 أوم، وسعة C تساوي 1.0 ميكروفاراد، ومقاومة استشعار 10 أوم على التوالي يقرأ راسم الإشارات جهدها، وسعة مصدر 6.0 فولت، وحث ذاتي مخفي. تردد المولد تقرؤه من عدّاده المعلن وتضبطه بالمنزلق من 400 إلى 1600 هرتز بخطوات 10 هرتز، وبجانب المنزلق مقبض ضبط دقيق حقيقي (فيرنيه) يضيف من ناقص 9 إلى زائد 9 هرتز بخطوات هرتز واحد: اسحبه رأسيًا أو حرّكه بزرّي الناقص والزائد، فتظهر حالته بجانبه، والتردد الذي تعمل به المنصة في كل مكان (عدّاد المشهد وموجة الشاشة والصف المسجل) هو مجموع الخشن والدقيق من مصدر واحد، فبه تضبط آخر كسر من الخطوة حين تقترب من القمة أو من نقطة نصف قدرة. راسم الإشارات موصول عبر مقاومة الاستشعار وحدها: في كل مرة تغيّر فيها التردد تضبط المنصة إعداد الفولت لكل قسم تلقائيًا إلى أنعم إعداد يبقي الموجة كاملة داخل الشاشة وكبيرة، ويظهر الإعداد المختار مضاءً في الشرائح، ويمكنك اختيار إعداد آخر بنفسك من الشرائح قبل التسجيل إن أردت. واقرأ سعة الموجة بالأقسام لأقرب 0.2 قسم، فتحسب المنصة التيار من قراءتك مقسومة على مقاومة الاستشعار. قراءتك المكتوبة تُقرّب عند التسجيل إلى أقرب 0.2 قسم، وهو أصغر تدريج الأداة، فالرقم المخزّن والذي تُحسب منه النتائج هو الرقم الذي قرأته بعينه. لن تقبل المنصة التسجيل إذا خرجت الموجة عن الشاشة أو صغُرت عن قسم ونصف عند الإعداد المختار، ولن تقبله أيضًا إذا وقعت سعة الموجة عند التردد والإعداد الحاليين حيث يجعل تقريب 0.2 قسم وحده خطأ التيار أكبر من 3 بالمئة، فعندها حرّك التردد هرتزات قليلة بمقبض الضبط الدقيق أو غيّر الإعداد وسجّل من جديد. اصطاد القمة بالحصر: ابدأ بخطوات واسعة حتى تجد أين يبلغ التيار أكبره، ثم ضيّق خطواتك حول القمة، وواصل التسجيل في الاتجاهين حتى ينخفض التيار دون قيمته العظمى مقسومة على الجذر التربيعي لاثنين في كل جانب، فهذا الانخفاض هو ما يفتح الاستخراج. وانتبه لقاعدتي الصدق في الاستخراج: نقطة نصف القدرة في كل جانب تُستوفى بين صفين متجاورين، فإذا تباعد هذان الصفان أكثر من 50 هرتز لم يعد موضع النقطة صادقًا، وأعلى صف عندك يجب أن يكون مثبّتًا بصفوف ضمن 50 هرتز من جانبيه، لأن مستوى القمة نفسه يُبنى عليه. فإذا نقص شرط منهما طلبت منك المنصة صفوفًا أقرب في الموضع الناقص قبل أن تفتح الاستخراج، ومقبض الضبط الدقيق صُنع لهذا بالضبط.",
+        moves:"المعطيات المعلنة أعلى المنصة: مقاومة R تساوي 30 أوم، وسعة C تساوي 1.0 ميكروفاراد، ومقاومة استشعار 10 أوم على التوالي يقرأ راسم الإشارات جهدها، وسعة مصدر 6.0 فولت، وحث ذاتي مخفي. تردد المولد تقرؤه من شاشة جهاز المولد نفسه وتضبطه ببكرته الخشنة: اسحبها بحركة دائرية فتتحرك بخطوات 10 هرتز من 400 إلى 1600 هرتز (والمسها لمسة سريعة للتقدم خطوة واحدة)، وبجانبها بكرة ضبط دقيق حقيقية (فيرنيه) تضيف من ناقص 9 إلى زائد 9 هرتز بخطوات هرتز واحد: اسحبها بحركة دائرية أيضًا، ولمسها يعيدها إلى الصفر، والتردد الذي تعمل به المنصة في كل مكان (شاشة المولد وموجة الراسم والصف المسجل) هو مجموع الخشن والدقيق من مصدر واحد، فبه تضبط آخر كسر من الخطوة حين تقترب من القمة أو من نقطة نصف قدرة. راسم الإشارات موصول عبر مقاومة الاستشعار وحدها: في كل مرة تغيّر فيها التردد تدير المنصة مفتاح الفولت لكل قسم الدوّار على الراسم تلقائيًا إلى أنعم إعداد يبقي الموجة كاملة داخل الشاشة وكبيرة، ويمكنك تدوير المفتاح بنفسك قبل التسجيل إن أردت، فيبقى اختيارك حتى تغيّر التردد من جديد. واقرأ سعة الموجة بالأقسام على شبكة الشاشة لأقرب 0.2 قسم، فزر «تسجيل القراءة» يلتقط السعة المعروضة بعينها عند أصغر تدريج للأداة (0.2 قسم) وتحسب المنصة التيار منها مقسومة على مقاومة الاستشعار، فالرقم المخزّن والذي تُحسب منه النتائج هو الرقم المعروض على الشاشة بعينه، ولا كتابة يدوية في هذه المنصة. لن تقبل المنصة التسجيل إذا خرجت الموجة عن الشاشة أو صغُرت عن قسم ونصف عند الإعداد المختار، ولن تقبله أيضًا إذا وقعت سعة الموجة عند التردد والإعداد الحاليين حيث يجعل تقريب 0.2 قسم وحده خطأ التيار أكبر من 3 بالمئة، فعندها حرّك التردد هرتزات قليلة بمقبض الضبط الدقيق أو غيّر الإعداد وسجّل من جديد. اصطاد القمة بالحصر: ابدأ بخطوات واسعة حتى تجد أين يبلغ التيار أكبره، ثم ضيّق خطواتك حول القمة، وواصل التسجيل في الاتجاهين حتى ينخفض التيار دون قيمته العظمى مقسومة على الجذر التربيعي لاثنين في كل جانب، فهذا الانخفاض هو ما يفتح الاستخراج. وانتبه لقاعدتي الصدق في الاستخراج: نقطة نصف القدرة في كل جانب تُستوفى بين صفين متجاورين، فإذا تباعد هذان الصفان أكثر من 50 هرتز لم يعد موضع النقطة صادقًا، وأعلى صف عندك يجب أن يكون مثبّتًا بصفوف ضمن 50 هرتز من جانبيه، لأن مستوى القمة نفسه يُبنى عليه. فإذا نقص شرط منهما طلبت منك المنصة صفوفًا أقرب في الموضع الناقص قبل أن تفتح الاستخراج، وبكرة الضبط الدقيق صُنعت لهذا بالضبط. وعلى صينية العينات ثلاث ملفات مرقّمة بقيم حث مختلفة مخفية عنك: ركّب أي واحدة باللمس، ولكل عينة جدولها ورسمها واستخراجها المحفوظة عند التبديل، وإكمال عينة واحدة يحقق هدف التجربة.",
         steps:[
           "لاحظ المعطيات المعلنة أعلى المنصة: R تساوي 30 أوم، وC تساوي 1.0 ميكروفاراد، ومقاومة الاستشعار 10 أوم، وأن الحث الذاتي مخفي حتى الاستخراج.",
-          "حرّك منزلق التردد إلى قيمة أولى واقرأ التردد من عدّاد المولد المعلن بجانب المنزلق.",
-          "جرّب مقبض الضبط الدقيق بجانب المنزلق: حرّكه بزرّي الناقص والزائد أو اسحبه رأسيًا ولاحظ أن حالة المقبض تظهر بجانبه وأن التردد الفعّال المعروض هو مجموع الخشن والدقيق، ثم أعده إلى الصفر قبل أن تبدأ المسح.",
-          "لاحظ إعداد الفولت لكل قسم الذي اختارته المنصة تلقائيًا لهذا التردد (ويمكنك تغييره من الشرائح قبل التسجيل)، واقرأ سعة موجة مقاومة الاستشعار بالأقسام لأقرب 0.2 قسم واكتبها، ثم اضغط «تسجيل الصف»: يظهر الصف بترددك وتيارك المحسوب من قراءتك. فإذا رفضت المنصة الصف لأن سعة الموجة عند هذا التردد بعينه لا تُقرأ بصدق، حرّك التردد هرتزات قليلة بمقبض الضبط الدقيق وسجّل من جديد.",
+          "على صينية العينات ثلاث ملفات مرقّمة بقيم حث مختلفة: المس أي ملف لتركيبه (لكل عينة جدولها ورسمها واستخراجها المحفوظة عند التبديل، وإكمال عينة واحدة يحقق الهدف)، ثم اسحب بكرة التردد الخشنة على جهاز المولد بحركة دائرية إلى قيمة أولى واقرأ التردد من شاشة المولد نفسه.",
+          "جرّب بكرة الضبط الدقيق بجانب البكرة الخشنة: اسحبها بحركة دائرية ولاحظ أن شاشة المولد تعرض دائمًا التردد الفعّال (مجموع الخشن والدقيق)، ثم المسها لمسة سريعة لإعادتها إلى الصفر قبل أن تبدأ المسح.",
+          "لاحظ إعداد الفولت لكل قسم الذي اختاره مفتاح الراسم الدوّار تلقائيًا لهذا التردد (ويمكنك تدوير المفتاح بنفسك قبل التسجيل)، واقرأ سعة موجة مقاومة الاستشعار بالأقسام على شبكة الشاشة لأقرب 0.2 قسم، ثم اضغط «تسجيل القراءة»: يلتقط الزر السعة المعروضة فيظهر الصف بترددك وتيارك المحسوب منها. فإذا رفضت المنصة الصف لأن سعة الموجة عند هذا التردد بعينه لا تُقرأ بصدق، حرّك التردد هرتزات قليلة بمقبض الضبط الدقيق وسجّل من جديد.",
           "امسح الترددات بخطوات واسعة أولًا (كل 100 هرتز مثلًا) لترى أين يقفز التيار إلى قمته.",
-          "حول القمة، ضيّق خطواتك إلى 10 أو 20 هرتز وسجّل صفوفًا متقاربة تبرز شكل القمة، واستخدم مقبض الضبط الدقيق للوقوف على ترددات بعينها بين خطوات المنزلق.",
+          "حول القمة، ضيّق خطواتك إلى 10 أو 20 هرتز وسجّل صفوفًا متقاربة تبرز شكل القمة، واستخدم بكرة الضبط الدقيق للوقوف على ترددات بعينها بين خطوات البكرة الخشنة.",
           "واصل التسجيل بعيدًا عن القمة في الاتجاهين حتى ينخفض التيار في كل جانب دون القمة مقسومة على الجذر التربيعي لاثنين (نحو 71 بالمئة من القمة)، وبما لا يقل عن سبعة صفوف في المجموع، واحرص أن يكون الصفان المحيطان بموضع الانخفاض في كل جانب متقاربين بما لا يزيد عن 50 هرتز، وأن يكون أعلى صف مثبّتًا بصفوف ضمن 50 هرتز من جانبيه، فإذا طلبت المنصة صفوفًا أقرب سجّلها في الموضع الناقص مستخدمًا الضبط الدقيق عند الحاجة.",
           "انزل إلى قسم «الرسم والاستخراج»: يرسم لك I0 مقابل f ويعلّم قمتك ونقطتي نصف القدرة المستوفتين من صفوفك.",
           "اقرأ تردد رنينك المستخرج وقارنه بالتردد المقبول المحسوب من الحث المخفي والسعة المعلنة، واقرأ حثك المحسوب من ترددك وقارنه بالحث المقبول ونسبتي الخطأ، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"In a series RLC circuit two reactances compete in opposite directions: the inductive reactance grows with frequency, and the capacitive reactance shrinks with frequency. At one particular frequency the two reactances become equal and cancel each other exactly, leaving only the resistance facing the supply, so the largest possible current flows: that is resonance, and its frequency f0 equals one divided by 2 pi times the square root of the product of L and C. Away from resonance one of the reactances grows and chokes the current, so a plot of current against frequency draws a sharp peak at f0. The peak itself is measured honestly from the two half power points: the two frequencies at which the current falls to its peak value divided by the square root of two, because the product of those two frequencies equals the square of the resonance frequency exactly in this circuit. If you find the two half power points from your rows by interpolating between readings, you obtain f0 without needing to stand exactly on the peak itself, and from f0 and the stated capacitance C you work out the inductance L, which stays hidden from you until the extraction panel.",
-        moves:"The stated data above the bench: a resistance R of 30 ohms, a capacitance C of 1.0 microfarad, a sense resistor of 10 ohms in series whose voltage the oscilloscope reads, a supply amplitude of 6.0 V, and a hidden inductance. The generator frequency is read from its stated readout and set with the slider from 400 to 1600 Hz in steps of 10 Hz, and beside the slider there is a real fine tuning vernier knob that adds from minus 9 to plus 9 Hz in steps of one hertz: drag it vertically or move it with the minus and plus buttons, and its state is shown beside it. The frequency the bench uses everywhere (the scene readout, the screen wave and the recorded row) is the coarse plus fine sum from a single source, so with it you set the last fraction of a step when you close in on the peak or on a half power point. The oscilloscope is connected across the sense resistor alone: every time you change the frequency, the bench sets the volts per division automatically to the finest setting that keeps the wave complete inside the screen and large, and the chosen setting shows lit in the chips, and you may still pick another setting yourself from the chips before recording if you wish. Read the wave amplitude in divisions to the nearest 0.2 division, and the bench works out the current from your reading divided by the sense resistance. Your typed reading is rounded at record time to the nearest 0.2 division, the least count of the instrument, so the number that is stored and worked from is the very number you read. The bench will not record while the wave runs off the screen or is smaller than one and a half divisions at the chosen setting, and it will also refuse a row at a frequency and setting where the wave amplitude falls where the 0.2 division rounding alone would put more than 3 percent into the current: nudge the frequency by a few hertz with the fine tuning knob or change the setting, then record again. Hunt the peak by bracketing: start with wide steps until you find where the current reaches its largest, then narrow your steps around the peak, and keep recording in both directions until the current falls below its maximum divided by the square root of two on each side, because that fall is what unlocks the extraction. And mind the two honesty rules of the extraction: the half power point on each side is interpolated between two neighbouring rows, so if those two rows are more than 50 Hz apart the position of the point is no longer honest, and your highest row must be pinned by rows within 50 Hz on both of its sides, because the peak level itself is built on it. If either condition is missing, the bench will ask you for closer rows at the missing place before it unlocks the extraction. The fine tuning knob exists for exactly that.",
+        moves:"The stated data above the bench: a resistance R of 30 ohms, a capacitance C of 1.0 microfarad, a sense resistor of 10 ohms in series whose voltage the oscilloscope reads, a supply amplitude of 6.0 V, and a hidden inductance. The generator frequency is read from the generator unit's own LCD and set with its coarse knob: drag it in a circle and it moves in steps of 10 Hz from 400 to 1600 Hz (a quick tap advances one step), and beside it a real fine tuning vernier knob adds from minus 9 to plus 9 Hz in steps of one hertz: drag it in a circle too, and a tap returns it to zero. The frequency the bench uses everywhere (the generator LCD, the scope wave and the recorded row) is the coarse plus fine sum from a single source, so with it you set the last fraction of a step when you close in on the peak or on a half power point. The oscilloscope is connected across the sense resistor alone: every time you change the frequency, the bench turns the oscilloscope's rotary volts per division switch automatically to the finest setting that keeps the wave complete inside the screen and large, and you may still turn the switch yourself before recording if you wish; your choice then holds until you next change the frequency. Read the wave amplitude in divisions on the screen graticule to the nearest 0.2 division: the Record button captures the displayed amplitude itself at the instrument's least count (0.2 division), and the bench works out the current from it divided by the sense resistance, so the number that is stored and worked from is the very number on the screen; there is no typing on this bench. The bench will not record while the wave runs off the screen or is smaller than one and a half divisions at the chosen setting, and it will also refuse a row at a frequency and setting where the wave amplitude falls where the 0.2 division rounding alone would put more than 3 percent into the current: nudge the frequency by a few hertz with the fine tuning knob or change the setting, then record again. Hunt the peak by bracketing: start with wide steps until you find where the current reaches its largest, then narrow your steps around the peak, and keep recording in both directions until the current falls below its maximum divided by the square root of two on each side, because that fall is what unlocks the extraction. And mind the two honesty rules of the extraction: the half power point on each side is interpolated between two neighbouring rows, so if those two rows are more than 50 Hz apart the position of the point is no longer honest, and your highest row must be pinned by rows within 50 Hz on both of its sides, because the peak level itself is built on it. If either condition is missing, the bench will ask you for closer rows at the missing place before it unlocks the extraction. The fine tuning knob exists for exactly that. On the samples tray there are three numbered coils of different hidden inductance: fit any one by tapping it; each sample keeps its own table, graph and extraction when you switch, and completing one sample satisfies the experiment's goal.",
         steps:[
           "Note the stated data above the bench: R equals 30 ohms, C equals 1.0 microfarad, the sense resistor is 10 ohms, and the inductance is hidden until the extraction.",
-          "Move the frequency slider to a first value and read the frequency from the stated generator readout beside the slider.",
-          "Try the fine tuning knob beside the slider: move it with the minus and plus buttons or drag it vertically, and notice that the knob's state is shown beside it and that the effective frequency displayed is the coarse plus fine sum. Then set it back to zero before you start scanning.",
-          "Note the volts per division setting the bench has chosen automatically for this frequency (you may change it from the chips before recording), read the amplitude of the sense resistor wave in divisions to the nearest 0.2 division and type it in, then press «Record row»: the row appears with your frequency and your current worked out from your reading. If the bench refuses the row because the amplitude at this exact frequency cannot be read honestly, nudge the frequency by a few hertz with the fine tuning and record again.",
+          "On the samples tray there are three numbered coils of different inductance: tap one to fit it (each sample keeps its own table, graph and extraction when you switch, and completing one sample meets the goal). Then drag the generator's coarse frequency knob in a circle to a first value and read the frequency from the generator's own LCD.",
+          "Try the fine tuning vernier knob beside the coarse knob: drag it in a circle and notice that the generator LCD always shows the effective frequency (the coarse plus fine sum). Then tap it to return it to zero before you start scanning.",
+          "Note the volts per division setting the scope's rotary switch has chosen automatically for this frequency (you may turn the switch yourself before recording), read the amplitude of the sense resistor wave in divisions on the screen graticule to the nearest 0.2 division, then press «Record reading»: the button captures the displayed amplitude and the row appears with your frequency and your current worked out from it. If the bench refuses the row because the amplitude at this exact frequency cannot be read honestly, nudge the frequency by a few hertz with the fine tuning and record again.",
           "Scan the frequencies with wide steps first (every 100 Hz, for example) to see where the current jumps to its peak.",
-          "Around the peak, narrow your steps to 10 or 20 Hz and record close rows that bring out the shape of the peak, and use the fine tuning knob to stand on exact frequencies between the slider steps.",
+          "Around the peak, narrow your steps to 10 or 20 Hz and record close rows that bring out the shape of the peak, and use the fine tuning knob to stand on exact frequencies between the coarse knob steps.",
           "Keep recording further from the peak in both directions until the current on each side falls below the peak divided by the square root of two (about 71 percent of the peak), with at least seven rows in total, and make sure the two rows surrounding the fall on each side are no more than 50 Hz apart, and that your highest row is pinned by rows within 50 Hz on both of its sides. If the bench asks for closer rows, record them at the missing place, using the fine tuning when you need it.",
           "Go down to the graph and extraction section: it plots I0 against f and marks your peak and the two half power points interpolated from your rows.",
           "Read your extracted resonance frequency and compare it with the accepted frequency computed from the hidden inductance and the stated capacitance, and read your inductance computed from your frequency and compare it with the accepted inductance and the two percentage errors, then press the finish button to save your result."
@@ -30618,209 +30981,413 @@ function rlcGraphSVG(hp){
      <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("سعة التيار I0 (أمبير)","Current amplitude I0 (A)")}</text>
    </svg></div>`;
 }
-function rlcSceneSVG(session){
-  const b=session.bench,fEff=rlcFreq(b);
-  return `<svg viewBox="0 0 360 244" role="img" aria-label="${T("مولد دوال بشاشة ومقابض يغذي دائرة RLC على التوالي: مقاومة أسطوانية بأشرطة ملونة وملف على قلب حديدي ومكثف أسطواني ومقاومة استشعار، ومجسا راسم إشارات عبر مقاومة الاستشعار","A function generator with a screen and knobs feeding a series RLC circuit: a cylindrical resistor with colour bands, an inductor on an iron core, a cylindrical capacitor and a sense resistor, with oscilloscope probes across the sense resistor")}">
+/* ============================================================
+   Exp 27 FLAGSHIP REBUILD (the Exp 11 / Exp 26 pattern): the
+   bench is ONE composed 720x540 SVG scene on the dark lab
+   table. A function generator with a digital frequency
+   readout, a coarse frequency knob the learner drags in a
+   circle (400 to 1600 Hz in the stated 10 Hz steps) and a
+   fine vernier knob beside it (minus 9 to plus 9 Hz in 1 Hz
+   steps, a tap resets it to zero); a series RLC board (the
+   stated R = 30 ohm, the fitted coil sample, the stated
+   C = 1.0 microfarad and the stated sense resistor
+   Rs = 10 ohm) wired in fixed right-angle channels; and an
+   oscilloscope whose screen shows the sense resistor wave
+   and whose rotary volts-per-division switch the learner
+   turns (the bench still auto-ranges at every frequency
+   change, exactly as audited). Direct manipulation only:
+   no HTML slider, no vernier widget, no setting chips and
+   no typed amplitude anywhere. The Record button captures
+   the amplitude the screen actually displays, estimated at
+   the scope's 0.2 division least count (acRoundDiv, the
+   single rounding of Experiments 26 and 27), and every
+   stored and scored quantity derives from that captured
+   reading alone, so displayed = stored = scored.
+   PHYSICS, GENERATOR, GATES AND SCORING UNCHANGED: LAB_RLC,
+   rlcTrueI, rlcAutoVd, rlcRowErrPct (the 3 percent admission
+   replay), rlcHalfPower, rlcFreq (coarse plus fine from the
+   one source) and every extraction gate in paintRlc2Data
+   (7 rows, bracketed peak, half power crossings bracketed
+   by rows at most 50 Hz apart, the highest row pinned
+   within 50 Hz on both sides) are exactly as audited; the
+   score is still 100 minus the mean of the frequency and
+   inductance percentage errors.
+   SAMPLES (the standing rule): the measured component is
+   the coil, so the bench deals THREE coil samples per
+   attempt, three distinct values drawn from the generator's
+   own standing set (20, 25, 30, 35, 40 mH, at least 5 mH
+   apart by construction of the set), each keeping its own
+   rows, graph and extraction in bench.rowsSet (session.rows
+   always points at the fitted sample's rows), and
+   completing any one sample completes the experiment.
+   The oscilloscope here has NO range switch of the Exp 11
+   kind to add: its volts-per-division ladder IS its range
+   control, and it is a real rotary switch on its front
+   panel; its setting is part of the audited record path
+   (auto-ranged by the bench, learner-adjustable after),
+   never a second range layered on top.
+   ============================================================ */
+function rlc2Calc(b){
+  const fEff=rlcFreq(b);
+  const I=rlcTrueI(b,fEff),Vs=I*LAB_RLC.Rs,amp=Vs/b.vd;
+  return {fEff:fEff,I:I,Vs:Vs,amp:amp,d:acRoundDiv(amp)};
+}
+/* The oscilloscope screen of THIS bench, drawn inside the
+   composed scene: the shipped 10 by 8 graticule, minor ticks
+   every 0.2 division along the centre lines, and the sense
+   wave at its true amplitude on the one held setting b.vd,
+   clipped by the screen edge exactly as on a real scope. */
+function rlc2ScreenInner(b){
+  const c=rlc2Calc(b);
+  const X0=272,Y0=272,DWx=32,DWy=20,W=320,H=160,CX=X0+W/2,CY=Y0+H/2,perDiv=5;
+  let grid="";
+  for(let i=0;i<=10;i++){const x=X0+i*DWx;grid+=`<line x1="${x.toFixed(1)}" y1="${Y0}" x2="${x.toFixed(1)}" y2="${Y0+H}" stroke="rgba(125,211,252,${i===5?0.38:0.15})" stroke-width="1"/>`;}
+  for(let j=0;j<=8;j++){const y=Y0+j*DWy;grid+=`<line x1="${X0}" y1="${y.toFixed(1)}" x2="${X0+W}" y2="${y.toFixed(1)}" stroke="rgba(125,211,252,${j===4?0.38:0.15})" stroke-width="1"/>`;}
+  let ticks="";
+  for(let k=0;k<=50;k++){const x=X0+k*DWx/5;ticks+=`<line x1="${x.toFixed(1)}" y1="${CY-4}" x2="${x.toFixed(1)}" y2="${CY+4}" stroke="rgba(125,211,252,.4)" stroke-width="1"/>`;}
+  for(let k=0;k<=40;k++){const y=Y0+k*DWy/5;ticks+=`<line x1="${CX-4}" y1="${y.toFixed(1)}" x2="${CX+4}" y2="${y.toFixed(1)}" stroke="rgba(125,211,252,.4)" stroke-width="1"/>`;}
+  let dAttr="";
+  for(let x=0;x<=W;x+=4){
+    const y=CY-c.amp*DWy*Math.sin(2*Math.PI*(x/DWx)/perDiv);
+    dAttr+=(x===0?"M":"L")+(X0+x).toFixed(1)+" "+y.toFixed(1)+" ";
+  }
+  return `
+   <rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="#0b1a21"/>
+   ${grid}
+   ${ticks}
+   <defs><clipPath id="rlc2ScrClip"><rect x="${X0}" y="${Y0}" width="${W}" height="${H}"/></clipPath></defs>
+   <g clip-path="url(#rlc2ScrClip)">
+     <path d="${dAttr}" fill="none" stroke="#57e389" stroke-width="6" opacity="0.16" stroke-linejoin="round"/>
+     <path d="${dAttr}" fill="none" stroke="#57e389" stroke-width="2.4" stroke-linejoin="round"/>
+   </g>
+   <rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.4"/>
+   <text x="${X0+8}" y="${Y0+16}" font-size="11" font-weight="700" fill="#7dd3fc">SENSE Rs</text>
+   <text x="${X0+W-8}" y="${Y0+16}" text-anchor="end" font-size="11" font-weight="700" fill="#7dd3fc">${b.vd} V/div</text>`;
+}
+function rlc2SceneInner(b){
+  const c=rlc2Calc(b);
+  const RED="#cf3a2c",BLK="#23262b";
+  const wire=(d,color)=>`<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><path d="${d}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const post=(x,ty,cap)=>`<rect x="${(x-4.5).toFixed(1)}" y="${ty-20}" width="9" height="20" fill="url(#rlc2Steel)" stroke="#14171b" stroke-width=".8"/>
+   <circle cx="${x}" cy="${ty-24}" r="8.5" fill="${cap}" stroke="#101216" stroke-width="1.4"/>
+   <circle cx="${x}" cy="${ty-24}" r="3" fill="#0c0e10"/>`;
+  const screw=(x,y)=>`<g><circle cx="${x}" cy="${y}" r="3.2" fill="#59616a" stroke="#14171b" stroke-width="1"/><line x1="${x-2}" y1="${y}" x2="${x+2}" y2="${y}" stroke="#14171b" stroke-width="1.1"/></g>`;
+  const lcd=(x,y,w,val,unit)=>`<rect x="${x}" y="${y}" width="${w}" height="46" rx="7" fill="#101216"/>
+   <rect x="${x+5}" y="${y+5}" width="${w-10}" height="36" rx="4" fill="#c9dcb2"/>
+   <text x="${x+w-32}" y="${y+33}" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="27" font-weight="700" fill="#1d2812">${val}</text>
+   <text x="${x+w-24}" y="${y+33}" font-size="13" font-weight="700" fill="#1d2812">${unit}</text>`;
+  /* generator coarse knob: continuous, -135 deg = 400 Hz,
+     +135 deg = 1600 Hz, the pointer at the coarse setting */
+  const cfrac=Math.max(0,Math.min(1,(b.f-LAB_RLC.fMin)/(LAB_RLC.fMax-LAB_RLC.fMin)));
+  const ca=(-135+270*cfrac)*Math.PI/180;
+  const ckx=(70+20*Math.sin(ca)).toFixed(1),cky=(398-20*Math.cos(ca)).toFixed(1);
+  let cTicks="";
+  for(let k=0;k<=10;k++){
+    const a=(-135+27*k)*Math.PI/180;
+    cTicks+=`<line x1="${(70+34*Math.sin(a)).toFixed(1)}" y1="${(398-34*Math.cos(a)).toFixed(1)}" x2="${(70+40*Math.sin(a)).toFixed(1)}" y2="${(398-40*Math.cos(a)).toFixed(1)}" stroke="#79838e" stroke-width="2"/>`;
+  }
+  let grips="";
+  for(let k=0;k<12;k++){
+    const a=k*Math.PI/6;
+    grips+=`<line x1="${(70+23.5*Math.sin(a)).toFixed(1)}" y1="${(398-23.5*Math.cos(a)).toFixed(1)}" x2="${(70+28*Math.sin(a)).toFixed(1)}" y2="${(398-28*Math.cos(a)).toFixed(1)}" stroke="#14171b" stroke-width="2.2" opacity=".55"/>`;
+  }
+  /* fine vernier knob: -135 deg = -9 Hz, +135 deg = +9 Hz */
+  const fa=((b.fine||0)/9*135)*Math.PI/180;
+  const fkx=(168+13*Math.sin(fa)).toFixed(1),fky=(398-13*Math.cos(fa)).toFixed(1);
+  let fTicks="";
+  for(let k=0;k<=10;k++){
+    const a=(-135+27*k)*Math.PI/180;
+    fTicks+=`<line x1="${(168+24*Math.sin(a)).toFixed(1)}" y1="${(398-24*Math.cos(a)).toFixed(1)}" x2="${(168+28*Math.sin(a)).toFixed(1)}" y2="${(398-28*Math.cos(a)).toFixed(1)}" stroke="#79838e" stroke-width="1.6"/>`;
+  }
+  /* scope volts-per-division rotary switch: five detents */
+  const vIx=Math.max(0,LAB_RLC.vds.indexOf(b.vd));
+  const va=(-135+67.5*vIx)*Math.PI/180;
+  const vkx=(640+16*Math.sin(va)).toFixed(1),vky=(378-16*Math.cos(va)).toFixed(1);
+  let vTicks="",vLabels="";
+  for(let i=0;i<5;i++){
+    const a=(-135+67.5*i)*Math.PI/180;
+    vTicks+=`<line x1="${(640+27*Math.sin(a)).toFixed(1)}" y1="${(378-27*Math.cos(a)).toFixed(1)}" x2="${(640+31*Math.sin(a)).toFixed(1)}" y2="${(378-31*Math.cos(a)).toFixed(1)}" stroke="#79838e" stroke-width="1.6"/>`;
+    vLabels+=`<text x="${(640+41*Math.sin(a)).toFixed(1)}" y="${(378-41*Math.cos(a)+2.5).toFixed(1)}" text-anchor="middle" font-size="7.5" fill="${i===vIx?"#e8eef4":"#8b96a1"}" font-weight="${i===vIx?800:400}">${LAB_RLC.vds[i]}</text>`;
+  }
+  /* the samples tray: three coil samples on iron cores, each
+     with its own former tint, numbered; the fitted one is
+     ghosted and marked, the others invite a tap */
+  const sampTints=["url(#rlc2Samp1)","url(#rlc2Samp2)","url(#rlc2Samp3)"];
+  const sampIx=b.sampleIx||0;
+  let trayRows="";
+  for(let s=0;s<3;s++){
+    const cy=76+s*28,fitted=s===sampIx;
+    trayRows+=`
+    <circle cx="62" cy="${cy}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
+    <text x="62" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
+    <g opacity="${fitted?0.38:1}">
+      <rect x="86" y="${cy-7}" width="42" height="14" rx="3" fill="${sampTints[s]}" stroke="#14171b" stroke-width=".9"/>
+      <path d="M 90 ${cy} a 4.5 9 0 0 1 9 0 a 4.5 9 0 0 1 9 0 a 4.5 9 0 0 1 9 0 a 4.5 9 0 0 1 9 0" fill="none" stroke="#5e3c14" stroke-width="1.6"/>
+    </g>
+    <text x="142" y="${cy+4}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":"#8b96a1"}">${fitted?T("مركّبة الآن","FITTED"):T("اضغط للتركيب","TAP TO FIT")}</text>
+    ${fitted?"":`<rect x="44" y="${cy-13}" width="176" height="26" fill="#ffffff" opacity="0" style="cursor:pointer"/>`}`;
+  }
+  return `
    <defs>
-    <linearGradient id="rlcGenG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#c7ccd1"/><stop offset=".5" stop-color="#9aa2a8"/><stop offset="1" stop-color="#79828a"/>
+    <linearGradient id="rlc2Bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/>
     </linearGradient>
-    <linearGradient id="rlcCoreG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#8b939b"/><stop offset="1" stop-color="#565d64"/>
+    <linearGradient id="rlc2Body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/>
     </linearGradient>
-    <linearGradient id="rlcResG" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="rlc2Steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/>
+    </linearGradient>
+    <linearGradient id="rlc2Board" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a5342"/><stop offset="1" stop-color="#3e382c"/>
+    </linearGradient>
+    <linearGradient id="rlc2Res" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#e8d9b0"/><stop offset=".55" stop-color="#cbb27a"/><stop offset="1" stop-color="#a8894e"/>
     </linearGradient>
-    <linearGradient id="rlcCapG" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="rlc2Core" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8b939b"/><stop offset="1" stop-color="#565d64"/>
+    </linearGradient>
+    <linearGradient id="rlc2Cap" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#5b7a99"/><stop offset=".55" stop-color="#3c5a78"/><stop offset="1" stop-color="#2a4258"/>
     </linearGradient>
-    <linearGradient id="rlcKnobG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    <linearGradient id="rlc2Samp1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d59a58"/><stop offset="1" stop-color="#96601f"/>
     </linearGradient>
+    <linearGradient id="rlc2Samp2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9c4cd"/><stop offset="1" stop-color="#7e8b96"/>
+    </linearGradient>
+    <linearGradient id="rlc2Samp3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a8bf9a"/><stop offset="1" stop-color="#6d8560"/>
+    </linearGradient>
+    <radialGradient id="rlc2KnobG" cx=".38" cy=".34" r=".95">
+      <stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/>
+    </radialGradient>
    </defs>
-   <ellipse cx="182" cy="228" rx="160" ry="4" fill="#000" opacity=".10"/>
-   <rect class="pp-bench" x="6" y="222" width="348" height="7"/>
-   <rect class="pp-benchfront" x="6" y="229" width="348" height="7"/>
-   <line x1="126" y1="86" x2="150" y2="86" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="150" y1="86" x2="150" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="150" y1="44" x2="156" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="212" y1="44" x2="222" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="276" y1="44" x2="286" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="316" y1="44" x2="334" y2="44" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="334" y1="44" x2="334" y2="196" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="334" y1="196" x2="268" y2="196" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="220" y1="196" x2="126" y2="196" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="126" y1="170" x2="126" y2="196" stroke="var(--ink)" stroke-width="2.4"/>
-   <circle cx="150" cy="44" r="3.4" class="ins-hub"/>
-   <circle cx="334" cy="196" r="3.4" class="ins-hub"/>
-   <rect x="156" y="35" width="56" height="18" rx="9" fill="url(#rlcResG)" stroke="var(--ink)" stroke-width="1.4"/>
-   <line x1="168" y1="35" x2="168" y2="53" stroke="#e07b39" stroke-width="3.4"/>
-   <line x1="177" y1="35" x2="177" y2="53" stroke="#e07b39" stroke-width="3.4"/>
-   <line x1="186" y1="35" x2="186" y2="53" stroke="#26221c" stroke-width="3.4"/>
-   <line x1="200" y1="35" x2="200" y2="53" stroke="#c9a227" stroke-width="3.4"/>
-   <text class="ins-num-sm" x="184" y="24" text-anchor="middle">R = ${LAB_RLC.R} Ω</text>
-   <rect x="224" y="37" width="50" height="14" rx="3" fill="url(#rlcCoreG)" stroke="var(--ink)" stroke-width="1"/>
-   <path d="M 226 44 a 6.5 14 0 0 1 13 0 a 6.5 14 0 0 1 13 0 a 6.5 14 0 0 1 13 0" fill="none" stroke="var(--ink)" stroke-width="2.6"/>
-   <circle cx="222" cy="44" r="4" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1"/>
-   <circle cx="276" cy="44" r="4" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num-sm" x="249" y="24" text-anchor="middle">L = ?</text>
-   <rect x="286" y="30" width="30" height="28" rx="6" fill="url(#rlcCapG)" stroke="var(--ink)" stroke-width="1.4"/>
-   <line x1="286" y1="38" x2="316" y2="38" stroke="#dfe9f2" stroke-width="2" opacity=".65"/>
-   <text x="301" y="48" text-anchor="middle" style="font-size:12px;font-weight:700" fill="#dfe9f2">1.0 µF</text>
-   <text class="ins-num-sm" x="301" y="24" text-anchor="middle">C</text>
-   <rect x="220" y="187" width="48" height="18" rx="9" fill="url(#rlcResG)" stroke="var(--ink)" stroke-width="1.4"/>
-   <line x1="232" y1="187" x2="232" y2="205" stroke="#c0392b" stroke-width="3.4"/>
-   <line x1="241" y1="187" x2="241" y2="205" stroke="#26221c" stroke-width="3.4"/>
-   <line x1="256" y1="187" x2="256" y2="205" stroke="#c9a227" stroke-width="3.4"/>
-   <text class="ins-num-sm" x="244" y="178" text-anchor="middle">Rs = ${LAB_RLC.Rs} Ω</text>
-   <rect x="14" y="58" width="112" height="154" rx="10" fill="url(#rlcGenG)" stroke="var(--ink)" stroke-width="1.6"/>
-   <rect x="14" y="58" width="112" height="154" rx="10" fill="#fff" opacity=".07"/>
-   <rect x="22" y="68" width="84" height="46" rx="4" fill="#0b1a21" stroke="var(--ink)" stroke-width="1"/>
-   <path d="M 26 91 q 6 -14 12 0 q 6 14 12 0 q 6 -14 12 0 q 6 14 12 0" fill="none" stroke="#57e389" stroke-width="1.8"/>
-   <text x="100" y="82" text-anchor="end" style="font-size:12.5px;font-weight:700" fill="#57e389">${fEff} Hz</text>
-   <text x="100" y="106" text-anchor="end" style="font-size:12.5px;font-weight:700" fill="#57e389">6.0 V</text>
-   <circle cx="40" cy="140" r="13" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <line x1="40" y1="140" x2="47" y2="131" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/>
-   <circle cx="40" cy="140" r="2.4" class="ins-hub"/>
-   <circle cx="88" cy="140" r="13" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <line x1="88" y1="140" x2="81" y2="131" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/>
-   <circle cx="88" cy="140" r="2.4" class="ins-hub"/>
-   <text class="ins-num-sm" x="40" y="164" text-anchor="middle">FREQ</text>
-   <text class="ins-num-sm" x="88" y="164" text-anchor="middle">AMPL</text>
-   <circle cx="140" cy="86" r="7" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <circle cx="140" cy="86" r="2.6" fill="#c0392b"/>
-   <circle cx="140" cy="196" r="7" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <circle cx="140" cy="196" r="2.6" class="ins-hub"/>
-   <text class="ins-num-sm" x="140" y="105" text-anchor="middle">OUT +</text>
-   <text class="ins-num-sm" x="140" y="216" text-anchor="middle">OUT −</text>
-   <circle cx="30" cy="186" r="3.2" fill="var(--amber)" stroke="var(--ink)" stroke-width=".8"/>
-   <text class="ins-num-sm" x="38" y="189.5">POWER</text>
-   <text class="ins-num-sm" x="116" y="203" text-anchor="end">GENERATOR</text>
-   <path d="M 226 205 q -2 10 -10 12 q -8 2 -10 -4" fill="none" stroke="var(--teal)" stroke-width="2.6"/>
-   <path d="M 262 205 q 2 8 10 10 q 8 1 10 -6" fill="none" stroke="var(--teal)" stroke-width="2.6" opacity=".85"/>
-   <circle cx="224" cy="202" r="3.6" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>
-   <circle cx="264" cy="202" r="3.6" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num-sm" x="238" y="158" text-anchor="middle" style="fill:var(--teal-d);font-weight:700">${T("راسم الإشارات عبر Rs","Scope across Rs")}</text>
-   <path d="M 282 209 q 14 -16 16 -34 q 1 -8 0 -15" fill="none" stroke="var(--teal)" stroke-width="2.2" opacity=".7"/>
-  </svg>`;
+   <rect x="0" y="0" width="720" height="540" fill="url(#rlc2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <ellipse cx="118" cy="456" rx="106" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="476" cy="456" rx="200" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="560" cy="246" rx="130" ry="6" fill="#000" opacity=".28"/>
+   <g>
+    <rect x="40" y="30" width="184" height="118" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="43" y="33" width="178" height="112" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="132" y="51" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">${T("عينات الملفات","COIL SAMPLES")}</text>
+    ${trayRows}
+   </g>
+   ${wire("M 178 228 L 230 228 L 230 46 L 452 46",RED)}
+   ${wire("M 668 46 L 692 46 L 692 22 L 28 22 L 28 228 L 44 228",BLK)}
+   <g>
+    <rect x="420" y="70" width="280" height="170" rx="8" fill="url(#rlc2Board)" stroke="#17130c" stroke-width="1.4"/>
+    ${screw(432,82)}${screw(688,82)}${screw(432,228)}${screw(688,228)}
+    ${post(452,70,"#353a41")}
+    ${post(668,70,"#26292e")}
+    <circle cx="452" cy="46" r="8.5" fill="none" stroke="#cf3a2c" stroke-width="2"/>
+    <circle cx="668" cy="46" r="8.5" fill="none" stroke="#0c0e10" stroke-width="2"/>
+    <line x1="452" y1="70" x2="452" y2="140" stroke="#cfd4da" stroke-width="3"/>
+    <line x1="668" y1="70" x2="668" y2="140" stroke="#cfd4da" stroke-width="3"/>
+    <text x="483" y="120" text-anchor="middle" font-size="11" font-weight="700" fill="#ece5d3">R = ${LAB_RLC.R} Ω</text>
+    <line x1="452" y1="140" x2="460" y2="140" stroke="#cfd4da" stroke-width="3"/>
+    <rect x="460" y="131" width="46" height="18" rx="9" fill="url(#rlc2Res)" stroke="#14171b" stroke-width="1.1"/>
+    <line x1="470" y1="131" x2="470" y2="149" stroke="#e07b39" stroke-width="3.4"/>
+    <line x1="479" y1="131" x2="479" y2="149" stroke="#26221c" stroke-width="3.4"/>
+    <line x1="496" y1="131" x2="496" y2="149" stroke="#c9a227" stroke-width="3.4"/>
+    <line x1="506" y1="140" x2="514" y2="140" stroke="#cfd4da" stroke-width="3"/>
+    <text x="542" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="#ece5d3">L = ?</text>
+    <rect x="514" y="129" width="56" height="22" rx="3" fill="url(#rlc2Core)" stroke="#14171b" stroke-width="1"/>
+    <rect x="514" y="129" width="56" height="22" rx="3" fill="${sampTints[sampIx]}" opacity=".30"/>
+    <path d="M 518 140 a 6.5 14 0 0 1 13 0 a 6.5 14 0 0 1 13 0 a 6.5 14 0 0 1 13 0 a 6.5 14 0 0 1 13 0" fill="none" stroke="#7a4d16" stroke-width="2.6"/>
+    <line x1="570" y1="140" x2="578" y2="140" stroke="#cfd4da" stroke-width="3"/>
+    <text x="592" y="120" text-anchor="middle" font-size="11" font-weight="700" fill="#ece5d3">C = 1.0 µF</text>
+    <rect x="578" y="126" width="28" height="28" rx="6" fill="url(#rlc2Cap)" stroke="#14171b" stroke-width="1.1"/>
+    <line x1="578" y1="134" x2="606" y2="134" stroke="#dfe9f2" stroke-width="2" opacity=".65"/>
+    <line x1="606" y1="140" x2="614" y2="140" stroke="#cfd4da" stroke-width="3"/>
+    <text x="637" y="120" text-anchor="middle" font-size="11" font-weight="700" fill="#ece5d3">Rs = ${LAB_RLC.Rs} Ω</text>
+    <rect x="614" y="131" width="46" height="18" rx="9" fill="url(#rlc2Res)" stroke="#14171b" stroke-width="1.1"/>
+    <line x1="626" y1="131" x2="626" y2="149" stroke="#c0392b" stroke-width="3.4"/>
+    <line x1="635" y1="131" x2="635" y2="149" stroke="#26221c" stroke-width="3.4"/>
+    <line x1="650" y1="131" x2="650" y2="149" stroke="#c9a227" stroke-width="3.4"/>
+    <line x1="660" y1="140" x2="668" y2="140" stroke="#cfd4da" stroke-width="3"/>
+    <text x="560" y="196" text-anchor="middle" font-size="13" font-weight="800" fill="#ece5d3">${T("العينة ","SAMPLE ")}${sampIx+1}</text>
+    <text x="560" y="214" text-anchor="middle" font-size="9" letter-spacing="1" fill="#b9b09a">${T("دائرة RLC على التوالي","SERIES RLC CIRCUIT")}</text>
+   </g>
+   <path d="M 614 150 C 590 215 460 244 352 247" fill="none" stroke="#2ea8a0" stroke-width="2.6"/>
+   <path d="M 660 150 C 655 215 420 246 304 247" fill="none" stroke="#d9932c" stroke-width="2.6"/>
+   <circle cx="614" cy="150" r="4.5" fill="#2ea8a0" stroke="#101216" stroke-width="1.2"/>
+   <circle cx="660" cy="150" r="4.5" fill="#d9932c" stroke="#101216" stroke-width="1.2"/>
+   <text x="452" y="232" font-size="10" font-weight="700" fill="#2ea8a0">SENSE PROBES</text>
+   <g>
+    <rect x="20" y="252" width="196" height="200" rx="14" fill="url(#rlc2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="20" y="252" width="196" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    ${post(44,252,"#26292e")}
+    ${post(178,252,"#c23a2e")}
+    <text x="44" y="214" text-anchor="middle" font-size="16" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="178" y="214" text-anchor="middle" font-size="16" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="118" y="282" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="1.5" fill="#b6c1ca">FUNCTION GENERATOR</text>
+    ${lcd(38,292,140,c.fEff,"Hz")}
+    <text x="76" y="352" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">OUTPUT ${LAB_RLC.V0.toFixed(1)} V</text>
+    <text x="168" y="352" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">FINE Hz</text>
+    ${cTicks}
+    <text x="32" y="440" text-anchor="middle" font-size="10" fill="#8b96a1">400</text>
+    <text x="108" y="440" text-anchor="middle" font-size="10" fill="#8b96a1">1600</text>
+    <circle cx="70" cy="398" r="30" fill="url(#rlc2KnobG)" stroke="#101216" stroke-width="1.5"/>
+    ${grips}
+    <line x1="70" y1="398" x2="${ckx}" y2="${cky}" stroke="#f2f5f7" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="70" cy="398" r="6" fill="#1e2227" stroke="#79838e" stroke-width="1"/>
+    <circle cx="70" cy="398" r="52" fill="#ffffff" opacity="0" style="cursor:grab"/>
+    <text x="70" y="450" text-anchor="middle" font-size="8" letter-spacing="1.5" fill="#7d8791">COARSE</text>
+    ${fTicks}
+    <text x="141" y="428" text-anchor="middle" font-size="9" fill="#8b96a1">−9</text>
+    <text x="195" y="428" text-anchor="middle" font-size="9" fill="#8b96a1">+9</text>
+    <circle cx="168" cy="398" r="20" fill="url(#rlc2KnobG)" stroke="#101216" stroke-width="1.3"/>
+    <line x1="168" y1="398" x2="${fkx}" y2="${fky}" stroke="#f2f5f7" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="168" cy="398" r="3.4" fill="#1e2227" stroke="#79838e" stroke-width=".8"/>
+    <circle cx="168" cy="398" r="30" fill="#ffffff" opacity="0" style="cursor:grab"/>
+    <text x="168" y="448" text-anchor="middle" font-size="10" font-weight="700" fill="#e8eef4">${(b.fine>0?"+":"")+(b.fine||0)} Hz</text>
+   </g>
+   <g>
+    <rect x="252" y="252" width="448" height="200" rx="12" fill="url(#rlc2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="252" y="252" width="448" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <circle cx="296" cy="252" r="7" fill="url(#rlc2Steel)" stroke="#101216" stroke-width="1.2"/>
+    <circle cx="296" cy="252" r="2.6" fill="#0c0e10"/>
+    <circle cx="344" cy="252" r="7" fill="url(#rlc2Steel)" stroke="#101216" stroke-width="1.2"/>
+    <circle cx="344" cy="252" r="2.6" fill="#0c0e10"/>
+    ${rlc2ScreenInner(b)}
+    <text x="268" y="447" font-size="9.5" letter-spacing="1.5" fill="#7d8791">OSCILLOSCOPE</text>
+    <text x="430" y="447" text-anchor="middle" font-size="9.5" fill="#7d8791">LC = 0.2 div</text>
+    <text x="640" y="334" text-anchor="middle" font-size="9" letter-spacing="1" fill="#7d8791">V/div</text>
+    ${vTicks}
+    ${vLabels}
+    <circle cx="640" cy="378" r="23" fill="url(#rlc2KnobG)" stroke="#101216" stroke-width="1.3"/>
+    <line x1="640" y1="378" x2="${vkx}" y2="${vky}" stroke="#f2f5f7" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="640" cy="378" r="3.2" fill="#1e2227" stroke="#79838e" stroke-width=".8"/>
+    <circle cx="640" cy="378" r="34" fill="#ffffff" opacity="0" style="cursor:grab"/>
+    <text x="640" y="426" text-anchor="middle" font-size="10" font-weight="700" fill="#e8eef4">${b.vd} V/div</text>
+    ${screw(264,264)}${screw(688,264)}
+   </g>`;
 }
-function buildRlcBench(session){
+function buildRlc2Bench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.f===undefined)b.f=1000;
   if(b.fine===undefined)b.fine=0;
+  if(!b.samples||b.samples.length!==3){
+    const Ls=[0.020,0.025,0.030,0.035,0.040],pool=Ls.slice(),S=[];
+    if(b.L&&pool.indexOf(b.L)>=0)S.push(pool.splice(pool.indexOf(b.L),1)[0]);
+    while(S.length<3&&pool.length)S.push(pool.splice(ri(0,pool.length-1),1)[0]);
+    b.samples=S;
+  }
+  if(b.sampleIx===undefined)b.sampleIx=0;
+  if(!b.rowsSet)b.rowsSet=[session.rows||[],[],[]];
+  session.rows=b.rowsSet[b.sampleIx];
+  b.L=b.samples[b.sampleIx];
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 8px">${T("دائرة RLC على التوالي: مقاومة معلنة ","A series RLC circuit: a stated resistance ")}<b dir="ltr">R = ${LAB_RLC.R} Ω</b>${T(" وسعة معلنة "," and a stated capacitance ")}<b dir="ltr">C = 1.0 µF</b>${T(" وحث ذاتي مخفي حتى الاستخراج، مع مقاومة استشعار معلنة "," and an inductance hidden until the extraction, with a stated sense resistor ")}<b dir="ltr">Rs = ${LAB_RLC.Rs} Ω</b>${T(" يقرأ راسم الإشارات جهدها (أصغر تدريج 0.2 قسم)، وسعة المصدر "," whose voltage the oscilloscope reads (least count 0.2 division), and a supply amplitude of ")}<b dir="ltr">${LAB_RLC.V0} V</b>.</p>
-   <div class="lab-scene" id="rlcScene" dir="ltr"></div>
-   <label class="fldlbl" for="rlcCtl">${T("تردد المولد (هرتز): ","Generator frequency (Hz): ")}<b id="rlcFV" dir="ltr">${rlcFreq(b)} Hz</b></label>
-   <input type="range" id="rlcCtl" min="${LAB_RLC.fMin}" max="${LAB_RLC.fMax}" step="10" value="${b.f}">
-   <div style="display:flex;gap:12px;align-items:center;margin-top:10px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px">
-     <div id="rlcKnob" dir="ltr" style="flex:0 0 auto"></div>
-     <div class="grow" style="min-width:0">
-       <p style="margin:0 0 2px"><b>${T("مقبض الضبط الدقيق (فيرنيه)","Fine tuning knob (vernier)")}</b> · <span id="rlcFineVal" dir="ltr" style="font-variant-numeric:tabular-nums"></span></p>
-       <p class="small" id="rlcFineState" style="margin:0 0 8px"></p>
-       <div style="display:flex;gap:8px">
-         <button class="btn sm" id="rlcFineMinus" style="min-width:52px" aria-label="${T("إنقاص الضبط الدقيق","Decrease the fine tuning")}">−</button>
-         <button class="btn sm" id="rlcFinePlus" style="min-width:52px" aria-label="${T("زيادة الضبط الدقيق","Increase the fine tuning")}">+</button>
-       </div>
-     </div>
-   </div>
-   <p class="small" style="margin:8px 0 4px">${T("إعداد الفولت لكل قسم (تضبطه المنصة تلقائيًا مع كل تغيير للتردد):","Volts per division setting (the bench sets it automatically at every frequency change):")}</p>
-   <div class="lab-matrow" id="rlcVds"></div>
-   <p class="small" id="rlcSettings" dir="ltr" style="margin:0 0 6px"></p>
-   <div class="lab-scene" id="rlcScope" dir="ltr"></div>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="rlcInD">${T("سعة موجة مقاومة الاستشعار من الشاشة (قسم)","Sense resistor wave amplitude from the screen (div)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="rlcInD" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">div</span></div></div>
-   </div>
-   <button class="btn amber block" id="rlcRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
-   <p class="small lab-hint" id="rlcHint"></p>
-   <div id="rlcData"></div>
+   <p class="small" style="margin:0 0 8px">${T("دائرة RLC على التوالي: مقاومة معلنة ","A series RLC circuit: a stated resistance ")}<b dir="ltr">R = ${LAB_RLC.R} Ω</b>${T(" وسعة معلنة "," and a stated capacitance ")}<b dir="ltr">C = 1.0 µF</b>${T(" وحث ذاتي مخفي حتى الاستخراج، مع مقاومة استشعار معلنة "," and an inductance hidden until the extraction, with a stated sense resistor ")}<b dir="ltr">Rs = ${LAB_RLC.Rs} Ω</b>${T(" يقرأ راسم الإشارات جهدها (أصغر تدريج 0.2 قسم)، وسعة مصدر "," whose voltage the oscilloscope reads (least count 0.2 division), and a supply amplitude of ")}<b dir="ltr">${LAB_RLC.V0} V</b>.</p>
+   <p class="small" id="rlc2Settings" dir="ltr" style="margin:0 0 4px"></p>
+   <div class="lab-scene" id="rlc2Scene" dir="ltr"><svg id="rlc2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة رنين RLC: مولد دوال ببكرة تردد خشنة وبكرة ضبط دقيق وشاشة رقمية يغذي دائرة RLC على التوالي على لوحة دائرة، وراسم إشارات بمفتاح فولت لكل قسم دوّار يقرأ جهد مقاومة الاستشعار، وصينية عليها ثلاث عينات ملفات تُركَّب إحداها بالضغط عليها","RLC resonance bench: a function generator with a coarse frequency knob, a fine vernier knob and a digital display feeding a series RLC circuit on a circuit board, an oscilloscope with a rotary volts per division switch reading the sense resistor voltage, and a tray of three coil samples of which one is fitted by tapping it")}"></svg></div>
+   <button class="btn amber block" id="rlc2Record" style="margin-top:12px;min-height:52px">${T("تسجيل القراءة","Record reading")}</button>
+   <p class="small lab-hint" id="rlc2Hint"></p>
+   <div id="rlc2Data"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
-  const hint=q("#rlcHint");
-  /* The bench auto-ranges at every frequency change: the
-     setting it presents for a reading is its own choice,
-     recomputed from the single frequency source, and a
-     learner chip pick afterwards lasts only until the
-     next frequency change. */
+  const hint=q("#rlc2Hint");
+  const svg=q("#rlc2Svg");
+  /* The bench auto-ranges at every frequency change, exactly
+     as audited: the setting it presents for a reading is its
+     own choice, recomputed from the single frequency source,
+     and a learner turn of the scope's switch afterwards lasts
+     only until the next frequency change. */
   const autoRange=()=>{b.vd=rlcAutoVd(b,rlcFreq(b));};
-  const paintVds=()=>{
-    const w=q("#rlcVds");if(!w)return;
-    w.innerHTML=LAB_RLC.vds.map(v=>`<button type="button" class="lab-chip${b.vd===v?" on":""}" data-vd="${v}"><span dir="ltr" style="white-space:nowrap">${v} V/div</span></button>`).join("");
-    w.querySelectorAll("button[data-vd]").forEach(x=>{x.onclick=()=>{b.vd=+x.dataset.vd;paintScope();};});
+  const paintScene=()=>{
+    if(!svg)return;
+    svg.innerHTML=rlc2SceneInner(b);
+    const st=q("#rlc2Settings");
+    if(st)st.textContent="SENSE Rs · "+b.vd+" V/div · "+oscTbText(rlcFreq(b));
   };
-  const paintFine=()=>{
-    const kw=q("#rlcKnob"),val=q("#rlcFineVal"),st=q("#rlcFineState");
-    if(!kw||!val||!st)return;
-    const fine=b.fine||0,fEff=rlcFreq(b),ang=(fine/9*135).toFixed(1);
-    kw.innerHTML=`<svg id="rlcKnobSvg" viewBox="0 0 76 76" width="76" height="76" role="slider" aria-label="${T("مقبض الضبط الدقيق: اسحبه رأسيًا","Fine tuning knob: drag it vertically")}" aria-valuemin="-9" aria-valuemax="9" aria-valuenow="${fine}" style="touch-action:none;cursor:grab;display:block">
-      <circle cx="38" cy="38" r="31" class="ins-metal"/>
-      <circle cx="38" cy="38" r="24" fill="var(--surface)" stroke="var(--muted)" stroke-width="1"/>
-      <g id="rlcKnobPtr" transform="rotate(${ang} 38 38)"><line x1="38" y1="37" x2="38" y2="19" stroke="var(--amber)" stroke-width="4" stroke-linecap="round"/></g>
-      <circle cx="38" cy="38" r="4.5" class="ins-hub"/>
-    </svg>`;
-    val.textContent=(fine>0?"+":"")+fine+" Hz";
-    st.textContent=T("التردد الفعّال الذي تعمل به المنصة: ","The effective frequency the bench works at: ")+b.f+" + ("+fine+") = "+fEff+" Hz";
-    const svg=kw.querySelector("#rlcKnobSvg");
-    if(svg){
-      let drag=null;
-      svg.addEventListener("pointerdown",e=>{
-        e.preventDefault();
-        try{svg.setPointerCapture(e.pointerId);}catch(_){}
-        drag={y:e.clientY,f:b.fine||0};
-      });
-      svg.addEventListener("pointermove",e=>{
-        if(!drag)return;
-        const nf=Math.max(-9,Math.min(9,Math.round(drag.f+(drag.y-e.clientY)/6)));
-        if(nf!==(b.fine||0)){
-          b.fine=nf;
-          b.vd=rlcAutoVd(b,rlcFreq(b));
-          const ptr=kw.querySelector("#rlcKnobPtr");
-          if(ptr)ptr.setAttribute("transform","rotate("+(nf/9*135).toFixed(1)+" 38 38)");
-          svg.setAttribute("aria-valuenow",nf);
-          val.textContent=(nf>0?"+":"")+nf+" Hz";
-          st.textContent=T("التردد الفعّال الذي تعمل به المنصة: ","The effective frequency the bench works at: ")+b.f+" + ("+nf+") = "+rlcFreq(b)+" Hz";
-          const sc=q("#rlcScene"),so=q("#rlcScope"),stt=q("#rlcSettings"),fv=q("#rlcFV");
-          if(sc)sc.innerHTML=rlcSceneSVG(session);
-          if(fv)fv.textContent=rlcFreq(b)+" Hz";
-          if(stt)stt.textContent=b.vd+" V/div · "+oscTbText(rlcFreq(b));
-          if(so)so.innerHTML=LAB_INSTRUMENTS.oscilloscope(rlcTrueI(b,rlcFreq(b))*LAB_RLC.Rs/b.vd,5);
-        }
-      });
-      const endDrag=()=>{if(drag){drag=null;paintScope();}};
-      svg.addEventListener("pointerup",endDrag);
-      svg.addEventListener("pointercancel",endDrag);
-    }
+  const paintAll=()=>{paintScene();paintRlc2Data(session);};
+  /* Fitting a sample: the bench state points at the sample's
+     own inductance and its own saved rows (session.rows
+     follows), so the table, graph and extraction below show
+     that sample's data; every other sample's rows stay
+     untouched in rowsSet. */
+  const mountSample=ix=>{
+    if(ix===b.sampleIx)return;
+    b.sampleIx=ix;b.L=b.samples[ix];session.rows=b.rowsSet[ix];
+    autoRange();
+    paintAll();
+    hint.textContent=T("رُكّبت العينة "+AR(ix+1)+" على لوحة الدائرة مكان العينة السابقة: الراسم يقيسها هي الآن، والجدول والرسم المعروضان هما بياناتها هي ("+AR(session.rows.length)+" قراءة محفوظة لها). قراءات العينات الأخرى محفوظة كما هي، ويمكنك الرجوع إليها بتركيبها من جديد من الصينية.","Sample "+(ix+1)+" is now fitted on the circuit board in place of the previous sample: the scope measures it now, and the table and graph shown are its own ("+session.rows.length+" readings saved for it). The other samples' readings are kept exactly as they are, and you can return to them by fitting them again from the tray.");
   };
-  const paintScope=()=>{
-    const sc=q("#rlcScene"),so=q("#rlcScope"),st=q("#rlcSettings"),fv=q("#rlcFV");
-    if(!sc||!so||!st)return;
-    paintVds();
-    sc.innerHTML=rlcSceneSVG(session);
-    const fEff=rlcFreq(b);
-    if(fv)fv.textContent=fEff+" Hz";
-    st.textContent=b.vd+" V/div · "+oscTbText(fEff);
-    so.innerHTML=LAB_INSTRUMENTS.oscilloscope(rlcTrueI(b,fEff)*LAB_RLC.Rs/b.vd,5);
-    paintFine();
-  };
-  const paintAll=()=>{paintVds();paintScope();paintRlcData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  const ctl=q("#rlcCtl");
-  ctl.addEventListener("input",()=>{b.f=+ctl.value;autoRange();paintScope();});
-  const fMinus=q("#rlcFineMinus"),fPlus=q("#rlcFinePlus");
-  if(fMinus)fMinus.onclick=()=>{b.fine=Math.max(-9,(b.fine||0)-1);autoRange();paintScope();};
-  if(fPlus)fPlus.onclick=()=>{b.fine=Math.min(9,(b.fine||0)+1);autoRange();paintScope();};
-  q("#rlcRecord").onclick=()=>{
-    const dIn=parseReading(q("#rlcInD").value);
-    if(isNaN(dIn)||!(dIn>0)){hint.textContent=T("اقرأ سعة موجة مقاومة الاستشعار من الشاشة واكتبها بالأقسام أولًا.","Read the sense resistor wave amplitude from the screen and type it in divisions first.");return;}
-    if(dIn>4){hint.textContent=T("السعة لا يمكن أن تتجاوز 4 أقسام، نصف ارتفاع الشاشة: راجع قراءتك من خط المنتصف إلى القمة.","The amplitude cannot exceed 4 divisions, half the height of the screen: check your reading from the centre line to the peak.");return;}
-    const fEff=rlcFreq(b);
-    const amp=rlcTrueI(b,fEff)*LAB_RLC.Rs/b.vd,guard=oscAmpGuard(amp);
+  /* Direct manipulation only: circular drags on the two
+     generator knobs (the coarse knob steps the stated 10 Hz
+     steps, the vernier steps 1 Hz), a tap on the vernier
+     resets it to zero, and the scope's rotary volts per
+     division switch snaps between its five stated detents
+     (a tap steps to the next detent). Handlers live on the
+     persistent SVG root and hit-test by coordinates, so the
+     rAF-throttled repaints (which replace only the SVG's
+     inner content) never drop a drag or its pointer
+     capture. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
+  const svgPt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720,y:(e.clientY-r.top)/r.height*540};};
+  const circDeg=(p,cx,cy)=>Math.atan2(p.y-cy,p.x-cx)*180/Math.PI;
+  const knobDeg=(p,cx,cy)=>Math.atan2(p.x-cx,-(p.y-cy))*180/Math.PI;
+  const detentIx=(p,cx,cy)=>Math.max(0,Math.min(4,Math.round((knobDeg(p,cx,cy)+135)/67.5)));
+  svg.addEventListener("pointerdown",e=>{
+    const p=svgPt(e);
+    const trayHit=(p.x>=44&&p.x<=220&&p.y>=63&&p.y<=145)?Math.floor((p.y-63)/28):-1;
+    if(trayHit>=0&&trayHit<3&&trayHit!==b.sampleIx){mountSample(trayHit);return;}
+    if(Math.hypot(p.x-70,p.y-398)<=52)drag={m:"c",last:circDeg(p,70,398),acc:0,moved:false};
+    else if(Math.hypot(p.x-168,p.y-398)<=30)drag={m:"n",last:circDeg(p,168,398),acc:0,moved:false};
+    else if(Math.hypot(p.x-640,p.y-378)<=34)drag={m:"v",moved:false};
+    else return;
+    try{svg.setPointerCapture(e.pointerId);}catch(err){}
+    e.preventDefault();
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    const p=svgPt(e);
+    if(drag.m==="c"){
+      const a=circDeg(p,70,398);let d=a-drag.last;
+      if(d>180)d-=360;if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      let changed=false;
+      while(drag.acc>=2.25){drag.acc-=2.25;if(b.f<LAB_RLC.fMax){b.f+=10;changed=true;}}
+      while(drag.acc<=-2.25){drag.acc+=2.25;if(b.f>LAB_RLC.fMin){b.f-=10;changed=true;}}
+      if(changed){drag.moved=true;autoRange();paintSoon();}
+    }else if(drag.m==="n"){
+      const a=circDeg(p,168,398);let d=a-drag.last;
+      if(d>180)d-=360;if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      let changed=false;
+      while(drag.acc>=15){drag.acc-=15;if(b.fine<9){b.fine+=1;changed=true;}}
+      while(drag.acc<=-15){drag.acc+=15;if(b.fine>-9){b.fine-=1;changed=true;}}
+      if(changed){drag.moved=true;autoRange();paintSoon();}
+    }else if(drag.m==="v"){
+      const ix=detentIx(p,640,378);
+      if(LAB_RLC.vds[ix]!==b.vd){b.vd=LAB_RLC.vds[ix];drag.moved=true;paintSoon();}
+    }
+  });
+  svg.addEventListener("pointerup",()=>{
+    if(!drag)return;
+    if(drag.m==="c"&&!drag.moved){b.f=b.f>=LAB_RLC.fMax?LAB_RLC.fMin:b.f+10;autoRange();paintScene();}
+    else if(drag.m==="n"&&!drag.moved){if(b.fine!==0){b.fine=0;autoRange();}paintScene();}
+    else if(drag.m==="v"&&!drag.moved){b.vd=LAB_RLC.vds[(Math.max(0,LAB_RLC.vds.indexOf(b.vd))+1)%5];paintScene();}
+    drag=null;
+  });
+  svg.addEventListener("pointercancel",()=>{drag=null;});
+  q("#rlc2Record").onclick=()=>{
+    const c=rlc2Calc(b);
+    const guard=oscAmpGuard(c.amp);
     if(guard==="clip"){hint.textContent=T("الموجة تخرج عن الشاشة عند إعداد الفولت لكل قسم الحالي، فلا يمكن قراءة قمتها بصدق: اختر إعدادًا أكبر (فولت لكل قسم أعلى) حتى ترى الموجة كاملة.","The wave runs off the screen at the current volts per division setting, so its peak cannot be read honestly: choose a larger setting (more volts per division) until you see the whole wave.");return;}
     if(guard==="small"){hint.textContent=T("الموجة أصغر من قسم ونصف عند الإعداد الحالي، فلا يمكن قراءتها بصدق بدقة 0.2 قسم: اختر إعدادًا أنعم (فولت لكل قسم أقل) حتى تكبر الموجة.","The wave is smaller than one and a half divisions at the current setting, so it cannot be read honestly at 0.2 division granularity: choose a finer setting (fewer volts per division) until the wave grows.");return;}
     /* Admission, in the pattern of the Experiment 26 gate:
@@ -30830,34 +31397,33 @@ function buildRlcBench(session){
        so no row that reaches the table, on any setting the
        learner chooses, can carry a rounding error above
        that bound. */
-    if(rlcRowErrPct(b,fEff,b.vd)>3){hint.textContent=T("عند هذا التردد والإعداد بعينهما تقع سعة الموجة حيث لا يمكن لقراءة 0.2 قسم أن تكون صادقة: تقريب القراءة وحده يحرّك التيار أكثر من 3 بالمئة. حرّك التردد هرتزات قليلة بمقبض الضبط الدقيق، أو اختر إعداد فولت لكل قسم آخر، ثم سجّل من جديد.","At this exact frequency and setting the wave amplitude falls where a 0.2 division reading cannot be honest: rounding the reading alone would move the current by more than 3 percent. Nudge the frequency by a few hertz with the fine tuning knob, or choose another volts per division setting, then record again.");return;}
-    /* Displayed equals used: the typed amplitude is rounded
-       to the instrument's least count of 0.2 division HERE, at
-       record time, and every stored and scored quantity below
-       is derived from the rounded reading alone. */
-    const d=acRoundDiv(dIn);
-    if(!(d>0)){hint.textContent=T("قراءتك أصغر من نصف أصغر تدريج للأداة (0.2 قسم) فتقرّب إلى الصفر: أعد قراءة السعة من خط المنتصف إلى القمة.","Your reading is smaller than half the instrument's least count (0.2 division) and rounds to zero: read the amplitude again from the centre line to the peak.");return;}
-    const Vs=d*b.vd;
-    const row={f:fEff,Vs:Vs,I0:Vs/LAB_RLC.Rs,d:d,vd:b.vd};
+    if(rlcRowErrPct(b,c.fEff,b.vd)>3){hint.textContent=T("عند هذا التردد والإعداد بعينهما تقع سعة الموجة حيث لا يمكن لقراءة 0.2 قسم أن تكون صادقة: تقريب القراءة وحده يحرّك التيار أكثر من 3 بالمئة. حرّك التردد هرتزات قليلة بمقبض الضبط الدقيق، أو اختر إعداد فولت لكل قسم آخر، ثم سجّل من جديد.","At this exact frequency and setting the wave amplitude falls where a 0.2 division reading cannot be honest: rounding the reading alone would move the current by more than 3 percent. Nudge the frequency by a few hertz with the fine tuning knob, or choose another volts per division setting, then record again.");return;}
+    /* Displayed equals used: the captured amplitude is the
+       displayed wave estimated at the instrument's least
+       count of 0.2 division, and every stored and scored
+       quantity below is derived from the captured reading
+       alone. */
+    if(!(c.d>0)){hint.textContent=T("قراءتك أصغر من نصف أصغر تدريج للأداة (0.2 قسم) فتقرّب إلى الصفر: أعد قراءة السعة من خط المنتصف إلى القمة.","Your reading is smaller than half the instrument's least count (0.2 division) and rounds to zero: read the amplitude again from the centre line to the peak.");return;}
+    const Vs=c.d*b.vd;
+    const row={f:c.fEff,Vs:Vs,I0:Vs/LAB_RLC.Rs,d:c.d,vd:b.vd};
     const ix=session.rows.findIndex(rw=>rw.f===row.f);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    const inp=q("#rlcInD");if(inp)inp.value="";
-    paintRlcData(session);
+    paintRlc2Data(session);
     hint.textContent=T("سُجل الصف في الجدول. غيّر التردد وكرر القراءة، واصطاد القمة بالحصر من الجانبين.","Row recorded in the table. Change the frequency and repeat the reading, and hunt the peak by bracketing from both sides.");
   };
   autoRange();
   paintAll();
 }
-function paintRlcData(session){
+function paintRlc2Data(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const wrap=stage.querySelector("#rlcData");if(!wrap)return;
+  const wrap=stage.querySelector("#rlc2Data");if(!wrap)return;
   const b=session.bench,rows=session.rows;
-  if(!rows.length){wrap.innerHTML="";return;}
+  if(!rows.length){wrap.innerHTML=`<p class="small" style="margin:10px 0 0">${T("لا قراءات مسجلة بعد للعينة "+AR(b.sampleIx+1)+": اضبط التردد ببكرتي المولد، ولاحظ موجة مقاومة الاستشعار على شاشة الراسم، ثم اضغط «تسجيل القراءة».","No readings recorded yet for sample "+(b.sampleIx+1)+": set the frequency with the two generator knobs, watch the sense resistor wave on the scope screen, then press «Record reading».")}</p>`;return;}
   const head=`<th>${T("التردد f (هرتز)","Frequency f (Hz)")}</th><th>${T("جهد الاستشعار Vs (فولت)","Sense voltage Vs (V)")}</th><th>${T("سعة التيار I0 (أمبير)","Current amplitude I0 (A)")}</th><th></th>`;
   const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.f}</td><td dir="ltr">${(+r.Vs).toFixed(2)}</td><td dir="ltr">${(+r.I0).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")} — ${T("العينة","Sample")} ${b.sampleIx+1}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")} — ${T("العينة","Sample")} ${b.sampleIx+1}</h3>`;
   /* Recorded rows store their current as I0; the half power
      helper and the graph read I. Hand the helper the rows in
      its own shape: without this mapping its peak scan compares
@@ -30908,9 +31474,9 @@ function paintRlcData(session){
      <div class="lab-xrow"><span>${T("الحث الذاتي المقبول للملف","Accepted inductance of the coil")}</span><b dir="ltr">${Lacc.toFixed(0)} mH</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ حثك","Percentage error of your inductance")}</span><b dir="ltr">${errL.toFixed(1)}%</b></div>
    </div>
-   <button class="btn primary block" id="rlcFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+   <button class="btn primary block" id="rlc2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
     wrap.innerHTML=html;
-    const fb=wrap.querySelector("#rlcFinish");
+    const fb=wrap.querySelector("#rlc2Finish");
     if(fb)fb.onclick=()=>{
       if(session.finished)return;
       session.finished=true;fb.disabled=true;
@@ -30920,7 +31486,7 @@ function paintRlcData(session){
       completeExp(session.exp,score,explain);
     };
   }
-  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintRlcData(session);};});
+  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintRlc2Data(session);};});
 }
 
 Object.assign(LAB_DEFS,{
@@ -32153,7 +32719,7 @@ function paintEqData(session){
 }
 
 LAB_BENCH_BUILDERS[26]=buildAcBench;
-LAB_BENCH_BUILDERS[27]=buildRlcBench;
+LAB_BENCH_BUILDERS[27]=buildRlc2Bench;
 LAB_BENCH_BUILDERS[28]=buildTrBench;
 
 /* ---------- Exp 20 constants and helpers ---------- */
