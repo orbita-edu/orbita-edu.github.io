@@ -2362,7 +2362,30 @@ document.addEventListener("DOMContentLoaded",orbLogoHydrate);
   <div class="wrap">
     <div class="subhead"><button class="btn sm" data-nav="scr-settings" data-i18n="back_hub">→ رجوع</button><h1 data-i18n="set_appr_h">المظهر واللغة</h1></div>
 <div class="card">
-      <div class="row between" style="align-items:center">
+      <div class="appr-wide">
+        <div class="segrow">
+          <div class="grow" style="min-width:0">
+            <b data-i18n="set_theme">المظهر</b>
+            <p class="small" style="margin:3px 0 0" data-i18n="set_theme_d">اختر المظهر اللي يريح عينك أثناء المذاكرة والتعلّم: فاتح أو داكن.</p>
+          </div>
+          <div class="seg" role="group" aria-label="المظهر">
+            <button type="button" id="apprThLight" data-i18n="set_light">فاتح</button>
+            <button type="button" id="apprThDark" data-i18n="set_dark">داكن</button>
+          </div>
+        </div>
+        <div class="segrow">
+          <div class="grow" style="min-width:0">
+            <b data-i18n="set_lang">اللغة</b>
+            <p class="small" style="margin:3px 0 0" data-i18n="set_lang_d">لغة واجهة التطبيق وقوائم التجارب وأهدافها.</p>
+          </div>
+          <div class="seg" role="group" aria-label="اللغة">
+            <button type="button" id="apprLangAr">العربية</button>
+            <button type="button" id="apprLangEn">English</button>
+          </div>
+        </div>
+        <p class="small" style="margin:2px 0 0" data-i18n="set_lang_note">تشمل النسخة الإنجليزية كل شيء بلغة أكاديمية واضحة: الواجهة والقوائم والأهداف ونصوص النظرية بكل اشتقاقاتها وأسئلة المعامل ونتائجها، وتبديل اللغة يبدّل المحتوى كاملًا.</p>
+      </div>
+      <div class="row between appr-legacy" style="align-items:center">
         <div>
           <p class="small" style="margin:4px 0 0" data-i18n="set_appr_d">زر واحد للثيم وزر واحد للغة. ضغطة واحدة تبدّل، وينعكس اختيارك فورًا في كل الشاشات.</p>
         </div>
@@ -5477,7 +5500,10 @@ function openExp(n){
   if(!expVisible(n)){showScreen("scr-exps");return;}
   curExp=exp;S.lastExp=n;
   $("#expTitle").textContent=T("تجربة ","Experiment ")+AR(exp.n)+": "+(LANG==="en"?(EN_T[exp.n]||exp.t):exp.t);
-  $("#expMeta").innerHTML=(EXP_SPEC[exp.n]?`<span class="chip specchip">${specName(EXP_SPEC[exp.n])}</span> `:"")+`<span class="chip l${exp.lvl}">${LVL[exp.lvl]}</span> <span class="tag">${LANG==="en"?(LAB_EN[exp.lab]||exp.lab):exp.lab}</span><span class="tag">${LANG==="en"?(TYPE_EN[exp.type]||""):TYPE_NAME[exp.type]}</span>`;
+  /* the specialty chip is painted ONCE, by visExpSpecChip() on the
+     scr-exp show hook — it must not also be templated in here, or the
+     instructions screen shows the classification chip twice */
+  $("#expMeta").innerHTML=`<span class="chip l${exp.lvl}">${LVL[exp.lvl]}</span> <span class="tag">${LANG==="en"?(LAB_EN[exp.lab]||exp.lab):exp.lab}</span><span class="tag">${LANG==="en"?(TYPE_EN[exp.type]||""):TYPE_NAME[exp.type]}</span>`;
   $("#expGoal").textContent=LANG==="en"?(EN_G[exp.n]||exp.goal):exp.goal;
   $("#expTheory").innerHTML=exp.theory.map(t=>`<li>${topicL(t)}</li>`).join("");
   $("#expTheoryBtn").onclick=()=>openPrint([exp]);
@@ -6512,6 +6538,10 @@ function applyLang(l){
     $("#expGoal").textContent=en?(EN_G[n]||curExp.goal):curExp.goal;
     const tb=document.getElementById("theoryBody");
     if(tb)tb.innerHTML=theoryBlock(curExp,false);
+    /* the meta rewrite above wipes the specialty chip element with
+       the rest of expMeta — repaint the single chip in the new
+       language so it survives a language switch */
+    try{visExpSpecChip();}catch(e){}
   }
   setExpProg(expProgFrac);
 }
@@ -6583,6 +6613,13 @@ document.getElementById("enterLabBtn").onclick=function(){
   let opened=false;
   try{if(_enterOrig)_enterOrig();opened=true;}catch(e){}
   if(!opened||!inLab){try{showExpStep("lab");startLab(curExp);}catch(e){}}
+  /* ONE behaviour for «فهمت النظرية» in every experiment: it enters
+     the lab AND starts the bench at once. If the lab opened on its
+     instructions screen (the first-visit screen with «ابدأ
+     التجربة»), press that start button through, so no experiment
+     needs a second tap to begin; the instructions stay one tap
+     away inside the bench («التعليمات») exactly as before. */
+  try{const sb=document.getElementById("labStartBtn");if(sb&&inLab)sb.click();}catch(e){}
   try{const earned=!!(n&&!had&&S.theoryRead&&typeof S.theoryRead.has==="function"&&S.theoryRead.has(n));if(earned)bumpExpXp(n,10);window.__theoryGain={n:n,amt:earned?10:0};}catch(e){}
   /* The ring has ONE meaning on every screen: XP actually earned in this experiment
      out of 100 (theory 10 + completion up to 50 + test up to 40 + replay gains).
@@ -9931,7 +9968,7 @@ function renderProgress(){
   /* ---------- (4) Learning Progress Index ---------- */
   if(idxBox){
     if(hist.length<5){
-      idxBox.innerHTML=`<p class="small" style="margin:0">${T("بيانات غير كافية بعد: مؤشر تقدّم التعلّم بيتحسب بعد ٥ محاولات على الأقل — عندك ","Not enough data yet: the Learning Progress Index needs at least 5 attempts, and you have ")}<b>${AR(hist.length)}</b>${T(" لحد دلوقتي. كمّل اللعب وارجع."," so far. Run a few more experiments and check back.")}</p>`;
+      idxBox.innerHTML=`<p class="small" style="margin:0">${T("بيانات غير كافية بعد: مؤشر تقدّم التعلّم بيتحسب بعد ٥ محاولات على الأقل — عندك ","Not enough data yet: the Learning Progress Index needs at least 5 attempts, and you have ")}<b>${AR(hist.length)}</b>${T(" لحد دلوقتي. كمّل اللعب وارجع."," so far. Run a few more experiments and check back.")}</p>`;
     }else{
       const accC=Math.min(100,Math.max(0,Math.round(ewMastery(hist))));
       const vis=(typeof visibleExps==="function")?visibleExps():CATALOG;
@@ -21223,6 +21260,7 @@ function capSceneSVG(b){
    <circle cx="345.5" cy="${(41+hy).toFixed(1)}" r="1.7" fill="var(--surface2)" stroke="var(--ink)" stroke-width=".8"/>
    ${collars}
    ${chips}
+   <text class="ins-num-sm" transform="rotate(-90 336 150)" x="336" y="150" text-anchor="middle" style="font-size:8.5px">${T("برغي المشبك","clamp screw")}</text>
    <g id="capClampTap" role="button" aria-label="${down?T("يد برغي المشبك: المشبك منخفض والأنابيب في السائل، المس اليد لرفع المشبك من جديد","The clamp screw handle: the clamp is lowered and the tubes are in the liquid, tap the handle to raise the clamp again"):T("يد برغي المشبك: المشبك مرفوع والأنابيب خارج السائل، المس اليد لإنزال الأنابيب في السائل","The clamp screw handle: the clamp is raised and the tubes are out of the liquid, tap the handle to lower the tubes into the liquid")}" style="cursor:pointer">
     <rect x="322" y="${(26+hy).toFixed(1)}" width="38" height="30" fill="#ffffff" opacity="0"/>
     <circle cx="345.5" cy="${(41+hy).toFixed(1)}" r="16" fill="#ffffff" opacity="0"/>
@@ -24866,7 +24904,7 @@ Object.assign(LAB_INSTRUMENTS,{
     <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${cx}" y2="${cy}" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/>
     <line class="ins-needle" x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
     <circle class="ins-hub" cx="${cx}" cy="${cy}" r="7"/>
-    <text class="ins-lc" x="180" y="314" text-anchor="middle">LC = 0.5 V</text>
+    <text class="ins-lc" x="180" y="236" text-anchor="middle">LC = 0.5 V</text>
   </svg>`;
   },
   /* ---------- New instrument 2: ANALOG AMMETER ----------
@@ -24911,7 +24949,7 @@ Object.assign(LAB_INSTRUMENTS,{
     <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${cx}" y2="${cy}" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/>
     <line class="ins-needle" x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
     <circle class="ins-hub" cx="${cx}" cy="${cy}" r="7"/>
-    <text class="ins-lc" x="180" y="314" text-anchor="middle">LC = 0.05 A</text>
+    <text class="ins-lc" x="180" y="236" text-anchor="middle">LC = 0.05 A</text>
   </svg>`;
   }
 });
@@ -28790,12 +28828,12 @@ function acSceneSVG(session){
    <line x1="279" y1="35" x2="279" y2="53" stroke="#26221c" stroke-width="3.4"/>
    <line x1="294" y1="35" x2="294" y2="53" stroke="#c9a227" stroke-width="3.4"/>
    <text class="ins-num-sm" x="282" y="24" text-anchor="middle">Rs = ${LAB_AC.Rs} Ω</text>
-   <rect x="14" y="58" width="112" height="150" rx="10" fill="url(#acGenG)" stroke="var(--ink)" stroke-width="1.6"/>
-   <rect x="14" y="58" width="112" height="150" rx="10" fill="#fff" opacity=".07"/>
-   <rect x="24" y="68" width="92" height="46" rx="4" fill="#0b1a21" stroke="var(--ink)" stroke-width="1"/>
-   <path d="M 28 91 q 6 -14 12 0 q 6 14 12 0 q 6 -14 12 0 q 6 14 12 0" fill="none" stroke="#57e389" stroke-width="1.8"/>
-   <text x="110" y="82" text-anchor="end" style="font-size:9.5px;font-weight:700" fill="#57e389">${b.f} Hz</text>
-   <text x="110" y="106" text-anchor="end" style="font-size:9.5px;font-weight:700" fill="#57e389">6.0 V</text>
+   <rect x="14" y="58" width="112" height="154" rx="10" fill="url(#acGenG)" stroke="var(--ink)" stroke-width="1.6"/>
+   <rect x="14" y="58" width="112" height="154" rx="10" fill="#fff" opacity=".07"/>
+   <rect x="22" y="68" width="84" height="46" rx="4" fill="#0b1a21" stroke="var(--ink)" stroke-width="1"/>
+   <path d="M 26 91 q 6 -14 12 0 q 6 14 12 0 q 6 -14 12 0 q 6 14 12 0" fill="none" stroke="#57e389" stroke-width="1.8"/>
+   <text x="100" y="82" text-anchor="end" style="font-size:9.5px;font-weight:700" fill="#57e389">${b.f} Hz</text>
+   <text x="100" y="106" text-anchor="end" style="font-size:9.5px;font-weight:700" fill="#57e389">6.0 V</text>
    <circle cx="40" cy="140" r="13" fill="url(#acKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
    <line x1="40" y1="140" x2="47" y2="131" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/>
    <circle cx="40" cy="140" r="2.4" class="ins-hub"/>
@@ -28809,10 +28847,10 @@ function acSceneSVG(session){
    <circle cx="126" cy="170" r="7" fill="url(#acKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
    <circle cx="126" cy="170" r="2.6" class="ins-hub"/>
    <text class="ins-num-sm" x="112" y="80" text-anchor="end">OUT +</text>
-   <text class="ins-num-sm" x="112" y="164" text-anchor="end">OUT −</text>
-   <circle cx="30" cy="188" r="3.2" fill="var(--amber)" stroke="var(--ink)" stroke-width=".8"/>
-   <text class="ins-num-sm" x="38" y="191.5">POWER</text>
-   <text class="ins-num-sm" x="116" y="200" text-anchor="end">GENERATOR</text>
+   <text class="ins-num-sm" x="112" y="180" text-anchor="end">OUT −</text>
+   <circle cx="30" cy="186" r="3.2" fill="var(--amber)" stroke="var(--ink)" stroke-width=".8"/>
+   <text class="ins-num-sm" x="38" y="189.5">POWER</text>
+   <text class="ins-num-sm" x="116" y="203" text-anchor="end">GENERATOR</text>
    <path d="M 262 53 q -2 26 -14 34 q -10 7 -8 22" fill="none" stroke="var(--teal)" stroke-width="2.6"/>
    <path d="M 302 53 q 2 22 12 30 q 9 7 8 24" fill="none" stroke="var(--teal)" stroke-width="2.6"/>
    <path d="M 240 109 q -1 40 -16 62 q -8 12 -6 30" fill="none" stroke="var(--teal)" stroke-width="2.6" opacity=".85"/>
@@ -28977,7 +29015,7 @@ function buildAcBench(session){
       vd.innerHTML="";
       st.textContent="CH1 · "+LAB_AC.vd1+" V/div · "+oscTbText(b.f);
     }else{
-      vd.innerHTML=`<p class="small" style="margin:0 0 4px">${T("إعداد الفولت لكل قسم للقناة الثانية:","Channel 2 volts per division setting:")}</p><div class="lab-matrow" id="acVds">${LAB_AC.vd2s.map(v=>`<button type="button" class="lab-chip${b.vd2===v?" on":""}" data-vd="${v}"><span dir="ltr">${v}</span> V/div</button>`).join("")}</div>`;
+      vd.innerHTML=`<p class="small" style="margin:0 0 4px">${T("إعداد الفولت لكل قسم للقناة الثانية:","Channel 2 volts per division setting:")}</p><div class="lab-matrow" id="acVds">${LAB_AC.vd2s.map(v=>`<button type="button" class="lab-chip${b.vd2===v?" on":""}" data-vd="${v}"><span dir="ltr" style="white-space:nowrap">${v} V/div</span></button>`).join("")}</div>`;
       vd.querySelectorAll("button[data-vd]").forEach(x=>{x.onclick=()=>{b.vd2=+x.dataset.vd;paintScope();};});
       st.textContent="CH2 · "+b.vd2+" V/div · "+oscTbText(b.f);
     }
@@ -29316,12 +29354,12 @@ function rlcSceneSVG(session){
    <line x1="241" y1="187" x2="241" y2="205" stroke="#26221c" stroke-width="3.4"/>
    <line x1="256" y1="187" x2="256" y2="205" stroke="#c9a227" stroke-width="3.4"/>
    <text class="ins-num-sm" x="244" y="219" text-anchor="middle">Rs = ${LAB_RLC.Rs} Ω</text>
-   <rect x="14" y="58" width="112" height="150" rx="10" fill="url(#rlcGenG)" stroke="var(--ink)" stroke-width="1.6"/>
-   <rect x="14" y="58" width="112" height="150" rx="10" fill="#fff" opacity=".07"/>
-   <rect x="24" y="68" width="92" height="46" rx="4" fill="#0b1a21" stroke="var(--ink)" stroke-width="1"/>
-   <path d="M 28 91 q 6 -14 12 0 q 6 14 12 0 q 6 -14 12 0 q 6 14 12 0" fill="none" stroke="#57e389" stroke-width="1.8"/>
-   <text x="110" y="82" text-anchor="end" style="font-size:9.5px;font-weight:700" fill="#57e389">${fEff} Hz</text>
-   <text x="110" y="106" text-anchor="end" style="font-size:9.5px;font-weight:700" fill="#57e389">6.0 V</text>
+   <rect x="14" y="58" width="112" height="154" rx="10" fill="url(#rlcGenG)" stroke="var(--ink)" stroke-width="1.6"/>
+   <rect x="14" y="58" width="112" height="154" rx="10" fill="#fff" opacity=".07"/>
+   <rect x="22" y="68" width="84" height="46" rx="4" fill="#0b1a21" stroke="var(--ink)" stroke-width="1"/>
+   <path d="M 26 91 q 6 -14 12 0 q 6 14 12 0 q 6 -14 12 0 q 6 14 12 0" fill="none" stroke="#57e389" stroke-width="1.8"/>
+   <text x="100" y="82" text-anchor="end" style="font-size:9.5px;font-weight:700" fill="#57e389">${fEff} Hz</text>
+   <text x="100" y="106" text-anchor="end" style="font-size:9.5px;font-weight:700" fill="#57e389">6.0 V</text>
    <circle cx="40" cy="140" r="13" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
    <line x1="40" y1="140" x2="47" y2="131" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/>
    <circle cx="40" cy="140" r="2.4" class="ins-hub"/>
@@ -29335,15 +29373,15 @@ function rlcSceneSVG(session){
    <circle cx="126" cy="170" r="7" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
    <circle cx="126" cy="170" r="2.6" class="ins-hub"/>
    <text class="ins-num-sm" x="112" y="80" text-anchor="end">OUT +</text>
-   <text class="ins-num-sm" x="112" y="164" text-anchor="end">OUT −</text>
-   <circle cx="30" cy="188" r="3.2" fill="var(--amber)" stroke="var(--ink)" stroke-width=".8"/>
-   <text class="ins-num-sm" x="38" y="191.5">POWER</text>
-   <text class="ins-num-sm" x="116" y="200" text-anchor="end">GENERATOR</text>
+   <text class="ins-num-sm" x="112" y="180" text-anchor="end">OUT −</text>
+   <circle cx="30" cy="186" r="3.2" fill="var(--amber)" stroke="var(--ink)" stroke-width=".8"/>
+   <text class="ins-num-sm" x="38" y="189.5">POWER</text>
+   <text class="ins-num-sm" x="116" y="203" text-anchor="end">GENERATOR</text>
    <path d="M 226 205 q -2 10 -10 12 q -8 2 -10 -4" fill="none" stroke="var(--teal)" stroke-width="2.6"/>
    <path d="M 262 205 q 2 8 10 10 q 8 1 10 -6" fill="none" stroke="var(--teal)" stroke-width="2.6" opacity=".85"/>
    <circle cx="224" cy="202" r="3.6" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>
    <circle cx="264" cy="202" r="3.6" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num-sm" x="300" y="160" text-anchor="middle" style="fill:var(--teal-d);font-weight:700">${T("راسم الإشارات عبر Rs","Scope across Rs")}</text>
+   <text class="ins-num-sm" x="238" y="158" text-anchor="middle" style="fill:var(--teal-d);font-weight:700">${T("راسم الإشارات عبر Rs","Scope across Rs")}</text>
    <path d="M 282 209 q 14 -16 16 -34 q 1 -8 0 -15" fill="none" stroke="var(--teal)" stroke-width="2.2" opacity=".7"/>
   </svg>`;
 }
@@ -29394,7 +29432,7 @@ function buildRlcBench(session){
   const autoRange=()=>{b.vd=rlcAutoVd(b,rlcFreq(b));};
   const paintVds=()=>{
     const w=q("#rlcVds");if(!w)return;
-    w.innerHTML=LAB_RLC.vds.map(v=>`<button type="button" class="lab-chip${b.vd===v?" on":""}" data-vd="${v}"><span dir="ltr">${v}</span> V/div</button>`).join("");
+    w.innerHTML=LAB_RLC.vds.map(v=>`<button type="button" class="lab-chip${b.vd===v?" on":""}" data-vd="${v}"><span dir="ltr" style="white-space:nowrap">${v} V/div</span></button>`).join("");
     w.querySelectorAll("button[data-vd]").forEach(x=>{x.onclick=()=>{b.vd=+x.dataset.vd;paintScope();};});
   };
   const paintFine=()=>{
@@ -35798,9 +35836,9 @@ function peSceneSVG(b){
     wins+=`<circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="9.5" fill="none" stroke="var(--muted)" stroke-width="1.4"/><circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="7.6" fill="${LAB_PC.srcs[i].col}" opacity="0.88" stroke="var(--ink)" stroke-width="0.8"/>`;
   }
   const knobAng=(-120+240*Math.min(5,Math.max(0,peVeff(b)))/5).toFixed(1);
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("خلية ضوئية في غلافها: مصباح وعجلة مرشحات دوارة تسقط الضوء الملون على كاثود داخل أنبوبة زجاجية، ومصدر جهد إعاقة موصل بها","A photocell in its housing: a lamp and a rotating filter wheel throw coloured light on a cathode inside a glass tube, with a retarding voltage supply connected")}">
-   <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
-   <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
+  return `<svg viewBox="0 0 360 236" role="img" aria-label="${T("خلية ضوئية في غلافها: مصباح وعجلة مرشحات دوارة تسقط الضوء الملون على كاثود داخل أنبوبة زجاجية، ومصدر جهد إعاقة موصل بها","A photocell in its housing: a lamp and a rotating filter wheel throw coloured light on a cathode inside a glass tube, with a retarding voltage supply connected")}">
+   <rect class="b13-bench" x="0" y="212" width="360" height="8"/>
+   <rect class="b13-benchfront" x="0" y="220" width="360" height="16"/>
    <text class="ins-num" x="180" y="20" text-anchor="middle" dir="ltr">f = ${s.f.toFixed(1)} ×10¹⁴ Hz · λ ≈ ${s.lam} nm</text>
    <text class="ins-num-sm" x="180" y="36" text-anchor="middle">${LANG==="en"?s.en:s.ar}</text>
    <rect class="b13-body" x="6" y="58" width="50" height="54" rx="7"/>
@@ -35826,16 +35864,15 @@ function peSceneSVG(b){
    <line x1="181" y1="112" x2="181" y2="140" stroke="var(--ink)" stroke-width="2"/>
    ${dots}
    <text class="ins-num-sm" x="224" y="140" text-anchor="middle">${T("الخلية الضوئية","photocell")}</text>
-   <rect class="ins-metal" x="204" y="178" width="10" height="14"/>
-   <rect class="ins-metal" x="224" y="178" width="10" height="14"/>
+   <rect class="ins-metal" x="219" y="146" width="10" height="60"/>
+   <rect class="ins-metal" x="200" y="206" width="48" height="6" rx="2"/>
    <rect class="b13-body" x="280" y="140" width="70" height="52" rx="7"/>
    <rect class="b13-shade" x="280" y="140" width="70" height="13" rx="7"/>
    ${b14Screw(288,148)}${b14Screw(342,148)}
-   <circle cx="315" cy="160" r="7.5" class="ins-metal"/>
-   <g transform="rotate(${knobAng} 315 160)"><line x1="315" y1="159" x2="315" y2="153.5" stroke="var(--red)" stroke-width="2" stroke-linecap="round"/></g>
-   <circle cx="315" cy="160" r="2.2" class="ins-hub"/>
-   <text class="ins-num-sm" x="315" y="180" text-anchor="middle">${T("مصدر جهد الإعاقة","retarding supply")}</text>
-   <text class="ins-num-sm" x="315" y="190" text-anchor="middle" dir="ltr">0 - 5 V</text>
+   <circle cx="315" cy="166" r="7.5" class="ins-metal"/>
+   <g transform="rotate(${knobAng} 315 166)"><line x1="315" y1="165" x2="315" y2="159.5" stroke="var(--red)" stroke-width="2" stroke-linecap="round"/></g>
+   <circle cx="315" cy="166" r="2.2" class="ins-hub"/>
+   <text class="ins-num-sm" x="350" y="204" text-anchor="end">${T("مصدر جهد الإعاقة","retarding supply")} <tspan dir="ltr">0 - 5 V</tspan></text>
    <polyline points="181,140 181,166 280,166" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
    <polyline points="280,87 315,87 315,140" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
   </svg>`;
@@ -37387,7 +37424,7 @@ function ruSceneSVG(b){
     const c=Math.cos(rad(a)),s=Math.sin(rad(a));
     const r1=a%10===0?R-9:R-5;
     arc+=`<line x1="${(F.x+r1*c).toFixed(1)}" y1="${(F.y-r1*s).toFixed(1)}" x2="${(F.x+R*c).toFixed(1)}" y2="${(F.y-R*s).toFixed(1)}" class="${a%10===0?"ins-tick-l":"ins-tick"}"/>`;
-    if(a%10===0)arc+=`<text class="ins-num-sm" x="${(F.x+(R+13)*c).toFixed(1)}" y="${(F.y-(R+13)*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
+    if(a%10===0){const nx=a===0?F.x+127:F.x+(R+13)*c,ny=a===0?F.y+16:F.y-(R+13)*s+3;arc+=`<text class="ins-num-sm" x="${nx.toFixed(1)}" y="${ny.toFixed(1)}" text-anchor="middle">${a}</text>`;}
   }
   /* While the arm turns, a dashed amber arc on the scale
      band marks the swing between the arm's start angle and
@@ -37398,7 +37435,10 @@ function ruSceneSVG(b){
     const a0=Math.min(b.armFrom,b.armTo),a1=Math.max(b.armFrom,b.armTo);
     mot=`<path d="M ${(F.x+117*Math.cos(rad(a0))).toFixed(1)} ${(F.y-117*Math.sin(rad(a0))).toFixed(1)} A 117 117 0 0 0 ${(F.x+117*Math.cos(rad(a1))).toFixed(1)} ${(F.y-117*Math.sin(rad(a1))).toFixed(1)}" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="4 3" opacity="0.9"/>`;
   }
-  const detLblY=dy+38;
+  /* the detector label rides INSIDE the scale, under the arm near
+     the head: straight below the head it is struck by the dashed
+     0° line at mid angles and crowds the scale numbers */
+  const detLblX=F.x+(R-38)*Math.cos(rad(ang)),detLblY=F.y-(R-38)*Math.sin(rad(ang))+14;
   return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("جهاز رذرفورد من الأعلى: مصدر ألفا بمواسير توازٍ ورقاقة ذهب رقيقة على حامل عند المركز وكاشف على ذراع دوّارة يقف عند زاوية التشتت على تدريج درجات مطبوع","The Rutherford apparatus from above: an alpha source with a collimator, a thin gold foil on its mount at the centre and a detector on a rotating arm standing at the scattering angle on a printed degree scale")}">
    <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
    <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
@@ -37437,8 +37477,8 @@ function ruSceneSVG(b){
      ${b14Screw(F.x+97,F.y-6)}${b14Screw(F.x+111,F.y-6)}
    </g>
    <circle class="ins-hub" cx="${F.x}" cy="${F.y}" r="5.5"/>
-   <text class="ins-num-sm" x="${dx.toFixed(1)}" y="${detLblY.toFixed(1)}" text-anchor="middle">${T("الكاشف","detector")}</text>
-   <text class="ins-lc" x="180" y="186" text-anchor="middle">${T("تدريج زاوية التشتت: خطوة 5°، والزاوية مضبوطة لأقرب 1°","Scattering angle scale: 5° steps, the angle set to the nearest 1°")}</text>
+   <text class="ins-num-sm" x="${detLblX.toFixed(1)}" y="${detLblY.toFixed(1)}" text-anchor="middle">${T("الكاشف","detector")}</text>
+   <text class="ins-lc" x="180" y="186" text-anchor="middle">${T("تدريج زاوية التشتت: خطوة 5 درجات، والزاوية مضبوطة لأقرب درجة واحدة","Scattering angle scale: 5° steps, the angle set to the nearest 1°")}</text>
   </svg>`;
 }
 function buildRuBench(session){
@@ -37582,8 +37622,8 @@ function paintRuData(session){
   if(distinct<6||!r20||!r40){
     const miss=[];
     if(distinct<6)miss.push(T("زوايا مختلفة مسجلة: "+AR(distinct)+" من "+AR(6),"distinct recorded angles: "+distinct+" of 6"));
-    if(!r20)miss.push(T("صف عند الزاوية المعلنة 20°","a row at the stated angle of 20 degrees"));
-    if(!r40)miss.push(T("صف عند الزاوية المعلنة 40°","a row at the stated angle of 40 degrees"));
+    if(!r20)miss.push(T("صف عند الزاوية المُعلَنة 20°","a row at the stated angle of 20 degrees"));
+    if(!r40)miss.push(T("صف عند الزاوية المُعلَنة 40°","a row at the stated angle of 40 degrees"));
     pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل البيانات. الناقص الآن: ","The graph and extraction unlock when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
     return;
   }
@@ -41520,7 +41560,7 @@ function edSceneSVG(b){
   for(let mm=-55;mm<=55;mm++){
     const x=272+mm,h=mm%10===0?10:(mm%5===0?6:3);
     ruler+=`<line x1=\"${x}\" y1=\"106\" x2=\"${x}\" y2=\"${106+h}\" stroke=\"#8fa89b\" stroke-width=\"${mm%5===0?0.9:0.6}\"/>`;
-    if(mm%10===0)ruler+=`<text x=\"${x}\" y=\"132\" text-anchor=\"middle\" style=\"font-size:7.5px;fill:#c4d6c9\">${mm}</text>`;
+    if(mm%10===0)ruler+=`<text x=\"${x}\" y=\"130\" text-anchor=\"middle\" textLength=\"9.6\" lengthAdjust=\"spacingAndGlyphs\" style=\"font-size:8.5px;font-weight:600;fill:#d9e8dc\">${mm<0?"\u2212"+Math.abs(mm):mm}</text>`;
   }
   let lattice="";
   for(let ly=0;ly<5;ly++)for(let lx=0;lx<2;lx++)lattice+=`<circle cx=\"${(148.1+lx*2.4).toFixed(1)}\" cy=\"${84+ly*11}\" r=\"0.85\" fill=\"#aeb6c2\" opacity=\"0.85\"/>`;
@@ -61936,7 +61976,7 @@ function melSceneSVG(b){
   /* pulley, carriage, bench, hanging mass */
   top+=`<circle cx="${px.toFixed(1)}" cy="114" r="10" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${px.toFixed(1)}" cy="114" r="2.6" fill="var(--ink)"/>`;
   top+=`<rect x="${(px-13).toFixed(1)}" y="126" width="26" height="9" rx="2" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.1"/>`;
-  top+=`<text class="ins-num-sm" x="${px.toFixed(1)}" y="146" text-anchor="middle" style="font-size:9px">${T("بكرة: اسحبها","Pulley: drag it")}</text>`;
+  top+=`<text class="ins-num-sm" x="${(px-16).toFixed(1)}" y="146" text-anchor="end" style="font-size:9px">${T("بكرة: اسحبها","Pulley: drag it")}</text>`;
   top+=`<rect x="8" y="166" width="344" height="9" rx="2" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1"/>`;
   top+=`<line x1="24" y1="175" x2="24" y2="192" stroke="var(--ink)" stroke-width="2"/><line x1="336" y1="175" x2="336" y2="192" stroke="var(--ink)" stroke-width="2"/>`;
   top+=`<line x1="${(px+10).toFixed(1)}" y1="114" x2="${(px+10).toFixed(1)}" y2="180" stroke="var(--ink)" stroke-width="1.3"/>`;
@@ -62093,7 +62133,7 @@ function buildMelBench(session){
      <div style="display:flex;gap:8px;flex-wrap:wrap">${massBtns}</div>
    </div>
    <div style="margin-top:8px">
-     <p class="fldlbl" style="margin:0 0 6px">${T("موضع البكرة على المنصة: اسحبها في المشهد أو حرّك المنزلق، واقرأ طول الوتر المهتز بعينك من مسطرة المنصة المكبرة في المشهد، فهو لا يظهر رقميًا في أي مكان","Pulley position on the bench: drag it in the scene or move the slider, and read the vibrating length with your eye from the magnified bench ruler in the scene, for it is shown digitally nowhere")}</p>
+     <p class="fldlbl" style="margin:0 0 6px">${T("موضع البكرة على المنصة","Pulley position on the bench")}</p>
      <div dir="ltr" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
        <button type="button" class="btn ghost sm" id="melLenMinus" style="min-height:44px">${T("خطوة −","Step −")}</button>
        <input type="range" id="melLen" min="600" max="1800" step="5" style="flex:1;min-width:160px" aria-label="${T("موضع البكرة على المنصة","Pulley position on the bench")}">
@@ -62101,7 +62141,7 @@ function buildMelBench(session){
      </div>
    </div>
    <div style="margin-top:8px">
-     <p class="fldlbl" style="margin:0 0 6px">${T("ضبط الشد الدقيق: حرّكه ببطء حتى يقفل النمط في حلقات كبيرة ثابتة حادة","The fine tension adjust: move it slowly until the pattern locks into large, steady, sharp loops")}</p>
+     <p class="fldlbl" style="margin:0 0 6px">${T("ضبط الشد الدقيق","The fine tension adjust")}</p>
      <div dir="ltr" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
        <button type="button" class="btn ghost sm" id="melTrimMinus" style="min-height:44px" aria-label="${T("إنقاص الشد الدقيق","Decrease the fine tension")}">−</button>
        <input type="range" id="melTrim" min="-40" max="40" step="1" style="flex:1;min-width:160px" aria-label="${T("ضبط الشد الدقيق","The fine tension adjust")}">
@@ -62113,7 +62153,7 @@ function buildMelBench(session){
    <div style="margin-top:8px">
      <div style="display:flex;gap:10px;flex-wrap:wrap">
        <div class="lab-field" style="flex:1;min-width:150px"><label class="fldlbl" for="melInN">${T("عدد الحلقات n التي عددتها بعينك","The number of loops n you counted with your eye")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="melInN" type="text" inputmode="numeric" dir="ltr" autocomplete="off"></div></div>
-       <div class="lab-field" style="flex:1;min-width:150px"><label class="fldlbl" for="melInL">${T("قراءتك لطول الوتر المهتز L من المسطرة (cm)","Your reading of the vibrating length L from the ruler (cm)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="melInL" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">cm</span></div></div>
+       <div class="lab-field" style="flex:1;min-width:150px"><label class="fldlbl" for="melInL">${T("قراءتك لطول الوتر المهتز L من المسطرة (cm)","Your reading of the vibrating length L from the ruler (cm)")}</label><div style="display:flex;gap:3px;align-items:center"><input class="lab-read-input" id="melInL" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit" style="margin-inline-start:1px">cm</span></div></div>
      </div>
      <button class="btn amber block" id="melRec" style="margin-top:10px;min-height:52px">${T("تسجيل هذه القراءة","Record this run")}</button>
    </div>
@@ -63274,6 +63314,16 @@ function instructionsSections(stage){
   if(!startBtn)return;
   sectionize(stage,{heads:["H3"],keepNode:startBtn,prefix:"instr",
     openFn:function(label,idx){return idx===0||/خطوات|steps/i.test(label);}});
+  /* tag the sections for the desktop two-column reading layout
+     (polishStyles): the steps section takes the main column, the
+     aim/idea/extract/watch sections and the start button the side
+     column. Classes only — DOM order (and mobile) is untouched. */
+  stage.querySelectorAll(":scope > .dc-sec").forEach(function(sec){
+    var head=sec.querySelector(".dc-sec-head");
+    var isSteps=/خطوات|step/i.test(head?head.textContent:"");
+    sec.classList.toggle("dc-sec-steps",isSteps);
+    sec.classList.toggle("dc-sec-side",!isSteps);
+  });
 }
 
 /* ---------- scan: regroup whatever is on screen right now ---------- */
@@ -67402,6 +67452,12 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
    ================================================================ */
 .ws-box{position:relative;border:1.5px solid var(--line);border-radius:18px;
   background:var(--surface2);padding:12px 14px 14px;margin:0 0 18px}
+/* fit stages: padding/gap compression is applied before any zoom
+   (see wsFitNow), so most benches fit with no scaling at all */
+.ws-box.ws-squeeze1{padding:8px 10px 10px;row-gap:8px;column-gap:16px}
+.ws-box.ws-squeeze1 .ws-bar{margin:0 0 4px}
+.ws-box.ws-squeeze2{padding:6px 8px 8px;row-gap:6px;column-gap:12px}
+.ws-box.ws-squeeze2 .ws-bar{margin:0 0 2px}
 .ws-bar{display:flex;align-items:center;gap:10px;margin:0 0 10px}
 .ws-tablebtn{display:inline-flex;align-items:center;gap:8px;font-weight:700}
 .ws-count{background:var(--teal);color:#fff;border-radius:999px;padding:0 9px;
@@ -67595,10 +67651,13 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
    from its own paint code) so the panel shows the real table —
    frame and headers — even before the first reading.
    ================================================================ */
-const WS_HEADS={"1":[["المحطة","Station"],["الأداة","Instrument"],["القياس","Meas."],["قراءتك","Your reading"]],"2":[["زمن التجربة t (ث)","Experiment time t (s)"],["الحرارة T (°م)","Temperature T (°C)"],["فرق الحرارة T − Ta (°م)","Temperature excess T − Ta (°C)"],["ln(T − Ta)","ln(T − Ta)"],["",""]],"3":[["المعدن","Metal"],["الكتلة m (كجم)","Mass m (kg)"],["زمن التسخين t (ث)","Heating time t (s)"],["الطاقة Q (جول)","Energy Q (J)"],["ارتفاع الحرارة ΔT (K)","Rise ΔT (K)"],["",""]],"4":[["المعدن","Metal"],["البخار","Steam"],["T1 (°C)","T1 (°C)"],["T2 (°C)","T2 (°C)"],["ΔTw (K)","ΔTw (K)"],["V (mL)","V (mL)"],["t (s)","t (s)"],["Q (W)","Q (W)"],["",""]],"5":[["المعدن","Metal"],["الحرارة النهائية T2 (°م)","Final temperature T2 (°C)"],["ارتفاع الحرارة ΔT (K)","Rise ΔT (K)"],["الاستطالة ΔL (مم)","Expansion ΔL (mm)"],["",""]],"6":[["العينة","Sample"],["القطعة","Piece"],["الكتلة m (جم)","Mass m (g)"],["الحجم V (مل)","Volume V (mL)"],["كثافة القطعة ρ (جم/سم³)","Piece density ρ (g/cm3)"],["",""]],"7":[["السائل","Liquid"],["نصف القطر r (مم)","Radius r (mm)"],["الارتفاع h (مم)","Height h (mm)"],["1/r (mm⁻¹)","1/r (mm⁻¹)"],["",""]],"8":[["نصف القطر r (مم)","Radius r (mm)"],["r² (mm²)","r² (mm²)"],["المسافة L (م)","Distance L (m)"],["الزمن t (ث)","Time t (s)"],["السرعة v (م/ث)","Velocity v (m/s)"],["لزوجة الصف η (Pa·s)","Row viscosity η (Pa·s)"],["",""]],"9":[["السائل","Liquid"],["العمق h (م)","Depth h (m)"],["فرق الارتفاع Δh (مم)","Height difference Δh (mm)"],["الضغط P (Pa)","Pressure P (Pa)"],["",""]],"10":[["الحجم V (مل)","Volume V (mL)"],["الضغط P (kPa)","Pressure P (kPa)"],["مقلوب الحجم 1/V (×10⁻³ مل⁻¹)","Inverse volume 1/V (×10⁻³ mL⁻¹)"],["حاصل الضرب P × V (kPa·mL)","Product P × V (kPa·mL)"],["",""]],"11":[["الجهد V (فولت)","Voltage V (V)"],["التيار I (أمبير)","Current I (A)"],["",""]],"12":[["المقاومة","Resistor"],["الجهد V (فولت)","Voltage V (V)"],["التيار I (أمبير)","Current I (A)"],["المقاومة من قراءاتك R = V/I (أوم)","Resistance from your readings R = V/I (Ω)"],["",""]],"13":[["التيار I (أمبير)","Current I (A)"],["زاوية الانحراف θ (درجة)","Deflection angle θ (degrees)"],["ظل الزاوية من زاويتك tan θ","Tangent of your angle tan θ"],["وضع مفتاح العكس","Reversing switch position"],["",""]],"14":[["اللفات N","Turns N"],["التيار I (أمبير)","Current I (A)"],["قوة الإمساك F (نيوتن)","Holding force F (N)"],["القلب","Core"],["",""]],"15":[["القطب الداخل","Entering pole"],["اللفات N","Turns N"],["السرعة النسبية","Relative speed"],["قمة الانحراف (قسم)","Peak deflection (div)"],["القابس","Plug"],["",""]],"16":[["زمن التجربة t (ث)","Experiment time t (s)"],["الجهد V (فولت)","Voltage V (V)"],["ln V","ln V"],["",""]],"17":[["المجموعة","Set"],["المقاومات المعلنة R1 · R2 · R3 (أوم)","Stated resistors R1 · R2 · R3 (Ω)"],["تياراتك I1 · I2 · I3 (أمبير)","Your currents I1 · I2 · I3 (A)"],["جهودك V1 · V2 · V3 (فولت)","Your voltages V1 · V2 · V3 (V)"],["مسار الأميتر","Ammeter path"],["",""]],"18":[["الجهد المستهدف","Target potential"],["النقاط (س، ص) بالسنتيمتر","Points (x, y) in cm"],["الحالة","Status"]],"19":[["الجهد V (فولت)","Voltage V (V)"],["التيار I (أمبير)","Current I (A)"],["القدرة من قراءاتك P = V × I (واط)","Power from your readings P = V × I (W)"],["مربع الجهد V² (فولت²)","Voltage squared V² (V²)"],["",""]],"20":[["الجهد V (فولت)","Voltage V (V)"],["التيار I (أمبير)","Current I (A)"],["اللفات","Turns"],["الزمن (ث تجريبية)","Time (exp s)"],["السرعة (لفة/ث)","Speed (rev/s)"],["اتجاه الدوران","Direction of rotation"],["",""]],"22":[["الارتفاع h (م)","Height h (m)"],["الزمن t (ث)","Time t (s)"],["مربع الزمن t² (ث²)","Time squared t² (s²)"],["",""]],"23":[["السطح","Surface"],["الكتلة m (كجم)","Mass m (kg)"],["قوة التماس N (N)","Normal force N (N)"],["الساكنة (N)","Static (N)"],["الحركية (N)","Kinetic (N)"],["",""]],"24":[["الجسم","Body"],["السائل","Liquid"],["الوزن في الهواء (N)","Weight in air (N)"],["الوزن الظاهري (N)","Apparent weight (N)"],["قوة الطفو من قراءاتك (N)","Buoyant force from your readings (N)"],["الحجم المزاح (مل)","Displaced volume (mL)"],["قوة الطفو المتوقعة ρgV (N)","Predicted buoyant force ρgV (N)"],["",""]],"25":[["تردد الشوكة f (Hz)","Fork frequency f (Hz)"],["الرنين الأول L1 (سم)","First resonance L1 (cm)"],["الرنين الثاني L2 (سم)","Second resonance L2 (cm)"],["",""]],"26":[["التردد f (هرتز)","Frequency f (Hz)"],["سعة الجهد V0 (فولت)","Voltage amplitude V0 (V)"],["سعة التيار I0 (أمبير)","Current amplitude I0 (A)"],["المعاوقة Z (أوم)","Impedance Z (Ω)"],["",""]],"27":[["التردد f (هرتز)","Frequency f (Hz)"],["جهد الاستشعار Vs (فولت)","Sense voltage Vs (V)"],["سعة التيار I0 (أمبير)","Current amplitude I0 (A)"],["",""]],"28":[["N1","N1"],["N2","N2"],["جهدك V1 (فولت)","Your V1 (V)"],["جهدك V2 (فولت)","Your V2 (V)"],["N2/N1","N2/N1"],["V2/V1","V2/V1"],["الفرق ٪","Difference %"],["",""]],"29":[["جهد المصدر Vs (فولت)","Supply Vs (V)"],["جهد الثنائي Vd (فولت)","Diode voltage Vd (V)"],["التيار I (مللي أمبير)","Current I (mA)"],["الانحياز","Bias"],["",""]],"30":[["A","A"],["B","B"],["قراءتك V (فولت)","Your reading V (V)"],["الخرج المصنّف","Classified output"],["",""]],"31":[["زاوية السقوط θ (درجة)","Angle of incidence θ (deg)"],["الشدة المنعكسة I (وحدة اختيارية)","Reflected intensity I (a.u.)"],["",""]],"32":[["رقم الهدب","Fringe number"],["موضعه على المسطرة المتنقلة (mm)","Its position on the travelling scale (mm)"],["",""]],"33":[["التردد f (×10¹⁴ هرتز)","Frequency f (×10¹⁴ Hz)"],["الطول الموجي λ والمرشح","Wavelength λ and filter"],["جهد الإيقاف Vs","Stopping voltage Vs"],["",""]],"34":[["الجهد V (فولت)","Voltage V (V)"],["تيار الملفات I (A)","Coil current I (A)"],["المجال B (mT)","Field B (mT)"],["القطر d (mm)","Diameter d (mm)"],["نصف القطر r (mm)","Radius r (mm)"],["",""]],"35":[["جهد التسريع V (فولت)","Accelerating voltage V (V)"],["تيار المجمّع I (µA)","Collector current I (µA)"],["",""]],"36":[["الزاوية θ (درجة)","Angle θ (deg)"],["زمن العدّ t (ث)","Counting time t (s)"],["العدد N","Count N"],["المعدّل (عدّ/دقيقة)","Rate (counts/min)"],["",""]],"37":[["الخط","Line"],["الزاوية θ (درجة)","Angle θ (deg)"],["طولك الموجي λ = d sin θ (nm)","Your wavelength λ = d sin θ (nm)"]],"38":[["تيار القاعدة Ib (ميكروأمبير)","Base current Ib (µA)"],["تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)"],["",""]],"39":[["المسافة d (سم)","Distance d (cm)"],["الإضاءة E (لوكس)","Illuminance E (lux)"],["المقاومة R (أوم)","Resistance R (Ω)"],["",""]],"40":[["زاوية المحلّل θ (درجة)","Analyzer angle θ (deg)"],["cos²θ","cos²θ"],["الشدة I (لوكس)","Intensity I (lux)"],["",""]],"41":[["المسافة d (سم)","Distance d (cm)"],["العدد الكلي N","Total count N"],["زمن العدّ t (ث)","Counting time t (s)"],["المعدّل الكلي (عدّ/دقيقة)","Total rate (counts/min)"],["المعدّل المصحح (عدّ/دقيقة)","Corrected rate (counts/min)"],["المصراع","Shutter"],["",""]],"42":[["زمن منتصف الفترة t (ث)","Interval midpoint time t (s)"],["العدد الخام","Raw count"],["العدد المصحح","Corrected count"],["لوغاريتم العدد المصحح ln N","ln of corrected count, ln N"],["",""]],"43":[["النواة","Nucleus"],["عدد الكتلة A","Mass number A"],["عدد البروتونات Z","Proton number Z"],["كتلتك المقروءة M (u)","Your read mass M (u)"],["عيب الكتلة Δm (u)","Mass defect Δm (u)"],["طاقة الربط B (MeV)","Binding energy B (MeV)"],["طاقة الربط لكل نيوكليون (MeV)","Binding energy per nucleon (MeV)"],["",""]],"44":[["المصدر","Source"],["الماصّ","Absorber"],["العدد الكلي N","Total count N"],["زمن العدّ t (ث)","Counting time t (s)"],["المعدّل الكلي (عدّ/دقيقة)","Total rate (counts/min)"],["المعدّل المصحح (عدّ/دقيقة)","Corrected rate (counts/min)"],["",""]],"45":[["الهدف","Target"],["رتبة الهدب m","Fringe order m"],["الموضع على مسطرة الشاشة (mm)","Position on the screen ruler (mm)"]],"46":[["الخط","Line"],["الرتبة","Order"],["الزاوية θ (درجة)","Angle θ (deg)"]],"47":[["المسافة","Distance"],["الحافة اليسرى (mm)","Left edge (mm)"],["الحافة اليمنى (mm)","Right edge (mm)"],["قطر البقعة (mm)","Spot diameter (mm)"]],"48":[["الحافة اليسرى (mm)","Left edge (mm)"],["الحافة اليمنى (mm)","Right edge (mm)"],["قطر المخروط (mm)","Cone diameter (mm)"]],"49":[["القياس","Measurement"],["قيمتك","Your value"],["الزمن الدوري T (ث)","Period T (s)"],["مركّبتك الأفقية Bh (µT)","Your horizontal component Bh (µT)"]],"50":[["تيار المصدر المعلن I (µA)","Stated source current I (µA)"],["الانحراف d (قسم)","Deflection d (div)"],["وضع مفتاح العكس","Reversing switch position"],["",""]],"51":[["مؤشرات الحلقة (hkl)","Ring indices (hkl)"],["h²+k²+l²","h²+k²+l²"],["زاويتك 2θ (درجة)","Your 2θ (deg)"],["زاويتك θ (درجة)","Your θ (deg)"],["تباعدك d (nm)","Your spacing d (nm)"],["ثابت شبيكتك من هذه الحلقة a (nm)","Your lattice constant from this ring a (nm)"]],"52":[["المرحلة","Stage"],["العدد الكلي N","Total count N"],["زمن العدّ t (ث)","Counting time t (s)"],["المعدّل الكلي (عدّ/دقيقة)","Total rate (counts/min)"],["المعدّل المصحح (عدّ/دقيقة)","Corrected rate (counts/min)"]],"53":[["رقم التشغيل","Run number"],["إجمالي الفوتونات حتى الآن","Total photons so far"],["خانة القمة المركزية","Central maximum bin"],["قمة الرتبة الأولى يسارًا","First-order maximum, left"],["قمة الرتبة الأولى يمينًا","First-order maximum, right"],["خانة الحد الأدنى الأول","First minimum bin"]],"54":[["جهد التسريع V (فولت)","Accelerating voltage V (volts)"],["قطر الداخلية D1 (mm)","Inner diameter D1 (mm)"],["قطر الخارجية D2 (mm)","Outer diameter D2 (mm)"],["تباعدك من الداخلية d (nm)","Your spacing from the inner ring d (nm)"],["تباعدك من الخارجية d (nm)","Your spacing from the outer ring d (nm)"],["",""]],"55":[["زاوية التشتت θ (درجة)","Scattering angle θ (deg)"],["الطول الموجي المشتت λ' (nm)","Scattered wavelength λ' (nm)"],["الانزياح Δλ (pm)","Shift Δλ (pm)"],["1 ناقص cos θ","1 minus cos θ"],["",""]],"56":[["الحرارة T (K)","Temperature T (K)"],["المقاومة R (Ω)","Resistance R (Ω)"],["",""]],"57":[["الفجوة d (pm)","Gap d (pm)"],["التيار I (nA)","Current I (nA)"],["ln I","ln I"],["",""]],"58":[["الهدف","Target"],["الموضع على مسطرة الشاشة (cm)","Position on the screen ruler (cm)"]],"59":[["الجهد V (فولت)","Voltage V (V)"],["المجال B (T)","Field B (T)"],["الزخم على الشحنة p/q (mT·cm)","Momentum over charge p/q (mT·cm)"],["القطر (cm)","Diameter (cm)"],["نصف القطر r (cm)","Radius r (cm)"],["حاصل B في r (mT·cm)","Product B times r (mT·cm)"],["",""]],"60":[["المحطة","Station"],["العدد","Count"],["الزمن (s)","Time (s)"],["المعدل لكل 20 ثانية","Rate per 20 s"]],"61":[["R1 (Ω)","R1 (Ω)"],["R2 (Ω)","R2 (Ω)"],["R3 (Ω)","R3 (Ω)"],["النسبة R1/R2","Ratio R1/R2"],["Rx من الصف (Ω)","Rx from the row (Ω)"],["",""]],"62":[["الوجه الأول","Face 1"],["الوجه الثاني","Face 2"],["زاوية الرأس A = |الفرق| / 2","Apex angle A = |difference| / 2"]],"63":[["الشوكة f (Hz)","Fork f (Hz)"],["الكتلة","Mass"],["L (cm)","L (cm)"],["1/L (m⁻¹)","1/L (m⁻¹)"],["f × L (Hz·m)","f × L (Hz·m)"],["",""]],"64":[["f (Hz)","f (Hz)"],["المدى (mm)","Span (mm)"],["الفترات N","Intervals N"],["λ/2 (cm)","λ/2 (cm)"],["λ (cm)","λ (cm)"],["v = fλ (m/s)","v = fλ (m/s)"],["",""]],"65":[["m (kg)","m (kg)"],["زمن السقوط t (s)","Fall time t (s)"],["زمن التباطؤ (s)","Rundown time (s)"],["n1","n1"],["n2","n2"],["ω (rad/s)","ω (rad/s)"],["I (kg·m²)","I (kg·m²)"],["",""]],"66":[["h (cm)","h (cm)"],["زمن 10 ذبذبات (s)","Time of 10 osc. (s)"],["T (s)","T (s)"],["T²h (s²·m)","T²h (s²·m)"],["h² (m²)","h² (m²)"],["",""]],"67":[["الكتلة m (kg)","Mass m (kg)"],["الحمل W (N)","Load W (N)"],["قراءة المقياس R (mm)","Gauge reading R (mm)"],["الهبوط δ (mm)","Depression δ (mm)"],["",""]],"68":[["الكتلة m (kg)","Mass m (kg)"],["الحمل W (N)","Load W (N)"],["قراءة المقياس R (mm)","Gauge reading R (mm)"],["الهبوط δ (mm)","Depression δ (mm)"],["",""]],"69":[["التشكيلة","Configuration"],["عزم القصور المضاف ΔI (kg·m²)","Added inertia ΔI (kg·m²)"],["زمن 10 ذبذبات (s)","Time of 10 osc. (s)"],["T (s)","T (s)"],["T² (s²)","T² (s²)"],["",""]],"70":[["الكتلة m (g)","Mass m (g)"],["القوة F (N)","Force F (N)"],["موضع المؤشر (mm)","Pointer position (mm)"],["الاستطالة x (mm)","Extension x (mm)"],["",""]],"71":[["الدرجة","Setting"],["حرارة القرص (°C)","Disc temp (°C)"],["الحرارة (K)","Temp (K)"],["قراءة العمود (mV)","Thermopile (mV)"],["الصافي (mV)","Net (mV)"],["فرق القوى الرابعة (10⁹ K⁴)","Fourth-power diff (10⁹ K⁴)"],["",""]],"72":[["الحصة","Portion"],["الميزان (g)","Balance (g)"],["جليد الحصة (g)","Portion ice (g)"],["الجليد التراكمي (g)","Cumulative ice (g)"],["حرارة الاتزان (°C)","Equilibrium temp (°C)"],["حرارة مفقودة (J)","Heat lost (J)"],["رفع ماء الذوبان (J)","Melt-water warming (J)"],["حرارة الانصهار (J)","Melting heat (J)"],["L للحصة (kJ/kg)","Portion L (kJ/kg)"],["",""]],"73":[["الصف","Row"],["زمن التسخين (s)","Heating time (s)"],["الحرارة (°C)","Temperature (°C)"],["الارتفاع ΔT (°C)","Rise ΔT (°C)"],["",""]],"74":[["الصف","Row"],["زمن التبريد (s)","Cooling time (s)"],["حرارة النحاس (°C)","Brass temperature (°C)"],["الزيادة على الغرفة (°C)","Excess over room (°C)"],["",""]],"75":[["الصف","Row"],["الزمن (s)","Time (s)"],["حرارة الشمع (°C)","Wax temperature (°C)"],["",""]],"76":[["التشغيل","Run"],["التيار I (A)","Current I (A)"],["الزمن t (s)","Time t (s)"],["الكتلة قبل m1 (g)","Mass before m1 (g)"],["الكتلة بعد m2 (g)","Mass after m2 (g)"],["المترسبة m (mg)","Deposited m (mg)"],["الشحنة Q (C)","Charge Q (C)"],["Z (mg/C)","Z (mg/C)"],["الحالة","Status"],["",""]],"77":[["القياس","Run"],["التركيز c (mol/L)","Concentration c (mol/L)"],["المقاومة R (Ω)","Resistance R (Ω)"],["الحرارة T (°C)","Temperature T (°C)"],["κ عند 25 °C (mS/cm)","κ at 25 °C (mS/cm)"],["Λm (S·cm²/mol)","Λm (S·cm²/mol)"],["√c","√c"],["الحالة","Status"],["",""]],"78":[["القياس","Run"],["التيار I (A)","Current I (A)"],["الجهد الطرفي V (V)","Terminal voltage V (V)"],["حالة الشحن بعد القياس","State of charge after the run"],["الحالة","Status"],["",""]],"79":[["القياس","Run"],["المجهولة","Unknown"],["المدى","Range"],["قراءة التدريج S (Ω)","Scale reading S (Ω)"],["المقاومة المحسوبة S في المدى (Ω)","Computed resistance S times range (Ω)"],["الحالة","Status"],["",""]],"80":[["القياس","Run"],["قراءتك للأميتر I (A)","Your ammeter reading I (A)"],["الحركة","Movement"],["قفزتك θ (تدريج)","Your throw θ (div)"],["كثافة الفيض المحسوبة B (mT)","Computed flux density B (mT)"],["الحالة","Status"],["",""]],"81":[["القياس","Run"],["الموضع x (cm)","Position x (cm)"],["قراءتك للأميتر I (A)","Your ammeter reading I (A)"],["قراءتك لعداد المسبار B (mT)","Your probe meter reading B (mT)"],["كثافة الفيض لكل أمبير B/I (mT/A)","Flux density per ampere B/I (mT/A)"],["الحالة","Status"],["",""]],"82":[["القياس","Run"],["الموضع x (cm)","Position x (cm)"],["قراءتك للأميتر I (A)","Your ammeter reading I (A)"],["قراءتك لعداد المسبار B (mT)","Your probe meter reading B (mT)"],["كثافة الفيض لكل أمبير B/I (mT/A)","Flux density per ampere B/I (mT/A)"],["الحالة","Status"],["",""]],"83":[["القياس","Run"],["العنصر","Element"],["بعد الجسم u (cm)","Object distance u (cm)"],["بعد الصورة v (cm)","Image distance v (cm)"],["مقلوب بعد الجسم 1/u (cm⁻¹)","Reciprocal object distance 1/u (cm⁻¹)"],["مقلوب بعد الصورة 1/v (cm⁻¹)","Reciprocal image distance 1/v (cm⁻¹)"],["الحالة","Status"],["",""]],"84":[["القياس","Run"],["المرحلة","Stage"],["بعد الجسم u (cm)","Object distance u (cm)"],["بعد الصورة v (cm)","Image distance v (cm)"],["مقلوب بعد الجسم 1/u (cm⁻¹)","Reciprocal object distance 1/u (cm⁻¹)"],["مقلوب بعد الصورة 1/v (cm⁻¹)","Reciprocal image distance 1/v (cm⁻¹)"],["الحالة","Status"],["",""]],"85":[["القياس","Run"],["موضع العدسة المقعرة (cm)","Concave lens position (cm)"],["المسافة a إلى I1 (cm)","Distance a to I1 (cm)"],["موضع الشاشة (cm)","Screen position (cm)"],["المسافة b إلى I2 (cm)","Distance b to I2 (cm)"],["مقلوب a: 1/a (cm⁻¹)","Reciprocal of a: 1/a (cm⁻¹)"],["مقلوب b: 1/b (cm⁻¹)","Reciprocal of b: 1/b (cm⁻¹)"],["الحالة","Status"],["",""]],"86":[["القياس","Run"],["عمق الصب (cm)","Poured depth (cm)"],["قراءة السطح S (cm)","Surface reading S (cm)"],["قراءة الصورة I (cm)","Image reading I (cm)"],["العمق الحقيقي d (cm)","Real depth d (cm)"],["العمق الظاهري d′ (cm)","Apparent depth d′ (cm)"],["n للقياس: d/d′","n of the run: d/d′"],["الحالة","Status"],["",""]],"87":[["القياس","Run"],["التركيز c (g/mL)","Concentration c (g/mL)"],["قراءة المحلّل A (درجة)","Analyser reading A (deg)"],["زاوية الصفر (درجة)","Zero angle (deg)"],["الدوران α (درجة)","Rotation α (deg)"],["[α] للقياس: α/(l·c)","[α] of the run: α/(l·c)"],["الحالة","Status"],["",""]],"88":[["القياس","Run"],["عرض الشق a (mm)","Slit width a (mm)"],["المسافة L (m)","Distance L (m)"],["العرض W (mm)","Width W (mm)"],["λ للقياس: W·a/(2L) (nm)","[lambda] of the run: W a/(2L) (nm)"],["الحالة","Status"],["",""]],"89":[["الموضع","Position"],["الموضع y (cm)","Position y (cm)"],["الرتبة m","Order m"],["الحالة","Status"],["",""]],"90":[["القراءة","Run"],["الكتلة M (g)","Mass M (g)"],["الشد T (N)","Tension T (N)"],["الحلقات n","Loops n"],["الطول L (cm)","Length L (cm)"],["السرعة v (m/s)","Speed v (m/s)"],["مربع السرعة v²","Speed squared v²"],["الحالة","Status"],["",""]],"91":[["القراءة","Reading"],["الزمن t (s)","Time t (s)"],["الحرارة T (°C)","Temperature T (°C)"],["",""]]};
+const WS_HEADS={"1":[["المحطة","Station"],["الأداة","Instrument"],["القياس","Meas."],["قراءتك","Your reading"]],"2":[["زمن التجربة t (ث)","Experiment time t (s)"],["الحرارة T (°م)","Temperature T (°C)"],["فرق الحرارة T − Ta (°م)","Temperature excess T − Ta (°C)"],["ln(T − Ta)","ln(T − Ta)"],["إجراءات","Actions"]],"3":[["المعدن","Metal"],["الكتلة m (كجم)","Mass m (kg)"],["زمن التسخين t (ث)","Heating time t (s)"],["الطاقة Q (جول)","Energy Q (J)"],["ارتفاع الحرارة ΔT (K)","Rise ΔT (K)"],["إجراءات","Actions"]],"4":[["المعدن","Metal"],["البخار","Steam"],["T1 (°C)","T1 (°C)"],["T2 (°C)","T2 (°C)"],["ΔTw (K)","ΔTw (K)"],["V (mL)","V (mL)"],["t (s)","t (s)"],["Q (W)","Q (W)"],["إجراءات","Actions"]],"5":[["المعدن","Metal"],["الحرارة النهائية T2 (°م)","Final temperature T2 (°C)"],["ارتفاع الحرارة ΔT (K)","Rise ΔT (K)"],["الاستطالة ΔL (مم)","Expansion ΔL (mm)"],["إجراءات","Actions"]],"6":[["العينة","Sample"],["القطعة","Piece"],["الكتلة m (جم)","Mass m (g)"],["الحجم V (مل)","Volume V (mL)"],["كثافة القطعة ρ (جم/سم³)","Piece density ρ (g/cm3)"],["إجراءات","Actions"]],"7":[["السائل","Liquid"],["نصف القطر r (مم)","Radius r (mm)"],["الارتفاع h (مم)","Height h (mm)"],["1/r (mm⁻¹)","1/r (mm⁻¹)"],["إجراءات","Actions"]],"8":[["نصف القطر r (مم)","Radius r (mm)"],["r² (mm²)","r² (mm²)"],["المسافة L (م)","Distance L (m)"],["الزمن t (ث)","Time t (s)"],["السرعة v (م/ث)","Velocity v (m/s)"],["لزوجة الصف η (Pa·s)","Row viscosity η (Pa·s)"],["إجراءات","Actions"]],"9":[["السائل","Liquid"],["العمق h (م)","Depth h (m)"],["فرق الارتفاع Δh (مم)","Height difference Δh (mm)"],["الضغط P (Pa)","Pressure P (Pa)"],["إجراءات","Actions"]],"10":[["الحجم V (مل)","Volume V (mL)"],["الضغط P (kPa)","Pressure P (kPa)"],["مقلوب الحجم 1/V (×10⁻³ مل⁻¹)","Inverse volume 1/V (×10⁻³ mL⁻¹)"],["حاصل الضرب P × V (kPa·mL)","Product P × V (kPa·mL)"],["إجراءات","Actions"]],"11":[["الجهد V (فولت)","Voltage V (V)"],["التيار I (أمبير)","Current I (A)"],["إجراءات","Actions"]],"12":[["المقاومة","Resistor"],["الجهد V (فولت)","Voltage V (V)"],["التيار I (أمبير)","Current I (A)"],["المقاومة من قراءاتك R = V/I (أوم)","Resistance from your readings R = V/I (Ω)"],["إجراءات","Actions"]],"13":[["التيار I (أمبير)","Current I (A)"],["زاوية الانحراف θ (درجة)","Deflection angle θ (degrees)"],["ظل الزاوية من زاويتك tan θ","Tangent of your angle tan θ"],["وضع مفتاح العكس","Reversing switch position"],["إجراءات","Actions"]],"14":[["اللفات N","Turns N"],["التيار I (أمبير)","Current I (A)"],["قوة الإمساك F (نيوتن)","Holding force F (N)"],["القلب","Core"],["إجراءات","Actions"]],"15":[["القطب الداخل","Entering pole"],["اللفات N","Turns N"],["السرعة النسبية","Relative speed"],["قمة الانحراف (قسم)","Peak deflection (div)"],["القابس","Plug"],["إجراءات","Actions"]],"16":[["زمن التجربة t (ث)","Experiment time t (s)"],["الجهد V (فولت)","Voltage V (V)"],["ln V","ln V"],["إجراءات","Actions"]],"17":[["المجموعة","Set"],["المقاومات المعلنة R1 · R2 · R3 (أوم)","Stated resistors R1 · R2 · R3 (Ω)"],["تياراتك I1 · I2 · I3 (أمبير)","Your currents I1 · I2 · I3 (A)"],["جهودك V1 · V2 · V3 (فولت)","Your voltages V1 · V2 · V3 (V)"],["مسار الأميتر","Ammeter path"],["إجراءات","Actions"]],"18":[["الجهد المستهدف","Target potential"],["النقاط (س، ص) بالسنتيمتر","Points (x, y) in cm"],["الحالة","Status"]],"19":[["الجهد V (فولت)","Voltage V (V)"],["التيار I (أمبير)","Current I (A)"],["القدرة من قراءاتك P = V × I (واط)","Power from your readings P = V × I (W)"],["مربع الجهد V² (فولت²)","Voltage squared V² (V²)"],["إجراءات","Actions"]],"20":[["الجهد V (فولت)","Voltage V (V)"],["التيار I (أمبير)","Current I (A)"],["اللفات","Turns"],["الزمن (ث تجريبية)","Time (exp s)"],["السرعة (لفة/ث)","Speed (rev/s)"],["اتجاه الدوران","Direction of rotation"],["إجراءات","Actions"]],"22":[["الارتفاع h (م)","Height h (m)"],["الزمن t (ث)","Time t (s)"],["مربع الزمن t² (ث²)","Time squared t² (s²)"],["إجراءات","Actions"]],"23":[["السطح","Surface"],["الكتلة m (كجم)","Mass m (kg)"],["قوة التماس N (N)","Normal force N (N)"],["الساكنة (N)","Static (N)"],["الحركية (N)","Kinetic (N)"],["إجراءات","Actions"]],"24":[["الجسم","Body"],["السائل","Liquid"],["الوزن في الهواء (N)","Weight in air (N)"],["الوزن الظاهري (N)","Apparent weight (N)"],["قوة الطفو من قراءاتك (N)","Buoyant force from your readings (N)"],["الحجم المزاح (مل)","Displaced volume (mL)"],["قوة الطفو المتوقعة ρgV (N)","Predicted buoyant force ρgV (N)"],["إجراءات","Actions"]],"25":[["تردد الشوكة f (Hz)","Fork frequency f (Hz)"],["الرنين الأول L1 (سم)","First resonance L1 (cm)"],["الرنين الثاني L2 (سم)","Second resonance L2 (cm)"],["إجراءات","Actions"]],"26":[["التردد f (هرتز)","Frequency f (Hz)"],["سعة الجهد V0 (فولت)","Voltage amplitude V0 (V)"],["سعة التيار I0 (أمبير)","Current amplitude I0 (A)"],["المعاوقة Z (أوم)","Impedance Z (Ω)"],["إجراءات","Actions"]],"27":[["التردد f (هرتز)","Frequency f (Hz)"],["جهد الاستشعار Vs (فولت)","Sense voltage Vs (V)"],["سعة التيار I0 (أمبير)","Current amplitude I0 (A)"],["إجراءات","Actions"]],"28":[["N1","N1"],["N2","N2"],["جهدك V1 (فولت)","Your V1 (V)"],["جهدك V2 (فولت)","Your V2 (V)"],["N2/N1","N2/N1"],["V2/V1","V2/V1"],["الفرق ٪","Difference %"],["إجراءات","Actions"]],"29":[["جهد المصدر Vs (فولت)","Supply Vs (V)"],["جهد الثنائي Vd (فولت)","Diode voltage Vd (V)"],["التيار I (مللي أمبير)","Current I (mA)"],["الانحياز","Bias"],["إجراءات","Actions"]],"30":[["A","A"],["B","B"],["قراءتك V (فولت)","Your reading V (V)"],["الخرج المصنّف","Classified output"],["إجراءات","Actions"]],"31":[["زاوية السقوط θ (درجة)","Angle of incidence θ (deg)"],["الشدة المنعكسة I (وحدة اختيارية)","Reflected intensity I (a.u.)"],["إجراءات","Actions"]],"32":[["رقم الهدب","Fringe number"],["موضعه على المسطرة المتنقلة (mm)","Its position on the travelling scale (mm)"],["إجراءات","Actions"]],"33":[["التردد f (×10¹⁴ هرتز)","Frequency f (×10¹⁴ Hz)"],["الطول الموجي λ والمرشح","Wavelength λ and filter"],["جهد الإيقاف Vs","Stopping voltage Vs"],["إجراءات","Actions"]],"34":[["الجهد V (فولت)","Voltage V (V)"],["تيار الملفات I (A)","Coil current I (A)"],["المجال B (mT)","Field B (mT)"],["القطر d (mm)","Diameter d (mm)"],["نصف القطر r (mm)","Radius r (mm)"],["إجراءات","Actions"]],"35":[["جهد التسريع V (فولت)","Accelerating voltage V (V)"],["تيار المجمّع I (µA)","Collector current I (µA)"],["إجراءات","Actions"]],"36":[["الزاوية θ (درجة)","Angle θ (deg)"],["زمن العدّ t (ث)","Counting time t (s)"],["العدد N","Count N"],["المعدّل (عدّ/دقيقة)","Rate (counts/min)"],["إجراءات","Actions"]],"37":[["الخط","Line"],["الزاوية θ (درجة)","Angle θ (deg)"],["طولك الموجي λ = d sin θ (nm)","Your wavelength λ = d sin θ (nm)"]],"38":[["تيار القاعدة Ib (ميكروأمبير)","Base current Ib (µA)"],["تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)"],["إجراءات","Actions"]],"39":[["المسافة d (سم)","Distance d (cm)"],["الإضاءة E (لوكس)","Illuminance E (lux)"],["المقاومة R (أوم)","Resistance R (Ω)"],["إجراءات","Actions"]],"40":[["زاوية المحلّل θ (درجة)","Analyzer angle θ (deg)"],["cos²θ","cos²θ"],["الشدة I (لوكس)","Intensity I (lux)"],["إجراءات","Actions"]],"41":[["المسافة d (سم)","Distance d (cm)"],["العدد الكلي N","Total count N"],["زمن العدّ t (ث)","Counting time t (s)"],["المعدّل الكلي (عدّ/دقيقة)","Total rate (counts/min)"],["المعدّل المصحح (عدّ/دقيقة)","Corrected rate (counts/min)"],["المصراع","Shutter"],["إجراءات","Actions"]],"42":[["زمن منتصف الفترة t (ث)","Interval midpoint time t (s)"],["العدد الخام","Raw count"],["العدد المصحح","Corrected count"],["لوغاريتم العدد المصحح ln N","ln of corrected count, ln N"],["إجراءات","Actions"]],"43":[["النواة","Nucleus"],["عدد الكتلة A","Mass number A"],["عدد البروتونات Z","Proton number Z"],["كتلتك المقروءة M (u)","Your read mass M (u)"],["عيب الكتلة Δm (u)","Mass defect Δm (u)"],["طاقة الربط B (MeV)","Binding energy B (MeV)"],["طاقة الربط لكل نيوكليون (MeV)","Binding energy per nucleon (MeV)"],["إجراءات","Actions"]],"44":[["المصدر","Source"],["الماصّ","Absorber"],["العدد الكلي N","Total count N"],["زمن العدّ t (ث)","Counting time t (s)"],["المعدّل الكلي (عدّ/دقيقة)","Total rate (counts/min)"],["المعدّل المصحح (عدّ/دقيقة)","Corrected rate (counts/min)"],["إجراءات","Actions"]],"45":[["الهدف","Target"],["رتبة الهدب m","Fringe order m"],["الموضع على مسطرة الشاشة (mm)","Position on the screen ruler (mm)"]],"46":[["الخط","Line"],["الرتبة","Order"],["الزاوية θ (درجة)","Angle θ (deg)"]],"47":[["المسافة","Distance"],["الحافة اليسرى (mm)","Left edge (mm)"],["الحافة اليمنى (mm)","Right edge (mm)"],["قطر البقعة (mm)","Spot diameter (mm)"]],"48":[["الحافة اليسرى (mm)","Left edge (mm)"],["الحافة اليمنى (mm)","Right edge (mm)"],["قطر المخروط (mm)","Cone diameter (mm)"]],"49":[["القياس","Measurement"],["قيمتك","Your value"],["الزمن الدوري T (ث)","Period T (s)"],["مركّبتك الأفقية Bh (µT)","Your horizontal component Bh (µT)"]],"50":[["تيار المصدر المعلن I (µA)","Stated source current I (µA)"],["الانحراف d (قسم)","Deflection d (div)"],["وضع مفتاح العكس","Reversing switch position"],["إجراءات","Actions"]],"51":[["مؤشرات الحلقة (hkl)","Ring indices (hkl)"],["h²+k²+l²","h²+k²+l²"],["زاويتك 2θ (درجة)","Your 2θ (deg)"],["زاويتك θ (درجة)","Your θ (deg)"],["تباعدك d (nm)","Your spacing d (nm)"],["ثابت شبيكتك من هذه الحلقة a (nm)","Your lattice constant from this ring a (nm)"]],"52":[["المرحلة","Stage"],["العدد الكلي N","Total count N"],["زمن العدّ t (ث)","Counting time t (s)"],["المعدّل الكلي (عدّ/دقيقة)","Total rate (counts/min)"],["المعدّل المصحح (عدّ/دقيقة)","Corrected rate (counts/min)"]],"53":[["رقم التشغيل","Run number"],["إجمالي الفوتونات حتى الآن","Total photons so far"],["خانة القمة المركزية","Central maximum bin"],["قمة الرتبة الأولى يسارًا","First-order maximum, left"],["قمة الرتبة الأولى يمينًا","First-order maximum, right"],["خانة الحد الأدنى الأول","First minimum bin"]],"54":[["جهد التسريع V (فولت)","Accelerating voltage V (volts)"],["قطر الداخلية D1 (mm)","Inner diameter D1 (mm)"],["قطر الخارجية D2 (mm)","Outer diameter D2 (mm)"],["تباعدك من الداخلية d (nm)","Your spacing from the inner ring d (nm)"],["تباعدك من الخارجية d (nm)","Your spacing from the outer ring d (nm)"],["إجراءات","Actions"]],"55":[["زاوية التشتت θ (درجة)","Scattering angle θ (deg)"],["الطول الموجي المشتت λ' (nm)","Scattered wavelength λ' (nm)"],["الانزياح Δλ (pm)","Shift Δλ (pm)"],["1 ناقص cos θ","1 minus cos θ"],["إجراءات","Actions"]],"56":[["الحرارة T (K)","Temperature T (K)"],["المقاومة R (Ω)","Resistance R (Ω)"],["إجراءات","Actions"]],"57":[["الفجوة d (pm)","Gap d (pm)"],["التيار I (nA)","Current I (nA)"],["ln I","ln I"],["إجراءات","Actions"]],"58":[["الهدف","Target"],["الموضع على مسطرة الشاشة (cm)","Position on the screen ruler (cm)"]],"59":[["الجهد V (فولت)","Voltage V (V)"],["المجال B (T)","Field B (T)"],["الزخم على الشحنة p/q (mT·cm)","Momentum over charge p/q (mT·cm)"],["القطر (cm)","Diameter (cm)"],["نصف القطر r (cm)","Radius r (cm)"],["حاصل B في r (mT·cm)","Product B times r (mT·cm)"],["إجراءات","Actions"]],"60":[["المحطة","Station"],["العدد","Count"],["الزمن (s)","Time (s)"],["المعدل لكل 20 ثانية","Rate per 20 s"]],"61":[["R1 (Ω)","R1 (Ω)"],["R2 (Ω)","R2 (Ω)"],["R3 (Ω)","R3 (Ω)"],["النسبة R1/R2","Ratio R1/R2"],["Rx من الصف (Ω)","Rx from the row (Ω)"],["إجراءات","Actions"]],"62":[["الوجه الأول","Face 1"],["الوجه الثاني","Face 2"],["زاوية الرأس A = |الفرق| / 2","Apex angle A = |difference| / 2"]],"63":[["الشوكة f (Hz)","Fork f (Hz)"],["الكتلة","Mass"],["L (cm)","L (cm)"],["1/L (m⁻¹)","1/L (m⁻¹)"],["f × L (Hz·m)","f × L (Hz·m)"],["إجراءات","Actions"]],"64":[["f (Hz)","f (Hz)"],["المدى (mm)","Span (mm)"],["الفترات N","Intervals N"],["λ/2 (cm)","λ/2 (cm)"],["λ (cm)","λ (cm)"],["v = fλ (m/s)","v = fλ (m/s)"],["إجراءات","Actions"]],"65":[["m (kg)","m (kg)"],["زمن السقوط t (s)","Fall time t (s)"],["زمن التباطؤ (s)","Rundown time (s)"],["n1","n1"],["n2","n2"],["ω (rad/s)","ω (rad/s)"],["I (kg·m²)","I (kg·m²)"],["إجراءات","Actions"]],"66":[["h (cm)","h (cm)"],["زمن 10 ذبذبات (s)","Time of 10 osc. (s)"],["T (s)","T (s)"],["T²h (s²·m)","T²h (s²·m)"],["h² (m²)","h² (m²)"],["إجراءات","Actions"]],"67":[["الكتلة m (kg)","Mass m (kg)"],["الحمل W (N)","Load W (N)"],["قراءة المقياس R (mm)","Gauge reading R (mm)"],["الهبوط δ (mm)","Depression δ (mm)"],["إجراءات","Actions"]],"68":[["الكتلة m (kg)","Mass m (kg)"],["الحمل W (N)","Load W (N)"],["قراءة المقياس R (mm)","Gauge reading R (mm)"],["الهبوط δ (mm)","Depression δ (mm)"],["إجراءات","Actions"]],"69":[["التشكيلة","Configuration"],["عزم القصور المضاف ΔI (kg·m²)","Added inertia ΔI (kg·m²)"],["زمن 10 ذبذبات (s)","Time of 10 osc. (s)"],["T (s)","T (s)"],["T² (s²)","T² (s²)"],["إجراءات","Actions"]],"70":[["الكتلة m (g)","Mass m (g)"],["القوة F (N)","Force F (N)"],["موضع المؤشر (mm)","Pointer position (mm)"],["الاستطالة x (mm)","Extension x (mm)"],["إجراءات","Actions"]],"71":[["الدرجة","Setting"],["حرارة القرص (°C)","Disc temp (°C)"],["الحرارة (K)","Temp (K)"],["قراءة العمود (mV)","Thermopile (mV)"],["الصافي (mV)","Net (mV)"],["فرق القوى الرابعة (10⁹ K⁴)","Fourth-power diff (10⁹ K⁴)"],["إجراءات","Actions"]],"72":[["الحصة","Portion"],["الميزان (g)","Balance (g)"],["جليد الحصة (g)","Portion ice (g)"],["الجليد التراكمي (g)","Cumulative ice (g)"],["حرارة الاتزان (°C)","Equilibrium temp (°C)"],["حرارة مفقودة (J)","Heat lost (J)"],["رفع ماء الذوبان (J)","Melt-water warming (J)"],["حرارة الانصهار (J)","Melting heat (J)"],["L للحصة (kJ/kg)","Portion L (kJ/kg)"],["إجراءات","Actions"]],"73":[["الصف","Row"],["زمن التسخين (s)","Heating time (s)"],["الحرارة (°C)","Temperature (°C)"],["الارتفاع ΔT (°C)","Rise ΔT (°C)"],["إجراءات","Actions"]],"74":[["الصف","Row"],["زمن التبريد (s)","Cooling time (s)"],["حرارة النحاس (°C)","Brass temperature (°C)"],["الزيادة على الغرفة (°C)","Excess over room (°C)"],["إجراءات","Actions"]],"75":[["الصف","Row"],["الزمن (s)","Time (s)"],["حرارة الشمع (°C)","Wax temperature (°C)"],["إجراءات","Actions"]],"76":[["التشغيل","Run"],["التيار I (A)","Current I (A)"],["الزمن t (s)","Time t (s)"],["الكتلة قبل m1 (g)","Mass before m1 (g)"],["الكتلة بعد m2 (g)","Mass after m2 (g)"],["المترسبة m (mg)","Deposited m (mg)"],["الشحنة Q (C)","Charge Q (C)"],["Z (mg/C)","Z (mg/C)"],["الحالة","Status"],["إجراءات","Actions"]],"77":[["القياس","Run"],["التركيز c (mol/L)","Concentration c (mol/L)"],["المقاومة R (Ω)","Resistance R (Ω)"],["الحرارة T (°C)","Temperature T (°C)"],["κ عند 25 °C (mS/cm)","κ at 25 °C (mS/cm)"],["Λm (S·cm²/mol)","Λm (S·cm²/mol)"],["√c","√c"],["الحالة","Status"],["إجراءات","Actions"]],"78":[["القياس","Run"],["التيار I (A)","Current I (A)"],["الجهد الطرفي V (V)","Terminal voltage V (V)"],["حالة الشحن بعد القياس","State of charge after the run"],["الحالة","Status"],["إجراءات","Actions"]],"79":[["القياس","Run"],["المجهولة","Unknown"],["المدى","Range"],["قراءة التدريج S (Ω)","Scale reading S (Ω)"],["المقاومة المحسوبة S في المدى (Ω)","Computed resistance S times range (Ω)"],["الحالة","Status"],["إجراءات","Actions"]],"80":[["القياس","Run"],["قراءتك للأميتر I (A)","Your ammeter reading I (A)"],["الحركة","Movement"],["قفزتك θ (تدريج)","Your throw θ (div)"],["كثافة الفيض المحسوبة B (mT)","Computed flux density B (mT)"],["الحالة","Status"],["إجراءات","Actions"]],"81":[["القياس","Run"],["الموضع x (cm)","Position x (cm)"],["قراءتك للأميتر I (A)","Your ammeter reading I (A)"],["قراءتك لعداد المسبار B (mT)","Your probe meter reading B (mT)"],["كثافة الفيض لكل أمبير B/I (mT/A)","Flux density per ampere B/I (mT/A)"],["الحالة","Status"],["إجراءات","Actions"]],"82":[["القياس","Run"],["الموضع x (cm)","Position x (cm)"],["قراءتك للأميتر I (A)","Your ammeter reading I (A)"],["قراءتك لعداد المسبار B (mT)","Your probe meter reading B (mT)"],["كثافة الفيض لكل أمبير B/I (mT/A)","Flux density per ampere B/I (mT/A)"],["الحالة","Status"],["إجراءات","Actions"]],"83":[["القياس","Run"],["العنصر","Element"],["بعد الجسم u (cm)","Object distance u (cm)"],["بعد الصورة v (cm)","Image distance v (cm)"],["مقلوب بعد الجسم 1/u (cm⁻¹)","Reciprocal object distance 1/u (cm⁻¹)"],["مقلوب بعد الصورة 1/v (cm⁻¹)","Reciprocal image distance 1/v (cm⁻¹)"],["الحالة","Status"],["إجراءات","Actions"]],"84":[["القياس","Run"],["المرحلة","Stage"],["بعد الجسم u (cm)","Object distance u (cm)"],["بعد الصورة v (cm)","Image distance v (cm)"],["مقلوب بعد الجسم 1/u (cm⁻¹)","Reciprocal object distance 1/u (cm⁻¹)"],["مقلوب بعد الصورة 1/v (cm⁻¹)","Reciprocal image distance 1/v (cm⁻¹)"],["الحالة","Status"],["إجراءات","Actions"]],"85":[["القياس","Run"],["موضع العدسة المقعرة (cm)","Concave lens position (cm)"],["المسافة a إلى I1 (cm)","Distance a to I1 (cm)"],["موضع الشاشة (cm)","Screen position (cm)"],["المسافة b إلى I2 (cm)","Distance b to I2 (cm)"],["مقلوب a: 1/a (cm⁻¹)","Reciprocal of a: 1/a (cm⁻¹)"],["مقلوب b: 1/b (cm⁻¹)","Reciprocal of b: 1/b (cm⁻¹)"],["الحالة","Status"],["إجراءات","Actions"]],"86":[["القياس","Run"],["عمق الصب (cm)","Poured depth (cm)"],["قراءة السطح S (cm)","Surface reading S (cm)"],["قراءة الصورة I (cm)","Image reading I (cm)"],["العمق الحقيقي d (cm)","Real depth d (cm)"],["العمق الظاهري d′ (cm)","Apparent depth d′ (cm)"],["n للقياس: d/d′","n of the run: d/d′"],["الحالة","Status"],["إجراءات","Actions"]],"87":[["القياس","Run"],["التركيز c (g/mL)","Concentration c (g/mL)"],["قراءة المحلّل A (درجة)","Analyser reading A (deg)"],["زاوية الصفر (درجة)","Zero angle (deg)"],["الدوران α (درجة)","Rotation α (deg)"],["[α] للقياس: α/(l·c)","[α] of the run: α/(l·c)"],["الحالة","Status"],["إجراءات","Actions"]],"88":[["القياس","Run"],["عرض الشق a (mm)","Slit width a (mm)"],["المسافة L (m)","Distance L (m)"],["العرض W (mm)","Width W (mm)"],["λ للقياس: W·a/(2L) (nm)","[lambda] of the run: W a/(2L) (nm)"],["الحالة","Status"],["إجراءات","Actions"]],"89":[["الموضع","Position"],["الموضع y (cm)","Position y (cm)"],["الرتبة m","Order m"],["الحالة","Status"],["إجراءات","Actions"]],"90":[["القراءة","Run"],["الكتلة M (g)","Mass M (g)"],["الشد T (N)","Tension T (N)"],["الحلقات n","Loops n"],["الطول L (cm)","Length L (cm)"],["السرعة v (m/s)","Speed v (m/s)"],["مربع السرعة v²","Speed squared v²"],["الحالة","Status"],["إجراءات","Actions"]],"91":[["القراءة","Reading"],["الزمن t (s)","Time t (s)"],["الحرارة T (°C)","Temperature T (°C)"],["إجراءات","Actions"]]};
 function wsHeadsFor(session){
-  if(session.def&&session.def.columns&&session.def.columns.length)
-    return session.def.columns.map(c=>LANG==="en"?c.en:c.ar);
+  if(session.def&&session.def.columns&&session.def.columns.length){
+    const hs=session.def.columns.map(c=>LANG==="en"?c.en:c.ar);
+    if(hs.length&&!String(hs[hs.length-1]).trim())hs[hs.length-1]=T("إجراءات","Actions");
+    return hs;
+  }
   const h=WS_HEADS[session.exp.n];
   if(h&&h.length)return h.map(p=>LANG==="en"?p[1]:p[0]);
   return [T("القراءة","Reading")];
@@ -67641,26 +67700,60 @@ function wsDomRowCount(stage,ws){
   });
   return n;
 }
-/* Fit the whole workspace into the visible screen height: when the
-   bench is taller than the space left under the page chrome, scale
-   the workspace down proportionally (zoom keeps the scene's aspect
-   ratio untouched) so the scene, the meters and the record controls
-   are all on one screen with no scrolling. */
+/* Fit the whole workspace into the visible screen height under the
+   page header: the target is that the entire .ws-box (scene +
+   controls rail + record row) sits inside the viewport height at
+   desktop sizes (1920x1000 and 1366x768 alike). The fit re-measures
+   after the bench has fully painted and on every stage/content
+   change (the observers and timers in applyWorkspace call wsFit
+   again), and it works in stages: an undersized scene is first
+   GROWN to fill its panel width (capped at ~1.3x, and never past
+   the free height); an overflowing workspace is first SQUEEZED
+   (padding and gaps compressed, two steps) and only then zoomed
+   down proportionally (zoom keeps the scene's aspect ratio
+   untouched), with a readability floor of 0.6. */
 let _wsFitRaf=0;
+function wsFitUpscale(ws,avail){
+  const up=ws.querySelector("svg.ws-up");
+  if(up){up.style.width="";up.style.maxWidth="";up.style.marginInline="";up.classList.remove("ws-up");}
+  const h=ws.offsetHeight;
+  if(h>=avail)return;
+  const sc=ws.querySelector(".lab-scene,[id$=\"Scene\"]");
+  if(!sc)return;
+  const svg=sc.querySelector("svg");
+  if(!svg)return;
+  const colW=sc.clientWidth,r=svg.getBoundingClientRect();
+  if(!colW||!r.width||r.width>=colW*0.995)return;
+  let s=Math.min(1.3,colW/r.width);
+  if(r.height>0)s=Math.min(s,1+(avail-h)/r.height);
+  if(s>1.02){
+    svg.classList.add("ws-up");
+    svg.style.width=(r.width*s).toFixed(0)+"px";
+    svg.style.maxWidth="none";
+    svg.style.marginInline="auto";
+  }
+}
+function wsFitNow(ws){
+  if(!document.body.contains(ws))return;
+  ws.style.zoom="";
+  ws.classList.remove("ws-squeeze1","ws-squeeze2");
+  const top=ws.getBoundingClientRect().top;
+  const avail=window.innerHeight-top-12;
+  if(avail<200)return;
+  let h=ws.offsetHeight;
+  if(h<=avail){wsFitUpscale(ws,avail);return;}
+  ws.classList.add("ws-squeeze1");
+  h=ws.offsetHeight;
+  if(h>avail){ws.classList.add("ws-squeeze2");h=ws.offsetHeight;}
+  if(h>avail){
+    const z=Math.max(.6,avail/h);
+    if(z<1)ws.style.zoom=z.toFixed(3);
+  }
+}
 function wsFit(ws){
-  if(!ws||_wsFitRaf)return;
-  _wsFitRaf=requestAnimationFrame(()=>{
-    _wsFitRaf=0;
-    if(!document.body.contains(ws))return;
-    ws.style.zoom="";
-    const top=ws.getBoundingClientRect().top;
-    const avail=window.innerHeight-top-10;
-    const h=ws.offsetHeight;
-    if(avail>240&&h>avail){
-      const z=Math.max(.5,avail/h);
-      if(z<1)ws.style.zoom=z.toFixed(3);
-    }
-  });
+  if(!ws)return;
+  if(_wsFitRaf)cancelAnimationFrame(_wsFitRaf);
+  _wsFitRaf=requestAnimationFrame(()=>{_wsFitRaf=0;wsFitNow(ws);});
 }
 function wsSyncTable(session){
   const stage=document.getElementById("expStage");if(!stage)return;
@@ -67682,6 +67775,14 @@ function wsSyncTable(session){
   });
   if(!originals.length){body.innerHTML=wsSkeletonTable(session);return;}
   body.innerHTML=originals.map(tb=>tb.outerHTML).join("");
+  /* the delete/actions column never renders with an empty header:
+     a cloned table whose last header cell is blank gets its visible
+     «إجراءات» title here, in the panel the learner actually reads */
+  body.querySelectorAll("table.tt").forEach(ct=>{
+    const ths=ct.querySelectorAll("thead th");
+    const last=ths[ths.length-1];
+    if(last&&!last.textContent.trim())last.textContent=T("إجراءات","Actions");
+  });
   const clones=body.querySelectorAll("table.tt");
   clones.forEach((ct,ti)=>{
     const orig=originals[ti];if(!orig)return;
@@ -67737,8 +67838,14 @@ function applyWorkspace(session){
   let fitT=0;
   const fitObs=new MutationObserver(()=>{clearTimeout(fitT);fitT=setTimeout(()=>wsFit(ws),200);});
   fitObs.observe(ws,{childList:true,subtree:true});
+  /* re-measure once the bench has fully painted (scenes repaint in
+     stages: instruments, KaTeX, fonts), and again whenever the
+     stage outside the workspace changes the bench's content */
   wsFit(ws);
-  setTimeout(()=>wsFit(ws),350);
+  [120,400,900,1500].forEach(ms=>setTimeout(()=>wsFit(ws),ms));
+  if(document.fonts&&document.fonts.ready){try{document.fonts.ready.then(()=>wsFit(ws));}catch(e){}}
+  const stageFitObs=new MutationObserver(()=>{clearTimeout(fitT);fitT=setTimeout(()=>wsFit(ws),250);});
+  Array.prototype.forEach.call(stage.children,c=>{if(!ws.contains(c))stageFitObs.observe(c,{childList:true,subtree:true});});
   const toggle=open=>{panel.classList.toggle("open",open);scrim.classList.toggle("open",open);};
   bar.querySelector("#wsTableBtn").onclick=()=>toggle(!panel.classList.contains("open"));
   panel.querySelector(".ws-close").onclick=()=>toggle(false);
@@ -67762,6 +67869,106 @@ function applyWorkspace(session){
   window._wsObs=obs;
   wsSyncTable(session);
 }
+</script>
+
+<style id="polishStyles">
+/* ================================================================
+   POLISH ROUND (audit-driven, desktop ≥1024px unless noted):
+   readable XP ring, two-column instruction pages, clean pillar
+   clamp, vertically centred guest gates, compressed join card,
+   a wide segmented appearance page, a better-filled progress
+   page, and guaranteed-collapsed store accordions. Physics,
+   gates and bench behaviour are untouched.
+   ================================================================ */
+.appr-wide{display:none}
+@media (min-width:1024px){
+  /* ---------- XP ring at the top of the experiment screen ---------- */
+  .expring{width:88px;height:88px}
+  .expring svg{width:100%;height:100%}
+  .expring .ringtxt b{font-size:1.02rem}
+  .expring .ringtxt span{font-size:11px}
+
+  /* ---------- lab instructions: two columns, steps main, the
+     aim/idea/extract/watch + start button in the side column ---------- */
+  #expStage:has(> .dc-sec):has(> #labStartBtn){
+    display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);
+    column-gap:22px;row-gap:4px;align-items:start;
+    max-width:1180px;margin-inline:auto}
+  #expStage:has(> .dc-sec):has(> #labStartBtn)>h2,
+  #expStage:has(> .dc-sec):has(> #labStartBtn)>.lab-lawbox{grid-column:1/-1}
+  #expStage .dc-sec-steps{grid-column:1;grid-row:span 3}
+  #expStage .dc-sec-side{grid-column:2}
+  #expStage:has(> #labStartBtn)>#labStartBtn{grid-column:2;align-self:start}
+  #expStage:has(> .dc-sec) .dc-sec{margin:6px 0}
+  #expStage:has(> .dc-sec):has(> #labStartBtn) .dc-sec-body{display:block;padding-bottom:14px}
+  #expStage:has(> .dc-sec):has(> #labStartBtn) .dc-chev{transform:rotate(180deg)}
+
+  /* ---------- experiment prep (goal + theory): theory main column,
+     goal + start button in the side column ---------- */
+  #expPrep[style*="block"]{display:grid!important;grid-template-columns:minmax(0,7fr) minmax(0,5fr);
+    gap:18px;align-items:start;max-width:1180px;margin-inline:auto}
+  #expPrep>#theoryPanel{grid-column:1;grid-row:1/span 3;margin-bottom:0}
+  #expPrep>.card:not(#theoryPanel){grid-column:2;margin-bottom:0}
+  #expPrep>#enterLabBtn{grid-column:2;margin-top:0}
+  #expPrep>p{grid-column:2}
+  #expPrep .dc-cardbody{display:block!important}
+
+  /* ---------- home pillar description: clean clamp with ellipsis ---------- */
+  .pillar span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+  /* ---------- short pages: guest gates centred in the content area ---------- */
+  #scr-store .wrap:has(#storeLoginBtn),
+  #scr-courses .wrap:has(> #coursesGuestNote[style*="block"]){
+    min-height:calc(100dvh - 64px);display:flex;flex-direction:column;justify-content:center}
+  /* the join-a-course card hugs its three steps */
+  #coursesHowCard{padding-top:14px;padding-bottom:14px}
+  #coursesHowCard ol{line-height:1.7!important}
+
+  /* ---------- appearance & language: one wide card, labelled
+     segmented control rows instead of two small round buttons ---------- */
+  #scr-appearance .wrap{max-width:860px}
+  .appr-legacy{display:none!important}
+  .appr-wide{display:block}
+  .appr-wide .segrow{display:flex;align-items:center;gap:18px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .appr-wide .segrow:first-child{padding-top:2px}
+  .seg{display:inline-flex;flex:0 0 auto;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface2)}
+  .seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;
+    padding:10px 26px;min-height:44px;cursor:pointer}
+  .seg button.on{background:var(--teal);color:#fff}
+  .appr-wide>p.small{padding-top:12px}
+
+  /* ---------- progress page: rows share the height evenly ---------- */
+  #scr-progress .wrap{align-items:stretch}
+
+  /* ---------- closed store accordions leave no white slab ---------- */
+  .acc:not(.open) .acc-b{height:0;overflow:hidden}
+  .acc:not(.open) .acc-pad{padding-top:0;padding-bottom:0}
+}
+</style>
+<script>
+"use strict";
+/* Appearance page segmented controls (desktop card): the two
+   segmented rows drive the SAME single theme/language state as
+   every other door (applyTheme/applyLang), and their pressed
+   state re-syncs whenever that state changes anywhere. */
+(function(){
+  function sync(){
+    var dark=document.documentElement.dataset.theme==="dark";
+    var en=document.documentElement.lang==="en";
+    var b;
+    b=document.getElementById("apprThLight");if(b)b.classList.toggle("on",!dark);
+    b=document.getElementById("apprThDark");if(b)b.classList.toggle("on",dark);
+    b=document.getElementById("apprLangAr");if(b)b.classList.toggle("on",!en);
+    b=document.getElementById("apprLangEn");if(b)b.classList.toggle("on",en);
+  }
+  function wire(id,fn){var b=document.getElementById(id);if(b)b.onclick=function(){try{fn();}catch(e){}sync();};}
+  wire("apprThLight",function(){applyTheme("light");});
+  wire("apprThDark",function(){applyTheme("dark");});
+  wire("apprLangAr",function(){applyLang("ar");});
+  wire("apprLangEn",function(){applyLang("en");});
+  if(window.MutationObserver)new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","lang"]});
+  sync();
+})();
 </script>
 
 </body>
