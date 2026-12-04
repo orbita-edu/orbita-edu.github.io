@@ -29368,12 +29368,12 @@ function rlcSceneSVG(session){
    <circle cx="88" cy="140" r="2.4" class="ins-hub"/>
    <text class="ins-num-sm" x="40" y="164" text-anchor="middle">FREQ</text>
    <text class="ins-num-sm" x="88" y="164" text-anchor="middle">AMPL</text>
-   <circle cx="126" cy="86" r="7" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <circle cx="126" cy="86" r="2.6" fill="#c0392b"/>
-   <circle cx="126" cy="170" r="7" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <circle cx="126" cy="170" r="2.6" class="ins-hub"/>
-   <text class="ins-num-sm" x="112" y="80" text-anchor="end">OUT +</text>
-   <text class="ins-num-sm" x="112" y="180" text-anchor="end">OUT −</text>
+   <circle cx="140" cy="86" r="7" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <circle cx="140" cy="86" r="2.6" fill="#c0392b"/>
+   <circle cx="140" cy="196" r="7" fill="url(#rlcKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <circle cx="140" cy="196" r="2.6" class="ins-hub"/>
+   <text class="ins-num-sm" x="140" y="105" text-anchor="middle">OUT +</text>
+   <text class="ins-num-sm" x="140" y="216" text-anchor="middle">OUT −</text>
    <circle cx="30" cy="186" r="3.2" fill="var(--amber)" stroke="var(--ink)" stroke-width=".8"/>
    <text class="ins-num-sm" x="38" y="189.5">POWER</text>
    <text class="ins-num-sm" x="116" y="203" text-anchor="end">GENERATOR</text>
@@ -41560,7 +41560,7 @@ function edSceneSVG(b){
   for(let mm=-55;mm<=55;mm++){
     const x=272+mm,h=mm%10===0?10:(mm%5===0?6:3);
     ruler+=`<line x1=\"${x}\" y1=\"106\" x2=\"${x}\" y2=\"${106+h}\" stroke=\"#8fa89b\" stroke-width=\"${mm%5===0?0.9:0.6}\"/>`;
-    if(mm%10===0)ruler+=`<text x=\"${x}\" y=\"130\" text-anchor=\"middle\" textLength=\"9.6\" lengthAdjust=\"spacingAndGlyphs\" style=\"font-size:8.5px;font-weight:600;fill:#d9e8dc\">${mm<0?"\u2212"+Math.abs(mm):mm}</text>`;
+    if(mm%10===0)ruler+=`<text x=\"${x}\" y=\"${(mm/10)%2!==0?145:127}\" text-anchor=\"middle\" style=\"font-size:6.8px;font-weight:600;fill:#d9e8dc\">${mm<0?"\u2212"+Math.abs(mm):mm}</text>`;
   }
   let lattice="";
   for(let ly=0;ly<5;ly++)for(let lx=0;lx<2;lx++)lattice+=`<circle cx=\"${(148.1+lx*2.4).toFixed(1)}\" cy=\"${84+ly*11}\" r=\"0.85\" fill=\"#aeb6c2\" opacity=\"0.85\"/>`;
@@ -66996,6 +66996,13 @@ function visExpSpecChip(){
     if(VIS_EXP_N==null||typeof EXP_SPEC==="undefined")return;
     const sp=EXP_SPEC[VIS_EXP_N];if(!sp)return;
     const meta=document.getElementById("expMeta");if(!meta)return;
+    /* the classification is shown ONCE: when the specialty name is
+       the very text the meta row already carries as the lab tag
+       (the waves family, whose lab name IS its specialty name),
+       the chip would only repeat it — drop any chip and stop */
+    const nm=specName(sp);
+    const dup=Array.prototype.some.call(meta.querySelectorAll(".tag"),t=>(t.textContent||"").trim()===nm);
+    if(dup){const old=document.getElementById("expSpecChip");if(old)old.remove();return;}
     let chip=document.getElementById("expSpecChip");
     if(!chip){
       chip=document.createElement("span");
@@ -67497,11 +67504,22 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
 @media (min-width:1024px){
   /* ---------- workspace: one screen height, no text walls ---------- */
   .ws-on .ws-box p.small:not(.lab-hint){display:none}
+  /* every instrument drawing inside the workspace carries a height
+     cap, so its rendered height is set by the cap (and so shrinks
+     in proportion when the fit zooms the workspace) instead of by
+     its column width alone, which zoom cannot shrink at all */
+  .ws-box svg{max-height:min(520px,calc(100dvh - 360px))}
   .ws-box .lab-scene svg{max-height:min(500px,calc(100dvh - 400px))}
+  .ws-box .lab-duo svg{max-height:min(430px,calc(100dvh - 480px))}
   .ws-box .lab-duo .lab-scene svg{max-height:min(280px,calc(100dvh - 470px))}
   /* workspace grid already from 1024px: scene beside the controls
-     rail, so the whole bench fits one screen height */
+     rail, so the whole bench fits one screen height. Dense flow:
+     control blocks that precede the scene in the bench markup
+     backfill the rail rows BESIDE the scene instead of stacking
+     in rows above it (sparse flow serialised them over the scene
+     and inflated the workspace height by their full stack). */
   .ws-box{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+    grid-auto-flow:dense;
     column-gap:22px;row-gap:12px;align-items:start}
   .ws-box>*{grid-column:9/13;min-width:0}
   .ws-box>.ws-bar{grid-column:1/-1}
@@ -67614,6 +67632,7 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
 @media (min-width:1200px){
   /* ---------- workspace grid: scene left, controls rail right ---------- */
   .ws-box{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+    grid-auto-flow:dense;
     column-gap:26px;row-gap:12px;align-items:start}
   .ws-box>*{grid-column:9/13;min-width:0}
   .ws-box>.ws-bar{grid-column:1/-1}
@@ -67701,17 +67720,28 @@ function wsDomRowCount(stage,ws){
   return n;
 }
 /* Fit the whole workspace into the visible screen height under the
-   page header: the target is that the entire .ws-box (scene +
-   controls rail + record row) sits inside the viewport height at
-   desktop sizes (1920x1000 and 1366x768 alike). The fit re-measures
-   after the bench has fully painted and on every stage/content
-   change (the observers and timers in applyWorkspace call wsFit
-   again), and it works in stages: an undersized scene is first
-   GROWN to fill its panel width (capped at ~1.3x, and never past
-   the free height); an overflowing workspace is first SQUEEZED
-   (padding and gaps compressed, two steps) and only then zoomed
-   down proportionally (zoom keeps the scene's aspect ratio
-   untouched), with a readability floor of 0.6. */
+   page header: the target is that the entire .ws-box — the bench
+   root, which by construction of applyWorkspace holds the scene,
+   every control panel and the record row of all three bench
+   families (the table/graph sections below it stay outside by
+   design) — sits inside the viewport height at desktop sizes
+   (1920x1000 and 1366x768 alike). The fit re-measures after the
+   bench has fully painted and on every stage/content change (the
+   observers and timers in applyWorkspace call wsFit again), and
+   it works in stages: an undersized scene is first GROWN to fill
+   its panel width (capped at ~1.3x, and never past the free
+   height); an overflowing workspace is first SQUEEZED (padding
+   and gaps compressed, two steps) and only then zoomed down.
+   The zoom step MEASURES THE RENDERED BOX (getBoundingClientRect)
+   after each factor and corrects the factor until the rendered
+   bottom is inside the viewport: a single-shot estimate from the
+   unzoomed offsetHeight cannot converge, because width-driven
+   instrument drawings grow in local height as the zoom drops
+   (their local width is the column width divided by the zoom),
+   and a fixed zoom floor left the taller benches of the section
+   family (33–91) permanently below the fold. Every workspace SVG
+   now carries a height cap (see wsStyles), so the rendered height
+   responds to the zoom and the iteration settles in a few steps. */
 let _wsFitRaf=0;
 function wsFitUpscale(ws,avail){
   const up=ws.querySelector("svg.ws-up");
@@ -67737,17 +67767,40 @@ function wsFitNow(ws){
   if(!document.body.contains(ws))return;
   ws.style.zoom="";
   ws.classList.remove("ws-squeeze1","ws-squeeze2");
-  const top=ws.getBoundingClientRect().top;
-  const avail=window.innerHeight-top-12;
+  let r=ws.getBoundingClientRect();
+  const avail=window.innerHeight-r.top-12;
   if(avail<200)return;
-  let h=ws.offsetHeight;
-  if(h<=avail){wsFitUpscale(ws,avail);return;}
+  if(r.height<=avail){wsFitUpscale(ws,avail);return;}
   ws.classList.add("ws-squeeze1");
-  h=ws.offsetHeight;
-  if(h>avail){ws.classList.add("ws-squeeze2");h=ws.offsetHeight;}
-  if(h>avail){
-    const z=Math.max(.6,avail/h);
-    if(z<1)ws.style.zoom=z.toFixed(3);
+  r=ws.getBoundingClientRect();
+  if(r.height>avail){ws.classList.add("ws-squeeze2");r=ws.getBoundingClientRect();}
+  if(r.height<=avail)return;
+  let z=Math.min(.98,avail/r.height),zFit=0,zNo=1;
+  for(let i=0;i<10;i++){
+    ws.style.zoom=z.toFixed(3);
+    const rr=ws.getBoundingClientRect();
+    if(rr.height<=avail){zFit=z;break;}
+    zNo=z;
+    let nz=z*(avail/rr.height);
+    if(!(nz<z*.999))nz=z*.9;
+    z=Math.max(.25,nz*.998);
+  }
+  /* the rendered height answers the zoom in steps (a wrapped row
+     of chips or a label line vanishes all at once), so the first
+     fitting factor can undershoot the screen by a wide margin:
+     bisect back up between the smallest fitting factor and the
+     largest overflowing one, and keep the largest that still
+     fits — the bench ends no smaller than the screen forces */
+  if(zFit>0){
+    let lo=zFit,hi=zNo;
+    for(let i=0;i<6;i++){
+      const mid=(lo+hi)/2;
+      if(mid-lo<.008)break;
+      ws.style.zoom=mid.toFixed(3);
+      const rr=ws.getBoundingClientRect();
+      if(rr.height<=avail)lo=mid;else hi=mid;
+    }
+    ws.style.zoom=lo.toFixed(3);
   }
 }
 function wsFit(ws){
