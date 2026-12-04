@@ -25747,7 +25747,10 @@ function sp2SceneInner(b){
     const brk=(x1,x2,y,sel,lbl,ly,lx)=>{
       return `<circle cx="${x1}" cy="${y}" r="4.6" fill="#0c0e10" stroke="#c99b3a" stroke-width="1.6"/><circle cx="${x2}" cy="${y}" r="4.6" fill="#0c0e10" stroke="#c99b3a" stroke-width="1.6"/>${sel?"":`<rect x="${x1-3}" y="${y+4}" width="${x2-x1+6}" height="8" rx="4" fill="url(#sp2Gold)" stroke="#6d5510" stroke-width="1"/>`}<text x="${lx!=null?lx:(x1+x2)/2}" y="${ly}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${sel?"#7ee2a0":"#8b96a1"}">${lbl}</text>`;
     };
-    breaks=brk(306,326,170,b.amPos==="total",T("الكلي","TOTAL"),160,310)
+    breaks=(b.amPos==="total"?`<rect x="292" y="148" width="48" height="44" rx="8" fill="#3ddc74" opacity=".13" stroke="#3ddc74" stroke-width="1.6"/>`:"")
+          +(b.amPos==="b1"?`<rect x="531" y="148" width="58" height="52" rx="8" fill="#3ddc74" opacity=".13" stroke="#3ddc74" stroke-width="1.6"/>`:"")
+          +(b.amPos==="b2"?`<rect x="406" y="196" width="92" height="38" rx="8" fill="#3ddc74" opacity=".13" stroke="#3ddc74" stroke-width="1.6"/>`:"")
+          +brk(306,326,170,b.amPos==="total",T("الكلي","TOTAL"),160,310)
           +brk(545,575,170,b.amPos==="b1","R1",192)
           +brk(420,450,215,b.amPos==="b2","R2",205,480);
   }
@@ -25970,7 +25973,7 @@ function buildSPBench(session){
      drag or its pointer capture. */
   let drag=null,rafPend=false;
   const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
-  const svgPt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720,y:(e.clientY-r.top)/r.height*540};};
+  const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/540),ox=(r.width-720*s)/2,oy=(r.height-540*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
   const knobAng=p=>Math.atan2(p.y-398,p.x-76)*180/Math.PI;
   svg.addEventListener("pointerdown",e=>{
     const p=svgPt(e);
@@ -25987,9 +25990,9 @@ function buildSPBench(session){
       if(Math.hypot(p.x-660,p.y-170)<=17){if(b.vmPos!=="r2"){b.vmPos="r2";paintScene();}return;}
     }
     if(b.mode==="parallel"){
-      if(p.x>=296&&p.x<=336&&p.y>=156&&p.y<=194){if(b.amPos!=="total"){b.amPos="total";paintScene();}return;}
-      if(p.x>=535&&p.x<=585&&p.y>=156&&p.y<=194){if(b.amPos!=="b1"){b.amPos="b1";paintScene();}return;}
-      if(p.x>=410&&p.x<=460&&p.y>=201&&p.y<=239){if(b.amPos!=="b2"){b.amPos="b2";paintScene();}return;}
+      if(p.x>=290&&p.x<=350&&p.y>=148&&p.y<=200){if(b.amPos!=="total"){b.amPos="total";paintScene();}hint.textContent=T("الأميتر موصول الآن في وحدة قطع «الكلي» على الخط الرئيسي: المس جسم الأميتر لالتقاط التيار الكلي في خانته.","The ammeter is now inserted in the TOTAL break module on the main line: tap the ammeter body to capture the total current into its slot.");return;}
+      if(p.x>=528&&p.x<=600&&p.y>=148&&p.y<=200){if(b.amPos!=="b1"){b.amPos="b1";paintScene();}hint.textContent=T("الأميتر موصول الآن في وحدة قطع الفرع الأول: المس جسم الأميتر لالتقاط تيار الفرع الأول في خانته.","The ammeter is now inserted in the branch 1 break module: tap the ammeter body to capture the branch 1 current into its slot.");return;}
+      if(p.x>=402&&p.x<=500&&p.y>=193&&p.y<=246){if(b.amPos!=="b2"){b.amPos="b2";paintScene();}hint.textContent=T("الأميتر موصول الآن في وحدة قطع الفرع الثاني: المس جسم الأميتر لالتقاط تيار الفرع الثاني في خانته.","The ammeter is now inserted in the branch 2 break module: tap the ammeter body to capture the branch 2 current into its slot.");return;}
     }
     if(p.x>=456&&p.x<=664&&p.y>=292&&p.y<=452){captureVM();return;}
     if(p.x>=252&&p.x<=424&&p.y>=292&&p.y<=452){captureAM();return;}
