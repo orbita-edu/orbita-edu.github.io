@@ -23739,16 +23739,80 @@ Object.assign(LAB_DEFS,{
    manipulation only: pointer events with pointer capture on
    the persistent SVG root (its inner content repaints, the
    root — and so the capture — survives), repaint throttled
-   by requestAnimationFrame. */
+   by requestAnimationFrame.
+   POLISH ROUND (wires, ranges, samples): every cable is now
+   routed orthogonally — horizontal and vertical runs in fixed
+   channels with consistent clearances — between the SAME
+   terminals, with the SAME polarity and colours as before; no
+   cable crosses a device body, a display or a label, and the
+   only meetings are tees at the shared resistor posts
+   themselves. The ammeter gained a real rotary range switch
+   (tap it, or drag it circularly past its detent): the A range
+   is exactly the standing range, and a mA range (1 mA
+   resolution, 500 mA ceiling, OL overload display, record
+   floor adapted down to 0.020 A — see ohm2Calc) joins it; the
+   voltmeter is untouched. And the bench now carries THREE
+   resistor samples on a tray at the top of the table, each
+   with its own hidden R drawn from the same generator range
+   and kept at least 1.5 ohms from the others: tapping a tray
+   sample fits it in the circuit (the fitted one sits ghosted
+   on the tray and its tint colours the resistor on the
+   measuring board), each sample keeps its own rows, graph and
+   extraction (bench.rowsSet; session.rows always points at
+   the fitted sample's rows), and completing any one sample's
+   extraction completes the experiment exactly as before — the
+   others are extra practice. */
 const OHM2_RHEO_MAX=50,OHM2_ROD_X1=268,OHM2_ROD_X2=488;
+function ohm2GenSamples(){
+  /* three hidden sample resistances per attempt, each from the
+     generator's standing range (ri(12,30)/2 = 6.0 to 15.0 ohms)
+     and clearly distinct from one another (at least 1.5 ohms
+     apart, far above the bench's few-percent measurement error,
+     so each sample's extracted slope is unmistakably its own) */
+  const vals=[];let guard=0;
+  while(vals.length<3&&guard++<600){
+    const v=ri(12,30)/2;
+    if(vals.every(u=>Math.abs(u-v)>=1.5))vals.push(v);
+  }
+  return vals;
+}
 function ohm2Calc(b){
   const on=!!b.swClosed;
   const It=on?b.Vset/(b.R+b.rheo):0;
   const VR=It*b.R;
+  /* Ammeter ranges: the A range is the bench's standing range
+     (0.02 A resolution via elecRoundI, record floor 0.30 A).
+     The mA range reads the same current in milliamperes at
+     1 mA resolution up to its 500 mA ceiling; above the ceiling
+     the meter overloads (OL) exactly like a real multimeter and
+     nothing can be recorded until the range is raised. Its
+     record floor falls to 0.020 A: at 1 mA resolution the
+     display rounding error there is 0.5 mA in 20 mA = 2.5%,
+     inside the A range's own 3.3% at its 0.30 A floor, so the
+     relative rounding error stays within the experiment's
+     tolerance in both ranges. Recorded currents are ALWAYS in
+     amperes (the mA display value divided by 1000 exactly), so
+     the table, the graph and the extraction never change units.
+     Every session stays completable in both ranges for every
+     sample R: the 14 V+ row is Vset 15 with the wiper at zero
+     (recorded on the A range), and a 5 V or less row exists on
+     the mA range too (I between 0.020 and 0.500 A with
+     V_R = I*R at most 5 V for every R in 6 to 15 ohms). */
+  const mA=b.range==="mA";
+  const Iol=on&&mA&&It>0.5;
+  let dispI=0,iText="0.00",iUnit="A",floor=0.30;
+  if(mA){
+    iUnit="mA";floor=0.02;
+    if(!on)iText="0";
+    else if(Iol){iText="OL";dispI=elecRoundI(It);}
+    else{dispI=Math.round(It*1000)/1000;iText=String(Math.round(It*1000));}
+  }else{
+    dispI=on?elecRoundI(It):0;iText=dispI.toFixed(2);
+  }
   return {on:!!on,It:It,VR:VR,
     dispS:on?elecRoundV(b.Vset):0,
     dispV:on?elecRoundV(VR):0,
-    dispI:on?elecRoundI(It):0};
+    dispI:dispI,Iol:Iol,iText:iText,iUnit:iUnit,floor:floor};
 }
 /* one binding post rising from a device's top edge (ty): stem,
    coloured cap; cables plug into the cap centre (x, ty-24) */
@@ -23758,7 +23822,7 @@ function ohm2Post(x,ty,cap){
    <circle cx="${x}" cy="${ty-24}" r="3" fill="#0c0e10"/>`;
 }
 function ohm2Wire(d,color){
-  return `<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="8" stroke-linecap="round" opacity=".5"/><path d="${d}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"/>`;
+  return `<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><path d="${d}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 function ohm2LCD(x,y,w,val,unit,on){
   return `<rect x="${x}" y="${y}" width="${w}" height="46" rx="7" fill="#101216"/>
@@ -23793,7 +23857,31 @@ function ohm2SceneInner(b){
     rheoScale+=`<line x1="${x.toFixed(1)}" y1="245" x2="${x.toFixed(1)}" y2="${k%5===0?252:249}" stroke="#79838e" stroke-width="1.3"/>`;
   }
   const RED="#cf3a2c",BLK="#23262b";
-  const wiperWire=`M ${wx.toFixed(1)} 78 C ${((wx+572)/2).toFixed(1)} 38 606 32 572 58`;
+  /* range selector pointer: detents at 45 degrees either side of
+     vertical, mA to the left and A to the right */
+  const ra=((b.range==="mA")?-45:45)*Math.PI/180;
+  const rkx=(338+9.5*Math.sin(ra)).toFixed(1),rky=(414-9.5*Math.cos(ra)).toFixed(1);
+  /* the samples tray: three ceramic sample bodies, each with its
+     own tint, numbered; the fitted one is ghosted and marked, the
+     others invite a tap that fits them in the circuit */
+  const sampTints=["url(#ohm2Samp1)","url(#ohm2Samp2)","url(#ohm2Samp3)"];
+  const sampIx=b.sampleIx||0;
+  let trayRows="";
+  for(let s=0;s<3;s++){
+    const cy=76+s*28,fitted=s===sampIx;
+    trayRows+=`
+    <circle cx="62" cy="${cy}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
+    <text x="62" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
+    <g opacity="${fitted?0.38:1}">
+      <line x1="73" y1="${cy}" x2="80" y2="${cy}" stroke="#cfd4da" stroke-width="2.5"/>
+      <rect x="80" y="${cy-8}" width="44" height="16" rx="4" fill="${sampTints[s]}" stroke="#14171b" stroke-width=".9"/>
+      <rect x="90" y="${cy-8}" width="5" height="16" fill="#8a7f63" opacity=".8"/>
+      <rect x="109" y="${cy-8}" width="5" height="16" fill="#8a7f63" opacity=".8"/>
+      <line x1="124" y1="${cy}" x2="131" y2="${cy}" stroke="#cfd4da" stroke-width="2.5"/>
+    </g>
+    <text x="142" y="${cy+4}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":"#8b96a1"}">${fitted?T("مركّبة الآن","FITTED"):T("اضغط للتركيب","TAP TO FIT")}</text>
+    ${fitted?"":`<rect x="44" y="${cy-13}" width="176" height="26" fill="#ffffff" opacity="0" style="cursor:pointer"/>`}`;
+  }
   return `
    <defs>
     <linearGradient id="ohm2Bg" x1="0" y1="0" x2="0" y2="1">
@@ -23820,6 +23908,15 @@ function ohm2SceneInner(b){
     <linearGradient id="ohm2Res" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#eae4d4"/><stop offset="1" stop-color="#c6bb9f"/>
     </linearGradient>
+    <linearGradient id="ohm2Samp1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eae4d4"/><stop offset="1" stop-color="#c6bb9f"/>
+    </linearGradient>
+    <linearGradient id="ohm2Samp2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9e2ea"/><stop offset="1" stop-color="#a7b6c4"/>
+    </linearGradient>
+    <linearGradient id="ohm2Samp3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eeddc0"/><stop offset="1" stop-color="#cda87e"/>
+    </linearGradient>
     <radialGradient id="ohm2KnobG" cx=".38" cy=".34" r=".95">
       <stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/>
     </radialGradient>
@@ -23834,10 +23931,16 @@ function ohm2SceneInner(b){
    <ellipse cx="560" cy="456" rx="112" ry="8" fill="#000" opacity=".32"/>
    <ellipse cx="378" cy="248" rx="152" ry="6" fill="#000" opacity=".28"/>
    <ellipse cx="620" cy="246" rx="90" ry="6" fill="#000" opacity=".28"/>
-   ${ohm2Wire("M 178 228 C 206 184 254 216 296 268",RED)}
-   ${ohm2Wire("M 380 268 C 392 202 320 170 252 192",RED)}
-   ${ohm2Wire(wiperWire,RED)}
-   ${ohm2Wire("M 668 58 C 708 116 712 246 692 336 C 672 428 566 466 392 470 C 232 474 84 470 34 446 C 16 437 12 330 20 272 C 24 246 32 234 44 228",BLK)}
+   <g>
+    <rect x="40" y="30" width="184" height="118" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="43" y="33" width="178" height="112" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="132" y="51" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">${T("عينات المقاومة","RESISTOR SAMPLES")}</text>
+    ${trayRows}
+   </g>
+   ${ohm2Wire("M 178 228 L 221 228 L 221 268 L 296 268",RED)}
+   ${ohm2Wire("M 380 268 L 380 260 L 230 260 L 230 192 L 252 192",RED)}
+   ${ohm2Wire(`M ${wx.toFixed(1)} 76 L ${wx.toFixed(1)} 44 L 572 44 L 572 60`,RED)}
+   ${ohm2Wire("M 668 60 L 668 22 L 28 22 L 28 228 L 44 228",BLK)}
    <g>
     <rect x="236" y="216" width="284" height="24" rx="5" fill="url(#ohm2Wood)" stroke="#191007" stroke-width="1.2"/>
     <rect x="252" y="240" width="18" height="8" fill="#241a10"/>
@@ -23872,13 +23975,13 @@ function ohm2SceneInner(b){
     <circle cx="668" cy="60" r="8.5" fill="none" stroke="#0c0e10" stroke-width="2"/>
     <path d="M 566 150 C 542 148 548 92 570 64" fill="none" stroke="#cfd4da" stroke-width="3.5"/>
     <path d="M 674 150 C 698 148 692 92 670 64" fill="none" stroke="#cfd4da" stroke-width="3.5"/>
-    <rect x="566" y="131" width="108" height="38" rx="8" fill="url(#ohm2Res)" stroke="#8a7f63" stroke-width="1.2"/>
+    <rect x="566" y="131" width="108" height="38" rx="8" fill="${sampTints[sampIx]}" stroke="#8a7f63" stroke-width="1.2"/>
     <rect x="566" y="131" width="12" height="38" fill="#b3a586"/>
     <rect x="662" y="131" width="12" height="38" fill="#b3a586"/>
     <rect x="612" y="131" width="16" height="38" fill="#a3987c" opacity=".75"/>
     <rect x="570" y="135" width="100" height="7" rx="3.5" fill="#ffffff" opacity=".35"/>
     <text x="620" y="208" text-anchor="middle" font-size="21" font-weight="800" fill="#ece5d3">R = ?</text>
-    <text x="620" y="227" text-anchor="middle" font-size="9.5" letter-spacing="1" fill="#b9b09a">${T("مقاومة مجهولة","UNKNOWN R")}</text>
+    <text x="620" y="227" text-anchor="middle" font-size="9.5" letter-spacing="1" fill="#b9b09a">${T("العينة ","SAMPLE ")}${sampIx+1}${T(" · مقاومة مجهولة"," · UNKNOWN R")}</text>
    </g>
    <g>
     <rect x="20" y="252" width="196" height="200" rx="14" fill="url(#ohm2Body)" stroke="#101216" stroke-width="1.5"/>
@@ -23916,9 +24019,18 @@ function ohm2SceneInner(b){
     <text x="296" y="254" text-anchor="middle" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
     <text x="380" y="254" text-anchor="middle" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
     <text x="338" y="322" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">AMMETER</text>
-    ${ohm2LCD(268,330,140,c.dispI.toFixed(2),"A",c.on)}
-    <text x="338" y="392" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">CURRENT</text>
-    <text x="338" y="414" text-anchor="middle" font-size="9.5" fill="#79838e">0 – 3 A</text>
+    ${ohm2LCD(268,330,140,c.iText,c.iUnit,c.on)}
+    <text x="338" y="390" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">CURRENT</text>
+    <text x="300" y="418" text-anchor="middle" font-size="11.5" font-weight="700" fill="${b.range==="mA"?"#e8eef4":"#79838e"}">mA</text>
+    <text x="376" y="418" text-anchor="middle" font-size="11.5" font-weight="700" fill="${b.range==="mA"?"#79838e":"#e8eef4"}">A</text>
+    <circle cx="338" cy="414" r="19" fill="#1b1f24" stroke="#101216" stroke-width="1.3"/>
+    <circle cx="324.6" cy="400.6" r="1.8" fill="#79838e"/>
+    <circle cx="351.4" cy="400.6" r="1.8" fill="#79838e"/>
+    <circle cx="338" cy="414" r="13.5" fill="url(#ohm2KnobG)" stroke="#101216" stroke-width="1.2"/>
+    <line x1="338" y1="414" x2="${rkx}" y2="${rky}" stroke="#f2f5f7" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="338" cy="414" r="3.2" fill="#1e2227" stroke="#79838e" stroke-width=".8"/>
+    <circle cx="338" cy="414" r="25" fill="#ffffff" opacity="0" style="cursor:pointer"/>
+    <text x="338" y="448" text-anchor="middle" font-size="8.5" letter-spacing="2" fill="#7d8791">RANGE</text>
     ${ohm2Screw(264,440)}${ohm2Screw(412,440)}
    </g>
    <g>
@@ -23934,8 +24046,8 @@ function ohm2SceneInner(b){
     <text x="560" y="414" text-anchor="middle" font-size="9.5" fill="#79838e">0 – 15 V</text>
     ${ohm2Screw(468,440)}${ohm2Screw(652,440)}
    </g>
-   ${ohm2Wire("M 572 58 C 544 142 516 204 492 268",RED)}
-   ${ohm2Wire("M 668 58 C 662 142 640 204 628 268",BLK)}`;
+   ${ohm2Wire("M 572 60 L 530 60 L 530 268 L 492 268",RED)}
+   ${ohm2Wire("M 668 60 L 706 60 L 706 268 L 628 268",BLK)}`;
 }
 function buildOhmBench(session){
   session.view="bench";
@@ -23943,6 +24055,12 @@ function buildOhmBench(session){
   if(b.swClosed===undefined)b.swClosed=false;
   if(b.Vset===undefined)b.Vset=6;
   if(b.rheo===undefined)b.rheo=20;
+  if(b.range===undefined)b.range="A";
+  if(!b.samples||b.samples.length!==3)b.samples=ohm2GenSamples();
+  if(b.sampleIx===undefined)b.sampleIx=0;
+  if(!b.rowsSet)b.rowsSet=[session.rows||[],[],[]];
+  session.rows=b.rowsSet[b.sampleIx];
+  b.R=b.samples[b.sampleIx];
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -23950,7 +24068,7 @@ function buildOhmBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="ohmState" style="margin:0 0 10px"></p>
-   <div class="lab-scene" id="ohmScene" dir="ltr"><svg id="ohm2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة قانون أوم: مصدر قدرة تيار مستمر بمفتاح تشغيل وبكرة جهد وشاشة رقمية، وأميتر رقمي على التوالي، وريوستات منزلق على التوالي، ومقاومة مجهولة على لوحة، وفولتميتر رقمي على التوازي عبر المقاومة المجهولة فقط","Ohm's law bench: a DC power supply with a power switch, a voltage knob and a digital display, a digital ammeter in series, a sliding rheostat in series, an unknown resistor on a board, and a digital voltmeter in parallel across the unknown resistor only")}"></svg></div>
+   <div class="lab-scene" id="ohmScene" dir="ltr"><svg id="ohm2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة قانون أوم: مصدر قدرة تيار مستمر بمفتاح تشغيل وبكرة جهد وشاشة رقمية، وأميتر رقمي على التوالي له مفتاح مدى دوّار بين الأمبير والملي أمبير، وريوستات منزلق على التوالي، وصينية عليها ثلاث عينات مقاومة تُركَّب إحداها بالضغط عليها على لوحة القياس، وفولتميتر رقمي على التوازي عبر العينة المركبة وحدها","Ohm's law bench: a DC power supply with a power switch, a voltage knob and a digital display, a digital ammeter in series with a rotary range switch between amps and milliamps, a sliding rheostat in series, a tray of three resistor samples of which one is fitted by tapping it on the measuring board, and a digital voltmeter in parallel across the fitted sample only")}"></svg></div>
    <button class="btn amber block" id="ohmRecord" style="margin-top:12px;min-height:52px">${T("تسجيل القراءة","Record reading")}</button>
    <p class="small lab-hint" id="ohmHint"></p>
    <div id="ohmData"></div>
@@ -23963,11 +24081,32 @@ function buildOhmBench(session){
     if(!svg)return;
     svg.innerHTML=ohm2SceneInner(b);
     const st=q("#ohmState");
-    if(st)st.innerHTML=b.swClosed
+    if(st)st.innerHTML=(b.swClosed
       ?T("مفتاح التشغيل: ","Power switch: ")+"<b>"+T("يعمل، والدائرة مكتملة","On, and the circuit is complete")+"</b>"+T(" · اسحب بكرة الجهد وممسحة الريوستات، واقرأ الشاشتين ثم سجّل القراءة."," · drag the voltage knob and the rheostat wiper, read the two displays, then record the reading.")
-      :T("مفتاح التشغيل: ","Power switch: ")+"<b>"+T("مطفأ، والدائرة مفتوحة","Off, and the circuit is open")+"</b>"+T(" · الشاشات عند الصفر مهما ضبطت البكرة والممسحة، والتسجيل متوقف حتى تضغط مفتاح التشغيل على واجهة المصدر."," · the displays read zero whatever you set the knob and wiper to, and recording is paused until you press the power switch on the supply's front panel.");
+      :T("مفتاح التشغيل: ","Power switch: ")+"<b>"+T("مطفأ، والدائرة مفتوحة","Off, and the circuit is open")+"</b>"+T(" · الشاشات عند الصفر مهما ضبطت البكرة والممسحة، والتسجيل متوقف حتى تضغط مفتاح التشغيل على واجهة المصدر."," · the displays read zero whatever you set the knob and wiper to, and recording is paused until you press the power switch on the supply's front panel."))
+      +T(" · العينة المركبة الآن: "," · Sample now fitted: ")+"<b>"+(b.sampleIx+1)+"</b>"+T(" من ٣ على الصينية."," of 3 on the tray.");
   };
   const paintAll=()=>{paintScene();paintOhmData(session);};
+  /* Fitting a sample: the bench state points at the sample's own
+     resistance and its own saved rows (session.rows follows), so
+     the table, graph and extraction below show that sample's
+     data; every other sample's rows stay untouched in rowsSet. */
+  const mountSample=ix=>{
+    if(ix===b.sampleIx)return;
+    b.sampleIx=ix;b.R=b.samples[ix];session.rows=b.rowsSet[ix];
+    paintAll();
+    hint.textContent=T("رُكّبت العينة "+AR(ix+1)+" في الدائرة مكان العينة السابقة: العدادان يقيسانها هي الآن، والجدول والرسم المعروضان هما بياناتها هي ("+AR(session.rows.length)+" قراءة محفوظة لها). قراءات العينات الأخرى محفوظة كما هي، ويمكنك الرجوع إليها بتركيبها من جديد من الصينية.","Sample "+(ix+1)+" is now fitted in the circuit in place of the previous sample: the two meters measure it now, and the table and graph shown are its own ("+session.rows.length+" readings saved for it). The other samples' readings are kept exactly as they are, and you can return to them by fitting them again from the tray.");
+  };
+  /* The ammeter range switch: a tap toggles A <-> mA, and so does
+     a circular drag past 45 degrees, like turning a real rotary
+     selector between its two detents. */
+  const toggleRange=()=>{
+    b.range=b.range==="mA"?"A":"mA";
+    paintScene();
+    hint.textContent=b.range==="mA"
+      ?T("مدى الملي أمبير: يعرض الأميتر التيار بالملي أمبير بدقة 1 mA حتى سقف 500 mA، وما تجاوز السقف يعرض OL ولا يُسجَّل حتى ترفع المدى. وحدّ التسجيل الأدنى في هذا المدى 0.020 أمبير فقط، فصارت التيارات الصغيرة قابلة للقياس الدقيق.","Milliamps range: the ammeter shows the current in milliamperes at 1 mA resolution up to a 500 mA ceiling; anything above the ceiling shows OL and cannot be recorded until you raise the range. The recording floor in this range is only 0.020 A, so small currents can now be measured precisely.")
+      :T("مدى الأمبير: يعرض الأميتر التيار بالأمبير بدقة 0.02 أمبير كما كان دائمًا، وحدّ التسجيل الأدنى 0.30 أمبير.","Amps range: the ammeter shows the current in amperes at 0.02 A resolution as always, and the recording floor is 0.30 A.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   /* Direct manipulation only: circular drag on the supply knob,
      horizontal drag on the rheostat wiper (or anywhere on its
@@ -23983,7 +24122,10 @@ function buildOhmBench(session){
   const inRocker=p=>p.x>=156&&p.x<=208&&p.y>=346&&p.y<=422;
   svg.addEventListener("pointerdown",e=>{
     const p=svgPt(e);
-    if(Math.hypot(p.x-76,p.y-398)<=47)drag={m:"k",last:knobAng(p)};
+    const trayHit=(p.x>=44&&p.x<=220&&p.y>=63&&p.y<=145)?Math.floor((p.y-63)/28):-1;
+    if(trayHit>=0&&trayHit<3&&trayHit!==b.sampleIx){mountSample(trayHit);return;}
+    if(Math.hypot(p.x-338,p.y-414)<=26)drag={m:"g",last:Math.atan2(p.y-414,p.x-338)*180/Math.PI,acc:0,tog:false};
+    else if(Math.hypot(p.x-76,p.y-398)<=47)drag={m:"k",last:knobAng(p)};
     else if(inRocker(p))drag={m:"p"};
     else if(p.x>=248&&p.x<=508&&p.y>=100&&p.y<=200){drag={m:"r"};setRheo(p.x);paintSoon();}
     else return;
@@ -23993,7 +24135,12 @@ function buildOhmBench(session){
   svg.addEventListener("pointermove",e=>{
     if(!drag)return;
     const p=svgPt(e);
-    if(drag.m==="k"){
+    if(drag.m==="g"){
+      const a=Math.atan2(p.y-414,p.x-338)*180/Math.PI;let d=a-drag.last;
+      if(d>180)d-=360;if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      if(Math.abs(drag.acc)>45&&!drag.tog){drag.tog=true;toggleRange();}
+    }else if(drag.m==="k"){
       const a=knobAng(p);let d=a-drag.last;
       if(d>180)d-=360;if(d<-180)d+=360;
       drag.last=a;
@@ -24003,6 +24150,7 @@ function buildOhmBench(session){
   });
   svg.addEventListener("pointerup",e=>{
     if(!drag)return;
+    if(drag.m==="g"&&!drag.tog)toggleRange();
     if(drag.m==="p"&&inRocker(svgPt(e))){
       b.swClosed=!b.swClosed;
       paintScene();
@@ -24016,8 +24164,13 @@ function buildOhmBench(session){
   q("#ohmRecord").onclick=()=>{
     const c=ohm2Calc(b);
     if(!c.on){hint.textContent=T("المصدر مطفأ: شغّل مفتاح التشغيل على واجهة المصدر أولًا لإكمال الدائرة، فالشاشات عند الصفر الآن ولا يمكن تسجيل أي قراءة.","The supply is off: switch the power switch on the supply's front panel on first to complete the circuit, because the displays read zero now and no reading can be recorded.");return;}
-    if(c.dispI<0.3){hint.textContent=T("التيار المعروض على الأميتر عند هذا الإعداد أصغر من 0.30 أمبير: دقة الأميتر 0.02 أمبير، وعند التيارات الصغيرة يهيمن خطأ تقريب العرض على نسبة الجهد إلى التيار فيخرج الصف بعيدًا عن المقاومة الحقيقية. ارفع جهد المصدر ببكرته أو قلّل مقاومة الريوستات بسحب ممسحته حتى يتجاوز التيار 0.30 أمبير ثم سجّل القراءة.","The current shown on the ammeter at this setting is below 0.30 A: the ammeter's resolution is 0.02 A, and at small currents the display rounding error dominates the ratio of voltage to current, so the row would land far from the true resistance. Raise the supply voltage with its knob or lower the rheostat resistance by sliding its wiper until the current passes 0.30 A, then record the reading.");return;}
-    const row={setV:b.Vset,rheo:b.rheo,V:c.dispV,I:c.dispI};
+    if(c.Iol){hint.textContent=T("حمل زائد: التيار الآن أكبر من سقف مدى الملي أمبير (500 mA) فعرض الأميتر OL بدل القيمة، ولا يمكن تسجيل أي قراءة فوق سقف المدى. أدر مفتاح مدى الأميتر إلى مدى الأمبير A ثم سجّل القراءة.","Overload: the current is now above the milliamps range ceiling (500 mA), so the ammeter shows OL instead of a value, and no reading can be recorded above the range ceiling. Turn the ammeter's range switch to the amps range A, then record the reading.");return;}
+    if(c.dispI<c.floor){
+      hint.textContent=b.range==="mA"
+        ?T("التيار المعروض على الأميتر عند هذا الإعداد أصغر من 0.020 أمبير (20 mA): حتى بدقة مدى الملي أمبير (1 mA) يهيمن خطأ تقريب العرض عند التيارات الأصغر من ذلك على نسبة الجهد إلى التيار فيخرج الصف بعيدًا عن المقاومة الحقيقية. ارفع جهد المصدر ببكرته أو قلّل مقاومة الريوستات بسحب ممسحته حتى يتجاوز التيار 20 mA ثم سجّل القراءة.","The current shown on the ammeter at this setting is below 0.020 A (20 mA): even at the milliamps range resolution (1 mA), below that the display rounding error dominates the ratio of voltage to current, so the row would land far from the true resistance. Raise the supply voltage with its knob or lower the rheostat resistance by sliding its wiper until the current passes 20 mA, then record the reading.")
+        :T("التيار المعروض على الأميتر عند هذا الإعداد أصغر من 0.30 أمبير: دقة الأميتر 0.02 أمبير، وعند التيارات الصغيرة يهيمن خطأ تقريب العرض على نسبة الجهد إلى التيار فيخرج الصف بعيدًا عن المقاومة الحقيقية. ارفع جهد المصدر ببكرته أو قلّل مقاومة الريوستات بسحب ممسحته حتى يتجاوز التيار 0.30 أمبير ثم سجّل القراءة.","The current shown on the ammeter at this setting is below 0.30 A: the ammeter's resolution is 0.02 A, and at small currents the display rounding error dominates the ratio of voltage to current, so the row would land far from the true resistance. Raise the supply voltage with its knob or lower the rheostat resistance by sliding its wiper until the current passes 0.30 A, then record the reading.");
+      return;}
+    const row={setV:b.Vset,rheo:b.rheo,V:c.dispV,I:c.dispI,rng:b.range};
     const ix=session.rows.findIndex(rw=>rw.V===row.V&&rw.I===row.I);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     paintAll();
@@ -24029,12 +24182,12 @@ function paintOhmData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
   const wrap=stage.querySelector("#ohmData");if(!wrap)return;
   const b=session.bench,rows=session.rows;
-  if(!rows.length){wrap.innerHTML="";return;}
+  if(!rows.length){wrap.innerHTML=`<p class="small" style="margin:10px 0 0">${T("لا قراءات مسجلة بعد للعينة "+AR(b.sampleIx+1)+": شغّل المصدر، واضبط بكرة الجهد وممسحة الريوستات، ثم اضغط «تسجيل القراءة».","No readings recorded yet for sample "+(b.sampleIx+1)+": switch the supply on, set the voltage knob and the rheostat wiper, then press «Record reading».")}</p>`;return;}
   const head=`<th>${T("الجهد V (فولت)","Voltage V (V)")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${r.rng==="mA"?(+r.I).toFixed(3):(+r.I).toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")} — ${T("العينة","Sample")} ${b.sampleIx+1}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")} — ${T("العينة","Sample")} ${b.sampleIx+1}</h3>`;
   /* automatic graph: axes, titles and units are drawn from the
      first reading; every point plots at once; from two readings
      the best-fit line through the origin is drawn and its slope
@@ -25152,33 +25305,38 @@ Object.assign(LAB_DEFS,{
     n:11,kind:"bench",
     formula:"V = I\\,R",
     init(session){
-      session.bench={Vset:6,R:ri(12,30)/2,swClosed:false};
+      const S=ohm2GenSamples();
+      session.bench={Vset:6,R:S[0],samples:S,sampleIx:0,swClosed:false,range:"A"};
     },
     instructions:{
       ar:{
         works:"قانون أوم: في مقاومة معدنية عند حرارة ثابتة، يتناسب التيار المار فيها طرديًا مع فرق الجهد بين طرفيها، وثابت التناسب هو مقلوب مقاومتها: V تساوي I في R. فإذا ضاعفت الجهد تضاعف التيار، وإذا ضاعفت المقاومة عند الجهد نفسه انخفض التيار إلى النصف. ولأن العلاقة خطية، فإن رسم الجهد V مقابل التيار I يعطي خطًا مستقيمًا يمر بالأصل، وميل هذا الخط هو المقاومة R نفسها: كلما كان الخط أكثر انحدارًا كانت المقاومة أكبر. لهذا لا نكتفي بقياس واحد: نسجل أزواجًا من الجهد والتيار عند إعدادات مختلفة للمصدر، ونرسمها، ونستخرج المقاومة من ميل خط أفضل مطابقة، فتتوزع أخطاء قراءة العدادين على النقاط كلها بدل أن يتحملها قياس واحد. مقاومة مقاومة هذه المنصة مخفية عنك حتى لوحة الاستخراج، ومهمتك أن تقيسها بنفسك من قراءاتك على العدادين الرقميين.",
-        moves:"على طاولة المنصة مصدر قدرة تيار مستمر له مفتاح تشغيل وبكرة جهد وشاشة رقمية تعرض الجهد المضبوط، ويبدأ مطفأً: ما دام مطفأً تبقى شاشتا العدادين عند الصفر ولا يمكن تسجيل أي قراءة، فاضغط مفتاح التشغيل على واجهة المصدر لتشغيل الدائرة، واضغطه ثانية متى أردت إطفاءها وتبقى قراءاتك المسجلة كما هي. اسحب بكرة الجهد بحركة دائرية بالماوس أو بإصبعك لضبط جهد المصدر بين صفر و15 فولت كما تعرضه شاشته الرقمية. والدائرة موصلة جاهزة وصحيحة: الأميتر الرقمي على التوالي في الدائرة ويعرض تيارها بدقة 0.02 أمبير، والفولتميتر الرقمي على التوازي عبر المقاومة المجهولة وحدها ويعرض الجهد عليها بدقة 0.1 فولت، وبين المصدر والمقاومة ريوستات منزلق على التوالي: اسحب ممسحته الذهبية على قضيبه فتتغير مقاومته من صفر إلى 50 أوم فيتغير التيار والجهد على المقاومة معًا. الحساب داخل المنصة بدقة كاملة، والتقريب يحدث فقط عند العرض على الشاشات حسب دقة كل عداد. اضغط زر «تسجيل القراءة» فيلتقط الزوج المعروض على الشاشتين في لحظته ويكتبه في الجدول، وتظهر نقطة القراءة فورًا على الرسم أسفل مساحة العمل، ومن قراءتين يرسم خط أفضل مطابقة مار بالأصل ميله هو المقاومة ويتحدث مع كل قراءة. ولا تقبل المنصة قراءة يقل التيار المعروض فيها على الأميتر عن 0.30 أمبير، لأن دقة الأميتر 0.02 أمبير يهيمن خطأ تقريب عرضها على التيارات الصغيرة، فارفع الجهد أو قلّل مقاومة الريوستات حتى يتجاوز التيار هذا الحد. ويشترط فتح الاستخراج أن تسجل 6 قراءات مختلفة على الأقل تشمل قراءة عند جهد 5 فولت أو أقل وقراءة عند 14 فولت أو أكثر، حتى يتوزع خطك على مدى القياس كله.",
+        moves:"على طاولة المنصة مصدر قدرة تيار مستمر له مفتاح تشغيل وبكرة جهد وشاشة رقمية تعرض الجهد المضبوط، ويبدأ مطفأً: ما دام مطفأً تبقى شاشتا العدادين عند الصفر ولا يمكن تسجيل أي قراءة، فاضغط مفتاح التشغيل على واجهة المصدر لتشغيل الدائرة، واضغطه ثانية متى أردت إطفاءها وتبقى قراءاتك المسجلة كما هي. اسحب بكرة الجهد بحركة دائرية بالماوس أو بإصبعك لضبط جهد المصدر بين صفر و15 فولت كما تعرضه شاشته الرقمية. والدائرة موصلة جاهزة وصحيحة: الأميتر الرقمي على التوالي في الدائرة ويعرض تيارها بدقة 0.02 أمبير، والفولتميتر الرقمي على التوازي عبر المقاومة المجهولة وحدها ويعرض الجهد عليها بدقة 0.1 فولت، وبين المصدر والمقاومة ريوستات منزلق على التوالي: اسحب ممسحته الذهبية على قضيبه فتتغير مقاومته من صفر إلى 50 أوم فيتغير التيار والجهد على المقاومة معًا. الحساب داخل المنصة بدقة كاملة، والتقريب يحدث فقط عند العرض على الشاشات حسب دقة كل عداد. اضغط زر «تسجيل القراءة» فيلتقط الزوج المعروض على الشاشتين في لحظته ويكتبه في الجدول، وتظهر نقطة القراءة فورًا على الرسم أسفل مساحة العمل، ومن قراءتين يرسم خط أفضل مطابقة مار بالأصل ميله هو المقاومة ويتحدث مع كل قراءة. ولا تقبل المنصة قراءة يقل التيار المعروض فيها على الأميتر عن 0.30 أمبير، لأن دقة الأميتر 0.02 أمبير يهيمن خطأ تقريب عرضها على التيارات الصغيرة، فارفع الجهد أو قلّل مقاومة الريوستات حتى يتجاوز التيار هذا الحد. ويشترط فتح الاستخراج أن تسجل 6 قراءات مختلفة على الأقل تشمل قراءة عند جهد 5 فولت أو أقل وقراءة عند 14 فولت أو أكثر، حتى يتوزع خطك على مدى القياس كله. وللأميتر مفتاح مدى دوّار على واجهته تختار به بين مديين: مدى الأمبير A بدقته المعتادة 0.02 أمبير وحدّ تسجيله 0.30 أمبير، ومدى الملي أمبير mA الذي يعرض التيار بالملي أمبير بدقة 1 mA حتى سقف 500 mA وحدّ تسجيله 0.020 أمبير فقط، فتُقاس به التيارات الصغيرة بدقة؛ فإذا تجاوز التيار سقف مدى الملي أمبير عرض الأميتر OL ورُفض التسجيل حتى ترفع المدى إلى الأمبير، والتيار يُحفظ في الجدول والرسم بالأمبير دائمًا أيًا كان المدى الذي قِيس به. وعلى صينية العينات في أعلى المنصة ثلاث عينات مقاومة مختلفة القيم ومرقمة من 1 إلى 3: اضغط أي عينة لتركيبها في الدائرة مكان المركبة، والعدادان يقيسان المركبة وحدها، ولكل عينة جدول قراءاتها ورسمها واستخراجها المحفوظة وحدها فلا يضيع منها شيء عند التبديل، وإكمال استخراج أي عينة واحدة بالكامل يحقق هدف التجربة وباقي العينات تدريب إضافي بنفس الأسلوب.",
         steps:[
           "اضغط مفتاح التشغيل على واجهة مصدر القدرة لتشغيل الدائرة: ما دام المصدر مطفأً تبقى الشاشات عند الصفر ولا يمكن تسجيل أي قراءة.",
+          "على صينية العينات ثلاث عينات مقاومة مرقمة من 1 إلى 3، والعينة 1 مركبة عند البداية: اضغط أي عينة أخرى لتركيبها في الدائرة مكانها، فلكل عينة جدولها ورسمها الخاصان بها ويُحفظان عند التبديل.",
           "اسحب بكرة جهد المصدر بحركة دائرية حتى الجهد الذي تريده، وراقب شاشة المصدر الرقمية أثناء اللف.",
           "اسحب ممسحة الريوستات الذهبية على قضيبه إلى موضع تختاره، ولاحظ كيف يتغير التيار على الأميتر والجهد على الفولتميتر معًا.",
           "اقرأ الجهد على شاشة الفولتميتر، وهو الجهد على المقاومة المجهولة وحدها، والتيار على شاشة الأميتر.",
+          "اختر مدى الأميتر بمفتاحه الدوّار على واجهته (اضغطه أو اسحبه دائريًا): مدى الأمبير للتيارات الكبيرة، ومدى الملي أمبير للتيارات الصغيرة حتى سقف 500 mA؛ فإذا عرض الأميتر OL فالتيار فوق سقف المدى، فارفع المدى إلى الأمبير قبل التسجيل.",
           "اضغط زر «تسجيل القراءة»: يلتقط الزوج المعروض على الشاشتين في لحظته ويكتبه في الجدول، وتظهر نقطته على الرسم فورًا.",
-          "غيّر موضعي البكرة والممسحة وكرر القياس حتى تسجل 6 قراءات مختلفة على الأقل، ووزّعها على المدى كله: احرص أن تشمل قراءة عند 5 فولت أو أقل وقراءة عند 14 فولت أو أكثر، وألا يقل التيار المعروض في أي قراءة عن 0.30 أمبير.",
+          "غيّر موضعي البكرة والممسحة وكرر القياس حتى تسجل 6 قراءات مختلفة على الأقل، ووزّعها على المدى كله: احرص أن تشمل قراءة عند 5 فولت أو أقل وقراءة عند 14 فولت أو أكثر، وألا يقل التيار المعروض في أي قراءة عن 0.30 أمبير في مدى الأمبير أو عن 0.020 أمبير في مدى الملي أمبير.",
           "انزل إلى قسم «الرسم والاستخراج»: يرسم لك الجهد V مقابل التيار I تلقائيًا مع خط أفضل مطابقة مار بالأصل، ويتحدث الميل مع كل قراءة جديدة.",
           "اقرأ الميل عند بوابة الاستخراج: هو مقاومتك المستخرجة بالأوم، وقارنها بالمقاومة المقبولة لجلستك ونسبة خطئك.",
           "اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"Ohm's law: in a metal resistor at constant temperature, the current through it is directly proportional to the potential difference across it, and the constant of proportionality is the reciprocal of its resistance: V equals I times R. Double the voltage and the current doubles; double the resistance at the same voltage and the current halves. Because the relation is linear, plotting the voltage V against the current I gives a straight line through the origin, and the slope of that line is the resistance R itself: the steeper the line, the larger the resistance. That is why one measurement is not enough: we record pairs of voltage and current at several settings of the supply, plot them, and extract the resistance from the slope of the best fit line, so the reading errors of the two meters are shared across all the points instead of resting on a single measurement. The resistance of this bench's resistor is hidden from you until the extraction panel, and your job is to measure it yourself from your readings on the two digital meters.",
-        moves:"On the bench table sits a DC power supply with a power switch, a voltage knob and a digital display showing the set voltage, and it starts off: while it is off, both meter displays read zero and no reading can be recorded, so press the power switch on the supply's front panel to switch the circuit on, and press it again whenever you want to switch it off, keeping your recorded readings as they are. Drag the voltage knob in a circular motion with the mouse or your finger to set the supply voltage between zero and 15 V, as its digital display shows. The circuit is pre-wired and correct: the digital ammeter is in series in the circuit and shows its current at 0.02 A resolution, the digital voltmeter is in parallel across the unknown resistor alone and shows the voltage across it at 0.1 V resolution, and between the supply and the resistor a sliding rheostat sits in series: drag its golden wiper along its rod and its resistance changes from zero to 50 ohms, so the current and the voltage across the resistor change together. The bench computes at full precision inside, and rounding happens only at the displays, at each meter's own resolution. Press «Record reading» and it captures the pair shown on the two displays at that instant and writes it into the table; the reading's point appears at once on the graph below the workspace, and from two readings a best fit line through the origin is drawn, whose slope is the resistance and which updates with every reading. The bench does not accept a reading whose shown current is below 0.30 A, because the ammeter's 0.02 A resolution makes its display rounding error dominate at small currents, so raise the voltage or lower the rheostat resistance until the current passes that limit. Unlocking the extraction also requires at least 6 different readings including one at 5 V or less and one at 14 V or more, so your line is spread over the whole measurement range.",
+        moves:"On the bench table sits a DC power supply with a power switch, a voltage knob and a digital display showing the set voltage, and it starts off: while it is off, both meter displays read zero and no reading can be recorded, so press the power switch on the supply's front panel to switch the circuit on, and press it again whenever you want to switch it off, keeping your recorded readings as they are. Drag the voltage knob in a circular motion with the mouse or your finger to set the supply voltage between zero and 15 V, as its digital display shows. The circuit is pre-wired and correct: the digital ammeter is in series in the circuit and shows its current at 0.02 A resolution, the digital voltmeter is in parallel across the unknown resistor alone and shows the voltage across it at 0.1 V resolution, and between the supply and the resistor a sliding rheostat sits in series: drag its golden wiper along its rod and its resistance changes from zero to 50 ohms, so the current and the voltage across the resistor change together. The bench computes at full precision inside, and rounding happens only at the displays, at each meter's own resolution. Press «Record reading» and it captures the pair shown on the two displays at that instant and writes it into the table; the reading's point appears at once on the graph below the workspace, and from two readings a best fit line through the origin is drawn, whose slope is the resistance and which updates with every reading. The bench does not accept a reading whose shown current is below 0.30 A, because the ammeter's 0.02 A resolution makes its display rounding error dominate at small currents, so raise the voltage or lower the rheostat resistance until the current passes that limit. Unlocking the extraction also requires at least 6 different readings including one at 5 V or less and one at 14 V or more, so your line is spread over the whole measurement range. The ammeter has a rotary range switch on its front panel offering two ranges: the amps range A at its usual 0.02 A resolution with a 0.30 A recording floor, and the milliamps range mA, which shows the current in milliamperes at 1 mA resolution up to a 500 mA ceiling with a recording floor of only 0.020 A, so small currents can be measured precisely; if the current passes the milliamps ceiling the ammeter shows OL and recording is refused until you raise the range to amps, and the current is always stored in the table and the graph in amperes, whichever range measured it. On the samples tray at the top of the bench sit three resistor samples of different values, numbered 1 to 3: tap any sample to fit it in the circuit in place of the fitted one, the two meters measure the fitted sample alone, and each sample keeps its own readings table, graph and extraction saved separately, so nothing is lost when you switch; completing the extraction of any one sample in full achieves the experiment's goal, and the remaining samples are extra practice in the same style.",
         steps:[
           "Press the power switch on the front of the power supply to switch the circuit on: while the supply is off, the displays read zero and no reading can be recorded.",
+          "On the samples tray sit three resistor samples numbered 1 to 3, with sample 1 fitted at the start: tap any other sample to fit it in the circuit in its place; each sample has its own table and graph, kept safe when you switch.",
           "Drag the supply voltage knob in a circular motion to the voltage you want, watching the supply's digital display as you turn.",
           "Drag the rheostat's golden wiper along its rod to a position you choose, and watch how the current on the ammeter and the voltage on the voltmeter change together.",
           "Read the voltage on the voltmeter display, which is the voltage across the unknown resistor alone, and the current on the ammeter display.",
+          "Choose the ammeter's range with its rotary switch on its front panel (tap it or drag it in a circle): the amps range for large currents, and the milliamps range for small currents up to a 500 mA ceiling; if the ammeter shows OL, the current is above the range ceiling, so raise the range to amps before recording.",
           "Press «Record reading»: it captures the pair shown on the two displays at that instant, writes it into the table, and its point appears on the graph at once.",
-          "Change the positions of the knob and the wiper and repeat the measurement until you have recorded at least 6 different readings, spread over the whole range: make sure they include one at 5 V or less and one at 14 V or more, and that the shown current in every reading is at least 0.30 A.",
+          "Change the positions of the knob and the wiper and repeat the measurement until you have recorded at least 6 different readings, spread over the whole range: make sure they include one at 5 V or less and one at 14 V or more, and that the shown current in every reading is at least 0.30 A on the amps range or 0.020 A on the milliamps range.",
           "Go down to the graph and extraction section: it plots the voltage V against the current I automatically, with a best fit line through the origin, and the slope updates with every new reading.",
           "Read the slope at the extraction gate: it is your extracted resistance in ohms. Compare it with the accepted resistance of your session and your percentage error.",
           "Press the finish button to save your result."
