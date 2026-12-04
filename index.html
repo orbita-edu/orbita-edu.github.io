@@ -29353,7 +29353,7 @@ function rlcSceneSVG(session){
    <line x1="232" y1="187" x2="232" y2="205" stroke="#c0392b" stroke-width="3.4"/>
    <line x1="241" y1="187" x2="241" y2="205" stroke="#26221c" stroke-width="3.4"/>
    <line x1="256" y1="187" x2="256" y2="205" stroke="#c9a227" stroke-width="3.4"/>
-   <text class="ins-num-sm" x="244" y="219" text-anchor="middle">Rs = ${LAB_RLC.Rs} Ω</text>
+   <text class="ins-num-sm" x="244" y="178" text-anchor="middle">Rs = ${LAB_RLC.Rs} Ω</text>
    <rect x="14" y="58" width="112" height="154" rx="10" fill="url(#rlcGenG)" stroke="var(--ink)" stroke-width="1.6"/>
    <rect x="14" y="58" width="112" height="154" rx="10" fill="#fff" opacity=".07"/>
    <rect x="22" y="68" width="84" height="46" rx="4" fill="#0b1a21" stroke="var(--ink)" stroke-width="1"/>
@@ -41560,7 +41560,17 @@ function edSceneSVG(b){
   for(let mm=-55;mm<=55;mm++){
     const x=272+mm,h=mm%10===0?10:(mm%5===0?6:3);
     ruler+=`<line x1=\"${x}\" y1=\"106\" x2=\"${x}\" y2=\"${106+h}\" stroke=\"#8fa89b\" stroke-width=\"${mm%5===0?0.9:0.6}\"/>`;
-    if(mm%10===0){const ex=Math.abs(mm)===50;ruler+=`<text x=\"${ex?x+(mm<0?7:-7):x}\" y=\"${ex?99:((mm/10)%2!==0?145:127)}\" text-anchor=\"middle\" style=\"font-size:15px;font-weight:600;fill:#d9e8dc\">${mm<0?"\u2212"+Math.abs(mm):mm}</text>`;}
+    if(mm%10===0){const ex=Math.abs(mm)===50;
+    /* One scale only, its numerals in two alternating rows. Each label
+       carries a fixed textLength (condensed instrument-style numerals):
+       at 13.5px a signed label's ink stays ~13 units wide inside its
+       20-unit row pitch, so same-row neighbours keep a clear horizontal
+       gap in any font, and the two rows sit 22 units apart (baselines
+       127 and 149) for a clear vertical gap. The end labels ride above
+       the diameter line, pulled 8 units inward, so every numeral from
+       -50 to 50 lies fully inside the phosphor circle. */
+    const tl=mm<0?" textLength=\"16\" lengthAdjust=\"spacingAndGlyphs\"":(mm>0?" textLength=\"14\" lengthAdjust=\"spacingAndGlyphs\"":"");
+    ruler+=`<text x=\"${ex?x+(mm<0?8:-8):x}\" y=\"${ex?99:((mm/10)%2!==0?149:127)}\" text-anchor=\"middle\"${tl} style=\"font-size:13.5px;font-weight:600;fill:#d9e8dc\">${mm<0?"\u2212"+Math.abs(mm):mm}</text>`;}
   }
   let lattice="";
   for(let ly=0;ly<5;ly++)for(let lx=0;lx<2;lx++)lattice+=`<circle cx=\"${(148.1+lx*2.4).toFixed(1)}\" cy=\"${84+ly*11}\" r=\"0.85\" fill=\"#aeb6c2\" opacity=\"0.85\"/>`;
