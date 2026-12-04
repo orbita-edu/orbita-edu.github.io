@@ -64809,6 +64809,38 @@ function clip(s,n){
   if(wi>Math.floor(n*0.5))return win.slice(0,wi).trim()+"...";
   return win.slice(0,n).trim()+"...";
 }
+/* clipDefs trims a symbols/definitions paragraph ONLY at a complete
+   definition boundary, never inside a definition: the paragraph is a
+   chain of definitions (Arabic: one comma-joined sentence whose next
+   definition opens with «، و» + a symbol; English: semicolon-joined),
+   so the generic length clip lands inside a definition and the list
+   arrives incomplete. Boundaries recognised: a sentence end, a
+   semicolon, and an Arabic comma that opens a new symbol definition.
+   When no clean boundary fits inside the window, the paragraph is
+   delivered COMPLETE instead — a definition is never cut. */
+function clipDefs(s,n){
+  s=String(s||"");
+  if(s.length<=n)return s;
+  var bounds=[];
+  for(var i=0;i<s.length;i++){
+    var c=s.charAt(i);
+    if((c==="."||c==="؟"||c==="?"||c==="!"||c===";"||c==="؛")&&(i+1>=s.length||/\s/.test(s.charAt(i+1))))bounds.push(i+1);
+    else if(c==="،"){
+      var j=i+1;while(j<s.length&&s.charAt(j)===" ")j++;
+      if(s.charAt(j)==="و")j++;
+      var t="";while(j<s.length&&!/\s/.test(s.charAt(j))&&s.charAt(j)!=="،"){t+=s.charAt(j);j++;}
+      if(t&&(t.length===1||/[0-9\u0370-\u03FF]/.test(t)||/^[A-Z]{2,3}$/.test(t)))bounds.push(i);
+    }
+  }
+  var best=-1;
+  for(var k=0;k<bounds.length;k++){if(bounds[k]<=n&&bounds[k]>best)best=bounds[k];}
+  if(best>Math.floor(n*0.35)){
+    var out=s.slice(0,best).trim().replace(/[;؛،]$/,"");
+    if(!/[.؟?!]$/.test(out))out+=".";
+    return out;
+  }
+  return s;
+}
 function stepsOf(e,langSteps){
   var ins=insParts(e.n);
   if(ins&&ins.steps&&ins.steps.length)return ins.steps;
@@ -64841,7 +64873,10 @@ function composeExp(e,iv){
        bundle.) */
     if(th&&th.s)parts.push(th.s);
     if(law)parts.push(L("القانون الأساسي: ","The key law: ")+law.law);
-    if(detailed&&th&&th.d)parts.push(clip(th.d,380));
+    /* the symbols paragraph rides COMPLETE here too, under the same
+       never-cut-a-definition rule as the law answer (composeLawAnswer):
+       a length clip on this chain of definitions lands inside one */
+    if(detailed&&th&&th.d)parts.push(th.d);
     if(!th&&!law)parts.push(L("الهدف: ","The aim: ")+goal);
     /* theory delivery: the complete theory file of this experiment,
        as the registry's own URL for the current language, printed in
@@ -65719,8 +65754,19 @@ function composeLawAnswer(e){
   var law=lawOf(e.n);if(!law)return null;
   var detailed=CFG.detail==="detailed";
   var parts=[L("قانون ","The law of ")+expTitle(e)+": "+clip(law.law,detailed?900:460)];
+  /* the symbols paragraph (law.d) is delivered COMPLETE, never
+     clipped: its definitions run in one unbroken chain — in Arabic
+     a single comma-joined sentence, in English a semicolon chain —
+     so any length clip lands inside a definition and the list
+     arrives incomplete (Melde's law answer once ended mid-definition
+     at «وL طول الوتر المهتز من طرف الهزاز إلى نقطة...», the L
+     definition cut in half and every symbol after it missing).
+     Complete delivery is the rule for this paragraph in both
+     languages and for every experiment; only a derivation standing
+     in for it (law.der, when an experiment has no symbols
+     paragraph of its own) keeps the clean-sentence clip. */
   var expl=law.d||law.der||"";
-  if(expl)parts.push(clip(expl,detailed?560:320));
+  if(expl)parts.push(law.d?expl:clip(expl,detailed?560:320));
   return {text:parts.join("\n"),
     source:L("المصدر: تجربة ","Source: Experiment ")+num(e.n)+L("، قانونها وشرحه"," , its law and its explanation"),
     actions:expActions(e.n),sugg:expSugg(e,{theory:true}),state:"explaining",rich:true,law:law,exp:e};
@@ -66099,7 +66145,7 @@ function pushConv(role,text){
 }
 function deliverRes(res){
   if(res.state==="explaining"&&res.law&&res.exp){
-    var _ht=L("القانون: ","The law: ")+expTitle(res.exp),_hl=res.law.law,_hn=res.law.d?clip(String(res.law.d),220):(res.law.der?clip(String(res.law.der),220):"");
+    var _ht=L("القانون: ","The law: ")+expTitle(res.exp),_hl=res.law.law,_hn=res.law.d?clipDefs(String(res.law.d),220):(res.law.der?clip(String(res.law.der),220):"");
     document.getElementById("orbiHoloTitle").textContent=_ht;
     document.getElementById("orbiHoloLaw").textContent=_hl;
     document.getElementById("orbiHoloNote").textContent=_hn;
