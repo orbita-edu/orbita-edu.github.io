@@ -1293,6 +1293,7 @@ html[dir="ltr"] .sc-ribbon{transform:rotate(45deg)}
 .orbi-msg .orbi-src{display:block;margin-top:6px;font-size:.78rem;color:var(--muted);font-weight:700}
 .orbi-msg .orbi-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .orbi-act{background:var(--surface2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+.orbi-msg a{color:var(--teal);text-decoration:underline;text-underline-offset:2px;word-break:break-all}
 .orbi-spk{background:none;border:none;cursor:pointer;font-size:1rem;padding:2px 4px;color:var(--muted)}
 .orbi-msg img.orbi-img{display:block;max-width:220px;max-height:220px;border-radius:10px;margin:0 0 6px}
 .orbi-msg .orbi-math{direction:ltr;unicode-bidi:isolate}
@@ -64003,7 +64004,8 @@ function addMsg(who,text,opts){
 }
 function richHTML(t){
   var s=String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  return s.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+  return s.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")
+    .replace(/https?:\/\/[^\s<]+/g,function(u){return "<a href=\""+u+"\" target=\"_blank\" rel=\"noopener\">"+u+"</a>";});
 }
 /* ---------- LaTeX rendering inside chat messages ----------
    Bot and user message text passes through splitMath: $$...$$ and
@@ -64131,24 +64133,41 @@ function buildMsg(who,text,opts){
   }
   return d;
 }
+/* ---------- the unified action system ----------
+   Every answer Orbi composes can carry real, working actions built
+   by these factories only: open an experiment's bench, open its
+   instructions view, open its theory, open any main screen, open a
+   specific course. The theory action reads the app's own
+   THEORY_LINKS registry — the exact values the experiment screens
+   use for their theory buttons — in the current language first.
+   Orbi never invents a URL: when the registry holds no file for an
+   experiment, the theory action opens the experiment's own theory
+   step inside the app instead. */
+function theoryLinkFor(n){
+  try{
+    if(typeof THEORY_LINKS==="undefined"||!THEORY_LINKS[n])return null;
+    var e=THEORY_LINKS[n];
+    return (isEn()?(e.en||e.ar):(e.ar||e.en))||null;
+  }catch(err){return null;}
+}
 function expActions(n){
   var acts=[
     {label:L("افتح التجربة","Open the experiment"),fn:function(){setState("celebrating",900);confetti();navTo(function(){if(typeof openExp==="function")openExp(n);});}},
-    {label:L("النظرية","Theory"),fn:function(){navTo(function(){if(typeof openExp==="function"){openExp(n);if(typeof showExpStep==="function")showExpStep("prep");}});}}
-  ];
-  acts.push({label:L("نظرية التجربة PDF","Experiment theory PDF"),fn:function(){
-    var url=null;
-    try{
-      if(typeof THEORY_LINKS!=="undefined"&&THEORY_LINKS[n]){
-        url=isEn()?(THEORY_LINKS[n].en||THEORY_LINKS[n].ar):(THEORY_LINKS[n].ar||THEORY_LINKS[n].en);
-      }
-    }catch(e){}
-    if(url){closePanel();window.open(url,"_blank","noopener");}
-    else navTo(function(){
+    {label:L("افتح تعليمات التجربة","Open the experiment instructions"),fn:function(){navTo(function(){
       if(typeof openExp==="function")openExp(n);
-      setTimeout(function(){var b=document.getElementById("expTheoryBtn");if(b)b.click();},400);
-    });
-  }});
+      setTimeout(function(){
+        try{
+          if(typeof enterLab==="function")enterLab();
+          setTimeout(function(){try{if(typeof LAB_SESSION!=="undefined"&&LAB_SESSION&&typeof renderLabInstructions==="function")renderLabInstructions(LAB_SESSION,true);}catch(e){}},420);
+        }catch(e){}
+      },80);
+    });}},
+    {label:L("افتح نظرية التجربة","Open the experiment theory"),fn:function(){
+      var url=theoryLinkFor(n);
+      if(url){closePanel();window.open(url,"_blank","noopener");}
+      else navTo(function(){if(typeof openExp==="function"){openExp(n);if(typeof showExpStep==="function")showExpStep("prep");}});
+    }}
+  ];
   return acts;
 }
 function screenAction(label,scr){return {label:label,fn:function(){navTo(function(){showScreen(scr);});}};}
@@ -64159,6 +64178,239 @@ function insActions(key){
   }
   acts.push(screenAction(L("كل الأدوات","All instruments"),"scr-instruments"));
   return acts;
+}
+
+/* ================= ORBI PIPELINE — composition layer =================
+   The engine runs as one clean pipeline, the way large platforms
+   build their assistants: (1) CLASSIFY the question (conversational
+   intents, the about-the-platform intent, follow-ups bound to the
+   conversation topic memory, contextual bench intents, instruction
+   intents, personalization intents, course intent, then the scored
+   identification), (2) RETRIEVE only from the platform's own
+   structured index — identity cards, the instructions knowledge
+   layer, the theory registry, the learner's real account data,
+   (3) COMPOSE a rich answer: a short opening line, structured
+   blocks, the law as KaTeX-rendered math, a source line, a row of
+   real actions and 2-3 contextual follow-up suggestions, and
+   (4) ROUTE by the unchanged strict rule: identified and present in
+   our references at confidence → local; not understood or not in
+   the references → the server brain; never a nearest experiment for
+   an unidentified question. The functions of this layer live here;
+   the verified gates of the stages around them are untouched. */
+
+/* ---------- follow-up suggestion composers ---------- */
+function expSugg(e,iv){
+  var t=expTitle(e),out=[];
+  if(!iv.theory&&!iv.thlink)out.push({label:L("قانونها؟","Its law?"),q:L("قانون تجربة ","The law of experiment ")+t});
+  if(!iv.steps)out.push({label:L("خطوات تنفيذها؟","Its steps?"),q:L("خطوات تجربة ","Steps of experiment ")+t});
+  if(!iv.theory&&!iv.thlink)out.push({label:L("ابعتلي نظريتها","Send me its theory"),q:L("ابعتلي نظرية تجربة ","Send me the theory of experiment ")+t});
+  else out.push({label:L("ازاي أستخرج نتيجتها؟","How do I extract its result?"),q:L("ازاي استخرج نتيجة تجربة ","How do I extract the result of experiment ")+t});
+  return out.slice(0,3);
+}
+function insPartSugg(rec,part,enQ){
+  var e=rec.e;
+  var t=enQ?(((typeof EN_T!=="undefined")&&EN_T[e.n])||e.t):e.t;
+  function L2(ar,en){return enQ?en:ar;}
+  var out=[];
+  if(part!=="steps")out.push({label:L2("خطوات تنفيذها؟","Its steps?"),q:L2("خطوات تجربة ","Steps of experiment ")+t});
+  if(part!=="bench")out.push({label:L2("أدواتها وبتقيس ايه؟","Its instruments?"),q:L2("ايه ادوات تجربة ","What are the instruments of experiment ")+t});
+  out.push({label:L2("ابعتلي نظريتها","Send me its theory"),q:L2("ابعتلي نظرية تجربة ","Send me the theory of experiment ")+t});
+  return out.slice(0,3);
+}
+function platformSugg(){
+  return [
+    {label:L("ازاي أكسب جواهر؟","How do I earn gems?"),q:L("ازاي اكسب جواهر","How do I earn gems")},
+    {label:L("رشحلي تجربة أكمل بيها","Recommend an experiment for me"),q:L("رشحلي تجربة اكمل بيها","Recommend an experiment for me to continue with")},
+    {label:L("ايه هي الكورسات؟","What are the courses?"),q:L("ايه هي الكورسات","What are the courses")}
+  ];
+}
+function personalSugg(kind){
+  var items={
+    rec:{label:L("رشحلي تجربة أكمل بيها","Recommend an experiment to continue with"),q:L("رشحلي تجربة اكمل بيها","Recommend an experiment for me to continue with")},
+    weak:{label:L("أنا ضعيف في ايه؟","What am I weak at?"),q:L("انا ضعيف في ايه","What am I weak at")},
+    prog:{label:L("أنا وصلت لفين؟","How far have I got?"),q:L("انا وصلت لفين في تقدمي","How far have I got in my progress")},
+    xp:{label:L("ازاي أكسب XP؟","How do I earn XP?"),q:L("ازاي اكسب نقاط الخبرة XP","How do I earn XP points")}
+  };
+  if(kind==="progress")return [items.rec,items.weak];
+  if(kind==="weak")return [items.rec,items.prog];
+  if(kind==="next")return [items.weak,items.prog];
+  return [items.prog,items.rec];
+}
+
+/* ---------- personalization: the learner's real data ----------
+   For signed-in learners only, read live from the app's own state:
+   completed and remaining experiments (visible ones), XP and tier,
+   the login streak, the gem balance, and the scientific accuracy
+   profile (per-skill mastery from the real attempt history, using
+   the platform's own rule that a skill is judged firmly only from
+   four attempts up). Guests get an honest answer that invites them
+   to register — never invented numbers. */
+function learnerProfile(){
+  var signed=false;
+  try{signed=(typeof SESSION!=="undefined"&&SESSION&&(SESSION.mode==="user"||SESSION.mode==="owner"));}catch(e){}
+  if(!signed||typeof S==="undefined"||!S)return null;
+  var vis=[];
+  try{vis=(typeof visibleExps==="function")?visibleExps():((typeof CATALOG!=="undefined")?CATALOG.slice():[]);}catch(e){vis=[];}
+  if(!vis.length)return null;
+  var done=[],left=[];
+  vis.forEach(function(e){if(S.done&&typeof S.done.has==="function"&&S.done.has(e.n))done.push(e);else left.push(e);});
+  var rk=null;try{if(typeof rankOf==="function")rk=rankOf(S.xp||0);}catch(e){}
+  var acc=null;try{if(typeof accuracy==="function")acc=accuracy();}catch(e){}
+  var hist=(Array.isArray(S.hist)?S.hist:[]).filter(function(h){return h&&typeof h.sc==="number";});
+  var skills=[];
+  try{
+    if(typeof SKILL_DEFS!=="undefined"){
+      SKILL_DEFS.forEach(function(sd){
+        var hs=hist.filter(function(h){return sd.exps.indexOf(h.n)>=0;});
+        if(!hs.length){skills.push({sd:sd,n:0,m:null});return;}
+        /* the platform's own mastery weighting: exponential decay
+           0.8 per step back, so recent attempts weigh more */
+        var ws=0,sm=0;
+        for(var i=0;i<hs.length;i++){var w=Math.pow(0.8,hs.length-1-i);sm+=w*hs[i].sc;ws+=w;}
+        skills.push({sd:sd,n:hs.length,m:ws?Math.round(sm/ws):null});
+      });
+    }
+  }catch(e){skills=[];}
+  var streak=0;try{streak=(S.streak&&typeof S.streak.count==="number")?S.streak.count:0;}catch(e){}
+  /* the next logical step: the catalogue successor of the last
+     experiment touched, inside the learner's frontier (levels up to
+     one past the highest level completed); otherwise the first
+     unfinished experiment of the lowest unfinished level */
+  var next=null;
+  try{
+    var frontier=0;
+    done.forEach(function(e){if(e.lvl>frontier)frontier=e.lvl;});
+    var pool=left.filter(function(e){return e.lvl<=frontier+1;});
+    if(!pool.length)pool=left;
+    var succ=null,lastN=S.lastExp||0;
+    if(lastN)pool.forEach(function(e){if(e.n>lastN&&(!succ||e.n<succ.n))succ=e;});
+    next=succ||pool.slice().sort(function(a,b){return (a.lvl-b.lvl)||(a.n-b.n);})[0]||null;
+  }catch(e){next=null;}
+  return {done:done,left:left,total:vis.length,xp:S.xp||0,rk:rk,acc:acc,
+    attempts:S.attempts||0,gems:(typeof S.gems==="number"?S.gems:0),streak:streak,
+    skills:skills,next:next,theoryRead:(S.theoryRead&&typeof S.theoryRead.size==="number")?S.theoryRead.size:0};
+}
+function guestPersonal(){
+  return {text:L("دي معلومات من حسابك الشخصي، وانت دلوقتي داخل كزائر، فمعنديش حساب أقرا منه تقدمك الحقيقي — ومش هخترع لك أرقام. سجّل دخولك أو اعمل حساب، وكل تجربة تنفّذها هتتسجل عندك: تقدمك ونقاطك ورتبتك وسلسلتك ونقاط ضعفك. ساعتها اسألني «أنا وصلت لفين؟» أو «رشحلي تجربة» أو «أنا ضعيف في ايه؟» وهجاوبك من بياناتك الفعلية نفسها.","This is information from your personal account, and you are browsing as a guest right now, so I have no account to read your real progress from — and I will not invent numbers for you. Sign in or create an account, and every experiment you run will be recorded: your progress, points, tier, streak and weak points. Then ask me \"how far have I got?\", \"recommend an experiment\" or \"what am I weak at?\" and I will answer from your actual data."),
+    source:L("المصدر: حالة حسابك","Source: your account state"),
+    actions:[screenAction(L("تسجيل الدخول / إنشاء حساب","Sign in / create account"),"scr-login"),screenAction(L("افتح المختبر","Open the laboratory"),"scr-exps")],
+    sugg:[{label:L("ايه هي المنصة دي؟","What is this platform?"),q:L("ايه هي المنصه دي","What is this platform")}],state:"talking"};
+}
+function personalAnswer(q){
+  var kind=null;
+  if(/وصلت لفين|تقدمي|خلصت ايه|انجزت ايه|ايه اللي خلصته|my progress|how far (have|did) i|what have i (done|completed|finished)/.test(q))kind="progress";
+  else if(/نقاط ضعفي|اضعف مهاره|اضعف حاجه عندي|my weakness|weakest|what am i weak|where am i weak/.test(q)||(/ضعيف/.test(q)&&/(^|\s)(انا|عندي|ليا)(\s|$)|my |i am|i'm/.test(q)))kind="weak";
+  else if(/رشح|اقترح|اكمل بايه|ابدا بايه|اشتغل علي ايه|العب ايه|اجرب ايه|recommend|suggest|what (should|shall) i (do|try|play|study|learn)|which experiment (should|next)|next experiment/.test(q))kind="next";
+  else if(/نقاطي|رتبتي|مستواي|my xp|my points|my rank|my tier|my level|سلسلتي|my streak|جواهري|رصيدي|my gems|my balance|عندي كام/.test(q))kind="stats";
+  if(!kind)return null;
+  lastConf=1;
+  var P=learnerProfile();
+  if(!P)return guestPersonal();
+  var src=L("المصدر: بيانات حسابك وتقدمك الفعلي","Source: your account data and actual progress");
+  if(kind==="progress"){
+    var parts=[];
+    parts.push(L("ده ملخص تقدمك الحقيقي من حسابك:","Here is your real progress summary, from your account:"));
+    parts.push(L("أنجزت ","You have completed ")+num(P.done.length)+L(" تجربة من "," experiments out of ")+num(P.total)+L("، وفاضل لك "," , with ")+num(P.left.length)+L(" تجربة لسه."," experiments still to go."));
+    if(P.rk)parts.push(L("نقاط خبرتك ","Your XP is ")+num(P.xp)+L("، ورتبتك دلوقتي «"," , and your current tier is \"")+P.rk.cur[0]+"\""+(P.rk.next?L("، وفاضل لك "," , with ")+num(Math.max(0,P.rk.next[1]-P.xp))+L(" XP وتوصل لرتبة «"," XP to reach \"")+P.rk.next[0]+"\""+L(".","."):L(" — ودي أعلى رتبة في المنصة."," — and that is the top tier on the platform.")));
+    if(P.attempts)parts.push(L("عملت ","You have made ")+num(P.attempts)+L(" محاولة"," attempts")+(P.acc!=null?L("، ومتوسط دقتك "," , and your average accuracy is ")+num(P.acc)+L("٪","%"):"")+L("، وقرأت نظرية "," , and you have read the theory of ")+num(P.theoryRead)+L(" تجربة."," experiments."));
+    else parts.push(L("لسه معملتش محاولات مسجلة، وقرأت نظرية ","You have no recorded attempts yet, and you have read the theory of ")+num(P.theoryRead)+L(" تجربة."," experiments."));
+    parts.push(L("سلسلة دخولك الحالية ","Your current login streak is ")+num(P.streak)+L(" يوم، ورصيد جواهرك "," days, and your gem balance is ")+num(P.gems)+L(".","."));
+    if(P.next)parts.push(L("وتقدر تكمل بـ: ","You can continue with: ")+expTitle(P.next)+L(" — لسه مخلّصتهاش."," — you have not finished it yet."));
+    return {text:parts.join("\n"),source:src,
+      actions:[screenAction(L("افتح تقدمي","Open my progress"),"scr-progress"),screenAction(L("افتح الترتيب","Open the leaderboard"),"scr-rank")],
+      sugg:personalSugg("progress"),state:"talking"};
+  }
+  if(kind==="stats"){
+    var sp=[];
+    sp.push(L("أرقامك من حسابك دلوقتي:","Your numbers from your account right now:"));
+    sp.push("XP: "+num(P.xp)+(P.rk?L(" — رتبتك «"," — your tier is \"")+P.rk.cur[0]+"\"":""));
+    if(P.rk&&P.rk.next)sp.push(L("الرتبة الجاية «","Next tier \"")+P.rk.next[0]+L("» على بعد ","\" is ")+num(Math.max(0,P.rk.next[1]-P.xp))+L(" XP."," XP away."));
+    sp.push(L("الجواهر: ","Gems: ")+num(P.gems)+L(" — سلسلة الدخول: "," — login streak: ")+num(P.streak)+L(" يوم — التجارب المنجزة: "," days — completed experiments: ")+num(P.done.length)+L(" من "," of ")+num(P.total)+(P.acc!=null?L(" — متوسط الدقة: "," — average accuracy: ")+num(P.acc)+L("٪","%"):"")+L(".","."));
+    return {text:sp.join("\n"),source:src,
+      actions:[screenAction(L("افتح تقدمي","Open my progress"),"scr-progress"),screenAction(L("افتح الترتيب","Open the leaderboard"),"scr-rank")],
+      sugg:personalSugg("stats"),state:"talking"};
+  }
+  if(kind==="weak"){
+    var withData=P.skills.filter(function(s){return s.n>0&&s.m!=null;});
+    if(!P.attempts||!withData.length){
+      return {text:L("لسه معنديش بيانات كافية أحكم بيها على نقاط ضعفك: نفّذ كام تجربة الأول، وكل محاولة بتتسجل في ملف دقّتك، وبعدها أقدر أقولك بالظبط أنت ضعيف في ايه — من أرقامك الحقيقية، مش تخمين.","I do not have enough data yet to judge your weak points: run a few experiments first — every attempt is recorded in your accuracy profile — and then I can tell you exactly what you are weak at, from your real numbers, not a guess."),
+        source:src,actions:[screenAction(L("افتح المختبر","Open the laboratory"),"scr-exps"),screenAction(L("افتح تقدمي","Open my progress"),"scr-progress")],
+        sugg:personalSugg("weak"),state:"talking"};
+    }
+    var firm=withData.filter(function(s){return s.n>=4;});
+    var pool=firm.length?firm:withData;
+    var worst=pool.slice().sort(function(a,b){return a.m-b.m;})[0];
+    var best=pool.slice().sort(function(a,b){return b.m-a.m;})[0];
+    var wp=[];
+    if(firm.length)wp.push(L("من ملف دقّتك الحقيقي، أضعف مهارة عندك هي «","From your real accuracy profile, your weakest skill is \"")+(isEn()?worst.sd.en:worst.sd.ar)+L("» بإتقان ","\" with a mastery of ")+num(worst.m)+L("٪ من ","% across ")+num(worst.n)+L(" محاولة."," attempts."));
+    else wp.push(L("بياناتك لسه قليلة (أقل من ٤ محاولات في المهارة الواحدة)، فده مؤشر أولي مش حكم نهائي: أضعف مهارة ظهرت عندك لحد دلوقتي هي «","Your data is still thin (fewer than 4 attempts in any one skill), so this is an early indicator, not a final judgement: the weakest skill showing so far is \"")+(isEn()?worst.sd.en:worst.sd.ar)+L("» بإتقان ","\" with a mastery of ")+num(worst.m)+L("٪ من ","% across ")+num(worst.n)+L(" محاولة."," attempts."));
+    if(best&&best.sd!==worst.sd)wp.push(L("وأقوى مهارة عندك «","And your strongest skill is \"")+(isEn()?best.sd.en:best.sd.ar)+L("» بإتقان ","\" at ")+num(best.m)+L("٪.","%."));
+    try{
+      if(typeof accEntries==="function"){
+        var es=accEntries();
+        if(es.length){
+          var we=es.reduce(function(a,b){return b.err>a.err?b:a;});
+          var weExp=null;if(typeof CATALOG!=="undefined")CATALOG.forEach(function(e){if(e.n===we.n)weExp=e;});
+          if(weExp)wp.push(L("وأقل تجربة دقّة في استخراجك الفعلي: ","And your least accurate actual extraction: ")+expTitle(weExp)+L(" (خطأ "," (error ")+num(Math.round(we.err*10)/10)+L("٪ من القيمة المقبولة).","% from the accepted value)."));
+        }
+      }
+    }catch(e){}
+    var acts=[screenAction(L("افتح تقدمي","Open my progress"),"scr-progress")];
+    var prac=null;
+    try{
+      if(typeof CATALOG!=="undefined")CATALOG.forEach(function(e){if(!prac&&worst.sd.exps.indexOf(e.n)>=0&&!(S.done&&S.done.has(e.n))&&expVisible(e.n))prac=e;});
+    }catch(e){}
+    if(prac)acts.push({label:L("اتدرب: ","Practise: ")+expTitle(prac),fn:function(){navTo(function(){if(typeof openExp==="function")openExp(prac.n);});}});
+    return {text:wp.join("\n"),source:src,actions:acts,sugg:personalSugg("weak"),state:"talking"};
+  }
+  /* kind === "next": one concrete recommendation from real progress */
+  if(!P.left.length){
+    return {text:L("أنت أنجزت كل تجارب المختبر الظاهرة لك — مفيش تجربة لسه فاضلة أرشحها. تقدر تعيد أي تجربة عشان تكسر رقمك القياسي فيها، أو تخوض تحدي اليوم.","You have completed every experiment visible to you in the laboratory — there is nothing left to recommend. You can replay any experiment to beat your personal best in it, or take on the daily challenge."),
+      source:src,actions:[screenAction(L("افتح الترتيب","Open the leaderboard"),"scr-rank"),screenAction(L("افتح شهاداتي","Open my certificates"),"scr-certs")],
+      sugg:personalSugg("next"),state:"celebrating"};
+  }
+  var nx=P.next;
+  ORBI_LAST.exp=nx.n;ORBI_LAST.alt=0;
+  var lvlName="";try{lvlName=isEn()?(((typeof LVL_EN!=="undefined")&&LVL_EN[nx.lvl])||""):(((typeof LVL!=="undefined")&&LVL[nx.lvl])||"");}catch(e){}
+  var np=[];
+  np.push(L("أرشح لك تكمل بـ: ","I recommend you continue with: ")+expTitle(nx)+L(" (تجربة "," (experiment ")+num(nx.n)+(lvlName?L("، مستوى "," , level ")+lvlName:"")+L(").",")"));
+  np.push(L("هدفها: ","Its aim: ")+expGoal(nx));
+  np.push((S.lastExp&&nx.n>S.lastExp)?L("اخترتها لك لأنها الخطوة الطبيعية الجاية بعد آخر تجربة وصلت لها في ترتيب المختبر، ولسه مخلّصتهاش، ومستواها مناسب للي أنجزته لحد دلوقتي.","I picked it because it is the natural next step after the last experiment you reached in the laboratory order, you have not finished it yet, and its level fits what you have completed so far.")
+    :L("اخترتها لك لأنها لسه مخلّصتهاش ومستواها مناسب للي أنجزته لحد دلوقتي — بداية مظبوطة من مكانك الحالي.","I picked it because you have not finished it yet and its level fits what you have completed so far — a sound start from where you stand."));
+  return {text:np.join("\n"),source:src,actions:expActions(nx.n),
+    sugg:[{label:L("ابعتلي نظريتها","Send me its theory"),q:L("ابعتلي نظرية تجربة ","Send me the theory of experiment ")+expTitle(nx)},personalSugg("next")[0]],state:"talking"};
+}
+
+/* ---------- open a specific course by name ----------
+   A question that names one of the platform's courses with an
+   opening intent gets that course's real facts (title, author,
+   experiment count, the learner's own completed count inside it)
+   and a working action that opens the course screen itself. */
+function courseAnswer(q){
+  if(!/كورس|course/.test(q))return null;
+  var list=[];try{if(typeof czAll==="function")list=czAll();}catch(e){}
+  if(!list.length)return null;
+  var open=/افتح|ادخل|روح|ابدأ|ابدا|open|enter|go to|start/.test(q);
+  var qw={};q.split(" ").forEach(function(w){if(w)qw[w]=1;});
+  var best=null,bestScore=0;
+  list.forEach(function(c){
+    var t=norm(c.title||"");if(t.length<3)return;
+    var sc=0;
+    if(q.indexOf(t)>=0)sc=100;
+    else t.split(" ").forEach(function(w){if(w.length>=3&&qw[w])sc++;});
+    if(sc>bestScore){bestScore=sc;best=c;}
+  });
+  if(!best||!(bestScore>=100||bestScore>=3||(open&&bestScore>=2)))return null;
+  lastConf=1;
+  var cnt=(best.exps||[]).length,dn=0,key="";
+  try{if(typeof czDoneCount==="function")dn=czDoneCount(best);}catch(e){}
+  try{if(typeof czKey==="function")key=czKey(best);}catch(e){}
+  var acts=[];
+  if(key&&typeof openCourse==="function")acts.push({label:L("افتح الكورس","Open the course"),fn:function(){navTo(function(){try{openCourse(key);}catch(e){try{showScreen("scr-courses");}catch(_){}}});}});
+  acts.push(screenAction(L("كل الكورسات","All courses"),"scr-courses"));
+  ORBI_LAST.feat="course";
+  return {text:L("الكورس اللي قصدك عليه: ","The course you mean: ")+"«"+(best.title||"")+"»"+(best.byName?L(" — من إعداد "," — by ")+best.byName:"")+L(". فيه ",". It has ")+num(cnt)+L(" تجربة"," experiments")+(dn?L("، وأنت أنجزت منها "," , and you have completed ")+num(dn)+L("."," of them."):L(".",".")),
+    source:L("المصدر: كورسات المنصة","Source: platform courses"),actions:acts,state:"talking"};
 }
 
 /* ---------- Arabic-aware normalization, synonyms, intents ---------- */
@@ -64270,6 +64522,7 @@ function intents(q){
   return {
     steps:/خطوات|ازاي اعمل|ازاي انفذ|انفذها ازاي|بتتعمل|تتعمل|اعمل ايه|steps|how to (do|run|perform|carry out)|how is .* done/.test(q)||((/ازاي|كيف|how/.test(q))&&/تجرب|experiment|اعمل|انفذ|اشغل/.test(q)),
     theory:/نظري|معادل|اشتقاق|theory|equation|formula/.test(q)||((/قانون|law/.test(q))&&!/هدف|aim|goal/.test(q)),
+    thlink:/(ابعت|ابعتي|هات|ارسل|اديني|عايز|عاوز|محتاج|send|give me|share).{0,24}(نظري|theory|لينك|رابط|link|pdf|file)|(لينك|رابط|link|url).{0,16}(نظري|theory)|(نظري|theory).{0,16}(لينك|رابط|ملف|pdf|link|url|file)/.test(q),
     aim:/هدف|غرض|مطلوب|aim|goal|purpose|objective/.test(q),
     extract:/استخرج|استخراج|اطلع النتيجه|طلع النتيجه|extract|work out the result|get the result|derive the result/.test(q),
     watch:/اخلي بالي|خلي بالي|اخد بالي|انتبه|احذر|اخطاء|غلطات|watch out|be careful|careful|mistake|avoid|caution/.test(q),
@@ -64545,12 +64798,19 @@ function composeExp(e,iv){
     }else if(ins&&ins.moves){parts.push(clip(ins.moves,detailed?700:420));}
     else{parts.push(L("الهدف: ","The aim: ")+goal);}
     if(ins&&ins.extract)parts.push(L("وفي الآخر بتستخرج النتيجة كده: ","At the end you extract the result like this: ")+clip(ins.extract,detailed?460:300));
-  }else if(iv.theory){
+  }else if(iv.theory||iv.thlink){
     parts.push(L("نظرية ","The theory of ")+title+":");
     if(th&&th.s)parts.push(clip(th.s,detailed?700:360));
     if(law)parts.push(L("القانون الأساسي: ","The key law: ")+law.law);
     if(detailed&&th&&th.d)parts.push(clip(th.d,380));
     if(!th&&!law)parts.push(L("الهدف: ","The aim: ")+goal);
+    /* theory delivery: the complete theory file of this experiment,
+       as the registry's own URL for the current language, printed in
+       the answer text itself as a tappable link — never invented,
+       and absent only when the registry holds no file for it */
+    var tl=theoryLinkFor(e.n);
+    if(tl)parts.push(L("ملف النظرية الكامل (PDF): ","The complete theory file (PDF): ")+tl);
+    else if(iv.thlink)parts.push(L("التجربة دي نظريتها الكاملة مكتوبة جوه التطبيق نفسه (لسه ملهاش ملف PDF مسجل): افتحها من زرار «افتح نظرية التجربة» اللي تحت.","This experiment's full theory is written inside the app itself (no PDF file is registered for it yet): open it from the \"Open the experiment theory\" button below."));
   }else if(CFG.style==="steps"){
     parts.push(title+":");
     parts.push(L("١. الهدف: ","1. The aim: ")+goal);
@@ -64567,8 +64827,8 @@ function composeExp(e,iv){
   }
   var res={text:parts.join("\n"),
     source:L("المصدر: تجربة "+num(e.n)+"، نظريتها وتعليماتها","Source: Experiment "+num(e.n)+", its theory and instructions"),
-    actions:expActions(e.n),state:"talking"};
-  if(iv.theory&&law){res.state="explaining";res.law=law;res.exp=e;}
+    actions:expActions(e.n),sugg:expSugg(e,iv),state:"talking"};
+  if(iv.theory||iv.thlink){res.rich=true;if(law){res.state="explaining";res.law=law;res.exp=e;}}
   return res;
 }
 function composeIns(hit,iv){
@@ -64594,6 +64854,7 @@ function composeIns(hit,iv){
     actions:insActions(hit.key),state:"talking"};
 }
 function composeHelp(h){
+  ORBI_LAST.feat=h.scr;
   return {text:isEn()?h.en:h.ar,
     source:L("المصدر: دليل المنصة","Source: platform guide"),
     actions:[screenAction(h.label,h.scr)],state:"talking"};
@@ -65022,14 +65283,14 @@ function composeInsPart(rec,part,enQ,qt){
   if(!parts.length)return null;
   return {text:parts.join("\n"),
     source:ql("المصدر: تجربة ","Source: Experiment ")+num(e.n)+ql("، تعليماتها وشغلها العملي"," , its instructions and practical work"),
-    actions:expActions(e.n),state:"talking"};
+    actions:expActions(e.n),sugg:insPartSugg(rec,part,enQ),state:"talking"};
 }
 /* conversation topic memory for follow-up questions ("اشرح أكتر",
    "والتانية؟"): the last experiment and instrument actually delivered
    with identity evidence, plus the runner-up experiment of the last
    scoring. A follow-up binds only to this memory; with no memory it
    falls through to the honest path like any unidentified question. */
-var ORBI_LAST={exp:0,alt:0,ins:""};
+var ORBI_LAST={exp:0,alt:0,ins:"",feat:""};
 function answerIns(q,qt,iv,isEnQ){
   var part=null;
   var benchStrong=/بيقيس|تقيس|يقيس|instrument|measures|measuring|which tool|what tool/.test(q);
@@ -65390,7 +65651,7 @@ function platformAbout(q){
   if(maker&&!hasExpWord){
     return {text:L("المنصة من تطوير محمد نادر لطفي أبو النجا (Mohamed Nader Lotfy Abouelnaga)، وهتلاقي توقيعه «Made by Mohamed Nader Lotfy Abouelnaga» مكتوب في صفحة تسجيل الدخول وفي الإعدادات. هو اللي بنى أوربيتا بمختبرها وكورساتها ونظام الجواهر والشهادات، وأنا أوربي مساعدها الذكي.","The platform was developed by Mohamed Nader Lotfy Abouelnaga, and you will find his signature, \\\"Made by Mohamed Nader Lotfy Abouelnaga\\\", on the sign-in page and in Settings. He built Orbita with its laboratory, courses, gems and certificates, and I am Orbi, its smart assistant."),
       source:L("المصدر: دليل المنصة","Source: platform guide"),
-      actions:[screenAction(L("افتح «عن أوربيتا»","Open About Orbita"),"scr-info"),screenAction(L("افتح المختبر","Open the laboratory"),"scr-exps")],state:"talking"};
+      actions:[screenAction(L("افتح «عن أوربيتا»","Open About Orbita"),"scr-info"),screenAction(L("افتح المختبر","Open the laboratory"),"scr-exps")],sugg:platformSugg(),state:"talking"};
   }
   if(hasExpWord)return null;
   var def=/(ايه|ما|ماذا|يعني|what|which)(.{0,20}?)(منصه|موقع|تطبيق|اوربيتا|orbita|platform|website|site|app)(\s|$)/.test(q)
@@ -65402,7 +65663,7 @@ function platformAbout(q){
   return {text:L("أوربيتا منصة لتعليم الفيزياء بالعربية والإنجليزية، بتجمع بين كورسات منظمة ومختبر فيزياء افتراضي تفاعلي فيه "+num(tot)+" تجربة عملية بمستوى جامعي. الفرق الجوهري هنا إنك مش بتتفرج على التجربة ولا بتقرأ نتيجتها جاهزة: بتنفذها بنفسك من أول خطوة لآخر خطوة — تضبط الأجهزة، وتقيس بأدوات قياس حقيقية (مسطرة وفرجار وميكرومتر وميزان وترمومتر وغيرها)، وتسجل قراءاتك في جدول، وترسم المنحنى، وتستخرج النتيجة وتقارنها بالقيمة المقبولة. وحوالين المختبر هتلاقي كورسات بتنضم لها بكود من معلمك، ونظام جواهر ومتجر، وشهادات إنجاز وكورسات، وترتيب ورتب بين المتعلمين، وتحدي اليوم وسلسلة الدخول. وأنا أوربي، المساعد الذكي اللي جوه المنصة: اسألني عن أي تجربة أو قانون أو أداة وهجاوبك من محتواها نفسه.",
       "Orbita is a physics learning platform in Arabic and English that brings together structured courses and an interactive virtual physics laboratory with "+num(tot)+" hands-on, university-level experiments. The essential difference is that you do not just watch an experiment or read its result ready-made: you perform it yourself from the first step to the last, setting up the apparatus, measuring with real instruments (ruler, vernier caliper, micrometer, balance, thermometer and more), recording your readings in a table, plotting the graph, extracting the result and comparing it with the accepted value. Around the laboratory you will find courses you join with a code from your teacher, a gems system and a store, achievement and course certificates, a leaderboard and tiers among learners, the daily challenge and the login streak. And I am Orbi, the smart assistant inside the platform: ask me about any experiment, law or instrument and I will answer from its own content."),
     source:L("المصدر: دليل المنصة","Source: platform guide"),
-    actions:[screenAction(L("افتح المختبر","Open the laboratory"),"scr-exps"),screenAction(L("افتح الكورسات","Open courses"),"scr-courses")],state:"talking"};
+    actions:[screenAction(L("افتح المختبر","Open the laboratory"),"scr-exps"),screenAction(L("افتح الكورسات","Open courses"),"scr-courses")],sugg:platformSugg(),state:"talking"};
 }
 /* ---------- follow-up questions ----------
    Short follow-ups ("اشرح أكتر", "طب ودي؟", "والتانية؟") bind to the
@@ -65411,12 +65672,51 @@ function platformAbout(q){
    unidentified questions and fall through to the honest route. */
 function followUpAnswer(q){
   var words=q.split(" ").filter(function(w){return w;});
-  if(!words.length||words.length>6)return null;
+  if(!words.length||words.length>8)return null;
   var more=/اشرح اكتر|كمل|وضح اكتر|زود|ايه كمان|تفاصيل اكتر|اكتر شويه|elaborate|explain more|more detail|go on/.test(q);
   var other=/التانيه|التاني|الثانيه|الثاني|the other|the second/.test(q);
   var thisOne=/^ودي|طب ودي|ودي ايه|ودي$|this one/.test(q);
-  if(!more&&!other&&!thisOne)return null;
+  /* content follow-ups bound to the topic memory: "طب وقانونها؟"
+     (its law), "ابعت نظريتها" (send its theory), "ودي بتتقاس ازاي؟"
+     (how is it measured) — each resolves on the last experiment
+     actually delivered, never on a guess */
+  var lawF=/قانونها|قانونه|طب القانون|والقانون|ايه قانونها|its law|the law of it/.test(q);
+  var thF=/نظريتها|نظريته/.test(q)||(/(ابعت|ابعتي|هات|ارسل|اديني)/.test(q)&&/نظري/.test(q)&&words.length<=5);
+  var measF=/بتتقاس ازاي|بيتقاس ازاي|بتتقاس بايه|بتتقيس ازاي|ازاي بتتقاس|how is it measured|what does it measure/.test(q);
+  if(!more&&!other&&!thisOne&&!lawF&&!thF&&!measF)return null;
   function expByN(n){var f=null;try{if(typeof CATALOG!=="undefined")CATALOG.forEach(function(e){if(e.n===n)f=e;});}catch(e){}return f;}
+  if((lawF||thF||measF)&&ORBI_LAST.exp){
+    /* an explicit new topic always cancels the memory: a question
+       carrying the word "experiment", or fully naming a different
+       experiment, or identifying one through the title path, is a
+       new question and the normal engine answers it */
+    var explicitNew=/تجربه|experiment/.test(q);
+    if(!explicitNew&&typeof CATALOG!=="undefined"){
+      CATALOG.forEach(function(e){if(e.n!==ORBI_LAST.exp){var tn=norm(e.t);if(tn.length>=6&&q.indexOf(tn)>=0)explicitNew=true;}});
+    }
+    if(!explicitNew){
+      try{
+        var kbF=buildInsKB();
+        if(kbF.list.length){
+          var qRawF={};
+          q.split(" ").forEach(function(w){titleVariants(w).forEach(function(v){if(!ORBI_GENERIC0[v])qRawF[v]=1;});});
+          if(bestTitle(kbF,qRawF,q,false))explicitNew=true;
+        }
+      }catch(e){}
+    }
+    if(!explicitNew){
+      var eF=expByN(ORBI_LAST.exp);
+      if(eF){
+        if(lawF||thF)return composeExp(eF,{theory:true,thlink:thF});
+        if(measF){
+          var kbM=buildInsKB(),recM=kbM.byN[eF.n],rM=null;
+          if(recM){try{rM=composeInsPart(recM,"bench",isEn(),toks(q));}catch(e){rM=null;}}
+          if(rM)return rM;
+          return composeExp(eF,intents(q));
+        }
+      }
+    }
+  }
   if(other&&ORBI_LAST.alt){
     var ea=expByN(ORBI_LAST.alt);
     if(ea){ORBI_LAST.exp=ea.n;ORBI_LAST.alt=0;return composeExp(ea,intents(q));}
@@ -65481,7 +65781,7 @@ function answer(qRaw){
     return {text:L("أنا أوربي، المساعد الذكي بتاع منصة أوربيتا. بفهم في تجارب المختبر كلها وفي قوانينها وأدواتها، وبعرف الكورسات والجواهر والشهادات والترتيب، وبقدر أوديك لأي حاجة في المنصة بزر واحد. اسألني مثلا: قانون بويل بيقول إيه؟","I am Orbi, the smart assistant of the Orbita platform. I know all the lab experiments, their laws and their instruments, plus courses, gems, certificates and the leaderboard, and I can take you anywhere on the platform with one button. Ask me, for example: what does Boyle's law say?"),state:"greeting",hold:1700};
   }
   if(whatdo){
-    return {text:L("أقدر أعمل حاجات كتير: أشرح لك أي تجربة (هدفها وخطواتها وقانونها)، ألخص لك بطاقة أي أداة قياس، وأجاوبك عن الكورسات والانضمام بكود، والجواهر وكسبها وأسعار المتجر، والشهادات والتحقق منها، والأصدقاء والدعوات، والترتيب ومؤشر تقدم التعلم، وتحدي اليوم والسلسلة. جرّب: ","I can do a lot: explain any experiment (its aim, steps and law), summarise any measuring instrument sheet, and answer about courses and joining by code, gems and earning them and store prices, certificates and verifying them, friends and invites, the leaderboard and the Learning Progress Index, the daily challenge and the streak. Try: ")+L("«خطوات تجربة البندول البسيط» أو «بكام الحزمة الذهبية؟» أو «الميكرومتر بيقيس إيه؟»","\"steps of the simple pendulum experiment\", \"how much is the golden bundle?\", or \"what does the micrometer measure?\""),state:"talking",
+    return {text:L("أقدر أعمل حاجات كتير: أشرح لك أي تجربة (هدفها وخطواتها وقانونها)، ألخص لك بطاقة أي أداة قياس، وأبعت لك ملف نظرية أي تجربة PDF بلينكه الحقيقي، وأجاوبك عن الكورسات والانضمام بكود، والجواهر وكسبها وأسعار المتجر، والشهادات والتحقق منها، والأصدقاء والدعوات، والترتيب ومؤشر تقدم التعلم، وتحدي اليوم والسلسلة. ولو مسجل دخولك، أقولك تقدمك الحقيقي وأرشح لك اللي تكمل بيه وأوريك نقاط ضعفك من دقتك الفعلية. جرّب: ","I can do a lot: explain any experiment (its aim, steps and law), send you any experiment's theory PDF file by its real link, summarise any measuring instrument sheet, and answer about courses and joining by code, gems and earning them and store prices, certificates and verifying them, friends and invites, the leaderboard and the Learning Progress Index, the daily challenge and the streak. And if you are signed in, I can tell you your real progress, recommend what to continue with, and show your weak points from your actual accuracy. Try: ")+L("«ابعتلي نظرية تجربة ميلدي» أو «رشحلي تجربة أكمل بيها» أو «الميكرومتر بيقيس إيه؟»","\"send me the theory of Melde's experiment\", \"recommend an experiment for me to continue with\", or \"what does the micrometer measure?\""),state:"talking",
       actions:[screenAction(L("افتح المختبر","Open the laboratory"),"scr-exps"),screenAction(L("افتح الكورسات","Open courses"),"scr-courses")]};
   }
   if(greet){
@@ -65495,7 +65795,7 @@ function answer(qRaw){
      is platform knowledge, answered locally at full confidence, and
      never reaches any experiment path */
   var pAbout=null;try{pAbout=platformAbout(q);}catch(e){pAbout=null;}
-  if(pAbout)return pAbout;
+  if(pAbout){ORBI_LAST.feat="platform";return pAbout;}
   /* follow-ups bind to the delivered topic memory only */
   var fuRes=null;try{fuRes=followUpAnswer(q);}catch(e){fuRes=null;}
   if(fuRes)return fuRes;
@@ -65538,6 +65838,19 @@ function answer(qRaw){
   var kbRes=null;
   if(!extGuard){try{kbRes=answerIns(q,qt,iv,isEnQ);}catch(e){kbRes=null;}}
   if(kbRes)return kbRes;
+  /* personalization stage: first-person questions about the
+     learner's own progress, weakness, standing or next step are
+     answered from the account's real data (or honestly, for a
+     guest). They carry no experiment identity, so they can never
+     summon an experiment; the bench-context stage above has already
+     had its turn, so "where am I" inside a bench keeps its meaning */
+  var persRes=null;
+  if(!extGuard){try{persRes=personalAnswer(q);}catch(e){persRes=null;}}
+  if(persRes)return persRes;
+  /* a question naming one specific course opens that course */
+  var crsRes=null;
+  if(!extGuard){try{crsRes=courseAnswer(q);}catch(e){crsRes=null;}}
+  if(crsRes)return crsRes;
   /* explicit experiment number */
   var numMatch=q.match(/(?:تجربه|experiment|exp)\s*(\d{1,2})/);
   if(numMatch&&typeof CATALOG!=="undefined"){
@@ -65729,6 +66042,23 @@ function deliverRes(res){
   else setState("talking");
   addMsg("bot",res.text,{source:res.source,actions:res.actions,rich:res.rich});
   pushConv("assistant",res.text);
+  /* contextual follow-up suggestions: after an answer that carries
+     them, a row of 2-3 tappable next questions in the conversation
+     flow itself (never fixed layout). Asking anything clears them,
+     exactly like the empty-state suggestions. */
+  if(res.sugg&&res.sugg.length){
+    [chat,chatP].forEach(function(box){
+      if(!box)return;
+      var wrap=document.createElement("div");wrap.className="orbi-sugg";
+      res.sugg.forEach(function(sg){
+        var b=document.createElement("button");b.type="button";b.className="orbi-chip";b.textContent=sg.label;
+        b.addEventListener("click",function(){ask(sg.q);});
+        wrap.appendChild(b);
+      });
+      box.appendChild(wrap);
+    });
+    scrollChat();
+  }
   if(CFG.voice){var _ac=(typeof currentScreen!=="undefined"&&currentScreen==="scr-orbi"&&chatP)?chatP:chat;var _spk=_ac.querySelectorAll(".orbi-spk");speak(res.text,_spk.length?_spk[_spk.length-1]:null);}
   if(res.state!=="explaining"&&res.state!=="celebrating"){stateTimer=setTimeout(function(){if(rig.dataset.state==="talking")setState("idle");},4200);}
 }
@@ -65970,8 +66300,7 @@ function convoHasUserMsg(){
 function clearSugg(){
   [chat,chatP].forEach(function(box){
     if(!box)return;
-    var s=box.querySelector(".orbi-sugg");
-    if(s)s.parentNode.removeChild(s);
+    box.querySelectorAll(".orbi-sugg").forEach(function(s){s.parentNode.removeChild(s);});
   });
 }
 function renderChips(){
