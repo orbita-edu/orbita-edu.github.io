@@ -19032,7 +19032,7 @@ function paintCalData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
   const wrap=stage.querySelector("#calData");if(!wrap)return;
   const b=session.bench,rows=session.rows;
-  if(!rows.length){wrap.innerHTML="";return;}
+  if(!rows.length){wrap.innerHTML=`<p class="small" style="margin:10px 0 0">${T("لا صفوف مسجلة بعد لعينة المغناطيس الكهربائي "+AR(b.sampleIx+1)+": ركّب العينة التي تريدها من الصينية، وعلّق الحمل، ثم اضغط «تسجيل القراءة» لالتقاط القراءتين المعروضتين.","No rows recorded yet for electromagnet sample "+(b.sampleIx+1)+": fit the sample you want from the tray, hang the load, then press «Record reading» to capture the two displayed readings.")}</p>`;return;}
   const head=`<th>${T("المعدن","Metal")}</th><th>${T("الكتلة m (كجم)","Mass m (kg)")}</th><th>${T("زمن التسخين t (ث)","Heating time t (s)")}</th><th>${T("الطاقة Q (جول)","Energy Q (J)")}</th><th>${T("ارتفاع الحرارة ΔT (K)","Rise ΔT (K)")}</th><th></th>`;
   const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_MATS[r.mat].en:LAB_MATS[r.mat].ar}</td><td dir="ltr">${r.m.toFixed(3)}</td><td dir="ltr">${r.t}</td><td dir="ltr">${r.Q}</td><td dir="ltr">${r.dT.toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
   let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
@@ -27164,291 +27164,553 @@ Object.assign(LAB_DEFS,{
     n:14,kind:"bench",
     formula:"F = k\\,N\\,I",
     init(session){
-      session.bench={mode:"A",Iset:1.3,N:300,c:ri(55,70)/10000,coreIn:true,Fdisp:0,hangW:0,loadY:0,hanging:false,dropped:false,done:false,doneKey:"",hangT0:0,dropT:0};
+      /* Three electromagnet samples on the tray, each with its
+         own hidden constant drawn by the standing generator
+         (ri(55,70)/10000, the shipped range of the bench's k)
+         and clearly spaced from the others (at least 0.0004
+         apart, about 6 percent of the constant, far above this
+         bench's extraction error), exactly as the Exp 11 tray
+         draws its three resistors from its own generator. The
+         first sample is fitted at the start and bench.c follows
+         the fitted sample, so every shipped formula that reads
+         bench.c keeps working unchanged. */
+      const cs=[];let guard=0;
+      while(cs.length<3&&guard++<600){
+        const v=ri(55,70)/10000;
+        if(cs.every(u=>Math.abs(u-v)>=0.0004))cs.push(v);
+      }
+      while(cs.length<3)cs.push(ri(55,70)/10000);
+      session.bench={mode:"A",Iset:1.3,N:300,c:cs[0],samples:cs,sampleIx:0,coreIn:true,power:true,Fdisp:0,hangW:0,loadY:0,hanging:false,dropped:false,done:false,doneKey:"",hangT0:0,dropT:0};
     },
     instructions:{
       ar:{
         works:"المغناطيس الكهربائي ملف حول قلب حديدي: كل لفة تحمل التيار نفسه وتضيف مجالها إلى مجال باقي اللفات، فيقوى المجال الكلي بعدد اللفات N، ويقوى أيضًا بشدة التيار I لأن مجال كل لفة يتناسب مع التيار المار فيها. والقلب الحديدي يجمع خطوط المجال ويوجهها عبر قطبيه، فتكون قوة جذب المغناطيس لقطعة حديد معلقة فيه، أي قوة إمساكه، متناسبة مع حاصل ضرب اللفات في التيار: F تساوي k في N في I، حيث k ثابت يجمع أثر القلب والهندسة ويبقى مخفيًا عنك حتى الاستخراج. ولأن القوة تعتمد على حاصل الضرب لا على كل عامل وحده، تجمع هذه المنصة سلسلتين: الأولى تثبّت اللفات عند 600 لفة وتغيّر التيار، فتكشف التناسب مع I وحده، والثانية تثبّت التيار عند 2.0 أمبير وتغيّر اللفات، فتكشف التناسب مع N وحده. ميل كل رسم يعطيك الثابت k نفسه بطريق مستقل: ميل رسم القوة مقابل التيار مقسومًا على اللفات الثابتة، وميل رسم القوة مقابل اللفات مقسومًا على التيار الثابت، فإذا اتفقت القيمتان في حدود التسامح المعلن تأكد قانون حاصل الضرب من قياساتك أنت.",
-        moves:"شرائح أعلى المنصة تختار السلسلة التي تعمل عليها. في السلسلة الأولى اللفات مثبتة عند 600 لفة، ومنظم التيار منزلق من غير أرقام له خمسة مواضع: التيار الحقيقي يقرأ على الأميتر الدائري فقط، وأصغر قسم فيه 0.05 أمبير. وفي السلسلة الثانية التيار مثبت عند 2.0 أمبير يظهر على الأميتر، واللفات تختارها من شرائح الأعداد المعلنة: 200 أو 300 أو 400 أو 500 أو 600 لفة. قوة الإمساك تقاس بطريقة نقطة السقوط: اضغط زر تعليق الحمل فتُضاف الكتل إلى الحمل المعلّق خطوة بعد خطوة ويرتفع مؤشر مقياس القوة الزنبركي مع وزن الحمل، حتى يتجاوز الوزن قوة إمساك المغناطيس فيسقط الحمل، وعندها يستقر مؤشر المقياس على قوة الإمساك نفسها بتدريجه الذي أصغر قسم فيه 0.1 نيوتن. اقرأ القوة المستقرة والتيار، واكتبهما واضغط تسجيل الصف: يخزن الصف اللفات المعلنة وقراءتيك. تغيير السلسلة أو اللفات أو موضع المنظم يصفّر المقياس ويستلزم تعليقًا جديدًا قبل التسجيل. والقلب الحديدي نفسه تحكم حقيقي: المس القلب أعلى الملف فينزلق خارج الملف ويبقى موضعه في الملف فارغًا باينًا، فتنهار قوة الإمساك إلى قيمة الملف الهوائي الضعيفة التي يعطيها النموذج نفسه، وتراها على مقياس القوة لحظة سقوط الحمل، ويستقر الحمل على المنصة لأن القلب لم يعد يمسكه، والمس القلب مرة أخرى فينزلق راجعًا إلى داخل الملف وتعود قوة الإمساك الكاملة. التسجيل مرفوض والقلب خارج الملف، لأن قانون هذه التجربة هو قانون المغناطيس بقلبه الحديدي داخل الملف، وقوة الملف الهوائي أضعف من أن تدخل في استخراج الثابت؛ كل صف في الجدول موسوم بحالة القلب التي سُجل فيها، ولا يُقبل إلا صف موسوم القلب داخل.",
+        moves:"على طاولة المعمل الغامقة منصة واحدة مرسومة بأجهزتها الحقيقية، وكل تحكم فيها بلمس الجهاز نفسه أو سحبه، فلا منزلقات ولا خانات كتابة. أعلى يسار المشهد صينية عليها ثلاث عينات مغناطيس كهربائي مرقّمة، لكل عينة ثابتها k المخفي الخاص من نفس مدى توليد المنصة: المس عينة لتركيبها في الحامل مكان المركبة، ولكل عينة صفوفها ورسماها واستخراجها المحفوظة عند التبديل، وإكمال عينة واحدة يحقق هدف التجربة. وأسفل المشهد أجهزتها: مصدر تيار مستمر بمفتاح تشغيل رافع وبكرة تيار لها خمسة مواضع انطباق غير مرقّمة، وأميتر رقمي تعرض شاشته التيار بدقة 0.05 أمبير، ومقياس قوة رقمي تعرض شاشته القوة بالنيوتن بدقة 0.1 نيوتن؛ الحساب داخل المنصة بدقة كاملة والتقريب عند العرض على الشاشتين فقط، ولكل عداد مدى واحد مقصود لأن دقته جزء من معايرة بوابات هذه التجربة. وعلى لوحة الاختيار أسفل يمين المشهد لوحتا السلسلتين ومسامير اللفات: المس لوحة السلسلة الأولى فتثبت اللفات عند 600 لفة ويُضبط التيار ببكرة المصدر، أو المس لوحة السلسلة الثانية فيثبت التيار عند 2.0 أمبير كما تعرضه شاشة الأميتر واختر عدد اللفات بمسامير الاختيار الخمسة من 200 إلى 600، وعدد لفات الملف المرسوم يتبع اختيارك. وبكرة التيار تُضبط بلمسها (مس نصفها الأيمن لرفع موضع الانطباق ومس نصفها الأيسر لخفضه) أو بسحبها بحركة دائرية، والتيار الحقيقي لا يُعرف إلا من شاشة الأميتر. قوة الإمساك تُقاس بطريقة نقطة السقوط: اضغط زر «تعليق الحمل حتى السقوط» أو المس حوض الحمل نفسه في المشهد، فتُضاف الكتل خطوة بعد خطوة وتصعد قراءة مقياس القوة مع الوزن حتى يتجاوز الوزن قوة الإمساك فيسقط الحمل وتستقر الشاشة على قوة الإمساك نفسها. عندها اضغط «تسجيل القراءة» فيلتقط الزر التيار المعروض على شاشة الأميتر والقوة المستقرة المعروضة على شاشة مقياس القوة بعينهما ويقرنهما في صف واحد مع اللفات المعلنة. تغيير أي إعداد (العينة أو السلسلة أو اللفات أو موضع البكرة أو حالة القلب أو مفتاح التشغيل) يصفّر مقياس القوة ويستلزم تعليقًا جديدًا قبل التسجيل. والقلب الحديدي تحكم حقيقي: المس القلب أعلى الملف فينزلق خارج الملف ويبقى موضعه داخل الملف فارغًا باينًا، فتنهار قوة الإمساك إلى قيمة الملف الهوائي الضعيفة التي يعطيها النموذج نفسه (0.12 من الثابت) وتراها على مقياس القوة لحظة سقوط الحمل، والتسجيل مرفوض والقلب خارج الملف لأن قانون هذه التجربة هو قانون المغناطيس بقلبه الحديدي داخل الملف؛ والمس القلب مرة أخرى فينزلق راجعًا إلى داخل الملف وتعود قوة الإمساك الكاملة.",
         steps:[
-          "ابدأ بالسلسلة الأولى من الشرائح أعلى المنصة: اللفات مثبتة عند 600 لفة.",
-          "حرّك منظم التيار إلى أحد مواضعه الخمسة، واقرأ التيار على الأميتر بالأمبير وعينك عمودية على وجهه.",
-          "اضغط زر تعليق الحمل وراقب مقياس القوة: ترتفع قراءته مع الكتل المضافة حتى يسقط الحمل، ثم يستقر المؤشر على قوة الإمساك.",
-          "اكتب قراءة الأميتر وقراءة مقياس القوة المستقرة بالنيوتن في خانتيهما واضغط «تسجيل الصف».",
-          "جرّب القلب الحديدي بنفسك: المس القلب أعلى الملف فينزلق خارج الملف، وعلّق الحمل لترى قوة الملف الهوائي الضعيفة على مقياس القوة لحظة السقوط والحمل يستقر على المنصة، ثم المس القلب مرة أخرى ليرجع داخل الملف قبل تسجيل أي صف، فالتسجيل مرفوض والقلب خارج الملف وكل صف موسوم بحالة قلبه.",
-          "كرر القياس عند مواضع المنظم الخمسة حتى تسجل أربعة صفوف على الأقل في السلسلة الأولى.",
-          "انتقل إلى السلسلة الثانية: التيار مثبت عند 2.0 أمبير، واختر عدد اللفات من الشرائح المعلنة.",
+          "اختر عينتك من الصينية أعلى يسار المشهد بلمسها إن أردت غير المركبة، ولاحظ لوحتي السلسلتين على لوحة الاختيار أسفل اليمين: ابدأ بالسلسلة الأولى، اللفات مثبتة عند 600 لفة.",
+          "تأكد أن مفتاح التشغيل على واجهة المصدر يعمل، ثم اضبط بكرة التيار على أحد مواضع انطباقها الخمسة بلمسها أو سحبها دائريًا، واقرأ التيار على شاشة الأميتر الرقمي بالأمبير.",
+          "اضغط زر «تعليق الحمل حتى السقوط» أو المس حوض الحمل، وراقب شاشة مقياس القوة: تصعد قراءتها مع الكتل المضافة حتى يسقط الحمل، ثم تستقر على قوة الإمساك.",
+          "اضغط «تسجيل القراءة»: يلتقط الزر قراءة الأميتر المعروضة وقراءة مقياس القوة المستقرة المعروضة بعينهما في صف واحد.",
+          "جرّب القلب الحديدي بنفسك: المس القلب أعلى الملف فينزلق خارج الملف، وعلّق الحمل لترى قوة الملف الهوائي الضعيفة على مقياس القوة لحظة السقوط، ثم المس القلب مرة أخرى ليرجع داخل الملف قبل تسجيل أي صف، فالتسجيل مرفوض والقلب خارج الملف.",
+          "كرر القياس عند مواضع البكرة الخمسة حتى تسجل أربعة صفوف على الأقل في السلسلة الأولى.",
+          "المس لوحة السلسلة الثانية على لوحة الاختيار: التيار مثبت عند 2.0 أمبير على شاشة الأميتر، واختر عدد اللفات بمسامير الاختيار المعلنة.",
           "علّق الحمل وسجل الصف بالطريقة نفسها عند أربعة أعداد لفات مختلفة على الأقل.",
-          "انزل إلى قسم الرسوم والاستخراج: يرسم لك القوة مقابل التيار والقوة مقابل اللفات، ويستخرج الثابت من كل ميل، ويفحص اتفاق القيمتين في حدود التسامح المعلن 5٪، ويقارن الثابت المدمج بالقيمة المقبولة لجلستك ونسبة خطئه، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+          "انزل إلى قسم الرسوم والاستخراج: يرسم لك القوة مقابل التيار والقوة مقابل اللفات من صفوف عينتك المركبة، ويستخرج الثابت من كل ميل، ويفحص اتفاق القيمتين في حدود التسامح المعلن 5٪، ويقارن الثابت المدمج بالقيمة المقبولة لعينتك ونسبة خطئه، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"An electromagnet is a coil around an iron core: every turn carries the same current and adds its field to the field of the other turns, so the total field grows with the number of turns N, and it also grows with the current I, because the field of each turn is proportional to the current in it. The iron core gathers the field lines and guides them through its poles, so the force with which the magnet holds a hanging piece of iron, its holding force, is proportional to the product of the turns and the current: F equals k times N times I, where k is a constant that gathers the effect of the core and the geometry and stays hidden from you until the extraction. Because the force depends on the product and not on either factor alone, this bench collects two series: the first fixes the turns at 600 and varies the current, revealing the proportionality with I alone, and the second fixes the current at 2.0 A and varies the turns, revealing the proportionality with N alone. The slope of each graph gives the same constant k by an independent route: the slope of the force against current graph divided by the fixed turns, and the slope of the force against turns graph divided by the fixed current. If the two values agree within the stated tolerance, the product law is confirmed from your own measurements.",
-        moves:"Chips above the bench choose the series you are working on. In the first series the turns are fixed at 600, and the current control is a slider with no numbers and five positions: the true current is read only on the round ammeter, whose smallest division is 0.05 A. In the second series the current is fixed at 2.0 A, shown on the ammeter, and the turns are chosen from chips with stated counts: 200, 300, 400, 500 or 600 turns. The holding force is measured by the drop point method: press the Hang the load button and masses are added to the hanging load step by step while the pointer of the spring force meter climbs with the weight of the load, until the weight exceeds the holding force of the magnet and the load drops; the meter pointer then rests at the holding force itself, on a scale whose smallest division is 0.1 N. Read the resting force and the current, type them in and press Record row: the row stores the stated turns and your two readings. Changing the series, the turns or the position of the control zeroes the meter and requires a fresh hang before recording. The iron core itself is a real control: tap the core above the coil and it slides out of the coil, leaving its place inside the coil visibly empty, and the holding force collapses to the weak air core value the same model gives, which you see on the force meter the moment the load drops, and the load comes to rest on the bench because the core no longer holds it; tap the core again and it slides back into the coil and the full holding force returns. Recording is refused while the core is out of the coil, because the law of this experiment is the law of the magnet with its iron core inside the coil, and the air core force is far too weak to enter the extraction of the constant; every row in the table is tagged with the core state it was recorded in, and only a row tagged Core in is accepted.",
+        moves:"On the dark lab table stands one bench drawn as its real apparatus, and every control on it works by touching or dragging the device itself: there are no sliders and no typing boxes. At the top left of the scene a tray holds three numbered electromagnet samples, each with its own hidden constant k from the bench's own generating range: tap a sample to fit it on the stand in place of the fitted one; each sample keeps its own rows, graphs and extraction when you switch, and completing any one sample achieves the experiment's goal. Along the bottom of the scene are its devices: a DC supply with a power rocker and a current knob with five unnumbered detent positions, a digital ammeter whose display shows the current at 0.05 A resolution, and a digital force gauge whose display shows the force in newtons at 0.1 N resolution; the bench computes at full precision internally and rounds only at the two displays, and each meter has one deliberate range because its resolution is part of this experiment's audited gate calibration. On the selector panel at the bottom right of the scene are the two series plates and the turn studs: tap the first series plate and the turns fix at 600 while the current is set with the supply knob, or tap the second series plate and the current fixes at 2.0 A, as the ammeter display shows it, and choose the number of turns on the five selector studs from 200 to 600; the winding count of the drawn coil follows your choice. The current knob is set by touch (tap its right half to step the detent up, its left half to step it down) or by dragging it in a circle, and the true current is known only from the ammeter display. The holding force is measured by the drop point method: press the «Hang the load until it drops» button, or tap the load pan itself in the scene, and masses are added step by step while the force gauge reading climbs with the weight, until the weight exceeds the holding force and the load drops and the display rests at the holding force itself. Then press «Record reading» and the button captures the current shown on the ammeter display and the resting force shown on the force gauge display exactly as they are, and pairs them in one row with the stated turns. Changing any setting (the sample, the series, the turns, the knob position, the core state or the power switch) zeroes the force gauge and requires a fresh hang before recording. The iron core itself is a real control: tap the core above the coil and it slides out of the coil, leaving its place inside the coil visibly empty, and the holding force collapses to the weak air core value the same model gives (0.12 of the constant), which you see on the force gauge the moment the load drops; recording is refused while the core is out of the coil, because the law of this experiment is the law of the magnet with its iron core inside the coil; tap the core again and it slides back into the coil and the full holding force returns.",
         steps:[
-          "Start with the first series from the chips above the bench: the turns are fixed at 600.",
-          "Move the current control to one of its five positions, and read the current on the ammeter, in amperes, with your eye perpendicular to its face.",
-          "Press the Hang the load button and watch the force meter: its reading climbs with the added masses until the load drops, then the pointer rests at the holding force.",
-          "Type the ammeter reading and the resting force meter reading, in newtons, into their boxes and press «Record row».",
-          "Try the iron core yourself: tap the core above the coil and it slides out of the coil; hang the load to see the weak air core force on the force meter at the drop, with the load resting on the bench, then tap the core again to slide it back into the coil before recording any row, because recording is refused while the core is out and every row is tagged with its core state.",
-          "Repeat the measurement at the five positions of the control until you have recorded at least four rows in the first series.",
-          "Move to the second series: the current is fixed at 2.0 A, and choose the number of turns from the stated chips.",
+          "Choose your sample from the tray at the top left of the scene by tapping it if you want a different one, and note the two series plates on the selector panel at the bottom right: start with the first series, the turns fixed at 600.",
+          "Make sure the power rocker on the supply's front is on, then set the current knob to one of its five detent positions by tapping or circular dragging, and read the current on the digital ammeter display, in amperes.",
+          "Press the «Hang the load until it drops» button, or tap the load pan, and watch the force gauge display: its reading climbs with the added masses until the load drops, then rests at the holding force.",
+          "Press «Record reading»: the button captures the displayed ammeter reading and the displayed resting force gauge reading exactly as they are, in one row.",
+          "Try the iron core yourself: tap the core above the coil and it slides out of the coil; hang the load to see the weak air core force on the force gauge at the drop, then tap the core again to slide it back into the coil before recording any row, because recording is refused while the core is out.",
+          "Repeat the measurement at the five knob positions until you have recorded at least four rows in the first series.",
+          "Tap the second series plate on the selector panel: the current is fixed at 2.0 A on the ammeter display, and choose the number of turns on the stated selector studs.",
           "Hang the load and record the row in the same way at at least four different turn counts.",
-          "Go down to the graphs and extraction section: it plots the force against the current and the force against the turns, extracts the constant from each slope, checks the agreement of the two values within the stated tolerance of 5%, and compares the combined constant with the accepted value of your session and its percentage error. Then press the finish button to save your result."
+          "Go down to the graphs and extraction section: it plots the force against the current and the force against the turns from your fitted sample's rows, extracts the constant from each slope, checks the agreement of the two values within the stated tolerance of 5%, and compares the combined constant with the accepted value of your sample and its percentage error. Then press the finish button to save your result."
         ]}
     }
   }
 });
 
 /* ============================================================
-   Exp 14: ELECTROMAGNET BENCH (perfection pass). The coil on
-   its former hangs from a stand, holding a load pan through
-   a keeper plate. Pressing Hang the load adds masses step
-   by step: the force meter climbs with the hanging weight
-   until the weight passes the true holding force, the load
-   drops to the bench, and the meter pointer comes to rest
-   at the holding force itself, at 0.1 N granularity, ready
-   to be read. Two series are collected under mode chips:
-   series A varies the current at 600 fixed turns, series B
-   varies the turns at a fixed current of 2.0 A.
-   VISUAL REBUILD: the rendering only. The kit ammeter and
-   the spring force meter keep their shipped reading
-   geometry and least counts untouched. The scene is redrawn
-   in the kit's detailed style: a shaded bench plate, a DC
-   supply with red and black terminal posts, a rheostat
-   whose slider follows the set current, connecting wires to
-   the coil's lead terminals, a stand with a bracket, and the
-   coil as shaded copper windings on their former, the
-   winding count still following the stated turns.
-   TOUCH (extended standard): the iron core is the bench's
-   real control. It is drawn with its handle above the former
-   and its pole below it (id emagCore, a tap target over the
-   core and former). The state lives on the bench object
-   (bench.coreIn) and survives repaints. Tapping slides the
-   core up out of the coil: the former's interior shows
-   empty, the keeper and load come to rest on the bench, and
-   a hang now drops at the air core force the model gives
-   (the same product law at 0.12 of the constant), which the
-   force meter rests at. Recording is refused while the core
-   is out, stated in the hint in both languages, because the
-   extraction law is the iron core law; every recorded row
-   stores and displays its core tag, and only Core in rows
-   exist. Tapping again slides the core back in and the full
-   holding force returns. Toggling zeroes the meter and
-   requires a fresh hang, like any other setting change.
+   Exp 14: ELECTROMAGNET, REBUILT TO THE EXP 11 STANDARD (the
+   ohm2 flagship pattern, applied to this bench's own
+   apparatus). One SVG scene on the same dark lab table: a
+   tray of THREE electromagnet samples at the top left, a
+   stand carrying the coil with its sliding iron core and the
+   hanging load, and along the bottom a DC supply with a power
+   rocker and a five-detent current knob, a digital AMMETER
+   and a digital FORCE GAUGE, and a selector panel carrying
+   the two series plates and the five turn studs.
+   SINGLE SOURCE OF TRUTH: emag2Calc computes the circuit
+   current at full precision from the bench state; the
+   ammeter display rounds it once, at the instrument's
+   audited least count of 0.05 A (every generatable current,
+   the five knob detents and the fixed 2.0 A of series B, is
+   an exact multiple of 0.05 A, so the displayed value IS the
+   true current). The holding force keeps the shipped model
+   exactly: emagTrueFcore (F = k.N.I rounded once to the force
+   gauge's 0.1 N granularity, 0.12 of the constant with the
+   core out), and the hang animation, its 0.22 s per newton
+   climb and the drop are the shipped ones. The Record button
+   captures the two displayed values, so a perfect learner's
+   rows are bit-identical to the shipped bench's.
+   GENERATOR, GATES AND SCORING UNCHANGED: k is drawn by
+   ri(55,70)/10000 (now three samples from that same range,
+   spaced at least 0.0004 apart, each keeping its own rows,
+   graphs and extraction, bench.c following the fitted
+   sample); series A fixes 600 turns and varies the current
+   over LAB_EMAG.currents, series B fixes 2.0 A and varies
+   the turns over LAB_EMAG.turns; recording still requires a
+   completed hang at the current setting with the core in;
+   the extraction still needs four rows per series, fits
+   both graphs with the shipped b8Graph, divides the slopes
+   by 600 and by 2.0, checks the two constants against each
+   other within the stated 5 percent and scores 100 minus
+   the percentage error of the combined constant.
+   METER RANGES: each meter has ONE deliberate range, because
+   its resolution is part of this bench's audited gate
+   calibration (the Exp 12 exception): the ammeter reads
+   0 to 3 A at 0.05 A and the force gauge 0 to 10 N at
+   0.1 N, and no generatable setting can exceed either
+   range (largest current 2.0 A, largest force 8.4 N), so
+   no overload state exists to switch away from.
+   DIRECT MANIPULATION ONLY: handlers live on the persistent
+   SVG root and hit-test through the letterbox-aware svgPt
+   (meet scale plus centred offsets), so taps and drags land
+   on the drawn elements at every workspace fit. Tap steps
+   apply at pointerdown itself; drag state is cleaned on
+   pointerup, pointercancel and the buttons guard.
    ============================================================ */
-function emagSceneSVG(session){
+function emag2Calc(b){
+  const power=b.power!==false;
+  const Iraw=b.mode==="A"?b.Iset:LAB_EMAG.IB;
+  const I=power?Iraw:0;
+  /* the ammeter display: the true current rounded once at
+     the instrument's least count of 0.05 A */
+  return {power:power,I:I,dispI:Math.round(I*20)/20};
+}
+function emag2Post(x,ty,cap){
+  return `<rect x="${(x-4.5).toFixed(1)}" y="${ty-20}" width="9" height="20" fill="url(#emag2Steel)" stroke="#14171b" stroke-width=".8"/>
+   <circle cx="${x}" cy="${ty-24}" r="8.5" fill="${cap}" stroke="#101216" stroke-width="1.4"/>
+   <circle cx="${x}" cy="${ty-24}" r="3" fill="#0c0e10"/>`;
+}
+function emag2Wire(d,color){
+  return `<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><path d="${d}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function emag2LCD(x,y,w,val,unit,on){
+  return `<rect x="${x}" y="${y}" width="${w}" height="46" rx="7" fill="#101216"/>
+   <rect x="${x+5}" y="${y+5}" width="${w-10}" height="36" rx="4" fill="${on?"#c9dcb2":"#67735d"}"/>
+   <text x="${x+w-32}" y="${y+33}" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="27" font-weight="700" fill="${on?"#1d2812":"rgba(20,28,14,.55)"}">${val}</text>
+   <text x="${x+w-24}" y="${y+33}" font-size="13" font-weight="700" fill="${on?"#1d2812":"rgba(20,28,14,.55)"}">${unit}</text>`;
+}
+function emag2Screw(x,y){
+  return `<g><circle cx="${x}" cy="${y}" r="3.2" fill="#59616a" stroke="#14171b" stroke-width="1"/><line x1="${x-2}" y1="${y}" x2="${x+2}" y2="${y}" stroke="#14171b" stroke-width="1.1"/></g>`;
+}
+function emag2SceneInner(session){
   const b=session.bench;
+  const c=emag2Calc(b);
   const N=emagCurN(session);
   const coreIn=b.coreIn!==false;
+  const RED="#cf3a2c",BLK="#23262b";
+  /* samples tray: three electromagnet units, the fitted one
+     ghosted and marked, the others inviting a tap */
+  const sampTints=["url(#emag2Samp1)","url(#emag2Samp2)","url(#emag2Samp3)"];
+  let trayRows="";
+  for(let s=0;s<3;s++){
+    const cy=84+s*28,fitted=s===b.sampleIx;
+    trayRows+=`
+    <circle cx="56" cy="${cy}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
+    <text x="56" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
+    <g opacity="${fitted?0.38:1}">
+      <rect x="74" y="${cy-11}" width="5" height="22" fill="url(#emag2Former)" stroke="#14171b" stroke-width=".7"/>
+      <rect x="121" y="${cy-11}" width="5" height="22" fill="url(#emag2Former)" stroke="#14171b" stroke-width=".7"/>
+      <rect x="79" y="${cy-10}" width="42" height="6" rx="3" fill="url(#emag2Copper)" stroke="#5e3c14" stroke-width=".7"/>
+      <rect x="79" y="${cy-3}" width="42" height="6" rx="3" fill="url(#emag2Copper)" stroke="#5e3c14" stroke-width=".7"/>
+      <rect x="79" y="${cy+4}" width="42" height="6" rx="3" fill="url(#emag2Copper)" stroke="#5e3c14" stroke-width=".7"/>
+      <rect x="95" y="${cy-14}" width="10" height="28" fill="url(#emag2Iron)" stroke="#14171b" stroke-width=".7"/>
+    </g>
+    <text x="136" y="${cy+4}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":"#8b96a1"}">${fitted?T("مركّبة الآن","FITTED"):T("اضغط للتركيب","TAP TO FIT")}</text>
+    ${fitted?"":`<rect x="36" y="${cy-14}" width="188" height="28" fill="#ffffff" opacity="0" style="cursor:pointer"/>`}`;
+  }
+  /* coil windings: horizontal copper bands on the former, the
+     band count following the stated turns as shipped */
   const bands=Math.max(2,Math.round(N/100));
   let coil="";
   for(let i=0;i<bands;i++){
-    const y=136+i*12.2;
-    coil+=`<rect x="168" y="${y.toFixed(1)}" width="84" height="10" rx="5" fill="url(#emagCopperG)" stroke="var(--ink)" stroke-width=".8"/><line x1="175" y1="${(y+3).toFixed(1)}" x2="245" y2="${(y+3).toFixed(1)}" stroke="#ffffff" stroke-width="1.3" opacity=".28"/>`;
+    const y=126+i*(88/bands);
+    coil+=`<rect x="430" y="${y.toFixed(1)}" width="80" height="${(88/bands-2.5).toFixed(1)}" rx="4" fill="url(#emag2Copper)" stroke="#5e3c14" stroke-width=".9"/><line x1="437" y1="${(y+3).toFixed(1)}" x2="503" y2="${(y+3).toFixed(1)}" stroke="#ffffff" stroke-width="1.3" opacity=".28"/>`;
   }
-  const ay=coreIn?b.loadY:28;
+  /* current knob: pointer at the detent of the set current */
+  const detIx=Math.max(0,LAB_EMAG.currents.indexOf(b.Iset));
+  const ka=(-135+67.5*detIx)*Math.PI/180;
+  const kx=(72+21*Math.sin(ka)).toFixed(1),ky=(398-21*Math.cos(ka)).toFixed(1);
+  let knobTicks="",grips="";
+  for(let k=0;k<5;k++){
+    const a=(-135+67.5*k)*Math.PI/180;
+    knobTicks+=`<line x1="${(72+35*Math.sin(a)).toFixed(1)}" y1="${(398-35*Math.cos(a)).toFixed(1)}" x2="${(72+41*Math.sin(a)).toFixed(1)}" y2="${(398-41*Math.cos(a)).toFixed(1)}" stroke="#79838e" stroke-width="2"/>`;
+  }
+  for(let k=0;k<12;k++){
+    const a=k*Math.PI/6;
+    grips+=`<line x1="${(72+24.5*Math.sin(a)).toFixed(1)}" y1="${(398-24.5*Math.cos(a)).toFixed(1)}" x2="${(72+29*Math.sin(a)).toFixed(1)}" y2="${(398-29*Math.cos(a)).toFixed(1)}" stroke="#14171b" stroke-width="2.2" opacity=".55"/>`;
+  }
+  /* the hanging load: keeper, cords, pan and mass blocks,
+     dropped by loadY once the weight passes the force */
+  const ay=coreIn?b.loadY:24;
   const blocks=Math.max(0,Math.min(5,Math.round(b.hangW/2)));
   let mass="";
-  for(let i=0;i<blocks;i++)mass+=`<rect class="ins-metal" x="${i%2?203:197}" y="${(249+ay-i*9).toFixed(1)}" width="26" height="9" rx="2"/>`;
-  const knobX=252+Math.min(1,Math.max(0,(emagCurI(session)-0.7)/1.2))*78;
+  for(let i=0;i<blocks;i++)mass+=`<rect x="${(453+(i%2?5:-5))}" y="${(258+ay-i*8.5).toFixed(1)}" width="34" height="8" rx="2" fill="url(#emag2Steel)" stroke="#14171b" stroke-width=".8"/>`;
   const coreShift=coreIn?0:-92;
-  return `<svg viewBox="0 0 360 340" role="img" aria-label="${T("مغناطيس كهربائي: ملف بملفات نحاسية على قالبه وقلب حديدي ","An electromagnet: a coil of copper windings on its former with an iron core ")+(coreIn?T("داخل الملف، يحمل حوض كتل بماسك، وبجواره مصدر تيار مستمر ومقاومة متغيرة وأسلاك توصيل","inside the coil, holding a pan of masses by a keeper, with a DC supply, a rheostat and connecting wires beside it"):T("خارج الملف منزلقًا لأعلى، والحوض مستقر على المنصة، وبجواره مصدر تيار مستمر ومقاومة متغيرة وأسلاك توصيل","slid up out of the coil, the pan resting on the bench, with a DC supply, a rheostat and connecting wires beside it"))}">
+  const onA=b.mode==="A";
+  return `
    <defs>
-    <linearGradient id="emagWoodG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#a4713d"/><stop offset=".5" stop-color="#8a5a2e"/><stop offset="1" stop-color="#6f4522"/>
+    <linearGradient id="emag2Bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/>
     </linearGradient>
-    <linearGradient id="emagCopperG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#e8a56f"/><stop offset=".5" stop-color="#c07a42"/><stop offset="1" stop-color="#8f5527"/>
+    <linearGradient id="emag2Body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/>
     </linearGradient>
-    <linearGradient id="emagFormerG" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#5d4a33"/><stop offset=".5" stop-color="#7d6547"/><stop offset="1" stop-color="#4c3a28"/>
+    <linearGradient id="emag2Steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/>
     </linearGradient>
-    <linearGradient id="emagIronG" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="emag2Gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eec96a"/><stop offset=".55" stop-color="#c99b3a"/><stop offset="1" stop-color="#a1762a"/>
+    </linearGradient>
+    <linearGradient id="emag2Copper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d59a58"/><stop offset="1" stop-color="#96601f"/>
+    </linearGradient>
+    <linearGradient id="emag2Iron" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#7d8894"/><stop offset=".5" stop-color="#aeb9c2"/><stop offset="1" stop-color="#646e78"/>
     </linearGradient>
-    <linearGradient id="emagBrassG" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
+    <linearGradient id="emag2Former" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5d4a33"/><stop offset=".5" stop-color="#7d6547"/><stop offset="1" stop-color="#4c3a28"/>
     </linearGradient>
-    <linearGradient id="emagSteelG" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#5f6a72"/><stop offset=".5" stop-color="#97a3ab"/><stop offset="1" stop-color="#525c63"/>
+    <linearGradient id="emag2Samp1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eae4d4"/><stop offset="1" stop-color="#c6bb9f"/>
     </linearGradient>
+    <linearGradient id="emag2Samp2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9e2ea"/><stop offset="1" stop-color="#a7b6c4"/>
+    </linearGradient>
+    <linearGradient id="emag2Samp3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eeddc0"/><stop offset="1" stop-color="#cda87e"/>
+    </linearGradient>
+    <radialGradient id="emag2KnobG" cx=".38" cy=".34" r=".95">
+      <stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/>
+    </radialGradient>
    </defs>
-   <rect x="8" y="8" width="344" height="324" rx="12" fill="url(#emagWoodG)" stroke="var(--ink)" stroke-width="1.5"/>
-   <rect class="pp-shade" x="8" y="8" width="344" height="24" rx="12"/>
-   <rect x="8" y="300" width="344" height="32" rx="12" fill="#000000" opacity=".16"/>
-   <line x1="8" y1="300" x2="352" y2="300" stroke="#000" stroke-width="1" opacity=".25"/>
-   ${ppScrew(20,20)}${ppScrew(340,20)}${ppScrew(20,320)}${ppScrew(340,320)}
-   <rect x="30" y="290" width="124" height="10" rx="3" fill="url(#emagSteelG)" stroke="var(--ink)" stroke-width="1"/>
-   <rect x="89" y="96" width="7" height="194" fill="url(#emagSteelG)" stroke="var(--ink)" stroke-width=".8"/>
-   <rect x="89" y="90" width="93" height="8" rx="3" fill="url(#emagSteelG)" stroke="var(--ink)" stroke-width=".8"/>
-   <rect x="172" y="90" width="7" height="38" fill="url(#emagSteelG)" stroke="var(--ink)" stroke-width=".8"/>
-   <path d="M42 226 L42 200 L160 200 L160 150 L168 150" fill="none" stroke="var(--red)" stroke-width="2.4"/>
-   <path d="M94 226 L94 214 L226 214 L226 256 L238 256" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
-   <path d="M344 256 L346 256 L346 150 L252 150" fill="none" stroke="var(--red)" stroke-width="2.4"/>
-   <rect class="ins-plate" x="16" y="236" width="106" height="50" rx="7"/>
-   <rect class="pp-shade" x="16" y="236" width="106" height="10" rx="5"/>
-   <rect class="ins-metal" x="39" y="228" width="6" height="10"/>
-   <rect class="ins-metal" x="91" y="228" width="6" height="10"/>
-   <circle cx="42" cy="226" r="6.5" fill="url(#emagBrassG)" stroke="var(--ink)" stroke-width="1.1"/><circle cx="42" cy="226" r="2.4" style="fill:var(--red)"/>
-   <circle cx="94" cy="226" r="6.5" fill="url(#emagBrassG)" stroke="var(--ink)" stroke-width="1.1"/><circle cx="94" cy="226" r="2.4" style="fill:var(--ink)"/>
-   <text class="ins-num" x="42" y="262" text-anchor="middle">+</text>
-   <text class="ins-num" x="94" y="262" text-anchor="middle">−</text>
-   <text class="ins-num-sm" x="69" y="279" text-anchor="middle">${T("مصدر تيار مستمر","DC supply")}</text>
-   <rect class="ins-plate" x="238" y="236" width="106" height="50" rx="7"/>
-   <rect class="pp-shade" x="238" y="236" width="106" height="10" rx="5"/>
-   ${elecZig(252,330,256)}
-   <rect class="ins-metal" x="${(knobX-6).toFixed(1)}" y="245" width="12" height="22" rx="3"/>
-   <text class="ins-num-sm" x="291" y="279" text-anchor="middle">${T("مقاومة متغيرة","Rheostat")}</text>
-   <g transform="translate(0 ${coreShift})">
-    <rect x="192" y="102" width="36" height="13" rx="5" fill="url(#emagBrassG)" stroke="var(--ink)" stroke-width="1.1"/>
-    <circle class="ins-metal" cx="210" cy="102" r="5"/>
-    <rect x="196" y="114" width="28" height="100" fill="url(#emagIronG)" stroke="var(--ink)" stroke-width="1.1"/>
-    <rect x="200" y="118" width="5" height="92" fill="#ffffff" opacity=".20"/>
-    <rect x="192" y="214" width="36" height="7" fill="#59616a" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="0" y="0" width="720" height="540" fill="url(#emag2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <ellipse cx="110" cy="474" rx="100" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="306" cy="474" rx="100" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="484" cy="474" rx="80" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="636" cy="474" rx="70" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="470" cy="290" rx="90" ry="6" fill="#000" opacity=".28"/>
+   <g>
+    <rect x="28" y="36" width="204" height="124" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="31" y="39" width="198" height="118" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="130" y="58" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">${T("عينات المغناطيس الكهربائي","ELECTROMAGNET SAMPLES")}</text>
+    ${trayRows}
    </g>
-   ${coreIn?"":`<rect x="194" y="132" width="32" height="76" fill="#241a12"/><rect x="194" y="132" width="3" height="76" fill="#000000" opacity=".4"/><rect x="223" y="132" width="3" height="76" fill="#000000" opacity=".4"/>`}
-   <rect x="174" y="128" width="7" height="84" fill="url(#emagFormerG)" stroke="var(--ink)" stroke-width=".8"/>
-   <rect x="239" y="128" width="7" height="84" fill="url(#emagFormerG)" stroke="var(--ink)" stroke-width=".8"/>
-   <rect x="174" y="124" width="72" height="7" rx="3" fill="url(#emagFormerG)" stroke="var(--ink)" stroke-width=".9"/>
-   <rect x="174" y="208" width="72" height="7" rx="3" fill="url(#emagFormerG)" stroke="var(--ink)" stroke-width=".9"/>
+   <g>
+    <rect x="300" y="96" width="12" height="372" fill="url(#emag2Steel)" stroke="#14171b" stroke-width="1"/>
+    <rect x="300" y="84" width="260" height="12" rx="4" fill="url(#emag2Steel)" stroke="#14171b" stroke-width="1"/>
+    <rect x="429.5" y="96" width="5" height="22" fill="#3a4046" stroke="#14171b" stroke-width=".8"/>
+    <rect x="505.5" y="96" width="5" height="22" fill="#3a4046" stroke="#14171b" stroke-width=".8"/>
+   </g>
+   ${emag2Wire("M 172 284 L 172 246 L 252 246 L 252 284",RED)}
+   ${emag2Wire("M 360 284 L 360 262 L 404 262 L 404 114 L 462 114",RED)}
+   ${emag2Wire("M 508 114 L 586 114 L 586 16 L 16 16 L 16 284 L 44 284",BLK)}
+   <path d="M 556 380 L 564 380 L 564 150 L 522 150" fill="none" stroke="#23262b" stroke-width="3.5" stroke-linecap="round"/>
+   <g transform="translate(0 ${coreShift})">
+    <circle cx="470" cy="100" r="10" fill="url(#emag2Gold)" stroke="#6e4d12" stroke-width="1.2"/>
+    <rect x="464" y="108" width="12" height="12" fill="url(#emag2Iron)" stroke="#14171b" stroke-width=".9"/>
+    <rect x="454" y="118" width="32" height="100" fill="url(#emag2Iron)" stroke="#14171b" stroke-width="1.1"/>
+    <rect x="458" y="122" width="5" height="92" fill="#ffffff" opacity=".20"/>
+   </g>
+   ${coreIn?"":`<rect x="452" y="136" width="36" height="76" fill="#241a12"/><rect x="452" y="136" width="3" height="76" fill="#000000" opacity=".4"/><rect x="485" y="136" width="3" height="76" fill="#000000" opacity=".4"/>`}
+   <rect x="418" y="118" width="104" height="9" rx="3" fill="url(#emag2Former)" stroke="#14171b" stroke-width=".9"/>
+   <rect x="418" y="213" width="104" height="9" rx="3" fill="url(#emag2Former)" stroke="#14171b" stroke-width=".9"/>
+   <rect x="418" y="118" width="8" height="104" fill="url(#emag2Former)" stroke="#14171b" stroke-width=".8"/>
+   <rect x="514" y="118" width="8" height="104" fill="url(#emag2Former)" stroke="#14171b" stroke-width=".8"/>
    ${coil}
-   <circle cx="168" cy="150" r="4.5" fill="url(#emagBrassG)" stroke="var(--ink)" stroke-width="1"/>
-   <circle cx="252" cy="150" r="4.5" fill="url(#emagBrassG)" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num-sm" x="85" y="64" text-anchor="middle" style="fill:#f3e2c7">${T("مغناطيس كهربائي","Electromagnet")}</text>
-   <text class="ins-num" x="266" y="126" style="fill:#f3e2c7">N = ${N}</text>
-   <text class="ins-num-sm" x="266" y="142" style="fill:#f3e2c7">${T("لفة","turns")}</text>
-   <text class="ins-num-sm" x="85" y="120" text-anchor="middle" style="font-weight:700;fill:${coreIn?"var(--teal)":"var(--red)"}">${coreIn?T("القلب داخل الملف","Core in the coil"):T("القلب خارج الملف","Core out of the coil")}</text>
-   <text class="ins-num-sm" x="85" y="136" text-anchor="middle" style="fill:#f3e2c7">${T("المس القلب لزلقه","Tap the core to slide it")}</text>
-   <rect class="ins-obj" x="164" y="${220+ay}" width="92" height="9" rx="2"/>
-   <line x1="172" y1="${229+ay}" x2="186" y2="${258+ay}" stroke="var(--ink)" stroke-width="1.8"/>
-   <line x1="248" y1="${229+ay}" x2="234" y2="${258+ay}" stroke="var(--ink)" stroke-width="1.8"/>
-   ${mass}
-   <path d="M186 ${258+ay} H234 L226 ${272+ay} H194 Z" class="ins-plate"/>
-   <text class="ins-num-sm" x="148" y="${266+ay}" text-anchor="middle" style="fill:#f3e2c7">${T("الحمل","Load")}</text>
-   <rect id="emagCore" x="${coreIn?158:158}" y="${coreIn?94:2}" width="104" height="${coreIn?140:134}" fill="#ffffff" opacity="0" role="button" aria-label="${T("القلب الحديدي: المسه لزلقه خارج الملف أو إعادته داخله","Iron core: tap it to slide it out of the coil or back in")}" style="cursor:pointer"/>
-  </svg>`;
+   <circle cx="462" cy="114" r="7" fill="url(#emag2Gold)" stroke="#101216" stroke-width="1.2"/>
+   <circle cx="508" cy="114" r="7" fill="url(#emag2Gold)" stroke="#101216" stroke-width="1.2"/>
+   <g transform="translate(0 ${coreShift})">
+    <rect x="454" y="218" width="32" height="7" fill="#59616a" stroke="#14171b" stroke-width="1"/>
+   </g>
+   <text x="470" y="240" text-anchor="middle" font-size="12" font-weight="700" fill="#e8eef4">N = ${N}</text>
+   <text x="330" y="130" font-size="11" font-weight="700" fill="${coreIn?"#7ee2a0":"#ff8a7a"}">${coreIn?T("القلب داخل الملف","Core in the coil"):T("القلب خارج الملف","Core out of the coil")}</text>
+   <text x="330" y="148" font-size="9.5" fill="#8b96a1">${T("المس القلب لزلقه","Tap the core to slide it")}</text>
+   <g>
+    <rect x="426" y="${224+ay}" width="88" height="10" rx="2" fill="url(#emag2Steel)" stroke="#14171b" stroke-width="1"/>
+    <line x1="436" y1="${234+ay}" x2="450" y2="${266+ay}" stroke="#cfd4da" stroke-width="2"/>
+    <line x1="504" y1="${234+ay}" x2="490" y2="${266+ay}" stroke="#cfd4da" stroke-width="2"/>
+    ${mass}
+    <path d="M450 ${266+ay} H490 L482 ${280+ay} H458 Z" fill="url(#emag2Body)" stroke="#14171b" stroke-width="1"/>
+    <text x="416" y="${272+ay}" text-anchor="end" font-size="10" fill="#8b96a1">${T("الحمل","Load")}</text>
+   </g>
+   <g>
+    <rect x="20" y="308" width="180" height="160" rx="14" fill="url(#emag2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="20" y="308" width="180" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    ${emag2Post(44,308,"#26292e")}
+    ${emag2Post(172,308,"#c23a2e")}
+    <text x="44" y="272" text-anchor="middle" font-size="16" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="172" y="272" text-anchor="middle" font-size="16" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="110" y="340" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="1.6" fill="#b6c1ca">DC POWER SUPPLY</text>
+    ${knobTicks}
+    <circle cx="72" cy="398" r="30" fill="url(#emag2KnobG)" stroke="#101216" stroke-width="1.5"/>
+    ${grips}
+    <line x1="72" y1="398" x2="${kx}" y2="${ky}" stroke="#f2f5f7" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="72" cy="398" r="6" fill="#1e2227" stroke="#79838e" stroke-width="1"/>
+    <circle cx="72" cy="398" r="47" fill="#ffffff" opacity="0" style="cursor:grab"/>
+    <text x="72" y="448" text-anchor="middle" font-size="8.5" letter-spacing="1.5" fill="#7d8791">CURRENT</text>
+    ${c.power?'<circle cx="167" cy="342" r="9" fill="#3ddc74" opacity=".30"/>':""}
+    <circle cx="167" cy="342" r="5" fill="${c.power?"#3ddc74":"#3a4046"}" stroke="#101216" stroke-width="1"/>
+    <rect x="146" y="356" width="42" height="58" rx="9" fill="#1b1f24" stroke="#101216" stroke-width="1.4"/>
+    <rect x="150" y="360" width="34" height="25" rx="6" fill="${c.power?"#39414a":"#59626c"}"/>
+    <rect x="150" y="387" width="34" height="24" rx="6" fill="${c.power?"#59626c":"#39414a"}"/>
+    <text x="167" y="378" text-anchor="middle" font-size="11" font-weight="700" fill="#cfd6dd">I</text>
+    <text x="167" y="405" text-anchor="middle" font-size="11" font-weight="700" fill="#cfd6dd">O</text>
+    <text x="167" y="430" text-anchor="middle" font-size="8.5" letter-spacing="1.5" fill="#7d8791">POWER</text>
+    <rect x="140" y="348" width="54" height="74" fill="#ffffff" opacity="0" style="cursor:pointer"/>
+   </g>
+   <g>
+    <rect x="216" y="308" width="180" height="160" rx="14" fill="url(#emag2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="216" y="308" width="180" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    ${emag2Post(252,308,"#c23a2e")}
+    ${emag2Post(360,308,"#26292e")}
+    <text x="239" y="290" text-anchor="end" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="373" y="290" text-anchor="start" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="306" y="340" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">AMMETER</text>
+    ${emag2LCD(236,352,140,c.dispI.toFixed(2),"A",c.power)}
+    <text x="306" y="412" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">CURRENT</text>
+    <text x="306" y="436" text-anchor="middle" font-size="9.5" fill="#79838e">LC 0.05 A · 0–3 A</text>
+    ${emag2Screw(228,456)}${emag2Screw(384,456)}
+   </g>
+   <g>
+    <rect x="412" y="308" width="144" height="160" rx="14" fill="url(#emag2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="412" y="308" width="144" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    ${emag2Post(452,308,"#c23a2e")}
+    ${emag2Post(516,308,"#26292e")}
+    <text x="439" y="290" text-anchor="end" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="529" y="290" text-anchor="start" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="484" y="340" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="#b6c1ca">FORCE GAUGE</text>
+    ${emag2LCD(428,352,112,b.Fdisp.toFixed(1),"N",true)}
+    <text x="484" y="412" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">HOLDING FORCE</text>
+    <text x="484" y="436" text-anchor="middle" font-size="9.5" fill="#79838e">LC 0.1 N · 0–10 N</text>
+    ${emag2Screw(424,456)}${emag2Screw(544,456)}
+   </g>
+   <g>
+    <rect x="572" y="308" width="128" height="160" rx="14" fill="url(#emag2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="572" y="308" width="128" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    <text x="636" y="334" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#b6c1ca">${T("اختيار السلسلة","SERIES SELECT")}</text>
+    <rect x="582" y="346" width="52" height="38" rx="8" fill="${onA?"#39414a":"#242a31"}" stroke="${onA?"#3ddc74":"#101216"}" stroke-width="${onA?2:1.3}"/>
+    <rect x="638" y="346" width="52" height="38" rx="8" fill="${!onA?"#39414a":"#242a31"}" stroke="${!onA?"#3ddc74":"#101216"}" stroke-width="${!onA?2:1.3}"/>
+    <text x="608" y="366" text-anchor="middle" font-size="15" font-weight="800" fill="${onA?"#e8eef4":"#79838e"}">A</text>
+    <text x="608" y="379" text-anchor="middle" font-size="7.5" fill="${onA?"#b6c1ca":"#5d666f"}">${T("غيّر I","VARY I")}</text>
+    <text x="664" y="366" text-anchor="middle" font-size="15" font-weight="800" fill="${!onA?"#e8eef4":"#79838e"}">B</text>
+    <text x="664" y="379" text-anchor="middle" font-size="7.5" fill="${!onA?"#b6c1ca":"#5d666f"}">${T("غيّر N","VARY N")}</text>
+    <text x="636" y="406" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">TURNS</text>
+    ${LAB_EMAG.turns.map((n,i)=>{
+      const cx=588+i*24,sel=(onA?n===600:b.N===n),dim=!onA?false:(n!==600);
+      return `<circle cx="${cx}" cy="430" r="11" fill="${sel?"url(#emag2Gold)":"#2c3138"}" stroke="${sel?"#6e4d12":"#101216"}" stroke-width="1.3" opacity="${dim?0.45:1}"/>
+    <text x="${cx}" y="458" text-anchor="middle" font-size="8.5" font-weight="${sel?800:400}" fill="${sel?"#e8eef4":"#79838e"}" opacity="${dim?0.45:1}">${n}</text>`;
+    }).join("")}
+    ${emag2Screw(584,320)}${emag2Screw(688,320)}
+   </g>
+   <g fill="#ffffff" opacity="0.01">
+    <rect x="36" y="70" width="188" height="28" role="button" aria-label="${T("عينة المغناطيس الكهربائي ١: المسها لتركيبها","Electromagnet sample 1: tap to fit it")}" style="cursor:pointer"/>
+    <rect x="36" y="98" width="188" height="28" role="button" aria-label="${T("عينة المغناطيس الكهربائي ٢: المسها لتركيبها","Electromagnet sample 2: tap to fit it")}" style="cursor:pointer"/>
+    <rect x="36" y="126" width="188" height="28" role="button" aria-label="${T("عينة المغناطيس الكهربائي ٣: المسها لتركيبها","Electromagnet sample 3: tap to fit it")}" style="cursor:pointer"/>
+    <rect x="410" y="0" width="120" height="216" role="button" aria-label="${T("القلب الحديدي: المسه لزلقه خارج الملف أو إعادته داخله","Iron core: tap it to slide it out of the coil or back in")}" style="cursor:pointer"/>
+    <rect x="140" y="348" width="54" height="74" role="button" aria-label="${T("مفتاح تشغيل المصدر: المسه للتشغيل أو الإطفاء","Supply power switch: tap to switch on or off")}" style="cursor:pointer"/>
+    <circle cx="72" cy="398" r="47" role="button" aria-label="${T("بكرة تيار المصدر: المسها لخطوة انطباق أو اسحبها بحركة دائرية","Supply current knob: tap for one detent step or drag in a circle")}" style="cursor:pointer"/>
+    <rect x="582" y="346" width="52" height="38" role="button" aria-label="${T("السلسلة الأولى: لفات ثابتة 600 وتيار متغير","Series A: turns fixed at 600, varying current")}" style="cursor:pointer"/>
+    <rect x="638" y="346" width="52" height="38" role="button" aria-label="${T("السلسلة الثانية: تيار ثابت 2.0 أمبير ولفات متغيرة","Series B: current fixed at 2.0 A, varying turns")}" style="cursor:pointer"/>
+    ${LAB_EMAG.turns.map((n,i)=>`<rect x="${588+i*24-12}" y="404" width="24" height="48" role="button" aria-label="${T("مسمار اختيار اللفات ","Turn selector stud ")}${n}" style="cursor:pointer"/>`).join("")}
+    <rect x="418" y="218" width="104" height="94" role="button" aria-label="${T("حوض الحمل: المسه لتعليق الحمل حتى السقوط","Load pan: tap to hang the load until it drops")}" style="cursor:pointer"/>
+   </g>`;
 }
 function buildEmagBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   if(b.coreIn===undefined)b.coreIn=true;
-  const stage=document.getElementById("expStage");if(!stage)return;
-  const modes=[
-    {k:"A",ar:"السلسلة الأولى: تيار متغير، لفات ثابتة 600",en:"Series A: varying current, turns fixed at 600"},
-    {k:"B",ar:"السلسلة الثانية: لفات متغيرة، تيار ثابت 2.0 A",en:"Series B: varying turns, current fixed at 2.0 A"}
-  ];
-  const modeDone=k=>session.rows.filter(r=>r.series===k).length>=4;
-  let ctlHtml="";
-  if(b.mode==="A"){
-    ctlHtml=`
-   <p class="small" style="margin:0 0 6px">${T("اللفات في هذه السلسلة مثبتة عند ","Turns in this series are fixed at ")}<b dir="ltr">600</b>${T(" لفة. غيّر التيار بالمنزلق واقرؤه على الأميتر."," turns. Vary the current with the slider and read it on the ammeter.")}</p>
-   <label class="fldlbl" for="emagCtl">${T("منظم التيار (من غير أرقام: اقرأ التيار على الأميتر)","Current control (no numbers: read the current on the ammeter)")}</label>
-   <input type="range" id="emagCtl" min="0.7" max="1.9" step="0.3" value="${b.Iset}">`;
-  }else{
-    ctlHtml=`
-   <p class="small" style="margin:0 0 6px">${T("التيار في هذه السلسلة مثبت عند ","Current in this series is fixed at ")}<b dir="ltr">2.0 A</b>${T(" كما يظهر على الأميتر. اختر عدد اللفات:"," as shown on the ammeter. Choose the number of turns:")}</p>
-   <div class="lab-matrow" id="emagTurns">
-     ${LAB_EMAG.turns.map(n=>`<button type="button" class="lab-chip${b.N===n?" on":""}${session.rows.some(r=>r.series==="B"&&r.setN===n)?" done":""}" data-n="${n}">${n}</button>`).join("")}
-   </div>`;
+  if(b.power===undefined)b.power=true;
+  if(!b.samples||b.samples.length!==3){
+    const cs=[];let guard=0;
+    while(cs.length<3&&guard++<600){
+      const v=ri(55,70)/10000;
+      if(cs.every(u=>Math.abs(u-v)>=0.0004))cs.push(v);
+    }
+    while(cs.length<3)cs.push(ri(55,70)/10000);
+    b.samples=cs;
   }
+  if(b.sampleIx===undefined)b.sampleIx=0;
+  if(!b.rowsSet)b.rowsSet=[session.rows||[],[],[]];
+  session.rows=b.rowsSet[b.sampleIx];
+  b.c=b.samples[b.sampleIx];
+  const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 6px">${T("سلسلة العمل:","Working series:")}</p>
-   <div class="lab-matrow" id="emagModes">
-     ${modes.map(m=>`<button type="button" class="lab-chip${b.mode===m.k?" on":""}${modeDone(m.k)?" done":""}" data-mode="${m.k}">${LANG==="en"?m.en:m.ar}</button>`).join("")}
-   </div>
-   ${ctlHtml}
-   <p class="small" id="emagCoreState" style="margin:2px 0 6px"></p>
-   <div class="lab-scene" id="emagScene" dir="ltr" style="margin-top:6px"></div>
-   <div class="lab-duo">
-     <div class="lab-scene" id="emagAm" dir="ltr"></div>
-     <div class="lab-scene" id="emagFm" dir="ltr"></div>
-   </div>
-   <p class="small" id="emagState" style="margin-top:2px"></p>
-   <button class="btn primary block" id="emagHang" style="min-height:52px">${T("تعليق الحمل حتى السقوط","Hang the load until it drops")}</button>
-   <div class="lab-fields" style="margin-top:10px">
-     <div class="lab-field"><label class="fldlbl" for="emagInI">${T("قراءة الأميتر I","Ammeter reading I")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="emagInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="emagInF">${T("قوة الإمساك على مقياس القوة بعد السقوط F","Holding force on the force meter after the drop F")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="emagInF" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">N</span></div></div>
-   </div>
-   <button class="btn amber block" id="emagRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small" id="emag2State" style="margin:0 0 10px"></p>
+   <div class="lab-scene" id="emagScene" dir="ltr"><svg id="emag2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة المغناطيس الكهربائي: صينية عليها ثلاث عينات مغناطيس كهربائي، وملف على حامل بقلب حديدي منزلق وحمل معلّق، ومصدر تيار مستمر بمفتاح تشغيل وبكرة تيار، وأميتر رقمي، ومقياس قوة رقمي، ولوحة اختيار للسلسلة واللفات","Electromagnet bench: a tray of three electromagnet samples, a coil on a stand with a sliding iron core and a hanging load, a DC supply with a power rocker and a current knob, a digital ammeter, a digital force gauge, and a selector panel for the series and the turns")}"></svg></div>
+   <button class="btn primary block" id="emagHang" style="margin-top:12px;min-height:52px">${T("تعليق الحمل حتى السقوط","Hang the load until it drops")}</button>
+   <button class="btn amber block" id="emagRecord" style="margin-top:10px;min-height:52px">${T("تسجيل القراءة","Record reading")}</button>
    <p class="small lab-hint" id="emagHint"></p>
    <div id="emagData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#emagHint");
+  const svg=q("#emag2Svg");
   const testKey=()=>b.mode+"|"+emagCurN(session)+"|"+emagCurI(session)+"|"+(b.coreIn?"in":"out");
   const resetTest=()=>{b.Fdisp=0;b.hangW=0;b.loadY=0;b.dropped=false;b.done=false;b.doneKey="";};
   const paintScene=()=>{
-    const sc=q("#emagScene"),am=q("#emagAm"),fm=q("#emagFm");if(!sc||!am||!fm)return;
-    sc.innerHTML=emagSceneSVG(session);
-    /* Iron core toggle: the state lives on the bench object
-       and survives repaints; the handler is rebound on the
-       fresh scene node at every paint, exactly like the
-       Exp 13 reversing switch. Toggling zeroes the meter and
-       requires a fresh hang, like any setting change. */
-    const cv=sc.querySelector("#emagCore");
-    if(cv)cv.onclick=()=>{
-      if(b.hanging)return;
-      b.coreIn=!b.coreIn;resetTest();paintScene();paintState();
-      hint.textContent=b.coreIn
-        ?T("القلب الحديدي داخل الملف الآن: عادت قوة الإمساك الكاملة. علّق الحمل وسجل صفوفك، وستُوسم القلب داخل.","The iron core is inside the coil now: the full holding force is back. Hang the load and record your rows, and they will be tagged Core in.")
-        :T("القلب الحديدي خارج الملف الآن: الملف هوائي وقوة إمساكه ضعيفة، والحمل مستقر على المنصة. علّق الحمل لترى القوة الضعيفة على المقياس، لكن التسجيل مرفوض في هذه الحالة: المس القلب مرة أخرى لإعادته داخل الملف قبل التسجيل.","The iron core is out of the coil now: the coil is an air core coil and its holding force is weak, and the load rests on the bench. Hang the load to see the weak force on the meter, but recording is refused in this state: tap the core again to slide it back into the coil before recording.");
-    };
-    const cs=q("#emagCoreState");
-    if(cs)cs.innerHTML=b.coreIn
-      ?T("القلب الحديدي: ","Iron core: ")+"<b>"+T("داخل الملف","Inside the coil")+"</b>"+T(" · قوة الإمساك كاملة بقانون F = k·N·I. المس القلب في المشهد لزلقه خارج الملف وتجربة الملف الهوائي."," · the holding force is at its full value by the law F = k.N.I. Tap the core in the scene to slide it out of the coil and try the air core coil.")
-      :T("القلب الحديدي: ","Iron core: ")+"<b>"+T("خارج الملف","Out of the coil")+"</b>"+T(" · الملف هوائي الآن وقوة إمساكه ضعيفة، والتسجيل مرفوض في هذه الحالة. المس القلب في المشهد لإعادته داخل الملف."," · the coil is an air core coil now, its holding force is weak, and recording is refused in this state. Tap the core in the scene to slide it back into the coil.");
-    am.innerHTML=LAB_INSTRUMENTS.ammeter(elecRoundI(emagCurI(session)));
-    fm.innerHTML=LAB_INSTRUMENTS.forceMeter(b.Fdisp);
+    if(!svg)return;
+    svg.innerHTML=emag2SceneInner(session);
+    const st=q("#emag2State");
+    if(st)st.innerHTML=(b.power
+      ?T("مفتاح التشغيل: ","Power switch: ")+"<b>"+T("يعمل","On")+"</b>"
+      :T("مفتاح التشغيل: ","Power switch: ")+"<b>"+T("مطفأ، وشاشة الأميتر عند الصفر والتسجيل متوقف","Off, the ammeter display reads zero and recording is paused")+"</b>")
+      +T(" · السلسلة الحالية: "," · Current series: ")+"<b>"+(b.mode==="A"?T("الأولى (لفات 600، تيار متغير)","A (600 turns, varying current)"):T("الثانية (تيار 2.0 A، لفات متغيرة)","B (2.0 A, varying turns)"))+"</b>"
+      +T(" · العينة المركبة الآن: "," · Sample now fitted: ")+"<b>"+(b.sampleIx+1)+"</b>"+T(" من ٣ على الصينية."," of 3 on the tray.")
+      +T(" · القلب الحديدي: "," · Iron core: ")+"<b>"+(b.coreIn?T("داخل الملف","Inside the coil"):T("خارج الملف","Out of the coil"))+"</b>";
+    const hb=q("#emagHang");
+    if(hb)hb.disabled=!!b.hanging;
   };
-  const paintState=()=>{
-    const st=q("#emagState"),hb=q("#emagHang");if(!st||!hb)return;
-    if(b.hanging){st.textContent=T("التعليق جارٍ: الكتل تُضاف خطوة بعد خطوة وراقب مقياس القوة حتى يسقط الحمل.","The hang is running: masses are being added step by step, watch the force meter until the load drops.");hb.disabled=true;}
-    else if(b.done&&!b.coreIn){st.textContent=T("سقط الحمل سريعًا واستقر مقياس القوة على قوة الملف الهوائي الضعيفة لأن القلب خارج الملف: هذه قراءة استعراضية فقط والتسجيل مرفوض فيها. المس القلب لإعادته داخل الملف ثم علّق من جديد للتسجيل.","The load dropped quickly and the force meter rests at the weak air core force because the core is out of the coil: this reading is a demonstration only and recording is refused in this state. Tap the core to slide it back into the coil, then hang again to record.");hb.disabled=false;}
-    else if(b.done){st.textContent=T("سقط الحمل واستقر مقياس القوة على قوة الإمساك: اقرأها واقرأ التيار على الأميتر، واكتبهما ثم سجل الصف، أو علّق من جديد إن فاتتك القراءة.","The load has dropped and the force meter rests at the holding force: read it and the current on the ammeter, type both in and record the row, or hang again if you missed the reading.");hb.disabled=false;}
-    else{st.textContent=T("اضبط اللفات أو التيار بحسب سلسلتك، ثم اضغط زر تعليق الحمل وراقب مقياس القوة طوال التعليق.","Set the turns or the current for your series, then press the Hang the load button and watch the force meter throughout the hang.");hb.disabled=false;}
-  };
-  const paintAll=()=>{paintScene();paintState();paintEmagData(session);};
-  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#emagModes").querySelectorAll("button[data-mode]").forEach(x=>{x.onclick=()=>{if(b.hanging)return;b.mode=x.dataset.mode;resetTest();buildEmagBench(session);};});
-  const tw=q("#emagTurns");
-  if(tw)tw.querySelectorAll("button[data-n]").forEach(x=>{x.onclick=()=>{if(b.hanging)return;b.N=+x.dataset.n;resetTest();buildEmagBench(session);};});
-  const ctl=q("#emagCtl");
-  if(ctl)ctl.addEventListener("input",()=>{b.Iset=+ctl.value;resetTest();paintScene();paintState();});
-  q("#emagHang").onclick=()=>{
+  const paintAll=()=>{paintScene();paintEmagData(session);};
+  const mountSample=ix=>{
+    if(ix===b.sampleIx)return;
     if(b.hanging)return;
+    b.sampleIx=ix;b.c=b.samples[ix];session.rows=b.rowsSet[ix];
+    resetTest();
+    paintAll();
+    hint.textContent=T("رُكّبت عينة المغناطيس الكهربائي "+AR(ix+1)+" على الحامل مكان المركبة: الأجهزة تقيسها هي الآن، والجدول والرسمان المعروضان هما بياناتها هي ("+AR(session.rows.length)+" صفوف محفوظة لها). صفوف العينات الأخرى محفوظة كما هي، ويمكنك الرجوع إليها بتركيبها من جديد من الصينية.","Electromagnet sample "+(ix+1)+" is now fitted on the stand in place of the previous sample: the devices measure it now, and the table and graphs shown are its own ("+session.rows.length+" rows saved for it). The other samples' rows are kept exactly as they are, and you can return to them by fitting them again from the tray.");
+  };
+  const setMode=k=>{
+    if(k===b.mode||b.hanging)return;
+    b.mode=k;resetTest();paintScene();
+    hint.textContent=k==="A"
+      ?T("السلسلة الأولى: اللفات مثبتة عند 600 لفة، والتيار يُضبط ببكرة المصدر ويُقرأ على شاشة الأميتر. علّق الحمل وسجل صفوفك.","Series A: the turns are fixed at 600 and the current is set with the supply knob and read on the ammeter display. Hang the load and record your rows.")
+      :T("السلسلة الثانية: التيار مثبت عند 2.0 أمبير كما تعرضه شاشة الأميتر، واللفات تُختار بمسامير الاختيار على لوحة الاختيار. علّق الحمل وسجل صفوفك.","Series B: the current is fixed at 2.0 A, as the ammeter display shows it, and the turns are chosen on the selector studs of the selector panel. Hang the load and record your rows.");
+  };
+  const setTurns=n=>{
+    if(b.hanging)return;
+    if(b.mode==="A"){
+      hint.textContent=T("في السلسلة الأولى اللفات مثبتة عند 600 لفة فمسامير اللفات مقفلة عليها: المس لوحة السلسلة الثانية على لوحة الاختيار إن أردت تغيير عدد اللفات.","In series A the turns are fixed at 600, so the turn studs are locked on it: tap the series B plate on the selector panel if you want to change the number of turns.");
+      return;
+    }
+    if(n===b.N)return;
+    b.N=n;resetTest();paintScene();
+    hint.textContent=T("عدد اللفات الآن "+AR(n)+" لفة كما يرسمه الملف: علّق الحمل وسجل الصف عند هذا العدد.","The number of turns is now "+n+", as the drawn coil shows: hang the load and record the row at this count.");
+  };
+  const toggleCore=()=>{
+    if(b.hanging)return;
+    b.coreIn=!b.coreIn;resetTest();paintScene();
+    hint.textContent=b.coreIn
+      ?T("القلب الحديدي داخل الملف الآن: عادت قوة الإمساك الكاملة. علّق الحمل وسجل صفوفك، وستُوسم القلب داخل.","The iron core is inside the coil now: the full holding force is back. Hang the load and record your rows, and they will be tagged Core in.")
+      :T("القلب الحديدي خارج الملف الآن: الملف هوائي وقوة إمساكه ضعيفة، والحمل مستقر على المنصة. علّق الحمل لترى القوة الضعيفة على مقياس القوة، لكن التسجيل مرفوض في هذه الحالة: المس القلب مرة أخرى لإعادته داخل الملف قبل التسجيل.","The iron core is out of the coil now: the coil is an air core coil and its holding force is weak, and the load rests on the bench. Hang the load to see the weak force on the gauge, but recording is refused in this state: tap the core again to slide it back into the coil before recording.");
+  };
+  const togglePower=()=>{
+    if(b.hanging)return;
+    b.power=!b.power;resetTest();paintScene();
+    hint.textContent=b.power
+      ?T("شُغّل المصدر: اكتملت الدائرة وشاشة الأميتر تعرض التيار المضبوط الآن، ويمكنك التعليق والتسجيل كالمعتاد.","The supply is on: the circuit is complete, the ammeter display shows the set current now, and you can hang and record as usual.")
+      :T("أُطفئ المصدر: انقطعت الدائرة وعادت شاشة الأميتر إلى الصفر، والتعليق والتسجيل متوقفان حتى تشغّله. صفوفك المسجلة محفوظة كما هي.","The supply is off: the circuit is broken, the ammeter display has returned to zero, and hanging and recording are paused until you switch it on. Your recorded rows are kept as they are.");
+  };
+  const startHang=()=>{
+    if(b.hanging)return;
+    if(!b.power){hint.textContent=T("المصدر مطفأ: شغّل مفتاح التشغيل على واجهة المصدر أولًا، فلا تيار في الملف الآن ولا قوة إمساك تُقاس.","The supply is off: switch the power rocker on the supply's front on first, because there is no current in the coil now and no holding force to measure.");return;}
     resetTest();
     b.hanging=true;b.hangT0=performance.now();
-    paintState();
-    hint.textContent=T("بدأ التعليق: عينك على مقياس القوة حتى يسقط الحمل ويستقر المؤشر.","The hang has started: keep your eye on the force meter until the load drops and the pointer rests.");
+    paintScene();
+    hint.textContent=T("بدأ التعليق: عينك على شاشة مقياس القوة حتى يسقط الحمل وتستقر القراءة.","The hang has started: keep your eye on the force gauge display until the load drops and the reading rests.");
   };
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#emagHang").onclick=startHang;
+  /* Direct manipulation only: handlers live on the persistent
+     SVG root and hit-test by coordinates converted through the
+     letterbox-aware svgPt (meet scale plus centred offsets),
+     so the mapping matches the drawn scene at every workspace
+     fit, hug, upscale and zoom state. Tap steps apply at
+     pointerdown itself, so no repaint can swallow them. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
+  const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/540),ox=(r.width-720*s)/2,oy=(r.height-540*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
+  const knobAng=p=>Math.atan2(p.y-398,p.x-72)*180/Math.PI;
+  const setDetent=ix=>{
+    ix=Math.max(0,Math.min(4,ix));
+    const v=LAB_EMAG.currents[ix];
+    if(v===b.Iset)return;
+    b.Iset=v;resetTest();paintSoon();
+  };
+  svg.addEventListener("pointerdown",e=>{
+    const p=svgPt(e);
+    /* samples tray */
+    if(p.x>=36&&p.x<=224&&p.y>=70&&p.y<=154){
+      const ix=Math.floor((p.y-70)/28);
+      if(ix>=0&&ix<3&&ix!==b.sampleIx){mountSample(ix);return;}
+      return;
+    }
+    /* selector plates */
+    if(p.y>=346&&p.y<=384){
+      if(p.x>=582&&p.x<=634){setMode("A");return;}
+      if(p.x>=638&&p.x<=690){setMode("B");return;}
+    }
+    /* turn studs */
+    if(p.y>=404&&p.y<=452){
+      for(let i=0;i<5;i++){
+        if(Math.abs(p.x-(588+i*24))<=13){setTurns(LAB_EMAG.turns[i]);return;}
+      }
+    }
+    /* power rocker */
+    if(p.x>=140&&p.x<=194&&p.y>=348&&p.y<=422){togglePower();return;}
+    /* current knob: a tap on either half steps one detent at
+       the press itself; a circular drag then adds its own
+       detents from the accumulated rotation */
+    if(Math.hypot(p.x-72,p.y-398)<=47){
+      if(b.mode==="B"){
+        hint.textContent=T("في السلسلة الثانية التيار مثبت عند 2.0 أمبير فبكرة التيار مقفلة: المس لوحة السلسلة الأولى على لوحة الاختيار إن أردت ضبط التيار بنفسك.","In series B the current is fixed at 2.0 A, so the current knob is locked: tap the series A plate on the selector panel if you want to set the current yourself.");
+        return;
+      }
+      if(b.hanging)return;
+      setDetent(Math.max(0,LAB_EMAG.currents.indexOf(b.Iset))+(p.x<72?-1:1));
+      drag={m:"k",last:Math.hypot(p.x-72,p.y-398)>=14?knobAng(p):null,acc:0};
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      return;
+    }
+    /* iron core */
+    if(p.x>=410&&p.x<=530&&p.y>=0&&p.y<=216){toggleCore();return;}
+    /* load pan: a tap hangs the load */
+    if(p.x>=418&&p.x<=522&&p.y>=218&&p.y<=312){startHang();return;}
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
+    const p=svgPt(e);
+    if(drag.m==="k"){
+      const r=Math.hypot(p.x-72,p.y-398);
+      if(r<14)return;
+      const a=knobAng(p);
+      if(drag.last===null){drag.last=a;return;}
+      let d=a-drag.last;
+      if(d>180)d-=360;if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      while(drag.acc>=67.5){drag.acc-=67.5;setDetent(Math.max(0,LAB_EMAG.currents.indexOf(b.Iset))+1);}
+      while(drag.acc<=-67.5){drag.acc+=67.5;setDetent(Math.max(0,LAB_EMAG.currents.indexOf(b.Iset))-1);}
+    }
+  });
+  svg.addEventListener("pointerup",()=>{drag=null;});
+  svg.addEventListener("pointercancel",()=>{drag=null;});
   q("#emagRecord").onclick=()=>{
-    if(b.hanging){hint.textContent=T("انتظر حتى يسقط الحمل ويستقر مقياس القوة.","Wait until the load drops and the force meter rests.");return;}
+    if(b.hanging){hint.textContent=T("انتظر حتى يسقط الحمل وتستقر قراءة مقياس القوة.","Wait until the load drops and the force gauge reading rests.");return;}
+    if(!b.power){hint.textContent=T("المصدر مطفأ: شغّل مفتاح التشغيل على واجهة المصدر أولًا لإكمال الدائرة، فشاشة الأميتر عند الصفر الآن ولا يمكن تسجيل أي قراءة.","The supply is off: switch the power rocker on the supply's front on first to complete the circuit, because the ammeter display reads zero now and no reading can be recorded.");return;}
     if(!b.coreIn){hint.textContent=T("التسجيل مرفوض والقلب الحديدي خارج الملف: ما قسته الآن هو قوة الملف الهوائي الضعيفة، وقانون هذه التجربة واستخراجها للمغناطيس بقلبه الحديدي داخل الملف. المس القلب في المشهد لزلقه راجعًا إلى داخل الملف، ثم علّق الحمل وسجل الصف.","Recording is refused while the iron core is out of the coil: what you have just measured is the weak air core force, and the law of this experiment and its extraction belong to the magnet with its iron core inside the coil. Tap the core in the scene to slide it back into the coil, then hang the load and record the row.");return;}
-    if(!b.done||b.doneKey!==testKey()){hint.textContent=T("علّق الحمل أولًا عند هذا الإعداد حتى يسقط، ثم سجل الصف من قراءتيك بعد السقوط.","Hang the load at this setting first until it drops, then record the row from your readings after the drop.");return;}
-    const I=parseReading(q("#emagInI").value),F=parseReading(q("#emagInF").value);
-    if(isNaN(I)||!(I>0)){hint.textContent=T("اكتب قراءتك للتيار من الأميتر بالأمبير أولًا.","Type your current reading from the ammeter, in amperes, first.");return;}
-    if(I>3.1){hint.textContent=T("قراءتك أكبر من مدى تدريج الأميتر: راجع موضع الإبرة على التدريج.","Your reading is larger than the ammeter scale range: check the needle position on the scale.");return;}
-    if(isNaN(F)||!(F>0)){hint.textContent=T("اكتب قوة الإمساك التي استقر عليها مقياس القوة بعد السقوط، بالنيوتن.","Type the holding force the force meter rested at after the drop, in newtons.");return;}
-    if(F>10.5){hint.textContent=T("قراءتك أكبر من مدى مقياس القوة: راجع موضع المؤشر على التدريج.","Your reading is larger than the force meter range: check the pointer position on the scale.");return;}
-    const row={series:b.mode,N:emagCurN(session),I:I,F:F,setI:b.Iset,setN:b.N,core:b.coreIn?"in":"out"};
+    if(!b.done||b.doneKey!==testKey()){hint.textContent=T("علّق الحمل أولًا عند هذا الإعداد حتى يسقط، ثم سجل الصف من القراءتين المعروضتين بعد السقوط.","Hang the load at this setting first until it drops, then record the row from the two displayed readings after the drop.");return;}
+    const c=emag2Calc(b);
+    const row={series:b.mode,N:emagCurN(session),I:c.dispI,F:b.Fdisp,setI:b.Iset,setN:b.N,core:"in"};
     const ix=session.rows.findIndex(rw=>rw.series===row.series&&(row.series==="A"?rw.setI===row.setI:rw.setN===row.setN));
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    const ii=q("#emagInI"),fi=q("#emagInF");if(ii)ii.value="";if(fi)fi.value="";
     resetTest();
-    buildEmagBench(session);
-    const h2=document.getElementById("emagHint");if(h2)h2.textContent=T("سُجل الصف في جدول سلسلته. غيّر الإعداد وعلّق من جديد لقياس آخر.","Row recorded in its series table. Change the setting and hang again for another measurement.");
+    paintAll();
+    hint.textContent=T("سُجل الصف في جدول سلسلته من القراءتين المعروضتين بعينهما. غيّر الإعداد وعلّق من جديد لقياس آخر.","Row recorded in its series table from the two displayed readings exactly as shown. Change the setting and hang again for another measurement.");
   };
   paintAll();
   /* One animation loop on the app-wide window.__raf slot: while
      a hang runs it adds the hanging weight in 1 N steps, drops
      the load the instant the weight passes the true holding
      force, lets the pan fall to the bench, and leaves the
-     force meter resting at the holding force. */
+     force gauge resting at the holding force (shipped model). */
   const loop=()=>{
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench"){session._emLoop=false;return;}
     if(b.hanging){
@@ -27461,7 +27723,7 @@ function buildEmagBench(session){
       }else{
         const dt2=(performance.now()-b.dropT)/1000;
         b.loadY=Math.min(24,dt2*170);
-        if(dt2>0.5){b.hanging=false;b.done=true;b.doneKey=testKey();paintState();const h3=q("#emagHint");if(h3)h3.textContent=b.coreIn?T("سقط الحمل: اكتب قوة الإمساك المستقرة وقراءة الأميتر ثم سجل الصف.","The load has dropped: type the resting holding force and the ammeter reading, then record the row."):T("سقط الحمل عند قوة الملف الهوائي الضعيفة لأن القلب خارج الملف: لاحظ الفرق، ثم أعد القلب داخل الملف وعلّق من جديد للتسجيل.","The load dropped at the weak air core force because the core is out of the coil: note the difference, then slide the core back into the coil and hang again to record.");}
+        if(dt2>0.5){b.hanging=false;b.done=true;b.doneKey=testKey();paintScene();hint.textContent=b.coreIn?T("سقط الحمل: اضغط «تسجيل القراءة» فيلتقط التيار المعروض وقوة الإمساك المستقرة المعروضة بعينهما.","The load has dropped: press «Record reading» and it captures the displayed current and the displayed resting holding force exactly as shown."):T("سقط الحمل عند قوة الملف الهوائي الضعيفة لأن القلب خارج الملف: لاحظ الفرق، ثم أعد القلب داخل الملف وعلّق من جديد للتسجيل.","The load dropped at the weak air core force because the core is out of the coil: note the difference, then slide the core back into the coil and hang again to record.");}
       }
       paintScene();
     }
@@ -27489,7 +27751,7 @@ function paintEmagData(session){
    ${rowsB.map(r=>{const gi=rows.indexOf(r);return `<tr><td dir="ltr">${r.N}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(+r.F).toFixed(1)}</td><td>${r.core==="out"?T("خارج","Out"):T("داخل","In")}</td><td><button class="btn ghost sm" data-i="${gi}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;}).join("")}
    </tbody></table>`;
   }
-  html+=`<h3 style="margin-top:14px">${T("الرسوم والاستخراج","Graphs and extraction")}</h3>`;
+  html+=`<h3 style="margin-top:14px">${T("الرسوم والاستخراج","Graphs and extraction")} — ${T("العينة","Sample")} ${b.sampleIx+1}</h3>`;
   if(rowsA.length<4||rowsB.length<4){
     const miss=[];
     if(rowsA.length<4)miss.push(T("السلسلة الأولى: عندك "+AR(rowsA.length)+" من "+AR(4)+" صفوف","Series A: you have "+rowsA.length+" of 4 rows"));
@@ -28205,87 +28467,38 @@ Object.assign(LAB_DEFS,{
     n:15,kind:"bench",
     formula:"\\varepsilon = -N\\,\\frac{\\Delta\\Phi}{\\Delta t}",
     init(session){
-      session.bench={pole:"N",N:200,s:2,K:LAB_IND.Kset[ri(0,LAB_IND.Kset.length-1)],needle:0,peak:null,passing:false,passT0:0,magX:10,passKey:null,plugged:false};
+      session.bench={pole:"N",N:200,s:2,K:LAB_IND.Kset[ri(0,LAB_IND.Kset.length-1)],needle:0,peak:null,passing:false,passT0:0,magX:24,passKey:null,plugged:false};
     },
     instructions:{
       ar:{
         works:"حين يتغير التدفق المغناطيسي عبر ملف يتولد فيه تيار مستحث، وهذا هو الحث الكهرومغناطيسي. التدفق هو حاصل ضرب شدة المجال في مساحة الملف في عدد لفاته، فكلما زادت اللفات جمع الملف تدفقًا أكبر. وإذا مررت مغناطيسًا عبر الملف بسرعة أكبر تغير التدفق نفسه في زمن أقصر، فكانت القوة الدافعة المستحثة أكبر وكان التيار أكبر. أما إشارة التيار فتتحدد باتجاه تغير التدفق: إدخال القطب الشمالي يغيّر التدفق في اتجاه، وإدخال القطب الجنوبي يغيّره في الاتجاه المعاكس، فتنعكس إشارة التيار وينحرف مؤشر الجلفانومتر إلى الجهة الأخرى. الجلفانومتر هنا عدّاد بصفر في المنتصف: لا يقيس قيمة مطلقة بالميكروأمبير في هذه التجربة، بل يرسم التيار المستحث اللحظي كانحراف بالأقسام، وقمة الانحراف أثناء مرور المغناطيس هي قراءتك. ولأن الانحراف يتناسب مع عدد اللفات ومع سرعة المرور معًا، تستطيع من صفوفك أنت أن تتحقق من التناسبين وأن تستخرج ثابت المنصة: عدد الأقسام لكل لفة عند السرعة المرجعية، وهو ثابت يبقى مخفيًا عنك حتى لوحة الاستخراج.",
-        moves:"اختر القطب الذي يدخل أولًا من الشريحتين: الشمالي يعطي انحرافًا موجبًا إلى اليمين، والجنوبي يعطي انحرافًا سالبًا إلى اليسار، وتبديل الشريحة يقلب المغناطيس في المشهد نفسه فتتبادل نهايتاه مكانيهما ولونيهما. واختر عدد لفات الملف من الشرائح المعلنة: 100 أو 200 أو 300 لفة، وسرعة المرور من شرائحها: بطيئة بسرعة نسبية 1، أو متوسطة بسرعة نسبية 2، أو سريعة بسرعة نسبية 3. والملف لا يتصل بالجلفانومتر إلا بقابس توصيل مرسوم أسفل المشهد: يبدأ القابس خارج مقبسه فتكون الدائرة مفتوحة، ولا ينحرف المؤشر عندها مهما مررت المغناطيس، والتسجيل مرفوض في هذه الحالة. المس القابس في المشهد لتوصيله قبل أي مرور تريد تسجيله، والمسه مرة أخرى لفصله ورؤية الدائرة المفتوحة بنفسك. ثم اضغط زر تمرير المغناطيس: يعبر المغناطيس الملف، وتقفز إبرة الجلفانومتر إلى قمة ثم تتأرجح وتعود إلى الصفر، لكن المنصة تثبّت علامة قمة صفراء عند موضع القمة فتبقى قابلة للقراءة بهدوء. اقرأ موضع العلامة على تدريج الأقسام: أصغر تدريج في الجلفانومتر قسم واحد، وسجّل القمة بإشارتها، موجبة لليمين وسالبة لليسار. تغيير أي إعداد بعد المرور، ومنه فصل القابس أو توصيله، يمحو العلامة ويستلزم مرورًا جديدًا قبل التسجيل.",
+        moves:"على طاولة المعمل الغامقة منصة واحدة مرسومة بأجهزتها الحقيقية، وكل تحكم فيها بلمس الجهاز نفسه أو سحبه، فلا شرائح ولا خانات كتابة. المغناطيس القضيبي على عربة فوق سكة يعبر الملف من اليسار إلى اليمين، والقطب الذي يدخل أولًا تقلبه بلمس المغناطيس نفسه في المشهد: تتبادل نهايتاه مكانيهما ولونيهما، فالشمالي الداخل يعطي انحرافًا موجبًا إلى اليمين والجنوبي يعطي انحرافًا سالبًا إلى اليسار. وعلى لوحة تحكم القيادة أسفل يسار المشهد بكرتان دوّارتان: بكرة اللفات تختار بها عدد لفات الملف 100 أو 200 أو 300 لفة (المس اسم العدد المطلوب حول البكرة، أو المس البكرة نفسها للتقدم موضعًا، أو اسحبها بحركة دائرية)، وعدد لفات الملف المرسوم يتبع اختيارك، وبكرة السرعة تختار بها سرعة المرور: بطيئة بسرعة نسبية 1 أو متوسطة 2 أو سريعة 3. والجلفانومتر مرسوم في المشهد نفسه بتدريج العدة: صفر في المنتصف ومن −50 إلى +50 قسمًا، وأصغر تدريج فيه قسم واحد، ومداه واحد مقصود لأن دقته جزء من معايرة بوابات هذه التجربة. والملف لا يتصل بالجلفانومتر إلا بقابس توصيل على لوحة التحكم: يبدأ القابس خارج مقبسه مستقرًا على الطاولة فتكون الدائرة مفتوحة، ولا ينحرف المؤشر عندها مهما مررت المغناطيس، والتسجيل مرفوض في هذه الحالة. المس القابس أو مقبسه لتوصيله قبل أي مرور تريد تسجيله، والمسه مرة أخرى لفصله ورؤية الدائرة المفتوحة بنفسك. ثم اضغط زر «تمرير المغناطيس عبر الملف»: تعبر العربة بالمغناطيس عبر الملف، وتقفز إبرة الجلفانومتر إلى قمة ثم تتأرجح وتعود إلى الصفر، وتبقى علامة قمة صفراء مثبتة عند موضع القمة على التدريج فتقرؤها بهدوء. اضغط «تسجيل القراءة» فيلتقط الزر موضع العلامة بعينه، بإشارته وعدد أقسامه، في صف واحد. تغيير أي إعداد بعد المرور، ومنه فصل القابس أو توصيله، يمحو العلامة ويستلزم مرورًا جديدًا قبل التسجيل.",
         steps:[
-          "المس قابس التوصيل أسفل المشهد لتوصيل الملف بالجلفانومتر: يبدأ القابس خارج مقبسه، ومن غير توصيله لا ينحرف المؤشر مهما مررت المغناطيس والتسجيل مرفوض، وكل صف في الجدول موسوم بحالة القابس التي سُجل فيها ولا يُقبل إلا صف موسوم موصول.",
-          "اختر القطب الذي يدخل أولًا وعدد اللفات وسرعة المرور من الشرائح أعلى المنصة.",
-          "اضغط زر «تمرير المغناطيس عبر الملف» وراقب إبرة الجلفانومتر وهي تقفز ثم تعود إلى الصفر.",
-          "اقرأ موضع علامة القمة المثبتة على تدريج الأقسام، ولاحظ جهتها: يمين الصفر موجبة ويساره سالبة.",
-          "اكتب قمة الانحراف في خانة القراءة بإشارتها وبعدد الأقسام، ثم اضغط زر «تسجيل الصف».",
+          "المس قابس التوصيل أو مقبسه على لوحة التحكم لتوصيل الملف بالجلفانومتر: يبدأ القابس خارج مقبسه، ومن غير توصيله لا ينحرف المؤشر مهما مررت المغناطيس والتسجيل مرفوض، وكل صف في الجدول موسوم بحالة القابس التي سُجل فيها ولا يُقبل إلا صف موسوم موصول.",
+          "المس المغناطيس في المشهد إن أردت قلب القطب الذي يدخل أولًا، واضبط بكرة اللفات وبكرة السرعة على لوحة التحكم على العدد والسرعة اللذين تريدهما.",
+          "اضغط زر «تمرير المغناطيس عبر الملف» وراقب إبرة الجلفانومتر وهي تقفز ثم تعود إلى الصفر، وعلامة القمة الصفراء مثبتة عند القمة.",
+          "اضغط «تسجيل القراءة»: يلتقط الزر موضع علامة القمة بعينه بإشارته، يمين الصفر موجبة ويساره سالبة.",
           "لأجل فحص تناسب اللفات: سجّل صفين بعددَي لفات مختلفين عند السرعة نفسها والقطب نفسه.",
           "لأجل فحص تناسب السرعة: سجّل ثلاثة صفوف بالسرعات الثلاث كلها عند عدد اللفات نفسه والقطب نفسه.",
-          "لأجل فحص انعكاس الإشارة: سجّل صفين بالقطبين معًا عند عدد اللفات نفسه والسرعة نفسها.",
+          "لأجل فحص انعكاس الإشارة: سجّل صفين بالقطبين معًا عند عدد اللفات نفسه والسرعة نفسها، بلمس المغناطيس لقلبه بين المرورين.",
           "انزل إلى قسم الاستخراج: يعرض اتفاق الفحوص الثلاثة بالنسب المئوية من صفوفك أنت، وثابتك المستخرج من كل الصفوف مقابل الثابت المقبول للمنصة ونسبة خطئه، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"When the magnetic flux through a coil changes, an induced current flows in it: that is electromagnetic induction. The flux is the product of the field strength, the area of the coil and its number of turns, so more turns collect more flux. If you pass a magnet through the coil faster, the same flux changes in a shorter time, so the induced electromotive force is larger and the current is larger. The sign of the current is set by the direction of the flux change: pushing the north pole in changes the flux one way, pushing the south pole in changes it the opposite way, so the sign of the current reverses and the galvanometer needle kicks to the other side. The galvanometer here is a center-zero meter: in this experiment it does not measure an absolute value in microamperes, it draws the momentary induced current as a deflection in divisions, and the peak deflection during the pass is your reading. Because the deflection is proportional to the number of turns and to the speed of the pass together, your own rows let you verify both proportionalities and extract the constant of the bench: the divisions per turn at the reference speed, a constant that stays hidden from you until the extraction panel.",
-        moves:"Choose the pole that enters first from the two chips: the north pole gives a positive deflection to the right, the south pole a negative deflection to the left, and switching the chip flips the magnet in the scene itself, so its two ends exchange places and colours. Choose the number of turns of the coil from the stated chips: 100, 200 or 300 turns, and the speed of the pass from its chips: slow at relative speed 1, medium at relative speed 2, or fast at relative speed 3. The coil reaches the galvanometer only through a connector plug drawn below the scene: the plug starts out of its socket, so the circuit is open, the needle does not deflect however you pass the magnet, and recording is refused in that state. Tap the plug in the scene to connect it before any pass you want to record, and tap it again to disconnect it and see the open circuit yourself. Then press the Pass the magnet button: the magnet crosses the coil, the galvanometer needle kicks to a peak, swings and returns to zero, but the bench holds an amber peak marker at the position of the peak, so it stays readable in calm. Read the position of the marker on the division scale: the least count of the galvanometer is one division, and record the peak with its sign, positive to the right of zero and negative to the left. Changing any setting after a pass, including disconnecting or connecting the plug, clears the marker and requires a fresh pass before recording.",
+        moves:"On the dark lab table stands one bench drawn as its real apparatus, and every control on it works by touching or dragging the device itself: there are no chips and no typing boxes. The bar magnet on its trolley crosses the coil from left to right over a rail, and the pole that enters first is flipped by tapping the magnet itself in the scene: its two ends exchange places and colours, so an entering north pole gives a positive deflection to the right and a south pole a negative deflection to the left. On the drive control panel at the bottom left of the scene are two rotary selector knobs: the turns knob chooses the number of turns of the coil, 100, 200 or 300 turns (tap the name of the count you want around the knob, or tap the knob itself to advance one detent, or drag it in a circle), and the winding count of the drawn coil follows your choice; the speed knob chooses the speed of the pass: slow at relative speed 1, medium at 2, or fast at 3. The galvanometer is drawn in the scene itself with the kit's scale: zero in the centre, from -50 to +50 divisions, its smallest division one whole division, and its single range is deliberate because its resolution is part of this experiment's audited gate calibration. The coil reaches the galvanometer only through a connector plug on the control panel: the plug starts out of its socket, resting on the table, so the circuit is open, the needle does not deflect however you pass the magnet, and recording is refused in that state. Tap the plug or its socket to connect it before any pass you want to record, and tap it again to disconnect it and see the open circuit yourself. Then press the «Pass the magnet through the coil» button: the trolley carries the magnet across the coil, the galvanometer needle kicks to a peak, swings and returns to zero, and an amber peak marker stays held at the position of the peak on the scale, so you read it in calm. Press «Record reading» and the button captures the position of the marker exactly as it is, with its sign and its number of divisions, in one row. Changing any setting after a pass, including disconnecting or connecting the plug, clears the marker and requires a fresh pass before recording.",
         steps:[
-          "Tap the connector plug below the scene to connect the coil to the galvanometer: the plug starts out of its socket, and without connecting it the needle never deflects however you pass the magnet and recording is refused. Every row in the table is tagged with the plug state it was recorded in, and only a row tagged Connected is accepted.",
-          "Choose the entering pole, the number of turns and the speed of the pass from the chips above the bench.",
-          "Press «Pass the magnet through the coil» and watch the galvanometer needle kick and then return to zero.",
-          "Read the position of the held peak marker on the division scale, and note its side: right of zero is positive, left of zero is negative.",
-          "Type the peak deflection into the reading box, with its sign and in divisions, then press «Record row».",
+          "Tap the connector plug or its socket on the control panel to connect the coil to the galvanometer: the plug starts out of its socket, and without connecting it the needle never deflects however you pass the magnet and recording is refused. Every row in the table is tagged with the plug state it was recorded in, and only a row tagged Connected is accepted.",
+          "Tap the magnet in the scene if you want to flip the pole that enters first, and set the turns knob and the speed knob on the control panel to the count and speed you want.",
+          "Press the «Pass the magnet through the coil» button and watch the galvanometer needle kick and then return to zero, with the amber peak marker held at the peak.",
+          "Press «Record reading»: the button captures the position of the peak marker exactly as it is, with its sign, right of zero positive and left of zero negative.",
           "For the turns proportionality check: record two rows with two different turn counts at the same speed and the same pole.",
           "For the speed proportionality check: record three rows with all three speeds at the same turn count and the same pole.",
-          "For the sign reversal check: record two rows with both poles at the same turn count and the same speed.",
+          "For the sign reversal check: record two rows with both poles at the same turn count and the same speed, tapping the magnet to flip it between the two passes.",
           "Go down to the extraction section: it shows the percentage agreement of the three checks from your own rows, and your extracted constant from all the rows against the accepted constant of the bench and its percentage error. Then press the finish button to save your result."
         ]}
     }
   },
-  /* Experiment 16: CHARGING AND DISCHARGING A CAPACITOR,
-     following the RC model of the SCU catalog. A capacitor
-     of hidden capacitance is charged from a stated supply
-     voltage and discharges through a stated resistance.
-     The bench runs at a stated time scale of 5 so the
-     transient lasts long enough to sample honestly. The
-     learner starts the discharge and records rows pairing
-     STOPWATCH times (experiment time, auto-paired at the
-     record instant) with their VOLTMETER readings of the
-     capacitor voltage. At least 7 rows spanning from at or
-     above 10 V down to at or below 3 V unlock the graph of
-     ln V against t; the slope is minus 1/(RC), giving the
-     learner's capacitance from the stated R. */
-  16:{
-    n:16,kind:"bench",
-    formula:"V(t) = V_0\\,e^{-t/(R\\,C)}",
-    model:{timeScale:5,V0:12},
-    init(session){
-      const Rs=[10000,12000,15000],taus=[40,48,56,64];
-      session.bench={R:Rs[ri(0,2)],tau:taus[ri(0,3)],dispV:12,started:false,lever:"chg",vAnchor:12,tAnchor:0,chgFrom:12,chargeExp:0};
-    },
-    instructions:{
-      ar:{
-        works:"المكثف المشحون إلى جهد V0 ثم وُصّل عبر مقاومة R يفرّغ شحنته بتيار يتناقص مع الزمن، لأن التيار نفسه يتناسب مع الجهد المتبقي على المكثف، وكلما فرّغ المكثف جزءًا من شحنته قلّ جهده فقلّ التيار الذي يفرّغه أكثر. هذه الحلقة المغلقة من التناقص تعطي اضمحلالًا أسيًا: V تساوي V0 في الأس سالب t على RC، حيث حاصل ضرب RC هو الثابت الزمني للتفريغ، وهو الزمن الذي ينخفض فيه الجهد إلى نحو 37 بالمئة من قيمته الابتدائية. واللوغاريتم الطبيعي يحوّل هذا المنحنى الأسي إلى خط مستقيم: ln V مقابل t خط ميله يساوي سالب واحد على RC. فإذا قست الميل من رسمك وعرفت R المعلنة، استخرجت سعة المكثف C من قراءاتك وحدها، وهي سعة تبقى مخفية عنك حتى لوحة الاستخراج. والنقاط المبكرة هي الأغنى بالمعلومات لأن الجهد يتغير فيها بسرعة، فازرع قراءاتك بكثافة في بداية التفريغ ثم باعد بينها كلما بطؤ التغير.",
-        moves:"الدائرة معلنة أعلى المنصة: مقاومة R بقيمتها المعلنة بالكيلو أوم، ومكثف مشحون من مصدر جهده المعلن 12 فولت. زمن هذه المنصة مضغوط بمقياس معلن: كل ثانية حقيقية تمر عليك تساوي 5 ثوانٍ من زمن التجربة، وساعة الإيقاف على المنصة تعرض زمن التجربة، ونموذج التفريغ يعمل بزمن الساعة نفسه. على طاولة المعمل مصدر تيار مستمر ثابت تعرض شاشته الرقمية جهده 12.0 فولت، وفولتميتر رقمي موصول عبر المكثف تعرض شاشته جهده لحظة بلحظة بدقة 0.1 فولت، والحساب داخل المنصة بدقة كاملة والتقريب عند العرض على الشاشة فقط. وعلى لوحة التركيب ذراع تحويل بموضعين بين نقطتي تلامس معلّمتين: على وضع الشحن يكون المكثف موصولًا بالمصدر فيرتفع جهده تدريجيًا حتى جهد المصدر، وعلى وضع التفريغ يكون موصولًا عبر المقاومة فيجري التفريغ الذي تقيسه، والمس لوحة الذراع في المشهد لقلبها بين الوضعين. وعلى الصينية أعلى يسار المشهد ثلاث عينات مكثف بقيم مختلفة: المس عينة لتركيبها في الدائرة مكان المركبة، مشحونة من جديد إلى جهد المصدر، ولكل عينة صفوفها ورسمها واستخراجها المحفوظة عند التبديل، وإكمال أي عينة واحدة يحقق هدف التجربة. تبدأ المنصة والذراع على الشحن والمكثف ممتلئ: اقلبها إلى التفريغ أولًا، فالتوقيت والتسجيل مرفوضان والذراع على الشحن. وقلب الذراع إلى الشحن في منتصف تشغيل يبدأ دورة جديدة: تتصفر ساعة الإيقاف وتُمسح صفوف التشغيل السابق لأن المكثف المعاد شحنه يبدأ تفريغًا جديدًا. زر بدء التفريغ يشغّل ساعة الإيقاف وزر الإيقاف المؤقت يعلّقها. عند ضغط «تسجيل الصف» يلتقط الزر زمن الساعة في تلك اللحظة والجهد المعروض على شاشة الفولتميتر معًا ويقرنهما في صف واحد، ولا تُقبل قراءة يعرض فيها الفولتميتر 0.6 فولت أو أقل، لأن خطوة عرض واحدة عند هذا الصغر تبتلع لوغاريتم الجهد.",
-        steps:[
-          "لاحظ المعطيات المعلنة أعلى المنصة: قيمة المقاومة R، وجهد المصدر 12 فولت الذي شُحن إليه المكثف، ومقياس الزمن المعلن.",
-          "المس لوحة ذراع التحويل في المشهد لقلبها إلى وضع التفريغ، ثم اضغط زر بدء التفريغ لبدء التفريغ وتشغيل ساعة الإيقاف التي تعرض زمن التجربة معًا.",
-          "منذ اللحظات الأولى راقب جهد المكثف وهو يهبط على شاشة الفولتميتر الرقمي، واضغط «تسجيل الصف» في اللحظات التي تختارها: يلتقط الزر زمن الساعة والجهد المعروض على الشاشة معًا.",
-          "كثّف قراءاتك في البداية حيث يهبط الجهد بسرعة، ثم باعد بينها تدريجيًا كلما بطؤ الهبوط.",
-          "واصل التسجيل حتى تحصل على 7 صفوف على الأقل، تبدأ من جهد 10 فولت فأعلى وتنزل حتى 3 فولت فأقل، فهذا المدى هو ما يجعل الميل المستخرج دقيقًا.",
-          "لإعادة الشحن اقلب الذراع إلى وضع الشحن وراقب الجهد وهو يصعد على شاشة الفولتميتر حتى جهد المصدر، وتذكّر أن القلب في منتصف تشغيل يمسح صفوف ذلك التشغيل، فأنهِ التشغيل واحفظ نتيجته قبل إعادة الشحن.",
-          "انزل إلى قسم «الرسم والاستخراج»: يرسم لك ln V مقابل زمن التجربة t مع خط أفضل مطابقة بالمربعات الصغرى ومعادلته.",
-          "اقرأ الميل: منه تستخرج المنصة سعتك C بالميكروفاراد من العلاقة C تساوي سالب واحد مقسومًا على الميل في R، وقارنها بالسعة المقبولة ونسبة خطئك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك. وإن أردت مزيدًا من التدريب، ركّب عينة مكثف أخرى من الصينية وكرر القياس عليها."]},
-      en:{
-        works:"A capacitor charged to a voltage V0 and then connected across a resistance R discharges with a current that falls with time, because the current itself is proportional to the voltage remaining on the capacitor: the more charge the capacitor loses, the lower its voltage, and the smaller the current that discharges it further. This closed loop of decrease gives an exponential decay: V equals V0 times e to the power minus t over RC, where the product RC is the time constant of the discharge, the time in which the voltage falls to about 37 percent of its initial value. The natural logarithm turns this exponential curve into a straight line: ln V against t is a line whose slope equals minus one over RC. If you measure the slope from your graph and you know the stated R, you extract the capacitance C of the capacitor from your readings alone, a capacitance that stays hidden from you until the extraction panel. The early points carry the most information because the voltage changes fastest there, so plant your readings densely at the start of the discharge and space them out as the change slows.",
-        moves:"The circuit is stated above the bench: a resistance R with its stated value in kilohms, and a capacitor charged from a supply of a stated 12 V. Time on this bench is compressed by a stated scale: one real second that passes for you equals 5 experiment seconds, the stopwatch on the bench displays experiment time, and the discharge model runs on that same stopwatch time. On the lab table there is a fixed DC supply whose digital display shows its 12.0 V, and a digital voltmeter connected across the capacitor whose display shows its voltage moment by moment at 0.1 V resolution; the bench computes at full precision internally and rounds only at the display. On the mounting board a two position lever switch sits between two labelled contact posts: on CHARGE the capacitor is connected to the supply and its voltage rises gradually to the supply voltage, and on DISCHARGE it is connected across the resistor and the discharge you measure runs; tap the lever's plate in the scene to flip it between the two positions. On the tray at the top left of the scene there are three capacitor samples of different values: tap a sample to fit it in the circuit in place of the fitted one, freshly charged to the supply voltage; each sample keeps its own rows, graph and extraction when you switch, and completing any one sample achieves the experiment's goal. The bench starts with the lever on CHARGE and the capacitor full: flip it to DISCHARGE first, because timing and recording are refused while the lever is on CHARGE. Flipping the lever to CHARGE in the middle of a run starts a new cycle: the stopwatch resets and the rows of the previous run are cleared, because a recharged capacitor begins a fresh discharge. The Start the discharge button starts the stopwatch and the Pause button holds it. When you press «Record row», the button captures the stopwatch time at that instant together with the voltage shown on the voltmeter's display and pairs them in one row, and no reading is accepted while the voltmeter shows 0.6 V or less, because at that small size a single display step swallows the logarithm of the voltage.",
-        steps:[
-          "Note the stated data above the bench: the resistance value R, the 12 V supply the capacitor was charged from, and the stated time scale.",
-          "Tap the lever switch plate in the scene to flip it to DISCHARGE, then press Start the discharge to begin the discharge and start the stopwatch, which displays experiment time, together.",
-          "From the first moments, watch the capacitor voltage falling on the digital voltmeter's display, and press «Record row» at the moments you choose: the button captures the stopwatch time and the displayed voltage together.",
-          "Take your readings densely at the start, where the voltage falls quickly, then space them out gradually as the fall slows.",
-          "Keep recording until you have at least 7 rows, starting from a voltage of 10 V or more and going down to 3 V or less, because that span is what makes the extracted slope accurate.",
-          "To recharge, flip the lever back to CHARGE and watch the voltage climb on the voltmeter's display up to the supply voltage, and remember that flipping it in the middle of a run clears that run's rows, so finish a run and save its result before recharging.",
-          "Go down to the graph and extraction section: it plots ln V against experiment time t with a least squares best fit line and its equation.",
-          "Read the slope: from it the bench extracts your capacitance C in microfarads, from C equals minus one divided by the slope times R. Compare it with the accepted capacitance and your percentage error, then press the finish button to save your result. If you want more practice, fit another capacitor sample from the tray and repeat the measurement on it."]}
-    }
-  },
+
   /* Experiment 50: THE GALVANOMETER ITSELF. Stage 1:
      known currents from stated microampere source settings
      pass through the GALVANOMETER and the learner reads
@@ -28329,228 +28542,321 @@ Object.assign(LAB_DEFS,{
 });
 
 /* ============================================================
-   Exp 15: ELECTROMAGNETIC INDUCTION BENCH (perfection pass).
-   A bar magnet on a rail passes through a coil wired to the
-   galvanometer. Pressing Pass animates the magnet across
-   the coil at the chosen relative speed while the needle
-   kicks to the true peak deflection K x N x s (signed by
-   the entering pole), swings, and settles back to zero; an
-   amber peak marker stays at the peak so the learner reads
-   it in calm at the 1 division granularity of the
-   instrument. The kit galvanometer keeps its shipped
-   centre-zero reading geometry and 1 division least count
-   untouched.
-   VISUAL REBUILD: the rendering only. The scene is redrawn
-   in the kit's detailed style: a shaded bench board with
-   screws, the bar magnet with gradient shaded poles and
-   field lines that travel with it and reverse with its
-   orientation, a trolley on a railed track, the coil as
-   copper windings on their former with brass terminals,
-   and connecting leads running to the galvanometer side and
-   to the connector socket.
-   CALIBRATION (exhaustive re-audit): every generatable
-   session is K in {0.04, 0.05}, turns in {100, 200, 300},
-   speeds in {1, 2, 3} and both poles: all 18 true peaks
-   K x N x s are exact whole divisions (4 to 45), so a
-   perfect learner reading the held marker at the real
-   1 division granularity has zero rounding error on every
-   single row, including the smallest deflection corner
-   (K 0.04, 100 turns, speed 1: peak 4 divisions, where one
-   division is 25 percent of the reading but the true value
-   sits exactly on a division). Enumerating all 2^18 row
-   subsets per K (523,944 subsets of size 3 or more across
-   both K values, 280,436 of them unlocking the extraction)
-   with the shipped extraction logic gives a worst error of
-   0 percent on the turns check, the speed check, the sign
-   check and the extracted constant alike. No generator
-   constraint and no gate are needed, and the plug gate
-   below never blocks a connected session from completing.
-   TOUCH (extended standard): the bench already carries an
-   equivalent pole control, the entering pole chips, which
-   flip the magnet in the scene (its ends exchange places
-   and colours and the deflection sign follows Lenz's law),
-   so the honest missing piece built here is the coil
-   connector plug. The plug is drawn at its socket below
-   the coil (id indPlug, a tap target over plug and socket)
-   and starts out of its socket. The state lives on the
-   bench object (bench.plugged) and survives repaints.
-   While the plug is out, the circuit is open: a pass still
-   crosses the magnet, but the needle stays at zero, no
-   peak is held, and recording is refused with the reason
-   stated in the hint in both languages. Tapping connects
-   it and the full audited model returns. Every recorded
-   row stores and displays its plug tag, and only Connected
-   rows exist.
+   Exp 15: ELECTROMAGNETIC INDUCTION, REBUILT TO THE EXP 11
+   STANDARD (the ohm2 flagship pattern, applied to this
+   bench's own apparatus). One SVG scene on the same dark
+   lab table: a bar magnet on its trolley over a rail,
+   crossing a coil on its former; the GALVANOMETER drawn in
+   the scene itself, keeping the kit instrument's shipped
+   centre-zero reading geometry exactly (a 270 degree arc
+   from -50 to +50 divisions, ticks every 5 divisions,
+   numbers every 25, least count 1 division, the amber peak
+   marker at the rim); and a drive control panel carrying
+   two rotary selector knobs (turns and pass speed) and the
+   coil's connector plug and socket.
+   SINGLE SOURCE OF TRUTH: the peak of a connected pass is
+   the shipped model, K x N x s signed by the entering pole,
+   computed once at full precision; the needle animation is
+   the shipped bump and wiggle, re-centred on the new scene's
+   coil position, and the held marker sits exactly on that
+   peak at the instrument's 1 division granularity. The
+   Record button captures the held marker itself, so a
+   perfect learner's rows are bit-identical to the shipped
+   bench's (every generatable peak is a whole number of
+   divisions: the shipped exhaustive audit stands).
+   GENERATOR, GATES AND SCORING UNCHANGED: K is drawn from
+   LAB_IND.Kset, the turns from LAB_IND.turns and the speeds
+   from LAB_IND.speeds; recording still requires a completed
+   pass at the current settings with the plug connected; the
+   three checks and the extracted constant in paintIndData
+   are the shipped ones, untouched.
+   SAMPLES RULE: this bench has no measured sample by
+   nature. What is measured is the bench constant K of the
+   magnet and galvanometer pair itself, exactly as Exp 13
+   measures the Earth's field and Exp 76 the electrochemical
+   equivalent of copper; and its audited generator offers
+   only the two values 0.04 and 0.05, so three distinct
+   samples cannot be drawn from the same generator range
+   without changing the generator, which this rebuild does
+   not do. The coil turns (100, 200, 300) are stated learner
+   settings, not hidden samples.
+   METER RANGE: the galvanometer's single range is
+   deliberate (the Exp 12 exception): its 1 division least
+   count is part of this bench's audited gate calibration,
+   and the largest generatable peak is 45 of its 50 division
+   half scale, so no overload state exists.
+   DIRECT MANIPULATION ONLY: handlers live on the persistent
+   SVG root and hit-test through the letterbox-aware svgPt
+   (meet scale plus centred offsets); taps apply at
+   pointerdown itself, and drag state is cleaned on
+   pointerup, pointercancel and the buttons guard.
    ============================================================ */
-function indSceneSVG(session){
+function ind2SceneInner(session){
   const b=session.bench;
   const nFirst=b.pole==="N";
   const plugged=!!b.plugged;
+  const RED="#cf3a2c",BLK="#23262b";
   /* Copper windings on the former: vertical bands around the
      horizontal former tube, the band count following the
-     stated turn count in the same manner as Exp 14. */
+     stated turn count in the same manner as shipped. */
   const bands=Math.max(4,Math.round(b.N/50));
   let coil="";
   for(let i=0;i<bands;i++){
-    const x=178+i*((238-178)/Math.max(1,bands-1))-4;
-    coil+=`<rect x="${x.toFixed(1)}" y="62" width="8" height="84" rx="4" fill="url(#indCopperG)" stroke="var(--ink)" stroke-width=".8"/><line x1="${(x+2.4).toFixed(1)}" y1="66" x2="${(x+2.4).toFixed(1)}" y2="142" stroke="#ffffff" stroke-width="1.2" opacity=".30"/>`;
+    const x=354+i*(92/bands)+1;
+    coil+=`<rect x="${x.toFixed(1)}" y="94" width="${(92/bands-2).toFixed(1)}" height="68" rx="3" fill="url(#ind2Copper)" stroke="#5e3c14" stroke-width=".8"/><line x1="${(x+2.4).toFixed(1)}" y1="98" x2="${(x+2.4).toFixed(1)}" y2="158" stroke="#ffffff" stroke-width="1.2" opacity=".30"/>`;
   }
+  /* Galvanometer scale: the kit instrument's geometry — a
+     270 degree arc, -50 to +50 divisions, ticks every 5,
+     numbers every 25, needle and held peak marker. */
+  const gx=578,gy=348,GR=96;
+  const gpt=(val,r)=>{const a=(-135+270*(Math.max(-50,Math.min(50,val))+50)/100)*Math.PI/180;return [gx+r*Math.sin(a),gy-r*Math.cos(a)];};
+  let gticks="";
+  for(let v=-50;v<=50;v+=5){
+    const maj=(v%25===0),mid=(v%10===0);
+    const p1=gpt(v,GR-2),p2=gpt(v,GR-2-(maj?17:(mid?12:7)));
+    gticks+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#2a2e33" stroke-width="${maj?2:1.2}"/>`;
+    if(maj){const pn=gpt(v,GR-38);gticks+=`<text x="${pn[0].toFixed(1)}" y="${(pn[1]+4).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" fill="#2a2e33">${v}</text>`;}
+  }
+  let gmarker="";
+  if(b.peak!=null&&isFinite(b.peak)){
+    const pm=gpt(b.peak,GR+1),pl=gpt(b.peak,GR-24);
+    const a=(-135+270*(Math.max(-50,Math.min(50,b.peak))+50)/100)*Math.PI/180;
+    const txv=Math.cos(a),tyv=Math.sin(a);
+    gmarker=`<line x1="${pm[0].toFixed(1)}" y1="${pm[1].toFixed(1)}" x2="${pl[0].toFixed(1)}" y2="${pl[1].toFixed(1)}" stroke="#e8a33d" stroke-width="2" stroke-dasharray="3 3"/><polygon points="${(pm[0]-7*txv).toFixed(1)},${(pm[1]-7*tyv).toFixed(1)} ${(pm[0]+7*txv).toFixed(1)},${(pm[1]+7*tyv).toFixed(1)} ${pl[0].toFixed(1)},${pl[1].toFixed(1)}" fill="#e8a33d"/>`;
+  }
+  const gnd=gpt(b.needle,GR-24);
+  const gta=(-135+270*(Math.max(-50,Math.min(50,b.needle))+50)/100+180)*Math.PI/180;
+  const gtx=gx+18*Math.sin(gta),gty=gy-18*Math.cos(gta);
+  /* selector knobs on the drive control panel */
+  const detPt=(cx,a)=>[cx+47*Math.sin(a*Math.PI/180),392-47*Math.cos(a*Math.PI/180)];
+  const knob=(cx,ix,labels,caption)=>{
+    const ang=(-70+70*ix)*Math.PI/180;
+    const px=(cx+20*Math.sin(ang)).toFixed(1),py=(392-20*Math.cos(ang)).toFixed(1);
+    let grips="",labs="";
+    for(let k=0;k<12;k++){
+      const a=k*Math.PI/6;
+      grips+=`<line x1="${(cx+24.5*Math.sin(a)).toFixed(1)}" y1="${(392-24.5*Math.cos(a)).toFixed(1)}" x2="${(cx+28*Math.sin(a)).toFixed(1)}" y2="${(392-28*Math.cos(a)).toFixed(1)}" stroke="#14171b" stroke-width="2" opacity=".55"/>`;
+    }
+    labels.forEach((lb,i)=>{
+      const dp=detPt(cx,-70+70*i),act=i===ix;
+      labs+=`<text x="${dp[0].toFixed(1)}" y="${(dp[1]+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="${act?800:400}" fill="${act?"#e8eef4":"#79838e"}">${lb}</text>`;
+    });
+    return `${labs}
+    <circle cx="${cx}" cy="392" r="29" fill="url(#ind2KnobG)" stroke="#101216" stroke-width="1.5"/>
+    ${grips}
+    <line x1="${cx}" y1="392" x2="${px}" y2="${py}" stroke="#f2f5f7" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="392" r="6" fill="#1e2227" stroke="#79838e" stroke-width="1"/>
+    <circle cx="${cx}" cy="392" r="46" fill="#ffffff" opacity="0" style="cursor:pointer"/>
+    <text x="${cx}" y="450" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">${caption}</text>`;
+  };
   /* Field lines leave the north half of the magnet and enter
      the south half: two arcs above the magnet and two below,
      drawn inside the moving group so they travel with it and
      reverse with the pole orientation. The leading end of the
      magnet is its right end, the end that enters the coil
      first, so the right half carries the entering pole. */
-  const nX=nFirst?69:23,sX=nFirst?23:69;
+  const nX=nFirst?82:28,sX=nFirst?28:82;
   const fl=(y0,y1)=>{
-    const d1=`M ${nX} ${y0} C ${nX+34} ${y1}, ${sX-34} ${y1}, ${sX} ${y0}`;
-    const d2=`M ${nX} ${y0} C ${nX+22} ${(y0+y1)/2}, ${sX-22} ${(y0+y1)/2}, ${sX} ${y0}`;
-    return `<path d="${d1}" fill="none" stroke="var(--teal)" stroke-width="1.6" opacity=".65" marker-end="url(#indArrow)"/><path d="${d2}" fill="none" stroke="var(--teal)" stroke-width="1.3" opacity=".45" marker-end="url(#indArrow)"/>`;
+    const d1=`M ${nX} ${y0} C ${nX+40} ${y1}, ${sX-40} ${y1}, ${sX} ${y0}`;
+    const d2=`M ${nX} ${y0} C ${nX+26} ${(y0+y1)/2}, ${sX-26} ${(y0+y1)/2}, ${sX} ${y0}`;
+    return `<path d="${d1}" fill="none" stroke="#57b7a8" stroke-width="1.6" opacity=".65" marker-end="url(#ind2Arrow)"/><path d="${d2}" fill="none" stroke="#57b7a8" stroke-width="1.3" opacity=".45" marker-end="url(#ind2Arrow)"/>`;
   };
-  return `<svg viewBox="0 0 360 262" role="img" aria-label="${T("مغناطيس قضيبي بقطبين مظللين وخطوط مجال على عربة فوق سكة، يعبر ملفًا نحاسيًا على قالبه موصولًا بأسلاك إلى قابس توصيل وجلفانومتر","A bar magnet with shaded poles and field lines on a trolley over a rail, passing through a copper coil on its former wired to a connector plug and a galvanometer")}">
+  return `
    <defs>
-    <linearGradient id="indWoodG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#a4713d"/><stop offset=".5" stop-color="#8a5a2e"/><stop offset="1" stop-color="#6f4522"/>
+    <linearGradient id="ind2Bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/>
     </linearGradient>
-    <linearGradient id="indMagNG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#e2604d"/><stop offset=".5" stop-color="#c0392b"/><stop offset="1" stop-color="#8e2418"/>
+    <linearGradient id="ind2Body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/>
     </linearGradient>
-    <linearGradient id="indMagSG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#8fa6ba"/><stop offset=".5" stop-color="#5b7a99"/><stop offset="1" stop-color="#3d5875"/>
+    <linearGradient id="ind2Steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/>
     </linearGradient>
-    <linearGradient id="indCopperG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#e8a56f"/><stop offset=".5" stop-color="#c07a42"/><stop offset="1" stop-color="#8f5527"/>
+    <linearGradient id="ind2Gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eec96a"/><stop offset=".55" stop-color="#c99b3a"/><stop offset="1" stop-color="#a1762a"/>
     </linearGradient>
-    <linearGradient id="indFormerG" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="ind2Copper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d59a58"/><stop offset="1" stop-color="#96601f"/>
+    </linearGradient>
+    <linearGradient id="ind2Former" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#5d4a33"/><stop offset=".5" stop-color="#7d6547"/><stop offset="1" stop-color="#4c3a28"/>
     </linearGradient>
-    <linearGradient id="indBrassG" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
+    <linearGradient id="ind2MagN" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e2604d"/><stop offset=".5" stop-color="#c0392b"/><stop offset="1" stop-color="#8e2418"/>
     </linearGradient>
-    <linearGradient id="indSteelG" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#5f6a72"/><stop offset=".5" stop-color="#97a3ab"/><stop offset="1" stop-color="#525c63"/>
+    <linearGradient id="ind2MagS" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fa6ba"/><stop offset=".5" stop-color="#5b7a99"/><stop offset="1" stop-color="#3d5875"/>
     </linearGradient>
-    <marker id="indArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--teal)"/>
+    <radialGradient id="ind2KnobG" cx=".38" cy=".34" r=".95">
+      <stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/>
+    </radialGradient>
+    <marker id="ind2Arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#57b7a8"/>
     </marker>
    </defs>
-   <rect x="8" y="8" width="344" height="246" rx="12" fill="url(#indWoodG)" stroke="var(--ink)" stroke-width="1.5"/>
-   <rect class="pp-shade" x="8" y="8" width="344" height="22" rx="12"/>
-   <rect x="8" y="226" width="344" height="28" rx="12" fill="#000000" opacity=".16"/>
-   ${ppScrew(20,20)}${ppScrew(340,20)}${ppScrew(20,242)}${ppScrew(340,242)}
-   <text class="ins-num-sm" x="180" y="30" text-anchor="middle" style="fill:#f3e2c7">${T("يعبر المغناطيس الملف من اليسار إلى اليمين","The magnet crosses the coil from left to right")}</text>
-   <line x1="18" y1="158" x2="342" y2="158" stroke="url(#indSteelG)" stroke-width="3"/>
-   <line x1="18" y1="166" x2="342" y2="166" stroke="#000000" stroke-width="1" opacity=".3"/>
-   ${[30,86,282,330].map(x=>`<rect x="${x}" y="150" width="16" height="7" rx="2" fill="url(#indFormerG)" stroke="var(--ink)" stroke-width=".7"/>`).join("")}
-   <rect x="166" y="56" width="84" height="9" rx="3" fill="url(#indFormerG)" stroke="var(--ink)" stroke-width=".9"/>
-   <rect x="166" y="143" width="84" height="9" rx="3" fill="url(#indFormerG)" stroke="var(--ink)" stroke-width=".9"/>
-   <rect x="162" y="52" width="8" height="104" rx="3" fill="url(#indFormerG)" stroke="var(--ink)" stroke-width=".9"/>
-   <rect x="246" y="52" width="8" height="104" rx="3" fill="url(#indFormerG)" stroke="var(--ink)" stroke-width=".9"/>
-   ${coil}
-   <circle cx="188" cy="156" r="4.5" fill="url(#indBrassG)" stroke="var(--ink)" stroke-width="1"/>
-   <circle cx="228" cy="156" r="4.5" fill="url(#indBrassG)" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num" x="266" y="72" style="fill:#f3e2c7">${T("ملف","Coil")} · N = ${b.N}</text>
-   <text class="ins-num-sm" x="266" y="88" style="fill:#f3e2c7">${T("على قالبه","On its former")}</text>
-   <path d="M188 160 L188 196 L120 196" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
-   <path d="M120 196 L64 196 L64 234" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
-   <text class="ins-num-sm" x="64" y="250" text-anchor="middle" style="fill:#f3e2c7">${T("إلى الجلفانومتر","To the galvanometer")}</text>
-   <path d="M228 160 L228 184 L282 184" fill="none" stroke="var(--red)" stroke-width="2.4"/>
-   <rect class="ins-plate" x="282" y="172" width="52" height="26" rx="6"/>
-   <rect class="pp-shade" x="282" y="172" width="52" height="7" rx="4"/>
-   <circle cx="296" cy="185" r="3.4" style="fill:var(--ink)"/>
-   <circle cx="312" cy="185" r="3.4" style="fill:var(--ink)"/>
-   <text class="ins-num-sm" x="308" y="212" text-anchor="middle" style="fill:#f3e2c7">${T("مقبس التوصيل","Connector socket")}</text>
-   <g transform="translate(${plugged?0:-64} ${plugged?0:16})">
-     <path d="M352 232 L352 206 L344 198" fill="none" stroke="var(--red)" stroke-width="2.4"/>
-     <rect x="330" y="176" width="18" height="18" rx="4" fill="url(#indBrassG)" stroke="var(--ink)" stroke-width="1.1"/>
-     <rect x="316" y="181" width="15" height="3.6" rx="1.8" style="fill:var(--ink)"/>
-     <rect x="316" y="188" width="15" height="3.6" rx="1.8" style="fill:var(--ink)"/>
+   <rect x="0" y="0" width="720" height="540" fill="url(#ind2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <ellipse cx="162" cy="474" rx="140" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="578" cy="474" rx="130" ry="8" fill="#000" opacity=".32"/>
+   <text x="360" y="30" text-anchor="middle" font-size="12" fill="#9fb0bd">${T("يعبر المغناطيس الملف من اليسار إلى اليمين","The magnet crosses the coil from left to right")}</text>
+   <text x="24" y="60" font-size="9.5" fill="#8b96a1">${T("المس المغناطيس لقلب القطب الذي يدخل أولًا","Tap the magnet to flip the pole that enters first")}</text>
+   <rect x="24" y="176" width="672" height="10" rx="3" fill="url(#ind2Former)" stroke="#14171b" stroke-width="1"/>
+   ${[48,120,192,264,336,408,480,552,624].map(x=>`<rect x="${x}" y="168" width="18" height="8" rx="2" fill="url(#ind2Former)" stroke="#14171b" stroke-width=".7"/>`).join("")}
+   <line x1="24" y1="170" x2="696" y2="170" stroke="url(#ind2Steel)" stroke-width="3"/>
+   <path d="M 378 190 L 378 226 L 160 226 L 160 290" fill="none" stroke="#0c0e10" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
+   <path d="M 378 190 L 378 226 L 160 226 L 160 290" fill="none" stroke="${BLK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+   ${plugged
+     ?`<path d="M 152 262 C 120 340, 180 430, 320 452 C 400 464, 470 452, 502 436" fill="none" stroke="#0c0e10" stroke-width="7" stroke-linecap="round" opacity=".5"/><path d="M 152 262 C 120 340, 180 430, 320 452 C 400 464, 470 452, 502 436" fill="none" stroke="${BLK}" stroke-width="4" stroke-linecap="round"/>`
+     :`<path d="M 352 300 C 360 380, 420 440, 502 436" fill="none" stroke="#0c0e10" stroke-width="7" stroke-linecap="round" opacity=".5"/><path d="M 352 300 C 360 380, 420 440, 502 436" fill="none" stroke="${BLK}" stroke-width="4" stroke-linecap="round"/>`}
+   <g>
+    <rect x="336" y="80" width="14" height="96" rx="3" fill="url(#ind2Former)" stroke="#14171b" stroke-width=".9"/>
+    <rect x="450" y="80" width="14" height="96" rx="3" fill="url(#ind2Former)" stroke="#14171b" stroke-width=".9"/>
+    <rect x="350" y="80" width="100" height="14" fill="url(#ind2Former)" stroke="#14171b" stroke-width=".9"/>
+    <rect x="350" y="162" width="100" height="14" fill="url(#ind2Former)" stroke="#14171b" stroke-width=".9"/>
+    ${coil}
+    <rect x="374.5" y="176" width="7" height="10" fill="url(#ind2Steel)" stroke="#14171b" stroke-width=".8"/>
+    <circle cx="378" cy="190" r="6.5" fill="url(#ind2Gold)" stroke="#101216" stroke-width="1.2"/>
+    <rect x="418.5" y="66" width="7" height="14" fill="url(#ind2Steel)" stroke="#14171b" stroke-width=".8"/>
+    <circle cx="422" cy="62" r="6.5" fill="url(#ind2Gold)" stroke="#101216" stroke-width="1.2"/>
+    <text x="400" y="222" text-anchor="middle" font-size="12" font-weight="700" fill="#e8eef4">N = ${b.N}</text>
+    <text x="478" y="90" font-size="10" fill="#8b96a1">${T("ملف على قالبه","Coil on its former")}</text>
    </g>
-   <text class="ins-num-sm" x="196" y="244" text-anchor="middle" style="font-weight:700;fill:${plugged?"var(--teal)":"var(--red)"}">${plugged?T("القابس موصول: الدائرة مكتملة","Plug connected: the circuit is complete"):T("القابس خارج المقبس: الدائرة مفتوحة","Plug out of its socket: the circuit is open")}</text>
-   <rect id="indPlug" x="${plugged?308:244}" y="${plugged?164:180}" width="52" height="52" fill="#ffffff" opacity="0" role="button" aria-label="${T("قابس توصيل الملف: المسه لتوصيل الملف بالجلفانومتر أو فصله","Coil connector plug: tap it to connect the coil to the galvanometer or disconnect it")}" style="cursor:pointer"/>
+   <g>
+    <rect x="452" y="240" width="252" height="230" rx="14" fill="url(#ind2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="452" y="240" width="252" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    <circle cx="${gx}" cy="${gy}" r="${GR+7}" fill="none" stroke="#59616a" stroke-width="3"/>
+    <circle cx="${gx}" cy="${gy}" r="${GR}" fill="#f6f3ea"/>
+    ${gticks}
+    ${gmarker}
+    <text x="${gx}" y="${gy+54}" text-anchor="middle" font-size="13" font-weight="700" fill="#2a2e33">div</text>
+    <line x1="${gtx.toFixed(1)}" y1="${gty.toFixed(1)}" x2="${gx}" y2="${gy}" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>
+    <line x1="${gx}" y1="${gy}" x2="${gnd[0].toFixed(1)}" y2="${gnd[1].toFixed(1)}" stroke="#1c1f24" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="${gx}" cy="${gy}" r="7" fill="#39424c" stroke="#14171b" stroke-width="1"/>
+    <circle cx="510" cy="436" r="8" fill="url(#ind2Steel)" stroke="#101216" stroke-width="1.3"/>
+    <circle cx="510" cy="436" r="3" fill="#0c0e10"/>
+    <circle cx="646" cy="436" r="8" fill="url(#ind2Steel)" stroke="#101216" stroke-width="1.3"/>
+    <circle cx="646" cy="436" r="3" fill="#0c0e10"/>
+    <text x="578" y="460" text-anchor="middle" font-size="9.5" letter-spacing="1.5" fill="#7d8791">GALVANOMETER · LC = 1 div</text>
+    ${""/* screws */}
+    <g><circle cx="466" cy="254" r="3.2" fill="#59616a" stroke="#14171b" stroke-width="1"/><line x1="464" y1="254" x2="468" y2="254" stroke="#14171b" stroke-width="1.1"/></g>
+    <g><circle cx="690" cy="254" r="3.2" fill="#59616a" stroke="#14171b" stroke-width="1"/><line x1="688" y1="254" x2="692" y2="254" stroke="#14171b" stroke-width="1.1"/></g>
+   </g>
+   <g>
+    <rect x="24" y="300" width="276" height="170" rx="14" fill="url(#ind2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="24" y="300" width="276" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    <text x="162" y="332" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#b6c1ca">${T("تحكم القيادة","DRIVE CONTROL")}</text>
+    ${knob(88,LAB_IND.turns.indexOf(b.N),["100","200","300"],T("اللفات","TURNS"))}
+    ${knob(204,LAB_IND.speeds.indexOf(b.s),["1","2","3"],T("السرعة","SPEED"))}
+    <rect x="128" y="284" width="64" height="20" rx="5" fill="#242a31" stroke="#101216" stroke-width="1.3"/>
+    <circle cx="148" cy="294" r="4" fill="#0c0e10"/>
+    <circle cx="172" cy="294" r="4" fill="#0c0e10"/>
+   </g>
+   <path d="M 430 62 L 700 62 L 700 436 L 654 436" fill="none" stroke="#0c0e10" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
+   <path d="M 430 62 L 700 62 L 700 436 L 654 436" fill="none" stroke="${RED}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+   ${plugged
+     ?`<g>
+        <rect x="138" y="258" width="44" height="26" rx="5" fill="url(#ind2Gold)" stroke="#6e4d12" stroke-width="1.2"/>
+        <rect x="144" y="284" width="6" height="13" fill="#39424c"/>
+        <rect x="168" y="284" width="6" height="13" fill="#39424c"/>
+        <rect x="142" y="262" width="36" height="6" rx="3" fill="#ffffff" opacity=".25"/>
+       </g>`
+     :`<g>
+        <rect x="330" y="276" width="44" height="24" rx="5" fill="url(#ind2Gold)" stroke="#6e4d12" stroke-width="1.2"/>
+        <rect x="316" y="282" width="14" height="4" rx="2" fill="#39424c"/>
+        <rect x="316" y="290" width="14" height="4" rx="2" fill="#39424c"/>
+        <rect x="334" y="280" width="36" height="6" rx="3" fill="#ffffff" opacity=".25"/>
+       </g>`}
+   <text x="360" y="516" text-anchor="middle" font-size="13" font-weight="700" fill="${plugged?"#7ee2a0":"#ff8a7a"}">${plugged?T("القابس موصول: الدائرة مكتملة","Plug connected: the circuit is complete"):T("القابس خارج المقبس: الدائرة مفتوحة","Plug out of its socket: the circuit is open")}</text>
+   <g fill="#ffffff" opacity="0.01">
+    <rect x="120" y="246" width="80" height="64" role="button" aria-label="${T("قابس توصيل الملف ومقبسه: المسه لتوصيل الملف بالجلفانومتر أو فصله","Coil connector plug and socket: tap to connect the coil to the galvanometer or disconnect it")}" style="cursor:pointer"/>
+    ${plugged?"":`<rect x="306" y="264" width="80" height="48" role="button" aria-label="${T("قابس توصيل الملف على الطاولة: المسه لتوصيله في مقبسه","Coil connector plug on the table: tap to plug it into its socket")}" style="cursor:pointer"/>`}
+    <circle cx="88" cy="392" r="46" role="button" aria-label="${T("بكرة اختيار لفات الملف: المسها للتقدم موضعًا أو اسحبها بحركة دائرية","Coil turns selector knob: tap to advance one detent or drag in a circle")}" style="cursor:pointer"/>
+    <circle cx="204" cy="392" r="46" role="button" aria-label="${T("بكرة اختيار سرعة المرور: المسها للتقدم موضعًا أو اسحبها بحركة دائرية","Pass speed selector knob: tap to advance one detent or drag in a circle")}" style="cursor:pointer"/>
+    ${[88,204].map(cx=>[0,1,2].map(i=>{const a=(-70+70*i)*Math.PI/180;const lx=(cx+47*Math.sin(a)).toFixed(1),ly=(392-47*Math.cos(a)).toFixed(1);return `<circle cx="${lx}" cy="${ly}" r="21" role="button" aria-label="${cx===88?T("اختيار اللفات ","Turns selection ")+["100","200","300"][i]:T("اختيار السرعة ","Speed selection ")+(i+1)}" style="cursor:pointer"/>`;}).join("")).join("")}
+   </g>
    <g transform="translate(${b.magX.toFixed(0)} 0)">
-     ${fl(84,44)}
-     ${fl(124,164)}
-     <rect x="0" y="86" width="46" height="34" rx="3" fill="url(#${nFirst?"indMagSG":"indMagNG"})" stroke="var(--ink)" stroke-width="1.1"/>
-     <rect x="46" y="86" width="46" height="34" rx="3" fill="url(#${nFirst?"indMagNG":"indMagSG"})" stroke="var(--ink)" stroke-width="1.1"/>
-     <rect x="2" y="89" width="88" height="7" fill="#ffffff" opacity=".20"/>
-     <line x1="46" y1="86" x2="46" y2="120" stroke="var(--ink)" stroke-width="1.4"/>
-     <text x="23" y="110" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:15px">${nFirst?"S":"N"}</text>
-     <text x="69" y="110" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:15px">${nFirst?"N":"S"}</text>
-     <rect x="8" y="120" width="76" height="7" rx="3" fill="url(#indSteelG)" stroke="var(--ink)" stroke-width=".8"/>
-     <rect x="40" y="127" width="12" height="12" fill="url(#indSteelG)" stroke="var(--ink)" stroke-width=".8"/>
-     <circle cx="24" cy="146" r="7" fill="url(#indSteelG)" stroke="var(--ink)" stroke-width="1"/>
-     <circle cx="68" cy="146" r="7" fill="url(#indSteelG)" stroke="var(--ink)" stroke-width="1"/>
-     <circle cx="24" cy="146" r="2.4" style="fill:var(--ink)"/>
-     <circle cx="68" cy="146" r="2.4" style="fill:var(--ink)"/>
-   </g>
-  </svg>`;
+     ${fl(100,58)}
+     ${fl(148,168)}
+     <rect x="0" y="104" width="55" height="40" rx="3" fill="url(#${nFirst?"ind2MagS":"ind2MagN"})" stroke="#14171b" stroke-width="1.1"/>
+     <rect x="55" y="104" width="55" height="40" rx="3" fill="url(#${nFirst?"ind2MagN":"ind2MagS"})" stroke="#14171b" stroke-width="1.1"/>
+     <rect x="2" y="107" width="106" height="7" fill="#ffffff" opacity=".20"/>
+     <line x1="55" y1="104" x2="55" y2="144" stroke="#14171b" stroke-width="1.4"/>
+     <text x="27" y="132" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${nFirst?"S":"N"}</text>
+     <text x="82" y="132" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${nFirst?"N":"S"}</text>
+     <rect x="6" y="144" width="98" height="10" rx="3" fill="url(#ind2Steel)" stroke="#14171b" stroke-width=".8"/>
+     <rect x="49" y="154" width="12" height="10" fill="url(#ind2Steel)" stroke="#14171b" stroke-width=".8"/>
+     <circle cx="28" cy="168" r="7" fill="url(#ind2Steel)" stroke="#14171b" stroke-width="1"/>
+     <circle cx="82" cy="168" r="7" fill="url(#ind2Steel)" stroke="#14171b" stroke-width="1"/>
+     <circle cx="28" cy="168" r="2.4" fill="#0c0e10"/>
+     <circle cx="82" cy="168" r="2.4" fill="#0c0e10"/>
+     <rect x="-6" y="92" width="122" height="92" fill="#ffffff" opacity="0.01" role="button" aria-label="${T("المغناطيس القضيبي: المسه لقلب القطب الذي يدخل أولًا","Bar magnet: tap to flip the pole that enters first")}" style="cursor:pointer"/>
+   </g>`;
 }
 function buildIndBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   if(b.plugged===undefined)b.plugged=false;
+  if(b.magX===undefined||b.magX<24)b.magX=24;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" id="indPlugState" style="margin:0 0 4px"></p>
-   <p class="small" style="margin:0 0 4px">${T("القطب الذي يدخل أولًا:","Pole that enters first:")}</p>
-   <div class="lab-matrow" id="indPoles"></div>
-   <p class="small" style="margin:6px 0 4px">${T("عدد لفات الملف:","Coil turns:")}</p>
-   <div class="lab-matrow" id="indTurns"></div>
-   <p class="small" style="margin:6px 0 4px">${T("سرعة المرور:","Speed of the pass:")}</p>
-   <div class="lab-matrow" id="indSpeeds"></div>
-   <div class="lab-scene" id="indScene" dir="ltr" style="margin-top:10px"></div>
-   <div class="lab-scene" id="indGalv" dir="ltr" style="margin-top:10px"></div>
-   <button class="btn primary block" id="indPass" style="margin-top:10px;min-height:52px">${T("تمرير المغناطيس عبر الملف","Pass the magnet through the coil")}</button>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="indInD">${T("قمة الانحراف من علامة القمة (قسم، بإشارتها)","Peak deflection from the peak marker (divisions, with its sign)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="indInD" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">div</span></div></div>
-   </div>
-   <button class="btn amber block" id="indRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small" id="ind2State" style="margin:0 0 10px"></p>
+   <div class="lab-scene" id="indScene" dir="ltr"><svg id="ind2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة الحث الكهرومغناطيسي: مغناطيس قضيبي على عربة فوق سكة يعبر ملفًا على قالبه، وجلفانومتر بصفر في المنتصف، ولوحة تحكم قيادة ببكرتي لفات وسرعة وقابس توصيل","Electromagnetic induction bench: a bar magnet on a trolley over a rail crossing a coil on its former, a centre-zero galvanometer, and a drive control panel with turns and speed knobs and a connector plug")}"></svg></div>
+   <button class="btn primary block" id="indPass" style="margin-top:12px;min-height:52px">${T("تمرير المغناطيس عبر الملف","Pass the magnet through the coil")}</button>
+   <button class="btn amber block" id="indRecord" style="margin-top:10px;min-height:52px">${T("تسجيل القراءة","Record reading")}</button>
    <p class="small lab-hint" id="indHint"></p>
    <div id="indData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#indHint");
+  const svg=q("#ind2Svg");
   const speedName=s=>s===1?T("بطيئة، سرعة نسبية 1","Slow, relative speed 1"):(s===2?T("متوسطة، سرعة نسبية 2","Medium, relative speed 2"):T("سريعة، سرعة نسبية 3","Fast, relative speed 3"));
   const clearPeak=()=>{b.peak=null;b.passKey=null;b.needle=0;};
-  const paintChips=()=>{
-    const pw=q("#indPoles"),tw=q("#indTurns"),sw=q("#indSpeeds");if(!pw||!tw||!sw)return;
-    pw.innerHTML=["N","S"].map(p=>`<button type="button" class="lab-chip${b.pole===p?" on":""}" data-pole="${p}">${p==="N"?T("الشمالي أولًا","North first"):T("الجنوبي أولًا","South first")}</button>`).join("");
-    tw.innerHTML=LAB_IND.turns.map(n=>`<button type="button" class="lab-chip${b.N===n?" on":""}" data-n="${n}"><span dir="ltr">${n}</span> ${T("لفة","turns")}</button>`).join("");
-    sw.innerHTML=LAB_IND.speeds.map(s=>`<button type="button" class="lab-chip${b.s===s?" on":""}" data-s="${s}">${speedName(s)}</button>`).join("");
-    pw.querySelectorAll("button[data-pole]").forEach(x=>{x.onclick=()=>{if(b.passing)return;b.pole=x.dataset.pole;clearPeak();paintAll();};});
-    tw.querySelectorAll("button[data-n]").forEach(x=>{x.onclick=()=>{if(b.passing)return;b.N=+x.dataset.n;clearPeak();paintAll();};});
-    sw.querySelectorAll("button[data-s]").forEach(x=>{x.onclick=()=>{if(b.passing)return;b.s=+x.dataset.s;clearPeak();paintAll();};});
-  };
   const paintScene=()=>{
-    const sc=q("#indScene"),gv=q("#indGalv");if(!sc||!gv)return;
-    sc.innerHTML=indSceneSVG(session);
-    /* Connector plug toggle: the state lives on the bench
-       object (bench.plugged) and survives repaints; the
-       handler is rebound on the fresh scene node at every
-       paint, exactly like the Exp 14 core. Toggling clears
-       the held peak and requires a fresh pass, like any
-       other setting change. */
-    const pl=sc.querySelector("#indPlug");
-    if(pl)pl.onclick=()=>{
-      if(b.passing)return;
-      b.plugged=!b.plugged;clearPeak();paintAll();
-      hint.textContent=b.plugged
-        ?T("القابس موصول الآن: الملف متصل بالجلفانومتر والدائرة مكتملة. مرّر المغناطيس وسجل صفوفك، وستُوسم القابس موصول.","The plug is connected now: the coil is wired to the galvanometer and the circuit is complete. Pass the magnet and record your rows, and they will be tagged Plug connected.")
-        :T("القابس خارج المقبس الآن: الدائرة مفتوحة، فلن ينحرف المؤشر مهما مررت المغناطيس، والتسجيل مرفوض في هذه الحالة. المس القابس مرة أخرى لتوصيله قبل التسجيل.","The plug is out of its socket now: the circuit is open, so the needle will not deflect however you pass the magnet, and recording is refused in this state. Tap the plug again to connect it before recording.");
-    };
-    const ps=q("#indPlugState");
-    if(ps)ps.innerHTML=b.plugged
-      ?T("قابس التوصيل: ","Connector plug: ")+"<b>"+T("موصول","Connected")+"</b>"+T(" · الدائرة مكتملة والانحراف يصل إلى الجلفانومتر. المس القابس في المشهد لفصله وتجربة الدائرة المفتوحة."," · the circuit is complete and the deflection reaches the galvanometer. Tap the plug in the scene to disconnect it and try the open circuit.")
-      :T("قابس التوصيل: ","Connector plug: ")+"<b>"+T("خارج المقبس","Out of its socket")+"</b>"+T(" · الدائرة مفتوحة الآن: لا انحراف يصل إلى الجلفانومتر والتسجيل مرفوض في هذه الحالة. المس القابس في المشهد لتوصيله."," · the circuit is open now: no deflection reaches the galvanometer and recording is refused in this state. Tap the plug in the scene to connect it.");
-    gv.innerHTML=LAB_INSTRUMENTS.galvanometer(b.needle,b.peak);
+    if(!svg)return;
+    svg.innerHTML=ind2SceneInner(session);
+    const st=q("#ind2State");
+    if(st)st.innerHTML=T("قابس التوصيل: ","Connector plug: ")+"<b>"+(b.plugged?T("موصول، والدائرة مكتملة","Connected, and the circuit is complete"):T("خارج المقبس، والدائرة مفتوحة والتسجيل مرفوض","Out of its socket, the circuit is open and recording is refused"))+"</b>"
+      +T(" · القطب الداخل أولًا: "," · Pole entering first: ")+"<b>"+(b.pole==="N"?T("الشمالي","North"):T("الجنوبي","South"))+"</b>"
+      +T(" · اللفات: "," · Turns: ")+"<b dir=\"ltr\">"+b.N+"</b>"
+      +T(" · سرعة المرور: "," · Pass speed: ")+"<b>"+speedName(b.s)+"</b>";
   };
-  const paintAll=()=>{paintChips();paintScene();paintIndData(session);};
+  const paintAll=()=>{paintScene();paintIndData(session);};
+  const flipPole=()=>{
+    if(b.passing)return;
+    b.pole=b.pole==="N"?"S":"N";clearPeak();paintScene();
+    hint.textContent=b.pole==="N"
+      ?T("القطب الشمالي يدخل أولًا الآن: ستقفز الإبرة يمين الصفر عند المرور. مرّر المغناطيس وسجل الصف.","The north pole enters first now: the needle will kick to the right of zero on the pass. Pass the magnet and record the row.")
+      :T("القطب الجنوبي يدخل أولًا الآن: ستقفز الإبرة يسار الصفر عند المرور. مرّر المغناطيس وسجل الصف.","The south pole enters first now: the needle will kick to the left of zero on the pass. Pass the magnet and record the row.");
+  };
+  const togglePlug=()=>{
+    if(b.passing)return;
+    b.plugged=!b.plugged;clearPeak();paintAll();
+    hint.textContent=b.plugged
+      ?T("القابس موصول الآن: الملف متصل بالجلفانومتر والدائرة مكتملة. مرّر المغناطيس وسجل صفوفك، وستُوسم القابس موصول.","The plug is connected now: the coil is wired to the galvanometer and the circuit is complete. Pass the magnet and record your rows, and they will be tagged Plug connected.")
+      :T("القابس خارج المقبس الآن: الدائرة مفتوحة، فلن ينحرف المؤشر مهما مررت المغناطيس، والتسجيل مرفوض في هذه الحالة. المس القابس مرة أخرى لتوصيله قبل التسجيل.","The plug is out of its socket now: the circuit is open, so the needle will not deflect however you pass the magnet, and recording is refused in this state. Tap the plug again to connect it before recording.");
+  };
+  const setTurnsIx=ix=>{
+    ix=Math.max(0,Math.min(2,ix));
+    const v=LAB_IND.turns[ix];
+    if(v===b.N)return;
+    b.N=v;clearPeak();paintScene();
+    hint.textContent=T("عدد لفات الملف الآن "+AR(v)+" لفة كما يرسمه الملف: مرّر المغناطيس وسجل الصف عند هذا العدد.","The coil now has "+v+" turns, as the drawn coil shows: pass the magnet and record the row at this count.");
+  };
+  const setSpeedIx=ix=>{
+    ix=Math.max(0,Math.min(2,ix));
+    const v=LAB_IND.speeds[ix];
+    if(v===b.s)return;
+    b.s=v;clearPeak();paintScene();
+    hint.textContent=T("سرعة المرور الآن: ","The pass speed is now: ")+speedName(v)+T(". مرّر المغناطيس وسجل الصف عند هذه السرعة.",". Pass the magnet and record the row at this speed.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#indPass").onclick=()=>{
     if(b.passing)return;
@@ -28565,13 +28871,13 @@ function buildIndBench(session){
     const stepFn=now=>{
       if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
       const p=Math.min(1,(now-t0)/dur);
-      b.magX=10+p*560;
-      const pc=0.27;
+      b.magX=24+p*562;
+      const pc=0.5712;
       const bump=Math.exp(-Math.pow(p-pc,2)/(2*0.055));
       let wig=0;
       if(p>pc)wig=0.13*Math.sin((p-pc)*46)*Math.exp(-5.5*(p-pc));
       b.needle=peakVal*(bump+wig*(p<1?1:0));
-      if(p>=1){b.passing=false;b.needle=0;b.peak=b.plugged?peakVal:null;b.magX=10;
+      if(p>=1){b.passing=false;b.needle=0;b.peak=b.plugged?peakVal:null;b.magX=24;
         if(!b.plugged)hint.textContent=T("عبر المغناطيس الملف لكن المؤشر لم يتحرك: القابس خارج المقبس والدائرة مفتوحة، فلا يصل أي تيار مستحث إلى الجلفانومتر. المس القابس لتوصيله ثم مرّر من جديد.","The magnet crossed the coil but the needle did not move: the plug is out of its socket and the circuit is open, so no induced current reaches the galvanometer. Tap the plug to connect it, then pass again.");}
       paintScene();
       if(p<1)window.__raf=requestAnimationFrame(stepFn);
@@ -28581,18 +28887,67 @@ function buildIndBench(session){
   q("#indRecord").onclick=()=>{
     if(b.passing){hint.textContent=T("انتظر حتى ينتهي المرور وتثبت علامة القمة.","Wait until the pass finishes and the peak marker is held.");return;}
     if(!b.plugged){hint.textContent=T("التسجيل مرفوض والقابس خارج المقبس: الدائرة مفتوحة فلا انحراف يُقاس أصلًا، وقانون هذه التجربة واستخراجها لملف موصول بالجلفانومتر. المس القابس في المشهد لتوصيله، ثم مرّر المغناطيس وسجل الصف.","Recording is refused while the plug is out of its socket: the circuit is open, so there is no deflection to measure at all, and the law of this experiment and its extraction belong to a coil connected to the galvanometer. Tap the plug in the scene to connect it, then pass the magnet and record the row.");return;}
-    if(b.passKey!==indKey(b)||b.peak==null){hint.textContent=T("مرّر المغناطيس بالإعدادات الحالية أولًا، ثم اقرأ علامة القمة وسجّل الصف.","Pass the magnet with the current settings first, then read the peak marker and record the row.");return;}
-    const v=parseReading(q("#indInD").value);
-    if(isNaN(v)||v===0){hint.textContent=T("اكتب قمة الانحراف التي قرأتها من علامة القمة، بعدد الأقسام وبإشارتها.","Type the peak deflection you read from the peak marker, in divisions and with its sign.");return;}
-    if(Math.abs(v)>50){hint.textContent=T("قراءتك أكبر من مدى تدريج الجلفانومتر (50 قسمًا في كل جهة): راجع موضع العلامة.","Your reading is larger than the galvanometer scale range (50 divisions each way): check the position of the marker.");return;}
-    if((b.pole==="N"&&v<0)||(b.pole==="S"&&v>0)){hint.textContent=T("إشارة قراءتك لا توافق جهة العلامة لهذا القطب: القطب الشمالي الداخل يقفز بالمؤشر يمينًا والجنوبي يسارًا. راجع جهة العلامة.","The sign of your reading does not match the side of the marker for this pole: an entering north pole kicks the needle to the right and a south pole to the left. Check the side of the marker.");return;}
-    const row={pole:b.pole,N:b.N,s:b.s,d:v,plug:b.plugged?"in":"out"};
+    if(b.passKey!==indKey(b)||b.peak==null){hint.textContent=T("مرّر المغناطيس بالإعدادات الحالية أولًا، ثم سجل الصف من علامة القمة المثبتة.","Pass the magnet with the current settings first, then record the row from the held peak marker.");return;}
+    const row={pole:b.pole,N:b.N,s:b.s,d:b.peak,plug:"in"};
     const ix=session.rows.findIndex(rw=>rw.pole===row.pole&&rw.N===row.N&&rw.s===row.s);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    const inp=q("#indInD");if(inp)inp.value="";
     paintIndData(session);
-    hint.textContent=T("سُجل الصف في الجدول. غيّر القطب أو اللفات أو السرعة ومرّر من جديد.","Row recorded in the table. Change the pole, the turns or the speed and pass again.");
+    hint.textContent=T("سُجل الصف في الجدول من علامة القمة بعينها. غيّر القطب أو اللفات أو السرعة ومرّر من جديد.","Row recorded in the table from the peak marker itself. Change the pole, the turns or the speed and pass again.");
   };
+  /* Direct manipulation only: handlers live on the persistent
+     SVG root and hit-test by coordinates converted through the
+     letterbox-aware svgPt (meet scale plus centred offsets),
+     so the mapping matches the drawn scene at every workspace
+     fit, hug, upscale and zoom state. Taps apply at
+     pointerdown itself, so no repaint can swallow them. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
+  const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/540),ox=(r.width-720*s)/2,oy=(r.height-540*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
+  const KNOBS=[{cx:88,kind:"N"},{cx:204,kind:"s"}];
+  const detLabelPt=(cx,i)=>{const a=(-70+70*i)*Math.PI/180;return{x:cx+47*Math.sin(a),y:392-47*Math.cos(a)};};
+  const knobIx=kind=>kind==="N"?LAB_IND.turns.indexOf(b.N):LAB_IND.speeds.indexOf(b.s);
+  const applyKnob=(kind,ix)=>{if(kind==="N")setTurnsIx(ix);else setSpeedIx(ix);};
+  svg.addEventListener("pointerdown",e=>{
+    if(b.passing)return;
+    const p=svgPt(e);
+    /* connector plug and its socket */
+    const inSocket=p.x>=120&&p.x<=200&&p.y>=246&&p.y<=310;
+    const inPlugOut=!b.plugged&&p.x>=306&&p.x<=386&&p.y>=264&&p.y<=312;
+    if(inSocket||inPlugOut){togglePlug();return;}
+    /* magnet: flip the entering pole */
+    if(p.x>=b.magX-8&&p.x<=b.magX+118&&p.y>=92&&p.y<=184){flipPole();return;}
+    /* selector knobs: a tap on a detent label selects it; a
+       tap on the knob itself advances one detent at the press;
+       a circular drag then steps by accumulated rotation */
+    for(const kb of KNOBS){
+      for(let i=0;i<3;i++){
+        const dp=detLabelPt(kb.cx,i);
+        if(Math.hypot(p.x-dp.x,p.y-dp.y)<=21){applyKnob(kb.kind,i);return;}
+      }
+      if(Math.hypot(p.x-kb.cx,p.y-392)<=46){
+        applyKnob(kb.kind,(knobIx(kb.kind)+1)%3);
+        drag={kind:kb.kind,cx:kb.cx,last:Math.hypot(p.x-kb.cx,p.y-392)>=14?Math.atan2(p.y-392,p.x-kb.cx)*180/Math.PI:null,acc:0};
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        e.preventDefault();
+        return;
+      }
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag||b.passing)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
+    const p=svgPt(e);
+    if(Math.hypot(p.x-drag.cx,p.y-392)<14)return;
+    const a=Math.atan2(p.y-392,p.x-drag.cx)*180/Math.PI;
+    if(drag.last===null){drag.last=a;return;}
+    let d=a-drag.last;
+    if(d>180)d-=360;if(d<-180)d+=360;
+    drag.last=a;drag.acc+=d;
+    while(drag.acc>=40){drag.acc-=40;applyKnob(drag.kind,knobIx(drag.kind)+1);}
+    while(drag.acc<=-40){drag.acc+=40;applyKnob(drag.kind,knobIx(drag.kind)-1);}
+  });
+  svg.addEventListener("pointerup",()=>{drag=null;});
+  svg.addEventListener("pointercancel",()=>{drag=null;});
   paintAll();
 }
 function paintIndData(session){
