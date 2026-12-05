@@ -31877,71 +31877,66 @@ function paintRlc2Data(session){
 }
 
 Object.assign(LAB_DEFS,{
-  /* Experiment 28: THE TRANSFORMER. Stage A: the learner
-     picks stated primary and secondary turn counts, sets
-     the primary voltage with the unlabelled slider of the
-     earlier electrical benches and reads V1 and V2 on two
-     kit VOLTMETERS. Rows store N1, N2 and their two
-     readings; the extraction compares each row's V2/V1
-     with N2/N1 and fits V2 against the turns ratio for the
-     rows sharing one V1, comparing the slope with that V1.
-     Stage B: a stated load resistor on the secondary at a
-     stated fixed operating point; the learner reads the
-     primary and secondary currents on two kit AMMETERS and
-     the two voltages again, and computes the efficiency,
-     which the bench's model holds at 90 percent by a stated
-     core loss of 10 percent.
-     CALIBRATION (perfection pass, audited over the full
-     generatable parameter space: N1 in {200, 300, 600},
-     N2 in {100, 200, 300, 600}, slider Vset from 4 to 12 V
-     in 0.5 V steps, perfect readings at the instruments'
-     real granularity, the voltmeter needle resting at
-     0.1 V and the ammeter needle at 0.02 A): 142 of the
-     204 (Vset, turns) combinations pass the shipped record
-     gates (true V2 between 2.4 V and the 15 V end of the
-     voltmeter scale, so no generatable reading can leave
-     its instrument's span), and every slider setting keeps
-     at least 4 distinct recordable turns ratios, so every
-     session can complete. The worst per row difference
-     between V2/V1 and N2/N1 over all 142 combinations is
-     1.82 percent (Vset 5.5 V, turns 200/100, V2 read as
-     2.8 V against a true 2.75 V). The shipped fit is the
-     free intercept least squares line of V2 against the
-     turns ratio, and over EVERY recordable subset with
-     four or more distinct ratios at one fixed V1 (all
-     2^12 subsets at each of the 17 slider settings were
-     enumerated) its worst slope error against that V1 is
-     0.87 percent, so unlike Experiments 3, 22 and 23 the
-     free intercept cannot break the standing rule on
-     bunched subsets here and the fit form stays as
-     shipped. At the stage B operating point the perfect
-     readings are V1 = V2 = 12.0 V, I2 = 1.20 A and
-     I1 = 1.34 A (the true 1.3333 A at the ammeter's
-     0.02 A needle granularity), giving an efficiency of
-     89.55 percent, a difference of 0.50 percent from the
-     model 90 percent. Displayed equals used: typed
-     readings are rounded at record time to the exact
-     granularity the instrument displays (voltages to
-     0.1 V, currents to 0.02 A, via elecRoundV and
-     elecRoundI), so the stored number, the table cell and
-     the number every calculation uses are one number.
-     TOUCH (extended standard): a knife switch in the
-     secondary loop of the loaded scene, the load switch,
-     drawn with a hinged blade and two clear states in the
-     pattern of Experiments 11 and 19. It starts CLOSED
-     (bench state s2.swClosed), so stage B behaves exactly
-     as shipped until the learner taps the blade: opening
-     it breaks the load circuit, the secondary voltmeter
-     still reads the open circuit voltage, both ammeters
-     return to zero, and computing the efficiency is
-     refused with a bilingual bench note, because with no
-     load current there is no output power to measure.
-     Tapping again closes it and stage B works as before;
-     stage A rows and any computed efficiency are
-     untouched, and the state lives on the bench object
-     and survives repaints. Blade handle colour follows
-     the lab's standing convention: teal while the bench
-     can measure (switch closed), red while it cannot. */
+  /* Experiment 28: THE TRANSFORMER — FLAGSHIP REBUILD on the
+     Exp 11 template. Stage A: the learner picks stated
+     primary and secondary turn counts by tapping the selector
+     studs on the two selector plates in the scene, sets the
+     primary voltage with the supply's detent knob (17 detents,
+     4 to 12 V in 0.5 V steps, the shipped control settings) and
+     reads V1 and V2 on two digital LCD voltmeters wired across
+     the two coils. The Record button captures the two displayed
+     voltages; rows store N1, N2 and the displayed pair; the
+     extraction compares each row's V2/V1 with N2/N1 and fits
+     V2 against the turns ratio for the rows sharing one
+     displayed V1, comparing the slope with that V1. Stage B: a
+     stated load resistor on the secondary at a stated fixed
+     operating point; four digital meters in the loaded scene
+     (V1, I1, V2, I2) are captured by the Compute button, and
+     the efficiency is compared with the bench model's 90
+     percent (stated core loss 10 percent).
+     SINGLE SOURCE OF TRUTH: tr2Calc computes V2 = Vset*N2/N1
+     at full precision; rounding happens only at the two LCD
+     displays, at the voltmeters' own 0.1 V resolution
+     (elecRoundV). The stage B operating point is the shipped
+     trLoadTrue model untouched.
+     GENERATOR, GATES AND SCORING UNCHANGED (the perfection
+     pass audit of the shipped bench, whose physics,
+     resolutions and gates are unchanged): N1 in {200, 300,
+     600}, N2 in {100, 200, 300, 600}, Vset 4 to 12 V in
+     0.5 V steps; of the 204 (Vset, turns) combinations 142
+     pass the record gates (true V2 between 2.4 V and the
+     15 V end of the voltmeter span, the display showing OL
+     above 15 V), every Vset keeps at least 4 distinct
+     recordable ratios, the worst per row difference is
+     1.82 percent and the worst fitted slope error over every
+     recordable subset is 0.87 percent. At the stage B point
+     the displayed readings are V1 = V2 = 12.0 V, I2 = 1.20 A
+     and I1 = 1.34 A, giving an efficiency of 89.55 percent,
+     a difference of 0.50 percent from the model 90 percent.
+     RANGE NOTE (the Exp 12 exception): each meter keeps ONE
+     deliberate range — the voltmeters' 0.1 V resolution and
+     15 V span are themselves part of this bench's audited
+     gate calibration (the 2.4 V floor and the 15 V ceiling),
+     and the stage B ammeters' 0.02 A resolution is what makes
+     the displayed I1 = 1.34 A and the 0.50 percent efficiency
+     difference, so no range switch is fitted.
+     SAMPLES NOTE: this experiment has NO hidden measured
+     component — the turn counts are stated options the
+     learner selects, both voltages are read off the meters,
+     and the stage B operating point is fully stated — so the
+     samples rule does not apply and no artificial samples
+     were invented for it.
+     TOUCH: a knife switch in the secondary loop of the loaded
+     scene, drawn with a hinged blade and two clear states,
+     starts CLOSED (bench state s2.swClosed): opening it
+     breaks the load circuit, the secondary voltmeter still
+     reads the open circuit voltage, both ammeters return to
+     zero, and computing the efficiency is refused, exactly as
+     shipped. All interaction is direct manipulation on the
+     persistent SVG roots with the letterbox-aware coordinate
+     conversion: tap steps apply at pointerdown itself, and
+     drag state is cleaned on pointerup, pointercancel and
+     the buttons guard. */
   28:{
     n:28,kind:"bench",
     formula:"\\frac{V_2}{V_1} = \\frac{N_2}{N_1}",
@@ -31951,29 +31946,29 @@ Object.assign(LAB_DEFS,{
     instructions:{
       ar:{
         works:"المحول ملفان حول قلب حديدي واحد: التيار المتردد في الملف الابتدائي يصنع تدفقًا مغناطيسيًا متغيرًا في القلب، وهذا التدفق نفسه يقطع لفات الملف الثانوي كلها، فيتولد في كل لفة الجهد نفسه الذي يتولد في كل لفة من لفات الابتدائي. لهذا يتناسب جهد الثانوي مع جهد الابتدائي بنسبة عدد اللفات تمامًا: V2 على V1 تساوي N2 على N1، فإذا كانت لفات الثانوي ضعف لفات الابتدائي تضاعف الجهد، وإذا كانت نصفها انخفض الجهد إلى النصف. لكن الطاقة لا تخرج كاملة: جزء منها يضيع حرارة في القلب الحديدي نفسه بفعل التيارات الدوامية والهسترة المغناطيسية، فتكون القدرة الخارجة أقل من الداخلة دائمًا، وكفاءة المحول هي نسبة القدرة الخارجة إلى الداخلة. في مرحلة الحمل تقيس الكفاءة بنفسك من أربعة عدّادات: قدرة الخرج هي جهد الثانوي في تياره، وقدرة الدخل هي جهد الابتدائي في تياره، ونموذج هذه المنصة يفقد 10 بالمئة من قدرة الدخل في القلب كما هو معلن عليها، فالكفاءة الصادقة التي ستجدها قريبة من 90 بالمئة لا من 100 بالمئة.",
-        moves:"في المرحلة الأولى اختر عدد لفات الابتدائي من شرائحه المعلنة (200 أو 300 أو 600) وعدد لفات الثانوي من شرائحه (100 أو 200 أو 300 أو 600)، واضبط جهد الابتدائي بالمنزلق من غير أرقام: الجهد الحقيقي تقرؤه على فولتميتر الابتدائي، وجهد الثانوي على فولتميتر ثانٍ بجانبه، وكلاهما من عدّادات العدة التناظرية بأصغر قسم 0.5 فولت وتقدير لأقرب 0.1 فولت. قراءتك المكتوبة تُقرّب عند التسجيل إلى أقرب 0.1 فولت، وهو التدرج الذي تقف عنده إبرة الفولتميتر نفسه، فالرقم المخزّن والذي تُبنى عليه النسب والرسم هو الرقم الذي قرأته بعينه. لن تقبل المنصة صفًا جهده الثانوي الحقيقي خارج مدى التدريج أو أصغر من 2.4 فولت، لأن قراءة كهذه لا تكون صادقة: غيّر الجهد أو نسبة اللفات حتى يقع الجهد الثانوي في مدى مريح. سجّل صفوفًا عند أربع نسب لفات مختلفة على الأقل وبجهد ابتدائي واحد ثابت لفتح رسم الاستخراج، فالميل يُقاس عند جهد ثابت. في المرحلة الثانية تثبّت المنصة نقطة تشغيل معلنة: لفات 300 و300، وحمل 10 أوم على الثانوي، وجهد ابتدائي 12 فولت، وخسارة قلب معلنة 10 بالمئة، فاقرأ العدّادات الأربعة: الجهدين على الفولتميترين والتيارين على الأميترين، واكتب قراءاتك واضغط حساب الكفاءة. قراءاتك المكتوبة في هذه المرحلة تُقرّب أيضًا عند الحساب إلى التدرج الذي تعرضه كل أداة: الجهدان إلى أقرب 0.1 فولت والتياران إلى أقرب 0.02 أمبير، فالكفاءة تُحسب من الأرقام التي قرأتها بعينها. وفي الخط السفلي لدائرة الثانوي في المشهد المحمّل مفتاح سكين حقيقي هو مفتاح الحمل: يبدأ مغلقًا فتكتمل دائرة الحمل، والمس شفرته فينفتح وتنقطع دائرة الحمل: يبقى جهد الثانوي مقروءًا على فولتميتره لأنه جهد الدائرة المفتوحة، لكن تيار الثانوي يصبح صفرًا ويعود أميتر الابتدائي إلى الصفر معه، وحساب الكفاءة مرفوض ما دام المفتاح مفتوحًا لأنه لا توجد قدرة خرج تُقاس، فأغلقه بلمس الشفرة من جديد قبل أن تكتب قراءات المرحلة الثانية.",
+        moves:"على طاولة المعمل الغامقة مشهد واحد مرسوم بأجهزته الحقيقية، وكل تحكم فيه بلمس الجهاز نفسه أو سحبه، فلا منزلقات ولا خانات كتابة. في المرحلة الأولى اختر عدد لفات الابتدائي بلمس أحد مسامير لوحة اختيار الابتدائي أسفل المشهد (200 أو 300 أو 600 لفة)، وعدد لفات الثانوي بلمس أحد مسامير لوحته (100 أو 200 أو 300 أو 600 لفة): المسمار المختار يبرز مميزًا، وعدد حزم اللفات المرسومة على طرفي القلب يتبع اختيارك. واضبط جهد الابتدائي ببكرة المصدر المتردد: المس نصفها الأيمن لرفع الجهد خطوة 0.5 فولت أو نصفها الأيسر لخفضه، أو اسحبها بحركة دائرية فتتحرك على مواضع انطباقها من 4 إلى 12 فولت، وشاشة المصدر تعرض الجهد المضبوط. الجهدان الحقيقيان تقرؤهما على فولتميترين رقميين أعلى المشهد موصولين عبر الملفين: فولتميتر الابتدائي V1 وفولتميتر الثانوي V2، وكلاهما يعرض بدقة 0.1 فولت وبمدى واحد مقصود سقفه 15 فولت لأن دقته وسقفه جزء من معايرة بوابات هذه التجربة: إن تجاوز الجهد الثانوي الحقيقي 15 فولت أظهر فولتميتره OL. اضغط زر «تسجيل القراءة» فيلتقط الصف الجهدين المعروضين على الشاشتين بعينهما مع عددي اللفات، فالرقم المسجل والذي تُبنى عليه النسب والرسم هو الرقم المعروض نفسه. لن تقبل المنصة صفًا جهده الثانوي خارج المدى (OL) أو أصغر من 2.4 فولت، لأن قراءة كهذه لا تكون صادقة: غيّر الجهد أو نسبة اللفات حتى يقع الجهد الثانوي في مدى مريح. سجّل صفوفًا عند أربع نسب لفات مختلفة على الأقل وبجهد ابتدائي واحد ثابت لفتح رسم الاستخراج، فالميل يُقاس عند جهد ثابت. في المرحلة الثانية تثبّت المنصة نقطة تشغيل معلنة: لفات 300 و300، وحمل 10 أوم على الثانوي، وجهد ابتدائي 12 فولت، وخسارة قلب معلنة 10 بالمئة، وفي مشهدها المحمّل أربعة عدّادات رقمية: الجهدان على الفولتميترين والتياران على الأميترين، فاضغط زر حساب الكفاءة فيلتقط القراءات الأربع المعروضة بعينها ويحسب كفاءتك منها. وفي الخط السفلي لدائرة الثانوي في المشهد المحمّل مفتاح سكين حقيقي هو مفتاح الحمل: يبدأ مغلقًا فتكتمل دائرة الحمل، والمس شفرته فينفتح وتنقطع دائرة الحمل: يبقى جهد الثانوي مقروءًا على فولتميتره لأنه جهد الدائرة المفتوحة، لكن تيار الثانوي يصبح صفرًا ويعود أميتر الابتدائي إلى الصفر معه، وحساب الكفاءة مرفوض ما دام المفتاح مفتوحًا لأنه لا توجد قدرة خرج تُقاس، فأغلقه بلمس الشفرة من جديد قبل حساب الكفاءة.",
         steps:[
-          "المرحلة الأولى: اختر عددي اللفات N1 وN2 من الشرائح المعلنة أعلى المنصة.",
-          "حرّك منزلق جهد الابتدائي إلى موضع تختاره، واقرأ جهد الابتدائي الحقيقي على فولتميتر الابتدائي بالفولت، مقدّرًا كسر القسم لأقرب 0.1 فولت.",
-          "اقرأ جهد الثانوي على فولتميتر الثانوي بالطريقة نفسها، واكتب قراءتيك في خانتيهما واضغط «تسجيل الصف»: يظهر الصف بلفّاته وجهديك ونسبة V2/V1 وفرقها عن N2/N1.",
-          "إذا رفضت المنصة الصف لأن الجهد الثانوي خارج المدى أو صغير جدًا، غيّر موضع المنزلق أو نسبة اللفات وحاول من جديد.",
+          "المرحلة الأولى: اختر عددي اللفات N1 وN2 بلمس مسامير لوحتي الاختيار أسفل المشهد، ولاحظ عدد حزم اللفات على القلب يتبع اختيارك.",
+          "اضبط بكرة المصدر المتردد بلمسها أو سحبها دائريًا إلى جهد تختاره، واقرأ الجهدين على شاشتي الفولتميترين الرقميين أعلى المشهد.",
+          "اضغط «تسجيل القراءة»: يلتقط الصف الجهدين المعروضين بعينهما، ويظهر بلفّاته وجهديك ونسبة V2/V1 وفرقها عن N2/N1.",
+          "إذا رفضت المنصة الصف لأن الجهد الثانوي خارج المدى (OL على فولتميتره) أو صغير جدًا، غيّر موضع البكرة أو نسبة اللفات وحاول من جديد.",
           "كرر القياس حتى تجمع أربعة صفوف على الأقل بنسب لفات مختلفة كلها عند قراءة الجهد الابتدائي نفسها، فيفتح رسم V2 مقابل نسبة اللفات واستخراجه.",
           "اقرأ ميل الخط وقارنه بجهدك الابتدائي، واقرأ فروق الصفوف المئوية، فهي صدق نسبة اللفات من قراءاتك أنت.",
-          "المرحلة الثانية: لاحظ نقطة التشغيل المعلنة (لفات 300 و300، حمل 10 أوم، جهد ابتدائي 12 فولت، خسارة قلب 10 بالمئة)، واقرأ الجهدين على الفولتميترين والتيارين على الأميترين في الدائرة المحمّلة. ولاحظ مفتاح الحمل في الخط السفلي لدائرة الثانوي بالمشهد: جرّب فتحه بلمس شفرته فترى جهد الثانوي باقيًا على فولتميتره وتيارَي الدائرة عند الصفر، ثم أغلقه بلمس الشفرة من جديد قبل القياس، فحساب الكفاءة مرفوض والمفتاح مفتوح.",
-          "اكتب قراءات العدّادات الأربعة في المرحلة الثانية واضغط حساب الكفاءة: تعرض المنصة كفاءتك المحسوبة من قراءاتك مقابل كفاءة النموذج 90 بالمئة وفرقها، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+          "المرحلة الثانية: لاحظ نقطة التشغيل المعلنة (لفات 300 و300، حمل 10 أوم، جهد ابتدائي 12 فولت، خسارة قلب 10 بالمئة)، واقرأ الجهدين والتيارين على العدّادات الأربعة الرقمية في المشهد المحمّل. ولاحظ مفتاح الحمل في الخط السفلي لدائرة الثانوي: جرّب فتحه بلمس شفرته فترى جهد الثانوي باقيًا على فولتميتره وتيارَي الدائرة عند الصفر، ثم أغلقه بلمس الشفرة من جديد قبل حساب الكفاءة، فالحساب مرفوض والمفتاح مفتوح.",
+          "اضغط زر حساب الكفاءة: يلتقط الزر القراءات الأربع المعروضة بعينها ويعرض كفاءتك المحسوبة منها مقابل كفاءة النموذج 90 بالمئة وفرقها، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"A transformer is two coils around one iron core: the alternating current in the primary coil makes a changing magnetic flux in the core, and that same flux cuts every turn of the secondary coil, so the same voltage is induced in each turn of the secondary as in each turn of the primary. The secondary voltage is therefore proportional to the primary voltage in the exact ratio of the turn counts: V2 over V1 equals N2 over N1. If the secondary has twice the turns of the primary the voltage doubles, and if it has half the turns the voltage halves. But the energy does not come out whole: part of it is lost as heat in the iron core itself through eddy currents and magnetic hysteresis, so the output power is always less than the input power, and the efficiency of the transformer is the ratio of the output power to the input power. In the load stage you measure the efficiency yourself from four meters: the output power is the secondary voltage times its current, and the input power is the primary voltage times its current. The model of this bench loses 10 percent of the input power in the core, as stated on it, so the honest efficiency you will find is close to 90 percent, not to 100 percent.",
-        moves:"In stage 1, choose the primary turn count from its stated chips (200, 300 or 600) and the secondary turn count from its chips (100, 200, 300 or 600), and set the primary voltage with the unlabelled slider: the true voltage is read on the primary voltmeter, and the secondary voltage on a second voltmeter beside it, both of them the analog kit meters with a least count of 0.5 V and estimation to the nearest 0.1 V. Your typed reading is rounded at record time to the nearest 0.1 V, the very granularity the voltmeter needle itself rests at, so the number stored, and the one the ratios and the graph are built from, is the number you read. The bench will not accept a row whose true secondary voltage is off the scale or smaller than 2.4 V, because such a reading cannot be honest: change the voltage or the turns ratio until the secondary voltage falls in a comfortable range. Record rows at at least four different turns ratios, all at one fixed primary voltage, to unlock the extraction graph, because the slope is measured at a fixed voltage. In stage 2 the bench fixes a stated operating point: turns 300 and 300, a load of 10 ohms on the secondary, a primary voltage of 12 V, and a stated core loss of 10 percent. Read the four meters: the two voltages on the voltmeters and the two currents on the ammeters, type your readings and press Compute the efficiency. Your typed readings in this stage are also rounded at compute time to the granularity each instrument displays: the two voltages to the nearest 0.1 V and the two currents to the nearest 0.02 A, so the efficiency is computed from the very numbers you read. In the bottom line of the secondary loop in the loaded scene there is a real knife switch, the load switch: it starts closed, completing the load circuit, and tapping its blade opens it and breaks the load circuit: the secondary voltage still reads on its voltmeter, because it is the open circuit voltage, but the secondary current becomes zero and the primary ammeter returns to zero with it, and computing the efficiency is refused while the switch is open, because there is no output power to measure. Close it again by tapping the blade before you type the stage 2 readings.",
+        moves:"On the dark lab table stands one scene drawn as its real apparatus, and every control on it works by touching or dragging the device itself: there are no sliders and no typing boxes. In stage 1, choose the primary turn count by tapping one of the studs on the primary selector plate below the scene (200, 300 or 600 turns) and the secondary turn count on its plate (100, 200, 300 or 600 turns): the chosen stud stands out highlighted, and the number of winding bands drawn on the two limbs of the core follows your choice. Set the primary voltage with the AC supply's knob: tap its right half to raise the voltage by one 0.5 V step or its left half to lower it, or drag it in a circle and it moves over its detents from 4 to 12 V, while the supply's own display shows the set voltage. The two true voltages are read on two digital voltmeters at the top of the scene wired across the two coils: the primary voltmeter V1 and the secondary voltmeter V2, each displaying at 0.1 V resolution on one deliberate range whose ceiling is 15 V, because its resolution and ceiling are part of this experiment's audited gate calibration: if the true secondary voltage exceeds 15 V its voltmeter shows OL. Press the «Record reading» button and the row captures the two voltages exactly as displayed, together with the two turn counts, so the number stored, and the one the ratios and the graph are built from, is the displayed number itself. The bench will not accept a row whose secondary voltage is out of range (OL) or smaller than 2.4 V, because such a reading cannot be honest: change the voltage or the turns ratio until the secondary voltage falls in a comfortable range. Record rows at at least four different turns ratios, all at one fixed primary voltage, to unlock the extraction graph, because the slope is measured at a fixed voltage. In stage 2 the bench fixes a stated operating point: turns 300 and 300, a load of 10 ohms on the secondary, a primary voltage of 12 V, and a stated core loss of 10 percent, and its loaded scene carries four digital meters: the two voltages on the voltmeters and the two currents on the ammeters. Press the Compute the efficiency button and it captures the four displayed readings exactly as they are and computes your efficiency from them. In the bottom line of the secondary loop in the loaded scene there is a real knife switch, the load switch: it starts closed, completing the load circuit, and tapping its blade opens it and breaks the load circuit: the secondary voltage still reads on its voltmeter, because it is the open circuit voltage, but the secondary current becomes zero and the primary ammeter returns to zero with it, and computing the efficiency is refused while the switch is open, because there is no output power to measure. Close it again by tapping the blade before computing the efficiency.",
         steps:[
-          "Stage 1: choose the turn counts N1 and N2 from the stated chips above the bench.",
-          "Move the primary voltage slider to a position you choose, and read the true primary voltage on the primary voltmeter in volts, estimating the fraction of a division to the nearest 0.1 V.",
-          "Read the secondary voltage on the secondary voltmeter in the same way, type your two readings into their boxes and press «Record row»: the row appears with its turns, your two voltages, the ratio V2/V1 and its difference from N2/N1.",
-          "If the bench refuses the row because the secondary voltage is out of range or too small, change the slider position or the turns ratio and try again.",
+          "Stage 1: choose the turn counts N1 and N2 by tapping the studs of the two selector plates below the scene, and note the number of winding bands on the core following your choice.",
+          "Set the AC supply knob by tapping it or dragging it in a circle to a voltage you choose, and read the two voltages on the displays of the two digital voltmeters at the top of the scene.",
+          "Press «Record reading»: the row captures the two displayed voltages exactly as they are, and appears with its turns, your two voltages, the ratio V2/V1 and its difference from N2/N1.",
+          "If the bench refuses the row because the secondary voltage is out of range (OL on its voltmeter) or too small, change the knob position or the turns ratio and try again.",
           "Repeat the measurement until you have at least four rows with different turns ratios, all at the same primary voltage reading, and the graph of V2 against the turns ratio and its extraction will unlock.",
           "Read the slope of the line and compare it with your primary voltage, and read the percentage differences of the rows: they are the honesty of the turns ratio from your own readings.",
-          "Stage 2: note the stated operating point (turns 300 and 300, a load of 10 ohms, a primary voltage of 12 V, a core loss of 10 percent), and read the two voltages on the voltmeters and the two currents on the ammeters in the loaded circuit. Note the load switch in the bottom line of the secondary loop in the scene: try opening it by tapping its blade and see the secondary voltage stay on its voltmeter while both circuit currents sit at zero, then close it again by tapping the blade before you measure, because computing the efficiency is refused while the switch is open.",
-          "Type the four meter readings in stage 2 and press Compute the efficiency: the bench shows your efficiency computed from your readings against the model efficiency of 90 percent and their difference. Then press the finish button to save your result."
+          "Stage 2: note the stated operating point (turns 300 and 300, a load of 10 ohms, a primary voltage of 12 V, a core loss of 10 percent), and read the two voltages and the two currents on the four digital meters in the loaded scene. Note the load switch in the bottom line of the secondary loop: try opening it by tapping its blade and see the secondary voltage stay on its voltmeter while both circuit currents sit at zero, then close it again by tapping the blade before computing, because computing is refused while the switch is open.",
+          "Press the Compute the efficiency button: it captures the four displayed readings exactly as they are and shows your efficiency computed from them against the model efficiency of 90 percent and their difference. Then press the finish button to save your result."
         ]}
     }
   }
@@ -31985,105 +31980,187 @@ function trLoadTrue(){
   const s=LAB_TR.load,V2=s.V1*s.N2/s.N1,I2=V2/s.RL,Pout=V2*I2,Pin=Pout/(1-s.loss/100),I1=Pin/s.V1;
   return {V1:s.V1,V2:V2,I1:I1,I2:I2,etaM:100-s.loss};
 }
-function trSceneSVG(session,loaded){
-  const b=session.bench;
-  const N1=loaded?LAB_TR.load.N1:b.N1,N2=loaded?LAB_TR.load.N2:b.N2;
-  const swClosed=loaded?(b.s2.swClosed!==false):true;
-  const swCol=swClosed?"var(--teal)":"var(--red)";
-  /* Wound coil on one core limb: stacked copper bands whose
-     count follows the stated turn count, so the learner sees
-     the winding grow and shrink with the chips. */
-  const coil=(x0,n)=>{
-    let s="";const y0=58,y1=124,step=(y1-y0)/n;
-    for(let i=0;i<n;i++){const y=y0+i*step;s+=`<rect x="${x0}" y="${y.toFixed(1)}" width="30" height="${Math.max(2.6,step-1.6).toFixed(1)}" rx="3" fill="url(#trCuG)" stroke="var(--ink)" stroke-width=".9"/>`;}
-    return s;
-  };
-  let lam="";
-  [151,156,161,199,204,209].forEach(x=>{lam+=`<line x1="${x}" y1="38" x2="${x}" y2="142" stroke="var(--ink)" stroke-width=".7" opacity=".28"/>`;});
-  [41.5,46.5,51.5,130.5,135.5,140.5].forEach(y=>{lam+=`<line x1="148" y1="${y}" x2="212" y2="${y}" stroke="var(--ink)" stroke-width=".7" opacity=".28"/>`;});
-  const frac=loaded?1:Math.max(0,Math.min(1,(b.Vset-4)/8));
-  const ka=(-120+240*frac)*Math.PI/180;
-  const kx=47+8.5*Math.sin(ka),ky=118-8.5*Math.cos(ka);
-  return `<svg viewBox="0 0 360 202" role="img" aria-label="${T("محول كهربائي: مصدر متردد وقلب حديدي مُصفّح وملف ابتدائي وملف ثانوي ملفوفان على طرفي القلب، وفولتميتر عبر كل ملف","An electric transformer: an AC source, a laminated iron core, a primary coil and a secondary coil wound on the two limbs of the core, and a voltmeter across each coil")}">
+/* ---------- Exp 28 flagship helpers ----------
+   One source of truth: tr2Calc works at full precision from
+   the bench state; the two voltmeter LCDs round once, at the
+   instruments' own 0.1 V resolution, and the Record button
+   captures the displayed pair. The stage B model is the
+   shipped trLoadTrue above, untouched. */
+function tr2Calc(b){
+  const V2t=b.Vset*b.N2/b.N1;
+  return {V2t:V2t,dispV1:elecRoundV(b.Vset),dispV2:V2t>15?null:elecRoundV(V2t),ol:V2t>15};
+}
+function tr2Post(x,ty,cap){
+  return `<rect x="${(x-4.5).toFixed(1)}" y="${ty-20}" width="9" height="20" fill="url(#tr2Steel)" stroke="#14171b" stroke-width=".8"/>
+   <circle cx="${x}" cy="${ty-24}" r="8.5" fill="${cap}" stroke="#101216" stroke-width="1.4"/>
+   <circle cx="${x}" cy="${ty-24}" r="3" fill="#0c0e10"/>`;
+}
+function tr2PostD(x,by,cap){
+  /* a post hanging from a device's bottom edge (by): stem
+     downward, cap centre at (x, by+24) */
+  return `<rect x="${(x-4.5).toFixed(1)}" y="${by}" width="9" height="20" fill="url(#tr2Steel)" stroke="#14171b" stroke-width=".8"/>
+   <circle cx="${x}" cy="${by+24}" r="8.5" fill="${cap}" stroke="#101216" stroke-width="1.4"/>
+   <circle cx="${x}" cy="${by+24}" r="3" fill="#0c0e10"/>`;
+}
+function tr2Wire(d,color){
+  return `<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><path d="${d}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function tr2LCD(x,y,w,val,unit,on){
+  return `<rect x="${x}" y="${y}" width="${w}" height="46" rx="7" fill="#101216"/>
+   <rect x="${x+5}" y="${y+5}" width="${w-10}" height="36" rx="4" fill="${on?"#c9dcb2":"#67735d"}"/>
+   <text x="${x+w-32}" y="${y+33}" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="27" font-weight="700" fill="${on?"#1d2812":"rgba(20,28,14,.55)"}">${val}</text>
+   <text x="${x+w-24}" y="${y+33}" font-size="13" font-weight="700" fill="${on?"#1d2812":"rgba(20,28,14,.55)"}">${unit}</text>`;
+}
+function tr2Screw(x,y){
+  return `<g><circle cx="${x}" cy="${y}" r="3.2" fill="#59616a" stroke="#14171b" stroke-width="1"/><line x1="${x-2}" y1="${y}" x2="${x+2}" y2="${y}" stroke="#14171b" stroke-width="1.1"/></g>`;
+}
+function tr2Coil(x,n,y0,h){
+  /* winding bands on one core limb: the band count follows
+     the stated turns, 3 + N/100, as the shipped scene drew */
+  y0=(y0===undefined?70:y0);h=(h===undefined?100:h);
+  const bands=Math.round(3+n/100);let s="";
+  for(let i=0;i<bands;i++){
+    const y=y0+i*(h/bands);
+    s+=`<rect x="${x}" y="${y.toFixed(1)}" width="46" height="${(h/bands-2.5).toFixed(1)}" rx="4" fill="url(#tr2Copper)" stroke="#5e3c14" stroke-width=".9"/><line x1="${x+6}" y1="${(y+3).toFixed(1)}" x2="${x+40}" y2="${(y+3).toFixed(1)}" stroke="#ffffff" stroke-width="1.3" opacity=".28"/>`;
+  }
+  return s;
+}
+function tr2VmBottom(x,label,p1,p2,w){
+  /* a digital voltmeter unit of the bottom row: body
+     y292..452, posts on its top edge at the absolute xs the
+     wiring lands on, caps at y268 */
+  w=w||172;
+  return `<g>
+    <rect x="${x}" y="292" width="${w}" height="160" rx="12" fill="url(#tr2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="${x}" y="292" width="${w}" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    ${tr2Post(p1,292,"#c23a2e")}
+    ${tr2Post(p2,292,"#26292e")}
+    <text x="${p1-13}" y="290" text-anchor="middle" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="${p2+13}" y="290" text-anchor="middle" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="${x+w/2}" y="322" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">${label}</text>
+    <text x="${x+w/2}" y="414" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">0 – 15 V · 0.1 V RES</text>
+    ${tr2Screw(x+12,440)}${tr2Screw(x+w-12,440)}
+   </g>`;
+}
+function tr2SceneInner(b){
+  const c=tr2Calc(b);
+  const detIx=Math.max(0,Math.min(16,Math.round((b.Vset-4)/0.5)));
+  const ka=(-135+16.875*detIx)*Math.PI/180;
+  const kx=(76+21*Math.sin(ka)).toFixed(1),ky=(398-21*Math.cos(ka)).toFixed(1);
+  let knobTicks="";
+  for(let k=0;k<=16;k++){
+    const a=(-135+16.875*k)*Math.PI/180;
+    knobTicks+=`<line x1="${(76+35*Math.sin(a)).toFixed(1)}" y1="${(398-35*Math.cos(a)).toFixed(1)}" x2="${(76+41*Math.sin(a)).toFixed(1)}" y2="${(398-41*Math.cos(a)).toFixed(1)}" stroke="#79838e" stroke-width="${k%4===0?2.2:1.2}"/>`;
+  }
+  let grips="";
+  for(let k=0;k<12;k++){
+    const a=k*Math.PI/6;
+    grips+=`<line x1="${(76+24.5*Math.sin(a)).toFixed(1)}" y1="${(398-24.5*Math.cos(a)).toFixed(1)}" x2="${(76+29*Math.sin(a)).toFixed(1)}" y2="${(398-29*Math.cos(a)).toFixed(1)}" stroke="#14171b" stroke-width="2.2" opacity=".55"/>`;
+  }
+  const RED="#cf3a2c",BLK="#23262b";
+  const stud=(cx,cy,r,n,sel)=>`
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="${sel?"#2ea88a":"#39424c"}" stroke="${sel?"#7ee2a0":"#14171b"}" stroke-width="${sel?2.6:1.3}"/>
+    <text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="${r>=17?13:11.5}" font-weight="800" fill="${sel?"#ffffff":"#c7d0d8"}">${n}</text>`;
+  let studs1="",studs2="";
+  LAB_TR.N1s.forEach((n,i)=>{studs1+=stud(66+i*64,108,19,n,b.N1===n);});
+  LAB_TR.N2s.forEach((n,i)=>{studs2+=stud(528+i*45,108,15,n,b.N2===n);});
+  return `
    <defs>
-    <linearGradient id="trCoreG" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="tr2Bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/>
+    </linearGradient>
+    <linearGradient id="tr2Body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/>
+    </linearGradient>
+    <linearGradient id="tr2Steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/>
+    </linearGradient>
+    <linearGradient id="tr2Copper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d59a58"/><stop offset=".55" stop-color="#b57a36"/><stop offset="1" stop-color="#8f5a20"/>
+    </linearGradient>
+    <linearGradient id="tr2Core" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#aeb6bd"/><stop offset=".5" stop-color="#868e95"/><stop offset="1" stop-color="#5f676e"/>
     </linearGradient>
-    <linearGradient id="trCuG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#e0a05e"/><stop offset=".55" stop-color="#bd7434"/><stop offset="1" stop-color="#8f5222"/>
-    </linearGradient>
-    <linearGradient id="trKnobG" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
-    </linearGradient>
-    <linearGradient id="trResG" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#e8d9b0"/><stop offset=".55" stop-color="#cbb27a"/><stop offset="1" stop-color="#a8894e"/>
-    </linearGradient>
-    <linearGradient id="trSrcG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".20"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".10"/>
-    </linearGradient>
+    <radialGradient id="tr2KnobG" cx=".38" cy=".34" r=".95">
+      <stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/>
+    </radialGradient>
    </defs>
-   <ellipse cx="180" cy="184" rx="168" ry="4" fill="#000" opacity=".10"/>
-   <rect class="pp-bench" x="4" y="186" width="352" height="7"/>
-   <rect class="pp-benchfront" x="4" y="193" width="352" height="9"/>
-   <path d="M 88 44 H 156 V 58" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
-   <path d="M 88 156 H 156 V 124" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
-   <path d="M 204 58 V 44 H ${loaded?306:300}" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
-   <path d="M 204 124 V 156 H ${loaded?306:300}" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
-   <rect class="pp-cab" x="10" y="30" width="74" height="140" rx="10"/>
-   <rect x="10" y="30" width="74" height="140" rx="10" fill="url(#trSrcG)"/>
-   ${ppScrew(19,39)}${ppScrew(75,39)}${ppScrew(19,161)}${ppScrew(75,161)}
-   <circle class="ins-face" cx="47" cy="72" r="16"/>
-   <path d="M 35 72 q 4 -9 8 0 q 4 9 8 0 q 4 -9 8 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
-   <circle cx="47" cy="118" r="11" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <line x1="47" y1="118" x2="${kx.toFixed(1)}" y2="${ky.toFixed(1)}" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>
-   <circle class="ins-hub" cx="47" cy="118" r="2.6"/>
-   <circle cx="24" cy="152" r="3.4" fill="var(--amber)" stroke="var(--ink)" stroke-width=".8"/>
-   <text class="ins-num-sm" x="33" y="156">${T("مصدر متردد","AC source")}</text>
-   <circle cx="86" cy="44" r="5" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
-   <circle cx="86" cy="156" r="5" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
-   <rect x="146" y="36" width="20" height="108" fill="url(#trCoreG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <rect x="194" y="36" width="20" height="108" fill="url(#trCoreG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <rect x="146" y="36" width="68" height="18" fill="url(#trCoreG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <rect x="146" y="126" width="68" height="18" fill="url(#trCoreG)" stroke="var(--ink)" stroke-width="1.2"/>
-   ${lam}
-   <path d="M 175 72 q 7 9 0 18" fill="none" stroke="var(--muted)" stroke-width="1.6" opacity=".6"/>
-   <path d="M 171.5 86.5 L 175 92.5 L 178.5 86.5 Z" fill="var(--muted)" opacity=".6"/>
-   <path d="M 185 90 q -7 -9 0 -18" fill="none" stroke="var(--muted)" stroke-width="1.6" opacity=".6"/>
-   <path d="M 181.5 75.5 L 185 69.5 L 188.5 75.5 Z" fill="var(--muted)" opacity=".6"/>
-   ${coil(141,Math.round(3+N1/100))}
-   ${coil(189,Math.round(3+N2/100))}
-   ${loaded?`
-   <line x1="306" y1="44" x2="306" y2="70" stroke="var(--ink)" stroke-width="2.2"/>
-   <rect x="297" y="70" width="18" height="38" rx="6" fill="url(#trResG)" stroke="var(--ink)" stroke-width="1.4"/>
-   <line x1="297" y1="80" x2="315" y2="80" stroke="#c0392b" stroke-width="3.2"/>
-   <line x1="297" y1="89" x2="315" y2="89" stroke="#26221c" stroke-width="3.2"/>
-   <line x1="297" y1="98" x2="315" y2="98" stroke="#c9a227" stroke-width="3.2"/>
-   <line x1="306" y1="108" x2="306" y2="156" stroke="var(--ink)" stroke-width="2.2"/>
-   <text class="ins-num-sm" x="330" y="64" text-anchor="middle">RL = ${LAB_TR.load.RL} Ω</text>
-   <rect x="222" y="151.5" width="24" height="9" rx="2" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
-   <rect x="270" y="151.5" width="24" height="9" rx="2" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
-   <path d="M274 151.5 l4 -7 4 7 z" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1"/>
-   <path d="M282 151.5 l-4 -7 -4 7 z" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1"/>
-   <g id="trLoadSwitch" role="button" aria-label="${T("مفتاح الحمل في دائرة الثانوي: المس الشفرة لفتح دائرة الحمل أو إغلاقها","Load switch in the secondary circuit: tap the blade to open or close the load circuit")}" style="cursor:pointer">
-    <circle cx="256" cy="148" r="26" fill="#ffffff" opacity="0"/>
-    <g transform="rotate(${swClosed?0:-52} 234 156)">
-     <rect x="234" y="152.7" width="44" height="6.6" rx="3.3" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
-     <rect x="261" y="150.7" width="17" height="10.6" rx="5.3" fill="${swCol}" stroke="var(--ink)" stroke-width="1.1"/>
-    </g>
-    <circle cx="234" cy="156" r="4.6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3"/>
-    <circle cx="234" cy="156" r="1.7" fill="var(--ink)"/>
+   <rect x="0" y="0" width="720" height="540" fill="url(#tr2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <ellipse cx="118" cy="456" rx="106" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="338" cy="456" rx="94" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="560" cy="456" rx="112" ry="8" fill="#000" opacity=".32"/>
+   ${tr2Wire("M 178 228 L 178 224 L 290 224",RED)}
+   ${tr2Wire("M 44 228 L 44 236 L 346 236 L 346 224",BLK)}
+   ${tr2Wire("M 290 224 L 290 262 L 296 262 L 296 268",RED)}
+   ${tr2Wire("M 346 224 L 346 254 L 380 254 L 380 268",BLK)}
+   ${tr2Wire("M 374 224 L 374 240 L 492 240 L 492 268",RED)}
+   ${tr2Wire("M 430 224 L 430 232 L 660 232 L 660 268 L 628 268",BLK)}
+   <g>
+    <rect x="36" y="36" width="188" height="134" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="39" y="39" width="182" height="128" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="130" y="62" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("لفات الابتدائي N1","PRIMARY TURNS N1")}</text>
+    ${studs1}
+    <text x="130" y="156" text-anchor="middle" font-size="9.5" fill="#8b96a1">${T("المس مسمارًا للاختيار","TAP A STUD TO SELECT")}</text>
    </g>
-   <text class="ins-num-sm" x="289" y="141" text-anchor="middle">${swClosed?"ON":"OFF"}</text>
-   <text class="ins-num-sm" x="258" y="176" text-anchor="middle">${T("مفتاح الحمل","Load switch")}</text>`
-   :`
-   <circle cx="302" cy="44" r="5" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
-   <circle cx="302" cy="156" r="5" fill="url(#trKnobG)" stroke="var(--ink)" stroke-width="1.1"/>
-   <text class="ins-num-sm" x="300" y="176" text-anchor="middle">${T("طرفا الثانوي","Secondary terminals")}</text>`}
-   <text class="ins-num-sm" x="150" y="176" text-anchor="middle">N1 = ${N1}</text>
-   <text class="ins-num-sm" x="196" y="176" text-anchor="middle">N2 = ${N2}</text>
-   ${elecMeterCircle(118,24,"V")}
-   ${elecMeterCircle(252,24,"V")}
-  </svg>`;
+   <g>
+    <rect x="496" y="36" width="188" height="134" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="499" y="39" width="182" height="128" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="590" y="62" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("لفات الثانوي N2","SECONDARY TURNS N2")}</text>
+    ${studs2}
+    <text x="590" y="156" text-anchor="middle" font-size="9.5" fill="#8b96a1">${T("المس مسمارًا للاختيار","TAP A STUD TO SELECT")}</text>
+   </g>
+   <g>
+    <rect x="250" y="36" width="220" height="164" rx="10" fill="url(#tr2Body)" stroke="#14171b" stroke-width="1.4"/>
+    <rect x="250" y="36" width="220" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <text x="360" y="30" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">TRANSFORMER</text>
+    ${tr2PostD(290,200,"#c23a2e")}${tr2PostD(346,200,"#26292e")}
+    ${tr2PostD(374,200,"#c23a2e")}${tr2PostD(430,200,"#26292e")}
+    <text x="277" y="214" text-anchor="middle" font-size="14" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="359" y="214" text-anchor="middle" font-size="14" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="361" y="214" text-anchor="middle" font-size="14" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="443" y="214" text-anchor="middle" font-size="14" font-weight="700" fill="#d5dbe1">−</text>
+    <rect x="306" y="52" width="108" height="14" fill="url(#tr2Core)" stroke="#14171b" stroke-width="1.1"/>
+    <rect x="306" y="170" width="108" height="14" fill="url(#tr2Core)" stroke="#14171b" stroke-width="1.1"/>
+    <rect x="316" y="52" width="16" height="132" fill="url(#tr2Core)" stroke="#14171b" stroke-width="1.1"/>
+    <rect x="388" y="52" width="16" height="132" fill="url(#tr2Core)" stroke="#14171b" stroke-width="1.1"/>
+    <line x1="320" y1="58" x2="320" y2="178" stroke="#14171b" stroke-width=".7" opacity=".3"/>
+    <line x1="326" y1="58" x2="326" y2="178" stroke="#14171b" stroke-width=".7" opacity=".3"/>
+    <line x1="392" y1="58" x2="392" y2="178" stroke="#14171b" stroke-width=".7" opacity=".3"/>
+    <line x1="398" y1="58" x2="398" y2="178" stroke="#14171b" stroke-width=".7" opacity=".3"/>
+    ${tr2Coil(300,b.N1)}
+    ${tr2Coil(374,b.N2)}
+    <text x="318" y="196" text-anchor="middle" font-size="10.5" font-weight="700" fill="#dfe7ee">N1 = ${b.N1}</text>
+    <text x="402" y="196" text-anchor="middle" font-size="10.5" font-weight="700" fill="#dfe7ee">N2 = ${b.N2}</text>
+   </g>
+   ${tr2VmBottom(252,"VOLTMETER V1",296,380)}
+   ${tr2LCD(268,330,140,c.dispV1.toFixed(1),"V",true)}
+   ${tr2VmBottom(448,"VOLTMETER V2",492,628,224)}
+   ${tr2LCD(472,330,168,c.ol?"OL":c.dispV2.toFixed(1),"V",true)}
+   <g>
+    <rect x="20" y="252" width="196" height="200" rx="14" fill="url(#tr2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="20" y="252" width="196" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    ${tr2Post(44,252,"#26292e")}
+    ${tr2Post(178,252,"#c23a2e")}
+    <text x="44" y="214" text-anchor="middle" font-size="16" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="178" y="214" text-anchor="middle" font-size="16" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="118" y="282" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="2.5" fill="#b6c1ca">AC POWER SUPPLY</text>
+    ${tr2LCD(38,292,120,c.dispV1.toFixed(1),"V",true)}
+    <text x="98" y="352" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">OUTPUT</text>
+    ${knobTicks}
+    <text x="38" y="440" text-anchor="middle" font-size="10" fill="#8b96a1">4</text>
+    <text x="114" y="440" text-anchor="middle" font-size="10" fill="#8b96a1">12</text>
+    <circle cx="76" cy="398" r="30" fill="url(#tr2KnobG)" stroke="#101216" stroke-width="1.5"/>
+    ${grips}
+    <line x1="76" y1="398" x2="${kx}" y2="${ky}" stroke="#f2f5f7" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="76" cy="398" r="6" fill="#1e2227" stroke="#79838e" stroke-width="1"/>
+    <circle cx="76" cy="398" r="47" fill="#ffffff" opacity="0" style="cursor:grab"/>
+    <text x="168" y="392" text-anchor="middle" font-size="9.5" fill="#79838e">4 – 12 V</text>
+    <text x="168" y="408" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">VOLTAGE</text>
+   </g>`;
 }
 function buildTrBench(session){
   session.view="bench";
@@ -32095,74 +32172,108 @@ function buildTrBench(session){
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:6px 0 4px">${T("لفات الابتدائي N1:","Primary turns N1:")}</p>
-   <div class="lab-matrow" id="trN1"></div>
-   <p class="small" style="margin:0 0 4px">${T("لفات الثانوي N2:","Secondary turns N2:")}</p>
-   <div class="lab-matrow" id="trN2"></div>
-   <div class="lab-scene" id="trScene" dir="ltr"></div>
-   <div class="lab-duo">
-     <div class="lab-scene" id="trVm1" dir="ltr"></div>
-     <div class="lab-scene" id="trVm2" dir="ltr"></div>
-   </div>
-   <p class="small" style="margin:2px 0 0"><span style="display:inline-block;width:49%;text-align:center">${T("فولتميتر الابتدائي V1","Primary voltmeter V1")}</span><span style="display:inline-block;width:49%;text-align:center">${T("فولتميتر الثانوي V2","Secondary voltmeter V2")}</span></p>
-   <label class="fldlbl" for="trCtl" style="margin-top:8px">${T("منظم جهد الابتدائي (من غير أرقام: اقرأ الجهد على فولتميتر الابتدائي)","Primary voltage control (no numbers: read the voltage on the primary voltmeter)")}</label>
-   <input type="range" id="trCtl" min="4" max="12" step="0.5" value="${b.Vset}">
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="trInV1">${T("قراءة فولتميتر الابتدائي V1","Primary voltmeter reading V1")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="trInV1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="trInV2">${T("قراءة فولتميتر الثانوي V2","Secondary voltmeter reading V2")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="trInV2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
-   </div>
-   <button class="btn amber block" id="trRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <p class="small" style="margin:0 0 6px">${T("محول على قلب حديدي واحد: اختر عددي اللفات بمسامير اللوحتين، واضبط جهد الابتدائي ببكرة المصدر المتردد، واقرأ الجهدين على الفولتميترين الرقميين عبر الملفين.","A transformer on one iron core: choose the two turn counts on the studs of the two plates, set the primary voltage with the AC supply knob, and read the two voltages on the digital voltmeters across the two coils.")}</p>
+   <p class="small" id="trState" style="margin:0 0 10px"></p>
+   <div class="lab-scene" id="trScene" dir="ltr"><svg id="tr2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة المحول: مصدر متردد ببكرة وشاشة رقمية، وقلب حديدي بملفين عدد حزم لفاتهما يتبع الاختيار، وفولتميتران رقميان عبر الملفين، ولوحتا اختيار بمسامير لأعداد لفات الابتدائي والثانوي","Transformer bench: an AC supply with a knob and a digital display, an iron core with two coils whose winding band counts follow the selection, two digital voltmeters across the coils, and two selector plates with studs for the primary and secondary turn counts")}"></svg></div>
+   <button class="btn amber block" id="trRecord" style="margin-top:12px;min-height:52px">${T("تسجيل القراءة","Record reading")}</button>
    <p class="small lab-hint" id="trHint"></p>
    <div id="trData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#trHint");
-  const paintTurns=()=>{
-    const w1=q("#trN1"),w2=q("#trN2");if(!w1||!w2)return;
-    w1.innerHTML=LAB_TR.N1s.map(n=>`<button type="button" class="lab-chip${b.N1===n?" on":""}" data-n1="${n}"><span dir="ltr">${n}</span></button>`).join("");
-    w2.innerHTML=LAB_TR.N2s.map(n=>`<button type="button" class="lab-chip${b.N2===n?" on":""}" data-n2="${n}"><span dir="ltr">${n}</span></button>`).join("");
-    w1.querySelectorAll("button[data-n1]").forEach(x=>{x.onclick=()=>{b.N1=+x.dataset.n1;paintAll();};});
-    w2.querySelectorAll("button[data-n2]").forEach(x=>{x.onclick=()=>{b.N2=+x.dataset.n2;paintAll();};});
+  const svg=q("#tr2Svg");
+  const paintScene=()=>{
+    if(!svg)return;
+    svg.innerHTML=tr2SceneInner(b);
+    const st=q("#trState");
+    if(st)st.innerHTML=T("اللفات المختارة: ","Selected turns: ")+"<b dir=\"ltr\">N1 = "+b.N1+" · N2 = "+b.N2+"</b>"+T(" · نسبة اللفات "," · turns ratio ")+"<b dir=\"ltr\">"+(b.N2/b.N1).toFixed(3)+"</b>"+T(" · جهد الابتدائي المضبوط "," · set primary voltage ")+"<b dir=\"ltr\">"+b.Vset.toFixed(1)+" V</b>"+T(" — المس مسمارًا لتغيير اللفات، والمس بكرة المصدر أو اسحبها لضبط الجهد، ثم سجّل القراءة من الشاشتين."," — tap a stud to change the turns, tap or drag the supply knob to set the voltage, then record the reading from the two displays.");
   };
-  const paintMeters=()=>{
-    const sc=q("#trScene"),v1=q("#trVm1"),v2=q("#trVm2");if(!sc||!v1||!v2)return;
-    sc.innerHTML=trSceneSVG(session,false);
-    v1.innerHTML=LAB_INSTRUMENTS.voltmeter(b.Vset);
-    v2.innerHTML=LAB_INSTRUMENTS.voltmeter(b.Vset*b.N2/b.N1);
-  };
-  const paintAll=()=>{paintTurns();paintMeters();paintTrData(session);};
+  const paintAll=()=>{paintScene();paintTrData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  const ctl=q("#trCtl");
-  ctl.addEventListener("input",()=>{b.Vset=+ctl.value;paintMeters();});
+  /* Direct manipulation only: handlers live on the persistent
+     SVG root and hit-test by coordinates converted through the
+     letterbox-aware svgPt (meet scale plus centred offsets),
+     so taps and drags land on the drawn elements at every
+     workspace fit. Tap steps apply at pointerdown itself, so
+     no repaint can swallow them; drag state is cleaned on
+     pointerup, pointercancel and the buttons guard. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
+  const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/540),ox=(r.width-720*s)/2,oy=(r.height-540*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
+  const knobAng=p=>Math.atan2(p.y-398,p.x-76)*180/Math.PI;
+  const setDetent=ix=>{
+    ix=Math.max(0,Math.min(16,ix));
+    const v=4+ix*0.5;
+    if(v===b.Vset)return;
+    b.Vset=v;paintSoon();
+  };
+  const detentOf=()=>Math.max(0,Math.min(16,Math.round((b.Vset-4)/0.5)));
+  svg.addEventListener("pointerdown",e=>{
+    const p=svgPt(e);
+    /* turn studs on the two selector plates */
+    if(p.y>=82&&p.y<=134){
+      for(let i=0;i<LAB_TR.N1s.length;i++){
+        if(Math.abs(p.x-(66+i*64))<=30){
+          if(b.N1!==LAB_TR.N1s[i]){b.N1=LAB_TR.N1s[i];paintScene();hint.textContent=T("عدد لفات الابتدائي الآن "+AR(b.N1)+" لفة كما ترسمه حزم الملف على القلب: فولتميتر الثانوي يستجيب لنسبة اللفات الجديدة.","The primary turn count is now "+b.N1+", as the coil bands on the core draw it: the secondary voltmeter responds to the new turns ratio.");}
+          return;
+        }
+      }
+      for(let i=0;i<LAB_TR.N2s.length;i++){
+        if(Math.abs(p.x-(528+i*45))<=22){
+          if(b.N2!==LAB_TR.N2s[i]){b.N2=LAB_TR.N2s[i];paintScene();hint.textContent=T("عدد لفات الثانوي الآن "+AR(b.N2)+" لفة كما ترسمه حزم الملف على القلب: فولتميتر الثانوي يستجيب لنسبة اللفات الجديدة.","The secondary turn count is now "+b.N2+", as the coil bands on the core draw it: the secondary voltmeter responds to the new turns ratio.");}
+          return;
+        }
+      }
+    }
+    /* supply knob: a tap on either half steps one 0.5 V detent
+       at the press itself; a circular drag then adds its own
+       detents from the accumulated rotation */
+    if(Math.hypot(p.x-76,p.y-398)<=47){
+      setDetent(detentOf()+(p.x<76?-1:1));
+      drag={m:"k",last:Math.hypot(p.x-76,p.y-398)>=14?knobAng(p):null,acc:0};
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
+    const p=svgPt(e);
+    if(drag.m==="k"){
+      const r=Math.hypot(p.x-76,p.y-398);
+      if(r<14)return;
+      const a=knobAng(p);
+      if(drag.last===null){drag.last=a;return;}
+      let d=a-drag.last;
+      if(d>180)d-=360;if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      while(drag.acc>=16.875){drag.acc-=16.875;setDetent(detentOf()+1);}
+      while(drag.acc<=-16.875){drag.acc+=16.875;setDetent(detentOf()-1);}
+    }
+  });
+  svg.addEventListener("pointerup",()=>{drag=null;});
+  svg.addEventListener("pointercancel",()=>{drag=null;});
   q("#trRecord").onclick=()=>{
-    let V1=parseReading(q("#trInV1").value),V2=parseReading(q("#trInV2").value);
-    if(isNaN(V1)||!(V1>0)){hint.textContent=T("اكتب قراءتك لجهد الابتدائي من فولتميتره بالفولت أولًا.","Type your primary voltage reading from its voltmeter, in volts, first.");return;}
-    if(V1>15.5){hint.textContent=T("قراءتك أكبر من مدى تدريج الفولتميتر: راجع موضع الإبرة.","Your reading is larger than the voltmeter scale range: check the needle position.");return;}
-    if(isNaN(V2)||!(V2>0)){hint.textContent=T("اكتب قراءتك لجهد الثانوي من فولتميتره بالفولت.","Type your secondary voltage reading from its voltmeter, in volts.");return;}
-    if(V2>15.5){hint.textContent=T("قراءتك أكبر من مدى تدريج الفولتميتر: راجع موضع الإبرة.","Your reading is larger than the voltmeter scale range: check the needle position.");return;}
-    /* Displayed equals used: the typed readings are rounded
-       to the voltmeter's own 0.1 V granularity HERE, at record
-       time, and the stored row, its table cells and every
-       ratio, graph point and extraction below are derived
-       from the rounded readings alone. */
-    V1=elecRoundV(V1);V2=elecRoundV(V2);
-    if(!(V1>0)||!(V2>0)){hint.textContent=T("قراءتك أصغر من نصف أصغر تدرج يعرضه الفولتميتر (0.1 فولت) فتقرّب إلى الصفر: أعد قراءة موضع الإبرة.","Your reading is smaller than half the smallest step the voltmeter displays (0.1 V) and rounds to zero: read the needle position again.");return;}
-    const V2true=b.Vset*b.N2/b.N1;
-    if(V2true>15){hint.textContent=T("إبرة فولتميتر الثانوي مضغوطة عند نهاية التدريج: الجهد الثانوي الحقيقي خارج المدى، فلا يمكن قراءته بصدق. اخفض جهد الابتدائي أو اختر نسبة لفات أصغر.","The needle of the secondary voltmeter is pressed at the end of its scale: the true secondary voltage is out of range and cannot be read honestly. Lower the primary voltage or choose a smaller turns ratio.");return;}
-    if(V2true<2.4){hint.textContent=T("الجهد الثانوي الحقيقي أصغر من 2.4 فولت، فلا يمكن قراءته بصدق على تدريج 0.5 فولت. ارفع جهد الابتدائي أو اختر نسبة لفات أكبر.","The true secondary voltage is smaller than 2.4 V, so it cannot be read honestly on a 0.5 V scale. Raise the primary voltage or choose a larger turns ratio.");return;}
-    const row={N1:b.N1,N2:b.N2,V1:V1,V2:V2,ratio:b.N2/b.N1};
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    const c=tr2Calc(b);
+    if(c.ol){hint.textContent=T("فولتميتر الثانوي يعرض OL: الجهد الثانوي الحقيقي ("+c.V2t.toFixed(1)+" فولت) خارج مدى الفولتميتر 15 فولت، فلا يمكن قراءته بصدق. اخفض جهد الابتدائي ببكرة المصدر أو اختر نسبة لفات أصغر.","The secondary voltmeter shows OL: the true secondary voltage ("+c.V2t.toFixed(1)+" V) is outside the voltmeter's 15 V range and cannot be read honestly. Lower the primary voltage with the supply knob or choose a smaller turns ratio.");return;}
+    if(c.V2t<2.4){hint.textContent=T("الجهد الثانوي الحقيقي أصغر من 2.4 فولت، فلا يمكن قراءته بصدق على دقة 0.1 فولت. ارفع جهد الابتدائي ببكرة المصدر أو اختر نسبة لفات أكبر.","The true secondary voltage is smaller than 2.4 V, so it cannot be read honestly at 0.1 V resolution. Raise the primary voltage with the supply knob or choose a larger turns ratio.");return;}
+    /* Record captures the displayed pair: the row, its table
+       cells and every ratio, graph point and extraction are
+       derived from the displayed readings alone. */
+    const row={N1:b.N1,N2:b.N2,V1:c.dispV1,V2:c.dispV2,ratio:b.N2/b.N1};
     const ix=session.rows.findIndex(rw=>rw.N1===row.N1&&rw.N2===row.N2&&rw.V1===row.V1);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    const i1=q("#trInV1"),i2=q("#trInV2");if(i1)i1.value="";if(i2)i2.value="";
-    paintTrData(session);
-    hint.textContent=T("سُجل الصف في الجدول. غيّر اللفات أو الجهد وكرر القياس، واجمع نسبًا مختلفة عند جهد ابتدائي واحد.","Row recorded in the table. Change the turns or the voltage and repeat, and collect different ratios at one primary voltage.");
+    paintAll();
+    hint.textContent=T("سُجلت القراءة في الجدول من الشاشتين بعينهما. غيّر اللفات بمسامير اللوحتين أو الجهد بالبكرة وكرر القياس، واجمع نسبًا مختلفة عند جهد ابتدائي واحد.","Reading recorded in the table from the two displays exactly as shown. Change the turns on the plate studs or the voltage with the knob and repeat, and collect different ratios at one primary voltage.");
   };
   paintAll();
 }
 /* Stage A analysis shared by the table and the extraction:
    per row differences, and the best fixed V1 group (the
-   group whose rows share one typed V1 and hold the most
+   group whose rows share one displayed V1 and hold the most
    distinct turns ratios), fitted when it has four or more
    distinct ratios. */
 function trStageA(session){
@@ -32184,47 +32295,127 @@ function trStageA(session){
   }
   return {meanDiff:sumDiff/rows.length,best:best,fit:fit,slopeErr:slopeErr};
 }
-/* Stage B scene and meters, painted from the single load
-   model and the load switch state on the bench object: the
-   two voltmeters always read the operating point voltages
-   (the secondary voltage is the open circuit voltage while
-   the switch is open), and the two ammeters read the model
-   currents while the switch is closed and rest at zero
-   while it is open. The knife switch handler is rebound on
-   the fresh scene node at every paint, exactly like the
-   Exp 11 switch, and toggling repaints only this stage, so
-   typed stage B readings and a computed efficiency survive
-   it. */
-function trPaintS2(session){
-  const stage=document.getElementById("expStage");if(!stage)return;
-  const b=session.bench,lt=trLoadTrue();
-  if(b.s2.swClosed===undefined)b.s2.swClosed=true;
-  const sc=stage.querySelector("#trScene2");if(!sc)return;
-  sc.innerHTML=trSceneSVG(session,true);
-  const sw=sc.querySelector("#trLoadSwitch");
-  if(sw)sw.onclick=()=>{
-    b.s2.swClosed=!b.s2.swClosed;
-    trPaintS2(session);
-    const h2=stage.querySelector("#trHint2");
-    if(h2)h2.textContent=b.s2.swClosed
-      ?T("أُغلق مفتاح الحمل: اكتملت دائرة الحمل من جديد، ويقرأ الأميتران تيارَي نقطة التشغيل، ويمكنك كتابة قراءات العدّادات الأربعة وحساب الكفاءة.","The load switch is closed: the load circuit is complete again, both ammeters read the operating point currents, and you can type the four meter readings and compute the efficiency.")
-      :T("فُتح مفتاح الحمل: انقطعت دائرة الحمل، فبقي جهد الثانوي على فولتميتره (جهد الدائرة المفتوحة) وعاد الأميتران إلى الصفر، وحساب الكفاءة متوقف حتى تغلق المفتاح. صفوف المرحلة الأولى وكفاءتك المحسوبة محفوظة كما هي.","The load switch is open: the load circuit is broken, so the secondary voltage stays on its voltmeter (the open circuit voltage) and both ammeters have returned to zero, and computing the efficiency is paused until you close the switch. Your stage 1 rows and any computed efficiency are kept as they are.");
+/* ---------- Exp 28 stage B: the loaded scene ----------
+   One scene on the same dark table: a fixed AC source at the
+   stated 12 V operating point, the transformer at the stated
+   300/300 turns, the stated 10 ohm load, the knife switch in
+   the secondary bottom return, and the four digital meters
+   in a row beneath, wired in with traceable right-angle
+   leads (voltmeters across their coils, ammeters in series
+   in the two returns). The displays follow the shipped
+   trLoadTrue model and the switch state: the secondary
+   voltmeter reads the open circuit voltage in both states,
+   and both ammeters rest at zero while the switch is open.
+   The Compute button captures the four displayed values. */
+function tr2S2SceneInner(b){
+  const lt=trLoadTrue();
+  const closed=b.s2.swClosed!==false;
+  const dV1=elecRoundV(lt.V1),dV2=elecRoundV(lt.V2);
+  const dI1=closed?elecRoundI(lt.I1):0,dI2=closed?elecRoundI(lt.I2):0;
+  const swCol=closed?"#2ea88a":"#cf3a2c";
+  const RED="#cf3a2c",BLK="#23262b";
+  const meter=(x,label,val,unit,swap)=>{
+    /* swap puts the + terminal on the right post, where the
+       circuit's current or lead actually arrives */
+    const px=swap?x+108:x+42,mx=swap?x+42:x+108;
+    return `<g>
+    <rect x="${x}" y="360" width="150" height="140" rx="12" fill="url(#tr2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="${x}" y="360" width="150" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    ${tr2Post(px,360,"#c23a2e")}
+    ${tr2Post(mx,360,"#26292e")}
+    <text x="${px-13}" y="358" text-anchor="middle" font-size="14" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="${mx+13}" y="358" text-anchor="middle" font-size="14" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="${x+75}" y="392" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="1.6" fill="#b6c1ca">${label}</text>
+    ${tr2LCD(x+13,400,124,val,""+unit,true)}
+    ${tr2Screw(x+12,488)}${tr2Screw(x+138,488)}
+   </g>`;
   };
-  const v21=stage.querySelector("#trVm21"),v22=stage.querySelector("#trVm22"),a21=stage.querySelector("#trAm21"),a22=stage.querySelector("#trAm22"),st=stage.querySelector("#trSwState");
-  if(v21)v21.innerHTML=LAB_INSTRUMENTS.voltmeter(lt.V1);
-  if(v22)v22.innerHTML=LAB_INSTRUMENTS.voltmeter(lt.V2);
-  if(a21)a21.innerHTML=LAB_INSTRUMENTS.ammeter(b.s2.swClosed?lt.I1:0);
-  if(a22)a22.innerHTML=LAB_INSTRUMENTS.ammeter(b.s2.swClosed?lt.I2:0);
-  if(st)st.innerHTML=b.s2.swClosed
-    ?T("مفتاح الحمل: ","Load switch: ")+"<b>"+T("مغلق، ودائرة الحمل مكتملة","Closed, and the load circuit is complete")+"</b>"+T(" · الأميتران يقرآن تيارَي نقطة التشغيل، ويمكنك كتابة القراءات وحساب الكفاءة. المس شفرة المفتاح في الخط السفلي لدائرة الثانوي بالمشهد لفتحه."," · both ammeters read the operating point currents, and you can type the readings and compute the efficiency. Tap the switch blade in the bottom line of the secondary loop in the scene to open it.")
-    :T("مفتاح الحمل: ","Load switch: ")+"<b>"+T("مفتوح، ودائرة الحمل مقطوعة","Open, and the load circuit is broken")+"</b>"+T(" · جهد الثانوي ما زال على فولتميتره (جهد الدائرة المفتوحة) لكن التيارين عند الصفر، وحساب الكفاءة متوقف حتى تغلق المفتاح بلمس شفرته في المشهد."," · the secondary voltage is still on its voltmeter (the open circuit voltage) but both currents rest at zero, and computing the efficiency is paused until you close the switch by tapping its blade in the scene.");
+  return `
+   <rect x="0" y="0" width="720" height="560" fill="url(#tr2Bg)"/>
+   <rect x="0" y="470" width="720" height="90" fill="#22262c"/>
+   <rect x="0" y="470" width="720" height="8" fill="#39414b"/>
+   <ellipse cx="83" cy="290" rx="80" ry="7" fill="#000" opacity=".3"/>
+   <ellipse cx="336" cy="290" rx="130" ry="7" fill="#000" opacity=".3"/>
+   <ellipse cx="592" cy="290" rx="82" ry="7" fill="#000" opacity=".3"/>
+   ${tr2Wire("M 48 126 L 48 96 L 292 96",RED)}
+   ${tr2Wire("M 380 96 L 592 96 L 592 126",RED)}
+   ${tr2Wire("M 292 304 L 292 336 L 294 336",RED)}
+   ${tr2Wire("M 228 336 L 160 336 L 160 352 L 114 352 L 114 304",BLK)}
+   ${tr2Wire("M 48 126 L 48 108 L 8 108 L 8 300 L 58 300 L 58 336",BLK)}
+   ${tr2Wire("M 292 304 L 232 304 L 232 318 L 124 318 L 124 336",RED)}
+   ${tr2Wire("M 380 304 L 380 340 L 430 340",RED)}
+   ${tr2Wire("M 514 340 L 568 340 L 568 336",RED)}
+   ${tr2Wire("M 634 336 L 634 304 L 592 304",BLK)}
+   ${tr2Wire("M 478 96 L 478 318 L 464 318 L 464 336",RED)}
+   <circle cx="478" cy="96" r="4" fill="#cf3a2c" stroke="#0c0e10" stroke-width="1"/>
+   ${tr2Wire("M 380 304 L 344 304 L 344 348 L 398 348 L 398 336",BLK)}
+   <g>
+    <rect x="16" y="150" width="130" height="130" rx="12" fill="url(#tr2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="16" y="150" width="130" height="14" rx="7" fill="#ffffff" opacity=".07"/>
+    ${tr2Post(48,150,"#c23a2e")}
+    ${tr2PostD(114,280,"#26292e")}
+    <text x="35" y="138" text-anchor="middle" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="127" y="292" text-anchor="middle" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="81" y="182" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="1.6" fill="#b6c1ca">AC SOURCE</text>
+    ${tr2LCD(28,192,106,dV1.toFixed(1),"V",true)}
+    <text x="81" y="254" text-anchor="middle" font-size="9" letter-spacing="1.2" fill="#7d8791">${T("ثابت عند نقطة التشغيل","FIXED AT THE OPERATING POINT")}</text>
+    ${tr2Screw(28,268)}${tr2Screw(134,268)}
+   </g>
+   <g>
+    <rect x="216" y="120" width="240" height="160" rx="10" fill="url(#tr2Body)" stroke="#14171b" stroke-width="1.4"/>
+    <rect x="216" y="120" width="240" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <text x="336" y="114" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">TRANSFORMER · N1 = N2 = 300</text>
+    ${tr2Post(292,120,"#c23a2e")}
+    ${tr2Post(380,120,"#c23a2e")}
+    ${tr2PostD(292,280,"#26292e")}
+    ${tr2PostD(380,280,"#26292e")}
+    <rect x="282" y="136" width="108" height="13" fill="url(#tr2Core)" stroke="#14171b" stroke-width="1.1"/>
+    <rect x="282" y="251" width="108" height="13" fill="url(#tr2Core)" stroke="#14171b" stroke-width="1.1"/>
+    <rect x="292" y="136" width="15" height="128" fill="url(#tr2Core)" stroke="#14171b" stroke-width="1.1"/>
+    <rect x="365" y="136" width="15" height="128" fill="url(#tr2Core)" stroke="#14171b" stroke-width="1.1"/>
+    ${tr2Coil(276,300,152,96)}
+    ${tr2Coil(349,300,152,96)}
+   </g>
+   <g>
+    <rect x="520" y="150" width="144" height="130" rx="10" fill="url(#tr2Body)" stroke="#14171b" stroke-width="1.4"/>
+    <rect x="520" y="150" width="144" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <text x="592" y="144" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">${T("حمل الثانوي","SECONDARY LOAD")}</text>
+    ${tr2Post(592,150,"#c23a2e")}
+    ${tr2PostD(592,280,"#26292e")}
+    <line x1="592" y1="174" x2="592" y2="186" stroke="#878f98" stroke-width="3"/>
+    <rect x="578" y="186" width="28" height="52" rx="9" fill="#cbb27a" stroke="#14171b" stroke-width="1.3"/>
+    <line x1="578" y1="198" x2="606" y2="198" stroke="#c0392b" stroke-width="4"/>
+    <line x1="578" y1="208" x2="606" y2="208" stroke="#26221c" stroke-width="4"/>
+    <line x1="578" y1="218" x2="606" y2="218" stroke="#c9a227" stroke-width="4"/>
+    <line x1="592" y1="238" x2="592" y2="256" stroke="#878f98" stroke-width="3"/>
+    <text x="592" y="272" text-anchor="middle" font-size="11" font-weight="700" fill="#dfe7ee">RL = ${LAB_TR.load.RL} Ω</text>
+   </g>
+   <g>
+    <rect x="402" y="322" width="140" height="40" rx="7" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <circle cx="430" cy="340" r="8.5" fill="#353a41" stroke="#101216" stroke-width="1.4"/>
+    <circle cx="430" cy="340" r="3" fill="#0c0e10"/>
+    <circle cx="514" cy="340" r="8.5" fill="#353a41" stroke="#101216" stroke-width="1.4"/>
+    <circle cx="514" cy="340" r="3" fill="#0c0e10"/>
+    <g transform="rotate(${closed?0:-52} 430 340)">
+     <rect x="430" y="336.5" width="84" height="7" rx="3.5" fill="url(#tr2Steel)" stroke="#14171b" stroke-width="1"/>
+     <circle cx="508" cy="340" r="9.5" fill="${swCol}" stroke="#101216" stroke-width="1.3"/>
+     <circle cx="508" cy="340" r="3" fill="#101216" opacity=".35"/>
+    </g>
+    <circle cx="430" cy="340" r="2.6" fill="#101216"/>
+    <text x="472" y="380" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">${T("مفتاح الحمل","LOAD SWITCH")} · ${closed?"ON":"OFF"}</text>
+    <rect x="396" y="316" width="152" height="52" fill="#ffffff" opacity="0" style="cursor:pointer"/>
+   </g>
+   ${meter(16,"VOLTMETER V1",dV1.toFixed(1),"V",true)}
+   ${meter(186,"AMMETER I1",dI1.toFixed(2),"A",true)}
+   ${meter(356,"VOLTMETER V2",dV2.toFixed(1),"V",true)}
+   ${meter(526,"AMMETER I2",dI2.toFixed(2),"A",false)}`;
 }
 function paintTrData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
   const wrap=stage.querySelector("#trData");if(!wrap)return;
   const b=session.bench,rows=session.rows;
   if(!rows.length){wrap.innerHTML="";return;}
-  const head=`<th>N1</th><th>N2</th><th>${T("جهدك V1 (فولت)","Your V1 (V)")}</th><th>${T("جهدك V2 (فولت)","Your V2 (V)")}</th><th>N2/N1</th><th>V2/V1</th><th>${T("الفرق ٪","Difference %")}</th><th></th>`;
+  const head=`<th>N1</th><th>N2</th><th>${T("جهدك المعروض V1 (فولت)","Your displayed V1 (V)")}</th><th>${T("جهدك المعروض V2 (فولت)","Your displayed V2 (V)")}</th><th>N2/N1</th><th>V2/V1</th><th>${T("الفرق ٪","Difference %")}</th><th></th>`;
   const body=rows.map((r,i)=>{
     const d=Math.abs(r.V2/r.V1-r.ratio)/r.ratio*100;
     return `<tr><td dir="ltr">${r.N1}</td><td dir="ltr">${r.N2}</td><td dir="ltr">${(+r.V1).toFixed(1)}</td><td dir="ltr">${(+r.V2).toFixed(1)}</td><td dir="ltr">${r.ratio.toFixed(3)}</td><td dir="ltr">${(r.V2/r.V1).toFixed(3)}</td><td dir="ltr">${d.toFixed(1)}%</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;
@@ -32250,40 +32441,45 @@ function paintTrData(session){
      <div class="lab-xrow"><span>${T("نسبة خطأ الميل مقابل جهدك الابتدائي","Percentage error of the slope against your primary voltage")}</span><b dir="ltr">${A.slopeErr.toFixed(1)}%</b></div>
    </div>
    <h3 style="margin-top:16px">${T("المرحلة الثانية: الحمل والكفاءة","Stage 2: the load and the efficiency")}</h3>
-   <p class="small" style="margin:0 0 8px">${T("نقطة تشغيل معلنة ومثبتة: لفات ","A stated, fixed operating point: turns ")}<b dir="ltr">N1 = ${LAB_TR.load.N1} · N2 = ${LAB_TR.load.N2}</b>${T("، وحمل على الثانوي "," and a load on the secondary of ")}<b dir="ltr">RL = ${LAB_TR.load.RL} Ω</b>${T("، وجهد ابتدائي مضبوط على "," and a primary voltage set to ")}<b dir="ltr">${LAB_TR.load.V1} V</b>${T("، وخسارة قلب معلنة "," and a stated core loss of ")}<b dir="ltr">${LAB_TR.load.loss}%</b>${T(" من قدرة الدخل. اقرأ العدّادات الأربعة في المشهد المحمّل واكتب قراءاتك."," of the input power. Read the four meters in the loaded scene and type your readings.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("نقطة تشغيل معلنة ومثبتة: لفات ","A stated, fixed operating point: turns ")}<b dir="ltr">N1 = ${LAB_TR.load.N1} · N2 = ${LAB_TR.load.N2}</b>${T("، وحمل على الثانوي "," and a load on the secondary of ")}<b dir="ltr">RL = ${LAB_TR.load.RL} Ω</b>${T("، وجهد ابتدائي مضبوط على "," and a primary voltage set to ")}<b dir="ltr">${LAB_TR.load.V1} V</b>${T("، وخسارة قلب معلنة "," and a stated core loss of ")}<b dir="ltr">${LAB_TR.load.loss}%</b>${T(" من قدرة الدخل. اقرأ العدّادات الأربعة الرقمية في المشهد المحمّل واضغط زر حساب الكفاءة فيلتقط قراءاتها المعروضة."," of the input power. Read the four digital meters in the loaded scene and press the Compute button and it captures their displayed readings.")}</p>
    <p class="small" id="trSwState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="trScene2" dir="ltr"></div>
-   <div class="lab-duo">
-     <div class="lab-scene" id="trVm21" dir="ltr"></div>
-     <div class="lab-scene" id="trVm22" dir="ltr"></div>
-   </div>
-   <div class="lab-duo" style="margin-top:10px">
-     <div class="lab-scene" id="trAm21" dir="ltr"></div>
-     <div class="lab-scene" id="trAm22" dir="ltr"></div>
-   </div>
-   <p class="small" style="margin:2px 0 0"><span style="display:inline-block;width:49%;text-align:center">${T("أميتر الابتدائي I1","Primary ammeter I1")}</span><span style="display:inline-block;width:49%;text-align:center">${T("أميتر الثانوي I2","Secondary ammeter I2")}</span></p>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="trInLV1">${T("قراءة فولتميتر الابتدائي V1","Primary voltmeter reading V1")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="trInLV1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="trInLV2">${T("قراءة فولتميتر الثانوي V2","Secondary voltmeter reading V2")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="trInLV2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="trInLI1">${T("قراءة أميتر الابتدائي I1","Primary ammeter reading I1")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="trInLI1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="trInLI2">${T("قراءة أميتر الثانوي I2","Secondary ammeter reading I2")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="trInLI2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
-   </div>
-   <button class="btn amber block" id="trEta" style="margin-top:12px;min-height:52px">${T("حساب الكفاءة من قراءاتي","Compute the efficiency from my readings")}</button>
+   <div class="lab-scene" id="trScene2" dir="ltr"><svg id="tr2Svg2" viewBox="0 0 720 560" role="img" aria-label="${T("المشهد المحمّل: مصدر متردد ثابت عند 12 فولت، ومحول بلفات 300 و300، وحمل 10 أوم على الثانوي، ومفتاح سكين في الخط السفلي لدائرة الثانوي، وأربعة عدّادات رقمية: فولتميتران وأميتران","The loaded scene: a fixed 12 V AC source, a transformer with 300 and 300 turns, a 10 ohm load on the secondary, a knife switch in the bottom line of the secondary circuit, and four digital meters: two voltmeters and two ammeters")}"></svg></div>
+   <button class="btn amber block" id="trEta" style="margin-top:12px;min-height:52px">${T("حساب الكفاءة من القراءات المعروضة","Compute the efficiency from the displayed readings")}</button>
    <p class="small lab-hint" id="trHint2"></p>
    <div id="trEtaOut"></div>`;
     wrap.innerHTML=html;
     const lt=trLoadTrue();
-    trPaintS2(session);
+    const svg2=wrap.querySelector("#tr2Svg2");
     const hint2=wrap.querySelector("#trHint2"),out=wrap.querySelector("#trEtaOut");
+    const paintS2=()=>{
+      if(svg2)svg2.innerHTML=tr2S2SceneInner(b);
+      const st=wrap.querySelector("#trSwState");
+      if(st)st.innerHTML=b.s2.swClosed
+        ?T("مفتاح الحمل: ","Load switch: ")+"<b>"+T("مغلق، ودائرة الحمل مكتملة","Closed, and the load circuit is complete")+"</b>"+T(" · الأميتران يقرآن تيارَي نقطة التشغيل، ويمكنك حساب الكفاءة من القراءات المعروضة. المس شفرة المفتاح في الخط السفلي لدائرة الثانوي بالمشهد لفتحه."," · both ammeters read the operating point currents, and you can compute the efficiency from the displayed readings. Tap the switch blade in the bottom line of the secondary loop in the scene to open it.")
+        :T("مفتاح الحمل: ","Load switch: ")+"<b>"+T("مفتوح، ودائرة الحمل مقطوعة","Open, and the load circuit is broken")+"</b>"+T(" · جهد الثانوي ما زال على فولتميتره (جهد الدائرة المفتوحة) لكن التيارين عند الصفر، وحساب الكفاءة متوقف حتى تغلق المفتاح بلمس شفرته في المشهد."," · the secondary voltage is still on its voltmeter (the open circuit voltage) but both currents rest at zero, and computing the efficiency is paused until you close the switch by tapping its blade in the scene.");
+    };
+    if(svg2){
+      svg2.addEventListener("pointerdown",e=>{
+        const r=svg2.getBoundingClientRect();const s=Math.min(r.width/720,r.height/560),ox=(r.width-720*s)/2,oy=(r.height-560*s)/2;
+        const px=(e.clientX-r.left-ox)/s,py=(e.clientY-r.top-oy)/s;
+        if(px>=396&&px<=548&&py>=316&&py<=368){
+          b.s2.swClosed=!b.s2.swClosed;
+          paintS2();
+          if(hint2)hint2.textContent=b.s2.swClosed
+            ?T("أُغلق مفتاح الحمل: اكتملت دائرة الحمل من جديد، ويقرأ الأميتران تيارَي نقطة التشغيل، ويمكنك حساب الكفاءة من القراءات المعروضة.","The load switch is closed: the load circuit is complete again, both ammeters read the operating point currents, and you can compute the efficiency from the displayed readings.")
+            :T("فُتح مفتاح الحمل: انقطعت دائرة الحمل، فبقي جهد الثانوي على فولتميتره (جهد الدائرة المفتوحة) وعاد الأميتران إلى الصفر، وحساب الكفاءة متوقف حتى تغلق المفتاح. صفوف المرحلة الأولى وكفاءتك المحسوبة محفوظة كما هي.","The load switch is open: the load circuit is broken, so the secondary voltage stays on its voltmeter (the open circuit voltage) and both ammeters have returned to zero, and computing the efficiency is paused until you close the switch. Your stage 1 rows and any computed efficiency are kept as they are.");
+        }
+      });
+    }
     const paintEta=()=>{
       if(!out)return;
-      if(b.s2.eta===null){out.innerHTML="";return;}
+      if(b.s2.eta===null||b.s2.eta===undefined){out.innerHTML="";return;}
       const etaDiff=Math.abs(b.s2.eta-lt.etaM)/lt.etaM*100;
       out.innerHTML=`
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("قدرة الخرج من قراءاتك: V2 في I2","Output power from your readings: V2 times I2")}</span><b dir="ltr">${(b.s2.Pout).toFixed(2)} W</b></div>
-     <div class="lab-xrow"><span>${T("قدرة الدخل من قراءاتك: V1 في I1","Input power from your readings: V1 times I1")}</span><b dir="ltr">${(b.s2.Pin).toFixed(2)} W</b></div>
-     <div class="lab-xrow"><span>${T("كفاءتك المحسوبة من قراءاتك","Your efficiency computed from your readings")}</span><b dir="ltr">${b.s2.eta.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("قدرة الخرج من القراءات المعروضة: V2 في I2","Output power from the displayed readings: V2 times I2")}</span><b dir="ltr">${(b.s2.Pout).toFixed(2)} W</b></div>
+     <div class="lab-xrow"><span>${T("قدرة الدخل من القراءات المعروضة: V1 في I1","Input power from the displayed readings: V1 times I1")}</span><b dir="ltr">${(b.s2.Pin).toFixed(2)} W</b></div>
+     <div class="lab-xrow"><span>${T("كفاءتك المحسوبة من القراءات المعروضة","Your efficiency computed from the displayed readings")}</span><b dir="ltr">${b.s2.eta.toFixed(1)}%</b></div>
      <div class="lab-xrow"><span>${T("كفاءة نموذج المنصة (100 بالمئة ناقص خسارة القلب المعلنة)","Efficiency of the bench model (100 percent minus the stated core loss)")}</span><b dir="ltr">${lt.etaM.toFixed(0)}%</b></div>
      <div class="lab-xrow"><span>${T("نسبة فرق كفاءتك عن النموذج","Percentage difference of your efficiency from the model")}</span><b dir="ltr">${etaDiff.toFixed(1)}%</b></div>
    </div>
@@ -32294,31 +32490,25 @@ function paintTrData(session){
         session.finished=true;fb.disabled=true;
         const score=Math.max(0,Math.min(100,Math.round(100-(A.meanDiff+A.slopeErr+etaDiff)/3)));
         const explain=T(
-          "في المرحلة الأولى قرأت جهدي المحول على فولتميترَي العدة عند نسب لفات مختلفة، فجاء متوسط فرق صفوفك بين V2/V1 وN2/N1 مقدار "+A.meanDiff.toFixed(1)+"٪، وعند جهدك الابتدائي الثابت "+A.best.V1.toFixed(1)+" فولت جاء ميل رسم V2 مقابل نسبة اللفات "+A.fit.slope.toFixed(2)+" فولت، بنسبة خطأ "+A.slopeErr.toFixed(1)+"٪ عن جهدك نفسه، وهو تأكيد أن نسبة اللفات وحدها هي ما يضبط نسبة الجهدين. وفي مرحلة الحمل قرأت العدّادات الأربعة عند نقطة التشغيل المعلنة فجاءت كفاءتك "+b.s2.eta.toFixed(1)+"٪ مقابل كفاءة النموذج "+lt.etaM.toFixed(0)+"٪، بفرق "+etaDiff.toFixed(1)+"٪. الكفاءة لم تبلغ 100 بالمئة لأن 10 بالمئة من قدرة الدخل تضيع حرارة في القلب الحديدي، كما هو معلن على المنصة، وهذا الفقد هو ثمن نقل الطاقة بمجال مغناطيسي متغير.",
-          "In stage 1 you read the two transformer voltages on the kit voltmeters at different turns ratios, and the mean difference of your rows between V2/V1 and N2/N1 came out as "+A.meanDiff.toFixed(1)+"%, and at your fixed primary voltage of "+A.best.V1.toFixed(1)+" V the slope of the graph of V2 against the turns ratio came out as "+A.fit.slope.toFixed(2)+" V, a percentage error of "+A.slopeErr.toFixed(1)+"% against your own voltage, confirming that the turns ratio alone sets the ratio of the two voltages. In the load stage you read the four meters at the stated operating point and your efficiency came out as "+b.s2.eta.toFixed(1)+"% against the model efficiency of "+lt.etaM.toFixed(0)+"%, a difference of "+etaDiff.toFixed(1)+"%. The efficiency did not reach 100 percent because 10 percent of the input power is lost as heat in the iron core, as stated on the bench, and that loss is the price of transferring energy with a changing magnetic field.");
+          "في المرحلة الأولى قرأت جهدي المحول على فولتميترَي العدة الرقميين عند نسب لفات مختلفة، فجاء متوسط فرق صفوفك بين V2/V1 وN2/N1 مقدار "+A.meanDiff.toFixed(1)+"٪، وعند جهدك الابتدائي الثابت "+A.best.V1.toFixed(1)+" فولت جاء ميل رسم V2 مقابل نسبة اللفات "+A.fit.slope.toFixed(2)+" فولت، بنسبة خطأ "+A.slopeErr.toFixed(1)+"٪ عن جهدك نفسه، وهو تأكيد أن نسبة اللفات وحدها هي ما يضبط نسبة الجهدين. وفي مرحلة الحمل التقط زر الحساب قراءات العدّادات الأربعة المعروضة عند نقطة التشغيل المعلنة فجاءت كفاءتك "+b.s2.eta.toFixed(1)+"٪ مقابل كفاءة النموذج "+lt.etaM.toFixed(0)+"٪، بفرق "+etaDiff.toFixed(1)+"٪. الكفاءة لم تبلغ 100 بالمئة لأن 10 بالمئة من قدرة الدخل تضيع حرارة في القلب الحديدي، كما هو معلن على المنصة، وهذا الفقد هو ثمن نقل الطاقة بمجال مغناطيسي متغير.",
+          "In stage 1 you read the two transformer voltages on the digital voltmeters at different turns ratios, and the mean difference of your rows between V2/V1 and N2/N1 came out as "+A.meanDiff.toFixed(1)+"%, and at your fixed primary voltage of "+A.best.V1.toFixed(1)+" V the slope of the graph of V2 against the turns ratio came out as "+A.fit.slope.toFixed(2)+" V, a percentage error of "+A.slopeErr.toFixed(1)+"% against your own voltage, confirming that the turns ratio alone sets the ratio of the two voltages. In the load stage the Compute button captured the four displayed meter readings at the stated operating point and your efficiency came out as "+b.s2.eta.toFixed(1)+"% against the model efficiency of "+lt.etaM.toFixed(0)+"%, a difference of "+etaDiff.toFixed(1)+"%. The efficiency did not reach 100 percent because 10 percent of the input power is lost as heat in the iron core, as stated on the bench, and that loss is the price of transferring energy with a changing magnetic field.");
         completeExp(session.exp,score,explain);
       };
     };
     const eb=wrap.querySelector("#trEta");
     if(eb)eb.onclick=()=>{
-      if(b.s2.swClosed===false){if(hint2)hint2.textContent=T("مفتاح الحمل مفتوح: دائرة الحمل مقطوعة وتيار الثانوي صفر، فلا توجد قدرة خرج تُقاس ولا يمكن حساب كفاءة من قراءات دائرة مفتوحة. أغلق مفتاح الحمل بلمس شفرته في المشهد المحمّل، ثم اكتب قراءات العدّادات الأربعة واضغط حساب الكفاءة من جديد.","The load switch is open: the load circuit is broken and the secondary current is zero, so there is no output power to measure and no efficiency can be computed from open circuit readings. Close the load switch by tapping its blade in the loaded scene, then type the four meter readings and press Compute the efficiency again.");return;}
-      let V1=parseReading(wrap.querySelector("#trInLV1").value),V2=parseReading(wrap.querySelector("#trInLV2").value),I1=parseReading(wrap.querySelector("#trInLI1").value),I2=parseReading(wrap.querySelector("#trInLI2").value);
-      if(isNaN(V1)||!(V1>0)||isNaN(V2)||!(V2>0)){if(hint2)hint2.textContent=T("اكتب قراءتي الجهدين من الفولتميترين أولًا.","Type the two voltage readings from the voltmeters first.");return;}
-      if(isNaN(I1)||!(I1>0)||isNaN(I2)||!(I2>0)){if(hint2)hint2.textContent=T("اكتب قراءتي التيارين من الأميترين.","Type the two current readings from the ammeters.");return;}
-      if(V1>15.5||V2>15.5){if(hint2)hint2.textContent=T("قراءة جهد أكبر من مدى الفولتميتر: راجع مواضع الإبر.","A voltage reading is larger than the voltmeter range: check the needle positions.");return;}
-      if(I1>3.1||I2>3.1){if(hint2)hint2.textContent=T("قراءة تيار أكبر من مدى الأميتر: راجع مواضع الإبر.","A current reading is larger than the ammeter range: check the needle positions.");return;}
-      /* Displayed equals used: the typed readings are rounded
-         to each instrument's own displayed granularity HERE,
-         at compute time (voltages to 0.1 V, currents to the
-         ammeter's 0.02 A needle step), and the stored powers
-         and efficiency are derived from the rounded readings
-         alone. */
-      V1=elecRoundV(V1);V2=elecRoundV(V2);I1=elecRoundI(I1);I2=elecRoundI(I2);
-      if(!(V1>0)||!(V2>0)||!(I1>0)||!(I2>0)){if(hint2)hint2.textContent=T("إحدى قراءاتك أصغر من نصف أصغر تدرج تعرضه أداتها فتقرّب إلى الصفر: أعد قراءة مواضع الإبر وكتابة القراءات.","One of your readings is smaller than half the smallest step its instrument displays and rounds to zero: read the needle positions again and retype the readings.");return;}
+      if(b.s2.swClosed===false){if(hint2)hint2.textContent=T("مفتاح الحمل مفتوح: دائرة الحمل مقطوعة وتيار الثانوي صفر، فلا توجد قدرة خرج تُقاس ولا يمكن حساب كفاءة من قراءات دائرة مفتوحة. أغلق مفتاح الحمل بلمس شفرته في المشهد المحمّل، ثم اضغط حساب الكفاءة من جديد.","The load switch is open: the load circuit is broken and the secondary current is zero, so there is no output power to measure and no efficiency can be computed from open circuit readings. Close the load switch by tapping its blade in the loaded scene, then press Compute the efficiency again.");return;}
+      /* Displayed equals used: the Compute button captures
+         the four values the meters display at this instant
+         (voltages at 0.1 V, currents at the ammeters' 0.02 A
+         resolution), and the stored powers and efficiency are
+         derived from those displayed values alone. */
+      const V1=elecRoundV(lt.V1),V2=elecRoundV(lt.V2),I1=elecRoundI(lt.I1),I2=elecRoundI(lt.I2);
       b.s2.Pout=V2*I2;b.s2.Pin=V1*I1;b.s2.eta=b.s2.Pout/b.s2.Pin*100;
-      if(hint2)hint2.textContent=T("حُسبت الكفاءة من قراءاتك: انظر النتيجة بالأسفل.","The efficiency was computed from your readings: see the result below.");
+      if(hint2)hint2.textContent=T("حُسبت الكفاءة من القراءات المعروضة: انظر النتيجة بالأسفل.","The efficiency was computed from the displayed readings: see the result below.");
       paintEta();
     };
+    paintS2();
     paintEta();
   }
   wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintTrData(session);};});
@@ -33141,51 +33331,88 @@ function motSpeed(b){return LAB_MOT.km*Math.max(0,b.Vset-b.V0);}
 function motI(b){return b.Vset<=0?0:elecRoundI(0.08+0.07*motSpeed(b));}
 
 Object.assign(LAB_DEFS,{
-  /* Experiment 20: THE SIMPLE DC MOTOR. A small motor on a
-     variable supply with a VOLTMETER across it and an
-     AMMETER in series. The learner sets the voltage with
-     the unlabelled control of the electrical benches, reads
-     V and I on the two meters, and measures the speed by
-     counting full turns of a marked disc over 10 experiment
-     seconds on the scaled stopwatch (factor 0.5, stated on
-     the bench). Five voltages unlock the graph of speed
-     against V; the slope is the learner's motor constant
-     and the voltage intercept estimates the starting
-     threshold of back EMF and friction. */
+  /* Experiment 20: THE SIMPLE DC MOTOR — FLAGSHIP REBUILD
+     on the Exp 11 template. A small motor on a variable
+     supply with a digital VOLTMETER across it, a digital
+     AMMETER in series, a reversing switch and a revolution
+     counter on the motor plate. The learner sets the voltage
+     on the detent supply knob (0 to 12 V in 0.5 V steps, the
+     shipped bench's own control settings), runs the scaled
+     stopwatch
+     (factor 0.5, stated on the bench) and the counter counts
+     the full turns of the marked disc over 10 experiment
+     seconds; the Record button captures the two displayed
+     meter values, the stopwatch time and the counter's full
+     turns. Five voltages unlock the graph of speed against
+     V; the slope is the learner's motor constant and the
+     voltage intercept estimates the starting threshold.
+     SAMPLES (the standing samples rule): the measured
+     unknown of this bench is the motor's starting voltage
+     V0, drawn per session from the shipped set
+     LAB_MOT.V0set, so the bench carries THREE motor samples
+     on a tray, each with its own V0 drawn from that same set
+     (all distinct, so at least 0.2 V apart), sample 1 being
+     exactly the value the standing generator dealt at init.
+     Each sample keeps its own rows, graph and extraction,
+     and completing any one sample completes the experiment.
+     The motor constant km = 0.20 rev/s per volt is the
+     bench's fixed accepted constant, as shipped.
+     PHYSICS, GATES AND SCORING UNCHANGED: speed =
+     km * max(0, Vset - V0) at full precision, the ammeter
+     display is motI at its 0.02 A resolution, the voltmeter
+     display rounds at 0.1 V; rows are refused while the
+     watch runs, with no count, with a counting time outside
+     9 to 11 experiment seconds, or at a speed below 1 rev
+     per experiment second; the fit, the score (100 minus
+     the percentage error of the slope against km) and the
+     qualitative intercept comparison are the shipped ones.
+     The audited calibration of the shipped bench carries
+     forward: over every threshold, every subset of five or
+     more recordable voltages and stop times from 9.9 to
+     10.1 experiment seconds, the worst fitted slope error
+     against km is 1.01 percent — the counter's full turns
+     are exactly the perfect learner's count, floor of the
+     disc's accumulated turns. */
   20:{
     n:20,kind:"bench",
     formula:"n = k_m\\,(V - V_0)",
     init(session){
-      session.bench={Vset:6,V0:LAB_MOT.V0set[ri(0,LAB_MOT.V0set.length-1)],discAngle:0,wasRunning:false,dir:1};
+      const first=LAB_MOT.V0set[ri(0,LAB_MOT.V0set.length-1)];
+      const v0s=[first];let guard=0;
+      while(v0s.length<3&&guard++<200){
+        const v=LAB_MOT.V0set[ri(0,LAB_MOT.V0set.length-1)];
+        if(v0s.indexOf(v)<0)v0s.push(v);
+      }
+      session.bench={Vset:6,V0:first,samples:v0s,sampleIx:0,discAngle:0,turns:0,wasRunning:false,dir:1};
     },
     instructions:{
       ar:{
         works:"في محرك التيار المستمر الصغير يحوّل التيار المار في ملف يدور داخل مجال مغناطيسي الطاقة الكهربائية إلى دوران، وكلما زاد الجهد المطبق زاد التيار وزادت سرعة الدوران. لكن العلاقة ليست من الصفر: يحتاج المحرك إلى جهد أدنى قبل أن يدور أصلًا، لأن قوة الاحتكاك في محامله تقاوم بدء الحركة، ولأن الملف الدائر يولّد أثناء دورانه قوة دافعة كهربائية عكسية تعاكس جهد المصدر وتكبر مع السرعة حتى تتوازن معه. ولهذا يرسم عدد اللفات في الثانية مقابل الجهد خطًا مستقيمًا لا يبدأ من الأصل بل يقطع محور الجهد عند جهد البدء هذا، وميل الخط هو ثابت المحرك: عدد اللفات في الثانية التي يكسبها المحرك مقابل كل فولت إضافي. فإذا قست السرعة عند جهود عدة ورسمتها، أعطاك الميل ثابت محركك، وأعطاك موضع قطع الخط لمحور الجهد تقديرك لجهد البدء، وكلا الثابتين مخفي عنك حتى لوحة الاستخراج.",
-        moves:"منظم المصدر منزلق من غير أرقام كمنصات الكهرباء الأخرى: الجهد الحقيقي تعرفه فقط من إبرة الفولتميتر (أصغر قسم 0.5 فولت، والتقدير لأقرب 0.1 فولت)، والتيار من إبرة الأميتر على التوالي (أصغر قسم 0.05 أمبير). والسرعة تُقاس بالعدّ لا بجهاز جاهز: قرص دوّار عليه علامة واضحة وخط مرجعي ثابت في أعلى القرص. ساعة الإيقاف هنا ساعة بمقياس زمن معلن: زمن التجربة الذي تعرضه يجري بنصف سرعة الزمن الحقيقي، فالثانية التجريبية الواحدة ثانيتان حقيقيتان، وذلك ليبقى دوران القرص بطيئًا بما يكفي لعدّه بصدق. حين تبدأ الساعة يعود مؤشر القرص إلى خط المرجع ولا يدور القرص إلا والساعة تعمل، فعدّ اللفات الكاملة التي تمر فيها العلامة بخط المرجع خلال 10 ثوانٍ تجريبية كاملة، ولا تحسب لفة ناقصة أبدًا مهما اقتربت العلامة من الخط عند الإيقاف: اللفة التي لم تكتمل ليست لفة. أوقف الساعة عند 10.0 ثوانٍ تجريبية، واكتب قراءتي العدادين وعدد اللفات، فتحسب المنصة سرعتك من عدد لفاتك مقسومًا على زمن ساعتك. ولن تُقبل صفوف بسرعة أقل من لفة واحدة في الثانية التجريبية، لأن عدّ لفات أقل من ذلك في عشر ثوانٍ لا يكون دقيقًا. وفي الدائرة مفتاح عكس اتجاه بوضعين معلّمين، أمامي وعكسي: المس جسر المفتاح في المشهد فينعكس قطبا المصدر على المحرك، فيدور القرص في الاتجاه المعاكس وبمقدار السرعة نفسه عند الجهد نفسه، ويُوسم كل صف تسجله باتجاه الدوران الذي أُخذ فيه، بينما يعمل الاستخراج على مقادير السرعة في الاتجاهين معًا. وقلب المفتاح أثناء عدّ جارٍ يلغي ذلك العدّ ويصفّر الساعة، لأن العدّ المختلط بين اتجاهين لا معنى له.",
+        moves:"على طاولة المعمل الغامقة مشهد واحد مرسوم بأجهزته الحقيقية، وكل تحكم فيه بلمس الجهاز نفسه أو سحبه، فلا منزلقات ولا خانات كتابة. أعلى يسار المشهد صينية عليها ثلاث عينات محركات مرقّمة، لكل عينة جهد بدئها V0 المخفي الخاص من نفس مجموعة توليد المنصة المعلنة: المس عينة لتركيبها على لوحة القياس مكان المركبة، ولكل عينة صفوفها ورسمها واستخراجها المحفوظة عند التبديل، وإكمال عينة واحدة يحقق هدف التجربة. جهد المصدر تضبطه ببكرة المصدر ذات مواضع الانطباق: خمسة وعشرون موضعًا من 0 إلى 12 فولت بخطوات 0.5 فولت، مس نصفها الأيمن لرفع موضع ونصفها الأيسر لخفض موضع، أو اسحبها بحركة دائرية للتنقل بين المواضع، والجهد الحقيقي تقرؤه على شاشة الفولتميتر الرقمي عبر المحرك (دقة العرض 0.1 فولت)، والتيار على شاشة الأميتر الرقمي على التوالي معه (دقة العرض 0.02 أمبير). والسرعة تُقاس بالعدّ: قرص دوّار على لوحة المحرك عليه علامة واضحة وخط مرجعي ثابت في أعلاه، وعدّاد لفات رقمي على اللوحة نفسها يعدّ اللفات الكاملة للعلامة. ساعة الإيقاف أسفل المشهد ساعة بمقياس زمن معلن: زمن التجربة الذي تعرضه يجري بنصف سرعة الزمن الحقيقي، فالثانية التجريبية الواحدة ثانيتان حقيقيتان، وذلك ليبقى دوران القرص بطيئًا بما يكفي لمتابعته بصدق. حين تبدأ الساعة من الصفر يعود مؤشر القرص إلى خط المرجع ولا يدور القرص إلا والساعة تعمل، فيعدّ العدّاد اللفات الكاملة التي تمر فيها العلامة بخط المرجع خلال 10 ثوانٍ تجريبية كاملة، واللفة التي لم تكتمل لا تُحسب أبدًا مهما اقتربت العلامة من الخط عند الإيقاف. أوقف الساعة عند 10.0 ثوانٍ تجريبية، ثم اضغط «تسجيل القراءة» فيلتقط الصف الجهد المعروض والتيار المعروض وزمن ساعتك وعدد اللفات الكاملة على العدّاد بعينها، وتحسب المنصة سرعتك من عدد لفاتك مقسومًا على زمن ساعتك. ولن تُقبل صفوف بسرعة أقل من لفة واحدة في الثانية التجريبية، لأن عدّ لفات أقل من ذلك في عشر ثوانٍ لا يكون دقيقًا. وفي الدائرة مفتاح عكس اتجاه بوضعين معلّمين، أمامي وعكسي، على لوحته أعلى يمين المشهد: المس لوحة المفتاح فينعكس قطبا المصدر على المحرك، فيدور القرص في الاتجاه المعاكس وبمقدار السرعة نفسه عند الجهد نفسه، ويُوسم كل صف تسجله باتجاه الدوران الذي أُخذ فيه، بينما يعمل الاستخراج على مقادير السرعة في الاتجاهين معًا. وقلب المفتاح أثناء عدّ جارٍ يلغي ذلك العدّ ويصفّر الساعة، لأن العدّ المختلط بين اتجاهين لا معنى له.",
         steps:[
-          "حرّك منظم المصدر إلى موضع تختاره، واقرأ الجهد على الفولتميتر والتيار على الأميتر بعد استقرار الإبرتين، واكتبهما في خانتيهما لاحقًا مع الصف.",
-          "صفّر ساعة الإيقاف إن كانت تحمل قراءة سابقة.",
-          "ابدأ ساعة الإيقاف: يبدأ القرص الدوران من خط المرجع، فعدّ اللفات الكاملة لعلامة القرص وهي تمر بخط المرجع.",
-          "أوقف الساعة حين تعرض 10.0 ثوانٍ تجريبية، ولا تحسب اللفة الناقصة الأخيرة مهما اقتربت من الاكتمال.",
-          "اكتب عدد اللفات الكاملة التي عددتها في خانته، وتأكد أن قراءتي الجهد والتيار في خانتيهما، ثم اضغط «تسجيل الصف»: يظهر الصف بجهدك وتيارك ولفاتك وزمنك وسرعتك بلفة في الثانية.",
-          "جرّب الاتجاه الآخر: المس جسر مفتاح عكس الاتجاه في المشهد فينعكس اتجاه دوران القرص، ثم عدّ وسجّل صفًا عند جهد تختاره في الاتجاه العكسي، ولاحظ أن الصف موسوم بالعكسي في الجدول وأن مقدار السرعة عند الجهد نفسه لا يتغير.",
-          "غيّر موضع المنظم إلى جهد جديد وكرر العدّ والتسجيل حتى تجمع خمسة صفوف على الأقل بجهود مختلفة.",
+          "اختر عينتك من الصينية أعلى يسار المشهد بلمسها إن أردت غير المركبة، ولاحظ أن لكل عينة جهد بدء خاصًا بها مخفيًا حتى استخراجها.",
+          "المس بكرة المصدر أو اسحبها بحركة دائرية لاختيار جهد من مواضعها بخطوات 0.5 فولت، واقرأ الجهد على شاشة الفولتميتر والتيار على شاشة الأميتر بعد استقرارهما.",
+          "صفّر ساعة الإيقاف إن كانت تحمل قراءة سابقة، ثم ابدأها: يبدأ القرص الدوران من خط المرجع ويبدأ عدّاد اللفات العدّ.",
+          "أوقف الساعة حين تعرض 10.0 ثوانٍ تجريبية، ولاحظ عدد اللفات الكاملة على عدّاد اللفات في لوحة المحرك.",
+          "اضغط «تسجيل القراءة»: يلتقط الصف الجهد المعروض والتيار المعروض وزمن الساعة وعدد اللفات بعينها، ويظهر بجهدك وتيارك ولفاتك وزمنك وسرعتك بلفة في الثانية.",
+          "جرّب الاتجاه الآخر: المس لوحة مفتاح عكس الاتجاه أعلى يمين المشهد فينعكس اتجاه دوران القرص، ثم عدّ وسجّل صفًا عند جهد تختاره في الاتجاه العكسي، ولاحظ أن الصف موسوم بالعكسي في الجدول وأن مقدار السرعة عند الجهد نفسه لا يتغير.",
+          "غيّر موضع البكرة إلى جهد جديد وكرر العدّ والتسجيل حتى تجمع خمسة صفوف على الأقل بجهود مختلفة لعينتك المركبة.",
           "انزل إلى قسم «الرسم والاستخراج»: يرسم لك السرعة مقابل الجهد مع خط أفضل مطابقة بالمربعات الصغرى ومعادلته.",
-          "اقرأ الميل: هو ثابت محركك بلفة في الثانية لكل فولت، وقارنه بالثابت المقبول ونسبة خطئك، ولاحظ تقديرك لجهد البدء من موضع قطع الخط لمحور الجهد وقارنه نوعيًا بجهد بدء النموذج، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+          "اقرأ الميل: هو ثابت محركك بلفة في الثانية لكل فولت، وقارنه بالثابت المقبول ونسبة خطئك، ولاحظ تقديرك لجهد البدء من موضع قطع الخط لمحور الجهد وقارنه نوعيًا بجهد بدء عينتك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"In a small DC motor, the current through a coil turning inside a magnetic field converts electrical energy into rotation, and the higher the applied voltage, the larger the current and the faster the rotation. But the relation does not start from zero: the motor needs a minimum voltage before it turns at all, because the friction in its bearings resists the start of motion, and because the turning coil generates, as it turns, a back EMF that opposes the supply voltage and grows with speed until it balances it. That is why a plot of revolutions per second against voltage is a straight line that does not pass through the origin but meets the voltage axis at this starting voltage, and the slope of the line is the motor constant: the revolutions per second the motor gains for each additional volt. So if you measure the speed at several voltages and plot it, the slope gives you your motor constant, and the point where the line meets the voltage axis gives you your estimate of the starting voltage, and both constants stay hidden from you until the extraction panel.",
-        moves:"The supply control is an unlabelled slider, as on the other electrical benches: the true voltage is known only from the needle of the voltmeter (smallest division 0.5 V, estimated to the nearest 0.1 V), and the current from the needle of the series ammeter (smallest division 0.05 A). The speed is measured by counting, not by a ready made device: a rotating disc carries a clear marker and a fixed reference line at its top. The stopwatch here runs on a stated time scale: the experiment time it displays advances at half the rate of real time, so one experiment second is two real seconds, which keeps the turning of the disc slow enough to count honestly. When the watch starts, the marker of the disc returns to the reference line, and the disc turns only while the watch is running, so count the full turns in which the marker passes the reference line during 10 full experiment seconds, and never count a partial turn, however close the marker is to the line when you stop: a turn that did not complete is not a turn. Stop the watch at 10.0 experiment seconds, and type the two meter readings and the number of turns, and the bench works out your speed from your turns divided by your watch time. Rows at speeds below one revolution per experiment second are not accepted, because counting fewer turns than that in ten seconds cannot be accurate. The circuit also carries a direction reversing switch with two labelled positions, Forward and Reverse: tap the switch bridge in the scene and the polarity of the supply at the motor is swapped, so the disc turns the other way at the same speed magnitude for the same voltage, and every row you record is tagged with the direction of rotation it was taken in, while the extraction works on the speed magnitudes in both directions together. Flipping the switch during a count in progress voids that count and resets the watch, because a count mixed between two directions means nothing.",
+        moves:"On the dark lab table stands one scene drawn as its real apparatus, and every control on it works by touching or dragging the device itself: there are no sliders and no typing boxes. At the top left of the scene a tray holds three numbered motor samples, each with its own hidden starting voltage V0 from the bench's own stated generating set: tap a sample to fit it on the measuring plate in place of the fitted one; each sample keeps its own rows, graph and extraction when you switch, and completing any one sample achieves the experiment's goal. You set the supply voltage with the supply knob's detents: twenty-five positions from 0 to 12 V in 0.5 V steps; tap its right half to step up one detent and its left half to step down, or drag it in a circle to walk the detents, and the true voltage is read on the digital voltmeter's display across the motor (0.1 V display resolution), and the current on the digital ammeter's display in series with it (0.02 A display resolution). The speed is measured by counting: a rotating disc on the motor plate carries a clear marker and a fixed reference line at its top, and a digital revolution counter on the same plate counts the full turns of the marker. The stopwatch below the scene runs on a stated time scale: the experiment time it displays advances at half the rate of real time, so one experiment second is two real seconds, which keeps the turning of the disc slow enough to follow honestly. When the watch starts from zero, the marker of the disc returns to the reference line, and the disc turns only while the watch is running, so the counter counts the full turns in which the marker passes the reference line during 10 full experiment seconds, and a turn that did not complete is never counted, however close the marker is to the line when you stop. Stop the watch at 10.0 experiment seconds, then press «Record reading» and the row captures the displayed voltage, the displayed current, your watch time and the counter's full turns exactly as they are, and the bench works out your speed from your turns divided by your watch time. Rows at speeds below one revolution per experiment second are not accepted, because counting fewer turns than that in ten seconds cannot be accurate. The circuit also carries a direction reversing switch with two labelled positions, Forward and Reverse, on its plate at the top right of the scene: tap the switch plate and the polarity of the supply at the motor is swapped, so the disc turns the other way at the same speed magnitude for the same voltage, and every row you record is tagged with the direction of rotation it was taken in, while the extraction works on the speed magnitudes in both directions together. Flipping the switch during a count in progress voids that count and resets the watch, because a count mixed between two directions means nothing.",
         steps:[
-          "Move the supply control to a position you choose, read the voltage on the voltmeter and the current on the ammeter after the needles settle, and type them into their boxes with the row.",
-          "Reset the stopwatch if it carries an earlier reading.",
-          "Start the stopwatch: the disc begins turning from the reference line, so count the full turns of the disc marker as it passes the reference line.",
-          "«Stop the watch» when it shows 10.0 experiment seconds, and do not count the last partial turn however close it came to completing.",
-          "Type the number of full turns you counted in its box, check that the voltage and current readings are in their boxes, then press «Record row»: the row appears with your voltage, your current, your turns, your time and your speed in revolutions per second.",
-          "Try the other direction: tap the bridge of the reversing switch in the scene so the disc turns the other way, then count and record a row at a voltage you choose in the Reverse direction, and note that the row is tagged Reverse in the table and that the speed magnitude at the same voltage does not change.",
-          "Move the control to a new voltage and repeat the counting and recording until you have at least five rows at different voltages.",
+          "Choose your sample from the tray at the top left of the scene by tapping it if you want a different one, and note that each sample has its own starting voltage, hidden until its extraction.",
+          "Tap or circularly drag the supply knob to choose a voltage from its 0.5 V detents, and read the voltage on the voltmeter display and the current on the ammeter display after they settle.",
+          "Reset the stopwatch if it carries an earlier reading, then start it: the disc begins turning from the reference line and the revolution counter begins counting.",
+          "Stop the watch when it shows 10.0 experiment seconds, and note the number of full turns on the revolution counter on the motor plate.",
+          "Press «Record reading»: the row captures the displayed voltage, the displayed current, the watch time and the number of turns exactly as they are, and appears with your voltage, your current, your turns, your time and your speed in revolutions per second.",
+          "Try the other direction: tap the reversing switch plate at the top right of the scene so the disc turns the other way, then count and record a row at a voltage you choose in the Reverse direction, and note that the row is tagged Reverse in the table and that the speed magnitude at the same voltage does not change.",
+          "Move the knob to a new voltage and repeat the counting and recording until you have at least five rows at different voltages for your fitted sample.",
           "Go down to the graph and extraction section: it plots the speed against the voltage with a least squares best fit line and its equation.",
-          "Read the slope: it is your motor constant in revolutions per second per volt. Compare it with the accepted constant and your percentage error, and note your estimate of the starting voltage from where the line meets the voltage axis and compare it qualitatively with the starting voltage of the model, then press the finish button to save your result."
+          "Read the slope: it is your motor constant in revolutions per second per volt. Compare it with the accepted constant and your percentage error, and note your estimate of the starting voltage from where the line meets the voltage axis and compare it qualitatively with the starting voltage of your sample, then press the finish button to save your result."
         ]}
     }
   },
@@ -33289,232 +33516,391 @@ Object.assign(LAB_INSTRUMENTS,{
 });
 
 /* ============================================================
-   Exp 20: DC MOTOR BENCH. The disc turns only while the
-   scaled stopwatch runs, at motSpeed revolutions per
-   experiment second, and a fresh count (watch started from
-   zero) returns the marker to the reference line, so the
-   learner's count of full turns is well defined. The row's
-   time is the stopwatch's own experiment time, exactly as
-   on the pendulum bench.
-   PERFECTION PASS (2026-12-01): the scene was rebuilt in the
-   detailed kit style (shaded supply with terminal posts,
-   motor body with coil window and segmented commutator,
-   marked disc on its bearing), and a direction reversing
-   switch with two labelled positions, Forward and Reverse,
-   was added to the circuit: bench.dir lives in the bench
-   state and survives repaints, flipping it swaps the supply
-   polarity at the motor (the disc animation and the marker
-   reverse, the terminal polarity marks in the scene swap,
-   and the speed magnitude model is untouched), every row
-   is tagged with its direction, and the extraction keeps
-   working on magnitudes exactly as shipped. A flip during
-   a count in progress voids that count and resets the
-   watch, stated in the hint. The re-audit above LAB_MOT
-   confirms the shipped calibration with no new gate.
+   Exp 20: DC MOTOR BENCH — FLAGSHIP REBUILD on the Exp 11
+   template. One composed apparatus scene on the dark lab
+   table: a tray of three motor samples at the top left, the
+   motor plate at the top centre carrying the marked rotating
+   disc, its commutator and the digital revolution counter,
+   the reversing switch plate at the top right, and along the
+   bottom a DC supply with a circular-drag voltage knob and
+   LCD, a digital voltmeter across the motor and a digital
+   ammeter in series in the return line. The scaled stopwatch
+   (factor 0.5) is mounted under the scene, exactly as
+   shipped. SINGLE SOURCE OF TRUTH: motSpeed and motI are the
+   shipped model at full precision; rounding happens only at
+   the two LCD displays (0.1 V and 0.02 A). The disc turns
+   only while the watch runs, at motSpeed revolutions per
+   experiment second, a fresh count returns the marker to the
+   reference line, and the counter shows the full turns of
+   the disc's own accumulated angle — the perfect learner's
+   count. The Record button captures the displayed voltage,
+   the displayed current, the watch's own experiment time and
+   the counter's full turns: no typing anywhere, no HTML
+   slider. Interaction is direct manipulation only, on the
+   persistent SVG root with the letterbox-aware coordinate
+   conversion; tap actions apply at pointerdown itself and
+   drag state is cleaned on pointerup, pointercancel and the
+   buttons guard.
    ============================================================ */
-function motSceneSVG(b){
+function mot2Calc(b){
+  return {dispV:elecRoundV(b.Vset),dispI:motI(b),speed:motSpeed(b)};
+}
+function mot2Post(x,ty,cap){
+  return `<rect x="${(x-4.5).toFixed(1)}" y="${ty-20}" width="9" height="20" fill="url(#mot2Steel)" stroke="#14171b" stroke-width=".8"/>
+   <circle cx="${x}" cy="${ty-24}" r="8.5" fill="${cap}" stroke="#101216" stroke-width="1.4"/>
+   <circle cx="${x}" cy="${ty-24}" r="3" fill="#0c0e10"/>`;
+}
+function mot2Wire(d,color){
+  return `<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><path d="${d}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function mot2LCD(x,y,w,val,unit){
+  return `<rect x="${x}" y="${y}" width="${w}" height="46" rx="7" fill="#101216"/>
+   <rect x="${x+5}" y="${y+5}" width="${w-10}" height="36" rx="4" fill="#c9dcb2"/>
+   <text x="${x+w-32}" y="${y+33}" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="27" font-weight="700" fill="#1d2812">${val}</text>
+   <text x="${x+w-24}" y="${y+33}" font-size="13" font-weight="700" fill="#1d2812">${unit}</text>`;
+}
+function mot2Screw(x,y){
+  return `<g><circle cx="${x}" cy="${y}" r="3.2" fill="#59616a" stroke="#14171b" stroke-width="1"/><line x1="${x-2}" y1="${y}" x2="${x+2}" y2="${y}" stroke="#14171b" stroke-width="1.1"/></g>`;
+}
+function mot2SceneInner(b){
+  const c=mot2Calc(b);
   const fwd=(b.dir||1)>0;
-  const post=(x,y)=>`<rect x="${x-5}" y="${y}" width="10" height="12" fill="url(#motMetalG)" stroke="var(--ink)" stroke-width="1"/><circle cx="${x}" cy="${y-2}" r="5.5" fill="url(#motMetalG)" stroke="var(--ink)" stroke-width="1.2"/>`;
-  const cpost=(x,y,on)=>`<circle cx="${x}" cy="${y}" r="6" fill="url(#motBrassG)" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.2" style="fill:${on?"var(--teal)":"var(--ink)"}"/>`;
-  return `<svg viewBox="0 0 360 256" role="img" aria-label="${T("منصة المحرك: مصدر تيار مستمر بأعمدة توصيل، ومفتاح عكس اتجاه بوضعين معلّمين، ومحرك بجسمه وملفه ومبدّله يحمل قرصًا دوّارًا عليه علامة وخط مرجعي ثابت في الأعلى","Motor bench: a DC supply with terminal posts, a direction reversing switch with two labelled positions, and a motor with its body, coil and commutator carrying a rotating disc with a marker and a fixed reference line at the top")}">
+  const frac=Math.max(0,Math.min(24,Math.round(b.Vset/0.5)))/24;
+  const ka=(-135+270*frac)*Math.PI/180;
+  const kx=(76+21*Math.sin(ka)).toFixed(1),ky=(398-21*Math.cos(ka)).toFixed(1);
+  let knobTicks="";
+  for(let k=0;k<=10;k++){
+    const a=(-135+27*k)*Math.PI/180;
+    knobTicks+=`<line x1="${(76+35*Math.sin(a)).toFixed(1)}" y1="${(398-35*Math.cos(a)).toFixed(1)}" x2="${(76+41*Math.sin(a)).toFixed(1)}" y2="${(398-41*Math.cos(a)).toFixed(1)}" stroke="#79838e" stroke-width="2"/>`;
+  }
+  let grips="";
+  for(let k=0;k<12;k++){
+    const a=k*Math.PI/6;
+    grips+=`<line x1="${(76+24.5*Math.sin(a)).toFixed(1)}" y1="${(398-24.5*Math.cos(a)).toFixed(1)}" x2="${(76+29*Math.sin(a)).toFixed(1)}" y2="${(398-29*Math.cos(a)).toFixed(1)}" stroke="#14171b" stroke-width="2.2" opacity=".55"/>`;
+  }
+  const RED="#cf3a2c",BLK="#23262b";
+  /* the samples tray: three small motor units, numbered; the
+     fitted one is ghosted and marked, the others invite a
+     tap that fits them */
+  let trayRows="";
+  for(let s=0;s<3;s++){
+    const cy=76+s*28,fitted=s===(b.sampleIx||0);
+    trayRows+=`
+    <circle cx="62" cy="${cy}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
+    <text x="62" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
+    <g opacity="${fitted?0.38:1}">
+      <rect x="84" y="${cy-9}" width="34" height="18" rx="4" fill="#48515b" stroke="#14171b" stroke-width=".9"/>
+      <circle cx="101" cy="${cy}" r="6.5" fill="#dfe5ea" stroke="#14171b" stroke-width=".9"/>
+      <line x1="101" y1="${cy}" x2="101" y2="${cy-5}" stroke="#c9a227" stroke-width="1.6"/>
+      <circle cx="101" cy="${cy-5.5}" r="1.8" fill="#c9a227"/>
+    </g>
+    <text x="142" y="${cy+4}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":"#8b96a1"}">${fitted?T("مركّبة الآن","FITTED"):T("اضغط للتركيب","TAP TO FIT")}</text>
+    ${fitted?"":`<rect x="44" y="${cy-13}" width="176" height="26" fill="#ffffff" opacity="0" style="cursor:pointer"/>`}`;
+  }
+  const cpost=(x,y,on)=>`<circle cx="${x}" cy="${y}" r="6" fill="url(#mot2Brass)" stroke="#14171b" stroke-width="1.1"/><circle cx="${x}" cy="${y}" r="2.2" fill="${on?"#2ea88a":"#14171b"}"/>`;
+  return `
    <defs>
-    <linearGradient id="motSupG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".20"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".10"/>
+    <linearGradient id="mot2Bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/>
     </linearGradient>
-    <linearGradient id="motMetalG" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
+    <linearGradient id="mot2Body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/>
     </linearGradient>
-    <linearGradient id="motBodyG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".45" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".13"/>
+    <linearGradient id="mot2Steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/>
     </linearGradient>
-    <linearGradient id="motCuG" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#8a4f1d"/><stop offset=".5" stop-color="#e0a05a"/><stop offset="1" stop-color="#8a4f1d"/>
-    </linearGradient>
-    <linearGradient id="motBrassG" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="mot2Brass" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
     </linearGradient>
+    <radialGradient id="mot2KnobG" cx=".38" cy=".34" r=".95">
+      <stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/>
+    </radialGradient>
    </defs>
-   <ellipse cx="180" cy="240" rx="170" ry="4" fill="#000" opacity=".10"/>
-   <path d="M78 126 V96 H138 V148" fill="none" stroke="var(--red)" stroke-width="2.4"/>
-   <path d="M34 126 V106 H126 V148" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
-   <path d="M214 176 H228 V154" fill="none" stroke="var(--red)" stroke-width="2.4"/>
-   <path d="M214 214 H242 V154" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
-   <rect class="pp-bench" x="4" y="238" width="352" height="7"/>
-   <rect class="pp-benchfront" x="4" y="245" width="352" height="9"/>
-   <rect class="pp-cab" x="10" y="140" width="92" height="98" rx="10"/>
-   <rect x="10" y="140" width="92" height="98" rx="10" fill="url(#motSupG)"/>
-   <rect class="pp-shade" x="16" y="146" width="80" height="8" rx="4"/>
-   ${ppScrew(20,150)}${ppScrew(92,150)}${ppScrew(20,228)}${ppScrew(92,228)}
-   <text class="ins-num-sm" x="56" y="158" text-anchor="middle">DC SUPPLY</text>
-   <rect x="24" y="168" width="30" height="13" rx="3" fill="#0b1a21"/>
-   <circle cx="72" cy="175" r="5" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num-sm" x="56" y="200" text-anchor="middle">${T("مصدر تيار مستمر","DC power supply")}</text>
-   <text class="ins-num-sm" x="56" y="216" text-anchor="middle">${T("إلى مفتاح العكس","To the reversing switch")}</text>
-   ${post(34,132)}
-   <text class="ins-num" x="34" y="112" text-anchor="middle">−</text>
-   ${post(78,132)}
-   <circle cx="78" cy="130" r="5.5" fill="#c0392b" stroke="var(--ink)" stroke-width="1.2"/>
-   <text class="ins-num" x="78" y="112" text-anchor="middle">+</text>
-   <rect class="ins-plate" x="118" y="148" width="96" height="90" rx="10"/>
-   <rect class="pp-shade" x="118" y="148" width="96" height="11" rx="5"/>
-   <text class="ins-num-sm" x="166" y="164" text-anchor="middle">${T("مفتاح عكس الاتجاه","Reversing switch")}</text>
-   ${cpost(138,182,fwd)}${cpost(194,182,!fwd)}
-   ${cpost(138,210,!fwd)}${cpost(194,210,fwd)}
-   <g id="motRev" role="button" aria-label="${T("مفتاح عكس الاتجاه: المس الجسر لعكس قطبية المصدر على المحرك","Reversing switch: tap the bridge to reverse the polarity of the supply at the motor")}" style="cursor:pointer">
-    <circle cx="166" cy="196" r="30" fill="#ffffff" opacity="0"/>
-    <g transform="rotate(${fwd?-26:26} 166 196)">
-     <rect x="144" y="191" width="58" height="10" rx="5" fill="url(#motBrassG)" stroke="var(--ink)" stroke-width="1.2"/>
-     <circle cx="198" cy="196" r="5.5" class="ins-metal"/>
+   <rect x="0" y="0" width="720" height="540" fill="url(#mot2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <ellipse cx="118" cy="456" rx="106" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="338" cy="456" rx="94" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="560" cy="456" rx="112" ry="8" fill="#000" opacity=".32"/>
+   ${mot2Wire("M 178 228 L 178 218 L 232 218 L 232 12 L 295 12",RED)}
+   ${mot2Wire("M 405 12 L 548 12",RED)}
+   ${mot2Wire("M 648 12 L 700 12 L 700 262 L 492 262 L 492 268",BLK)}
+   ${mot2Wire("M 628 268 L 628 282 L 44 282 L 44 228",BLK)}
+   ${mot2Wire("M 466 12 L 466 246 L 258 246 L 258 268 L 296 268",BLK)}
+   <circle cx="466" cy="12" r="4" fill="#23262b" stroke="#0c0e10" stroke-width="1"/>
+   ${mot2Wire("M 295 12 L 240 12 L 240 274 L 380 274 L 380 268",RED)}
+   <g>
+    <rect x="40" y="30" width="184" height="118" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="43" y="33" width="178" height="112" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="132" y="51" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">${T("عينات المحركات","MOTOR SAMPLES")}</text>
+    ${trayRows}
+   </g>
+   <g>
+    <rect x="250" y="36" width="200" height="164" rx="10" fill="url(#mot2Body)" stroke="#14171b" stroke-width="1.4"/>
+    <rect x="250" y="36" width="200" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <text x="350" y="30" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">DC MOTOR · ${T("العينة","SAMPLE")} ${(b.sampleIx||0)+1}</text>
+    ${mot2Post(295,36,"#c23a2e")}
+    ${mot2Post(405,36,"#26292e")}
+    <text x="282" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#ff8a7a">${fwd?"+":"−"}</text>
+    <text x="418" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#d5dbe1">${fwd?"−":"+"}</text>
+    <line x1="350" y1="42" x2="350" y2="54" stroke="#cf3a2c" stroke-width="3.2"/>
+    <polygon points="343,54 357,54 350,63" fill="#cf3a2c"/>
+    <g ${fwd?"":'transform="translate(700 0) scale(-1 1)"'}>
+      <path d="M 392.6 58.4 A 56 56 0 0 1 398.6 92.4" fill="none" stroke="#2ea88a" stroke-width="2.4"/>
+      <polygon points="398.6,92.4 391.4,85.9 402.2,84.2" fill="#2ea88a"/>
     </g>
-    <g transform="rotate(${fwd?154:-154} 166 196)">
-     <rect x="144" y="191" width="58" height="10" rx="5" fill="url(#motBrassG)" stroke="var(--ink)" stroke-width="1.2"/>
-     <circle cx="198" cy="196" r="5.5" class="ins-metal"/>
+    <circle cx="350" cy="92" r="49" fill="#22262c" stroke="#79838e" stroke-width="1.6"/>
+    <g id="mot2DiscG">
+      <circle cx="350" cy="92" r="37" fill="none" stroke="#79838e" stroke-width="1.3" stroke-dasharray="3 5"/>
+      <line x1="350" y1="92" x2="350" y2="53" stroke="#f5c542" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="350" cy="50" r="6.5" fill="#f5c542" stroke="#14171b" stroke-width="1.1"/>
     </g>
-    <circle class="ins-hub" cx="166" cy="196" r="7"/>
+    <circle cx="350" cy="92" r="6" fill="#333a42" stroke="#14171b" stroke-width="1.1"/>
+    <rect x="336" y="141" width="28" height="10" fill="url(#mot2Brass)" stroke="#14171b" stroke-width="1"/>
+    <line x1="345" y1="141" x2="345" y2="151" stroke="#14171b" stroke-width="1.1"/>
+    <line x1="355" y1="141" x2="355" y2="151" stroke="#14171b" stroke-width="1.1"/>
+    <rect x="272" y="156" width="156" height="36" rx="6" fill="#101216"/>
+    <rect x="277" y="161" width="146" height="26" rx="4" fill="#c9dcb2"/>
+    <text x="350" y="171" text-anchor="middle" font-size="7.5" font-weight="700" letter-spacing="1.2" fill="rgba(20,28,14,.6)">FULL TURNS</text>
+    <text id="mot2TurnsVal" x="350" y="186" text-anchor="middle" font-family="ui-monospace,'Courier New',monospace" font-size="15" font-weight="700" fill="#1d2812">${b.turns||0}</text>
    </g>
-   <text class="ins-num-sm" x="140" y="232" text-anchor="middle" style="font-weight:${fwd?700:400};fill:${fwd?"var(--teal)":"var(--muted)"}">${T("أمامي","Forward")}</text>
-   <text class="ins-num-sm" x="192" y="232" text-anchor="middle" style="font-weight:${fwd?400:700};fill:${fwd?"var(--muted)":"var(--teal)"}">${T("عكسي","Reverse")}</text>
-   <line x1="258" y1="6" x2="258" y2="20" stroke="var(--red)" stroke-width="3.4"/>
-   <polygon points="251,20 265,20 258,29" fill="var(--red)"/>
-   <g ${fwd?"":'transform="translate(516 0) scale(-1 1)"'}>
-     <path d="M 316.6 46.4 A 66 66 0 0 1 322.6 97.4" fill="none" stroke="var(--teal)" stroke-width="2.6"/>
-     <polygon points="322.6,97.4 314.9,90.6 326.2,88.9" fill="var(--teal)"/>
+   <g>
+    <rect x="512" y="36" width="172" height="134" rx="10" fill="url(#mot2Body)" stroke="#14171b" stroke-width="1.4"/>
+    <rect x="512" y="36" width="172" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <text x="598" y="30" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">${T("مفتاح عكس الاتجاه","REVERSING SWITCH")}</text>
+    ${mot2Post(548,36,"#c23a2e")}
+    ${mot2Post(648,36,"#26292e")}
+    ${cpost(548,64,fwd)}${cpost(648,64,!fwd)}
+    ${cpost(548,122,!fwd)}${cpost(648,122,fwd)}
+    <g transform="rotate(${fwd?-26:26} 598 93)">
+      <rect x="570" y="88" width="62" height="10" rx="5" fill="url(#mot2Brass)" stroke="#14171b" stroke-width="1.1"/>
+      <circle cx="628" cy="93" r="5" fill="#878f98" stroke="#14171b" stroke-width="1"/>
+    </g>
+    <g transform="rotate(${fwd?154:-154} 598 93)">
+      <rect x="570" y="88" width="62" height="10" rx="5" fill="url(#mot2Brass)" stroke="#14171b" stroke-width="1.1"/>
+      <circle cx="628" cy="93" r="5" fill="#878f98" stroke="#14171b" stroke-width="1"/>
+    </g>
+    <circle cx="598" cy="93" r="7" fill="#333a42" stroke="#14171b" stroke-width="1.2"/>
+    <text x="548" y="158" text-anchor="middle" font-size="10.5" font-weight="${fwd?800:400}" fill="${fwd?"#7ee2a0":"#8b96a1"}">${T("أمامي","Forward")}</text>
+    <text x="648" y="158" text-anchor="middle" font-size="10.5" font-weight="${fwd?400:800}" fill="${fwd?"#8b96a1":"#7ee2a0"}">${T("عكسي","Reverse")}</text>
+    <rect x="512" y="36" width="172" height="134" fill="#ffffff" opacity="0" style="cursor:pointer"/>
    </g>
-   <circle cx="258" cy="80" r="50" class="ins-face" stroke="var(--muted)" stroke-width="2"/>
-   <circle cx="258" cy="80" r="55" fill="none" stroke="var(--muted)" stroke-width="1.2" opacity=".6"/>
-   <g id="motDiscG">
-     <circle cx="258" cy="80" r="42" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 5"/>
-     <line x1="258" y1="80" x2="258" y2="39" stroke="var(--amber)" stroke-width="3" stroke-linecap="round"/>
-     <circle cx="258" cy="37" r="7.5" fill="var(--amber)" stroke="var(--ink)" stroke-width="1.2"/>
+   <g>
+    <rect x="20" y="252" width="196" height="200" rx="14" fill="url(#mot2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="20" y="252" width="196" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    ${mot2Post(44,252,"#26292e")}
+    ${mot2Post(178,252,"#c23a2e")}
+    <text x="44" y="214" text-anchor="middle" font-size="16" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="178" y="214" text-anchor="middle" font-size="16" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="118" y="282" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="2.5" fill="#b6c1ca">DC POWER SUPPLY</text>
+    ${mot2LCD(38,292,120,c.dispV.toFixed(1),"V")}
+    <text x="98" y="352" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">OUTPUT</text>
+    ${knobTicks}
+    <text x="38" y="440" text-anchor="middle" font-size="10" fill="#8b96a1">0</text>
+    <text x="114" y="440" text-anchor="middle" font-size="10" fill="#8b96a1">12</text>
+    <circle cx="76" cy="398" r="30" fill="url(#mot2KnobG)" stroke="#101216" stroke-width="1.5"/>
+    ${grips}
+    <line x1="76" y1="398" x2="${kx}" y2="${ky}" stroke="#f2f5f7" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="76" cy="398" r="6" fill="#1e2227" stroke="#79838e" stroke-width="1"/>
+    <circle cx="76" cy="398" r="47" fill="#ffffff" opacity="0" style="cursor:grab"/>
+    <text x="168" y="392" text-anchor="middle" font-size="9.5" fill="#79838e">0 – 12 V</text>
+    <text x="168" y="408" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">VOLTAGE</text>
    </g>
-   <circle cx="258" cy="80" r="6" class="ins-hub"/>
-   <rect x="244" y="128" width="28" height="14" fill="url(#motCuG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <line x1="253" y1="128" x2="253" y2="142" stroke="var(--ink)" stroke-width="1.2"/>
-   <line x1="263" y1="128" x2="263" y2="142" stroke="var(--ink)" stroke-width="1.2"/>
-   <text class="ins-num-sm" x="316" y="139" text-anchor="middle">${T("المبدّل","Commutator")}</text>
-   <rect x="238" y="142" width="40" height="12" fill="url(#motMetalG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <rect x="222" y="154" width="124" height="56" rx="9" class="ins-metal"/>
-   <rect x="222" y="154" width="124" height="56" rx="9" fill="url(#motBodyG)"/>
-   <rect x="232" y="164" width="62" height="30" rx="4" fill="#0b1a21" opacity=".82"/>
-   <path d="M240 194 V164 M248 194 V164 M256 194 V164 M264 194 V164 M272 194 V164 M280 194 V164 M288 194 V164" stroke="#e0a05a" stroke-width="2.6" fill="none"/>
-   <path d="M306 160 V204 M314 160 V204 M322 160 V204 M330 160 V204 M338 160 V204" stroke="var(--muted)" stroke-width="1.4"/>
-   <text class="ins-num-sm" x="263" y="204" text-anchor="middle" fill="#ffffff">${T("الملف","Coil")}</text>
-   <text class="ins-num-sm" x="284" y="222" text-anchor="middle">DC MOTOR</text>
-   <circle cx="234" cy="150" r="4.5" fill="#c0392b" stroke="var(--ink)" stroke-width="1"/>
-   <circle cx="250" cy="150" r="4.5" fill="url(#motMetalG)" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num" x="234" y="140" text-anchor="middle">${fwd?"+":"−"}</text>
-   <text class="ins-num" x="282" y="140" text-anchor="middle">${fwd?"−":"+"}</text>
-   <rect x="230" y="210" width="14" height="28" fill="url(#motMetalG)" stroke="var(--ink)" stroke-width="1"/>
-   <rect x="324" y="210" width="14" height="28" fill="url(#motMetalG)" stroke="var(--ink)" stroke-width="1"/>
-  </svg>`;
+   <g>
+    <rect x="252" y="292" width="172" height="160" rx="12" fill="url(#mot2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="252" y="292" width="172" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    ${mot2Post(296,292,"#26292e")}
+    ${mot2Post(380,292,"#c23a2e")}
+    <text x="283" y="290" text-anchor="middle" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="393" y="290" text-anchor="middle" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="338" y="322" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">VOLTMETER</text>
+    ${mot2LCD(268,330,140,c.dispV.toFixed(1),"V")}
+    <text x="338" y="392" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">ACROSS THE MOTOR</text>
+    <text x="338" y="414" text-anchor="middle" font-size="9.5" fill="#79838e">0.1 V RES</text>
+    ${mot2Screw(264,440)}${mot2Screw(412,440)}
+   </g>
+   <g>
+    <rect x="448" y="292" width="224" height="160" rx="12" fill="url(#mot2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="448" y="292" width="224" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    ${mot2Post(492,292,"#c23a2e")}
+    ${mot2Post(628,292,"#26292e")}
+    <text x="479" y="290" text-anchor="middle" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="641" y="290" text-anchor="middle" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="560" y="322" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">AMMETER</text>
+    ${mot2LCD(472,330,168,c.dispI.toFixed(2),"A")}
+    <text x="560" y="392" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">IN SERIES</text>
+    <text x="560" y="414" text-anchor="middle" font-size="9.5" fill="#79838e">0.02 A RES</text>
+    ${mot2Screw(460,440)}${mot2Screw(660,440)}
+   </g>`;
 }
 function buildMotBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
-  const stage=document.getElementById("expStage");if(!stage)return;
+  if(b.dir===undefined)b.dir=1;
+  if(b.turns===undefined)b.turns=0;
+  if(!b.samples||b.samples.length!==3){
+    const v0s=[b.V0];let guard=0;
+    while(v0s.length<3&&guard++<200){
+      const v=LAB_MOT.V0set[ri(0,LAB_MOT.V0set.length-1)];
+      if(v0s.indexOf(v)<0)v0s.push(v);
+    }
+    b.samples=v0s;
+  }
+  if(b.sampleIx===undefined)b.sampleIx=0;
+  if(!b.rowsSet)b.rowsSet=[session.rows||[],[],[]];
+  session.rows=b.rowsSet[b.sampleIx];
+  b.V0=b.samples[b.sampleIx];
   if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_MOT.factor);
+  const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 8px">${T("طريقة العدّ المعلنة: عدّ اللفات الكاملة لعلامة القرص في ","The stated counting method: count the full turns of the disc marker in ")}<b dir="ltr">10</b>${T(" ثوانٍ تجريبية بساعة الإيقاف. زمن التجربة يجري بنصف سرعة الزمن الحقيقي (ثانية تجريبية واحدة تساوي ثانيتين حقيقيتين)، والقرص لا يدور إلا والساعة تعمل، ويبدأ كل عدّ جديد والعلامة عند خط المرجع."," experiment seconds on the stopwatch. Experiment time runs at half the rate of real time (one experiment second equals two real seconds), the disc turns only while the watch is running, and every fresh count starts with the marker at the reference line.")}</p>
-   <div class="lab-scene" id="motScene" dir="ltr"></div>
+   <p class="small" style="margin:0 0 6px">${T("طريقة العدّ المعلنة: عدّ اللفات الكاملة لعلامة القرص على عدّاد اللفات في ","The stated counting method: count the full turns of the disc marker on the revolution counter over ")}<b dir="ltr">10</b>${T(" ثوانٍ تجريبية بساعة الإيقاف. زمن التجربة يجري بنصف سرعة الزمن الحقيقي (ثانية تجريبية واحدة تساوي ثانيتين حقيقيتين)، والقرص لا يدور إلا والساعة تعمل، ويبدأ كل عدّ جديد والعلامة عند خط المرجع."," experiment seconds on the stopwatch. Experiment time runs at half the rate of real time (one experiment second equals two real seconds), the disc turns only while the watch is running, and every fresh count starts with the marker at the reference line.")}</p>
    <p class="small" id="motState" style="margin:0 0 10px"></p>
-   <div class="lab-duo">
-     <div id="motVm"></div>
-     <div id="motAm"></div>
-   </div>
-   <label class="fldlbl" for="motCtl">${T("منظم جهد المصدر (من غير أرقام: اقرأ الجهد على الفولتميتر)","Supply voltage control (unlabelled: read the voltage on the voltmeter)")}</label>
-   <input type="range" id="motCtl" min="0" max="12" step="0.5" value="${b.Vset}">
-   <div id="motSwMount" style="margin-top:10px"></div>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="motInV">${T("قراءة الفولتميتر V","Voltmeter reading V")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="motInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="motInI">${T("قراءة الأميتر I","Ammeter reading I")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="motInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="motInN">${T("اللفات الكاملة المعدودة","Full turns counted")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="motInN" type="text" inputmode="numeric" dir="ltr" autocomplete="off"><span class="lab-unit">${T("لفة","turns")}</span></div></div>
-   </div>
-   <button class="btn amber block" id="motRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   <div class="lab-scene" id="motScene" dir="ltr"><svg id="mot2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة المحرك الكهربائي البسيط: صينية عليها ثلاث عينات محركات، ولوحة محرك بقرص دوّار معلّم وعدّاد لفات رقمي ومبدّل، ولوحة مفتاح عكس اتجاه، ومصدر تيار مستمر ببكرة جهد وشاشة رقمية، وفولتميتر رقمي عبر المحرك، وأميتر رقمي على التوالي","Simple electric motor bench: a tray of three motor samples, a motor plate with a marked rotating disc, a digital revolution counter and a commutator, a reversing switch plate, a DC supply with a voltage knob and a digital display, a digital voltmeter across the motor, and a digital ammeter in series")}"></svg></div>
+   <div id="motSw" style="margin-top:8px"></div>
+   <button class="btn amber block" id="motRecord" style="margin-top:12px;min-height:52px">${T("تسجيل القراءة","Record reading")}</button>
    <p class="small lab-hint" id="motHint"></p>
    <div id="motData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#motHint");
-  if(b.dir===undefined)b.dir=1;
+  const svg=q("#mot2Svg");
+  const mount=q("#motSw");if(mount&&session.sw)mount.appendChild(session.sw.el);
   const paintScene=()=>{
-    const scEl=q("#motScene");if(!scEl)return;
-    scEl.innerHTML=motSceneSVG(b);
-    const g0=scEl.querySelector("#motDiscG");
-    if(g0)g0.setAttribute("transform",`rotate(${(b.discAngle%360).toFixed(1)} 258 80)`);
-    /* Reversing switch: the state lives on the bench object
-       and survives repaints; the handler is rebound on the
-       fresh scene node at every paint, exactly like the
-       Exp 13 reversing switch. Flipping it swaps the supply
-       polarity at the motor, so the disc turns the other way
-       at the same speed magnitude. A flip during a count in
-       progress voids that count and resets the watch, stated
-       in the hint, because a count mixed between two
-       directions means nothing. */
-    const rv=scEl.querySelector("#motRev");
-    if(rv)rv.onclick=()=>{
-      b.dir=b.dir<0?1:-1;
-      let voided=false;
-      if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){session.sw.reset();b.discAngle=0;voided=true;}
-      paintScene();
-      hint.textContent=(b.dir<0
-        ?T("المفتاح في الوضع العكسي: انعكس قطبا المصدر على المحرك، فيدور القرص في الاتجاه المعاكس وبمقدار السرعة نفسه. سجّل صفوفك الآن وستُوسم بالعكسي.","The switch is in the Reverse position: the polarity of the supply at the motor is swapped, so the disc turns the other way at the same speed magnitude. Record your rows now and they will be tagged Reverse.")
-        :T("المفتاح في الوضع الأمامي: قطبا المصدر على المحرك باتجاههما الأصلي، ويدور القرص باتجاهه الأصلي. سجّل صفوفك الآن وستُوسم بالأمامي.","The switch is in the Forward position: the polarity of the supply at the motor is in its original direction and the disc turns in its original direction. Record your rows now and they will be tagged Forward."))
-        +(voided?T(" أُلغي العدّ الجاري وصُفّرت الساعة لأن الاتجاه تغيّر في منتصف العدّ."," The count in progress was voided and the watch reset, because the direction changed in the middle of the count."):"");
-    };
+    if(!svg)return;
+    svg.innerHTML=mot2SceneInner(b);
+    const g=svg.querySelector("#mot2DiscG");
+    if(g)g.setAttribute("transform",`rotate(${(b.discAngle%360).toFixed(1)} 350 92)`);
     const st=q("#motState");
     if(st)st.innerHTML=(b.dir<0
-      ?T("مفتاح عكس الاتجاه: ","Reversing switch: ")+"<b>"+T("عكسي","Reverse")+"</b>"+T(" · قطبا المصدر على المحرك معكوسان، والقرص يدور في الاتجاه المعاكس بمقدار السرعة نفسه، وقطبية طرفي المحرك في المشهد معكوسة. المس جسر المفتاح في المشهد للرجوع إلى الأمامي."," · the polarity of the supply at the motor is swapped, the disc turns the other way at the same speed magnitude, and the polarity marks at the motor terminals in the scene are swapped. Tap the switch bridge in the scene to return to Forward.")
-      :T("مفتاح عكس الاتجاه: ","Reversing switch: ")+"<b>"+T("أمامي","Forward")+"</b>"+T(" · قطبا المصدر على المحرك باتجاههما الأصلي والقرص يدور باتجاهه الأصلي. المس جسر المفتاح في المشهد لعكس اتجاه الدوران."," · the polarity of the supply at the motor is in its original direction and the disc turns in its original direction. Tap the switch bridge in the scene to reverse the direction of rotation."));
+      ?T("مفتاح عكس الاتجاه: ","Reversing switch: ")+"<b>"+T("عكسي","Reverse")+"</b>"+T(" · قطبا المصدر على المحرك معكوسان، والقرص يدور في الاتجاه المعاكس بمقدار السرعة نفسه، وعلامتا قطبية طرفي المحرك في المشهد معكوستان."," · the polarity of the supply at the motor is swapped, the disc turns the other way at the same speed magnitude, and the polarity marks at the motor terminals in the scene are swapped.")
+      :T("مفتاح عكس الاتجاه: ","Reversing switch: ")+"<b>"+T("أمامي","Forward")+"</b>"+T(" · قطبا المصدر على المحرك باتجاههما الأصلي والقرص يدور باتجاهه الأصلي. المس لوحة المفتاح أعلى يمين المشهد لعكس اتجاه الدوران."," · the polarity of the supply at the motor is in its original direction and the disc turns in its original direction. Tap the switch plate at the top right of the scene to reverse the direction of rotation."))
+      +T(" · العينة المركبة الآن: "," · Sample now fitted: ")+"<b>"+(b.sampleIx+1)+"</b>"+T(" من ٣ على الصينية."," of 3 on the tray.");
   };
-  paintScene();
-  const mount=q("#motSwMount");if(mount&&session.sw)mount.appendChild(session.sw.el);
-  const paintMeters=()=>{
-    const vm=q("#motVm"),am=q("#motAm");if(!vm||!am)return;
-    vm.innerHTML=LAB_INSTRUMENTS.voltmeter(b.Vset);
-    am.innerHTML=LAB_INSTRUMENTS.ammeter(motI(b));
+  const paintAll=()=>{paintScene();paintMotData(session);};
+  const mountSample=ix=>{
+    if(ix===b.sampleIx)return;
+    if(session.sw)session.sw.reset();
+    b.discAngle=0;b.turns=0;
+    b.sampleIx=ix;b.V0=b.samples[ix];session.rows=b.rowsSet[ix];
+    paintAll();
+    hint.textContent=T("رُكّبت عينة المحرك "+AR(ix+1)+" على لوحة القياس مكان العينة السابقة: العدادان والعدّاد يقيسونها هي الآن، والجدول والرسم المعروضان هما بياناتها هي ("+AR(session.rows.length)+" صفوف محفوظة لها). صفوف العينات الأخرى محفوظة كما هي، ويمكنك الرجوع إليها بتركيبها من جديد من الصينية.","Motor sample "+(ix+1)+" is now fitted on the measuring plate in place of the previous sample: the two meters and the counter measure it now, and the table and graph shown are its own ("+session.rows.length+" rows saved for it). The other samples' rows are kept exactly as they are, and you can return to them by fitting them again from the tray.");
   };
-  paintMeters();paintMotData(session);
+  const flipDir=()=>{
+    b.dir=b.dir<0?1:-1;
+    let voided=false;
+    if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){session.sw.reset();b.discAngle=0;b.turns=0;voided=true;}
+    paintScene();
+    hint.textContent=(b.dir<0
+      ?T("المفتاح في الوضع العكسي: انعكس قطبا المصدر على المحرك، فيدور القرص في الاتجاه المعاكس وبمقدار السرعة نفسه. سجّل صفوفك الآن وستُوسم بالعكسي.","The switch is in the Reverse position: the polarity of the supply at the motor is swapped, so the disc turns the other way at the same speed magnitude. Record your rows now and they will be tagged Reverse.")
+      :T("المفتاح في الوضع الأمامي: قطبا المصدر على المحرك باتجاههما الأصلي، ويدور القرص باتجاهه الأصلي. سجّل صفوفك الآن وستُوسم بالأمامي.","The switch is in the Forward position: the polarity of the supply at the motor is in its original direction and the disc turns in its original direction. Record your rows now and they will be tagged Forward."))
+      +(voided?T(" أُلغي العدّ الجاري وصُفّرت الساعة لأن الاتجاه تغيّر في منتصف العدّ."," The count in progress was voided and the watch reset, because the direction changed in the middle of the count."):"");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  const ctl=q("#motCtl");
-  ctl.addEventListener("input",()=>{b.Vset=+ctl.value;paintMeters();});
+  /* Direct manipulation only: handlers live on the persistent
+     SVG root and hit-test by coordinates converted through the
+     letterbox-aware svgPt (meet scale plus centred offsets),
+     so taps and drags land on the drawn elements at every
+     workspace fit. Tap actions apply at pointerdown itself,
+     so no repaint can swallow them; drag state is cleaned on
+     pointerup, pointercancel and the buttons guard. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
+  const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/540),ox=(r.width-720*s)/2,oy=(r.height-540*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
+  const knobAng=p=>Math.atan2(p.y-398,p.x-76)*180/Math.PI;
+  const detOf=()=>Math.max(0,Math.min(24,Math.round(b.Vset/0.5)));
+  const setDet=ix=>{ix=Math.max(0,Math.min(24,ix));const nv=ix*0.5;if(nv!==b.Vset){b.Vset=nv;paintSoon();}};
+  svg.addEventListener("pointerdown",e=>{
+    const p=svgPt(e);
+    /* samples tray */
+    if(p.x>=44&&p.x<=220&&p.y>=63&&p.y<=145){
+      const ix=Math.floor((p.y-63)/28);
+      if(ix>=0&&ix<3&&ix!==b.sampleIx){mountSample(ix);return;}
+      return;
+    }
+    /* reversing switch plate */
+    if(p.x>=512&&p.x<=684&&p.y>=36&&p.y<=170){flipDir();return;}
+    /* supply knob: 25 detents, 0 to 12 V in 0.5 V steps, the
+       shipped bench's own control settings. A tap on the right
+       half steps up and on the left half steps down, applied at
+       pointerdown itself; a circular drag walks the detents. */
+    if(Math.hypot(p.x-76,p.y-398)<=47){
+      drag={m:"k",last:knobAng(p),acc:0};
+      setDet(detOf()+(p.x<76?-1:1));
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
+    const p=svgPt(e);
+    if(drag.m==="k"){
+      const a=knobAng(p);let d=a-drag.last;
+      if(d>180)d-=360;if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      const stepA=270/24;
+      while(drag.acc>=stepA){drag.acc-=stepA;setDet(detOf()+1);}
+      while(drag.acc<=-stepA){drag.acc+=stepA;setDet(detOf()-1);}
+    }
+  });
+  svg.addEventListener("pointerup",()=>{drag=null;});
+  svg.addEventListener("pointercancel",()=>{drag=null;});
   q("#motRecord").onclick=()=>{
-    if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند 10.0 ثوانٍ تجريبية، ثم سجّل الصف.","Stop the stopwatch first, at 10.0 experiment seconds, then record the row.");return;}
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!session.sw)return;
+    if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند 10.0 ثوانٍ تجريبية، ثم سجّل القراءة.","Stop the stopwatch first, at 10.0 experiment seconds, then record the reading.");return;}
     const t=session.sw.value();
     if(!(t>0)){hint.textContent=T("لا يوجد عدّ بعد: شغّل ساعة الإيقاف وعدّ اللفات في 10 ثوانٍ تجريبية أولًا.","No count yet: run the stopwatch and count the turns over 10 experiment seconds first.");return;}
     if(t<9||t>11){hint.textContent=T("زمن عدّك ","Your counting time was ")+t.toFixed(1)+T(" ثانية تجريبية: الطريقة المعلنة هي العدّ في 10 ثوانٍ تجريبية. صفّر الساعة وأعد العدّ وأوقفها عند 10.0."," experiment seconds: the stated method is counting over 10 experiment seconds. Reset the watch, count again, and stop it at 10.0.");return;}
-    if(motSpeed(b)<1){hint.textContent=T("المحرك يدور ببطء شديد عند هذا الجهد (أقل من لفة في الثانية التجريبية) فلا يكون العدّ دقيقًا: ارفع الجهد حتى يدور القرص بوضوح ثم أعد العدّ.","The motor turns too slowly at this voltage (below one revolution per experiment second) for the count to be accurate: raise the voltage until the disc turns clearly, then count again.");return;}
-    const V=parseReading(q("#motInV").value),I=parseReading(q("#motInI").value),N=parseReading(q("#motInN").value);
-    if(isNaN(V)||!(V>0)){hint.textContent=T("اكتب قراءة الجهد من الفولتميتر أولًا.","Type the voltage reading from the voltmeter first.");return;}
-    if(isNaN(I)||I<0){hint.textContent=T("اكتب قراءة التيار من الأميتر.","Type the current reading from the ammeter.");return;}
-    if(isNaN(N)||!(N>=1)||Math.abs(N-Math.round(N))>0.001){hint.textContent=T("اكتب عدد اللفات الكاملة التي عددتها: عدد صحيح من غير أي لفة ناقصة.","Type the number of full turns you counted: a whole number, with no partial turn.");return;}
-    const row={V:V,I:I,turns:Math.round(N),t:+t.toFixed(1),speed:Math.round(N)/+t.toFixed(1),dir:b.dir<0?"R":"F"};
+    if(motSpeed(b)<1){hint.textContent=T("المحرك يدور ببطء شديد عند هذا الجهد (أقل من لفة في الثانية التجريبية) فلا يكون العدّ دقيقًا: ارفع الجهد ببكرة المصدر حتى يدور القرص بوضوح ثم أعد العدّ.","The motor turns too slowly at this voltage (below one revolution per experiment second) for the count to be accurate: raise the voltage with the supply knob until the disc turns clearly, then count again.");return;}
+    /* Record captures what the apparatus displays: the
+       voltmeter value, the ammeter value, the stopwatch's own
+       experiment time and the counter's full turns. */
+    const c=mot2Calc(b);
+    const turns=b.turns||0;
+    const tt=+t.toFixed(1);
+    const row={V:c.dispV,I:c.dispI,turns:turns,t:tt,speed:turns/tt,dir:b.dir<0?"R":"F"};
     const ix=session.rows.findIndex(r=>r.V===row.V);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    session.rows.sort((a,c)=>a.V-c.V);
+    session.rows.sort((a,cc)=>a.V-cc.V);
     session.sw.reset();
-    ["#motInV","#motInI","#motInN"].forEach(s=>{const el=q(s);if(el)el.value="";});
-    paintMotData(session);
-    hint.textContent=T("سُجّل الصف في الجدول موسومًا باتجاه الدوران الحالي. غيّر الجهد وكرر العدّ.","Row recorded in the table, tagged with the current direction of rotation. Change the voltage and count again.");
+    paintAll();
+    hint.textContent=T("سُجلت القراءة في الجدول موسومة باتجاه الدوران الحالي، من الشاشتين والساعة والعدّاد بعينها. غيّر الجهد بالبكرة وكرر العدّ.","Reading recorded in the table, tagged with the current direction of rotation, from the two displays, the watch and the counter exactly as shown. Change the voltage with the knob and count again.");
   };
+  paintAll();
   /* One animation loop on the app-wide window.__raf slot: it
      repaints the stopwatch and turns the disc, in experiment
-     time, only while the watch runs. */
+     time, only while the watch runs; the counter text follows
+     the disc's accumulated full turns. */
   let last=performance.now();
   const loop=now=>{
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
     const dt=Math.min(0.05,(now-last)/1000);last=now;
     if(session.sw)session.sw.update();
     const running=session.sw&&session.sw.isRunning();
+    if(session.sw&&!running&&session.sw.value()===0&&(b.discAngle!==0||b.turns!==0)){
+      b.discAngle=0;b.turns=0;
+      const g0=stage.querySelector("#mot2DiscG");
+      if(g0)g0.setAttribute("transform","rotate(0 350 92)");
+      const tv=stage.querySelector("#mot2TurnsVal");
+      if(tv)tv.textContent="0";
+    }
     if(running){
-      if(!b.wasRunning&&session.sw.value()<0.05)b.discAngle=0;
+      if(!b.wasRunning&&session.sw.value()<0.05){b.discAngle=0;b.turns=0;}
       b.discAngle+=360*motSpeed(b)*LAB_MOT.factor*dt*(b.dir<0?-1:1);
-      const g=stage.querySelector("#motDiscG");
-      if(g)g.setAttribute("transform",`rotate(${(b.discAngle%360).toFixed(1)} 258 80)`);
+      b.turns=Math.floor(Math.abs(b.discAngle)/360);
+      const g=stage.querySelector("#mot2DiscG");
+      if(g)g.setAttribute("transform",`rotate(${(b.discAngle%360).toFixed(1)} 350 92)`);
+      const tv=stage.querySelector("#mot2TurnsVal");
+      if(tv&&tv.textContent!==String(b.turns))tv.textContent=String(b.turns);
     }
     b.wasRunning=!!running;
     window.__raf=requestAnimationFrame(loop);
@@ -33525,19 +33911,19 @@ function paintMotData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
   const wrap=stage.querySelector("#motData");if(!wrap)return;
   const b=session.bench,rows=session.rows;
-  if(!rows.length){wrap.innerHTML="";return;}
+  if(!rows.length){wrap.innerHTML=`<p class="small" style="margin:10px 0 0">${T("لا صفوف مسجلة بعد للعينة "+AR((b.sampleIx||0)+1)+": اضبط بكرة جهد المصدر، وشغّل ساعة الإيقاف وعدّ اللفات في 10 ثوانٍ تجريبية، ثم اضغط «تسجيل القراءة».","No rows recorded yet for sample "+((b.sampleIx||0)+1)+": set the supply voltage knob, run the stopwatch and count the turns over 10 experiment seconds, then press «Record reading».")}</p>`;return;}
   const head=`<th>${T("الجهد V (فولت)","Voltage V (V)")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("اللفات","Turns")}</th><th>${T("الزمن (ث تجريبية)","Time (exp s)")}</th><th>${T("السرعة (لفة/ث)","Speed (rev/s)")}</th><th>${T("اتجاه الدوران","Direction of rotation")}</th><th></th>`;
   const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${r.turns}</td><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.speed).toFixed(2)}</td><td>${r.dir==="R"?T("عكسي","Reverse"):T("أمامي","Forward")}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")} — ${T("العينة","Sample")} ${(b.sampleIx||0)+1}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
    <p class="small" style="margin:4px 0 0">${T("كل صف موسوم باتجاه الدوران الذي أُخذ فيه، والاستخراج يعمل على مقادير السرعة في الاتجاهين معًا، كما في الطريقة المعلنة.","Each row is tagged with the direction of rotation it was taken in, and the extraction works on the speed magnitudes in both directions together, exactly as in the stated method.")}</p>
-   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")} — ${T("العينة","Sample")} ${(b.sampleIx||0)+1}</h3>`;
   const distinct=new Set(rows.map(r=>r.V)).size;
   if(distinct<5){
     html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند خمسة جهود مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(5)+".","Record rows at at least five different voltages to unlock the graph and extraction. You currently have "+distinct+" of 5.")}</p>`;
     wrap.innerHTML=html;
   }else{
-    const g=b8Graph(rows,"V","speed","mot",T("رسم السرعة مقابل الجهد مع خط أفضل مطابقة","Scatter graph of speed against voltage with the best fit line"),T("الجهد V (فولت)","Voltage V (V)"),T("السرعة n (لفة/ث)","Speed n (rev/s)"),0,1);
+    const g=b8Graph(rows,"V","speed","mot2",T("رسم السرعة مقابل الجهد مع خط أفضل مطابقة","Scatter graph of speed against voltage with the best fit line"),T("الجهد V (فولت)","Voltage V (V)"),T("السرعة n (لفة/ث)","Speed n (rev/s)"),0,1);
     if(!g||!(g.fit.slope>0)){
       html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
       wrap.innerHTML=html;
@@ -33557,9 +33943,9 @@ function paintMotData(session){
      <div class="lab-xrow"><span>${T("ثابت المحرك المقبول","Accepted motor constant")}</span><b dir="ltr">${LAB_MOT.km.toFixed(2)} rev/s/V</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ ثابتك","Percentage error of your constant")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
      <div class="lab-xrow"><span>${T("تقديرك لجهد البدء من قطع الخط لمحور الجهد","Your starting voltage estimate from the line intercept")}</span><b dir="ltr">${V0est.toFixed(2)} V</b></div>
-     <div class="lab-xrow"><span>${T("جهد بدء النموذج (للمقارنة النوعية)","Starting voltage of the model (qualitative comparison)")}</span><b dir="ltr">${b.V0.toFixed(1)} V</b></div>
+     <div class="lab-xrow"><span>${T("جهد بدء عينتك المركبة (للمقارنة النوعية)","Starting voltage of your fitted sample (qualitative comparison)")}</span><b dir="ltr">${b.V0.toFixed(1)} V</b></div>
    </div>
-   <p class="small" style="margin:8px 0 0">${T("تقديرك لجهد البدء ","Your starting voltage estimate is ")}${qual}${T(" جهد بدء النموذج: تقدير القطع حساس دائمًا لأخطاء العدّ الصغيرة لأنه امتداد للخط خارج مدى قياساتك، ولهذا يُقارن نوعيًا لا بنسبة خطأ."," the starting voltage of the model: an intercept estimate is always sensitive to small counting errors because it extends the line beyond the range of your measurements, which is why it is compared qualitatively, not by a percentage error.")}</p>
+   <p class="small" style="margin:8px 0 0">${T("تقديرك لجهد البدء ","Your starting voltage estimate is ")}${qual}${T(" جهد بدء عينتك: تقدير القطع حساس دائمًا لأخطاء العدّ الصغيرة لأنه امتداد للخط خارج مدى قياساتك، ولهذا يُقارن نوعيًا لا بنسبة خطأ."," your sample's starting voltage: an intercept estimate is always sensitive to small counting errors because it extends the line beyond the range of your measurements, which is why it is compared qualitatively, not by a percentage error.")}</p>
    <button class="btn primary block" id="motFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
       wrap.innerHTML=html;
       const fb=wrap.querySelector("#motFinish");
@@ -33567,8 +33953,8 @@ function paintMotData(session){
         if(session.finished)return;
         session.finished=true;fb.disabled=true;
         const explain=T(
-          "قست سرعة المحرك بالعدّ بنفسك: عند كل جهد قرأت الجهد والتيار على العدادين التناظريين، وعددت لفات القرص الكاملة في 10 ثوانٍ تجريبية بساعة الإيقاف، فجاءت سرعاتك من لفاتك وأزمنتك أنت. ورسمت السرعة مقابل الجهد فجاء ميل خط أفضل مطابقة "+slope.toFixed(3)+" لفة/ث لكل فولت، وهو ثابت محركك، مقابل الثابت المقبول "+LAB_MOT.km.toFixed(2)+" لفة/ث لكل فولت، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. ومن قطع الخط لمحور الجهد قدّرت جهد البدء بنحو "+V0est.toFixed(2)+" فولت، وهو "+(dV0<=0.3?"قريب جدًا من":dV0<=0.7?"قريب بدرجة معقولة من":"مختلف بدرجة ملحوظة عن")+" جهد بدء النموذج "+b.V0.toFixed(1)+" فولت: هذا الجهد هو ما يلزم للتغلب على الاحتكاك وبناء القوة الدافعة العكسية قبل أن يدور المحرك.",
-          "You measured the speed of the motor by counting yourself: at each voltage you read the voltage and the current on the two analog meters, and counted the full turns of the disc in 10 experiment seconds on the stopwatch, so your speeds came from your own turns and times. You plotted the speed against the voltage and the slope of the best fit line came out as "+slope.toFixed(3)+" rev/s per volt, which is your motor constant, against the accepted constant of "+LAB_MOT.km.toFixed(2)+" rev/s per volt, a percentage error of "+pctErr.toFixed(1)+"%. And from where the line meets the voltage axis you estimated the starting voltage at about "+V0est.toFixed(2)+" V, which is "+(dV0<=0.3?"very close to":dV0<=0.7?"reasonably close to":"noticeably different from")+" the starting voltage of the model, "+b.V0.toFixed(1)+" V: this is the voltage needed to overcome friction and build up the back EMF before the motor can turn.");
+          "قست سرعة المحرك بالعدّ بنفسك: عند كل جهد قرأت الجهد والتيار على شاشتي العدادين الرقميين، وعددت لفات القرص الكاملة على عدّاد اللفات في 10 ثوانٍ تجريبية بساعة الإيقاف، فجاءت سرعاتك من لفاتك وأزمنتك أنت. ورسمت السرعة مقابل الجهد فجاء ميل خط أفضل مطابقة "+slope.toFixed(3)+" لفة/ث لكل فولت، وهو ثابت محركك، مقابل الثابت المقبول "+LAB_MOT.km.toFixed(2)+" لفة/ث لكل فولت، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. ومن قطع الخط لمحور الجهد قدّرت جهد البدء بنحو "+V0est.toFixed(2)+" فولت، وهو "+(dV0<=0.3?"قريب جدًا من":dV0<=0.7?"قريب بدرجة معقولة من":"مختلف بدرجة ملحوظة عن")+" جهد بدء عينتك "+b.V0.toFixed(1)+" فولت: هذا الجهد هو ما يلزم للتغلب على الاحتكاك وبناء القوة الدافعة العكسية قبل أن يدور المحرك.",
+          "You measured the speed of the motor by counting yourself: at each voltage you read the voltage and the current on the two digital meter displays, and counted the full turns of the disc on the revolution counter in 10 experiment seconds on the stopwatch, so your speeds came from your own turns and times. You plotted the speed against the voltage and the slope of the best fit line came out as "+slope.toFixed(3)+" rev/s per volt, which is your motor constant, against the accepted constant of "+LAB_MOT.km.toFixed(2)+" rev/s per volt, a percentage error of "+pctErr.toFixed(1)+"%. And from where the line meets the voltage axis you estimated the starting voltage at about "+V0est.toFixed(2)+" V, which is "+(dV0<=0.3?"very close to":dV0<=0.7?"reasonably close to":"noticeably different from")+" the starting voltage of your sample, "+b.V0.toFixed(1)+" V: this is the voltage needed to overcome friction and build up the back EMF before the motor can turn.");
         completeExp(session.exp,score,explain);
       };
     }
