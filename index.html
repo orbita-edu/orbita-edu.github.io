@@ -35868,189 +35868,419 @@ function filmCosT(thDeg,n){const s=Math.sin(thDeg*Math.PI/180)/n;return Math.sqr
 function filmTrueI(b,thDeg){const s=2*b.film.n*b.t*filmCosT(thDeg,b.film.n)/b.src.lam;return 100*Math.pow(Math.sin(Math.PI*s),2);}
 function filmPanelI(b){if(b.shut)return 0;return Math.round(filmTrueI(b,b.ang)*2)/2;}
 function filmScrew(x,y){return `<g><circle cx="${x}" cy="${y}" r="2.6" class="b13-screw"/><line x1="${(x-1.8).toFixed(1)}" y1="${y}" x2="${(x+1.8).toFixed(1)}" y2="${y}" class="b13-screwslot"/></g>`;}
-function filmSceneSVG(b){
-  const th=b.ang,C={x:180,y:168},R=126,rad=d=>d*Math.PI/180;
-  const dirS={x:Math.sin(rad(th)),y:Math.cos(rad(th))};
-  const S={x:C.x-R*dirS.x,y:C.y-R*dirS.y},D={x:C.x+R*dirS.x,y:C.y-R*dirS.y};
-  const lensS={x:S.x+24*dirS.x,y:S.y+24*dirS.y},winD={x:D.x-24*dirS.x,y:D.y+24*dirS.y};
+/* ---------- Exp 31 flagship helpers ---------- */
+/* The current film sample of the bench, and the panel reading
+   of a sample: the one source of truth is filmTrueI at the
+   standing stage angle, rounded only at display to the panel
+   granularity of 0.5 units, and zero while the shutter is
+   closed, exactly as the shipped bench computed it. */
+function film2Smp(b){return b.samples[b.ix];}
+function film2PanelI(b,smp){
+  if(b.shut)return 0;
+  return Math.round(filmTrueI({film:smp.film,src:smp.src,m:smp.m,t:smp.t},smp.ang)*2)/2;
+}
+/* The shipped extraction, pure: from the learner's own rows it
+   takes the lowest panel reading, averages the angles that
+   share it, and applies the shipped bracket gates (at least
+   seven recorded angles, at least two recorded angles on each
+   side of the lowest group, and the nearest recorded angle on
+   each side within 3 degrees of it). */
+function filmExtract(rows){
+  if(!rows.length)return {ok:false,count:0,mn:null,at:[],thHat:null,below:0,above:0,gapB:Infinity,gapA:Infinity};
+  let mn=Infinity;rows.forEach(r=>{mn=Math.min(mn,r.I);});
+  const at=rows.filter(r=>r.I===mn).map(r=>r.a);
+  const thHat=at.reduce((x,y)=>x+y,0)/at.length;
+  const belowRows=rows.filter(r=>r.a<at[0]),aboveRows=rows.filter(r=>r.a>at[at.length-1]);
+  const below=belowRows.length,above=aboveRows.length;
+  const gapB=below?at[0]-Math.max.apply(null,belowRows.map(r=>r.a)):Infinity;
+  const gapA=above?Math.min.apply(null,aboveRows.map(r=>r.a))-at[at.length-1]:Infinity;
+  const ok=rows.length>=7&&below>=2&&above>=2&&gapB<=3&&gapA<=3;
+  return {ok:ok,count:rows.length,mn:mn,at:at,thHat:thHat,below:below,above:above,gapB:gapB,gapA:gapA};
+}
+function film2ArmPos(ang,side){
+  const C={x:330,y:296},rad=ang*Math.PI/180;
+  return {x:C.x+side*158*Math.sin(rad),y:C.y-158*Math.cos(rad)};
+}
+/* The shutter lever knob of the source, at a fixed local
+   offset on the source body: the scene draws it there and the
+   bench hit tests taps there, one shared position. */
+function film2KnobPos(ang){
+  const S=film2ArmPos(ang,-1),rad=ang*Math.PI/180;
+  return {x:S.x-30*Math.cos(rad)+6*Math.sin(rad),y:S.y+30*Math.sin(rad)+6*Math.cos(rad)};
+}
+/* ---------- Exp 31 flagship scene: a realistic rotating stage
+   bench in a 720 x 500 workspace. The stage carries the film at
+   its centre; the monochromatic source and the detector ride on
+   two arms that stay symmetric as the stage is dragged by hand
+   in 1 degree steps; the protractor scale printed around the
+   stage reads the angle of incidence, and the magnified scale
+   strip along the bottom is drawn at the standing angle itself.
+   The digital intensity panel at the top right reads the
+   reflected intensity at the standing angle, in 0.5 unit steps.
+   The samples tray at the top left holds three film samples
+   from the generator range, each keeping its own preserved
+   table, graph and extraction. The shutter blade on the source
+   is tapped in the scene. Every value in the scene comes from
+   filmTrueI and filmExtract, the same formulas the extraction
+   uses, at full precision. */
+function film2SceneInner(b){
+  const smp=film2Smp(b),rows=smp.rows;
+  const ex=filmExtract(rows);
+  const I=film2PanelI(b,smp);
+  const th=smp.ang,C={x:330,y:296},rad=d=>d*Math.PI/180;
+  const col=smp.src.col,shut=b.shut;
+  /* ----- samples tray (top left) ----- */
+  let trayRows="";
+  for(let s=0;s<3;s++){
+    const sm=b.samples[s],ry=48+s*28,fitted=s===b.ix;
+    const exS=filmExtract(sm.rows);
+    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):T("صفوف ","ROWS ")+sm.rows.length;
+    trayRows+=`
+    <g opacity="${fitted?0.45:1}">
+      <circle cx="40" cy="${ry+13}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
+      <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
+      <rect x="56" y="${ry+3}" width="12" height="20" rx="3" fill="${sm.src.col}" opacity="0.85" stroke="#0e1114" stroke-width="1"/>
+      <text x="78" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4">${T(sm.film.ar,sm.film.en)}</text>
+      <text x="196" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
+    </g>`;
+  }
+  /* ----- protractor scale around the stage ----- */
   let prot="";
   for(let a=-70;a<=70;a++){
     const c=Math.cos(rad(a)),s=Math.sin(rad(a));
-    const r1=a%10===0?87:(a%5===0?90:92.5),r2=98;
-    prot+=`<line x1="${(C.x+r1*s).toFixed(1)}" y1="${(C.y-r1*c).toFixed(1)}" x2="${(C.x+r2*s).toFixed(1)}" y2="${(C.y-r2*c).toFixed(1)}" class="${a%5===0?"ins-tick-l":"ins-tick"}"/>`;
-    if(a%10===0)prot+=`<text class="ins-num-sm" x="${(C.x+109*s).toFixed(1)}" y="${(C.y-109*c+3).toFixed(1)}" text-anchor="middle">${Math.abs(a)}</text>`;
+    const r1=a%10===0?104:(a%5===0?108:111),r2=118;
+    prot+=`<line x1="${(C.x+r1*s).toFixed(1)}" y1="${(C.y-r1*c).toFixed(1)}" x2="${(C.x+r2*s).toFixed(1)}" y2="${(C.y-r2*c).toFixed(1)}" stroke="#5b6672" stroke-width="${a%5===0?1.1:0.6}"/>`;
+    if(a%10===0)prot+=`<text x="${(C.x+131*s).toFixed(1)}" y="${(C.y-131*c+3).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${Math.abs(a)}</text>`;
   }
   const arcPt=(a,r)=>[(C.x+r*Math.sin(rad(a))).toFixed(1),(C.y-r*Math.cos(rad(a))).toFixed(1)];
-  const o1=arcPt(-73,100),o2=arcPt(73,100),i2=arcPt(73,85),i1=arcPt(-73,85);
-  const band=`<path d="M ${o1[0]} ${o1[1]} A 100 100 0 0 1 ${o2[0]} ${o2[1]} L ${i2[0]} ${i2[1]} A 85 85 0 0 0 ${i1[0]} ${i1[1]} Z" class="b13-prot"/>`;
-  const ptr=(a)=>{const s=Math.sin(rad(a)),c=Math.cos(rad(a));return `<line x1="${(C.x+82*s).toFixed(1)}" y1="${(C.y-82*c).toFixed(1)}" x2="${(C.x+104*s).toFixed(1)}" y2="${(C.y-104*c).toFixed(1)}" stroke="var(--amber)" stroke-width="3"/>`;};
-  const thPos={x:C.x-74*Math.sin(rad(th/2)),y:C.y-74*Math.cos(rad(th/2))};
-  const col=b.src.col,shut=b.shut;
-  const arcS=arcPt(0,56),arcE=arcPt(-th,56);
-  const beam=(x1,y1,x2,y2)=>shut?"":`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="7" opacity="0.14"/><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="2.6" opacity="0.9"/>`;
-  const blade=shut?{x:0,y:24}:{x:13,y:9};
-  const finLines=[-11,-3.7,3.7,11].map(fx=>`<line x1="${fx}" y1="-3" x2="${fx}" y2="9" stroke="var(--muted)" stroke-width="1.1"/>`).join("");
-  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("منصة دوارة تحمل غشاء رقيقًا على قاعدة زجاجية، ومصدر أحادي اللون بمصراع وكاشف على ذراعين، وتدريج زوايا مطبوع حول المنصة","A rotating stage carrying a thin film on a glass substrate, a monochromatic source with a shutter and a detector on two arms, and a printed angle scale around the stage")}">
-   <rect class="b13-bench" x="0" y="250" width="360" height="9"/>
-   <rect class="b13-benchfront" x="0" y="259" width="360" height="41"/>
-   <circle cx="180" cy="168" r="106" fill="var(--surface2)" stroke="var(--line)" stroke-width="1.2"/>
+  const o1=arcPt(-73,120),o2=arcPt(73,120),i2=arcPt(73,101),i1=arcPt(-73,101);
+  const band=`<path d="M ${o1[0]} ${o1[1]} A 120 120 0 0 1 ${o2[0]} ${o2[1]} L ${i2[0]} ${i2[1]} A 101 101 0 0 0 ${i1[0]} ${i1[1]} Z" fill="#242a31" stroke="#14171b" stroke-width="1"/>`;
+  const ptr=(a)=>{const s=Math.sin(rad(a)),c=Math.cos(rad(a));return `<line x1="${(C.x+99*s).toFixed(1)}" y1="${(C.y-99*c).toFixed(1)}" x2="${(C.x+121*s).toFixed(1)}" y2="${(C.y-121*c).toFixed(1)}" stroke="#f0b93e" stroke-width="3"/>`;};
+  const S=film2ArmPos(th,-1),D=film2ArmPos(th,1);
+  const lensS={x:S.x+26*Math.sin(rad(th)),y:S.y+26*Math.cos(rad(th))};
+  const winD={x:D.x-26*Math.sin(rad(th)),y:D.y+26*Math.cos(rad(th))};
+  const beam=(x1,y1,x2,y2)=>shut?"":`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="8" opacity="0.14"/><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="2.8" opacity="0.9"/>`;
+  const knob=film2KnobPos(th);
+  const thPos={x:C.x-80*Math.sin(rad(th/2)),y:C.y-80*Math.cos(rad(th/2))};
+  const arcS=arcPt(0,64),arcE=arcPt(-th,64);
+  /* ----- magnified stage scale strip, drawn at the standing angle ----- */
+  let stripTicks="";
+  for(let v=th-12;v<=th+12;v++){
+    if(v<0||v>90)continue;
+    const x=360+(v-th)*14,is5=v%5===0;
+    stripTicks+=`<line x1="${x}" y1="466" x2="${x}" y2="${466-(is5?16:10)}" stroke="#aeb9c4" stroke-width="${is5?1.3:0.8}"/>`;
+    if(is5)stripTicks+=`<text x="${x}" y="444" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${v}</text>`;
+  }
+  const sel=b.sel||"stage";
+  return `
+   <defs>
+    <linearGradient id="film2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
+    <linearGradient id="film2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c2"/><stop offset=".5" stop-color="#78828d"/><stop offset="1" stop-color="#59636e"/></linearGradient>
+   </defs>
+   <rect x="0" y="0" width="720" height="500" fill="url(#film2Bg)"/>
+   <rect x="0" y="424" width="720" height="76" fill="#22262c"/>
+   <rect x="0" y="424" width="720" height="4" fill="#39414b"/>
+   <g>
+    <rect x="20" y="18" width="308" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="23" y="21" width="302" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="174" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("عينات الأغشية","FILM SAMPLES")}</text>
+    ${trayRows}
+   </g>
+   <g>
+    <rect x="340" y="18" width="200" height="82" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <text x="352" y="38" font-size="10" font-weight="700" fill="#9fb0bd">${T("العينة قيد القياس","SAMPLE IN USE")}</text>
+    <text x="352" y="58" font-size="11" font-weight="700" fill="#e8eef4">${T(smp.film.ar,smp.film.en)} · <tspan dir="ltr">n = ${smp.film.n.toFixed(2)}</tspan></text>
+    <text x="352" y="76" font-size="10.5" fill="#aeb9c4"><tspan dir="ltr">λ = ${smp.src.lam} nm</tspan> · <tspan dir="ltr">m = ${smp.m}</tspan></text>
+    <text x="352" y="92" font-size="9.5" fill="#8b96a1">${T("صفوف ","ROWS ")}${rows.length}${T(" · تحت الأدنى "," · BELOW ")}${ex.count?ex.below:0}${T(" · فوق الأدنى "," · ABOVE ")}${ex.count?ex.above:0}</text>
+   </g>
+   <g>
+    <rect x="552" y="18" width="148" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <text x="626" y="37" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1" fill="#9fb0bd">INTENSITY</text>
+    <rect x="566" y="46" width="120" height="46" rx="6" fill="#0b1a21" stroke="#3c454f" stroke-width="1"/>
+    <text x="620" y="79" text-anchor="middle" font-size="27" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">${I%1?I.toFixed(1):I}</text>
+    <text x="678" y="79" text-anchor="end" font-size="10" fill="#9fb0bd">a.u.</text>
+    <circle cx="574" cy="110" r="4" fill="${shut?"#d64545":"#2fbf71"}" stroke="#0e1114" stroke-width="0.8"/>
+    <text x="584" y="114" font-size="9.5" fill="#8b96a1">${shut?T("المصراع مغلق","SHUTTER CLOSED"):T("المصراع مفتوح","SHUTTER OPEN")}</text>
+    <text x="626" y="130" text-anchor="middle" font-size="8.8" fill="#8b96a1">LC = 0.5 a.u.</text>
+   </g>
+   <circle cx="${C.x}" cy="${C.y}" r="124" fill="#20262d" stroke="#14171b" stroke-width="1.4"/>
    ${band}
    ${prot}
-   <g transform="translate(180 168) rotate(${-th})"><rect class="b13-body" x="-5" y="-120" width="10" height="90" rx="3"/></g>
-   <g transform="translate(180 168) rotate(${th})"><rect class="b13-body" x="-5" y="-120" width="10" height="90" rx="3"/></g>
+   ${sel==="stage"?`<circle cx="${C.x}" cy="${C.y}" r="97" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4" opacity="0.9"/>`:""}
+   <circle cx="${C.x}" cy="${C.y}" r="94" fill="#2b323b" stroke="#4a545f" stroke-width="1.2"/>
+   <g transform="translate(${C.x} ${C.y}) rotate(${-th})"><rect x="-6" y="-150" width="12" height="104" rx="4" fill="url(#film2Steel)" stroke="#0e1114" stroke-width="1"/></g>
+   <g transform="translate(${C.x} ${C.y}) rotate(${th})"><rect x="-6" y="-150" width="12" height="104" rx="4" fill="url(#film2Steel)" stroke="#0e1114" stroke-width="1"/></g>
    ${ptr(-th)}${ptr(th)}
    ${beam(lensS.x,lensS.y,C.x,C.y)}
    ${beam(C.x,C.y,winD.x,winD.y)}
-   <line x1="180" y1="168" x2="180" y2="98" class="ins-datum" stroke-dasharray="4 3"/>
-   <path d="M ${arcS[0]} ${arcS[1]} A 56 56 0 0 0 ${arcE[0]} ${arcE[1]}" fill="none" stroke="var(--muted)" stroke-width="1.2"/>
-   <rect class="ins-metal" x="175" y="198" width="10" height="52"/>
-   <rect class="b13-body" x="138" y="190" width="84" height="8" rx="3"/>
-   <rect class="b13-body" x="169" y="178" width="22" height="12"/>
-   <rect class="ins-glass" x="140" y="169" width="80" height="9"/>
-   <rect x="140" y="165.5" width="80" height="3.5" fill="var(--amber)" opacity="0.55"/>
-   <rect x="140" y="164.6" width="80" height="1.4" fill="var(--amber)"/>
-   ${shut?"":`<circle cx="180" cy="167" r="4.5" fill="${col}" opacity="0.9"/>`}
+   <line x1="${C.x}" y1="${C.y}" x2="${C.x}" y2="${C.y-104}" stroke="#8b96a1" stroke-width="1.2" stroke-dasharray="4 3"/>
+   <path d="M ${arcS[0]} ${arcS[1]} A 64 64 0 0 0 ${arcE[0]} ${arcE[1]}" fill="none" stroke="#8b96a1" stroke-width="1.2"/>
+   <rect x="${C.x-6}" y="${C.y+22}" width="12" height="52" fill="url(#film2Steel)" stroke="#0e1114" stroke-width="1"/>
+   <rect x="${C.x-46}" y="${C.y+12}" width="92" height="10" rx="3" fill="#20262d" stroke="#0e1114" stroke-width="1.2"/>
+   <rect x="${C.x-13}" y="${C.y-2}" width="26" height="14" fill="#20262d" stroke="#0e1114" stroke-width="1.2"/>
+   <rect x="${C.x-44}" y="${C.y-11}" width="88" height="9" fill="#cfe6f2" opacity="0.35" stroke="#0e1114" stroke-width="1"/>
+   <rect x="${C.x-44}" y="${(C.y-14.5).toFixed(1)}" width="88" height="3.5" fill="#f0b93e" opacity="0.6"/>
+   <rect x="${C.x-44}" y="${(C.y-15.6).toFixed(1)}" width="88" height="1.4" fill="#f0b93e"/>
+   ${shut?"":`<circle cx="${C.x}" cy="${C.y-13}" r="4.5" fill="${col}" opacity="0.9"/>`}
    <g transform="translate(${S.x.toFixed(1)} ${S.y.toFixed(1)}) rotate(${-th})">
-     <rect class="b13-body" x="-19" y="-15" width="38" height="32" rx="7"/>
-     <rect class="b13-shade" x="-19" y="-15" width="38" height="10" rx="7"/>
-     ${finLines}
-     ${filmScrew(-12,-7)}${filmScrew(12,-7)}
-     <circle cx="-13" cy="11" r="2.6" fill="${shut?"#d64545":"#2fbf71"}" stroke="var(--ink)" stroke-width="0.8"/>
-     <rect class="ins-metal" x="-6" y="17" width="12" height="6" rx="2"/>
-     <circle cx="0" cy="24" r="6.5" fill="#0b1a21" stroke="var(--ink)" stroke-width="1.2"/>
-     <circle cx="0" cy="24" r="3.6" fill="${col}"/>
-     <line x1="8" y1="16" x2="${blade.x}" y2="${blade.y}" stroke="var(--ink)" stroke-width="2"/>
-     <circle cx="${blade.x}" cy="${blade.y}" r="6" fill="#2b3138" stroke="var(--ink)" stroke-width="1.2"/>
-     <circle cx="8" cy="16" r="1.8" fill="var(--muted)"/>
+     <rect x="-21" y="-17" width="42" height="36" rx="7" fill="#20262d" stroke="#0e1114" stroke-width="1.3"/>
+     <rect x="-21" y="-17" width="42" height="11" rx="7" fill="#39424c"/>
+     ${filmScrew(-13,-9)}${filmScrew(13,-9)}
+     <circle cx="-14" cy="12" r="2.8" fill="${shut?"#d64545":"#2fbf71"}" stroke="#0e1114" stroke-width="0.8"/>
+     <rect x="-6" y="19" width="12" height="6" rx="2" fill="url(#film2Steel)"/>
+     <circle cx="0" cy="27" r="7" fill="#0b1a21" stroke="#0e1114" stroke-width="1.2"/>
+     <circle cx="0" cy="27" r="3.8" fill="${col}"/>
    </g>
    <g transform="translate(${D.x.toFixed(1)} ${D.y.toFixed(1)}) rotate(${th})">
-     <rect class="b13-body" x="-19" y="-15" width="38" height="32" rx="7"/>
-     <rect class="b13-shade" x="-19" y="-15" width="38" height="10" rx="7"/>
-     ${filmScrew(-12,-7)}${filmScrew(12,-7)}
-     <circle cx="13" cy="11" r="2.6" fill="${shut?"var(--surface2)":"#2fbf71"}" stroke="var(--muted)" stroke-width="0.8"/>
-     <rect x="-8" y="13" width="16" height="9" rx="2" fill="#0b1a21" stroke="var(--ink)" stroke-width="1"/>
-     <rect x="-5" y="15.5" width="10" height="4" fill="${col}" opacity="${shut?0.12:0.85}"/>
-     <path d="M 12 17 q 8 12 2 26" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+     <rect x="-21" y="-17" width="42" height="36" rx="7" fill="#20262d" stroke="#0e1114" stroke-width="1.3"/>
+     <rect x="-21" y="-17" width="42" height="11" rx="7" fill="#39424c"/>
+     ${filmScrew(-13,-9)}${filmScrew(13,-9)}
+     <circle cx="14" cy="12" r="2.8" fill="${shut?"#39424c":"#2fbf71"}" stroke="#0e1114" stroke-width="0.8"/>
+     <rect x="-9" y="14" width="18" height="10" rx="2" fill="#0b1a21" stroke="#0e1114" stroke-width="1"/>
+     <rect x="-6" y="16.5" width="12" height="5" fill="${col}" opacity="${shut?0.12:0.85}"/>
    </g>
-   <circle cx="13" cy="14" r="4" fill="${col}"/>
-   <text class="ins-num-sm" x="22" y="18">${LANG==="en"?b.src.en:b.src.ar}</text>
-   <text class="ins-num-sm" x="22" y="32" dir="ltr">λ = ${b.src.lam} nm</text>
-   <text class="ins-num-sm" x="350" y="18" text-anchor="end">${T("الكاشف","detector")}</text>
-   <text class="ins-num" x="${thPos.x.toFixed(1)}" y="${thPos.y.toFixed(1)}" text-anchor="middle">θ</text>
-   <text class="ins-num-sm" x="228" y="171">${T("الغشاء","film")}</text>
-   <text class="ins-num-sm" x="196" y="234">${T("منصة دوارة","rotating stage")}</text>
-   <text class="ins-lc" x="180" y="292" text-anchor="middle">${T("تدريج المنصة الدوارة: أصغر قسم 1°","Rotating stage scale: LC = 1°")}</text>
-  </svg>`;
+   <g>
+     <line x1="${S.x.toFixed(1)}" y1="${S.y.toFixed(1)}" x2="${knob.x.toFixed(1)}" y2="${knob.y.toFixed(1)}" stroke="#0e1114" stroke-width="3"/>
+     ${shut?`<line x1="${(knob.x-9).toFixed(1)}" y1="${(knob.y-9).toFixed(1)}" x2="${(knob.x+9).toFixed(1)}" y2="${(knob.y+9).toFixed(1)}" stroke="#dc2626" stroke-width="4"/>`:`<rect x="${(knob.x-4).toFixed(1)}" y="${(knob.y-11).toFixed(1)}" width="8" height="22" rx="2" fill="#dc2626"/>`}
+     <circle cx="${knob.x.toFixed(1)}" cy="${knob.y.toFixed(1)}" r="7" fill="#2b3138" stroke="#0e1114" stroke-width="1.2"/>
+   </g>
+   <circle cx="24" cy="160" r="4" fill="${col}"/>
+   <text x="34" y="164" font-size="10" fill="#aeb9c4">${T(smp.src.ar,smp.src.en)}</text>
+   <text x="34" y="178" font-size="10" fill="#aeb9c4" dir="ltr">λ = ${smp.src.lam} nm</text>
+   <text x="696" y="164" text-anchor="end" font-size="10" fill="#aeb9c4">${T("الكاشف","detector")}</text>
+   <text x="${thPos.x.toFixed(1)}" y="${thPos.y.toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="#e8eef4">θ</text>
+   <text x="${C.x+52}" y="${C.y-4}" font-size="10" fill="#aeb9c4">${T("الغشاء","film")}</text>
+   <text x="${C.x+16}" y="${C.y+92}" font-size="10" fill="#aeb9c4">${T("منصة دوارة: اسحبها بيدك","rotating stage: drag it by hand")}</text>
+   <text x="180" y="416" text-anchor="middle" font-size="9.5" fill="#8b96a1">${T("تدريج المنصة حولها: أصغر قسم 1°، والمصراع على المصدر يُضغط في المشهد","The stage scale around it: LC = 1°, and the shutter on the source is tapped in the scene")}</text>
+   <g>
+    <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("تدريج المنصة مكبرًا عند موضع الوقوف · أصغر قسم ","STAGE SCALE, MAGNIFIED AT THE STANDING POSITION · LC ")}<tspan dir="ltr">1°</tspan></text>
+    <rect x="32" y="440" width="656" height="56" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <line x1="40" y1="466" x2="680" y2="466" stroke="#4a545f" stroke-width="1.4"/>
+    ${stripTicks}
+    <line x1="360" y1="448" x2="360" y2="490" stroke="#57c98a" stroke-width="1.8"/>
+    <text x="360" y="492" text-anchor="middle" font-size="8.5" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">${th}°</text>
+   </g>`;
 }
 function buildFilmBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one session film, rows on the session) into
+     the samples shape: the old film becomes the first sample
+     on the tray and keeps its source, its order, its stage
+     angle and its recorded rows. */
+  if(!Array.isArray(b.samples)){
+    const rest=[0,1,2,3].filter(x=>LAB_FILM.films[x]!==b.film);
+    const mk=fi=>{
+      const f=LAB_FILM.films[fi],src=LAB_FILM.sources[ri(0,LAB_FILM.sources.length-1)],m=LAB_FILM.orders[ri(0,LAB_FILM.orders.length-1)];
+      const thStar=28+0.25*ri(0,96);
+      return {film:f,src:src,m:m,thStar:thStar,t:m*src.lam/(2*f.n*filmCosT(thStar,f.n)),ang:25,rows:[]};
+    };
+    const first={film:b.film,src:b.src,m:b.m,thStar:b.thStar,t:b.t,ang:b.ang!=null?b.ang:25,rows:(session.rows||[]).map(r=>({a:r.a,I:r.I}))};
+    b.samples=[first,mk(rest[0]),mk(rest[1])];
+    b.ix=0;b.tblOpen=false;b.shut=!!b.shut;b.sel="stage";
+    session.rows=[];
+  }
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 8px">${T("غشاء رقيق من ","A thin film of ")}<b>${LANG==="en"?b.film.en:b.film.ar}</b>${T("، معامل انكساره المعلن "," , with the stated refractive index ")}<b dir="ltr">n = ${b.film.n.toFixed(2)}</b>${T("، يقف على منصة دوارة تحت مصدر أحادي اللون معلن الطول الموجي "," , stands on a rotating stage under a stated monochromatic source of wavelength ")}<b dir="ltr">λ = ${b.src.lam} nm</b>${T(". الانعكاس عن السطح العلوي (من الهواء إلى الغشاء الأكثف) يعكس الطور، والانعكاس عن السطح السفلي (من الغشاء إلى الهواء) لا يعكسه، فبفرق طور واحد تنعكس الشدة عند حد أدنى حين يتحقق "," . The reflection from the top surface (air into the denser film) reverses phase, and the reflection from the bottom surface (film into air) does not, so with exactly one phase reversal the reflected intensity passes through a minimum where ")}<b dir="ltr">2 n t cos θt = m λ</b>${T(" يتحقق. اصطد زاوية السقوط التي يمر عندها الانعكاس بالحد الأدنى من الرتبة المعلنة "," holds. Hunt the angle of incidence where the reflection passes through the minimum of the stated order ")}<b dir="ltr">m = ${b.m}</b>${T(": لوحة الشدة تقرأ بوحدات اختيارية من 0 إلى 100 بخطوات 0.5، وتدريج المنصة يقرأ الزاوية لأقرب درجة.", ": the intensity panel reads in arbitrary units, 0 to 100 in steps of 0.5, and the stage scale reads the angle to the nearest degree.")}${T(" وعلى فتحة المصدر مصراع: حين يُغلق يقطع الإضاءة كلها، فيختفي الشعاع من المشهد وتقرأ اللوحة صفرًا، ولا يُقبل تسجيل أي صف وهو مغلق.", " The source aperture carries a shutter: when it is closed it cuts the illumination entirely, the beam leaves the scene, the panel reads zero, and no row is accepted while it is closed.")}</p>
-   <div class="lab-scene" id="filmScene" dir="ltr"></div>
-   <button class="btn ghost block" id="filmShutter" style="margin-top:10px;min-height:48px"></button>
-   <label class="fldlbl" for="filmCtl">${T("زاوية المنصة الدوارة (اقرأ زاوية السقوط على التدريج المطبوع حول المنصة في المشهد)","Rotating stage angle (read the angle of incidence on the printed scale around the stage in the scene)")}</label>
-   <input type="range" id="filmCtl" min="10" max="65" step="1" value="${b.ang}">
-   <div id="filmPanel"></div>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="filmInA">${T("زاوية السقوط من تدريج المنصة θ","Angle of incidence from the stage scale θ")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="filmInA" type="text" inputmode="numeric" dir="ltr" autocomplete="off"><span class="lab-unit">°</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="filmInI">${T("قراءة لوحة الشدة I","Intensity panel reading I")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="filmInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">a.u.</span></div></div>
+   ${b15AimHTML(def)}
+   <p class="small" id="filmState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="filmScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة الغشاء الرقيق: اسحب المنصة الدوارة بيدك لتدويرها درجة درجة، واضغط مصراع المصدر في المشهد لفتحه وإغلاقه، واضغط العينات على الصينية لتبديلها، واستخدم الأسهم لتحريك المنصة","The thin film stage workspace: drag the rotating stage by hand to turn it degree by degree, tap the source shutter in the scene to open and close it, tap the samples on the tray to switch them, and use the arrow keys to turn the stage")}"><svg id="film2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة دوارة واقعية تحمل غشاء رقيقًا: مصدر أحادي اللون بمصراع وكاشف على ذراعين متماثلين، وتدريج زوايا مطبوع حول المنصة، ولوحة شدة رقمية، وتدريج مكبر عند موضع الوقوف، وصينية عليها ثلاث عينات أغشية","A realistic rotating stage carrying a thin film: a monochromatic source with a shutter and a detector on two symmetric arms, a printed angle scale around the stage, a digital intensity panel, a magnified scale at the standing position, and a tray with three film samples")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="filmTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="filmRec" style="flex:1;min-height:52px"></button>
    </div>
-   <button class="btn amber block" id="filmRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
    <p class="small lab-hint" id="filmHint"></p>
+   <div id="filmTblPanel" style="display:none"></div>
    <div id="filmData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#filmHint");
-  const paint=()=>{
-    const sc=q("#filmScene"),pn=q("#filmPanel"),sh=q("#filmShutter");
-    if(sc)sc.innerHTML=filmSceneSVG(b);
-    if(pn)pn.innerHTML=LAB_INSTRUMENTS.intensityMeter(filmPanelI(b));
-    if(sh)sh.textContent=T("مصراع مصدر الضوء: ","Light source shutter: ")+(b.shut?T("مغلق","CLOSED"):T("مفتوح","OPEN"))+T(" (اضغط للتبديل)"," (tap to toggle)");
+  const svg=q("#film2Svg");
+  const smp=()=>film2Smp(b);
+  const paintScene=()=>{if(svg)svg.innerHTML=film2SceneInner(b);};
+  const paintState=()=>{
+    const sm=smp(),ex=filmExtract(sm.rows);
+    const done=b.samples.filter(s2=>filmExtract(s2.rows).ok).length;
+    const tb=q("#filmTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+sm.rows.length+")";
+    const rb=q("#filmRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished"):T("تسجيل الصف (الزاوية والشدة الواقفتان الآن)","Record the row (the standing angle and intensity)");
+    const stx=q("#filmState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("العينة قيد القياس: غشاء "+T(sm.film.ar,sm.film.en)+"، العينة "+(b.ix+1)+" من 3، معامل انكسارها المعلن n يساوي "+sm.film.n.toFixed(2)+"، ومصدرها "+T(sm.src.ar,sm.src.en)+" بطول موجي "+sm.src.lam+" nm، ورتبة حدها الأدنى المعلنة m تساوي "+sm.m+". المنصة واقفة الآن عند زاوية سقوط "+sm.ang+"° ولوحة الشدة تقرأ "+film2PanelI(b,sm)+" وحدة اختيارية"+(b.shut?"، والمصراع مغلق فاللوحة تقرأ صفرًا والتسجيل مرفوض حتى تفتحه بضغطه في المشهد.":".")+" صفوف هذه العينة "+sm.rows.length+(ex.ok?" وبياناتها تقابل الحد الأدنى من الجانبين فاستخراجها مفتوح بالأسفل.":sm.rows.length?"، وأدنى قراءة فيها "+ex.mn+" وحدة عند زوايا "+ex.at.join(" و")+"°، وتحتاج المقابلة الكاملة لفتح الاستخراج.":"، ولم تُسجَّل بعد: اسحب المنصة بيدك وسجّل أول صف.")+" العينات المكتملة "+done+" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن.","The sample in use: a film of "+T(sm.film.ar,sm.film.en)+", sample "+(b.ix+1)+" of 3, its stated refractive index n is "+sm.film.n.toFixed(2)+", its source is the "+T(sm.src.ar,sm.src.en)+" of wavelength "+sm.src.lam+" nm, and its stated order of the minimum is m = "+sm.m+". The stage now stands at an angle of incidence of "+sm.ang+" degrees and the intensity panel reads "+film2PanelI(b,sm)+" arbitrary units"+(b.shut?", and the shutter is closed, so the panel reads zero and recording is refused until you open it by tapping it in the scene.":".")+" The rows of this sample are "+sm.rows.length+(ex.ok?" and its data brackets the minimum from both sides, so its extraction is open below.":sm.rows.length?", its lowest reading is "+ex.mn+" units at angles "+ex.at.join(" and ")+" degrees, and the full bracket is still needed to open the extraction.":", and none is recorded yet: drag the stage by your hand and record the first row.")+" Completed samples "+done+" of 3, and the sample adopted at the finish is the one in use now.");
   };
-  paint();paintFilmData(session);
+  const paintAll=()=>{paintScene();paintState();paintFilmData(session);};
+  session._filmPaint=paintAll;
+  const fitSample=ix=>{
+    if(ix===b.ix)return;
+    b.ix=ix;
+    paintAll();
+    const sm=smp();
+    hint.textContent=T("انتقلت إلى عينة غشاء "+T(sm.film.ar,sm.film.en)+": جدولها ورسمها واستخراجها محفوظة كما تركتها ("+sm.rows.length+" صفوف). بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to the film sample of "+T(sm.film.ar,sm.film.en)+": its table, graph and extraction are preserved exactly as you left them ("+sm.rows.length+" rows). The data of the other samples are preserved exactly as they are and never mix.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#filmShutter").onclick=()=>{
-    b.shut=!b.shut;paint();
-    hint.textContent=b.shut?T("أُغلق المصراع: انقطعت الإضاءة عن الغشاء، واللوحة تقرأ صفرًا، والتسجيل متوقف حتى تفتحه.","The shutter is closed: the illumination is cut from the film, the panel reads zero, and recording is paused until you open it."):T("فُتح المصراع: عادت الإضاءة إلى الغشاء واللوحة تقرأ من جديد.","The shutter is open: the illumination is back on the film and the panel reads again.");
+  q("#filmTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#filmTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through a
+     letterbox aware transform, so the rAF throttled repaints
+     (which replace only the inner content) never drop a drag
+     or its pointer capture. A tap on a tray sample or on the
+     shutter acts at pointerdown itself. Drag state is cleared
+     on pointerup, on pointercancel, and whenever a move
+     arrives with no button held. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const s=Math.min(r.width/720,r.height/500);
+    const ox=(r.width-720*s)/2,oy=(r.height-500*s)/2;
+    return {x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};
   };
-  const ctl=q("#filmCtl");
-  ctl.addEventListener("input",()=>{b.ang=+ctl.value;paint();});
-  q("#filmRecord").onclick=()=>{
-    if(b.shut){hint.textContent=T("المصراع مغلق: اللوحة تقرأ صفرًا لأنه لا ضوء يصل إلى الكاشف. افتح مصراع المصدر أولًا ثم سجّل.","The shutter is closed: the panel reads zero because no light reaches the detector. Open the source shutter first, then record.");return;}
-    const a=parseReading(q("#filmInA").value),I=parseReading(q("#filmInI").value);
-    if(isNaN(a)||Math.abs(a-Math.round(a))>0.001||a<10||a>65){hint.textContent=T("اكتب زاوية السقوط التي قرأتها على تدريج المنصة أولًا: درجات كاملة بين 10 و65.","Type the angle of incidence you read on the stage scale first: whole degrees between 10 and 65.");return;}
-    if(isNaN(I)||I<0||I>100){hint.textContent=T("اكتب قراءة لوحة الشدة بالوحدات الاختيارية.","Type the intensity panel reading, in arbitrary units.");return;}
-    const row={a:Math.round(a),I:Math.round(I*2)/2};
-    const ix=session.rows.findIndex(r=>r.a===row.a);
-    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    session.rows.sort((x,y)=>x.a-y.a);
-    ["#filmInA","#filmInI"].forEach(s=>{const el=q(s);if(el)el.value="";});
-    paintFilmData(session);
-    hint.textContent=T("سُجّل الصف في الجدول. حرّك المنصة إلى زاوية جديدة واصطد الحد الأدنى بالمقابلة من الجانبين.","Row recorded in the table. Turn the stage to a new angle and hunt the minimum by bracketing it from both sides.");
+  const angFromPt=p=>{
+    const phi=Math.atan2(p.x-330,-(p.y-296))*180/Math.PI;
+    return Math.max(10,Math.min(65,Math.round(Math.abs(phi))));
   };
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished||drag)return;
+    const p=svgPt(e),sm=smp();
+    if(p.x>=20&&p.x<=328&&p.y>=44&&p.y<=136){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
+      if(row!==b.ix)fitSample(row);
+      return;
+    }
+    const knob=film2KnobPos(sm.ang);
+    if(Math.hypot(p.x-knob.x,p.y-knob.y)<=20){
+      b.shut=!b.shut;paintAll();
+      hint.textContent=b.shut?T("أُغلق المصراع: انقطعت الإضاءة عن الغشاء، واللوحة تقرأ صفرًا، والتسجيل متوقف حتى تفتحه.","The shutter is closed: the illumination is cut from the film, the panel reads zero, and recording is paused until you open it."):T("فُتح المصراع: عادت الإضاءة إلى الغشاء واللوحة تقرأ من جديد.","The shutter is open: the illumination is back on the film and the panel reads again.");
+      return;
+    }
+    const distC=Math.hypot(p.x-330,p.y-296);
+    const phi=Math.atan2(p.x-330,-(p.y-296))*180/Math.PI;
+    if(distC>=36&&distC<=196&&Math.abs(phi)>=4&&Math.abs(phi)<=78){
+      drag={role:"stage"};
+      b.sel="stage";
+      sm.ang=angFromPt(p);
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    const p=svgPt(e);
+    smp().ang=angFromPt(p);
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#filmScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    const sm=smp();
+    sm.ang=Math.max(10,Math.min(65,sm.ang+(up?1:-1)));
+    paintAll();
+  });
+  q("#filmRec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    const sm=smp();
+    if(b.shut){hint.textContent=T("المصراع مغلق: اللوحة تقرأ صفرًا لأنه لا ضوء يصل إلى الكاشف. افتح مصراع المصدر بضغطه في المشهد أولًا ثم سجّل.","The shutter is closed: the panel reads zero because no light reaches the detector. Open the source shutter by tapping it in the scene first, then record.");return;}
+    const row={a:sm.ang,I:film2PanelI(b,sm)};
+    const ix=sm.rows.findIndex(r=>r.a===row.a);
+    if(ix>=0)sm.rows.splice(ix,1,row);else sm.rows.push(row);
+    sm.rows.sort((x,y)=>x.a-y.a);
+    const ex=filmExtract(sm.rows);
+    hint.textContent=T("سُجّل الصف: زاوية سقوط "+row.a+"° وشدة "+row.I+" وحدة اختيارية من اللوحة نفسها. "+(ex.ok?"اكتملت مقابلة الحد الأدنى من الجانبين: استخراج هذه العينة مفتوح أسفل مساحة العمل.":"الصفوف الآن "+sm.rows.length+"، وأدنى قراءة "+ex.mn+" وحدة عند زوايا "+ex.at.join(" و")+"°: واصل السحب والتسجيل حتى تحيط قراءات أعلى بأدنى قراءة من الجانبين بسبع زوايا على الأقل وفجوات لا تتجاوز 3 درجات."),"Row recorded: angle of incidence "+row.a+" degrees and intensity "+row.I+" arbitrary units, from the panel itself. "+(ex.ok?"The bracket of the minimum from both sides is complete: the extraction of this sample is open below the workspace.":"The rows are now "+sm.rows.length+", and the lowest reading is "+ex.mn+" units at angles "+ex.at.join(" and ")+" degrees: keep dragging and recording until higher readings surround the lowest one from both sides, with at least seven angles and gaps of no more than 3 degrees."));
+    paintAll();
+  };
+  paintAll();
 }
 function paintFilmData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const wrap=stage.querySelector("#filmData");if(!wrap)return;
-  const b=session.bench,rows=session.rows;
-  if(!rows.length){wrap.innerHTML="";return;}
-  const head=`<th>${T("زاوية السقوط θ (درجة)","Angle of incidence θ (deg)")}</th><th>${T("الشدة المنعكسة I (وحدة اختيارية)","Reflected intensity I (a.u.)")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.a}</td><td dir="ltr">${(+r.I).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
-   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
-  let mn=Infinity;rows.forEach(r=>{mn=Math.min(mn,r.I);});
-  const at=rows.filter(r=>r.I===mn).map(r=>r.a);
-  const thHat=at.reduce((x,y)=>x+y,0)/at.length;
-  const belowRows=rows.filter(r=>r.a<at[0]), aboveRows=rows.filter(r=>r.a>at[at.length-1]);
-  const below=belowRows.length, above=aboveRows.length;
-  const gapB=below?at[0]-Math.max.apply(null,belowRows.map(r=>r.a)):Infinity;
-  const gapA=above?Math.min.apply(null,aboveRows.map(r=>r.a))-at[at.length-1]:Infinity;
-  const unlocked=rows.length>=7&&below>=2&&above>=2&&gapB<=3&&gapA<=3;
-  html+=labPlot12(rows.map(r=>({x:r.a,y:r.I})),{prefix:"filmIA",aria:T("رسم الشدة المنعكسة مقابل زاوية السقوط من قراءاتك","Graph of reflected intensity against angle of incidence from your readings"),xTitle:T("زاوية السقوط θ (درجة)","Angle of incidence θ (deg)"),yTitle:T("الشدة المنعكسة I (وحدة اختيارية)","Reflected intensity I (a.u.)"),xMin:5,xMax:70,yMin:0,yMax:105,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0),mark:unlocked?{x:thHat,y:mn}:null});
-  if(!unlocked){
-    const miss=[];
-    if(rows.length<7)miss.push(T("زوايا مسجلة: "+AR(rows.length)+" من "+AR(7),"recorded angles: "+rows.length+" of 7"));
-    if(below<2)miss.push(T("زوايا تحت أدنى قراءة: "+AR(below)+" من "+AR(2),"angles below the lowest reading: "+below+" of 2"));
-    if(above<2)miss.push(T("زوايا فوق أدنى قراءة: "+AR(above)+" من "+AR(2),"angles above the lowest reading: "+above+" of 2"));
-    if(below>=2&&gapB>3)miss.push(T("أقرب زاوية مسجلة تحت أدنى قراءة تبعد "+AR(gapB)+" درجات (المطلوب 3 أو أقل: املأ الزوايا درجة درجة حول القاع)","nearest recorded angle below the lowest reading is "+gapB+" degrees away (3 or fewer required: fill in the angles one degree at a time around the dip)"));
-    if(above>=2&&gapA>3)miss.push(T("أقرب زاوية مسجلة فوق أدنى قراءة تبعد "+AR(gapA)+" درجات (المطلوب 3 أو أقل: املأ الزوايا درجة درجة حول القاع)","nearest recorded angle above the lowest reading is "+gapA+" degrees away (3 or fewer required: fill in the angles one degree at a time around the dip)"));
-    html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تقابل بياناتك الحد الأدنى من الجانبين. الناقص الآن: ","The extraction unlocks when your data brackets the minimum from both sides. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
-    wrap.innerHTML=html;
+  const pT=stage.querySelector("#filmTblPanel"),pD=stage.querySelector("#filmData");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.samples))return;
+  const smp=film2Smp(b),rows=smp.rows;
+  const ex=filmExtract(rows);
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة غشاء ","Table of the film sample of ")}<b>${T(smp.film.ar,smp.film.en)}</b>${T(". ثوابت المنصة المعلنة: غشاء معامل انكساره "," . The stated bench constants: a film of refractive index ")}<b dir="ltr">n = ${smp.film.n.toFixed(2)}</b>${T(" تحت مصدر "," under a source of ")}<b dir="ltr">λ = ${smp.src.lam} nm</b>${T("، ورتبة الحد الأدنى المعلنة "," , and the stated order of the minimum ")}<b dir="ltr">m = ${smp.m}</b>${T("، وتدريج المنصة أصغر قسم فيه درجة واحدة، ولوحة الشدة تقرأ بوحدات اختيارية بخطوات 0.5. كل صف زاوية قرأتها على التدريج وشدة قرأتها على اللوحة عند وقوف المنصة نفسه، والاستخراج يفتح حين تقابل صفوفك الحد الأدنى: سبع زوايا مسجلة على الأقل، وزاويتان على الأقل في كل جانب من أدنى قراءة، وأقرب زاوية مسجلة في كل جانب على بعد 3 درجات أو أقل منها."," , the stage scale has a least count of one degree, and the intensity panel reads in arbitrary units in steps of 0.5. Every row is an angle you read on the scale and an intensity you read on the panel at the same standing position of the stage, and the extraction opens when your rows bracket the minimum: at least seven recorded angles, at least two angles on each side of the lowest reading, and the nearest recorded angle on each side within 3 degrees of it.")}</p>`;
+  if(rows.length){
+    th+=`<div style="overflow-x:auto"><table class="tt"><thead><tr><th>${T("زاوية السقوط θ (درجة)","Angle of incidence θ (deg)")}</th><th>${T("الشدة المنعكسة I (وحدة اختيارية)","Reflected intensity I (a.u.)")}</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td dir="ltr">${r.a}</td><td dir="ltr">${(+r.I).toFixed(1)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delfilm="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table></div>`;
   }else{
-    const ct=filmCosT(thHat,b.film.n);
-    const thT=Math.asin(Math.sin(thHat*Math.PI/180)/b.film.n)*180/Math.PI;
-    const tHat=b.m*b.src.lam/(2*b.film.n*ct);
-    const pctErr=Math.abs(tHat-b.t)/b.t*100;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذه العينة: اسحب المنصة الدوارة بيدك إلى زاوية، واقرأ الزاوية على تدريجها والشدة على لوحتها، ثم اضغط زر تسجيل الصف.","No rows yet for this sample: drag the rotating stage by your hand to an angle, read the angle on its scale and the intensity on its panel, then press the record row button.")}</p>`;
+  }
+  th+=`<p class="small" style="margin:8px 0 0">${T("بوابات استخراج هذه العينة: زوايا مسجلة ","Extraction gates of this sample: recorded angles ")}${AR(ex.count)}${T(" من 7، وزوايا تحت أدنى قراءة "," of 7, angles below the lowest reading ")}${AR(ex.count?ex.below:0)}${T(" من 2، وزوايا فوقها "," of 2, angles above it ")}${AR(ex.count?ex.above:0)}${T(" من 2"," of 2")}${ex.ok?" ✓":""}</p>`;
+  if(rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="filmClearSmp" style="margin-top:8px;min-height:44px">${T("مسح صفوف هذه العينة والبدء من جديد","Clear the rows of this sample and start afresh")}</button>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-delfilm]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.delfilm,1);if(session._filmPaint)session._filmPaint();});
+  const clrF=pT.querySelector("#filmClearSmp");
+  if(clrF)clrF.onclick=()=>{smp.rows=[];if(session._filmPaint)session._filmPaint();};
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} — ${T(smp.film.ar,smp.film.en)}${T(" : الشدة المنعكسة مقابل زاوية السقوط، وقاع المنحنى هو زاوية الحد الأدنى"," : reflected intensity against angle of incidence, and the bottom of the curve is the angle of the minimum")}</h3>`;
+  if(rows.length){
+    out+=labPlot12(rows.map(r=>({x:r.a,y:r.I})),{prefix:"filmIA",aria:T("رسم الشدة المنعكسة مقابل زاوية السقوط من قراءاتك","Graph of reflected intensity against angle of incidence from your readings"),xTitle:T("زاوية السقوط θ (درجة)","Angle of incidence θ (deg)"),yTitle:T("الشدة المنعكسة I (وحدة اختيارية)","Reflected intensity I (a.u.)"),xMin:5,xMax:70,yMin:0,yMax:105,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0),mark:ex.ok?{x:ex.thHat,y:ex.mn}:null});
+    out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة صف من صفوفك أنت: زاوية قرأتها على تدريج المنصة وشدة قرأتها على اللوحة عند الوقوف نفسه، وقاع النقاط هو موضع تحقق شرط الرتبة المعلنة.","Every point is a row of your own: an angle you read on the stage scale and an intensity you read on the panel at the same standing position, and the bottom of the points is where the condition of the stated order is met.")}</p>`;
+  }
+  if(!ex.ok){
+    const miss=[];
+    if(ex.count<7)miss.push(T("زوايا مسجلة: "+AR(ex.count)+" من "+AR(7),"recorded angles: "+ex.count+" of 7"));
+    if(ex.count&&ex.below<2)miss.push(T("زوايا تحت أدنى قراءة: "+AR(ex.below)+" من "+AR(2),"angles below the lowest reading: "+ex.below+" of 2"));
+    if(ex.count&&ex.above<2)miss.push(T("زوايا فوق أدنى قراءة: "+AR(ex.above)+" من "+AR(2),"angles above the lowest reading: "+ex.above+" of 2"));
+    if(ex.below>=2&&ex.gapB>3)miss.push(T("أقرب زاوية مسجلة تحت أدنى قراءة تبعد "+AR(ex.gapB)+" درجات (المطلوب 3 أو أقل: املأ الزوايا درجة درجة حول القاع)","the nearest recorded angle below the lowest reading is "+ex.gapB+" degrees away (3 or fewer required: fill in the angles one degree at a time around the dip)"));
+    if(ex.above>=2&&ex.gapA>3)miss.push(T("أقرب زاوية مسجلة فوق أدنى قراءة تبعد "+AR(ex.gapA)+" درجات (المطلوب 3 أو أقل: املأ الزوايا درجة درجة حول القاع)","the nearest recorded angle above the lowest reading is "+ex.gapA+" degrees away (3 or fewer required: fill in the angles one degree at a time around the dip)"));
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج هذه العينة حين تقابل بياناتك الحد الأدنى من الجانبين. الناقص الآن: ","The extraction of this sample opens when your data brackets the minimum from both sides. Still missing: ")}${miss.length?miss.join(T(" · "," · ")):T("سجّل أول صف لهذه العينة","record the first row of this sample")}${T(".",".")}</p>`;
+  }else{
+    const ct=filmCosT(ex.thHat,smp.film.n);
+    const thT=Math.asin(Math.sin(ex.thHat*Math.PI/180)/smp.film.n)*180/Math.PI;
+    const tHat=smp.m*smp.src.lam/(2*smp.film.n*ct);
+    const pctErr=Math.abs(tHat-smp.t)/smp.t*100;
     const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
-    html+=`<div class="lab-extract">
-     <div class="lab-xrow"><span>${T("زاوية الحد الأدنى من بياناتك (متوسط الزوايا ذات أدنى قراءة)","Extremum angle from your data (mean of the angles sharing your lowest reading)")}</span><b dir="ltr">${thHat.toFixed(1)}°</b></div>
+    out+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("زاوية الحد الأدنى من بياناتك (متوسط الزوايا ذات أدنى قراءة)","Extremum angle from your data (mean of the angles sharing your lowest reading)")}</span><b dir="ltr">${ex.thHat.toFixed(1)}°</b></div>
      <div class="lab-xrow"><span>${T("زاوية الانكسار داخل الغشاء من قانون سنل","Refraction angle inside the film, from Snell's law")}</span><b dir="ltr">${thT.toFixed(1)}°</b></div>
-     <div class="lab-xrow"><span>${T("رتبة الحد الأدنى المعلنة","Stated order of the minimum")}</span><b dir="ltr">m = ${b.m}</b></div>
+     <div class="lab-xrow"><span>${T("رتبة الحد الأدنى المعلنة","Stated order of the minimum")}</span><b dir="ltr">m = ${smp.m}</b></div>
      <div class="lab-xrow"><span>${T("سماكة غشائك من شرط الحد الأدنى","Your film thickness from the minimum condition")}</span><b dir="ltr">${tHat.toFixed(0)} nm</b></div>
-     <div class="lab-xrow"><span>${T("السماكة المقبولة","Accepted thickness")}</span><b dir="ltr">${b.t.toFixed(0)} nm</b></div>
+     <div class="lab-xrow"><span>${T("السماكة المقبولة","Accepted thickness")}</span><b dir="ltr">${smp.t.toFixed(0)} nm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="filmFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-    wrap.innerHTML=html;
-    const fb=wrap.querySelector("#filmFinish");
+    const sumLine31=b.samples.map((s2,i2)=>{
+      const e2x=filmExtract(s2.rows);
+      return T("العينة ","Sample ")+(i2+1)+" ("+T(s2.film.ar,s2.film.en)+"): "+(e2x.ok?T("مكتملة","complete"):T("صفوف ","rows ")+s2.rows.length);
+    }).join(T(" · "," · "));
+    out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine31}</p>`;
+    pD.innerHTML=out;
+    const fb=pD.querySelector("#filmFinish");
     if(fb)fb.onclick=()=>{
       if(session.finished)return;
       session.finished=true;fb.disabled=true;
+      try{window.LAB_REPORT={n:31,rows:rows.map(r=>[r.a,r.I]),cols:{a:["زاوية السقوط θ (درجة)","Angle of incidence θ (deg)"],I:["الشدة المنعكسة I (وحدة اختيارية)","Reflected intensity I (a.u.)"]},meta:{film:T(smp.film.ar,smp.film.en),n:smp.film.n,lam:smp.src.lam,m:smp.m,thHat:+ex.thHat.toFixed(1),tExt:+tHat.toFixed(0),tAcc:+smp.t.toFixed(0)},graph:{pts:rows.map(r=>[r.a,r.I])},result:{sym:"t",value:+tHat.toFixed(0),unit:"nm",accepted:+smp.t.toFixed(0),errPct:pctErr}};}catch(e){}
       const explain=T(
-        "اصطدت حد التداخل الأدنى بنفسك: أدرت المنصة الدوارة وقرأت زاوية السقوط على تدريجها المطبوع والشدة المنعكسة على لوحة الشدة، عند "+AR(rows.length)+" زاوية قابلت بها الحد الأدنى من الجانبين. فجاءت زاوية الحد الأدنى من بياناتك "+AR(thHat.toFixed(1))+" درجة، وبقانون سنل زاوية الانكسار داخل الغشاء "+AR(thT.toFixed(1))+" درجة، فأعطى شرط الحد الأدنى للرتبة "+AR(b.m)+" سماكة "+AR(tHat.toFixed(0))+" نانومتر مقابل السماكة المقبولة "+AR(b.t.toFixed(0))+" نانومتر، بنسبة خطأ "+AR(pctErr.toFixed(1))+"٪. الدرس: انعكاس واحد معكوس الطور يقلب شروط التداخل، فالحدود الدنيا في الانعكاس تقع حيث كانت الحدود العليا ستقع لولا الانعكاس، والمقابلة الضيقة حول القاع هي ما يجعل زاويتك صادقة.",
-        "You hunted the interference minimum yourself: you turned the rotating stage and read the angle of incidence on its printed scale and the reflected intensity on the intensity panel, at "+rows.length+" angles bracketing the minimum from both sides. The extremum angle from your own data came out as "+thHat.toFixed(1)+" degrees, and by Snell's law the refraction angle inside the film is "+thT.toFixed(1)+" degrees, so the minimum condition for order "+b.m+" gave a thickness of "+tHat.toFixed(0)+" nm against the accepted thickness of "+b.t.toFixed(0)+" nm, a percentage error of "+pctErr.toFixed(1)+"%. The lesson: a single phase reversed reflection swaps the interference conditions, so reflected minima sit where maxima would have sat without the reversal, and tight bracketing around the bottom of the dip is what makes your angle honest.");
+        "اصطدت حد التداخل الأدنى بنفسك لعينة غشاء "+T(smp.film.ar,smp.film.en)+": أدرت المنصة الدوارة بيدك وقرأت زاوية السقوط على تدريجها المطبوع والشدة المنعكسة على لوحة الشدة، عند "+AR(rows.length)+" زاوية قابلت بها الحد الأدنى من الجانبين. فجاءت زاوية الحد الأدنى من بياناتك "+AR(ex.thHat.toFixed(1))+" درجة، وبقانون سنل زاوية الانكسار داخل الغشاء "+AR(thT.toFixed(1))+" درجة، فأعطى شرط الحد الأدنى للرتبة "+AR(smp.m)+" سماكة "+AR(tHat.toFixed(0))+" نانومتر مقابل السماكة المقبولة "+AR(smp.t.toFixed(0))+" نانومتر، بنسبة خطأ "+AR(pctErr.toFixed(1))+"٪. الدرس: انعكاس واحد معكوس الطور يقلب شروط التداخل، فالحدود الدنيا في الانعكاس تقع حيث كانت الحدود العليا ستقع لولا الانعكاس، والمقابلة الضيقة حول القاع هي ما يجعل زاويتك صادقة.",
+        "You hunted the interference minimum yourself for the film sample of "+T(smp.film.ar,smp.film.en)+": you turned the rotating stage by your hand and read the angle of incidence on its printed scale and the reflected intensity on the intensity panel, at "+rows.length+" angles bracketing the minimum from both sides. The extremum angle from your own data came out as "+ex.thHat.toFixed(1)+" degrees, and by Snell's law the refraction angle inside the film is "+thT.toFixed(1)+" degrees, so the minimum condition for order "+smp.m+" gave a thickness of "+tHat.toFixed(0)+" nm against the accepted thickness of "+smp.t.toFixed(0)+" nm, a percentage error of "+pctErr.toFixed(1)+"%. The lesson: a single phase reversed reflection swaps the interference conditions, so reflected minima sit where maxima would have sat without the reversal, and tight bracketing around the bottom of the dip is what makes your angle honest.");
       completeExp(session.exp,score,explain);
+      if(session._filmPaint)session._filmPaint();
     };
+    return;
   }
-  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFilmData(session);};});
+  const sumLine31=b.samples.map((s2,i2)=>{
+    const e2x=filmExtract(s2.rows);
+    return T("العينة ","Sample ")+(i2+1)+" ("+T(s2.film.ar,s2.film.en)+"): "+(e2x.ok?T("مكتملة","complete"):T("صفوف ","rows ")+s2.rows.length);
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine31}</p>`;
+  pD.innerHTML=out;
 }
 
 /* ---------- Exp 32 constants and helpers ---------- */
@@ -36528,7 +36758,15 @@ function paintSlitData(session){
 }
 
 Object.assign(LAB_DEFS,{
-  /* Experiment 31: THIN FILMS. A thin film of a stated
+  /* Experiment 31: THIN FILMS, rebuilt to the flagship
+     paradigm of experiments 83 to 86: one unified workspace
+     (the realistic rotating stage scene and a slim toolbar
+     whose record button captures the standing angle and the
+     panel intensity themselves), the readings table as an
+     overlay panel behind the table button, and the graph and
+     extraction below the workspace, updating automatically.
+     The shipped method, generator values, gates, tolerances
+     and scoring are kept exactly: a thin film of a stated
      material and refractive index stands on a rotating stage
      under a stated monochromatic source. The learner turns
      the stage, reads the angle of incidence on the printed
@@ -36544,45 +36782,77 @@ Object.assign(LAB_DEFS,{
      The extraction gate also requires the nearest recorded
      angle on each side of the lowest reading to lie within
      3 degrees of it, so a set that never samples near the dip
-     cannot unlock (see the batch calibration note). A working
-     shutter on the source aperture gates the illumination:
-     closed, the beams leave the scene, the panel reads zero
-     and recording is refused. */
+     cannot unlock. The samples rule of the flagship paradigm
+     applies to the films: the tray holds three of the four
+     films of the shipped generator (soap 1.33, magnesium
+     fluoride 1.38, silicone oil 1.40, olive oil 1.46), each
+     with its own source and order drawn from the generator
+     ranges and its own preserved table, graph and extraction,
+     and completing any one film satisfies the goal. Direct
+     manipulation only: the stage is dragged by hand in
+     1 degree steps and the shutter is tapped in the scene;
+     there are no sliders and no typed readings anywhere, and
+     every record captures the standing stage angle and the
+     panel value at that same standing position, the very
+     values the printed scale, the magnified strip and the
+     panel in the scene draw. A working shutter on the source
+     aperture gates the illumination: closed, the beams leave
+     the scene, the panel reads zero and recording is refused.
+     Generation audit over the full generatable space, run at
+     build time against the shipped extractor: the space
+     crosses every film, every source, every order and every
+     thStar on its 0.25 degree grid (3104 cases), with the
+     learner recording the panel reading at every whole degree
+     across a bracket around the dip, exactly as the
+     instructions direct; the bracket gates pass in every case
+     and the worst extracted thickness error is 0.27 percent,
+     inside the standing 3.5 percent rule. */
   31:{
     n:31,kind:"bench",
     formula:"2\\,n\\,t\\,\\cos\\theta_t = m\\,\\lambda",
     init(session){
-      const f=LAB_FILM.films[ri(0,LAB_FILM.films.length-1)],src=LAB_FILM.sources[ri(0,LAB_FILM.sources.length-1)],m=LAB_FILM.orders[ri(0,LAB_FILM.orders.length-1)];
-      const thStar=28+0.25*ri(0,96);
-      session.bench={film:f,src:src,m:m,thStar:thStar,t:m*src.lam/(2*f.n*filmCosT(thStar,f.n)),ang:25,shut:false};
+      const perm=()=>{const a=[0,1,2,3];for(let i=a.length-1;i>0;i--){const j=ri(0,i),t2=a[i];a[i]=a[j];a[j]=t2;}return a;};
+      const mk=fi=>{
+        const f=LAB_FILM.films[fi],src=LAB_FILM.sources[ri(0,LAB_FILM.sources.length-1)],m=LAB_FILM.orders[ri(0,LAB_FILM.orders.length-1)];
+        const thStar=28+0.25*ri(0,96);
+        return {film:f,src:src,m:m,thStar:thStar,t:m*src.lam/(2*f.n*filmCosT(thStar,f.n)),ang:25,rows:[]};
+      };
+      const order=perm();
+      session.bench={ix:0,tblOpen:false,shut:false,sel:"stage",samples:[mk(order[0]),mk(order[1]),mk(order[2])]};
     },
     instructions:{
       ar:{
-        works:"يضرب شعاع أحادي اللون غشاء شفافًا رقيقًا، فيصل إلى الكاشف شعاعان منعكسان. الأول ينعكس عن السطح العلوي للغشاء، وهو الحد الذي يمر عنده الضوء من الهواء إلى الغشاء الأكثف بصريًا، والانعكاس عن سطح أكثف يعكس طور الموجة، أي يغيّره بنصف طول موجي. والثاني يدخل الغشاء وينعكس عن سطحه السفلي، حيث يلتقي الغشاء بالهواء من جديد فلا يحدث انعكاس للطور، ثم يخرج. فيتداخل الشعاعان بفرق مسار تحدده ضعف السماكة البصرية للغشاء مخفضة بجيب تمام زاوية الانكسار داخله، مضافًا إليه انعكاس الطور الوحيد. وعند أغلب الزوايا تكون الشدة المنعكسة متوسطة، لكن حيث يتحقق شرط الرتبة المعلنة تمامًا يلغي الشعاعان أحدهما الآخر وتهبط الشدة المنعكسة إلى حد أدنى. وبإدارتك المنصة تتغير زاوية الانكسار، فيمر الشرط بالرتبة المعلنة عند زاوية سقوط واحدة خاصة، وتتبعها السماكة من شرط الحد الأدنى نفسه، مع زاوية الانكسار مأخوذة من زاوية السقوط بقانون سنل.",
-        moves:"تحمل المنصة الدوارة الغشاء، ويركب المصدر والكاشف على ذراعين يبقيان الانعكاس متماثلًا أثناء إدارتك المنصة بالمنزلق. وتُقرأ زاوية السقوط على تدريج الزوايا المطبوع حول المنصة، بالدرجات، وأصغر قسم فيه درجة واحدة: اقرأ حيث تعبر مؤشرة ذراع المصدر التدريج. ويغذي الكاشف لوحة الشدة أسفل المشهد، وهي تقرأ الشدة المنعكسة بوحدات اختيارية من 0 إلى 100 بخطوات 0.5. اضبط زاوية، واقرأ اللوحة، واكتب القراءتين، الزاوية من التدريج والشدة من اللوحة، ثم اضغط تسجيل الصف. واصطد الحد الأدنى بالمقابلة: خذ عينات على جانبي القاع حتى تصبح أدنى قراءة محاطة بقراءات أعلى منها على الجانبين، وبسبع زوايا مسجلة على الأقل في المجموع. ترسم المنصة شدتك مقابل الزاوية، وتعلّم زاوية القيمة القصوى من صفوفك أنت (متوسط الزوايا التي تشترك في أدنى قراءة)، وتستخرج منها سماكة الغشاء. وعلى فتحة المصدر مصراع تديره بالزر أسفل المشهد: أغلقه فينقطع الضوء كله عن الغشاء وتقرأ اللوحة صفرًا ويُرفض أي تسجيل، وافتحه فتعود الإضاءة والقياس.",
+        aim:"قياس سماكة غشاء رقيق شفاف بطريقة تداخل الانعكاس: على صينية المنصة ثلاث عينات أغشية موسومة بموادها، ولكل عينة معامل انكسارها المعلن ومصدرها أحادي اللون المعلن الطول الموجي ورتبة حدها الأدنى المعلنة، ولكل عينة جدولها ورسمها واستخراجها المحفوظة وحدها، وسماكتها المقبولة مخفية عنك حتى الاستخراج. يضرب شعاع أحادي اللون الغشاء فينعكس عن سطحيه، والانعكاس عن السطح العلوي، حيث يمر الضوء من الهواء إلى الغشاء الأكثف بصريًا، يعكس طور الموجة، فيلغي الشعاعان أحدهما الآخر عند زاوية سقوط واحدة خاصة يتحقق عندها شرط الرتبة المعلنة فتهبط الشدة المنعكسة إلى حد أدنى. تدير المنصة بيدك وتقرأ زاوية السقوط على تدريجها والشدة على لوحتها، وتصطاد زاوية الحد الأدنى بمقابلتها من الجانبين بسبع زوايا مسجلة على الأقل، فتستخرج السماكة من زاويتك أنت بشرط الحد الأدنى وقانون سنل وتقارنها بالمقبولة. إكمال أي عينة واحدة يحقق هدف التجربة.",
+        idea:"الفكرة أن شعاعًا أحادي اللون يضرب غشاء شفافًا رقيقًا فيصل إلى الكاشف شعاعان منعكسان: الأول عن السطح العلوي للغشاء، وهو الحد الذي يمر عنده الضوء من الهواء إلى الغشاء الأكثف بصريًا، والانعكاس عن سطح أكثف يعكس طور الموجة أي يغيره بنصف طول موجي؛ والثاني يدخل الغشاء وينعكس عن سطحه السفلي، حيث يلتقي الغشاء بالهواء من جديد فلا انعكاس للطور، ثم يخرج. فيتداخل الشعاعان بفرق مسار تحدده ضعف السماكة البصرية للغشاء مخفضة بجيب تمام زاوية الانكسار داخله، مضافًا إليه انعكاس الطور الوحيد. وعند أغلب الزوايا تكون الشدة المنعكسة متوسطة، لكن حيث يتحقق شرط الرتبة المعلنة تمامًا يلغي الشعاعان أحدهما الآخر وتهبط الشدة إلى حد أدنى. وبإدارتك المنصة تتغير زاوية الانكسار، فيمر الشرط بالرتبة المعلنة عند زاوية سقوط واحدة خاصة، وتتبعها السماكة من شرط الحد الأدنى نفسه، مع زاوية الانكسار مأخوذة من زاوية السقوط بقانون سنل. وعلى هذه المنصة تأتي الشدة عند كل زاوية من صيغة التداخل نفسها التي يستخدمها الاستخراج، فالقاع الذي تصطاده حقيقي لا مرسوم.",
         steps:[
-          "لاحظ مادة الغشاء المعلنة ومعامل انكسارها، والطول الموجي المعلن، ورتبة الحد الأدنى المعلنة التي تصطادها.",
-          "جرّب مصراع المصدر مرة قبل القياس: أغلقه بالزر أسفل المشهد فراقب الشعاع يختفي واللوحة تقرأ صفرًا، ثم افتحه من جديد وتأكد أن الشدة عادت؛ فلا تسجيل يُقبل والمصراع مغلق.",
-          "حرّك منزلق المنصة وراقب مؤشرة ذراع المصدر تعبر تدريج الزوايا: هكذا ستقرأ كل زاوية، لأقرب درجة.",
-          "ابدأ بعيدًا عن القاع من أحد جانبيه، حول 25 درجة، وسجّل الزاوية وشدة اللوحة هناك، ثم تقدّم بخطوات نحو 4 درجات مسجلًا في كل مرة، حتى تهبط الشدة ثم تصعد من جديد: صار القاع محاصَرًا بين قراءاتك.",
-          "املأ الزوايا داخل الحصار درجة درجة حول أدنى القراءات حتى تحمل سبع زوايا مسجلة على الأقل، بزاويتين مسجلتين على الأقل في كل جانب من أدنى قراءة.",
-          "افحص رسمك: يجب أن تهبط النقاط نحو الحد الأدنى وتصعد بعيدًا عنه في الجانبين. احذف أي صف يكسر النمط وقِسه من جديد.",
-          "اقرأ الاستخراج: زاوية القيمة القصوى من صفوفك، وزاوية الانكسار من قانون سنل، وسماكة غشائك من شرط الحد الأدنى، مقابل السماكة المقبولة ونسبة خطئك.",
-          "اضغط زر إنهاء التجربة لحفظ نتيجتك."
-        ]},
+          "انظر إلى صينية الأغشية أعلى يسار مساحة العمل: عليها ثلاث عينات موسومة بموادها وحالة كل منها، ولكل عينة مصدرها ورتبتها وجدولها واستخراجها المحفوظة كما تركتها، وإكمال أي عينة واحدة يكفي هدف التجربة. اضغط أي عينة لتصير هي قيد القياس، وابدأ بالعينة المركبة الآن، ولاحظ مادة غشائها ومعامل انكسارها المعلن والطول الموجي المعلن ورتبة الحد الأدنى المعلنة التي تصطادها.",
+          "جرّب مصراع المصدر مرة قبل القياس: اضغط مفتاح المصراع الأحمر على جسم المصدر في المشهد فتنقطع الإضاءة عن الغشاء وتقرأ لوحة الشدة صفرًا، واضغطه من جديد فتعود الإضاءة والقياس. لا تسجيل يُقبل والمصراع مغلق.",
+          "أدر المنصة بيدك: امسك قرص المنصة أو أحد ذراعيها داخل المشهد واسحب دائريًا، فتدور المنصة درجة درجة بين 10 و65 درجة ويبقى الذراعان متماثلين حول العمودي، واقرأ زاوية السقوط حيث تعبر مؤشرة الذراع تدريج الزوايا المطبوع حول المنصة، وتأكد منها على التدريج المكبر أسفل المشهد المرسوم عند موضع الوقوف نفسه. ويمكنك أيضًا الضغط على المنصة لتحديدها ثم تدويرها بأسهم لوحة المفاتيح درجة في كل ضغطة.",
+          "ابدأ بعيدًا عن القاع من أحد جانبيه، حول 25 درجة، واضغط زر تسجيل الصف: يثبّت الزر زاوية الوقوف نفسها وقراءة اللوحة نفسها في جدول العينة. ثم تقدم بخطوات نحو 4 درجات مسجلًا في كل مرة، حتى تهبط الشدة ثم تصعد من جديد: صار القاع محاصَرًا بين قراءاتك.",
+          "املأ الزوايا داخل الحصار درجة درجة حول أدنى القراءات حتى تحمل سبع زوايا مسجلة على الأقل، بزاويتين مسجلتين على الأقل في كل جانب من أدنى قراءة، وأقرب زاوية مسجلة في كل جانب على بعد 3 درجات أو أقل من أدنى قراءة.",
+          "اضغط زر جدول القراءات في شريط الأدوات، وعدد صفوف العينة مكتوب على الزر، فتنفتح لوحة الجدول: راجع صفوفك، واحذف أي صف يكسر نمط الهبوط ثم الصعود وقِسه من جديد، وانظر إلى الرسم أسفل مساحة العمل: يجب أن تهبط النقاط نحو الحد الأدنى وتصعد بعيدًا عنه في الجانبين.",
+          "اقرأ الاستخراج أسفل مساحة العمل: زاوية الحد الأدنى من صفوفك أنت (متوسط الزوايا التي تشترك في أدنى قراءة)، وزاوية الانكسار من قانون سنل، وسماكة غشائك من شرط الحد الأدنى، مقابل السماكة المقبولة ونسبة خطئك.",
+          "حين تكتمل أي عينة يظهر زر إنهاء التجربة وحفظ النتيجة في استخراجها: ركّب العينة المكتملة التي تريد اعتماد نتيجتها ثم اضغطه."
+        ],
+        extract:"من أرقامك أنت ولكل عينة على حدة: تأخذ المنصة أدنى قراءة شدة في صفوفك وتتوسط الزوايا التي تشترك فيها، فهذه زاوية الحد الأدنى من بياناتك، ثم تحسب زاوية الانكسار داخل الغشاء من زاوية السقوط بقانون سنل، ثم السماكة من شرط الحد الأدنى للرتبة المعلنة: السماكة تساوي الرتبة في الطول الموجي مقسومة على ضعف معامل الانكسار في جيب تمام زاوية الانكسار، وتقارنها بالسماكة المقبولة للعينة وتُعرض نسبة خطئك. والبوابات معلنة وصادقة: لا تسجيل والمصراع مغلق لأن اللوحة عندئذ تقرأ صفرًا من غير ضوء لا من تداخل؛ ولا استخراج قبل سبع زوايا مسجلة تقابل الحد الأدنى من الجانبين بزاويتين على الأقل في كل جانب وبفجوات لا تتجاوز 3 درجات حول أدنى قراءة، لأن زاوية قاع لم تُحاصَر من الجانبين قد تكون أي زاوية على منحدر المنحنى لا قاعه.",
+        watch:"أخطاء شائعة: التسجيل والمصراع مغلق، فاللوحة تقرأ صفرًا لأنه لا ضوء أصلًا والمنصة ترفض التسجيل. والتقدم بخطوات واسعة وحدها من غير ملء الدرجات حول القاع، فتبقى فجوة أكبر من 3 درجات بجانب أدنى قراءة ويظل الاستخراج مغلقًا. والوقوف عند أول قراءة منخفضة وتسميتها القاع من غير قراءات أعلى منها في الجانبين، فالقاع موضع محاصَر لا أول انخفاض. وقراءة الزاوية من التدريج المكبر وحده من غير نظر إلى مؤشرة الذراع على التدريج المطبوع، فكلاهما يرسم موضع الوقوف نفسه واتفاقهما هو فحصك. والخلط بين العينات: لكل عينة مصدرها ورتبتها وصفوفها وحدها، فتأكد أن العينة قيد القياس هي التي تقيسها قبل التسجيل."
+      },
       en:{
-        works:"A monochromatic beam strikes a thin transparent film, and two reflected beams reach the detector. The first reflects from the top surface of the film, the boundary where light passes from air into the optically denser film, and reflection at a denser surface reverses the phase of the wave, a change of half a wavelength. The second beam enters the film, reflects from the bottom surface, where the film meets air again and no phase change happens, and comes back out. The two beams therefore interfere with a path difference set by twice the optical thickness of the film, reduced by the cosine of the refraction angle inside it, plus the single phase reversal. At most angles the reflected intensity is middling, but where the path condition for the stated order is met exactly, the two beams cancel and the reflected intensity falls to a minimum. As you rotate the stage, the refraction angle changes, the condition sweeps through the stated order at one special angle of incidence, and the thickness follows from that angle through the minimum condition, with the refraction angle found from the incidence angle by Snell's law.",
-        moves:"The rotating stage carries the film, and the source and the detector ride on arms that keep the reflection symmetric as you turn the stage with the slider. The angle of incidence is read on the protractor scale printed around the stage, in degrees, with a least count of 1 degree: read where the pointer of the source arm crosses the scale. The detector feeds the intensity panel under the scene, which reads the reflected intensity in arbitrary units from 0 to 100, in steps of 0.5. Set an angle, read the panel, and type both readings, the angle from the scale and the intensity from the panel, then press Record row. Hunt the minimum by bracketing: sample angles on both sides of the dip until the lowest reading has higher neighbours on both sides, with at least seven recorded angles in total. The bench plots your intensity against angle, marks the extremum angle from your own rows (the mean of the angles that share your lowest reading), and extracts the film thickness from it. The source aperture carries a shutter worked by the button under the scene: close it and the light is cut from the film entirely, the panel reads zero and any recording is refused; open it and the illumination and the measurement return.",
+        aim:"To measure the thickness of a thin transparent film by reflection interference: the bench tray holds three film samples labelled with their materials, and every sample has its stated refractive index, its stated monochromatic source of stated wavelength and its stated order of the minimum, and keeps its own preserved table, graph and extraction, with its accepted thickness hidden from you until the extraction. A monochromatic beam strikes the film and reflects from its two surfaces, and the reflection from the top surface, where light passes from air into the optically denser film, reverses the phase of the wave, so the two beams cancel each other at one special angle of incidence where the condition of the stated order is met and the reflected intensity falls to a minimum. You turn the stage by your hand, read the angle of incidence on its scale and the intensity on its panel, and hunt the angle of the minimum by bracketing it from both sides with at least seven recorded angles, and the thickness is extracted from your own angle through the minimum condition and Snell's law and compared with the accepted value. Completing any one sample satisfies the goal of the experiment.",
+        idea:"The idea is that a monochromatic beam strikes a thin transparent film and two reflected beams reach the detector: the first from the top surface of the film, the boundary where light passes from air into the optically denser film, and reflection at a denser surface reverses the phase of the wave, a change of half a wavelength; and the second enters the film, reflects from its bottom surface, where the film meets air again and no phase change happens, and comes back out. The two beams therefore interfere with a path difference set by twice the optical thickness of the film, reduced by the cosine of the refraction angle inside it, plus the single phase reversal. At most angles the reflected intensity is middling, but where the path condition for the stated order is met exactly, the two beams cancel and the reflected intensity falls to a minimum. As you rotate the stage, the refraction angle changes, the condition sweeps through the stated order at one special angle of incidence, and the thickness follows from that angle through the minimum condition, with the refraction angle found from the incidence angle by Snell's law. On this bench the intensity at every angle comes from the same interference formula the extraction uses, so the dip you hunt is real, not drawn.",
         steps:[
-          "Note the stated film material and its refractive index, the stated wavelength, and the stated order of the minimum you are hunting.",
-          "Try the source shutter once before measuring: close it with the button under the scene and watch the beam vanish and the panel read zero, then open it again and check the intensity is back; no recording is accepted while the shutter is closed.",
-          "Move the stage slider and watch the pointer of the source arm cross the protractor scale: this is how you will read every angle, to the nearest degree.",
-          "Start well to one side of the dip, around 25 degrees, record the angle and the panel intensity there, then step the angle up in strides of about 4 degrees, recording as you go, until the intensity has fallen and risen again: the dip is now bracketed.",
-          "Fill in angles inside the bracket one degree at a time around the lowest readings until you hold at least seven recorded angles, with at least two angles recorded on each side of the lowest one.",
-          "Check your plot: the points should fall toward the minimum and climb away on both sides. Delete any row that breaks the pattern and remeasure it.",
-          "Read the extraction: your extremum angle from your own rows, the refraction angle from Snell's law, and your film thickness from the minimum condition, against the accepted thickness and your percentage error.",
-          "Press the finish button to save your result."
-        ]}
+          "Look at the films tray at the top left of the workspace: it holds three samples labelled with their materials and the state of each, and every sample keeps its own source, order, table and extraction exactly as you left them, and completing any one sample is enough for the goal of the experiment. Tap any sample to make it the one in use, and start with the sample fitted now, noting its film material and stated refractive index, the stated wavelength, and the stated order of the minimum you are hunting.",
+          "Try the source shutter once before measuring: tap the red shutter switch on the body of the source in the scene and the illumination is cut from the film and the intensity panel reads zero; tap it again and the illumination and the measurement return. No recording is accepted while the shutter is closed.",
+          "Turn the stage by your hand: take hold of the disc of the stage or one of its arms in the scene and drag in a circle, and the stage turns degree by degree between 10 and 65 degrees with the two arms staying symmetric about the normal, and read the angle of incidence where the pointer of the arm crosses the protractor scale printed around the stage, and confirm it on the magnified scale at the bottom of the scene, drawn at the standing position itself. You can also tap the stage to select it, then turn it with the keyboard arrow keys, one degree per press.",
+          "Start well to one side of the dip, around 25 degrees, and press the record row button: the button fixes the standing angle itself and the panel reading itself in the table of the sample. Then step the angle up in strides of about 4 degrees, recording as you go, until the intensity has fallen and risen again: the dip is now bracketed.",
+          "Fill in angles inside the bracket one degree at a time around the lowest readings until you hold at least seven recorded angles, with at least two angles recorded on each side of the lowest reading, and the nearest recorded angle on each side within 3 degrees of the lowest reading.",
+          "Press the readings table button in the toolbar, with the number of rows of the sample written on the button, and the table panel opens: review your rows, delete any row that breaks the pattern of falling then climbing and remeasure it, and look at the graph below the workspace: the points should fall toward the minimum and climb away on both sides.",
+          "Read the extraction below the workspace: the extremum angle from your own rows (the mean of the angles that share your lowest reading), the refraction angle from Snell's law, and your film thickness from the minimum condition, against the accepted thickness and your percentage error.",
+          "When any sample is complete, the finish the experiment and save my result button appears in its extraction: fit the completed sample whose result you want to adopt, then press it."
+        ],
+        extract:"From your own numbers, and for each sample separately: the bench takes the lowest intensity reading in your rows and averages the angles that share it, and that is the extremum angle from your data; then it computes the refraction angle inside the film from the incidence angle by Snell's law; then the thickness from the minimum condition of the stated order: the thickness equals the order times the wavelength divided by twice the refractive index times the cosine of the refraction angle, and compares it with the accepted thickness of the sample and shows your percentage error. The gates are stated and honest: no recording while the shutter is closed, because the panel then reads zero from darkness, not from interference; and no extraction before seven recorded angles bracketing the minimum from both sides, with at least two angles on each side and gaps of no more than 3 degrees around the lowest reading, because an angle of a dip that was never bracketed from both sides could be any angle on the slope of the curve, not its bottom.",
+        watch:"Common mistakes: recording with the shutter closed, for the panel reads zero because there is no light at all, and the bench refuses the recording. Stepping in wide strides only, without filling in the degrees around the dip, so a gap wider than 3 degrees remains beside the lowest reading and the extraction stays locked. Stopping at the first low reading and calling it the bottom without higher readings on both sides of it, for the bottom is a bracketed position, not the first fall. Reading the angle from the magnified scale alone without looking at the pointer of the arm on the printed scale, for both draw the same standing position and their agreement is your check. And mixing up the samples: every sample has its own source, order and rows alone, so make sure the sample in use is the one you are measuring before you record."
+      }
     }
   },
   /* Experiment 32: FILM THICKNESS FROM INTERFERENCE
@@ -48213,116 +48483,241 @@ function prStartName(k){
   return T("البداية "+(k==="lo"?"المنخفضة":k==="mid"?"المتوسطة":"العالية")+" (i = "+i+"°)",
            (k==="lo"?"Low":k==="mid"?"Middle":"High")+" start (i = "+i+"°)");
 }
-function prSceneSVG(b){
-  const P={x:172,y:84},rad=d=>d*PR_RAD;
+/* ---------- Exp 62 flagship helpers ---------- */
+function pr2Smp(b){return b.samples[b.ix];}
+/* The shipped extraction of one prism sample, pure: the apex
+   angle from the learner's two face readings, the index of
+   each hunt from its recorded Dm with that apex angle, and
+   the mean of the three hunt indices against the true index
+   of the sample glass, with the shipped scoring. */
+function prExtract(smp){
+  const A=prApexA(smp),rows=smp.rows;
+  const ok=A!=null&&rows.length>=3;
+  if(!ok)return {ok:false,A:A,count:rows.length};
+  const sum=rows.reduce((s,r)=>s+r.n,0),mean=sum/rows.length;
+  const err=Math.abs(mean-smp.glassN)/smp.glassN*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-10*err)));
+  return {ok:true,A:A,count:rows.length,sum:sum,mean:mean,err:err,score:score};
+}
+function prTargetName(k){
+  return k==="f1"?T("انعكاس الوجه الأول","Face 1 reflection")
+    :k==="f2"?T("انعكاس الوجه الثاني","Face 2 reflection")
+    :T("الشعاع المنحرف","Deviated ray");
+}
+/* ---------- Exp 62 flagship scene: a realistic spectrometer
+   in a 720 x 500 workspace. The collimator at the left carries
+   the power switch and the shutter lever, both tapped in the
+   scene. The prism stands on its rotating table at the centre
+   of the graduated circle: the table is dragged by hand on its
+   fine vernier in 0.1 degree steps, and the telescope arm is
+   dragged by hand around the same pivot on the circle vernier
+   of 0.1 degree least count, whose magnified scale and vernier
+   strip along the bottom is drawn at the standing telescope
+   angle itself. The circular telescope field view at the top
+   right shows the target line offset from the crosshair by
+   exactly the difference between the ray direction and the
+   telescope angle, so alignment is judged by eye. The targets
+   panel and the samples tray are tapped in the scene, and the
+   three hunt starts sit as stops under the table in the
+   deviated ray mode. Every angle in the scene comes from
+   Snell's law through prDelta, the same formula the
+   extraction uses, at full precision. */
+function pr2SceneInner(b){
+  const smp=pr2Smp(b);
+  const P={x:330,y:292},rad=d=>d*PR_RAD;
   const raysOn=b.power&&b.shutter;
-  const dev=b.target==="dev";
-  const delta=dev?prDelta(prInc(b),b.A,b.glassN):null;
+  const dev=smp.target==="dev";
+  const delta=dev?prDelta(prInc(smp),smp.A,smp.glassN):null;
+  const ex=prExtract(smp);
+  /* ----- samples tray (top left) ----- */
+  let trayRows="";
+  for(let s=0;s<3;s++){
+    const sm=b.samples[s],ry=48+s*28,fitted=s===b.ix;
+    const exS=prExtract(sm);
+    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):prApexA(sm)!=null?T("صيود ","HUNTS ")+sm.rows.length+"/3":T("لم تبدأ","NOT STARTED");
+    trayRows+=`
+    <g opacity="${fitted?0.45:1}">
+      <circle cx="40" cy="${ry+13}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
+      <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
+      <polygon points="62,${ry+4} 74,${ry+22} 50,${ry+22}" fill="#7dd3fc" opacity="0.55" stroke="#0e1114" stroke-width="1"/>
+      <text x="78" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4">${T("عينة المنشور ","Prism sample ")}${s+1}</text>
+      <text x="196" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
+    </g>`;
+  }
+  /* ----- targets panel (top centre) ----- */
+  let targetRows="";
+  ["f1","f2","dev"].forEach((k,ti)=>{
+    const ry=48+ti*28,on=smp.target===k;
+    const done=k==="f1"?smp.T1!=null:k==="f2"?smp.T2!=null:smp.rows.length>0;
+    targetRows+=`
+    <g opacity="${on?0.5:1}">
+      <rect x="348" y="${ry+2}" width="184" height="24" rx="6" fill="${on?"#31404d":"#1c2127"}" stroke="${on?"#f0b93e":"#3c454f"}" stroke-width="1"/>
+      <text x="358" y="${ry+18}" font-size="10.5" font-weight="700" fill="#e8eef4">${prTargetName(k)}</text>
+      <text x="524" y="${ry+18}" text-anchor="end" font-size="10.5" font-weight="700" fill="${done?"#7ee2a0":"#8b96a1"}">${done?"✓":""}</text>
+    </g>`;
+  });
+  /* ----- telescope field view (top right) ----- */
+  let fieldInner="";
+  if(raysOn){
+    const ta=prTargetAngle(smp);
+    if(ta==null){
+      fieldInner=`<text x="626" y="74" text-anchor="middle" font-size="9" fill="#f87171">${T("انعكاس كلي","TOTAL REFLECTION")}</text>`;
+    }else{
+      const off=ta-smp.tel;
+      if(Math.abs(off)<=6){
+        const x=626+off*6;
+        fieldInner=`<line x1="${x.toFixed(1)}" y1="38" x2="${x.toFixed(1)}" y2="102" stroke="${dev?"#fbbf24":"#f8fafc"}" stroke-width="3" opacity="0.95"/>`;
+      }else{
+        fieldInner=`<text x="626" y="74" text-anchor="middle" font-size="9" fill="#8b96a1">${T("لا خط في المجال","NO LINE IN FIELD")}</text>`;
+      }
+    }
+  }else{
+    fieldInner=`<text x="626" y="74" text-anchor="middle" font-size="9" fill="#64748b">${b.power?T("الغالق مغلق","SHUTTER CLOSED"):T("المصدر مطفأ","SOURCE OFF")}</text>`;
+  }
+  /* ----- graduated circle ----- */
   let scale="";
   for(let a=-70;a<=70;a+=5){
     const c=Math.cos(rad(a)),s=Math.sin(rad(a));
-    const r1=a%10===0?55:58,r2=64;
-    scale+=`<line x1="${(P.x+r1*c).toFixed(1)}" y1="${(P.y+r1*s).toFixed(1)}" x2="${(P.x+r2*c).toFixed(1)}" y2="${(P.y+r2*s).toFixed(1)}" class="${a%10===0?"ins-tick-l":"ins-tick"}"/>`;
-    if(a%30===0)scale+=`<text class="ins-num-sm" x="${(P.x+74*c).toFixed(1)}" y="${(P.y+74*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
+    const r1=a%30===0?112:116,r2=124;
+    scale+=`<line x1="${(P.x+r1*c).toFixed(1)}" y1="${(P.y+r1*s).toFixed(1)}" x2="${(P.x+r2*c).toFixed(1)}" y2="${(P.y+r2*s).toFixed(1)}" stroke="#5b6672" stroke-width="${a%30===0?1.2:0.7}"/>`;
+    if(a%30===0)scale+=`<text x="${(P.x+140*c).toFixed(1)}" y="${(P.y+140*s+3).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${a}</text>`;
   }
-  /* telescope arm, swung by hand to b.tel */
-  const scope=`<g transform="rotate(${b.tel} ${P.x} ${P.y})">
-    <line x1="${P.x+28}" y1="${P.y}" x2="${P.x+52}" y2="${P.y}" stroke="var(--muted)" stroke-width="3"/>
-    <rect x="${P.x+50}" y="${P.y-13}" width="17" height="26" rx="2" fill="none" stroke="var(--amber)" stroke-width="1.4"/>
-    <rect x="${P.x+58}" y="${P.y-8}" width="54" height="16" rx="3" class="ins-metal"/>
-    <rect x="${P.x+54}" y="${P.y-11}" width="8" height="22" rx="2" class="ins-metal"/>
-    <rect x="${P.x+112}" y="${P.y-5}" width="11" height="10" rx="2" fill="#334155"/>
-  </g>
-  <circle cx="${P.x}" cy="${P.y}" r="5" class="ins-hub"/>`;
-  /* shutter at the collimator mouth: the real scene touch */
-  const shutter=`<g id="prShutter" style="cursor:pointer">
-    <rect x="52" y="${P.y-26}" width="34" height="52" fill="#ffffff" opacity="0"/>
-    ${b.shutter
-      ?`<line x1="70" y1="${P.y+14}" x2="57" y2="${P.y-17}" stroke="#dc2626" stroke-width="4"/>`
-      :`<rect x="66" y="${P.y-17}" width="8" height="34" rx="2" fill="#dc2626"/>`}
-    <line x1="70" y1="${P.y+14}" x2="70" y2="${P.y+22}" stroke="var(--ink)" stroke-width="3"/>
-    <text class="ins-num-sm" x="69" y="${P.y+34}" text-anchor="middle">${T("الغالق","shutter")}</text>
-  </g>`;
-  const coll=`<g opacity="${b.power?1:0.45}">
-    <rect x="8" y="${P.y-11}" width="54" height="18" rx="3" class="ins-metal"/>
-    <rect x="56" y="${P.y-8}" width="7" height="12" fill="#334155"/>
-    <line x1="30" y1="${P.y+7}" x2="30" y2="${P.y+22}" stroke="var(--ink)" stroke-width="3"/>
-    <text class="ins-num-sm" x="35" y="${P.y+34}" text-anchor="middle">${T("المُسدِّد","collimator")}</text>
-  </g>`;
+  /* ----- prism and rays ----- */
   let prism="",rays="";
   if(!dev){
-    const hh=Math.round(40*Math.tan(b.A/2*PR_RAD));
-    prism=`<polygon points="${P.x-24},${P.y} ${P.x+20},${P.y-hh} ${P.x+20},${P.y+hh}" fill="url(#prGlass)" stroke="var(--ink)" stroke-width="1.2"/>
-    <text class="ins-num-sm" x="${P.x+2}" y="${P.y+4}" text-anchor="middle">A</text>`;
+    const hh=Math.round(48*Math.tan(smp.A/2*PR_RAD));
+    prism=`<polygon points="${P.x-38},${P.y} ${P.x+32},${P.y-hh} ${P.x+32},${P.y+hh}" fill="url(#prGlass)" stroke="#0e1114" stroke-width="1.2"/>
+    <text x="${P.x+2}" y="${P.y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#0e2233">A</text>`;
     if(raysOn){
-      const M1={x:P.x-2,y:P.y-hh/2},M2={x:P.x-2,y:P.y+hh/2};
-      const e1={x:M1.x+92*Math.cos(rad(-b.A)),y:M1.y+92*Math.sin(rad(-b.A))};
-      const e2={x:M2.x+92*Math.cos(rad(b.A)),y:M2.y+92*Math.sin(rad(b.A))};
-      rays=`<line x1="63" y1="${P.y}" x2="${P.x-24}" y2="${P.y}" stroke="#38bdf8" stroke-width="2.2" opacity="0.9"/>
-      <line x1="${M1.x}" y1="${M1.y}" x2="${e1.x.toFixed(1)}" y2="${e1.y.toFixed(1)}" stroke="${b.target==="f1"?"#f59e0b":"#7dd3fc"}" stroke-width="${b.target==="f1"?2.6:1.6}" opacity="${b.target==="f1"?0.95:0.4}"/>
-      <line x1="${M2.x}" y1="${M2.y}" x2="${e2.x.toFixed(1)}" y2="${e2.y.toFixed(1)}" stroke="${b.target==="f2"?"#f59e0b":"#7dd3fc"}" stroke-width="${b.target==="f2"?2.6:1.6}" opacity="${b.target==="f2"?0.95:0.4}"/>`;
+      const M1={x:P.x-4,y:P.y-hh/2},M2={x:P.x-4,y:P.y+hh/2};
+      const e1={x:M1.x+128*Math.cos(rad(-smp.A)),y:M1.y+128*Math.sin(rad(-smp.A))};
+      const e2={x:M2.x+128*Math.cos(rad(smp.A)),y:M2.y+128*Math.sin(rad(smp.A))};
+      rays=`<line x1="150" y1="${P.y}" x2="${P.x-38}" y2="${P.y}" stroke="#38bdf8" stroke-width="2.4" opacity="0.9"/>
+      <line x1="${M1.x}" y1="${M1.y}" x2="${e1.x.toFixed(1)}" y2="${e1.y.toFixed(1)}" stroke="${smp.target==="f1"?"#f59e0b":"#7dd3fc"}" stroke-width="${smp.target==="f1"?3:1.8}" opacity="${smp.target==="f1"?0.95:0.4}"/>
+      <line x1="${M2.x}" y1="${M2.y}" x2="${e2.x.toFixed(1)}" y2="${e2.y.toFixed(1)}" stroke="${smp.target==="f2"?"#f59e0b":"#7dd3fc"}" stroke-width="${smp.target==="f2"?3:1.8}" opacity="${smp.target==="f2"?0.95:0.4}"/>`;
     }
   }else{
     const rot=(x,y,deg)=>{const c=Math.cos(rad(deg)),s=Math.sin(rad(deg)),dx=x-P.x,dy=y-P.y;return{x:P.x+dx*c-dy*s,y:P.y+dx*s+dy*c};};
-    const Ap=rot(P.x,P.y-26,b.rho),B1=rot(P.x-24,P.y+18,b.rho),B2=rot(P.x+24,P.y+18,b.rho);
-    const E=rot(P.x-12,P.y-4,b.rho),X=rot(P.x+12,P.y-4,b.rho);
-    prism=`<polygon points="${Ap.x.toFixed(1)},${Ap.y.toFixed(1)} ${B1.x.toFixed(1)},${B1.y.toFixed(1)} ${B2.x.toFixed(1)},${B2.y.toFixed(1)}" fill="url(#prGlass)" stroke="var(--ink)" stroke-width="1.2"/>
-    <text class="ins-num-sm" x="${P.x}" y="${P.y+30}" text-anchor="middle">${T("طاولة المنشور","prism table")}</text>`;
+    const Ap=rot(P.x,P.y-42,smp.rho),B1=rot(P.x-36,P.y+30,smp.rho),B2=rot(P.x+36,P.y+30,smp.rho);
+    const E=rot(P.x-18,P.y-6,smp.rho),X=rot(P.x+18,P.y-6,smp.rho);
+    prism=`<polygon points="${Ap.x.toFixed(1)},${Ap.y.toFixed(1)} ${B1.x.toFixed(1)},${B1.y.toFixed(1)} ${B2.x.toFixed(1)},${B2.y.toFixed(1)}" fill="url(#prGlass)" stroke="#0e1114" stroke-width="1.2"/>`;
     if(raysOn){
-      rays=`<line x1="63" y1="${P.y-2}" x2="${E.x.toFixed(1)}" y2="${E.y.toFixed(1)}" stroke="#38bdf8" stroke-width="2.2" opacity="0.9"/>
-      <line x1="${E.x.toFixed(1)}" y1="${E.y.toFixed(1)}" x2="${X.x.toFixed(1)}" y2="${X.y.toFixed(1)}" stroke="#38bdf8" stroke-width="1.8" opacity="0.75"/>
-      <line x1="${P.x+30}" y1="${P.y-2}" x2="350" y2="${P.y-2}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.8"/>`;
+      rays=`<line x1="150" y1="${P.y-2}" x2="${E.x.toFixed(1)}" y2="${E.y.toFixed(1)}" stroke="#38bdf8" stroke-width="2.4" opacity="0.9"/>
+      <line x1="${E.x.toFixed(1)}" y1="${E.y.toFixed(1)}" x2="${X.x.toFixed(1)}" y2="${X.y.toFixed(1)}" stroke="#38bdf8" stroke-width="2" opacity="0.75"/>
+      <line x1="${P.x+40}" y1="${P.y-2}" x2="700" y2="${P.y-2}" stroke="#8b96a1" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.8"/>`;
       if(delta!=null){
-        const ex=X.x+100*Math.cos(rad(delta)),ey=X.y+100*Math.sin(rad(delta));
-        rays+=`<line x1="${X.x.toFixed(1)}" y1="${X.y.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#f59e0b" stroke-width="2.6" opacity="0.95"/>`;
+        const ex2=X.x+165*Math.cos(rad(delta)),ey2=X.y+165*Math.sin(rad(delta));
+        rays+=`<line x1="${X.x.toFixed(1)}" y1="${X.y.toFixed(1)}" x2="${ex2.toFixed(1)}" y2="${ey2.toFixed(1)}" stroke="#f59e0b" stroke-width="3" opacity="0.95"/>`;
       }else{
-        rays+=`<text class="ins-num-sm" x="${X.x+8}" y="${X.y-8}" fill="#dc2626">${T("انعكاس كلي: لا شعاع خارج","total internal reflection: no emergent ray")}</text>`;
+        rays+=`<text x="${(X.x+10).toFixed(1)}" y="${(X.y-10).toFixed(1)}" font-size="10" fill="#f87171">${T("انعكاس كلي: لا شعاع خارج","total internal reflection: no emergent ray")}</text>`;
       }
     }
   }
-  /* the telescope field view: lines offset from the crosshair
-     by (ray angle - telescope angle), as in experiment 46 */
-  let field="";
-  if(raysOn){
-    const cand=dev
-      ?[{a:0,c:"#f8fafc",lbl:"0"},{a:delta,c:"#fbbf24",lbl:"δ"}]
-      :[{a:-b.A,c:"#f8fafc",lbl:""},{a:b.A,c:"#f8fafc",lbl:""}];
-    cand.forEach(cd=>{
-      if(cd.a==null)return;
-      const off=cd.a-b.tel;
-      if(Math.abs(off)>5.2)return;
-      const x=180+off*30;
-      field+=`<line x1="${x.toFixed(1)}" y1="172" x2="${x.toFixed(1)}" y2="204" stroke="${cd.c}" stroke-width="3" opacity="0.95"/>`;
-      if(cd.lbl)field+=`<text x="${x.toFixed(1)}" y="168" text-anchor="middle" style="font-size:8.5px;font-weight:700" fill="${cd.c}">${cd.lbl}</text>`;
-    });
-    if(!field)field=`<text x="180" y="192" text-anchor="middle" style="font-size:10px" fill="#64748b">${T("لا خط في مجال الرؤية: أدر التلسكوب","No line in the field: swing the telescope")}</text>`;
-  }else{
-    field=`<text x="180" y="192" text-anchor="middle" style="font-size:10px" fill="#64748b">${b.power?T("الغالق مغلق: لا يصل شعاع إلى المنشور","Shutter closed: no beam reaches the prism"):T("المصدر مطفأ: المنظر مظلم","Source off: the field is dark")}</text>`;
+  /* ----- hunt start stops (left column, under the collimator) ----- */
+  let starts=`<text x="26" y="334" font-size="8.5" font-weight="700" fill="#9fb0bd">${T("بدايات الصيد","HUNT STARTS")}</text>`;
+  LAB_PRISM.STARTS.forEach((s0,si)=>{
+    const cx=40,cy=348+si*32,on=smp.hunt===s0.k,done=smp.rows.some(r=>r.start===s0.k);
+    starts+=`<g opacity="${dev?1:0.35}">
+      <circle cx="${cx}" cy="${cy}" r="13" fill="${on?"#31404d":"#1c2127"}" stroke="${on?"#f0b93e":"#3c454f"}" stroke-width="1.4"/>
+      <text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#e8eef4">${s0.k==="lo"?"L":s0.k==="mid"?"M":"H"}</text>
+      <text x="60" y="${cy+3}" font-size="9" fill="${done?"#7ee2a0":"#8b96a1"}">${done?"✓ ":""}<tspan dir="ltr">i = ${LAB_PRISM.I0+s0.rho}°</tspan></text>
+    </g>`;
+  });
+  /* ----- magnified telescope scale and vernier strip ----- */
+  const base=Math.round(smp.tel*10);
+  let stripTicks="";
+  for(let k=-45;k<=45;k++){
+    const tenth=base+k,v=tenth/10,x=360+k*7;
+    const isDeg=tenth%10===0,isHalf=tenth%5===0;
+    stripTicks+=`<line x1="${x}" y1="466" x2="${x}" y2="${466-(isDeg?17:isHalf?12:8)}" stroke="#aeb9c4" stroke-width="${isDeg?1.4:0.8}"/>`;
+    if(isDeg)stripTicks+=`<text x="${x}" y="444" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${v.toFixed(0)}</text>`;
   }
-  return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("مطياف المنشور: مصدر ضوء مسدّد وغالق عند فم المسدّد، ومنشور زجاجي على طاولة دوّارة بورنية دقيقة، وتلسكوب يدور على دائرة مدرجة بورنية أصغر قراءة فيها 0.1 درجة، وأسفل المشهد منظر التلسكوب بشعيرة التصويب","The prism spectrometer: a collimated light source with a shutter at the collimator mouth, a glass prism on a rotating table with a fine vernier, and a telescope swinging on a graduated circle of 0.1 degree least count, with the telescope field view and its crosshair below the scene")}">
+  const coinc=((base%10)+10)%10;
+  let vern="";
+  for(let j=0;j<=10;j++){
+    const x=360+j*6.3,hot=j===coinc;
+    vern+=`<line x1="${x.toFixed(1)}" y1="468" x2="${x.toFixed(1)}" y2="${468+(hot?15:j%5===0?11:8)}" stroke="${hot?"#57c98a":"#aeb9c4"}" stroke-width="${hot?1.8:j%5===0?1.2:0.8}"/>`;
+    if(j%5===0)vern+=`<text x="${x.toFixed(1)}" y="492" text-anchor="middle" font-size="8.5" fill="#8b96a1" font-family="ui-monospace,Menlo,Consolas,monospace">${j}</text>`;
+  }
+  const sel=b.sel||"tel";
+  return `
    <defs>
-     <linearGradient id="prGlass" x1="0" y1="0" x2="1" y2="1">
-       <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.85"/>
-       <stop offset="55%" stop-color="#7dd3fc" stop-opacity="0.45"/>
-       <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.3"/>
-     </linearGradient>
+    <linearGradient id="pr2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
+    <linearGradient id="pr2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c2"/><stop offset=".5" stop-color="#78828d"/><stop offset="1" stop-color="#59636e"/></linearGradient>
+    <linearGradient id="prGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bae6fd" stop-opacity="0.85"/><stop offset="55%" stop-color="#7dd3fc" stop-opacity="0.45"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.3"/></linearGradient>
+    <clipPath id="pr2ViewClip"><circle cx="626" cy="70" r="36"/></clipPath>
    </defs>
-   <circle cx="${P.x}" cy="${P.y}" r="46" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.4"/>
-   <circle cx="${P.x}" cy="${P.y}" r="37" fill="none" stroke="var(--muted)" stroke-width="0.8" stroke-dasharray="3 4" opacity="0.6"/>
+   <rect x="0" y="0" width="720" height="500" fill="url(#pr2Bg)"/>
+   <rect x="0" y="424" width="720" height="76" fill="#22262c"/>
+   <rect x="0" y="424" width="720" height="4" fill="#39414b"/>
+   <g>
+    <rect x="20" y="18" width="308" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="23" y="21" width="302" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="174" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("عينات المنشور","PRISM SAMPLES")}</text>
+    ${trayRows}
+   </g>
+   <g>
+    <rect x="340" y="18" width="200" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <text x="440" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("الهدف: اضغط للاختيار","TARGET: TAP TO CHOOSE")}</text>
+    ${targetRows}
+   </g>
+   <g>
+    <rect x="552" y="18" width="148" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <circle cx="626" cy="70" r="38" fill="#10151b" stroke="#4a545f" stroke-width="2"/>
+    <g clip-path="url(#pr2ViewClip)">
+      <circle cx="626" cy="70" r="36" fill="#1c2733"/>
+      ${fieldInner}
+      <line x1="626" y1="38" x2="626" y2="102" stroke="#e8eef4" stroke-width="0.7" opacity="0.35"/>
+      <line x1="594" y1="70" x2="658" y2="70" stroke="#e8eef4" stroke-width="0.7" opacity="0.35"/>
+    </g>
+    <text x="626" y="122" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("منظر التلسكوب","TELESCOPE VIEW")}</text>
+    <text x="626" y="134" text-anchor="middle" font-size="8.8" fill="#8b96a1">${prTargetName(smp.target)}</text>
+   </g>
+   <circle cx="${P.x}" cy="${P.y}" r="128" fill="#20262d" stroke="#14171b" stroke-width="1.4"/>
    ${scale}
-   ${coll}
-   ${shutter}
+   <g opacity="${b.power?1:0.45}">
+     <rect x="30" y="${P.y-40}" width="38" height="17" rx="3" fill="#1c2127" stroke="#3c454f" stroke-width="1"/>
+     <circle cx="${b.power?60:38}" cy="${P.y-31.5}" r="5.5" fill="${b.power?"#57c98a":"#5b6672"}"/>
+     <text x="49" y="${P.y-46}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#9fb0bd">POWER</text>
+     <rect x="30" y="${P.y-12}" width="118" height="22" rx="4" fill="url(#pr2Steel)" stroke="#0e1114" stroke-width="1.1"/>
+     <rect x="140" y="${P.y-9}" width="9" height="16" fill="#334155"/>
+     <circle cx="42" cy="${P.y-1}" r="3" fill="${b.power?"#57e389":"#39424c"}"/>
+     <text x="89" y="${P.y+26}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المُسدِّد","collimator")}</text>
+   </g>
+   <g>
+     <line x1="158" y1="${P.y-13}" x2="158" y2="${P.y+8}" stroke="#0e1114" stroke-width="3"/>
+     ${b.shutter
+       ?`<line x1="158" y1="${P.y-20}" x2="174" y2="${P.y-34}" stroke="#dc2626" stroke-width="4"/>`
+       :`<line x1="158" y1="${P.y-20}" x2="158" y2="${P.y+16}" stroke="#dc2626" stroke-width="4"/>`}
+     <circle cx="158" cy="${P.y-20}" r="6.5" fill="#2b3138" stroke="#0e1114" stroke-width="1.1"/>
+     <text x="158" y="${P.y+30}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("الغالق","shutter")}</text>
+   </g>
+   <circle cx="${P.x}" cy="${P.y}" r="62" fill="#2b323b" stroke="#4a545f" stroke-width="1.3"/>
+   ${sel==="tbl"?`<circle cx="${P.x}" cy="${P.y}" r="62" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
    ${prism}
    ${rays}
-   ${scope}
-   <rect x="10" y="160" width="340" height="50" rx="10" fill="#0f1b24" stroke="var(--line)"/>
-   <line x1="180" y1="164" x2="180" y2="206" stroke="#94a3b8" stroke-width="1"/>
-   <line x1="150" y1="185" x2="210" y2="185" stroke="#94a3b8" stroke-width="1"/>
-   ${field}
-   <text class="ins-lc" x="180" y="228" text-anchor="middle">${T("منظر التلسكوب في الأسفل: الخط يجلس على الشعيرة حين تطابق قراءة التلسكوب اتجاه الشعاع","The telescope view is below: the line sits on the crosshair when the telescope reading matches the ray direction")}</text>
-   <rect class="b13-bench" x="0" y="236" width="360" height="7"/>
-   <rect class="b13-benchfront" x="0" y="243" width="360" height="9"/>
-  </svg>`;
+   <g transform="rotate(${smp.tel} ${P.x} ${P.y})">
+     <line x1="${P.x+64}" y1="${P.y}" x2="${P.x+88}" y2="${P.y}" stroke="#5b6672" stroke-width="3"/>
+     ${sel==="tel"?`<rect x="${P.x+82}" y="${P.y-17}" width="122" height="34" rx="8" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
+     <rect x="${P.x+86}" y="${P.y-14}" width="9" height="28" rx="2" fill="url(#pr2Steel)" stroke="#0e1114" stroke-width="1"/>
+     <rect x="${P.x+95}" y="${P.y-11}" width="94" height="22" rx="4" fill="url(#pr2Steel)" stroke="#0e1114" stroke-width="1.1"/>
+     <rect x="${P.x+189}" y="${P.y-7}" width="13" height="14" rx="2" fill="#334155"/>
+   </g>
+   <circle cx="${P.x}" cy="${P.y}" r="6" fill="#39424c" stroke="#0e1114" stroke-width="1.2"/>
+   <g>
+     <rect x="${P.x-100}" y="${P.y+78}" width="200" height="24" rx="5" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+     <text x="${P.x}" y="${P.y+94}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8eef4" font-family="ui-monospace,Menlo,Consolas,monospace">TABLE ${prFmtDeg(prRound1(smp.rho))} · i = ${prInc(smp).toFixed(1)}°</text>
+   </g>
+   ${starts}
+   <g>
+    <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("دائرة التلسكوب والورنية مكبرين · أصغر قراءة ","TELESCOPE CIRCLE AND VERNIER, MAGNIFIED · LC ")}<tspan dir="ltr">0.1°</tspan></text>
+    <rect x="32" y="440" width="656" height="56" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <line x1="40" y1="466" x2="680" y2="466" stroke="#4a545f" stroke-width="1.4"/>
+    ${stripTicks}
+    <rect x="358" y="467" width="66" height="23" rx="3" fill="#242a31" stroke="#4a545f" stroke-width="0.9"/>
+    ${vern}
+    <line x1="360" y1="448" x2="360" y2="490" stroke="#57c98a" stroke-width="1.8"/>
+   </g>`;
 }
 </script>
 <script>
@@ -48331,6 +48726,24 @@ function prSceneSVG(b){
 function buildPrBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one session prism, hunt rows on the session)
+     into the samples shape: the old prism becomes the first
+     sample on the tray and keeps its glass, its apex, its face
+     readings, its survey points and its hunt rows. */
+  if(!Array.isArray(b.samples)){
+    const mkSample=(gi,A)=>{
+      const rest=[59,60,61].filter(x=>x!==A);
+      return {gi:gi,glassN:LAB_PRISM.GLASSES[gi].n,A:A!=null?A:rest[0],target:"f1",tel:0,rho:2,hunt:null,T1:null,T2:null,survey:{},rows:[]};
+    };
+    const used=[b.gi];
+    const pickGi=()=>{for(let g=0;g<4;g++)if(used.indexOf(g)<0){used.push(g);return g;}return 0;};
+    const first={gi:b.gi,glassN:b.glassN,A:b.A,target:b.target||"f1",tel:b.tel||0,rho:b.rho!=null?b.rho:2,hunt:b.hunt||null,T1:b.T1!=null?b.T1:null,T2:b.T2!=null?b.T2:null,survey:b.survey||{},rows:(session.rows||[]).map(r=>({start:r.start,i:r.i,Dm:r.Dm,n:r.n}))};
+    const apexPool=[59,60,61].filter(x=>x!==b.A);
+    b.samples=[first,mkSample(pickGi(),apexPool[0]),mkSample(pickGi(),apexPool[1])];
+    b.ix=0;b.tblOpen=false;b.sel="tel";b.power=!!b.power;b.shutter=!!b.shutter;
+    session.rows=[];
+  }
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -48338,182 +48751,224 @@ function buildPrBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <div class="lab-matrow" style="align-items:center">
-     <span id="prPwr"></span>
-     <button type="button" class="btn ghost sm" id="prShutBtn"></button>
-     <span id="prTargets"></span>
+   <p class="small" id="prState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="prScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل مطياف المنشور: اسحب التلسكوب بيدك حول الدائرة المدرجة، واسحب طاولة المنشور بيدك على ورنيتها الدقيقة، واضغط الطاقة والغالق والعينات والأهداف وبدايات الصيد في المشهد، واستخدم الأسهم لتحريك الجزء المحدد","The prism spectrometer workspace: drag the telescope by hand around the graduated circle, drag the prism table by hand on its fine vernier, tap the power, the shutter, the samples, the targets and the hunt starts in the scene, and use the arrow keys to move the selected part")}"><svg id="pr2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("مطياف منشور واقعي: مسدد بمفتاح طاقة وغالق، ومنشور زجاجي على طاولة دوارة بورنية دقيقة، وتلسكوب يدور على دائرة مدرجة بورنية أصغر قراءة فيها 0.1 درجة، ومنظر تلسكوب دائري بشعيرة تصويب، ودائرة وورنية مكبران عند موضع التلسكوب نفسه، وثلاث عينات مناشير على صينية","A realistic prism spectrometer: a collimator with a power switch and a shutter, a glass prism on a rotating table with a fine vernier, a telescope swinging on a graduated circle with a vernier of 0.1 degree least count, a circular telescope field view with a crosshair, a magnified circle and vernier drawn at the standing telescope position, and three prism samples on a tray")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="prTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="prRec" style="flex:1;min-height:52px"></button>
    </div>
-   <div class="lab-scene" id="prScene" dir="ltr"></div>
-   <div id="prRead" style="margin-top:6px"></div>
-   <label class="fldlbl" for="prTelCtl" style="margin-top:10px">${T("زاوية التلسكوب (أدِره حتى يجلس الخط الهدف تمامًا على شعيرة التصويب في منظر التلسكوب، ثم اقرأ الزاوية من نافذة القراءة)","Telescope angle (swing it until the target line sits exactly on the crosshair in the telescope view, then read the angle in the readout)")}</label>
-   <input type="range" id="prTelCtl" min="-70" max="70" step="0.1" value="${b.tel}">
-   <div id="prDevCtl" style="margin-top:8px">
-     <div class="lab-matrow" id="prStarts" style="align-items:center"></div>
-     <label class="fldlbl" for="prRhoCtl" style="margin-top:6px">${T("ورنية طاولة المنشور الدقيقة (تدير المنشور فتتغير زاوية السقوط i، والخطوة 0.1 درجة)","The fine vernier of the prism table (turns the prism so the incidence angle i changes, in 0.1 degree steps)")}</label>
-     <input type="range" id="prRhoCtl" min="${LAB_PRISM.RHO_MIN}" max="${LAB_PRISM.RHO_MAX}" step="0.1" value="${b.rho}">
-     <div class="lab-matrow" id="prFine" style="align-items:center"></div>
-   </div>
-   <div id="prRecRow" style="margin-top:10px"></div>
    <p class="small lab-hint" id="prHint"></p>
-   ${b15TabsHTML("pr")}
+   <div id="prTblPanel" style="display:none"></div>
+   <div id="prData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#prHint");
-  const raysOn=()=>b.power&&b.shutter;
-  const paintScene=()=>{
-    const sc=q("#prScene");if(sc)sc.innerHTML=prSceneSVG(b);
-    const rd=q("#prRead");
-    if(rd){
-      if(b.target==="dev"){
-        rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("قراءة التلسكوب: ","Telescope reading: ")}<b dir="ltr">${prFmtDeg(prRound1(b.tel))}</b>${T(" · ورنية الطاولة: "," · table vernier: ")}<b dir="ltr">${prFmtDeg(prRound1(b.rho))}</b>${T(" · زاوية السقوط: "," · incidence angle: ")}<b dir="ltr">i = ${prInc(b).toFixed(1)}°</b></p>`;
-      }else{
-        const recd=b.target==="f1"?b.T1:b.T2;
-        rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("قراءة التلسكوب: ","Telescope reading: ")}<b dir="ltr">${prFmtDeg(prRound1(b.tel))}</b>${recd!=null?T(" · قراءة هذا الوجه المسجلة: "," · this face's recorded reading: ")+"<b dir=\"ltr\">"+prFmtDeg(recd)+"</b>":""}</p>`;
-      }
-    }
+  const svg=q("#pr2Svg");
+  const smp=()=>pr2Smp(b);
+  const paintScene=()=>{if(svg)svg.innerHTML=pr2SceneInner(b);};
+  const paintState=()=>{
+    const sm=smp(),A=prApexA(sm);
+    const done=b.samples.filter(s2=>prExtract(s2).ok).length;
+    const tb=q("#prTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+sm.rows.length+")";
+    const rb=q("#prRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
+      :sm.target==="f1"?T("تسجيل قراءة التلسكوب للوجه الأول","Record the telescope reading for face 1")
+      :sm.target==="f2"?T("تسجيل قراءة التلسكوب للوجه الثاني","Record the telescope reading for face 2")
+      :(A!=null&&sm.hunt&&prAtMin(sm))?T("تسجيل أصغر انحراف Dm لهذا الصيد","Record Dm, the minimum of this hunt")
+      :T("تسجيل نقطة مسح عند القراءتين الواقفتين","Note a survey point at the standing readings");
+    const stx=q("#prState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("العينة قيد القياس: عينة المنشور "+(b.ix+1)+" من 3، وزجاجها وزاوية رأسها الحقيقية مخفيان حتى الاستخراج. الهدف الحالي: "+prTargetName(sm.target)+"، وقراءة التلسكوب الواقفة "+prFmtDeg(prRound1(sm.tel))+" على دائرته، وورنية الطاولة "+prFmtDeg(prRound1(sm.rho))+" فزاوية السقوط i تساوي "+prInc(sm).toFixed(1)+"°. "+(A!=null?"زاوية رأسك المقاسة من قراءتيك A تساوي "+A.toFixed(1)+"°.":"لم تكتمل زاوية الرأس بعد: سجّل قراءتي انعكاس الوجهين أولًا.")+" صيود هذه العينة "+sm.rows.length+" من 3، والعينات المكتملة "+done+" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن.","The sample in use: prism sample "+(b.ix+1)+" of 3, its glass and its true apex angle hidden until the extraction. The current target: "+prTargetName(sm.target)+", the standing telescope reading is "+prFmtDeg(prRound1(sm.tel))+" on its circle, and the table vernier is "+prFmtDeg(prRound1(sm.rho))+", so the incidence angle i is "+prInc(sm).toFixed(1)+" degrees. "+(A!=null?"Your measured apex angle from your two readings, A, is "+A.toFixed(1)+" degrees.":"The apex angle is not complete yet: record the two face reflection readings first.")+" The hunts of this sample are "+sm.rows.length+" of 3, completed samples "+done+" of 3, and the sample adopted at the finish is the one in use now.");
   };
-  const paint=()=>{
-    const pw=q("#prPwr");
-    if(pw){pw.innerHTML=b15PwrHTML("prPwrBtn",b.power);const pb=q("#prPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};}
-    const sb=q("#prShutBtn");
-    if(sb){sb.textContent=b.shutter?T("الغالق: مفتوح","Shutter: OPEN"):T("الغالق: مغلق","Shutter: CLOSED");sb.setAttribute("aria-pressed",b.shutter?"true":"false");sb.onclick=()=>{b.shutter=!b.shutter;paint();};}
-    const tg=q("#prTargets");
-    if(tg){
-      const lbl={f1:T("انعكاس الوجه الأول","Face 1 reflection"),f2:T("انعكاس الوجه الثاني","Face 2 reflection"),dev:T("الشعاع المنحرف","Deviated ray")};
-      const done={f1:b.T1!=null,f2:b.T2!=null,dev:session.rows.length>0};
-      tg.innerHTML=["f1","f2","dev"].map(k=>`<button type="button" class="lab-chip${b.target===k?" on":""}" data-target="${k}">${lbl[k]}${done[k]?" ✓":""}</button>`).join("");
-      tg.querySelectorAll("button[data-target]").forEach(ch=>ch.onclick=()=>{b.target=ch.dataset.target;paint();});
-    }
-    const dc=q("#prDevCtl");if(dc)dc.style.display=b.target==="dev"?"":"none";
-    const st=q("#prStarts");
-    if(st){
-      st.innerHTML=`<span class="small" style="align-self:center">${T("بداية الصيد:","Hunt start:")}</span>`+LAB_PRISM.STARTS.map(s0=>`<button type="button" class="lab-chip${b.hunt===s0.k?" on":""}" data-start="${s0.k}">${prStartName(s0.k)}${session.rows.some(r=>r.start===s0.k)?" ✓":""}</button>`).join("");
-      st.querySelectorAll("button[data-start]").forEach(ch=>ch.onclick=()=>{
-        const s0=LAB_PRISM.STARTS.find(x=>x.k===ch.dataset.start);
-        b.hunt=s0.k;b.rho=s0.rho;
-        const rc=q("#prRhoCtl");if(rc)rc.value=b.rho;
-        hint.textContent=T("بدأ الصيد من "+prStartName(s0.k)+": أدر الطاولة بالورنية الدقيقة خطوة خطوة واتبع الشعاع المنحرف بالتلسكوب، وسجّل نقاط مسح في طريقك، فإذا وقف الانحراف عن النقصان ثم انعكس فارجع إلى موضع القاع وسجّل Dm.","The hunt starts from the "+prStartName(s0.k)+": turn the table with the fine vernier step by step and follow the deviated ray with the telescope, noting survey points on your way; when the deviation stops falling and reverses, go back to the bottom position and record Dm.");
-        paint();
-      });
-    }
-    const fn=q("#prFine");
-    if(fn){
-      fn.innerHTML=`<span class="small" style="align-self:center">${T("خطوات دقيقة:","Fine steps:")}</span>`+[-1,-0.1,0.1,1].map(stp=>`<button type="button" class="btn ghost sm" data-step="${stp}" dir="ltr">${stp>0?"+":"−"}${Math.abs(stp)}°</button>`).join("");
-      fn.querySelectorAll("button[data-step]").forEach(bt=>bt.onclick=()=>{
-        b.rho=prRound1(Math.max(LAB_PRISM.RHO_MIN,Math.min(LAB_PRISM.RHO_MAX,b.rho+(+bt.dataset.step))));
-        const rc=q("#prRhoCtl");if(rc)rc.value=b.rho;
-        paintScene();
-      });
-    }
-    const rr=q("#prRecRow");
-    if(rr){
-      if(b.target==="dev"){
-        rr.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn ghost block" id="prNote" style="flex:1 1 150px;min-height:52px">${T("تسجيل نقطة مسح (i والانحراف الحالي)","Note a survey point (i and the current deviation)")}</button>
-          <button class="btn amber block" id="prRecDm" style="flex:1 1 150px;min-height:52px">${T("تسجيل أصغر انحراف Dm لهذا الصيد","Record Dm, the minimum of this hunt")}</button>
-        </div>`;
-        q("#prNote").onclick=()=>notePoint();
-        q("#prRecDm").onclick=()=>recordDm();
-      }else{
-        rr.innerHTML=`<button class="btn amber block" id="prRecApex" style="min-height:52px">${T("تسجيل قراءة التلسكوب لهذا الوجه","Record the telescope reading for this face")}</button>`;
-        q("#prRecApex").onclick=()=>recordApex();
-      }
-    }
-    paintScene();
+  const paintAll=()=>{paintScene();paintState();paintPrData(session);};
+  session._prPaint=paintAll;
+  const fitSample=ix=>{
+    if(ix===b.ix)return;
+    b.ix=ix;b.sel="tel";
+    paintAll();
+    const sm=smp();
+    hint.textContent=T("انتقلت إلى عينة المنشور "+(ix+1)+": قراءتا وجهيها وصيودها ونقاط مسحها محفوظة كما تركتها ("+(prApexA(sm)!=null?"زاوية رأسها المقاسة "+prApexA(sm).toFixed(1)+"° وصيودها "+sm.rows.length+" من 3":"لم تُقَس زاوية رأسها بعد")+". بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to prism sample "+(ix+1)+": its two face readings, its hunts and its survey points are preserved exactly as you left them ("+(prApexA(sm)!=null?"its measured apex angle is "+prApexA(sm).toFixed(1)+" degrees and its hunts are "+sm.rows.length+" of 3":"its apex angle is not measured yet")+". The data of the other samples are preserved exactly as they are and never mix.");
   };
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#prTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#prTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through a
+     letterbox aware transform, so the rAF throttled repaints
+     (which replace only the inner content) never drop a drag
+     or its pointer capture. Taps on the tray, the targets, the
+     power switch, the shutter and the hunt starts act at
+     pointerdown themselves. Drag state is cleared on
+     pointerup, on pointercancel, and whenever a move arrives
+     with no button held. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const s=Math.min(r.width/720,r.height/500);
+    const ox=(r.width-720*s)/2,oy=(r.height-500*s)/2;
+    return {x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};
+  };
+  const P={x:330,y:292};
+  const ptAng=p=>Math.atan2(p.y-P.y,p.x-P.x)*180/Math.PI;
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished||drag)return;
+    const p=svgPt(e),sm=smp();
+    if(p.x>=20&&p.x<=328&&p.y>=44&&p.y<=136){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
+      if(row!==b.ix)fitSample(row);
+      return;
+    }
+    if(p.x>=340&&p.x<=540&&p.y>=44&&p.y<=136){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
+      const k=["f1","f2","dev"][row];
+      if(k!==sm.target){sm.target=k;paintAll();}
+      return;
+    }
+    if(Math.hypot(p.x-49,p.y-(P.y-32))<=20){
+      b.power=!b.power;paintAll();
+      hint.textContent=b.power?T("شُغّل المصدر: الشعاع يخرج من المسدد الآن. افتح الغالق إن كان مغلقًا ليصل الشعاع إلى المنشور.","The source is on: the beam now leaves the collimator. Open the shutter if it is closed, so the beam reaches the prism."):T("أُطفئ المصدر: لا شعاع يخرج من المسدد والمنظر مظلم، ولا تسجيل والمصدر مطفأ.","The source is off: no beam leaves the collimator, the field is dark, and there is no recording while the source is off.");
+      return;
+    }
+    if(Math.hypot(p.x-158,p.y-(P.y-20))<=20){
+      b.shutter=!b.shutter;paintAll();
+      hint.textContent=b.shutter?T("فُتح الغالق: الشعاع يصل إلى المنشور من جديد.","The shutter is open: the beam reaches the prism again."):T("أُغلق الغالق: يحجب الشعاع قبل المنشور فلا يصل أي خط إلى التلسكوب، ولا تسجيل وهو مغلق.","The shutter is closed: it blocks the beam before the prism so no line reaches the telescope, and there is no recording while it is closed.");
+      return;
+    }
+    if(sm.target==="dev"&&p.x>=20&&p.x<=150&&p.y>=330&&p.y<=440){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-335)/32)));
+      const s0=LAB_PRISM.STARTS[row];
+      if(s0){
+        sm.hunt=s0.k;sm.rho=s0.rho;
+        hint.textContent=T("بدأ الصيد من "+prStartName(s0.k)+": اسحب طاولة المنشور بيدك خطوة خطوة واتبع الشعاع المنحرف بسحب التلسكوب، وسجّل نقاط مسح في طريقك، فإذا وقف الانحراف عن النقصان ثم انعكس فارجع إلى موضع القاع وسجّل Dm.","The hunt starts from the "+prStartName(s0.k)+": drag the prism table by your hand step by step and follow the deviated ray by dragging the telescope, noting survey points on your way; when the deviation stops falling and reverses, go back to the bottom position and record Dm.");
+        paintAll();
+      }
+      return;
+    }
+    const distC=Math.hypot(p.x-P.x,p.y-P.y);
+    if(distC<=64){drag={role:"tbl",startAng:ptAng(p),startRho:sm.rho};b.sel="tbl";}
+    else if(distC>=70&&distC<=212){drag={role:"tel"};b.sel="tel";sm.tel=Math.max(-70,Math.min(70,prRound1(ptAng(p))));}
+    else return;
+    try{svg.setPointerCapture(e.pointerId);}catch(err){}
+    e.preventDefault();
+    paintSoon();
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    const p=svgPt(e),sm=smp();
+    if(drag.role==="tel")sm.tel=Math.max(-70,Math.min(70,prRound1(ptAng(p))));
+    else{
+      let dA=ptAng(p)-drag.startAng;
+      if(dA>180)dA-=360;if(dA<-180)dA+=360;
+      sm.rho=prRound1(Math.max(LAB_PRISM.RHO_MIN,Math.min(LAB_PRISM.RHO_MAX,drag.startRho+dA)));
+    }
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#prScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    const d=up?0.1:-0.1,sm=smp();
+    if(b.sel==="tbl")sm.rho=prRound1(Math.max(LAB_PRISM.RHO_MIN,Math.min(LAB_PRISM.RHO_MAX,sm.rho+d)));
+    else sm.tel=Math.max(-70,Math.min(70,prRound1(sm.tel+d)));
+    paintAll();
+  });
   const gateCheck=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return false;}
-    if(!b.power){hint.textContent=T("المصدر مطفأ: شغّله أولًا. لا شعاع يخرج من المسدّد والمنظر مظلم، ولا تسجيل والمصدر مطفأ.","The source is off: switch it on first. No beam leaves the collimator, the field is dark, and there is no recording while the source is off.");return false;}
-    if(!b.shutter){hint.textContent=T("الغالق مغلق: اضغطه في المشهد أو من زره ليفتح. الغالق مغلقًا يحجب الشعاع قبل المنشور فلا يصل أي خط إلى التلسكوب، ولا تسجيل وهو مغلق.","The shutter is closed: press it in the scene or use its button to open it. Closed, it blocks the beam before the prism so no line reaches the telescope, and there is no recording while it is closed.");return false;}
+    if(!b.power){hint.textContent=T("المصدر مطفأ: شغّله بضغط مفتاح الطاقة على المسدد في المشهد أولًا. لا شعاع يخرج من المسدد والمنظر مظلم، ولا تسجيل والمصدر مطفأ.","The source is off: switch it on by tapping the power switch on the collimator in the scene first. No beam leaves the collimator, the field is dark, and there is no recording while the source is off.");return false;}
+    if(!b.shutter){hint.textContent=T("الغالق مغلق: اضغطه في المشهد ليفتح. الغالق مغلقًا يحجب الشعاع قبل المنشور فلا يصل أي خط إلى التلسكوب، ولا تسجيل وهو مغلق.","The shutter is closed: tap it in the scene to open it. Closed, it blocks the beam before the prism so no line reaches the telescope, and there is no recording while it is closed.");return false;}
     return true;
   };
   const alignedCheck=()=>{
-    const ta=prTargetAngle(b);
-    if(ta==null){hint.textContent=T("لا شعاع خارج عند زاوية السقوط هذه: الانعكاس الكلي الداخلي عند الوجه الثاني يحبس الشعاع داخل الزجاج. أدر الطاولة إلى زاوية سقوط أخرى.","No emergent ray at this incidence angle: total internal reflection at the second face traps the ray inside the glass. Turn the table to another incidence angle.");return false;}
-    if(Math.abs(prRound1(b.tel)-ta)>0.1+1e-9){hint.textContent=T("الخط ليس على شعيرة التصويب: أدر التلسكوب حتى يجلس الخط تمامًا على الشعيرة في منظر التلسكوب، فالقراءة لا تؤخذ إلا والخط على الشعيرة، بدقة ورنية التلسكوب 0.1 درجة.","The line is not on the crosshair: swing the telescope until the line sits exactly on the crosshair in the telescope view, for a reading is taken only with the line on the crosshair, at the telescope vernier accuracy of 0.1 degree.");return false;}
+    const sm=smp(),ta=prTargetAngle(sm);
+    if(ta==null){hint.textContent=T("لا شعاع خارج عند زاوية السقوط هذه: الانعكاس الكلي الداخلي عند الوجه الثاني يحبس الشعاع داخل الزجاج. اسحب الطاولة إلى زاوية سقوط أخرى.","No emergent ray at this incidence angle: total internal reflection at the second face traps the ray inside the glass. Drag the table to another incidence angle.");return false;}
+    if(Math.abs(prRound1(sm.tel)-ta)>0.1+1e-9){hint.textContent=T("الخط ليس على شعيرة التصويب: اسحب التلسكوب حتى يجلس الخط تمامًا على الشعيرة في منظر التلسكوب، فالقراءة لا تؤخذ إلا والخط على الشعيرة، بدقة ورنية التلسكوب 0.1 درجة.","The line is not on the crosshair: drag the telescope until the line sits exactly on the crosshair in the telescope view, for a reading is taken only with the line on the crosshair, at the telescope vernier accuracy of 0.1 degree.");return false;}
     return true;
   };
-  function recordApex(){
+  q("#prRec").onclick=()=>{
     if(!gateCheck())return;
-    if(!alignedCheck())return;
-    const v=prRound1(b.tel);
-    if(b.target==="f1")b.T1=v;else b.T2=v;
-    const A=prApexA(b);
-    hint.textContent=A!=null
-      ?T("سُجّلت قراءتا الوجهين، فزاوية الرأس من قراءتيك: A = |"+prFmtDeg(b.T2)+" − "+prFmtDeg(b.T1)+"| / 2 = "+A.toFixed(1)+"°. انتقل إلى هدف الشعاع المنحرف واصطد أصغر انحراف.","Both face readings are recorded, so the apex angle from your own readings: A = |"+prFmtDeg(b.T2)+" − "+prFmtDeg(b.T1)+"| / 2 = "+A.toFixed(1)+"°. Move to the deviated ray target and hunt the minimum deviation.")
-      :T("سُجّلت قراءة هذا الوجه على الورنية. اختر الوجه الآخر وكرر المحاذاة والتسجيل لتكتمل زاوية الرأس.","This face's reading is recorded on the vernier. Choose the other face and repeat the alignment and recording to complete the apex angle.");
-    paint();paintPrData(session);
-  }
-  function notePoint(){
-    if(!gateCheck())return;
-    if(!alignedCheck())return;
-    const i=prRound1(prInc(b)),d=prRound1(b.tel);
-    b.survey[i.toFixed(1)]={i:i,d:d};
-    hint.textContent=T("سُجّلت نقطة المسح: i = "+i.toFixed(1)+"° والانحراف "+d.toFixed(1)+"° من قراءة تلسكوبك. واصل تدوير الطاولة وتسجيل النقاط عبر القاع حتى يرسم منحنى الانحراف نفسه من نقاطك.","Survey point noted: i = "+i.toFixed(1)+"° and deviation "+d.toFixed(1)+"° from your telescope reading. Keep turning the table and noting points across the bottom until the deviation curve draws itself from your points.");
-    paintPrData(session);
-  }
-  function recordDm(){
-    if(!gateCheck())return;
-    const A=prApexA(b);
-    if(A==null){hint.textContent=T("قِس زاوية الرأس أولًا: سجّل قراءتي انعكاس الوجهين، فمعامل الانكسار لكل صيد يُحسب بزاوية رأسك المقاسة أنت، ولا تسجيل لأصغر انحراف قبلها.","Measure the apex angle first: record both face-reflection readings, for the index of each hunt is computed with your own measured apex angle, and no minimum deviation is recorded before it.");return;}
-    if(!b.hunt){hint.textContent=T("اختر بداية صيد أولًا من شرائح البدايات الثلاث، فكل صف Dm ينتمي إلى صيد بدأ من اتجاه مختلف لطاولة المنشور.","Choose a hunt start first from the three start chips, for every Dm row belongs to a hunt that began from a different orientation of the prism table.");return;}
-    if(!alignedCheck())return;
-    if(!prAtMin(b)){
-      const d0=prDevAt(b,b.rho),dp=prDevAt(b,prRound1(b.rho+0.1)),dm=prDevAt(b,prRound1(b.rho-0.1));
-      hint.textContent=(dp!=null&&d0!=null&&dp<d0)
-        ?T("الانحراف ما زال يتناقص بهذا الاتجاه: أدر الطاولة خطوة 0.1 درجة أخرى واتبع الشعاع، فالقاع لم يُبلغ بعد.","The deviation is still decreasing in this direction: turn the table one more 0.1 degree step and follow the ray, for the bottom has not been reached yet.")
-        :(dm!=null&&d0!=null&&dm<d0)
-          ?T("تجاوزت القاع: الانحراف عند الخطوة السابقة كان أصغر. أدر الطاولة خطوة إلى الوراء واتبع الشعاع حتى يجلس على الشعيرة عند موضع القاع وسجّل هناك.","You have passed the bottom: the deviation one step back was smaller. Turn the table one step back, follow the ray until it sits on the crosshair at the bottom position, and record there.")
-          :T("موضع الطاولة هذا ليس قاع الانحراف عند خطوة الورنية: جرّب خطوة في كل اتجاه، فالقاع هو الموضع الذي يكبر عنده الانحراف في الاتجاهين معًا.","This table position is not the bottom of the deviation at the vernier step: try one step in each direction, for the bottom is the position where the deviation grows in both directions.");
+    const sm=smp();
+    if(sm.target!=="dev"){
+      if(!alignedCheck())return;
+      const v=prRound1(sm.tel);
+      if(sm.target==="f1")sm.T1=v;else sm.T2=v;
+      const A=prApexA(sm);
+      hint.textContent=A!=null
+        ?T("سُجّلت قراءتا الوجهين، فزاوية الرأس من قراءتيك: A = |"+prFmtDeg(sm.T2)+" − "+prFmtDeg(sm.T1)+"| / 2 = "+A.toFixed(1)+"°. اختر هدف الشعاع المنحرف من لوحة الأهداف واصطد أصغر انحراف.","Both face readings are recorded, so the apex angle from your own readings: A = |"+prFmtDeg(sm.T2)+" − "+prFmtDeg(sm.T1)+"| / 2 = "+A.toFixed(1)+"°. Choose the deviated ray target from the targets panel and hunt the minimum deviation.")
+        :T("سُجّلت قراءة هذا الوجه على الورنية. اختر الوجه الآخر من لوحة الأهداف وكرر المحاذاة والتسجيل لتكتمل زاوية الرأس.","This face's reading is recorded on the vernier. Choose the other face from the targets panel and repeat the alignment and recording to complete the apex angle.");
+      paintAll();
       return;
     }
-    const Dm=prRound1(b.tel),nv=prIndex(A,Dm);
-    const row={start:b.hunt,i:prRound1(prInc(b)),Dm:Dm,n:nv};
-    const ex=session.rows.find(r=>r.start===b.hunt);
-    if(ex){Object.assign(ex,row);hint.textContent=T("حُدّث صف هذا الصيد بقيمته الجديدة: Dm = "+Dm.toFixed(1)+"° فيعطي n = "+nv.toFixed(3)+" بزاوية رأسك المقاسة. اختر بداية مختلفة واصطد من جديد.","This hunt's row has been updated with its new value: Dm = "+Dm.toFixed(1)+"°, giving n = "+nv.toFixed(3)+" with your measured apex angle. Choose a different start and hunt again.");}
-    else{session.rows.push(row);hint.textContent=T("سُجّل أصغر انحراف هذا الصيد: Dm = "+Dm.toFixed(1)+"° فيعطي n = "+nv.toFixed(3)+" بزاوية رأسك المقاسة A = "+A.toFixed(1)+"°. اختر بداية مختلفة واصطد القاع من جديد.","This hunt's minimum deviation is recorded: Dm = "+Dm.toFixed(1)+"°, giving n = "+nv.toFixed(3)+" with your measured apex angle A = "+A.toFixed(1)+"°. Choose a different start and hunt the bottom again.");}
-    paint();paintPrData(session);
-  }
-  paint();paintPrData(session);b15WireTabs(stage,"pr",b);
-  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  const sceneBox=q("#prScene");
-  if(sceneBox)sceneBox.addEventListener("click",e=>{
-    let t=e.target;
-    while(t&&t!==sceneBox){if(t.id==="prShutter"){b.shutter=!b.shutter;paint();return;}t=t.parentNode;}
-  });
-  const tel=q("#prTelCtl");
-  tel.addEventListener("input",()=>{b.tel=prRound1(+tel.value);paintScene();});
-  const rho=q("#prRhoCtl");
-  if(rho)rho.addEventListener("input",()=>{b.rho=prRound1(+rho.value);paintScene();});
+    const A=prApexA(sm);
+    if(A==null){hint.textContent=T("قِس زاوية الرأس أولًا: سجّل قراءتي انعكاس الوجهين، فمعامل الانكسار لكل صيد يُحسب بزاوية رأسك المقاسة أنت، ولا تسجيل لأصغر انحراف قبلها.","Measure the apex angle first: record both face-reflection readings, for the index of each hunt is computed with your own measured apex angle, and no minimum deviation is recorded before it.");return;}
+    if(!sm.hunt){hint.textContent=T("اختر بداية صيد أولًا بضغط إحدى بدايات الصيد في المشهد، فكل صف Dm ينتمي إلى صيد بدأ من اتجاه مختلف لطاولة المنشور.","Choose a hunt start first by tapping one of the hunt starts in the scene, for every Dm row belongs to a hunt that began from a different orientation of the prism table.");return;}
+    if(!alignedCheck())return;
+    if(!prAtMin(sm)){
+      const i=prRound1(prInc(sm)),d=prRound1(sm.tel);
+      sm.survey[i.toFixed(1)]={i:i,d:d};
+      const d0=prDevAt(sm,sm.rho),dp=prDevAt(sm,prRound1(sm.rho+0.1)),dm=prDevAt(sm,prRound1(sm.rho-0.1));
+      hint.textContent=T("سُجّلت نقطة مسح: i = "+i.toFixed(1)+"° والانحراف "+d.toFixed(1)+"° من قراءة تلسكوبك. ","Survey point noted: i = "+i.toFixed(1)+"° and deviation "+d.toFixed(1)+"° from your telescope reading. ")
+        +((dp!=null&&d0!=null&&dp<d0)
+          ?T("والانحراف ما زال يتناقص بهذا الاتجاه: اسحب الطاولة خطوة أخرى واتبع الشعاع، فالقاع لم يُبلغ بعد.","And the deviation is still decreasing in this direction: drag the table one more step and follow the ray, for the bottom has not been reached yet.")
+          :(dm!=null&&d0!=null&&dm<d0)
+            ?T("وقد تجاوزت القاع: الانحراف عند الخطوة السابقة كان أصغر. اسحب الطاولة خطوة إلى الوراء واتبع الشعاع حتى يجلس على الشعيرة عند موضع القاع وسجّل هناك.","And you have passed the bottom: the deviation one step back was smaller. Drag the table one step back, follow the ray until it sits on the crosshair at the bottom position, and record there.")
+            :T("وموضع الطاولة هذا ليس قاع الانحراف عند خطوة الورنية: جرّب خطوة في كل اتجاه، فالقاع هو الموضع الذي يكبر عنده الانحراف في الاتجاهين معًا.","And this table position is not the bottom of the deviation at the vernier step: try one step in each direction, for the bottom is the position where the deviation grows in both directions."));
+      paintAll();
+      return;
+    }
+    const Dm=prRound1(sm.tel),nv=prIndex(A,Dm);
+    const row={start:sm.hunt,i:prRound1(prInc(sm)),Dm:Dm,n:nv};
+    const ex2=sm.rows.find(r=>r.start===sm.hunt);
+    if(ex2){Object.assign(ex2,row);hint.textContent=T("حُدّث صف هذا الصيد بقيمته الجديدة: Dm = "+Dm.toFixed(1)+"° فيعطي n = "+nv.toFixed(3)+" بزاوية رأسك المقاسة. اختر بداية مختلفة واصطد من جديد.","This hunt's row has been updated with its new value: Dm = "+Dm.toFixed(1)+"°, giving n = "+nv.toFixed(3)+" with your measured apex angle. Choose a different start and hunt again.");}
+    else{sm.rows.push(row);hint.textContent=T("سُجّل أصغر انحراف هذا الصيد: Dm = "+Dm.toFixed(1)+"° فيعطي n = "+nv.toFixed(3)+" بزاوية رأسك المقاسة A = "+A.toFixed(1)+"°. اختر بداية مختلفة واصطد القاع من جديد.","This hunt's minimum deviation is recorded: Dm = "+Dm.toFixed(1)+"°, giving n = "+nv.toFixed(3)+" with your measured apex angle A = "+A.toFixed(1)+"°. Choose a different start and hunt the bottom again.");}
+    paintAll();
+  };
+  paintAll();
 }
 function paintPrData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#prPaneT"),pG=stage.querySelector("#prPaneG");
-  if(!pT||!pG)return;
-  const b=session.bench,rows=session.rows;
-  const A=prApexA(b);
-  let th=`<h4 style="margin:8px 0 6px">${T("زاوية الرأس من انعكاس الوجهين","The apex angle from the two face reflections")}</h4>`;
+  const pT=stage.querySelector("#prTblPanel"),pD=stage.querySelector("#prData");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.samples))return;
+  const smp=pr2Smp(b),rows=smp.rows;
+  const A=prApexA(smp);
+  const ex=prExtract(smp);
+  const sv=Object.values(smp.survey).sort((x,y)=>x.i-y.i);
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة المنشور ","Table of prism sample ")}<b>${b.ix+1}</b>${T(". ثوابت المنصة المعلنة: ورنية تلسكوب أصغر قراءة لها "," . The stated bench constants: a telescope vernier of least count ")}<b dir="ltr">0.1°</b>${T("، وورنية طاولة دقيقة بخطوات "," , and a fine table vernier in steps of ")}<b dir="ltr">0.1°</b>${T("، وزاوية السقوط عند صفر الورنية "," , and the incidence angle at the vernier zero is ")}<b dir="ltr">i = ${LAB_PRISM.I0}°</b>${T(". زجاج العينة وزاوية رأسها الحقيقية مخفيان حتى الاستخراج، وكل قيمة في الجدول من قراءاتك أنت: قراءتا انعكاس الوجهين لزاوية رأسك، وصف Dm لكل صيد من بداياته الثلاث."," . The glass of the sample and its true apex angle are hidden until the extraction, and every value in the table comes from your own readings: the two face reflection readings for your apex angle, and a Dm row for each hunt from its three starts.")}</p>`;
+  th+=`<h4 style="margin:10px 0 6px">${T("زاوية الرأس من انعكاس الوجهين","The apex angle from the two face reflections")}</h4>`;
   th+=`<table class="tt"><thead><tr><th>${T("الوجه الأول","Face 1")}</th><th>${T("الوجه الثاني","Face 2")}</th><th>${T("زاوية الرأس A = |الفرق| / 2","Apex angle A = |difference| / 2")}</th></tr></thead><tbody><tr>
-    <td dir="ltr">${b.T1!=null?prFmtDeg(b.T1):T("لم تُسجّل","not recorded")}</td>
-    <td dir="ltr">${b.T2!=null?prFmtDeg(b.T2):T("لم تُسجّل","not recorded")}</td>
+    <td dir="ltr">${smp.T1!=null?prFmtDeg(smp.T1):T("لم تُسجّل","not recorded")}</td>
+    <td dir="ltr">${smp.T2!=null?prFmtDeg(smp.T2):T("لم تُسجّل","not recorded")}</td>
     <td dir="ltr">${A!=null?A.toFixed(1)+"°":T("بانتظار القراءتين","waiting for both readings")}</td></tr></tbody></table>`;
-  const sv=Object.values(b.survey).sort((x,y)=>x.i-y.i);
   th+=`<p class="small" style="margin:8px 0 0">${T("نقاط المسح المسجلة: ","Survey points noted: ")}<b>${AR(sv.length)}</b>${sv.length?T(" · أصغر انحراف بينها "," · the smallest deviation among them ")+"<b dir=\"ltr\">"+Math.min.apply(null,sv.map(p=>p.d)).toFixed(1)+"°</b>"+T(" عند "," at ")+"<b dir=\"ltr\">i = "+sv.reduce((m,p)=>p.d<m.d?p:m,sv[0]).i.toFixed(1)+"°</b>":""}</p>`;
   if(!rows.length){
-    th+=`<p class="small" style="margin:8px 0 0">${T("لا صفوف أصغر انحراف بعد: قِس زاوية الرأس، ثم اصطد القاع من بداية أولى وسجّل Dm، وكرر من البدايتين الباقيتين.","No minimum deviation rows yet: measure the apex angle, then hunt the bottom from a first start and record Dm, and repeat from the two remaining starts.")}</p>`;
+    th+=`<p class="small" style="margin:8px 0 0">${T("لا صفوف أصغر انحراف بعد لهذه العينة: قِس زاوية الرأس، ثم اصطد القاع من بداية أولى وسجّل Dm، وكرر من البدايتين الباقيتين.","No minimum deviation rows yet for this sample: measure the apex angle, then hunt the bottom from a first start and record Dm, and repeat from the two remaining starts.")}</p>`;
   }else{
-    const body=rows.map((r,i)=>`<tr><td>${prStartName(r.start)}</td><td dir="ltr">${r.i.toFixed(1)}°</td><td dir="ltr">${r.Dm.toFixed(1)}°</td><td dir="ltr">${r.n.toFixed(3)}</td><td><button type="button" class="btn ghost sm" data-del="${i}">${T("حذف","Delete")}</button></td></tr>`).join("");
+    const body=rows.map((r,i)=>`<tr><td>${prStartName(r.start)}</td><td dir="ltr">${r.i.toFixed(1)}°</td><td dir="ltr">${r.Dm.toFixed(1)}°</td><td dir="ltr">${r.n.toFixed(3)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delpr="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
     th+=`<h4 style="margin:12px 0 6px">${T("صفوف أصغر الانحراف","Minimum deviation rows")}</h4><table class="tt"><thead><tr><th>${T("الصيد","Hunt")}</th><th>${T("i عند القاع","i at the bottom")}</th><th>${T("Dm (درجة)","Dm (deg)")}</th><th>${T("n من الصف","n from the row")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
+  th+=`<p class="small" style="margin:8px 0 0">${T("بوابات استخراج هذه العينة: صيود مكتملة ","Extraction gates of this sample: completed hunts ")}${AR(rows.length)}${T(" من 3 ببدايات مختلفة"," of 3 from different starts")}${ex.ok?" ✓":""}</p>`;
+  if((rows.length||sv.length)&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="prClearSmp" style="margin-top:8px;min-height:44px">${T("مسح صيود ونقاط مسح هذه العينة والبدء من جديد","Clear the hunts and survey points of this sample and start afresh")}</button>`;
   pT.innerHTML=th;
-  pT.querySelectorAll("button[data-del]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.del,1);paintPrData(session);});
-  /* graph: the deviation curve from the learner's own points */
+  pT.querySelectorAll("button[data-delpr]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.delpr,1);if(session._prPaint)session._prPaint();});
+  const clrP=pT.querySelector("#prClearSmp");
+  if(clrP)clrP.onclick=()=>{smp.rows=[];smp.survey={};if(session._prPaint)session._prPaint();};
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} — ${T("عينة المنشور ","Prism sample ")}${b.ix+1}${T(" : الانحراف مقابل زاوية السقوط، وقاع المنحنى هو موضع أصغر انحراف"," : deviation against incidence angle, and the bottom of the curve is the position of the minimum deviation")}</h3>`;
   const ptMap={};
   sv.forEach(p=>{ptMap[p.i.toFixed(1)]={x:p.i,y:p.d};});
   rows.forEach(r=>{const k=r.i.toFixed(1);if(!ptMap[k])ptMap[k]={x:r.i,y:r.Dm};});
   const pts=Object.values(ptMap).sort((x,y)=>x.x-y.x);
-  let out="";
   if(pts.length>=2){
     const mn=pts.reduce((m,p)=>p.y<m.y?p:m,pts[0]);
     out+=labPlot12(pts,{prefix:"prG",aria:T("رسم زاوية الانحراف مقابل زاوية السقوط من نقاط مسحك وصفوفك، وقاع المنحنى مُعلَّم","Graph of the angle of deviation against the angle of incidence from your survey points and rows, with the bottom of the curve marked"),xTitle:T("زاوية السقوط i (درجة)","Incidence angle i (deg)"),yTitle:T("زاوية الانحراف δ (درجة)","Deviation δ (deg)"),xMin:44,xMax:68,yMin:30,yMax:72,mark:{x:mn.x,y:mn.y},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
@@ -48521,88 +48976,128 @@ function paintPrData(session){
   }else{
     out+=`<p class="small" style="margin:8px 0 0">${T("يرسم منحنى الانحراف نفسه حين تسجّل نقطتي مسح على الأقل أثناء صيودك: كل نقطة هي زاوية سقوط ضبطتها بالورنية وانحراف قرأته على التلسكوب.","The deviation curve draws itself once you note at least two survey points during your hunts: each point is an incidence angle you set on the vernier and a deviation you read on the telescope.")}</p>`;
   }
-  if(rows.length<3){
+  if(!ex.ok){
     const missing=LAB_PRISM.STARTS.filter(s0=>!rows.some(r=>r.start===s0.k)).map(s0=>prStartName(s0.k));
-    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل صيود البدايات الثلاثة كلها، لأن متوسط ثلاث قيم n مستقلة أمتن من أي صيد وحده. الناقص الآن: ","The extraction unlocks when all three start hunts are complete, because the mean of three independent n values is sounder than any single hunt. Still missing: ")}${missing.join(T(" · "," · "))}${T(".",".")}</p>`;
-    pG.innerHTML=out;return;
-  }
-  const mean=rows.reduce((s,r)=>s+r.n,0)/rows.length;
-  const sum=rows.reduce((s,r)=>s+r.n,0);
-  const err=Math.abs(mean-b.glassN)/b.glassN*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-10*err)));
-  const glass=LANG==="en"?LAB_PRISM.GLASSES[b.gi].en:LAB_PRISM.GLASSES[b.gi].ar;
-  out+=`<div class="lab-extract">
+    out+=`<p class="small" style="margin:8px 0 0">${A==null?T("يفتح استخراج هذه العينة بعد قياس زاوية رأسها من قراءتي انعكاس الوجهين ثم إكمال صيود البدايات الثلاثة، لأن متوسط ثلاث قيم n مستقلة أمتن من أي صيد وحده. ","The extraction of this sample opens after its apex angle is measured from the two face reflection readings and then all three start hunts are complete, because the mean of three independent n values is sounder than any single hunt. "):T("يفتح استخراج هذه العينة حين تكتمل صيود البدايات الثلاثة كلها، لأن متوسط ثلاث قيم n مستقلة أمتن من أي صيد وحده. الناقص الآن: ","The extraction of this sample opens when all three start hunts are complete, because the mean of three independent n values is sounder than any single hunt. Still missing: ")}${A==null?"":missing.join(T(" · "," · "))+(T(".","."))}</p>`;
+  }else{
+    const glass=LANG==="en"?LAB_PRISM.GLASSES[smp.gi].en:LAB_PRISM.GLASSES[smp.gi].ar;
+    out+=`<div class="lab-extract">
      <div class="lab-xrow"><span>${T("زاوية رأسك المقاسة من قراءتي الانعكاس","Your measured apex angle from the two reflection readings")}</span><b dir="ltr">A = ${A.toFixed(1)}°</b></div>
      ${rows.map(r=>`<div class="lab-xrow"><span>${T("n صيد ","n of the ")}${prStartName(r.start)}${T(" = جا(("," hunt = sin((")}${A.toFixed(1)} + ${r.Dm.toFixed(1)}) / 2) / ${T("جا(","sin(")}${(A/2).toFixed(1)}°)</span><b dir="ltr">${r.n.toFixed(3)}</b></div>`).join("")}
-     <div class="lab-xrow"><span>${T("مجموع قيم n الثلاث من صيودك","The sum of the three n values from your hunts")}</span><b dir="ltr">${sum.toFixed(3)}</b></div>
-     <div class="lab-xrow"><span>${T("متوسط n المستخرج = المجموع / 3","The extracted mean n = the sum / 3")}</span><b dir="ltr">${mean.toFixed(3)}</b></div>
-     <div class="lab-xrow"><span>${T("زجاج هذه الجلسة الحقيقي (يُكشف الآن): ","The true glass of this session (revealed now): ")}${glass}</span><b dir="ltr">n = ${b.glassN.toFixed(3)}</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطئك","Your percentage error")}</span><b dir="ltr">${err.toFixed(2)}%</b></div>
+     <div class="lab-xrow"><span>${T("مجموع قيم n الثلاث من صيودك","The sum of the three n values from your hunts")}</span><b dir="ltr">${ex.sum.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("متوسط n المستخرج = المجموع / 3","The extracted mean n = the sum / 3")}</span><b dir="ltr">${ex.mean.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("زجاج هذه العينة الحقيقي (يُكشف الآن): ","The true glass of this sample (revealed now): ")}${glass}</span><b dir="ltr">n = ${smp.glassN.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطئك","Your percentage error")}</span><b dir="ltr">${ex.err.toFixed(2)}%</b></div>
    </div>
-   <p class="small" style="margin:10px 0 0">${err<=3.5?T("حكم الاستخراج: متوسطك يطابق معامل انكسار الزجاج الحقيقي ضمن حد الدقة المطلوب (3.5٪)، وصيودك الثلاثة من بدايات مختلفة اتفقت على قاع واحد.","Extraction verdict: your mean matches the true refractive index of the glass within the required accuracy bound (3.5%), and your three hunts from different starts agreed on one bottom."):T("حكم الاستخراج: متوسطك أبعد من حد الدقة المطلوب (3.5٪) عن معامل الانكسار الحقيقي: راجع صفوفك، فالصف الشاذ غالبًا صيد سُجّل قبل بلوغ القاع الحقيقي أو بقراءة تلسكوب لم يجلس خطها على الشعيرة.","Extraction verdict: your mean is farther than the required accuracy bound (3.5%) from the true index: review your rows, for the odd row out is most likely a hunt recorded before the true bottom was reached, or with a telescope reading whose line was not on the crosshair.")}</p>
+   <p class="small" style="margin:10px 0 0">${ex.err<=3.5?T("حكم الاستخراج: متوسطك يطابق معامل انكسار الزجاج الحقيقي ضمن حد الدقة المطلوب (3.5٪)، وصيودك الثلاثة من بدايات مختلفة اتفقت على قاع واحد.","Extraction verdict: your mean matches the true refractive index of the glass within the required accuracy bound (3.5%), and your three hunts from different starts agreed on one bottom."):T("حكم الاستخراج: متوسطك أبعد من حد الدقة المطلوب (3.5٪) عن معامل الانكسار الحقيقي: راجع صفوفك، فالصف الشاذ غالبًا صيد سُجّل قبل بلوغ القاع الحقيقي أو بقراءة تلسكوب لم يجلس خطها على الشعيرة.","Extraction verdict: your mean is farther than the required accuracy bound (3.5%) from the true index: review your rows, for the odd row out is most likely a hunt recorded before the true bottom was reached, or with a telescope reading whose line was not on the crosshair.")}</p>
    <button class="btn primary block" id="prFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pG.innerHTML=out;
-  const fb=pG.querySelector("#prFinish");
-  if(fb)fb.onclick=()=>{
-    if(session.finished)return;
-    session.finished=true;fb.disabled=true;
-    const dms=rows.map(r=>r.Dm.toFixed(1)).join(T(" و"," and "));
-    const explain=T(
-      "قست زاوية رأس المنشور بنفسك من انعكاس الشعاع على وجهيه: قراءتاك "+prFmtDeg(b.T1)+" و"+prFmtDeg(b.T2)+" أعطتا A تساوي "+AR(A.toFixed(1))+" درجة. ثم اصطدت أصغر انحراف بيدك ثلاث مرات من ثلاث بدايات مختلفة لطاولة المنشور، فجاءت قيم Dm: "+dms+" درجة، وحسبت لكل صيد معامل انكساره بصيغة المنشور فكان متوسط قيمك الثلاث n تساوي "+AR(mean.toFixed(3))+"، مقابل القيمة الحقيقية لزجاج الجلسة ("+glass+") وهي "+AR(b.glassN.toFixed(3))+" بنسبة خطأ "+AR(err.toFixed(2))+"٪. الدرس: قاع منحنى الانحراف يحدث عند المسار المتماثل وحده، فقراءتان على الورنية (زاوية الرأس وأصغر انحراف) تكفيان لاستخراج معامل الانكسار بصيغة مغلقة، وتكرار الصيد من بدايات مختلفة ومتوسطه يوزّع أثر خطوة الورنية الأخيرة فلا تحكم النتيجة وحدها.",
-      "You measured the apex angle of the prism yourself from the reflection of the beam on its two faces: your readings "+prFmtDeg(b.T1)+" and "+prFmtDeg(b.T2)+" gave A = "+A.toFixed(1)+" degrees. Then you hunted the minimum deviation by hand three times from three different starting orientations of the prism table, and your Dm values came out as "+dms+" degrees; for each hunt you computed its refractive index with the prism formula, and the mean of your three values was n = "+mean.toFixed(3)+", against the true value for the session glass ("+glass+") of "+b.glassN.toFixed(3)+", a percentage error of "+err.toFixed(2)+"%. The lesson: the bottom of the deviation curve occurs at the symmetric path alone, so two vernier readings (the apex angle and the minimum deviation) suffice to extract the refractive index in a closed formula, and repeating the hunt from different starts and averaging spreads the effect of the last vernier step so that it does not rule the result alone.");
-    completeExp(session.exp,score,explain);
-  };
+    const sumLine62=b.samples.map((s2,i2)=>{
+      const e2x=prExtract(s2);
+      return T("العينة ","Sample ")+(i2+1)+": "+(e2x.ok?T("مكتملة، مستخرجها ","complete, its extraction ")+e2x.mean.toFixed(3)+T(" بخطأ "," with an error of ")+e2x.err.toFixed(2)+"%":T("صيود ","hunts ")+s2.rows.length+"/3");
+    }).join(T(" · "," · "));
+    out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine62}</p>`;
+    pD.innerHTML=out;
+    const fb=pD.querySelector("#prFinish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      try{window.LAB_REPORT={n:62,rows:rows.map(r=>[r.i,r.Dm]),cols:{i:["زاوية السقوط i عند القاع (درجة)","Incidence angle i at the bottom (deg)"],Dm:["أصغر انحراف Dm (درجة)","Minimum deviation Dm (deg)"]},meta:{A:+A.toFixed(1),T1:smp.T1,T2:smp.T2,glass:glass,nExt:+ex.mean.toFixed(3),nAcc:smp.glassN},graph:{pts:pts.map(p=>[p.x,p.y])},result:{sym:"n",value:+ex.mean.toFixed(3),unit:"",accepted:smp.glassN,errPct:ex.err}};}catch(e){}
+      const dms=rows.map(r=>r.Dm.toFixed(1)).join(T(" و"," and "));
+      const explain=T(
+        "قست زاوية رأس المنشور بنفسك من انعكاس الشعاع على وجهيه: قراءتاك "+prFmtDeg(smp.T1)+" و"+prFmtDeg(smp.T2)+" أعطتا A تساوي "+AR(A.toFixed(1))+" درجة. ثم اصطدت أصغر انحراف بيدك ثلاث مرات من ثلاث بدايات مختلفة لطاولة المنشور، فجاءت قيم Dm: "+dms+" درجة، وحسبت لكل صيد معامل انكساره بصيغة المنشور فكان متوسط قيمك الثلاث n تساوي "+AR(ex.mean.toFixed(3))+"، مقابل القيمة الحقيقية لزجاج العينة ("+glass+") وهي "+AR(smp.glassN.toFixed(3))+" بنسبة خطأ "+AR(ex.err.toFixed(2))+"٪. الدرس: قاع منحنى الانحراف يحدث عند المسار المتماثل وحده، فقراءتان على الورنية (زاوية الرأس وأصغر انحراف) تكفيان لاستخراج معامل الانكسار بصيغة مغلقة، وتكرار الصيد من بدايات مختلفة ومتوسطه يوزّع أثر خطوة الورنية الأخيرة فلا تحكم النتيجة وحدها.",
+        "You measured the apex angle of the prism yourself from the reflection of the beam on its two faces: your readings "+prFmtDeg(smp.T1)+" and "+prFmtDeg(smp.T2)+" gave A = "+A.toFixed(1)+" degrees. Then you hunted the minimum deviation by hand three times from three different starting orientations of the prism table, and your Dm values came out as "+dms+" degrees; for each hunt you computed its refractive index with the prism formula, and the mean of your three values was n = "+ex.mean.toFixed(3)+", against the true value for the sample glass ("+glass+") of "+smp.glassN.toFixed(3)+", a percentage error of "+ex.err.toFixed(2)+"%. The lesson: the bottom of the deviation curve occurs at the symmetric path alone, so two vernier readings (the apex angle and the minimum deviation) suffice to extract the refractive index in a closed formula, and repeating the hunt from different starts and averaging spreads the effect of the last vernier step so that it does not rule the result alone.");
+      completeExp(session.exp,ex.score,explain);
+      if(session._prPaint)session._prPaint();
+    };
+    return;
+  }
+  const sumLine62=b.samples.map((s2,i2)=>{
+    const e2x=prExtract(s2);
+    return T("العينة ","Sample ")+(i2+1)+": "+(e2x.ok?T("مكتملة، مستخرجها ","complete, its extraction ")+e2x.mean.toFixed(3)+T(" بخطأ "," with an error of ")+e2x.err.toFixed(2)+"%":T("صيود ","hunts ")+s2.rows.length+"/3");
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine62}</p>`;
+  pD.innerHTML=out;
 }
 
 /* ---------- Batch 23 descriptor ---------- */
 Object.assign(LAB_DEFS,{
-  /* Experiment 62: THE GLASS PRISM. The apex angle is
-     measured from the two face reflections on the telescope
-     vernier (0.1 degree), then the minimum deviation is
-     hunted by hand on the prism table fine vernier (0.1
+  /* Experiment 62: THE GLASS PRISM, rebuilt to the flagship
+     paradigm of experiments 83 to 86: one unified workspace
+     (the realistic spectrometer scene and a slim toolbar whose
+     record button follows the current target), the readings
+     table as an overlay panel behind the table button, and
+     the graph and extraction below the workspace, updating
+     automatically. The shipped method, generator values,
+     gates, tolerances and scoring are kept exactly: the apex
+     angle is measured from the two face reflections on the
+     telescope vernier (0.1 degree), then the minimum deviation
+     is hunted by hand on the prism table fine vernier (0.1
      degree steps) from three different starting orientations,
-     with survey points noted along the way. The session glass
-     is drawn from four calibrated glasses and the apex from
-     three whole-degree values, both hidden until extraction;
-     the extraction is the mean of the three per-hunt indices
-     against the true index of the glass. */
+     with survey points noted along the way; the extraction is
+     the mean of the three per-hunt indices against the true
+     index of the glass. The samples rule of the flagship
+     paradigm applies to the prisms: the tray holds three
+     prism samples from the generator range (three different
+     glasses of the four calibrated glasses, with the three
+     whole-degree apex values 59, 60 and 61 between them, in an
+     order that changes every session), each keeping its own
+     preserved face readings, survey points, hunts, graph and
+     extraction, its glass and true apex hidden until its
+     extraction, and completing any one sample satisfies the
+     goal. Direct manipulation only: the telescope and the
+     prism table are dragged by hand around the pivot, the
+     power switch, the shutter, the targets and the hunt starts
+     are tapped in the scene; there are no sliders and no typed
+     readings anywhere, and every record captures the standing
+     telescope angle itself, the very angle the magnified
+     circle and vernier strip in the scene draws. Generation
+     audit over the full generatable space, run at build time
+     against the shipped extractor: every glass crossed with
+     every apex (12 combinations), the apex read exactly (its
+     targets are whole degrees on the 0.1 degree vernier) and
+     the bottom hunted on the 0.1 degree table grid from each
+     start, gives a worst extracted index error of 0.04
+     percent, inside the standing 3.5 percent rule, and the
+     ray emerges at every hunt start in every combination. */
   62:{
     n:62,kind:"bench",
     formula:"n = \\frac{\\sin\\left(\\dfrac{A + D_m}{2}\\right)}{\\sin\\left(\\dfrac{A}{2}\\right)}",
     init(session){
-      const gi=ri(0,LAB_PRISM.GLASSES.length-1);
-      session.bench={gi:gi,glassN:LAB_PRISM.GLASSES[gi].n,A:LAB_PRISM.APEXES[ri(0,LAB_PRISM.APEXES.length-1)],power:false,shutter:false,target:"f1",tel:0,rho:2,hunt:null,T1:null,T2:null,survey:{},tab:"t"};
+      const perm=(a)=>{for(let i=a.length-1;i>0;i--){const j=ri(0,i),t2=a[i];a[i]=a[j];a[j]=t2;}return a;};
+      const glasses=perm([0,1,2,3]),apexes=perm([59,60,61]);
+      const mk=s=>({gi:glasses[s],glassN:LAB_PRISM.GLASSES[glasses[s]].n,A:apexes[s],target:"f1",tel:0,rho:2,hunt:null,T1:null,T2:null,survey:{},rows:[]});
+      session.bench={ix:0,tblOpen:false,sel:"tel",power:false,shutter:false,samples:[mk(0),mk(1),mk(2)]};
     },
     instructions:{
       ar:{
-        aim:"قياس معامل انكسار زجاج منشور بمطياف: قياس زاوية رأسه بنفسك من انعكاس وجهيه، واصطياد أصغر انحرافه بيدك من ثلاث بدايات مختلفة، واستخراج معامل الانكسار من متوسط صيودك.",
+        aim:"قياس معامل انكسار زجاج منشور بمطياف: على صينية المنصة ثلاث عينات مناشير من زجاجات مختلفة من زجاجات المنصة المعايرة وبزوايا رؤوس مختلفة، وزجاج كل عينة وزاوية رأسها الحقيقية مخفيان عنك حتى استخراجها، ولكل عينة قراءتا وجهيها وصيودها ورسمها واستخراجها المحفوظة وحدها. تقيس زاوية رأس العينة بنفسك من انعكاس وجهيها على ورنية التلسكوب، وتصطاد أصغر انحرافها بيدك بسحب طاولة المنشور على ورنيتها الدقيقة من ثلاث بدايات مختلفة، وتستخرج معامل الانكسار من متوسط صيودك بالصيغة المعلنة. إكمال أي عينة واحدة يحقق هدف التجربة.",
         idea:"شعاع يعبر منشورًا ينكسر عند وجهيه فينحرف عن اتجاهه الأصلي بزاوية δ = i1 + i2 − A. وبتدوير المنشور تتغير زاوية السقوط فيهبط الانحراف إلى قاع وحيد ثم يصعد: هذا القاع هو أصغر انحراف Dm، ويحدث عند مسار متماثل تمامًا داخل المنشور (i1 = i2 وr1 = r2 = A/2)، وعنده يعطي قانون سنل معامل الانكسار بصيغة مغلقة: n = sin((A + Dm)/2) / sin(A/2). فكل ما تحتاجه قراءتان على الورنية: زاوية الرأس A من انعكاس الوجهين (نصف الفرق بين موضعي التلسكوب)، وDm من موضع التلسكوب عند القاع. وعلى هذه المنصة يُحسب الانحراف عند كل موضع للطاولة بقانون سنل نفسه، فالقاع الذي تصطاده حقيقي لا مرسوم.",
         steps:[
-          "شغّل مصدر الضوء من مفتاح الطاقة، ثم افتح الغالق بضغطه في المشهد أو من زره: الغالق مغلقًا لا يصل أي شعاع إلى المنشور ولا يُقبل أي تسجيل، والمصدر مطفأً لا شعاع أصلًا.",
-          "ابدأ بزاوية الرأس: اختر هدف «انعكاس الوجه الأول» وأدر التلسكوب بالمنزلق حتى يجلس خط الانعكاس تمامًا على شعيرة التصويب في منظر التلسكوب أسفل المشهد، ثم اضغط زر تسجيل قراءة هذا الوجه. كرر مع «انعكاس الوجه الثاني». زاوية رأسك A هي نصف الفرق بين القراءتين وتظهر في «جدول القراءات».",
-          "اختر هدف «الشعاع المنحرف»، ثم اختر بداية صيد أولى من شرائح البدايات الثلاث: تنتقل طاولة المنشور إلى اتجاه البداية، ومن هناك يبدأ صيدك.",
-          "اصطد القاع بيدك: أدر طاولة المنشور بالورنية الدقيقة (المنزلق أو أزرار الخطوات ±0.1 و±1 درجة) خطوة صغيرة، واتبع الشعاع المنحرف بالتلسكوب حتى يجلس خطه على الشعيرة، وسجّل نقطة مسح إن أردت. كرر: الانحراف الذي تقرؤه على التلسكوب يتناقص خطوة بعد خطوة، ثم يقف، ثم ينعكس متزايدًا. ارجع إلى موضع أصغر قراءة: هذا هو القاع.",
-          "عند القاع والخط على الشعيرة اضغط «تسجيل أصغر انحراف Dm لهذا الصيد»: يحفظ الصف Dm ومعامل الانكسار n المحسوب منه بزاوية رأسك المقاسة. المنصة لا تقبل التسجيل إلا عند موضع قاع حقيقي عند خطوة الورنية.",
-          "كرر الصيد من البدايتين الباقيتين حتى تكتمل ثلاثة صفوف، وسجّل نقاط مسح موزعة على جانبي القاع أثناء صيودك ليرسم منحنى الانحراف مقابل زاوية السقوط من نقاطك أنت.",
-          "افتح تبويب «الرسم والاستخراج»: اقرأ منحنى نقاطك وقاعه المعلَّم، وقيم n الثلاث ومتوسطها بخطواته الصريحة، وزجاج الجلسة الحقيقي الذي يُكشف عند الاستخراج ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
+          "انظر إلى صينية المناشير أعلى يسار مساحة العمل: عليها ثلاث عينات وحالة كل منها، وزجاج كل عينة وزاوية رأسها الحقيقية مخفيان عنك حتى استخراجها. اضغط أي عينة لتصير هي قيد القياس، فلكل عينة قراءتاها وصيودها واستخراجها المحفوظة كما تركتها، وإكمال أي عينة واحدة يكفي هدف التجربة. ابدأ بالعينة المركبة الآن.",
+          "شغّل مصدر الضوء بضغط مفتاح الطاقة على المسدد في المشهد، ثم افتح الغالق بضغط ذراعه الحمراء بجانب فم المسدد: الغالق مغلقًا لا يصل أي شعاع إلى المنشور ولا يُقبل أي تسجيل، والمصدر مطفأً لا شعاع أصلًا والمنظر مظلم.",
+          "ابدأ بزاوية الرأس: اضغط هدف «انعكاس الوجه الأول» في لوحة الأهداف أعلى المشهد، واسحب التلسكوب بيدك حول محور الدائرة حتى يجلس خط الانعكاس تمامًا على شعيرة التصويب في منظر التلسكوب أعلى يمين المشهد، واقرأ الزاوية على الدائرة والورنية المكبرين أسفل المشهد المرسومين عند موضع وقوف التلسكوب نفسه، ثم اضغط زر التسجيل. كرر مع هدف «انعكاس الوجه الثاني». زاوية رأسك A هي نصف الفرق بين القراءتين وتظهر في جدول القراءات. ويمكنك أيضًا الضغط على التلسكوب لتحديده ثم تحريكه بأسهم لوحة المفاتيح 0.1 درجة في كل ضغطة.",
+          "اضغط هدف «الشعاع المنحرف» في لوحة الأهداف، ثم اضغط إحدى بدايات الصيد الثلاث أسفل يسار المشهد: ينتقل المنشور إلى اتجاه البداية على ورنية الطاولة، ومن هناك يبدأ صيدك.",
+          "اصطد القاع بيدك: اسحب طاولة المنشور بيدك حول المحور خطوة صغيرة على ورنيتها الدقيقة (خطوات 0.1 درجة)، واتبع الشعاع المنحرف بسحب التلسكوب حتى يجلس خطه على الشعيرة، واضغط زر التسجيل فيسجل نقطة مسح بزاوية السقوط والانحراف الواقفين. كرر: الانحراف الذي تقرؤه على التلسكوب يتناقص خطوة بعد خطوة، ثم يقف، ثم ينعكس متزايدًا. ارجع إلى موضع أصغر قراءة: هذا هو القاع، وعنده يتحول زر التسجيل إلى تسجيل أصغر انحراف Dm لهذا الصيد.",
+          "عند القاع والخط على الشعيرة اضغط زر تسجيل Dm: يحفظ الصف Dm ومعامل الانكسار n المحسوب منه بزاوية رأسك المقاسة. المنصة لا تقبل تسجيل Dm إلا عند موضع قاع حقيقي عند خطوة الورنية، أي الموضع الذي يكبر عنده الانحراف في الاتجاهين معًا.",
+          "كرر الصيد من البدايتين الباقيتين حتى تكتمل ثلاثة صفوف لهذه العينة، ثم انظر أسفل مساحة العمل: منحنى الانحراف مقابل زاوية السقوط من نقاط مسحك وصفوفك وقاعه المعلَّم، وقيم n الثلاث ومتوسطها بخطواته الصريحة، وزجاج العينة الحقيقي الذي يُكشف عند الاستخراج ونسبة خطئك. وحين تكتمل أي عينة يظهر زر إنهاء التجربة وحفظ النتيجة في استخراجها: ركّب العينة المكتملة التي تريد اعتماد نتيجتها ثم اضغطه."
         ],
-        extract:"من قراءتي الانعكاس تحسب المنصة زاوية رأسك A = |الفرق| / 2 أمامك في الجدول. ولكل صيد تحسب n من Dm التي سجلتها وزاوية رأسك بالصيغة n = sin((A + Dm)/2) / sin(A/2)، فيعرض الجدول n لكل صف. والاستخراج هو متوسط القيم الثلاث، يُعرض بمجموعه وقسمته على 3 من أرقامك، ثم يُكشف زجاج الجلسة الحقيقي ومعامل انكساره وتُعرض نسبة خطئك أمامها. ويرسم تبويب الرسم نقاط مسحك وصفوفك انحرافًا مقابل زاوية سقوط، فيظهر منحنى الانحراف وقاعه عند المسار المتماثل من قياساتك أنت.",
-        watch:"أخطاء شائعة: التسجيل والغالق مغلق أو المصدر مطفأ، فلا خط في المنظر أصلًا والمنصة ترفض التسجيل في الحالتين. وتسجيل Dm عند أول موضع يبدو فيه الانحراف صغيرًا من غير تجربة الخطوة المجاورة في الاتجاهين: القاع هو الموضع الذي يكبر عنده الانحراف في الاتجاهين معًا، والمنصة تشترط ذلك عند خطوة الورنية. وقراءة التلسكوب والخط قريب من الشعيرة لا عليها: القراءة تؤخذ والخط جالس على الشعيرة تمامًا، فدقة الورنية 0.1 درجة لا تعني التساهل في المحاذاة. وتكرار الصيد من البداية نفسها ثلاث مرات: الاستخراج يشترط ثلاث بدايات مختلفة. ونسيان أن Dm فرق بين موضعين: موضع الشعاع المنحرف وموضع الشعاع المباشر صفر الدائرة، فقراءة التلسكوب عند القاع هي Dm نفسها لأن الصفر مضبوط على الاتجاه المباشر."
+        extract:"من قراءتي الانعكاس تحسب المنصة زاوية رأسك A = |الفرق| / 2 أمامك في الجدول. ولكل صيد تحسب n من Dm التي سجلتها وزاوية رأسك بالصيغة n = sin((A + Dm)/2) / sin(A/2)، فيعرض الجدول n لكل صف. والاستخراج هو متوسط القيم الثلاث، يُعرض بمجموعه وقسمته على 3 من أرقامك، ثم يُكشف زجاج العينة الحقيقي ومعامل انكساره وتُعرض نسبة خطئك أمامها. ويرسم قسم الرسم نقاط مسحك وصفوفك انحرافًا مقابل زاوية سقوط، فيظهر منحنى الانحراف وقاعه عند المسار المتماثل من قياساتك أنت. والبوابات معلنة وصادقة: لا تسجيل والمصدر مطفأ أو الغالق مغلق لأنه لا خط في المنظر أصلًا؛ ولا قراءة إلا والخط جالس على الشعيرة تمامًا بدقة ورنية التلسكوب 0.1 درجة؛ ولا تسجيل Dm قبل قياس زاوية الرأس واختيار بداية صيد؛ ولا Dm إلا عند قاع حقيقي عند خطوة الورنية؛ ولا استخراج قبل ثلاثة صيود من ثلاث بدايات مختلفة.",
+        watch:"أخطاء شائعة: التسجيل والغالق مغلق أو المصدر مطفأ، فلا خط في المنظر أصلًا والمنصة ترفض التسجيل في الحالتين. وتسجيل Dm عند أول موضع يبدو فيه الانحراف صغيرًا من غير تجربة الخطوة المجاورة في الاتجاهين: القاع هو الموضع الذي يكبر عنده الانحراف في الاتجاهين معًا، والمنصة تشترط ذلك عند خطوة الورنية وتسجل نقطة مسح بدل Dm في غير القاع. وقراءة التلسكوب والخط قريب من الشعيرة لا عليها: القراءة تؤخذ والخط جالس على الشعيرة تمامًا، فدقة الورنية 0.1 درجة لا تعني التساهل في المحاذاة. وتكرار الصيد من البداية نفسها ثلاث مرات: الاستخراج يشترط ثلاث بدايات مختلفة، وتسجيل الصيد نفسه من جديد يحدّث صفه لا يضيف صفًا. ونسيان أن Dm فرق بين موضعين: موضع الشعاع المنحرف وموضع الشعاع المباشر صفر الدائرة، فقراءة التلسكوب عند القاع هي Dm نفسها لأن الصفر مضبوط على الاتجاه المباشر. والخلط بين العينات: لكل عينة زجاجها وزاوية رأسها وقراءتاها وصيودها وحدها، فتأكد أن العينة قيد القياس هي التي تقيسها قبل التسجيل."
       },
       en:{
-        aim:"To measure the refractive index of a prism's glass with a spectrometer: measuring its apex angle yourself from the reflection of its two faces, hunting its minimum deviation by hand from three different starts, and extracting the refractive index from the mean of your hunts.",
+        aim:"To measure the refractive index of a prism's glass with a spectrometer: the bench tray holds three prism samples of different glasses from the calibrated glasses of the bench and with different apex angles, and the glass of every sample and its true apex angle are hidden from you until its extraction, and every sample keeps its own preserved face readings, hunts, graph and extraction. You measure the apex angle of the sample yourself from the reflection of its two faces on the telescope vernier, hunt its minimum deviation by hand by dragging the prism table on its fine vernier from three different starts, and extract the refractive index from the mean of your hunts by the stated formula. Completing any one sample satisfies the goal of the experiment.",
         idea:"A ray crossing a prism refracts at its two faces and deviates from its original direction by δ = i1 + i2 − A. As the prism is turned, the incidence angle changes and the deviation falls to a single bottom and then rises: this bottom is the minimum deviation Dm, and it occurs on a perfectly symmetric path inside the prism (i1 = i2 and r1 = r2 = A/2), where Snell's law gives the refractive index in a closed formula: n = sin((A + Dm)/2) / sin(A/2). So all you need is two vernier readings: the apex angle A from the two face reflections (half the difference of the two telescope positions), and Dm from the telescope position at the bottom. On this bench the deviation at every table position is computed by Snell's law itself, so the bottom you hunt is real, not drawn.",
         steps:[
-          "Switch the light source on from the power switch, then open the shutter by pressing it in the scene or with its button: with the shutter closed no beam reaches the prism and no recording is accepted, and with the source off there is no beam at all.",
-          "Start with the apex angle: choose the Face 1 reflection target and swing the telescope with the slider until the reflected line sits exactly on the crosshair in the telescope view below the scene, then press the record button for this face. Repeat with the Face 2 reflection. Your apex angle A is half the difference of the two readings and appears in the readings table.",
-          "Choose the Deviated ray target, then choose a first hunt start from the three start chips: the prism table moves to the start orientation, and your hunt begins there.",
-          "Hunt the bottom by hand: turn the prism table with the fine vernier (the slider or the ±0.1 and ±1 degree step buttons) one small step, follow the deviated ray with the telescope until its line sits on the crosshair, and note a survey point if you wish. Repeat: the deviation you read on the telescope decreases step by step, then stops, then reverses and grows. Go back to the position of the smallest reading: that is the bottom.",
-          "At the bottom, with the line on the crosshair, press Record Dm, the minimum of this hunt: the row stores Dm and the refractive index n computed from it with your measured apex angle. The bench accepts the recording only at a true bottom position at the vernier step.",
-          "Repeat the hunt from the two remaining starts until three rows are complete, and note survey points spread over both sides of the bottom during your hunts, so the deviation curve against incidence angle is drawn from your own points.",
-          "Open the graph and extraction tab: read your points' curve and its marked bottom, the three n values and their mean with its explicit steps, the true glass of the session, revealed at extraction, and your percentage error, then press the finish button."
+          "Look at the prisms tray at the top left of the workspace: it holds three samples and the state of each, and the glass of every sample and its true apex angle are hidden from you until its extraction. Tap any sample to make it the one in use, for every sample keeps its own readings, hunts and extraction exactly as you left them, and completing any one sample is enough for the goal of the experiment. Start with the sample fitted now.",
+          "Switch the light source on by tapping the power switch on the collimator in the scene, then open the shutter by tapping its red lever beside the mouth of the collimator: with the shutter closed no beam reaches the prism and no recording is accepted, and with the source off there is no beam at all and the field is dark.",
+          "Start with the apex angle: tap the Face 1 reflection target in the targets panel above the scene, and drag the telescope by your hand around the pivot of the circle until the reflected line sits exactly on the crosshair in the telescope view at the top right of the scene, and read the angle on the magnified circle and vernier at the bottom of the scene, drawn at the standing position of the telescope itself, then press the record button. Repeat with the Face 2 reflection target. Your apex angle A is half the difference of the two readings and appears in the readings table. You can also tap the telescope to select it, then move it with the keyboard arrow keys, 0.1 degree per press.",
+          "Tap the Deviated ray target in the targets panel, then tap one of the three hunt starts at the bottom left of the scene: the prism moves to the start orientation on the table vernier, and your hunt begins there.",
+          "Hunt the bottom by hand: drag the prism table by your hand around the pivot one small step on its fine vernier (steps of 0.1 degree), follow the deviated ray by dragging the telescope until its line sits on the crosshair, and press the record button, which notes a survey point with the standing incidence angle and deviation. Repeat: the deviation you read on the telescope decreases step by step, then stops, then reverses and grows. Go back to the position of the smallest reading: that is the bottom, and there the record button turns into the recording of Dm, the minimum deviation of this hunt.",
+          "At the bottom, with the line on the crosshair, press the record Dm button: the row stores Dm and the refractive index n computed from it with your measured apex angle. The bench accepts a Dm recording only at a true bottom position at the vernier step, that is, the position where the deviation grows in both directions.",
+          "Repeat the hunt from the two remaining starts until three rows are complete for this sample, then look below the workspace: the deviation curve against incidence angle from your survey points and rows with its marked bottom, the three n values and their mean with its explicit steps, the true glass of the sample, revealed at extraction, and your percentage error. When any sample is complete, the finish the experiment and save my result button appears in its extraction: fit the completed sample whose result you want to adopt, then press it."
         ],
-        extract:"From your two reflection readings the bench computes your apex angle A = |difference| / 2 in front of you in the table. For each hunt it computes n from the Dm you recorded and your apex angle with the formula n = sin((A + Dm)/2) / sin(A/2), and the table shows n for each row. The extraction is the mean of the three values, shown with its sum and its division by 3 from your own numbers; then the true glass of the session and its refractive index are revealed and your percentage error against it is shown. The graph tab plots your survey points and rows as deviation against incidence angle, so the deviation curve and its bottom at the symmetric path appear from your own measurements.",
-        watch:"Common mistakes: recording with the shutter closed or the source off, for there is no line in the field at all then, and the bench refuses recording in both cases. Recording Dm at the first position where the deviation looks small without trying the neighbouring step in both directions: the bottom is the position where the deviation grows in both directions, and the bench requires exactly that at the vernier step. Reading the telescope with the line near the crosshair but not on it: the reading is taken with the line sitting exactly on the crosshair, for the vernier's 0.1 degree accuracy is no licence for loose alignment. Repeating the hunt from the same start three times: the extraction requires three different starts. And forgetting that Dm is a difference of two positions: the position of the deviated ray and the position of the direct ray at the circle's zero, so the telescope reading at the bottom is Dm itself because the zero is set on the direct direction."
+        extract:"From your two reflection readings the bench computes your apex angle A = |difference| / 2 in front of you in the table. For each hunt it computes n from the Dm you recorded and your apex angle with the formula n = sin((A + Dm)/2) / sin(A/2), and the table shows n for each row. The extraction is the mean of the three values, shown with its sum and its division by 3 from your own numbers; then the true glass of the sample and its refractive index are revealed and your percentage error against it is shown. The graph section plots your survey points and rows as deviation against incidence angle, so the deviation curve and its bottom at the symmetric path appear from your own measurements. The gates are stated and honest: no recording with the source off or the shutter closed, for there is no line in the field at all then; no reading except with the line sitting exactly on the crosshair, at the telescope vernier accuracy of 0.1 degree; no Dm recording before the apex angle is measured and a hunt start is chosen; no Dm except at a true bottom at the vernier step; and no extraction before three hunts from three different starts.",
+        watch:"Common mistakes: recording with the shutter closed or the source off, for there is no line in the field at all then, and the bench refuses recording in both cases. Recording Dm at the first position where the deviation looks small without trying the neighbouring step in both directions: the bottom is the position where the deviation grows in both directions, and the bench requires exactly that at the vernier step and notes a survey point instead of a Dm away from the bottom. Reading the telescope with the line near the crosshair but not on it: the reading is taken with the line sitting exactly on the crosshair, for the vernier's 0.1 degree accuracy is no licence for loose alignment. Repeating the hunt from the same start three times: the extraction requires three different starts, and recording the same hunt again updates its row rather than adding a row. And forgetting that Dm is a difference of two positions: the position of the deviated ray and the position of the direct ray at the circle's zero, so the telescope reading at the bottom is Dm itself because the zero is set on the direct direction. And mixing up the samples: every sample has its own glass, apex angle, two readings and hunts alone, so make sure the sample in use is the one you are measuring before you record."
       }
     }
   }
