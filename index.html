@@ -17327,8 +17327,17 @@ const LAB_INSTRUMENTS={
     const main=el.querySelector(".lab-sw-main");
     const rst=el.querySelector(".lab-sw-reset");
     const labels=()=>{main.textContent=running?T("إيقاف","Stop"):T("ابدأ","Start");rst.textContent=T("تصفير","Reset");};
-    const fmt=ms=>{const ts=Math.max(0,ms*factor/1000);const m=Math.floor(ts/60),s=ts-m*60;
-      return String(m).padStart(2,"0")+":"+(s<10?"0":"")+s.toFixed(1);};
+    /* Display rounding is done ONCE, in tenths, before the
+       string is built: the shipped formatter padded the seconds
+       by hand from the UNROUNDED value and then appended
+       s.toFixed(1), so for s in [9.95, 10) the rounded text was
+       already "10.0" while the hand pad still fired, printing
+       "00:010.0" (and "00:60.0" for s in [59.95, 60)). Building
+       minutes and seconds from the single rounded tenth count
+       makes both rollovers exact. value() is untouched, so no
+       bench's timing or gating changes. */
+    const fmt=ms=>{const t10=Math.max(0,Math.round(ms*factor/100));const m=Math.floor(t10/600),st=t10-m*600;
+      return String(m).padStart(2,"0")+":"+String(Math.floor(st/10)).padStart(2,"0")+"."+(st%10);};
     const valMs=()=>running?acc+(performance.now()-t0):acc;
     const paint=()=>{disp.textContent=fmt(valMs());};
     const start=()=>{if(!running){t0=performance.now();running=true;labels();paint();}};
@@ -42954,8 +42963,34 @@ function paintAbsData(session){
    component Bh = 4 pi^2 I / (m T^2). The suspended magnet is
    swappable between three stated moments (LAB_EF.MAGS, one
    single source for the scene, the stated constants panel,
-   the animation period and the extraction); swapping clears
-   the recorded timings, since they belong to another magnet.
+   the animation period and the extraction), fitted by tapping
+   it in the magnet tray inside the scene; each magnet keeps
+   its own recorded timings, table, graph and extraction,
+   preserved across swaps (b.rowsSet), and completing any one
+   magnet together with the dip angle satisfies the goal.
+   REBUILT to the Exp 11 pattern (2026-12-05): both stages are
+   drawn as real instruments on the dark lab table in one
+   persistent 720x540 SVG scene, the dip is recorded by the
+   Record button capturing the needle exactly as it stands on
+   the printed scale at its 1 degree least count (no typed
+   input anywhere), the magnet is timed with the kit scaled
+   stopwatch whose own value the Record button captures, and
+   the magnet's angle is a pure function of that same
+   experiment time, so motion and watch share one time base
+   at any frame rate. ONE declared model change in this
+   rebuild: LAB_EF.SCALE went from 4 to 2. The compression
+   multiplies the learner's own start/stop reaction error
+   (a real-time quantity, about +-0.12 s per press) by the
+   scale factor in experiment seconds, while the timed
+   interval of 20 periods is fixed by the physics; at scale
+   4 the fastest magnet's realistic single-attempt error
+   tail crossed the standing 3.5 percent rule (worst 5.1
+   percent over 13,500 simulated realistic sessions), which
+   is the Exp 20 lesson in another form: the measurement
+   chain must not amplify the learner's own procedure past
+   the tolerance. At scale 2 the same harsh model stays
+   inside the rule with margin; the generator sets, gates,
+   stated constants and accepted values are untouched.
    The extraction compares their Bh with the accepted session
    value, and their total field B = Bh / cos(dip), built from
    their own two measurements, with the accepted total, and
@@ -42966,7 +43001,7 @@ function paintAbsData(session){
    worst error on any visible comparison 0.23 percent, at
    magnet C, B = 40, dip 42, far inside the 3.5 percent rule.
    ============================================================ */
-const LAB_EF={Bset:[40,42,44],DIPset:[41,42,43,44,45],SCALE:4,NOSC:20,
+const LAB_EF={Bset:[40,42,44],DIPset:[41,42,43,44,45],SCALE:2,NOSC:20,
   MAGS:[
     {key:"a",m:0.90,I:4.2e-6,nameAr:"المغناطيس أ",nameEn:"Magnet A"},
     {key:"b",m:0.60,I:4.2e-6,nameAr:"المغناطيس ب",nameEn:"Magnet B"},
@@ -42976,116 +43011,130 @@ function efMag(b){return LAB_EF.MAGS.find(g=>g.key===b.mag)||LAB_EF.MAGS[0];}
 function efBhAcc(b){return b.Bacc*Math.cos(b.dip*Math.PI/180);}
 function efPeriod(b){const g=efMag(b);return 2*Math.PI*Math.sqrt(g.I/(g.m*efBhAcc(b)*1e-6));}
 function efBhOf(T,b){const g=efMag(b);return 4*Math.PI*Math.PI*g.I/(g.m*T*T)*1e6;}
-function efDipSVG(b){
-  const cx=180,cy=118,R=82;
+function ef2DipInner(b){
+  const cx=360,cy=200,R=138;
   let ticks="";
   for(let p=0;p<360;p+=5){
     const a=p*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
-    const is10=p%10===0,r1=is10?R-11:R-6;
+    const is10=p%10===0,r1=is10?R-13:R-7;
     ticks+=`<line x1="${(cx+r1*c).toFixed(1)}" y1="${(cy+r1*s).toFixed(1)}" x2="${(cx+R*c).toFixed(1)}" y2="${(cy+R*s).toFixed(1)}" class="${is10?"ins-tick-l":"ins-tick"}"/>`;
     if(is10){
       const rd=90-Math.abs(90-(p%180));
-      ticks+=`<text class="ins-num-sm" x="${(cx+(R+14)*c).toFixed(1)}" y="${(cy+(R+14)*s+3).toFixed(1)}" text-anchor="middle">${rd}</text>`;
+      ticks+=`<text class="ins-num-sm" x="${(cx+(R+17)*c).toFixed(1)}" y="${(cy+(R+17)*s+4).toFixed(1)}" text-anchor="middle">${rd}</text>`;
     }
   }
   const da=b.dip*Math.PI/180;
-  const nx=cx+(R-16)*Math.cos(da),ny=cy+(R-16)*Math.sin(da);
-  const tx=cx-(R-24)*Math.cos(da),ty=cy-(R-24)*Math.sin(da);
-  return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("دائرة ميل: إبرة مغناطيسية حرة في مستوٍ رأسي تستقر مائلة تحت الأفق على تدريج درجات مطبوع حول قرص، صفره عند الأفقي و90 عند الرأسي","A dip circle: a magnetic needle free in a vertical plane resting tilted below the horizontal on a printed degree scale around a disc, zero at the horizontal and 90 at the vertical")}">
+  const nx=cx+(R-22)*Math.cos(da),ny=cy+(R-22)*Math.sin(da);
+  const tx=cx-(R-30)*Math.cos(da),ty=cy-(R-30)*Math.sin(da);
+  return `
    <defs>
-    <radialGradient id="efdFace" cx="42%" cy="36%" r="78%">
-      <stop offset="0%" stop-color="#fffdf4"/><stop offset="68%" stop-color="#f3ecd9"/><stop offset="100%" stop-color="#dcd0b4"/>
-    </radialGradient>
-    <linearGradient id="efdBrass" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#eccd7d"/><stop offset="42%" stop-color="#bd9033"/><stop offset="58%" stop-color="#8a5f1a"/><stop offset="100%" stop-color="#dcb95f"/>
-    </linearGradient>
-    <linearGradient id="efdWood" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#a06c3c"/><stop offset="55%" stop-color="#7a4e26"/><stop offset="100%" stop-color="#57371a"/>
-    </linearGradient>
-    <linearGradient id="efdSteel" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#e5e7eb"/><stop offset="50%" stop-color="#9ca3af"/><stop offset="100%" stop-color="#6b7280"/>
-    </linearGradient>
+    <linearGradient id="ef2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/></linearGradient>
+    <radialGradient id="ef2Face" cx="42%" cy="36%" r="78%"><stop offset="0%" stop-color="#fffdf4"/><stop offset="68%" stop-color="#f3ecd9"/><stop offset="100%" stop-color="#dcd0b4"/></radialGradient>
+    <linearGradient id="ef2Brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#eccd7d"/><stop offset="42%" stop-color="#bd9033"/><stop offset="58%" stop-color="#8a5f1a"/><stop offset="100%" stop-color="#dcb95f"/></linearGradient>
+    <linearGradient id="ef2Wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a06c3c"/><stop offset="55%" stop-color="#7a4e26"/><stop offset="100%" stop-color="#57371a"/></linearGradient>
+    <linearGradient id="ef2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e5e7eb"/><stop offset="50%" stop-color="#9ca3af"/><stop offset="100%" stop-color="#6b7280"/></linearGradient>
    </defs>
-   <rect class="b13-bench" x="0" y="238" width="360" height="6"/>
-   <rect class="b13-benchfront" x="0" y="244" width="360" height="8"/>
-   <rect x="94" y="214" width="172" height="25" rx="4" fill="url(#efdWood)" stroke="var(--ink)" stroke-width="1.2"/>
-   <rect x="94" y="214" width="172" height="7" rx="3.5" fill="#ffffff" opacity="0.13"/>
-   <line x1="100" y1="230" x2="260" y2="230" stroke="#000000" stroke-width="1" opacity="0.18"/>
-   ${b14Screw(110,226)}${b14Screw(250,226)}
-   <rect x="166" y="192" width="28" height="24" fill="url(#efdSteel)" stroke="var(--ink)" stroke-width="1.1"/>
-   <rect x="156" y="188" width="48" height="9" rx="3" fill="url(#efdBrass)" stroke="var(--ink)" stroke-width="1.1"/>
-   <circle cx="${cx}" cy="${cy}" r="${R+12}" fill="url(#efdBrass)" stroke="var(--ink)" stroke-width="1.4"/>
-   <circle cx="${cx}" cy="${cy}" r="${R+6}" fill="none" stroke="#000000" stroke-width="2" opacity="0.16"/>
-   <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#efdFace)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="0" y="0" width="720" height="540" fill="url(#ef2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <ellipse cx="360" cy="442" rx="150" ry="8" fill="#000" opacity=".32"/>
+   <rect x="238" y="404" width="244" height="30" rx="5" fill="url(#ef2Wood)" stroke="#14171b" stroke-width="1.2"/>
+   <rect x="238" y="404" width="244" height="8" rx="4" fill="#ffffff" opacity="0.13"/>
+   ${b14Screw(258,419)}${b14Screw(462,419)}
+   <rect x="338" y="352" width="44" height="54" fill="url(#ef2Steel)" stroke="#14171b" stroke-width="1.1"/>
+   <rect x="322" y="344" width="76" height="12" rx="4" fill="url(#ef2Brass)" stroke="#14171b" stroke-width="1.1"/>
+   <circle cx="${cx}" cy="${cy}" r="${R+15}" fill="url(#ef2Brass)" stroke="#101216" stroke-width="1.5"/>
+   <circle cx="${cx}" cy="${cy}" r="${R+8}" fill="none" stroke="#000000" stroke-width="2" opacity="0.16"/>
+   <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#ef2Face)" stroke="#14171b" stroke-width="1"/>
    ${ticks}
-   <line x1="${cx-R}" y1="${cy}" x2="${cx+R}" y2="${cy}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="5 4" opacity="0.8"/>
-   <line x1="${cx}" y1="${cy-R}" x2="${cx}" y2="${cy+R}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="5 4" opacity="0.45"/>
-   <line x1="${(tx+1.6).toFixed(1)}" y1="${(ty+2.2).toFixed(1)}" x2="${(nx+1.6).toFixed(1)}" y2="${(ny+2.2).toFixed(1)}" stroke="#000000" stroke-width="3.4" stroke-linecap="round" opacity="0.16"/>
-   <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${cx}" y2="${cy}" stroke="url(#efdSteel)" stroke-width="3" stroke-linecap="round"/>
-   <circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="5" fill="url(#efdSteel)" stroke="var(--ink)" stroke-width="1"/>
-   <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#dc2626" stroke-width="3.6" stroke-linecap="round"/>
-   <line x1="${cx}" y1="${cy}" x2="${(cx+(R-30)*Math.cos(da)).toFixed(1)}" y2="${(cy+(R-30)*Math.sin(da)).toFixed(1)}" stroke="#fca5a5" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
-   <circle cx="${cx}" cy="${cy}" r="6.5" fill="url(#efdBrass)" stroke="var(--ink)" stroke-width="1.1"/>
-   <circle cx="${cx}" cy="${cy}" r="2" fill="var(--ink)"/>
-   <ellipse cx="138" cy="76" rx="54" ry="17" transform="rotate(-26 138 76)" fill="#ffffff" opacity="0.10"/>
-   <ellipse cx="222" cy="160" rx="40" ry="12" transform="rotate(-26 222 160)" fill="#ffffff" opacity="0.06"/>
-   <text x="${(nx+8).toFixed(1)}" y="${(ny+4).toFixed(1)}" style="fill:#dc2626;font-size:12px;font-weight:800">N</text>
-   <text class="ins-num-sm" x="${cx+R+2}" y="${cy-8}" text-anchor="end">${T("الأفقي","horizontal")}</text>
-   <text class="ins-num-sm" x="180" y="14" text-anchor="middle">${T("دائرة الميل","Dip circle")}</text>
-   <text class="ins-lc" x="180" y="250" text-anchor="middle">LC = 1°</text>
-  </svg>`;
+   <line x1="${cx-R}" y1="${cy}" x2="${cx+R}" y2="${cy}" stroke="#8a94a0" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.85"/>
+   <line x1="${cx}" y1="${cy-R}" x2="${cx}" y2="${cy+R}" stroke="#8a94a0" stroke-width="1" stroke-dasharray="6 5" opacity="0.45"/>
+   <line x1="${(tx+2).toFixed(1)}" y1="${(ty+3).toFixed(1)}" x2="${(nx+2).toFixed(1)}" y2="${(ny+3).toFixed(1)}" stroke="#000000" stroke-width="4" stroke-linecap="round" opacity="0.16"/>
+   <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${cx}" y2="${cy}" stroke="url(#ef2Steel)" stroke-width="4" stroke-linecap="round"/>
+   <circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="6" fill="url(#ef2Steel)" stroke="#14171b" stroke-width="1"/>
+   <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
+   <line x1="${cx}" y1="${cy}" x2="${(cx+(R-44)*Math.cos(da)).toFixed(1)}" y2="${(cy+(R-44)*Math.sin(da)).toFixed(1)}" stroke="#fca5a5" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+   <circle cx="${cx}" cy="${cy}" r="9" fill="url(#ef2Brass)" stroke="#14171b" stroke-width="1.1"/>
+   <circle cx="${cx}" cy="${cy}" r="2.6" fill="#14171b"/>
+   <ellipse cx="300" cy="118" rx="80" ry="24" transform="rotate(-26 300 118)" fill="#ffffff" opacity="0.10"/>
+   <text x="${(nx+13).toFixed(1)}" y="${(ny+5).toFixed(1)}" style="fill:#ff7a6e;font-size:15px;font-weight:800">N</text>
+   <text x="${cx+R+30}" y="${cy-10}" text-anchor="middle" font-size="11" fill="#aeb9c2">${T("الأفقي","horizontal")}</text>
+   <text x="360" y="30" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="2" fill="#b6c1ca">${T("دائرة الميل","DIP CIRCLE")}</text>
+   <text x="360" y="530" text-anchor="middle" font-size="11" fill="#8b96a1">LC = 1°</text>`;
 }
-function efOscSVG(b){
+function ef2OscInner(b){
   const g=efMag(b);
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("منظر علوي لمغناطيس قضيبي صغير معلّق بخيط رفيع من حامل، يتذبذب في المستوى الأفقي حول خط الزوال المغناطيسي المرجعي المتقطع","A view from above of a small bar magnet suspended by a fine thread from a stand, oscillating in the horizontal plane about the dashed magnetic meridian reference line")}">
+  let trayRows="";
+  LAB_EF.MAGS.forEach((mg,s)=>{
+    const cy=76+s*44,fitted=mg.key===b.mag;
+    trayRows+=`
+    <g opacity="${fitted?0.38:1}">
+      <rect x="42" y="${cy-13}" width="58" height="26" rx="4" fill="#2f6bd8" stroke="#14171b" stroke-width=".9"/>
+      <rect x="71" y="${cy-13}" width="29" height="26" rx="4" fill="#d83a2f" stroke="#14171b" stroke-width=".9"/>
+      <text x="56" y="${cy+4}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">S</text>
+      <text x="86" y="${cy+4}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">N</text>
+    </g>
+    <text x="112" y="${cy-1}" font-size="11.5" font-weight="700" fill="#e8eef4">${T(mg.nameAr,mg.nameEn)}</text>
+    <text x="112" y="${cy+14}" font-size="9.5" fill="#8b96a1" dir="ltr">m = ${mg.m.toFixed(2)}</text>
+    ${fitted?`<text x="200" y="${cy-16}" text-anchor="end" font-size="9.5" font-weight="700" fill="#7ee2a0">${T("معلّق الآن","SUSPENDED")}</text>`:`<rect x="26" y="${cy-19}" width="182" height="38" fill="#ffffff" opacity="0" style="cursor:pointer"/>`}`;
+  });
+  return `
    <defs>
-    <linearGradient id="efoSteel" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#e5e7eb"/><stop offset="50%" stop-color="#9ca3af"/><stop offset="100%" stop-color="#6b7280"/>
-    </linearGradient>
-    <linearGradient id="efoRed" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#f87171"/><stop offset="55%" stop-color="#dc2626"/><stop offset="100%" stop-color="#991b1b"/>
-    </linearGradient>
-    <linearGradient id="efoBlue" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#60a5fa"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e40af"/>
-    </linearGradient>
-    <linearGradient id="efoPlate" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#efe7d2"/><stop offset="100%" stop-color="#d8ccab"/>
-    </linearGradient>
+    <linearGradient id="efo2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/></linearGradient>
+    <linearGradient id="efo2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e5e7eb"/><stop offset="50%" stop-color="#9ca3af"/><stop offset="100%" stop-color="#6b7280"/></linearGradient>
+    <linearGradient id="efo2Red" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f87171"/><stop offset="55%" stop-color="#dc2626"/><stop offset="100%" stop-color="#991b1b"/></linearGradient>
+    <linearGradient id="efo2Blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e40af"/></linearGradient>
+    <linearGradient id="efo2Plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#efe7d2"/><stop offset="100%" stop-color="#d8ccab"/></linearGradient>
    </defs>
-   <rect class="b13-bench" x="0" y="196" width="360" height="6"/>
-   <rect class="b13-benchfront" x="0" y="202" width="360" height="14"/>
-   <rect x="146" y="6" width="68" height="19" rx="5" fill="url(#efoSteel)" stroke="var(--ink)" stroke-width="1.2"/>
-   <rect x="146" y="6" width="68" height="6" rx="3" fill="#ffffff" opacity="0.35"/>
-   ${b14Screw(158,15)}${b14Screw(202,15)}
-   <rect x="44" y="106" width="272" height="34" rx="5" fill="url(#efoPlate)" stroke="var(--ink)" stroke-width="1.1"/>
-   <rect x="44" y="106" width="272" height="8" rx="4" fill="#ffffff" opacity="0.25"/>
-   ${b14Screw(54,134)}${b14Screw(306,134)}
-   <line x1="58" y1="123" x2="302" y2="123" stroke="var(--teal)" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.85"/>
-   <polygon points="302,123 294,119.5 294,126.5" fill="var(--teal)" opacity="0.85"/>
-   <text class="ins-num-sm" x="308" y="100" text-anchor="end">${T("خط الزوال المغناطيسي","magnetic meridian")}</text>
-   <text class="ins-num-sm" x="180" y="46" text-anchor="middle">${T("منظر من الأعلى","view from above")}</text>
-   <line x1="180" y1="25" x2="173" y2="102" stroke="var(--muted)" stroke-width="1.1"/>
-   <line x1="180" y1="25" x2="187" y2="102" stroke="var(--muted)" stroke-width="1.1"/>
-   <ellipse cx="180" cy="133" rx="68" ry="5" fill="#000000" opacity="0.14"/>
-   <g id="efMagG">
-     <path d="M171,110 Q180,98 189,110" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
-     <rect x="118" y="109" width="62" height="26" rx="5" fill="url(#efoBlue)" stroke="var(--ink)" stroke-width="1.2"/>
-     <rect x="180" y="109" width="62" height="26" rx="5" fill="url(#efoRed)" stroke="var(--ink)" stroke-width="1.2"/>
-     <rect x="118" y="109" width="124" height="8" rx="4" fill="#ffffff" opacity="0.20"/>
-     <line x1="180" y1="109" x2="180" y2="135" stroke="var(--ink)" stroke-width="1.4"/>
-     <text x="149" y="127" text-anchor="middle" style="fill:#fff;font-size:12px;font-weight:800">S</text>
-     <text x="211" y="127" text-anchor="middle" style="fill:#fff;font-size:12px;font-weight:800">N</text>
+   <rect x="0" y="0" width="720" height="540" fill="url(#efo2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <g>
+    <rect x="20" y="26" width="196" height="168" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="23" y="29" width="190" height="162" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="118" y="47" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">${T("صينية المغناطيسات","MAGNET TRAY")}</text>
+    ${trayRows}
    </g>
-   <circle class="ins-hub" cx="180" cy="122" r="4.5"/>
-   <text class="ins-num-sm" x="180" y="162" text-anchor="middle">${T(g.nameAr,g.nameEn)}${T(": مغناطيس معلّق يتذبذب أفقيًا",": a suspended magnet oscillating horizontally")}</text>
-   <text class="ins-num-sm" x="180" y="182" text-anchor="middle" dir="ltr">m = ${g.m.toFixed(2)} A·m² · I = ${(g.I*1e6).toFixed(2)} ×10⁻⁶ kg·m²</text>
-  </svg>`;
+   <ellipse cx="460" cy="412" rx="215" ry="8" fill="#000" opacity=".32"/>
+   <rect x="252" y="176" width="416" height="224" rx="8" fill="url(#efo2Plate)" stroke="#14171b" stroke-width="1.2"/>
+   <rect x="252" y="176" width="416" height="10" rx="5" fill="#ffffff" opacity="0.25"/>
+   ${b14Screw(266,190)}${b14Screw(654,190)}${b14Screw(266,386)}${b14Screw(654,386)}
+   <line x1="272" y1="288" x2="648" y2="288" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="7 6" opacity="0.9"/>
+   <polygon points="648,288 638,284 638,292" fill="#0f766e" opacity="0.9"/>
+   <text x="640" y="206" text-anchor="end" font-size="11" fill="#5b5340">${T("خط الزوال المغناطيسي","magnetic meridian")}</text>
+   <rect x="398" y="30" width="124" height="24" rx="6" fill="url(#efo2Steel)" stroke="#14171b" stroke-width="1.2"/>
+   <rect x="398" y="30" width="124" height="7" rx="3.5" fill="#ffffff" opacity="0.35"/>
+   ${b14Screw(412,42)}${b14Screw(508,42)}
+   <text x="460" y="76" text-anchor="middle" font-size="11" fill="#aeb9c2">${T("منظر من الأعلى","view from above")}</text>
+   <line x1="460" y1="54" x2="448" y2="262" stroke="#9aa4ae" stroke-width="1.3"/>
+   <line x1="460" y1="54" x2="472" y2="262" stroke="#9aa4ae" stroke-width="1.3"/>
+   <ellipse cx="460" cy="300" rx="86" ry="6" fill="#000000" opacity="0.14"/>
+   <g id="ef2MagG">
+     <path d="M448,272 Q460,258 472,272" fill="none" stroke="#14171b" stroke-width="2"/>
+     <rect x="385" y="271" width="75" height="34" rx="6" fill="url(#efo2Blue)" stroke="#14171b" stroke-width="1.2"/>
+     <rect x="460" y="271" width="75" height="34" rx="6" fill="url(#efo2Red)" stroke="#14171b" stroke-width="1.2"/>
+     <rect x="385" y="271" width="150" height="9" rx="4" fill="#ffffff" opacity="0.20"/>
+     <line x1="460" y1="271" x2="460" y2="305" stroke="#14171b" stroke-width="1.6"/>
+     <text x="422" y="294" text-anchor="middle" style="fill:#fff;font-size:13px;font-weight:800">S</text>
+     <text x="498" y="294" text-anchor="middle" style="fill:#fff;font-size:13px;font-weight:800">N</text>
+   </g>
+   <circle cx="460" cy="288" r="5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
+   <text x="460" y="352" text-anchor="middle" font-size="12" fill="#3f3826">${T(g.nameAr,g.nameEn)}${T(": مغناطيس معلّق يتذبذب أفقيًا",": a suspended magnet oscillating horizontally")}</text>
+   <text x="460" y="374" text-anchor="middle" font-size="11.5" fill="#3f3826" dir="ltr">m = ${g.m.toFixed(2)} A·m² · I = ${(g.I*1e6).toFixed(2)} ×10⁻⁶ kg·m²</text>
+   <text x="460" y="440" text-anchor="middle" font-size="11" fill="#8b96a1">${T("المس مغناطيسًا آخر في الصينية لتعليقه مكانه: لكل مغناطيس توقيتاته المحفوظة في جدوله","Tap another magnet in the tray to suspend it instead: every magnet keeps its own saved timings in its table")}</text>`;
 }
 function buildEfBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_EF.SCALE);
   if(!b.mag)b.mag="a";
+  if(!b.rowsSet)b.rowsSet={a:session.rows||[],b:[],c:[]};
+  if(!b.rowsSet[b.mag])b.rowsSet[b.mag]=[];
+  session.rows=b.rowsSet[b.mag];
   if(b.t0==null)b.t0=performance.now();
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
@@ -43094,26 +43143,15 @@ function buildEfBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("قياسان سلبيان بلا أي مصدر طاقة. المرحلة الأولى: دائرة ميل إبرتها مستقرة عند زاوية ميل هذه الجلسة، وتدريجها المطبوع أصغر قسم فيه درجة واحدة. المرحلة الثانية: مغناطيس صغير معلّق يتذبذب أفقيًا، عزمُه المغناطيسي المعلن ","Two passive measurements with no power supply at all. Stage one: a dip circle whose needle rests at the dip angle of this session, its printed scale having a least count of one degree. Stage two: a small suspended magnet oscillating horizontally, its stated magnetic moment ")}<b dir="ltr" id="efIntroM"></b>${T(" وعزم قصوره المعلن "," and its stated moment of inertia ")}<b dir="ltr" id="efIntroI"></b>${T(". ومقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي 4 ثوانٍ من زمن التجربة، وساعة الإيقاف تعرض زمن التجربة نفسه. القيم المقبولة للمجال مخفية حتى الاستخراج.",". The time scale is compressed and declared: one real second equals 4 experiment seconds, and the stopwatch displays experiment time itself. The accepted field values stay hidden until the extraction.")}</p>
+   <p class="small" style="margin:0 0 8px">${T("قياسان سلبيان بلا أي مصدر طاقة. المرحلة الأولى: دائرة ميل إبرتها مستقرة عند زاوية ميل هذه الجلسة، وتدريجها المطبوع أصغر قسم فيه درجة واحدة، فتقرأ موضع طرفها الشمالي الأحمر بعينك وزر التسجيل يلتقط الزاوية كما تقف الإبرة تمامًا. المرحلة الثانية: مغناطيس صغير معلّق يتذبذب أفقيًا، تختاره بالضغط عليه في صينية المغناطيسات داخل المشهد، وعزمُه المغناطيسي المعلن ","Two passive measurements with no power supply at all. Stage one: a dip circle whose needle rests at the dip angle of this session, its printed scale having a least count of one degree, so you read the position of its red north tip with your eye and the record button captures the angle exactly as the needle stands. Stage two: a small suspended magnet oscillating horizontally, which you choose by tapping it in the magnet tray inside the scene, its stated magnetic moment ")}<b dir="ltr" id="efIntroM"></b>${T(" وعزم قصوره المعلن "," and its stated moment of inertia ")}<b dir="ltr" id="efIntroI"></b>${T("، ولكل مغناطيس من الثلاثة توقيتاته المحفوظة في جدوله الخاص. ومقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي ثانيتين من زمن التجربة، وساعة الإيقاف تعرض زمن التجربة نفسه. القيم المقبولة للمجال مخفية حتى الاستخراج."," , and each of the three magnets keeps its own saved timings in its own table. The time scale is compressed and declared: one real second equals 2 experiment seconds, and the stopwatch displays experiment time itself. The accepted field values stay hidden until the extraction.")}</p>
    <div class="lab-matrow" style="align-items:center">
      <button type="button" class="lab-chip" id="efStage1"></button>
      <button type="button" class="lab-chip" id="efStage2"></button>
    </div>
-   <div id="efSec1">
-     <div class="lab-scene" id="efDipScene" dir="ltr"></div>
-     <div class="lab-fields">
-       <div class="lab-field"><label class="fldlbl" for="efInDip">${T("قراءتك لزاوية الميل من تدريج الدائرة (درجة)","Your dip angle reading from the circle scale (degrees)")}</label>
-       <input class="lab-read-input" id="efInDip" type="text" inputmode="decimal" dir="ltr" autocomplete="off"></div>
-     </div>
-     <button class="btn amber block" id="efRecDip" style="margin-top:10px;min-height:52px">${T("تسجيل زاوية الميل","Record the dip angle")}</button>
-   </div>
-   <div id="efSec2">
-     <label class="fldlbl">${T("المغناطيس المعلّق: بدّله فيتغيّر عزمُه المغناطيسي المعلن وزمنُه الدوري معًا، ويمسح التبديلُ التوقيتاتِ المسجلة لأنها قيست بمغناطيس آخر","The suspended magnet: swap it and its stated magnetic moment and its period change together; swapping clears the recorded timings, because they were measured with a different magnet")}</label>
-     <div class="lab-matrow" style="align-items:center;margin:6px 0 10px">
-       ${LAB_EF.MAGS.map(g=>`<button type="button" class="lab-chip" data-mag="${g.key}">${T(g.nameAr,g.nameEn)} · <span dir="ltr">m = ${g.m.toFixed(2)} A·m²</span></button>`).join("")}
-     </div>
-     <div class="lab-scene" id="efOscScene" dir="ltr"></div>
-     <div class="lab-duo" style="margin-top:10px;flex-direction:column">
+   <p class="small" id="efState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="efScene" dir="ltr"><svg id="ef2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة مجال الأرض على طاولة المعمل: في المرحلة الأولى دائرة ميل نحاسية بتدريج درجات مطبوع وإبرة حرة طرفها الشمالي الأحمر مائل تحت الأفق عند زاوية ميل الجلسة، وفي المرحلة الثانية صينية فيها ثلاثة مغناطيسات معلنة العزم ومغناطيس قضيبي معلّق بخيط من حامل يتذبذب أفقيًا فوق لوحة مرسوم عليها خط الزوال المغناطيسي","The Earth's field bench on the lab table: in stage one a brass dip circle with a printed degree scale and a free needle whose red north tip dips below the horizontal at the dip angle of the session, and in stage two a tray of three magnets of stated moments and a bar magnet suspended by a thread from a stand, oscillating horizontally over a plate marked with the magnetic meridian line")}"></svg></div>
+   <div id="efSwBox" style="margin-top:10px">
+     <div class="lab-duo" style="flex-direction:column">
        <div id="efSw"></div>
        <div class="lab-extract" style="align-self:stretch;margin-top:0">
          <div class="lab-xrow"><span>${T("العزم المغناطيسي المعلن m","Stated magnetic moment m")}</span><b dir="ltr" id="efXM"></b></div>
@@ -43121,14 +43159,15 @@ function buildEfBench(session){
          <div class="lab-xrow"><span>${T("عدد الذبذبات المطلوب توقيته","Oscillations to time")}</span><b dir="ltr">20</b></div>
        </div>
      </div>
-     <button class="btn amber block" id="efRecT" style="margin-top:10px;min-height:52px">${T("تسجيل زمن العشرين ذبذبة","Record the time of the 20 oscillations")}</button>
    </div>
+   <button class="btn amber block" id="efRec" style="margin-top:10px;min-height:52px"></button>
    <p class="small lab-hint" id="efHint"></p>
    ${b15TabsHTML("ef")}
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#efHint");
+  const svg=q("#ef2Svg");
   if(session.sw)q("#efSw").appendChild(session.sw.el);
   const paint=()=>{
     const g=efMag(b);
@@ -43136,37 +43175,59 @@ function buildEfBench(session){
     const ii=q("#efIntroI");if(ii)ii.textContent="I = "+(g.I*1e6).toFixed(2)+" ×10⁻⁶ kg·m²";
     const xm=q("#efXM");if(xm)xm.textContent=g.m.toFixed(2)+" A·m²";
     const xi=q("#efXI");if(xi)xi.textContent=(g.I*1e6).toFixed(2)+" ×10⁻⁶ kg·m²";
-    stage.querySelectorAll("[data-mag]").forEach(ch=>ch.classList.toggle("on",b.mag===ch.dataset.mag));
     const s1=q("#efStage1"),s2=q("#efStage2");
     if(s1){s1.textContent=T("المرحلة ١: زاوية الميل","Stage 1: the dip angle")+(b.dipRead!=null?T("، سُجّلت "," , recorded ")+AR(b.dipRead)+"°":"");s1.classList.toggle("on",b.stage===1);s1.classList.toggle("done",b.dipRead!=null);}
     if(s2){s2.textContent=T("المرحلة ٢: ذبذبة المغناطيس","Stage 2: the magnet oscillation")+(session.rows.length?T("، محاولات مسجلة: "," , attempts recorded: ")+AR(session.rows.length):"");s2.classList.toggle("on",b.stage===2);s2.classList.toggle("done",session.rows.length>0);}
-    const sec1=q("#efSec1"),sec2=q("#efSec2");
-    if(sec1)sec1.style.display=b.stage===1?"":"none";
-    if(sec2)sec2.style.display=b.stage===2?"":"none";
-    const ds=q("#efDipScene");if(ds&&b.stage===1)ds.innerHTML=efDipSVG(b);
-    const os=q("#efOscScene");if(os&&b.stage===2&&!os.innerHTML)os.innerHTML=efOscSVG(b);
+    const swb=q("#efSwBox");if(swb)swb.style.display=b.stage===2?"":"none";
+    const st=q("#efState");
+    if(st)st.innerHTML=b.stage===1
+      ?T("دائرة الميل: الإبرة الحرة مستقرة وطرفها الشمالي الأحمر مائل تحت الخط الأفقي المتقطع. اقرأ موضعه على التدريج المطبوع لأقرب درجة واحدة (أصغر قسم 1°)، ثم اضغط زر «تسجيل زاوية الميل» فيلتقط الزاوية كما تقف الإبرة تمامًا.","Dip circle: the free needle is at rest with its red north tip tilted below the dashed horizontal line. Read its position on the printed scale to the nearest one degree (least count 1°), then press «Record the dip angle» and it captures the angle exactly as the needle stands.")
+      :T("المغناطيس المعلّق الآن: ","The magnet now suspended: ")+"<b>"+T(g.nameAr,g.nameEn)+"</b>"+T("، يتذبذب أفقيًا حول خط الزوال. شغّل ساعة الإيقاف لحظة عبوره خط الزوال وعدّ عشرين ذبذبة كاملة ثم أوقفها وسجّل. بدّل المغناطيس بالضغط على آخر في الصينية داخل المشهد، ولكل مغناطيس توقيتاته المحفوظة."," , oscillating horizontally about the meridian line. Start the stopwatch at the instant it crosses the meridian, count twenty full oscillations, then stop it and record. Swap the magnet by tapping another one in the tray inside the scene; every magnet keeps its own saved timings.");
+    const rc=q("#efRec");
+    if(rc)rc.textContent=b.stage===1?T("تسجيل زاوية الميل","Record the dip angle"):T("تسجيل زمن العشرين ذبذبة","Record the time of the 20 oscillations");
+    if(svg)svg.innerHTML=b.stage===1?ef2DipInner(b):ef2OscInner(b);
+    paintEfData(session);
   };
-  paint();paintEfData(session);b15WireTabs(stage,"ef",b);
+  paint();b15WireTabs(stage,"ef",b);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#efStage1").onclick=()=>{if(b.stage!==1){b.stage=1;paint();}};
   q("#efStage2").onclick=()=>{if(b.stage!==2){b.stage=2;paint();}};
-  stage.querySelectorAll("[data-mag]").forEach(ch=>{ch.onclick=()=>{
-    const k=ch.dataset.mag;if(b.mag===k)return;
-    b.mag=k;session.rows.length=0;
+  const swapMagnet=key=>{
+    if(b.mag===key)return;
+    b.mag=key;session.rows=b.rowsSet[key];
     if(session.sw)session.sw.reset();
     b.t0=performance.now();
-    const os=q("#efOscScene");if(os)os.innerHTML=efOscSVG(b);
-    paint();paintEfData(session);
-    hint.textContent=T("بُدّل المغناطيس المعلّق: عزمُه المغناطيسي المعلن الجديد غيّر زمنه الدوري، فمُسحت التوقيتات القديمة لأنها قِيست بمغناطيس آخر. وقّت المغناطيس الجديد عشرين ذبذبة وسجّل من جديد.","The suspended magnet was swapped: its new stated magnetic moment changes its period, so the old timings were cleared because they were measured with a different magnet. Time the new magnet over twenty oscillations and record afresh.");
-  };});
-  q("#efRecDip").onclick=()=>{
-    const v=parseReading(q("#efInDip").value);
-    if(isNaN(v)||!(v>0)||v>90){hint.textContent=T("اقرأ موضع طرف الإبرة الشمالي على تدريج الدائرة لأقرب درجة واكتب قراءتك في خانتها أولًا.","Read the position of the north tip of the needle on the circle scale to the nearest degree and type your reading in its box first.");return;}
-    b.dipRead=Math.round(v);
-    paint();paintEfData(session);
-    hint.textContent=T("سُجّلت زاوية الميل في الجدول. انتقل إلى المرحلة الثانية من شريحة المرحلة بالأعلى.","Dip angle recorded in the table. Move to stage two from the stage chip above.");
+    paint();
+    const g=efMag(b);
+    hint.textContent=T("عُلّق ","Suspended ")+T(g.nameAr,g.nameEn)+T(" مكانه: عزمُه المغناطيسي المعلن "," in its place: its stated magnetic moment ")+g.m.toFixed(2)+T(" غيّر زمنه الدوري، والجدول المعروض الآن هو جدول هذا المغناطيس نفسه ("," changed its period, and the table now shown is this magnet's own (")+AR(session.rows.length)+T(" محاولات محفوظة له). توقيتات المغناطيسات الأخرى محفوظة كما هي في جداولها، وإكمال أي مغناطيس واحد مع زاوية الميل يحقق هدف التجربة."," attempts saved for it). The other magnets' timings are kept exactly as they are in their own tables, and completing any single magnet together with the dip angle achieves the aim of the experiment.");
   };
-  q("#efRecT").onclick=()=>{
+  /* Direct manipulation only: handlers live on the persistent
+     SVG root and hit-test by coordinates converted through the
+     letterbox-aware svgPt (meet scale plus centred offsets),
+     so taps land on the drawn tray rows at every workspace
+     fit, height cap, hug and upscale. A tap applies at
+     pointerdown itself, so no repaint can swallow it. */
+  const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/540),ox=(r.width-720*s)/2,oy=(r.height-540*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished||b.stage!==2)return;
+    const p=svgPt(e);
+    if(p.x>=26&&p.x<=208&&p.y>=57&&p.y<=183){
+      const ix=Math.floor((p.y-57)/44);
+      if(ix>=0&&ix<3)swapMagnet(LAB_EF.MAGS[ix].key);
+    }
+  });
+  q("#efRec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(b.stage===1){
+      /* Record captures the needle exactly as it stands on the
+         printed scale, rounded once to the scale's own least
+         count of one degree: displayed equals stored equals
+         scored, as on every rebuilt bench. */
+      b.dipRead=Math.round(b.dip);
+      paint();
+      hint.textContent=T("سُجّلت زاوية الميل ","The dip angle was recorded as ")+AR(b.dipRead)+T(" درجة كما وقفت الإبرة على التدريج. انتقل إلى المرحلة الثانية من شريحة المرحلة بالأعلى."," degrees, exactly as the needle stood on the scale. Move to stage two from the stage chip above.");
+      return;
+    }
     if(!session.sw)return;
     if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا لحظة إتمام الذبذبة العشرين، ثم سجّل.","Stop the stopwatch first at the instant the twentieth oscillation completes, then record.");return;}
     const t=session.sw.value();
@@ -43174,18 +43235,25 @@ function buildEfBench(session){
     const tr=+t.toFixed(1),Tm=tr/LAB_EF.NOSC;
     session.rows.push({t:tr,T:Tm,Bh:efBhOf(Tm,b)});
     session.sw.reset();
-    paint();paintEfData(session);
-    hint.textContent=T("سُجّلت المحاولة في الجدول. كرر التوقيت مرة أو مرتين إن أردت، فالاستخراج يأخذ متوسط زمنك الدوري.","Attempt recorded in the table. Repeat the timing once or twice if you wish; the extraction takes the mean of your periods.");
+    paint();
+    hint.textContent=T("سُجّلت المحاولة في جدول هذا المغناطيس. كرر التوقيت مرة أو مرتين إن أردت، فالاستخراج يأخذ متوسط زمنك الدوري.","Attempt recorded in this magnet's table. Repeat the timing once or twice if you wish; the extraction takes the mean of your periods.");
   };
+  /* The magnet's angle is a pure function of the SAME
+     experiment time the scaled stopwatch displays (absolute
+     elapsed wall time times the stated scale, never frame
+     deltas), so the motion the learner times and the watch
+     share one time base at any frame rate: the magnet
+     completes exactly one oscillation per efPeriod of the
+     watch's own value. */
   const loop=()=>{
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
     if(session.sw)session.sw.update();
     if(b.stage===2){
-      const g=stage.querySelector("#efMagG");
+      const g=svg.querySelector("#ef2MagG");
       if(g){
         const tExp=(performance.now()-b.t0)*LAB_EF.SCALE/1000;
         const phi=28*Math.cos(2*Math.PI*tExp/efPeriod(b));
-        g.setAttribute("transform",`rotate(${phi.toFixed(2)} 180 122)`);
+        g.setAttribute("transform",`rotate(${phi.toFixed(2)} 460 288)`);
       }
     }
     window.__raf=requestAnimationFrame(loop);
@@ -43576,8 +43644,8 @@ Object.assign(LAB_DEFS,{
         aim:"قياس مجال الأرض المغناطيسي كاملًا: زاوية ميله على دائرة ميل، ومركّبته الأفقية من زمن ذبذبة مغناطيس معلّق، ثم مجاله الكلي من قياسيك معًا.",
         idea:"مجال الأرض ليس أفقيًا: إبرة حرة في مستوٍ رأسي تميل تحت الأفق بزاوية الميل δ، صفرًا عند خط الاستواء المغناطيسي و90 درجة عند القطبين، وقيمتها هنا في نطاق خطوط العرض المتوسطة الشمالية. والبوصلة العادية لا ترى إلا المركّبة الأفقية Bh، وهي التي تعيد المغناطيس المعلّق إلى خط الزوال كلما أُزيح، فيتذبذب بزمن دوري يطيع T تساوي 2π في جذر (I على mBh): كلما قويّت المركّبة الأفقية أسرع الذبذبة. فإذا قست الزاوية والزمن الدوري عرفت المركّبة الأفقية من الذبذبة، والمجال الكلي من قسمتها على جيب تمام زاوية ميلك.",
         steps:[
-          "المرحلة الأولى: انظر إلى دائرة الميل. الإبرة مستقرة وطرفها الشمالي الأحمر مائل تحت الخط الأفقي المتقطع. اقرأ موضع طرفها على التدريج المطبوع لأقرب درجة واحدة واكتب قراءتك في خانتها واضغط «تسجيل زاوية الميل».",
-          "انتقل إلى المرحلة الثانية من شريحة المرحلة: المغناطيس المعلّق يتذبذب أفقيًا حول خط الزوال المتقطع، وعزمُه المغناطيسي وعزم قصوره معلنان على المنصة.",
+          "المرحلة الأولى: انظر إلى دائرة الميل. الإبرة مستقرة وطرفها الشمالي الأحمر مائل تحت الخط الأفقي المتقطع. اقرأ موضع طرفها على التدريج المطبوع لأقرب درجة واحدة، ثم اضغط «تسجيل زاوية الميل» فيلتقط الزر الزاوية كما تقف الإبرة على التدريج تمامًا.",
+          "انتقل إلى المرحلة الثانية من شريحة المرحلة: المغناطيس المعلّق يتذبذب أفقيًا حول خط الزوال المتقطع، وعزمُه المغناطيسي وعزم قصوره معلنان على المنصة، ويمكنك تبديله بالضغط على مغناطيس آخر في صينية المغناطيسات داخل المشهد، ولكل مغناطيس توقيتاته المحفوظة في جدوله الخاص.",
           "شغّل ساعة الإيقاف بضغطة منك لحظة عبور المغناطيس خط الزوال في اتجاه بعينه، وعدّ ذبذبة كاملة كلما عاد إلى العبور نفسه بالاتجاه نفسه.",
           "عند إتمام الذبذبة العشرين أوقف الساعة بضغطة منك في اللحظة نفسها، واضغط «تسجيل زمن العشرين ذبذبة»: يحفظ الصف زمنك وزمنك الدوري ومركّبتك الأفقية منه.",
           "كرر التوقيت مرة أو مرتين إن أردت مزيدًا من الثقة: الاستخراج يأخذ متوسط زمنك الدوري من محاولاتك كلها.",
@@ -43590,8 +43658,8 @@ Object.assign(LAB_DEFS,{
         aim:"To measure the Earth's magnetic field in full: its dip angle on a dip circle, its horizontal component from the oscillation period of a suspended magnet, and its total field from your two measurements together.",
         idea:"The Earth's field is not horizontal: a needle free in a vertical plane tilts below the horizontal by the dip angle δ, zero at the magnetic equator and 90 degrees at the poles, and here it lies in the range of middle northern latitudes. An ordinary compass sees only the horizontal component Bh, and that component is what swings a suspended magnet back to the meridian whenever it is displaced, so it oscillates with a period obeying T equals 2 pi times the root of I over m Bh: the stronger the horizontal component, the faster the oscillation. So if you measure the angle and the period, the oscillation gives you the horizontal component, and dividing it by the cosine of your dip angle gives you the total field.",
         steps:[
-          "Stage one: look at the dip circle. The needle is at rest with its red north tip tilted below the dashed horizontal line. Read the position of its tip on the printed scale to the nearest one degree, type your reading in its box, and press «Record the dip angle».",
-          "Move to stage two from the stage chip: the suspended magnet oscillates horizontally about the dashed meridian line, and its magnetic moment and moment of inertia are stated on the bench.",
+          "Stage one: look at the dip circle. The needle is at rest with its red north tip tilted below the dashed horizontal line. Read the position of its tip on the printed scale to the nearest one degree, then press «Record the dip angle» and the button captures the angle exactly as the needle stands on the scale.",
+          "Move to stage two from the stage chip: the suspended magnet oscillates horizontally about the dashed meridian line, and its magnetic moment and moment of inertia are stated on the bench, and you can swap it by tapping another magnet in the magnet tray inside the scene, each magnet keeping its own saved timings in its own table.",
           "Start the stopwatch with your own tap at the instant the magnet crosses the meridian in one chosen direction, and count one full oscillation each time it returns to the same crossing in the same direction.",
           "At the completion of the twentieth oscillation, stop the watch with your own tap at that same instant, and press «Record the time of the 20 oscillations»: the row stores your time, your period, and your horizontal component from it.",
           "Repeat the timing once or twice if you want more confidence: the extraction takes the mean of your periods over all your attempts.",
@@ -59241,65 +59309,181 @@ function scoExtract(runs,n){
   const slope=sxy/sxx,theo=LAB_SCO.MU0*n,errPct=Math.abs(slope-theo)/theo*100;
   return {ok:true,gates:gates,counted:counted,excluded:excluded,slope:slope,theo:theo,errPct:errPct,acc:100-errPct};
 }
-function scoSceneSVG(b){
-  const ptA=(cx,cy,r,f)=>{const th=(135-90*f)*Math.PI/180;return [cx+r*Math.cos(th),cy-r*Math.sin(th)];};
-  let ticksA="";
-  for(let j=0;j<=12;j++){
-    const f=j/12,a=ptA(70,196,32,f),c=ptA(70,196,32-(j%3===0?8:5),f);
-    ticksA+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}" stroke="var(--ink)" stroke-width="${j%3===0?1.4:0.8}"/>`;
+function sco2Post(x,ty,cap){
+  return `<rect x="${(x-4.5).toFixed(1)}" y="${ty-20}" width="9" height="20" fill="url(#sco2Steel)" stroke="#14171b" stroke-width=".8"/>
+   <circle cx="${x}" cy="${ty-24}" r="8.5" fill="${cap}" stroke="#101216" stroke-width="1.4"/>
+   <circle cx="${x}" cy="${ty-24}" r="3" fill="#0c0e10"/>`;
+}
+function sco2Wire(d,color,w){
+  return `<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="${(w||5)+3}" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><path d="${d}" fill="none" stroke="${color}" stroke-width="${w||5}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function sco2LCD(x,y,w,val,unit){
+  return `<rect x="${x}" y="${y}" width="${w}" height="46" rx="7" fill="#101216"/>
+   <rect x="${x+5}" y="${y+5}" width="${w-10}" height="36" rx="4" fill="#c9dcb2"/>
+   <text x="${x+w-32}" y="${y+33}" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="27" font-weight="700" fill="#1d2812">${val}</text>
+   <text x="${x+w-24}" y="${y+33}" font-size="13" font-weight="700" fill="#1d2812">${unit}</text>`;
+}
+function sco2Screw(x,y){
+  return `<g><circle cx="${x}" cy="${y}" r="3.2" fill="#59616a" stroke="#14171b" stroke-width="1"/><line x1="${x-2}" y1="${y}" x2="${x+2}" y2="${y}" stroke="#14171b" stroke-width="1.1"/></g>`;
+}
+function sco2SceneInner(b){
+  const RED="#cf3a2c",BLK="#23262b",LEAD="#59616a";
+  const coilX=260-(b.mode==="pull"?b.dragP*200:0);
+  const rot=b.tilt+(b.mode==="flip"?b.dragP*180:0);
+  /* supply knob: five detents, 1.0 to 3.0 A in 0.5 A steps */
+  const detIx=Math.max(0,Math.min(4,Math.round((b.Iset-1)/0.5)));
+  const ka=(-135+67.5*detIx)*Math.PI/180;
+  const kx=(76+21*Math.sin(ka)).toFixed(1),ky=(398-21*Math.cos(ka)).toFixed(1);
+  let knobTicks="";
+  for(let k=0;k<=4;k++){
+    const a=(-135+67.5*k)*Math.PI/180;
+    knobTicks+=`<line x1="${(76+35*Math.sin(a)).toFixed(1)}" y1="${(398-35*Math.cos(a)).toFixed(1)}" x2="${(76+41*Math.sin(a)).toFixed(1)}" y2="${(398-41*Math.cos(a)).toFixed(1)}" stroke="#79838e" stroke-width="2"/>`;
   }
-  let numsA="";
-  [0,1,2,3].forEach(v=>{const p=ptA(70,196,21,v/3);numsA+=`<text class="ins-num-sm" x="${p[0].toFixed(1)}" y="${(p[1]+3).toFixed(1)}" text-anchor="middle" style="font-size:9px" dir="ltr">${v}</text>`;});
-  const nA=ptA(70,196,27,b.Iset/3),nA2=ptA(70,196,7,b.Iset/3);
+  let grips="";
+  for(let k=0;k<12;k++){
+    const a=k*Math.PI/6;
+    grips+=`<line x1="${(76+24.5*Math.sin(a)).toFixed(1)}" y1="${(398-24.5*Math.cos(a)).toFixed(1)}" x2="${(76+29*Math.sin(a)).toFixed(1)}" y2="${(398-29*Math.cos(a)).toFixed(1)}" stroke="#14171b" stroke-width="2.2" opacity=".55"/>`;
+  }
+  /* solenoid windings and field arrows */
+  let winds="";
+  for(let x=104;x<=416;x+=14){winds+=`<line x1="${x}" y1="70" x2="${x}" y2="138" stroke="#0f1216" stroke-width="2" opacity="0.5"/>`;}
+  let arrows="";
+  [150,250,350].forEach(x0=>{arrows+=`<line x1="${x0}" y1="104" x2="${x0+52}" y2="104" stroke="#2ea88a" stroke-width="2.4"/><path d="M${x0+52} 104 l-8 -4 v8 z" fill="#2ea88a"/>`;});
+  /* ballistic galvanometer scale: 0 at the left, 50 at the right */
+  const ptG=(r,f)=>{const th=(135-90*f)*Math.PI/180;return [609+r*Math.cos(th),404-r*Math.sin(th)];};
   let ticksG="";
   for(let j=0;j<=50;j+=5){
-    const f=j/50,a=ptA(258,196,40,f),c=ptA(258,196,40-(j%10===0?9:6),f);
-    ticksG+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}" stroke="var(--ink)" stroke-width="${j%10===0?1.4:0.8}"/>`;
+    const f=j/50,a=ptG(102,f),c=ptG(102-(j%10===0?11:7),f);
+    ticksG+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}" stroke="#d5dbe1" stroke-width="${j%10===0?1.6:0.9}"/>`;
   }
   let numsG="";
-  [0,10,20,30,40,50].forEach(v=>{const p=ptA(258,196,27,v/50);numsG+=`<text class="ins-num-sm" x="${p[0].toFixed(1)}" y="${(p[1]+3).toFixed(1)}" text-anchor="middle" style="font-size:9px" dir="ltr">${v}</text>`;});
-  const nG=ptA(258,196,34,b.galv/50),nG2=ptA(258,196,8,b.galv/50);
-  let winds="";
-  for(let x=34;x<=206;x+=12){winds+=`<line x1="${x}" y1="38" x2="${x}" y2="102" stroke="var(--ink)" stroke-width="1.6" opacity="0.55"/>`;}
-  let arrows="";
-  [54,70,86].forEach(y=>{arrows+=`<line x1="44" y1="${y}" x2="188" y2="${y}" stroke="var(--teal)" stroke-width="1.6"/><path d="M188 ${y} l-7 -3.4 v6.8 z" fill="var(--teal)"/>`;});
-  const cx=b.mode==="pull"?100+b.dragP*148:100;
-  const rot=b.tilt+(b.mode==="flip"?b.dragP*180:0);
-  const status=
-    b.thrown?(b.thrown.slow?T("اكتملت الحركة لكنها كانت بطيئة: تسربت الشحنة المستحثة أثناء الحركة فوقف مؤشر الجلفانومتر الباليستي عند انحراف أصغر من قيمته الحقيقية. اقرأ قفزة المؤشر كما تقف واكتب قراءتيك ثم سجّل القياس لترى استبعاده بنفسك","The movement is complete but it was slow: the induced charge leaked during the motion, so the needle of the ballistic galvanometer stopped at a throw smaller than its true value. Read the throw of the needle exactly as it stands, type your two readings, then record the run to see its exclusion yourself")
-      :T("اكتملت الحركة الحاسمة: قفز مؤشر الجلفانومتر الباليستي وثبت عند قفزته القصوى. اقرأ قفزة المؤشر على تدريجه بيدك واقرأ الأميتر، واكتب القراءتين في خانتيهما ثم سجّل القياس","The decisive movement is complete: the needle of the ballistic galvanometer threw and settled at its maximum throw. Read the throw of the needle on its scale by hand and read the ammeter, type the two readings in their boxes, then record the run"))
-    :b.tilt!==0?T("ملف البحث مائل عن محور المجال بمقدار "+b.tilt+"°: الفيض الفعال عبره يقل بجيب تمام زاوية الميل، وأي قياس بهذا الميل سيُستبعد. أعد الميل إلى 0° ليصير محور الملف على محور المجال، أو نفّذ الحركة لترى الاستبعاد بنفسك","The search coil is tilted off the axis of the field by "+b.tilt+" degrees: the effective flux through it falls by the cosine of the tilt angle, and any run at this tilt will be excluded. Return the tilt to 0 degrees so the axis of the coil lies on the axis of the field, or perform the movement to see the exclusion yourself")
-    :T("ملف البحث داخل مجال الملف اللولبي على محوره، ومحور الملف على محور المجال: امسك ملف البحث نفسه داخل المشهد واسحبه "+(b.mode==="pull"?"إلى الخارج حتى يخرج من المجال تمامًا":"بسرعة حتى ينقلب 180°")+" في حركة واحدة سريعة حاسمة بيدك","The search coil is inside the field of the solenoid on its axis, and the axis of the coil is on the axis of the field: take hold of the search coil itself in the scene and drag it "+(b.mode==="pull"?"outward until it leaves the field completely":"quickly until it flips through 180 degrees")+" in one quick decisive movement by your hand");
-  return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("ملف لولبي طويل يغذيه تيار يقرأ على أميتر، وملف بحث صغير على محوره موصّل بجلفانومتر باليستي، يقلبه المتعلم أو يسحبه بيده","A long solenoid fed by a current read on an ammeter, and a small search coil on its axis connected to a ballistic galvanometer, which the learner flips or withdraws by his hand")}">
-   <rect x="24" y="36" width="192" height="68" rx="10" fill="var(--surface2)" stroke="var(--ink)" stroke-width="2"/>
-   ${winds}
-   ${arrows}
-   <text class="ins-num-sm" x="120" y="26" text-anchor="middle">${T("الملف اللولبي: مجال منتظم على محوره","Solenoid: uniform field on its axis")}</text>
-   <line x1="${(cx+14).toFixed(1)}" y1="70" x2="330" y2="70" stroke="var(--ink)" stroke-width="2.4"/>
-   <circle cx="334" cy="70" r="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.8"/>
-   <g transform="translate(${cx.toFixed(1)} 70) rotate(${rot.toFixed(1)})">
-     <rect x="-13" y="-25" width="26" height="50" rx="6" fill="#c98f3d" stroke="var(--ink)" stroke-width="1.6"/>
-     <line x1="-13" y1="-12" x2="13" y2="-12" stroke="var(--ink)" stroke-width="1.1"/>
-     <line x1="-13" y1="0" x2="13" y2="0" stroke="var(--ink)" stroke-width="1.1"/>
-     <line x1="-13" y1="12" x2="13" y2="12" stroke="var(--ink)" stroke-width="1.1"/>
-     <circle cx="0" cy="-18" r="3.4" fill="#d64545"/>
+  [0,10,20,30,40,50].forEach(v=>{const p=ptG(82,v/50);numsG+=`<text x="${p[0].toFixed(1)}" y="${(p[1]+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">${v}</text>`;});
+  const nT=ptG(94,b.galv/50),nTail=[609-(nT[0]-609)*0.18,404-(nT[1]-404)*0.18];
+  const arcA=ptG(102,0),arcB=ptG(102,1);
+  /* mode lever on its plate */
+  const levA=(b.mode==="flip"?-38:38)*Math.PI/180;
+  const levX=(442+36*Math.sin(levA)).toFixed(1),levY=(392-36*Math.cos(levA)).toFixed(1);
+  return `
+   <defs>
+    <linearGradient id="sco2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/></linearGradient>
+    <linearGradient id="sco2Body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/></linearGradient>
+    <linearGradient id="sco2Steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/></linearGradient>
+    <linearGradient id="sco2Brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/></linearGradient>
+    <linearGradient id="sco2Tube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c8794"/><stop offset=".5" stop-color="#4c555f"/><stop offset="1" stop-color="#333a42"/></linearGradient>
+    <linearGradient id="sco2Copper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0a458"/><stop offset=".55" stop-color="#b97c2e"/><stop offset="1" stop-color="#8a5a1d"/></linearGradient>
+    <radialGradient id="sco2KnobG" cx=".38" cy=".34" r=".95"><stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/></radialGradient>
+   </defs>
+   <rect x="0" y="0" width="720" height="540" fill="url(#sco2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <ellipse cx="118" cy="456" rx="96" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="294" cy="456" rx="84" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="609" cy="456" rx="102" ry="8" fill="#000" opacity=".32"/>
+   ${sco2Wire("M 170 228 L 170 180 L 28 180 L 28 30 L 120 30 L 120 38",RED)}
+   ${sco2Wire("M 416 38 L 416 20 L 700 20 L 700 236 L 330 236 L 330 268",RED)}
+   ${sco2Wire("M 258 268 L 258 244 L 44 244 L 44 228",BLK)}
+   ${sco2Wire(`M ${coilX.toFixed(1)} 74 L ${coilX.toFixed(1)} 52 L 664 52 L 664 228`,LEAD,3)}
+   ${sco2Wire(`M ${(coilX+14).toFixed(1)} 74 L ${(coilX+14).toFixed(1)} 60 L 600 60 L 600 228`,LEAD,3)}
+   <g>
+    <rect x="90" y="64" width="340" height="80" rx="12" fill="url(#sco2Tube)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="96" y="84" width="328" height="40" rx="8" fill="#20262d"/>
+    ${arrows}
+    ${winds}
+    <rect x="90" y="64" width="340" height="10" rx="5" fill="#ffffff" opacity=".10"/>
+    <rect x="86" y="60" width="10" height="88" rx="4" fill="#272c33" stroke="#101216" stroke-width="1.2"/>
+    <rect x="424" y="60" width="10" height="88" rx="4" fill="#272c33" stroke="#101216" stroke-width="1.2"/>
+    ${sco2Post(120,64,"#c23a2e")}
+    ${sco2Post(416,64,"#26292e")}
+    <text x="102" y="36" text-anchor="middle" font-size="14" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="434" y="36" text-anchor="middle" font-size="14" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="260" y="164" text-anchor="middle" font-size="10.5" letter-spacing="1.5" fill="#9fb0bd">${T("الملف اللولبي: مجال منتظم على محوره","SOLENOID: UNIFORM FIELD ON ITS AXIS")}</text>
+    <rect x="${(coilX-16).toFixed(1)}" y="61" width="32" height="5" rx="2" fill="#0c0e10"/>
    </g>
-   <rect id="scoCoilHit" x="${(cx-26).toFixed(1)}" y="38" width="52" height="64" fill="rgba(0,0,0,0)" style="cursor:grab;touch-action:none" tabindex="0" role="button" aria-label="${T("ملف البحث: اسحبه بيدك أو ركّز عليه واضغط إدخال لحركة حاسمة","Search coil: drag it by hand, or focus it and press Enter for a decisive movement")}"/>
-   <text class="ins-num-sm" x="${cx.toFixed(1)}" y="122" text-anchor="middle">${T("ملف البحث: اسحبه بيدك","Search coil: drag it by hand")}</text>
-   <path d="M ${ptA(70,196,32,0)[0].toFixed(1)} ${ptA(70,196,32,0)[1].toFixed(1)} A 32 32 0 0 1 ${ptA(70,196,32,1)[0].toFixed(1)} ${ptA(70,196,32,1)[1].toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
-   ${ticksA}${numsA}
-   <line x1="${nA2[0].toFixed(1)}" y1="${nA2[1].toFixed(1)}" x2="${nA[0].toFixed(1)}" y2="${nA[1].toFixed(1)}" stroke="#d64545" stroke-width="2.2"/>
-   <circle cx="70" cy="196" r="5" fill="var(--ink)"/>
-   <text class="ins-num-sm" x="70" y="152" text-anchor="middle" style="font-weight:700">A</text>
-   <text class="ins-num-sm" x="70" y="244" text-anchor="middle">${T("الأميتر: تيار الملف اللولبي","Ammeter: solenoid current")}</text>
-   <path d="M ${ptA(258,196,40,0)[0].toFixed(1)} ${ptA(258,196,40,0)[1].toFixed(1)} A 40 40 0 0 1 ${ptA(258,196,40,1)[0].toFixed(1)} ${ptA(258,196,40,1)[1].toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
-   ${ticksG}${numsG}
-   <line x1="${nG2[0].toFixed(1)}" y1="${nG2[1].toFixed(1)}" x2="${nG[0].toFixed(1)}" y2="${nG[1].toFixed(1)}" stroke="#d64545" stroke-width="2.2"/>
-   <circle cx="258" cy="196" r="5" fill="var(--ink)"/>
-   <text class="ins-num-sm" x="258" y="146" text-anchor="middle" style="font-weight:700">${T("تدريج","div")}</text>
-   <text class="ins-num-sm" x="258" y="244" text-anchor="middle">${T("الجلفانومتر الباليستي","Ballistic galvanometer")}</text>
-  </svg>
-  <p class="small" style="margin:2px 0 0;text-align:center">${status}</p>`;
+   <g>
+    <rect x="${(coilX+17).toFixed(1)}" y="100" width="283" height="8" rx="4" fill="url(#sco2Steel)" stroke="#14171b" stroke-width=".8"/>
+    <circle cx="${(coilX+312).toFixed(1)}" cy="104" r="13" fill="url(#sco2KnobG)" stroke="#101216" stroke-width="1.3"/>
+    <circle cx="${(coilX+312).toFixed(1)}" cy="104" r="4" fill="#1e2227" stroke="#79838e" stroke-width=".8"/>
+    <g transform="rotate(${rot.toFixed(1)} ${coilX.toFixed(1)} 104)">
+      <rect x="${(coilX-17).toFixed(1)}" y="76" width="34" height="56" rx="6" fill="url(#sco2Copper)" stroke="#14171b" stroke-width="1.3"/>
+      <line x1="${(coilX-17).toFixed(1)}" y1="90" x2="${(coilX+17).toFixed(1)}" y2="90" stroke="#5e3c14" stroke-width="1.2"/>
+      <line x1="${(coilX-17).toFixed(1)}" y1="104" x2="${(coilX+17).toFixed(1)}" y2="104" stroke="#5e3c14" stroke-width="1.2"/>
+      <line x1="${(coilX-17).toFixed(1)}" y1="118" x2="${(coilX+17).toFixed(1)}" y2="118" stroke="#5e3c14" stroke-width="1.2"/>
+      <circle cx="${coilX.toFixed(1)}" cy="83" r="3.6" fill="#d64545" stroke="#14171b" stroke-width=".7"/>
+    </g>
+    <rect x="${(coilX-3).toFixed(1)}" y="132" width="6" height="7" fill="#59616a" stroke="#14171b" stroke-width=".7"/>
+    <circle cx="${coilX.toFixed(1)}" cy="148" r="11" fill="url(#sco2Brass)" stroke="#101216" stroke-width="1.2"/>
+    <line x1="${coilX.toFixed(1)}" y1="148" x2="${(coilX+8*Math.sin(b.tilt*Math.PI/180)).toFixed(1)}" y2="${(148-8*Math.cos(b.tilt*Math.PI/180)).toFixed(1)}" stroke="#14171b" stroke-width="2" stroke-linecap="round"/>
+    <text x="${coilX.toFixed(1)}" y="176" text-anchor="middle" font-size="10" font-weight="700" fill="${b.tilt===0?"#7ee2a0":"#f5c542"}">${T("الميل ","TILT ")}${b.tilt}°</text>
+    <text x="${coilX.toFixed(1)}" y="192" text-anchor="middle" font-size="10.5" fill="#aeb9c2">${T("ملف البحث: اسحبه بيدك","SEARCH COIL: DRAG IT BY HAND")}</text>
+    <rect id="scoCoilHit" x="${(coilX-34).toFixed(1)}" y="60" width="68" height="82" fill="rgba(0,0,0,0)" style="cursor:grab;touch-action:none" tabindex="0" role="button" aria-label="${T("ملف البحث: اسحبه بيدك لقلبه 180 درجة أو سحبه إلى خارج المجال، أو ركّز عليه واضغط إدخال لحركة حاسمة","Search coil: drag it by hand to flip it through 180 degrees or withdraw it out of the field, or focus it and press Enter for a decisive movement")}"/>
+    <circle cx="${coilX.toFixed(1)}" cy="148" r="19" fill="rgba(0,0,0,0)" style="cursor:pointer"/>
+   </g>
+   <g>
+    <rect x="16" y="252" width="184" height="200" rx="14" fill="url(#sco2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="16" y="252" width="184" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    ${sco2Post(44,252,"#26292e")}
+    ${sco2Post(170,252,"#c23a2e")}
+    <text x="44" y="214" text-anchor="middle" font-size="16" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="170" y="214" text-anchor="middle" font-size="16" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="108" y="282" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">DC POWER SUPPLY</text>
+    ${sco2LCD(34,292,120,b.Iset.toFixed(1),"A")}
+    <text x="94" y="352" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">OUTPUT CURRENT</text>
+    ${knobTicks}
+    <text x="38" y="440" text-anchor="middle" font-size="10" fill="#8b96a1">1.0</text>
+    <text x="114" y="440" text-anchor="middle" font-size="10" fill="#8b96a1">3.0</text>
+    <circle cx="76" cy="398" r="30" fill="url(#sco2KnobG)" stroke="#101216" stroke-width="1.5"/>
+    ${grips}
+    <line x1="76" y1="398" x2="${kx}" y2="${ky}" stroke="#f2f5f7" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="76" cy="398" r="6" fill="#1e2227" stroke="#79838e" stroke-width="1"/>
+    <circle cx="76" cy="398" r="47" fill="#ffffff" opacity="0" style="cursor:grab"/>
+    <text x="168" y="392" text-anchor="middle" font-size="9.5" fill="#79838e">CURRENT</text>
+    <text x="168" y="408" text-anchor="middle" font-size="9" fill="#79838e">0.5 A STEPS</text>
+   </g>
+   <g>
+    <rect x="216" y="292" width="156" height="160" rx="12" fill="url(#sco2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="216" y="292" width="156" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    ${sco2Post(258,292,"#26292e")}
+    ${sco2Post(330,292,"#c23a2e")}
+    <text x="245" y="290" text-anchor="end" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="343" y="290" text-anchor="start" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="294" y="322" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">AMMETER</text>
+    ${sco2LCD(224,330,140,b.Iset.toFixed(2),"A")}
+    <text x="294" y="392" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">IN SERIES</text>
+    <text x="294" y="414" text-anchor="middle" font-size="9.5" fill="#79838e">0.01 A RES</text>
+    ${sco2Screw(228,440)}${sco2Screw(360,440)}
+   </g>
+   <g>
+    <rect x="388" y="292" width="108" height="160" rx="12" fill="url(#sco2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="388" y="292" width="108" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <text x="442" y="320" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#b6c1ca">${T("الحركة","MOVEMENT")}</text>
+    <text x="414" y="342" text-anchor="middle" font-size="9.5" font-weight="${b.mode==="flip"?800:400}" fill="${b.mode==="flip"?"#7ee2a0":"#8b96a1"}">FLIP 180°</text>
+    <text x="472" y="342" text-anchor="middle" font-size="9.5" font-weight="${b.mode==="pull"?800:400}" fill="${b.mode==="pull"?"#7ee2a0":"#8b96a1"}">PULL</text>
+    <circle cx="417.3" cy="363.3" r="4" fill="#59616a" stroke="#101216" stroke-width="1"/>
+    <circle cx="466.7" cy="363.3" r="4" fill="#59616a" stroke="#101216" stroke-width="1"/>
+    <line x1="442" y1="392" x2="${levX}" y2="${levY}" stroke="url(#sco2Brass)" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="${levX}" cy="${levY}" r="6" fill="#878f98" stroke="#101216" stroke-width="1.1"/>
+    <circle cx="442" cy="392" r="8" fill="#333a42" stroke="#101216" stroke-width="1.2"/>
+    <text x="442" y="428" text-anchor="middle" font-size="9" fill="#79838e">${T("المس اللوحة للتبديل","TAP PLATE TO SWITCH")}</text>
+    <rect x="388" y="292" width="108" height="160" fill="#ffffff" opacity="0" style="cursor:pointer"/>
+   </g>
+   <g>
+    <rect x="512" y="252" width="194" height="200" rx="12" fill="url(#sco2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="512" y="252" width="194" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    ${sco2Post(600,252,"#c23a2e")}
+    ${sco2Post(664,252,"#26292e")}
+    <text x="587" y="250" text-anchor="end" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="677" y="250" text-anchor="start" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="609" y="284" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.5" fill="#b6c1ca">BALLISTIC GALVANOMETER</text>
+    <path d="M ${arcA[0].toFixed(1)} ${arcA[1].toFixed(1)} A 102 102 0 0 1 ${arcB[0].toFixed(1)} ${arcB[1].toFixed(1)}" fill="none" stroke="#d5dbe1" stroke-width="1.4"/>
+    ${ticksG}${numsG}
+    <line x1="${nTail[0].toFixed(1)}" y1="${nTail[1].toFixed(1)}" x2="${nT[0].toFixed(1)}" y2="${nT[1].toFixed(1)}" stroke="#ff5a4d" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="609" cy="404" r="6.5" fill="#333a42" stroke="#101216" stroke-width="1.2"/>
+    <text x="609" y="352" text-anchor="middle" font-size="10" fill="#8b96a1">div</text>
+    <text x="609" y="442" text-anchor="middle" font-size="9.5" fill="#79838e" dir="ltr">k = 8×10⁻⁸ C/div</text>
+    ${sco2Screw(524,440)}${sco2Screw(694,440)}
+   </g>`;
 }
 </script>
 <script>
@@ -59338,7 +59522,27 @@ Object.assign(LAB_DEFS,{
      induction by galvanometer kicks): here the ballistic
      galvanometer is calibrated in charge, and the measured
      quantity is the flux density itself inside a solenoid,
-     extracted as the slope of a line. */
+     extracted as the slope of a line.
+     REBUILT to the Exp 11 pattern (2026-12-05): the bench is
+     drawn as real apparatus on the dark lab table in one
+     persistent 720x540 SVG scene — a DC supply whose current
+     knob walks the same five half-ampere detents (a tap on
+     either half steps one detent at pointerdown, a circular
+     drag walks them), a digital ammeter in series displaying
+     the set current, the solenoid with the search coil on its
+     sliding rod, a brass tilt knob under the coil stepping
+     0/30/45 degrees, a movement lever plate, and the analog
+     ballistic galvanometer. The Record button captures the
+     two displayed values exactly (the ammeter display and
+     the throw at which the needle stands, at its half
+     division resolution): nothing is typed and there is no
+     HTML slider. The ammeter keeps ONE range on purpose, in
+     the Exp 12 sense: its detent-exact reading is part of
+     this bench's audited calibration (the generation audit
+     in LAB_SCO assumes the ammeter is read exactly on its
+     detent), so a range switch would change the calibration,
+     not the presentation. Generator, gates, leak model and
+     accepted values are unchanged from the shipped bench. */
   80:{
     n:80,kind:"bench",
     formula:"B = \\mu_0 n I \\qquad Q = \\dfrac{\\Delta\\lambda}{R} = k\\,\\theta \\qquad \\Delta\\lambda = 2 N A B \\ \\text{(flip)}, \\quad N A B \\ \\text{(withdrawal)}",
@@ -59354,33 +59558,33 @@ Object.assign(LAB_DEFS,{
         aim:"قياس كثافة الفيض المغناطيسي داخل ملف لولبي طويل بملف بحث صغير معلوم عدد اللفات والمساحة موصّل بجلفانومتر باليستي: تضبط تيار الملف اللولبي بنفسك وتقرؤه على الأميتر بيدك، ثم تقلب ملف البحث 180 درجة أو تسحبه فجأة إلى خارج المجال بحركة يدك أنت، وتقرأ انحراف الجلفانومتر الباليستي بيدك، وتحسب الشحنة المارة من ثابت المعايرة المعلن ومنها التغير في الفيض المرتبط فكثافة الفيض عند ذلك التيار، وتكرر عند عدة تيارات، وترسم كثافة الفيض ضد التيار من قراءاتك أنت وتستخرج ميل الخط وتقارنه بالقيمة النظرية μ₀n للملف اللولبي.",
         idea:"الفكرة أن ملف البحث وهو داخل المجال يرتبط به فيض مغناطيسي مقداره N في A في B حيث N عدد لفاته وA مساحة اللفة الواحدة وB كثافة الفيض على محوره. فإذا قُلب الملف 180 درجة انعكس الفيض فتغير الفيض المرتبط بمقدار 2NAB، وإذا سُحب فجأة إلى خارج المجال سقط الفيض إلى الصفر فتغير بمقدار NAB. وهذا التغير المفاجئ في الفيض يدفع في الدائرة شحنة كهربائية كلية Q تساوي التغير في الفيض المرتبط على المقاومة الكلية للدائرة R، مهما كان شكل التيار المستحث لحظة بلحظة، لأن تكامل القوة الدافعة المستحثة على الزمن هو التغير في الفيض نفسه. والجلفانومتر الباليستي مصمم لهذا القياس بالذات: فترة ذبذبته طويلة فلا يلحق مؤشره أن يتحرك أثناء مرور النبضة القصيرة، بل يأخذ دفعة زاوية تتناسب قفزته القصوى مع الشحنة الكلية المارة، فيقرأ الشحنة لا التيار، وثابت معايرته المعلن k يعطي الشحنة مقابل كل تدريج انحراف. وبمعرفة Q تحسب التغير في الفيض المرتبط QR، ومنه B بقسمته على 2NA عند القلب أو على NA عند السحب. ولأن مجال الملف اللولبي الطويل المنتظم على محوره يساوي μ₀nI حيث n عدد اللفات لكل متر، فإن رسم B المقاسة ضد I يعطي خطًا مستقيمًا مارًا بالأصل ميله μ₀n نفسه، فتتحقق من قانون الملف اللولبي كله من ميل خطك أنت.",
         steps:[
-          "اضبط تيار الملف اللولبي من منزلق «تيار الملف اللولبي» واستعن بزري «خطوة −» و«خطوة +»: المنزلق يقف على درجات نصف أمبير من 1.0 إلى 3.0 A، واقرأ موضع مؤشر الأميتر في المشهد بيدك فهو التيار الفعلي الذي ستكتبه بعد قليل.",
-          "اختر حركة القياس من زري «قلب الملف 180°» و«سحب الملف إلى الخارج»: القلب يعكس الفيض فيتغير الفيض المرتبط بمقدار 2NAB فيعطي قفزة أكبر، والسحب يصفّر الفيض فيتغير بمقدار NAB.",
-          "تأكد أن أزرار «ميل ملف البحث عن محور المجال» على «الميل 0°»: محور ملف البحث يجب أن يقع على محور المجال تمامًا، فأي ميل يقلل الفيض الفعال بجيب تمام الزاوية ويُستبعد القياس بسببه.",
-          "نفّذ الحركة بيدك: امسك ملف البحث نفسه داخل المشهد واسحبه في حركة واحدة سريعة حاسمة حتى تكمل القلب أو الخروج تمامًا قبل أن تترك يدك. الحركة البطيئة المترددة تُسرّب الشحنة المستحثة أثناءها فيصغر انحراف الجلفانومتر عن قيمته الحقيقية ويُستبعد القياس، وحد الحركة الحاسمة المعلن 0.8 ثانية.",
-          "اقرأ قفزة مؤشر الجلفانومتر الباليستي على تدريجه (من صفر إلى 50 تدريجًا، يُقرأ إلى نصف تدريج) كما وقفت بيدك، واقرأ الأميتر من جديد، واكتب القراءتين في خانة «قراءتك للأميتر» وخانة «قراءتك لانحراف الجلفانومتر الباليستي».",
-          "اضغط زر «تسجيل القياس وحساب كثافة الفيض»: تحسب المنصة شحنتك من ثابت المعايرة في قفزتك، ومنها كثافة الفيض عند تيارك، ويُسجَّل القياس محسوبًا أو مستبعدًا مع سبب استبعاده.",
+          "اضبط تيار الملف اللولبي ببكرة التيار على واجهة مصدر القدرة داخل المشهد: المس نصفها الأيمن أو الأيسر لخطوة واحدة، أو اسحبها دائريًا لتمشي بين درجاتها الخمس، فهي تقف على درجات نصف أمبير من 1.0 إلى 3.0 A، ويعرض الأميتر الرقمي على التوالي التيار نفسه على شاشته فهو التيار الفعلي لقياسك.",
+          "اختر حركة القياس من لوحة ذراع الحركة داخل المشهد بالضغط عليها لتبديل الذراع بين «قلب الملف 180°» و«سحب الملف إلى الخارج»: القلب يعكس الفيض فيتغير الفيض المرتبط بمقدار 2NAB فيعطي قفزة أكبر، والسحب يصفّر الفيض فيتغير بمقدار NAB.",
+          "تأكد أن مقبض الميل النحاسي أسفل ملف البحث على «الميل 0°» بالضغط عليه للتنقل بين درجاته: محور ملف البحث يجب أن يقع على محور المجال تمامًا، فأي ميل يقلل الفيض الفعال بجيب تمام الزاوية ويُستبعد القياس بسببه.",
+          "نفّذ الحركة بيدك: امسك ملف البحث نفسه داخل المشهد واسحبه في حركة واحدة سريعة حاسمة، إلى اليمين حتى ينقلب 180° إن كانت حركتك قلبًا أو إلى اليسار حتى يخرج من الملف اللولبي تمامًا إن كانت سحبًا، وأكملها قبل أن تترك يدك. الحركة البطيئة المترددة تُسرّب الشحنة المستحثة أثناءها فيصغر انحراف الجلفانومتر عن قيمته الحقيقية ويُستبعد القياس، وحد الحركة الحاسمة المعلن 0.8 ثانية.",
+          "اقرأ قفزة مؤشر الجلفانومتر الباليستي على تدريجه (من صفر إلى 50 تدريجًا، يُقرأ إلى نصف تدريج) كما وقفت بيدك، واقرأ التيار على شاشة الأميتر الرقمي.",
+          "اضغط زر «تسجيل القياس وحساب كثافة الفيض»: يلتقط الزر القيمتين كما هما معروضتان، قفزة الجلفانومتر كما تقف إبرته والتيار كما تعرضه شاشة الأميتر، وتحسب المنصة شحنتك من ثابت المعايرة في قفزتك، ومنها كثافة الفيض عند تيارك، ويُسجَّل القياس محسوبًا أو مستبعدًا مع سبب استبعاده.",
           "كرر الضبط والحركة والتسجيل حتى تحصل على 4 قياسات محسوبة على الأقل عند أربعة تيارات مختلفة، وبدّل بين القلب والسحب كما تشاء فلكل حركة معاملها المعلن في الحساب.",
           "افتح تبويب «الرسم والاستخراج» واقرأ خطوات الاستخراج بأرقامك: لكل قياس شحنتك من قفزتك، ثم تغير الفيض المرتبط، ثم كثافة الفيض، ثم ميل خط B ضد I من أقل المربعات ومقارنته بالقيمة النظرية μ₀n التي تُكشف هناك، ثم اضغط زر «إنهاء التجربة وحفظ النتيجة»."
         ],
-        extract:"من أرقامك أنت: لكل قياس محسوب تضرب المنصة قفزة الجلفانومتر التي كتبتها في ثابت المعايرة المعلن فتخرج الشحنة المارة، وتضرب الشحنة في المقاومة الكلية فتخرج التغير في الفيض المرتبط، وتقسمه على 2NA إن كانت حركتك قلبًا أو على NA إن كانت سحبًا فتخرج كثافة الفيض المقاسة عند تيارك الذي كتبته من الأميتر. ثم تجمع قياساتك المحسوبة في خط أقل مربعات مار بالأصل على رسم B ضد I، وميل هذا الخط هو نتيجتك، ويُقارن بالقيمة النظرية μ₀n حيث n عدد لفات ملفك اللولبي لكل متر ويُكشف في خطوات الاستخراج فقط، ونسبة الخطأ بين ميلك وبينه هي أساس تقييمك. والبوابات معلنة وصادقة: لا يُحسب قياس كانت حركته أبطأ من حد الحركة الحاسمة المعلن 0.8 ثانية لأن التيار المستحث يتسرب أثناء الحركة البطيئة فتقل القفزة المقاسة عن قيمتها الحقيقية بمقدار لا يمكن تصحيحه، والمطلوب حركة واحدة سريعة حاسمة؛ ولا يُحسب قياس كان ملف البحث فيه مائلًا عن محور المجال لأن الفيض الفعال ينقص بجيب تمام زاوية الميل (13.4 بالمئة عند 30 درجة و29.3 بالمئة عند 45 درجة)، والمطلوب إعادة الميل إلى صفر ومحاذاة المحورين؛ ولا استخراج قبل 4 قياسات محسوبة عند أربعة تيارات مختلفة.",
-        watch:"أخطاء شائعة: سحب الملف ببطء أو على دفعات مترددة، فيتسرب التيار المستحث أثناء الحركة ويقرأ الجلفانومتر قفزة أصغر من الحقيقية فيُستبعد القياس، والمطلوب حركة واحدة سريعة حاسمة بيدك من أول السحب إلى آخره. وإمالة ملف البحث عن محور المجال ولو قليلًا، فالفيض الذي يخترق الملف هو مركبة المجال على محوره فقط فينقص بجيب تمام الزاوية ويهبط كل قياس مائل هبوطًا منهجيًا. وقراءة قفزة الجلفانومتر بعد أن يبدأ المؤشر في الرجوع بدل قفزته القصوى الأولى، فالباليستي يُقرأ عند أقصى انحراف بلغه لا عند موضعه بعد الاستقرار. ونسيان معامل القلب: تغير الفيض عند القلب ضعف تغيره عند السحب، فمن يحسب قياس قلب بمعامل السحب يضاعف كثافة الفيض خطأً. وقراءة الأميتر من تدريجه العلوي الخاطئ أو كتابة التيار المضبوط بدل التيار المقروء على المؤشر. والظن أن قفزة الجلفانومتر تقيس التيار المستحث، والحقيقة أنها تقيس الشحنة الكلية المارة لأن النبضة أقصر بكثير من فترة ذبذبة المؤشر. وحذف قياسات من الجدول حتى تسقط بوابات الاستخراج بعد اكتمالها."
+        extract:"من أرقامك أنت: لكل قياس محسوب تضرب المنصة قفزة الجلفانومتر التي قرأتها والتقطها الزر كما وقفت إبرته في ثابت المعايرة المعلن فتخرج الشحنة المارة، وتضرب الشحنة في المقاومة الكلية فتخرج التغير في الفيض المرتبط، وتقسمه على 2NA إن كانت حركتك قلبًا أو على NA إن كانت سحبًا فتخرج كثافة الفيض المقاسة عند تيارك الذي قرأته على شاشة الأميتر. ثم تجمع قياساتك المحسوبة في خط أقل مربعات مار بالأصل على رسم B ضد I، وميل هذا الخط هو نتيجتك، ويُقارن بالقيمة النظرية μ₀n حيث n عدد لفات ملفك اللولبي لكل متر ويُكشف في خطوات الاستخراج فقط، ونسبة الخطأ بين ميلك وبينه هي أساس تقييمك. والبوابات معلنة وصادقة: لا يُحسب قياس كانت حركته أبطأ من حد الحركة الحاسمة المعلن 0.8 ثانية لأن التيار المستحث يتسرب أثناء الحركة البطيئة فتقل القفزة المقاسة عن قيمتها الحقيقية بمقدار لا يمكن تصحيحه، والمطلوب حركة واحدة سريعة حاسمة؛ ولا يُحسب قياس كان ملف البحث فيه مائلًا عن محور المجال لأن الفيض الفعال ينقص بجيب تمام زاوية الميل (13.4 بالمئة عند 30 درجة و29.3 بالمئة عند 45 درجة)، والمطلوب إعادة الميل إلى صفر ومحاذاة المحورين؛ ولا استخراج قبل 4 قياسات محسوبة عند أربعة تيارات مختلفة.",
+        watch:"أخطاء شائعة: سحب الملف ببطء أو على دفعات مترددة، فيتسرب التيار المستحث أثناء الحركة ويقرأ الجلفانومتر قفزة أصغر من الحقيقية فيُستبعد القياس، والمطلوب حركة واحدة سريعة حاسمة بيدك من أول السحب إلى آخره. وإمالة ملف البحث عن محور المجال ولو قليلًا، فالفيض الذي يخترق الملف هو مركبة المجال على محوره فقط فينقص بجيب تمام الزاوية ويهبط كل قياس مائل هبوطًا منهجيًا. وقراءة قفزة الجلفانومتر بعد أن يبدأ المؤشر في الرجوع بدل قفزته القصوى الأولى، فالباليستي يُقرأ عند أقصى انحراف بلغه لا عند موضعه بعد الاستقرار. ونسيان معامل القلب: تغير الفيض عند القلب ضعف تغيره عند السحب، فمن يحسب قياس قلب بمعامل السحب يضاعف كثافة الفيض خطأً. والظن أن شاشة المصدر هي قراءة القياس: التيار الذي يُسجَّل هو ما يعرضه الأميتر على التوالي لحظة الحركة، وهو هنا مساوٍ للتيار المضبوط بالبكرة لأن الدائرة سليمة، لكن عينك عند التسجيل يجب أن تكون على الأميتر لا على المصدر. والظن أن قفزة الجلفانومتر تقيس التيار المستحث، والحقيقة أنها تقيس الشحنة الكلية المارة لأن النبضة أقصر بكثير من فترة ذبذبة المؤشر. وحذف قياسات من الجدول حتى تسقط بوابات الاستخراج بعد اكتمالها."
       },
       en:{
         aim:"To measure the magnetic flux density inside a long solenoid with a small search coil of known turns and area connected to a ballistic galvanometer: you set the current of the solenoid yourself and read it on the ammeter by hand, then you flip the search coil through 180 degrees or withdraw it suddenly out of the field with a movement of your own hand, you read the throw of the ballistic galvanometer by hand, you compute the charge that passed from the stated calibration constant and from it the change of flux linkage and so the flux density at that current, you repeat at several currents, you plot the flux density against the current from your own readings, extract the slope of the line, and compare it with the theoretical solenoid value mu0 times n.",
         idea:"The idea is that the search coil, while inside the field, is linked by a magnetic flux of amount N times A times B, where N is its number of turns, A the area of one turn, and B the flux density on its axis. If the coil is flipped through 180 degrees the flux reverses, so the flux linkage changes by 2NAB, and if it is withdrawn suddenly out of the field the flux falls to zero, so the linkage changes by NAB. This sudden change of flux drives through the circuit a total electric charge Q equal to the change of flux linkage over the total resistance of the circuit R, whatever the shape of the induced current moment by moment, because the time integral of the induced EMF is the change of flux itself. The ballistic galvanometer is designed for exactly this measurement: its period of oscillation is long, so its needle cannot move appreciably while the short pulse passes, but receives an angular impulse whose maximum throw is proportional to the total charge that passed, so it reads charge, not current, and its stated calibration constant k gives the charge for every division of throw. Knowing Q you compute the change of flux linkage QR, and from it B by dividing by 2NA for a flip or by NA for a withdrawal. And because the uniform field of a long solenoid on its axis equals mu0 n I, where n is the number of turns per metre, plotting the measured B against I gives a straight line through the origin whose slope is mu0 n itself, so you verify the whole solenoid law from the slope of your own line.",
         steps:[
-          "Set the current of the solenoid from the solenoid current slider and use the step minus and step plus buttons: the slider stands on half ampere detents from 1.0 to 3.0 A, and read the position of the ammeter needle in the scene by hand, for it is the actual current you will type shortly.",
-          "Choose the measurement movement from the flip the coil 180 degrees and withdraw the coil out of the field buttons: flipping reverses the flux, so the flux linkage changes by 2NAB and gives a larger throw, and withdrawing zeroes the flux, so the linkage changes by NAB.",
-          "Make sure the tilt of the search coil off the axis of the field buttons are on tilt 0 degrees: the axis of the search coil must lie exactly on the axis of the field, for any tilt reduces the effective flux by the cosine of the angle and the run is excluded because of it.",
-          "Perform the movement by your hand: take hold of the search coil itself in the scene and drag it in one quick decisive movement until the flip or the exit is fully complete before you release your hand. A slow hesitant movement leaks the induced charge during it, so the throw of the galvanometer falls short of its true value and the run is excluded, and the stated decisive movement limit is 0.8 seconds.",
-          "Read the throw of the needle of the ballistic galvanometer on its scale (from zero to 50 divisions, read to half a division) exactly where it stood, by hand, and read the ammeter again, and type the two readings in the your ammeter reading box and the your ballistic galvanometer throw box.",
-          "Press the record the run and compute the flux density button: the bench computes your charge from the calibration constant times your throw, and from it the flux density at your current, and the run is recorded counted or excluded with the cause of its exclusion.",
+          "Set the current of the solenoid with the current knob on the front of the power supply inside the scene: tap its right or left half for one step, or drag it in a circle to walk its five detents, for it stands on half ampere detents from 1.0 to 3.0 A, and the digital ammeter in series shows the same current on its display, which is the actual current of your run.",
+          "Choose the measurement movement from the movement lever plate inside the scene by tapping it to switch the lever between flip the coil 180 degrees and withdraw the coil out of the field: flipping reverses the flux, so the flux linkage changes by 2NAB and gives a larger throw, and withdrawing zeroes the flux, so the linkage changes by NAB.",
+          "Make sure the brass tilt knob under the search coil is on tilt 0 degrees, tapping it to step through its detents: the axis of the search coil must lie exactly on the axis of the field, for any tilt reduces the effective flux by the cosine of the angle and the run is excluded because of it.",
+          "Perform the movement by your hand: take hold of the search coil itself in the scene and drag it in one quick decisive movement, to the right until it flips through 180 degrees if your movement is a flip or to the left until it leaves the solenoid completely if it is a withdrawal, and complete it before you release your hand. A slow hesitant movement leaks the induced charge during it, so the throw of the galvanometer falls short of its true value and the run is excluded, and the stated decisive movement limit is 0.8 seconds.",
+          "Read the throw of the needle of the ballistic galvanometer on its scale (from zero to 50 divisions, read to half a division) exactly where it stood, by hand, and read the current on the display of the digital ammeter.",
+          "Press the record the run and compute the flux density button: the button captures the two values exactly as displayed, the throw of the galvanometer as its needle stands and the current as the ammeter display shows it, and the bench computes your charge from the calibration constant times your throw, and from it the flux density at your current, and the run is recorded counted or excluded with the cause of its exclusion.",
           "Repeat setting, moving and recording until you have at least 4 counted runs at four different currents, and alternate between flipping and withdrawing as you wish, for each movement has its stated factor in the computation.",
           "Open the graph and extraction tab and read the extraction steps with your numbers: for every run your charge from your throw, then the change of flux linkage, then the flux density, then the slope of the line of B against I by least squares and its comparison with the theoretical mu0 n, which is revealed there, then press the finish the experiment and save my result button."
         ],
-        extract:"From your own numbers: for every counted run the bench multiplies the throw of the galvanometer that you typed by the stated calibration constant, giving the charge that passed, multiplies the charge by the total resistance, giving the change of flux linkage, and divides it by 2NA if your movement was a flip or by NA if it was a withdrawal, giving the measured flux density at your current, which you typed from the ammeter. It then gathers your counted runs into a least squares line through the origin on the plot of B against I, and the slope of this line is your result, compared with the theoretical mu0 n, where n is the number of turns of your solenoid per metre and is revealed in the extraction steps only, and the percentage error between your slope and it is the basis of your assessment. The gates are stated and honest: a run whose movement was slower than the stated decisive movement limit of 0.8 seconds does not count, because the induced current leaks away during a slow movement and the measured throw falls short of its true value by an amount that cannot be corrected, and what is required is one quick decisive movement; a run in which the search coil was tilted off the axis of the field does not count, because the effective flux falls by the cosine of the tilt angle (13.4 percent at 30 degrees and 29.3 percent at 45 degrees), and what is required is to return the tilt to zero and align the two axes; and there is no extraction before 4 counted runs at four different currents.",
-        watch:"Common mistakes: withdrawing the coil slowly or in hesitant stages, so the induced current leaks during the movement and the galvanometer reads a throw smaller than the true one and the run is excluded, and what is required is one quick decisive movement of your hand from the start of the drag to its end. Tilting the search coil off the axis of the field even slightly, for the flux that threads the coil is only the component of the field along its axis, so it falls by the cosine of the angle and every tilted run drops by a systematic drop. Reading the throw of the galvanometer after the needle has begun to return instead of at its first maximum throw, for a ballistic instrument is read at the greatest deflection it reached, not at its position after settling. Forgetting the flip factor: the change of flux on flipping is twice its change on withdrawing, so whoever computes a flip run with the withdrawal factor doubles the flux density in error. Reading the ammeter from its wrong upper scale, or typing the set current instead of the current read on the needle. Thinking the throw of the galvanometer measures the induced current, when in truth it measures the total charge that passed, because the pulse is far shorter than the period of oscillation of the needle. And deleting runs from the table until the extraction gates fall after they were complete."
+        extract:"From your own numbers: for every counted run the bench multiplies the throw of the galvanometer that you read, captured by the button exactly as its needle stood, by the stated calibration constant, giving the charge that passed, multiplies the charge by the total resistance, giving the change of flux linkage, and divides it by 2NA if your movement was a flip or by NA if it was a withdrawal, giving the measured flux density at your current, which you read on the ammeter display. It then gathers your counted runs into a least squares line through the origin on the plot of B against I, and the slope of this line is your result, compared with the theoretical mu0 n, where n is the number of turns of your solenoid per metre and is revealed in the extraction steps only, and the percentage error between your slope and it is the basis of your assessment. The gates are stated and honest: a run whose movement was slower than the stated decisive movement limit of 0.8 seconds does not count, because the induced current leaks away during a slow movement and the measured throw falls short of its true value by an amount that cannot be corrected, and what is required is one quick decisive movement; a run in which the search coil was tilted off the axis of the field does not count, because the effective flux falls by the cosine of the tilt angle (13.4 percent at 30 degrees and 29.3 percent at 45 degrees), and what is required is to return the tilt to zero and align the two axes; and there is no extraction before 4 counted runs at four different currents.",
+        watch:"Common mistakes: withdrawing the coil slowly or in hesitant stages, so the induced current leaks during the movement and the galvanometer reads a throw smaller than the true one and the run is excluded, and what is required is one quick decisive movement of your hand from the start of the drag to its end. Tilting the search coil off the axis of the field even slightly, for the flux that threads the coil is only the component of the field along its axis, so it falls by the cosine of the angle and every tilted run drops by a systematic drop. Reading the throw of the galvanometer after the needle has begun to return instead of at its first maximum throw, for a ballistic instrument is read at the greatest deflection it reached, not at its position after settling. Forgetting the flip factor: the change of flux on flipping is twice its change on withdrawing, so whoever computes a flip run with the withdrawal factor doubles the flux density in error. Thinking the supply display is the measurement reading: the current that is recorded is what the series ammeter shows at the instant of the movement, equal here to the current set with the knob because the circuit is sound, but at recording your eye belongs on the ammeter, not on the supply. Thinking the throw of the galvanometer measures the induced current, when in truth it measures the total charge that passed, because the pulse is far shorter than the period of oscillation of the needle. And deleting runs from the table until the extraction gates fall after they were complete."
       }
     }
   }
@@ -59397,8 +59601,6 @@ function buildScoBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   const stage=document.getElementById("expStage");if(!stage)return;
-  const modeBtns=[["flip",T("قلب الملف 180°","Flip the coil 180°")],["pull",T("سحب الملف إلى الخارج","Withdraw the coil out of the field")]].map(m=>`<button type="button" class="fchip" data-scomode="${m[0]}" style="min-height:44px">${m[1]}</button>`).join("");
-  const tiltBtns=[0,30,45].map(v=>`<button type="button" class="fchip" data-scotilt="${v}" style="min-height:44px">${v===0?T("الميل 0°","Tilt 0°"):T("الميل ","Tilt ")+v+"°"}</button>`).join("");
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
@@ -59408,27 +59610,8 @@ function buildScoBench(session){
    <div class="lab-matrow" style="align-items:center;gap:8px;flex-wrap:wrap">
      <button type="button" class="btn ghost sm" id="scoRedo" style="min-height:44px;display:none">${T("مسح كل القياسات والبدء من جديد","Clear all runs and start afresh")}</button>
    </div>
-   <div style="margin-top:8px">
-     <p class="fldlbl" style="margin:0 0 6px">${T("تيار الملف اللولبي الذي تضبطه بنفسك بالريوستات (درجات نصف أمبير):","The solenoid current you set yourself with the rheostat (half ampere detents):")}</p>
-     <div dir="ltr" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-       <button type="button" class="btn ghost sm" id="scoCurMinus" style="min-height:44px">${T("خطوة −","Step −")}</button>
-       <input type="range" id="scoCur" min="1" max="3" step="0.5" value="${b.Iset}" style="flex:1;min-width:160px" aria-label="${T("تيار الملف اللولبي","Solenoid current")}">
-       <button type="button" class="btn ghost sm" id="scoCurPlus" style="min-height:44px">${T("خطوة +","Step +")}</button>
-       <span class="lab-unit" id="scoCurVal" dir="ltr">${b.Iset.toFixed(1)} A</span>
-     </div>
-   </div>
-   <div style="margin-top:8px">
-     <p class="fldlbl" style="margin:0 0 6px">${T("حركة القياس التي تنفذها بيدك:","The measurement movement you perform by your hand:")}</p>
-     <div style="display:flex;gap:6px;flex-wrap:wrap">${modeBtns}</div>
-     <p class="fldlbl" style="margin:8px 0 6px">${T("ميل ملف البحث عن محور المجال:","Tilt of the search coil off the axis of the field:")}</p>
-     <div style="display:flex;gap:6px;flex-wrap:wrap">${tiltBtns}</div>
-   </div>
-   <div class="lab-scene" id="scoScene" dir="ltr" style="margin-top:6px"></div>
    <p class="small" id="scoState" style="margin:6px 0 0"></p>
-   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
-     <div class="lab-field" style="flex:1;min-width:150px"><label class="fldlbl" for="scoInI">${T("قراءتك للأميتر","Your ammeter reading")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="scoInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
-     <div class="lab-field" style="flex:1;min-width:150px"><label class="fldlbl" for="scoInTh">${T("قراءتك لانحراف الجلفانومتر الباليستي","Your ballistic galvanometer throw")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="scoInTh" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">${T("تدريج","div")}</span></div></div>
-   </div>
+   <div class="lab-scene" id="scoScene" dir="ltr" style="margin-top:6px"><svg id="sco2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة ملف البحث على طاولة المعمل: مصدر تيار مستمر ببكرة تيار ذات خمس درجات وشاشة رقمية، وأميتر رقمي على التوالي، وملف لولبي طويل على محور أفقي فيه ملف بحث صغير على قضيب منزلق يجرّه المتعلم بيده لقلبه أو سحبه، ومقبض ميل نحاسي أسفل الملف، ولوحة ذراع اختيار الحركة، وجلفانومتر باليستي تناظري بتدريج من صفر إلى خمسين تدريجًا","The search coil bench on the lab table: a DC supply with a five-detent current knob and a digital display, a digital ammeter in series, a long solenoid on a horizontal axis holding a small search coil on a sliding rod that the learner drags by hand to flip or withdraw it, a brass tilt knob under the coil, a movement selector lever plate, and an analog ballistic galvanometer scaled from zero to fifty divisions")}"></svg></div>
    <button class="btn amber block" id="scoRec" style="margin-top:10px;min-height:52px"></button>
    <p class="small lab-hint" id="scoHint"></p>
    ${b15TabsHTML("sco")}
@@ -59436,29 +59619,18 @@ function buildScoBench(session){
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#scoHint");
+  const svg=q("#sco2Svg");
   const exNow=()=>scoExtract(b.runs,b.n);
-  const paintScene=()=>{const sc=q("#scoScene");if(sc)sc.innerHTML=scoSceneSVG(b);};
+  const paintScene=()=>{if(svg)svg.innerHTML=sco2SceneInner(b);};
   const paint=()=>{
     const ex=exNow();
     const rd=q("#scoRedo");if(rd)rd.style.display=b.runs.length>0&&!session.finished?"":"none";
-    const sl=q("#scoCur");if(sl){sl.value=b.Iset;sl.disabled=!!b.thrown||session.finished;}
-    const cv=q("#scoCurVal");if(cv)cv.textContent=b.Iset.toFixed(1)+" A";
-    const cm=q("#scoCurMinus"),cp=q("#scoCurPlus");
-    if(cm)cm.disabled=!!b.thrown||session.finished;if(cp)cp.disabled=!!b.thrown||session.finished;
-    stage.querySelectorAll("[data-scomode]").forEach(ch=>{
-      ch.classList.toggle("on",ch.dataset.scomode===b.mode);
-      ch.disabled=!!b.thrown||session.finished;
-    });
-    stage.querySelectorAll("[data-scotilt]").forEach(ch=>{
-      ch.classList.toggle("on",+ch.dataset.scotilt===b.tilt);
-      ch.disabled=!!b.thrown||session.finished;
-    });
     const stx=q("#scoState");
     if(stx)stx.textContent=
       session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :b.thrown?(b.thrown.slow?T("حركتك اكتملت لكنها استغرقت "+b.thrown.dur.toFixed(2)+" ثانية، أبطأ من حد الحركة الحاسمة 0.8 ثانية: القفزة التي تراها أصغر من الحقيقية لأن الشحنة تسربت أثناء الحركة. اقرأ القفزة كما تقف واكتب قراءتيك وسجّل القياس لترى استبعاده، ثم أعد الحركة بسرعة حاسمة.","Your movement completed but took "+b.thrown.dur.toFixed(2)+" seconds, slower than the decisive movement limit of 0.8 seconds: the throw you see is smaller than the true one because the charge leaked during the motion. Read the throw exactly as it stands, type your two readings and record the run to see its exclusion, then repeat the movement with quick decisiveness.")
-        :T("حركتك الحاسمة اكتملت في "+b.thrown.dur.toFixed(2)+" ثانية: مؤشر الجلفانومتر الباليستي يقف عند قفزته القصوى. اقرأ القفزة على التدريج بيدك واقرأ الأميتر واكتب القراءتين ثم سجّل القياس.","Your decisive movement completed in "+b.thrown.dur.toFixed(2)+" seconds: the needle of the ballistic galvanometer stands at its maximum throw. Read the throw on the scale by hand and read the ammeter, type the two readings, then record the run."))
-      :T("التيار المضبوط "+b.Iset.toFixed(1)+" A والحركة المختارة هي "+(b.mode==="flip"?T("قلب الملف 180°","flipping the coil 180 degrees"):T("سحب الملف إلى الخارج","withdrawing the coil out of the field"))+" وميل ملف البحث "+b.tilt+"°. قياساتك المسجلة حتى الآن: "+b.runs.length+" من أصل 10 كحد أقصى، والمحسوب منها "+ex.gates.counted+" عند تيارات مختلفة عددها "+ex.gates.distinct+" من 4 مطلوبة. نفّذ الحركة بسحب ملف البحث نفسه داخل المشهد.","The set current is "+b.Iset.toFixed(1)+" A, the chosen movement is "+(b.mode==="flip"?"flipping the coil 180 degrees":"withdrawing the coil out of the field")+", and the tilt of the search coil is "+b.tilt+" degrees. Your recorded runs so far: "+b.runs.length+" of at most 10, of which the counted are "+ex.gates.counted+" at "+ex.gates.distinct+" distinct currents of 4 required. Perform the movement by dragging the search coil itself in the scene.");
+      :b.thrown?(b.thrown.slow?T("حركتك اكتملت لكنها استغرقت "+b.thrown.dur.toFixed(2)+" ثانية، أبطأ من حد الحركة الحاسمة 0.8 ثانية: القفزة التي تراها على الجلفانومتر أصغر من الحقيقية لأن الشحنة تسربت أثناء الحركة. اقرأ القفزة كما تقف على التدريج وقراءة الأميتر على شاشته، ثم سجّل القياس فيلتقط الزر القيمتين كما هما معروضتان وترى استبعاده، ثم أعد الحركة بسرعة حاسمة.","Your movement completed but took "+b.thrown.dur.toFixed(2)+" seconds, slower than the decisive movement limit of 0.8 seconds: the throw you see on the galvanometer is smaller than the true one because the charge leaked during the motion. Read the throw exactly as it stands on the scale and the ammeter on its display, then record the run and the button captures the two values exactly as displayed and you will see its exclusion, then repeat the movement with quick decisiveness.")
+        :T("حركتك الحاسمة اكتملت في "+b.thrown.dur.toFixed(2)+" ثانية: مؤشر الجلفانومتر الباليستي يقف عند قفزته القصوى. اقرأ القفزة على التدريج بيدك واقرأ الأميتر على شاشته، ثم سجّل القياس فيلتقط الزر القيمتين كما هما معروضتان.","Your decisive movement completed in "+b.thrown.dur.toFixed(2)+" seconds: the needle of the ballistic galvanometer stands at its maximum throw. Read the throw on the scale by hand and read the ammeter on its display, then record the run and the button captures the two values exactly as displayed."))
+      :T("التيار المضبوط ببكرة المصدر "+b.Iset.toFixed(1)+" A كما يعرضه الأميتر، والحركة المختارة على لوحة الذراع هي "+(b.mode==="flip"?T("قلب الملف 180°","flipping the coil 180 degrees"):T("سحب الملف إلى الخارج","withdrawing the coil out of the field"))+" وميل ملف البحث "+b.tilt+"°. قياساتك المسجلة حتى الآن: "+b.runs.length+" من أصل 10 كحد أقصى، والمحسوب منها "+ex.gates.counted+" عند تيارات مختلفة عددها "+ex.gates.distinct+" من 4 مطلوبة. نفّذ الحركة بسحب ملف البحث نفسه داخل المشهد "+(b.mode==="flip"?"إلى اليمين حتى ينقلب 180°":"إلى اليسار حتى يخرج من الملف اللولبي تمامًا")+".","The current set with the supply knob is "+b.Iset.toFixed(1)+" A as the ammeter displays it, the movement chosen on the lever plate is "+(b.mode==="flip"?"flipping the coil 180 degrees":"withdrawing the coil out of the field")+", and the tilt of the search coil is "+b.tilt+" degrees. Your recorded runs so far: "+b.runs.length+" of at most 10, of which the counted are "+ex.gates.counted+" at "+ex.gates.distinct+" distinct currents of 4 required. Perform the movement by dragging the search coil itself in the scene "+(b.mode==="flip"?"to the right until it flips through 180 degrees":"to the left until it leaves the solenoid completely")+".");
     const rc=q("#scoRec");
     if(rc)rc.textContent=
       session.finished?T("انتهت التجربة","The experiment is finished")
@@ -59468,7 +59640,16 @@ function buildScoBench(session){
     paintScoData(session);
   };
   session._scoPaint=paint;
-  let drag=null;
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
+  /* Pointer conversion mirrors how the browser actually draws
+     this SVG (preserveAspectRatio meet, centred), so taps and
+     drags land on the drawn elements at every workspace fit,
+     height cap, hug and upscale — the Exp 12/79 lesson. */
+  const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/540),ox=(r.width-720*s)/2,oy=(r.height-540*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
+  const coilX=()=>260-(b.mode==="pull"?b.dragP*200:0);
+  const detOf=()=>Math.max(0,Math.min(4,Math.round((b.Iset-1)/0.5)));
+  const setDet=ix=>{ix=Math.max(0,Math.min(4,ix));const nv=1+ix*0.5;if(nv!==b.Iset){b.Iset=nv;paintSoon();}};
   const completeThrow=dur=>{
     const slow=dur>LAB_SCO.SLOW_T;
     const leak=slow?Math.exp(-(dur-LAB_SCO.SLOW_T)/LAB_SCO.LEAK_TAU):1;
@@ -59476,53 +59657,95 @@ function buildScoBench(session){
     b.galv=thD;
     b.thrown={Iset:b.Iset,mode:b.mode,tilt:b.tilt,dur:dur,slow:slow,thetaDisp:thD};
     hint.textContent=slow?T("أكملت الحركة لكن في "+dur.toFixed(2)+" ثانية: حركة بطيئة. الشحنة المستحثة تسربت أثناء حركتك فقفزة الجلفانومتر التي تراها أصغر من قيمتها الحقيقية، وسيُستبعد هذا القياس من الاستخراج بسبب معلن مهما سجّلت. اقرأ القفزة وسجّل إن شئت لترى الاستبعاد بنفسك، والمطلوب في القياس التالي حركة واحدة سريعة حاسمة.","You completed the movement but in "+dur.toFixed(2)+" seconds: a slow movement. The induced charge leaked during your movement, so the throw of the galvanometer that you see is smaller than its true value, and this run will be excluded from the extraction for a stated cause whatever you record. Read the throw and record if you wish to see the exclusion yourself, and what is required in the next run is one quick decisive movement.")
-      :T("حركة حاسمة في "+dur.toFixed(2)+" ثانية: قفز مؤشر الجلفانومتر الباليستي إلى قفزته القصوى وثبت عليها. اقرأ القفزة على التدريج كما تقف واكتبها، واكتب قراءة الأميتر، ثم اضغط زر «تسجيل القياس وحساب كثافة الفيض».","A decisive movement in "+dur.toFixed(2)+" seconds: the needle of the ballistic galvanometer threw to its maximum throw and settled on it. Read the throw on the scale exactly as it stands and type it, type the ammeter reading, then press the record the run and compute the flux density button.");
+      :T("حركة حاسمة في "+dur.toFixed(2)+" ثانية: قفز مؤشر الجلفانومتر الباليستي إلى قفزته القصوى وثبت عليها. اقرأ القفزة على التدريج كما تقف واقرأ التيار على شاشة الأميتر، ثم اضغط زر «تسجيل القياس وحساب كثافة الفيض» فيلتقط القيمتين كما هما معروضتان.","A decisive movement in "+dur.toFixed(2)+" seconds: the needle of the ballistic galvanometer threw to its maximum throw and settled on it. Read the throw on the scale exactly as it stands and the current on the ammeter display, then press the record the run and compute the flux density button and it captures the two values exactly as displayed.");
     paint();
   };
-  /* Drag wiring lives on the persistent scene container, not on
-     the re-rendered SVG, so the pointer capture survives the
-     scene repaints that follow the coil while it is dragged. */
+  const endDrag=()=>{
+    if(!drag||drag.m!=="c")return;
+    const d=drag;drag=null;
+    if(b.dragP>=1){completeThrow((performance.now()-d.t0)/1000);}
+    else{
+      b.dragP=0;
+      hint.textContent=T("لم تكتمل الحركة: رجع ملف البحث إلى موضعه ولم يتغير الفيض تغيرًا كاملًا فلا قياس. امسك الملف واسحبه حتى نهاية القلب أو الخروج في حركة واحدة ثم اتركه.","The movement did not complete: the search coil returned to its position and the flux did not change fully, so there is no measurement. Take hold of the coil and drag it to the very end of the flip or the exit in one movement, then release it.");
+      paint();
+    }
+  };
+  /* Direct manipulation only: handlers live on the persistent
+     SVG root and hit-test by coordinates, so the scene repaints
+     that follow the coil never drop a drag or its capture. Tap
+     actions (the current knob's detent step, the movement lever,
+     the tilt knob) apply at pointerdown itself; drag state is
+     cleaned on pointerup, pointercancel and the buttons guard. */
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished||b.thrown||drag)return;
+    const p=svgPt(e);
+    /* tilt knob under the coil: a tap steps the tilt detent */
+    if(Math.hypot(p.x-coilX(),p.y-148)<=19){
+      b.tilt=b.tilt===0?30:(b.tilt===30?45:0);
+      paint();
+      hint.textContent=b.tilt===0?T("أعدت مقبض الميل إلى 0°: محور ملف البحث واقع على محور المجال تمامًا، فالقياس التالي محسوب إن كانت حركته حاسمة.","You returned the tilt knob to 0 degrees: the axis of the search coil lies exactly on the axis of the field, so the next run counts if its movement is decisive.")
+        :T("ضبطت ميل ملف البحث على "+b.tilt+"° بمقبض الميل: الفيض الفعال عبر الملف الآن B في جيب تمام الزاوية فقط، وأي قياس بهذا الميل سيُستبعد من الاستخراج بسبب معلن. أعد المقبض إلى 0° قبل القياس المحسوب.","You set the tilt of the search coil to "+b.tilt+" degrees with the tilt knob: the effective flux through the coil is now only B times the cosine of the angle, and any run at this tilt will be excluded from the extraction for a stated cause. Return the knob to 0 degrees before a counted run.");
+      return;
+    }
+    /* the search coil itself: begin the hand movement */
+    if(p.x>=coilX()-34&&p.x<=coilX()+34&&p.y>=60&&p.y<=142){
+      drag={m:"c",x0:p.x,t0:performance.now()};
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      return;
+    }
+    /* movement lever plate: a tap switches the movement */
+    if(p.x>=388&&p.x<=496&&p.y>=292&&p.y<=452){
+      b.mode=b.mode==="flip"?"pull":"flip";b.dragP=0;
+      paint();
+      hint.textContent=b.mode==="flip"?T("الحركة المختارة الآن: قلب الملف 180°. امسك ملف البحث واسحبه إلى اليمين بسرعة حتى ينقلب تمامًا في حركة واحدة حاسمة.","The chosen movement is now: flip the coil 180 degrees. Take hold of the search coil and drag it quickly to the right until it flips completely, in one decisive movement.")
+        :T("الحركة المختارة الآن: سحب الملف إلى الخارج. امسك ملف البحث واسحبه إلى اليسار بسرعة حتى يخرج من الملف اللولبي تمامًا في حركة واحدة حاسمة.","The chosen movement is now: withdraw the coil out of the field. Take hold of the search coil and drag it quickly to the left until it leaves the solenoid completely, in one decisive movement.");
+      return;
+    }
+    /* supply current knob: a tap on either half steps one
+       detent at the pointerdown itself; a circular drag walks
+       the detents */
+    if(Math.hypot(p.x-76,p.y-398)<=47){
+      drag={m:"k",last:Math.atan2(p.y-398,p.x-76)*180/Math.PI,acc:0};
+      setDet(detOf()+(p.x<76?-1:1));
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){if(drag.m==="c")endDrag();else drag=null;return;}
+    const p=svgPt(e);
+    if(drag.m==="c"){
+      const dx=p.x-drag.x0;
+      const need=b.mode==="pull"?200:170;
+      b.dragP=Math.max(0,Math.min(1,(b.mode==="pull"?-dx:dx)/need));
+      paintSoon();
+    }else if(drag.m==="k"){
+      const a=Math.atan2(p.y-398,p.x-76)*180/Math.PI;let d=a-drag.last;
+      if(d>180)d-=360;if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      const stepA=67.5;
+      while(drag.acc>=stepA){drag.acc-=stepA;setDet(detOf()+1);}
+      while(drag.acc<=-stepA){drag.acc+=stepA;setDet(detOf()-1);}
+    }
+  });
+  svg.addEventListener("pointerup",()=>{if(drag&&drag.m==="c")endDrag();else drag=null;});
+  svg.addEventListener("pointercancel",()=>{if(drag&&drag.m==="c")endDrag();else drag=null;});
+  /* Keyboard path for the same hand movement: Enter performs
+     one decisive movement at once, and repeated ArrowRight or
+     ArrowLeft presses drag the coil in timed steps, so a
+     hesitant keyboard movement falls under the same slow gate. */
+  let keyDrag=null;
   const sceneBox=q("#scoScene");
   if(sceneBox){
-    sceneBox.addEventListener("pointerdown",e=>{
-      if(session.finished||b.thrown||drag)return;
-      if(!e.target||!(e.target.id==="scoCoilHit"))return;
-      drag={x0:e.clientX,t0:performance.now()};
-      try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
-      e.preventDefault();
-    });
-    sceneBox.addEventListener("pointermove",e=>{
-      if(!drag)return;
-      const svg=sceneBox.querySelector("svg");if(!svg)return;
-      const rect=svg.getBoundingClientRect();if(!rect.width)return;
-      const dx=(e.clientX-drag.x0)*360/rect.width;
-      const need=b.mode==="pull"?132:84;
-      b.dragP=Math.max(0,Math.min(1,dx/need));
-      paintScene();
-    });
-    const endDrag=()=>{
-      if(!drag)return;
-      const d=drag;drag=null;
-      if(b.dragP>=1){completeThrow((performance.now()-d.t0)/1000);}
-      else{
-        b.dragP=0;
-        hint.textContent=T("لم تكتمل الحركة: رجع ملف البحث إلى موضعه ولم يتغير الفيض تغيرًا كاملًا فلا قياس. امسك الملف واسحبه حتى نهاية القلب أو الخروج في حركة واحدة ثم اتركه.","The movement did not complete: the search coil returned to its position and the flux did not change fully, so there is no measurement. Take hold of the coil and drag it to the very end of the flip or the exit in one movement, then release it.");
-        paint();
-      }
-    };
-    sceneBox.addEventListener("pointerup",endDrag);
-    sceneBox.addEventListener("pointercancel",endDrag);
-    /* Keyboard path for the same hand movement: Enter performs
-       one decisive movement at once, and repeated ArrowRight
-       presses drag the coil in timed steps, so a hesitant
-       keyboard movement falls under the same slow gate. */
-    let keyDrag=null;
     sceneBox.addEventListener("keydown",e=>{
       if(!e.target||e.target.id!=="scoCoilHit")return;
       if(session.finished||b.thrown)return;
       if(e.key==="Enter"||e.key===" "){
         e.preventDefault();keyDrag=null;b.dragP=1;completeThrow(0.3);
-      }else if(e.key==="ArrowRight"){
+      }else if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
         e.preventDefault();
         if(!keyDrag)keyDrag={t0:performance.now()};
         b.dragP=Math.min(1,b.dragP+0.34);
@@ -59531,16 +59754,15 @@ function buildScoBench(session){
       }
     });
   }
-  const setCur=v=>{
-    v=Math.max(1,Math.min(3,Math.round(v*2)/2));
-    b.Iset=v;paint();
-  };
   const recordRun=()=>{
     if(session.finished||!b.thrown)return;
-    const pI=parseReading(q("#scoInI").value),pTh=parseReading(q("#scoInTh").value);
-    if(isNaN(pI)||!(pI>0&&pI<=3.5)){hint.textContent=T("اكتب قراءة الأميتر كما يقف مؤشره بوحدة الأمبير: التيار الذي يغذي الملف اللولبي أثناء حركتك.","Type the ammeter reading exactly as its needle stands, in amperes: the current feeding the solenoid during your movement.");return;}
-    if(isNaN(pTh)||!(pTh>0&&pTh<=50)){hint.textContent=T("اكتب قفزة الجلفانومتر الباليستي كما وقفت على تدريجه بوحدة التدريج: أقصى انحراف بلغه المؤشر في قفزته.","Type the throw of the ballistic galvanometer exactly as it stood on its scale, in divisions: the greatest deflection the needle reached in its throw.");return;}
     const th=b.thrown;
+    /* Record captures the two displayed values exactly: the
+       current on the ammeter display at the throw and the
+       throw at which the galvanometer needle stands, at its
+       half division display resolution. Displayed equals
+       stored equals scored; nothing is typed anywhere. */
+    const pI=th.Iset,pTh=th.thetaDisp;
     const Bm=scoBFromTheta(pTh,th.mode);
     let cause=null;
     if(th.slow)cause="slow";
@@ -59548,31 +59770,23 @@ function buildScoBench(session){
     const run={I:pI,Iset:th.Iset,mode:th.mode,theta:pTh,B:Bm,counted:!cause,cause:cause};
     b.runs.push(run);
     b.thrown=null;b.galv=0;b.dragP=0;
-    q("#scoInI").value="";q("#scoInTh").value="";
     if(cause==="slow")hint.textContent=T("سجّلت القياس "+b.runs.length+" عند تيار مضبوط "+th.Iset.toFixed(1)+" A، لكنه مستبعد من الاستخراج: حركتك استغرقت "+th.dur.toFixed(2)+" ثانية فتسرب التيار المستحث أثناء الحركة وقلّت القفزة المقاسة عن قيمتها الحقيقية بمقدار لا يمكن تصحيحه. المطلوب: نفّذ الحركة نفسها في حركة واحدة سريعة حاسمة بيدك (أسرع من 0.8 ثانية) ثم سجّل من جديد.","You recorded run "+b.runs.length+" at a set current of "+th.Iset.toFixed(1)+" A, but it is excluded from the extraction: your movement took "+th.dur.toFixed(2)+" seconds, so the induced current leaked during the motion and the measured throw fell short of its true value by an amount that cannot be corrected. What is required: perform the same movement in one quick decisive movement of your hand (faster than 0.8 seconds), then record anew.");
-    else if(cause==="tilt")hint.textContent=T("سجّلت القياس "+b.runs.length+" عند تيار مضبوط "+th.Iset.toFixed(1)+" A، لكنه مستبعد من الاستخراج: كان ملف البحث مائلًا "+th.tilt+"° عن محور المجال، فالفيض الفعال الذي اخترقه هو B في مساحته في جيب تمام الزاوية فقط، فهبطت كثافة الفيض المحسوبة بنحو "+(th.tilt===30?"13.4":"29.3")+" بالمئة هبوطًا منهجيًا. المطلوب: أعد «ميل ملف البحث عن محور المجال» إلى «الميل 0°» حتى يقع محور الملف على محور المجال، ثم أعد القياس.","You recorded run "+b.runs.length+" at a set current of "+th.Iset.toFixed(1)+" A, but it is excluded from the extraction: the search coil was tilted "+th.tilt+" degrees off the axis of the field, so the effective flux that threaded it was only B times its area times the cosine of the angle, and the computed flux density fell by about "+(th.tilt===30?"13.4":"29.3")+" percent in a systematic drop. What is required: return the tilt of the search coil off the axis of the field to tilt 0 degrees, until the axis of the coil lies on the axis of the field, then repeat the run.");
-    else hint.textContent=T("سجّلت القياس "+b.runs.length+" عند تيار مضبوط "+th.Iset.toFixed(1)+" A: قفزتك "+pTh+" تدريج تعطي كثافة فيض مقاسة "+(Bm*1000).toFixed(2)+" mT، وهو محسوب في الاستخراج. غيّر التيار للقياس التالي حتى تتعدد تياراتك المحسوبة.","You recorded run "+b.runs.length+" at a set current of "+th.Iset.toFixed(1)+" A: your throw of "+pTh+" divisions gives a measured flux density of "+(Bm*1000).toFixed(2)+" mT, and it counts in the extraction. Change the current for the next run so your counted currents multiply.");
+    else if(cause==="tilt")hint.textContent=T("سجّلت القياس "+b.runs.length+" عند تيار مضبوط "+th.Iset.toFixed(1)+" A، لكنه مستبعد من الاستخراج: كان ملف البحث مائلًا "+th.tilt+"° عن محور المجال، فالفيض الفعال الذي اخترقه هو B في مساحته في جيب تمام الزاوية فقط، فهبطت كثافة الفيض المحسوبة بنحو "+(th.tilt===30?"13.4":"29.3")+" بالمئة هبوطًا منهجيًا. المطلوب: أعد مقبض ميل ملف البحث أسفل الملف إلى 0° حتى يقع محور الملف على محور المجال، ثم أعد القياس.","You recorded run "+b.runs.length+" at a set current of "+th.Iset.toFixed(1)+" A, but it is excluded from the extraction: the search coil was tilted "+th.tilt+" degrees off the axis of the field, so the effective flux that threaded it was only B times its area times the cosine of the angle, and the computed flux density fell by about "+(th.tilt===30?"13.4":"29.3")+" percent in a systematic drop. What is required: return the tilt knob of the search coil, under the coil, to 0 degrees, until the axis of the coil lies on the axis of the field, then repeat the run.");
+    else hint.textContent=T("سجّلت القياس "+b.runs.length+" عند تيار مضبوط "+th.Iset.toFixed(1)+" A: قفزتك "+pTh+" تدريج تعطي كثافة فيض مقاسة "+(Bm*1000).toFixed(2)+" mT، وهو محسوب في الاستخراج. غيّر التيار ببكرة المصدر للقياس التالي حتى تتعدد تياراتك المحسوبة.","You recorded run "+b.runs.length+" at a set current of "+th.Iset.toFixed(1)+" A: your throw of "+pTh+" divisions gives a measured flux density of "+(Bm*1000).toFixed(2)+" mT, and it counts in the extraction. Change the current with the supply knob for the next run so your counted currents multiply.");
     paint();
   };
   const redo=()=>{
     if(session.finished)return;
     b.n=scoGenN();b.Iset=1.5;b.mode="flip";b.tilt=0;b.dragP=0;b.galv=0;b.thrown=null;b.runs=[];
-    const i1=q("#scoInI"),i2=q("#scoInTh");if(i1)i1.value="";if(i2)i2.value="";
-    hint.textContent=T("مسحت كل القياسات وبدأت من جديد بملف لولبي جديد: اضبط أول تيار ونفّذ أول حركة بيدك.","You cleared all the runs and started afresh with a new solenoid: set the first current and perform the first movement by your hand.");
+    hint.textContent=T("مسحت كل القياسات وبدأت من جديد بملف لولبي جديد: اضبط أول تيار ببكرة المصدر ونفّذ أول حركة بيدك.","You cleared all the runs and started afresh with a new solenoid: set the first current with the supply knob and perform the first movement by your hand.");
     paint();
   };
   session._scoRedo=redo;
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#scoRedo").onclick=redo;
-  const sl=q("#scoCur");
-  if(sl)sl.addEventListener("input",()=>{b.Iset=+sl.value;paint();});
-  q("#scoCurMinus").onclick=()=>setCur(b.Iset-0.5);
-  q("#scoCurPlus").onclick=()=>setCur(b.Iset+0.5);
-  stage.querySelectorAll("[data-scomode]").forEach(ch=>{ch.onclick=()=>{b.mode=ch.dataset.scomode;b.dragP=0;paint();};});
-  stage.querySelectorAll("[data-scotilt]").forEach(ch=>{ch.onclick=()=>{b.tilt=+ch.dataset.scotilt;b.dragP=0;paint();};});
   q("#scoRec").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
-    if(!b.thrown){hint.textContent=T("نفّذ حركة ملف البحث بيدك أولًا: امسكه داخل المشهد واسحبه حتى يكمل القلب أو الخروج في حركة واحدة سريعة حاسمة، فعندها تقفز إبرة الجلفانومتر وتقرؤها.","Perform the movement of the search coil by your hand first: take hold of it in the scene and drag it until the flip or the exit completes in one quick decisive movement, at which point the needle of the galvanometer throws and you read it.");return;}
+    if(!b.thrown){hint.textContent=T("نفّذ حركة ملف البحث بيدك أولًا: امسكه داخل المشهد واسحبه حتى يكمل القلب أو الخروج في حركة واحدة سريعة حاسمة، فعندها تقفز إبرة الجلفانومتر وتقرؤها على تدريجه وتسجّلها.","Perform the movement of the search coil by your hand first: take hold of it in the scene and drag it until the flip or the exit completes in one quick decisive movement, at which point the needle of the galvanometer throws and you read it on its scale and record it.");return;}
     if(b.runs.length>=LAB_SCO.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى للقياسات: أكمل من تبويب الرسم والاستخراج، أو احذف قياسًا من الجدول، أو امسح الكل وابدأ من جديد.","You reached the maximum number of runs: continue from the graph and extraction tab, or delete a run from the table, or clear all and start afresh.");return;}
     recordRun();
   };
@@ -59622,7 +59836,7 @@ function paintScoData(session){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: نُفّذت حركته ببطء أطول من حد الحركة الحاسمة المعلن 0.8 ثانية، فأثناء الحركة البطيئة يمر التيار المستحث في الدائرة لحظة بلحظة ويتسرب أثره قبل أن تكتمل قفزة الجلفانومتر الباليستي، لأن الباليستي يقيس الشحنة قياسًا صادقًا فقط حين تصل النبضة كلها في زمن أقصر بكثير من فترة ذبذبة مؤشره، فجاءت القفزة المسجلة أصغر من قيمتها الحقيقية بمقدار يعتمد على بطء الحركة ولا يمكن تصحيحه من الرقم المسجل وحده. إدخال هذا القياس في الاستخراج يكذب نتيجتك كلها، ولهذا يُستبعد. المطلوب بالضبط: نفّذ الحركة نفسها عند التيار نفسه بسحب واحد سريع حاسم بيدك من أول الحركة إلى آخرها دون توقف أو تردد، ثم اقرأ القفزة وسجّل من جديد.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: its movement was performed slowly, longer than the stated decisive movement limit of 0.8 seconds, so during the slow movement the induced current passes in the circuit moment by moment and its effect leaks away before the throw of the ballistic galvanometer completes, because a ballistic instrument measures charge honestly only when the whole pulse arrives in a time far shorter than the period of oscillation of its needle, so the recorded throw came out smaller than its true value by an amount that depends on the slowness of the movement and cannot be corrected from the recorded number alone. Including this run in the extraction would falsify your whole result, so it is excluded. Exactly what is required: perform the same movement at the same current with one quick decisive drag of your hand from the start of the movement to its end, without stopping or hesitation, then read the throw and record anew.")}</p>`;
     }
     if(ex.gates.tilt){
-      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: كان ملف البحث مائلًا عن محور المجال أثناء حركته، فالفيض الذي يخترق ملفًا مائلًا ليس B في مساحته بل مركبة المجال على محور الملف في مساحته، أي B في جيب تمام زاوية الميل في المساحة، فهبط التغير في الفيض المرتبط وهبطت معه القفزة وكثافة الفيض المحسوبة هبوطًا منهجيًا مقداره 13.4 بالمئة عند ميل 30 درجة و29.3 بالمئة عند ميل 45 درجة. هذا الهبوط ليس خطأ قراءة عشوائيًا بل إزاحة ثابتة الاتجاه تفسد ميل خط الاستخراج كله، ولهذا يُستبعد القياس المائل. المطلوب بالضبط: أعد أزرار «ميل ملف البحث عن محور المجال» إلى «الميل 0°» حتى يقع محور ملف البحث على محور المجال تمامًا، ثم أعد قياس التيار نفسه.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: the search coil was tilted off the axis of the field during its movement, so the flux threading a tilted coil is not B times its area but the component of the field along the axis of the coil times its area, that is B times the cosine of the tilt angle times the area, so the change of flux linkage fell, and with it the throw and the computed flux density, by a systematic drop of 13.4 percent at a tilt of 30 degrees and 29.3 percent at a tilt of 45 degrees. This drop is not a random reading error but a fixed direction shift that spoils the slope of the whole extraction line, which is why the tilted run is excluded. Exactly what is required: return the tilt of the search coil off the axis of the field buttons to tilt 0 degrees, until the axis of the search coil lies exactly on the axis of the field, then repeat the measurement of the same current.")}</p>`;
+      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: كان ملف البحث مائلًا عن محور المجال أثناء حركته، فالفيض الذي يخترق ملفًا مائلًا ليس B في مساحته بل مركبة المجال على محور الملف في مساحته، أي B في جيب تمام زاوية الميل في المساحة، فهبط التغير في الفيض المرتبط وهبطت معه القفزة وكثافة الفيض المحسوبة هبوطًا منهجيًا مقداره 13.4 بالمئة عند ميل 30 درجة و29.3 بالمئة عند ميل 45 درجة. هذا الهبوط ليس خطأ قراءة عشوائيًا بل إزاحة ثابتة الاتجاه تفسد ميل خط الاستخراج كله، ولهذا يُستبعد القياس المائل. المطلوب بالضبط: أعد مقبض ميل ملف البحث أسفل الملف إلى «الميل 0°» حتى يقع محور ملف البحث على محور المجال تمامًا، ثم أعد قياس التيار نفسه.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: the search coil was tilted off the axis of the field during its movement, so the flux threading a tilted coil is not B times its area but the component of the field along the axis of the coil times its area, that is B times the cosine of the tilt angle times the area, so the change of flux linkage fell, and with it the throw and the computed flux density, by a systematic drop of 13.4 percent at a tilt of 30 degrees and 29.3 percent at a tilt of 45 degrees. This drop is not a random reading error but a fixed direction shift that spoils the slope of the whole extraction line, which is why the tilted run is excluded. Exactly what is required: return the tilt knob of the search coil, under the coil, to tilt 0 degrees, until the axis of the search coil lies exactly on the axis of the field, then repeat the measurement of the same current.")}</p>`;
     }
     if(b.runs.length)out+=`<button class="btn amber block" id="scoRedo2" style="margin-top:10px;min-height:52px">${T("مسح كل القياسات والبدء من جديد","Clear all runs and start afresh")}</button>`;
   }else{
