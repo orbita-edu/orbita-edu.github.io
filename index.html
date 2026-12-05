@@ -57644,8 +57644,9 @@ function avExtract(runs){
    a rotary range switch with four detents (times 1, 10, 100,
    1000) turned by circular drag or by tapping a detent label,
    the zero adjustment knob turned by circular drag (a tap on
-   its left or right half steps it by one fine step of 0.0005
-   in k, 0.01 ohm on the scale), its + and − terminals, and
+   either half applies its step at the press itself: five fine
+   steps, 0.0025 in k, 0.05 ohm on the scale), its + and −
+   terminals, and
    two test leads
    run in right-angle channels (red at y 492, black at y 516)
    to a test socket on the right-hand board. Above the socket
@@ -57959,7 +57960,9 @@ function buildAvBench(session){
     /* the knob error k is held in fine units of 0.0005 (one unit
        moves the shorted-leads scale reading by 0.01 ohm), twice
        the resolution of the old thousandth steps, so the needle
-       can be settled smoothly inside the zero tolerance band */
+       can be settled smoothly inside the zero tolerance band;
+       a press on the knob steps five units at once (0.0025 in
+       k, 0.05 ohm on the scale) at the pointerdown itself */
     v=Math.max(-300,Math.min(300,Math.round(v)));
     b.k=v/2000;
     if(b.zeroOk){b.zeroOk=false;hint.textContent=T("حرّكت مقبض الضبط الصفري بعد تأكيده فبطل التأكيد: أعد ضبط المؤشر على الصفر وأكّد من جديد قبل أي قياس محسوب.","You moved the zero adjustment knob after confirming it, so the confirmation is void: set the needle on zero again and confirm anew before any counted run.");}
@@ -58047,11 +58050,14 @@ function buildAvBench(session){
     doConnect();
   };
   /* Direct manipulation only: circular drag on the zero knob
-     (a tap on either half steps it by one fine step of 0.0005
-     in k, 0.01 ohm on the scale; the drag runs at 200 fine
-     steps per full turn, reads pointer angles only out at a
-     sane radius from the hub, and clamps any single move's
-     turn so the setting can never jump),
+     (a tap on either half applies its step at the pointerdown
+     itself — five fine steps of 0.0005 in k, 0.05 ohm on the
+     scale — anywhere inside the drawn knob circle, and the
+     drag, which begins only when the pointer actually moves
+     after the press, runs at 200 fine steps per full turn,
+     reads pointer angles only out at a sane radius from the
+     hub, and clamps any single move's turn so the setting can
+     never jump),
      circular drag or a detent tap on the rotary range switch
      (a tap on the knob itself steps to the next detent), taps
      on the tray rows to fit an unknown, a tap on the socket
@@ -58120,7 +58126,21 @@ function buildAvBench(session){
         if(Math.hypot(p.x-q2.x,p.y-q2.y)<=32){setRange(d.m);return;}
       }
     }
-    if(Math.hypot(p.x-ZC.x,p.y-ZC.y)<=46){drag={m:"z",last:Math.hypot(p.x-ZC.x,p.y-ZC.y)>=14?angOf(p,ZC):null,acc:0,moved:false};}
+    if(Math.hypot(p.x-ZC.x,p.y-ZC.y)<=46){
+      /* the tap step lands HERE, at the press itself, anywhere
+         inside the drawn knob circle: one step of five fine
+         units (0.0025 in k, 0.05 ohm on the scale) toward the
+         half that was pressed. Applying it at pointerdown —
+         not at release — means no later repaint, capture quirk
+         or release-target can swallow it, and with the ±0.05
+         ohm tolerance band a 0.05 step always settles inside
+         the band, so clicks alone zero the needle from any
+         generated offset (1–2.4 ohm) in at most a few dozen
+         presses. The drag then only adds its own steps once
+         the pointer actually moves after the press. */
+      setKnob(Math.round(b.k*2000)+(p.x<ZC.x?-5:5));paint();
+      drag={m:"z",last:Math.hypot(p.x-ZC.x,p.y-ZC.y)>=14?angOf(p,ZC):null,acc:0,moved:false};
+    }
     else if(b.phase==="measure"&&!b.connected&&Math.hypot(p.x-RC.x,p.y-RC.y)<=58){drag={m:"r",acc:0,moved:false,lastA:detAngOf(p)};}
     else return;
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
@@ -58128,6 +58148,14 @@ function buildAvBench(session){
   });
   svg.addEventListener("pointermove",e=>{
     if(!drag)return;
+    /* a move with the primary button up means the press is
+       already gone — its pointerup never reached this root
+       (it landed on a node the press's own repaint had just
+       detached, or the browser cancelled the pointer) — so
+       drop the stale drag here instead of letting a plain
+       hover over the scene jump the setting: a drag counts
+       only while the pointer is actually held down and moving */
+    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
     const p=svgPt(e);
     if(drag.m==="z"){
       /* fine, regular gearing around zero: pointer angles are
@@ -58170,13 +58198,12 @@ function buildAvBench(session){
   svg.addEventListener("pointerup",e=>{
     if(!drag)return;
     const p=svgPt(e),m=drag.m,wasMoved=drag.moved;drag=null;
-    if(m==="z"&&!wasMoved&&Math.hypot(p.x-ZC.x,p.y-ZC.y)<=46){
-      setKnob(Math.round(b.k*2000)+(p.x<ZC.x?-1:1));paint();
-    }else if(m==="r"&&!wasMoved&&Math.hypot(p.x-RC.x,p.y-RC.y)<=58){
+    if(m==="r"&&!wasMoved&&Math.hypot(p.x-RC.x,p.y-RC.y)<=58){
       const ix=DETS.findIndex(d=>d.m===b.range);
       setRange(DETS[(ix+1)%DETS.length].m);
     }
   });
+  svg.addEventListener("pointercancel",()=>{drag=null;});
   paint();
   b15WireTabs(stage,"av",b);
 }
