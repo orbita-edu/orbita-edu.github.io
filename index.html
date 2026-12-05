@@ -46630,80 +46630,196 @@ function wsZig(x1,y1,x2,y2){
   pts.push(x2+","+y2);
   return `<polyline points="${pts.join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
 }
-function wsSceneSVG(b){
-  const A={x:180,y:34},B={x:48,y:115},C={x:180,y:196},D={x:312,y:115},G={x:180,y:115};
-  const na=b.needle*1.1*Math.PI/180;
-  const nx=G.x+19*Math.sin(na),ny=G.y-19*Math.cos(na);
-  let ticks="";
+function ws2SceneInner(b){
+  const sampIx=b.sampleIx||0;
+  const na=(b.needle||0)*1.1*Math.PI/180;
+  const G={x:560,y:372};
+  const nx=G.x+34*Math.sin(na),ny=G.y-34*Math.cos(na);
+  let gticks="";
   [-30,-15,0,15,30].forEach(dv=>{
     const a=dv*1.1*Math.PI/180;
-    ticks+=`<line x1="${(G.x+16.5*Math.sin(a)).toFixed(1)}" y1="${(G.y-16.5*Math.cos(a)).toFixed(1)}" x2="${(G.x+21*Math.sin(a)).toFixed(1)}" y2="${(G.y-21*Math.cos(a)).toFixed(1)}" class="ins-tick"/>`;
+    gticks+=`<line x1="${(G.x+40*Math.sin(a)).toFixed(1)}" y1="${(G.y-40*Math.cos(a)).toFixed(1)}" x2="${(G.x+46*Math.sin(a)).toFixed(1)}" y2="${(G.y-46*Math.cos(a)).toFixed(1)}" stroke="#79838e" stroke-width="2"/><text x="${(G.x+58*Math.sin(a)).toFixed(1)}" y="${(G.y-58*Math.cos(a)+4).toFixed(1)}" text-anchor="middle" font-size="10" fill="#aeb9c2">${dv>0?"+"+dv:""+dv}</text>`;
   });
+  const sampTints=["url(#ws2Samp1)","url(#ws2Samp2)","url(#ws2Samp3)"];
+  let trayRows="";
+  for(let s=0;s<3;s++){
+    const cy=76+s*28,fitted=s===sampIx;
+    trayRows+=`
+    <circle cx="62" cy="${cy}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
+    <text x="62" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
+    <g opacity="${fitted?0.38:1}">
+      <line x1="73" y1="${cy}" x2="80" y2="${cy}" stroke="#cfd4da" stroke-width="2.5"/>
+      <rect x="80" y="${cy-8}" width="44" height="16" rx="4" fill="${sampTints[s]}" stroke="#14171b" stroke-width=".9"/>
+      <rect x="90" y="${cy-8}" width="5" height="16" fill="#8a7f63" opacity=".8"/>
+      <rect x="109" y="${cy-8}" width="5" height="16" fill="#8a7f63" opacity=".8"/>
+      <line x1="124" y1="${cy}" x2="131" y2="${cy}" stroke="#cfd4da" stroke-width="2.5"/>
+    </g>
+    <text x="142" y="${cy+4}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":"#8b96a1"}">${fitted?T("مركّبة الآن","FITTED"):T("اضغط للتركيب","TAP TO FIT")}</text>
+    ${fitted?"":`<rect x="44" y="${cy-13}" width="176" height="26" fill="#ffffff" opacity="0" style="cursor:pointer"/>`}`;
+  }
   const dials=b.d.map((dg,i)=>{
-    const cx=214+i*26,a=dg*36*Math.PI/180;
-    return `<circle cx="${cx}" cy="78" r="10.5" class="ins-metal"/>
-     <line x1="${cx}" y1="78" x2="${(cx+7.5*Math.sin(a)).toFixed(1)}" y2="${(78-7.5*Math.cos(a)).toFixed(1)}" stroke="#dc2626" stroke-width="1.8"/>
-     <circle cx="${cx}" cy="78" r="2" fill="#334155"/>
-     <text class="ins-num-sm" x="${cx}" y="64" text-anchor="middle">${["×1000","×100","×10","×1"][i]}</text>
-     <text x="${cx}" y="101" text-anchor="middle" dir="ltr" style="fill:var(--ink);font-size:11px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${dg}</text>`;
+    const cx=512+i*52,a=dg*36*Math.PI/180;
+    const px=(cx+14*Math.sin(a)).toFixed(1),py=(118-14*Math.cos(a)).toFixed(1);
+    return `<rect x="${cx-13}" y="52" width="26" height="30" rx="4" fill="#0b1a21" stroke="#101216" stroke-width="1.2"/>
+     <text x="${cx}" y="74" text-anchor="middle" font-size="19" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">${dg}</text>
+     <circle cx="${cx}" cy="118" r="24" fill="url(#ws2KnobG)" stroke="#101216" stroke-width="1.4"/>
+     <line x1="${cx}" y1="118" x2="${px}" y2="${py}" stroke="#f2f5f7" stroke-width="3.4" stroke-linecap="round"/>
+     <circle cx="${cx}" cy="118" r="4" fill="#1e2227" stroke="#79838e" stroke-width=".9"/>
+     <text x="${cx}" y="162" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9fb0bd">×${[1000,100,10,1][i]}</text>
+     <rect x="${cx-26}" y="46" width="52" height="104" fill="#ffffff" opacity="0" style="cursor:grab"/>`;
   }).join("");
-  const on=b.power?1:0;
-  return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("قنطرة ويتستون: بطارية على القطر الخارجي، وذراعا نسبة R1 وR2 في الجانب الأيسر، وصندوق مقاومات عشري R3 في الذراع العليا اليمنى، ومقاومة مجهولة Rx في الذراع السفلى اليمنى، وجلفانومتر ذو صفر مركزي ومفتاح تلامس على القطر الأفقي","A Wheatstone bridge: a battery on the outer diagonal, ratio arms R1 and R2 on the left side, a decade resistance box R3 on the upper right arm, an unknown resistor Rx on the lower right arm, and a centre-zero galvanometer with a tap key on the horizontal diagonal")}">
+  const ratioKnob=(arm,cx)=>{
+    const idx=LAB_WS.ARMS.indexOf(b[arm]);
+    const a=(-50+50*idx)*Math.PI/180;
+    const px=(cx+19*Math.sin(a)).toFixed(1),py=(372-19*Math.cos(a)).toFixed(1);
+    let det="";
+    LAB_WS.ARMS.forEach((v,k)=>{
+      const da=(-50+50*k)*Math.PI/180;
+      det+=`<text x="${(cx+44*Math.sin(da)).toFixed(1)}" y="${(372-44*Math.cos(da)+4).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="${k===idx?800:400}" fill="${k===idx?"#e8eef4":"#79838e"}">${v}</text>`;
+    });
+    return `${det}
+     <circle cx="${cx}" cy="372" r="30" fill="url(#ws2KnobG)" stroke="#101216" stroke-width="1.5"/>
+     <line x1="${cx}" y1="372" x2="${px}" y2="${py}" stroke="#f2f5f7" stroke-width="4" stroke-linecap="round"/>
+     <circle cx="${cx}" cy="372" r="5.5" fill="#1e2227" stroke="#79838e" stroke-width="1"/>
+     <circle cx="${cx}" cy="372" r="46" fill="#ffffff" opacity="0" style="cursor:pointer"/>
+     <text x="${cx}" y="440" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b6c1ca">${arm} = ${b[arm]} Ω</text>`;
+  };
+  const ra=(b.range===1?-40:40)*Math.PI/180;
+  const rkx=(492+9*Math.sin(ra)).toFixed(1),rky=(424-9*Math.cos(ra)).toFixed(1);
+  const RED="#cf3a2c",BLK="#454b53";
+  const wire=(d,col)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>`;
+  return `
    <defs>
-     <radialGradient id="wsGlass" cx="38%" cy="34%" r="80%">
-       <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.95"/>
-       <stop offset="55%" stop-color="#a5f3fc" stop-opacity="0.5"/>
-       <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.28"/>
-     </radialGradient>
-     <linearGradient id="wsMetal" x1="0" y1="0" x2="0" y2="1">
-       <stop offset="0%" stop-color="#dbe5ef"/>
-       <stop offset="45%" stop-color="#93a7bc"/>
-       <stop offset="100%" stop-color="#647d99"/>
-     </linearGradient>
+    <linearGradient id="ws2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/></linearGradient>
+    <linearGradient id="ws2Body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/></linearGradient>
+    <radialGradient id="ws2KnobG" cx=".38" cy=".34" r=".95"><stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/></radialGradient>
+    <radialGradient id="ws2Glass" cx=".38" cy=".32" r=".9"><stop offset="0" stop-color="#e8f4f8"/><stop offset=".6" stop-color="#c3d5dd"/><stop offset="1" stop-color="#93a9b5"/></radialGradient>
+    <linearGradient id="ws2Samp1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eae4d4"/><stop offset="1" stop-color="#c6bb9f"/></linearGradient>
+    <linearGradient id="ws2Samp2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9e2ea"/><stop offset="1" stop-color="#a7b6c4"/></linearGradient>
+    <linearGradient id="ws2Samp3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eeddc0"/><stop offset="1" stop-color="#cda87e"/></linearGradient>
    </defs>
-   <path d="M 180 34 L 16 34 L 16 196 L 180 196" fill="none" stroke="var(--muted)" stroke-width="2" opacity="${on?0.95:0.45}"/>
-   <g opacity="${on?1:0.45}">
-     <line x1="5" y1="104" x2="27" y2="104" stroke="var(--ink)" stroke-width="2.6"/>
-     <line x1="10" y1="112" x2="22" y2="112" stroke="var(--ink)" stroke-width="4.5"/>
-     <line x1="5" y1="120" x2="27" y2="120" stroke="var(--ink)" stroke-width="2.6"/>
-     <line x1="10" y1="128" x2="22" y2="128" stroke="var(--ink)" stroke-width="4.5"/>
-     <text class="ins-num-sm" x="33" y="110">+ 6 V</text>
+   <rect x="0" y="0" width="720" height="540" fill="url(#ws2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <ellipse cx="118" cy="456" rx="106" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="330" cy="456" rx="100" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="560" cy="456" rx="112" ry="8" fill="#000" opacity=".32"/>
+   <g>
+    <rect x="40" y="30" width="184" height="118" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <text x="132" y="51" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">${T("عينات مجهولة","UNKNOWN SAMPLES")}</text>
+    ${trayRows}
    </g>
-   <circle cx="52" cy="34" r="3.2" class="ins-hub"/>
-   <circle cx="78" cy="34" r="3.2" class="ins-hub"/>
-   ${b.power?`<line x1="52" y1="34" x2="78" y2="34" stroke="var(--ink)" stroke-width="2.4"/>`:`<line x1="52" y1="34" x2="74" y2="19" stroke="var(--ink)" stroke-width="2.4"/>`}
-   ${wsZig(A.x,A.y,B.x,B.y)}
-   ${wsZig(B.x,B.y,C.x,C.y)}
-   ${wsZig(D.x,D.y,C.x,C.y)}
-   <line x1="${A.x}" y1="${A.y}" x2="200" y2="46" stroke="var(--muted)" stroke-width="2"/>
-   <line x1="300" y1="106" x2="${D.x}" y2="${D.y}" stroke="var(--muted)" stroke-width="2"/>
-   <rect x="196" y="42" width="112" height="66" rx="8" fill="url(#wsMetal)"/>
-   <rect x="196" y="42" width="112" height="12" rx="6" fill="#ffffff" opacity="0.14"/>
-   <text class="ins-num-sm" x="252" y="52" text-anchor="middle">${T("صندوق المقاومات R3","Decade box R3")}</text>
-   ${dials}
-   <line x1="${B.x}" y1="${B.y}" x2="104" y2="115" stroke="var(--muted)" stroke-width="2"/>
-   <line x1="130" y1="115" x2="153" y2="115" stroke="var(--muted)" stroke-width="2"/>
-   <line x1="207" y1="115" x2="${D.x}" y2="${D.y}" stroke="var(--muted)" stroke-width="2"/>
-   <circle cx="104" cy="115" r="3.2" class="ins-hub"/>
-   <circle cx="130" cy="115" r="3.2" class="ins-hub"/>
-   ${b.key?`<line x1="104" y1="115" x2="130" y2="115" stroke="#dc2626" stroke-width="2.6"/>`:`<line x1="104" y1="115" x2="126" y2="99" stroke="#dc2626" stroke-width="2.6"/>`}
-   <text class="ins-lc" x="117" y="141" text-anchor="middle">${T("مفتاح التلامس","tap key")}</text>
-   <circle cx="${G.x}" cy="${G.y}" r="27" class="ins-metal"/>
-   <circle cx="${G.x}" cy="${G.y}" r="22.5" fill="url(#wsGlass)"/>
-   ${ticks}
-   <text class="ins-num-sm" x="${G.x}" y="${G.y-24}" text-anchor="middle">0</text>
-   <line x1="${G.x}" y1="${G.y}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#dc2626" stroke-width="2.2"/>
-   <circle cx="${G.x}" cy="${G.y}" r="3.2" class="ins-hub"/>
-   <text class="ins-num-sm" x="${G.x}" y="${G.y+19}" text-anchor="middle">G</text>
-   <circle cx="${A.x}" cy="${A.y}" r="3.4" class="ins-hub"/><circle cx="${B.x}" cy="${B.y}" r="3.4" class="ins-hub"/><circle cx="${C.x}" cy="${C.y}" r="3.4" class="ins-hub"/><circle cx="${D.x}" cy="${D.y}" r="3.4" class="ins-hub"/>
-   <text class="ins-num-sm" x="188" y="30">A</text><text class="ins-num-sm" x="36" y="111">B</text><text class="ins-num-sm" x="188" y="210">C</text><text class="ins-num-sm" x="318" y="111">D</text>
-   <text class="ins-num-sm" x="98" y="58" text-anchor="middle" dir="ltr">R1 = ${b.R1} Ω</text>
-   <text class="ins-num-sm" x="92" y="182" text-anchor="middle" dir="ltr">R2 = ${b.R2} Ω</text>
-   <text class="ins-num-sm" x="258" y="184" text-anchor="middle">${T("المجهولة Rx = ؟","Unknown Rx = ?")}</text>
-   <rect class="b13-bench" x="0" y="222" width="360" height="8"/>
-   <rect class="b13-benchfront" x="0" y="230" width="360" height="14"/>
-   <text class="ins-lc" x="180" y="250" text-anchor="middle">${T("تدريج الجلفانومتر: صفر مركزي ±30 قسمًا، والمدى بمفتاح الشنط ×1 و×10","Galvanometer scale: centre zero, ±30 divisions, range by the shunt switch ×1 and ×10")}</text>
-  </svg>`;
+   ${wire("M 178 292 L 178 262 L 466 262 L 466 16 L 354 16 L 354 30",RED)}
+   ${wire("M 44 292 L 44 276 L 452 276 L 452 220 L 354 220",BLK)}
+   ${wire("M 320 220 L 320 246 L 492 246 L 492 292",RED)}
+   ${wire("M 388 220 L 388 232 L 628 232 L 628 292",BLK)}
+   ${wire("M 460 80 L 476 80",RED)}
+   ${wire("M 460 170 L 476 170",BLK)}
+   <g>
+    <rect x="248" y="30" width="212" height="190" rx="10" fill="#2e3339" stroke="#14171b" stroke-width="1.4"/>
+    <text x="354" y="48" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#8b96a1">${T("لوحة القنطرة","BRIDGE BOARD")}</text>
+    ${wsZig(354,58,278,128)}
+    ${wsZig(278,128,354,192)}
+    ${wsZig(430,128,354,192)}
+    <line x1="354" y1="58" x2="398" y2="86" stroke="#aeb9c2" stroke-width="2.4"/>
+    <line x1="420" y1="112" x2="430" y2="128" stroke="#aeb9c2" stroke-width="2.4"/>
+    <rect x="394" y="82" width="34" height="30" rx="4" fill="#3a4149" stroke="#14171b" stroke-width="1.2"/>
+    <text x="411" y="101" text-anchor="middle" font-size="10" font-weight="700" fill="#e8eef4">R3</text>
+    <line x1="278" y1="128" x2="306" y2="128" stroke="#aeb9c2" stroke-width="2.4"/>
+    <circle cx="306" cy="128" r="4" fill="#c99b3a" stroke="#14171b" stroke-width="1"/>
+    <circle cx="332" cy="128" r="4" fill="#c99b3a" stroke="#14171b" stroke-width="1"/>
+    ${b.key?`<line x1="306" y1="128" x2="332" y2="128" stroke="#e8b13c" stroke-width="4" stroke-linecap="round"/>`:`<line x1="306" y1="128" x2="330" y2="110" stroke="#e8b13c" stroke-width="4" stroke-linecap="round"/>`}
+    <line x1="332" y1="128" x2="430" y2="128" stroke="#aeb9c2" stroke-width="2.4"/>
+    <circle cx="354" cy="128" r="4.5" fill="#e8eef4" stroke="#14171b" stroke-width="1"/>
+    <text x="354" y="118" text-anchor="middle" font-size="10" font-weight="700" fill="#e8eef4">G</text>
+    <rect x="292" y="100" width="76" height="52" fill="#ffffff" opacity="0" style="cursor:pointer"/>
+    <circle cx="354" cy="34" r="5" fill="#353a41" stroke="#c99b3a" stroke-width="2"/>
+    <circle cx="354" cy="216" r="5" fill="#353a41" stroke="#0c0e10" stroke-width="2"/>
+    <circle cx="320" cy="212" r="5" fill="#353a41" stroke="#c23a2e" stroke-width="2"/>
+    <circle cx="388" cy="212" r="5" fill="#353a41" stroke="#0c0e10" stroke-width="2"/>
+    <circle cx="452" cy="80" r="5" fill="#353a41" stroke="#c23a2e" stroke-width="2"/>
+    <circle cx="452" cy="170" r="5" fill="#353a41" stroke="#0c0e10" stroke-width="2"/>
+    <text x="368" y="54" font-size="12" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="368" y="212" font-size="12" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="306" y="86" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4">R1 = ${b.R1} Ω</text>
+    <text x="300" y="182" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4">R2 = ${b.R2} Ω</text>
+    <text x="404" y="182" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4">Rx = ?</text>
+    <text x="411" y="72" text-anchor="middle" font-size="10" fill="#9fb0bd">R3 = ${wsR3(b)} Ω</text>
+   </g>
+   <g>
+    <rect x="476" y="30" width="224" height="160" rx="12" fill="url(#ws2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="476" y="30" width="224" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <circle cx="476" cy="80" r="8.5" fill="none" stroke="#cf3a2c" stroke-width="2"/>
+    <circle cx="476" cy="170" r="8.5" fill="none" stroke="#0c0e10" stroke-width="2"/>
+    <text x="588" y="24" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("صندوق المقاومات العشري R3","DECADE BOX · R3")}</text>
+    ${dials}
+   </g>
+   <g>
+    <rect x="20" y="292" width="196" height="160" rx="14" fill="url(#ws2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="20" y="292" width="196" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    <circle cx="44" cy="292" r="8.5" fill="#26292e" stroke="#0c0e10" stroke-width="2"/>
+    <circle cx="178" cy="292" r="8.5" fill="#c23a2e" stroke="#7e1f16" stroke-width="2"/>
+    <text x="31" y="290" text-anchor="end" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="191" y="290" text-anchor="start" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="118" y="322" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">DC SUPPLY</text>
+    <rect x="38" y="330" width="120" height="44" rx="6" fill="#0b1a21" stroke="#101216" stroke-width="1.2"/>
+    <text x="92" y="361" text-anchor="middle" font-size="24" font-weight="700" fill="${b.power?"#57e389":"#33503f"}" font-family="ui-monospace,Menlo,Consolas,monospace">${b.power?"6.0":"––"}</text>
+    <text x="146" y="361" text-anchor="middle" font-size="12" font-weight="700" fill="${b.power?"#57e389":"#33503f"}">V</text>
+    <text x="98" y="388" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">OUTPUT</text>
+    ${b.power?'<circle cx="181" cy="344" r="9" fill="#3ddc74" opacity=".30"/>':""}
+    <circle cx="181" cy="344" r="5" fill="${b.power?"#3ddc74":"#3a4046"}" stroke="#101216" stroke-width="1"/>
+    <rect x="162" y="356" width="38" height="58" rx="9" fill="#1b1f24" stroke="#101216" stroke-width="1.4"/>
+    <rect x="166" y="360" width="30" height="25" rx="6" fill="${b.power?"#39414a":"#59626c"}"/>
+    <rect x="166" y="387" width="30" height="24" rx="6" fill="${b.power?"#59626c":"#39414a"}"/>
+    <text x="181" y="378" text-anchor="middle" font-size="11" font-weight="700" fill="#cfd6dd">I</text>
+    <text x="181" y="405" text-anchor="middle" font-size="11" font-weight="700" fill="#cfd6dd">O</text>
+    <text x="181" y="430" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">POWER</text>
+    <rect x="152" y="348" width="58" height="74" fill="#ffffff" opacity="0" style="cursor:pointer"/>
+   </g>
+   <g>
+    <rect x="236" y="292" width="188" height="160" rx="12" fill="url(#ws2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="236" y="292" width="188" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <text x="330" y="320" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="1.5" fill="#b6c1ca">${T("ذراعا النسبة","RATIO ARMS")}</text>
+    ${ratioKnob("R1",285)}
+    ${ratioKnob("R2",375)}
+   </g>
+   <g>
+    <rect x="456" y="292" width="208" height="160" rx="12" fill="url(#ws2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="456" y="292" width="208" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <circle cx="492" cy="292" r="8.5" fill="#c23a2e" stroke="#7e1f16" stroke-width="2"/>
+    <circle cx="628" cy="292" r="8.5" fill="#26292e" stroke="#0c0e10" stroke-width="2"/>
+    <text x="479" y="290" text-anchor="end" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="641" y="290" text-anchor="start" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <circle cx="${G.x}" cy="${G.y}" r="52" fill="#1b1f24" stroke="#101216" stroke-width="1.5"/>
+    <circle cx="${G.x}" cy="${G.y}" r="47" fill="url(#ws2Glass)"/>
+    ${gticks}
+    <line x1="${G.x}" y1="${G.y}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#c0271a" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="${G.x}" cy="${G.y}" r="4.5" fill="#1e2227" stroke="#5b6670" stroke-width="1"/>
+    <text x="${G.x}" y="${G.y+38}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3d4852">G · ±30 div</text>
+    <text x="622" y="345" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1" fill="#b6c1ca">${T("جلفانومتر","GALVANOMETER")}</text>
+    <text x="466" y="428" text-anchor="middle" font-size="10.5" font-weight="${b.range===1?800:400}" fill="${b.range===1?"#e8eef4":"#79838e"}">×1</text>
+    <text x="518" y="428" text-anchor="middle" font-size="10.5" font-weight="${b.range===10?800:400}" fill="${b.range===10?"#e8eef4":"#79838e"}">×10</text>
+    <circle cx="492" cy="424" r="15" fill="url(#ws2KnobG)" stroke="#101216" stroke-width="1.2"/>
+    <line x1="492" y1="424" x2="${rkx}" y2="${rky}" stroke="#f2f5f7" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="492" cy="424" r="24" fill="#ffffff" opacity="0" style="cursor:pointer"/>
+    <text x="492" y="450" text-anchor="middle" font-size="8" letter-spacing="1.5" fill="#7d8791">RANGE</text>
+    <text x="620" y="450" text-anchor="middle" font-size="9" fill="#79838e">${T("صفر مركزي","CENTRE ZERO")}</text>
+   </g>`;
+}
+function wsGenSamples(){
+  /* Three unknown samples per session, drawn from the generator's
+     standing set LAB_WS.RXS and kept clearly apart (at least 120
+     ohms between any two, far above the audited worst slope error
+     of 0.32 percent), so each sample's extraction is unmistakably
+     its own. Completing any one sample satisfies the goal. */
+  const vals=[];let guard=0;
+  while(vals.length<3&&guard++<600){
+    const v=LAB_WS.RXS[ri(0,LAB_WS.RXS.length-1)];
+    if(vals.every(u=>Math.abs(u-v)>=120))vals.push(v);
+  }
+  return vals.length===3?vals:[173,447,815];
 }
 </script>
 <script>
@@ -46712,6 +46828,11 @@ function wsSceneSVG(b){
 function buildWsBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(!b.samples||b.samples.length!==3)b.samples=wsGenSamples();
+  if(b.sampleIx===undefined)b.sampleIx=0;
+  if(!b.rowsSet)b.rowsSet=[session.rows||[],[],[]];
+  session.rows=b.rowsSet[b.sampleIx];
+  b.Rx=b.samples[b.sampleIx];
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -46719,83 +46840,142 @@ function buildWsBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <div class="lab-matrow" style="align-items:center">
-     <span id="wsPwr"></span>
-     <button type="button" class="btn ghost sm" id="wsKey"></button>
-     <span id="wsRange"></span>
-   </div>
-   <div class="lab-scene" id="wsScene" dir="ltr"></div>
-   <div id="wsRead" style="margin-top:6px"></div>
-   <div class="lab-matrow" id="wsArm1" style="margin-top:8px"></div>
-   <div class="lab-matrow" id="wsArm2"></div>
-   <div id="wsDials" style="margin-top:8px"></div>
-   <button class="btn amber block" id="wsRec" style="margin-top:10px;min-height:52px">${T("تسجيل الاتزان (R1 وR2 وR3 من العجلات)","Record the balance (R1, R2 and R3 from the dials)")}</button>
+   <p class="small" id="wsState" style="margin:0 0 10px"></p>
+   <div class="lab-scene" id="wsScene" dir="ltr"><svg id="ws2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("قنطرة ويتستون على طاولة المعمل: مصدر تيار مستمر 6 فولت بمفتاح تشغيل، ووحدة ذراعي نسبة ببكرتين دوّارتين، وصندوق مقاومات عشري R3 بأربع عجلات دوّارة ونوافذ أرقام، وجلفانومتر ذو صفر مركزي بمفتاح مدى، ولوحة قنطرة فيها مفتاح التلامس، وصينية عليها ثلاث عينات مقاومة مجهولة تُركَّب إحداها بالضغط عليها","A Wheatstone bridge on the lab table: a 6 V DC supply with a power rocker, a ratio-arm unit with two rotary knobs, a decade resistance box R3 with four rotary dials and digit windows, a centre-zero galvanometer with a range switch, a bridge board carrying the tap key, and a tray of three unknown resistor samples, one fitted by tapping it")}"></svg></div>
+   <button class="btn amber block" id="wsRec" style="margin-top:12px;min-height:52px">${T("تسجيل الاتزان (R1 وR2 وR3 من البكرات والعجلات)","Record the balance (R1, R2 and R3 from the knobs and dials)")}</button>
    <p class="small lab-hint" id="wsHint"></p>
    ${b15TabsHTML("ws")}
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#wsHint");
+  const svg=q("#ws2Svg");
   let sceneKey="";
   const paintScene=()=>{
-    const key=[b.power?1:0,b.key?1:0,b.range,b.R1,b.R2,wsR3(b),Math.round(b.needle*2)/2].join("|");
+    if(!svg)return;
+    const key=[b.power?1:0,b.key?1:0,b.range,b.R1,b.R2,wsR3(b),b.sampleIx,Math.round((b.needle||0)*10)/10].join("|");
     if(key===sceneKey)return;sceneKey=key;
-    const sc=q("#wsScene");if(sc)sc.innerHTML=wsSceneSVG(b);
-    const rd=q("#wsRead");
-    if(rd){
-      if(!b.power)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("الطاقة مطفأة: الجلفانومتر مظلم والإبرة على الصفر لأن الدائرة مقطوعة.","Power off: the galvanometer is dark and the needle sits at zero because the circuit is cut.")}</p>`;
-      else if(!b.key)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("مفتاح التلامس مفتوح: فرع الكاشف مقطوع، والإبرة على الصفر مهما كان الاختلال. أغلق المفتاح لقراءة الانحراف.","The tap key is open: the detector branch is cut and the needle sits at zero whatever the imbalance. Close the key to read the deflection.")}</p>`;
+    svg.innerHTML=ws2SceneInner(b);
+    const st=q("#wsState");
+    if(st){
+      let rd;
+      if(!b.power)rd=T("الطاقة مطفأة: الجلفانومتر مظلم والإبرة على الصفر لأن الدائرة مقطوعة.","Power off: the galvanometer is dark and the needle sits at zero because the circuit is cut.");
+      else if(!b.key)rd=T("مفتاح التلامس مفتوح: فرع الكاشف مقطوع، والإبرة على الصفر مهما كان الاختلال. اضغط مفتاح التلامس على لوحة القنطرة لقراءة الانحراف.","The tap key is open: the detector branch is cut and the needle sits at zero whatever the imbalance. Press the tap key on the bridge board to read the deflection.");
       else{
         const ig=wsIg(b,wsR3(b)),dv=wsDivRaw(b);
-        rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("انحراف الإبرة: ","Needle deflection: ")}<b dir="ltr">${dv.toFixed(1)} div</b>${T(" · تيار الكاشف: "," · detector current: ")}<b dir="ltr">${ig.toFixed(1)} µA</b>${T(" · قراءة الصندوق R3: "," · box reading R3: ")}<b dir="ltr">${wsR3(b)} Ω</b></p>`;
+        rd=T("انحراف الإبرة: ","Needle deflection: ")+"<b dir=\"ltr\">"+dv.toFixed(1)+" div</b>"+T(" · تيار الكاشف: "," · detector current: ")+"<b dir=\"ltr\">"+ig.toFixed(1)+" µA</b>"+T(" · قراءة الصندوق R3: "," · box reading R3: ")+"<b dir=\"ltr\">"+wsR3(b)+" Ω</b>";
       }
+      st.innerHTML=rd+T(" · العينة المركبة الآن: "," · Sample now fitted: ")+"<b>"+(b.sampleIx+1)+"</b>"+T(" من ٣ على الصينية."," of 3 on the tray.");
     }
   };
-  const paint=()=>{
-    const pw=q("#wsPwr");
-    if(pw){pw.innerHTML=b15PwrHTML("wsPwrBtn",b.power);const pb=q("#wsPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;sceneKey="";paint();};}
-    const kb=q("#wsKey");
-    if(kb){kb.textContent=b.key?T("مفتاح التلامس: مغلق","Tap key: CLOSED"):T("مفتاح التلامس: مفتوح","Tap key: OPEN");kb.setAttribute("aria-pressed",b.key?"true":"false");kb.onclick=()=>{b.key=!b.key;sceneKey="";paint();};}
-    const rg=q("#wsRange");
-    if(rg){
-      rg.innerHTML=[1,10].map(r=>`<button type="button" class="lab-chip${b.range===r?" on":""}" data-range="${r}">${T("مدى الجلفانومتر","Galvanometer range")} ×${r}</button>`).join("");
-      rg.querySelectorAll("button[data-range]").forEach(ch=>ch.onclick=()=>{b.range=+ch.dataset.range;sceneKey="";paint();});
-    }
-    [["#wsArm1","R1"],["#wsArm2","R2"]].forEach(pair=>{
-      const el=q(pair[0]);if(!el)return;const arm=pair[1];
-      el.innerHTML=`<span class="small" style="align-self:center"><b dir="ltr">${arm}</b> ${T("(ذراع نسبة)","(ratio arm)")}</span>`+LAB_WS.ARMS.map(v=>`<button type="button" class="lab-chip${b[arm]===v?" on":""}" data-arm="${arm}" data-v="${v}" dir="ltr">${v} Ω</button>`).join("");
-      el.querySelectorAll("button[data-arm]").forEach(ch=>ch.onclick=()=>{b[arm]=+ch.dataset.v;sceneKey="";paint();});
-    });
-    const dl=q("#wsDials");
-    if(dl){
-      dl.innerHTML=`<div class="small" style="margin-bottom:4px">${T("صندوق المقاومات العشري R3: أربع عجلات بمنازلها، وأصغر خطوة 1 Ω على عجلة الآحاد","Decade resistance box R3: four dials with their decades, smallest step 1 Ω on the units dial")}</div><div style="display:flex;gap:8px;flex-wrap:wrap">`+b.d.map((dg,i)=>`
-       <div style="flex:1 1 70px;border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center">
-         <div class="small" dir="ltr">×${[1000,100,10,1][i]}</div>
-         <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px">
-           <button type="button" class="btn ghost sm" data-dial="${i}" data-dir="-1" aria-label="minus">−</button>
-           <b dir="ltr" style="font-size:1.25rem;min-width:22px">${dg}</b>
-           <button type="button" class="btn ghost sm" data-dial="${i}" data-dir="1" aria-label="plus">+</button>
-         </div>
-       </div>`).join("")+`</div>`;
-      dl.querySelectorAll("button[data-dial]").forEach(bt=>bt.onclick=()=>{
-        const i=+bt.dataset.dial;b.d[i]=(b.d[i]+(+bt.dataset.dir)+10)%10;sceneKey="";paint();
-      });
-    }
+  const paintAll=()=>{paintScene();paintWsData(session);};
+  const mountSample=ix=>{
+    if(ix===b.sampleIx)return;
+    b.sampleIx=ix;b.Rx=b.samples[ix];session.rows=b.rowsSet[ix];
+    paintAll();
+    hint.textContent=T("رُكّبت العينة "+AR(ix+1)+" في ذراع المجهولة مكان العينة السابقة: وازِنها هي الآن عند ثلاث نسب مختلفة على الأقل. صفوف العينات الأخرى وروسوماتها محفوظة كما هي، ويمكنك الرجوع إليها بتركيبها من جديد من الصينية.","Sample "+(ix+1)+" is now fitted in the unknown arm in place of the previous sample: balance it now at at least three different ratios. The other samples' rows and graphs are kept exactly as they are, and you can return to them by fitting them again from the tray.");
+  };
+  const toggleRange=()=>{
+    b.range=b.range===1?10:1;
     paintScene();
+    hint.textContent=b.range===10
+      ?T("مدى الجلفانومتر ×10: انحراف الإبرة الآن عُشر ما كان، فيناسب الاختلالات الكبيرة بعيدًا عن الاتزان.","Galvanometer range ×10: the needle deflection is now a tenth of what it was, suiting large imbalances far from balance.")
+      :T("مدى الجلفانومتر ×1: أقصى حساسية للإبرة، فيناسب الاقتراب الدقيق من الاتزان.","Galvanometer range ×1: maximum needle sensitivity, suiting the precise approach to balance.");
   };
-  paint();paintWsData(session);b15WireTabs(stage,"ws",b);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  /* Direct manipulation only: circular drags (or taps) on the four
+     decade dials and the two ratio knobs, taps on the power rocker,
+     the tap key and the galvanometer range switch, and taps on the
+     sample tray. Handlers live on the persistent SVG root and
+     hit-test by scene coordinates mapped through the element's own
+     box, so they match the drawn positions in every fit mode and
+     the rAF repaints (which replace only the SVG's inner content)
+     never drop a drag or its pointer capture. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
+  const svgPt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720,y:(e.clientY-r.top)/r.height*540};};
+  const angOf=(p,cx,cy)=>Math.atan2(p.y-cy,p.x-cx)*180/Math.PI;
+  const dialCx=i=>512+i*52;
+  svg.addEventListener("pointerdown",e=>{
+    const p=svgPt(e);
+    const trayHit=(p.x>=44&&p.x<=220&&p.y>=63&&p.y<=145)?Math.floor((p.y-63)/28):-1;
+    if(trayHit>=0&&trayHit<3&&trayHit!==b.sampleIx){mountSample(trayHit);return;}
+    if(p.x>=152&&p.x<=210&&p.y>=348&&p.y<=422){drag={m:"p"};}
+    else if(p.x>=292&&p.x<=368&&p.y>=100&&p.y<=152){drag={m:"k"};}
+    else if(Math.hypot(p.x-492,p.y-424)<=30){drag={m:"g",last:angOf(p,492,424),acc:0,tog:false};}
+    else if(Math.hypot(p.x-285,p.y-372)<=48){drag={m:"r",arm:"R1",last:angOf(p,285,372),acc:0,moved:false};}
+    else if(Math.hypot(p.x-375,p.y-372)<=48){drag={m:"r",arm:"R2",last:angOf(p,375,372),acc:0,moved:false};}
+    else{
+      let hit=-1;
+      for(let i=0;i<4;i++){if(p.x>=dialCx(i)-27&&p.x<=dialCx(i)+27&&p.y>=44&&p.y<=152)hit=i;}
+      if(hit<0)return;
+      drag={m:"d",i:hit,last:angOf(p,dialCx(hit),118),acc:0,moved:false};
+    }
+    try{svg.setPointerCapture(e.pointerId);}catch(err){}
+    e.preventDefault();
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    const p=svgPt(e);
+    if(drag.m==="d"){
+      const a=angOf(p,dialCx(drag.i),118);let d=a-drag.last;
+      if(d>180)d-=360;if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      while(drag.acc>=36){b.d[drag.i]=(b.d[drag.i]+1)%10;drag.acc-=36;drag.moved=true;}
+      while(drag.acc<=-36){b.d[drag.i]=(b.d[drag.i]+9)%10;drag.acc+=36;drag.moved=true;}
+      if(drag.moved)paintSoon();
+    }else if(drag.m==="r"){
+      const cx=drag.arm==="R1"?285:375;
+      const a=angOf(p,cx,372);let d=a-drag.last;
+      if(d>180)d-=360;if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      while(drag.acc>=40){const ix=LAB_WS.ARMS.indexOf(b[drag.arm]);if(ix<2){b[drag.arm]=LAB_WS.ARMS[ix+1];drag.moved=true;}drag.acc-=40;}
+      while(drag.acc<=-40){const ix=LAB_WS.ARMS.indexOf(b[drag.arm]);if(ix>0){b[drag.arm]=LAB_WS.ARMS[ix-1];drag.moved=true;}drag.acc+=40;}
+      if(drag.moved)paintSoon();
+    }else if(drag.m==="g"){
+      const a=angOf(p,492,424);let d=a-drag.last;
+      if(d>180)d-=360;if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      if(Math.abs(drag.acc)>45&&!drag.tog){drag.tog=true;toggleRange();}
+    }
+  });
+  svg.addEventListener("pointerup",e=>{
+    if(!drag)return;
+    const p=svgPt(e);
+    if(drag.m==="p"&&p.x>=152&&p.x<=210&&p.y>=348&&p.y<=422){
+      b.power=!b.power;paintScene();
+      hint.textContent=b.power
+        ?T("شُغّل المصدر: اكتملت دائرة القنطرة الآن، والإبرة تستجيب لعجلات الصندوق ما دام مفتاح التلامس مغلقًا.","The supply is on: the bridge circuit is now complete, and the needle responds to the box dials as long as the tap key is closed.")
+        :T("أُطفئ المصدر: انقطعت الدائرة وعادت الإبرة إلى الصفر، والتسجيل متوقف حتى تشغّله. صفوفك المسجلة محفوظة كما هي.","The supply is off: the circuit is broken, the needle has returned to zero, and recording is paused until you switch it on. Your recorded rows are kept as they are.");
+    }
+    else if(drag.m==="k"&&p.x>=292&&p.x<=368&&p.y>=100&&p.y<=152){
+      b.key=!b.key;paintScene();
+      hint.textContent=b.key
+        ?T("أُغلق مفتاح التلامس: فرع الكاشف متصل الآن، فانحراف الإبرة يدلّك على جهة الاختلال وحجمه أثناء الموازنة.","The tap key is closed: the detector branch is now connected, so the needle deflection shows you the direction and size of the imbalance while you balance.")
+        :T("فُتح مفتاح التلامس: انقطع فرع الكاشف وعادت الإبرة إلى الصفر مهما كان الاختلال، ولا تسجيل والمفتاح مفتوح.","The tap key is open: the detector branch is cut and the needle sits at zero whatever the imbalance, and there is no recording with the key open.");
+    }
+    else if(drag.m==="g"&&!drag.tog)toggleRange();
+    else if(drag.m==="d"&&!drag.moved){b.d[drag.i]=(b.d[drag.i]+1)%10;paintScene();}
+    else if(drag.m==="r"&&!drag.moved){
+      const ix=LAB_WS.ARMS.indexOf(b[drag.arm]);
+      b[drag.arm]=LAB_WS.ARMS[(ix+1)%3];paintScene();
+      hint.textContent=T("ذراع النسبة "+drag.arm+" الآن "+AR(b[drag.arm])+" Ω: أعد الموازنة بالعجلات عند النسبة الجديدة.","Ratio arm "+drag.arm+" is now "+b[drag.arm]+" Ω: balance again with the dials at the new ratio.");
+    }
+    drag=null;
+  });
+  svg.addEventListener("pointercancel",()=>{drag=null;});
   q("#wsRec").onclick=()=>{
     if(session.finished)return;
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا. الإبرة على الصفر الآن لأن الدائرة مقطوعة، لا لأن القنطرة متزنة، ولا تسجيل والطاقة مطفأة.","The power is off: switch it on first. The needle is at zero now because the circuit is cut, not because the bridge is balanced, and there is no recording while the power is off.");return;}
-    if(!b.key){hint.textContent=T("مفتاح التلامس مفتوح: فرع الكاشف مقطوع فالإبرة على الصفر مهما كان الاختلال. أغلق المفتاح وخذ قراءة حقيقية أولًا، فالتسجيل يكون من قراءة بالمفتاح مغلقًا.","The tap key is open: the detector branch is cut, so the needle sits at zero whatever the imbalance. Close the key and take a real reading first; recording is made from a reading with the key closed.");return;}
-    if(!wsAtNull(b)){hint.textContent=T("الإبرة ليست عند أصغر انحراف لها عند هذه القيم: حرّك عجلة الآحاد خطوة في كل اتجاه، فالاتزان هو الموضع الذي يكبر عنده الانحراف في الاتجاهين معًا. قرّب بالعجلات الأكبر أولًا ثم دقّق بعجلة الآحاد حتى تبلغ ذلك الموضع.","The needle is not at its smallest deflection at these values: move the units dial one step in each direction, for balance is the position where the deflection grows in both directions. Approach with the larger dials first, then fine-tune with the units dial until you reach that position.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا من مفتاح التشغيل على واجهة المصدر. الإبرة على الصفر الآن لأن الدائرة مقطوعة، لا لأن القنطرة متزنة، ولا تسجيل والطاقة مطفأة.","The power is off: switch it on first from the power rocker on the supply's front panel. The needle is at zero now because the circuit is cut, not because the bridge is balanced, and there is no recording while the power is off.");return;}
+    if(!b.key){hint.textContent=T("مفتاح التلامس مفتوح: فرع الكاشف مقطوع فالإبرة على الصفر مهما كان الاختلال. اضغط مفتاح التلامس على لوحة القنطرة وخذ قراءة حقيقية أولًا، فالتسجيل يكون من قراءة بالمفتاح مغلقًا.","The tap key is open: the detector branch is cut, so the needle sits at zero whatever the imbalance. Press the tap key on the bridge board and take a real reading first; recording is made from a reading with the key closed.");return;}
+    if(!wsAtNull(b)){hint.textContent=T("الإبرة ليست عند أصغر انحراف لها عند هذه القيم: اسحب عجلة الآحاد دائريًا خطوة في كل اتجاه، فالاتزان هو الموضع الذي يكبر عنده الانحراف في الاتجاهين معًا. قرّب بالعجلات الأكبر أولًا ثم دقّق بعجلة الآحاد حتى تبلغ ذلك الموضع.","The needle is not at its smallest deflection at these values: drag the units dial in a circle one step in each direction, for balance is the position where the deflection grows in both directions. Approach with the larger dials first, then fine-tune with the units dial until you reach that position.");return;}
     const r3=wsR3(b);
     const ex=session.rows.find(r=>r.R1===b.R1&&r.R2===b.R2);
-    if(ex){ex.R3=r3;hint.textContent=T("حُدّث صف هذه النسبة بقيمة الاتزان الجديدة من العجلات. غيّر ذراعَي النسبة إلى نسبة مختلفة ووازِن من جديد.","The row for this ratio pair has been updated with the new balance value from the dials. Change the ratio arms to a different ratio and balance again.");}
-    else{session.rows.push({R1:b.R1,R2:b.R2,R3:r3});hint.textContent=T("سُجّل الاتزان في الجدول: R1 وR2 وR3 كما قرأتها من العجلات. غيّر ذراعَي النسبة إلى نسبة مختلفة ووازِن المجهولة نفسها من جديد.","Balance recorded in the table: R1, R2 and R3 as you read them from the dials. Change the ratio arms to a different ratio and balance the same unknown again.");}
+    if(ex){ex.R3=r3;hint.textContent=T("حُدّث صف هذه النسبة بقيمة الاتزان الجديدة من العجلات. أدر بكرتي ذراعَي النسبة إلى نسبة مختلفة ووازِن من جديد.","The row for this ratio pair has been updated with the new balance value from the dials. Turn the two ratio-arm knobs to a different ratio and balance again.");}
+    else{session.rows.push({R1:b.R1,R2:b.R2,R3:r3});hint.textContent=T("سُجّل الاتزان في جدول العينة "+AR(b.sampleIx+1)+": قيم R1 وR2 وR3 كما ضبطتها بالبكرات والعجلات. أدر بكرتي النسبة إلى نسبة مختلفة ووازِن المجهولة نفسها من جديد.","Balance recorded in sample "+(b.sampleIx+1)+"'s table: R1, R2 and R3 as you set them with the knobs and dials. Turn the ratio knobs to a different ratio and balance the same unknown again.");}
     paintWsData(session);
   };
+  paintAll();b15WireTabs(stage,"ws",b);
   const loop=()=>{
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
     const target=(!b.power||!b.key)?0:wsDivRaw(b);
@@ -46812,17 +46992,17 @@ function paintWsData(session){
   if(!pT||!pG)return;
   const b=session.bench,rows=session.rows;
   if(!rows.length){
-    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا صفوف بعد: وازِن القنطرة عند أول نسبة تختارها وسجّل الاتزان من قراءة العجلات.","No rows yet: balance the bridge at the first ratio you choose and record the balance from the dial reading.")}</p>`;
+    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا صفوف بعد للعينة "+AR(b.sampleIx+1)+": وازِن القنطرة عند أول نسبة تختارها وسجّل الاتزان من قراءة العجلات.","No rows yet for sample "+(b.sampleIx+1)+": balance the bridge at the first ratio you choose and record the balance from the dial reading.")}</p>`;
   }else{
     const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.R1}</td><td dir="ltr">${r.R2}</td><td dir="ltr">${r.R3}</td><td dir="ltr">${(r.R1/r.R2).toFixed(2)}</td><td dir="ltr">${(r.R2*r.R3/r.R1).toFixed(1)}</td><td><button type="button" class="btn ghost sm" data-del="${i}">${T("حذف","Delete")}</button></td></tr>`).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr><th dir="ltr">R1 (Ω)</th><th dir="ltr">R2 (Ω)</th><th dir="ltr">R3 (Ω)</th><th>${T("النسبة R1/R2","Ratio R1/R2")}</th><th>${T("Rx من الصف (Ω)","Rx from the row (Ω)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("جدول العينة ","Table of sample ")}<b>${b.sampleIx+1}</b>${T(" المركبة الآن في ذراع المجهولة. صفوف العينات الأخرى محفوظة عند التبديل من الصينية."," now fitted in the unknown arm. The other samples' rows are preserved when you switch from the tray.")}</p><table class="tt"><thead><tr><th dir="ltr">R1 (Ω)</th><th dir="ltr">R2 (Ω)</th><th dir="ltr">R3 (Ω)</th><th>${T("النسبة R1/R2","Ratio R1/R2")}</th><th>${T("Rx من الصف (Ω)","Rx from the row (Ω)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
     pT.querySelectorAll("button[data-del]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.del,1);paintWsData(session);});
   }
   const distinct=new Set(rows.map(r=>(r.R1/r.R2).toFixed(4)));
   if(distinct.size<3){
     const need=3-distinct.size;
     const list=rows.length?[...distinct].map(x=>(Math.round(x*100)/100)).join(" · "):"";
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين توازن المجهولة نفسها عند ثلاث نسب مختلفة على الأقل، لأن خط الميل يحتاج نقاطًا عند نسب متباعدة. سجّلت حتى الآن "+AR(rows.length)+" صف عند "+AR(distinct.size)+" نسبة مختلفة"+(list?(" ("+list+")"):"")+". الناقص: "+AR(need)+(need===1?" موازنة عند نسبة مختلفة جديدة عن كل ما سجّلت.":" موازنات عند نسب مختلفة جديدة عن كل ما سجّلت."),"The extraction unlocks when you balance the same unknown at at least three different ratios, because the slope line needs points at spread ratios. So far you have recorded "+rows.length+" rows at "+distinct.size+" different ratios"+(list?(" ("+list+")"):"")+". Still missing: "+need+(need===1?" balance at one new ratio, different from all you have recorded.":" balances at new ratios, different from all you have recorded."))}</p>`;
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج العينة "+AR(b.sampleIx+1)+" حين توازنها عند ثلاث نسب مختلفة على الأقل، لأن خط الميل يحتاج نقاطًا عند نسب متباعدة. سجّلت حتى الآن "+AR(rows.length)+" صف عند "+AR(distinct.size)+" نسبة مختلفة"+(list?(" ("+list+")"):"")+". الناقص: "+AR(need)+(need===1?" موازنة عند نسبة مختلفة جديدة عن كل ما سجّلت.":" موازنات عند نسب مختلفة جديدة عن كل ما سجّلت.")+" إكمال أي عينة واحدة من الثلاث يكفي لتحقيق هدف التجربة.","The extraction of sample "+(b.sampleIx+1)+" unlocks when you balance it at at least three different ratios, because the slope line needs points at spread ratios. So far you have recorded "+rows.length+" rows at "+distinct.size+" different ratios"+(list?(" ("+list+")"):"")+". Still missing: "+need+(need===1?" balance at one new ratio, different from all you have recorded.":" balances at new ratios, different from all you have recorded.")+" Completing any one of the three samples is enough to satisfy the experiment's goal.")}</p>`;
     return;
   }
   let sxy=0,sxx=0;
@@ -46834,11 +47014,11 @@ function paintWsData(session){
      <div class="lab-xrow"><span>${T("خطوة الميل من أرقامك: مجموع (النسبة × R3) على صفوفك","Slope step from your numbers: the sum of (ratio × R3) over your rows")}</span><b dir="ltr">${sxy.toFixed(1)}</b></div>
      <div class="lab-xrow"><span>${T("ومجموع (النسبة × النسبة) على صفوفك","And the sum of (ratio × ratio) over your rows")}</span><b dir="ltr">${sxx.toFixed(3)}</b></div>
      <div class="lab-xrow"><span>${T("الميل = المجموع الأول ÷ المجموع الثاني","Slope = the first sum divided by the second sum")}</span><b dir="ltr">${sxy.toFixed(1)} / ${sxx.toFixed(3)} = ${slope.toFixed(1)} Ω</b></div>
-     <div class="lab-xrow"><span>${T("المقاومة المستخرجة Rx (ميل خطك)","Extracted resistance Rx (the slope of your line)")}</span><b dir="ltr">${slope.toFixed(1)} Ω</b></div>
-     <div class="lab-xrow"><span>${T("قيمة المجهولة الحقيقية في هذه الجلسة (تُكشف الآن)","The true value of the unknown in this session (revealed now)")}</span><b dir="ltr">${b.Rx} Ω</b></div>
+     <div class="lab-xrow"><span>${T("المقاومة المستخرجة Rx للعينة "+AR(b.sampleIx+1)+" (ميل خطك)","Extracted resistance Rx of sample "+(b.sampleIx+1)+" (the slope of your line)")}</span><b dir="ltr">${slope.toFixed(1)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("قيمة العينة الحقيقية في هذه الجلسة (تُكشف الآن)","The true value of the sample in this session (revealed now)")}</span><b dir="ltr">${b.Rx} Ω</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطئك","Your percentage error")}</span><b dir="ltr">${err.toFixed(2)}%</b></div>
    </div>
-   <p class="small" style="margin:10px 0 0">${err<=3.5?T("حكم الاستخراج: ميلك يطابق قيمة المجهولة ضمن حد الدقة المطلوب (3.5٪)، وموازناتك عند النسب المختلفة متسقة على خط واحد يمر بالأصل.","Extraction verdict: your slope matches the unknown value within the required accuracy bound (3.5%), and your balances at the different ratios are consistent on one line through the origin."):T("حكم الاستخراج: ميلك أبعد من حد الدقة المطلوب (3.5٪) عن قيمة المجهولة: راجع صفوفك، فالصف الشاذ عن الخط هو غالبًا موازنة سُجّلت قبل بلوغ أصغر انحراف للإبرة.","Extraction verdict: your slope is farther than the required accuracy bound (3.5%) from the unknown value: review your rows, for the row off the line is most likely a balance recorded before the needle reached its smallest deflection.")}</p>
+   <p class="small" style="margin:10px 0 0">${err<=3.5?T("حكم الاستخراج: ميلك يطابق قيمة العينة ضمن حد الدقة المطلوب (3.5٪)، وموازناتك عند النسب المختلفة متسقة على خط واحد يمر بالأصل.","Extraction verdict: your slope matches the sample value within the required accuracy bound (3.5%), and your balances at the different ratios are consistent on one line through the origin."):T("حكم الاستخراج: ميلك أبعد من حد الدقة المطلوب (3.5٪) عن قيمة العينة: راجع صفوفك، فالصف الشاذ عن الخط هو غالبًا موازنة سُجّلت قبل بلوغ أصغر انحراف للإبرة.","Extraction verdict: your slope is farther than the required accuracy bound (3.5%) from the sample value: review your rows, for the row off the line is most likely a balance recorded before the needle reached its smallest deflection.")}</p>
    <button class="btn primary block" id="wsFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   pG.innerHTML=out;
   const fb=pG.querySelector("#wsFinish");
@@ -46846,8 +47026,8 @@ function paintWsData(session){
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
     const explain=T(
-      "وازنت قنطرة ويتستون بيدك عند "+AR(distinct.size)+" نسب مختلفة للمقاومة المجهولة نفسها: ضبطت ذراعَي النسبة، وأغلقت مفتاح التلامس، وحرّكت عجلات صندوق المقاومات العشري حتى أصغر انحراف لإبرة الجلفانومتر عند كل نسبة، وسجلت R1 وR2 وR3 من العجلات. ومن رسمك R3 مقابل النسبة R1/R2 جاء ميل خطك المار بالأصل بخطوته الصريحة من أرقامك: Rx تساوي "+AR(slope.toFixed(1))+" Ω، مقابل القيمة الحقيقية "+AR(b.Rx)+" Ω بنسبة خطأ "+AR(err.toFixed(2))+"٪. الدرس: الاتزان الصفري يقارن المجهولة بمعيارية ونسبة معلومتين، فلا تعتمد النتيجة على تدريج أي عداد، وتحويل الموازنات المتكررة عند نسب مختلفة إلى ميل خط واحد يوزّع أثر خطوة الصندوق الأخيرة الصغيرة فلا تحكم النتيجة وحدها.",
-      "You balanced the Wheatstone bridge by hand at "+distinct.size+" different ratios for the same unknown resistance: you set the ratio arms, closed the tap key, and turned the dials of the decade resistance box to the smallest galvanometer deflection at each ratio, recording R1, R2 and R3 from the dials. From your plot of R3 against the ratio R1/R2, the slope of your line through the origin came out, by its explicit step from your own numbers, as Rx = "+slope.toFixed(1)+" Ω, against the true value of "+b.Rx+" Ω, a percentage error of "+err.toFixed(2)+"%. The lesson: null balance compares the unknown with a known standard and ratio, so the result depends on no meter scale, and turning repeated balances at different ratios into one line slope spreads the effect of the small last box step so that it does not rule the result alone.");
+      "وازنت قنطرة ويتستون بيدك عند "+AR(distinct.size)+" نسب مختلفة لعينة المقاومة المجهولة "+AR(b.sampleIx+1)+" من ثلاث عينات على الصينية: أدرت بكرتي ذراعَي النسبة، وأغلقت مفتاح التلامس على لوحة القنطرة، وسحبت عجلات صندوق المقاومات العشري دائريًا حتى أصغر انحراف لإبرة الجلفانومتر عند كل نسبة، وسجلت R1 وR2 وR3 من البكرات والعجلات. ومن رسمك R3 مقابل النسبة R1/R2 جاء ميل خطك المار بالأصل بخطوته الصريحة من أرقامك: Rx تساوي "+AR(slope.toFixed(1))+" Ω، مقابل القيمة الحقيقية "+AR(b.Rx)+" Ω بنسبة خطأ "+AR(err.toFixed(2))+"٪. الدرس: الاتزان الصفري يقارن المجهولة بمعيارية ونسبة معلومتين، فلا تعتمد النتيجة على تدريج أي عداد، وتحويل الموازنات المتكررة عند نسب مختلفة إلى ميل خط واحد يوزّع أثر خطوة الصندوق الأخيرة الصغيرة فلا تحكم النتيجة وحدها.",
+      "You balanced the Wheatstone bridge by hand at "+distinct.size+" different ratios for unknown resistor sample "+(b.sampleIx+1)+" of three samples on the tray: you turned the two ratio-arm knobs, closed the tap key on the bridge board, and dragged the decade box dials in a circle to the smallest galvanometer deflection at each ratio, recording R1, R2 and R3 from the knobs and dials. From your plot of R3 against the ratio R1/R2, the slope of your line through the origin came out, by its explicit step from your own numbers, as Rx = "+slope.toFixed(1)+" Ω, against the true value of "+b.Rx+" Ω, a percentage error of "+err.toFixed(2)+"%. The lesson: null balance compares the unknown with a known standard and ratio, so the result depends on no meter scale, and turning repeated balances at different ratios into one line slope spreads the effect of the small last box step so that it does not rule the result alone.");
     completeExp(session.exp,score,explain);
   };
 }
@@ -46867,35 +47047,35 @@ Object.assign(LAB_DEFS,{
     n:61,kind:"bench",
     formula:"R_x = \\frac{R_2 \\cdot R_3}{R_1}",
     init(session){
-      session.bench={Rx:LAB_WS.RXS[ri(0,LAB_WS.RXS.length-1)],power:false,key:false,range:1,R1:500,R2:500,d:[0,0,0,0],tab:"t",needle:0};
+      session.bench={samples:null,sampleIx:0,rowsSet:null,Rx:0,power:false,key:false,range:1,R1:500,R2:500,d:[0,0,0,0],tab:"t",needle:0};
     },
     instructions:{
       ar:{
-        aim:"قياس مقاومة مجهولة بدقة بطريقة الصفر: موازنة قنطرة ويتستون بيدك عند ثلاث نسب مختلفة على الأقل، واستخراج المقاومة من ميل خط موازنتك.",
+        aim:"قياس مقاومة مجهولة بدقة بطريقة الصفر: موازنة قنطرة ويتستون بيدك عند ثلاث نسب مختلفة على الأقل، واستخراج المقاومة من ميل خط موازنتك. على الصينية ثلاث عينات مجهولة مختلفة القيم، وإكمال أي واحدة منها يحقق هدف التجربة.",
         idea:"أربع مقاومات على شكل معيّن: ذراعا نسبة تضبطهما أنت، ومقاومة معيارية من صندوق عشري، والمجهولة. البطارية على قطر والجلفانومتر ذو الصفر المركزي على القطر الآخر. ما دامت نسبتا الجانبين مختلفتين سري تيار في الجلفانومتر وانحرفت إبرته يمينًا أو يسارًا بحسب جهة الاختلال وحجمه، فالانحراف نفسه دليلك أثناء الصيد. وحين تتساوى النسبتان يتساوى جهدا طرفي الجلفانومتر فينعدم تياره وتستقر الإبرة عند أصغر انحراف لها: هذا هو الاتزان، وعنده Rx = R2 × R3 / R1. ولأن R3 اللازمة للاتزان تتناسب مع النسبة R1/R2، فموازنة المجهولة نفسها عند نسب مختلفة ثم رسم R3 مقابل النسبة يعطي خطًا مستقيمًا يمر بالأصل، ميله Rx.",
         steps:[
-          "شغّل طاقة المنصة من مفتاحها، ولاحظ بيانات المشهد: بطارية 6 V، وذراعا نسبة من القيم 200 و500 و1000 Ω، وصندوق مقاومات عشري بأربع عجلات (×1000 و×100 و×10 و×1) أصغر خطوة فيه 1 Ω.",
-          "اضبط ذراعَي النسبة R1 وR2 من شرائحهما على أول نسبة تختارها، وابدأ بـ 1:1 مثلًا (R1 = R2 = 500 Ω).",
-          "اضغط مفتاح التلامس في فرع الكاشف لتغلقه: الإبرة لا تتحرك إلا والمفتاح مغلق والطاقة تعمل، فهو مفتاح القراءة نفسه. راقب جهة انحراف الإبرة وحجمه، واستخدم مفتاح مدى الجلفانومتر (×1 و×10) إن خرجت الإبرة عن التدريج أو بالكاد تحركت.",
-          "وازِن بيدك: حرّك عجلات الصندوق من الأكبر (×1000) إلى الأصغر (×1) مقتربًا من الصفر خطوة خطوة. وعند عجلة الآحاد جرّب خطوة واحدة في كل اتجاه: الاتزان هو الموضع الذي يكبر عنده الانحراف في الاتجاهين معًا، أي أصغر قراءة ممكنة للإبرة عند هذه النسبة.",
-          "عند الاتزان اقرأ قيم العجلات الأربع بمنازلها (هي R3) واضغط زر التسجيل: يحفظ الصف قيم R1 وR2 وR3 والنسبة وقيمة Rx المحسوبة من الصف وحده.",
-          "غيّر ذراعَي النسبة إلى نسبة مختلفة (مثل 1:2 ثم 2:1) وأعد الموازنة بالعجلات حتى الاتزان وسجّل، حتى تجمع ثلاثة صفوف على الأقل عند ثلاث نسب مختلفة للمجهولة نفسها.",
-          "افتح تبويب «الرسم والاستخراج»: اقرأ ميل خطك المحسوب من أرقامك خطوة بخطوة، وقارنه بقيمة المجهولة الحقيقية التي تُكشف عند الاستخراج ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
+          "شغّل طاقة المنصة من مفتاح التشغيل على واجهة المصدر في المشهد، ولاحظ بيانات المشهد: مصدر 6 V، وبكرتا ذراعَي نسبة بثلاث قيم جاهزة (200 و500 و1000 Ω)، وصندوق مقاومات عشري بأربع عجلات دوّارة (×1000 و×100 و×10 و×1) أصغر خطوة فيه 1 Ω، وثلاث عينات مقاومة مجهولة على الصينية في أعلى المشهد.",
+          "اضغط العينة الأولى على الصينية لتركيبها في ذراع المجهولة إن لم تكن مركبة، ثم أدر بكرتي ذراعَي النسبة R1 وR2 بسحبهما دائريًا (والضغطة الواحدة على البكرة تنقلها للقيمة التالية)، وابدأ بـ 1:1 مثلًا (R1 = R2 = 500 Ω).",
+          "اضغط مفتاح التلامس على لوحة القنطرة لتغلقه: الإبرة لا تتحرك إلا والمفتاح مغلق والطاقة تعمل، فهو مفتاح القراءة نفسه. راقب جهة انحراف الإبرة وحجمه، وأدر مفتاح مدى الجلفانومتر على جسمه (×1 و×10) بالضغط أو السحب إن خرجت الإبرة عن التدريج أو بالكاد تحركت.",
+          "وازِن بيدك: اسحب عجلات الصندوق دائريًا من الأكبر (×1000) إلى الأصغر (×1) مقتربًا من الصفر خطوة خطوة (والضغطة الواحدة على العجلة ترفع رقم نافذتها واحدًا). وعند عجلة الآحاد جرّب خطوة واحدة في كل اتجاه: الاتزان هو الموضع الذي يكبر عنده الانحراف في الاتجاهين معًا، أي أصغر قراءة ممكنة للإبرة عند هذه النسبة.",
+          "عند الاتزان اقرأ أرقام نوافذ العجلات الأربع بمنازلها (هي R3) واضغط زر «تسجيل الاتزان»: يحفظ الصف قيم R1 وR2 وR3 كما ضبطتها بالبكرات والعجلات.",
+          "أدر بكرتي النسبة إلى نسبة مختلفة (مثل 1:2 ثم 2:1) وأعد الموازنة بالعجلات حتى الاتزان وسجّل، حتى تجمع ثلاثة صفوف على الأقل عند ثلاث نسب مختلفة للعينة نفسها.",
+          "افتح تبويب «الرسم والاستخراج»: اقرأ ميل خطك المحسوب من أرقامك خطوة بخطوة، وقارنه بقيمة العينة الحقيقية التي تُكشف عند الاستخراج ونسبة خطئك، ثم اضغط زر إنهاء التجربة. إكمال عينة واحدة من الثلاث يكفي لتحقيق الهدف، وصفوف كل عينة ورسمها واستخراجها محفوظة عند التبديل بينها من الصينية."
         ],
         extract:"من صفوفك تحسب المنصة لكل صف النسبة R1/R2، وترسم R3 مقابل النسبة فتظهر نقاطك على خط يمر بالأصل. ويُحسب الميل أمامك بخطوته الصريحة: الميل يساوي مجموع (النسبة × R3) مقسومًا على مجموع (النسبة × النسبة)، من صفوفك أنت، وهذا الميل هو مقاومتك المستخرجة Rx. ثم تُكشف قيمة المجهولة الحقيقية في هذه الجلسة وتُعرض نسبة خطئك أمامها. ويعرض الجدول لكل صف أيضًا قيمة R2×R3/R1 المحسوبة منه وحده، فترى اتساق صفوفك قبل الميل وبعده.",
         watch:"أخطاء شائعة: التسجيل والمفتاح مفتوح أو الطاقة مطفأة، فالإبرة على الصفر حينها تعني فرعًا مقطوعًا لا اتزانًا، والمنصة ترفض التسجيل في الحالتين. والاكتفاء بأول موضع تبدو فيه الإبرة قريبة من الصفر من غير تجربة الخطوة المجاورة في الاتجاهين: الاتزان عند أصغر انحراف، لا عند أول انحراف صغير. وتكرار الموازنة عند النسبة نفسها ثلاث مرات: الاستخراج يشترط ثلاث نسب مختلفة، لأن صفوف النسبة الواحدة لا تصنع خطًا. وقراءة الصندوق من عجلة واحدة وإهمال منازل باقي العجلات: القراءة هي مجموع العجلات الأربع بمنازلها."
       },
       en:{
-        aim:"To measure an unknown resistance accurately by the null method: balancing a Wheatstone bridge by hand at at least three different ratios, and extracting the resistance from the slope of your balance line.",
+        aim:"To measure an unknown resistance accurately by the null method: balancing a Wheatstone bridge by hand at at least three different ratios, and extracting the resistance from the slope of your balance line. Three unknown samples of different values stand on the tray, and completing any one of them satisfies the goal.",
         idea:"Four resistors in a diamond: two ratio arms that you set, a standard resistance from a decade box, and the unknown. The battery sits on one diagonal and the centre-zero galvanometer on the other. As long as the ratios of the two sides differ, a current flows in the galvanometer and its needle deflects right or left according to the direction and size of the imbalance, so the deflection itself is your guide while hunting. When the two ratios become equal, the potentials at the galvanometer ends become equal, its current vanishes, and the needle rests at its smallest deflection: this is balance, and there Rx = R2 × R3 / R1. Because the R3 needed for balance is proportional to the ratio R1/R2, balancing the same unknown at different ratios and plotting R3 against the ratio gives a straight line through the origin whose slope is Rx.",
         steps:[
-          "Switch the bench power on from its switch, and note the scene data: a 6 V battery, ratio arms from the values 200, 500 and 1000 Ω, and a decade resistance box with four dials (×1000, ×100, ×10, ×1) whose smallest step is 1 Ω.",
-          "Set the ratio arms R1 and R2 from their chips to the first ratio you choose, starting with 1:1 for example (R1 = R2 = 500 Ω).",
-          "Press the tap key in the detector branch to close it: the needle only moves while the key is closed and the power is on, for it is the reading key itself. Watch the direction and size of the needle deflection, and use the galvanometer range switch (×1 and ×10) if the needle leaves the scale or barely moves.",
-          "Balance by hand: turn the box dials from the largest (×1000) down to the smallest (×1), approaching zero step by step. At the units dial, try one step in each direction: balance is the position where the deflection grows in both directions, that is, the smallest possible needle reading at this ratio.",
-          "At balance, read the four dial values with their decades (they are R3) and press the record button: the row stores R1, R2, R3, the ratio, and the Rx value computed from that row alone.",
-          "Change the ratio arms to a different ratio (such as 1:2, then 2:1) and balance again with the dials to the null and record, until you have at least three rows at three different ratios for the same unknown.",
-          "Open the graph and extraction tab: read the slope of your line computed from your numbers step by step, compare it with the true value of the unknown, revealed at extraction, and your percentage error, then press the finish button."
+          "Switch the bench power on from the power rocker on the supply's front panel in the scene, and note the scene data: a 6 V supply, two ratio-arm knobs with three ready values (200, 500 and 1000 Ω), a decade resistance box with four rotary dials (×1000, ×100, ×10, ×1) whose smallest step is 1 Ω, and three unknown resistor samples on the tray at the top of the scene.",
+          "Tap the first sample on the tray to fit it in the unknown arm if it is not already fitted, then turn the ratio-arm knobs R1 and R2 by dragging them in a circle (a single tap on a knob moves it to the next value), starting with 1:1 for example (R1 = R2 = 500 Ω).",
+          "Press the tap key on the bridge board to close it: the needle only moves while the key is closed and the power is on, for it is the reading key itself. Watch the direction and size of the needle deflection, and turn the galvanometer range switch on its body (×1 and ×10) by tapping or dragging if the needle leaves the scale or barely moves.",
+          "Balance by hand: drag the box dials in a circle from the largest (×1000) down to the smallest (×1), approaching zero step by step (a single tap on a dial raises its window digit by one). At the units dial, try one step in each direction: balance is the position where the deflection grows in both directions, that is, the smallest possible needle reading at this ratio.",
+          "At balance, read the four dial window digits with their decades (they are R3) and press the record the balance button: the row stores R1, R2 and R3 as you set them with the knobs and dials.",
+          "Turn the ratio knobs to a different ratio (such as 1:2, then 2:1) and balance again with the dials to the null and record, until you have at least three rows at three different ratios for the same sample.",
+          "Open the graph and extraction tab: read the slope of your line computed from your numbers step by step, compare it with the true value of the sample, revealed at extraction, and your percentage error, then press the finish button. Completing any one of the three samples is enough to satisfy the goal, and each sample's rows, graph and extraction are preserved when you switch between them from the tray."
         ],
         extract:"From your rows the bench computes the ratio R1/R2 for each row and plots R3 against the ratio, so your points appear on a line through the origin. The slope is computed in front of you with its explicit step: the slope equals the sum of (ratio × R3) divided by the sum of (ratio × ratio), from your own rows, and this slope is your extracted resistance Rx. The true value of the unknown in this session is then revealed and your percentage error against it is shown. For each row the table also shows the value R2×R3/R1 computed from that row alone, so you see the consistency of your rows before the slope and after it.",
         watch:"Common mistakes: recording with the tap key open or the power off, for a needle at zero then means a cut branch, not a balance, and the bench refuses recording in both cases. Settling for the first position where the needle looks near zero without trying the neighbouring step in both directions: balance is at the smallest deflection, not at the first small one. Repeating the balance at the same ratio three times: the extraction requires three different ratios, because rows at one ratio cannot make a line. And reading the box from one dial while ignoring the decades of the rest: the reading is the sum of the four dials with their decades."
@@ -55450,66 +55630,143 @@ function cuExtract(runs){
   const Z=1000*sm/sq,Zmean=sz/counted.length;
   return {ok:true,gates:gates,counted:counted,excluded:excluded,Z:Z,Zmean:Zmean,err:Math.abs(Z-LAB_CU.ZACC)/LAB_CU.ZACC*100};
 }
-function cuSceneSVG(b){
-  const inCell=b.phase!=="weigh1"&&b.phase!=="weigh2";
-  const closed=b.phase==="run";
-  const dep=Math.max(0,Math.min(1,b.depFrac||0));
-  const cathX=inCell?238:38;
-  const status=
-    b.phase==="weigh1"?(b.weighed?T("الكاثود النظيف على كفة الميزان وكتلته على لوحته: اقرأها واكتبها ثم سجّلها فيُركَّب الكاثود في الخلية","The clean cathode is on the balance pan and its mass is on its panel: read it, type it, then record it and the cathode is fitted in the cell")
-      :T("كاثود نحاسي نظيف بجانب الميزان والخلية جاهزة: ازن الكاثود بيدك أولًا من زر الوزن أو بلمس الميزان في المشهد","A clean copper cathode stands by the balance and the cell is ready: weigh the cathode by hand first, from the weigh button or by touching the balance in the scene"))
-    :b.phase==="ready"?T("الكاثود مركّب في الخلية والمفتاح مفتوح والأميتر عند الصفر: اضبط التيار بالريوستات، واختر تيارًا معتدلًا لا يتجاوز 0.90 A لترسيب متماسك، ثم أغلق الدائرة","The cathode is fitted in the cell, the switch is open and the ammeter is at zero: set the current with the rheostat, choose a moderate current not exceeding 0.90 A for a coherent deposit, then close the circuit")
+function cu2StatusText(b){
+  return b.phase==="weigh1"?(b.weighed?T("الكاثود على كفة الميزان وكتلته على شاشته: اضغط «تسجيل القراءة» فيُحفظ الوزن ويُركَّب الكاثود في الخلية","The cathode is on the balance pan and its mass is on its display: press «Record reading» and the weighing is saved and the cathode is fitted in the cell")
+      :T("كاثود نحاسي نظيف واقف على الميزان بجانب كفته والخلية جاهزة: المس الكاثود أو الميزان في المشهد فينتقل الكاثود إلى الكفة وتظهر كتلته على الشاشة","A clean copper cathode stands on the balance beside its pan and the cell is ready: touch the cathode or the balance in the scene and the cathode moves onto the pan and its mass appears on the display"))
+    :b.phase==="ready"?T("الكاثود مركّب في الخلية وذراع المفتاح مفتوحة والأميتر عند الصفر: اسحب ممسحة الريوستات حتى التيار الذي تريده، واختر تيارًا معتدلًا لا يتجاوز 0.90 A لترسيب متماسك، ثم اضغط ذراع المفتاح لإغلاق الدائرة","The cathode is fitted in the cell, the switch arm is open and the ammeter is at zero: drag the rheostat wiper to the current you want, choose a moderate current not exceeding 0.90 A for a coherent deposit, then press the switch arm to close the circuit")
     :b.phase==="run"?(b.spoiled?T("الترسيب يجري والتيار أعلى من حد التماسك: فقاعات غاز تتصاعد عند الكاثود والترسيب إسفنجي هش، وسيُفقد جزء منه عند الغسيل والتجفيف","The deposition is running and the current is above the coherence limit: gas bubbles rise at the cathode and the deposit is spongy and fragile, and part of it will be lost in the washing and drying")
       :T("الترسيب يجري: أيونات النحاس في المحلول تتحرك إلى الكاثود وتترسب عليه طبقة حمراء متماسكة، والأنود يذوب ببطء معوّضًا الأيونات","The deposition is running: the copper ions in the solution move to the cathode and deposit on it as a coherent red layer, and the anode dissolves slowly, replacing the ions"))
-    :b.phase==="stopped"?T("الدائرة مفتوحة وتجمّد الأميتر وساعة الإيقاف عند قيمتي نهاية التشغيل: اقرأهما واكتبهما ثم سجّلهما","The circuit is open and the ammeter and the stopwatch are frozen at the end of run values: read both, type them, then record them")
-    :b.phase==="wash"?T("الكاثود خارج الخلية بعد الترسيب: اغسله وجفّفه بيدك كما في المعمل الحقيقي قبل أن تزنه من جديد","The cathode is out of the cell after the deposition: wash it and dry it by hand, as in the real laboratory, before you weigh it again")
-    :T("الكاثود المغسول المجفف على كفة الميزان وكتلته الجديدة على لوحته: اقرأها واكتبها ثم سجّل التشغيل في الجدول","The washed and dried cathode is on the balance pan and its new mass is on its panel: read it, type it, then record the run in the table");
-  const bubbles=(closed&&b.spoiled)?[0,1,2,3,4,5].map(k=>{const yy=172-((b.tRun*26+k*23)%56);return `<circle cx="${232+((k*11)%16)}" cy="${yy.toFixed(0)}" r="${(1.8+(k%3)*0.7).toFixed(1)}" fill="rgba(255,255,255,.8)"/>`;}).join(""):"";
-  const swLever=closed?`<line x1="206" y1="42" x2="222" y2="42" stroke="var(--ink)" stroke-width="2.6"/>`:`<line x1="206" y1="42" x2="220" y2="28" stroke="var(--ink)" stroke-width="2.6"/>`;
-  return `<svg viewBox="0 0 360 244" role="img" aria-label="${T("منصة الفولتاميتر النحاسي: خلية تحليل كهربائي فيها قطبا نحاس في محلول كبريتات النحاس، مع ميزان وأميتر وساعة إيقاف وريوستات ومفتاح","The copper voltameter bench: an electrolysis cell with two copper electrodes in copper sulfate solution, with a balance, an ammeter, a stopwatch, a rheostat and a switch")}">
-   <line x1="175" y1="64" x2="175" y2="42" stroke="var(--ink)" stroke-width="2"/>
-   ${inCell?`<line x1="245" y1="64" x2="245" y2="42" stroke="var(--ink)" stroke-width="2"/>`:""}
-   <line x1="175" y1="42" x2="196" y2="42" stroke="var(--ink)" stroke-width="2"/>
-   <rect x="196" y="34" width="10" height="16" rx="2" fill="#8a5a2b"/>
-   ${swLever}
-   <circle cx="206" cy="42" r="3" fill="var(--ink)"/>
-   <line x1="222" y1="42" x2="258" y2="42" stroke="var(--ink)" stroke-width="2"/>
-   <rect x="258" y="32" width="34" height="20" rx="4" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.6"/>
-   <text class="ins-num-sm" x="275" y="46" text-anchor="middle">R</text>
-   <line x1="292" y1="42" x2="330" y2="42" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="330" y1="42" x2="330" y2="90" stroke="var(--ink)" stroke-width="2"/>
-   <text class="ins-num-sm" x="238" y="24" text-anchor="middle">${closed?T("المفتاح: مغلق","switch: closed"):T("المفتاح: مفتوح","switch: open")}</text>
-   <rect x="118" y="92" width="184" height="106" rx="6" fill="rgba(90,160,230,.13)" stroke="var(--ink)" stroke-width="2"/>
-   <path d="M 122 112 L 298 112 L 298 194 Q 298 198 294 198 L 126 198 Q 122 198 122 194 Z" fill="rgba(70,130,220,.38)"/>
-   <text class="ins-num-sm" x="210" y="216" text-anchor="middle">${T("محلول كبريتات النحاس","copper sulfate solution")}</text>
-   <rect x="168" y="64" width="14" height="112" fill="#b87333" stroke="var(--ink)" stroke-width="1.4"/>
-   <text class="ins-num-sm" x="175" y="58" text-anchor="middle">${T("الأنود (+)","anode (+)")}</text>
-   <g id="cuCathG" style="cursor:pointer">
-     <rect x="${cathX-8}" y="56" width="30" height="130" fill="#ffffff" opacity="0"/>
-     <rect x="${cathX}" y="64" width="14" height="112" fill="#c47b42" stroke="var(--ink)" stroke-width="1.4"/>
-     ${dep>0.02?`<rect x="${(cathX-1-3*dep).toFixed(1)}" y="64" width="${(16+6*dep).toFixed(1)}" height="112" fill="#e08a4c" opacity="0.85"/>`:""}
-   </g>
-   <text class="ins-num-sm" x="${cathX+7}" y="58" text-anchor="middle">${T("الكاثود (−)","cathode (−)")}</text>
-   ${bubbles}
-   <g id="cuBalG" style="cursor:pointer">
-     <rect x="14" y="176" width="84" height="10" rx="3" class="ins-metal"/>
-     <rect x="48" y="188" width="16" height="12" fill="#46525a"/>
-     <rect x="20" y="200" width="72" height="8" rx="3" fill="#46525a"/>
-   </g>
-   <text class="ins-num-sm" x="56" y="224" text-anchor="middle">${T("الميزان","the balance")}</text>
-   <rect x="8" y="230" width="344" height="9" rx="3" class="ins-metal"/>
-  </svg>
-  <p class="small" style="margin:2px 0 0;text-align:center">${status}</p>`;
+    :b.phase==="stopped"?T("الدائرة مفتوحة وتجمّد الأميتر وساعة الإيقاف عند قيمتي نهاية التشغيل: اضغط «تسجيل القراءة» فيُحفظ التيار والزمن كما يعرضان","The circuit is open and the ammeter and the stopwatch are frozen at the end of run values: press «Record reading» and the current and time are saved exactly as displayed")
+    :b.phase==="wash"?T("الكاثود خارج الخلية في حوض الغسيل بعد الترسيب: المسه أو المس الحوض فيُغسل ويجفف كما في المعمل الحقيقي ويعود إلى كفة الميزان","The cathode is out of the cell in the washing basin after the deposition: touch it or touch the basin and it is washed and dried, as in the real laboratory, and returns to the balance pan")
+    :T("الكاثود المغسول المجفف على كفة الميزان وكتلته الجديدة على شاشته: اضغط «تسجيل القراءة» فيُحفظ الوزن الثاني ويُسجَّل التشغيل في الجدول","The washed and dried cathode is on the balance pan and its new mass is on its display: press «Record reading» and the second weighing is saved and the run is recorded in the table");
 }
-function cuPanel(label,val,unit,lc){
-  return `<svg viewBox="0 0 176 104" style="width:100%;max-width:176px" role="img" aria-label="${label}">
-   <rect class="dig-body" x="4" y="4" width="168" height="74" rx="10"/>
-   <text class="ins-num-sm" x="88" y="21" text-anchor="middle">${label}</text>
-   <rect class="dig-screen" x="20" y="28" width="136" height="40" rx="5"/>
-   <text class="dig-num" x="82" y="60" text-anchor="middle" style="font-size:27px">${val}</text>
-   <text class="dig-unit" x="146" y="60" text-anchor="middle" style="font-size:12px">${unit}</text>
-   <text class="ins-lc" x="88" y="96" text-anchor="middle">${lc}</text>
-  </svg>`;
+function cu2SceneInner(b){
+  const inCell=b.phase!=="weigh1"&&b.phase!=="weigh2"&&b.phase!=="wash";
+  const closed=b.phase==="run";
+  const dep=Math.max(0,Math.min(1,b.depFrac||0));
+  const balV=b.phase==="weigh1"?(b.weighed?b.m1true:0):b.phase==="weigh2"?(b.m2disp||0):0;
+  const ammV=(b.phase==="run"||b.phase==="stopped")?b.runI:0;
+  const wx=392+(Math.max(LAB_CU.IMIN,Math.min(LAB_CU.IMAX,b.Iset))-LAB_CU.IMIN)/(LAB_CU.IMAX-LAB_CU.IMIN)*136;
+  const cathPlate=(x,y,h)=>{
+    return `<rect x="${x}" y="${y}" width="14" height="${h}" fill="#c47b42" stroke="#101216" stroke-width="1.3"/>`;
+  };
+  const bubbles=(closed&&b.spoiled)?[0,1,2,3,4,5].map(k=>{const yy=330-((b.tRun*26+k*23)%88);return `<circle cx="${406+((k*11)%14)}" cy="${yy.toFixed(0)}" r="${(1.8+(k%3)*0.7).toFixed(1)}" fill="rgba(255,255,255,.8)"/>`;}).join(""):"";
+  const RED="#cf3a2c",BLK="#454b53";
+  const wire=(d,col)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>`;
+  let rheoTicks="";
+  for(let k=0;k<=10;k++){
+    const x=392+k*13.6;
+    rheoTicks+=`<line x1="${x.toFixed(1)}" y1="150" x2="${x.toFixed(1)}" y2="${k%5===0?158:154}" stroke="#79838e" stroke-width="1.3"/>`;
+  }
+  return `
+   <defs>
+    <linearGradient id="cu2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/></linearGradient>
+    <linearGradient id="cu2Body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/></linearGradient>
+    <linearGradient id="cu2Steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/></linearGradient>
+    <linearGradient id="cu2Gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eec96a"/><stop offset=".55" stop-color="#c99b3a"/><stop offset="1" stop-color="#a1762a"/></linearGradient>
+   </defs>
+   <rect x="0" y="0" width="720" height="540" fill="url(#cu2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <ellipse cx="185" cy="496" rx="100" ry="7" fill="#000" opacity=".32"/>
+   <ellipse cx="340" cy="356" rx="118" ry="6" fill="#000" opacity=".28"/>
+   <ellipse cx="585" cy="496" rx="118" ry="7" fill="#000" opacity=".32"/>
+   ${wire("M 130 160 L 130 180 L 232 180 L 232 150",RED)}
+   ${wire("M 302 150 L 302 180 L 400 180 L 400 170",RED)}
+   ${wire("M 540 170 L 540 196 L 269 196 L 269 204",RED)}
+   ${wire("M 411 204 L 411 188 L 664 188 L 664 360",BLK)}
+   ${wire("M 520 360 L 520 344 L 456 344 L 456 500 L 50 500 L 50 160",BLK)}
+   <g>
+    <rect x="24" y="56" width="150" height="104" rx="12" fill="url(#cu2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="24" y="56" width="150" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <text x="99" y="86" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="1.5" fill="#b6c1ca">DC SUPPLY</text>
+    <circle cx="99" cy="112" r="5" fill="#3ddc74" stroke="#101216" stroke-width="1"/>
+    <text x="99" y="134" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">OUTPUT</text>
+    <circle cx="50" cy="160" r="8.5" fill="#26292e" stroke="#0c0e10" stroke-width="2"/>
+    <circle cx="130" cy="160" r="8.5" fill="#c23a2e" stroke="#7e1f16" stroke-width="2"/>
+    <text x="50" y="146" text-anchor="middle" font-size="14" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="130" y="146" text-anchor="middle" font-size="14" font-weight="700" fill="#ff8a7a">+</text>
+   </g>
+   <g>
+    <rect x="214" y="138" width="102" height="24" rx="5" fill="#54432e" stroke="#191007" stroke-width="1.2"/>
+    <circle cx="232" cy="150" r="7" fill="#353a41" stroke="#c99b3a" stroke-width="2"/>
+    <circle cx="300" cy="150" r="7" fill="#353a41" stroke="#c99b3a" stroke-width="2"/>
+    ${closed?`<line x1="232" y1="150" x2="300" y2="150" stroke="url(#cu2Steel)" stroke-width="5" stroke-linecap="round"/>`:`<line x1="232" y1="150" x2="292" y2="116" stroke="url(#cu2Steel)" stroke-width="5" stroke-linecap="round"/><circle cx="294" cy="114" r="6" fill="#8a5f1d" stroke="#5e3c14" stroke-width="1.2"/>`}
+    <text x="265" y="180" text-anchor="middle" font-size="9.5" letter-spacing="1.5" fill="#8b96a1">${T("المفتاح","SWITCH")} · ${closed?T("مغلق","CLOSED"):T("مفتوح","OPEN")}</text>
+    <rect x="206" y="100" width="118" height="66" fill="#ffffff" opacity="0" style="cursor:pointer"/>
+   </g>
+   <g>
+    <rect x="360" y="96" width="200" height="74" rx="8" fill="#54432e" stroke="#191007" stroke-width="1.2"/>
+    <text x="460" y="188" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1" fill="#8b96a1">RHEOSTAT</text>
+    <rect x="392" y="124" width="136" height="16" rx="8" fill="#96601f" stroke="#5e3c14" stroke-width="1"/>
+    ${rheoTicks}
+    <text x="392" y="170" text-anchor="middle" font-size="9.5" fill="#9fb0bd">0.2 A</text>
+    <text x="460" y="170" text-anchor="middle" font-size="9.5" fill="#9fb0bd">0.7 A</text>
+    <text x="528" y="170" text-anchor="middle" font-size="9.5" fill="#9fb0bd">1.2 A</text>
+    <rect x="${(wx-13).toFixed(1)}" y="104" width="26" height="34" rx="5" fill="url(#cu2Gold)" stroke="#6e4d12" stroke-width="1.2"/>
+    <circle cx="${wx.toFixed(1)}" cy="98" r="7" fill="url(#cu2Gold)" stroke="#6e4d12" stroke-width="1.2"/>
+    <circle cx="400" cy="170" r="6" fill="#353a41" stroke="#c99b3a" stroke-width="1.8"/>
+    <circle cx="540" cy="170" r="6" fill="#353a41" stroke="#0c0e10" stroke-width="1.8"/>
+    <rect x="380" y="96" width="168" height="74" fill="#ffffff" opacity="0" style="cursor:ew-resize"/>
+   </g>
+   <g>
+    <rect x="584" y="40" width="120" height="120" rx="14" fill="url(#cu2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="584" y="40" width="120" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <text x="644" y="70" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#b6c1ca">${T("ساعة الإيقاف","STOPWATCH")}</text>
+    <rect x="596" y="80" width="96" height="40" rx="5" fill="#0b1a21" stroke="#101216" stroke-width="1.2"/>
+    <text x="644" y="107" text-anchor="middle" font-size="17" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">${cuWatch(b.tRun)}</text>
+    <text x="644" y="140" text-anchor="middle" font-size="8.5" letter-spacing="1" fill="#7d8791">LC = 0.01 s</text>
+   </g>
+   <g>
+    <path d="M 238 218 L 442 218 L 442 342 Q 442 350 434 350 L 246 350 Q 238 350 238 342 Z" fill="rgba(160,200,235,.10)" stroke="#9fb6c6" stroke-width="2"/>
+    <path d="M 242 244 L 438 244 L 438 342 Q 438 346 434 346 L 246 346 Q 242 346 242 342 Z" fill="rgba(70,130,220,.38)"/>
+    <rect x="262" y="228" width="14" height="114" fill="#b87333" stroke="#101216" stroke-width="1.3"/>
+    <circle cx="269" cy="210" r="8" fill="#c23a2e" stroke="#7e1f16" stroke-width="2"/>
+    <text x="252" y="206" text-anchor="end" font-size="14" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="269" y="368" text-anchor="middle" font-size="10" fill="#9fb0bd">${T("الأنود (+)","anode (+)")}</text>
+    ${inCell?`<rect x="404" y="228" width="14" height="114" fill="#c47b42" stroke="#101216" stroke-width="1.3"/>${dep>0.02?`<rect x="${(403-3*dep).toFixed(1)}" y="228" width="${(16+6*dep).toFixed(1)}" height="114" fill="#e08a4c" opacity="0.85"/>`:""}`:""}
+    <circle cx="411" cy="210" r="8" fill="#26292e" stroke="#0c0e10" stroke-width="2"/>
+    <text x="428" y="206" text-anchor="start" font-size="14" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="411" y="368" text-anchor="middle" font-size="10" fill="#9fb0bd">${T("الكاثود (−)","cathode (−)")}</text>
+    ${bubbles}
+    <text x="340" y="386" text-anchor="middle" font-size="10" fill="#8b96a1">${T("محلول كبريتات النحاس","copper sulfate solution")}</text>
+   </g>
+   <g>
+    <path d="M 494 262 L 632 262 L 622 330 L 504 330 Z" fill="rgba(160,200,235,.12)" stroke="#9fb6c6" stroke-width="2"/>
+    <path d="M 500 282 L 626 282 L 620 324 L 506 324 Z" fill="rgba(120,180,240,.35)"/>
+    ${b.phase==="wash"?cathPlate(556,266,64):""}
+    <text x="563" y="352" text-anchor="middle" font-size="10" fill="#8b96a1">${T("حوض الغسيل","washing basin")}</text>
+    ${b.phase==="wash"?`<rect x="486" y="248" width="154" height="92" fill="#ffffff" opacity="0" style="cursor:pointer"/>`:""}
+   </g>
+   <g>
+    <rect x="150" y="340" width="70" height="8" rx="3" fill="url(#cu2Steel)" stroke="#101216" stroke-width="1"/>
+    <rect x="180" y="348" width="10" height="14" fill="#3a4046"/>
+    ${b.phase==="weigh1"&&!b.weighed?cathPlate(108,268,92):""}
+    ${(b.phase==="weigh1"&&b.weighed)||b.phase==="weigh2"?cathPlate(178,252,88):""}
+    <rect x="90" y="362" width="190" height="128" rx="12" fill="url(#cu2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="90" y="362" width="190" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <text x="185" y="388" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="1.5" fill="#b6c1ca">${T("الميزان","BALANCE")}</text>
+    <rect x="110" y="396" width="150" height="46" rx="6" fill="#0b1a21" stroke="#101216" stroke-width="1.2"/>
+    <text x="176" y="427" text-anchor="middle" font-size="23" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">${balV.toFixed(3)}</text>
+    <text x="248" y="427" text-anchor="middle" font-size="12" font-weight="700" fill="#57e389">g</text>
+    <text x="185" y="464" text-anchor="middle" font-size="9" letter-spacing="1" fill="#7d8791">LC = 0.001 g</text>
+    <rect x="90" y="252" width="190" height="238" fill="#ffffff" opacity="0" style="cursor:pointer"/>
+   </g>
+   <g>
+    <rect x="470" y="360" width="230" height="130" rx="12" fill="url(#cu2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="470" y="360" width="230" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <circle cx="520" cy="360" r="8.5" fill="#c23a2e" stroke="#7e1f16" stroke-width="2"/>
+    <circle cx="664" cy="360" r="8.5" fill="#26292e" stroke="#0c0e10" stroke-width="2"/>
+    <text x="507" y="358" text-anchor="end" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="677" y="358" text-anchor="start" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="585" y="390" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">${T("الأميتر","AMMETER")}</text>
+    <rect x="495" y="398" width="180" height="50" rx="6" fill="#0b1a21" stroke="#101216" stroke-width="1.2"/>
+    <text x="572" y="433" text-anchor="middle" font-size="27" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">${ammV.toFixed(2)}</text>
+    <text x="652" y="433" text-anchor="middle" font-size="13" font-weight="700" fill="#57e389">A</text>
+    <text x="585" y="472" text-anchor="middle" font-size="9" letter-spacing="1" fill="#7d8791">LC = 0.01 A</text>
+   </g>`;
 }
 </script>
 <script>
@@ -55526,21 +55783,11 @@ function buildCuBench(session){
    </div>
    ${b15AimHTML(def)}
    <div class="lab-matrow" style="align-items:center;gap:8px;flex-wrap:wrap">
-     <button type="button" class="btn ghost sm" id="cuAct" style="min-height:44px"></button>
      <button type="button" class="btn ghost sm" id="cuRedo" style="min-height:44px;display:none">${T("مسح كل التشغيلات والبدء من جديد","Clear all runs and start afresh")}</button>
    </div>
-   <div style="margin-top:8px">
-     <label class="fldlbl" for="cuRheo">${T("الريوستات: ضبط التيار","Rheostat: set the current")}: <b id="cuRheoVal" dir="ltr">0.50 A</b></label>
-     <input type="range" id="cuRheo" min="0.20" max="1.20" step="0.01" value="0.50" dir="ltr" style="width:100%;min-height:44px" disabled>
-     <p class="small" id="cuRheoNote" style="margin:2px 0 0"></p>
-   </div>
-   <div class="lab-scene" id="cuScene" dir="ltr" style="margin-top:6px"></div>
-   <div id="cuPanels" dir="ltr" style="display:flex;gap:8px;justify-content:space-between;margin-top:4px;flex-wrap:wrap"></div>
+   <div class="lab-scene" id="cuScene" dir="ltr" style="margin-top:6px"><svg id="cu2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة الفولتاميتر النحاسي على طاولة المعمل: مصدر تيار مستمر ومفتاح سكين وريوستات بممسحة منزلقة في الدائرة، وخلية فيها قطبا نحاس في محلول كبريتات النحاس، وميزان رقمي بكفة وشاشة، وأميتر رقمي بشاشة، وساعة إيقاف رقمية، وحوض غسيل","The copper voltameter bench on the lab table: a DC supply, a knife switch and a rheostat with a sliding wiper in the circuit, a cell with two copper electrodes in copper sulfate solution, a digital balance with a pan and a display, a digital ammeter with a display, a digital stopwatch, and a washing basin")}"></svg></div>
    <p class="small" id="cuState" style="margin:6px 0 0"></p>
-   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
-     <div class="lab-field" style="flex:1;min-width:150px"><label class="fldlbl" for="cuInA" id="cuALbl"></label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="cuInA" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit" id="cuAUnit">g</span></div></div>
-     <div class="lab-field" style="flex:1;min-width:150px"><label class="fldlbl" for="cuInB" id="cuBLbl"></label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="cuInB" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit" id="cuBUnit">s</span></div></div>
-   </div>
+   <p class="small" id="cuPhase" style="margin:2px 0 0"></p>
    <button class="btn amber block" id="cuRec" style="margin-top:10px;min-height:52px"></button>
    <p class="small lab-hint" id="cuHint"></p>
    ${b15TabsHTML("cu")}
@@ -55548,81 +55795,45 @@ function buildCuBench(session){
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#cuHint");
-  let sceneKey="",panelKey="";
-  const balVal=()=>b.phase==="weigh1"?(b.weighed?b.m1true:0):b.phase==="weigh2"?(b.m2disp||0):0;
-  const ammVal=()=>(b.phase==="run"||b.phase==="stopped")?b.runI:0;
-  const paintPanels=()=>{
-    const pn=q("#cuPanels");if(!pn)return;
-    pn.innerHTML=cuPanel(T("الميزان","BALANCE"),balVal().toFixed(3),"g","LC = 0.001 g")
-      +cuPanel(T("الأميتر","AMMETER"),ammVal().toFixed(2),"A","LC = 0.01 A")
-      +cuPanel(T("ساعة الإيقاف","STOPWATCH"),cuWatch(b.tRun),"","LC = 0.01 s");
-  };
+  const svg=q("#cu2Svg");
+  let sceneKey="";
   const paintScene=()=>{
-    const key=[b.phase,b.weighed?1:0,b.spoiled?1:0,Math.round((b.depFrac||0)*40),b.phase==="run"&&b.spoiled?Math.floor(b.tRun*4):0].join("|");
-    if(key!==sceneKey){
-      sceneKey=key;
-      const sc=q("#cuScene");if(sc)sc.innerHTML=cuSceneSVG(b);
-    }
-    const pk=[b.phase,balVal().toFixed(3),ammVal().toFixed(2),Math.floor(b.tRun*100)].join("|");
-    if(pk!==panelKey){panelKey=pk;paintPanels();}
-  };
-  const paint=()=>{
-    const act=q("#cuAct");
-    if(act){
-      act.style.display=(b.phase==="weigh1"||b.phase==="ready"||b.phase==="run"||b.phase==="wash")?"":"none";
-      act.textContent=b.phase==="weigh1"?T("زن الكاثود على الميزان","Weigh the cathode on the balance")
-        :b.phase==="ready"?T("أغلق الدائرة وابدأ الترسيب","Close the circuit and start the deposition")
-        :b.phase==="run"?T("افتح الدائرة وأوقف الترسيب","Open the circuit and stop the deposition")
-        :T("اغسل الكاثود وجفّفه","Wash the cathode and dry it");
-    }
+    if(!svg)return;
+    const balV=b.phase==="weigh1"?(b.weighed?b.m1true:0):b.phase==="weigh2"?(b.m2disp||0):0;
+    const ammV=(b.phase==="run"||b.phase==="stopped")?b.runI:0;
+    const key=[b.phase,b.weighed?1:0,b.spoiled?1:0,b.Iset.toFixed(2),balV.toFixed(3),ammV.toFixed(2),Math.floor(b.tRun*100),Math.round((b.depFrac||0)*40),b.phase==="run"&&b.spoiled?Math.floor(b.tRun*4):0].join("|");
+    if(key!==sceneKey){sceneKey=key;svg.innerHTML=cu2SceneInner(b);}
+    const st=q("#cuState");if(st)st.textContent=cu2StatusText(b);
+    const ph=q("#cuPhase");
+    if(ph)ph.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :b.phase==="ready"?T("الكاثود مركّب في الخلية وكتلته المسجلة ","The cathode is fitted in the cell and its recorded mass is ")+b.rdM1.toFixed(3)+T(" g. اسحب ممسحة الريوستات في المشهد حتى التيار الذي تريده (تدريجه بالأمبير)، والأميتر عند الصفر لأن المفتاح مفتوح، ثم اضغط ذراع المفتاح فيبدأ التيار وساعة الإيقاف معًا."," g. Drag the rheostat wiper in the scene to the current you want (its scale is in amperes), the ammeter is at zero because the switch is open, then press the switch arm and the current and the stopwatch start together.")
+      :b.phase==="run"?(b.spoiled?T("الترسيب يجري بتيار ","The deposition is running at a current of ")+b.runI.toFixed(2)+T(" A وهو أعلى من حد التماسك 0.90 A: فقاعات غاز عند الكاثود وترسيب إسفنجي هش. فتح الدائرة من ذراع المفتاح يفتح بعد 300 s من بدء التشغيل، وقد مضى "," A, above the coherence limit of 0.90 A: gas bubbles at the cathode and a spongy, fragile deposit. Opening the circuit from the switch arm opens after 300 s of the run, and ")+Math.floor(b.tRun)+T(" s حتى الآن."," s have passed so far.")
+        :T("الترسيب يجري بتيار ثابت ","The deposition is running at a fixed current of ")+b.runI.toFixed(2)+T(" A وساعة الإيقاف تعدّ: مضى "," A and the stopwatch is counting: ")+Math.floor(b.tRun)+T(" s. فتح الدائرة من ذراع المفتاح يفتح بعد 300 s من بدء التشغيل، وكلما طال التشغيل كبرت الكتلة المترسبة وصغُر أثر تقريب الميزان."," s have passed. Opening the circuit from the switch arm opens after 300 s of the run, and the longer the run, the larger the deposited mass and the smaller the share of the balance rounding."))
+      :b.phase==="stopped"?T("أوقفت الترسيب: الأميتر متجمد عند ","You stopped the deposition: the ammeter is frozen at ")+b.runI.toFixed(2)+T(" A وساعة الإيقاف عند "," A and the stopwatch at ")+cuWatch(b.tRun)+T(". اضغط «تسجيل القراءة» فيُحفظ التيار والزمن كما يعرضان بالضبط.",". Press «Record reading» and the current and time are saved exactly as displayed.")
+      :b.phase==="wash"?T("سجّلت قراءتا الأميتر وساعة الإيقاف: التيار ","You recorded the ammeter and stopwatch readings: a current of ")+b.rdI.toFixed(2)+T(" A وزمن "," A and a time of ")+b.rdT.toFixed(2)+T(" s. الآن المس الكاثود في حوض الغسيل في المشهد، فيُغسل ويجفف ويعود إلى الميزان."," s. Now touch the cathode in the washing basin in the scene, and it is washed, dried and returned to the balance.")
+      :b.phase==="weigh2"?T("الكاثود بعد الغسيل والتجفيف على الميزان وكتلته الجديدة على شاشته: اضغط «تسجيل القراءة» فيُحفظ الوزن الثاني ويُسجَّل التشغيل.","The cathode after washing and drying is on the balance and its new mass is on its display: press «Record reading» and the second weighing is saved and the run is recorded.")
+      :"";
     const rd=q("#cuRedo");
     if(rd)rd.style.display=(b.runs.length>0||b.phase!=="weigh1")&&!session.finished?"":"none";
-    const rh=q("#cuRheo");
-    if(rh){rh.disabled=b.phase!=="ready"||session.finished;rh.value=b.Iset;}
-    const rv=q("#cuRheoVal");
-    if(rv)rv.textContent=b.Iset.toFixed(2)+" A";
-    const rn=q("#cuRheoNote");
-    if(rn)rn.textContent=b.phase!=="ready"?T("الريوستات يعمل في خطوة ضبط التيار قبل بدء الترسيب فقط، حتى يثبت تيار التشغيل الواحد من أوله إلى آخره.","The rheostat works in the current setting step before the deposition starts only, so that the current of a single run stays fixed from its start to its end.")
-      :b.Iset>LAB_CU.ISPONGE?T("تنبيه: هذا التيار أعلى من حد التماسك 0.90 A: الترسيب عنده يكون إسفنجيًا مع تصاعد غاز، ويُفقد جزء منه عند الغسيل والتجفيف، فلا يُحسب التشغيل في الاستخراج. اختر تيارًا معتدلًا لترسيب متماسك.","Caution: this current is above the coherence limit of 0.90 A: at it the deposit is spongy with gas evolution, and part of it is lost in the washing and drying, so the run does not count in the extraction. Choose a moderate current for a coherent deposit.")
-      :T("تيار معتدل داخل حد التماسك: الترسيب عنده متماسك ملتصق بالكاثود، وهو الشرط العملي لقياس صادق.","A moderate current inside the coherence limit: at it the deposit is coherent and adherent to the cathode, which is the practical condition for an honest measurement.");
-    const stx=q("#cuState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :b.phase==="weigh1"?(b.weighed?T("كتلة الكاثود النظيف على لوحة الميزان الآن: اقرأها كما تعرض واكتبها في خانة الكتلة، ثم اضغط زر «تسجيل كتلة الكاثود وتركيبه في الخلية». تشغيلاتك المسجلة حتى الآن: ","The mass of the clean cathode is on the balance panel now: read it as displayed and type it in the mass box, then press the record the cathode mass and fit it in the cell button. Your recorded runs so far: ")+b.runs.length+T(" من أصل 6 كحد أقصى."," of at most 6.")
-        :T("المنصة جاهزة: كاثود نحاسي نظيف لم يُوزن بعد، وخلية فيها محلول كبريتات النحاس وقطبا نحاس. اضغط زر «زن الكاثود على الميزان» أو المس الميزان في المشهد فتظهر كتلته على لوحته.","The bench is ready: a clean copper cathode not yet weighed, and a cell holding copper sulfate solution and two copper electrodes. Press the weigh the cathode on the balance button or touch the balance in the scene and its mass appears on its panel."))
-      :b.phase==="ready"?T("الكاثود مركّب في الخلية وكتلته المسجلة ","The cathode is fitted in the cell and its recorded mass is ")+b.rdM1.toFixed(3)+T(" g. حرّك منزلق الريوستات حتى التيار الذي تريده، والأميتر عند الصفر لأن المفتاح مفتوح، ثم اضغط زر «أغلق الدائرة وابدأ الترسيب» فيبدأ التيار وساعة الإيقاف معًا."," g. Move the rheostat slider to the current you want, the ammeter is at zero because the switch is open, then press the close the circuit and start the deposition button and the current and the stopwatch start together.")
-      :b.phase==="run"?(b.spoiled?T("الترسيب يجري بتيار ","The deposition is running at a current of ")+b.runI.toFixed(2)+T(" A وهو أعلى من حد التماسك 0.90 A: فقاعات غاز عند الكاثود وترسيب إسفنجي هش. زر «افتح الدائرة وأوقف الترسيب» يفتح بعد 300 s من بدء التشغيل، وقد مضى "," A, above the coherence limit of 0.90 A: gas bubbles at the cathode and a spongy, fragile deposit. The open the circuit and stop the deposition button opens after 300 s of the run, and ")+Math.floor(b.tRun)+T(" s حتى الآن."," s have passed so far.")
-        :T("الترسيب يجري بتيار ثابت ","The deposition is running at a fixed current of ")+b.runI.toFixed(2)+T(" A وساعة الإيقاف تعدّ: مضى "," A and the stopwatch is counting: ")+Math.floor(b.tRun)+T(" s. زر «افتح الدائرة وأوقف الترسيب» يفتح بعد 300 s من بدء التشغيل، وكلما طال التشغيل كبرت الكتلة المترسبة وصغُر أثر تقريب الميزان."," s have passed. The open the circuit and stop the deposition button opens after 300 s of the run, and the longer the run, the larger the deposited mass and the smaller the share of the balance rounding."))
-      :b.phase==="stopped"?T("أوقفت الترسيب: الأميتر متجمد عند ","You stopped the deposition: the ammeter is frozen at ")+b.runI.toFixed(2)+T(" A وساعة الإيقاف عند "," A and the stopwatch at ")+cuWatch(b.tRun)+T(". اقرأ الأميتر واكتب تياره في خانة الأميتر، واقرأ الساعة واكتب زمنها بالثواني الكلية في خانة ساعة الإيقاف، ثم اضغط زر «تسجيل قراءتي الأميتر وساعة الإيقاف».",". Read the ammeter and type its current in the ammeter box, read the watch and type its time in total seconds in the stopwatch box, then press the record the ammeter and stopwatch readings button.")
-      :b.phase==="wash"?T("سجّلت قراءتي الأميتر وساعة الإيقاف: التيار ","You recorded the ammeter and stopwatch readings: a current of ")+b.rdI.toFixed(2)+T(" A وزمن "," A and a time of ")+b.rdT.toFixed(2)+T(" s. الآن اضغط زر «اغسل الكاثود وجفّفه» أو المس الكاثود في المشهد، فيُغسل ويجفف ويعود إلى الميزان."," s. Now press the wash the cathode and dry it button or touch the cathode in the scene, and it is washed, dried and returned to the balance.")
-      :T("الكاثود بعد الغسيل والتجفيف على الميزان وكتلته الجديدة على لوحته: اقرأها واكتبها في خانة الكتلة، ثم اضغط زر «تسجيل التشغيل في الجدول» فتُحسب كتلة النحاس المترسبة وشحنة التشغيل وقيمة Z الخاصة به.","The cathode after washing and drying is on the balance and its new mass is on its panel: read it and type it in the mass box, then press the record the run in the table button, and the deposited copper mass, the charge of the run and its own Z value are computed.");
-    const al=q("#cuALbl"),bl=q("#cuBLbl"),au=q("#cuAUnit"),bu=q("#cuBUnit");
-    if(al)al.textContent=b.phase==="weigh1"?T("قراءتك لكتلة الكاثود على الميزان","Your reading of the cathode mass on the balance")
-      :b.phase==="stopped"?T("قراءتك للأميتر","Your reading of the ammeter")
-      :b.phase==="weigh2"?T("قراءتك لكتلة الكاثود بعد الترسيب","Your reading of the cathode mass after the deposition")
-      :T("لا قراءة في هذه الخطوة","No reading in this step");
-    if(bl)bl.textContent=b.phase==="stopped"?T("قراءتك لساعة الإيقاف (بالثواني الكلية)","Your reading of the stopwatch (in total seconds)"):T("لا قراءة في هذه الخطوة","No reading in this step");
-    if(au)au.textContent=b.phase==="stopped"?"A":"g";
-    if(bu)bu.textContent="s";
     const rc=q("#cuRec");
     if(rc)rc.textContent=
       session.finished?T("انتهت التجربة","The experiment is finished")
-      :b.phase==="weigh1"?T("تسجيل كتلة الكاثود وتركيبه في الخلية","Record the cathode mass and fit it in the cell")
-      :b.phase==="ready"?T("أغلق الدائرة وابدأ الترسيب أولًا","Close the circuit and start the deposition first")
+      :b.phase==="weigh1"?(b.weighed?T("تسجيل القراءة (كتلة الكاثود من شاشة الميزان)","Record reading (the cathode mass from the balance display)"):T("زن الكاثود أولًا بلمسه أو لمس الميزان في المشهد","Weigh the cathode first by touching it or the balance in the scene"))
+      :b.phase==="ready"?T("أغلق الدائرة بذراع المفتاح في المشهد أولًا","Close the circuit with the switch arm in the scene first")
       :b.phase==="run"?T("سجّل التشغيل بعد فتح الدائرة ووزن الكاثود","Record the run after opening the circuit and weighing the cathode")
-      :b.phase==="stopped"?T("تسجيل قراءتي الأميتر وساعة الإيقاف","Record the ammeter and stopwatch readings")
-      :b.phase==="wash"?T("اغسل الكاثود وجفّفه أولًا","Wash the cathode and dry it first")
-      :T("تسجيل التشغيل في الجدول","Record the run in the table");
-    paintScene();
-    paintCuData(session);
+      :b.phase==="stopped"?T("تسجيل القراءة (التيار والزمن من الشاشتين)","Record reading (the current and time from the two displays)")
+      :b.phase==="wash"?T("اغسل الكاثود بلمسه في حوض الغسيل أولًا","Wash the cathode by touching it in the basin first")
+      :T("تسجيل القراءة (كتلة الكاثود بعد الترسيب من شاشة الميزان)","Record reading (the cathode mass after deposition from the balance display)");
   };
+  const paint=()=>{paintScene();paintCuData(session);};
   session._cuPaint=paint;
   const weigh=()=>{
     if(session.finished)return;
     if(b.phase!=="weigh1")return;
     if(b.runs.length>=LAB_CU.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى للتشغيلات: أكمل من تبويب الرسم والاستخراج، أو احذف تشغيلًا من الجدول، أو امسح الكل وابدأ من جديد.","You reached the maximum number of runs: continue from the graph and extraction tab, or delete a run from the table, or clear all and start afresh.");return;}
     b.weighed=true;
-    hint.textContent=T("وزنت الكاثود بيدك: كتلته على لوحة الميزان كما هي. اقرأها بدقة الميزان 0.001 g واكتبها في خانة الكتلة.","You weighed the cathode by hand: its mass is on the balance panel as it stands. Read it at the balance precision of 0.001 g and type it in the mass box.");
+    hint.textContent=T("وزنت الكاثود بيدك: انتقل إلى كفة الميزان وكتلته على شاشته كما هي بدقة 0.001 g. اضغط «تسجيل القراءة» فيُحفظ هذا الوزن بالضبط ويُركَّب الكاثود في الخلية.","You weighed the cathode by hand: it has moved onto the balance pan and its mass is on its display as it stands, at 0.001 g precision. Press «Record reading» and this weighing is saved exactly and the cathode is fitted in the cell.");
     paint();
   };
   const startRun=()=>{
@@ -55633,7 +55844,7 @@ function buildCuBench(session){
     b.loss=b.spoiled?cuGenLoss():0;
     b.lastMs=Date.now();
     hint.textContent=b.spoiled?T("أغلقت الدائرة بتيار أعلى من حد التماسك: راقب فقاعات الغاز عند الكاثود والترسيب الإسفنجي، فهذا التشغيل لن يُحسب في الاستخراج مهما طال. قارن بنفسك ثم أعد بتيار معتدل.","You closed the circuit at a current above the coherence limit: watch the gas bubbles at the cathode and the spongy deposit, for this run will not count in the extraction however long it runs. Compare for yourself, then repeat at a moderate current.")
-      :T("أغلقت الدائرة بيدك: بدأ التيار من الريوستات كما ضبطته وبدأت ساعة الإيقاف من الصفر. راقب لوحتي الأميتر والساعة، وافتح الدائرة بعد 300 s على الأقل.","You closed the circuit by hand: the current started from the rheostat as you set it and the stopwatch started from zero. Watch the ammeter and watch panels, and open the circuit after at least 300 s.");
+      :T("أغلقت الدائرة بيدك: بدأ التيار من الريوستات كما ضبطته وبدأت ساعة الإيقاف من الصفر. راقب شاشتي الأميتر والساعة، وافتح الدائرة من ذراع المفتاح بعد 300 s على الأقل.","You closed the circuit by hand: the current started from the rheostat as you set it and the stopwatch started from zero. Watch the ammeter and stopwatch displays, and open the circuit from the switch arm after at least 300 s.");
     paint();
   };
   const stopRun=()=>{
@@ -55641,7 +55852,7 @@ function buildCuBench(session){
     if(b.phase!=="run")return;
     if(b.tRun<LAB_CU.MINT){hint.textContent=T("فتح الدائرة مرفوض الآن: التشغيل الأقصر من 300 s يرسب كتلة صغيرة يكبر فيها أثر تقريب الميزان، والمطلوب المعلن زمن 300 s على الأقل لكل تشغيل. مضى ","Opening the circuit is refused now: a run shorter than 300 s deposits a small mass in which the share of the balance rounding grows, and the stated requirement is a time of at least 300 s for each run. ")+Math.floor(b.tRun)+T(" s حتى الآن، فتابع الترسيب."," s have passed so far, so keep the deposition going.");return;}
     b.phase="stopped";
-    hint.textContent=T("فتحت الدائرة بيدك فتوقف الترسيب وتجمد الأميتر وساعة الإيقاف عند قيمتي نهاية التشغيل: اقرأهما كما يعرضان واكتبهما.","You opened the circuit by hand, so the deposition stopped and the ammeter and the stopwatch froze at the end of run values: read both as displayed and type them.");
+    hint.textContent=T("فتحت الدائرة بيدك فتوقف الترسيب وتجمد الأميتر وساعة الإيقاف عند قيمتي نهاية التشغيل كما يعرضان الآن. اضغط «تسجيل القراءة» فيُحفظان بالضبط.","You opened the circuit by hand, so the deposition stopped and the ammeter and the stopwatch froze at the end of run values, exactly as they now display. Press «Record reading» and they are saved exactly.");
     paint();
   };
   const doWash=()=>{
@@ -55650,81 +55861,92 @@ function buildCuBench(session){
     b.m2disp=cuR3(b.m1true+LAB_CU.Z*b.runI*b.tRun*(b.spoiled?1-b.loss:1));
     b.phase="weigh2";
     hint.textContent=b.spoiled?T("غسلت الكاثود وجفّفته: لاحظ أن الترسيب كان إسفنجيًا، وجزء منه تفتت وفُقد في الغسيل والتجفيف، فستجد الكتلة المترسبة أقل مما يعد به قانون فاراداي لهذا التيار والزمن.","You washed the cathode and dried it: note that the deposit was spongy, and part of it crumbled and was lost in the washing and drying, so you will find the deposited mass less than what Faraday's law promises for this current and time.")
-      :T("غسلت الكاثود وجفّفته وعاد إلى كفة الميزان: كتلته الجديدة على لوحته. اقرأها واكتبها ثم سجّل التشغيل.","You washed the cathode, dried it, and it is back on the balance pan: its new mass is on its panel. Read it, type it, then record the run.");
+      :T("غسلت الكاثود وجفّفته وعاد إلى كفة الميزان: كتلته الجديدة على شاشته. اضغط «تسجيل القراءة» فيُحفظ الوزن الثاني ويُسجَّل التشغيل.","You washed the cathode, dried it, and it is back on the balance pan: its new mass is on its display. Press «Record reading» and the second weighing is saved and the run is recorded.");
     paint();
   };
   const redo=()=>{
     if(session.finished)return;
     b.phase="weigh1";b.weighed=false;b.m1true=cuGenM1();b.tRun=0;b.runI=0;b.depFrac=0;
     b.spoiled=false;b.loss=0;b.rdM1=null;b.rdI=null;b.rdT=null;b.m2disp=null;b.runs=[];b.autoStop=false;
-    hint.textContent=T("مسحت كل التشغيلات وبدأت من جديد بكاثود نظيف جديد: ازنه أولًا.","You cleared all the runs and started afresh with a new clean cathode: weigh it first.");
+    hint.textContent=T("مسحت كل التشغيلات وبدأت من جديد بكاثود نظيف جديد: ازنه أولًا بلمسه في المشهد.","You cleared all the runs and started afresh with a new clean cathode: weigh it first by touching it in the scene.");
     paint();
   };
   session._cuRedo=redo;
-  const act=()=>{
-    if(b.phase==="weigh1")weigh();
-    else if(b.phase==="ready")startRun();
-    else if(b.phase==="run")stopRun();
-    else if(b.phase==="wash")doWash();
-  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#cuAct").onclick=act;
   q("#cuRedo").onclick=redo;
-  q("#cuRheo").addEventListener("input",e=>{
-    b.Iset=parseFloat(e.target.value);
-    const rv=q("#cuRheoVal");if(rv)rv.textContent=b.Iset.toFixed(2)+" A";
-    paint();
-  });
   q("#cuRec").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
-    if(b.phase==="ready"){startRun();return;}
-    if(b.phase==="wash"){doWash();return;}
-    if(b.phase==="run"){hint.textContent=T("لا تسجيل أثناء الترسيب: افتح الدائرة أولًا بعد 300 s على الأقل، ثم سجّل قراءتي الأميتر والساعة، واغسل الكاثود وازنه، وبعدها يُسجَّل التشغيل.","No recording during the deposition: open the circuit first, after at least 300 s, then record the ammeter and stopwatch readings, wash the cathode and weigh it, and only then is the run recorded.");return;}
+    if(b.phase==="ready"){hint.textContent=T("لا تسجيل في هذه الخطوة: اضبط التيار بسحب ممسحة الريوستات، ثم أغلق الدائرة بضغط ذراع المفتاح في المشهد.","No recording in this step: set the current by dragging the rheostat wiper, then close the circuit by pressing the switch arm in the scene.");return;}
+    if(b.phase==="wash"){hint.textContent=T("لا تسجيل في هذه الخطوة: المس الكاثود في حوض الغسيل في المشهد فيُغسل ويجفف ويعود إلى الميزان.","No recording in this step: touch the cathode in the washing basin in the scene and it is washed, dried and returned to the balance.");return;}
+    if(b.phase==="run"){hint.textContent=T("لا تسجيل أثناء الترسيب: افتح الدائرة من ذراع المفتاح أولًا بعد 300 s على الأقل، ثم سجّل قراءتي الأميتر والساعة، واغسل الكاثود وازنه، وبعدها يُسجَّل التشغيل.","No recording during the deposition: open the circuit from the switch arm first, after at least 300 s, then record the ammeter and stopwatch readings, wash the cathode and weigh it, and only then is the run recorded.");return;}
     if(b.phase==="weigh1"){
       if(!b.weighed){weigh();return;}
-      const pA=parseReading(q("#cuInA").value);
-      if(isNaN(pA)||!(pA>=15&&pA<=40)){hint.textContent=T("اكتب كتلة الكاثود من الميزان إلى أقرب 0.001 g: الرقم على لوحته كما هو.","Type the cathode mass from the balance to the nearest 0.001 g: the number on its panel as it stands.");return;}
-      b.rdM1=pA;b.phase="ready";
-      q("#cuInA").value="";
-      hint.textContent=T("سجّلت كتلة الكاثود ","You recorded the cathode mass as ")+pA.toFixed(3)+T(" g ورُكّب في الخلية. الآن اضبط التيار بالريوستات: اختر تيارًا معتدلًا لا يتجاوز 0.90 A حتى يكون الترسيب متماسكًا، ثم أغلق الدائرة."," g and it is fitted in the cell. Now set the current with the rheostat: choose a moderate current not exceeding 0.90 A so the deposit is coherent, then close the circuit.");
+      b.rdM1=cuR3(b.m1true);b.phase="ready";
+      hint.textContent=T("سجّلت كتلة الكاثود ","You recorded the cathode mass as ")+b.rdM1.toFixed(3)+T(" g من شاشة الميزان ورُكّب في الخلية. الآن اسحب ممسحة الريوستات حتى التيار الذي تريده: اختر تيارًا معتدلًا لا يتجاوز 0.90 A حتى يكون الترسيب متماسكًا، ثم اضغط ذراع المفتاح لإغلاق الدائرة."," g from the balance display and it is fitted in the cell. Now drag the rheostat wiper to the current you want: choose a moderate current not exceeding 0.90 A so the deposit is coherent, then press the switch arm to close the circuit.");
       paint();return;
     }
     if(b.phase==="stopped"){
-      const pA=parseReading(q("#cuInA").value),pB=parseReading(q("#cuInB").value);
-      if(isNaN(pA)||!(pA>=0.05&&pA<=1.50)){hint.textContent=T("اكتب قراءة الأميتر المتجمدة عند نهاية التشغيل إلى أقرب 0.01 A: الرقم على لوحته كما هو.","Type the ammeter reading frozen at the end of the run to the nearest 0.01 A: the number on its panel as it stands.");return;}
-      if(isNaN(pB)||!(pB>=60&&pB<=1500)){hint.textContent=T("اكتب قراءة ساعة الإيقاف المتجمدة بالثواني الكلية إلى أقرب 0.01 s: حوّل ما تعرضه الساعة (دقائق وثوانٍ) إلى ثوانٍ كلية.","Type the frozen stopwatch reading in total seconds to the nearest 0.01 s: convert what the watch displays (minutes and seconds) into total seconds.");return;}
-      b.rdI=pA;b.rdT=pB;b.phase="wash";
-      q("#cuInA").value="";q("#cuInB").value="";
-      hint.textContent=T("سجّلت القراءتين. أخرج الكاثود واغسله وجفّفه من زر «اغسل الكاثود وجفّفه» قبل وزنه من جديد.","You recorded the two readings. Take the cathode out, wash it and dry it from the wash the cathode and dry it button before weighing it again.");
+      b.rdI=Math.round(b.runI*100)/100;b.rdT=Math.round(b.tRun*100)/100;b.phase="wash";
+      hint.textContent=T("سجّلت القراءتين من الشاشتين كما عرضتا. أخرج الكاثود إلى حوض الغسيل: المسه في المشهد فيُغسل ويجفف قبل وزنه من جديد.","You recorded the two readings from the displays exactly as shown. Take the cathode out to the washing basin: touch it in the scene and it is washed and dried before weighing it again.");
       paint();return;
     }
-    /* phase weigh2 */
-    const pA=parseReading(q("#cuInA").value);
-    if(isNaN(pA)||!(pA>=15&&pA<=41)){hint.textContent=T("اكتب كتلة الكاثود بعد الترسيب من الميزان إلى أقرب 0.001 g: الرقم على لوحته كما هو.","Type the cathode mass after the deposition from the balance to the nearest 0.001 g: the number on its panel as it stands.");return;}
-    const run={I:b.rdI,t:b.rdT,m1:b.rdM1,m2:pA,spoiled:b.spoiled};
+    /* phase weigh2: capture the balance display exactly */
+    const m2=cuR3(b.m2disp||0);
+    const run={I:b.rdI,t:b.rdT,m1:b.rdM1,m2:m2,spoiled:b.spoiled};
     b.runs.push(run);
     const Q=run.I*run.t,m=run.m2-run.m1;
     b.phase="weigh1";b.weighed=false;b.m1true=cuGenM1();b.tRun=0;b.runI=0;b.depFrac=0;
     b.rdM1=null;b.rdI=null;b.rdT=null;b.m2disp=null;b.autoStop=false;
-    q("#cuInA").value="";
     if(run.spoiled)hint.textContent=T("سجّلت التشغيل ","You recorded run ")+b.runs.length+T(": كتلة مترسبة "," : a deposited mass of ")+Math.round(m*1000)+T(" mg وشحنة "," mg and a charge of ")+Math.round(Q)+T(" C، لكنه مستبعد من الاستخراج لأنه جرى بتيار أعلى من حد التماسك فكان ترسيبه إسفنجيًا وفقد جزءًا منه في الغسيل. التشغيل التالي بكاثود نظيف جديد: ازنه واختر تيارًا معتدلًا هذه المرة."," C, but it is excluded from the extraction because it ran at a current above the coherence limit, so its deposit was spongy and lost part of itself in the washing. The next run uses a new clean cathode: weigh it and choose a moderate current this time.");
-    else if(!(m>0))hint.textContent=T("سجّلت التشغيل ","You recorded run ")+b.runs.length+T(" لكن كتلته المترسبة ليست موجبة، فإحدى قراءتي الميزان مكتوبة خطأ، وسيُستبعد من الاستخراج. التشغيل التالي بكاثود نظيف جديد: ازنه واقرأ الميزان بعناية في الوزنين."," but its deposited mass is not positive, so one of the two balance readings was typed wrongly, and it will be excluded from the extraction. The next run uses a new clean cathode: weigh it and read the balance carefully in both weighings.");
+    else if(!(m>0))hint.textContent=T("سجّلت التشغيل ","You recorded run ")+b.runs.length+T(" لكن كتلته المترسبة ليست موجبة، وسيُستبعد من الاستخراج. التشغيل التالي بكاثود نظيف جديد: ازنه من جديد."," but its deposited mass is not positive, and it will be excluded from the extraction. The next run uses a new clean cathode: weigh it afresh.");
     else if(Q<LAB_CU.MINQ)hint.textContent=T("سجّلت التشغيل ","You recorded run ")+b.runs.length+T(": كتلة مترسبة "," : a deposited mass of ")+Math.round(m*1000)+T(" mg وشحنة "," mg and a charge of ")+Math.round(Q)+T(" C، لكن شحنته أقل من الحد المعلن 150 C فلا يُحسب في الاستخراج، لأن تقريب الميزان يكبر أثره في الكتل الصغيرة. التشغيل التالي: زمن أطول أو تيار معتدل أعلى."," C, but its charge is below the stated limit of 150 C so it does not count in the extraction, because the balance rounding weighs more heavily on small masses. Next run: a longer time or a higher moderate current.");
-    else hint.textContent=T("سجّلت التشغيل ","You recorded run ")+b.runs.length+T(": كتلة مترسبة "," : a deposited mass of ")+Math.round(m*1000)+T(" mg وشحنة "," mg and a charge of ")+Math.round(Q)+T(" C وقيمة Z له "," C and its own Z value is ")+(1000*m/Q).toFixed(3)+T(" mg/C، وهو محسوب في الاستخراج. التشغيل التالي بكاثود نظيف جديد: ازنه وغيّر التيار لتتعدد نقاط رسمك."," mg/C, and it counts in the extraction. The next run uses a new clean cathode: weigh it and change the current so your graph gains points.");
+    else hint.textContent=T("سجّلت التشغيل ","You recorded run ")+b.runs.length+T(": كتلة مترسبة "," : a deposited mass of ")+Math.round(m*1000)+T(" mg وشحنة "," mg and a charge of ")+Math.round(Q)+T(" C وقيمة Z له "," C and its own Z value is ")+(1000*m/Q).toFixed(3)+T(" mg/C، وهو محسوب في الاستخراج. التشغيل التالي بكاثود نظيف جديد: ازنه وغيّر التيار بالممسحة لتتعدد نقاط رسمك."," mg/C, and it counts in the extraction. The next run uses a new clean cathode: weigh it and change the current with the wiper so your graph gains points.");
     paint();
   };
-  const sceneBox=q("#cuScene");
-  if(sceneBox){
-    sceneBox.addEventListener("click",e=>{
-      let t=e.target;
-      while(t&&t!==sceneBox){
-        if(t.id==="cuBalG"&&b.phase==="weigh1"){weigh();return;}
-        if(t.id==="cuCathG"&&b.phase==="wash"){doWash();return;}
-        t=t.parentNode;
-      }
+  /* Direct manipulation only: drag the rheostat wiper along its
+     rod (ready phase only, so a run's current stays fixed), press
+     the knife-switch arm to close and open the circuit, touch the
+     cathode or the balance to weigh it, and touch the cathode in
+     the washing basin to wash and dry it. Handlers live on the
+     persistent SVG root and hit-test by scene coordinates mapped
+     through the element's own box, so they match the drawn
+     positions in every fit mode. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
+  const svgPt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720,y:(e.clientY-r.top)/r.height*540};};
+  const setRheo=x=>{const f=Math.max(0,Math.min(1,(x-392)/136));b.Iset=Math.round((LAB_CU.IMIN+f*(LAB_CU.IMAX-LAB_CU.IMIN))*100)/100;};
+  const inSwitch=p=>p.x>=206&&p.x<=324&&p.y>=100&&p.y<=170;
+  const inBalance=p=>(p.x>=96&&p.x<=140&&p.y>=258&&p.y<=370)||(p.x>=140&&p.x<=230&&p.y>=240&&p.y<=352)||(p.x>=90&&p.x<=280&&p.y>=352&&p.y<=490);
+  const inBasin=p=>p.x>=486&&p.x<=640&&p.y>=248&&p.y<=340;
+  const inRheo=p=>p.x>=380&&p.x<=548&&p.y>=92&&p.y<=174;
+  svg.addEventListener("pointerdown",e=>{
+    const p=svgPt(e);
+    if(inRheo(p)){
+      if(b.phase!=="ready"){hint.textContent=T("الريوستات يعمل في خطوة ضبط التيار قبل بدء الترسيب فقط، حتى يثبت تيار التشغيل الواحد من أوله إلى آخره.","The rheostat works in the current setting step before the deposition starts only, so that the current of a single run stays fixed from its start to its end.");return;}
+      if(session.finished)return;
+      drag={m:"r"};setRheo(p.x);paintSoon();
+    }
+    else if(inSwitch(p))drag={m:"s"};
+    else if(b.phase==="weigh1"&&inBalance(p)){weigh();return;}
+    else if(b.phase==="wash"&&inBasin(p)){doWash();return;}
+    else return;
+    try{svg.setPointerCapture(e.pointerId);}catch(err){}
+    e.preventDefault();
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag||drag.m!=="r")return;
+    setRheo(svgPt(e).x);paintSoon();
+  });
+  svg.addEventListener("pointerup",e=>{
+    if(!drag)return;
+    if(drag.m==="s"&&inSwitch(svgPt(e))){
       if(b.phase==="ready")startRun();
-    });
-  }
+      else if(b.phase==="run")stopRun();
+      else if(b.phase==="weigh1")hint.textContent=T("المفتاح لا يعمل قبل تركيب الكاثود في الخلية: ازن الكاثود أولًا بلمسه أو لمس الميزان، وسجّل وزنه، فيُركَّب في الخلية.","The switch does nothing before the cathode is fitted in the cell: weigh the cathode first by touching it or the balance, and record its weighing, and it is fitted in the cell.");
+    }
+    drag=null;
+  });
+  svg.addEventListener("pointercancel",()=>{drag=null;});
   paint();
   b15WireTabs(stage,"cu",b);
   let lastKey="";
@@ -55732,7 +55954,7 @@ function buildCuBench(session){
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
     cuTick(session);
     paintScene();
-    if(b.autoStop&&!b._autoHinted){b._autoHinted=true;hint.textContent=T("بلغ التشغيل الحد الأقصى 1200 s ففتحت المنصة الدائرة من نفسها: اقرأ الأميتر وساعة الإيقاف المتجمدين وسجّلهما.","The run reached the maximum of 1200 s, so the bench opened the circuit by itself: read the frozen ammeter and stopwatch and record them.");}
+    if(b.autoStop&&!b._autoHinted){b._autoHinted=true;hint.textContent=T("بلغ التشغيل الحد الأقصى 1200 s ففتحت المنصة الدائرة من نفسها: اضغط «تسجيل القراءة» فيُحفظ الأميتر وساعة الإيقاف المتجمدان كما يعرضان.","The run reached the maximum of 1200 s, so the bench opened the circuit by itself: press «Record reading» and the frozen ammeter and stopwatch are saved exactly as displayed.");}
     const key=[b.phase,b.spoiled?1:0,b.tRun>=LAB_CU.MINT?1:0].join("|");
     if(key!==lastKey){lastKey=key;paint();}
     window.__raf=requestAnimationFrame(loop);
@@ -55860,33 +56082,33 @@ Object.assign(LAB_DEFS,{
         aim:"قياس المكافئ الكهروكيميائي للنحاس Z بفولتاميتر نحاسي: وزن الكاثود بالميزان بيدك قبل الترسيب وبعده، وضبط التيار بالريوستات وقراءته على الأميتر، وتوقيت الترسيب بساعة الإيقاف، ثم استخراج Z من قانون فاراداي الأول Z = m/(I t) لعدة تشغيلات، ورسم الكتلة المترسبة ضد الشحنة Q فيكون ميل الخط المار بالأصل هو Z نفسه، ومقارنة النتيجة بالقيمة المقبولة للنحاس 0.329 mg/C أي 3.29 في 10 أس سالب 4 g/C.",
         idea:"الفكرة أن الشحنة الكهربائية نفسها تحمل المعدن. في محلول كبريتات النحاس توجد أيونات نحاس موجبة، فإذا مر تيار اتجهت الأيونات إلى الكاثود السالب، وهناك يكتسب كل أيون إلكترونين ويتحول إلى ذرة نحاس تلتصق بالكاثود، فتزيد كتلته. وفي الوقت نفسه يذوب الأنود النحاسي معوّضًا الأيونات المترسبة، فيبقى تركيز المحلول ثابتًا. وقانون فاراداي الأول يقول إن كتلة المادة المترسبة تتناسب مع الشحنة المارة وحدها: m تساوي Z في Q، وثابت التناسب Z هو المكافئ الكهروكيميائي، أي كتلة المعدن التي يرسبها كولوم واحد، وهو خاصية للمعدن نفسه لا تتغير بتغير التيار أو الزمن. لكن هذا كله مشروط بترسيب متماسك: عند تيار معتدل ينمو النحاس طبقة ملتصقة ثابتة، أما عند تيار عالٍ جدًا فيتصاعد غاز الهيدروجين عند الكاثود وينمو الترسيب إسفنجيًا هشًا، فيتفتت جزء منه ويُفقد عند غسيل الكاثود وتجفيفه، فيكذب الوزن الثاني ويصغر Z المستخرج، ولهذا فالتيار المعتدل حتى 0.90 A شرط عملي لقياس صادق.",
         steps:[
-          "اضغط زر «زن الكاثود على الميزان» أو المس الميزان في المشهد: تظهر كتلة الكاثود النظيف على لوحة الميزان، اقرأها إلى أقرب 0.001 g واكتبها في خانة الكتلة، ثم اضغط زر «تسجيل كتلة الكاثود وتركيبه في الخلية» فيُركَّب الكاثود في الفولتاميتر.",
-          "حرّك منزلق «الريوستات: ضبط التيار» حتى التيار الذي تريده بين 0.20 و1.20 A، واختر تيارًا معتدلًا لا يتجاوز 0.90 A حتى يكون الترسيب متماسكًا ملتصقًا، ففوق هذا الحد يكون الترسيب إسفنجيًا ولا يُحسب التشغيل.",
-          "اضغط زر «أغلق الدائرة وابدأ الترسيب» أو المس المشهد: يبدأ التيار كما ضبطته وتبدأ ساعة الإيقاف من الصفر معًا، وراقب لوحتي الأميتر وساعة الإيقاف أثناء الترسيب وطبقة النحاس وهي تنمو على الكاثود.",
-          "بعد 300 s على الأقل اضغط زر «افتح الدائرة وأوقف الترسيب»: يتجمد الأميتر وساعة الإيقاف عند قيمتي نهاية التشغيل، اقرأ الأميتر واكتب تياره في خانة الأميتر، واقرأ الساعة واكتب زمنها بالثواني الكلية في خانة ساعة الإيقاف، ثم اضغط زر «تسجيل قراءتي الأميتر وساعة الإيقاف».",
-          "اضغط زر «اغسل الكاثود وجفّفه» أو المس الكاثود في المشهد: يُغسل الكاثود ويجفف كما في المعمل الحقيقي ويعود إلى كفة الميزان، فتظهر كتلته الجديدة على لوحته.",
-          "اقرأ كتلة الكاثود بعد الترسيب من لوحة الميزان واكتبها في خانة الكتلة، ثم اضغط زر «تسجيل التشغيل في الجدول»: تُحسب للتشغيل الكتلة المترسبة m من فرق الوزنين، والشحنة Q من حاصل التيار في الزمن، وقيمة Z الخاصة به وحالته محسوبًا كان أو مستبعدًا وسبب استبعاده.",
-          "كرر التشغيلات حتى تحصل على 3 تشغيلات محسوبة على الأقل، وغيّر التيار بالريوستات من تشغيل لآخر حتى تتعدد نقاط رسمك، وكل تشغيل جديد يبدأ بكاثود نظيف جديد توزنه من جديد.",
+          "المس الكاثود النحاسي النظيف الواقف على الميزان أو المس الميزان نفسه في المشهد: ينتقل الكاثود إلى كفة الميزان وتظهر كتلته على شاشته، اقرأها إلى أقرب 0.001 g، ثم اضغط زر «تسجيل القراءة» فيُحفظ الوزن كما يعرض بالضبط ويُركَّب الكاثود في الفولتاميتر.",
+          "اسحب ممسحة الريوستات في المشهد على قضيبها حتى التيار الذي تريده بين 0.20 و1.20 A (تدريج الريوستات بالأمبير)، واختر تيارًا معتدلًا لا يتجاوز 0.90 A حتى يكون الترسيب متماسكًا ملتصقًا، ففوق هذا الحد يكون الترسيب إسفنجيًا ولا يُحسب التشغيل.",
+          "اضغط ذراع مفتاح السكين في المشهد لإغلاق الدائرة: يبدأ التيار كما ضبطته وتبدأ ساعة الإيقاف من الصفر معًا، وراقب شاشتي الأميتر وساعة الإيقاف أثناء الترسيب وطبقة النحاس وهي تنمو على الكاثود.",
+          "بعد 300 s على الأقل اضغط ذراع المفتاح من جديد لفتح الدائرة: يتجمد الأميتر وساعة الإيقاف عند قيمتي نهاية التشغيل كما يعرضان، ثم اضغط زر «تسجيل القراءة» فيُحفظ التيار والزمن كما يعرضان بالضبط.",
+          "المس الكاثود في حوض الغسيل في المشهد: يُغسل الكاثود ويجفف كما في المعمل الحقيقي ويعود إلى كفة الميزان، فتظهر كتلته الجديدة على شاشته.",
+          "اضغط زر «تسجيل القراءة» من جديد فيُحفظ وزن الكاثود بعد الترسيب من شاشة الميزان ويُسجَّل التشغيل في الجدول: تُحسب للتشغيل الكتلة المترسبة m من فرق الوزنين، والشحنة Q من حاصل التيار في الزمن، وقيمة Z الخاصة به وحالته محسوبًا كان أو مستبعدًا وسبب استبعاده.",
+          "كرر التشغيلات حتى تحصل على 3 تشغيلات محسوبة على الأقل، وغيّر التيار بسحب الممسحة من تشغيل لآخر حتى تتعدد نقاط رسمك، وكل تشغيل جديد يبدأ بكاثود نظيف جديد توزنه من جديد.",
           "افتح تبويب «الرسم والاستخراج» واقرأ خطوات الاستخراج بأرقامك: قيم Z لكل تشغيل محسوب ومتوسطها، ثم ميل خط الكتلة ضد الشحنة المار بالأصل وهو Z النهائية، ثم نسبة خطئك عن المقبول 0.329 mg/C، ثم اضغط زر «إنهاء التجربة وحفظ النتيجة»."
         ],
         extract:"من أرقامك أنت تحسب المنصة لكل تشغيل: الكتلة المترسبة m هي فرق وزني الكاثود بعد الترسيب وقبله، والشحنة Q هي حاصل التيار الذي قرأته على الأميتر في الزمن الذي قرأته على ساعة الإيقاف، وقيمة التشغيل Z هي m على Q. ثم تأخذ المنصة متوسط قيم التشغيلات المحسوبة، وترسم الكتلة ضد الشحنة لكل تشغيلاتك وتستخرج ميل الخط المستقيم المار بالأصل، وهذا الميل هو Z النهائية لأن قانون فاراداي يفرض التناسب المباشر بلا ثابت إضافي. تُقارن Z بالقيمة المقبولة للنحاس 0.329 mg/C وتُعرض نسبة الخطأ. والبوابات معلنة وصادقة: لا يُحسب تشغيل تجاوز تياره 0.90 A لأن ترسيبه إسفنجي فقد جزءًا منه في الغسيل والتجفيف، ولا تشغيل قلّت شحنته عن 150 C لأن تقريب الميزان يكبر أثره في كتلته الصغيرة، ولا استخراج قبل 3 تشغيلات محسوبة، لأن ميلًا من نقطة أو نقطتين ليس قياسًا لثابت مادة.",
-        watch:"أخطاء شائعة: رفع التيار فوق 0.90 A طلبًا لترسيب أسرع، فيتصاعد الغاز وينمو الترسيب إسفنجيًا ويُفقد جزء منه عند الغسيل والتجفيف، فتأتي الكتلة أصغر ويستبعد الاستخراج التشغيل ويسمي السبب. وإنهاء التشغيل قبل 300 s أو بشحنة أقل من 150 C فيكبر أثر تقريب الميزان 0.001 g في الكتلة الصغيرة. وكتابة زمن ساعة الإيقاف بالدقائق والثواني بدل الثواني الكلية. وقراءة الأميتر قبل إغلاق الدائرة وهو عند الصفر. والظن أن Z يتغير بتغير التيار أو الزمن، والحقيقة أنه ثابت للمعدن، وما يتغير بالتيار والزمن هو الكتلة المترسبة وحدها. ولمس الترسيب الطري أو فركه عند التجفيف فيسقط جزء منه. وحذف تشغيلات من الجدول حتى تسقط بوابات الاستخراج بعد اكتمالها."
+        watch:"أخطاء شائعة: رفع التيار فوق 0.90 A طلبًا لترسيب أسرع، فيتصاعد الغاز وينمو الترسيب إسفنجيًا ويُفقد جزء منه عند الغسيل والتجفيف، فتأتي الكتلة أصغر ويستبعد الاستخراج التشغيل ويسمي السبب. وإنهاء التشغيل قبل 300 s أو بشحنة أقل من 150 C فيكبر أثر تقريب الميزان 0.001 g في الكتلة الصغيرة. ومحاولة تحريك ممسحة الريوستات أثناء الترسيب: الممسحة تعمل في خطوة الضبط قبل البدء فقط حتى يثبت تيار التشغيل الواحد من أوله إلى آخره. والظن أن Z يتغير بتغير التيار أو الزمن، والحقيقة أنه ثابت للمعدن، وما يتغير بالتيار والزمن هو الكتلة المترسبة وحدها. ولمس الترسيب الطري أو فركه عند التجفيف فيسقط جزء منه. وحذف تشغيلات من الجدول حتى تسقط بوابات الاستخراج بعد اكتمالها."
       },
       en:{
         aim:"To measure the electrochemical equivalent of copper Z with a copper voltameter: weighing the cathode on the balance by hand before and after the deposition, setting the current with the rheostat and reading it on the ammeter, timing the deposition with the stopwatch, then extracting Z from Faraday's first law Z = m/(I t) for several runs, plotting the deposited mass against the charge Q so that the slope of the line through the origin is Z itself, and comparing the result with the accepted value for copper of 0.329 mg/C, that is 3.29 times 10 to the power of minus 4 g/C.",
         idea:"The idea is that the electric charge itself carries the metal. In copper sulfate solution there are positive copper ions, and when a current passes the ions move to the negative cathode, where each ion gains two electrons and turns into a copper atom that sticks to the cathode, so its mass grows. At the same time the copper anode dissolves, replacing the deposited ions, so the concentration of the solution stays constant. Faraday's first law says the mass of the substance deposited is proportional to the charge passed alone: m equals Z times Q, and the constant of proportionality Z is the electrochemical equivalent, the mass of metal that one coulomb deposits, a property of the metal itself that does not change with the current or the time. But all of this is conditional on a coherent deposit: at a moderate current the copper grows as an adherent, firm layer, while at a very high current hydrogen gas evolves at the cathode and the deposit grows spongy and fragile, so part of it crumbles and is lost when the cathode is washed and dried, the second weighing is falsified and the extracted Z comes out small, which is why a moderate current up to 0.90 A is a practical condition for an honest measurement.",
         steps:[
-          "Press the weigh the cathode on the balance button or touch the balance in the scene: the mass of the clean cathode appears on the balance panel, read it to the nearest 0.001 g and type it in the mass box, then press the record the cathode mass and fit it in the cell button and the cathode is fitted in the voltameter.",
-          "Move the rheostat: set the current slider to the current you want between 0.20 and 1.20 A, and choose a moderate current not exceeding 0.90 A so the deposit is coherent and adherent, for above this limit the deposit is spongy and the run does not count.",
-          "Press the close the circuit and start the deposition button or touch the scene: the current starts as you set it and the stopwatch starts from zero together, and watch the ammeter and stopwatch panels during the deposition and the copper layer growing on the cathode.",
-          "After at least 300 s press the open the circuit and stop the deposition button: the ammeter and the stopwatch freeze at the end of run values, read the ammeter and type its current in the ammeter box, read the watch and type its time in total seconds in the stopwatch box, then press the record the ammeter and stopwatch readings button.",
-          "Press the wash the cathode and dry it button or touch the cathode in the scene: the cathode is washed and dried as in the real laboratory and returns to the balance pan, and its new mass appears on its panel.",
-          "Read the cathode mass after the deposition from the balance panel and type it in the mass box, then press the record the run in the table button: the run's deposited mass m is computed from the difference of the two weighings, the charge Q from the current times the time, and its own Z value and its status, counted or excluded and the cause of its exclusion.",
-          "Repeat the runs until you have at least 3 counted runs, and change the current with the rheostat from run to run so your graph gains points, and every new run starts with a new clean cathode that you weigh afresh.",
+          "Touch the clean copper cathode standing on the balance, or the balance itself, in the scene: the cathode moves onto the balance pan and its mass appears on its display, read it to the nearest 0.001 g, then press the «Record reading» button and the weighing is saved exactly as displayed and the cathode is fitted in the voltameter.",
+          "Drag the rheostat wiper in the scene along its rod to the current you want between 0.20 and 1.20 A (the rheostat scale is in amperes), and choose a moderate current not exceeding 0.90 A so the deposit is coherent and adherent, for above this limit the deposit is spongy and the run does not count.",
+          "Press the knife-switch arm in the scene to close the circuit: the current starts as you set it and the stopwatch starts from zero together, and watch the ammeter and stopwatch displays during the deposition and the copper layer growing on the cathode.",
+          "After at least 300 s press the switch arm again to open the circuit: the ammeter and the stopwatch freeze at the end of run values exactly as displayed, then press the «Record reading» button and the current and time are saved exactly as displayed.",
+          "Touch the cathode in the washing basin in the scene: the cathode is washed and dried as in the real laboratory and returns to the balance pan, and its new mass appears on its display.",
+          "Press the «Record reading» button again and the cathode mass after the deposition is saved from the balance display and the run is recorded in the table: the run's deposited mass m is computed from the difference of the two weighings, the charge Q from the current times the time, and its own Z value and its status, counted or excluded and the cause of its exclusion.",
+          "Repeat the runs until you have at least 3 counted runs, and change the current by dragging the wiper from run to run so your graph gains points, and every new run starts with a new clean cathode that you weigh afresh.",
           "Open the graph and extraction tab and read the extraction steps with your numbers: the Z values of each counted run and their mean, then the slope of the mass against charge line through the origin, which is the final Z, then your percentage error against the accepted 0.329 mg/C, then press the finish the experiment and save my result button."
         ],
         extract:"From your own numbers the bench computes for each run: the deposited mass m is the difference of the cathode weighings after and before the deposition, the charge Q is the product of the current you read on the ammeter and the time you read on the stopwatch, and the run's Z value is m over Q. Then the bench takes the mean of the counted runs' values, and plots the mass against the charge for all your runs and extracts the slope of the straight line through the origin, and this slope is the final Z, because Faraday's law imposes direct proportionality with no added constant. Z is compared with the accepted value for copper of 0.329 mg/C and the percentage error is displayed. The gates are stated and honest: a run whose current exceeded 0.90 A does not count, because its deposit was spongy and lost part of itself in the washing and drying; nor a run whose charge fell below 150 C, because the balance rounding weighs more heavily on its small mass; and no extraction before 3 counted runs, because a slope from one or two points is not a measurement of a material constant.",
-        watch:"Common mistakes: raising the current above 0.90 A seeking a faster deposition, so the gas evolves and the deposit grows spongy and part of it is lost in the washing and drying, the mass comes out smaller and the extraction excludes the run and names the cause. Ending the run before 300 s or with a charge below 150 C, so the effect of the balance rounding of 0.001 g grows in the small mass. Typing the stopwatch time in minutes and seconds instead of total seconds. Reading the ammeter before closing the circuit while it is at zero. Thinking Z changes with the current or the time, when in truth it is a constant of the metal, and what changes with the current and the time is the deposited mass alone. Touching the soft deposit or rubbing it while drying so part of it falls off. And deleting runs from the table until the extraction gates fall after they were complete."
+        watch:"Common mistakes: raising the current above 0.90 A seeking a faster deposition, so the gas evolves and the deposit grows spongy and part of it is lost in the washing and drying, the mass comes out smaller and the extraction excludes the run and names the cause. Ending the run before 300 s or with a charge below 150 C, so the effect of the balance rounding of 0.001 g grows in the small mass. Trying to move the rheostat wiper during the deposition: the wiper works in the setting step before the start only, so that the current of a single run stays fixed from its start to its end. Thinking Z changes with the current or the time, when in truth it is a constant of the metal, and what changes with the current and the time is the deposited mass alone. Touching the soft deposit or rubbing it while drying so part of it falls off. And deleting runs from the table until the extraction gates fall after they were complete."
       }
     }
   }
