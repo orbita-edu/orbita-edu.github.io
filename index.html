@@ -60028,73 +60028,216 @@ function smaExtract(runs,n){
     ratio:ratio,theoCentre:theoCentre,theoRatio:theoRatio,longPerA:longPerA,centreI:centreI,
     centreAbs:centrePerA*centreI,errCentre:errCentre,errRatio:errRatio,errPct:Math.max(errCentre,errRatio)};
 }
-function smaSceneSVG(b){
+function smaGenSamples(){
+  const a=LAB_SMA.NSET.slice();
+  for(let i=a.length-1;i>0;i--){const j=ri(0,i),t=a[i];a[i]=a[j];a[j]=t;}
+  return a.map(n=>({n:n,runs:[]}));
+}
+function sma2Post(x,ty,cap){
+  return `<rect x="${(x-4.5).toFixed(1)}" y="${ty-20}" width="9" height="20" fill="url(#sma2Steel)" stroke="#14171b" stroke-width=".8"/>
+   <circle cx="${x}" cy="${ty-24}" r="8.5" fill="${cap}" stroke="#101216" stroke-width="1.4"/>
+   <circle cx="${x}" cy="${ty-24}" r="3" fill="#0c0e10"/>`;
+}
+function sma2Wire(d,color,w){
+  return `<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="${(w||5)+3}" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><path d="${d}" fill="none" stroke="${color}" stroke-width="${w||5}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function sma2LCD(x,y,w,val,unit){
+  return `<rect x="${x}" y="${y}" width="${w}" height="46" rx="7" fill="#101216"/>
+   <rect x="${x+5}" y="${y+5}" width="${w-10}" height="36" rx="4" fill="#c9dcb2"/>
+   <text x="${x+w-32}" y="${y+33}" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="27" font-weight="700" fill="#1d2812">${val}</text>
+   <text x="${x+w-24}" y="${y+33}" font-size="13" font-weight="700" fill="#1d2812">${unit}</text>`;
+}
+function sma2Screw(x,y){
+  return `<g><circle cx="${x}" cy="${y}" r="3.2" fill="#59616a" stroke="#14171b" stroke-width="1"/><line x1="${x-2}" y1="${y}" x2="${x+2}" y2="${y}" stroke="#14171b" stroke-width="1.1"/></g>`;
+}
+function sma2SceneInner(b){
   const now=performance.now();
   const uns=smaUnsettled(b,now);
   const Ieff=smaIeff(b,now);
   const Bd=smaBDisplay(b,now);
-  const ptA=(cx,cy,r,f)=>{const th=(135-90*f)*Math.PI/180;return [cx+r*Math.cos(th),cy-r*Math.sin(th)];};
-  let ticksA="";
-  for(let j=0;j<=12;j++){
-    const f=j/12,a=ptA(66,202,30,f),c=ptA(66,202,30-(j%3===0?8:5),f);
-    ticksA+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}" stroke="var(--ink)" stroke-width="${j%3===0?1.4:0.8}"/>`;
+  const RED="#cf3a2c",BLK="#23262b",LEAD="#59616a";
+  const px=330+b.x*7.2;
+  /* supply knob: five detents, 1.0 to 3.0 A in 0.5 A steps */
+  const detIx=Math.max(0,Math.min(4,Math.round((b.Iset-1)/0.5)));
+  const ka=(-135+67.5*detIx)*Math.PI/180;
+  const kx=(76+21*Math.sin(ka)).toFixed(1),ky=(398-21*Math.cos(ka)).toFixed(1);
+  let knobTicks="";
+  for(let k=0;k<=4;k++){
+    const a=(-135+67.5*k)*Math.PI/180;
+    knobTicks+=`<line x1="${(76+35*Math.sin(a)).toFixed(1)}" y1="${(398-35*Math.cos(a)).toFixed(1)}" x2="${(76+41*Math.sin(a)).toFixed(1)}" y2="${(398-41*Math.cos(a)).toFixed(1)}" stroke="#79838e" stroke-width="2"/>`;
   }
-  let numsA="";
-  [0,1,2,3].forEach(v=>{const p=ptA(66,202,20,v/3);numsA+=`<text class="ins-num-sm" x="${p[0].toFixed(1)}" y="${(p[1]+3).toFixed(1)}" text-anchor="middle" style="font-size:9px" dir="ltr">${v}</text>`;});
-  const nA=ptA(66,202,25,Math.max(0,Math.min(1,Ieff/3))),nA2=ptA(66,202,7,Math.max(0,Math.min(1,Ieff/3)));
+  let grips="";
+  for(let k=0;k<12;k++){
+    const a=k*Math.PI/6;
+    grips+=`<line x1="${(76+24.5*Math.sin(a)).toFixed(1)}" y1="${(398-24.5*Math.cos(a)).toFixed(1)}" x2="${(76+29*Math.sin(a)).toFixed(1)}" y2="${(398-29*Math.cos(a)).toFixed(1)}" stroke="#14171b" stroke-width="2.2" opacity=".55"/>`;
+  }
+  /* solenoid windings and field arrows */
   let winds="";
-  for(let x=40;x<=236;x+=12){winds+=`<line x1="${x}" y1="42" x2="${x}" y2="98" stroke="var(--ink)" stroke-width="1.6" opacity="0.55"/>`;}
+  for(let x=162;x<=498;x+=12){winds+=`<line x1="${x}" y1="88" x2="${x}" y2="164" stroke="#0f1216" stroke-width="2" opacity="0.5"/>`;}
   let arrows="";
-  [56,70,84].forEach(y=>{arrows+=`<line x1="42" y1="${y}" x2="222" y2="${y}" stroke="var(--teal)" stroke-width="1.6"/><path d="M222 ${y} l-7 -3.4 v6.8 z" fill="var(--teal)"/>`;});
+  [104,126,148].forEach(y=>{arrows+=`<line x1="176" y1="${y}" x2="452" y2="${y}" stroke="#2ea88a" stroke-width="2"/><path d="M452 ${y} l-7 -3.4 v6.8 z" fill="#2ea88a"/>`;});
+  /* ruler from the centre, 0 to 35 cm */
   let ruler="";
   for(let cm=0;cm<=35;cm++){
-    const px=138+cm*4.4,maj=cm%5===0;
-    ruler+=`<line x1="${px.toFixed(1)}" y1="118" x2="${px.toFixed(1)}" y2="${maj?130:124}" stroke="var(--ink)" stroke-width="${maj?1.3:0.7}"/>`;
-    if(maj)ruler+=`<text class="ins-num-sm" x="${px.toFixed(1)}" y="142" text-anchor="middle" style="font-size:9px" dir="ltr">${cm}</text>`;
+    const rx=330+cm*7.2,maj=cm%5===0;
+    ruler+=`<line x1="${rx.toFixed(1)}" y1="198" x2="${rx.toFixed(1)}" y2="${maj?214:207}" stroke="#d5dbe1" stroke-width="${maj?1.3:0.7}"/>`;
+    if(maj)ruler+=`<text x="${rx.toFixed(1)}" y="230" text-anchor="middle" font-size="10" font-weight="700" fill="#e8eef4" dir="ltr">${cm}</text>`;
   }
-  const px=138+b.x*4.4;
-  const lampFill=uns?"#e0a51f":"#3d9d4e";
-  const status=
-    uns?T("التيار لم يثبت بعد: غيّرت التيار من قليل، والتيار الفعلي ما زال يصعد نحو درجته، فقراءة عداد المسبار التي تراها الآن قراءة عابرة أصغر من قيمتها الثابتة، وأي قياس تسجّله الآن سيُستبعد. انتظر حتى يخضرّ مصباح الثبات ويقف مؤشر الأميتر على درجته","The current has not settled yet: you changed the current a moment ago, and the actual current is still ramping toward its detent, so the reading of the probe meter that you see now is a transient reading smaller than its settled value, and any run you record now will be excluded. Wait until the settling lamp turns green and the needle of the ammeter stands on its detent")
-    :b.tilt!==0?T("المسبار مائل عن محور المجال بمقدار "+b.tilt+"°: المسبار يقيس مركبة المجال على محوره فقط فتنقص القراءة بجيب تمام زاوية الميل، وأي قياس بهذا الميل سيُستبعد. أعد الميل إلى 0° أو نفّذ القياس لترى الاستبعاد بنفسك","The probe is tilted off the axis of the field by "+b.tilt+" degrees: the probe measures only the component of the field along its axis, so the reading falls by the cosine of the tilt angle, and any run at this tilt will be excluded. Return the tilt to 0 degrees, or take the measurement to see the exclusion yourself")
-    :T("المسبار عند الموضع "+b.x+" cm من المركز على المسطرة، والتيار ثابت عند درجته: اقرأ عداد المسبار والأميتر بيدك واكتب قراءتيك ثم سجّل القياس، وحرّك المسبار بيدك إلى الموضع التالي","The probe is at the position "+b.x+" cm from the centre on the ruler, and the current is settled on its detent: read the probe meter and the ammeter by hand, type your two readings, then record the run, and move the probe by your hand to the next position");
-  return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("ملف لولبي محدود الطول على محوره مسطرة مدرجة ينزلق عليها مسبار هول يحركه المتعلم بيده، وأميتر لتيار الملف وعداد رقمي للمسبار ومصباح ثبات التيار","A finite solenoid with a graduated ruler on its axis along which a Hall probe slides, moved by the learner by hand, an ammeter for the solenoid current, a digital probe meter, and a current settling lamp")}">
-   <circle cx="330" cy="18" r="6" fill="${lampFill}" stroke="var(--ink)" stroke-width="1.2"/>
-   <text class="ins-num-sm" x="320" y="22" text-anchor="end">${uns?T("التيار لم يثبت بعد","Current not settled"):T("التيار ثابت","Current settled")}</text>
-   <rect x="28" y="40" width="220" height="60" rx="10" fill="var(--surface2)" stroke="var(--ink)" stroke-width="2"/>
-   ${winds}
-   ${arrows}
-   <text class="ins-num-sm" x="138" y="28" text-anchor="middle">${T("الملف اللولبي المحدود: الطول 50 cm ونصف القطر 4 cm","The finite solenoid: length 50 cm, radius 4 cm")}</text>
-   <line x1="20" y1="70" x2="336" y2="70" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.6"/>
-   <line x1="138" y1="36" x2="138" y2="112" stroke="var(--teal)" stroke-width="1.4" stroke-dasharray="4 3"/>
-   <text class="ins-num-sm" x="138" y="112" text-anchor="middle" style="font-size:9px">${T("المركز","Centre")}</text>
-   <line x1="248" y1="36" x2="248" y2="112" stroke="var(--teal)" stroke-width="1.4" stroke-dasharray="4 3"/>
-   <text class="ins-num-sm" x="248" y="112" text-anchor="middle" style="font-size:9px">${T("الطرف","End")}</text>
-   <line x1="138" y1="118" x2="292" y2="118" stroke="var(--ink)" stroke-width="1.6"/>
-   ${ruler}
-   <text class="ins-num-sm" x="292" y="156" text-anchor="end" style="font-size:9px">${T("المسطرة من المركز (cm)","Ruler from the centre (cm)")}</text>
-   <g transform="translate(${px.toFixed(1)} 70) rotate(${b.tilt})">
-     <rect x="-8" y="-24" width="16" height="48" rx="5" fill="#c98f3d" stroke="var(--ink)" stroke-width="1.6"/>
-     <line x1="-8" y1="-8" x2="8" y2="-8" stroke="var(--ink)" stroke-width="1.1"/>
-     <line x1="-8" y1="8" x2="8" y2="8" stroke="var(--ink)" stroke-width="1.1"/>
-     <circle cx="0" cy="-17" r="3.2" fill="#d64545"/>
+  /* analog ammeter: needle over a 0 to 3 A arc, showing the
+     actual (still ramping) current */
+  const ptA=(r,f)=>{const th=(135-90*f)*Math.PI/180;return [294+r*Math.cos(th),404-r*Math.sin(th)];};
+  let ticksA="";
+  for(let j=0;j<=12;j++){
+    const f=j/12,a=ptA(98,f),c=ptA(98-(j%4===0?11:6),f);
+    ticksA+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}" stroke="#d5dbe1" stroke-width="${j%4===0?1.6:0.9}"/>`;
+  }
+  let numsA="";
+  [0,1,2,3].forEach(v=>{const p=ptA(78,v/3);numsA+=`<text x="${p[0].toFixed(1)}" y="${(p[1]+4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#e8eef4" dir="ltr">${v}</text>`;});
+  const nT=ptA(90,Math.max(0,Math.min(1,Ieff/3))),nTail=[294-(nT[0]-294)*0.18,404-(nT[1]-404)*0.18];
+  const arcA=ptA(98,0),arcB=ptA(98,1);
+  /* sample tray: three solenoid cartridges, tap one to fit it */
+  let tray="";
+  b.samples.forEach((s,ix)=>{
+    const cx=456+ix*88,act=ix===b.sampleIx;
+    const cnt=s.runs.filter(r=>r.counted).length;
+    let windsT="";
+    for(let wx=cx+13;wx<=cx+43;wx+=7.5)windsT+=`<line x1="${wx.toFixed(1)}" y1="29" x2="${wx.toFixed(1)}" y2="43" stroke="#0f1216" stroke-width="1.3" opacity="0.55"/>`;
+    tray+=`<g>
+      <rect x="${cx}" y="16" width="78" height="44" rx="8" fill="${act?"#3d4a42":"url(#sma2Body)"}" stroke="${act?"#7ee2a0":"#101216"}" stroke-width="${act?2.4:1.3}"/>
+      <rect x="${cx+7}" y="26" width="42" height="20" rx="4" fill="url(#sma2Tube)" stroke="#101216" stroke-width="1"/>
+      ${windsT}
+      <text x="${cx+64}" y="45" text-anchor="middle" font-size="17" font-weight="800" fill="#e8eef4">${ix+1}</text>
+      <text x="${cx+28}" y="57" text-anchor="middle" font-size="8.5" fill="${act?"#7ee2a0":"#8b96a1"}">${T("محسوبة ","counted ")}${cnt}</text>
+    </g>`;
+  });
+  const lampCol=uns?"#e0a51f":"#3d9d4e";
+  const remS=uns?Math.max(0,Math.ceil((LAB_SMA.SETTLE_MS-(now-b.changeT))/100)/10):0;
+  return `
+   <defs>
+    <linearGradient id="sma2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/></linearGradient>
+    <linearGradient id="sma2Body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/></linearGradient>
+    <linearGradient id="sma2Steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/></linearGradient>
+    <linearGradient id="sma2Brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/></linearGradient>
+    <linearGradient id="sma2Tube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c8794"/><stop offset=".5" stop-color="#4c555f"/><stop offset="1" stop-color="#333a42"/></linearGradient>
+    <linearGradient id="sma2Copper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0a458"/><stop offset=".55" stop-color="#b97c2e"/><stop offset="1" stop-color="#8a5a1d"/></linearGradient>
+    <radialGradient id="sma2KnobG" cx=".38" cy=".34" r=".95"><stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/></radialGradient>
+   </defs>
+   <rect x="0" y="0" width="720" height="540" fill="url(#sma2Bg)"/>
+   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
+   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
+   <ellipse cx="118" cy="456" rx="96" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="294" cy="456" rx="84" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="466" cy="456" rx="84" ry="8" fill="#000" opacity=".32"/>
+   <ellipse cx="632" cy="456" rx="76" ry="8" fill="#000" opacity=".32"/>
+   ${sma2Wire("M 170 228 L 170 170 L 28 170 L 28 66 L 170 66 L 170 62",RED)}
+   ${sma2Wire("M 490 62 L 490 70 L 700 70 L 700 218 L 330 218 L 330 226",RED)}
+   ${sma2Wire("M 258 228 L 258 242 L 44 242 L 44 230",BLK)}
+   ${sma2Wire(`M 466 246 L 466 238 L ${px.toFixed(1)} 238 L ${px.toFixed(1)} 216`,LEAD,3)}
+   <text x="24" y="36" font-size="14" font-weight="700" fill="#e8eef4">${T("الملف اللولبي المحدود — العينة ","FINITE SOLENOID — SAMPLE ")}${b.sampleIx+1}</text>
+   <text x="24" y="56" font-size="10.5" fill="#9fb0bd" dir="ltr">L = 50 cm · R = 4 cm</text>
+   <text x="448" y="42" text-anchor="end" font-size="11" font-weight="700" fill="#9fb0bd">${T("صينية العينات:","SAMPLE TRAY:")}</text>
+   ${tray}
+   <g>
+    <line x1="110" y1="126" x2="648" y2="126" stroke="#79838e" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.6"/>
+    <rect x="150" y="88" width="360" height="76" rx="10" fill="url(#sma2Tube)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="156" y="104" width="348" height="44" rx="7" fill="#20262d"/>
+    ${arrows}
+    ${winds}
+    <rect x="150" y="88" width="360" height="9" rx="4" fill="#ffffff" opacity=".10"/>
+    <rect x="146" y="84" width="10" height="84" rx="4" fill="#272c33" stroke="#101216" stroke-width="1.2"/>
+    <rect x="504" y="84" width="10" height="84" rx="4" fill="#272c33" stroke="#101216" stroke-width="1.2"/>
+    ${sma2Post(170,88,"#c23a2e")}
+    ${sma2Post(490,88,"#26292e")}
+    <text x="158" y="58" text-anchor="end" font-size="14" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="502" y="58" text-anchor="start" font-size="14" font-weight="700" fill="#d5dbe1">−</text>
+    <line x1="330" y1="76" x2="330" y2="196" stroke="#2ea88a" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <line x1="510" y1="76" x2="510" y2="196" stroke="#2ea88a" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <text x="324" y="190" text-anchor="end" font-size="9.5" fill="#7ee2a0">${T("المركز","CENTRE")}</text>
+    <text x="516" y="190" text-anchor="start" font-size="9.5" fill="#7ee2a0">${T("الطرف","END")}</text>
+    <line x1="330" y1="198" x2="582" y2="198" stroke="#d5dbe1" stroke-width="1.6"/>
+    ${ruler}
+    <text x="582" y="190" text-anchor="end" font-size="9.5" fill="#9fb0bd">${T("المسطرة من المركز (cm)","RULER FROM THE CENTRE (cm)")}</text>
    </g>
-   <line x1="${px.toFixed(1)}" y1="46" x2="${px.toFixed(1)}" y2="34" stroke="var(--ink)" stroke-width="2"/>
-   <circle cx="${px.toFixed(1)}" cy="30" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.8"/>
-   <rect id="smaProbeHit" x="${(px-20).toFixed(1)}" y="20" width="40" height="86" fill="rgba(0,0,0,0)" style="cursor:grab;touch-action:none" tabindex="0" role="button" aria-label="${T("مسبار هول: اسحبه بيدك على المسطرة، أو ركّز عليه واستخدم الأسهم لتحريكه سنتيمترًا سنتيمترًا","Hall probe: drag it by hand along the ruler, or focus it and use the arrow keys to move it centimetre by centimetre")}"/>
-   <text class="ins-num-sm" x="${px.toFixed(1)}" y="156" text-anchor="middle" style="font-size:9px">${T("المسبار: اسحبه بيدك","Probe: drag it by hand")}</text>
-   <path d="M ${ptA(66,202,30,0)[0].toFixed(1)} ${ptA(66,202,30,0)[1].toFixed(1)} A 30 30 0 0 1 ${ptA(66,202,30,1)[0].toFixed(1)} ${ptA(66,202,30,1)[1].toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
-   ${ticksA}${numsA}
-   <line x1="${nA2[0].toFixed(1)}" y1="${nA2[1].toFixed(1)}" x2="${nA[0].toFixed(1)}" y2="${nA[1].toFixed(1)}" stroke="#d64545" stroke-width="2.2"/>
-   <circle cx="66" cy="202" r="5" fill="var(--ink)"/>
-   <text class="ins-num-sm" x="66" y="160" text-anchor="middle" style="font-weight:700">A</text>
-   <text class="ins-num-sm" x="66" y="246" text-anchor="middle">${T("الأميتر: تيار الملف اللولبي","Ammeter: solenoid current")}</text>
-   <rect x="150" y="172" width="186" height="58" rx="8" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.8"/>
-   <text x="243" y="196" text-anchor="middle" dir="ltr" style="font-size:24px;font-weight:700;fill:var(--ink);font-family:monospace">${Bd.toFixed(2)}</text>
-   <text class="ins-num-sm" x="243" y="218" text-anchor="middle">${T("عداد المسبار: كثافة الفيض (mT)","Probe meter: flux density (mT)")}</text>
-   <text class="ins-num-sm" x="243" y="160" text-anchor="middle">${T("الموضع على المسطرة: ","Position on the ruler: ")}<tspan dir="ltr">x = ${b.x} cm</tspan></text>
-  </svg>
-  <p class="small" style="margin:2px 0 0;text-align:center">${status}</p>`;
+   <g>
+    <line x1="${px.toFixed(1)}" y1="188" x2="${px.toFixed(1)}" y2="152" stroke="#59616a" stroke-width="3"/>
+    <rect x="${(px-4).toFixed(1)}" y="208" width="8" height="9" fill="#59616a" stroke="#14171b" stroke-width=".7"/>
+    <g transform="translate(${px.toFixed(1)} 126) rotate(${b.tilt})">
+      <rect x="-9" y="-26" width="18" height="52" rx="6" fill="url(#sma2Copper)" stroke="#14171b" stroke-width="1.3"/>
+      <line x1="-9" y1="-9" x2="9" y2="-9" stroke="#5e3c14" stroke-width="1.2"/>
+      <line x1="-9" y1="9" x2="9" y2="9" stroke="#5e3c14" stroke-width="1.2"/>
+      <circle cx="0" cy="-19" r="3.4" fill="#d64545" stroke="#14171b" stroke-width=".7"/>
+    </g>
+    <line x1="${px.toFixed(1)}" y1="100" x2="${px.toFixed(1)}" y2="90" stroke="#14171b" stroke-width="2.4"/>
+    <circle cx="${px.toFixed(1)}" cy="86" r="5" fill="#333a42" stroke="#79838e" stroke-width="1.1"/>
+    <rect x="${(px-14).toFixed(1)}" y="188" width="28" height="20" rx="4" fill="#272c33" stroke="#101216" stroke-width="1.2"/>
+    <circle cx="${px.toFixed(1)}" cy="198" r="12" fill="url(#sma2Brass)" stroke="#101216" stroke-width="1.2"/>
+    <line x1="${px.toFixed(1)}" y1="198" x2="${(px+8*Math.sin(b.tilt*Math.PI/180)).toFixed(1)}" y2="${(198-8*Math.cos(b.tilt*Math.PI/180)).toFixed(1)}" stroke="#14171b" stroke-width="2" stroke-linecap="round"/>
+    <text x="${px.toFixed(1)}" y="251" text-anchor="middle" font-size="9.5" font-weight="700" fill="${b.tilt===0?"#7ee2a0":"#f5c542"}">${T("الميل ","TILT ")}${b.tilt}°</text>
+    <text x="${px.toFixed(1)}" y="80" text-anchor="middle" font-size="10.5" fill="#aeb9c2">${T("مسبار هول: اسحبه بيدك","HALL PROBE: DRAG IT BY HAND")}</text>
+    <rect id="smaProbeHit" x="${(px-30).toFixed(1)}" y="84" width="60" height="98" fill="rgba(0,0,0,0)" style="cursor:grab;touch-action:none" tabindex="0" role="button" aria-label="${T("مسبار هول: اسحبه بيدك على المسطرة، أو ركّز عليه واستخدم الأسهم لتحريكه سنتيمترًا سنتيمترًا","Hall probe: drag it by hand along the ruler, or focus it and use the arrow keys to move it centimetre by centimetre")}"/>
+   </g>
+   <g>
+    <rect x="16" y="252" width="184" height="200" rx="14" fill="url(#sma2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="16" y="252" width="184" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    ${sma2Post(44,252,"#26292e")}
+    ${sma2Post(170,252,"#c23a2e")}
+    <text x="44" y="222" text-anchor="middle" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="170" y="222" text-anchor="middle" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="108" y="282" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">DC POWER SUPPLY</text>
+    ${sma2LCD(34,292,120,b.Iset.toFixed(1),"A")}
+    <text x="94" y="352" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">SET CURRENT</text>
+    ${knobTicks}
+    <text x="38" y="440" text-anchor="middle" font-size="10" fill="#8b96a1">1.0</text>
+    <text x="114" y="440" text-anchor="middle" font-size="10" fill="#8b96a1">3.0</text>
+    <circle cx="76" cy="398" r="30" fill="url(#sma2KnobG)" stroke="#101216" stroke-width="1.5"/>
+    ${grips}
+    <line x1="76" y1="398" x2="${kx}" y2="${ky}" stroke="#f2f5f7" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="76" cy="398" r="6" fill="#1e2227" stroke="#79838e" stroke-width="1"/>
+    <circle cx="76" cy="398" r="47" fill="#ffffff" opacity="0" style="cursor:grab"/>
+    <text x="168" y="392" text-anchor="middle" font-size="9.5" fill="#79838e">CURRENT</text>
+    <text x="168" y="408" text-anchor="middle" font-size="9" fill="#79838e">0.5 A STEPS</text>
+   </g>
+   <g>
+    <rect x="216" y="252" width="156" height="200" rx="12" fill="url(#sma2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="216" y="252" width="156" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    ${sma2Post(258,252,"#26292e")}
+    ${sma2Post(330,252,"#c23a2e")}
+    <text x="245" y="222" text-anchor="end" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="343" y="222" text-anchor="start" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="294" y="282" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">AMMETER</text>
+    <path d="M ${arcA[0].toFixed(1)} ${arcA[1].toFixed(1)} A 98 98 0 0 1 ${arcB[0].toFixed(1)} ${arcB[1].toFixed(1)}" fill="none" stroke="#d5dbe1" stroke-width="1.4"/>
+    ${ticksA}${numsA}
+    <line x1="${nTail[0].toFixed(1)}" y1="${nTail[1].toFixed(1)}" x2="${nT[0].toFixed(1)}" y2="${nT[1].toFixed(1)}" stroke="#ff5a4d" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="294" cy="404" r="6.5" fill="#333a42" stroke="#101216" stroke-width="1.2"/>
+    <text x="294" y="352" text-anchor="middle" font-size="11" font-weight="700" fill="#8b96a1">A</text>
+    <text x="294" y="442" text-anchor="middle" font-size="9" letter-spacing="1.2" fill="#79838e">ACTUAL CURRENT · 0–3 A</text>
+    ${sma2Screw(228,440)}${sma2Screw(360,440)}
+   </g>
+   <g>
+    <rect x="388" y="252" width="156" height="200" rx="12" fill="url(#sma2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="388" y="252" width="156" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <circle cx="466" cy="246" r="7" fill="#272c33" stroke="#79838e" stroke-width="1.4"/>
+    <circle cx="466" cy="246" r="2.6" fill="#0c0e10"/>
+    <text x="466" y="282" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="1.2" fill="#b6c1ca">HALL PROBE METER</text>
+    ${sma2LCD(396,330,140,Bd.toFixed(2),"mT")}
+    <text x="466" y="392" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">FLUX DENSITY B</text>
+    <text x="466" y="414" text-anchor="middle" font-size="9.5" fill="#79838e">0.01 mT RES</text>
+    ${sma2Screw(400,440)}${sma2Screw(532,440)}
+   </g>
+   <g>
+    <rect x="560" y="252" width="144" height="200" rx="12" fill="url(#sma2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="560" y="252" width="144" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <text x="632" y="282" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.2" fill="#b6c1ca">${T("حالة القياس","MEASUREMENT STATE")}</text>
+    <circle cx="632" cy="322" r="21" fill="${lampCol}" opacity=".22"/>
+    <circle cx="632" cy="322" r="14" fill="${lampCol}" stroke="#101216" stroke-width="1.4"/>
+    <text x="632" y="356" text-anchor="middle" font-size="11" font-weight="700" fill="${uns?"#f5c542":"#7ee2a0"}">${uns?T("التيار لم يثبت بعد","CURRENT NOT SETTLED"):T("التيار ثابت","CURRENT SETTLED")}</text>
+    ${uns?`<text x="632" y="374" text-anchor="middle" font-size="10" fill="#aeb9c2" dir="ltr">≈ ${remS.toFixed(1)} s</text>`:""}
+    <text x="632" y="404" text-anchor="middle" font-family="ui-monospace,'Courier New',monospace" font-size="14" font-weight="700" fill="#e8eef4" dir="ltr">x = ${b.x} cm</text>
+    <text x="632" y="426" text-anchor="middle" font-size="10.5" fill="#aeb9c2">${T("موضع المسبار من المركز","PROBE POSITION FROM CENTRE")}</text>
+    ${sma2Screw(572,440)}${sma2Screw(692,440)}
+   </g>`;
 }
 </script>
 <script>
@@ -60136,15 +60279,45 @@ Object.assign(LAB_DEFS,{
      field around a wire): here the solenoid is finite, the
      measured quantity is the field itself as a function of
      position along the axis, and the extracted results are
-     the centre value and the end to centre ratio. */
+     the centre value and the end to centre ratio.
+     REBUILT to the Exp 11 pattern (2026-12-05): the bench is
+     drawn as real apparatus on the dark lab table in one
+     persistent 720x540 SVG scene — a sample tray of three
+     solenoids (the three generatable turns densities, in
+     shuffled slots, each keeping its own runs, table, graph
+     and extraction, and completing any one of them satisfies
+     the goal), a DC supply whose current knob walks the same
+     five half-ampere detents (a tap on either half steps one
+     detent at pointerdown, a circular drag walks them) with
+     the set current on its LCD, an analog needle ammeter in
+     series whose needle shows the actual current still
+     ramping toward its detent, a digital Hall probe meter,
+     and a state panel carrying the settling lamp and the
+     probe position. The probe is dragged by hand along the
+     ruler and its brass tilt knob on the carriage steps the
+     tilt 0/30/45 degrees. The Record button captures the two
+     displayed values exactly (the set current on the supply
+     display and the flux density on the probe meter display
+     at the same instant): nothing is typed and there is no
+     HTML slider. The ammeter keeps ONE range on purpose, in
+     the Exp 12 sense: it is an analog 0 to 3 A meter whose
+     detent-exact reading is part of this bench's audited
+     calibration (the generation audit in LAB_SMA assumes the
+     current is taken exactly on its detent and the probe
+     meter exactly at its stated 0.01 mT resolution), so its
+     single range is intended, not missing. The physics, the
+     generator set, the gates and the acceptance values are
+     the shipped ones, unchanged. */
   81:{
     n:81,kind:"bench",
     formula:"B(x) = \\dfrac{\\mu_0 n I}{2}\\left[\\dfrac{\\frac{L}{2}-x}{\\sqrt{R^2+\\left(\\frac{L}{2}-x\\right)^2}} + \\dfrac{\\frac{L}{2}+x}{\\sqrt{R^2+\\left(\\frac{L}{2}+x\\right)^2}}\\right] \\qquad B(0) = \\mu_0 n I\\,\\dfrac{L}{\\sqrt{L^2+4R^2}} \\qquad B\\left(\\tfrac{L}{2}\\right) \\approx \\tfrac{1}{2}\\,B(0)",
     init(session){
       const B={
-        n:smaGenN(),Iset:1.5,Iprev:1.5,changeT:0,x:0,tilt:0,
-        runs:[],tab:"t",_tm:null
+        samples:smaGenSamples(),sampleIx:0,
+        Iset:1.5,Iprev:1.5,changeT:0,x:0,tilt:0,
+        tab:"t",_tm:null
       };
+      B.n=B.samples[0].n;B.runs=B.samples[0].runs;
       session.bench=B;
     },
     instructions:{
@@ -60152,31 +60325,31 @@ Object.assign(LAB_DEFS,{
         aim:"رسم خريطة المجال المغناطيسي على محور ملف لولبي محدود الطول: تضبط تيار الملف بنفسك وتقرؤه على الأميتر بيدك، وتحرّك مسبار هول بيدك على مسطرة مدرجة على محور الملف من موضع إلى موضع، وتقرأ كثافة الفيض على عداد المسبار بيدك عند كل موضع من المركز إلى خارج الطرف، فتبني جدول الموضع والمجال من قراءاتك أنت، وترسم المجال ضد الموضع فترى الهضبة المركزية والهبوط إلى حوالي النصف عند الطرف تمامًا كما تتنبأ صيغة الملف المحدود، وتستخرج قيمة المركز وتقارنها بالصيغة النظرية الكاملة للملف المحدود وبحد الملف الطويل، وتحسب النسبة بين قيمة الطرف وقيمة المركز وتقارنها بالنصف النظري.",
         idea:"الفكرة أن مجال الملف اللولبي المحدود على محوره ليس منتظمًا كمجال الملف الطويل: عند أي نقطة على المحور يساهم كل لفة في المجال بمقدار يعتمد على بعدها عن النقطة وعلى نصف قطرها، وبجمع مساهمات اللفات كلها من قانون بيو وسافار تخرج صيغة مغلقة فيها حدّان، حد لكل طرف من طرفي الملف، كل حد هو جيب تمام الزاوية التي ترى بها النقطة ذلك الطرف. وعند المركز يتساوى الحدّان فيخرج المجال أكبر ما يكون، ويمتد شبه ثابت في هضبة حول المركز لأن ما تخسره من طرف تكسب مثله تقريبًا من الطرف الآخر. وكلما ابتعدت عن المركز نحو الطرف ضعفت مساهمة الطرف القريب حتى تنعدم تمامًا عند وجه الطرف نفسه، فلا يبقى إلا حد الطرف البعيد، ولهذا يهبط المجال عند الطرف إلى حوالي نصف قيمته عند المركز، ثم ينهار بسرعة خارج الملف. ومسبار هول يقيس كثافة الفيض مباشرة: يمر تيار ثابت في شريحة نصف موصلة رقيقة داخل المجال فتنحرف حاملات الشحنة بقوة لورنتز حتى يتوازن انحرافها بجهد عرضي هو جهد هول، ويتناسب هذا الجهد مع مركبة المجال العمودية على وجه الشريحة، فيقرأ العداد كثافة الفيض عند نقطة المسبار بالضبط. وبرسم قراءاتك ضد الموضع ترى شكل المجال كله بعينيك، ومن قيمة المركز وقيمة الطرف تتحقق من الصيغة الكاملة ومن قاعدة النصف معًا.",
         steps:[
-          "اضبط تيار الملف اللولبي من منزلق «تيار الملف اللولبي» واستعن بزري «خطوة −» و«خطوة +» المجاورين له: المنزلق يقف على درجات نصف أمبير من 1.0 إلى 3.0 A، وبعد أي تغيير في التيار انتظر حتى يخضرّ مصباح «التيار ثابت» في المشهد ويقف مؤشر الأميتر على درجته، فالقياس قبل الثبات قراءة عابرة خاطئة تُستبعد، وزمن الثبات المعلن 2.5 ثانية.",
-          "تأكد أن أزرار «ميل المسبار عن محور المجال» على «الميل 0°»: المسبار يجب أن يستلقي على المحور تمامًا، فأي ميل يجعله يقيس مركبة المجال على محوره فقط فتنقص القراءة بجيب تمام الزاوية ويُستبعد القياس بسببه.",
-          "حرّك المسبار بيدك: امسك المسبار نفسه داخل المشهد واسحبه على طول المسطرة حتى يقف عند الموضع الذي تريد قياسه، أو استخدم منزلق «موضع المسبار على المسطرة» وزرّي الخطوة المجاورين له. المسطرة مدرجة بالسنتيمتر من المركز 0 إلى 35 cm، وموضع الطرف عند 25 cm لأن طول الملف 50 cm.",
-          "اقرأ كثافة الفيض على عداد المسبار الرقمي في المشهد كما يعرضها بيدك (دقته 0.01 mT)، واقرأ الأميتر من جديد، واكتب القراءتين في خانة «قراءتك للأميتر» وخانة «قراءتك لعداد المسبار».",
-          "اضغط زر «تسجيل القياس»: يُسجَّل القياس عند موضع المسبار الحالي محسوبًا أو مستبعدًا مع سبب استبعاده، فانقله بيدك إلى موضع جديد وكرر القراءة والتسجيل.",
+          "اختر ملف العينة من صينية العينات أعلى يمين المشهد: على الصينية ثلاثة ملفات لولبية عينات تختلف في عدد لفاتها لكل متر، وقيمة كل ملف سرية لا تُكشف إلا في خطوات استخراجه. اضغط أي ملف على الصينية لتركيبه في الدائرة مكان المركّب، ولكل ملف قياساته وجدوله ورسمه واستخراجه المحفوظة كما هي عند التبديل بينها، وإكمال ملف واحد يكفي لتحقيق هدف التجربة.",
+          "اضبط تيار الملف ببكرة تيار مصدر القدرة أسفل يسار المشهد: اضغط نصف البكرة الأيمن لرفع التيار درجة أو نصفها الأيسر لخفضه درجة عند الضغطة نفسها، أو اسحب البكرة بحركة دائرية لتمشي بها على الدرجات. الدرجات نصف أمبير من 1.0 إلى 3.0 A وتعرضها شاشة المصدر، وبعد أي تغيير في التيار انتظر حتى يخضرّ مصباح «التيار ثابت» في لوحة حالة القياس ويقف مؤشر الأميتر على درجته، فالقياس قبل الثبات قراءة عابرة خاطئة تُستبعد، وزمن الثبات المعلن 2.5 ثانية.",
+          "تأكد أن ميل المسبار صفر: مقبض الميل النحاسي أسفل المسبار على عربته فوق المسطرة، وكل ضغطة عليه تقدّم الميل درجة (0° ثم 30° ثم 45° ثم يعود إلى 0°). المسبار يجب أن يستلقي على المحور تمامًا، فأي ميل يجعله يقيس مركبة المجال على محوره فقط فتنقص القراءة بجيب تمام الزاوية ويُستبعد القياس بسببه.",
+          "حرّك المسبار بيدك: امسك المسبار نفسه داخل المشهد واسحبه على طول المسطرة حتى يقف عند الموضع الذي تريد قياسه. المسطرة مدرجة بالسنتيمتر من المركز 0 إلى 35 cm، وموضع الطرف عند 25 cm لأن طول الملف 50 cm، وموضع المسبار الحالي معروض دائمًا في لوحة حالة القياس.",
+          "اقرأ كثافة الفيض على شاشة عداد المسبار الرقمي في المشهد كما يعرضها (دقته 0.01 mT)، وتأكد أن مؤشر الأميتر واقف على درجة التيار المضبوط وأن مصباح الثبات أخضر، ثم اضغط زر «تسجيل القياس»: يلتقط الزر التيار المضبوط كما تعرضه شاشة المصدر وكثافة الفيض كما يعرضها عداد المسبار في اللحظة نفسها، فلا تكتب أي رقم بيدك.",
           "اجمع 6 قياسات محسوبة على الأقل عند ستة مواضع مختلفة، ولا بد أن تشمل المركز عند 0 cm والطرف عند 25 cm، ومرّ بمواضع داخل الملف وخارجه حتى ترسم الهضبة والهبوط والانهيار الخارجي.",
-          "افتح تبويب «الرسم والاستخراج» واقرأ خطوات الاستخراج بأرقامك: لكل قياس كثافة الفيض لكل أمبير من قراءتيك، ثم قيمة المركز ومقارنتها بالصيغة الكاملة للملف المحدود وبحد الملف الطويل، ثم نسبة قيمة الطرف إلى قيمة المركز ومقارنتها بالنسبة النظرية وبالنصف، ثم اضغط زر «إنهاء التجربة وحفظ النتيجة»."
+          "افتح تبويب «الرسم والاستخراج» واقرأ خطوات الاستخراج بأرقامك: لكل قياس كثافة الفيض لكل أمبير من قراءتيه الملتقطتين، ثم قيمة المركز ومقارنتها بالصيغة الكاملة للملف المحدود وبحد الملف الطويل، ثم نسبة قيمة الطرف إلى قيمة المركز ومقارنتها بالنسبة النظرية وبالنصف، ثم اضغط زر «إنهاء التجربة وحفظ النتيجة»."
         ],
-        extract:"من أرقامك أنت: لكل قياس محسوب تقسم المنصة كثافة الفيض التي كتبتها من عداد المسبار على التيار الذي كتبته من الأميتر فتخرج كثافة الفيض لكل أمبير عند ذلك الموضع، فتتحرر الخريطة من التيار الذي اخترته. وقيمة المركز هي متوسط قياساتك المحسوبة عند الموضع صفر لكل أمبير، وتُقارن بالصيغة النظرية الكاملة للملف المحدود: النفاذية في عدد اللفات لكل متر في الطول على جذر الطول تربيع زائد أربعة في نصف القطر تربيع، حيث عدد اللفات لكل متر يُكشف في خطوات الاستخراج فقط، وتُقارن أيضًا بحد الملف الطويل وهو النفاذية في عدد اللفات لكل متر، فترى أن قيمة المركز الحقيقية أدنى من حد الملف الطويل بعامل الطول على ذلك الجذر لأن الملف محدود. ونسبة الطرف هي قيمة الطرف لكل أمبير على قيمة المركز لكل أمبير، وتُقارن بالنسبة النظرية من الصيغة الكاملة وبالنصف المثالي لقاعدة الطرف. ونسبة الخطأ الأسوأ بين خطأ المركز وخطأ النسبة هي أساس تقييمك. والبوابات معلنة وصادقة: لا يُحسب قياس كان المسبار فيه مائلًا عن المحور لأن المسبار يقيس مركبة المجال على محوره فقط فتنقص القراءة بجيب تمام زاوية الميل (13.4 بالمئة عند 30 درجة و29.3 بالمئة عند 45 درجة)، والمطلوب إعادة الميل إلى صفر؛ ولا يُحسب قياس سُجّل قبل ثبات التيار بعد تغييره لأن التيار كان ما زال يصعد نحو درجته فقراءة العداد قراءة عابرة أصغر من القيمة الثابتة بمقدار يعتمد على لحظة القياس ولا يمكن تصحيحه، والمطلوب الانتظار حتى يخضرّ مصباح الثبات ثم إعادة القياس؛ ولا استخراج قبل 6 قياسات محسوبة عند ستة مواضع مختلفة تشمل المركز والطرف.",
-        watch:"أخطاء شائعة: القياس فور تغيير التيار قبل أن يثبت، فالتيار في ملف حقيقي لا يقفز لحظيًا بل يصعد تدريجيًا بمحاثة الملف، وقراءة العداد أثناء الصعود قراءة عابرة أصغر من الحقيقية تُستبعد، والمطلوب انتظار مصباح الثبات بعد كل تغيير. وإمالة المسبار عن المحور ولو قليلًا، فالمسبار لا يقرأ إلا مركبة المجال على محوره فتهبط كل قراءة مائلة بجيب تمام الزاوية هبوطًا منهجيًا. والاكتفاء بمواضع داخل الملف فلا ترى الهبوط عند الطرف ولا الانهيار خارجه، فالخريطة الناقصة لا تثبت قاعدة النصف. والظن أن المجال عند الطرف يساوي نصف المركز بالضبط التام، والحقيقة أن النصف هو حد الملف الطويل، أما الصيغة الكاملة لملف محدود فتعطي نسبة أعلى قليلًا من النصف تحسبها المنصة من طول ملفك ونصف قطره. والظن أن قيمة المركز تساوي حد الملف الطويل μ₀nI، والحقيقة أنها أدنى منه بعامل تصحيح الطول المحدود. وقراءة العداد أثناء تحريك المسبار بدل التوقف عند الموضع وقراءته وهو ساكن. وكتابة التيار المضبوط بدل التيار المقروء على مؤشر الأميتر. وحذف قياسات من الجدول حتى تسقط بوابات الاستخراج بعد اكتمالها."
+        extract:"من أرقامك أنت: لكل قياس محسوب تقسم المنصة كثافة الفيض التي التقطها زر التسجيل من عداد المسبار على التيار المضبوط الذي التقطه من شاشة المصدر فتخرج كثافة الفيض لكل أمبير عند ذلك الموضع، فتتحرر الخريطة من التيار الذي اخترته. وقيمة المركز هي متوسط قياساتك المحسوبة عند الموضع صفر لكل أمبير، وتُقارن بالصيغة النظرية الكاملة للملف المحدود: النفاذية في عدد اللفات لكل متر في الطول على جذر الطول تربيع زائد أربعة في نصف القطر تربيع، حيث عدد اللفات لكل متر يُكشف في خطوات الاستخراج فقط، وتُقارن أيضًا بحد الملف الطويل وهو النفاذية في عدد اللفات لكل متر، فترى أن قيمة المركز الحقيقية أدنى من حد الملف الطويل بعامل الطول على ذلك الجذر لأن الملف محدود. ونسبة الطرف هي قيمة الطرف لكل أمبير على قيمة المركز لكل أمبير، وتُقارن بالنسبة النظرية من الصيغة الكاملة وبالنصف المثالي لقاعدة الطرف. ونسبة الخطأ الأسوأ بين خطأ المركز وخطأ النسبة هي أساس تقييمك. والبوابات معلنة وصادقة: لا يُحسب قياس كان المسبار فيه مائلًا عن المحور لأن المسبار يقيس مركبة المجال على محوره فقط فتنقص القراءة بجيب تمام زاوية الميل (13.4 بالمئة عند 30 درجة و29.3 بالمئة عند 45 درجة)، والمطلوب إعادة الميل إلى صفر بمقبض الميل؛ ولا يُحسب قياس سُجّل قبل ثبات التيار بعد تغييره لأن التيار كان ما زال يصعد نحو درجته فقراءة العداد قراءة عابرة أصغر من القيمة الثابتة بمقدار يعتمد على لحظة القياس ولا يمكن تصحيحه، والمطلوب الانتظار حتى يخضرّ مصباح الثبات ثم إعادة القياس؛ ولا استخراج قبل 6 قياسات محسوبة عند ستة مواضع مختلفة تشمل المركز والطرف.",
+        watch:"أخطاء شائعة: القياس فور تغيير التيار قبل أن يثبت، فالتيار في ملف حقيقي لا يقفز لحظيًا بل يصعد تدريجيًا بمحاثة الملف، وقراءة العداد أثناء الصعود قراءة عابرة أصغر من الحقيقية تُستبعد، والمطلوب انتظار مصباح الثبات ووقوف مؤشر الأميتر على درجته بعد كل تغيير. وإمالة المسبار عن المحور ولو قليلًا، فالمسبار لا يقرأ إلا مركبة المجال على محوره فتهبط كل قراءة مائلة بجيب تمام الزاوية هبوطًا منهجيًا. والاكتفاء بمواضع داخل الملف فلا ترى الهبوط عند الطرف ولا الانهيار خارجه، فالخريطة الناقصة لا تثبت قاعدة النصف. والظن أن المجال عند الطرف يساوي نصف المركز بالضبط التام، والحقيقة أن النصف هو حد الملف الطويل، أما الصيغة الكاملة لملف محدود فتعطي نسبة أعلى قليلًا من النصف تحسبها المنصة من طول ملفك ونصف قطره. والظن أن قيمة المركز تساوي حد الملف الطويل μ₀nI، والحقيقة أنها أدنى منه بعامل تصحيح الطول المحدود. وقراءة العداد أثناء تحريك المسبار بدل التوقف عند الموضع وقراءته وهو ساكن. والضغط على زر التسجيل اعتمادًا على أن التيار لا بد ثابت من غير النظر إلى مصباح الثبات ومؤشر الأميتر معًا. وحذف قياسات من الجدول حتى تسقط بوابات الاستخراج بعد اكتمالها."
       },
       en:{
         aim:"To map the magnetic field along the axis of a finite solenoid: you set the current of the solenoid yourself and read it on the ammeter by hand, you move a Hall probe by your hand along a graduated ruler on the axis of the solenoid from position to position, and you read the flux density on the meter of the probe by hand at every position from the centre to beyond the end, building your own table of position and field, plotting the field against the position so that you see the central plateau and the fall to about one half exactly at the end, just as the formula of the finite solenoid predicts, extracting the centre value and comparing it with the full theoretical formula of the finite solenoid and with the long solenoid limit, and computing the ratio of the end value to the centre value and comparing it with the theoretical half.",
         idea:"The idea is that the field of a finite solenoid on its axis is not uniform like the field of a long one: at any point on the axis every turn contributes to the field by an amount that depends on its distance from the point and on its radius, and summing the contributions of all the turns from the law of Biot and Savart gives a closed formula with two terms, one term for each end of the solenoid, each term being the cosine of the angle under which the point sees that end. At the centre the two terms are equal, so the field is at its greatest, and it extends almost constant in a plateau around the centre, because what you lose from one end you gain almost equally from the other. As you move away from the centre toward the end, the contribution of the near end weakens until it vanishes completely at the face of the end itself, so only the term of the far end remains, which is why the field at the end falls to about one half of its value at the centre, and then collapses quickly outside the solenoid. A Hall probe measures the flux density directly: a constant current passes in a thin semiconductor slice inside the field, the charge carriers are deflected by the Lorentz force until their deflection is balanced by a transverse voltage, the Hall voltage, and this voltage is proportional to the component of the field normal to the face of the slice, so the meter reads the flux density at the exact point of the probe. By plotting your readings against the position you see the whole shape of the field with your own eyes, and from the centre value and the end value you verify the full formula and the half rule together.",
         steps:[
-          "Set the current of the solenoid from the solenoid current slider and use the step minus and step plus buttons beside it: the slider stands on half ampere detents from 1.0 to 3.0 A, and after any change of the current wait until the current settled lamp in the scene turns green and the needle of the ammeter stands on its detent, for measuring before settling is a false transient reading that is excluded, and the stated settling time is 2.5 seconds.",
-          "Make sure the tilt of the probe off the axis of the field buttons are on tilt 0 degrees: the probe must lie exactly on the axis, for any tilt makes it measure only the component of the field along its axis, so the reading falls by the cosine of the angle and the run is excluded because of it.",
-          "Move the probe by your hand: take hold of the probe itself in the scene and drag it along the ruler until it stands at the position you want to measure, or use the probe position on the ruler slider and the two step buttons beside it. The ruler is graduated in centimetres from the centre at 0 to 35 cm, and the position of the end is at 25 cm because the length of the solenoid is 50 cm.",
-          "Read the flux density on the digital probe meter in the scene exactly as it displays it, by hand (its resolution is 0.01 mT), and read the ammeter again, and type the two readings in the your ammeter reading box and the your probe meter reading box.",
-          "Press the record the run button: the run is recorded at the current position of the probe, counted or excluded with the cause of its exclusion, so move the probe by your hand to a new position and repeat the reading and the recording.",
+          "Choose the sample solenoid from the sample tray at the top right of the scene: the tray holds three sample solenoids differing in their turns per metre, and the value of each is secret, revealed only in its own extraction steps. Tap any solenoid on the tray to fit it in the circuit in place of the fitted one; every solenoid keeps its own runs, table, graph and extraction exactly as they are when you switch between them, and completing one solenoid is enough to achieve the aim of the experiment.",
+          "Set the current of the solenoid with the current knob of the power supply at the bottom left of the scene: press the right half of the knob to raise the current one detent or its left half to lower it one detent, at the press itself, or drag the knob in a circular motion to walk it over the detents. The detents are half amperes from 1.0 to 3.0 A and the display of the supply shows them, and after any change of the current wait until the current settled lamp in the measurement state panel turns green and the needle of the ammeter stands on its detent, for measuring before settling is a false transient reading that is excluded, and the stated settling time is 2.5 seconds.",
+          "Make sure the tilt of the probe is zero: the brass tilt knob sits under the probe on its carriage over the ruler, and every tap on it advances the tilt one step (0 degrees, then 30, then 45, then back to 0). The probe must lie exactly on the axis, for any tilt makes it measure only the component of the field along its axis, so the reading falls by the cosine of the angle and the run is excluded because of it.",
+          "Move the probe by your hand: take hold of the probe itself in the scene and drag it along the ruler until it stands at the position you want to measure. The ruler is graduated in centimetres from the centre at 0 to 35 cm, and the position of the end is at 25 cm because the length of the solenoid is 50 cm, and the current position of the probe is always shown in the measurement state panel.",
+          "Read the flux density on the digital display of the probe meter in the scene exactly as it displays it (its resolution is 0.01 mT), and make sure the needle of the ammeter stands on the detent of the set current and the settling lamp is green, then press the record the run button: the button captures the set current exactly as the display of the supply shows it and the flux density exactly as the probe meter displays it at the same instant, so you type no number by hand.",
           "Gather at least 6 counted runs at six different positions, which must include the centre at 0 cm and the end at 25 cm, and pass through positions inside the solenoid and outside it so that you map the plateau, the fall, and the collapse outside.",
-          "Open the graph and extraction tab and read the extraction steps with your numbers: for every run the flux density per ampere from your two readings, then the centre value and its comparison with the full formula of the finite solenoid and with the long solenoid limit, then the ratio of the end value to the centre value and its comparison with the theoretical ratio and with the half, then press the finish the experiment and save my result button."
+          "Open the graph and extraction tab and read the extraction steps with your numbers: for every run the flux density per ampere from its two captured readings, then the centre value and its comparison with the full formula of the finite solenoid and with the long solenoid limit, then the ratio of the end value to the centre value and its comparison with the theoretical ratio and with the half, then press the finish the experiment and save my result button."
         ],
-        extract:"From your own numbers: for every counted run the bench divides the flux density that you typed from the meter of the probe by the current that you typed from the ammeter, giving the flux density per ampere at that position, so the map is freed from the current you chose. The centre value is the mean of your counted runs at position zero, per ampere, and it is compared with the full theoretical formula of the finite solenoid: the permeability times the turns per metre times the length over the root of the length squared plus four times the radius squared, where the turns per metre are revealed in the extraction steps only, and it is also compared with the long solenoid limit, which is the permeability times the turns per metre, so you see that the true centre value lies below the long solenoid limit by the factor of the length over that root, because the solenoid is finite. The end ratio is the end value per ampere over the centre value per ampere, and it is compared with the theoretical ratio from the full formula and with the ideal half of the end rule. The worse of the centre error and the ratio error is the basis of your assessment. The gates are stated and honest: a run in which the probe was tilted off the axis does not count, because the probe measures only the component of the field along its axis, so the reading falls by the cosine of the tilt angle (13.4 percent at 30 degrees and 29.3 percent at 45 degrees), and what is required is to return the tilt to zero; a run recorded before the current had settled after a change does not count, because the current was still ramping toward its detent, so the reading of the meter is a transient reading smaller than the settled value by an amount that depends on the moment of measurement and cannot be corrected, and what is required is to wait until the settling lamp turns green and then measure again; and there is no extraction before 6 counted runs at six different positions including the centre and the end.",
-        watch:"Common mistakes: measuring immediately after changing the current, before it settles, for the current in a real coil does not jump instantly but ramps gradually with the inductance of the coil, and a meter reading during the ramp is a transient reading smaller than the true one and is excluded, and what is required is to wait for the settling lamp after every change. Tilting the probe off the axis even slightly, for the probe reads only the component of the field along its axis, so every tilted reading drops by the cosine of the angle in a systematic drop. Being content with positions inside the solenoid alone, so you never see the fall at the end nor the collapse outside it, for an incomplete map does not establish the half rule. Thinking the field at the end equals exactly one half of the centre, when in truth the half is the limit of the long solenoid, while the full formula for a finite solenoid gives a ratio slightly above the half, which the bench computes from the length and radius of your solenoid. Thinking the centre value equals the long solenoid limit mu0 n I, when in truth it lies below it by the finite length correction factor. Reading the meter while the probe is moving instead of stopping at the position and reading it at rest. Typing the set current instead of the current read on the needle of the ammeter. And deleting runs from the table until the extraction gates fall after they were complete."
+        extract:"From your own numbers: for every counted run the bench divides the flux density that the record button captured from the meter of the probe by the set current that it captured from the display of the supply, giving the flux density per ampere at that position, so the map is freed from the current you chose. The centre value is the mean of your counted runs at position zero, per ampere, and it is compared with the full theoretical formula of the finite solenoid: the permeability times the turns per metre times the length over the root of the length squared plus four times the radius squared, where the turns per metre are revealed in the extraction steps only, and it is also compared with the long solenoid limit, which is the permeability times the turns per metre, so you see that the true centre value lies below the long solenoid limit by the factor of the length over that root, because the solenoid is finite. The end ratio is the end value per ampere over the centre value per ampere, and it is compared with the theoretical ratio from the full formula and with the ideal half of the end rule. The worse of the centre error and the ratio error is the basis of your assessment. The gates are stated and honest: a run in which the probe was tilted off the axis does not count, because the probe measures only the component of the field along its axis, so the reading falls by the cosine of the tilt angle (13.4 percent at 30 degrees and 29.3 percent at 45 degrees), and what is required is to return the tilt to zero with the tilt knob; a run recorded before the current had settled after a change does not count, because the current was still ramping toward its detent, so the reading of the meter is a transient reading smaller than the settled value by an amount that depends on the moment of measurement and cannot be corrected, and what is required is to wait until the settling lamp turns green and then measure again; and there is no extraction before 6 counted runs at six different positions including the centre and the end.",
+        watch:"Common mistakes: measuring immediately after changing the current, before it settles, for the current in a real coil does not jump instantly but ramps gradually with the inductance of the coil, and a meter reading during the ramp is a transient reading smaller than the true one and is excluded, and what is required is to wait for the settling lamp and for the needle of the ammeter to stand on its detent after every change. Tilting the probe off the axis even slightly, for the probe reads only the component of the field along its axis, so every tilted reading drops by the cosine of the angle in a systematic drop. Being content with positions inside the solenoid alone, so you never see the fall at the end nor the collapse outside it, for an incomplete map does not establish the half rule. Thinking the field at the end equals exactly one half of the centre, when in truth the half is the limit of the long solenoid, while the full formula for a finite solenoid gives a ratio slightly above the half, which the bench computes from the length and radius of your solenoid. Thinking the centre value equals the long solenoid limit mu0 n I, when in truth it lies below it by the finite length correction factor. Reading the meter while the probe is moving instead of stopping at the position and reading it at rest. Pressing the record button on the assumption that the current must be settled, without looking at the settling lamp and the needle of the ammeter together. And deleting runs from the table until the extraction gates fall after they were complete."
       }
     }
   }
@@ -60192,8 +60365,11 @@ Object.assign(EN_G,{"81":"You map the magnetic field along the axis of a finite 
 function buildSmaBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(!b.samples||b.samples.length!==3){b.samples=smaGenSamples();b.sampleIx=0;}
+  if(b.sampleIx===undefined)b.sampleIx=0;
+  const syncSample=()=>{b.n=b.samples[b.sampleIx].n;b.runs=b.samples[b.sampleIx].runs;};
+  syncSample();
   const stage=document.getElementById("expStage");if(!stage)return;
-  const tiltBtns=[0,30,45].map(v=>`<button type="button" class="fchip" data-smatilt="${v}" style="min-height:44px">${v===0?T("الميل 0°","Tilt 0°"):T("الميل ","Tilt ")+v+"°"}</button>`).join("");
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
@@ -60203,32 +60379,8 @@ function buildSmaBench(session){
    <div class="lab-matrow" style="align-items:center;gap:8px;flex-wrap:wrap">
      <button type="button" class="btn ghost sm" id="smaRedo" style="min-height:44px;display:none">${T("مسح كل القياسات والبدء من جديد","Clear all runs and start afresh")}</button>
    </div>
-   <div style="margin-top:8px">
-     <p class="fldlbl" style="margin:0 0 6px">${T("تيار الملف اللولبي الذي تضبطه بنفسك بالريوستات (درجات نصف أمبير):","The solenoid current you set yourself with the rheostat (half ampere detents):")}</p>
-     <div dir="ltr" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-       <button type="button" class="btn ghost sm" id="smaCurMinus" style="min-height:44px">${T("خطوة −","Step −")}</button>
-       <input type="range" id="smaCur" min="1" max="3" step="0.5" value="${b.Iset}" style="flex:1;min-width:160px" aria-label="${T("تيار الملف اللولبي","Solenoid current")}">
-       <button type="button" class="btn ghost sm" id="smaCurPlus" style="min-height:44px">${T("خطوة +","Step +")}</button>
-       <span class="lab-unit" id="smaCurVal" dir="ltr">${b.Iset.toFixed(1)} A</span>
-     </div>
-   </div>
-   <div style="margin-top:8px">
-     <p class="fldlbl" style="margin:0 0 6px">${T("موضع المسبار على المسطرة من مركز الملف (سنتيمتر):","The position of the probe on the ruler from the centre of the solenoid (centimetres):")}</p>
-     <div dir="ltr" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-       <button type="button" class="btn ghost sm" id="smaPosMinus" style="min-height:44px">${T("خطوة −","Step −")}</button>
-       <input type="range" id="smaPos" min="0" max="35" step="1" value="${b.x}" style="flex:1;min-width:160px" aria-label="${T("موضع المسبار على المسطرة","Probe position on the ruler")}">
-       <button type="button" class="btn ghost sm" id="smaPosPlus" style="min-height:44px">${T("خطوة +","Step +")}</button>
-       <span class="lab-unit" id="smaPosVal" dir="ltr">${b.x} cm</span>
-     </div>
-     <p class="fldlbl" style="margin:8px 0 6px">${T("ميل المسبار عن محور المجال:","Tilt of the probe off the axis of the field:")}</p>
-     <div style="display:flex;gap:6px;flex-wrap:wrap">${tiltBtns}</div>
-   </div>
-   <div class="lab-scene" id="smaScene" dir="ltr" style="margin-top:6px"></div>
    <p class="small" id="smaState" style="margin:6px 0 0"></p>
-   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
-     <div class="lab-field" style="flex:1;min-width:150px"><label class="fldlbl" for="smaInI">${T("قراءتك للأميتر","Your ammeter reading")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="smaInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
-     <div class="lab-field" style="flex:1;min-width:150px"><label class="fldlbl" for="smaInB">${T("قراءتك لعداد المسبار","Your probe meter reading")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="smaInB" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mT</span></div></div>
-   </div>
+   <div class="lab-scene" id="smaScene" dir="ltr" style="margin-top:6px"><svg id="sma2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة رسم مجال ملف لولبي محدود على طاولة المعمل: صينية عليها ثلاث عينات ملفات لولبية تُركَّب إحداها بالضغط عليها، وملف لولبي محدود على محور أفقي تحته مسطرة مدرجة من المركز إلى 35 سنتيمترًا ينزلق عليها مسبار هول يحرّكه المتعلم بيده وله مقبض ميل نحاسي على عربته، ومصدر قدرة ببكرة تيار ذات خمس درجات وشاشة رقمية، وأميتر تناظري بمؤشر على التوالي، وعداد مسبار رقمي، ولوحة حالة فيها مصباح ثبات التيار وموضع المسبار","The finite solenoid field mapping bench on the lab table: a tray of three sample solenoids of which one is fitted by tapping it, a finite solenoid on a horizontal axis with a graduated ruler under it from the centre to 35 centimetres along which a Hall probe slides, moved by the learner by hand, with a brass tilt knob on its carriage, a power supply with a five-detent current knob and a digital display, an analog needle ammeter in series, a digital probe meter, and a state panel with the current settling lamp and the probe position")}"></svg></div>
    <button class="btn amber block" id="smaRec" style="margin-top:10px;min-height:52px"></button>
    <p class="small lab-hint" id="smaHint"></p>
    ${b15TabsHTML("sma")}
@@ -60236,13 +60388,14 @@ function buildSmaBench(session){
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#smaHint");
+  const svg=q("#sma2Svg");
   const exNow=()=>smaExtract(b.runs,b.n);
-  const paintScene=()=>{const sc=q("#smaScene");if(sc)sc.innerHTML=smaSceneSVG(b);};
+  const paintScene=()=>{if(svg)svg.innerHTML=sma2SceneInner(b);};
   const stopTimer=()=>{if(b._tm){clearInterval(b._tm);b._tm=null;}};
   const startSettle=()=>{
     stopTimer();
     b._tm=setInterval(()=>{
-      if(!document.getElementById("smaScene")){stopTimer();return;}
+      if(!document.getElementById("sma2Svg")){stopTimer();return;}
       paint();
       if(!smaUnsettled(b,performance.now())){stopTimer();paint();}
     },200);
@@ -60251,24 +60404,13 @@ function buildSmaBench(session){
     if(!q("#smaRec"))return;
     const ex=exNow();
     const uns=smaUnsettled(b,performance.now());
-    const rd=q("#smaRedo");if(rd)rd.style.display=b.runs.length>0&&!session.finished?"":"none";
-    const sl=q("#smaCur");if(sl){sl.value=b.Iset;sl.disabled=session.finished;}
-    const cv=q("#smaCurVal");if(cv)cv.textContent=b.Iset.toFixed(1)+" A";
-    const cm=q("#smaCurMinus"),cp=q("#smaCurPlus");
-    if(cm)cm.disabled=session.finished;if(cp)cp.disabled=session.finished;
-    const ps=q("#smaPos");if(ps){ps.value=b.x;ps.disabled=session.finished;}
-    const pv=q("#smaPosVal");if(pv)pv.textContent=b.x+" cm";
-    const pm=q("#smaPosMinus"),pp=q("#smaPosPlus");
-    if(pm)pm.disabled=session.finished;if(pp)pp.disabled=session.finished;
-    stage.querySelectorAll("[data-smatilt]").forEach(ch=>{
-      ch.classList.toggle("on",+ch.dataset.smatilt===b.tilt);
-      ch.disabled=session.finished;
-    });
+    if(uns&&!b._tm)startSettle();
+    const rd=q("#smaRedo");if(rd)rd.style.display=b.samples.some(s=>s.runs.length>0)&&!session.finished?"":"none";
     const stx=q("#smaState");
     if(stx)stx.textContent=
       session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :uns?T("غيّرت التيار من قليل والتيار لم يثبت بعد: يتبقى نحو "+(Math.ceil((LAB_SMA.SETTLE_MS-(performance.now()-b.changeT))/100)/10)+" ثانية حتى يقف التيار على درجته "+b.Iset.toFixed(1)+" A ويخضرّ مصباح الثبات. قراءة العداد الآن قراءة عابرة، وأي قياس تسجّله الآن سيُستبعد بالسبب المعلن.","You changed the current a moment ago and it has not settled yet: about "+(Math.ceil((LAB_SMA.SETTLE_MS-(performance.now()-b.changeT))/100)/10)+" seconds remain until the current stands on its detent of "+b.Iset.toFixed(1)+" A and the settling lamp turns green. The meter reading now is a transient reading, and any run you record now will be excluded for the stated cause.")
-      :T("التيار ثابت عند "+b.Iset.toFixed(1)+" A والمسبار عند الموضع "+b.x+" cm من المركز وميله "+b.tilt+"°. قياساتك المسجلة حتى الآن: "+b.runs.length+" من أصل 12 كحد أقصى، والمحسوب منها "+ex.gates.counted+" عند مواضع مختلفة عددها "+ex.gates.distinct+" من 6 مطلوبة"+(ex.gates.centre?"، وبينها المركز":"، وينقصها المركز عند 0 cm")+(ex.gates.end?" والطرف.":"، وينقصها الطرف عند 25 cm."),"The current is settled at "+b.Iset.toFixed(1)+" A, the probe is at the position "+b.x+" cm from the centre, and its tilt is "+b.tilt+" degrees. Your recorded runs so far: "+b.runs.length+" of at most 12, of which the counted are "+ex.gates.counted+" at "+ex.gates.distinct+" distinct positions of 6 required"+(ex.gates.centre?", including the centre":", still missing the centre at 0 cm")+(ex.gates.end?" and the end.":", and still missing the end at 25 cm."));
+      :uns?T("غيّرت التيار من قليل والتيار لم يثبت بعد: يتبقى نحو "+(Math.ceil((LAB_SMA.SETTLE_MS-(performance.now()-b.changeT))/100)/10)+" ثانية حتى يقف التيار على درجته "+b.Iset.toFixed(1)+" A ويخضرّ مصباح الثبات في لوحة الحالة. قراءة عداد المسبار الآن قراءة عابرة، وأي قياس تسجّله الآن سيُستبعد بالسبب المعلن. العينة المركبة الآن هي الملف "+(b.sampleIx+1)+" من ثلاثة على الصينية.","You changed the current a moment ago and it has not settled yet: about "+(Math.ceil((LAB_SMA.SETTLE_MS-(performance.now()-b.changeT))/100)/10)+" seconds remain until the current stands on its detent of "+b.Iset.toFixed(1)+" A and the settling lamp in the state panel turns green. The probe meter reading now is a transient reading, and any run you record now will be excluded for the stated cause. The sample now fitted is solenoid "+(b.sampleIx+1)+" of three on the tray.")
+      :T("العينة المركبة الآن هي الملف "+(b.sampleIx+1)+" من ثلاثة على الصينية، والتيار ثابت عند "+b.Iset.toFixed(1)+" A والمسبار عند الموضع "+b.x+" cm من المركز وميله "+b.tilt+"°. قياسات هذا الملف المسجلة حتى الآن: "+b.runs.length+" من أصل 12 كحد أقصى، والمحسوب منها "+ex.gates.counted+" عند مواضع مختلفة عددها "+ex.gates.distinct+" من 6 مطلوبة"+(ex.gates.centre?"، وبينها المركز":"، وينقصها المركز عند 0 cm")+(ex.gates.end?" والطرف.":"، وينقصها الطرف عند 25 cm."),"The sample now fitted is solenoid "+(b.sampleIx+1)+" of three on the tray, the current is settled at "+b.Iset.toFixed(1)+" A, the probe is at the position "+b.x+" cm from the centre, and its tilt is "+b.tilt+" degrees. The recorded runs of this solenoid so far: "+b.runs.length+" of at most 12, of which the counted are "+ex.gates.counted+" at "+ex.gates.distinct+" distinct positions of 6 required"+(ex.gates.centre?", including the centre":", still missing the centre at 0 cm")+(ex.gates.end?" and the end.":", and still missing the end at 25 cm."));
     const rc=q("#smaRec");
     if(rc)rc.textContent=
       session.finished?T("انتهت التجربة","The experiment is finished")
@@ -60277,93 +60419,139 @@ function buildSmaBench(session){
     paintSmaData(session);
   };
   session._smaPaint=paint;
-  const setCur=v=>{
-    v=Math.max(1,Math.min(3,Math.round(v*2)/2));
-    if(v===b.Iset){paint();return;}
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
+  /* Pointer conversion mirrors how the browser actually draws
+     this SVG (preserveAspectRatio meet, centred), so taps and
+     drags land on the drawn elements at every workspace fit,
+     height cap, hug and upscale — the Exp 12/79 lesson. */
+  const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/540),ox=(r.width-720*s)/2,oy=(r.height-540*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
+  const probePx=()=>330+b.x*7.2;
+  const detOf=()=>Math.max(0,Math.min(4,Math.round((b.Iset-1)/0.5)));
+  const setDet=ix=>{
+    ix=Math.max(0,Math.min(4,ix));const nv=1+ix*0.5;
+    if(nv===b.Iset)return;
     b.Iprev=smaIeff(b,performance.now());
-    b.Iset=v;b.changeT=performance.now();
+    b.Iset=nv;b.changeT=performance.now();
     startSettle();
-    paint();
+    paintSoon();
   };
-  const setPos=v=>{
-    b.x=Math.max(0,Math.min(LAB_SMA.XMAX,Math.round(v)));
+  const mountSample=ix=>{
+    if(ix===b.sampleIx||session.finished)return;
+    b.sampleIx=ix;syncSample();
     paint();
+    hint.textContent=T("رُكّب الملف "+(ix+1)+" في الدائرة مكان المركّب السابق: الأجهزة تقيسه هو الآن، والجدول والرسم المعروضان هما بياناته هو ("+b.runs.length+" قياس محفوظ له). قياسات الملفات الأخرى محفوظة كما هي على الصينية، ويمكنك الرجوع إليها بتركيبها من جديد، وإكمال ملف واحد يكفي لتحقيق الهدف.","Solenoid "+(ix+1)+" is now fitted in the circuit in place of the previous one: the instruments measure it now, and the table and graph shown are its own ("+b.runs.length+" runs saved for it). The runs of the other solenoids are kept exactly as they are on the tray, and you can return to them by fitting them again; completing one solenoid is enough to achieve the aim.");
   };
-  /* Drag wiring lives on the persistent scene container, not on
-     the re-rendered SVG, so the pointer capture survives the
-     scene repaints that follow the probe while it is dragged. */
-  const sceneBox=q("#smaScene");
-  let drag=null;
-  if(sceneBox){
-    sceneBox.addEventListener("pointerdown",e=>{
-      if(session.finished||drag)return;
-      if(!e.target||!(e.target.id==="smaProbeHit"))return;
-      drag={x0:e.clientX,xs:b.x};
-      try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
+  /* Direct manipulation only: handlers live on the persistent
+     SVG root and hit-test by coordinates, so the scene repaints
+     that follow the probe never drop a drag or its capture. Tap
+     actions (fitting a sample from the tray, the tilt knob's
+     detent step, the current knob's detent step) apply at
+     pointerdown itself; drag state is cleaned on pointerup,
+     pointercancel and the buttons guard. */
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished||drag)return;
+    const p=svgPt(e);
+    /* sample tray: a tap fits that solenoid */
+    if(p.y>=16&&p.y<=60){
+      for(let ix=0;ix<3;ix++){
+        if(p.x>=456+ix*88&&p.x<=456+ix*88+78){mountSample(ix);return;}
+      }
+    }
+    /* tilt knob on the probe carriage: a tap steps the tilt */
+    if(Math.hypot(p.x-probePx(),p.y-198)<=19){
+      b.tilt=b.tilt===0?30:(b.tilt===30?45:0);
+      paint();
+      hint.textContent=b.tilt===0?T("أعدت مقبض الميل إلى 0°: المسبار مستلقٍ على محور المجال تمامًا، فالقياس التالي محسوب إن كان التيار ثابتًا.","You returned the tilt knob to 0 degrees: the probe lies exactly on the axis of the field, so the next run counts if the current is settled.")
+        :T("ضبطت ميل المسبار على "+b.tilt+"° بمقبض الميل: المسبار يقيس الآن مركبة المجال على محوره فقط، وأي قياس بهذا الميل سيُستبعد من الاستخراج بسبب معلن. أعد المقبض إلى 0° قبل القياس المحسوب.","You set the tilt of the probe to "+b.tilt+" degrees with the tilt knob: the probe now measures only the component of the field along its axis, and any run at this tilt will be excluded from the extraction for a stated cause. Return the knob to 0 degrees before a counted run.");
+      return;
+    }
+    /* the probe itself: begin the hand drag along the ruler */
+    if(p.x>=probePx()-32&&p.x<=probePx()+32&&p.y>=80&&p.y<=184){
+      drag={m:"p",x0:p.x,xs:b.x};
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
-    });
-    sceneBox.addEventListener("pointermove",e=>{
-      if(!drag)return;
-      const svg=sceneBox.querySelector("svg");if(!svg)return;
-      const rect=svg.getBoundingClientRect();if(!rect.width)return;
-      const dx=(e.clientX-drag.x0)*360/rect.width;
-      b.x=Math.max(0,Math.min(LAB_SMA.XMAX,Math.round(drag.xs+dx/4.4)));
-      const ps=q("#smaPos");if(ps)ps.value=b.x;
-      const pv=q("#smaPosVal");if(pv)pv.textContent=b.x+" cm";
-      paintScene();
-    });
-    const endDrag=()=>{if(!drag)return;drag=null;paint();};
-    sceneBox.addEventListener("pointerup",endDrag);
-    sceneBox.addEventListener("pointercancel",endDrag);
+      return;
+    }
+    /* supply current knob: a tap on either half steps one
+       detent at the pointerdown itself; a circular drag walks
+       the detents */
+    if(Math.hypot(p.x-76,p.y-398)<=47){
+      drag={m:"k",last:Math.atan2(p.y-398,p.x-76)*180/Math.PI,acc:0};
+      setDet(detOf()+(p.x<76?-1:1));
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;paint();return;}
+    const p=svgPt(e);
+    if(drag.m==="p"){
+      b.x=Math.max(0,Math.min(LAB_SMA.XMAX,Math.round(drag.xs+(p.x-drag.x0)/7.2)));
+      paintSoon();
+    }else if(drag.m==="k"){
+      const a=Math.atan2(p.y-398,p.x-76)*180/Math.PI;let d=a-drag.last;
+      if(d>180)d-=360;if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      const stepA=67.5;
+      while(drag.acc>=stepA){drag.acc-=stepA;setDet(detOf()+1);}
+      while(drag.acc<=-stepA){drag.acc+=stepA;setDet(detOf()-1);}
+    }
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paint();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  /* Keyboard path for the same hand movement on the probe. */
+  const sceneBox=q("#smaScene");
+  if(sceneBox){
     sceneBox.addEventListener("keydown",e=>{
       if(!e.target||e.target.id!=="smaProbeHit")return;
       if(session.finished)return;
-      if(e.key==="ArrowRight"){e.preventDefault();setPos(b.x+1);}
-      else if(e.key==="ArrowLeft"){e.preventDefault();setPos(b.x-1);}
-      else if(e.key==="Home"){e.preventDefault();setPos(0);}
-      else if(e.key==="End"){e.preventDefault();setPos(LAB_SMA.XMAX);}
+      if(e.key==="ArrowRight"){e.preventDefault();b.x=Math.min(LAB_SMA.XMAX,b.x+1);paint();}
+      else if(e.key==="ArrowLeft"){e.preventDefault();b.x=Math.max(0,b.x-1);paint();}
+      else if(e.key==="Home"){e.preventDefault();b.x=0;paint();}
+      else if(e.key==="End"){e.preventDefault();b.x=LAB_SMA.XMAX;paint();}
     });
   }
   const recordRun=()=>{
     if(session.finished)return;
-    const pI=parseReading(q("#smaInI").value),pB=parseReading(q("#smaInB").value);
-    if(isNaN(pI)||!(pI>0&&pI<=3.5)){hint.textContent=T("اكتب قراءة الأميتر كما يقف مؤشره بوحدة الأمبير: التيار الذي يغذي الملف اللولبي أثناء قياسك.","Type the ammeter reading exactly as its needle stands, in amperes: the current feeding the solenoid during your measurement.");return;}
-    if(isNaN(pB)||!(pB>0&&pB<=9.99)){hint.textContent=T("اكتب قراءة عداد المسبار كما يعرضها بوحدة mT: كثافة الفيض عند موضع المسبار الحالي على المسطرة.","Type the reading of the probe meter exactly as it displays it, in mT: the flux density at the current position of the probe on the ruler.");return;}
-    const uns=smaUnsettled(b,performance.now());
+    /* Record captures the two displayed values exactly: the
+       set current on the display of the supply and the flux
+       density on the display of the probe meter at the same
+       instant. Displayed equals stored equals scored; nothing
+       is typed and there is no HTML slider. A run captured
+       while the needle is still climbing pairs the set current
+       with a transient field, which is exactly why the shipped
+       gate excludes it and names the cause. */
+    const now=performance.now();
+    const pI=b.Iset,pB=smaBDisplay(b,now);
+    const uns=smaUnsettled(b,now);
     let cause=null;
     if(uns)cause="unsettled";
     else if(b.tilt!==0)cause="tilt";
     const run={x:b.x,I:pI,B:pB,counted:!cause,cause:cause};
     b.runs.push(run);
-    q("#smaInI").value="";q("#smaInB").value="";
-    if(cause==="unsettled")hint.textContent=T("سجّلت القياس "+b.runs.length+" عند الموضع "+run.x+" cm، لكنه مستبعد من الاستخراج: سجّلته قبل ثبات التيار بعد تغييره، فالتيار كان ما زال يصعد نحو درجته وقراءة العداد التي كتبتها قراءة عابرة أصغر من القيمة الثابتة. المطلوب: انتظر حتى يخضرّ مصباح «التيار ثابت» ويقف مؤشر الأميتر على درجته، ثم أعد القياس عند الموضع نفسه.","You recorded run "+b.runs.length+" at the position "+run.x+" cm, but it is excluded from the extraction: you recorded it before the current had settled after its change, so the current was still ramping toward its detent and the meter reading you typed is a transient reading smaller than the settled value. What is required: wait until the current settled lamp turns green and the needle of the ammeter stands on its detent, then repeat the measurement at the same position.");
-    else if(cause==="tilt")hint.textContent=T("سجّلت القياس "+b.runs.length+" عند الموضع "+run.x+" cm، لكنه مستبعد من الاستخراج: كان المسبار مائلًا "+b.tilt+"° عن محور المجال، فالمسبار يقيس مركبة المجال على محوره فقط، فهبطت كثافة الفيض المقروءة بنحو "+(b.tilt===30?"13.4":"29.3")+" بالمئة هبوطًا منهجيًا. المطلوب: أعد «ميل المسبار عن محور المجال» إلى «الميل 0°» حتى يستلقي المسبار على المحور، ثم أعد القياس.","You recorded run "+b.runs.length+" at the position "+run.x+" cm, but it is excluded from the extraction: the probe was tilted "+b.tilt+" degrees off the axis of the field, so the probe measures only the component of the field along its axis, and the read flux density fell by about "+(b.tilt===30?"13.4":"29.3")+" percent in a systematic drop. What is required: return the tilt of the probe off the axis of the field to tilt 0 degrees, until the probe lies on the axis, then repeat the measurement.");
-    else hint.textContent=T("سجّلت القياس "+b.runs.length+" عند الموضع "+run.x+" cm: قراءتك "+pB+" mT عند تيارك "+pI+" A تعطي كثافة فيض لكل أمبير مقدارها "+(pB/pI).toFixed(3)+" mT/A، وهو محسوب في الاستخراج. حرّك المسبار بيدك إلى موضع جديد وكرر.","You recorded run "+b.runs.length+" at the position "+run.x+" cm: your reading of "+pB+" mT at your current of "+pI+" A gives a flux density per ampere of "+(pB/pI).toFixed(3)+" mT/A, and it counts in the extraction. Move the probe by your hand to a new position and repeat.");
+    if(cause==="unsettled")hint.textContent=T("سجّلت القياس "+b.runs.length+" عند الموضع "+run.x+" cm، لكنه مستبعد من الاستخراج: سجّلته قبل ثبات التيار بعد تغييره، فالتيار كان ما زال يصعد نحو درجته والقراءة التي التقطها الزر من عداد المسبار قراءة عابرة أصغر من القيمة الثابتة. المطلوب: انتظر حتى يخضرّ مصباح «التيار ثابت» ويقف مؤشر الأميتر على درجته، ثم أعد القياس عند الموضع نفسه.","You recorded run "+b.runs.length+" at the position "+run.x+" cm, but it is excluded from the extraction: you recorded it before the current had settled after its change, so the current was still ramping toward its detent and the reading the button captured from the probe meter is a transient reading smaller than the settled value. What is required: wait until the current settled lamp turns green and the needle of the ammeter stands on its detent, then repeat the measurement at the same position.");
+    else if(cause==="tilt")hint.textContent=T("سجّلت القياس "+b.runs.length+" عند الموضع "+run.x+" cm، لكنه مستبعد من الاستخراج: كان المسبار مائلًا "+b.tilt+"° عن محور المجال، فالمسبار يقيس مركبة المجال على محوره فقط، فهبطت كثافة الفيض الملتقطة بنحو "+(b.tilt===30?"13.4":"29.3")+" بالمئة هبوطًا منهجيًا. المطلوب: أعد مقبض ميل المسبار على عربته إلى 0° حتى يستلقي المسبار على المحور، ثم أعد القياس.","You recorded run "+b.runs.length+" at the position "+run.x+" cm, but it is excluded from the extraction: the probe was tilted "+b.tilt+" degrees off the axis of the field, so the probe measures only the component of the field along its axis, and the captured flux density fell by about "+(b.tilt===30?"13.4":"29.3")+" percent in a systematic drop. What is required: return the tilt knob of the probe, on its carriage, to 0 degrees, until the probe lies on the axis, then repeat the measurement.");
+    else hint.textContent=T("سجّلت القياس "+b.runs.length+" عند الموضع "+run.x+" cm: التقط الزر "+pB.toFixed(2)+" mT من عداد المسبار عند التيار المضبوط "+pI.toFixed(1)+" A فيعطي كثافة فيض لكل أمبير مقدارها "+(pB/pI).toFixed(3)+" mT/A، وهو محسوب في الاستخراج. حرّك المسبار بيدك إلى موضع جديد وكرر.","You recorded run "+b.runs.length+" at the position "+run.x+" cm: the button captured "+pB.toFixed(2)+" mT from the probe meter at the set current of "+pI.toFixed(1)+" A, giving a flux density per ampere of "+(pB/pI).toFixed(3)+" mT/A, and it counts in the extraction. Move the probe by your hand to a new position and repeat.");
     paint();
   };
   const redo=()=>{
     if(session.finished)return;
     stopTimer();
-    b.n=smaGenN();b.Iset=1.5;b.Iprev=1.5;b.changeT=0;b.x=0;b.tilt=0;b.runs=[];
-    const i1=q("#smaInI"),i2=q("#smaInB");if(i1)i1.value="";if(i2)i2.value="";
-    hint.textContent=T("مسحت كل القياسات وبدأت من جديد بملف لولبي جديد: اضبط أول تيار وانتظر ثباته، ثم قس عند المركز أولًا وحرّك المسبار بيدك موضعًا موضعًا.","You cleared all the runs and started afresh with a new solenoid: set the first current and wait for it to settle, then measure at the centre first and move the probe by your hand from position to position.");
+    b.samples=smaGenSamples();b.sampleIx=0;syncSample();
+    b.Iset=1.5;b.Iprev=1.5;b.changeT=0;b.x=0;b.tilt=0;
+    hint.textContent=T("مسحت كل القياسات وبدأت من جديد بثلاث عينات ملفات جديدة على الصينية: ركّب أول ملف، واضبط أول تيار ببكرة المصدر وانتظر ثباته، ثم قس عند المركز أولًا وحرّك المسبار بيدك موضعًا موضعًا.","You cleared all the runs and started afresh with three new sample solenoids on the tray: fit the first solenoid, set the first current with the supply knob and wait for it to settle, then measure at the centre first and move the probe by your hand from position to position.");
     paint();
   };
   session._smaRedo=redo;
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#smaRedo").onclick=redo;
-  const sl=q("#smaCur");
-  if(sl)sl.addEventListener("input",()=>setCur(+sl.value));
-  q("#smaCurMinus").onclick=()=>setCur(b.Iset-0.5);
-  q("#smaCurPlus").onclick=()=>setCur(b.Iset+0.5);
-  const ps=q("#smaPos");
-  if(ps)ps.addEventListener("input",()=>setPos(+ps.value));
-  q("#smaPosMinus").onclick=()=>setPos(b.x-1);
-  q("#smaPosPlus").onclick=()=>setPos(b.x+1);
-  stage.querySelectorAll("[data-smatilt]").forEach(ch=>{ch.onclick=()=>{b.tilt=+ch.dataset.smatilt;paint();};});
   q("#smaRec").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
-    if(b.runs.length>=LAB_SMA.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى للقياسات: أكمل من تبويب الرسم والاستخراج، أو احذف قياسًا من الجدول، أو امسح الكل وابدأ من جديد.","You reached the maximum number of runs: continue from the graph and extraction tab, or delete a run from the table, or clear all and start afresh.");return;}
+    if(b.runs.length>=LAB_SMA.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذا الملف: أكمل من تبويب الرسم والاستخراج، أو احذف قياسًا من الجدول، أو ركّب ملفًا آخر من الصينية، أو امسح الكل وابدأ من جديد.","You reached the maximum number of runs of this solenoid: continue from the graph and extraction tab, or delete a run from the table, or fit another solenoid from the tray, or clear all and start afresh.");return;}
     recordRun();
   };
   paint();
@@ -60388,7 +60576,7 @@ function paintSmaData(session){
     :c==="tilt"?T("مستبعد: المسبار مائل عن محور المجال","Excluded: probe tilted off the axis of the field")
     :T("محسوب","Counted");
   /* ----- readings table pane ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: ملف لولبي طوله ","The stated bench constants: a solenoid of length ")}<b dir="ltr">50 cm</b>${T(" ونصف قطره "," and radius ")}<b dir="ltr">4 cm</b>${T("، ومسطرة مدرجة بالسنتيمتر على محوره من المركز 0 إلى 35 cm وموضع الطرف عند 25 cm، وعداد المسبار رقمي دقته "," , a ruler graduated in centimetres on its axis from the centre at 0 to 35 cm with the position of the end at 25 cm, a digital probe meter of resolution ")}<b dir="ltr">0.01 mT</b>${T("، والأميتر من صفر إلى 3 A على درجات نصف أمبير، وزمن ثبات التيار المعلن بعد أي تغيير 2.5 ثانية يعلنه مصباح الثبات في المشهد. القياس المحسوب في الاستخراج هو ما سُجّل بمسبار مستلقٍ على المحور وتيار ثابت، والمطلوب 6 قياسات محسوبة عند ستة مواضع مختلفة تشمل المركز والطرف. كل القيم في الجدول من أرقامك أنت."," , an ammeter from zero to 3 A on half ampere detents, and a stated current settling time of 2.5 seconds after any change, announced by the settling lamp in the scene. A run counts in the extraction when it was recorded with the probe lying on the axis and the current settled, and 6 counted runs at six different positions including the centre and the end are required. Every value in the table comes from your own numbers.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0"><b>${T("الجدول المعروض: قياسات الملف العينة ","The table shown: the runs of sample solenoid ")}${AR((b.sampleIx||0)+1)}${T(" من ثلاثة على الصينية، ولكل ملف جدوله المحفوظ عند التبديل."," of three on the tray, and every solenoid keeps its own table when you switch.")}</b></p><p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: ملف لولبي طوله ","The stated bench constants: a solenoid of length ")}<b dir="ltr">50 cm</b>${T(" ونصف قطره "," and radius ")}<b dir="ltr">4 cm</b>${T("، ومسطرة مدرجة بالسنتيمتر على محوره من المركز 0 إلى 35 cm وموضع الطرف عند 25 cm، وعداد المسبار رقمي دقته "," , a ruler graduated in centimetres on its axis from the centre at 0 to 35 cm with the position of the end at 25 cm, a digital probe meter of resolution ")}<b dir="ltr">0.01 mT</b>${T("، والأميتر من صفر إلى 3 A على درجات نصف أمبير، وزمن ثبات التيار المعلن بعد أي تغيير 2.5 ثانية يعلنه مصباح الثبات في المشهد. القياس المحسوب في الاستخراج هو ما سُجّل بمسبار مستلقٍ على المحور وتيار ثابت، والمطلوب 6 قياسات محسوبة عند ستة مواضع مختلفة تشمل المركز والطرف. كل القيم في الجدول من أرقامك أنت."," , an ammeter from zero to 3 A on half ampere detents, and a stated current settling time of 2.5 seconds after any change, announced by the settling lamp in the scene. A run counts in the extraction when it was recorded with the probe lying on the axis and the current settled, and 6 counted runs at six different positions including the centre and the end are required. Every value in the table comes from your own numbers.")}</p>`;
   if(b.runs.length){
     th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("الموضع x (cm)","Position x (cm)")}</th><th>${T("قراءتك للأميتر I (A)","Your ammeter reading I (A)")}</th><th>${T("قراءتك لعداد المسبار B (mT)","Your probe meter reading B (mT)")}</th><th>${T("كثافة الفيض لكل أمبير B/I (mT/A)","Flux density per ampere B/I (mT/A)")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${b.runs.map((r,i)=>{
       return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.x}</td><td dir="ltr">${r.I}</td><td dir="ltr">${r.B}</td><td dir="ltr">${(r.B/r.I).toFixed(3)}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delsma="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
@@ -60408,7 +60596,7 @@ function paintSmaData(session){
   if(!ex.ok){
     out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 6 قياسات محسوبة عند ستة مواضع مختلفة تشمل المركز عند 0 cm والطرف عند 25 cm: قياساتك المحسوبة الآن ","The extraction opens after 6 counted runs at six different positions including the centre at 0 cm and the end at 25 cm: your counted runs now are ")}${AR(ex.gates.counted)}${T(" عند مواضع مختلفة عددها "," at distinct positions numbering ")}${AR(ex.gates.distinct)}${T(". أكمل قياسات بمسبار مستلقٍ على المحور وتيار ثابت حتى تكتمل.",". Complete runs with the probe lying on the axis and the current settled until they are complete.")}</p>`;
     if(ex.gates.tilt){
-      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: كان المسبار مائلًا عن محور المجال أثناء القياس، فالمسبار لا يقرأ كثافة الفيض نفسها بل مركبة المجال على محوره فقط، أي كثافة الفيض في جيب تمام زاوية الميل، فهبطت القراءة هبوطًا منهجيًا مقداره 13.4 بالمئة عند ميل 30 درجة و29.3 بالمئة عند ميل 45 درجة. هذا الهبوط ليس خطأ قراءة عشوائيًا بل إزاحة ثابتة الاتجاه تفسد خريطة المجال كلها، ولهذا يُستبعد القياس المائل. المطلوب بالضبط: أعد أزرار «ميل المسبار عن محور المجال» إلى «الميل 0°» حتى يستلقي المسبار على محور المجال تمامًا، ثم أعد قياس الموضع نفسه.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: the probe was tilted off the axis of the field during the measurement, so the probe does not read the flux density itself but only the component of the field along its axis, that is the flux density times the cosine of the tilt angle, and the reading fell by a systematic drop of 13.4 percent at a tilt of 30 degrees and 29.3 percent at a tilt of 45 degrees. This drop is not a random reading error but a fixed direction shift that spoils the whole field map, which is why the tilted run is excluded. Exactly what is required: return the tilt of the probe off the axis of the field buttons to tilt 0 degrees, until the probe lies exactly on the axis of the field, then repeat the measurement of the same position.")}</p>`;
+      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: كان المسبار مائلًا عن محور المجال أثناء القياس، فالمسبار لا يقرأ كثافة الفيض نفسها بل مركبة المجال على محوره فقط، أي كثافة الفيض في جيب تمام زاوية الميل، فهبطت القراءة هبوطًا منهجيًا مقداره 13.4 بالمئة عند ميل 30 درجة و29.3 بالمئة عند ميل 45 درجة. هذا الهبوط ليس خطأ قراءة عشوائيًا بل إزاحة ثابتة الاتجاه تفسد خريطة المجال كلها، ولهذا يُستبعد القياس المائل. المطلوب بالضبط: اضغط مقبض ميل المسبار النحاسي على عربته حتى يعود الميل إلى 0° ويستلقي المسبار على محور المجال تمامًا، ثم أعد قياس الموضع نفسه.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: the probe was tilted off the axis of the field during the measurement, so the probe does not read the flux density itself but only the component of the field along its axis, that is the flux density times the cosine of the tilt angle, and the reading fell by a systematic drop of 13.4 percent at a tilt of 30 degrees and 29.3 percent at a tilt of 45 degrees. This drop is not a random reading error but a fixed direction shift that spoils the whole field map, which is why the tilted run is excluded. Exactly what is required: tap the brass tilt knob of the probe on its carriage until the tilt returns to 0 degrees and the probe lies exactly on the axis of the field, then repeat the measurement of the same position.")}</p>`;
     }
     if(ex.gates.unsettled){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل قبل أن يثبت التيار بعد تغييره. فالتيار في ملف لولبي حقيقي لا يقفز إلى قيمته الجديدة لحظيًا، بل يصعد إليها تدريجيًا بفعل محاثة الملف، وأثناء الصعود يكون المجال أضعف من قيمته الثابتة بنسبة صعود التيار نفسه، فقراءة عداد المسبار في تلك اللحظات قراءة عابرة أصغر من الحقيقية بمقدار يعتمد على لحظة القياس بالضبط ولا يمكن تصحيحه من الرقم المسجل وحده. إدخال هذا القياس في الخريطة يكذب نتيجتك كلها، ولهذا يُستبعد. المطلوب بالضبط: بعد أي تغيير في التيار انتظر حتى يخضرّ مصباح «التيار ثابت» في المشهد ويقف مؤشر الأميتر على درجته (زمن الثبات المعلن 2.5 ثانية)، ثم أعد قياس الموضع نفسه.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: it was recorded before the current had settled after being changed. The current in a real solenoid does not jump to its new value instantly, but ramps up to it gradually through the inductance of the coil, and during the ramp the field is weaker than its settled value in the same proportion as the rise of the current itself, so a reading of the probe meter in those moments is a transient reading smaller than the true one by an amount that depends on the exact moment of measurement and cannot be corrected from the recorded number alone. Including this run in the map would falsify your whole result, so it is excluded. Exactly what is required: after any change of the current, wait until the current settled lamp in the scene turns green and the needle of the ammeter stands on its detent (the stated settling time is 2.5 seconds), then repeat the measurement of the same position.")}</p>`;
@@ -60662,75 +60850,204 @@ function caxExtract(runs,N,R){
     centreI:centreI,centreAbs:centrePerA*centreI};
 }
 function caxXStr(x){return x===0?"0":(x>0?"+"+x:"−"+Math.abs(x));}
-function caxSceneSVG(b){
+function caxGenSamples(){
+  const rs=LAB_CAX.RSET.slice(),ns=LAB_CAX.NSET.slice();
+  for(let i=rs.length-1;i>0;i--){const j=ri(0,i),t=rs[i];rs[i]=rs[j];rs[j]=t;}
+  for(let i=ns.length-1;i>0;i--){const j=ri(0,i),t=ns[i];ns[i]=ns[j];ns[j]=t;}
+  return rs.map((rcm,k)=>({N:ns[k],Rcm:rcm,R:rcm/100,runs:[]}));
+}
+function cax2Post(x,ty,cap){
+  return `<rect x="${(x-4.5).toFixed(1)}" y="${ty-20}" width="9" height="20" fill="url(#cax2Steel)" stroke="#14171b" stroke-width=".8"/>
+   <circle cx="${x}" cy="${ty-24}" r="8.5" fill="${cap}" stroke="#101216" stroke-width="1.4"/>
+   <circle cx="${x}" cy="${ty-24}" r="3" fill="#0c0e10"/>`;
+}
+function cax2Wire(d,color,w){
+  return `<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="${(w||5)+3}" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><path d="${d}" fill="none" stroke="${color}" stroke-width="${w||5}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function cax2LCD(x,y,w,val,unit){
+  return `<rect x="${x}" y="${y}" width="${w}" height="46" rx="7" fill="#101216"/>
+   <rect x="${x+5}" y="${y+5}" width="${w-10}" height="36" rx="4" fill="#c9dcb2"/>
+   <text x="${x+w-32}" y="${y+33}" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="27" font-weight="700" fill="#1d2812">${val}</text>
+   <text x="${x+w-24}" y="${y+33}" font-size="13" font-weight="700" fill="#1d2812">${unit}</text>`;
+}
+function cax2Screw(x,y){
+  return `<g><circle cx="${x}" cy="${y}" r="3.2" fill="#59616a" stroke="#14171b" stroke-width="1"/><line x1="${x-2}" y1="${y}" x2="${x+2}" y2="${y}" stroke="#14171b" stroke-width="1.1"/></g>`;
+}
+function cax2SceneInner(b){
   const Bd=caxBDisplay(b);
-  const ptA=(cx,cy,r,f)=>{const th=(135-90*f)*Math.PI/180;return [cx+r*Math.cos(th),cy-r*Math.sin(th)];};
-  let ticksA="";
-  for(let j=0;j<=12;j++){
-    const f=j/12,a=ptA(62,208,27,f),c=ptA(62,208,27-(j%3===0?7:4),f);
-    ticksA+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}" stroke="var(--ink)" stroke-width="${j%3===0?1.4:0.8}"/>`;
+  const RED="#cf3a2c",BLK="#23262b",LEAD="#59616a";
+  const offS=(b.offS!==undefined?b.offS:(b.off||0)),off=Math.abs(offS);
+  const Rpx=b.Rcm*10;
+  const px=330+b.x*9.5,py=132+offS*9.5;
+  /* supply knob: six detents, 0.5 to 3.0 A in 0.5 A steps */
+  const detIx=Math.max(0,Math.min(5,Math.round((b.Iset-0.5)/0.5)));
+  const ka=(-135+54*detIx)*Math.PI/180;
+  const kx=(76+21*Math.sin(ka)).toFixed(1),ky=(458-21*Math.cos(ka)).toFixed(1);
+  let knobTicks="";
+  for(let k=0;k<=5;k++){
+    const a=(-135+54*k)*Math.PI/180;
+    knobTicks+=`<line x1="${(76+35*Math.sin(a)).toFixed(1)}" y1="${(458-35*Math.cos(a)).toFixed(1)}" x2="${(76+41*Math.sin(a)).toFixed(1)}" y2="${(458-41*Math.cos(a)).toFixed(1)}" stroke="#79838e" stroke-width="2"/>`;
   }
-  let numsA="";
-  [0,1,2,3].forEach(v=>{const p=ptA(62,208,18,v/3);numsA+=`<text class="ins-num-sm" x="${p[0].toFixed(1)}" y="${(p[1]+3).toFixed(1)}" text-anchor="middle" style="font-size:9px" dir="ltr">${v}</text>`;});
-  const nA=ptA(62,208,22,Math.max(0,Math.min(1,b.Iset/3))),nA2=ptA(62,208,6,Math.max(0,Math.min(1,b.Iset/3)));
-  const pxC=180,scale=7,px=pxC+b.x*scale,py=88-b.off*7;
-  let ruler="";
-  for(let cm=-LAB_CAX.XMAX;cm<=LAB_CAX.XMAX;cm++){
-    const rx=pxC+cm*scale,maj=cm%3===0;
-    ruler+=`<line x1="${rx}" y1="146" x2="${rx}" y2="${maj?158:152}" stroke="var(--ink)" stroke-width="${maj?1.3:0.7}"/>`;
-    if(maj)ruler+=`<text class="ins-num-sm" x="${rx}" y="170" text-anchor="middle" style="font-size:9px" dir="ltr">${cm}</text>`;
+  let grips="";
+  for(let k=0;k<12;k++){
+    const a=k*Math.PI/6;
+    grips+=`<line x1="${(76+24.5*Math.sin(a)).toFixed(1)}" y1="${(458-24.5*Math.cos(a)).toFixed(1)}" x2="${(76+29*Math.sin(a)).toFixed(1)}" y2="${(458-29*Math.cos(a)).toFixed(1)}" stroke="#14171b" stroke-width="2.2" opacity=".55"/>`;
   }
-  const diaPx=96,diaTop=88-diaPx/2,diaBot=88+diaPx/2,cmPx=diaPx/(2*b.Rcm);
+  /* coil winding chords */
+  let chords="";
+  for(let yy=132-Rpx+10;yy<132+Rpx-5;yy+=12){
+    const hw=14*Math.sqrt(Math.max(0.05,1-Math.pow((yy-132)/Rpx,2)));
+    chords+=`<line x1="${(330-hw).toFixed(1)}" y1="${yy}" x2="${(330+hw).toFixed(1)}" y2="${yy}" stroke="#5e3c14" stroke-width="1.1" opacity="0.7"/>`;
+  }
+  /* diameter ruler beside the coil */
   let dia="";
   for(let k=0;k<=2*b.Rcm;k++){
-    const yy=diaTop+k*cmPx;
-    dia+=`<line x1="146" y1="${yy.toFixed(1)}" x2="${k%2===0?134:139}" y2="${yy.toFixed(1)}" stroke="var(--ink)" stroke-width="${k%2===0?1.2:0.7}"/>`;
+    const yy=132-Rpx+k*10;
+    dia+=`<line x1="292" y1="${yy}" x2="${k%2===0?281:286}" y2="${yy}" stroke="#d5dbe1" stroke-width="${k%2===0?1.2:0.7}"/>`;
   }
-  const status=
-    b.tilt!==0?T("المسبار مائل عن محور المجال بمقدار "+b.tilt+"°: المسبار يقيس مركبة المجال على محوره فقط فتنقص القراءة بجيب تمام زاوية الميل، وأي قياس بهذا الميل سيُستبعد. أعد الميل إلى 0° أو نفّذ القياس لترى الاستبعاد بنفسك","The probe is tilted off the axis of the field by "+b.tilt+" degrees: the probe measures only the component of the field along its axis, so the reading falls by the cosine of the tilt angle, and any run at this tilt will be excluded. Return the tilt to 0 degrees, or take the measurement to see the exclusion yourself")
-    :b.off!==0?T("المسبار مزاح عن خط المحور شعاعيًا بمقدار "+b.off+" cm: قراءة العداد التي تراها الآن هي قيمة المجال خارج المحور عند هذه الإزاحة، وهي قيمة مختلفة عن قيمة المحور عند الموضع نفسه، وأي قياس بهذه الإزاحة سيُستبعد. أعد الإزاحة إلى «على المحور 0 cm» أو نفّذ القياس لترى الاستبعاد بنفسك","The probe is shifted radially off the axis line by "+b.off+" cm: the meter reading you see now is the off axis value of the field at this shift, a different value from the axial value at the same position, and any run at this shift will be excluded. Return the shift to on the axis 0 cm, or take the measurement to see the exclusion yourself")
-    :T("المسبار عند الموضع "+caxXStr(b.x)+" cm من المركز على خط المحور تمامًا: اقرأ عداد المسبار والأميتر بيدك واكتب قراءتيك ثم سجّل القياس، وحرّك المسبار بيدك إلى الموضع التالي","The probe is at the position "+caxXStr(b.x)+" cm from the centre, exactly on the axis line: read the probe meter and the ammeter by hand, type your two readings, then record the run, and move the probe by your hand to the next position");
-  return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("ملف دائري يغذيه تيار يقرأ على أميتر، وعلى محوره مسطرة مدرجة في الاتجاهين ينزلق عليها مسبار هول يحركه المتعلم بيده، ومسطرة قطر تقيس قطر الملف","A circular coil fed by a current read on an ammeter, with a graduated ruler on its axis in both directions along which a Hall probe slides, moved by the learner by hand, and a diameter ruler measuring the diameter of the coil")}">
-   <text class="ins-num-sm" x="180" y="22" text-anchor="middle">${T("الملف الدائري: ","The circular coil: ")}<tspan dir="ltr">${b.N}</tspan>${T(" لفة، ونصف القطر "," turns, radius ")}<tspan dir="ltr">${b.Rcm} cm</tspan></text>
-   <line x1="24" y1="88" x2="336" y2="88" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.6"/>
-   <line x1="40" y1="88" x2="150" y2="88" stroke="var(--teal)" stroke-width="1.6"/><path d="M150 88 l-7 -3.4 v6.8 z" fill="var(--teal)"/>
-   <line x1="210" y1="88" x2="320" y2="88" stroke="var(--teal)" stroke-width="1.6"/><path d="M320 88 l-7 -3.4 v6.8 z" fill="var(--teal)"/>
-   <text class="ins-num-sm" x="330" y="80" text-anchor="end" style="font-size:9px">B</text>
-   <ellipse cx="180" cy="88" rx="11" ry="48" fill="var(--surface2)" stroke="var(--ink)" stroke-width="2"/>
-   <ellipse cx="180" cy="88" rx="4.5" ry="41" fill="none" stroke="var(--ink)" stroke-width="1" opacity="0.5"/>
-   <line x1="169" y1="64" x2="191" y2="64" stroke="var(--ink)" stroke-width="1.1" opacity="0.55"/>
-   <line x1="169" y1="88" x2="191" y2="88" stroke="var(--ink)" stroke-width="1.1" opacity="0.55"/>
-   <line x1="169" y1="112" x2="191" y2="112" stroke="var(--ink)" stroke-width="1.1" opacity="0.55"/>
-   <line x1="146" y1="${diaTop}" x2="146" y2="${diaBot}" stroke="var(--ink)" stroke-width="1.4"/>
-   ${dia}
-   <text class="ins-num-sm" transform="rotate(-90 128 88)" x="128" y="88" text-anchor="middle" style="font-size:9px">${T("مسطرة القطر (cm)","Diameter ruler (cm)")}</text>
-   <text class="ins-num-sm" x="146" y="${diaBot+14}" text-anchor="middle" style="font-size:9px">${T("القطر ","Diameter ")}<tspan dir="ltr">${2*b.Rcm} cm</tspan></text>
-   <line x1="${pxC-LAB_CAX.XMAX*scale}" y1="146" x2="${pxC+LAB_CAX.XMAX*scale}" y2="146" stroke="var(--ink)" stroke-width="1.6"/>
-   ${ruler}
-   <text class="ins-num-sm" x="${pxC+LAB_CAX.XMAX*scale}" y="182" text-anchor="end" style="font-size:9px">${T("المسطرة على المحور من المركز (cm)","Ruler on the axis from the centre (cm)")}</text>
-   ${b.off!==0?`<line x1="${px}" y1="88" x2="${px}" y2="${py}" stroke="#d64545" stroke-width="1.4" stroke-dasharray="3 3"/>`:""}
-   <g transform="translate(${px} ${py}) rotate(${b.tilt})">
-     <rect x="-8" y="-22" width="16" height="44" rx="5" fill="#c98f3d" stroke="var(--ink)" stroke-width="1.6"/>
-     <line x1="-8" y1="-7" x2="8" y2="-7" stroke="var(--ink)" stroke-width="1.1"/>
-     <line x1="-8" y1="7" x2="8" y2="7" stroke="var(--ink)" stroke-width="1.1"/>
-     <circle cx="0" cy="-15" r="3.2" fill="#d64545"/>
+  /* position ruler, -18 to +18 cm */
+  let ruler="";
+  for(let cm=-18;cm<=18;cm++){
+    const rx=330+cm*9.5,maj=cm%3===0;
+    ruler+=`<line x1="${rx.toFixed(1)}" y1="226" x2="${rx.toFixed(1)}" y2="${maj?240:233}" stroke="#d5dbe1" stroke-width="${maj?1.3:0.7}"/>`;
+    if(maj)ruler+=`<text x="${rx.toFixed(1)}" y="254" text-anchor="middle" font-size="10" font-weight="700" fill="#e8eef4" dir="ltr">${cm>0?"+"+cm:cm}</text>`;
+  }
+  /* sample tray: three coil cartridges, tap one to fit it */
+  let tray="";
+  b.samples.forEach((s,ix)=>{
+    const cx=456+ix*88,act=ix===b.sampleIx;
+    const cnt=s.runs.filter(r=>r.counted).length;
+    tray+=`<g>
+      <rect x="${cx}" y="16" width="78" height="44" rx="8" fill="${act?"#3d4a42":"url(#cax2Body)"}" stroke="${act?"#7ee2a0":"#101216"}" stroke-width="${act?2.4:1.3}"/>
+      <ellipse cx="${cx+22}" cy="34" rx="8" ry="${(8+s.Rcm*1.8).toFixed(1)}" fill="url(#cax2Copper)" stroke="#14171b" stroke-width="1"/>
+      <text x="${cx+24}" y="57" text-anchor="middle" font-size="8.5" fill="#aeb9c2" dir="ltr">R = ${s.Rcm} cm</text>
+      <text x="${cx+64}" y="45" text-anchor="middle" font-size="17" font-weight="800" fill="#e8eef4">${ix+1}</text>
+      <text x="${cx+58}" y="57" text-anchor="middle" font-size="8" fill="${act?"#7ee2a0":"#8b96a1"}">${T("محسوبة ","counted ")}${cnt}</text>
+    </g>`;
+  });
+  return `
+   <defs>
+    <linearGradient id="cax2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/></linearGradient>
+    <linearGradient id="cax2Body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/></linearGradient>
+    <linearGradient id="cax2Steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/></linearGradient>
+    <linearGradient id="cax2Brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/></linearGradient>
+    <linearGradient id="cax2Copper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0a458"/><stop offset=".55" stop-color="#b97c2e"/><stop offset="1" stop-color="#8a5a1d"/></linearGradient>
+    <radialGradient id="cax2KnobG" cx=".38" cy=".34" r=".95"><stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/></radialGradient>
+   </defs>
+   <rect x="0" y="0" width="720" height="540" fill="url(#cax2Bg)"/>
+   <rect x="0" y="452" width="720" height="88" fill="#22262c"/>
+   <rect x="0" y="452" width="720" height="10" fill="#39414b"/>
+   <rect x="0" y="500" width="720" height="3" fill="#101216"/>
+   <rect x="0" y="503" width="720" height="37" fill="#1a1d22"/>
+   <ellipse cx="118" cy="516" rx="96" ry="7" fill="#000" opacity=".32"/>
+   <ellipse cx="294" cy="516" rx="84" ry="7" fill="#000" opacity=".32"/>
+   <ellipse cx="466" cy="516" rx="84" ry="7" fill="#000" opacity=".32"/>
+   <ellipse cx="632" cy="516" rx="76" ry="7" fill="#000" opacity=".32"/>
+   ${cax2Wire("M 170 288 L 170 262 L 20 262 L 20 70 L 306 70 L 306 38",RED)}
+   ${cax2Wire("M 354 38 L 354 76 L 692 76 L 692 264 L 330 264 L 330 284",RED)}
+   ${cax2Wire("M 258 288 L 258 300 L 44 300 L 44 290",BLK)}
+   ${cax2Wire(`M 466 306 L 466 276 L ${px.toFixed(1)} 276 L ${px.toFixed(1)} 284`,LEAD,3)}
+   <text x="24" y="36" font-size="14" font-weight="700" fill="#e8eef4">${T("الملف الدائري — العينة ","CIRCULAR COIL — SAMPLE ")}${b.sampleIx+1}</text>
+   <text x="24" y="56" font-size="10.5" fill="#9fb0bd" dir="ltr">N = ${b.N} turns</text>
+   <text x="448" y="42" text-anchor="end" font-size="11" font-weight="700" fill="#9fb0bd">${T("صينية العينات:","SAMPLE TRAY:")}</text>
+   ${tray}
+   <g>
+    <line x1="56" y1="132" x2="664" y2="132" stroke="#79838e" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.6"/>
+    <line x1="76" y1="132" x2="296" y2="132" stroke="#2ea88a" stroke-width="2"/><path d="M296 132 l-7 -3.4 v6.8 z" fill="#2ea88a"/>
+    <line x1="364" y1="132" x2="620" y2="132" stroke="#2ea88a" stroke-width="2"/><path d="M620 132 l-7 -3.4 v6.8 z" fill="#2ea88a"/>
+    <rect x="288" y="58" width="84" height="14" rx="3" fill="#272c33" stroke="#101216" stroke-width="1.2"/>
+    ${cax2Post(306,58,"#c23a2e")}
+    ${cax2Post(354,58,"#26292e")}
+    <text x="294" y="40" text-anchor="end" font-size="13" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="366" y="40" text-anchor="start" font-size="13" font-weight="700" fill="#d5dbe1">−</text>
+    <line x1="314" y1="72" x2="324" y2="${132-Rpx+4}" stroke="#b97c2e" stroke-width="2.5"/>
+    <line x1="346" y1="72" x2="336" y2="${132-Rpx+4}" stroke="#b97c2e" stroke-width="2.5"/>
+    <rect x="322" y="${132+Rpx}" width="16" height="${210-(132+Rpx)}" fill="#272c33" stroke="#101216" stroke-width="1"/>
+    <rect x="296" y="210" width="68" height="8" rx="3" fill="#272c33" stroke="#101216" stroke-width="1"/>
+    <ellipse cx="330" cy="132" rx="14" ry="${Rpx}" fill="url(#cax2Copper)" stroke="#14171b" stroke-width="1.3"/>
+    <ellipse cx="330" cy="132" rx="5.5" ry="${Rpx-9}" fill="#14171b" opacity="0.8"/>
+    ${chords}
+    <line x1="292" y1="${132-Rpx}" x2="292" y2="${132+Rpx}" stroke="#d5dbe1" stroke-width="1.4"/>
+    ${dia}
+    <text transform="rotate(-90 278 132)" x="278" y="132" text-anchor="middle" font-size="10" fill="#aeb9c2" dir="ltr">2R = ${2*b.Rcm} cm</text>
+    <line x1="159" y1="226" x2="501" y2="226" stroke="#d5dbe1" stroke-width="1.6"/>
+    ${ruler}
+    <text x="501" y="218" text-anchor="end" font-size="9.5" fill="#9fb0bd">${T("المسطرة على المحور من المركز (cm)","RULER ON THE AXIS FROM THE CENTRE (cm)")}</text>
    </g>
-   <line x1="${px}" y1="${py-22}" x2="${px}" y2="${py-32}" stroke="var(--ink)" stroke-width="2"/>
-   <circle cx="${px}" cy="${py-36}" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.8"/>
-   <rect id="caxProbeHit" x="${px-20}" y="${py-44}" width="40" height="80" fill="rgba(0,0,0,0)" style="cursor:grab;touch-action:none" tabindex="0" role="button" aria-label="${T("مسبار هول: اسحبه بيدك يمينًا ويسارًا على المسطرة، أو ركّز عليه واستخدم الأسهم لتحريكه سنتيمترًا سنتيمترًا","Hall probe: drag it by hand right and left along the ruler, or focus it and use the arrow keys to move it centimetre by centimetre")}"/>
-   <text class="ins-num-sm" x="${px}" y="140" text-anchor="middle" style="font-size:9px">${T("المسبار: اسحبه بيدك","Probe: drag it by hand")}</text>
-   <path d="M ${ptA(62,208,27,0)[0].toFixed(1)} ${ptA(62,208,27,0)[1].toFixed(1)} A 27 27 0 0 1 ${ptA(62,208,27,1)[0].toFixed(1)} ${ptA(62,208,27,1)[1].toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
-   ${ticksA}${numsA}
-   <line x1="${nA2[0].toFixed(1)}" y1="${nA2[1].toFixed(1)}" x2="${nA[0].toFixed(1)}" y2="${nA[1].toFixed(1)}" stroke="#d64545" stroke-width="2.2"/>
-   <circle cx="62" cy="208" r="5" fill="var(--ink)"/>
-   <text class="ins-num-sm" x="62" y="172" text-anchor="middle" style="font-weight:700">A</text>
-   <text class="ins-num-sm" x="62" y="248" text-anchor="middle">${T("الأميتر: تيار الملف","Ammeter: coil current")}</text>
-   <rect x="150" y="190" width="186" height="52" rx="8" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.8"/>
-   <text x="243" y="214" text-anchor="middle" dir="ltr" style="font-size:24px;font-weight:700;fill:var(--ink);font-family:monospace">${Bd.toFixed(2)}</text>
-   <text class="ins-num-sm" x="243" y="232" text-anchor="middle">${T("عداد المسبار: كثافة الفيض (mT)","Probe meter: flux density (mT)")}</text>
-   <text class="ins-num-sm" x="243" y="182" text-anchor="middle">${T("الموضع على المسطرة: ","Position on the ruler: ")}<tspan dir="ltr">x = ${caxXStr(b.x)} cm</tspan></text>
-  </svg>
-  <p class="small" style="margin:2px 0 0;text-align:center">${status}</p>`;
+   <g>
+    ${offS!==0?`<line x1="${px.toFixed(1)}" y1="132" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#d64545" stroke-width="1.6" stroke-dasharray="3 3"/>`:""}
+    <line x1="${px.toFixed(1)}" y1="218" x2="${px.toFixed(1)}" y2="${(py+24).toFixed(1)}" stroke="#59616a" stroke-width="3"/>
+    <rect x="${(px-14).toFixed(1)}" y="218" width="28" height="18" rx="4" fill="#272c33" stroke="#101216" stroke-width="1.2"/>
+    <line x1="${px.toFixed(1)}" y1="236" x2="${px.toFixed(1)}" y2="272" stroke="#59616a" stroke-width="3"/>
+    <g transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${b.tilt})">
+      <rect x="-9" y="-24" width="18" height="48" rx="6" fill="url(#cax2Copper)" stroke="#14171b" stroke-width="1.3"/>
+      <line x1="-9" y1="-8" x2="9" y2="-8" stroke="#5e3c14" stroke-width="1.2"/>
+      <line x1="-9" y1="8" x2="9" y2="8" stroke="#5e3c14" stroke-width="1.2"/>
+      <circle cx="0" cy="-17" r="3.4" fill="#d64545" stroke="#14171b" stroke-width=".7"/>
+    </g>
+    <circle cx="${px.toFixed(1)}" cy="282" r="11" fill="url(#cax2Brass)" stroke="#101216" stroke-width="1.2"/>
+    <line x1="${px.toFixed(1)}" y1="282" x2="${(px+8*Math.sin(b.tilt*Math.PI/180)).toFixed(1)}" y2="${(282-8*Math.cos(b.tilt*Math.PI/180)).toFixed(1)}" stroke="#14171b" stroke-width="2" stroke-linecap="round"/>
+    <text x="${(px+16).toFixed(1)}" y="286" font-size="10" font-weight="700" fill="${b.tilt===0?"#7ee2a0":"#f5c542"}">${T("الميل ","TILT ")}${b.tilt}°</text>
+    <text x="${px.toFixed(1)}" y="${(py-34).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="#aeb9c2">${T("المسبار: اسحبه بيدك","PROBE: DRAG IT BY HAND")}</text>
+    <rect id="caxProbeHit" x="${(px-30).toFixed(1)}" y="${(py-40).toFixed(1)}" width="60" height="${(240-(py-40)).toFixed(1)}" fill="rgba(0,0,0,0)" style="cursor:grab;touch-action:none" tabindex="0" role="button" aria-label="${T("مسبار هول: اسحبه بيدك يمينًا ويسارًا على المسطرة ورأسيًا لإزاحته عن خط المحور، أو ركّز عليه واستخدم الأسهم","Hall probe: drag it by hand right and left along the ruler and vertically to shift it off the axis line, or focus it and use the arrow keys")}"/>
+   </g>
+   <g>
+    <rect x="16" y="312" width="184" height="200" rx="14" fill="url(#cax2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="16" y="312" width="184" height="15" rx="7" fill="#ffffff" opacity=".07"/>
+    ${cax2Post(44,312,"#26292e")}
+    ${cax2Post(170,312,"#c23a2e")}
+    <text x="44" y="282" text-anchor="middle" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="170" y="282" text-anchor="middle" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="108" y="342" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">DC POWER SUPPLY</text>
+    ${cax2LCD(34,352,120,b.Iset.toFixed(1),"A")}
+    <text x="94" y="412" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">SET CURRENT</text>
+    ${knobTicks}
+    <text x="36" y="500" text-anchor="middle" font-size="10" fill="#8b96a1">0.5</text>
+    <text x="116" y="500" text-anchor="middle" font-size="10" fill="#8b96a1">3.0</text>
+    <circle cx="76" cy="458" r="30" fill="url(#cax2KnobG)" stroke="#101216" stroke-width="1.5"/>
+    ${grips}
+    <line x1="76" y1="458" x2="${kx}" y2="${ky}" stroke="#f2f5f7" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="76" cy="458" r="6" fill="#1e2227" stroke="#79838e" stroke-width="1"/>
+    <circle cx="76" cy="458" r="47" fill="#ffffff" opacity="0" style="cursor:grab"/>
+    <text x="168" y="452" text-anchor="middle" font-size="9.5" fill="#79838e">CURRENT</text>
+    <text x="168" y="468" text-anchor="middle" font-size="9" fill="#79838e">0.5 A STEPS</text>
+   </g>
+   <g>
+    <rect x="216" y="312" width="156" height="200" rx="12" fill="url(#cax2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="216" y="312" width="156" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    ${cax2Post(258,312,"#26292e")}
+    ${cax2Post(330,312,"#c23a2e")}
+    <text x="245" y="282" text-anchor="end" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
+    <text x="343" y="282" text-anchor="start" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
+    <text x="294" y="342" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">AMMETER</text>
+    ${cax2LCD(224,360,140,b.Iset.toFixed(2),"A")}
+    <text x="294" y="432" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">IN SERIES</text>
+    <text x="294" y="454" text-anchor="middle" font-size="9.5" fill="#79838e">0.01 A RES</text>
+    ${cax2Screw(228,500)}${cax2Screw(360,500)}
+   </g>
+   <g>
+    <rect x="388" y="312" width="156" height="200" rx="12" fill="url(#cax2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="388" y="312" width="156" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <circle cx="466" cy="306" r="7" fill="#272c33" stroke="#79838e" stroke-width="1.4"/>
+    <circle cx="466" cy="306" r="2.6" fill="#0c0e10"/>
+    <text x="466" y="342" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.2" fill="#b6c1ca">HALL PROBE METER</text>
+    ${cax2LCD(396,360,140,Bd.toFixed(2),"mT")}
+    <text x="466" y="432" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">FLUX DENSITY B</text>
+    <text x="466" y="454" text-anchor="middle" font-size="9.5" fill="#79838e">0.01 mT RES</text>
+    ${cax2Screw(400,500)}${cax2Screw(532,500)}
+   </g>
+   <g>
+    <rect x="560" y="312" width="144" height="200" rx="12" fill="url(#cax2Body)" stroke="#101216" stroke-width="1.5"/>
+    <rect x="560" y="312" width="144" height="13" rx="6" fill="#ffffff" opacity=".07"/>
+    <text x="632" y="342" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.2" fill="#b6c1ca">${T("حالة المسبار","PROBE STATE")}</text>
+    <text x="632" y="384" text-anchor="middle" font-family="ui-monospace,'Courier New',monospace" font-size="15" font-weight="700" fill="#e8eef4" dir="ltr">x = ${caxXStr(b.x)} cm</text>
+    <text x="632" y="404" text-anchor="middle" font-size="10" fill="#aeb9c2">${T("الموضع من المركز","POSITION FROM CENTRE")}</text>
+    <text x="632" y="432" text-anchor="middle" font-size="11.5" font-weight="700" fill="${b.tilt===0?"#7ee2a0":"#f5c542"}">${T("الميل ","TILT ")}${b.tilt}°</text>
+    <text x="632" y="456" text-anchor="middle" font-size="11.5" font-weight="700" fill="${off===0?"#7ee2a0":"#f5c542"}">${T("الإزاحة الشعاعية ","RADIAL SHIFT ")}${off} cm</text>
+    <text x="632" y="482" text-anchor="middle" font-size="8.5" fill="#79838e">${T("اسحب المسبار رأسيًا","DRAG THE PROBE VERTICALLY")}</text>
+    <text x="632" y="496" text-anchor="middle" font-size="8.5" fill="#79838e">${T("لإزاحته عن خط المحور","TO SHIFT IT OFF THE AXIS")}</text>
+    ${cax2Screw(572,500)}${cax2Screw(692,500)}
+   </g>`;
 }
 </script>
 <script>
@@ -60773,16 +61090,47 @@ Object.assign(LAB_DEFS,{
      the source is a single circular coil, the map is
      symmetric in both directions from the centre, and the
      extracted results are the centre value and the radius of
-     the coil itself, recovered from the half value positions. */
+     the coil itself, recovered from the half value positions.
+     REBUILT to the Exp 11 pattern (2026-12-05): the bench is
+     drawn as real apparatus on the dark lab table in one
+     persistent 720x540 SVG scene — a sample tray of three
+     coils (the three generatable radii 4, 5 and 6 cm, each
+     paired with a generatable turns count, in shuffled slots,
+     each keeping its own runs, table, graph and extraction,
+     and completing any one of them satisfies the goal), the
+     standing coil with its diameter ruler beside it, a DC
+     supply whose current knob walks the same six half-ampere
+     detents (a tap on either half steps one detent at
+     pointerdown, a circular drag walks them), a digital
+     ammeter in series, a digital Hall probe meter, and a
+     state panel carrying the probe position, tilt and radial
+     shift. The probe is dragged by hand in two dimensions:
+     horizontally along the ruler for its position and
+     vertically for its radial shift off the axis line (one
+     centimetre steps to 2 cm, returning to the axis line
+     zeroes it), and its brass tilt knob on the carriage stem
+     steps the tilt 0/30/45 degrees. The Record button
+     captures the two displayed values exactly (the current
+     on the ammeter display and the flux density on the probe
+     meter display): nothing is typed and there is no HTML
+     slider. Both meters keep ONE range on purpose, in the
+     Exp 12 sense: their detent-exact and 0.01 mT readings
+     are part of this bench's audited calibration (the
+     generation audit in LAB_CAX assumes exactly those
+     readings), so the single range is intended, not missing.
+     The physics, the generator sets, the gates and the
+     acceptance values are the shipped ones, unchanged. */
   82:{
     n:82,kind:"bench",
     formula:"B(x) = \\dfrac{\\mu_0 N I R^2}{2\\left(R^2+x^2\\right)^{3/2}} \\qquad B(0) = \\dfrac{\\mu_0 N I}{2R} \\qquad B\\left(x_{1/2}\\right) = \\tfrac{1}{2}\\,B(0) \\;\\;\\Longrightarrow\\;\\; x_{1/2} = R\\,\\sqrt{2^{2/3}-1} \\approx 0.766\\,R",
     init(session){
-      const Rcm=caxGenRcm();
       const B={
-        N:caxGenN(),Rcm:Rcm,R:Rcm/100,Iset:1.5,x:0,tilt:0,off:0,
-        runs:[],tab:"t"
+        samples:caxGenSamples(),sampleIx:0,
+        Iset:1.5,x:0,tilt:0,off:0,offS:0,
+        tab:"t"
       };
+      const s=B.samples[0];
+      B.N=s.N;B.Rcm=s.Rcm;B.R=s.R;B.runs=s.runs;
       session.bench=B;
     },
     instructions:{
@@ -60790,31 +61138,31 @@ Object.assign(LAB_DEFS,{
         aim:"قياس كثافة الفيض على محور ملف دائري معلوم عدد اللفات: تضبط تيار الملف بنفسك وتقرؤه على الأميتر بيدك، وتحرّك مسبار هول بيدك على مسطرة مدرجة على محور الملف من المركز إلى الخارج في الاتجاهين، فتقرأ كثافة الفيض على عداد المسبار بيدك عند كل موضع، وتبني جدول الموضع والمجال من قراءاتك أنت، وترسم المجال ضد الموضع فترى منحنى الجرس المتماثل حول المركز، وتستخرج قيمة المركز وتقارنها بالقيمة النظرية عند المركز، وتستخرج نصف قطر الملف من موضعي نصف القيمة على الجانبين وتقارنه بنصف القطر المقاس بالمسطرة من قطر الملف في المشهد.",
         idea:"الفكرة أن مجال حلقة تيار واحدة على محورها يجمعه قانون بيو وسافار من مساهمات عناصر الحلقة كلها: المركبات العمودية على المحور تتلاشى زوجًا زوجًا بالتماثل، وتبقى المركبات المحورية وحدها فتتجه كلها باتجاه واحد، فيخرج مجال الحلقة متناسبًا مع مساحتها وهابطًا بمكعب البعد الكلي من مركزها. والملف الدائري N لفة ملفوفة في مستوى واحد تقريبًا، فتتضاعف مساهمة الحلقة الواحدة بعدد اللفات، ويخرج مجال الملف على محوره بالصيغة المعلنة: أكبر ما يكون عند المركز حيث يساوي النفاذية في عدد اللفات في التيار على ضعف نصف القطر، ثم يهبط كلما ابتعدت عن المركز في الاتجاهين هبوطًا متماثلًا تمامًا لأن الصيغة لا تعتمد إلا على مربع الموضع، فيرسم منحنى جرس قمته عند المركز. وعند بعد معين تهبط القيمة إلى نصف قيمة المركز بالضبط، واشتقاق هذا الموضع من الصيغة يعطيه عند 0.766 من نصف القطر، فإذا قست موضعي النصف على يمين المركز ويساره استخرجت نصف قطر الملف نفسه من منحنى مجاله، وقارنته بنصف القطر الذي تقرؤه على مسطرة القطر في المشهد. ومسبار هول يقيس كثافة الفيض مباشرة عند نقطته، لكنه لا يقرأ إلا مركبة المجال العمودية على وجهه، ولهذا يجب أن يستلقي على المحور تمامًا وغير مزاح عنه.",
         steps:[
-          "اضبط تيار الملف من منزلق «تيار الملف» واستعن بزري «خطوة −» و«خطوة +» المجاورين له: المنزلق يقف على درجات نصف أمبير من 0.5 إلى 3.0 A، واقرأ موضع مؤشر الأميتر في المشهد بيدك فهو التيار الفعلي الذي ستكتبه بعد قليل.",
-          "تأكد أن أزرار «ميل المسبار عن محور المجال» على «الميل 0°» وأن أزرار «إزاحة المسبار عن خط المحور شعاعيًا» على «على المحور 0 cm»: المسبار يجب أن يستلقي على خط المحور نفسه، فالميل يجعله يقيس مركبة المجال على محوره فقط فتستبعد البوابة القياس بسببه، والإزاحة الشعاعية تجعله يقرأ قيمة خارج المحور مختلفة عن قيمة المحور عند الموضع نفسه فتستبعد البوابة القياس وتنبهك إلى العودة لخط المحور.",
-          "حرّك المسبار بيدك: امسك المسبار نفسه داخل المشهد واسحبه يمينًا ويسارًا على طول المسطرة حتى يقف عند الموضع الذي تريد قياسه، أو استخدم منزلق «موضع المسبار على المسطرة» وزري الخطوة المجاورين له. المسطرة مدرجة بالسنتيمتر من المركز 0 إلى 18 cm في كل اتجاه، وابدأ من المركز نفسه ثم تحرك سنتيمترًا سنتيمترًا في الاتجاهين.",
-          "اقرأ كثافة الفيض على عداد المسبار الرقمي في المشهد كما يعرضها بيدك (دقته 0.01 mT)، واقرأ الأميتر من جديد، واكتب القراءتين في خانة «قراءتك للأميتر» وخانة «قراءتك لعداد المسبار».",
-          "اضغط زر «تسجيل القياس»: يُسجَّل القياس عند موضع المسبار الحالي محسوبًا أو مستبعدًا مع سبب استبعاده، فانقله بيدك إلى موضع جديد وكرر القراءة والتسجيل.",
+          "اختر ملف العينة من صينية العينات أعلى يمين المشهد: على الصينية ثلاثة ملفات دائرية عينات تختلف في عدد لفاتها وفي نصف قطرها، ونصف قطر كل ملف مكتوب عليه ومقاس بمسطرة القطر بجانب الملف المركّب في المشهد، أما عدد لفاته فيُعلن أعلى المشهد. اضغط أي ملف على الصينية لتركيبه مكان المركّب، ولكل ملف قياساته وجدوله ورسمه واستخراجه المحفوظة كما هي عند التبديل بينها، وإكمال ملف واحد يكفي لتحقيق هدف التجربة.",
+          "اضبط تيار الملف ببكرة تيار مصدر القدرة أسفل يسار المشهد: اضغط نصف البكرة الأيمن لرفع التيار درجة أو نصفها الأيسر لخفضه درجة عند الضغطة نفسها، أو اسحب البكرة بحركة دائرية لتمشي بها على الدرجات. الدرجات نصف أمبير من 0.5 إلى 3.0 A، والأميتر الرقمي على التوالي يعرض التيار المضبوط على شاشته كما هو.",
+          "تأكد أن ميل المسبار صفر وأن إزاحته الشعاعية صفر: مقبض الميل النحاسي أسفل المسبار على ساق عربته، وكل ضغطة عليه تقدّم الميل درجة (0° ثم 30° ثم 45° ثم يعود إلى 0°). المسبار يجب أن يستلقي على خط المحور نفسه، فالميل يجعله يقيس مركبة المجال على محوره فقط فتستبعد البوابة القياس بسببه، والإزاحة الشعاعية تجعله يقرأ قيمة خارج المحور مختلفة عن قيمة المحور عند الموضع نفسه فتستبعد البوابة القياس وتنبهك إلى العودة لخط المحور، وحالة المسبار معروضة دائمًا في لوحة حالته.",
+          "حرّك المسبار بيدك: امسك المسبار نفسه داخل المشهد واسحبه يمينًا ويسارًا على طول المسطرة حتى يقف عند الموضع الذي تريد قياسه، واسحبه رأسيًا إن أردت إزاحته عن خط المحور (درجات سنتيمتر واحد حتى 2 cm) وأعده إلى خط المحور نفسه لتعود الإزاحة صفرًا. المسطرة مدرجة بالسنتيمتر من المركز 0 إلى 18 cm في كل اتجاه، وابدأ من المركز نفسه ثم تحرك سنتيمترًا سنتيمترًا في الاتجاهين.",
+          "اقرأ كثافة الفيض على شاشة عداد المسبار الرقمي في المشهد كما يعرضها (دقته 0.01 mT)، ثم اضغط زر «تسجيل القياس»: يلتقط الزر التيار كما تعرضه شاشة الأميتر وكثافة الفيض كما يعرضها عداد المسبار في اللحظة نفسها، فلا تكتب أي رقم بيدك.",
           "اجمع 9 قياسات محسوبة على الأقل عند تسعة مواضع مختلفة، ولا بد أن تشمل المركز عند 0 cm وثلاثة مواضع على كل جانب على الأقل، وواصل الحركة إلى الخارج على الجانبين حتى تهبط القراءة تحت نصف قيمة المركز على كل جانب، ولا تترك قفزة أكبر من سنتيمترين بين قياسين متتاليين حول موضع هبوط القراءة تحت النصف.",
-          "افتح تبويب «الرسم والاستخراج» واقرأ خطوات الاستخراج بأرقامك: لكل قياس كثافة الفيض لكل أمبير من قراءتيك، ثم قيمة المركز ومقارنتها بالقيمة النظرية، ثم موضعا نصف القيمة على الجانبين واستخراج نصف القطر منهما ومقارنته بنصف القطر المقاس بالمسطرة، ثم اضغط زر «إنهاء التجربة وحفظ النتيجة»."
+          "افتح تبويب «الرسم والاستخراج» واقرأ خطوات الاستخراج بأرقامك: لكل قياس كثافة الفيض لكل أمبير من قراءتيه الملتقطتين، ثم قيمة المركز ومقارنتها بالقيمة النظرية، ثم موضعا نصف القيمة على الجانبين واستخراج نصف القطر منهما ومقارنته بنصف القطر المقاس بالمسطرة، ثم اضغط زر «إنهاء التجربة وحفظ النتيجة»."
         ],
-        extract:"من أرقامك أنت: لكل قياس محسوب تقسم المنصة كثافة الفيض التي كتبتها من عداد المسبار على التيار الذي كتبته من الأميتر فتخرج كثافة الفيض لكل أمبير عند ذلك الموضع، فتتحرر الخريطة من التيار الذي اخترته، وتتوسط القياسات المتكررة عند الموضع الواحد. وقيمة المركز هي متوسط قياساتك المحسوبة عند الموضع صفر لكل أمبير، وتُقارن بالقيمة النظرية عند المركز وهي النفاذية في عدد لفات ملفك المعلن في التيار على ضعف نصف القطر، لكل أمبير. ومستوى النصف هو نصف قيمة مركزك المستخرجة، وموضع نصف القيمة على كل جانب يقع بين آخر قراءة فوق النصف وأول قراءة تحته، وتقرؤه المنصة من قراءتيك المحاصرتين باستيفاء العلاقة الدقيقة التي تفرضها صيغة المحور نفسها بين (قيمة المركز على القراءة) مرفوعة لأس ثلثين وبين مربع الموضع، فهذه العلاقة خطية تمامًا على المحور. ونصف القطر المستخرج هو متوسط بعدي موضعي النصف على الجانبين مقسومًا على العامل 0.766 المستخرج اشتقاقًا من الصيغة، ويُقارن بنصف القطر المقاس بالمسطرة من قطر الملف في المشهد. ونسبة الخطأ الأسوأ بين خطأ المركز وخطأ نصف القطر هي أساس تقييمك. والبوابات معلنة وصادقة: لا يُحسب قياس كان المسبار فيه مائلًا عن المحور لأن المسبار يقيس مركبة المجال على محوره فقط فتنقص القراءة بجيب تمام زاوية الميل (13.4 بالمئة عند 30 درجة و29.3 بالمئة عند 45 درجة)، والمطلوب إعادة الميل إلى صفر؛ ولا يُحسب قياس كان المسبار فيه مزاحًا عن خط المحور شعاعيًا لأن المجال خارج المحور عند نفس الموضع قيمة مختلفة حقًا عن قيمة المحور (أعلى منها في مستوى الملف وأدنى منها بعيدًا عنه)، فإدخاله يكذب منحنى المحور، والمطلوب إعادة الإزاحة إلى الصفر والعودة إلى خط المحور؛ ولا استخراج قبل 9 قياسات محسوبة عند تسعة مواضع مختلفة تشمل المركز وثلاثة مواضع على كل جانب وهبوطًا تحت النصف على الجانبين بقفزات لا تتجاوز سنتيمترين حول موضع النصف.",
-        watch:"أخطاء شائعة: إمالة المسبار عن المحور ولو قليلًا، فالمسبار لا يقرأ إلا مركبة المجال على محوره فتهبط كل قراءة مائلة بجيب تمام الزاوية هبوطًا منهجيًا. وإزاحة المسبار عن خط المحور شعاعيًا أثناء سحبه، فالقراءة عندئذ قيمة خارج المحور لا قيمة المحور، وهي عند مستوى الملف أعلى من قيمة المحور وبعيدًا عنه أدنى منها، فتتشوه قمة الجرس وجانباه. والقفز بخطوات واسعة حول موضع النصف، فالاستخراج يحتاج قراءتين محاصرتين للنصف لا يفصل بينهما أكثر من سنتيمترين على كل جانب. والتوقف قبل أن تهبط القراءة تحت نصف قيمة المركز على أحد الجانبين، فلا يكتمل استخراج نصف القطر ولا يثبت التماثل. والظن أن موضع نصف القيمة عند بعد يساوي نصف القطر كاملًا، والحقيقة أنه عند 0.766 من نصف القطر باشتقاق الصيغة. والظن أن المجال يهبط خطيًا مع البعد، والحقيقة أنه يهبط بمكعب البعد الكلي في المقام فالمنحنى جرس لا مثلث. وقراءة العداد أثناء تحريك المسبار بدل التوقف عند الموضع وقراءته وهو ساكن. وكتابة التيار المضبوط بدل التيار المقروء على مؤشر الأميتر. وحذف قياسات من الجدول حتى تسقط بوابات الاستخراج بعد اكتمالها."
+        extract:"من أرقامك أنت: لكل قياس محسوب تقسم المنصة كثافة الفيض التي التقطها زر التسجيل من عداد المسبار على التيار الذي التقطه من شاشة الأميتر فتخرج كثافة الفيض لكل أمبير عند ذلك الموضع، فتتحرر الخريطة من التيار الذي اخترته، وتتوسط القياسات المتكررة عند الموضع الواحد. وقيمة المركز هي متوسط قياساتك المحسوبة عند الموضع صفر لكل أمبير، وتُقارن بالقيمة النظرية عند المركز وهي النفاذية في عدد لفات ملفك المعلن في التيار على ضعف نصف القطر، لكل أمبير. ومستوى النصف هو نصف قيمة مركزك المستخرجة، وموضع نصف القيمة على كل جانب يقع بين آخر قراءة فوق النصف وأول قراءة تحته، وتقرؤه المنصة من قراءتيك المحاصرتين باستيفاء العلاقة الدقيقة التي تفرضها صيغة المحور نفسها بين (قيمة المركز على القراءة) مرفوعة لأس ثلثين وبين مربع الموضع، فهذه العلاقة خطية تمامًا على المحور. ونصف القطر المستخرج هو متوسط بعدي موضعي النصف على الجانبين مقسومًا على العامل 0.766 المستخرج اشتقاقًا من الصيغة، ويُقارن بنصف القطر المقاس بالمسطرة من قطر الملف في المشهد. ونسبة الخطأ الأسوأ بين خطأ المركز وخطأ نصف القطر هي أساس تقييمك. والبوابات معلنة وصادقة: لا يُحسب قياس كان المسبار فيه مائلًا عن المحور لأن المسبار يقيس مركبة المجال على محوره فقط فتنقص القراءة بجيب تمام زاوية الميل (13.4 بالمئة عند 30 درجة و29.3 بالمئة عند 45 درجة)، والمطلوب إعادة الميل إلى صفر بمقبض الميل؛ ولا يُحسب قياس كان المسبار فيه مزاحًا عن خط المحور شعاعيًا لأن المجال خارج المحور عند نفس الموضع قيمة مختلفة حقًا عن قيمة المحور (أعلى منها في مستوى الملف وأدنى منها بعيدًا عنه)، فإدخاله يكذب منحنى المحور، والمطلوب إعادة المسبار بسحبه رأسيًا إلى خط المحور نفسه حتى تصفر إزاحته؛ ولا استخراج قبل 9 قياسات محسوبة عند تسعة مواضع مختلفة تشمل المركز وثلاثة مواضع على كل جانب وهبوطًا تحت النصف على الجانبين بقفزات لا تتجاوز سنتيمترين حول موضع النصف.",
+        watch:"أخطاء شائعة: إمالة المسبار عن المحور ولو قليلًا، فالمسبار لا يقرأ إلا مركبة المجال على محوره فتهبط كل قراءة مائلة بجيب تمام الزاوية هبوطًا منهجيًا. وإزاحة المسبار عن خط المحور شعاعيًا أثناء سحبه رأسيًا سهوًا، فالقراءة عندئذ قيمة خارج المحور لا قيمة المحور، وهي عند مستوى الملف أعلى من قيمة المحور وبعيدًا عنه أدنى منها، فتتشوه قمة الجرس وجانباه، والمطلوب إعادته إلى خط المحور قبل التسجيل. والقفز بخطوات واسعة حول موضع النصف، فالاستخراج يحتاج قراءتين محاصرتين للنصف لا يفصل بينهما أكثر من سنتيمترين على كل جانب. والتوقف قبل أن تهبط القراءة تحت نصف قيمة المركز على أحد الجانبين، فلا يكتمل استخراج نصف القطر ولا يثبت التماثل. والظن أن موضع نصف القيمة عند بعد يساوي نصف القطر كاملًا، والحقيقة أنه عند 0.766 من نصف القطر باشتقاق الصيغة. والظن أن المجال يهبط خطيًا مع البعد، والحقيقة أنه يهبط بمكعب البعد الكلي في المقام فالمنحنى جرس لا مثلث. وقراءة العداد أثناء تحريك المسبار بدل التوقف عند الموضع وقراءته وهو ساكن. وحذف قياسات من الجدول حتى تسقط بوابات الاستخراج بعد اكتمالها."
       },
       en:{
         aim:"To measure the flux density along the axis of a circular coil of a known number of turns: you set the current of the coil yourself and read it on the ammeter by hand, you move a Hall probe by your hand along a graduated ruler on the axis of the coil from the centre outward in both directions, and you read the flux density on the meter of the probe by hand at every position, building your own table of position and field, plotting the field against the position so that you see the symmetric bell curve around the centre, extracting the centre value and comparing it with the theoretical centre value, and extracting the radius of the coil from the two half value positions on the two sides and comparing it with the radius measured by the ruler from the diameter of the coil in the scene.",
         idea:"The idea is that the field of a single current loop on its axis is assembled by the law of Biot and Savart from the contributions of all the elements of the loop: the components perpendicular to the axis cancel in pairs by symmetry, and only the axial components remain, all pointing in one direction, so the field of the loop comes out proportional to its area and falling with the cube of the total distance from its centre. A circular coil of N turns wound in nearly one plane multiplies the contribution of the single loop by the number of turns, and the field of the coil on its axis comes out in the stated formula: greatest at the centre, where it equals the permeability times the number of turns times the current over twice the radius, then falling as you move away from the centre in either direction in a perfectly symmetric fall, because the formula depends only on the square of the position, drawing a bell curve whose peak is at the centre. At one definite distance the value falls to exactly one half of the centre value, and deriving this position from the formula puts it at 0.766 of the radius, so if you measure the two half value positions to the right and to the left of the centre you extract the radius of the coil itself from the curve of its field, and compare it with the radius you read on the diameter ruler in the scene. A Hall probe measures the flux density directly at its point, but it reads only the component of the field normal to its face, which is why it must lie exactly on the axis and not shifted off it.",
         steps:[
-          "Set the current of the coil from the coil current slider and use the step minus and step plus buttons beside it: the slider stands on half ampere detents from 0.5 to 3.0 A, and read the position of the ammeter needle in the scene by hand, for it is the actual current you will type shortly.",
-          "Make sure the tilt of the probe off the axis of the field buttons are on tilt 0 degrees and the radial shift of the probe off the axis line buttons are on on the axis 0 cm: the probe must lie on the axis line itself, for tilting makes it measure only the component of the field along its axis, so the gate excludes the run because of it, and shifting it radially makes it read an off axis value different from the axial value at the same position, so the gate excludes the run and warns you back to the axis line.",
-          "Move the probe by your hand: take hold of the probe itself in the scene and drag it right and left along the ruler until it stands at the position you want to measure, or use the probe position on the ruler slider and the two step buttons beside it. The ruler is graduated in centimetres from the centre at 0 to 18 cm in each direction, and start at the centre itself, then move centimetre by centimetre in both directions.",
-          "Read the flux density on the digital probe meter in the scene exactly as it displays it, by hand (its resolution is 0.01 mT), and read the ammeter again, and type the two readings in the your ammeter reading box and the your probe meter reading box.",
-          "Press the record the run button: the run is recorded at the current position of the probe, counted or excluded with the cause of its exclusion, so move the probe by your hand to a new position and repeat the reading and the recording.",
+          "Choose the sample coil from the sample tray at the top right of the scene: the tray holds three sample circular coils differing in their number of turns and in their radius; the radius of each coil is written on it and is measured by the diameter ruler beside the fitted coil in the scene, while its number of turns is stated at the top of the scene. Tap any coil on the tray to fit it in place of the fitted one; every coil keeps its own runs, table, graph and extraction exactly as they are when you switch between them, and completing one coil is enough to achieve the aim of the experiment.",
+          "Set the current of the coil with the current knob of the power supply at the bottom left of the scene: press the right half of the knob to raise the current one detent or its left half to lower it one detent, at the press itself, or drag the knob in a circular motion to walk it over the detents. The detents are half amperes from 0.5 to 3.0 A, and the digital ammeter in series displays the set current on its screen exactly as it is.",
+          "Make sure the tilt of the probe is zero and its radial shift is zero: the brass tilt knob sits under the probe on the stem of its carriage, and every tap on it advances the tilt one step (0 degrees, then 30, then 45, then back to 0). The probe must lie on the axis line itself, for tilting makes it measure only the component of the field along its axis, so the gate excludes the run because of it, and shifting it radially makes it read an off axis value different from the axial value at the same position, so the gate excludes the run and warns you back to the axis line, and the state of the probe is always shown in its state panel.",
+          "Move the probe by your hand: take hold of the probe itself in the scene and drag it right and left along the ruler until it stands at the position you want to measure, and drag it vertically if you want to shift it off the axis line (in steps of one centimetre up to 2 cm), returning it to the axis line itself to bring the shift back to zero. The ruler is graduated in centimetres from the centre at 0 to 18 cm in each direction, and start at the centre itself, then move centimetre by centimetre in both directions.",
+          "Read the flux density on the digital display of the probe meter in the scene exactly as it displays it (its resolution is 0.01 mT), then press the record the run button: the button captures the current exactly as the display of the ammeter shows it and the flux density exactly as the probe meter displays it at the same instant, so you type no number by hand.",
           "Gather at least 9 counted runs at nine different positions, which must include the centre at 0 cm and at least three positions on each side, and keep moving outward on both sides until the reading falls below half of the centre value on each side, and do not leave a jump wider than two centimetres between two consecutive runs around the position where the reading falls below the half.",
-          "Open the graph and extraction tab and read the extraction steps with your numbers: for every run the flux density per ampere from your two readings, then the centre value and its comparison with the theoretical value, then the two half value positions on the two sides and the extraction of the radius from them and its comparison with the radius measured by the ruler, then press the finish the experiment and save my result button."
+          "Open the graph and extraction tab and read the extraction steps with your numbers: for every run the flux density per ampere from its two captured readings, then the centre value and its comparison with the theoretical value, then the two half value positions on the two sides and the extraction of the radius from them and its comparison with the radius measured by the ruler, then press the finish the experiment and save my result button."
         ],
-        extract:"From your own numbers: for every counted run the bench divides the flux density that you typed from the meter of the probe by the current that you typed from the ammeter, giving the flux density per ampere at that position, so the map is freed from the current you chose, and repeated runs at one position are averaged. The centre value is the mean of your counted runs at position zero, per ampere, and it is compared with the theoretical centre value, which is the permeability times the stated number of turns of your coil times the current over twice the radius, per ampere. The half level is one half of your extracted centre value, and the half value position on each side lies between the last reading above the half and the first reading below it, and the bench reads it off your two bracketing readings by interpolating the exact relation that the axial formula itself imposes between (the centre value over the reading) raised to the power two thirds and the square of the position, for this relation is exactly linear on the axis. The extracted radius is the mean of the distances of the two half value positions on the two sides, divided by the factor 0.766 derived from the formula, and it is compared with the radius measured by the ruler from the diameter of the coil in the scene. The worse of the centre error and the radius error is the basis of your assessment. The gates are stated and honest: a run in which the probe was tilted off the axis does not count, because the probe measures only the component of the field along its axis, so the reading falls by the cosine of the tilt angle (13.4 percent at 30 degrees and 29.3 percent at 45 degrees), and what is required is to return the tilt to zero; a run in which the probe was shifted radially off the axis line does not count, because the off axis field at the same position is genuinely a different value from the axial value (higher than it in the plane of the coil and lower than it far from it), so including it would falsify the axial curve, and what is required is to return the shift to zero and come back to the axis line; and there is no extraction before 9 counted runs at nine different positions including the centre, at least three positions on each side, and a fall below the half on both sides with jumps of no more than two centimetres around the half value position.",
-        watch:"Common mistakes: tilting the probe off the axis even slightly, for the probe reads only the component of the field along its axis, so every tilted reading drops by the cosine of the angle in a systematic drop. Shifting the probe radially off the axis line while dragging it, for the reading is then an off axis value and not the axial value, higher than the axial value in the plane of the coil and lower than it far from it, so the peak of the bell and its two sides are distorted. Jumping in wide steps around the half value position, for the extraction needs two readings bracketing the half with no more than two centimetres between them on each side. Stopping before the reading falls below half of the centre value on one of the sides, so the extraction of the radius never completes and the symmetry is never established. Thinking the half value position is at a distance equal to the full radius, when in truth it is at 0.766 of the radius by derivation from the formula. Thinking the field falls linearly with distance, when in truth it falls with the cube of the total distance in the denominator, so the curve is a bell and not a triangle. Reading the meter while the probe is moving instead of stopping at the position and reading it at rest. Typing the set current instead of the current read on the needle of the ammeter. And deleting runs from the table until the extraction gates fall after they were complete."
+        extract:"From your own numbers: for every counted run the bench divides the flux density that the record button captured from the meter of the probe by the current that it captured from the display of the ammeter, giving the flux density per ampere at that position, so the map is freed from the current you chose, and repeated runs at one position are averaged. The centre value is the mean of your counted runs at position zero, per ampere, and it is compared with the theoretical centre value, which is the permeability times the stated number of turns of your coil times the current over twice the radius, per ampere. The half level is one half of your extracted centre value, and the half value position on each side lies between the last reading above the half and the first reading below it, and the bench reads it off your two bracketing readings by interpolating the exact relation that the axial formula itself imposes between (the centre value over the reading) raised to the power two thirds and the square of the position, for this relation is exactly linear on the axis. The extracted radius is the mean of the distances of the two half value positions on the two sides, divided by the factor 0.766 derived from the formula, and it is compared with the radius measured by the ruler from the diameter of the coil in the scene. The worse of the centre error and the radius error is the basis of your assessment. The gates are stated and honest: a run in which the probe was tilted off the axis does not count, because the probe measures only the component of the field along its axis, so the reading falls by the cosine of the tilt angle (13.4 percent at 30 degrees and 29.3 percent at 45 degrees), and what is required is to return the tilt to zero with the tilt knob; a run in which the probe was shifted radially off the axis line does not count, because the off axis field at the same position is genuinely a different value from the axial value (higher than it in the plane of the coil and lower than it far from it), so including it would falsify the axial curve, and what is required is to drag the probe vertically back to the axis line itself until its shift is zero; and there is no extraction before 9 counted runs at nine different positions including the centre, at least three positions on each side, and a fall below the half on both sides with jumps of no more than two centimetres around the half value position.",
+        watch:"Common mistakes: tilting the probe off the axis even slightly, for the probe reads only the component of the field along its axis, so every tilted reading drops by the cosine of the angle in a systematic drop. Shifting the probe radially off the axis line while dragging it vertically by accident, for the reading is then an off axis value and not the axial value, higher than the axial value in the plane of the coil and lower than it far from it, so the peak of the bell and its two sides are distorted, and what is required is to return it to the axis line before recording. Jumping in wide steps around the half value position, for the extraction needs two readings bracketing the half with no more than two centimetres between them on each side. Stopping before the reading falls below half of the centre value on one of the sides, so the extraction of the radius never completes and the symmetry is never established. Thinking the half value position is at a distance equal to the full radius, when in truth it is at 0.766 of the radius by derivation from the formula. Thinking the field falls linearly with distance, when in truth it falls with the cube of the total distance in the denominator, so the curve is a bell and not a triangle. Reading the meter while the probe is moving instead of stopping at the position and reading it at rest. And deleting runs from the table until the extraction gates fall after they were complete."
       }
     }
   }
@@ -60830,9 +61178,12 @@ Object.assign(EN_G,{"82":"You measure the magnetic flux density along the axis o
 function buildCaxBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(!b.samples||b.samples.length!==3){b.samples=caxGenSamples();b.sampleIx=0;}
+  if(b.sampleIx===undefined)b.sampleIx=0;
+  if(b.offS===undefined)b.offS=b.off||0;
+  const syncSample=()=>{const s=b.samples[b.sampleIx];b.N=s.N;b.Rcm=s.Rcm;b.R=s.R;b.runs=s.runs;};
+  syncSample();
   const stage=document.getElementById("expStage");if(!stage)return;
-  const tiltBtns=[0,30,45].map(v=>`<button type="button" class="fchip" data-caxtilt="${v}" style="min-height:44px">${v===0?T("الميل 0°","Tilt 0°"):T("الميل ","Tilt ")+v+"°"}</button>`).join("");
-  const offBtns=[0,1,2].map(v=>`<button type="button" class="fchip" data-caxoff="${v}" style="min-height:44px">${v===0?T("على المحور 0 cm","On the axis 0 cm"):T("إزاحة ","Offset ")+v+" cm"}</button>`).join("");
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
@@ -60842,34 +61193,8 @@ function buildCaxBench(session){
    <div class="lab-matrow" style="align-items:center;gap:8px;flex-wrap:wrap">
      <button type="button" class="btn ghost sm" id="caxRedo" style="min-height:44px;display:none">${T("مسح كل القياسات والبدء من جديد","Clear all runs and start afresh")}</button>
    </div>
-   <div style="margin-top:8px">
-     <p class="fldlbl" style="margin:0 0 6px">${T("تيار الملف الذي تضبطه بنفسك بالريوستات (درجات نصف أمبير):","The coil current you set yourself with the rheostat (half ampere detents):")}</p>
-     <div dir="ltr" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-       <button type="button" class="btn ghost sm" id="caxCurMinus" style="min-height:44px">${T("خطوة −","Step −")}</button>
-       <input type="range" id="caxCur" min="0.5" max="3" step="0.5" value="${b.Iset}" style="flex:1;min-width:160px" aria-label="${T("تيار الملف","Coil current")}">
-       <button type="button" class="btn ghost sm" id="caxCurPlus" style="min-height:44px">${T("خطوة +","Step +")}</button>
-       <span class="lab-unit" id="caxCurVal" dir="ltr">${b.Iset.toFixed(1)} A</span>
-     </div>
-   </div>
-   <div style="margin-top:8px">
-     <p class="fldlbl" style="margin:0 0 6px">${T("موضع المسبار على المسطرة من مركز الملف (سنتيمتر، يمينًا ويسارًا):","The position of the probe on the ruler from the centre of the coil (centimetres, right and left):")}</p>
-     <div dir="ltr" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-       <button type="button" class="btn ghost sm" id="caxPosMinus" style="min-height:44px">${T("خطوة −","Step −")}</button>
-       <input type="range" id="caxPos" min="-18" max="18" step="1" value="${b.x}" style="flex:1;min-width:160px" aria-label="${T("موضع المسبار على المسطرة","Probe position on the ruler")}">
-       <button type="button" class="btn ghost sm" id="caxPosPlus" style="min-height:44px">${T("خطوة +","Step +")}</button>
-       <span class="lab-unit" id="caxPosVal" dir="ltr">${caxXStr(b.x)} cm</span>
-     </div>
-     <p class="fldlbl" style="margin:8px 0 6px">${T("ميل المسبار عن محور المجال:","Tilt of the probe off the axis of the field:")}</p>
-     <div style="display:flex;gap:6px;flex-wrap:wrap">${tiltBtns}</div>
-     <p class="fldlbl" style="margin:8px 0 6px">${T("إزاحة المسبار عن خط المحور شعاعيًا:","Radial shift of the probe off the axis line:")}</p>
-     <div style="display:flex;gap:6px;flex-wrap:wrap">${offBtns}</div>
-   </div>
-   <div class="lab-scene" id="caxScene" dir="ltr" style="margin-top:6px"></div>
    <p class="small" id="caxState" style="margin:6px 0 0"></p>
-   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
-     <div class="lab-field" style="flex:1;min-width:150px"><label class="fldlbl" for="caxInI">${T("قراءتك للأميتر","Your ammeter reading")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="caxInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">A</span></div></div>
-     <div class="lab-field" style="flex:1;min-width:150px"><label class="fldlbl" for="caxInB">${T("قراءتك لعداد المسبار","Your probe meter reading")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="caxInB" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mT</span></div></div>
-   </div>
+   <div class="lab-scene" id="caxScene" dir="ltr" style="margin-top:6px"><svg id="cax2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة مجال الملف الدائري على طاولة المعمل: صينية عليها ثلاث عينات ملفات دائرية بأقطار مختلفة تُركَّب إحداها بالضغط عليها، وملف دائري قائم بجانبه مسطرة قطر، وعلى محوره مسطرة مدرجة من المركز 18 سنتيمترًا في كل اتجاه ينزلق عليها مسبار هول يحرّكه المتعلم بيده أفقيًا ورأسيًا وله مقبض ميل نحاسي على ساق عربته، ومصدر قدرة ببكرة تيار ذات ست درجات وشاشة رقمية، وأميتر رقمي على التوالي، وعداد مسبار رقمي، ولوحة حالة تعرض موضع المسبار وميله وإزاحته","The circular coil field bench on the lab table: a tray of three sample circular coils of different diameters of which one is fitted by tapping it, a standing circular coil with a diameter ruler beside it, and on its axis a graduated ruler 18 centimetres each way from the centre along which a Hall probe slides, moved by the learner by hand horizontally and vertically, with a brass tilt knob on the stem of its carriage, a power supply with a six-detent current knob and a digital display, a digital ammeter in series, a digital probe meter, and a state panel showing the position, tilt and shift of the probe")}"></svg></div>
    <button class="btn amber block" id="caxRec" style="margin-top:10px;min-height:52px"></button>
    <p class="small lab-hint" id="caxHint"></p>
    ${b15TabsHTML("cax")}
@@ -60877,32 +61202,17 @@ function buildCaxBench(session){
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#caxHint");
+  const svg=q("#cax2Svg");
   const exNow=()=>caxExtract(b.runs,b.N,b.R);
-  const paintScene=()=>{const sc=q("#caxScene");if(sc)sc.innerHTML=caxSceneSVG(b);};
+  const paintScene=()=>{if(svg)svg.innerHTML=cax2SceneInner(b);};
   const paint=()=>{
     if(!q("#caxRec"))return;
     const ex=exNow();
-    const rd=q("#caxRedo");if(rd)rd.style.display=b.runs.length>0&&!session.finished?"":"none";
-    const sl=q("#caxCur");if(sl){sl.value=b.Iset;sl.disabled=session.finished;}
-    const cv=q("#caxCurVal");if(cv)cv.textContent=b.Iset.toFixed(1)+" A";
-    const cm=q("#caxCurMinus"),cp=q("#caxCurPlus");
-    if(cm)cm.disabled=session.finished;if(cp)cp.disabled=session.finished;
-    const ps=q("#caxPos");if(ps){ps.value=b.x;ps.disabled=session.finished;}
-    const pv=q("#caxPosVal");if(pv)pv.textContent=caxXStr(b.x)+" cm";
-    const pm=q("#caxPosMinus"),pp=q("#caxPosPlus");
-    if(pm)pm.disabled=session.finished;if(pp)pp.disabled=session.finished;
-    stage.querySelectorAll("[data-caxtilt]").forEach(ch=>{
-      ch.classList.toggle("on",+ch.dataset.caxtilt===b.tilt);
-      ch.disabled=session.finished;
-    });
-    stage.querySelectorAll("[data-caxoff]").forEach(ch=>{
-      ch.classList.toggle("on",+ch.dataset.caxoff===b.off);
-      ch.disabled=session.finished;
-    });
+    const rd=q("#caxRedo");if(rd)rd.style.display=b.samples.some(s=>s.runs.length>0)&&!session.finished?"":"none";
     const stx=q("#caxState");
     if(stx)stx.textContent=
       session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("التيار عند "+b.Iset.toFixed(1)+" A والمسبار عند الموضع "+caxXStr(b.x)+" cm من المركز وميله "+b.tilt+"° وإزاحته الشعاعية "+b.off+" cm. قياساتك المسجلة حتى الآن: "+b.runs.length+" من أصل 16 كحد أقصى، والمحسوب منها "+ex.gates.counted+" عند مواضع مختلفة عددها "+ex.gates.distinct+" من 9 مطلوبة، منها "+ex.gates.posSide+" يمين المركز و"+ex.gates.negSide+" يساره"+(ex.gates.centre?"، وبينها المركز":"، وينقصها المركز عند 0 cm")+(ex.gates.bracketR?"، وقد هبطت القراءة تحت النصف يمينًا":ex.gates.gapR?"، وهبطت القراءة تحت النصف يمينًا لكن بقفزة أوسع من سنتيمترين حول موضع النصف":"، ولم تهبط القراءة بعد تحت نصف قيمة المركز يمينًا")+(ex.gates.bracketL?"، وهبطت تحت النصف يسارًا.":ex.gates.gapL?"، وهبطت تحت النصف يسارًا لكن بقفزة أوسع من سنتيمترين حول موضع النصف.":"، ولم تهبط بعد تحت النصف يسارًا."),"The current is at "+b.Iset.toFixed(1)+" A, the probe is at the position "+caxXStr(b.x)+" cm from the centre, its tilt is "+b.tilt+" degrees and its radial shift is "+b.off+" cm. Your recorded runs so far: "+b.runs.length+" of at most 16, of which the counted are "+ex.gates.counted+" at "+ex.gates.distinct+" distinct positions of 9 required, "+ex.gates.posSide+" of them to the right of the centre and "+ex.gates.negSide+" to its left"+(ex.gates.centre?", including the centre":", still missing the centre at 0 cm")+(ex.gates.bracketR?", and the reading has fallen below the half on the right":ex.gates.gapR?", and the reading fell below the half on the right but with a jump wider than two centimetres around the half value position":", and the reading has not yet fallen below half of the centre value on the right")+(ex.gates.bracketL?", and it has fallen below the half on the left.":ex.gates.gapL?", and it fell below the half on the left but with a jump wider than two centimetres around the half value position.":", and it has not yet fallen below the half on the left."));
+      :T("العينة المركبة الآن هي الملف "+(b.sampleIx+1)+" من ثلاثة على الصينية (عدد لفاته "+b.N+" ونصف قطره المقاس بالمسطرة "+b.Rcm+" cm)، والتيار عند "+b.Iset.toFixed(1)+" A والمسبار عند الموضع "+caxXStr(b.x)+" cm من المركز وميله "+b.tilt+"° وإزاحته الشعاعية "+Math.abs(b.offS)+" cm. قياسات هذا الملف المسجلة حتى الآن: "+b.runs.length+" من أصل 16 كحد أقصى، والمحسوب منها "+ex.gates.counted+" عند مواضع مختلفة عددها "+ex.gates.distinct+" من 9 مطلوبة، منها "+ex.gates.posSide+" يمين المركز و"+ex.gates.negSide+" يساره"+(ex.gates.centre?"، وبينها المركز":"، وينقصها المركز عند 0 cm")+(ex.gates.bracketR?"، وقد هبطت القراءة تحت النصف يمينًا":ex.gates.gapR?"، وهبطت القراءة تحت النصف يمينًا لكن بقفزة أوسع من سنتيمترين حول موضع النصف":"، ولم تهبط القراءة بعد تحت نصف قيمة المركز يمينًا")+(ex.gates.bracketL?"، وهبطت تحت النصف يسارًا.":ex.gates.gapL?"، وهبطت تحت النصف يسارًا لكن بقفزة أوسع من سنتيمترين حول موضع النصف.":"، ولم تهبط بعد تحت نصف قيمة المركز يسارًا."),"The sample now fitted is coil "+(b.sampleIx+1)+" of three on the tray (its turns are "+b.N+" and its radius measured by the ruler is "+b.Rcm+" cm), the current is at "+b.Iset.toFixed(1)+" A, the probe is at the position "+caxXStr(b.x)+" cm from the centre, its tilt is "+b.tilt+" degrees and its radial shift is "+Math.abs(b.offS)+" cm. The recorded runs of this coil so far: "+b.runs.length+" of at most 16, of which the counted are "+ex.gates.counted+" at "+ex.gates.distinct+" distinct positions of 9 required, "+ex.gates.posSide+" of them to the right of the centre and "+ex.gates.negSide+" to its left"+(ex.gates.centre?", including the centre":", still missing the centre at 0 cm")+(ex.gates.bracketR?", and the reading has fallen below the half on the right":ex.gates.gapR?", and the reading fell below the half on the right but with a jump wider than two centimetres around the half value position":", and the reading has not yet fallen below half of the centre value on the right")+(ex.gates.bracketL?", and it has fallen below the half on the left.":ex.gates.gapL?", and it fell below the half on the left but with a jump wider than two centimetres around the half value position.":", and it has not yet fallen below the half on the left."));
     const rc=q("#caxRec");
     if(rc)rc.textContent=
       session.finished?T("انتهت التجربة","The experiment is finished")
@@ -60911,94 +61221,136 @@ function buildCaxBench(session){
     paintCaxData(session);
   };
   session._caxPaint=paint;
-  const setCur=v=>{
-    b.Iset=Math.max(0.5,Math.min(3,Math.round(v*2)/2));
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
+  /* Pointer conversion mirrors how the browser actually draws
+     this SVG (preserveAspectRatio meet, centred), so taps and
+     drags land on the drawn elements at every workspace fit,
+     height cap, hug and upscale — the Exp 12/79 lesson. */
+  const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/540),ox=(r.width-720*s)/2,oy=(r.height-540*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
+  const probePx=()=>330+b.x*9.5,probePy=()=>132+b.offS*9.5;
+  const detOf=()=>Math.max(0,Math.min(5,Math.round((b.Iset-0.5)/0.5)));
+  const setDet=ix=>{ix=Math.max(0,Math.min(5,ix));const nv=0.5+ix*0.5;if(nv!==b.Iset){b.Iset=nv;paintSoon();}};
+  const mountSample=ix=>{
+    if(ix===b.sampleIx||session.finished)return;
+    b.sampleIx=ix;syncSample();
     paint();
+    hint.textContent=T("رُكّب الملف "+(ix+1)+" مكان المركّب السابق: عدد لفاته "+b.N+" ونصف قطره المقاس بمسطرة القطر "+b.Rcm+" cm، والأجهزة تقيسه هو الآن، والجدول والرسم المعروضان هما بياناته هو ("+b.runs.length+" قياس محفوظ له). قياسات الملفات الأخرى محفوظة كما هي على الصينية، ويمكنك الرجوع إليها بتركيبها من جديد، وإكمال ملف واحد يكفي لتحقيق الهدف.","Coil "+(ix+1)+" is now fitted in place of the previous one: its turns are "+b.N+" and its radius measured by the diameter ruler is "+b.Rcm+" cm, the instruments measure it now, and the table and graph shown are its own ("+b.runs.length+" runs saved for it). The runs of the other coils are kept exactly as they are on the tray, and you can return to them by fitting them again; completing one coil is enough to achieve the aim.");
   };
-  const setPos=v=>{
-    b.x=Math.max(-LAB_CAX.XMAX,Math.min(LAB_CAX.XMAX,Math.round(v)));
-    paint();
-  };
-  /* Drag wiring lives on the persistent scene container, not on
-     the re-rendered SVG, so the pointer capture survives the
-     scene repaints that follow the probe while it is dragged. */
-  const sceneBox=q("#caxScene");
-  let drag=null;
-  if(sceneBox){
-    sceneBox.addEventListener("pointerdown",e=>{
-      if(session.finished||drag)return;
-      if(!e.target||!(e.target.id==="caxProbeHit"))return;
-      drag={x0:e.clientX,xs:b.x};
-      try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
+  /* Direct manipulation only: handlers live on the persistent
+     SVG root and hit-test by coordinates, so the scene repaints
+     that follow the probe never drop a drag or its capture. Tap
+     actions (fitting a sample from the tray, the tilt knob's
+     detent step, the current knob's detent step) apply at
+     pointerdown itself; drag state is cleaned on pointerup,
+     pointercancel and the buttons guard. */
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished||drag)return;
+    const p=svgPt(e);
+    /* sample tray: a tap fits that coil */
+    if(p.y>=16&&p.y<=60){
+      for(let ix=0;ix<3;ix++){
+        if(p.x>=456+ix*88&&p.x<=456+ix*88+78){mountSample(ix);return;}
+      }
+    }
+    /* tilt knob on the probe carriage stem: a tap steps it */
+    if(Math.hypot(p.x-probePx(),p.y-282)<=19){
+      b.tilt=b.tilt===0?30:(b.tilt===30?45:0);
+      paint();
+      hint.textContent=b.tilt===0?T("أعدت مقبض الميل إلى 0°: محور المسبار واقع على محور المجال تمامًا، فالقياس التالي محسوب إن كان المسبار على خط المحور.","You returned the tilt knob to 0 degrees: the axis of the probe lies exactly on the axis of the field, so the next run counts if the probe is on the axis line.")
+        :T("ضبطت ميل المسبار على "+b.tilt+"° بمقبض الميل: المسبار يقيس الآن مركبة المجال على محوره فقط، وأي قياس بهذا الميل سيُستبعد من الاستخراج بسبب معلن. أعد المقبض إلى 0° قبل القياس المحسوب.","You set the tilt of the probe to "+b.tilt+" degrees with the tilt knob: the probe now measures only the component of the field along its axis, and any run at this tilt will be excluded from the extraction for a stated cause. Return the knob to 0 degrees before a counted run.");
+      return;
+    }
+    /* the probe itself: begin the two-dimensional hand drag —
+       horizontal along the ruler, vertical for the radial
+       shift off the axis line */
+    if(p.x>=probePx()-32&&p.x<=probePx()+32&&p.y>=probePy()-44&&p.y<=240){
+      drag={m:"p",x0:p.x,y0:p.y,xs:b.x,os:b.offS};
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
-    });
-    sceneBox.addEventListener("pointermove",e=>{
-      if(!drag)return;
-      const svg=sceneBox.querySelector("svg");if(!svg)return;
-      const rect=svg.getBoundingClientRect();if(!rect.width)return;
-      const dx=(e.clientX-drag.x0)*360/rect.width;
-      b.x=Math.max(-LAB_CAX.XMAX,Math.min(LAB_CAX.XMAX,Math.round(drag.xs+dx/7)));
-      const ps=q("#caxPos");if(ps)ps.value=b.x;
-      const pv=q("#caxPosVal");if(pv)pv.textContent=caxXStr(b.x)+" cm";
-      paintScene();
-    });
-    const endDrag=()=>{if(!drag)return;drag=null;paint();};
-    sceneBox.addEventListener("pointerup",endDrag);
-    sceneBox.addEventListener("pointercancel",endDrag);
+      return;
+    }
+    /* supply current knob: a tap on either half steps one
+       detent at the pointerdown itself; a circular drag walks
+       the detents */
+    if(Math.hypot(p.x-76,p.y-458)<=47){
+      drag={m:"k",last:Math.atan2(p.y-458,p.x-76)*180/Math.PI,acc:0};
+      setDet(detOf()+(p.x<76?-1:1));
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;paint();return;}
+    const p=svgPt(e);
+    if(drag.m==="p"){
+      b.x=Math.max(-LAB_CAX.XMAX,Math.min(LAB_CAX.XMAX,Math.round(drag.xs+(p.x-drag.x0)/9.5)));
+      b.offS=Math.max(-2,Math.min(2,Math.round(drag.os+(p.y-drag.y0)/9.5)));
+      b.off=Math.abs(b.offS);
+      paintSoon();
+    }else if(drag.m==="k"){
+      const a=Math.atan2(p.y-458,p.x-76)*180/Math.PI;let d=a-drag.last;
+      if(d>180)d-=360;if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      const stepA=54;
+      while(drag.acc>=stepA){drag.acc-=stepA;setDet(detOf()+1);}
+      while(drag.acc<=-stepA){drag.acc+=stepA;setDet(detOf()-1);}
+    }
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paint();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  /* Keyboard path for the same hand movement on the probe. */
+  const sceneBox=q("#caxScene");
+  if(sceneBox){
     sceneBox.addEventListener("keydown",e=>{
       if(!e.target||e.target.id!=="caxProbeHit")return;
       if(session.finished)return;
-      if(e.key==="ArrowRight"){e.preventDefault();setPos(b.x+1);}
-      else if(e.key==="ArrowLeft"){e.preventDefault();setPos(b.x-1);}
-      else if(e.key==="Home"){e.preventDefault();setPos(-LAB_CAX.XMAX);}
-      else if(e.key==="End"){e.preventDefault();setPos(LAB_CAX.XMAX);}
+      if(e.key==="ArrowRight"){e.preventDefault();b.x=Math.min(LAB_CAX.XMAX,b.x+1);paint();}
+      else if(e.key==="ArrowLeft"){e.preventDefault();b.x=Math.max(-LAB_CAX.XMAX,b.x-1);paint();}
+      else if(e.key==="ArrowDown"){e.preventDefault();b.offS=Math.min(2,b.offS+1);b.off=Math.abs(b.offS);paint();}
+      else if(e.key==="ArrowUp"){e.preventDefault();b.offS=Math.max(-2,b.offS-1);b.off=Math.abs(b.offS);paint();}
+      else if(e.key==="Home"){e.preventDefault();b.x=0;b.offS=0;b.off=0;paint();}
     });
   }
   const recordRun=()=>{
     if(session.finished)return;
-    const pI=parseReading(q("#caxInI").value),pB=parseReading(q("#caxInB").value);
-    if(isNaN(pI)||!(pI>0&&pI<=3.5)){hint.textContent=T("اكتب قراءة الأميتر كما يقف مؤشره بوحدة الأمبير: التيار الذي يغذي الملف أثناء قياسك.","Type the ammeter reading exactly as its needle stands, in amperes: the current feeding the coil during your measurement.");return;}
-    if(isNaN(pB)||!(pB>0&&pB<=39.99)){hint.textContent=T("اكتب قراءة عداد المسبار كما يعرضها بوحدة mT: كثافة الفيض عند موضع المسبار الحالي على المسطرة.","Type the reading of the probe meter exactly as it displays it, in mT: the flux density at the current position of the probe on the ruler.");return;}
+    /* Record captures the two displayed values exactly: the
+       current on the display of the ammeter and the flux
+       density on the display of the probe meter at the same
+       instant. Displayed equals stored equals scored; nothing
+       is typed and there is no HTML slider. */
+    const pI=b.Iset,pB=caxBDisplay(b);
     let cause=null;
     if(b.tilt!==0)cause="tilt";
     else if(b.off!==0)cause="offaxis";
     const run={x:b.x,I:pI,B:pB,counted:!cause,cause:cause};
     b.runs.push(run);
-    q("#caxInI").value="";q("#caxInB").value="";
-    if(cause==="tilt")hint.textContent=T("سجّلت القياس "+b.runs.length+" عند الموضع "+caxXStr(run.x)+" cm، لكنه مستبعد من الاستخراج: كان المسبار مائلًا "+b.tilt+"° عن محور المجال، فالمسبار يقيس مركبة المجال على محوره فقط، فهبطت كثافة الفيض المقروءة بنحو "+(b.tilt===30?"13.4":"29.3")+" بالمئة هبوطًا منهجيًا. المطلوب: أعد «ميل المسبار عن محور المجال» إلى «الميل 0°» حتى يستلقي المسبار على المحور، ثم أعد القياس.","You recorded run "+b.runs.length+" at the position "+caxXStr(run.x)+" cm, but it is excluded from the extraction: the probe was tilted "+b.tilt+" degrees off the axis of the field, so the probe measures only the component of the field along its axis, and the read flux density fell by about "+(b.tilt===30?"13.4":"29.3")+" percent in a systematic drop. What is required: return the tilt of the probe off the axis of the field to tilt 0 degrees, until the probe lies on the axis, then repeat the measurement.");
+    if(cause==="tilt")hint.textContent=T("سجّلت القياس "+b.runs.length+" عند الموضع "+caxXStr(run.x)+" cm، لكنه مستبعد من الاستخراج: كان المسبار مائلًا "+b.tilt+"° عن محور المجال، فالمسبار يقيس مركبة المجال على محوره فقط، فهبطت كثافة الفيض الملتقطة بنحو "+(b.tilt===30?"13.4":"29.3")+" بالمئة هبوطًا منهجيًا. المطلوب: أعد مقبض ميل المسبار على ساق عربته إلى 0° حتى يستلقي المسبار على المحور، ثم أعد القياس.","You recorded run "+b.runs.length+" at the position "+caxXStr(run.x)+" cm, but it is excluded from the extraction: the probe was tilted "+b.tilt+" degrees off the axis of the field, so the probe measures only the component of the field along its axis, and the captured flux density fell by about "+(b.tilt===30?"13.4":"29.3")+" percent in a systematic drop. What is required: return the tilt knob of the probe, on the stem of its carriage, to 0 degrees, until the probe lies on the axis, then repeat the measurement.");
     else if(cause==="offaxis"){
       const axV=caxCentrePerA(b.N,b.R)*b.Iset*caxFactor(run.x/100,b.R);
       const offV=b.N*b.Iset*caxLoopBz(b.off/100,run.x/100,b.R)*1000;
       const dpct=(offV-axV)/axV*100;
-      hint.textContent=T("سجّلت القياس "+b.runs.length+" عند الموضع "+caxXStr(run.x)+" cm، لكنه مستبعد من الاستخراج: كان المسبار مزاحًا عن خط المحور شعاعيًا بمقدار "+b.off+" cm، فقراءة العداد التي كتبتها هي قيمة المجال خارج المحور عند هذه الإزاحة، وتختلف عن قيمة المحور عند الموضع نفسه بنحو "+Math.abs(dpct).toFixed(1)+" بالمئة "+(dpct>0?"(أعلى منها)":"(أدنى منها)")+"، فإدخالها يكذب منحنى المحور. المطلوب: أعد «إزاحة المسبار عن خط المحور شعاعيًا» إلى «على المحور 0 cm» حتى يعود المسبار إلى خط المحور، ثم أعد القياس.","You recorded run "+b.runs.length+" at the position "+caxXStr(run.x)+" cm, but it is excluded from the extraction: the probe was shifted radially off the axis line by "+b.off+" cm, so the meter reading you typed is the off axis value of the field at this shift, differing from the axial value at the same position by about "+Math.abs(dpct).toFixed(1)+" percent "+(dpct>0?"(higher than it)":"(lower than it)")+", and including it would falsify the axial curve. What is required: return the radial shift of the probe off the axis line to on the axis 0 cm, until the probe is back on the axis line, then repeat the measurement.");
+      hint.textContent=T("سجّلت القياس "+b.runs.length+" عند الموضع "+caxXStr(run.x)+" cm، لكنه مستبعد من الاستخراج: كان المسبار مزاحًا عن خط المحور شعاعيًا بمقدار "+b.off+" cm، فالقراءة التي التقطها الزر هي قيمة المجال خارج المحور عند هذه الإزاحة، وتختلف عن قيمة المحور عند الموضع نفسه بنحو "+Math.abs(dpct).toFixed(1)+" بالمئة "+(dpct>0?"(أعلى منها)":"(أدنى منها)")+"، فإدخالها يكذب منحنى المحور. المطلوب: اسحب المسبار رأسيًا حتى يعود إلى خط المحور نفسه وتصفر إزاحته في لوحة حالته، ثم أعد القياس.","You recorded run "+b.runs.length+" at the position "+caxXStr(run.x)+" cm, but it is excluded from the extraction: the probe was shifted radially off the axis line by "+b.off+" cm, so the reading the button captured is the off axis value of the field at this shift, differing from the axial value at the same position by about "+Math.abs(dpct).toFixed(1)+" percent "+(dpct>0?"(higher than it)":"(lower than it)")+", and including it would falsify the axial curve. What is required: drag the probe vertically until it is back on the axis line itself and its shift in its state panel is zero, then repeat the measurement.");
     }
-    else hint.textContent=T("سجّلت القياس "+b.runs.length+" عند الموضع "+caxXStr(run.x)+" cm: قراءتك "+pB+" mT عند تيارك "+pI+" A تعطي كثافة فيض لكل أمبير مقدارها "+(pB/pI).toFixed(3)+" mT/A، وهو محسوب في الاستخراج. حرّك المسبار بيدك إلى موضع جديد وكرر.","You recorded run "+b.runs.length+" at the position "+caxXStr(run.x)+" cm: your reading of "+pB+" mT at your current of "+pI+" A gives a flux density per ampere of "+(pB/pI).toFixed(3)+" mT/A, and it counts in the extraction. Move the probe by your hand to a new position and repeat.");
+    else hint.textContent=T("سجّلت القياس "+b.runs.length+" عند الموضع "+caxXStr(run.x)+" cm: التقط الزر "+pB.toFixed(2)+" mT من عداد المسبار عند تيارك "+pI.toFixed(1)+" A فيعطي كثافة فيض لكل أمبير مقدارها "+(pB/pI).toFixed(3)+" mT/A، وهو محسوب في الاستخراج. حرّك المسبار بيدك إلى موضع جديد وكرر.","You recorded run "+b.runs.length+" at the position "+caxXStr(run.x)+" cm: the button captured "+pB.toFixed(2)+" mT from the probe meter at your current of "+pI.toFixed(1)+" A, giving a flux density per ampere of "+(pB/pI).toFixed(3)+" mT/A, and it counts in the extraction. Move the probe by your hand to a new position and repeat.");
     paint();
   };
   const redo=()=>{
     if(session.finished)return;
-    const Rcm=caxGenRcm();
-    b.N=caxGenN();b.Rcm=Rcm;b.R=Rcm/100;b.Iset=1.5;b.x=0;b.tilt=0;b.off=0;b.runs=[];
-    const i1=q("#caxInI"),i2=q("#caxInB");if(i1)i1.value="";if(i2)i2.value="";
-    hint.textContent=T("مسحت كل القياسات وبدأت من جديد بملف دائري جديد: اضبط أول تيار، وقس عند المركز أولًا، ثم حرّك المسبار بيدك موضعًا موضعًا في الاتجاهين.","You cleared all the runs and started afresh with a new circular coil: set the first current, measure at the centre first, then move the probe by your hand from position to position in both directions.");
+    b.samples=caxGenSamples();b.sampleIx=0;syncSample();
+    b.Iset=1.5;b.x=0;b.tilt=0;b.off=0;b.offS=0;
+    hint.textContent=T("مسحت كل القياسات وبدأت من جديد بثلاث عينات ملفات جديدة على الصينية: ركّب أول ملف، واضبط أول تيار ببكرة المصدر، وقس عند المركز أولًا، ثم حرّك المسبار بيدك موضعًا موضعًا في الاتجاهين.","You cleared all the runs and started afresh with three new sample coils on the tray: fit the first coil, set the first current with the supply knob, measure at the centre first, then move the probe by your hand from position to position in both directions.");
     paint();
   };
   session._caxRedo=redo;
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#caxRedo").onclick=redo;
-  const sl=q("#caxCur");
-  if(sl)sl.addEventListener("input",()=>setCur(+sl.value));
-  q("#caxCurMinus").onclick=()=>setCur(b.Iset-0.5);
-  q("#caxCurPlus").onclick=()=>setCur(b.Iset+0.5);
-  const ps=q("#caxPos");
-  if(ps)ps.addEventListener("input",()=>setPos(+ps.value));
-  q("#caxPosMinus").onclick=()=>setPos(b.x-1);
-  q("#caxPosPlus").onclick=()=>setPos(b.x+1);
-  stage.querySelectorAll("[data-caxtilt]").forEach(ch=>{ch.onclick=()=>{b.tilt=+ch.dataset.caxtilt;paint();};});
-  stage.querySelectorAll("[data-caxoff]").forEach(ch=>{ch.onclick=()=>{b.off=+ch.dataset.caxoff;paint();};});
   q("#caxRec").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
-    if(b.runs.length>=LAB_CAX.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى للقياسات: أكمل من تبويب الرسم والاستخراج، أو احذف قياسًا من الجدول، أو امسح الكل وابدأ من جديد.","You reached the maximum number of runs: continue from the graph and extraction tab, or delete a run from the table, or clear all and start afresh.");return;}
+    if(b.runs.length>=LAB_CAX.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذا الملف: أكمل من تبويب الرسم والاستخراج، أو احذف قياسًا من الجدول، أو ركّب ملفًا آخر من الصينية، أو امسح الكل وابدأ من جديد.","You reached the maximum number of runs of this coil: continue from the graph and extraction tab, or delete a run from the table, or fit another coil from the tray, or clear all and start afresh.");return;}
     recordRun();
   };
   paint();
@@ -61023,7 +61375,7 @@ function paintCaxData(session){
     :c==="offaxis"?T("مستبعد: المسبار مزاح عن خط المحور شعاعيًا","Excluded: probe shifted radially off the axis line")
     :T("محسوب","Counted");
   /* ----- readings table pane ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: ملف دائري عدد لفاته ","The stated bench constants: a circular coil of ")}<b dir="ltr">${b.N}</b>${T(" لفة معلن في المشهد، ونصف قطره المقاس بالمسطرة من قطره في المشهد "," stated turns in the scene, its radius measured by the ruler from its diameter in the scene ")}<b dir="ltr">${b.Rcm} cm</b>${T("، ومسطرة المواضع مدرجة بالسنتيمتر على المحور من المركز 0 إلى 18 cm في كل اتجاه، وعداد المسبار رقمي دقته "," , a position ruler graduated in centimetres on the axis from the centre at 0 to 18 cm in each direction, a digital probe meter of resolution ")}<b dir="ltr">0.01 mT</b>${T("، والأميتر من صفر إلى 3 A على درجات نصف أمبير. القياس المحسوب في الاستخراج هو ما سُجّل بمسبار مستلقٍ على خط المحور وغير مزاح عنه، والمطلوب 9 قياسات محسوبة عند تسعة مواضع مختلفة تشمل المركز وثلاثة مواضع على كل جانب على الأقل، وتهبط فيها القراءة تحت نصف قيمة المركز على الجانبين بقفزات لا تتجاوز سنتيمترين حول موضع النصف. كل القيم في الجدول من أرقامك أنت."," , and an ammeter from zero to 3 A on half ampere detents. A run counts in the extraction when it was recorded with the probe lying on the axis line and not shifted off it, and 9 counted runs at nine different positions are required, including the centre and at least three positions on each side, with the reading falling below half of the centre value on both sides in jumps of no more than two centimetres around the half value position. Every value in the table comes from your own numbers.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0"><b>${T("الجدول المعروض: قياسات الملف العينة ","The table shown: the runs of sample coil ")}${AR((b.sampleIx||0)+1)}${T(" من ثلاثة على الصينية، ولكل ملف جدوله المحفوظ عند التبديل."," of three on the tray, and every coil keeps its own table when you switch.")}</b></p><p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: ملف دائري عدد لفاته ","The stated bench constants: a circular coil of ")}<b dir="ltr">${b.N}</b>${T(" لفة معلن في المشهد، ونصف قطره المقاس بالمسطرة من قطره في المشهد "," stated turns in the scene, its radius measured by the ruler from its diameter in the scene ")}<b dir="ltr">${b.Rcm} cm</b>${T("، ومسطرة المواضع مدرجة بالسنتيمتر على المحور من المركز 0 إلى 18 cm في كل اتجاه، وعداد المسبار رقمي دقته "," , a position ruler graduated in centimetres on the axis from the centre at 0 to 18 cm in each direction, a digital probe meter of resolution ")}<b dir="ltr">0.01 mT</b>${T("، والأميتر من صفر إلى 3 A على درجات نصف أمبير. القياس المحسوب في الاستخراج هو ما سُجّل بمسبار مستلقٍ على خط المحور وغير مزاح عنه، والمطلوب 9 قياسات محسوبة عند تسعة مواضع مختلفة تشمل المركز وثلاثة مواضع على كل جانب على الأقل، وتهبط فيها القراءة تحت نصف قيمة المركز على الجانبين بقفزات لا تتجاوز سنتيمترين حول موضع النصف. كل القيم في الجدول من أرقامك أنت."," , and an ammeter from zero to 3 A on half ampere detents. A run counts in the extraction when it was recorded with the probe lying on the axis line and not shifted off it, and 9 counted runs at nine different positions are required, including the centre and at least three positions on each side, with the reading falling below half of the centre value on both sides in jumps of no more than two centimetres around the half value position. Every value in the table comes from your own numbers.")}</p>`;
   if(b.runs.length){
     th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("الموضع x (cm)","Position x (cm)")}</th><th>${T("قراءتك للأميتر I (A)","Your ammeter reading I (A)")}</th><th>${T("قراءتك لعداد المسبار B (mT)","Your probe meter reading B (mT)")}</th><th>${T("كثافة الفيض لكل أمبير B/I (mT/A)","Flux density per ampere B/I (mT/A)")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${b.runs.map((r,i)=>{
       return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${caxXStr(r.x)}</td><td dir="ltr">${r.I}</td><td dir="ltr">${r.B}</td><td dir="ltr">${(r.B/r.I).toFixed(3)}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delcax="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
@@ -61045,10 +61397,10 @@ function paintCaxData(session){
   if(!ex.ok){
     out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 9 قياسات محسوبة عند تسعة مواضع مختلفة تشمل المركز عند 0 cm وثلاثة مواضع على كل جانب على الأقل، وتهبط فيها القراءة تحت نصف قيمة المركز على الجانبين بقفزات لا تتجاوز سنتيمترين حول موضع النصف: قياساتك المحسوبة الآن ","The extraction opens after 9 counted runs at nine different positions including the centre at 0 cm and at least three positions on each side, with the reading falling below half of the centre value on both sides in jumps of no more than two centimetres around the half value position: your counted runs now are ")}${AR(ex.gates.counted)}${T(" عند مواضع مختلفة عددها "," at distinct positions numbering ")}${AR(ex.gates.distinct)}${T(". أكمل قياسات بمسبار مستلقٍ على خط المحور حتى تكتمل.",". Complete runs with the probe lying on the axis line until they are complete.")}</p>`;
     if(ex.gates.tilt){
-      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: كان المسبار مائلًا عن محور المجال أثناء القياس، فالمسبار لا يقرأ كثافة الفيض نفسها بل مركبة المجال على محوره فقط، أي كثافة الفيض في جيب تمام زاوية الميل، فهبطت القراءة هبوطًا منهجيًا مقداره 13.4 بالمئة عند ميل 30 درجة و29.3 بالمئة عند ميل 45 درجة. هذا الهبوط ليس خطأ قراءة عشوائيًا بل إزاحة ثابتة الاتجاه تفسد منحنى الجرس كله، ولهذا يُستبعد القياس المائل. المطلوب بالضبط: أعد أزرار «ميل المسبار عن محور المجال» إلى «الميل 0°» حتى يستلقي المسبار على محور المجال تمامًا، ثم أعد قياس الموضع نفسه.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: the probe was tilted off the axis of the field during the measurement, so the probe does not read the flux density itself but only the component of the field along its axis, that is the flux density times the cosine of the tilt angle, and the reading fell by a systematic drop of 13.4 percent at a tilt of 30 degrees and 29.3 percent at a tilt of 45 degrees. This drop is not a random reading error but a fixed direction shift that spoils the whole bell curve, which is why the tilted run is excluded. Exactly what is required: return the tilt of the probe off the axis of the field buttons to tilt 0 degrees, until the probe lies exactly on the axis of the field, then repeat the measurement of the same position.")}</p>`;
+      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: كان المسبار مائلًا عن محور المجال أثناء القياس، فالمسبار لا يقرأ كثافة الفيض نفسها بل مركبة المجال على محوره فقط، أي كثافة الفيض في جيب تمام زاوية الميل، فهبطت القراءة هبوطًا منهجيًا مقداره 13.4 بالمئة عند ميل 30 درجة و29.3 بالمئة عند ميل 45 درجة. هذا الهبوط ليس خطأ قراءة عشوائيًا بل إزاحة ثابتة الاتجاه تفسد منحنى الجرس كله، ولهذا يُستبعد القياس المائل. المطلوب بالضبط: اضغط مقبض ميل المسبار النحاسي على ساق عربته حتى يعود الميل إلى 0° ويستلقي المسبار على محور المجال تمامًا، ثم أعد قياس الموضع نفسه.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: the probe was tilted off the axis of the field during the measurement, so the probe does not read the flux density itself but only the component of the field along its axis, that is the flux density times the cosine of the tilt angle, and the reading fell by a systematic drop of 13.4 percent at a tilt of 30 degrees and 29.3 percent at a tilt of 45 degrees. This drop is not a random reading error but a fixed direction shift that spoils the whole bell curve, which is why the tilted run is excluded. Exactly what is required: tap the brass tilt knob of the probe on the stem of its carriage until the tilt returns to 0 degrees and the probe lies exactly on the axis of the field, then repeat the measurement of the same position.")}</p>`;
     }
     if(ex.gates.offaxis){
-      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: كان المسبار مزاحًا عن خط المحور شعاعيًا أثناء القياس، فقراءة العداد عندئذ ليست قيمة المجال على المحور عند ذلك الموضع بل قيمته خارج المحور عند تلك الإزاحة، وهي قيمة مختلفة حقًا: أعلى من قيمة المحور في مستوى الملف لأن النقطة تقترب من سلك الحلقة، وأدنى منها بعيدًا عن مستوى الملف. إدخال قيمة خارج المحور في منحنى المحور يكذب النتيجة كلها، ولهذا يُستبعد القياس المزاح وتنبهك البوابة إلى العودة لخط المحور. المطلوب بالضبط: أعد أزرار «إزاحة المسبار عن خط المحور شعاعيًا» إلى «على المحور 0 cm» حتى يعود المسبار إلى خط المحور نفسه، ثم أعد قياس الموضع نفسه.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: the probe was shifted radially off the axis line during the measurement, so the meter reading is then not the value of the field on the axis at that position but its off axis value at that shift, which is genuinely a different value: higher than the axial value in the plane of the coil, because the point comes closer to the wire of the loop, and lower than it far from the plane of the coil. Including an off axis value in the axial curve would falsify the whole result, which is why the shifted run is excluded and the gate warns you back to the axis line. Exactly what is required: return the radial shift of the probe off the axis line buttons to on the axis 0 cm, until the probe is back on the axis line itself, then repeat the measurement of the same position.")}</p>`;
+      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: كان المسبار مزاحًا عن خط المحور شعاعيًا أثناء القياس، فقراءة العداد عندئذ ليست قيمة المجال على المحور عند ذلك الموضع بل قيمته خارج المحور عند تلك الإزاحة، وهي قيمة مختلفة حقًا: أعلى من قيمة المحور في مستوى الملف لأن النقطة تقترب من سلك الحلقة، وأدنى منها بعيدًا عن مستوى الملف. إدخال قيمة خارج المحور في منحنى المحور يكذب النتيجة كلها، ولهذا يُستبعد القياس المزاح وتنبهك البوابة إلى العودة لخط المحور. المطلوب بالضبط: اسحب المسبار رأسيًا بيدك حتى يعود إلى خط المحور نفسه وتصفر إزاحته الشعاعية في لوحة حالته، ثم أعد قياس الموضع نفسه.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: the probe was shifted radially off the axis line during the measurement, so the meter reading is then not the value of the field on the axis at that position but its off axis value at that shift, which is genuinely a different value: higher than the axial value in the plane of the coil, because the point comes closer to the wire of the loop, and lower than it far from the plane of the coil. Including an off axis value in the axial curve would falsify the whole result, which is why the shifted run is excluded and the gate warns you back to the axis line. Exactly what is required: drag the probe vertically by your hand until it is back on the axis line itself and its radial shift in its state panel is zero, then repeat the measurement of the same position.")}</p>`;
     }
     if(b.runs.length)out+=`<button class="btn amber block" id="caxRedo2" style="margin-top:10px;min-height:52px">${T("مسح كل القياسات والبدء من جديد","Clear all runs and start afresh")}</button>`;
   }else{
