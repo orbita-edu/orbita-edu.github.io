@@ -38213,11 +38213,271 @@ function specSceneSVG(b){
    <text class="ins-lc" x="180" y="292" text-anchor="middle">${T("نافذة القراءة: زاوية التلسكوب لأقرب 0.1° بفيرنير المنصة","Readout window: telescope angle to the nearest 0.1°")}</text>
   </svg>`;
 }
+/* ---------- Exp 46 flagship helpers ---------- */
+function spec2Smp(b){return b.samples[b.ix];}
+function spec2Ang(smp,lam,m){return Math.asin(m*lam/smp.d)*180/Math.PI;}
+function specTargetName(k){
+  return k==="R1"?T("المرجعي، الرتبة 1","Reference, order 1")
+    :k==="R2"?T("المرجعي، الرتبة 2","Reference, order 2")
+    :k==="UA"?T("المجهول A، الرتبة 1","Unknown A, order 1")
+    :T("المجهول B، الرتبة 1","Unknown B, order 1");
+}
+function specLineName(b,k){
+  return k[0]==="R"?T("الخط المرجعي 546.1 nm","Reference line 546.1 nm")
+    :(k==="UA"?T("الخط المجهول A","Unknown line A")+" ("+(LANG==="en"?b.A.en:b.A.ar)+")"
+               :T("الخط المجهول B","Unknown line B")+" ("+(LANG==="en"?b.B.en:b.B.ar)+")");
+}
+/* The shipped extraction of one grating cartridge, pure: the
+   spacing from each order of the reference line out of the
+   learner's own recorded angles (each angle rounded once at
+   record time to the readout least count of 0.1 degree), the
+   calibrated spacing as their mean, and the two unknown
+   wavelengths from the calibrated spacing, with the shipped
+   scoring: the result is the mean of the three percentage
+   errors. */
+function spec2Extract(b,smp){
+  const rec=smp.rec,rad=Math.PI/180;
+  const keys=["R1","R2","UA","UB"].filter(k=>rec[k]!=null);
+  const bothR=rec.R1!=null&&rec.R2!=null;
+  let d1=null,d2=null,dHat=null;
+  if(bothR){d1=b.lamRef/Math.sin(rec.R1*rad);d2=2*b.lamRef/Math.sin(rec.R2*rad);dHat=(d1+d2)/2;}
+  const badCalib=bothR&&!(Math.sin(rec.R1*rad)>0.02&&Math.sin(rec.R2*rad)>0.05);
+  const ok=keys.length===4&&bothR&&!badCalib;
+  if(!ok)return {ok:false,keys:keys,bothR:bothR,badCalib:badCalib,d1:d1,d2:d2,dHat:dHat};
+  const dErr=Math.abs(dHat-smp.d)/smp.d*100;
+  const lamA=dHat*Math.sin(rec.UA*rad),lamB=dHat*Math.sin(rec.UB*rad);
+  const eA=Math.abs(lamA-b.A.lam)/b.A.lam*100,eB=Math.abs(lamB-b.B.lam)/b.B.lam*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-(dErr+eA+eB)/3)));
+  return {ok:true,keys:keys,bothR:bothR,badCalib:false,d1:d1,d2:d2,dHat:dHat,dErr:dErr,lamA:lamA,lamB:lamB,eA:eA,eB:eB,score:score};
+}
+/* ---------- Exp 46 flagship scene: a realistic grating
+   spectrometer in a 720 x 500 workspace, in the manner of
+   experiment 62. The cartridges tray at the top left holds
+   the four grating cartridges of the turret, each keeping
+   its own recorded angles; the targets panel beside it
+   chooses which line and order the telescope view shows;
+   the circular telescope field at the top right shows the
+   lines of that order offset from the crosshair by exactly
+   the difference between their true angles and the standing
+   telescope angle. Below, the high-voltage supply switch is
+   tapped on the collimator, the mercury capsule glows with
+   the one lamp factor specGlowF, the grating stands tinted
+   with its cartridge colour at the centre of the full
+   circular scale, the telescope arm is dragged by hand
+   around the pivot on the 0.1 degree grid, the cartridge
+   turret at the right turns the next cartridge in when
+   tapped, and the magnified circle and vernier strip along
+   the bottom is drawn at the standing telescope angle
+   itself. Every line angle comes from the grating equation
+   through spec2Ang, the same formula the extraction uses. */
+function spec2SceneInner(b){
+  const smp=spec2Smp(b);
+  const P={x:352,y:296},rad=d=>d*Math.PI/180;
+  const glow=specGlowF(b),warm=!!(b.power&&b.warm);
+  const m=smp.target==="R2"?2:1,tKey=smp.target==="R1"||smp.target==="R2"?"R":(smp.target==="UA"?"A":"B");
+  const lines=specLines(b),tLine=lines.find(l=>l.key===tKey);
+  const ex=spec2Extract(b,smp);
+  /* ----- cartridges tray (top left) ----- */
+  let trayRows="";
+  for(let s=0;s<4;s++){
+    const sm=b.samples[s],ry=46+s*29,fitted=s===b.ix;
+    const exS=spec2Extract(b,sm);
+    const cnt=["R1","R2","UA","UB"].filter(k=>sm.rec[k]!=null).length;
+    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):T("قراءات ","READINGS ")+cnt+"/4";
+    trayRows+=`
+    <g opacity="${fitted?0.45:1}">
+      <circle cx="44" cy="${ry+13}" r="10" fill="${LAB_SPEC.cartCols[sm.gi]}" stroke="#14171b" stroke-width="1"/>
+      <text x="44" y="${ry+17}" text-anchor="middle" font-size="9" font-weight="800" fill="#1f2937">G${s+1}</text>
+      <text x="62" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4">${T("خرطوشة المحزز ","Grating cartridge ")}G${s+1}</text>
+      <text x="312" y="${ry+17}" text-anchor="end" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
+    </g>`;
+  }
+  /* ----- targets panel (top centre) ----- */
+  let targetRows="";
+  ["R1","R2","UA","UB"].forEach((k,ti)=>{
+    const ry=46+ti*29,on=smp.target===k,done=smp.rec[k]!=null;
+    targetRows+=`
+    <g opacity="${on?0.5:1}">
+      <rect x="342" y="${ry+2}" width="176" height="24" rx="6" fill="${on?"#31404d":"#1c2127"}" stroke="${on?"#f0b93e":"#3c454f"}" stroke-width="1"/>
+      <text x="352" y="${ry+18}" font-size="10.5" font-weight="700" fill="#e8eef4">${specTargetName(k)}</text>
+      <text x="510" y="${ry+18}" text-anchor="end" font-size="10.5" font-weight="700" fill="${done?"#7ee2a0":"#8b96a1"}">${done?"✓":""}</text>
+    </g>`;
+  });
+  /* ----- telescope field view (top right) ----- */
+  let fieldInner="";
+  if(glow>0){
+    if(Math.abs(smp.ang)<=7.3){
+      const x=620-smp.ang*9;
+      fieldInner+=`<rect x="${(x-1.6).toFixed(1)}" y="52" width="3.2" height="68" fill="#f8fafc" opacity="${(0.9*glow).toFixed(2)}"/><text x="${x.toFixed(1)}" y="48" text-anchor="middle" font-size="8.5" font-weight="700" fill="#f8fafc" opacity="${glow.toFixed(2)}">0</text>`;
+    }
+    lines.forEach(l=>{
+      const off=spec2Ang(smp,l.lam,m)-smp.ang;
+      if(Math.abs(off)>7.3)return;
+      const x=620+off*9,cen=Math.abs(off)<=0.06;
+      if(cen)fieldInner+=`<rect x="${(x-5).toFixed(1)}" y="52" width="10" height="68" fill="${l.col}" opacity="${(0.22*glow).toFixed(2)}"/>`;
+      fieldInner+=`<rect x="${(x-1.6).toFixed(1)}" y="52" width="3.2" height="68" fill="${l.col}" opacity="${((cen?1:0.8)*glow).toFixed(2)}"/><text x="${x.toFixed(1)}" y="48" text-anchor="middle" font-size="8.5" font-weight="700" fill="${l.col}" opacity="${glow.toFixed(2)}">${l.key==="R"?"546.1":l.key}</text>`;
+    });
+    if(warm)fieldInner+=`<text x="560" y="134" font-size="8.5" font-weight="700" fill="#f0b93e">WARMING UP</text>`;
+  }else{
+    fieldInner=`<text x="620" y="90" text-anchor="middle" font-size="9" fill="#64748b">${T("المصباح مطفأ","LAMP OFF")}</text>`;
+  }
+  /* ----- graduated circle ----- */
+  let ring="";
+  for(let a=0;a<360;a+=10){
+    const c=Math.cos(rad(a)),s=Math.sin(rad(a));
+    ring+=`<line x1="${(P.x+117*c).toFixed(1)}" y1="${(P.y-117*s).toFixed(1)}" x2="${(P.x+124*c).toFixed(1)}" y2="${(P.y-124*s).toFixed(1)}" stroke="#5b6672" stroke-width="0.7" opacity="0.35"/>`;
+  }
+  let scale="";
+  for(let a=0;a<=48;a+=2){
+    const c=Math.cos(rad(a)),s=Math.sin(rad(a));
+    const r1=a%10===0?110:115,r2=124;
+    scale+=`<line x1="${(P.x+r1*c).toFixed(1)}" y1="${(P.y-r1*s).toFixed(1)}" x2="${(P.x+r2*c).toFixed(1)}" y2="${(P.y-r2*s).toFixed(1)}" stroke="#aeb9c4" stroke-width="${a%10===0?1.3:0.8}"/>`;
+    if(a%10===0)scale+=`<text x="${(P.x+141*c).toFixed(1)}" y="${(P.y-141*s+3).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${a}</text>`;
+  }
+  /* ----- vernier plate on the telescope arm ----- */
+  let vplate="";
+  for(let f=-7;f<=7;f++){const c=Math.cos(rad(f)),s=Math.sin(rad(f));vplate+=`${f===-7?"M":"L"} ${(54.5*c).toFixed(1)} ${(-54.5*s).toFixed(1)} `;}
+  for(let f=7;f>=-7;f--){const c=Math.cos(rad(f)),s=Math.sin(rad(f));vplate+=`L ${(44*c).toFixed(1)} ${(-44*s).toFixed(1)} `;}
+  vplate+="Z";
+  let vernArm="";
+  for(let f=-5;f<=5;f++){
+    const c=Math.cos(rad(f)),s=Math.sin(rad(f)),r2=f===0?56:53;
+    vernArm+=`<line x1="${(45*c).toFixed(1)}" y1="${(-45*s).toFixed(1)}" x2="${(r2*c).toFixed(1)}" y2="${(-r2*s).toFixed(1)}" stroke="${f===0?"#f0b93e":"#e8eef4"}" stroke-width="${f===0?1.7:0.8}" opacity="0.9"/>`;
+  }
+  let ruling="";
+  for(let gy=-13;gy<=13;gy+=3.25)ruling+=`<line x1="${P.x-2.4}" y1="${(P.y+gy).toFixed(1)}" x2="${P.x+2.4}" y2="${(P.y+gy).toFixed(1)}" stroke="#0e1114" stroke-width="0.55" opacity="0.65"/>`;
+  /* ----- cartridge turret (right) ----- */
+  const TC={x:618,y:296};
+  let carts="";
+  for(let k=0;k<4;k++){
+    const a=rad(k*90),px=TC.x+30*Math.cos(a),py=TC.y+30*Math.sin(a);
+    carts+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="13" fill="${LAB_SPEC.cartCols[k]}" stroke="#14171b" stroke-width="1"/><text x="${px.toFixed(1)}" y="${(py+3).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" fill="#1f2937">G${k+1}</text>`;
+  }
+  const lampCol=!b.power?"#475569":(warm?"#fbbf24":"#57e389");
+  /* ----- magnified circle and vernier strip ----- */
+  const base=Math.round(smp.ang*10);
+  let stripTicks="";
+  for(let k=-45;k<=45;k++){
+    const tenth=base+k,v=tenth/10,x=360+k*7;
+    const isDeg=tenth%10===0,isHalf=tenth%5===0;
+    stripTicks+=`<line x1="${x}" y1="466" x2="${x}" y2="${466-(isDeg?17:isHalf?12:8)}" stroke="#aeb9c4" stroke-width="${isDeg?1.4:0.8}"/>`;
+    if(isDeg)stripTicks+=`<text x="${x}" y="444" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${v.toFixed(0)}</text>`;
+  }
+  const coinc=((base%10)+10)%10;
+  let vern="";
+  for(let j=0;j<=10;j++){
+    const x=360+j*6.3,hot=j===coinc;
+    vern+=`<line x1="${x.toFixed(1)}" y1="468" x2="${x.toFixed(1)}" y2="${468+(hot?15:j%5===0?11:8)}" stroke="${hot?"#57c98a":"#aeb9c4"}" stroke-width="${hot?1.8:j%5===0?1.2:0.8}"/>`;
+    if(j%5===0)vern+=`<text x="${x.toFixed(1)}" y="492" text-anchor="middle" font-size="8.5" fill="#8b96a1" font-family="ui-monospace,Menlo,Consolas,monospace">${j}</text>`;
+  }
+  const sel=b.sel||"tel";
+  const exEnd={x:P.x+196*Math.cos(rad(smp.ang)),y:P.y-196*Math.sin(rad(smp.ang))};
+  return `
+   <defs>
+    <linearGradient id="sp2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
+    <linearGradient id="sp2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c2"/><stop offset=".5" stop-color="#78828d"/><stop offset="1" stop-color="#59636e"/></linearGradient>
+    <clipPath id="sp2ViewClip"><rect x="552" y="44" width="136" height="84"/></clipPath>
+   </defs>
+   <rect x="0" y="0" width="720" height="500" fill="url(#sp2Bg)"/>
+   <rect x="0" y="424" width="720" height="76" fill="#22262c"/>
+   <rect x="0" y="424" width="720" height="4" fill="#39414b"/>
+   <g>
+    <rect x="20" y="16" width="300" height="150" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="23" y="19" width="294" height="144" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="170" y="37" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("خراطيش المحززات: اضغط للتركيب","GRATING CARTRIDGES: TAP TO FIT")}</text>
+    ${trayRows}
+   </g>
+   <g>
+    <rect x="332" y="16" width="196" height="150" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <text x="430" y="37" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("الهدف: اضغط للاختيار","TARGET: TAP TO CHOOSE")}</text>
+    ${targetRows}
+   </g>
+   <g>
+    <rect x="540" y="16" width="160" height="150" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="552" y="44" width="136" height="84" fill="#10151b" stroke="#4a545f" stroke-width="1.6"/>
+    <g clip-path="url(#sp2ViewClip)">
+      <rect x="552" y="44" width="136" height="84" fill="#1c2733"/>
+      ${fieldInner}
+      <line x1="620" y1="44" x2="620" y2="128" stroke="#f0b93e" stroke-width="1.4"/>
+      <line x1="552" y1="90" x2="688" y2="90" stroke="#e8eef4" stroke-width="0.7" opacity="0.35"/>
+    </g>
+    <text x="620" y="37" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("منظر التلسكوب","TELESCOPE VIEW")}</text>
+    <text x="620" y="146" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9fb0bd">${specTargetName(smp.target)}</text>
+    <text x="620" y="159" text-anchor="middle" font-size="8.8" fill="#8b96a1">${T("الرتبة ","order ")}${m}</text>
+   </g>
+   <circle cx="${P.x}" cy="${P.y}" r="128" fill="#20262d" stroke="#14171b" stroke-width="1.4"/>
+   ${ring}
+   ${scale}
+   <g opacity="${b.power?1:0.45}">
+     <rect x="30" y="${P.y-42}" width="38" height="17" rx="3" fill="#1c2127" stroke="#3c454f" stroke-width="1"/>
+     <circle cx="${b.power?60:38}" cy="${P.y-33.5}" r="5.5" fill="${b.power?"#57c98a":"#5b6672"}"/>
+     <text x="49" y="${P.y-48}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#9fb0bd">POWER · HV</text>
+     <rect x="30" y="${P.y-12}" width="118" height="22" rx="4" fill="url(#sp2Steel)" stroke="#0e1114" stroke-width="1.1"/>
+     <rect x="52" y="${P.y-7}" width="52" height="9" rx="4.5" fill="#5eead4" opacity="${(0.10+0.78*glow).toFixed(2)}"/>
+     <rect x="55" y="${P.y-3.9}" width="46" height="2.8" rx="1.4" fill="#5eead4" opacity="${(0.15+0.85*glow).toFixed(2)}"/>
+     <rect x="140" y="${P.y-9}" width="9" height="16" fill="#334155"/>
+     <circle cx="42" cy="${P.y-1}" r="3" fill="${lampCol}" opacity="${!b.power?0.55:(warm?(0.35+0.65*glow).toFixed(2):1)}"/>
+     <text x="89" y="${P.y+26}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المجمّع ومصباح الزئبق","collimator and mercury lamp")}</text>
+   </g>
+   <line x1="152" y1="${P.y}" x2="${P.x-4}" y2="${P.y}" stroke="#e2e8f0" stroke-width="2.2" opacity="${(0.12+0.43*glow).toFixed(2)}"/>
+   <line x1="${P.x}" y1="${P.y}" x2="700" y2="${P.y}" stroke="#8b96a1" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.6"/>
+   <line x1="${P.x}" y1="${P.y}" x2="${exEnd.x.toFixed(1)}" y2="${exEnd.y.toFixed(1)}" stroke="${tLine.col}" stroke-width="3" opacity="0.45"/>
+   <circle cx="${P.x}" cy="${P.y}" r="62" fill="#2b323b" stroke="#4a545f" stroke-width="1.3"/>
+   <rect x="${P.x-3.2}" y="${P.y-15}" width="6.4" height="30" fill="url(#sp2Steel)" stroke="#0e1114" stroke-width="0.8"/>
+   <rect x="${P.x-3.2}" y="${P.y-15}" width="6.4" height="30" fill="${LAB_SPEC.cartCols[smp.gi]}" opacity="0.45"/>
+   ${ruling}
+   <text x="${P.x}" y="${P.y-74}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("محزز الحيود، خرطوشة ","diffraction grating, cartridge ")}G${b.ix+1}</text>
+   <g transform="translate(${P.x} ${P.y}) rotate(${(-smp.ang).toFixed(1)})">
+     <path d="${vplate}" fill="#39424c" stroke="#0e1114" stroke-width="0.8" opacity="0.95"/>
+     ${vernArm}
+     ${sel==="tel"?`<rect x="82" y="-17" width="122" height="34" rx="8" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
+     <rect x="24" y="-8" width="70" height="16" rx="5" fill="url(#sp2Steel)" stroke="#0e1114" stroke-width="1"/>
+     <rect x="94" y="-5" width="12" height="10" rx="2" fill="#334155"/>
+     <rect x="15" y="-4.5" width="9" height="9" rx="2" fill="#334155"/>
+     <polygon points="58,-3.5 67,0 58,3.5" fill="#f0b93e"/>
+   </g>
+   <circle cx="${P.x}" cy="${P.y}" r="5" fill="#39424c" stroke="#0e1114" stroke-width="1.2"/>
+   <g>
+     <rect x="${P.x-64}" y="${P.y+76}" width="128" height="24" rx="5" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+     <text x="${P.x}" y="${P.y+92}" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" font-family="ui-monospace,Menlo,Consolas,monospace">θ = ${smp.ang.toFixed(1)}°</text>
+   </g>
+   <text x="${TC.x}" y="${TC.y-64}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("مبدّل المحززات: اضغط القرص للتبديل","GRATING TURRET: TAP THE DIAL TO SWAP")}</text>
+   <g>
+     <circle cx="${TC.x}" cy="${TC.y}" r="50" fill="#242a31" stroke="#14171b" stroke-width="1.4"/>
+     <g transform="rotate(${(-90-b.ix*90).toFixed(0)} ${TC.x} ${TC.y})">${carts}<circle cx="${TC.x}" cy="${TC.y}" r="6" fill="#39424c" stroke="#0e1114" stroke-width="1.1"/></g>
+     <polygon points="${TC.x-6},${TC.y-60} ${TC.x+6},${TC.y-60} ${TC.x},${TC.y-52}" fill="#f0b93e" stroke="#0e1114" stroke-width="0.8"/>
+   </g>
+   <text x="${TC.x}" y="${TC.y+70}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المركّبة الآن: خرطوشة ","Fitted now: cartridge ")}G${b.ix+1}</text>
+   <g>
+    <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("دائرة التلسكوب والورنية مكبرين · أصغر قراءة ","TELESCOPE CIRCLE AND VERNIER, MAGNIFIED · LC ")}<tspan dir="ltr">0.1°</tspan></text>
+    <rect x="32" y="440" width="656" height="56" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <line x1="40" y1="466" x2="680" y2="466" stroke="#4a545f" stroke-width="1.4"/>
+    ${stripTicks}
+    <rect x="358" y="467" width="66" height="23" rx="3" fill="#242a31" stroke="#4a545f" stroke-width="0.9"/>
+    ${vern}
+    <line x1="360" y1="448" x2="360" y2="490" stroke="#57c98a" stroke-width="1.8"/>
+   </g>`;
+}
 function buildSpecBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
-  if(!b.tab)b.tab="t";
-  if(b.gi===undefined){b.gi=LAB_SPEC.Ns.indexOf(b.N);if(b.gi<0)b.gi=0;}
+  /* Migrate a bench saved by the previous build of this
+     experiment (one mounted cartridge whose recorded angles
+     were cleared on every swap) into the samples shape: the
+     four turret cartridges become four samples, the mounted
+     one keeps its target, its standing angle and its
+     recorded angles, and every cartridge from now on keeps
+     its own preserved angles, graph and extraction. */
+  if(!Array.isArray(b.samples)){
+    const keepGi=(b.gi!=null?b.gi:(LAB_SPEC.Ns.indexOf(b.N)>=0?LAB_SPEC.Ns.indexOf(b.N):0));
+    b.samples=LAB_SPEC.Ns.map((N,gi)=>({gi:gi,N:N,d:1e6/N,target:"R1",ang:10,rec:{}}));
+    const cur=b.samples[keepGi];
+    if(b.target)cur.target=b.target;
+    if(b.ang!=null)cur.ang=b.ang;
+    if(b.rec)cur.rec=b.rec;
+    b.ix=keepGi;b.tblOpen=false;b.sel="tel";
+    delete b.tab;delete b.gi;delete b.N;delete b.d;delete b.target;delete b.ang;delete b.rec;
+  }
   if(b.power===undefined){b.power=false;b.warm=false;b.warmT0=0;b.warmF=0;}
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
@@ -38226,199 +38486,228 @@ function buildSpecBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("مصباح تفريغ زئبقي يضيء محزز حيود مركّبًا على طاولة المطياف، وتباعد خطوطه مخفي. الخط الأخضر من الزئبق معلن وطوله الموجي ","A mercury discharge lamp lights a diffraction grating mounted on the spectrometer table, its line spacing hidden. The green mercury line is stated, of wavelength ")}<b dir="ltr">λ = 546.1 nm</b>${T("، وخطان آخران من المصباح نفسه مجهولا الطول الموجي: الخط A "," , and two further lines of the same lamp are of unknown wavelength: line A, the ")}<b>${LANG==="en"?b.A.en:b.A.ar}</b>${T("، والخط B "," line, and line B, the ")}<b>${LANG==="en"?b.B.en:b.B.ar}</b>${T(" الخط. عايِر المحزز أولًا بقراءة زاوية الخط المرجعي في الرتبة الأولى والرتبة الثانية، فكل رتبة تعطي تباعد المحزز من قراءتك أنت، ثم قِس زاوية كل خط مجهول في الرتبة الأولى واحسب طوله الموجي من تباعدك المعايَر. وزر الطاقة هو مفتاح مصدر الجهد العالي للمصباح: تشغيله يبدأ إحماءً قصيرًا تومض فيه الخطوط حتى يستقر التفريغ، ولا يُقبل أي تسجيل قبل الاستقرار. وتحمل الطاولة قرص خراطيش دوّارًا فيه أربع خراطيش محزز: اضغط القرص في المشهد فتدور الخرطوشة التالية إلى موضع العمل ويتبدّل المحزز المركّب فعلًا، فتتحرك كل الخطوط إلى زواياها الجديدة وتُمسح أي زوايا مسجلة لأنها تنتمي إلى المحزز السابق، فبدّل قبل أن تبدأ القياس لا في منتصفه.", " line. Calibrate the grating first by reading the angle of the reference line in first and second order, each order giving the grating spacing from your own reading, then measure the angle of each unknown line in first order and compute its wavelength from your calibrated spacing. The power button is the switch of the lamp's high-voltage supply: switching it on starts a short warm-up in which the lines flicker until the discharge settles, and no recording is accepted before it settles. The table carries a rotary cartridge turret with four grating cartridges: press the turret in the scene and the next cartridge turns into the working position and the mounted grating really changes, so every line moves to its new angle and any recorded angles are cleared because they belong to the previous grating, so swap before you start measuring, not in the middle of it.")}</p>
-   <div class="lab-matrow" style="align-items:center">
-     <span id="specPwr"></span>
-     <button type="button" class="lab-chip" id="specChipR1"></button>
-     <button type="button" class="lab-chip" id="specChipR2"></button>
-     <button type="button" class="lab-chip" id="specChipUA"></button>
-     <button type="button" class="lab-chip" id="specChipUB"></button>
+   <p class="small" id="specState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="specScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل مطياف المحزز: اسحب التلسكوب بيدك حول محور الدائرة المدرجة، واضغط مفتاح مصدر الجهد العالي على المجمّع، واضغط خراطيش المحززات والأهداف في المشهد، واضغط قرص المبدّل لتدوير الخرطوشة التالية، واستخدم الأسهم لتحريك التلسكوب","The grating spectrometer workspace: drag the telescope by hand around the pivot of the graduated circle, tap the high-voltage supply switch on the collimator, tap the grating cartridges and the targets in the scene, tap the turret dial to turn the next cartridge in, and use the arrow keys to move the telescope")}"><svg id="spec2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("مطياف محزز واقعي: مصدر جهد عالٍ بمفتاح على مجمّع فيه مصباح تفريغ زئبقي، وأربع خراطيش محززات على صينية، ومحزز على طاولته عند مركز دائرة مدرجة كاملة، وتلسكوب يدور فوقها بلوحة فيرنير، ومنظر تلسكوب بخطوط الطيف وشعيرة تصويب، وقرص مبدّل دوّار، ودائرة وورنية مكبران عند موضع التلسكوب نفسه","A realistic grating spectrometer: a high-voltage supply with its switch on a collimator holding a mercury discharge lamp, four grating cartridges on a tray, the grating on its table at the centre of a full graduated circle, a telescope turning over it with a vernier plate, a telescope view with the spectral lines and a crosshair, a rotary turret dial, and a magnified circle and vernier drawn at the standing telescope position")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="specTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="specRec" style="flex:1;min-height:52px"></button>
    </div>
-   <p class="small" id="specHvState" style="margin:2px 0 0"></p>
-   <div class="lab-scene" id="specScene" dir="ltr"></div>
-   <label class="fldlbl" for="specCtl" style="margin-top:10px">${T("زاوية التلسكوب (أدِره حتى يجلس الخط الهدف تمامًا على شعيرة التصويب في منظر التلسكوب، ثم اقرأ الزاوية في نافذة القراءة)","Telescope angle (turn it until the target line sits exactly on the crosshair in the telescope view, then read the angle in the readout window)")}</label>
-   <input type="range" id="specCtl" min="0" max="45" step="0.1" value="${b.ang}">
-   <button class="btn amber block" id="specRecord" style="margin-top:10px;min-height:52px">${T("تسجيل هذا الخط","Record this line")}</button>
    <p class="small lab-hint" id="specHint"></p>
-   ${b15TabsHTML("sp")}
+   <div id="specTblPanel" style="display:none"></div>
+   <div id="specData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#specHint");
-  const chipIds={R1:"#specChipR1",R2:"#specChipR2",UA:"#specChipUA",UB:"#specChipUB"};
-  const chipLbl={R1:T("المرجعي، الرتبة 1","Reference, order 1"),R2:T("المرجعي، الرتبة 2","Reference, order 2"),UA:T("المجهول A، الرتبة 1","Unknown A, order 1"),UB:T("المجهول B، الرتبة 1","Unknown B, order 1")};
-  if(b.warm===undefined){b.warm=false;b.warmT0=0;b.warmF=0;}
+  const svg=q("#spec2Svg");
+  const smp=()=>spec2Smp(b);
+  const paintScene=()=>{if(svg)svg.innerHTML=spec2SceneInner(b);};
+  const paintState=()=>{
+    const sm=smp(),ex=spec2Extract(b,sm);
+    const done=b.samples.filter(s2=>spec2Extract(b,s2).ok).length;
+    const cnt=["R1","R2","UA","UB"].filter(k=>sm.rec[k]!=null).length;
+    const tb=q("#specTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+cnt+")";
+    const rb=q("#specRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished"):T("تسجيل زاوية هذا الخط (زاوية التلسكوب الواقفة الآن)","Record the angle of this line (the standing telescope angle)");
+    const stx=q("#specState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("الخرطوشة قيد القياس: محزز G"+(b.ix+1)+" من 4 على قرص المبدّل، وتباعد خطوطه مخفي حتى استخراجها. مصباح التفريغ الزئبقي معلن، وخطه الأخضر المرجعي معلن طوله الموجي ","The cartridge in use: grating G"+(b.ix+1)+" of 4 on the turret dial, its line spacing hidden until its extraction. The mercury discharge lamp is stated, and its green reference line is stated, of wavelength ")+"λ = 546.1 nm"+T("، والخطان المجهولان من المصباح نفسه: الخط A "," , and the two unknown lines are from the same lamp: line A, the ")+(LANG==="en"?b.A.en:b.A.ar)+T("، والخط B "," line, and line B, the ")+(LANG==="en"?b.B.en:b.B.ar)+T(" الخط. مصدر الجهد العالي "," line. The high-voltage supply is ")+(!b.power?T("مطفأ: المصباح مظلم ولا طيف ولا تسجيل حتى تشغّله من مفتاحه على المجمّع في المشهد.","off: the lamp is dark, there is no spectrum and no recording until you switch it on at its switch on the collimator in the scene."):(b.warm?T("يُحمّي الآن: الخطوط تومض والتسجيل مرفوض حتى يستقر التفريغ.","warming up now: the lines flicker and recording is refused until the discharge settles."):T("يعمل والتفريغ مستقر: الخطوط ثابتة ويمكن محاذاتها على الشعيرة وتسجيلها.","on and the discharge is stable: the lines are steady and can be aligned on the crosshair and recorded.")))+T(" الهدف الحالي: "," The current target: ")+specTargetName(sm.target)+T("، وزاوية التلسكوب الواقفة "," , and the standing telescope angle is ")+sm.ang.toFixed(1)+"°"+T(" على الدائرة والورنية المكبرين أسفل المشهد. زوايا هذه الخرطوشة المسجلة "," on the magnified circle and vernier at the bottom of the scene. The recorded angles of this cartridge are ")+cnt+T(" من 4، والخراطيش المكتملة "," of 4, completed cartridges are ")+done+T(" من 4، والخرطوشة المعتمدة عند الإنهاء هي قيد القياس الآن."," of 4, and the cartridge adopted at the finish is the one in use now.");
+  };
+  const paintAll=()=>{paintScene();paintState();paintSpec2Data(session);};
+  session._specPaint=paintAll;
   /* The discharge warm-up: the state (b.warm, b.warmT0,
-     b.warmF) lives in the bench state and survives
-     repaints. The tick advances the flicker factor the
-     scene reads through specGlowF: the discharge strikes
-     dim, flickers as it catches, and steadies at full
-     brightness when the warm-up completes, which is also
-     the moment recording opens. Switching the supply off
-     cancels the warm-up, and switching it on again starts
-     a fresh one, as a real lamp restrikes. The timer id
-     is held in this closure, not in the bench state, and
-     every tick first checks that this build's own scene
-     box is still the connected one: if the bench has
-     been rebuilt since (a resumed or re-entered bench
-     writes a fresh scene box into the stage), the stale
-     tick stops silently and can never repaint its old
-     state over the live bench. */
-  const mySceneBox=q("#specScene");
+     b.warmF) lives in the bench state and survives repaints.
+     The tick advances the flicker factor the scene reads
+     through specGlowF, and every tick first checks that this
+     build's own SVG is still the connected one, so a stale
+     tick can never repaint over a rebuilt bench. The state
+     is also settled lazily from the clock at every paint and
+     record attempt, so a throttled timer can never block a
+     learner whose warm-up has in fact elapsed: one time
+     base, Date.now against b.warmT0, for the flicker and
+     for the gate. */
   let warmTimerId=null;
   const stopWarmTimer=()=>{if(warmTimerId){clearTimeout(warmTimerId);warmTimerId=null;}};
   const warmTick=()=>{
-    if(!mySceneBox||!document.contains(mySceneBox))return;
+    if(!svg||!document.contains(svg))return;
     const p=Math.min(1,(Date.now()-b.warmT0)/LAB_SPEC.WARM);
     b.warmF=Math.min(1,0.15+0.95*p)*(0.55+0.45*Math.sin(Date.now()/55));
     if(p>=1){
-      b.warm=false;b.warmF=1;stopWarmTimer();paint();
+      b.warm=false;b.warmF=1;stopWarmTimer();paintAll();
       hint.textContent=T("استقر التفريغ وثبتت الخطوط: حاذِ الخط الهدف على شعيرة التصويب وسجّل زاويته.","The discharge has settled and the lines are steady: align the target line on the crosshair and record its angle.");
       return;
     }
-    paint();
+    paintScene();paintState();
     warmTimerId=setTimeout(warmTick,90);
   };
   const startWarm=()=>{stopWarmTimer();b.warm=true;b.warmT0=Date.now();b.warmF=0.15;warmTimerId=setTimeout(warmTick,90);};
-  /* The warm-up state is a function of elapsed time, so
-     it is also settled lazily: any paint or record
-     attempt first checks the clock, and once the warm-up
-     duration has elapsed the discharge counts as settled
-     even if the flicker timer was starved (a backgrounded
-     or throttled page may not run its timers on time).
-     The timer remains the animator; this check is the
-     guarantee that a learner is never blocked by it. */
   const settleWarm=()=>{if(b.power&&b.warm&&Date.now()-b.warmT0>=LAB_SPEC.WARM){b.warm=false;b.warmF=1;stopWarmTimer();}};
-  /* The grating turret: pressing the dial in the scene
-     turns the next cartridge into the working position.
-     The mounted cartridge is the single source: b.N and
-     b.d follow it at once, the grating plate takes its
-     tint, every line angle in the field is recomputed
-     from the new spacing, and the recorded angles are
-     cleared because they were measured on the previous
-     grating. */
-  const swapGrat=()=>{
-    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها: المحزز المركّب الآن هو الذي قامت عليه نتيجتك.","The experiment is finished and its result saved: the grating mounted now is the one your result stands on.");return;}
-    b.gi=(b.gi+1)%LAB_SPEC.Ns.length;
-    b.N=LAB_SPEC.Ns[b.gi];b.d=1e6/b.N;
-    const had=Object.keys(b.rec).length>0;
-    b.rec={};b.target="R1";
-    paint();paintSpecData(session);
-    hint.textContent=had
-      ?T("دار قرص الخراطيش إلى الخرطوشة G"+(b.gi+1)+" وتبدّل المحزز المركّب فعلًا: تحركت كل الخطوط إلى زواياها عند التباعد الجديد، ومُسحت الزوايا المسجلة لأنها تنتمي إلى المحزز السابق. عايِر هذا المحزز من جديد بالخط المرجعي في الرتبتين.","The turret turned to cartridge G"+(b.gi+1)+" and the mounted grating really changed: every line moved to its angle at the new spacing, and the recorded angles were cleared because they belong to the previous grating. Calibrate this grating afresh with the reference line in both orders.")
-      :T("دار قرص الخراطيش إلى الخرطوشة G"+(b.gi+1)+" وتبدّل المحزز المركّب فعلًا: تحركت كل الخطوط إلى زواياها عند التباعد الجديد. عايِر هذا المحزز بالخط المرجعي في الرتبتين ثم قِس الخطين المجهولين.","The turret turned to cartridge G"+(b.gi+1)+" and the mounted grating really changed: every line moved to its angle at the new spacing. Calibrate this grating with the reference line in both orders, then measure the two unknown lines.");
+  const fitSample=ix=>{
+    if(ix===b.ix)return;
+    b.ix=ix;
+    paintAll();
+    const sm=smp(),cnt=["R1","R2","UA","UB"].filter(k=>sm.rec[k]!=null).length;
+    hint.textContent=T("ركّبت خرطوشة المحزز G"+(ix+1)+": زواياها المسجلة "+cnt+" من 4 محفوظة كما تركتها، وتحركت كل الخطوط إلى زواياها عند تباعد هذه الخرطوشة. زوايا الخراطيش الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You fitted grating cartridge G"+(ix+1)+": its recorded angles, "+cnt+" of 4, are preserved exactly as you left them, and every line moved to its angle at the spacing of this cartridge. The angles of the other cartridges are preserved exactly as they are and never mix.");
   };
-  const paint=()=>{
-    settleWarm();
-    const sc=q("#specScene");if(sc)sc.innerHTML=specSceneSVG(b);
-    const pw=q("#specPwr");if(pw)pw.innerHTML=b15PwrHTML("specPwrBtn",b.power);
-    const pb=q("#specPwrBtn");if(pb)pb.onclick=()=>{
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#specTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#specTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through a
+     letterbox aware transform, so the rAF throttled repaints
+     (which replace only the inner content) never drop a drag
+     or its pointer capture. Taps on the tray, the targets,
+     the power switch and the turret act at pointerdown
+     themselves. Drag state is cleared on pointerup, on
+     pointercancel, and whenever a move arrives with no
+     button held. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const s=Math.min(r.width/720,r.height/500);
+    const ox=(r.width-720*s)/2,oy=(r.height-500*s)/2;
+    return {x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};
+  };
+  const P={x:352,y:296},TC={x:618,y:296};
+  const ptAng=p=>Math.atan2(-(p.y-P.y),p.x-P.x)*180/Math.PI;
+  const setAng=v=>{smp().ang=Math.max(0,Math.min(48,Math.round(v*10)/10));};
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished||drag)return;
+    const p=svgPt(e),sm=smp();
+    if(p.x>=20&&p.x<=320&&p.y>=44&&p.y<=162){
+      const row=Math.max(0,Math.min(3,Math.floor((p.y-46)/29)));
+      if(row!==b.ix)fitSample(row);
+      return;
+    }
+    if(p.x>=332&&p.x<=528&&p.y>=44&&p.y<=162){
+      const row=Math.max(0,Math.min(3,Math.floor((p.y-46)/29)));
+      const k=["R1","R2","UA","UB"][row];
+      if(k!==sm.target){sm.target=k;paintAll();}
+      return;
+    }
+    if(Math.hypot(p.x-49,p.y-(P.y-33))<=24){
       b.power=!b.power;
       if(b.power){startWarm();hint.textContent=T("يعمل مصدر الجهد العالي: المصباح يُشعِل تفريغه ويومض أثناء الإحماء، فانتظر حتى تستقر الخطوط قبل أي تسجيل.","The high-voltage supply is on: the lamp is striking its discharge and flickering through its warm-up, so wait until the lines settle before any recording.");}
       else{stopWarmTimer();b.warm=false;b.warmF=0;hint.textContent=T("أُطفئ مصدر الجهد العالي: المصباح مظلم ولا طيف ولا تسجيل حتى تشغّله وتستقر الخطوط من جديد.","The high-voltage supply is off: the lamp is dark, there is no spectrum and no recording until you switch it on and the lines settle again.");}
-      paint();
-    };
-    const hs=q("#specHvState");
-    if(hs)hs.textContent=!b.power
-      ?T("مصدر الجهد العالي: مطفأ. المصباح مظلم ولا يوجد طيف. شغّله وانتظر انتهاء الإحماء حتى تستقر الخطوط.","High-voltage supply: OFF. The lamp is dark and there is no spectrum. Switch it on and wait out the warm-up until the lines settle.")
-      :(b.warm
-        ?T("مصدر الجهد العالي: يُحمّي. التفريغ يُشعِل الآن والخطوط تومض وغير مستقرة، والتسجيل مرفوض حتى تستقر.","High-voltage supply: WARMING UP. The discharge is striking now, the lines flicker and are not steady, and recording is refused until they settle.")
-        :T("مصدر الجهد العالي: يعمل والتفريغ مستقر. الخطوط ثابتة ويمكن محاذاتها على الشعيرة وتسجيلها.","High-voltage supply: ON and the discharge is stable. The lines are steady and can be aligned on the crosshair and recorded."));
-    Object.keys(chipIds).forEach(k=>{
-      const el=q(chipIds[k]);if(!el)return;
-      el.textContent=chipLbl[k]+(b.rec[k]!=null?T("، سُجّل "," , recorded ")+b.rec[k].toFixed(1)+"°":"");
-      el.classList.toggle("on",b.target===k);
-      el.classList.toggle("done",b.rec[k]!=null);
-    });
-  };
-  paint();paintSpecData(session);b15WireTabs(stage,"sp",b);
-  if(b.power&&b.warm)startWarm();
-  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  const sceneBox=q("#specScene");
-  if(sceneBox)sceneBox.addEventListener("click",e=>{
-    let t=e.target;
-    while(t&&t!==sceneBox){if(t.id==="specTurret"){swapGrat();return;}t=t.parentNode;}
+      paintAll();
+      return;
+    }
+    if(Math.hypot(p.x-TC.x,p.y-TC.y)<=54){fitSample((b.ix+1)%4);return;}
+    const distC=Math.hypot(p.x-P.x,p.y-P.y),a0=ptAng(p);
+    if(distC>=58&&distC<=218&&a0>=-12&&a0<=60){
+      drag={role:"tel"};b.sel="tel";setAng(a0);
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+    }
   });
-  const ctl=q("#specCtl");
-  ctl.addEventListener("input",()=>{b.ang=+ctl.value;settleWarm();const sc=q("#specScene");if(sc)sc.innerHTML=specSceneSVG(b);});
-  Object.keys(chipIds).forEach(k=>{q(chipIds[k]).onclick=()=>{b.target=k;paint();};});
-  q("#specRecord").onclick=()=>{
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    setAng(ptAng(svgPt(e)));
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#specScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    setAng(smp().ang+(up?0.1:-0.1));
+    paintAll();
+  });
+  q("#specRec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     settleWarm();
-    if(!b.power){hint.textContent=T("مصدر الجهد العالي مطفأ: شغّله أولًا، فمن غير جهد عالٍ لا يتوهج المصباح ولا تُرى الخطوط ولا تسجيل.","The high-voltage supply is off: switch it on first; with no high voltage the lamp does not glow, no lines are seen and recording is disabled.");return;}
-    if(b.warm){hint.textContent=T("المصباح ما زال في إحمائه: الخطوط تومض ومركزها غير ثابت بعد، فأي زاوية الآن ليست قراءة. انتظر حتى تستقر الخطوط ثم حاذِ وسجّل.","The lamp is still warming up: the lines flicker and their centre is not steady yet, so any angle now is not a reading. Wait until the lines settle, then align and record.");return;}
-    /* Displayed equals stored equals scored: the angle is
-       rounded HERE, at record time, to the readout
-       window's own 0.1 degree least count, and the
-       readout, the table, the graph and every computed
-       spacing and wavelength derive from this one stored
-       angle. */
-    b.rec[b.target]=Math.round(b.ang*10)/10;
-    paint();paintSpecData(session);
-    hint.textContent=T("سُجّل الخط في الجدول. اختر الهدف التالي وحاذِ خطه على الشعيرة وسجّله.","Line recorded in the table. Choose the next target, align its line on the crosshair, and record it.");
+    if(!b.power){hint.textContent=T("مصدر الجهد العالي مطفأ: شغّله بضغط مفتاحه على المجمّع في المشهد أولًا، فمن غير جهد عالٍ لا يتوهج المصباح ولا تُرى الخطوط ولا تسجيل.","The high-voltage supply is off: switch it on by tapping its switch on the collimator in the scene first; with no high voltage the lamp does not glow, no lines are seen and recording is disabled.");paintAll();return;}
+    if(b.warm){hint.textContent=T("المصباح ما زال في إحمائه: الخطوط تومض ومركزها غير ثابت بعد، فأي زاوية الآن ليست قراءة. انتظر حتى تستقر الخطوط ثم حاذِ وسجّل.","The lamp is still warming up: the lines flicker and their centre is not steady yet, so any angle now is not a reading. Wait until the lines settle, then align and record.");paintAll();return;}
+    /* Displayed equals stored equals scored: the recorded
+       angle is the standing telescope angle itself, already
+       on the 0.1 degree grid of the circle and vernier strip
+       that draws it, and the table, the graph and every
+       computed spacing and wavelength derive from this one
+       stored angle. */
+    const sm=smp();
+    sm.rec[sm.target]=Math.round(sm.ang*10)/10;
+    paintAll();
+    const ex=spec2Extract(b,sm);
+    hint.textContent=ex.ok?T("سُجّلت الزاوية واكتملت زوايا هذه الخرطوشة الأربع: معايرتها واستخراجها مفتوحان أسفل مساحة العمل.","Angle recorded, and the four angles of this cartridge are complete: its calibration and extraction are open below the workspace."):T("سُجّلت زاوية الخط في جدول هذه الخرطوشة. اختر الهدف التالي من لوحة الأهداف وحاذِ خطه على الشعيرة وسجّله.","The angle of the line is recorded in the table of this cartridge. Choose the next target from the targets panel, align its line on the crosshair, and record it.");
   };
+  paintAll();
+  if(b.power&&b.warm)startWarm();
 }
-function paintSpecData(session){
+function paintSpec2Data(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#spPaneT"),pG=stage.querySelector("#spPaneG");
-  if(!pT||!pG)return;
-  const b=session.bench,rec=b.rec;
-  const lineName=k=>k[0]==="R"?T("الخط المرجعي 546.1 nm","Reference line 546.1 nm"):(k==="UA"?T("الخط المجهول A","Unknown line A")+" ("+(LANG==="en"?b.A.en:b.A.ar)+")":T("الخط المجهول B","Unknown line B")+" ("+(LANG==="en"?b.B.en:b.B.ar)+")");
+  const pT=stage.querySelector("#specTblPanel"),pD=stage.querySelector("#specData");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.samples))return;
+  const smp=spec2Smp(b),rec=smp.rec;
+  const ex=spec2Extract(b,smp);
   const orderOf=k=>k==="R2"?2:1;
-  const keys=["R1","R2","UA","UB"].filter(k=>rec[k]!=null);
-  if(!keys.length){
-    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا زوايا مسجلة بعد: شغّل مصدر الجهد العالي وانتظر استقرار الخطوط، ثم اختر هدفًا وحاذِ خطه على شعيرة التصويب وسجّل زاويته من نافذة القراءة.","No angles recorded yet: switch the high-voltage supply on and wait for the lines to settle, then choose a target, align its line on the crosshair, and record its angle from the readout window.")}</p>`;
-  }else{
-    const body=keys.map(k=>`<tr><td>${lineName(k)}</td><td dir="ltr">${orderOf(k)}</td><td dir="ltr">${rec[k].toFixed(1)}°</td></tr>`).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("الخط","Line")}</th><th>${T("الرتبة","Order")}</th><th>${T("الزاوية θ (درجة)","Angle θ (deg)")}</th></tr></thead><tbody>${body}</tbody></table>`;
-  }
-  if(!keys.length){
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تسجّل القياسات الأربعة: الخط المرجعي في الرتبة الأولى والثانية، ثم كل خط مجهول في الرتبة الأولى.","The graph and extraction unlock when all four measurements are recorded: the reference line in first and second order, then each unknown line in first order.")}</p>`;
-    return;
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول خرطوشة المحزز ","Table of grating cartridge ")}<b>G${b.ix+1}</b>${T(". دائرة التلسكوب وورنيتها أصغر قراءة لهما "," . The telescope circle and its vernier have a least count of ")}<b dir="ltr">0.1°</b>${T("، وكل زاوية في الجدول هي زاوية التلسكوب الواقفة نفسها لحظة التسجيل، مقروءة على الدائرة والورنية المكبرين في المشهد. تباعد هذه الخرطوشة مخفي، ومعايرتها من زاويتيك للخط المرجعي في الرتبتين، والاستخراج يفتح حين تكتمل الزوايا الأربع."," , and every angle in the table is the standing telescope angle itself at the moment of recording, read on the magnified circle and vernier in the scene. The spacing of this cartridge is hidden, its calibration comes from your two angles of the reference line in the two orders, and the extraction opens when the four angles are complete.")}</p>`;
+  const fmtA=v=>v==null?T("لم تُسجّل","not recorded"):v.toFixed(1)+"°";
+  th+=`<table class="tt"><thead><tr><th>${T("الخط","Line")}</th><th>${T("الرتبة","Order")}</th><th>${T("الزاوية θ (درجة)","Angle θ (deg)")}</th></tr></thead><tbody>${["R1","R2","UA","UB"].map(k=>`<tr><td>${specLineName(b,k)}</td><td dir="ltr">${orderOf(k)}</td><td dir="ltr">${fmtA(rec[k])}</td></tr>`).join("")}</tbody></table>`;
+  if(ex.keys.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="specClearSmp" style="margin-top:8px;min-height:44px">${T("مسح زوايا هذه الخرطوشة والبدء من جديد","Clear the angles of this cartridge and start afresh")}</button>`;
+  pT.innerHTML=th;
+  const clrS=pT.querySelector("#specClearSmp");
+  if(clrS)clrS.onclick=()=>{smp.rec={};if(session._specPaint)session._specPaint();};
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T("خرطوشة المحزز ","grating cartridge ")}G${b.ix+1}${T(" : جا زواياك مقابل الرتبة، وخط المعايرة من تباعدك المعايَر"," : the sines of your angles against order, and the calibration line from your calibrated spacing")}</h3>`;
+  if(!ex.keys.length){
+    out+=`<p class="small" style="margin:8px 0 0">${T("لا زوايا مسجلة بعد لهذه الخرطوشة: شغّل مصدر الجهد العالي من مفتاحه على المجمّع وانتظر استقرار الخطوط، ثم اختر هدفًا وحاذِ خطه على شعيرة التصويب وسجّل زاويته من الدائرة والورنية المكبرين.","No angles recorded yet for this cartridge: switch the high-voltage supply on at its switch on the collimator and wait for the lines to settle, then choose a target, align its line on the crosshair, and record its angle from the magnified circle and vernier.")}</p>`;
+    pD.innerHTML=out;return;
   }
   const rad=Math.PI/180;
-  const pts=keys.map(k=>({x:orderOf(k),y:Math.sin(rec[k]*rad)}));
-  const bothR=rec.R1!=null&&rec.R2!=null;
-  let d1=null,d2=null,dHat=null;
-  if(bothR){d1=b.lamRef/Math.sin(rec.R1*rad);d2=2*b.lamRef/Math.sin(rec.R2*rad);dHat=(d1+d2)/2;}
-  let html=labPlot12(pts,{prefix:"spG",aria:T("رسم جيب زاوية كل خط مسجل مقابل رتبته من زواياك أنت، مع خط المعايرة من تباعدك المعايَر حين تكتمل رتبتا المرجعي","Graph of the sine of each recorded line's angle against its order, from your own angles, with the calibration line from your calibrated spacing once both reference orders are in"),xTitle:T("رتبة الحيود m","Diffraction order m"),yTitle:T("جا θ","sin θ"),xMin:0,xMax:2.5,yMin:0,yMax:1,fit:bothR?{slope:b.lamRef/dHat,inter:0}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(2)});
-  if(keys.length<4){
-    const miss=["R1","R2","UA","UB"].filter(k=>rec[k]==null).map(k=>lineName(k)+" · "+T("الرتبة ","order ")+orderOf(k));
-    html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تسجّل القياسات الأربعة كلها. الناقص الآن: ","The extraction unlocks when all four measurements are recorded. Still missing: ")}${miss.join(T(" · "," · "))}${T(". المعايرة تحتاج رتبتي المرجعي معًا: كل رتبة تعطي التباعد من زاويتك أنت، ومتوسطهما هو تباعدك المعايَر الذي تُبنى عليه الأطوال الموجية."," . The calibration needs both orders of the reference together: each order gives the spacing from your own angle, and their mean is your calibrated spacing, on which the wavelengths are built.")}</p>`;
-    pG.innerHTML=html;return;
+  const pts=ex.keys.map(k=>({x:orderOf(k),y:Math.sin(rec[k]*rad)}));
+  out+=labPlot12(pts,{prefix:"spG",aria:T("رسم جيب زاوية كل خط مسجل مقابل رتبته من زواياك أنت، مع خط المعايرة من تباعدك المعايَر حين تكتمل رتبتا المرجعي","Graph of the sine of each recorded line's angle against its order, from your own angles, with the calibration line from your calibrated spacing once both reference orders are in"),xTitle:T("رتبة الحيود m","Diffraction order m"),yTitle:T("جا θ","sin θ"),xMin:0,xMax:2.5,yMin:0,yMax:1,fit:ex.bothR?{slope:b.lamRef/ex.dHat,inter:0}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(2)});
+  if(!ex.ok){
+    if(ex.badCalib){
+      out+=`<p class="small" style="margin:8px 0 0">${T("الزوايا المسجلة لا تعطي معايرة صالحة: زاوية قريبة من الصفر لا يمكن أن تكون زاوية خط حيود. أعد قياس الخطوط بحذاء الشعيرة.","The recorded angles do not give a usable calibration: an angle near zero cannot be the angle of a diffracted line. Remeasure the lines on the crosshair.")}</p>`;
+    }else{
+      const miss=["R1","R2","UA","UB"].filter(k=>rec[k]==null).map(k=>specLineName(b,k)+" · "+T("الرتبة ","order ")+orderOf(k));
+      out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تسجّل القياسات الأربعة كلها لهذه الخرطوشة. الناقص الآن: ","The extraction unlocks when all four measurements are recorded for this cartridge. Still missing: ")}${miss.join(T(" · "," · "))}${T(". المعايرة تحتاج رتبتي المرجعي معًا: كل رتبة تعطي التباعد من زاويتك أنت، ومتوسطهما هو تباعدك المعايَر الذي تُبنى عليه الأطوال الموجية."," . The calibration needs both orders of the reference together: each order gives the spacing from your own angle, and their mean is your calibrated spacing, on which the wavelengths are built.")}</p>`;
+    }
+    pD.innerHTML=out;return;
   }
   const s1=Math.sin(rec.R1*rad),s2=Math.sin(rec.R2*rad);
-  if(!(s1>0.02&&s2>0.05)){
-    html+=`<p class="small" style="margin:8px 0 0">${T("الزوايا المسجلة لا تعطي معايرة صالحة: زاوية قريبة من الصفر لا يمكن أن تكون زاوية خط حيود. أعد قياس الخطوط بحذاء الشعيرة.","The recorded angles do not give a usable calibration: an angle near zero cannot be the angle of a diffracted line. Remeasure the lines on the crosshair.")}</p>`;
-    pG.innerHTML=html;return;
-  }
-  const dErr=Math.abs(dHat-b.d)/b.d*100;
-  const lamA=dHat*Math.sin(rec.UA*rad), lamB=dHat*Math.sin(rec.UB*rad);
-  const eA=Math.abs(lamA-b.A.lam)/b.A.lam*100, eB=Math.abs(lamB-b.B.lam)/b.B.lam*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-(dErr+eA+eB)/3)));
-  html+=`<h3 style="margin-top:14px">${T("المعايرة والاستخراج","Calibration and extraction")}</h3>
+  out+=`<h3 style="margin-top:14px">${T("المعايرة والاستخراج","Calibration and extraction")}</h3>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("خطوة الرتبة الأولى: تباعد المحزز من زاوية المرجعي فيها، d1 = λ المرجعي ÷ جا θ1 = ","First-order step: the grating spacing from the reference angle in it, d1 = λref / sin θ1 = ")}<span dir="ltr">546.1 / sin(${rec.R1.toFixed(1)}°) = 546.1 / ${s1.toFixed(5)}</span></span><b dir="ltr">${(d1/1000).toFixed(3)} µm</b></div>
-     <div class="lab-xrow"><span>${T("خطوة الرتبة الثانية: تباعد المحزز من زاوية المرجعي فيها، d2 = 2 × λ المرجعي ÷ جا θ2 = ","Second-order step: the grating spacing from the reference angle in it, d2 = 2 × λref / sin θ2 = ")}<span dir="ltr">1092.2 / sin(${rec.R2.toFixed(1)}°) = 1092.2 / ${s2.toFixed(5)}</span></span><b dir="ltr">${(d2/1000).toFixed(3)} µm</b></div>
-     <div class="lab-xrow"><span>${T("تباعدك المعايَر، متوسط الرتبتين: ","Your calibrated spacing, the mean of the two orders: ")}<span dir="ltr">(${(d1).toFixed(1)} + ${(d2).toFixed(1)}) / 2</span>${T(" نانومتر، وما يقابله من خطوط في المليمتر"," nm, and its lines per millimetre")}</span><b dir="ltr">${(dHat/1000).toFixed(3)} µm · ${(1e6/dHat).toFixed(0)} /mm</b></div>
-     <div class="lab-xrow"><span>${T("التباعد المقبول للمحزز المركّب (خرطوشة ","Accepted spacing of the mounted grating (cartridge ")}G${b.gi+1})</span><b dir="ltr">${(b.d/1000).toFixed(3)} µm · ${b.N} /mm</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ التباعد","Percentage error of the spacing")}</span><b dir="ltr">${dErr.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("خطوة الخط A: طوله الموجي من تباعدك المعايَر، λA = d̂ × جا θA = ","Line A step: its wavelength from your calibrated spacing, λA = d̂ × sin θA = ")}<span dir="ltr">${dHat.toFixed(1)} × sin(${rec.UA.toFixed(1)}°) = ${dHat.toFixed(1)} × ${Math.sin(rec.UA*rad).toFixed(5)}</span></span><b dir="ltr">${lamA.toFixed(0)} nm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الرتبة الأولى: تباعد المحزز من زاوية المرجعي فيها، d1 = λ المرجعي ÷ جا θ1 = ","First-order step: the grating spacing from the reference angle in it, d1 = λref / sin θ1 = ")}<span dir="ltr">546.1 / sin(${rec.R1.toFixed(1)}°) = 546.1 / ${s1.toFixed(5)}</span></span><b dir="ltr">${(ex.d1/1000).toFixed(3)} µm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الرتبة الثانية: تباعد المحزز من زاوية المرجعي فيها، d2 = 2 × λ المرجعي ÷ جا θ2 = ","Second-order step: the grating spacing from the reference angle in it, d2 = 2 × λref / sin θ2 = ")}<span dir="ltr">1092.2 / sin(${rec.R2.toFixed(1)}°) = 1092.2 / ${s2.toFixed(5)}</span></span><b dir="ltr">${(ex.d2/1000).toFixed(3)} µm</b></div>
+     <div class="lab-xrow"><span>${T("تباعدك المعايَر، متوسط الرتبتين: ","Your calibrated spacing, the mean of the two orders: ")}<span dir="ltr">(${(ex.d1).toFixed(1)} + ${(ex.d2).toFixed(1)}) / 2</span>${T(" نانومتر، وما يقابله من خطوط في المليمتر"," nm, and its lines per millimetre")}</span><b dir="ltr">${(ex.dHat/1000).toFixed(3)} µm · ${(1e6/ex.dHat).toFixed(0)} /mm</b></div>
+     <div class="lab-xrow"><span>${T("التباعد المقبول للمحزز المركّب (خرطوشة ","Accepted spacing of the mounted grating (cartridge ")}G${b.ix+1})</span><b dir="ltr">${(smp.d/1000).toFixed(3)} µm · ${smp.N} /mm</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ التباعد","Percentage error of the spacing")}</span><b dir="ltr">${ex.dErr.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الخط A: طوله الموجي من تباعدك المعايَر، λA = d̂ × جا θA = ","Line A step: its wavelength from your calibrated spacing, λA = d̂ × sin θA = ")}<span dir="ltr">${ex.dHat.toFixed(1)} × sin(${rec.UA.toFixed(1)}°) = ${ex.dHat.toFixed(1)} × ${Math.sin(rec.UA*rad).toFixed(5)}</span></span><b dir="ltr">${ex.lamA.toFixed(0)} nm</b></div>
      <div class="lab-xrow"><span>${T("الطول الموجي المقبول للخط A","Accepted wavelength of line A")}</span><b dir="ltr">${b.A.lam.toFixed(1)} nm</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ الخط A","Percentage error of line A")}</span><b dir="ltr">${eA.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("خطوة الخط B: طوله الموجي من تباعدك المعايَر، λB = d̂ × جا θB = ","Line B step: its wavelength from your calibrated spacing, λB = d̂ × sin θB = ")}<span dir="ltr">${dHat.toFixed(1)} × sin(${rec.UB.toFixed(1)}°) = ${dHat.toFixed(1)} × ${Math.sin(rec.UB*rad).toFixed(5)}</span></span><b dir="ltr">${lamB.toFixed(0)} nm</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ الخط A","Percentage error of line A")}</span><b dir="ltr">${ex.eA.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الخط B: طوله الموجي من تباعدك المعايَر، λB = d̂ × جا θB = ","Line B step: its wavelength from your calibrated spacing, λB = d̂ × sin θB = ")}<span dir="ltr">${ex.dHat.toFixed(1)} × sin(${rec.UB.toFixed(1)}°) = ${ex.dHat.toFixed(1)} × ${Math.sin(rec.UB*rad).toFixed(5)}</span></span><b dir="ltr">${ex.lamB.toFixed(0)} nm</b></div>
      <div class="lab-xrow"><span>${T("الطول الموجي المقبول للخط B","Accepted wavelength of line B")}</span><b dir="ltr">${b.B.lam.toFixed(1)} nm</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ الخط B","Percentage error of line B")}</span><b dir="ltr">${eB.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ الخط B","Percentage error of line B")}</span><b dir="ltr">${ex.eB.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="specFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pG.innerHTML=html;
-  const fb=pG.querySelector("#specFinish");
+  const sumLine46=b.samples.map((s2,i2)=>{
+    const e2x=spec2Extract(b,s2);
+    return T("الخرطوشة ","Cartridge ")+"G"+(i2+1)+": "+(e2x.ok?T("مكتملة، تباعدها المعايَر ","complete, its calibrated spacing ")+(e2x.dHat/1000).toFixed(3)+" µm"+T(" بخطأ "," with an error of ")+e2x.dErr.toFixed(1)+"%":T("زوايا ","angles ")+["R1","R2","UA","UB"].filter(k=>s2.rec[k]!=null).length+"/4");
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم الخراطيش: ","Cartridges progress: ")}${sumLine46}</p>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#specFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
+    try{window.LAB_REPORT={n:46,rows:[["R1",rec.R1],["R2",rec.R2],["UA",rec.UA],["UB",rec.UB]],cols:{line:["الخط","Line"],ang:["الزاوية θ (درجة)","Angle θ (deg)"]},meta:{cartridge:"G"+(b.ix+1),N:smp.N,dCal:+(ex.dHat/1000).toFixed(3),dAcc:+(smp.d/1000).toFixed(3),lamA:+ex.lamA.toFixed(0),lamAAcc:b.A.lam,lamB:+ex.lamB.toFixed(0),lamBAcc:b.B.lam},graph:{pts:[[1,Math.sin(rec.R1*rad)],[2,Math.sin(rec.R2*rad)],[1,Math.sin(rec.UA*rad)],[1,Math.sin(rec.UB*rad)]]},result:{sym:"d",value:+(ex.dHat/1000).toFixed(3),unit:"µm",accepted:+(smp.d/1000).toFixed(3),errPct:ex.dErr}};}catch(e){}
     const explain=T(
-      "عايرت مطيافًا بنفسك قبل أن تقيس به، على خرطوشة المحزز G"+(b.gi+1)+" المركّبة: قرأت زاوية الخط الأخضر المرجعي المعلن طوله الموجي على تدريج المطياف في الرتبة الأولى فأعطت تباعدًا "+AR((d1/1000).toFixed(3))+" ميكرومتر، وفي الرتبة الثانية فأعطت "+AR((d2/1000).toFixed(3))+" ميكرومتر، فجاء تباعدك المعايَر بمتوسطهما "+AR((dHat/1000).toFixed(3))+" ميكرومتر مقابل المقبول "+AR((b.d/1000).toFixed(3))+" ميكرومتر، بنسبة خطأ "+AR(dErr.toFixed(1))+"٪. ثم قست زاويتي الخطين المجهولين في الرتبة الأولى فجاء طولا موجتيك "+AR(lamA.toFixed(0))+" نانومتر للخط A مقابل المقبول "+AR(b.A.lam.toFixed(1))+" (خطأ "+AR(eA.toFixed(1))+"٪) و"+AR(lamB.toFixed(0))+" نانومتر للخط B مقابل المقبول "+AR(b.B.lam.toFixed(1))+" (خطأ "+AR(eB.toFixed(1))+"٪). الدرس: المطياف لا يقيس طولًا موجيًا إلا بمعايرة تسبقه، والرتبة الثانية ليست تكرارًا بل فحص مستقل للتباعد نفسه، واتفاق الرتبتين هو ما يجعل أطوالك الموجية جديرة بالثقة.",
-      "You calibrated a spectrometer yourself before measuring with it, on the mounted grating cartridge G"+(b.gi+1)+": you read the angle of the stated green reference line on the spectrometer scale in first order, giving a spacing of "+(d1/1000).toFixed(3)+" micrometres, and in second order, giving "+(d2/1000).toFixed(3)+" micrometres, so your calibrated spacing, their mean, came out as "+(dHat/1000).toFixed(3)+" micrometres against the accepted "+(b.d/1000).toFixed(3)+" micrometres, a percentage error of "+dErr.toFixed(1)+"%. You then measured the angles of the two unknown lines in first order, and your wavelengths came out as "+lamA.toFixed(0)+" nm for line A against the accepted "+b.A.lam.toFixed(1)+" nm (error "+eA.toFixed(1)+"%) and "+lamB.toFixed(0)+" nm for line B against the accepted "+b.B.lam.toFixed(1)+" nm (error "+eB.toFixed(1)+"%). The lesson: a spectrometer measures no wavelength until it has been calibrated, the second order is not a repetition but an independent check of the same spacing, and the agreement of the two orders is what makes your wavelengths trustworthy.");
-    completeExp(session.exp,score,explain);
+      "عايرت مطيافًا بنفسك قبل أن تقيس به، على خرطوشة المحزز G"+(b.ix+1)+" المركّبة: قرأت زاوية الخط الأخضر المرجعي المعلن طوله الموجي على دائرة المطياف وورنيتها في الرتبة الأولى فأعطت تباعدًا "+AR((ex.d1/1000).toFixed(3))+" ميكرومتر، وفي الرتبة الثانية فأعطت "+AR((ex.d2/1000).toFixed(3))+" ميكرومتر، فجاء تباعدك المعايَر بمتوسطهما "+AR((ex.dHat/1000).toFixed(3))+" ميكرومتر مقابل المقبول "+AR((smp.d/1000).toFixed(3))+" ميكرومتر، بنسبة خطأ "+AR(ex.dErr.toFixed(1))+"٪. ثم قست زاويتي الخطين المجهولين في الرتبة الأولى فجاء طولا موجتيك "+AR(ex.lamA.toFixed(0))+" نانومتر للخط A مقابل المقبول "+AR(b.A.lam.toFixed(1))+" (خطأ "+AR(ex.eA.toFixed(1))+"٪) و"+AR(ex.lamB.toFixed(0))+" نانومتر للخط B مقابل المقبول "+AR(b.B.lam.toFixed(1))+" (خطأ "+AR(ex.eB.toFixed(1))+"٪). الدرس: المطياف لا يقيس طولًا موجيًا إلا بمعايرة تسبقه، والرتبة الثانية ليست تكرارًا بل فحص مستقل للتباعد نفسه، واتفاق الرتبتين هو ما يجعل أطوالك الموجية جديرة بالثقة.",
+      "You calibrated a spectrometer yourself before measuring with it, on the mounted grating cartridge G"+(b.ix+1)+": you read the angle of the stated green reference line on the spectrometer circle and its vernier in first order, giving a spacing of "+(ex.d1/1000).toFixed(3)+" micrometres, and in second order, giving "+(ex.d2/1000).toFixed(3)+" micrometres, so your calibrated spacing, their mean, came out as "+(ex.dHat/1000).toFixed(3)+" micrometres against the accepted "+(smp.d/1000).toFixed(3)+" micrometres, a percentage error of "+ex.dErr.toFixed(1)+"%. You then measured the angles of the two unknown lines in first order, and your wavelengths came out as "+ex.lamA.toFixed(0)+" nm for line A against the accepted "+b.A.lam.toFixed(1)+" nm (error "+ex.eA.toFixed(1)+"%) and "+ex.lamB.toFixed(0)+" nm for line B against the accepted "+b.B.lam.toFixed(1)+" nm (error "+ex.eB.toFixed(1)+"%). The lesson: a spectrometer measures no wavelength until it has been calibrated, the second order is not a repetition but an independent check of the same spacing, and the agreement of the two orders is what makes your wavelengths trustworthy.");
+    completeExp(session.exp,ex.score,explain);
+    if(session._specPaint)session._specPaint();
   };
 }
 
@@ -39103,30 +39392,40 @@ function paintFibreData(session){
 }
 
 Object.assign(LAB_DEFS,{
-  /* Experiment 46: DIFFRACTION GRATING SPECTROMETER.
-     A mercury discharge lamp lights the grating mounted
-     from a rotary turret of four cartridges, each of
-     hidden line density. The lamp's high-voltage supply
-     switch starts a short warm-up; while the discharge
-     flickers, recording is refused. Stage 1 calibrates:
-     the stated green reference line of 546.1 nm is read on
-     the spectrometer degree scale, through the vernier
-     readout window at 0.1 degree granularity, in first
-     and second order, and each order gives the grating
-     spacing from the learner's own angle, the recorded
-     angle rounded once at record time to that least
-     count. Stage 2 measures two unknown lines, identified
-     by colour, in first order, and their wavelengths
-     follow from the calibrated spacing. The bench plots
-     sin theta against order from the learner's own rows,
-     with the calibration line from their calibrated
-     spacing. Pressing the turret in the scene turns the
-     next cartridge in: the mounted grating really
-     changes, every line moves to its new angle, and the
-     recorded angles clear, because they belong to the
-     previous grating. Full audit in the comment above
-     LAB_SPEC: worst perfect-learner error over the 12
-     generatable sessions is 0.601 percent. */
+  /* Experiment 46: DIFFRACTION GRATING SPECTROMETER, rebuilt
+     to the flagship paradigm of experiments 62 and 45: one
+     unified workspace (the realistic spectrometer scene and a
+     slim toolbar whose record button records the standing
+     telescope angle), the readings table as an overlay panel
+     behind the table button, and the graph and extraction
+     below the workspace, updating automatically. The shipped
+     method, generator values, gates, tolerances and scoring
+     are kept exactly: a mercury discharge lamp lights the
+     grating, the stated green reference line of 546.1 nm is
+     read on the spectrometer circle and vernier at 0.1 degree
+     granularity in first and second order, each order giving
+     the grating spacing from the learner's own angle, and two
+     unknown lines are then measured in first order and their
+     wavelengths follow from the calibrated spacing; the lamp
+     warm-up gate (no recording while the discharge flickers)
+     and the power gate are the shipped ones. The samples rule
+     of the flagship paradigm applies to the gratings: the
+     turret's four cartridges (300, 400, 500 and 600 lines per
+     mm) are four samples, each keeping its own preserved
+     recorded angles, graph and extraction, its spacing hidden
+     until its extraction, and completing any one cartridge
+     satisfies the goal; fitting a cartridge, from the tray or
+     by tapping the turret dial, no longer clears the recorded
+     angles, because each cartridge's angles are its own.
+     Direct manipulation only: the telescope is dragged by
+     hand around the pivot, the power switch, the cartridges,
+     the targets and the turret are tapped in the scene; there
+     are no sliders and no typed readings anywhere, and every
+     record captures the standing telescope angle itself, the
+     very angle the magnified circle and vernier strip in the
+     scene draws. Full audit in the comment above LAB_SPEC:
+     worst perfect-learner error over the 12 generatable
+     sessions is 0.601 percent. */
   46:{
     n:46,kind:"bench",
     formula:"d\\,\\sin\\theta = m\\,\\lambda",
@@ -39137,38 +39436,38 @@ Object.assign(LAB_DEFS,{
     },
     instructions:{
       ar:{
-        aim:"معايرة تباعد محزز حيود مجهول التباعد من زاويتي الخط الأخضر المرجعي المعلن في الرتبة الأولى والثانية، ثم قياس الطول الموجي لخطين مجهولين من زاويتيهما في الرتبة الأولى.",
+        aim:"معايرة تباعد محززات حيود مجهولة التباعد من زاويتي الخط الأخضر المرجعي المعلن في الرتبة الأولى والثانية، ثم قياس الطول الموجي لخطين مجهولين من زاويتيهما في الرتبة الأولى. على صينية المنصة أربع خراطيش محززات من قرص مبدّل دوّار، لكل منها تباعدها المخفي وزواياها ورسمها واستخراجها المحفوظة وحدها، وإكمال أي خرطوشة واحدة يكفي هدف التجربة.",
         idea:"المحزز سطح مخطط بآلاف الخطوط المتساوية التباعد. يمر ضوء مصباح التفريغ في المجمّع شعاعًا متوازيًا فيضرب المحزز، فيخرج كل طول موجي بزاويته الخاصة المعطاة بمعادلة المحزز: التباعد في جيب الزاوية يساوي رتبة الحيود في الطول الموجي، والزاوية مقاسة من الشعاع المباشر. ولأن التباعد مخفي فلا يقيس المطياف شيئًا قبل معايرته: يُرصد خط معلوم الطول الموجي في الرتبة الأولى والثانية، وكل رتبة تعطي التباعد من قراءة زاويتك أنت، فتفحص الرتبتان إحداهما الأخرى. وبعد معايرة التباعد من قراءاتك تعطي زاوية أي خط آخر في الرتبة الأولى طوله الموجي مباشرة. وهذا هو عمل المطيافية اليومي: تُعرف العناصر من أطوال خطوطها الموجية، في المصابيح وفي اللهب وفي النجوم.",
         steps:[
-          "شغّل مفتاح مصدر الجهد العالي للمصباح (زر الطاقة) وانتظر انتهاء الإحماء القصير: تومض الخطوط أثناء الإحماء، والتسجيل مرفوض حتى تستقر.",
-          "لاحظ المصباح المعلن (مصباح تفريغ زئبقي) والخط المرجعي المعلن 546.1 نانومتر ولوني الخطين المجهولين A وB. تباعد المحزز المركّب مخفي ومعايرتك هي ما تكشفه.",
-          "إن أردت محززًا آخر اضغط قرص الخراطيش في المشهد قبل أن تبدأ القياس: كل خرطوشة محزز مجهول التباعد، والتبديل ينقل كل الخطوط إلى زواياها الجديدة ويمسح أي زوايا مسجلة لأنها تنتمي إلى المحزز السابق.",
-          "اختر شريحة المرجعي، الرتبة 1. حرّك منزلق التلسكوب ببطء وراقب خطوط الرتبة الأولى تنزلق في منظر التلسكوب حتى يجلس الخط الأخضر المرجعي تمامًا على شعيرة التصويب.",
-          "اقرأ الزاوية في نافذة القراءة أعلى المشهد، لأقرب 0.1 درجة، واضغط «تسجيل هذا الخط».",
-          "اختر شريحة المرجعي، الرتبة 2 وكرر عند الخط الأخضر نفسه في الرتبة الثانية، وهو يقف عند زاوية أكبر.",
-          "اختر المجهول A، الرتبة 1 وسجّل زاويته بالطريقة نفسها، ثم المجهول B، الرتبة 1.",
-          "افحص الجدول: أربعة صفوف، الخط والرتبة والزاوية. أعد تسجيل أي خط تبدو زاويته في غير موضعها، فالخط المسجل بعيدًا عن الشعيرة خطأ حقيقي لا يصلحه أي حساب لاحق.",
-          "افتح تبويب «الرسم والاستخراج»: ترسم المنصة جا زواياك مقابل الرتبة مع خط معايرتك، وتقرأ تباعدك المعايَر من كل رتبة ومتوسطهما مقابل التباعد المقبول، ثم طولي موجتيك مقابل المقبولين، واضغط زر الإنهاء."
+          "انظر إلى صينية خراطيش المحززات أعلى يسار مساحة العمل: عليها أربع خراطيش G1 إلى G4 من قرص المبدّل، وحالة كل منها، وتباعد كل خرطوشة مخفي عنك حتى استخراجها. اضغط أي خرطوشة لتصير هي المركّبة قيد القياس، أو اضغط قرص المبدّل نفسه يمين المشهد فيدور بالخرطوشة التالية إلى موضع العمل. لكل خرطوشة زواياها ورسمها واستخراجها المحفوظة كما تركتها، فالتبديل لا يمسح شيئًا، وإكمال أي خرطوشة واحدة يكفي هدف التجربة. ابدأ بالخرطوشة المركّبة الآن.",
+          "شغّل مصدر الجهد العالي بضغط مفتاحه على المجمّع في المشهد وانتظر انتهاء الإحماء القصير: تومض الخطوط أثناء الإحماء، والتسجيل مرفوض حتى يستقر التفريغ وتثبت الخطوط.",
+          "اختر هدف «المرجعي، الرتبة 1» من لوحة الأهداف أعلى المشهد، واسحب التلسكوب بيدك حول محور الدائرة المدرجة وراقب خطوط الرتبة الأولى تنزلق في منظر التلسكوب أعلى يمين المشهد حتى يجلس الخط الأخضر المرجعي تمامًا على شعيرة التصويب. ويمكنك أيضًا الضغط على التلسكوب لتحديده ثم تحريكه بأسهم لوحة المفاتيح 0.1 درجة في كل ضغطة.",
+          "اقرأ الزاوية على الدائرة والورنية المكبرين أسفل المشهد، المرسومين عند موضع وقوف التلسكوب نفسه، لأقرب 0.1 درجة، ثم اضغط زر «تسجيل زاوية هذا الخط» أسفل مساحة العمل: تُسجَّل زاوية التلسكوب الواقفة نفسها.",
+          "اختر هدف «المرجعي، الرتبة 2» وكرر عند الخط الأخضر نفسه في الرتبة الثانية، وهو يقف عند زاوية أكبر.",
+          "اختر هدف «المجهول A، الرتبة 1» وسجّل زاويته بالطريقة نفسها، ثم هدف «المجهول B، الرتبة 1».",
+          "افتح جدول القراءات بزر الجدول أسفل مساحة العمل وافحص زوايا هذه الخرطوشة الأربع: الخط والرتبة والزاوية. أعد تسجيل أي خط تبدو زاويته في غير موضعها باختيار هدفه ومحاذاته والضغط على زر التسجيل من جديد، فالخط المسجل بعيدًا عن الشعيرة خطأ حقيقي لا يصلحه أي حساب لاحق.",
+          "انظر أسفل مساحة العمل: ترسم المنصة جا زواياك مقابل الرتبة مع خط معايرتك، وتقرأ تباعدك المعايَر من كل رتبة ومتوسطهما مقابل التباعد المقبول لهذه الخرطوشة، ثم طولي موجتيك للخطين المجهولين مقابل المقبولين ونسب أخطائهما.",
+          "حين تكتمل خرطوشة يظهر في استخراجها زر «إنهاء التجربة وحفظ النتيجة»: ركّب الخرطوشة المكتملة التي تريد اعتماد نتيجتها ثم اضغط الزر."
         ],
-        extract:"ترسم المنصة جا زاوية كل خط سجلته مقابل رتبته من زواياك أنت، وحين تكتمل رتبتا المرجعي ترسم خط المعايرة الذي ميله الطول الموجي المرجعي على تباعدك المعايَر. ومن زاويتيك للخط المرجعي تحسب المنصة تباعد المحزز مرتين بخطوتين معروضتين بأرقامهما: من الرتبة الأولى، الطول الموجي المرجعي على جا زاويتها، ومن الرتبة الثانية، ضعف الطول الموجي المرجعي على جا زاويتها، وتأخذ تباعدك المعايَر متوسطهما وتقارنه بالتباعد المقبول للمحزز المركّب مع نسبة الخطأ. ثم يأتي الطول الموجي لكل خط مجهول بخطوته المعروضة من تباعدك المعايَر في جا زاويته في الرتبة الأولى، ويقارن بالطول الموجي المقبول مع نسبة خطئه، ونتيجتك متوسط نسب الخطأ الثلاث: التباعد والخط A والخط B.",
-        watch:"أخطاء شائعة: التسجيل أثناء إحماء المصباح والخطوط تومض، فمركز الخط الوامض ليس موضعًا يُقرأ: انتظر حتى يستقر التفريغ. وتسجيل خط لم يجلس تمامًا على شعيرة التصويب: الزاوية المسجلة هي زاوية التلسكوب لحظة الضغط، فلا تضغط حتى يجلس الخط الهدف على الشعيرة. والخلط بين الرتبتين: خط الرتبة الثانية يقف عند زاوية أكبر من مثيله في الأولى، والشريحة المختارة هي التي تحدد أي رتبة يعرضها منظر التلسكوب، فطابق الشريحة مع الرتبة التي تقيسها. وقراءة الزاوية من جهة خاطئة من الشعاع المباشر: كل زوايا هذه المنصة على جهة واحدة من الشعاع المباشر (الرتبة صفر)، حيث يجري تدريج الدرجات، والخط الأبيض المعلّم بصفر في المنظر هو الشعاع المباشر نفسه حين يشير التلسكوب إليه. وتبديل خرطوشة المحزز في منتصف القياس: التبديل يمسح زواياك المسجلة لأنها تنتمي إلى المحزز السابق، فبدّل قبل أن تبدأ لا بعد أن سجلت. والخطان المجهولان قد يتقاربان في الزاوية: ميّز خطك بلونه وبحرفه المكتوب فوقه في المنظر، لا بموضعه وحده."
+        extract:"ترسم المنصة جا زاوية كل خط سجلته مقابل رتبته من زواياك أنت، وحين تكتمل رتبتا المرجعي ترسم خط المعايرة الذي ميله الطول الموجي المرجعي على تباعدك المعايَر. ومن زاويتيك للخط المرجعي تحسب المنصة تباعد المحزز مرتين بخطوتين معروضتين بأرقامهما: من الرتبة الأولى، الطول الموجي المرجعي على جا زاويتها، ومن الرتبة الثانية، ضعف الطول الموجي المرجعي على جا زاويتها، وتأخذ تباعدك المعايَر متوسطهما وتقارنه بالتباعد المقبول للخرطوشة المركّبة مع نسبة الخطأ. ثم يأتي الطول الموجي لكل خط مجهول بخطوته المعروضة من تباعدك المعايَر في جا زاويته في الرتبة الأولى، ويقارن بالطول الموجي المقبول مع نسبة خطئه، ونتيجتك متوسط نسب الخطأ الثلاث: التباعد والخط A والخط B. والبوابات معلنة وصادقة: لا تسجيل ومصدر الجهد العالي مطفأ لأنه لا طيف أصلًا، ولا تسجيل أثناء الإحماء لأن مركز الخط الوامض ليس موضعًا يُقرأ، ولا استخراج قبل الزوايا الأربع للخرطوشة الواحدة.",
+        watch:"أخطاء شائعة: التسجيل أثناء إحماء المصباح والخطوط تومض، فمركز الخط الوامض ليس موضعًا يُقرأ: انتظر حتى يستقر التفريغ. وتسجيل خط لم يجلس تمامًا على شعيرة التصويب: الزاوية المسجلة هي زاوية التلسكوب الواقفة لحظة الضغط، فلا تضغط حتى يجلس الخط الهدف على الشعيرة في منظر التلسكوب. والخلط بين الرتبتين: خط الرتبة الثانية يقف عند زاوية أكبر من مثيله في الأولى، والهدف المختار في لوحة الأهداف هو الذي يحدد أي رتبة يعرضها منظر التلسكوب، فطابق الهدف مع الرتبة التي تقيسها. وقراءة الزاوية من جهة خاطئة من الشعاع المباشر: كل زوايا هذه المنصة على جهة واحدة من الشعاع المباشر (الرتبة صفر)، حيث يجري تدريج الدرجات، والخط الأبيض المعلّم بصفر في المنظر هو الشعاع المباشر نفسه حين يشير التلسكوب إليه. والخلط بين الخراطيش: لكل خرطوشة تباعدها وزواياها وحدها، والتبديل بينها لا يمسح شيئًا بل يحفظ كل خرطوشة كما تركتها، فتأكد أن الخرطوشة قيد القياس هي التي تقيسها قبل التسجيل. والخطان المجهولان قد يتقاربان في الزاوية: ميّز خطك بلونه وبحرفه المكتوب فوقه في المنظر، لا بموضعه وحده."
       },
       en:{
-        aim:"To calibrate the spacing of a diffraction grating of hidden spacing from the angles of the stated green reference line in first and second order, then measure the wavelengths of two unknown lines from their first-order angles.",
+        aim:"To calibrate the spacing of diffraction gratings of hidden spacing from the angles of the stated green reference line in first and second order, then measure the wavelengths of two unknown lines from their first-order angles. The bench tray holds four grating cartridges from a rotary turret, each with its own hidden spacing and its own preserved angles, graph and extraction, and completing any one cartridge is enough for the goal of the experiment.",
         idea:"A diffraction grating is a surface ruled with thousands of equally spaced lines. Light from the discharge lamp passes through the collimator as a parallel beam and strikes the grating, and each wavelength leaves at its own angle, given by the grating equation: the spacing times the sine of the angle equals the diffraction order times the wavelength, with the angle measured from the direct beam. Because the spacing is hidden, the spectrometer measures nothing before it is calibrated: a line of known wavelength is observed in first and second order, and each order gives the spacing from your own angle reading, so the two orders check each other. With the spacing calibrated from your readings, the angle of any other line in first order gives its wavelength at once. This is the daily work of spectroscopy: elements are identified by the wavelengths of their lines, in lamps, in flames and in stars.",
         steps:[
-          "Switch on the lamp's high-voltage supply (the power button) and wait out the short warm-up: the lines flicker during the warm-up, and recording is refused until they settle.",
-          "Note the stated lamp (a mercury discharge lamp), the stated reference line of 546.1 nm, and the colours of the two unknown lines, A and B. The spacing of the mounted grating is hidden: your calibration is what reveals it.",
-          "If you want a different grating, press the cartridge turret in the scene before you start measuring: each cartridge is a grating of hidden spacing, and swapping moves every line to its new angle and clears any recorded angles, because they belong to the previous grating.",
-          "Select the Reference, order 1 chip. Move the telescope slider slowly and watch the lines of order 1 slide through the telescope view until the green reference line sits exactly on the crosshair.",
-          "Read the angle in the readout window at the top of the scene, to 0.1 degree, and press «Record this line».",
-          "Select the Reference, order 2 chip and repeat at the same green line in second order, which stands at a larger angle.",
-          "Select Unknown A, order 1 and record its angle the same way, then Unknown B, order 1.",
-          "Check the table: four rows, line, order and angle. Re-record any line whose angle looks out of place; a line recorded off the crosshair is a real error that no later step can repair.",
-          "Open the graph and extraction tab: the bench plots the sines of your angles against order with your calibration line, and you read your calibrated spacing from each order and their mean against the accepted spacing, then your two wavelengths against the accepted wavelengths, and press the finish button."
+          "Look at the grating cartridges tray at the top left of the workspace: it holds four cartridges, G1 to G4, from the turret dial, and the state of each, and the spacing of every cartridge is hidden from you until its extraction. Tap any cartridge to make it the fitted one in use, or tap the turret dial itself at the right of the scene and it turns the next cartridge into the working position. Every cartridge keeps its own angles, graph and extraction exactly as you left them, so swapping erases nothing, and completing any one cartridge is enough for the goal of the experiment. Start with the cartridge fitted now.",
+          "Switch on the high-voltage supply by tapping its switch on the collimator in the scene and wait out the short warm-up: the lines flicker during the warm-up, and recording is refused until the discharge settles and the lines are steady.",
+          "Choose the Reference, order 1 target from the targets panel above the scene, and drag the telescope by your hand around the pivot of the graduated circle, watching the lines of order 1 slide through the telescope view at the top right of the scene, until the green reference line sits exactly on the crosshair. You can also tap the telescope to select it, then move it with the keyboard arrow keys, 0.1 degree per press.",
+          "Read the angle on the magnified circle and vernier at the bottom of the scene, drawn at the standing position of the telescope itself, to the nearest 0.1 degree, then press the record the angle of this line button below the workspace: the standing telescope angle itself is recorded.",
+          "Choose the Reference, order 2 target and repeat at the same green line in second order, which stands at a larger angle.",
+          "Choose the Unknown A, order 1 target and record its angle the same way, then the Unknown B, order 1 target.",
+          "Open the readings table with the table button below the workspace and check the four angles of this cartridge: line, order and angle. Re-record any line whose angle looks out of place by choosing its target, aligning it and pressing the record button again, for a line recorded off the crosshair is a real error that no later step can repair.",
+          "Look below the workspace: the bench plots the sines of your angles against order with your calibration line, and you read your calibrated spacing from each order and their mean against the accepted spacing of this cartridge, then your two wavelengths for the unknown lines against the accepted wavelengths and their percentage errors.",
+          "When a cartridge is complete, its extraction shows the finish the experiment and save my result button: fit the completed cartridge whose result you want adopted, then press the button."
         ],
-        extract:"The bench plots the sine of the angle of every line you recorded against its order, from your own angles, and once both reference orders are in it draws the calibration line whose slope is the reference wavelength over your calibrated spacing. From your two angles for the reference line the bench computes the grating spacing twice, in steps shown with their numbers: from first order, the reference wavelength over the sine of its angle, and from second order, twice the reference wavelength over the sine of its angle; it takes your calibrated spacing as their mean and compares it with the accepted spacing of the mounted grating, with the percentage error. The wavelength of each unknown line then follows in its own shown step, from your calibrated spacing times the sine of its first-order angle, and is compared with the accepted wavelength with its percentage error, and your result is the mean of the three percentage errors: the spacing, line A and line B.",
-        watch:"Common mistakes: recording during the lamp's warm-up while the lines flicker, since the centre of a flickering line is not a position that can be read: wait until the discharge settles. Recording a line that is not sitting exactly on the crosshair: the recorded angle is the telescope angle at the moment you press, so do not press until the target line sits on the crosshair. Confusing the two orders: the second-order line stands at a larger angle than its first-order fellow, and the selected chip is what decides which order the telescope view shows, so match the chip to the order you are measuring. Reading the angle on the wrong side of the direct beam: every angle on this bench is on the one side of the direct beam (order zero) where the degree scale runs, and the white line marked 0 in the view is the direct beam itself when the telescope points at it. Swapping the grating cartridge in the middle of measuring: the swap clears your recorded angles because they belong to the previous grating, so swap before you start, not after you have recorded. And the two unknown lines can stand close in angle: identify your line by its colour and by the letter written above it in the view, not by its position alone."
+        extract:"The bench plots the sine of the angle of every line you recorded against its order, from your own angles, and once both reference orders are in it draws the calibration line whose slope is the reference wavelength over your calibrated spacing. From your two angles for the reference line the bench computes the grating spacing twice, in steps shown with their numbers: from first order, the reference wavelength over the sine of its angle, and from second order, twice the reference wavelength over the sine of its angle; it takes your calibrated spacing as their mean and compares it with the accepted spacing of the fitted cartridge, with the percentage error. The wavelength of each unknown line then follows in its own shown step, from your calibrated spacing times the sine of its first-order angle, and is compared with the accepted wavelength with its percentage error, and your result is the mean of the three percentage errors: the spacing, line A and line B. The gates are stated and honest: no recording with the high-voltage supply off, because there is no spectrum at all; no recording during the warm-up, because the centre of a flickering line is not a position that can be read; and no extraction before the four angles of one cartridge.",
+        watch:"Common mistakes: recording during the lamp's warm-up while the lines flicker, since the centre of a flickering line is not a position that can be read: wait until the discharge settles. Recording a line that is not sitting exactly on the crosshair: the recorded angle is the standing telescope angle at the moment you press, so do not press until the target line sits on the crosshair in the telescope view. Confusing the two orders: the second-order line stands at a larger angle than its first-order fellow, and the target chosen in the targets panel is what decides which order the telescope view shows, so match the target to the order you are measuring. Reading the angle on the wrong side of the direct beam: every angle on this bench is on the one side of the direct beam (order zero) where the degree scale runs, and the white line marked 0 in the view is the direct beam itself when the telescope points at it. Confusing the cartridges: every cartridge has its own spacing and its own angles, and swapping between them erases nothing but keeps each cartridge exactly as you left it, so make sure the cartridge in use is the one you are measuring before you record. And the two unknown lines can stand close in angle: identify your line by its colour and by the letter written above it in the view, not by its position alone."
       }
     }
   },
@@ -66699,43 +66998,49 @@ function sldSceneSVG(b){
 "use strict";
 /* ---------- Batch 49 descriptor ---------- */
 Object.assign(LAB_DEFS,{
-  /* Experiment 88: SINGLE-SLIT LASER DIFFRACTION, the wavelength
-     of a helium-neon laser measured from the width of the
-     central maximum. The laser (accepted wavelength 632.8 nm,
-     hidden from the learner) shines through a single slit of
-     width a; the Fraunhofer pattern on a screen at distance L
-     has a broad central maximum whose width between the first
-     minima is W = 2 lambda L / a. The learner mounts a slit
-     cartridge of his choice (a = 0.04, 0.08 or 0.16 mm), switches
-     the laser on and opens its shutter, drags the screen along
-     the optical rail to a distance L of his choice and reads L
-     by eye on the magnified rail scale in centimetres, darkens
-     the room with the room lights control, and measures W by
-     dragging two cursors by hand onto the two first-minimum
-     edges of the live sinc-squared pattern and reading their
-     separation on the screen millimetre ruler; every distance
-     and width is read by eye and never shown digitally. The
-     extraction plots W against L from the learner's own runs:
-     the points follow the straight line through the origin of
-     slope 2 lambda / a, and the wavelength is the slope times a
-     over 2, compared with the accepted 632.8 nm. The gates are
-     stated on the bench: a run recorded with the room lights on
-     is excluded, because the washed-out pattern has no honestly
-     locatable minima; a run whose cursors stand on the second
-     minima is excluded as a misidentified central maximum; a
-     run with a cursor off its first-minimum edge beyond the
-     stated 0.15 mm tolerance is excluded with the misplaced
-     cursor named; and with the laser off or its shutter closed
-     there is no pattern and recording is impossible. The
-     generator and the instrument granularity are constrained at
-     build time so that the readings of a perfect learner always
-     extract within the standing 3.5 percent rule, audited
-     exhaustively over the whole generation space (see LAB_SLD).
-     Distinct from experiments 83 to 87 (lens benches, combined
-     lenses, the travelling microscope and the polarimeter): here
-     the measured quantity is a wavelength, the instrument is a
-     diffraction bench whose screen the learner drags along a
-     rail, and the width is hunted with two cursors on a live
+  /* Experiment 88: SINGLE-SLIT LASER DIFFRACTION, rebuilt to
+     the flagship paradigm of experiment 45: one unified
+     workspace (the realistic optical bench scene and a slim
+     toolbar whose record button records the standing screen
+     distance and the standing cursor separation), the
+     readings table as an overlay panel behind the table
+     button, and the graph and extraction below the workspace,
+     updating automatically. The shipped method, generator
+     values, gates, tolerances and scoring are kept exactly:
+     the wavelength of a helium-neon laser (accepted 632.8 nm,
+     hidden until the extraction) is measured from the width
+     of the central maximum of the Fraunhofer pattern of a
+     single slit, W = 2 lambda L / a, the extraction plotting
+     W against L from the learner's own runs and fitting the
+     line through the origin, the wavelength being the slope
+     times a over 2; a run recorded with the room lights on is
+     excluded, a run with the cursors on the second minima is
+     excluded as a misidentified central maximum, a run with a
+     cursor off its first-minimum edge beyond the stated
+     0.15 mm tolerance is excluded, and with the laser off or
+     its shutter closed there is no pattern and recording is
+     impossible. The samples rule of the flagship paradigm
+     applies to the slits: the three slit cartridges (a = 0.04,
+     0.08 and 0.16 mm) are three samples, each keeping its own
+     preserved runs, screen distance, cursor positions, graph
+     and extraction, and completing any one cartridge
+     satisfies the goal. Direct manipulation only: the screen
+     is dragged by hand along the rail and read on the
+     magnified rail scale, the two cursors are dragged by hand
+     on the live sinc-squared pattern drawn from the same
+     function the extraction is built on; there are no sliders
+     and no typed readings anywhere, and every record captures
+     the standing distance and the standing cursor separation
+     themselves. The generator and the instrument granularity
+     are constrained at build time so that the readings of a
+     perfect learner always extract within the standing
+     3.5 percent rule, audited exhaustively over the whole
+     generation space (see LAB_SLD). Distinct from experiments
+     83 to 87 (lens benches, combined lenses, the travelling
+     microscope and the polarimeter): here the measured
+     quantity is a wavelength, the instrument is a diffraction
+     bench whose screen the learner drags along a rail, and
+     the width is hunted with two cursors on a live
      sinc-squared pattern. */
   88:{
     n:88,kind:"bench",
@@ -66749,36 +67054,36 @@ Object.assign(LAB_DEFS,{
     },
     instructions:{
       ar:{
-        aim:"قياس الطول الموجي لليزر هيليوم نيون من عرض النطاق المركزي في حيود شق مفرد: يسطع الليزر (طوله الموجي المقبول 632.8 nm ويبقى مخفيًا عنك حتى الاستخراج) عبر شق مفرد عرضه a، فيظهر على الشاشة التي على بعد L نمط حيود فراونهوفر نطاقه المركزي العريض عرضه بين الصفرين الأولين W يساوي 2λL/a. ركّب خرطوشة شق من اختيارك (a يساوي 0.04 أو 0.08 أو 0.16 mm)، وشغّل الليزر، واسحب الشاشة على السكة إلى مسافة L من اختيارك واقرأها بعينك من مسطرة السكة، وأظلم الغرفة، وقِس W بوضع مؤشرين بيدك على حافتي الصفرين الأولين للنمط الحي واقرأ عرضه على مسطرة الشاشة بالمليمتر. ومن خمسة قياسات محسوبة على الأقل عند خمس مسافات مختلفة وبشق واحد ثابت ترسم W ضد L فيخرج خط مستقيم يمر بالأصل ميله يساوي 2λ/a، فتستخرج الطول الموجي من الميل في a على 2 وتقارنه بالمقبول 632.8 nm.",
+        aim:"قياس الطول الموجي لليزر هيليوم نيون من عرض النطاق المركزي في حيود شق مفرد: يسطع الليزر (طوله الموجي المقبول 632.8 nm ويبقى مخفيًا عنك حتى الاستخراج) عبر شق مفرد عرضه a، فيظهر على الشاشة التي على بعد L نمط حيود فراونهوفر نطاقه المركزي العريض عرضه بين الصفرين الأولين W يساوي 2λL/a. على صينية المنصة ثلاث خراطيش شق (a يساوي 0.04 أو 0.08 أو 0.16 mm)، لكل منها قياساتها ورسمها واستخراجها المحفوظة وحدها. تركّب خرطوشة من اختيارك، وتشغّل الليزر، وتسحب الشاشة على السكة إلى مسافة L من اختيارك وتقرأها بعينك من مسطرة السكة المكبرة، وتظلم الغرفة، وتقيس W بوضع مؤشرين بيدك على حافتي الصفرين الأولين للنمط الحي. ومن خمسة قياسات محسوبة على الأقل عند خمس مسافات مختلفة وبخرطوشة واحدة ترسم W ضد L فيخرج خط مستقيم يمر بالأصل ميله يساوي 2λ/a، فتستخرج الطول الموجي من الميل في a على 2 وتقارنه بالمقبول 632.8 nm. إكمال أي خرطوشة واحدة يكفي هدف التجربة.",
         idea:"الفكرة أن كل نقطة في الشق مصدر لموجات ثانوية بحسب مبدأ هيجنز، فتتداخل هذه الموجات على الشاشة: في الاتجاه الأمامي تمامًا تصل كلها متفقة الطور فيتكوّن نطاق مركزي ساطع عريض، وكلما مالت الزاوية ازداد فرق المسار بين أشعة حافتي الشق حتى يبلغ طولًا موجيًا كاملًا عند زاوية يحقق فيها a sinθ تساوي λ، فتلغي الموجات بعضها إلغاءً تامًا ويظهر أول صفر. وبين الصفرين الأولين المتقابلين يقع النطاق المركزي، وعرضه ضعف عرض أي نطاق جانبي لأن الصفرين الأولين على بعد خطوة واحدة من المركز بينما بقية الأصفار متباعدة بخطوة واحدة عن بعضها. ولأن المسافات هنا كبيرة والزوايا صغيرة، يحل تقريب الزاوية الصغيرة sinθ بالزاوية نفسها، فيصير موضع الصفر الأول على الشاشة x يساوي λL/a، والعرض الكلي بين الصفرين W يساوي 2λL/a: علاقة خطية في L ميلها يحمل الطول الموجي نفسه.",
         steps:[
-          "ركّب خرطوشة الشق التي تريدها من أزرار الخراطيش أعلى المنصة: «شق 0.04 mm» أو «شق 0.08 mm» أو «شق 0.16 mm»، فالعرض a مطبوع على الخرطوشة وهو ثابت المنصة لقياساتك ما لم تبدّلها، والاستخراج يجمع قياسات كل شق على حدة ويشترط خمسة قياسات محسوبة بشق واحد.",
-          "شغّل الليزر من زر «الطاقة» حتى يصير «الطاقة: تعمل»، وتأكد أن زر «مصراع الليزر» على «مصراع الليزر: مفتوح»، فبلا طاقة أو بمصراع مغلق لا يوجد نمط على الشاشة أصلًا والتسجيل مستحيل، وهي حالة تحكم كأزرار الطاقة في المنصات الأخرى.",
-          "أظلم الغرفة من زر «إضاءة الغرفة» حتى يصير «إضاءة الغرفة: مطفأة»، فمع الإضاءة مضاءة يبدو النمط باهتًا مغسولًا ولا تُحدَّد حافتا الصفرين الأولين بصدق، وأي قياس تسجّله والإضاءة مضاءة يُستبعد من الاستخراج ويُسمّى سببه.",
-          "اسحب الشاشة على السكة في المشهد بيدك إلى مسافة L من اختيارك، أو استخدم منزلق «مسافة الشاشة على السكة» وزري «خطوة −» و«خطوة +» المجاورين له، ثم اقرأ L بعينك من مسطرة السكة المكبرة أسفل المشهد عند العلامة الخضراء: المسطرة بالسنتيمتر وقراءتها لأقرب سنتيمتر، واكتبها في خانة «قراءتك لمسافة الشاشة L من مسطرة السكة (cm)». لا تظهر L رقميًا في أي مكان آخر.",
-          "راقب وجه الشاشة أسفل المشهد: النمط الحي مرسوم بدالة سنك تربيع الحقيقية وأصفاره حيث تضعها الفيزياء بالضبط. اسحب «المؤشر الأيسر» و«المؤشر الأيمن» بيدك، أو حرّكهما بمنزلقيهما وزري الخطوات، حتى يقف كل مؤشر على حافة صفر أول من صفرَي النطاق المركزي العريض، في حدود التسامح المعلن 0.15 mm من الحافة الحقيقية.",
-          "اقرأ العرض W بعينك من مسطرة الملليمتر أسفل النمط: W هو المسافة بين موضعي المؤشرين على المسطرة، واكتبها في خانة «قراءتك لعرض النطاق المركزي W من مسطرة الشاشة (mm)»، ثم اضغط زر «تسجيل هذا القياس»: يُسجَّل القياس محسوبًا إن كانت الغرفة مظلمة والمؤشران على الصفرين الأولين في حدود التسامح، أو مستبعدًا بسبب معلن إن سجّلت والإضاءة مضاءة أو وقف المؤشران على الصفرين الثانيين بدل الأولين فيُسمّى النطاق المركزي مُعرَّفًا خطأً، أو وقف مؤشر بعيدًا عن حافة صفره الأول.",
-          "كرر القياس عند خمس مسافات مختلفة على الأقل بالشق نفسه: غيّر L بسحب الشاشة، وأعد مطاردة الحافتين بالمؤشرين لأن العرض يكبر مع المسافة، واقرأ وسجّل في كل مرة، فهذا هو شرط الاستخراج المعلن.",
-          "افتح تبويب «الرسم والاستخراج» واقرأ خطوات الاستخراج بأرقامك: نقاط العرض W ضد المسافة L، ومجموعا حواصل الضرب والمربعات، وميل الخط المار بالأصل، والطول الموجي المستخرج من الميل في a على 2، ومقارنته بالقيمة المقبولة لليزر الهيليوم نيون التي تُكشف هناك، ثم اضغط زر «إنهاء التجربة وحفظ النتيجة»."
+          "انظر إلى صينية خراطيش الشق أعلى يسار مساحة العمل: عليها ثلاث خراطيش عروضها مطبوعة عليها (0.04 و0.08 و0.16 mm) وحالة كل منها. اضغط أي خرطوشة لتصير هي المركّبة قيد القياس، فلكل خرطوشة قياساتها ومسافة شاشتها وموضعا مؤشريها ورسمها واستخراجها المحفوظة كما تركتها، وإكمال أي خرطوشة واحدة يكفي هدف التجربة. ابدأ بالخرطوشة المركّبة الآن.",
+          "من لوحة مفاتيح المنصة أعلى يمين المشهد شغّل «طاقة الليزر» حتى تصير تعمل، وتأكد أن «مصراع الليزر» مفتوح: بلا طاقة أو بمصراع مغلق لا يوجد نمط على الشاشة أصلًا والتسجيل مستحيل.",
+          "أظلم الغرفة من مفتاح «إضاءة الغرفة» في اللوحة نفسها حتى يصير مطفأً، فمع الإضاءة مضاءة يبدو النمط على وجه الشاشة باهتًا مغسولًا ولا تُحدَّد حافتا الصفرين الأولين بصدق، وأي قياس تسجّله والإضاءة مضاءة يُستبعد من الاستخراج ويُسمّى سببه.",
+          "اسحب الشاشة على السكة في المشهد بيدك إلى مسافة L من اختيارك، ثم اقرأ L بعينك من مسطرة السكة المكبرة أسفل المشهد عند العلامة الخضراء: المسطرة بالسنتيمتر وقراءتها لأقرب سنتيمتر، ولا تظهر L رقميًا في أي مكان آخر. ويمكنك أيضًا الضغط على الشاشة لتحديدها ثم تحريكها بأسهم لوحة المفاتيح سنتيمترًا في كل ضغطة.",
+          "راقب وجه الشاشة أسفل السكة: النمط الحي مرسوم بدالة سنك تربيع الحقيقية وأصفاره حيث تضعها الفيزياء بالضبط. اسحب المؤشر الأيسر والمؤشر الأيمن بيدك على وجه الشاشة، أو حدّد أحدهما بضغطه ثم حرّكه بأسهم لوحة المفاتيح بخطوات 0.05 mm، حتى يقف كل مؤشر على حافة صفر أول من صفرَي النطاق المركزي العريض، في حدود التسامح المعلن 0.15 mm من الحافة الحقيقية. والعرض W هو المسافة بين موضعي المؤشرين على مسطرة الملليمتر أسفل النمط.",
+          "اضغط زر «تسجيل هذا القياس» أسفل مساحة العمل: يُسجَّل القياس بالمسافة الواقفة والعرض الواقف بين مؤشريك نفسيهما، محسوبًا إن كانت الغرفة مظلمة والمؤشران على الصفرين الأولين في حدود التسامح، أو مستبعدًا بسبب معلن إن سجّلت والإضاءة مضاءة أو وقف المؤشران على الصفرين الثانيين بدل الأولين فيُسمّى النطاق المركزي مُعرَّفًا خطأً، أو وقف مؤشر بعيدًا عن حافة صفره الأول. لا يُكتب أي رقم بيدك في هذه المنصة: كل ما يُسجَّل مواضع واقفة قرأتها على مسطرتيها.",
+          "كرر القياس عند خمس مسافات مختلفة على الأقل بالخرطوشة نفسها: غيّر L بسحب الشاشة، وأعد مطاردة الحافتين بالمؤشرين لأن العرض يكبر مع المسافة، وسجّل في كل مرة، فهذا هو شرط الاستخراج المعلن. وافتح جدول القراءات بزر الجدول لمراجعة قياسات هذه الخرطوشة وحالة كل قياس وسبب استبعاد ما استُبعد، واحذف أي قياس من الجدول إن أردت.",
+          "انظر أسفل مساحة العمل: نقاط العرض W ضد المسافة L من قياساتك المحسوبة وخط القانون المار بالأصل، وخطوات الاستخراج بأرقامك: مجموعا حواصل الضرب والمربعات، وميل الخط، والطول الموجي المستخرج من الميل في a على 2، ومقارنته بالقيمة المقبولة لليزر الهيليوم نيون التي تُكشف هناك. وحين تكتمل خرطوشة يظهر في استخراجها زر «إنهاء التجربة وحفظ النتيجة»: ركّب الخرطوشة المكتملة التي تريد اعتماد نتيجتها ثم اضغط الزر."
         ],
-        extract:"من أرقامك أنت: تجمع المنصة قياساتك المحسوبة للشق الواحد، وتتوسط القياسات المتكررة عند المسافة الواحدة، ثم ترسم نقاط W ضد L. والخط الذي يفرضه القانون يمر بالأصل حتمًا لأن عرض النطاق يصفر عند مسافة صفرية، وميله هو 2λ/a، فالاستخراج يلائم هذا الخط بنقاطك: الميل يساوي مجموع حواصل ضرب W في L مقسومًا على مجموع مربعات L عبر نقاطك، والطول الموجي المستخرج هو هذا الميل مضروبًا في عرض الشق a مقسومًا على 2، ويُقارن بالقيمة المقبولة لليزر الهيليوم نيون 632.8 nm. والبوابات معلنة وصادقة: قياس سُجّل وإضاءة الغرفة مضاءة لا يُحسب، لأن النمط المغسول لا حافتين صادقتين له فأي عرض يُقرأ منه مواضع مؤشرات خمّنها صاحبها لا أصفارًا وجدها؛ وقياس وقف مؤشراه على الصفرين الثانيين لا يُحسب، لأن عرضه ضعف عرض النطاق المركزي فيدخل في الخط ضعف القيمة ويُسمّى تعريفًا خاطئًا للنطاق المركزي؛ وقياس وقف فيه مؤشر بعيدًا عن حافة صفره الأول بما يتجاوز التسامح المعلن 0.15 mm لا يُحسب، لأن عرضه عندئذ ليس عرض ما بين الصفرين الأولين؛ ولا استخراج قبل 5 قياسات محسوبة عند خمس مسافات مختلفة وبشق واحد ثابت.",
-        watch:"أخطاء شائعة: التسجيل وإضاءة الغرفة مضاءة لأن النمط بدا مرئيًا، فالنمط المغسول حافتاه وهميتان والقياس مستبعد ولو بدا رقمه معقولًا. ووضع المؤشرين على الصفرين الثانيين لأن النطاق الأوسع أسهل في الإمساك، فيتضاعف العرض ويخرج طول موجي مضاعف. والاكتفاء بمسافة واحدة أو مسافات متقاربة جدًا، فالميل يحتاج مدى من المسافات ليثبت. وتبديل خرطوشة الشق في منتصف الجدول ونسيان أن الاستخراج لكل شق على حدة. وقراءة مسطرة الشاشة من صفرها الخاطئ بدل طرح موضع المؤشر الأيسر من الأيمن، فالعرض فرق بين موضعين لا قراءة عند مؤشر واحد. والظن أن النطاق المركزي عرضه كعرض النطاق الجانبي، والحقيقة أنه ضعفه لأن صفرَيه على بعدي خطوة واحدة من المركز في الاتجاهين. وحذف قياسات من الجدول حتى تسقط بوابة الاستخراج بعد اكتمالها."
+        extract:"من أرقامك أنت: تجمع المنصة قياساتك المحسوبة للخرطوشة قيد القياس، وتتوسط القياسات المتكررة عند المسافة الواحدة، ثم ترسم نقاط W ضد L. والخط الذي يفرضه القانون يمر بالأصل حتمًا لأن عرض النطاق يصفر عند مسافة صفرية، وميله هو 2λ/a، فالاستخراج يلائم هذا الخط بنقاطك: الميل يساوي مجموع حواصل ضرب W في L مقسومًا على مجموع مربعات L عبر نقاطك، والطول الموجي المستخرج هو هذا الميل مضروبًا في عرض الشق a مقسومًا على 2، ويُقارن بالقيمة المقبولة لليزر الهيليوم نيون 632.8 nm. والبوابات معلنة وصادقة: قياس سُجّل وإضاءة الغرفة مضاءة لا يُحسب، لأن النمط المغسول لا حافتين صادقتين له فأي عرض يُقرأ منه مواضع مؤشرات خمّنها صاحبها لا أصفارًا وجدها؛ وقياس وقف مؤشراه على الصفرين الثانيين لا يُحسب، لأن عرضه ضعف عرض النطاق المركزي فيدخل في الخط ضعف القيمة ويُسمّى تعريفًا خاطئًا للنطاق المركزي؛ وقياس وقف فيه مؤشر بعيدًا عن حافة صفره الأول بما يتجاوز التسامح المعلن 0.15 mm لا يُحسب، لأن عرضه عندئذ ليس عرض ما بين الصفرين الأولين؛ ولا استخراج قبل 5 قياسات محسوبة عند خمس مسافات مختلفة وبخرطوشة واحدة ثابتة.",
+        watch:"أخطاء شائعة: التسجيل وإضاءة الغرفة مضاءة لأن النمط بدا مرئيًا، فالنمط المغسول حافتاه وهميتان والقياس مستبعد ولو بدا رقمه معقولًا. ووضع المؤشرين على الصفرين الثانيين لأن النطاق الأوسع أسهل في الإمساك، فيتضاعف العرض ويخرج طول موجي مضاعف. والاكتفاء بمسافة واحدة أو مسافات متقاربة جدًا، فالميل يحتاج مدى من المسافات ليثبت. وتبديل خرطوشة الشق في منتصف القياسات ونسيان أن الاستخراج لكل خرطوشة على حدة، فلكل خرطوشة قياساتها المحفوظة وحدها. وقراءة مسطرة الشاشة من صفرها الخاطئ بدل طرح موضع المؤشر الأيسر من الأيمن، فالعرض فرق بين موضعين لا قراءة عند مؤشر واحد. والظن أن النطاق المركزي عرضه كعرض النطاق الجانبي، والحقيقة أنه ضعفه لأن صفرَيه على بعدي خطوة واحدة من المركز في الاتجاهين. وحذف قياسات من الجدول حتى تسقط بوابة الاستخراج بعد اكتمالها."
       },
       en:{
-        aim:"To measure the wavelength of a helium-neon laser from the width of the central maximum in single-slit diffraction: the laser (its accepted wavelength 632.8 nm stays hidden from you until the extraction) shines through a single slit of width a, and the Fraunhofer pattern on a screen at distance L has a broad central maximum whose width between the first minima is W equal to 2 lambda L over a. You mount a slit cartridge of your choice (a equal to 0.04, 0.08 or 0.16 mm), switch the laser on, drag the screen along the rail to a distance L of your choice and read it with your eye from the rail scale, darken the room, and measure W by placing two cursors by hand on the two first-minimum edges of the live pattern and reading its width on the screen millimetre ruler. From at least five counted runs at five different distances with one fixed slit you plot W against L, obtaining a straight line through the origin whose slope is 2 lambda over a, extract the wavelength as the slope times a over 2, and compare it with the accepted 632.8 nm.",
+        aim:"To measure the wavelength of a helium-neon laser from the width of the central maximum in single-slit diffraction: the laser (its accepted wavelength 632.8 nm stays hidden from you until the extraction) shines through a single slit of width a, and the Fraunhofer pattern on a screen at distance L has a broad central maximum whose width between the first minima is W equal to 2 lambda L over a. The bench tray holds three slit cartridges (a equal to 0.04, 0.08 or 0.16 mm), each keeping its own preserved runs, graph and extraction. You mount a cartridge of your choice, switch the laser on, drag the screen along the rail to a distance L of your choice and read it with your eye from the magnified rail scale, darken the room, and measure W by placing two cursors by hand on the two first-minimum edges of the live pattern. From at least five counted runs at five different distances with one cartridge you plot W against L, obtaining a straight line through the origin whose slope is 2 lambda over a, extract the wavelength as the slope times a over 2, and compare it with the accepted 632.8 nm. Completing any one cartridge is enough for the goal of the experiment.",
         idea:"The idea is that every point of the slit is a source of secondary wavelets by the Huygens principle, and these wavelets interfere on the screen: exactly in the forward direction they all arrive in phase and build the bright broad central maximum, and as the angle grows the path difference between the rays from the two edges of the slit grows until it reaches one full wavelength at an angle where a sin theta equals lambda, the wavelets cancel completely, and the first minimum appears. Between the two opposed first minima lies the central maximum, and its width is twice that of any side maximum, because the first minima stand one step from the centre while the remaining minima are spaced one step from each other. Because the distances here are large and the angles small, the small-angle approximation replaces sin theta by the angle itself, so the first minimum stands on the screen at x equal to lambda L over a, and the full width between the minima is W equal to 2 lambda L over a: a linear relation in L whose slope carries the wavelength itself.",
         steps:[
-          "Mount the slit cartridge you want from the cartridge buttons above the bench: slit 0.04 mm, slit 0.08 mm or slit 0.16 mm, for the width a is printed on the cartridge and is the constant of your runs unless you swap it, and the extraction gathers the runs of each slit separately and requires five counted runs with one slit.",
-          "Switch the laser on at the power button until it reads power: ON, and make sure the laser shutter button reads laser shutter: open, for with no power or a closed shutter there is no pattern on the screen at all and recording is impossible, a control state like the power gates of the other benches.",
-          "Darken the room at the room lights button until it reads room lights: off, for with the lights on the pattern looks washed out and faded and the edges of the two first minima cannot be located honestly, and any run you record with the lights on is excluded from the extraction with its cause named.",
-          "Drag the screen along the rail in the scene by hand to a distance L of your choice, or use the screen distance along the rail slider and the step minus and step plus buttons beside it, then read L with your eye from the magnified rail scale under the scene at the teal mark: the scale is in centimetres and is read to the nearest centimetre, and type it in the your reading of the screen distance L from the rail scale (cm) box. L is shown digitally nowhere else.",
-          "Watch the face of the screen below the scene: the live pattern is drawn from the real sinc-squared function and its minima stand exactly where the physics puts them. Drag the left cursor and the right cursor by hand, or move them with their sliders and step buttons, until each cursor stands on the edge of a first minimum of the broad central maximum, within the stated tolerance of 0.15 mm of the true edge.",
-          "Read the width W with your eye from the millimetre ruler under the pattern: W is the distance between the positions of the two cursors on the ruler, type it in the your reading of the central maximum width W from the screen ruler (mm) box, then press the record this run button: the run is recorded as counted if the room is dark and the cursors stand on the two first minima within the tolerance, or excluded with a stated cause if you recorded with the lights on, or the cursors stood on the second minima instead of the first so the central maximum is named as misidentified, or a cursor stood away from the edge of its first minimum.",
-          "Repeat the run at at least five different distances with the same slit: change L by dragging the screen, hunt the two edges with the cursors again because the width grows with the distance, and read and record every time, for this is the stated extraction gate.",
-          "Open the graph and extraction tab and read the extraction steps with your numbers: the points of the width W against the distance L, the two sums of products and squares, the slope of the line through the origin, the extracted wavelength from the slope times a over 2, and its comparison with the accepted value of the helium-neon laser, revealed there, then press the finish the experiment and save my result button."
+          "Look at the slit cartridges tray at the top left of the workspace: it holds three cartridges with their widths printed on them (0.04, 0.08 and 0.16 mm) and the state of each. Tap any cartridge to make it the mounted one in use, for every cartridge keeps its own runs, its screen distance, its cursor positions, its graph and its extraction exactly as you left them, and completing any one cartridge is enough for the goal of the experiment. Start with the cartridge mounted now.",
+          "From the bench switches panel at the top right of the scene, switch the laser power on until it reads on, and make sure the laser shutter reads open: with no power or a closed shutter there is no pattern on the screen at all and recording is impossible.",
+          "Darken the room at the room lights switch in the same panel until it reads off, for with the lights on the pattern on the face of the screen looks washed out and faded and the edges of the two first minima cannot be located honestly, and any run you record with the lights on is excluded from the extraction with its cause named.",
+          "Drag the screen along the rail in the scene by hand to a distance L of your choice, then read L with your eye from the magnified rail scale at the bottom of the scene at the teal mark: the scale is in centimetres and is read to the nearest centimetre, and L is shown digitally nowhere else. You can also tap the screen to select it, then move it with the keyboard arrow keys, one centimetre per press.",
+          "Watch the face of the screen below the rail: the live pattern is drawn from the real sinc-squared function and its minima stand exactly where the physics puts them. Drag the left cursor and the right cursor by hand on the face of the screen, or select one by tapping it and move it with the keyboard arrow keys in 0.05 mm steps, until each cursor stands on the edge of a first minimum of the broad central maximum, within the stated tolerance of 0.15 mm of the true edge. The width W is the distance between the positions of the two cursors on the millimetre ruler under the pattern.",
+          "Press the record this run button below the workspace: the run is recorded with the standing distance and the standing width between your cursors themselves, counted if the room is dark and the cursors stand on the two first minima within the tolerance, or excluded with a stated cause if you recorded with the lights on, or the cursors stood on the second minima instead of the first so the central maximum is named as misidentified, or a cursor stood away from the edge of its first minimum. No number is typed by hand on this bench: everything recorded is standing positions you read on its two scales.",
+          "Repeat the run at at least five different distances with the same cartridge: change L by dragging the screen, hunt the two edges with the cursors again because the width grows with the distance, and record every time, for this is the stated extraction gate. Open the readings table with the table button to review the runs of this cartridge, the status of every run and the cause of any exclusion, and delete any run from the table if you wish.",
+          "Look below the workspace: the points of the width W against the distance L from your counted runs and the line of the law through the origin, and the extraction steps with your numbers: the two sums of products and squares, the slope of the line, the extracted wavelength from the slope times a over 2, and its comparison with the accepted value of the helium-neon laser, revealed there. When a cartridge is complete, its extraction shows the finish the experiment and save my result button: mount the completed cartridge whose result you want adopted, then press the button."
         ],
-        extract:"From your own numbers: the bench gathers your counted runs for one slit, averages repeated runs at one distance, then plots your points of W against L. The line the law imposes must pass through the origin, because the width of the maximum vanishes at zero distance, and its slope is 2 lambda over a, so the extraction fits this line to your points: the slope equals the sum of the products of W times L divided by the sum of the squares of L across your points, and the extracted wavelength is this slope multiplied by the slit width a and divided by 2, compared with the accepted value of the helium-neon laser, 632.8 nm. The gates are stated and honest: a run recorded with the room lights on does not count, because the washed-out pattern has no honest edges, so any width read from it is positions of cursors its owner guessed, not minima he found; a run whose cursors stood on the second minima does not count, because its width is twice the width of the central maximum and would enter the line doubled, named as a misidentified central maximum; a run in which a cursor stood away from the edge of its first minimum beyond the stated tolerance of 0.15 mm does not count, because its width then is not the width between the first minima; and there is no extraction before 5 counted runs at five different distances with one fixed slit.",
-        watch:"Common mistakes: recording with the room lights on because the pattern looked visible, for the edges of the washed-out pattern are imaginary and the run is excluded however reasonable its number looks. Placing the cursors on the second minima because the wider band is easier to catch, doubling the width and producing a doubled wavelength. Settling for one distance or for distances very close together, for the slope needs a range of distances to be pinned down. Swapping the slit cartridge in the middle of the table and forgetting that the extraction is for each slit separately. Reading the screen ruler from a wrong zero instead of subtracting the position of the left cursor from that of the right, for the width is a difference between two positions, not a reading at one cursor. Thinking the central maximum is as wide as a side maximum, when in truth it is twice as wide, because its two minima stand one step from the centre in the two directions. And deleting runs from the table until the extraction gate falls after it was complete."
+        extract:"From your own numbers: the bench gathers your counted runs for the cartridge in use, averages repeated runs at one distance, then plots your points of W against L. The line the law imposes must pass through the origin, because the width of the maximum vanishes at zero distance, and its slope is 2 lambda over a, so the extraction fits this line to your points: the slope equals the sum of the products of W times L divided by the sum of the squares of L across your points, and the extracted wavelength is this slope multiplied by the slit width a and divided by 2, compared with the accepted value of the helium-neon laser, 632.8 nm. The gates are stated and honest: a run recorded with the room lights on does not count, because the washed-out pattern has no honest edges, so any width read from it is positions of cursors its owner guessed, not minima he found; a run whose cursors stood on the second minima does not count, because its width is twice the width of the central maximum and would enter the line doubled, named as a misidentified central maximum; a run in which a cursor stood away from the edge of its first minimum beyond the stated tolerance of 0.15 mm does not count, because its width then is not the width between the first minima; and there is no extraction before 5 counted runs at five different distances with one fixed cartridge.",
+        watch:"Common mistakes: recording with the room lights on because the pattern looked visible, for the edges of the washed-out pattern are imaginary and the run is excluded however reasonable its number looks. Placing the cursors on the second minima because the wider band is easier to catch, doubling the width and producing a doubled wavelength. Settling for one distance or for distances very close together, for the slope needs a range of distances to be pinned down. Swapping the slit cartridge in the middle of the runs and forgetting that the extraction is for each cartridge separately, for every cartridge keeps its own preserved runs alone. Reading the screen ruler from a wrong zero instead of subtracting the position of the left cursor from that of the right, for the width is a difference between two positions, not a reading at one cursor. Thinking the central maximum is as wide as a side maximum, when in truth it is twice as wide, because its two minima stand one step from the centre in the two directions. And deleting runs from the table until the extraction gate falls after it was complete."
       }
     }
   }
@@ -66791,202 +67096,363 @@ Object.assign(EN_G,{"88":"You measure the wavelength of a helium-neon laser from
 
 <script>
 "use strict";
+/* ---------- Exp 88 flagship helpers ---------- */
+function sld2Smp(b){return b.samples[b.ix];}
+function sld2StateOf(b,smp){return sldState({power:b.power,shutter:b.shutter,slit:smp.a,L:smp.L});}
+function sld2IOf(smp,x){return sldI({slit:smp.a,L:smp.L},x);}
+/* ---------- Exp 88 flagship scene: a real optical bench in
+   a 720 x 500 workspace, in the manner of experiment 45. The
+   tray at the top left holds the three slit cartridges, each
+   keeping its own preserved runs, screen distance and
+   cursors; the control panel beside it carries the laser
+   power switch, the laser shutter and the room lights
+   switch, all tapped in the scene. Below, the side view of
+   the rail: the helium-neon laser, the mounted slit and the
+   screen carriage the learner drags along the rail, its
+   distance read on the magnified rail scale strip along the
+   bottom, drawn at the standing screen position itself.
+   Below the rail, the face of the screen: the live
+   sinc-squared diffraction pattern drawn from sldI, the
+   very function the extraction is built on, its intensity
+   curve above it, the two draggable cursors, and the
+   millimetre ruler the width is read from. With the room
+   lights on the pattern is drawn washed out, exactly the
+   state the record gate judges. */
+function sld2SceneInner(b){
+  const smp=sld2Smp(b);
+  const st=sld2StateOf(b,smp);
+  const railX=L=>110+(L-1.40)*820;
+  /* ----- slit cartridges tray (top left) ----- */
+  let trayRows="";
+  for(let s=0;s<3;s++){
+    const sm=b.samples[s],ry=46+s*29,fitted=s===b.ix;
+    const exS=sldExtract(sm.runs);
+    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):T("مسافات محسوبة ","COUNTED DISTANCES ")+exS.gates.distinct+"/5";
+    trayRows+=`
+    <g opacity="${fitted?0.45:1}">
+      <rect x="30" y="${ry+3}" width="26" height="20" rx="2" fill="#39424c" stroke="#14171b" stroke-width="1"/>
+      <line x1="43" y1="${ry+6}" x2="43" y2="${ry+20}" stroke="#e8eef4" stroke-width="1.6"/>
+      <text x="64" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4">${T("خرطوشة شق ","Slit cartridge ")}<tspan dir="ltr">a = ${sldFmt2(sm.a)} mm</tspan></text>
+      <text x="312" y="${ry+17}" text-anchor="end" font-size="${fitted?10:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
+    </g>`;
+  }
+  /* ----- in-scene control switches (top right) ----- */
+  const ctlRow=(i,lab,on,onTxt,offTxt,col)=>{
+    const ry=46+i*29,knobX=on?656:632;
+    return `<g>
+      <text x="348" y="${ry+17}" font-size="11" font-weight="700" fill="#e8eef4">${lab}</text>
+      <text x="600" y="${ry+17}" text-anchor="end" font-size="10.5" font-weight="700" fill="${on?col:"#8b96a1"}">${on?onTxt:offTxt}</text>
+      <rect x="608" y="${ry+2}" width="72" height="22" rx="11" fill="${on?"#31404d":"#1c2127"}" stroke="${on?col:"#3c454f"}" stroke-width="1.2"/>
+      <circle cx="${knobX}" cy="${ry+13}" r="8" fill="${on?col:"#5b6672"}"/>
+    </g>`;
+  };
+  const controls=
+    ctlRow(0,T("طاقة الليزر","Laser power"),b.power,T("تعمل","ON"),T("مطفأة","OFF"),"#57c98a")+
+    ctlRow(1,T("مصراع الليزر","Laser shutter"),b.shutter,T("مفتوح","OPEN"),T("مغلق","CLOSED"),"#f0b93e")+
+    ctlRow(2,T("إضاءة الغرفة","Room lights"),b.lights,T("مضاءة","ON"),T("مطفأة","OFF"),"#facc15");
+  /* ----- side view of the rail ----- */
+  const railY=196,sx=railX(smp.L);
+  let railTicks="";
+  for(let cm=140;cm<=210;cm+=5){
+    const x=railX(cm/100),h=cm%10===0?10:6;
+    railTicks+=`<line x1="${x.toFixed(1)}" y1="${railY+24}" x2="${x.toFixed(1)}" y2="${railY+24+h}" stroke="#5b6672" stroke-width="0.9"/>`;
+    if(cm%10===0)railTicks+=`<text x="${x.toFixed(1)}" y="${railY+48}" text-anchor="middle" font-size="8.5" fill="#8b96a1" font-family="ui-monospace,Menlo,Consolas,monospace">${cm}</text>`;
+  }
+  let beam="";
+  if(st.on){
+    const hy=Math.max(6,Math.min(30,st.x1*0.9));
+    beam=`<polygon points="158,${railY-3} 158,${railY+3} ${sx.toFixed(1)},${(railY-hy).toFixed(1)} ${sx.toFixed(1)},${(railY+hy).toFixed(1)}" fill="#e5484d" opacity="0.13"/>
+    <line x1="96" y1="${railY}" x2="${sx.toFixed(1)}" y2="${railY}" stroke="#e5484d" stroke-width="1.4" opacity="0.55"/>`;
+  }
+  const scrLblX=Math.max(90,Math.min(630,sx));
+  /* ----- face of the screen ----- */
+  const pxPerMm=4,cxF=360,pxS=mm=>cxF+mm*pxPerMm;
+  let curve="";
+  if(st.on){
+    let d="";
+    for(let mm=-70;mm<=70;mm+=1){
+      const I=b.lights?0.30*sld2IOf(smp,mm):sld2IOf(smp,mm);
+      const X=pxS(mm),Y=300-I*34;
+      d+=(mm===-70?"M":"L")+X.toFixed(1)+" "+Y.toFixed(1)+" ";
+    }
+    curve=`<path d="${d}" fill="none" stroke="#ff6b6b" stroke-width="1.6" opacity="${b.lights?0.45:0.9}"/>`;
+  }
+  let slices="";
+  if(st.on){
+    for(let px=80;px<640;px+=2){
+      const mm=(px+1-cxF)/pxPerMm;
+      const I=sld2IOf(smp,mm);
+      const op=b.lights?0.10+0.30*I:I;
+      slices+=`<rect x="${px}" y="308" width="2" height="32" fill="#ff4d4d" opacity="${op.toFixed(3)}"/>`;
+    }
+  }
+  let rulerF="";
+  for(let mm=-70;mm<=70;mm++){
+    const x=pxS(mm),h=mm%10===0?10:(mm%5===0?7:4);
+    rulerF+=`<line x1="${x.toFixed(1)}" y1="348" x2="${x.toFixed(1)}" y2="${348+h}" stroke="#aeb9c4" stroke-width="${mm%10===0?1.1:0.7}"/>`;
+    if(mm%10===0)rulerF+=`<text x="${x.toFixed(1)}" y="372" text-anchor="middle" font-size="8.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${mm}</text>`;
+  }
+  const cur=(c,col)=>`<line x1="${pxS(c).toFixed(1)}" y1="266" x2="${pxS(c).toFixed(1)}" y2="362" stroke="${col}" stroke-width="2"/><polygon points="${pxS(c).toFixed(1)},260 ${(pxS(c)-5).toFixed(1)},270 ${(pxS(c)+5).toFixed(1)},270" fill="${col}"/>`;
+  /* ----- magnified rail scale strip ----- */
+  const baseCm=Math.round(smp.L*100);
+  let stripTicks="";
+  for(let k=-22;k<=22;k++){
+    const cm=baseCm+k,x=360+k*14.5;
+    const isTen=cm%10===0,isFive=cm%5===0;
+    stripTicks+=`<line x1="${x.toFixed(1)}" y1="466" x2="${x.toFixed(1)}" y2="${466-(isTen?17:isFive?12:8)}" stroke="#aeb9c4" stroke-width="${isTen?1.4:0.8}"/>`;
+    if(isTen)stripTicks+=`<text x="${x.toFixed(1)}" y="444" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${cm}</text>`;
+  }
+  const sel=b.sel||"screen";
+  return `
+   <defs>
+    <linearGradient id="sld2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
+    <linearGradient id="sld2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c2"/><stop offset=".5" stop-color="#78828d"/><stop offset="1" stop-color="#59636e"/></linearGradient>
+   </defs>
+   <rect x="0" y="0" width="720" height="500" fill="url(#sld2Bg)"/>
+   <rect x="0" y="424" width="720" height="76" fill="#22262c"/>
+   <rect x="0" y="424" width="720" height="4" fill="#39414b"/>
+   <g>
+    <rect x="20" y="16" width="300" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="23" y="19" width="294" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="170" y="37" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("خراطيش الشق: اضغط للتركيب","SLIT CARTRIDGES: TAP TO FIT")}</text>
+    ${trayRows}
+   </g>
+   <g>
+    <rect x="332" y="16" width="368" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <text x="516" y="37" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("مفاتيح المنصة: اضغط للتبديل","BENCH SWITCHES: TAP TO TOGGLE")}</text>
+    ${controls}
+   </g>
+   <text x="24" y="156" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("السكة البصرية، منظر جانبي (التدريج بالسنتيمتر)","OPTICAL RAIL, SIDE VIEW (THE SCALE IS IN CENTIMETRES)")}</text>
+   ${beam}
+   <g>
+     <rect x="40" y="${railY-24}" width="52" height="40" rx="6" fill="${b.power?"#7a2b2e":"url(#sld2Steel)"}" stroke="#0e1114" stroke-width="1.3"/>
+     <circle cx="92" cy="${railY}" r="3.4" fill="${b.power?"#ff6b6b":"#5b6672"}" stroke="#0e1114" stroke-width="0.8"/>
+     <circle cx="50" cy="${railY-14}" r="2.6" fill="${b.power?"#57e389":"#39424c"}" stroke="#0e1114" stroke-width="0.7"/>
+     <rect x="48" y="${railY+2}" width="30" height="9" rx="1.5" fill="#facc15"/>
+     <text x="63" y="${railY+9.5}" text-anchor="middle" font-size="6.5" font-weight="700" fill="#1f2937">LASER</text>
+     <rect x="58" y="${railY+16}" width="10" height="12" fill="#334155"/>
+     <text x="66" y="${railY-34}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("ليزر هيليوم نيون","He-Ne laser")}</text>
+   </g>
+   <g>
+     <rect x="146" y="${railY-34}" width="8" height="58" fill="url(#sld2Steel)" stroke="#0e1114" stroke-width="1.2"/>
+     <rect x="148.6" y="${railY-5}" width="2.8" height="10" fill="#10151b"/>
+     <rect x="142" y="${railY+24}" width="16" height="10" fill="#334155"/>
+     <text x="150" y="${railY-44}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("الشق ","Slit ")}<tspan dir="ltr">a = ${sldFmt2(smp.a)} mm</tspan></text>
+   </g>
+   <rect x="104" y="${railY+24}" width="592" height="8" rx="2" fill="url(#sld2Steel)" stroke="#0e1114" stroke-width="0.9"/>
+   ${railTicks}
+   <g>
+     ${sel==="screen"?`<rect x="${(sx-19).toFixed(1)}" y="${railY-50}" width="38" height="86" rx="6" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
+     <rect x="${(sx-5).toFixed(1)}" y="${railY-42}" width="10" height="66" fill="#dfe6ec" stroke="#0e1114" stroke-width="1.4"/>
+     <rect x="${(sx-9).toFixed(1)}" y="${railY+24}" width="18" height="10" rx="2" fill="#334155"/>
+     <text x="${scrLblX.toFixed(1)}" y="${railY-54}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("الشاشة: اسحبها على السكة","Screen: drag it along the rail")}</text>
+   </g>
+   <text x="60" y="256" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("وجه الشاشة: نمط الحيود الحي ومنحنى شدته ومسطرة الملليمتر","FACE OF THE SCREEN: THE LIVE DIFFRACTION PATTERN, ITS INTENSITY CURVE AND THE MILLIMETRE RULER")}</text>
+   <rect x="60" y="262" width="600" height="122" fill="${b.lights&&st.on?"#394048":"#14100f"}" stroke="#4a545f" stroke-width="1.2"/>
+   <line x1="70" y1="300" x2="650" y2="300" stroke="#5b6672" stroke-width="0.9"/>
+   ${curve}
+   <rect x="80" y="308" width="560" height="32" fill="${b.lights?"#4a4038":"#191114"}"/>
+   ${slices}
+   ${st.on?"":`<text x="360" y="330" text-anchor="middle" font-size="11" font-weight="700" fill="#8a929c">${T("لا نمط: الليزر مطفأ أو مصراعه مغلق","No pattern: the laser is off or its shutter is closed")}</text>`}
+   ${rulerF}
+   <text x="650" y="342" text-anchor="end" font-size="9" fill="#aeb9c4" dir="ltr">mm</text>
+   ${cur(smp.c1,"#2dd4bf")}
+   ${cur(smp.c2,"#d97706")}
+   <text x="180" y="404" text-anchor="middle" font-size="9" fill="${sel==="c1"?"#2dd4bf":"#8b96a1"}" font-weight="${sel==="c1"?700:400}">${T("المؤشر الأيسر","left cursor")}</text>
+   <text x="540" y="404" text-anchor="middle" font-size="9" fill="${sel==="c2"?"#d97706":"#8b96a1"}" font-weight="${sel==="c2"?700:400}">${T("المؤشر الأيمن","right cursor")}</text>
+   <g>
+    <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("مسطرة السكة مكبرة (بالسنتيمتر): اقرأ موضع الشاشة عند العلامة الخضراء","RAIL SCALE, MAGNIFIED (IN CENTIMETRES): READ THE SCREEN POSITION AT THE TEAL MARK")}</text>
+    <rect x="32" y="440" width="656" height="56" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <line x1="40" y1="466" x2="680" y2="466" stroke="#4a545f" stroke-width="1.4"/>
+    ${stripTicks}
+    <polygon points="355,440 365,440 360,447" fill="#2dd4bf"/>
+    <line x1="360" y1="447" x2="360" y2="490" stroke="#2dd4bf" stroke-width="1.8"/>
+   </g>`;
+}
 /* ---------- Exp 88 bench builder ---------- */
 function buildSldBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one shared run table across the slits, with
+     typed readings) into the samples shape: the three slit
+     cartridges become three samples, every recorded run
+     moves to the sample of its own slit width, and the
+     mounted cartridge keeps the standing screen distance
+     and cursor positions. */
+  if(!Array.isArray(b.samples)){
+    const oldRuns=Array.isArray(b.runs)?b.runs:[];
+    b.samples=LAB_SLD.SLITS.map(a=>({a:a,L:1.70,c1:-8,c2:8,runs:oldRuns.filter(r=>Math.abs(r.a-a)<1e-9)}));
+    b.ix=Math.max(0,LAB_SLD.SLITS.indexOf(b.slit!=null?b.slit:0.08));
+    const cur=b.samples[b.ix];
+    if(b.L!=null)cur.L=b.L;
+    if(b.c1!=null)cur.c1=b.c1;
+    if(b.c2!=null)cur.c2=b.c2;
+    b.tblOpen=false;b.sel="screen";
+    delete b.tab;delete b.runs;delete b.slit;delete b.L;delete b.c1;delete b.c2;
+  }
+  if(b.power===undefined)b.power=false;
+  if(b.shutter===undefined)b.shutter=true;
+  if(b.lights===undefined)b.lights=true;
   const stage=document.getElementById("expStage");if(!stage)return;
-  const cartBtns=LAB_SLD.SLITS.map(a=>`<button type="button" class="btn ghost sm sld-cart" data-a="${a}" style="min-height:44px">${T("شق ","Slit ")}<span dir="ltr">${sldFmt2(a)} mm</span></button>`).join("");
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <div class="lab-matrow" style="align-items:center;gap:8px;flex-wrap:wrap">
-     ${cartBtns}
-     <button type="button" class="btn ghost sm" id="sldShutter" style="min-height:44px"></button>
-     <button type="button" class="btn ghost sm" id="sldLights" style="min-height:44px"></button>
-     <button type="button" class="btn ghost sm" id="sldRedo" style="min-height:44px;display:none">${T("مسح كل القياسات والبدء من جديد","Clear all runs and start afresh")}</button>
-   </div>
-   <div id="sldPwr" style="margin-top:8px"></div>
-   <div style="margin-top:8px">
-     <p class="fldlbl" style="margin:0 0 6px">${T("مسافة الشاشة على السكة: اسحب الشاشة في المشهد أو حرّك المنزلق، واقرأ المسافة بعينك من مسطرة السكة المكبرة في المشهد، فهي لا تظهر رقميًا في أي مكان","Screen distance along the rail: drag the screen in the scene or move the slider, and read the distance with your eye from the magnified rail scale in the scene, for it is shown digitally nowhere")}</p>
-     <div dir="ltr" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-       <button type="button" class="btn ghost sm" id="sldLMinus" style="min-height:44px">${T("خطوة −","Step −")}</button>
-       <input type="range" id="sldL" min="150" max="200" step="1" style="flex:1;min-width:160px" aria-label="${T("مسافة الشاشة على السكة","Screen distance along the rail")}">
-       <button type="button" class="btn ghost sm" id="sldLPlus" style="min-height:44px">${T("خطوة +","Step +")}</button>
-     </div>
-   </div>
-   <div class="lab-scene" id="sldScene" dir="ltr" style="margin-top:6px"></div>
-   <p class="small" id="sldState" style="margin:6px 0 0"></p>
-   <div style="margin-top:8px">
-     <p class="fldlbl" style="margin:0 0 6px">${T("المؤشر الأيسر (بخطوات 0.05 mm): اقرأ موضعه بعينك من مسطرة الملليمتر في المشهد","Left cursor (in 0.05 mm steps): read its position with your eye from the millimetre ruler in the scene")}</p>
-     <div dir="ltr" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-       <button type="button" class="btn ghost sm" id="sldC1Minus" style="min-height:44px">${T("خطوة −","Step −")}</button>
-       <input type="range" id="sldC1" min="-70" max="70" step="0.05" style="flex:1;min-width:140px" aria-label="${T("المؤشر الأيسر","Left cursor")}">
-       <button type="button" class="btn ghost sm" id="sldC1Plus" style="min-height:44px">${T("خطوة +","Step +")}</button>
-     </div>
-     <p class="fldlbl" style="margin:8px 0 6px">${T("المؤشر الأيمن (بخطوات 0.05 mm): اقرأ موضعه بعينك من مسطرة الملليمتر في المشهد","Right cursor (in 0.05 mm steps): read its position with your eye from the millimetre ruler in the scene")}</p>
-     <div dir="ltr" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-       <button type="button" class="btn ghost sm" id="sldC2Minus" style="min-height:44px">${T("خطوة −","Step −")}</button>
-       <input type="range" id="sldC2" min="-70" max="70" step="0.05" style="flex:1;min-width:140px" aria-label="${T("المؤشر الأيمن","Right cursor")}">
-       <button type="button" class="btn ghost sm" id="sldC2Plus" style="min-height:44px">${T("خطوة +","Step +")}</button>
-     </div>
-   </div>
-   <div style="margin-top:8px">
-     <div style="display:flex;gap:10px;flex-wrap:wrap">
-       <div class="lab-field" style="flex:1;min-width:150px"><label class="fldlbl" for="sldInL">${T("قراءتك لمسافة الشاشة L من مسطرة السكة (cm)","Your reading of the screen distance L from the rail scale (cm)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="sldInL" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">cm</span></div></div>
-       <div class="lab-field" style="flex:1;min-width:150px"><label class="fldlbl" for="sldInW">${T("قراءتك لعرض النطاق المركزي W من مسطرة الشاشة (mm)","Your reading of the central maximum width W from the screen ruler (mm)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="sldInW" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mm</span></div></div>
-     </div>
-     <button class="btn amber block" id="sldRec" style="margin-top:10px;min-height:52px">${T("تسجيل هذا القياس","Record this run")}</button>
+   <p class="small" id="sldState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="sldScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة حيود الشق المفرد: اسحب الشاشة بيدك على السكة، واسحب المؤشرين بيدك على وجه الشاشة، واضغط خراطيش الشق ومفاتيح الطاقة والمصراع وإضاءة الغرفة في المشهد، واستخدم الأسهم لتحريك الجزء المحدد","The single-slit diffraction bench workspace: drag the screen by hand along the rail, drag the two cursors by hand on the face of the screen, tap the slit cartridges and the power, shutter and room lights switches in the scene, and use the arrow keys to move the selected part")}"><svg id="sld2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة حيود شق مفرد واقعية: ليزر هيليوم نيون بمفتاح طاقة ومصراع، وخرطوشة شق، وشاشة تنزلق على سكة بصرية بمسطرة سنتيمتر مكبرة، ووجه شاشة بنمط حيود سنك تربيع حي ومنحنى شدته ومؤشرين قابلين للسحب ومسطرة ملليمتر، ومفتاح إضاءة غرفة","A realistic single-slit diffraction bench: a helium-neon laser with a power switch and a shutter, a slit cartridge, a screen sliding on an optical rail with a magnified centimetre scale, the face of the screen with a live sinc-squared diffraction pattern, its intensity curve, two draggable cursors and a millimetre ruler, and a room lights switch")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="sldTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="sldRec" style="flex:1;min-height:52px">${T("تسجيل هذا القياس","Record this run")}</button>
    </div>
    <p class="small lab-hint" id="sldHint"></p>
-   ${b15TabsHTML("sld")}
+   <div id="sldTblPanel" style="display:none"></div>
+   <div id="sldData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#sldHint");
-  const paintScene=()=>{const sc=q("#sldScene");if(sc)sc.innerHTML=sldSceneSVG(b);};
-  const paint=()=>{
-    if(!q("#sldScene"))return;
-    const ex=sldExtract(b.runs);
-    stage.querySelectorAll(".sld-cart").forEach(bt=>{
-      const on=Math.abs(+bt.dataset.a-b.slit)<1e-9;
-      bt.style.boxShadow=on?"inset 0 0 0 2px var(--teal)":"";
-      bt.style.fontWeight=on?"800":"";
-      bt.disabled=session.finished;
-    });
-    const pw=q("#sldPwr");
-    if(pw){pw.innerHTML=b15PwrHTML("sldPwrBtn",b.power);const pb=pw.querySelector("#sldPwrBtn");if(pb)pb.onclick=()=>{if(session.finished)return;b.power=!b.power;paint();};}
-    const sh=q("#sldShutter");if(sh){sh.textContent=b.shutter?T("مصراع الليزر: مفتوح","Laser shutter: open"):T("مصراع الليزر: مغلق","Laser shutter: closed");sh.disabled=session.finished;}
-    const li=q("#sldLights");if(li){li.textContent=b.lights?T("إضاءة الغرفة: مضاءة","Room lights: on"):T("إضاءة الغرفة: مطفأة","Room lights: off");li.disabled=session.finished;}
-    const rd=q("#sldRedo");if(rd)rd.style.display=b.runs.length>0&&!session.finished?"":"none";
-    const rl=q("#sldL");if(rl){rl.value=Math.round(b.L*100);rl.disabled=session.finished;}
-    const r1=q("#sldC1");if(r1){r1.value=b.c1;r1.disabled=session.finished;}
-    const r2=q("#sldC2");if(r2){r2.value=b.c2;r2.disabled=session.finished;}
-    ["#sldLMinus","#sldLPlus","#sldC1Minus","#sldC1Plus","#sldC2Minus","#sldC2Plus","#sldRec"].forEach(id=>{const bt=q(id);if(bt)bt.disabled=session.finished;});
-    const curRuns=b.runs.filter(r=>r.counted&&Math.abs(r.a-b.slit)<1e-9);
-    const curDistinct=new Set(curRuns.map(r=>r.L)).size;
+  const svg=q("#sld2Svg");
+  const smp=()=>sld2Smp(b);
+  const paintScene=()=>{if(svg)svg.innerHTML=sld2SceneInner(b);};
+  const paintState=()=>{
+    const sm=smp(),ex=sldExtract(sm.runs),st=sld2StateOf(b,sm);
+    const done=b.samples.filter(s2=>sldExtract(s2.runs).ok).length;
+    const tb=q("#sldTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+sm.runs.length+")";
+    const rb=q("#sldRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished"):T("تسجيل هذا القياس","Record this run");
     const stx=q("#sldState");
     if(stx)stx.textContent=
       session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("الشق المركّب الآن عرضه ","The mounted slit now has width ")+sldFmt2(b.slit)+T(" mm، والليزر "," mm, the laser is ")+(b.power?T("يعمل","on"):T("مطفأ","off"))+T(" ومصراعه "," and its shutter is ")+(b.shutter?T("مفتوح","open"):T("مغلق","closed"))+T("، وإضاءة الغرفة "," , and the room lights are ")+(b.lights?T("مضاءة","on"):T("مطفأة","off"))+T(". قياساتك المحسوبة بهذا الشق عند مسافات مختلفة عددها ",". Your counted runs with this slit at distinct distances number ")+curDistinct+T(" من "," of ")+LAB_SLD.RUNS+T(" مطلوبة، ومجموع قياساتك المسجلة "," required, and your total recorded runs are ")+b.runs.length+T(" من أصل "," of at most ")+LAB_SLD.MAXRUNS+".";
-    paintScene();
-    paintSldData(session);
+      :T("الشق المركّب الآن عرضه ","The mounted slit now has width ")+sldFmt2(sm.a)+T(" mm (خرطوشة "," mm (cartridge ")+(b.ix+1)+T(" من 3)، والليزر "," of 3), the laser is ")+(b.power?T("يعمل","on"):T("مطفأ","off"))+T(" ومصراعه "," and its shutter is ")+(b.shutter?T("مفتوح","open"):T("مغلق","closed"))+T("، وإضاءة الغرفة "," , and the room lights are ")+(b.lights?T("مضاءة","on"):T("مطفأة","off"))+T(". الشاشة واقفة عند مسافة تقرؤها بعينك على مسطرة السكة المكبرة أسفل المشهد، والمؤشران واقفان عند ",". The screen stands at a distance you read with your eye on the magnified rail scale at the bottom of the scene, and the cursors stand at ")+sldFmt2(sm.c1)+T(" و "," and ")+sldFmt2(sm.c2)+T(" mm على مسطرة الشاشة فالعرض الواقف بينهما "," mm on the screen ruler, so the standing width between them is ")+sldFmt2(Math.round((sm.c2-sm.c1)*100)/100)+T(" mm. قياساتك المحسوبة بهذا الشق عند مسافات مختلفة عددها "," mm. Your counted runs with this slit at distinct distances number ")+ex.gates.distinct+T(" من "," of ")+LAB_SLD.RUNS+T(" مطلوبة، والعينات المكتملة "," required, completed samples are ")+done+T(" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن. "," of 3, and the sample adopted at the finish is the one in use now. ")
+      +(!st.on?T("لا نمط على الشاشة الآن والتسجيل مستحيل في هذه الحالة: شغّل طاقة الليزر وافتح مصراعه من مفاتيح المنصة في المشهد.","There is no pattern on the screen now and recording is impossible in this state: switch the laser power on and open its shutter at the bench switches in the scene.")
+        :b.lights?T("النمط على وجه الشاشة باهت مغسول بإضاءة الغرفة: حافتا الصفرين الأولين غير قابلتين للتحديد بصدق، وأي قياس تسجّله الآن يُستبعد من الاستخراج بهذا السبب المعلن. أطفئ إضاءة الغرفة من مفتاحها في المشهد ثم حدّد الحافتين بالمؤشرين.","The pattern on the face of the screen is washed out by the room lights: the edges of the two first minima cannot be located honestly, and any run you record now is excluded from the extraction for this stated cause. Switch the room lights off at their switch in the scene, then locate the two edges with the cursors.")
+        :T("النمط حي على وجه الشاشة: اسحب المؤشرين حتى يقف كل منهما على حافة صفر أول من صفرَي النطاق المركزي العريض، ثم سجّل.","The pattern is live on the face of the screen: drag the two cursors until each stands on the edge of a first minimum of the broad central maximum, then record."));
   };
-  session._sldPaint=paint;
-  const snapL=v=>Math.round(v*100)/100;
-  const snapC=v=>Math.round(v*20)/20;
-  const setL=v=>{b.L=Math.max(LAB_SLD.LRANGE[0],Math.min(LAB_SLD.LRANGE[1],snapL(v)));paint();};
-  const setC=(which,v)=>{
-    v=Math.max(-70,Math.min(70,snapC(v)));
-    if(which===1)b.c1=Math.min(v,b.c2-0.5);else b.c2=Math.max(v,b.c1+0.5);
-    paint();
+  const paintAll=()=>{paintScene();paintState();paintSld2Data(session);};
+  session._sldPaint=paintAll;
+  const fitSample=ix=>{
+    if(ix===b.ix)return;
+    b.ix=ix;
+    paintAll();
+    const sm=smp();
+    hint.textContent=T("ركّبت خرطوشة الشق "+sldFmt2(sm.a)+" mm: قياساتها ومسافة شاشتها وموضعا مؤشريها محفوظة كما تركتها. بيانات الخراطيش الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You mounted the slit cartridge of "+sldFmt2(sm.a)+" mm: its runs, its screen distance and its cursor positions are preserved exactly as you left them. The data of the other cartridges are preserved exactly as they are and never mix.");
   };
-  /* Drag wiring lives on the persistent scene container, not on
-     the re-rendered SVG, so the pointer capture survives the
-     scene repaints that follow the dragged part. */
-  const sceneBox=q("#sldScene");
-  let drag=null;
-  if(sceneBox){
-    sceneBox.addEventListener("pointerdown",e=>{
-      if(session.finished||drag)return;
-      const id=e.target&&e.target.id;
-      if(id!=="sldScrHit"&&id!=="sldCur1Hit"&&id!=="sldCur2Hit")return;
-      const svg=sceneBox.querySelector("svg");if(!svg)return;
-      const rect=svg.getBoundingClientRect();if(!rect.width||!rect.height)return;
-      drag={id:id,x0:e.clientX,L0:b.L,c0:id==="sldCur1Hit"?b.c1:b.c2};
-      try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
-      e.preventDefault();
-    });
-    sceneBox.addEventListener("pointermove",e=>{
-      if(!drag)return;
-      const svg=sceneBox.querySelector("svg");if(!svg)return;
-      const rect=svg.getBoundingClientRect();if(!rect.width||!rect.height)return;
-      const dx=(e.clientX-drag.x0)*360/rect.width;
-      if(drag.id==="sldScrHit"){
-        b.L=Math.max(LAB_SLD.LRANGE[0],Math.min(LAB_SLD.LRANGE[1],snapL(drag.L0+dx/360)));
-        const rl=q("#sldL");if(rl)rl.value=Math.round(b.L*100);
-      }else{
-        const v=Math.max(-70,Math.min(70,snapC(drag.c0+dx/(328/140))));
-        if(drag.id==="sldCur1Hit"){b.c1=Math.min(v,b.c2-0.5);const r1=q("#sldC1");if(r1)r1.value=b.c1;}
-        else{b.c2=Math.max(v,b.c1+0.5);const r2=q("#sldC2");if(r2)r2.value=b.c2;}
-      }
-      paintScene();
-    });
-    const endDrag=()=>{if(!drag)return;drag=null;paint();};
-    sceneBox.addEventListener("pointerup",endDrag);
-    sceneBox.addEventListener("pointercancel",endDrag);
-    sceneBox.addEventListener("keydown",e=>{
-      if(session.finished||!e.target)return;
-      const id=e.target.id;
-      const fwd=e.key==="ArrowUp"||e.key==="ArrowRight"?1:e.key==="ArrowDown"||e.key==="ArrowLeft"?-1:0;
-      if(!fwd)return;
-      if(id==="sldScrHit"){e.preventDefault();setL(b.L+fwd*0.01);}
-      else if(id==="sldCur1Hit"){e.preventDefault();setC(1,b.c1+fwd*0.05);}
-      else if(id==="sldCur2Hit"){e.preventDefault();setC(2,b.c2+fwd*0.05);}
-    });
-  }
-  const record=()=>{
-    if(session.finished)return;
-    const st=sldState(b);
-    if(!st.on){
-      hint.textContent=!b.power
-        ?T("التسجيل مستحيل الآن: الليزر مطفأ فلا نمط على الشاشة أصلًا. شغّل الليزر من زر «الطاقة» أولًا، وتأكد أن مصراعه مفتوح، ثم حدّد الحافتين وسجّل.","Recording is impossible now: the laser is off, so there is no pattern on the screen at all. Switch the laser on at the power button first, make sure its shutter is open, then locate the two edges and record.")
-        :T("التسجيل مستحيل الآن: مصراع الليزر مغلق فالشعاع محجوب ولا نمط على الشاشة. افتح المصراع من زر «مصراع الليزر» أولًا، ثم حدّد الحافتين وسجّل.","Recording is impossible now: the laser shutter is closed, so the beam is blocked and there is no pattern on the screen. Open the shutter at the laser shutter button first, then locate the two edges and record.");
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#sldTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#sldTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through a
+     letterbox aware transform, so the rAF throttled repaints
+     (which replace only the inner content) never drop a drag
+     or its pointer capture. Taps on the tray and on the
+     bench switches act at pointerdown themselves. Drag state
+     is cleared on pointerup, on pointercancel, and whenever
+     a move arrives with no button held. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const s=Math.min(r.width/720,r.height/500);
+    const ox=(r.width-720*s)/2,oy=(r.height-500*s)/2;
+    return {x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};
+  };
+  const railX=L=>110+(L-1.40)*820,pxS=mm=>360+mm*4;
+  const snapL=v=>Math.max(LAB_SLD.LRANGE[0],Math.min(LAB_SLD.LRANGE[1],Math.round(v*100)/100));
+  const snapC=v=>Math.max(-70,Math.min(70,Math.round(v*20)/20));
+  const setCursor=(sm,which,v)=>{
+    v=snapC(v);
+    if(which===1)sm.c1=Math.min(v,sm.c2-0.5);else sm.c2=Math.max(v,sm.c1+0.5);
+  };
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished||drag)return;
+    const p=svgPt(e),sm=smp();
+    if(p.x>=20&&p.x<=320&&p.y>=44&&p.y<=136){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-46)/29)));
+      if(row!==b.ix)fitSample(row);
       return;
     }
-    if(b.runs.length>=LAB_SLD.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى للقياسات: أكمل من تبويب الرسم والاستخراج، أو احذف قياسًا من الجدول، أو امسح الكل وابدأ من جديد.","You reached the maximum number of runs: continue from the graph and extraction tab, or delete a run from the table, or clear all and start afresh.");return;}
-    const Lv=parseReading(q("#sldInL").value);
-    if(isNaN(Lv)||Math.abs(Lv-Math.round(b.L*100))>0.5){hint.textContent=T("قراءتك للمسافة لا تطابق موضع وقوف الشاشة الآن كما ترسمه مسطرة السكة المكبرة في المشهد: أعد قراءة موضع العلامة الخضراء على المسطرة بالسنتيمتر واكتبه كما يقف بالضبط.","Your reading of the distance does not match the position the screen now stands at, as the magnified rail scale in the scene draws it: read the position of the teal mark on the scale in centimetres again and type it exactly as it stands.");return;}
-    const Wact=Math.round((b.c2-b.c1)*100)/100;
-    const Wv=parseReading(q("#sldInW").value);
-    if(isNaN(Wv)||Math.abs(Wv-Wact)>0.026){hint.textContent=T("قراءتك للعرض لا تطابق المسافة بين المؤشرين الآن كما ترسمها مسطرة الملليمتر في المشهد: العرض هو موضع المؤشر الأيمن ناقص موضع المؤشر الأيسر على المسطرة، فأعد القراءة بعينك واكتبها كما تقف بالضبط.","Your reading of the width does not match the distance between the cursors now, as the millimetre ruler in the scene draws it: the width is the position of the right cursor minus the position of the left cursor on the ruler, so read it again with your eye and type it exactly as it stands.");return;}
-    let cause=null;
-    if(b.lights)cause="lights";
-    else if(Math.abs(b.c1+st.x2)<=LAB_SLD.SECOND_TOL&&Math.abs(b.c2-st.x2)<=LAB_SLD.SECOND_TOL)cause="second";
-    else if(Math.abs(b.c1+st.x1)>LAB_SLD.TOL||Math.abs(b.c2-st.x1)>LAB_SLD.TOL)cause="edge";
-    const run={a:b.slit,L:b.L,W:Wact,counted:!cause,cause:cause};
-    b.runs.push(run);
-    q("#sldInL").value="";q("#sldInW").value="";
-    if(cause==="lights")hint.textContent=T("سجّلت القياس "+b.runs.length+"، لكنه مستبعد من الاستخراج: سُجّل وإضاءة الغرفة مضاءة، فالنمط المغسول لا حافتين صادقتين له وأي عرض يُقرأ منه تخمين لا قياس. المطلوب: أطفئ إضاءة الغرفة من زر «إضاءة الغرفة»، ثم حدّد حافتي الصفرين الأولين بالمؤشرين واقرأ العرض وسجّل من جديد.","You recorded run "+b.runs.length+", but it is excluded from the extraction: it was recorded with the room lights on, and the washed-out pattern has no honest edges, so any width read from it is a guess, not a measurement. What is required: switch the room lights off at the room lights button, then locate the edges of the two first minima with the cursors, read the width, and record afresh.");
-    else if(cause==="second")hint.textContent=T("سجّلت القياس "+b.runs.length+"، لكنه مستبعد من الاستخراج: المؤشران واقفان على الصفرين الثانيين لا الأولين، فالعرض الذي قسته ضعف عرض النطاق المركزي، والنطاق المركزي مُعرَّف خطأً. المطلوب: حرّك المؤشرين إلى الداخل حتى يقف كل منهما على أول صفر يقابل المركز من جهته، فالنطاق المركزي هو العريض الوحيد بين صفرين متجاورين للمركز، واقرأ العرض وسجّل من جديد.","You recorded run "+b.runs.length+", but it is excluded from the extraction: the cursors stand on the second minima, not the first, so the width you measured is twice the width of the central maximum, and the central maximum is misidentified. What is required: move the cursors inward until each stands on the first minimum met from the centre on its side, for the central maximum is the one broad band between the two minima adjacent to the centre, then read the width and record afresh.");
-    else if(cause==="edge")hint.textContent=T("سجّلت القياس "+b.runs.length+"، لكنه مستبعد من الاستخراج: مؤشر أو كلاهما لا يقف على حافة صفر أول في حدود التسامح المعلن 0.15 mm، فالعرض المسجل ليس عرض ما بين الصفرين الأولين. المطلوب: حرّك المؤشرين ببطء بمنزلقيهما أو بخطواتهما حتى يقف كل منهما في قلب الصفر الداكن عند حافة النطاق المركزي تمامًا، واقرأ العرض وسجّل من جديد.","You recorded run "+b.runs.length+", but it is excluded from the extraction: a cursor, or both, does not stand on the edge of a first minimum within the stated tolerance of 0.15 mm, so the recorded width is not the width between the first minima. What is required: move the cursors slowly with their sliders or steps until each stands in the heart of the dark minimum exactly at the edge of the central maximum, then read the width and record afresh.");
-    else hint.textContent=T("سجّلت القياس "+b.runs.length+": عرضك "+sldFmt2(Wact)+" mm عند مسافة "+Math.round(b.L*100)+" cm بشق "+sldFmt2(b.slit)+" mm يعطي وحده طولًا موجيًا "+Math.round(500*(Wact/b.L)*b.slit)+" nm، وهو محسوب في الاستخراج. غيّر المسافة بسحب الشاشة، وأعد مطاردة الحافتين، وسجّل من جديد.","You recorded run "+b.runs.length+": your width of "+sldFmt2(Wact)+" mm at a distance of "+Math.round(b.L*100)+" cm with the "+sldFmt2(b.slit)+" mm slit alone gives a wavelength of "+Math.round(500*(Wact/b.L)*b.slit)+" nm, and it counts in the extraction. Change the distance by dragging the screen, hunt the two edges again, and record afresh.");
-    paint();
-  };
-  const redo=()=>{
+    if(p.x>=332&&p.x<=700&&p.y>=44&&p.y<=136){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-46)/29)));
+      if(row===0){b.power=!b.power;hint.textContent=b.power?T("تعمل طاقة الليزر: الشعاع يخرج الآن إن كان المصراع مفتوحًا.","The laser power is on: the beam now leaves if the shutter is open."):T("أُطفئت طاقة الليزر: لا نمط على الشاشة ولا تسجيل حتى تشغّلها.","The laser power is off: there is no pattern on the screen and no recording until you switch it on.");}
+      else if(row===1){b.shutter=!b.shutter;hint.textContent=b.shutter?T("فُتح مصراع الليزر: الشعاع يصل إلى الشق والشاشة.","The laser shutter is open: the beam reaches the slit and the screen."):T("أُغلق مصراع الليزر: الشعاع محجوب فلا نمط على الشاشة ولا تسجيل وهو مغلق.","The laser shutter is closed: the beam is blocked, so there is no pattern on the screen and no recording while it is closed.");}
+      else{b.lights=!b.lights;hint.textContent=b.lights?T("أُضيئت الغرفة: النمط على وجه الشاشة باهت مغسول، وأي قياس تسجّله الآن يُستبعد من الاستخراج.","The room lights are on: the pattern on the face of the screen is washed out and faded, and any run you record now is excluded from the extraction."):T("أُظلمت الغرفة: النمط حاد على وجه الشاشة وحافتا الصفرين الأولين قابلتان للتحديد.","The room is dark: the pattern is sharp on the face of the screen and the edges of the two first minima can be located.");}
+      paintAll();
+      return;
+    }
+    if(Math.abs(p.x-railX(sm.L))<=30&&p.y>=140&&p.y<=262){
+      drag={role:"screen"};b.sel="screen";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+      return;
+    }
+    if(p.x>=60&&p.x<=660&&p.y>=252&&p.y<=410){
+      const mm=(p.x-360)/4;
+      const which=Math.abs(mm-sm.c1)<=Math.abs(mm-sm.c2)?1:2;
+      drag={role:which===1?"c1":"c2"};b.sel=drag.role;
+      setCursor(sm,which,mm);
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    const p=svgPt(e),sm=smp();
+    if(drag.role==="screen")sm.L=snapL(1.40+(p.x-110)/820);
+    else setCursor(sm,drag.role==="c1"?1:2,(p.x-360)/4);
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#sldScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
     if(session.finished)return;
-    b.runs=[];b.L=1.70;b.c1=-8;b.c2=8;
-    const i1=q("#sldInL"),i2=q("#sldInW");if(i1)i1.value="";if(i2)i2.value="";
-    hint.textContent=T("مسحت كل القياسات وبدأت من جديد: ركّب الشق الذي تريده، وشغّل الليزر، وأظلم الغرفة، واسحب الشاشة إلى مسافة من اختيارك وحدّد الحافتين وسجّل، وكرر عند خمس مسافات مختلفة بالشق نفسه.","You cleared all the runs and started afresh: mount the slit you want, switch the laser on, darken the room, drag the screen to a distance of your choice, locate the two edges and record, and repeat at five different distances with the same slit.");
-    paint();
-  };
-  session._sldRedo=redo;
-  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  stage.querySelectorAll(".sld-cart").forEach(bt=>bt.onclick=()=>{if(session.finished)return;b.slit=+bt.dataset.a;paint();});
-  q("#sldShutter").onclick=()=>{if(session.finished)return;b.shutter=!b.shutter;paint();};
-  q("#sldLights").onclick=()=>{if(session.finished)return;b.lights=!b.lights;paint();};
-  q("#sldRedo").onclick=redo;
-  const rl=q("#sldL");
-  if(rl)rl.addEventListener("input",()=>setL(+rl.value/100));
-  q("#sldLMinus").onclick=()=>setL(b.L-0.01);
-  q("#sldLPlus").onclick=()=>setL(b.L+0.01);
-  const r1=q("#sldC1"),r2=q("#sldC2");
-  if(r1)r1.addEventListener("input",()=>setC(1,+r1.value));
-  if(r2)r2.addEventListener("input",()=>setC(2,+r2.value));
-  q("#sldC1Minus").onclick=()=>setC(1,b.c1-0.05);
-  q("#sldC1Plus").onclick=()=>setC(1,b.c1+0.05);
-  q("#sldC2Minus").onclick=()=>setC(2,b.c2-0.05);
-  q("#sldC2Plus").onclick=()=>setC(2,b.c2+0.05);
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    const sm=smp(),d=up?1:-1;
+    if(b.sel==="c1")setCursor(sm,1,sm.c1+d*0.05);
+    else if(b.sel==="c2")setCursor(sm,2,sm.c2+d*0.05);
+    else sm.L=snapL(sm.L+d*0.01);
+    paintAll();
+  });
   q("#sldRec").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
-    record();
+    const sm=smp(),st=sld2StateOf(b,sm);
+    if(!st.on){
+      hint.textContent=!b.power
+        ?T("التسجيل مستحيل الآن: الليزر مطفأ فلا نمط على الشاشة أصلًا. شغّل الليزر من مفتاح «طاقة الليزر» في المشهد أولًا، وتأكد أن مصراعه مفتوح، ثم حدّد الحافتين وسجّل.","Recording is impossible now: the laser is off, so there is no pattern on the screen at all. Switch the laser on at the laser power switch in the scene first, make sure its shutter is open, then locate the two edges and record.")
+        :T("التسجيل مستحيل الآن: مصراع الليزر مغلق فالشعاع محجوب ولا نمط على الشاشة. افتح المصراع من مفتاحه في المشهد أولًا، ثم حدّد الحافتين وسجّل.","Recording is impossible now: the laser shutter is closed, so the beam is blocked and there is no pattern on the screen. Open the shutter at its switch in the scene first, then locate the two edges and record.");
+      return;
+    }
+    if(sm.runs.length>=LAB_SLD.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذه الخرطوشة: أكمل من الرسم والاستخراج أسفل مساحة العمل، أو احذف قياسًا من جدولها، أو امسح قياساتها وابدأ من جديد.","You reached the maximum number of runs of this cartridge: continue from the graph and extraction below the workspace, or delete a run from its table, or clear its runs and start afresh.");return;}
+    /* Displayed equals stored equals scored: the recorded
+       distance is the standing screen position itself, on
+       the rail's own centimetre grid, and the recorded width
+       is the standing separation of the two cursors itself,
+       on their 0.05 mm grid; the table, the graph and the
+       extraction all derive from these two stored values. */
+    const Wact=Math.round((sm.c2-sm.c1)*100)/100;
+    let cause=null;
+    if(b.lights)cause="lights";
+    else if(Math.abs(sm.c1+st.x2)<=LAB_SLD.SECOND_TOL&&Math.abs(sm.c2-st.x2)<=LAB_SLD.SECOND_TOL)cause="second";
+    else if(Math.abs(sm.c1+st.x1)>LAB_SLD.TOL||Math.abs(sm.c2-st.x1)>LAB_SLD.TOL)cause="edge";
+    sm.runs.push({a:sm.a,L:sm.L,W:Wact,counted:!cause,cause:cause});
+    if(cause==="lights")hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذه الخرطوشة، لكنه مستبعد من الاستخراج: سُجّل وإضاءة الغرفة مضاءة، فالنمط المغسول لا حافتين صادقتين له وأي عرض يُقرأ منه تخمين لا قياس. المطلوب: أطفئ إضاءة الغرفة من مفتاحها في المشهد، ثم حدّد حافتي الصفرين الأولين بالمؤشرين وسجّل من جديد.","You recorded run "+sm.runs.length+" for this cartridge, but it is excluded from the extraction: it was recorded with the room lights on, and the washed-out pattern has no honest edges, so any width read from it is a guess, not a measurement. What is required: switch the room lights off at their switch in the scene, then locate the edges of the two first minima with the cursors and record afresh.");
+    else if(cause==="second")hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذه الخرطوشة، لكنه مستبعد من الاستخراج: المؤشران واقفان على الصفرين الثانيين لا الأولين، فالعرض الذي قسته ضعف عرض النطاق المركزي، والنطاق المركزي مُعرَّف خطأً. المطلوب: حرّك المؤشرين إلى الداخل حتى يقف كل منهما على أول صفر يقابل المركز من جهته، فالنطاق المركزي هو العريض الوحيد بين صفرين متجاورين للمركز، وسجّل من جديد.","You recorded run "+sm.runs.length+" for this cartridge, but it is excluded from the extraction: the cursors stand on the second minima, not the first, so the width you measured is twice the width of the central maximum, and the central maximum is misidentified. What is required: move the cursors inward until each stands on the first minimum met from the centre on its side, for the central maximum is the one broad band between the two minima adjacent to the centre, then record afresh.");
+    else if(cause==="edge")hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذه الخرطوشة، لكنه مستبعد من الاستخراج: مؤشر أو كلاهما لا يقف على حافة صفر أول في حدود التسامح المعلن 0.15 mm، فالعرض المسجل ليس عرض ما بين الصفرين الأولين. المطلوب: حرّك المؤشرين ببطء بيدك أو بأسهم لوحة المفاتيح حتى يقف كل منهما في قلب الصفر الداكن عند حافة النطاق المركزي تمامًا، وسجّل من جديد.","You recorded run "+sm.runs.length+" for this cartridge, but it is excluded from the extraction: a cursor, or both, does not stand on the edge of a first minimum within the stated tolerance of 0.15 mm, so the recorded width is not the width between the first minima. What is required: move the cursors slowly by hand or with the keyboard arrow keys until each stands in the heart of the dark minimum exactly at the edge of the central maximum, then record afresh.");
+    else hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذه الخرطوشة: عرضك "+sldFmt2(Wact)+" mm عند مسافة "+Math.round(sm.L*100)+" cm بشق "+sldFmt2(sm.a)+" mm يعطي وحده طولًا موجيًا "+Math.round(500*(Wact/sm.L)*sm.a)+" nm، وهو محسوب في الاستخراج. غيّر المسافة بسحب الشاشة، وأعد مطاردة الحافتين، وسجّل من جديد.","You recorded run "+sm.runs.length+" for this cartridge: your width of "+sldFmt2(Wact)+" mm at a distance of "+Math.round(sm.L*100)+" cm with the "+sldFmt2(sm.a)+" mm slit alone gives a wavelength of "+Math.round(500*(Wact/sm.L)*sm.a)+" nm, and it counts in the extraction. Change the distance by dragging the screen, hunt the two edges again, and record afresh.");
+    paintAll();
   };
-  paint();
-  b15WireTabs(stage,"sld",b);
+  paintAll();
 }
+
 </script>
 <script>
 "use strict";
@@ -66997,59 +67463,66 @@ LAB_BENCH_BUILDERS[88]=buildSldBench;
 <script>
 "use strict";
 /* ---------- Exp 88 readings table, graph and extraction ---------- */
-function paintSldData(session){
+function paintSld2Data(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#sldPaneT"),pG=stage.querySelector("#sldPaneG");
-  if(!pT||!pG)return;
+  const pT=stage.querySelector("#sldTblPanel"),pD=stage.querySelector("#sldData");
+  if(!pT||!pD)return;
   const b=session.bench;
-  const ex=sldExtract(b.runs);
+  if(!Array.isArray(b.samples))return;
+  const smp=sld2Smp(b);
+  const ex=sldExtract(smp.runs);
   const causeTxt=c=>c==="lights"?T("مستبعد: سُجّل وإضاءة الغرفة مضاءة فالنمط مغسول بلا حافتين صادقتين","Excluded: recorded with the room lights on, so the pattern is washed out with no honest edges")
     :c==="second"?T("مستبعد: المؤشران على الصفرين الثانيين لا الأولين، فالنطاق المركزي مُعرَّف خطأً والعرض مضاعف","Excluded: the cursors stand on the second minima, not the first, so the central maximum is misidentified and the width is doubled")
     :c==="edge"?T("مستبعد: مؤشر لا يقف على حافة صفر أول في حدود التسامح 0.15 mm","Excluded: a cursor does not stand on the edge of a first minimum within the 0.15 mm tolerance")
     :T("محسوب","Counted");
   const g=ex.gates;
-  const gateLine=T("بوابات الاستخراج: قياسات محسوبة ","Extraction gates: counted runs ")+AR(g.counted)+T(" عند مسافات مختلفة للشق المستخرج منه عددها "," at distinct distances for the extracted slit numbering ")+AR(g.distinct)+T(" من "," of ")+AR(g.need)+T(" مطلوبة"," required")+(ex.ok?" ✓":"")
+  const gateLine=T("بوابات استخراج هذه الخرطوشة: قياسات محسوبة ","Extraction gates of this cartridge: counted runs ")+AR(g.counted)+T(" عند مسافات مختلفة عددها "," at distinct distances numbering ")+AR(g.distinct)+T(" من "," of ")+AR(g.need)+T(" مطلوبة"," required")+(ex.ok?" ✓":"")
     +(g.lights?T("، ويوجد قياس مستبعد لأنه سُجّل وإضاءة الغرفة مضاءة"," , and there is a run excluded because it was recorded with the room lights on"):"")
     +(g.second?T("، ويوجد قياس مستبعد لتعريف النطاق المركزي خطأً عند الصفرين الثانيين"," , and there is a run excluded for misidentifying the central maximum at the second minima"):"")
     +(g.edge?T("، ويوجد قياس مستبعد لمؤشر خارج حافة صفره الأول"," , and there is a run excluded for a cursor off the edge of its first minimum"):"");
-  /* ----- readings table pane ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: خراطيش شق عروضها ","The stated bench constants: slit cartridges of widths ")}<b dir="ltr">0.04, 0.08, 0.16 mm</b>${T("، وسكة بصرية مداها "," , an optical rail spanning ")}<b dir="ltr">150</b>${T(" إلى "," to ")}<b dir="ltr">200 cm</b>${T(" تُقرأ لأقرب سنتيمتر، ومسطرة شاشة بالمليمتر خطوتها "," read to the nearest centimetre, a screen millimetre ruler of step ")}<b dir="ltr">0.05 mm</b>${T("، وتسامح وقوف المؤشر على حافة الصفر الأول "," , a cursor placement tolerance on the edge of a first minimum of ")}<b dir="ltr">0.15 mm</b>${T(". الطول الموجي لليزر مخفي حتى الاستخراج. القياس المحسوب هو ما سُجّل والغرفة مظلمة والمؤشران على الصفرين الأولين في حدود التسامح، والمطلوب 5 قياسات محسوبة عند خمس مسافات مختلفة وبشق واحد ثابت. كل القيم في الجدول من أرقامك أنت."," . The wavelength of the laser is hidden until the extraction. A run counts when it was recorded with the room dark and the cursors on the two first minima within the tolerance, and 5 counted runs at five different distances with one fixed slit are required. Every value in the table comes from your own numbers.")}</p>`;
-  if(b.runs.length){
-    th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("عرض الشق a (mm)","Slit width a (mm)")}</th><th>${T("المسافة L (m)","Distance L (m)")}</th><th>${T("العرض W (mm)","Width W (mm)")}</th><th>${T("λ للقياس: W·a/(2L) (nm)","[lambda] of the run: W a/(2L) (nm)")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${b.runs.map((r,i)=>{
-      return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${sldFmt2(r.a)}</td><td dir="ltr">${r.L.toFixed(2)}</td><td dir="ltr">${sldFmt2(r.W)}</td><td dir="ltr">${r.counted?Math.round(500*(r.W/r.L)*r.a):"·"}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delsld="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول خرطوشة الشق ","Table of the slit cartridge ")}<b dir="ltr">a = ${sldFmt2(smp.a)} mm</b>${T(". ثوابت المنصة المعلنة: سكة بصرية مداها "," . The stated bench constants: an optical rail spanning ")}<b dir="ltr">150</b>${T(" إلى "," to ")}<b dir="ltr">200 cm</b>${T(" تُقرأ لأقرب سنتيمتر على مسطرتها المكبرة، ومسطرة شاشة بالمليمتر خطوة مؤشرها "," read to the nearest centimetre on its magnified scale, a screen millimetre ruler whose cursor step is ")}<b dir="ltr">0.05 mm</b>${T("، وتسامح وقوف المؤشر على حافة الصفر الأول "," , and a cursor placement tolerance on the edge of a first minimum of ")}<b dir="ltr">0.15 mm</b>${T(". الطول الموجي لليزر مخفي حتى الاستخراج. القياس المحسوب هو ما سُجّل والغرفة مظلمة والمؤشران على الصفرين الأولين في حدود التسامح، والمطلوب 5 قياسات محسوبة عند خمس مسافات مختلفة بهذه الخرطوشة. كل قيمة في الجدول هي موضع واقف سجّلته بنفسك: مسافة الشاشة على السكة وعرض ما بين مؤشريك."," . The wavelength of the laser is hidden until the extraction. A run counts when it was recorded with the room dark and the cursors on the two first minima within the tolerance, and 5 counted runs at five different distances with this cartridge are required. Every value in the table is a standing position you recorded yourself: the distance of the screen on the rail and the width between your two cursors.")}</p>`;
+  if(smp.runs.length){
+    th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("المسافة L (m)","Distance L (m)")}</th><th>${T("العرض W (mm)","Width W (mm)")}</th><th>${T("λ للقياس: W·a/(2L) (nm)","[lambda] of the run: W a/(2L) (nm)")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${smp.runs.map((r,i)=>{
+      return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.L.toFixed(2)}</td><td dir="ltr">${sldFmt2(r.W)}</td><td dir="ltr">${r.counted?Math.round(500*(r.W/r.L)*r.a):"·"}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delsld2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
   }else{
-    th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد: ركّب خرطوشة شق، وشغّل الليزر وافتح مصراعه، وأطفئ إضاءة الغرفة، واسحب الشاشة إلى مسافة من اختيارك، وحدّد حافتي الصفرين الأولين بالمؤشرين، واقرأ المسافة والعرض بعينك وسجّل.","No runs yet: mount a slit cartridge, switch the laser on and open its shutter, switch the room lights off, drag the screen to a distance of your choice, locate the edges of the two first minima with the cursors, read the distance and the width with your eye, and record.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد لهذه الخرطوشة: شغّل الليزر وافتح مصراعه من مفاتيح المنصة في المشهد، وأطفئ إضاءة الغرفة، واسحب الشاشة إلى مسافة من اختيارك، وحدّد حافتي الصفرين الأولين بالمؤشرين، وسجّل.","No runs yet for this cartridge: switch the laser on and open its shutter at the bench switches in the scene, switch the room lights off, drag the screen to a distance of your choice, locate the edges of the two first minima with the cursors, and record.")}</p>`;
   }
   th+=`<p class="small" style="margin:8px 0 0">${gateLine}</p>`;
+  if(smp.runs.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="sldClearSmp" style="margin-top:8px;min-height:44px">${T("مسح كل قياسات هذه الخرطوشة والبدء من جديد","Clear all runs of this cartridge and start afresh")}</button>`;
   pT.innerHTML=th;
-  pT.querySelectorAll("button[data-delsld]").forEach(bt=>bt.onclick=()=>{b.runs.splice(+bt.dataset.delsld,1);if(session._sldPaint)session._sldPaint();else paintSldData(session);});
-  /* ----- graph and extraction pane ----- */
-  let out=`<h3 style="margin:12px 0 4px">${T("الطول الموجي هو ميل خط العرض ضد المسافة المار بالأصل في عرض الشق على 2","The wavelength is the slope of the line of width against distance through the origin, times the slit width, over 2")}</h3>`;
+  pT.querySelectorAll("button[data-delsld2]").forEach(bt=>bt.onclick=()=>{smp.runs.splice(+bt.dataset.delsld2,1);if(session._sldPaint)session._sldPaint();});
+  const clrS=pT.querySelector("#sldClearSmp");
+  if(clrS)clrS.onclick=()=>{smp.runs=[];smp.L=1.70;smp.c1=-8;smp.c2=8;if(session._sldPaint)session._sldPaint();};
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T("خرطوشة شق ","slit cartridge ")}<span dir="ltr">a = ${sldFmt2(smp.a)} mm</span>${T(" : العرض W ضد المسافة L، والطول الموجي هو ميل الخط المار بالأصل في عرض الشق على 2"," : the width W against the distance L, and the wavelength is the slope of the line through the origin times the slit width over 2")}</h3>`;
   if(ex.pts&&ex.pts.length>=1){
     const fit=ex.ok?{slope:ex.slope,inter:0}:null;
-    out+=labPlot12(ex.pts.map(p=>({x:p.L,y:p.W})),{prefix:"sldG",aria:T("رسم العرض ضد المسافة من قراءاتك","Graph of the width against the distance from your readings"),xTitle:T("المسافة L (m)","Distance L (m)"),yTitle:T("عرض النطاق المركزي W (mm)","Central maximum width W (mm)"),xMin:1.4,yMin:0,fit:fit,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(1)});
-    out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قراءاتك أنت: إحداثيها الأفقي المسافة التي اخترتها وقرأتها على السكة، وإحداثيها الرأسي العرض الذي قرأته على مسطرة الشاشة، والخط هو خط القانون المار بالأصل لأن عرض النطاق يصفر عند مسافة صفرية، وميله هو ضعف الطول الموجي على عرض الشق.","Every point is a counted run from your own readings: its horizontal coordinate is the distance you chose and read on the rail and its vertical coordinate is the width you read on the screen ruler, and the line is the line of the law through the origin, because the width of the maximum vanishes at zero distance, and its slope is twice the wavelength over the slit width.")}</p>`;
+    out+=labPlot12(ex.pts.map(p=>({x:p.L,y:p.W})),{prefix:"sldG",aria:T("رسم العرض ضد المسافة من قياساتك","Graph of the width against the distance from your runs"),xTitle:T("المسافة L (m)","Distance L (m)"),yTitle:T("عرض النطاق المركزي W (mm)","Central maximum width W (mm)"),xMin:1.4,yMin:0,fit:fit,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(1)});
+    out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قياساتك أنت: إحداثيها الأفقي المسافة التي اخترتها وقرأتها على مسطرة السكة المكبرة، وإحداثيها الرأسي العرض بين مؤشريك على مسطرة الشاشة، والخط هو خط القانون المار بالأصل لأن عرض النطاق يصفر عند مسافة صفرية، وميله هو ضعف الطول الموجي على عرض الشق.","Every point is a counted run from your own measurements: its horizontal coordinate is the distance you chose and read on the magnified rail scale and its vertical coordinate is the width between your cursors on the screen ruler, and the line is the line of the law through the origin, because the width of the maximum vanishes at zero distance, and its slope is twice the wavelength over the slit width.")}</p>`;
   }
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 5 قياسات محسوبة عند خمس مسافات مختلفة وبشق واحد ثابت: قياساتك المحسوبة الآن ","The extraction opens after 5 counted runs at five different distances with one fixed slit: your counted runs now are ")}${AR(g.counted)}${T(" عند مسافات مختلفة للشق الأقرب عددها "," at distinct distances for the closest slit numbering ")}${AR(g.distinct)}${T(". أكمل قياساتك والغرفة مظلمة، والمؤشران على الصفرين الأولين في حدود 0.15 mm، وبشق واحد لا تبدّله.",". Complete your runs with the room dark, the cursors on the two first minima within 0.15 mm, and with one slit you do not swap.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 5 قياسات محسوبة عند خمس مسافات مختلفة بهذه الخرطوشة: قياساتك المحسوبة الآن ","The extraction opens after 5 counted runs at five different distances with this cartridge: your counted runs now are ")}${AR(g.counted)}${T(" عند مسافات مختلفة عددها "," at distinct distances numbering ")}${AR(g.distinct)}${T(". أكمل قياساتك والغرفة مظلمة، والمؤشران على الصفرين الأولين في حدود 0.15 mm، وبشق واحد لا تبدّله.",". Complete your runs with the room dark, the cursors on the two first minima within 0.15 mm, and with one slit you do not swap.")}</p>`;
     if(g.lights){
-      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل وإضاءة الغرفة مضاءة. الإضاءة العامة ترفع إضاءة وجه الشاشة كله فتنهار تباينات النمط، وتبدو الأصفار أخاديد ضحلة في ضوء باهت لا قيعانًا حقيقية، فمواضع المؤشرين عندئذ تخمين بصري لا تحديد لصفر، وأي عرض مبني عليها يدخل في الخط رقمًا لم يُقَس. المطلوب بالضبط: أطفئ إضاءة الغرفة من زر «إضاءة الغرفة» قبل التسجيل، وتأكد أن النمط أحمر حاد على وجه معتم، ثم حدّد الحافتين واقرأ العرض وسجّل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: it was recorded with the room lights on. The general lighting raises the brightness of the whole face of the screen, so the contrast of the pattern collapses and the minima appear as shallow grooves in a faded light rather than true bottoms, so the positions of the cursors are then a visual guess, not a location of a minimum, and any width built on them enters the line as a number that was never measured. Exactly what is required: switch the room lights off at the room lights button before recording, make sure the pattern is sharp red on a dark face, then locate the two edges, read the width, and record.")}</p>`;
+      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل وإضاءة الغرفة مضاءة. الإضاءة العامة ترفع إضاءة وجه الشاشة كله فتنهار تباينات النمط، وتبدو الأصفار أخاديد ضحلة في ضوء باهت لا قيعانًا حقيقية، فمواضع المؤشرين عندئذ تخمين بصري لا تحديد لصفر، وأي عرض مبني عليها يدخل في الخط رقمًا لم يُقَس. المطلوب بالضبط: أطفئ إضاءة الغرفة من مفتاحها في المشهد قبل التسجيل، وتأكد أن النمط أحمر حاد على وجه معتم، ثم حدّد الحافتين وسجّل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: it was recorded with the room lights on. The general lighting raises the brightness of the whole face of the screen, so the contrast of the pattern collapses and the minima appear as shallow grooves in a faded light rather than true bottoms, so the positions of the cursors are then a visual guess, not a location of a minimum, and any width built on them enters the line as a number that was never measured. Exactly what is required: switch the room lights off at their switch in the scene before recording, make sure the pattern is sharp red on a dark face, then locate the two edges and record.")}</p>`;
     }
     if(g.second){
-      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: وقف المؤشران على الصفرين الثانيين لا الأولين، فالنطاق المركزي مُعرَّف خطأً. النطاق المركزي هو النطاق العريض الوحيد المحصور بين الصفرين الأقربين إلى المركز من الجهتين، وعرضه ضعف أي نطاق جانبي؛ أما الوقوف على الصفرين الثانيين فيقيس عرض النطاق المركزي والنطاقين الجانبيين معه، فيدخل في الخط ضعف العرض الحقيقي ويخرج طول موجي مضاعف. المطلوب بالضبط: ابدأ من قلب النمط الساطع وحرّك كل مؤشر إلى أول صفر يقابله من جهته، لا الثاني، واقرأ العرض بينهما وسجّل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: the cursors stood on the second minima, not the first, so the central maximum is misidentified. The central maximum is the one broad band enclosed by the two minima nearest the centre on the two sides, and its width is twice that of any side band; standing on the second minima instead measures the width of the central maximum plus the two side bands with it, entering the line with twice the true width and producing a doubled wavelength. Exactly what is required: start from the heart of the bright pattern and move each cursor to the first minimum it meets on its side, not the second, read the width between them, and record.")}</p>`;
+      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: وقف المؤشران على الصفرين الثانيين لا الأولين، فالنطاق المركزي مُعرَّف خطأً. النطاق المركزي هو النطاق العريض الوحيد المحصور بين الصفرين الأقربين إلى المركز من الجهتين، وعرضه ضعف أي نطاق جانبي؛ أما الوقوف على الصفرين الثانيين فيقيس عرض النطاق المركزي والنطاقين الجانبيين معه، فيدخل في الخط ضعف العرض الحقيقي ويخرج طول موجي مضاعف. المطلوب بالضبط: ابدأ من قلب النمط الساطع وحرّك كل مؤشر إلى أول صفر يقابله من جهته، لا الثاني، وسجّل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: the cursors stood on the second minima, not the first, so the central maximum is misidentified. The central maximum is the one broad band enclosed by the two minima nearest the centre on the two sides, and its width is twice that of any side band; standing on the second minima instead measures the width of the central maximum plus the two side bands with it, entering the line with twice the true width and producing a doubled wavelength. Exactly what is required: start from the heart of the bright pattern and move each cursor to the first minimum it meets on its side, not the second, and record.")}</p>`;
     }
     if(g.edge){
-      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: مؤشر أو كلاهما لا يقف على حافة صفر أول في حدود التسامح المعلن 0.15 mm. عرض النطاق المركزي معرَّف بأنه المسافة بين موضعي الصفرين الأولين بالضبط، فأي وقوف داخل النطاق الساطع أو خارجه في نطاق جانبي يقيس عرضًا آخر غيره، ويدخل في ميل الخط خطأً بقدر انحرافه كله. المطلوب بالضبط: حرّك كل مؤشر ببطء بمنزلقه أو بخطوات 0.05 mm حتى يقف في قلب الصفر الداكن الملاصق للنطاق المركزي من جهته، حيث تنعدم الشدة في منحنى النمط، ثم اقرأ العرض وسجّل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: a cursor, or both, does not stand on the edge of a first minimum within the stated tolerance of 0.15 mm. The width of the central maximum is defined as exactly the distance between the positions of the two first minima, so any stop inside the bright band or outside it in a side band measures a different width, entering the slope of the line with an error of the whole of its offset. Exactly what is required: move each cursor slowly with its slider or in 0.05 mm steps until it stands in the heart of the dark minimum adjoining the central maximum on its side, where the intensity vanishes in the curve of the pattern, then read the width and record.")}</p>`;
+      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: مؤشر أو كلاهما لا يقف على حافة صفر أول في حدود التسامح المعلن 0.15 mm. عرض النطاق المركزي معرَّف بأنه المسافة بين موضعي الصفرين الأولين بالضبط، فأي وقوف داخل النطاق الساطع أو خارجه في نطاق جانبي يقيس عرضًا آخر غيره، ويدخل في ميل الخط خطأً بقدر انحرافه كله. المطلوب بالضبط: حرّك كل مؤشر ببطء بيدك أو بأسهم لوحة المفاتيح بخطوات 0.05 mm حتى يقف في قلب الصفر الداكن الملاصق للنطاق المركزي من جهته، حيث تنعدم الشدة في منحنى النمط، ثم سجّل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: a cursor, or both, does not stand on the edge of a first minimum within the stated tolerance of 0.15 mm. The width of the central maximum is defined as exactly the distance between the positions of the two first minima, so any stop inside the bright band or outside it in a side band measures a different width, entering the slope of the line with an error of the whole of its offset. Exactly what is required: move each cursor slowly by hand or with the keyboard arrow keys in 0.05 mm steps until it stands in the heart of the dark minimum adjoining the central maximum on its side, where the intensity vanishes in the curve of the pattern, then record.")}</p>`;
     }
-    if(b.runs.length)out+=`<button class="btn amber block" id="sldRedo2" style="margin-top:10px;min-height:52px">${T("مسح كل القياسات والبدء من جديد","Clear all runs and start afresh")}</button>`;
-    pG.innerHTML=out;
-    const rb=pG.querySelector("#sldRedo2");
-    if(rb)rb.onclick=()=>{if(session._sldRedo)session._sldRedo();};
+    const sumLine88a=b.samples.map((s2,i2)=>{
+      const e2x=sldExtract(s2.runs);
+      return T("الخرطوشة ","Cartridge ")+(i2+1)+" ("+sldFmt2(s2.a)+" mm): "+(e2x.ok?T("مكتملة","complete"):T("مسافات محسوبة ","counted distances ")+e2x.gates.distinct+"/5");
+    }).join(T(" · "," · "));
+    out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine88a}</p>`;
+    pD.innerHTML=out;
     return;
   }
   let rows="";
   ex.pts.forEach((p,pi)=>{
-    rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${AR(pi+1)}${T(": المسافة "," : distance ")}${p.L.toFixed(2)} m${T("، فالعرض من قراءاتك "," , so the width from your readings is ")}${sldFmt2(p.W)} mm</span><b dir="ltr">W·L = ${(p.W*p.L).toFixed(3)}, L² = ${(p.L*p.L).toFixed(4)}</b></div>`;
+    rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${AR(pi+1)}${T(": المسافة "," : distance ")}${p.L.toFixed(2)} m${T("، فالعرض من قياساتك "," , so the width from your measurements is ")}${sldFmt2(p.W)} mm</span><b dir="ltr">W·L = ${(p.W*p.L).toFixed(3)}, L² = ${(p.L*p.L).toFixed(4)}</b></div>`;
   });
   const errPct=ex.err;
   const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
@@ -67057,22 +67530,29 @@ function paintSldData(session){
    ${rows}
    <div class="lab-xrow"><span>${T("مجموعا حواصل الضرب ومربعات المسافة عبر نقاطك كلها","The sums of the products and of the squares of the distance across all your points")}</span><b dir="ltr">Σ(W·L) = ${ex.sxy.toFixed(3)}, Σ(L²) = ${ex.sxx.toFixed(4)}</b></div>
    <div class="lab-xrow"><span>${T("ميل الخط المار بالأصل الملائم لنقاطك، وهو ضعف الطول الموجي على عرض الشق لأن القانون W يساوي 2λL/a","The slope of the line through the origin fitted to your points, which is twice the wavelength over the slit width, because the law is W equals 2 lambda L over a")}</span><b dir="ltr">slope = ${ex.sxy.toFixed(3)} / ${ex.sxx.toFixed(4)} = ${ex.slope.toFixed(4)} mm/m</b></div>
-   <div class="lab-xrow"><span>${T("الطول الموجي المستخرج: الميل في عرض الشق a على 2، والشق المستخرج منه هو الذي جمع خمس مسافات مختلفة","The extracted wavelength: the slope times the slit width a over 2, the extracted slit being the one that gathered five different distances")}</span><b dir="ltr">λ = ${ex.slope.toFixed(4)} × ${sldFmt2(g.slit)} / 2 = ${(ex.slope*g.slit/2).toFixed(4)} µm = ${ex.lam.toFixed(2)} nm</b></div>
+   <div class="lab-xrow"><span>${T("الطول الموجي المستخرج: الميل في عرض الشق a على 2، والشق المستخرج منه هو خرطوشة قيد القياس الآن","The extracted wavelength: the slope times the slit width a over 2, the extracted slit being the cartridge in use now")}</span><b dir="ltr">λ = ${ex.slope.toFixed(4)} × ${sldFmt2(smp.a)} / 2 = ${(ex.slope*smp.a/2).toFixed(4)} µm = ${ex.lam.toFixed(2)} nm</b></div>
    <div class="lab-xrow"><span>${T("القيمة المقبولة لليزر الهيليوم نيون ونسبة خطأ طولك الموجي المستخرج عنها","The accepted value of the helium-neon laser, and the percentage error of your extracted wavelength against it")}</span><b dir="ltr">λ accepted = 632.8 nm, error = ${ex.err.toFixed(2)}%</b></div>
   </div>`;
   out+=`<button class="btn primary block" id="sldFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pG.innerHTML=out;
-  const fb=pG.querySelector("#sldFinish");
+  const sumLine88=b.samples.map((s2,i2)=>{
+    const e2x=sldExtract(s2.runs);
+    return T("الخرطوشة ","Cartridge ")+(i2+1)+" ("+sldFmt2(s2.a)+" mm): "+(e2x.ok?T("مكتملة، مستخرجها ","complete, its extraction ")+e2x.lam.toFixed(1)+" nm"+T(" بخطأ "," with an error of ")+e2x.err.toFixed(2)+"%":T("مسافات محسوبة ","counted distances ")+e2x.gates.distinct+"/5");
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine88}</p>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#sldFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
-    try{const rows88=b.runs.filter(r=>r.counted).map(r=>[r.a,r.L,r.W]);window.LAB_REPORT={n:88,rows:rows88,cols:{a:["عرض الشق a (mm)","Slit width a (mm)"],L:["المسافة L (m)","Distance L (m)"],W:["العرض W (mm)","Width W (mm)"]},meta:{runs:rows88.length,slit:g.slit,slope:+ex.slope.toFixed(4),lamExt:+ex.lam.toFixed(2),lamAcc:LAB_SLD.LAM},graph:{pts:rows88},result:{sym:"λ",value:+ex.lam.toFixed(2),unit:"nm",accepted:LAB_SLD.LAM,errPct:errPct}};}catch(e){}
+    try{const rows88=smp.runs.filter(r=>r.counted).map(r=>[r.a,r.L,r.W]);window.LAB_REPORT={n:88,rows:rows88,cols:{a:["عرض الشق a (mm)","Slit width a (mm)"],L:["المسافة L (m)","Distance L (m)"],W:["العرض W (mm)","Width W (mm)"]},meta:{runs:rows88.length,slit:smp.a,slope:+ex.slope.toFixed(4),lamExt:+ex.lam.toFixed(2),lamAcc:LAB_SLD.LAM},graph:{pts:ex.pts.map(p=>[p.L,p.W])},result:{sym:"λ",value:+ex.lam.toFixed(2),unit:"nm",accepted:LAB_SLD.LAM,errPct:errPct}};}catch(e){}
     const explain=T(
-      "قست الطول الموجي لليزر هيليوم نيون من حيود شق مفرد: ركّبت خرطوشة شق عرضها "+sldFmt2(g.slit)+" mm، وشغّلت الليزر وأظلمت الغرفة، وسحبت الشاشة على السكة إلى مسافات قرأتها بعينك من مسطرة السكة، وحدّدت حافتي الصفرين الأولين للنطاق المركزي بمؤشرين حرّكتهما بيدك على النمط الحي، فبنيت جدول العرض W ضد المسافة L من قراءاتك أنت. رسمت W ضد L فجاءت نقاطك على خط يمر بالأصل ميله "+ex.slope.toFixed(4)+" mm/m، وضربته في عرض الشق وقسمته على 2 فخرج طولك الموجي المستخرج "+ex.lam.toFixed(2)+" nm، ضد القيمة المقبولة 632.8 nm بنسبة خطأ "+ex.err.toFixed(2)+" بالمئة. الدرس: عرض النطاق المركزي في حيود الشق المفرد يتناسب مع المسافة ويحمل في ميله الطول الموجي نفسه، والنطاق المركزي ضعف عرض أي نطاق جانبي لأن صفرَيه أول صفرين يقابلان المركز.",
-      "You measured the wavelength of a helium-neon laser from single-slit diffraction: you mounted a slit cartridge of width "+sldFmt2(g.slit)+" mm, switched the laser on and darkened the room, dragged the screen along the rail to distances you read with your eye from the rail scale, and located the edges of the two first minima of the central maximum with two cursors you moved by hand on the live pattern, building your table of the width W against the distance L from your own readings. You plotted W against L and your points fell on a line through the origin whose slope is "+ex.slope.toFixed(4)+" mm/m, and multiplying it by the slit width and dividing by 2 gave your extracted wavelength of "+ex.lam.toFixed(2)+" nm, against the accepted value of 632.8 nm, with an error of "+ex.err.toFixed(2)+" percent. The lesson: the width of the central maximum in single-slit diffraction is proportional to the distance and carries the wavelength itself in its slope, and the central maximum is twice as wide as any side maximum, because its two minima are the first minima met from the centre.");
+      "قست الطول الموجي لليزر هيليوم نيون من حيود شق مفرد: ركّبت خرطوشة شق عرضها "+sldFmt2(smp.a)+" mm، وشغّلت الليزر وأظلمت الغرفة، وسحبت الشاشة على السكة إلى مسافات قرأتها بعينك من مسطرة السكة المكبرة، وحدّدت حافتي الصفرين الأولين للنطاق المركزي بمؤشرين حرّكتهما بيدك على النمط الحي، فبنيت جدول العرض W ضد المسافة L من قياساتك أنت. رسمت W ضد L فجاءت نقاطك على خط يمر بالأصل ميله "+ex.slope.toFixed(4)+" mm/m، وضربته في عرض الشق وقسمته على 2 فخرج طولك الموجي المستخرج "+ex.lam.toFixed(2)+" nm، ضد القيمة المقبولة 632.8 nm بنسبة خطأ "+ex.err.toFixed(2)+" بالمئة. الدرس: عرض النطاق المركزي في حيود الشق المفرد يتناسب مع المسافة ويحمل في ميله الطول الموجي نفسه، والنطاق المركزي ضعف عرض أي نطاق جانبي لأن صفرَيه أول صفرين يقابلان المركز.",
+      "You measured the wavelength of a helium-neon laser from single-slit diffraction: you mounted a slit cartridge of width "+sldFmt2(smp.a)+" mm, switched the laser on and darkened the room, dragged the screen along the rail to distances you read with your eye from the magnified rail scale, and located the edges of the two first minima of the central maximum with two cursors you moved by hand on the live pattern, building your table of the width W against the distance L from your own measurements. You plotted W against L and your points fell on a line through the origin whose slope is "+ex.slope.toFixed(4)+" mm/m, and multiplying it by the slit width and dividing by 2 gave your extracted wavelength of "+ex.lam.toFixed(2)+" nm, against the accepted value of 632.8 nm, with an error of "+ex.err.toFixed(2)+" percent. The lesson: the width of the central maximum in single-slit diffraction is proportional to the distance and carries the wavelength itself in its slope, and the central maximum is twice as wide as any side maximum, because its two minima are the first minima met from the centre.");
     completeExp(session.exp,score,explain);
+    if(session._sldPaint)session._sldPaint();
   };
 }
+
 </script>
 
 <script>
