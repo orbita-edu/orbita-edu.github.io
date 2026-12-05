@@ -36856,107 +36856,179 @@ Object.assign(LAB_DEFS,{
     }
   },
   /* Experiment 32: FILM THICKNESS FROM INTERFERENCE
-     COLOURS. A wedge film of a stated liquid between two
-     glass plates under white light. The learner aligns the
-     crosshair of a travelling scale on successive dark
-     fringes and reads their positions to 0.1 mm, at least six
-     in order; the bench takes the fringe spacing from the
-     least squares line through their positions. The wedge end
-     thickness is read on the kit micrometer at the stated
-     base length, giving a second wedge angle, and the
-     extraction compares the fringe based angle with the
-     micrometer based angle and gives the film thickness at a
-     stated distance from the edge from the fringe order
-     there. */
+     COLOURS, rebuilt to the flagship paradigm of experiments
+     83 to 86 and 31 and 62: one unified workspace (the
+     realistic wedge bench scene and a slim toolbar whose
+     record button captures the standing crosshair position
+     itself), the readings table as an overlay panel behind
+     the table button, and the graph and extraction below the
+     workspace, updating automatically. The shipped method,
+     generator values, gates, tolerances and scoring are kept
+     exactly: a wedge film of a stated liquid between two
+     glass plates under white light of stated dominant
+     wavelength 550 nm. The learner drags the crosshair of a
+     travelling scale by hand in 0.1 mm steps, aligns it on
+     successive dark fringes and reads their positions on the
+     printed millimetre scale, the magnified strip and the
+     readout window, all drawn at the standing position; at
+     least six fringes in order are recorded, and the bench
+     takes the fringe spacing from the least squares line
+     through their positions. The wedge end thickness is read
+     by eye on the micrometer drawn in the scene, closed on
+     the spacer, and the learner sets that reading by
+     dragging a marker on the magnified micrometer strip and
+     tapping the micrometer to fix it, giving a second wedge
+     angle; the extraction compares the fringe based angle
+     with the micrometer based angle and gives the film
+     thickness at a stated distance from the edge from the
+     fringe order there, with the shipped score (the mean of
+     the angle difference and the thickness error). The
+     samples rule of the flagship paradigm applies to the
+     wedges: the tray holds three wedge samples drawn from
+     the shipped generator (the three liquids, base lengths
+     80, 90 and 100 mm, end thicknesses 0.02 and 0.03 mm,
+     fringe spacing at least 0.55 mm), each with its own
+     preserved table, graph and extraction, and completing
+     any one sample satisfies the goal. Direct manipulation
+     only: the crosshair and the reading marker are dragged
+     by hand and the shutter and the micrometer are tapped in
+     the scene; there are no sliders and no typed readings
+     anywhere. Generation audit over the full generatable
+     space, run at build time against the shipped extractor:
+     all 16 generator combos crossed with every starting
+     fringe and every record count from 6 to 14, the learner
+     recording the standing position rounded to the scale's
+     0.1 mm step and fixing the exact micrometer reading; the
+     worst extracted angle and thickness error is 2.61
+     percent, inside the standing 3.5 percent rule. */
   32:{
     n:32,kind:"bench",
     formula:"\\beta = \\lambda / (2\\,n\\,\\alpha)",
     init(session){
-      const cs=wedgeCombos(),c=cs[ri(0,cs.length-1)];
-      session.bench={liq:LAB_WEDGE.liquids[c.liq],L:c.L,tEnd:c.tEnd,beta:c.beta,alpha:c.tEnd/c.L,xs:[15,20,25][ri(0,2)],pos:2,shut:false};
+      const cs=wedgeCombos();
+      const shuffled=cs.map((c,i)=>i);
+      for(let i=shuffled.length-1;i>0;i--){const j=ri(0,i),t2=shuffled[i];shuffled[i]=shuffled[j];shuffled[j]=t2;}
+      const picked=[],usedLiq=new Set();
+      shuffled.forEach(ci=>{if(picked.length<3&&!usedLiq.has(cs[ci].liq)){picked.push(cs[ci]);usedLiq.add(cs[ci].liq);}});
+      shuffled.forEach(ci=>{if(picked.length<3&&picked.indexOf(cs[ci])<0)picked.push(cs[ci]);});
+      const mk=c=>({liq:LAB_WEDGE.liquids[c.liq],L:c.L,tEnd:c.tEnd,beta:c.beta,alpha:c.tEnd/c.L,xs:[15,20,25][ri(0,2)],pos:2,rows:[],microPos:0,micro:null});
+      session.bench={ix:0,tblOpen:false,shut:false,sel:"hair",samples:picked.map(mk)};
     },
     instructions:{
       ar:{
-        works:"يلتقي لوحان زجاجيان على طول حافة واحدة ويفصل بينهما عند الطرف البعيد فاصل رقيق، فالسائل المحصور بينهما غشاء إسفيني سماكته تنمو بخط مستقيم من الصفر عند الحافة. وينعكس الضوء عن وجهي الغشاء فيتداخل، ولأن السماكة تنمو بانتظام تأتي الأهداب الداكنة مستقيمة ومتوازية ومتساوية التباعد: كل هدب داكن تالٍ يجلس حيث صار الغشاء أسمك بنصف طول موجي داخل السائل. ولهذا يقيس تباعد الأهداب زاوية الإسفين مباشرة. ويأتي قياس ثانٍ مستقل للزاوية نفسها من طرف الإسفين: سماكة الفاصل، مقروءة على الميكرومتر، مقسومة على طول القاعدة المعلن من الحافة إلى الفاصل. فإذا كان تباعد أهدابك صادقًا اتفقت الزاويتان، وتتبعهما سماكة الغشاء عند أي مسافة معلنة من الحافة من رتبة الهدب هناك.",
-        moves:"تجري المسطرة المتنقلة تحت الإسفين: شعيرة تصويب تنزلق بها على امتداد تدريج مليمتري، وتقرأ موضعها لأقرب عُشر مليمتر في نافذة القراءة في المشهد. واقرأ من غير اختلاف منظر: خط الشعيرة نفسه هو مؤشرك، فحاذِ مركزه تمامًا على مركز الهدب الداكن واقرأ الموضع في تلك اللحظة نفسها، ولا تقرأ موضعًا محفوظًا في ذاكرتك بعد أن تتحرك. حرّك المنزلق، وحاذِ الشعيرة على هدب داكن، واضغط تسجيل هذا الهدب: تحفظ المنصة الموضع بوصفه الهدب التالي في التسلسل. سجّل ستة أهداب داكنة متتالية على الأقل، بالترتيب ومن غير تخطٍّ. والميكرومتر أسفل المشهد مغلق أصلًا على الفاصل عند طرف الإسفين: اقرأه بالطريقة المعتادة، مليمترات الأسطوانة، وعلامة نصف المليمتر إن ظهرت، وقسم الطارة مضروبًا في 0.01 مليمتر، واكتب المجموع. وعلى مصباح الضوء الأبيض مصراع تديره بالزر أسفل المشهد: أغلقه فتنقطع الإضاءة كلها عن الغشاء وتختفي الأهداب من المشهد ويُرفض أي تسجيل، وافتحه فتعود الإضاءة والأهداب.",
+        aim:"قياس سماكة غشاء سائل إسفيني من تباعد أهدابه الداكنة التي تقيسها بنفسك على مسطرة متنقلة، مع قياس ثانٍ مستقل لزاوية الإسفين نفسها على الميكرومتر: على صينية المنصة ثلاث عينات إسفينية موسومة بسوائلها، ولكل عينة معامل انكسارها المعلن وطول قاعدتها المعلن ومسافة سماكتها المطلوبة المعلنة وجدولها ورسمها واستخراجها المحفوظة وحدها، وزاوية إسفينها وسماكتها المقبولة مخفيتان عنك حتى الاستخراج. ينعكس الضوء الأبيض عن وجهي الغشاء فيتداخل، ولأن السماكة تنمو بخط مستقيم من الصفر عند الحافة تأتي الأهداب الداكنة متوازية ومتساوية التباعد، وكل هدب داكن تالٍ يجلس حيث صار الغشاء أسمك بنصف طول موجي داخل السائل. تسحب شعيرة المسطرة بيدك وتحاذيها على ستة أهداب داكنة متتالية على الأقل وتقرأ مواضعها على التدريج المكبر، وتقرأ سماكة فاصل الطرف على الميكرومتر المرسوم في المشهد وتثبّت قراءتك بعلامة القراءة، فيستخرج تباعد أهدابك وزاوية إسفينك من طريقتين مستقلتين وسماكة غشائك عند المسافة المعلنة، وتقارن بالمقبولة. إكمال أي عينة واحدة يحقق هدف التجربة.",
+        idea:"الفكرة أن لوحين زجاجيين يلتقيان على طول حافة واحدة ويفصل بينهما عند الطرف البعيد فاصل رقيق، فالسائل المحصور بينهما غشاء إسفيني سماكته تنمو بانتظام من الصفر عند الحافة. وينعكس الضوء عن وجهي الغشاء فيتداخل الشعاعان، وبانقلاب طور واحد عند الوجه الأعلى يتحقق الهدم حيث تساوي ضعف السماكة البصرية عددًا كاملًا من الأطوال الموجية، فتقف الأهداب الداكنة على تباعدات متساوية يقيس كل منها زاوية الإسفين مباشرة من العلاقة المعلنة بين التباعد والطول الموجي ومعامل الانكسار. وقياس ثانٍ مستقل للزاوية نفسها يأتي من طرف الإسفين: سماكة الفاصل على الميكرومتر مقسومة على طول القاعدة المعلن، فإذا اتفقت الزاويتان كان قياسك صادقًا، وتتبع السماكة عند أي مسافة من الحافة زاوية الإسفين مضروبة في تلك المسافة. وعلى هذه المنصة تأتي مواضع الأهداب من تباعد العينة نفسه الذي يستخدمه الاستخراج، فالنمط الذي تحاذي عليه حقيقي لا مرسوم.",
         steps:[
-          "لاحظ السائل المعلن ومعامل انكساره، والطول الموجي الغالب المعلن للضوء الأبيض 550 نانومتر، وطول القاعدة المعلن من حافة الإسفين إلى الفاصل.",
-          "جرّب مصراع المصباح مرة قبل القياس: أغلقه بالزر أسفل المشهد فراقب الأهداب تختفي من الغشاء، ثم افتحه من جديد وتأكد أن الأهداب عادت؛ فلا تسجيل يُقبل والمصراع مغلق.",
-          "حرّك الشعيرة إلى أول هدب داكن ستستخدمه واقرأ موضعه في نافذة القراءة، لأقرب 0.1 مليمتر.",
-          "اضغط تسجيل هذا الهدب، ثم انتقل إلى الهدب الداكن التالي، وحاذِ مركز الشعيرة على مركز الهدب، وسجّل من جديد. تابع بالترتيب حتى ستة أهداب متتالية على الأقل.",
-          "اقرأ سماكة الطرف على الميكرومتر واكتبها في خانتها: هذا هو القياس الثاني لزاوية الإسفين.",
-          "اقرأ الاستخراج: تباعد أهدابك من خط أفضل مطابقة عبر مواضعك، وزاوية إسفينك من الأهداب، والزاوية المعتمدة على الميكرومتر، ونسبة الفرق بينهما.",
-          "اقرأ سماكة غشائك عند المسافة المعلنة من الحافة، من رتبة الهدب هناك، مقابل السماكة المقبولة.",
-          "اضغط زر إنهاء التجربة لحفظ نتيجتك."
-        ]},
+          "انظر إلى صينية العينات أعلى يسار مساحة العمل: عليها ثلاث عينات إسفينية موسومة بسوائلها وحالة كل منها، ولكل عينة معامل انكسارها المعلن وطول قاعدتها المعلن ومسافتها المعلنة وجدولها واستخراجها المحفوظة كما تركتها، وإكمال أي عينة واحدة يكفي هدف التجربة. اضغط أي عينة لتصير هي قيد القياس، وابدأ بالعينة المركبة الآن ولاحظ سائلها ومعامل انكساره وطول قاعدتها والمسافة التي ستُطلب سماكتها عندها.",
+          "جرّب مصراع مصباح الضوء الأبيض مرة قبل القياس: اضغط مقبض المصراع الأحمر على جسم المصباح في المشهد فتنقطع الإضاءة عن الغشاء وتختفي الأهداب من المشهد، واضغطه من جديد فتعود الإضاءة والأهداب. لا تسجيل يُقبل والمصراع مغلق.",
+          "اسحب شعيرة المسطرة المتنقلة بيدك: امسك عربة الشعيرة أو خطها داخل المشهد واسحب أفقيًا، فتتحرك الشعيرة بخطوات 0.1 مليمتر على امتداد 30 مليمترًا، واقرأ موضعها حيث يعبر خطها تدريج المليمترات تحت الغشاء، وتأكد منه على التدريج المكبر أسفل المشهد المرسوم عند موضع الوقوف نفسه وعلى نافذة القراءة أعلى يمين المشهد. ويمكنك أيضًا الضغط على الشعيرة لتحديدها ثم تحريكها بأسهم لوحة المفاتيح خطوة في كل ضغطة.",
+          "حاذِ مركز خط الشعيرة تمامًا على مركز أول هدب داكن ستستخدمه واضغط زر تسجيل الصف: يثبّت الزر موضع الوقوف نفسه في جدول العينة بوصفه الهدب التالي في التسلسل. ثم انتقل إلى الهدب الداكن التالي بالترتيب من غير تخطٍّ وحاذِ وسجّل، حتى تحمل ستة أهداب متتالية على الأقل. ولا يُقبل موضع لا يتجاوز آخر موضع سجّلته.",
+          "اقرأ الميكرومتر المرسوم في المشهد أسفل الغشاء وهو مغلق على فاصل طرف الإسفين: مليمترات الأسطوانة وعلامة نصف المليمتر إن ظهرت وقسم الطارة الذي يحاذي خط الأسطوانة مضروبًا في 0.01 مليمتر، فالمجموع هو سماكة الطرف.",
+          "اسحب علامة قراءة الميكرومتر على شريطها المكبر حتى تقف عند قراءتك نفسها بخطوات 0.01 مليمتر، ثم اضغط جسم الميكرومتر في المشهد لتثبيت القراءة: تظهر قراءتك المثبتة في لوحة العينة وفي سطر الحالة، وهي القياس الثاني لزاوية الإسفين.",
+          "اضغط زر جدول القراءات في شريط الأدوات، وعدد صفوف العينة مكتوب على الزر، فتنفتح لوحة الجدول: راجع مواضعك واحذف أي صف يكسر انتظام التباعد وقِسه من جديد، وانظر إلى الرسم أسفل مساحة العمل: يجب أن تستقيم مواضع الأهداب مقابل أرقامها على خط واحد.",
+          "اقرأ الاستخراج أسفل مساحة العمل: تباعد أهدابك من ميل خط أفضل مطابقة عبر مواضعك، وزاوية إسفينك من الأهداب، وزاوية الإسفين من قراءتك المثبتة على الميكرومتر ونسبة الفرق بينهما، وسماكة غشائك عند المسافة المعلنة مقابل السماكة المقبولة ونسبة خطئك. وحين تكتمل أي عينة يظهر زر إنهاء التجربة وحفظ النتيجة في استخراجها: ركّب العينة المكتملة التي تريد اعتماد نتيجتها ثم اضغطه."
+        ],
+        extract:"من أرقامك أنت ولكل عينة على حدة: تمرر المنصة خط أفضل مطابقة عبر مواضع أهدابك المسجلة مقابل أرقامها في التسلسل، فميله هو تباعد أهدابك، ومنه زاوية الإسفين من العلاقة المعلنة بالطول الموجي الغالب 550 نانومتر ومعامل انكسار السائل المعلن. وبقسمة قراءتك المثبتة على الميكرومتر على طول القاعدة المعلن تأتي زاوية ثانية مستقلة للإسفين نفسه، وتعرض المنصة نسبة الفرق بين الزاويتين فحصًا لصدق قياسك. ثم سماكة الغشاء عند المسافة المعلنة هي زاوية إسفينك من الأهداب مضروبة في تلك المسافة، وتقارنها المنصة بالسماكة المقبولة للعينة مع نسبة خطئك، والدرجة تجمع نسبة الفرق بين الزاويتين ونسبة خطأ السماكة معًا. والبوابات معلنة وصادقة: لا تسجيل والمصراع مغلق لأنه لا أهداب من غير ضوء؛ ولا موضع يُسجل إلا متجاوزًا آخر موضع مسجل لأن الأهداب تُقاس بالترتيب من غير تخطٍّ؛ ولا استخراج قبل ستة أهداب مسجلة وقراءة ميكرومتر مثبتة، لأن تباعدًا من أقل من ستة مواضع ومن غير قياس ثانٍ لا يثبت زاوية ولا فحصًا لها.",
+        watch:"أخطاء شائعة: التسجيل والمصراع مغلق، فلا أهداب تُرى أصلًا والمنصة ترفض التسجيل. ومحاذاة الشعيرة على حافة الهدب الداكن لا على مركزه، فتنزاح المواضع وتنحرف الزاوية: مركز الخط على مركز الهدب دائمًا. وتخطي هدب في التسلسل أو تسجيل موضع قبل سابقه، فالترتيب جزء من القياس والمنصة ترفض الرجوع. وقراءة الميكرومتر من قسم الطارة وحده ونسيان ما تعرضه الأسطوانة، أو ضغط الميكرومتر لتثبيت قراءة قبل سحب العلامة إليها، فالقراءة المثبتة هي موضع العلامة لحظة الضغط. وقراءة موضع الشعيرة من نافذة القراءة وحدها من غير نظر إلى التدريج المكبر، فكلاهما يرسم موضع الوقوف نفسه واتفاقهما هو فحصك. والخلط بين العينات: لكل عينة سائلها وقاعدتها وصفوفها وقراءتها وحدها، فتأكد أن العينة قيد القياس هي التي تقيسها قبل التسجيل."
+      },
       en:{
-        works:"Two glass plates touch along one edge and are held apart at the far end by a thin spacer, so the liquid trapped between them is a wedge whose thickness grows in a straight line from zero at the edge. Light reflecting from the two faces of the film interferes, and because the thickness grows uniformly, the dark fringes are straight, parallel and equally spaced: each successive dark fringe sits where the film has grown thicker by half a wavelength in the liquid. The fringe spacing therefore measures the wedge angle directly. A second, independent measurement of the same angle comes from the end of the wedge: the thickness of the spacer, read on the micrometer, divided by the stated base length from the edge to the spacer. If your fringe spacing is honest, the two angles agree, and the thickness of the film at any stated distance from the edge follows from the fringe order there.",
-        moves:"The travelling scale runs under the wedge: a crosshair that you slide along a millimetre scale, reading its position to a tenth of a millimetre in the readout window in the scene. Read without parallax: the crosshair line itself is your pointer, so align its centre exactly on the centre of a dark fringe and read the position at that instant, never from a remembered position after you have moved on. Move the slider, align the crosshair on one dark fringe, and press Record this fringe: the bench files the position as the next fringe in sequence. Record at least six successive dark fringes, in order, without skipping. The micrometer below the scene is already closed on the spacer at the end of the wedge: read it in the usual way, sleeve millimetres, the half millimetre mark if it is exposed, and the thimble division times 0.01 mm, and type the total. The white light lamp carries a shutter worked by the button under the scene: close it and the illumination is cut from the film entirely, the fringes leave the scene and any recording is refused; open it and the illumination and the fringes return.",
+        aim:"To measure the thickness of a liquid wedge film from the spacing of its dark fringes, which you measure yourself on a travelling scale, with a second independent measurement of the same wedge angle on a micrometer: the bench tray holds three wedge samples labelled with their liquids, and every sample has its stated refractive index, its stated base length and its stated distance at which the thickness is asked, and keeps its own preserved table, graph and extraction, with its wedge angle and accepted thickness hidden from you until the extraction. White light reflects from the two faces of the film and interferes, and because the thickness grows in a straight line from zero at the edge, the dark fringes are parallel and equally spaced, each successive dark fringe sitting where the film has grown thicker by half a wavelength in the liquid. You drag the crosshair of the scale by your hand, align it on at least six successive dark fringes and read their positions on the magnified scale, and you read the thickness of the end spacer on the micrometer drawn in the scene and fix your reading with the reading marker, and the bench extracts your fringe spacing, your wedge angle by two independent methods, and your film thickness at the stated distance, and compares them with the accepted values. Completing any one sample satisfies the goal of the experiment.",
+        idea:"The idea is that two glass plates touch along one edge and are held apart at the far end by a thin spacer, so the liquid trapped between them is a wedge whose thickness grows uniformly from zero at the edge. Light reflecting from the two faces of the film interferes, and with one phase reversal at the upper face, destruction occurs where twice the optical thickness equals a whole number of wavelengths, so the dark fringes stand at equal spacings, each of which measures the wedge angle directly through the stated relation between the spacing, the wavelength and the refractive index. A second, independent measurement of the same angle comes from the end of the wedge: the thickness of the spacer on the micrometer divided by the stated base length, so if the two angles agree your measurement is honest, and the thickness at any distance from the edge follows as the wedge angle times that distance. On this bench the fringe positions come from the same sample spacing the extraction uses, so the pattern you align on is real, not drawn.",
         steps:[
-          "Note the stated liquid and its refractive index, the stated dominant wavelength of the white light, 550 nm, and the stated base length from the wedge edge to the spacer.",
-          "Try the lamp shutter once before measuring: close it with the button under the scene and watch the fringes vanish from the film, then open it again and check the fringes are back; no recording is accepted while the shutter is closed.",
-          "Slide the crosshair to the first dark fringe you will use and read its position in the readout window, to 0.1 mm.",
-          "Press «Record this fringe», then move to the next dark fringe, align the centre of the crosshair on the centre of the fringe, and record again. Continue in order for at least six successive fringes.",
-          "Read the end thickness on the micrometer and type it in its box: this is the second measurement of the wedge angle.",
-          "Read the extraction: your fringe spacing from the least squares line through your positions, your wedge angle from the fringes, and the micrometer based angle, with their percentage difference.",
-          "Read your film thickness at the stated distance from the edge, from the fringe order there, against the accepted thickness.",
-          "Press the finish button to save your result."
-        ]}
+          "Look at the samples tray at the top left of the workspace: it holds three wedge samples labelled with their liquids and the state of each, and every sample keeps its own stated refractive index, base length, asked distance, table and extraction exactly as you left them, and completing any one sample is enough for the goal of the experiment. Tap any sample to make it the one in use, and start with the sample fitted now, noting its liquid and refractive index, its base length, and the distance at which its thickness will be asked.",
+          "Try the shutter of the white light lamp once before measuring: tap the red shutter knob on the body of the lamp in the scene and the illumination is cut from the film and the fringes leave the scene; tap it again and the illumination and the fringes return. No recording is accepted while the shutter is closed.",
+          "Drag the crosshair of the travelling scale by your hand: take hold of the carriage of the crosshair or its line in the scene and drag sideways, and the crosshair moves in steps of 0.1 mm across 30 mm, and read its position where its line crosses the millimetre scale under the film, and confirm it on the magnified scale at the bottom of the scene, drawn at the standing position itself, and on the readout window at the top right of the scene. You can also tap the crosshair to select it, then move it with the keyboard arrow keys, one step per press.",
+          "Align the centre of the crosshair line exactly on the centre of the first dark fringe you will use and press the record row button: the button fixes the standing position itself in the table of the sample as the next fringe in sequence. Then move to the next dark fringe in order, without skipping, align and record, until you hold at least six successive fringes. A position that does not pass the last recorded position is not accepted.",
+          "Read the micrometer drawn in the scene below the film, closed on the spacer at the end of the wedge: the sleeve millimetres, the half millimetre mark if it is exposed, and the thimble division that aligns with the datum line of the sleeve times 0.01 mm, and the total is the end thickness.",
+          "Drag the micrometer reading marker on its magnified strip until it stands at your own reading, in steps of 0.01 mm, then tap the body of the micrometer in the scene to fix the reading: your fixed reading appears in the sample panel and in the state line, and it is the second measurement of the wedge angle.",
+          "Press the readings table button in the toolbar, with the number of rows of the sample written on the button, and the table panel opens: review your positions, delete any row that breaks the regularity of the spacing and remeasure it, and look at the graph below the workspace: the fringe positions against their numbers should straighten onto one line.",
+          "Read the extraction below the workspace: your fringe spacing from the slope of the best fit line through your positions, your wedge angle from the fringes, the wedge angle from your fixed micrometer reading with the percentage difference between them, and your film thickness at the stated distance against the accepted thickness and your percentage error. When any sample is complete, the finish the experiment and save my result button appears in its extraction: fit the completed sample whose result you want to adopt, then press it."
+        ],
+        extract:"From your own numbers, and for each sample separately: the bench passes the best fit line through your recorded fringe positions against their sequence numbers, and its slope is your fringe spacing, and from it the wedge angle follows from the stated relation with the dominant wavelength of 550 nm and the stated refractive index of the liquid. Dividing your fixed micrometer reading by the stated base length gives a second, independent angle for the same wedge, and the bench shows the percentage difference between the two angles as a check on your measurement. The thickness of the film at the stated distance is then your fringe based wedge angle times that distance, and the bench compares it with the accepted thickness of the sample with your percentage error, and the score combines the percentage difference of the two angles and the percentage error of the thickness together. The gates are stated and honest: no recording while the shutter is closed, because there are no fringes without light; no position is recorded unless it passes the last recorded position, because the fringes are measured in order without skipping; and no extraction before six recorded fringes and a fixed micrometer reading, because a spacing from fewer than six positions, with no second measurement, proves neither an angle nor a check on it.",
+        watch:"Common mistakes: recording with the shutter closed, for no fringes can be seen at all and the bench refuses the recording. Aligning the crosshair on the edge of a dark fringe instead of its centre, so the positions shift and the angle skews: the centre of the line on the centre of the fringe, always. Skipping a fringe in the sequence or recording a position before its predecessor, for the order is part of the measurement and the bench refuses going backwards. Reading the micrometer from the thimble division alone and forgetting what the sleeve shows, or tapping the micrometer to fix a reading before dragging the marker to it, for the fixed reading is the standing position of the marker at the moment of the tap. Reading the crosshair position from the readout window alone without looking at the magnified scale, for both draw the same standing position and their agreement is your check. And mixing up the samples: every sample has its own liquid, base, rows and reading alone, so make sure the sample in use is the one you are measuring before you record."
+      }
     }
   },
   /* Experiment 45: DOUBLE SLIT DIFFRACTION AND
-     INTERFERENCE. A laser of hidden wavelength, a double
+     INTERFERENCE, rebuilt to the flagship paradigm of
+     experiments 83 to 86 and 31 and 62: one unified
+     workspace (the realistic optical bench scene and a slim
+     toolbar whose record button captures the standing marker
+     position itself), the readings table as an overlay panel
+     behind the table button, and the graph and extraction
+     below the workspace, updating automatically. The shipped
+     method, generator values, gates, tolerances and scoring
+     are kept exactly: a laser of hidden wavelength, a double
      slit of stated separation on an optical rail, and a
-     screen at a stated distance. The learner aligns a marker
-     on the bright fringes of stated order plus and minus N on
-     the ruler printed at the screen (positions read to
+     screen at a stated distance. The learner drags a marker
+     by hand along the front view of the screen and aligns it
+     on the bright fringes of stated order plus and minus N
+     on the ruler printed at the screen (positions read to
      0.5 mm) and records the two positions; the bench plots
-     the two positions against order, takes the fringe spacing
-     from the slope of the line through them (the span across
-     2N fringes divided by 2N), and the wavelength from
-     lambda = spacing x d / D. The screen slides along the
-     rail to the other audited distances of the session, the
-     pattern rescaling live and the recorded positions
-     clearing with the move. See the perfection pass audit
-     note at LAB_SLIT above: worst perfect-learner error over
-     all 22 generatable combos is 1.44 percent. */
+     the two positions against order, takes the fringe
+     spacing from the slope of the line through them (the
+     span across 2N fringes divided by 2N), and the
+     wavelength from lambda = spacing x d / D. The screen
+     itself is dragged along the rail to the other audited
+     distances of the sample, the pattern rescaling live from
+     the same dy and the recorded positions clearing with the
+     move. The samples rule of the flagship paradigm applies
+     to the slit samples: the tray holds three double slit
+     samples drawn from the shipped generator (the 22 combos
+     of the fringe spacing band 2.0 to 4.2 mm), each with its
+     own preserved positions, graph and extraction, and
+     completing any one sample satisfies the goal. Direct
+     manipulation only: the marker and the screen are dragged
+     by hand and the target brackets and samples are tapped
+     in the scene; there are no sliders and no typed readings
+     anywhere. See the perfection pass audit note at LAB_SLIT
+     above: worst perfect-learner error over all 22
+     generatable combos is 1.44 percent. */
   45:{
     n:45,kind:"bench",
     formula:"\\lambda = \\Delta y \\cdot d / D",
     init(session){
-      const cs=slitCombos(),c=cs[ri(0,cs.length-1)];
-      session.bench={lam:c.lam,d:c.d,D:c.D,dy:c.dy,N:c.N,marker:0,target:"L",recL:null,recR:null,tab:"t"};
+      const cs=slitCombos();
+      const shuffled=cs.map((c,i)=>i);
+      for(let i=shuffled.length-1;i>0;i--){const j=ri(0,i),t2=shuffled[i];shuffled[i]=shuffled[j];shuffled[j]=t2;}
+      const picked=[],usedPair=new Set();
+      shuffled.forEach(ci=>{const key=cs[ci].lam+"|"+cs[ci].d;if(picked.length<3&&!usedPair.has(key)){picked.push(cs[ci]);usedPair.add(key);}});
+      shuffled.forEach(ci=>{if(picked.length<3&&picked.indexOf(cs[ci])<0)picked.push(cs[ci]);});
+      const mk=c=>({lam:c.lam,d:c.d,D:c.D,dy:c.dy,N:c.N,marker:0,target:"L",recL:null,recR:null});
+      session.bench={ix:0,tblOpen:false,sel:"marker",samples:picked.map(mk)};
     },
     instructions:{
       ar:{
-        aim:"قياس الطول الموجي لليزر مخفي الطول الموجي من تباعد أهداب تداخل الشق المزدوج الذي تقيسه بنفسك على مسطرة الشاشة.",
-        idea:"يمر شعاع ليزر عبر شقين ضيقين يفصل بينهما البعد المعلن، فيتراكب الشعاعان الخارجان منهما على شاشة عند البعد المعلن. وحيث يكون فرق المسار عددًا كاملًا من الأطوال الموجية يتعزز الشعاعان ويظهر هدب ساطع، فتقف الأهداب الساطعة على تباعدات متساوية على الشاشة، ملفوفة داخل الغلاف الحيودي الأوسع لكل شق منفرد. والطول الموجي مخفي: قياسك أنت لتباعد الأهداب هو ما يكشفه. وتباعد واحد لا يتجاوز مليمترات قليلة، وقراءة المسطرة تحمل عدم يقين نحو نصف مليمتر، فيمكن لتباعد منفرد أن يخطئ بكسر كبير. أما الامتداد عبر أهداب كثيرة دفعة واحدة فيقسم عدم اليقين نصف المليمتر نفسه على الامتداد كله: لهذا تقيس هذه المنصة عبر أهداب كثيرة، من الهدب الساطع ذي الرتبة المعلنة يسار المركز إلى مثيله يمينه.",
+        aim:"قياس الطول الموجي لليزر مخفي الطول الموجي من تباعد أهداب تداخل الشق المزدوج الذي تقيسه بنفسك على مسطرة الشاشة: على صينية المنصة ثلاث عينات شق مزدوج، ولكل عينة فصل شقيها المعلن وبعد شاشتها المعلن ومواضعها ورسمها واستخراجها المحفوظة وحدها، وليزرها مخفي الطول الموجي حتى استخراجها. يمر شعاع الليزر عبر الشقين فيتراكب الشعاعان على الشاشة، وحيث يساوي فرق المسار عددًا كاملًا من الأطوال الموجية يظهر هدب ساطع، فتقف الأهداب الساطعة على تباعدات متساوية داخل الغلاف الحيودي الأوسع لكل شق منفرد. وتباعد واحد لا يتجاوز مليمترات قليلة وقراءة المسطرة تحمل عدم يقين نحو نصف مليمتر، فتقيس هذه المنصة الامتداد الكامل عبر رتب كثيرة دفعة واحدة، من الهدب الساطع ذي الرتبة المعلنة يسار المركز إلى مثيله يمينه، فيُقسم عدم اليقين نفسه على الامتداد كله. تسحب علامة القياس بيدك وتحاذيها على مركزي الهدفين وتقرأ موضعيها على المسطرة وشريطها المكبر، فيستخرج تباعد أهدابك وطولك الموجي ويقارن بالمقبول. إكمال أي عينة واحدة يحقق هدف التجربة.",
+        idea:"يمر شعاع ليزر عبر شقين ضيقين يفصل بينهما البعد المعلن، فيتراكب الشعاعان الخارجان منهما على شاشة عند البعد المعلن. وحيث يكون فرق المسار عددًا كاملًا من الأطوال الموجية يتعزز الشعاعان ويظهر هدب ساطع، فتقف الأهداب الساطعة على تباعدات متساوية على الشاشة، ملفوفة داخل الغلاف الحيودي الأوسع لكل شق منفرد. والطول الموجي مخفي: قياسك أنت لتباعد الأهداب هو ما يكشفه. وتباعد واحد لا يتجاوز مليمترات قليلة، وقراءة المسطرة تحمل عدم يقين نحو نصف مليمتر، فيمكن لتباعد منفرد أن يخطئ بكسر كبير. أما الامتداد عبر أهداب كثيرة دفعة واحدة فيقسم عدم اليقين نصف المليمتر نفسه على الامتداد كله: لهذا تقيس هذه المنصة عبر أهداب كثيرة، من الهدب الساطع ذي الرتبة المعلنة يسار المركز إلى مثيله يمينه. وعلى هذه المنصة يُرسم نمط الأهداب حيًا من تباعد العينة نفسه الذي يستخدمه الاستخراج، فالهدب الذي تحاذي عليه حقيقي لا مرسوم.",
         steps:[
-          "لاحظ فصل الشقين المعلن وبعد الشاشة المعلن ورتبة الامتداد المعلنة: ستقيس من الهدب ذي الرتبة السالبة إلى الهدب ذي الرتبة الموجبة المقابلة.",
-          "اختر شريحة الهدف الأيسر وحرّك منزلق العلامة حتى يجلس خطها على مركز الهدب الساطع الذي يبعد بالرتبة المعلنة يسار الهدب المركزي.",
-          "اقرأ موضع العلامة على مسطرة الشاشة لأقرب 0.5 مليمتر واضغط «تسجيل موضع هذا الهدف».",
-          "اختر شريحة الهدف الأيمن وكرر عند الهدب الساطع الذي يبعد بالرتبة المعلنة يمين المركز.",
-          "افحص الموضعين في الجدول: يجب أن يكون الامتداد بينهما متماثلًا حول الصفر، بهامش خطوة قراءتك نصف المليمتر.",
-          "اقرأ الاستخراج: تباعد أهدابك من الامتداد مقسومًا على عدد التباعدات، وطولك الموجي من العلاقة المعلنة، مقابل الطول الموجي المقبول ونسبة خطئك.",
-          "اضغط زر إنهاء التجربة لحفظ نتيجتك."
+          "انظر إلى صينية العينات أعلى يسار مساحة العمل: عليها ثلاث عينات شق مزدوج موسومة بفصل شقيها المعلن وحالة كل منها، ولكل عينة بعد شاشتها ومواضعها ورسمها واستخراجها المحفوظة كما تركتها، وإكمال أي عينة واحدة يكفي هدف التجربة. اضغط أي عينة لتصير هي قيد القياس، وابدأ بالعينة المركبة الآن ولاحظ فصل شقيها المعلن وبعد شاشتها المعلن على تدريج السكة ورتبة الامتداد المعلنة: ستقيس من الهدب ذي الرتبة السالبة إلى الهدب ذي الرتبة الموجبة المقابلة.",
+          "لاحظ منظر الشاشة الأمامي أسفل السكة: نمط الأهداب مرسوم حيًا من تباعد العينة نفسه، والهدب المركزي هو الرتبة صفر دائمًا، وقوس كهرماني يحمل رتبة كل هدف من الهدفين المعلنين يسار المركز ويمينه. اضغط قوس الهدف الأيسر في المشهد فيصير هو الهدف المحدد، وتبقى علامة القياس تحت إصبعك أينما سحبت داخل المنظر الأمامي.",
+          "اسحب علامة القياس بيدك داخل منظر الشاشة الأمامي حتى يجلس خطها على مركز الهدب الساطع داخل القوس المحدد بالضبط، واقرأ موضعها على المسطرة المطبوعة عند الشاشة لأقرب 0.5 مليمتر، وتأكد منه على شريط المسطرة المكبر أسفل المشهد المرسوم عند موضع الوقوف نفسه وعلى نافذة القراءة أعلى يمين المشهد. ويمكنك أيضًا الضغط على المنظر الأمامي لتحديد العلامة ثم تحريكها بأسهم لوحة المفاتيح نصف مليمتر في كل ضغطة.",
+          "اضغط زر تسجيل موضع هذا الهدف: يثبّت الزر موضع العلامة الواقف نفسه في جدول العينة عند رتبة الهدف. والهدف الأيسر لا يُسجل إلا والعلامة يسار الصفر، والأيمن إلا وهي يمينه.",
+          "اضغط قوس الهدف الأيمن وكرر: اسحب العلامة إلى مركز هدبه المُقوَّس وسجّل موضعه، فيكتمل الامتداد عبر الرتبتين معًا.",
+          "إن أردت بُعد شاشة آخر من أبعاد هذه العينة على السكة، امسك جسم الشاشة في منظر السكة الجانبي واسحبه على السكة بيدك: يتحرك البعد بخطوات 0.1 متر بين أبعاد العينة المعلنة وتُعاد رسم الأهداب بتباعدها الجديد، لكن المواضع المسجلة تنتمي إلى بُعدها فتُمسح عند تغيير البعد، وتعيد قياس الهدفين عند البعد الجديد. ويمكنك أيضًا تحديد الشاشة بالضغط عليها ثم تحريكها بالأسهم.",
+          "اضغط زر جدول القراءات في شريط الأدوات فتنفتح لوحة الجدول: افحص الموضعين، ويجب أن يكون الامتداد بينهما متماثلًا حول الصفر بهامش خطوة قراءتك نصف المليمتر، وانظر إلى الرسم أسفل مساحة العمل: موضعاك مقابل رتبتيهما يقعان على خط واحد ميله هو تباعد أهدابك.",
+          "اقرأ الاستخراج أسفل مساحة العمل: الامتداد المقاس عبر الهدفين، وخطوة الميل بأرقامها، وتباعد أهدابك، وطولك الموجي من العلاقة المعلنة مقابل الطول الموجي المقبول لليزر ونسبة خطئك. وحين تكتمل أي عينة يظهر زر إنهاء التجربة وحفظ النتيجة في استخراجها: ركّب العينة المكتملة التي تريد اعتماد نتيجتها ثم اضغطه."
         ],
-        extract:"ترسم المنصة موضعيك المسجلين مقابل رتبتيهما وتمرّر بهما خط أفضل مطابقة، وتُظهر خطوة الميل بأرقامها: الميل يساوي (الموضع الأيمن ناقص الموضع الأيسر) مقسومًا على (الرتبة اليمنى ناقص الرتبة اليسرى)، أي الامتداد كله مقسومًا على عدد التباعدات، وهذا الميل هو تباعد أهدابك نفسه. ثم يأتي طولك الموجي من العلاقة λ = Δy · d / D بفصل الشقين المعلن وبُعد الشاشة المعلن، وتقارنه المنصة بالطول الموجي المقبول لليزر مع نسبة خطئك.",
-        watch:"أخطاء شائعة: القراءة عند حافة الهدب لا عند مركزه، ففي غرفة مظلمة تكون الأهداب الخارجية خافتة داخل الغلاف الحيودي، وقراءة مأخوذة عند الحافة خطأ حقيقي لا يصلحه أي حساب لاحق: حاذِ خط العلامة على مركز الهدب المُقوَّس بالضبط. وعدّ الرتب من غير الهدب المركزي: المركزي رتبة صفر دائمًا، والقوس الكهرماني في المشهد يحمل رتبة هدفك المعلنة فطابق عدّك عليه. وإزلاق الشاشة بعد التسجيل: المواضع المسجلة تنتمي إلى بُعدها، فإزلاق الشاشة يمسحها وتعيد القياس عند البُعد الجديد."
+        extract:"ترسم المنصة موضعيك المسجلين مقابل رتبتيهما وتمرّر بهما خط أفضل مطابقة، وتُظهر خطوة الميل بأرقامها: الميل يساوي (الموضع الأيمن ناقص الموضع الأيسر) مقسومًا على (الرتبة اليمنى ناقص الرتبة اليسرى)، أي الامتداد كله مقسومًا على عدد التباعدات، وهذا الميل هو تباعد أهدابك نفسه. ثم يأتي طولك الموجي من العلاقة λ = Δy · d / D بفصل الشقين المعلن وبُعد الشاشة المعلن عند القياس، وتقارنه المنصة بالطول الموجي المقبول لليزر العينة مع نسبة خطئك. والبوابات معلنة وصادقة: الهدف الأيسر لا يُسجل إلا يسار الهدب المركزي والأيمن إلا يمينه، لأن امتدادًا طرفاه في جهة واحدة لا يعبر المركز ولا يقيس التباعد؛ وتغيير بُعد الشاشة يمسح المواضع المسجلة لأنها تنتمي إلى بُعدها، فالتباعد يتغير مع البُعد والمواضع القديمة لا تصف النمط الجديد.",
+        watch:"أخطاء شائعة: القراءة عند حافة الهدب لا عند مركزه، ففي غرفة مظلمة تكون الأهداب الخارجية خافتة داخل الغلاف الحيودي، وقراءة مأخوذة عند الحافة خطأ حقيقي لا يصلحه أي حساب لاحق: حاذِ خط العلامة على مركز الهدب المُقوَّس بالضبط. وعدّ الرتب من غير الهدب المركزي: المركزي رتبة صفر دائمًا، والقوس الكهرماني في المشهد يحمل رتبة هدفك المعلنة فطابق عدّك عليه. وإزلاق الشاشة بعد التسجيل: المواضع المسجلة تنتمي إلى بُعدها، فإزلاق الشاشة يمسحها وتعيد القياس عند البُعد الجديد. وقراءة الموضع من نافذة القراءة وحدها من غير نظر إلى شريط المسطرة المكبر، فكلاهما يرسم موضع الوقوف نفسه واتفاقهما هو فحصك. والخلط بين العينات: لكل عينة فصلها وبُعدها ومواضعها وحدها، فتأكد أن العينة قيد القياس هي التي تقيسها قبل التسجيل."
       },
       en:{
-        aim:"To measure the wavelength of a laser of hidden wavelength from the double-slit fringe spacing you measure yourself on the screen ruler.",
-        idea:"A laser beam passes through two narrow slits separated by the stated distance, and the two beams overlap on a screen at the stated distance. Where the path difference is a whole number of wavelengths the beams reinforce and a bright fringe appears, so bright fringes stand at equal spacings on the screen, wrapped in the wider diffraction envelope of each single slit. The wavelength is hidden: your own measurement of the fringe spacing is what reveals it. One spacing is only a few millimetres, and a ruler reading carries an uncertainty of about half a millimetre, so a single spacing could be wrong by a large fraction. Spanning many fringes at once divides that same half millimetre uncertainty by the whole span: that is why this bench measures across many fringes, from the bright fringe of the stated order to the left of centre to its fellow on the right.",
+        aim:"To measure the wavelength of a laser of hidden wavelength from the double-slit fringe spacing you measure yourself on the screen ruler: the bench tray holds three double slit samples, and every sample has its stated slit separation and stated screen distance and keeps its own preserved positions, graph and extraction, with the wavelength of its laser hidden until its extraction. A laser beam passes through the two slits and the two beams overlap on the screen, and where the path difference is a whole number of wavelengths a bright fringe appears, so the bright fringes stand at equal spacings inside the wider diffraction envelope of each single slit. One spacing is only a few millimetres and a ruler reading carries an uncertainty of about half a millimetre, so this bench measures the full span across many orders at once, from the bright fringe of the stated order to the left of centre to its fellow on the right, dividing that same uncertainty by the whole span. You drag the measuring marker by your hand, align it on the centres of the two targets and read their positions on the ruler and its magnified strip, and the bench extracts your fringe spacing and your wavelength and compares them with the accepted values. Completing any one sample satisfies the goal of the experiment.",
+        idea:"A laser beam passes through two narrow slits separated by the stated distance, and the two beams overlap on a screen at the stated distance. Where the path difference is a whole number of wavelengths the beams reinforce and a bright fringe appears, so bright fringes stand at equal spacings on the screen, wrapped in the wider diffraction envelope of each single slit. The wavelength is hidden: your own measurement of the fringe spacing is what reveals it. One spacing is only a few millimetres, and a ruler reading carries an uncertainty of about half a millimetre, so a single spacing could be wrong by a large fraction. Spanning many fringes at once divides that same half millimetre uncertainty by the whole span: that is why this bench measures across many fringes, from the bright fringe of the stated order to the left of centre to its fellow on the right. On this bench the fringe pattern is drawn live from the same sample spacing the extraction uses, so the fringe you align on is real, not drawn.",
         steps:[
-          "Note the stated slit separation, the stated screen distance, and the stated span order: you will measure from the fringe of the negative order to the fringe of the matching positive order.",
-          "Select the left target chip and move the marker slider until its line sits on the centre of the bright fringe the stated order to the left of the central fringe.",
-          "Read the marker position on the screen ruler to the nearest 0.5 mm and press «Record this target position».",
-          "Select the right target chip and repeat at the bright fringe the stated order to the right of centre.",
-          "Check the two positions in the table: the span between them should be symmetric about zero, give or take your half millimetre reading step.",
-          "Read the extraction: your fringe spacing from the span divided by the number of spacings, and your wavelength from the stated relation, against the accepted wavelength and your percentage error.",
-          "Press the finish button to save your result."
+          "Look at the samples tray at the top left of the workspace: it holds three double slit samples labelled with their stated slit separation and the state of each, and every sample keeps its own screen distance, positions, graph and extraction exactly as you left them, and completing any one sample is enough for the goal of the experiment. Tap any sample to make it the one in use, and start with the sample fitted now, noting its stated slit separation, its stated screen distance on the rail scale, and the stated span order: you will measure from the fringe of the negative order to the bright fringe of the matching positive order.",
+          "Look at the front view of the screen below the rail: the fringe pattern is drawn live from the spacing of the sample itself, the central fringe is always order zero, and an amber bracket carries the order of each of the two stated targets, left and right of centre. Tap the bracket of the left target in the scene and it becomes the selected target, and the measuring marker stays under your finger wherever you drag inside the front view.",
+          "Drag the measuring marker by your hand inside the front view of the screen until its line sits exactly on the centre of the bright fringe inside the selected bracket, and read its position on the ruler printed at the screen to the nearest 0.5 mm, and confirm it on the magnified ruler strip at the bottom of the scene, drawn at the standing position itself, and on the readout window at the top right of the scene. You can also tap the front view to select the marker, then move it with the keyboard arrow keys, half a millimetre per press.",
+          "Press the record this target position button: the button fixes the standing position of the marker itself in the table of the sample at the order of the target. The left target is recorded only with the marker to the left of zero, and the right target only with it to the right.",
+          "Tap the bracket of the right target and repeat: drag the marker to the centre of its bracketed fringe and record its position, and the span across the two orders is complete.",
+          "If you want another screen distance from the stated distances of this sample on the rail, take hold of the body of the screen in the side view of the rail and drag it along the rail by your hand: the distance moves in steps of 0.1 m between the stated distances of the sample and the fringes are redrawn at their new spacing, but recorded positions belong to their distance, so they are cleared when the distance changes, and you measure both targets again at the new distance. You can also tap the screen to select it, then move it with the arrow keys.",
+          "Press the readings table button in the toolbar and the table panel opens: check the two positions, and the span between them should be symmetric about zero, give or take your half millimetre reading step, and look at the graph below the workspace: your two positions against their orders lie on one line whose slope is your fringe spacing.",
+          "Read the extraction below the workspace: the measured span across the two targets, the slope step with its numbers, your fringe spacing, and your wavelength from the stated relation against the accepted wavelength of the laser and your percentage error. When any sample is complete, the finish the experiment and save my result button appears in its extraction: fit the completed sample whose result you want to adopt, then press it."
         ],
-        extract:"The bench plots your two recorded positions against their orders and passes the best fit line through them, showing the slope step with its numbers: the slope equals (right position minus left position) divided by (right order minus left order), that is the whole span divided by the number of spacings, and that slope is your fringe spacing itself. Your wavelength then follows from the relation λ = Δy · d / D with the stated slit separation and the stated screen distance, and the bench compares it with the accepted wavelength of the laser, with your percentage error.",
-        watch:"Common mistakes: reading at the edge of a fringe instead of its centre, since in a dark room the outer fringes are dim inside the diffraction envelope, and a reading taken at the edge is a real error that no later calculation can repair: align the marker line exactly on the centre of the bracketed fringe. Counting orders from anything but the central fringe: the centre is always order zero, and the amber bracket in the scene carries the stated order of your target, so check your count against it. And sliding the screen after recording: recorded positions belong to their distance, so sliding the screen clears them and you measure again at the new distance."
+        extract:"The bench plots your two recorded positions against their orders and passes the best fit line through them, showing the slope step with its numbers: the slope equals (right position minus left position) divided by (right order minus left order), that is the whole span divided by the number of spacings, and that slope is your fringe spacing itself. Your wavelength then follows from the relation λ = Δy · d / D with the stated slit separation and the screen distance at the measurement, and the bench compares it with the accepted wavelength of the laser of the sample, with your percentage error. The gates are stated and honest: the left target is recorded only to the left of the central fringe and the right target only to its right, because a span whose two ends lie on one side never crosses the centre and measures no spacing; and changing the screen distance clears the recorded positions because they belong to their distance, for the spacing changes with the distance and the old positions do not describe the new pattern.",
+        watch:"Common mistakes: reading at the edge of a fringe instead of its centre, since in a dark room the outer fringes are dim inside the diffraction envelope, and a reading taken at the edge is a real error that no later calculation can repair: align the marker line exactly on the centre of the bracketed fringe. Counting orders from anything but the central fringe: the centre is always order zero, and the amber bracket in the scene carries the stated order of your target, so check your count against it. And sliding the screen after recording: recorded positions belong to their distance, so sliding the screen clears them and you measure again at the new distance. Reading the position from the readout window alone without looking at the magnified ruler strip, for both draw the same standing position and their agreement is your check. And mixing up the samples: every sample has its own separation, distance and positions alone, so make sure the sample in use is the one you are measuring before you record."
       }
     }
   }
@@ -36964,8 +37036,904 @@ Object.assign(LAB_DEFS,{
 
 /* Register the batch 13 builders with the existing bench engine. */
 LAB_BENCH_BUILDERS[31]=buildFilmBench;
-LAB_BENCH_BUILDERS[32]=buildWedgeBench;
-LAB_BENCH_BUILDERS[45]=buildSlitBench;
+LAB_BENCH_BUILDERS[32]=buildWedge2Bench;
+LAB_BENCH_BUILDERS[45]=buildSlit2Bench;
+
+/* ============================================================
+   OPTICS ROUND O4 FLAGSHIP REBUILDS: Experiments 32 and 45
+   rebuilt to the flagship paradigm of experiments 83 to 86
+   and 31 and 62. One unified workspace per experiment (the
+   realistic apparatus scene and a slim toolbar whose record
+   button captures the standing reading itself), the readings
+   table as an overlay panel behind the table button, and the
+   graph and extraction below the workspace, updating
+   automatically. The shipped methods, generator values,
+   gates, tolerances and scoring of both experiments are kept
+   exactly (see the descriptor comments at LAB_DEFS 32 and
+   45). Direct manipulation only: the travelling crosshair
+   and the micrometer reading marker of Exp 32 and the marker
+   and the sliding screen of Exp 45 are dragged by hand, the
+   shutter, the micrometer, the target brackets and the
+   samples are tapped in the scene; there are no sliders and
+   no typed readings anywhere, and every displayed quantity
+   comes from the same formulas the extraction uses.
+   ============================================================ */
+
+/* ---------- Exp 32 flagship helpers ---------- */
+function wedge2Smp(b){return b.samples[b.ix];}
+/* The shipped extraction of Exp 32, pure: the fringe spacing
+   is the least squares slope of the recorded positions
+   against their sequence index; the fringe wedge angle comes
+   from beta = lambda / (2 n alpha) at the stated dominant
+   wavelength 550 nm; the micrometer wedge angle is the fixed
+   micrometer reading over the stated base length; the score
+   is the shipped mean of the angle difference and the
+   thickness error. The gates are the shipped ones: at least
+   six recorded fringes and a fixed micrometer reading in
+   (0, 0.5] mm. Every field the state line or the panels read
+   is always present. */
+function wedgeExtract(smp){
+  const rows=smp.rows;
+  const hasMicro=smp.micro!=null&&smp.micro>0&&smp.micro<=0.5;
+  const fit=rows.length>=2?labFit(rows,"k","x"):null;
+  if(!(rows.length>=6&&hasMicro&&fit&&fit.slope>0)){
+    return {ok:false,count:rows.length,hasMicro:hasMicro,fit:fit,betaH:0,alphaF:0,alphaM:0,diffPct:0,orderS:0,tS:0,tAcc:0,tErr:0,score:0};
+  }
+  const betaH=fit.slope;
+  const alphaF=5.5e-4/(2*smp.liq.n*betaH);
+  const alphaM=smp.micro/smp.L;
+  const diffPct=Math.abs(alphaF-alphaM)/alphaM*100;
+  const orderS=smp.xs/betaH;
+  const tS=alphaF*smp.xs*1000,tAcc=smp.alpha*smp.xs*1000;
+  const tErr=Math.abs(tS-tAcc)/tAcc*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-(diffPct+tErr)/2)));
+  return {ok:true,count:rows.length,hasMicro:true,fit:fit,betaH:betaH,alphaF:alphaF,alphaM:alphaM,diffPct:diffPct,orderS:orderS,tS:tS,tAcc:tAcc,tErr:tErr,score:score};
+}
+/* Scene geometry of the rebuilt Exp 32, shared by the
+   drawing and the hit tests: the wedge field runs from
+   x = 40 (the wedge edge, position 0) to x = 680 (position
+   30 mm), and the micrometer reading strip runs from x = 396
+   (0 mm) to x = 590 (0.50 mm). */
+const WEDGE2={x0:40,pxMm:640/30};
+function wedge2HairX(pos){return WEDGE2.x0+pos*WEDGE2.pxMm;}
+function wedge2PosFromX(x){return Math.max(0,Math.min(30,Math.round((x-WEDGE2.x0)/WEDGE2.pxMm*10)/10));}
+function wedge2MicroX(v){return 396+v/0.5*194;}
+function wedge2MicroFromX(x){return Math.max(0,Math.min(0.5,Math.round((x-396)/194*50)/100));}
+/* The shutter knob of the lamp, at a fixed position on the
+   lamp housing: the scene draws it there and the bench hit
+   tests taps there, one shared position. */
+const WEDGE2KNOB={x:170,y:163};
+const WEDGE2LIQCOL=["#7dd3fc","#f5c86e","#b79ced"];
+/* ---------- Exp 32 flagship scene: a realistic wedge bench
+   in a 720 x 500 workspace. The wedge plates seen from above
+   carry the dark fringes of the sample at its own spacing;
+   the travelling crosshair is dragged by hand in 0.1 mm
+   steps across the printed millimetre scale, with a
+   magnified scale strip along the bottom drawn at the
+   standing position itself and a readout window at the top
+   right. The micrometer closed on the end spacer is drawn
+   under the film; the learner reads it by eye, drags the
+   reading marker on the magnified micrometer strip to their
+   reading, and taps the micrometer to fix it. The lamp
+   shutter is tapped in the scene. The samples tray at the
+   top left holds three wedge samples from the generator
+   range, each keeping its own preserved table, graph and
+   extraction. Every value in the scene comes from the sample
+   state and wedgeExtract, the same source the extraction
+   uses, at full precision. */
+function wedge2SceneInner(b){
+  const smp=wedge2Smp(b),rows=smp.rows;
+  const ex=wedgeExtract(smp);
+  const pos=smp.pos,shut=b.shut;
+  const liqIx=LAB_WEDGE.liquids.indexOf(smp.liq);
+  /* ----- samples tray (top left) ----- */
+  let trayRows="";
+  for(let s=0;s<3;s++){
+    const sm=b.samples[s],ry=48+s*28,fitted=s===b.ix;
+    const exS=wedgeExtract(sm);
+    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):T("صفوف ","ROWS ")+sm.rows.length;
+    trayRows+=`
+    <g opacity="${fitted?0.45:1}">
+      <circle cx="40" cy="${ry+13}" r="9.5" fill="${WEDGE2LIQCOL[LAB_WEDGE.liquids.indexOf(sm.liq)]}" stroke="#14171b" stroke-width="1"/>
+      <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#14171b">${s+1}</text>
+      <rect x="56" y="${ry+3}" width="12" height="20" rx="3" fill="${WEDGE2LIQCOL[LAB_WEDGE.liquids.indexOf(sm.liq)]}" opacity="0.85" stroke="#0e1114" stroke-width="1"/>
+      <text x="78" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4">${T(sm.liq.ar,sm.liq.en)}</text>
+      <text x="196" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
+    </g>`;
+  }
+  /* ----- fringe field ----- */
+  let fringes="";
+  if(!shut)for(let j=0;j*smp.beta<=30;j++){
+    const x=WEDGE2.x0+j*smp.beta*WEDGE2.pxMm;
+    fringes+=`<rect x="${x.toFixed(1)}" y="202" width="${(smp.beta*WEDGE2.pxMm).toFixed(1)}" height="96" fill="hsl(${(j*53)%360} 70% 55%)" opacity="0.10"/>`;
+    fringes+=`<rect x="${(x-0.9).toFixed(1)}" y="202" width="1.8" height="96" fill="#000" opacity="0.30"/>`;
+  }
+  /* ----- millimetre scale ----- */
+  let scaleTicks="";
+  for(let mm=0;mm<=30;mm++){
+    const x=WEDGE2.x0+mm*WEDGE2.pxMm,maj=mm%5===0;
+    scaleTicks+=`<line x1="${x.toFixed(1)}" y1="318" x2="${x.toFixed(1)}" y2="${318+(maj?12:7)}" stroke="#5b6672" stroke-width="${maj?1.1:0.7}"/>`;
+    if(maj)scaleTicks+=`<text x="${x.toFixed(1)}" y="342" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${mm}</text>`;
+  }
+  const cx=wedge2HairX(pos);
+  const knob=WEDGE2KNOB;
+  /* ----- micrometer drawing (closed on the spacer) ----- */
+  const cur=Math.round(smp.tEnd*100);
+  let thim="";
+  for(let o=-6;o<=6;o++){
+    const d=((cur+o)%50+50)%50,y=400+o*2.6,len=d%5===0?20:12;
+    thim+=`<line x1="159" y1="${y.toFixed(1)}" x2="${159+len}" y2="${y.toFixed(1)}" stroke="#2b3138" stroke-width="1"/>`;
+    if(d%5===0)thim+=`<text x="186" y="${(y+3).toFixed(1)}" font-size="8" fill="#2b3138" font-family="ui-monospace,Menlo,Consolas,monospace">${d}</text>`;
+  }
+  /* ----- micrometer reading strip ----- */
+  let stripTicks="";
+  for(let v=0;v<=50;v++){
+    const x=wedge2MicroX(v/100),is10=v%10===0,is5=v%5===0;
+    stripTicks+=`<line x1="${x.toFixed(1)}" y1="414" x2="${x.toFixed(1)}" y2="${414-(is10?11:(is5?7:4))}" stroke="#aeb9c4" stroke-width="${is10?1:0.6}"/>`;
+    if(is10)stripTicks+=`<text x="${x.toFixed(1)}" y="400" text-anchor="middle" font-size="7.5" fill="#8b96a1" font-family="ui-monospace,Menlo,Consolas,monospace">${(v/100).toFixed(2)}</text>`;
+  }
+  const mx=wedge2MicroX(smp.microPos);
+  /* ----- magnified crosshair strip, drawn at the standing position ----- */
+  let magTicks="";
+  for(let k=-23;k<=23;k++){
+    const v10=Math.round(pos*10)+k;if(v10<0||v10>300)continue;
+    const v=v10/10,x=360+k*14,is5=v10%5===0;
+    magTicks+=`<line x1="${x}" y1="478" x2="${x}" y2="${478-(is5?14:9)}" stroke="#aeb9c4" stroke-width="${is5?1.2:0.7}"/>`;
+    if(is5)magTicks+=`<text x="${x}" y="462" text-anchor="middle" font-size="9" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${v.toFixed(1)}</text>`;
+  }
+  const sel=b.sel||"hair";
+  return `
+   <defs>
+    <linearGradient id="wedge2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
+    <linearGradient id="wedge2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c2"/><stop offset=".5" stop-color="#78828d"/><stop offset="1" stop-color="#59636e"/></linearGradient>
+   </defs>
+   <rect x="0" y="0" width="720" height="500" fill="url(#wedge2Bg)"/>
+   <rect x="0" y="430" width="720" height="70" fill="#22262c"/>
+   <rect x="0" y="430" width="720" height="4" fill="#39414b"/>
+   <g>
+    <rect x="20" y="18" width="308" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="23" y="21" width="302" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="174" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("عينات الإسفين","WEDGE SAMPLES")}</text>
+    ${trayRows}
+   </g>
+   <g>
+    <rect x="340" y="18" width="200" height="82" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <text x="352" y="38" font-size="10" font-weight="700" fill="#9fb0bd">${T("العينة قيد القياس","SAMPLE IN USE")}</text>
+    <text x="352" y="58" font-size="11" font-weight="700" fill="#e8eef4">${T(smp.liq.ar,smp.liq.en)} · <tspan dir="ltr">n = ${smp.liq.n.toFixed(2)}</tspan></text>
+    <text x="352" y="76" font-size="10.5" fill="#aeb9c4"><tspan dir="ltr">λ = 550 nm</tspan> · <tspan dir="ltr">L = ${smp.L} mm</tspan> · <tspan dir="ltr">x = ${smp.xs} mm</tspan></text>
+    <text x="352" y="92" font-size="9.5" fill="#8b96a1">${T("صفوف ","ROWS ")}${rows.length}${T(" · الميكرومتر "," · MICROMETER ")}${smp.micro==null?T("غير مثبت","NOT FIXED"):smp.micro.toFixed(2)+" mm"}</text>
+   </g>
+   <g>
+    <rect x="552" y="18" width="148" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <text x="626" y="37" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1" fill="#9fb0bd">CROSSHAIR</text>
+    <rect x="566" y="46" width="120" height="46" rx="6" fill="#0b1a21" stroke="#3c454f" stroke-width="1"/>
+    <text x="618" y="79" text-anchor="middle" font-size="27" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">${pos.toFixed(1)}</text>
+    <text x="678" y="79" text-anchor="end" font-size="10" fill="#9fb0bd">mm</text>
+    <circle cx="574" cy="110" r="4" fill="${shut?"#d64545":"#2fbf71"}" stroke="#0e1114" stroke-width="0.8"/>
+    <text x="584" y="114" font-size="9.5" fill="#8b96a1">${shut?T("المصراع مغلق","SHUTTER CLOSED"):T("المصراع مفتوح","SHUTTER OPEN")}</text>
+    <text x="626" y="130" text-anchor="middle" font-size="8.8" fill="#8b96a1">LC = 0.1 mm</text>
+   </g>
+   <g>
+    <rect x="40" y="148" width="104" height="30" rx="7" fill="#20262d" stroke="#0e1114" stroke-width="1.3"/>
+    <rect x="40" y="148" width="104" height="11" rx="7" fill="#39424c"/>
+    ${filmScrew(49,155)}${filmScrew(135,155)}
+    <rect x="52" y="160" width="46" height="11" rx="2" fill="${shut?"#3a3f45":"#fff7d6"}" opacity="${shut?0.5:0.95}"/>
+    <circle cx="128" cy="165" r="3" fill="${shut?"#d64545":"#2fbf71"}" stroke="#0e1114" stroke-width="0.8"/>
+    <line x1="144" y1="163" x2="${knob.x}" y2="${knob.y}" stroke="#0e1114" stroke-width="3"/>
+    ${shut?`<line x1="${knob.x-9}" y1="${knob.y-9}" x2="${knob.x+9}" y2="${knob.y+9}" stroke="#dc2626" stroke-width="4"/><line x1="${knob.x-9}" y1="${knob.y+9}" x2="${knob.x+9}" y2="${knob.y-9}" stroke="#dc2626" stroke-width="4"/>`:`<rect x="${knob.x-4}" y="${knob.y-11}" width="8" height="22" rx="2" fill="#dc2626"/>`}
+    <circle cx="${knob.x}" cy="${knob.y}" r="7" fill="#2b3138" stroke="#0e1114" stroke-width="1.2"/>
+    <text x="40" y="192" font-size="9.5" fill="#aeb9c4">${T("مصباح ضوء أبيض بمصراع: اضغط مقبضه","white light lamp with shutter: tap its knob")}</text>
+    ${shut?"":`<polygon points="52,178 132,178 214,196 40,196" fill="#fff7d6" opacity="0.14"/>`}
+   </g>
+   <g>
+    <rect x="32" y="196" width="656" height="108" rx="5" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="40" y="202" width="640" height="96" fill="rgba(125,211,252,.10)" stroke="#0e1114" stroke-width="1.2"/>
+    ${fringes}
+    ${shut?`<rect x="40" y="202" width="640" height="96" fill="#0b1a21" opacity="0.34"/>`:`<polygon points="40,202 190,202 130,298 40,298" fill="#ffffff" opacity="0.06"/>`}
+    <line x1="40" y1="198" x2="40" y2="302" stroke="#e8eef4" stroke-width="3"/>
+    ${filmScrew(676,208)}${filmScrew(676,292)}
+    <text x="48" y="218" font-size="9.5" fill="#dfe7ee">${T("حافة الإسفين: السماكة صفر","wedge edge: zero thickness")}</text>
+    <text x="664" y="218" text-anchor="end" font-size="9.5" fill="#dfe7ee">${shut?T("المصراع مغلق: لا أهداب","shutter closed: no fringes"):T("منظر علوي: أهداب داكنة متوازية","top view: parallel dark fringes")}</text>
+    <text x="664" y="290" text-anchor="end" font-size="9.5" fill="#dfe7ee">${T("طرف الفاصل","spacer end")}</text>
+   </g>
+   <g>
+    <rect x="32" y="314" width="656" height="32" rx="4" fill="#242a31" stroke="#14171b" stroke-width="1.2"/>
+    ${scaleTicks}
+    <line x1="${cx.toFixed(1)}" y1="186" x2="${cx.toFixed(1)}" y2="314" stroke="#f0b93e" stroke-width="2"/>
+    <circle cx="${cx.toFixed(1)}" cy="250" r="10" fill="none" stroke="#f0b93e" stroke-width="1.6"/>
+    ${sel==="hair"?`<rect x="${(cx-18).toFixed(1)}" y="306" width="36" height="58" fill="none" stroke="#f0b93e" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.9"/>`:""}
+    <rect x="${(cx-13).toFixed(1)}" y="310" width="26" height="40" rx="4" fill="none" stroke="#f0b93e" stroke-width="1.4" opacity="0.9"/>
+    <polygon points="${cx.toFixed(1)},308 ${(cx-5).toFixed(1)},318 ${(cx+5).toFixed(1)},318" fill="#f0b93e"/>
+    <circle cx="${cx.toFixed(1)}" cy="357" r="7.5" fill="url(#wedge2Steel)" stroke="#0e1114" stroke-width="1.1"/>
+    <line x1="${(cx-4.5).toFixed(1)}" y1="357" x2="${(cx+4.5).toFixed(1)}" y2="357" stroke="#0e1114" stroke-width="1.2"/>
+   </g>
+   <g>
+    <text x="40" y="380" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("الميكرومتر مغلق على فاصل الطرف: اضغطه لتثبيت قراءتك","MICROMETER CLOSED ON THE END SPACER: TAP IT TO FIX YOUR READING")}</text>
+    ${smp.micro!=null?`<text x="376" y="380" text-anchor="end" font-size="10" font-weight="700" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">✓ ${smp.micro.toFixed(2)} mm</text>`:""}
+    <rect x="48" y="390" width="10" height="20" fill="url(#wedge2Steel)" stroke="#0e1114" stroke-width="1"/>
+    <rect x="58" y="388" width="8" height="24" fill="#d9a441" stroke="#0e1114" stroke-width="1"/>
+    <rect x="66" y="395" width="30" height="10" fill="url(#wedge2Steel)" stroke="#0e1114" stroke-width="0.8"/>
+    <rect x="96" y="388" width="60" height="24" rx="3" fill="#39424c" stroke="#14171b" stroke-width="1.2"/>
+    <line x1="100" y1="400" x2="156" y2="400" stroke="#aeb9c4" stroke-width="1"/>
+    <line x1="150" y1="400" x2="150" y2="390" stroke="#aeb9c4" stroke-width="1.2"/>
+    <text x="150" y="384" text-anchor="middle" font-size="8.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">0</text>
+    <rect x="156" y="384" width="170" height="32" rx="4" fill="url(#wedge2Steel)" stroke="#0e1114" stroke-width="1.2"/>
+    <line x1="156" y1="400" x2="188" y2="400" stroke="#f0b93e" stroke-width="1.4" opacity="0.9"/>
+    ${thim}
+    <rect x="326" y="392" width="18" height="16" rx="3" fill="url(#wedge2Steel)" stroke="#0e1114" stroke-width="1"/>
+    <line x1="331" y1="394" x2="331" y2="406" stroke="#0e1114" stroke-width="1"/>
+    <line x1="336" y1="394" x2="336" y2="406" stroke="#0e1114" stroke-width="1"/>
+    <text x="48" y="424" font-size="8.5" fill="#8b96a1">LC = 0.01 mm</text>
+   </g>
+   <g>
+    <text x="392" y="380" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("علامة قراءتك: اسحبها إلى قراءتك","YOUR READING MARKER: DRAG IT TO YOUR READING")}</text>
+    ${sel==="micro"?`<rect x="388" y="382" width="296" height="38" rx="6" fill="none" stroke="#57c98a" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.9"/>`:""}
+    <rect x="392" y="388" width="198" height="26" rx="4" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    ${stripTicks}
+    <rect x="598" y="388" width="86" height="26" rx="4" fill="#0b1a21" stroke="#3c454f" stroke-width="1"/>
+    <text x="636" y="406" text-anchor="middle" font-size="15" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">${smp.microPos.toFixed(2)}</text>
+    <text x="678" y="406" text-anchor="end" font-size="8" fill="#9fb0bd">mm</text>
+    <line x1="${mx.toFixed(1)}" y1="382" x2="${mx.toFixed(1)}" y2="420" stroke="#57c98a" stroke-width="2"/>
+    <polygon points="${mx.toFixed(1)},421 ${(mx-5).toFixed(1)},429 ${(mx+5).toFixed(1)},429" fill="#57c98a"/>
+   </g>
+   <g>
+    <text x="40" y="446" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("تدريج المسطرة مكبرًا عند موضع الوقوف · أصغر قسم ","TRAVELLING SCALE, MAGNIFIED AT THE STANDING POSITION · LC ")}<tspan dir="ltr">0.1 mm</tspan></text>
+    <rect x="32" y="452" width="656" height="44" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <line x1="40" y1="478" x2="680" y2="478" stroke="#4a545f" stroke-width="1.4"/>
+    ${magTicks}
+    <line x1="360" y1="456" x2="360" y2="492" stroke="#57c98a" stroke-width="1.8"/>
+    <text x="360" y="493" text-anchor="middle" font-size="8.5" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">${pos.toFixed(1)}</text>
+   </g>`;
+}
+function buildWedge2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one session wedge, rows on the session) into
+     the samples shape: the old wedge becomes the first sample
+     and keeps its liquid, base length, end thickness, spacing,
+     asked distance, crosshair position and recorded rows. */
+  if(!Array.isArray(b.samples)){
+    const first={liq:b.liq,L:b.L,tEnd:b.tEnd,beta:b.beta,alpha:b.alpha,xs:b.xs,pos:b.pos!=null?b.pos:2,rows:(session.rows||[]).map(r=>({k:r.k,x:r.x})),microPos:0,micro:null};
+    const cs=wedgeCombos().filter(c=>!(LAB_WEDGE.liquids[c.liq]===b.liq&&c.L===b.L&&c.tEnd===b.tEnd));
+    const mk=c=>({liq:LAB_WEDGE.liquids[c.liq],L:c.L,tEnd:c.tEnd,beta:c.beta,alpha:c.tEnd/c.L,xs:[15,20,25][ri(0,2)],pos:2,rows:[],microPos:0,micro:null});
+    b.samples=[first,mk(cs[ri(0,cs.length-1)]),mk(cs[ri(0,cs.length-1)])];
+    b.ix=0;b.tblOpen=false;b.shut=!!b.shut;b.sel="hair";
+    session.rows=[];
+  }
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="wedgeState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="wedgeScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة الغشاء الإسفيني: اسحب شعيرة المسطرة المتنقلة بيدك لتحريكها بخطوات 0.1 مليمتر، واضغط مصراع المصباح ومقبض الميكرومتر والعينات في المشهد، واسحب علامة قراءة الميكرومتر إلى قراءتك، واستخدم الأسهم للتحريك الدقيق","The wedge film bench workspace: drag the travelling scale crosshair by hand to move it in steps of 0.1 mm, tap the lamp shutter, the micrometer and the samples in the scene, drag the micrometer reading marker to your reading, and use the arrow keys for fine movement")}"><svg id="wedge2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة غشاء إسفيني واقعية: مصباح ضوء أبيض بمصراع، ولوحان زجاجيان بينهما الغشاء وأهدابه الداكنة، ومسطرة متنقلة بشعيرة قابلة للسحب وتدريج مليمتري وتدريج مكبر عند موضع الوقوف، وميكرومتر مغلق على فاصل الطرف مع شريط قراءة مكبر، وصينية عليها ثلاث عينات إسفينية","A realistic wedge film bench: a white light lamp with a shutter, two glass plates holding the film with its dark fringes, a travelling scale with a draggable crosshair, a millimetre scale and a magnified scale at the standing position, a micrometer closed on the end spacer with a magnified reading strip, and a tray with three wedge samples")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="wedgeTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="wedgeRec" style="flex:1;min-height:52px"></button>
+   </div>
+   <p class="small lab-hint" id="wedgeHint"></p>
+   <div id="wedgeTblPanel" style="display:none"></div>
+   <div id="wedgeData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#wedgeHint");
+  const svg=q("#wedge2Svg");
+  const smp=()=>wedge2Smp(b);
+  const paintScene=()=>{if(svg)svg.innerHTML=wedge2SceneInner(b);};
+  const paintState=()=>{
+    const sm=smp(),ex=wedgeExtract(sm);
+    const done=b.samples.filter(s2=>wedgeExtract(s2).ok).length;
+    const tb=q("#wedgeTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+sm.rows.length+")";
+    const rb=q("#wedgeRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished"):T("تسجيل هذا الهدب (موضع الشعيرة الواقف الآن)","Record this fringe (the standing crosshair position)");
+    const stx=q("#wedgeState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("العينة قيد القياس: غشاء إسفيني من "+T(sm.liq.ar,sm.liq.en)+"، العينة "+(b.ix+1)+" من 3، معامل انكساره المعلن n يساوي "+sm.liq.n.toFixed(2)+"، وطول قاعدتها المعلن L يساوي "+sm.L+" mm، وسماكتها مطلوبة عند مسافة "+sm.xs+" mm من الحافة. الشعيرة واقفة الآن عند "+sm.pos.toFixed(1)+" mm"+(b.shut?"، والمصراع مغلق فلا أهداب تُرى والتسجيل مرفوض حتى تفتحه بضغط مقبضه في المشهد.":".")+" أهداب هذه العينة المسجلة "+sm.rows.length+" من 6 على الأقل"+(sm.micro==null?"، وقراءة الميكرومتر غير مثبتة بعد: اقرأ الميكرومتر المرسوم في المشهد، واسحب علامة القراءة إلى قراءتك، ثم اضغط جسم الميكرومتر لتثبيتها.":"، وقراءة الميكرومتر المثبتة "+sm.micro.toFixed(2)+" mm.")+(ex.ok?" بيانات هذه العينة مكتملة واستخراجها مفتوح بالأسفل.":"")+" العينات المكتملة "+done+" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن.","The sample in use: a wedge film of "+T(sm.liq.ar,sm.liq.en)+", sample "+(b.ix+1)+" of 3, its stated refractive index n is "+sm.liq.n.toFixed(2)+", its stated base length L is "+sm.L+" mm, and its thickness is asked at a distance of "+sm.xs+" mm from the edge. The crosshair now stands at "+sm.pos.toFixed(1)+" mm"+(b.shut?", and the shutter is closed, so no fringes can be seen and recording is refused until you open it by tapping its knob in the scene.":".")+" The recorded fringes of this sample are "+sm.rows.length+" of at least 6"+(sm.micro==null?", and the micrometer reading is not fixed yet: read the micrometer drawn in the scene, drag the reading marker to your reading, then tap the body of the micrometer to fix it.":", and the fixed micrometer reading is "+sm.micro.toFixed(2)+" mm.")+(ex.ok?" The data of this sample is complete and its extraction is open below.":"")+" Completed samples "+done+" of 3, and the sample adopted at the finish is the one in use now.");
+  };
+  const paintAll=()=>{paintScene();paintState();paintWedge2Data(session);};
+  session._wedgePaint=paintAll;
+  const fitSample=ix=>{
+    if(ix===b.ix)return;
+    b.ix=ix;
+    paintAll();
+    const sm=smp();
+    hint.textContent=T("انتقلت إلى عينة غشاء "+T(sm.liq.ar,sm.liq.en)+": جدولها ورسمها واستخراجها محفوظة كما تركتها ("+sm.rows.length+" أهداب مسجلة). بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to the wedge sample of "+T(sm.liq.ar,sm.liq.en)+": its table, graph and extraction are preserved exactly as you left them ("+sm.rows.length+" recorded fringes). The data of the other samples are preserved exactly as they are and never mix.");
+  };
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#wedgeTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#wedgeTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through a
+     letterbox aware transform, so the rAF throttled repaints
+     (which replace only the inner content) never drop a drag
+     or its pointer capture. A tap on a tray sample, on the
+     shutter knob or on the micrometer acts at pointerdown
+     itself. Drag state is cleared on pointerup, on
+     pointercancel, and whenever a move arrives with no button
+     held. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const s=Math.min(r.width/720,r.height/500);
+    const ox=(r.width-720*s)/2,oy=(r.height-500*s)/2;
+    return {x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};
+  };
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished||drag)return;
+    const p=svgPt(e),sm=smp();
+    if(p.x>=20&&p.x<=328&&p.y>=44&&p.y<=136){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
+      if(row!==b.ix)fitSample(row);
+      return;
+    }
+    if(p.x>=34&&p.x<=182&&p.y>=140&&p.y<=186){
+      b.shut=!b.shut;paintAll();
+      hint.textContent=b.shut?T("أُغلق مصراع المصباح: انقطعت الإضاءة عن الغشاء، فاختفت الأهداب من المشهد، والتسجيل متوقف حتى تفتحه.","The lamp shutter is closed: the illumination is cut from the film, the fringes have left the scene, and recording is paused until you open it."):T("فُتح مصراع المصباح: عادت الإضاءة إلى الغشاء وظهرت الأهداب من جديد.","The lamp shutter is open: the illumination is back on the film and the fringes are showing again.");
+      return;
+    }
+    if(p.x>=34&&p.x<=380&&p.y>=360&&p.y<=428){
+      if(!(sm.microPos>0)){hint.textContent=T("علامة القراءة واقفة عند الصفر: اسحبها أولًا على شريطها المكبر إلى القراءة التي قرأتها على الميكرومتر المرسوم، ثم اضغط الميكرومتر لتثبيتها.","The reading marker stands at zero: drag it first on its magnified strip to the reading you read on the drawn micrometer, then tap the micrometer to fix it.");return;}
+      sm.micro=sm.microPos;paintAll();
+      hint.textContent=T("ثُبّتت قراءة الميكرومتر عند "+sm.micro.toFixed(2)+" mm: هي القياس الثاني لزاوية الإسفين، بقسمتها على طول القاعدة "+sm.L+" mm. إن أردت تغييرها اسحب العلامة من جديد واضغط الميكرومتر مرة أخرى.","The micrometer reading is fixed at "+sm.micro.toFixed(2)+" mm: it is the second measurement of the wedge angle, divided by the base length of "+sm.L+" mm. To change it, drag the marker again and tap the micrometer once more.");
+      return;
+    }
+    if(p.x>=384&&p.x<=690&&p.y>=360&&p.y<=428){
+      drag={role:"micro"};
+      b.sel="micro";
+      sm.microPos=wedge2MicroFromX(p.x);
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+      return;
+    }
+    if(p.x>=30&&p.x<=690&&p.y>=140&&p.y<=360){
+      drag={role:"hair"};
+      b.sel="hair";
+      sm.pos=wedge2PosFromX(p.x);
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    const p=svgPt(e),sm=smp();
+    if(drag.role==="hair")sm.pos=wedge2PosFromX(p.x);
+    else sm.microPos=wedge2MicroFromX(p.x);
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#wedgeScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    const sm=smp();
+    if(b.sel==="micro")sm.microPos=Math.max(0,Math.min(0.5,Math.round((sm.microPos+(up?0.01:-0.01))*100)/100));
+    else sm.pos=Math.max(0,Math.min(30,Math.round((sm.pos+(up?0.1:-0.1))*10)/10));
+    paintAll();
+  });
+  q("#wedgeRec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    const sm=smp();
+    if(b.shut){hint.textContent=T("مصراع المصباح مغلق: لا أهداب تُرى لأنه لا ضوء يصل إلى الغشاء. افتح مصراع المصباح بضغط مقبضه في المشهد أولًا ثم سجّل.","The lamp shutter is closed: no fringes can be seen because no light reaches the film. Open the lamp shutter by tapping its knob in the scene first, then record.");return;}
+    const last=sm.rows.length?sm.rows[sm.rows.length-1].x:-Infinity;
+    if(!(sm.pos>last)){hint.textContent=T("شعيرة التصويب ليست بعد موضع آخر هدب سجّلته: حرّكها إلى الهدب الداكن التالي بالترتيب ثم سجّل.","The crosshair is not past the last fringe you recorded: move it to the next dark fringe in order, then record.");return;}
+    if(sm.rows.length>=14){hint.textContent=T("سجّلت أهدابًا كافية: أكمل قراءة الميكرومتر وانزل إلى الاستخراج.","You have recorded enough fringes: complete the micrometer reading and go down to the extraction.");return;}
+    sm.rows.push({k:sm.rows.length,x:Math.round(sm.pos*10)/10});
+    const ex=wedgeExtract(sm);
+    hint.textContent=T("سُجّل الهدب رقم "+sm.rows.length+" عند موضع "+sm.pos.toFixed(1)+" mm من موضع الشعيرة الواقف نفسه. "+(ex.ok?"اكتملت بيانات هذه العينة: استخراجها مفتوح أسفل مساحة العمل.":"حرّك الشعيرة إلى الهدب الداكن التالي بالترتيب وسجّله."),"Fringe number "+sm.rows.length+" recorded at the position "+sm.pos.toFixed(1)+" mm, from the standing position of the crosshair itself. "+(ex.ok?"The data of this sample is complete: its extraction is open below the workspace.":"Move the crosshair to the next dark fringe in order and record it."));
+    paintAll();
+  };
+  paintAll();
+}
+function paintWedge2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#wedgeTblPanel"),pD=stage.querySelector("#wedgeData");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.samples))return;
+  const smp=wedge2Smp(b),rows=smp.rows;
+  const ex=wedgeExtract(smp);
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة غشاء ","Table of the wedge sample of ")}<b>${T(smp.liq.ar,smp.liq.en)}</b>${T(". ثوابت المنصة المعلنة: سائل معامل انكساره "," . The stated bench constants: a liquid of refractive index ")}<b dir="ltr">n = ${smp.liq.n.toFixed(2)}</b>${T(" تحت ضوء أبيض طوله الموجي الغالب المعلن "," under white light of the stated dominant wavelength ")}<b dir="ltr">λ = 550 nm</b>${T("، وطول القاعدة من الحافة إلى الفاصل "," , a base length from the edge to the spacer of ")}<b dir="ltr">L = ${smp.L} mm</b>${T("، والسماكة مطلوبة عند "," , and the thickness is asked at ")}<b dir="ltr">${smp.xs} mm</b>${T(" من الحافة. المسطرة المتنقلة أصغر قسم فيها 0.1 مليمتر والميكرومتر أصغر قسم فيه 0.01 مليمتر. كل صف موضع قرأته على التدريج عند وقوف الشعيرة نفسه، والاستخراج يفتح بستة أهداب مسجلة على الأقل وقراءة ميكرومتر مثبتة."," from the edge. The travelling scale has a least count of 0.1 mm and the micrometer a least count of 0.01 mm. Every row is a position you read on the scale at the same standing position of the crosshair, and the extraction opens with at least six recorded fringes and a fixed micrometer reading.")}</p>`;
+  th+=`<div style="max-width:360px;margin-top:8px">${wedgeSideSVG(smp)}</div>`;
+  if(rows.length){
+    th+=`<div style="overflow-x:auto"><table class="tt"><thead><tr><th>${T("رقم الهدب","Fringe number")}</th><th>${T("موضعه على المسطرة المتنقلة (mm)","Its position on the travelling scale (mm)")}</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${(+r.x).toFixed(1)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delwedge="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table></div>`;
+  }else{
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا أهداب بعد لهذه العينة: اسحب الشعيرة بيدك إلى مركز أول هدب داكن، واقرأ موضعه على التدريج المكبر، ثم اضغط زر تسجيل هذا الهدب.","No fringes yet for this sample: drag the crosshair by your hand to the centre of the first dark fringe, read its position on the magnified scale, then press the record this fringe button.")}</p>`;
+  }
+  th+=`<p class="small" style="margin:8px 0 0">${T("بوابات استخراج هذه العينة: أهداب مسجلة ","Extraction gates of this sample: recorded fringes ")}${AR(ex.count)}${T(" من 6، وقراءة الميكرومتر "," of 6, and the micrometer reading ")}${ex.hasMicro?T("مثبتة عند ","fixed at ")+smp.micro.toFixed(2)+" mm":T("غير مثبتة بعد","not fixed yet")}${ex.ok?" ✓":""}</p>`;
+  if(rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="wedgeClearSmp" style="margin-top:8px;min-height:44px">${T("مسح صفوف هذه العينة والبدء من جديد","Clear the rows of this sample and start afresh")}</button>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-delwedge]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.delwedge,1);rows.forEach((r,j)=>{r.k=j;});if(session._wedgePaint)session._wedgePaint();});
+  const clrW=pT.querySelector("#wedgeClearSmp");
+  if(clrW)clrW.onclick=()=>{smp.rows=[];if(session._wedgePaint)session._wedgePaint();};
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T(smp.liq.ar,smp.liq.en)}${T(" : مواضع الأهداب مقابل أرقامها، وميل الخط هو تباعد الأهداب"," : fringe positions against their numbers, and the slope of the line is the fringe spacing")}</h3>`;
+  if(rows.length>=2&&ex.fit){
+    out+=labPlot12(rows.map(r=>({x:r.k+1,y:r.x})),{prefix:"wedge2PX",aria:T("رسم مواضع الأهداب مقابل رقم الهدب من قراءاتك مع خط أفضل مطابقة","Graph of fringe positions against fringe number from your readings, with the best fit line"),xTitle:T("رقم الهدب","Fringe number"),yTitle:T("الموضع (mm)","Position (mm)"),zeroX:true,zeroY:true,fit:{slope:ex.fit.slope,inter:ex.fit.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+    out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة هدب من أهدابك أنت: موضع قرأته على تدريج المسطرة عند وقوف الشعيرة نفسه، واستقامة النقاط على خط واحد هي علامة إسفين منتظم.","Every point is a fringe of your own: a position you read on the scale at the same standing position of the crosshair, and the straightness of the points on one line is the mark of a uniform wedge.")}</p>`;
+  }
+  if(!ex.ok){
+    const miss=[];
+    if(ex.count<6)miss.push(T("أهداب مسجلة: "+AR(ex.count)+" من "+AR(6),"recorded fringes: "+ex.count+" of 6"));
+    if(!ex.hasMicro)miss.push(T("قراءة الميكرومتر المثبتة لسماكة الطرف","the fixed micrometer reading of the end thickness"));
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج هذه العينة حين تكتمل بياناتها. الناقص الآن: ","The extraction of this sample opens when its data is complete. Still missing: ")}${miss.join(T(" · "," · "))}${T(".",".")}</p>`;
+  }else{
+    out+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("تباعد أهدابك من ميل خط أفضل مطابقة","Your fringe spacing from the best fit slope")}</span><b dir="ltr">β = ${ex.betaH.toFixed(3)} mm</b></div>
+     <div class="lab-xrow"><span>${T("زاوية إسفينك من الأهداب","Your wedge angle from the fringes")}</span><b dir="ltr">${(ex.alphaF*1e4).toFixed(2)} ×10⁻⁴ rad</b></div>
+     <div class="lab-xrow"><span>${T("زاوية الإسفين من الميكرومتر (قراءتك المثبتة ÷ طول القاعدة)","Wedge angle from the micrometer (your fixed reading / base length)")}</span><b dir="ltr">${(ex.alphaM*1e4).toFixed(2)} ×10⁻⁴ rad</b></div>
+     <div class="lab-xrow"><span>${T("نسبة الفرق بين الزاويتين","Percentage difference between the two angles")}</span><b dir="ltr">${ex.diffPct.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("رتبة الهدب عند المسافة المعلنة من الحافة، من تباعدك","Fringe order at the stated distance from the edge, from your spacing")}</span><b dir="ltr">${ex.orderS.toFixed(1)}</b></div>
+     <div class="lab-xrow"><span>${T("سماكة غشائك عند تلك المسافة","Your film thickness at that distance")}</span><b dir="ltr">${ex.tS.toFixed(2)} µm</b></div>
+     <div class="lab-xrow"><span>${T("السماكة المقبولة عند تلك المسافة","Accepted thickness at that distance")}</span><b dir="ltr">${ex.tAcc.toFixed(2)} µm</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ السماكة","Percentage error of the thickness")}</span><b dir="ltr">${ex.tErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="wedgeFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+    const sumLine32=b.samples.map((s2,i2)=>{
+      const e2x=wedgeExtract(s2);
+      return T("العينة ","Sample ")+(i2+1)+" ("+T(s2.liq.ar,s2.liq.en)+"): "+(e2x.ok?T("مكتملة","complete"):T("أهداب ","fringes ")+s2.rows.length);
+    }).join(T(" · "," · "));
+    out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine32}</p>`;
+    pD.innerHTML=out;
+    const fb=pD.querySelector("#wedgeFinish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      try{window.LAB_REPORT={n:32,rows:rows.map(r=>[r.k+1,r.x]),cols:{k:["رقم الهدب","Fringe number"],x:["الموضع على المسطرة المتنقلة (mm)","Position on the travelling scale (mm)"]},meta:{liquid:T(smp.liq.ar,smp.liq.en),n:smp.liq.n,L:smp.L,micro:smp.micro,beta:+ex.betaH.toFixed(3),alphaF:+(ex.alphaF*1e4).toFixed(2),alphaM:+(ex.alphaM*1e4).toFixed(2),xs:smp.xs,tExt:+ex.tS.toFixed(2),tAcc:+ex.tAcc.toFixed(2)},graph:{pts:rows.map(r=>[r.k+1,r.x])},result:{sym:"t",value:+ex.tS.toFixed(2),unit:"µm",accepted:+ex.tAcc.toFixed(2),errPct:ex.tErr}};}catch(e){}
+      const explain=T(
+        "قست غشاء إسفينيًا بنفسك: سحبت شعيرة المسطرة المتنقلة بيدك وحاذيتها على "+AR(rows.length)+" هدبًا داكنًا متتاليًا وقرأت مواضعها لأقرب 0.1 مليمتر، فجاء تباعد أهدابك من ميل خط أفضل مطابقة "+AR(ex.betaH.toFixed(3))+" مليمتر، وزاوية إسفينك منه "+AR((ex.alphaF*1e4).toFixed(2))+" في 10 أس سالب 4 راديان. وقرأت سماكة طرف الإسفين على الميكرومتر وثبّتّ قراءتك "+AR(smp.micro.toFixed(2))+" مليمتر فجاءت زاويتها "+AR((ex.alphaM*1e4).toFixed(2))+" في 10 أس سالب 4 راديان، بنسبة فرق "+AR(ex.diffPct.toFixed(1))+"٪ بين قياسين مستقلين للزاوية نفسها. وعند المسافة المعلنة من الحافة جاءت سماكة غشائك "+AR(ex.tS.toFixed(2))+" ميكرومتر مقابل المقبولة "+AR(ex.tAcc.toFixed(2))+" ميكرومتر، بنسبة خطأ "+AR(ex.tErr.toFixed(1))+"٪. الدرس: إسفين منتظم يعطي أهدابًا متساوية التباعد لأن سماكته تنمو بخط مستقيم، واتفاق طريقتين مختلفتين على زاوية واحدة هو أقوى فحص لصدق القياس.",
+        "You measured a wedge film yourself: you dragged the travelling scale crosshair by your hand and aligned it on "+rows.length+" successive dark fringes and read their positions to 0.1 mm, and your fringe spacing from the best fit slope came out as "+ex.betaH.toFixed(3)+" mm, giving your wedge angle of "+(ex.alphaF*1e4).toFixed(2)+" x10^-4 rad. You read the end thickness of the wedge on the micrometer and fixed your reading of "+smp.micro.toFixed(2)+" mm, whose angle came out as "+(ex.alphaM*1e4).toFixed(2)+" x10^-4 rad, a percentage difference of "+ex.diffPct.toFixed(1)+"% between two independent measurements of the same angle. At the stated distance from the edge your film thickness came out as "+ex.tS.toFixed(2)+" micrometres against the accepted "+ex.tAcc.toFixed(2)+" micrometres, a percentage error of "+ex.tErr.toFixed(1)+"%. The lesson: a uniform wedge gives equally spaced fringes because its thickness grows in a straight line, and the agreement of two different methods on one angle is the strongest check on a measurement.");
+      completeExp(session.exp,ex.score,explain);
+      if(session._wedgePaint)session._wedgePaint();
+    };
+    return;
+  }
+  const sumLine32=b.samples.map((s2,i2)=>{
+    const e2x=wedgeExtract(s2);
+    return T("العينة ","Sample ")+(i2+1)+" ("+T(s2.liq.ar,s2.liq.en)+"): "+(e2x.ok?T("مكتملة","complete"):T("أهداب ","fringes ")+s2.rows.length);
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine32}</p>`;
+  pD.innerHTML=out;
+}
+
+/* ---------- Exp 45 flagship helpers ---------- */
+function slit2Smp(b){return b.samples[b.ix];}
+/* The shipped extraction of Exp 45, pure: the fringe spacing
+   is the slope of the line through the two recorded positions
+   against their orders, the wavelength follows from
+   lambda = spacing x d / D at the distance of the
+   measurement, and the score is the shipped
+   100 - percentage error. Every field the state line or the
+   panels read is always present. */
+function slitExtract(smp){
+  if(smp.recL==null||smp.recR==null)return {ok:false,hasL:smp.recL!=null,hasR:smp.recR!=null,span:0,fit:null,spacing:0,lamH:0,pctErr:0,score:0};
+  const span=smp.recR-smp.recL;
+  const pts=[{x:-smp.N,y:smp.recL},{x:smp.N,y:smp.recR}];
+  const fit=labFit(pts,"x","y");
+  const spacing=fit.slope;
+  const lamH=spacing*smp.d/smp.D*1000;
+  const pctErr=Math.abs(lamH-smp.lam)/smp.lam*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  return {ok:true,hasL:true,hasR:true,span:span,fit:fit,spacing:spacing,lamH:lamH,pctErr:pctErr,score:score};
+}
+/* Scene geometry of the rebuilt Exp 45, shared by the
+   drawing and the hit tests: the centimetre scale of the
+   rail is measured from the slit plate at x = 170, the
+   screen face sits exactly on the tick of the standing
+   distance D, and the front view of the screen is centred at
+   x = 360 with 500 px across 96 mm. */
+const SLIT2={slitX:170,pxCm:4.25,cxS:360,pxMm:500/96};
+function slit2ScrX(D){return SLIT2.slitX+D*100*SLIT2.pxCm;}
+function slit2MarkerFromX(x){return Math.max(-45,Math.min(45,Math.round((x-SLIT2.cxS)/SLIT2.pxMm*2)/2));}
+function slit2Tx(smp,side){return SLIT2.cxS+(side==="L"?-1:1)*smp.N*smp.dy*SLIT2.pxMm;}
+function slit2BracketHW(smp){return Math.max(6,smp.dy*SLIT2.pxMm*0.29+4);}
+/* The shipped distance change of Exp 45: the screen slides
+   to a new audited stop of the sample, the fringe spacing
+   and the span order follow from the same slitDy and slitN
+   the generator uses, the pattern rescales live, and the
+   recorded positions clear because they belong to the old
+   distance. Returns the hint text for the move. */
+function slit2SetD(smp,nd){
+  if(nd===smp.D)return null;
+  const had=smp.recL!=null||smp.recR!=null;
+  smp.D=nd;smp.dy=slitDy(smp.lam,smp.d,nd);smp.N=slitN(smp.dy);
+  smp.recL=null;smp.recR=null;smp.marker=0;
+  return had
+    ?T("أزلقت الشاشة إلى البُعد الجديد D = "+nd.toFixed(2)+" م فأُعيد رسم الأهداب بتباعدها الجديد ومُسحت المواضع المسجلة لأنها تنتمي إلى البُعد القديم: سجّل الهدفين من جديد عند هذا البُعد.","You slid the screen to the new distance D = "+nd.toFixed(2)+" m, so the fringes were redrawn at their new spacing and the recorded positions were cleared, because they belong to the old distance: record both targets again at this distance.")
+    :T("أزلقت الشاشة إلى البُعد الجديد D = "+nd.toFixed(2)+" م فأُعيد رسم الأهداب بتباعدها الجديد: حاذِ وسجّل الهدفين عند هذا البُعد.","You slid the screen to the new distance D = "+nd.toFixed(2)+" m, so the fringes were redrawn at their new spacing: align and record both targets at this distance.");
+}
+/* ---------- Exp 45 flagship scene: a realistic optical
+   bench in a 720 x 500 workspace. The laser, the double slit
+   and the screen stand on the rail in the side view, the
+   centimetre scale measured from the slit plate and the
+   screen face standing exactly on the tick of the standing
+   distance; the screen is dragged along the rail by hand
+   between the audited stops of the sample. Below it, the
+   front view of the screen carries the fringe pattern drawn
+   live from the sample spacing itself, the amber brackets
+   of the two stated targets, the printed millimetre ruler
+   and the measuring marker, dragged by hand in 0.5 mm
+   steps, with a magnified ruler strip along the bottom
+   drawn at the standing marker position itself. The samples
+   tray at the top left holds three double slit samples from
+   the generator range, each keeping its own preserved
+   positions, graph and extraction. Every value in the scene
+   comes from the sample state and slitExtract, the same
+   source the extraction uses, at full precision. */
+function slit2SceneInner(b){
+  const smp=slit2Smp(b);
+  const col=LAB_SLIT.cols[smp.lam];
+  const scrX=slit2ScrX(smp.D),beamY=204;
+  /* ----- samples tray (top left) ----- */
+  let trayRows="";
+  for(let s=0;s<3;s++){
+    const sm=b.samples[s],ry=48+s*28,fitted=s===b.ix;
+    const exS=slitExtract(sm);
+    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):T("بُعد ","D ")+sm.D.toFixed(2)+" m";
+    trayRows+=`
+    <g opacity="${fitted?0.45:1}">
+      <circle cx="40" cy="${ry+13}" r="9.5" fill="${LAB_SLIT.cols[sm.lam]}" stroke="#14171b" stroke-width="1"/>
+      <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#14171b">${s+1}</text>
+      <text x="60" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4" dir="ltr">d = ${sm.d.toFixed(2)} mm</text>
+      <text x="196" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
+    </g>`;
+  }
+  /* ----- rail: centimetre scale from the slit plate ----- */
+  let cm="";
+  for(let c=0;c<=120;c++){
+    const x=SLIT2.slitX+c*SLIT2.pxCm;if(x>684)break;
+    const h=c%20===0?9:(c%10===0?6:3.5);
+    cm+=`<line x1="${x.toFixed(1)}" y1="250" x2="${x.toFixed(1)}" y2="${(250-h).toFixed(1)}" stroke="rgba(10,16,22,.55)" stroke-width="${c%10===0?1.1:0.8}"/>`;
+    if(c%20===0)cm+=`<text x="${x.toFixed(1)}" y="236" text-anchor="middle" font-size="9" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${c}</text>`;
+  }
+  /* ----- front view: fringe pattern from the sample spacing ----- */
+  let fringes="";
+  for(let k=-11;k<=11;k++){
+    const env=k===0?1:Math.pow(Math.sin(Math.PI*k/12)/(Math.PI*k/12),2);
+    if(env<0.02)continue;
+    const w=Math.max(1.6,smp.dy*SLIT2.pxMm*0.58),x=SLIT2.cxS+k*smp.dy*SLIT2.pxMm;
+    fringes+=`<rect x="${(x-w/2).toFixed(1)}" y="286" width="${w.toFixed(1)}" height="84" rx="${(w/2).toFixed(1)}" fill="${col}" opacity="${(0.14+0.78*env).toFixed(2)}"/>`;
+  }
+  const bracket=(side)=>{
+    const sgn=side==="L"?-1:1,tx=slit2Tx(smp,side),hw=slit2BracketHW(smp);
+    const x0=tx-hw,x1=tx+hw,y0=274,y1=382,selT=smp.target===side;
+    return `<path d="M ${x0.toFixed(1)} ${y0+8} V ${y0} H ${x0+8} M ${x1-8} ${y0} H ${x1.toFixed(1)} V ${y0+8} M ${x1.toFixed(1)} ${y1-8} V ${y1} H ${x1-8} M ${x0+8} ${y1} H ${x0.toFixed(1)} V ${y1-8}" fill="none" stroke="#f0b93e" stroke-width="${selT?2:1.4}" opacity="${selT?1:0.45}"/>
+     <text x="${tx.toFixed(1)}" y="266" text-anchor="middle" font-size="11" font-weight="700" fill="${selT?"#f0b93e":"#9a8a5a"}">m = ${sgn<0?"−":"+"}${smp.N}</text>`;
+  };
+  let ruler="";
+  for(let v=-48;v<=48;v++){
+    const x=SLIT2.cxS+v*SLIT2.pxMm,h=v%10===0?11:(v%5===0?7.5:4.5);
+    ruler+=`<line x1="${x.toFixed(1)}" y1="382" x2="${x.toFixed(1)}" y2="${(382+h).toFixed(1)}" stroke="#5b6672" stroke-width="${v%5===0?1.1:0.7}"/>`;
+    if(v%10===0)ruler+=`<text x="${x.toFixed(1)}" y="414" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${v}</text>`;
+  }
+  const mx=SLIT2.cxS+smp.marker*SLIT2.pxMm;
+  /* ----- magnified ruler strip, drawn at the standing marker ----- */
+  let magTicks="";
+  for(let k=-16;k<=16;k++){
+    const v=smp.marker+k*0.5;if(v<-48||v>48)continue;
+    const x=360+k*20,isInt=Math.abs(v-Math.round(v))<1e-9;
+    magTicks+=`<line x1="${x}" y1="478" x2="${x}" y2="${478-(isInt?14:9)}" stroke="#aeb9c4" stroke-width="${isInt?1.2:0.7}"/>`;
+    if(isInt&&Math.round(v)%2===0)magTicks+=`<text x="${x}" y="462" text-anchor="middle" font-size="9" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${Math.round(v)}</text>`;
+  }
+  const sel=b.sel||"marker";
+  const recCount=(smp.recL!=null?1:0)+(smp.recR!=null?1:0);
+  return `
+   <defs>
+    <linearGradient id="slit2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
+    <linearGradient id="slit2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a7b3c0"/><stop offset=".45" stop-color="#67727f"/><stop offset="1" stop-color="#39434e"/></linearGradient>
+    <linearGradient id="slit2Rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b99a8"/><stop offset="1" stop-color="#4a555f"/></linearGradient>
+    <linearGradient id="slit2Plate" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#626f7c"/><stop offset=".5" stop-color="#b3bec9"/><stop offset="1" stop-color="#57626e"/></linearGradient>
+    <linearGradient id="slit2Scr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dfe6ec"/><stop offset="1" stop-color="#aeb9c4"/></linearGradient>
+   </defs>
+   <rect x="0" y="0" width="720" height="500" fill="url(#slit2Bg)"/>
+   <rect x="0" y="430" width="720" height="70" fill="#22262c"/>
+   <rect x="0" y="430" width="720" height="4" fill="#39414b"/>
+   <g>
+    <rect x="20" y="18" width="308" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="23" y="21" width="302" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    <text x="174" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("عينات الشق المزدوج","DOUBLE SLIT SAMPLES")}</text>
+    ${trayRows}
+   </g>
+   <g>
+    <rect x="340" y="18" width="200" height="82" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <text x="352" y="38" font-size="10" font-weight="700" fill="#9fb0bd">${T("العينة قيد القياس","SAMPLE IN USE")}</text>
+    <text x="352" y="58" font-size="11" font-weight="700" fill="#e8eef4"><tspan dir="ltr">d = ${smp.d.toFixed(2)} mm</tspan></text>
+    <text x="352" y="76" font-size="10.5" fill="#aeb9c4"><tspan dir="ltr">D = ${smp.D.toFixed(2)} m</tspan> · <tspan dir="ltr">N = ${smp.N}</tspan> · <tspan dir="ltr">2N = ${2*smp.N}</tspan></text>
+    <text x="352" y="92" font-size="9.5" fill="#8b96a1">${T("المواضع المسجلة ","POSITIONS RECORDED ")}${recCount}/2</text>
+   </g>
+   <g>
+    <rect x="552" y="18" width="148" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <text x="626" y="37" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1" fill="#9fb0bd">MARKER</text>
+    <rect x="566" y="46" width="120" height="46" rx="6" fill="#0b1a21" stroke="#3c454f" stroke-width="1"/>
+    <text x="618" y="79" text-anchor="middle" font-size="27" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">${smp.marker.toFixed(1)}</text>
+    <text x="678" y="79" text-anchor="end" font-size="10" fill="#9fb0bd">mm</text>
+    <text x="626" y="114" text-anchor="middle" font-size="9.5" font-weight="700" fill="#f0b93e">TARGET m = ${smp.target==="L"?"−":"+"}${smp.N}</text>
+    <text x="626" y="130" text-anchor="middle" font-size="8.8" fill="#8b96a1">LC = 0.5 mm</text>
+   </g>
+   <text x="40" y="154" font-size="10" fill="#aeb9c4">${T("السكة البصرية، منظر جانبي (التدريج بالسنتيمتر من لوحة الشق): اسحب الشاشة على السكة","OPTICAL RAIL, SIDE VIEW (cm scale from the slit plate): drag the screen along the rail")}</text>
+   <g>
+    <rect x="44" y="186" width="38" height="36" rx="7" fill="url(#slit2Steel)" stroke="#0e1114" stroke-width="1.3"/>
+    <rect x="44" y="186" width="38" height="11" rx="7" fill="#ffffff" opacity=".18"/>
+    ${filmScrew(50,192)}${filmScrew(76,192)}
+    <circle cx="51" cy="214" r="2.6" fill="${col}" stroke="#0e1114" stroke-width="0.8"/>
+    <rect x="82" y="199" width="7" height="10" fill="url(#slit2Steel)" stroke="#0e1114" stroke-width="0.8"/>
+    <circle cx="92" cy="${beamY}" r="3" fill="${col}" stroke="#0e1114" stroke-width="0.9"/>
+    <rect x="59" y="222" width="8" height="20" fill="url(#slit2Steel)" stroke="#0e1114" stroke-width="0.8"/>
+    <text x="63" y="176" text-anchor="middle" font-size="10" fill="#aeb9c4">${T("ليزر","laser")}</text>
+    <line x1="92" y1="${beamY}" x2="167" y2="${beamY}" stroke="${col}" stroke-width="2.4" opacity="0.9"/>
+    <polygon points="173,${beamY} ${scrX},${beamY-27} ${scrX},${beamY+27}" fill="${col}" opacity="0.05"/>
+    <line x1="173" y1="${beamY}" x2="${scrX}" y2="${beamY-26}" stroke="${col}" stroke-width="1.3" opacity="0.32"/>
+    <line x1="173" y1="${beamY}" x2="${scrX}" y2="${beamY}" stroke="${col}" stroke-width="1.3" opacity="0.48"/>
+    <line x1="173" y1="${beamY}" x2="${scrX}" y2="${beamY+26}" stroke="${col}" stroke-width="1.3" opacity="0.32"/>
+    <rect x="167" y="178" width="6" height="52" fill="url(#slit2Plate)" stroke="#0e1114" stroke-width="1.1"/>
+    <rect x="167" y="${beamY-3}" width="6" height="6" fill="${col}" opacity="0.85"/>
+    <rect x="169" y="230" width="4" height="14" fill="url(#slit2Steel)"/>
+    <text x="170" y="160" text-anchor="middle" font-size="10" fill="#aeb9c4">${T("الشق المزدوج","double slit")}</text>
+    <text x="170" y="173" text-anchor="middle" font-size="9.5" fill="#aeb9c4" dir="ltr">d = ${smp.d.toFixed(2)} mm</text>
+    <rect x="40" y="250" width="648" height="8" rx="2" fill="url(#slit2Rail)" stroke="#0e1114" stroke-width="0.9"/>
+    ${cm}
+    ${sel==="screen"?`<rect x="${(scrX-28).toFixed(1)}" y="146" width="56" height="112" fill="none" stroke="#f0b93e" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.9"/>`:""}
+    <rect x="${(scrX-6).toFixed(1)}" y="162" width="12" height="80" fill="url(#slit2Scr)" stroke="#0e1114" stroke-width="1.3"/>
+    <rect x="${(scrX-17).toFixed(1)}" y="242" width="34" height="9" rx="2" fill="url(#slit2Steel)" stroke="#0e1114" stroke-width="0.8"/>
+    <text x="${scrX.toFixed(1)}" y="152" text-anchor="middle" font-size="10" fill="#aeb9c4">${T("الشاشة","screen")}</text>
+    <text x="${scrX.toFixed(1)}" y="272" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f0b93e" dir="ltr">D = ${smp.D.toFixed(2)} m</text>
+   </g>
+   <text x="110" y="270" font-size="10" fill="#aeb9c4">${T("الشاشة من الأمام: اسحب علامة القياس، واضغط قوسًا لتحديد هدفه","SCREEN, FRONT VIEW: drag the marker, tap a bracket to select its target")}</text>
+   <g>
+    <rect x="110" y="280" width="500" height="96" fill="#0b1a21"/>
+    ${fringes}
+    ${bracket("L")}${bracket("R")}
+    <rect x="110" y="280" width="500" height="96" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+    <rect x="110" y="382" width="500" height="18" fill="#242a31"/>
+    ${ruler}
+    <line x1="${mx.toFixed(1)}" y1="268" x2="${mx.toFixed(1)}" y2="406" stroke="#f0b93e" stroke-width="2"/>
+    <polygon points="${mx.toFixed(1)},262 ${(mx-5).toFixed(1)},272 ${(mx+5).toFixed(1)},272" fill="#f0b93e"/>
+    ${sel==="marker"?`<rect x="${(mx-10).toFixed(1)}" y="406" width="20" height="7" rx="3" fill="#f0b93e" opacity="0.9"/>`:""}
+   </g>
+   <g>
+    <text x="40" y="446" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("مسطرة الشاشة مكبرة عند موضع العلامة · أصغر قسم ","SCREEN RULER, MAGNIFIED AT THE MARKER · LC ")}<tspan dir="ltr">0.5 mm</tspan></text>
+    <rect x="32" y="452" width="656" height="44" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <line x1="40" y1="478" x2="680" y2="478" stroke="#4a545f" stroke-width="1.4"/>
+    ${magTicks}
+    <line x1="360" y1="456" x2="360" y2="492" stroke="#57c98a" stroke-width="1.8"/>
+    <text x="360" y="493" text-anchor="middle" font-size="8.5" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">${smp.marker.toFixed(1)}</text>
+   </g>`;
+}
+function buildSlit2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one session slit sample) into the samples
+     shape: the old sample becomes the first sample and keeps
+     its wavelength, separation, distance, spacing, order,
+     marker, target and recorded positions. */
+  if(!Array.isArray(b.samples)){
+    const first={lam:b.lam,d:b.d,D:b.D,dy:b.dy,N:b.N,marker:b.marker||0,target:b.target||"L",recL:b.recL!=null?b.recL:null,recR:b.recR!=null?b.recR:null};
+    const cs=slitCombos().filter(c=>!(c.lam===b.lam&&c.d===b.d));
+    const mk=c=>({lam:c.lam,d:c.d,D:c.D,dy:c.dy,N:c.N,marker:0,target:"L",recL:null,recR:null});
+    b.samples=[first,mk(cs[ri(0,cs.length-1)]),mk(cs[ri(0,cs.length-1)])];
+    b.ix=0;b.tblOpen=false;b.sel="marker";
+    delete b.tab;
+  }
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="slitState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="slitScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة الشق المزدوج: اسحب علامة القياس بيدك على منظر الشاشة الأمامي، واضغط قوسي الهدفين لتحديد الهدف، واسحب الشاشة على السكة لتغيير بُعدها، واضغط العينات على الصينية لتبديلها، واستخدم الأسهم للتحريك","The double slit bench workspace: drag the measuring marker by hand on the front view of the screen, tap the two target brackets to select the target, drag the screen along the rail to change its distance, tap the samples on the tray to switch them, and use the arrow keys to move")}"><svg id="slit2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("سكة بصرية واقعية: ليزر وشق مزدوج وشاشة تنزلق على تدريج سنتيمتري يُقاس من لوحة الشق، وأسفلها منظر الشاشة الأمامي بنمط الأهداب وقوسين حول الهدبين الهدفين ومسطرة مليمترية وعلامة قياس متحركة وشريط مسطرة مكبر عند موضع العلامة، وصينية عليها ثلاث عينات شق مزدوج","A realistic optical rail: a laser, a double slit and a screen sliding on a centimetre scale measured from the slit plate, and below it the front view of the screen with the fringe pattern, brackets around the two target fringes, a millimetre ruler, a movable measuring marker and a magnified ruler strip at the marker position, and a tray with three double slit samples")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="slitTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="slitRec" style="flex:1;min-height:52px"></button>
+   </div>
+   <p class="small lab-hint" id="slitHint"></p>
+   <div id="slitTblPanel" style="display:none"></div>
+   <div id="slitData"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#slitHint");
+  const svg=q("#slit2Svg");
+  const smp=()=>slit2Smp(b);
+  const paintScene=()=>{if(svg)svg.innerHTML=slit2SceneInner(b);};
+  const paintState=()=>{
+    const sm=smp(),ex=slitExtract(sm);
+    const done=b.samples.filter(s2=>slitExtract(s2).ok).length;
+    const recCount=(sm.recL!=null?1:0)+(sm.recR!=null?1:0);
+    const tb=q("#slitTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+recCount+")";
+    const rb=q("#slitRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished"):T("تسجيل موضع هذا الهدف (موضع العلامة الواقف الآن)","Record this target position (the standing marker position)");
+    const stx=q("#slitState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("العينة قيد القياس: شق مزدوج فاصله المعلن d يساوي "+sm.d.toFixed(2)+" mm، العينة "+(b.ix+1)+" من 3، وشاشتها على بُعد معلن D يساوي "+sm.D.toFixed(2)+" m تقرؤه على تدريج السكة من لوحة الشق، ورتبة الامتداد المعلنة N تساوي "+sm.N+": الامتداد الكامل عبر "+(2*sm.N)+" هدبًا من الرتبة "+(-sm.N)+" إلى الرتبة +"+sm.N+". الهدف المحدد الآن هو "+(sm.target==="L"?"الأيسر (الرتبة "+(-sm.N)+")":"الأيمن (الرتبة +"+sm.N+")")+" وعلامة القياس واقفة عند "+sm.marker.toFixed(1)+" mm على مسطرة الشاشة. المواضع المسجلة لهذه العينة: الأيسر "+(sm.recL==null?"غير مسجل بعد":"مسجل عند "+sm.recL.toFixed(1)+" mm")+"، والأيمن "+(sm.recR==null?"غير مسجل بعد":"مسجل عند "+sm.recR.toFixed(1)+" mm")+"."+(ex.ok?" اكتمل امتداد هذه العينة واستخراجها مفتوح بالأسفل.":"")+" تنبيه: تغيير بُعد الشاشة بسحبها على السكة يمسح المواضع المسجلة عند البُعد القديم. العينات المكتملة "+done+" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن.","The sample in use: a double slit of stated separation d = "+sm.d.toFixed(2)+" mm, sample "+(b.ix+1)+" of 3, its screen at the stated distance D = "+sm.D.toFixed(2)+" m, read on the rail scale from the slit plate, and the stated span order N = "+sm.N+": the full span runs across "+(2*sm.N)+" fringes, from order "+(-sm.N)+" to order +"+sm.N+". The target selected now is the "+(sm.target==="L"?"left one (order "+(-sm.N)+")":"right one (order +"+sm.N+")")+" and the measuring marker stands at "+sm.marker.toFixed(1)+" mm on the screen ruler. The recorded positions of this sample: the left one "+(sm.recL==null?"is not recorded yet":"is recorded at "+sm.recL.toFixed(1)+" mm")+", and the right one "+(sm.recR==null?"is not recorded yet":"is recorded at "+sm.recR.toFixed(1)+" mm")+"."+(ex.ok?" The span of this sample is complete and its extraction is open below.":"")+" Note: changing the screen distance by dragging the screen along the rail clears the positions recorded at the old distance. Completed samples "+done+" of 3, and the sample adopted at the finish is the one in use now.");
+  };
+  const paintAll=()=>{paintScene();paintState();paintSlit2Data(session);};
+  session._slitPaint=paintAll;
+  const fitSample=ix=>{
+    if(ix===b.ix)return;
+    b.ix=ix;
+    paintAll();
+    const sm=smp();
+    hint.textContent=T("انتقلت إلى عينة شق مزدوج فاصله "+sm.d.toFixed(2)+" mm: مواضعها ورسمها واستخراجها محفوظة كما تركتها عند بُعد "+sm.D.toFixed(2)+" m. بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to the double slit sample of separation "+sm.d.toFixed(2)+" mm: its positions, graph and extraction are preserved exactly as you left them at the distance "+sm.D.toFixed(2)+" m. The data of the other samples are preserved exactly as they are and never mix.");
+  };
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#slitTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#slitTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through a
+     letterbox aware transform, so the rAF throttled repaints
+     (which replace only the inner content) never drop a drag
+     or its pointer capture. A tap on a tray sample or on a
+     target bracket acts at pointerdown itself. Drag state is
+     cleared on pointerup, on pointercancel, and whenever a
+     move arrives with no button held. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const s=Math.min(r.width/720,r.height/500);
+    const ox=(r.width-720*s)/2,oy=(r.height-500*s)/2;
+    return {x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};
+  };
+  const applyScreenX=(sm,x)=>{
+    const stops=slitStops(sm.lam,sm.d);
+    const nd=Math.max(stops[0],Math.min(stops[stops.length-1],Math.round(((x-SLIT2.slitX)/(100*SLIT2.pxCm))*10)/10));
+    const msg=slit2SetD(sm,nd);
+    if(msg)hint.textContent=msg;
+  };
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished||drag)return;
+    const p=svgPt(e),sm=smp();
+    if(p.x>=20&&p.x<=328&&p.y>=44&&p.y<=136){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
+      if(row!==b.ix)fitSample(row);
+      return;
+    }
+    const scrX=slit2ScrX(sm.D);
+    if(p.x>=scrX-30&&p.x<=scrX+30&&p.y>=144&&p.y<=256){
+      drag={role:"screen"};
+      b.sel="screen";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+      return;
+    }
+    if(p.x>=100&&p.x<=620&&p.y>=256&&p.y<=424){
+      drag={role:"marker"};
+      b.sel="marker";
+      const hw=slit2BracketHW(sm)+10;
+      if(Math.abs(p.x-slit2Tx(sm,"L"))<=hw)sm.target="L";
+      else if(Math.abs(p.x-slit2Tx(sm,"R"))<=hw)sm.target="R";
+      sm.marker=slit2MarkerFromX(p.x);
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    const p=svgPt(e),sm=smp();
+    if(drag.role==="marker"){
+      const hw=slit2BracketHW(sm)+10;
+      if(Math.abs(p.x-slit2Tx(sm,"L"))<=hw)sm.target="L";
+      else if(Math.abs(p.x-slit2Tx(sm,"R"))<=hw)sm.target="R";
+      sm.marker=slit2MarkerFromX(p.x);
+    }
+    else applyScreenX(sm,p.x);
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#slitScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    const sm=smp();
+    if(b.sel==="screen"){
+      const stops=slitStops(sm.lam,sm.d);
+      const nd=Math.max(stops[0],Math.min(stops[stops.length-1],Math.round((sm.D+(up?0.1:-0.1))*10)/10));
+      const msg=slit2SetD(sm,nd);
+      if(msg)hint.textContent=msg;
+    }else{
+      sm.marker=Math.max(-45,Math.min(45,Math.round((sm.marker+(up?0.5:-0.5))*2)/2));
+    }
+    paintAll();
+  });
+  q("#slitRec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    const sm=smp();
+    if(sm.target==="L"){
+      if(!(sm.marker<0)){hint.textContent=T("الهدف الأيسر يقع يسار الهدب المركزي: حرّك العلامة إلى اليسار من الصفر.","The left target sits to the left of the central fringe: move the marker to the left of zero.");return;}
+      sm.recL=sm.marker;
+    }else{
+      if(!(sm.marker>0)){hint.textContent=T("الهدف الأيمن يقع يمين الهدب المركزي: حرّك العلامة إلى اليمين من الصفر.","The right target sits to the right of the central fringe: move the marker to the right of zero.");return;}
+      sm.recR=sm.marker;
+    }
+    paintAll();
+    const ex=slitExtract(sm);
+    hint.textContent=ex.ok?T("سُجّل الموضع واكتمل الامتداد: استخراج هذه العينة مفتوح أسفل مساحة العمل.","Position recorded and the span is complete: the extraction of this sample is open below the workspace."):T("سُجّل الموضع. اختر الهدف الآخر بضغط قوسه في المشهد وحاذِ العلامة على مركزه وسجّله.","Position recorded. Choose the other target by tapping its bracket in the scene, align the marker on its centre, and record it.");
+  };
+  paintAll();
+}
+function paintSlit2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#slitTblPanel"),pD=stage.querySelector("#slitData");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.samples))return;
+  const smp=slit2Smp(b);
+  const ex=slitExtract(smp);
+  const fmt=v=>v==null?T("غير مسجل بعد","not recorded yet"):v.toFixed(1);
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة الشق المزدوج فاصله ","Table of the double slit sample of separation ")}<b dir="ltr">d = ${smp.d.toFixed(2)} mm</b>${T(" وشاشتها عند "," and its screen at ")}<b dir="ltr">D = ${smp.D.toFixed(2)} m</b>${T(". مسطرة الشاشة أصغر قسم فيها 1 مليمتر وتُقرأ المواضع لأقرب 0.5 مليمتر. كل موضع قرأته على المسطرة عند وقوف العلامة نفسه، والمواضع تنتمي إلى بُعدها: تغيير البعد يمسحها. والاستخراج يفتح حين يكتمل الامتداد بطرفيه."," . The screen ruler has a least count of 1 mm and positions are read to the nearest 0.5 mm. Every position is one you read on the ruler at the same standing position of the marker, and positions belong to their distance: changing the distance clears them. The extraction opens when the span is complete at both ends.")}</p>`;
+  th+=`<table class="tt"><thead><tr><th>${T("الهدف","Target")}</th><th>${T("رتبة الهدب m","Fringe order m")}</th><th>${T("الموضع على مسطرة الشاشة (mm)","Position on the screen ruler (mm)")}</th></tr></thead><tbody>
+   <tr><td>${T("الهدب الأيسر","Left fringe")}</td><td dir="ltr">-${smp.N}</td><td dir="ltr">${fmt(smp.recL)}</td></tr>
+   <tr><td>${T("الهدب الأيمن","Right fringe")}</td><td dir="ltr">+${smp.N}</td><td dir="ltr">${fmt(smp.recR)}</td></tr>
+   </tbody></table>`;
+  if((smp.recL!=null||smp.recR!=null)&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="slitClearSmp" style="margin-top:8px;min-height:44px">${T("مسح موضعي هذه العينة والبدء من جديد","Clear the positions of this sample and start afresh")}</button>`;
+  pT.innerHTML=th;
+  const clrS=pT.querySelector("#slitClearSmp");
+  if(clrS)clrS.onclick=()=>{smp.recL=null;smp.recR=null;if(session._slitPaint)session._slitPaint();};
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T("شق فاصله ","slit of separation ")}<span dir="ltr">d = ${smp.d.toFixed(2)} mm</span>${T(" : موضع الهدب على مسطرة الشاشة مقابل رتبته، وميل الخط هو تباعد الأهداب"," : fringe position on the screen ruler against its order, and the slope of the line is the fringe spacing")}</h3>`;
+  if(!ex.ok){
+    const miss=[];
+    if(!ex.hasL)miss.push(T("موضع الهدف الأيسر (الرتبة −"+smp.N+")","the position of the left target (order −"+smp.N+")"));
+    if(!ex.hasR)miss.push(T("موضع الهدف الأيمن (الرتبة +"+smp.N+")","the position of the right target (order +"+smp.N+")"));
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين يكتمل الامتداد. الناقص الآن: ","The graph and extraction unlock when the span is complete. Still missing: ")}${miss.join(T(" · "," · "))}${T(". الامتداد يحتاج طرفيه معًا: تباعد الأهداب هو ميل الخط المار بموضعيك على رسم الموضع مقابل الرتبة، وطرف واحد وحده لا يحدد أي ميل."," . The span needs both of its ends together: the fringe spacing is the slope of the line through your two positions on the graph of position against order, and one end alone fixes no slope.")}</p>`;
+    pD.innerHTML=out;
+    return;
+  }
+  const pts=[{x:-smp.N,y:smp.recL},{x:smp.N,y:smp.recR}];
+  const yLim=Math.ceil((Math.max(Math.abs(smp.recL),Math.abs(smp.recR))+6)/5)*5;
+  out+=labPlot12(pts,{prefix:"slit2G",aria:T("رسم موضع الهدب على مسطرة الشاشة مقابل رتبته من موضعيك المسجلين مع خط أفضل مطابقة","Graph of fringe position on the screen ruler against its order, from your two recorded positions, with the best fit line"),xTitle:T("رتبة الهدب m","Fringe order m"),yTitle:T("الموضع على مسطرة الشاشة (mm)","Position on the screen ruler (mm)"),xMin:-(smp.N+2),xMax:smp.N+2,yMin:-yLim,yMax:yLim,fit:ex.fit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+  out+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("الامتداد المقاس عبر الهدفين","Measured span across the two targets")}</span><b dir="ltr">${ex.span.toFixed(1)} mm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة الميل: ميل خطك = (الموضع الأيمن − الموضع الأيسر) ÷ (الرتبة اليمنى − الرتبة اليسرى) = ","Slope step: the slope of your line = (right position − left position) / (right order − left order) = ")}<span dir="ltr">(${smp.recR.toFixed(1)} − (${smp.recL.toFixed(1)})) / (${smp.N} − (−${smp.N})) = ${ex.span.toFixed(1)} / ${2*smp.N}</span></span><b dir="ltr">${ex.fit.slope.toFixed(3)} mm</b></div>
+     <div class="lab-xrow"><span>${T("تباعد أهدابك Δy (هو ميل خطك نفسه)","Your fringe spacing Δy (the slope of your line itself)")}</span><b dir="ltr">${ex.spacing.toFixed(3)} mm</b></div>
+     <div class="lab-xrow"><span>${T("طولك الموجي من λ = Δy · d / D","Your wavelength from λ = Δy · d / D")}</span><b dir="ltr">${ex.lamH.toFixed(0)} nm</b></div>
+     <div class="lab-xrow"><span>${T("الطول الموجي المقبول لليزر","Accepted wavelength of the laser")}</span><b dir="ltr">${smp.lam} nm</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${ex.pctErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="slitFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  const sumLine45=b.samples.map((s2,i2)=>{
+    const e2x=slitExtract(s2);
+    return T("العينة ","Sample ")+(i2+1)+" ("+T("فاصل ","separation ")+s2.d.toFixed(2)+" mm): "+(e2x.ok?T("مكتملة","complete"):T("مواضع ","positions ")+((s2.recL!=null?1:0)+(s2.recR!=null?1:0))+"/2");
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine45}</p>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#slitFinish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    try{window.LAB_REPORT={n:45,rows:[[-smp.N,smp.recL],[smp.N,smp.recR]],cols:{m:["رتبة الهدب m","Fringe order m"],y:["الموضع على مسطرة الشاشة (mm)","Position on the screen ruler (mm)"]},meta:{d:smp.d,D:smp.D,N:smp.N,span:+ex.span.toFixed(1),spacing:+ex.spacing.toFixed(3),lamExt:+ex.lamH.toFixed(0),lamAcc:smp.lam},graph:{pts:[[-smp.N,smp.recL],[smp.N,smp.recR]]},result:{sym:"λ",value:+ex.lamH.toFixed(0),unit:"nm",accepted:smp.lam,errPct:ex.pctErr}};}catch(e){}
+    const explain=T(
+      "قست طول موجة الليزر بنفسك من امتداد واحد طويل: سحبت علامة القياس بيدك وحاذيتها على مركز الهدب الساطع الذي يبعد "+AR(smp.N)+" رتب يسار المركز ثم مثيله يمين المركز على مسطرة الشاشة، فجاء الامتداد بينهما "+AR(ex.span.toFixed(1))+" مليمتر عبر "+AR(2*smp.N)+" تباعدًا، ورسم موضعيك مقابل الرتبة استقام على خط ميله "+AR(ex.spacing.toFixed(3))+" مليمتر لكل هدب، وهو تباعد أهدابك نفسه. ومن العلاقة λ = Δy d / D جاء طولك الموجي "+AR(ex.lamH.toFixed(0))+" نانومتر مقابل المقبول "+AR(smp.lam)+" نانومتر، بنسبة خطأ "+AR(ex.pctErr.toFixed(1))+"٪. الدرس: خطأ القراءة نصف المليمتر نفسه الذي كان سيفسد قياس تباعد واحد قُسم هنا على الامتداد كله، فكلما اتسع الامتداد بعدد الأهداب صغُر أثر خطأ القراءة الواحد.",
+      "You measured the wavelength of the laser yourself from one long span: you dragged the measuring marker by your hand and aligned it on the centre of the bright fringe of order "+(-smp.N)+" and then of order +"+smp.N+" on the screen ruler, and the span between them came out as "+ex.span.toFixed(1)+" mm across "+(2*smp.N)+" spacings, and the graph of your two positions against order straightened onto a line whose slope is "+ex.spacing.toFixed(3)+" mm per fringe, which is your fringe spacing itself. From lambda = delta y d / D your wavelength came out as "+ex.lamH.toFixed(0)+" nm against the accepted "+smp.lam+" nm, a percentage error of "+ex.pctErr.toFixed(1)+"%. The lesson: the same half millimetre reading error that would have ruined a single spacing measurement is divided here by the whole span, so the wider the span in fringes, the smaller the effect of one reading error.");
+    completeExp(session.exp,ex.score,explain);
+    if(session._slitPaint)session._slitPaint();
+  };
+}
 
 /* ============================================================
    PHASE 2, BATCH 14: Experiments 46, 47 and 48 (optics:
