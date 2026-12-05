@@ -32548,16 +32548,25 @@ function paintTrData(session){
    is drawn from 0.8, 1.0, 1.2, 1.5 and 2.0 V. The counting
    method is stated on the bench: the disc marker starts
    at the reference line when the stopwatch starts, the
-   disc turns only while the watch runs, and the learner
-   counts full turns over 10 experiment seconds (the scaled
-   stopwatch runs at factor 0.5, so 1 experiment second is
-   2 real seconds and the fastest disc speed is about 1.1
-   turns per real second). Rows are only accepted at speeds
-   of at least 1 rev per experiment second. Over every
-   threshold, every subset of five or more recordable
-   voltages, and stop times from 9.9 to 10.1 experiment
-   seconds, the audited worst error of the fitted slope
-   against km is 1.01 percent.
+   disc turns only while the watch runs — driven by the
+   stopwatch's own elapsed experiment time, one time base
+   for disc, counter and watch (corrected 2026-12-05; the
+   shipped frame-delta integrator under-rotated the disc
+   below 20 fps and live sessions extracted 0.126 and
+   0.100 against 0.20) — and the learner reads the disc's
+   revolutions on the digital counter, to 0.01 rev, over
+   10 experiment seconds (the scaled stopwatch runs at
+   factor 0.5, so 1 experiment second is 2 real seconds
+   and the fastest disc speed is about 1.1 turns per real
+   second). Rows are only accepted when the row's own
+   counted speed is at least 1 rev per experiment second.
+   Over every threshold, every subset of five or more
+   recordable voltages, and every stop time in the gate,
+   the audited worst error of the fitted slope against km
+   is 0.75 percent (the earlier 1.01 percent figure assumed
+   whole turns and stop times of 9.9 to 10.1 s only; whole
+   turns at a 10.2 to 10.3 s stop reach 27.45 percent,
+   which is why the counter reads to 0.01 rev).
    Exp 29: the protective resistor is a stated 47 ohm, the
    hidden knee is drawn from 0.65, 0.70 and 0.75 V and the
    hidden dynamic resistance from 15 and 20 ohm, so the
@@ -33300,32 +33309,55 @@ LAB_BENCH_BUILDERS[27]=buildRlc2Bench;
 LAB_BENCH_BUILDERS[28]=buildTrBench;
 
 /* ---------- Exp 20 constants and helpers ---------- */
-/* PERFECTION PASS RE-AUDIT (2026-12-01): the full generatable
-   space was enumerated: 5 starting thresholds x the 25 supply
-   settings, of which 11 to 13 per threshold pass the shipped
-   speed floor of 1 rev per experiment second, with perfect
-   readings at the real granularities: the voltmeter needle
-   sits exactly on the set voltage (settings are multiples of
-   0.5 V, read to 0.1 V), turns are whole (floor of speed x
-   time, the shipped whole turn counting from the reference
-   marker), and stop times at the displayed tenth, 9.9, 10.0
-   and 10.1 experiment seconds, applied consistently within a
-   session. Over every threshold and every recordable subset
-   of five or more distinct voltages (all subsets enumerated,
-   in both rotation directions, whose speed magnitudes are
-   identical), the worst error of the fitted slope against
-   km = 0.20 is 1.01 percent, inside the 3.5 percent rule, so
-   no new gate or generator constraint is needed. The low
-   speed corner was checked explicitly: at the floor speed of
-   exactly 1 rev/s and the shortest stop of 9.9 s the learner
-   still counts 9 full turns, and the whole turn losses stay
-   nearly proportional to speed, which is why the slope
-   survives. The starting voltage is compared qualitatively
-   only, as stated on the bench: its worst deviation over the
-   same enumeration is 0.5 V, inside the bench's own
-   reasonably close band, and the band text follows the actual
-   deviation, so the statement is never false. The ammeter
-   reading enters no visible comparison and no extraction. */
+/* PERFECTION PASS RE-AUDIT (2026-12-01) — SUPERSEDED IN PART
+   by the TIME-BASE FIX of 2026-12-05, recorded here so the
+   history stays honest. The 2026-12-01 audit enumerated the
+   generatable space (5 starting thresholds x the 25 supply
+   settings, whole turns = floor of speed x time, stop times
+   at the displayed tenth 9.9, 10.0 and 10.1 experiment
+   seconds) and found a worst fitted slope error of 1.01
+   percent against km = 0.20 — but it modelled the disc as
+   turning at exactly motSpeed per experiment second of the
+   WATCH. The shipped animation loop did not do that: it
+   integrated the disc angle from requestAnimationFrame
+   deltas capped at 0.05 s while the stopwatch read
+   wall-clock time, so at any frame rate below 20 fps the
+   disc silently under-rotated by 0.05/frame-gap. Two full
+   live visitor sessions on the published bench extracted
+   0.126 and 0.100 rev/s/V against the accepted 0.20 (errors
+   36.9 and 49.9 percent, intercepts nearly intact — the
+   signature of a proportional, speed-scaled deficit), and
+   the shipped integrator reproduced in simulation at about
+   12 and 10 fps gives slopes of 0.126 and 0.097 to 0.100:
+   the two time bases were the root cause. THE FIX (in
+   buildMotBench's loop): the disc angle is integrated over
+   the stopwatch's OWN value, delta by delta, so disc,
+   counter and watch share one time base at any frame rate,
+   and the counted revolutions equal floor-to-hundredths of
+   speed x watch time by construction. DECLARED MODEL
+   CHANGE, with its justification: the digital revolution
+   counter now reads revolutions to 0.01 rev instead of
+   whole turns only. Whole-turn counting cannot meet the
+   platform's 3.5 percent audit tolerance under the natural
+   procedure at ANY stop time off 10.0 by more than about
+   0.1 s: the floor loss is a sawtooth of the speed, nearly
+   commensurate with the 0.5 V detent grid, and it wraps
+   inside ordinary five-row subsets — over every threshold,
+   every subset of five or more recordable voltages and
+   dense stop times from 9.9 to 10.5 experiment seconds the
+   whole-turn worst fitted slope error is 27.45 percent
+   (and 11.65 percent for the exact first live session's
+   own pattern, integer voltages 8 to 12 at a 10.3 s stop on
+   the V0 = 0.8 sample). At 0.01 rev resolution the same
+   full enumeration gives a worst slope error of 0.75
+   percent and a worst starting-voltage estimate deviation
+   of 0.03 V, inside every band the bench states. km, the
+   V0 generating set, the detents, the fit and the score
+   are untouched. The starting voltage is still compared
+   qualitatively only, as stated on the bench, and the band
+   text follows the actual deviation, so the statement is
+   never false. The ammeter reading enters no visible
+   comparison and no extraction. */
 const LAB_MOT={km:0.20,V0set:[0.8,1.0,1.2,1.5,2.0],factor:0.5};
 function motSpeed(b){return LAB_MOT.km*Math.max(0,b.Vset-b.V0);}
 function motI(b){return b.Vset<=0?0:elecRoundI(0.08+0.07*motSpeed(b));}
@@ -33339,11 +33371,11 @@ Object.assign(LAB_DEFS,{
      on the detent supply knob (0 to 12 V in 0.5 V steps, the
      shipped bench's own control settings), runs the scaled
      stopwatch
-     (factor 0.5, stated on the bench) and the counter counts
-     the full turns of the marked disc over 10 experiment
-     seconds; the Record button captures the two displayed
-     meter values, the stopwatch time and the counter's full
-     turns. Five voltages unlock the graph of speed against
+     (factor 0.5, stated on the bench) and the counter reads
+     the revolutions of the marked disc, to 0.01 rev, over
+     10 experiment seconds; the Record button captures the
+     two displayed meter values, the stopwatch time and the
+     counter's revolutions. Five voltages unlock the graph of speed against
      V; the slope is the learner's motor constant and the
      voltage intercept estimates the starting threshold.
      SAMPLES (the standing samples rule): the measured
@@ -33362,17 +33394,23 @@ Object.assign(LAB_DEFS,{
      display is motI at its 0.02 A resolution, the voltmeter
      display rounds at 0.1 V; rows are refused while the
      watch runs, with no count, with a counting time outside
-     9 to 11 experiment seconds, or at a speed below 1 rev
-     per experiment second; the fit, the score (100 minus
-     the percentage error of the slope against km) and the
-     qualitative intercept comparison are the shipped ones.
-     The audited calibration of the shipped bench carries
-     forward: over every threshold, every subset of five or
-     more recordable voltages and stop times from 9.9 to
-     10.1 experiment seconds, the worst fitted slope error
-     against km is 1.01 percent — the counter's full turns
-     are exactly the perfect learner's count, floor of the
-     disc's accumulated turns. */
+     9 to 11 experiment seconds, or when the row's OWN
+     counted speed (counter revolutions over watch time) is
+     below 1 rev per experiment second — the gate judges the
+     row itself, exactly as the instructions state (the
+     shipped gate tested the model's true speed instead, and
+     could accept a row printing below 1 rev/s); the fit,
+     the score (100 minus the percentage error of the slope
+     against km) and the qualitative intercept comparison
+     are the shipped ones. TIME BASE AND COUNTER CORRECTED
+     2026-12-05 (see the LAB_MOT note): the disc is driven
+     by the stopwatch's own elapsed experiment time, so the
+     counter's reading is the disc's true revolutions at any
+     frame rate, and the counter reads to 0.01 rev; over
+     every threshold, every subset of five or more
+     recordable voltages and every stop time in the gate,
+     the worst fitted slope error against km is 0.75
+     percent. */
   20:{
     n:20,kind:"bench",
     formula:"n = k_m\\,(V - V_0)",
@@ -33383,17 +33421,17 @@ Object.assign(LAB_DEFS,{
         const v=LAB_MOT.V0set[ri(0,LAB_MOT.V0set.length-1)];
         if(v0s.indexOf(v)<0)v0s.push(v);
       }
-      session.bench={Vset:6,V0:first,samples:v0s,sampleIx:0,discAngle:0,turns:0,wasRunning:false,dir:1};
+      session.bench={Vset:6,V0:first,samples:v0s,sampleIx:0,discAngle:0,turns:0,expPrev:0,wasRunning:false,dir:1};
     },
     instructions:{
       ar:{
         works:"في محرك التيار المستمر الصغير يحوّل التيار المار في ملف يدور داخل مجال مغناطيسي الطاقة الكهربائية إلى دوران، وكلما زاد الجهد المطبق زاد التيار وزادت سرعة الدوران. لكن العلاقة ليست من الصفر: يحتاج المحرك إلى جهد أدنى قبل أن يدور أصلًا، لأن قوة الاحتكاك في محامله تقاوم بدء الحركة، ولأن الملف الدائر يولّد أثناء دورانه قوة دافعة كهربائية عكسية تعاكس جهد المصدر وتكبر مع السرعة حتى تتوازن معه. ولهذا يرسم عدد اللفات في الثانية مقابل الجهد خطًا مستقيمًا لا يبدأ من الأصل بل يقطع محور الجهد عند جهد البدء هذا، وميل الخط هو ثابت المحرك: عدد اللفات في الثانية التي يكسبها المحرك مقابل كل فولت إضافي. فإذا قست السرعة عند جهود عدة ورسمتها، أعطاك الميل ثابت محركك، وأعطاك موضع قطع الخط لمحور الجهد تقديرك لجهد البدء، وكلا الثابتين مخفي عنك حتى لوحة الاستخراج.",
-        moves:"على طاولة المعمل الغامقة مشهد واحد مرسوم بأجهزته الحقيقية، وكل تحكم فيه بلمس الجهاز نفسه أو سحبه، فلا منزلقات ولا خانات كتابة. أعلى يسار المشهد صينية عليها ثلاث عينات محركات مرقّمة، لكل عينة جهد بدئها V0 المخفي الخاص من نفس مجموعة توليد المنصة المعلنة: المس عينة لتركيبها على لوحة القياس مكان المركبة، ولكل عينة صفوفها ورسمها واستخراجها المحفوظة عند التبديل، وإكمال عينة واحدة يحقق هدف التجربة. جهد المصدر تضبطه ببكرة المصدر ذات مواضع الانطباق: خمسة وعشرون موضعًا من 0 إلى 12 فولت بخطوات 0.5 فولت، مس نصفها الأيمن لرفع موضع ونصفها الأيسر لخفض موضع، أو اسحبها بحركة دائرية للتنقل بين المواضع، والجهد الحقيقي تقرؤه على شاشة الفولتميتر الرقمي عبر المحرك (دقة العرض 0.1 فولت)، والتيار على شاشة الأميتر الرقمي على التوالي معه (دقة العرض 0.02 أمبير). والسرعة تُقاس بالعدّ: قرص دوّار على لوحة المحرك عليه علامة واضحة وخط مرجعي ثابت في أعلاه، وعدّاد لفات رقمي على اللوحة نفسها يعدّ اللفات الكاملة للعلامة. ساعة الإيقاف أسفل المشهد ساعة بمقياس زمن معلن: زمن التجربة الذي تعرضه يجري بنصف سرعة الزمن الحقيقي، فالثانية التجريبية الواحدة ثانيتان حقيقيتان، وذلك ليبقى دوران القرص بطيئًا بما يكفي لمتابعته بصدق. حين تبدأ الساعة من الصفر يعود مؤشر القرص إلى خط المرجع ولا يدور القرص إلا والساعة تعمل، فيعدّ العدّاد اللفات الكاملة التي تمر فيها العلامة بخط المرجع خلال 10 ثوانٍ تجريبية كاملة، واللفة التي لم تكتمل لا تُحسب أبدًا مهما اقتربت العلامة من الخط عند الإيقاف. أوقف الساعة عند 10.0 ثوانٍ تجريبية، ثم اضغط «تسجيل القراءة» فيلتقط الصف الجهد المعروض والتيار المعروض وزمن ساعتك وعدد اللفات الكاملة على العدّاد بعينها، وتحسب المنصة سرعتك من عدد لفاتك مقسومًا على زمن ساعتك. ولن تُقبل صفوف بسرعة أقل من لفة واحدة في الثانية التجريبية، لأن عدّ لفات أقل من ذلك في عشر ثوانٍ لا يكون دقيقًا. وفي الدائرة مفتاح عكس اتجاه بوضعين معلّمين، أمامي وعكسي، على لوحته أعلى يمين المشهد: المس لوحة المفتاح فينعكس قطبا المصدر على المحرك، فيدور القرص في الاتجاه المعاكس وبمقدار السرعة نفسه عند الجهد نفسه، ويُوسم كل صف تسجله باتجاه الدوران الذي أُخذ فيه، بينما يعمل الاستخراج على مقادير السرعة في الاتجاهين معًا. وقلب المفتاح أثناء عدّ جارٍ يلغي ذلك العدّ ويصفّر الساعة، لأن العدّ المختلط بين اتجاهين لا معنى له.",
+        moves:"على طاولة المعمل الغامقة مشهد واحد مرسوم بأجهزته الحقيقية، وكل تحكم فيه بلمس الجهاز نفسه أو سحبه، فلا منزلقات ولا خانات كتابة. أعلى يسار المشهد صينية عليها ثلاث عينات محركات مرقّمة، لكل عينة جهد بدئها V0 المخفي الخاص من نفس مجموعة توليد المنصة المعلنة: المس عينة لتركيبها على لوحة القياس مكان المركبة، ولكل عينة صفوفها ورسمها واستخراجها المحفوظة عند التبديل، وإكمال عينة واحدة يحقق هدف التجربة. جهد المصدر تضبطه ببكرة المصدر ذات مواضع الانطباق: خمسة وعشرون موضعًا من 0 إلى 12 فولت بخطوات 0.5 فولت، مس نصفها الأيمن لرفع موضع ونصفها الأيسر لخفض موضع، أو اسحبها بحركة دائرية للتنقل بين المواضع، والجهد الحقيقي تقرؤه على شاشة الفولتميتر الرقمي عبر المحرك (دقة العرض 0.1 فولت)، والتيار على شاشة الأميتر الرقمي على التوالي معه (دقة العرض 0.02 أمبير). والسرعة تُقاس بالعدّ: قرص دوّار على لوحة المحرك عليه علامة واضحة وخط مرجعي ثابت في أعلاه، وعدّاد لفات رقمي على اللوحة نفسها يعرض لفات القرص بدقة 0.01 لفة. ساعة الإيقاف أسفل المشهد ساعة بمقياس زمن معلن: زمن التجربة الذي تعرضه يجري بنصف سرعة الزمن الحقيقي، فالثانية التجريبية الواحدة ثانيتان حقيقيتان، وذلك ليبقى دوران القرص بطيئًا بما يكفي لمتابعته بصدق. حين تبدأ الساعة من الصفر يعود مؤشر القرص إلى خط المرجع ولا يدور القرص إلا والساعة تعمل، فيعرض العدّاد لفات القرص المتراكمة خلال 10 ثوانٍ تجريبية بدقة 0.01 لفة، فتدخل حصة اللفة الأخيرة الجارية عند لحظة الإيقاف في القراءة بدقة المئوية هذه. أوقف الساعة عند 10.0 ثوانٍ تجريبية، ثم اضغط «تسجيل القراءة» فيلتقط الصف الجهد المعروض والتيار المعروض وزمن ساعتك وقراءة اللفات على العدّاد بعينها، وتحسب المنصة سرعتك من عدد لفاتك مقسومًا على زمن ساعتك. ولن تُقبل صفوف بسرعة أقل من لفة واحدة في الثانية التجريبية، لأن عدّ لفات أقل من ذلك في عشر ثوانٍ لا يكون دقيقًا. وفي الدائرة مفتاح عكس اتجاه بوضعين معلّمين، أمامي وعكسي، على لوحته أعلى يمين المشهد: المس لوحة المفتاح فينعكس قطبا المصدر على المحرك، فيدور القرص في الاتجاه المعاكس وبمقدار السرعة نفسه عند الجهد نفسه، ويُوسم كل صف تسجله باتجاه الدوران الذي أُخذ فيه، بينما يعمل الاستخراج على مقادير السرعة في الاتجاهين معًا. وقلب المفتاح أثناء عدّ جارٍ يلغي ذلك العدّ ويصفّر الساعة، لأن العدّ المختلط بين اتجاهين لا معنى له.",
         steps:[
           "اختر عينتك من الصينية أعلى يسار المشهد بلمسها إن أردت غير المركبة، ولاحظ أن لكل عينة جهد بدء خاصًا بها مخفيًا حتى استخراجها.",
           "المس بكرة المصدر أو اسحبها بحركة دائرية لاختيار جهد من مواضعها بخطوات 0.5 فولت، واقرأ الجهد على شاشة الفولتميتر والتيار على شاشة الأميتر بعد استقرارهما.",
           "صفّر ساعة الإيقاف إن كانت تحمل قراءة سابقة، ثم ابدأها: يبدأ القرص الدوران من خط المرجع ويبدأ عدّاد اللفات العدّ.",
-          "أوقف الساعة حين تعرض 10.0 ثوانٍ تجريبية، ولاحظ عدد اللفات الكاملة على عدّاد اللفات في لوحة المحرك.",
+          "أوقف الساعة حين تعرض 10.0 ثوانٍ تجريبية، ولاحظ قراءة عدّاد اللفات في لوحة المحرك (لفات بدقة 0.01 لفة).",
           "اضغط «تسجيل القراءة»: يلتقط الصف الجهد المعروض والتيار المعروض وزمن الساعة وعدد اللفات بعينها، ويظهر بجهدك وتيارك ولفاتك وزمنك وسرعتك بلفة في الثانية.",
           "جرّب الاتجاه الآخر: المس لوحة مفتاح عكس الاتجاه أعلى يمين المشهد فينعكس اتجاه دوران القرص، ثم عدّ وسجّل صفًا عند جهد تختاره في الاتجاه العكسي، ولاحظ أن الصف موسوم بالعكسي في الجدول وأن مقدار السرعة عند الجهد نفسه لا يتغير.",
           "غيّر موضع البكرة إلى جهد جديد وكرر العدّ والتسجيل حتى تجمع خمسة صفوف على الأقل بجهود مختلفة لعينتك المركبة.",
@@ -33402,12 +33440,12 @@ Object.assign(LAB_DEFS,{
         ]},
       en:{
         works:"In a small DC motor, the current through a coil turning inside a magnetic field converts electrical energy into rotation, and the higher the applied voltage, the larger the current and the faster the rotation. But the relation does not start from zero: the motor needs a minimum voltage before it turns at all, because the friction in its bearings resists the start of motion, and because the turning coil generates, as it turns, a back EMF that opposes the supply voltage and grows with speed until it balances it. That is why a plot of revolutions per second against voltage is a straight line that does not pass through the origin but meets the voltage axis at this starting voltage, and the slope of the line is the motor constant: the revolutions per second the motor gains for each additional volt. So if you measure the speed at several voltages and plot it, the slope gives you your motor constant, and the point where the line meets the voltage axis gives you your estimate of the starting voltage, and both constants stay hidden from you until the extraction panel.",
-        moves:"On the dark lab table stands one scene drawn as its real apparatus, and every control on it works by touching or dragging the device itself: there are no sliders and no typing boxes. At the top left of the scene a tray holds three numbered motor samples, each with its own hidden starting voltage V0 from the bench's own stated generating set: tap a sample to fit it on the measuring plate in place of the fitted one; each sample keeps its own rows, graph and extraction when you switch, and completing any one sample achieves the experiment's goal. You set the supply voltage with the supply knob's detents: twenty-five positions from 0 to 12 V in 0.5 V steps; tap its right half to step up one detent and its left half to step down, or drag it in a circle to walk the detents, and the true voltage is read on the digital voltmeter's display across the motor (0.1 V display resolution), and the current on the digital ammeter's display in series with it (0.02 A display resolution). The speed is measured by counting: a rotating disc on the motor plate carries a clear marker and a fixed reference line at its top, and a digital revolution counter on the same plate counts the full turns of the marker. The stopwatch below the scene runs on a stated time scale: the experiment time it displays advances at half the rate of real time, so one experiment second is two real seconds, which keeps the turning of the disc slow enough to follow honestly. When the watch starts from zero, the marker of the disc returns to the reference line, and the disc turns only while the watch is running, so the counter counts the full turns in which the marker passes the reference line during 10 full experiment seconds, and a turn that did not complete is never counted, however close the marker is to the line when you stop. Stop the watch at 10.0 experiment seconds, then press «Record reading» and the row captures the displayed voltage, the displayed current, your watch time and the counter's full turns exactly as they are, and the bench works out your speed from your turns divided by your watch time. Rows at speeds below one revolution per experiment second are not accepted, because counting fewer turns than that in ten seconds cannot be accurate. The circuit also carries a direction reversing switch with two labelled positions, Forward and Reverse, on its plate at the top right of the scene: tap the switch plate and the polarity of the supply at the motor is swapped, so the disc turns the other way at the same speed magnitude for the same voltage, and every row you record is tagged with the direction of rotation it was taken in, while the extraction works on the speed magnitudes in both directions together. Flipping the switch during a count in progress voids that count and resets the watch, because a count mixed between two directions means nothing.",
+        moves:"On the dark lab table stands one scene drawn as its real apparatus, and every control on it works by touching or dragging the device itself: there are no sliders and no typing boxes. At the top left of the scene a tray holds three numbered motor samples, each with its own hidden starting voltage V0 from the bench's own stated generating set: tap a sample to fit it on the measuring plate in place of the fitted one; each sample keeps its own rows, graph and extraction when you switch, and completing any one sample achieves the experiment's goal. You set the supply voltage with the supply knob's detents: twenty-five positions from 0 to 12 V in 0.5 V steps; tap its right half to step up one detent and its left half to step down, or drag it in a circle to walk the detents, and the true voltage is read on the digital voltmeter's display across the motor (0.1 V display resolution), and the current on the digital ammeter's display in series with it (0.02 A display resolution). The speed is measured by counting: a rotating disc on the motor plate carries a clear marker and a fixed reference line at its top, and a digital revolution counter on the same plate reads the disc's revolutions to 0.01 rev. The stopwatch below the scene runs on a stated time scale: the experiment time it displays advances at half the rate of real time, so one experiment second is two real seconds, which keeps the turning of the disc slow enough to follow honestly. When the watch starts from zero, the marker of the disc returns to the reference line, and the disc turns only while the watch is running, so the counter shows the disc's accumulated revolutions during 10 full experiment seconds to a resolution of 0.01 rev, and the share of the final turn in progress at the moment you stop enters the reading at that hundredth resolution. Stop the watch at 10.0 experiment seconds, then press «Record reading» and the row captures the displayed voltage, the displayed current, your watch time and the counter's revolutions exactly as they are, and the bench works out your speed from your turns divided by your watch time. Rows at speeds below one revolution per experiment second are not accepted, because counting fewer turns than that in ten seconds cannot be accurate. The circuit also carries a direction reversing switch with two labelled positions, Forward and Reverse, on its plate at the top right of the scene: tap the switch plate and the polarity of the supply at the motor is swapped, so the disc turns the other way at the same speed magnitude for the same voltage, and every row you record is tagged with the direction of rotation it was taken in, while the extraction works on the speed magnitudes in both directions together. Flipping the switch during a count in progress voids that count and resets the watch, because a count mixed between two directions means nothing.",
         steps:[
           "Choose your sample from the tray at the top left of the scene by tapping it if you want a different one, and note that each sample has its own starting voltage, hidden until its extraction.",
           "Tap or circularly drag the supply knob to choose a voltage from its 0.5 V detents, and read the voltage on the voltmeter display and the current on the ammeter display after they settle.",
           "Reset the stopwatch if it carries an earlier reading, then start it: the disc begins turning from the reference line and the revolution counter begins counting.",
-          "Stop the watch when it shows 10.0 experiment seconds, and note the number of full turns on the revolution counter on the motor plate.",
+          "Stop the watch when it shows 10.0 experiment seconds, and note the revolution counter's reading on the motor plate (revolutions to 0.01 rev).",
           "Press «Record reading»: the row captures the displayed voltage, the displayed current, the watch time and the number of turns exactly as they are, and appears with your voltage, your current, your turns, your time and your speed in revolutions per second.",
           "Try the other direction: tap the reversing switch plate at the top right of the scene so the disc turns the other way, then count and record a row at a voltage you choose in the Reverse direction, and note that the row is tagged Reverse in the table and that the speed magnitude at the same voltage does not change.",
           "Move the knob to a new voltage and repeat the counting and recording until you have at least five rows at different voltages for your fitted sample.",
@@ -33528,15 +33566,21 @@ Object.assign(LAB_INSTRUMENTS,{
    (factor 0.5) is mounted under the scene, exactly as
    shipped. SINGLE SOURCE OF TRUTH: motSpeed and motI are the
    shipped model at full precision; rounding happens only at
-   the two LCD displays (0.1 V and 0.02 A). The disc turns
-   only while the watch runs, at motSpeed revolutions per
-   experiment second, a fresh count returns the marker to the
-   reference line, and the counter shows the full turns of
-   the disc's own accumulated angle — the perfect learner's
-   count. The Record button captures the displayed voltage,
-   the displayed current, the watch's own experiment time and
-   the counter's full turns: no typing anywhere, no HTML
-   slider. Interaction is direct manipulation only, on the
+   the two LCD displays (0.1 V and 0.02 A) and at the counter
+   (0.01 rev). The disc turns only while the watch runs, at
+   motSpeed revolutions per experiment second OF THE WATCH'S
+   OWN VALUE — the loop integrates the angle over the watch
+   value's deltas, never over frame deltas, so the motion
+   the learner counts, the counter and the watch share one
+   time base at any frame rate (2026-12-05 time-base fix;
+   the shipped frame-delta integrator under-rotated the
+   disc below 20 fps and halved the extracted constant in
+   live sessions). A fresh count returns the marker to the
+   reference line, and the counter shows the disc's own
+   accumulated revolutions to 0.01 rev. The Record button
+   captures the displayed voltage, the displayed current,
+   the watch's own experiment time and the counter's
+   revolutions: no typing anywhere, no HTML slider. Interaction is direct manipulation only, on the
    persistent SVG root with the letterbox-aware coordinate
    conversion; tap actions apply at pointerdown itself and
    drag state is cleaned on pointerup, pointercancel and the
@@ -33663,8 +33707,8 @@ function mot2SceneInner(b){
     <line x1="355" y1="141" x2="355" y2="151" stroke="#14171b" stroke-width="1.1"/>
     <rect x="272" y="156" width="156" height="36" rx="6" fill="#101216"/>
     <rect x="277" y="161" width="146" height="26" rx="4" fill="#c9dcb2"/>
-    <text x="350" y="171" text-anchor="middle" font-size="7.5" font-weight="700" letter-spacing="1.2" fill="rgba(20,28,14,.6)">FULL TURNS</text>
-    <text id="mot2TurnsVal" x="350" y="186" text-anchor="middle" font-family="ui-monospace,'Courier New',monospace" font-size="15" font-weight="700" fill="#1d2812">${b.turns||0}</text>
+    <text x="350" y="171" text-anchor="middle" font-size="7.5" font-weight="700" letter-spacing="1.2" fill="rgba(20,28,14,.6)">REVOLUTIONS · 0.01 REV</text>
+    <text id="mot2TurnsVal" x="350" y="186" text-anchor="middle" font-family="ui-monospace,'Courier New',monospace" font-size="15" font-weight="700" fill="#1d2812">${(b.turns||0).toFixed(2)}</text>
    </g>
    <g>
     <rect x="512" y="36" width="172" height="134" rx="10" fill="url(#mot2Body)" stroke="#14171b" stroke-width="1.4"/>
@@ -33759,7 +33803,7 @@ function buildMotBench(session){
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 6px">${T("طريقة العدّ المعلنة: عدّ اللفات الكاملة لعلامة القرص على عدّاد اللفات في ","The stated counting method: count the full turns of the disc marker on the revolution counter over ")}<b dir="ltr">10</b>${T(" ثوانٍ تجريبية بساعة الإيقاف. زمن التجربة يجري بنصف سرعة الزمن الحقيقي (ثانية تجريبية واحدة تساوي ثانيتين حقيقيتين)، والقرص لا يدور إلا والساعة تعمل، ويبدأ كل عدّ جديد والعلامة عند خط المرجع."," experiment seconds on the stopwatch. Experiment time runs at half the rate of real time (one experiment second equals two real seconds), the disc turns only while the watch is running, and every fresh count starts with the marker at the reference line.")}</p>
+   <p class="small" style="margin:0 0 6px">${T("طريقة العدّ المعلنة: قراءة لفات القرص على عدّاد اللفات الرقمي (دقة العرض 0.01 لفة) في ","The stated counting method: read the disc's revolutions on the digital revolution counter (0.01 rev display resolution) over ")}<b dir="ltr">10</b>${T(" ثوانٍ تجريبية بساعة الإيقاف. زمن التجربة يجري بنصف سرعة الزمن الحقيقي (ثانية تجريبية واحدة تساوي ثانيتين حقيقيتين)، والقرص لا يدور إلا والساعة تعمل، ويبدأ كل عدّ جديد والعلامة عند خط المرجع."," experiment seconds on the stopwatch. Experiment time runs at half the rate of real time (one experiment second equals two real seconds), the disc turns only while the watch is running, and every fresh count starts with the marker at the reference line.")}</p>
    <p class="small" id="motState" style="margin:0 0 10px"></p>
    <div class="lab-scene" id="motScene" dir="ltr"><svg id="mot2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة المحرك الكهربائي البسيط: صينية عليها ثلاث عينات محركات، ولوحة محرك بقرص دوّار معلّم وعدّاد لفات رقمي ومبدّل، ولوحة مفتاح عكس اتجاه، ومصدر تيار مستمر ببكرة جهد وشاشة رقمية، وفولتميتر رقمي عبر المحرك، وأميتر رقمي على التوالي","Simple electric motor bench: a tray of three motor samples, a motor plate with a marked rotating disc, a digital revolution counter and a commutator, a reversing switch plate, a DC supply with a voltage knob and a digital display, a digital voltmeter across the motor, and a digital ammeter in series")}"></svg></div>
    <div id="motSw" style="margin-top:8px"></div>
@@ -33787,7 +33831,7 @@ function buildMotBench(session){
   const mountSample=ix=>{
     if(ix===b.sampleIx)return;
     if(session.sw)session.sw.reset();
-    b.discAngle=0;b.turns=0;
+    b.discAngle=0;b.turns=0;b.expPrev=0;
     b.sampleIx=ix;b.V0=b.samples[ix];session.rows=b.rowsSet[ix];
     paintAll();
     hint.textContent=T("رُكّبت عينة المحرك "+AR(ix+1)+" على لوحة القياس مكان العينة السابقة: العدادان والعدّاد يقيسونها هي الآن، والجدول والرسم المعروضان هما بياناتها هي ("+AR(session.rows.length)+" صفوف محفوظة لها). صفوف العينات الأخرى محفوظة كما هي، ويمكنك الرجوع إليها بتركيبها من جديد من الصينية.","Motor sample "+(ix+1)+" is now fitted on the measuring plate in place of the previous sample: the two meters and the counter measure it now, and the table and graph shown are its own ("+session.rows.length+" rows saved for it). The other samples' rows are kept exactly as they are, and you can return to them by fitting them again from the tray.");
@@ -33795,7 +33839,7 @@ function buildMotBench(session){
   const flipDir=()=>{
     b.dir=b.dir<0?1:-1;
     let voided=false;
-    if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){session.sw.reset();b.discAngle=0;b.turns=0;voided=true;}
+    if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){session.sw.reset();b.discAngle=0;b.turns=0;b.expPrev=0;voided=true;}
     paintScene();
     hint.textContent=(b.dir<0
       ?T("المفتاح في الوضع العكسي: انعكس قطبا المصدر على المحرك، فيدور القرص في الاتجاه المعاكس وبمقدار السرعة نفسه. سجّل صفوفك الآن وستُوسم بالعكسي.","The switch is in the Reverse position: the polarity of the supply at the motor is swapped, so the disc turns the other way at the same speed magnitude. Record your rows now and they will be tagged Reverse.")
@@ -33860,14 +33904,33 @@ function buildMotBench(session){
     const t=session.sw.value();
     if(!(t>0)){hint.textContent=T("لا يوجد عدّ بعد: شغّل ساعة الإيقاف وعدّ اللفات في 10 ثوانٍ تجريبية أولًا.","No count yet: run the stopwatch and count the turns over 10 experiment seconds first.");return;}
     if(t<9||t>11){hint.textContent=T("زمن عدّك ","Your counting time was ")+t.toFixed(1)+T(" ثانية تجريبية: الطريقة المعلنة هي العدّ في 10 ثوانٍ تجريبية. صفّر الساعة وأعد العدّ وأوقفها عند 10.0."," experiment seconds: the stated method is counting over 10 experiment seconds. Reset the watch, count again, and stop it at 10.0.");return;}
-    if(motSpeed(b)<1){hint.textContent=T("المحرك يدور ببطء شديد عند هذا الجهد (أقل من لفة في الثانية التجريبية) فلا يكون العدّ دقيقًا: ارفع الجهد ببكرة المصدر حتى يدور القرص بوضوح ثم أعد العدّ.","The motor turns too slowly at this voltage (below one revolution per experiment second) for the count to be accurate: raise the voltage with the supply knob until the disc turns clearly, then count again.");return;}
+    /* Catch the disc up to the watch's frozen value before
+       reading the counter, with the loop's own delta rule:
+       the recorded revolutions are then exact even if no
+       animation frame has run since the watch stopped, so a
+       slow or throttled frame rate cannot shave the last
+       fraction of a turn off the count at record time. */
+    {
+      const expNow=session.sw.value();
+      if(b.expPrev!==undefined&&expNow>b.expPrev){
+        b.discAngle+=360*motSpeed(b)*(expNow-b.expPrev)*(b.dir<0?-1:1);
+        b.turns=Math.floor(Math.abs(b.discAngle)/360*100)/100;
+        b.expPrev=expNow;
+      }
+    }
     /* Record captures what the apparatus displays: the
        voltmeter value, the ammeter value, the stopwatch's own
-       experiment time and the counter's full turns. */
+       experiment time and the counter's revolutions. The
+       below-1 rev/s refusal judges the ROW's own counted
+       speed (turns over watch time), exactly as the bench's
+       instructions state it — the shipped gate instead
+       tested the model's true speed, so a row whose counted
+       speed printed below 1 rev/s could still be accepted. */
     const c=mot2Calc(b);
     const turns=b.turns||0;
     const tt=+t.toFixed(1);
     const row={V:c.dispV,I:c.dispI,turns:turns,t:tt,speed:turns/tt,dir:b.dir<0?"R":"F"};
+    if(row.speed<1){hint.textContent=T("سرعتك من عدّك نفسه ","Your own counted speed was ")+row.speed.toFixed(2)+T(" لفة في الثانية التجريبية، أي أقل من لفة واحدة في الثانية، فلا تُقبل قراءات بهذه البطء لأن العدّ فيها لا يكون دقيقًا: ارفع الجهد ببكرة المصدر حتى يدور القرص بوضوح ثم أعد العدّ."," rev per experiment second, below one revolution per second, and rows that slow are not accepted because counting them cannot be accurate: raise the voltage with the supply knob until the disc turns clearly, then count again.");return;}
     const ix=session.rows.findIndex(r=>r.V===row.V);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.rows.sort((a,cc)=>a.V-cc.V);
@@ -33877,30 +33940,51 @@ function buildMotBench(session){
   };
   paintAll();
   /* One animation loop on the app-wide window.__raf slot: it
-     repaints the stopwatch and turns the disc, in experiment
-     time, only while the watch runs; the counter text follows
-     the disc's accumulated full turns. */
-  let last=performance.now();
+     repaints the stopwatch and turns the disc. TIME-BASE FIX
+     (2026-12-05): the disc's angle is integrated over the
+     STOPWATCH'S OWN experiment-time value — each frame adds
+     motSpeed times the exact change in sw.value() since the
+     previous frame — so the disc, the counter and the watch
+     share ONE time base (the watch's wall-clock elapsed
+     time) at any frame rate. The shipped loop instead
+     integrated capped frame deltas (dt = min(0.05, frame
+     gap)) while the watch read wall-clock time: below
+     20 fps every frame silently discarded the excess, the
+     disc under-rotated by the factor 0.05/frame-gap, and
+     the fitted slope fell by that same factor (live visitor
+     sessions extracted 0.126 and 0.100 against km = 0.20 at
+     effective frame rates near 12 and 10 fps, with the
+     intercept nearly intact, exactly this signature). With
+     the delta taken from the watch itself, the angle after
+     any count is exactly 360 * speed * (watch value), the
+     final frame after the learner stops the watch catches
+     the angle up to the frozen value, and the counter reads
+     the disc's revolutions to 0.01 rev (see LAB_MOT note). */
   const loop=now=>{
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
-    const dt=Math.min(0.05,(now-last)/1000);last=now;
     if(session.sw)session.sw.update();
     const running=session.sw&&session.sw.isRunning();
-    if(session.sw&&!running&&session.sw.value()===0&&(b.discAngle!==0||b.turns!==0)){
-      b.discAngle=0;b.turns=0;
-      const g0=stage.querySelector("#mot2DiscG");
-      if(g0)g0.setAttribute("transform","rotate(0 350 92)");
-      const tv=stage.querySelector("#mot2TurnsVal");
-      if(tv)tv.textContent="0";
-    }
-    if(running){
-      if(!b.wasRunning&&session.sw.value()<0.05){b.discAngle=0;b.turns=0;}
-      b.discAngle+=360*motSpeed(b)*LAB_MOT.factor*dt*(b.dir<0?-1:1);
-      b.turns=Math.floor(Math.abs(b.discAngle)/360);
+    const expNow=session.sw?session.sw.value():0;
+    const paintDisc=()=>{
       const g=stage.querySelector("#mot2DiscG");
       if(g)g.setAttribute("transform",`rotate(${(b.discAngle%360).toFixed(1)} 350 92)`);
       const tv=stage.querySelector("#mot2TurnsVal");
-      if(tv&&tv.textContent!==String(b.turns))tv.textContent=String(b.turns);
+      const ts=(b.turns||0).toFixed(2);
+      if(tv&&tv.textContent!==ts)tv.textContent=ts;
+    };
+    if(expNow===0){
+      if(b.discAngle!==0||b.turns!==0){b.discAngle=0;b.turns=0;paintDisc();}
+      b.expPrev=0;
+    }else{
+      if(!b.wasRunning&&running&&expNow<0.05){b.discAngle=0;b.turns=0;b.expPrev=0;}
+      if(b.expPrev===undefined)b.expPrev=expNow;
+      const dE=expNow-b.expPrev;
+      if(dE>0){
+        b.discAngle+=360*motSpeed(b)*dE*(b.dir<0?-1:1);
+        b.turns=Math.floor(Math.abs(b.discAngle)/360*100)/100;
+        b.expPrev=expNow;
+        paintDisc();
+      }else if(dE<0){b.expPrev=expNow;}
     }
     b.wasRunning=!!running;
     window.__raf=requestAnimationFrame(loop);
@@ -33913,7 +33997,7 @@ function paintMotData(session){
   const b=session.bench,rows=session.rows;
   if(!rows.length){wrap.innerHTML=`<p class="small" style="margin:10px 0 0">${T("لا صفوف مسجلة بعد للعينة "+AR((b.sampleIx||0)+1)+": اضبط بكرة جهد المصدر، وشغّل ساعة الإيقاف وعدّ اللفات في 10 ثوانٍ تجريبية، ثم اضغط «تسجيل القراءة».","No rows recorded yet for sample "+((b.sampleIx||0)+1)+": set the supply voltage knob, run the stopwatch and count the turns over 10 experiment seconds, then press «Record reading».")}</p>`;return;}
   const head=`<th>${T("الجهد V (فولت)","Voltage V (V)")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("اللفات","Turns")}</th><th>${T("الزمن (ث تجريبية)","Time (exp s)")}</th><th>${T("السرعة (لفة/ث)","Speed (rev/s)")}</th><th>${T("اتجاه الدوران","Direction of rotation")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${r.turns}</td><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.speed).toFixed(2)}</td><td>${r.dir==="R"?T("عكسي","Reverse"):T("أمامي","Forward")}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(+r.turns).toFixed(2)}</td><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.speed).toFixed(2)}</td><td>${r.dir==="R"?T("عكسي","Reverse"):T("أمامي","Forward")}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
   let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")} — ${T("العينة","Sample")} ${(b.sampleIx||0)+1}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
    <p class="small" style="margin:4px 0 0">${T("كل صف موسوم باتجاه الدوران الذي أُخذ فيه، والاستخراج يعمل على مقادير السرعة في الاتجاهين معًا، كما في الطريقة المعلنة.","Each row is tagged with the direction of rotation it was taken in, and the extraction works on the speed magnitudes in both directions together, exactly as in the stated method.")}</p>
@@ -33953,8 +34037,8 @@ function paintMotData(session){
         if(session.finished)return;
         session.finished=true;fb.disabled=true;
         const explain=T(
-          "قست سرعة المحرك بالعدّ بنفسك: عند كل جهد قرأت الجهد والتيار على شاشتي العدادين الرقميين، وعددت لفات القرص الكاملة على عدّاد اللفات في 10 ثوانٍ تجريبية بساعة الإيقاف، فجاءت سرعاتك من لفاتك وأزمنتك أنت. ورسمت السرعة مقابل الجهد فجاء ميل خط أفضل مطابقة "+slope.toFixed(3)+" لفة/ث لكل فولت، وهو ثابت محركك، مقابل الثابت المقبول "+LAB_MOT.km.toFixed(2)+" لفة/ث لكل فولت، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. ومن قطع الخط لمحور الجهد قدّرت جهد البدء بنحو "+V0est.toFixed(2)+" فولت، وهو "+(dV0<=0.3?"قريب جدًا من":dV0<=0.7?"قريب بدرجة معقولة من":"مختلف بدرجة ملحوظة عن")+" جهد بدء عينتك "+b.V0.toFixed(1)+" فولت: هذا الجهد هو ما يلزم للتغلب على الاحتكاك وبناء القوة الدافعة العكسية قبل أن يدور المحرك.",
-          "You measured the speed of the motor by counting yourself: at each voltage you read the voltage and the current on the two digital meter displays, and counted the full turns of the disc on the revolution counter in 10 experiment seconds on the stopwatch, so your speeds came from your own turns and times. You plotted the speed against the voltage and the slope of the best fit line came out as "+slope.toFixed(3)+" rev/s per volt, which is your motor constant, against the accepted constant of "+LAB_MOT.km.toFixed(2)+" rev/s per volt, a percentage error of "+pctErr.toFixed(1)+"%. And from where the line meets the voltage axis you estimated the starting voltage at about "+V0est.toFixed(2)+" V, which is "+(dV0<=0.3?"very close to":dV0<=0.7?"reasonably close to":"noticeably different from")+" the starting voltage of your sample, "+b.V0.toFixed(1)+" V: this is the voltage needed to overcome friction and build up the back EMF before the motor can turn.");
+          "قست سرعة المحرك بالعدّ بنفسك: عند كل جهد قرأت الجهد والتيار على شاشتي العدادين الرقميين، وقرأت لفات القرص على عدّاد اللفات الرقمي (بدقة 0.01 لفة) في 10 ثوانٍ تجريبية بساعة الإيقاف، فجاءت سرعاتك من لفاتك وأزمنتك أنت. ورسمت السرعة مقابل الجهد فجاء ميل خط أفضل مطابقة "+slope.toFixed(3)+" لفة/ث لكل فولت، وهو ثابت محركك، مقابل الثابت المقبول "+LAB_MOT.km.toFixed(2)+" لفة/ث لكل فولت، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. ومن قطع الخط لمحور الجهد قدّرت جهد البدء بنحو "+V0est.toFixed(2)+" فولت، وهو "+(dV0<=0.3?"قريب جدًا من":dV0<=0.7?"قريب بدرجة معقولة من":"مختلف بدرجة ملحوظة عن")+" جهد بدء عينتك "+b.V0.toFixed(1)+" فولت: هذا الجهد هو ما يلزم للتغلب على الاحتكاك وبناء القوة الدافعة العكسية قبل أن يدور المحرك.",
+          "You measured the speed of the motor by counting yourself: at each voltage you read the voltage and the current on the two digital meter displays, and read the disc's revolutions on the digital revolution counter (0.01 rev resolution) over 10 experiment seconds on the stopwatch, so your speeds came from your own turns and times. You plotted the speed against the voltage and the slope of the best fit line came out as "+slope.toFixed(3)+" rev/s per volt, which is your motor constant, against the accepted constant of "+LAB_MOT.km.toFixed(2)+" rev/s per volt, a percentage error of "+pctErr.toFixed(1)+"%. And from where the line meets the voltage axis you estimated the starting voltage at about "+V0est.toFixed(2)+" V, which is "+(dV0<=0.3?"very close to":dV0<=0.7?"reasonably close to":"noticeably different from")+" the starting voltage of your sample, "+b.V0.toFixed(1)+" V: this is the voltage needed to overcome friction and build up the back EMF before the motor can turn.");
         completeExp(session.exp,score,explain);
       };
     }
