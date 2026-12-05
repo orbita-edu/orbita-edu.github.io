@@ -57687,8 +57687,12 @@ function av2SceneInner(b){
   const infP=pt(R-26,0);
   nums+='<text x="'+infP[0].toFixed(1)+'" y="'+(infP[1]+4).toFixed(1)+'" text-anchor="middle" font-size="14" font-weight="700" fill="#7a1f16">∞</text>';
   const arcA=pt(R,0),arcB=pt(R,1);
-  /* zero knob pointer, same mapping as shipped: angle 200 - k*900 deg */
-  const knobA=(200-b.k*900)*Math.PI/180;
+  /* zero knob pointer: angle 200 + k*900 deg in screen coords,
+     so the pointer turns WITH the dragging finger (a clockwise
+     drag raises k and rotates the pointer clockwise by the
+     same gearing); the shipped minus sign ran the pointer
+     counter to the drag, which read as an irregular response */
+  const knobA=(200+b.k*900)*Math.PI/180;
   const zeroOkNow=Math.abs(b.k)<=LAB_AV.KTOL;
   /* range switch detents: angle a, direction (sin a, -cos a) */
   const DET=[{m:1,a:-120},{m:10,a:-40},{m:100,a:40},{m:1000,a:120}];
@@ -58054,13 +58058,31 @@ function buildAvBench(session){
      resistor to connect or release it, and a tap on the finger
      pad to toggle touching both ends. Handlers live on the
      persistent SVG root and hit-test by coordinates converted
-     through the element's own box, so the mapping matches the
-     drawn scene at every fit. */
+     through the letterbox-aware svgPt below (meet scale plus
+     centred offsets), so the mapping matches the drawn scene
+     at every workspace fit, hug, upscale and zoom state. */
   const DETS=[{m:1,a:-120},{m:10,a:-40},{m:100,a:40},{m:1000,a:120}];
   const RC={x:239,y:452},ZC={x:92,y:452};
   let drag=null,rafPend=false;
   const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paint();});};
-  const svgPt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720,y:(e.clientY-r.top)/r.height*560};};
+  /* Pointer conversion MUST mirror how the browser actually
+     draws this SVG: the scene is width:100% with a height cap
+     in the desktop workspace fit (and the fit may also hug,
+     upscale or zoom the box), so the element box is routinely
+     WIDER than the 720:560 viewBox ratio and the drawing sits
+     letterboxed (preserveAspectRatio meet, centred) inside it.
+     The old whole-box division mapped a click on the DRAWN knob
+     tens of units away from the knob in scene coordinates —
+     outside its hit circle or in its wrong half, worst at the
+     left-hand zero knob — and bent drag angles around a false
+     centre, so taps and drags at the drawn positions adjusted
+     the wrong way or not at all (the Exp 12 defect class, on
+     the live site under the workspace fit with scene upscale,
+     where the hug compensation is skipped for ws-up scenes).
+     Convert through the meet scale and the centred offsets
+     instead, exactly as the fixed benches 12, 17 and 76 do:
+     correct at every fit, hug, upscale and zoom state. */
+  const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/560),ox=(r.width-720*s)/2,oy=(r.height-560*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
   const angOf=(p,c)=>Math.atan2(p.y-c.y,p.x-c.x)*180/Math.PI;
   const detAngOf=p=>{let a=Math.atan2(p.x-RC.x,-(p.y-RC.y))*180/Math.PI;return a;};
   const nearestDet=a=>{let best=DETS[0],bd=1e9;DETS.forEach(d=>{let dd=Math.abs(a-d.a);if(dd>180)dd=360-dd;if(dd<bd){bd=dd;best=d;}});return best;};
@@ -58125,14 +58147,18 @@ function buildAvBench(session){
           if(d>180)d-=360;if(d<-180)d+=360;
           if(d>24)d=24;if(d<-24)d=-24;
           drag.last=a;drag.acc+=d;
+          /* every turned degree counts toward the 200 steps per
+             full turn from the start (the pre-threshold turn is
+             banked in frac, not dropped), and stepping stays
+             gated on the drag threshold so a tap never fires it */
+          drag.frac=(drag.frac||0)+d/360*200;
           if(Math.abs(drag.acc)>5)drag.moved=true;
           if(drag.moved){
-            drag.frac=(drag.frac||0)+d/360*200;
             const step=Math.round(drag.frac);
             if(step!==0){drag.frac-=step;setKnob(Math.round(b.k*2000)+step);paintSoon();}
           }
         }
-      }
+      }else{drag.last=null;}
     }else if(drag.m==="r"){
       const a=detAngOf(p);let d=a-drag.lastA;
       if(d>180)d-=360;if(d<-180)d+=360;
