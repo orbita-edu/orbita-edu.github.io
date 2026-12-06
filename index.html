@@ -36535,6 +36535,7 @@ function paintWedgeData(session){
    b.lam, b.d, b.D and b.dy from the bench state. */
 const LAB_SLIT={lams:[405,532,650],ds:[0.20,0.25,0.30,0.40],Ds:[0.90,1.00,1.10,1.20],
   cols:{405:"#a78bfa",532:"#4ade80",650:"#f87171"}};
+
 function slitDy(lam,d,D){return lam*D/(1000*d);}
 function slitN(dy){for(const cand of [6,7,8]){if(2*cand*dy>=32)return cand;}return 8;}
 function slitCombos(){
@@ -46232,7 +46233,41 @@ function paintEfData(session){
    ============================================================ */
 const LAB_XRD={LAM:0.154,Aset:[0.360,0.405,0.450,0.495,0.540],
   RINGS:[{key:"111",hkl:"(111)",N:3},{key:"200",hkl:"(200)",N:4},{key:"220",hkl:"(220)",N:8},{key:"311",hkl:"(311)",N:11}]};
+/* SINGLE SOURCE OF TRUTH for the Exp 51 bench geometry
+   (the Exp 34 rule): the goniometer centre, the scale
+   radii, the arm length, the detector-view mapping
+   (pixels per degree, window half width and the centring
+   tolerance the record gate uses), the X-ray tube body
+   rectangle, the vernier pad rectangles and the sample
+   tray layout are defined exactly once here, and the
+   scene drawing, the pointer hit tests, the drag
+   conversion and the record gate all read this one
+   definition, so the drawn arm is the measured arm. The
+   physics is likewise single-sourced: LAB_XRD.LAM and
+   each sample's lattice constant feed xrTwoTheta, the
+   live counter rate and the extraction alike, and the
+   recorded angle is the standing displayed angle, kept
+   on the 0.1 degree grid by the drag rounding and the
+   vernier pads alike. */
+const XR_GEOM={cx:140,cy:104,sIn:56,sMid:59.5,sOut:66,sLab:77,armLen:100,
+  viewCx:180,viewPxPerDeg:36,viewHalf:4.3,centreTol:0.06,
+  tube:{x:4,y:86,w:96,h:36},
+  padL:{x:282,y:56,w:34,h:24},padR:{x:320,y:56,w:34,h:24},
+  tray:{x:16,y:302,w:328,h:34},vials:[116,204,292]};
 function xrRing(b,key){return LAB_XRD.RINGS.find(r=>r.key===key);}
+function xrSample(b){return b.samples[b.ix||0];}
+/* Three powder samples per session, drawn from the
+   generator's own Aset with clearly separated lattice
+   constants: the first keeps the session's drawn value,
+   the other two are drawn without replacement from the
+   rest of the set, so every session offers three distinct
+   samples, each with its own preserved ring readings. */
+function xrMakeSamples(firstA,firstRec){
+  const pool=LAB_XRD.Aset.filter(v=>v!==firstA);
+  const out=[{a:firstA,rec:firstRec||{}}];
+  while(out.length<3&&pool.length)out.push({a:pool.splice(ri(0,pool.length-1),1)[0],rec:{}});
+  return out;
+}
 function xrTwoTheta(b,N){
   const d=b.a/Math.sqrt(N);
   return 2*Math.asin(LAB_XRD.LAM/(2*d))*180/Math.PI;
@@ -46253,30 +46288,44 @@ function xrCountRate(b){
   }
   return Math.round(rate);
 }
-function xrSceneSVG(b){
-  const C={x:140,y:104},rad=d=>d*Math.PI/180,th=b.ang;
+
+function xrSceneInner(b){
+  const G=XR_GEOM,C={x:G.cx,y:G.cy},rad=d=>d*Math.PI/180,th=b.ang;
   const ring=xrRing(b,b.ring),trueT=xrTwoTheta(b,ring.N);
   const rate=xrCountRate(b);
   let scale="";
   for(let a=0;a<=100;a+=2){
     const c=Math.cos(rad(a)),s=Math.sin(rad(a));
-    const r1=a%10===0?56:59.5,r2=66;
+    const r1=a%10===0?G.sIn:G.sMid,r2=G.sOut;
     scale+=`<line x1="${(C.x+r1*c).toFixed(1)}" y1="${(C.y-r1*s).toFixed(1)}" x2="${(C.x+r2*c).toFixed(1)}" y2="${(C.y-r2*s).toFixed(1)}" class="${a%10===0?"ins-tick-l":"ins-tick"}"/>`;
-    if(a%10===0&&a<100)scale+=`<text class="ins-num-sm" x="${(C.x+77*c).toFixed(1)}" y="${(C.y-77*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
+    if(a%10===0&&a<100)scale+=`<text class="ins-num-sm" x="${(C.x+G.sLab*c).toFixed(1)}" y="${(C.y-G.sLab*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
   }
-  const ex=C.x+100*Math.cos(rad(th)),ey=C.y-100*Math.sin(rad(th));
+  const ex=C.x+G.armLen*Math.cos(rad(th)),ey=C.y-G.armLen*Math.sin(rad(th));
   let field="";
   if(b.power){
     const off=trueT-th;
-    if(Math.abs(off)<=4.3){
-      const x=180+off*36,cen=Math.abs(off)<=0.06;
+    if(Math.abs(off)<=G.viewHalf){
+      const x=G.viewCx+off*G.viewPxPerDeg,cen=Math.abs(off)<=G.centreTol;
       if(cen)field+=`<rect x="${(x-6).toFixed(1)}" y="216" width="12" height="46" fill="#fbbf24" opacity="0.22"/>`;
       field+=`<polygon points="${(x-7).toFixed(1)},262 ${x.toFixed(1)},${cen?220:228} ${(x+7).toFixed(1)},262" fill="#fbbf24" opacity="${cen?1:0.8}"/>`;
     }
   }
   let noise="";
   [38,71,104,150,205,243,289,322].forEach((nx,i)=>{noise+=`<rect x="${nx}" y="${259+(i%3)}" width="3" height="2" fill="#57e389" opacity="0.28"/>`;});
-  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("مقياس حيود أشعة سينية: أنبوبة أشعة سينية بملصق تحذير يسارًا وعينة مسحوق على مسرح دائري عند مركز مقياس الزوايا وذراع كاشف تدور على تدريج درجات وعدّاد إشعاع حي يتبع موضع الذراع، وأسفله منظر الكاشف بقمة الحلقة المستهدفة وشعيرة تصويب","An X-ray diffractometer: an X-ray tube with a warning label on the left, a powder sample on a round stage at the centre of the goniometer, a detector arm turning over a degree scale and a live radiation counter following the arm position, and below it the detector view with the target ring peak and a crosshair")}">
+  const pad=(g,label,sel)=>`<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="5" fill="#0b1a21" stroke="${sel?"var(--amber)":"rgba(125,211,252,.4)"}" stroke-width="${sel?2.2:1.2}"/><text x="${(g.x+g.w/2).toFixed(1)}" y="${g.y+16}" text-anchor="middle" style="fill:${sel?"#fbbf24":"#57e389"};font-size:10px;font-weight:700">${label}</text>`;
+  const pads=pad(G.padL,"−0.1°",b.sel==="padL")+pad(G.padR,"+0.1°",b.sel==="padR")
+    +`<text class="ins-num-sm" x="318" y="93" text-anchor="middle">${T("وسادتا فيرنير الخطوة","vernier step pads")}</text>`;
+  let tray=`<rect x="${G.tray.x}" y="${G.tray.y}" width="${G.tray.w}" height="${G.tray.h}" rx="8" class="b13-body"/><rect x="${G.tray.x}" y="${G.tray.y}" width="${G.tray.w}" height="10" rx="8" class="b13-shade"/>
+   <text class="ins-num-sm" x="24" y="323">${T("عينات المسحوق","powder samples")}</text>`;
+  G.vials.forEach((vx,i)=>{
+    const on=(b.ix||0)===i,sm=b.samples?b.samples[i]:null;
+    const doneN=sm?LAB_XRD.RINGS.filter(r=>sm.rec[r.key]!=null).length:0;
+    tray+=`<rect x="${vx-24}" y="309" width="48" height="20" rx="5" fill="#fef3c7" stroke="${on?"var(--amber)":"#78716c"}" stroke-width="${on?2.4:1.1}"/>`
+      +`<circle cx="${vx-13}" cy="319" r="1.3" fill="#b45309" opacity="0.7"/><circle cx="${vx-7}" cy="316.5" r="1" fill="#b45309" opacity="0.7"/><circle cx="${vx-9}" cy="322" r="1.1" fill="#b45309" opacity="0.7"/>`
+      +`<text x="${vx+9}" y="324" text-anchor="middle" style="font-size:12px;font-weight:800" fill="#292524">${"ABC"[i]}</text>`
+      +(doneN===4?`<text x="${vx+19}" y="316" text-anchor="middle" style="font-size:10px;font-weight:800" fill="#15803d">✓</text>`:"");
+  });
+  return `
    <defs>
      <linearGradient id="xr51Tube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7e5e4"/><stop offset=".45" stop-color="#a8a29e"/><stop offset="1" stop-color="#d6d3d1"/></linearGradient>
      <radialGradient id="xr51Gonio" cx=".5" cy=".42" r=".68"><stop offset="0" stop-color="#fafaf9"/><stop offset=".7" stop-color="#e7e5e4"/><stop offset="1" stop-color="#c9c2bb"/></radialGradient>
@@ -46288,7 +46337,7 @@ function xrSceneSVG(b){
    <circle cx="${C.x}" cy="${C.y}" r="68" fill="none" stroke="#a8a29e" stroke-width="0.8" opacity="0.7"/>
    <circle cx="${C.x}" cy="${C.y}" r="46" fill="none" stroke="#a8a29e" stroke-width="0.7" opacity="0.5"/>
    ${scale}
-   <rect x="4" y="86" width="96" height="36" rx="6" fill="url(#xr51Tube)" stroke="#57534e" stroke-width="1"/>
+   <rect x="${G.tube.x}" y="${G.tube.y}" width="${G.tube.w}" height="${G.tube.h}" rx="6" fill="url(#xr51Tube)" stroke="${b.sel==="tube"?"var(--amber)":"#57534e"}" stroke-width="${b.sel==="tube"?2.4:1}"/>
    <line x1="14" y1="90" x2="14" y2="118" stroke="#78716c" stroke-width="1.4" opacity="0.55"/><line x1="21" y1="90" x2="21" y2="118" stroke="#78716c" stroke-width="1.4" opacity="0.55"/><line x1="28" y1="90" x2="28" y2="118" stroke="#78716c" stroke-width="1.4" opacity="0.55"/><line x1="35" y1="90" x2="35" y2="118" stroke="#78716c" stroke-width="1.4" opacity="0.55"/>
    <polygon points="52,93 63,113 41,113" fill="#facc15" stroke="#713f12" stroke-width="1"/>
    <text x="52" y="110" text-anchor="middle" style="font-size:11px;font-weight:800" fill="#422006">!</text>
@@ -46296,17 +46345,17 @@ function xrSceneSVG(b){
    <text x="80" y="112" text-anchor="middle" style="font-size:6.5px;font-weight:700" fill="#57534e">Cu Kα</text>
    ${b14Screw(10,92)}${b14Screw(94,116)}
    <rect x="98" y="99" width="6" height="10" fill="#fde68a" stroke="#92400e" stroke-width="0.7"/>
-   <text class="ins-num-sm" x="50" y="136" text-anchor="middle">${T("أنبوبة الأشعة السينية","X-ray tube")}</text>
+   <text class="ins-num-sm" x="50" y="136" text-anchor="middle">${T("أنبوبة الأشعة السينية (اضغطها للطاقة)","X-ray tube (tap it for power)")}</text>
    <line x1="104" y1="104" x2="${C.x}" y2="104" stroke="#fde68a" stroke-width="2.2" opacity="${b.power?0.55:0.12}"/>
    <line x1="${C.x}" y1="104" x2="336" y2="104" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.55"/>
    <line x1="${C.x}" y1="104" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#fbbf24" stroke-width="3" opacity="0.5"/>
    <g transform="translate(${C.x} ${C.y}) rotate(${(-th).toFixed(1)})">
      <rect x="-27" y="-5" width="19" height="10" rx="3" fill="#a8a29e" stroke="#57534e" stroke-width="0.8"/>
-     <rect x="18" y="-6" width="66" height="12" rx="4" fill="url(#xr51Arm)" stroke="#92400e" stroke-width="0.7"/>
+     <rect x="18" y="-6" width="66" height="12" rx="4" fill="url(#xr51Arm)" stroke="${b.sel==="arm"?"#b45309":"#92400e"}" stroke-width="${b.sel==="arm"?2:0.7}"/>
      ${b14Screw(30,0)}${b14Screw(72,0)}
      <polygon points="56,-3.5 65,0 56,3.5" fill="#fff7ed"/>
      <rect x="82" y="-3" width="3" height="6" fill="#292524"/>
-     <rect x="85" y="-9" width="19" height="18" rx="4" fill="url(#xr51Tube)" stroke="#57534e" stroke-width="0.9"/>
+     <rect x="85" y="-9" width="19" height="18" rx="4" fill="url(#xr51Tube)" stroke="${b.sel==="arm"?"#b45309":"#57534e"}" stroke-width="${b.sel==="arm"?1.8:0.9}"/>
      <circle cx="99" cy="0" r="2.2" fill="#0b1a21"/>
    </g>
    <circle cx="${C.x}" cy="${C.y}" r="15" fill="#d6d3d1" stroke="#78716c" stroke-width="1.1"/>
@@ -46315,7 +46364,7 @@ function xrSceneSVG(b){
    <circle cx="${C.x+3}" cy="${C.y+1}" r="1" fill="#b45309" opacity="0.65"/>
    <circle cx="${C.x}" cy="${C.y+3.5}" r="1.1" fill="#b45309" opacity="0.65"/>
    <circle class="ins-hub" cx="${C.x}" cy="${C.y}" r="2.4"/>
-   <text class="ins-num-sm" x="140" y="172" text-anchor="middle">${T("عينة مسحوق مكعبة","cubic powder sample")}</text>
+   <text class="ins-num-sm" x="140" y="172" text-anchor="middle">${T("عينة مسحوق ","Powder sample ")}${"ABC"[b.ix||0]}${T(" على المسرح"," on the stage")}</text>
    <text class="ins-num-sm" x="238" y="150">${T("تدريج الدرجات (2θ)","degree scale (2θ)")}</text>
    <rect x="6" y="6" width="124" height="44" rx="6" fill="#0b1a21"/>
    <text x="68" y="20" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">${T("عدّاد الإشعاع","RADIATION COUNTER")}</text>
@@ -46325,6 +46374,7 @@ function xrSceneSVG(b){
    <rect x="230" y="6" width="124" height="44" rx="6" fill="#0b1a21"/>
    <text x="292" y="20" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">${T("قراءة الكاشف","DETECTOR READOUT")}</text>
    <text x="292" y="40" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?("2θ = "+th.toFixed(1)+"°"):"OFF"}</text>
+   ${pads}
    <rect x="24" y="198" width="312" height="74" fill="#0b1a21"/>
    <rect x="24" y="198" width="312" height="74" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
    <text x="30" y="212" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">${T("منظر الكاشف: قمّة الحلقة ","Detector view: the peak of ring ")}${ring.hkl}</text>
@@ -46332,12 +46382,28 @@ function xrSceneSVG(b){
    ${field}
    <line x1="180" y1="198" x2="180" y2="272" stroke="var(--amber)" stroke-width="1.6"/>
    <line x1="24" y1="262" x2="336" y2="262" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/>
-   <text class="ins-lc" x="180" y="288" text-anchor="middle">${T("نافذة القراءة: زاوية الكاشف 2θ لأقرب 0.1° بأسلوب الفيرنير، وعدّاد الإشعاع يتبع موضع الذراع نفسه","Readout window: the detector angle 2θ to the nearest 0.1°, vernier style, and the radiation counter follows the arm position itself")}</text>
-  </svg>`;
+   <text class="ins-lc" x="180" y="288" text-anchor="middle">${T("اسحب ذراع الكاشف بيدك، واصطد المركز بوسادتي الفيرنير ±0.1° تحت نافذة القراءة أو بأسهم لوحة المفاتيح","Drag the detector arm by hand, and hunt the centre with the ±0.1° vernier pads under the readout window or the keyboard arrows")}</text>
+   ${tray}`;
 }
+
 function buildXrBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one hidden lattice constant and one shared
+     ring record) into the samples shape: the saved constant
+     and its recorded rings become the first sample, two
+     further distinct samples are drawn from the rest of the
+     generator's own Aset, and the apparatus state (power,
+     target ring, arm angle) carries over as it was. */
+  if(!Array.isArray(b.samples)){
+    b.samples=xrMakeSamples(b.a!=null?b.a:LAB_XRD.Aset[0],b.rec||{});
+    b.ix=0;b.tblOpen=false;b.sel="arm";
+    delete b.tab;
+  }
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="arm";
+  b.a=xrSample(b).a;b.rec=xrSample(b).rec;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -46345,72 +46411,199 @@ function buildXrBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("مقياس حيود لمسحوق بلوري مكعب ثابت شبيكته مخفي حتى الاستخراج. الطول الموجي المعلن للأشعة السينية: ","A diffractometer for a cubic crystal powder whose lattice constant stays hidden until the extraction. The stated X-ray wavelength: ")}<b dir="ltr">λ = 0.154 nm</b>${T(" (خط النحاس Kα). أربع حلقات معلنة المؤشرات: (111) و(200) و(220) و(311). أدِر ذراع الكاشف حتى تجلس قمة الحلقة المستهدفة تمامًا على شعيرة التصويب في منظر الكاشف، واقرأ زاويتها 2θ في نافذة القراءة، وتحسب المنصة تباعدها d من قانون براج وثابت الشبيكة من كل حلقة على حدة."," (the copper K alpha line). Four rings of stated indices: (111), (200), (220) and (311). Turn the detector arm until the peak of the target ring sits exactly on the crosshair of the detector view, read its angle 2θ in the readout window, and the bench computes its spacing d from Bragg's law and the lattice constant from each ring separately.")}</p>
+   <p class="small" id="xrState" style="margin:0 0 8px"></p>
    <div class="lab-matrow" style="align-items:center">
-     <span id="xrPwr"></span>
      ${LAB_XRD.RINGS.map(r=>`<button type="button" class="lab-chip" data-ring="${r.key}">${T("الحلقة ","Ring ")}${r.hkl}</button>`).join("")}
    </div>
-   <div class="lab-scene" id="xrScene" dir="ltr"></div>
-   <label class="fldlbl" for="xrCtl" style="margin-top:10px">${T("زاوية الكاشف 2θ (أدِر الذراع حتى تجلس قمة الحلقة الهدف تمامًا على شعيرة التصويب، ثم اقرأ الزاوية في نافذة القراءة)","Detector angle 2θ (turn the arm until the peak of the target ring sits exactly on the crosshair, then read the angle in the readout window)")}</label>
-   <input type="range" id="xrCtl" min="20" max="95" step="0.1" value="${b.ang}">
-   <button class="btn amber block" id="xrRec" style="margin-top:10px;min-height:52px">${T("تسجيل زاوية هذه الحلقة","Record the angle of this ring")}</button>
+   <div class="lab-scene" id="xrScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل مقياس حيود الأشعة السينية: اضغط جسم أنبوبة الأشعة السينية لتبديل الطاقة، واضغط عينة مسحوق على الصينية أسفل المشهد لتركيبها، واسحب ذراع الكاشف بيدك حول مقياس الزوايا حتى تجلس قمة الحلقة الهدف على شعيرة التصويب في منظر الكاشف، واضبط الزاوية بوسادتي خطوة الفيرنير تحت نافذة القراءة أو بأسهم لوحة المفاتيح عُشر درجة في كل ضغطة، واقرأ الزاوية الواقفة في نافذة قراءة الكاشف","The X-ray diffractometer workspace: tap the body of the X-ray tube to switch the power, tap a powder sample on the tray at the bottom of the scene to fit it, drag the detector arm by hand around the goniometer until the peak of the target ring sits on the crosshair in the detector view, refine the angle with the two vernier step pads under the readout window or with the keyboard arrows, a tenth of a degree per press, and read the standing angle in the detector readout window")}"><svg id="xr2Svg" viewBox="0 0 360 344" role="img" aria-label="${T("مقياس حيود أشعة سينية واقعي: أنبوبة أشعة سينية بملصق تحذير يسارًا وعينة مسحوق على مسرح دائري عند مركز مقياس الزوايا وذراع كاشف تدور على تدريج درجات وعدّاد إشعاع حي يتبع موضع الذراع ونافذة قراءة رقمية ووسادتا خطوة فيرنير وصينية عليها ثلاث عينات مسحوق، وأسفله منظر الكاشف بقمة الحلقة المستهدفة وشعيرة تصويب","A realistic X-ray diffractometer: an X-ray tube with a warning label on the left, a powder sample on a round stage at the centre of the goniometer, a detector arm turning over a degree scale, a live radiation counter following the arm position, a digital readout window, two vernier step pads and a tray with three powder samples, and below it the detector view with the target ring peak and a crosshair")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="xrTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="xrRec" style="flex:1;min-height:52px"></button>
+   </div>
    <p class="small lab-hint" id="xrHint"></p>
-   ${b15TabsHTML("xr")}
+   <div id="xrTblPanel" style="display:none"></div>
+   <div id="xrData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#xrHint");
-  const paint=()=>{
-    const sc=q("#xrScene");if(sc)sc.innerHTML=xrSceneSVG(b);
-    const pw=q("#xrPwr");if(pw)pw.innerHTML=b15PwrHTML("xrPwrBtn",b.power);
-    const pb=q("#xrPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
+  const svg=q("#xr2Svg");
+  const sampleNames=["A","B","C"];
+  const paintScene=()=>{if(svg)svg.innerHTML=xrSceneInner(b);};
+  const paintState=()=>{
+    const smp=xrSample(b);
+    const done=LAB_XRD.RINGS.filter(r=>smp.rec[r.key]!=null).length;
+    const doneSamples=b.samples.filter(ss=>LAB_XRD.RINGS.every(r=>ss.rec[r.key]!=null)).length;
+    const tb=q("#xrTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+done+")";
+    const rb=q("#xrRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
+      :T("تسجيل زاوية هذه الحلقة (الزاوية الواقفة في نافذة القراءة)","Record the angle of this ring (the standing angle in the readout window)");
     stage.querySelectorAll("[data-ring]").forEach(ch=>{
       const k=ch.dataset.ring;
       ch.classList.toggle("on",b.ring===k);
-      ch.classList.toggle("done",b.rec[k]!=null);
-      if(b.rec[k]!=null&&b.ring!==k)ch.textContent=T("الحلقة ","Ring ")+xrRing(b,k).hkl+T("، سُجّلت "," , recorded ")+b.rec[k].toFixed(1)+"°";
-      else if(b.rec[k]!=null)ch.textContent=T("الحلقة ","Ring ")+xrRing(b,k).hkl+T("، سُجّلت "," , recorded ")+b.rec[k].toFixed(1)+"°";
-      else ch.textContent=T("الحلقة ","Ring ")+xrRing(b,k).hkl;
+      ch.classList.toggle("done",smp.rec[k]!=null);
+      ch.textContent=T("الحلقة ","Ring ")+xrRing(b,k).hkl+(smp.rec[k]!=null?T("، سُجّلت "," , recorded ")+smp.rec[k].toFixed(1)+"°":"");
     });
+    const stx=q("#xrState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("مقياس حيود لمسحوق بلوري مكعب ثابت شبيكته مخفي حتى الاستخراج. الطول الموجي المعلن للأشعة السينية: ","A diffractometer for a cubic crystal powder whose lattice constant stays hidden until the extraction. The stated X-ray wavelength: ")+"λ = 0.154 nm"+T(" (خط النحاس Kα). العينة المركّبة الآن هي العينة "," (the copper K alpha line). The sample fitted now is sample ")+sampleNames[b.ix||0]+T(" من 3 على الصينية أسفل المشهد، ولكل عينة حلقاتها وجدولها واستخراجها المحفوظة، وإكمال عينة واحدة يحقق هدف التجربة (العينات المكتملة "," of 3 on the tray at the bottom of the scene, and each sample keeps its own rings, table and extraction preserved, and completing one sample achieves the goal of the experiment (completed samples ")+doneSamples+T(" من 3). الطاقة "," of 3). The power is ")+(b.power?T("تعمل","on"):T("مطفأة: اضغط جسم أنبوبة الأشعة السينية في المشهد لتشغيلها","off: tap the body of the X-ray tube in the scene to switch it on"))+T(". الحلقة الهدف ",". The target ring is ")+xrRing(b,b.ring).hkl+T("، وزاوية الكاشف الواقفة "," , and the standing detector angle is ")+b.ang.toFixed(1)+"°"+T(" في نافذة القراءة، وعدّاد الإشعاع يتبع موضع الذراع نفسه. الحلقات المسجلة لهذه العينة "," in the readout window, and the radiation counter follows the arm position itself. Rings recorded for this sample ")+done+T(" من 4، واكتمال الأربع يفتح الرسم والاستخراج أسفل مساحة العمل."," of 4, and completing all four opens the graph and extraction below the workspace.");
   };
-  paint();paintXrData(session);b15WireTabs(stage,"xr",b);
+  const paintAll=()=>{paintScene();paintState();paintXrData(session);};
+  session._xr2Paint=paintAll;
+  const fitSample=ix=>{
+    if(ix===(b.ix||0))return;
+    b.ix=ix;
+    b.a=xrSample(b).a;b.rec=xrSample(b).rec;
+    paintAll();
+    const sm=xrSample(b),dn=LAB_XRD.RINGS.filter(r=>sm.rec[r.key]!=null).length;
+    hint.textContent=T("ركّبت عينة المسحوق ","You fitted powder sample ")+sampleNames[ix]+T(": حلقاتها المسجلة "," : its recorded rings are ")+dn+T(" من 4، محفوظة كما تركتها، وثابت شبيكتها مختلف عن غيرها فتقف حلقاتها عند زوايا براج مختلفة. بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا."," of 4, preserved exactly as you left them, and its lattice constant differs from the others, so its rings stand at different Bragg angles. The data of the other samples are preserved exactly as they are and never mix.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  stage.querySelectorAll("[data-ring]").forEach(ch=>{ch.onclick=()=>{b.ring=ch.dataset.ring;paint();};});
-  q("#xrCtl").addEventListener("input",e=>{b.ang=+e.target.value;const sc=q("#xrScene");if(sc)sc.innerHTML=xrSceneSVG(b);});
-  q("#xrRec").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا أشعة ولا قمم ولا تسجيل.","The power is off: switch it on first; with no power there is no beam, no peaks and no recording.");return;}
-    const trueT=xrTwoTheta(b,xrRing(b,b.ring).N);
-    if(Math.abs(b.ang-trueT)>0.06){hint.textContent=T("قمة الحلقة ليست على شعيرة التصويب بعد: أدر ذراع الكاشف ببطء حتى تجلس القمة تمامًا على الشعيرة الصفراء في مركز منظر الكاشف وتتوهج ويبلغ عدّاد الإشعاع قمته، ثم سجّل. التسجيل الآن سيحفظ زاوية ليست زاوية براج لهذه الحلقة.","The peak of this ring is not on the crosshair yet: turn the detector arm slowly until the peak sits exactly on the yellow crosshair at the centre of the detector view and glows and the radiation counter reaches its peak, then record. Recording now would store an angle that is not the Bragg angle of this ring.");return;}
-    b.rec[b.ring]=Math.round(b.ang*10)/10;
-    paint();paintXrData(session);
-    hint.textContent=T("سُجّلت زاوية الحلقة في الجدول وحُسب تباعدها وثابت الشبيكة منها. اختر الحلقة التالية وحاذِ قمتها على الشعيرة وسجّلها.","Ring angle recorded in the table, and its spacing and lattice constant computed from it. Choose the next ring, align its peak on the crosshair, and record it.");
+  q("#xrTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#xrTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  stage.querySelectorAll("[data-ring]").forEach(ch=>{ch.onclick=()=>{b.ring=ch.dataset.ring;b.sel="arm";paintAll();};});
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the repaints (which
+     replace only the inner content) never drop a drag or
+     its pointer capture. Taps act at pointerdown themselves:
+     the tube body toggles the power, a tray vial fits its
+     sample, and each vernier pad tap steps the arm by
+     exactly 0.1 degree at pointerdown. The arm drag carries
+     its pointer id, ends at pointerup or pointercancel, and
+     is never cancelled by a pointermove that reports no
+     button held. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/360,r.height/344);
+    const ox=(r.width-360*sc)/2,oy=(r.height-344*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
   };
+  const inRect=(p,g)=>p.x>=g.x&&p.x<=g.x+g.w&&p.y>=g.y&&p.y<=g.y+g.h;
+  const ptrAng=p=>{let a=Math.atan2(-(p.y-XR_GEOM.cy),p.x-XR_GEOM.cx)*180/Math.PI;if(a<0)a+=360;return a;};
+  const setAng=a=>{b.ang=Math.max(20,Math.min(95,Math.round(a*10)/10));};
+  const stepPad=(dir,sel)=>{
+    b.sel=sel;
+    setAng(b.ang+dir*0.1);
+    const sceneBox=q("#xrScene");if(sceneBox)sceneBox.focus();
+    paintAll();
+    hint.textContent=T("خطوة فيرنير: زاوية الكاشف الواقفة الآن ","Vernier step: the standing detector angle is now ")+b.ang.toFixed(1)+"°"+T(" في نافذة القراءة. تابع بوسادتي الفيرنير ±0.1° أو بأسهم لوحة المفاتيح حتى تجلس القمة على الشعيرة ويبلغ عدّاد الإشعاع قمته."," in the readout window. Continue with the ±0.1° vernier pads or the keyboard arrows until the peak sits on the crosshair and the radiation counter reaches its peak.");
+  };
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(inRect(p,XR_GEOM.padL)){stepPad(-1,"padL");return;}
+    if(inRect(p,XR_GEOM.padR)){stepPad(1,"padR");return;}
+    if(p.y>=XR_GEOM.tray.y&&p.y<=XR_GEOM.tray.y+XR_GEOM.tray.h&&p.x>=XR_GEOM.tray.x&&p.x<=XR_GEOM.tray.x+XR_GEOM.tray.w){
+      const third=XR_GEOM.tray.w/3;
+      const ix=Math.max(0,Math.min(2,Math.floor((p.x-XR_GEOM.tray.x)/third)));
+      b.sel="tray";
+      if(ix!==(b.ix||0))fitSample(ix);else paintAll();
+      return;
+    }
+    if(inRect(p,XR_GEOM.tube)){
+      b.sel="tube";b.power=!b.power;
+      hint.textContent=b.power
+        ?T("تعمل المنصة: نافذة قراءة الكاشف وعدّاد الإشعاع يعملان، ويمكنك صيد الحلقات والتسجيل.","The bench is on: the detector readout window and the radiation counter work, and you can hunt the rings and record.")
+        :T("أُطفئت المنصة: نافذة القراءة وعدّاد الإشعاع مظلمان، والتسجيل مرفوض حتى تعيد تشغيلها بضغط جسم الأنبوبة. قراءاتك المسجلة محفوظة كما هي.","The bench is off: the readout window and the radiation counter are dark, and recording is refused until you switch it back on by tapping the tube body. Your recorded readings are kept as they are.");
+      paintAll();
+      return;
+    }
+    const distC=Math.hypot(p.x-XR_GEOM.cx,p.y-XR_GEOM.cy);
+    const ex=XR_GEOM.cx+XR_GEOM.armLen*Math.cos(b.ang*Math.PI/180),ey=XR_GEOM.cy-XR_GEOM.armLen*Math.sin(b.ang*Math.PI/180);
+    const distHead=Math.hypot(p.x-ex,p.y-ey);
+    let dAng=ptrAng(p)-b.ang;if(dAng>180)dAng-=360;else if(dAng<-180)dAng+=360;
+    if((distC>=26&&distC<=124&&Math.abs(dAng)<=12)||distHead<=24){
+      drag={role:"arm",pid:e.pointerId};
+      b.sel="arm";
+      setAng(ptrAng(p));
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      const sceneBox=q("#xrScene");if(sceneBox)sceneBox.focus();
+      e.preventDefault();
+      paintSoon();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    if(drag.role==="arm")setAng(ptrAng(p));
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#xrScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    b.sel="arm";
+    setAng(b.ang+(up?0.1:-0.1));
+    paintAll();
+  });
+  q("#xrRec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها بضغط جسم أنبوبة الأشعة السينية في المشهد أولًا، فمن غير طاقة لا أشعة ولا قمم ولا تسجيل.","The power is off: switch it on by tapping the body of the X-ray tube in the scene first; with no power there is no beam, no peaks and no recording.");return;}
+    const trueT=xrTwoTheta(b,xrRing(b,b.ring).N);
+    if(Math.abs(b.ang-trueT)>XR_GEOM.centreTol){hint.textContent=T("قمة الحلقة ليست على شعيرة التصويب بعد: اسحب ذراع الكاشف بيدك حتى تقترب القمة، ثم اصطد المركز بوسادتي خطوة الفيرنير ±0.1° تحت نافذة القراءة أو بأسهم لوحة المفاتيح حتى تجلس القمة تمامًا على الشعيرة الصفراء في مركز منظر الكاشف وتتوهج ويبلغ عدّاد الإشعاع قمته، ثم سجّل. التسجيل الآن سيحفظ زاوية ليست زاوية براج لهذه الحلقة.","The peak of this ring is not on the crosshair yet: drag the detector arm by hand until the peak approaches, then hunt the centre with the ±0.1° vernier step pads under the readout window or with the keyboard arrows until the peak sits exactly on the yellow crosshair at the centre of the detector view and glows and the radiation counter reaches its peak, then record. Recording now would store an angle that is not the Bragg angle of this ring.");return;}
+    b.rec[b.ring]=Math.round(b.ang*10)/10;
+    paintAll();
+    hint.textContent=T("سُجّلت زاوية الحلقة في جدول هذه العينة وحُسب تباعدها وثابت الشبيكة منها، والزاوية المسجلة هي الواقفة في نافذة القراءة نفسها. اختر الحلقة التالية وحاذِ قمتها على الشعيرة وسجّلها.","The ring angle is recorded in the table of this sample, and its spacing and lattice constant are computed from it; the recorded angle is the very one standing in the readout window. Choose the next ring, align its peak on the crosshair, and record it.");
+  };
+  paintAll();
 }
+
 function paintXrData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#xrPaneT"),pG=stage.querySelector("#xrPaneG");
-  if(!pT||!pG)return;
-  const b=session.bench,rec=b.rec;
+  const pT=stage.querySelector("#xrTblPanel"),pD=stage.querySelector("#xrData");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.samples))return;
+  const smp=xrSample(b),rec=smp.rec;
+  const sampleNames=["A","B","C"];
   const dOf=r=>{const th=rec[r.key]/2*Math.PI/180;return LAB_XRD.LAM/(2*Math.sin(th));};
   const aOf=r=>dOf(r)*Math.sqrt(r.N);
   const done=LAB_XRD.RINGS.filter(r=>rec[r.key]!=null);
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة المسحوق ","Table of powder sample ")}<b>Sample ${sampleNames[b.ix||0]}</b>${T(" عند الطول الموجي المعلن "," at the stated wavelength ")}<b dir="ltr">λ = 0.154 nm</b>${T(". كل صف يُختم بزاوية الكاشف الواقفة نفسها في نافذة القراءة على شبكتها من 0.1 درجة لحظة التسجيل، ويُحسب تباعد الحلقة وثابت الشبيكة منها بقانون براج."," . Every row is stamped with the detector angle itself standing in the readout window on its 0.1 degree grid at the moment of recording, and the ring spacing and the lattice constant are computed from it by Bragg's law.")}</p>`;
   if(!done.length){
-    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا حلقات بعد: اختر حلقة، وحاذِ قمتها على شعيرة التصويب في منظر الكاشف، وسجّل زاويتها من نافذة القراءة.","No rings yet: choose a ring, align its peak on the crosshair of the detector view, and record its angle from the readout window.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا حلقات بعد لهذه العينة: شغّل المنصة بضغط جسم الأنبوبة، واختر حلقة، واسحب ذراع الكاشف حتى تجلس قمتها على الشعيرة، واصطد المركز بوسادتي الفيرنير، ثم سجّل زاويتها من نافذة القراءة.","No rings yet for this sample: switch the bench on by tapping the tube body, choose a ring, drag the detector arm until its peak sits on the crosshair, hunt the centre with the vernier pads, then record its angle from the readout window.")}</p>`;
   }else{
-    const body=done.map(r=>`<tr><td dir="ltr">${r.hkl}</td><td dir="ltr">${r.N}</td><td dir="ltr">${rec[r.key].toFixed(1)}°</td><td dir="ltr">${(rec[r.key]/2).toFixed(2)}°</td><td dir="ltr">${dOf(r).toFixed(4)}</td><td dir="ltr">${aOf(r).toFixed(4)}</td></tr>`).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("مؤشرات الحلقة (hkl)","Ring indices (hkl)")}</th><th>${T("h²+k²+l²","h²+k²+l²")}</th><th>${T("زاويتك 2θ (درجة)","Your 2θ (deg)")}</th><th>${T("زاويتك θ (درجة)","Your θ (deg)")}</th><th>${T("تباعدك d (nm)","Your spacing d (nm)")}</th><th>${T("ثابت شبيكتك من هذه الحلقة a (nm)","Your lattice constant from this ring a (nm)")}</th></tr></thead><tbody>${body}</tbody></table>`;
+    const body=done.map(r=>`<tr><td dir="ltr">${r.hkl}</td><td dir="ltr">${r.N}</td><td dir="ltr">${rec[r.key].toFixed(1)}°</td><td dir="ltr">${(rec[r.key]/2).toFixed(2)}°</td><td dir="ltr">${dOf(r).toFixed(4)}</td><td dir="ltr">${aOf(r).toFixed(4)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-xrdel="${r.key}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("مؤشرات الحلقة (hkl)","Ring indices (hkl)")}</th><th>${T("h²+k²+l²","h²+k²+l²")}</th><th>${T("زاويتك 2θ (درجة)","Your 2θ (deg)")}</th><th>${T("زاويتك θ (درجة)","Your θ (deg)")}</th><th>${T("تباعدك d (nm)","Your spacing d (nm)")}</th><th>${T("ثابت شبيكتك من هذه الحلقة a (nm)","Your lattice constant from this ring a (nm)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-xrdel]").forEach(x=>{x.onclick=()=>{delete rec[x.dataset.xrdel];if(session._xr2Paint)session._xr2Paint();};});
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Sample ${sampleNames[b.ix||0]}${T(" : مربع جيب الزاوية مقابل مجموع مربعات المؤشرات، ومتوسط ثابت الشبيكة على الحلقات الأربع"," : sine squared of the angle against the sum of the squared indices, and the mean lattice constant over the four rings")}</h3>`;
   if(done.length<LAB_XRD.RINGS.length){
     const miss=LAB_XRD.RINGS.filter(r=>rec[r.key]==null).map(r=>r.hkl);
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تسجّل الحلقات الأربع كلها. الناقص الآن: ","The graph and extraction unlock when all four rings are recorded. Still missing: ")}${miss.join(" · ")}.</p>`;
-    return;
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تسجّل الحلقات الأربع كلها لهذه العينة. الناقص الآن: ","The graph and extraction unlock when all four rings of this sample are recorded. Still missing: ")}${miss.join(" · ")}.</p>`;
+    pD.innerHTML=out;return;
   }
   const ais=LAB_XRD.RINGS.map(aOf);
   const mean=ais.reduce((s,v)=>s+v,0)/ais.length;
   const spread=(Math.max.apply(null,ais)-Math.min.apply(null,ais))/mean*100;
-  const errA=Math.abs(mean-b.a)/b.a*100;
+  const errA=Math.abs(mean-smp.a)/smp.a*100;
   const score=Math.max(0,Math.min(100,Math.round(100-errA-spread/2)));
-  const pts=LAB_XRD.RINGS.map(r=>{const th=rec[r.key]/2*Math.PI/180;return {x:r.N,y:Math.pow(Math.sin(th),2)};});
+  const pts=LAB_XRD.RINGS.map(r=>{const th2=rec[r.key]/2*Math.PI/180;return {x:r.N,y:Math.pow(Math.sin(th2),2)};});
   const fit=labFit(pts,"x","y");
   const stepsHtml=`<div class="lab-extract" style="margin-top:10px">
      <div class="lab-xrow"><span><b>${T("خطوات الحساب بأرقامك نفسها","The computation, with your own numbers")}</b></span></div>
@@ -46422,23 +46615,30 @@ function paintXrData(session){
   html+=`<div class="lab-extract">
      ${LAB_XRD.RINGS.map((r,i)=>`<div class="lab-xrow"><span>${T("ثابت شبيكتك من الحلقة ","Your lattice constant from ring ")}${r.hkl}</span><b dir="ltr">${ais[i].toFixed(4)} nm</b></div>`).join("")}
      <div class="lab-xrow"><span>${T("متوسط ثابت شبيكتك على الحلقات الأربع","Mean of your lattice constant over the four rings")}</span><b dir="ltr">${mean.toFixed(4)} nm</b></div>
-     <div class="lab-xrow"><span>${T("ثابت الشبيكة المقبول لهذه العينة","Accepted lattice constant of this sample")}</span><b dir="ltr">${b.a.toFixed(3)} nm</b></div>
+     <div class="lab-xrow"><span>${T("ثابت الشبيكة المقبول لهذه العينة","Accepted lattice constant of this sample")}</span><b dir="ltr">${smp.a.toFixed(3)} nm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ متوسطك","Percentage error of your mean")}</span><b dir="ltr">${errA.toFixed(1)}%</b></div>
      <div class="lab-xrow"><span>${T("اتساق قيمك: مدى الحلقات الأربع (الأكبر ناقص الأصغر) على المتوسط","Consistency of your values: the spread of the four rings (largest minus smallest) over the mean")}</span><b dir="ltr">${spread.toFixed(2)}%</b></div>
    </div>${stepsHtml}
    <button class="btn primary block" id="xrFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pG.innerHTML=html;
-  const fb=pG.querySelector("#xrFinish");
+  const sumLine=b.samples.map((ss,i2)=>{
+    const dn2=LAB_XRD.RINGS.filter(r=>ss.rec[r.key]!=null).length;
+    return "Sample "+sampleNames[i2]+": "+(dn2===4?T("مكتملة","complete"):T("حلقات ","rings ")+dn2+"/4");
+  }).join(T(" · "," · "));
+  html+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine}</p>`;
+  pD.innerHTML=out+html;
+  const fb=pD.querySelector("#xrFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
     const det=LAB_XRD.RINGS.map((r,i)=>r.hkl+" "+T("عند ","at ")+rec[r.key].toFixed(1)+"°"+T(" أعطت "," giving ")+"a = "+ais[i].toFixed(4)+" nm").join(T("، و"," , "));
     const explain=T(
-      "قست حيود الأشعة السينية لمسحوق مكعب بنفسك: أدرت ذراع الكاشف حتى جلست قمة كل حلقة من الحلقات الأربع المعلنة المؤشرات على شعيرة تصويب منظر الكاشف وقرأت زاويتها 2θ في نافذة القراءة لأقرب 0.1 درجة عند الطول الموجي المعلن 0.154 nm، فحسب قانون براج تباعد كل حلقة وثابت الشبيكة منها: "+det+". فجاء متوسط ثابت شبيكتك "+AR(mean.toFixed(4))+" nm مقابل المقبول "+AR(b.a.toFixed(3))+" nm، بنسبة خطأ "+AR(errA.toFixed(1))+"٪، وبمدى اتساق بين قيم حلقاتك "+AR(spread.toFixed(2))+"٪ فقط. الدرس: البلورة نفسها هي المحزز، وكل حلقة مستوى بلوري يلمع وحده عند زاوية براج الخاصة به، وتطابق ثابت الشبيكة من حلقات مختلفة هو توقيع البنية المكعبة الصحيحة.",
-      "You measured the X-ray diffraction of a cubic powder yourself: you turned the detector arm until the peak of each of the four rings of stated indices sat on the crosshair of the detector view and read its angle 2θ in the readout window to the nearest 0.1 degree at the stated wavelength of 0.154 nm, and Bragg's law gave each ring spacing and the lattice constant from it: "+det+". Your mean lattice constant came out as "+mean.toFixed(4)+" nm against the accepted "+b.a.toFixed(3)+" nm, a percentage error of "+errA.toFixed(1)+"%, with a consistency spread between your ring values of only "+spread.toFixed(2)+"%. The lesson: the crystal itself is the grating, each ring is one family of crystal planes flashing alone at its own Bragg angle, and the agreement of the lattice constant from different rings is the signature of the correct cubic structure.");
+      "قست حيود الأشعة السينية لمسحوق مكعب بنفسك على عينة المسحوق "+sampleNames[b.ix||0]+": سحبت ذراع الكاشف بيدك واصطدت مركز كل قمة بوسادتي خطوة الفيرنير حتى جلست قمة كل حلقة من الحلقات الأربع المعلنة المؤشرات على شعيرة تصويب منظر الكاشف وقرأت زاويتها 2θ في نافذة القراءة لأقرب 0.1 درجة عند الطول الموجي المعلن 0.154 nm، فحسب قانون براج تباعد كل حلقة وثابت الشبيكة منها: "+det+". فجاء متوسط ثابت شبيكتك "+AR(mean.toFixed(4))+" nm مقابل المقبول "+AR(smp.a.toFixed(3))+" nm، بنسبة خطأ "+AR(errA.toFixed(1))+"٪، وبمدى اتساق بين قيم حلقاتك "+AR(spread.toFixed(2))+"٪ فقط. الدرس: البلورة نفسها هي المحزز، وكل حلقة مستوى بلوري يلمع وحده عند زاوية براج الخاصة به، وتطابق ثابت الشبيكة من حلقات مختلفة هو توقيع البنية المكعبة الصحيحة.",
+      "You measured the X-ray diffraction of a cubic powder yourself on powder sample "+sampleNames[b.ix||0]+": you dragged the detector arm by hand and hunted the centre of each peak with the vernier step pads until the peak of each of the four rings of stated indices sat on the crosshair of the detector view and you read its angle 2θ in the readout window to the nearest 0.1 degree at the stated wavelength of 0.154 nm, and Bragg's law gave each ring spacing and the lattice constant from it: "+det+". Your mean lattice constant came out as "+mean.toFixed(4)+" nm against the accepted "+smp.a.toFixed(3)+" nm, a percentage error of "+errA.toFixed(1)+"%, with a consistency spread between your ring values of only "+spread.toFixed(2)+"%. The lesson: the crystal itself is the grating, each ring is one family of crystal planes flashing alone at its own Bragg angle, and the agreement of the lattice constant from different rings is the signature of the correct cubic structure.");
     completeExp(session.exp,score,explain);
+    if(session._xr2Paint)session._xr2Paint();
   };
 }
+
 
 /* ---------- Batch 18 descriptors ---------- */
 Object.assign(LAB_DEFS,{
@@ -46535,50 +46735,61 @@ Object.assign(LAB_DEFS,{
     }
   },
   /* Experiment 51: X-RAY DIFFRACTION. A powder diffractometer
-     in the spectrometer reading pattern of batch 14: the
-     learner centres each of the four stated FCC rings on the
-     crosshair of the detector view and records its 2-theta
-     at 0.1 degree granularity; the bench computes each
-     spacing from Bragg's law, and the extraction compares
-     the mean lattice constant over the rings with the
-     accepted value and reports the consistency spread. */
+     in the direct-manipulation paradigm: the learner drags
+     the detector arm by hand around the goniometer and hunts
+     the centre of each of the four stated FCC rings with the
+     vernier step pads (0.1 degree per tap, applied at
+     pointerdown) or the keyboard arrows, recording its
+     2-theta from the readout window at 0.1 degree
+     granularity; the bench computes each spacing from
+     Bragg's law, and the extraction compares the mean
+     lattice constant over the rings with the accepted value
+     and reports the consistency spread. Three powder
+     samples with clearly separated lattice constants drawn
+     from the generator's own Aset sit on the tray in the
+     scene, each with its own preserved rings, table, graph
+     and extraction; completing one sample satisfies the
+     goal. */
   51:{
     n:51,kind:"bench",
     formula:"2\\,d\\,\\sin\\theta = \\lambda, \\qquad d_{hkl} = \\frac{a}{\\sqrt{h^2+k^2+l^2}}",
     init(session){
-      session.bench={a:LAB_XRD.Aset[ri(0,LAB_XRD.Aset.length-1)],power:false,ring:"111",ang:30,rec:{},tab:"t"};
+      const firstA=LAB_XRD.Aset[ri(0,LAB_XRD.Aset.length-1)];
+      session.bench={samples:xrMakeSamples(firstA,{}),ix:0,a:firstA,power:false,ring:"111",ang:30,rec:{},tblOpen:false,sel:"arm"};
+      session.bench.rec=session.bench.samples[0].rec;
     },
     instructions:{
       ar:{
         aim:"تحديد ثابت شبيكة مسحوق بلوري مكعب مجهول من زوايا حيود أربع حلقات معلنة المؤشرات تقيسها بنفسك.",
         idea:"أطوال موجات الأشعة السينية بحجم المسافات بين ذرات البلورة، فتعمل مستويات البلورة المتوازية عمل مرايا نصف شفافة مكدّسة: الشعاع المنعكس عن المستوى الأعمق يقطع مسافة إضافية 2d sinθ، ولا يتداخل الانعكاسان بناءً إلا حين تساوي هذه الإضافة أعدادًا صحيحة من الطول الموجي، وهذا هو قانون براج. والجهاز لا يقيس θ نفسها: الكاشف يدور بضعف زاوية السقوط، فما تقرؤه على التدريج وفي نافذة القراءة هو 2θ دائمًا، ونصفها هو ما يدخل قانون براج. وفي البلورة المكعبة يرتبط تباعد كل عائلة مستويات (hkl) بثابت الشبيكة الواحد a، فكل حلقة طريق مستقل إلى الثابت نفسه، واتفاق الطرق الأربعة هو فحص البنية.",
         steps:[
-          "شغّل طاقة المنصة فتضيء نافذة قراءة الكاشف. لاحظ الطول الموجي المعلن 0.154 nm وثابت الشبيكة مخفي حتى الاستخراج.",
-          "اختر الحلقة الأولى (111) من شرائح الحلقات. أدِر ذراع الكاشف بالمنظم ببطء وراقب منظر الكاشف بالأسفل: قمة الحلقة تنزلق عبر المنظر كلما اقتربت زاويتك من زاويتها الحقيقية.",
-          "توقف حين تجلس القمة تمامًا على شعيرة التصويب الصفراء في مركز المنظر وتتوهج. اقرأ 2θ في نافذة القراءة العلوية: الزاوية المعروضة هي قراءتك لأقرب 0.1 درجة.",
-          "اضغط «تسجيل زاوية هذه الحلقة»: يحفظ الصف زاويتك ويحسب تباعد الحلقة d من قانون براج وثابت الشبيكة منها.",
-          "كرر مع الحلقات (200) و(220) و(311) بالترتيب نفسه: محاذاة على الشعيرة، قراءة من النافذة، تسجيل.",
-          "افتح تبويب «الرسم والاستخراج»: اقرأ ثابت شبيكتك من كل حلقة ومتوسطها مقابل المقبول ومدى اتساق قيمك، ثم اضغط زر إنهاء التجربة."
+          "ركّب عينة المسحوق الأولى بالضغط عليها في صينية العينات أسفل المشهد: على الصينية ثلاث عينات (A وB وC) بثوابت شبيكة مختلفة، ولكل عينة حلقاتها وجدولها واستخراجها المحفوظة كما تتركها، وإكمال عينة واحدة يحقق هدف التجربة. ثم اضغط جسم أنبوبة الأشعة السينية في المشهد لتشغيل الطاقة فتضيء نافذة قراءة الكاشف وعدّاد الإشعاع. لاحظ الطول الموجي المعلن 0.154 nm وثابت الشبيكة مخفي حتى الاستخراج.",
+          "اختر الحلقة الأولى (111) من شرائح الحلقات فوق المشهد. اسحب ذراع الكاشف بيدك من جسمها حول مقياس الزوايا وراقب منظر الكاشف بالأسفل وعدّاد الإشعاع: قمة الحلقة تنزلق عبر المنظر ويرتفع العدّ كلما اقتربت زاويتك من زاويتها الحقيقية.",
+          "حين تقترب القمة من شعيرة التصويب، توقف عن السحب واصطد المركز بوسادتي خطوة الفيرنير ±0.1° تحت نافذة القراءة (كل ضغطة تحرّك الذراع عُشر درجة وتُطبَّق لحظة الضغط نفسها)، أو بأسهم لوحة المفاتيح بعد الضغط على الذراع لتركيز مساحة العمل، حتى تجلس القمة تمامًا على الشعيرة الصفراء في مركز المنظر وتتوهج ويبلغ عدّاد الإشعاع قمته. اقرأ 2θ في نافذة قراءة الكاشف العلوية: الزاوية الواقفة المعروضة هي قراءتك لأقرب 0.1 درجة، وهي ما سيُسجَّل حرفيًا.",
+          "اضغط زر «تسجيل زاوية هذه الحلقة»: يحفظ الصف زاويتك الواقفة نفسها ويحسب تباعد الحلقة d من قانون براج وثابت الشبيكة منها، ويظهر في جدول القراءات خلف زر الجدول داخل مساحة العمل.",
+          "كرر مع الحلقات (200) و(220) و(311) بالطريقة نفسها: سحب باليد، صيد بالفيرنير، قراءة من النافذة، تسجيل.",
+          "افتح جدول القراءات بزر الجدول لمراجعة صفوف هذه العينة، ثم انظر أسفل مساحة العمل: الرسم والاستخراج يظهران تلقائيًا عند اكتمال الحلقات الأربع، فاقرأ ثابت شبيكتك من كل حلقة ومتوسطها مقابل المقبول ومدى اتساق قيمك، ثم اضغط زر إنهاء التجربة."
         ],
-        extract:"من زاويتك 2θ لكل حلقة تأخذ المنصة نصفها θ وتحسب التباعد من قانون براج d تساوي λ على 2 sinθ، ثم ثابت الشبيكة من هذه الحلقة بضرب d في جذر (h²+k²+l²) المعلن بجانبها. متوسط ثوابتك الأربعة هو نتيجتك، وتقارنه المنصة بثابت العينة المقبول مع نسبة الخطأ، وتعرض أيضًا مدى الاتساق: الفرق بين أكبر قيمك وأصغرها مقسومًا على المتوسط، فالقيم الأربع المتقاربة توقيع قياس نظيف وبنية مكعبة صحيحة. وترسم المنصة مربع جيب زاويتك مقابل (h²+k²+l²) مع خط أفضل مطابقة: استقامته على خط يمر قرب الأصل فحص بصري ثانٍ للقانون نفسه.",
-        watch:"أخطاء شائعة: إدخال 2θ كاملة في قانون براج بدل نصفها θ، وهو خطأ بعامل يقارب الضعف في التباعد. وتسجيل الزاوية والقمة ما زالت منحرفة عن الشعيرة: لا تسجّل إلا حين تجلس القمة على الشعيرة وتتوهج. وخلط ترتيب الحلقات: الزوايا تكبر مع (h²+k²+l²)، فالحلقة (311) أبعد الحلقات زاوية دائمًا، وأي صف يخالف هذا الترتيب قراءة خاطئة تُعاد."
+        extract:"من زاويتك 2θ لكل حلقة تأخذ المنصة نصفها θ وتحسب التباعد من قانون براج d تساوي λ على 2 sinθ، ثم ثابت الشبيكة من هذه الحلقة بضرب d في جذر (h²+k²+l²) المعلن بجانبها. متوسط ثوابتك الأربعة هو نتيجتك، وتقارنه المنصة بثابت العينة المقبول مع نسبة الخطأ، وتعرض أيضًا مدى الاتساق: الفرق بين أكبر قيمك وأصغرها مقسومًا على المتوسط، فالقيم الأربع المتقاربة توقيع قياس نظيف وبنية مكعبة صحيحة. وترسم المنصة مربع جيب زاويتك مقابل (h²+k²+l²) مع خط أفضل مطابقة وميله: استقامته على خط يمر قرب الأصل فحص بصري ثانٍ للقانون نفسه.",
+        watch:"أخطاء شائعة: إدخال 2θ كاملة في قانون براج بدل نصفها θ، وهو خطأ بعامل يقارب الضعف في التباعد. وتسجيل الزاوية والقمة ما زالت منحرفة عن الشعيرة: لا تسجّل إلا حين تجلس القمة على الشعيرة وتتوهج ويبلغ العدّاد قمته. والاعتماد على السحب الخشن وحده في الصيد النهائي: حركة صغيرة من يدك على الذراع تساوي أكثر من عُشر الدرجة، فالمركز يُصاد بوسادتي الفيرنير أو بالأسهم حصرًا. وخلط ترتيب الحلقات: الزوايا تكبر مع (h²+k²+l²)، فالحلقة (311) أبعد الحلقات زاوية دائمًا، وأي صف يخالف هذا الترتيب قراءة خاطئة تُعاد."
       },
       en:{
         aim:"To determine the lattice constant of an unknown cubic crystal powder from the diffraction angles of four rings of stated indices that you measure yourself.",
         idea:"X-ray wavelengths are the size of the spacings between the atoms of a crystal, so the parallel crystal planes act as a stack of half transparent mirrors: the ray reflected from the deeper plane travels an extra distance of 2d sin theta, and the two reflections reinforce only when that extra distance equals whole numbers of wavelengths, which is Bragg's law. The instrument does not measure theta itself: the detector turns through twice the incidence angle, so what you read on the scale and in the readout window is always 2 theta, and half of it is what enters Bragg's law. In a cubic crystal the spacing of each family of planes (hkl) is tied to the single lattice constant a, so every ring is an independent route to the same constant, and the agreement of the four routes is the check of the structure.",
         steps:[
-          "Switch the bench power on so the detector readout window lights. Note the stated wavelength of 0.154 nm; the lattice constant stays hidden until the extraction.",
-          "Select the first ring, (111), from the ring chips. Turn the detector arm slowly with the control and watch the detector view below: the ring peak slides across the view as your angle approaches its true angle.",
-          "Stop when the peak sits exactly on the yellow crosshair at the centre of the view and glows. Read 2θ in the readout window above: the displayed angle is your reading to the nearest 0.1 degree.",
-          "Press «Record the angle of this ring»: the row stores your angle and computes the ring spacing d from Bragg's law and the lattice constant from it.",
-          "Repeat with rings (200), (220) and (311) in the same way: align on the crosshair, read from the window, record.",
-          "Open the graph and extraction tab: read your lattice constant from each ring, its mean against the accepted value, and the consistency spread of your values, then press the finish button."
+          "Fit the first powder sample by tapping it on the sample tray at the bottom of the scene: the tray holds three samples (A, B and C) with different lattice constants, each keeping its own rings, table and extraction preserved exactly as you leave them, and completing one sample achieves the goal of the experiment. Then tap the body of the X-ray tube in the scene to switch the power on, so the detector readout window and the radiation counter light. Note the stated wavelength of 0.154 nm; the lattice constant stays hidden until the extraction.",
+          "Select the first ring, (111), from the ring chips above the scene. Drag the detector arm by hand, by its body, around the goniometer and watch the detector view below and the radiation counter: the ring peak slides across the view and the count rises as your angle approaches its true angle.",
+          "When the peak nears the crosshair, stop dragging and hunt the centre with the two vernier step pads, ±0.1°, under the readout window (each tap moves the arm by a tenth of a degree and applies at the moment of the tap itself), or with the keyboard arrows after tapping the arm to focus the workspace, until the peak sits exactly on the yellow crosshair at the centre of the view and glows and the radiation counter reaches its peak. Read 2θ in the detector readout window above: the standing displayed angle is your reading to the nearest 0.1 degree, and it is exactly what will be recorded.",
+          "Press «Record the angle of this ring»: the row stores your standing angle itself and computes the ring spacing d from Bragg's law and the lattice constant from it, and it appears in the readings table behind the table button inside the workspace.",
+          "Repeat with rings (200), (220) and (311) in the same way: drag by hand, hunt with the vernier, read from the window, record.",
+          "Open the readings table with the table button to review the rows of this sample, then look below the workspace: the graph and extraction appear automatically when the four rings are complete, so read your lattice constant from each ring, its mean against the accepted value, and the consistency spread of your values, then press the finish button."
         ],
-        extract:"From your 2θ for each ring the bench takes its half, theta, and computes the spacing from Bragg's law, d equals lambda over 2 sin theta, then the lattice constant from that ring by multiplying d by the root of (h squared plus k squared plus l squared) stated beside it. The mean of your four constants is your result, which the bench compares with the accepted constant of the sample, with the percentage error, and it also shows the consistency spread: the difference between your largest and smallest values divided by the mean, since four close values are the signature of a clean measurement and a correct cubic structure. The bench also plots the square of the sine of your angle against (h squared plus k squared plus l squared) with a best fit line: its straightness on a line through near the origin is a second, visual check of the same law.",
-        watch:"Common mistakes: putting the full 2θ into Bragg's law instead of its half theta, an error of nearly a factor of two in the spacing. Recording the angle while the peak still sits off the crosshair: record only when the peak sits on the crosshair and glows. And mixing up the order of the rings: the angles grow with (h squared plus k squared plus l squared), so ring (311) is always the widest angle, and any row that breaks this order is a wrong reading to be repeated."
+        extract:"From your 2θ for each ring the bench takes its half, theta, and computes the spacing from Bragg's law, d equals lambda over 2 sin theta, then the lattice constant from that ring by multiplying d by the root of (h squared plus k squared plus l squared) stated beside it. The mean of your four constants is your result, which the bench compares with the accepted constant of the sample, with the percentage error, and it also shows the consistency spread: the difference between your largest and smallest values divided by the mean, since four close values are the signature of a clean measurement and a correct cubic structure. The bench also plots the square of the sine of your angle against (h squared plus k squared plus l squared) with a best fit line and its slope: its straightness on a line through near the origin is a second, visual check of the same law.",
+        watch:"Common mistakes: putting the full 2θ into Bragg's law instead of its half theta, an error of nearly a factor of two in the spacing. Recording the angle while the peak still sits off the crosshair: record only when the peak sits on the crosshair and glows and the counter reaches its peak. Relying on the coarse drag alone for the final hunt: a small movement of your hand on the arm equals more than a tenth of a degree, so the centre is hunted with the vernier pads or the arrows only. And mixing up the order of the rings: the angles grow with (h squared plus k squared plus l squared), so ring (311) is always the widest angle, and any row that breaks this order is a wrong reading to be repeated."
       }
     }
   }
+
 });
 
 /* Register the batch 18 builders with the existing bench engine. */
@@ -47014,6 +47225,52 @@ function paintRdData(session){
    ============================================================ */
 const LAB_PH={lams:[405,532,650],ds:[0.20,0.25,0.30,0.40],Ds:[0.90,1.00,1.10,1.20],Vset:[0.84,0.88,0.92],BATCH:300,RUNLEN:12,SCALE:6,MAXRUN:6,STRIP:30,
   cols:{405:"#a78bfa",532:"#4ade80",650:"#f87171"}};
+/* SINGLE SOURCE OF TRUTH for the Exp 53 screen geometry
+   (the Exp 34 rule): the detector screen centre and the
+   pixels per millimetre of the screen ruler are defined
+   exactly once here, together with the marker step pad
+   rectangles and the source body and slit plate
+   rectangles; the scene drawing, the marker position, the
+   pointer hit tests and the drag conversion all read this
+   one definition, so the drawn marker is the measured
+   marker. The physics is likewise single-sourced: each
+   source sample's wavelength, slit separation, screen
+   distance and visibility feed phIntensity, the bin
+   probabilities, the dot accumulation and the extraction
+   alike, and the recorded marker position is the standing
+   marker position on its 0.5 mm grid. */
+const PH_GEOM={cx:180,pxMm:3,
+  padL:{x:52,y:254,w:80,h:20},padR:{x:228,y:254,w:80,h:20},
+  src:{x:14,y:6,w:54,h:30},slit:{x:110,y:0,w:24,h:42}};
+/* Three photon source samples per session, one at each of
+   the generator's own wavelengths (405, 532 and 650 nm,
+   clearly separated), each with its own slit separation,
+   screen distance, fringe order, visibility, dot seed and
+   preserved runs and peak positions drawn from the
+   experiment's own combination set; completing one source
+   satisfies the goal. */
+function phMakeSample(lam){
+  const cs=phCombos().filter(c=>c.lam===lam);
+  const c=cs[ri(0,cs.length-1)];
+  const s={lam:c.lam,d:c.d,D:c.D,dy:c.dy,N:c.N,V0:LAB_PH.Vset[ri(0,LAB_PH.Vset.length-1)],blocked:false,runs:0,rows:[],recL:null,recR:null,seed:ri(1,1000000000)};
+  s.probs=phBinProbs(s);
+  s.Vmodel=phVisModel(s);
+  s.dots=phMakeDots(s,s.seed);
+  return s;
+}
+function phSample(b){return b.samples[b.ix||0];}
+/* Mirror the active source sample onto the bench top level
+   (and its rows onto session.rows), the single channel
+   through which the scene, the histogram and the
+   extraction read the sample in use. */
+function phMirror(session){
+  const b=session.bench,s=phSample(b);
+  b.lam=s.lam;b.d=s.d;b.D=s.D;b.dy=s.dy;b.N=s.N;b.V0=s.V0;
+  b.probs=s.probs;b.Vmodel=s.Vmodel;b.seed=s.seed;b.dots=s.dots;
+  b.runs=s.runs;b.blocked=s.blocked;b.recL=s.recL;b.recR=s.recR;
+  session.rows=s.rows;
+}
+
 function phCombos(){
   const out=[];
   LAB_PH.lams.forEach(lam=>{LAB_PH.ds.forEach(d=>{LAB_PH.Ds.forEach(D=>{
@@ -47075,7 +47332,7 @@ function phMakeDots(b,seed){
   return dots;
 }
 function phSceneSVG(b,shown){
-  const col=LAB_PH.cols[b.lam],pxMm=3,cxS=180;
+  const col=LAB_PH.cols[b.lam],pxMm=PH_GEOM.pxMm,cxS=PH_GEOM.cx;
   let dots="";
   if(b.power&&shown>0){
     let path="";
@@ -47093,9 +47350,11 @@ function phSceneSVG(b,shown){
     if(v%10===0)ruler+=`<text class="ins-num-sm" x="${x}" y="220" text-anchor="middle">${v}</text>`;
   }
   const mx=cxS+b.marker*pxMm;
-  return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("مصدر فوتونات مفردة وشق مزدوج وشاشة كاشفة حساسة للموضع تتراكم عليها نقاط الفوتونات واحدة واحدة، ومسطرة مليمترية تحت الشاشة وعلامة قياس متحركة","A single-photon source, a double slit and a position-sensitive detector screen on which the photon dots accumulate one at a time, with a millimetre ruler under the screen and a movable measuring marker")}">
+  const pad=(g,label,sel)=>`<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="5" fill="#0b1a21" stroke="${sel?"var(--amber)":"rgba(125,211,252,.4)"}" stroke-width="${sel?2.2:1.2}"/><text x="${(g.x+g.w/2).toFixed(1)}" y="${g.y+14}" text-anchor="middle" style="fill:${sel?"#fbbf24":"#57e389"};font-size:9.5px;font-weight:700">${label}</text>`;
+  const pads=pad(PH_GEOM.padL,"−0.5 mm",b.sel==="padL")+pad(PH_GEOM.padR,"+0.5 mm",b.sel==="padR");
+  return `
    <rect class="ins-metal" x="8" y="40" width="344" height="4" rx="2"/>
-   <rect class="b13-body" x="14" y="6" width="54" height="30" rx="6"/>
+   <rect class="b13-body" x="${PH_GEOM.src.x}" y="${PH_GEOM.src.y}" width="${PH_GEOM.src.w}" height="${PH_GEOM.src.h}" rx="6" ${b.sel==="src"?'stroke="var(--amber)" stroke-width="2.2"':""}/>
    <rect class="b13-shade" x="14" y="6" width="54" height="9" rx="6"/>
    <line x1="59" y1="18" x2="59" y2="32" stroke="var(--muted)" stroke-width="1.1"/>
    <line x1="62.5" y1="18" x2="62.5" y2="32" stroke="var(--muted)" stroke-width="1.1"/>
@@ -47104,8 +47363,9 @@ function phSceneSVG(b,shown){
    <circle cx="29" cy="26" r="6.2" class="ins-face"/>
    <line x1="29" y1="26" x2="33" y2="22.5" stroke="var(--ink)" stroke-width="1.2"/>
    <circle cx="71" cy="21" r="3.4" fill="${col}" stroke="var(--ink)" stroke-width="1" opacity="${b.power?1:0.3}"/>
-   <text class="ins-num-sm" x="41" y="52" text-anchor="middle">${T("مصدر فوتونات مفردة","single-photon source")}</text>
+   <text class="ins-num-sm" x="41" y="52" text-anchor="middle">${T("مصدر فوتونات مفردة (اضغطه للطاقة)","single-photon source (tap it for power)")}</text>
    <line x1="74" y1="21" x2="118" y2="21" stroke="${col}" stroke-width="1.8" opacity="${b.power?0.75:0.1}"/>
+   ${b.sel==="slit"?`<rect x="${PH_GEOM.slit.x}" y="${PH_GEOM.slit.y}" width="${PH_GEOM.slit.w}" height="${PH_GEOM.slit.h}" fill="none" stroke="var(--amber)" stroke-width="2"/>`:""}
    <rect class="ins-metal" x="114" y="36" width="16" height="4"/>
    <rect class="ins-metal" x="118" y="2" width="8" height="13"/>
    <rect class="ins-metal" x="118" y="18" width="8" height="6"/>
@@ -47133,11 +47393,14 @@ function phSceneSVG(b,shown){
    <rect x="15" y="70" width="330" height="116" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
    <rect x="15" y="192" width="330" height="16" class="ins-face"/>
    ${ruler}
-   <line x1="${mx.toFixed(1)}" y1="64" x2="${mx.toFixed(1)}" y2="212" stroke="var(--amber)" stroke-width="2"/>
+   ${b.sel==="marker"?`<rect x="${(mx-6).toFixed(1)}" y="64" width="12" height="148" fill="#fbbf24" opacity="0.13"/>`:""}
+   <line x1="${mx.toFixed(1)}" y1="64" x2="${mx.toFixed(1)}" y2="212" stroke="var(--amber)" stroke-width="${b.sel==="marker"?3:2}"/>
    <polygon points="${mx.toFixed(1)},58 ${(mx-5).toFixed(1)},68 ${(mx+5).toFixed(1)},68" fill="var(--amber)"/>
-   <text class="ins-lc" x="180" y="240" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 mm، وتُقدَّر المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions estimated to 0.5 mm")}</text>
-  </svg>`;
+   <text class="ins-lc" x="180" y="240" text-anchor="middle">${T("اسحب علامة القياس بيدك على مسطرة الشاشة، أو حرّكها بوسادتي الخطوة ±0.5 mm بالأسفل أو بأسهم لوحة المفاتيح","Drag the measuring marker by hand on the screen ruler, or move it with the ±0.5 mm step pads below or the keyboard arrows")}</text>
+   ${pads}
+  `;
 }
+
 function phHistSVG(b,total){
   const counts=[];let maxC=1;
   for(let i=0;i<b.probs.length;i++){const c=Math.round(total*b.probs[i]);counts.push(c);if(c>maxC)maxC=c;}
@@ -47165,6 +47428,28 @@ function buildPhBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_PH.SCALE);
+  /* Migrate a bench saved by the previous build of this
+     experiment (one source configuration and one shared row
+     list) into the samples shape: the saved configuration,
+     with its runs, rows and recorded positions, becomes the
+     sample of its own wavelength, and the other two
+     wavelengths of the generator's own set gain fresh
+     samples, so every session offers three sources. */
+  if(!Array.isArray(b.samples)){
+    const cur={lam:b.lam,d:b.d,D:b.D,dy:b.dy,N:b.N,V0:b.V0,blocked:!!b.blocked,runs:b.runs||0,rows:session.rows||[],recL:b.recL!=null?b.recL:null,recR:b.recR!=null?b.recR:null,seed:b.seed||ri(1,1000000000)};
+    cur.probs=b.probs||phBinProbs(cur);cur.Vmodel=b.Vmodel!=null?b.Vmodel:phVisModel(cur);cur.dots=b.dots||phMakeDots(cur,cur.seed);
+    b.samples=[405,532,650].map(lam=>lam===cur.lam?cur:phMakeSample(lam));
+    b.ix=[405,532,650].indexOf(cur.lam);
+    b.tblOpen=false;b.sel="marker";
+    delete b.tab;
+  }
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="marker";
+  if(b.binSel===undefined)b.binSel="c0";
+  if(b.target===undefined)b.target="L";
+  if(b.runState===undefined)b.runState="idle";
+  if(b.marker===undefined)b.marker=0;
+  phMirror(session);
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -47172,13 +47457,14 @@ function buildPhBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("مصدر يرسل الفوتونات واحدًا واحدًا نحو شق مزدوج فصلُه المعلن ","A source sends photons one at a time towards a double slit of the stated separation ")}<b dir="ltr">d = ${b.d.toFixed(2)} mm</b>${T("، وشريط كاشف حساس للموضع على بُعد معلن "," , and a position-sensitive detector strip at the stated distance of ")}<b dir="ltr">L = ${b.D.toFixed(2)} m</b>${T(". كل تشغيل تراكم يستمر "," . Each accumulation run lasts ")}<b dir="ltr">12</b>${T(" ثانية من زمن التجربة على ساعة الإيقاف بالأسفل ويضيف "," seconds of experiment time on the stopwatch below and adds ")}<b dir="ltr">${LAB_PH.BATCH}</b>${T(" فوتون. مقياس الزمن مضغوط ومعلن: كل ثانية حقيقية تساوي 6 ثوانٍ من زمن التجربة، والساعة تعرض زمن التجربة نفسه. تنبيه صدق معلن: تعرض المنصة النمط المتراكم للنموذج، فأعداد الخانات هي متوسطات النموذج للعدد الكلي المتراكم، وهي مثالية معلنة لإحصاءات العدّ الحقيقية. الطول الموجي ووضوح الأهداب مخفيان حتى الاستخراج. وعلى لوحة الشقين مزلاج حجب: حرّكه ليغطي الشق الثاني فينهار النمط إلى توزيع الشق الواحد في المشهد والأعداد معًا، وكل تبديل للمزلاج يبدأ التراكم من الصفر لأن أعداد النمطين لا تختلط أبدًا في جدول واحد."," photons. The time scale is compressed and declared: one real second equals 6 experiment seconds, and the watch displays experiment time itself. A declared honesty note: the bench presents the model's accumulated pattern, so the bin counts are the model mean counts for the accumulated total, a declared idealization of true counting statistics. The wavelength and the fringe visibility stay hidden until the extraction. A blocker slide sits on the slit plate: move it to cover the second slit and the pattern collapses to the single-slit distribution in the scene and in the counts together, and every flip of the slide restarts the accumulation from zero, because the counts of the two patterns never mix in one table.")}</p>
+   <p class="small" id="phState" style="margin:0 0 8px"></p>
    <div class="lab-matrow" style="align-items:center">
-     <span id="phPwr"></span>
-     <button type="button" class="lab-chip" id="phBlock" style="width:auto"></button>
+     <button type="button" class="lab-chip" data-sample="0"></button>
+     <button type="button" class="lab-chip" data-sample="1"></button>
+     <button type="button" class="lab-chip" data-sample="2"></button>
      <span class="lab-chip" id="phStat"></span>
    </div>
-   <div class="lab-scene" id="phScene" dir="ltr"></div>
+   <div class="lab-scene" id="phScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل تداخل الفوتون الواحد: اضغط جسم مصدر الفوتونات لتبديل الطاقة، واضغط لوحة الشقين لتبديل مزلاج الحجب، واسحب علامة القياس بيدك على مسطرة الشاشة حتى يقف خطها على مركز قمة الهدف، واضبط موضعها بوسادتي الخطوة أسفل المشهد أو بأسهم لوحة المفاتيح نصف مليمتر في كل ضغطة","The single-photon interference workspace: tap the body of the photon source to switch the power, tap the slit plate to flip the blocker slide, drag the measuring marker by hand on the screen ruler until its line stands on the centre of the target peak, and refine its position with the two step pads at the bottom of the scene or with the keyboard arrows, half a millimetre per press")}"><svg id="ph2Svg" viewBox="0 0 360 276" role="img" aria-label="${T("منصة فوتونات مفردة واقعية: مصدر فوتونات مفردة ولوحة شق مزدوج بمزلاج حجب وشاشة كاشفة تتراكم عليها النقاط ومسطرة مليمترية وعلامة قياس متحركة ووسادتا خطوة","A realistic single-photon bench: a single-photon source, a double-slit plate with a blocker slide, a detector screen on which the dots accumulate, a millimetre ruler, a movable measuring marker and two step pads")}"></svg></div>
    <div class="lab-duo" style="margin-top:10px">
      <div id="phHist"></div>
      <div id="phSw"></div>
@@ -47189,21 +47475,25 @@ function buildPhBench(session){
      <button type="button" class="lab-chip" data-bin="c1r"></button>
      <button type="button" class="lab-chip" data-bin="min"></button>
    </div>
-   <button class="btn amber block" id="phRecRun" style="margin-top:10px;min-height:52px">${T("تسجيل هذا التشغيل (رقمه والعدد الكلي وأعداد الخانات)","Record this run (its number, the total and the bin counts)")}</button>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="phTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="phRecRun" style="flex:1;min-height:52px">${T("تسجيل هذا التشغيل (رقمه والعدد الكلي وأعداد الخانات)","Record this run (its number, the total and the bin counts)")}</button>
+   </div>
    <div class="lab-matrow" style="margin-top:10px">
      <button type="button" class="lab-chip" id="phTgtL" style="width:auto"></button>
      <button type="button" class="lab-chip" id="phTgtR" style="width:auto"></button>
    </div>
-   <label class="fldlbl" for="phCtl" style="margin-top:6px">${T("علامة القياس على مسطرة الشاشة (حاذِ خطها على مركز قمة الهدف واقرأ موضعه على المسطرة)","Measuring marker on the screen ruler (align its line on the centre of the target peak and read its position on the ruler)")}</label>
-   <input type="range" id="phCtl" min="-45" max="45" step="0.5" value="${b.marker}">
-   <button class="btn amber block" id="phRecPos" style="margin-top:10px;min-height:52px">${T("تسجيل موضع هذا الهدف","Record this target position")}</button>
+   <button class="btn amber block" id="phRecPos" style="margin-top:10px;min-height:52px">${T("تسجيل موضع هذا الهدف (موضع العلامة الواقف على المسطرة)","Record this target position (the standing marker position on the ruler)")}</button>
    <p class="small lab-hint" id="phHint"></p>
-   ${b15TabsHTML("ph")}
+   <div id="phTblPanel" style="display:none"></div>
+   <div id="phData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#phHint");
+  const svg=q("#ph2Svg");
   if(session.sw)q("#phSw").appendChild(session.sw.el);
+  const sampleNames=["A","B","C"];
   const swT=()=>session.sw?session.sw.value():0;
   const accPhotons=()=>{
     const cur=b.runState==="idle"?0:Math.floor(Math.min(swT(),LAB_PH.RUNLEN)/LAB_PH.RUNLEN*LAB_PH.BATCH);
@@ -47211,9 +47501,9 @@ function buildPhBench(session){
   };
   let lastKey="",lastShown=-1,lastPower=null;
   const paintScene=(force)=>{
-    const sc=q("#phScene");if(!sc)return;
+    if(!svg)return;
     const shown=accPhotons();
-    if(force||Math.abs(shown-lastShown)>=20||b.power!==lastPower){lastShown=shown;lastPower=b.power;sc.innerHTML=phSceneSVG(b,shown);}
+    if(force||Math.abs(shown-lastShown)>=20||b.power!==lastPower){lastShown=shown;lastPower=b.power;svg.innerHTML=phSceneSVG(b,shown);}
   };
   const paintHist=()=>{
     const hs=q("#phHist");if(!hs)return;
@@ -47224,14 +47514,24 @@ function buildPhBench(session){
     lastKey=key;
     hs.innerHTML=b.power?phHistSVG(b,total):b15DarkPanel("DETECTOR HISTOGRAM",T("شغّل طاقة المنصة لتشغيل الكاشف","Switch the bench power on to run the detector"));
   };
-  const paint=()=>{
-    paintScene(true);paintHist();
-    const pw=q("#phPwr");if(pw)pw.innerHTML=b15PwrHTML("phPwrBtn",b.power);
-    const pb=q("#phPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;lastKey="";paint();};
+  const paintState=()=>{
+    const tb=q("#phTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+session.rows.length+")";
     const st=q("#phStat");
     if(st)st.textContent=T("تشغيلات مسجلة: "+AR(b.runs)+" من "+AR(LAB_PH.MAXRUN)+" · فوتونات متراكمة: "+AR(accPhotons()),"Recorded runs: "+b.runs+" of "+LAB_PH.MAXRUN+" · accumulated photons: "+accPhotons());
-    const blk=q("#phBlock");
-    if(blk){blk.textContent=b.blocked?T("مزلاج الحجب: الشق الثاني محجوب","Blocker slide: second slit blocked"):T("مزلاج الحجب: الشقان مفتوحان","Blocker slide: both slits open");blk.classList.toggle("on",b.blocked);}
+    const doneSamples=b.samples.filter(ss=>ss.rows.length>=4&&ss.recL!=null&&ss.recR!=null).length;
+    const stx=q("#phState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("مصدر يرسل الفوتونات واحدًا واحدًا نحو شق مزدوج فصلُه المعلن لهذا المصدر ","A source sends photons one at a time towards a double slit whose stated separation for this source is ")+"d = "+b.d.toFixed(2)+" mm"+T("، وشريط كاشف حساس للموضع على بُعد معلن "," , and a position-sensitive detector strip at the stated distance of ")+"L = "+b.D.toFixed(2)+" m"+T(". المصدر قيد القياس الآن هو المصدر ",". The source in use now is source ")+sampleNames[b.ix||0]+T(" من 3 على شرائح المصادر، ولكل مصدر تشغيلاته ومواضعه وجدوله واستخراجه المحفوظة، وإكمال مصدر واحد يحقق هدف التجربة (المصادر المكتملة "," of 3 on the source chips, and each source keeps its own runs, positions, table and extraction preserved, and completing one source achieves the goal of the experiment (completed sources ")+doneSamples+T(" من 3). كل تشغيل تراكم يستمر 12 ثانية من زمن التجربة على ساعة الإيقاف ويضيف 300 فوتون: مقياس الزمن مضغوط ومعلن، كل ثانية حقيقية تساوي 6 ثوانٍ من زمن التجربة، والساعة تعرض زمن التجربة نفسه. تنبيه صدق معلن: تعرض المنصة النمط المتراكم للنموذج، فأعداد الخانات هي متوسطات النموذج للعدد الكلي المتراكم، وهي مثالية معلنة لإحصاءات العدّ الحقيقية. الطول الموجي ووضوح الأهداب مخفيان حتى الاستخراج. الطاقة "," of 3). Each accumulation run lasts 12 seconds of experiment time on the stopwatch and adds 300 photons: the time scale is compressed and declared, one real second equals 6 experiment seconds, and the watch displays experiment time itself. A declared honesty note: the bench presents the model's accumulated pattern, so the bin counts are the model mean counts for the accumulated total, a declared idealization of true counting statistics. The wavelength and the fringe visibility stay hidden until the extraction. The power is ")+(b.power?T("تعمل","on"):T("مطفأة: اضغط جسم المصدر في المشهد لتشغيلها","off: tap the body of the source in the scene to switch it on"))+T("، ومزلاج الحجب على لوحة الشقين "," , and the blocker slide on the slit plate is ")+(b.blocked?T("يغطي الشق الثاني (اضغط اللوحة لفتحه)","covering the second slit (tap the plate to open it)"):T("مفتوح والشقان مكشوفان (اضغط اللوحة لحجب الثاني)","open with both slits exposed (tap the plate to block the second)"))+T("، وموضع علامة القياس الواقف "," , and the standing measuring marker position is ")+b.marker.toFixed(1)+" mm"+T(" على مسطرة الشاشة."," on the screen ruler.");
+    stage.querySelectorAll("[data-sample]").forEach(ch=>{
+      const ix=+ch.dataset.sample;
+      const ss=b.samples[ix];
+      const dn=ss.rows.length>=4&&ss.recL!=null&&ss.recR!=null;
+      ch.textContent=T("المصدر ","Source ")+sampleNames[ix]+(dn?T("، مكتمل"," , complete"):"");
+      ch.classList.toggle("on",(b.ix||0)===ix);
+      ch.classList.toggle("done",dn);
+    });
     stage.querySelectorAll("[data-bin]").forEach(ch=>{
       const k=ch.dataset.bin;
       ch.textContent=(b.blocked?{"c0":T("الخانة المركزية","Central bin"),"c1l":T("خانة عند ","Bin at ")+(-Math.round(b.dy))+" mm","c1r":T("خانة عند ","Bin at ")+"+"+Math.round(b.dy)+" mm","min":T("خانة عند ","Bin at ")+"+"+Math.round(b.dy/2)+" mm"}:{"c0":T("خانة القمة المركزية","Central maximum bin"),"c1l":T("قمة الرتبة الأولى يسارًا","First-order maximum, left"),"c1r":T("قمة الرتبة الأولى يمينًا","First-order maximum, right"),"min":T("خانة الحد الأدنى الأول","First minimum bin")})[k];
@@ -47241,51 +47541,158 @@ function buildPhBench(session){
     if(tl){tl.textContent=T("الهدف الأيسر: الرتبة ","Left target: order ")+(-b.N)+(b.recL!=null?T("، سُجّل "," , recorded ")+b.recL.toFixed(1)+" mm":"");tl.classList.toggle("on",b.target==="L");tl.classList.toggle("done",b.recL!=null);}
     if(tr){tr.textContent=T("الهدف الأيمن: الرتبة +","Right target: order +")+b.N+(b.recR!=null?T("، سُجّل "," , recorded ")+b.recR.toFixed(1)+" mm":"");tr.classList.toggle("on",b.target==="R");tr.classList.toggle("done",b.recR!=null);}
   };
-  paint();paintPhData(session);b15WireTabs(stage,"ph",b);
-  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  stage.querySelectorAll("[data-bin]").forEach(ch=>{ch.onclick=()=>{b.binSel=ch.dataset.bin;lastKey="";paint();};});
-  q("#phBlock").onclick=()=>{
-    b.blocked=!b.blocked;
-    b.probs=phBinProbs(b);b.Vmodel=phVisModel(b);b.dots=phMakeDots(b,b.seed);
-    session.rows=[];b.runs=0;b.runState="idle";b.recL=null;b.recR=null;
+  const paintAll=()=>{paintScene(true);paintHist();paintState();paintPhData(session);};
+  session._ph2Paint=paintAll;
+  const fitSource=ix=>{
+    if(ix===(b.ix||0))return;
+    b.ix=ix;phMirror(session);
+    b.runState="idle";b.marker=0;
     if(session.sw)session.sw.reset();
     lastKey="";lastShown=-1;
-    paint();paintPhData(session);
-    hint.textContent=b.blocked?T("حُجب الشق الثاني بالمزلاج: النمط الآن توزيع شق واحد في المشهد والمدرج معًا، وبدأ التراكم من الصفر لأن أعداد النمطين لا تختلط في جدول واحد. شغّل تشغيلات جديدة لترى التوزيع العريض بلا أهداب.","The blocker slide now covers the second slit: the pattern is a single-slit distribution in the scene and in the histogram together, and the accumulation restarted from zero because the counts of the two patterns never mix in one table. Run new runs to see the broad distribution with no fringes."):T("فُتح الشقان: عاد نمط التداخل، وبدأ التراكم من الصفر لأن أعداد النمطين لا تختلط في جدول واحد.","Both slits are open again: the interference pattern is back, and the accumulation restarted from zero because the counts of the two patterns never mix in one table.");
+    paintAll();
+    const ss=phSample(b);
+    hint.textContent=T("ركّبت مصدر الفوتونات ","You fitted photon source ")+sampleNames[ix]+T(" بفصل شقين "," with a slit separation of ")+ss.d.toFixed(2)+" mm"+T(" وبعد شاشة "," and a screen distance of ")+ss.D.toFixed(2)+" m"+T(": تشغيلاته المسجلة "," : its recorded runs are ")+ss.rows.length+T(" ومواضعه المسجلة محفوظة كما تركتها، وطوله الموجي ووضوحه مختلفان عن غيره. بيانات المصادر الأخرى محفوظة كما هي ولا تتداخل أبدًا."," and its recorded positions are preserved exactly as you left them, and its wavelength and visibility differ from the others. The data of the other sources are preserved exactly as they are and never mix.");
   };
-  q("#phCtl").addEventListener("input",e=>{b.marker=+e.target.value;paintScene(true);});
-  q("#phTgtL").onclick=()=>{b.target="L";paint();};
-  q("#phTgtR").onclick=()=>{b.target="R";paint();};
-  q("#phRecPos").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة الشاشة مظلمة ولا نمط يُقاس عليه.","The power is off: switch it on first; with no power the screen is dark and there is no pattern to measure.");return;}
-    if(b.blocked){hint.textContent=T("الشق الثاني محجوب: النمط الحالي توزيع شق واحد بلا قمم تداخل تُقاس مواضعها. افتح الشقين بمزلاج الحجب وسجّل المواضع من نمط التداخل.","The second slit is blocked: the present pattern is a single-slit distribution with no interference peaks whose positions can be measured. Open both slits with the blocker slide and record the positions from the interference pattern.");return;}
-    if(b.runs<4){hint.textContent=T("المواضع تُقرأ من النمط المتراكم نفسه: أكمل أربعة تشغيلات مسجلة على الأقل أولًا حتى تقف قمم الرتبتين واضحة في التراكم.","Positions are read from the accumulated pattern itself: complete at least four recorded runs first, until the peaks of the two orders stand clearly in the accumulation.");return;}
-    if(b.target==="L"){
-      if(!(b.marker<0)){hint.textContent=T("الهدف الأيسر يقع يسار القمة المركزية: حرّك العلامة إلى اليسار من الصفر.","The left target sits to the left of the central maximum: move the marker to the left of zero.");return;}
-      b.recL=b.marker;
-    }else{
-      if(!(b.marker>0)){hint.textContent=T("الهدف الأيمن يقع يمين القمة المركزية: حرّك العلامة إلى اليمين من الصفر.","The right target sits to the right of the central maximum: move the marker to the right of zero.");return;}
-      b.recR=b.marker;
+  const flipBlocked=()=>{
+    const s=phSample(b);
+    s.blocked=!s.blocked;
+    s.probs=phBinProbs(s);s.Vmodel=phVisModel(s);s.dots=phMakeDots(s,s.seed);
+    s.rows.length=0;s.runs=0;s.recL=null;s.recR=null;
+    phMirror(session);
+    b.runState="idle";
+    if(session.sw)session.sw.reset();
+    lastKey="";lastShown=-1;
+    paintAll();
+    hint.textContent=b.blocked?T("حُجب الشق الثاني بمزلاج الحجب على لوحة الشقين: النمط الآن توزيع شق واحد في المشهد والمدرج معًا، وبدأ تراكم هذا المصدر من الصفر لأن أعداد النمطين لا تختلط في جدول واحد. شغّل تشغيلات جديدة لترى التوزيع العريض بلا أهداب.","The blocker slide on the slit plate now covers the second slit: the pattern is a single-slit distribution in the scene and in the histogram together, and the accumulation of this source restarted from zero because the counts of the two patterns never mix in one table. Run new runs to see the broad distribution with no fringes."):T("فُتح الشقان: عاد نمط التداخل، وبدأ تراكم هذا المصدر من الصفر لأن أعداد النمطين لا تختلط في جدول واحد.","Both slits are open again: the interference pattern is back, and the accumulation of this source restarted from zero because the counts of the two patterns never mix in one table.");
+  };
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#phTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#phTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  stage.querySelectorAll("[data-sample]").forEach(ch=>{ch.onclick=()=>fitSource(+ch.dataset.sample);});
+  stage.querySelectorAll("[data-bin]").forEach(ch=>{ch.onclick=()=>{b.binSel=ch.dataset.bin;lastKey="";paintHist();paintState();};});
+  q("#phTgtL").onclick=()=>{b.target="L";paintState();};
+  q("#phTgtR").onclick=()=>{b.target="R";paintState();};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the animation loop's
+     inner repaints never drop a drag or its pointer
+     capture. Taps act at pointerdown themselves: the source
+     body toggles the power, the slit plate flips the
+     blocker slide, and each marker step pad tap moves the
+     marker by exactly 0.5 mm at pointerdown. The marker
+     drag carries its pointer id, ends at pointerup or
+     pointercancel, and is never cancelled by a pointermove
+     that reports no button held. The marker position is
+     converted through the one PH_GEOM definition the scene
+     itself is drawn from. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene(true);paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/360,r.height/276);
+    const ox=(r.width-360*sc)/2,oy=(r.height-276*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const inRect=(p,g)=>p.x>=g.x&&p.x<=g.x+g.w&&p.y>=g.y&&p.y<=g.y+g.h;
+  const setMarker=mm=>{b.marker=Math.max(-45,Math.min(45,Math.round(mm*2)/2));};
+  const stepPad=(dir,sel)=>{
+    b.sel=sel;
+    setMarker(b.marker+dir*0.5);
+    const sceneBox=q("#phScene");if(sceneBox)sceneBox.focus();
+    paintAll();
+    hint.textContent=T("خطوة علامة: موضع العلامة الواقف الآن ","Marker step: the standing marker position is now ")+b.marker.toFixed(1)+" mm"+T(" على مسطرة الشاشة. تابع بوسادتي الخطوة ±0.5 mm أو بأسهم لوحة المفاتيح حتى يقف خط العلامة على مركز قمة الهدف بالضبط."," on the screen ruler. Continue with the ±0.5 mm step pads or the keyboard arrows until the marker line stands exactly on the centre of the target peak.");
+  };
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
     }
-    paint();paintPhData(session);
-    hint.textContent=T("سُجّل الموضع. اختر الهدف الآخر وحاذِ العلامة على مركز قمته وسجّله.","Position recorded. Choose the other target, align the marker on the centre of its peak, and record it.");
+    const p=svgPt(e);
+    if(inRect(p,PH_GEOM.padL)){stepPad(-1,"padL");return;}
+    if(inRect(p,PH_GEOM.padR)){stepPad(1,"padR");return;}
+    if(inRect(p,PH_GEOM.src)){
+      b.sel="src";b.power=!b.power;lastKey="";
+      hint.textContent=b.power
+        ?T("تعمل المنصة: الشاشة والمدرج يعملان وزمن التجربة يجري على الساعة، ويمكنك التراكم والتسجيل.","The bench is on: the screen and the histogram work and experiment time runs on the watch, and you can accumulate and record.")
+        :T("أُطفئت المنصة: الشاشة مظلمة وزمن التجربة متجمد على الساعة، والتسجيل مرفوض حتى تعيد تشغيلها بضغط جسم المصدر. تشغيلاتك المسجلة محفوظة كما هي.","The bench is off: the screen is dark and experiment time is frozen on the watch, and recording is refused until you switch it back on by tapping the source body. Your recorded runs are kept as they are.");
+      paintAll();
+      return;
+    }
+    if(inRect(p,PH_GEOM.slit)){b.sel="slit";flipBlocked();return;}
+    const mx=PH_GEOM.cx+b.marker*PH_GEOM.pxMm;
+    if(Math.abs(p.x-mx)<=11&&p.y>=54&&p.y<=218){
+      drag={role:"marker",pid:e.pointerId};
+      b.sel="marker";
+      setMarker((p.x-PH_GEOM.cx)/PH_GEOM.pxMm);
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      const sceneBox=q("#phScene");if(sceneBox)sceneBox.focus();
+      e.preventDefault();
+      paintSoon();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    if(drag.role==="marker")setMarker((p.x-PH_GEOM.cx)/PH_GEOM.pxMm);
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#phScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    b.sel="marker";
+    setMarker(b.marker+(up?0.5:-0.5));
+    paintAll();
+  });
+  q("#phRecPos").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها بضغط جسم المصدر في المشهد أولًا، فمن غير طاقة الشاشة مظلمة ولا نمط يُقاس عليه.","The power is off: switch it on by tapping the body of the source in the scene first; with no power the screen is dark and there is no pattern to measure.");return;}
+    if(b.blocked){hint.textContent=T("الشق الثاني محجوب بمزلاج الحجب: النمط الحالي توزيع شق واحد بلا قمم تداخل تُقاس مواضعها. افتح الشقين بضغط لوحة الشقين في المشهد وسجّل المواضع من نمط التداخل.","The second slit is blocked by the blocker slide: the present pattern is a single-slit distribution with no interference peaks whose positions can be measured. Open both slits by tapping the slit plate in the scene and record the positions from the interference pattern.");return;}
+    if(b.runs<4){hint.textContent=T("المواضع تُقرأ من النمط المتراكم نفسه: أكمل أربعة تشغيلات مسجلة على الأقل أولًا حتى تقف قمم الرتبتين واضحة في التراكم.","Positions are read from the accumulated pattern itself: complete at least four recorded runs first, until the peaks of the two orders stand clearly in the accumulation.");return;}
+    const s=phSample(b);
+    if(b.target==="L"){
+      if(!(b.marker<0)){hint.textContent=T("الهدف الأيسر يقع يسار القمة المركزية: اسحب العلامة بيدك إلى اليسار من الصفر.","The left target sits to the left of the central maximum: drag the marker by hand to the left of zero.");return;}
+      s.recL=b.marker;b.recL=b.marker;
+    }else{
+      if(!(b.marker>0)){hint.textContent=T("الهدف الأيمن يقع يمين القمة المركزية: اسحب العلامة بيدك إلى اليمين من الصفر.","The right target sits to the right of the central maximum: drag the marker by hand to the right of zero.");return;}
+      s.recR=b.marker;b.recR=b.marker;
+    }
+    paintAll();
+    hint.textContent=T("سُجّل الموضع، وهو موضع العلامة الواقف نفسه على المسطرة. اختر الهدف الآخر واسحب العلامة إلى مركز قمته وسجّله.","Position recorded, and it is the standing marker position itself on the ruler. Choose the other target, drag the marker to the centre of its peak, and record it.");
   };
   q("#phRecRun").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة الشاشة مظلمة وزمن التجربة متجمد ولا تسجيل.","The power is off: switch it on first; with no power the screen is dark, experiment time is frozen and recording is disabled.");return;}
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها بضغط جسم المصدر في المشهد أولًا، فمن غير طاقة الشاشة مظلمة وزمن التجربة متجمد ولا تسجيل.","The power is off: switch it on by tapping the body of the source in the scene first; with no power the screen is dark, experiment time is frozen and recording is disabled.");return;}
     if(!session.sw)return;
-    if(b.runs>=LAB_PH.MAXRUN){hint.textContent=T("اكتملت التشغيلات الستة كلها: افتح تبويب الرسم والاستخراج.","All six runs are complete: open the graph and extraction tab.");return;}
+    if(b.runs>=LAB_PH.MAXRUN){hint.textContent=T("اكتملت التشغيلات الستة كلها لهذا المصدر: انظر الرسم والاستخراج أسفل مساحة العمل.","All six runs of this source are complete: see the graph and extraction below the workspace.");return;}
     if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند نهاية التشغيل، ثم سجّل.","Stop the stopwatch first at the end of the run, then record.");return;}
     if(b.runState==="idle"||swT()<=0){hint.textContent=T("لا تشغيل جاهزًا للتسجيل: شغّل ساعة الإيقاف لبدء تشغيل تراكم كامل من 12 ثانية من زمن التجربة.","No run is ready to record: start the stopwatch to begin a full accumulation run of 12 seconds of experiment time.");return;}
     if(swT()<LAB_PH.RUNLEN){hint.textContent=T("التشغيل لم يكتمل: أكمله حتى 12 ثانية كاملة من زمن التجربة على الساعة ثم أوقفها وسجّل، فكل تشغيل يضيف الدفعة المعلنة نفسها.","The run is not complete: complete it to the full 12 seconds of experiment time on the watch, then stop it and record, because every run adds the same stated batch.");return;}
-    const total=(b.runs+1)*LAB_PH.BATCH;
+    const s=phSample(b);
+    const total=(s.runs+1)*LAB_PH.BATCH;
     const c=phCountsAt(b,total);
     const hist=[];for(let i=0;i<b.probs.length;i++)hist.push(Math.round(total*b.probs[i]));
-    session.rows.push({run:b.runs+1,total:total,c0:c.c0,c1l:c.c1l,c1r:c.c1r,cmin:c.cmin,hist:hist});
-    b.runs++;b.runState="idle";
+    session.rows.push({run:s.runs+1,total:total,c0:c.c0,c1l:c.c1l,c1r:c.c1r,cmin:c.cmin,hist:hist});
+    s.runs++;b.runs=s.runs;b.runState="idle";
     session.sw.reset();lastShown=-1;lastKey="";
-    paint();paintPhData(session);
-    hint.textContent=T("سُجّل التشغيل في الجدول بأعداد خاناته. ابدأ التشغيل التالي بساعة الإيقاف واترك النقاط تتراكم أكثر.","Run recorded in the table with its bin counts. Start the next run with the stopwatch and let the dots accumulate further.");
+    paintAll();
+    hint.textContent=T("سُجّل التشغيل في جدول هذا المصدر بأعداد خاناته. ابدأ التشغيل التالي بساعة الإيقاف واترك النقاط تتراكم أكثر.","Run recorded in the table of this source with its bin counts. Start the next run with the stopwatch and let the dots accumulate further.");
   };
+  paintAll();
   const loop=()=>{
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
     if(session.sw){
@@ -47301,23 +47708,32 @@ function buildPhBench(session){
   };
   window.__raf=requestAnimationFrame(loop);
 }
+
 function paintPhData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#phPaneT"),pG=stage.querySelector("#phPaneG");
-  if(!pT||!pG)return;
+  const pT=stage.querySelector("#phTblPanel"),pD=stage.querySelector("#phData");
+  if(!pT||!pD)return;
   const b=session.bench,rows=session.rows;
+  if(!Array.isArray(b.samples))return;
+  const sampleNames=["A","B","C"];
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول مصدر الفوتونات ","Table of photon source ")}<b>Source ${sampleNames[b.ix||0]}</b>${T(" بفصل شقين معلن "," with a stated slit separation of ")}<b dir="ltr">d = ${b.d.toFixed(2)} mm</b>${T(" وبعد شاشة معلن "," and a stated screen distance of ")}<b dir="ltr">L = ${b.D.toFixed(2)} m</b>${T(". كل صف هو تشغيل تراكم كامل من 12 ثانية من زمن التجربة أضاف 300 فوتون، وأعداد خاناته هي التي عرضها مدرج الكاشف لحظتها."," . Every row is one full accumulation run of 12 seconds of experiment time that added 300 photons, and its bin counts are the ones the detector histogram displayed at that moment.")}</p>`;
   if(!rows.length){
-    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا تشغيلات بعد: شغّل الطاقة، وشغّل ساعة الإيقاف لتشغيل كامل من 12 ثانية من زمن التجربة، ثم أوقفها وسجّل التشغيل.","No runs yet: switch the power on, run the stopwatch for a full run of 12 seconds of experiment time, then stop it and record the run.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا تشغيلات بعد لهذا المصدر: شغّل الطاقة بضغط جسم المصدر، وشغّل ساعة الإيقاف لتشغيل كامل من 12 ثانية من زمن التجربة، ثم أوقفها وسجّل التشغيل.","No runs yet for this source: switch the power on by tapping the source body, run the stopwatch for a full run of 12 seconds of experiment time, then stop it and record the run.")}</p>`;
   }else{
     const body=rows.map(r=>`<tr><td dir="ltr">${r.run}</td><td dir="ltr">${r.total}</td><td dir="ltr">${r.c0}</td><td dir="ltr">${r.c1l}</td><td dir="ltr">${r.c1r}</td><td dir="ltr">${r.cmin}</td></tr>`).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("رقم التشغيل","Run number")}</th><th>${T("إجمالي الفوتونات حتى الآن","Total photons so far")}</th><th>${T("خانة القمة المركزية","Central maximum bin")}</th><th>${T("قمة الرتبة الأولى يسارًا","First-order maximum, left")}</th><th>${T("قمة الرتبة الأولى يمينًا","First-order maximum, right")}</th><th>${T("خانة الحد الأدنى الأول","First minimum bin")}</th></tr></thead><tbody>${body}</tbody></table>`;
+    th+=`<table class="tt"><thead><tr><th>${T("رقم التشغيل","Run number")}</th><th>${T("إجمالي الفوتونات حتى الآن","Total photons so far")}</th><th>${T("خانة القمة المركزية","Central maximum bin")}</th><th>${T("قمة الرتبة الأولى يسارًا","First-order maximum, left")}</th><th>${T("قمة الرتبة الأولى يمينًا","First-order maximum, right")}</th><th>${T("خانة الحد الأدنى الأول","First minimum bin")}</th></tr></thead><tbody>${body}</tbody></table>`;
   }
+  pT.innerHTML=th;
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Source ${sampleNames[b.ix||0]}${T(" : أعداد خانات التشغيل الأخير مقابل موضع الخانة، والوضوح من الأعداد، والطول الموجي من امتداد القمتين"," : bin counts of the final run against bin position, the visibility from the counts, and the wavelength from the span of the two peaks")}</h3>`;
   if(rows.length<4||b.recL==null||b.recR==null){
     const miss=[];
     if(rows.length<4)miss.push(T("تشغيلات مسجلة: "+AR(rows.length)+" من "+AR(4),"recorded runs: "+rows.length+" of 4"));
     if(b.recL==null)miss.push(T("موضع قمة الرتبة "+AR(-b.N)+" على مسطرة الشاشة","the peak position of order "+(-b.N)+" on the screen ruler"));
     if(b.recR==null)miss.push(T("موضع قمة الرتبة +"+AR(b.N)+" على مسطرة الشاشة","the peak position of order +"+b.N+" on the screen ruler"));
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل البيانات. الناقص الآن: ","The graph and extraction unlock when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل بيانات هذا المصدر. الناقص الآن: ","The graph and extraction unlock when the data of this source is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    pD.innerHTML=out;
     return;
   }
   const last=rows[rows.length-1];
@@ -47345,17 +47761,24 @@ function paintPhData(session){
      <div class="lab-xrow"><span>${T("نسبة خطأ الطول الموجي","Percentage error of the wavelength")}</span><b dir="ltr">${errL.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="phFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pG.innerHTML=html;
-  const fb=pG.querySelector("#phFinish");
+  const sumLine=b.samples.map((ss,i2)=>{
+    const dn2=ss.rows.length>=4&&ss.recL!=null&&ss.recR!=null;
+    return "Source "+sampleNames[i2]+": "+(dn2?T("مكتمل","complete"):T("تشغيلات ","runs ")+ss.rows.length+"/4");
+  }).join(T(" · "," · "));
+  html+=`<p class="small" style="margin:10px 0 0">${T("تقدّم المصادر: ","Sources progress: ")}${sumLine}</p>`;
+  pD.innerHTML=out+html;
+  const fb=pD.querySelector("#phFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
     const explain=T(
-      "بنيت نمط تداخل من فوتونات مفردة بنفسك: شغّلت "+AR(b.runs)+" تشغيلات تراكم حتى بلغ مجموع الفوتونات "+AR(last.total)+" فوتونًا، يهبط كل منها نقطة واحدة على الشاشة، فتراكمت النقاط حتى رسمت الأهداب. ومن أعداد خانات تشغيلك الأخير جاء وضوح أهدابك "+AR(vHat.toFixed(3))+" مقابل وضوح النموذج "+AR(b.Vmodel.toFixed(3))+"، بنسبة فرق "+AR(vDiff.toFixed(1))+"٪. وقست موضعي قمتي الرتبة "+AR(-b.N)+" والرتبة +"+AR(b.N)+" على مسطرة الشاشة فجاء الامتداد "+AR(span.toFixed(1))+" مليمتر عبر "+AR(2*b.N)+" تباعدًا، وطولك الموجي "+AR(lamHat.toFixed(0))+" نانومتر مقابل المقبول "+AR(b.lam)+" نانومتر، بنسبة خطأ "+AR(errL.toFixed(1))+"٪. الدرس: لا فوتون واحد رسم النمط، فكل فوتون هبط نقطة واحدة عشوائية الموضع على ما يبدو، والنمط وُلد من التراكم وحده، كأن كل فوتون تداخل مع نفسه عبر الشقين معًا.",
-      "You built an interference pattern out of single photons yourself: you ran "+b.runs+" accumulation runs until the photons totalled "+last.total+", each one landing as a single dot on the screen, and the dots accumulated until they drew the fringes. From the bin counts of your final run your fringe visibility came out as "+vHat.toFixed(3)+" against the model visibility of "+b.Vmodel.toFixed(3)+", a percentage difference of "+vDiff.toFixed(1)+"%. And you measured the positions of the peaks of order "+(-b.N)+" and +"+b.N+" on the screen ruler, giving a span of "+span.toFixed(1)+" mm across "+(2*b.N)+" spacings, and your wavelength as "+lamHat.toFixed(0)+" nm against the accepted "+b.lam+" nm, a percentage error of "+errL.toFixed(1)+"%. The lesson: no single photon drew the pattern, because each photon landed as one seemingly random dot, and the pattern was born of the accumulation alone, as if each photon had interfered with itself through both slits together.");
+      "بنيت نمط تداخل من فوتونات مفردة بنفسك على مصدر الفوتونات "+sampleNames[b.ix||0]+": شغّلت "+AR(b.runs)+" تشغيلات تراكم حتى بلغ مجموع الفوتونات "+AR(last.total)+" فوتونًا، يهبط كل منها نقطة واحدة على الشاشة، فتراكمت النقاط حتى رسمت الأهداب. ومن أعداد خانات تشغيلك الأخير جاء وضوح أهدابك "+AR(vHat.toFixed(3))+" مقابل وضوح النموذج "+AR(b.Vmodel.toFixed(3))+"، بنسبة فرق "+AR(vDiff.toFixed(1))+"٪. وقست موضعي قمتي الرتبة "+AR(-b.N)+" والرتبة +"+AR(b.N)+" بسحب علامة القياس بيدك على مسطرة الشاشة فجاء الامتداد "+AR(span.toFixed(1))+" مليمتر عبر "+AR(2*b.N)+" تباعدًا، وطولك الموجي "+AR(lamHat.toFixed(0))+" نانومتر مقابل المقبول "+AR(b.lam)+" نانومتر، بنسبة خطأ "+AR(errL.toFixed(1))+"٪. الدرس: لا فوتون واحد رسم النمط، فكل فوتون هبط نقطة واحدة عشوائية الموضع على ما يبدو، والنمط وُلد من التراكم وحده، كأن كل فوتون تداخل مع نفسه عبر الشقين معًا.",
+      "You built an interference pattern out of single photons yourself on photon source "+sampleNames[b.ix||0]+": you ran "+b.runs+" accumulation runs until the photons totalled "+last.total+", each one landing as a single dot on the screen, and the dots accumulated until they drew the fringes. From the bin counts of your final run your fringe visibility came out as "+vHat.toFixed(3)+" against the model visibility of "+b.Vmodel.toFixed(3)+", a percentage difference of "+vDiff.toFixed(1)+"%. And you measured the positions of the peaks of order "+(-b.N)+" and +"+b.N+" by dragging the measuring marker by hand on the screen ruler, giving a span of "+span.toFixed(1)+" mm across "+(2*b.N)+" spacings, and your wavelength as "+lamHat.toFixed(0)+" nm against the accepted "+b.lam+" nm, a percentage error of "+errL.toFixed(1)+"%. The lesson: no single photon drew the pattern, because each photon landed as one seemingly random dot, and the pattern was born of the accumulation alone, as if each photon had interfered with itself through both slits together.");
     completeExp(session.exp,score,explain);
+    if(session._ph2Paint)session._ph2Paint();
   };
 }
+
 
 /* ============================================================
    EXP 54: ELECTRON DIFFRACTION
@@ -47693,58 +48116,61 @@ Object.assign(LAB_DEFS,{
     }
   },
   /* Experiment 53: SINGLE-PHOTON INTERFERENCE. A build-up
-     bench: stated batch per run, stated run length on the
-     experiment clock, at least four runs, the histogram
-     readout of the central, first-order and first minimum
-     bins, and the span positions of the peaks of order plus
-     and minus N on the screen ruler. The extraction takes
-     the visibility from the final run bin counts and the
-     wavelength from the span, as in Exp 45. */
+     bench in the direct-manipulation paradigm: stated batch
+     per run, stated run length on the experiment clock, at
+     least four runs, the histogram readout of the central,
+     first-order and first minimum bins, and the span
+     positions of the peaks of order plus and minus N read
+     by dragging the measuring marker by hand on the screen
+     ruler (with 0.5 mm step pads and keyboard arrows for
+     the final hunt). The extraction takes the visibility
+     from the final run bin counts and the wavelength from
+     the span, as in Exp 45. Three photon source samples,
+     one at each of the generator's own wavelengths, each
+     with its own preserved runs, positions, table, graph
+     and extraction; completing one source satisfies the
+     goal. */
   53:{
     n:53,kind:"bench",
     formula:"\\Delta y = \\frac{\\lambda L}{d}, \\qquad V = \\frac{N_{max} - N_{min}}{N_{max} + N_{min}}",
     init(session){
-      const cs=phCombos(),c=cs[ri(0,cs.length-1)];
-      const b={lam:c.lam,d:c.d,D:c.D,dy:c.dy,N:c.N,V0:LAB_PH.Vset[ri(0,LAB_PH.Vset.length-1)],power:false,blocked:false,binSel:"c0",runs:0,runState:"idle",marker:0,target:"L",recL:null,recR:null,tab:"t"};
-      b.probs=phBinProbs(b);
-      b.Vmodel=phVisModel(b);
-      b.seed=ri(1,1000000000);
-      b.dots=phMakeDots(b,b.seed);
-      session.bench=b;
+      session.bench={samples:[405,532,650].map(lam=>phMakeSample(lam)),ix:0,power:false,binSel:"c0",runState:"idle",marker:0,target:"L",tblOpen:false,sel:"marker"};
+      phMirror(session);
     },
     instructions:{
       ar:{
         aim:"بناء نمط تداخل الشق المزدوج من فوتونات تُرسل واحدًا واحدًا، وقياس وضوح أهدابه وطوله الموجي من تراكم النقاط نفسه.",
         idea:"الفوتون الواحد يهبط على الشاشة نقطة واحدة فقط، في موضع يبدو عشوائيًا، ولا يحمل أي أثر لهدبة. لكن حين تتراكم آلاف النقاط من فوتونات أُرسلت واحدًا واحدًا تظهر الأهداب من التراكم وحده: مواضع ممتنعة لا يهبط فيها فوتون أبدًا تقريبًا، ومواضع مزدحمة، كأن كل فوتون تداخل مع نفسه عبر الشقين معًا. ووضوح الأهداب يقيس عمق هذا التداخل: الفرق بين عدد خانة القمة المركزية وعدد خانة الحد الأدنى الأول على مجموعهما. وتعرض المنصة بصدق معلن النمط المتراكم للنموذج، فأعداد الخانات متوسطات النموذج للعدد الكلي، وهي مثالية معلنة لإحصاءات العدّ الحقيقية.",
         steps:[
-          "شغّل طاقة المنصة. لاحظ فصل الشقين المعلن وبعد الشاشة المعلن وعدد فوتونات الدفعة الواحدة المعلن، واترك الطول الموجي والوضوح مخفيين حتى الاستخراج.",
+          "اختر مصدر الفوتونات الأول من شرائح المصادر فوق المشهد: على المنصة ثلاثة مصادر (A وB وC) بأطوال موجية مختلفة من مولّد المنصة، ولكل مصدر فصل شقين وبعد شاشة معلنان وتشغيلاته ومواضعه وجدوله واستخراجه المحفوظة، وإكمال مصدر واحد يحقق هدف التجربة. اضغط جسم المصدر في المشهد لتشغيل الطاقة. لاحظ فصل الشقين المعلن وبعد الشاشة المعلن لهذا المصدر وعدد فوتونات الدفعة الواحدة المعلن، واترك الطول الموجي والوضوح مخفيين حتى الاستخراج.",
           "اختر خانة القمة المركزية من شرائح الخانات واقرأ عددها الحالي على قراءة المدرج: صفر قبل أي تشغيل.",
           "شغّل ساعة الإيقاف بزرها لبدء تشغيل التراكم الأول: النقاط تظهر على الشاشة نقطة نقطة طوال 12 ثانية من زمن التجربة. أوقف الساعة عند اكتمال التشغيل.",
-          "اقرأ أعداد الخانات الأربع من قراءة المدرج باختيار كل خانة من شرائحها: القمة المركزية، وقمة الرتبة الأولى يسارًا ويمينًا، وخانة الحد الأدنى الأول، ثم اضغط زر تسجيل هذا التشغيل.",
+          "اقرأ أعداد الخانات الأربع من قراءة المدرج باختيار كل خانة من شرائحها: القمة المركزية، وقمة الرتبة الأولى يسارًا ويمينًا، وخانة الحد الأدنى الأول، ثم اضغط زر تسجيل هذا التشغيل، فيظهر الصف في جدول القراءات خلف زر الجدول داخل مساحة العمل.",
           "كرر التشغيل والتسجيل حتى أربعة تشغيلات على الأقل، ولك أن تكمل حتى ستة: النمط يزداد وضوحًا مع التراكم وعدد الخانات يكبر بنفس النسب.",
-          "بعد أربعة تشغيلات، حاذِ علامة القياس على مركز قمة الرتبة المعلنة يسار المركز على مسطرة الشاشة وسجّل موضعها من شريحة الهدف الأيسر، ثم كرر مع قمة الرتبة المقابلة يمينًا.",
-          "افتح تبويب «الرسم والاستخراج»: اقرأ وضوح أهدابك من أعداد تشغيلك الأخير مقابل وضوح النموذج، وطولك الموجي من الامتداد عبر القمتين مقابل المقبول، ثم اضغط زر إنهاء التجربة."
+          "بعد أربعة تشغيلات، اختر الهدف الأيسر من شريحتي الهدف، ثم اسحب علامة القياس بيدك على مسطرة الشاشة حتى يقف خطها على مركز قمة الرتبة المعلنة يسار المركز، واضبط المركز بوسادتي خطوة العلامة ±0.5 mm أسفل المشهد (كل ضغطة تحرّك العلامة نصف مليمتر وتُطبَّق لحظة الضغط نفسها) أو بأسهم لوحة المفاتيح بعد الضغط على العلامة لتركيز مساحة العمل، واقرأ موضعها الواقف على المسطرة ثم اضغط زر تسجيل موضع هذا الهدف. كرر مع الهدف الأيمن وقمة الرتبة المقابلة يمينًا.",
+          "افتح جدول القراءات بزر الجدول لمراجعة تشغيلات هذا المصدر، ثم انظر أسفل مساحة العمل: الرسم والاستخراج يظهران تلقائيًا عند اكتمال البيانات، فاقرأ وضوح أهدابك من أعداد تشغيلك الأخير مقابل وضوح النموذج، وطولك الموجي من الامتداد عبر القمتين مقابل المقبول، ثم اضغط زر إنهاء التجربة."
         ],
-        extract:"من صف تشغيلك الأخير تحسب المنصة وضوحك بالعلاقة المعلنة: عدد خانة القمة المركزية ناقص عدد خانة الحد الأدنى الأول، على مجموعهما، وتقارنه بوضوح النموذج المحسوب عند الخانتين نفسيهما مع نسبة الفرق. ومن موضعي القمتين اللذين قستهما على مسطرة الشاشة تحسب الامتداد عبر الرتبتين وتقسمه على عدد التباعدات لتحصل على تباعد أهدابك، ثم طولك الموجي من العلاقة λ تساوي تباعد الأهداب في فصل الشقين على بعد الشاشة، وتقارنه بالطول الموجي المقبول للمصدر مع نسبة الخطأ.",
-        watch:"أخطاء شائعة: الحكم على النمط من تشغيل واحد: بعد دفعة واحدة النقاط مبعثرة والوضوح المحسوب من أعداد صغيرة لا معنى له، فالصبر عبر التشغيلات هو التجربة نفسها. وتسجيل التشغيل قبل اكتماله على الساعة: كل تشغيل يضيف الدفعة المعلنة نفسها عند اكتمال ثوانيه الاثنتي عشرة فقط. وقراءة موضع القمة من حافة شريط النقاط لا من مركزه: القمم مراكز الشرائط المضيئة، والقراءة من الحافة خطأ حقيقي لا يصلحه أي حساب."
+        extract:"من صف تشغيلك الأخير تحسب المنصة وضوحك بالعلاقة المعلنة: عدد خانة القمة المركزية ناقص عدد خانة الحد الأدنى الأول، على مجموعهما، وتقارنه بوضوح النموذج المحسوب عند الخانتين نفسيهما مع نسبة الفرق. ومن موضعي القمتين اللذين قستهما بسحب العلامة على مسطرة الشاشة تحسب الامتداد عبر الرتبتين وتقسمه على عدد التباعدات لتحصل على تباعد أهدابك، ثم طولك الموجي من العلاقة λ تساوي تباعد الأهداب في فصل الشقين على بعد الشاشة، وتقارنه بالطول الموجي المقبول للمصدر مع نسبة الخطأ.",
+        watch:"أخطاء شائعة: الحكم على النمط من تشغيل واحد: بعد دفعة واحدة النقاط مبعثرة والوضوح المحسوب من أعداد صغيرة لا معنى له، فالصبر عبر التشغيلات هو التجربة نفسها. وتسجيل التشغيل قبل اكتماله على الساعة: كل تشغيل يضيف الدفعة المعلنة نفسها عند اكتمال ثوانيه الاثنتي عشرة فقط. وقراءة موضع القمة من حافة شريط النقاط لا من مركزه: القمم مراكز الشرائط المضيئة، والقراءة من الحافة خطأ حقيقي لا يصلحه أي حساب، ومركز الشريط يُصاد بوسادتي الخطوة أو بالأسهم بعد السحب الخشن."
       },
       en:{
         aim:"To build the double-slit interference pattern from photons sent one at a time, and to measure its fringe visibility and wavelength from the accumulation of the dots itself.",
         idea:"A single photon lands on the screen as one dot only, at a seemingly random position, carrying no trace of a fringe. But when thousands of dots from photons sent one at a time accumulate, the fringes emerge from the accumulation alone: forbidden positions where almost no photon ever lands, and crowded positions, as if each photon had interfered with itself through both slits together. The fringe visibility measures the depth of this interference: the count of the central maximum bin minus the count of the first minimum bin, over their sum. The bench declares honestly that it presents the model's accumulated pattern, so the bin counts are the model means for the accumulated total, a declared idealization of true counting statistics.",
         steps:[
-          "Switch the bench power on. Note the stated slit separation, the stated screen distance and the stated batch of photons per run, and leave the wavelength and the visibility hidden until the extraction.",
+          "Select the first photon source from the source chips above the scene: the bench holds three sources (A, B and C) at different wavelengths from the bench's own generator, each with its stated slit separation and screen distance and its own runs, positions, table and extraction preserved, and completing one source achieves the goal of the experiment. Tap the body of the source in the scene to switch the power on. Note the stated slit separation, the stated screen distance for this source and the stated batch of photons per run, and leave the wavelength and the visibility hidden until the extraction.",
           "Select the central maximum bin from the bin chips and read its current count on the histogram readout: zero before any run.",
-          "Start the stopwatch with its own button to begin the first accumulation run: dots appear on the screen one by one for 12 seconds of experiment time. «Stop the watch» when the run completes.",
-          "Read the counts of the four bins on the histogram readout by selecting each bin from its chips: the central maximum, the first-order maximum on the left and on the right, and the first minimum bin, then press Record this run.",
+          "Start the stopwatch with its own button to begin the first accumulation run: dots appear on the screen one by one for 12 seconds of experiment time. Stop the watch when the run completes.",
+          "Read the counts of the four bins on the histogram readout by selecting each bin from its chips: the central maximum, the first-order maximum on the left and on the right, and the first minimum bin, then press Record this run, and the row appears in the readings table behind the table button inside the workspace.",
           "Repeat the run and the recording up to at least four runs, and you may continue to six: the pattern grows clearer with accumulation and the bin counts grow in the same proportions.",
-          "After four runs, align the measuring marker on the centre of the peak of the stated order to the left of centre on the screen ruler and record its position from the left target chip, then repeat with the matching order peak on the right.",
-          "Open the graph and extraction tab: read your fringe visibility from the counts of your final run against the model visibility, and your wavelength from the span across the two peaks against the accepted value, then press the finish button."
+          "After four runs, choose the left target from the two target chips, then drag the measuring marker by hand on the screen ruler until its line stands on the centre of the peak of the stated order to the left of centre, refine the centre with the two marker step pads, ±0.5 mm, at the bottom of the scene (each tap moves the marker by half a millimetre and applies at the moment of the tap itself) or with the keyboard arrows after tapping the marker to focus the workspace, read its standing position on the ruler, then press Record this target position. Repeat with the right target and the matching order peak on the right.",
+          "Open the readings table with the table button to review the runs of this source, then look below the workspace: the graph and extraction appear automatically when the data is complete, so read your fringe visibility from the counts of your final run against the model visibility, and your wavelength from the span across the two peaks against the accepted value, then press the finish button."
         ],
-        extract:"From the row of your final run the bench computes your visibility with the stated relation: the count of the central maximum bin minus the count of the first minimum bin, over their sum, and compares it with the model visibility computed at the same two bins, with the percentage difference. From the two peak positions you measured on the screen ruler it computes the span across the two orders and divides it by the number of spacings to get your fringe spacing, then your wavelength from lambda equals the fringe spacing times the slit separation over the screen distance, and compares it with the accepted wavelength of the source, with the percentage error.",
-        watch:"Common mistakes: judging the pattern from a single run: after one batch the dots are scattered and a visibility computed from small counts means nothing, so patience across the runs is the experiment itself. Recording a run before it completes on the watch: each run adds its stated batch only when its twelve seconds complete. And reading a peak position from the edge of a dot band instead of its centre: the peaks are the centres of the bright bands, and a reading taken at an edge is a real error no later calculation can repair."
+        extract:"From the row of your final run the bench computes your visibility with the stated relation: the count of the central maximum bin minus the count of the first minimum bin, over their sum, and compares it with the model visibility computed at the same two bins, with the percentage difference. From the two peak positions you measured by dragging the marker on the screen ruler it computes the span across the two orders and divides it by the number of spacings to get your fringe spacing, then your wavelength from lambda equals the fringe spacing times the slit separation over the screen distance, and compares it with the accepted wavelength of the source, with the percentage error.",
+        watch:"Common mistakes: judging the pattern from a single run: after one batch the dots are scattered and a visibility computed from small counts means nothing, so patience across the runs is the experiment itself. Recording a run before it completes on the watch: each run adds its stated batch only when its twelve seconds complete. And reading a peak position from the edge of a dot band instead of its centre: the peaks are the centres of the bright bands, and a reading taken at an edge is a real error no later calculation can repair; the centre of the band is hunted with the step pads or the arrows after the coarse drag."
       }
     }
   },
+
   /* Experiment 54: ELECTRON DIFFRACTION. A diffraction tube
      bench in the reading pattern of Exp 51: the learner
      sets the accelerating voltage, reads it on the ranged
