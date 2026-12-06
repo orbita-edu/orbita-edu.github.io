@@ -50366,13 +50366,67 @@ LAB_BENCH_BUILDERS[57]=buildStmBench;
    radius.
    ============================================================ */
 const LAB_NP={KB:1.380649e-23,LAM:532,L:0.50,Rset:[350,400,450,500],Tset:[50,55,60],
-  ETA:{50:0.55,55:0.50,60:0.47},TAUS:[10,20,30,40,50],SCALE:5};
+  ETA:{50:0.55,55:0.50,60:0.47},TAUS:[10,20,30,40,50],SCALE:5,
+  SAMPLES:[{r:350,Tc:50},{r:450,Tc:55},{r:500,Tc:60}]};
+/* NP_GEOM: the ONE measurement-geometry definition of this
+   bench (the Experiment 34 rule). Stage 1: the screen
+   centre, the pixel-per-centimetre scale of the screen
+   ruler and the spot row. Stage 2: the microscope grid
+   centre and its pixel-per-micrometre scale. Both stages:
+   the hit rectangles of the control deck drawn at the
+   foot of each scene (power rocker, standing-value window,
+   step pads). The scene drawing, the marker and crosshair
+   drag conversions, the pad hit tests and the recorded
+   values all read these numbers and nothing else, so the
+   drawn instrument and the recorded value can never drift
+   apart. Physical constants live once in LAB_NP above and
+   are read by the model (npD, npXcm), the extraction
+   (npDHat and the Stokes-Einstein inversion in
+   paintNpData) alike. */
+const NP_GEOM={
+  s1:{W:360,H:352,cx:180,pxCm:2.4,spotY:222,
+    deck:{x:8,y:316,w:344,h:30},
+    pwr:{x:16,y:319,w:52,h:24},
+    win:{x:76,y:319,w:140,h:24},
+    padL:{x:252,y:319,w:42,h:24},padR:{x:302,y:319,w:42,h:24}},
+  s2:{W:360,H:346,cx:180,cy:150,sc:3,
+    deck:{x:8,y:310,w:344,h:30},
+    pwr:{x:16,y:313,w:52,h:24},
+    padXL:{x:118,y:313,w:38,h:24},padXR:{x:160,y:313,w:38,h:24},
+    padYD:{x:230,y:313,w:38,h:24},padYU:{x:272,y:313,w:38,h:24}}
+};
+function npMarkerX(v){return NP_GEOM.s1.cx+v*NP_GEOM.s1.pxCm;}
+function npMarkerVal(px){return Math.max(-65,Math.min(65,Math.round(((px-NP_GEOM.s1.cx)/NP_GEOM.s1.pxCm)*2)/2));}
+function npCrossVal(px,py){return {
+  x:Math.max(-45,Math.min(45,Math.round(((px-NP_GEOM.s2.cx)/NP_GEOM.s2.sc)*10)/10)),
+  y:Math.max(-45,Math.min(45,Math.round(((NP_GEOM.s2.cy-py)/NP_GEOM.s2.sc)*10)/10))};}
 function npEta(b){return LAB_NP.ETA[b.Tc]*1e-3;}
 function npD(b){return LAB_NP.KB*(b.Tc+273.15)/(6*Math.PI*npEta(b)*b.r*1e-9)*1e12;}
 function npXcm(b){const th=Math.asin(LAB_NP.LAM/(2*b.r));return LAB_NP.L*Math.tan(th)*100;}
 function npDHat(spanCm){const x=(spanCm/2)/100;return LAB_NP.LAM/Math.sin(Math.atan(x/LAB_NP.L));}
+function npMakeSamples(){return LAB_NP.SAMPLES.map(s=>({r:s.r,Tc:s.Tc,recL:null,recR:null,rows:[],step:1,settled:false,stepT:0,px:0,py:0,hintedShort:false,done2:false}));}
+function npSample(b){return b.samples[b.ix||0];}
+function npSaveSample(b){const s=npSample(b);s.Tc=b.Tc;s.recL=b.recL;s.recR=b.recR;s.step=b.step;s.settled=b.settled;s.stepT=b.stepT;s.px=b.px;s.py=b.py;s.hintedShort=b.hintedShort;s.done2=b.done2;}
+function npMirror(session){const b=session.bench,s=npSample(b);b.r=s.r;b.Tc=s.Tc;b.recL=s.recL;b.recR=s.recR;b.step=s.step;b.settled=s.settled;b.stepT=s.stepT;b.px=s.px;b.py=s.py;b.hintedShort=s.hintedShort;b.done2=s.done2;session.rows=s.rows;}
+function npDeckSVG(b,stage){
+  const G=stage===1?NP_GEOM.s1:NP_GEOM.s2;
+  const pad=(g,label,sel)=>`<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="5" fill="#0b1a21" stroke="${sel?"var(--amber)":"rgba(125,211,252,.4)"}" stroke-width="${sel?2.2:1.2}"/><text x="${(g.x+g.w/2).toFixed(1)}" y="${g.y+16}" text-anchor="middle" style="fill:${sel?"#fbbf24":"#57e389"};font-size:9px;font-weight:700">${label}</text>`;
+  let s=`<rect x="${G.deck.x}" y="${G.deck.y}" width="${G.deck.w}" height="${G.deck.h}" rx="7" fill="#232932" stroke="#12161c" stroke-width="0.8"/>
+   <rect x="${G.pwr.x}" y="${G.pwr.y}" width="${G.pwr.w}" height="${G.pwr.h}" rx="5" fill="${b.power?"#14532d":"#1c2025"}" stroke="${b.sel==="pwr"?"#fbbf24":"#5b6572"}" stroke-width="${b.sel==="pwr"?2:1.2}"/>
+   <text x="${G.pwr.x+G.pwr.w/2}" y="${G.pwr.y+16}" text-anchor="middle" style="font-size:9px;font-weight:800;fill:${b.power?"#86efac":"#9aa5b3"}">${b.power?"ON":"OFF"}</text>`;
+  if(stage===1){
+    s+=`<rect x="${G.win.x}" y="${G.win.y}" width="${G.win.w}" height="${G.win.h}" rx="5" fill="#0b1a21"/>
+     <text x="${G.win.x+G.win.w/2}" y="${G.win.y+16}" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:11px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">MARKER ${b.marker.toFixed(1)} cm</text>`;
+    s+=pad(G.padL,"−0.5",b.sel==="padL")+pad(G.padR,"+0.5",b.sel==="padR");
+  }else{
+    s+=`<text x="82" y="${G.pwr.y+15}" style="fill:#9fd8bb;font-size:8px;font-weight:700">0.1 µm</text>`;
+    s+=pad(G.padXL,"x −",b.sel==="padXL")+pad(G.padXR,"x +",b.sel==="padXR")+pad(G.padYD,"y −",b.sel==="padYD")+pad(G.padYU,"y +",b.sel==="padYU");
+    s+=`<text x="330" y="${G.pwr.y+15}" text-anchor="middle" style="fill:#9fd8bb;font-size:8px;font-weight:700">µm</text>`;
+  }
+  return s;
+}
 function npScene1SVG(b){
-  const col="#4ade80",pxCm=2.4,cxS=180,xCm=npXcm(b);
+  const G=NP_GEOM.s1,col="#4ade80",pxCm=G.pxCm,cxS=G.cx,xCm=npXcm(b);
   let ruler="";
   for(let v=-65;v<=65;v++){
     const x=cxS+v*pxCm,h=v%10===0?12:(v%5===0?8:4.5);
@@ -50394,8 +50448,8 @@ function npScene1SVG(b){
    <text x="${(cxS-xCm*pxCm).toFixed(1)}" y="203" text-anchor="middle" style="fill:#9fd8bb;font-size:9px;font-weight:700">−1</text>
    <text x="${cxS}" y="203" text-anchor="middle" style="fill:#9fd8bb;font-size:9px;font-weight:700">0</text>
    <text x="${(cxS+xCm*pxCm).toFixed(1)}" y="203" text-anchor="middle" style="fill:#9fd8bb;font-size:9px;font-weight:700">+1</text>`:"";
-  const mx=cxS+b.marker*pxCm;
-  return `<svg viewBox="0 0 360 320" role="img" aria-label="${T("سكة بصرية: ليزر أخضر وعينة جسيمات نانوية وشاشة على بعد نصف متر، وأسفلها منظر الشاشة الأمامي ببقعتي الحيود من الرتبة الأولى على جانبي البقعة المركزية ومسطرة سنتيمترية وعلامة قياس متحركة","An optical rail: a green laser, a nanoparticle sample and a screen half a metre away, and below it the front view of the screen with the two first order diffraction spots beside the central spot, a centimetre ruler and a movable measuring marker")}">
+  const mx=npMarkerX(b.marker),selM=b.sel==="marker";
+  return `
    <defs>
      <radialGradient id="npSpotGlow"><stop offset="0%" stop-color="#4ade80" stop-opacity="0.5"/><stop offset="100%" stop-color="#4ade80" stop-opacity="0"/></radialGradient>
      <linearGradient id="npScreenGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#14333f"/><stop offset="55%" stop-color="#0b1a21"/><stop offset="100%" stop-color="#071218"/></linearGradient>
@@ -50444,14 +50498,15 @@ function npScene1SVG(b){
    <rect x="24" y="270" width="312" height="18" class="b13-body"/>
    ${ruler}
    ${filmScrew(31,279)}${filmScrew(329,279)}
+   ${selM?`<rect x="${(mx-7).toFixed(1)}" y="166" width="14" height="128" fill="#fbbf24" opacity="0.10"/>`:""}
    <rect x="${(mx-4).toFixed(1)}" y="159" width="8" height="7" rx="2" fill="var(--amber)"/>
-   <line x1="${mx.toFixed(1)}" y1="172" x2="${mx.toFixed(1)}" y2="290" stroke="var(--amber)" stroke-width="2"/>
+   <line x1="${mx.toFixed(1)}" y1="172" x2="${mx.toFixed(1)}" y2="290" stroke="var(--amber)" stroke-width="${selM?3:2}"/>
    <polygon points="${mx.toFixed(1)},166 ${(mx-5).toFixed(1)},176 ${(mx+5).toFixed(1)},176" fill="var(--amber)"/>
-   <text class="ins-lc" x="180" y="316" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 cm، وتُقرأ المواضع لأقرب 0.5 cm","Screen ruler: 1 cm graduations, positions read to the nearest 0.5 cm")}</text>
-  </svg>`;
+   <text class="ins-lc" x="180" y="308" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 cm، وتُقرأ المواضع لأقرب 0.5 cm","Screen ruler: 1 cm graduations, positions read to the nearest 0.5 cm")}</text>
+   ${npDeckSVG(b,1)}`;
 }
 function npScene2SVG(b,rows){
-  const cx0=180,cy0=150,sc=3;
+  const G=NP_GEOM.s2,cx0=G.cx,cy0=G.cy,sc=G.sc;
   let grid="";
   for(let v=-45;v<=45;v+=5){
     const x=cx0+v*sc,y=cy0-v*sc;
@@ -50462,8 +50517,8 @@ function npScene2SVG(b,rows){
   rows.forEach((r,i)=>{pathPts+=` ${(cx0+r.x*sc).toFixed(1)},${(cy0-r.y*sc).toFixed(1)}`;trail+=`<circle cx="${(cx0+r.x*sc).toFixed(1)}" cy="${(cy0-r.y*sc).toFixed(1)}" r="3" fill="#e2e8f0" opacity="0.4"/><text x="${(cx0+r.x*sc+6).toFixed(1)}" y="${(cy0-r.y*sc-5).toFixed(1)}" style="fill:#e2e8f0;font-size:8.5px">${i+1}</text>`;});
   if(rows.length)trail=`<polyline points="${pathPts}" fill="none" stroke="#e2e8f0" stroke-width="1" opacity="0.28" stroke-dasharray="3 3"/>`+trail;
   const px=cx0+(b.px+(b.jigx||0))*sc,py=cy0-(b.py+(b.jigy||0))*sc;
-  const hx=cx0+b.cx*sc,hy=cy0-b.cy*sc;
-  return `<svg viewBox="0 0 360 308" role="img" aria-label="${T("منظر مجهر لسائل فيه جسيم نانوي واحد على شبكة ميكرومترية: الجسيم يخطو خطوات براونية، وشعيرة التصويب الصفراء تتبع موضعه وتُقرأ إحداثياتها في نافذة القراءة","A microscope view of a liquid holding one nanoparticle on a micrometre grid: the particle takes Brownian steps, and the amber crosshair follows its position, its coordinates read in the readout window")}">
+  const hx=cx0+b.cx*sc,hy=cy0-b.cy*sc,selC=b.sel==="cross";
+  return `
    <defs>
      <radialGradient id="npPartGlow"><stop offset="0%" stop-color="#4ade80" stop-opacity="0.5"/><stop offset="100%" stop-color="#4ade80" stop-opacity="0"/></radialGradient>
    </defs>
@@ -50479,14 +50534,14 @@ function npScene2SVG(b,rows){
    ${b.power?`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="12" fill="url(#npPartGlow)"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="#4ade80" stroke="#dcfce7" stroke-width="1"/><circle cx="${(px-1.3).toFixed(1)}" cy="${(py-1.3).toFixed(1)}" r="1.3" fill="#f0fdf4" opacity="0.85"/>`:""}
    <g stroke="#7dd3fc" stroke-width="1.4"><line x1="55" y1="274" x2="85" y2="274"/><line x1="55" y1="270" x2="55" y2="278"/><line x1="85" y1="270" x2="85" y2="278"/></g>
    <text x="70" y="266" text-anchor="middle" style="fill:#7dd3fc;font-size:8.5px">10 µm</text>
-   <line x1="${hx.toFixed(1)}" y1="15" x2="${hx.toFixed(1)}" y2="285" stroke="var(--amber)" stroke-width="1.4"/>
-   <line x1="45" y1="${hy.toFixed(1)}" x2="315" y2="${hy.toFixed(1)}" stroke="var(--amber)" stroke-width="1.4"/>
-   <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="6" fill="none" stroke="var(--amber)" stroke-width="1.4"/>
+   <line x1="${hx.toFixed(1)}" y1="15" x2="${hx.toFixed(1)}" y2="285" stroke="var(--amber)" stroke-width="${selC?2.4:1.4}"/>
+   <line x1="45" y1="${hy.toFixed(1)}" x2="315" y2="${hy.toFixed(1)}" stroke="var(--amber)" stroke-width="${selC?2.4:1.4}"/>
+   <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="6" fill="none" stroke="var(--amber)" stroke-width="${selC?2.2:1.4}"/>
    <rect x="196" y="20" width="114" height="40" rx="5" fill="#0b1a21" stroke="rgba(125,211,252,.4)"/>
    <text x="253" y="36" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">CROSSHAIR</text>
    <text x="253" y="53" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:12.5px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">x ${b.cx.toFixed(1)} · y ${b.cy.toFixed(1)}</text>
    <text class="ins-lc" x="180" y="304" text-anchor="middle">${T("شبكة المجهر بالميكرومتر: خطوط كل 5 µm، وقراءة الشعيرة لأقرب 0.1 µm","Microscope grid in micrometres: lines every 5 µm, crosshair read to the nearest 0.1 µm")}</text>
-  </svg>`;
+   ${npDeckSVG(b,2)}`;
 }
 function npDataSVG(b){
   if(b.stage===1){
@@ -50508,9 +50563,41 @@ function npDataSVG(b){
     <text class="ins-lc" x="180" y="140" text-anchor="middle">${T("كرات لاتكس في ماء دافئ، والحرارة على الترمومتر","Latex spheres in warm water, the temperature on the thermometer")}</text>
   </svg>`;
 }
+
 function buildNpBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one suspension, slider controls, tabbed
+     panes) into the samples shape: the saved suspension's
+     own radius, bath temperature, spot records and step
+     rows are preserved on the sample slot that carries its
+     radius (a radius that is not one of the three standard
+     suspensions replaces the middle one), and the other
+     suspensions start fresh, so every session offers three
+     suspensions. */
+  if(!Array.isArray(b.samples)){
+    const rows=session.rows||[];
+    const saved={r:b.r,Tc:b.Tc,recL:b.recL!=null?b.recL:null,recR:b.recR!=null?b.recR:null,step:b.step||1,settled:!!b.settled,stepT:b.stepT||0,px:b.px||0,py:b.py||0,hintedShort:!!b.hintedShort,done2:!!b.done2};
+    b.samples=npMakeSamples();
+    let ix=b.samples.findIndex(s=>s.r===saved.r);
+    if(ix<0){ix=1;b.samples[ix].r=saved.r;}
+    Object.assign(b.samples[ix],saved);
+    b.samples[ix].rows=rows;
+    b.ix=ix;b.tblOpen=false;
+    if(!b.sel)b.sel="marker";
+    if(b.stage==null)b.stage=1;
+    if(b.target==null)b.target="L";
+    if(b.marker==null)b.marker=0;
+    if(b.cx==null)b.cx=0;
+    if(b.cy==null)b.cy=0;
+    if(b.jigx==null)b.jigx=0;
+    if(b.jigy==null)b.jigy=0;
+    delete b.tab;
+  }
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="marker";
+  npMirror(session);
   if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_NP.SCALE);
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
@@ -50519,19 +50606,21 @@ function buildNpBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
+   <p class="small" id="npState" style="margin:0 0 8px"></p>
    <div class="lab-matrow" style="align-items:center">
-     <span id="npPwr"></span>
+     <button type="button" class="lab-chip" data-sample="0"></button>
+     <button type="button" class="lab-chip" data-sample="1"></button>
+     <button type="button" class="lab-chip" data-sample="2"></button>
      <button type="button" class="lab-chip" id="npStage1"></button>
      <button type="button" class="lab-chip" id="npStage2"></button>
    </div>
-   <div class="lab-scene" id="npScene" dir="ltr"></div>
+   <div class="lab-scene" id="npScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل قياس الجسيمات النانوية: اضغط مفتاح الطاقة على لوحة التحكم أسفل المشهد للطاقة، واسحب علامة القياس بيدك على مسطرة الشاشة في المرحلة الأولى واضبطها بوسادتي الخطوة ±0.5 cm أو بسهمَي لوحة المفاتيح، وفي المرحلة الثانية اسحب شعيرة التصويب بيدك داخل منظر المجهر واضبطها بوسادات الخطوة ±0.1 µm أو بأسهم لوحة المفاتيح، واقرأ المواضع الواقفة في نوافذ المشهد","The nanoparticle sizing workspace: tap the power rocker on the control deck at the foot of the scene for power, drag the measuring marker by hand on the screen ruler in stage one and refine it with the ±0.5 cm step pads or the keyboard arrows, and in stage two drag the crosshair by hand inside the microscope view and refine it with the ±0.1 µm step pads or the keyboard arrows, reading the standing positions in the scene windows")}"><svg id="np2Svg" viewBox="0 0 360 352" role="img" aria-label="${T("منصة قياس جسيمات نانوية: سكة بصرية بليزر أخضر وعينة وشاشة بمسطرة سنتيمترية وعلامة قياس تُسحب باليد في المرحلة الأولى، ومنظر مجهر بشبكة ميكرومترية وشعيرة تصويب تُسحب باليد في المرحلة الثانية، ولوحة تحكم أسفل المشهد فيها مفتاح طاقة ونافذة قيمة واقفة ووسادات خطوة","A nanoparticle sizing bench: an optical rail with a green laser, a sample and a screen with a centimetre ruler and a hand-dragged measuring marker in stage one, and a microscope view with a micrometre grid and a hand-dragged crosshair in stage two, with a control deck at the foot of the scene carrying a power rocker, a standing-value window and step pads")}"></svg></div>
+   <div id="npData" style="margin-top:10px"></div>
    <div id="npCtl1">
      <div class="lab-matrow" style="margin-top:10px">
        <button type="button" class="lab-chip" id="npTgtL" style="width:auto"></button>
        <button type="button" class="lab-chip" id="npTgtR" style="width:auto"></button>
      </div>
-     <label class="fldlbl" for="npCtlM">${T("علامة القياس على مسطرة الشاشة (حاذِ خطها على مركز بقعة الحيود الهدف واقرأ موضعها على المسطرة)","Measuring marker on the screen ruler (align its line on the centre of the target diffraction spot and read its position on the ruler)")}</label>
-     <input type="range" id="npCtlM" min="-65" max="65" step="0.5" value="${b.marker}">
      <button class="btn amber block" id="npRecSpot" style="margin-top:10px;min-height:52px">${T("تسجيل موضع هذا الهدف","Record this target position")}</button>
    </div>
    <div id="npCtl2" style="display:none">
@@ -50544,28 +50633,40 @@ function buildNpBench(session){
      <p class="small" id="npStepInfo" style="margin:10px 0 6px"></p>
      <div class="lab-duo">
        <div id="npTherm"></div>
-       <div>
-         <div id="npData"></div>
-         <div id="npSw" style="margin-top:8px"></div>
-       </div>
+       <div id="npSw"></div>
      </div>
-     <label class="fldlbl" for="npCtlX" style="margin-top:10px">${T("شعيرة التصويب س (حاذِها على مركز الجسيم بعد استقراره واقرأ س في نافذة القراءة): ","Crosshair x (align it on the centre of the particle once it settles, and read x in the readout window): ")}<b id="npXVal" dir="ltr">${b.cx.toFixed(1)} µm</b></label>
-     <input type="range" id="npCtlX" min="-45" max="45" step="0.1" value="${b.cx}">
-     <label class="fldlbl" for="npCtlY">${T("شعيرة التصويب ص: ","Crosshair y: ")}<b id="npYVal" dir="ltr">${b.cy.toFixed(1)} µm</b></label>
-     <input type="range" id="npCtlY" min="-45" max="45" step="0.1" value="${b.cy}">
      <button class="btn amber block" id="npRecPos" style="margin-top:10px;min-height:52px">${T("تسجيل موضع الجسيم لهذه الخطوة","Record the particle position for this step")}</button>
    </div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="npTblBtn" style="min-height:52px"></button>
+     <span class="lab-chip" id="npStat"></span>
+   </div>
    <p class="small lab-hint" id="npHint"></p>
-   ${b15TabsHTML("np")}
+   <div id="npTblPanel" style="display:none"></div>
+   <div id="npDataBelow"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#npHint");
+  const svg=q("#np2Svg");
   if(session.sw)q("#npSw").appendChild(session.sw.el);
+  const sampleNames=["A","B","C"];
+  const paintScene=()=>{
+    if(!svg)return;
+    const G=b.stage===1?NP_GEOM.s1:NP_GEOM.s2;
+    svg.setAttribute("viewBox","0 0 "+G.W+" "+G.H);
+    svg.innerHTML=b.stage===1?npScene1SVG(b):npScene2SVG(b,session.rows);
+  };
   const paint=()=>{
-    const sc=q("#npScene");if(sc)sc.innerHTML=b.stage===1?npScene1SVG(b):npScene2SVG(b,session.rows);
-    const pw=q("#npPwr");if(pw)pw.innerHTML=b15PwrHTML("npPwrBtn",b.power);
-    const pb=q("#npPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
+    paintScene();
+    const dt=q("#npData");if(dt)dt.innerHTML=npDataSVG(b);
+    const th=q("#npTherm");if(th)th.innerHTML=LAB_INSTRUMENTS.thermometer(b.Tc);
+    stage.querySelectorAll("[data-sample]").forEach(ch=>{
+      const ix=+ch.dataset.sample,ss=b.samples[ix];
+      ch.textContent=T("المعلّق ","Suspension ")+sampleNames[ix]+(ss.done2?T("، مكتمل"," , complete"):"");
+      ch.classList.toggle("on",(b.ix||0)===ix);
+      ch.classList.toggle("done",!!ss.done2);
+    });
     const s1=q("#npStage1"),s2=q("#npStage2");
     if(s1){s1.textContent=T("المرحلة 1: الحيود","Stage 1: diffraction");s1.classList.toggle("on",b.stage===1);s1.classList.toggle("done",b.recL!=null&&b.recR!=null);}
     if(s2){const ready=b.recL!=null&&b.recR!=null;s2.textContent=T("المرحلة 2: الحركة البراونية","Stage 2: Brownian motion")+(ready?"":T(" (تفتح بعد المرحلة 1)"," (opens after stage 1)"));s2.classList.toggle("on",b.stage===2);s2.classList.toggle("done",b.done2);}
@@ -50576,32 +50677,50 @@ function buildNpBench(session){
     if(tl){tl.textContent=T("الهدف الأيسر: الرتبة −1","Left target: order −1")+(b.recL!=null?T("، سُجّل "," , recorded ")+b.recL.toFixed(1)+" cm":"");tl.classList.toggle("on",b.target==="L");tl.classList.toggle("done",b.recL!=null);}
     if(tr){tr.textContent=T("الهدف الأيمن: الرتبة +1","Right target: order +1")+(b.recR!=null?T("، سُجّل "," , recorded ")+b.recR.toFixed(1)+" cm":"");tr.classList.toggle("on",b.target==="R");tr.classList.toggle("done",b.recR!=null);}
     [50,55,60].forEach(tc=>{const c=q("#npTc"+tc);if(c)c.classList.toggle("on",b.Tc===tc);});
-    const th=q("#npTherm");if(th)th.innerHTML=LAB_INSTRUMENTS.thermometer(b.Tc);
-    const dt=q("#npData");if(dt)dt.innerHTML=npDataSVG(b);
     const si=q("#npStepInfo");
     if(si){
-      if(b.done2)si.textContent=T("اكتملت الخطوات الخمس: افتح تبويب الرسم والاستخراج لقراءة ثابت انتشارك ونصف قطرك وفحص الاتساق.","All five steps are recorded: open the graph and extraction tab to read your diffusion constant, your radius and the consistency check.");
+      if(b.done2)si.textContent=T("اكتملت الخطوات الخمس: انظر تحت مساحة العمل لقراءة ثابت انتشارك ونصف قطرك وفحص الاتساق في الاستخراج.","All five steps are recorded: look below the workspace to read your diffusion constant, your radius and the consistency check in the extraction.");
       else if(b.settled)si.textContent=T("استقر الجسيم بعد الخطوة ","The particle has settled after step ")+AR(b.step)+T(": حاذِ الشعيرة على مركزه وسجّل موضعه. زمن الخطوة المقاس "," : align the crosshair on its centre and record its position. Measured step time ")+b.stepT.toFixed(1)+T(" ثانية."," s.");
       else si.textContent=T("الخطوة ","Step ")+AR(b.step)+T(" من "," of ")+AR(5)+T(": شغّل ساعة الإيقاف ودَعها تعمل حتى الفترة المعلنة "," : run the stopwatch for the stated interval of ")+AR(LAB_NP.TAUS[b.step-1])+T(" ثانية من زمن التجربة على الأقل، ثم أوقفها فيستقر الجسيم عند موضعه الجديد."," experiment seconds at least, then stop it and the particle settles at its new position.");
     }
-    const xv=q("#npXVal"),yv=q("#npYVal");
-    if(xv)xv.textContent=b.cx.toFixed(1)+" µm";
-    if(yv)yv.textContent=b.cy.toFixed(1)+" µm";
+    const tb=q("#npTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+((b.recL!=null?1:0)+(b.recR!=null?1:0)+session.rows.length)+")";
+    const st=q("#npStat");
+    if(st)st.textContent=T("مواضع هذا المعلّق: بقع ","This suspension's readings: spots ")+((b.recL!=null?1:0)+(b.recR!=null?1:0))+T(" من 2 · خطوات "," of 2 · steps ")+session.rows.length+T(" من 5"," of 5");
+    const doneSamples=b.samples.filter(ss=>ss.done2).length;
+    const stx=q("#npState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("ثلاثة معلّقات لاتكس على شرائح المعلّقات، لكل معلّق حجم جسيمات مختلف مجهول تقيسه بمسطرتين مستقلتين: حيود الليزر عن طبقته المتراصة، ورقص جسيم واحد منه براونيًا تحت المجهر. المعلّق المركّب الآن هو المعلّق ","Three latex suspensions on the suspension chips, each with a different unknown particle size that you measure with two independent rulers: laser diffraction from its close packed layer, and the Brownian dance of one of its particles under the microscope. The suspension fitted now is suspension ")+sampleNames[b.ix||0]+T(" من 3، ولكل معلّق مواضعه وخطواته ورسمه واستخراجه محفوظة كما تركتها، وإكمال معلّق واحد يحقق هدف التجربة (المعلّقات المكتملة "," of 3, and each suspension keeps its own positions, steps, graph and extraction preserved exactly as you left them, and completing one suspension achieves the goal of the experiment (completed suspensions ")+doneSamples+T(" من 3). الطاقة "," of 3). The power is ")+(b.power?T("تعمل","on"):T("مطفأة: اضغط مفتاح الطاقة على لوحة التحكم أسفل المشهد لتشغيلها","off: tap the power rocker on the control deck at the foot of the scene to switch it on"))+T("، وأنت الآن في "," , and you are now in ")+(b.stage===1?T("المرحلة الأولى: اسحب علامة القياس بيدك على مسطرة الشاشة حتى يقف خطها على مركز بقعة الهدف، واضبطها بوسادتي الخطوة ±0.5 cm على لوحة التحكم أو بسهمَي لوحة المفاتيح، واقرأ موضعها الواقف في نافذة اللوحة قبل التسجيل.","stage one: drag the measuring marker by hand on the screen ruler until its line stands on the centre of the target spot, refine it with the ±0.5 cm step pads on the control deck or the keyboard arrows, and read its standing position in the deck window before recording."):T("المرحلة الثانية عند حرارة حمّام ","stage two at a bath temperature of ")+b.Tc+T(" °C ولزوجة معلنة "," °C and a stated viscosity of ")+LAB_NP.ETA[b.Tc].toFixed(2)+T(" mPa·s: شغّل ساعة الإيقاف حتى فترة الخطوة المعلنة ثم أوقفها، واسحب شعيرة التصويب بيدك حتى يطابق مركزها مركز الجسيم المستقر، واضبطها بوسادات الخطوة ±0.1 µm أو بأسهم لوحة المفاتيح، واقرأ إحداثياتها في نافذة القراءة داخل المشهد قبل التسجيل."," mPa·s: run the stopwatch to the stated step interval and stop it, drag the crosshair by hand until its centre matches the centre of the settled particle, refine it with the ±0.1 µm step pads or the keyboard arrows, and read its coordinates in the readout window inside the scene before recording."));
   };
-  paint();paintNpData(session);b15WireTabs(stage,"np",b);
+  const paintAll=()=>{paint();paintNpData(session);};
+  session._npPaint=paintAll;
+  paint();paintNpData(session);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#npTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#npTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  const fitSample=ix=>{
+    if(ix===(b.ix||0))return;
+    npSaveSample(b);
+    b.ix=ix;npMirror(session);
+    b.jigx=0;b.jigy=0;
+    if(session.sw)session.sw.reset();
+    paintAll();
+    const ss=npSample(b);
+    hint.textContent=T("ركّبت المعلّق ","You fitted suspension ")+sampleNames[ix]+T(": مواضع بقع حيوده المسجلة "," : its recorded diffraction spot positions are ")+((ss.recL!=null?1:0)+(ss.recR!=null?1:0))+T(" من 2 وخطواته البراونية المسجلة "," of 2 and its recorded Brownian steps ")+ss.rows.length+T(" من 5، محفوظة كما تركتها. بيانات المعلّقات الأخرى محفوظة كما هي ولا تتداخل أبدًا."," of 5, preserved exactly as you left them. The data of the other suspensions are preserved exactly as they are and never mix.");
+  };
+  stage.querySelectorAll("[data-sample]").forEach(ch=>{ch.onclick=()=>fitSample(+ch.dataset.sample);});
   q("#npStage1").onclick=()=>{b.stage=1;paint();};
   q("#npStage2").onclick=()=>{
-    if(!(b.recL!=null&&b.recR!=null)){hint.textContent=T("المرحلة الثانية مقفلة حتى تكتمل الأولى: سجّل موضعي بقعتي الرتبة الأولى على مسطرة الشاشة.","Stage two stays locked until stage one is complete: record both first order spot positions on the screen ruler.");return;}
+    if(!(b.recL!=null&&b.recR!=null)){hint.textContent=T("المرحلة الثانية مقفلة حتى تكتمل الأولى لهذا المعلّق: سجّل موضعي بقعتي الرتبة الأولى على مسطرة الشاشة.","Stage two stays locked until stage one is complete for this suspension: record both first order spot positions on the screen ruler.");return;}
     b.stage=2;paint();
   };
   const setTc=(tc)=>{
     if(tc===b.Tc)return;
     if(session.rows.length||b.settled){
-      hint.textContent=T("حرارة الحمّام مقفلة في هذه الجولة: الخطوات المسجلة قِيست عند "+AR(b.Tc)+" °C واللزوجة المعلنة عندها "+AR(LAB_NP.ETA[b.Tc].toFixed(2))+" mPa·s، وخلط حرارة ثانية في خط المطابقة نفسه يخلط ثابتَي انتشار مختلفين. احذف الخطوات المسجلة من تبويب الجدول أولًا، ثم غيّر الحرارة.","The bath temperature is locked for this run: the recorded steps were measured at "+b.Tc+" °C with the viscosity stated there, "+LAB_NP.ETA[b.Tc].toFixed(2)+" mPa·s, and mixing a second temperature into the same fit line would mix two different diffusion constants. Delete the recorded steps from the table tab first, then change the temperature.");
+      hint.textContent=T("حرارة الحمّام مقفلة لهذا المعلّق في هذه الجولة: الخطوات المسجلة قِيست عند "+AR(b.Tc)+" °C واللزوجة المعلنة عندها "+AR(LAB_NP.ETA[b.Tc].toFixed(2))+" mPa·s، وخلط حرارة ثانية في خط المطابقة نفسه يخلط ثابتَي انتشار مختلفين. احذف الخطوات المسجلة من الجدول أولًا، ثم غيّر الحرارة.","The bath temperature is locked for this suspension in this run: the recorded steps were measured at "+b.Tc+" °C with the viscosity stated there, "+LAB_NP.ETA[b.Tc].toFixed(2)+" mPa·s, and mixing a second temperature into the same fit line would mix two different diffusion constants. Delete the recorded steps from the table first, then change the temperature.");
       return;
     }
-    b.Tc=tc;
+    b.Tc=tc;npSaveSample(b);
     if(session.sw)session.sw.reset();
     paint();
     hint.textContent=T("ضُبط حمّام الماء على "+AR(tc)+" °C: الترمومتر وبطاقة اللزوجة المعلنة وحجم كل خطوة براونية قادمة والاستخراج كلها تتبع الحرارة الجديدة.","The water bath is set to "+tc+" °C: the thermometer, the stated viscosity card, the size of every coming Brownian step and the extraction all follow the new temperature.");
@@ -50611,24 +50730,22 @@ function buildNpBench(session){
   q("#npTc60").onclick=()=>setTc(60);
   q("#npTgtL").onclick=()=>{b.target="L";paint();};
   q("#npTgtR").onclick=()=>{b.target="R";paint();};
-  q("#npCtlM").addEventListener("input",e=>{b.marker=+e.target.value;const sc=q("#npScene");if(sc&&b.stage===1)sc.innerHTML=npScene1SVG(b);});
-  q("#npCtlX").addEventListener("input",e=>{b.cx=+e.target.value;const sc=q("#npScene");if(sc&&b.stage===2)sc.innerHTML=npScene2SVG(b,session.rows);const xv=q("#npXVal");if(xv)xv.textContent=b.cx.toFixed(1)+" µm";});
-  q("#npCtlY").addEventListener("input",e=>{b.cy=+e.target.value;const sc=q("#npScene");if(sc&&b.stage===2)sc.innerHTML=npScene2SVG(b,session.rows);const yv=q("#npYVal");if(yv)yv.textContent=b.cy.toFixed(1)+" µm";});
   q("#npRecSpot").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا بقع حيود ولا تسجيل.","The power is off: switch it on first; with no power there are no diffraction spots and no recording.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا من مفتاح الطاقة على لوحة التحكم أسفل المشهد، فمن غير طاقة لا بقع حيود ولا تسجيل.","The power is off: switch it on first from the power rocker on the control deck at the foot of the scene; with no power there are no diffraction spots and no recording.");return;}
     if(b.target==="L"){
-      if(!(b.marker<0)){hint.textContent=T("الهدف الأيسر يقع يسار البقعة المركزية: حرّك العلامة إلى اليسار من الصفر.","The left target sits to the left of the central spot: move the marker to the left of zero.");return;}
+      if(!(b.marker<0)){hint.textContent=T("الهدف الأيسر يقع يسار البقعة المركزية: اسحب العلامة إلى اليسار من الصفر.","The left target sits to the left of the central spot: drag the marker to the left of zero.");return;}
       b.recL=b.marker;
     }else{
-      if(!(b.marker>0)){hint.textContent=T("الهدف الأيمن يقع يمين البقعة المركزية: حرّك العلامة إلى اليمين من الصفر.","The right target sits to the right of the central spot: move the marker to the right of zero.");return;}
+      if(!(b.marker>0)){hint.textContent=T("الهدف الأيمن يقع يمين البقعة المركزية: اسحب العلامة إلى اليمين من الصفر.","The right target sits to the right of the central spot: drag the marker to the right of zero.");return;}
       b.recR=b.marker;
     }
-    paint();paintNpData(session);
-    hint.textContent=T("سُجّل الموضع. اختر الهدف الآخر وحاذِ العلامة على مركزه وسجّله، ثم افتح المرحلة الثانية.","Position recorded. Choose the other target, align the marker on its centre and record it, then open stage two.");
+    npSaveSample(b);
+    paintAll();
+    hint.textContent=T("سُجّل الموضع. اختر الهدف الآخر واسحب العلامة على مركزه وسجّله، ثم افتح المرحلة الثانية.","Position recorded. Choose the other target, drag the marker onto its centre and record it, then open stage two.");
   };
   q("#npRecPos").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة إضاءة المجهر مطفأة ولا تسجيل.","The power is off: switch it on first; with no power the microscope lamp is dark and recording is disabled.");return;}
-    if(b.done2){hint.textContent=T("اكتملت الخطوات الخمس بالفعل: افتح تبويب الرسم والاستخراج.","All five steps are already recorded: open the graph and extraction tab.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا من مفتاح الطاقة على لوحة التحكم أسفل المشهد، فمن غير طاقة إضاءة المجهر مطفأة ولا تسجيل.","The power is off: switch it on first from the power rocker on the control deck at the foot of the scene; with no power the microscope lamp is dark and recording is disabled.");return;}
+    if(b.done2){hint.textContent=T("اكتملت الخطوات الخمس لهذا المعلّق بالفعل: انظر الاستخراج تحت مساحة العمل.","All five steps are already recorded for this suspension: see the extraction below the workspace.");return;}
     if(!b.settled){hint.textContent=T("الجسيم لم يستقر بعد في هذه الخطوة: شغّل ساعة الإيقاف حتى الفترة المعلنة ثم أوقفها، فيستقر الجسيم، وبعدها سجّل موضعه.","The particle has not settled yet in this step: run the stopwatch to the stated interval and stop it, the particle settles, and only then record its position.");return;}
     const prev=session.rows.length?session.rows[session.rows.length-1]:{x:0,y:0};
     const row={k:b.step,t:b.stepT,x:b.cx,y:b.cy,msd:(b.cx-prev.x)*(b.cx-prev.x)+(b.cy-prev.y)*(b.cy-prev.y)};
@@ -50636,9 +50753,118 @@ function buildNpBench(session){
     b.step++;b.settled=false;b.stepT=0;b.hintedShort=false;
     if(session.sw)session.sw.reset();
     if(b.step>5)b.done2=true;
-    paint();paintNpData(session);
-    hint.textContent=b.done2?T("سُجّلت الخطوة الخامسة: اكتملت المرحلة الثانية. افتح تبويب الرسم والاستخراج.","Fifth step recorded: stage two is complete. Open the graph and extraction tab."):T("سُجّل الموضع في الجدول مع مربع إزاحة الخطوة. ابدأ الخطوة التالية بساعة الإيقاف.","Position recorded in the table with the step squared displacement. Start the next step with the stopwatch.");
+    npSaveSample(b);
+    paintAll();
+    hint.textContent=b.done2?T("سُجّلت الخطوة الخامسة: اكتملت المرحلة الثانية لهذا المعلّق. انظر الرسم والاستخراج تحت مساحة العمل.","Fifth step recorded: stage two is complete for this suspension. See the graph and extraction below the workspace."):T("سُجّل الموضع في الجدول مع مربع إزاحة الخطوة. ابدأ الخطوة التالية بساعة الإيقاف.","Position recorded in the table with the step squared displacement. Start the next step with the stopwatch.");
   };
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the repaints (which
+     replace only the inner content) never drop a drag or
+     its pointer capture. Taps act at pointerdown
+     themselves: the power rocker toggles the power and each
+     step pad tap steps the standing value by exactly one
+     step (0.5 cm for the marker, 0.1 µm for the crosshair)
+     at pointerdown. The marker and crosshair drags carry
+     their pointer id, end at pointerup or pointercancel,
+     and are never cancelled by a pointermove that reports
+     no button held. Every conversion reads the one NP_GEOM
+     definition the scenes themselves are drawn from. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const G=b.stage===1?NP_GEOM.s1:NP_GEOM.s2;
+    const sc=Math.min(r.width/G.W,r.height/G.H);
+    const ox=(r.width-G.W*sc)/2,oy=(r.height-G.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const inRect=(p,g)=>p.x>=g.x&&p.x<=g.x+g.w&&p.y>=g.y&&p.y<=g.y+g.h;
+  const setMarker=v=>{b.marker=Math.max(-65,Math.min(65,Math.round(v*2)/2));};
+  const setCross=(x,y)=>{b.cx=Math.max(-45,Math.min(45,Math.round(x*10)/10));b.cy=Math.max(-45,Math.min(45,Math.round(y*10)/10));};
+  const focusScene=()=>{const sb=q("#npScene");if(sb)sb.focus();};
+  const stepMarker=(d,sel)=>{
+    b.sel=sel;setMarker(b.marker+d);focusScene();paint();
+    hint.textContent=T("خطوة علامة: موضع العلامة الواقف الآن ","Marker step: the standing marker position is now ")+b.marker.toFixed(1)+T(" cm في نافذة لوحة التحكم. تابع بوسادتي الخطوة ±0.5 cm أو بسهمَي لوحة المفاتيح حتى يقف خط العلامة على مركز البقعة بالضبط."," cm in the control deck window. Continue with the ±0.5 cm step pads or the keyboard arrows until the marker line stands exactly on the centre of the spot.");
+  };
+  const stepCross=(axis,d,sel)=>{
+    b.sel=sel;
+    if(axis==="x")setCross(b.cx+d,b.cy);else setCross(b.cx,b.cy+d);
+    focusScene();paint();
+    hint.textContent=T("خطوة شعيرة: إحداثيات الشعيرة الواقفة الآن ","Crosshair step: the standing crosshair coordinates are now ")+"x "+b.cx.toFixed(1)+" · y "+b.cy.toFixed(1)+T(" µm في نافذة القراءة داخل المشهد. تابع بوسادات الخطوة ±0.1 µm أو بأسهم لوحة المفاتيح حتى يطابق مركز الشعيرة مركز الجسيم بالضبط."," µm in the readout window inside the scene. Continue with the ±0.1 µm step pads or the keyboard arrows until the crosshair centre matches the particle centre exactly.");
+  };
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e),G=b.stage===1?NP_GEOM.s1:NP_GEOM.s2;
+    if(inRect(p,G.pwr)){
+      b.sel="pwr";b.power=!b.power;
+      hint.textContent=b.power
+        ?T("تعمل المنصة: الليزر والمجهر حيّان، ويمكنك السحب والتسجيل.","The bench is on: the laser and the microscope are live, and you can drag and record.")
+        :T("أُطفئت المنصة: البقع والجسيم مظلمة والتسجيل مرفوض حتى تعيد تشغيلها بضغط مفتاح الطاقة. قراءاتك المسجلة محفوظة كما هي.","The bench is off: the spots and the particle are dark and recording is refused until you switch it back on by tapping the power rocker. Your recorded readings are kept as they are.");
+      paint();
+      return;
+    }
+    if(b.stage===1){
+      if(inRect(p,G.padL)){stepMarker(-0.5,"padL");return;}
+      if(inRect(p,G.padR)){stepMarker(0.5,"padR");return;}
+      const mx=npMarkerX(b.marker);
+      if(Math.abs(p.x-mx)<=10&&p.y>=156&&p.y<=300){
+        drag={role:"marker",pid:e.pointerId};
+        b.sel="marker";setMarker(npMarkerVal(p.x));
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        focusScene();e.preventDefault();paintSoon();
+        return;
+      }
+    }else{
+      if(inRect(p,G.padXL)){stepCross("x",-0.1,"padXL");return;}
+      if(inRect(p,G.padXR)){stepCross("x",0.1,"padXR");return;}
+      if(inRect(p,G.padYD)){stepCross("y",-0.1,"padYD");return;}
+      if(inRect(p,G.padYU)){stepCross("y",0.1,"padYU");return;}
+      const hx=NP_GEOM.s2.cx+b.cx*NP_GEOM.s2.sc,hy=NP_GEOM.s2.cy-b.cy*NP_GEOM.s2.sc;
+      if(p.x>=45&&p.x<=315&&p.y>=15&&p.y<=285&&(Math.abs(p.x-hx)<=9||Math.abs(p.y-hy)<=9||Math.hypot(p.x-hx,p.y-hy)<=18)){
+        drag={role:"cross",pid:e.pointerId};
+        b.sel="cross";
+        const v=npCrossVal(p.x,p.y);setCross(v.x,v.y);
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        focusScene();e.preventDefault();paintSoon();
+        return;
+      }
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    if(drag.role==="marker")setMarker(npMarkerVal(p.x));
+    else if(drag.role==="cross"){const v=npCrossVal(p.x,p.y);setCross(v.x,v.y);}
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paint();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  q("#npScene").addEventListener("keydown",e=>{
+    if(session.finished)return;
+    if(b.stage===1){
+      if(e.key==="ArrowLeft"){stepMarker(-0.5,"padL");e.preventDefault();}
+      else if(e.key==="ArrowRight"){stepMarker(0.5,"padR");e.preventDefault();}
+    }else{
+      if(e.key==="ArrowLeft"){stepCross("x",-0.1,"padXL");e.preventDefault();}
+      else if(e.key==="ArrowRight"){stepCross("x",0.1,"padXR");e.preventDefault();}
+      else if(e.key==="ArrowUp"){stepCross("y",0.1,"padYU");e.preventDefault();}
+      else if(e.key==="ArrowDown"){stepCross("y",-0.1,"padYD");e.preventDefault();}
+    }
+  });
   let lastJig=0;
   const loop=()=>{
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
@@ -50650,11 +50876,11 @@ function buildNpBench(session){
         if(now-lastJig>130){
           lastJig=now;
           b.jigx=(Math.random()-0.5)*1.6;b.jigy=(Math.random()-0.5)*1.6;
-          const sc=q("#npScene");if(sc)sc.innerHTML=npScene2SVG(b,session.rows);
+          paintScene();
         }
       }else if(!running&&(b.jigx||b.jigy)){
         b.jigx=0;b.jigy=0;
-        const sc=q("#npScene");if(sc)sc.innerHTML=npScene2SVG(b,session.rows);
+        paintScene();
       }
       if(!running&&session.sw&&!b.settled&&session.sw.value()>0){
         const t=+session.sw.value().toFixed(1),tau=LAB_NP.TAUS[b.step-1];
@@ -50668,10 +50894,11 @@ function buildNpBench(session){
           while((Math.abs(nx)>43||Math.abs(ny)>43)&&tries<80);
           b.px=nx;b.py=ny;b.jigx=0;b.jigy=0;
           b.stepT=t;b.settled=true;
+          npSaveSample(b);
           paint();
-          hint.textContent=T("استقر الجسيم عند موضعه الجديد بعد ","The particle settled at its new position after ")+AR(b.stepT.toFixed(1))+T(" ثانية: حاذِ الشعيرة على مركزه وسجّل الموضع."," s: align the crosshair on its centre and record the position.");
+          hint.textContent=T("استقر الجسيم عند موضعه الجديد بعد ","The particle settled at its new position after ")+AR(b.stepT.toFixed(1))+T(" ثانية: اسحب الشعيرة حتى يطابق مركزها مركزه وسجّل الموضع."," s: drag the crosshair until its centre matches its centre and record the position.");
         }else if(t>0.5&&!b.hintedShort){
-          b.hintedShort=true;
+          b.hintedShort=true;npSaveSample(b);
           hint.textContent=T("أوقفت الساعة قبل اكتمال الفترة المعلنة: أكمل تشغيلها حتى ","You stopped the watch before the stated interval completed: run it on to ")+AR(tau)+T(" ثانية على الأقل أو صفّرها وابدأ الخطوة من جديد."," s at least, or reset it and start the step again.");
         }
       }
@@ -50680,15 +50907,16 @@ function buildNpBench(session){
   };
   window.__raf=requestAnimationFrame(loop);
 }
+
 function paintNpData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#npPaneT"),pG=stage.querySelector("#npPaneG");
+  const pT=stage.querySelector("#npTblPanel"),pG=stage.querySelector("#npDataBelow");
   if(!pT||!pG)return;
   const b=session.bench,rows=session.rows;
   let html="";
   if(b.recL!=null||b.recR!=null){
     const fmt=v=>v==null?"":v.toFixed(1);
-    html+=`<h3 style="margin-top:10px">${T("مواضع بقع الحيود (المرحلة 1)","Diffraction spot positions (stage 1)")}</h3>
+    html+=`<h3 style="margin-top:10px">${T("مواضع بقع الحيود لهذا المعلّق (المرحلة 1)","Diffraction spot positions for this suspension (stage 1)")}</h3>
    <table class="tt"><thead><tr><th>${T("الهدف","Target")}</th><th>${T("الموضع على مسطرة الشاشة (cm)","Position on the screen ruler (cm)")}</th></tr></thead><tbody>
    <tr><td>${T("البقعة اليسرى، الرتبة −1","Left spot, order −1")}</td><td dir="ltr">${fmt(b.recL)}</td></tr>
    <tr><td>${T("البقعة اليمنى، الرتبة +1","Right spot, order +1")}</td><td dir="ltr">${fmt(b.recR)}</td></tr>
@@ -50696,10 +50924,10 @@ function paintNpData(session){
   }
   if(rows.length){
     const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.k}</td><td dir="ltr">${r.t.toFixed(1)}</td><td dir="ltr">${r.x.toFixed(1)}</td><td dir="ltr">${r.y.toFixed(1)}</td><td dir="ltr">${r.msd.toFixed(1)}</td><td>${i===rows.length-1?`<button class="btn ghost sm" data-last="1" aria-label="${T("حذف آخر خطوة","Delete the last step")}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
-    html+=`<h3 style="margin-top:12px">${T("خطوات الحركة البراونية (المرحلة 2)","Brownian steps (stage 2)")}</h3>
+    html+=`<h3 style="margin-top:12px">${T("خطوات الحركة البراونية لهذا المعلّق (المرحلة 2)","Brownian steps for this suspension (stage 2)")}</h3>
    <table class="tt"><thead><tr><th>${T("الخطوة","Step")}</th><th>${T("زمن الخطوة t (s)","Step time t (s)")}</th><th>${T("س (µm)","x (µm)")}</th><th>${T("ص (µm)","y (µm)")}</th><th>${T("مربع إزاحة الخطوة (µm²)","Step squared displacement (µm²)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
-  if(!html)html=`<p class="small" style="margin:8px 0 0">${T("لا قياسات بعد: سجّل موضعي بقعتي الحيود في المرحلة الأولى أولًا.","No measurements yet: record the two diffraction spot positions in stage one first.")}</p>`;
+  if(!html)html=`<p class="small" style="margin:8px 0 0">${T("لا قياسات بعد لهذا المعلّق: سجّل موضعي بقعتي الحيود في المرحلة الأولى أولًا.","No measurements yet for this suspension: record the two diffraction spot positions in stage one first.")}</p>`;
   pT.innerHTML=html;
   const del=pT.querySelector("button[data-last]");
   if(del)del.onclick=()=>{
@@ -50708,14 +50936,15 @@ function paintNpData(session){
       const prev=session.rows.length?session.rows[session.rows.length-1]:{x:0,y:0};
       b.px=prev.x;b.py=prev.y;
       if(session.sw)session.sw.reset();
+      npSaveSample(b);
     }
-    paintNpData(session);
-    const sc=stage.querySelector("#npScene");if(sc&&b.stage===2)sc.innerHTML=npScene2SVG(b,session.rows);
-    const si=stage.querySelector("#npStepInfo");if(si)si.textContent=T("حُذفت آخر خطوة: أعد قياسها بساعة الإيقاف من موضع الجسيم الحالي.","Last step deleted: remeasure it with the stopwatch from the particle's current position.");
+    if(session._npPaint)session._npPaint();
+    const hint=stage.querySelector("#npHint");
+    if(hint)hint.textContent=T("حُذفت آخر خطوة: أعد قياسها بساعة الإيقاف من موضع الجسيم الحالي.","Last step deleted: remeasure it with the stopwatch from the particle's current position.");
   };
   const stage1Done=b.recL!=null&&b.recR!=null;
   if(!stage1Done){
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل المرحلة الأولى: سجّل موضعي بقعتي الرتبة الأولى على مسطرة الشاشة.","The extraction unlocks when stage one is complete: record both first order spot positions on the screen ruler.")}</p>`;
+    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج هذا المعلّق حين تكتمل مرحلته الأولى: سجّل موضعي بقعتي الرتبة الأولى على مسطرة الشاشة.","The extraction of this suspension unlocks when its stage one is complete: record both first order spot positions on the screen ruler.")}</p>`;
     return;
   }
   const span=b.recR-b.recL,xBar=span/2,dHat=npDHat(span),dAcc=2*b.r;
@@ -50734,7 +50963,7 @@ function paintNpData(session){
   const pts=rows.map(r=>({x:r.t,y:r.msd}));
   const fit=labFit(pts,"x","y");
   if(!fit||!(fit.slope>0)){
-    pG.innerHTML=out+`<p class="small" style="margin:10px 0 0">${T("الخطوات الحالية لا تعطي خط استخراج صالحًا. احذف آخر خطوة وقِسها من جديد.","The current steps do not give a usable extraction line. Delete the last step and measure it again.")}</p>`;
+    pG.innerHTML=out+`<p class="small" style="margin:10px 0 0">${T("الخطوات الحالية لا تعطي خط استخراج صالحًا. احذف آخر خطوة من الجدول وقِسها من جديد.","The current steps do not give a usable extraction line. Delete the last step from the table and measure it again.")}</p>`;
     return;
   }
   const DHat=fit.slope/4;
@@ -51069,6 +51298,26 @@ const LAB_BL={T:20,SCALE:10,Vset:[0.95,0.97,0.99],Nset:[300,340],Aset:[2,3],
   SAset:[250,260,270],SBset:[240,250,260],
   SETS:[{a:0,b:22.5},{a:0,b:112.5},{a:0,b:67.5},{a:0,b:157.5},{a:45,b:22.5},{a:45,b:112.5},{a:45,b:67.5},{a:45,b:157.5}],
   TAGS:["S1","S1 ⊥","S2","S2 ⊥","S3","S3 ⊥","S4","S4 ⊥"]};
+/* BL_GEOM: the ONE measurement-geometry definition of
+   this bench (the Experiment 34 rule): the two analyser
+   disc centres and radius, and the hit rectangles of the
+   control deck drawn at the foot of the scene (the power
+   rocker and the four ±0.5° step pads). The scene drawing,
+   the disc drag angle conversion and every hit test read
+   these numbers and nothing else, so the angle the disc
+   shows on its printed scale is the angle the counter
+   model (blN20ang) is driven by. */
+const BL_GEOM={W:360,H:264,
+  discA:{x:86,y:104,r:41},discB:{x:274,y:104,r:41},
+  pwr:{x:14,y:232,w:52,h:24},
+  padAL:{x:92,y:232,w:38,h:24},padAR:{x:134,y:232,w:38,h:24},
+  padBL:{x:230,y:232,w:38,h:24},padBR:{x:272,y:232,w:38,h:24}};
+function blAngleFromPt(cx,cy,p){
+  let a=Math.atan2(p.x-cx,-(p.y-cy))*180/Math.PI;
+  if(a<0)a+=360;
+  if(a>180)a=a>270?0:180;
+  return Math.round(a*2)/2;
+}
 function blN20ang(b,aA,aB){
   return Math.round((b.ntot/2)*(1+b.vis*Math.cos(2*(aA-aB)*Math.PI/180)))+b.aacc;
 }
@@ -51143,7 +51392,7 @@ function blPanelSVG(b,cts){
     <text class="ins-lc" x="180" y="140" text-anchor="middle">${blTurning(b)?T("المحلّلان يدوران الآن نحو الزاويتين المضبوطتين: التسجيل ينتظر حتى يستقرا على التدريج","The analysers are turning to the set angles: recording waits until they settle on the scale"):T("فترة العدّ المعلنة 20 ثانية من زمن التجربة · أصغر عدّ 1","Stated counting interval 20 s of experiment time · LC = 1 count")}</text>
   </svg>`;
 }
-function blDiscSVG(cx,cy,th,label){
+function blDiscSVG(cx,cy,th,label,sel){
   let ring="";
   for(let a=0;a<360;a+=15){
     const rad=a*Math.PI/180,sx=Math.sin(rad),sy=-Math.cos(rad),long=a%45===0;
@@ -51156,7 +51405,7 @@ function blDiscSVG(cx,cy,th,label){
     grips+=`<circle cx="${(cx+19*Math.sin(rad)).toFixed(1)}" cy="${(cy-19*Math.cos(rad)).toFixed(1)}" r="1.7" fill="#0f2233" opacity="0.30"/>`;
   }
   return `
-   <circle cx="${cx}" cy="${cy}" r="41" fill="none" stroke="var(--muted)" stroke-width="1" opacity="0.55"/>
+   <circle cx="${cx}" cy="${cy}" r="41" fill="none" stroke="${sel?"var(--amber)":"var(--muted)"}" stroke-width="${sel?2.2:1}" opacity="${sel?1:0.55}"/>
    <circle class="ins-face" cx="${cx}" cy="${cy}" r="39"/>
    ${ring}
    <g transform="rotate(${th.toFixed(2)} ${cx} ${cy})">
@@ -51184,7 +51433,16 @@ function blSceneSVG(b){
    <ellipse cx="${cx}" cy="179" rx="${w/2+8}" ry="3" fill="#000000" opacity="0.16"/>
    <rect class="ins-metal" x="${cx-w/2}" y="164" width="${w}" height="12" rx="3"/>
    <rect x="${cx-w/2}" y="164" width="${w}" height="4" rx="2" fill="#ffffff" opacity="0.10"/>`;
-  return `<svg viewBox="0 0 360 228" role="img" aria-label="${T("مصدر أزواج فوتونات متشابكة في المنتصف على سكة بصرية ومحطتا استقطاب على الجانبين لكل منهما تدريج درجات مطبوع وقرص مستقطب يدور فعلًا إلى الزاوية المضبوطة وكاشف خلفه","An entangled photon pair source in the centre on an optical rail and two polarizer stations on either side, each with a printed degree scale, a polarizer disc that turns for real to the set angle, and a detector behind it")}">
+  const pad=(g,label,sel)=>`<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="5" fill="#0b1a21" stroke="${sel?"var(--amber)":"rgba(125,211,252,.4)"}" stroke-width="${sel?2.2:1.2}"/><text x="${(g.x+g.w/2).toFixed(1)}" y="${g.y+16}" text-anchor="middle" style="fill:${sel?"#fbbf24":"#57e389"};font-size:9px;font-weight:700">${label}</text>`;
+  const deck=`
+   <rect x="8" y="226" width="344" height="32" rx="7" fill="#232932" stroke="#12161c" stroke-width="0.8"/>
+   <rect x="${BL_GEOM.pwr.x}" y="${BL_GEOM.pwr.y}" width="${BL_GEOM.pwr.w}" height="${BL_GEOM.pwr.h}" rx="5" fill="${b.power?"#14532d":"#1c2025"}" stroke="${b.sel==="pwr"?"#fbbf24":"#5b6572"}" stroke-width="${b.sel==="pwr"?2:1.2}"/>
+   <text x="${BL_GEOM.pwr.x+BL_GEOM.pwr.w/2}" y="${BL_GEOM.pwr.y+16}" text-anchor="middle" style="font-size:9px;font-weight:800;fill:${b.power?"#86efac":"#9aa5b3"}">${b.power?"ON":"OFF"}</text>
+   ${pad(BL_GEOM.padAL,"A −",b.sel==="padAL")}${pad(BL_GEOM.padAR,"A +",b.sel==="padAR")}
+   <text x="201" y="246" text-anchor="middle" style="fill:#9fd8bb;font-size:8px;font-weight:700">±0.5° STEPS</text>
+   ${pad(BL_GEOM.padBL,"B −",b.sel==="padBL")}${pad(BL_GEOM.padBR,"B +",b.sel==="padBR")}
+   <text x="330" y="246" text-anchor="middle" style="fill:#9fd8bb;font-size:8px;font-weight:700">DEG</text>`;
+  return `
    <defs>
      <radialGradient id="blGlass" cx="38%" cy="34%" r="80%">
        <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.95"/>
@@ -51227,8 +51485,8 @@ function blSceneSVG(b){
    ${det(326,1)}
    <text class="ins-num-sm" x="4" y="140">${T("الكاشف أ","detector A")}</text>
    <text class="ins-num-sm" x="356" y="140" text-anchor="end">${T("الكاشف ب","detector B")}</text>
-   ${blDiscSVG(86,104,dA,T("المستقطب أ","polarizer A"))}
-   ${blDiscSVG(274,104,dB,T("المستقطب ب","polarizer B"))}
+   ${blDiscSVG(BL_GEOM.discA.x,BL_GEOM.discA.y,dA,T("المستقطب أ: اسحبه بيدك","polarizer A: drag it by hand"),b.sel==="discA"||b.sel==="padAL"||b.sel==="padAR")}
+   ${blDiscSVG(BL_GEOM.discB.x,BL_GEOM.discB.y,dB,T("المستقطب ب: اسحبه بيدك","polarizer B: drag it by hand"),b.sel==="discB"||b.sel==="padBL"||b.sel==="padBR")}
    <rect x="150" y="74" width="60" height="60" rx="10" fill="url(#blMetal)"/>
    <rect x="150" y="74" width="60" height="15" rx="8" fill="#ffffff" opacity="0.14"/>
    <line x1="160" y1="82" x2="172" y2="82" stroke="#334155" stroke-width="2" opacity="0.5"/>
@@ -51242,14 +51500,18 @@ function blSceneSVG(b){
    <rect class="b13-benchfront" x="0" y="186" width="360" height="16"/>
    <rect x="18" y="202" width="26" height="8" fill="#475569" opacity="0.7"/>
    <rect x="316" y="202" width="26" height="8" fill="#475569" opacity="0.7"/>
-   <text class="ins-lc" x="180" y="222" text-anchor="middle">${T("تدريج كل محطة: خطوة 15°، والأرقام كل 45°، والزاوية من الرأسي","Each station scale: 15° steps, numbers every 45°, angles from the vertical")}</text>
-  </svg>`;
+   <text class="ins-lc" x="180" y="220" text-anchor="middle">${T("تدريج كل محطة: خطوة 15°، والأرقام كل 45°، والزاوية من الرأسي","Each station scale: 15° steps, numbers every 45°, angles from the vertical")}</text>
+   ${deck}`;
 }
+
 function buildBlBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   if(b.discA===undefined){b.discA=b.aA;b.anToA=b.aA;b.turnA=false;}
   if(b.discB===undefined){b.discB=b.aB;b.anToB=b.aB;b.turnB=false;}
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="discA";
+  delete b.tab;
   if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_BL.SCALE);
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
@@ -51258,24 +51520,23 @@ function buildBlBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <div class="lab-matrow" style="align-items:center">
-     <span id="blPwr"></span>
-   </div>
    <div class="lab-matrow" id="blPlan" style="margin-top:2px"></div>
-   <div class="lab-scene" id="blScene" dir="ltr"></div>
+   <div class="lab-scene" id="blScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل اختبار بل: اضغط مفتاح الطاقة على لوحة التحكم أسفل المشهد للطاقة، واسحب كل قرص مستقطب بيدك حول مركزه حتى يقف مؤشره على الزاوية التي تريدها على التدريج المطبوع، واضبط الزاوية الواقفة بوسادات الخطوة ±0.5° على لوحة التحكم أو بسهمَي لوحة المفاتيح بعد ضغط المشهد، واقرأ الزاويتين الواقفتين في نافذتَي المحطتين أعلى المشهد","The Bell test workspace: tap the power rocker on the control deck at the foot of the scene for power, drag each polarizer disc by hand around its centre until its pointer stands on the angle you want on the printed scale, refine the standing angle with the ±0.5° step pads on the control deck or the keyboard arrows after tapping the scene, and read the two standing angles in the station windows above the scene")}"><svg id="bl2Svg" viewBox="0 0 360 264" role="img" aria-label="${T("مصدر أزواج فوتونات متشابكة في المنتصف على سكة بصرية ومحطتا استقطاب على الجانبين لكل منهما تدريج درجات مطبوع وقرص مستقطب يُسحب باليد حول مركزه وكاشف خلفه، ولوحة تحكم أسفل المشهد فيها مفتاح طاقة ووسادات خطوة ±0.5° لكل قرص","An entangled photon pair source in the centre on an optical rail and two polarizer stations on either side, each with a printed degree scale, a polarizer disc dragged by hand around its centre and a detector behind it, with a control deck at the foot of the scene carrying a power rocker and ±0.5° step pads for each disc")}"></svg></div>
    <div id="blPanel" style="margin-top:10px"></div>
    <div id="blSw" style="margin-top:8px"></div>
-   <label class="fldlbl" for="blCtlA" style="margin-top:10px">${T("زاوية المستقطب أ من الرأسي (اقرأها في نافذة المحطة أعلى المشهد): ","Polarizer A angle from the vertical (read it in the station window above the scene): ")}<b id="blAVal" dir="ltr">${b.aA.toFixed(1)}°</b></label>
-   <input type="range" id="blCtlA" min="0" max="180" step="0.5" value="${b.aA}">
-   <label class="fldlbl" for="blCtlB">${T("زاوية المستقطب ب من الرأسي: ","Polarizer B angle from the vertical: ")}<b id="blBVal" dir="ltr">${b.aB.toFixed(1)}°</b></label>
-   <input type="range" id="blCtlB" min="0" max="180" step="0.5" value="${b.aB}">
    <button class="btn amber block" id="blRec" style="margin-top:10px;min-height:52px"></button>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="blTblBtn" style="min-height:52px"></button>
+     <span class="lab-chip" id="blStat"></span>
+   </div>
    <p class="small lab-hint" id="blHint"></p>
-   ${b15TabsHTML("bl")}
+   <div id="blTblPanel" style="display:none"></div>
+   <div id="blDataBelow"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#blHint");
+  const svg=q("#bl2Svg");
   if(session.sw)q("#blSw").appendChild(session.sw.el);
   let lastKey="";
   /* count, time and rate from the one rounded reading: the
@@ -51288,10 +51549,9 @@ function buildBlBench(session){
     const key=(b.power?1:0)+"|"+b.mode+"|"+blDiscA(b).toFixed(2)+"|"+blDiscB(b).toFixed(2)+"|"+(blTurning(b)?"T":"-")+"|"+c.A+"|"+c.C+"|"+c.B;
     if(key!==lastKey){lastKey=key;pn.innerHTML=blPanelSVG(b,c);}
   };
+  const paintScene=()=>{if(svg)svg.innerHTML=blSceneSVG(b);};
   const paint=()=>{
-    const sc=q("#blScene");if(sc)sc.innerHTML=blSceneSVG(b);
-    const pw=q("#blPwr");if(pw)pw.innerHTML=b15PwrHTML("blPwrBtn",b.power);
-    const pb=q("#blPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;lastKey="";paint();paintPanel();};
+    paintScene();
     const plan=q("#blPlan");
     if(plan){
       let chips=`<button type="button" class="lab-chip" data-plan="sA">${T("مفردات أ وحدها","Singles at A alone")}${b.singA?T("، سُجّلت"," , recorded"):""}</button>
@@ -51316,29 +51576,27 @@ function buildBlBench(session){
         };
       });
     }
-    const av=q("#blAVal"),bv=q("#blBVal");
-    if(av)av.textContent=b.aA.toFixed(1)+"°";
-    if(bv)bv.textContent=b.aB.toFixed(1)+"°";
-    const ca=q("#blCtlA"),cb=q("#blCtlB");
-    if(ca)ca.value=b.aA;
-    if(cb)cb.value=b.aB;
     const rec=q("#blRec");
     if(rec)rec.textContent=b.mode==="sA"?T("تسجيل عدّ مفردات أ (العدد والزمن)","Record the singles count at A (count and time)"):b.mode==="sB"?T("تسجيل عدّ مفردات ب (العدد والزمن)","Record the singles count at B (count and time)"):T("تسجيل عدّ التوافقات عند هذا الإعداد (العدد والزمن)","Record the coincidence count at this setting (count and time)");
+    const tb=q("#blTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+((b.singA?1:0)+(b.singB?1:0)+b.coinc.filter(Boolean).length)+"/10)";
+    const st=q("#blStat");
+    if(st)st.textContent=T("عدّات مكتملة: ","Counts complete: ")+((b.singA?1:0)+(b.singB?1:0)+b.coinc.filter(Boolean).length)+T(" من 10"," of 10");
     paintPanel();
   };
   /* Turning the analyser discs: each disc's state lives in
      the bench state and survives repaints. Setting a new
-     angle sweeps the disc to it over a distance timed turn;
-     while it turns the coincidence counter follows the
-     disc's actual angle and the record handler refuses,
-     and on arrival the reached angle equals the set angle
-     exactly, so the recorded count belongs to the stated
-     setting. The turn runs on the monotonic performance
-     clock (the same clock the stopwatch reads) with a hard
-     tick cap: a throttled or frozen wall clock can never
-     wedge a disc mid-turn and lock recording forever,
-     which a headless drive of this bench proved a
-     Date.now based sweep could do. */
+     angle from a plan chip sweeps the disc to it over a
+     distance timed turn; while it turns the coincidence
+     counter follows the disc's actual angle and the record
+     handler refuses, and on arrival the reached angle
+     equals the set angle exactly, so the recorded count
+     belongs to the stated setting. The turn runs on the
+     monotonic performance clock (the same clock the
+     stopwatch reads) with a hard tick cap: a throttled or
+     frozen wall clock can never wedge a disc mid-turn and
+     lock recording forever, which a headless drive of this
+     bench proved a Date.now based sweep could do. */
   const turnBlTo=(which,target)=>{
     const dk=which==="A"?"discA":"discB",tk=which==="A"?"anToA":"anToB",fk=which==="A"?"turnA":"turnB",mk=which==="A"?"anTimerA":"anTimerB";
     const from=b[dk]===undefined?(which==="A"?b.aA:b.aB):b[dk];
@@ -51364,12 +51622,108 @@ function buildBlBench(session){
      timers and paint */
   if(b.turnA)turnBlTo("A",b.anToA);
   if(b.turnB)turnBlTo("B",b.anToB);
-  paint();paintBlData(session);b15WireTabs(stage,"bl",b);
+  paint();paintBlData(session);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#blCtlA").addEventListener("input",e=>{b.aA=+e.target.value;if(session.sw&&(session.sw.isRunning()||session.sw.value()>0))session.sw.reset();turnBlTo("A",b.aA);});
-  q("#blCtlB").addEventListener("input",e=>{b.aB=+e.target.value;if(session.sw&&(session.sw.isRunning()||session.sw.value()>0))session.sw.reset();turnBlTo("B",b.aB);});
+  q("#blTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#blTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Setting an angle by hand (disc drag, step pad or
+     keyboard): the disc follows the hand at once, any
+     chip-driven turn on that disc is cancelled, the set
+     target and the reached angle become the one standing
+     value, and a count in progress is voided, exactly as
+     the shipped slider handler voided it. */
+  const setAngle=(which,ang,sel)=>{
+    const dk=which==="A"?"discA":"discB",ak=which==="A"?"aA":"aB",tk=which==="A"?"anToA":"anToB",fk=which==="A"?"turnA":"turnB",mk=which==="A"?"anTimerA":"anTimerB";
+    ang=Math.max(0,Math.min(180,Math.round(ang*2)/2));
+    if(b[mk]){clearTimeout(b[mk]);b[mk]=null;}
+    b[fk]=false;b[ak]=ang;b[dk]=ang;b[tk]=ang;
+    if(sel)b.sel=sel;
+    if(session.sw&&(session.sw.isRunning()||session.sw.value()>0))session.sw.reset();
+    lastKey="";
+  };
+  const focusScene=()=>{const sb=q("#blScene");if(sb)sb.focus();};
+  const stepPad=(which,dir,sel)=>{
+    setAngle(which,(which==="A"?b.aA:b.aB)+dir*0.5,sel);
+    focusScene();paint();paintPanel();
+    hint.textContent=T("خطوة زاوية: الزاوية الواقفة للمحطة ","Angle step: the standing angle of station ")+(which==="A"?T("أ ","A "):T("ب ","B "))+(which==="A"?b.aA:b.aB).toFixed(1)+T("° في نافذة محطتها أعلى المشهد. تابع بوسادتي الخطوة ±0.5° أو بسهمَي لوحة المفاتيح حتى تقف الزاوية على القيمة التي تريدها بالضبط.","° in its station window above the scene. Continue with the ±0.5° step pads or the keyboard arrows until the angle stands exactly on the value you want.");
+  };
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the repaints (which
+     replace only the inner content) never drop a drag or
+     its pointer capture. Taps act at pointerdown
+     themselves: the power rocker toggles the power and each
+     step pad tap steps its disc by exactly 0.5° at
+     pointerdown. A disc drag rotates the disc by hand
+     around its centre, carries its pointer id, ends at
+     pointerup or pointercancel, and is never cancelled by
+     a pointermove that reports no button held. The drag
+     angle is converted through the one BL_GEOM definition
+     the scene itself is drawn from. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintPanel();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/BL_GEOM.W,r.height/BL_GEOM.H);
+    const ox=(r.width-BL_GEOM.W*sc)/2,oy=(r.height-BL_GEOM.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const inRect=(p,g)=>p.x>=g.x&&p.x<=g.x+g.w&&p.y>=g.y&&p.y<=g.y+g.h;
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(inRect(p,BL_GEOM.padAL)){stepPad("A",-1,"padAL");return;}
+    if(inRect(p,BL_GEOM.padAR)){stepPad("A",1,"padAR");return;}
+    if(inRect(p,BL_GEOM.padBL)){stepPad("B",-1,"padBL");return;}
+    if(inRect(p,BL_GEOM.padBR)){stepPad("B",1,"padBR");return;}
+    if(inRect(p,BL_GEOM.pwr)){
+      b.sel="pwr";b.power=!b.power;lastKey="";
+      hint.textContent=b.power
+        ?T("تعمل المنصة: مصدر الأزواج والعدّادات حيّة، ويمكنك العدّ والتسجيل.","The bench is on: the pair source and the counters are live, and you can count and record.")
+        :T("أُطفئت المنصة: العدّادات مظلمة والتسجيل مرفوض حتى تعيد تشغيلها بضغط مفتاح الطاقة. عدّاتك المسجلة محفوظة كما هي.","The bench is off: the counters are dark and recording is refused until you switch it back on by tapping the power rocker. Your recorded counts are kept as they are.");
+      paint();paintPanel();
+      return;
+    }
+    const discs=[["A",BL_GEOM.discA],["B",BL_GEOM.discB]];
+    for(const [which,G] of discs){
+      if(Math.hypot(p.x-G.x,p.y-G.y)<=G.r+7){
+        drag={role:which,pid:e.pointerId};
+        setAngle(which,blAngleFromPt(G.x,G.y,p),"disc"+which);
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        focusScene();e.preventDefault();paintSoon();
+        return;
+      }
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    const G=drag.role==="A"?BL_GEOM.discA:BL_GEOM.discB;
+    setAngle(drag.role,blAngleFromPt(G.x,G.y,p),"disc"+drag.role);
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paint();paintPanel();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  q("#blScene").addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const which=(b.sel==="discB"||b.sel==="padBL"||b.sel==="padBR")?"B":"A";
+    if(e.key==="ArrowLeft"){stepPad(which,-1,which==="A"?"padAL":"padBL");e.preventDefault();}
+    else if(e.key==="ArrowRight"){stepPad(which,1,which==="A"?"padAR":"padBR");e.preventDefault();}
+  });
   q("#blRec").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة العدّادات مظلمة ولا تسجيل.","The power is off: switch it on first; with no power the counters are dark and recording is disabled.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا من مفتاح الطاقة على لوحة التحكم أسفل المشهد، فمن غير طاقة العدّادات مظلمة ولا تسجيل.","The power is off: switch it on first from the power rocker on the control deck at the foot of the scene; with no power the counters are dark and recording is disabled.");return;}
     if(blTurning(b)){hint.textContent=T("المحلّلان ما زالا يدوران: انتظر حتى يقف قرصاهما على الزاويتين المضبوطتين على التدريج المطبوع، فالعدّ يُسجَّل بالزاوية التي بلغها القرص فعلًا لا بالزاوية المطلوبة وحدها.","The analysers are still turning: wait until their discs stop on the set angles on the printed scale, because the count is recorded at the angle the disc actually reached, not the requested angle alone.");return;}
     if(!session.sw)return;
     if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند نهاية فترة العدّ، ثم سجّل.","Stop the stopwatch first at the end of the counting interval, then record.");return;}
@@ -51384,7 +51738,7 @@ function buildBlBench(session){
       b.singB={N:c.B,t:tr,rate:c.B*LAB_BL.T/tr};
     }else{
       const idx=LAB_BL.SETS.findIndex(s=>s.a===b.aA&&s.b===b.aB);
-      if(idx<0){hint.textContent=T("الزاويتان الحاليتان لا تطابقان أي إعداد في خطة القياس: اختر إعدادًا من شرائح الخطة بالأعلى فتضبط الزاويتين بالضبط.","The current angles match no setting in the measurement plan: choose a setting from the plan chips above and they set the two angles exactly.");return;}
+      if(idx<0){hint.textContent=T("الزاويتان الحاليتان لا تطابقان أي إعداد في خطة القياس: اختر إعدادًا من شرائح الخطة بالأعلى فتضبط الزاويتين بالضبط، أو اسحب القرصين حتى تقفا على زاويتي إعداد معلن بالضبط.","The current angles match no setting in the measurement plan: choose a setting from the plan chips above and they set the two angles exactly, or drag the two discs until they stand exactly on the angles of a stated setting.");return;}
       if(!(c.C>0)){hint.textContent=T("عدّاد التوافقات لم يجمع شيئًا بعد: ابدأ العدّ بساعة الإيقاف أولًا.","The coincidence counter has accumulated nothing yet: start the count with the stopwatch first.");return;}
       b.coinc[idx]={N:c.C,t:tr,rate:c.C*LAB_BL.T/tr};
     }
@@ -51400,9 +51754,10 @@ function buildBlBench(session){
   };
   window.__raf=requestAnimationFrame(loop);
 }
+
 function paintBlData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#blPaneT"),pG=stage.querySelector("#blPaneG");
+  const pT=stage.querySelector("#blTblPanel"),pG=stage.querySelector("#blDataBelow");
   if(!pT||!pG)return;
   const b=session.bench;
   let html="";
@@ -51482,33 +51837,43 @@ function paintBlData(session){
 
 /* ---------- Batch 21 descriptors ---------- */
 Object.assign(LAB_DEFS,{
-  /* Experiment 58: NANOPARTICLE SIZING. Stage 1 measures
-     the first order diffraction spot positions on the
-     screen ruler at 0.5 cm granularity and computes the
-     particle spacing from the stated geometry; stage 2
-     tracks one particle over five stated stopwatch
-     intervals, positions read with the crosshair at
-     0.1 micrometre granularity, and the slope of step
-     squared displacement against step time gives D and
-     the Stokes-Einstein radius, checked against the
-     diffraction spacing. */
+  /* Experiment 58: NANOPARTICLE SIZING. Three latex
+     suspensions (LAB_NP.SAMPLES, radii 350, 450 and 500 nm
+     drawn from the shipped generator set LAB_NP.Rset, each
+     with its own preserved spot records, Brownian rows,
+     graph and extraction; completing ONE suspension
+     satisfies the goal). Stage 1 drags the measuring
+     marker by hand on the screen ruler at 0.5 cm
+     granularity (deck step pads and keyboard arrows refine
+     it) and computes the particle spacing from the stated
+     geometry; stage 2 tracks one particle over five stated
+     stopwatch intervals, positions read by dragging the
+     crosshair at 0.1 micrometre granularity (deck step
+     pads and keyboard arrows refine it), and the slope of
+     step squared displacement against step time gives D
+     and the Stokes-Einstein radius, checked against the
+     diffraction spacing. All geometry lives once in
+     NP_GEOM; all constants once in LAB_NP. */
   58:{
     n:58,kind:"bench",
     formula:"d = \\frac{\\lambda}{\\sin\\theta}, \\qquad \\langle \\Delta r^2 \\rangle = 4Dt, \\qquad D = \\frac{k_B T}{6\\pi\\eta r}",
     init(session){
-      session.bench={r:LAB_NP.Rset[ri(0,LAB_NP.Rset.length-1)],Tc:LAB_NP.Tset[ri(0,LAB_NP.Tset.length-1)],power:false,stage:1,tab:"t",target:"L",marker:0,recL:null,recR:null,step:1,settled:false,stepT:0,px:0,py:0,cx:0,cy:0,jigx:0,jigy:0,hintedShort:false,done2:false};
+      session.bench={samples:npMakeSamples(),ix:0,power:false,stage:1,target:"L",marker:0,cx:0,cy:0,jigx:0,jigy:0,tblOpen:false,sel:"marker"};
+      const b=session.bench,s=b.samples[0];
+      b.r=s.r;b.Tc=s.Tc;b.recL=null;b.recR=null;b.step=1;b.settled=false;b.stepT=0;b.px=0;b.py=0;b.hintedShort=false;b.done2=false;
     },
     instructions:{
       ar:{
         aim:"قياس حجم جسيمات نانوية بمسطرتين مستقلتين: حيود الليزر عن طبقتها المتراصة، ورقصها البراوني تحت المجهر.",
         idea:"الجسيم الصغير في سائل لا يسكن أبدًا: جزيئات السائل تضربه من كل الجهات، والضربات لا تتوازن على جسم بهذا الصغر، فيرقص رقصًا عشوائيًا هو الحركة البراونية. وكلما صغُر الجسيم رقص أعنف وانتشر أسرع، بعلاقة دقيقة تربط ثابت الانتشار بنصف القطر وحرارة السائل ولزوجته. وفي المقابل، طبقة متراصة من الجسيمات نفسها تعمل محزوز حيود: تباعد صفوفها هو قطر الجسيم نفسه، فيقيسه انحراف ضوء الليزر. مسطرتان فيزيائيتان مختلفتان تمامًا تقيسان الحجم نفسه، واتفاقهما هو الحكم.",
         steps:[
-          "شغّل طاقة المنصة وابقَ في المرحلة الأولى، ولاحظ طول موجة الليزر المعلن 532 nm وبعد الشاشة المعلن 0.50 m على بطاقة البيانات.",
-          "اختر الهدف الأيسر (الرتبة −1) وحاذِ علامة القياس على مركز بقعته على مسطرة الشاشة لأقرب 0.5 cm، ثم اضغط تسجيل موضع هذا الهدف، وكرر مع الهدف الأيمن (الرتبة +1).",
-          "افتح المرحلة الثانية من شريحتها: اقرأ حرارة الماء على الترمومتر الزجاجي ولاحظ اللزوجة المعلنة عندها، فالمنصة تستخدمهما في علاقة ستوكس أينشتاين.",
+          "اختر معلّقًا من شرائح المعلّقات الثلاثة (أ أو ب أو ج): لكل معلّق جسيمات بحجم مختلف مجهول تقيسه بنفسك، ولكل معلّق مواضعه وخطواته ورسمه واستخراجه محفوظة كما تركتها، وإكمال معلّق واحد يحقق هدف التجربة.",
+          "شغّل طاقة المنصة من مفتاح الطاقة على لوحة التحكم أسفل المشهد، وابقَ في المرحلة الأولى، ولاحظ طول موجة الليزر المعلن 532 nm وبعد الشاشة المعلن 0.50 m على بطاقة البيانات.",
+          "اختر الهدف الأيسر (الرتبة −1)، واسحب علامة القياس بيدك على مسطرة الشاشة حتى يقف خطها على مركز بقعته، واضبط وقوفها بوسادتي الخطوة −0.5 و+0.5 cm على لوحة التحكم أو بسهمَي لوحة المفاتيح الأيمن والأيسر بعد ضغط المشهد، واقرأ موضعها الواقف في نافذة لوحة التحكم، ثم اضغط تسجيل موضع هذا الهدف، وكرر مع الهدف الأيمن (الرتبة +1).",
+          "افتح المرحلة الثانية من شريحتها: اقرأ حرارة الماء على الترمومتر الزجاجي ولاحظ اللزوجة المعلنة عندها على بطاقة البيانات، فالمنصة تستخدمهما في علاقة ستوكس أينشتاين.",
           "لكل خطوة من الخطوات الخمس: شغّل ساعة الإيقاف حتى الفترة المعلنة لتلك الخطوة (10 ثم 20 ثم 30 ثم 40 ثم 50 ثانية من زمن التجربة) ثم أوقفها، فيستقر الجسيم عند موضعه الجديد.",
-          "حاذِ شعيرة التصويب (المنزلقان س وص) على مركز الجسيم المستقر واقرأ إحداثياته في نافذة القراءة لأقرب 0.1 µm، ثم اضغط «تسجيل موضع الجسيم لهذه الخطوة».",
-          "بعد الخطوات الخمس افتح تبويب «الرسم والاستخراج»: اقرأ تباعد الحيود ونسبة خطئه، وثابت انتشارك ونصف قطرك ونسبة خطئه، وفحص الاتساق بين المسطرتين، ثم اضغط زر إنهاء التجربة."
+          "اسحب شعيرة التصويب بيدك داخل منظر المجهر حتى يطابق مركزها مركز الجسيم المستقر، واضبطها بوسادات الخطوة على لوحة التحكم (±0.1 µm لكل من س وص) أو بأسهم لوحة المفاتيح، واقرأ إحداثياتها في نافذة القراءة داخل المشهد لأقرب 0.1 µm، ثم اضغط «تسجيل موضع الجسيم لهذه الخطوة».",
+          "بعد الخطوات الخمس انظر تحت مساحة العمل: يظهر رسم مربع الإزاحة مقابل الزمن واستخراجك كاملًا (تباعد الحيود ونسبة خطئه، وثابت انتشارك ونصف قطرك ونسبة خطئه، وفحص الاتساق بين المسطرتين)، وجدول قراءاتك خلف زر «جدول القراءات» داخل مساحة العمل، ثم اضغط زر إنهاء التجربة."
         ],
         extract:"من موضعي البقعتين تحسب المنصة الامتداد بينهما ونصف قطر الزاوية منه، فتباعد جسيماتك يساوي طول الموجة مقسومًا على جيب زاوية الحيود، وتقارنه بالتباعد المقبول لهذه الجلسة. ومن خطواتك البراونية تحسب مربع إزاحة كل خطوة من مواضعك أنت، وترسمه مقابل زمن الخطوة وتُمرّر خط أفضل مطابقة: ميله أربعة أمثال ثابت انتشارك، ومنه نصف قطرك بعلاقة ستوكس أينشتاين عند الحرارة واللزوجة المعلنتين، مقابل نصف القطر المقبول ونسبة الخطأ. وأخيرًا تقارن تباعد الحيود بضعف نصف قطرك البراوني وتُظهر نسبة الفرق بين المسطرتين المستقلتين بصراحة.",
         watch:"أخطاء شائعة: محاذاة العلامة على حافة البقعة لا على مركزها، فالامتداد بين الحافتين ليس هو الامتداد بين المركزين. وإيقاف ساعة الإيقاف قبل اكتمال الفترة المعلنة للخطوة: الخطوة لا تستقر إلا بعد الفترة، والزمن المسجل هو زمنك أنت فكن أمينًا فيه. ومحاولة تسجيل موضع الجسيم قبل استقراره بعد إيقاف الساعة: سجّل فقط حين يثبت الجسيم وتطابقه الشعيرة تمامًا."
@@ -51517,18 +51882,20 @@ Object.assign(LAB_DEFS,{
         aim:"To measure the size of nanoparticles with two independent rulers: laser diffraction from their close packed layer, and their Brownian dance under the microscope.",
         idea:"A small particle in a liquid never sits still: the molecules of the liquid strike it from every side, and the strikes do not balance on a body this small, so it dances a random dance that is Brownian motion. The smaller the particle, the more violent the dance and the faster the diffusion, by an exact relation tying the diffusion constant to the radius, the temperature of the liquid and its viscosity. In return, a close packed layer of the same particles acts as a diffraction grating: the spacing of its rows is the particle diameter itself, measured by the bending of laser light. Two completely different physical rulers measure the same size, and their agreement is the verdict.",
         steps:[
-          "Switch the bench power on and stay in stage one, and note the stated laser wavelength of 532 nm and the stated screen distance of 0.50 m on the data card.",
-          "Choose the left target (order −1), align the measuring marker on the centre of its spot on the screen ruler to the nearest 0.5 cm, and press «Record this target position», then repeat with the right target (order +1).",
-          "Open stage two from its chip: read the water temperature on the glass thermometer and note the viscosity stated at it, for the bench uses both in the Stokes-Einstein relation.",
+          "Choose a suspension from the three suspension chips (A, B or C): each suspension holds particles of a different unknown size that you measure yourself, and each keeps its own positions, steps, graph and extraction preserved exactly as you left them, and completing one suspension achieves the goal of the experiment.",
+          "Switch the bench power on from the power rocker on the control deck at the foot of the scene, and stay in stage one, and note the stated laser wavelength of 532 nm and the stated screen distance of 0.50 m on the data card.",
+          "Choose the left target (order −1), drag the measuring marker by hand on the screen ruler until its line stands on the centre of its spot, refine its standing with the −0.5 and +0.5 cm step pads on the control deck or with the left and right keyboard arrows after tapping the scene, read its standing position in the control deck window, and press «Record this target position», then repeat with the right target (order +1).",
+          "Open stage two from its chip: read the water temperature on the glass thermometer and note the viscosity stated at it on the data card, for the bench uses both in the Stokes-Einstein relation.",
           "For each of the five steps: run the stopwatch to the stated interval of that step (10, then 20, 30, 40 and 50 seconds of experiment time) and stop it, and the particle settles at its new position.",
-          "Align the crosshair (the x and y sliders) on the centre of the settled particle, read its coordinates in the readout window to the nearest 0.1 micrometre, and press Record the particle position for this step.",
-          "After the five steps open the graph and extraction tab: read the diffraction spacing and its percentage error, your diffusion constant and your radius with its percentage error, and the consistency check between the two rulers, then press the finish button."
+          "Drag the crosshair by hand inside the microscope view until its centre matches the centre of the settled particle, refine it with the step pads on the control deck (±0.1 µm for each of x and y) or with the keyboard arrows, read its coordinates in the readout window inside the scene to the nearest 0.1 micrometre, and press Record the particle position for this step.",
+          "After the five steps look below the workspace: the graph of squared displacement against time and your full extraction appear there (the diffraction spacing and its percentage error, your diffusion constant and your radius with its percentage error, and the consistency check between the two rulers), your readings table sits behind the «Readings table» button inside the workspace, then press the finish button."
         ],
         extract:"From your two spot positions the bench computes the span between them and half of it as the tangent arm, so your particle spacing equals the wavelength divided by the sine of the diffraction angle, compared with the accepted spacing of this session. From your Brownian steps it computes the squared displacement of each step from your own positions, plots it against the step time and fits a best fit line: its slope is four times your diffusion constant, and from it your radius by the Stokes-Einstein relation at the stated temperature and viscosity, against the accepted radius with the percentage error. Finally it compares the diffraction spacing with twice your Brownian radius and reports the percentage difference between the two independent rulers honestly.",
         watch:"Common mistakes: aligning the marker on the edge of a spot instead of its centre, for the span between edges is not the span between centres. Stopping the stopwatch before the stated interval of the step completes: the step does not settle until the interval, and the recorded time is your own time, so be honest with it. And trying to record the particle position before it settles after you stop the watch: record only when the particle is still and the crosshair matches it exactly."
       }
     }
   },
+
   /* Experiment 59: MAGNETIC RIGIDITY. The learner sets
      the accelerating voltage (read on the ranged
      voltmeter) and the field (read on the field panel in
@@ -51579,27 +51946,34 @@ Object.assign(LAB_DEFS,{
      singles at each station, then coincidence counts at
      the four CHSH pairs and at each pair with station B
      turned by 90 degrees, all over the stated 20 second
-     interval on the scaled stopwatch. The extraction
-     builds the four E values from the learner's own
-     rates, their S, the classical bound 2 and the
-     session model value, with the verdict stated
-     plainly. */
+     interval on the scaled stopwatch. The two analyser
+     discs are dragged by hand around their centres
+     (BL_GEOM is the one geometry definition), refined by
+     the deck step pads at ±0.5 degrees or the keyboard
+     arrows, and the plan chips still sweep them to the
+     stated settings. The extraction builds the four E
+     values from the learner's own rates, their S, the
+     classical bound 2 and the session model value, with
+     the verdict stated plainly. This experiment has no
+     measured sample by nature: it measures the correlation
+     of one prepared entangled state against the universal
+     classical bound, so no sample slots are offered. */
   60:{
     n:60,kind:"bench",
     formula:"S = E(a, b) - E(a, b') + E(a', b) + E(a', b'), \\qquad |S| \\le 2",
     init(session){
-      session.bench={vis:LAB_BL.Vset[ri(0,LAB_BL.Vset.length-1)],ntot:LAB_BL.Nset[ri(0,LAB_BL.Nset.length-1)],aacc:LAB_BL.Aset[ri(0,LAB_BL.Aset.length-1)],sa:LAB_BL.SAset[ri(0,LAB_BL.SAset.length-1)],sb:LAB_BL.SBset[ri(0,LAB_BL.SBset.length-1)],power:false,mode:"sA",aA:0,aB:22.5,discA:0,discB:22.5,anToA:0,anToB:22.5,turnA:false,turnB:false,tab:"t",singA:null,singB:null,coinc:[null,null,null,null,null,null,null,null]};
+      session.bench={vis:LAB_BL.Vset[ri(0,LAB_BL.Vset.length-1)],ntot:LAB_BL.Nset[ri(0,LAB_BL.Nset.length-1)],aacc:LAB_BL.Aset[ri(0,LAB_BL.Aset.length-1)],sa:LAB_BL.SAset[ri(0,LAB_BL.SAset.length-1)],sb:LAB_BL.SBset[ri(0,LAB_BL.SBset.length-1)],power:false,mode:"sA",aA:0,aB:22.5,discA:0,discB:22.5,anToA:0,anToB:22.5,turnA:false,turnB:false,tblOpen:false,sel:"discA",singA:null,singB:null,coinc:[null,null,null,null,null,null,null,null]};
     },
     instructions:{
       ar:{
         aim:"إجراء اختبار بل كامل بخطة CHSH: قياس قيمة S من عدّاتك أنت والحكم إن كانت تتجاوز الحد الكلاسيكي 2.",
         idea:"زوج الفوتونات المتشابك يولد في حالة واحدة مشتركة لا تنفصل إلى حالتين منفردتين. فإذا قاس الطرفان بالاتجاه نفسه اتفقت نتيجتاهما دائمًا، وكل نتيجة منفردة عشوائية تمامًا. والسؤال الذي صاغه بل: هل يستطيع أي نموذج يحمل فيه كل فوتون تعليمات مسبقة خفية لكل زاوية ممكنة أن يعيد إنتاج قوة هذه الارتباطات عند كل الزوايا معًا؟ الجواب لا، وحدّه الأقصى هو متباينة CHSH: قيمة S لا تتجاوز 2 أبدًا، بينما تمنح ميكانيكا الكم حتى 2.83. العدّ الصادق على الخطة كاملة هو الحكم.",
         steps:[
-          "شغّل طاقة المنصة. اختر شريحة مفردات أ وحدها من خطة القياس: شغّل ساعة الإيقاف وعدّ الفترة المعلنة كاملة (20 ثانية من زمن التجربة)، ثم أوقف الساعة واضغط تسجيل العدّ، وكرر مع شريحة مفردات ب وحدها.",
-          "اختر شريحة الإعداد الأول S1 فتضبط زاويتي المحطتين بالضبط (أ 0 درجة وب 22.5 درجة): عدّ التوافقات على الفترة الكاملة نفسها وسجّل العدّ.",
+          "شغّل طاقة المنصة من مفتاح الطاقة على لوحة التحكم أسفل المشهد. اختر شريحة مفردات أ وحدها من خطة القياس: شغّل ساعة الإيقاف وعدّ الفترة المعلنة كاملة (20 ثانية من زمن التجربة)، ثم أوقف الساعة واضغط تسجيل العدّ، وكرر مع شريحة مفردات ب وحدها.",
+          "اختر شريحة الإعداد الأول S1 فتدور زاويتا المحطتين من تلقائهما إلى المضبوط بالضبط (أ 0 درجة وب 22.5 درجة): عدّ التوافقات على الفترة الكاملة نفسها وسجّل العدّ.",
           "تابع عبر الشرائح الثمانية كلها بالترتيب: S1 وS1 بعمودية (ب زائد 90 درجة) ثم S2 وعموديتها ثم S3 وعموديتها ثم S4 وعموديتها، بعدّ كامل الفترة عند كل شريحة من غير استعجال.",
-          "لا تغيّر الزاويتين يدويًا أثناء العدّ: تغيير أي زاوية يصفّر الساعة والعدّاد، لأن العدّ عند زاوية غير مضبوطة ليس قياسًا للإعداد المعلن.",
-          "افتح تبويب «الرسم والاستخراج» بعد اكتمال العدّات العشرة: اقرأ ارتباطاتك الأربعة E من معدلاتك، وقيمتك S، ومقارنتها بالحد الكلاسيكي 2 وبقيمة النموذج الكمومية في هذه الجلسة ونسبة الفرق، والحكم المكتوب صراحة.",
+          "إن أردت ضبط زاوية بنفسك: اسحب قرص المستقطب بيدك حول مركزه حتى يقف مؤشره على الزاوية التي تريدها على التدريج المطبوع، واضبط وقوفه بوسادتي خطوة محطته (±0.5°) على لوحة التحكم أسفل المشهد أو بسهمَي لوحة المفاتيح الأيمن والأيسر بعد ضغط المشهد والقرص محدّد، واقرأ الزاوية الواقفة في نافذة محطته أعلى المشهد. ولا تغيّر أي زاوية أثناء العدّ: تغييرها يصفّر الساعة والعدّاد، لأن العدّ عند زاوية غير مضبوطة ليس قياسًا للإعداد المعلن.",
+          "جدول عدّاتك خلف زر «جدول القراءات» داخل مساحة العمل، وبعد اكتمال العدّات العشرة انظر تحت مساحة العمل: تظهر ارتباطاتك الأربعة E من معدلاتك، وقيمتك S، ومقارنتها بالحد الكلاسيكي 2 وبقيمة النموذج الكمومية في هذه الجلسة ونسبة الفرق، والحكم مكتوبًا صراحة.",
           "اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ],
         extract:"من معدلات توافقاتك عند كل زوج وعموديته تحسب المنصة قيمة الارتباط E لكل من الإعدادات الأربعة: الفرق بين المعدلين مقسومًا على مجموعهما، فتكون E موجبة حين تتفق الزاويتان تقريبًا وسالبة حين تتعاكسان. ثم تجمع قيمك الأربع بعلامات CHSH المعلنة (الأولى ناقص الثانية زائد الثالثة زائد الرابعة) فتحصل على قيمتك S، وتقارنها بالحد الكلاسيكي 2 الذي لا تتجاوزه أي قصة متغيرات خفية محلية، وبقيمة النموذج الكمومية في هذه الجلسة مع نسبة الفرق، وتقرأ الحكم صراحة: فوق 2 تعني أن لا قصة تعليمات مسبقة محلية تنجو.",
@@ -51609,11 +51983,11 @@ Object.assign(LAB_DEFS,{
         aim:"To run a complete Bell test on the CHSH plan: to measure the value S from your own counts and judge whether it passes the classical bound of 2.",
         idea:"An entangled photon pair is born in one shared state that does not separate into two individual states. If both ends measure along the same direction their results always agree, and each single result is completely random. Bell's question was this: can any model in which each photon carries hidden pre-set instructions for every possible angle reproduce the strength of these correlations at all angles together? The answer is no, and its ceiling is the CHSH inequality: the value S never exceeds 2, while quantum mechanics grants up to 2.83. Honest counting on the complete plan is the judge.",
         steps:[
-          "Switch the bench power on. Choose the Singles at A alone chip from the measurement plan: run the stopwatch and count the full stated interval (20 s of experiment time), then stop the watch and press Record the count, and repeat with the Singles at B alone chip.",
-          "Choose the first setting chip S1 and it sets the two station angles exactly (A at 0 degrees and B at 22.5 degrees): count the coincidences over the same full interval and record the count.",
+          "Switch the bench power on from the power rocker on the control deck at the foot of the scene. Choose the Singles at A alone chip from the measurement plan: run the stopwatch and count the full stated interval (20 s of experiment time), then stop the watch and press Record the count, and repeat with the Singles at B alone chip.",
+          "Choose the first setting chip S1 and the two station angles turn by themselves to the exact setting (A at 0 degrees and B at 22.5 degrees): count the coincidences over the same full interval and record the count.",
           "Continue through all eight chips in order: S1 and S1 perpendicular (B plus 90 degrees), then S2 and its perpendicular, then S3 and its perpendicular, then S4 and its perpendicular, counting the full interval at every chip without hurrying.",
-          "Do not change either angle by hand during a count: changing any angle resets the watch and the counter, because a count at an unset angle is not a measurement of the stated setting.",
-          "Open the graph and extraction tab after all ten counts: read your four correlations E from your rates, your value S, its comparison with the classical bound of 2 and with the quantum model value of this session with the percentage difference, and the verdict written plainly.",
+          "If you want to set an angle yourself: drag the polarizer disc by hand around its centre until its pointer stands on the angle you want on the printed scale, refine its standing with its station's two step pads (±0.5°) on the control deck at the foot of the scene or with the left and right keyboard arrows after tapping the scene with the disc selected, and read the standing angle in its station window above the scene. Do not change either angle during a count: changing any angle resets the watch and the counter, because a count at an unset angle is not a measurement of the stated setting.",
+          "Your counts table sits behind the «Readings table» button inside the workspace, and after all ten counts look below the workspace: your four correlations E from your rates appear there, your value S, its comparison with the classical bound of 2 and with the quantum model value of this session with the percentage difference, and the verdict written plainly.",
           "Press the finish button to save your result."
         ],
         extract:"From your coincidence rates at each pair and its perpendicular, the bench computes the correlation E for each of the four settings: the difference of the two rates divided by their sum, so E is positive when the angles nearly agree and negative when they oppose. It then combines your four values with the stated CHSH signs (the first minus the second plus the third plus the fourth) to give your value S, and compares it with the classical bound of 2 that no local hidden variable story exceeds, and with the quantum model value of this session, with the percentage difference, and you read the verdict plainly: above 2 means no local pre-set instruction story survives.",
@@ -51621,6 +51995,7 @@ Object.assign(LAB_DEFS,{
       }
     }
   }
+
 });
 
 /* Register the batch 21 builders with the existing bench engine. */
