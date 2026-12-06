@@ -47782,166 +47782,202 @@ function paintPhData(session){
 
 /* ============================================================
    EXP 54: ELECTRON DIFFRACTION
-   A diffraction tube bench in the reading pattern of
-   Exp 51. An electron gun accelerates electrons through a
-   voltage the learner sets and reads on the kit RANGED
-   VOLTMETER (range switch working: the 150 V range pins
-   the needle with an overload warning above 150 V); the
-   beam strikes a graphite target and two glowing rings
-   appear on the fluorescent screen. The learner reads the
-   two ring diameters on the millimetre RULER scale rendered
-   across the tube (diameters estimated to 0.5 mm) and
-   records them with the voltage. The bench states the tube
-   length (target to screen) and the graphite ring
-   assignment (inner ring 0.213 nm, outer ring 0.123 nm)
-   and computes each spacing from the stated geometry. The
-   extraction checks the de Broglie consistency: their
-   wavelength from the main ring geometry against the
-   voltage, fitted on a log-log plot against the slope of
-   minus one half, and their mean main-ring spacing against
-   the accepted graphite spacing.
-   PERFECTION PASS (2026-12-02): exhaustive re-audit of the
-   full generatable space (all 262,092 recordable voltage
-   subsets of the 120 to 300 V grid in 10 V steps, at least
-   four rows spanning at least 170 V, perfect readings at
-   the ruler granularity of 0.5 mm) reproduced the model as
-   exact by construction and bounded every learner-visible
-   comparison: worst log-log slope difference 2.12 percent,
-   worst mean main-ring spacing error 0.37 percent, worst
-   single-row spacing error 0.56 percent (inner) and 0.38
-   percent (outer), minimum ring separation 26.8 mm at
-   300 V (ratio 1.73, no wrong-ring reading possible), and
-   the 10 V set grid sits exactly on the minor ticks of
-   both voltmeter ranges (10 V on the 300 V range, 5 V on
-   the 150 V range). The de Broglie constant 1.22643 nm
-   root-volt matches h over root(2 m_e e) to 0.0003 percent
-   and is single-sourced through edLambda for the rendered
-   rings and both computed spacings. Three defects fixed:
-   typed diameters were stored raw while the table showed
-   them rounded (displayed differed from stored and from
-   scored), so readings are now rounded ONCE at record time
-   to the ruler least count of 0.5 mm and written back into
-   the boxes; the outer-diameter record gate sat at 115 mm
-   while the ruler ends at 55 mm each way (110 mm), so the
-   gate now matches the ruler it cites; and the extraction
-   showed the slope and the mean with no computation step,
-   so it now shows the wavelength step from the first row,
-   the least-squares slope step and the mean step, all with
-   the learner's own numbers. The scene is rebuilt to the
-   high-detail standard (glass tube with highlight, gun
-   with filament, Wehnelt cylinder and anode discs, lattice
-   target, bezelled phosphor screen with glowing rings, the
-   high-voltage supply base with pilot lamp, a voltage knob
-   that follows the set voltage from the same source, and
-   vents), and the gun gained a real HEATER switch in the
-   Experiment 34 pattern: the beam and the rings exist only
-   while power AND heater are on (single source beamOn in
-   the scene), the scene names the cold cathode in red, and
-   recording refuses with a bilingual message while the
-   heater is off.
+   M4 REBUILD (2026-12-06) to the realistic-bench paradigm of
+   Experiments 51 and 53. ONE unified workspace: the
+   diffraction tube, its fluorescent screen with the
+   millimetre ruler, the high-voltage supply base with a
+   rotary voltage knob, a power rocker and the gun heater
+   are all drawn in one scene, and every control is worked
+   by DIRECT MANIPULATION ONLY: the knob is rotated by
+   dragging it, the measuring marker is dragged by hand
+   along the screen ruler, the power rocker and the gun
+   body are tapped in the scene, and the voltmeter range is
+   chosen with chips. There are no HTML sliders and no
+   typed readings anywhere: the diameter of a ring is the
+   standing marker diameter (twice the standing marker
+   radius), recorded ring by ring with the record-diameter
+   button, and a row is recorded from the standing knob
+   voltage and the two standing recorded diameters.
+
+   SINGLE SOURCE OF TRUTH: ED_GEOM below defines the
+   screen centre, the pixel-per-millimetre scale and every
+   hit rectangle exactly once; the scene drawing, the
+   ruler, the marker drag conversion and the hit tests all
+   read it, so the drawn marker is the measured marker.
+   The physics is likewise single-sourced: edLambda feeds
+   the drawn rings and both computed spacings, LAB_ED.L is
+   the stated tube length everywhere, and each target
+   sample carries its own two stated spacings, read by the
+   scene, the extraction and the finish text alike. Values
+   are kept at full precision and rounded only at display:
+   the marker stands on a 0.25 mm radius grid, so every
+   recorded diameter stands on the shipped ruler least
+   count of 0.5 mm exactly, and the recorded voltage is the
+   standing knob voltage the voltmeter needle itself shows.
+
+   SAMPLES: three polycrystalline target foils ride on the
+   bench. Target A is the shipped graphite (0.213 / 0.123
+   nm, unchanged); targets B and C are two further foils
+   with clearly separated stated spacings (0.234 / 0.135
+   and 0.191 / 0.117 nm), a paradigm-forced extension of
+   the shipped single-target bench, declared in the build
+   report: the shipped gates (power, heater, voltmeter
+   overload, at least four voltages spanning at least
+   170 V), the extraction formulas and the scoring formula
+   are unchanged, applied per target, and completing ONE
+   target satisfies the goal. Each target keeps its own
+   rows, table, graph and extraction preserved.
+
+   AUDIT CARRIED OVER: the shipped perfection pass bounded
+   the full generatable space at the 0.5 mm diameter
+   granularity (worst log-log slope difference 2.12
+   percent, worst mean main-ring spacing error 0.37
+   percent); the rebuild preserves that granularity
+   exactly, so the bounds stand, and the M4 Node audit
+   re-verified them per target under the marker procedure.
    ============================================================ */
-const LAB_ED={L:55,D1:0.213,D2:0.123,VMIN:120,VMAX:300,VSTEP:10,MINSPAN:170,MINROWS:4,RANGES:[150,300]};
+const LAB_ED={L:55,TARGETS:[{D1:0.213,D2:0.123},{D1:0.234,D2:0.135},{D1:0.191,D2:0.117}],VMIN:120,VMAX:300,VSTEP:10,MINSPAN:170,MINROWS:4,RANGES:[150,300]};
+/* ED_GEOM: the one measurement-geometry definition of
+   this bench. The screen centre and the pixel-per-mm
+   scale place the ruler, the rings and the marker; the
+   knob centre and radius place the drawn knob and its
+   drag; the rectangles are the hit areas of the power
+   rocker, the gun body (heater) and the two marker step
+   pads. Scene, hit tests and conversions all read this. */
+const ED_GEOM={cx:272,cy:106,pxMm:1,scrR:55,
+  knob:{x:170,y:214,r:15,hit:21},
+  pwr:{x:48,y:200,w:54,h:30},
+  heat:{x:22,y:78,w:48,h:56},
+  padL:{x:212,y:248,w:42,h:26},padR:{x:260,y:248,w:42,h:26}};
 function edLambda(V){return 1.22643/Math.sqrt(V);}
 function edDiam(V,d){return 2*LAB_ED.L*edLambda(V)/d;}
 function edSpacing(V,D){return 2*LAB_ED.L*edLambda(V)/D;}
-function edSceneSVG(b){
+function edMakeSamples(){return LAB_ED.TARGETS.map(t=>({D1:t.D1,D2:t.D2,rows:[]}));}
+function edSample(b){return b.samples[b.ix||0];}
+function edMirror(session){session.rows=edSample(session.bench).rows;}
+function edSceneInner(b){
+  const G=ED_GEOM,smp=edSample(b);
   const beamOn=b.power&&b.heater;
-  const r1=edDiam(b.Vset,LAB_ED.D1)/2,r2=edDiam(b.Vset,LAB_ED.D2)/2;
+  const r1=edDiam(b.Vset,smp.D1)/2,r2=edDiam(b.Vset,smp.D2)/2;
   const ka=(-120+240*(b.Vset-LAB_ED.VMIN)/(LAB_ED.VMAX-LAB_ED.VMIN))*Math.PI/180;
-  const kx=(150+8.5*Math.sin(ka)).toFixed(1),ky=(205-8.5*Math.cos(ka)).toFixed(1);
+  const kx=(G.knob.x+10*Math.sin(ka)).toFixed(1),ky=(G.knob.y-10*Math.cos(ka)).toFixed(1);
+  const mx=G.cx+b.mkr*G.pxMm;
   let ruler="";
   for(let mm=-55;mm<=55;mm++){
-    const x=272+mm,h=mm%10===0?10:(mm%5===0?6:3);
-    ruler+=`<line x1=\"${x}\" y1=\"106\" x2=\"${x}\" y2=\"${106+h}\" stroke=\"#8fa89b\" stroke-width=\"${mm%5===0?0.9:0.6}\"/>`;
+    const x=G.cx+mm*G.pxMm,h=mm%10===0?10:(mm%5===0?6:3);
+    ruler+=`<line x1="${x}" y1="106" x2="${x}" y2="${106+h}" stroke="#8fa89b" stroke-width="${mm%5===0?0.9:0.6}"/>`;
     if(mm%10===0){const ex=Math.abs(mm)===50;
-    /* One scale only, its numerals in two alternating rows. Each label
-       carries a fixed textLength (condensed instrument-style numerals):
-       at 13.5px a signed label's ink stays ~13 units wide inside its
-       20-unit row pitch, so same-row neighbours keep a clear horizontal
-       gap in any font, and the two rows sit 22 units apart (baselines
-       127 and 149) for a clear vertical gap. The end labels ride above
-       the diameter line, pulled 8 units inward, so every numeral from
-       -50 to 50 lies fully inside the phosphor circle. */
     const tl=mm<0?" textLength=\"16\" lengthAdjust=\"spacingAndGlyphs\"":(mm>0?" textLength=\"14\" lengthAdjust=\"spacingAndGlyphs\"":"");
-    ruler+=`<text x=\"${ex?x+(mm<0?8:-8):x}\" y=\"${ex?99:((mm/10)%2!==0?149:127)}\" text-anchor=\"middle\"${tl} style=\"font-size:13.5px;font-weight:600;fill:#d9e8dc\">${mm<0?"\u2212"+Math.abs(mm):mm}</text>`;}
+    ruler+=`<text x="${ex?x+(mm<0?8:-8):x}" y="${ex?99:((mm/10)%2!==0?149:127)}" text-anchor="middle"${tl} style="font-size:13.5px;font-weight:600;fill:#d9e8dc">${mm<0?"\u2212"+Math.abs(mm):mm}</text>`;}
   }
   let lattice="";
-  for(let ly=0;ly<5;ly++)for(let lx=0;lx<2;lx++)lattice+=`<circle cx=\"${(148.1+lx*2.4).toFixed(1)}\" cy=\"${84+ly*11}\" r=\"0.85\" fill=\"#aeb6c2\" opacity=\"0.85\"/>`;
-  return `<svg viewBox=\"0 0 360 244\" role=\"img\" aria-label=\"${T("أنبوبة حيود إلكترونات على قاعدة مصدر جهد عالٍ: مدفع إلكتروني بسخّان وهدف جرافيت وشاشة فلورية في إطار معدني عليها حلقتا حيود متوهجتان ومسطرة قطر مليمترية عبر الشاشة","An electron diffraction tube on a high-voltage supply base: an electron gun with a heater, a graphite target and a fluorescent screen in a metal bezel carrying two glowing diffraction rings, with a millimetre diameter ruler across the screen")}\">
+  for(let ly=0;ly<5;ly++)for(let lx=0;lx<2;lx++)lattice+=`<circle cx="${(148.1+lx*2.4).toFixed(1)}" cy="${84+ly*11}" r="0.85" fill="#aeb6c2" opacity="0.85"/>`;
+  const pad=(g,label,sel)=>`<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="5" fill="#0b1a21" stroke="${sel?"var(--amber)":"rgba(125,211,252,.4)"}" stroke-width="${sel?2.2:1.2}"/><text x="${(g.x+g.w/2).toFixed(1)}" y="${g.y+17}" text-anchor="middle" style="fill:${sel?"#fbbf24":"#57e389"};font-size:10px;font-weight:700">${label}</text>`;
+  return `
    <defs>
-    <linearGradient id=\"edGlass\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">
-     <stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\"0.15\"/>
-     <stop offset=\"0.45\" stop-color=\"#ffffff\" stop-opacity=\"0.03\"/>
-     <stop offset=\"1\" stop-color=\"#ffffff\" stop-opacity=\"0.10\"/>
+    <linearGradient id="edGlass" x1="0" y1="0" x2="0" y2="1">
+     <stop offset="0" stop-color="#ffffff" stop-opacity="0.15"/>
+     <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.03"/>
+     <stop offset="1" stop-color="#ffffff" stop-opacity="0.10"/>
     </linearGradient>
-    <radialGradient id=\"edPhos\" cx=\"0.5\" cy=\"0.46\" r=\"0.62\">
-     <stop offset=\"0\" stop-color=\"#14382a\"/>
-     <stop offset=\"0.78\" stop-color=\"#0b2119\"/>
-     <stop offset=\"1\" stop-color=\"#06120d\"/>
+    <radialGradient id="edPhos" cx="0.5" cy="0.46" r="0.62">
+     <stop offset="0" stop-color="#14382a"/>
+     <stop offset="0.78" stop-color="#0b2119"/>
+     <stop offset="1" stop-color="#06120d"/>
     </radialGradient>
-    <linearGradient id=\"edCab\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">
-     <stop offset=\"0\" stop-color=\"#3d4656\"/>
-     <stop offset=\"1\" stop-color=\"#232932\"/>
+    <linearGradient id="edCab" x1="0" y1="0" x2="0" y2="1">
+     <stop offset="0" stop-color="#3d4656"/>
+     <stop offset="1" stop-color="#232932"/>
     </linearGradient>
    </defs>
-   <rect class=\"b13-bench\" x=\"0\" y=\"222\" width=\"360\" height=\"6\"/>
-   <rect class=\"b13-benchfront\" x=\"0\" y=\"228\" width=\"360\" height=\"16\"/>
-   <rect x=\"12\" y=\"188\" width=\"336\" height=\"34\" rx=\"7\" fill=\"url(#edCab)\" stroke=\"#12161c\" stroke-width=\"0.8\"/>
-   <rect x=\"12\" y=\"188\" width=\"336\" height=\"9\" rx=\"7\" fill=\"#ffffff\" opacity=\"0.07\"/>
-   <circle cx=\"34\" cy=\"205\" r=\"8\" fill=\"#f87171\" opacity=\"${b.power?0.22:0}\"/>
-   <circle cx=\"34\" cy=\"205\" r=\"4.2\" fill=\"${b.power?"#f87171":"#40282a"}\" stroke=\"#12161c\" stroke-width=\"0.8\"/>
-   <text x=\"46\" y=\"201\" style=\"font-size:12px;fill:#d7dde6\">${T("مصدر الجهد العالي","high-voltage supply")}</text>
-   <text x=\"46\" y=\"213\" style=\"font-size:12px;fill:#8b96a5\">${T("وحدة تغذية أنبوبة الحيود","diffraction tube supply unit")}</text>
-   <circle cx=\"150\" cy=\"205\" r=\"11\" fill=\"#171c24\" stroke=\"#5b6572\" stroke-width=\"1.4\"/>
-   <line x1=\"150\" y1=\"205\" x2=\"${kx}\" y2=\"${ky}\" stroke=\"#e5e7eb\" stroke-width=\"2\" stroke-linecap=\"round\"/>
-   <circle cx=\"150\" cy=\"205\" r=\"2.2\" fill=\"#9aa5b3\"/>
-   ${[196,202,208,214].map(y=>`<line x1=\"288\" y1=\"${y}\" x2=\"330\" y2=\"${y}\" stroke=\"#12161c\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>`).join("")}
-   <circle cx=\"21\" cy=\"197\" r=\"1.8\" fill=\"#79828f\"/><circle cx=\"21\" cy=\"213\" r=\"1.8\" fill=\"#79828f\"/><circle cx=\"339\" cy=\"197\" r=\"1.8\" fill=\"#79828f\"/><circle cx=\"339\" cy=\"213\" r=\"1.8\" fill=\"#79828f\"/>
-   <rect class=\"ins-metal\" x=\"88\" y=\"164\" width=\"12\" height=\"24\"/>
-   <rect class=\"ins-metal\" x=\"240\" y=\"164\" width=\"12\" height=\"24\"/>
-   <rect x=\"16\" y=\"48\" width=\"328\" height=\"116\" rx=\"58\" fill=\"url(#edGlass)\" stroke=\"rgba(125,180,230,.38)\" stroke-width=\"1.3\"/>
-   <rect x=\"42\" y=\"57\" width=\"276\" height=\"9\" rx=\"4.5\" fill=\"#ffffff\" opacity=\"0.10\"/>
-   <rect class=\"b13-body\" x=\"28\" y=\"84\" width=\"34\" height=\"44\" rx=\"6\"/>
-   <rect class=\"b13-shade\" x=\"28\" y=\"84\" width=\"34\" height=\"11\" rx=\"6\"/>
+   <rect x="6" y="240" width="150" height="34" rx="6" fill="#0b1a21"/>
+   <text x="81" y="253" text-anchor="middle" style="fill:#9fd8bb;font-size:8px;font-weight:700">${T("قطر علامة القياس الواقف","STANDING MARKER DIAMETER")}</text>
+   <text x="81" y="269" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:13px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${beamOn?("D = "+(2*b.mkr).toFixed(1)+" mm"):"— —"}</text>
+   <rect class="b13-bench" x="0" y="278" width="360" height="6"/>
+   <rect class="b13-benchfront" x="0" y="284" width="360" height="16"/>
+   <rect x="12" y="196" width="336" height="36" rx="7" fill="url(#edCab)" stroke="${b.sel==="pwr"?"var(--amber)":"#12161c"}" stroke-width="${b.sel==="pwr"?2:0.8}"/>
+   <rect x="12" y="196" width="336" height="9" rx="7" fill="#ffffff" opacity="0.07"/>
+   <circle cx="34" cy="214" r="8" fill="#f87171" opacity="${b.power?0.22:0}"/>
+   <circle cx="34" cy="214" r="4.2" fill="${b.power?"#f87171":"#40282a"}" stroke="#12161c" stroke-width="0.8"/>
+   <rect x="${G.pwr.x}" y="${G.pwr.y}" width="${G.pwr.w}" height="${G.pwr.h}" rx="5" fill="${b.power?"#14532d":"#1c2025"}" stroke="${b.sel==="pwr"?"#fbbf24":"#5b6572"}" stroke-width="${b.sel==="pwr"?2:1.2}"/>
+   <text x="${G.pwr.x+G.pwr.w/2}" y="${G.pwr.y+19}" text-anchor="middle" style="font-size:10px;font-weight:800;fill:${b.power?"#86efac":"#9aa5b3"}">${b.power?"ON":"OFF"}</text>
+   <text x="112" y="210" style="font-size:11px;fill:#d7dde6">${T("مصدر الجهد العالي","high-voltage supply")}</text>
+   <text x="112" y="222" style="font-size:10px;fill:#8b96a5">${T("أدر المقبض بسحبه · اضغط المفتاح للطاقة","drag the knob to turn it · tap the rocker for power")}</text>
+   <circle cx="${G.knob.x}" cy="${G.knob.y}" r="${G.knob.r}" fill="#171c24" stroke="${b.sel==="knob"?"var(--amber)":"#5b6572"}" stroke-width="${b.sel==="knob"?2.4:1.4}"/>
+   <line x1="${G.knob.x}" y1="${G.knob.y}" x2="${kx}" y2="${ky}" stroke="#e5e7eb" stroke-width="2" stroke-linecap="round"/>
+   <circle cx="${G.knob.x}" cy="${G.knob.y}" r="2.2" fill="#9aa5b3"/>
+   <text x="${G.knob.x}" y="${G.knob.y+27}" text-anchor="middle" style="font-size:9px;fill:#8b96a5">V</text>
+   ${[196,202,208,214].map(y=>`<line x1="288" y1="${y+9}" x2="330" y2="${y+9}" stroke="#12161c" stroke-width="2.6" stroke-linecap="round"/>`).join("")}
+   <circle cx="21" cy="205" r="1.8" fill="#79828f"/><circle cx="21" cy="221" r="1.8" fill="#79828f"/><circle cx="339" cy="205" r="1.8" fill="#79828f"/><circle cx="339" cy="221" r="1.8" fill="#79828f"/>
+   <rect class="ins-metal" x="88" y="164" width="12" height="24"/>
+   <rect class="ins-metal" x="240" y="164" width="12" height="24"/>
+   <rect x="16" y="48" width="328" height="116" rx="58" fill="url(#edGlass)" stroke="rgba(125,180,230,.38)" stroke-width="1.3"/>
+   <rect x="42" y="57" width="276" height="9" rx="4.5" fill="#ffffff" opacity="0.10"/>
+   <rect class="b13-body" x="28" y="84" width="34" height="44" rx="6"${b.sel==="heat"?" stroke=\"var(--amber)\" stroke-width=\"2.2\"":""}/>
+   <rect class="b13-shade" x="28" y="84" width="34" height="11" rx="6"/>
    ${b14Screw(36,92)}${b14Screw(54,92)}
-   <path d=\"M36 118 q3 -6 6 0 q3 6 6 0 q3 -6 6 0\" fill=\"none\" stroke=\"${beamOn?"#f59e0b":"var(--muted)"}\" stroke-width=\"1.8\" opacity=\"${beamOn?1:0.4}\"/>
-   <rect class=\"ins-metal\" x=\"64\" y=\"90\" width=\"7\" height=\"32\"/>
-   <rect class=\"ins-metal\" x=\"76\" y=\"87\" width=\"10\" height=\"38\" rx=\"2\"/>
-   <rect x=\"79\" y=\"93\" width=\"4\" height=\"26\" fill=\"#11151a\" opacity=\"0.55\"/>
-   <rect class=\"ins-metal\" x=\"92\" y=\"85\" width=\"4\" height=\"42\"/>
-   <rect class=\"ins-metal\" x=\"102\" y=\"91\" width=\"3\" height=\"30\"/>
-   <text class=\"ins-num-sm\" style=\"font-size:13.5px\" x=\"47\" y=\"38\" text-anchor=\"middle\">${T("المدفع الإلكتروني","electron gun")}</text>
-   ${beamOn?`<line x1=\"105\" y1=\"106\" x2=\"145\" y2=\"106\" stroke=\"#93c5fd\" stroke-width=\"5\" opacity=\"0.16\"/><line x1=\"105\" y1=\"106\" x2=\"145\" y2=\"106\" stroke=\"#93c5fd\" stroke-width=\"2.2\" opacity=\"0.85\"/>`:""}
-   <rect class=\"ins-metal\" x=\"147\" y=\"128\" width=\"3\" height=\"32\"/>
-   <rect x=\"144\" y=\"72\" width=\"7\" height=\"62\" rx=\"2\" fill=\"#2e3540\" stroke=\"var(--ink)\" stroke-width=\"0.8\"/>
+   <path d="M36 118 q3 -6 6 0 q3 6 6 0 q3 -6 6 0" fill="none" stroke="${beamOn?"#f59e0b":"var(--muted)"}" stroke-width="1.8" opacity="${beamOn?1:0.4}"/>
+   <rect class="ins-metal" x="64" y="90" width="7" height="32"/>
+   <rect class="ins-metal" x="76" y="87" width="10" height="38" rx="2"/>
+   <rect x="79" y="93" width="4" height="26" fill="#11151a" opacity="0.55"/>
+   <rect class="ins-metal" x="92" y="85" width="4" height="42"/>
+   <rect class="ins-metal" x="102" y="91" width="3" height="30"/>
+   <text class="ins-num-sm" style="font-size:13.5px" x="47" y="38" text-anchor="middle">${T("المدفع الإلكتروني (اضغطه للسخّان)","electron gun (tap it for the heater)")}</text>
+   ${beamOn?`<line x1="105" y1="106" x2="145" y2="106" stroke="#93c5fd" stroke-width="5" opacity="0.16"/><line x1="105" y1="106" x2="145" y2="106" stroke="#93c5fd" stroke-width="2.2" opacity="0.85"/>`:""}
+   <rect class="ins-metal" x="147" y="128" width="3" height="32"/>
+   <rect x="144" y="72" width="7" height="62" rx="2" fill="#2e3540" stroke="var(--ink)" stroke-width="0.8"/>
    ${lattice}
-   <text class=\"ins-num-sm\" style=\"font-size:13.5px\" x=\"158\" y=\"38\" text-anchor=\"middle\">${T("هدف الجرافيت","graphite target")}</text>
-   ${beamOn?`<polygon points=\"152,106 272,${(106-r2).toFixed(1)} 272,${(106+r2).toFixed(1)}\" fill=\"#93c5fd\" opacity=\"0.07\"/>
-   <polygon points=\"152,106 272,${(106-r1).toFixed(1)} 272,${(106+r1).toFixed(1)}\" fill=\"#93c5fd\" opacity=\"0.09\"/>`:""}
-   <circle cx=\"272\" cy=\"106\" r=\"58.5\" fill=\"#222932\" stroke=\"#59636f\" stroke-width=\"2\"/>
-   <circle cx=\"272\" cy=\"106\" r=\"55\" fill=\"url(#edPhos)\" stroke=\"rgba(125,211,252,.30)\" stroke-width=\"1\"/>
-   <circle cx=\"231\" cy=\"65\" r=\"1.7\" fill=\"#8b96a5\"/><circle cx=\"313\" cy=\"65\" r=\"1.7\" fill=\"#8b96a5\"/><circle cx=\"231\" cy=\"147\" r=\"1.7\" fill=\"#8b96a5\"/><circle cx=\"313\" cy=\"147\" r=\"1.7\" fill=\"#8b96a5\"/>
-   <line x1=\"272\" y1=\"54\" x2=\"272\" y2=\"158\" stroke=\"rgba(143,168,155,.30)\" stroke-width=\"0.7\" stroke-dasharray=\"3 3\"/>
-   ${beamOn?`<circle cx=\"272\" cy=\"106\" r=\"${r2.toFixed(1)}\" fill=\"none\" stroke=\"#86efac\" stroke-width=\"6\" opacity=\"0.15\"/>
-   <circle cx=\"272\" cy=\"106\" r=\"${r2.toFixed(1)}\" fill=\"none\" stroke=\"#86efac\" stroke-width=\"2.3\" opacity=\"0.8\"/>
-   <circle cx=\"272\" cy=\"106\" r=\"${r1.toFixed(1)}\" fill=\"none\" stroke=\"#86efac\" stroke-width=\"6.5\" opacity=\"0.17\"/>
-   <circle cx=\"272\" cy=\"106\" r=\"${r1.toFixed(1)}\" fill=\"none\" stroke=\"#86efac\" stroke-width=\"2.8\" opacity=\"0.95\"/>
-   <circle cx=\"272\" cy=\"106\" r=\"5.5\" fill=\"#d1fae5\" opacity=\"0.22\"/>
-   <circle cx=\"272\" cy=\"106\" r=\"2.4\" fill=\"#d1fae5\" opacity=\"0.95\"/>`:`<circle cx=\"272\" cy=\"106\" r=\"2\" fill=\"#33503f\"/>`}
-   <line x1=\"217\" y1=\"106\" x2=\"327\" y2=\"106\" stroke=\"#8fa89b\" stroke-width=\"0.8\"/>
+   <text class="ins-num-sm" style="font-size:13.5px" x="168" y="38" text-anchor="middle">${T("الهدف ","Target ")}${"ABC"[b.ix||0]}</text>
+   ${beamOn?`<polygon points="152,106 272,${(106-r2).toFixed(1)} 272,${(106+r2).toFixed(1)}" fill="#93c5fd" opacity="0.07"/>
+   <polygon points="152,106 272,${(106-r1).toFixed(1)} 272,${(106+r1).toFixed(1)}" fill="#93c5fd" opacity="0.09"/>`:""}
+   <circle cx="272" cy="106" r="58.5" fill="#222932" stroke="#59636f" stroke-width="2"/>
+   <circle cx="272" cy="106" r="55" fill="url(#edPhos)" stroke="rgba(125,211,252,.30)" stroke-width="1"/>
+   <circle cx="231" cy="65" r="1.7" fill="#8b96a5"/><circle cx="313" cy="65" r="1.7" fill="#8b96a5"/><circle cx="231" cy="147" r="1.7" fill="#8b96a5"/><circle cx="313" cy="147" r="1.7" fill="#8b96a5"/>
+   <line x1="272" y1="54" x2="272" y2="158" stroke="rgba(143,168,155,.30)" stroke-width="0.7" stroke-dasharray="3 3"/>
+   ${beamOn?`<circle cx="272" cy="106" r="${r2.toFixed(1)}" fill="none" stroke="#86efac" stroke-width="6" opacity="0.15"/>
+   <circle cx="272" cy="106" r="${r2.toFixed(1)}" fill="none" stroke="#86efac" stroke-width="2.3" opacity="0.8"/>
+   <circle cx="272" cy="106" r="${r1.toFixed(1)}" fill="none" stroke="#86efac" stroke-width="6.5" opacity="0.17"/>
+   <circle cx="272" cy="106" r="${r1.toFixed(1)}" fill="none" stroke="#86efac" stroke-width="2.8" opacity="0.95"/>
+   <circle cx="272" cy="106" r="5.5" fill="#d1fae5" opacity="0.22"/>
+   <circle cx="272" cy="106" r="2.4" fill="#d1fae5" opacity="0.95"/>`:`<circle cx="272" cy="106" r="2" fill="#33503f"/>`}
+   <line x1="217" y1="106" x2="327" y2="106" stroke="#8fa89b" stroke-width="0.8"/>
    ${ruler}
-   <line x1=\"151\" y1=\"171\" x2=\"269\" y2=\"171\" stroke=\"var(--muted)\" stroke-width=\"0.7\"/>
-   <line x1=\"151\" y1=\"168\" x2=\"151\" y2=\"174\" stroke=\"var(--muted)\" stroke-width=\"0.7\"/>
-   <line x1=\"269\" y1=\"168\" x2=\"269\" y2=\"174\" stroke=\"var(--muted)\" stroke-width=\"0.7\"/>
-   <text class=\"ins-num-sm\" style=\"font-size:15px\" x=\"196\" y=\"182\" text-anchor=\"middle\" dir=\"ltr\">L = ${LAB_ED.L} mm</text>
-   <text class=\"ins-num-sm\" style=\"font-size:15px\" x=\"302\" y=\"182\" text-anchor=\"middle\">${T("الشاشة الفلورية","fluorescent screen")}</text>
-   ${b.power&&!b.heater?`<text x=\"92\" y=\"154\" text-anchor=\"middle\" style=\"font-size:12px;font-weight:700;fill:var(--red)\">${T("لا شعاع: سخّان المدفع مطفأ","NO BEAM: gun heater off")}</text>`:""}
-  </svg>`;
+   ${beamOn?`<circle cx="272" cy="106" r="${(b.mkr*G.pxMm).toFixed(1)}" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="4 3" opacity="${b.sel==="marker"?0.95:0.55}"/>
+   <line x1="${mx.toFixed(1)}" y1="52" x2="${mx.toFixed(1)}" y2="160" stroke="#fbbf24" stroke-width="${b.sel==="marker"?2.4:1.6}"/>
+   <circle cx="${mx.toFixed(1)}" cy="158" r="5" fill="#fbbf24" stroke="#92400e" stroke-width="1"/>`:""}
+   <line x1="151" y1="171" x2="269" y2="171" stroke="var(--muted)" stroke-width="0.7"/>
+   <line x1="151" y1="168" x2="151" y2="174" stroke="var(--muted)" stroke-width="0.7"/>
+   <line x1="269" y1="168" x2="269" y2="174" stroke="var(--muted)" stroke-width="0.7"/>
+   <text class="ins-num-sm" style="font-size:15px" x="196" y="182" text-anchor="middle" dir="ltr">L = ${LAB_ED.L} mm</text>
+   <text class="ins-num-sm" style="font-size:15px" x="302" y="182" text-anchor="middle">${T("الشاشة الفلورية","fluorescent screen")}</text>
+   ${b.power&&!b.heater?`<text x="92" y="154" text-anchor="middle" style="font-size:12px;font-weight:700;fill:var(--red)">${T("لا شعاع: سخّان المدفع مطفأ","NO BEAM: gun heater off")}</text>`:""}
+   ${pad(G.padL,"−0.25",b.sel==="padL")}${pad(G.padR,"+0.25",b.sel==="padR")}
+   <text class="ins-num-sm" x="257" y="240" text-anchor="middle">${T("وسادتا خطوة العلامة (mm)","marker step pads (mm)")}</text>`;
 }
 function buildEdBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
-  if(b.heater==null)b.heater=true; /* benches created before the heater switch default to heater on */
+  /* Migrate a bench saved by the previous build of this
+     experiment (one graphite target and one shared row
+     list) into the samples shape: the saved rows become
+     target A's rows (the shipped graphite, unchanged), and
+     targets B and C start fresh, so every session offers
+     three targets. The apparatus state carries over. */
+  if(!Array.isArray(b.samples)){
+    const rows=session.rows||[];
+    b.samples=edMakeSamples();
+    b.samples[0].rows=rows;
+    b.ix=0;b.tblOpen=false;b.sel="knob";b.mkr=20;b.tgt="in";b.pendD1=null;b.pendD2=null;
+    delete b.tab;
+  }
+  if(b.heater==null)b.heater=false;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="knob";
+  if(b.mkr===undefined)b.mkr=20;
+  if(!b.tgt)b.tgt="in";
+  if(b.pendD1===undefined)b.pendD1=null;
+  if(b.pendD2===undefined)b.pendD2=null;
+  edMirror(session);
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -47949,121 +47985,293 @@ function buildEdBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("مدفع إلكتروني يسرّع الإلكترونات بجهد تضبطه بالمنظم وتقرؤه على الفولتميتر ذي المديات بالأسفل. والشعاع لا يوجد إلا والطاقة وسخّان المدفع يعملان معًا، فشغّل السخّان بزرّه وإلا بقي الكاثود باردًا والحلقات مظلمة ولا تسجيل (اختر المدى المناسب: مدى 150 V يثبّت الإبرة مع تحذير زيادة حمل فوق 150 V). تصطدم الحزمة بهدف جرافيت فتظهر حلقتا حيود متوهجتان على الشاشة الفلورية. المعلن على المنصة: طول الأنبوبة من الهدف إلى الشاشة ","An electron gun accelerates electrons through a voltage you set with the control and read on the ranged voltmeter below. The beam exists only while the power AND the gun heater are both on: switch the heater on with its button, or the cathode stays cold, the rings stay dark and nothing records (choose the fitting range: the 150 V range pins the needle with an overload warning above 150 V). The beam strikes a graphite target and two glowing diffraction rings appear on the fluorescent screen. Stated on the bench: the tube length from target to screen is ")}<b dir="ltr">L = ${LAB_ED.L} mm</b>${T("، وإسناد الحلقات للجرافيت: الحلقة الداخلية لتباعد "," , and the graphite ring assignment: the inner ring belongs to the spacing ")}<b dir="ltr">${LAB_ED.D1} nm</b>${T(" والخارجية لتباعد "," and the outer ring to the spacing ")}<b dir="ltr">${LAB_ED.D2} nm</b>${T(". قِس قطري الحلقتين على مسطرة الشاشة عبر الأنبوبة مقدّرًا لأقرب 0.5 مليمتر واكتبهما وسجّل الصف، عند أربعة جهود مختلفة على الأقل تمتد على 170 V على الأقل.",". Measure the two ring diameters on the screen ruler across the tube, estimating to the nearest 0.5 mm, type them and record the row, at at least four different voltages spanning at least 170 V.")}</p>
+   <p class="small" id="edState" style="margin:0 0 8px"></p>
    <div class="lab-matrow" style="align-items:center">
-     <span id="edPwr"></span>
-     <span id="edHeat"></span>
-     ${LAB_ED.RANGES.map(r=>`<button type="button" class="lab-chip" data-range="${r}">${T("مدى ","Range ")}${r} V</button>`).join("")}
+     <button type="button" class="lab-chip" data-tsample="0"></button>
+     <button type="button" class="lab-chip" data-tsample="1"></button>
+     <button type="button" class="lab-chip" data-tsample="2"></button>
+     <span class="lab-chip" id="edStat"></span>
    </div>
-   <div class="lab-scene" id="edScene" dir="ltr"></div>
-   <div style="margin-top:10px" id="edVM"></div>
+   <div class="lab-scene" id="edScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل أنبوبة حيود الإلكترونات: اضغط مفتاح الطاقة على قاعدة مصدر الجهد العالي للطاقة، واضغط جسم المدفع الإلكتروني لتبديل سخّانه، وأدر مقبض الجهد بسحبه بيدك حول مركزه، واسحب علامة القياس بيدك على مسطرة الشاشة حتى يقف خطها على حافة حلقة الهدف، واضبطها بوسادتي خطوة العلامة أو بأسهم لوحة المفاتيح ربع مليمتر في كل ضغطة","The electron diffraction tube workspace: tap the power rocker on the high-voltage supply base for power, tap the body of the electron gun to switch its heater, rotate the voltage knob by dragging it around its centre, drag the measuring marker by hand on the screen ruler until its line stands on the edge of the target ring, and refine it with the marker step pads or the keyboard arrows, a quarter of a millimetre per press")}"><svg id="ed2Svg" viewBox="0 0 360 300" role="img" aria-label="${T("أنبوبة حيود إلكترونات واقعية على قاعدة مصدر جهد عالٍ بمفتاح طاقة ومقبض جهد دوّار: مدفع إلكتروني بسخّان وهدف متعدد التبلور وشاشة فلورية عليها حلقتا حيود ومسطرة مليمترية وعلامة قياس متحركة ووسادتا خطوة","A realistic electron diffraction tube on a high-voltage supply base with a power rocker and a rotary voltage knob: an electron gun with a heater, a polycrystalline target and a fluorescent screen carrying two diffraction rings, a millimetre ruler, a movable measuring marker and two step pads")}"></svg></div>
+   <div class="lab-matrow" style="align-items:center;margin-top:10px">
+     ${LAB_ED.RANGES.map(r=>`<button type="button" class="lab-chip" data-range="${r}">${T("مدى الفولتميتر ","Voltmeter range ")}${r} V</button>`).join("")}
+   </div>
    <p class="b15-ovl" id="edOvl" style="display:none">${T("زيادة حمل: الجهد فوق مدى الفولتميتر المختار والإبرة مثبّتة عند نهاية التدريج. بدّل إلى مدى 300 V قبل التسجيل.","OVERLOAD: the voltage is above the selected voltmeter range and the needle is pinned at full scale. Switch to the 300 V range before recording.")}</p>
-   <label class="fldlbl" for="edCtl" style="margin-top:10px">${T("منظم جهد التسريع (اضبط الجهد، ثم اقرأ قيمته الحقيقية على قرص الفولتميتر)","Accelerating voltage control (set the voltage, then read its true value on the voltmeter dial)")}</label>
-   <input type="range" id="edCtl" min="${LAB_ED.VMIN}" max="${LAB_ED.VMAX}" step="${LAB_ED.VSTEP}" value="${b.Vset}">
-   <div class="lab-duo" style="margin-top:10px">
-     <div class="lab-field"><label class="fldlbl" for="edD1">${T("قطر الحلقة الداخلية D1 (mm)","Inner ring diameter D1 (mm)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="edD1" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mm</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="edD2">${T("قطر الحلقة الخارجية D2 (mm)","Outer ring diameter D2 (mm)")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="edD2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mm</span></div></div>
+   <div style="margin-top:6px" id="edVM"></div>
+   <div class="lab-matrow" style="margin-top:10px">
+     <button type="button" class="lab-chip" id="edTgtIn" style="width:auto"></button>
+     <button type="button" class="lab-chip" id="edTgtOut" style="width:auto"></button>
    </div>
-   <button class="btn amber block" id="edRec" style="margin-top:10px;min-height:52px">${T("تسجيل هذا الصف (الجهد والقطران والتباعدان المحسوبان)","Record this row (voltage, the two diameters and the two computed spacings)")}</button>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="edTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="edRecD" style="flex:1;min-height:52px">${T("تسجيل قطر هذه الحلقة (قطر العلامة الواقف في نافذة القراءة)","Record this ring's diameter (the standing marker diameter in the readout window)")}</button>
+   </div>
+   <button class="btn amber block" id="edRec" style="margin-top:10px;min-height:52px">${T("تسجيل هذا الصف (الجهد الواقف والقطرين المسجلين والتباعدين المحسوبين)","Record this row (the standing voltage, the two recorded diameters and the two computed spacings)")}</button>
    <p class="small lab-hint" id="edHint"></p>
-   ${b15TabsHTML("ed")}
+   <div id="edTblPanel" style="display:none"></div>
+   <div id="edData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#edHint");
+  const svg=q("#ed2Svg");
+  const sampleNames=["A","B","C"];
   const over=()=>b.power&&b.Vset>b.range;
-  const paint=()=>{
-    const sc=q("#edScene");if(sc)sc.innerHTML=edSceneSVG(b);
-    const vm=q("#edVM");if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeterR(b.power?b.Vset:0,b.range);
-    const pw=q("#edPwr");if(pw)pw.innerHTML=b15PwrHTML("edPwrBtn",b.power);
-    const pb=q("#edPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
-    const ht=q("#edHeat");if(ht)ht.innerHTML=`<button type="button" class="b15-pwr${b.heater?" on":""}" id="edHeatBtn" aria-pressed="${b.heater}"><span class="b15-track"><span class="b15-knob"></span></span><span>${b.heater?T("سخّان المدفع: يعمل","Gun heater: ON"):T("سخّان المدفع: مطفأ","Gun heater: OFF")}</span></button>`;
-    const hb=q("#edHeatBtn");if(hb)hb.onclick=()=>{b.heater=!b.heater;paint();};
+  const paintScene=()=>{if(svg)svg.innerHTML=edSceneInner(b);};
+  const paintVM=()=>{const vm=q("#edVM");if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeterR(b.power?b.Vset:0,b.range);};
+  const paintState=()=>{
+    const smp=edSample(b);
+    const tb=q("#edTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+session.rows.length+")";
+    const st=q("#edStat");
+    if(st)st.textContent=T("صفوف هذا الهدف: "+AR(session.rows.length),"Rows of this target: "+session.rows.length);
+    stage.querySelectorAll("[data-tsample]").forEach(ch=>{
+      const ix=+ch.dataset.tsample,ss=b.samples[ix];
+      const dn=ss.rows.length>=LAB_ED.MINROWS&&(Math.max.apply(null,ss.rows.map(r=>r.V))-Math.min.apply(null,ss.rows.map(r=>r.V)))>=LAB_ED.MINSPAN;
+      ch.textContent=T("الهدف ","Target ")+sampleNames[ix]+(ix===0?T(" (جرافيت)"," (graphite)"):"")+(dn?T("، مكتمل"," , complete"):"");
+      ch.classList.toggle("on",(b.ix||0)===ix);
+      ch.classList.toggle("done",dn);
+    });
     stage.querySelectorAll("[data-range]").forEach(ch=>ch.classList.toggle("on",b.range===+ch.dataset.range));
     const ov=q("#edOvl");if(ov)ov.style.display=over()?"":"none";
+    const ti=q("#edTgtIn"),to=q("#edTgtOut");
+    if(ti){ti.textContent=T("الحلقة الداخلية","Inner ring")+(b.pendD1!=null?T("، سُجّل قطرها "," , diameter recorded ")+b.pendD1.toFixed(1)+" mm":"");ti.classList.toggle("on",b.tgt==="in");ti.classList.toggle("done",b.pendD1!=null);}
+    if(to){to.textContent=T("الحلقة الخارجية","Outer ring")+(b.pendD2!=null?T("، سُجّل قطرها "," , diameter recorded ")+b.pendD2.toFixed(1)+" mm":"");to.classList.toggle("on",b.tgt==="out");to.classList.toggle("done",b.pendD2!=null);}
+    const doneSamples=b.samples.filter(ss=>ss.rows.length>=LAB_ED.MINROWS&&(Math.max.apply(null,ss.rows.map(r=>r.V))-Math.min.apply(null,ss.rows.map(r=>r.V)))>=LAB_ED.MINSPAN).length;
+    const stx=q("#edState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("مدفع إلكتروني يسرّع الإلكترونات بجهد تضبطه بإدارة مقبض الجهد على قاعدة المصدر وتقرؤه على الفولتميتر ذي المديات بالأسفل، والشعاع لا يوجد إلا والطاقة وسخّان المدفع يعملان معًا. الهدف المركّب الآن هو الهدف ","An electron gun accelerates electrons through a voltage you set by rotating the voltage knob on the supply base and read on the ranged voltmeter below, and the beam exists only while the power AND the gun heater are both on. The target fitted now is target ")+sampleNames[b.ix||0]+T(" من 3 على شرائح الأهداف، وإسناد حلقاته المعلن: الداخلية "," of 3 on the target chips, and its stated ring assignment: the inner ring ")+smp.D1.toFixed(3)+" nm"+T(" والخارجية "," and the outer ring ")+smp.D2.toFixed(3)+" nm"+T("، وطول الأنبوبة المعلن من الهدف إلى الشاشة "," , and the stated tube length from target to screen is ")+"L = "+LAB_ED.L+" mm"+T(". لكل هدف صفوفه وجدوله واستخراجه المحفوظة، وإكمال هدف واحد يحقق هدف التجربة (الأهداف المكتملة ",". Each target keeps its own rows, table and extraction preserved, and completing one target achieves the goal of the experiment (completed targets ")+doneSamples+T(" من 3). الطاقة "," of 3). The power is ")+(b.power?T("تعمل","on"):T("مطفأة: اضغط مفتاح الطاقة على قاعدة المصدر في المشهد","off: tap the power rocker on the supply base in the scene"))+T("، وسخّان المدفع "," , and the gun heater is ")+(b.heater?T("يعمل","on"):T("مطفأ: اضغط جسم المدفع في المشهد لتشغيله، فمن غيره الكاثود بارد والحلقات مظلمة","off: tap the body of the gun in the scene to switch it on, for without it the cathode is cold and the rings are dark"))+T("، والجهد الواقف "," , and the standing voltage is ")+b.Vset+" V"+T(" على شبكة المنظم من 10 V، وقطر علامة القياس الواقف "," on the 10 V control grid, and the standing marker diameter is ")+(2*b.mkr).toFixed(1)+" mm"+T(" للحلقة "," for the ")+(b.tgt==="in"?T("الداخلية","inner ring"):T("الخارجية","outer ring"))+T(". تغيير الجهد يصفّر القطرين المسجلين لأن الحلقتين تغيّرتا حجمهما.",". Changing the voltage clears the two recorded diameters, because both rings have changed size.");
   };
-  paint();paintEdData(session);b15WireTabs(stage,"ed",b);
+  const paintAll=()=>{paintScene();paintVM();paintState();paintEdData(session);};
+  session._ed2Paint=paintAll;
+  const fitTarget=ix=>{
+    if(ix===(b.ix||0))return;
+    b.ix=ix;edMirror(session);
+    b.pendD1=null;b.pendD2=null;b.mkr=20;
+    paintAll();
+    const ss=edSample(b);
+    hint.textContent=T("ركّبت الهدف ","You fitted target ")+sampleNames[ix]+T(" بتباعديه المعلنين "," with its stated spacings of ")+ss.D1.toFixed(3)+" / "+ss.D2.toFixed(3)+" nm"+T(": صفوفه المسجلة "," : its recorded rows are ")+ss.rows.length+T("، محفوظة كما تركتها، وحلقتاه تقفان عند قطرين مختلفين عن غيره. بيانات الأهداف الأخرى محفوظة كما هي ولا تتداخل أبدًا."," , preserved exactly as you left them, and its two rings stand at different diameters from the others. The data of the other targets are preserved exactly as they are and never mix.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  stage.querySelectorAll("[data-range]").forEach(ch=>{ch.onclick=()=>{b.range=+ch.dataset.range;paint();};});
-  q("#edCtl").addEventListener("input",e=>{b.Vset=+e.target.value;paint();});
+  q("#edTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#edTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  stage.querySelectorAll("[data-tsample]").forEach(ch=>{ch.onclick=()=>fitTarget(+ch.dataset.tsample);});
+  stage.querySelectorAll("[data-range]").forEach(ch=>{ch.onclick=()=>{b.range=+ch.dataset.range;paintAll();};});
+  q("#edTgtIn").onclick=()=>{b.tgt="in";paintState();};
+  q("#edTgtOut").onclick=()=>{b.tgt="out";paintState();};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the repaints (which
+     replace only the inner content) never drop a drag or
+     its pointer capture. Taps act at pointerdown
+     themselves: the power rocker toggles the power, the gun
+     body toggles the heater, and each marker step pad tap
+     moves the marker by exactly 0.25 mm at pointerdown.
+     The knob and marker drags carry their pointer id, end
+     at pointerup or pointercancel, and are never cancelled
+     by a pointermove that reports no button held. The knob
+     converts its accumulated drag angle through the same
+     angle the scene pointer is drawn at, and the marker
+     converts through the one ED_GEOM definition. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintVM();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/360,r.height/300);
+    const ox=(r.width-360*sc)/2,oy=(r.height-300*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const inRect=(p,g)=>p.x>=g.x&&p.x<=g.x+g.w&&p.y>=g.y&&p.y<=g.y+g.h;
+  const setMarker=mm=>{b.mkr=Math.max(0,Math.min(ED_GEOM.scrR,Math.round(mm*4)/4));};
+  const setV=v=>{
+    const nv=Math.max(LAB_ED.VMIN,Math.min(LAB_ED.VMAX,Math.round(v/LAB_ED.VSTEP)*LAB_ED.VSTEP));
+    if(nv!==b.Vset){b.Vset=nv;b.pendD1=null;b.pendD2=null;}
+  };
+  const knobAng=p=>Math.atan2(p.x-ED_GEOM.knob.x,-(p.y-ED_GEOM.knob.y))*180/Math.PI;
+  const stepPad=(dir,sel)=>{
+    b.sel=sel;
+    setMarker(b.mkr+dir*0.25);
+    const sceneBox=q("#edScene");if(sceneBox)sceneBox.focus();
+    paintAll();
+    hint.textContent=T("خطوة علامة: قطر العلامة الواقف الآن ","Marker step: the standing marker diameter is now ")+(2*b.mkr).toFixed(1)+" mm"+T(" في نافذة القراءة. تابع بوسادتي الخطوة ±0.25 mm أو بأسهم لوحة المفاتيح حتى يقف خط العلامة ودائرتها المتقطعة على حافة حلقة الهدف بالضبط."," in the readout window. Continue with the ±0.25 mm step pads or the keyboard arrows until the marker line and its dashed circle stand exactly on the edge of the target ring.");
+  };
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(inRect(p,ED_GEOM.padL)){stepPad(-1,"padL");return;}
+    if(inRect(p,ED_GEOM.padR)){stepPad(1,"padR");return;}
+    if(inRect(p,ED_GEOM.pwr)){
+      b.sel="pwr";b.power=!b.power;
+      hint.textContent=b.power
+        ?T("تعمل المنصة: إبرة الفولتميتر حيّة، وبضغط جسم المدفع لتشغيل سخّانه تظهر الحلقات ويمكنك القياس والتسجيل.","The bench is on: the voltmeter needle is live, and once you tap the gun body to switch its heater on, the rings appear and you can measure and record.")
+        :T("أُطفئت المنصة: الإبرة عند الصفر والحلقات مظلمة، والتسجيل مرفوض حتى تعيد تشغيلها بضغط مفتاح الطاقة. صفوفك المسجلة محفوظة كما هي.","The bench is off: the needle sits at zero, the rings are dark, and recording is refused until you switch it back on by tapping the power rocker. Your recorded rows are kept as they are.");
+      paintAll();
+      return;
+    }
+    if(inRect(p,ED_GEOM.heat)){
+      b.sel="heat";b.heater=!b.heater;
+      hint.textContent=b.heater
+        ?T("سخّان المدفع يعمل: الكاثود ساخن، فإذا كانت الطاقة تعمل ظهر الشعاع وحلقتا الحيود على الشاشة.","The gun heater is on: the cathode is hot, and if the power is on, the beam and the two diffraction rings appear on the screen.")
+        :T("سخّان المدفع مطفأ: الكاثود بارد فلا شعاع في الأنبوبة والحلقات مظلمة، ولا صف يُسجَّل حتى تعيد تشغيله بضغط جسم المدفع.","The gun heater is off: the cathode is cold, there is no beam in the tube, the rings are dark, and no row is recorded until you switch it back on by tapping the gun body.");
+      paintAll();
+      return;
+    }
+    if(Math.hypot(p.x-ED_GEOM.knob.x,p.y-ED_GEOM.knob.y)<=ED_GEOM.knob.hit){
+      drag={role:"knob",pid:e.pointerId,last:knobAng(p),acc:0,startV:b.Vset};
+      b.sel="knob";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      const sceneBox=q("#edScene");if(sceneBox)sceneBox.focus();
+      e.preventDefault();
+      return;
+    }
+    const mx=ED_GEOM.cx+b.mkr*ED_GEOM.pxMm;
+    if(Math.abs(p.x-mx)<=11&&p.y>=48&&p.y<=168){
+      drag={role:"marker",pid:e.pointerId};
+      b.sel="marker";
+      setMarker((p.x-ED_GEOM.cx)/ED_GEOM.pxMm);
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      const sceneBox=q("#edScene");if(sceneBox)sceneBox.focus();
+      e.preventDefault();
+      paintSoon();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    if(drag.role==="marker")setMarker((p.x-ED_GEOM.cx)/ED_GEOM.pxMm);
+    else if(drag.role==="knob"){
+      const a=knobAng(p);
+      let d=a-drag.last;
+      if(d>180)d-=360;else if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      setV(drag.startV+drag.acc*0.75);
+    }
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#edScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    if(b.sel==="knob"){setV(b.Vset+(up?LAB_ED.VSTEP:-LAB_ED.VSTEP));}
+    else{b.sel="marker";setMarker(b.mkr+(up?0.25:-0.25));}
+    paintAll();
+  });
+  q("#edRecD").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها بضغط مفتاح الطاقة على قاعدة المصدر أولًا، فمن غير طاقة الإبرة عند الصفر والحلقات مظلمة ولا تسجيل.","The power is off: switch it on by tapping the power rocker on the supply base first; with no power the needle sits at zero, the rings are dark and recording is disabled.");return;}
+    if(!b.heater){hint.textContent=T("سخّان المدفع مطفأ: الكاثود بارد فلا شعاع في الأنبوبة والحلقات مظلمة. شغّله بضغط جسم المدفع في المشهد أولًا.","The gun heater is off: the cathode is cold, there is no beam in the tube and the rings are dark. Switch it on by tapping the body of the gun in the scene first.");return;}
+    if(!(b.mkr>0)){hint.textContent=T("العلامة عند المركز: اسحبها بيدك على مسطرة الشاشة حتى يقف خطها على حافة الحلقة الهدف أولًا.","The marker is at the centre: drag it by hand on the screen ruler until its line stands on the edge of the target ring first.");return;}
+    if(b.tgt==="in")b.pendD1=2*b.mkr;else b.pendD2=2*b.mkr;
+    paintAll();
+    hint.textContent=T("سُجّل قطر الحلقة ","The diameter of the ")+(b.tgt==="in"?T("الداخلية","inner ring"):T("الخارجية","outer ring"))+T(" وهو قطر العلامة الواقف نفسه في نافذة القراءة: "," was recorded, and it is the standing marker diameter itself in the readout window: ")+(2*b.mkr).toFixed(1)+" mm"+T(". اختر الحلقة الأخرى من شريحتي الحلقات واسحب العلامة إلى حافتها وسجّل قطرها، ثم سجّل الصف.",". Choose the other ring from the two ring chips, drag the marker to its edge and record its diameter, then record the row.");
+  };
   q("#edRec").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة الإبرة عند الصفر والحلقات مظلمة ولا تسجيل.","The power is off: switch it on first; with no power the needle sits at zero, the rings are dark and recording is disabled.");return;}
-    if(!b.heater){hint.textContent=T("سخّان المدفع مطفأ: الكاثود بارد فلا شعاع في الأنبوبة والحلقات مظلمة، ولا صف يُسجَّل. شغّل السخّان بزرّه أولًا.","The gun heater is off: the cathode is cold, there is no beam in the tube, the rings are dark, and no row is recorded. Switch the heater on with its button first.");return;}
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها بضغط مفتاح الطاقة على قاعدة المصدر أولًا، فمن غير طاقة الإبرة عند الصفر والحلقات مظلمة ولا تسجيل.","The power is off: switch it on by tapping the power rocker on the supply base first; with no power the needle sits at zero, the rings are dark and recording is disabled.");return;}
+    if(!b.heater){hint.textContent=T("سخّان المدفع مطفأ: الكاثود بارد فلا شعاع في الأنبوبة والحلقات مظلمة، ولا صف يُسجَّل. شغّله بضغط جسم المدفع في المشهد أولًا.","The gun heater is off: the cathode is cold, there is no beam in the tube, the rings are dark, and no row is recorded. Switch it on by tapping the body of the gun in the scene first.");return;}
     if(over()){hint.textContent=T("زيادة حمل على مدى الفولتميتر المختار: بدّل إلى مدى 300 V حتى تستطيع قراءة الجهد بصدق، ثم سجّل.","Overload on the selected voltmeter range: switch to the 300 V range so you can read the voltage honestly, then record.");return;}
-    let D1=parseReading(q("#edD1").value),D2=parseReading(q("#edD2").value);
-    /* Round each typed diameter ONCE, here at record time, to the screen
-       ruler least count of 0.5 mm, and write the rounded values back into
-       the boxes: displayed equals stored equals scored. */
-    if(!isNaN(D1))D1=Math.round(D1*2)/2;
-    if(!isNaN(D2))D2=Math.round(D2*2)/2;
-    if(isNaN(D1)||isNaN(D2)||!(D1>0)||!(D2>0)){hint.textContent=T("اكتب قطري الحلقتين كما قرأتهما على مسطرة الشاشة أولًا، لأقرب 0.5 مليمتر.","Type the two ring diameters as you read them on the screen ruler first, to the nearest 0.5 mm.");return;}
-    if(!(D2>D1)){hint.textContent=T("القطر الخارجي يجب أن يكون أكبر من الداخلي: الحلقة الخارجية أوسع دائمًا. راجع قراءتيك على المسطرة.","The outer diameter must be larger than the inner one: the outer ring is always wider. Review your two readings on the ruler.");return;}
-    if(D2>110){hint.textContent=T("القطر الخارجي أكبر من مدى مسطرة الشاشة: راجع قراءتك، فالمسطرة تنتهي عند 55 مليمترًا في كل اتجاه.","The outer diameter is beyond the screen ruler: review your reading, since the ruler ends at 55 mm in each direction.");return;}
-    q("#edD1").value=D1.toFixed(1);q("#edD2").value=D2.toFixed(1);
+    if(b.pendD1==null||b.pendD2==null){hint.textContent=T("سجّل قطري الحلقتين أولًا عند هذا الجهد: اختر كل حلقة من شريحتيها، واسحب العلامة إلى حافتها، واضغط زر تسجيل قطر الحلقة. تغيير الجهد يصفّر القطرين لأن الحلقتين تغيّرتا حجمهما.","Record the two ring diameters first at this voltage: choose each ring from its chip, drag the marker to its edge, and press Record this ring's diameter. Changing the voltage clears the two diameters because both rings have changed size.");return;}
+    const D1=b.pendD1,D2=b.pendD2;
+    if(!(D2>D1)){hint.textContent=T("القطر الخارجي المسجل يجب أن يكون أكبر من الداخلي: الحلقة الخارجية أوسع دائمًا. راجع قراءتيك على المسطرة: ربما سجّلت الحلقتين بالترتيب المعكوس.","The recorded outer diameter must be larger than the inner one: the outer ring is always wider. Review your two readings on the ruler: you may have recorded the two rings in the reversed order.");return;}
     const row={V:b.Vset,D1:D1,D2:D2,d1:edSpacing(b.Vset,D1),d2:edSpacing(b.Vset,D2)};
     const ix=session.rows.findIndex(r=>r.V===row.V);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.rows.sort((x,y)=>x.V-y.V);
-    paintEdData(session);
-    hint.textContent=T("سُجّل الصف في الجدول بتباعديه المحسوبين من هندسة الأنبوبة. غيّر الجهد بالمنظم وكرر القياس عند جهد آخر.","Row recorded in the table with its two spacings computed from the tube geometry. Change the voltage with the control and repeat the measurement at another voltage.");
+    paintAll();
+    hint.textContent=T("سُجّل الصف في جدول هذا الهدف بتباعديه المحسوبين من هندسة الأنبوبة. أدر مقبض الجهد بسحبه إلى جهد آخر وكرر القياس.","Row recorded in the table of this target with its two spacings computed from the tube geometry. Rotate the voltage knob by dragging it to another voltage and repeat the measurement.");
   };
+  paintAll();
 }
 function paintEdData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#edPaneT"),pG=stage.querySelector("#edPaneG");
-  if(!pT||!pG)return;
+  const pT=stage.querySelector("#edTblPanel"),pD=stage.querySelector("#edData");
+  if(!pT||!pD)return;
   const b=session.bench,rows=session.rows;
+  if(!Array.isArray(b.samples))return;
+  const smp=edSample(b);
+  const sampleNames=["A","B","C"];
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول الهدف ","Table of target ")}<b>Target ${sampleNames[b.ix||0]}</b>${T(" بتباعديه المعلنين "," with its stated spacings of ")}<b dir="ltr">${smp.D1.toFixed(3)} / ${smp.D2.toFixed(3)} nm</b>${T(" وطول الأنبوبة المعلن "," and the stated tube length ")}<b dir="ltr">L = ${LAB_ED.L} mm</b>${T(". كل صف يُختم بالجهد الواقف على مقبض الجهد وقطري العلامة المسجلين على شبكتهما من 0.5 مليمتر لحظة التسجيل، ويُحسب تباعدا الحلقتين منهما بهندسة الأنبوبة."," . Every row is stamped with the standing voltage on the voltage knob and the two marker diameters recorded on their 0.5 mm grid at the moment of recording, and the two ring spacings are computed from them by the tube geometry.")}</p>`;
   if(!rows.length){
-    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا صفوف بعد: شغّل الطاقة، واضبط جهدًا، واقرأه على الفولتميتر، وقِس قطري الحلقتين على مسطرة الشاشة واكتبهما وسجّل.","No rows yet: switch the power on, set a voltage, read it on the voltmeter, measure the two ring diameters on the screen ruler, type them, and record.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذا الهدف: شغّل الطاقة والسخّان من المشهد، وأدر مقبض الجهد بسحبه، واسحب العلامة إلى حافتي الحلقتين وسجّل قطريهما ثم سجّل الصف.","No rows yet for this target: switch the power and the heater on in the scene, rotate the voltage knob by dragging it, drag the marker to the edges of the two rings and record their diameters, then record the row.")}</p>`;
   }else{
-    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.V}</td><td dir="ltr">${r.D1.toFixed(1)}</td><td dir="ltr">${r.D2.toFixed(1)}</td><td dir="ltr">${r.d1.toFixed(4)}</td><td dir="ltr">${r.d2.toFixed(4)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("جهد التسريع V (فولت)","Accelerating voltage V (volts)")}</th><th>${T("قطر الداخلية D1 (mm)","Inner diameter D1 (mm)")}</th><th>${T("قطر الخارجية D2 (mm)","Outer diameter D2 (mm)")}</th><th>${T("تباعدك من الداخلية d (nm)","Your spacing from the inner ring d (nm)")}</th><th>${T("تباعدك من الخارجية d (nm)","Your spacing from the outer ring d (nm)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.V}</td><td dir="ltr">${r.D1.toFixed(1)}</td><td dir="ltr">${r.D2.toFixed(1)}</td><td dir="ltr">${r.d1.toFixed(4)}</td><td dir="ltr">${r.d2.toFixed(4)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("جهد التسريع V (فولت)","Accelerating voltage V (volts)")}</th><th>${T("قطر الداخلية D1 (mm)","Inner diameter D1 (mm)")}</th><th>${T("قطر الخارجية D2 (mm)","Outer diameter D2 (mm)")}</th><th>${T("تباعدك من الداخلية d (nm)","Your spacing from the inner ring d (nm)")}</th><th>${T("تباعدك من الخارجية d (nm)","Your spacing from the outer ring d (nm)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
-  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintEdData(session);};});
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);if(session._ed2Paint)session._ed2Paint();};});
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Target ${sampleNames[b.ix||0]}${T(" : لوغاريتم طولك الموجي من الحلقة الرئيسية مقابل لوغاريتم الجهد، ومتوسط تباعد الحلقة الرئيسية"," : the logarithm of your wavelength from the main ring against the logarithm of the voltage, and the mean spacing of the main ring")}</h3>`;
   const span=rows.length?Math.max.apply(null,rows.map(r=>r.V))-Math.min.apply(null,rows.map(r=>r.V)):0;
   if(rows.length<LAB_ED.MINROWS||span<LAB_ED.MINSPAN){
     const miss=[];
     if(rows.length<LAB_ED.MINROWS)miss.push(T("صفوف عند جهود مختلفة: "+AR(rows.length)+" من "+AR(LAB_ED.MINROWS),"rows at different voltages: "+rows.length+" of "+LAB_ED.MINROWS));
     if(span<LAB_ED.MINSPAN)miss.push(T("امتداد جهد لا يقل عن "+AR(LAB_ED.MINSPAN)+" V (عندك الآن "+AR(span)+" V)","a voltage span of at least "+LAB_ED.MINSPAN+" V (you currently have "+span+" V)"));
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل البيانات. الناقص الآن: ","The graph and extraction unlock when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل بيانات هذا الهدف. الناقص الآن: ","The graph and extraction unlock when the data of this target is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    pD.innerHTML=out;
     return;
   }
-  const pts=rows.map(r=>({x:Math.log(r.V),y:Math.log(r.D1*LAB_ED.D1/(2*LAB_ED.L))}));
+  const pts=rows.map(r=>({x:Math.log(r.V),y:Math.log(r.D1*smp.D1/(2*LAB_ED.L))}));
   const fit=labFit(pts,"x","y");
   const mx=pts.reduce((s,p)=>s+p.x,0)/pts.length,my=pts.reduce((s,p)=>s+p.y,0)/pts.length;
   let sxy=0,sxx=0;pts.forEach(p=>{sxy+=(p.x-mx)*(p.y-my);sxx+=(p.x-mx)*(p.x-mx);});
-  const lamFirst=rows[0].D1*LAB_ED.D1/(2*LAB_ED.L);
+  const lamFirst=rows[0].D1*smp.D1/(2*LAB_ED.L);
   if(!fit){
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خط استخراج صالحًا. راجع الجدول واحذف أي صف غير منطقي ثم قِس من جديد.","The current readings do not give a usable extraction line. Review the table, delete any row that looks wrong, and measure again.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خط استخراج صالحًا. راجع الجدول واحذف أي صف غير منطقي ثم قِس من جديد.","The current readings do not give a usable extraction line. Review the table, delete any row that looks wrong, and measure again.")}</p>`;
+    pD.innerHTML=out;
     return;
   }
   const slopeDiff=Math.abs(fit.slope-(-0.5))/0.5*100;
   const meanD1=rows.reduce((s,r)=>s+r.d1,0)/rows.length;
-  const errD=Math.abs(meanD1-LAB_ED.D1)/LAB_ED.D1*100;
+  const errD=Math.abs(meanD1-smp.D1)/smp.D1*100;
   const score=Math.max(0,Math.min(100,Math.round(100-(slopeDiff+errD)/2)));
   let html=labPlot12(pts,{prefix:"edG",aria:T("رسم لوغاريتم طولك الموجي من الحلقة الرئيسية مقابل لوغاريتم الجهد مع خط أفضل مطابقة","Graph of the logarithm of your wavelength from the main ring against the logarithm of the voltage, with a best fit line"),xTitle:"ln V",yTitle:"ln λ (nm)",fit:fit,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(2)});
   html+=`<p class="lab-eq" dir="ltr">ln λ = ${fit.slope.toFixed(3)} · ln V ${fit.inter<0?"-":"+"} ${Math.abs(fit.inter).toFixed(3)}</p>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("خطوة حساب الطول الموجي من صفك الأول: λ = قطر الداخلية × تباعد الجرافيت المقبول ÷ ضعف طول الأنبوبة، بأرقام صفك أنت","Wavelength step from your first row: λ = inner diameter × accepted graphite spacing ÷ twice the tube length, with your own row's numbers")}</span><b dir="ltr">${rows[0].D1.toFixed(1)} × ${LAB_ED.D1} ÷ ${2*LAB_ED.L} = ${lamFirst.toFixed(4)} nm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة حساب الطول الموجي من صفك الأول: λ = قطر الداخلية × تباعد الهدف المقبول ÷ ضعف طول الأنبوبة، بأرقام صفك أنت","Wavelength step from your first row: λ = inner diameter × accepted target spacing ÷ twice the tube length, with your own row's numbers")}</span><b dir="ltr">${rows[0].D1.toFixed(1)} × ${smp.D1} ÷ ${2*LAB_ED.L} = ${lamFirst.toFixed(4)} nm</b></div>
      <div class="lab-xrow"><span>${T("خطوة حساب الميل: مجموع (ln V − متوسطه) × (ln λ − متوسطه) ÷ مجموع (ln V − متوسطه)²، من صفوفك كلها","Slope step: sum of (ln V − its mean) × (ln λ − its mean) ÷ sum of (ln V − its mean)², over all your rows")}</span><b dir="ltr">${sxy.toFixed(3)} ÷ ${sxx.toFixed(3)} = ${fit.slope.toFixed(3)}</b></div>
      <div class="lab-xrow"><span>${T("خطوة حساب متوسط التباعد: مجموع تباعدات الحلقة الرئيسية من صفوفك ÷ عدد الصفوف","Mean spacing step: the sum of your main-ring spacings from your rows ÷ the number of rows")}</span><b dir="ltr">${rows.map(r=>r.d1.toFixed(4)).join(" + ")} ÷ ${rows.length} = ${meanD1.toFixed(4)} nm</b></div>
      <div class="lab-xrow"><span>${T("ميل خطك على الرسم اللوغاريتمي المزدوج","Slope of your line on the log-log plot")}</span><b dir="ltr">${fit.slope.toFixed(3)}</b></div>
      <div class="lab-xrow"><span>${T("ميل دي برولي المتوقع: λ تتناسب مع 1 على جذر V","Expected de Broglie slope: λ proportional to 1 over root V")}</span><b dir="ltr">-0.500</b></div>
      <div class="lab-xrow"><span>${T("نسبة الفرق في الميل","Percentage difference of the slope")}</span><b dir="ltr">${slopeDiff.toFixed(1)}%</b></div>
      <div class="lab-xrow"><span>${T("متوسط تباعدك للحلقة الرئيسية (الداخلية)","Your mean spacing for the main (inner) ring")}</span><b dir="ltr">${meanD1.toFixed(4)} nm</b></div>
-     <div class="lab-xrow"><span>${T("تباعد الجرافيت المقبول للحلقة الرئيسية","Accepted graphite spacing of the main ring")}</span><b dir="ltr">${LAB_ED.D1} nm</b></div>
+     <div class="lab-xrow"><span>${T("تباعد الهدف المقبول للحلقة الرئيسية","Accepted target spacing of the main ring")}</span><b dir="ltr">${smp.D1} nm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ متوسط التباعد","Percentage error of the mean spacing")}</span><b dir="ltr">${errD.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="edFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pG.innerHTML=html;
-  const fb=pG.querySelector("#edFinish");
+  const sumLine=b.samples.map((ss,i2)=>{
+    const dn2=ss.rows.length>=LAB_ED.MINROWS&&(Math.max.apply(null,ss.rows.map(r=>r.V))-Math.min.apply(null,ss.rows.map(r=>r.V)))>=LAB_ED.MINSPAN;
+    return "Target "+sampleNames[i2]+": "+(dn2?T("مكتمل","complete"):T("صفوف ","rows ")+ss.rows.length+"/"+LAB_ED.MINROWS);
+  }).join(T(" · "," · "));
+  html+=`<p class="small" style="margin:10px 0 0">${T("تقدّم الأهداف: ","Targets progress: ")}${sumLine}</p>`;
+  pD.innerHTML=out+html;
+  const fb=pD.querySelector("#edFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
     const explain=T(
-      "حققت فرضية دي برولي بنفسك: سرّعت إلكترونات بجهود قرأتها على فولتميتر ذي مديات، وقست قطري حلقتي حيود الجرافيت على مسطرة الشاشة عند "+AR(rows.length)+" جهود مختلفة، فحسبت المنصة من كل قطر تباعد الحلقة من هندسة الأنبوبة المعلنة. ورسم لوغاريتم طولك الموجي من الحلقة الرئيسية مقابل لوغاريتم الجهد استقام على خط ميله "+AR(fit.slope.toFixed(3))+" مقابل ميل دي برولي المتوقع -0.500، بنسبة فرق "+AR(slopeDiff.toFixed(1))+"٪، وجاء متوسط تباعدك للحلقة الرئيسية "+AR(meanD1.toFixed(4))+" nm مقابل المقبول "+AR(LAB_ED.D1)+" nm، بنسبة خطأ "+AR(errD.toFixed(1))+"٪. الدرس: الإلكترون، وهو جسيم له كتلة وشحنة، حيّد على البلورة كما تحيّد الأشعة السينية تمامًا، لأن طول موجته h على زخمه عند هذه الجهود بحجم تباعدات الذرات، وكلما زاد الجهد قصُر الطول الموجي وضاقت الحلقات بمقدار الجذر التربيعي بالضبط.",
-      "You tested the de Broglie hypothesis yourself: you accelerated electrons through voltages you read on a ranged voltmeter and measured the diameters of the two graphite diffraction rings on the screen ruler at "+rows.length+" different voltages, and the bench computed each ring spacing from the stated tube geometry. Your graph of the logarithm of your wavelength from the main ring against the logarithm of the voltage straightened onto a line of slope "+fit.slope.toFixed(3)+" against the expected de Broglie slope of -0.500, a percentage difference of "+slopeDiff.toFixed(1)+"%, and your mean spacing for the main ring came out as "+meanD1.toFixed(4)+" nm against the accepted "+LAB_ED.D1+" nm, a percentage error of "+errD.toFixed(1)+"%. The lesson: the electron, a particle with mass and charge, diffracted on the crystal exactly as X-rays do, because its wavelength, h over its momentum, is the size of atomic spacings at these voltages, and the higher the voltage, the shorter the wavelength and the narrower the rings, by exactly a square root.");
+      "حققت فرضية دي برولي بنفسك على الهدف "+sampleNames[b.ix||0]+": سرّعت إلكترونات بجهود قرأتها على فولتميتر ذي مديات، وقست قطري حلقتي حيود الهدف بسحب علامة القياس بيدك على مسطرة الشاشة عند "+AR(rows.length)+" جهود مختلفة، فحسبت المنصة من كل قطر تباعد الحلقة من هندسة الأنبوبة المعلنة. ورسم لوغاريتم طولك الموجي من الحلقة الرئيسية مقابل لوغاريتم الجهد استقام على خط ميله "+AR(fit.slope.toFixed(3))+" مقابل ميل دي برولي المتوقع -0.500، بنسبة فرق "+AR(slopeDiff.toFixed(1))+"٪، وجاء متوسط تباعدك للحلقة الرئيسية "+AR(meanD1.toFixed(4))+" nm مقابل المقبول "+AR(smp.D1)+" nm، بنسبة خطأ "+AR(errD.toFixed(1))+"٪. الدرس: الإلكترون، وهو جسيم له كتلة وشحنة، حيّد على البلورة كما تحيّد الأشعة السينية تمامًا، لأن طول موجته h على زخمه عند هذه الجهود بحجم تباعدات الذرات، وكلما زاد الجهد قصُر الطول الموجي وضاقت الحلقات بمقدار الجذر التربيعي بالضبط.",
+      "You tested the de Broglie hypothesis yourself on target "+sampleNames[b.ix||0]+": you accelerated electrons through voltages you read on a ranged voltmeter and measured the diameters of the two diffraction rings of the target by dragging the measuring marker by hand on the screen ruler at "+rows.length+" different voltages, and the bench computed each ring spacing from the stated tube geometry. Your graph of the logarithm of your wavelength from the main ring against the logarithm of the voltage straightened onto a line of slope "+fit.slope.toFixed(3)+" against the expected de Broglie slope of -0.500, a percentage difference of "+slopeDiff.toFixed(1)+"%, and your mean spacing for the main ring came out as "+meanD1.toFixed(4)+" nm against the accepted "+smp.D1+" nm, a percentage error of "+errD.toFixed(1)+"%. The lesson: the electron, a particle with mass and charge, diffracted on the crystal exactly as X-rays do, because its wavelength, h over its momentum, is the size of atomic spacings at these voltages, and the higher the voltage, the shorter the wavelength and the narrower the rings, by exactly a square root.");
     completeExp(session.exp,score,explain);
+    if(session._ed2Paint)session._ed2Paint();
   };
 }
 
@@ -48172,51 +48380,59 @@ Object.assign(LAB_DEFS,{
   },
 
   /* Experiment 54: ELECTRON DIFFRACTION. A diffraction tube
-     bench in the reading pattern of Exp 51: the learner
-     sets the accelerating voltage, reads it on the ranged
-     voltmeter, measures the two ring diameters on the
-     screen ruler across the tube, and records the row with
-     the two spacings computed from the stated geometry. At
-     least four voltages spanning at least 170 V unlock the
-     extraction: the log-log slope against minus one half,
-     and the mean main-ring spacing against the accepted
-     graphite spacing. */
+     bench in the direct-manipulation paradigm of Exp 51 and
+     53: the learner switches the power with the rocker on
+     the supply base and the gun heater by tapping the gun
+     body, rotates the voltage knob by dragging it, reads
+     the voltage on the ranged voltmeter, and measures the
+     two ring diameters by dragging the measuring marker by
+     hand on the screen ruler (step pads and keyboard arrows
+     refine it by 0.25 mm of radius, so diameters stand on
+     the 0.5 mm ruler grid), recording each diameter and
+     then the row. Three target foils (the shipped graphite
+     plus two further stated spacings), each with its own
+     preserved rows; at least four voltages spanning at
+     least 170 V unlock the extraction: the log-log slope
+     against minus one half, and the mean main-ring spacing
+     against the accepted spacing of the fitted target. */
   54:{
     n:54,kind:"bench",
     formula:"\\lambda = \\frac{h}{\\sqrt{2 m_e e V}}, \\qquad d = \\frac{2 L \\lambda}{D}",
     init(session){
-      session.bench={power:false,heater:false,Vset:200,range:300,tab:"t"};
+      session.bench={power:false,heater:false,Vset:200,range:300,samples:edMakeSamples(),ix:0,tblOpen:false,sel:"knob",mkr:20,tgt:"in",pendD1:null,pendD2:null};
     },
     instructions:{
       ar:{
-        aim:"التحقق من فرضية دي برولي بقياس حلقتي حيود الإلكترونات على الجرافيت عند جهود تسريع مختلفة تقرؤها على فولتميتر ذي مديات.",
-        idea:"دي برولي اقترح أن كل جسيم متحرك يحمل طولًا موجيًا يساوي ثابت بلانك على زخمه، فإلكترون سرّعه جهد V طوله الموجي يتناسب مع واحد على جذر V. وعند جهود مئات الفولتات يكون هذا الطول بحجم التباعدات بين ذرات البلورة، فتعمل مستويات الجرافيت عمل محزز: لا تنعكس الحزمة بقوة إلا عند زوايا براج، ويرسم مخروط الحيود لكل عائلة مستويات حلقة متوهجة على الشاشة. والحلقتان لعائلتين: الداخلية لتباعد 0.213 nm والخارجية لتباعد 0.123 nm، وكلما زاد الجهد قصُر الطول الموجي وضاقت الحلقتان معًا بنفس نسبة الجذر.",
+        aim:"التحقق من فرضية دي برولي بقياس حلقتي حيود الإلكترونات على أهداف متعددة التبلور عند جهود تسريع مختلفة تقرؤها على فولتميتر ذي مديات.",
+        idea:"دي برولي اقترح أن كل جسيم متحرك يحمل طولًا موجيًا يساوي ثابت بلانك على زخمه، فإلكترون سرّعه جهد V طوله الموجي يتناسب مع واحد على جذر V. وعند جهود مئات الفولتات يكون هذا الطول بحجم التباعدات بين ذرات البلورة، فتعمل مستويات الهدف عمل محزز: لا تنعكس الحزمة بقوة إلا عند زوايا براج، ويرسم مخروط الحيود لكل عائلة مستويات حلقة متوهجة على الشاشة. والحلقتان لعائلتين: الداخلية للتباعد الأكبر والخارجية للتباعد الأصغر، وكلما زاد الجهد قصُر الطول الموجي وضاقت الحلقتان معًا بنفس نسبة الجذر. وعلى المنصة ثلاثة أهداف: الهدف A هو الجرافيت بتباعديه 0.213 و0.123 nm، والهدفان B وC هدفان آخران بتباعدين معلنين مختلفين، ولكل هدف صفوفه واستخراجه المحفوظة، وإكمال هدف واحد يحقق هدف التجربة.",
         steps:[
-          "شغّل طاقة المنصة. لاحظ طول الأنبوبة المعلن 55 mm من الهدف إلى الشاشة وإسناد الحلقات المعلن: الداخلية 0.213 nm والخارجية 0.123 nm.",
+          "اختر الهدف الأول من شرائح الأهداف فوق المشهد، ثم شغّل الطاقة بضغط مفتاح الطاقة على قاعدة مصدر الجهد العالي في المشهد، وشغّل سخّان المدفع بضغط جسم المدفع الإلكتروني في المشهد: لا شعاع ولا حلقات إلا والطاقة والسخّان يعملان معًا. لاحظ طول الأنبوبة المعلن 55 mm من الهدف إلى الشاشة وإسناد حلقتي هدفك المعلن فوق المشهد.",
           "اختر مدى الفولتميتر المناسب لجهدك من شرائح المدى: مدى 300 V يغطي الجهود كلها، ومدى 150 V أدق قراءة تحت 150 V لكنه يثبّت الإبرة مع تحذير زيادة حمل فوقها.",
-          "اضبط الجهد الأول بالمنظم واقرأ قيمته الحقيقية على قرص الفولتميتر: الإبرة تقف على الجهد المضبوط بالضبط عند تدريج المدى المختار.",
-          "قِس قطر الحلقة الداخلية على مسطرة الشاشة عبر الأنبوبة من حافتها إلى حافتها المقابلة مارًا بالمركز، مقدّرًا لأقرب 0.5 مليمتر، واكتبه في خانته، ثم قِس قطر الخارجية واكتبه.",
-          "اضغط زر تسجيل هذا الصف: يحفظ الصف الجهد والقطرين والتباعدين المحسوبين من هندسة الأنبوبة المعلنة.",
+          "أدر مقبض الجهد على قاعدة المصدر بسحبه بيدك حول مركزه حتى يقف عند جهدك الأول على شبكته من 10 V، واقرأ قيمته الحقيقية على قرص الفولتميتر بالأسفل: الإبرة تقف على الجهد المضبوط بالضبط عند تدريج المدى المختار. وتغيير الجهد بعد ذلك يصفّر أي قطرين مسجلين، لأن الحلقتين تغيّرتا حجمهما.",
+          "اختر الحلقة الداخلية من شريحتي الحلقات، ثم اسحب علامة القياس بيدك على مسطرة الشاشة حتى يقف خطها ودائرتها المتقطعة على الحافة الخارجية للحلقة الداخلية بالضبط، واضبط الحافة بوسادتي خطوة العلامة ±0.25 mm أسفل المشهد (كل ضغطة تحرّك العلامة ربع مليمتر من نصف القطر وتُطبَّق لحظة الضغط نفسها) أو بأسهم لوحة المفاتيح بعد الضغط على العلامة أو المقبض لتركيز مساحة العمل، واقرأ قطر العلامة الواقف في نافذة قراءة قطر العلامة أسفل المشهد، ثم اضغط زر تسجيل قطر هذه الحلقة.",
+          "اختر الحلقة الخارجية من شريحتها وكرر: اسحب العلامة إلى حافتها واضبطها بالوسادتين أو بالأسهم وسجّل قطرها. القطر المسجل هو دائمًا ضعف موضع العلامة الواقف، على شبكة المسطرة من 0.5 مليمتر.",
+          "اضغط زر تسجيل هذا الصف: يحفظ الصف الجهد الواقف والقطرين المسجلين والتباعدين المحسوبين من هندسة الأنبوبة المعلنة، ويظهر في جدول القراءات خلف زر الجدول داخل مساحة العمل.",
           "كرر عند ثلاثة جهود أخرى مختلفة على الأقل، بحيث يمتد أعلى جهد عندك عن أدناه بمقدار 170 V على الأقل، ليمتد خطك اللوغاريتمي على مدى واسع.",
-          "افتح تبويب «الرسم والاستخراج»: اقرأ ميل خطك اللوغاريتمي المزدوج مقابل ميل دي برولي المتوقع سالب نصف، ومتوسط تباعدك للحلقة الرئيسية مقابل المقبول، ثم اضغط زر إنهاء التجربة."
+          "افتح جدول القراءات بزر الجدول لمراجعة صفوف هذا الهدف، ثم انظر أسفل مساحة العمل: الرسم والاستخراج يظهران تلقائيًا عند اكتمال البيانات، فاقرأ ميل خطك اللوغاريتمي المزدوج مقابل ميل دي برولي المتوقع سالب نصف، ومتوسط تباعدك للحلقة الرئيسية مقابل مقبول هذا الهدف، ثم اضغط زر إنهاء التجربة."
         ],
-        extract:"من قطر الحلقة الداخلية في كل صف تحسب المنصة طولك الموجي بالهندسة المعلنة: الطول الموجي يساوي القطر في تباعد الجرافيت المقبول على ضعف طول الأنبوبة، ثم ترسم لوغاريتم طولك الموجي مقابل لوغاريتم الجهد وتُمرّر خط أفضل مطابقة بالمربعات الصغرى: ميله يجب أن يساوي سالب نصف إذا صحّت فرضية دي برولي، وتقارن المنصة ميلك بسالب نصف مع نسبة الفرق. وتحسب أيضًا متوسط تباعد الحلقة الرئيسية من صفوفك كلها بالعلاقة المعلنة وتقارنه بتباعد الجرافيت المقبول 0.213 nm مع نسبة الخطأ.",
-        watch:"أخطاء شائعة: قياس نصف القطر بدل القطر الكامل، وهو خطأ بعامل اثنين يفسد كل تباعد: القطر يُقاس من الحافة إلى الحافة المقابلة مارًا بالمركز على المسطرة نفسها. والتسجيل والفولتميتر في زيادة حمل: الإبرة المثبتة لا تقرأ جهدًا، فبدّل المدى أولًا. وتكديس الجهود في مدى ضيق: ميل الخط اللوغاريتمي من جهود متقاربة يتأرجح بشدة مع خطأ قراءة نصف المليمتر، فالامتداد الواسع المعلن شرط للدقة لا ترف."
+        extract:"من قطر الحلقة الداخلية في كل صف تحسب المنصة طولك الموجي بالهندسة المعلنة: الطول الموجي يساوي القطر في تباعد الهدف المقبول على ضعف طول الأنبوبة، ثم ترسم لوغاريتم طولك الموجي مقابل لوغاريتم الجهد وتُمرّر خط أفضل مطابقة بالمربعات الصغرى: ميله يجب أن يساوي سالب نصف إذا صحّت فرضية دي برولي، وتقارن المنصة ميلك بسالب نصف مع نسبة الفرق. وتحسب أيضًا متوسط تباعد الحلقة الرئيسية من صفوفك كلها بالعلاقة المعلنة وتقارنه بتباعد الهدف المقبول للحلقة الرئيسية مع نسبة الخطأ.",
+        watch:"أخطاء شائعة: وضع خط العلامة على الحلقة من داخلها أو على هالة توهجها بدل حافتها الحادة الخارجية: الحافة الحادة هي القراءة، والتوهج حولها خداع بصري لا يصلحه أي حساب، ومركز الحافة يُصاد بوسادتي الخطوة أو بالأسهم بعد السحب الخشن. والتسجيل والفولتميتر في زيادة حمل: الإبرة المثبتة لا تقرأ جهدًا، فبدّل المدى أولًا. وتغيير الجهد بين تسجيل القطرين: الجهد الجديد يصفّر القطرين المسجلين لأن الحلقتين تغيّرتا، فسجّل القطرين والصف عند جهد واحد ثابت. وتكديس الجهود في مدى ضيق: ميل الخط اللوغاريتمي من جهود متقاربة يتأرجح بشدة مع خطأ قراءة نصف المليمتر، فالامتداد الواسع المعلن شرط للدقة لا ترف."
       },
       en:{
-        aim:"To test the de Broglie hypothesis by measuring the two electron diffraction rings on graphite at several accelerating voltages that you read on a ranged voltmeter.",
-        idea:"De Broglie proposed that every moving particle carries a wavelength equal to Planck's constant over its momentum, so an electron accelerated through a voltage V has a wavelength proportional to one over the root of V. At voltages of a few hundred volts this wavelength is the size of the spacings between the atoms of a crystal, so the planes of graphite act as a grating: the beam reflects strongly only at the Bragg angles, and the diffraction cone of each family of planes draws a glowing ring on the screen. The two rings belong to two families: the inner to a spacing of 0.213 nm and the outer to 0.123 nm, and the higher the voltage, the shorter the wavelength and the narrower both rings, by the same root ratio.",
+        aim:"To test the de Broglie hypothesis by measuring the two electron diffraction rings on polycrystalline targets at several accelerating voltages that you read on a ranged voltmeter.",
+        idea:"De Broglie proposed that every moving particle carries a wavelength equal to Planck's constant over its momentum, so an electron accelerated through a voltage V has a wavelength proportional to one over the root of V. At voltages of a few hundred volts this wavelength is the size of the spacings between the atoms of a crystal, so the planes of the target act as a grating: the beam reflects strongly only at the Bragg angles, and the diffraction cone of each family of planes draws a glowing ring on the screen. The two rings belong to two families: the inner to the larger spacing and the outer to the smaller one, and the higher the voltage, the shorter the wavelength and the narrower both rings, by the same root ratio. The bench holds three targets: target A is graphite with its spacings of 0.213 and 0.123 nm, and targets B and C are two further foils with different stated spacings, each target keeping its own rows and extraction preserved, and completing one target achieves the goal of the experiment.",
         steps:[
-          "Switch the bench power on. Note the stated tube length of 55 mm from target to screen and the stated ring assignment: the inner ring 0.213 nm and the outer ring 0.123 nm.",
+          "Choose the first target from the target chips above the scene, then switch the power on by tapping the power rocker on the high-voltage supply base in the scene, and switch the gun heater on by tapping the body of the electron gun in the scene: there is no beam and no rings unless the power and the heater are both on. Note the stated tube length of 55 mm from target to screen and the stated ring assignment of your target above the scene.",
           "Choose the voltmeter range fitting your voltage from the range chips: the 300 V range covers every voltage, and the 150 V range reads more finely below 150 V but pins the needle with an overload warning above it.",
-          "Set your first voltage with the control and read its true value on the voltmeter dial: the needle rests exactly on the set voltage at the graduation of the selected range.",
-          "Measure the diameter of the inner ring on the screen ruler across the tube, from its edge to the opposite edge through the centre, estimating to the nearest 0.5 mm, and type it in its box, then measure the outer diameter and type it.",
-          "Press Record this row: the row stores the voltage, the two diameters, and the two spacings computed from the stated tube geometry.",
+          "Rotate the voltage knob on the supply base by dragging it around its centre until it stands at your first voltage on its 10 V grid, and read its true value on the voltmeter dial below: the needle rests exactly on the set voltage at the graduation of the selected range. Changing the voltage afterwards clears any two recorded diameters, because both rings have changed size.",
+          "Choose the inner ring from the two ring chips, then drag the measuring marker by hand on the screen ruler until its line and its dashed circle stand exactly on the outer edge of the inner ring, refine the edge with the two marker step pads, ±0.25 mm, at the bottom of the scene (each tap moves the marker by a quarter of a millimetre of radius and applies at the moment of the tap itself) or with the keyboard arrows after tapping the marker or the knob to focus the workspace, read the standing marker diameter in the marker diameter readout window at the bottom of the scene, then press Record this ring's diameter.",
+          "Choose the outer ring from its chip and repeat: drag the marker to its edge, refine it with the pads or the arrows, and record its diameter. The recorded diameter is always twice the standing marker position, on the ruler grid of 0.5 mm.",
+          "Press Record this row: the row stores the standing voltage, the two recorded diameters, and the two spacings computed from the stated tube geometry, and it appears in the readings table behind the table button inside the workspace.",
           "Repeat at at least three other different voltages, with your highest voltage extending at least 170 V above your lowest, so your log-log line stretches over a wide range.",
-          "Open the graph and extraction tab: read the slope of your log-log line against the expected de Broglie slope of minus one half, and your mean main-ring spacing against the accepted value, then press the finish button."
+          "Open the readings table with the table button to review the rows of this target, then look below the workspace: the graph and extraction appear automatically when the data is complete, so read the slope of your log-log line against the expected de Broglie slope of minus one half, and your mean main-ring spacing against the accepted value of this target, then press the finish button."
         ],
-        extract:"From the inner ring diameter of each row the bench computes your wavelength by the stated geometry: the wavelength equals the diameter times the accepted graphite spacing over twice the tube length, then it plots the logarithm of your wavelength against the logarithm of the voltage and fits a least squares line: its slope must equal minus one half if the de Broglie hypothesis holds, and the bench compares your slope with minus one half, with the percentage difference. It also computes the mean spacing of the main ring over all your rows by the stated relation and compares it with the accepted graphite spacing of 0.213 nm, with the percentage error.",
-        watch:"Common mistakes: measuring the radius instead of the full diameter, an error by a factor of two that ruins every spacing: the diameter is measured from edge to opposite edge through the centre on the same ruler. Recording while the voltmeter is overloaded: a pinned needle reads no voltage, so switch the range first. And crowding the voltages into a narrow range: the slope of a log-log line from close voltages swings wildly with a half millimetre reading error, so the stated wide span is a condition for accuracy, not a luxury."
+        extract:"From the inner ring diameter of each row the bench computes your wavelength by the stated geometry: the wavelength equals the diameter times the accepted target spacing over twice the tube length, then it plots the logarithm of your wavelength against the logarithm of the voltage and fits a least squares line: its slope must equal minus one half if the de Broglie hypothesis holds, and the bench compares your slope with minus one half, with the percentage difference. It also computes the mean spacing of the main ring over all your rows by the stated relation and compares it with the accepted main-ring spacing of the target, with the percentage error.",
+        watch:"Common mistakes: standing the marker line inside the ring or on its glow halo instead of on its sharp outer edge: the sharp edge is the reading, and the glow around it is an optical deception no later calculation can repair; the centre of the edge is hunted with the step pads or the arrows after the coarse drag. Recording while the voltmeter is overloaded: a pinned needle reads no voltage, so switch the range first. Changing the voltage between recording the two diameters: the new voltage clears the two recorded diameters because the rings have changed, so record both diameters and the row at one fixed voltage. And crowding the voltages into a narrow range: the slope of a log-log line from close voltages swings wildly with a half millimetre reading error, so the stated wide span is a condition for accuracy, not a luxury."
       }
     }
   }
@@ -48321,29 +48537,68 @@ LAB_BENCH_BUILDERS[54]=buildEdBench;
 
 /* ============================================================
    EXP 55: THE COMPTON EFFECT
-   A scattering bench in the spectrometer reading pattern.
-   The learner sets the scattering angle on the degree
-   scale (readout window at 0.1 degree) and the crystal
-   analyzer panel displays the Bragg angle of the scattered
-   peak at 0.001 degree granularity; the recorded scattered
-   wavelength follows from the stated analyzer spacing by
-   the Bragg relation, and the panel headline shows it to
-   0.0001 nm. The detector arm swings with eased motion to
-   the set angle, and the scene, the readout window and
-   the analyzer panel all read the arm's actual angle from
-   the single bench state, so the spectrum follows the arm.
-   Rows store the angle, the scattered wavelength and the
-   shift. At least five angles spanning at least 1.2 in
-   (1 minus cos theta) unlock the graph of shift against
-   (1 minus cos theta): its through origin slope (the sum
-   of x times shift over the sum of x squared) is the
-   learner's Compton wavelength against the accepted
-   0.002426 nm, with the slope step shown in numbers.
+   M4 REBUILD (2026-12-06) to the realistic-bench paradigm
+   of Experiments 51 and 53. ONE unified workspace: the
+   scattering table with its printed degree scale, the
+   graphite target and the physical detector arm are drawn
+   in one scene together with the scattering-angle readout
+   window, and the crystal analyzer panel and the stated
+   data card sit in the workspace below it. DIRECT
+   MANIPULATION ONLY: the detector arm is dragged by hand
+   around the target, its angle is refined with two in-scene
+   step pads of 0.1 degree (or the keyboard arrows), and the
+   power is switched by tapping the X-ray source body in
+   the scene. There is no HTML slider and nothing is typed:
+   the recorded angle is the arm angle standing in the
+   readout window, and the recorded scattered wavelength is
+   the one the analyzer panel itself computes from its own
+   displayed Bragg angle.
+
+   SINGLE SOURCE OF TRUTH: CM_GEOM below defines the
+   turntable centre, the arm length and every hit rectangle
+   exactly once; the scene drawing, the pointer-angle
+   conversion and the hit tests all read it, so the drawn
+   arm is the measured arm. The physics chain is likewise
+   single-sourced: cmLamP gives the true scattered
+   wavelength, cmBragg rounds it through the analyzer's own
+   0.001 degree Bragg granularity, and cmLamFromBragg turns
+   the displayed Bragg angle back into the wavelength the
+   panel headline shows and the row records, so the panel,
+   the row stamp and the extraction can never disagree.
+   The arm follows the dragging hand directly on the
+   0.1 degree grid (the eased swing of the slider build is
+   gone with the slider: an interaction change only, the
+   model, gates and scoring are untouched).
+
+   SAMPLES: the three source wavelengths of the shipped
+   generator set LAB_CM.L0set (0.050, 0.060 and 0.071 nm)
+   are now three selectable X-ray sources A, B and C on
+   the bench, each with its own preserved rows, table,
+   graph and extraction; the shipped gates (at least five
+   distinct angles spanning at least 1.2 in 1 minus cos
+   theta), the through-origin extraction and the scoring
+   formula are unchanged, applied per source, and
+   completing ONE source satisfies the goal. The measured
+   unknown stays the Compton wavelength itself, a universal
+   constant, so the extraction compares against the same
+   accepted 2.426 pm for every source.
    ============================================================ */
 const LAB_CM={LCpm:2.426,DA:0.201,L0set:[0.050,0.060,0.071]};
+/* CM_GEOM: the one measurement-geometry definition of
+   this bench. The turntable centre and the arm length
+   place the degree scale, the arm and the detector head;
+   the rectangles are the hit areas of the X-ray source
+   body (power) and the two arm step pads. Scene, hit
+   tests and the drag conversion all read this. */
+const CM_GEOM={cx:150,cy:112,armLen:94,
+  src:{x:4,y:94,w:72,h:36},
+  padL:{x:16,y:196,w:42,h:26},padR:{x:64,y:196,w:42,h:26}};
 function cmLamP(b,th){return b.lam0+0.002426*(1-Math.cos(th*Math.PI/180));}
 function cmBragg(b,th){return Math.round(Math.asin(cmLamP(b,th)/(2*LAB_CM.DA))*180/Math.PI*1000)/1000;}
 function cmLamFromBragg(thB){return 2*LAB_CM.DA*Math.sin(thB*Math.PI/180);}
+function cmMakeSamples(){return LAB_CM.L0set.map(l0=>({lam0:l0,rows:[]}));}
+function cmSample(b){return b.samples[b.ix||0];}
+function cmMirror(session){const b=session.bench,s=cmSample(b);b.lam0=s.lam0;session.rows=s.rows;}
 function cmPanelSVG(b){
   if(!b.power)return b15DarkPanel("CRYSTAL ANALYZER",T("شغّل طاقة المنصة لتشغيل محلل البلورة","Switch the bench power on to run the crystal analyzer"));
   const armA=(b.arm!=null?b.arm:b.ang),thB=cmBragg(b,armA),lam=cmLamFromBragg(thB);
@@ -48378,8 +48633,8 @@ function cmDataSVG(b){
     <text class="ins-lc" x="180" y="186" text-anchor="middle">${T("زاوية التشتت على تدريج الدرجات: نافذة قراءة 0.1°","Scattering angle on the degree scale: readout window 0.1°")}</text>
   </svg>`;
 }
-function cmSceneSVG(b){
-  const C={x:150,y:112},rad=d=>d*Math.PI/180,th=(b.arm!=null?b.arm:b.ang);
+function cmSceneInner(b){
+  const G=CM_GEOM,C={x:G.cx,y:G.cy},rad=d=>d*Math.PI/180,th=(b.arm!=null?b.arm:b.ang);
   let scale="";
   for(let a=0;a<=180;a+=5){
     const c=Math.cos(rad(a)),s=Math.sin(rad(a));
@@ -48387,23 +48642,23 @@ function cmSceneSVG(b){
     scale+=`<line x1="${(C.x+r1*c).toFixed(1)}" y1="${(C.y-r1*s).toFixed(1)}" x2="${(C.x+r2*c).toFixed(1)}" y2="${(C.y-r2*s).toFixed(1)}" class="${a%10===0?"ins-tick-l":"ins-tick"}"/>`;
     if(a%30===0)scale+=`<text class="ins-num-sm" x="${(C.x+86*c).toFixed(1)}" y="${(C.y-86*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
   }
-  const ex=C.x+94*Math.cos(rad(th)),ey=C.y-94*Math.sin(rad(th));
-  const settled=th===b.ang;
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("منصة تشتت كومبتون من الأعلى: مصدر أشعة سينية محمي بالرصاص وموجّه شعاع وهدف جرافيت عند مركز طاولة دوارة مثبّتة على قاعدة، وذراع كاشف فيزيائية بثقل موازنة تحمل محلل البلورة وتتأرجح بحركة ناعمة إلى زاوية التشتت المضبوطة على تدريج درجات مطبوع، ونافذة قراءة تعرض زاوية الذراع الفعلية لأقرب 0.1 درجة","The Compton scattering bench from above: a lead shielded X-ray source, a beam collimator and a graphite target at the centre of a turntable fixed on a base plate, and a physical detector arm with a counterweight carrying the crystal analyzer, swinging with eased motion to the set scattering angle on a printed degree scale, with a readout window showing the arm's actual angle to the nearest 0.1 degree")}">
+  const ex=C.x+G.armLen*Math.cos(rad(th)),ey=C.y-G.armLen*Math.sin(rad(th));
+  const pad=(g,label,sel)=>`<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="5" fill="#0b1a21" stroke="${sel?"var(--amber)":"rgba(125,211,252,.4)"}" stroke-width="${sel?2.2:1.2}"/><text x="${(g.x+g.w/2).toFixed(1)}" y="${g.y+17}" text-anchor="middle" style="fill:${sel?"#fbbf24":"#57e389"};font-size:10px;font-weight:700">${label}</text>`;
+  return `
    <rect x="228" y="6" width="126" height="42" rx="6" fill="#0b1a21"/>
    <text x="291" y="22" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">SCATTERING ANGLE</text>
    <text x="291" y="40" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?("θ = "+th.toFixed(1)+"°"):"OFF"}</text>
-   <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
-   <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
+   <rect class="b13-bench" x="0" y="228" width="360" height="8"/>
+   <rect class="b13-benchfront" x="0" y="236" width="360" height="16"/>
    <rect class="b13-body" x="52" y="60" width="252" height="118" rx="14"/>
    <rect class="b13-shade" x="52" y="60" width="252" height="12" rx="14"/>
    ${b14Screw(62,70)}${b14Screw(294,70)}${b14Screw(62,168)}${b14Screw(294,168)}
-   <rect class="b13-body" x="8" y="100" width="62" height="24" rx="6"/>
+   <rect class="b13-body" x="8" y="100" width="62" height="24" rx="6"${b.sel==="src"?" stroke=\"var(--amber)\" stroke-width=\"2.2\"":""}/>
    <rect class="b13-shade" x="8" y="100" width="62" height="9" rx="6"/>
    ${b14Screw(17,108)}${b14Screw(61,108)}
    <rect x="30" y="96" width="10" height="32" rx="2" fill="#6b7280" stroke="var(--ink)" stroke-width="1"/>
    <circle cx="74" cy="112" r="3.4" fill="#fde68a" stroke="var(--ink)" stroke-width="1" opacity="${b.power?1:0.25}"/>
-   <text class="ins-num-sm" x="39" y="88" text-anchor="middle">${T("مصدر الأشعة السينية","X-ray source")}</text>
+   <text class="ins-num-sm" x="39" y="88" text-anchor="middle">${T("مصدر الأشعة السينية (اضغطه للطاقة)","X-ray source (tap it for power)")}</text>
    <rect x="86" y="107" width="26" height="10" rx="3" class="b13-body"/>
    <rect x="90" y="110" width="18" height="4" rx="2" fill="#111827" opacity="0.65"/>
    <line x1="112" y1="112" x2="${C.x}" y2="112" stroke="#fde68a" stroke-width="2.4" opacity="${b.power?0.8:0.12}"/>
@@ -48415,25 +48670,44 @@ function cmSceneSVG(b){
    <text class="ins-num-sm" x="${C.x}" y="${C.y+34}" text-anchor="middle">${T("هدف الجرافيت","graphite target")}</text>
    <line x1="${C.x}" y1="${C.y}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#fde68a" stroke-width="2.2" opacity="${b.power?0.75:0.12}"/>
    <g transform="rotate(${(-th).toFixed(1)} ${C.x} ${C.y})">
-     <rect x="${C.x-58}" y="${C.y-5}" width="160" height="10" rx="5" class="b13-body"/>
+     <rect x="${C.x-58}" y="${C.y-5}" width="160" height="10" rx="5" class="b13-body"${b.sel==="arm"?" stroke=\"var(--amber)\" stroke-width=\"1.6\"":""}/>
      <rect x="${C.x-58}" y="${C.y-5}" width="160" height="4" rx="2" class="b13-shade"/>
      <circle cx="${C.x-52}" cy="${C.y}" r="10" class="b13-body"/>
      <circle cx="${C.x-52}" cy="${C.y}" r="4.5" class="ins-hub"/>
    </g>
    <g transform="translate(${ex.toFixed(1)} ${ey.toFixed(1)}) rotate(${(-th).toFixed(1)})">
-     <rect class="b13-body" x="-6" y="-12" width="34" height="24" rx="5"/>
+     <rect class="b13-body" x="-6" y="-12" width="34" height="24" rx="5"${b.sel==="arm"?" stroke=\"var(--amber)\" stroke-width=\"1.8\"":""}/>
      <rect class="b13-shade" x="-6" y="-12" width="34" height="8" rx="5"/>
      ${b14Screw(2,-5)}${b14Screw(20,-5)}
      <rect x="8" y="-8" width="4" height="16" fill="#a5f3fc" opacity="0.8"/>
    </g>
    <circle class="ins-hub" cx="${C.x}" cy="${C.y}" r="4"/>
    <text class="ins-num-sm" x="${ex.toFixed(1)}" y="${(ey<46?ey+30:ey-22).toFixed(1)}" text-anchor="middle">${T("الكاشف والمحلل","detector and analyzer")}</text>
-   <text class="ins-num-sm" x="180" y="186" text-anchor="middle" style="fill:${settled?"var(--muted)":"#f59e0b"};font-weight:${settled?"400":"700"}">${b.power?(settled?T("الذراع مستقرة عند زاوية التشتت المضبوطة","Arm settled at the set scattering angle"):T("الذراع تتأرجح إلى الزاوية المضبوطة…","Arm swinging to the set angle…")):T("شغّل الطاقة لتحريك الذراع وقراءة المحلل","Switch the power on to move the arm and read the analyzer")}</text>
-  </svg>`;
+   ${pad(G.padL,"−0.1°",b.sel==="padL")}${pad(G.padR,"+0.1°",b.sel==="padR")}
+   <text class="ins-num-sm" x="61" y="188" text-anchor="middle">${T("وسادتا خطوة الذراع","arm step pads")}</text>
+   <text class="ins-num-sm" x="180" y="186" text-anchor="middle" style="fill:var(--muted)">${b.power?T("اسحب ذراع الكاشف بيدك حول الهدف، واضبط الزاوية بوسادتي الخطوة أو بالأسهم","Drag the detector arm by hand around the target, and refine the angle with the step pads or the arrows"):T("شغّل الطاقة بضغط جسم مصدر الأشعة السينية لتحريك الذراع وقراءة المحلل","Switch the power on by tapping the body of the X-ray source to move the arm and read the analyzer")}</text>`;
 }
 function buildCmBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one drawn source wavelength and one shared
+     row list) into the samples shape: the saved wavelength
+     is one of the generator's own set, so its sample keeps
+     the saved rows, and the other two sources start fresh,
+     so every session offers three sources. */
+  if(!Array.isArray(b.samples)){
+    let ix=LAB_CM.L0set.indexOf(b.lam0);
+    if(ix<0)ix=0;
+    b.samples=cmMakeSamples();
+    b.samples[ix].rows=session.rows||[];
+    b.ix=ix;b.tblOpen=false;b.sel="arm";
+    delete b.tab;
+  }
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="arm";
+  if(b.arm==null)b.arm=b.ang;
+  cmMirror(session);
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -48441,73 +48715,196 @@ function buildCmBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("مصدر أشعة سينية طول موجته المعلن ","An X-ray source of the stated wavelength ")}<b dir="ltr">λ0 = ${b.lam0.toFixed(3)} nm</b>${T(" يقذف هدفًا من الجرافيت، وذراع الكاشف يدور حوله على تدريج درجات مطبوع بنافذة قراءة 0.1°. عند كل زاوية تشتت تضبطها، يعرض محلل البلورة (فلوريد الليثيوم، تباعده المعلن "," bombards a graphite target, and the detector arm turns around it on a printed degree scale with a 0.1° readout window. At each scattering angle you set, the crystal analyzer (lithium fluoride, its stated spacing ")}<b dir="ltr">d = 0.201 nm</b>${T(") زاوية براج لقمة التشتت بتدريج 0.001°، ومنها يحسب الطول الموجي المشتت بعلاقة براج المعلنة ويعرضه عنوان اللوحة إلى 0.0001 nm، والطول المسجل هو المحسوب من زاوية براج نفسها. حين تحرّك المنظم تتأرجح الذراع بحركة ناعمة إلى الزاوية المضبوطة، وتتبع نافذة القراءة ولوحة المحلل وشريط طيفها زاويةَ الذراع الفعلية لحظة بلحظة من مصدر واحد، فلا تسجيل إلا بعد استقرارها. ويبدأ التدريج من 20° لأن الانزياح تحتها أصغر من أن تحسمه خطوة القراءة بصدق. قِس عند خمس زوايا مختلفة على الأقل تمتد في (1 ناقص جيب تمام الزاوية) بمقدار 1.2 على الأقل، مثل 30 و60 و90 و120 و150 درجة."," ) displays the Bragg angle of the scattered peak at 0.001° granularity, from which the scattered wavelength follows by the stated Bragg relation; the panel headline shows it to 0.0001 nm, and the recorded wavelength is the one computed from the Bragg angle itself. When you move the control the arm swings with eased motion to the set angle, and the readout window, the analyzer panel and its spectrum strip follow the arm's actual angle moment by moment from a single source, so there is no recording until it settles. The scale starts at 20 degrees because below it the shift is smaller than the readout step can honestly resolve. Measure at at least five different angles spanning at least 1.2 in (1 minus cos of the angle), such as 30, 60, 90, 120 and 150 degrees.")}</p>
+   <p class="small" id="cmState" style="margin:0 0 8px"></p>
    <div class="lab-matrow" style="align-items:center">
-     <span id="cmPwr"></span>
+     <button type="button" class="lab-chip" data-source="0"></button>
+     <button type="button" class="lab-chip" data-source="1"></button>
+     <button type="button" class="lab-chip" data-source="2"></button>
+     <span class="lab-chip" id="cmStat"></span>
    </div>
-   <div class="lab-scene" id="cmScene" dir="ltr"></div>
+   <div class="lab-scene" id="cmScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة تشتت كومبتون: اضغط جسم مصدر الأشعة السينية لتبديل الطاقة، واسحب ذراع الكاشف بيدك حول هدف الجرافيت حتى تقف عند زاوية التشتت التي تريدها على تدريج الدرجات، واضبط الزاوية بوسادتي خطوة الذراع أسفل المشهد أو بأسهم لوحة المفاتيح عُشر درجة في كل ضغطة، واقرأ الزاوية الواقفة في نافذة القراءة","The Compton scattering workspace: tap the body of the X-ray source to switch the power, drag the detector arm by hand around the graphite target until it stands at the scattering angle you want on the degree scale, refine the angle with the two arm step pads at the bottom of the scene or with the keyboard arrows, a tenth of a degree per press, and read the standing angle in the readout window")}"><svg id="cm2Svg" viewBox="0 0 360 252" role="img" aria-label="${T("منصة تشتت كومبتون واقعية من الأعلى: مصدر أشعة سينية محمي بالرصاص وموجّه شعاع وهدف جرافيت عند مركز طاولة دوارة على تدريج درجات مطبوع وذراع كاشف فيزيائية بثقل موازنة تحمل محلل البلورة ونافذة قراءة رقمية ووسادتا خطوة","A realistic Compton scattering bench from above: a lead shielded X-ray source, a beam collimator and a graphite target at the centre of a turntable on a printed degree scale, a physical detector arm with a counterweight carrying the crystal analyzer, a digital readout window and two step pads")}"></svg></div>
    <div class="lab-duo" style="margin-top:10px">
      <div id="cmPanel"></div>
      <div id="cmData"></div>
    </div>
-   <label class="fldlbl" for="cmCtl" style="margin-top:10px">${T("زاوية التشتت θ على تدريج الدرجات (اقرأها في نافذة القراءة لأقرب 0.1°): ","Scattering angle θ on the degree scale (read it in the readout window to the nearest 0.1°): ")}<b id="cmAngVal" dir="ltr">${b.ang.toFixed(1)}°</b></label>
-   <input type="range" id="cmCtl" min="20" max="165" step="0.1" value="${b.ang}">
-   <button class="btn amber block" id="cmRec" style="margin-top:10px;min-height:52px">${T("تسجيل هذه الزاوية (زاوية التشتت والطول الموجي المشتت والانزياح)","Record this angle (scattering angle, scattered wavelength and shift)")}</button>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="cmTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="cmRec" style="flex:1;min-height:52px">${T("تسجيل هذه الزاوية (زاوية الذراع الواقفة والطول الموجي المشتت والانزياح)","Record this angle (the standing arm angle, the scattered wavelength and the shift)")}</button>
+   </div>
    <p class="small lab-hint" id="cmHint"></p>
-   ${b15TabsHTML("cm")}
+   <div id="cmTblPanel" style="display:none"></div>
+   <div id="cmDataBelow"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#cmHint");
-  if(b.arm==null)b.arm=b.ang;
-  const paint=()=>{
-    const sc=q("#cmScene");if(sc)sc.innerHTML=cmSceneSVG(b);
+  const svg=q("#cm2Svg");
+  const sampleNames=["A","B","C"];
+  const paintScene=()=>{if(svg)svg.innerHTML=cmSceneInner(b);};
+  const paintPanels=()=>{
     const pn=q("#cmPanel");if(pn)pn.innerHTML=cmPanelSVG(b);
     const dt=q("#cmData");if(dt)dt.innerHTML=cmDataSVG(b);
-    const pw=q("#cmPwr");if(pw)pw.innerHTML=b15PwrHTML("cmPwrBtn",b.power);
-    const pb=q("#cmPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
-    const av=q("#cmAngVal");if(av)av.textContent=(b.arm!=null?b.arm:b.ang).toFixed(1)+"°";
   };
-  let cmSwingOn=false;
-  const cmSwing=()=>{
-    if(cmSwingOn)return;cmSwingOn=true;
-    const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const step=()=>{
-      const d=b.ang-b.arm;
-      if(reduced||Math.abs(d)<0.05){b.arm=b.ang;cmSwingOn=false;paint();return;}
-      b.arm+=d*0.16;
-      paint();
-      setTimeout(step,16);
-    };
-    setTimeout(step,16);
+  const paintState=()=>{
+    const tb=q("#cmTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+session.rows.length+")";
+    const st=q("#cmStat");
+    if(st)st.textContent=T("زوايا مسجلة لهذا المصدر: "+AR(session.rows.length),"Angles recorded for this source: "+session.rows.length);
+    stage.querySelectorAll("[data-source]").forEach(ch=>{
+      const ix=+ch.dataset.source,ss=b.samples[ix];
+      const xs=ss.rows.map(r=>r.x);
+      const dn=ss.rows.length>=5&&(Math.max.apply(null,xs)-Math.min.apply(null,xs))>=1.2;
+      ch.textContent=T("المصدر ","Source ")+sampleNames[ix]+" · λ0 = "+ss.lam0.toFixed(3)+" nm"+(dn?T("، مكتمل"," , complete"):"");
+      ch.classList.toggle("on",(b.ix||0)===ix);
+      ch.classList.toggle("done",dn);
+    });
+    const doneSamples=b.samples.filter(ss=>{const xs=ss.rows.map(r=>r.x);return ss.rows.length>=5&&(Math.max.apply(null,xs)-Math.min.apply(null,xs))>=1.2;}).length;
+    const stx=q("#cmState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("مصدر أشعة سينية يقذف هدفًا من الجرافيت، وذراع الكاشف تدور حوله على تدريج درجات مطبوع بنافذة قراءة 0.1°. المصدر المركّب الآن هو المصدر ","An X-ray source bombards a graphite target, and the detector arm turns around it on a printed degree scale with a 0.1° readout window. The source fitted now is source ")+sampleNames[b.ix||0]+T(" من 3 على شرائح المصادر، طول موجته المعلن "," of 3 on the source chips, its stated wavelength ")+"λ0 = "+b.lam0.toFixed(3)+" nm"+T("، ولكل مصدر صفوفه وجدوله واستخراجه المحفوظة، وإكمال مصدر واحد يحقق هدف التجربة (المصادر المكتملة "," , and each source keeps its own rows, table and extraction preserved, and completing one source achieves the goal of the experiment (completed sources ")+doneSamples+T(" من 3). عند كل زاوية تشتت تسحب الذراع إليها يعرض محلل البلورة (فلوريد الليثيوم، تباعده المعلن "," of 3). At each scattering angle you drag the arm to, the crystal analyzer (lithium fluoride, its stated spacing ")+"d = 0.201 nm"+T(") زاوية براج لقمة التشتت بتدريج 0.001°، ومنها يحسب الطول الموجي المشتت بعلاقة براج المعلنة ويعرضه عنوان اللوحة إلى 0.0001 nm، والطول المسجل هو المحسوب من زاوية براج نفسها المعروضة. ويبدأ التدريج من 20° لأن الانزياح تحتها أصغر من أن تحسمه خطوة القراءة بصدق. الطاقة "," ) displays the Bragg angle of the scattered peak at 0.001° granularity, from which the scattered wavelength follows by the stated Bragg relation; the panel headline shows it to 0.0001 nm, and the recorded wavelength is the one computed from that very displayed Bragg angle. The scale starts at 20 degrees because below it the shift is smaller than the readout step can honestly resolve. The power is ")+(b.power?T("تعمل","on"):T("مطفأة: اضغط جسم مصدر الأشعة السينية في المشهد لتشغيلها","off: tap the body of the X-ray source in the scene to switch it on"))+T("، وزاوية الذراع الواقفة "," , and the standing arm angle is ")+(b.arm!=null?b.arm:b.ang).toFixed(1)+"°"+T(" في نافذة القراءة. قِس عند خمس زوايا مختلفة على الأقل تمتد في (1 ناقص جيب تمام الزاوية) بمقدار 1.2 على الأقل، مثل 30 و60 و90 و120 و150 درجة."," in the readout window. Measure at at least five different angles spanning at least 1.2 in (1 minus cos of the angle), such as 30, 60, 90, 120 and 150 degrees.");
   };
-  paint();paintCmData(session);b15WireTabs(stage,"cm",b);
+  const paintAll=()=>{paintScene();paintPanels();paintState();paintCmData(session);};
+  session._cm2Paint=paintAll;
+  const fitSource=ix=>{
+    if(ix===(b.ix||0))return;
+    b.ix=ix;cmMirror(session);
+    paintAll();
+    const ss=cmSample(b);
+    hint.textContent=T("ركّبت مصدر الأشعة السينية ","You fitted X-ray source ")+sampleNames[ix]+T(" بطوله الموجي المعلن "," with its stated wavelength ")+"λ0 = "+ss.lam0.toFixed(3)+" nm"+T(": زواياه المسجلة "," : its recorded angles are ")+ss.rows.length+T("، محفوظة كما تركتها. بيانات المصادر الأخرى محفوظة كما هي ولا تتداخل أبدًا، والانزياح عند كل زاوية لا يعتمد على المصدر بل على الزاوية وحدها."," , preserved exactly as you left them. The data of the other sources are preserved exactly as they are and never mix, and the shift at each angle does not depend on the source but on the angle alone.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#cmCtl").addEventListener("input",e=>{b.ang=+e.target.value;cmSwing();});
+  q("#cmTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#cmTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  stage.querySelectorAll("[data-source]").forEach(ch=>{ch.onclick=()=>fitSource(+ch.dataset.source);});
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the repaints (which
+     replace only the inner content) never drop a drag or
+     its pointer capture. Taps act at pointerdown
+     themselves: the source body toggles the power, and each
+     arm step pad tap steps the arm by exactly 0.1 degree at
+     pointerdown. The arm drag carries its pointer id, ends
+     at pointerup or pointercancel, and is never cancelled
+     by a pointermove that reports no button held. The arm
+     angle is converted through the one CM_GEOM definition
+     the scene itself is drawn from, and the arm follows the
+     hand directly: b.arm and b.ang are the one standing
+     angle the readout window, the analyzer panel and the
+     record all read. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintPanels();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/360,r.height/252);
+    const ox=(r.width-360*sc)/2,oy=(r.height-252*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const inRect=(p,g)=>p.x>=g.x&&p.x<=g.x+g.w&&p.y>=g.y&&p.y<=g.y+g.h;
+  const ptrAng=p=>{
+    let a=Math.atan2(-(p.y-CM_GEOM.cy),p.x-CM_GEOM.cx)*180/Math.PI;
+    if(a<0)a=(p.x>=CM_GEOM.cx)?0:180;
+    return a;
+  };
+  const setAng=a=>{const v=Math.max(20,Math.min(165,Math.round(a*10)/10));b.ang=v;b.arm=v;};
+  const stepPad=(dir,sel)=>{
+    b.sel=sel;
+    setAng((b.arm!=null?b.arm:b.ang)+dir*0.1);
+    const sceneBox=q("#cmScene");if(sceneBox)sceneBox.focus();
+    paintAll();
+    hint.textContent=T("خطوة ذراع: زاوية التشتت الواقفة الآن ","Arm step: the standing scattering angle is now ")+(b.arm).toFixed(1)+"°"+T(" في نافذة القراءة، ولوحة المحلل تتبعها بزاوية براجها وطولها الموجي. تابع بوسادتي الخطوة ±0.1° أو بأسهم لوحة المفاتيح حتى تقف الزاوية على القيمة التي تريدها بالضبط."," in the readout window, and the analyzer panel follows it with its Bragg angle and wavelength. Continue with the ±0.1° step pads or the keyboard arrows until the angle stands exactly on the value you want.");
+  };
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(inRect(p,CM_GEOM.padL)){stepPad(-1,"padL");return;}
+    if(inRect(p,CM_GEOM.padR)){stepPad(1,"padR");return;}
+    if(inRect(p,CM_GEOM.src)){
+      b.sel="src";b.power=!b.power;
+      hint.textContent=b.power
+        ?T("تعمل المنصة: نافذة القراءة ولوحة المحلل حيّتان، ويمكنك سحب الذراع والتسجيل.","The bench is on: the readout window and the analyzer panel are live, and you can drag the arm and record.")
+        :T("أُطفئت المنصة: لوحة المحلل مظلمة والتسجيل مرفوض حتى تعيد تشغيلها بضغط جسم المصدر. زواياك المسجلة محفوظة كما هي.","The bench is off: the analyzer panel is dark and recording is refused until you switch it back on by tapping the source body. Your recorded angles are kept as they are.");
+      paintAll();
+      return;
+    }
+    const distC=Math.hypot(p.x-CM_GEOM.cx,p.y-CM_GEOM.cy);
+    const thA=(b.arm!=null?b.arm:b.ang);
+    const ex=CM_GEOM.cx+CM_GEOM.armLen*Math.cos(thA*Math.PI/180),ey=CM_GEOM.cy-CM_GEOM.armLen*Math.sin(thA*Math.PI/180);
+    const distHead=Math.hypot(p.x-ex,p.y-ey);
+    let dAng=ptrAng(p)-thA;if(dAng>180)dAng-=360;else if(dAng<-180)dAng+=360;
+    if((distC>=26&&distC<=124&&Math.abs(dAng)<=12)||distHead<=24){
+      drag={role:"arm",pid:e.pointerId};
+      b.sel="arm";
+      setAng(ptrAng(p));
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      const sceneBox=q("#cmScene");if(sceneBox)sceneBox.focus();
+      e.preventDefault();
+      paintSoon();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    if(drag.role==="arm")setAng(ptrAng(p));
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#cmScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    b.sel="arm";
+    setAng((b.arm!=null?b.arm:b.ang)+(up?0.1:-0.1));
+    paintAll();
+  });
   q("#cmRec").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لوحة المحلل مظلمة ولا تسجيل.","The power is off: switch it on first; with no power the analyzer panel is dark and recording is disabled.");return;}
-    if(b.arm!==b.ang){hint.textContent=T("الذراع ما زالت تتأرجح نحو الزاوية المضبوطة: انتظر حتى تستقر تمامًا وتطابق نافذة القراءة الزاويةَ المضبوطة، فالتسجيل يكون بزاوية الذراع الفعلية المستقرة وحدها.","The arm is still swinging towards the set angle: wait until it settles completely and the readout window matches the set angle, for recording uses the arm's settled actual angle only.");return;}
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها بضغط جسم مصدر الأشعة السينية في المشهد أولًا، فمن غير طاقة لوحة المحلل مظلمة ولا تسجيل.","The power is off: switch it on by tapping the body of the X-ray source in the scene first; with no power the analyzer panel is dark and recording is disabled.");return;}
     const thA=b.arm,thB=cmBragg(b,thA),lam=cmLamFromBragg(thB);
     const row={th:thA,lam:lam,shift:lam-b.lam0,x:1-Math.cos(thA*Math.PI/180)};
     const ix=session.rows.findIndex(r=>Math.abs(r.th-row.th)<1e-9);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.rows.sort((x,y)=>x.th-y.th);
-    paintCmData(session);
-    hint.textContent=T("سُجّلت الزاوية في الجدول بطولها الموجي المشتت وانزياحها. انقل الذراع إلى الزاوية التالية وكرر.","Angle recorded in the table with its scattered wavelength and shift. Move the arm to the next angle and repeat.");
+    paintAll();
+    hint.textContent=T("سُجّلت الزاوية في جدول هذا المصدر بطولها الموجي المشتت وانزياحها. اسحب الذراع بيدك إلى الزاوية التالية وكرر.","Angle recorded in the table of this source with its scattered wavelength and shift. Drag the arm by hand to the next angle and repeat.");
   };
+  paintAll();
 }
 function paintCmData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#cmPaneT"),pG=stage.querySelector("#cmPaneG");
-  if(!pT||!pG)return;
-  const rows=session.rows;
+  const pT=stage.querySelector("#cmTblPanel"),pD=stage.querySelector("#cmDataBelow");
+  if(!pT||!pD)return;
+  const b=session.bench,rows=session.rows;
+  if(!Array.isArray(b.samples))return;
+  const sampleNames=["A","B","C"];
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول مصدر الأشعة السينية ","Table of X-ray source ")}<b>Source ${sampleNames[b.ix||0]}</b>${T(" بطوله الموجي المعلن "," with its stated wavelength ")}<b dir="ltr">λ0 = ${b.lam0.toFixed(3)} nm</b>${T(". كل صف يُختم بزاوية الذراع الواقفة نفسها في نافذة القراءة على شبكتها من 0.1 درجة لحظة التسجيل، وطوله الموجي المشتت هو الذي حسبته لوحة المحلل من زاوية براجها المعروضة."," . Every row is stamped with the arm angle itself standing in the readout window on its 0.1 degree grid at the moment of recording, and its scattered wavelength is the one the analyzer panel computed from its own displayed Bragg angle.")}</p>`;
   if(!rows.length){
-    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا صفوف بعد: اضبط زاوية التشتت، واقرأ زاوية براج على لوحة المحلل، وسجّل الصف.","No rows yet: set the scattering angle, read the Bragg angle on the analyzer panel, and record the row.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذا المصدر: شغّل الطاقة بضغط جسم المصدر، واسحب ذراع الكاشف بيدك إلى زاوية التشتت، واقرأ زاوية براج على لوحة المحلل، وسجّل الصف.","No rows yet for this source: switch the power on by tapping the source body, drag the detector arm by hand to the scattering angle, read the Bragg angle on the analyzer panel, and record the row.")}</p>`;
   }else{
-    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.th.toFixed(1)}°</td><td dir="ltr">${r.lam.toFixed(4)}</td><td dir="ltr">${(r.shift*1000).toFixed(2)}</td><td dir="ltr">${r.x.toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("زاوية التشتت θ (درجة)","Scattering angle θ (deg)")}</th><th>${T("الطول الموجي المشتت λ' (nm)","Scattered wavelength λ' (nm)")}</th><th>${T("الانزياح Δλ (pm)","Shift Δλ (pm)")}</th><th>${T("1 ناقص cos θ","1 minus cos θ")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.th.toFixed(1)}°</td><td dir="ltr">${r.lam.toFixed(4)}</td><td dir="ltr">${(r.shift*1000).toFixed(2)}</td><td dir="ltr">${r.x.toFixed(3)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("زاوية التشتت θ (درجة)","Scattering angle θ (deg)")}</th><th>${T("الطول الموجي المشتت λ' (nm)","Scattered wavelength λ' (nm)")}</th><th>${T("الانزياح Δλ (pm)","Shift Δλ (pm)")}</th><th>${T("1 ناقص cos θ","1 minus cos θ")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
-  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintCmData(session);};});
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);if(session._cm2Paint)session._cm2Paint();};});
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Source ${sampleNames[b.ix||0]}${T(" : انزياح الطول الموجي مقابل واحد ناقص جيب تمام زاوية التشتت، وخط المطابقة المار بنقطة الأصل"," : the wavelength shift against one minus the cosine of the scattering angle, and the fit line through the origin")}</h3>`;
   const distinct=new Set(rows.map(r=>r.th)).size;
   let span=0;
   if(rows.length){const xs=rows.map(r=>r.x);span=Math.max.apply(null,xs)-Math.min.apply(null,xs);}
@@ -48515,14 +48912,16 @@ function paintCmData(session){
     const miss=[];
     if(distinct<5)miss.push(T("زوايا مختلفة مسجلة: "+AR(distinct)+" من "+AR(5),"distinct recorded angles: "+distinct+" of 5"));
     if(span<1.2)miss.push(T("امتداد (1 ناقص cos θ) لا يقل عن 1.2: امتدادك الآن "+AR(span.toFixed(2))+"، فأضف زاوية كبيرة قرب 150° وزاوية صغيرة قرب 30°","a span of (1 minus cos θ) of at least 1.2: your span is now "+span.toFixed(2)+", so add a large angle near 150 degrees and a small angle near 30 degrees"));
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل البيانات. الناقص الآن: ","The graph and extraction unlock when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل بيانات هذا المصدر. الناقص الآن: ","The graph and extraction unlock when the data of this source is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    pD.innerHTML=out;
     return;
   }
   const pts=rows.map(r=>({x:r.x,y:r.shift*1000}));
   let sxy=0,sxx=0;
   pts.forEach(p=>{sxy+=p.x*p.y;sxx+=p.x*p.x;});
   if(!(sxx>0)){
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خط استخراج صالحًا. راجع الجدول واحذف أي صف غير منطقي وقِس من جديد.","The current readings do not give a usable extraction line. Review the table, delete any row that looks wrong, and measure again.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خط استخراج صالحًا. راجع الجدول واحذف أي صف غير منطقي وقِس من جديد.","The current readings do not give a usable extraction line. Review the table, delete any row that looks wrong, and measure again.")}</p>`;
+    pD.innerHTML=out;
     return;
   }
   const slope=sxy/sxx,fit={slope:slope,inter:0};
@@ -48540,15 +48939,22 @@ function paintCmData(session){
      <div class="lab-xrow"><span>${T("تقاطع خطك مع المحور: صفر تمامًا، لأن خط الاستخراج يمر بنقطة الأصل فلا انزياح بلا تشتت","Intercept of your line: exactly zero, because the extraction line passes through the origin, for there is no shift without scattering")}</span><b dir="ltr">0.000 pm</b></div>
    </div>
    <button class="btn primary block" id="cmFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pG.innerHTML=html;
-  const fb=pG.querySelector("#cmFinish");
+  const sumLine=b.samples.map((ss,i2)=>{
+    const xs2=ss.rows.map(r=>r.x);
+    const dn2=ss.rows.length>=5&&(Math.max.apply(null,xs2)-Math.min.apply(null,xs2))>=1.2;
+    return "Source "+sampleNames[i2]+": "+(dn2?T("مكتمل","complete"):T("زوايا ","angles ")+ss.rows.length+"/5");
+  }).join(T(" · "," · "));
+  html+=`<p class="small" style="margin:10px 0 0">${T("تقدّم المصادر: ","Sources progress: ")}${sumLine}</p>`;
+  pD.innerHTML=out+html;
+  const fb=pD.querySelector("#cmFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
     const explain=T(
-      "أعدت تجربة كومبتون بنفسك: ضبطت زاوية التشتت على تدريج الدرجات عند "+AR(distinct)+" زوايا مختلفة، وعند كل زاوية قرأت زاوية براج لقمة التشتت على محلل البلورة وحسبت المنصة طولك الموجي المشتت من تباعد المحلل المعلن، فحصلت على الانزياح عند كل زاوية من أرقامك أنت. ورسم الانزياح مقابل (1 ناقص جيب تمام الزاوية) استقام على خط مار بنقطة الأصل ميله مجموع (x × الانزياح) على مجموع مربعات x من صفوفك، فجاء "+AR(slope.toFixed(3))+" بيكومتر، وهو طول موجة كومبتون الذي قسته، مقابل المقبول 2.426 بيكومتر (0.002426 نانومتر)، بنسبة خطأ "+AR(err.toFixed(1))+"٪، وتقاطعه صفر تمامًا لأن الانزياح يختفي حين لا تشتت. الدرس: الانزياح يعتمد على زاوية التشتت وحدها، لا على المادة ولا على الطول الموجي الأصلي، لأنه بصمة تصادم جسيم بجسيم: فوتون له زخم يرتد عن إلكترون شبه حر فيسلّمه جزءًا من طاقته.",
-      "You repeated the Compton experiment yourself: you set the scattering angle on the degree scale at "+distinct+" different angles, and at each angle you read the Bragg angle of the scattered peak on the crystal analyzer and the bench computed your scattered wavelength from the stated analyzer spacing, so the shift at every angle came from your own numbers. Your graph of the shift against (1 minus cos of the angle) straightened onto a line through the origin whose slope is the sum of (x times shift) over the sum of x squared from your own rows, coming out as "+slope.toFixed(3)+" picometres, your measured Compton wavelength, against the accepted 2.426 picometres (0.002426 nm), a percentage error of "+err.toFixed(1)+"%, and its intercept is exactly zero because the shift vanishes when there is no scattering. The lesson: the shift depends on the scattering angle alone, not on the material and not on the original wavelength, because it is the signature of a particle hitting a particle: a photon carrying momentum rebounds from a nearly free electron and hands it part of its energy.");
+      "أعدت تجربة كومبتون بنفسك على المصدر "+sampleNames[b.ix||0]+": سحبت ذراع الكاشف بيدك إلى زاوية التشتت على تدريج الدرجات عند "+AR(distinct)+" زوايا مختلفة، وعند كل زاوية قرأت زاوية براج لقمة التشتت على محلل البلورة وحسبت المنصة طولك الموجي المشتت من تباعد المحلل المعلن، فحصلت على الانزياح عند كل زاوية من أرقامك أنت. ورسم الانزياح مقابل (1 ناقص جيب تمام الزاوية) استقام على خط مار بنقطة الأصل ميله مجموع (x × الانزياح) على مجموع مربعات x من صفوفك، فجاء "+AR(slope.toFixed(3))+" بيكومتر، وهو طول موجة كومبتون الذي قسته، مقابل المقبول 2.426 بيكومتر (0.002426 نانومتر)، بنسبة خطأ "+AR(err.toFixed(1))+"٪، وتقاطعه صفر تمامًا لأن الانزياح يختفي حين لا تشتت. الدرس: الانزياح يعتمد على زاوية التشتت وحدها، لا على المادة ولا على الطول الموجي الأصلي، لأنه بصمة تصادم جسيم بجسيم: فوتون له زخم يرتد عن إلكترون شبه حر فيسلّمه جزءًا من طاقته.",
+      "You repeated the Compton experiment yourself on source "+sampleNames[b.ix||0]+": you dragged the detector arm by hand to the scattering angle on the degree scale at "+distinct+" different angles, and at each angle you read the Bragg angle of the scattered peak on the crystal analyzer and the bench computed your scattered wavelength from the stated analyzer spacing, so the shift at every angle came from your own numbers. Your graph of the shift against (1 minus cos of the angle) straightened onto a line through the origin whose slope is the sum of (x times shift) over the sum of x squared from your own rows, coming out as "+slope.toFixed(3)+" picometres, your measured Compton wavelength, against the accepted 2.426 picometres (0.002426 nm), a percentage error of "+err.toFixed(1)+"%, and its intercept is exactly zero because the shift vanishes when there is no scattering. The lesson: the shift depends on the scattering angle alone, not on the material and not on the original wavelength, because it is the signature of a particle hitting a particle: a photon carrying momentum rebounds from a nearly free electron and hands it part of its energy.");
     completeExp(session.exp,score,explain);
+    if(session._cm2Paint)session._cm2Paint();
   };
 }
 
@@ -49211,50 +49617,56 @@ function paintStmData(session){
 /* ---------- Batch 20 descriptors ---------- */
 Object.assign(LAB_DEFS,{
   /* Experiment 55: THE COMPTON EFFECT. A scattering bench
-     in the spectrometer reading pattern: the scattering
-     angle is set on the degree scale with a 0.1 degree
-     readout window, and the scattered wavelength is
-     measured through the crystal analyzer chain, its
-     Bragg angle at 0.01 degree granularity and the stated
-     LiF spacing of 0.201 nm. At least five angles spanning
-     at least 1.2 in (1 minus cos) unlock the extraction:
-     the through origin slope of shift against (1 minus
-     cos) against the accepted Compton wavelength of
-     2.426 pm. */
+     in the direct-manipulation paradigm of Exp 51 and 53:
+     the learner switches the power by tapping the X-ray
+     source body, drags the detector arm by hand around the
+     graphite target on the printed degree scale (step pads
+     and keyboard arrows refine it by 0.1 degree), reads the
+     standing angle in the readout window and the Bragg
+     angle of the scattered peak on the crystal analyzer
+     panel, and records the angle with the wavelength the
+     panel itself computed. Three X-ray sources from the
+     generator's own wavelength set, each with its own
+     preserved rows; at least five angles spanning at least
+     1.2 in (1 minus cos theta) unlock the graph of shift
+     against (1 minus cos theta): its through origin slope
+     (the sum of x times shift over the sum of x squared) is
+     the learner's Compton wavelength against the accepted
+     0.002426 nm, with the slope step shown in numbers. */
   55:{
     n:55,kind:"bench",
     formula:"\\Delta \\lambda = \\lambda_C\\,(1 - \\cos\\theta), \\qquad \\lambda_C = \\frac{h}{m_e c}",
     init(session){
-      session.bench={lam0:LAB_CM.L0set[ri(0,LAB_CM.L0set.length-1)],power:false,ang:90,arm:90,tab:"t"};
+      session.bench={samples:cmMakeSamples(),ix:0,lam0:LAB_CM.L0set[0],power:false,ang:90,arm:90,tblOpen:false,sel:"arm"};
     },
     instructions:{
       ar:{
-        aim:"قياس طول موجة كومبتون من انزياح الطول الموجي لأشعة سينية تتشتت عن الجرافيت عند زوايا تضبطها وتقرؤها بنفسك.",
-        idea:"الفوتون عند هذه الطاقات يتصرف كجسيم له زخم: يصطدم بإلكترون شبه حر في الجرافيت فيرتد عنه مسلّمًا إياه جزءًا من طاقته، فيخرج الفوتون المشتت أفقر طاقة وأطول موجة. وحفظ الطاقة والزخم معًا يجعل الانزياح يعتمد على زاوية التشتت وحدها: صفر في الأمام، ويساوي طول موجة كومبتون عند 90 درجة، وضعفه عند الارتداد الكامل. ولا يُقرأ الطول الموجي المشتت مباشرة، بل تقيسه بلورة محلل بعلاقة براج من زاوية قمتها.",
+        aim:"قياس طول موجة كومبتون من انزياح الطول الموجي لأشعة سينية تتشتت عن الجرافيت عند زوايا تسحب ذراع الكاشف إليها وتقرؤها بنفسك.",
+        idea:"الفوتون عند هذه الطاقات يتصرف كجسيم له زخم: يصطدم بإلكترون شبه حر في الجرافيت فيرتد عنه مسلّمًا إياه جزءًا من طاقته، فيخرج الفوتون المشتت أفقر طاقة وأطول موجة. وحفظ الطاقة والزخم معًا يجعل الانزياح يعتمد على زاوية التشتت وحدها: صفر في الأمام، ويساوي طول موجة كومبتون عند 90 درجة، وضعفه عند الارتداد الكامل. ولا يُقرأ الطول الموجي المشتت مباشرة، بل تقيسه بلورة محلل بعلاقة براج من زاوية قمتها. وعلى المنصة ثلاثة مصادر أشعة سينية بأطوال موجية معلنة مختلفة من مجموعة مولّد المنصة، ولكل مصدر صفوفه واستخراجه المحفوظة، وإكمال مصدر واحد يحقق هدف التجربة، والانزياح عند أي زاوية لا يعتمد على المصدر بل على الزاوية وحدها.",
         steps:[
-          "شغّل طاقة المنصة ولاحظ طول موجة المصدر المعلن على بطاقة البيانات وتباعد بلورة المحلل المعلن 0.201 nm.",
-          "أدِر ذراع الكاشف بالمنظم إلى زاوية التشتت الأولى، واقرأ الزاوية في نافذة القراءة أعلى المشهد لأقرب 0.1°.",
-          "اقرأ زاوية براج لقمة التشتت على لوحة محلل البلورة: منها تحسب المنصة طولك الموجي المشتت بعلاقة براج المعلنة، والانزياح هو الفرق عن طول موجة المصدر.",
-          "اضغط زر تسجيل هذه الزاوية: يحفظ الصف الزاوية والطول الموجي المشتت والانزياح وقيمة (1 ناقص cos الزاوية).",
+          "اختر المصدر الأول من شرائح المصادر فوق المشهد، ثم شغّل طاقة المنصة بضغط جسم مصدر الأشعة السينية في المشهد، ولاحظ طول موجة مصدرك المعلن على بطاقة البيانات وتباعد بلورة المحلل المعلن 0.201 nm.",
+          "اسحب ذراع الكاشف بيدك حول هدف الجرافيت حتى تقف عند زاوية التشتت الأولى على تدريج الدرجات، واضبط الزاوية بوسادتي خطوة الذراع ±0.1° أسفل المشهد (كل ضغطة تحرّك الذراع عُشر درجة وتُطبَّق لحظة الضغط نفسها) أو بأسهم لوحة المفاتيح بعد الضغط على الذراع لتركيز مساحة العمل، واقرأ الزاوية الواقفة في نافذة القراءة أعلى المشهد لأقرب 0.1°.",
+          "اقرأ زاوية براج لقمة التشتت على لوحة محلل البلورة: منها تحسب المنصة طولك الموجي المشتت بعلاقة براج المعلنة ويعرضه عنوان اللوحة، والانزياح هو الفرق عن طول موجة المصدر، والطول المسجل هو المحسوب من زاوية براج المعروضة نفسها.",
+          "اضغط زر تسجيل هذه الزاوية: يحفظ الصف زاوية الذراع الواقفة والطول الموجي المشتت والانزياح وقيمة (1 ناقص cos الزاوية)، ويظهر في جدول القراءات خلف زر الجدول داخل مساحة العمل.",
           "كرر عند أربع زوايا أخرى مختلفة على الأقل، مثل 30 و60 و90 و120 و150 درجة، بحيث يمتد (1 ناقص cos) عندك على 1.2 على الأقل.",
-          "افتح تبويب «الرسم والاستخراج»: اقرأ خطوة ميل خطك المار بنقطة الأصل بأرقامك، وميلك مقابل طول موجة كومبتون المقبول 2.426 pm ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
+          "افتح جدول القراءات بزر الجدول لمراجعة زوايا هذا المصدر، ثم انظر أسفل مساحة العمل: الرسم والاستخراج يظهران تلقائيًا عند اكتمال البيانات، فاقرأ خطوة ميل خطك المار بنقطة الأصل بأرقامك، وميلك مقابل طول موجة كومبتون المقبول 2.426 pm ونسبة خطئك، ثم اضغط زر إنهاء التجربة."
         ],
         extract:"تحسب المنصة لكل صف الانزياح من طولك الموجي المشتت المقاس بسلسلة المحلل مطروحًا منه طول موجة المصدر المعلن، ثم ترسم الانزياح مقابل (1 ناقص جيب تمام الزاوية) وتُمرّر خط مطابقة مارًا بنقطة الأصل، لأن الانزياح يختفي تمامًا عند زاوية صفر فلا تقاطع حرًا له. ميل هذا الخط هو مجموع (x × الانزياح) على مجموع مربعات x من صفوفك أنت، وتعرض المنصة الخطوتين بأرقامك قبل النتيجة: ميله هو طول موجة كومبتون الذي قسته، وتقارنه بالمقبول 2.426 بيكومتر (0.002426 نانومتر) مع نسبة الخطأ.",
-        watch:"أخطاء شائعة: تكديس الزوايا في مدى ضيق حول 90 درجة، فيمتد خطك على امتداد قصير في (1 ناقص cos) ويتأرجح ميله بشدة: الامتداد الواسع المعلن شرط للدقة. وقراءة زاوية التشتت من التدريج المطبوع وحده بدل نافذة القراءة: النافذة هي القراءة الرسمية لأقرب 0.1°. وتوقع انزياح يعتمد على الجرافيت: الانزياح بصمة الزاوية وحدها، وتغيير الهدف لا يغيّره."
+        watch:"أخطاء شائعة: تكديس الزوايا في مدى ضيق حول 90 درجة، فيمتد خطك على امتداد قصير في (1 ناقص cos) ويتأرجح ميله بشدة: الامتداد الواسع المعلن شرط للدقة. وقراءة زاوية التشتت من التدريج المطبوع وحده بدل نافذة القراءة: النافذة هي القراءة الرسمية لأقرب 0.1°، ووسادتا الخطوة تصطادان العُشر الأخير بعد السحب الخشن. وتوقع انزياح يعتمد على المصدر أو على الجرافيت: الانزياح بصمة الزاوية وحدها، وتغيير المصدر من الشرائح يبدّل طول الموجة الأصلي ولا يبدّل الانزياح عند الزاوية نفسها."
       },
       en:{
-        aim:"To measure the Compton wavelength from the wavelength shift of X-rays scattering off graphite at angles that you set and read yourself.",
-        idea:"At these energies the photon behaves as a particle carrying momentum: it strikes a nearly free electron in the graphite and rebounds, handing it part of its energy, so the scattered photon leaves poorer in energy and longer in wavelength. Conservation of energy and momentum together makes the shift depend on the scattering angle alone: zero in the forward direction, equal to the Compton wavelength at 90 degrees, and twice it at full backscattering. The scattered wavelength is not read directly: a crystal analyzer measures it through the Bragg relation from the angle of its peak.",
+        aim:"To measure the Compton wavelength from the wavelength shift of X-rays scattering off graphite at angles that you drag the detector arm to and read yourself.",
+        idea:"At these energies the photon behaves as a particle carrying momentum: it strikes a nearly free electron in the graphite and rebounds, handing it part of its energy, so the scattered photon leaves poorer in energy and longer in wavelength. Conservation of energy and momentum together makes the shift depend on the scattering angle alone: zero in the forward direction, equal to the Compton wavelength at 90 degrees, and twice it at full backscattering. The scattered wavelength is not read directly: a crystal analyzer measures it through the Bragg relation from the angle of its peak. The bench holds three X-ray sources at different stated wavelengths from the bench's own generator set, each source keeping its own rows and extraction preserved, and completing one source achieves the goal of the experiment, while the shift at any angle depends on the angle alone and not on the source.",
         steps:[
-          "Switch the bench power on and note the stated source wavelength on the data card and the stated analyzer crystal spacing of 0.201 nm.",
-          "Turn the detector arm with the control to your first scattering angle, and read the angle in the readout window above the scene to the nearest 0.1 degree.",
-          "Read the Bragg angle of the scattered peak on the crystal analyzer panel: from it the bench computes your scattered wavelength by the stated Bragg relation, and the shift is its difference from the source wavelength.",
-          "Press Record this angle: the row stores the angle, the scattered wavelength, the shift, and the value of (1 minus cos of the angle).",
+          "Choose the first source from the source chips above the scene, then switch the bench power on by tapping the body of the X-ray source in the scene, and note the stated wavelength of your source on the data card and the stated analyzer crystal spacing of 0.201 nm.",
+          "Drag the detector arm by hand around the graphite target until it stands at your first scattering angle on the degree scale, refine the angle with the two arm step pads, ±0.1°, at the bottom of the scene (each tap moves the arm by a tenth of a degree and applies at the moment of the tap itself) or with the keyboard arrows after tapping the arm to focus the workspace, and read the standing angle in the readout window above the scene to the nearest 0.1 degree.",
+          "Read the Bragg angle of the scattered peak on the crystal analyzer panel: from it the bench computes your scattered wavelength by the stated Bragg relation and the panel headline displays it, the shift is its difference from the source wavelength, and the recorded wavelength is the one computed from that very displayed Bragg angle.",
+          "Press Record this angle: the row stores the standing arm angle, the scattered wavelength, the shift, and the value of (1 minus cos of the angle), and it appears in the readings table behind the table button inside the workspace.",
           "Repeat at at least four other different angles, such as 30, 60, 90, 120 and 150 degrees, so that your (1 minus cos) values span at least 1.2.",
-          "Open the graph and extraction tab: read the slope step of your through origin line with your own numbers, your slope against the accepted Compton wavelength of 2.426 pm and your percentage error, then press the finish button."
+          "Open the readings table with the table button to review the angles of this source, then look below the workspace: the graph and extraction appear automatically when the data is complete, so read the slope step of your through origin line with your own numbers, your slope against the accepted Compton wavelength of 2.426 pm and your percentage error, then press the finish button."
         ],
         extract:"For each row the bench computes the shift as your scattered wavelength measured through the analyzer chain minus the stated source wavelength, then plots the shift against (1 minus the cosine of the angle) and fits a line through the origin, because the shift vanishes exactly at zero angle so the line has no free intercept. The slope of that line is the sum of (x times shift) over the sum of x squared from your own rows, and the bench shows both steps with your numbers before the result: its slope is your measured Compton wavelength, compared with the accepted 2.426 picometres (0.002426 nm) with the percentage error.",
-        watch:"Common mistakes: crowding the angles into a narrow range around 90 degrees, so your line stretches over a short span in (1 minus cos) and its slope swings wildly: the stated wide span is a condition for accuracy. Reading the scattering angle from the printed scale alone instead of the readout window: the window is the official reading to the nearest 0.1 degree. And expecting a shift that depends on the graphite: the shift is the signature of the angle alone, and changing the target does not change it."
+        watch:"Common mistakes: crowding the angles into a narrow range around 90 degrees, so your line stretches over a short span in (1 minus cos) and its slope swings wildly: the stated wide span is a condition for accuracy. Reading the scattering angle from the printed scale alone instead of the readout window: the window is the official reading to the nearest 0.1 degree, and the step pads hunt the final tenth after the coarse drag. And expecting a shift that depends on the source or on the graphite: the shift is the signature of the angle alone, and switching the source from the chips changes the original wavelength but not the shift at the same angle."
       }
     }
   },
