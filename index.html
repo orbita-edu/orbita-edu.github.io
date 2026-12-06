@@ -41195,6 +41195,19 @@ function paintPeData(session){
    carry the em2 prefix.
    ============================================================ */
 const LAB_EMR={ACC:1.758820088e11,kB:0.80}; /* kB: mT per ampere, stated on the bench */
+/* The ONE reading geometry of this bench, defined here once
+   and shared by every component that touches a diameter: the
+   scene drawing (the beam circle, the printed ruler and the
+   marker line in em2SceneInner) and the pointer conversion of
+   the drag handlers in buildEmBench (setMarker and the marker
+   hit test). EX is the entry point on the tube axis in scene
+   units, PX the scale in pixels per millimetre, CY the tube
+   axis. Because the drawing and the measurement conversion
+   read these same two numbers, a diameter a learner measures
+   on the drawn circle is exactly the diameter the record
+   stamps and the extraction scores: one source of truth for
+   the physics (LAB_EMR above) and one for the geometry. */
+const EM_EX=170,EM_PX=1.85,EM_CY=270;
 function emD(V,I){const B=LAB_EMR.kB*I*1e-3;const d=2*Math.sqrt(2*V/(LAB_EMR.ACC*B*B))*1000;return Math.round(d*2)/2;}
 function emPanelSVG(b){
   if(!b.power)return b15DarkPanel("COIL SOURCE",T("شغّل طاقة المنصة لتشغيل مصدر الملفات","Switch the bench power on to run the coil source"));
@@ -41263,7 +41276,7 @@ function em2SceneInner(b){
   const smp=em2Sample(b);
   const sampleNames=["A","B","C"];
   const beamOn=b.power&&b.heater;
-  const d=beamOn?emD(b.Vset,b.Iset):0,PX=1.85,EX=170,CY=270;
+  const d=beamOn?emD(b.Vset,b.Iset):0,PX=EM_PX,EX=EM_EX,CY=EM_CY;
   const cx=EX+d*PX/2,rPx=d*PX/2,mx=EX+b.marker*PX;
   /* ----- samples tray and stated constant panel ----- */
   let tray=`<rect x="14" y="14" width="286" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
@@ -41449,7 +41462,7 @@ function buildEmBench(session){
     const ox=(r.width-720*sc)/2,oy=(r.height-680*sc)/2;
     return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
   };
-  const EX=170,PX=1.85;
+  const EX=EM_EX,PX=EM_PX;
   const setMarker=x=>{b.marker=Math.max(0,Math.min(160,Math.round((x-EX)/PX*2)/2));};
   const phiV=p=>Math.atan2(-(p.y-574),p.x-566)*180/Math.PI;
   svg.addEventListener("pointerdown",e=>{
