@@ -42540,6 +42540,62 @@ function fhI(b,V){
   return b.I0*G*M*fhHeatF(b);
 }
 function fhIDisp(b){return Math.round(fhI(b,b.Vset)*100)/100;}
+/* ============================================================
+   EXP 35 REBUILT to the flagship realistic bench paradigm in
+   Modern Physics Round M2, in the pattern of Experiments 33
+   and 34: one unified workspace whose only contents are the
+   apparatus scene and a slim toolbar (the readings table
+   behind its button, with the row count on the button, and
+   one record button). The graph and the extraction sit below
+   the workspace and update on their own. Direct manipulation
+   only: the accelerating voltage is set by dragging the
+   supply knob in a circle in the scene on its shipped 0.1 V
+   grid, the oven heater is switched by tapping the oven body,
+   the power by tapping the rocker on the supply, and the
+   voltmeter range by tapping the voltmeter body; there are
+   no sliders and no typed readings anywhere. PARADIGM
+   CHANGES, declared: (1) the shipped slider control of the
+   accelerating voltage becomes a circular drag of the drawn
+   knob on the same 0.1 V grid, and the recorded voltage is
+   still the supply setting itself, confirmed on the same
+   ranged voltmeter, so the model, the gates, the peak
+   marking, the tolerances and the scoring formula are all
+   exactly the shipped ones; (2) SAMPLES RULE: the tray holds
+   three tube samples pairing the generator's own sets
+   diagonally (peak current scales 9, 11 and 13 uA with
+   contact offsets 0.2, 0.4 and 0.6 V, in an order that
+   changes every session), each keeping its own preserved
+   table, graph and extraction, and completing any one sample
+   satisfies the goal; b.I0 and b.Vc are always synced to the
+   fitted sample, so the shipped LAB_FH constants and the fhI
+   model below are reused unchanged. Helper names carry the
+   fh2 prefix. */
+/* The ONE reading geometry of this bench, defined here once
+   and shared by every component that touches the knob: the
+   scene drawing (the knob and its pointer in fh2SceneInner)
+   and the pointer conversion of the drag handlers in
+   buildFhBench (phiK) read these same numbers, so the angle
+   the hand draws is the angle the setting follows. */
+const FH_KNOB={x:566,y:574};
+function fh2Sample(b){return b.samples[b.ix||0];}
+/* The fitted sample and its extraction, pure: the shipped
+   paintFhData mathematics (the peaks marked by fhPeaks from
+   the sample's own rows, the mean spacing of successive
+   peaks, its percentage error against the accepted 4.9 eV
+   and the shipped score of 100 minus that error), computed
+   per sample from its own rows, with the shipped gates of
+   at least 14 points and at least two marked peaks. */
+function fh2Extract(smp){
+  const rows=smp.rows,peaks=fhPeaks(rows);
+  const gate=rows.length>=14&&peaks.length>=2;
+  let spacing=null,err=null,score=null;
+  if(gate){
+    spacing=(peaks[peaks.length-1].pos-peaks[0].pos)/(peaks.length-1);
+    err=Math.abs(spacing-LAB_FH.E0)/LAB_FH.E0*100;
+    score=Math.max(0,Math.min(100,Math.round(100-err)));
+  }
+  return {rows:rows,peaks:peaks,gate:gate,spacing:spacing,err:err,score:score};
+}
 function fhPanelSVG(b){
   if(!b.power)return b15DarkPanel("COLLECTOR CURRENT",T("شغّل طاقة المنصة لتشغيل عدّاد تيار المجمّع","Switch the bench power on to run the collector current meter"));
   return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة تيار مجمّع رقمية تعرض التيار بالميكروأمبير","A digital collector current panel displaying the current in microamperes")}">
@@ -42554,87 +42610,99 @@ function fhPanelSVG(b){
     <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 0.01 µA</text>
   </svg>`;
 }
-function fhSceneSVG(b){
+function fh2SceneInner(b){
+  const smp=fh2Sample(b);
+  const sampleNames=["A","B","C"];
   const hot=b.heat!==false,I=fhI(b,b.Vset),frac=b.power?I/Math.max(1,b.I0):0;
-  /* Electrons in flight between grid and collector follow the
-     model current from the single source fhI, so a collapsed
-     cold curve shows a nearly empty gap too. */
+  /* ----- samples tray ----- */
+  let tray=`<rect x="14" y="14" width="286" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  tray+=`<text class="ins-num-sm" x="26" y="33">${T("عينات أنبوبة الزئبق (اضغط عينة لتركيبها)","Mercury tube samples (tap one to fit it)")}</text>`;
+  b.samples.forEach((ss,i)=>{
+    const ex=fh2Extract(ss),y=40+i*26,sel=i===(b.ix||0);
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="var(--amber)" opacity="${sel?0.28:0.05}"/>`;
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?1.8:1}"/>`;
+    tray+=`<circle cx="38" cy="${y+12}" r="6" fill="${ex.gate?"#4ade80":"#64748b"}" stroke="var(--ink)" stroke-width="0.8"/>`;
+    tray+=`<text class="ins-num" x="52" y="${y+16}">${T("عينة","Sample")} ${sampleNames[i]} · <tspan dir="ltr">${T("تيار الذروة","peak")} ${ss.I0} µA</tspan></text>`;
+    tray+=`<text class="ins-num-sm" x="284" y="${y+16}" text-anchor="end">${ss.rows.length} ${T("نقاط","points")}${ex.gate?T(" · اكتملت"," · done"):""}</text>`;
+  });
+  /* ----- bench state panel ----- */
+  let ip=`<rect x="314" y="14" width="392" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  ip+=`<text class="ins-num-sm" x="326" y="33">${T("أنبوبة فرانك هيرتز في فرنها، نموذج مبسّط وآمن","The Franck-Hertz tube in its oven, a safe stylized model")}</text>`;
+  ip+=`<text class="ins-num" x="326" y="58">${T("العينة المركبة: ","Fitted sample: ")}${sampleNames[b.ix||0]}${T(" ، تيار ذروتها "," , its peak current is ")}<tspan dir="ltr">${smp.I0} µA</tspan>${T(" وجهد تلامسها مخفي"," and its contact voltage is hidden")}</text>`;
+  ip+=`<text class="ins-num-sm" x="326" y="80" style="font-weight:700;fill:${hot?"#b45309":"var(--red)"}">${hot?T("سخّان الفرن يعمل (اضغط جسم الفرن لتبديله)","Oven heater on (tap the oven body to switch it)"):T("سخّان الفرن مطفأ: البخار رقيق والمنحنى منهار (اضغط الفرن لتشغيله)","Oven heater off: the vapour is thin and the curve collapsed (tap the oven to switch it on)")}</text>`;
+  ip+=`<text class="ins-num-sm" x="326" y="100">${T("جهد التسريع المضبوط ","Set accelerating voltage ")}<tspan dir="ltr">${b.Vset.toFixed(1)} V</tspan>${T(" على شبكة 0.1 فولت، وتيار المجمّع الواقف "," on a 0.1 V grid, and the standing collector current is ")}<tspan dir="ltr">${fhIDisp(b).toFixed(2)} µA</tspan></text>`;
+  /* ----- the oven and the tube ----- */
   let dots="";
   if(b.power&&I>0.3){
-    const nd=Math.max(1,Math.round(6*frac));
+    const nd=Math.max(1,Math.round(7*frac));
     for(let i=0;i<nd;i++){
-      const x=196+i*8+(i%2)*3,y=88+((i*29)%15)-7;
-      dots+=`<circle cx="${x}" cy="${y}" r="2.4" fill="#fbbf24" opacity="${(0.3+0.65*frac).toFixed(2)}"/>`;
+      const x=352+i*22+(i%2)*4,y=248+((i*29)%17)-8;
+      dots+=`<circle cx="${x}" cy="${y}" r="2.6" fill="#fbbf24" opacity="${(0.3+0.65*frac).toFixed(2)}"/>`;
     }
   }
-  /* Mercury vapour inside the tube: its density follows the
-     oven heater state, dense and even when hot, a few faint
-     wisps when the oven is cold. */
   let vapour="";
-  const nv=hot?11:3;
+  const nv=hot?13:3;
   for(let i=0;i<nv;i++){
-    vapour+=`<circle cx="${112+i*(hot?13:52)}" cy="${66+((i*41)%34)}" r="2" fill="#a5f3fc" opacity="${hot?0.5:0.14}"/>`;
+    vapour+=`<circle cx="${154+i*(hot?33:150)}" cy="${222+((i*41)%52)}" r="2.2" fill="#a5f3fc" opacity="${hot?0.5:0.14}"/>`;
   }
   let vents="";
-  for(let k=0;k<5;k++)vents+=`<line x1="${92+k*10}" y1="40" x2="${92+k*10}" y2="47" stroke="var(--muted)" stroke-width="2" opacity="0.7"/>`;
+  for(let k=0;k<6;k++)vents+=`<line x1="${150+k*14}" y1="160" x2="${150+k*14}" y2="169" stroke="var(--muted)" stroke-width="2.2" opacity="0.7"/>`;
   let mesh="";
-  for(let gx=0;gx<5;gx++)mesh+=`<line x1="${182+gx*4}" y1="58" x2="${182+gx*4}" y2="110" stroke="var(--ink)" stroke-width="0.9"/>`;
-  for(let gy=0;gy<4;gy++)mesh+=`<line x1="179" y1="${64+gy*13}" x2="201" y2="${64+gy*13}" stroke="var(--ink)" stroke-width="0.9"/>`;
-  const knobAng=(-120+240*Math.min(15,Math.max(0,b.Vset))/15).toFixed(1);
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("أنبوبة فرانك هيرتز داخل فرنها: كاثود بفتيلة وشبكة تسريع منسوجة ولوح مجمّع داخل أنبوبة زجاجية فيها بخار زئبق تُرى من نافذة الفرن، وملف سخّان تحت الأنبوبة، ومصدر جهد تسريع بمقبض يتبع الجهد المضبوط","The Franck-Hertz tube inside its oven: a cathode with a filament, a woven accelerating grid and a collector plate inside a glass tube holding mercury vapour, seen through the oven window, with a heater coil under the tube and an accelerating supply whose knob follows the set voltage")}">
-   <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
-   <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
-   <text class="ins-num" x="180" y="18" text-anchor="middle">${T("بخار الزئبق، نموذج مبسّط وآمن","Mercury vapour, a safe stylized model")}</text>
-   <rect class="b13-body" x="66" y="28" width="212" height="128" rx="10"/>
-   <rect class="b13-shade" x="66" y="28" width="212" height="15" rx="10"/>
-   ${b14Screw(76,37)}${b14Screw(268,37)}${b14Screw(76,147)}${b14Screw(268,147)}
+  for(let gx=0;gx<6;gx++)mesh+=`<line x1="${318+gx*4}" y1="216" x2="${318+gx*4}" y2="296" stroke="var(--ink)" stroke-width="0.9"/>`;
+  for(let gy=0;gy<5;gy++)mesh+=`<line x1="315" y1="${224+gy*16}" x2="341" y2="${224+gy*16}" stroke="var(--ink)" stroke-width="0.9"/>`;
+  let coil="M 146 344";
+  for(let k=0;k<28;k++)coil+=` q 8 ${k%2?8:-8} 16 0`;
+  let s1=`<text class="ins-num-sm" x="360" y="138" text-anchor="middle">${T("الفرن وأنبوبة بخار الزئبق (اضغط جسم الفرن لتبديل سخّانه)","The oven and the mercury vapour tube (tap the oven body to switch its heater)")}</text>
+   <rect class="b13-body" x="110" y="146" width="500" height="250" rx="12"/>
+   <rect class="b13-shade" x="110" y="146" width="500" height="16" rx="12"/>
+   ${b14Screw(122,158)}${b14Screw(598,158)}${b14Screw(122,384)}${b14Screw(598,384)}
    ${vents}
-   <circle cx="252" cy="52" r="4.5" fill="${hot?"#f59e0b":"#3a4a52"}" stroke="var(--ink)" stroke-width="1" opacity="${hot?1:0.6}"/>
-   <text class="ins-num-sm" x="228" y="56" text-anchor="middle" style="font-weight:700;fill:${hot?"#b45309":"var(--red)"}">${hot?T("الفرن ساخن","oven hot"):T("الفرن بارد","oven cold")}</text>
-   <rect x="84" y="60" width="176" height="62" rx="14" fill="var(--surface2)" stroke="var(--line)" stroke-width="1"/>
-   <rect x="88" y="64" width="168" height="54" rx="12" class="ins-glass"/>
+   <circle cx="566" cy="182" r="5" fill="${hot?"#f59e0b":"#3a4a52"}" stroke="var(--ink)" stroke-width="1" opacity="${hot?1:0.6}"/>
+   <text class="ins-num-sm" x="550" y="186" text-anchor="end" style="font-weight:700;fill:${hot?"#b45309":"var(--red)"}">${hot?T("الفرن ساخن","oven hot"):T("الفرن بارد","oven cold")}</text>
+   <rect x="130" y="200" width="460" height="118" rx="14" fill="var(--surface2)" stroke="var(--line)" stroke-width="1"/>
+   <rect x="134" y="204" width="452" height="110" rx="12" class="ins-glass"/>
    ${vapour}
-   <path d="M 96 72 A 60 20 0 0 1 150 66" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.20" stroke-linecap="round"/>
-   <rect x="102" y="72" width="10" height="30" rx="2" class="ins-metal"/>
-   <path d="M 104 96 l 2 -5 l 2 10 l 2 -10 l 1 5" fill="none" stroke="${b.power?"#f59e0b":"var(--muted)"}" stroke-width="1.7" stroke-linecap="round" opacity="${b.power?1:0.5}"/>
-   ${b.power?`<circle cx="107" cy="87" r="8" fill="#f59e0b" opacity="0.20"/>`:""}
-   <text class="ins-num-sm" x="107" y="136" text-anchor="middle">${T("الكاثود","cathode")}</text>
+   <path d="M 150 218 A 110 26 0 0 1 262 210" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.20" stroke-linecap="round"/>
+   <rect x="150" y="222" width="12" height="66" rx="2" class="ins-metal"/>
+   <path d="M 153 278 l 2.5 -6 l 2.5 12 l 2.5 -12 l 2 6" fill="none" stroke="${b.power?"#f59e0b":"var(--muted)"}" stroke-width="1.8" stroke-linecap="round" opacity="${b.power?1:0.5}"/>
+   ${b.power?`<circle cx="156" cy="255" r="10" fill="#f59e0b" opacity="0.20"/>`:""}
+   <text class="ins-num-sm" x="156" y="306" text-anchor="middle">${T("الكاثود","cathode")}</text>
    <g opacity="0.8">${mesh}</g>
-   <text class="ins-num-sm" x="190" y="136" text-anchor="middle">${T("شبكة التسريع","accelerating grid")}</text>
-   <rect x="238" y="70" width="8" height="34" fill="var(--muted)" stroke="var(--ink)" stroke-width="1"/>
-   <rect x="240" y="74" width="2.5" height="26" fill="#ffffff" opacity="0.3"/>
-   <text class="ins-num-sm" x="242" y="136" text-anchor="middle">${T("المجمّع","collector")}</text>
+   <text class="ins-num-sm" x="328" y="306" text-anchor="middle">${T("شبكة التسريع","accelerating grid")}</text>
+   <rect x="528" y="220" width="9" height="72" fill="var(--muted)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="530.5" y="225" width="3" height="62" fill="#ffffff" opacity="0.3"/>
+   <text class="ins-num-sm" x="532" y="306" text-anchor="middle">${T("المجمّع","collector")}</text>
    ${dots}
-   <path d="M 118 128 q 6 -6 12 0 q 6 6 12 0 q 6 -6 12 0 q 6 6 12 0 q 6 -6 12 0 q 6 6 12 0 q 6 -6 12 0 q 6 6 12 0" fill="none" stroke="${hot?"#f97316":"var(--muted)"}" stroke-width="2.2" stroke-linecap="round" opacity="${hot?0.95:0.4}"/>
-   <text class="ins-num-sm" x="172" y="146" text-anchor="middle">${T("ملف سخّان الفرن","oven heater coil")}</text>
-   ${hot?"":`<text class="ins-num-sm" x="172" y="84" text-anchor="middle" style="font-weight:700;fill:var(--red)">${T("بخار رقيق جدًا: المنحنى منهار","Vapour too thin: the curve has collapsed")}</text>`}
-   <line x1="107" y1="122" x2="107" y2="172" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="242" y1="122" x2="242" y2="172" stroke="var(--ink)" stroke-width="2"/>
-   <rect class="ins-metal" x="168" y="166" width="10" height="12"/>
-   <rect class="b13-body" x="282" y="140" width="72" height="52" rx="7"/>
-   <rect class="b13-shade" x="282" y="140" width="72" height="13" rx="7"/>
-   ${b14Screw(290,148)}${b14Screw(346,148)}
-   <circle cx="318" cy="163" r="8" class="ins-metal"/>
-   <g transform="rotate(${knobAng} 318 163)"><line x1="318" y1="162" x2="318" y2="156" stroke="var(--red)" stroke-width="2" stroke-linecap="round"/></g>
-   <circle cx="318" cy="163" r="2.2" class="ins-hub"/>
-   <text class="ins-num-sm" x="318" y="182" text-anchor="middle">${T("مصدر التسريع","accelerating supply")}</text>
-   <text class="ins-num-sm" x="318" y="191" text-anchor="middle" dir="ltr">0 - 15 V</text>
-   <polyline points="107,172 282,172" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
-   <polyline points="242,172 318,172 318,140" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
-   <text class="ins-num-sm" x="172" y="168" text-anchor="middle">${T("أنبوبة فرانك هيرتز في فرنها","Franck-Hertz tube in its oven")}</text>
-  </svg>`;
+   <path d="${coil}" fill="none" stroke="${hot?"#f97316":"var(--muted)"}" stroke-width="2.4" stroke-linecap="round" opacity="${hot?0.95:0.4}"/>
+   <text class="ins-num-sm" x="360" y="372" text-anchor="middle">${T("ملف سخّان الفرن","oven heater coil")}</text>
+   ${hot?"":`<text class="ins-num-sm" x="360" y="252" text-anchor="middle" style="font-weight:700;fill:var(--red)">${T("بخار رقيق جدًا: المنحنى منهار","Vapour too thin: the curve has collapsed")}</text>`}
+   <rect class="ins-metal" x="200" y="396" width="12" height="40"/>
+   <rect class="ins-metal" x="508" y="396" width="12" height="40"/>
+   <rect class="b13-bench" x="0" y="436" width="720" height="6"/>`;
+  /* ----- the instruments row ----- */
+  const knobAng=(-135+270*Math.min(15,Math.max(0,b.Vset))/15).toFixed(1);
+  let s2=peNest(LAB_INSTRUMENTS.voltmeterR(b.power?b.Vset:0,b.range),16,484,204,182);
+  s2+=peNest(fhPanelSVG(b),240,516,224,122);
+  s2+=`<rect class="b13-body" x="492" y="492" width="212" height="148" rx="10"/>
+   <rect class="b13-shade" x="492" y="492" width="212" height="14" rx="10"/>
+   ${b14Screw(500,632)}${b14Screw(696,632)}
+   <text class="ins-num-sm" x="598" y="520" text-anchor="middle">ACCELERATING SUPPLY</text>
+   ${b.sel==="knob"?`<circle cx="${FH_KNOB.x}" cy="${FH_KNOB.y}" r="35" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`:""}
+   <circle cx="${FH_KNOB.x}" cy="${FH_KNOB.y}" r="29" class="ins-metal"/>
+   <circle cx="${FH_KNOB.x}" cy="${FH_KNOB.y}" r="21" fill="var(--surface)" stroke="var(--muted)" stroke-width="1"/>
+   <g transform="rotate(${knobAng} ${FH_KNOB.x} ${FH_KNOB.y})"><line x1="${FH_KNOB.x}" y1="${FH_KNOB.y-1}" x2="${FH_KNOB.x}" y2="${FH_KNOB.y-17}" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/></g>
+   <circle cx="${FH_KNOB.x}" cy="${FH_KNOB.y}" r="3.5" class="ins-hub"/>
+   <text class="ins-num-sm" x="${FH_KNOB.x}" y="626" text-anchor="middle">${T("مقبض الجهد (اسحبه دائريًا)","voltage knob (drag it in a circle)")}</text>
+   <rect x="652" y="540" width="38" height="68" rx="6" fill="var(--surface2)" stroke="var(--line)" stroke-width="1.2"/>
+   <circle cx="671" cy="${b.power?552:596}" r="9" class="ins-metal"/>
+   <text class="ins-num-sm" x="671" y="626" text-anchor="middle">${T("الطاقة","power")}</text>
+   <text class="ins-num-sm" x="118" y="678" text-anchor="middle">${T("الفولتميتر (اضغطه لتبديل مداه)","voltmeter (tap it to switch its range)")}</text>
+   <text class="ins-num-sm" x="352" y="656" text-anchor="middle">${T("عدّاد تيار المجمّع الرقمي","digital collector current meter")}</text>
+   <text class="ins-num-sm" x="598" y="656" text-anchor="middle">${T("مصدر التسريع (المفتاح للطاقة)","accelerating supply (rocker for power)")}</text>`;
+  if(b.power&&b.Vset>b.range)s2+=`<text class="ins-num-sm" x="352" y="676" text-anchor="middle" style="font-weight:700;fill:var(--red)">${T("زيادة حمل: الإبرة مثبتة عند نهاية التدريج، فبدّل المدى بضغط الفولتميتر","Overload: the needle is pinned at full scale, so tap the voltmeter to switch its range")}</text>`;
+  return tray+ip+s1+s2;
 }
-/* Peak marking from the learner's own rows, exactly as audited:
-   a peak is a local maximum carrying at least half the largest
-   recorded current, with recorded neighbours within 1.05 V on
-   both sides so a parabola through the three points can refine
-   its position; successive peaks must be at least 3 V apart,
-   must have a real dip between them (a recorded point at or
-   below 70 percent of the lower peak), must have no unmarked
-   local maximum between them, and the data between them must
-   have no gap wider than 3 V. Anything less keeps the
-   extraction locked with guidance instead of inventing a
-   spacing the data does not mark. */
+
 function fhPeaks(rows){
   if(rows.length<3)return [];
   let mx=0;rows.forEach(r=>{mx=Math.max(mx,r.I);});
@@ -42693,109 +42761,244 @@ function fhPlotSVG(rows,peaks){
 function buildFhBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one hidden I0 and Vc pair and one shared row
+     list) into the samples shape: the saved pair becomes the
+     first sample and keeps the saved rows, the other two
+     samples are the remaining diagonal pairs of the
+     generator's own sets, and the apparatus state (power,
+     heater, voltage, range) carries over as it was. */
+  if(!Array.isArray(b.samples)){
+    const pairs=LAB_FH.I0set.map((v,k)=>({I0:v,Vc:LAB_FH.VcSet[k]}));
+    const oldI0=b.I0!=null?b.I0:11,oldVc=b.Vc!=null?b.Vc:0.4;
+    const rest=pairs.filter(p=>!(p.I0===oldI0&&p.Vc===oldVc));
+    while(rest.length<2)rest.push(pairs[rest.length%pairs.length]);
+    b.samples=[{I0:oldI0,Vc:oldVc,rows:session.rows||[]},Object.assign({rows:[]},rest[0]),Object.assign({rows:[]},rest[1])];
+    b.ix=0;b.tblOpen=false;b.sel="knob";
+    delete b.tab;
+  }
   if(b.heat==null)b.heat=true; /* benches created before the oven heater switch default to heater on */
+  if(b.power===undefined)b.power=false;
+  if(b.Vset===undefined)b.Vset=0;
+  if(b.range===undefined)b.range=15;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="knob";
+  b.I0=fh2Sample(b).I0;b.Vc=fh2Sample(b).Vc;
+  session.rows=fh2Sample(b).rows;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   ${b15AimHTML(def)}
-   <div class="lab-matrow" style="align-items:center">
-     <span id="fhPwr"></span>
-     <span id="fhHeat"></span>
-     <button type="button" class="lab-chip" id="fhRg3"></button>
-     <button type="button" class="lab-chip" id="fhRg15"></button>
+   <p class="small" id="fhState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="fhScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل فرانك هيرتز: اضغط عينة أنبوبة على الصينية لتركيبها، واضغط جسم الفرن لتبديل سخّانه، واسحب مقبض مصدر التسريع بحركة دائرية لضبط جهد التسريع وقراءته على الفولتميتر، واضغط مفتاح المصدر المتأرجح للطاقة، واضغط الفولتميتر لتبديل مداه، واستخدم الأسهم لضبط المقبض خطوة بخطوة","The Franck-Hertz workspace: tap a tube sample on the tray to fit it, tap the oven body to switch its heater, drag the accelerating supply knob in a circle to set the accelerating voltage and read it on the voltmeter, tap the supply rocker for power, tap the voltmeter to switch its range, and use the arrow keys to step the knob")}"><svg id="fh2Svg" viewBox="0 0 720 680" role="img" aria-label="${T("منصة فرانك هيرتز واقعية: صينية عليها ثلاث عينات أنابيب زئبق، وفرن فيه أنبوبة زجاجية بكاثود وشبكة تسريع ومجمّع وملف سخّان، وفولتميتر تناظري بمدى قابل للتبديل وعدّاد تيار مجمّع رقمي ومصدر تسريع بمقبض ومفتاح طاقة","A realistic Franck-Hertz bench: a tray with three mercury tube samples, an oven holding a glass tube with a cathode, an accelerating grid and a collector and a heater coil, an analog voltmeter with a switchable range, a digital collector current meter and an accelerating supply with a knob and a power rocker")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="fhTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="fhRec" style="flex:1;min-height:52px"></button>
    </div>
-   <div class="lab-scene" id="fhScene" dir="ltr"></div>
-   <div class="lab-duo" style="margin-top:10px">
-     <div id="fhVM"></div>
-     <div id="fhPanel"></div>
-   </div>
-   <p class="small b15-ovl" id="fhOvl" style="display:none">${T("تحذير زيادة الحمل: الجهد المضبوط فوق مدى الفولتميتر المختار، فالإبرة مثبتة عند نهاية التدريج. بدّل إلى مدى أكبر.","Overload warning: the set voltage is above the selected voltmeter range, so the needle is pinned at full scale. Switch to a higher range.")}</p>
-   <label class="fldlbl" for="fhCtl" style="margin-top:10px">${T("منظم جهد التسريع بخطوات معلنة 0.1 فولت (الجهد المسجل هو هذا الضبط نفسه، ويؤكده الفولتميتر)","Accelerating voltage control in stated steps of 0.1 V (the recorded voltage is this setting itself, confirmed on the voltmeter)")}</label>
-   <input type="range" id="fhCtl" min="0" max="15" step="0.1" value="${b.Vset}">
-   <button class="btn amber block" id="fhRec" style="margin-top:10px;min-height:52px">${T("تسجيل هذه النقطة (الجهد والتيار على العدّاد)","Record this point (the voltage and the current on the meter)")}</button>
    <p class="small lab-hint" id="fhHint"></p>
-   ${b15TabsHTML("fh")}
+   <div id="fhTblPanel" style="display:none"></div>
+   <div id="fhData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#fhHint");
-  const paint=()=>{
-    const sc=q("#fhScene");if(sc)sc.innerHTML=fhSceneSVG(b);
-    const vm=q("#fhVM");if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeterR(b.power?b.Vset:0,b.range);
-    const pn=q("#fhPanel");if(pn)pn.innerHTML=fhPanelSVG(b);
-    const pw=q("#fhPwr");if(pw)pw.innerHTML=b15PwrHTML("fhPwrBtn",b.power);
-    const pb=q("#fhPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
-    const ht=q("#fhHeat");
-    if(ht)ht.innerHTML=`<button type="button" class="b15-pwr${b.heat?" on":""}" id="fhHeatBtn" aria-pressed="${b.heat}"><span class="b15-track"><span class="b15-knob"></span></span><span>${b.heat?T("سخّان الفرن: يعمل","Oven heater: ON"):T("سخّان الفرن: مطفأ","Oven heater: OFF")}</span></button>`;
-    const hb=q("#fhHeatBtn");
-    if(hb)hb.onclick=()=>{b.heat=!b.heat;paint();};
-    const r3=q("#fhRg3"),r15=q("#fhRg15");
-    if(r3){r3.textContent=T("مدى الفولتميتر 3 V","Voltmeter range 3 V");r3.classList.toggle("on",b.range===3);}
-    if(r15){r15.textContent=T("مدى الفولتميتر 15 V","Voltmeter range 15 V");r15.classList.toggle("on",b.range===15);}
-    const ovl=q("#fhOvl");if(ovl)ovl.style.display=(b.power&&b.Vset>b.range)?"":"none";
+  const svg=q("#fh2Svg");
+  const sampleNames=["A","B","C"];
+  const paintScene=()=>{if(svg)svg.innerHTML=fh2SceneInner(b);};
+  const paintState=()=>{
+    const smp=fh2Sample(b),ex=fh2Extract(smp);
+    const done=b.samples.filter(ss=>fh2Extract(ss).gate).length;
+    const tb=q("#fhTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+smp.rows.length+")";
+    const rb=q("#fhRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
+      :T("تسجيل هذه النقطة (الجهد المضبوط وتيار العدّاد الواقف)","Record this point (the set voltage and the standing meter current)");
+    const stx=q("#fhState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("العينة قيد القياس: عينة ","The sample in use: sample ")+sampleNames[b.ix||0]+T(" من 3 على الصينية، تيار ذروتها "," of 3 on the tray, its peak current is ")+smp.I0+" µA"+T(" وجهد تلامسها مخفي يزيح قممها كلها معًا. الطاقة "," and its hidden contact voltage shifts all its peaks together. The power is ")+(b.power?T("تعمل","on"):T("مطفأة من مفتاح المصدر المتأرجح","off at the supply rocker"))+T(" وسخّان الفرن "," and the oven heater is ")+(b.heat?T("يعمل","on"):T("مطفأ: اضغط جسم الفرن لتشغيله","off: tap the oven body to switch it on"))+T(". جهد التسريع المضبوط ",". The set accelerating voltage is ")+b.Vset.toFixed(1)+" V"+T(" وتقرأه على الفولتميتر (مداه "," and you read it on the voltmeter (its range is ")+b.range+" V)"+T("، وعدّاد تيار المجمّع يقرأ "," , and the collector current meter reads ")+fhIDisp(b).toFixed(2)+" µA"+T(". نقاط هذه العينة ",". Points of this sample ")+smp.rows.length+T(" وقممها المعلّمة "," and its marked peaks ")+ex.peaks.length+T(" (يلزم 14 نقطة وقمّتان للاستخراج)، والعينات المكتملة "," (14 points and two peaks are required for the extraction), completed samples ")+done+T(" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن."," of 3, and the sample adopted at the finish is the one in use now.");
   };
-  paint();paintFhData(session);b15WireTabs(stage,"fh",b);
+  const paintAll=()=>{paintScene();paintState();paintFhData(session);};
+  session._fh2Paint=paintAll;
+  const fitSample=ix=>{
+    if(ix===(b.ix||0))return;
+    b.ix=ix;
+    b.I0=fh2Sample(b).I0;b.Vc=fh2Sample(b).Vc;
+    session.rows=fh2Sample(b).rows;
+    paintAll();
+    const sm=fh2Sample(b),ex=fh2Extract(sm);
+    hint.textContent=T("ركّبت عينة الأنبوبة ","You fitted tube sample ")+sampleNames[ix]+T(" بتيار ذروة "," with a peak current of ")+sm.I0+" µA"+T(": نقاطها المسجلة "," : its recorded points are ")+sm.rows.length+T(" وقممها المعلّمة "," and its marked peaks ")+ex.peaks.length+T("، محفوظة كما تركتها، وجهد تلامسها مختلف عن غيرها فيزيح قممها كلها معًا من غير أن يغيّر تباعدها. بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا."," , preserved exactly as you left them, and its contact voltage differs from the others, shifting all its peaks together without changing their spacing. The data of the other samples are preserved exactly as they are and never mix.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#fhRg3").onclick=()=>{b.range=3;paint();};
-  q("#fhRg15").onclick=()=>{b.range=15;paint();};
-  q("#fhCtl").addEventListener("input",e=>{b.Vset=+e.target.value;paint();});
-  q("#fhRec").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا تيار ولا قراءة ولا تسجيل.","The power is off: switch it on first; with no power there is no current, no reading and no recording.");return;}
-    if(!b.heat){hint.textContent=T("سخّان الفرن مطفأ: بخار الزئبق رقيق جدًا فانهار منحنى التيار إلى بضعة بالمئة من ارتفاعه، ولا يمكن تحديد أي قمة على منحنى منهار. شغّل سخّان الفرن أولًا ودَع البخار يثخن.","The oven heater is off: the mercury vapour is far too thin, so the current curve has collapsed to a few percent of its height, and no peak can be located on a collapsed curve. Switch the oven heater on first and let the vapour thicken.");return;}
-    if(b.Vset>b.range){hint.textContent=T("الفولتميتر فوق مداه المختار والإبرة مثبتة عند نهاية التدريج، والإبرة المثبتة ليست قراءة. بدّل إلى مدى أكبر أولًا.","The voltmeter is above its selected range and the needle is pinned at full scale, and a pinned needle is not a reading. Switch to a higher range first.");return;}
-    const row={V:b.Vset,I:fhIDisp(b)};
-    const ix=session.rows.findIndex(r=>Math.abs(r.V-row.V)<1e-9);
-    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    session.rows.sort((x,y)=>x.V-y.V);
-    paintFhData(session);
-    hint.textContent=T("سُجّلت النقطة في الجدول. حرّك الجهد إلى الخطوة التالية وكرر، وتذكّر الخطوات الأدق حول القمم والهبوطات.","Point recorded in the table. Move the voltage to the next step and repeat, and remember the finer steps around the peaks and dips.");
+  q("#fhTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#fhTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the rAF throttled
+     repaints (which replace only the inner content) never
+     drop a drag or its pointer capture. Taps act at
+     pointerdown themselves. Drag state carries its pointer
+     id, ends at pointerup or pointercancel, is never
+     cancelled by a pointermove that reports no button held,
+     and a stale drag is dropped at the next pointerdown. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/720,r.height/680);
+    const ox=(r.width-720*sc)/2,oy=(r.height-680*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
   };
+  const phiK=p=>Math.atan2(-(p.y-FH_KNOB.y),p.x-FH_KNOB.x)*180/Math.PI;
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(p.x>=14&&p.x<=300&&p.y>=40&&p.y<=116){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-40)/26)));
+      if(row!==(b.ix||0))fitSample(row);
+      return;
+    }
+    if(Math.hypot(p.x-FH_KNOB.x,p.y-FH_KNOB.y)<=38){
+      drag={role:"knob",pid:e.pointerId,startV:b.Vset,lastPhi:phiK(p),acc:0};
+      b.sel="knob";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+      return;
+    }
+    if(p.x>=644&&p.x<=698&&p.y>=532&&p.y<=616){
+      b.power=!b.power;
+      hint.textContent=b.power
+        ?T("تعمل المنصة: الفولتميتر وعدّاد التيار يعملان، ويمكنك القياس والتسجيل ما دام سخّان الفرن يعمل.","The bench is on: the voltmeter and the current meter work, and you can measure and record while the oven heater is on.")
+        :T("أُطفئت المنصة: إبرة الفولتميتر عند الصفر والعدّاد مظلم، والتسجيل مرفوض حتى تعيد تشغيلها من مفتاح المصدر. نقاطك المسجلة محفوظة كما هي.","The bench is off: the voltmeter needle is at zero and the meter is dark, and recording is refused until you switch it back on at the supply rocker. Your recorded points are kept as they are.");
+      paintAll();
+      return;
+    }
+    if(p.x>=10&&p.x<=226&&p.y>=478&&p.y<=672){
+      b.range=b.range===3?15:3;
+      hint.textContent=b.range===3
+        ?T("مدى الفولتميتر الآن 3 فولت وأصغر تدريج فيه 0.1 فولت: فوق 3 فولت تثبت الإبرة عند نهاية التدريج ويُرفض التسجيل، فارجع إلى مدى 15 فولت لمسح القمم.","The voltmeter range is now 3 volts with a least count of 0.1 volt: above 3 volts the needle pins at full scale and recording is refused, so return to the 15 volt range to sweep the peaks.")
+        :T("مدى الفولتميتر الآن 15 فولت وأصغر تدريج فيه 0.5 فولت: يغطي مسح التسريع كله حتى 15 فولت.","The voltmeter range is now 15 volts with a least count of 0.5 volt: it covers the whole accelerating sweep up to 15 volts.");
+      paintAll();
+      return;
+    }
+    if(p.x>=104&&p.x<=616&&p.y>=140&&p.y<=402){
+      b.heat=!b.heat;
+      hint.textContent=b.heat
+        ?T("يعمل سخّان الفرن: البخار كثيف والمنحنى بكامل ارتفاعه، ويمكنك تحديد القمم والتسجيل.","The oven heater is on: the vapour is dense and the curve is at its full height, and you can locate the peaks and record.")
+        :T("أُطفئ سخّان الفرن: بخار الزئبق رقيق جدًا فانهار منحنى التيار إلى بضعة بالمئة من ارتفاعه، ولا يمكن تحديد أي قمة على منحنى منهار، والتسجيل مرفوض حتى يعمل السخّان. نقاطك المسجلة محفوظة كما هي.","The oven heater is off: the mercury vapour is far too thin, so the current curve has collapsed to a few percent of its height, and no peak can be located on a collapsed curve, and recording is refused until the heater runs. Your recorded points are kept as they are.");
+      paintAll();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    if(drag.role==="knob"){
+      const phi=phiK(p);
+      let d=phi-drag.lastPhi;
+      if(d>180)d-=360;else if(d<-180)d+=360;
+      drag.acc+=d;drag.lastPhi=phi;
+      b.Vset=Math.max(0,Math.min(15,Math.round((drag.startV-drag.acc*(15/270))*10)/10));
+    }
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#fhScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    const d=up?1:-1;
+    b.Vset=Math.max(0,Math.min(15,Math.round((b.Vset+d*0.1)*10)/10));
+    paintAll();
+  });
+  q("#fhRec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها من مفتاح مصدر التسريع المتأرجح أولًا، فمن غير طاقة لا تيار ولا قراءة ولا تسجيل.","The power is off: switch it on at the rocker of the accelerating supply first; with no power there is no current, no reading and no recording.");return;}
+    if(!b.heat){hint.textContent=T("سخّان الفرن مطفأ: بخار الزئبق رقيق جدًا فانهار منحنى التيار إلى بضعة بالمئة من ارتفاعه، ولا يمكن تحديد أي قمة على منحنى منهار. شغّل سخّان الفرن بضغط جسم الفرن أولًا ودَع البخار يثخن.","The oven heater is off: the mercury vapour is far too thin, so the current curve has collapsed to a few percent of its height, and no peak can be located on a collapsed curve. Switch the oven heater on by tapping the oven body first and let the vapour thicken.");return;}
+    if(b.Vset>b.range){hint.textContent=T("الفولتميتر فوق مداه المختار والإبرة مثبتة عند نهاية التدريج، والإبرة المثبتة ليست قراءة. بدّل إلى مدى أكبر بضغط الفولتميتر أولًا.","The voltmeter is above its selected range and the needle is pinned at full scale, and a pinned needle is not a reading. Switch to a higher range by tapping the voltmeter first.");return;}
+    const smp=fh2Sample(b);
+    const row={V:b.Vset,I:fhIDisp(b)};
+    const ix=smp.rows.findIndex(r=>Math.abs(r.V-row.V)<1e-9);
+    if(ix>=0)smp.rows.splice(ix,1,row);else smp.rows.push(row);
+    smp.rows.sort((x,y)=>x.V-y.V);
+    paintAll();
+    hint.textContent=T("سُجّلت النقطة في جدول هذه العينة: جهد "+row.V.toFixed(1)+" فولت وتيار "+row.I.toFixed(2)+" ميكروأمبير، وهو الإعداد الواقف نفسه الذي رسمته إبرة الفولتميتر وعدّاد التيار. حرّك الجهد إلى الخطوة التالية وكرر، وتذكّر الخطوات الأدق حول القمم والهبوطات.","The point is recorded in the table of this sample: a voltage of "+row.V.toFixed(1)+" volts and a current of "+row.I.toFixed(2)+" microamperes, the standing setting itself, the one the voltmeter needle and the current meter drew. Move the voltage to the next step and repeat, and remember the finer steps around the peaks and dips.");
+  };
+  paintAll();
 }
 function paintFhData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#fhPaneT"),pG=stage.querySelector("#fhPaneG");
-  if(!pT||!pG)return;
-  const rows=session.rows;
+  const pT=stage.querySelector("#fhTblPanel"),pD=stage.querySelector("#fhData");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.samples))return;
+  const smp=fh2Sample(b),ex=fh2Extract(smp),rows=smp.rows;
+  const sampleNames=["A","B","C"];
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة الأنبوبة ","Table of tube sample ")}<b>Sample ${sampleNames[b.ix||0]}</b>${T(" بتيار ذروة "," with a peak current of ")}<b dir="ltr">${smp.I0} µA</b>${T(". كل صف يُختم بجهد التسريع المضبوط نفسه على شبكته من 0.1 فولت وتيار المجمّع الذي عرضه العدّاد لحظتها، وجهد تلامس هذه العينة مخفي ويزيح قممها كلها معًا فلا يظهر إلا في مواضع القمم لا في تباعدها."," . Every row is stamped with the set accelerating voltage itself on its 0.1 volt grid and the collector current the meter showed at that moment, and the contact voltage of this sample is hidden and shifts all its peaks together, so it shows in the peak positions only, never in their spacing.")}</p>`;
   if(!rows.length){
-    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا نقاط بعد: اضبط الجهد، واقرأ التيار على العدّاد، وسجّل أول نقطة.","No points yet: set the voltage, read the current on the meter, and record your first point.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا نقاط بعد لهذه العينة: شغّل المنصة وسخّان الفرن، واضبط أول جهد بسحب مقبض المصدر، واقرأ التيار على العدّاد، ثم اضغط زر التسجيل.","No points yet for this sample: switch the bench and the oven heater on, set a first voltage by dragging the supply knob, read the current on the meter, then press the record button.")}</p>`;
   }else{
-    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.V.toFixed(1)}</td><td dir="ltr">${r.I.toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("جهد التسريع V (فولت)","Accelerating voltage V (V)")}</th><th>${T("تيار المجمّع I (µA)","Collector current I (µA)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.V.toFixed(1)}</td><td dir="ltr">${r.I.toFixed(2)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-fhdel="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("جهد التسريع V (فولت)","Accelerating voltage V (V)")}</th><th>${T("تيار المجمّع I (µA)","Collector current I (µA)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
-  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFhData(session);};});
-  const peaks=fhPeaks(rows);
-  if(rows.length<14||peaks.length<2){
+  if(rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="fhClearSample" style="margin-top:8px;min-height:44px">${T("مسح نقاط هذه العينة والبدء من جديد","Clear the points of this sample and start afresh")}</button>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-fhdel]").forEach(x=>{x.onclick=()=>{smp.rows.splice(+x.dataset.fhdel,1);if(session._fh2Paint)session._fh2Paint();};});
+  const clrS=pT.querySelector("#fhClearSample");
+  if(clrS)clrS.onclick=()=>{smp.rows.length=0;if(session._fh2Paint)session._fh2Paint();};
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Sample ${sampleNames[b.ix||0]}${T(" : تيار المجمّع مقابل جهد التسريع، ومتوسط تباعد القمم هو طاقة الإثارة"," : collector current against accelerating voltage, and the mean peak spacing is the excitation energy")}</h3>`;
+  if(rows.length>=3)out+=fhPlotSVG(rows,ex.peaks);
+  if(!ex.gate){
     const miss=[];
     if(rows.length<14)miss.push(T("نقاط مسجلة: "+AR(rows.length)+" من "+AR(14),"recorded points: "+rows.length+" of 14"));
-    if(peaks.length<2)miss.push(T("قمّتا تيار معلّمتان من بياناتك نفسها: امسح حتى 15 فولت بخطوات منتظمة وأضف نقاطًا بخطوات 0.1 فولت حول كل قمة حتى تُعلَّم قمّتان بهبوط حقيقي بينهما","two current peaks marked from your own data: sweep to 15 V in regular steps and add points at 0.1 V steps around each peak until two peaks are marked with a real dip between them"));
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل البيانات. الناقص الآن: ","The graph and extraction unlock when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
-    return;
+    if(ex.peaks.length<2)miss.push(T("قمّتا تيار معلّمتان من بياناتك نفسها: امسح حتى 15 فولت بخطوات منتظمة وأضف نقاطًا بخطوات 0.1 فولت حول كل قمة حتى تُعلَّم قمّتان بهبوط حقيقي بينهما","two current peaks marked from your own data: sweep to 15 V in regular steps and add points at 0.1 V steps around each peak until two peaks are marked with a real dip between them"));
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل بيانات هذه العينة. الناقص الآن: ","The extraction unlocks when the data of this sample is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    pD.innerHTML=out;return;
   }
-  const spacing=(peaks[peaks.length-1].pos-peaks[0].pos)/(peaks.length-1);
-  const err=Math.abs(spacing-LAB_FH.E0)/LAB_FH.E0*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-err)));
-  const peakRows=peaks.map((p,k)=>`<div class="lab-xrow"><span>${T("موضع القمة ","Position of peak ")}P${k+1}${T(" من بياناتك"," from your data")}</span><b dir="ltr">${p.pos.toFixed(2)} V</b></div>`).join("");
-  let html=fhPlotSVG(rows,peaks);
-  html+=`<div class="lab-extract">
+  const peakRows=ex.peaks.map((p,k)=>`<div class="lab-xrow"><span>${T("موضع القمة ","Position of peak ")}P${k+1}${T(" من بياناتك"," from your data")}</span><b dir="ltr">${p.pos.toFixed(2)} V</b></div>`).join("");
+  out+=`<div class="lab-extract">
      ${peakRows}
-     <div class="lab-xrow"><span>${T("متوسط التباعد بين القمم المتتالية","Mean spacing between successive peaks")}</span><b dir="ltr">${spacing.toFixed(2)} V</b></div>
-     <div class="lab-xrow"><span>${T("طاقة الإثارة التي قستها (التباعد في eV)","Your excitation energy (the spacing in eV)")}</span><b dir="ltr">${spacing.toFixed(2)} eV</b></div>
+     <div class="lab-xrow"><span>${T("متوسط التباعد بين القمم المتتالية","Mean spacing between successive peaks")}</span><b dir="ltr">${ex.spacing.toFixed(2)} V</b></div>
+     <div class="lab-xrow"><span>${T("طاقة الإثارة التي قستها (التباعد في eV)","Your excitation energy (the spacing in eV)")}</span><b dir="ltr">${ex.spacing.toFixed(2)} eV</b></div>
      <div class="lab-xrow"><span>${T("طاقة إثارة الزئبق المقبولة","Accepted mercury excitation energy")}</span><b dir="ltr">4.90 eV</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${err.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${ex.err.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="fhFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pG.innerHTML=html;
-  const fb=pG.querySelector("#fhFinish");
+  const sumLine=b.samples.map((ss,i2)=>{
+    const e2=fh2Extract(ss);
+    return "Sample "+sampleNames[i2]+": "+(e2.gate?T("مكتملة، تباعدها ","complete, its spacing is ")+e2.spacing.toFixed(2)+" V"+T(" بخطأ "," with an error of ")+e2.err.toFixed(2)+"%":T("نقاط ","points ")+ss.rows.length+"/14");
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine}</p>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#fhFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
     const explain=T(
-      "أعدت تجربة فرانك هيرتز بنفسك: رفعت جهد التسريع في أنبوبة بخار الزئبق بخطوات دقيقة وسجّلت تيار المجمّع عند "+AR(rows.length)+" نقطة، فرسمت نقاطك منحنى يرتفع ثم يهبط ثم يرتفع من جديد. وعلّمت المنصة قمم التيار من بياناتك نفسها عند "+peaks.map(p=>AR(p.pos.toFixed(2))).join(" و")+" فولت، فجاء متوسط التباعد بين القمم المتتالية "+AR(spacing.toFixed(2))+" فولت، أي طاقة إثارة "+AR(spacing.toFixed(2))+" إلكترون فولت مقابل المقبولة 4.90 للزئبق، بنسبة خطأ "+AR(err.toFixed(1))+"٪. الدرس: الهبوط يعني أن الإلكترونات سلّمت طاقتها دفعة واحدة لإثارة ذرات الزئبق في تصادم غير مرن، وتكرار التباعد نفسه عند كل قمة هو الدليل المباشر على أن مستويات طاقة الذرة مكمّاة ومتساوية البعد هنا.",
-      "You repeated the Franck-Hertz experiment yourself: you raised the accelerating voltage in the mercury vapour tube in fine steps and recorded the collector current at "+rows.length+" points, and your points drew a curve that rises, dips, and rises again. The bench marked the current peaks from your own data at "+peaks.map(p=>p.pos.toFixed(2)).join(" and ")+" volts, so the mean spacing between successive peaks came out as "+spacing.toFixed(2)+" V, an excitation energy of "+spacing.toFixed(2)+" eV against the accepted 4.90 eV for mercury, a percentage error of "+err.toFixed(1)+"%. The lesson: a dip means the electrons handed over their energy in one lump to excite mercury atoms in an inelastic collision, and the same spacing repeating at every peak is the direct evidence that the atom's energy levels are quantized and equally spaced here.");
-    completeExp(session.exp,score,explain);
+      "أعدت تجربة فرانك هيرتز بنفسك على عينة الأنبوبة "+sampleNames[b.ix||0]+": رفعت جهد التسريع في بخار الزئبق بسحب مقبض مصدر التسريع بيدك بخطوات دقيقة وسجّلت تيار المجمّع عند "+AR(rows.length)+" نقطة، فرسمت نقاطك منحنى يرتفع ثم يهبط ثم يرتفع من جديد. وعلّمت المنصة قمم التيار من بياناتك نفسها عند "+ex.peaks.map(p=>AR(p.pos.toFixed(2))).join(" و")+" فولت، فجاء متوسط التباعد بين القمم المتتالية "+AR(ex.spacing.toFixed(2))+" فولت، أي طاقة إثارة "+AR(ex.spacing.toFixed(2))+" إلكترون فولت مقابل المقبولة 4.90 للزئبق، بنسبة خطأ "+AR(ex.err.toFixed(1))+"٪. الدرس: الهبوط يعني أن الإلكترونات سلّمت طاقتها دفعة واحدة لإثارة ذرات الزئبق في تصادم غير مرن، وتكرار التباعد نفسه عند كل قمة هو الدليل المباشر على أن مستويات طاقة الذرة مكمّاة ومتساوية البعد هنا.",
+      "You repeated the Franck-Hertz experiment yourself on tube sample "+sampleNames[b.ix||0]+": you raised the accelerating voltage in the mercury vapour by dragging the knob of the accelerating supply by hand in fine steps and recorded the collector current at "+rows.length+" points, and your points drew a curve that rises, dips, and rises again. The bench marked the current peaks from your own data at "+ex.peaks.map(p=>p.pos.toFixed(2)).join(" and ")+" volts, so the mean spacing between successive peaks came out as "+ex.spacing.toFixed(2)+" V, an excitation energy of "+ex.spacing.toFixed(2)+" eV against the accepted 4.90 eV for mercury, a percentage error of "+ex.err.toFixed(1)+"%. The lesson: a dip means the electrons handed over their energy in one lump to excite mercury atoms in an inelastic collision, and the same spacing repeating at every peak is the direct evidence that the atom's energy levels are quantized and equally spaced here.");
+    completeExp(session.exp,ex.score,explain);
+    if(session._fh2Paint)session._fh2Paint();
   };
 }
 
@@ -43188,121 +43391,202 @@ function boGlowF(b){
   if(b.warm)return Math.max(0.04,Math.min(1,(b.warmF===undefined?0.3:b.warmF)));
   return 1;
 }
-function boSceneSVG(b){
-  const C={x:140,y:84},rad=d=>d*Math.PI/180,th=b.ang;
+/* ============================================================
+   EXP 37 REBUILT to the flagship realistic bench paradigm in
+   Modern Physics Round M2, in the pattern of Experiments 33
+   and 34: one unified workspace whose only contents are the
+   apparatus scene and a slim toolbar (the readings table
+   behind its button, with the recorded line count on the
+   button, and one record button). The graph and the
+   extraction sit below the workspace and update on their
+   own. Direct manipulation only: the telescope is turned by
+   dragging its arm by hand around the grating table, the
+   angle is refined with the two in-scene step pads under the
+   readout window (one tap is one 0.1 degree step, applied at
+   pointerdown, in the pattern of Experiment 87) or with the
+   keyboard arrows, the high-voltage supply is switched by
+   tapping its body, and the target line is chosen by tapping
+   its chip in the scene; there are no sliders and no typed
+   readings anywhere. The readout window, the scene drawing
+   and the recorded row all read the one standing angle
+   b.ang, rounded at record time to the window's own 0.1
+   degree least count exactly as shipped, so what is
+   displayed is what is stored and scored. PARADIGM CHANGE,
+   declared: the shipped slider control of the telescope
+   angle becomes a direct drag of the drawn telescope arm
+   plus the stated fine steps; the model (the stated grating,
+   the warm-up gate, the grating equation, the Rydberg
+   extraction and the scoring formula) is exactly the shipped
+   one. SAMPLES: this experiment by nature has no measured
+   sample: there is one hydrogen discharge tube and one
+   stated grating per session (500 or 600 lines per mm from
+   the bench's own generator set), and the three Balmer lines
+   are three measured quantities of that one tube, all three
+   required together for the single Rydberg extraction, so no
+   sample tray is invented for it. Helper names carry the
+   bo2 prefix. */
+/* The ONE reading geometry of this bench, defined here once
+   and shared by every component that touches the angle: the
+   scene drawing (the degree scale, the telescope arm and the
+   telescope field in bo2SceneInner) and the pointer
+   conversion of the drag handlers in buildBoBench read these
+   same numbers, so the angle the hand draws is the angle the
+   readout window shows and the record stamps. */
+const BO_C={x:330,y:276},BO_FIELD={cx:260,pxPerDeg:38};
+function bo2SceneInner(b){
+  const C=BO_C,rad=d=>d*Math.PI/180,th=b.ang;
   const lines=LAB_BOHR.lines,tLine=lines.find(l=>l.key===b.target);
   const glow=boGlowF(b),warm=!!(b.power&&b.warm);
+  /* ----- high-voltage supply ----- */
+  const lampCol=!b.power?"#475569":(warm?"#fbbf24":"#57e389");
+  const lampOp=!b.power?0.55:(warm?(0.35+0.65*glow).toFixed(2):1);
+  let s0=`<rect class="b13-body" x="14" y="14" width="236" height="102" rx="8"/>
+   <rect class="b13-shade" x="14" y="14" width="236" height="15" rx="8"/>
+   ${b14Screw(24,24)}${b14Screw(240,24)}${b14Screw(24,106)}${b14Screw(240,106)}
+   <text class="ins-num-sm" x="132" y="26" text-anchor="middle">HIGH-VOLTAGE SUPPLY</text>
+   <circle cx="36" cy="52" r="7" fill="${lampCol}" opacity="${lampOp}" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num" x="52" y="57">${!b.power?"OFF":(warm?"WARMING UP":"READY")}</text>
+   <text class="ins-num-sm" x="228" y="57" text-anchor="end">5 kV</text>
+   <text class="ins-num-sm" x="132" y="82" text-anchor="middle">${T("مصدر الجهد العالي للأنبوبة (اضغط جسمه للطاقة)","The tube high-voltage supply (tap its body for power)")}</text>
+   <text class="ins-num-sm" x="132" y="100" text-anchor="middle" style="font-weight:700;fill:${!b.power?"var(--red)":(warm?"#b45309":"#15803d")}">${!b.power?T("مطفأ: الأنبوبة مظلمة ولا طيف","Off: the tube is dark and there is no spectrum"):(warm?T("يُحمّي: الخطوط تومض والتسجيل مرفوض","Warming up: the lines flicker and recording is refused"):T("التفريغ مستقر: الخطوط ثابتة وقابلة للقياس","The discharge is stable: the lines are steady and measurable"))}</text>
+   <path d="M 132 116 C 132 150, 96 168, 84 210" fill="none" stroke="var(--ink)" stroke-width="2.4" opacity="0.8"/>`;
+  /* ----- stated grating panel ----- */
+  let ip=`<rect x="264" y="14" width="442" height="54" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  ip+=`<text class="ins-num" x="278" y="38">${T("المحزز المعلن: ","Stated grating: ")}<tspan dir="ltr">${b.N} lines/mm</tspan>${T(" ، تباعده "," , its spacing is ")}<tspan dir="ltr">d = ${(1000/b.N).toFixed(3)} µm</tspan></text>`;
+  ip+=`<text class="ins-num-sm" x="278" y="58">${T("الرتبة الأولى فقط · لا معايرة هنا: المحزز معلن، وكل طول موجي من زاويتك بمعادلة المحزز","First order only · no calibration here: the grating is stated, and every wavelength comes from your angle by the grating equation")}</text>`;
+  /* ----- line chips ----- */
+  let chips="";
+  lines.forEach((l,i)=>{
+    const x=264+i*150,sel=b.target===l.key,rec=b.rec[l.key];
+    chips+=`<rect x="${x}" y="76" width="142" height="40" rx="8" fill="${l.col}" opacity="${sel?0.30:0.07}"/>`;
+    chips+=`<rect x="${x}" y="76" width="142" height="40" rx="8" fill="none" stroke="${sel?"var(--amber)":l.col}" stroke-width="${sel?2:1.2}"/>`;
+    chips+=`<circle cx="${x+16}" cy="96" r="6" fill="${l.col}" stroke="var(--ink)" stroke-width="0.8"/>`;
+    chips+=`<text class="ins-num" x="${x+28}" y="101">${LANG==="en"?l.en:l.ar} · n = ${l.n}</text>`;
+    chips+=`<text class="ins-num-sm" x="${x+134}" y="101" text-anchor="end">${rec!=null?rec.toFixed(1)+"°":T("لم يُسجّل","not yet")}</text>`;
+  });
+  /* ----- spectrometer top view ----- */
   let scale="";
   for(let a=0;a<=32;a+=2){
     const c=Math.cos(rad(a)),s=Math.sin(rad(a));
-    const r1=a%10===0?55:58.5,r2=65;
+    const r1=a%10===0?76:81,r2=88;
     scale+=`<line x1="${(C.x+r1*c).toFixed(1)}" y1="${(C.y-r1*s).toFixed(1)}" x2="${(C.x+r2*c).toFixed(1)}" y2="${(C.y-r2*s).toFixed(1)}" class="${a%10===0?"ins-tick-l":"ins-tick"}"/>`;
-    if(a%10===0)scale+=`<text class="ins-num-sm" x="${(C.x+75*c).toFixed(1)}" y="${(C.y-75*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
+    if(a%10===0)scale+=`<text class="ins-num-sm" x="${(C.x+100*c).toFixed(1)}" y="${(C.y-100*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
   }
-  /* The grating plate seen edge on: fine ruled lines across
-     its face, in the kit metal style. */
   let ruling="";
-  for(let gy=71;gy<=97;gy+=3.25)ruling+=`<line x1="137.6" y1="${gy.toFixed(1)}" x2="142.4" y2="${gy.toFixed(1)}" stroke="var(--ink)" stroke-width="0.55" opacity="0.65"/>`;
+  for(let gy=-13;gy<=13;gy+=3.25)ruling+=`<line x1="${C.x-2.6}" y1="${(C.y+gy).toFixed(1)}" x2="${(C.x+2.6).toFixed(1)}" y2="${(C.y+gy).toFixed(1)}" stroke="var(--ink)" stroke-width="0.55" opacity="0.65"/>`;
+  const ex=C.x+196*Math.cos(rad(th)),ey=C.y-196*Math.sin(rad(th));
+  let s1=`<rect class="b13-body" x="24" y="246" width="120" height="60" rx="7"/>
+   <rect class="b13-shade" x="24" y="246" width="120" height="12" rx="7"/>
+   ${b14Screw(33,276)}${b14Screw(135,276)}
+   <rect x="40" y="267" width="72" height="18" rx="9" fill="#f0abfc" opacity="${(0.10+0.78*glow).toFixed(2)}" stroke="var(--ink)" stroke-width="0.9"/>
+   <rect x="45" y="273.5" width="62" height="5" rx="2.5" fill="#f0abfc" opacity="${(0.15+0.85*glow).toFixed(2)}"/>
+   <rect class="ins-metal" x="34" y="269" width="6" height="14"/>
+   <rect class="ins-metal" x="112" y="269" width="6" height="14"/>
+   <text class="ins-num-sm" x="84" y="232" text-anchor="middle">${T("أنبوبة تفريغ الهيدروجين","hydrogen discharge tube")}</text>
+   <rect class="ins-metal" x="150" y="264" width="86" height="24" rx="4"/>
+   <rect x="150" y="270" width="86" height="12" fill="var(--surface2)" opacity="0.6"/>
+   <rect class="ins-metal" x="234" y="268" width="4" height="16"/>
+   <text class="ins-num-sm" x="193" y="252" text-anchor="middle">${T("المجمّع وشقّه","collimator and its slit")}</text>
+   <line x1="238" y1="276" x2="${C.x}" y2="276" stroke="#e2e8f0" stroke-width="2.2" opacity="${(0.12+0.43*glow).toFixed(2)}"/>
+   <line x1="${C.x}" y1="276" x2="706" y2="276" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.7"/>
+   <circle class="b13-body" cx="${C.x}" cy="${C.y}" r="52"/>
+   <circle cx="${C.x}" cy="${C.y}" r="44" fill="none" stroke="var(--muted)" stroke-width="0.8" opacity="0.55"/>
+   ${scale}
+   <line x1="${C.x}" y1="276" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${tLine.col}" stroke-width="3" opacity="0.45"/>
+   <g transform="translate(${C.x} ${C.y}) rotate(${(-th).toFixed(1)})">
+     <rect class="b13-body" x="30" y="-10" width="128" height="20" rx="6"/>
+     <rect class="b13-shade" x="30" y="-10" width="128" height="7" rx="6"/>
+     ${b14Screw(42,0)}${b14Screw(146,0)}
+     <rect class="ins-metal" x="158" y="-7" width="16" height="14" rx="2"/>
+     <rect class="ins-metal" x="18" y="-6" width="12" height="12" rx="2"/>
+     <polygon points="86,-4.5 97,0 86,4.5" fill="var(--amber)"/>
+   </g>
+   <rect class="ins-metal" x="${C.x-4}" y="${C.y-16}" width="8" height="32"/>
+   ${ruling}
+   <circle class="ins-hub" cx="${C.x}" cy="${C.y}" r="4.5"/>
+   <text class="ins-num-sm" x="${C.x}" y="352" text-anchor="middle">${T("محزز الحيود على طاولته","diffraction grating on its table")}</text>
+   <text class="ins-num-sm" x="560" y="252" text-anchor="middle">${T("تدريج الدرجات","degree scale")}</text>
+   <text class="ins-num-sm" x="620" y="330" text-anchor="middle">${T("التلسكوب (اسحب ذراعه بيدك)","telescope (drag its arm by hand)")}</text>
+   <rect class="b13-bench" x="0" y="428" width="720" height="6"/>`;
+  /* ----- telescope field and readout window ----- */
   let field="";
   if(glow>0){
     lines.forEach(l=>{
       const off=boAng(b,l.lam)-th;
-      if(Math.abs(off)>4.3)return;
-      const x=180+off*36,cen=Math.abs(off)<=0.06;
-      if(cen)field+=`<rect x="${(x-5).toFixed(1)}" y="206" width="10" height="58" fill="${l.col}" opacity="${(0.22*glow).toFixed(2)}"/>`;
-      field+=`<rect x="${(x-1.6).toFixed(1)}" y="206" width="3.2" height="58" fill="${l.col}" opacity="${((cen?1:0.8)*glow).toFixed(2)}"/>`;
-      field+=`<text x="${x.toFixed(1)}" y="200" text-anchor="middle" style="font-size:8.5px;font-weight:700" fill="${l.col}" opacity="${glow.toFixed(2)}">n = ${l.n}</text>`;
+      if(Math.abs(off)>5.7)return;
+      const x=BO_FIELD.cx+off*BO_FIELD.pxPerDeg,cen=Math.abs(off)<=0.06;
+      if(cen)field+=`<rect x="${(x-6).toFixed(1)}" y="468" width="12" height="88" fill="${l.col}" opacity="${(0.22*glow).toFixed(2)}"/>`;
+      field+=`<rect x="${(x-1.8).toFixed(1)}" y="468" width="3.6" height="88" fill="${l.col}" opacity="${((cen?1:0.8)*glow).toFixed(2)}"/>`;
+      field+=`<text x="${x.toFixed(1)}" y="462" text-anchor="middle" style="font-size:9px;font-weight:700" fill="${l.col}" opacity="${glow.toFixed(2)}">n = ${l.n}</text>`;
     });
-    if(warm)field+=`<text x="34" y="196" style="font-size:8.5px;font-weight:700" fill="var(--amber)">WARMING UP</text>`;
+    if(warm)field+=`<text x="52" y="462" style="font-size:9px;font-weight:700" fill="var(--amber)">WARMING UP</text>`;
   }
-  const ex=C.x+100*Math.cos(rad(th)),ey=C.y-100*Math.sin(rad(th));
-  const lampCol=!b.power?"#475569":(warm?"#fbbf24":"#57e389");
-  const lampOp=!b.power?0.55:(warm?(0.35+0.65*glow).toFixed(2):1);
-  return `<svg viewBox="0 0 360 300" role="img" aria-label="${T("مطياف محزز من الأعلى: مصدر جهد عالٍ بكابل يغذي أنبوبة تفريغ هيدروجين زجاجية بأقطاب داخل مجمع بشق، ومحزز معلن الكثافة على طاولته عند المركز وتلسكوب يدور على تدريج درجات، وأسفله منظر التلسكوب بخطوط بالمر وشعيرة تصويب","A grating spectrometer from above: a high-voltage supply with a cable feeding a glass hydrogen discharge tube with electrodes inside a collimator with a slit, a grating of stated density on its table at the centre and a telescope turning over a degree scale, and below it the telescope view with the Balmer lines and a crosshair")}">
-   <rect class="b13-body" x="6" y="6" width="158" height="46" rx="7"/>
-   <rect class="b13-shade" x="6" y="6" width="158" height="13" rx="7"/>
-   ${b14Screw(15,15)}${b14Screw(155,15)}${b14Screw(15,43)}${b14Screw(155,43)}
-   <text class="ins-num-sm" x="85" y="17" text-anchor="middle">HIGH-VOLTAGE SUPPLY</text>
-   <circle cx="24" cy="34" r="5.5" fill="${lampCol}" opacity="${lampOp}" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num-sm" x="36" y="38">${!b.power?"OFF":(warm?"WARMING":"READY")}</text>
-   <text class="ins-num-sm" x="150" y="38" text-anchor="end">5 kV</text>
-   <path d="M 84 52 C 84 64, 90 66, 94 74" fill="none" stroke="var(--ink)" stroke-width="2.4" opacity="0.8"/>
-   <rect x="230" y="8" width="124" height="42" rx="6" fill="#0b1a21"/>
-   <text x="292" y="24" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">TELESCOPE</text>
-   <text x="292" y="42" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?("θ = "+th.toFixed(1)+"°"):"OFF"}</text>
-   <rect class="b13-body" x="8" y="74" width="88" height="20" rx="5"/>
-   <rect class="b13-shade" x="8" y="74" width="88" height="7" rx="5"/>
-   ${b14Screw(17,84)}${b14Screw(87,84)}
-   <rect x="20" y="79.5" width="52" height="9" rx="4.5" fill="#f0abfc" opacity="${(0.10+0.78*glow).toFixed(2)}" stroke="var(--ink)" stroke-width="0.9"/>
-   <rect x="23" y="82.6" width="46" height="2.8" rx="1.4" fill="#f0abfc" opacity="${(0.15+0.85*glow).toFixed(2)}"/>
-   <rect class="ins-metal" x="16" y="80.5" width="4" height="7"/>
-   <rect class="ins-metal" x="72" y="80.5" width="4" height="7"/>
-   <rect class="ins-metal" x="94" y="78" width="3" height="12"/>
-   <circle cx="100" cy="84" r="3.2" fill="#f0abfc" stroke="var(--ink)" stroke-width="1" opacity="${(0.25+0.75*glow).toFixed(2)}"/>
-   <text class="ins-num-sm" x="51" y="66" text-anchor="middle">${T("المجمّع وأنبوبة الهيدروجين","collimator and hydrogen tube")}</text>
-   <line x1="103" y1="84" x2="${C.x}" y2="84" stroke="#e2e8f0" stroke-width="2.2" opacity="${(0.12+0.43*glow).toFixed(2)}"/>
-   <line x1="${C.x}" y1="84" x2="322" y2="84" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.7"/>
-   <circle class="b13-body" cx="${C.x}" cy="${C.y}" r="42"/>
-   <circle cx="${C.x}" cy="${C.y}" r="35" fill="none" stroke="var(--muted)" stroke-width="0.8" opacity="0.55"/>
-   ${scale}
-   <line x1="${C.x}" y1="84" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${tLine.col}" stroke-width="3" opacity="0.5"/>
-   <g transform="translate(${C.x} ${C.y}) rotate(${(-th).toFixed(1)})">
-     <rect class="b13-body" x="24" y="-8" width="70" height="16" rx="5"/>
-     <rect class="b13-shade" x="24" y="-8" width="70" height="6" rx="5"/>
-     ${b14Screw(34,0)}${b14Screw(84,0)}
-     <rect class="ins-metal" x="94" y="-5" width="12" height="10" rx="2"/>
-     <rect class="ins-metal" x="15" y="-4.5" width="9" height="9" rx="2"/>
-     <polygon points="58,-3.5 67,0 58,3.5" fill="var(--amber)"/>
-   </g>
-   <rect class="ins-metal" x="136.8" y="69" width="6.4" height="30"/>
-   ${ruling}
-   <circle class="ins-hub" cx="${C.x}" cy="${C.y}" r="4"/>
-   <rect class="ins-metal" x="134" y="126" width="12" height="26"/>
-   <rect class="b13-body" x="100" y="152" width="80" height="9" rx="3"/>
-   <rect class="b13-bench" x="0" y="161" width="360" height="7"/>
-   <text class="ins-num-sm" x="176" y="140">${T("محزز الحيود","diffraction grating")}</text>
-   <text class="ins-num-sm" x="226" y="140">${T("تدريج الدرجات","degree scale")}</text>
-   <text class="ins-num-sm" x="24" y="178">${T("منظر التلسكوب، الرتبة الأولى","Telescope view, first order")}</text>
-   <rect x="24" y="182" width="312" height="92" rx="6" fill="#0b1a21"/>
-   <rect x="24" y="182" width="312" height="92" rx="6" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+  let s2=`<text class="ins-num-sm" x="40" y="452">${T("منظر التلسكوب، الرتبة الأولى: حاذِ الخط الهدف على الشعيرة الكهرمانية","Telescope view, first order: align the target line on the amber crosshair")}</text>
+   <rect x="40" y="460" width="440" height="104" rx="6" fill="#0b1a21"/>
+   <rect x="40" y="460" width="440" height="104" rx="6" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
    ${field}
-   <line x1="180" y1="182" x2="180" y2="274" stroke="var(--amber)" stroke-width="1.6"/>
-   <line x1="24" y1="235" x2="336" y2="235" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/>
-   <text class="ins-lc" x="180" y="292" text-anchor="middle">${T("نافذة القراءة: زاوية التلسكوب لأقرب 0.1° بأسلوب الفيرنير","Readout window: the telescope angle to the nearest 0.1°, vernier style")}</text>
-  </svg>`;
+   <line x1="${BO_FIELD.cx}" y1="460" x2="${BO_FIELD.cx}" y2="564" stroke="var(--amber)" stroke-width="1.6"/>
+   <line x1="40" y1="512" x2="480" y2="512" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/>
+   <rect x="500" y="460" width="200" height="64" rx="6" fill="#0b1a21"/>
+   <rect x="500" y="460" width="200" height="64" rx="6" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   <text x="600" y="486" text-anchor="middle" style="fill:#9fd8bb;font-size:9px;font-weight:700">READOUT · θ</text>
+   <text x="600" y="514" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:19px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?("θ = "+th.toFixed(1)+"°"):"OFF"}</text>
+   <rect x="500" y="536" width="96" height="44" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+   <text class="ins-num" x="548" y="564" text-anchor="middle" dir="ltr">− 0.1°</text>
+   <rect x="604" y="536" width="96" height="44" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+   <text class="ins-num" x="652" y="564" text-anchor="middle" dir="ltr">+ 0.1°</text>
+   <text class="ins-num-sm" x="600" y="600" text-anchor="middle">${T("وسادتا خطوة فيرنير: كل ضغطة 0.1°","Vernier step pads: one tap is 0.1°")}</text>
+   <text class="ins-lc" x="360" y="622" text-anchor="middle">${T("نافذة القراءة: زاوية التلسكوب الواقفة لأقرب 0.1°، وهي الزاوية التي تُسجَّل وتُحسب","Readout window: the standing telescope angle to the nearest 0.1°, the angle that is recorded and scored")}</text>`;
+  return s0+ip+chips+s1+s2;
 }
+
 function buildBoBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment: the apparatus state (grating, power, angle,
+     target line and the recorded angles) carries over as it
+     was, and only the workspace furniture is new. */
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="tele";
+  delete b.tab;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("أنبوبة تفريغ هيدروجين تضيء محزز حيود كثافة خطوطه معلنة على هذه المنصة: ","A hydrogen discharge tube lights a diffraction grating whose line density is stated on this bench: ")}<b dir="ltr">${b.N} lines/mm</b>${T("، أي تباعد "," , a spacing of ")}<b dir="ltr">d = ${(1000/b.N).toFixed(3)} µm</b>${T(". لا مرحلة معايرة هنا: المحزز معايَر ومعلن. قِس زاوية الرتبة الأولى لكل خط من خطوط بالمر المرئية: الأحمر من الانتقال n = 3 إلى 2، والسماوي من n = 4 إلى 2، والبنفسجي من n = 5 إلى 2، وتحسب المنصة الطول الموجي لكل خط من معادلة المحزز المعلنة: الطول الموجي يساوي تباعد المحزز في جيب الزاوية. وزر الطاقة هو مفتاح مصدر الجهد العالي للأنبوبة: تشغيله يبدأ إحماءً قصيرًا تومض فيه الأنبوبة وخطوطها حتى يستقر التفريغ، ولا يُقبل أي تسجيل قبل الاستقرار.",". There is no calibration stage here: the grating is calibrated and stated. Measure the first order angle of each visible Balmer line: the red from the transition n = 3 to 2, the blue-green from n = 4 to 2, and the violet from n = 5 to 2, and the bench computes each wavelength from the stated grating equation, d times sine of the angle. The power button is the switch of the tube's high-voltage supply: switching it on starts a short warm-up in which the tube and its lines flicker until the discharge settles, and no recording is accepted before it settles.")}</p>
-   <div class="lab-matrow" style="align-items:center">
-     <span id="boPwr"></span>
-     <button type="button" class="lab-chip" id="boChipA"></button>
-     <button type="button" class="lab-chip" id="boChipB"></button>
-     <button type="button" class="lab-chip" id="boChipG"></button>
+   <p class="small" id="boState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="boScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل مطياف الهيدروجين: اضغط جسم مصدر الجهد العالي لتبديل طاقة الأنبوبة، واضغط شريحة خط لاختياره هدفًا، واسحب ذراع التلسكوب بيدك حول طاولة المحزز حتى يجلس الخط على شعيرة التصويب في منظر التلسكوب، واضبط الزاوية بوسادتي خطوة الفيرنير تحت نافذة القراءة أو بأسهم لوحة المفاتيح عشر درجة في كل ضغطة","The hydrogen spectrometer workspace: tap the body of the high-voltage supply to switch the tube power, tap a line chip to choose it as the target, drag the telescope arm by hand around the grating table until the line sits on the crosshair in the telescope view, and refine the angle with the two vernier step pads under the readout window or with the keyboard arrows, a tenth of a degree per press")}"><svg id="bo2Svg" viewBox="0 0 720 640" role="img" aria-label="${T("منصة مطياف محزز واقعية: مصدر جهد عالٍ يغذي أنبوبة تفريغ هيدروجين ومجمّعًا بشق، ومحزز معلن الكثافة على طاولته عند المركز وتلسكوب يدور على تدريج درجات، ومنظر تلسكوب بخطوط بالمر وشعيرة تصويب ونافذة قراءة رقمية ووسادتا خطوة فيرنير","A realistic grating spectrometer bench: a high-voltage supply feeding a hydrogen discharge tube and a collimator with a slit, a grating of stated density on its table at the centre and a telescope turning over a degree scale, and a telescope view with the Balmer lines and a crosshair, a digital readout window and two vernier step pads")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="boTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="boRec" style="flex:1;min-height:52px"></button>
    </div>
-   <p class="small" id="boHvState" style="margin:2px 0 0"></p>
-   <div class="lab-scene" id="boScene" dir="ltr"></div>
-   <label class="fldlbl" for="boCtl" style="margin-top:10px">${T("زاوية التلسكوب (أدِره حتى يجلس الخط الهدف تمامًا على شعيرة التصويب في منظر التلسكوب، ثم اقرأ الزاوية في نافذة القراءة)","Telescope angle (turn it until the target line sits exactly on the crosshair in the telescope view, then read the angle in the readout window)")}</label>
-   <input type="range" id="boCtl" min="0" max="30" step="0.1" value="${b.ang}">
-   <button class="btn amber block" id="boRec" style="margin-top:10px;min-height:52px">${T("تسجيل زاوية هذا الخط","Record the angle of this line")}</button>
    <p class="small lab-hint" id="boHint"></p>
-   ${b15TabsHTML("bo")}
+   <div id="boTblPanel" style="display:none"></div>
+   <div id="boData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#boHint");
-  const chipIds={a:"#boChipA",b:"#boChipB",g:"#boChipG"};
-  const chipLbl={};
-  LAB_BOHR.lines.forEach(l=>{chipLbl[l.key]=T("الخط ","Line ")+(LANG==="en"?l.en:l.ar)+T("، ن = "," , n = ")+l.n;});
+  const svg=q("#bo2Svg");
   if(b.warm===undefined){b.warm=false;b.warmT0=0;b.warmF=0;}
+  const paintScene=()=>{if(svg)svg.innerHTML=bo2SceneInner(b);};
+  const paintState=()=>{
+    const done=LAB_BOHR.lines.filter(l=>b.rec[l.key]!=null).length;
+    const tb=q("#boTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+done+")";
+    const rb=q("#boRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
+      :T("تسجيل زاوية هذا الخط (الزاوية الواقفة في نافذة القراءة)","Record the angle of this line (the standing angle in the readout window)");
+    const tl=LAB_BOHR.lines.find(l=>l.key===b.target);
+    const stx=q("#boState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("محزز هذه المنصة معلن: ","The grating of this bench is stated: ")+b.N+T(" خطًا في المليمتر، تباعده "," lines per millimetre, its spacing is ")+(1000/b.N).toFixed(3)+" µm"+T("، ولا مرحلة معايرة هنا. مصدر الجهد العالي "," , and there is no calibration stage here. The high-voltage supply is ")+(!b.power?T("مطفأ: اضغط جسمه في المشهد لتشغيله","off: tap its body in the scene to switch it on"):(b.warm?T("يُحمّي الآن والخطوط تومض، والتسجيل مرفوض حتى تستقر","warming up now and the lines flicker, and recording is refused until they settle"):T("يعمل والتفريغ مستقر","on and the discharge is stable")))+T(". الخط الهدف الآن هو ",". The target line now is ")+(LANG==="en"?tl.en:tl.ar)+T(" من الانتقال ن = "," from the transition n = ")+tl.n+T(" إلى 2، وزاوية التلسكوب الواقفة "," to 2, and the standing telescope angle is ")+b.ang.toFixed(1)+"°"+T(" في نافذة القراءة. الخطوط المسجلة "," in the readout window. Recorded lines ")+done+T(" من 3، واكتمال الثلاثة يفتح الرسم والاستخراج أسفل مساحة العمل."," of 3, and completing all three opens the graph and extraction below the workspace.");
+  };
+  const paintAll=()=>{paintScene();paintState();paintBoData(session);};
+  session._bo2Paint=paintAll;
   /* The discharge warm-up: the state (b.warm, b.warmT0,
      b.warmF) lives in the bench state and survives
      repaints. The tick advances the flicker factor the
@@ -43318,43 +43602,105 @@ function buildBoBench(session){
     const p=Math.min(1,(Date.now()-b.warmT0)/LAB_BOHR.WARM);
     b.warmF=Math.min(1,0.15+0.95*p)*(0.55+0.45*Math.sin(Date.now()/55));
     if(p>=1){
-      b.warm=false;b.warmF=1;stopWarmTimer();paint();
+      b.warm=false;b.warmF=1;stopWarmTimer();paintScene();paintState();
       hint.textContent=T("استقر التفريغ وثبتت الخطوط: حاذِ الخط الهدف على شعيرة التصويب وسجّل زاويته.","The discharge has settled and the lines are steady: align the target line on the crosshair and record its angle.");
       return;
     }
-    paint();
+    paintScene();
     b.warmTimer=setTimeout(warmTick,90);
   };
   const startWarm=()=>{stopWarmTimer();b.warm=true;b.warmT0=Date.now();b.warmF=0.15;b.warmTimer=setTimeout(warmTick,90);};
-  const paint=()=>{
-    const sc=q("#boScene");if(sc)sc.innerHTML=boSceneSVG(b);
-    const pw=q("#boPwr");if(pw)pw.innerHTML=b15PwrHTML("boPwrBtn",b.power);
-    const pb=q("#boPwrBtn");if(pb)pb.onclick=()=>{
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#boTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#boTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the warm-up repaints
+     (which replace only the inner content) never drop a
+     drag or its pointer capture. Taps act at pointerdown
+     themselves, the vernier step pads included. Drag state
+     carries its pointer id, ends at pointerup or
+     pointercancel, is never cancelled by a pointermove that
+     reports no button held, and a stale drag is dropped at
+     the next pointerdown. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/720,r.height/640);
+    const ox=(r.width-720*sc)/2,oy=(r.height-640*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const setAngFromPt=p=>{
+    let a=Math.atan2(-(p.y-BO_C.y),p.x-BO_C.x)*180/Math.PI;
+    if(a<0)a=0;
+    b.ang=Math.max(0,Math.min(30,Math.round(a*10)/10));
+  };
+  const stepAng=d=>{b.ang=Math.max(0,Math.min(30,Math.round((b.ang+d*0.1)*10)/10));paintScene();paintState();};
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(p.x>=496&&p.x<=598&&p.y>=532&&p.y<=584){stepAng(-1);return;}
+    if(p.x>=602&&p.x<=704&&p.y>=532&&p.y<=584){stepAng(1);return;}
+    for(let i=0;i<LAB_BOHR.lines.length;i++){
+      const x=264+i*150;
+      if(p.x>=x-4&&p.x<=x+146&&p.y>=72&&p.y<=120){
+        b.target=LAB_BOHR.lines[i].key;
+        hint.textContent=T("الخط الهدف الآن هو الخط ","The target line is now the ")+(LANG==="en"?LAB_BOHR.lines[i].en:LAB_BOHR.lines[i].ar)+T(": اسحب ذراع التلسكوب حتى يجلس على شعيرة التصويب ثم سجّل زاويته.",": drag the telescope arm until it sits on the crosshair, then record its angle.");
+        paintScene();paintState();
+        return;
+      }
+    }
+    if(p.x>=8&&p.x<=256&&p.y>=8&&p.y<=122){
       b.power=!b.power;
       if(b.power){startWarm();hint.textContent=T("يعمل مصدر الجهد العالي: الأنبوبة تُشعِل تفريغها وتومض أثناء الإحماء، فانتظر حتى تستقر الخطوط قبل أي تسجيل.","The high-voltage supply is on: the tube is striking its discharge and flickering through its warm-up, so wait until the lines settle before any recording.");}
-      else{stopWarmTimer();b.warm=false;b.warmF=0;hint.textContent=T("أُطفئ مصدر الجهد العالي: الأنبوبة مظلمة ولا طيف ولا تسجيل حتى تشغّله وتستقر الخطوط من جديد.","The high-voltage supply is off: the tube is dark, there is no spectrum and no recording until you switch it on and the lines settle again.");}
-      paint();
-    };
-    const hs=q("#boHvState");
-    if(hs)hs.textContent=!b.power
-      ?T("مصدر الجهد العالي: مطفأ. الأنبوبة مظلمة ولا يوجد طيف. شغّله وانتظر انتهاء الإحماء حتى تستقر الخطوط.","High-voltage supply: OFF. The tube is dark and there is no spectrum. Switch it on and wait out the warm-up until the lines settle.")
-      :(b.warm
-        ?T("مصدر الجهد العالي: يُحمّي. التفريغ يُشعِل الآن والخطوط تومض وغير مستقرة، والتسجيل مرفوض حتى تستقر.","High-voltage supply: WARMING UP. The discharge is striking now, the lines flicker and are not steady, and recording is refused until they settle.")
-        :T("مصدر الجهد العالي: يعمل والتفريغ مستقر. الخطوط ثابتة ويمكن محاذاتها على الشعيرة وتسجيلها.","High-voltage supply: ON and the discharge is stable. The lines are steady and can be aligned on the crosshair and recorded."));
-    LAB_BOHR.lines.forEach(l=>{
-      const el=q(chipIds[l.key]);if(!el)return;
-      el.textContent=chipLbl[l.key]+(b.rec[l.key]!=null?T("، سُجّل "," , recorded ")+b.rec[l.key].toFixed(1)+"°":"");
-      el.classList.toggle("on",b.target===l.key);
-      el.classList.toggle("done",b.rec[l.key]!=null);
-    });
-  };
-  paint();paintBoData(session);b15WireTabs(stage,"bo",b);
-  if(b.power&&b.warm)startWarm();
-  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  LAB_BOHR.lines.forEach(l=>{q(chipIds[l.key]).onclick=()=>{b.target=l.key;paint();};});
-  q("#boCtl").addEventListener("input",e=>{b.ang=+e.target.value;const sc=q("#boScene");if(sc)sc.innerHTML=boSceneSVG(b);});
+      else{stopWarmTimer();b.warm=false;b.warmF=0;hint.textContent=T("أُطفئ مصدر الجهد العالي: الأنبوبة مظلمة ولا طيف ولا تسجيل حتى تشغّله وتستقر الخطوط من جديد. زواياك المسجلة محفوظة كما هي.","The high-voltage supply is off: the tube is dark, there is no spectrum and no recording until you switch it on and the lines settle again. Your recorded angles are kept as they are.");}
+      paintScene();paintState();
+      return;
+    }
+    const distC=Math.hypot(p.x-BO_C.x,p.y-BO_C.y);
+    const angP=Math.atan2(-(p.y-BO_C.y),p.x-BO_C.x)*180/Math.PI;
+    if(distC>=36&&distC<=280&&angP>=-6&&angP<=38){
+      drag={role:"tele",pid:e.pointerId};
+      b.sel="tele";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      setAngFromPt(p);
+      paintSoon();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    if(drag.role==="tele")setAngFromPt(p);
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#boScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    stepAng(up?1:-1);
+  });
   q("#boRec").onclick=()=>{
-    if(!b.power){hint.textContent=T("مصدر الجهد العالي مطفأ: شغّله أولًا، فمن غير جهد عالٍ لا تتوهج الأنبوبة ولا تُرى الخطوط ولا تسجيل.","The high-voltage supply is off: switch it on first; with no high voltage the tube does not glow, no lines are seen and recording is disabled.");return;}
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.power){hint.textContent=T("مصدر الجهد العالي مطفأ: شغّله بضغط جسمه في المشهد أولًا، فمن غير جهد عالٍ لا تتوهج الأنبوبة ولا تُرى الخطوط ولا تسجيل.","The high-voltage supply is off: switch it on by tapping its body in the scene first; with no high voltage the tube does not glow, no lines are seen and recording is disabled.");return;}
     if(b.warm){hint.textContent=T("الأنبوبة ما زالت في إحمائها: الخطوط تومض ومركزها غير ثابت بعد، فأي زاوية الآن ليست قراءة. انتظر حتى تستقر الخطوط ثم حاذِ وسجّل.","The tube is still warming up: the lines flicker and their centre is not steady yet, so any angle now is not a reading. Wait until the lines settle, then align and record.");return;}
     /* Displayed equals stored equals scored: the angle is
        rounded HERE, at record time, to the readout window's
@@ -43362,27 +43708,34 @@ function buildBoBench(session){
        table and every computed wavelength and Rydberg value
        derive from this one stored angle. */
     b.rec[b.target]=Math.round(b.ang*10)/10;
-    paint();paintBoData(session);
-    hint.textContent=T("سُجّلت زاوية الخط في الجدول وحُسب طوله الموجي من زاويتك. اختر الخط التالي وحاذِه على الشعيرة وسجّله.","Line angle recorded in the table and its wavelength computed from your angle. Choose the next line, align it on the crosshair, and record it.");
+    paintAll();
+    hint.textContent=T("سُجّلت زاوية الخط في الجدول وحُسب طوله الموجي من زاويتك. اختر الخط التالي بشريحته في المشهد وحاذِه على الشعيرة وسجّله.","Line angle recorded in the table and its wavelength computed from your angle. Choose the next line with its chip in the scene, align it on the crosshair, and record it.");
   };
+  paintAll();
+  if(b.power&&b.warm)startWarm();
 }
 function paintBoData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#boPaneT"),pG=stage.querySelector("#boPaneG");
-  if(!pT||!pG)return;
+  const pT=stage.querySelector("#boTblPanel"),pD=stage.querySelector("#boData");
+  if(!pT||!pD)return;
   const b=session.bench,rec=b.rec;
   const lamOf=l=>b.d*Math.sin(rec[l.key]*Math.PI/180);
   const done=LAB_BOHR.lines.filter(l=>rec[l.key]!=null);
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("زوايا خطوط بالمر على المحزز المعلن ","Angles of the Balmer lines on the stated grating ")}<b dir="ltr">${b.N} lines/mm</b>${T(" (تباعده "," (its spacing is ")}<b dir="ltr">d = ${(1000/b.N).toFixed(3)} µm</b>${T("). كل صف يُختم بزاوية التلسكوب الواقفة نفسها كما عرضتها نافذة القراءة لأقرب 0.1 درجة لحظة التسجيل، وطوله الموجي محسوب منها بمعادلة المحزز. ولإعادة قياس أي خط: اختره بشريحته وحاذِه من جديد ثم سجّل، فيحل الصف الجديد محل القديم."," . Every row is stamped with the standing telescope angle itself, as the readout window showed it to the nearest 0.1 degree at the moment of recording, and its wavelength is computed from it by the grating equation. To remeasure any line: choose it with its chip, align it afresh and record, and the new row replaces the old one.")}</p>`;
   if(!done.length){
-    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا خطوط بعد: اختر خطًا، وحاذِه على شعيرة التصويب، وسجّل زاويته من نافذة القراءة.","No lines yet: choose a line, align it on the crosshair, and record its angle from the readout window.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا خطوط بعد: شغّل مصدر الجهد العالي وانتظر استقرار التفريغ، واختر خطًا بشريحته، وحاذِه على شعيرة التصويب بسحب ذراع التلسكوب، وسجّل زاويته من نافذة القراءة.","No lines yet: switch the high-voltage supply on and wait for the discharge to settle, choose a line with its chip, align it on the crosshair by dragging the telescope arm, and record its angle from the readout window.")}</p>`;
   }else{
     const body=done.map(l=>`<tr><td>${LANG==="en"?l.en:l.ar} (n = ${l.n})</td><td dir="ltr">${rec[l.key].toFixed(1)}°</td><td dir="ltr">${lamOf(l).toFixed(1)}</td></tr>`).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("الخط","Line")}</th><th>${T("الزاوية θ (درجة)","Angle θ (deg)")}</th><th>${T("طولك الموجي λ = d sin θ (nm)","Your wavelength λ = d sin θ (nm)")}</th></tr></thead><tbody>${body}</tbody></table>`;
+    th+=`<table class="tt"><thead><tr><th>${T("الخط","Line")}</th><th>${T("الزاوية θ (درجة)","Angle θ (deg)")}</th><th>${T("طولك الموجي λ = d sin θ (nm)","Your wavelength λ = d sin θ (nm)")}</th></tr></thead><tbody>${body}</tbody></table>`;
   }
+  pT.innerHTML=th;
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")}${T(" : مقلوب طولك الموجي مقابل عامل بالمر، وميل خطه هو ثابت ريدبرغ"," : the inverse of your wavelength against the Balmer factor, and the slope of its line is the Rydberg constant")}</h3>`;
   if(done.length<3){
     const miss=LAB_BOHR.lines.filter(l=>rec[l.key]==null).map(l=>(LANG==="en"?l.en:l.ar));
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تسجّل الخطوط المرئية الثلاثة كلها. الناقص الآن: ","The extraction unlocks when all three visible lines are recorded. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
-    return;
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تسجّل الخطوط المرئية الثلاثة كلها. الناقص الآن: ","The graph and extraction unlock when all three visible lines are recorded. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    pD.innerHTML=out;return;
   }
   const rowsX=LAB_BOHR.lines.map(l=>{
     const lam=lamOf(l);
@@ -43394,28 +43747,35 @@ function paintBoData(session){
   const Rmean=rowsX.reduce((s,r)=>s+r.R,0)/3;
   const errR=Math.abs(Rmean-LAB_BOHR.R)/LAB_BOHR.R*100;
   const score=Math.max(0,Math.min(100,Math.round(100-(meanLamErr+errR)/2)));
+  const gPts=rowsX.map(r=>({x:0.25-1/(r.l.n*r.l.n),y:1/(r.lam*1e-9)/1e6}));
+  const gFit=labFit(gPts,"x","y");
+  if(gFit){
+    out+=labPlot12(gPts,{prefix:"bo2G",aria:T("رسم مقلوب الطول الموجي مقابل عامل بالمر من قياساتك مع خط أفضل مطابقة ميله ثابت ريدبرغ","Graph of inverse wavelength against the Balmer factor from your measurements with the best fit line whose slope is the Rydberg constant"),xTitle:T("عامل بالمر (1/4 − 1/n²)","Balmer factor (1/4 − 1/n²)"),yTitle:T("مقلوب الطول الموجي 1/λ (×10⁶ لكل متر)","Inverse wavelength 1/λ (×10⁶ per metre)"),fit:gFit,xFmt:v=>v.toFixed(3),yFmt:v=>v.toFixed(2)});
+    out+=`<p class="lab-eq" dir="ltr">1/λ [10⁶/m] = ${gFit.slope.toFixed(3)} · (1/4 − 1/n²) ${gFit.inter<0?"−":"+"} ${Math.abs(gFit.inter).toFixed(3)} → R = ${(gFit.slope/10).toFixed(4)} ×10⁷ /m</p>`;
+  }
   const lineRows=rowsX.map(r=>`
      <div class="lab-xrow"><span>${T("طولك الموجي للخط ","Your wavelength of the ")}${LANG==="en"?r.l.en:r.l.ar}${T(" (ن = "," line (n = ")}${r.l.n})</span><b dir="ltr">${r.lam.toFixed(1)} nm</b></div>
      <div class="lab-xrow"><span>${T("الطول الموجي المقبول لهذا الخط","Accepted wavelength of this line")}</span><b dir="ltr">${r.l.lam.toFixed(1)} nm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ هذا الخط","Percentage error of this line")}</span><b dir="ltr">${r.eL.toFixed(1)}%</b></div>
      <div class="lab-xrow"><span>${T("ثابت ريدبرغ من هذا الخط وحده","Rydberg constant from this line alone")}</span><b dir="ltr">${(r.R/1e7).toFixed(4)} ×10⁷ /m</b></div>`).join("");
-  let html=`<div class="lab-extract">
+  out+=`<div class="lab-extract">
      ${lineRows}
      <div class="lab-xrow"><span>${T("متوسط ثابت ريدبرغ من خطوطك الثلاثة","Mean Rydberg constant from your three lines")}</span><b dir="ltr">${(Rmean/1e7).toFixed(4)} ×10⁷ /m</b></div>
      <div class="lab-xrow"><span>${T("القيمة المقبولة لثابت ريدبرغ","Accepted value of the Rydberg constant")}</span><b dir="ltr">1.0970 ×10⁷ /m</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ ثابت ريدبرغ","Percentage error of the Rydberg constant")}</span><b dir="ltr">${errR.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="boFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pG.innerHTML=html;
-  const fb=pG.querySelector("#boFinish");
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#boFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
     const det=rowsX.map(r=>(LANG==="en"?r.l.en:r.l.ar)+" "+r.lam.toFixed(1)+" nm ("+T("خطأ ","error ")+r.eL.toFixed(1)+"%)").join(T("، و"," , "));
     const explain=T(
-      "قست طيف الهيدروجين بنفسك على مطياف محززه معلن الكثافة "+AR(b.N)+" خطًا في المليمتر: حاذيت كل خط من خطوط بالمر المرئية على شعيرة تصويب التلسكوب في الرتبة الأولى وقرأت زاويته في نافذة القراءة لأقرب 0.1 درجة، فجاءت أطوالك الموجية من معادلة المحزز: "+det+". ثم بنيت ثابت ريدبرغ من أطوالك أنت بصيغة بالمر عند كل خط، فجاء متوسطه "+AR((Rmean/1e7).toFixed(4))+" ×10⁷ لكل متر مقابل المقبول 1.0970، بنسبة خطأ "+AR(errR.toFixed(1))+"٪. الدرس: الذرة لا تشعّ إلا عند انتقال إلكترون بين مستويين محددين، ولهذا يأتي الطيف خطوطًا منفصلة لا شريطًا متصلًا، وكل خط بصمة لفرق طاقة بعينه في سلسلة بالمر.",
-      "You measured the hydrogen spectrum yourself on a spectrometer whose grating is stated at "+b.N+" lines per millimetre: you aligned each visible Balmer line on the telescope crosshair in first order and read its angle in the readout window to the nearest 0.1 degree, and your wavelengths followed from the grating equation: "+det+". You then built the Rydberg constant from your own wavelengths with the Balmer formula at each line, and its mean came out as "+(Rmean/1e7).toFixed(4)+" x10^7 per metre against the accepted 1.0970, a percentage error of "+errR.toFixed(1)+"%. The lesson: an atom radiates only when an electron jumps between two definite levels, which is why the spectrum comes as separate lines and not a continuous band, each line the fingerprint of one definite energy difference in the Balmer series.");
+      "قست طيف الهيدروجين بنفسك على مطياف محززه معلن الكثافة "+AR(b.N)+" خطًا في المليمتر: حاذيت كل خط من خطوط بالمر المرئية على شعيرة تصويب التلسكوب في الرتبة الأولى بسحب ذراع التلسكوب بيدك وقرأت زاويته في نافذة القراءة لأقرب 0.1 درجة، فجاءت أطوالك الموجية من معادلة المحزز: "+det+". ثم بنيت ثابت ريدبرغ من أطوالك أنت بصيغة بالمر عند كل خط، فجاء متوسطه "+AR((Rmean/1e7).toFixed(4))+" ×10⁷ لكل متر مقابل المقبول 1.0970، بنسبة خطأ "+AR(errR.toFixed(1))+"٪. الدرس: الذرة لا تشعّ إلا عند انتقال إلكترون بين مستويين محددين، ولهذا يأتي الطيف خطوطًا منفصلة لا شريطًا متصلًا، وكل خط بصمة لفرق طاقة بعينه في سلسلة بالمر.",
+      "You measured the hydrogen spectrum yourself on a spectrometer whose grating is stated at "+b.N+" lines per millimetre: you aligned each visible Balmer line on the telescope crosshair in first order by dragging the telescope arm by hand and read its angle in the readout window to the nearest 0.1 degree, and your wavelengths followed from the grating equation: "+det+". You then built the Rydberg constant from your own wavelengths with the Balmer formula at each line, and its mean came out as "+(Rmean/1e7).toFixed(4)+" x10^7 per metre against the accepted 1.0970, a percentage error of "+errR.toFixed(1)+"%. The lesson: an atom radiates only when an electron jumps between two definite levels, which is why the spectrum comes as separate lines and not a continuous band, each line the fingerprint of one definite energy difference in the Balmer series.");
     completeExp(session.exp,score,explain);
+    if(session._bo2Paint)session._bo2Paint();
   };
 }
 
@@ -43439,39 +43799,43 @@ Object.assign(LAB_DEFS,{
     n:35,kind:"bench",
     formula:"e\\,\\Delta V = E_{\\mathrm{exc}}",
     init(session){
-      session.bench={I0:LAB_FH.I0set[ri(0,LAB_FH.I0set.length-1)],Vc:LAB_FH.VcSet[ri(0,LAB_FH.VcSet.length-1)],power:false,heat:true,Vset:0,range:15,tab:"t"};
+      const perm=()=>{const a=[0,1,2];for(let i=a.length-1;i>0;i--){const j=ri(0,i),t=a[i];a[i]=a[j];a[j]=t;}return a;};
+      const samples=perm().map(k=>({I0:LAB_FH.I0set[k],Vc:LAB_FH.VcSet[k],rows:[]}));
+      session.bench={ix:0,power:false,heat:true,Vset:0,range:15,tblOpen:false,sel:"knob",samples:samples,I0:samples[0].I0,Vc:samples[0].Vc};
+      session.rows=samples[0].rows;
     },
     instructions:{
       ar:{
         aim:"قياس طاقة إثارة ذرة الزئبق من تباعد قمم التيار في منحنى فرانك هيرتز الذي ترسمه بنفسك.",
         idea:"تتسارع الإلكترونات في بخار الزئبق فتصطدم بالذرات مرنًا وتحتفظ بطاقتها، حتى تبلغ طاقتها طاقة إثارة الذرة بالضبط: عندها يصير التصادم غير مرن، فتسلّم الإلكترونات طاقتها دفعة واحدة لإثارة الذرات ويهبط التيار فجأة: هذا هو معنى الهبوط. وحين يزيد الجهد أكثر تستعيد الإلكترونات طاقتها وتبلغ طاقة الإثارة مرة ثانية فيتكرر الهبوط، ولهذا يثبت تباعد القمم عند جهد الإثارة نفسه مهما تكرر.",
         steps:[
-          "شغّل طاقة المنصة وسخّان الفرن معًا واختر مدى الفولتميتر 15 فولت: مدى 3 فولت سيُثبّت الإبرة عند نهاية التدريج فوق 3 فولت مع تحذير زيادة الحمل، والتسجيل مرفوض والفولتميتر فوق مداه.",
-          "ابدأ من صفر فولت. ارفع جهد التسريع بالمنظم بخطوات 0.5 فولت، فالجهد المسجل هو ضبط المنظم نفسه بخطواته المعلنة 0.1 فولت ويؤكده الفولتميتر، واضغط «تسجيل هذه النقطة» عند كل خطوة لتسجيل الجهد وتيار المجمّع الذي يعرضه العدّاد.",
-          "حين يقترب التيار من قمة ثم يهبط، عُد حول القمة والهبوط وأضف نقاطًا أدق بخطوات 0.1 فولت حتى تُرسم القمة والهبوط بوضوح من نقاطك.",
-          "واصل المسح حتى 15 فولت بالطريقة نفسها: خطوات 0.5 فولت، وخطوات 0.1 فولت حول القمة الثانية وهبوطها.",
-          "اجمع 14 نقطة على الأقل تشمل قمّتين وهبوطًا حقيقيًا بينهما، من غير فجوات واسعة في نقاطك.",
-          "افتح تبويب «الرسم والاستخراج»: تُعلّم المنصة مواضع القمم من بياناتك نفسها وتحسب متوسط التباعد بينها. اقرأ طاقة إثارتك ونسبة خطئها ثم اضغط زر إنهاء التجربة."
+          "انظر إلى صينية عينات الأنابيب أعلى يسار مساحة العمل: عليها ثلاث عينات موسومة أ وب وج، لكل عينة تيار ذروة معلن من مجموعة المنصة نفسها (9 و11 و13 ميكروأمبير) وجهد تلامس مخفي مختلف يزيح قممها كلها معًا، ولكل عينة نقاطها ورسمها واستخراجها المحفوظة وحدها. اضغط أي عينة لتصير هي قيد القياس، وإكمال أي عينة واحدة يكفي هدف التجربة. ابدأ بالعينة المركبة الآن.",
+          "شغّل طاقة المنصة بضغط مفتاح مصدر التسريع المتأرجح في المشهد، وتأكد أن سخّان الفرن يعمل بضغط جسم الفرن لتبديله إن كان مطفأ: والفرن بارد يرقّ البخار فينهار المنحنى كله إلى بضعة بالمئة ويُرفض التسجيل. واضغط جسم الفولتميتر لتبديل مداه واختر مدى 15 فولت: مدى 3 فولت سيُثبّت الإبرة عند نهاية التدريج فوق 3 فولت مع تحذير زيادة الحمل، والتسجيل مرفوض والفولتميتر فوق مداه.",
+          "ابدأ من صفر فولت. اضبط جهد التسريع بسحب مقبض مصدر التسريع بيدك بحركة دائرية داخل المشهد: يتحرك المقبض على شبكته المعلنة 0.1 فولت بين صفر و15 فولت، فالجهد المسجل هو هذا الضبط نفسه ويؤكده الفولتميتر بإبرته، وعدّاد تيار المجمّع الرقمي يعرض التيار عند كل إعداد بأصغر تدريج 0.01 ميكروأمبير. ويمكنك أيضًا ضغط المقبض لتحديده ثم ضبطه بأسهم لوحة المفاتيح 0.1 فولت في كل ضغطة.",
+          "ارفع الجهد بخطوات 0.5 فولت واضغط زر «تسجيل هذه النقطة» عند كل خطوة: يُختم الصف بالجهد المضبوط نفسه وبالتيار الواقف على العدّاد في جدول هذه العينة. وحين يقترب التيار من قمة ثم يهبط، عُد حول القمة والهبوط وأضف نقاطًا أدق بخطوات 0.1 فولت بسحب المقبض ببطء أو بالأسهم حتى تُرسم القمة والهبوط بوضوح من نقاطك.",
+          "واصل المسح حتى 15 فولت بالطريقة نفسها حتى تجمع 14 نقطة على الأقل لهذه العينة تشمل قمّتين وهبوطًا حقيقيًا بينهما، من غير فجوات في نقاطك أوسع من 3 فولت. واضغط زر جدول القراءات في شريط الأدوات، وعدد نقاط العينة مكتوب على الزر، فراجع صفوفك واحذف أي صف من زره إن احتجت.",
+          "انظر أسفل مساحة العمل: رسم تيارك مقابل الجهد واستخراج هذه العينة يُحدَّثان تلقائيًا مع كل تسجيل، وتُعلّم المنصة مواضع القمم من بياناتك نفسها وتحسب متوسط التباعد بينها. اقرأ طاقة إثارتك ونسبة خطئها، وحين تكتمل أي عينة اضغط زر «إنهاء التجربة وحفظ النتيجة» أسفل مساحة العمل بعد تركيب العينة المكتملة التي تريد اعتماد نتيجتها."
         ],
-        extract:"ترسم المنصة تيارك مقابل الجهد وتُعلّم قمم التيار من قراءاتك أنت، بلا أي قيمة جاهزة. متوسط التباعد بين القمم المتتالية بالفولت هو طاقة الإثارة بالإلكترون فولت، لأن إلكترونًا واحدًا يعبر فرق جهد قدره فولت واحد فيكسب إلكترون فولت واحدًا. ولاحظ أن القمة الأولى وحدها ليست طاقة الإثارة: القمم تجلس عند جهد تلامس صغير مضافًا إلى مضاعفات جهد الإثارة، فيزيح جهد التلامس كل القمم معًا بالمقدار نفسه، ولهذا يلغيه التباعد بين قمتين ولا يلغيه موضع قمة واحدة. تقارن المنصة نتيجتك بالقيمة المقبولة لطاقة إثارة الزئبق 4.9 إلكترون فولت وتُظهر نسبة الخطأ.",
-        watch:"أخطاء شائعة: إطفاء سخّان الفرن أو تركه مطفأ: البخار يرقّ فينهار المنحنى كله إلى بضعة بالمئة ويُرفض التسجيل حتى يعمل السخّان. والمسح بخطوات واسعة فوق القمة فيضيع موضعها بين نقطتين متباعدتين، فالصواب خطوات 0.1 فولت حول كل قمة. وترك فجوة واسعة بلا نقاط بين القمم: المنصة لا تُعلّم قمة لا تحيط بها نقاط قريبة من الجانبين. والتسجيل والفولتميتر على مدى تجاوزته الإبرة: الإبرة المثبتة مع تحذير زيادة الحمل ليست قراءة، بدّل المدى."
+        extract:"ترسم المنصة تيارك مقابل الجهد لكل عينة من قراءاتك أنت وتُعلّم قمم التيار منها، بلا أي قيمة جاهزة. متوسط التباعد بين القمم المتتالية بالفولت هو طاقة الإثارة بالإلكترون فولت، لأن إلكترونًا واحدًا يعبر فرق جهد قدره فولت واحد فيكسب إلكترون فولت واحدًا. ولاحظ أن القمة الأولى وحدها ليست طاقة الإثارة: القمم تجلس عند جهد تلامس صغير مضافًا إلى مضاعفات جهد الإثارة، فيزيح جهد التلامس كل القمم معًا بالمقدار نفسه، ولهذا يلغيه التباعد بين قمتين ولا يلغيه موضع قمة واحدة، ولهذا أيضًا لا يغيّر اختلاف جهد التلامس بين العينات الثلاث تباعد أي منها. تقارن المنصة نتيجتك بالقيمة المقبولة لطاقة إثارة الزئبق 4.9 إلكترون فولت وتُظهر نسبة الخطأ.",
+        watch:"أخطاء شائعة: إطفاء سخّان الفرن أو تركه مطفأ: البخار يرقّ فينهار المنحنى كله إلى بضعة بالمئة ويُرفض التسجيل حتى يعمل السخّان، وشغّله بضغط جسم الفرن نفسه لا من أي مكان آخر. والمسح بخطوات واسعة فوق القمة فيضيع موضعها بين نقطتين متباعدتين، فالصواب خطوات 0.1 فولت حول كل قمة بسحب المقبض ببطء أو بأسهم لوحة المفاتيح بعد ضغط المقبض. وترك فجوة واسعة بلا نقاط بين القمم: المنصة لا تُعلّم قمة لا تحيط بها نقاط قريبة من الجانبين. والتسجيل والفولتميتر على مدى تجاوزته الإبرة: الإبرة المثبتة مع تحذير زيادة الحمل ليست قراءة، بدّل المدى بضغط جسم الفولتميتر. وخلط نقاط العينات: كل عينة تحتفظ بنقاطها وحدها، فأكمل مسح العينة التي بدأتها قبل أن تنتقل إلى غيرها إن أردت نتيجتها."
       },
       en:{
         aim:"To measure the excitation energy of the mercury atom from the spacing of the current peaks in a Franck-Hertz curve you plot yourself.",
         idea:"Electrons accelerate through mercury vapour and collide elastically with the atoms, keeping their energy, until their energy exactly reaches the excitation energy of the atom: the collision then turns inelastic, the electrons hand over their energy in one lump to excite the atoms, and the current suddenly dips: that is what a dip means. As the voltage rises further the electrons regain their energy and reach the excitation energy a second time, so the dip repeats, which is why the peak spacing stays fixed at the excitation voltage itself however often it repeats.",
         steps:[
-          "Switch the bench power and the oven heater on together and choose the 15 V voltmeter range: the 3 V range will pin the needle at full scale above 3 V with the overload warning, and recording is refused while the voltmeter is over range.",
-          "Start at zero volts. Raise the accelerating voltage with the control in 0.5 V steps, where the recorded voltage is the control setting itself in its stated 0.1 V steps, confirmed on the voltmeter, and press Record this point at each step to store the voltage and the collector current the meter shows.",
-          "When the current nears a peak and then dips, go back around the peak and the dip and add finer points at 0.1 V steps until the peak and the dip are clearly drawn by your points.",
-          "Continue the sweep to 15 V in the same way: 0.5 V steps, with 0.1 V steps around the second peak and its dip.",
-          "Collect at least 14 points spanning two peaks with a real dip between them, with no wide gaps in your points.",
-          "Open the graph and extraction tab: the bench marks the peak positions from your own data and computes the mean spacing between them. Read your excitation energy and its percentage error, then press the finish button."
+          "Look at the tube samples tray at the top left of the workspace: it holds three samples labelled A, B and C, every sample with a stated peak current from the bench's own set (9, 11 and 13 microamperes) and a different hidden contact voltage that shifts all its peaks together, and every sample keeps its own preserved points, graph and extraction. Tap any sample to make it the one in use, and completing any one sample is enough for the goal of the experiment. Start with the sample fitted now.",
+          "Switch the bench power on by tapping the rocker of the accelerating supply in the scene, and make sure the oven heater is on, tapping the oven body to switch it if it is off: with the oven cold the vapour thins, the whole curve collapses to a few percent and recording is refused. Tap the voltmeter body to switch its range and choose the 15 V range: the 3 V range will pin the needle at full scale above 3 V with the overload warning, and recording is refused while the voltmeter is over range.",
+          "Start at zero volts. Set the accelerating voltage by dragging the knob of the accelerating supply by hand in a circle inside the scene: the knob moves on its stated 0.1 V grid between zero and 15 volts, the recorded voltage is this setting itself, confirmed by the needle of the voltmeter, and the digital collector current meter shows the current at each setting with a least count of 0.01 microamperes. You can also tap the knob to select it and then step it with the keyboard arrow keys, 0.1 volt per press.",
+          "Raise the voltage in 0.5 V steps and press the record this point button at each step: the row is stamped with the set voltage itself and the standing current on the meter, in the table of this sample. When the current nears a peak and then dips, go back around the peak and the dip and add finer points at 0.1 V steps, dragging the knob slowly or using the arrows, until the peak and the dip are clearly drawn by your points.",
+          "Continue the sweep to 15 V in the same way until you have collected at least 14 points for this sample spanning two peaks with a real dip between them, with no gap in your points wider than 3 volts. Press the readings table button in the toolbar, with the number of points of the sample written on the button, and review your rows, deleting any row from its button if you need to.",
+          "Look below the workspace: the graph of your current against voltage and the extraction of this sample update automatically with every recording, and the bench marks the peak positions from your own data and computes the mean spacing between them. Read your excitation energy and its percentage error, and when any sample is complete press the finish the experiment and save my result button below the workspace, after fitting the completed sample whose result you want to adopt."
         ],
-        extract:"The bench plots your current against voltage and marks the current peaks from your own readings, with no ready-made values. The mean spacing between successive peaks, in volts, is the excitation energy in electron volts, because one electron crossing a potential difference of one volt gains one electron volt. Note that the first peak alone is not the excitation energy: the peaks sit at a small contact voltage added to multiples of the excitation voltage, so the contact voltage shifts every peak together by the same amount, which is why the spacing between two peaks cancels it and the position of one peak does not. The bench compares your result with the accepted mercury excitation energy of 4.9 eV and shows the percentage error.",
-        watch:"Common mistakes: switching the oven heater off or leaving it off: the vapour thins, the whole curve collapses to a few percent and recording is refused until the heater runs. Sweeping over a peak in wide steps so its position is lost between two distant points, when the right move is 0.1 V steps around each peak. Leaving a wide gap with no points between the peaks: the bench cannot mark a peak that has no close points on both sides. And recording with the voltmeter on a range the needle has over-run: a pinned needle with the overload warning is not a reading, so switch the range."
+        extract:"The bench plots your current against voltage for each sample from your own readings and marks the current peaks from them, with no ready-made values. The mean spacing between successive peaks, in volts, is the excitation energy in electron volts, because one electron crossing a potential difference of one volt gains one electron volt. Note that the first peak alone is not the excitation energy: the peaks sit at a small contact voltage added to multiples of the excitation voltage, so the contact voltage shifts every peak together by the same amount, which is why the spacing between two peaks cancels it and the position of one peak does not, and why the different contact voltages of the three samples change no sample's spacing either. The bench compares your result with the accepted mercury excitation energy of 4.9 eV and shows the percentage error.",
+        watch:"Common mistakes: switching the oven heater off or leaving it off: the vapour thins, the whole curve collapses to a few percent and recording is refused until the heater runs, and you switch it by tapping the oven body itself, nowhere else. Sweeping over a peak in wide steps so its position is lost between two distant points, when the right move is 0.1 V steps around each peak, dragging the knob slowly or using the keyboard arrows after tapping the knob. Leaving a wide gap with no points between the peaks: the bench cannot mark a peak that has no close points on both sides. Recording with the voltmeter on a range the needle has over-run: a pinned needle with the overload warning is not a reading, so switch the range by tapping the voltmeter body. And mixing the points of the samples: every sample keeps its own points alone, so finish the sweep of the sample you started before moving to another if you want its result."
       }
     }
   },
+
   /* Experiment 36: RUTHERFORD SCATTERING. A counting bench:
      the learner sets the detector angle on the printed
      degree scale, and the detector arm turns for real to
@@ -43547,39 +43911,40 @@ Object.assign(LAB_DEFS,{
     formula:"d\\,\\sin\\theta = m\\,\\lambda",
     init(session){
       const N=LAB_BOHR.Nset[ri(0,LAB_BOHR.Nset.length-1)];
-      session.bench={N:N,d:1e6/N,power:false,warm:false,warmT0:0,warmF:0,ang:0,target:"a",rec:{a:null,b:null,g:null},tab:"t"};
+      session.bench={N:N,d:1e6/N,power:false,warm:false,warmT0:0,warmF:0,ang:0,target:"a",rec:{a:null,b:null,g:null},tblOpen:false,sel:"tele"};
     },
     instructions:{
       ar:{
         aim:"قياس أطوال موجات خطوط بالمر المرئية للهيدروجين بمطياف محزز معلن، واستخراج ثابت ريدبرغ منها.",
         idea:"إلكترون الذرة لا يسكن إلا مستويات طاقة محددة، ولا يشعّ إلا حين يقفز بين مستويين، فيخرج الفوتون بطاقة تساوي فرق المستويين بالضبط: ولهذا يأتي طيف الهيدروجين خطوطًا منفصلة حادة لا شريطًا متصلًا من الألوان، فكل خط بصمة قفزة بعينها. وخطوط بالمر هي القفزات النازلة إلى المستوى الثاني، وألوانها وأطوالها الموجية تتنبأ بها صيغة بالمر بثابت واحد هو ثابت ريدبرغ.",
         steps:[
-          "شغّل مفتاح مصدر الجهد العالي للأنبوبة (زر الطاقة) وانتظر انتهاء الإحماء القصير: تومض الأنبوبة وخطوطها وهي تُشعِل التفريغ، والتسجيل مرفوض حتى تستقر الخطوط وتثبت، وإطفاء المصدر وإعادة تشغيله يعيدان الإحماء من جديد. ثم لاحظ كثافة المحزز المعلنة أعلى المنصة وتباعده المحسوب منها: المحزز معايَر ومعلن، فلا مرحلة معايرة هنا.",
-          "اختر الخط الأحمر أولًا بشريحته. أدِر التلسكوب بالمنظم ببطء حتى يجلس الخط الأحمر تمامًا على شعيرة التصويب في منظر التلسكوب.",
-          "اقرأ الزاوية بصدق في نافذة القراءة كما هي معروضة لأقرب 0.1 درجة، فالزاوية المسجلة هي زاوية المنظم لحظة الضغط: لا تسجّل حتى يستقر الخط على الشعيرة.",
-          "اضغط «تسجيل زاوية هذا الخط»: يحفظ الصف زاويتك ويحسب طولك الموجي من معادلة المحزز المعلنة.",
-          "كرر مع الخط السماوي ثم الخط البنفسجي: حاذِ كل خط على الشعيرة وسجّل زاويته.",
-          "افتح تبويب «الرسم والاستخراج»: قارن أطوالك الموجية بالمقبولة، واقرأ ثابت ريدبرغ الذي بنيته من أطوالك أنت بمتوسط الخطوط الثلاثة، ثم اضغط زر إنهاء التجربة."
+          "شغّل مفتاح مصدر الجهد العالي للأنبوبة بضغط جسم المصدر نفسه أعلى يسار المشهد وانتظر انتهاء الإحماء القصير: تومض الأنبوبة وخطوطها وهي تُشعِل التفريغ، والتسجيل مرفوض حتى تستقر الخطوط وتثبت وتقرأ لوحة المصدر «جاهز»، وإطفاء المصدر وإعادة تشغيله يعيدان الإحماء من جديد. ثم لاحظ كثافة المحزز المعلنة في اللوحة أعلى المشهد وتباعده المحسوب منها: المحزز معايَر ومعلن، فلا مرحلة معايرة هنا.",
+          "اختر الخط الأحمر أولًا بضغط شريحته أعلى المشهد. اسحب ذراع التلسكوب بيدك حول طاولة المحزز ببطء حتى يجلس الخط الأحمر تمامًا على شعيرة التصويب الكهرمانية في منظر التلسكوب أسفل المشهد.",
+          "اضبط المحاذاة بدقة بوسادتي خطوة الفيرنير تحت نافذة القراءة: كل ضغطة على وسادة تحرك الزاوية 0.1 درجة بالضبط، أو اضغط مساحة العمل ثم استخدم أسهم لوحة المفاتيح 0.1 درجة في كل ضغطة. واقرأ الزاوية بصدق في نافذة القراءة كما هي معروضة لأقرب 0.1 درجة، فالزاوية المسجلة هي الزاوية الواقفة في النافذة لحظة الضغط: لا تسجّل حتى يستقر الخط على الشعيرة.",
+          "اضغط زر «تسجيل زاوية هذا الخط»: يحفظ الصف زاويتك ويحسب طولك الموجي من معادلة المحزز المعلنة. واضغط زر جدول القراءات في شريط الأدوات، وعدد الخطوط المسجلة مكتوب على الزر، فراجع زواياك وأطوالك الموجية.",
+          "كرر مع الخط السماوي ثم الخط البنفسجي: اختر كل خط بشريحته، وحاذِه على الشعيرة بسحب الذراع وضبط الفيرنير، وسجّل زاويته.",
+          "انظر أسفل مساحة العمل: رسم مقلوب طولك الموجي مقابل عامل بالمر وخط أفضل مطابقته ميله ثابت ريدبرغ من الرسم، وخطوات الاستخراج تُحدَّث تلقائيًا مع اكتمال الخطوط الثلاثة: قارن أطوالك الموجية بالمقبولة، واقرأ ثابت ريدبرغ الذي بنيته من أطوالك أنت بمتوسط الخطوط الثلاثة، ثم اضغط زر «إنهاء التجربة وحفظ النتيجة»."
         ],
-        extract:"من زاويتك لكل خط تحسب المنصة الطول الموجي بمعادلة المحزز المعلنة، الطول الموجي يساوي التباعد في جيب الزاوية عند الرتبة الأولى، وتقارنه بالطول المقبول لذلك الخط من سلسلة بالمر مع نسبة خطئه. ثم تبني ثابت ريدبرغ من كل طول موجي قسته بصيغة بالمر، واحد على الطول الموجي يساوي الثابت في فرق مقلوبي المربعين، وتأخذ متوسط الخطوط الثلاثة مقابل القيمة المقبولة مع نسبة الخطأ.",
-        watch:"أخطاء شائعة: التسجيل أثناء إحماء الأنبوبة والخطوط ما زالت تومض، فمركز الخط الوامض ليس موضعًا يُقرأ، فانتظر استقرار التفريغ دائمًا. والتسجيل والخط لم يستقر على الشعيرة بعد، فزاوية بعيدة عن مركز الخط بعُشر درجة تزيح الطول الموجي كله. وخلط الخطوط: الأحمر هو أبعدها زاوية والأقل انحرافًا في اللون لا يعني الأقرب، فرتّب بخريطة الألوان على الشرائح. والبحث عن رتبة ثانية: هذه المنصة تقيس الرتبة الأولى فقط كما هو معلن."
+        extract:"من زاويتك لكل خط تحسب المنصة الطول الموجي بمعادلة المحزز المعلنة، الطول الموجي يساوي التباعد في جيب الزاوية عند الرتبة الأولى، وتقارنه بالطول المقبول لذلك الخط من سلسلة بالمر مع نسبة خطئه. ثم تبني ثابت ريدبرغ من كل طول موجي قسته بصيغة بالمر، واحد على الطول الموجي يساوي الثابت في فرق مقلوبي المربعين، وتأخذ متوسط الخطوط الثلاثة مقابل القيمة المقبولة مع نسبة الخطأ، وترسم أسفل مساحة العمل مقلوب أطوالك الموجية مقابل عامل بالمر نفسه فتقرأ الثابت أيضًا من ميل خط أفضل مطابقة.",
+        watch:"أخطاء شائعة: التسجيل أثناء إحماء الأنبوبة والخطوط ما زالت تومض، فمركز الخط الوامض ليس موضعًا يُقرأ، فانتظر استقرار التفريغ دائمًا. والتسجيل والخط لم يستقر على الشعيرة بعد، فزاوية بعيدة عن مركز الخط بعُشر درجة تزيح الطول الموجي كله، ولهذا وُضعت وسادتا خطوة الفيرنير وأسهم لوحة المفاتيح للضبط الأخير عشر درجة بعشر درجة. وخلط الخطوط: الأحمر هو أبعدها زاوية، فرتّب بخريطة الألوان على الشرائح في المشهد. والبحث عن رتبة ثانية: هذه المنصة تقيس الرتبة الأولى فقط كما هو معلن."
       },
       en:{
         aim:"To measure the wavelengths of the visible Balmer lines of hydrogen with a stated grating spectrometer, and to extract the Rydberg constant from them.",
         idea:"An atom's electron lives only in definite energy levels, and radiates only when it jumps between two of them, so the photon comes out with exactly the energy difference of the two levels: that is why the hydrogen spectrum is a set of separate sharp lines and not a continuous band of colours, each line the fingerprint of one definite jump. The Balmer lines are the jumps down to the second level, and one constant, the Rydberg constant, predicts all their colours and wavelengths through the Balmer formula.",
         steps:[
-          "Switch on the tube's high-voltage supply (the power button) and wait out the short warm-up: the tube and its lines flicker while the discharge strikes, and recording is refused until the lines settle and hold steady, and switching the supply off and on again restarts the warm-up. Then note the stated grating density above the bench and the spacing computed from it: the grating is calibrated and stated, so there is no calibration stage here.",
-          "Select the red line first with its chip. Turn the telescope slowly with the control until the red line sits exactly on the crosshair in the telescope view.",
-          "Read the angle honestly in the readout window as displayed, to the nearest 0.1 degree: the recorded angle is the control's angle at the moment you press, so do not record until the line rests on the crosshair.",
-          "Press «Record the angle of this line»: the row stores your angle and computes your wavelength from the stated grating equation.",
-          "Repeat with the blue-green line and then the violet line: align each line on the crosshair and record its angle.",
-          "Open the graph and extraction tab: compare your wavelengths with the accepted ones, and read the Rydberg constant you built from your own wavelengths as the mean of the three lines, then press the finish button."
+          "Switch on the tube's high-voltage supply by tapping the body of the supply itself at the top left of the scene, and wait out the short warm-up: the tube and its lines flicker while the discharge strikes, and recording is refused until the lines settle and hold steady and the supply panel reads ready, and switching the supply off and on again restarts the warm-up. Then note the stated grating density in the panel above the scene and the spacing computed from it: the grating is calibrated and stated, so there is no calibration stage here.",
+          "Select the red line first by tapping its chip above the scene. Drag the telescope arm by hand slowly around the grating table until the red line sits exactly on the amber crosshair in the telescope view below the scene.",
+          "Refine the alignment with the two vernier step pads under the readout window: each tap on a pad moves the angle by exactly 0.1 degree, or tap the workspace and then use the keyboard arrow keys, 0.1 degree per press. Read the angle honestly in the readout window as displayed, to the nearest 0.1 degree: the recorded angle is the angle standing in the window at the moment you press, so do not record until the line rests on the crosshair.",
+          "Press the record the angle of this line button: the row stores your angle and computes your wavelength from the stated grating equation. Press the readings table button in the toolbar, with the number of recorded lines written on the button, and review your angles and wavelengths.",
+          "Repeat with the blue-green line and then the violet line: choose each line with its chip, align it on the crosshair by dragging the arm and refining with the vernier, and record its angle.",
+          "Look below the workspace: the graph of the inverse of your wavelength against the Balmer factor, whose best fit line has the Rydberg constant as its slope, and the extraction steps update automatically as the three lines complete: compare your wavelengths with the accepted ones, and read the Rydberg constant you built from your own wavelengths as the mean of the three lines, then press the finish the experiment and save my result button."
         ],
-        extract:"From your angle for each line the bench computes the wavelength with the stated grating equation, wavelength equals spacing times sine of the angle at first order, and compares it with the accepted wavelength of that Balmer line, with its percentage error. It then builds the Rydberg constant from each wavelength you measured with the Balmer formula, one over wavelength equals the constant times the difference of the inverse squares, and takes the mean of the three lines against the accepted value, with the percentage error.",
-        watch:"Common mistakes: recording during the tube's warm-up while the lines still flicker, since the centre of a flickering line is not a position that can be read, so always wait for the discharge to settle. Recording while the line has not settled on the crosshair, since an angle a tenth of a degree off the line's centre shifts the whole wavelength. Mixing the lines up: the red is the one at the largest angle, so order them by the colour map on the chips. And hunting for a second order: this bench measures first order only, as stated."
+        extract:"From your angle for each line the bench computes the wavelength with the stated grating equation, wavelength equals spacing times sine of the angle at first order, and compares it with the accepted wavelength of that Balmer line, with its percentage error. It then builds the Rydberg constant from each wavelength you measured with the Balmer formula, one over wavelength equals the constant times the difference of the inverse squares, and takes the mean of the three lines against the accepted value, with the percentage error, and below the workspace it also plots the inverse of your wavelengths against the same Balmer factor so you can read the constant again from the slope of the best fit line.",
+        watch:"Common mistakes: recording during the tube's warm-up while the lines still flicker, since the centre of a flickering line is not a position that can be read, so always wait for the discharge to settle. Recording while the line has not settled on the crosshair, since an angle a tenth of a degree off the line's centre shifts the whole wavelength, which is why the vernier step pads and the keyboard arrows are there for the final adjustment, a tenth of a degree at a time. Mixing the lines up: the red is the one at the largest angle, so order them by the colour map on the chips in the scene. And hunting for a second order: this bench measures first order only, as stated."
       }
     }
   }
+
 });
 
 /* Register the batch 16 builders with the existing bench engine. */
