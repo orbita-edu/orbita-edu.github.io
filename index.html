@@ -40529,48 +40529,67 @@ Object.assign(LAB_INSTRUMENTS,{
 
 /* ============================================================
    EXP 33: THE PHOTOELECTRIC EFFECT
-   PERFECTION PASS (2026-12-01): the scene is rebuilt to the
-   high-detail standard (lamp housing with vents and screws,
-   the photocell tube on its stand with cathode plate and
-   anode ring, the retarding supply with a knob that follows
-   the effective voltage) and the seven sources are now
-   physical colour filters on a rotating wheel between the
-   lamp and the photocell. The wheel is a real control: its
-   state (b.fwAng, b.fwTurn, b.fwTo) lives in the bench
-   state and survives repaints, choosing a source rotates
-   it over 0.9 s into the beam along the shortest path,
-   b.src becomes the chosen filter only on arrival so the
-   model's wavelength follows the wheel from the single
-   source b.src, the beam is blocked and both record
-   buttons refuse while it turns, and every recorded row
-   carries its filter tag (row.flt) shown in the table.
-   Re-audit of the shipped basis reproduced the batch 15
-   figures exactly (worst 0.86 percent on h, 0.56 on f0,
-   1.42 on phi over all 58 recordable subsets of four or
-   more emitting sources, both approach strategies,
-   bunched subsets included), but the per-row stopping
-   setting deviated up to 5.73 percent (raising) and 6.02
-   percent (lowering) from the true stopping voltage at
-   the long-wavelength corner (phi 1.9 eV, f 4.8, true
-   Vs 0.08512 V; one 0.1 V voltmeter division is 117
-   percent of it). Fix, by design: a vernier fine adjust
-   (b.vf, clicks of 0.001 V, plus and minus 10 mV around
-   the coarse setting, Experiment 27 pattern) makes the
-   stopping setting a 0.001 V quantity; peVeff(b) is the
-   single source every consumer reads (model, needle,
-   overload, scene knob, vernier readout). Typed readings
-   are rounded at record to 0.001 V and the table prints
-   three decimals (the shipped code stored the raw typed
-   value while displaying two decimals). Re-audited
-   exhaustively on the final basis: worst per-row
-   deviation 1.03 percent, worst extraction errors 0.06
-   percent on h, 0.05 on f0 and 0.11 on phi; no span gate
-   is needed because any four emitting sources span at
-   least 1.8 (x10^14 Hz) on the fixed grid and every
-   bunched subset passes. Instrument spans: voltmeter
-   3 V range (default) suits the largest stopping
-   voltage 1.326 V, panel 0 to 20 uA against a 12 uA
-   maximum, supply 0 to 5 V.
+   The shipped bench (batch 15, perfection pass 2026-12-01):
+   a photocell whose cathode work function is drawn hidden
+   from 1.9, 2.1 and 2.3 eV, lit by seven stated sources from
+   4.2 to 7.8 (x10^14 Hz) as colour filters on a rotating
+   wheel that blocks the beam and refuses recording while it
+   turns; the photocurrent is I = 12 sqrt(1 - V/Vs)
+   microamperes displayed at 0.01 uA; the retarding setting
+   is a coarse setting on a 0.01 V grid plus a vernier fine
+   adjust (b.vf, clicks of 0.001 V, plus and minus 10 mV),
+   read through peVeff as the single source for the model,
+   the voltmeter needle, the overload check and the scene
+   knobs. Four or more emitting sources unlock the graph of
+   Vs against f, whose slope times e is the learner's Planck
+   constant and whose frequency intercept gives the
+   threshold frequency and the work function; the score is
+   100 minus the mean of the h and phi percentage errors.
+   Shipped calibration, re-audited exhaustively on the final
+   basis over all three work functions, every recordable
+   subset of four or more emitting sources and both approach
+   strategies: worst per-row stopping setting deviation
+   1.03 percent, worst extraction errors 0.06 percent on h,
+   0.05 on the threshold frequency and 0.11 on the work
+   function. Instrument spans: the 3 V voltmeter range
+   (default) suits the largest stopping voltage (1.33 V),
+   the panel spans 0 to 20 uA against a 12 uA maximum, the
+   supply spans 0 to 5 V.
+   REBUILT to the flagship realistic bench paradigm in
+   Modern Physics Round M1: one unified workspace whose only
+   contents are the apparatus scene and a slim toolbar (the
+   readings table behind its button, with the row count on
+   the button, and one record button whose meaning follows
+   the source standing in the beam). The graph and the
+   extraction sit below the workspace and update on their
+   own. Direct manipulation only: the filter is chosen by
+   tapping its pad in the scene or its window on the wheel
+   itself, the coarse and vernier knobs of the retarding
+   supply are turned by dragging them in a circle in the
+   scene (or tapped to select them and stepped with the
+   arrow keys), the voltmeter range is switched by tapping
+   the voltmeter body, and the power by tapping the lamp
+   body; there are no sliders and no typed readings
+   anywhere. PARADIGM CHANGE, declared: the shipped bench
+   made the learner type the voltmeter reading of the
+   stopping voltage and rounded it at record to 0.001 V;
+   the flagship paradigm forbids typed readings, so the
+   record button now captures the standing effective
+   retarding voltage itself, the very value peVeff gives
+   the model, the needle and the knobs, exactly as the
+   rebuilt bench of Experiment 87 captures its standing
+   analyser position. The learner still reads the voltmeter
+   by eye to know where the setting stands, and the
+   stopping setting is still found on the same 0.001 V
+   grid, so the shipped calibration above carries over
+   unchanged. SAMPLES RULE: the tray holds the three
+   photocathode metals of the generator's own work function
+   set (1.9, 2.1 and 2.3 eV, in an order that changes every
+   session), each keeping its own preserved table, graph
+   and extraction, and completing any one metal satisfies
+   the goal; b.phi is always synced to the fitted metal, so
+   the shipped LAB_PC helpers below are reused unchanged.
+   Helper names carry the pe2 prefix.
    ============================================================ */
 const LAB_PC={KPE:0.4135668,I0:12,HACC:6.62607015,srcs:[
   {f:4.2,lam:714,col:"#ef4444",ar:"أحمر",en:"red"},
@@ -40621,173 +40640,252 @@ function pePanelSVG(b){
     <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 0.01 µA</text>
   </svg>`;
 }
-function peSceneSVG(b){
-  const s=LAB_PC.srcs[b.src],I=pcI(b),em=b.power&&pcEmits(b,s.f);
+/* Nest a complete instrument SVG (the kit voltmeter, the
+   photocurrent panel) inside the workspace scene at a scene
+   position and size: the returned string is the instrument's
+   own svg with x, y, width and height added, so it scales
+   into place and its pointer events still bubble to the
+   workspace handlers. */
+function peNest(svg,x,y,w,h){return svg.replace("<svg ",`<svg x="${x}" y="${y}" width="${w}" height="${h}" `);}
+/* The fitted photocathode metal and its extraction, pure:
+   the shipped paintPeData mathematics (least squares line of
+   the learner's stopping voltages against frequency, Planck
+   constant from the slope times e, threshold frequency from
+   the frequency intercept, work function from the two, and
+   the shipped score of 100 minus the mean of the h and phi
+   percentage errors), computed per metal from its own rows. */
+function pe2Metal(b){return b.metals[b.ix||0];}
+function pe2Extract(m){
+  const rows=m.rows,em=rows.filter(r=>!r.none);
+  let fit=null,hHat=null,errH=null,f0Hat=null,errF=null,phiHat=null,errP=null,score=null;
+  if(em.length>=4){
+    fit=labFit(em.map(r=>({x:r.f,y:r.Vs})),"x","y");
+    if(fit&&!(fit.slope>0))fit=null;
+    if(fit){
+      hHat=fit.slope*16.02176634;
+      errH=Math.abs(hHat-LAB_PC.HACC)/LAB_PC.HACC*100;
+      f0Hat=-fit.inter/fit.slope;
+      const f0Acc=m.phi/LAB_PC.KPE;
+      errF=Math.abs(f0Hat-f0Acc)/f0Acc*100;
+      phiHat=fit.slope*f0Hat;
+      errP=Math.abs(phiHat-m.phi)/m.phi*100;
+      score=Math.max(0,Math.min(100,Math.round(100-(errH+errP)/2)));
+    }
+  }
+  return {rows:rows,em:em,fit:fit,hHat:hHat,errH:errH,f0Hat:f0Hat,f0Acc:m.phi/LAB_PC.KPE,errF:errF,phiHat:phiHat,errP:errP,ok:!!fit,score:score};
+}
+/* The workspace scene of the rebuilt Exp 33 bench, drawn at
+   the standing state: the metals tray and the source pads,
+   the lamp, the filter wheel at its standing angle b.fwAng
+   (the filter drawn in the beam is the filter the model
+   uses, from the single source b.src), the photocell, the
+   retarding supply with its coarse and vernier knobs, and
+   the kit voltmeter and photocurrent panel nested as real
+   instruments. */
+function pe2SceneInner(b){
+  const m=pe2Metal(b),s=LAB_PC.srcs[b.src],I=pcI(b),em=b.power&&pcEmits(b,s.f);
+  const metalNames=["A","B","C"];
+  /* ----- metals tray and source pads ----- */
+  let tray=`<rect x="14" y="14" width="286" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  tray+=`<text class="ins-num-sm" x="26" y="33">${T("معادن الكاثود الضوئي (اضغط معدنًا لتركيبه)","Photocathode metals (tap one to fit it)")}</text>`;
+  b.metals.forEach((mm,i)=>{
+    const ex=pe2Extract(mm),y=40+i*26,sel=i===(b.ix||0);
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="var(--amber)" opacity="${sel?0.28:0.05}"/>`;
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?1.8:1}"/>`;
+    tray+=`<circle cx="38" cy="${y+12}" r="6" fill="${ex.ok?"#4ade80":"#64748b"}" stroke="var(--ink)" stroke-width="0.8"/>`;
+    tray+=`<text class="ins-num" x="52" y="${y+16}">${T("معدن","Metal")} ${metalNames[i]}</text>`;
+    tray+=`<text class="ins-num-sm" x="284" y="${y+16}" text-anchor="end">${mm.rows.length} ${T("صفوف","rows")}${ex.ok?T(" · اكتمل"," · done"):""}</text>`;
+  });
+  let sp=`<rect x="314" y="14" width="392" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  sp+=`<text class="ins-num-sm" x="326" y="33">${T("مصادر الضوء: اضغط مرشحًا ليدور إلى الشعاع (f بوحدة 10¹⁴ هرتز)","Light sources: tap a filter to turn it into the beam (f in 10¹⁴ Hz)")}</text>`;
+  LAB_PC.srcs.forEach((sc,i)=>{
+    const col=i%4,row=(i/4)|0,x=322+col*56,y=40+row*32;
+    const inBeam=!b.fwTurn&&i===b.src,target=b.fwTurn&&i===(b.fwTo||0);
+    sp+=`<rect x="${x}" y="${y}" width="50" height="26" rx="7" fill="var(--amber)" opacity="${inBeam?0.28:0.05}"/>`;
+    sp+=`<rect x="${x}" y="${y}" width="50" height="26" rx="7" fill="none" stroke="${inBeam||target?"var(--amber)":"var(--line)"}" stroke-width="${inBeam||target?1.8:1}"/>`;
+    sp+=`<circle cx="${x+12}" cy="${y+13}" r="6.5" fill="${sc.col}" stroke="var(--ink)" stroke-width="0.8"/>`;
+    sp+=`<text class="ins-num" x="${x+23}" y="${y+17}" dir="ltr">${sc.f.toFixed(1)}</text>`;
+  });
+  if(b.fwTurn){
+    sp+=`<text class="ins-num-sm" x="698" y="58" text-anchor="end">${T("عجلة المرشحات تدور الآن:","The filter wheel is turning:")}</text>`;
+    sp+=`<text class="ins-num-sm" x="698" y="78" text-anchor="end">${T("الشعاع محجوب والتسجيل مرفوض","the beam is blocked and recording")}</text>`;
+    sp+=`<text class="ins-num-sm" x="698" y="96" text-anchor="end">${T("حتى تستقر العجلة.","is refused until it settles.")}</text>`;
+  }else{
+    sp+=`<text class="ins-num-sm" x="698" y="58" text-anchor="end">${T("المرشح الواقف في الشعاع الآن:","The filter standing in the beam now:")}</text>`;
+    sp+=`<text class="ins-num" x="698" y="78" text-anchor="end" dir="ltr">f = ${s.f.toFixed(1)} ×10¹⁴ Hz</text>`;
+    sp+=`<text class="ins-num-sm" x="698" y="96" text-anchor="end"><tspan dir="ltr">λ ≈ ${s.lam} nm</tspan> · ${LANG==="en"?s.en:s.ar}</text>`;
+  }
+  /* ----- the optical bench ----- */
   let dots="";
   if(em&&I>0){
     const nd=Math.max(1,Math.round(5*I/LAB_PC.I0));
     for(let i=0;i<nd;i++){
-      const x=196+i*9+(i%2)*3,y=88+((i*37)%17)-8;
+      const x=348+i*11+(i%2)*3,y=252+((i*37)%17)-8;
       dots+=`<circle cx="${x}" cy="${y}" r="2.6" fill="#fbbf24" opacity="${(0.35+0.6*I/LAB_PC.I0).toFixed(2)}"/>`;
     }
   }
-  /* The seven filter windows ride on the wheel disc; the disc
-     group is rotated by b.fwAng, the wheel state, so the
-     filter drawn in the beam is the filter the model uses. */
   let wins="";
   for(let i=0;i<LAB_PC.srcs.length;i++){
-    const a=PE_FW.step*i*Math.PI/180,wx=104+20*Math.cos(a),wy=85+20*Math.sin(a);
-    wins+=`<circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="9.5" fill="none" stroke="var(--muted)" stroke-width="1.4"/><circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="7.6" fill="${LAB_PC.srcs[i].col}" opacity="0.88" stroke="var(--ink)" stroke-width="0.8"/>`;
+    let a=((b.fwAng||0)+PE_FW.step*i)*Math.PI/180;
+    const wx=185+42*Math.cos(a),wy=252+42*Math.sin(a);
+    wins+=`<circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="13.5" fill="none" stroke="var(--muted)" stroke-width="1.4"/><circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="11" fill="${LAB_PC.srcs[i].col}" opacity="0.9" stroke="var(--ink)" stroke-width="0.8"/>`;
+    if(!b.fwTurn&&i===b.src)wins+=`<circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="16.5" fill="none" stroke="var(--amber)" stroke-width="2"/>`;
   }
-  const knobAng=(-120+240*Math.min(5,Math.max(0,peVeff(b)))/5).toFixed(1);
-  return `<svg viewBox="0 0 360 236" role="img" aria-label="${T("خلية ضوئية في غلافها: مصباح وعجلة مرشحات دوارة تسقط الضوء الملون على كاثود داخل أنبوبة زجاجية، ومصدر جهد إعاقة موصل بها","A photocell in its housing: a lamp and a rotating filter wheel throw coloured light on a cathode inside a glass tube, with a retarding voltage supply connected")}">
-   <rect class="b13-bench" x="0" y="212" width="360" height="8"/>
-   <rect class="b13-benchfront" x="0" y="220" width="360" height="16"/>
-   <text class="ins-num" x="180" y="20" text-anchor="middle" dir="ltr">f = ${s.f.toFixed(1)} ×10¹⁴ Hz · λ ≈ ${s.lam} nm</text>
-   <text class="ins-num-sm" x="180" y="36" text-anchor="middle">${LANG==="en"?s.en:s.ar}</text>
-   <rect class="b13-body" x="6" y="58" width="50" height="54" rx="7"/>
-   <rect class="b13-shade" x="6" y="58" width="50" height="13" rx="7"/>
-   ${b14Screw(14,66)}${b14Screw(48,66)}
-   <line x1="14" y1="100" x2="34" y2="100" stroke="var(--muted)" stroke-width="1.6"/>
-   <line x1="14" y1="104" x2="34" y2="104" stroke="var(--muted)" stroke-width="1.6"/>
-   <rect class="ins-metal" x="52" y="76" width="10" height="18" rx="2"/>
-   <circle cx="66" cy="85" r="5.5" fill="#fdf6d8" stroke="var(--ink)" stroke-width="1.2" opacity="${b.power?1:0.3}"/>
-   <text class="ins-num-sm" x="31" y="128" text-anchor="middle">${T("مصدر الضوء","light source")}</text>
-   <polygon points="70,81 74,79 74,91 70,89" fill="#fdf6d8" opacity="${b.power?0.35:0.05}"/>
-   <circle cx="104" cy="85" r="36" class="b13-body"/>
-   <circle cx="104" cy="85" r="30" fill="var(--surface2)" stroke="var(--line)" stroke-width="1"/>
-   <g transform="rotate(${(b.fwAng||0).toFixed(1)} 104 85)">${wins}<circle cx="104" cy="85" r="4.6" class="ins-hub"/></g>
-   <polygon points="140,80.5 147,85 140,89.5" fill="var(--ink)" opacity="0.55"/>
-   <text class="ins-num-sm" x="104" y="138" text-anchor="middle">${T("عجلة المرشحات","filter wheel")}</text>
-   <polygon points="141,78 168,72 168,98 141,92" fill="${s.col}" opacity="${b.power&&!b.fwTurn?0.30:0.04}"/>
-   <rect x="162" y="52" width="124" height="70" rx="12" class="ins-glass"/>
-   <rect x="176" y="62" width="9" height="50" fill="${s.col}" opacity="0.55" stroke="var(--ink)" stroke-width="1"/>
-   <rect x="172" y="58" width="17" height="5" class="ins-metal"/>
-   <circle cx="248" cy="87" r="13" fill="none" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="261" y1="87" x2="280" y2="87" stroke="var(--ink)" stroke-width="2"/>
-   <line x1="181" y1="112" x2="181" y2="140" stroke="var(--ink)" stroke-width="2"/>
+  let vents="";
+  for(let v=0;v<3;v++)vents+=`<rect x="47" y="${234+v*7}" width="24" height="3.6" rx="1.8" class="ins-metal"/>`;
+  const knobC=(-135+270*Math.min(5,Math.max(0,b.Vset))/5).toFixed(1);
+  const knobF=(((b.vf||0)/10)*135).toFixed(1);
+  let s1=`<rect class="b13-body" x="38" y="226" width="62" height="50" rx="7"/>
+   <rect class="b13-shade" x="38" y="226" width="62" height="13" rx="7"/>
+   ${vents}
+   ${b14Screw(46,268)}${b14Screw(92,268)}
+   <rect class="ins-metal" x="98" y="242" width="10" height="18" rx="2"/>
+   <circle cx="110" cy="251" r="6" fill="#fdf6d8" stroke="var(--ink)" stroke-width="1.2" opacity="${b.power?1:0.3}"/>
+   ${b.power?`<circle cx="110" cy="251" r="13" fill="none" stroke="#fde68a" stroke-width="1.4" opacity="0.45"/>`:""}
+   <rect class="ins-metal" x="64" y="276" width="10" height="56"/>
+   <rect class="ins-metal" x="50" y="332" width="38" height="6" rx="2"/>
+   <polygon points="116,247 124,245 124,255 116,253" fill="#fdf6d8" opacity="${b.power?0.35:0.05}"/>
+   <circle cx="185" cy="252" r="64" class="b13-body"/>
+   <circle cx="185" cy="252" r="55" fill="var(--surface2)" stroke="var(--line)" stroke-width="1"/>
+   ${wins}
+   <circle cx="185" cy="252" r="5" class="ins-hub"/>
+   <polygon points="253,246 261,252 253,258" fill="var(--ink)" opacity="0.55"/>
+   <polygon points="250,245 314,242 314,258 250,255" fill="${s.col}" opacity="${b.power&&!b.fwTurn?0.30:0.04}"/>
+   <rect x="312" y="216" width="232" height="72" rx="14" class="ins-glass"/>
+   <rect x="330" y="228" width="10" height="48" fill="${s.col}" opacity="0.55" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="326" y="222" width="18" height="5" class="ins-metal"/>
+   <circle cx="498" cy="252" r="13" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="511" y1="252" x2="530" y2="252" stroke="var(--ink)" stroke-width="2"/>
    ${dots}
-   <text class="ins-num-sm" x="224" y="140" text-anchor="middle">${T("الخلية الضوئية","photocell")}</text>
-   <rect class="ins-metal" x="219" y="146" width="10" height="60"/>
-   <rect class="ins-metal" x="200" y="206" width="48" height="6" rx="2"/>
-   <rect class="b13-body" x="280" y="140" width="70" height="52" rx="7"/>
-   <rect class="b13-shade" x="280" y="140" width="70" height="13" rx="7"/>
-   ${b14Screw(288,148)}${b14Screw(342,148)}
-   <circle cx="315" cy="166" r="7.5" class="ins-metal"/>
-   <g transform="rotate(${knobAng} 315 166)"><line x1="315" y1="165" x2="315" y2="159.5" stroke="var(--red)" stroke-width="2" stroke-linecap="round"/></g>
-   <circle cx="315" cy="166" r="2.2" class="ins-hub"/>
-   <text class="ins-num-sm" x="350" y="204" text-anchor="end">${T("مصدر جهد الإعاقة","retarding supply")} <tspan dir="ltr">0 - 5 V</tspan></text>
-   <polyline points="181,140 181,166 280,166" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
-   <polyline points="280,87 315,87 315,140" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
-  </svg>`;
+   <rect class="ins-metal" x="420" y="288" width="10" height="44"/>
+   <rect class="ins-metal" x="400" y="332" width="50" height="6" rx="2"/>
+   <rect class="b13-body" x="552" y="198" width="154" height="124" rx="10"/>
+   <rect class="b13-shade" x="552" y="198" width="154" height="14" rx="10"/>
+   ${b14Screw(560,314)}${b14Screw(698,314)}
+   <text class="ins-num-sm" x="629" y="222" text-anchor="middle">RETARDING SUPPLY</text>
+   <text class="ins-num-sm" x="629" y="238" text-anchor="middle" dir="ltr">0 - 5 V</text>
+   ${b.sel==="coarse"?`<circle cx="596" cy="272" r="33" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`:""}
+   <circle cx="596" cy="272" r="27" class="ins-metal"/>
+   <circle cx="596" cy="272" r="20" fill="var(--surface)" stroke="var(--muted)" stroke-width="1"/>
+   <g transform="rotate(${knobC} 596 272)"><line x1="596" y1="271" x2="596" y2="256" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/></g>
+   <circle cx="596" cy="272" r="3.5" class="ins-hub"/>
+   ${b.sel==="fine"?`<circle cx="668" cy="272" r="25" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`:""}
+   <circle cx="668" cy="272" r="19" class="ins-metal"/>
+   <circle cx="668" cy="272" r="13" fill="var(--surface)" stroke="var(--muted)" stroke-width="1"/>
+   <g transform="rotate(${knobF} 668 272)"><line x1="668" y1="271" x2="668" y2="260" stroke="var(--red)" stroke-width="2.4" stroke-linecap="round"/></g>
+   <circle cx="668" cy="272" r="2.6" class="ins-hub"/>
+   <text class="ins-num-sm" x="596" y="312" text-anchor="middle">${T("الخشن · 0.01 V","coarse · 0.01 V")}</text>
+   <text class="ins-num-sm" x="668" y="312" text-anchor="middle">${T("الفيرنيه · 0.001 V","vernier · 0.001 V")}</text>
+   <polyline points="335,288 335,306 596,306" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+   <rect class="b13-bench" x="0" y="340" width="720" height="8"/>
+   <rect class="b13-benchfront" x="0" y="348" width="720" height="12"/>
+   <text class="ins-num-sm" x="69" y="380" text-anchor="middle">${T("المصباح (اضغطه للطاقة)","lamp (tap it for power)")}</text>
+   <text class="ins-num-sm" x="185" y="380" text-anchor="middle">${T("عجلة المرشحات (اضغط مرشحًا عليها)","filter wheel (tap a filter on it)")}</text>
+   <text class="ins-num-sm" x="428" y="380" text-anchor="middle">${T("الخلية الضوئية","photocell")}</text>
+   <text class="ins-num-sm" x="629" y="380" text-anchor="middle">${T("مصدر جهد الإعاقة (اسحب مقبضيه)","retarding supply (drag its knobs)")}</text>`;
+  /* ----- the instruments row ----- */
+  let s2=peNest(LAB_INSTRUMENTS.voltmeterR(b.power?peVeff(b):0,b.range),16,396,252,225);
+  s2+=peNest(pePanelSVG(b),292,416,252,137);
+  s2+=`<text class="ins-num-sm" x="142" y="636" text-anchor="middle">${T("الفولتميتر (اضغطه لتبديل مداه 3 V / 15 V)","voltmeter (tap it to switch its 3 V / 15 V range)")}</text>`;
+  s2+=`<text class="ins-num-sm" x="418" y="578" text-anchor="middle">${T("لوحة التيار الضوئي","photocurrent panel")}</text>`;
+  if(b.power&&peVeff(b)>b.range)s2+=`<text class="ins-num-sm" x="418" y="606" text-anchor="middle" style="font-weight:700;fill:var(--red)">${T("زيادة حمل: الإبرة مثبتة عند نهاية التدريج، فبدّل المدى بضغط الفولتميتر","Overload: the needle is pinned at full scale, so tap the voltmeter to switch its range")}</text>`;
+  s2+=`<rect x="560" y="416" width="146" height="137" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  s2+=`<text class="ins-num-sm" x="570" y="438">${T("المحدد للأسهم:","Selected for the arrows:")}</text>`;
+  s2+=`<text class="ins-num" x="570" y="462">${b.sel==="fine"?T("مقبض الفيرنيه","the vernier knob"):T("المقبض الخشن","the coarse knob")}</text>`;
+  s2+=`<text class="ins-num-sm" x="570" y="488">${T("اسحبه بحركة دائرية،","Drag it in a circle,")}</text>`;
+  s2+=`<text class="ins-num-sm" x="570" y="508">${T("أو اضغطه واضبطه بالأسهم:","or tap it and step it:")}</text>`;
+  s2+=`<text class="ins-num-sm" x="570" y="530" dir="ltr">${T("الخشن","coarse")} 0.01 V</text>`;
+  s2+=`<text class="ins-num-sm" x="570" y="548" dir="ltr">${T("الفيرنيه","vernier")} 0.001 V</text>`;
+  return tray+sp+s1+s2;
 }
 function buildPeBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one hidden work function and one shared row
+     list) into the metals shape: the metal whose work
+     function matches the saved one keeps the saved rows, the
+     other two metals start empty, and the apparatus state
+     (source, power, settings, wheel) carries over as it was. */
+  if(!Array.isArray(b.metals)){
+    const perm=()=>{const a=[0,1,2];for(let i=a.length-1;i>0;i--){const j=ri(0,i),t=a[i];a[i]=a[j];a[j]=t;}return a;};
+    const oldPhi=b.phi!=null?b.phi:2.1;
+    b.metals=perm().map(k=>{
+      const mm={phi:[1.9,2.1,2.3][k],rows:[]};
+      if(mm.phi===oldPhi)mm.rows=session.rows||[];
+      return mm;
+    });
+    b.ix=Math.max(0,b.metals.findIndex(mm=>mm.phi===oldPhi));
+    b.tblOpen=false;b.sel="coarse";
+    delete b.tab;
+  }
+  if(b.power===undefined)b.power=false;
+  if(b.src===undefined)b.src=0;
+  if(b.Vset===undefined)b.Vset=0;
+  if(b.vf===undefined)b.vf=0;
+  if(b.range===undefined)b.range=3;
+  if(b.fwAng===undefined)b.fwAng=peFwAngleFor(b.src);
+  if(b.fwTurn===undefined)b.fwTurn=false;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="coarse";
+  b.phi=pe2Metal(b).phi;
+  session.rows=pe2Metal(b).rows;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   ${b15AimHTML(def)}
-   <div class="lab-matrow" style="align-items:center">
-     <span id="pePwr"></span>
-     <button type="button" class="lab-chip" id="peRg3"></button>
-     <button type="button" class="lab-chip" id="peRg15"></button>
+   <p class="small" id="peState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="peScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل التأثير الكهروضوئي: اضغط معدن كاثود على الصينية لتركيبه، واضغط مرشح مصدر على لوحته أو على عجلة المرشحات ليدور إلى الشعاع، واضغط جسم المصباح للطاقة، واسحب مقبضي مصدر جهد الإعاقة بحركة دائرية لضبط الجهد وقراءته على الفولتميتر، واضغط الفولتميتر لتبديل مداه، واستخدم الأسهم لضبط المقبض المحدد","The photoelectric workspace: tap a cathode metal on the tray to fit it, tap a source filter on its panel or on the filter wheel to turn it into the beam, tap the lamp body for power, drag the two knobs of the retarding supply in a circle to set the voltage and read it on the voltmeter, tap the voltmeter to switch its range, and use the arrow keys to step the selected knob")}"><svg id="pe2Svg" viewBox="0 0 720 640" role="img" aria-label="${T("منصة تأثير كهروضوئي واقعية: صينية عليها ثلاثة معادن كاثود، ولوحة عليها سبعة مرشحات مصادر، ومصباح وعجلة مرشحات دوارة وخلية ضوئية ومصدر جهد إعاقة بمقبض خشن ومقبض فيرنيه، وفولتميتر تناظري بمدى قابل للتبديل ولوحة تيار ضوئي رقمية","A realistic photoelectric bench: a tray with three cathode metals, a panel with seven source filters, a lamp, a rotating filter wheel, a photocell, a retarding supply with a coarse knob and a vernier knob, an analog voltmeter with a switchable range and a digital photocurrent panel")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="peTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="peRec" style="flex:1;min-height:52px"></button>
    </div>
-   <div class="lab-matrow" id="peSrcs">
-     ${LAB_PC.srcs.map((s,i)=>`<button type="button" class="lab-chip" data-src="${i}">${s.f.toFixed(1)} ×10¹⁴ Hz</button>`).join("")}
-   </div>
-   <div class="lab-scene" id="peScene" dir="ltr"></div>
-   <div class="lab-duo" style="margin-top:10px">
-     <div id="peVM"></div>
-     <div id="pePanel"></div>
-   </div>
-   <p class="small b15-ovl" id="peOvl" style="display:none">${T("تحذير زيادة الحمل: الجهد المضبوط فوق مدى الفولتميتر المختار، فالإبرة مثبتة عند نهاية التدريج. بدّل إلى مدى أكبر.","Overload warning: the set voltage is above the selected voltmeter range, so the needle is pinned at full scale. Switch to a higher range.")}</p>
-   <label class="fldlbl" for="peCtl" style="margin-top:10px">${T("منظم جهد الإعاقة الخشن (من غير أرقام: اقرأ الجهد على الفولتميتر)","Coarse retarding voltage control (no numbers: read the voltage on the voltmeter)")}</label>
-   <input type="range" id="peCtl" min="0" max="5" step="0.01" value="${b.Vset}">
-   <div style="display:flex;gap:12px;align-items:center;margin-top:10px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px">
-     <div id="peKnob" dir="ltr" style="flex:0 0 auto"></div>
-     <div class="grow" style="min-width:0">
-       <p style="margin:0 0 2px"><b>${T("مقبض الضبط الدقيق (فيرنيه)","Fine adjust knob (vernier)")}</b> · <span id="peFineVal" dir="ltr" style="font-variant-numeric:tabular-nums"></span></p>
-       <p class="small" id="peFineState" style="margin:0 0 8px"></p>
-       <div style="display:flex;gap:8px">
-         <button class="btn sm" id="peFineMinus" style="min-width:52px" aria-label="${T("إنقاص الضبط الدقيق","Decrease the fine adjust")}">−</button>
-         <button class="btn sm" id="peFinePlus" style="min-width:52px" aria-label="${T("زيادة الضبط الدقيق","Increase the fine adjust")}">+</button>
-       </div>
-     </div>
-   </div>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="peInVs">${T("قراءتك لجهد الإيقاف من الفولتميتر (فولت)","Your stopping voltage reading from the voltmeter (V)")}</label>
-     <input class="lab-read-input" id="peInVs" type="text" inputmode="decimal" dir="ltr" autocomplete="off"></div>
-   </div>
-   <button class="btn amber block" id="peRecStop" style="margin-top:10px;min-height:52px">${T("تسجيل جهد الإيقاف لهذا المصدر","Record the stopping voltage for this source")}</button>
-   <button class="btn ghost block" id="peRecNone" style="margin-top:8px">${T("تسجيل: لا انبعاث من هذا المصدر","Record: no emission from this source")}</button>
    <p class="small lab-hint" id="peHint"></p>
-   ${b15TabsHTML("pe")}
+   <div id="peTblPanel" style="display:none"></div>
+   <div id="peData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#peHint");
-  const paint=()=>{
-    const sc=q("#peScene");if(sc)sc.innerHTML=peSceneSVG(b);
-    const vm=q("#peVM");if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeterR(b.power?peVeff(b):0,b.range);
-    const pn=q("#pePanel");if(pn)pn.innerHTML=pePanelSVG(b);
-    const pw=q("#pePwr");if(pw)pw.innerHTML=b15PwrHTML("pePwrBtn",b.power);
-    const pb=q("#pePwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
-    const r3=q("#peRg3"),r15=q("#peRg15");
-    if(r3){r3.textContent=T("مدى الفولتميتر 3 V","Voltmeter range 3 V");r3.classList.toggle("on",b.range===3);}
-    if(r15){r15.textContent=T("مدى الفولتميتر 15 V","Voltmeter range 15 V");r15.classList.toggle("on",b.range===15);}
-    const ovl=q("#peOvl");if(ovl)ovl.style.display=(b.power&&peVeff(b)>b.range)?"":"none";
-    const vf=b.vf||0,Veff=peVeff(b);
-    const fv=q("#peFineVal"),fst=q("#peFineState"),kp=q("#peKnobPtr"),ks=q("#peKnobSvg");
-    if(fv)fv.textContent=(vf>0?"+":"")+vf+" mV";
-    if(fst)fst.textContent=T("الجهد الفعّال الذي تعمل به المنصة: ","The effective voltage the bench works at: ")+b.Vset.toFixed(2)+" + ("+(vf>0?"+":"")+vf+" mV) = "+Veff.toFixed(3)+" V";
-    if(kp)kp.setAttribute("transform","rotate("+(vf/10*135).toFixed(1)+" 38 38)");
-    if(ks)ks.setAttribute("aria-valuenow",vf);
-    stage.querySelectorAll("#peSrcs [data-src]").forEach(ch=>{
-      const i=+ch.dataset.src,row=session.rows.find(r=>Math.abs(r.f-LAB_PC.srcs[i].f)<1e-9);
-      ch.classList.toggle("on",b.src===i);
-      ch.classList.toggle("done",!!row);
-    });
+  const svg=q("#pe2Svg");
+  const metalNames=["A","B","C"];
+  const paintScene=()=>{if(svg)svg.innerHTML=pe2SceneInner(b);};
+  const paintState=()=>{
+    const m=pe2Metal(b),ex=pe2Extract(m),s=LAB_PC.srcs[b.src];
+    const done=b.metals.filter(mm=>pe2Extract(mm).ok).length;
+    const tb=q("#peTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+m.rows.length+")";
+    const rb=q("#peRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
+      :b.fwTurn?T("عجلة المرشحات تدور: انتظر حتى تستقر","The filter wheel is turning: wait until it settles")
+      :!pcEmits(b,s.f)?T("تسجيل: لا انبعاث من هذا المصدر","Record: no emission from this source")
+      :T("تسجيل جهد الإيقاف عند الإعداد الواقف","Record the stopping voltage at the standing setting");
+    const stx=q("#peState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("المعدن قيد القياس: معدن ","The metal in use: metal ")+metalNames[b.ix||0]+T(" من 3 على الصينية، ودالة شغله مخفية حتى استخراجه. "," of 3 on the tray, its work function hidden until its extraction. ")+(b.fwTurn
+        ?T("عجلة المرشحات تدور الآن والشعاع محجوب، فلا قراءة ولا تسجيل حتى تستقر. ","The filter wheel is turning now and the beam is blocked, so there is no reading and no recording until it settles. ")
+        :T("المرشح الواقف في الشعاع: ","The filter standing in the beam: ")+s.f.toFixed(1)+" ×10¹⁴ Hz"+T("، والمصباح "," , and the lamp is ")+(b.power?T("يعمل ولوحة التيار الضوئي تقرأ ","on and the photocurrent panel reads ")+pcIDisp(b).toFixed(2)+" µA":T("مطفأ: لا ضوء ولا تيار ولا تسجيل حتى تشغّله بضغط جسمه","off: no light, no current and no recording until you switch it on by tapping its body"))+T(". جهد الإعاقة الفعّال تقرأه على الفولتميتر (مداه ",". The effective retarding voltage is read on the voltmeter (its range is ")+b.range+" V)"+T("، وهو مجموع إعداد المقبض الخشن وضبط الفيرنيه. "," , and it is the sum of the coarse knob setting and the vernier adjust. "))
+      +T("صفوف هذا المعدن ","Rows of this metal ")+m.rows.length+T("، منها باعثة "," , of them emitting ")+ex.em.length+T(" (يلزم 4 على الأقل للرسم والاستخراج)، والمعادن المكتملة "," (at least 4 are required for the graph and extraction), completed metals ")+done+T(" من 3، والمعدن المعتمد عند الإنهاء هو قيد القياس الآن."," of 3, and the metal adopted at the finish is the one in use now.");
   };
-  /* The vernier knob, in the pattern of Experiment 27: a
-     draggable knob plus click buttons, its state b.vf in
-     millivolts in the bench state. paint() updates its
-     pointer and readouts without rebuilding the knob, so a
-     drag is never interrupted by a repaint. */
-  const renderKnob=()=>{
-    const kw=q("#peKnob");if(!kw)return;
-    kw.innerHTML=`<svg id="peKnobSvg" viewBox="0 0 76 76" width="76" height="76" role="slider" aria-label="${T("مقبض الضبط الدقيق: اسحبه رأسيًا","Fine adjust knob: drag it vertically")}" aria-valuemin="-10" aria-valuemax="10" aria-valuenow="${b.vf||0}" style="touch-action:none;cursor:grab;display:block">
-      <circle cx="38" cy="38" r="31" class="ins-metal"/>
-      <circle cx="38" cy="38" r="24" fill="var(--surface)" stroke="var(--muted)" stroke-width="1"/>
-      <g id="peKnobPtr" transform="rotate(${((b.vf||0)/10*135).toFixed(1)} 38 38)"><line x1="38" y1="37" x2="38" y2="19" stroke="var(--amber)" stroke-width="4" stroke-linecap="round"/></g>
-      <circle cx="38" cy="38" r="4.5" class="ins-hub"/>
-    </svg>`;
-    const svg=kw.querySelector("#peKnobSvg");
-    if(svg){
-      let drag=null;
-      svg.addEventListener("pointerdown",e=>{
-        e.preventDefault();
-        try{svg.setPointerCapture(e.pointerId);}catch(_){}
-        drag={y:e.clientY,f:b.vf||0};
-      });
-      svg.addEventListener("pointermove",e=>{
-        if(!drag)return;
-        const nf=Math.max(-10,Math.min(10,Math.round(drag.f+(drag.y-e.clientY)/5)));
-        if(nf!==(b.vf||0)){b.vf=nf;paint();}
-      });
-      const endDrag=()=>{drag=null;};
-      svg.addEventListener("pointerup",endDrag);
-      svg.addEventListener("pointercancel",endDrag);
-    }
+  const paintAll=()=>{paintScene();paintState();paintPeData(session);};
+  session._pe2Paint=paintAll;
+  const fitMetal=ix=>{
+    if(ix===(b.ix||0))return;
+    b.ix=ix;
+    b.phi=pe2Metal(b).phi;
+    session.rows=pe2Metal(b).rows;
+    paintAll();
+    const mm=pe2Metal(b),ex=pe2Extract(mm);
+    hint.textContent=T("ركّبت معدن الكاثود ","You fitted cathode metal ")+metalNames[ix]+T(": صفوفه المسجلة "," : its recorded rows are ")+mm.rows.length+T(" منها باعثة "," of them emitting ")+ex.em.length+T("، محفوظة كما تركتها، ودالة شغله من مجموعة المنصة نفسها وتختلف عن غيره. بيانات المعادن الأخرى محفوظة كما هي ولا تتداخل أبدًا."," , preserved exactly as you left them, and its work function is from the same set of the bench and differs from the others. The data of the other metals are preserved exactly as they are and never mix.");
   };
   /* Turning the filter wheel: the wheel state (b.fwAng,
      b.fwTurn, b.fwTo) lives in the bench state. While it
      turns, the model source is still the outgoing filter,
      the beam is blocked (pcI reads zero) and the record
-     handlers refuse; on arrival b.src becomes the chosen
+     handler refuses; on arrival b.src becomes the chosen
      filter, so the wavelength the model uses follows the
      wheel's position from the one source b.src. */
   const turnWheelTo=i=>{
@@ -40799,128 +40897,302 @@ function buildPeBench(session){
     b.fwTurn=true;b.fwTo=i;
     const t0=Date.now();
     const tick=()=>{
-      if(!document.getElementById("peScene")){
+      if(!document.getElementById("pe2Svg")){
         b.fwAng=to;b.src=i;b.fwTurn=false;return;
       }
       const p=Math.min(1,(Date.now()-t0)/PE_FW.dur);
       b.fwAng=from+(to-from)*(p*(2-p));
-      if(p<1){paint();b.fwTimer=setTimeout(tick,40);}
-      else{b.fwAng=to;b.src=i;b.fwTurn=false;paint();}
+      if(p<1){paintScene();paintState();b.fwTimer=setTimeout(tick,40);}
+      else{b.fwAng=to;b.src=i;b.fwTurn=false;paintAll();}
     };
     b.fwTimer=setTimeout(tick,40);
-    paint();
+    paintScene();paintState();
   };
-  paint();renderKnob();paintPeData(session);b15WireTabs(stage,"pe",b);
-  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#peRg3").onclick=()=>{b.range=3;paint();};
-  q("#peRg15").onclick=()=>{b.range=15;paint();};
-  stage.querySelectorAll("#peSrcs [data-src]").forEach(ch=>{ch.onclick=()=>{
-    const i=+ch.dataset.src;
+  const chooseSource=i=>{
+    if(session.finished)return;
     if(b.fwTurn){hint.textContent=T("عجلة المرشحات ما زالت تدور: انتظر حتى يستقر المرشح في الشعاع.","The filter wheel is still turning: wait until the filter settles into the beam.");return;}
+    if(i===b.src){hint.textContent=T("هذا المرشح واقف في الشعاع أصلًا: اختر مرشحًا آخر من لوحته أو من العجلة نفسها.","This filter is already standing in the beam: choose another filter from its panel or from the wheel itself.");return;}
     turnWheelTo(i);
-  };});
-  q("#peCtl").addEventListener("input",e=>{b.Vset=+e.target.value;paint();});
-  const fMinus=q("#peFineMinus"),fPlus=q("#peFinePlus");
-  if(fMinus)fMinus.onclick=()=>{b.vf=Math.max(-10,(b.vf||0)-1);paint();};
-  if(fPlus)fPlus.onclick=()=>{b.vf=Math.min(10,(b.vf||0)+1);paint();};
-  q("#peRecStop").onclick=()=>{
-    const s=LAB_PC.srcs[b.src];
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا تيار ولا قراءة ولا تسجيل.","The power is off: switch it on first; with no power there is no current, no reading and no recording.");return;}
-    if(b.fwTurn){hint.textContent=T("عجلة المرشحات ما زالت تدور والشعاع محجوب، فصفر العدّاد الآن ليس جهد إيقاف: انتظر حتى تستقر العجلة ثم قِس وسجّل.","The filter wheel is still turning and the beam is blocked, so the panel zero now is not a stopping voltage: wait until the wheel settles, then measure and record.");return;}
-    if(!pcEmits(b,s.f)){hint.textContent=T("هذا المصدر لا يبعث أصلًا: التيار صفر حتى عند جهد إعاقة صفر لأنه تحت العتبة. سجّله بصدق بزر «لا انبعاث».","This source does not emit at all: the current is zero even at zero retarding voltage because it is below threshold. Record it honestly with the no emission button.");return;}
-    if(pcIDisp(b)>0){hint.textContent=T("التيار لم يصل إلى الصفر بعد: ارفع جهد الإعاقة ببطء حتى يقرأ عدّاد التيار 0.00 بالضبط.","The current has not reached zero yet: raise the retarding voltage slowly until the current panel reads exactly 0.00.");return;}
-    const VsRaw=parseReading(q("#peInVs").value);
-    /* Displayed equals used: the typed reading is rounded
-       HERE, at record time, to the 0.001 V granularity of
-       the coarse plus vernier setting, and the table prints
-       the stored value at three decimals, so the precision
-       shown is the precision stored and scored. */
-    const Vs=Math.round(VsRaw*1000)/1000;
-    if(isNaN(Vs)||!(Vs>0)){hint.textContent=T("اقرأ الجهد على الفولتميتر عند هذه اللحظة واكتبه في خانته أولًا.","Read the voltage on the voltmeter at this moment and type it in its box first.");return;}
-    const ix=session.rows.findIndex(r=>Math.abs(r.f-s.f)<1e-9);
+  };
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#peTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#peTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the rAF throttled
+     repaints (which replace only the inner content) never
+     drop a drag or its pointer capture. Taps act at
+     pointerdown themselves. Drag state carries its pointer
+     id, ends at pointerup or pointercancel, is never
+     cancelled by a pointermove that reports no button held,
+     and a stale drag is dropped at the next pointerdown. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/720,r.height/640);
+    const ox=(r.width-720*sc)/2,oy=(r.height-640*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const phiC=p=>Math.atan2(-(p.y-272),p.x-596)*180/Math.PI;
+  const phiF=p=>Math.atan2(-(p.y-272),p.x-668)*180/Math.PI;
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(p.x>=14&&p.x<=300&&p.y>=40&&p.y<=116){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-40)/26)));
+      if(row!==(b.ix||0))fitMetal(row);
+      return;
+    }
+    for(let i=0;i<LAB_PC.srcs.length;i++){
+      const col=i%4,row=(i/4)|0,x=322+col*56,y=40+row*32;
+      if(p.x>=x&&p.x<=x+50&&p.y>=y&&p.y<=y+26){chooseSource(i);return;}
+    }
+    if(p.x>=30&&p.x<=118&&p.y>=214&&p.y<=300){
+      b.power=!b.power;
+      hint.textContent=b.power
+        ?T("تعمل المنصة: الشعاع ولوحة التيار والفولتميتر يعملون الآن، ويمكنك القياس والتسجيل.","The bench is on: the beam, the current panel and the voltmeter now work, and you can measure and record.")
+        :T("أُطفئت المنصة: لا شعاع ولا قراءة على اللوحة ولا على الفولتميتر، والتسجيل مرفوض حتى تشغّلها من جديد. قراءاتك المسجلة محفوظة كما هي.","The bench is off: no beam and no reading on the panel or the voltmeter, and recording is refused until you switch it on again. Your recorded readings are kept as they are.");
+      paintAll();
+      return;
+    }
+    const dW=Math.hypot(p.x-185,p.y-252);
+    if(dW>=24&&dW<=66){
+      let th=Math.atan2(p.y-252,p.x-185)*180/Math.PI;if(th<0)th+=360;
+      let best=0,bd=1e9;
+      for(let i=0;i<LAB_PC.srcs.length;i++){
+        let a=((b.fwAng||0)+PE_FW.step*i)%360;if(a<0)a+=360;
+        let d=Math.abs(th-a);if(d>180)d=360-d;
+        if(d<bd){bd=d;best=i;}
+      }
+      chooseSource(best);
+      return;
+    }
+    if(Math.hypot(p.x-596,p.y-272)<=36){
+      drag={role:"coarse",pid:e.pointerId,startV:b.Vset,lastPhi:phiC(p),acc:0};
+      b.sel="coarse";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+      return;
+    }
+    if(Math.hypot(p.x-668,p.y-272)<=27){
+      drag={role:"fine",pid:e.pointerId,startVf:b.vf||0,lastPhi:phiF(p),acc:0};
+      b.sel="fine";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+      return;
+    }
+    if(p.x>=16&&p.x<=268&&p.y>=396&&p.y<=621){
+      b.range=b.range===3?15:3;
+      hint.textContent=b.range===3
+        ?T("مدى الفولتميتر الآن 3 فولت وأصغر تدريج فيه 0.1 فولت: الإبرة تُقرأ عليه بوضوح أكبر لجهود الإيقاف التي لا تتجاوز 1.33 فولت.","The voltmeter range is now 3 volts with a least count of 0.1 volt: the needle reads far more clearly on it for stopping voltages that never exceed 1.33 volts.")
+        :T("مدى الفولتميتر الآن 15 فولت وأصغر تدريج فيه 0.5 فولت: مدى أوسع لكن بقراءة أخشن، فارجع إلى مدى 3 فولت عند القياس الدقيق.","The voltmeter range is now 15 volts with a least count of 0.5 volt: a wider range but a coarser reading, so return to the 3 volt range for careful measurement.");
+      paintAll();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    if(drag.role==="coarse"){
+      const phi=phiC(p);
+      let d=phi-drag.lastPhi;
+      if(d>180)d-=360;else if(d<-180)d+=360;
+      drag.acc+=d;drag.lastPhi=phi;
+      b.Vset=Math.max(0,Math.min(5,Math.round((drag.startV-drag.acc*0.01)*100)/100));
+    }else if(drag.role==="fine"){
+      const phi=phiF(p);
+      let d=phi-drag.lastPhi;
+      if(d>180)d-=360;else if(d<-180)d+=360;
+      drag.acc+=d;drag.lastPhi=phi;
+      b.vf=Math.max(-10,Math.min(10,Math.round(drag.startVf-drag.acc*0.15)));
+    }
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#peScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    const d=up?1:-1;
+    if(b.sel==="fine")b.vf=Math.max(-10,Math.min(10,(b.vf||0)+d));
+    else b.Vset=Math.max(0,Math.min(5,Math.round((b.Vset+d*0.01)*100)/100));
+    paintAll();
+  });
+  q("#peRec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    const m=pe2Metal(b),s=LAB_PC.srcs[b.src];
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها بضغط جسم المصباح أولًا، فمن غير طاقة لا تيار ولا قراءة ولا تسجيل.","The power is off: switch it on by tapping the lamp body first; with no power there is no current, no reading and no recording.");return;}
+    if(b.fwTurn){hint.textContent=T("عجلة المرشحات ما زالت تدور والشعاع محجوب، فصفر اللوحة الآن ليس جهد إيقاف ولا حكمًا على الانبعاث: انتظر حتى تستقر العجلة ثم قِس وسجّل.","The filter wheel is still turning and the beam is blocked, so the panel zero now is neither a stopping voltage nor a judgement on emission: wait until the wheel settles, then measure and record.");return;}
+    if(!pcEmits(b,s.f)){
+      const row={f:s.f,Vs:null,none:true,flt:b.src};
+      const ix=m.rows.findIndex(r=>Math.abs(r.f-s.f)<1e-9);
+      if(ix>=0)m.rows.splice(ix,1,row);else m.rows.push(row);
+      m.rows.sort((x,y)=>x.f-y.f);
+      paintAll();
+      hint.textContent=T("سُجّل «لا انبعاث» لهذا المصدر في جدول هذا المعدن: تردده تحت عتبة هذا المعدن فلا يحرر إلكترونات مهما اشتد الضوء. اختر المصدر التالي وكرر.","No emission is recorded for this source in the table of this metal: its frequency is below the threshold of this metal, so it frees no electrons however bright the light. Select the next source and repeat.");
+      return;
+    }
+    if(pcIDisp(b)>0){hint.textContent=T("التيار لم يصل إلى الصفر بعد: ارفع جهد الإعاقة ببطء بسحب المقبض الخشن بحركة دائرية حتى تقرأ لوحة التيار 0.00 بالضبط، ثم اضبط بالفيرنيه.","The current has not reached zero yet: raise the retarding voltage slowly by dragging the coarse knob in a circle until the current panel reads exactly 0.00, then refine with the vernier.");return;}
+    const Vs=peVeff(b);
     const row={f:s.f,Vs:Vs,none:false,flt:b.src};
-    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    session.rows.sort((x,y)=>x.f-y.f);
-    paint();paintPeData(session);
-    hint.textContent=T("سُجّل جهد الإيقاف في الجدول. اختر المصدر التالي وكرر.","Stopping voltage recorded in the table. Select the next source and repeat.");
+    const ix=m.rows.findIndex(r=>Math.abs(r.f-s.f)<1e-9);
+    if(ix>=0)m.rows.splice(ix,1,row);else m.rows.push(row);
+    m.rows.sort((x,y)=>x.f-y.f);
+    paintAll();
+    hint.textContent=T("سُجّل جهد الإيقاف "+Vs.toFixed(3)+" فولت لهذا المصدر في جدول هذا المعدن، وهو الإعداد الفعّال الواقف نفسه الذي قرأته على الفولتميتر. اختر المصدر التالي وكرر.","The stopping voltage of "+Vs.toFixed(3)+" volts for this source is recorded in the table of this metal: it is the standing effective setting itself, the one you read on the voltmeter. Select the next source and repeat.");
   };
-  q("#peRecNone").onclick=()=>{
-    const s=LAB_PC.srcs[b.src];
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا وتحقق بنفسك أن التيار صفر عند جهد إعاقة صفر قبل أن تسجّل «لا انبعاث».","The power is off: switch it on first and check for yourself that the current is zero at zero retarding voltage before recording no emission.");return;}
-    if(b.fwTurn){hint.textContent=T("عجلة المرشحات ما زالت تدور والشعاع محجوب، فلا يمكن الحكم على الانبعاث الآن: انتظر حتى تستقر العجلة.","The filter wheel is still turning and the beam is blocked, so emission cannot be judged now: wait until the wheel settles.");return;}
-    if(pcEmits(b,s.f)){hint.textContent=T("هذا المصدر يبعث فعلًا: عند جهد إعاقة صفر يظهر تيار على العدّاد. أوجد جهد إيقافه بدلًا من ذلك.","This source does emit: at zero retarding voltage a current shows on the panel. Find its stopping voltage instead.");return;}
-    const ix=session.rows.findIndex(r=>Math.abs(r.f-s.f)<1e-9);
-    const row={f:s.f,Vs:null,none:true,flt:b.src};
-    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    session.rows.sort((x,y)=>x.f-y.f);
-    paint();paintPeData(session);
-    hint.textContent=T("سُجّل «لا انبعاث» في الجدول. اختر المصدر التالي وكرر.","No emission recorded in the table. Select the next source and repeat.");
-  };
+  paintAll();
 }
 function paintPeData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#pePaneT"),pG=stage.querySelector("#pePaneG");
-  if(!pT||!pG)return;
-  const b=session.bench,rows=session.rows;
+  const pT=stage.querySelector("#peTblPanel"),pD=stage.querySelector("#peData");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.metals))return;
+  const m=pe2Metal(b),ex=pe2Extract(m),rows=m.rows;
+  const metalNames=["A","B","C"];
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول معدن الكاثود ","Table of cathode metal ")}<b>Metal ${metalNames[b.ix||0]}</b>${T(". كل صف يُختم بتردد مصدره ومرشحه، وجهد إيقافه هو الإعداد الفعّال الواقف نفسه لحظة التسجيل كما رسمته إبرة الفولتميتر ومقبضا المصدر، ودالة شغل هذا المعدن مخفية حتى الاستخراج."," . Every row is stamped with the frequency and filter of its source, its stopping voltage is the standing effective setting itself at the moment of recording, as the voltmeter needle and the two supply knobs drew it, and the work function of this metal is hidden until the extraction.")}</p>`;
   if(!rows.length){
-    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا صفوف بعد: سجّل جهد إيقاف أو «لا انبعاث» لكل مصدر تزوره.","No rows yet: record a stopping voltage or a no emission for each source you visit.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذا المعدن: شغّل المنصة، واختر مصدرًا، وأوجد جهد إيقافه أو سجّل «لا انبعاث» بصدق، ثم اضغط زر التسجيل.","No rows yet for this metal: switch the bench on, choose a source, find its stopping voltage or record an honest no emission, then press the record button.")}</p>`;
   }else{
     const body=rows.map((r,i)=>{
       const s=LAB_PC.srcs[r.flt!==undefined?r.flt:LAB_PC.srcs.findIndex(x=>Math.abs(x.f-r.f)<1e-9)];
-      return `<tr><td dir="ltr">${r.f.toFixed(1)}</td><td><span dir="ltr">${s?s.lam:""} nm</span> · ${s?(LANG==="en"?s.en:s.ar):""}</td><td>${r.none?T("لا انبعاث","no emission"):`<span dir="ltr">${r.Vs.toFixed(3)} V</span>`}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;
+      return `<tr><td dir="ltr">${r.f.toFixed(1)}</td><td><span dir="ltr">${s?s.lam:""} nm</span> · ${s?(LANG==="en"?s.en:s.ar):""}</td><td>${r.none?T("لا انبعاث","no emission"):`<span dir="ltr">${r.Vs.toFixed(3)} V</span>`}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-pedel="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;
     }).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("التردد f (×10¹⁴ هرتز)","Frequency f (×10¹⁴ Hz)")}</th><th>${T("الطول الموجي λ والمرشح","Wavelength λ and filter")}</th><th>${T("جهد الإيقاف Vs","Stopping voltage Vs")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+    th+=`<table class="tt"><thead><tr><th>${T("التردد f (×10¹⁴ هرتز)","Frequency f (×10¹⁴ Hz)")}</th><th>${T("الطول الموجي λ والمرشح","Wavelength λ and filter")}</th><th>${T("جهد الإيقاف Vs","Stopping voltage Vs")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
-  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintPeData(session);};});
-  const em=rows.filter(r=>!r.none);
-  if(em.length<4){
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تسجّل جهود إيقاف لأربعة مصادر باعثة على الأقل. عندك الآن ","The graph and extraction unlock when you record stopping voltages for at least four emitting sources. You currently have ")}${AR(em.length)}${T(" من "," of ")}${AR(4)}.</p>`;
-    return;
+  if(rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="peClearMetal" style="margin-top:8px;min-height:44px">${T("مسح صفوف هذا المعدن والبدء من جديد","Clear the rows of this metal and start afresh")}</button>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-pedel]").forEach(x=>{x.onclick=()=>{m.rows.splice(+x.dataset.pedel,1);if(session._pe2Paint)session._pe2Paint();};});
+  const clrM=pT.querySelector("#peClearMetal");
+  if(clrM)clrM.onclick=()=>{m.rows.length=0;if(session._pe2Paint)session._pe2Paint();};
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Metal ${metalNames[b.ix||0]}${T(" : جهد الإيقاف مقابل التردد، والميل في شحنة الإلكترون هو ثابت بلانك"," : stopping voltage against frequency, and the slope times the electron charge is Planck's constant")}</h3>`;
+  if(ex.em.length>=2){
+    out+=labPlot12(ex.em.map(r=>({x:r.f,y:r.Vs})),{prefix:"pe2G",aria:T("رسم جهد الإيقاف مقابل التردد من قراءاتك مع خط أفضل مطابقة","Graph of stopping voltage against frequency from your readings with the best fit line"),xTitle:T("التردد f (×10¹⁴ هرتز)","Frequency f (×10¹⁴ Hz)"),yTitle:T("جهد الإيقاف Vs (فولت)","Stopping voltage Vs (V)"),xMin:4,xMax:8.5,yMin:0,fit:ex.fit||undefined,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(1)});
+    if(ex.fit)out+=`<p class="lab-eq" dir="ltr">Vs = ${ex.fit.slope.toFixed(3)} · f ${ex.fit.inter<0?"−":"+"} ${Math.abs(ex.fit.inter).toFixed(3)}</p>`;
   }
-  const fit=labFit(em.map(r=>({x:r.f,y:r.Vs})),"x","y");
-  if(!fit||!(fit.slope>0)){
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خط استخراج صالحًا. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable extraction line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
-    return;
+  if(!ex.ok){
+    if(ex.em.length>=4){
+      out+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خط استخراج صالحًا. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable extraction line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    }else{
+      out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تسجّل جهود إيقاف لأربعة مصادر باعثة على الأقل لهذا المعدن. عندك الآن ","The graph and extraction unlock when you record stopping voltages for at least four emitting sources for this metal. You currently have ")}${ex.em.length}${T(" من "," of ")}4.</p>`;
+    }
+    pD.innerHTML=out;return;
   }
-  const slope=fit.slope,inter=fit.inter;
-  const hHat=slope*16.02176634;
-  const errH=Math.abs(hHat-LAB_PC.HACC)/LAB_PC.HACC*100;
-  const f0Hat=-inter/slope,f0Acc=b.phi/LAB_PC.KPE;
-  const errF=Math.abs(f0Hat-f0Acc)/f0Acc*100;
-  const phiHat=slope*f0Hat;
-  const errP=Math.abs(phiHat-b.phi)/b.phi*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-(errH+errP)/2)));
-  const pts=em.map(r=>({x:r.f,y:r.Vs}));
-  let html=labPlot12(pts,{prefix:"peG",aria:T("رسم جهد الإيقاف مقابل التردد من قراءاتك مع خط أفضل مطابقة","Graph of stopping voltage against frequency from your readings with the best fit line"),xTitle:T("التردد f (×10¹⁴ هرتز)","Frequency f (×10¹⁴ Hz)"),yTitle:T("جهد الإيقاف Vs (فولت)","Stopping voltage Vs (V)"),xMin:4,xMax:8.5,yMin:0,fit:fit,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(1)});
-  html+=`<p class="lab-eq" dir="ltr">Vs = ${slope.toFixed(3)} · f ${inter<0?"−":"+"} ${Math.abs(inter).toFixed(3)}</p>
-   <div class="lab-extract">
+  const fit=ex.fit,slope=fit.slope,inter=fit.inter;
+  out+=`<div class="lab-extract">
      <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة","Slope of the best fit line")}</span><b dir="ltr">${slope.toFixed(4)} V per 10¹⁴ Hz</b></div>
-     <div class="lab-xrow"><span>${T("ثابت بلانك الذي قسته (الميل في الشحنة e)","Your Planck constant (slope times the charge e)")}</span><b dir="ltr">h = ${hHat.toFixed(3)} ×10⁻³⁴ J·s</b></div>
+     <div class="lab-xrow"><span>${T("ثابت بلانك الذي قسته (الميل في الشحنة e)","Your Planck constant (slope times the charge e)")}</span><b dir="ltr">h = ${ex.hHat.toFixed(3)} ×10⁻³⁴ J·s</b></div>
      <div class="lab-xrow"><span>${T("القيمة المقبولة لثابت بلانك","Accepted value of Planck's constant")}</span><b dir="ltr">h = 6.626 ×10⁻³⁴ J·s</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ ثابت بلانك","Percentage error of your Planck constant")}</span><b dir="ltr">${errH.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("تردد العتبة الذي قسته (مقطع الخط مع محور التردد)","Your threshold frequency (the frequency-axis intercept)")}</span><b dir="ltr">f0 = ${f0Hat.toFixed(2)} ×10¹⁴ Hz</b></div>
-     <div class="lab-xrow"><span>${T("تردد العتبة المقبول","Accepted threshold frequency")}</span><b dir="ltr">f0 = ${f0Acc.toFixed(2)} ×10¹⁴ Hz</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ تردد العتبة","Percentage error of the threshold frequency")}</span><b dir="ltr">${errF.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("دالة الشغل التي قستها (h في تردد العتبة)","Your work function (h times the threshold frequency)")}</span><b dir="ltr">φ = ${phiHat.toFixed(2)} eV</b></div>
-     <div class="lab-xrow"><span>${T("دالة الشغل المقبولة","Accepted work function")}</span><b dir="ltr">φ = ${b.phi.toFixed(1)} eV</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ دالة الشغل","Percentage error of the work function")}</span><b dir="ltr">${errP.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ ثابت بلانك","Percentage error of your Planck constant")}</span><b dir="ltr">${ex.errH.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("تردد العتبة الذي قسته (مقطع الخط مع محور التردد)","Your threshold frequency (the frequency-axis intercept)")}</span><b dir="ltr">f0 = ${ex.f0Hat.toFixed(2)} ×10¹⁴ Hz</b></div>
+     <div class="lab-xrow"><span>${T("تردد العتبة المقبول لهذا المعدن","Accepted threshold frequency of this metal")}</span><b dir="ltr">f0 = ${ex.f0Acc.toFixed(2)} ×10¹⁴ Hz</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ تردد العتبة","Percentage error of the threshold frequency")}</span><b dir="ltr">${ex.errF.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("دالة الشغل التي قستها (h في تردد العتبة)","Your work function (h times the threshold frequency)")}</span><b dir="ltr">φ = ${ex.phiHat.toFixed(2)} eV</b></div>
+     <div class="lab-xrow"><span>${T("دالة الشغل المقبولة لهذا المعدن","Accepted work function of this metal")}</span><b dir="ltr">φ = ${m.phi.toFixed(1)} eV</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ دالة الشغل","Percentage error of the work function")}</span><b dir="ltr">${ex.errP.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="peFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pG.innerHTML=html;
-  const fb=pG.querySelector("#peFinish");
+  const sumLine=b.metals.map((mm,i2)=>{
+    const e2=pe2Extract(mm);
+    return "Metal "+metalNames[i2]+": "+(e2.ok?T("مكتمل، ثابت بلانكه ","complete, its Planck constant ")+e2.hHat.toFixed(3)+T(" بخطأ "," with an error of ")+e2.errH.toFixed(2)+"%":T("مصادر باعثة ","emitting sources ")+e2.em.length+"/4");
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم المعادن: ","Metals progress: ")}${sumLine}</p>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#peFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
     const nNone=rows.filter(r=>r.none).length;
     const explain=T(
-      "قست التأثير الكهروضوئي بنفسك: زرت "+AR(rows.length)+" مصادر معلنة التردد، فرفعت جهد الإعاقة عند كل مصدر باعث حتى قرأ عدّاد التيار الضوئي صفرًا وسجّلت جهد إيقافه من الفولتميتر، وسجّلت «لا انبعاث» عن "+AR(nNone)+" من المصادر الواقعة تحت العتبة. فرسم جهد الإيقاف مقابل التردد استقام على خط ميله "+AR(slope.toFixed(4))+" فولت لكل 10¹⁴ هرتز، فجاء ثابت بلانك الذي قسته بضرب الميل في شحنة الإلكترون "+AR(hHat.toFixed(3))+" ×10⁻³⁴ جول ثانية مقابل المقبول 6.626، بنسبة خطأ "+AR(errH.toFixed(1))+"٪. ومقطع الخط مع محور التردد أعطى تردد عتبتك "+AR(f0Hat.toFixed(2))+" ×10¹⁴ هرتز، ومنه دالة شغلك "+AR(phiHat.toFixed(2))+" إلكترون فولت مقابل المقبولة "+AR(b.phi.toFixed(1))+"، بنسبة خطأ "+AR(errP.toFixed(1))+"٪. الدرس: الفوتون الواحد يدفع دالة الشغل كاملة ثمنًا لتحرير إلكترون واحد، والفائض وحده يصير جهد إيقاف، ولهذا لا تصنع الشدة انبعاثًا تحت العتبة مهما علت.",
-      "You measured the photoelectric effect yourself: you visited "+rows.length+" sources of stated frequency, raised the retarding voltage at each emitting source until the photocurrent panel read zero and recorded its stopping voltage from the voltmeter, and recorded no emission for "+nNone+" of the sources below threshold. Your graph of stopping voltage against frequency straightened onto a line of slope "+slope.toFixed(4)+" volts per 10^14 Hz, so your Planck constant, the slope times the electron charge, came out as "+hHat.toFixed(3)+" x10^-34 J s against the accepted 6.626, a percentage error of "+errH.toFixed(1)+"%. The intercept of the line on the frequency axis gave your threshold frequency, "+f0Hat.toFixed(2)+" x10^14 Hz, and from it your work function of "+phiHat.toFixed(2)+" eV against the accepted "+b.phi.toFixed(1)+" eV, a percentage error of "+errP.toFixed(1)+"%. The lesson: one photon pays the whole work function to free one electron, and only the surplus becomes a stopping voltage, which is why intensity, however high, makes no emission below threshold.");
-    completeExp(session.exp,score,explain);
+      "قست التأثير الكهروضوئي بنفسك على معدن الكاثود "+metalNames[b.ix||0]+": زرت "+AR(rows.length)+" مصادر معلنة التردد، فرفعت جهد الإعاقة عند كل مصدر باعث بسحب مقبضي مصدره بيدك حتى قرأت لوحة التيار الضوئي صفرًا وسجّلت الإعداد الفعّال الواقف نفسه كما رسمته إبرة الفولتميتر، وسجّلت «لا انبعاث» عن "+AR(nNone)+" من المصادر الواقعة تحت العتبة. فرسم جهد الإيقاف مقابل التردد استقام على خط ميله "+AR(slope.toFixed(4))+" فولت لكل 10¹⁴ هرتز، فجاء ثابت بلانك الذي قسته بضرب الميل في شحنة الإلكترون "+AR(ex.hHat.toFixed(3))+" ×10⁻³⁴ جول ثانية مقابل المقبول 6.626، بنسبة خطأ "+AR(ex.errH.toFixed(1))+"٪. ومقطع الخط مع محور التردد أعطى تردد عتبتك "+AR(ex.f0Hat.toFixed(2))+" ×10¹⁴ هرتز، ومنه دالة شغلك "+AR(ex.phiHat.toFixed(2))+" إلكترون فولت مقابل المقبولة "+AR(m.phi.toFixed(1))+"، بنسبة خطأ "+AR(ex.errP.toFixed(1))+"٪. الدرس: الفوتون الواحد يدفع دالة الشغل كاملة ثمنًا لتحرير إلكترون واحد، والفائض وحده يصير جهد إيقاف، ولهذا لا تصنع الشدة انبعاثًا تحت العتبة مهما علت.",
+      "You measured the photoelectric effect yourself on cathode metal "+metalNames[b.ix||0]+": you visited "+rows.length+" sources of stated frequency, raised the retarding voltage at each emitting source by dragging the two knobs of its supply by hand until the photocurrent panel read zero, and recorded the standing effective setting itself, as the voltmeter needle drew it, and recorded no emission for "+nNone+" of the sources below threshold. Your graph of stopping voltage against frequency straightened onto a line of slope "+slope.toFixed(4)+" volts per 10^14 Hz, so your Planck constant, the slope times the electron charge, came out as "+ex.hHat.toFixed(3)+" x10^-34 J s against the accepted 6.626, a percentage error of "+ex.errH.toFixed(1)+"%. The intercept of the line on the frequency axis gave your threshold frequency, "+ex.f0Hat.toFixed(2)+" x10^14 Hz, and from it your work function of "+ex.phiHat.toFixed(2)+" eV against the accepted "+m.phi.toFixed(1)+" eV, a percentage error of "+ex.errP.toFixed(1)+"%. The lesson: one photon pays the whole work function to free one electron, and only the surplus becomes a stopping voltage, which is why intensity, however high, makes no emission below threshold.");
+    completeExp(session.exp,ex.score,explain);
+    if(session._pe2Paint)session._pe2Paint();
   };
 }
 
 /* ============================================================
    EXP 34: CHARGE TO MASS RATIO e/m
+   The shipped bench (batch 15, perfection pass 2026-12-01):
+   an electron beam tube in a Helmholtz field of the stated
+   constant 0.80 mT per ampere; the accelerating supply clicks
+   in 10 V steps from 100 to 300 V so every set voltage sits
+   exactly on a tick of both voltmeter ranges (150 and 300 V,
+   least counts 5 and 10 V), the coil current runs from 1.00
+   to 2.00 A in 0.05 A steps, the beam diameter is drawn by
+   emD on a 0.5 mm grid and read from the entry point, and
+   row recording is refused on voltmeter overload and while
+   the electron gun heater is off. Four or more rows with a
+   fixed-field sweep of at least three rows spanning at
+   least 120 V unlock the extraction: e/m per row and its
+   mean, plus the graph of r squared against V at the fixed
+   field, whose slope gives a second value; the score is 100
+   minus the mean of the two percentage errors. Shipped
+   calibration, re-audited exhaustively on the final basis
+   (21 voltages by 21 currents): worst single-row e/m error
+   1.08 percent, worst mean error 0.58 percent, worst
+   fixed-field sweep slope error 2.59 percent. Diameters
+   span 42 to 146 mm.
+   REBUILT to the flagship realistic bench paradigm in
+   Modern Physics Round M1: one unified workspace whose only
+   contents are the apparatus scene and a slim toolbar (the
+   readings table behind its button, with the row count on
+   the button, and one record button). The graph and the
+   extraction sit below the workspace and update on their
+   own. Direct manipulation only: the accelerating voltage
+   is set by dragging the supply knob in a circle in the
+   scene on its shipped 10 V grid, the measuring marker is
+   dragged by hand along the tube ruler to the far edge of
+   the beam circle, the gun heater is switched by tapping
+   the electron gun, the power by tapping the rocker on the
+   supply, and the voltmeter range by tapping the voltmeter
+   body; there are no sliders and no typed readings
+   anywhere. PARADIGM CHANGES, declared: (1) the shipped
+   two-step record (record the diameter, type the voltmeter
+   reading, record the row) collapses into one capture of
+   the standing settings themselves, the set voltage on its
+   10 V grid (which sits exactly on a tick of both voltmeter
+   ranges, so the needle, the row and the score still read
+   one number) and the standing marker position on its
+   0.5 mm grid, exactly as the rebuilt bench of Experiment
+   87 captures its standing analyser position; (2) the
+   samples rule below fixes the coil current within a
+   sample, so the shipped gate (four or more rows in total
+   plus one fixed-field sweep of three or more rows
+   spanning at least 120 V) reads per sample as four or
+   more rows at the sample current spanning at least 120 V,
+   which is the same gate, because every row of a sample
+   shares its field and the extreme rows of any four are a
+   three row sweep of the same span. SAMPLES RULE: the tray
+   holds three coil current samples from the bench's own
+   generator range (1.20, 1.50 and 1.80 A, in an order that
+   changes every session), each keeping its own preserved
+   table, graph and extraction, and completing any one
+   sample satisfies the goal; b.Iset is always synced to
+   the fitted sample, so the shipped LAB_EMR constants and
+   the emD model below are reused unchanged. Helper names
+   carry the em2 prefix.
    ============================================================ */
 const LAB_EMR={ACC:1.758820088e11,kB:0.80}; /* kB: mT per ampere, stated on the bench */
 function emD(V,I){const B=LAB_EMR.kB*I*1e-3;const d=2*Math.sqrt(2*V/(LAB_EMR.ACC*B*B))*1000;return Math.round(d*2)/2;}
@@ -40940,229 +41212,414 @@ function emPanelSVG(b){
     <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 0.05 A</text>
   </svg>`;
 }
-function emSceneSVG(b){
-  /* Reading geometry, untouched: the beam circle starts at the
-     entry point EX on the tube axis (cy 118), the scale runs at
-     1.15 px per millimetre, and the ruler body sits at y 218 with
-     its zero under the entry point. The heater is a real state:
-     the beam exists only while power AND heater are on. */
-  const beamOn=b.power&&b.heater;
-  const d=beamOn?emD(b.Vset,b.Iset):0,pxMm=1.15,EX=104,cx=EX+d*pxMm/2,rPx=d*pxMm/2,mx=EX+b.marker*pxMm;
-  let ruler="";
-  for(let v=-40;v<=160;v++){
-    const x=EX+v*pxMm,h=v%10===0?11:(v%5===0?7:4);
-    ruler+=`<line x1="${x.toFixed(1)}" y1="218" x2="${x.toFixed(1)}" y2="${218+h}" stroke="var(--muted)" stroke-width="${v%5===0?1:0.6}"/>`;
-    if(v%20===0)ruler+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="243" text-anchor="middle">${v}</text>`;
+/* The fitted coil current sample and its extraction, pure:
+   the shipped paintEmData mathematics (e/m per row from the
+   row's own numbers by 2V over B squared r squared and its
+   mean, the least squares line of r squared in cm squared
+   against V at the sample's fixed field, the slope value of
+   e/m, and the shipped score of 100 minus the mean of the
+   two percentage errors), computed per sample from its own
+   rows, with the shipped gates read per sample as stated in
+   the bench comment above. */
+function em2Sample(b){return b.samples[b.ix||0];}
+function em2Extract(smp){
+  const rows=smp.rows;
+  const emOf=r=>{const BT=r.B*1e-3,rm=r.r*1e-3;return 2*r.V/(BT*BT*rm*rm);};
+  let mean=null,errMean=null,fit=null,emSlope=null,errSlope=null,score=null,span=0;
+  if(rows.length){
+    span=Math.max.apply(null,rows.map(r=>r.V))-Math.min.apply(null,rows.map(r=>r.V));
+    const ems=rows.map(emOf);
+    mean=ems.reduce((a,c)=>a+c,0)/ems.length;
+    errMean=Math.abs(mean-LAB_EMR.ACC)/LAB_EMR.ACC*100;
   }
-  /* Helmholtz coils drawn as real windings: concentric copper
-     turns on a former, on mounting stands. */
-  const coil=X=>{
-    let s=`<rect class="ins-metal" x="${X-14}" y="200" width="28" height="18" rx="3"/>`;
-    for(let k=5;k>=0;k--){
-      s+=`<ellipse cx="${X}" cy="118" rx="${(11+k*2.1).toFixed(1)}" ry="${(96+k*1.1).toFixed(1)}" fill="none" stroke="${k%2?"#8a4f1c":"#c47b3a"}" stroke-width="2.1" opacity="0.9"/>`;
+  const gate=rows.length>=4&&span>=120;
+  if(gate){
+    const pts=rows.map(r=>({x:r.V,y:Math.pow(r.r/10,2)}));
+    fit=labFit(pts,"x","y");
+    if(fit&&!(fit.slope>0))fit=null;
+    if(fit){
+      const BT=rows[0].B*1e-3;
+      emSlope=2/(fit.slope*1e-4*BT*BT);
+      errSlope=Math.abs(emSlope-LAB_EMR.ACC)/LAB_EMR.ACC*100;
+      score=Math.max(0,Math.min(100,Math.round(100-(errMean+errSlope)/2)));
     }
-    s+=`<ellipse cx="${X}" cy="118" rx="9" ry="94" fill="none" stroke="var(--ink)" stroke-width="1.4" opacity="0.65"/>`;
-    return s;
+  }
+  return {rows:rows,gate:gate,span:span,mean:mean,errMean:errMean,fit:fit,emSlope:emSlope,errSlope:errSlope,ok:gate&&!!fit,score:score};
+}
+/* The workspace scene of the rebuilt Exp 34 bench, drawn at
+   the standing state: the samples tray and the stated
+   constant panel, the electron gun with its heater state,
+   the Helmholtz coils wound with copper turns, the beam
+   circle drawn by emD from the single source (b.Vset and
+   the sample current in b.Iset), the millimetre ruler with
+   its zero under the entry point and the draggable
+   measuring marker standing at b.marker, and the kit
+   voltmeter, the coil source panel and the accelerating
+   supply with its draggable knob and power rocker nested or
+   drawn as real instruments. Reading geometry: the entry
+   point EX on the tube axis, the scale at 1.85 px per
+   millimetre, the ruler at y 440. */
+function em2SceneInner(b){
+  const smp=em2Sample(b);
+  const sampleNames=["A","B","C"];
+  const beamOn=b.power&&b.heater;
+  const d=beamOn?emD(b.Vset,b.Iset):0,PX=1.85,EX=170,CY=270;
+  const cx=EX+d*PX/2,rPx=d*PX/2,mx=EX+b.marker*PX;
+  /* ----- samples tray and stated constant panel ----- */
+  let tray=`<rect x="14" y="14" width="286" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  tray+=`<text class="ins-num-sm" x="26" y="33">${T("عينات تيار الملفات (اضغط عينة لتركيبها)","Coil current samples (tap one to fit it)")}</text>`;
+  b.samples.forEach((ss,i)=>{
+    const ex=em2Extract(ss),y=40+i*26,sel=i===(b.ix||0);
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="var(--amber)" opacity="${sel?0.28:0.05}"/>`;
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?1.8:1}"/>`;
+    tray+=`<circle cx="38" cy="${y+12}" r="6" fill="${ex.ok?"#4ade80":"#64748b"}" stroke="var(--ink)" stroke-width="0.8"/>`;
+    tray+=`<text class="ins-num" x="52" y="${y+16}">${T("عينة","Sample")} ${sampleNames[i]} · <tspan dir="ltr">I = ${ss.I.toFixed(2)} A</tspan></text>`;
+    tray+=`<text class="ins-num-sm" x="284" y="${y+16}" text-anchor="end">${ss.rows.length} ${T("صفوف","rows")}${ex.ok?T(" · اكتملت"," · done"):""}</text>`;
+  });
+  let ip=`<rect x="314" y="14" width="392" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  ip+=`<text class="ins-num-sm" x="326" y="33">${T("ثابت هلمهولتز المعلن على المنصة:","The Helmholtz constant stated on the bench:")}</text>`;
+  ip+=`<text class="ins-num" x="326" y="58" dir="ltr">B = 0.80 mT/A × I</text>`;
+  ip+=`<text class="ins-num-sm" x="326" y="80">${T("تيار العينة المركبة ","Fitted sample current ")}<tspan dir="ltr">I = ${smp.I.toFixed(2)} A</tspan>${T("، فالمجال "," , so the field is ")}<tspan dir="ltr">B = ${(LAB_EMR.kB*smp.I).toFixed(2)} mT</tspan></text>`;
+  ip+=`<text class="ins-num-sm" x="326" y="100" style="font-weight:700;fill:${b.heater?"#b45309":"var(--red)"}">${b.heater?T("سخّان المسدس يعمل (اضغط المسدس لتبديله)","Gun heater on (tap the gun to switch it)"):T("سخّان المسدس مطفأ: لا شعاع حتى تشغّله بضغط المسدس","Gun heater off: no beam until you switch it on by tapping the gun")}</text>`;
+  /* ----- the tube and its coils ----- */
+  const coil=X=>{
+    let s2=`<rect class="ins-metal" x="${X-14}" y="420" width="28" height="16" rx="3"/>`;
+    for(let k=5;k>=0;k--){
+      s2+=`<ellipse cx="${X}" cy="${CY}" rx="${(12+k*2.2).toFixed(1)}" ry="${(146+k*1.2).toFixed(1)}" fill="none" stroke="${k%2?"#8a4f1c":"#c47b3a"}" stroke-width="2.1" opacity="0.9"/>`;
+    }
+    s2+=`<ellipse cx="${X}" cy="${CY}" rx="10" ry="144" fill="none" stroke="var(--ink)" stroke-width="1.4" opacity="0.65"/>`;
+    return s2;
   };
-  /* Beam circulation arrow on the circle itself. */
+  let ruler="";
+  for(let v=-40;v<=165;v++){
+    const x=EX+v*PX;
+    if(x<92||x>480)continue;
+    const h=v%10===0?11:(v%5===0?7:4);
+    ruler+=`<line x1="${x.toFixed(1)}" y1="440" x2="${x.toFixed(1)}" y2="${440+h}" stroke="var(--muted)" stroke-width="${v%5===0?1:0.6}"/>`;
+    if(v%20===0)ruler+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="472" text-anchor="middle">${v}</text>`;
+  }
   let arrow="";
   if(beamOn){
-    const a=-0.85,ax=cx+rPx*Math.cos(a),ay=118+rPx*Math.sin(a),deg=(a*180/Math.PI+90).toFixed(1);
+    const a=-0.85,ax=cx+rPx*Math.cos(a),ay=CY+rPx*Math.sin(a),deg=(a*180/Math.PI+90).toFixed(1);
     arrow=`<g transform="translate(${ax.toFixed(1)} ${ay.toFixed(1)}) rotate(${deg})"><polygon points="-4,-11 4,-11 0,-2" fill="#38bdf8" opacity="0.95"/></g>`;
   }
   const filOn=beamOn;
-  return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("أنبوبة شعاع إلكتروني داخل ملفي هلمهولتز ملفوفين بسلك نحاسي: مسدس إلكتروني مفصّل بسخّان وكاثود وشبكة وأنود يسارًا، ودائرة شعاع متوهجة تقاس على مسطرة مليمترية تحت الأنبوبة وعلامة قياس متحركة","An electron beam tube inside Helmholtz coils wound with copper wire: a detailed electron gun with heater, cathode, grid and anode on the left, and a glowing beam circle measured on a millimetre ruler under the tube with a movable measuring marker")}">
-   <rect class="b13-bench" x="0" y="246" width="360" height="6"/>
-   ${coil(126)}${coil(234)}
-   <text class="ins-num-sm" x="180" y="10" text-anchor="middle">${T("ملفا هلمهولتز","Helmholtz coils")}</text>
-   <circle cx="180" cy="118" r="96" fill="none" stroke="var(--muted)" stroke-width="1" opacity="0.45"/>
-   <circle cx="180" cy="118" r="94" class="ins-glass"/>
-   <path d="M 118 40 A 94 94 0 0 1 226 33" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.20" stroke-linecap="round"/>
-   <rect x="4" y="98" width="90" height="40" rx="10" class="ins-glass"/>
-   <rect class="ins-metal" x="10" y="106" width="13" height="24" rx="2"/>
-   <path d="M 14 118 l 2.5 -5 l 2.5 10 l 2.5 -10 l 2.5 10 l 2  -5" fill="none" stroke="${filOn?"#f59e0b":"var(--muted)"}" stroke-width="1.8" stroke-linecap="round" opacity="${filOn?1:0.5}"/>
-   ${filOn?`<circle cx="17" cy="118" r="9" fill="#f59e0b" opacity="0.22"/>`:""}
-   <line x1="31" y1="107" x2="31" y2="129" stroke="var(--muted)" stroke-width="1.4"/>
-   <line x1="35" y1="107" x2="35" y2="129" stroke="var(--muted)" stroke-width="1.4"/>
-   <line x1="39" y1="107" x2="39" y2="129" stroke="var(--muted)" stroke-width="1.4"/>
-   <rect class="ins-metal" x="50" y="105" width="6" height="26" rx="1"/>
-   <rect class="ins-metal" x="62" y="112" width="16" height="12" rx="2"/>
-   <text class="ins-num-sm" x="46" y="88" text-anchor="middle">${T("المسدس الإلكتروني","electron gun")}</text>
-   <text class="ins-num-sm" x="46" y="150" text-anchor="middle" style="font-weight:700;fill:${filOn?"#b45309":"var(--red)"}">${filOn?T("السخّان يعمل","heater on"):T("السخّان مطفأ","heater off")}</text>
-   ${beamOn?`<circle cx="${cx.toFixed(1)}" cy="118" r="${rPx.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="7" opacity="0.16"/><circle cx="${cx.toFixed(1)}" cy="118" r="${rPx.toFixed(1)}" fill="none" stroke="#7dd3fc" stroke-width="3.4" opacity="0.35"/><circle cx="${cx.toFixed(1)}" cy="118" r="${rPx.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="2.2" opacity="0.95"/><line x1="78" y1="118" x2="${EX}" y2="118" stroke="#38bdf8" stroke-width="2" opacity="0.8"/><line x1="${EX}" y1="118" x2="${cx.toFixed(1)}" y2="118" stroke="#38bdf8" stroke-width="1.2" opacity="0.5"/>${arrow}<line x1="${(EX+d*pxMm).toFixed(1)}" y1="118" x2="${(EX+d*pxMm).toFixed(1)}" y2="218" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 4" opacity="0.7"/>`:""}
-   ${b.power&&!b.heater?`<text class="ins-num-sm" x="216" y="112" text-anchor="middle" style="font-weight:700;fill:var(--red)">${T("لا شعاع: السخّان مطفأ","No beam: the heater is off")}</text><text class="ins-num-sm" x="216" y="126" text-anchor="middle">${T("الكاثود بارد فلا إلكترونات تنبعث","the cathode is cold, so no electrons are emitted")}</text>`:""}
-   <circle cx="${EX}" cy="118" r="3.4" fill="var(--amber)"/>
-   <text class="ins-num-sm" x="${EX}" y="166" text-anchor="middle" style="paint-order:stroke;stroke:var(--surface);stroke-width:3.5">${T("نقطة الدخول (صفر المسطرة)","entry point (ruler zero)")}</text>
-   <rect x="52" y="218" width="240" height="13" class="b13-body"/>
-   <line x1="52" y1="218" x2="292" y2="218" stroke="#ffffff" stroke-width="1" opacity="0.35"/>
+  let s1=`<text class="ins-num-sm" x="300" y="134" text-anchor="middle">${T("ملفا هلمهولتز","Helmholtz coils")}</text>
+   ${coil(232)}${coil(368)}
+   <circle cx="300" cy="${CY}" r="148" fill="none" stroke="var(--muted)" stroke-width="1" opacity="0.45"/>
+   <circle cx="300" cy="${CY}" r="146" class="ins-glass"/>
+   <path d="M 208 156 A 146 146 0 0 1 356 138" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.20" stroke-linecap="round"/>
+   <rect x="6" y="240" width="98" height="60" rx="10" class="ins-glass"/>
+   <rect class="ins-metal" x="12" y="249" width="13" height="42" rx="2"/>
+   <path d="M 14 270 l 2.5 -5 l 2.5 10 l 2.5 -10 l 2.5 10 l 2 -5" fill="none" stroke="${filOn?"#f59e0b":"var(--muted)"}" stroke-width="1.8" stroke-linecap="round" opacity="${filOn?1:0.5}"/>
+   ${filOn?`<circle cx="17" cy="270" r="9" fill="#f59e0b" opacity="0.22"/>`:""}
+   <line x1="33" y1="250" x2="33" y2="290" stroke="var(--muted)" stroke-width="1.4"/>
+   <line x1="37" y1="250" x2="37" y2="290" stroke="var(--muted)" stroke-width="1.4"/>
+   <line x1="41" y1="250" x2="41" y2="290" stroke="var(--muted)" stroke-width="1.4"/>
+   <rect class="ins-metal" x="50" y="258" width="6" height="24" rx="1"/>
+   <rect class="ins-metal" x="62" y="264" width="16" height="12" rx="2"/>
+   <text class="ins-num-sm" x="55" y="230" text-anchor="middle">${T("المسدس الإلكتروني","electron gun")}</text>
+   ${beamOn?`<circle cx="${cx.toFixed(1)}" cy="${CY}" r="${rPx.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="7" opacity="0.16"/><circle cx="${cx.toFixed(1)}" cy="${CY}" r="${rPx.toFixed(1)}" fill="none" stroke="#7dd3fc" stroke-width="3.4" opacity="0.35"/><circle cx="${cx.toFixed(1)}" cy="${CY}" r="${rPx.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="2.2" opacity="0.95"/><line x1="78" y1="${CY}" x2="${EX}" y2="${CY}" stroke="#38bdf8" stroke-width="2" opacity="0.8"/><line x1="${EX}" y1="${CY}" x2="${cx.toFixed(1)}" y2="${CY}" stroke="#38bdf8" stroke-width="1.2" opacity="0.5"/>${arrow}<line x1="${(EX+d*PX).toFixed(1)}" y1="${CY}" x2="${(EX+d*PX).toFixed(1)}" y2="440" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 4" opacity="0.7"/>`:""}
+   ${b.power&&!b.heater?`<text class="ins-num-sm" x="330" y="258" text-anchor="middle" style="font-weight:700;fill:var(--red)">${T("لا شعاع: السخّان مطفأ","No beam: the heater is off")}</text><text class="ins-num-sm" x="330" y="274" text-anchor="middle">${T("الكاثود بارد فلا إلكترونات تنبعث","the cathode is cold, so no electrons are emitted")}</text>`:""}
+   ${!b.power?`<text class="ins-num-sm" x="330" y="266" text-anchor="middle" style="font-weight:700;fill:var(--red)">${T("لا شعاع: الطاقة مطفأة من مفتاح المصدر","No beam: the power is off at the supply rocker")}</text>`:""}
+   <circle cx="${EX}" cy="${CY}" r="3.4" fill="var(--amber)"/>
+   <text class="ins-num-sm" x="${EX}" y="326" text-anchor="middle" style="paint-order:stroke;stroke:var(--surface);stroke-width:3.5">${T("نقطة الدخول (صفر المسطرة)","entry point (ruler zero)")}</text>
+   <rect class="b13-bench" x="0" y="436" width="720" height="6"/>
+   <rect x="92" y="440" width="388" height="14" class="b13-body"/>
+   <line x1="92" y1="440" x2="480" y2="440" stroke="#ffffff" stroke-width="1" opacity="0.35"/>
    ${ruler}
-   <line x1="${mx.toFixed(1)}" y1="30" x2="${mx.toFixed(1)}" y2="234" stroke="var(--amber)" stroke-width="2"/>
-   <circle cx="${mx.toFixed(1)}" cy="24" r="6" fill="var(--amber)"/>
-   <polygon points="${mx.toFixed(1)},36 ${(mx-5).toFixed(1)},44 ${(mx+5).toFixed(1)},44" fill="var(--amber)"/>
-  </svg>`;
+   <line x1="${mx.toFixed(1)}" y1="150" x2="${mx.toFixed(1)}" y2="468" stroke="var(--amber)" stroke-width="2"/>
+   <circle cx="${mx.toFixed(1)}" cy="142" r="7" fill="var(--amber)"/>
+   <polygon points="${mx.toFixed(1)},156 ${(mx-5).toFixed(1)},164 ${(mx+5).toFixed(1)},164" fill="var(--amber)"/>`;
+  /* ----- the instruments row ----- */
+  const knobV=(-135+270*(Math.min(300,Math.max(100,b.Vset))-100)/200).toFixed(1);
+  let s2=peNest(LAB_INSTRUMENTS.voltmeterR(b.power?b.Vset:0,b.range),16,484,204,182);
+  s2+=peNest(emPanelSVG(b),240,516,224,122);
+  s2+=`<rect class="b13-body" x="492" y="492" width="212" height="148" rx="10"/>
+   <rect class="b13-shade" x="492" y="492" width="212" height="14" rx="10"/>
+   ${b14Screw(500,632)}${b14Screw(696,632)}
+   <text class="ins-num-sm" x="598" y="520" text-anchor="middle">ACCELERATING SUPPLY</text>
+   ${b.sel==="V"?`<circle cx="566" cy="574" r="35" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`:""}
+   <circle cx="566" cy="574" r="29" class="ins-metal"/>
+   <circle cx="566" cy="574" r="21" fill="var(--surface)" stroke="var(--muted)" stroke-width="1"/>
+   <g transform="rotate(${knobV} 566 574)"><line x1="566" y1="573" x2="566" y2="557" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/></g>
+   <circle cx="566" cy="574" r="3.5" class="ins-hub"/>
+   <text class="ins-num-sm" x="566" y="626" text-anchor="middle">${T("مقبض الجهد (اسحبه دائريًا)","voltage knob (drag it in a circle)")}</text>
+   <rect x="652" y="540" width="38" height="68" rx="6" fill="var(--surface2)" stroke="var(--line)" stroke-width="1.2"/>
+   <circle cx="671" cy="${b.power?552:596}" r="9" class="ins-metal"/>
+   <text class="ins-num-sm" x="671" y="626" text-anchor="middle">${T("الطاقة","power")}</text>
+   <text class="ins-num-sm" x="118" y="678" text-anchor="middle">${T("الفولتميتر (اضغطه لتبديل مداه)","voltmeter (tap it to switch its range)")}</text>
+   <text class="ins-num-sm" x="352" y="656" text-anchor="middle">${T("مصدر الملفات: تيار العينة ومجالها","coil source: the sample current and its field")}</text>
+   <text class="ins-num-sm" x="598" y="656" text-anchor="middle">${T("مصدر التسريع (المفتاح للطاقة)","accelerating supply (rocker for power)")}</text>`;
+  if(b.power&&b.Vset>b.range)s2+=`<text class="ins-num-sm" x="352" y="676" text-anchor="middle" style="font-weight:700;fill:var(--red)">${T("زيادة حمل: الإبرة مثبتة عند نهاية التدريج، فبدّل المدى بضغط الفولتميتر","Overload: the needle is pinned at full scale, so tap the voltmeter to switch its range")}</text>`;
+  return tray+ip+s1+s2;
 }
 function buildEmBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one free coil current and one shared row
+     list) into the samples shape: a saved row joins the
+     sample whose current it was measured at, when one of
+     the three sample currents matches it, and the apparatus
+     state (voltage, range, marker, heater) carries over. */
+  if(!Array.isArray(b.samples)){
+    const perm=()=>{const a=[0,1,2];for(let i=a.length-1;i>0;i--){const j=ri(0,i),t=a[i];a[i]=a[j];a[j]=t;}return a;};
+    b.samples=perm().map(k=>({I:[1.20,1.50,1.80][k],rows:[]}));
+    (session.rows||[]).forEach(r=>{
+      const sm=b.samples.find(s2=>Math.abs(s2.I-r.I)<1e-9);
+      if(sm)sm.rows.push(r);
+    });
+    b.samples.forEach(sm=>sm.rows.sort((x,y)=>x.V-y.V));
+    b.ix=0;b.tblOpen=false;b.sel="V";
+    delete b.tab;delete b.recD;
+  }
   if(b.heater==null)b.heater=true; /* benches created before the heater switch default to heater on */
+  if(b.power===undefined)b.power=false;
+  if(b.Vset===undefined)b.Vset=150;
+  if(b.range===undefined)b.range=300;
+  if(b.marker===undefined)b.marker=40;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="V";
+  b.Iset=em2Sample(b).I;
+  session.rows=em2Sample(b).rows;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("أنبوبة شعاع إلكتروني بين ملفي هلمهولتز. ثابت المجال المعلن: ","An electron beam tube between Helmholtz coils. The stated field constant: ")}<b dir="ltr">B = 0.80 mT/A × I</b>${T(". اضبط جهد التسريع واقرأه على الفولتميتر، واضبط تيار الملفات على مصدره المعلن، وقِس قطر دائرة الشعاع على مسطرة الأنبوبة من نقطة الدخول إلى الحافة البعيدة.", ". Set the accelerating voltage and read it on the voltmeter, set the coil current on its stated source, and measure the diameter of the beam circle on the tube ruler from the entry point to the far edge.")}</p>
-   <div class="lab-matrow" style="align-items:center">
-     <span id="emPwr"></span>
-     <span id="emHeat"></span>
-     <button type="button" class="lab-chip" id="emRg150"></button>
-     <button type="button" class="lab-chip" id="emRg300"></button>
+   <p class="small" id="emState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="emScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل نسبة شحنة الإلكترون إلى كتلته: اضغط عينة تيار ملفات على الصينية لتركيبها، واضغط المسدس الإلكتروني لتبديل سخّانه، واسحب مقبض مصدر التسريع بحركة دائرية لضبط الجهد وقراءته على الفولتميتر، واسحب علامة القياس على مسطرة الأنبوبة إلى الحافة البعيدة لدائرة الشعاع، واضغط مفتاح المصدر المتأرجح للطاقة، واضغط الفولتميتر لتبديل مداه، واستخدم الأسهم لضبط العنصر المحدد","The e/m workspace: tap a coil current sample on the tray to fit it, tap the electron gun to switch its heater, drag the accelerating supply knob in a circle to set the voltage and read it on the voltmeter, drag the measuring marker on the tube ruler to the far edge of the beam circle, tap the supply rocker for power, tap the voltmeter to switch its range, and use the arrow keys to step the selected part")}"><svg id="em2Svg" viewBox="0 0 720 680" role="img" aria-label="${T("منصة قياس نسبة شحنة الإلكترون إلى كتلته واقعية: صينية عليها ثلاث عينات تيار ملفات، وأنبوبة شعاع إلكتروني داخل ملفي هلمهولتز ملفوفين بسلك نحاسي ومسدس إلكتروني بسخّان، ودائرة شعاع متوهجة تقاس على مسطرة مليمترية بعلامة قياس متحركة، وفولتميتر تناظري بمدى قابل للتبديل ولوحة مصدر ملفات رقمية ومصدر تسريع بمقبض ومفتاح طاقة","A realistic e/m bench: a tray with three coil current samples, an electron beam tube inside Helmholtz coils wound with copper wire with an electron gun with a heater, a glowing beam circle measured on a millimetre ruler with a movable measuring marker, an analog voltmeter with a switchable range, a digital coil source panel and an accelerating supply with a knob and a power rocker")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="emTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="emRec" style="flex:1;min-height:52px"></button>
    </div>
-   <div class="lab-scene" id="emScene" dir="ltr"></div>
-   <div class="lab-duo" style="margin-top:10px">
-     <div id="emVM"></div>
-     <div id="emPanel"></div>
-   </div>
-   <p class="small b15-ovl" id="emOvl" style="display:none">${T("تحذير زيادة الحمل: الجهد المضبوط فوق مدى الفولتميتر المختار، فالإبرة مثبتة عند نهاية التدريج. بدّل إلى مدى أكبر.","Overload warning: the set voltage is above the selected voltmeter range, so the needle is pinned at full scale. Switch to a higher range.")}</p>
-   <label class="fldlbl" for="emCtlV" style="margin-top:10px">${T("منظم جهد التسريع (من غير أرقام: اقرأ الجهد على الفولتميتر)","Accelerating voltage control (no numbers: read the voltage on the voltmeter)")}</label>
-   <input type="range" id="emCtlV" min="100" max="300" step="10" value="${b.Vset}">
-   <label class="fldlbl" for="emCtlI">${T("تيار الملفات I على مصدره المعلن (أمبير): ","Coil current I on its stated source (A): ")}<b id="emIVal" dir="ltr">${b.Iset.toFixed(2)} A</b></label>
-   <input type="range" id="emCtlI" min="1" max="2" step="0.05" value="${b.Iset}">
-   <label class="fldlbl" for="emCtlM">${T("علامة القياس على مسطرة الأنبوبة (حاذِ خطها على الحافة البعيدة لدائرة الشعاع واقرأ القطر بالمليمتر)","Measuring marker on the tube ruler (align its line on the far edge of the beam circle and read the diameter in millimetres)")}</label>
-   <input type="range" id="emCtlM" min="0" max="160" step="0.5" value="${b.marker}">
-   <button class="btn block" id="emRecD" style="margin-top:10px">${T("تسجيل القطر عند هذا الإعداد","Record the diameter at this setting")}</button>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="emInV">${T("قراءتك لجهد التسريع من الفولتميتر (فولت)","Your accelerating voltage reading from the voltmeter (V)")}</label>
-     <input class="lab-read-input" id="emInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"></div>
-   </div>
-   <button class="btn amber block" id="emRecRow" style="margin-top:10px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
    <p class="small lab-hint" id="emHint"></p>
-   ${b15TabsHTML("em")}
+   <div id="emTblPanel" style="display:none"></div>
+   <div id="emData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#emHint");
-  const paint=()=>{
-    const sc=q("#emScene");if(sc)sc.innerHTML=emSceneSVG(b);
-    const vm=q("#emVM");if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeterR(b.power?b.Vset:0,b.range);
-    const pn=q("#emPanel");if(pn)pn.innerHTML=emPanelSVG(b);
-    const pw=q("#emPwr");if(pw)pw.innerHTML=b15PwrHTML("emPwrBtn",b.power);
-    const pb=q("#emPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
-    const ht=q("#emHeat");
-    if(ht)ht.innerHTML=`<button type="button" class="b15-pwr${b.heater?" on":""}" id="emHeatBtn" aria-pressed="${b.heater}"><span class="b15-track"><span class="b15-knob"></span></span><span>${b.heater?T("سخّان المسدس: يعمل","Gun heater: ON"):T("سخّان المسدس: مطفأ","Gun heater: OFF")}</span></button>`;
-    const hb=q("#emHeatBtn");
-    if(hb)hb.onclick=()=>{b.heater=!b.heater;if(!b.heater)b.recD=null;paint();};
-    const r1=q("#emRg150"),r3=q("#emRg300");
-    if(r1){r1.textContent=T("مدى الفولتميتر 150 V","Voltmeter range 150 V");r1.classList.toggle("on",b.range===150);}
-    if(r3){r3.textContent=T("مدى الفولتميتر 300 V","Voltmeter range 300 V");r3.classList.toggle("on",b.range===300);}
-    const ovl=q("#emOvl");if(ovl)ovl.style.display=(b.power&&b.Vset>b.range)?"":"none";
-    const iv=q("#emIVal");if(iv)iv.textContent=b.Iset.toFixed(2)+" A";
-    const rd=q("#emRecD");
-    if(rd)rd.textContent=T("تسجيل القطر عند هذا الإعداد","Record the diameter at this setting")+(b.recD!=null?T("، سُجّل "," , recorded ")+b.recD.toFixed(1)+" mm":"");
+  const svg=q("#em2Svg");
+  const sampleNames=["A","B","C"];
+  const paintScene=()=>{if(svg)svg.innerHTML=em2SceneInner(b);};
+  const paintState=()=>{
+    const smp=em2Sample(b),ex=em2Extract(smp);
+    const done=b.samples.filter(ss=>em2Extract(ss).ok).length;
+    const tb=q("#emTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+smp.rows.length+")";
+    const rb=q("#emRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
+      :T("تسجيل الصف عند هذا الإعداد (الجهد وتيار العينة والقطر الواقف)","Record the row at this setting (voltage, sample current, standing diameter)");
+    const stx=q("#emState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("العينة قيد القياس: عينة ","The sample in use: sample ")+sampleNames[b.ix||0]+T(" من 3 على الصينية، تيار ملفاتها "," of 3 on the tray, its coil current is ")+smp.I.toFixed(2)+" A"+T(" فالمجال من الثابت المعلن "," so the field from the stated constant is ")+(LAB_EMR.kB*smp.I).toFixed(2)+" mT"+T(". الطاقة ",". The power is ")+(b.power?T("تعمل","on"):T("مطفأة من مفتاح المصدر المتأرجح","off at the supply rocker"))+T(" وسخّان المسدس "," and the gun heater is ")+(b.heater?T("يعمل","on"):T("مطفأ: اضغط المسدس الإلكتروني لتشغيله","off: tap the electron gun to switch it on"))+T(". جهد التسريع المضبوط ",". The set accelerating voltage is ")+b.Vset+" V"+T(" وتقرأه على الفولتميتر (مداه "," and you read it on the voltmeter (its range is ")+b.range+" V)"+T("، وعلامة القياس واقفة عند قطر "," , and the measuring marker stands at a diameter of ")+b.marker.toFixed(1)+" mm"+T(" على مسطرة الأنبوبة من نقطة الدخول. "," on the tube ruler from the entry point. ")
+      +T("صفوف هذه العينة ","Rows of this sample ")+smp.rows.length+T(" ومدى جهدها "," and their voltage span is ")+Math.round(ex.span)+" V"+T(" (يلزم 4 صفوف على الأقل بمدى 120 فولت على الأقل للاستخراج)، والعينات المكتملة "," (at least 4 rows spanning at least 120 V are required for the extraction), completed samples ")+done+T(" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن."," of 3, and the sample adopted at the finish is the one in use now.");
   };
-  paint();paintEmData(session);b15WireTabs(stage,"em",b);
+  const paintAll=()=>{paintScene();paintState();paintEmData(session);};
+  session._em2Paint=paintAll;
+  const fitSample=ix=>{
+    if(ix===(b.ix||0))return;
+    b.ix=ix;
+    b.Iset=em2Sample(b).I;
+    session.rows=em2Sample(b).rows;
+    paintAll();
+    const sm=em2Sample(b),ex=em2Extract(sm);
+    hint.textContent=T("ركّبت عينة تيار الملفات ","You fitted coil current sample ")+sampleNames[ix]+T(" عند "," at ")+sm.I.toFixed(2)+" A"+T(": صفوفها المسجلة "," : its recorded rows are ")+sm.rows.length+T(" محفوظة كما تركتها، ومجالها "," preserved exactly as you left them, and its field is ")+(LAB_EMR.kB*sm.I).toFixed(2)+" mT"+T(" ثابت لها وحدها في كل صفوفها. بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا."," , fixed for it alone across all its rows. The data of the other samples are preserved exactly as they are and never mix.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#emRg150").onclick=()=>{b.range=150;paint();};
-  q("#emRg300").onclick=()=>{b.range=300;paint();};
-  q("#emCtlV").addEventListener("input",e=>{b.Vset=+e.target.value;b.recD=null;paint();});
-  q("#emCtlI").addEventListener("input",e=>{b.Iset=+e.target.value;b.recD=null;paint();});
-  q("#emCtlM").addEventListener("input",e=>{b.marker=+e.target.value;const sc=q("#emScene");if(sc)sc.innerHTML=emSceneSVG(b);});
-  q("#emRecD").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا شعاع ولا قياس ولا تسجيل.","The power is off: switch it on first; with no power there is no beam, no measurement and no recording.");return;}
-    if(!b.heater){hint.textContent=T("سخّان المسدس مطفأ: الكاثود بارد فلا شعاع في الأنبوبة ولا قطر يُقاس. شغّل السخّان أولًا.","The gun heater is off: the cathode is cold, so there is no beam in the tube and no diameter to measure. Switch the heater on first.");return;}
-    if(!(b.marker>0)){hint.textContent=T("حرّك علامة القياس إلى الحافة البعيدة للدائرة أولًا.","Move the measuring marker onto the far edge of the circle first.");return;}
-    b.recD=b.marker;
-    paint();
-    hint.textContent=T("سُجّل القطر لهذا الإعداد. اكتب قراءة الفولتميتر ثم اضغط تسجيل الصف.","Diameter recorded for this setting. Type your voltmeter reading, then press Record row.");
+  q("#emTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#emTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the rAF throttled
+     repaints (which replace only the inner content) never
+     drop a drag or its pointer capture. Taps act at
+     pointerdown themselves. Drag state carries its pointer
+     id, ends at pointerup or pointercancel, is never
+     cancelled by a pointermove that reports no button held,
+     and a stale drag is dropped at the next pointerdown. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/720,r.height/680);
+    const ox=(r.width-720*sc)/2,oy=(r.height-680*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
   };
-  q("#emRecRow").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة لا شعاع ولا قياس ولا تسجيل.","The power is off: switch it on first; with no power there is no beam, no measurement and no recording.");return;}
-    if(!b.heater){hint.textContent=T("سخّان المسدس مطفأ: لا شعاع في الأنبوبة فلا صف يُسجَّل. شغّل السخّان أولًا.","The gun heater is off: there is no beam in the tube, so no row can be recorded. Switch the heater on first.");return;}
-    if(b.recD==null){hint.textContent=T("سجّل قطر دائرة الشعاع عند هذا الإعداد أولًا بزر تسجيل القطر.","Record the diameter of the beam circle at this setting first, with the record diameter button.");return;}
-    if(b.Vset>b.range){hint.textContent=T("الفولتميتر فوق مداه المختار والإبرة مثبتة عند نهاية التدريج، والإبرة المثبتة ليست قراءة. بدّل إلى مدى أكبر أولًا.","The voltmeter is above its selected range and the needle is pinned at full scale, and a pinned needle is not a reading. Switch to a higher range first.");return;}
-    const Vraw=parseReading(q("#emInV").value);
-    if(isNaN(Vraw)||!(Vraw>0)){hint.textContent=T("اقرأ جهد التسريع على الفولتميتر واكتبه في خانته أولًا.","Read the accelerating voltage on the voltmeter and type it in its box first.");return;}
-    /* Displayed equals stored equals scored: the typed voltage is
-       rounded at record to the least count of the selected range
-       (5 V on the 150 V range, 10 V on the 300 V range), which is
-       the precision the table prints and the extraction uses. */
-    const lc=b.range===150?5:10;
-    const V=Math.round(Vraw/lc)*lc;
-    if(!(V>0)){hint.textContent=T("اقرأ جهد التسريع على الفولتميتر واكتبه في خانته أولًا.","Read the accelerating voltage on the voltmeter and type it in its box first.");return;}
-    const row={V:V,I:b.Iset,B:LAB_EMR.kB*b.Iset,d:b.recD,r:b.recD/2};
-    const ix=session.rows.findIndex(r=>r.V===row.V&&r.I===row.I);
-    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    session.rows.sort((x,y)=>x.I-y.I||x.V-y.V);
-    paintEmData(session);
-    hint.textContent=T("سُجّل الصف في الجدول. غيّر الجهد أو التيار وكرر، وتذكّر مسح الجهد عند تيار واحد ثابت للرسم.","Row recorded in the table. Change the voltage or the current and repeat, and remember the voltage sweep at one fixed current for the graph.")
-      +(V!==Vraw?T(" قُرّبت قراءتك إلى أقرب تدريجة للمدى المختار: "+AR(V)+" فولت، وهي القيمة المحفوظة والمحسوبة."," Your reading was rounded to the nearest division of the selected range: "+V+" V, which is the value stored and scored."):"");
+  const EX=170,PX=1.85;
+  const setMarker=x=>{b.marker=Math.max(0,Math.min(160,Math.round((x-EX)/PX*2)/2));};
+  const phiV=p=>Math.atan2(-(p.y-574),p.x-566)*180/Math.PI;
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(p.x>=14&&p.x<=300&&p.y>=40&&p.y<=116){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-40)/26)));
+      if(row!==(b.ix||0))fitSample(row);
+      return;
+    }
+    if(p.x>=0&&p.x<=150&&p.y>=228&&p.y<=312){
+      b.heater=!b.heater;
+      hint.textContent=b.heater
+        ?T("يعمل سخّان المسدس: الكاثود ساخن والشعاع ظاهر في الأنبوبة ما دامت الطاقة تعمل، ويمكنك القياس والتسجيل.","The gun heater is on: the cathode is hot and the beam shows in the tube while the power is on, and you can measure and record.")
+        :T("أُطفئ سخّان المسدس: الكاثود بارد فاختفى الشعاع فورًا، ولا قطر يُقاس ولا تسجيل حتى تعيد تشغيله بضغط المسدس. صفوفك المسجلة محفوظة كما هي.","The gun heater is off: the cathode is cold, so the beam vanished at once, and there is no diameter to measure and no recording until you switch it back on by tapping the gun. Your recorded rows are kept as they are.");
+      paintAll();
+      return;
+    }
+    const mx=EX+b.marker*PX;
+    if((Math.abs(p.x-mx)<=16&&p.y>=128&&p.y<=472)||(p.x>=92&&p.x<=480&&p.y>=432&&p.y<=478)){
+      drag={role:"mark",pid:e.pointerId};
+      b.sel="mark";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      setMarker(p.x);
+      paintSoon();
+      return;
+    }
+    if(Math.hypot(p.x-566,p.y-574)<=38){
+      drag={role:"V",pid:e.pointerId,startV:b.Vset,lastPhi:phiV(p),acc:0};
+      b.sel="V";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+      return;
+    }
+    if(p.x>=644&&p.x<=698&&p.y>=532&&p.y<=616){
+      b.power=!b.power;
+      hint.textContent=b.power
+        ?T("تعمل الطاقة: الفولتميتر ولوحة مصدر الملفات يعملان، والشعاع ظاهر ما دام السخّان يعمل، ويمكنك القياس والتسجيل.","The power is on: the voltmeter and the coil source panel work, the beam shows while the heater is on, and you can measure and record.")
+        :T("أُطفئت الطاقة: إبرة الفولتميتر عند الصفر واللوحة مطفأة والشعاع مختفٍ، والتسجيل مرفوض حتى تعيد تشغيلها من مفتاح المصدر. صفوفك المسجلة محفوظة كما هي.","The power is off: the voltmeter needle is at zero, the panel is dark and the beam is gone, and recording is refused until you switch it back on at the supply rocker. Your recorded rows are kept as they are.");
+      paintAll();
+      return;
+    }
+    if(p.x>=16&&p.x<=220&&p.y>=484&&p.y<=666){
+      b.range=b.range===150?300:150;
+      hint.textContent=b.range===150
+        ?T("مدى الفولتميتر الآن 150 فولت وأصغر تدريج فيه 5 فولت: يناسب الجهود حتى 150 فولت فقط، وما فوقه يثبّت الإبرة عند نهاية التدريج ويُرفض التسجيل.","The voltmeter range is now 150 volts with a least count of 5 volts: it suits voltages up to 150 volts only, and anything above it pins the needle at full scale and recording is refused.")
+        :T("مدى الفولتميتر الآن 300 فولت وأصغر تدريج فيه 10 فولت: يغطي مدى التسريع كله، وكل جهد مضبوط بخطوات 10 فولت يجلس على تدريجة صحيحة فيه.","The voltmeter range is now 300 volts with a least count of 10 volts: it covers the whole accelerating range, and every voltage set in 10 volt steps sits on an exact tick of it.");
+      paintAll();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    if(drag.role==="mark"){
+      setMarker(p.x);
+    }else if(drag.role==="V"){
+      const phi=phiV(p);
+      let d=phi-drag.lastPhi;
+      if(d>180)d-=360;else if(d<-180)d+=360;
+      drag.acc+=d;drag.lastPhi=phi;
+      b.Vset=Math.max(100,Math.min(300,Math.round((drag.startV-drag.acc*(10/9))/10)*10));
+    }
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#emScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    const d=up?1:-1;
+    if(b.sel==="mark")b.marker=Math.max(0,Math.min(160,b.marker+d*0.5));
+    else b.Vset=Math.max(100,Math.min(300,b.Vset+d*10));
+    paintAll();
+  });
+  q("#emRec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    const smp=em2Sample(b);
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها من مفتاح المصدر المتأرجح أولًا، فمن غير طاقة لا شعاع ولا قياس ولا تسجيل.","The power is off: switch it on at the supply rocker first; with no power there is no beam, no measurement and no recording.");return;}
+    if(!b.heater){hint.textContent=T("سخّان المسدس مطفأ: الكاثود بارد فلا شعاع في الأنبوبة ولا قطر يُقاس. شغّله بضغط المسدس الإلكتروني أولًا.","The gun heater is off: the cathode is cold, so there is no beam in the tube and no diameter to measure. Switch it on by tapping the electron gun first.");return;}
+    if(!(b.marker>0)){hint.textContent=T("اسحب علامة القياس إلى الحافة البعيدة لدائرة الشعاع أولًا: العلامة ما زالت عند صفر المسطرة فلا قطر عندك بعد.","Drag the measuring marker onto the far edge of the beam circle first: the marker is still at the ruler zero, so you have no diameter yet.");return;}
+    if(b.Vset>b.range){hint.textContent=T("الفولتميتر فوق مداه المختار والإبرة مثبتة عند نهاية التدريج، والإبرة المثبتة ليست قراءة. بدّل إلى مدى أكبر بضغط الفولتميتر أولًا.","The voltmeter is above its selected range and the needle is pinned at full scale, and a pinned needle is not a reading. Switch to a higher range by tapping the voltmeter first.");return;}
+    const row={V:b.Vset,I:smp.I,B:LAB_EMR.kB*smp.I,d:b.marker,r:b.marker/2};
+    const ix=smp.rows.findIndex(r=>r.V===row.V);
+    if(ix>=0)smp.rows.splice(ix,1,row);else smp.rows.push(row);
+    smp.rows.sort((x,y)=>x.V-y.V);
+    paintAll();
+    hint.textContent=T("سُجّل الصف في جدول هذه العينة: جهد "+row.V+" فولت عند تيار "+row.I.toFixed(2)+" أمبير وقطر "+row.d.toFixed(1)+" مم، وهو الجهد المضبوط نفسه على شبكة 10 فولت والقطر الواقف نفسه لعلامة القياس. غيّر الجهد بسحب مقبض المصدر وكرر، ووسّع مدى جهدك حتى 120 فولت على الأقل.","The row is recorded in the table of this sample: a voltage of "+row.V+" volts at a current of "+row.I.toFixed(2)+" amperes and a diameter of "+row.d.toFixed(1)+" mm, being the set voltage itself on its 10 volt grid and the standing diameter of the measuring marker itself. Change the voltage by dragging the supply knob and repeat, and widen your voltage span to at least 120 volts.");
   };
+  paintAll();
 }
 function paintEmData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#emPaneT"),pG=stage.querySelector("#emPaneG");
-  if(!pT||!pG)return;
-  const b=session.bench,rows=session.rows;
-  const emOf=r=>{const BT=r.B*1e-3,rm=r.r*1e-3;return 2*r.V/(BT*BT*rm*rm);};
+  const pT=stage.querySelector("#emTblPanel"),pD=stage.querySelector("#emData");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.samples))return;
+  const smp=em2Sample(b),ex=em2Extract(smp),rows=smp.rows;
+  const sampleNames=["A","B","C"];
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة تيار الملفات ","Table of coil current sample ")}<b>Sample ${sampleNames[b.ix||0]}</b>${T(" عند "," at ")}<b dir="ltr">I = ${smp.I.toFixed(2)} A</b>${T(". ثابت المجال المعلن "," . The stated field constant is ")}<b dir="ltr">B = 0.80 mT/A × I</b>${T("، وكل صف يُختم بالجهد المضبوط نفسه على شبكته من 10 فولت كما رسمته إبرة الفولتميتر، وبالقطر الواقف نفسه لعلامة القياس على مسطرة الأنبوبة من نقطة الدخول، ونصف قطره نصفه."," , and every row is stamped with the set voltage itself on its 10 volt grid, as the voltmeter needle drew it, and with the standing diameter of the measuring marker itself on the tube ruler from the entry point, its radius being its half.")}</p>`;
   if(!rows.length){
-    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا صفوف بعد: اضبط الجهد والتيار، وقِس القطر، وسجّل أول صف.","No rows yet: set the voltage and the current, measure the diameter, and record your first row.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذه العينة: شغّل الطاقة والسخّان، واضبط الجهد، واسحب علامة القياس إلى الحافة البعيدة للدائرة، واضغط زر التسجيل.","No rows yet for this sample: switch the power and the heater on, set the voltage, drag the measuring marker to the far edge of the circle, and press the record button.")}</p>`;
   }else{
-    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.V.toFixed(0)}</td><td dir="ltr">${r.I.toFixed(2)}</td><td dir="ltr">${r.B.toFixed(2)}</td><td dir="ltr">${r.d.toFixed(1)}</td><td dir="ltr">${r.r.toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("الجهد V (فولت)","Voltage V (V)")}</th><th>${T("تيار الملفات I (A)","Coil current I (A)")}</th><th>${T("المجال B (mT)","Field B (mT)")}</th><th>${T("القطر d (mm)","Diameter d (mm)")}</th><th>${T("نصف القطر r (mm)","Radius r (mm)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.V.toFixed(0)}</td><td dir="ltr">${r.I.toFixed(2)}</td><td dir="ltr">${r.B.toFixed(2)}</td><td dir="ltr">${r.d.toFixed(1)}</td><td dir="ltr">${r.r.toFixed(1)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-emdel="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("الجهد V (فولت)","Voltage V (V)")}</th><th>${T("تيار الملفات I (A)","Coil current I (A)")}</th><th>${T("المجال B (mT)","Field B (mT)")}</th><th>${T("القطر d (mm)","Diameter d (mm)")}</th><th>${T("نصف القطر r (mm)","Radius r (mm)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
-  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintEmData(session);};});
-  /* The fixed-field sweep: the largest group of rows sharing one coil
-     current, with at least 3 rows spanning at least 120 V. */
-  const groups={};
-  rows.forEach(r=>{const k=r.I.toFixed(2);(groups[k]=groups[k]||[]).push(r);});
-  let sweep=null;
-  Object.keys(groups).forEach(k=>{
-    const g=groups[k];if(g.length<3)return;
-    const span=Math.max.apply(null,g.map(r=>r.V))-Math.min.apply(null,g.map(r=>r.V));
-    if(span<120)return;
-    if(!sweep||g.length>sweep.g.length||(g.length===sweep.g.length&&span>sweep.span))sweep={g:g,span:span,I:g[0].I,B:g[0].B};
-  });
-  if(rows.length<4||!sweep){
+  if(rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="emClearSample" style="margin-top:8px;min-height:44px">${T("مسح صفوف هذه العينة والبدء من جديد","Clear the rows of this sample and start afresh")}</button>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-emdel]").forEach(x=>{x.onclick=()=>{smp.rows.splice(+x.dataset.emdel,1);if(session._em2Paint)session._em2Paint();};});
+  const clrS=pT.querySelector("#emClearSample");
+  if(clrS)clrS.onclick=()=>{smp.rows.length=0;if(session._em2Paint)session._em2Paint();};
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Sample ${sampleNames[b.ix||0]}${T(" : مربع نصف القطر مقابل جهد التسريع عند مجال العينة الثابت"," : radius squared against accelerating voltage at the fixed field of the sample")}</h3>`;
+  if(rows.length>=2){
+    const pts=rows.map(r=>({x:r.V,y:Math.pow(r.r/10,2)}));
+    out+=labPlot12(pts,{prefix:"em2G",aria:T("رسم مربع نصف القطر مقابل جهد التسريع عند مجال ثابت من قراءاتك مع خط أفضل مطابقة","Graph of radius squared against accelerating voltage at fixed field from your readings with the best fit line"),xTitle:T("جهد التسريع V (فولت)","Accelerating voltage V (V)"),yTitle:T("مربع نصف القطر r² (سم²)","Radius squared r² (cm²)"),zeroX:true,zeroY:true,fit:ex.fit||undefined,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+    if(ex.fit)out+=`<p class="lab-eq" dir="ltr">r² = ${ex.fit.slope.toFixed(4)} · V ${ex.fit.inter<0?"−":"+"} ${Math.abs(ex.fit.inter).toFixed(4)}</p>`;
+  }
+  if(!ex.ok){
     const miss=[];
-    if(rows.length<4)miss.push(T("صفوف مسجلة: "+AR(rows.length)+" من "+AR(4),"recorded rows: "+rows.length+" of 4"));
-    if(!sweep)miss.push(T("مسح عند تيار ملفات واحد ثابت: 3 صفوف على الأقل يمتد جهدها 120 فولت على الأقل","a sweep at one fixed coil current: at least 3 rows whose voltages span at least 120 V"));
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل البيانات. الناقص الآن: ","The extraction unlocks when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
-    return;
+    if(rows.length<4)miss.push(T("صفوف مسجلة لهذه العينة: "+rows.length+" من 4","recorded rows of this sample: "+rows.length+" of 4"));
+    if(ex.span<120)miss.push(T("مدى جهد يمتد 120 فولت على الأقل عند تيار العينة الثابت (مداك الآن "+Math.round(ex.span)+" فولت)","a voltage span of at least 120 V at the fixed sample current (your span now is "+Math.round(ex.span)+" V)"));
+    if(rows.length>=4&&ex.span>=120)miss.push(T("خط استخراج صالح من الصفوف الحالية","a usable extraction line from the current rows"));
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل بيانات هذه العينة. الناقص الآن: ","The extraction unlocks when the data of this sample is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    pD.innerHTML=out;return;
   }
-  const ems=rows.map(emOf);
-  const mean=ems.reduce((a,c)=>a+c,0)/ems.length;
-  const errMean=Math.abs(mean-LAB_EMR.ACC)/LAB_EMR.ACC*100;
-  const pts=sweep.g.map(r=>({x:r.V,y:Math.pow(r.r/10,2)}));
-  const fit=labFit(pts,"x","y");
-  if(!fit||!(fit.slope>0)){
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("صفوف المسح الحالية لا تعطي خط استخراج صالحًا. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current sweep rows do not give a usable extraction line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
-    return;
-  }
-  const BT=sweep.B*1e-3;
-  const emSlope=2/(fit.slope*1e-4*BT*BT);
-  const errSlope=Math.abs(emSlope-LAB_EMR.ACC)/LAB_EMR.ACC*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-(errMean+errSlope)/2)));
-  let html=labPlot12(pts,{prefix:"emG",aria:T("رسم مربع نصف القطر مقابل جهد التسريع عند مجال ثابت من قراءاتك مع خط أفضل مطابقة","Graph of radius squared against accelerating voltage at fixed field from your readings with the best fit line"),xTitle:T("جهد التسريع V (فولت)","Accelerating voltage V (V)"),yTitle:T("مربع نصف القطر r² (سم²)","Radius squared r² (cm²)"),zeroX:true,zeroY:true,fit:fit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
-  html+=`<p class="lab-eq" dir="ltr">r² = ${fit.slope.toFixed(4)} · V ${fit.inter<0?"−":"+"} ${Math.abs(fit.inter).toFixed(4)}</p>
-   <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("متوسط e/m من صفوفك كلها (2V على B²r² لكل صف)","Mean e/m from all your rows (2V over B²r² per row)")}</span><b dir="ltr">${(mean/1e11).toFixed(4)} ×10¹¹ C/kg</b></div>
+  const fit=ex.fit;
+  out+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("متوسط e/m من صفوفك كلها (2V على B²r² لكل صف)","Mean e/m from all your rows (2V over B²r² per row)")}</span><b dir="ltr">${(ex.mean/1e11).toFixed(4)} ×10¹¹ C/kg</b></div>
      <div class="lab-xrow"><span>${T("القيمة المقبولة لنسبة e/m","Accepted value of e/m")}</span><b dir="ltr">1.7588 ×10¹¹ C/kg</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ المتوسط","Percentage error of the mean")}</span><b dir="ltr">${errMean.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("ميل خط المسح عند B = ","Slope of the sweep line at B = ")}${sweep.B.toFixed(2)} mT</span><b dir="ltr">${fit.slope.toFixed(4)} cm²/V</b></div>
-     <div class="lab-xrow"><span>${T("قيمة e/m من ميل المسح وحده","e/m from the sweep slope alone")}</span><b dir="ltr">${(emSlope/1e11).toFixed(4)} ×10¹¹ C/kg</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ فحص الميل","Percentage error of the slope check")}</span><b dir="ltr">${errSlope.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ المتوسط","Percentage error of the mean")}</span><b dir="ltr">${ex.errMean.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط المسح عند B = ","Slope of the sweep line at B = ")}${smp.I? (LAB_EMR.kB*smp.I).toFixed(2):""} mT</span><b dir="ltr">${fit.slope.toFixed(4)} cm²/V</b></div>
+     <div class="lab-xrow"><span>${T("قيمة e/m من ميل المسح وحده","e/m from the sweep slope alone")}</span><b dir="ltr">${(ex.emSlope/1e11).toFixed(4)} ×10¹¹ C/kg</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ فحص الميل","Percentage error of the slope check")}</span><b dir="ltr">${ex.errSlope.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="emFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pG.innerHTML=html;
-  const fb=pG.querySelector("#emFinish");
+  const sumLine=b.samples.map((ss,i2)=>{
+    const e2=em2Extract(ss);
+    return "Sample "+sampleNames[i2]+": "+(e2.ok?T("مكتملة، متوسط e/m فيها ","complete, its mean e/m is ")+(e2.mean/1e11).toFixed(4)+T(" بخطأ "," with an error of ")+e2.errMean.toFixed(2)+"%":T("صفوف ","rows ")+ss.rows.length+"/4");
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine}</p>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#emFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
     const explain=T(
-      "قست نسبة شحنة الإلكترون إلى كتلته بنفسك: ضبطت جهد التسريع وقرأته على الفولتميتر، وضبطت تيار الملفات على مصدره المعلن فحسبت المنصة المجال من الثابت المعلن 0.80 مللي تسلا لكل أمبير، وقست قطر دائرة الشعاع المتوهجة على مسطرة الأنبوبة من نقطة الدخول عند "+AR(rows.length)+" إعدادًا. فجاء متوسط e/m من صفوفك "+AR((mean/1e11).toFixed(4))+" ×10¹¹ كولوم لكل كيلوجرام مقابل المقبول 1.7588، بنسبة خطأ "+AR(errMean.toFixed(1))+"٪. وأكّد مسحك عند المجال الثابت "+AR(sweep.B.toFixed(2))+" مللي تسلا النتيجة من ميل خط مربع نصف القطر مقابل الجهد وحده: "+AR((emSlope/1e11).toFixed(4))+" ×10¹¹، بنسبة خطأ "+AR(errSlope.toFixed(1))+"٪. الدرس: القوة المغناطيسية عمودية على السرعة دائمًا، فهي تثني الشعاع في دائرة من غير أن تسرّعه، ونصف قطر الدائرة وحده مع الجهد والمجال يكفي لكشف e/m.",
-      "You measured the charge to mass ratio of the electron yourself: you set the accelerating voltage and read it on the voltmeter, set the coil current on its stated source so the bench computed the field from the stated constant of 0.80 mT per ampere, and measured the diameter of the glowing beam circle on the tube ruler from the entry point, at "+rows.length+" settings. The mean e/m from your rows came out as "+(mean/1e11).toFixed(4)+" x10^11 C/kg against the accepted 1.7588, a percentage error of "+errMean.toFixed(1)+"%. And your sweep at the fixed field of "+sweep.B.toFixed(2)+" mT confirmed the result from the slope of the line of radius squared against voltage alone: "+(emSlope/1e11).toFixed(4)+" x10^11, a percentage error of "+errSlope.toFixed(1)+"%. The lesson: the magnetic force is always perpendicular to the velocity, so it bends the beam into a circle without speeding it up, and the radius of that circle, with the voltage and the field, is enough to reveal e/m.");
-    completeExp(session.exp,score,explain);
+      "قست نسبة شحنة الإلكترون إلى كتلته بنفسك على عينة تيار الملفات "+sampleNames[b.ix||0]+" عند "+AR(smp.I.toFixed(2))+" أمبير: ضبطت جهد التسريع بسحب مقبض مصدره بيدك وقرأته على الفولتميتر، فحسبت المنصة المجال من الثابت المعلن 0.80 مللي تسلا لكل أمبير، وسحبت علامة القياس بيدك على مسطرة الأنبوبة من نقطة الدخول إلى الحافة البعيدة لدائرة الشعاع المتوهجة عند "+AR(rows.length)+" إعدادات جهد. فجاء متوسط e/m من صفوفك "+AR((ex.mean/1e11).toFixed(4))+" ×10¹¹ كولوم لكل كيلوجرام مقابل المقبول 1.7588، بنسبة خطأ "+AR(ex.errMean.toFixed(1))+"٪. وأكّد مسحك عند المجال الثابت "+AR((LAB_EMR.kB*smp.I).toFixed(2))+" مللي تسلا النتيجة من ميل خط مربع نصف القطر مقابل الجهد وحده: "+AR((ex.emSlope/1e11).toFixed(4))+" ×10¹¹، بنسبة خطأ "+AR(ex.errSlope.toFixed(1))+"٪. الدرس: القوة المغناطيسية عمودية على السرعة دائمًا، فهي تثني الشعاع في دائرة من غير أن تسرّعه، ونصف قطر الدائرة وحده مع الجهد والمجال يكفي لكشف e/m.",
+      "You measured the charge to mass ratio of the electron yourself on coil current sample "+sampleNames[b.ix||0]+" at "+smp.I.toFixed(2)+" A: you set the accelerating voltage by dragging the knob of its supply by hand and read it on the voltmeter, so the bench computed the field from the stated constant of 0.80 mT per ampere, and you dragged the measuring marker by hand on the tube ruler from the entry point to the far edge of the glowing beam circle at "+rows.length+" voltage settings. The mean e/m from your rows came out as "+(ex.mean/1e11).toFixed(4)+" x10^11 C/kg against the accepted 1.7588, a percentage error of "+ex.errMean.toFixed(1)+"%. And your sweep at the fixed field of "+(LAB_EMR.kB*smp.I).toFixed(2)+" mT confirmed the result from the slope of the line of radius squared against voltage alone: "+(ex.emSlope/1e11).toFixed(4)+" x10^11, a percentage error of "+ex.errSlope.toFixed(1)+"%. The lesson: the magnetic force is always perpendicular to the velocity, so it bends the beam into a circle without speeding it up, and the radius of that circle, with the voltage and the field, is enough to reveal e/m.");
+    completeExp(session.exp,ex.score,explain);
+    if(session._em2Paint)session._em2Paint();
   };
 }
 
@@ -41723,116 +42180,125 @@ function paintPl40Data(session){
 
 /* ---------- Batch 15 descriptors ---------- */
 Object.assign(LAB_DEFS,{
-  /* Experiment 33: THE PHOTOELECTRIC EFFECT. A photocell
-     whose cathode work function is drawn hidden from 1.9,
-     2.1 and 2.3 eV, lit by seven stated sources from 4.2 to
-     7.8 (x10^14 Hz). The learner raises the retarding
-     voltage on a variable supply, read on the kit voltmeter
-     with its range switch, until the photocurrent on the
-     digital panel falls to zero, and records that stopping
-     voltage from their own voltmeter reading; sources below
-     threshold are recorded honestly as no emission. Four or
-     more emitting sources unlock the graph of Vs against f,
-     whose slope times e is their Planck constant and whose
-     frequency intercept gives the threshold frequency and
-     the work function. Perfection pass (2026-12-01): the
-     retarding supply gained a vernier fine adjust so the
-     stopping setting is found on a 0.001 V grid, typed
-     readings are rounded at record to 0.001 V, and the
-     seven sources became filters on a rotating wheel that
-     blocks the beam and refuses recording while it turns;
-     every row is tagged with its filter. */
+  /* Experiment 33: THE PHOTOELECTRIC EFFECT, rebuilt to
+     the flagship paradigm in Modern Physics Round M1. The
+     tray holds the three photocathode metals of the
+     generator's own work function set (1.9, 2.1 and 2.3 eV,
+     in an order that changes every session), each keeping
+     its own preserved rows, graph and extraction, and
+     completing any one metal satisfies the goal. The seven
+     stated sources are colour filters on a rotating wheel
+     that blocks the beam and refuses recording while it
+     turns; the learner sets the retarding voltage by hand
+     with the coarse and vernier knobs of the supply, reads
+     it on the ranged voltmeter, finds the stopping voltage
+     where the photocurrent panel reaches zero, and records
+     the standing effective setting itself; sources below
+     the metal's threshold are recorded honestly as no
+     emission. Four or more emitting sources unlock the
+     graph of Vs against f, whose slope times e is the
+     Planck constant and whose frequency intercept gives
+     the threshold frequency and the work function. Method,
+     gates, tolerances and scoring are the shipped ones. */
   33:{
     n:33,kind:"bench",
     formula:"e\\,V_s = h\\,f - \\varphi",
     init(session){
-      session.bench={phi:[1.9,2.1,2.3][ri(0,2)],src:0,power:false,Vset:0,vf:0,fwAng:0,fwTurn:false,fwTo:0,range:3,tab:"t"};
+      const perm=()=>{const a=[0,1,2];for(let i=a.length-1;i>0;i--){const j=ri(0,i),t=a[i];a[i]=a[j];a[j]=t;}return a;};
+      const metals=perm().map(k=>({phi:[1.9,2.1,2.3][k],rows:[]}));
+      session.bench={ix:0,phi:metals[0].phi,power:false,src:0,Vset:0,vf:0,fwAng:0,fwTurn:false,fwTo:0,range:3,tblOpen:false,sel:"coarse",metals:metals};
+      session.rows=metals[0].rows;
     },
     instructions:{
       ar:{
-        aim:"قياس ثابت بلانك ودالة شغل كاثود الخلية الضوئية من جهود إيقاف ضوء معلوم التردد.",
-        idea:"تقول معادلة أينشتاين إن الفوتون الواحد يعطي إلكترونًا واحدًا طاقته كلها: hf تساوي دالة الشغل زائد أقصى طاقة حركة. وجهد الإعاقة الذي يوقف أسرع الإلكترونات بالضبط يقيس أقصى طاقة حركة مباشرة، لأن e في Vs تساويها. وتحت تردد العتبة لا انبعاث أصلًا مهما اشتد الضوء: الشدة تضيف فوتونات، ولا تضيف طاقة للفوتون الواحد.",
+        works:"تقول معادلة أينشتاين للتأثير الكهروضوئي إن الفوتون الواحد يسلّم طاقته كلها لإلكترون واحد: hf تساوي دالة الشغل زائد أقصى طاقة حركة للإلكترون المنبعث. وجهد الإعاقة الذي يوقف أسرع الإلكترونات بالضبط يقيس أقصى طاقة حركة مباشرة، لأن e في Vs تساويها، فإذا قست جهد الإيقاف عند ترددات معلومة عدة ورسمته مقابل التردد حصلت على خط مستقيم ميله h على e، ومقطعه مع محور التردد هو تردد العتبة الذي تحته لا انبعاث أصلًا مهما اشتد الضوء، لأن الشدة تضيف فوتونات ولا تضيف طاقة للفوتون الواحد. على صينية هذه المنصة ثلاثة معادن كاثود من مجموعة دالة الشغل نفسها (1.9 و2.1 و2.3 إلكترون فولت)، لكل معدن جدوله ورسمه واستخراجه المحفوظة وحدها ودالة شغله مخفية عنك حتى استخراجه، وإكمال أي معدن واحد يكفي هدف التجربة.",
+        moves:"كل شيء على هذه المنصة يتحرك بيدك داخل المشهد: اضغط معدنًا على الصينية أعلى يسار مساحة العمل لتركيبه كاثودًا في الخلية الضوئية. واضغط مرشح مصدر على لوحة المصادر أعلى اليمين، أو اضغط نافذته الملونة على عجلة المرشحات نفسها، فتدور العجلة حتى يجلس المرشح في الشعاع، وأثناء دورانها يكون الشعاع محجوبًا والتسجيل مرفوضًا حتى تستقر. واضغط جسم المصباح لتبديل طاقة المنصة. وجهد الإعاقة تضبطه بمقبضين على مصدره أسفل يمين المشهد: اسحب المقبض الخشن بحركة دائرية فيتحرك على شبكة 0.01 فولت، واسحب مقبض الفيرنيه الصغير بحركة دائرية فيتحرك بنقرات 0.001 فولت بين ناقص 10 وزائد 10 مللي فولت حول الإعداد الخشن، والجهد الفعّال الذي تعمل به المنصة هو مجموعهما وتقرأه على إبرة الفولتميتر. واضغط جسم الفولتميتر لتبديل مداه بين 3 و15 فولت: مدى 3 فولت أصغر تدريج فيه 0.1 فولت ويناسب جهود الإيقاف كلها التي لا تتجاوز 1.33 فولت. ويمكنك أيضًا ضغط أي مقبض لتحديده ثم ضبطه بأسهم لوحة المفاتيح خطوة في كل ضغطة. ولوحة التيار الضوئي الرقمية تعرض التيار بالميكروأمبير بأصغر تدريج 0.01، وزر التسجيل يلتقط الإعداد الفعّال الواقف نفسه لحظة الضغط، فما تراه على الإبرة هو ما يُحفظ ويُحسب.",
         steps:[
-          "لاحظ تردد كل مصدر وطوله الموجي على شريحته وفي المشهد: المصادر السبعة مرشحات ملوّنة على عجلة دوّارة بجانب المصباح. دالة شغل الكاثود مخفية حتى الاستخراج.",
-          "شغّل طاقة المنصة واختر المصدر الأول: تدور عجلة المرشحات حتى يجلس مرشحه في الشعاع، وأثناء الدوران يكون الشعاع محجوبًا والتسجيل مرفوضًا، فانتظر حتى تستقر العجلة. عند جهد إعاقة صفر يعرض عدّاد التيار الضوئي التيار الكامل إن كان المصدر باعثًا، أو صفرًا إن كان لا يستطيع البعث.",
-          "إن كان التيار صفرًا حتى عند جهد إعاقة صفر، فالمصدر تحت العتبة: اضغط «تسجيل: لا انبعاث» وانتقل إلى المصدر التالي.",
-          "إن كان المصدر باعثًا، ارفع جهد الإعاقة ببطء بالمنظم الخشن، قارئًا الجهد على الفولتميتر، واختر مدى الفولتميتر الذي يبقي الإبرة داخل التدريج.",
-          "توقف عند أول إعداد يقرأ عنده عدّاد التيار 0.00 ميكروأمبير بالضبط، ثم أنقص مقبض الضبط الدقيق (الفيرنيه) نقرة واحدة في كل مرة، 0.001 فولت للنقرة، ما دام العدّاد عند 0.00: آخر إعداد ما زال يقرأ صفرًا هو جهد إيقافك بدقة المللي فولت. اقرأ الفولتميتر في تلك اللحظة واكتب قراءتك في خانتها واضغط «تسجيل جهد الإيقاف».",
-          "كرر مع كل مصدر: جهد إيقاف لكل مصدر باعث، و«لا انبعاث» صادقة لكل مصدر تحت العتبة.",
-          "حين تسجّل أربعة مصادر باعثة على الأقل افتح تبويب «الرسم والاستخراج»: اقرأ ثابت بلانك من الميل وتردد عتبتك ودالة شغلك، ثم اضغط زر إنهاء التجربة."
-        ],
-        extract:"ترسم المنصة جهد إيقافك مقابل التردد وتُمرّر خط أفضل مطابقة بمربعات صغرى. ميل الخط مضروبًا في شحنة الإلكترون e هو ثابت بلانك الذي قسته، مقابل القيمة المقبولة. ومقطع الخط مع محور التردد هو تردد عتبتك، ودالة شغلك تتبعه من φ تساوي h في تردد العتبة، ولكل نتيجة نسبتها المئوية للخطأ.",
-        watch:"أخطاء شائعة: رفع الجهد بقفزات كبيرة وتجاوز نقطة الإيقاف، فالصواب أن تسجّل أول إعداد يبلغ عنده التيار الصفر ثم تضبطه بالفيرنيه. وتسجيل قراءة أثناء دوران عجلة المرشحات: الشعاع محجوب وصفر العدّاد حينها كاذب، فالمنصة ترفض التسجيل حتى تستقر العجلة. وتسجيل جهد إيقاف لمصدر لم يبعث أصلًا: إن كان التيار صفرًا عند جهد إعاقة صفر فالسجل الصادق هو «لا انبعاث». وقراءة الفولتميتر على مدى 15 فولت الخشن بينما مدى 3 فولت يناسب الإبرة وضوحًا أكبر بكثير."
+          "انظر إلى صينية معادن الكاثود أعلى يسار مساحة العمل: عليها ثلاثة معادن موسومة أ وب وج وحالة كل منها، ودالة شغل كل معدن من مجموعة المنصة المعلنة ومخفية عنك حتى استخراج ذلك المعدن. اضغط أي معدن ليصير هو قيد القياس، فلكل معدن صفوفه ورسمه واستخراجه المحفوظة كما تركتها، وإكمال أي معدن واحد يكفي هدف التجربة. ابدأ بالمعدن المركّب الآن.",
+          "شغّل طاقة المنصة بضغط جسم المصباح في المشهد، ثم اختر المصدر الأول من لوحة المصادر أو من عجلة المرشحات وانتظر حتى تستقر العجلة في الشعاع: عند جهد إعاقة صفر تعرض لوحة التيار الضوئي التيار الكامل إن كان المصدر باعثًا لهذا المعدن، أو صفرًا إن كان تردده تحت عتبته.",
+          "إن كان التيار صفرًا حتى عند جهد إعاقة صفر، فالمصدر تحت عتبة هذا المعدن: اضغط زر التسجيل فيسجّل «لا انبعاث» بصدق لهذا المصدر في جدول هذا المعدن، وانتقل إلى المصدر التالي.",
+          "إن كان المصدر باعثًا، ارفع جهد الإعاقة ببطء: اسحب المقبض الخشن بحركة دائرية وأنت تقرأ الجهد على الفولتميتر حتى تقترب لوحة التيار من الصفر، ثم أكمل بمقبض الفيرنيه نقرة نقرة حتى تقرأ اللوحة 0.00 ميكروأمبير بالضبط، ثم ارجع بالفيرنيه نقرة واحدة في كل مرة ما دامت اللوحة عند 0.00: آخر إعداد ما زال يقرأ صفرًا هو جهد إيقافك بدقة المللي فولت.",
+          "اضغط زر التسجيل: يُختم الصف بالإعداد الفعّال الواقف نفسه الذي رسمته إبرة الفولتميتر ومقبضا المصدر، مع تردد المصدر وطوله الموجي ومرشحه، في جدول هذا المعدن.",
+          "كرر مع كل مصدر من المصادر السبعة: جهد إيقاف لكل مصدر باعث، و«لا انبعاث» صادقة لكل مصدر تحت العتبة. واضغط زر جدول القراءات في شريط الأدوات، وعدد صفوف المعدن مكتوب على الزر، فراجع صفوفك واحذف أي صف من زره إن احتجت.",
+          "حين تسجّل أربعة مصادر باعثة على الأقل لهذا المعدن انظر أسفل مساحة العمل: رسم جهد إيقافك مقابل التردد وخط أفضل مطابقة وخطوات الاستخراج تُحدَّث تلقائيًا مع كل تسجيل، فاقرأ ثابت بلانك من الميل مضروبًا في شحنة الإلكترون، وتردد عتبتك من مقطع الخط مع محور التردد، ودالة شغلك منهما، وقارنها بالقيم المقبولة التي تُكشف في الاستخراج.",
+          "حين يكتمل أي معدن اضغط زر «إنهاء التجربة وحفظ النتيجة» أسفل مساحة العمل، بعد تركيب المعدن المكتمل الذي تريد اعتماد نتيجته."
+        ]
       },
       en:{
-        aim:"To measure Planck's constant and the work function of a photocell cathode from the stopping voltages of light of known frequencies.",
-        idea:"Einstein's equation says one photon gives one electron all of its energy: hf equals the work function plus the maximum kinetic energy. A retarding voltage that just stops the fastest electrons measures that maximum kinetic energy directly, because e times Vs equals it. Below the threshold frequency there is no emission at all, however bright the light: intensity adds photons, it does not add energy to each photon.",
+        works:"Einstein's equation for the photoelectric effect says that one photon hands all of its energy to one electron: hf equals the work function plus the maximum kinetic energy of the emitted electron. A retarding voltage that just stops the fastest electrons measures that maximum kinetic energy directly, because e times Vs equals it, so if you measure the stopping voltage at several known frequencies and plot it against the frequency you obtain a straight line whose slope is h over e, and whose intercept on the frequency axis is the threshold frequency, below which there is no emission at all however bright the light, because intensity adds photons and does not add energy to each photon. The tray of this bench holds three cathode metals from the same work function set (1.9, 2.1 and 2.3 electron volts), every metal keeping its own preserved table, graph and extraction, with its work function hidden from you until its extraction, and completing any one metal satisfies the goal of the experiment.",
+        moves:"Everything on this bench moves by your hand inside the scene: tap a metal on the tray at the top left of the workspace to fit it as the cathode of the photocell. Tap a source filter on the sources panel at the top right, or tap its coloured window on the filter wheel itself, and the wheel turns until the filter sits in the beam; while it turns the beam is blocked and recording is refused until it settles. Tap the lamp body to switch the bench power. The retarding voltage is set with two knobs on its supply at the bottom right of the scene: drag the coarse knob in a circle and it moves on a 0.01 volt grid, and drag the small vernier knob in a circle and it moves in clicks of 0.001 volt between minus 10 and plus 10 millivolts around the coarse setting; the effective voltage the bench works at is their sum, and you read it on the needle of the voltmeter. Tap the voltmeter body to switch its range between 3 and 15 volts: the 3 volt range has a least count of 0.1 volt and suits every stopping voltage, which never exceeds 1.33 volts. You can also tap either knob to select it and then step it with the keyboard arrow keys, one step per press. The digital photocurrent panel shows the current in microamperes with a least count of 0.01, and the record button captures the standing effective setting itself at the moment of the press, so what you see on the needle is what is stored and scored.",
         steps:[
-          "Note the stated frequency and wavelength of each source on its chip and in the scene: the seven sources are coloured filters on a rotating wheel beside the lamp. The work function of the cathode is hidden until the extraction.",
-          "Switch the bench power on and select the first source: the filter wheel turns until its filter sits in the beam, and while it turns the beam is blocked and recording is refused, so wait until the wheel settles. At zero retarding voltage the photocurrent panel shows the full current of an emitting source, or zero for a source that cannot emit.",
-          "If the current is zero even at zero retarding voltage, the source is below threshold: press Record: no emission, and move to the next source.",
-          "If the source emits, raise the retarding voltage slowly with the coarse control, reading the voltage on the voltmeter, and choose the voltmeter range that keeps the needle on scale.",
-          "Stop at the first setting where the photocurrent panel reads exactly 0.00 microamperes, then click the fine adjust knob (vernier) down one click at a time, 0.001 volts per click, while the panel stays at 0.00: the last setting still reading zero is your stopping voltage to the millivolt. Read the voltmeter at that moment, type your reading in its box, and press Record the stopping voltage.",
-          "Repeat for every source: a stopping voltage for each emitting source, and an honest no emission for each source below threshold.",
-          "With at least four emitting sources recorded, open the graph and extraction tab: read your Planck constant from the slope and your threshold frequency and work function, then press the finish button."
-        ],
-        extract:"The bench plots your stopping voltage against frequency and fits a least squares line. The slope of the line times the electron charge e is your measured Planck constant, compared with the accepted value. The intercept of the line on the frequency axis is your threshold frequency, and your work function follows from it as phi equals h times the threshold frequency, each result with its percentage error.",
-        watch:"Common mistakes: raising the voltage in big jumps and overshooting the stopping point, when the right record is the first setting at which the current reaches zero, refined with the vernier. Recording a reading while the filter wheel is turning: the beam is blocked and the panel zero then is false, so the bench refuses recording until the wheel settles. Recording a stopping voltage for a source that never emitted: if the current is zero at zero retarding voltage, the honest record is no emission. And reading the voltmeter on the coarse 15 V range when the 3 V range fits the needle far more clearly."
+          "Look at the cathode metals tray at the top left of the workspace: it holds three metals labelled A, B and C with the state of each, and the work function of every metal is from the stated set of the bench and hidden from you until the extraction of that metal. Tap any metal to make it the one in use, for every metal keeps its own rows, graph and extraction exactly as you left them, and completing any one metal is enough for the goal of the experiment. Start with the metal fitted now.",
+          "Switch the bench power on by tapping the lamp body in the scene, then choose the first source from the sources panel or from the filter wheel and wait until the wheel settles into the beam: at zero retarding voltage the photocurrent panel shows the full current if the source emits for this metal, or zero if its frequency is below its threshold.",
+          "If the current is zero even at zero retarding voltage, the source is below the threshold of this metal: press the record button and it records an honest no emission for this source in the table of this metal, and move to the next source.",
+          "If the source emits, raise the retarding voltage slowly: drag the coarse knob in a circle while reading the voltage on the voltmeter until the current panel nears zero, then finish with the vernier knob one click at a time until the panel reads exactly 0.00 microamperes, then click the vernier back one click at a time while the panel stays at 0.00: the last setting still reading zero is your stopping voltage to the millivolt.",
+          "Press the record button: the row is stamped with the standing effective setting itself, the one the voltmeter needle and the two supply knobs drew, together with the frequency, wavelength and filter of the source, in the table of this metal.",
+          "Repeat for every one of the seven sources: a stopping voltage for each emitting source, and an honest no emission for each source below threshold. Press the readings table button in the toolbar, with the number of rows of the metal written on the button, and review your rows, deleting any row from its button if you need to.",
+          "When you have recorded at least four emitting sources for this metal, look below the workspace: the graph of your stopping voltage against frequency, its best fit line and the extraction steps update automatically with every recording, so read your Planck constant from the slope times the electron charge, your threshold frequency from the intercept of the line on the frequency axis, and your work function from the two, and compare them with the accepted values revealed in the extraction.",
+          "When any metal is complete, press the finish the experiment and save my result button below the workspace, after fitting the completed metal whose result you want to adopt."
+        ]
       }
     }
   },
-  /* Experiment 34: CHARGE TO MASS RATIO e/m. An electron
-     beam tube in a Helmholtz field of the stated constant
-     0.80 mT per ampere. The learner sets the accelerating
-     voltage, read on the kit voltmeter with its range
-     switch, sets the coil current on the stated source, and
-     measures the beam circle diameter on the millimetre
-     ruler rendered across the tube, from the entry point to
-     the far edge. Four or more rows unlock the extraction:
-     e/m per row and its mean, plus the graph of r squared
-     against V for the widest fixed-field sweep of at least
-     three rows spanning at least 120 V, whose slope checks
-     the same constant. Perfection pass (2026-12-01): the
-     accelerating supply clicks in 10 V steps so every set
-     voltage sits on a tick of both voltmeter ranges, typed
-     voltages are rounded at record to the selected range's
-     least count, row recording is refused on overload, and
-     the electron gun gained a real heater switch: no beam,
-     no diameter and no recording while it is off. */
+  /* Experiment 34: CHARGE TO MASS RATIO e/m, rebuilt to
+     the flagship paradigm in Modern Physics Round M1. An
+     electron beam tube in a Helmholtz field of the stated
+     constant 0.80 mT per ampere. The tray holds three coil
+     current samples from the bench's own generator range
+     (1.20, 1.50 and 1.80 A, in an order that changes every
+     session), each keeping its own preserved rows, graph
+     and extraction at its own fixed field, and completing
+     any one sample satisfies the goal. The learner sets the
+     accelerating voltage by dragging the supply knob on its
+     shipped 10 V grid and reads it on the ranged voltmeter,
+     switches the gun heater by tapping the gun, and drags
+     the measuring marker by hand along the tube ruler to
+     the far edge of the beam circle; the record button
+     captures the standing voltage and diameter themselves.
+     Four or more rows spanning at least 120 V at the sample
+     current unlock the extraction: e/m per row and its
+     mean, plus the graph of r squared against V at the
+     fixed field, whose slope checks the same constant.
+     Method, gates, tolerances and scoring are the shipped
+     ones, with the shipped sweep gate read per sample as
+     stated in the bench comment. */
   34:{
     n:34,kind:"bench",
     formula:"\\frac{e}{m} = \\frac{2V}{B^2\\,r^2}",
     init(session){
-      session.bench={power:false,heater:true,Vset:150,range:300,Iset:1.40,marker:40,recD:null,tab:"t"};
+      const perm=()=>{const a=[0,1,2];for(let i=a.length-1;i>0;i--){const j=ri(0,i),t=a[i];a[i]=a[j];a[j]=t;}return a;};
+      const samples=perm().map(k=>({I:[1.20,1.50,1.80][k],rows:[]}));
+      session.bench={ix:0,power:false,heater:true,Vset:150,range:300,Iset:samples[0].I,marker:40,tblOpen:false,sel:"V",samples:samples};
+      session.rows=samples[0].rows;
     },
     instructions:{
       ar:{
-        aim:"قياس نسبة شحنة الإلكترون إلى كتلته e/m من قطر المسار الدائري لشعاعه في مجال مغناطيسي معلوم.",
-        idea:"القوة المغناطيسية على الإلكترون المتحرك عمودية على سرعته دائمًا، فتثني الشعاع في دائرة من غير أن تسرّعه: جهد التسريع يعطي السرعة من e في V، ونصف قطر الدائرة يطيع r تساوي mv على eB. بالتربيع وإعادة الترتيب تصير e/m تساوي 2V على B تربيع في r تربيع، فجهد واحد ومجال واحد ونصف قطر واحد تكفي لكشف النسبة.",
+        works:"القوة المغناطيسية على إلكترون متحرك عمودية على سرعته دائمًا، فهي تثني مساره في دائرة من غير أن تسرّعه أو تبطّئه: جهد التسريع يعطي الإلكترون سرعته لأن e في V تساوي نصف m في مربع السرعة، ونصف قطر الدائرة يطيع r تساوي mv على eB، وبالتربيع وإعادة الترتيب تصير e/m تساوي 2V على B تربيع في r تربيع، فجهد واحد ومجال واحد ونصف قطر واحد تكفي لكشف النسبة. على صينية هذه المنصة ثلاث عينات تيار ملفات من مدى المنصة نفسه (1.20 و1.50 و1.80 أمبير)، لكل عينة جدولها ورسمها واستخراجها المحفوظة وحدها ومجالها ثابت في صفوفها كلها من ثابت هلمهولتز المعلن 0.80 مللي تسلا لكل أمبير، وإكمال أي عينة واحدة يكفي هدف التجربة، وقيمة e/m المقبولة مخفية عنك حتى الاستخراج.",
+        moves:"كل شيء على هذه المنصة يتحرك بيدك داخل المشهد: اضغط عينة تيار ملفات على الصينية أعلى يسار مساحة العمل لتركيب تيارها في الملفات، فتعرض لوحة مصدر الملفات الرقمية أسفل المشهد التيار والمجال المحسوب منه بالثابت المعلن. واضغط مفتاح الطاقة المتأرجح على مصدر التسريع لتبديل طاقة المنصة، واضغط جسم المسدس الإلكتروني لتبديل سخّانه: الشعاع لا يوجد إلا والطاقة تعمل والسخّان يعمل معًا، لأن الكاثود البارد لا يبعث إلكترونات. واسحب مقبض مصدر التسريع بحركة دائرية لضبط جهد التسريع، فيتحرك بخطوات 10 فولت بين 100 و300 فولت فيجلس كل جهد مضبوط على تدريجة صحيحة في أي مدى فولتميتر، واقرأ الجهد الحقيقي على إبرة الفولتميتر، واضغط جسم الفولتميتر لتبديل مداه بين 150 و300 فولت. وقطر دائرة الشعاع تقيسه بعلامة القياس الكهرمانية: اسحبها بيدك على مسطرة الأنبوبة حتى يجلس خطها على الحافة البعيدة للدائرة، الحافة المقابلة لنقطة الدخول التي عندها صفر المسطرة، فموضع العلامة الواقف هو قطرك بالمليمتر على شبكة 0.5 مم. ويمكنك أيضًا ضغط المقبض أو العلامة لتحديد أيهما ثم ضبطه بأسهم لوحة المفاتيح خطوة في كل ضغطة. وزر التسجيل يلتقط الجهد المضبوط والقطر الواقف نفسيهما لحظة الضغط، فما رسمته الإبرة والعلامة هو ما يُحفظ ويُحسب.",
         steps:[
-          "لاحظ ثابت هلمهولتز المعلن أعلى المنصة: المجال 0.80 مللي تسلا لكل أمبير من تيار الملفات. قيمة e/m المقبولة مخفية حتى الاستخراج.",
-          "شغّل الطاقة وسخّان المسدس الإلكتروني: الشعاع لا يوجد إلا والسخّان يعمل، فالكاثود البارد لا يبعث إلكترونات. اضبط تيار الملفات على عدّاد مصدره المعلن، واضبط جهد التسريع بالمنظم من غير أرقام قارئًا الجهد الحقيقي على الفولتميتر، واختر مدى الفولتميتر الذي يبقي الإبرة داخل التدريج. منظم الجهد يتحرك بخطوات 10 فولت، فيجلس كل جهد مضبوط على تدريجة صحيحة في أي مدى.",
-          "راقب دائرة الشعاع المتوهجة في الأنبوبة. حرّك علامة القياس حتى يجلس خطها على الحافة البعيدة للدائرة، الحافة المقابلة لنقطة الدخول، واقرأ القطر على مسطرة الأنبوبة بالمليمتر.",
-          "اضغط «تسجيل القطر عند هذا الإعداد»، ثم اكتب قراءتك للجهد من الفولتميتر في خانتها واضغط «تسجيل الصف»: يحفظ الصف جهدك وتيار الملفات والمجال من الثابت المعلن وقطرك ونصف قطره.",
-          "سجّل أربعة إعدادات على الأقل، وبينها مسح واحد: ثلاثة إعدادات على الأقل عند تيار الملفات نفسه يمتد جهدها 120 فولت على الأقل، لرسم مربع نصف القطر مقابل الجهد.",
-          "افتح تبويب «الرسم والاستخراج»: اقرأ e/m من كل صف ومتوسطها مقابل المقبول وفحص الميل عند المجال الثابت، ثم اضغط زر إنهاء التجربة."
-        ],
-        extract:"تحسب المنصة لكل صف e/m من أرقامك أنت بالعلاقة 2V على B تربيع في r تربيع، وتأخذ متوسطها مقابل المقبول 1.7588 ×10¹¹ كولوم لكل كيلوجرام. وترسم أيضًا مربع نصف القطر مقابل الجهد لأوسع مسح عند مجال ثابت سجّلته: خطه يمر بالأصل وميله يعطي قيمة ثانية مستقلة لـ e/m، وتظهر نسبتا الخطأ معًا.",
-        watch:"أخطاء شائعة: قياس القطر من مركز الدائرة بدل نقطة الدخول، فينقص القطر إلى النصف. وتغيير تيار الملفات داخل المسح الواحد: رسم مربع نصف القطر لا يستقيم إلا عند مجال واحد ثابت. وقراءة الفولتميتر على مدى تجاوزته الإبرة: الإبرة المثبتة عند نهاية التدريج ليست قراءة، بدّل المدى، والمنصة ترفض التسجيل وقتها. وإطفاء سخّان المسدس في منتصف القياس: يختفي الشعاع فورًا ويُلغى أي قطر سجّلته ويرفض التسجيل حتى تعيد تشغيله."
+          "انظر إلى صينية عينات تيار الملفات أعلى يسار مساحة العمل وإلى ثابت هلمهولتز المعلن أعلى يمينها: المجال 0.80 مللي تسلا لكل أمبير من تيار الملفات. اضغط أي عينة لتصير هي قيد القياس، فلكل عينة صفوفها ورسمها واستخراجها المحفوظة كما تركتها ومجالها ثابت في صفوفها كلها، وإكمال أي عينة واحدة يكفي هدف التجربة. ابدأ بالعينة المركبة الآن، وقيمة e/m المقبولة مخفية حتى الاستخراج.",
+          "شغّل طاقة المنصة من مفتاح مصدر التسريع المتأرجح في المشهد، وتأكد أن سخّان المسدس يعمل، واضغط جسم المسدس الإلكتروني لتبديله إن كان مطفأ: من غير سخّان لا شعاع في الأنبوبة ولا قطر يُقاس ولا تسجيل.",
+          "اضبط أول جهد تسريع بسحب مقبض مصدر التسريع بحركة دائرية، واقرأ الجهد على الفولتميتر، واختر بضغط جسم الفولتميتر المدى الذي يبقي الإبرة داخل التدريج: الإبرة المثبتة عند نهاية التدريج ليست قراءة، والمنصة ترفض التسجيل وقتها.",
+          "راقب دائرة الشعاع المتوهجة في الأنبوبة، واسحب علامة القياس بيدك على مسطرة الأنبوبة حتى يجلس خطها على الحافة البعيدة للدائرة بالضبط، الحافة المقابلة لنقطة الدخول، واقرأ القطر بالمليمتر من صفر المسطرة عند نقطة الدخول لا من مركز الدائرة.",
+          "اضغط زر التسجيل: يُختم الصف بالجهد المضبوط نفسه على شبكته من 10 فولت وتيار العينة ومجالها من الثابت المعلن والقطر الواقف نفسه لعلامة القياس ونصف قطره، في جدول هذه العينة.",
+          "غيّر جهد التسريع بسحب المقبض وكرر القياس والتسجيل حتى تجمع أربعة إعدادات على الأقل لهذه العينة يمتد جهدها 120 فولت على الأقل، موزعة على المدى من 100 إلى 300 فولت. واضغط زر جدول القراءات في شريط الأدوات، وعدد صفوف العينة مكتوب على الزر، فراجع صفوفك واحذف أي صف من زره إن احتجت.",
+          "انظر أسفل مساحة العمل: رسم مربع نصف القطر مقابل جهد التسريع عند مجال العينة الثابت وخطوات الاستخراج تُحدَّث تلقائيًا مع كل تسجيل، فاقرأ e/m من متوسط صفوفك كلها ومن ميل خط المسح وحده، وقارنهما بالقيمة المقبولة التي تُكشف في الاستخراج.",
+          "حين تكتمل أي عينة اضغط زر «إنهاء التجربة وحفظ النتيجة» أسفل مساحة العمل، بعد تركيب العينة المكتملة التي تريد اعتماد نتيجتها."
+        ]
       },
       en:{
-        aim:"To measure the charge to mass ratio e/m of the electron from the diameter of its circular path in a known magnetic field.",
-        idea:"The magnetic force on the moving electron is always perpendicular to its velocity, so it bends the beam into a circle without speeding it up: the accelerating voltage gives the speed through e times V, and the circle radius obeys r equals mv over eB. Squaring and rearranging gives e/m equals 2V over B squared r squared, so one voltage, one field and one radius are enough to reveal the ratio.",
+        works:"The magnetic force on a moving electron is always perpendicular to its velocity, so it bends its path into a circle without speeding it up or slowing it down: the accelerating voltage gives the electron its speed because e times V equals one half m times the speed squared, and the radius of the circle obeys r equals mv over eB, and squaring and rearranging gives e/m equals 2V over B squared r squared, so one voltage, one field and one radius are enough to reveal the ratio. The tray of this bench holds three coil current samples from the bench's own range (1.20, 1.50 and 1.80 amperes), every sample keeping its own preserved table, graph and extraction, with its field fixed across all its rows from the stated Helmholtz constant of 0.80 millitesla per ampere, and completing any one sample satisfies the goal of the experiment, with the accepted value of e/m hidden from you until the extraction.",
+        moves:"Everything on this bench moves by your hand inside the scene: tap a coil current sample on the tray at the top left of the workspace to fit its current in the coils, and the digital coil source panel below the scene shows the current and the field computed from it by the stated constant. Tap the power rocker on the accelerating supply to switch the bench power, and tap the body of the electron gun to switch its heater: the beam exists only while the power and the heater are both on, because a cold cathode emits no electrons. Drag the knob of the accelerating supply in a circle to set the accelerating voltage, and it moves in steps of 10 volts between 100 and 300 volts, so every set voltage sits on an exact tick of either voltmeter range, and read the true voltage on the needle of the voltmeter, tapping the voltmeter body to switch its range between 150 and 300 volts. The diameter of the beam circle is measured with the amber measuring marker: drag it by hand along the tube ruler until its line sits on the far edge of the circle, the edge opposite the entry point where the zero of the ruler is, so the standing position of the marker is your diameter in millimetres on a 0.5 mm grid. You can also tap the knob or the marker to select either one and then step it with the keyboard arrow keys, one step per press. The record button captures the set voltage and the standing diameter themselves at the moment of the press, so what the needle and the marker drew is what is stored and scored.",
         steps:[
-          "Note the stated Helmholtz constant above the bench: the field is 0.80 millitesla for every ampere of coil current. The accepted e/m stays hidden until the extraction.",
-          "Switch the power on and the electron gun heater on: the beam exists only while the heater runs, because a cold cathode emits no electrons. Set the coil current on the stated source readout, and set the accelerating voltage with the unlabelled control, reading the true voltage on the voltmeter. Choose the voltmeter range that keeps the needle on scale. The voltage control clicks in 10 V steps, so every set voltage sits exactly on a tick of either range.",
-          "Watch the glowing circle in the tube. Move the measuring marker until its line sits exactly on the far edge of the circle, the edge opposite the entry point, and read the diameter on the tube ruler in millimetres.",
-          "Press «Record the diameter at this setting», then type your voltmeter reading in its box and press «Record row»: the row stores your voltage, the coil current, the field from the stated constant, your diameter and its radius.",
-          "Record at least four settings, including one sweep: at least three settings at the same coil current whose voltages span at least 120 V, for the graph of radius squared against voltage.",
-          "Open the graph and extraction tab: read your e/m from each row, its mean against the accepted value, and the slope check at fixed field, then press the finish button."
-        ],
-        extract:"For every row the bench computes e/m from your own numbers with 2V over B squared r squared, and averages them against the accepted 1.7588 x10^11 coulombs per kilogram. It also plots radius squared against voltage for your widest fixed-field sweep: its line passes through the origin and its slope gives a second, independent value of e/m, and both percentage errors are shown.",
-        watch:"Common mistakes: measuring the diameter from the centre of the circle instead of from the entry point, which halves it. Changing the coil current inside one sweep: the radius squared graph is a straight line only at one fixed field. And reading the voltmeter on a range the needle has over-run: a pinned needle is not a reading, so switch the range, and the bench refuses recording meanwhile. And switching the gun heater off mid-measurement: the beam vanishes at once, any recorded diameter is cleared, and recording is refused until you switch it back on."
+          "Look at the coil current samples tray at the top left of the workspace and at the stated Helmholtz constant at its top right: the field is 0.80 millitesla for every ampere of coil current. Tap any sample to make it the one in use, for every sample keeps its own rows, graph and extraction exactly as you left them, with its field fixed across all its rows, and completing any one sample is enough for the goal of the experiment. Start with the sample fitted now, and the accepted value of e/m is hidden until the extraction.",
+          "Switch the bench power on at the rocker of the accelerating supply in the scene, and make sure the gun heater is on, tapping the body of the electron gun to switch it if it is off: without the heater there is no beam in the tube, no diameter to measure and no recording.",
+          "Set a first accelerating voltage by dragging the knob of the accelerating supply in a circle, read the voltage on the voltmeter, and choose by tapping the voltmeter body the range that keeps the needle on scale: a needle pinned at full scale is not a reading, and the bench refuses recording then.",
+          "Watch the glowing beam circle in the tube, and drag the measuring marker by hand along the tube ruler until its line sits exactly on the far edge of the circle, the edge opposite the entry point, and read the diameter in millimetres from the zero of the ruler at the entry point, not from the centre of the circle.",
+          "Press the record button: the row is stamped with the set voltage itself on its 10 volt grid, the sample current and its field from the stated constant, and the standing diameter of the measuring marker itself and its radius, in the table of this sample.",
+          "Change the accelerating voltage by dragging the knob and repeat the measurement and the recording until you have gathered at least four settings for this sample whose voltages span at least 120 volts, spread over the range from 100 to 300 volts. Press the readings table button in the toolbar, with the number of rows of the sample written on the button, and review your rows, deleting any row from its button if you need to.",
+          "Look below the workspace: the graph of radius squared against accelerating voltage at the fixed field of the sample and the extraction steps update automatically with every recording, so read your e/m from the mean of all your rows and from the slope of the sweep line alone, and compare them with the accepted value revealed in the extraction.",
+          "When any sample is complete, press the finish the experiment and save my result button below the workspace, after fitting the completed sample whose result you want to adopt."
+        ]
       }
     }
   },
@@ -66822,7 +67288,7 @@ function pl87SceneInner(b){
     knurl+=`<line x1="${(548+45*Math.sin(rad)).toFixed(1)}" y1="${(248-45*Math.cos(rad)).toFixed(1)}" x2="${(548+50*Math.sin(rad)).toFixed(1)}" y2="${(248-50*Math.cos(rad)).toFixed(1)}" stroke="var(--muted)" stroke-width="1.8"/>`;
   }
   let s1=`<text class="ins-num" x="26" y="140">${T("البولاريمتر: طارد أظلم نقطة للمجال بتدوير المحلّل بيدك","The polarimeter: hunt the darkest point of the field by rotating the analyzer by hand")}</text>`;
-  s1+=`<text class="ins-num-sm" x="26" y="163">${T("اسحب قرص المحلّل حول مركزه، واقرأ زاويته على المقياس والورنية المكبرين أسفل المشهد","Drag the analyzer disc around its centre, and read its angle on the magnified scale and vernier below the scene")}</text>`;
+  s1+=`<text class="ins-num-sm" x="26" y="163">${T("اسحب قرص المحلّل حول مركزه، واقرأ زاويته على المقياس والورنية المكبرين أسفل المشهد، وللاقتراب الأخير اضغط سهمَي حافة القرص خطوة 0.1 درجة في كل ضغطة (الأيمن يزيد الزاوية والأيسر ينقصها)، أو اضغط القرص لتحديده ثم اضبطه بأسهم لوحة المفاتيح 0.1 درجة في كل ضغطة","Drag the analyzer disc around its centre, and read its angle on the magnified scale and vernier below the scene; for the final approach, tap the step arrows on the rim of the disc, 0.1 degree per tap (the right arrow increases the angle and the left arrow decreases it), or tap the disc to select it, then nudge it with the keyboard arrow keys, 0.1 degree per press")}</text>`;
   s1+=`<polygon points="86,240 104,238 104,258 86,256" fill="#fde68a" opacity="0.30"/>
    <polygon points="128,241 148,241 148,255 128,255" fill="#fde68a" opacity="0.22"/>
    <polygon points="440,241 500,241 500,255 440,255" fill="#ffd968" opacity="${(0.05+0.25*(1-st.malus)).toFixed(2)}"/>
@@ -66854,9 +67320,15 @@ function pl87SceneInner(b){
    <line x1="${(548-(+dx)).toFixed(1)}" y1="${(248+(+dy)).toFixed(1)}" x2="${(548+(+dx)).toFixed(1)}" y2="${(248-(+dy)).toFixed(1)}" stroke="var(--teal)" stroke-width="2.6"/>
    <circle cx="548" cy="248" r="4.4" class="ins-hub"/>
    ${b.sel==="ana"?`<circle cx="548" cy="248" r="57" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`:""}
+   <rect x="499" y="233" width="26" height="30" rx="8" fill="var(--teal)" opacity="0.16"/>
+   <rect x="499" y="233" width="26" height="30" rx="8" fill="none" stroke="var(--teal)" stroke-width="1.3"/>
+   <polyline points="517,240 508,248 517,256" fill="none" stroke="var(--teal)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+   <rect x="571" y="233" width="26" height="30" rx="8" fill="var(--teal)" opacity="0.16"/>
+   <rect x="571" y="233" width="26" height="30" rx="8" fill="none" stroke="var(--teal)" stroke-width="1.3"/>
+   <polyline points="579,240 588,248 579,256" fill="none" stroke="var(--teal)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
    <rect class="ins-metal" x="542" y="300" width="12" height="32"/>
    <rect class="ins-metal" x="528" y="330" width="40" height="6" rx="2"/>
-   <text class="ins-num-sm" x="548" y="322" text-anchor="middle">${T("المحلّل: اسحب قرصه بيدك","Analyser: drag its dial")}</text>
+   <text class="ins-num-sm" x="548" y="322" text-anchor="middle">${T("المحلّل: اسحب قرصه واضغط سهمَي الحافة","Analyser: drag its dial, tap the rim arrows")}</text>
    <circle cx="662" cy="248" r="34" fill="#232830" stroke="var(--ink)" stroke-width="1.6"/>
    <circle cx="662" cy="248" r="34" fill="#ffd968" opacity="${st.malus.toFixed(3)}"/>
    <rect class="ins-metal" x="658" y="282" width="8" height="50"/>
@@ -66894,7 +67366,7 @@ function buildPl87Bench(session){
    </div>
    ${b15AimHTML(def)}
    <p class="small" id="plState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="plScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل البولاريمتر: اضغط محلولًا على الصينية لتركيبه، واضغط قارورة لملء الأنبوبة منها، واسحب قرص المحلّل بيدك حول مركزه لتدويره حتى يبلغ المجال أظلم نقطة، واضغط وسادة إزالة الفقاعة حين تظهر، واستخدم الأسهم لضبط المحلّل 0.1 درجة في كل ضغطة","The polarimeter workspace: tap a solution on the tray to fit it, tap a flask to fill the tube from it, drag the analyzer disc by hand around its centre to rotate it until the field reaches its darkest point, tap the bubble clearing pad when it appears, and use the arrow keys to adjust the analyzer by 0.1 degree per press")}"><svg id="pl2Svg" viewBox="0 0 720 560" role="img" aria-label="${T("بولاريمتر واقعي: صينية عليها ثلاثة محاليل سكر، وصف قوارير معدنية من الماء المقطر إلى 0.30 g/mL، ومصدر ضوء ومستقطب وأنبوبة عينة طولها 2 dm ومحلل دوار ومجال رؤية سطوعه يتبع قانون مالوس ومقياس دائري مكبر بورنية عند موضع المحلل الواقف","A realistic polarimeter: a tray with three sugar solutions, a row of prepared flasks from distilled water to 0.30 g/mL, a light source, a polarizer, a sample tube of length 2 dm, a rotating analyzer, a field of view whose brightness follows the Malus law, and a magnified circular scale with a vernier at the standing analyzer position")}"></svg></div>
+   <div class="lab-scene" id="plScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل البولاريمتر: اضغط محلولًا على الصينية لتركيبه، واضغط قارورة لملء الأنبوبة منها، واسحب قرص المحلّل بيدك حول مركزه لتدويره حتى يبلغ المجال أظلم نقطة، واضغط سهم الحافة اليمنى أو اليسرى على قرص المحلّل لخطوة 0.1 درجة، واضغط وسادة إزالة الفقاعة حين تظهر، واستخدم الأسهم لضبط المحلّل 0.1 درجة في كل ضغطة","The polarimeter workspace: tap a solution on the tray to fit it, tap a flask to fill the tube from it, drag the analyzer disc by hand around its centre to rotate it until the field reaches its darkest point, tap the right or left rim arrow on the analyzer disc for a step of 0.1 degree, tap the bubble clearing pad when it appears, and use the arrow keys to adjust the analyzer by 0.1 degree per press")}"><svg id="pl2Svg" viewBox="0 0 720 560" role="img" aria-label="${T("بولاريمتر واقعي: صينية عليها ثلاثة محاليل سكر، وصف قوارير معدنية من الماء المقطر إلى 0.30 g/mL، ومصدر ضوء ومستقطب وأنبوبة عينة طولها 2 dm ومحلل دوار ومجال رؤية سطوعه يتبع قانون مالوس ومقياس دائري مكبر بورنية عند موضع المحلل الواقف","A realistic polarimeter: a tray with three sugar solutions, a row of prepared flasks from distilled water to 0.30 g/mL, a light source, a polarizer, a sample tube of length 2 dm, a rotating analyzer, a field of view whose brightness follows the Malus law, and a magnified circular scale with a vernier at the standing analyzer position")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="plTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="plRec" style="flex:1;min-height:52px"></button>
@@ -67000,9 +67472,41 @@ function buildPl87Bench(session){
       paintAll();
       return;
     }
+    /* Touch fine control: the two step arrows drawn on the
+       rim of the analyzer disc. A tap on the left rim zone
+       steps the analyzer down by exactly 0.1 degree and a
+       tap on the right rim zone steps it up by exactly 0.1
+       degree, applied here at pointerdown, so a touch-only
+       learner can make the final approach to the darkest
+       point that the coarse drag cannot land inside the 0.3
+       degree tolerance. The hit rects cover the whole drawn
+       pads and chevrons, and a rim tap never starts a drag.
+       The repaint redraws the disc, the magnified scale and
+       vernier strip and the brightness indicator together,
+       exactly as an arrow key press does. */
+    const rimL=p.x>=496&&p.x<=526&&p.y>=230&&p.y<=266;
+    const rimR=p.x>=568&&p.x<=600&&p.y>=230&&p.y<=266;
+    if(rimL||rimR){
+      sol.a=Math.max(LAB_POL.ARANGE[0],Math.min(LAB_POL.ARANGE[1],snapA(sol.a+(rimR?0.1:-0.1))));
+      b.sel="ana";
+      const sb2=q("#plScene");
+      if(sb2&&sb2.focus){try{sb2.focus({preventScroll:true});}catch(err){try{sb2.focus();}catch(e2){}}}
+      paintAll();
+      e.preventDefault();
+      return;
+    }
     if(Math.hypot(p.x-548,p.y-248)<=64){
       drag={pid:e.pointerId,startA:sol.a,lastPhi:phiOf(p),acc:0};
       b.sel="ana";
+      /* Selecting the analyzer also gives the workspace
+         keyboard focus, so the fine control the instructions
+         name (the arrow keys, 0.1 degree per press) is live
+         the moment the disc is pressed, without depending on
+         the browser's own mousedown focusing, which some
+         browsers do not perform on a scene press and which a
+         toolbar button click silently takes away. */
+      const sb=q("#plScene");
+      if(sb&&sb.focus){try{sb.focus({preventScroll:true});}catch(err){try{sb.focus();}catch(e2){}}}
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
       return;
@@ -67041,7 +67545,7 @@ function buildPl87Bench(session){
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     const sol=pl87Sol(b),st=polState(sol);
     if(sol.tubeC===0&&sol.zeroRec==null){
-      if(!st.inTol){hint.textContent=T("رُفض تسجيل زاوية الصفر: المجال ليس عند أظلم نقطة له، فالمحلّل واقف بعيدًا عن موضع أظلم نقطة بما يتجاوز التسامح المعلن 0.3 درجة، وتثبيت الصفر من مجال غير مظلم تمامًا يزيح كل دوران تالٍ بمقدار الخطأ نفسه. المطلوب: دوّر المحلّل بسحب قرصه بيدك ببطء ذهابًا وإيابًا حتى يبلغ مؤشر السطوع أدناه ويستقر المجال عند أظلم نقطة، ثم سجّل: يُثبَّت الصفر بموضع وقوف المحلّل نفسه كما يرسمه المقياس والورنية المكبران.","Recording the zero angle was refused: the field is not at its darkest point, for the analyzer stands away from the position of the darkest point beyond the stated tolerance of 0.3 degree, and fixing the zero from a field that is not fully dark offsets every following rotation by the same error. What is required: rotate the analyzer by dragging its disc by hand slowly back and forth until the brightness indicator is at its lowest and the field settles at its darkest point, then record: the zero is fixed by the standing position of the analyzer itself, as the magnified scale and vernier draw it.");return;}
+      if(!st.inTol){hint.textContent=T("رُفض تسجيل زاوية الصفر: المجال ليس عند أظلم نقطة له، فالمحلّل واقف بعيدًا عن موضع أظلم نقطة بما يتجاوز التسامح المعلن 0.3 درجة، وتثبيت الصفر من مجال غير مظلم تمامًا يزيح كل دوران تالٍ بمقدار الخطأ نفسه. المطلوب: دوّر المحلّل بسحب قرصه بيدك ببطء ذهابًا وإيابًا حتى يبلغ مؤشر السطوع أدناه ويستقر المجال عند أظلم نقطة، ثم سجّل: يُثبَّت الصفر بموضع وقوف المحلّل نفسه كما يرسمه المقياس والورنية المكبران. وللضبط الدقيق الأخير: اضغط سهمَي حافة قرص المحلّل خطوة 0.1 درجة في كل ضغطة (الأيمن يزيد الزاوية والأيسر ينقصها)، أو حدّد المحلّل بالضغط على قرصه ثم اضبطه بأسهم لوحة المفاتيح، 0.1 درجة في كل ضغطة.","Recording the zero angle was refused: the field is not at its darkest point, for the analyzer stands away from the position of the darkest point beyond the stated tolerance of 0.3 degree, and fixing the zero from a field that is not fully dark offsets every following rotation by the same error. What is required: rotate the analyzer by dragging its disc by hand slowly back and forth until the brightness indicator is at its lowest and the field settles at its darkest point, then record: the zero is fixed by the standing position of the analyzer itself, as the magnified scale and vernier draw it. For the fine final adjustment: tap the step arrows on the rim of the analyzer disc, 0.1 degree per tap (the right arrow increases the angle and the left arrow decreases it), or select the analyzer by pressing its disc, then adjust it with the keyboard arrow keys, 0.1 degree per press.");return;}
       sol.zeroRec=snapA(sol.a);
       hint.textContent=T("سجّلت زاوية الصفر بالماء المقطر لهذا المحلول: ثبت الصفر عند "+polFmt1(sol.zeroRec)+" درجة بموضع وقوف المحلّل نفسه كما قرأته على المقياس والورنية، وسيبقى ثابتًا لهذا المحلول وكل دوران سيُحسب منه. اختر الآن قارورة سكر من صف القوارير لتبدأ قياساتك.","You recorded the distilled water zero angle of this solution: the zero is fixed at "+polFmt1(sol.zeroRec)+" degrees by the standing position of the analyzer itself, as you read it on the scale and vernier, and it will stay fixed for this solution, with every rotation computed from it. Now choose a sugar flask from the row of flasks to begin your runs.");
       paintAll();
@@ -67056,7 +67560,7 @@ function buildPl87Bench(session){
     sol.runs.push(run);
     if(cause==="nozero")hint.textContent=T("سجّلت القياس "+sol.runs.length+"، لكنه مستبعد من الاستخراج: سُجّل قبل أخذ زاوية الصفر بالماء المقطر، فلا دوران يمكن حسابه له لأن الصفر الذي يُطرح منه غير مقاس، وأي دوران مبني على صفر مفترض مزاح بمقدار افتراضه كله. المطلوب: املأ الأنبوبة بالماء المقطر من قارورة الماء، وطارد أظلم نقطة، وسجّل زاوية الصفر أولًا، ثم قِس التركيزات.","You recorded run "+sol.runs.length+", but it is excluded from the extraction: it was recorded before the distilled water zero angle was taken, so no rotation can be computed for it, because the zero it would be subtracted from is unmeasured, and any rotation built on an assumed zero is offset by the whole of that assumption. What is required: fill the tube with distilled water from the water flask, hunt the darkest point, and record the zero angle first, then measure the concentrations.");
     else if(cause==="bubble")hint.textContent=T("سجّلت القياس "+sol.runs.length+"، لكنه مستبعد من الاستخراج: في الأنبوبة فقاعة هواء في مسار الضوء، والمجال معها لا يبلغ ظلمة حقيقية أبدًا، فالزاوية التي سجلتها ليست موضع عبور المستوى المدوَّر بل أظلم نقطة وهمية تصنعها الفقاعة. المطلوب: اضغط وسادة إزالة فقاعة الهواء في المشهد، ثم طارد أظلم نقطة الحقيقية وسجّل من جديد.","You recorded run "+sol.runs.length+", but it is excluded from the extraction: there is an air bubble in the tube in the path of the light, and with it the field never reaches a true dark minimum, so the angle you recorded is not the crossing position of the rotated plane but a false darkest point the bubble makes. What is required: tap the bubble clearing pad in the scene, then hunt the true darkest point and record afresh.");
-    else if(cause==="bright")hint.textContent=T("سجّلت القياس "+sol.runs.length+"، لكنه مستبعد من الاستخراج: سُجّل والمجال بعيد عن أظلم نقطة له بما يتجاوز التسامح المعلن 0.3 درجة، فزاويته لا تطابق موضع عبور المستوى المدوَّر وعدم تطابق السطوع هو سبب الاستبعاد المعلن. المطلوب: دوّر المحلّل بسحب قرصه بيدك ببطء ذهابًا وإيابًا وأنت تراقب مجال الرؤية ومؤشر السطوع حتى يستقر المجال عند أظلم نقطة، ثم سجّل.","You recorded run "+sol.runs.length+", but it is excluded from the extraction: it was recorded while the field stood off its darkest point beyond the stated tolerance of 0.3 degree, so its angle does not match the crossing position of the rotated plane, and the brightness mismatch is the stated cause of the exclusion. What is required: rotate the analyzer by dragging its disc by hand slowly back and forth while watching the field of view and the brightness indicator until the field settles at its darkest point, then record.");
+    else if(cause==="bright")hint.textContent=T("سجّلت القياس "+sol.runs.length+"، لكنه مستبعد من الاستخراج: سُجّل والمجال بعيد عن أظلم نقطة له بما يتجاوز التسامح المعلن 0.3 درجة، فزاويته لا تطابق موضع عبور المستوى المدوَّر وعدم تطابق السطوع هو سبب الاستبعاد المعلن. المطلوب: دوّر المحلّل بسحب قرصه بيدك ببطء ذهابًا وإيابًا وأنت تراقب مجال الرؤية ومؤشر السطوع حتى يستقر المجال عند أظلم نقطة، ثم سجّل. وللضبط الدقيق الأخير: اضغط سهمَي حافة قرص المحلّل خطوة 0.1 درجة في كل ضغطة (الأيمن يزيد الزاوية والأيسر ينقصها)، أو حدّد المحلّل بالضغط على قرصه ثم اضبطه بأسهم لوحة المفاتيح، 0.1 درجة في كل ضغطة.","You recorded run "+sol.runs.length+", but it is excluded from the extraction: it was recorded while the field stood off its darkest point beyond the stated tolerance of 0.3 degree, so its angle does not match the crossing position of the rotated plane, and the brightness mismatch is the stated cause of the exclusion. What is required: rotate the analyzer by dragging its disc by hand slowly back and forth while watching the field of view and the brightness indicator until the field settles at its darkest point, then record. For the fine final adjustment: tap the step arrows on the rim of the analyzer disc, 0.1 degree per tap (the right arrow increases the angle and the left arrow decreases it), or select the analyzer by pressing its disc, then adjust it with the keyboard arrow keys, 0.1 degree per press.");
     else hint.textContent=T("سجّلت القياس "+sol.runs.length+": الدوران من قراءتيك α يساوي "+polFmt1(alpha)+" درجة عند تركيز "+polFmt2(sol.tubeC)+" g/mL، فيعطي هذا القياس وحده دورانًا نوعيًا "+(alpha/(LAB_POL.L*sol.tubeC)).toFixed(2)+" درجة لكل (dm × g/mL)، وهو محسوب في الاستخراج. اختر تركيزًا جديدًا مختلفًا، واملأ وطارد أظلم نقطة وسجّل من جديد.","You recorded run "+sol.runs.length+": the rotation from your two readings, alpha, is "+polFmt1(alpha)+" degrees at a concentration of "+polFmt2(sol.tubeC)+" g/mL, so this run alone gives a specific rotation of "+(alpha/(LAB_POL.L*sol.tubeC)).toFixed(2)+" degrees per (dm x g/mL), and it counts in the extraction. Choose a new, different concentration, fill, hunt the darkest point, and record afresh.");
     paintAll();
   };
@@ -67219,11 +67723,11 @@ Object.assign(LAB_DEFS,{
         idea:"الفكرة أن الضوء المستقطب خطيًا يهتز في مستوى واحد، وبعض المواد التي جزيئاتها كيرالية، أي لا تنطبق على صورتها في المرآة كاليد اليمنى واليسرى، تدوّر هذا المستوى أثناء مرور الضوء فيها بمقدار يتناسب مع طول المسار وعدد الجزيئات في وحدة الحجم: هذه هي النشاطية الضوئية، وقانونها α تساوي [α] في l في c، والدوران النوعي [α] ثابت مميز للمادة عند حرارة وطول موجي محددين. والبولاريمتر يجد المستوى المدوَّر بلا أي إلكترونيات: مصدر ضوء ومستقطِب يصنع الاستقطاب، وأنبوبة عينة طولها 2 dm، ومحلّل تدوّره بيدك حتى يعبر المستوى المدوَّر فيظلم مجال الرؤية إلى أدناه، لأن شدة الضوء النافذ عبر المحلّل تتبع قانون مالوس فتصفر عند التعامد. فزاوية أظلم نقطة بالماء المقطر هي صفر الجهاز العملي، وزاوية أظلم نقطة بمحلول السكر مزاحة عنها بمقدار الدوران نفسه، والفرق بين قراءتيك هو α.",
         steps:[
           "انظر إلى صينية المحاليل أعلى يسار مساحة العمل: عليها ثلاثة محاليل سكر موسومة أ وب وج وحالة كل منها وصفر كل منها، والقيمة المقبولة للدوران النوعي مخفية عنك حتى الاستخراج. اضغط أي محلول ليصير هو قيد القياس، فلكل محلول صفره وقياساته واستخراجه المحفوظة كما تركتها، وإكمال أي محلول واحد يكفي هدف التجربة. ابدأ بالمحلول المركّب الآن، وفي مرحلته الأولى الأنبوبة فيها ماء مقطر.",
-          "دوّر المحلّل بيدك: اسحب قرصه داخل المشهد حول مركزه ببطء ذهابًا وإيابًا، وراقب دائرة «مجال الرؤية» في المشهد ومؤشر «سطوع مجال الرؤية» حتى يبلغ المجال أظلم نقطة له ويستقر المؤشر عند أدناه. ويمكنك أيضًا الضغط على القرص لتحديده ثم ضبطه بأسهم لوحة المفاتيح 0.1 درجة في كل ضغطة.",
+          "دوّر المحلّل بيدك: اسحب قرصه داخل المشهد حول مركزه ببطء ذهابًا وإيابًا، وراقب دائرة «مجال الرؤية» في المشهد ومؤشر «سطوع مجال الرؤية» حتى يبلغ المجال أظلم نقطة له ويستقر المؤشر عند أدناه. وللاقتراب الأخير اضغط سهمَي حافة القرص خطوة 0.1 درجة في كل ضغطة: الأيمن يزيد الزاوية والأيسر ينقصها، أو اضغط القرص لتحديده ثم اضبطه بأسهم لوحة المفاتيح 0.1 درجة في كل ضغطة.",
           "اقرأ زاوية المحلّل بعينك من المقياس الدائري والورنية المكبرين في أسفل المشهد: اقرأ أولًا قيمة المقياس الرئيسي قبل صفر الورنية (الخط الأخضر)، ثم ابحث عن قسم الورنية المنطبق على خط من خطوط المقياس الرئيسي وأضف رقمه مضروبًا في 0.1 درجة، فالزاوية لا تظهر رقميًا في أي مكان. ثم اضغط زر «تسجيل زاوية الصفر بالماء المقطر» في شريط الأدوات: يُثبَّت الصفر بموضع وقوف المحلّل نفسه كما يرسمه المقياس والورنية، ولا يُقبل التسجيل والمجال بعيد عن أظلم نقطة بما يتجاوز 0.3 درجة.",
           "اختر قارورة سكر من صف القوارير أعلى يمين مساحة العمل: اضغط قارورة من «سكر 0.05 g/mL» حتى «سكر 0.30 g/mL» فيمتلئ أنبوبة العينة بالتركيز الذي اخترته ويظهر اسم ما فيها تحت الأنبوبة في المشهد. انتبه: قد تنحبس فقاعة هواء في مسار الضوء عند الملء فتراها مرسومة داخل الأنبوبة، والمجال معها لا يبلغ ظلمة حقيقية أبدًا.",
           "إن وجدت فقاعة هواء اضغط وسادة «إزالة فقاعة الهواء من الأنبوبة» الظاهرة في المشهد قبل أي تسجيل، فأي قراءة تُسجَّل والفقاعة حاضرة تُستبعد من الاستخراج ويُسمّى وجودها سببًا.",
-          "طارد أظلم نقطة الجديدة عند هذا التركيز: دوّر المحلّل بسحب قرصه بيدك ببطء ذهابًا وإيابًا وأنت تراقب مجال الرؤية ومؤشر السطوع حتى يستقر المجال عند أظلم نقطة له، فالمستوى المدوَّر أزاح أظلم نقطة عن زاوية الصفر بمقدار دوران هذا التركيز.",
+          "طارد أظلم نقطة الجديدة عند هذا التركيز: دوّر المحلّل بسحب قرصه بيدك ببطء ذهابًا وإيابًا وأنت تراقب مجال الرؤية ومؤشر السطوع حتى يستقر المجال عند أظلم نقطة له، فالمستوى المدوَّر أزاح أظلم نقطة عن زاوية الصفر بمقدار دوران هذا التركيز. وللاقتراب الأخير اضغط سهمَي حافة القرص خطوة 0.1 درجة في كل ضغطة (الأيمن يزيد الزاوية والأيسر ينقصها)، أو اضغط القرص لتحديده ثم اضبطه بأسهم لوحة المفاتيح 0.1 درجة في كل ضغطة حتى يستقر المؤشر عند أدناه تمامًا.",
           "اقرأ زاوية المحلّل على المقياس الدائري والورنية بعينك لتتأكد من موضعه، ثم اضغط زر «تسجيل قراءة المحلّل لهذا التركيز»: يُسجَّل القياس بموضع وقوف المحلّل نفسه، محسوبًا إن كانت زاوية الصفر مأخوذة قبله ولا فقاعة في الأنبوبة والمجال عند أظلم نقطة في حدود 0.3 درجة، أو مستبعدًا مع سبب استبعاده المعلن، فاختر تركيزًا جديدًا وكرر الملء والمطاردة والتسجيل.",
           "اضغط زر «جدول القراءات» في شريط الأدوات، وعدد قياسات المحلول مكتوب على الزر، فراجع صفوفك وتركيزاتها وقراءات المحلّل والدوران α وحالة كل قياس، واحذف أي صف من زره إن احتجت. اجمع 5 قياسات محسوبة على الأقل عند خمسة تركيزات مختلفة، فهذا هو شرط استخراج هذا المحلول المعلن، وبحد أقصى 16 قياسًا في جدوله.",
           "انظر أسفل مساحة العمل: رسم الدوران α ضد التركيز c وخط القانون المار بالأصل وخطوات الاستخراج تُحدَّث تلقائيًا مع كل قياس، فاقرأ الميل وقسّمه على طول الأنبوبة l فيخرج دورانك النوعي المستخرج وقارنه بالقيمة المقبولة للسكروز التي تُكشف في الاستخراج. وحين يكتمل أي محلول يظهر زر «إنهاء التجربة وحفظ النتيجة»: ركّب المحلول المكتمل الذي تريد اعتماد نتيجته ثم اضغطه."
@@ -67236,11 +67740,11 @@ Object.assign(LAB_DEFS,{
         idea:"The idea is that linearly polarized light vibrates in one plane, and some materials whose molecules are chiral, that is, not superposable on their mirror image, like a right hand and a left hand, rotate this plane as the light passes through them by an amount proportional to the length of the path and to the number of molecules per unit volume: this is optical activity, and its law is alpha equals [alpha] times l times c, the specific rotation [alpha] being a constant characteristic of the material at a stated temperature and wavelength. The polarimeter finds the rotated plane with no electronics at all: a light source and a polarizer make the polarization, a sample tube of length 2 dm, and an analyser that you rotate by your hand until it crosses the rotated plane and the field of view darkens to its minimum, because the intensity transmitted through the analyser follows the Malus law and vanishes at the crossing. So the angle of the darkest point with distilled water is the working zero of the instrument, the angle of the darkest point with a sugar solution is shifted from it by the rotation itself, and the difference between your two readings is alpha.",
         steps:[
           "Look at the solutions tray at the top left of the workspace: it holds three sugar solutions labelled A, B and C with the state of each and the zero of each, and the accepted value of the specific rotation is hidden from you until the extraction. Tap any solution to make it the one in use, for every solution keeps its own zero, runs and extraction exactly as you left them, and completing any one solution is enough for the goal of the experiment. Start with the solution fitted now, and in its phase one the tube holds distilled water.",
-          "Rotate the analyser by your hand: drag its disc in the scene around its centre slowly back and forth, and watch the field of view circle in the scene and the brightness of the field of view indicator until the field reaches its darkest point and the indicator settles at its lowest. You can also tap the disc to select it, then adjust it with the keyboard arrow keys, 0.1 degree per press.",
+          "Rotate the analyser by your hand: drag its disc in the scene around its centre slowly back and forth, and watch the field of view circle in the scene and the brightness of the field of view indicator until the field reaches its darkest point and the indicator settles at its lowest. For the final approach, tap the step arrows on the rim of the disc, 0.1 degree per tap: the right arrow increases the angle and the left arrow decreases it. You can also tap the disc to select it, then adjust it with the keyboard arrow keys, 0.1 degree per press.",
           "Read the angle of the analyser with your eye from the magnified circular scale and vernier at the bottom of the scene: first read the value of the main scale just before the zero of the vernier (the teal line), then find the vernier division that coincides with a line of the main scale and add its number times 0.1 degree, for the angle is shown digitally nowhere. Then press the record the water zero angle button in the toolbar: the zero is fixed by the standing position of the analyser itself, as the scale and vernier draw it, and the recording is not accepted while the field stands off its darkest point by more than 0.3 degree.",
           "Choose a sugar flask from the row of flasks at the top right of the workspace: tap a flask from sugar 0.05 g/mL to sugar 0.30 g/mL, and the sample tube fills with the concentration you chose, whose name appears under the tube in the scene. Take care: an air bubble may be trapped in the path of the light on filling, drawn inside the tube, and with it the field never reaches a true dark minimum.",
           "If you find an air bubble, tap the clear the air bubble from the tube pad that appears in the scene before any recording, for any reading recorded with the bubble present is excluded from the extraction with its presence named as the cause.",
-          "Hunt the new darkest point at this concentration: rotate the analyser by dragging its disc by hand slowly back and forth while watching the field of view and the brightness indicator until the field settles at its darkest point, for the rotated plane has shifted the darkest point away from the zero angle by the rotation of this concentration.",
+          "Hunt the new darkest point at this concentration: rotate the analyser by dragging its disc by hand slowly back and forth while watching the field of view and the brightness indicator until the field settles at its darkest point, for the rotated plane has shifted the darkest point away from the zero angle by the rotation of this concentration. For the final approach, tap the step arrows on the rim of the disc, 0.1 degree per tap (the right arrow increases the angle and the left arrow decreases it), or tap the disc to select it and nudge it with the keyboard arrow keys, 0.1 degree per press, until the indicator settles at its very lowest.",
           "Read the angle of the analyser on the circular scale and vernier with your eye to confirm its position, then press the record the analyser reading for this concentration button: the run is recorded at the standing position of the analyser itself, counted if the zero angle was taken before it, there is no bubble in the tube, and the field is at its darkest point within 0.3 degree, or excluded with its stated cause of exclusion, so choose a new concentration and repeat the filling, the hunting and the recording.",
           "Press the readings table button in the toolbar, with the number of runs of the solution written on the button, and review your rows, their concentrations, analyser readings, the rotation alpha and the state of every run, deleting any row from its button if you need to. Gather at least 5 counted runs at five different concentrations, for this is the stated extraction gate of this solution, and at most 16 runs in its table.",
           "Look below the workspace: the graph of the rotation alpha against the concentration c, the line of the law through the origin and the extraction steps update automatically with every run, so read the slope, divide it by the tube length l to obtain your extracted specific rotation, and compare it with the accepted value of sucrose, revealed in the extraction. When any solution is complete, the finish the experiment and save my result button appears: fit the completed solution whose result you want to adopt, then press it."
