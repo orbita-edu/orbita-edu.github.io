@@ -87065,6 +87065,1274 @@ LAB_BENCH_BUILDERS[71]=buildSb2Bench;
 
 
 
+<script>
+"use strict";
+/* ================================================================
+   HEAT ROUND H4: Experiments 72 and 73 rebuilt to the realistic
+   bench paradigm (the paradigm of rounds H1 to H3: one unified
+   workspace, apparatus drawn as real equipment, direct
+   manipulation only, readings stamped from the standing
+   displayed values, table behind the table button inside the
+   workspace, graph and extraction below it).
+
+   REGISTRATION PROOF (checked against the built page before this
+   rebuild): LAB_DEFS[72] and LAB_DEFS[73] both exist, both are
+   method-form entries (init(session){...}, not a return-style
+   init) carrying full five-part Arabic and English instructions,
+   and LAB_BENCH_BUILDERS[72] and LAB_BENCH_BUILDERS[73] were
+   already registered (to the batch 33/34 builders), so neither
+   experiment fell back to the legacy estimation game. The
+   overrides below replace those two descriptors and builders
+   only; no other experiment is touched (71 keeps buildSb2Bench,
+   74 keeps buildLdBench).
+
+   MODEL CHANGE: none. The shipped generators (LAB_LH with lhGen,
+   LAB_JL with jlGen and their CALS spaces), the physics
+   (lhTf/lhTarget/lhTick/lhBalance, jlRate/jlTarget/jlTick/
+   jlBalance/jlWatch), the gates (settled plus three stirs, at
+   least 4 portions and a 15 deg C fall for 72; the 60 s marks,
+   at least 5 then 4 rows and the 10 deg C rise gate for 73), the
+   fit and extraction mathematics (lhFit/lhExtract shapes,
+   jlFit/jlExtract reused verbatim) and the scoring formulas
+   (100 - 8 * err) are all unchanged. What changed is only the
+   interaction: the typed reading boxes and the HTML control
+   buttons of the batch 33/34 benches are gone; every value is
+   now read by eye from the drawn instrument (glass thermometer
+   with its magnified scale strip, dial balance, analogue
+   voltmeter and ammeter, drawn stopwatch) and the record button
+   stamps the standing displayed value itself.
+
+   SAMPLES: Experiment 72 measures the latent heat of ice on a
+   calorimeter whose water equivalent is itself measured first,
+   so the bench carries THREE calorimeter setups drawn from the
+   generator's own calibration space, one per water equivalent
+   that space produces (W = 10, 15 and 20 g, clearly separated),
+   each with its own warm water mass, initial temperature and
+   cube size from lhGen, and each keeping its own calibration,
+   table, graph and extraction; completing ONE setup satisfies
+   the goal. Experiment 73 has NO samples, by nature: its
+   unknown is the mechanical equivalent of heat J itself, a
+   universal constant (exactly as sigma in experiment 71); its
+   two runs at different voltages are the two stages of the one
+   shipped measurement, not samples, and both are required by
+   the shipped scoring.
+
+   GENERATOR-SPACE AUDIT (Node, run at build time over the
+   shipped generator code under the realistic learner procedure
+   of these benches: every recorded value the standing displayed
+   value, balance exact to 1 g, thermometer on its 0.5 deg C
+   grid, stopwatch exact at the marks): Experiment 72: all 43
+   calibration combinations recover W exactly from the stamped
+   readings; over all 266 valid sessions and all 1,567 learner
+   means (every subset of at least 4 portions whose fall reaches
+   15 deg C) the worst mean error is 1.85 percent (W 10 g, water
+   220 g at 48 deg C, cubes of 18 g, portions 1, 2, 3 and 5,
+   mean 340.2 kJ/kg) and the worst melting-heat slope error is
+   1.21 percent. Experiment 73: worst stage-one J error 2.21
+   percent and worst stage-two 2.46 percent over the full space
+   (both at W 20 g, water 140 g, 20.0 deg C, 6 V), and the worst
+   full-row agreement between the two stages of one session is
+   0.91 percent. Every figure sits inside the 3.5 percent rule,
+   and the numbers reproduce the shipped batch 33/34 audits
+   exactly, because the stamped values are the very readings a
+   perfect learner used to type.
+   ================================================================ */
+
+/* ---------------- Experiment 72: latent heat of fusion of ice ---------------- */
+/* The geometry below is this bench's single source of truth:
+   the scene drawing, the pointer hit tests, the thermometer and
+   strip maps and the balance needle map all read LH2.GEO and
+   the lh2*Y/lh2BalPt functions, so a reading the learner takes
+   by eye from the drawing is the value the record button stamps
+   (lhBalance for the mass, lhDispT for the temperature). */
+const LH2={
+  GEO:{W:800,H:480,
+    TRAY:{x:20,y:8,w:148,h:44,gap:8},
+    VES:{x:125,y:168,w:150,h:138},
+    THERM:{x:238,y60:76,px:3.1,bulbY:262},
+    STRIP:{x:298,w:54,y0:100,y1:276,px:14},
+    BAL:{cx:200,cy:392,r:54,max:400},
+    STIR:{cx:168,top:84,hit:{x:118,y:74,w:100,h:100}},
+    BK:{x:486,y:196,w:130,h:104,tx:578,y70:100,px:5.6,bulbY:238},
+    TRAYICE:{x:466,y:316,w:190,h:92}
+  }
+};
+function lh2ThermY(T){const TH=LH2.GEO.THERM;return TH.y60+(60-T)*TH.px;}
+function lh2StripY(b,T){const S=LH2.GEO.STRIP;return (S.y0+S.y1)/2+(lhDispT(b)-T)*S.px;}
+function lh2BalPt(m,r){const B=LH2.GEO.BAL,a=(-135+270*m/B.max)*Math.PI/180;return [B.cx+r*Math.sin(a),B.cy-r*Math.cos(a)];}
+function lh2GenSetups(){
+  const byW={};
+  LAB_LH.CALS.forEach(c=>{(byW[c.W]=byW[c.W]||[]).push(c);});
+  return Object.keys(byW).map(Number).sort((a,b)=>a-b).map(W=>{
+    const cals=byW[W],cal=cals[ri(0,cals.length-1)],g=lhGen(W);
+    return {calTrue:cal,mwTrue:g.mw,T1true:g.T1,s:g.s,tray:g.K,
+      phase:"calA",cal:null,W:null,setup:null,cubesIn:0,pending:false,
+      stirs:0,stirAng:0,Tcur:cal.T1,rows:[]};
+  });
+}
+/* The shipped lh* physics and lhFit read their state from the
+   bench top level, so the bench top level always mirrors the
+   CURRENT setup; switching setups saves the standing fields
+   back and loads the next setup's, exactly as the charge tray
+   of experiment 10 preserves its rows. */
+const LH2_FIELDS=["phase","cal","calTrue","W","setup","mwTrue","T1true","s","tray","cubesIn","pending","stirs","stirAng","Tcur"];
+function lh2Save(session){
+  const b=session.bench,S=b.setups[b.cur];if(!S)return;
+  LH2_FIELDS.forEach(f=>{S[f]=b[f];});
+}
+function lh2Load(session,i){
+  const b=session.bench,S=b.setups[i];if(!S)return;
+  LH2_FIELDS.forEach(f=>{b[f]=S[f];});
+  b.cur=i;session.rows=S.rows;
+}
+/* lh2Fit and lh2Extract are the shipped lhFit and lhExtract
+   mathematics verbatim, parameterised by a setup instead of the
+   session, so each setup's table, graph and extraction are its
+   own: same balance, same gates (at least 4 portions, a total
+   fall of at least 15 deg C), same adopted mean and slope. */
+function lh2Fit(S){
+  if(S.W==null||!S.setup)return null;
+  const M=S.setup.mw+S.W,T1=S.setup.T1,rows=S.rows;
+  const pts=rows.map((r,i)=>{
+    const prev=i===0?S.setup.mw:rows[i-1].bal;
+    const mi=r.bal-S.setup.mw,dMi=r.bal-prev,Tf=r.Tf;
+    const Qout=M*LAB_LH.C*(T1-Tf),Qw=mi*LAB_LH.C*Tf,Qm=Qout-Qw;
+    return {bal:r.bal,dMi:dMi,mi:mi,Tf:Tf,Qout:Qout,Qw:Qw,Qm:Qm,Lk:mi>0?Qm/mi:NaN};
+  });
+  const bad=pts.some(p=>!(p.dMi>0)||!(p.mi>0)||!(p.Lk>0)||!(p.Tf<T1));
+  let drop=null;
+  if(pts.length)drop=T1-pts[pts.length-1].Tf;
+  return {M:M,T1:T1,pts:pts,bad:bad,drop:drop};
+}
+function lh2Extract(S){
+  const f=lh2Fit(S);
+  if(!f||f.bad||S.rows.length<4)return null;
+  if(!(f.drop>=15))return null;
+  const mean=f.pts.reduce((a,p)=>a+p.Lk,0)/f.pts.length;
+  let num=0,den=0;
+  f.pts.forEach(p=>{num+=p.mi*p.Qm;den+=p.mi*p.mi;});
+  const slope=den>0?num/den:NaN;
+  const err=Math.abs(mean-LAB_LH.L)/LAB_LH.L*100;
+  return {f:f,mean:mean,slope:slope,err:err};
+}
+function lh2BalInner(m){
+  const B=LH2.GEO.BAL;let ticks="",nums="";
+  for(let v=0;v<=B.max;v+=10){
+    const lg=v%50===0,p1=lh2BalPt(v,B.r-2),p2=lh2BalPt(v,B.r-2-(lg?11:6));
+    ticks+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" class="${lg?"ins-tick-l":"ins-tick"}"/>`;
+    if(lg){const pn=lh2BalPt(v,B.r-25);nums+=`<text class="ins-num-sm" x="${pn[0].toFixed(1)}" y="${(pn[1]+3.5).toFixed(1)}" text-anchor="middle">${v}</text>`;}
+  }
+  const nd=lh2BalPt(m,B.r-15),tl=lh2BalPt(m,-13);
+  return `<circle class="ins-face" cx="${B.cx}" cy="${B.cy}" r="${B.r}"/>
+   ${ticks}${nums}
+   <text class="ins-unit" x="${B.cx}" y="${B.cy+30}" text-anchor="middle">g</text>
+   <line x1="${tl[0].toFixed(1)}" y1="${tl[1].toFixed(1)}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}" stroke="#d43a2f" stroke-width="2.6" stroke-linecap="round"/>
+   <circle class="ins-hub" cx="${B.cx}" cy="${B.cy}" r="6"/>
+   <text class="ins-lc" x="${B.cx+B.r+12}" y="${B.cy+4}">LC = 1 g</text>
+   <text class="ins-num-sm" x="${B.cx-B.r-12}" y="${B.cy+4}" text-anchor="end">${T("ميزان قرصي","dial balance")}</text>`;
+}
+function lh2ThermoInner(b){
+  const TH=LH2.GEO.THERM;let ticks="";
+  for(let t=0;t<=60;t++){
+    const y=lh2ThermY(t),lg=t%10===0,md=t%5===0;
+    ticks+=`<line x1="${TH.x+5}" y1="${y.toFixed(1)}" x2="${TH.x+5+(lg?9:(md?7:4.5))}" y2="${y.toFixed(1)}" class="${lg?"ins-tick-l":"ins-tick"}"/>`;
+    if(lg)ticks+=`<text class="ins-num-sm" x="${TH.x+21}" y="${(y+3.5).toFixed(1)}" text-anchor="middle">${t}</text>`;
+  }
+  const yT=lh2ThermY(b.Tcur);
+  return `<line x1="${TH.x}" y1="68" x2="${TH.x}" y2="${TH.bulbY}" stroke="var(--muted)" stroke-width="7" stroke-linecap="round"/>
+   <line x1="${TH.x}" y1="${yT.toFixed(1)}" x2="${TH.x}" y2="${TH.bulbY}" stroke="var(--red)" stroke-width="4.6" stroke-linecap="round"/>
+   <circle cx="${TH.x}" cy="${TH.bulbY}" r="8" fill="var(--red)"/>
+   ${ticks}
+   <text class="ins-num-sm" x="${TH.x}" y="62" text-anchor="middle">°C</text>`;
+}
+function lh2StripInner(b){
+  const S=LH2.GEO.STRIP,C=lhDispT(b),cy=(S.y0+S.y1)/2;let ticks="";
+  for(let k=-12;k<=12;k++){
+    const Tv=C+k*0.5,y=cy-k*0.5*S.px;
+    if(y<S.y0+3||y>S.y1-3)continue;
+    const isInt=k%2===0;
+    ticks+=`<line x1="${S.x+3}" y1="${y.toFixed(1)}" x2="${S.x+3+(isInt?12:8)}" y2="${y.toFixed(1)}" stroke="#5b6672" stroke-width="${isInt?1.3:0.8}"/>`;
+    if(isInt)ticks+=`<text x="${S.x+S.w-3}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="var(--ink)">${Number.isInteger(Tv)?Tv:Tv.toFixed(1)}</text>`;
+  }
+  const yT=Math.max(S.y0+2,Math.min(S.y1-2,cy+(C-b.Tcur)*S.px));
+  return `<rect x="${S.x}" y="${S.y0}" width="${S.w}" height="${S.y1-S.y0}" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.4"/>
+   <rect x="${S.x+S.w/2-5}" y="${yT.toFixed(1)}" width="10" height="${(S.y1-2-yT).toFixed(1)}" fill="var(--red)" opacity="0.85"/>
+   ${ticks}
+   <line x1="${S.x}" y1="${cy}" x2="${S.x+S.w}" y2="${cy}" stroke="var(--teal)" stroke-width="1" stroke-dasharray="3 3"/>
+   <text class="ins-num-sm" x="${S.x+S.w/2}" y="${S.y1+16}" text-anchor="middle">${T("شريط مكبّر","magnified strip")}</text>
+   <text class="ins-lc" x="${S.x+S.w/2}" y="${S.y0-8}" text-anchor="middle">LC = 0.5 °C</text>`;
+}
+function lh2BeakerInner(b){
+  const K=LH2.GEO.BK,yT=K.y70+(70-b.calTrue.T2)*K.px;let ticks="";
+  for(let t=50;t<=70;t++){
+    const y=K.y70+(70-t)*K.px,lg=t%5===0;
+    ticks+=`<line x1="${K.tx-5-(lg?9:5)}" y1="${y.toFixed(1)}" x2="${K.tx-5}" y2="${y.toFixed(1)}" class="${lg?"ins-tick-l":"ins-tick"}"/>`;
+    if(lg)ticks+=`<text class="ins-num-sm" x="${K.tx-25}" y="${(y+3.5).toFixed(1)}" text-anchor="middle">${t}</text>`;
+  }
+  return `<path d="M ${K.x} ${K.y} h ${K.w} l -8 ${K.h-14} a 7 7 0 0 1 -7 6 h -${K.w-30} a 7 7 0 0 1 -7 -6 z" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.5"/>
+   <path d="M ${K.x+7} ${K.y+26} h ${K.w-14} l -5 ${K.h-40} h -${K.w-24} z" fill="#f2b25c" opacity="0.7"/>
+   <line x1="${K.tx}" y1="${K.y70-8}" x2="${K.tx}" y2="${K.bulbY}" stroke="var(--muted)" stroke-width="5" stroke-linecap="round"/>
+   <line x1="${K.tx}" y1="${yT.toFixed(1)}" x2="${K.tx}" y2="${K.bulbY}" stroke="var(--red)" stroke-width="3.4" stroke-linecap="round"/>
+   <circle cx="${K.tx}" cy="${K.bulbY}" r="6" fill="var(--red)"/>
+   ${ticks}
+   <text class="ins-num-sm" x="${K.x+K.w/2}" y="${K.y+K.h+18}" text-anchor="middle">${T("كأس الماء الدافئ · المسه للسكب","warm water beaker · tap to pour")}</text>`;
+}
+function lh2TrayInner(b){
+  const TR=LH2.GEO.TRAYICE,left=b.tray-b.cubesIn;let cubes="";
+  for(let i=0;i<left;i++){
+    const cx=TR.x+16+(i%3)*56,cy=TR.y+14+Math.floor(i/3)*42;
+    cubes+=`<rect x="${cx}" y="${cy}" width="40" height="32" rx="4" fill="#dff2fb" stroke="var(--ink)" stroke-width="1.3"/><path d="M ${cx+6} ${cy+9} l 10 -4 M ${cx+24} ${cy+23} l 9 -5" stroke="#a8c8dd" stroke-width="1.4" fill="none"/>`;
+  }
+  return `<rect x="${TR.x}" y="${TR.y}" width="${TR.w}" height="${TR.h}" rx="8" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.5"/>
+   ${cubes}
+   <text class="ins-num-sm" x="${TR.x+TR.w/2}" y="${TR.y-8}" text-anchor="middle">${T("صينية الجليد الجاف 0 °C · المس مكعبًا لإسقاطه","dry ice tray 0 °C · tap a cube to drop it")}</text>`;
+}
+function lh2SceneInner(session){
+  const b=session.bench,G=LH2.GEO,V=G.VES,TR=G.TRAY,ST=G.STIR;
+  const tray=b.setups.map((S,i)=>{
+    const x=TR.x+i*(TR.w+TR.gap),on=i===b.cur;
+    return `<rect x="${x}" y="${TR.y}" width="${TR.w}" height="${TR.h}" rx="9" fill="${on?"var(--surface2)":"var(--surface)"}" stroke="${on?"var(--teal)":"var(--line)"}" stroke-width="${on?2.4:1.2}"/>
+     <text x="${x+12}" y="${TR.y+19}" font-size="13" font-weight="700" fill="var(--ink)">${T("مسعر ","Calorimeter ")}${i+1}</text>
+     <text x="${x+12}" y="${TR.y+36}" font-size="11" fill="var(--muted)">${S.W!=null?("W = "+S.W.toFixed(1)+" g · "):""}${T("صفوف: ","rows: ")}${S.rows.length}</text>`;
+  }).join("");
+  const meltCube=b.pending?`<g transform="rotate(${b.stirAng} 196 236)"><rect x="183" y="223" width="26" height="26" rx="4" fill="#dff2fb" stroke="var(--ink)" stroke-width="1.3" opacity="0.92"/></g>`:"";
+  const selFrame=(()=>{
+    if(b.sel==="S"){const x=TR.x+b.cur*(TR.w+TR.gap);return `<rect x="${x-4}" y="${TR.y-4}" width="${TR.w+8}" height="${TR.h+8}" rx="11" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;}
+    if(b.sel==="R")return `<rect x="${ST.hit.x-4}" y="${ST.hit.y-4}" width="${ST.hit.w+8}" height="${ST.hit.h+8}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.phase==="calA"||b.phase==="calB"){const K=G.BK;return `<rect x="${K.x-6}" y="${K.y-64}" width="${K.w+12}" height="${K.h+76}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;}
+    if(b.phase==="ice"){const TI=G.TRAYICE;return `<rect x="${TI.x-6}" y="${TI.y-24}" width="${TI.w+12}" height="${TI.h+30}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;}
+    return "";
+  })();
+  return `
+   <defs>
+    <linearGradient id="lh2MetalG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa7ad"/><stop offset=".5" stop-color="#d7dee2"/><stop offset="1" stop-color="#828f96"/></linearGradient>
+   </defs>
+   <ellipse cx="400" cy="456" rx="330" ry="6" fill="#000" opacity=".08"/>
+   <rect class="pp-bench" x="8" y="450" width="784" height="9"/>
+   <rect class="pp-benchfront" x="8" y="459" width="784" height="11"/>
+   ${tray}
+   <text class="ins-num-sm" x="${V.x}" y="${V.y-10}">${T("مسعر معزول بمقلّب وترمومتر زجاجي","insulated calorimeter with stirrer and glass thermometer")}</text>
+   <rect x="${V.x+8}" y="208" width="${V.w-16}" height="90" rx="5" fill="#7db8d9" opacity="0.8"/>
+   ${meltCube}
+   <rect x="${V.x}" y="${V.y}" width="${V.w}" height="${V.h}" rx="9" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <rect x="${V.x-8}" y="${V.y-12}" width="${V.w+16}" height="12" rx="5" class="ins-metal"/>
+   <g transform="rotate(${b.stirAng} ${ST.cx} 120)">
+     <line x1="${ST.cx}" y1="${ST.top}" x2="${ST.cx}" y2="248" stroke="var(--ink)" stroke-width="3"/>
+     <ellipse cx="${ST.cx}" cy="254" rx="14" ry="5" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
+     <circle cx="${ST.cx}" cy="${ST.top}" r="7" fill="var(--amber)" stroke="var(--ink)" stroke-width="1.4"/>
+   </g>
+   ${lh2ThermoInner(b)}
+   ${lh2StripInner(b)}
+   <rect x="110" y="306" width="180" height="10" rx="3" class="ins-metal"/>
+   <rect x="193" y="316" width="14" height="24" fill="url(#lh2MetalG)" stroke="var(--ink)" stroke-width="0.8"/>
+   ${lh2BalInner(lhBalance(b))}
+   ${(b.phase==="calA"||b.phase==="calB")?lh2BeakerInner(b):""}
+   ${b.phase==="ice"?lh2TrayInner(b):""}
+   ${selFrame}`;
+}
+function buildLh2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="R";
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="lh2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="lh2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل الحرارة الكامنة لانصهار الجليد: اختر مسعرًا من صينية المسعرات أعلى المشهد، وقلّب بالمقلّب بلمسه أو سحبه صعودًا وهبوطًا، واسكب الماء الدافئ بلمس كأسه، وأسقط مكعبات الجليد بلمسها في صينيتها، والأسهم تنقّل الاختيار بين التحكمات","The latent heat of fusion workspace: choose a calorimeter from the calorimeter tray at the top of the scene, stir with the stirrer by tapping it or dragging it up and down, pour the warm water by tapping its beaker, drop the ice cubes by tapping them in their tray, and the arrow keys move the selection between the controls")}"><svg id="lh2Svg" viewBox="0 0 ${LH2.GEO.W} ${LH2.GEO.H}" role="img" aria-label="${T("منصة مسعر واقعية: مسعر معزول بمقلّب وترمومتر زجاجي بشريط مقياس مكبّر فوق ميزان قرصي، وكأس ماء دافئ بترمومتره، وصينية مكعبات جليد جاف، وثلاثة مسعرات محفوظة أعلى المشهد","A realistic calorimeter bench: an insulated calorimeter with a stirrer and a glass thermometer with a magnified scale strip on a dial balance, a warm water beaker with its own thermometer, a tray of dry ice cubes, and three preserved calorimeters at the top of the scene")}"></svg></div>
+   <div id="lh2Read" style="margin-top:6px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="lh2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="lh2Rec" style="flex:1;min-height:52px"></button>
+   </div>
+   <p class="small lab-hint" id="lh2Hint"></p>
+   <div id="lh2TblPanel" style="display:none"></div>
+   <div id="lh2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#lh2Hint");
+  const svg=q("#lh2Svg");
+  const paintScene=()=>{
+    if(svg)svg.innerHTML=lh2SceneInner(session);
+    const settled=lhSettled(b),dispT=lhDispT(b),bal=lhBalance(b);
+    const st=q("#lh2State");
+    if(st)st.textContent=T("ثوابت المنصة المعلنة: الحرارة النوعية للماء ","Stated bench constants: the specific heat of water ")+"c = 4.186 J/g/K"+T("، والجليد جاف عند "," , the ice is dry at ")+"0 °C"+T("، والنموذج معزول فلا فقد إلى الغرفة. تعمل الآن على المسعر "," , and the model is insulated so there is no loss to the room. You are working on calorimeter ")+(b.cur+1)+T(" من ثلاثة، وكل مسعر يحتفظ بمعايرته وصفوفه كما تركته."," of three, and every calorimeter keeps its calibration and rows exactly as you left them.");
+    const rd=q("#lh2Read");
+    if(rd){
+      rd.innerHTML=session.finished?`<p class="small" style="text-align:center;margin:0">${T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")}</p>`
+      :b.phase==="calA"?`<p class="small" style="text-align:center;margin:0">${T("خطوة المعايرة 1 من 2 على المسعر ","Calibration step 1 of 2 on calorimeter ")}${b.cur+1}${T(": في المسعر 100 g ماء بارد. اقرأ كتلته على الميزان القرصي ("," : the calorimeter holds 100 g of cold water. Read its mass on the dial balance (")}${bal}${T(" g) وحرارته على الترمومتر وشريطه المكبّر ("," g) and its temperature on the thermometer and its magnified strip (")}${dispT.toFixed(1)}${T(" °C)، ثم اضغط زر التسجيل فيُختم الرقمان الواقفان نفسيهما."," °C), then press the record button and the two standing numbers themselves will be stamped.")}</p>`
+      :b.phase==="calB"?`<p class="small" style="text-align:center;margin:0">${T("خطوة المعايرة 2 من 2: اقرأ حرارة الماء الدافئ على ترمومتر كأسه المرسوم (","Calibration step 2 of 2: read the warm water temperature on the thermometer of its drawn beaker (")}${b.calTrue.T2.toFixed(1)}${T(" °C)، ثم المس الكأس نفسه فيُسكب الماء في المسعر وتُختم حرارته الواقفة مع السكب."," °C), then touch the beaker itself and the water pours into the calorimeter, its standing temperature stamped with the pour.")}</p>`
+      :b.phase==="calMix"?(!settled?`<p class="small" style="text-align:center;margin:0">${T("الخليط يتحرك نحو حرارة اتزانه: قلّب بالمقلّب بيدك وانتظر استقرار الترمومتر، فالتسجيل مرفوض والحرارة تتحرك.","The mixture is moving towards its equilibrium temperature: stir with the stirrer by hand and wait for the thermometer to settle, for recording is refused while the temperature moves.")}</p>`
+        :b.stirs<3?`<p class="small" style="text-align:center;margin:0">${T("استقرت الحرارة لكن الخليط لم يُقلَّب بما يكفي: قلّب بالمقلّب بيدك ثلاث مرات على الأقل (قلّبت ","The temperature has settled but the mixture has not been stirred enough: stir with the stirrer by hand at least three times (you have stirred ")}${b.stirs}${T(") حتى تتجانس الحرارة."," ) so the temperature becomes uniform.")}</p>`
+        :`<p class="small" style="text-align:center;margin:0">${T("الخليط متجانس ومستقر: الميزان يقف عند ","The mixture is uniform and settled: the balance stands at ")}${bal}${T(" g والترمومتر عند "," g and the thermometer at ")}${dispT.toFixed(1)}${T(" °C، واضغط زر التسجيل فيُختم الرقمان ويُحسب مكافئك المائي منهما."," °C, and press the record button and the two numbers will be stamped and your water equivalent computed from them.")}</p>`)
+      :b.phase==="setup"?`<p class="small" style="text-align:center;margin:0">${T("المعايرة اكتملت ومكافئك المائي من أرقامك ","The calibration is complete and your water equivalent from your numbers is ")}${b.W!=null?b.W.toFixed(1):"—"}${T(" g. جُهّز المسعر بماء دافئ جديد: اقرأ كتلته على الميزان ("," g. The calorimeter has been prepared with fresh warm water: read its mass on the balance (")}${bal}${T(" g) وحرارته على الترمومتر ("," g) and its temperature on the thermometer (")}${dispT.toFixed(1)}${T(" °C) وسجّلهما قبل أي جليد."," °C) and record both before any ice.")}</p>`
+      :b.pending?(!settled?`<p class="small" style="text-align:center;margin:0">${T("المكعب يذوب والحرارة تنخفض نحو اتزانها الجديد: قلّب بيدك وانتظر الاستقرار، فالتسجيل مرفوض والحرارة تتحرك.","The cube is melting and the temperature is falling towards its new equilibrium: stir by hand and wait for settling, for recording is refused while the temperature moves.")}</p>`
+        :b.stirs<3?`<p class="small" style="text-align:center;margin:0">${T("استقرت حرارة الحصة: قلّب بالمقلّب بيدك ثلاث مرات على الأقل (قلّبت ","The portion temperature has settled: stir with the stirrer by hand at least three times (you have stirred ")}${b.stirs}${T(") حتى تتجانس حرارة الخليط، ثم سجّل."," ) so the mixture temperature becomes uniform, then record.")}</p>`
+        :`<p class="small" style="text-align:center;margin:0">${T("الحصة جاهزة للتسجيل: الميزان يقف عند ","The portion is ready to record: the balance stands at ")}${bal}${T(" g والترمومتر عند "," g and the thermometer at ")}${dispT.toFixed(1)}${T(" °C، واضغط زر التسجيل فيُختم الرقمان الواقفان نفسيهما."," °C, and press the record button and the two standing numbers themselves will be stamped.")}</p>`)
+      :b.cubesIn===0?`<p class="small" style="text-align:center;margin:0">${T("سجّلت الماء الدافئ: كتلته ","You recorded the warm water: its mass is ")}${b.setup?b.setup.mw.toFixed(0):"—"}${T(" g وحرارته "," g and its temperature ")}${b.setup?b.setup.T1.toFixed(1):"—"}${T(" °C. المس مكعبًا في صينية الجليد لإسقاطه في الماء بيدك."," °C. Touch a cube in the ice tray to drop it into the water by hand.")}</p>`
+      :`<p class="small" style="text-align:center;margin:0">${T("سجّلت ","You have recorded ")}${session.rows.length}${T(" حصص من أربع على الأقل على هذا المسعر. المس مكعبًا آخر من الصينية، أو افتح جدولك وتبويب الاستخراج إن بلغ انخفاضك الكلي 15 °C على الأقل."," portions of at least four on this calorimeter. Touch another cube from the tray, or open your table and the extraction section once your total fall reaches at least 15 °C.")}</p>`;
+    }
+    const rc=q("#lh2Rec");
+    if(rc)rc.textContent=
+      session.finished?T("انتهت التجربة","The experiment is finished")
+      :b.phase==="calA"?T("تسجيل الماء البارد (الميزان والترمومتر الواقفان)","Record the cold water (the standing balance and thermometer)")
+      :b.phase==="calB"?T("اسكب الماء الدافئ في المسعر","Pour the warm water into the calorimeter")
+      :b.phase==="calMix"?(!settled?T("انتظر استقرار حرارة الخليط أولًا","Wait for the mixture temperature to settle first"):b.stirs<3?T("قلّب بيدك ثلاث مرات على الأقل أولًا","Stir by hand at least three times first"):T("تسجيل الخليط وحساب المكافئ المائي","Record the mixture and compute the water equivalent"))
+      :b.phase==="setup"?T("تسجيل الماء الدافئ (الميزان والترمومتر الواقفان)","Record the warm water (the standing balance and thermometer)")
+      :!b.pending?(b.cubesIn===0?T("المس مكعبًا من الصينية أولًا","Touch a cube from the tray first"):T("المس مكعبًا آخر أو افتح الاستخراج","Touch another cube, or open the extraction"))
+      :!settled?T("انتظر استقرار حرارة الحصة أولًا","Wait for the portion temperature to settle first")
+      :b.stirs<3?T("قلّب بيدك ثلاث مرات على الأقل أولًا","Stir by hand at least three times first")
+      :T("تسجيل الحصة ","Record portion ")+(session.rows.length+1);
+    const tb=q("#lh2TblBtn");if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+session.rows.length+")";
+  };
+  /* The bench top level mirrors the current setup for the
+     shipped lh* functions; every full paint first saves the
+     standing fields back into the current setup object, so the
+     table, graph and extraction of the setup being worked on
+     always read its live state, and a later switch preserves it. */
+  const paint=()=>{lh2Save(session);paintScene();paintLh2Data(session);};
+  session._lh2Paint=paint;
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#lh2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#lh2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  const stir=()=>{
+    if(session.finished)return;
+    b.stirs++;b.stirAng=b.stirAng===14?-14:14;
+    hint.textContent=T("قلّبت الخليط بالمقلّب بيدك (","You stirred the mixture with the stirrer by hand (")+b.stirs+T("): التجانس يقرّب الترمومتر من حرارة الخليط الحقيقية الواحدة، ولا قراءة اتزان قبل التقليب الكافي والاستقرار معًا."," stirring): stirring brings the thermometer towards the single true temperature of the mixture, and there is no equilibrium reading before enough stirring and settling together.");
+    paintScene();
+  };
+  const pour=()=>{
+    if(session.finished||b.phase!=="calB")return;
+    /* The pour stamps the standing temperature of the beaker
+       thermometer itself: the value the learner just read on its
+       drawn scale, exact on the 0.5 deg C grid by construction. */
+    b.cal.T2=b.calTrue.T2;
+    b.phase="calMix";b.stirs=0;
+    hint.textContent=T("سكبت الماء الدافئ في المسعر بلمس كأسه: الحرارة تنتقل من الدافئ إلى البارد والمسعر حتى يتجانس الخليط عند حرارة واحدة. قلّب بالمقلّب بيدك وانتظر استقرار الترمومتر، فالتسجيل مرفوض والحرارة تتحرك.","You poured the warm water into the calorimeter by touching its beaker: heat passes from the warm water to the cold water and the calorimeter until the mixture becomes uniform at one temperature. Stir with the stirrer by hand and wait for the thermometer to settle, for recording is refused while the temperature moves.");
+    paint();
+  };
+  const addCube=()=>{
+    if(session.finished)return;
+    if(b.phase!=="ice"){hint.textContent=T("لا جليد قبل إكمال المعايرة وتسجيل الماء الدافئ: الجليد يدخل على ماء معروف الكتلة والحرارة والمكافئ، وإلا لا اتزان يُحسب.","No ice before completing the calibration and recording the warm water: the ice goes into water of known mass, temperature and equivalent, otherwise there is no balance to compute.");return;}
+    if(b.pending){hint.textContent=T("مكعب يذوب الآن ولم تسجّل حصته بعد: قلّب وانتظر الاستقرار وسجّل الحصة الحالية أولًا، فكل حصة تُسجل قبل إضافة التي بعدها.","A cube is melting now and its portion is not recorded yet: stir, wait for settling and record the current portion first, for each portion is recorded before adding the next.");return;}
+    if(b.cubesIn>=b.tray){hint.textContent=T("فرغت صينية الجليد على هذا المسعر: لا مكعبات أخرى في إعداده. أكمل من قسم الرسم والاستخراج إن بلغت أربع حصص وانخفاضًا كليًا 15 °C على الأقل، أو بدّل إلى مسعر آخر من الصينية أعلى المشهد.","The ice tray of this calorimeter is empty: there are no more cubes in its setup. Continue from the graph and extraction section if you have reached four portions and a total fall of at least 15 °C, or switch to another calorimeter from the tray at the top of the scene.");return;}
+    b.cubesIn++;b.pending=true;b.stirs=0;
+    hint.textContent=T("التقطت مكعبًا من الصينية وأسقطته في المسعر بيدك: الميزان صعد بكتلة المكعب، والجليد يذوب آخذًا حرارته من الماء الدافئ فتنخفض الحرارة نحو اتزان جديد. قلّب بيدك وانتظر الاستقرار الكامل قبل القراءة.","You picked a cube from the tray and dropped it into the calorimeter by hand: the balance rose by the mass of the cube, and the ice is melting, taking its heat from the warm water, so the temperature falls towards a new equilibrium. Stir by hand and wait for complete settling before reading.");
+    paint();
+  };
+  const switchSetup=i=>{
+    if(i===b.cur||i<0||i>=b.setups.length)return;
+    lh2Save(session);lh2Load(session,i);
+    hint.textContent=T("بدّلت إلى المسعر ","You switched to calorimeter ")+(i+1)+T(": معايرته وصفوفه محفوظة كما تركتها، وكل مسعر يُكمل من حيث وقف."," : its calibration and rows are preserved exactly as you left them, and every calorimeter resumes where it stopped.");
+    paint();
+  };
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through the
+     letterbox aware transform. Every tap acts at pointerdown
+     itself: a setup cell switches, the beaker pours, an ice cube
+     drops, and the stirrer stirs once at the touch and once more
+     per stroke of a vertical drag, tracked by its pointer id
+     and ending only at pointerup or pointercancel for that same
+     id: a move that reports buttons = 0 never cancels it. Hit
+     areas cover the whole drawing of each control. */
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/LH2.GEO.W,r.height/LH2.GEO.H);
+    const ox=(r.width-LH2.GEO.W*sc)/2,oy=(r.height-LH2.GEO.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  let drag=null;
+  if(svg){
+    svg.addEventListener("pointerdown",e=>{
+      if(drag)return;
+      const p=svgPt(e),G=LH2.GEO,TR=G.TRAY,ST=G.STIR;
+      for(let i=0;i<b.setups.length;i++){
+        const x=TR.x+i*(TR.w+TR.gap);
+        if(p.x>=x&&p.x<=x+TR.w&&p.y>=TR.y&&p.y<=TR.y+TR.h){b.sel="S";switchSetup(i);paintScene();return;}
+      }
+      if(session.finished)return;
+      if(p.x>=ST.hit.x&&p.x<=ST.hit.x+ST.hit.w&&p.y>=ST.hit.y&&p.y<=ST.hit.y+ST.hit.h){
+        b.sel="R";drag={id:e.pointerId,lastY:p.y};
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        stir();e.preventDefault();return;
+      }
+      if(b.phase==="calA"||b.phase==="calB"){
+        const K=G.BK;
+        if(p.x>=K.x-8&&p.x<=K.x+K.w+8&&p.y>=K.y-70&&p.y<=K.y+K.h+26){
+          b.sel="A";
+          if(b.phase==="calB")pour();
+          else hint.textContent=T("الكأس ينتظر خطوته: سجّل الماء البارد أولًا بزر التسجيل، ثم اقرأ حرارة الكأس والمسه للسكب.","The beaker is waiting for its step: record the cold water first with the record button, then read the beaker temperature and touch it to pour.");
+          paintScene();return;
+        }
+      }
+      if(b.phase==="ice"){
+        const TI=G.TRAYICE;
+        if(p.x>=TI.x-6&&p.x<=TI.x+TI.w+6&&p.y>=TI.y-26&&p.y<=TI.y+TI.h+6){b.sel="A";addCube();paintScene();return;}
+      }
+    });
+    svg.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const p=svgPt(e);
+      if(Math.abs(p.y-drag.lastY)>=26){drag.lastY=p.y;stir();}
+    });
+    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    svg.addEventListener("pointerup",endDrag);
+    svg.addEventListener("pointercancel",endDrag);
+  }
+  const sceneBox=q("#lh2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const order=["S","R","A"];
+    let ix=order.indexOf(b.sel);if(ix<0)ix=1;
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      const d=e.key==="ArrowRight"?1:-1;
+      if(b.sel==="S")switchSetup((b.cur+d+b.setups.length)%b.setups.length);
+      else if(b.sel==="R")stir();
+      else if(b.sel==="A"){if(b.phase==="calB")pour();else if(b.phase==="ice")addCube();}
+      paintScene();return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.sel==="R")stir();
+      else if(b.sel==="A"){if(b.phase==="calB")pour();else if(b.phase==="ice")addCube();}
+      paintScene();
+    }
+  });
+  q("#lh2Rec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    /* Every stamp below is a standing displayed value itself:
+       the balance needle's mass from lhBalance and the
+       thermometer's standing temperature from lhDispT, each at
+       its own least count. Displayed equals stored equals used. */
+    if(b.phase==="calA"){
+      b.cal={m1:lhBalance(b),T1:lhDispT(b)};
+      b.phase="calB";
+      hint.textContent=T("سجّلت الماء البارد: كتلته ","You recorded the cold water: its mass is ")+b.cal.m1.toFixed(0)+T(" g وحرارته "," g and its temperature ")+b.cal.T1.toFixed(1)+T(" °C كما وقفا على الجهازين. الآن اقرأ حرارة الماء الدافئ على ترمومتر كأسه والمس الكأس للسكب."," °C, exactly as they stood on the two instruments. Now read the warm water temperature on the thermometer of its beaker and touch the beaker to pour.");
+      paint();return;
+    }
+    if(b.phase==="calB"){pour();return;}
+    if(b.phase==="calMix"){
+      if(!lhSettled(b)){hint.textContent=T("التسجيل مرفوض وحرارة الخليط تتحرك: قراءة أثناء الانتقال ليست قراءة اتزان. انتظر حتى يقف الترمومتر عند حرارة الخليط تمامًا.","Recording is refused while the mixture temperature is moving: a reading during the transition is not an equilibrium reading. Wait until the thermometer stands at the mixture temperature completely.");return;}
+      if(b.stirs<3){hint.textContent=T("التسجيل مرفوض قبل التقليب الكافي: حرارة الخليط قد لا تكون متجانسة بعد، والترمومتر يقرأ منطقته هو. قلّب بالمقلّب بيدك ثلاث مرات على الأقل.","Recording is refused before enough stirring: the mixture temperature may not be uniform yet, and the thermometer reads its own neighbourhood. Stir with the stirrer by hand at least three times.");return;}
+      const total=lhBalance(b),Tm=lhDispT(b);
+      const m2=total-b.cal.m1,den=Tm-b.cal.T1;
+      if(!(m2>0)||!(den>=2)){hint.textContent=T("القراءتان الواقفتان لا تعطيان خلطًا صالحًا: كتلة الدافئ المضافة أو ارتفاع حرارة البارد غير موجبين بما يكفي.","The two standing readings do not give a valid mixture: the added warm mass or the rise of the cold water is not positive enough.");return;}
+      const W=(m2*(b.cal.T2-Tm)-b.cal.m1*den)/den;
+      if(!(W>0&&W<=60)){hint.textContent=T("المكافئ المائي المحسوب من القراءات الواقفة ","The water equivalent computed from the standing readings, ")+W.toFixed(1)+T(" g، خارج المدى المعقول لمسعر."," g, is outside the reasonable range for a calorimeter.");return;}
+      b.W=Math.round(W*10)/10;
+      b.phase="setup";b.stirs=0;b.Tcur=b.T1true;
+      hint.textContent=T("حُسب المكافئ المائي من قراءاتك الواقفة: W يساوي [","The water equivalent was computed from your standing readings: W equals [")+m2.toFixed(0)+T(" في ("," times (")+b.cal.T2.toFixed(1)+T(" ناقص "," minus ")+Tm.toFixed(1)+T(") ناقص "," ) minus ")+b.cal.m1.toFixed(0)+T(" في ("," times (")+Tm.toFixed(1)+T(" ناقص "," minus ")+b.cal.T1.toFixed(1)+T(")] على (",") ] over (")+Tm.toFixed(1)+T(" ناقص "," minus ")+b.cal.T1.toFixed(1)+T(") يساوي "," ) equals ")+b.W.toFixed(1)+T(" g. هذا المكافئ هو ما سيدخل اتزان الطاقة في كل حصص هذا المسعر. جُهّز المسعر الآن بماء دافئ جديد: اقرأ كتلته وحرارته وسجّلهما."," g. This equivalent is what will enter the energy balance of every portion of this calorimeter. The calorimeter has now been prepared with fresh warm water: read its mass and temperature and record both.");
+      paint();return;
+    }
+    if(b.phase==="setup"){
+      b.setup={mw:lhBalance(b),T1:lhDispT(b)};
+      b.phase="ice";
+      hint.textContent=T("سجّلت الماء الدافئ: كتلته ","You recorded the warm water: its mass is ")+b.setup.mw.toFixed(0)+T(" g وحرارته "," g and its temperature ")+b.setup.T1.toFixed(1)+T(" °C، وبمكافئك المائي "," °C, and with your water equivalent of ")+b.W.toFixed(1)+T(" g صارت الكتلة الفعالة "," g the effective mass is ")+(b.setup.mw+b.W).toFixed(1)+T(" g. صينية الجليد فيها "," g. The ice tray holds ")+b.tray+T(" مكعبات جافة عند 0 °C: المس أول مكعب لإسقاطه."," dry cubes at 0 °C: touch the first cube to drop it.");
+      paint();return;
+    }
+    /* phase ice */
+    if(!b.pending){hint.textContent=T("لا حصة تنتظر التسجيل: المس مكعبًا من الصينية أولًا، وقلّب وانتظر استقراره، ثم سجّل.","No portion is waiting to be recorded: touch a cube from the tray first, stir and wait for it to settle, then record.");return;}
+    if(!lhSettled(b)){hint.textContent=T("التسجيل مرفوض وحرارة الخليط تتحرك: الجليد ما زال يذوب والحرارة تنخفض، وقراءة الآن ليست قراءة اتزان. انتظر حتى يقف الترمومتر تمامًا.","Recording is refused while the mixture temperature is moving: the ice is still melting and the temperature is still falling, and a reading now is not an equilibrium reading. Wait until the thermometer stands completely.");return;}
+    if(b.stirs<3){hint.textContent=T("التسجيل مرفوض قبل التقليب الكافي: قرب الجليد الذائب أبرد من باقي الخليط، والترمومتر يقرأ منطقته هو. قلّب بالمقلّب بيدك ثلاث مرات على الأقل.","Recording is refused before enough stirring: near the melting ice it is colder than in the rest of the mixture, and the thermometer reads its own neighbourhood. Stir with the stirrer by hand at least three times.");return;}
+    const prevBal=session.rows.length?session.rows[session.rows.length-1].bal:b.setup.mw;
+    const bal=lhBalance(b),Tf=lhDispT(b);
+    session.rows.push({bal:bal,Tf:Tf});
+    b.pending=false;
+    hint.textContent=T("سجّلت الحصة ","You recorded portion ")+session.rows.length+T(": قراءة ميزان "," : a balance reading of ")+bal.toFixed(0)+T(" g فكتلة جليدها "," g, so its ice mass is ")+(bal-prevBal).toFixed(0)+T(" g، وحرارة اتزانها "," g, and its equilibrium temperature ")+Tf.toFixed(1)+T(" °C. حصصك الآن "," °C. Your portions are now ")+session.rows.length+T(" من أربع على الأقل، وانخفاضك الكلي "," of at least four, and your total fall is ")+(b.setup.T1-Tf).toFixed(1)+T(" °C من 15 °C على الأقل لبوابة الاستخراج."," °C of at least 15 °C for the extraction gate.");
+    paint();
+  };
+  paint();
+  /* One time base: lhTick advances the mixture temperature on
+     the bench's own clock, and the thermometer column, its
+     magnified strip and the balance needle all render from that
+     same standing state, so the instruments can never disagree.
+     The scene repaints only when a displayed value changes, and
+     a full paint runs when the settled state flips. */
+  let lastKey="",lastSettled=lhSettled(b);
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    lhTick(session);
+    const key=[lhDispT(b),lhSettled(b)?1:0,b.phase,b.cubesIn,b.stirAng,b.pending?1:0,b.cur].join("|");
+    if(key!==lastKey){lastKey=key;paintScene();}
+    const sNow=lhSettled(b);
+    if(sNow!==lastSettled){lastSettled=sNow;paint();}
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintLh2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#lh2TblPanel"),pD=stage.querySelector("#lh2Data");
+  if(!pT||!pD)return;
+  const b=session.bench,S=b.setups[b.cur],f=lh2Fit(S);
+  let th=`<p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: الحرارة النوعية للماء c تساوي ","The stated bench constants: the specific heat of water c is ")}<b dir="ltr">4.186 J/g/K</b>${T("، والجليد جاف عند "," , the ice is dry at ")}<b dir="ltr">0 °C</b>${T("، والنموذج معزول فلا فقد إلى الغرفة. كتلة جليد كل حصة هي فرق قراءة الميزان بعد ذوبانها وقراءته قبلها، والتراكمية هي فرق القراءة الحالية وقراءة الماء الدافئ الابتدائية، وكل القيم في الجدول من قراءاتك الواقفة المختمة على المسعر "," , and the model is insulated so there is no loss to the room. The ice mass of each portion is the difference between the balance reading after it melted and its reading before it, the cumulative mass is the difference between the current reading and the initial warm water reading, and every value in the table comes from your own stamped standing readings on calorimeter ")}${b.cur+1}.</p>`;
+  if(S.cal){
+    th+=`<p class="small" style="margin:8px 0 0">${T("خطوة المعايرة: ماء بارد ","Calibration step: cold water ")}<b dir="ltr">${S.cal.m1.toFixed(0)} g</b>${T(" عند "," at ")}<b dir="ltr">${S.cal.T1.toFixed(1)} °C</b>${S.cal.T2!=null?T("، وماء دافئ أضفته عند "," , and warm water you added at ")+"<b dir=\"ltr\">"+S.cal.T2.toFixed(1)+" °C</b>":""}${S.W!=null?T("، فالمكافئ المائي من قراءاتك W يساوي "," , so the water equivalent from your readings is W = ")+"<b dir=\"ltr\">"+S.W.toFixed(1)+" g</b>":""}</p>`;
+  }else{
+    th+=`<p class="small" style="margin:8px 0 0">${T("لا معايرة بعد على هذا المسعر: حدد مكافئه المائي أولًا بخلط الماء الدافئ بالبارد في خطوة المعايرة، فبدونه لا يدخل المسعر في اتزان الطاقة.","No calibration yet on this calorimeter: determine its water equivalent first by mixing the warm water with the cold in the calibration step, for without it the calorimeter does not enter the energy balance.")}</p>`;
+  }
+  if(S.setup){
+    th+=`<p class="small" style="margin:8px 0 0">${T("الماء الدافئ المسجّل: كتلته ","Recorded warm water: its mass is ")}<b dir="ltr">${S.setup.mw.toFixed(0)} g</b>${T(" وحرارته الابتدائية "," and its initial temperature ")}<b dir="ltr">${S.setup.T1.toFixed(1)} °C</b>${T("، فالكتلة الفعالة مع المكافئ "," , so the effective mass with the equivalent is ")}<b dir="ltr">${(S.setup.mw+S.W).toFixed(1)} g</b>.</p>`;
+  }
+  if(!S.rows.length){
+    th+=`<p class="small" style="margin:8px 0 0">${T("لا حصص جليد بعد على هذا المسعر.","No ice portions yet on this calorimeter.")}</p>`;
+  }else{
+    const body=S.rows.map((r,i)=>{
+      const p=f?f.pts[i]:null;
+      return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.bal.toFixed(0)}</td><td dir="ltr">${p?p.dMi.toFixed(0):"-"}</td><td dir="ltr">${p?p.mi.toFixed(0):"-"}</td><td dir="ltr">${r.Tf.toFixed(1)}</td><td dir="ltr">${p?Math.round(p.Qout):"-"}</td><td dir="ltr">${p?Math.round(p.Qw):"-"}</td><td dir="ltr">${p?Math.round(p.Qm):"-"}</td><td dir="ltr">${p&&isFinite(p.Lk)?p.Lk.toFixed(1):"-"}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-dellh2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;
+    }).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("الحصة","Portion")}</th><th>${T("الميزان (g)","Balance (g)")}</th><th>${T("جليد الحصة (g)","Portion ice (g)")}</th><th>${T("الجليد التراكمي (g)","Cumulative ice (g)")}</th><th>${T("حرارة الاتزان (°C)","Equilibrium temp (°C)")}</th><th>${T("حرارة مفقودة (J)","Heat lost (J)")}</th><th>${T("رفع ماء الذوبان (J)","Melt-water warming (J)")}</th><th>${T("حرارة الانصهار (J)","Melting heat (J)")}</th><th>${T("L للحصة (kJ/kg)","Portion L (kJ/kg)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  th+=`<p class="small" style="margin:8px 0 0">${T("حالة بوابات الاستخراج على هذا المسعر: المعايرة ","Extraction gate status on this calorimeter: calibration ")}${S.W!=null?T("محسوبة ✓","computed ✓"):T("غير محسوبة","not computed")}${T("، الماء الدافئ "," , warm water ")}${S.setup?T("مسجّل ✓","recorded ✓"):T("غير مسجّل","not recorded")}${T("، الحصص "," , portions ")}${AR(S.rows.length)}${T(" من 4 على الأقل"," of at least 4")}${f&&f.drop!=null?T("، والانخفاض الكلي الحالي "," , and the current total fall is ")+f.drop.toFixed(1)+T(" °C من 15 °C على الأقل."," °C of at least 15 °C."):""}</p>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-dellh2]").forEach(bt=>bt.onclick=()=>{
+    S.rows.splice(+bt.dataset.dellh2,1);
+    if(session._lh2Paint)session._lh2Paint();
+  });
+  const GS=b.setups[b.gSamp],gf=lh2Fit(GS);
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: الحرارة الكامنة لانصهار الجليد من حصصك","Graph and extraction: the latent heat of fusion of ice from your portions")}</h3>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">${b.setups.map((s2,i)=>`<button type="button" class="btn sm ${i===b.gSamp?"amber":"ghost"}" data-lh2chip="${i}">${T("مسعر ","Calorimeter ")}${i+1}${s2.W!=null?" · W = "+s2.W.toFixed(1)+" g":""}${T(" · صفوف "," · rows ")}${s2.rows.length}</button>`).join("")}</div>`;
+  if(gf&&gf.pts.length>=2){
+    const pts=gf.pts.filter(p=>p.mi>0&&p.Qm>0).map(p=>({x:p.mi,y:p.Qm}));
+    if(pts.length>=2){
+      let num=0,den=0;pts.forEach(p=>{num+=p.x*p.y;den+=p.x*p.x;});
+      out+=labPlot12(pts,{prefix:"lh2G",aria:T("رسم حرارة الانصهار الصافية مقابل كتلة الجليد الذائب من حصصك","Graph of the net melting heat against the melted ice mass from your portions"),xTitle:T("كتلة الجليد الذائب التراكمية (g)","Cumulative melted ice mass (g)"),yTitle:T("حرارة الانصهار الصافية (J)","Net melting heat (J)"),xMin:0,yMin:0,fit:den>0?{slope:num/den,inter:0}:null,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+    }
+  }
+  if(GS.W==null){
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج هذا المسعر بعد خطوة معايرته: المسعر يبرد مع الماء الدافئ ويفقد حرارة لا تظهر في أي قراءة ميزان أو ترمومتر، ومكافئه المائي الذي تحدده بنفسك من خلط الدافئ بالبارد هو وحده ما يدخله في اتزان الطاقة. بلا مكافئ محسوب من قراءاتك لا اتزان ولا حرارة كامنة.","The extraction of this calorimeter opens after its calibration step: the calorimeter cools with the warm water and gives out heat that appears in no balance or thermometer reading, and its water equivalent, which you determine yourself by mixing warm with cold, is the only thing that brings it into the energy balance. Without an equivalent computed from your readings there is no balance and no latent heat.")}</p>`;
+    pD.innerHTML=out;wireLh2Chips(session,pD);return;
+  }
+  if(!GS.setup){
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج بعد تسجيل الماء الدافئ على هذا المسعر: اتزان الطاقة يحتاج كتلته وحرارته الابتدائية من قراءتيك الواقفتين، فهما أصل كل حصة تراكمية بعد ذلك.","The extraction opens after you record the warm water on this calorimeter: the energy balance needs its mass and initial temperature from your own two standing readings, for they are the origin of every cumulative portion after that.")}</p>`;
+    pD.innerHTML=out;wireLh2Chips(session,pD);return;
+  }
+  if(GS.rows.length<4){
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج الحرارة الكامنة حين تكمل أربع حصص جليد على الأقل على هذا المسعر: قيمة الحصة الأولى وحدها تحمل أكبر أثر لتقريب الترمومتر لنصف درجة لأن كتلة جليدها أصغر ما تكون، والمتوسط الذي يوسّط أخطاء التقريب يحتاج حصصًا عدة. سجّلت حتى الآن ","The extraction of the latent heat opens when you complete at least four ice portions on this calorimeter: the value of the first portion alone carries the largest effect of the thermometer rounding to half a degree, because its ice mass is the smallest of all, and the mean that averages out the rounding errors needs several portions. You have recorded so far ")}${AR(GS.rows.length)}${T(" حصص."," portions.")}</p>`;
+    pD.innerHTML=out;wireLh2Chips(session,pD);return;
+  }
+  if(gf.bad||!gf.pts.every(p=>isFinite(p.Lk))){
+    out+=`<p class="small" style="margin:8px 0 0">${T("حصص هذا المسعر لا تعطي اتزان طاقة صالحًا: حصة ما كتلة جليدها غير موجبة أو حرارتها ليست دون الابتدائية أو قيمتها غير موجبة، فغالبًا قراءة أُخذت والحرارة تتحرك أو قبل التقليب. راجع الجدول واحذف الحصة الشاذة أو أعد قياسها بعد التقليب والاستقرار.","The portions of this calorimeter do not give a valid energy balance: some portion has a non-positive ice mass, or its temperature is not below the initial one, or its value is not positive, so most likely a reading was taken while the temperature was moving or before stirring. Review the table and delete the row off the balance or remeasure it after stirring and settling.")}</p>`;
+    pD.innerHTML=out;wireLh2Chips(session,pD);return;
+  }
+  if(!(gf.drop>=15)){
+    out+=`<p class="small" style="margin:8px 0 0">${T("حصص هذا المسعر مجمّعة عند انخفاض حراري صغير: انخفاضك الكلي الحالي ","The portions of this calorimeter are bunched at a small temperature fall: your current total fall is ")}${gf.drop.toFixed(1)}${T(" °C فقط. عند انخفاض صغير يلتهم تقريب الترمومتر لنصف درجة نسبة كبيرة من فرق الحرارة الذي يقوم عليه الاتزان كله، فتهتز قيم الحصص ويهتز متوسطها مع كل تقريب. أكمل حصصك من الصينية حتى يبلغ الانخفاض الكلي 15 °C على الأقل، فيحمل الاتزان وزنه من فروق حرارة كبيرة أمام أصغر تدريج الترمومتر ويستقر المتوسط."," °C only. At a small fall, the rounding of the thermometer to half a degree eats a large fraction of the temperature difference on which the whole balance rests, so the portion values shake and their mean shakes with every rounding. Complete your portions from the tray until the total fall reaches at least 15 °C, so the balance takes its weight from temperature differences that are large against the least count of the thermometer and the mean steadies.")}</p>`;
+    pD.innerHTML=out;wireLh2Chips(session,pD);return;
+  }
+  const ex=lh2Extract(GS);
+  const rowsHtml=ex.f.pts.map((p,i)=>`<div class="lab-xrow"><span>${T("قيمة الحصة ","Value of portion ")}${i+1}${T(" (جليد تراكمي "," (cumulative ice ")}${p.mi.toFixed(0)}${T(" g عند "," g at ")}${p.Tf.toFixed(1)}${T(" °C)"," °C)")}</span><b dir="ltr">${p.Lk.toFixed(1)} kJ/kg</b></div>`).join("");
+  out+=`<div class="lab-extract">
+     ${rowsHtml}
+     <div class="lab-xrow"><span>${T("الخطوة 1: حرارة الانصهار الصافية لكل حصة هي ما فقده الماء والمسعر ناقص ما رفع ماء الذوبان إلى حرارة الاتزان، وقيمتها للحصة الأخيرة من أرقامك","Step 1: the net melting heat of each portion is what the water and calorimeter lost minus what raised the melt water to the equilibrium temperature, and its value for the last portion, from your numbers")}</span><b dir="ltr">${Math.round(ex.f.pts[ex.f.pts.length-1].Qm)} J</b></div>
+     <div class="lab-xrow"><span>${T("الخطوة 2: متوسط قيم L من حصصك كلها (النتيجة المعتمدة)","Step 2: the mean of the L values from all your portions (the adopted result)")}</span><b dir="ltr">${ex.mean.toFixed(1)} kJ/kg</b></div>
+     <div class="lab-xrow"><span>${T("فحص الرسم: ميل خط حرارة الانصهار مقابل كتلة الجليد من نقاطك (مارّ بالأصل)","Graph check: the slope of the melting heat against ice mass line from your points (through the origin)")}</span><b dir="ltr">${ex.slope.toFixed(1)} J/g</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة للحرارة الكامنة لانصهار الجليد","The accepted latent heat of fusion of ice")}</span><b dir="ltr">334 kJ/kg</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطئك في L (من المتوسط)","Your percentage error in L (from the mean)")}</span><b dir="ltr">${ex.err.toFixed(2)}%</b></div>
+   </div>
+   <p class="small" style="margin:10px 0 0">${ex.err<=3.5?T("حكم الاستخراج: متوسط الحرارة الكامنة من حصصك يطابق القيمة المقبولة ضمن حد الدقة المطلوب (3.5 بالمئة)، ويتفق معه ميل خط حرارة الانصهار من نقاطك نفسها، فالاتزان والرسم يحملان الثابت نفسه، وقيمة L واحدة على المسعرات الثلاثة لأنها خاصية الجليد لا خاصية جهازك.","Extraction verdict: the mean latent heat from your portions matches the accepted value within the required accuracy bound (3.5 percent), and the slope of the melting heat line from your own points agrees with it, so the balance and the graph carry the same constant, and L is one value on all three calorimeters because it is a property of the ice, not of your apparatus."):T("حكم الاستخراج: متوسطك أبعد من حد الدقة المطلوب (3.5 بالمئة) عن المقبول: راجع قراءاتك، فالحصة الشاذة هي غالبًا حرارة قُرئت قبل الاستقرار أو قبل التقليب الكافي، أو حد رفع ماء الذوبان أُهمل في حسابك اليدوي.","Extraction verdict: your mean is farther than the required accuracy bound (3.5 percent) from the accepted value: review your readings, for the portion off the line is most likely a temperature read before settling or before enough stirring, or the melt-water warming term dropped in your hand calculation.")}</p>`;
+  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  out+=`<button class="btn primary block" id="lh2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pD.innerHTML=out;wireLh2Chips(session,pD);
+  const fb=pD.querySelector("#lh2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    try{window.LAB_REPORT={n:72,rows:GS.rows.map(r=>[+r.bal,+r.Tf.toFixed(1)]),meta:{setup:b.gSamp+1,W:GS.W,mw:GS.setup.mw,T1:GS.setup.T1,mean:+ex.mean.toFixed(1),slope:+ex.slope.toFixed(1)},result:{sym:"L",value:+ex.mean.toFixed(1),unit:"kJ/kg",accepted:334,errPct:ex.err}};}catch(e){}
+    const explain=T(
+      "قست الحرارة الكامنة لانصهار الجليد بيدك على المسعر "+AR(b.gSamp+1)+": بدأت بمعايرته فخلطت "+AR(GS.cal.m1.toFixed(0))+" g ماء بارد عند "+AR(GS.cal.T1.toFixed(1))+" °C مع ماء دافئ عند "+AR(GS.cal.T2.toFixed(1))+" °C وقرأت حرارة الخليط على الترمومتر وشريطه المكبّر بعد التقليب والاستقرار، فحُسب مكافئك المائي W = "+AR(GS.W.toFixed(1))+" g من قراءاتك الواقفة. ثم سجّلت ماء دافئًا كتلته "+AR(GS.setup.mw.toFixed(0))+" g عند "+AR(GS.setup.T1.toFixed(1))+" °C على الميزان القرصي والترمومتر، وأسقطت مكعبات الجليد الجاف من صينيتها بلمسها واحدًا فواحدًا، تقلّب بعد كل مكعب وتنتظر الاستقرار ثم يُختم الميزان والترمومتر كما وقفا، فأكملت "+AR(GS.rows.length)+" حصص بانخفاض حراري كلي "+AR(ex.f.drop.toFixed(1))+" °C. جاءت قيم L لحصصك "+ex.f.pts.map(p=>AR(p.Lk.toFixed(1))).join("، ")+" kJ/kg، ومتوسطها "+AR(ex.mean.toFixed(1))+" kJ/kg بنسبة خطأ "+AR(ex.err.toFixed(2))+" بالمئة عن المقبول 334 kJ/kg، ووافقه ميل خط حرارة الانصهار "+AR(ex.slope.toFixed(1))+" J/g. الدرس: حرارة الانصهار مخفية في تغير الحالة لا في ارتفاع الحرارة، واتزان الطاقة لا يكتمل إلا بالمكافئ المائي للمسعر وحد رفع ماء الذوبان، ومتوسط حصص عدة يوسّط أخطاء تقريب الترمومتر التي تزن في الحصة الأولى أكثر من أي حصة.",
+      "You measured the latent heat of fusion of ice by hand on calorimeter "+(b.gSamp+1)+": you began by calibrating it, mixing "+GS.cal.m1.toFixed(0)+" g of cold water at "+GS.cal.T1.toFixed(1)+" °C with warm water at "+GS.cal.T2.toFixed(1)+" °C and reading the mixture temperature on the thermometer and its magnified strip after stirring and settling, so your water equivalent was computed from your standing readings as W = "+GS.W.toFixed(1)+" g. Then you recorded warm water of mass "+GS.setup.mw.toFixed(0)+" g at "+GS.setup.T1.toFixed(1)+" °C on the dial balance and the thermometer, and dropped the dry ice cubes from their tray by touching them one by one, stirring after each cube and waiting for settling before the balance and thermometer were stamped as they stood, completing "+GS.rows.length+" portions with a total temperature fall of "+ex.f.drop.toFixed(1)+" °C. The L values of your portions came out as "+ex.f.pts.map(p=>p.Lk.toFixed(1)).join(", ")+" kJ/kg, with a mean of "+ex.mean.toFixed(1)+" kJ/kg, an error of "+ex.err.toFixed(2)+"% against the accepted 334 kJ/kg, and the slope of the melting heat line agreed at "+ex.slope.toFixed(1)+" J/g. The lesson: the heat of fusion is hidden in the change of state, not in a temperature rise; the energy balance is complete only with the water equivalent of the calorimeter and the melt-water warming term; and the mean of several portions averages out the thermometer rounding errors that weigh most on the first portion.");
+    completeExp(session.exp,score,explain);
+    if(session._lh2Paint)session._lh2Paint();
+  };
+}
+function wireLh2Chips(session,pD){
+  pD.querySelectorAll("button[data-lh2chip]").forEach(bt=>bt.onclick=()=>{
+    session.bench.gSamp=+bt.dataset.lh2chip;
+    if(session._lh2Paint)session._lh2Paint();
+  });
+}
+
+/* ---------------- Experiment 73: Joule's law, electrical heating ---------------- */
+/* The geometry below is this bench's single source of truth:
+   the scene drawing, the pointer hit tests, the thermometer
+   and strip maps, the balance needle map and the two meter
+   needle maps all read JL2.GEO and the jl2* functions, so a
+   reading the learner takes by eye from the drawing is the
+   value the record button stamps (jlBalance for the mass,
+   jlDispT for the temperature, the set voltage and V/R for the
+   two meters, b.heatT for the stopwatch). The shipped jl*
+   physics, gates, fits and scoring are reused unchanged. */
+const JL2={
+  GEO:{W:800,H:480,
+    CHIP:{x:20,y:8,w:136,h:40,gap:8},
+    VES:{x:115,y:178,w:150,h:134},
+    THERM:{x:228,y80:70,px:2.7,bulbY:286},
+    STRIP:{x:288,w:54,y0:100,y1:272,px:14},
+    BAL:{cx:190,cy:392,r:50,max:250},
+    STIR:{cx:158,top:88,hit:{x:108,y:78,w:100,h:100}},
+    BK:{x:382,y:206,w:118,h:100,tx:472,y70:116,px:5.6,bulbY:246},
+    WATCH:{x:520,y:12,w:264,h:70},
+    UNIT:{x:520,y:96,w:264,h:238},
+    VM:{cx:580,cy:176,r:42,max:15},
+    AM:{cx:706,cy:176,r:42,max:5},
+    PADS:{x:538,y:238,w:64,h:38,gap:10},
+    SW:{px:566,py:398,len:104,base:{x:526,y:330,w:220,h:92},hit:{x:516,y:318,w:240,h:110}}
+  }
+};
+function jl2ThermY(T){const TH=JL2.GEO.THERM;return TH.y80+(80-T)*TH.px;}
+function jl2StripY(b,T){const S=JL2.GEO.STRIP;return (S.y0+S.y1)/2+(jlDispT(b)-T)*S.px;}
+function jl2BalPt(m,r){const B=JL2.GEO.BAL,a=(-135+270*m/B.max)*Math.PI/180;return [B.cx+r*Math.sin(a),B.cy-r*Math.cos(a)];}
+function jl2BalInner(m){
+  const B=JL2.GEO.BAL;let ticks="",nums="";
+  for(let v=0;v<=B.max;v+=5){
+    const lg=v%50===0,md=v%25===0,p1=jl2BalPt(v,B.r-2),p2=jl2BalPt(v,B.r-2-(lg?10:(md?8:5)));
+    ticks+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" class="${lg?"ins-tick-l":"ins-tick"}"/>`;
+    if(lg){const pn=jl2BalPt(v,B.r-23);nums+=`<text class="ins-num-sm" x="${pn[0].toFixed(1)}" y="${(pn[1]+3.5).toFixed(1)}" text-anchor="middle">${v}</text>`;}
+  }
+  const nd=jl2BalPt(m,B.r-14),tl=jl2BalPt(m,-12);
+  return `<circle class="ins-face" cx="${B.cx}" cy="${B.cy}" r="${B.r}"/>
+   ${ticks}${nums}
+   <text class="ins-unit" x="${B.cx}" y="${B.cy+28}" text-anchor="middle">g</text>
+   <line x1="${tl[0].toFixed(1)}" y1="${tl[1].toFixed(1)}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}" stroke="#d43a2f" stroke-width="2.6" stroke-linecap="round"/>
+   <circle class="ins-hub" cx="${B.cx}" cy="${B.cy}" r="6"/>
+   <text class="ins-lc" x="${B.cx+B.r+12}" y="${B.cy+4}">LC = 1 g</text>
+   <text class="ins-num-sm" x="${B.cx-B.r-12}" y="${B.cy+4}" text-anchor="end">${T("ميزان قرصي","dial balance")}</text>`;
+}
+function jl2ThermoInner(b){
+  const TH=JL2.GEO.THERM;let ticks="";
+  for(let t=0;t<=80;t+=2){
+    const y=jl2ThermY(t),lg=t%10===0;
+    ticks+=`<line x1="${TH.x+5}" y1="${y.toFixed(1)}" x2="${TH.x+5+(lg?9:6)}" y2="${y.toFixed(1)}" class="${lg?"ins-tick-l":"ins-tick"}"/>`;
+    if(lg)ticks+=`<text class="ins-num-sm" x="${TH.x+21}" y="${(y+3.5).toFixed(1)}" text-anchor="middle">${t}</text>`;
+  }
+  const yT=jl2ThermY(b.Tcur),hasWater=b.phase!=="elec";
+  return `<line x1="${TH.x}" y1="62" x2="${TH.x}" y2="${TH.bulbY}" stroke="var(--muted)" stroke-width="7" stroke-linecap="round"/>
+   ${hasWater?`<line x1="${TH.x}" y1="${yT.toFixed(1)}" x2="${TH.x}" y2="${TH.bulbY}" stroke="var(--red)" stroke-width="4.6" stroke-linecap="round"/><circle cx="${TH.x}" cy="${TH.bulbY}" r="8" fill="var(--red)"/>`:""}
+   ${ticks}
+   <text class="ins-num-sm" x="${TH.x}" y="56" text-anchor="middle">°C</text>`;
+}
+function jl2StripInner(b){
+  const S=JL2.GEO.STRIP,C=jlDispT(b),cy=(S.y0+S.y1)/2;let ticks="";
+  for(let k=-12;k<=12;k++){
+    const Tv=C+k*0.5,y=cy-k*0.5*S.px;
+    if(y<S.y0+3||y>S.y1-3)continue;
+    const isInt=k%2===0;
+    ticks+=`<line x1="${S.x+3}" y1="${y.toFixed(1)}" x2="${S.x+3+(isInt?12:8)}" y2="${y.toFixed(1)}" stroke="#5b6672" stroke-width="${isInt?1.3:0.8}"/>`;
+    if(isInt)ticks+=`<text x="${S.x+S.w-3}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="var(--ink)">${Number.isInteger(Tv)?Tv:Tv.toFixed(1)}</text>`;
+  }
+  const yT=Math.max(S.y0+2,Math.min(S.y1-2,cy+(C-b.Tcur)*S.px));
+  return `<rect x="${S.x}" y="${S.y0}" width="${S.w}" height="${S.y1-S.y0}" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.4"/>
+   ${b.phase!=="elec"?`<rect x="${S.x+S.w/2-5}" y="${yT.toFixed(1)}" width="10" height="${(S.y1-2-yT).toFixed(1)}" fill="var(--red)" opacity="0.85"/>`:""}
+   ${ticks}
+   <line x1="${S.x}" y1="${cy}" x2="${S.x+S.w}" y2="${cy}" stroke="var(--teal)" stroke-width="1" stroke-dasharray="3 3"/>
+   <text class="ins-num-sm" x="${S.x+S.w/2}" y="${S.y1+16}" text-anchor="middle">${T("شريط مكبّر","magnified strip")}</text>
+   <text class="ins-lc" x="${S.x+S.w/2}" y="${S.y0-8}" text-anchor="middle">LC = 0.5 °C</text>`;
+}
+function jl2MeterInner(M,val,unit,steps,fmt){
+  const pt=(v,r)=>{const a=(-135+270*v/M.max)*Math.PI/180;return [M.cx+r*Math.sin(a),M.cy-r*Math.cos(a)];};
+  let ticks="",nums="";
+  for(let k=0;k<=steps.n;k++){
+    const v=k*steps.minor,kind=steps.kind(k);
+    const p1=pt(v,M.r-2),p2=pt(v,M.r-2-(kind===2?10:(kind===1?7:4.5)));
+    ticks+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" class="${kind===2?"ins-tick-l":"ins-tick"}"/>`;
+    if(kind===2){const pn=pt(v,M.r-21);nums+=`<text class="ins-num-sm" x="${pn[0].toFixed(1)}" y="${(pn[1]+3.5).toFixed(1)}" text-anchor="middle">${fmt(v)}</text>`;}
+  }
+  const nd=pt(val,M.r-13),tl=pt(val,-10);
+  return `<circle class="ins-face" cx="${M.cx}" cy="${M.cy}" r="${M.r}"/>
+   ${ticks}${nums}
+   <text class="ins-unit" x="${M.cx}" y="${M.cy+24}" text-anchor="middle">${unit}</text>
+   <line x1="${tl[0].toFixed(1)}" y1="${tl[1].toFixed(1)}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}" stroke="#d43a2f" stroke-width="2.4" stroke-linecap="round"/>
+   <circle class="ins-hub" cx="${M.cx}" cy="${M.cy}" r="5"/>`;
+}
+function jl2BeakerInner(b){
+  const K=JL2.GEO.BK,yT=K.y70+(70-b.calTrue.T2)*K.px;let ticks="";
+  for(let t=50;t<=70;t++){
+    const y=K.y70+(70-t)*K.px,lg=t%5===0;
+    ticks+=`<line x1="${K.tx-5-(lg?9:5)}" y1="${y.toFixed(1)}" x2="${K.tx-5}" y2="${y.toFixed(1)}" class="${lg?"ins-tick-l":"ins-tick"}"/>`;
+    if(lg)ticks+=`<text class="ins-num-sm" x="${K.tx-25}" y="${(y+3.5).toFixed(1)}" text-anchor="middle">${t}</text>`;
+  }
+  return `<path d="M ${K.x} ${K.y} h ${K.w} l -8 ${K.h-14} a 7 7 0 0 1 -7 6 h -${K.w-30} a 7 7 0 0 1 -7 -6 z" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.5"/>
+   <path d="M ${K.x+7} ${K.y+26} h ${K.w-14} l -5 ${K.h-40} h -${K.w-24} z" fill="#f2b25c" opacity="0.7"/>
+   <line x1="${K.tx}" y1="${K.y70-8}" x2="${K.tx}" y2="${K.bulbY}" stroke="var(--muted)" stroke-width="5" stroke-linecap="round"/>
+   <line x1="${K.tx}" y1="${yT.toFixed(1)}" x2="${K.tx}" y2="${K.bulbY}" stroke="var(--red)" stroke-width="3.4" stroke-linecap="round"/>
+   <circle cx="${K.tx}" cy="${K.bulbY}" r="6" fill="var(--red)"/>
+   ${ticks}
+   <text class="ins-num-sm" x="${K.x+K.w/2}" y="${K.y+K.h+18}" text-anchor="middle">${T("كأس الماء الدافئ · المسه للسكب","warm water beaker · tap to pour")}</text>`;
+}
+function jl2SceneInner(session){
+  const b=session.bench,G=JL2.GEO,V=G.VES,ST=G.STIR,U=G.UNIT,PD=G.PADS,SW=G.SW,WA=G.WATCH;
+  const hasWater=b.phase!=="elec";
+  const glow=b.swOn&&b.Vset!=null?Math.min(0.85,0.25+b.Vset*b.Vset/LAB_JL.R/60):0;
+  const chips=[1,2].map(stg=>{
+    const x=G.CHIP.x+(stg-1)*(G.CHIP.w+G.CHIP.gap),on=b.stage===stg,ex=jlExtract(session,stg);
+    return `<rect x="${x}" y="${G.CHIP.y}" width="${G.CHIP.w}" height="${G.CHIP.h}" rx="9" fill="${on?"var(--surface2)":"var(--surface)"}" stroke="${on?"var(--teal)":"var(--line)"}" stroke-width="${on?2.4:1.2}"/>
+     <text x="${x+12}" y="${G.CHIP.y+17}" font-size="13" font-weight="700" fill="var(--ink)">${T("المرحلة ","Stage ")}${stg}</text>
+     <text x="${x+12}" y="${G.CHIP.y+33}" font-size="11" fill="var(--muted)">${ex?("J = "+ex.J.toFixed(3)+" J/cal"):T("صفوف: ","rows: ")+jlRows(b,stg).length}</text>`;
+  }).join("");
+  const pads=[6,9,12].map((v,i)=>{
+    const x=PD.x+i*(PD.w+PD.gap),sel=b.Vset===v,locked=b.phase!=="elec"||!!b.elec[b.stage]||(b.stage===2&&b.elec[1]&&b.elec[1].Vset===v);
+    return `<rect x="${x}" y="${PD.y}" width="${PD.w}" height="${PD.h}" rx="8" fill="${sel?"var(--amber)":"#46525b"}" opacity="${locked&&!sel?0.45:1}"/>
+     <text x="${x+PD.w/2}" y="${PD.y+25}" text-anchor="middle" fill="${sel?"#1c2329":"#ffffff"}" font-size="15" font-weight="700" dir="ltr">${v} V</text>`;
+  }).join("");
+  const bladeA=b.swOn?-4:-40;
+  const selFrame=(()=>{
+    if(b.sel==="R")return `<rect x="${ST.hit.x-4}" y="${ST.hit.y-4}" width="${ST.hit.w+8}" height="${ST.hit.h+8}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.sel==="V")return `<rect x="${PD.x-6}" y="${PD.y-6}" width="${3*PD.w+2*PD.gap+12}" height="${PD.h+12}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.sel==="W")return `<rect x="${SW.hit.x-4}" y="${SW.hit.y-4}" width="${SW.hit.w+8}" height="${SW.hit.h+8}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.phase==="calA"||b.phase==="calB"){const K=G.BK;return `<rect x="${K.x-6}" y="${K.y-76}" width="${K.w+12}" height="${K.h+88}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;}
+    return "";
+  })();
+  const markTxt=b.phase!=="run"?"":b.atMark?T("عند علامة ","at mark ")+(LAB_JL.INT*b.markK)+" s":b.markK<=b.Kmax?T("العلامة التالية ","next mark ")+(LAB_JL.INT*b.markK)+" s":T("اكتملت الفواصل","intervals complete");
+  return `
+   <defs>
+    <linearGradient id="jl2UnitG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c4850"/><stop offset="1" stop-color="#232d34"/></linearGradient>
+    <linearGradient id="jl2MetalG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa7ad"/><stop offset=".5" stop-color="#d7dee2"/><stop offset="1" stop-color="#828f96"/></linearGradient>
+   </defs>
+   <ellipse cx="400" cy="456" rx="330" ry="6" fill="#000" opacity=".08"/>
+   <rect class="pp-bench" x="8" y="450" width="784" height="9"/>
+   <rect class="pp-benchfront" x="8" y="459" width="784" height="11"/>
+   ${chips}
+   <text class="ins-num-sm" x="${V.x}" y="${V.y-10}">${T("مسعر معزول بملف تسخين ومقلّب وترمومتر زجاجي","insulated calorimeter with heating coil, stirrer and glass thermometer")}</text>
+   ${hasWater?`<rect x="${V.x+8}" y="215" width="${V.w-16}" height="89" rx="5" fill="#7db8d9" opacity="0.8"/>`:""}
+   <path d="M 128 282 q 6 -13 12 0 q 6 13 12 0 q 6 -13 12 0 q 6 13 12 0 q 6 -13 12 0 q 6 13 12 0 q 6 -13 12 0 q 6 13 12 0 q 6 -13 12 0 q 6 13 12 0" fill="none" stroke="${glow>0?"#ff9a3c":"var(--ink)"}" stroke-width="${glow>0?3.6:2.6}" opacity="${glow>0?0.5+glow*0.5:0.9}"/>
+   ${glow>0?`<path d="M 128 282 q 6 -13 12 0 q 6 13 12 0 q 6 -13 12 0 q 6 13 12 0 q 6 -13 12 0 q 6 13 12 0 q 6 -13 12 0 q 6 13 12 0 q 6 -13 12 0 q 6 13 12 0" fill="none" stroke="#ffc46b" stroke-width="8" opacity="${(glow*0.45).toFixed(2)}"/>`:""}
+   <rect x="${V.x}" y="${V.y}" width="${V.w}" height="${V.h}" rx="9" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <rect x="${V.x-8}" y="${V.y-12}" width="${V.w+16}" height="12" rx="5" class="ins-metal"/>
+   <g transform="rotate(${b.stirAng} ${ST.cx} 124)">
+     <line x1="${ST.cx}" y1="${ST.top}" x2="${ST.cx}" y2="252" stroke="var(--ink)" stroke-width="3"/>
+     <ellipse cx="${ST.cx}" cy="258" rx="14" ry="5" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
+     <circle cx="${ST.cx}" cy="${ST.top}" r="7" fill="var(--amber)" stroke="var(--ink)" stroke-width="1.4"/>
+   </g>
+   ${jl2ThermoInner(b)}
+   ${jl2StripInner(b)}
+   <rect x="100" y="312" width="180" height="10" rx="3" class="ins-metal"/>
+   <rect x="183" y="322" width="14" height="22" fill="url(#jl2MetalG)" stroke="var(--ink)" stroke-width="0.8"/>
+   ${jl2BalInner(jlBalance(b))}
+   <path d="M 252 262 L 500 262 L 500 214 L ${U.x} 214" fill="none" stroke="${b.swOn?"#ff9a3c":"var(--muted)"}" stroke-width="2.4"/>
+   <path d="M 252 296 L 470 296 L 470 322 L ${U.x} 322" fill="none" stroke="var(--muted)" stroke-width="2.4"/>
+   ${(b.phase==="calA"||b.phase==="calB")?jl2BeakerInner(b):""}
+   <g>
+    <rect x="${U.x}" y="${U.y}" width="${U.w}" height="${U.h}" rx="10" fill="url(#jl2UnitG)" stroke="var(--ink)" stroke-width="1.5"/>
+    <text x="${U.x+16}" y="${U.y+20}" fill="#9fb2ba" font-size="11" font-weight="700">${T("مصدر القدرة · POWER SUPPLY","POWER SUPPLY")}</text>
+    <text x="${U.x+U.w-16}" y="${U.y+20}" text-anchor="end" fill="#9fb2ba" font-size="10.5" dir="ltr">COIL 3 Ω</text>
+    ${jl2MeterInner(G.VM,b.Vset==null?0:b.Vset,"V",{n:30,minor:0.5,kind:k=>k%6===0?2:(k%2===0?1:0)},v=>v.toFixed(0))}
+    ${jl2MeterInner(G.AM,(b.swOn&&b.Vset!=null)?b.Vset/LAB_JL.R:0,"A",{n:50,minor:0.1,kind:k=>k%10===0?2:(k%5===0?1:0)},v=>v.toFixed(0))}
+    <text class="ins-lc" x="${G.VM.cx}" y="${G.VM.cy+G.VM.r+14}" text-anchor="middle" fill="#9fb2ba">${T("فولتميتر","voltmeter")} · LC = 0.1 V</text>
+    <text class="ins-lc" x="${G.AM.cx}" y="${G.AM.cy+G.AM.r+14}" text-anchor="middle" fill="#9fb2ba">${T("أميتر","ammeter")} · LC = 0.05 A</text>
+    ${pads}
+    <rect x="${U.x+16}" y="286" width="${U.w-32}" height="36" rx="6" fill="#171f24"/>
+    <text x="${U.x+26}" y="301" fill="#dfe7ea" font-size="12.5" font-weight="700" dir="ltr">${b.Vset==null?"SET — V":("SET "+b.Vset.toFixed(1)+" V")}</text>
+    <text x="${U.x+26}" y="317" fill="${b.swOn?"#7fb069":"#9fb2ba"}" font-size="10.5" dir="ltr">${b.swOn&&b.Vset!=null?("I = "+(b.Vset/LAB_JL.R).toFixed(2)+" A · HEATING"):(b.elec[b.stage]?"CHECK RECORDED":"SWITCH OPEN")}</text>
+   </g>
+   <g>
+    <rect x="${SW.base.x}" y="${SW.base.y}" width="${SW.base.w}" height="${SW.base.h}" rx="8" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.5"/>
+    <rect x="${SW.px-8}" y="${SW.py-6}" width="16" height="12" rx="2" class="ins-metal"/>
+    <rect x="${SW.px+SW.len-8}" y="${SW.py-6}" width="16" height="12" rx="2" class="ins-metal"/>
+    <g transform="rotate(${bladeA} ${SW.px} ${SW.py})">
+      <line x1="${SW.px}" y1="${SW.py}" x2="${SW.px+SW.len}" y2="${SW.py}" stroke="var(--ink)" stroke-width="4.4" stroke-linecap="round"/>
+      <circle cx="${SW.px+SW.len+6}" cy="${SW.py}" r="7" fill="var(--amber)" stroke="var(--ink)" stroke-width="1.4"/>
+    </g>
+    <circle cx="${SW.px}" cy="${SW.py}" r="4.5" fill="var(--ink)"/>
+    <text class="ins-num-sm" x="${SW.base.x+SW.base.w/2}" y="${SW.base.y+SW.base.h+18}" text-anchor="middle">${T("مفتاح السكين · المسه للتبديل: ","knife switch · tap to toggle: ")}${b.swOn?T("مغلق","CLOSED"):T("مفتوح","OPEN")}</text>
+   </g>
+   <g>
+    <rect x="${WA.x}" y="${WA.y}" width="${WA.w}" height="${WA.h}" rx="10" fill="url(#jl2UnitG)" stroke="var(--ink)" stroke-width="1.5"/>
+    <text x="${WA.x+14}" y="${WA.y+18}" fill="#9fb2ba" font-size="10.5" font-weight="700">${T("ساعة الإيقاف · STOPWATCH","STOPWATCH")}</text>
+    <text x="${WA.x+WA.w-14}" y="${WA.y+18}" text-anchor="end" fill="#9fb2ba" font-size="10">${markTxt}</text>
+    <rect x="${WA.x+14}" y="${WA.y+24}" width="${WA.w-28}" height="34" rx="5" fill="#171f24"/>
+    <text x="${WA.x+WA.w/2}" y="${WA.y+50}" text-anchor="middle" fill="#dfe7ea" font-size="24" font-weight="700" font-family="monospace" dir="ltr">${jlWatch(b)}</text>
+   </g>
+   ${selFrame}`;
+}
+function buildJl2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="W";
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="jl2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="jl2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل قانون جول: قلّب بالمقلّب بلمسه أو سحبه، واسكب الماء الدافئ بلمس كأسه، واضبط الجهد بلمس وسادات الجهد على مصدر القدرة، وبدّل مفتاح السكين بلمسه، والأسهم تنقّل الاختيار بين التحكمات","The Joule's law workspace: stir with the stirrer by tapping it or dragging it, pour the warm water by tapping its beaker, set the voltage by tapping the voltage pads on the power supply, toggle the knife switch by tapping it, and the arrow keys move the selection between the controls")}"><svg id="jl2Svg" viewBox="0 0 ${JL2.GEO.W} ${JL2.GEO.H}" role="img" aria-label="${T("منصة قانون جول واقعية: مسعر فيه ملف تسخين ومقلّب وترمومتر زجاجي بشريط مكبّر فوق ميزان قرصي، ومصدر قدرة بفولتميتر وأميتر قرصيين ووسادات جهد ومفتاح سكين، وساعة إيقاف مرسومة","A realistic Joule's law bench: a calorimeter with a heating coil, a stirrer and a glass thermometer with a magnified strip on a dial balance, a power supply with analogue voltmeter and ammeter dials, voltage pads and a knife switch, and a drawn stopwatch")}"></svg></div>
+   <div id="jl2Read" style="margin-top:6px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="jl2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="jl2Rec" style="flex:1;min-height:52px"></button>
+   </div>
+   <p class="small lab-hint" id="jl2Hint"></p>
+   <div id="jl2TblPanel" style="display:none"></div>
+   <div id="jl2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#jl2Hint");
+  const svg=q("#jl2Svg");
+  const paintScene=()=>{
+    if(svg)svg.innerHTML=jl2SceneInner(session);
+    const dispT=jlDispT(b),bal=jlBalance(b);
+    const st=q("#jl2State");
+    if(st)st.textContent=T("ثوابت المنصة المعلنة: مقاومة ملف التسخين ","Stated bench constants: the resistance of the heating coil is ")+"3 Ω"+T("، والحرارة النوعية للماء "," , the specific heat of water is ")+"1 cal/g/K"+T("، والفواصل الزمنية المعلنة "," , the stated time intervals are ")+"60 s"+T(" من زمن إغلاق المفتاح، والنموذج معزول فلا فقد إلى الغرفة. أنت في المرحلة "," of closed switch time, and the model is insulated so there is no loss to the room. You are in stage ")+b.stage+T(" من مرحلتين عند قدرتين مختلفتين، والمكافئ المائي الذي قسته يدخل المرحلتين معًا."," of two stages at two different powers, and the water equivalent you measured enters both stages.");
+    const rd=q("#jl2Read");
+    if(rd){
+      rd.innerHTML=session.finished?`<p class="small" style="text-align:center;margin:0">${T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")}</p>`
+      :b.phase==="calA"?`<p class="small" style="text-align:center;margin:0">${T("خطوة المعايرة 1 من 2: في المسعر 100 g ماء بارد. اقرأ كتلته على الميزان القرصي (","Calibration step 1 of 2: the calorimeter holds 100 g of cold water. Read its mass on the dial balance (")}${bal}${T(" g) وحرارته على الترمومتر وشريطه المكبّر ("," g) and its temperature on the thermometer and its magnified strip (")}${dispT.toFixed(1)}${T(" °C)، ثم اضغط زر التسجيل فيُختم الرقمان الواقفان نفسيهما."," °C), then press the record button and the two standing numbers themselves will be stamped.")}</p>`
+      :b.phase==="calB"?`<p class="small" style="text-align:center;margin:0">${T("خطوة المعايرة 2 من 2: اقرأ حرارة الماء الدافئ على ترمومتر كأسه المرسوم (","Calibration step 2 of 2: read the warm water temperature on the thermometer of its drawn beaker (")}${b.calTrue.T2.toFixed(1)}${T(" °C)، ثم المس الكأس نفسه فيُسكب الماء في المسعر وتُختم حرارته الواقفة مع السكب."," °C), then touch the beaker itself and the water pours into the calorimeter, its standing temperature stamped with the pour.")}</p>`
+      :b.phase==="calMix"?(!jlSettled(b)?`<p class="small" style="text-align:center;margin:0">${T("الخليط يتحرك نحو حرارة اتزانه: قلّب بالمقلّب بيدك وانتظر استقرار الترمومتر، فالتسجيل مرفوض والحرارة تتحرك.","The mixture is moving towards its equilibrium temperature: stir with the stirrer by hand and wait for the thermometer to settle, for recording is refused while the temperature moves.")}</p>`
+        :b.stirs<3?`<p class="small" style="text-align:center;margin:0">${T("استقرت الحرارة عند حرارة الخليط، لكن التجانس يحتاج تقليبًا: قلّب بيدك ثلاث مرات على الأقل (قلّبت ","The temperature has settled at the mixture temperature, but uniformity needs stirring: stir by hand at least three times (you have stirred ")}${b.stirs}${T(")، ثم اضغط زر التسجيل فيُختم الميزان والترمومتر كما وقفا ويُحسب مكافئك المائي."," ), then press the record button and the balance and thermometer will be stamped as they stood and your water equivalent computed.")}</p>`
+        :`<p class="small" style="text-align:center;margin:0">${T("الخليط متجانس ومستقر: الميزان يقف عند ","The mixture is uniform and settled: the balance stands at ")}${bal}${T(" g والترمومتر عند "," g and the thermometer at ")}${dispT.toFixed(1)}${T(" °C، واضغط زر التسجيل فيُختم الرقمان ويُحسب مكافئك المائي منهما."," °C, and press the record button and the two numbers will be stamped and your water equivalent computed from them.")}</p>`)
+      :b.phase==="elec"?(b.elec[b.stage]?`<p class="small" style="text-align:center;margin:0">${T("سجّلت قراءتي المرحلة ","You recorded the readings of stage ")}${b.stage}${T(": الجهد "," : the voltage ")}${b.elec[b.stage].V.toFixed(1)}${T(" V والتيار "," V and the current ")}${b.elec[b.stage].I.toFixed(2)}${T(" A. المس مفتاح السكين لفتحه بيدك الآن فيُجهَّز ماء المرحلة."," A. Touch the knife switch to open it by hand now, and the water of the stage will be prepared.")}</p>`
+        :b.Vset==null?`<p class="small" style="text-align:center;margin:0">${T("الفحص الكهربائي للمرحلة ","The electrical check of stage ")}${b.stage}${T(": المس وسادة جهد على مصدر القدرة المرسوم (6 أو 9 أو 12 V)"," : touch a voltage pad on the drawn power supply (6, 9 or 12 V)")}${b.stage===2?T("، وبجهد مختلف عن جهد مرحلتك الأولى "," , with a voltage different from your stage 1 voltage ")+b.elec[1].V.toFixed(1)+T(" V (وسادته مقفلة)"," V (its pad is locked)"):""}${T("، ثم المس مفتاح السكين لإغلاقه فيمر التيار في الملف ويحيا الأميتر."," , then touch the knife switch to close it so the current passes through the coil and the ammeter comes alive.")}</p>`
+        :b.swOn?`<p class="small" style="text-align:center;margin:0">${T("المفتاح مغلق والتيار يمر في الملف: اقرأ الفولتميتر القرصي (","The switch is closed and the current passes through the coil: read the analogue voltmeter (")}${b.Vset.toFixed(1)}${T(" V) والأميتر القرصي ("," V) and the analogue ammeter (")}${(b.Vset/LAB_JL.R).toFixed(2)}${T(" A) كما تقف إبرتاهما، ثم اضغط زر التسجيل فيُختمان كما هما. هذه إطلاقة فحص قصيرة قبل تجهيز الماء، لا تدخل في قياسك."," A) exactly as their needles stand, then press the record button and they will be stamped as they are. This is a short check before the water is prepared, and it does not enter your measurement.")}</p>`
+        :`<p class="small" style="text-align:center;margin:0">${T("الجهد مضبوط على ","The voltage is set to ")}${b.Vset.toFixed(1)}${T(" V والمفتاح مفتوح: المس مفتاح السكين لإغلاقه بيدك لتمرّر التيار وتقرأ الأميتر، فالأميتر لا يحيا والمفتاح مفتوح."," V and the switch is open: touch the knife switch to close it by hand so the current passes and you read the ammeter, for the ammeter is not alive while the switch is open.")}</p>`)
+      :b.phase==="setup"?`<p class="small" style="text-align:center;margin:0">${T("جُهّز المسعر بماء المرحلة ","The calorimeter has been prepared with the water of stage ")}${b.stage}${T(": اقرأ كتلته على الميزان القرصي ("," : read its mass on the dial balance (")}${bal}${T(" g) وحرارته الابتدائية على الترمومتر ("," g) and its initial temperature on the thermometer (")}${dispT.toFixed(1)}${T(" °C) واضغط زر التسجيل قبل أي تسخين. جهد هذه المرحلة "," °C) and press the record button before any heating. The voltage of this stage is ")}${b.elec[b.stage].V.toFixed(1)}${T(" V وتيارها "," V and its current ")}${b.elec[b.stage].I.toFixed(2)}${T(" A."," A.")}</p>`
+      :b.atMark?`<p class="small" style="text-align:center;margin:0">${T("بلغت علامة الزمن ","You reached time mark ")}${LAB_JL.INT*b.markK}${T(" s وانفتحت الدائرة من مرحّل المنصة: الحرارة ثابتة الآن. قلّب بيدك ثلاث مرات على الأقل (قلّبت "," s and the bench relay opened the circuit: the temperature is steady now. Stir by hand at least three times (you have stirred ")}${b.stirs}${T(")، ثم اضغط زر التسجيل فيُختم زمن ساعة الإيقاف الواقف ("," ), then press the record button and the standing stopwatch time (")}${b.heatT.toFixed(2)}${T(" s) وحرارة الترمومتر الواقفة ("," s) and the standing thermometer temperature (")}${dispT.toFixed(1)}${T(" °C) معًا."," °C) will be stamped together.")}</p>`
+      :b.swOn?`<p class="small" style="text-align:center;margin:0">${T("التسخين يعمل: المفتاح مغلق والتيار ","Heating is running: the switch is closed and the current is ")}${b.elec[b.stage].I.toFixed(2)}${T(" A، والحرارة ترتفع بمعدل ثابت نحو علامة "," A, and the temperature rises at a constant rate towards the mark of ")}${LAB_JL.INT*b.markK}${T(" s وساعة الإيقاف تعدّ زمن الإغلاق وحده. فتح المفتاح الآن بلمسه يوقف التيار والحرارة والساعة معًا."," s, and the stopwatch counts the closed time alone. Opening the switch now by touching it stops the current, the temperature and the watch together.")}</p>`
+      :b.markK>b.Kmax?`<p class="small" style="text-align:center;margin:0">${T("أكملت فواصل هذه المرحلة كلها: انزل إلى قسم الرسم والاستخراج أسفل مساحة العمل.","You have completed all the intervals of this stage: go down to the graph and extraction section below the workspace.")}</p>`
+      :jlRows(b,b.stage).length===0&&b.heatT===0?`<p class="small" style="text-align:center;margin:0">${T("الماء مسجّل والجهد مضبوط: المس مفتاح السكين لإغلاقه بيدك وبدء الفاصل الزمني الأول 60 s.","The water is recorded and the voltage is set: touch the knife switch to close it by hand and start the first 60 s interval.")}</p>`
+      :`<p class="small" style="text-align:center;margin:0">${T("المفتاح مفتوح عند زمن تسخين ","The switch is open at a heating time of ")}${b.heatT.toFixed(2)}${T(" s: الحرارة ثابتة حيث وقفت والساعة واقفة. المس المفتاح لإغلاقه بيدك واستئناف التسخين نحو علامة "," s: the temperature holds where it stopped and the watch is stopped. Touch the switch to close it by hand and resume heating towards the mark of ")}${LAB_JL.INT*b.markK}${T(" s."," s.")}</p>`;
+    }
+    const rc=q("#jl2Rec");
+    if(rc)rc.textContent=
+      session.finished?T("انتهت التجربة","The experiment is finished")
+      :b.phase==="calA"?T("تسجيل الماء البارد (الميزان والترمومتر الواقفان)","Record the cold water (the standing balance and thermometer)")
+      :b.phase==="calB"?T("اسكب الماء الدافئ في المسعر","Pour the warm water into the calorimeter")
+      :b.phase==="calMix"?(!jlSettled(b)?T("انتظر استقرار حرارة الخليط أولًا","Wait for the mixture temperature to settle first"):b.stirs<3?T("قلّب بيدك ثلاث مرات على الأقل أولًا","Stir by hand at least three times first"):T("تسجيل الخليط وحساب المكافئ المائي","Record the mixture and compute the water equivalent"))
+      :b.phase==="elec"?(b.elec[b.stage]?T("سجّلت القراءتين: المس المفتاح لفتحه والمتابعة","Readings recorded: touch the switch to open it and continue"):b.Vset==null?T("المس وسادة جهد على المصدر أولًا","Touch a voltage pad on the supply first"):!b.swOn?T("المس مفتاح السكين لإغلاقه أولًا ليحيا الأميتر","Touch the knife switch to close it first so the ammeter comes alive"):T("تسجيل قراءتي الفولتميتر والأميتر الواقفتين","Record the standing voltmeter and ammeter readings"))
+      :b.phase==="setup"?T("تسجيل الماء المجهّز (الميزان والترمومتر الواقفان)","Record the prepared water (the standing balance and thermometer)")
+      :!b.atMark?T("سجّل الصف عند العلامة الزمنية التالية","Record the row at the next time mark")
+      :b.stirs<3?T("قلّب بيدك ثلاث مرات على الأقل أولًا","Stir by hand at least three times first")
+      :T("تسجيل الصف ","Record row ")+(jlRows(b,b.stage).length+1);
+    const tb=q("#jl2TblBtn");if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+(jlRows(b,1).length+jlRows(b,2).length)+")";
+  };
+  const paint=()=>{paintScene();paintJl2Data(session);};
+  session._jl2Paint=paint;
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#jl2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#jl2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  const stir=()=>{
+    if(session.finished)return;
+    b.stirs++;b.stirAng=b.stirAng===14?-14:14;
+    hint.textContent=T("قلّبت الماء بالمقلّب بيدك (","You stirred the water with the stirrer by hand (")+b.stirs+T("): التقليب يوزّع الحرارة حتى يقرأ الترمومتر حرارة الماء كله الواحدة، ولا قراءة عند علامة قبل التقليب الكافي والاستقرار معًا."," stirring): stirring distributes the heat until the thermometer reads the one temperature of all the water, and there is no reading at a mark before enough stirring and settling together.");
+    paintScene();
+  };
+  const pour=()=>{
+    if(session.finished||b.phase!=="calB")return;
+    /* The pour stamps the standing temperature of the beaker
+       thermometer itself: the value the learner just read on its
+       drawn scale, exact on the 0.5 deg C grid by construction. */
+    b.cal.T2=b.calTrue.T2;
+    b.phase="calMix";b.stirs=0;
+    hint.textContent=T("سكبت الماء الدافئ في المسعر بلمس كأسه: الحرارة تنتقل من الدافئ إلى البارد والمسعر حتى يتجانس الخليط عند حرارة واحدة. قلّب بالمقلّب بيدك وانتظر استقرار الترمومتر، فالتسجيل مرفوض والحرارة تتحرك.","You poured the warm water into the calorimeter by touching its beaker: heat passes from the warm water to the cold water and the calorimeter until the mixture becomes uniform at one temperature. Stir with the stirrer by hand and wait for the thermometer to settle, for recording is refused while the temperature moves.");
+    paint();
+  };
+  const flipSwitch=()=>{
+    if(session.finished)return;
+    if(b.phase==="elec"){
+      if(b.elec[b.stage]){
+        if(b.swOn){
+          b.swOn=false;b.phase="setup";
+          b.Tcur=jlWater(b,b.stage).T0;
+          hint.textContent=T("فتحت المفتاح بلمسه: جُهّز المسعر بماء جديد لهذه المرحلة. اقرأ كتلته على الميزان القرصي وحرارته الابتدائية على الترمومتر وسجّلهما قبل أي تسخين.","You opened the switch by touching it: the calorimeter has been prepared with fresh water for this stage. Read its mass on the dial balance and its initial temperature on the thermometer and record both before any heating.");
+        }else hint.textContent=T("المفتاح مفتوح أصلًا والقراءتان مسجلتان.","The switch is already open and the two readings are recorded.");
+        paint();return;
+      }
+      if(b.Vset==null){hint.textContent=T("المس وسادة جهد على مصدر القدرة أولًا: بلا جهد مضبوط لا تيار يمر ولا قراءة تُسجّل.","Touch a voltage pad on the power supply first: with no voltage set, no current passes and no reading is recorded.");return;}
+      b.swOn=!b.swOn;
+      hint.textContent=b.swOn?T("أغلقت مفتاح السكين بلمسه: مرّ التيار في الملف فتوهّج، وحيا الأميتر بإبرته عند التيار الحقيقي، والفولتميتر يعرض الجهد المضبوط. اقرأ الجهازين كما تقف إبرتاهما واضغط زر التسجيل.","You closed the knife switch by touching it: the current passed through the coil and it glowed, and the ammeter came alive with its needle at the true current, and the voltmeter shows the set voltage. Read both meters exactly as their needles stand and press the record button.")
+        :T("فتحت مفتاح السكين بلمسه: انقطع التيار وسكت الأميتر إلى الصفر وبرد توهج الملف، فلا قراءة تيار والمفتاح مفتوح.","You opened the knife switch by touching it: the current stopped, the ammeter fell silent to zero and the glow of the coil faded, so there is no current reading while the switch is open.");
+      paint();return;
+    }
+    if(b.phase!=="run"){hint.textContent=T("لا دور للمفتاح في هذه الخطوة بعد: أكمل الخطوة الحالية أولًا، فالمفتاح يعمل في الفحص الكهربائي وفي فواصل التسخين.","The switch has no role in this step yet: complete the current step first, for the switch works in the electrical check and in the heating intervals.");return;}
+    if(b.atMark){hint.textContent=T("أنت عند علامة زمنية والدائرة مفتوحة من مرحّل المنصة: قلّب بيدك واضغط زر التسجيل ليُختم زمن الساعة وحرارة الترمومتر كما وقفا أولًا، فالصف يُسجَّل عند علامته قبل بدء الفاصل التالي.","You are at a time mark and the circuit is open from the bench relay: stir by hand and press the record button so the watch time and the thermometer temperature are stamped as they stand first, for a row is recorded at its mark before the next interval begins.");return;}
+    if(!b.swOn&&b.markK>b.Kmax){hint.textContent=T("أكملت فواصل هذه المرحلة كلها (","You have completed all the intervals of this stage (")+b.Kmax+T(" فواصل): لا فاصل آخر حتى لا تتجاوز حرارة الماء حد المنصة الآمن. أكمل من قسم الرسم والاستخراج."," intervals): there is no further interval, so the water temperature does not pass the safe bench limit. Continue from the graph and extraction section.");return;}
+    b.swOn=!b.swOn;
+    hint.textContent=b.swOn?T("أغلقت مفتاح السكين بلمسه: عاد التيار إلى الملف وعادت الحرارة ترتفع وساعة الإيقاف تعدّ من حيث وقفت، نحو علامة ","You closed the knife switch by touching it: the current returned to the coil, the temperature rises again and the stopwatch counts on from where it stopped, towards the mark of ")+(LAB_JL.INT*b.markK)+T(" s."," s.")
+      :T("فتحت مفتاح السكين بلمسه: انقطع التيار فورًا فتوقفت الحرارة حيث هي وتوقفت ساعة الإيقاف معها، فالزمن لا يعدّ إلا والمفتاح مغلق. المسه من جديد لاستئناف الفاصل نفسه.","You opened the knife switch by touching it: the current stopped at once, so the temperature held where it is and the stopwatch stopped with it, for time counts only while the switch is closed. Touch it again to resume the same interval.");
+    paint();
+  };
+  const setVoltage=v=>{
+    if(session.finished||b.phase!=="elec"||b.elec[b.stage])return;
+    if(b.stage===2&&b.elec[1]&&b.elec[1].Vset===v){hint.textContent=T("جهد المرحلة الثانية يجب أن يختلف عن جهد الأولى: اختر جهدًا آخر حتى تؤكد الثابت نفسه عند قدرة مختلفة، فوسادة جهد الأولى مقفلة.","The voltage of the second stage must differ from that of the first: choose another voltage so you confirm the same constant at a different power, for the pad of the first voltage is locked.");paintScene();return;}
+    b.Vset=v;b.sel="V";
+    hint.textContent=T("ضبطت جهد المصدر على ","You set the supply voltage to ")+v+T(" V بلمس وسادته: إبرة الفولتميتر تقف عنده الآن، وتيار الملف عند إغلاق المفتاح سيكون "," V by touching its pad: the voltmeter needle stands at it now, and the coil current when the switch closes will be ")+(v/LAB_JL.R).toFixed(2)+T(" A لأن مقاومة الملف المعلنة 3 Ω."," A because the stated coil resistance is 3 Ω.");
+    paint();
+  };
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through the
+     letterbox aware transform. Every tap acts at pointerdown
+     itself: a voltage pad sets the voltage, the knife switch
+     toggles, the beaker pours, and the stirrer stirs once at the
+     touch and once more per stroke of a vertical drag, tracked
+     by its pointer id and ending only at pointerup or
+     pointercancel for that same id: a move that reports
+     buttons = 0 never cancels it. Hit areas cover the whole
+     drawing of each control. */
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/JL2.GEO.W,r.height/JL2.GEO.H);
+    const ox=(r.width-JL2.GEO.W*sc)/2,oy=(r.height-JL2.GEO.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  let drag=null;
+  if(svg){
+    svg.addEventListener("pointerdown",e=>{
+      if(session.finished||drag)return;
+      const p=svgPt(e),G=JL2.GEO,ST=G.STIR,PD=G.PADS,SW=G.SW;
+      for(let i=0;i<3;i++){
+        const x=PD.x+i*(PD.w+PD.gap);
+        if(p.x>=x&&p.x<=x+PD.w&&p.y>=PD.y&&p.y<=PD.y+PD.h){b.sel="V";setVoltage([6,9,12][i]);paintScene();return;}
+      }
+      if(p.x>=SW.hit.x&&p.x<=SW.hit.x+SW.hit.w&&p.y>=SW.hit.y&&p.y<=SW.hit.y+SW.hit.h){b.sel="W";flipSwitch();paintScene();return;}
+      if(p.x>=ST.hit.x&&p.x<=ST.hit.x+ST.hit.w&&p.y>=ST.hit.y&&p.y<=ST.hit.y+ST.hit.h){
+        b.sel="R";drag={id:e.pointerId,lastY:p.y};
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        stir();e.preventDefault();return;
+      }
+      if(b.phase==="calA"||b.phase==="calB"){
+        const K=G.BK;
+        if(p.x>=K.x-8&&p.x<=K.x+K.w+8&&p.y>=K.y-80&&p.y<=K.y+K.h+26){
+          b.sel="B";
+          if(b.phase==="calB")pour();
+          else hint.textContent=T("الكأس ينتظر خطوته: سجّل الماء البارد أولًا بزر التسجيل، ثم اقرأ حرارة الكأس والمسه للسكب.","The beaker is waiting for its step: record the cold water first with the record button, then read the beaker temperature and touch it to pour.");
+          paintScene();return;
+        }
+      }
+    });
+    svg.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const p=svgPt(e);
+      if(Math.abs(p.y-drag.lastY)>=26){drag.lastY=p.y;stir();}
+    });
+    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    svg.addEventListener("pointerup",endDrag);
+    svg.addEventListener("pointercancel",endDrag);
+  }
+  const sceneBox=q("#jl2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const order=["R","V","W","B"];
+    let ix=order.indexOf(b.sel);if(ix<0)ix=2;
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      const d=e.key==="ArrowRight"?1:-1;
+      if(b.sel==="R")stir();
+      else if(b.sel==="V"){const vs=[6,9,12];let vi=vs.indexOf(b.Vset);vi=vi<0?(d>0?0:2):(vi+d+3)%3;setVoltage(vs[vi]);}
+      else if(b.sel==="W")flipSwitch();
+      else if(b.sel==="B"&&b.phase==="calB")pour();
+      paintScene();return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.sel==="R")stir();
+      else if(b.sel==="W")flipSwitch();
+      else if(b.sel==="B"&&b.phase==="calB")pour();
+      paintScene();
+    }
+  });
+  q("#jl2Rec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    /* Every stamp below is a standing displayed value itself:
+       the balance needle's mass, the thermometer's standing
+       temperature, the two meter needles' voltage and current,
+       and the stopwatch's standing heating time at its mark.
+       Displayed equals stored equals used. */
+    if(b.phase==="calA"){
+      b.cal={m1:jlBalance(b),T1:jlDispT(b)};
+      b.phase="calB";
+      hint.textContent=T("سجّلت الماء البارد: كتلته ","You recorded the cold water: its mass is ")+b.cal.m1.toFixed(0)+T(" g وحرارته "," g and its temperature ")+b.cal.T1.toFixed(1)+T(" °C كما وقفا على الجهازين. الآن اقرأ حرارة الماء الدافئ على ترمومتر كأسه والمس الكأس للسكب."," °C, exactly as they stood on the two instruments. Now read the warm water temperature on the thermometer of its beaker and touch the beaker to pour.");
+      paint();return;
+    }
+    if(b.phase==="calB"){pour();return;}
+    if(b.phase==="calMix"){
+      if(!jlSettled(b)){hint.textContent=T("التسجيل مرفوض وحرارة الخليط تتحرك: قراءة أثناء الانتقال ليست قراءة اتزان. انتظر حتى يقف الترمومتر عند حرارة الخليط تمامًا.","Recording is refused while the mixture temperature is moving: a reading during the transition is not an equilibrium reading. Wait until the thermometer stands at the mixture temperature completely.");return;}
+      if(b.stirs<3){hint.textContent=T("التسجيل مرفوض قبل التقليب الكافي: حرارة الخليط قد لا تكون متجانسة بعد، والترمومتر يقرأ منطقته هو. قلّب بالمقلّب بيدك ثلاث مرات على الأقل.","Recording is refused before enough stirring: the mixture temperature may not be uniform yet, and the thermometer reads its own neighbourhood. Stir with the stirrer by hand at least three times.");return;}
+      const total=jlBalance(b),Tm=jlDispT(b);
+      const m2=total-b.cal.m1,den=Tm-b.cal.T1;
+      if(!(m2>0)||!(den>=2)){hint.textContent=T("القراءتان الواقفتان لا تعطيان خلطًا صالحًا: كتلة الدافئ المضافة أو ارتفاع حرارة البارد غير موجبين بما يكفي.","The two standing readings do not give a valid mixture: the added warm mass or the rise of the cold water is not positive enough.");return;}
+      const W=(m2*(b.cal.T2-Tm)-b.cal.m1*den)/den;
+      if(!(W>0&&W<=60)){hint.textContent=T("المكافئ المائي المحسوب من القراءات الواقفة ","The water equivalent computed from the standing readings, ")+W.toFixed(1)+T(" g، خارج المدى المعقول لمسعر."," g, is outside the reasonable range for a calorimeter.");return;}
+      b.W=Math.round(W*10)/10;
+      b.phase="elec";b.stirs=0;
+      hint.textContent=T("حُسب المكافئ المائي من قراءاتك الواقفة: W يساوي [","The water equivalent was computed from your standing readings: W equals [")+m2.toFixed(0)+T(" في ("," times (")+b.cal.T2.toFixed(1)+T(" ناقص "," minus ")+Tm.toFixed(1)+T(") ناقص "," ) minus ")+b.cal.m1.toFixed(0)+T(" في ("," times (")+Tm.toFixed(1)+T(" ناقص "," minus ")+b.cal.T1.toFixed(1)+T(")] على (",") ] over (")+Tm.toFixed(1)+T(" ناقص "," minus ")+b.cal.T1.toFixed(1)+T(") يساوي "," ) equals ")+b.W.toFixed(1)+T(" g. هذا المكافئ هو ما سيدخل الكتلة الفعالة في مرحلتيك. الآن افحص الدائرة كهربائيًا: المس وسادة جهد على المصدر والمس مفتاح السكين لإغلاقه واقرأ إبرتي الجهازين."," g. This equivalent is what will enter the effective mass of both your stages. Now check the circuit electrically: touch a voltage pad on the supply, touch the knife switch to close it, and read the needles of both meters.");
+      paint();return;
+    }
+    if(b.phase==="elec"){
+      if(b.elec[b.stage]){hint.textContent=T("القراءتان مسجلتان لهذه المرحلة: المس مفتاح السكين لفتحه بيدك لتجهيز الماء والمتابعة.","The two readings of this stage are recorded: touch the knife switch to open it by hand to prepare the water and continue.");return;}
+      if(b.Vset==null){hint.textContent=T("المس وسادة جهد على مصدر القدرة أولًا، ثم المس المفتاح لإغلاقه واقرأ إبرتي الجهازين.","Touch a voltage pad on the power supply first, then touch the switch to close it and read the needles of both meters.");return;}
+      if(!b.swOn){hint.textContent=T("التسجيل مرفوض والمفتاح مفتوح: إبرة الأميتر عند الصفر الآن لأنه لا تيار يمر. المس مفتاح السكين لإغلاقه بيدك أولًا فيمر التيار وتحيا إبرة الأميتر عند قيمتها الحقيقية.","Recording is refused while the switch is open: the ammeter needle sits at zero now because no current passes. Touch the knife switch to close it by hand first, so the current passes and the ammeter needle comes alive at its true value.");return;}
+      b.elec[b.stage]={V:b.Vset,I:b.Vset/LAB_JL.R,Vset:b.Vset};
+      hint.textContent=T("سجّلت قراءتي المرحلة ","You recorded the readings of stage ")+b.stage+T(": جهد "," : a voltage of ")+b.Vset.toFixed(1)+T(" V وتيار "," V and a current of ")+(b.Vset/LAB_JL.R).toFixed(2)+T(" A كما وقفت إبرتا الجهازين، فقدرة التسخين "," A, exactly as the needles of the two meters stood, so the heating power is ")+(b.Vset*b.Vset/LAB_JL.R).toFixed(1)+T(" W. المس مفتاح السكين لفتحه بيدك الآن فيُجهَّز ماء المرحلة."," W. Touch the knife switch to open it by hand now, and the water of the stage will be prepared.");
+      paint();return;
+    }
+    if(b.phase==="setup"){
+      b.setupR[b.stage]={mw:jlBalance(b),T1:jlDispT(b)};
+      b.phase="run";b.heatT=0;b.markK=1;b.atMark=false;b.swOn=false;b.stirs=0;
+      b.Kmax=jlKmax(b);
+      hint.textContent=T("سجّلت ماء المرحلة ","You recorded the water of stage ")+b.stage+T(": كتلته "," : its mass is ")+b.setupR[b.stage].mw.toFixed(0)+T(" g وحرارته الابتدائية "," g and its initial temperature ")+b.setupR[b.stage].T1.toFixed(1)+T(" °C، وبمكافئك المائي "," °C, and with your water equivalent of ")+b.W.toFixed(1)+T(" g صارت الكتلة الفعالة "," g the effective mass is ")+(b.setupR[b.stage].mw+b.W).toFixed(1)+T(" g. المس مفتاح السكين لإغلاقه بيدك وبدء الفاصل الأول."," g. Touch the knife switch to close it by hand and start the first interval.");
+      paint();return;
+    }
+    /* phase run */
+    if(!b.atMark){hint.textContent=T("لا صف يُسجَّل الآن: الصفوف تُسجَّل عند العلامات الزمنية المعلنة كل 60 s من التسخين. المس المفتاح لإغلاقه ودع الفاصل يعمل حتى تنفتح الدائرة عند علامته.","No row is recorded now: rows are recorded at the stated time marks, every 60 s of heating. Touch the switch to close it and let the interval run until the circuit opens at its mark.");return;}
+    if(b.stirs<3){hint.textContent=T("التسجيل مرفوض قبل التقليب الكافي: قرب الملف أسخن من باقي الماء، والترمومتر يقرأ منطقته هو. قلّب بالمقلّب بيدك ثلاث مرات على الأقل.","Recording is refused before enough stirring: near the coil it is hotter than in the rest of the water, and the thermometer reads its own neighbourhood. Stir with the stirrer by hand at least three times.");return;}
+    const rows=jlRows(b,b.stage);
+    rows.push({t:b.heatT,T:jlDispT(b)});
+    const rowT=jlDispT(b);
+    b.atMark=false;b.stirs=0;b.markK++;
+    hint.textContent=T("سجّلت الصف ","You recorded row ")+rows.length+T(" من المرحلة "," of stage ")+b.stage+T(": زمن "," : a time of ")+rows[rows.length-1].t.toFixed(2)+T(" s وحرارة "," s and a temperature of ")+rowT.toFixed(1)+T(" °C كما وقفت الساعة والترمومتر، فالارتفاع عن الابتدائية "," °C, exactly as the watch and the thermometer stood, so the rise above the initial temperature is ")+(rowT-b.setupR[b.stage].T1).toFixed(1)+T(" °C. المس المفتاح لإغلاقه بيدك وبدء الفاصل التالي، أو انزل إلى قسم الرسم والاستخراج إن اكتملت بوابات المرحلة."," °C. Touch the switch to close it by hand and start the next interval, or go down to the graph and extraction section if the gates of the stage are complete.");
+    paint();
+  };
+  paint();
+  /* One time base: jlTick advances the heating time and the
+     water temperature on the bench's own clock only while the
+     knife switch is closed, and the stopwatch panel, the
+     thermometer column and strip, the coil glow and the ammeter
+     needle all render from that same standing state, so the
+     instruments can never disagree. The scene repaints when a
+     displayed value changes, and a full paint runs when the
+     phase, mark or switch state flips. */
+  let lastKey="",lastState="";
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    jlTick(session);
+    const key=[b.phase,b.stage,jlDispT(b),Math.floor(b.heatT*100),b.swOn?1:0,b.Vset,b.stirAng,b.atMark?1:0].join("|");
+    if(key!==lastKey){lastKey=key;paintScene();}
+    const sk=[b.phase,b.stage,b.atMark?1:0,b.swOn?1:0,b.markK,jlRows(b,1).length,jlRows(b,2).length].join("|");
+    if(sk!==lastState){lastState=sk;paint();}
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintJl2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#jl2TblPanel"),pD=stage.querySelector("#jl2Data");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  let th=`<p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: مقاومة ملف التسخين ","The stated bench constants: the resistance of the heating coil is ")}<b dir="ltr">3 Ω</b>${T("، والحرارة النوعية للماء "," , the specific heat of water is ")}<b dir="ltr">1 cal/g/K</b>${T("، والفواصل الزمنية المعلنة "," , the stated time intervals are ")}<b dir="ltr">60 s</b>${T(" من زمن إغلاق المفتاح، والنموذج معزول فلا فقد إلى الغرفة. ارتفاع كل صف هو حرارة الصف ناقص الحرارة الابتدائية التي سجّلتها للمرحلة، وكل القيم في الجدول من قراءاتك الواقفة المختمة."," of closed switch time, and the model is insulated so there is no loss to the room. The rise of each row is the temperature of the row minus the initial temperature you recorded for the stage, and every value in the table comes from your own stamped standing readings.")}</p>`;
+  if(b.cal){
+    th+=`<p class="small" style="margin:8px 0 0">${T("خطوة المعايرة: ماء بارد ","Calibration step: cold water ")}<b dir="ltr">${b.cal.m1.toFixed(0)} g</b>${T(" عند "," at ")}<b dir="ltr">${b.cal.T1.toFixed(1)} °C</b>${b.cal.T2!=null?T("، وماء دافئ أضفته عند "," , and warm water you added at ")+"<b dir=\"ltr\">"+b.cal.T2.toFixed(1)+" °C</b>":""}${b.W!=null?T("، فالمكافئ المائي من قراءاتك W يساوي "," , so the water equivalent from your readings is W = ")+"<b dir=\"ltr\">"+b.W.toFixed(1)+" g</b>":""}</p>`;
+  }else{
+    th+=`<p class="small" style="margin:8px 0 0">${T("لا معايرة بعد: حدد المكافئ المائي لمسعرك أولًا بخلط الماء الدافئ بالبارد في خطوة المعايرة، فبدونه لا تدخل حصة المسعر من الطاقة في حسابك.","No calibration yet: determine the water equivalent of your calorimeter first by mixing the warm water with the cold in the calibration step, for without it the share of the calorimeter in the energy does not enter your calculation.")}</p>`;
+  }
+  [1,2].forEach(stg=>{
+    const el=b.elec[stg],su=b.setupR[stg],rows=jlRows(b,stg);
+    if(el){
+      th+=`<p class="small" style="margin:8px 0 0">${T("المرحلة ","Stage ")}${stg}${T(": قراءتاك الكهربائيتان "," : your two electrical readings are ")}<b dir="ltr">${el.V.toFixed(1)} V</b>${T(" و"," and ")}<b dir="ltr">${el.I.toFixed(2)} A</b>${T("، فالقدرة "," , so the power is ")}<b dir="ltr">${(el.V*el.I).toFixed(1)} W</b>${su?T("، والماء المسجّل كتلته "," , and the recorded water has a mass of ")+"<b dir=\"ltr\">"+su.mw.toFixed(0)+" g</b>"+T(" عند "," at ")+"<b dir=\"ltr\">"+su.T1.toFixed(1)+" °C</b>"+T("، فالكتلة الفعالة "," , so the effective mass is ")+"<b dir=\"ltr\">"+(su.mw+b.W).toFixed(1)+" g</b>":""}.</p>`;
+    }
+    if(rows.length){
+      const body=rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.t.toFixed(2)}</td><td dir="ltr">${r.T.toFixed(1)}</td><td dir="ltr">${su?(r.T-su.T1).toFixed(1):"-"}</td><td>${b.stage===stg&&!session.finished?`<button type="button" class="btn ghost sm" data-deljl2="${stg}:${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+      th+=`<p class="small" style="margin:10px 0 0"><b>${T("صفوف المرحلة ","Rows of stage ")}${stg}</b></p><table class="tt"><thead><tr><th>${T("الصف","Row")}</th><th>${T("زمن التسخين (s)","Heating time (s)")}</th><th>${T("الحرارة (°C)","Temperature (°C)")}</th><th>${T("الارتفاع ΔT (°C)","Rise ΔT (°C)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+    }
+  });
+  const ex1=jlExtract(session,1),ex2=jlExtract(session,2);
+  th+=`<p class="small" style="margin:8px 0 0">${T("حالة بوابات الاستخراج: المعايرة ","Extraction gate status: calibration ")}${b.W!=null?T("محسوبة ✓","computed ✓"):T("غير محسوبة","not computed")}${T("، المرحلة الأولى "," , stage one ")}${ex1?T("مستخرجة ✓","extracted ✓"):T("صفوفها "," has ")+AR(jlRows(b,1).length)+T(" من 5 على الأقل"," rows of at least 5")}${b.stage===2||ex1?T("، المرحلة الثانية "," , stage two ")+(ex2?T("مستخرجة ✓","extracted ✓"):T("صفوفها "," has ")+AR(jlRows(b,2).length)+T(" من 4 على الأقل"," rows of at least 4")):""}${T("، وبوابة الارتفاع الكلي "," , and the total rise gate is ")}<b dir="ltr">10 °C</b>.</p>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-deljl2]").forEach(bt=>bt.onclick=()=>{
+    const parts=bt.dataset.deljl2.split(":");
+    jlRows(b,+parts[0]).splice(+parts[1],1);
+    if(session._jl2Paint)session._jl2Paint();
+  });
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: المكافئ الميكانيكي للحرارة من ميل خط الارتفاع مقابل الزمن","Graph and extraction: the mechanical equivalent of heat from the slope of the rise against time line")}</h3>`;
+  const plotStage=(stg)=>{
+    const f=jlFit(session,stg);
+    if(!f||f.pts.length<2)return "";
+    const pts=f.pts.filter(p=>p.t>0&&p.dT>0).map(p=>({x:p.t,y:p.dT}));
+    if(pts.length<2)return "";
+    return labPlot12(pts,{prefix:"jl2G"+stg,aria:T("رسم ارتفاع الحرارة مقابل زمن التسخين من صفوفك","Graph of the temperature rise against the heating time from your rows"),xTitle:T("زمن التسخين التراكمي (s)","Cumulative heating time (s)"),yTitle:T("ارتفاع الحرارة ΔT (°C)","Temperature rise ΔT (°C)"),xMin:0,yMin:0,fit:isFinite(f.slope)?{slope:f.slope,inter:0}:null,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  };
+  const stageBlock=(stg)=>{
+    const need=stg===1?5:4;
+    const el=b.elec[stg],su=b.setupR[stg],rows=jlRows(b,stg);
+    let h=`<p class="small" style="margin:10px 0 0"><b>${T("المرحلة ","Stage ")}${stg}${stg===2&&b.elec[1]&&b.elec[2]?T(" (بجهد مختلف: "," (at a different voltage: ")+b.elec[2].V.toFixed(1)+T(" V مقابل "," V against ")+b.elec[1].V.toFixed(1)+T(" V)"," V)"):""}</b></p>`;
+    h+=plotStage(stg);
+    if(!el||!su){
+      h+=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج هذه المرحلة بعد فحصها الكهربائي وتسجيل مائها: الميل يحتاج قدرة معلومة من قراءتيك وكتلة فعالة من كتلتك ومكافئك، فبلا هذين الرقمين لا خط ولا مكافئ.","The extraction of this stage opens after its electrical check and the recording of its water: the slope needs a known power from your two readings and an effective mass from your mass and your equivalent, for without those two numbers there is no line and no equivalent.")}</p>`;
+      return h;
+    }
+    if(rows.length<need){
+      h+=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج المكافئ الميكانيكي حين تكمل ","The extraction of the mechanical equivalent opens when you complete ")}${AR(need)}${T(" صفوف على الأقل في هذه المرحلة: ميل الخط يحتاج نقاطًا موزعة على أزمنة متباعدة حتى تتوسّط أخطاء تقريب الترمومتر لنصف درجة، وصفوف قليلة متقاربة تجعل الميل رهينة تقريب واحد. سجّلت حتى الآن "," rows at least in this stage: the slope of the line needs points spread over well separated times so the half-degree rounding errors of the thermometer average out, and few bunched rows make the slope a hostage to a single rounding. You have recorded so far ")}${AR(rows.length)}${T(" صفوف."," rows.")}</p>`;
+      return h;
+    }
+    const f=jlFit(session,stg);
+    if(!f||f.bad||!isFinite(f.J)){
+      h+=`<p class="small" style="margin:8px 0 0">${T("صفوفك لا تعطي خط ارتفاع صالحًا: صف ما زمنه غير متزايد أو ارتفاعه غير موجب، فغالبًا قراءة سُجّلت قبل التقليب والاستقرار. راجع الجدول واحذف الصف الشاذ أو أعد قياسه.","Your rows do not give a valid rise line: some row has a non-increasing time or a non-positive rise, so most likely a reading was recorded before stirring and settling. Review the table and delete the row off the line or remeasure it.")}</p>`;
+      return h;
+    }
+    if(!(f.last>=LAB_JL.GATE)){
+      h+=`<p class="small" style="margin:8px 0 0">${T("صفوفك مجمّعة عند ارتفاع حراري كلي صغير: ارتفاعك الأخير الحالي ","Your rows are bunched at a small total temperature rise: your current last rise is ")}${f.last.toFixed(1)}${T(" °C فقط. عند ارتفاع صغير يلتهم تقريب الترمومتر لنصف درجة نسبة كبيرة من الارتفاع الذي يقوم عليه الاستخراج كله، فيهتز الميل وتهتز معه J عند كل تقريب. أكمل فواصل هذه المرحلة حتى يبلغ ارتفاعك الكلي 10 °C على الأقل، فيحمل الخط وزنه من فروق حرارة كبيرة أمام أصغر تدريج الترمومتر ويستقر الميل."," °C only. At a small rise, the rounding of the thermometer to half a degree eats a large fraction of the rise on which the whole extraction rests, so the slope shakes and J shakes with it at every rounding. Complete the intervals of this stage until your total rise reaches at least 10 °C, so the line takes its weight from temperature differences that are large against the least count of the thermometer and the slope steadies.")}</p>`;
+      return h;
+    }
+    const ex=jlExtract(session,stg);
+    h+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("الخطوة 1: ميل خط ارتفاع الحرارة مقابل الزمن من نقاطك (مارًّا بالأصل)","Step 1: the slope of the temperature rise against time line from your points (through the origin)")}</span><b dir="ltr">${ex.slope.toFixed(5)} °C/s</b></div>
+     <div class="lab-xrow"><span>${T("الخطوة 2: القدرة من قراءتيك V في I","Step 2: the power from your readings, V times I")}</span><b dir="ltr">${(ex.f.el.V*ex.f.el.I).toFixed(1)} W</b></div>
+     <div class="lab-xrow"><span>${T("الخطوة 3: الكتلة الفعالة (كتلة الماء زائد مكافئك المائي)","Step 3: the effective mass (the water mass plus your water equivalent)")}</span><b dir="ltr">${(ex.f.su.mw+b.W).toFixed(1)} g</b></div>
+     <div class="lab-xrow"><span>${T("الخطوة 4: المكافئ الميكانيكي J يساوي القدرة على (الميل في الكتلة الفعالة)","Step 4: the mechanical equivalent J equals the power over (the slope times the effective mass)")}</span><b dir="ltr">${ex.J.toFixed(3)} J/cal</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة للمكافئ الميكانيكي للحرارة","The accepted mechanical equivalent of heat")}</span><b dir="ltr">4.186 J/cal</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطئك في J في هذه المرحلة","Your percentage error in J in this stage")}</span><b dir="ltr">${ex.err.toFixed(2)}%</b></div>
+   </div>
+   <p class="small" style="margin:10px 0 0">${ex.err<=3.5?T("حكم الاستخراج: المكافئ الميكانيكي من ميل خطك يطابق القيمة المقبولة ضمن حد الدقة المطلوب (3.5 بالمئة): الميل وسّط أخطاء تقريب الترمومتر على صفوفك كلها، فحمل الخط الثابت نفسه الذي تحمله القدرة والكتلة.","Extraction verdict: the mechanical equivalent from the slope of your line matches the accepted value within the required accuracy bound (3.5 percent): the slope averaged out the rounding errors of the thermometer over all your rows, so the line carried the same constant that the power and the mass carry."):T("حكم الاستخراج: قيمتك أبعد من حد الدقة المطلوب (3.5 بالمئة) عن المقبول: راجع قراءاتك، فالصف الشاذ هو غالبًا حرارة قُرئت قبل التقليب الكافي، أو قراءة أميتر أُخذت والمفتاح مفتوح، أو مكافئ مائي حُسب من حرارة خليط غير مستقرة.","Extraction verdict: your value is farther than the required accuracy bound (3.5 percent) from the accepted value: review your readings, for the row off the line is most likely a temperature read before enough stirring, an ammeter reading taken with the switch open, or a water equivalent computed from an unsettled mixture temperature.")}</p>`;
+    return h;
+  };
+  out+=stageBlock(1);
+  if(b.stage===1&&ex1&&!session.finished){
+    out+=`<button class="btn primary block" id="jl2Stage2" style="margin-top:12px;min-height:52px">${T("ابدأ المرحلة الثانية عند جهد مختلف","Start stage two at a different voltage")}</button>`;
+  }
+  if(b.stage===2||ex2){
+    out+=stageBlock(2);
+    if(ex1&&ex2){
+      const agree=Math.abs(ex2.J-ex1.J)/ex1.J*100;
+      out+=`<div class="lab-extract" style="margin-top:10px">
+       <div class="lab-xrow"><span>${T("اتفاق المرحلتين: الفرق بين قيمتي J المستخرجتين من ميلين مستقلين عند قدرتين مختلفتين","Agreement of the two stages: the difference between the two J values extracted from two independent slopes at two different powers")}</span><b dir="ltr">${agree.toFixed(2)}%</b></div>
+       <div class="lab-xrow"><span>${T("متوسط نسبة الخطأ في المرحلتين","The mean percentage error of the two stages")}</span><b dir="ltr">${((ex1.err+ex2.err)/2).toFixed(2)}%</b></div>
+      </div>
+      <p class="small" style="margin:10px 0 0">${T("الثابت واحد عند القدرتين: تغيّرت القدرة فتغيّر الميل بالنسبة نفسها، وبقي حاصل قسمة القدرة على الميل والكتلة هو المكافئ الميكانيكي نفسه، وهذا هو معنى أن J ثابتة فيزيائية لا خاصية لجهازك.","The constant is one at both powers: the power changed and the slope changed in the same ratio, and the quotient of the power over the slope and the mass stayed the mechanical equivalent itself, and this is the meaning of J being a physical constant, not a property of your apparatus.")}</p>`;
+      const score=Math.max(0,Math.min(100,Math.round(100-8*(ex1.err+ex2.err)/2)));
+      out+=`<button class="btn primary block" id="jl2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      pD.innerHTML=out;
+      wireJl2Stage2(session,pD);
+      const fb=pD.querySelector("#jl2Finish");
+      if(fb)fb.onclick=()=>{
+        if(session.finished)return;
+        session.finished=true;fb.disabled=true;
+        try{window.LAB_REPORT={n:73,rows:{stage1:jlRows(b,1).map(r=>[+r.t.toFixed(2),+r.T.toFixed(1)]),stage2:jlRows(b,2).map(r=>[+r.t.toFixed(2),+r.T.toFixed(1)])},meta:{W:b.W,J1:+ex1.J.toFixed(3),J2:+ex2.J.toFixed(3),agree:+agree.toFixed(2)},result:{sym:"J",value:+(((ex1.J+ex2.J)/2).toFixed(3)),unit:"J/cal",accepted:4.186,errPct:(ex1.err+ex2.err)/2}};}catch(e){}
+        const explain=T(
+          "قست المكافئ الميكانيكي للحرارة بيدك بالتسخين الكهربائي: بدأت بمعايرة مسعرك فخلطت "+AR(b.cal.m1.toFixed(0))+" g ماء بارد عند "+AR(b.cal.T1.toFixed(1))+" °C مع ماء دافئ عند "+AR(b.cal.T2.toFixed(1))+" °C وقرأت حرارة الخليط على الترمومتر وشريطه المكبّر بعد التقليب والاستقرار، فحُسب مكافئك المائي W = "+AR(b.W.toFixed(1))+" g من قراءاتك الواقفة. ثم فحصت الدائرة كهربائيًا فلمست مفتاح السكين لإغلاقه بيدك وقرأت إبرتي الفولتميتر والأميتر القرصيين، وسجّلت ماء كتلته "+AR(b.setupR[1].mw.toFixed(0))+" g عند "+AR(b.setupR[1].T1.toFixed(1))+" °C، وشغّلت التسخين عند "+AR(b.elec[1].V.toFixed(1))+" V و"+AR(b.elec[1].I.toFixed(2))+" A على فواصل 60 s، تنفتح الدائرة عند كل علامة فتقلّب وتنتظر الاستقرار ثم يُختم زمن الساعة وحرارة الترمومتر كما وقفا، فأكملت "+AR(jlRows(b,1).length)+" صفوف بميل "+AR(ex1.slope.toFixed(5))+" °C/s أعطى J = "+AR(ex1.J.toFixed(3))+" J/cal بنسبة خطأ "+AR(ex1.err.toFixed(2))+" بالمئة عن المقبول 4.186 J/cal. ثم كررت التشغيل كله عند "+AR(b.elec[2].V.toFixed(1))+" V و"+AR(b.elec[2].I.toFixed(2))+" A بماء جديد "+AR(b.setupR[2].mw.toFixed(0))+" g، فجاء ميلك الثاني "+AR(ex2.slope.toFixed(5))+" °C/s وJ = "+AR(ex2.J.toFixed(3))+" J/cal بنسبة خطأ "+AR(ex2.err.toFixed(2))+" بالمئة، واتفقت المرحلتان ضمن "+AR(agree.toFixed(2))+" بالمئة. الدرس: الطاقة الكهربائية V I t تتحول كلها إلى حرارة، وارتفاع الحرارة خط مستقيم في الزمن عند قدرة ثابتة، ومن ميله مع القدرة والكتلة الفعالة يخرج المكافئ الميكانيكي الذي يربط الجول بالسعر الحراري.",
+          "You measured the mechanical equivalent of heat by hand with electrical heating: you began by calibrating your calorimeter, mixing "+b.cal.m1.toFixed(0)+" g of cold water at "+b.cal.T1.toFixed(1)+" °C with warm water at "+b.cal.T2.toFixed(1)+" °C and reading the mixture temperature on the thermometer and its magnified strip after stirring and settling, so your water equivalent was computed from your standing readings as W = "+b.W.toFixed(1)+" g. Then you checked the circuit electrically, touching the knife switch to close it by hand and reading the needles of the analogue voltmeter and ammeter, recorded water of mass "+b.setupR[1].mw.toFixed(0)+" g at "+b.setupR[1].T1.toFixed(1)+" °C, and ran the heating at "+b.elec[1].V.toFixed(1)+" V and "+b.elec[1].I.toFixed(2)+" A in 60 s intervals, the circuit opening at each mark, stirring and waiting for settling before the watch time and thermometer temperature were stamped as they stood, completing "+jlRows(b,1).length+" rows with a slope of "+ex1.slope.toFixed(5)+" °C/s that gave J = "+ex1.J.toFixed(3)+" J/cal, an error of "+ex1.err.toFixed(2)+"% against the accepted 4.186 J/cal. Then you repeated the whole run at "+b.elec[2].V.toFixed(1)+" V and "+b.elec[2].I.toFixed(2)+" A with fresh water of "+b.setupR[2].mw.toFixed(0)+" g, and your second slope came out as "+ex2.slope.toFixed(5)+" °C/s with J = "+ex2.J.toFixed(3)+" J/cal, an error of "+ex2.err.toFixed(2)+"%, and the two stages agreed within "+agree.toFixed(2)+"%. The lesson: the electrical energy V I t becomes heat in full, the temperature rise is a straight line in time at constant power, and from its slope with the power and the effective mass comes the mechanical equivalent that links the joule to the calorie.");
+        completeExp(session.exp,score,explain);
+        if(session._jl2Paint)session._jl2Paint();
+      };
+      return;
+    }
+  }
+  pD.innerHTML=out;
+  wireJl2Stage2(session,pD);
+}
+function wireJl2Stage2(session,pD){
+  const s2=pD.querySelector("#jl2Stage2");
+  if(s2)s2.onclick=()=>{
+    const b=session.bench;
+    b.stage=2;b.phase="elec";b.Vset=null;b.swOn=false;b.heatT=0;b.markK=1;b.atMark=false;b.stirs=0;b.Kmax=0;
+    if(session._jl2Paint)session._jl2Paint();
+  };
+}
+
+/* ---------- H4 descriptors (five-part instructions) ---------- */
+Object.assign(LAB_DEFS,{
+  72:{
+    n:72,kind:"bench",
+    formula:"(m_w + W)\\,c\\,(T_1 - T_f) = m_i L + m_i\\,c\\,T_f",
+    init(session){
+      const B={setups:lh2GenSetups(),cur:0,gSamp:0,tblOpen:false,sel:"R",tab:"t",lastMs:Date.now()};
+      session.bench=B;
+      lh2Load(session,0);
+    },
+    instructions:{
+      ar:{
+        aim:"قياس الحرارة الكامنة لانصهار الجليد L بطريقة الخلط المسعري على واحد من ثلاثة مسعرات مرسومة أعلى مساحة العمل، لكل مسعر مكافئه المائي الخاص الذي تحدده بنفسك أولًا بخلط 100 g ماء بارد مع 100 g ماء دافئ وقراءة حرارة الخليط على الترمومتر الزجاجي وشريطه المكبّر بعد التقليب والاستقرار، ثم تسجيل كتلة ماء دافئ وحرارته الابتدائية على الميزان القرصي والترمومتر، وإضافة جليد جاف عند 0 °C مكعبًا بعد مكعب بلمسه في صينيته، وقراءة الجهازين بعد تقليب كل حصة واستقرارها، واستخراج L لكل حصة تراكمية من اتزان الطاقة وأخذ متوسط القيم، ورسم حرارة الانصهار الصافية مقابل كتلة الجليد الذائب ومقارنة ميل خطها بالمتوسط، ومقارنة النتيجة بالقيمة المقبولة 334 kJ/kg. كل مسعر يحتفظ بمعايرته وجدوله ورسمه واستخراجه، وإكمال مسعر واحد يكفي.",
+        idea:"الجليد الذائب عند الصفر يمتص حرارة لا ترفع حرارته: تذهب كلها إلى كسر روابط البلورة وتحويله إلى ماء عند الحرارة نفسها، وهذه هي الحرارة الكامنة. والماء الدافئ والمسعر معًا هما من يدفع هذه الحرارة: يبردان من حرارتهما الابتدائية إلى حرارة الاتزان، فيتوزع ما فقداه على إذابة الجليد ورفع ماء ذوبانه من الصفر إلى حرارة الاتزان. والمسعر شريك صامت في الاتزان لا تراه العين في أي قراءة، ولهذا تبدأ بتحديد مكافئه المائي بنفسك من خلطة دافئة وباردة، فتدخله في كل حصة بعد ذلك. والمسعرات الثلاثة على الصينية ليست زخرفة: لكل منها مكافئه المائي وكتلة مائه وحرارته وحجم مكعباته من مولّد التجربة نفسه، وقيمة L التي يجب أن تخرج بها واحدة عليها كلها لأنها خاصية الجليد لا خاصية الجهاز، وكل حصة تراكمية اتزان مستقل يعطي قيمة للثابت نفسه، ومتوسط القيم هو النتيجة، لأن تقريب الترمومتر لنصف درجة يزن في الحصة الأولى الصغيرة أكثر مما يزن في أخواتها، والمتوسط يوسّط هذه الانحرافات.",
+        steps:[
+          "اختر مسعرك بلمس خليته على صينية المسعرات المرسومة أعلى المشهد (مسعر 1 أو 2 أو 3): لكل مسعر مكافئه المائي الخاص وكتلة مائه وحرارته الابتدائية وحجم مكعباته، وكل مسعر يحتفظ بمعايرته وصفوفه كما تركته تمامًا، وإكمال مسعر واحد يكفي لإنهاء التجربة.",
+          "ابدأ بخطوة المعايرة على مسعرك المختار: في المسعر 100 g ماء بارد. اقرأ كتلته عند إبرة الميزان القرصي المرسوم (تدريجه 0 إلى 400 g وأصغر تدريجه 1 g) وحرارته على الترمومتر الزجاجي المرسوم وشريطه المكبّر بجانبه (أصغر تدريج 0.5 °C، والخط المتقطع في الشريط هو حرارتك الواقفة نفسها)، ثم اضغط زر التسجيل فيُختم الرقمان الواقفان نفسيهما، فلا خانات كتابة في هذه المنصة.",
+          "اقرأ حرارة الماء الدافئ على ترمومتر كأسه المرسوم يمين المشهد، ثم المس الكأس نفسه بيدك فيُسكب الماء في المسعر وتُختم حرارته الواقفة مع السكب. الخليط يتحرك نحو حرارة اتزانه: قلّب بالمقلّب بلمسه في المشهد (كل لمسة ضربة تقليب) أو بسحبه صعودًا وهبوطًا بيدك (كل شوط ضربة)، ثلاث مرات على الأقل، وانتظر استقرار الترمومتر، فالتسجيل مرفوض والحرارة تتحرك أو قبل التقليب الكافي.",
+          "اقرأ الميزان (الكتلة الكلية 200 g) والترمومتر (حرارة الخليط) كما يقفان واضغط زر التسجيل: تحسب المنصة مكافئك المائي W من قراءاتك الواقفة الأربعة وتعرضه عليك بخطواته، وهو الرقم الذي سيدخل كل اتزانات هذا المسعر بعد ذلك.",
+          "سجّل الماء الدافئ الجديد: اقرأ كتلته على الميزان وحرارته على الترمومتر واضغط زر التسجيل فيُختمان كما وقفا. من هنا تبدأ الحصص، ولا جليد قبل هذه الخطوة.",
+          "المس أول مكعب جليد في صينيته المرسومة بيدك فيسقط في الماء ويصعد الميزان بكتلته وتبدأ الحرارة في الانخفاض والجليد يذوب أمامك في المسعر.",
+          "قلّب بالمقلّب بيدك ثلاث مرات على الأقل وانتظر استقرار الترمومتر عند اتزان الحصة: التسجيل مرفوض والحرارة تتحرك، ومرفوض قبل التقليب الكافي لأن حرارة الخليط غير متجانسة بعد.",
+          "اضغط زر التسجيل فتُختم قراءتا الميزان والترمومتر الواقفتان نفسيهما صفًّا لحصتك. كتلة جليد الحصة هي فرق قراءة الميزان المختمة وقراءته السابقة، وستظهر قيمتها وقيمة L الخاصة بها في الجدول فورًا.",
+          "كرر اللمس والتقليب والاستقرار والتسجيل حتى أربع حصص على الأقل وحتى يبلغ انخفاضك الحراري الكلي 15 °C على الأقل، ولو حذفت حصصًا متأخرة من جدولك بزر الجدول داخل مساحة العمل فهبط الانخفاض عن ذلك فلن يفتح الاستخراج حتى تكمله من الصينية.",
+          "انزل إلى قسم الرسم والاستخراج أسفل مساحة العمل: اختر مسعرك من شرائح الاستخراج إن بدّلت المسعرات، واقرأ قيم L لحصصك واحدة واحدة ثم متوسطها المعتمد، وقارنه بميل خط حرارة الانصهار من نقاطك وبالقيمة المقبولة 334 kJ/kg ونسبة خطئك، ثم اضغط زر الإنهاء وحفظ النتيجة. وبلوحة المفاتيح: ركّز على مساحة العمل، فالأسهم الرأسية تنقّل الاختيار بين صينية المسعرات والمقلّب والكأس أو الصينية (المختار يحمل إطارًا أخضر متقطعًا)، والأسهم الأفقية تبدّل المسعر أو تقلّب أو تسكب أو تسقط مكعبًا بحسب الاختيار، وEnter يفعل فعل الاختيار نفسه."
+        ],
+        extract:"من كل حصة تحسب المنصة بقراءاتك الواقفة المختمة أنت: كتلة الجليد التراكمية هي قراءة ميزان الحصة ناقص قراءة ميزان الماء الدافئ الابتدائية، والحرارة التي فقدها الماء الدافئ والمسعر هي (كتلة الماء زائد مكافئك المائي) في 4.186 في فرق الحرارة بين الابتدائية وحرارة اتزان الحصة، وحرارة رفع ماء الذوبان هي كتلة الجليد التراكمية في 4.186 في حرارة الاتزان، فحرارة الانصهار الصافية هي الفرق بينهما، وقيمة L للحصة هي هذه الحرارة مقسومة على كتلة الجليد التراكمية، وتخرج بالجول لكل جرام وهي تساوي عدديًا الكيلوجول لكل كيلوجرام. النتيجة المعتمدة هي متوسط قيم الحصص كلها على المسعر الذي اخترته للاستخراج، وفحصها المستقل هو رسم حرارة الانصهار الصافية مقابل كتلة الجليد التراكمية: خط مستقيم مار بالأصل ميله L نفسها بالجول لكل جرام. يُقارن المتوسط بالقيمة المقبولة 334 kJ/kg وتُعرض نسبة الخطأ وتُحسب درجتك منها. والبوابات معلنة وصادقة: لا تسجيل والحرارة تتحرك أو قبل ثلاث ضربات تقليب، ولا استخراج قبل المعايرة وأربع حصص وانخفاض كلي 15 °C على الأقل على المسعر نفسه.",
+        watch:"أخطاء شائعة: إهمال حد رفع ماء الذوبان في الحساب اليدوي، فماء الجليد الذائب لا يبقى عند الصفر بل يرتفع إلى حرارة الاتزان ويمتص نحو ربع الحرارة المفقودة عند الحصص الدافئة، وإهماله يرفع L بنحو الربع. وقراءة الترمومتر والجليد ما زال يذوب والحرارة تنخفض، فتأخذ قيمة عابرة لا قيمة اتزان: انتظر الاستقرار، والمنصة ترفض التسجيل أثناء الحركة. والتسجيل قبل التقليب الكافي، فحرارة قرب الجليد الذائب أبرد من باقي الخليط ويقرأ الترمومتر منطقته هو. ونسيان أن المسعر نفسه يبرد مع الماء: مكافئه المائي الذي قسته في المعايرة جزء من الكتلة الفعالة في كل حصة. وتجميع الحصص عند انخفاض حراري كلي صغير، فتقريب نصف الدرجة يلتهم نسبة كبيرة من فرق الحرارة ويهتز المتوسط: أكمل حتى 15 °C على الأقل. والظن أن تبديل المسعر يمسح عملك: كل مسعر يحتفظ بمعايرته وصفوفه. والظن أن قيمة الحصة الأولى وحدها هي النتيجة، وهي أبعد القيم عادة لأن كتلة جليدها أصغر ما تكون أمام تقريب الترمومتر."
+      },
+      en:{
+        aim:"To measure the latent heat of fusion of ice L by the calorimetry method of mixtures on one of three calorimeters drawn at the top of the workspace, each with its own water equivalent that you determine yourself first by mixing 100 g of cold water with 100 g of warm water and reading the mixture temperature on the glass thermometer and its magnified strip after stirring and settling, then recording the mass and initial temperature of warm water on the dial balance and the thermometer, adding dry ice at 0 °C cube by cube by touching it in its tray, reading both instruments after each portion has been stirred and settled, extracting L for each cumulative portion from the energy balance and taking the mean of the values, plotting the net melting heat against the melted ice mass and comparing the slope of its line with the mean, and comparing the result with the accepted value of 334 kJ/kg. Every calorimeter keeps its own calibration, table, graph and extraction, and completing one calorimeter is enough.",
+        idea:"Ice melting at zero absorbs heat that does not raise its temperature: all of it goes into breaking the bonds of the crystal and turning it into water at the same temperature, and that is the latent heat. The warm water and the calorimeter together are what pays this heat: they cool from their initial temperature to the equilibrium temperature, and what they lose is shared between melting the ice and raising its melt water from zero to the equilibrium temperature. The calorimeter is a silent partner in the balance that the eye sees in no reading, which is why you begin by determining its water equivalent yourself from a warm and cold mixture, and then carry it into every portion after that. The three calorimeters on the tray are not decoration: each has its own water equivalent, water mass, temperature and cube size from the experiment's own generator, and the L you must get is one value on all of them because it is a property of the ice, not of the apparatus. Each cumulative portion is an independent balance giving a value of the same constant, and the mean of the values is the result, because the rounding of the thermometer to half a degree weighs on the small first portion more than on its sisters, and the mean averages these deviations out.",
+        steps:[
+          "Choose your calorimeter by touching its cell on the calorimeter tray drawn at the top of the scene (calorimeter 1, 2 or 3): every calorimeter has its own water equivalent, water mass, initial temperature and cube size, and every calorimeter keeps its calibration and rows exactly as you left them, and completing one calorimeter is enough to finish the experiment.",
+          "Begin with the calibration step on your chosen calorimeter: the calorimeter holds 100 g of cold water. Read its mass at the needle of the drawn dial balance (its scale runs from 0 to 400 g with a least count of 1 g) and its temperature on the drawn glass thermometer and the magnified strip beside it (least count 0.5 °C, and the dashed line in the strip is your standing temperature itself), then press the record button and the two standing numbers themselves will be stamped, for there are no typing boxes on this bench.",
+          "Read the warm water temperature on the thermometer of its drawn beaker at the right of the scene, then touch the beaker itself with your hand and the water pours into the calorimeter, its standing temperature stamped with the pour. The mixture moves towards its equilibrium temperature: stir with the stirrer by touching it in the scene (each touch is one stir stroke) or by dragging it up and down by hand (each stroke is one stir), at least three times, and wait for the thermometer to settle, for recording is refused while the temperature moves or before enough stirring.",
+          "Read the balance (the total mass, 200 g) and the thermometer (the mixture temperature) exactly as they stand and press the record button: the bench computes your water equivalent W from your four standing readings and shows it to you with its steps, and it is the number that will enter all the balances of this calorimeter after that.",
+          "Record the fresh warm water: read its mass on the balance and its temperature on the thermometer and press the record button and they will be stamped as they stood. The portions begin from here, and there is no ice before this step.",
+          "Touch the first ice cube in its drawn tray with your hand and it drops into the water, the balance rises by its mass, and the temperature begins to fall as the ice melts in front of you in the calorimeter.",
+          "Stir with the stirrer by hand at least three times and wait for the thermometer to settle at the equilibrium of the portion: recording is refused while the temperature moves, and refused before enough stirring because the temperature of the mixture is not yet uniform.",
+          "Press the record button and the two standing readings of the balance and the thermometer themselves will be stamped as the row of your portion. The ice mass of the portion is the difference between the stamped balance reading and the previous one, and its value and its own L value appear in the table at once.",
+          "Repeat the touching, stirring, settling and recording until at least four portions and until your total temperature fall reaches at least 15 °C; if you delete late portions from your table with the table button inside the workspace and the fall drops below that, the extraction will not open until you complete it from the tray.",
+          "Go down to the graph and extraction section below the workspace: choose your calorimeter from the extraction chips if you switched calorimeters, and read the L values of your portions one by one, then their adopted mean, and compare it with the slope of the melting heat line from your points and with the accepted value of 334 kJ/kg and your percentage error, then press the finish button to save your result. On the keyboard: focus the workspace, the vertical arrows move the selection between the calorimeter tray, the stirrer and the beaker or tray (the selected control carries a dashed teal frame), the horizontal arrows change the calorimeter, stir, pour or drop a cube according to the selection, and Enter performs the action of the selection itself."
+        ],
+        extract:"From each portion the bench computes, with your own stamped standing readings: the cumulative ice mass is the balance reading of the portion minus the initial warm water balance reading; the heat lost by the warm water and the calorimeter is (the water mass plus your water equivalent) times 4.186 times the temperature difference between the initial temperature and the equilibrium temperature of the portion; the melt-water warming heat is the cumulative ice mass times 4.186 times the equilibrium temperature; the net melting heat is the difference between them; and the L value of the portion is this heat divided by the cumulative ice mass, coming out in joules per gram, which is numerically equal to kilojoules per kilogram. The adopted result is the mean of the values of all the portions on the calorimeter you chose for the extraction, and its independent check is the plot of the net melting heat against the cumulative ice mass: a straight line through the origin whose slope is L itself in joules per gram. The mean is compared with the accepted value of 334 kJ/kg, the percentage error is displayed, and your score is computed from it. The gates are stated and honest: no recording while the temperature is moving or before three stir strokes, and no extraction before the calibration, four portions and a total fall of at least 15 °C on the same calorimeter.",
+        watch:"Common mistakes: dropping the melt-water warming term in the hand calculation, for the water of the melted ice does not stay at zero but rises to the equilibrium temperature and absorbs about a quarter of the lost heat at warm portions, and dropping it raises L by about a quarter. Reading the thermometer while the ice is still melting and the temperature is still falling, taking a passing value instead of an equilibrium one: wait for settling, and the bench refuses recording during the motion. Recording before enough stirring, for the temperature near the melting ice is colder than in the rest of the mixture and the thermometer reads its own neighbourhood. Forgetting that the calorimeter itself cools with the water: its water equivalent, which you measured in the calibration, is part of the effective mass in every portion. Bunching the portions at a small total temperature fall, so the half-degree rounding eats a large fraction of the temperature difference and the mean shakes: complete at least 15 °C. Thinking that switching the calorimeter wipes your work: every calorimeter keeps its calibration and rows. And thinking that the value of the first portion alone is the result, when it is usually the farthest value, because its ice mass is the smallest of all against the rounding of the thermometer."
+      }
+    }
+  },
+  73:{
+    n:73,kind:"bench",
+    formula:"VI\\,t = J\\,(m + W)\\,\\Delta T",
+    init(session){
+      const cal=LAB_JL.CALS[ri(0,LAB_JL.CALS.length-1)];
+      const g=jlGen(cal.W);
+      const B={
+        phase:"calA",stage:1,cal:null,calTrue:cal,W:null,
+        elec:{},setupR:{},Vset:null,swOn:false,
+        mwTrue:g.mw,T0true:g.T0,mwTrue2:g.mw2,T0true2:g.T02,
+        rowsA:[],rowsB:[],heatT:0,markK:1,atMark:false,Kmax:0,
+        stirs:0,stirAng:0,Tcur:cal.T1,tab:"t",lastMs:Date.now(),tblOpen:false,sel:"W"
+      };
+      session.bench=B;
+    },
+    instructions:{
+      ar:{
+        aim:"قياس المكافئ الميكانيكي للحرارة J بالتسخين الكهربائي: تحديد المكافئ المائي لمسعرك بنفسك أولًا بخلط 100 g ماء بارد مع 100 g ماء دافئ وقراءة حرارة الخليط على الترمومتر الزجاجي وشريطه المكبّر بعد التقليب والاستقرار، ثم فحص الدائرة كهربائيًا بضبط جهد المصدر من وساداته المرسومة ولمس مفتاح السكين لإغلاقه بيدك وقراءة إبرتي الفولتميتر والأميتر القرصيين، وتسجيل كتلة ماء وحرارته الابتدائية على الميزان القرصي والترمومتر، وتشغيل التسخين على فواصل زمنية معلنة 60 s مع تسجيل خمسة صفوف (زمن، حرارة) على الأقل بارتفاع حراري كلي 10 °C على الأقل، ورسم ارتفاع الحرارة مقابل الزمن واستخراج J من ميل الخط من العلاقة slope = V I / (J (m + W))، ومقارنتها بالقيمة المقبولة 4.186 J/cal، ثم تكرار التشغيل كله عند جهد مختلف وتأكيد الثابت نفسه من الميل الثاني. لا عينات في هذه التجربة بطبيعتها: المجهول هو ثابت J الكوني نفسه، والمرحلتان عند جهدين مختلفين مرحلتا قياس واحد لا عينتان.",
+        idea:"الطاقة الكهربائية التي يبذلها المصدر في ملف مغمور بالماء تتحول كلها إلى حرارة: هذا هو قانون جول. وعند جهد وتيار ثابتين تكون القدرة ثابتة، فيدخل الماء طاقة بمعدل ثابت وترتفع حرارته بمعدل ثابت، فيكون ارتفاع الحرارة خطًّا مستقيمًا في الزمن مارًّا بالأصل. وميل هذا الخط هو القدرة مقسومة على المكافئ الميكانيكي والسعة الحرارية الكلية معًا، فإذا عرفت القدرة من قراءتيك والكتلة الفعالة من كتلتك ومكافئك المائي الذي قسته بنفسك، خرج J من الميل وحده. والمفتاح هو قلب التجربة النابض: مغلقًا يمر التيار وتعدّ ساعة الإيقاف المرسومة وترتفع الحرارة، ومفتوحًا يقف كل شيء حيث هو، لأن الزمن الذي يدخل في القانون هو زمن مرور التيار وحده. والمرحلة الثانية عند جهد مختلف ليست تكرارًا عبثيًا ولا عينة ثانية: القدرة تتغير فيتغير الميل بالنسبة نفسها، وبقاء J المستخرجة ثابتة هو الدليل أنك قست ثابتة فيزيائية لا خاصية جهاز.",
+        steps:[
+          "ابدأ بخطوة المعايرة: في المسعر 100 g ماء بارد. اقرأ كتلته عند إبرة الميزان القرصي المرسوم وحرارته على الترمومتر الزجاجي وشريطه المكبّر، ثم اضغط زر التسجيل فيُختم الرقمان الواقفان نفسيهما، فلا خانات كتابة في هذه المنصة.",
+          "اقرأ حرارة الماء الدافئ على ترمومتر كأسه المرسوم، ثم المس الكأس نفسه بيدك فيُسكب الماء في المسعر وتُختم حرارته الواقفة مع السكب. قلّب بالمقلّب بلمسه أو بسحبه صعودًا وهبوطًا بيدك، ثلاث مرات على الأقل، وانتظر استقرار الترمومتر، ثم اضغط زر التسجيل فيُختم الميزان والترمومتر كما وقفا وتحسب المنصة مكافئك المائي W من قراءاتك وتعرضه عليك بخطواته.",
+          "افحص الدائرة كهربائيًا قبل تجهيز الماء: المس وسادة الجهد التي تريدها على مصدر القدرة المرسوم (6 أو 9 أو 12 V) فتقف إبرة الفولتميتر عندها، ثم المس مفتاح السكين المرسوم أسفل المصدر لإغلاقه بيدك، فيمر التيار ويتوهج الملف وتحيا إبرة الأميتر عند التيار الحقيقي. اقرأ إبرتي الفولتميتر (أصغر تدريج 0.1 V) والأميتر (أصغر تدريج 0.05 A) كما تقفان واضغط زر التسجيل فيُختمان كما هما، ثم المس المفتاح لفتحه بيدك فيُجهَّز ماء المرحلة.",
+          "سجّل الماء المجهّز: اقرأ كتلته على الميزان القرصي وحرارته الابتدائية على الترمومتر واضغط زر التسجيل. الكتلة الفعالة التي ستدخل استخراجك هي هذه الكتلة زائد مكافئك المائي.",
+          "المس مفتاح السكين لإغلاقه بيدك وبدء الفاصل الأول: ساعة الإيقاف المرسومة أعلى يمين المشهد تعدّ زمن الإغلاق وحده، والحرارة ترتفع بمعدل ثابت، وإبرة الأميتر تعرض التيار. ولو لمست المفتاح ففتحته في أي لحظة توقف التيار والحرارة والساعة معًا حتى تغلقه من جديد وتستأنف الفاصل نفسه.",
+          "عند علامة 60 s يفتح مرحّل المنصة الدائرة تلقائيًا: قلّب بالمقلّب بيدك ثلاث مرات على الأقل حتى تتجانس الحرارة، ثم اضغط زر التسجيل فيُختم زمن الساعة الواقف وحرارة الترمومتر الواقفة معًا صفًّا. التسجيل مرفوض قبل التقليب الكافي.",
+          "كرر الإغلاق والتقليب والتسجيل عند كل علامة حتى خمسة صفوف على الأقل وحتى يبلغ ارتفاعك الحراري الكلي 10 °C على الأقل: عند 6 V ستحتاج فواصل أكثر من الجهود الأعلى لأن القدرة أصغر، وهذا متوقع ومقصود.",
+          "انزل إلى قسم الرسم والاستخراج أسفل مساحة العمل واقرأ خطوات استخراج J من ميل خطك خطوة بخطوة بأرقامك: الميل، ثم القدرة، ثم الكتلة الفعالة، ثم J ونسبة خطئك عن المقبول 4.186 J/cal، ثم اضغط زر بدء المرحلة الثانية.",
+          "في المرحلة الثانية المس وسادة جهد مختلفة عن جهد الأولى (وسادة جهد الأولى مقفلة)، وكرر الفحص الكهربائي وتسجيل ماء جديد وفواصل التسخين حتى أربعة صفوف على الأقل وارتفاع كلي 10 °C على الأقل، وقارن J الثانية بالأولى وبالمقبول وباتفاق المرحلتين، ثم اضغط زر الإنهاء وحفظ النتيجة. وبلوحة المفاتيح: ركّز على مساحة العمل، فالأسهم الرأسية تنقّل الاختيار بين المقلّب ووسادات الجهد ومفتاح السكين والكأس (المختار يحمل إطارًا أخضر متقطعًا)، والأسهم الأفقية تقلّب أو تبدّل الجهد أو تبدّل المفتاح أو تسكب بحسب الاختيار، وEnter يبدّل المفتاح أو يسكب."
+        ],
+        extract:"من صفوفك تحسب المنصة بقراءاتك الواقفة المختمة أنت: ارتفاع كل صف هو حرارته المختمة ناقص الحرارة الابتدائية التي سجّلتها للمرحلة، وميل خط الارتفاع مقابل الزمن هو أفضل ميل مار بالأصل عبر نقاطك، أي مجموع (الزمن في الارتفاع) مقسومًا على مجموع مربعات الأزمنة. والقدرة هي حاصل ضرب قراءتيك الواقفتين للفولتميتر والأميتر، والكتلة الفعالة هي كتلة الماء التي سجّلتها زائد مكافئك المائي من معايرتك. فالمكافئ الميكانيكي J يساوي القدرة مقسومة على حاصل ضرب الميل في الكتلة الفعالة، بالجول لكل سعر حراري. يُقارن بالمقبول 4.186 J/cal وتُعرض نسبة الخطأ لكل مرحلة، ويُعرض اتفاق المرحلتين كنسبة الفرق بين قيمتيهما إلى الأولى، ودرجتك من متوسط خطأي المرحلتين. والبوابات معلنة وصادقة: لا تسجيل كهربائي والمفتاح مفتوح أو الجهد غير مضبوط، ولا صف إلا عند علامته وبعد ثلاث ضربات تقليب، ولا استخراج قبل خمسة صفوف في الأولى وأربعة في الثانية وارتفاع كلي 10 °C على الأقل في كل مرحلة.",
+        watch:"أخطاء شائعة: استخراج J من صف واحد مبكر، وارتفاعه الصغير يحمل تقريب قراءتي ترمومتر كاملًا فتهتز القيمة، بينما الميل على الصفوف كلها يوسّط التقريب. وقراءة الأميتر والمفتاح مفتوح فتأخذ صفرًا بدل التيار الحقيقي: إبرة الأميتر لا تحيا إلا والتيار يمر، والتسجيل الكهربائي مرفوض والمفتاح مفتوح أصلًا. والظن أن الزمن يعدّ أو الحرارة ترتفع والمفتاح مفتوح: بلا تيار لا طاقة تدخل، وفي النموذج المعزول لا فقد أيضًا فتثبت الحرارة حيث وقفت وتثبت ساعة الإيقاف معها. والتسجيل عند العلامة قبل التقليب الكافي، فالماء قرب الملف أسخن من باقيه ويقرأ الترمومتر منطقته هو. ونسيان المكافئ المائي في الكتلة الفعالة، فالمسعر يسخن مع الماء ويبتلع حصته من الطاقة وإهماله يرفع J المستخرجة. وتجميع الصفوف عند ارتفاع كلي صغير دون بوابة 10 °C، فتقريب نصف الدرجة يلتهم نسبة كبيرة من الارتفاع ويهتز الميل. واختيار جهد المرحلة الأولى نفسه للثانية، فلا تأكيد عند قدرة مختلفة: وسادته مقفلة لهذا السبب."
+      },
+      en:{
+        aim:"To measure the mechanical equivalent of heat J by electrical heating: determining the water equivalent of your calorimeter yourself first by mixing 100 g of cold water with 100 g of warm water and reading the mixture temperature on the glass thermometer and its magnified strip after stirring and settling, then checking the circuit electrically by setting the supply voltage from its drawn pads and touching the knife switch to close it by hand and reading the needles of the analogue voltmeter and ammeter, recording the mass and initial temperature of water on the dial balance and the thermometer, running the heating in stated 60 s time intervals while recording at least five (time, temperature) rows with a total temperature rise of at least 10 °C, plotting the temperature rise against time and extracting J from the slope of the line from slope = V I / (J (m + W)), comparing it with the accepted value of 4.186 J/cal, then repeating the whole run at a different voltage and confirming the same constant from the second slope. There are no samples in this experiment by nature: the unknown is the universal constant J itself, and the two runs at different voltages are the two stages of one measurement, not two samples.",
+        idea:"The electrical energy delivered by the supply to a coil immersed in water becomes heat in full: this is Joule's law. At fixed voltage and current the power is constant, so energy enters the water at a constant rate and its temperature rises at a constant rate, making the temperature rise a straight line in time through the origin. The slope of this line is the power divided by the mechanical equivalent and the total heat capacity together, so if you know the power from your two readings and the effective mass from your mass and your water equivalent, which you measured yourself, J comes out of the slope alone. The switch is the beating heart of the experiment: closed, the current flows, the drawn stopwatch counts and the temperature rises; open, everything stands where it is, because the time that enters the law is the time of current flow alone. The second stage at a different voltage is no idle repetition and no second sample: the power changes and the slope changes in the same ratio, and the extracted J staying constant is the proof that you measured a physical constant, not a property of an apparatus.",
+        steps:[
+          "Begin with the calibration step: the calorimeter holds 100 g of cold water. Read its mass at the needle of the drawn dial balance and its temperature on the glass thermometer and its magnified strip, then press the record button and the two standing numbers themselves will be stamped, for there are no typing boxes on this bench.",
+          "Read the warm water temperature on the thermometer of its drawn beaker, then touch the beaker itself with your hand and the water pours into the calorimeter, its standing temperature stamped with the pour. Stir with the stirrer by touching it or dragging it up and down by hand, at least three times, and wait for the thermometer to settle, then press the record button and the balance and thermometer will be stamped as they stood, and the bench computes your water equivalent W from your readings and shows it to you with its steps.",
+          "Check the circuit electrically before the water is prepared: touch the voltage pad you want on the drawn power supply (6, 9 or 12 V) and the voltmeter needle stands at it, then touch the drawn knife switch below the supply to close it by hand, so the current flows, the coil glows and the ammeter needle comes alive at the true current. Read the needles of the voltmeter (least count 0.1 V) and the ammeter (least count 0.05 A) exactly as they stand and press the record button and they will be stamped as they are, then touch the switch to open it by hand and the water of the stage will be prepared.",
+          "Record the prepared water: read its mass on the dial balance and its initial temperature on the thermometer and press the record button. The effective mass that will enter your extraction is this mass plus your water equivalent.",
+          "Touch the knife switch to close it by hand and start the first interval: the drawn stopwatch at the top right of the scene counts the closed time alone, the temperature rises at a constant rate, and the ammeter needle shows the current. If you touch the switch and open it at any moment, the current, the temperature and the watch all stop together until you close it again and resume the same interval.",
+          "At the 60 s mark the bench relay opens the circuit automatically: stir with the stirrer by hand at least three times until the temperature is uniform, then press the record button and the standing watch time and the standing thermometer temperature will be stamped together as a row. Recording is refused before enough stirring.",
+          "Repeat the closing, stirring and recording at each mark until at least five rows and until your total temperature rise reaches at least 10 °C: at 6 V you will need more intervals than at the higher voltages because the power is smaller, and this is expected and intended.",
+          "Go down to the graph and extraction section below the workspace and read the steps of extracting J from the slope of your line, step by step with your numbers: the slope, then the power, then the effective mass, then J and your percentage error against the accepted 4.186 J/cal, then press the start stage two button.",
+          "In stage two touch a voltage pad different from that of the first (the pad of the first voltage is locked), and repeat the electrical check, the recording of fresh water and the heating intervals until at least four rows and a total rise of at least 10 °C, and compare the second J with the first and with the accepted value and with the agreement of the two stages, then press the finish button to save your result. On the keyboard: focus the workspace, the vertical arrows move the selection between the stirrer, the voltage pads, the knife switch and the beaker (the selected control carries a dashed teal frame), the horizontal arrows stir, change the voltage, toggle the switch or pour according to the selection, and Enter toggles the switch or pours."
+        ],
+        extract:"From your rows the bench computes, with your own stamped standing readings: the rise of each row is its stamped temperature minus the initial temperature you recorded for the stage, and the slope of the rise against time line is the best slope through the origin across your points, that is the sum of (time times rise) divided by the sum of the squared times. The power is the product of your standing voltmeter and ammeter readings, and the effective mass is the water mass you recorded plus your water equivalent from your calibration. The mechanical equivalent J then equals the power divided by the product of the slope and the effective mass, in joules per calorie. It is compared with the accepted 4.186 J/cal, the percentage error of each stage is displayed, the agreement of the two stages is displayed as the percentage difference between their two values relative to the first, and your score comes from the mean error of the two stages. The gates are stated and honest: no electrical recording while the switch is open or the voltage unset, no row except at its mark and after three stir strokes, and no extraction before five rows in the first stage and four in the second and a total rise of at least 10 °C in each stage.",
+        watch:"Common mistakes: extracting J from one early row, whose small rise carries the full rounding of two thermometer readings so the value shakes, while the slope over all the rows averages the rounding out. Reading the ammeter with the switch open and taking zero instead of the true current: the ammeter needle is alive only while the current passes, and electrical recording is refused with the switch open in the first place. Thinking that time counts or the temperature rises while the switch is open: with no current no energy enters, and in the insulated model there is no loss either, so the temperature holds where it stopped and the stopwatch holds with it. Recording at the mark before enough stirring, for the water near the coil is hotter than the rest and the thermometer reads its own neighbourhood. Forgetting the water equivalent in the effective mass, for the calorimeter warms with the water and swallows its share of the energy, and dropping it raises the extracted J. Bunching the rows at a small total rise below the 10 °C gate, so the half-degree rounding eats a large fraction of the rise and the slope shakes. And choosing the same voltage for stage two as for stage one, so there is no confirmation at a different power: its pad is locked for exactly this reason."
+      }
+    }
+  }
+});
+LAB_BENCH_BUILDERS[72]=buildLh2Bench;
+LAB_BENCH_BUILDERS[73]=buildJl2Bench;
+</script>
+
+
 </body>
 
 
