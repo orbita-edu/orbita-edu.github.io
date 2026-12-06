@@ -24936,8 +24936,10 @@ function paintArchData(session){
    ============================================================ */
 /* RES_GEOM: the ONE measurement-geometry definition of this
    bench (the Experiment 34 rule). The ruler datum and its
-   pixel-per-centimetre scale, the water column drag region,
-   the drain tap hit rectangle and the control deck drawn at
+   pixel-per-centimetre scale, the water column drag region
+   and the level grip drawn on the surface line at its right
+   end (part of that same drag target), the drain tap hit
+   rectangle and the control deck drawn at
    the foot of the scene (four step pads and the standing
    length window) are defined here once; the scene drawing,
    the vertical drag conversion, every hit test and the
@@ -24946,6 +24948,7 @@ function paintArchData(session){
    drift apart. Lengths stand on the shipped 0.5 cm grid. */
 const RES_GEOM={W:360,H:380,YT:66,PPC:2.42,
   drag:{x:130,y:54,w:170,h:252},
+  grip:{x:286,w:18,dy:-7,h:14},
   tap:{x:228,y:230,w:54,h:62},
   deck:{x:4,y:328,w:352,h:46},
   padM2:{x:12,y:342,w:36,h:22},padM:{x:52,y:342,w:36,h:22},padP:{x:92,y:342,w:36,h:22},padP2:{x:132,y:342,w:36,h:22},
@@ -25028,7 +25031,7 @@ function resSceneSVG(b){
    ${tapOpen
      ?`<path class="ins-meniscus" d="M142 ${wy.toFixed(1)} Q178.5 ${(wy-3).toFixed(1)} 215 ${wy.toFixed(1)} T288 ${wy.toFixed(1)}"/>`
      :`<line class="ins-meniscus" x1="142" y1="${wy.toFixed(1)}" x2="288" y2="${wy.toFixed(1)}"/>`}
-   <rect x="288" y="${(wy-5).toFixed(1)}" width="14" height="10" rx="3" fill="var(--amber)" stroke="var(--ink)" stroke-width="0.8" opacity="${b.sel==="level"?1:0.75}"/>
+   <rect x="${G.grip.x+2}" y="${(wy+G.grip.dy+2).toFixed(1)}" width="${G.grip.w-4}" height="${G.grip.h-4}" rx="3" fill="var(--amber)" stroke="var(--ink)" stroke-width="0.8" opacity="${b.sel==="level"?1:0.75}"/>
    <g>
      <rect x="165" y="10" width="9" height="30" rx="4" fill="url(#resForkG)" opacity=".18"/>
      <rect x="190" y="10" width="9" height="30" rx="4" fill="url(#resForkG)" opacity=".18"/>
@@ -25195,7 +25198,13 @@ function buildResBench(session){
     if(inRect(p,G.padM)){stepL(-0.5,"padM");return;}
     if(inRect(p,G.padP)){stepL(0.5,"padP");return;}
     if(inRect(p,G.padP2)){stepL(2,"padP2");return;}
-    if(inRect(p,G.drag)){
+    /* The grip on the right end of the water surface line is
+       part of the very same drag target as the line itself:
+       a drag starting on it takes the identical path below,
+       with the same 0.5 cm grid and the same limits. */
+    const wyHit=resLtoY(b.L);
+    const onGrip=p.x>=G.grip.x&&p.x<=G.grip.x+G.grip.w&&p.y>=wyHit+G.grip.dy&&p.y<=wyHit+G.grip.dy+G.grip.h;
+    if(inRect(p,G.drag)||onGrip){
       if(b.tapOpen){tapMoving();return;}
       drag={role:"level",pid:e.pointerId};
       b.sel="level";b.L=resYtoL(p.y);
@@ -82314,10 +82323,15 @@ function buildRd2Bench(session){
       return;
     }
     if(p.x>=580&&p.x<=692&&p.y>=44&&p.y<=106){togglePower();return;}
-    /* The shutter plate, including its handle, wherever it
-       currently stands (it slides 92 units when open). */
-    const px0=b.shutter?210:118,px1=b.shutter?422:330;
-    if(p.x>=px0&&p.x<=px1&&p.y>=301&&p.y<=326){toggleShutter();return;}
+    /* The shutter hit area is the WHOLE drawn shutter
+       assembly wherever it currently stands (it slides 92
+       units when open): the full plate, its edge, the grey
+       sliding bar and the slot knob at its end, with a small
+       margin around the drawing on every side, so a tap or
+       a drag starting anywhere on the assembly toggles the
+       shutter exactly as a tap on the bar does. */
+    const shX=b.shutter?92:0;
+    if(p.x>=110+shX&&p.x<=338+shX&&p.y>=294&&p.y<=333){toggleShutter();return;}
     if(p.x>=432&&p.x<=694&&p.y>=310&&p.y<=478){
       const s=1+Math.max(0,Math.min(3,Math.floor((p.y-310)/42)));
       goStage(s);return;
