@@ -33519,49 +33519,59 @@ Object.assign(LAB_DEFS,{
   },
   /* Experiment 29: THE DIODE AND SEMICONDUCTORS. A silicon
      diode in series with a stated 47 ohm protective
-     resistor on a variable supply whose setting is stated
-     by its own readout. The VOLTMETER sits across the
-     diode and the AMMETER, on the milliampere range this
-     bench states, sits in series. The learner records the
-     characteristic point by point, with fine supply steps
-     below and through the knee and wider steps above it.
-     The extraction draws the tangent to the steep section
-     of their own curve and reports its voltage intercept
-     as their knee, and the slope of the steep section as
-     their dynamic resistance. */
+     resistor on a variable supply set by dragging the knob
+     on its cabinet and stated by its readout window. The
+     VOLTMETER sits across the diode on its 3 V range and
+     the AMMETER, on the milliampere range this bench
+     states, sits in series, and the learner records the
+     characteristic point by point from the standing
+     displayed values of the two meters, with fine supply
+     steps below and through the knee and wider steps above
+     it. The bench carries THREE diode samples drawn from
+     the shipped generator sets, each with its own preserved
+     table, graph and extraction. The extraction draws the
+     tangent to the steep section of their own curve and
+     reports its voltage intercept as their knee, and the
+     slope of the steep section as their dynamic
+     resistance. */
   29:{
     n:29,kind:"bench",
     formula:"V_d = V_k + I\\,r_d",
     init(session){
-      session.bench={Vs:0,Vk:[0.65,0.70,0.75][ri(0,2)],rd:[15,20][ri(0,1)],pol:1};
+      const vkFirst=[0.65,0.70,0.75][ri(0,2)],rdFirst=[15,20][ri(0,1)];
+      const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=ri(0,i),t=a[i];a[i]=a[j];a[j]=t;}return a;};
+      const vkRest=shuf([0.65,0.70,0.75].filter(v=>v!==vkFirst));
+      const vkOrder=[vkFirst].concat(vkRest);
+      session.bench={Vs:0,pol:1,ix:0,sel:"Vs",tblOpen:false,Vk:vkFirst,rd:rdFirst,
+        samples:vkOrder.map((vk,i)=>({Vk:vk,rd:i===0?rdFirst:[15,20][ri(0,1)],rows:[]}))};
     },
     instructions:{
       ar:{
         works:"الثنائي شبه الموصل وصلة تسمح للتيار بالمرور في اتجاه واحد بسهولة وتمنعه تقريبًا في الاتجاه الآخر. وفي الاتجاه الأمامي لا يمر تيار يذكر ما دام جهد الثنائي دون جهد الركبة، نحو 0.7 فولت للسليكون، لأن حاجز الوصلة الداخلي لم يُهزم بعد. وحين يتجاوز الجهد الركبة ينهار الحاجز ويقفز التيار قفزات كبيرة مع زيادات صغيرة جدًا في الجهد، فترسم خاصية التيار مقابل الجهد ركبة حادة: فرعًا شبه أفقي قبلها وفرعًا شديد الانحدار بعدها. والفرع الحاد نفسه ليس عموديًا تمامًا: ميله يعطي المقاومة الديناميكية للثنائي، وهي المقاومة التي يبديها الثنائي للتغيرات الصغيرة حول نقطة عمله بعد فتحه. وجهد الركبة نفسه لا يُقرأ من نقطة واحدة بل بطريقة المماس: يُرسم مماس للفرع الحاد من منحنى قياساتك أنت ويُمدّ حتى يقطع محور الجهد، فنقطة القطع هي تقديرك لجهد الركبة، وهذان الثابتان، الركبة والمقاومة الديناميكية، مخفيان عنك حتى لوحة الاستخراج.",
-        moves:"الدائرة: مصدر متغير جهده معلن من عدّاده بجانب المنزلق (من 0 إلى 3 فولت بخطوات 0.05 فولت)، ومقاومة حماية معلنة 47 أوم على التوالي تحدّ التيار، وثنائي سليكون. الفولتميتر موصول على التوازي عبر الثنائي وحده فيقرأ جهده Vd، والفولتميتر هنا على مداه الأدق 3 فولت المناسب لجهود الثنائي (أصغر قسم 0.1 فولت، والتقدير لأقرب 0.02 فولت)، والأميتر على التوالي لكنه في هذه المنصة على مدى المللي أمبير المعلن: تدريجه من 0 إلى 50 مللي أمبير وأصغر قسم فيه 1 مللي أمبير وتقدير كسر القسم يعطيك القراءة لأقرب 0.2 مللي أمبير، فاكتب التيار دائمًا بالمللي أمبير. حد التيار المعلن لهذه الدائرة 40 مللي أمبير لا تتجاوزه أبدًا: مقاومة الحماية وجهد المصدر الأقصى يبقيان تيارك دونه في كل جلسة، لكن راقب الإبرة دائمًا ولا تثبّت المصدر عند أقصاه بلا حاجة. خطوات الجهد يجب أن تكون دقيقة تحت الركبة وحولها لأن الخاصية تنعطف هناك في مدى ضيق، ثم أوسع فوقها حيث يستقيم الفرع الحاد. وملحوظة استخراج مهمة: قراءة الفولتميتر وحدها لا تكفي لتحديد موضع الركبة بدقة، لذلك يرسم الاستخراج المماس من نقاطك الحادة مستخدمًا لكل نقطة جهد الثنائي المحسوب من جهد المصدر المعلن وقراءتك أنت للتيار وقانون الدائرة Vd يساوي Vs ناقص I في R، بينما المنحنى المرسوم نفسه هو قراءاتك المكتوبة على العدادين كما هي. وفي الدائرة أيضًا مفتاح عكس قطبية بوضعين معلّمين، أمامي وعكسي: المس جسر المفتاح في المشهد فينعكس قطبا المصدر على الثنائي وتنقلب حزمته في المشهد، فيصبح الثنائي منحازًا عكسيًا: يقرأ عداد المللي أمبير صفرًا عمليًا مهما رفعت جهد المصدر، لأن الثنائي يحجب التيار، ويظهر جهد المصدر كله تقريبًا على الفولتميتر عبر الثنائي الحاجب. وكل صف تسجله يُوسم بالانحياز الذي أُخذ فيه، أمامي أو عكسي، ويعمل الاستخراج على صفوفك الأمامية وحدها لأن الركبة والمقاومة الديناميكية خاصيتان للاتجاه الأمامي، بينما تثبت صفوفك العكسية الحجب نفسه.",
+        moves:"على طاولة المعمل مساحة عمل واحدة مرسومة بأجهزتها الحقيقية، وكل تحكم فيها بلمس الجهاز نفسه أو سحبه، فلا منزلقات ولا خانات كتابة. أعلى يسار المشهد صينية عليها ثلاث عينات ثنائيات مرقّمة، لكل عينة جهد ركبتها ومقاومتها الديناميكية المخفيان الخاصان من نفس مجموعتي توليد المنصة المعلنتين: المس عينة لتركيبها مكان المركبة، ولكل عينة صفوفها ورسمها واستخراجها المحفوظة عند التبديل، وإكمال عينة واحدة يحقق هدف التجربة. الدائرة: مصدر متغير، ومقاومة حماية معلنة 47 أوم على التوالي تحدّ التيار، وثنائي سليكون. جهد المصدر تضبطه من خزانة المصدر أسفل يمين المشهد: اسحب مقبضها بحركة دائرية فيتحرك على شبكة 0.05 فولت من 0 إلى 3 فولت، وتعلن نافذة قراءتها الجهد المضبوط، وبجانب المقبض وسادتا ضبط دقيق (− و+) تنقلان موضعًا واحدًا 0.05 فولت عند كل لمسة منهما، وتعمل أسهم لوحة المفاتيح أيضًا بعد الضغط على المشهد لضبط المقبض المحدد. الفولتميتر موصول على التوازي عبر الثنائي وحده فيقرأ جهده Vd، وهو هنا على مداه الأدق 3 فولت المناسب لجهود الثنائي (أصغر قسم 0.1 فولت، والتقدير لأقرب 0.02 فولت)، وعداد المللي أمبير على التوالي بمداه المعلن: تدريجه من 0 إلى 50 مللي أمبير وأصغر قسم فيه 1 مللي أمبير وتقدير كسر القسم يعطيك القراءة لأقرب 0.2 مللي أمبير. حد التيار المعلن لهذه الدائرة 40 مللي أمبير لا تتجاوزه أبدًا: مقاومة الحماية وجهد المصدر الأقصى يبقيان تيارك دونه في كل جلسة، لكن راقب الإبرة دائمًا ولا تثبّت المصدر عند أقصاه بلا حاجة. وحين تضغط زر «تسجيل الصف» يلتقط الصف جهد المصدر المضبوط والقيمتين الواقفتين المعروضتين على العدادين بعينهما، مقربتين إلى تقدير كل عداد، فالقيمة المسجلة هي دائمًا القيمة الواقفة المعروضة. خطوات الجهد يجب أن تكون دقيقة تحت الركبة وحولها لأن الخاصية تنعطف هناك في مدى ضيق، ثم أوسع فوقها حيث يستقيم الفرع الحاد. وملحوظة استخراج مهمة: قراءة الفولتميتر وحدها لا تكفي لتحديد موضع الركبة بدقة، لذلك يرسم الاستخراج المماس من نقاطك الحادة مستخدمًا لكل نقطة جهد الثنائي المحسوب من جهد المصدر المعلن وقراءتك أنت للتيار وقانون الدائرة Vd يساوي Vs ناقص I في R، بينما المنحنى المرسوم نفسه هو قراءتا العدادين الواقفتان كما سجلتهما. وفي الدائرة أيضًا مفتاح عكس قطبية بوضعين معلّمين، أمامي وعكسي، على لوحته في المشهد: المس لوحة المفتاح فينعكس قطبا المصدر على الثنائي وتنقلب حزمة الكاثود في المشهد، فيصبح الثنائي منحازًا عكسيًا: يقرأ عداد المللي أمبير صفرًا عمليًا مهما رفعت جهد المصدر، لأن الثنائي يحجب التيار، ويظهر جهد المصدر كله تقريبًا على الفولتميتر عبر الثنائي الحاجب. وكل صف تسجله يُوسم بالانحياز الذي أُخذ فيه، أمامي أو عكسي، ويعمل الاستخراج على صفوفك الأمامية وحدها لأن الركبة والمقاومة الديناميكية خاصيتان للاتجاه الأمامي، بينما تثبت صفوفك العكسية الحجب نفسه. وجدول قراءات العينة المركبة خلف زر الجدول بجانب زر التسجيل أسفل المشهد. وبلوحة المفاتيح: اضغط على المشهد لتركيزه، فتنقل الأسهم الأفقية التحديد بين العينات الثلاث ومقبض المصدر ومفتاح عكس القطبية (يظهر حول العنصر المحدد إطار متقطع)، وتضبط الأسهم الرأسية المقبض المحدد بخطوة أو تقلب المفتاح المحدد، ويركّب مفتاح الإدخال العينة المحددة أو يقلب المفتاح المحدد.",
         steps:[
-          "لاحظ المعطيات المعلنة أعلى المنصة: مقاومة الحماية 47 أوم، وحد التيار 40 مللي أمبير، وأن جهد الركبة والمقاومة الديناميكية مخفيان حتى الاستخراج.",
-          "ابدأ بالمصدر عند صفر وارفعه بخطوات دقيقة (0.05 فولت) في المنطقة تحت الركبة، وسجّل صفًا عند كل خطوة: اقرأ جهد الثنائي على الفولتميتر والتيار على عداد المللي أمبير واكتبهما، واضغط «تسجيل الصف».",
-          "حين يبدأ التيار في الصعود حول الركبة أبقِ خطواتك دقيقة وسجّل نقاطًا متقاربة تصف الانعطاف نفسه.",
-          "فوق الركبة وسّع خطواتك (0.15 إلى 0.3 فولت) وواصل التسجيل حتى يمتد الفرع الحاد امتدادًا واضحًا، من غير تجاوز حد التيار المعلن أبدًا.",
+          "اختر عينتك من الصينية أعلى يسار المشهد بلمسها إن أردت غير المركبة، ولاحظ المعطيات المعلنة أعلى يمين المشهد: مقاومة الحماية 47 أوم، وحد التيار 40 مللي أمبير، وأن جهد الركبة والمقاومة الديناميكية مخفيان حتى الاستخراج.",
+          "ابدأ بالمصدر عند صفر وارفعه بخطوات دقيقة (0.05 فولت) في المنطقة تحت الركبة: اسحب مقبض المصدر في خزانته أسفل يمين المشهد بحركة دائرية أو المس وسادتي الضبط الدقيق − و+ بجانبه، واقرأ جهد الثنائي على الفولتميتر والتيار على عداد المللي أمبير بعد استقرار الإبرتين، ثم اضغط «تسجيل الصف».",
+          "حين يبدأ التيار في الصعود حول الركبة أبقِ خطواتك دقيقة بوسادتي الضبط الدقيق وسجّل نقاطًا متقاربة تصف الانعطاف نفسه.",
+          "فوق الركبة وسّع خطواتك بسحب المقبض (0.15 إلى 0.3 فولت) وواصل التسجيل حتى يمتد الفرع الحاد امتدادًا واضحًا، من غير تجاوز حد التيار المعلن أبدًا.",
           "اجمع تسع نقاط أمامية على الأقل في المجموع، منها نقطتان على الأقل تحت الركبة بتيار لا يتجاوز 1 مللي أمبير، وأربع نقاط على الأقل في الفرع الحاد بتيار 5 مللي أمبير فأكثر يمتد مداها 25 مللي أمبير على الأقل، فهذا ما يفتح الاستخراج.",
-          "المس جسر مفتاح عكس القطبية في المشهد إلى الوضع العكسي، وارفع جهد المصدر إلى قيمة واضحة وسجّل صفًا عكسيًا: لاحظ أن التيار يبقى صفرًا عمليًا وأن جهد المصدر كله تقريبًا يظهر عبر الثنائي، ثم أعد المفتاح إلى الوضع الأمامي. الصفوف العكسية موسومة في الجدول ولا تدخل في الاستخراج.",
+          "المس لوحة مفتاح عكس القطبية في المشهد إلى الوضع العكسي، وارفع جهد المصدر إلى قيمة واضحة وسجّل صفًا عكسيًا: لاحظ أن التيار يبقى صفرًا عمليًا وأن جهد المصدر كله تقريبًا يظهر عبر الثنائي، ثم أعد المفتاح إلى الوضع الأمامي. الصفوف العكسية موسومة في الجدول ولا تدخل في الاستخراج.",
           "انزل إلى قسم «الرسم والاستخراج»: يرسم لك التيار مقابل جهد الثنائي من قراءاتك، ويرسم مماس الفرع الحاد من نقاطك.",
-          "اقرأ جهد ركبتك من موضع قطع المماس لمحور الجهد وقارنه بجهد الركبة المقبول للسليكون ونسبة خطئك، واقرأ مقاومتك الديناميكية من ميل الفرع الحاد وقارنها بقيمة النموذج ونسبة خطئها.",
+          "اقرأ جهد ركبتك من موضع قطع المماس لمحور الجهد وقارنه بجهد ركبة عينتك ونسبة خطئك، واقرأ مقاومتك الديناميكية من ميل الفرع الحاد وقارنها بقيمة عينتك ونسبة خطئها.",
           "اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"A semiconductor diode is a junction that lets current pass easily in one direction and blocks it almost completely in the other. In the forward direction, hardly any current flows while the voltage across the diode is below the knee voltage, about 0.7 V for silicon, because the internal barrier of the junction has not yet been overcome. Once the voltage passes the knee, the barrier collapses and the current leaps upward with very small increases in voltage, so the characteristic of current against voltage draws a sharp knee: a nearly flat branch before it and a very steep branch after it. The steep branch itself is not perfectly vertical: its slope gives the dynamic resistance of the diode, the resistance the diode shows to small changes around its working point once it is conducting. And the knee voltage itself is not read from a single point but by the tangent method: a tangent is drawn to the steep branch of your own measured curve and extended until it meets the voltage axis, and the intercept is your estimate of the knee voltage. Both constants, the knee and the dynamic resistance, stay hidden from you until the extraction panel.",
-        moves:"The circuit: a variable supply whose setting is stated by its readout beside the slider (0 to 3 V in steps of 0.05 V), a stated protective resistor of 47 ohms in series limiting the current, and a silicon diode. The voltmeter is connected in parallel across the diode alone and reads its voltage Vd, and the voltmeter here is on its finest 3 V range, the one suited to diode voltages (smallest division 0.1 V, estimated to the nearest 0.02 V), and the ammeter is in series but on the stated milliampere range of this bench: its scale runs from 0 to 50 mA, its smallest division is 1 mA, and estimating the fraction of a division gives you the reading to the nearest 0.2 mA, so always write the current in milliamperes. The stated current limit of this circuit is 40 mA; never exceed it: the protective resistor and the maximum supply voltage keep your current below it in every session, but always watch the needle and do not leave the supply at its maximum without need. Your voltage steps must be fine below and around the knee, because the characteristic turns there within a narrow range, and wider above it, where the steep branch straightens. One important extraction note: the voltmeter reading alone cannot locate the knee precisely, so the extraction draws the tangent from your steep points using, for each point, the diode voltage computed from the stated supply setting and your own current reading by the circuit law Vd equals Vs minus I times R, while the plotted curve itself is your typed readings from the two meters, exactly as you recorded them. The circuit also carries a polarity reversing switch with two labelled positions, Forward and Reverse: tap the switch bridge in the scene and the polarity of the supply at the diode is swapped and its band flips in the scene, so the diode becomes reverse biased: the milliampere meter reads practically zero however high you raise the supply, because the diode blocks the current, and nearly the whole supply voltage appears on the voltmeter across the blocking diode. Every row you record is tagged with the bias it was taken under, Forward or Reverse, and the extraction works on your forward rows alone, because the knee and the dynamic resistance are properties of the forward direction, while your reverse rows prove the blocking itself.",
+        moves:"On the lab table stands one workspace drawn as its real apparatus, and every control on it works by touching or dragging the device itself: there are no sliders and no typing boxes. At the top left of the scene a tray holds three numbered diode samples, each with its own hidden knee voltage and dynamic resistance from the same stated generating sets of the bench: tap a sample to fit it in place of the fitted one; each sample keeps its own rows, graph and extraction when you switch, and completing any one sample achieves the goal of the experiment. The circuit: a variable supply, a stated protective resistor of 47 ohms in series limiting the current, and a silicon diode. You set the supply voltage at the supply cabinet at the bottom right of the scene: drag its knob in a circle and it moves on a 0.05 V grid from 0 to 3 V, its readout window states the set voltage, and beside the knob two fine step pads (− and +) move it by one 0.05 V detent at each tap, and the arrow keys also step the selected knob after you press on the scene. The voltmeter is connected in parallel across the diode alone and reads its voltage Vd, and it is on its finest 3 V range, the one suited to diode voltages (smallest division 0.1 V, estimated to the nearest 0.02 V), and the milliampere meter is in series on its stated range: its scale runs from 0 to 50 mA, its smallest division is 1 mA, and estimating the fraction of a division gives you the reading to the nearest 0.2 mA. The stated current limit of this circuit is 40 mA; never exceed it: the protective resistor and the maximum supply voltage keep your current below it in every session, but always watch the needle and do not leave the supply at its maximum without need. When you press the record button, the row captures the set supply voltage and the two standing displayed values of the meters themselves, each rounded to the estimation of its meter, so the recorded value is always the standing displayed value. Your voltage steps must be fine below and around the knee, because the characteristic turns there within a narrow range, and wider above it, where the steep branch straightens. One important extraction note: the voltmeter reading alone cannot locate the knee precisely, so the extraction draws the tangent from your steep points using, for each point, the diode voltage computed from the stated supply setting and your own current reading by the circuit law Vd equals Vs minus I times R, while the plotted curve itself is the two standing meter readings exactly as you recorded them. The circuit also carries a polarity reversing switch with two labelled positions, Forward and Reverse, on its plate in the scene: tap the switch plate and the polarity of the supply at the diode is swapped and its cathode band flips in the scene, so the diode becomes reverse biased: the milliampere meter reads practically zero however high you raise the supply, because the diode blocks the current, and nearly the whole supply voltage appears on the voltmeter across the blocking diode. Every row you record is tagged with the bias it was taken under, Forward or Reverse, and the extraction works on your forward rows alone, because the knee and the dynamic resistance are properties of the forward direction, while your reverse rows prove the blocking itself. The readings table of the fitted sample sits behind the table button beside the record button below the scene. By keyboard: press on the scene to focus it, and the horizontal arrows move the selection between the three samples, the supply knob and the reversing switch (the selected control carries a dashed frame), the vertical arrows step the selected knob by one detent or flip the selected switch, and Enter fits the selected sample or flips the selected switch.",
         steps:[
-          "Note the stated data above the bench: the protective resistor of 47 ohms, the current limit of 40 mA, and that the knee voltage and the dynamic resistance are hidden until the extraction.",
-          "Start with the supply at zero and raise it in fine steps (0.05 V) in the region below the knee, recording a row at each step: read the diode voltage on the voltmeter and the current on the milliampere meter, type them in, and press «Record row».",
-          "When the current begins to rise around the knee, keep your steps fine and record close points that describe the turn itself.",
-          "Above the knee, widen your steps (0.15 to 0.3 V) and keep recording until the steep branch extends clearly, never exceeding the stated current limit.",
+          "Choose your sample from the tray at the top left of the scene by tapping it if you want a different one, and note the stated data at the top right of the scene: the protective resistor of 47 ohms, the current limit of 40 mA, and that the knee voltage and the dynamic resistance are hidden until the extraction.",
+          "Start with the supply at zero and raise it in fine steps (0.05 V) in the region below the knee: drag the supply knob in its cabinet at the bottom right of the scene in a circle, or tap the fine step pads − and + beside it, read the diode voltage on the voltmeter and the current on the milliampere meter after the needles settle, then press «Record row».",
+          "When the current begins to rise around the knee, keep your steps fine with the fine step pads and record close points that describe the turn itself.",
+          "Above the knee, widen your steps by dragging the knob (0.15 to 0.3 V) and keep recording until the steep branch extends clearly, never exceeding the stated current limit.",
           "Collect at least nine forward points in total, including at least two points below the knee with a current of at most 1 mA, and at least four points on the steep branch with a current of 5 mA or more spanning at least 25 mA, because that is what unlocks the extraction.",
-          "Tap the bridge of the polarity reversing switch in the scene to the Reverse position, raise the supply to a clear value and record a reverse row: note that the current stays practically zero and that nearly the whole supply voltage appears across the diode, then return the switch to the Forward position. Reverse rows are tagged in the table and do not enter the extraction.",
+          "Tap the plate of the polarity reversing switch in the scene to the Reverse position, raise the supply to a clear value and record a reverse row: note that the current stays practically zero and that nearly the whole supply voltage appears across the diode, then return the switch to the Forward position. Reverse rows are tagged in the table and do not enter the extraction.",
           "Go down to the graph and extraction section: it plots the current against the diode voltage from your readings, and draws the tangent to the steep branch from your points.",
-          "Read your knee voltage from where the tangent meets the voltage axis and compare it with the accepted silicon knee and your percentage error, and read your dynamic resistance from the slope of the steep branch and compare it with the value of the model and its percentage error.",
+          "Read your knee voltage from where the tangent meets the voltage axis and compare it with the knee voltage of your sample and your percentage error, and read your dynamic resistance from the slope of the steep branch and compare it with the value of your sample and its percentage error.",
           "Press the finish button to save your result."
         ]}
     }
@@ -34152,277 +34162,509 @@ function dioGraphSVG(rows,fitInfo){
    </svg></div>`;
 }
 /* ============================================================
-   Exp 29 scene, PERFECTION PASS (2026-12-01): rebuilt in the
-   detailed kit style. A shaded DC supply cabinet with
-   terminal posts and a readout window stating its setting,
-   the protective resistor as a real component (a cylindrical
-   body with the colour bands of 47 ohm: yellow, violet,
-   black, gold), the silicon diode as a real component (a
-   dark epoxy body with leads and the silver cathode band,
-   which sits at the end the switch state dictates), an
-   ammeter circle in the series line, a voltmeter circle
-   across the diode alone, and the polarity reversing switch
-   on its plate with four contact posts and a rotating
-   bridge (id dioRev). bench.pol lives in the bench state
-   and survives repaints: flipping it swaps the supply
-   polarity at the diode, the cathode band and the A and K
-   labels swap ends, the terminal polarity marks at the
-   diode swap, the meters follow dioTrue in the new state,
-   and every recorded row is tagged with its bias. The
-   milliampere meter below the scene keeps its untouched
-   face and reading geometry, and the diode voltage is
-   read there on the kit ranged voltmeter's 3 V range.
+   Exp 29 REBUILT to the flagship realistic bench paradigm
+   (Electronics Round E1, 2026-12-06): one unified workspace
+   whose only contents are the apparatus scene and a slim
+   toolbar (the readings table behind its button, with the
+   row count on the button, and one record button). The
+   graph and the extraction sit below the workspace and
+   update on their own. The shipped method, generator, gates,
+   tolerances and scoring are kept exactly: a silicon diode
+   in series with the stated 47 ohm protective resistor on a
+   variable supply of 0 to 3 V in 0.05 V steps, the voltmeter
+   across the diode alone on the kit ranged voltmeter's 3 V
+   range (smallest division 0.1 V, estimated to the nearest
+   0.02 V), the milliampere meter in series (0 to 50 mA,
+   smallest division 1 mA, estimated to the nearest 0.2 mA),
+   the stated current limit of 40 mA, rows tagged with the
+   bias of the polarity reversing switch, the extraction gate
+   of nine forward points with at least two below the knee
+   and at least four on the steep branch spanning 25 mA, the
+   tangent fit on the steep points with each point's diode
+   voltage computed from the stated supply setting and the
+   learner's own current (Vd = Vs - I R), and the score of
+   100 minus the mean of the knee and dynamic resistance
+   percentage errors. Direct manipulation only: the supply
+   setting is set by dragging its knob in a circle on the
+   supply cabinet, with drawn fine step pads of one 0.05 V
+   detent beside the knob and the arrow keys as a third way;
+   the reversing switch flips by tapping its bridge; diode
+   samples are fitted by tapping them on the tray; there are
+   no sliders and no typed readings anywhere, and every
+   record captures the standing displayed values of the two
+   meters at their stated estimation granularity, so the
+   recorded value is always the standing displayed value.
+   SINGLE SOURCE OF TRUTH: LAB_DIO above holds the physics
+   (the protective resistance and the current limit) and
+   dioTrue is the one model the scene needles, the state
+   line, the row stamps and the extraction all read; DIO_KNOB
+   below holds the one knob geometry (its centre and the
+   volts per degree of its sweep) that the knob drawing and
+   the pointer conversion of the drag both read. Values are
+   kept at full internal precision; rounding happens only at
+   display, per each instrument's stated resolution.
+   SAMPLES RULE: the measured unknowns of this bench are the
+   diode's knee voltage and dynamic resistance, drawn from
+   the shipped generator sets (Vk in 0.65, 0.70 and 0.75 V,
+   rd in 15 and 20 ohm), so the tray holds THREE diode
+   samples: sample 1 is exactly the pair the shipped
+   generator dealt at init, and the other two carry the
+   remaining two knee voltages of the set, so the three
+   knees are clearly separated; each sample keeps its own
+   preserved table, graph and extraction, and completing any
+   one sample satisfies the goal. b.Vk and b.rd are always
+   synced to the fitted sample, so the shipped dioTrue model
+   is reused unchanged. Helper names carry the dio2 prefix.
+   GENERATOR AUDIT (Node, 2026-12-06, the shipped model and
+   extraction under simulated learner procedures at the real
+   instrument granularity): over all six (Vk, rd) pairs, a
+   full fine sweep of every 0.05 V step, a realistic mixed
+   sweep and minimal gate sets give a worst knee error of
+   0.371 percent and a worst dynamic resistance error of
+   0.992 percent; 22,420 random gate-satisfying subsets give
+   a worst knee error of 1.515 percent and a worst dynamic
+   resistance error of 2.458 percent, all inside the 3.5
+   percent bound. The maximum forward current of the
+   generator space is (3 - 0.65) / (47 + 15) = 37.9 mA, below
+   the stated 40 mA limit, so the limit gate can never fire
+   on a true setting; it is kept as shipped.
    ============================================================ */
-function dioSceneSVG(b){
+/* The ONE knob geometry of this bench: the centre of the
+   supply knob in scene units and the volts per degree of its
+   270 degree sweep (3 V over 270 degrees). The knob drawing
+   in dio2SceneInner and the pointer conversion of the drag
+   in buildDioBench both read these numbers, so the setting a
+   learner drags to is exactly the setting the readout
+   window, the meters and the row stamp use. */
+const DIO_KNOB={x:628,y:478,vd:3/270};
+function dio2Sample(b){return b.samples[b.ix||0];}
+function dio2Displayed(b){
+  const tr=dioTrue(b);
+  return {Vd:Math.round(tr.Vd*50)/50,ImA:Math.round(tr.ImA*5)/5};
+}
+/* The extraction of one diode sample, pure: the shipped
+   paintDioData mathematics (the forward rows alone, the gate
+   of nine forward points with two below the knee and four on
+   the steep branch spanning 25 mA, the least squares tangent
+   on the steep points with each diode voltage computed from
+   the stated supply setting and the row's own current, the
+   knee as the intercept, the dynamic resistance as the slope
+   in ohms, and the shipped score), computed per sample from
+   its own rows. */
+function dio2Extract(smp){
+  const rows=smp.rows;
+  const fwdRows=rows.filter(r=>(r.pol||"F")==="F");
+  const below=fwdRows.filter(r=>r.I<=1).length;
+  const steep=fwdRows.filter(r=>r.I>=5);
+  const span=steep.length?Math.max.apply(null,steep.map(r=>r.I))-Math.min.apply(null,steep.map(r=>r.I)):0;
+  const unlocked=fwdRows.length>=9&&below>=2&&steep.length>=4&&span>=25;
+  let fit=null,knee=null,rdEst=null,kneeErr=null,rdErr=null,score=null;
+  if(unlocked){
+    const pts=steep.map(r=>({x:r.I,y:r.Vs-r.I*LAB_DIO.R/1000}));
+    fit=labFit(pts,"x","y");
+    if(fit&&fit.slope>0){
+      knee=fit.inter;rdEst=fit.slope*1000;
+      kneeErr=Math.abs(knee-smp.Vk)/smp.Vk*100;
+      rdErr=Math.abs(rdEst-smp.rd)/smp.rd*100;
+      score=Math.max(0,Math.min(100,Math.round(100-(kneeErr+rdErr)/2)));
+    }else fit=null;
+  }
+  return {rows:rows,fwdRows:fwdRows,below:below,steep:steep,span:span,unlocked:unlocked,fit:fit,knee:knee,rdEst:rdEst,kneeErr:kneeErr,rdErr:rdErr,ok:unlocked&&!!fit,score:score};
+}
+/* The workspace scene of the rebuilt Exp 29 bench, drawn at
+   the standing state: the samples tray and the stated data
+   panel, the circuit loop with the DC source, the 47 ohm
+   protective resistor with its colour bands, the silicon
+   diode with its cathode band at the end the switch state
+   dictates, the ammeter and voltmeter symbols in the loop,
+   the polarity reversing switch plate with its rotating
+   bridge, and along the bottom the two kit meters nested as
+   real instruments (the ranged voltmeter on its 3 V range
+   across the diode, the milliampere meter in series) and the
+   supply cabinet with its readout window, its draggable knob
+   and its fine step pads. */
+function dio2SceneInner(b){
+  const smp=dio2Sample(b),tr=dioTrue(b);
   const fwd=(b.pol||1)>0;
-  const post=(x,y)=>`<rect x="${x-5}" y="${y}" width="10" height="12" fill="url(#dioMetalG)" stroke="var(--ink)" stroke-width="1"/><circle cx="${x}" cy="${y-2}" r="5.5" fill="url(#dioMetalG)" stroke="var(--ink)" stroke-width="1.2"/>`;
-  const cpost=(x,y,on)=>`<circle cx="${x}" cy="${y}" r="6" fill="url(#dioBrassG)" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.2" style="fill:${on?"var(--teal)":"var(--ink)"}"/>`;
-  return `<svg viewBox="0 0 360 224" role="img" aria-label="${T("منصة الثنائي: مصدر تيار مستمر بعدّاد معلن وأعمدة توصيل، ومفتاح عكس قطبية بوضعين معلّمين، ومقاومة حماية 47 أوم بجسمها وحزم ألوانها، وثنائي سليكون بجسمه وحزمة الكاثود الفضية وأطرافه، وأميتر على التوالي وفولتميتر عبر الثنائي وحده","Diode bench: a DC supply with a stated readout and terminal posts, a polarity reversing switch with two labelled positions, a 47 ohm protective resistor with its body and colour bands, a silicon diode with its body, silver cathode band and leads, an ammeter in series and a voltmeter across the diode alone")}${fwd?T("، والمفتاح في الوضع الأمامي وحزمة الكاثود عند الطرف الأيمن للثنائي",", the switch in the Forward position and the cathode band at the right hand end of the diode"):T("، والمفتاح في الوضع العكسي وحزمة الكاثود عند الطرف الأيسر للثنائي",", the switch in the Reverse position and the cathode band at the left hand end of the diode")}">
-   <defs>
-    <linearGradient id="dioSupG" x1="0" y1="0" x2="0" y2="1">
+  const sampleNames=["A","B","C"];
+  const knobAng=(-135+270*(b.Vs/3)).toFixed(1);
+  const post=(x,y)=>`<rect x="${x-5}" y="${y}" width="10" height="12" fill="url(#dio2MetalG)" stroke="var(--ink)" stroke-width="1"/><circle cx="${x}" cy="${y-2}" r="5.5" fill="url(#dio2MetalG)" stroke="var(--ink)" stroke-width="1.2"/>`;
+  const cpost=(x,y,on)=>`<circle cx="${x}" cy="${y}" r="6" fill="url(#dio2BrassG)" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.2" style="fill:${on?"var(--teal)":"var(--ink)"}"/>`;
+  /* ----- samples tray and stated data panel ----- */
+  let tray=`<rect x="14" y="14" width="286" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  tray+=`<text class="ins-num-sm" x="26" y="33">${T("عينات الثنائي (اضغط عينة لتركيبها)","Diode samples (tap one to fit it)")}</text>`;
+  b.samples.forEach((ss,i)=>{
+    const ex=dio2Extract(ss),y=40+i*26,sel=i===(b.ix||0);
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="var(--amber)" opacity="${sel?0.28:0.05}"/>`;
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?1.8:1}"/>`;
+    if(b.kbd==="s"+i)tray+=`<rect x="20" y="${y-2}" width="274" height="28" rx="8" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+    tray+=`<circle cx="38" cy="${y+12}" r="6" fill="${ex.ok?"#4ade80":"#64748b"}" stroke="var(--ink)" stroke-width="0.8"/>`;
+    tray+=`<text class="ins-num" x="52" y="${y+16}">${T("ثنائي","Diode")} ${sampleNames[i]}</text>`;
+    tray+=`<text class="ins-num-sm" x="284" y="${y+16}" text-anchor="end">${ss.rows.length} ${T("صفوف","rows")}${ex.ok?T(" · اكتملت"," · done"):""}</text>`;
+  });
+  let ip=`<rect x="314" y="14" width="392" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  ip+=`<text class="ins-num-sm" x="326" y="33">${T("المعطيات المعلنة على المنصة:","The stated data on the bench:")}</text>`;
+  ip+=`<text class="ins-num" x="326" y="56" dir="ltr">R = ${LAB_DIO.R} Ω · I limit = ${LAB_DIO.Ilim} mA</text>`;
+  ip+=`<text class="ins-num-sm" x="326" y="78">${T("الفولتميتر عبر الثنائي وحده: مدى 3 فولت، التقدير لأقرب 0.02 فولت","Voltmeter across the diode alone: 3 V range, estimated to 0.02 V")}</text>`;
+  ip+=`<text class="ins-num-sm" x="326" y="98">${T("عداد المللي أمبير على التوالي: 0 إلى 50 مللي أمبير، التقدير لأقرب 0.2 مللي أمبير","Milliammeter in series: 0 to 50 mA, estimated to 0.2 mA")}</text>`;
+  /* ----- the circuit loop ----- */
+  let circ=`<path d="M64 196 V168 H648 V296 H112 V260" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
+   <rect class="pp-bench" x="4" y="332" width="712" height="7"/>
+   <rect class="pp-benchfront" x="4" y="339" width="712" height="7"/>
+   <rect class="pp-cab" x="36" y="196" width="104" height="64" rx="9"/>
+   <rect x="36" y="196" width="104" height="64" rx="9" fill="url(#dio2SupG)"/>
+   <text class="ins-num-sm" x="88" y="224" text-anchor="middle">DC SUPPLY</text>
+   <text class="ins-num-sm" x="88" y="242" text-anchor="middle">${T("مصدر تيار مستمر","DC power supply")}</text>
+   <circle cx="64" cy="192" r="5.5" fill="#c0392b" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num" x="64" y="182" text-anchor="middle">+</text>
+   <circle cx="112" cy="266" r="5.5" fill="url(#dio2MetalG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num" x="112" y="286" text-anchor="middle">−</text>
+   <rect x="246" y="159" width="56" height="18" rx="8" fill="url(#dio2ResG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="257" y="159" width="5" height="18" fill="#e8c832"/>
+   <rect x="265" y="159" width="5" height="18" fill="#7a4fa3"/>
+   <rect x="273" y="159" width="5" height="18" fill="#2b2b2b"/>
+   <rect x="289" y="159" width="3.5" height="18" fill="#c9a227"/>
+   <text class="ins-num-sm" x="274" y="150" text-anchor="middle">R = ${LAB_DIO.R} Ω</text>
+   <rect x="364" y="158" width="78" height="20" rx="9" fill="url(#dio2BodyG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="368" y="161" width="70" height="5" rx="2.5" fill="#ffffff" opacity=".16"/>
+   ${fwd?`<rect x="432" y="158" width="7" height="20" fill="url(#dio2BandG)" stroke="var(--ink)" stroke-width=".8"/>`:`<rect x="367" y="158" width="7" height="20" fill="url(#dio2BandG)" stroke="var(--ink)" stroke-width=".8"/>`}
+   <text class="ins-num-sm" x="403" y="149" text-anchor="middle">Si</text>
+   <text class="ins-num-sm" x="352" y="172" text-anchor="middle">${fwd?"A":"K"}</text>
+   <text class="ins-num-sm" x="454" y="172" text-anchor="middle">${fwd?"K":"A"}</text>
+   <text class="ins-num-sm" x="403" y="196" text-anchor="middle">${T("الثنائي السليكوني","Silicon diode")}</text>
+   <line x1="380" y1="178" x2="394" y2="238" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
+   <line x1="426" y1="178" x2="412" y2="238" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
+   <circle class="ins-face" cx="403" cy="253" r="15"/>
+   <text class="ins-num" x="403" y="257" text-anchor="middle" style="font-size:12px">V</text>
+   <circle class="ins-face" cx="648" cy="232" r="16"/>
+   <text class="ins-num" x="648" y="236" text-anchor="middle" style="font-size:13px">A</text>
+   ${b.kbd==="pol"?`<rect x="466" y="200" width="158" height="96" rx="10" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`:""}
+   <rect class="ins-plate" x="470" y="206" width="150" height="84" rx="10"/>
+   <rect class="pp-shade" x="470" y="206" width="150" height="10" rx="5"/>
+   <text class="ins-num-sm" x="545" y="224" text-anchor="middle">${T("مفتاح عكس القطبية","Reversing switch")}</text>
+   ${cpost(517,240,fwd)}${cpost(573,240,!fwd)}
+   ${cpost(517,262,!fwd)}${cpost(573,262,fwd)}
+   <g transform="rotate(${fwd?-26:26} 545 251)">
+     <rect x="524" y="246" width="56" height="10" rx="5" fill="url(#dio2BrassG)" stroke="var(--ink)" stroke-width="1.2"/>
+     <circle cx="576" cy="251" r="5.5" class="ins-metal"/>
+   </g>
+   <g transform="rotate(${fwd?154:-154} 545 251)">
+     <rect x="524" y="246" width="56" height="10" rx="5" fill="url(#dio2BrassG)" stroke="var(--ink)" stroke-width="1.2"/>
+     <circle cx="576" cy="251" r="5.5" class="ins-metal"/>
+   </g>
+   <circle class="ins-hub" cx="545" cy="251" r="6"/>
+   <text class="ins-num-sm" x="505" y="284" text-anchor="middle" style="font-weight:${fwd?700:400};fill:${fwd?"var(--teal)":"var(--muted)"}">${T("أمامي","Forward")}</text>
+   <text class="ins-num-sm" x="588" y="284" text-anchor="middle" style="font-weight:${fwd?400:700};fill:${fwd?"var(--muted)":"var(--teal)"}">${T("عكسي","Reverse")}</text>`;
+  /* ----- the instruments row ----- */
+  let ticks="";
+  for(let k=0;k<=10;k++){
+    const a=(-135+27*k)*Math.PI/180,tx1=DIO_KNOB.x+36*Math.sin(a),ty1=DIO_KNOB.y-36*Math.cos(a),tx2=DIO_KNOB.x+41*Math.sin(a),ty2=DIO_KNOB.y-41*Math.cos(a);
+    ticks+=`<line x1="${tx1.toFixed(1)}" y1="${ty1.toFixed(1)}" x2="${tx2.toFixed(1)}" y2="${ty2.toFixed(1)}" stroke="var(--muted)" stroke-width="1.4"/>`;
+  }
+  let inst=peNest(LAB_INSTRUMENTS.voltmeterR(tr.Vd,3),16,356,252,225);
+  inst+=peNest(LAB_INSTRUMENTS.ammeterMA(tr.ImA),284,356,252,225);
+  inst+=`<rect class="pp-cab" x="552" y="356" width="152" height="225" rx="12"/>
+   <rect x="552" y="356" width="152" height="225" rx="12" fill="url(#dio2SupG)"/>
+   <text class="ins-num-sm" x="628" y="382" text-anchor="middle">DC SUPPLY</text>
+   <rect x="574" y="392" width="108" height="26" rx="3" fill="#0b1a21"/>
+   <text class="ins-num-sm" x="628" y="409" text-anchor="middle" style="fill:#9fe8d8">${b.Vs.toFixed(2)} V</text>
+   ${ticks}
+   ${(b.kbd||"Vs")==="Vs"?`<circle cx="${DIO_KNOB.x}" cy="${DIO_KNOB.y}" r="46" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`:""}
+   <circle cx="${DIO_KNOB.x}" cy="${DIO_KNOB.y}" r="30" class="ins-metal"/>
+   <circle cx="${DIO_KNOB.x}" cy="${DIO_KNOB.y}" r="22" fill="var(--surface)" stroke="var(--muted)" stroke-width="1"/>
+   <g transform="rotate(${knobAng} ${DIO_KNOB.x} ${DIO_KNOB.y})"><line x1="${DIO_KNOB.x}" y1="${DIO_KNOB.y-1}" x2="${DIO_KNOB.x}" y2="${DIO_KNOB.y-17}" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/></g>
+   <circle cx="${DIO_KNOB.x}" cy="${DIO_KNOB.y}" r="3.5" class="ins-hub"/>
+   <text class="ins-num-sm" x="628" y="530" text-anchor="middle">${T("مقبض المصدر (اسحبه دائريًا)","supply knob (drag it in a circle)")}</text>
+   <rect x="574" y="538" width="46" height="32" rx="7" fill="var(--surface2)" stroke="var(--line)" stroke-width="1.2"/>
+   <text class="ins-num" x="597" y="561" text-anchor="middle" style="font-size:17px">−</text>
+   <rect x="636" y="538" width="46" height="32" rx="7" fill="var(--surface2)" stroke="var(--line)" stroke-width="1.2"/>
+   <text class="ins-num" x="659" y="561" text-anchor="middle" style="font-size:17px">+</text>
+   <text class="ins-num-sm" x="142" y="600" text-anchor="middle">${T("الفولتميتر عبر الثنائي (مدى 3 فولت)","voltmeter across the diode (3 V range)")}</text>
+   <text class="ins-num-sm" x="410" y="600" text-anchor="middle">${T("عداد المللي أمبير على التوالي","milliammeter in series")}</text>
+   <text class="ins-num-sm" x="628" y="600" text-anchor="middle">${T("وسادتا الضبط الدقيق: خطوة 0.05 فولت","fine pads: 0.05 V steps")}</text>
+   <text class="ins-num-sm" x="360" y="628" text-anchor="middle">${fwd?T("المفتاح في الوضع الأمامي وحزمة الكاثود عند الطرف الأيمن للثنائي","The switch is Forward and the cathode band is at the right hand end of the diode"):T("المفتاح في الوضع العكسي وحزمة الكاثود عند الطرف الأيسر للثنائي، والثنائي يحجب التيار","The switch is Reverse, the cathode band is at the left hand end of the diode, and the diode blocks the current")}</text>`;
+  return `<defs>
+    <linearGradient id="dio2SupG" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffffff" stop-opacity=".20"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".10"/>
     </linearGradient>
-    <linearGradient id="dioMetalG" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="dio2MetalG" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/>
     </linearGradient>
-    <linearGradient id="dioBrassG" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="dio2BrassG" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
     </linearGradient>
-    <linearGradient id="dioResG" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="dio2ResG" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#e8cf9e"/><stop offset=".5" stop-color="#c9a86a"/><stop offset="1" stop-color="#a8843f"/>
     </linearGradient>
-    <linearGradient id="dioBodyG" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="dio2BodyG" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#5a6068"/><stop offset=".45" stop-color="#23272c"/><stop offset="1" stop-color="#101215"/>
     </linearGradient>
-    <linearGradient id="dioBandG" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="dio2BandG" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#8f979e"/><stop offset=".5" stop-color="#eef2f5"/><stop offset="1" stop-color="#8f979e"/>
     </linearGradient>
-   </defs>
-   <ellipse cx="180" cy="212" rx="170" ry="4" fill="#000" opacity=".10"/>
-   <path d="M36 118 V52 H118" fill="none" stroke="var(--red)" stroke-width="2.4"/>
-   <path d="M182 52 H222" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
-   <path d="M282 52 H322 V84" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
-   <path d="M322 116 V168 H214" fill="none" stroke="var(--ink)" stroke-width="2.4"/>
-   <path d="M126 168 H86 V130" fill="none" stroke="var(--red)" stroke-width="2.4"/>
-   <line x1="230" y1="60" x2="243" y2="124" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
-   <line x1="274" y1="60" x2="261" y2="124" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
-   <rect class="pp-bench" x="4" y="210" width="352" height="7"/>
-   <rect class="pp-benchfront" x="4" y="217" width="352" height="7"/>
-   <rect class="pp-cab" x="10" y="126" width="96" height="82" rx="10"/>
-   <rect x="10" y="126" width="96" height="82" rx="10" fill="url(#dioSupG)"/>
-   <rect class="pp-shade" x="16" y="132" width="84" height="8" rx="4"/>
-   ${ppScrew(20,136)}${ppScrew(96,136)}${ppScrew(20,198)}${ppScrew(96,198)}
-   <text class="ins-num-sm" x="58" y="148" text-anchor="middle">DC SUPPLY</text>
-   <rect x="24" y="154" width="46" height="15" rx="3" fill="#0b1a21"/>
-   <text class="ins-num-sm" x="47" y="165" text-anchor="middle" style="fill:#9fe8d8">${b.Vs.toFixed(2)} V</text>
-   <circle cx="86" cy="162" r="5" fill="var(--teal)" stroke="var(--ink)" stroke-width="1"/>
-   <text class="ins-num-sm" x="58" y="186" text-anchor="middle">${T("مصدر تيار مستمر","DC power supply")}</text>
-   <text class="ins-num-sm" x="58" y="200" text-anchor="middle">${T("إلى مفتاح العكس","To the reversing switch")}</text>
-   ${post(36,118)}
-   <circle cx="36" cy="116" r="5.5" fill="#c0392b" stroke="var(--ink)" stroke-width="1.2"/>
-   <text class="ins-num" x="36" y="102" text-anchor="middle">+</text>
-   ${post(86,118)}
-   <text class="ins-num" x="86" y="102" text-anchor="middle">−</text>
-   <line x1="118" y1="52" x2="128" y2="52" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="172" y1="52" x2="182" y2="52" stroke="var(--ink)" stroke-width="2.4"/>
-   <rect x="128" y="43" width="44" height="18" rx="8" fill="url(#dioResG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <rect x="139" y="43" width="5" height="18" fill="#e8c832"/>
-   <rect x="147" y="43" width="5" height="18" fill="#7a4fa3"/>
-   <rect x="155" y="43" width="5" height="18" fill="#2b2b2b"/>
-   <rect x="165" y="43" width="3.5" height="18" fill="#c9a227"/>
-   <text class="ins-num-sm" x="150" y="34" text-anchor="middle">R = ${LAB_DIO.R} Ω</text>
-   <line x1="222" y1="52" x2="228" y2="52" stroke="var(--ink)" stroke-width="2.4"/>
-   <line x1="276" y1="52" x2="282" y2="52" stroke="var(--ink)" stroke-width="2.4"/>
-   <rect x="228" y="42" width="48" height="20" rx="9" fill="url(#dioBodyG)" stroke="var(--ink)" stroke-width="1.2"/>
-   <rect x="232" y="45" width="40" height="5" rx="2.5" fill="#ffffff" opacity=".16"/>
-   ${fwd?`<rect x="266" y="42" width="7" height="20" fill="url(#dioBandG)" stroke="var(--ink)" stroke-width=".8"/>`:`<rect x="231" y="42" width="7" height="20" fill="url(#dioBandG)" stroke="var(--ink)" stroke-width=".8"/>`}
-   <text class="ins-num-sm" x="252" y="34" text-anchor="middle">Si</text>
-   <text class="ins-num-sm" x="218" y="56" text-anchor="middle">${fwd?"A":"K"}</text>
-   <text class="ins-num-sm" x="288" y="56" text-anchor="middle">${fwd?"K":"A"}</text>
-   <text class="ins-num-sm" x="252" y="76" text-anchor="middle">${T("الثنائي السليكوني","Silicon diode")}</text>
-   <circle class="ins-face" cx="322" cy="100" r="16"/>
-   <text class="ins-num" x="322" y="104" text-anchor="middle" style="font-size:13px">A</text>
-   <circle class="ins-face" cx="252" cy="140" r="15"/>
-   <text class="ins-num" x="252" y="144" text-anchor="middle" style="font-size:13px">V</text>
-   <rect class="ins-plate" x="122" y="132" width="96" height="76" rx="10"/>
-   <rect class="pp-shade" x="122" y="132" width="96" height="10" rx="5"/>
-   <text class="ins-num-sm" x="170" y="147" text-anchor="middle">${T("مفتاح عكس القطبية","Reversing switch")}</text>
-   ${cpost(142,166,fwd)}${cpost(198,166,!fwd)}
-   ${cpost(142,188,!fwd)}${cpost(198,188,fwd)}
-   <g id="dioRev" role="button" aria-label="${T("مفتاح عكس القطبية: المس الجسر لعكس قطبية المصدر على الثنائي","Polarity reversing switch: tap the bridge to reverse the polarity of the supply at the diode")}" style="cursor:pointer">
-    <circle cx="170" cy="177" r="26" fill="#ffffff" opacity="0"/>
-    <g transform="rotate(${fwd?-26:26} 170 177)">
-     <rect x="149" y="172" width="56" height="10" rx="5" fill="url(#dioBrassG)" stroke="var(--ink)" stroke-width="1.2"/>
-     <circle cx="201" cy="177" r="5.5" class="ins-metal"/>
-    </g>
-    <g transform="rotate(${fwd?154:-154} 170 177)">
-     <rect x="149" y="172" width="56" height="10" rx="5" fill="url(#dioBrassG)" stroke="var(--ink)" stroke-width="1.2"/>
-     <circle cx="201" cy="177" r="5.5" class="ins-metal"/>
-    </g>
-    <circle class="ins-hub" cx="170" cy="177" r="7"/>
-   </g>
-   <text class="ins-num-sm" x="146" y="203" text-anchor="middle" style="font-weight:${fwd?700:400};fill:${fwd?"var(--teal)":"var(--muted)"}">${T("أمامي","Forward")}</text>
-   <text class="ins-num-sm" x="196" y="203" text-anchor="middle" style="font-weight:${fwd?400:700};fill:${fwd?"var(--muted)":"var(--teal)"}">${T("عكسي","Reverse")}</text>
-  </svg>`;
+   </defs>`+tray+ip+circ+inst;
 }
 function buildDioBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one diode, typed readings, one shared row
+     list) into the samples shape: the saved diode becomes
+     sample 1 with the session rows as its rows, and the
+     other two samples carry the remaining knee voltages of
+     the generator set. */
+  if(!Array.isArray(b.samples)){
+    const vk1=b.Vk!=null?b.Vk:0.70,rd1=b.rd!=null?b.rd:20;
+    const rest=[0.65,0.70,0.75].filter(v=>v!==vk1);
+    b.samples=[{Vk:vk1,rd:rd1,rows:(session.rows||[]).slice()},
+      {Vk:rest[0],rd:15,rows:[]},
+      {Vk:rest[1],rd:20,rows:[]}];
+    b.ix=0;b.tblOpen=false;b.sel="Vs";
+    if(b.Vs===undefined)b.Vs=0;
+    if(b.pol===undefined)b.pol=1;
+  }
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="Vs";
+  if(!b.kbd)b.kbd="Vs";
+  const smp0=dio2Sample(b);
+  b.Vk=smp0.Vk;b.rd=smp0.rd;
+  session.rows=smp0.rows;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 8px">${T("ثنائي سليكون على التوالي مع مقاومة حماية معلنة ","A silicon diode in series with a stated protective resistor of ")}<b dir="ltr">R = ${LAB_DIO.R} Ω</b>${T(". حد التيار المعلن لهذه الدائرة ",". The stated current limit of this circuit is ")}<b dir="ltr">${LAB_DIO.Ilim} mA</b>${T(": لا تتجاوزه أبدًا. الأميتر هنا على مدى المللي أمبير المعلن (0 إلى 50 مللي أمبير، أصغر قسم 1 مللي أمبير، والتقدير لأقرب 0.2 مللي أمبير).",": never exceed it. The ammeter here is on its stated milliampere range (0 to 50 mA, smallest division 1 mA, estimated to the nearest 0.2 mA).")}</p>
-   <div class="lab-scene" id="dioScene" dir="ltr"></div>
-   <p class="small" id="dioState" style="margin:0 0 10px"></p>
-   <label class="fldlbl" for="dioCtl">${T("جهد المصدر من عدّاده المعلن Vs","Supply voltage from its stated readout Vs")}: <b id="dioVsV" dir="ltr"></b></label>
-   <input type="range" id="dioCtl" min="0" max="3" step="0.05" value="${b.Vs}">
-   <div class="lab-duo">
-     <div id="dioVm"></div>
-     <div id="dioAm"></div>
+   <p class="small" id="dioState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="dioScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل الثنائي: اضغط عينة ثنائي على الصينية لتركيبها، واسحب مقبض المصدر بحركة دائرية لضبط جهد المصدر بخطوات 0.05 فولت أو المس وسادتي الضبط الدقيق بجانبه، واضغط جسر مفتاح عكس القطبية لعكس انحياز الثنائي، واقرأ جهد الثنائي على الفولتميتر والتيار على عداد المللي أمبير، واستخدم الأسهم الأفقية لاختيار العنصر والرأسية لضبطه ومفتاح الإدخال لتشغيله","The diode workspace: tap a diode sample on the tray to fit it, drag the supply knob in a circle to set the supply voltage in 0.05 V steps or tap the fine step pads beside it, tap the bridge of the polarity reversing switch to reverse the bias of the diode, read the diode voltage on the voltmeter and the current on the milliammeter, and use the horizontal arrow keys to choose a control, the vertical arrows to adjust it, and Enter to operate it")}"><svg id="dio2Svg" viewBox="0 0 720 640" role="img" aria-label="${T("منصة ثنائي واقعية: صينية عليها ثلاث عينات ثنائيات، ودائرة فيها مصدر تيار مستمر ومقاومة حماية 47 أوم بحزم ألوانها وثنائي سليكون بحزمة كاثود فضية ومفتاح عكس قطبية بجسر دوّار، وفولتميتر على مدى 3 فولت عبر الثنائي وعداد مللي أمبير على التوالي، وخزانة مصدر بنافذة قراءة ومقبض يُسحب دائريًا ووسادتا ضبط دقيق","A realistic diode bench: a tray with three diode samples, a circuit with a DC supply, a 47 ohm protective resistor with its colour bands, a silicon diode with a silver cathode band and a polarity reversing switch with a rotating bridge, a voltmeter on its 3 V range across the diode and a milliammeter in series, and a supply cabinet with a readout window, a circularly dragged knob and fine step pads")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="dioTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="dioRec" style="flex:1;min-height:52px"></button>
    </div>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="dioInV">${T("قراءة الفولتميتر: جهد الثنائي Vd","Voltmeter reading: diode voltage Vd")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="dioInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="dioInI">${T("قراءة عداد المللي أمبير: التيار I","Milliampere meter reading: current I")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="dioInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mA</span></div></div>
-   </div>
-   <button class="btn amber block" id="dioRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
    <p class="small lab-hint" id="dioHint"></p>
+   <div id="dioTblPanel" style="display:none"></div>
    <div id="dioData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#dioHint");
-  if(b.pol===undefined)b.pol=1;
-  const paintScene=()=>{
-    const scEl=q("#dioScene");if(!scEl)return;
-    scEl.innerHTML=dioSceneSVG(b);
-    /* Polarity reversing switch: the state lives on the bench
-       object and survives repaints; the handler is rebound on
-       the fresh scene node at every paint, exactly like the
-       Exp 20 reversing switch. Flipping it swaps the supply
-       polarity at the diode: the cathode band and the A and K
-       labels swap ends in the scene, and both meters follow
-       dioTrue in the new state. */
-    const rv=scEl.querySelector("#dioRev");
-    if(rv)rv.onclick=()=>{
-      b.pol=b.pol<0?1:-1;
-      paintScene();paintMeters();
-      hint.textContent=b.pol<0
-        ?T("المفتاح في الوضع العكسي: انعكس قطبا المصدر على الثنائي وانقلبت حزمته، فالثنائي منحاز عكسيًا ويحجب التيار: عداد المللي أمبير عند الصفر عمليًا والفولتميتر يقرأ جهد المصدر كله تقريبًا عبر الثنائي الحاجب. سجّل صفوفك الآن وستُوسم بالعكسي.","The switch is in the Reverse position: the polarity of the supply at the diode is swapped and its band has flipped, so the diode is reverse biased and blocks the current: the milliampere meter sits at practically zero and the voltmeter reads nearly the whole supply voltage across the blocking diode. Record your rows now and they will be tagged Reverse.")
-        :T("المفتاح في الوضع الأمامي: قطبا المصدر على الثنائي باتجاههما الأصلي وحزمة الكاثود عند طرفه الأيمن، والثنائي منحاز أماميًا. سجّل صفوفك الآن وستُوسم بالأمامي.","The switch is in the Forward position: the polarity of the supply at the diode is in its original direction, the cathode band is at its right hand end, and the diode is forward biased. Record your rows now and they will be tagged Forward.");
-    };
-    const st=q("#dioState");
-    if(st)st.innerHTML=(b.pol<0
-      ?T("مفتاح عكس القطبية: ","Polarity reversing switch: ")+"<b>"+T("عكسي","Reverse")+"</b>"+T(" · قطبا المصدر على الثنائي معكوسان وحزمة الكاثود عند طرفه الأيسر، والثنائي يحجب التيار. المس جسر المفتاح في المشهد للرجوع إلى الأمامي."," · the polarity of the supply at the diode is swapped, the cathode band is at its left hand end, and the diode blocks the current. Tap the switch bridge in the scene to return to Forward.")
-      :T("مفتاح عكس القطبية: ","Polarity reversing switch: ")+"<b>"+T("أمامي","Forward")+"</b>"+T(" · قطبا المصدر على الثنائي باتجاههما الأصلي وحزمة الكاثود عند طرفه الأيمن. المس جسر المفتاح في المشهد لعكس القطبية وجعل الثنائي منحازًا عكسيًا."," · the polarity of the supply at the diode is in its original direction and the cathode band is at its right hand end. Tap the switch bridge in the scene to reverse the polarity and make the diode reverse biased."));
+  const svg=q("#dio2Svg");
+  const sampleNames=["A","B","C"];
+  const paintScene=()=>{if(svg)svg.innerHTML=dio2SceneInner(b);};
+  const paintState=()=>{
+    const smp=dio2Sample(b),ex=dio2Extract(smp);
+    const done=b.samples.filter(ss=>dio2Extract(ss).ok).length;
+    const tb=q("#dioTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+smp.rows.length+")";
+    const rb=q("#dioRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
+      :T("تسجيل الصف عند هذا الإعداد (جهد المصدر المضبوط وجهد الثنائي والتيار الواقفان)","Record the row at this setting (the set supply voltage and the standing diode voltage and current)");
+    const stx=q("#dioState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("العينة قيد القياس: ثنائي ","The sample in use: diode ")+sampleNames[b.ix||0]+T(" من 3 على الصينية، جهد ركبته ومقاومته الديناميكية مخفيان حتى استخراجه. جهد المصدر المضبوط "," of 3 on the tray, its knee voltage and dynamic resistance hidden until its extraction. The set supply voltage is ")+b.Vs.toFixed(2)+" V"+T(" على شبكة 0.05 فولت من مقبض المصدر، ومفتاح عكس القطبية في الوضع "," on the 0.05 V grid of the supply knob, and the polarity reversing switch is in the ")+(b.pol<0?T("العكسي","Reverse"):T("الأمامي","Forward"))+T("، فاقرأ جهد الثنائي على الفولتميتر (مدى 3 فولت) والتيار على عداد المللي أمبير وسجّل الصف. صفوف هذه العينة "," position, so read the diode voltage on the voltmeter (3 V range) and the current on the milliammeter and record the row. Rows of this sample ")+smp.rows.length+T(" منها أمامية "," of them, forward ")+ex.fwdRows.length+T(" (يلزم 9 أمامية على الأقل، منها 2 تحت الركبة و4 في الفرع الحاد بمدى 25 مللي أمبير على الأقل، للاستخراج)، والعينات المكتملة "," (at least 9 forward are required, 2 of them below the knee and 4 on the steep branch spanning at least 25 mA, for the extraction), completed samples ")+done+T(" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن."," of 3, and the sample adopted at the finish is the one in use now.");
   };
-  const paintMeters=()=>{
-    const vm=q("#dioVm"),am=q("#dioAm"),vv=q("#dioVsV");if(!vm||!am||!vv)return;
-    const tr=dioTrue(b);
-    vv.textContent=b.Vs.toFixed(2)+" V";
-    /* Bench-local range choice: the diode voltage is read on
-       the kit ranged voltmeter's finest range, 3 V full scale
-       (smallest division 0.1 V, estimated to the nearest
-       0.02 V), the range suited to a 0 to 2 V diode voltage.
-       The shared instrument itself is untouched. */
-    vm.innerHTML=LAB_INSTRUMENTS.voltmeterR(tr.Vd,3);
-    am.innerHTML=LAB_INSTRUMENTS.ammeterMA(tr.ImA);
+  const paintAll=()=>{paintScene();paintState();paintDioData(session);};
+  session._dio2Paint=paintAll;
+  const fitSample=ix=>{
+    if(ix===(b.ix||0))return;
+    b.ix=ix;
+    const sm=dio2Sample(b);
+    b.Vk=sm.Vk;b.rd=sm.rd;
+    session.rows=sm.rows;
+    paintAll();
+    hint.textContent=T("ركّبت ثنائي العينة ","You fitted diode sample ")+sampleNames[ix]+T(": صفوفه المسجلة "," : its recorded rows are ")+sm.rows.length+T(" محفوظة كما تركتها، وجهد ركبته ومقاومته الديناميكية خاصان به وحده ومخفيان حتى استخراجه. بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا."," preserved exactly as you left them, and its knee voltage and dynamic resistance are its own alone, hidden until its extraction. The data of the other samples are preserved exactly as they are and never mix.");
   };
-  paintScene();paintMeters();paintDioData(session);
+  const flipPol=()=>{
+    b.pol=b.pol<0?1:-1;
+    paintAll();
+    hint.textContent=b.pol<0
+      ?T("المفتاح في الوضع العكسي: انعكس قطبا المصدر على الثنائي وانقلبت حزمة الكاثود إلى طرفه الأيسر، فالثنائي منحاز عكسيًا ويحجب التيار: عداد المللي أمبير عند الصفر عمليًا والفولتميتر يقرأ جهد المصدر كله تقريبًا عبر الثنائي الحاجب. سجّل صفوفك الآن وستُوسم بالعكسي.","The switch is in the Reverse position: the polarity of the supply at the diode is swapped and the cathode band has flipped to its left hand end, so the diode is reverse biased and blocks the current: the milliammeter sits at practically zero and the voltmeter reads nearly the whole supply voltage across the blocking diode. Record your rows now and they will be tagged Reverse.")
+      :T("المفتاح في الوضع الأمامي: قطبا المصدر على الثنائي باتجاههما الأصلي وحزمة الكاثود عند طرفه الأيمن، والثنائي منحاز أماميًا. سجّل صفوفك الآن وستُوسم بالأمامي.","The switch is in the Forward position: the polarity of the supply at the diode is in its original direction, the cathode band is at its right hand end, and the diode is forward biased. Record your rows now and they will be tagged Forward.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  const ctl=q("#dioCtl");
-  ctl.addEventListener("input",()=>{b.Vs=+ctl.value;paintScene();paintMeters();});
-  q("#dioRecord").onclick=()=>{
-    const tr=dioTrue(b);
-    if(tr.ImA>LAB_DIO.Ilim){hint.textContent=T("التيار عند هذا الجهد يتجاوز حد التيار المعلن 40 مللي أمبير: اخفض جهد المصدر قبل التسجيل.","The current at this voltage exceeds the stated current limit of 40 mA: lower the supply voltage before recording.");return;}
-    const VdRaw=parseReading(q("#dioInV").value),IRaw=parseReading(q("#dioInI").value);
-    if(isNaN(VdRaw)||VdRaw<0){hint.textContent=T("اكتب قراءة جهد الثنائي من الفولتميتر أولًا.","Type the diode voltage reading from the voltmeter first.");return;}
-    if(isNaN(IRaw)||IRaw<0){hint.textContent=T("اكتب قراءة التيار من عداد المللي أمبير، بالمللي أمبير.","Type the current reading from the milliampere meter, in milliamperes.");return;}
-    if(IRaw>50){hint.textContent=T("قراءة أكبر من مدى عداد المللي أمبير: راجع موضع الإبرة ووحدة القراءة.","A reading larger than the range of the milliampere meter: check the needle position and the unit of the reading.");return;}
-    /* Displayed-versus-used, single source: the typed readings
-       are rounded AT RECORD TIME to the granularity of the
-       instrument each came from (the voltmeter, on its 3 V
-       range, to its 0.02 V estimation, the milliampere meter
-       to its 0.2 mA estimation), so the number stored, the
-       number the table
-       and graph display and the number the extraction scores
-       are one and the same number. The row is tagged with the
-       bias of the reversing switch it was measured under. */
-    const Vd=Math.round(VdRaw*50)/50,I=Math.round(IRaw*5)/5;
-    const row={Vs:b.Vs,Vd:Vd,I:I,pol:b.pol<0?"R":"F"};
-    const ix=session.rows.findIndex(r=>r.Vs===row.Vs&&(r.pol||"F")===row.pol);
-    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    session.rows.sort((a,c)=>a.Vs-c.Vs||((a.pol||"F")<(c.pol||"F")?-1:1));
-    ["#dioInV","#dioInI"].forEach(s=>{const el=q(s);if(el)el.value="";});
-    paintDioData(session);
-    hint.textContent=T("سُجّل الصف في الجدول موسومًا بانحيازه الحالي. غيّر جهد المصدر بخطوة جديدة وسجّل النقطة التالية.","Row recorded in the table, tagged with its current bias. Change the supply voltage by a new step and record the next point.");
+  q("#dioTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#dioTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the rAF throttled
+     repaints (which replace only the inner content) never
+     drop a drag or its pointer capture. Taps act at
+     pointerdown themselves. Drag state carries its pointer
+     id, ends at pointerup or pointercancel, is never
+     cancelled by a pointermove that reports no button held,
+     and a stale drag is dropped at the next pointerdown. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/720,r.height/640);
+    const ox=(r.width-720*sc)/2,oy=(r.height-640*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
   };
+  const KX=DIO_KNOB.x,KY=DIO_KNOB.y;
+  const phiK=p=>Math.atan2(-(p.y-KY),p.x-KX)*180/Math.PI;
+  const setVs=v=>{b.Vs=Math.max(0,Math.min(3,Math.round(v/0.05)*0.05));b.Vs=Math.round(b.Vs*100)/100;};
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(p.x>=14&&p.x<=300&&p.y>=40&&p.y<=116){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-40)/26)));
+      if(row!==(b.ix||0))fitSample(row);
+      return;
+    }
+    if(p.x>=466&&p.x<=624&&p.y>=200&&p.y<=296){flipPol();return;}
+    if(p.x>=574&&p.x<=620&&p.y>=538&&p.y<=570){setVs(b.Vs-0.05);b.sel="Vs";paintAll();return;}
+    if(p.x>=636&&p.x<=682&&p.y>=538&&p.y<=570){setVs(b.Vs+0.05);b.sel="Vs";paintAll();return;}
+    if(Math.hypot(p.x-KX,p.y-KY)<=46){
+      drag={pid:e.pointerId,startV:b.Vs,lastPhi:phiK(p),acc:0};
+      b.sel="Vs";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    const phi=phiK(p);
+    let d=phi-drag.lastPhi;
+    if(d>180)d-=360;else if(d<-180)d+=360;
+    drag.acc+=d;drag.lastPhi=phi;
+    setVs(drag.startV-drag.acc*DIO_KNOB.vd);
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#dioScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    /* Keyboard operation, named in the instructions: the
+       horizontal arrows move the selection between the tray
+       samples, the supply knob and the reversing switch (the
+       selected control carries the dashed teal frame), the
+       vertical arrows step the selected knob by one detent
+       or flip the selected switch, and Enter or Space fits
+       the selected sample or flips the selected switch. */
+    const order=["s0","s1","s2","Vs","pol"];
+    let ix=order.indexOf(b.kbd||"Vs");if(ix<0)ix=3;
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      ix=(ix+(e.key==="ArrowRight"?1:-1)+order.length)%order.length;
+      b.kbd=order[ix];b.sel=b.kbd;
+      paintAll();
+      return;
+    }
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){
+      e.preventDefault();
+      const d=e.key==="ArrowUp"?1:-1;
+      if(b.kbd==="Vs"){setVs(b.Vs+d*0.05);paintAll();}
+      else if(b.kbd==="pol")flipPol();
+      return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.kbd==="pol")flipPol();
+      else if(b.kbd&&b.kbd.charAt(0)==="s")fitSample(+b.kbd.charAt(1));
+    }
+  });
+  q("#dioRec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    const smp=dio2Sample(b),tr=dioTrue(b);
+    if(tr.ImA>LAB_DIO.Ilim){hint.textContent=T("التيار عند هذا الجهد يتجاوز حد التيار المعلن 40 مللي أمبير: اخفض جهد المصدر من مقبضه قبل التسجيل.","The current at this voltage exceeds the stated current limit of 40 mA: lower the supply voltage at its knob before recording.");return;}
+    /* The record captures the standing displayed values
+       themselves: the diode voltage the voltmeter needle
+       stands at, rounded once to its stated 0.02 V
+       estimation, and the current the milliammeter needle
+       stands at, rounded once to its stated 0.2 mA
+       estimation, so the stored, displayed and scored numbers
+       are one and the same. The row is tagged with the bias
+       of the reversing switch it was measured under. */
+    const disp=dio2Displayed(b);
+    const row={Vs:b.Vs,Vd:disp.Vd,I:disp.ImA,pol:b.pol<0?"R":"F"};
+    const ix=smp.rows.findIndex(r=>r.Vs===row.Vs&&(r.pol||"F")===row.pol);
+    if(ix>=0)smp.rows.splice(ix,1,row);else smp.rows.push(row);
+    smp.rows.sort((a,c)=>a.Vs-c.Vs||((a.pol||"F")<(c.pol||"F")?-1:1));
+    paintAll();
+    hint.textContent=T("سُجّل الصف في جدول هذه العينة موسومًا بانحيازه الحالي: جهد مصدر "+row.Vs.toFixed(2)+" فولت وجهد ثنائي "+row.Vd.toFixed(2)+" فولت وتيار "+row.I.toFixed(1)+" مللي أمبير، وهي القيم الواقفة المعروضة نفسها على العدادين. غيّر جهد المصدر بسحب مقبضه أو بوسادتيه وسجّل النقطة التالية.","The row is recorded in the table of this sample, tagged with its current bias: a supply voltage of "+row.Vs.toFixed(2)+" V, a diode voltage of "+row.Vd.toFixed(2)+" V and a current of "+row.I.toFixed(1)+" mA, being the standing values themselves displayed on the two meters. Change the supply voltage by dragging its knob or by its pads and record the next point.");
+  };
+  paintAll();
 }
 function paintDioData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const wrap=stage.querySelector("#dioData");if(!wrap)return;
-  const b=session.bench,rows=session.rows;
-  if(!rows.length){wrap.innerHTML="";return;}
-  const head=`<th>${T("جهد المصدر Vs (فولت)","Supply Vs (V)")}</th><th>${T("جهد الثنائي Vd (فولت)","Diode voltage Vd (V)")}</th><th>${T("التيار I (مللي أمبير)","Current I (mA)")}</th><th>${T("الانحياز","Bias")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.Vs).toFixed(2)}</td><td dir="ltr">${(+r.Vd).toFixed(2)}</td><td dir="ltr">${(+r.I).toFixed(1)}</td><td>${r.pol==="R"?T("عكسي","Reverse"):T("أمامي","Forward")}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
-   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-   <p class="small" style="margin:4px 0 0">${T("كل صف موسوم بالانحياز الذي أُخذ فيه، والرسم والاستخراج يعملان على صفوفك الأمامية وحدها، كما في الطريقة المعلنة، بينما تثبت صفوفك العكسية حجب الثنائي للتيار.","Each row is tagged with the bias it was taken under, and the graph and extraction work on your forward rows alone, exactly as in the stated method, while your reverse rows prove the diode's blocking of the current.")}</p>
-   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
-  const fwdRows=rows.filter(r=>(r.pol||"F")==="F");
-  const below=fwdRows.filter(r=>r.I<=1).length;
-  const steep=fwdRows.filter(r=>r.I>=5);
-  const span=steep.length?Math.max.apply(null,steep.map(r=>r.I))-Math.min.apply(null,steep.map(r=>r.I)):0;
-  const unlocked=fwdRows.length>=9&&below>=2&&steep.length>=4&&span>=25;
-  if(!unlocked){
-    const miss=[];
-    if(fwdRows.length<9)miss.push(T("نقاط أمامية في المجموع: "+AR(fwdRows.length)+" من "+AR(9),"forward points in total: "+fwdRows.length+" of 9"));
-    if(below<2)miss.push(T("نقاط تحت الركبة (تيار حتى 1 مللي أمبير): "+AR(below)+" من "+AR(2),"points below the knee (current up to 1 mA): "+below+" of 2"));
-    if(steep.length<4)miss.push(T("نقاط في الفرع الحاد (5 مللي أمبير فأكثر): "+AR(steep.length)+" من "+AR(4),"points on the steep branch (5 mA or more): "+steep.length+" of 4"));
-    if(span<25)miss.push(T("مدى تيار الفرع الحاد: "+AR(Math.round(span))+" من "+AR(25)+" مللي أمبير: وسّع الفرع الحاد بجهود أعلى حتى يمتد مدى تياره، فالمماس المرسوم على مدى قصير لا يثبت موضع الركبة ولا الميل بدقة كافية","steep branch current span: "+Math.round(span)+" of 25 mA: extend the steep branch with higher voltages until its current span widens, because a tangent drawn over a short span cannot fix the knee position or the slope accurately enough"));
-    html+=dioGraphSVG(fwdRows,null);
-    html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل شروط المنحنى. الناقص الآن: ","The extraction unlocks when the conditions of the curve are complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
-    wrap.innerHTML=html;
+  const pT=stage.querySelector("#dioTblPanel"),pD=stage.querySelector("#dioData");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.samples))return;
+  const smp=dio2Sample(b),ex=dio2Extract(smp),rows=smp.rows;
+  const sampleNames=["A","B","C"];
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ثنائي العينة ","Table of diode sample ")}<b>Sample ${sampleNames[b.ix||0]}</b>${T(". كل صف يُختم بجهد المصدر المضبوط نفسه على شبكته من 0.05 فولت كما تعلنه نافذة قراءة المصدر، وبجهد الثنائي الواقف نفسه على الفولتميتر مقربًا إلى تقديره 0.02 فولت، وبالتيار الواقف نفسه على عداد المللي أمبير مقربًا إلى تقديره 0.2 مللي أمبير، وموسوم بالانحياز الذي أُخذ فيه، والرسم والاستخراج يعملان على صفوفه الأمامية وحدها كما في الطريقة المعلنة."," . Every row is stamped with the set supply voltage itself on its 0.05 V grid, as the readout window of the supply states it, with the standing diode voltage itself on the voltmeter rounded to its 0.02 V estimation, and with the standing current itself on the milliammeter rounded to its 0.2 mA estimation, tagged with the bias it was taken under, and the graph and extraction work on its forward rows alone, exactly as in the stated method.")}</p>`;
+  if(!rows.length){
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذه العينة: اضبط جهد المصدر بسحب مقبضه، واقرأ العدادين، واضغط زر التسجيل.","No rows yet for this sample: set the supply voltage by dragging its knob, read the two meters, and press the record button.")}</p>`;
   }else{
-    const pts=steep.map(r=>({x:r.I,y:r.Vs-r.I*LAB_DIO.R/1000}));
-    const fit=labFit(pts,"x","y");
-    if(!fit||!(fit.slope>0)){
-      html+=`<p class="small" style="margin:0">${T("النقاط الحادة الحالية لا تعطي مماسًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current steep points do not give a usable tangent for the extraction. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
-      wrap.innerHTML=html;
-    }else{
-      const knee=fit.inter,rdEst=fit.slope*1000;
-      const kneeErr=Math.abs(knee-b.Vk)/b.Vk*100,rdErr=Math.abs(rdEst-b.rd)/b.rd*100;
-      const score=Math.max(0,Math.min(100,Math.round(100-(kneeErr+rdErr)/2)));
-      html+=dioGraphSVG(fwdRows,{knee:knee,rd:rdEst});
-      html+=`
-   <p class="small" style="margin:8px 0 0">${T("المماس الأخضر مرسوم على الفرع الحاد من نقاطك: لكل نقطة حادة حُسب جهد الثنائي من جهد المصدر المعلن وقراءتك أنت للتيار (Vd يساوي Vs ناقص I في R)، وقطع المماس لمحور الجهد عند نقطة التيار صفر هو جهد ركبتك.","The teal tangent is drawn on the steep branch from your points: for each steep point the diode voltage was computed from the stated supply setting and your own current reading (Vd equals Vs minus I times R), and where the tangent meets the voltage axis, at zero current, is your knee voltage.")}</p>
-   <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("جهد ركبتك بطريقة المماس","Your knee voltage by the tangent method")}</span><b dir="ltr">${knee.toFixed(2)} V</b></div>
-     <div class="lab-xrow"><span>${T("جهد الركبة المقبول للسليكون","Accepted silicon knee voltage")}</span><b dir="ltr">${b.Vk.toFixed(2)} V</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ جهد الركبة","Percentage error of the knee voltage")}</span><b dir="ltr">${kneeErr.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("مقاومتك الديناميكية من ميل الفرع الحاد","Your dynamic resistance from the slope of the steep branch")}</span><b dir="ltr">${rdEst.toFixed(1)} Ω</b></div>
-     <div class="lab-xrow"><span>${T("المقاومة الديناميكية للنموذج","Dynamic resistance of the model")}</span><b dir="ltr">${b.rd.toFixed(0)} Ω</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ المقاومة الديناميكية","Percentage error of the dynamic resistance")}</span><b dir="ltr">${rdErr.toFixed(1)}%</b></div>
-   </div>
-   <button class="btn primary block" id="dioFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-      wrap.innerHTML=html;
-      const fb=wrap.querySelector("#dioFinish");
-      if(fb)fb.onclick=()=>{
-        if(session.finished)return;
-        session.finished=true;fb.disabled=true;
-        const revN=rows.length-fwdRows.length;
-        const explain=T(
-          "رسمت خاصية الثنائي نقطة بعد نقطة من قراءاتك أنت: خطوات دقيقة تحت الركبة وحولها وأوسع فوقها، بجهد الثنائي من الفولتميتر والتيار من عداد المللي أمبير. ورسم الاستخراج مماس الفرع الحاد من نقاطك فالتقى بمحور الجهد عند "+knee.toFixed(2)+" فولت، وهو جهد ركبتك، مقابل جهد الركبة المقبول للسليكون "+b.Vk.toFixed(2)+" فولت، أي بنسبة خطأ "+kneeErr.toFixed(1)+"٪. ومن ميل الفرع الحاد نفسه جاءت مقاومتك الديناميكية "+rdEst.toFixed(1)+" أوم، مقابل قيمة النموذج "+b.rd.toFixed(0)+" أوم، بنسبة خطأ "+rdErr.toFixed(1)+"٪. الدرس العملي: تحت الركبة يكاد التيار ينعدم مهما رفعت الجهد، وفوقها تتحول زيادات جهد ضئيلة إلى قفزات تيار كبيرة، ولهذا لا يعمل الثنائي أبدًا من غير مقاومة حماية على التوالي تحدّ التيار."+(revN>0?" وصفوفك العكسية "+AR(revN)+" أثبتت الاتجاه الآخر من الخاصية: بالمفتاح في الوضع العكسي بقي التيار صفرًا عمليًا وظهر جهد المصدر كله تقريبًا عبر الثنائي، فالثنائي باب باتجاه واحد فعلًا.":""),
-          "You drew the characteristic of the diode point by point from your own readings: fine steps below and around the knee and wider steps above it, with the diode voltage from the voltmeter and the current from the milliampere meter. The extraction drew the tangent to the steep branch from your points and it met the voltage axis at "+knee.toFixed(2)+" V, which is your knee voltage, against the accepted silicon knee of "+b.Vk.toFixed(2)+" V, a percentage error of "+kneeErr.toFixed(1)+"%. And from the slope of that same steep branch came your dynamic resistance of "+rdEst.toFixed(1)+" ohms, against the value of the model of "+b.rd.toFixed(0)+" ohms, a percentage error of "+rdErr.toFixed(1)+"%. The practical lesson: below the knee the current is almost zero however much you raise the voltage, and above it, tiny increases in voltage turn into large leaps of current, which is why a diode is never operated without a protective resistor in series to limit the current."+(revN>0?" And your "+revN+" reverse rows proved the other direction of the characteristic: with the switch in the Reverse position the current stayed practically zero and nearly the whole supply voltage appeared across the diode, so the diode really is a one way door.":""));
-        completeExp(session.exp,score,explain);
-      };
-    }
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.Vs).toFixed(2)}</td><td dir="ltr">${(+r.Vd).toFixed(2)}</td><td dir="ltr">${(+r.I).toFixed(1)}</td><td>${r.pol==="R"?T("عكسي","Reverse"):T("أمامي","Forward")}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-dio2del="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("جهد المصدر Vs (فولت)","Supply Vs (V)")}</th><th>${T("جهد الثنائي Vd (فولت)","Diode voltage Vd (V)")}</th><th>${T("التيار I (مللي أمبير)","Current I (mA)")}</th><th>${T("الانحياز","Bias")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
-  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintDioData(session);};});
+  if(rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="dio2ClearSample" style="margin-top:8px;min-height:44px">${T("مسح صفوف هذه العينة والبدء من جديد","Clear the rows of this sample and start afresh")}</button>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-dio2del]").forEach(x=>{x.onclick=()=>{smp.rows.splice(+x.dataset.dio2del,1);if(session._dio2Paint)session._dio2Paint();};});
+  const clrS=pT.querySelector("#dio2ClearSample");
+  if(clrS)clrS.onclick=()=>{smp.rows.length=0;if(session._dio2Paint)session._dio2Paint();};
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Sample ${sampleNames[b.ix||0]}${T(" : التيار مقابل جهد الثنائي من قراءاتك، ومماس الفرع الحاد من نقاطك"," : current against diode voltage from your readings, with the tangent to the steep branch from your points")}</h3>`;
+  out+=dioGraphSVG(ex.fwdRows,ex.ok?{knee:ex.knee,rd:ex.rdEst}:null);
+  if(!ex.ok){
+    const miss=[];
+    if(ex.fwdRows.length<9)miss.push(T("نقاط أمامية في المجموع: "+ex.fwdRows.length+" من 9","forward points in total: "+ex.fwdRows.length+" of 9"));
+    if(ex.below<2)miss.push(T("نقاط تحت الركبة (تيار حتى 1 مللي أمبير): "+ex.below+" من 2","points below the knee (current up to 1 mA): "+ex.below+" of 2"));
+    if(ex.steep.length<4)miss.push(T("نقاط في الفرع الحاد (5 مللي أمبير فأكثر): "+ex.steep.length+" من 4","points on the steep branch (5 mA or more): "+ex.steep.length+" of 4"));
+    if(ex.span<25)miss.push(T("مدى تيار الفرع الحاد: "+Math.round(ex.span)+" من 25 مللي أمبير: وسّع الفرع الحاد بجهود أعلى حتى يمتد مدى تياره، فالمماس المرسوم على مدى قصير لا يثبت موضع الركبة ولا الميل بدقة كافية","steep branch current span: "+Math.round(ex.span)+" of 25 mA: extend the steep branch with higher voltages until its current span widens, because a tangent drawn over a short span cannot fix the knee position or the slope accurately enough"));
+    if(ex.unlocked&&!ex.fit)miss.push(T("مماس صالح من النقاط الحادة الحالية: راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد","a usable tangent from the current steep points: review the table, delete any reading that looks wrong, and measure again"));
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل شروط منحنى هذه العينة. الناقص الآن: ","The extraction unlocks when the conditions of the curve of this sample are complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    pD.innerHTML=out;return;
+  }
+  out+=`<p class="small" style="margin:8px 0 0">${T("المماس الأخضر مرسوم على الفرع الحاد من نقاطك: لكل نقطة حادة حُسب جهد الثنائي من جهد المصدر المعلن وقراءتك أنت للتيار (Vd يساوي Vs ناقص I في R)، وقطع المماس لمحور الجهد عند نقطة التيار صفر هو جهد ركبتك.","The teal tangent is drawn on the steep branch from your points: for each steep point the diode voltage was computed from the stated supply setting and your own current reading (Vd equals Vs minus I times R), and where the tangent meets the voltage axis, at zero current, is your knee voltage.")}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("جهد ركبتك بطريقة المماس","Your knee voltage by the tangent method")}</span><b dir="ltr">${ex.knee.toFixed(2)} V</b></div>
+     <div class="lab-xrow"><span>${T("جهد الركبة المقبول لهذه العينة","Accepted knee voltage of this sample")}</span><b dir="ltr">${smp.Vk.toFixed(2)} V</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ جهد الركبة","Percentage error of the knee voltage")}</span><b dir="ltr">${ex.kneeErr.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("مقاومتك الديناميكية من ميل الفرع الحاد","Your dynamic resistance from the slope of the steep branch")}</span><b dir="ltr">${ex.rdEst.toFixed(1)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("المقاومة الديناميكية لهذه العينة","Dynamic resistance of this sample")}</span><b dir="ltr">${smp.rd.toFixed(0)} Ω</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ المقاومة الديناميكية","Percentage error of the dynamic resistance")}</span><b dir="ltr">${ex.rdErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="dio2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  const sumLine=b.samples.map((ss,i2)=>{
+    const e2=dio2Extract(ss);
+    return "Sample "+sampleNames[i2]+": "+(e2.ok?T("مكتملة، جهد ركبتها ","complete, its knee voltage is ")+e2.knee.toFixed(2)+T(" فولت بخطأ "," V with an error of ")+e2.kneeErr.toFixed(2)+"%":T("صفوف أمامية ","forward rows ")+e2.fwdRows.length+"/9");
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine}</p>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#dio2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const revN=rows.length-ex.fwdRows.length;
+    const explain=T(
+      "رسمت خاصية ثنائي العينة "+sampleNames[b.ix||0]+" نقطة بعد نقطة من قراءاتك أنت: ضبطت جهد المصدر بسحب مقبضه بيدك على شبكته من 0.05 فولت، وقرأت جهد الثنائي على الفولتميتر والتيار على عداد المللي أمبير عند كل ضبط، بخطوات دقيقة تحت الركبة وحولها وأوسع فوقها. ورسم الاستخراج مماس الفرع الحاد من نقاطك فالتقى بمحور الجهد عند "+ex.knee.toFixed(2)+" فولت، وهو جهد ركبتك، مقابل جهد ركبة عينتك "+smp.Vk.toFixed(2)+" فولت، أي بنسبة خطأ "+ex.kneeErr.toFixed(1)+"٪. ومن ميل الفرع الحاد نفسه جاءت مقاومتك الديناميكية "+ex.rdEst.toFixed(1)+" أوم، مقابل قيمة عينتك "+smp.rd.toFixed(0)+" أوم، بنسبة خطأ "+ex.rdErr.toFixed(1)+"٪. الدرس العملي: تحت الركبة يكاد التيار ينعدم مهما رفعت الجهد، وفوقها تتحول زيادات جهد ضئيلة إلى قفزات تيار كبيرة، ولهذا لا يعمل الثنائي أبدًا من غير مقاومة حماية على التوالي تحدّ التيار."+(revN>0?" وصفوفك العكسية "+AR(revN)+" أثبتت الاتجاه الآخر من الخاصية: بالمفتاح في الوضع العكسي بقي التيار صفرًا عمليًا وظهر جهد المصدر كله تقريبًا عبر الثنائي، فالثنائي باب باتجاه واحد فعلًا.":""),
+      "You drew the characteristic of diode sample "+sampleNames[b.ix||0]+" point by point from your own readings: you set the supply voltage by dragging its knob by hand on its 0.05 V grid, and read the diode voltage on the voltmeter and the current on the milliammeter at each setting, in fine steps below and around the knee and wider steps above it. The extraction drew the tangent to the steep branch from your points and it met the voltage axis at "+ex.knee.toFixed(2)+" V, which is your knee voltage, against the knee of your sample of "+smp.Vk.toFixed(2)+" V, a percentage error of "+ex.kneeErr.toFixed(1)+"%. And from the slope of that same steep branch came your dynamic resistance of "+ex.rdEst.toFixed(1)+" ohms, against the value of your sample of "+smp.rd.toFixed(0)+" ohms, a percentage error of "+ex.rdErr.toFixed(1)+"%. The practical lesson: below the knee the current is almost zero however much you raise the voltage, and above it, tiny increases in voltage turn into large leaps of current, which is why a diode is never operated without a protective resistor in series to limit the current."+(revN>0?" And your "+revN+" reverse rows proved the other direction of the characteristic: with the switch in the Reverse position the current stayed practically zero and nearly the whole supply voltage appeared across the diode, so the diode really is a one way door.":""));
+    completeExp(session.exp,ex.score,explain);
+    if(session._dio2Paint)session._dio2Paint();
+  };
 }
-
 /* Register the batch 11 builders with the existing bench engine. */
 LAB_BENCH_BUILDERS[18]=buildEqBench;
 LAB_BENCH_BUILDERS[20]=buildMotBench;
@@ -34579,289 +34821,456 @@ function digGate(name,a,b){
   if(name==="NOR")return 1-(a|b);
   return a^b;
 }
-function digOut(b){return digGate(b.gate,b.A,b.B);}
-/* PERFECTION PASS Exp 30 re-audit (2026-12-01): every comparison on
-   this bench is discrete and exact. The generatable space is the
-   hidden gate (5) x the stage 2 gate (3) x the stated pair (4) =
-   60 sessions; the voltmeter shows exactly 0.0 V or exactly the
-   stated 5 V supply and the lamp agrees, and rows are classified
-   at the stated half supply threshold, so a perfect learner's
-   truth table, identification and stage 2 prediction are exact:
-   worst error 0.00 percent on every visible comparison, from any
-   recordable subset (the full four rows are required before any
-   extraction opens). Instrument span: the only generatable
-   readings are 0 V and 5 V, both inside the kit voltmeter's
-   0 to 15 V scale, and 15 V is the finest kit range that holds
-   5 V (the ranged voltmeter's 3 V range would pin and overload),
-   so the range is suited to the quantity. No fit is shipped.
-   Displayed versus used: typed voltmeter readings are rounded
-   at record time to the nearest 0.1 V, the precision the bench
-   states and displays (toFixed(1) in the table), and the
-   classification is computed from that same rounded value, so
-   the stored, displayed and used numbers are one number.
-   The bench power breaker (b.power, starts open) gates the
-   live output: digLive is what the lamp and the voltmeter
-   actually show, and recording and stage 2 verification are
-   refused while the breaker is open. */
+function dig2Sample(b){return b.samples[b.ix||0];}
+function digOut(b){return digGate(dig2Sample(b).gate,b.A,b.B);}
+/* ============================================================
+   Exp 30 REBUILT to the flagship realistic bench paradigm
+   (Electronics Round E1, 2026-12-06): one unified workspace
+   whose only contents are the apparatus scene and a slim
+   toolbar (the truth table behind its button, with the
+   probed count on the button, and one action button whose
+   meaning follows the task selected in the scene: record
+   this combination in stage 1, verify by probing in stage
+   2). The identification, the comparison of tables and the
+   stage 2 verdict sit below the workspace and update on
+   their own. The shipped method, generator, gates and
+   scoring are kept exactly: one hidden gate drawn from AND,
+   OR, NAND, NOR and XOR on the stated 5 V supply, the four
+   input combinations probed in any order, the output read on
+   the indicator lamp and confirmed on the voltmeter, rows
+   classified at the stated half supply threshold of 2.5 V,
+   the identification opened only when all four rows are
+   probed, the standard table of the true gate shown beside
+   the learner's with differing rows marked, stage 2 stating
+   a gate feeding a NOT and one input pair to predict then
+   verify by probing, the bench power breaker gating every
+   live output and every record, and the shipped score of 25
+   times the matching rows over 4, plus 55 for a correct
+   identification, plus 20 for a correct prediction. Direct
+   manipulation only: the input switches are the drawn toggle
+   levers on their plates and flip by tapping the plate, the
+   power breaker is the drawn breaker on the panel, the gate
+   boxes and the tasks are chosen by tapping their drawn
+   rows, and there are no HTML switch chips and no typed
+   readings anywhere; every record captures the standing
+   displayed voltmeter value itself (exactly the stated 5 V
+   supply at logic 1 and exactly zero at logic 0), classified
+   at the stated threshold, so the recorded value is always
+   the standing displayed value. SINGLE SOURCE OF TRUTH:
+   LAB_DIG holds the stated supply and the gate sets, digGate
+   is the one gate model the lamps, the voltmeters, the row
+   stamps and the extraction all read, and the switch and
+   breaker positions live once on the bench state that the
+   scene draws from. Every comparison on this bench is
+   discrete and exact (the shipped re-audit stands: the
+   generatable space per box is the hidden gate (5) by the
+   stage 2 gate (3) by the stated pair (4) = 60 sessions, the
+   voltmeter shows exactly 0.0 V or exactly the stated 5 V
+   and the lamp agrees, so a careful learner's truth table,
+   identification and prediction are exact, worst error 0.00
+   percent; the voltmeter's 0 to 15 V scale is the finest kit
+   range that holds 5 V). SAMPLES RULE: the measured unknown
+   of this bench is the hidden gate itself, so the tray holds
+   THREE gate boxes, box 1 carrying exactly the gate and the
+   stage 2 draw the shipped generator dealt at init and the
+   other two carrying two further distinct gates of the same
+   five gate set; each box keeps its own preserved truth
+   table, identification and stage 2, and completing any one
+   box satisfies the goal. Helper names carry the dig2
+   prefix; digOut and digLive keep their names and now read
+   the fitted box through dig2Sample.
+   ============================================================ */
 function digLive(b){return b.power?digOut(b):0;}
-function digLive2(b){return b.power?(1-digGate(b.s2.gate,b.s2.A,b.s2.B)):0;}
-function digSceneSVG(b){
-  const out=digLive(b),pw=b.power?1:0;
-  let holes="";
-  for(let r=0;r<5;r++)for(let c=0;c<9;c++)holes+=`<circle cx="${120+c*16}" cy="${92+r*16}" r="1.6" class="dg-hole"/>`;
-  let pins="";
-  for(let k=0;k<4;k++){pins+=`<rect class="dg-pin" x="${142+k*17}" y="99" width="7" height="9" rx="1"/><rect class="dg-pin" x="${142+k*17}" y="148" width="7" height="9" rx="1"/>`;}
-  const lever=(v,cy)=>v?`<line x1="51" y1="${cy}" x2="51" y2="${cy-13}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="51" cy="${cy-15}" r="4" fill="var(--ink)"/>`:`<line x1="51" y1="${cy}" x2="51" y2="${cy+13}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="51" cy="${cy+15}" r="4" fill="var(--ink)"/>`;
-  return `<svg viewBox="0 0 360 224" role="img" aria-label="${T("منصة تدريب رقمية: مصدر تيار مستمر وقاطع طاقة رئيسي ومفتاحا تبديل للمدخلين وشريحة بوابة مخفية على لوحة تجارب ومصباح بيان في حامل","A digital trainer bench: a DC supply, a main power breaker, two toggle switches for the inputs, a hidden gate chip on a breadboard and an indicator lamp in a holder")}">
-   <rect class="dg-panel" x="10" y="8" width="340" height="192" rx="12"/>
-   <rect class="dg-bench" x="0" y="200" width="360" height="8"/>
-   <rect class="dg-benchfront" x="0" y="208" width="360" height="16"/>
-   <rect class="dg-supply" x="20" y="18" width="84" height="38" rx="6"/>
-   <text class="dg-supplytxt" x="62" y="34" text-anchor="middle">DC SUPPLY</text>
-   <text class="dg-supplytxt" x="62" y="50" text-anchor="middle" dir="ltr">5 V</text>
-   <line x1="104" y1="37" x2="116" y2="37" stroke="#d3382c" stroke-width="2.4"/>
-   <g id="digBreakerSvg" class="dg-brk" role="button" aria-label="${T("قاطع الطاقة الرئيسي: المسه للتبديل","Main power breaker: tap to toggle")}">
-     <rect class="dg-brkbase" x="116" y="18" width="54" height="38" rx="6"/>
-     ${pw?`<line x1="138" y1="46" x2="138" y2="27" stroke="var(--good)" stroke-width="5" stroke-linecap="round"/><circle cx="138" cy="25" r="4.4" fill="var(--good)" stroke="var(--ink)" stroke-width="1"/>`:`<line x1="138" y1="46" x2="123" y2="32" stroke="var(--red)" stroke-width="5" stroke-linecap="round"/><circle cx="121" cy="30" r="4.4" fill="var(--red)" stroke="var(--ink)" stroke-width="1"/>`}
-     <circle cx="160" cy="27" r="4" class="${pw?"dg-led-on":"dg-led-off"}"/>
-     <circle cx="126" cy="48" r="2.6" class="dg-screw"/><circle cx="160" cy="48" r="2.6" class="dg-screw"/>
-   </g>
-   <text class="ins-num-sm" x="143" y="70" text-anchor="middle">${T("قاطع الطاقة","POWER")}: ${pw?T("مشغّل","ON"):T("مفتوح","OFF")}</text>
-   <rect class="dg-board" x="108" y="80" width="148" height="98" rx="6"/>
-   ${holes}
-   ${pins}
-   <rect class="dg-ic" x="134" y="108" width="84" height="40" rx="5"/>
-   <path d="M 168 108 a 8 5 0 0 0 16 0" class="dg-notch"/>
-   <text class="dg-ictxt" x="176" y="128" text-anchor="middle" style="font-size:19px;font-weight:700">?</text>
-   <text class="dg-ictxt" x="176" y="142" text-anchor="middle" style="font-size:8.5px">${T("بوابة مخفية","HIDDEN GATE")}</text>
-   <text class="ins-num-sm" x="182" y="192" text-anchor="middle">${T("لوحة تجارب","breadboard")}</text>
-   <rect class="dg-plate" x="24" y="84" width="54" height="44" rx="6"/>
-   <circle cx="51" cy="100" r="9" class="dg-nut"/>${lever(b.A,100)}<circle cx="51" cy="100" r="3.2" class="ins-hub"/>
-   <text class="ins-num" x="51" y="122" text-anchor="middle" style="font-size:13px">A</text>
-   <path d="M 78 96 L 98 96 L 98 114 L 134 114" fill="none" stroke="#1d6fd1" stroke-width="2.4"/>
-   <rect class="dg-plate" x="24" y="140" width="54" height="44" rx="6"/>
-   <circle cx="51" cy="156" r="9" class="dg-nut"/>${lever(b.B,156)}<circle cx="51" cy="156" r="3.2" class="ins-hub"/>
-   <text class="ins-num" x="51" y="178" text-anchor="middle" style="font-size:13px">B</text>
-   <path d="M 78 160 L 98 160 L 98 142 L 134 142" fill="none" stroke="#c0730a" stroke-width="2.4"/>
-   <path d="M 218 122 L 272 122 L 272 122 L 289 122" fill="none" stroke="#d3382c" stroke-width="2.4"/>
-   <rect class="dg-lampbase" x="282" y="150" width="46" height="12" rx="3"/>
-   <rect class="dg-lampneck" x="299" y="138" width="12" height="12"/>
-   <circle cx="305" cy="122" r="16" class="${out?"lamp-on":"lamp-off"}"/>
-   ${out?`<circle cx="299" cy="116" r="5" fill="#fff" opacity="0.55"/>`:""}
-   <text class="ins-num" x="305" y="98" text-anchor="middle">Y</text>
-   <text class="ins-num-sm" x="305" y="178" text-anchor="middle">Y = ${out}</text>
-   <text class="ins-num-sm" x="180" y="218" text-anchor="middle">${pw?T("المصباح يضيء عند المنطق 1 وينطفئ عند المنطق 0","The lamp is lit at logic 1 and dark at logic 0"):T("الطاقة مفتوحة: لا إشارة على المصباح ولا الفولتميتر حتى تشغّل القاطع","Power is off: no signal on the lamp or the voltmeter until you switch the breaker on")}</text>
-  </svg>`;
+function digLive2(b){const s2=dig2Sample(b).s2;return b.power?(1-digGate(s2.gate,s2.A,s2.B)):0;}
+/* The progress of one gate box, pure: the shipped mathematics
+   (the probed rows, the rows matching the true gate, the
+   identification verdict, the stage 2 prediction verdict and
+   the shipped score), computed per box from its own state. */
+function dig2Progress(smp){
+  const combos=[[0,0],[0,1],[1,0],[1,1]];
+  const nRec=Object.keys(smp.rec).length;
+  const match=combos.filter(c=>smp.rec[c[0]+","+c[1]]&&smp.rec[c[0]+","+c[1]].out===digGate(smp.gate,c[0],c[1])).length;
+  const idOk=smp.identDone&&smp.ident===smp.gate;
+  const s2=smp.s2,true2=1-digGate(s2.gate,s2.pairA,s2.pairB);
+  const predOk=s2.verified&&s2.pred===true2;
+  const done=smp.identDone&&s2.verified;
+  const score=done?Math.round(25*match/4)+(idOk?55:0)+(predOk?20:0):null;
+  return {combos:combos,nRec:nRec,match:match,idOk:idOk,true2:true2,predOk:predOk,done:done,score:score};
 }
-function digScene2SVG(b){
-  const out=digLive2(b),pw=b.power?1:0,s2=b.s2;
-  const lever=(v,cy)=>v?`<line x1="45" y1="${cy}" x2="45" y2="${cy-12}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="45" cy="${cy-14}" r="3.8" fill="var(--ink)"/>`:`<line x1="45" y1="${cy}" x2="45" y2="${cy+12}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="45" cy="${cy+14}" r="3.8" fill="var(--ink)"/>`;
-  let pins="";
-  for(let k=0;k<3;k++){pins+=`<rect class="dg-pin" x="${128+k*16}" y="97" width="6" height="8" rx="1"/><rect class="dg-pin" x="${128+k*16}" y="141" width="6" height="8" rx="1"/>`;}
-  return `<svg viewBox="0 0 360 224" role="img" aria-label="${T("دائرة المرحلة الثانية على منصة التدريب: بوابة معلنة على شريحة يتبعها نفي مثلث ومصباح بيان وقاطع الطاقة","The stage 2 circuit on the trainer bench: a stated gate on a chip followed by a triangular NOT, an indicator lamp and the power breaker")}">
-   <rect class="dg-panel" x="10" y="8" width="340" height="192" rx="12"/>
-   <rect class="dg-bench" x="0" y="200" width="360" height="8"/>
-   <rect class="dg-benchfront" x="0" y="208" width="360" height="16"/>
-   <g id="digBreakerSvg2" class="dg-brk" role="button" aria-label="${T("قاطع الطاقة الرئيسي: المسه للتبديل","Main power breaker: tap to toggle")}">
-     <rect class="dg-brkbase" x="20" y="18" width="54" height="38" rx="6"/>
-     ${pw?`<line x1="42" y1="46" x2="42" y2="27" stroke="var(--good)" stroke-width="5" stroke-linecap="round"/><circle cx="42" cy="25" r="4.4" fill="var(--good)" stroke="var(--ink)" stroke-width="1"/>`:`<line x1="42" y1="46" x2="27" y2="32" stroke="var(--red)" stroke-width="5" stroke-linecap="round"/><circle cx="25" cy="30" r="4.4" fill="var(--red)" stroke="var(--ink)" stroke-width="1"/>`}
-     <circle cx="64" cy="27" r="4" class="${pw?"dg-led-on":"dg-led-off"}"/>
+/* The workspace scene of the rebuilt Exp 30 bench, drawn at
+   the standing state: the gate boxes tray and the task panel,
+   the trainer panel with the DC supply, the tappable power
+   breaker, the two drawn toggle switches, the chip of the
+   selected task's circuit (the hidden gate of the fitted box
+   in stage 1, the stated gate feeding a drawn NOT in stage
+   2), the indicator lamp, and along the bottom the kit
+   voltmeter nested as a real instrument on the output and a
+   standing state panel. */
+function dig2SceneInner(b){
+  const smp=dig2Sample(b),s2=smp.s2,pr=dig2Progress(smp);
+  const pw=b.power?1:0,task2=b.task==="s2"&&smp.identDone;
+  const out=task2?digLive2(b):digLive(b);
+  const boxNames=["A","B","C"];
+  const lever=(v,cx,cy)=>v?`<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-13}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy-15}" r="4" fill="var(--ink)"/>`:`<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy+13}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy+15}" r="4" fill="var(--ink)"/>`;
+  /* ----- boxes tray and task panel ----- */
+  let tray=`<rect x="14" y="14" width="286" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  tray+=`<text class="ins-num-sm" x="26" y="33">${T("صناديق البوابات (اضغط صندوقًا لتركيبه)","Gate boxes (tap one to fit it)")}</text>`;
+  b.samples.forEach((ss,i)=>{
+    const p2=dig2Progress(ss),y=40+i*26,sel=i===(b.ix||0);
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="var(--amber)" opacity="${sel?0.28:0.05}"/>`;
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?1.8:1}"/>`;
+    if(b.kbd==="box"+i)tray+=`<rect x="20" y="${y-2}" width="274" height="28" rx="8" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+    tray+=`<circle cx="38" cy="${y+12}" r="6" fill="${p2.done?"#4ade80":"#64748b"}" stroke="var(--ink)" stroke-width="0.8"/>`;
+    tray+=`<text class="ins-num" x="52" y="${y+16}">${T("صندوق","Box")} ${boxNames[i]}</text>`;
+    tray+=`<text class="ins-num-sm" x="284" y="${y+16}" text-anchor="end">${p2.nRec}/4 ${T("مجسوسة","probed")}${ss.identDone?T(" · حُدّدت"," · identified"):""}${p2.done?T(" · اكتمل"," · done"):""}</text>`;
+  });
+  let tg=`<rect x="314" y="14" width="392" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  tg+=`<text class="ins-num-sm" x="326" y="33">${T("المهمة (ما يسجّله زر التسجيل)","Task (what the action button does)")}</text>`;
+  const trow=(sel,y,label,sub)=>`<rect x="322" y="${y}" width="376" height="24" rx="7" fill="var(--amber)" opacity="${sel?0.28:0.05}"/><rect x="322" y="${y}" width="376" height="24" rx="7" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?1.8:1}"/><text class="ins-num" x="334" y="${y+16}">${label}</text><text class="ins-num-sm" x="690" y="${y+16}" text-anchor="end">${sub}</text>`;
+  tg+=trow(!task2,40,T("المرحلة 1: جسّ البوابة المخفية","Stage 1: probe the hidden gate"),"A = "+b.A+" · B = "+b.B);
+  if(b.kbd==="task1")tg+=`<rect x="320" y="38" width="380" height="28" rx="8" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+  tg+=trow(task2,66,T("المرحلة 2: بوابة تليها NOT","Stage 2: a gate feeding a NOT"),smp.identDone?(""+s2.gate+" → NOT · A = "+s2.pairA+", B = "+s2.pairB):T("تُفتح بعد تحديد البوابة","opens after the identification"));
+  if(b.kbd==="task2")tg+=`<rect x="320" y="64" width="380" height="28" rx="8" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+  tg+=`<text class="ins-num-sm" x="334" y="108">${task2
+    ?T("توقّع الخرج أسفل المنصة أولًا، ثم اضبط مفتاحي هذه الدائرة على الزوج المعلن وتحقق بالجسّ.","Predict the output below the workspace first, then set the switches of this circuit to the stated pair and verify by probing.")
+    :T("اقلب المفتاحين المرسومين بلمس لوحتيهما، واقرأ الخرج على المصباح والفولتميتر، ثم سجّل التركيبة.","Flip the drawn switches by tapping their plates, read the output on the lamp and the voltmeter, then record the combination.")}</text>`;
+  /* ----- the trainer panel ----- */
+  let circ=`<rect class="dg-panel" x="14" y="130" width="692" height="320" rx="12"/>
+   <rect class="dg-supply" x="30" y="146" width="96" height="44" rx="6"/>
+   <text class="dg-supplytxt" x="78" y="164" text-anchor="middle">DC SUPPLY</text>
+   <text class="dg-supplytxt" x="78" y="182" text-anchor="middle" dir="ltr">${LAB_DIG.Vs} V</text>
+   <g>
+     <rect class="dg-brkbase" x="142" y="146" width="64" height="44" rx="6"/>
+     ${pw?`<line x1="166" y1="180" x2="166" y2="157" stroke="var(--good)" stroke-width="5" stroke-linecap="round"/><circle cx="166" cy="155" r="4.4" fill="var(--good)" stroke="var(--ink)" stroke-width="1"/>`:`<line x1="166" y1="180" x2="152" y2="164" stroke="var(--red)" stroke-width="5" stroke-linecap="round"/><circle cx="150" cy="162" r="4.4" fill="var(--red)" stroke="var(--ink)" stroke-width="1"/>`}
+     <circle cx="196" cy="157" r="4" class="${pw?"dg-led-on":"dg-led-off"}"/>
+     <circle cx="150" cy="182" r="2.6" class="dg-screw"/><circle cx="198" cy="182" r="2.6" class="dg-screw"/>
    </g>
-   <text class="ins-num-sm" x="47" y="70" text-anchor="middle">${T("الطاقة","POWER")}: ${pw?T("مشغّلة","ON"):T("مفتوحة","OFF")}</text>
-   <text class="ins-num-sm" x="180" y="40" text-anchor="middle" dir="ltr">${s2.gate} → NOT</text>
-   <text class="ins-num-sm" x="180" y="56" text-anchor="middle">${T("المرحلة الثانية","stage 2")}</text>
-   <rect class="dg-plate" x="20" y="88" width="50" height="42" rx="6"/>
-   <circle cx="45" cy="102" r="8.5" class="dg-nut"/>${lever(s2.A,102)}<circle cx="45" cy="102" r="3" class="ins-hub"/>
-   <text class="ins-num" x="45" y="124" text-anchor="middle" style="font-size:12px">A</text>
-   <rect class="dg-plate" x="20" y="142" width="50" height="42" rx="6"/>
-   <circle cx="45" cy="156" r="8.5" class="dg-nut"/>${lever(s2.B,156)}<circle cx="45" cy="156" r="3" class="ins-hub"/>
-   <text class="ins-num" x="45" y="178" text-anchor="middle" style="font-size:12px">B</text>
-   <path d="M 70 98 L 92 98 L 92 112 L 118 112" fill="none" stroke="#1d6fd1" stroke-width="2.4"/>
-   <path d="M 70 160 L 92 160 L 92 138 L 118 138" fill="none" stroke="#c0730a" stroke-width="2.4"/>
-   ${pins}
-   <rect class="dg-ic" x="118" y="105" width="62" height="36" rx="5"/>
-   <path d="M 142 105 a 7 4 0 0 0 14 0" class="dg-notch"/>
-   <text class="dg-ictxt" x="149" y="128" text-anchor="middle" style="font-size:13px;font-weight:700">${s2.gate}</text>
-   <path d="M 180 123 L 202 123" stroke="var(--ink)" stroke-width="2.4"/>
-   <polygon points="202,106 202,140 232,123" class="dg-not"/>
-   <circle cx="236" cy="123" r="4.5" class="dg-notbub"/>
-   <path d="M 241 123 L 288 123" stroke="#d3382c" stroke-width="2.4"/>
-   <rect class="dg-lampbase" x="282" y="150" width="46" height="12" rx="3"/>
-   <rect class="dg-lampneck" x="299" y="138" width="12" height="12"/>
-   <circle cx="305" cy="122" r="16" class="${out?"lamp-on":"lamp-off"}"/>
-   ${out?`<circle cx="299" cy="116" r="5" fill="#fff" opacity="0.55"/>`:""}
-   <text class="ins-num" x="305" y="98" text-anchor="middle">Y</text>
-   <text class="ins-num-sm" x="305" y="178" text-anchor="middle">Y = ${out}</text>
-   <text class="ins-num-sm" x="180" y="218" text-anchor="middle">${pw?T("خرج البوابة المعلنة بعد النفي يقود المصباح","The stated gate output, after the NOT, drives the lamp"):T("الطاقة مفتوحة: لا إشارة حتى تشغّل القاطع","Power is off: no signal until you switch the breaker on")}</text>
-  </svg>`;
+   <text class="ins-num-sm" x="174" y="206" text-anchor="middle">${T("قاطع الطاقة","POWER")}: ${pw?T("مشغّل","ON"):T("مفتوح","OFF")}</text>
+   ${b.kbd==="power"?`<rect x="136" y="140" width="76" height="74" rx="8" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`:""}`;
+  const swA=task2?s2.A:b.A,swB=task2?s2.B:b.B;
+  circ+=`${b.kbd==="A"?`<rect x="32" y="226" width="92" height="76" rx="8" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`:""}<rect class="dg-plate" x="36" y="230" width="84" height="68" rx="6"/>
+   <circle cx="78" cy="258" r="9" class="dg-nut"/>${lever(swA,78,258)}<circle cx="78" cy="258" r="3.2" class="ins-hub"/>
+   <text class="ins-num" x="78" y="290" text-anchor="middle" style="font-size:13px">A</text>
+   ${b.kbd==="B"?`<rect x="32" y="312" width="92" height="76" rx="8" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`:""}
+   <rect class="dg-plate" x="36" y="316" width="84" height="68" rx="6"/>
+   <circle cx="78" cy="344" r="9" class="dg-nut"/>${lever(swB,78,344)}<circle cx="78" cy="344" r="3.2" class="ins-hub"/>
+   <text class="ins-num" x="78" y="376" text-anchor="middle" style="font-size:13px">B</text>`;
+  if(!task2){
+    let holes="";
+    for(let r=0;r<3;r++)for(let c=0;c<9;c++)holes+=`<circle cx="${252+c*16}" cy="${238+r*16}" r="1.6" class="dg-hole"/>`;
+    circ+=`<path d="M 120 252 L 176 252 L 176 288 L 268 288" fill="none" stroke="#1d6fd1" stroke-width="2.4"/>
+     <path d="M 120 338 L 176 338 L 176 322 L 268 322" fill="none" stroke="#c0730a" stroke-width="2.4"/>
+     <rect class="dg-board" x="228" y="222" width="196" height="118" rx="6"/>
+     ${holes}
+     <rect class="dg-pin" x="282" y="281" width="7" height="9" rx="1"/><rect class="dg-pin" x="282" y="315" width="7" height="9" rx="1"/>
+     <rect class="dg-pin" x="363" y="281" width="7" height="9" rx="1"/><rect class="dg-pin" x="363" y="315" width="7" height="9" rx="1"/>
+     <rect class="dg-ic" x="276" y="262" width="100" height="56" rx="5"/>
+     <path d="M 318 262 a 8 5 0 0 0 16 0" class="dg-notch"/>
+     <text class="dg-ictxt" x="326" y="292" text-anchor="middle" style="font-size:20px;font-weight:700">?</text>
+     <text class="dg-ictxt" x="326" y="308" text-anchor="middle" style="font-size:8.5px">${T("بوابة مخفية","HIDDEN GATE")}</text>
+     <text class="ins-num-sm" x="326" y="356" text-anchor="middle">${T("لوحة تجارب","breadboard")}</text>
+     <path d="M 376 305 L 500 305" fill="none" stroke="#d3382c" stroke-width="2.4"/>`;
+  }else{
+    circ+=`<text class="ins-num" x="360" y="168" text-anchor="middle" dir="ltr">${s2.gate} → NOT</text>
+     <text class="ins-num-sm" x="360" y="186" text-anchor="middle">${T("المرحلة الثانية: البوابة المعلنة يتبعها نفي","stage 2: the stated gate followed by a NOT")}</text>
+     <path d="M 120 252 L 176 252 L 176 288 L 250 288" fill="none" stroke="#1d6fd1" stroke-width="2.4"/>
+     <path d="M 120 338 L 176 338 L 176 322 L 250 322" fill="none" stroke="#c0730a" stroke-width="2.4"/>
+     <rect class="dg-pin" x="264" y="281" width="7" height="9" rx="1"/><rect class="dg-pin" x="264" y="315" width="7" height="9" rx="1"/>
+     <rect class="dg-pin" x="336" y="281" width="7" height="9" rx="1"/><rect class="dg-pin" x="336" y="315" width="7" height="9" rx="1"/>
+     <rect class="dg-ic" x="250" y="262" width="100" height="56" rx="5"/>
+     <path d="M 292 262 a 8 5 0 0 0 16 0" class="dg-notch"/>
+     <text class="dg-ictxt" x="300" y="298" text-anchor="middle" style="font-size:15px;font-weight:700">${s2.gate}</text>
+     <path d="M 350 305 L 380 305" stroke="var(--ink)" stroke-width="2.4"/>
+     <polygon points="380,281 380,329 424,305" class="dg-not"/>
+     <circle cx="428" cy="305" r="4.5" class="dg-notbub"/>
+     <path d="M 433 305 L 500 305" stroke="#d3382c" stroke-width="2.4"/>`;
+  }
+  circ+=`<rect class="dg-lampbase" x="514" y="340" width="52" height="12" rx="3"/>
+   <rect class="dg-lampneck" x="534" y="328" width="12" height="12"/>
+   <circle cx="540" cy="305" r="19" class="${out?"lamp-on":"lamp-off"}"/>
+   ${out?`<circle cx="533" cy="298" r="5.5" fill="#fff" opacity="0.55"/>`:""}
+   <text class="ins-num" x="540" y="272" text-anchor="middle">Y</text>
+   <text class="ins-num-sm" x="540" y="372" text-anchor="middle">Y = ${out}</text>
+   <text class="ins-num-sm" x="360" y="428" text-anchor="middle">${pw?(task2?T("خرج البوابة المعلنة بعد النفي يقود المصباح وفولتميتر الخرج","The stated gate output, after the NOT, drives the lamp and the output voltmeter"):T("المصباح يضيء عند المنطق 1 وينطفئ عند المنطق 0","The lamp is lit at logic 1 and dark at logic 0")):T("الطاقة مفتوحة: لا إشارة على المصباح ولا الفولتميتر حتى تشغّل القاطع بلمسه","Power is off: no signal on the lamp or the voltmeter until you switch the breaker on by tapping it")}</text>`;
+  /* ----- the instruments row ----- */
+  let inst=peNest(LAB_INSTRUMENTS.voltmeter(out?LAB_DIG.Vs:0),16,466,252,200);
+  inst+=`<rect x="284" y="466" width="420" height="200" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+   <text class="ins-num-sm" x="300" y="494">${T("حالة الدائرة الواقفة:","Standing state of the circuit:")}</text>
+   <text class="ins-num" x="300" y="524">${T("الطاقة ","Power ")}${pw?T("مشغّلة","ON"):T("مفتوحة","OFF")}${task2?T(" · مفتاحا المرحلة الثانية "," · stage 2 switches ")+("A = "+s2.A+" · B = "+s2.B):T(" · المفتاحان "," · switches ")+("A = "+b.A+" · B = "+b.B)}</text>
+   <text class="ins-num-sm" x="300" y="552">${task2
+     ?T("الزوج المعلن لهذا الصندوق: ","The stated pair of this box: ")+("A = "+s2.pairA+", B = "+s2.pairB)+(s2.verified?T(" · تحققت منه بالجسّ"," · verified by probing"):s2.pred==null?T(" · تقديرك لم يُسجّل بعد"," · your prediction is not recorded yet"):T(" · تقديرك: الخرج "," · your prediction: output ")+s2.pred)
+     :T("تركيبات هذا الصندوق المجسوسة: ","Combinations of this box probed: ")+pr.nRec+T(" من 4"," of 4")+(smp.identDone?T(" · البوابة محددة ومؤكدة"," · the gate is identified and confirmed"):pr.nRec>=4?T(" · حدّد البوابة أسفل المنصة"," · identify the gate below the workspace"):T(" · اجسّ التركيبات الأربع كلها"," · probe all four combinations"))}</text>
+   <text class="ins-num-sm" x="300" y="580">${T("الخرج يُقرأ على المصباح وعلى الفولتميتر أسفل يسار المشهد، والعتبة المعلنة ","The output is read on the lamp and on the voltmeter at the lower left of the scene, and the stated threshold is ")}<tspan dir="ltr">2.5 V</tspan></text>
+   <text class="ins-num-sm" x="300" y="608">${T("الصناديق المكتملة: ","Completed boxes: ")}${b.samples.filter(ss=>dig2Progress(ss).done).length}${T(" من 3، وإكمال صندوق واحد يحقق هدف التجربة"," of 3, and completing any one box achieves the goal of the experiment")}</text>
+   <text class="ins-num-sm" x="300" y="636">${T("كل صندوق يحتفظ بجدوله وتحديده ومرحلته الثانية عند التبديل بين الصناديق.","Each box keeps its own table, identification and stage 2 when you switch between boxes.")}</text>
+   <text class="ins-num-sm" x="142" y="682" text-anchor="middle">${T("الفولتميتر على الخرج","voltmeter on the output")}</text>`;
+  return tray+tg+circ+inst;
 }
 function buildDigBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one hidden gate with its probing state on the
+     bench object itself) into the boxes shape: the saved gate
+     and its whole state become box 1, and the other two boxes
+     carry two further distinct gates of the same set. */
+  if(!Array.isArray(b.samples)){
+    const g1=b.gate||LAB_DIG.gates[ri(0,LAB_DIG.gates.length-1)];
+    const rest=LAB_DIG.gates.filter(g=>g!==g1);
+    const mk=(gate)=>({gate:gate,rec:{},identSel:null,ident:null,identDone:false,
+      s2:{gate:LAB_DIG.combos[ri(0,LAB_DIG.combos.length-1)],pairA:ri(0,1),pairB:ri(0,1),pred:null,A:0,B:0,verified:false}});
+    b.samples=[{gate:g1,rec:b.rec||{},identSel:b.identSel||null,ident:b.ident||null,identDone:!!b.identDone,
+      s2:b.s2||mk(g1).s2},mk(rest[0]),mk(rest[1])];
+    b.ix=0;b.task="s1";b.tblOpen=false;
+    if(b.power===undefined)b.power=false;
+    if(b.A===undefined)b.A=0;
+    if(b.B===undefined)b.B=0;
+  }
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.task)b.task="s1";
+  if(!b.kbd)b.kbd="power";
+  session.rows=[];
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <p class="small" style="margin:0 0 8px">${T("جهد المصدر المعلن ","The stated supply is ")}<b dir="ltr">${LAB_DIG.Vs} V</b>${T(": المنطق 1 عند جهد المصدر والمنطق 0 عند الصفر، وعتبة التصنيف المعلنة هي نصف المصدر "," : logic 1 sits at the supply voltage and logic 0 at zero, and the stated classification threshold is half the supply, ")}<b dir="ltr">2.5 V</b>${T(". بوابة واحدة من خمس (AND وOR وNAND وNOR وXOR) مخفية داخل الصندوق، ولا تُعرف إلا بالجسّ.", ". One gate of five (AND, OR, NAND, NOR, XOR) is hidden inside the box, and it can only be known by probing.")}</p>
-   <div class="lab-scene" id="digScene" dir="ltr"></div>
-   <div class="lab-matrow" style="margin-top:10px">
-     <button type="button" class="lab-chip" id="digPower" style="width:auto"></button>
-     <button type="button" class="lab-chip" id="digSwA" style="width:auto"></button>
-     <button type="button" class="lab-chip" id="digSwB" style="width:auto"></button>
+   <p class="small" id="digState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="digScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل المنطق الرقمي: اضغط صندوق بوابة على الصينية لتركيبه، واضغط مهمة لاختيار ما يسجّله زر التسجيل، واضغط قاطع الطاقة المرسوم لتشغيل المنصة أو فتحها، واضغط لوحة مفتاح مرسوم لقلبه بين 0 و1، واقرأ الخرج على المصباح وفولتميتر الخرج، واستخدم الأسهم الأفقية لاختيار العنصر ومفتاح الإدخال أو المسافة لتشغيله","The digital logic workspace: tap a gate box on the tray to fit it, tap a task to choose what the action button does, tap the drawn power breaker to switch the bench on or off, tap a drawn switch plate to flip it between 0 and 1, and read the output on the lamp and the output voltmeter, and use the horizontal arrow keys to choose a control and Enter or Space to operate it")}"><svg id="dig2Svg" viewBox="0 0 720 690" role="img" aria-label="${T("منصة تدريب رقمية واقعية: صينية عليها ثلاثة صناديق بوابات مخفية، ولوحة مهام، ومصدر تيار مستمر وقاطع طاقة رئيسي ومفتاحا تبديل مرسومان للمدخلين وشريحة بوابة على لوحة تجارب ومصباح بيان وفولتميتر على الخرج","A realistic digital trainer bench: a tray with three hidden gate boxes, a task panel, a DC supply, a main power breaker, two drawn toggle switches for the inputs, a gate chip on a breadboard, an indicator lamp and a voltmeter on the output")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="digTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="digAct" style="flex:1;min-height:52px"></button>
    </div>
-   <div id="digVm"></div>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="digInV">${T("قراءة الفولتميتر على الخرج","Voltmeter reading on the output")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="digInV" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
-   </div>
-   <button class="btn amber block" id="digRecord" style="margin-top:12px;min-height:52px">${T("تسجيل هذه التركيبة","Record this combination")}</button>
    <p class="small lab-hint" id="digHint"></p>
+   <div id="digTblPanel" style="display:none"></div>
    <div id="digData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#digHint");
-  const paint=()=>{
-    const sc=q("#digScene"),vm=q("#digVm"),sa=q("#digSwA"),sb=q("#digSwB"),pw=q("#digPower");
-    if(sc){sc.innerHTML=digSceneSVG(b);const br=sc.querySelector("#digBreakerSvg");if(br)br.onclick=()=>togglePower();}
-    if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeter(digLive(b)?LAB_DIG.Vs:0);
-    if(pw){pw.textContent=T("قاطع الطاقة: ","Power breaker: ")+(b.power?T("مشغّل","ON"):T("مفتوح","OFF"));pw.classList.toggle("on",!!b.power);}
-    if(sa){sa.textContent=T("المفتاح ","Switch ")+"A = "+b.A;sa.classList.toggle("on",b.A===1);}
-    if(sb){sb.textContent=T("المفتاح ","Switch ")+"B = "+b.B;sb.classList.toggle("on",b.B===1);}
+  const svg=q("#dig2Svg");
+  const boxNames=["A","B","C"];
+  const paintScene=()=>{if(svg)svg.innerHTML=dig2SceneInner(b);};
+  const paintState=()=>{
+    const smp=dig2Sample(b),pr=dig2Progress(smp);
+    const doneN=b.samples.filter(ss=>dig2Progress(ss).done).length;
+    const task2=b.task==="s2"&&smp.identDone;
+    const tb=q("#digTblBtn");
+    if(tb)tb.textContent=T("جدول الحقيقة","Truth table")+" ("+pr.nRec+"/4)";
+    const ab=q("#digAct");
+    if(ab)ab.textContent=session.finished?T("انتهت التجربة","Experiment finished")
+      :task2?T("تحقق بالجسّ عند الزوج المعلن","Verify by probing at the stated pair")
+      :T("تسجيل هذه التركيبة (المدخلان الواقفان والخرج الواقف على الفولتميتر)","Record this combination (the standing inputs and the standing output on the voltmeter)");
+    const stx=q("#digState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("الصندوق قيد الجسّ: صندوق ","The box in use: box ")+boxNames[b.ix||0]+T(" من 3 على الصينية، بوابته المخفية لا تُعرف إلا بالجسّ. جهد المصدر المعلن "," of 3 on the tray, its hidden gate can only be known by probing. The stated supply is ")+LAB_DIG.Vs+" V"+T(" وعتبة التصنيف المعلنة "," and the stated classification threshold is ")+"2.5 V"+T(". قاطع الطاقة ",". The power breaker is ")+(b.power?T("مشغّل","ON"):T("مفتوح: المس القاطع المرسوم في المشهد لتشغيل المنصة","OFF: tap the drawn breaker in the scene to switch the bench on"))+T("، والمهمة المختارة "," , and the selected task is ")+(task2?T("المرحلة الثانية","stage 2"):T("المرحلة الأولى","stage 1"))+T(". تركيبات هذا الصندوق المجسوسة ",". Combinations of this box probed ")+pr.nRec+T(" من 4، والصناديق المكتملة "," of 4, and completed boxes ")+doneN+T(" من 3، والصندوق المعتمد عند الإنهاء هو قيد الجسّ الآن."," of 3, and the box adopted at the finish is the one in use now.");
   };
-  const togglePower=()=>{b.power=!b.power;paint();paintDigData(session);};
-  session._digRepaint=()=>{paint();};
-  paint();paintDigData(session);
-  if(!b.power)hint.textContent=T("قاطع الطاقة مفتوح: المس ذراع القاطع في المشهد أو شريحة قاطع الطاقة لتشغيل المنصة قبل أي جسّ أو تسجيل.","The power breaker is open: tap the breaker lever in the scene or the power breaker chip to switch the bench on before any probing or recording.");
+  const paintAll=()=>{paintScene();paintState();paintDigData(session);};
+  session._dig2Paint=paintAll;
+  const fitBox=ix=>{
+    if(ix===(b.ix||0))return;
+    b.ix=ix;
+    const sm=dig2Sample(b);
+    if(b.task==="s2"&&!sm.identDone)b.task="s1";
+    paintAll();
+    const p2=dig2Progress(sm);
+    hint.textContent=T("ركّبت صندوق البوابة ","You fitted gate box ")+boxNames[ix]+T(": تركيباته المجسوسة "," : its probed combinations are ")+p2.nRec+T(" من 4 محفوظة كما تركتها، وبوابته المخفية خاصة به وحده. بيانات الصناديق الأخرى محفوظة كما هي ولا تتداخل أبدًا."," of 4, preserved exactly as you left them, and its hidden gate is its own alone. The data of the other boxes are preserved exactly as they are and never mix.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#digPower").onclick=()=>togglePower();
-  q("#digSwA").onclick=()=>{b.A=b.A?0:1;paint();};
-  q("#digSwB").onclick=()=>{b.B=b.B?0:1;paint();};
-  q("#digRecord").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مفتوحة: شغّل قاطع الطاقة أولًا، فالفولتميتر عند الصفر الآن ولا توجد إشارة خرج تُجسّ أو تُسجّل.","The power is off: switch the power breaker on first, because the voltmeter rests at zero now and there is no output signal to probe or record.");return;}
-    const V=parseReading(q("#digInV").value);
-    if(isNaN(V)||V<0||V>15){hint.textContent=T("اكتب قراءة الفولتميتر على الخرج أولًا، بالفولت.","Type the voltmeter reading on the output first, in volts.");return;}
-    const Vr=Math.round(V*10)/10;
-    const out=Vr>=LAB_DIG.Vs/2?1:0;
-    b.rec[b.A+","+b.B]={V:Vr,out:out};
-    const el=q("#digInV");if(el)el.value="";
-    paintDigData(session);
-    const n=Object.keys(b.rec).length;
-    hint.textContent=n>=4?T("اكتملت التركيبات الأربع: انزل إلى تحديد البوابة.","All four combinations are recorded: go down to the gate identification."):T("سُجّلت التركيبة. بدّل المفتاحين إلى تركيبة جديدة واجسّها.","Combination recorded. Flip the switches to a new combination and probe it.");
+  q("#digTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#digTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  const flipPower=()=>{
+    b.power=!b.power;
+    paintAll();
+    hint.textContent=b.power
+      ?T("قاطع الطاقة مشغّل: المصباح والفولتميتر حيّان الآن، ويمكنك الجسّ والتسجيل والتحقق.","The power breaker is on: the lamp and the voltmeter are live now, and you can probe, record and verify.")
+      :T("قاطع الطاقة مفتوح: مصباحا الدائرتين مطفآن وإبرة الفولتميتر عند الصفر، ولا يقبل أي تسجيل ولا تحقق حتى تعيد تشغيله. صفوفك وتحديدك وتقديرك محفوظة كما هي.","The power breaker is open: the lamps of both circuits are dark and the voltmeter needle rests at zero, and no recording or verification is accepted until you switch it back on. Your rows, identification and prediction are kept exactly as they are.");
   };
+  const chooseTask=t2=>{
+    const smp=dig2Sample(b);
+    if(t2&&!smp.identDone){hint.textContent=T("المرحلة الثانية مقفلة لهذا الصندوق حتى تحدّد بوابته المخفية: اجسّ التركيبات الأربع وسجّلها ثم أكّد التحديد أسفل المنصة.","Stage 2 is locked for this box until you identify its hidden gate: probe and record all four combinations, then confirm the identification below the workspace.");return;}
+    const t=t2?"s2":"s1";
+    if(b.task!==t){b.task=t;paintAll();}
+  };
+  const flipSwitch=which=>{
+    const smp=dig2Sample(b),task2=b.task==="s2"&&smp.identDone;
+    if(task2){if(which==="A")smp.s2.A=smp.s2.A?0:1;else smp.s2.B=smp.s2.B?0:1;}
+    else{if(which==="A")b.A=b.A?0:1;else b.B=b.B?0:1;}
+    paintAll();
+  };
+  const sceneBox2=q("#digScene");
+  if(sceneBox2)sceneBox2.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    /* Keyboard operation, named in the instructions: the
+       horizontal arrows move the selection between the tray
+       boxes, the two tasks, the power breaker and the two
+       switches (the selected control carries the dashed teal
+       frame), and Enter, Space or a vertical arrow operates
+       the selected control. */
+    const order=["box0","box1","box2","task1","task2","power","A","B"];
+    let ix=order.indexOf(b.kbd||"power");if(ix<0)ix=5;
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      ix=(ix+(e.key==="ArrowRight"?1:-1)+order.length)%order.length;
+      b.kbd=order[ix];
+      paintAll();
+      return;
+    }
+    if(e.key==="Enter"||e.key===" "||e.key==="ArrowUp"||e.key==="ArrowDown"){
+      e.preventDefault();
+      const k=b.kbd||"power";
+      if(k==="power")flipPower();
+      else if(k==="A"||k==="B")flipSwitch(k);
+      else if(k==="task1")chooseTask(false);
+      else if(k==="task2")chooseTask(true);
+      else if(k.charAt(0)==="b"&&k.indexOf("box")===0)fitBox(+k.charAt(3));
+    }
+  });
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so repaints (which replace
+     only the inner content) never drop a tap. Every tap acts
+     at pointerdown itself, and hit areas cover the whole
+     drawing of each control: the tray rows, the task rows,
+     the breaker, and the two switch plates. */
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/720,r.height/690);
+    const ox=(r.width-720*sc)/2,oy=(r.height-690*sc)/2;
+    const p={x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+    if(p.x>=14&&p.x<=300&&p.y>=40&&p.y<=116){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-40)/26)));
+      if(row!==(b.ix||0))fitBox(row);
+      return;
+    }
+    if(p.x>=314&&p.x<=706&&p.y>=40&&p.y<=64){chooseTask(false);return;}
+    if(p.x>=314&&p.x<=706&&p.y>=66&&p.y<=90){chooseTask(true);return;}
+    if(p.x>=138&&p.x<=214&&p.y>=142&&p.y<=214){flipPower();return;}
+    if(p.x>=36&&p.x<=120&&p.y>=230&&p.y<=298){flipSwitch("A");return;}
+    if(p.x>=36&&p.x<=120&&p.y>=316&&p.y<=384){flipSwitch("B");return;}
+  });
+  q("#digAct").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    const smp=dig2Sample(b),s2=smp.s2;
+    const task2=b.task==="s2"&&smp.identDone;
+    if(!b.power){hint.textContent=T("الطاقة مفتوحة: شغّل قاطع الطاقة بلمس القاطع المرسوم في المشهد أولًا، فالفولتميتر عند الصفر الآن ولا توجد إشارة خرج تُجسّ أو تُسجّل.","The power is off: switch the power breaker on by tapping the drawn breaker in the scene first, because the voltmeter rests at zero now and there is no output signal to probe or record.");return;}
+    if(!task2){
+      /* The record captures the standing displayed value
+         itself: the output voltage the voltmeter needle
+         stands at, exactly the stated supply at logic 1 and
+         exactly zero at logic 0, classified at the stated
+         half supply threshold, so the stored, displayed and
+         scored numbers are one and the same. */
+      const V=digLive(b)?LAB_DIG.Vs:0;
+      const out=V>=LAB_DIG.Vs/2?1:0;
+      smp.rec[b.A+","+b.B]={V:V,out:out};
+      paintAll();
+      const n=Object.keys(smp.rec).length;
+      hint.textContent=n>=4?T("اكتملت التركيبات الأربع لهذا الصندوق: انزل إلى تحديد البوابة أسفل المنصة.","All four combinations of this box are recorded: go down to the gate identification below the workspace."):T("سُجّلت التركيبة عند المدخلين الواقفين والخرج الواقف نفسه على الفولتميتر. اقلب المفتاحين المرسومين إلى تركيبة جديدة واجسّها.","The combination is recorded at the standing inputs and the standing output itself on the voltmeter. Flip the drawn switches to a new combination and probe it.");
+      return;
+    }
+    if(s2.pred==null){hint.textContent=T("سجّل تقديرك لخرج التركيبة أسفل المنصة أولًا قبل التحقق.","Record your prediction of the combination output below the workspace first, before verifying.");return;}
+    if(s2.A!==s2.pairA||s2.B!==s2.pairB){hint.textContent=T("مفتاحا الدائرة الثانية ليسا على الزوج المعلن بعد: اضبطهما بلمس لوحتيهما على ","The switches of the second circuit are not on the stated pair yet: set them by tapping their plates to ")+("A = "+s2.pairA+", B = "+s2.pairB)+".";return;}
+    s2.verified=true;
+    paintAll();
+    hint.textContent=T("تحققت بالجسّ: خرج التركيبة الحقيقي عند الزوج المعلن ظاهر الآن أسفل المنصة بجانب تقديرك.","Verified by probing: the true output of the combination at the stated pair is now shown below the workspace beside your prediction.");
+  };
+  paintAll();
+  if(!b.power)hint.textContent=T("قاطع الطاقة مفتوح: المس القاطع المرسوم في المشهد لتشغيل المنصة قبل أي جسّ أو تسجيل.","The power breaker is open: tap the drawn breaker in the scene to switch the bench on before any probing or recording.");
 }
 function paintDigData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const wrap=stage.querySelector("#digData");if(!wrap)return;
+  const pT=stage.querySelector("#digTblPanel"),pD=stage.querySelector("#digData");
+  if(!pT||!pD)return;
   const b=session.bench;
-  const combos=[[0,0],[0,1],[1,0],[1,1]];
-  const body=combos.map(c=>{
-    const r=b.rec[c[0]+","+c[1]];
+  if(!Array.isArray(b.samples))return;
+  const smp=dig2Sample(b),pr=dig2Progress(smp);
+  const boxNames=["A","B","C"];
+  const combos=pr.combos;
+  /* ----- truth table panel (behind the table button) ----- */
+  const tBody=combos.map(c=>{
+    const r=smp.rec[c[0]+","+c[1]];
     return `<tr><td dir="ltr">${c[0]}</td><td dir="ltr">${c[1]}</td><td dir="ltr">${r?r.V.toFixed(1):""}</td><td dir="ltr">${r?r.out:""}</td><td>${r?"":`<span class="small">${T("لم يُجسّ بعد","not probed yet")}</span>`}</td></tr>`;
   }).join("");
-  let html=`<h3 style="margin-top:14px">${T("جدول حقيقتك من جسّك أنت","Your truth table from your own probing")}</h3>
-   <table class="tt"><thead><tr><th>A</th><th>B</th><th>${T("قراءتك V (فولت)","Your reading V (V)")}</th><th>${T("الخرج المصنّف","Classified output")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
-  const nRec=Object.keys(b.rec).length;
-  if(nRec<4){
-    html+=`<p class="small" style="margin:8px 0 0">${T("اجسّ التركيبات الأربع كلها وسجّلها لفتح تحديد البوابة. سجّلت ","Probe and record all four combinations to unlock the gate identification. You have recorded ")}${AR(nRec)}${T(" من "," of ")}${AR(4)}.</p>`;
-    wrap.innerHTML=html;return;
+  pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("جدول حقيقة صندوق ","Truth table of box ")}<b>Box ${boxNames[b.ix||0]}</b>${T(" من جسّك أنت: كل صف يُختم بجهد الخرج الواقف نفسه على الفولتميتر عند تركيبته، مصنّفًا عند العتبة المعلنة 2.5 فولت."," , from your own probing: every row is stamped with the standing output voltage itself on the voltmeter at its combination, classified at the stated threshold of 2.5 V.")}</p>
+   <table class="tt"><thead><tr><th>A</th><th>B</th><th>${T("جهد الخرج الواقف V (فولت)","Standing output V (V)")}</th><th>${T("الخرج المصنّف","Classified output")}</th><th></th></tr></thead><tbody>${tBody}</tbody></table>`;
+  /* ----- identification, comparison and stage 2 below ----- */
+  let html="";
+  if(pr.nRec<4){
+    html+=`<p class="small" style="margin:10px 0 0">${T("اجسّ التركيبات الأربع كلها وسجّلها لفتح تحديد بوابة هذا الصندوق. سجّلت ","Probe and record all four combinations to unlock the identification of the gate of this box. You have recorded ")}${pr.nRec}${T(" من "," of ")}4.</p>`;
+    pD.innerHTML=html;return;
   }
-  if(!b.identDone){
-    html+=`<h3 style="margin-top:14px">${T("حدّد البوابة","Identify the gate")}</h3>
+  if(!smp.identDone){
+    html+=`<h3 style="margin-top:14px">${T("حدّد بوابة هذا الصندوق","Identify the gate of this box")}</h3>
    <p class="small" style="margin:0 0 8px">${T("أي بوابة يطابق جدولها القياسي صفوفك الأربعة المجسوسة؟ اختر بوابة ثم أكّد.","Which gate has a standard table matching your four probed rows? Choose a gate, then confirm.")}</p>
-   <div class="lab-matrow" id="digGateChips">${LAB_DIG.gates.map(g=>`<button type="button" class="lab-chip${b.identSel===g?" on":""}" data-g="${g}" style="width:auto" dir="ltr">${g}</button>`).join("")}</div>
-   <button class="btn primary block" id="digConfirm" style="min-height:52px">${T("تأكيد التحديد","Confirm the identification")}</button>
-   <p class="small lab-hint" id="digIdHint"></p>`;
-    wrap.innerHTML=html;
-    wrap.querySelectorAll("#digGateChips [data-g]").forEach(ch=>{ch.onclick=()=>{b.identSel=ch.dataset.g;paintDigData(session);};});
-    const cf=wrap.querySelector("#digConfirm");
+   <div class="lab-matrow" id="dig2GateChips">${LAB_DIG.gates.map(g=>`<button type="button" class="lab-chip${smp.identSel===g?" on":""}" data-g="${g}" style="width:auto" dir="ltr">${g}</button>`).join("")}</div>
+   <button class="btn primary block" id="dig2Confirm" style="min-height:52px">${T("تأكيد التحديد","Confirm the identification")}</button>
+   <p class="small lab-hint" id="dig2IdHint"></p>`;
+    pD.innerHTML=html;
+    pD.querySelectorAll("#dig2GateChips [data-g]").forEach(ch=>{ch.onclick=()=>{smp.identSel=ch.dataset.g;paintDigData(session);};});
+    const cf=pD.querySelector("#dig2Confirm");
     if(cf)cf.onclick=()=>{
-      if(!b.identSel){const h=wrap.querySelector("#digIdHint");if(h)h.textContent=T("اختر بوابة من القائمة أولًا.","Choose a gate from the list first.");return;}
-      b.ident=b.identSel;b.identDone=true;paintDigData(session);
+      if(!smp.identSel){const h=pD.querySelector("#dig2IdHint");if(h)h.textContent=T("اختر بوابة من القائمة أولًا.","Choose a gate from the list first.");return;}
+      smp.ident=smp.identSel;smp.identDone=true;
+      if(session._dig2Paint)session._dig2Paint();
     };
     return;
   }
   /* Identification revealed: their table beside the standard
      table of the true gate, differing rows marked. */
-  const match=combos.filter(c=>b.rec[c[0]+","+c[1]]&&b.rec[c[0]+","+c[1]].out===digGate(b.gate,c[0],c[1])).length;
-  const idOk=b.ident===b.gate;
   const stdBody=combos.map(c=>{
-    const theirs=b.rec[c[0]+","+c[1]]?b.rec[c[0]+","+c[1]].out:"";
-    const std=digGate(b.gate,c[0],c[1]);
+    const theirs=smp.rec[c[0]+","+c[1]]?smp.rec[c[0]+","+c[1]].out:"";
+    const std=digGate(smp.gate,c[0],c[1]);
     const diff=theirs!==std;
     return `<tr class="${diff?"dig-diff":""}"><td dir="ltr">${c[0]}</td><td dir="ltr">${c[1]}</td><td dir="ltr">${theirs}</td><td dir="ltr">${std}</td><td>${diff?T("يختلف","differs"):""}</td></tr>`;
   }).join("");
-  html+=`<h3 style="margin-top:14px">${T("نتيجة التحديد","Identification result")}</h3>
+  html+=`<h3 style="margin-top:14px">${T("نتيجة تحديد صندوق ","Identification result of box ")}Box ${boxNames[b.ix||0]}</h3>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("تحديدك","Your identification")}</span><b dir="ltr">${b.ident}</b></div>
-     <div class="lab-xrow"><span>${T("البوابة الحقيقية في الصندوق","The true gate in the box")}</span><b dir="ltr">${b.gate}</b></div>
-     <div class="lab-xrow"><span>${T("الحكم","Verdict")}</span><b>${idOk?T("تحديد صحيح","Correct identification"):T("تحديد غير صحيح","Incorrect identification")}</b></div>
-     <div class="lab-xrow"><span>${T("صفوف جدولك المطابقة للبوابة الحقيقية","Rows of your table matching the true gate")}</span><b dir="ltr">${match} / 4</b></div>
+     <div class="lab-xrow"><span>${T("تحديدك","Your identification")}</span><b dir="ltr">${smp.ident}</b></div>
+     <div class="lab-xrow"><span>${T("البوابة الحقيقية في الصندوق","The true gate in the box")}</span><b dir="ltr">${smp.gate}</b></div>
+     <div class="lab-xrow"><span>${T("الحكم","Verdict")}</span><b>${pr.idOk?T("تحديد صحيح","Correct identification"):T("تحديد غير صحيح","Incorrect identification")}</b></div>
+     <div class="lab-xrow"><span>${T("صفوف جدولك المطابقة للبوابة الحقيقية","Rows of your table matching the true gate")}</span><b dir="ltr">${pr.match} / 4</b></div>
    </div>
    <table class="tt" style="margin-top:10px"><thead><tr><th>A</th><th>B</th><th>${T("خرجك المسجّل","Your recorded output")}</th><th>${T("القياسي للبوابة الحقيقية","Standard for the true gate")}</th><th></th></tr></thead><tbody>${stdBody}</tbody></table>`;
   /* Stage 2: a stated two gate combination. */
-  const s2=b.s2,true2=1-digGate(s2.gate,s2.pairA,s2.pairB);
-  html+=`<h3 style="margin-top:14px">${T("المرحلة الثانية: تركيبة من بوابتين","Stage 2: a two gate combination")}</h3>
+  const s2=smp.s2;
+  html+=`<h3 style="margin-top:14px">${T("المرحلة الثانية لهذا الصندوق: تركيبة من بوابتين","Stage 2 of this box: a two gate combination")}</h3>
    <p class="small" style="margin:0 0 8px">${T("التركيبة المعلنة: خرج بوابة ","The stated combination: the output of a ")}<b dir="ltr">${s2.gate}</b>${T(" يغذّي بوابة NOT. وزوج المداخل المعلن هو "," gate feeds a NOT gate. The stated input pair is ")}<b dir="ltr">A = ${s2.pairA}, B = ${s2.pairB}</b>.</p>`;
   if(!s2.verified){
-    html+=`<p class="small" style="margin:0 0 8px">${T("توقّع الخرج النهائي أولًا، ثم اضبط مفتاحي الدائرة الثانية على الزوج المعلن واجسّها للتحقق.","Predict the final output first, then set the switches of the second circuit to the stated pair and probe it to verify.")}</p>
-   <div class="lab-matrow" id="digPredChips">
+    html+=`<p class="small" style="margin:0 0 8px">${T("توقّع الخرج النهائي أولًا وسجّل تقديرك هنا، ثم اختر مهمة المرحلة الثانية في المشهد، واضبط مفتاحي دائرتها المرسومين على الزوج المعلن، واضغط زر التحقق بالجسّ.","Predict the final output first and record your prediction here, then choose the stage 2 task in the scene, set the drawn switches of its circuit to the stated pair, and press the verify by probing button.")}</p>
+   <div class="lab-matrow" id="dig2PredChips">
      <button type="button" class="lab-chip${s2.pred===0?" on":""}" data-p="0" style="width:auto">${T("توقعي: الخرج ","My prediction: output ")}0</button>
      <button type="button" class="lab-chip${s2.pred===1?" on":""}" data-p="1" style="width:auto">${T("توقعي: الخرج ","My prediction: output ")}1</button>
-   </div>
-   <div class="lab-scene" id="digScene2" dir="ltr"></div>
-   <div class="lab-matrow" style="margin-top:10px">
-     <button type="button" class="lab-chip" id="digSwA2" style="width:auto"></button>
-     <button type="button" class="lab-chip" id="digSwB2" style="width:auto"></button>
-   </div>
-   <div id="digVm2"></div>
-   <button class="btn amber block" id="digVerify" style="margin-top:12px;min-height:52px">${T("تحقق بالجسّ","Verify by probing")}</button>
-   <p class="small lab-hint" id="digHint2"></p>`;
-    wrap.innerHTML=html;
-    const sc2=wrap.querySelector("#digScene2"),vm2=wrap.querySelector("#digVm2");
-    const paint2=()=>{
-      if(sc2){sc2.innerHTML=digScene2SVG(b);const br2=sc2.querySelector("#digBreakerSvg2");if(br2)br2.onclick=()=>{b.power=!b.power;if(session._digRepaint)session._digRepaint();paintDigData(session);};}
-      if(vm2)vm2.innerHTML=LAB_INSTRUMENTS.voltmeter(digLive2(b)?LAB_DIG.Vs:0);
-      const sa=wrap.querySelector("#digSwA2"),sb=wrap.querySelector("#digSwB2");
-      if(sa){sa.textContent=T("المفتاح ","Switch ")+"A = "+s2.A;sa.classList.toggle("on",s2.A===1);}
-      if(sb){sb.textContent=T("المفتاح ","Switch ")+"B = "+s2.B;sb.classList.toggle("on",s2.B===1);}
-    };
-    paint2();
-    wrap.querySelectorAll("#digPredChips [data-p]").forEach(ch=>{ch.onclick=()=>{s2.pred=+ch.dataset.p;paintDigData(session);};});
-    const sa2=wrap.querySelector("#digSwA2"),sb2=wrap.querySelector("#digSwB2");
-    if(sa2)sa2.onclick=()=>{s2.A=s2.A?0:1;paint2();};
-    if(sb2)sb2.onclick=()=>{s2.B=s2.B?0:1;paint2();};
-    const vf=wrap.querySelector("#digVerify");
-    if(vf)vf.onclick=()=>{
-      const h=wrap.querySelector("#digHint2");
-      if(!b.power){if(h)h.textContent=T("الطاقة مفتوحة: شغّل قاطع الطاقة أولًا، فلا إشارة على مصباح الدائرة الثانية ولا فولتميترها تُجسّ بها.","The power is off: switch the power breaker on first, because there is no signal on the second circuit lamp or voltmeter to probe with.");return;}
-      if(s2.pred==null){if(h)h.textContent=T("سجّل تقديرك أولًا قبل التحقق.","Record your prediction first, before verifying.");return;}
-      if(s2.A!==s2.pairA||s2.B!==s2.pairB){if(h)h.textContent=T("المفتاحان ليسا على الزوج المعلن بعد: اضبطهما على ","The switches are not on the stated pair yet: set them to ")+("A = "+s2.pairA+", B = "+s2.pairB)+".";return;}
-      s2.verified=true;paintDigData(session);
-    };
+   </div>`;
+    pD.innerHTML=html;
+    pD.querySelectorAll("#dig2PredChips [data-p]").forEach(ch=>{ch.onclick=()=>{s2.pred=+ch.dataset.p;if(session._dig2Paint)session._dig2Paint();};});
     return;
   }
-  const predOk=s2.pred===true2;
   html+=`<div class="lab-extract">
      <div class="lab-xrow"><span>${T("تقديرك لخرج التركيبة","Your prediction for the combination output")}</span><b dir="ltr">${s2.pred}</b></div>
-     <div class="lab-xrow"><span>${T("الخرج المجسوس الحقيقي عند الزوج المعلن","The true probed output at the stated pair")}</span><b dir="ltr">${true2}</b></div>
-     <div class="lab-xrow"><span>${T("الحكم","Verdict")}</span><b>${predOk?T("تقدير صحيح","Correct estimate"):T("تقدير غير صحيح","Incorrect estimate")}</b></div>
+     <div class="lab-xrow"><span>${T("الخرج المجسوس الحقيقي عند الزوج المعلن","The true probed output at the stated pair")}</span><b dir="ltr">${pr.true2}</b></div>
+     <div class="lab-xrow"><span>${T("الحكم","Verdict")}</span><b>${pr.predOk?T("تقدير صحيح","Correct estimate"):T("تقدير غير صحيح","Incorrect estimate")}</b></div>
    </div>
-   <button class="btn primary block" id="digFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  wrap.innerHTML=html;
-  const fb=wrap.querySelector("#digFinish");
+   <button class="btn primary block" id="dig2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  const sumLine=b.samples.map((ss,i2)=>{
+    const p2=dig2Progress(ss);
+    return "Box "+boxNames[i2]+": "+(p2.done?T("مكتمل، درجته ","complete, its score is ")+p2.score:T("مجسوس ","probed ")+p2.nRec+"/4");
+  }).join(T(" · "," · "));
+  html+=`<p class="small" style="margin:10px 0 0">${T("تقدّم الصناديق: ","Boxes progress: ")}${sumLine}</p>`;
+  pD.innerHTML=html;
+  const fb=pD.querySelector("#dig2Finish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
-    const score=Math.round(25*match/4)+(idOk?55:0)+(predOk?20:0);
     const explain=T(
-      "جسست البوابة المخفية بنفسك: ضبطت المفتاحين على التركيبات الأربع، وقرأت الخرج على المصباح وأكدته بالفولتميتر، فبنيت جدول حقيقتك من قياساتك أنت، وطابق "+AR(match)+" من صفوفه الأربعة البوابة الحقيقية "+b.gate+". وحدّدت البوابة بأنها "+b.ident+"، وهو تحديد "+(idOk?"صحيح":"غير صحيح")+". وفي المرحلة الثانية توقعت خرج تركيبة "+s2.gate+" يتبعها NOT عند الزوج المعلن بأنه "+s2.pred+"، والخرج الحقيقي "+true2+"، فكان تقديرك "+(predOk?"صحيحًا":"غير صحيح")+". الدرس: لا يُعرف سلوك أي دائرة رقمية بالتقدير، بل بجدول حقيقة يُبنى صفًا بعد صف من الجسّ الفعلي.",
-      "You probed the hidden gate yourself: you set the two switches to all four combinations, read the output on the lamp and confirmed it with the voltmeter, and built your truth table from your own measurements, and "+match+" of its four rows matched the true gate, "+b.gate+". You identified the gate as "+b.ident+", which was "+(idOk?"correct":"incorrect")+". In stage 2 you predicted the output of an "+s2.gate+" gate feeding a NOT at the stated pair as "+s2.pred+", and the true output was "+true2+", so your prediction was "+(predOk?"correct":"incorrect")+". The lesson: the behaviour of a digital circuit is never known by guessing, but by a truth table built row by row from real probing.");
-    completeExp(session.exp,score,explain);
+      "جسست بوابة صندوق "+boxNames[b.ix||0]+" المخفية بنفسك: قلبت المفتاحين المرسومين على التركيبات الأربع، وقرأت الخرج على المصباح وأكدته بفولتميتر الخرج، فبنيت جدول حقيقتك من قياساتك أنت، وطابق "+AR(pr.match)+" من صفوفه الأربعة البوابة الحقيقية "+smp.gate+". وحدّدت البوابة بأنها "+smp.ident+"، وهو تحديد "+(pr.idOk?"صحيح":"غير صحيح")+". وفي المرحلة الثانية توقعت خرج تركيبة "+s2.gate+" يتبعها NOT عند الزوج المعلن بأنه "+s2.pred+"، والخرج الحقيقي "+pr.true2+"، فكان تقديرك "+(pr.predOk?"صحيحًا":"غير صحيح")+". الدرس: لا يُعرف سلوك أي دائرة رقمية بالتقدير، بل بجدول حقيقة يُبنى صفًا بعد صف من الجسّ الفعلي.",
+      "You probed the hidden gate of box "+boxNames[b.ix||0]+" yourself: you flipped the two drawn switches through all four combinations, read the output on the lamp and confirmed it with the output voltmeter, and built your truth table from your own measurements, and "+pr.match+" of its four rows matched the true gate, "+smp.gate+". You identified the gate as "+smp.ident+", which was "+(pr.idOk?"correct":"incorrect")+". In stage 2 you predicted the output of an "+s2.gate+" gate feeding a NOT at the stated pair as "+s2.pred+", and the true output was "+pr.true2+", so your prediction was "+(pr.predOk?"correct":"incorrect")+". The lesson: the behaviour of a digital circuit is never known by guessing, but by a truth table built row by row from real probing.");
+    completeExp(session.exp,pr.score,explain);
+    if(session._dig2Paint)session._dig2Paint();
   };
 }
-
 /* ---------- Exp 38 constants and helpers ---------- */
 /* ============================================================
    Exp 38, PERFECTION PASS (2026-12-01). The bench scene is
@@ -35534,54 +35943,64 @@ function paintLdrData(session){
 }
 
 Object.assign(LAB_DEFS,{
-  /* Experiment 30: THE INTEGRATED DIGITAL LAB. Two switches
-     A and B feed one hidden gate drawn from AND, OR, NAND,
-     NOR and XOR on a stated 5 V supply. The learner probes
-     every input combination, reading the output on an
-     indicator lamp and confirming it on the VOLTMETER, and
-     records the four row truth table from their own typed
-     voltmeter readings, classified at the stated half
-     supply threshold. Only then do they identify the gate;
-     the extraction shows the standard table of the true
-     gate beside theirs with differing rows marked. Stage 2
-     states a two gate combination (a gate feeding a NOT)
-     and one input pair whose output they predict, then
-     verify by probing the second circuit. */
+  /* Experiment 30: THE INTEGRATED DIGITAL LAB. Two drawn
+     toggle switches A and B feed one hidden gate drawn from
+     AND, OR, NAND, NOR and XOR on a stated 5 V supply,
+     probed on a trainer whose power breaker, switches, lamp
+     and output voltmeter are all worked by touching the
+     drawing itself. The learner probes every input
+     combination and records the four row truth table from
+     the standing displayed voltmeter value, classified at
+     the stated half supply threshold. The bench carries
+     THREE gate boxes drawn from the shipped gate set, each
+     with its own preserved truth table, identification and
+     stage 2. Only after all four rows does the learner
+     identify the gate; the extraction shows the standard
+     table of the true gate beside theirs with differing
+     rows marked. Stage 2 states a two gate combination (a
+     gate feeding a NOT) and one input pair whose output
+     they predict, then verify by probing the second
+     circuit. */
   30:{
     n:30,kind:"bench",
     formula:"Y = f(A,\\,B)",
     init(session){
-      session.bench={gate:LAB_DIG.gates[ri(0,LAB_DIG.gates.length-1)],power:false,A:0,B:0,rec:{},identSel:null,ident:null,identDone:false,
-        s2:{gate:LAB_DIG.combos[ri(0,LAB_DIG.combos.length-1)],pairA:ri(0,1),pairB:ri(0,1),pred:null,A:0,B:0,verified:false}};
+      const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=ri(0,i),t=a[i];a[i]=a[j];a[j]=t;}return a;};
+      const g1=LAB_DIG.gates[ri(0,LAB_DIG.gates.length-1)];
+      const mkS2=()=>({gate:LAB_DIG.combos[ri(0,LAB_DIG.combos.length-1)],pairA:ri(0,1),pairB:ri(0,1),pred:null,A:0,B:0,verified:false});
+      const mkBox=gate=>({gate:gate,rec:{},identSel:null,ident:null,identDone:false,s2:mkS2()});
+      const rest=shuf(LAB_DIG.gates.filter(g=>g!==g1));
+      session.bench={power:false,A:0,B:0,ix:0,task:"s1",tblOpen:false,
+        samples:[mkBox(g1),mkBox(rest[0]),mkBox(rest[1])]};
     },
     instructions:{
       ar:{
         works:"كل دائرة رقمية تتكلم بمستويين فقط: سلك يحمل مستوى عاليًا قريبًا من جهد المصدر فنقرؤه منطق 1، أو مستوى منخفضًا قريبًا من الصفر فنقرؤه منطق 0. والبوابة المنطقية دائرة صغيرة تراقب مداخلها وتقرر خرجها بقاعدة واحدة ثابتة: AND لا تعطي 1 إلا إذا كان المدخلان 1 معًا، وOR تعطي 1 إذا كان أحد المدخلين على الأقل 1، وNAND وNOR هما النقيض التام لـ AND وOR، وXOR تعطي 1 فقط إذا اختلف المدخلان. وسلوك أي بوابة كاملًا يتسع له جدول حقيقتها: صف لكل تركيبة مداخل، أربعة صفوف لمدخلين اثنين. على هذه المنصة تختبئ بوابة واحدة من هذه الخمس داخل الصندوق، والطريقة الصادقة الوحيدة لمعرفة قاعدتها هي جسّها بنفسك: اضبط المداخل، واقرأ الخرج، ودع الصفوف الأربعة المجسوسة تسمّي البوابة لك، فصف واحد يناسب بوابات عدة ولا يفرّق بينها إلا الجدول الكامل.",
-        moves:"مفتاحان يضبطان المدخلين A وB: اضغط شريحة المفتاح لقلبه بين 0 و1. وخرج البوابة المخفية يقود مصباح بيان في المشهد وسلكًا يمكنك قياسه: الفولتميتر أسفل المشهد موصول بالخرج، فالمنطق 1 يظهر المصباح مضيئًا والإبرة عند جهد المصدر المعلن 5 فولت، والمنطق 0 يظهر المصباح مطفأً والإبرة عند الصفر. اكتب قراءة الفولتميتر التي تراها بالفولت واضغط تسجيل هذه التركيبة: تحفظ المنصة الصف تحت إعداد المفتاحين الحالي وتصنّف قراءتك عند العتبة المعلنة، نصف جهد المصدر (2.5 فولت): عندها أو فوقها يعدّ الصف منطق 1، ودونها يعدّ منطق 0. سجّل التركيبات الأربع كلها قبل أن تسمح لك المنصة بتسمية البوابة. وفي المرحلة الثانية تعلن المنصة تركيبة من بوابتين (بوابة تغذّي بوابة NOT) وزوج مداخل واحدًا: توقّع خرجها النهائي أولًا وسجّل تقديرك، ثم اضبط مفتاحي الدائرة الثانية على الزوج المعلن واجسّ خرجها بمصباحها وفولتميترها للتحقق من تقديرك. وفي مدخل المنصة قاطع طاقة رئيسي يبدأ مفتوحًا: المس ذراع القاطع المرسومة في المشهد أو شريحة قاطع الطاقة أسفل المشهد لتشغيل المنصة، فما دام القاطع مفتوحًا يبقى مصباحا الدائرتين مطفأين وإبرتا فولتميتريهما عند الصفر مهما بدّلت المفاتيح، ولا تقبل المنصة تسجيل أي تركيبة ولا تحقق المرحلة الثانية، وفتحه في أي وقت يبقي صفوفك وتحديدك وتقديرك كما هي.",
+        moves:"على منصة التدريب مساحة عمل واحدة مرسومة بأجهزتها الحقيقية، وكل تحكم فيها بلمس الجهاز نفسه، فلا شرائح مفاتيح ولا خانات كتابة. أعلى يسار المشهد صينية عليها ثلاثة صناديق بوابات مرقّمة، في كل صندوق بوابة واحدة مخفية من الخمس (AND وOR وNAND وNOR وXOR) من نفس مجموعة توليد المنصة: المس صندوقًا لتركيبه مكان المركب، ولكل صندوق جدول حقيقتك وتحديدك ومرحلته الثانية المحفوظة عند التبديل، وإكمال صندوق واحد يحقق هدف التجربة. وأعلى يمين المشهد لوحة المهام: المس مهمة لتختار ما يفعله زر التسجيل أسفل المشهد، المرحلة الأولى لجسّ البوابة المخفية والمرحلة الثانية للتحقق من تركيبة البوابتين، ولا تُفتح الثانية لصندوق حتى تحدّد بوابته. مفتاحان مرسومان على لوحتيهما يضبطان المدخلين A وB: المس لوحة المفتاح لقلب ذراعه بين 0 و1. وخرج البوابة المخفية يقود مصباح بيان في المشهد وفولتميتر خرج أسفل يسار المشهد موصولًا بالخرج: فالمنطق 1 يظهر المصباح مضيئًا والإبرة عند جهد المصدر المعلن 5 فولت، والمنطق 0 يظهر المصباح مطفأً والإبرة عند الصفر. وحين تضغط «تسجيل هذه التركيبة» تحفظ المنصة الصف تحت إعداد المفتاحين الحالي بجهد الخرج الواقف نفسه على الفولتميتر، مصنّفًا عند العتبة المعلنة، نصف جهد المصدر (2.5 فولت): عندها أو فوقها يعدّ الصف منطق 1، ودونها يعدّ منطق 0. سجّل التركيبات الأربع كلها قبل أن تسمح لك المنصة بتسمية البوابة، وجدول حقيقة الصندوق المركب خلف زر الجدول بجانب زر التسجيل. وفي المرحلة الثانية تعلن المنصة تركيبة من بوابتين (بوابة تغذّي بوابة NOT) وزوج مداخل واحدًا: توقّع خرجها النهائي أولًا وسجّل تقديرك أسفل المنصة، ثم اختر مهمة المرحلة الثانية في لوحة المهام واضبط مفتاحي دائرتها المرسومين على الزوج المعلن واضغط زر «تحقق بالجسّ». وفي مدخل المنصة قاطع طاقة رئيسي مرسوم يبدأ مفتوحًا: المس القاطع في المشهد لتشغيل المنصة، فما دام القاطع مفتوحًا يبقى مصباحا الدائرتين مطفأين وإبرة الفولتميتر عند الصفر مهما بدّلت المفاتيح، ولا تقبل المنصة تسجيل أي تركيبة ولا تحقق المرحلة الثانية، وفتحه في أي وقت يبقي صفوفك وتحديدك وتقديرك كما هي. وبلوحة المفاتيح: اضغط على المشهد لتركيزه، فتنقل الأسهم الأفقية التحديد بين الصناديق الثلاث والمهمتين وقاطع الطاقة والمفتاحين (يظهر حول العنصر المحدد إطار متقطع)، ويشغّل مفتاح الإدخال أو المسافة أو أي سهم رأسي العنصر المحدد.",
         steps:[
-          "لاحظ جهد المصدر المعلن 5 فولت والعتبة المعلنة 2.5 فولت أعلى المنصة: القراءات عند العتبة أو فوقها تعدّ منطق 1 ودونها منطق 0.",
-          "شغّل قاطع الطاقة الرئيسي: المس ذراع القاطع في المشهد أو شريحة قاطع الطاقة أسفل المشهد حتى يظهر مشغّلًا وتضيء لمبته الخضراء، فبدون طاقة لا إشارة على المصباح ولا على الفولتميتر ولا يقبل أي تسجيل.",
-          "اضبط المفتاح A والمفتاح B على التركيبة الأولى (0 و0) بشرائح المفاتيح.",
-          "انظر إلى مصباح البيان واقرأ جهد الخرج على الفولتميتر لأقرب 0.1 فولت.",
-          "اكتب قراءة الفولتميتر في خانتها واضغط «تسجيل هذه التركيبة»: ينضم الصف إلى جدول حقيقتك بخرجه المصنّف من قراءتك.",
-          "كرر الجسّ والتسجيل للتركيبات الثلاث الباقية (0 و1، و1 و0، و1 و1) حتى تكتمل الصفوف الأربعة.",
-          "اختر البوابة التي يطابق جدولها القياسي صفوفك الأربعة من قائمة الاختيار وأكّد التحديد: تعرض المنصة جدول الحقيقة القياسي للبوابة الحقيقية بجانب خرجك المسجّل وتعلّم أي صف يختلف.",
-          "المرحلة الثانية: اقرأ تركيبة البوابتين المعلنة وزوج المداخل المعلن، وسجّل تقديرك للخرج النهائي (0 أو 1) قبل أي جسّ.",
-          "اضبط مفتاحي الدائرة الثانية على الزوج المعلن وتأكد أن قاطع الطاقة ما زال مشغّلًا، واقرأ مصباحها وفولتميترها، واضغط «تحقق بالجسّ»: تقارن المنصة الخرج الحقيقي بتقديرك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+          "لاحظ جهد المصدر المعلن 5 فولت والعتبة المعلنة 2.5 فولت: القراءات عند العتبة أو فوقها تعدّ منطق 1 ودونها منطق 0، واختر صندوقك من الصينية أعلى يسار المشهد بلمسه إن أردت غير المركب.",
+          "شغّل قاطع الطاقة الرئيسي: المس القاطع المرسوم في المشهد حتى يظهر مشغّلًا وتضيء لمبته الخضراء، فبدون طاقة لا إشارة على المصباح ولا على الفولتميتر ولا يقبل أي تسجيل.",
+          "تأكد أن مهمة المرحلة الأولى مختارة في لوحة المهام أعلى يمين المشهد، واضبط المفتاح A والمفتاح B على التركيبة الأولى (0 و0) بلمس لوحتيهما المرسومتين.",
+          "انظر إلى مصباح البيان واقرأ جهد الخرج الواقف على فولتميتر الخرج أسفل يسار المشهد.",
+          "اضغط «تسجيل هذه التركيبة»: ينضم الصف إلى جدول حقيقة صندوقك خلف زر الجدول بخرجه المصنّف من قيمته الواقفة.",
+          "كرر الجسّ والتسجيل للتركيبات الثلاث الباقية (0 و1، و1 و0، و1 و1) بقلب المفتاحين المرسومين حتى تكتمل الصفوف الأربعة.",
+          "اختر البوابة التي يطابق جدولها القياسي صفوفك الأربعة من قائمة الاختيار أسفل المنصة وأكّد التحديد: تعرض المنصة جدول الحقيقة القياسي للبوابة الحقيقية بجانب خرجك المسجّل وتعلّم أي صف يختلف.",
+          "المرحلة الثانية: اقرأ تركيبة البوابتين المعلنة وزوج المداخل المعلن، وسجّل تقديرك للخرج النهائي (0 أو 1) أسفل المنصة قبل أي جسّ.",
+          "اختر مهمة المرحلة الثانية في لوحة المهام، واضبط مفتاحي دائرتها المرسومين على الزوج المعلن وتأكد أن قاطع الطاقة ما زال مشغّلًا، واقرأ مصباحها وفولتميترها، واضغط «تحقق بالجسّ»: تقارن المنصة الخرج الحقيقي بتقديرك، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"Every digital circuit speaks in two levels only. A wire either carries a high level, near the supply voltage, which we read as logic 1, or a low level, near zero volts, which we read as logic 0. A logic gate is a small circuit that watches its inputs and decides its output by one fixed rule: AND gives 1 only when both inputs are 1, OR gives 1 when at least one input is 1, NAND and NOR are the exact opposites of AND and OR, and XOR gives 1 only when the two inputs differ. The complete behaviour of any gate fits in its truth table: one row for every input combination, four rows for two inputs. On this bench one gate of these five is hidden inside the box, and the only honest way to learn its rule is to probe it yourself: set the inputs, read the output, and let the four probed rows name the gate for you, because a single row fits several gates and only the full table separates them.",
-        moves:"Two switches set the inputs A and B: tap a switch chip to flip it between 0 and 1. The output of the hidden gate drives an indicator lamp in the scene and a wire you can measure: the voltmeter under the scene is connected to the output, so a logic 1 shows the lamp lit and the needle at the stated supply of 5 V, while a logic 0 shows the lamp dark and the needle at zero. Type the voltmeter reading you see, in volts, and press Record this combination: the bench files the row under the current switch settings and classifies your reading at the stated threshold, half the supply (2.5 V): at or above it the row counts as logic 1, and below it as logic 0. Record all four combinations before the bench lets you name the gate. In the second stage the bench states a two gate combination (a gate feeding a NOT gate) and one input pair: predict its final output first and record your prediction, then set the switches of the second circuit to the stated pair and probe its output on its lamp and voltmeter to check your prediction. At the input of the bench there is a main power breaker that starts open: tap the breaker lever drawn in the scene or the power breaker chip below the scene to switch the bench on, because while the breaker is open the lamps of both circuits stay dark and both voltmeter needles rest at zero whatever you do with the switches, and the bench accepts no recorded combination and no stage 2 verification, and opening it at any time keeps your rows, identification and prediction exactly as they are.",
+        moves:"On the trainer stands one workspace drawn as its real apparatus, and every control on it works by touching the device itself: there are no switch chips and no typing boxes. At the top left of the scene a tray holds three numbered gate boxes, each hiding one gate of the five (AND, OR, NAND, NOR and XOR) from the same generating set of the bench: tap a box to fit it in place of the fitted one; each box keeps its own truth table, identification and stage 2 when you switch, and completing any one box achieves the goal of the experiment. At the top right of the scene is the task panel: tap a task to choose what the action button below the scene does, stage 1 for probing the hidden gate and stage 2 for verifying the two gate combination, and the second does not open for a box until you identify its gate. Two drawn switches on their plates set the inputs A and B: tap a switch plate to flip its lever between 0 and 1. The output of the hidden gate drives an indicator lamp in the scene and an output voltmeter at the bottom left of the scene connected to the output: a logic 1 shows the lamp lit and the needle at the stated supply of 5 V, while a logic 0 shows the lamp dark and the needle at zero. When you press «Record this combination» the bench files the row under the current switch settings with the standing output voltage itself on the voltmeter, classified at the stated threshold, half the supply (2.5 V): at or above it the row counts as logic 1, and below it as logic 0. Record all four combinations before the bench lets you name the gate, and the truth table of the fitted box sits behind the table button beside the action button. In the second stage the bench states a two gate combination (a gate feeding a NOT gate) and one input pair: predict its final output first and record your prediction below the workspace, then choose the stage 2 task in the task panel, set the drawn switches of its circuit to the stated pair and press the «Verify by probing» button. At the input of the bench there is a drawn main power breaker that starts open: tap the breaker in the scene to switch the bench on, because while the breaker is open the lamps of both circuits stay dark and the voltmeter needle rests at zero whatever you do with the switches, and the bench accepts no recorded combination and no stage 2 verification, and opening it at any time keeps your rows, identification and prediction exactly as they are. By keyboard: press on the scene to focus it, and the horizontal arrows move the selection between the three boxes, the two tasks, the power breaker and the two switches (the selected control carries a dashed frame), and Enter, Space or a vertical arrow operates the selected control.",
         steps:[
-          "Note the stated supply of 5 V and the stated threshold of 2.5 V above the bench: readings at or above the threshold count as logic 1 and readings below it as logic 0.",
-          "Switch the main power breaker on: tap the breaker lever in the scene or the power breaker chip below the scene until it shows ON and its green lamp lights, because without power there is no signal on the lamp or the voltmeter and no recording is accepted.",
-          "Set switch A and switch B to the first combination (0 and 0) with the switch chips.",
-          "Look at the indicator lamp and read the output voltage on the voltmeter to the nearest 0.1 V.",
-          "Type your voltmeter reading in its box and press «Record this combination»: the row joins your truth table with its output classified from your reading.",
-          "Repeat the probing and recording for the other three combinations (0 and 1, 1 and 0, 1 and 1) until all four rows are complete.",
-          "Choose the gate whose standard table matches your four rows from the choice list and confirm the identification: the bench shows the standard truth table of the true gate beside your recorded outputs and marks any row that differs.",
-          "Stage 2: read the stated two gate combination and the stated input pair, and record your prediction of the final output (0 or 1) before any probing.",
-          "Set the switches of the second circuit to the stated pair and make sure the power breaker is still on, read its lamp and voltmeter, and press «Verify by probing»: the bench compares the true output with your prediction, then press the finish button to save your result."
+          "Note the stated supply of 5 V and the stated threshold of 2.5 V: readings at or above the threshold count as logic 1 and readings below it as logic 0, and choose your box from the tray at the top left of the scene by tapping it if you want a different one.",
+          "Switch the main power breaker on: tap the drawn breaker in the scene until it shows ON and its green lamp lights, because without power there is no signal on the lamp or the voltmeter and no recording is accepted.",
+          "Make sure the stage 1 task is selected in the task panel at the top right of the scene, and set switch A and switch B to the first combination (0 and 0) by tapping their drawn plates.",
+          "Look at the indicator lamp and read the standing output voltage on the output voltmeter at the bottom left of the scene.",
+          "Press «Record this combination»: the row joins the truth table of your box behind the table button, with its output classified from its standing value.",
+          "Repeat the probing and recording for the other three combinations (0 and 1, 1 and 0, 1 and 1) by flipping the drawn switches until all four rows are complete.",
+          "Choose the gate whose standard table matches your four rows from the choice list below the workspace and confirm the identification: the bench shows the standard truth table of the true gate beside your recorded outputs and marks any row that differs.",
+          "Stage 2: read the stated two gate combination and the stated input pair, and record your prediction of the final output (0 or 1) below the workspace before any probing.",
+          "Choose the stage 2 task in the task panel, set the drawn switches of its circuit to the stated pair and make sure the power breaker is still on, read its lamp and voltmeter, and press «Verify by probing»: the bench compares the true output with your prediction, then press the finish button to save your result."
         ]}
     }
   },
