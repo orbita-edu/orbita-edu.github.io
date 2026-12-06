@@ -88331,6 +88331,1261 @@ Object.assign(LAB_DEFS,{
 LAB_BENCH_BUILDERS[72]=buildLh2Bench;
 LAB_BENCH_BUILDERS[73]=buildJl2Bench;
 </script>
+<script>
+"use strict";
+/* ================================================================
+   HEAT ROUND H5: Experiments 74 and 75 rebuilt to the realistic
+   bench paradigm (the paradigm of rounds H1 to H4: one unified
+   workspace, apparatus drawn as real equipment, direct
+   manipulation only, readings stamped from the standing
+   displayed values, table behind the table button inside the
+   workspace, graph and extraction below it).
+
+   REGISTRATION PROOF (checked against the built page before this
+   rebuild): LAB_DEFS[74] and LAB_DEFS[75] both exist, both are
+   method-form entries (init(session){...}, not a return-style
+   init) carrying full five-part Arabic and English instructions,
+   and LAB_BENCH_BUILDERS[74] and LAB_BENCH_BUILDERS[75] were
+   already registered (to the batch 35/36 builders buildLdBench
+   and buildMpBench), so neither experiment fell back to the
+   legacy estimation game. The overrides below replace those two
+   descriptors and builders only; no other experiment is touched
+   (73 keeps buildJl2Bench, 76 keeps buildCuBench).
+
+   MODEL CHANGE: none. The shipped generators (LAB_LD with ldGen
+   and its ldGenCheck space, LAB_MP with mpGen), the physics
+   (ldTarget/ldTick/ldStartCooling, mpStepHeat/mpStepCool
+   integrated by mpTick), the gates (at least 12 cooling rows, a
+   330 s span, at least 3 rows above and 4 below the steady
+   temperature and a last row at least 11 deg C below it for 74;
+   at least 10 heating rows, a plateau run of at least 3 rows
+   within the 1.0 deg C band, at least 2 rows at least 1.5 deg C
+   above the plateau mean, at least 8 cooling rows and the
+   2.0 deg C agreement gate for 75), the extraction mathematics
+   (ldFitK, mpPlateauRun, mpExtractHeat, mpExtractCool reused
+   verbatim) and the scoring formulas (100 - 8 * err) are all
+   unchanged. What changed is only the interaction: the typed
+   reading boxes and the HTML control buttons of the batch 35/36
+   benches are gone; every value is now read by eye from the
+   drawn instrument (dial balance, vernier caliper and
+   micrometer with magnified scale strips, glass thermometers
+   with magnified scale strips, drawn stopwatch) and the record
+   button stamps the standing displayed value itself.
+
+   SAMPLES: Experiment 74 measures the conductivity of ebonite
+   on a Lee's disc assembly, so the bench carries THREE disc
+   setups drawn from the generator's own space by ldGen itself,
+   chosen with clearly separated ebonite thicknesses (the
+   generatable L values are 2.2, 2.4, 2.6 and 2.8 mm), each with
+   its own measured dimensions, steady state, cooling table,
+   graph and extraction; completing ONE setup satisfies the
+   goal. Experiment 75 measures the melting point of paraffin
+   wax in a tube, so the bench carries THREE wax tubes, one per
+   generatable wax amount factor of LAB_MP.WS (0.9, 1.0 and 1.1,
+   clearly separated, stated on the tray), each with its own
+   room temperature, heating and cooling tables, graphs and
+   extraction; completing ONE tube satisfies the goal.
+
+   GENERATOR-SPACE AUDIT (Node, run at build time over the
+   shipped generator code under the realistic learner procedure
+   of these benches: every recorded value the standing displayed
+   value, dimensions exact on their instrument grids, mark times
+   exact, thermometer readings on the 0.5 deg C grid):
+   Exp 74: 352 unique ldGen combinations enumerated; 16,896 fits
+   over cooling starts displayed +9 to +18 deg C with internal
+   offsets -0.24/0/+0.24 deg C: worst full-set K error 1.37%,
+   worst structured-subset error (drop-alternates, first-12,
+   last-12) 1.97%, full-set gate failures 0.
+   Exp 75: all 9 room-temperature x wax-amount combinations under
+   five flame policies, simulated with the shipped mpStepHeat /
+   mpStepCool at the shipped 0.05 s substep and 30 s marks:
+   gentle flame worst melting-point error 0.26%, medium 0.45%,
+   fierce refused by the extraction gates in all 9 combinations
+   (its overshoot breaks the plateau band, by construction),
+   fierce-then-gentle recovery 0.26%, fierce-then-medium 0.60%;
+   every passing run also satisfied the freezing-plateau
+   agreement gate. All figures sit far inside the 3.5% bound.
+   ================================================================ */
+
+/* ---------------- Experiment 74: Lee's disc ---------------- */
+/* The geometry below is this bench's single source of truth:
+   the scene drawing, the pointer hit tests, the thermometer,
+   strip, balance, caliper and micrometer maps all read LD2.GEO
+   and the ld2* functions, so a reading the learner takes by eye
+   from the drawing is the value the record button stamps
+   (the generator values themselves, which stand on the drawn
+   instruments at their own least counts). */
+const LD2={
+  GEO:{W:800,H:480,
+    TRAY:{x:20,y:8,w:200,h:46,gap:10},
+    BAL:{cx:600,cy:336,r:64,max:1200},
+    CAL:{x0:110,px:1.9,beamY:112,discCy:176,strip:{x:60,y:256,w:280,h:54,cx:200,px:120}},
+    MIC:{strip:{x:110,y:272,w:440,h:54,cx:330,px:880}},
+    RTH:{x:620,y40:100,px:4.8,bulbY:254,strip:{x:656,y0:92,y1:292,w:64,px:14}},
+    STH:{x:170,y105:132,px:1.95,bulbY:318,strip:{x:52,y0:170,y1:330,w:64,px:14}},
+    BTH:{x:330,y105:140,px:2.2,bulbY:349,strip:{x:380,y0:180,y1:340,w:64,px:14}},
+    WATCH:{x:560,y:160,w:180,h:96}
+  }
+};
+function ld2ThermY(o,T){return o.y105!=null?o.y105+(105-T)*o.px:o.y40+(40-T)*o.px;}
+function ld2BalPt(m,r){const B=LD2.GEO.BAL,a=(-135+270*m/B.max)*Math.PI/180;return [B.cx+r*Math.sin(a),B.cy-r*Math.cos(a)];}
+function ld2JawX(d){return LD2.GEO.CAL.x0+d*LD2.GEO.CAL.px;}
+function ld2SteamCur(b){return (b.phase==="heat"&&!b.valve)?b.gen.Tr:b.gen.T1;}
+function ld2ChestGeom(b){
+  if(b.phase==="reheat")return {x:140,w:205,bodyY:272,bodyB:340,domeY:246,valveY:228};
+  if(b.phase==="cool")return {x:545,w:190,bodyY:318,bodyB:386,domeY:292,valveY:0};
+  return {x:140,w:205,bodyY:258,bodyB:326,domeY:232,valveY:214};
+}
+/* A magnified scale strip for a glass thermometer: the window
+   shows the scale around the displayed value C with a red line
+   at its centre, and the red column top stands where the actual
+   temperature cur falls on that same scale (the LH2 strip map). */
+function ld2TempStrip(st,C,cur){
+  const cy=(st.y0+st.y1)/2;let ticks="";
+  for(let k=-12;k<=12;k++){
+    const Tv=C+k*0.5,y=cy-k*0.5*st.px;
+    if(y<st.y0+3||y>st.y1-3)continue;
+    const isInt=k%2===0;
+    ticks+=`<line x1="${st.x+3}" y1="${y.toFixed(1)}" x2="${st.x+3+(isInt?12:8)}" y2="${y.toFixed(1)}" stroke="#5b6672" stroke-width="${isInt?1.3:0.8}"/>`;
+    if(isInt)ticks+=`<text x="${st.x+st.w-3}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="var(--ink)">${Number.isInteger(Tv)?Tv:Tv.toFixed(1)}</text>`;
+  }
+  const yT=Math.max(st.y0+2,Math.min(st.y1-2,cy+(C-cur)*st.px));
+  return `<rect x="${st.x}" y="${st.y0}" width="${st.w}" height="${st.y1-st.y0}" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.4"/>
+   <rect x="${st.x+st.w/2-5}" y="${yT.toFixed(1)}" width="10" height="${(st.y1-2-yT).toFixed(1)}" fill="var(--red)" opacity="0.85"/>
+   ${ticks}
+   <line x1="${st.x}" y1="${cy}" x2="${st.x+st.w}" y2="${cy}" stroke="var(--red)" stroke-width="1.6"/>`;
+}
+function ld2ThermInner(o,Tcur,lo,hi,labEvery){
+  let ticks="";
+  for(let t=lo;t<=hi;t++){
+    const y=ld2ThermY(o,t),lg=t%labEvery===0,md=t%5===0;
+    if(t%5!==0&&t%labEvery!==0&&o.px<3)continue;
+    ticks+=`<line x1="${o.x+4}" y1="${y.toFixed(1)}" x2="${o.x+4+(lg?10:(md?7:4.5))}" y2="${y.toFixed(1)}" class="${lg?"ins-tick-l":"ins-tick"}"/>`;
+    if(lg)ticks+=`<text class="ins-num-sm" x="${o.x+20}" y="${(y+3.5).toFixed(1)}" text-anchor="middle">${t}</text>`;
+  }
+  const yT=ld2ThermY(o,Tcur);
+  return `<line x1="${o.x}" y1="${(ld2ThermY(o,hi)-8).toFixed(1)}" x2="${o.x}" y2="${o.bulbY}" stroke="var(--muted)" stroke-width="7" stroke-linecap="round"/>
+   <line x1="${o.x}" y1="${yT.toFixed(1)}" x2="${o.x}" y2="${o.bulbY}" stroke="var(--red)" stroke-width="4.6" stroke-linecap="round"/>
+   <circle cx="${o.x}" cy="${o.bulbY}" r="8" fill="var(--red)"/>
+   ${ticks}
+   <text class="ins-num-sm" x="${o.x}" y="${(ld2ThermY(o,hi)-16).toFixed(1)}" text-anchor="middle">°C</text>`;
+}
+function ld2GenSetups(){
+  const picked=[],usedL={};let guard=0;
+  while(picked.length<3&&guard<80){guard++;const c=ldGen();if(usedL[c.L])continue;usedL[c.L]=1;picked.push(c);}
+  guard=0;
+  while(picked.length<3&&guard<200){guard++;const c=ldGen();if(picked.some(p=>p.L===c.L&&p.m===c.m&&p.T2===c.T2))continue;picked.push(c);}
+  while(picked.length<3)picked.push(ldGen());
+  return picked.map(c=>({gen:c,phase:"dims1",dims:null,steady:null,valve:false,heatT:0,reheatT:0,Tcur:c.Tr,rows:[],coolT:0,markK:1,atMark:false,coolDone:false,Tstart:null,autoLift:false}));
+}
+/* The shipped ld* physics reads its state from the bench top
+   level, so the bench top level always mirrors the CURRENT
+   setup; switching setups saves the standing fields back and
+   loads the next setup's, exactly as the calorimeter tray of
+   experiment 72 preserves its setups. */
+const LD2_FIELDS=["phase","gen","dims","steady","valve","heatT","reheatT","Tcur","rows","coolT","markK","atMark","coolDone","Tstart","autoLift"];
+function ld2Save(session){
+  const b=session.bench,S=b.setups[b.cur];if(!S)return;
+  LD2_FIELDS.forEach(f=>{S[f]=b[f];});
+}
+function ld2Load(session,i){
+  const b=session.bench,S=b.setups[i];if(!S)return;
+  LD2_FIELDS.forEach(f=>{b[f]=S[f];});
+  b.cur=i;b.lastMs=Date.now();session.rows=S.rows;
+}
+/* ld2Fit is the shipped ldFitK verbatim, parameterised by a
+   setup instead of the session, so each setup's table, graph
+   and extraction are its own: same gates, same Newton fit. */
+function ld2Fit(S){
+  if(!S.dims||S.dims.L==null||!S.steady)return null;
+  return ldFitK(S.rows,S.dims.m,S.dims.d,S.dims.L,S.steady.T1,S.steady.T2,S.dims.Tr);
+}
+function ld2Extract(S){
+  const f=ld2Fit(S);
+  return (f&&f.ok)?f:null;
+}
+function ld2BalInner(m){
+  const B=LD2.GEO.BAL;let ticks="",nums="";
+  for(let v=0;v<=B.max;v+=20){
+    const lg=v%100===0,p1=ld2BalPt(v,B.r-2),p2=ld2BalPt(v,B.r-2-(lg?11:6));
+    ticks+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" class="${lg?"ins-tick-l":"ins-tick"}"/>`;
+    if(lg){const pn=ld2BalPt(v,B.r-25);nums+=`<text class="ins-num-sm" x="${pn[0].toFixed(1)}" y="${(pn[1]+3.5).toFixed(1)}" text-anchor="middle">${v}</text>`;}
+  }
+  const nd=ld2BalPt(m,B.r-15),tl=ld2BalPt(m,-13);
+  return `<circle class="ins-face" cx="${B.cx}" cy="${B.cy}" r="${B.r}"/>
+   ${ticks}${nums}
+   <text class="ins-unit" x="${B.cx}" y="${B.cy+30}" text-anchor="middle">g</text>
+   <line x1="${tl[0].toFixed(1)}" y1="${tl[1].toFixed(1)}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}" stroke="#d43a2f" stroke-width="2.6" stroke-linecap="round"/>
+   <circle class="ins-hub" cx="${B.cx}" cy="${B.cy}" r="6"/>
+   <text class="ins-lc" x="${B.cx+B.r+12}" y="${B.cy+4}">LC = 1 g</text>
+   <text class="ins-num-sm" x="${B.cx-B.r-12}" y="${B.cy+4}" text-anchor="end">${T("ميزان قرصي","dial balance")}</text>`;
+}
+function ld2CalStripInner(d){
+  const S=LD2.GEO.CAL.strip;let ticks="";
+  for(let k=-24;k<=24;k++){
+    const x=S.cx+k*0.05*S.px,v=d+k*0.05,lg=k%5===0;
+    if(x<S.x+2||x>S.x+S.w-2)continue;
+    ticks+=`<line x1="${x.toFixed(1)}" y1="${S.y+4}" x2="${x.toFixed(1)}" y2="${S.y+4+(lg?13:8)}" stroke="#5b6672" stroke-width="${lg?1.3:0.8}"/>`;
+    if(lg)ticks+=`<text x="${x.toFixed(1)}" y="${S.y+S.h-6}" text-anchor="middle" font-size="10" fill="var(--ink)">${v.toFixed(2)}</text>`;
+  }
+  return `<rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.4"/>
+   ${ticks}
+   <line x1="${S.cx}" y1="${S.y+2}" x2="${S.cx}" y2="${S.y+S.h-16}" stroke="var(--red)" stroke-width="1.8"/>
+   <text class="ins-lc" x="${S.x+S.w}" y="${S.y+S.h+16}" text-anchor="end">VERNIER · LC = 0.05 mm</text>`;
+}
+function ld2MicStripInner(L){
+  const S=LD2.GEO.MIC.strip;let ticks="";
+  for(let k=-25;k<=25;k++){
+    const x=S.cx+k*0.01*S.px,v=L+k*0.01,lg=k%5===0;
+    if(x<S.x+2||x>S.x+S.w-2)continue;
+    ticks+=`<line x1="${x.toFixed(1)}" y1="${S.y+4}" x2="${x.toFixed(1)}" y2="${S.y+4+(lg?13:8)}" stroke="#5b6672" stroke-width="${lg?1.3:0.8}"/>`;
+    if(lg)ticks+=`<text x="${x.toFixed(1)}" y="${S.y+S.h-6}" text-anchor="middle" font-size="10" fill="var(--ink)">${v.toFixed(2)}</text>`;
+  }
+  return `<rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.4"/>
+   ${ticks}
+   <line x1="${S.cx}" y1="${S.y+2}" x2="${S.cx}" y2="${S.y+S.h-16}" stroke="var(--red)" stroke-width="1.8"/>
+   <text class="ins-lc" x="${S.x+S.w}" y="${S.y+S.h+16}" text-anchor="end">MICROMETER · LC = 0.01 mm</text>`;
+}
+function ld2TrayInner(session){
+  const b=session.bench,G=LD2.GEO.TRAY;let out="";
+  b.setups.forEach((S,i)=>{
+    const x=G.x+i*(G.w+G.gap),act=i===b.cur;
+    const st=S.steady?T("الاستقرار سُجّل","steady recorded"):S.dims?(S.dims.L!=null?T("الأبعاد كاملة","dimensions complete"):T("القياس 1 تم","step 1 done")):T("لم يبدأ","not started");
+    const done=ld2Extract(S)?" ✓":"";
+    out+=`<g><rect x="${x}" y="${G.y}" width="${G.w}" height="${G.h}" rx="8" fill="${act?"var(--amber)":"var(--surface2)"}" fill-opacity="${act?0.28:1}" stroke="${act?"var(--amber)":"var(--muted)"}" stroke-width="${act?2.4:1.4}"/>
+     <text x="${x+G.w/2}" y="${G.y+20}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${T("إعداد القرص ","Disc setup ")}${i+1}${done}</text>
+     <text x="${x+G.w/2}" y="${G.y+37}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${st}${S.rows.length?T(" · صفوف "," · rows ")+S.rows.length:""}</text></g>`;
+  });
+  return out;
+}
+function ld2SelRect(session){
+  const b=session.bench;if(session.finished)return "";
+  const dash=`fill="none" stroke="var(--teal-d)" stroke-width="2.2" stroke-dasharray="7 5" rx="8"`;
+  if(b.sel==="S"){const G=LD2.GEO.TRAY,x=G.x+b.cur*(G.w+G.gap);return `<rect x="${x-3}" y="${G.y-3}" width="${G.w+6}" height="${G.h+6}" ${dash}/>`;}
+  if(b.sel==="V"&&(b.phase==="heat"||b.phase==="lift"||b.phase==="reheat")){
+    const C=ld2ChestGeom(b);return `<circle cx="${C.x+C.w/2}" cy="${C.valveY}" r="30" ${dash}/>`;
+  }
+  if(b.sel==="C"&&(b.phase==="lift"||b.phase==="reheat")){
+    const C=ld2ChestGeom(b);return `<rect x="${C.x-8}" y="${C.domeY-6}" width="${C.w+16}" height="${C.bodyB-C.domeY+12}" ${dash}/>`;
+  }
+  return "";
+}
+function ld2SceneInner(session){
+  const b=session.bench,g=b.gen,G=LD2.GEO;
+  let inner=ld2TrayInner(session);
+  if(b.phase==="dims1"){
+    const jx=ld2JawX(g.d),dcx=(G.CAL.x0+jx)/2;
+    let scale="";
+    for(let mm=0;mm<=110;mm+=5){
+      const x=G.CAL.x0+mm*G.CAL.px,lg=mm%10===0;
+      scale+=`<line x1="${x.toFixed(1)}" y1="${G.CAL.beamY+8}" x2="${x.toFixed(1)}" y2="${G.CAL.beamY+8-(lg?10:6)}" class="${lg?"ins-tick-l":"ins-tick"}"/>`;
+      if(lg)scale+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="${G.CAL.beamY-14}" text-anchor="middle">${mm}</text>`;
+    }
+    inner+=`
+   <text class="ins-num-sm" x="200" y="86" text-anchor="middle">${T("الفرجار الفيرنيري يقيس قطر القرصين","the vernier caliper measures the diameter of the two discs")}</text>
+   <rect x="60" y="${G.CAL.beamY}" width="300" height="9" rx="3" class="ins-metal"/>
+   ${scale}
+   <rect x="${G.CAL.x0-9}" y="${G.CAL.beamY}" width="9" height="86" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.6"/>
+   <rect x="${jx.toFixed(1)}" y="${G.CAL.beamY}" width="9" height="86" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.6"/>
+   <rect x="${(jx-16).toFixed(1)}" y="${G.CAL.beamY-2}" width="34" height="13" rx="3" class="ins-metal"/>
+   <ellipse cx="${dcx.toFixed(1)}" cy="${G.CAL.discCy}" rx="${((jx-G.CAL.x0)/2).toFixed(1)}" ry="15" fill="#d9a441" stroke="var(--ink)" stroke-width="1.6"/>
+   <rect x="${G.CAL.x0}" y="${G.CAL.discCy}" width="${(jx-G.CAL.x0).toFixed(1)}" height="13" fill="#d9a441" stroke="var(--ink)" stroke-width="1.6"/>
+   <ellipse cx="${dcx.toFixed(1)}" cy="${G.CAL.discCy+13}" rx="${((jx-G.CAL.x0)/2).toFixed(1)}" ry="15" fill="#b9862f" stroke="var(--ink)" stroke-width="1.6"/>
+   <text class="ins-num-sm" x="200" y="222" text-anchor="middle">${T("شريط الفيرنيري المكبّر: الخط الأحمر عند قراءتك الواقفة","the magnified vernier strip: the red line stands at your reading")}</text>
+   ${ld2CalStripInner(g.d)}
+   <ellipse cx="${G.BAL.cx}" cy="222" rx="56" ry="10" fill="#d9a441" stroke="var(--ink)" stroke-width="1.6"/>
+   <rect x="${G.BAL.cx-56}" y="222" width="112" height="11" fill="#d9a441" stroke="var(--ink)" stroke-width="1.6"/>
+   <ellipse cx="${G.BAL.cx}" cy="233" rx="56" ry="10" fill="#b9862f" stroke="var(--ink)" stroke-width="1.6"/>
+   <line x1="${G.BAL.cx}" y1="238" x2="${G.BAL.cx}" y2="272" stroke="var(--ink)" stroke-width="3"/>
+   <line x1="${G.BAL.cx-52}" y1="238" x2="${G.BAL.cx+52}" y2="238" stroke="var(--ink)" stroke-width="3"/>
+   ${ld2BalInner(g.m)}
+   <text class="ins-num-sm" x="${G.BAL.cx}" y="440" text-anchor="middle">${T("قرص النحاس على الميزان القرصي","the brass disc on the dial balance")}</text>`;
+  }else if(b.phase==="dims2"){
+    inner+=`
+   <text class="ins-num-sm" x="290" y="86" text-anchor="middle">${T("الميكرومتر يقيس سُمك قرص الإبونيت","the micrometer measures the thickness of the ebonite disc")}</text>
+   <rect x="196" y="104" width="12" height="120" fill="#543f2b" stroke="var(--ink)" stroke-width="1.6"/>
+   <text class="ins-num-sm" x="202" y="244" text-anchor="middle">${T("قرص الإبونيت واقفًا على حافته","the ebonite disc standing on its edge")}</text>
+   <path d="M 258 172 L 258 216 Q 258 250 224 250 L 148 250 Q 114 250 114 216 L 114 172" fill="none" stroke="var(--ink)" stroke-width="10"/>
+   <rect x="114" y="156" width="82" height="16" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.6"/>
+   <rect x="208" y="158" width="50" height="12" class="ins-metal"/>
+   <rect x="258" y="152" width="92" height="20" rx="3" class="ins-metal"/>
+   ${[0,1,2,3,4,5,6,7,8,9,10].map(k=>`<line x1="${266+k*8}" y1="152" x2="${266+k*8}" y2="${k%5===0?160:157}" stroke="var(--ink)" stroke-width="1"/><text x="${266+k*8}" y="149" text-anchor="middle" font-size="8" fill="var(--ink)">${k%5===0?k:""}</text>`).join("")}
+   <rect x="350" y="150" width="60" height="24" rx="4" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.6"/>
+   ${[0,1,2,3,4,5].map(k=>`<line x1="${356+k*10}" y1="150" x2="${350+k*10}" y2="174" stroke="var(--muted)" stroke-width="1.4"/>`).join("")}
+   <rect x="410" y="154" width="22" height="16" rx="3" class="ins-metal"/>
+   ${ld2MicStripInner(g.L)}
+   <text class="ins-num-sm" x="${G.RTH.x+18}" y="86" text-anchor="middle">${T("ترمومتر الغرفة وشريطه المكبّر","the room thermometer and its magnified strip")}</text>
+   ${ld2ThermInner(G.RTH,g.Tr,10,40,5)}
+   ${ld2TempStrip(G.RTH.strip,ldR05(g.Tr),g.Tr)}`;
+  }else{
+    const C=ld2ChestGeom(b),dispT=ldDispT(b),steamC=ld2SteamCur(b);
+    const stacked=b.phase!=="cool";
+    const poorStacked=b.phase==="heat"||b.phase==="lift";
+    const wisps=(b.phase==="heat"&&b.valve)?`<g stroke="var(--muted)" stroke-width="2" fill="none" opacity="0.6"><path d="M 170 250 q 4 -8 0 -15 q -4 -7 0 -14"/><path d="M 315 250 q 4 -8 0 -15 q -4 -7 0 -14"/></g>`:"";
+    inner+=`
+   <rect x="30" y="430" width="740" height="9" rx="3" class="ins-metal"/>
+   <ellipse cx="242" cy="354" rx="105" ry="14" fill="#d9a441" stroke="var(--ink)" stroke-width="1.6"/>
+   <rect x="137" y="354" width="210" height="26" fill="#d9a441" stroke="var(--ink)" stroke-width="1.6"/>
+   <ellipse cx="242" cy="380" rx="105" ry="14" fill="#b9862f" stroke="var(--ink)" stroke-width="1.6"/>
+   <text class="ins-num-sm" x="242" y="416" text-anchor="middle">${T("قرص النحاس","the brass disc")}</text>
+   ${poorStacked?`<rect x="140" y="326" width="205" height="14" rx="2" fill="#543f2b" stroke="var(--ink)" stroke-width="1.5"/><text class="ins-num-sm" x="242" y="318" text-anchor="middle">${T("قرص الإبونيت","the ebonite disc")}</text>`
+     :`<rect x="52" y="398" width="96" height="11" rx="2" fill="#543f2b" stroke="var(--ink)" stroke-width="1.5"/><text class="ins-num-sm" x="100" y="424" text-anchor="middle">${T("قرص الإبونيت جانبًا","the ebonite disc aside")}</text>`}
+   <g>
+     <path d="M ${C.x} ${C.bodyY} v -${C.bodyY-C.domeY} a ${C.w/2} 16 0 0 1 ${C.w} 0 v ${C.bodyY-C.domeY} z" fill="var(--surface2)" stroke="var(--ink)" stroke-width="2"/>
+     <rect x="${C.x}" y="${C.bodyY}" width="${C.w}" height="${C.bodyB-C.bodyY}" fill="var(--surface2)" stroke="var(--ink)" stroke-width="2"/>
+     <text class="ins-num-sm" x="${C.x+C.w/2}" y="${C.bodyY+30}" text-anchor="middle">${T("صندوق البخار","steam chest")}</text>
+     ${stacked?`<text class="ins-num-sm" x="${C.x+C.w/2}" y="${C.bodyB+22}" text-anchor="middle">${b.phase==="reheat"?T("الصندوق على النحاس مباشرة","the chest directly on the brass"):T("المس الصندوق لرفعه في خطوته","touch the chest to lift it at its step")}</text>`:`<text class="ins-num-sm" x="${C.x+C.w/2}" y="${C.bodyB+22}" text-anchor="middle">${T("الصندوق جانبًا: النحاس يبرد وحده","the chest aside: the brass cools alone")}</text>`}
+   </g>
+   ${stacked?`
+   <line x1="${C.x+C.w/2}" y1="${C.domeY+2}" x2="${C.x+C.w/2}" y2="${C.valveY+14}" stroke="var(--ink)" stroke-width="3.4"/>
+   <g transform="rotate(${((b.valve?50:0)+(b._ld2DragVis||0)).toFixed(1)} ${C.x+C.w/2} ${C.valveY})">
+     <circle cx="${C.x+C.w/2}" cy="${C.valveY}" r="16" fill="none" stroke="var(--amber)" stroke-width="3.6"/>
+     <line x1="${C.x+C.w/2-16}" y1="${C.valveY}" x2="${C.x+C.w/2+16}" y2="${C.valveY}" stroke="var(--amber)" stroke-width="3"/>
+     <line x1="${C.x+C.w/2}" y1="${C.valveY-16}" x2="${C.x+C.w/2}" y2="${C.valveY+16}" stroke="var(--amber)" stroke-width="3"/>
+   </g>
+   <circle cx="${C.x+C.w/2}" cy="${C.valveY}" r="4" fill="var(--ink)"/>
+   <text class="ins-num-sm" x="${C.x+C.w/2}" y="${C.valveY-26}" text-anchor="middle">${T("صمّام البخار: ","Steam valve: ")}${b.valve?T("مفتوح","OPEN"):T("مغلق","CLOSED")}</text>
+   ${ld2ThermInner(G.STH,steamC,15,105,10)}
+   ${ld2TempStrip(G.STH.strip,ldR05(steamC),steamC)}
+   <text class="ins-num-sm" x="${G.STH.x}" y="${G.STH.bulbY+26}" text-anchor="middle">${T("ترمومتر البخار","steam thermometer")}</text>`:``}
+   ${ld2ThermInner(G.BTH,b.Tcur,15,105,10)}
+   ${ld2TempStrip(G.BTH.strip,dispT,b.Tcur)}
+   <text class="ins-num-sm" x="${G.BTH.x}" y="${G.BTH.bulbY+26}" text-anchor="middle">${T("ترمومتر النحاس","brass thermometer")}</text>
+   ${wisps}
+   ${b.phase==="cool"?`
+   <rect class="dig-body" x="${G.WATCH.x}" y="${G.WATCH.y}" width="${G.WATCH.w}" height="${G.WATCH.h}" rx="12"/>
+   <text class="ins-num-sm" x="${G.WATCH.x+G.WATCH.w/2}" y="${G.WATCH.y+22}" text-anchor="middle">STOPWATCH</text>
+   <rect class="dig-screen" x="${G.WATCH.x+14}" y="${G.WATCH.y+30}" width="${G.WATCH.w-28}" height="40" rx="5"/>
+   <text class="dig-num" id="ld2WatchT" x="${G.WATCH.x+G.WATCH.w/2}" y="${G.WATCH.y+60}" text-anchor="middle" style="font-size:27px">${ldWatch(b)}</text>
+   <text class="ins-lc" x="${G.WATCH.x+G.WATCH.w/2}" y="${G.WATCH.y+G.WATCH.h-8}" text-anchor="middle">${T("علامات كل 30 s · LC = 0.01 s","marks every 30 s · LC = 0.01 s")}</text>`:``}`;
+  }
+  inner+=ld2SelRect(session);
+  return inner;
+}
+function ld2Plot(S,f){
+  const W=360,H=300,ml=54,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+  const rows=S.rows,Tr=S.dims?S.dims.Tr:25,T2=S.steady?S.steady.T2:0;
+  let mxx=360,mny=Tr,mxy=0;
+  rows.forEach(r=>{mxx=Math.max(mxx,r.t);mny=Math.min(mny,r.T);mxy=Math.max(mxy,r.T);});
+  if(S.Tstart!=null)mxy=Math.max(mxy,S.Tstart);
+  const xMin=0,xMax=Math.ceil(mxx*1.08/60)*60,yMin=Math.floor((mny-3)),yMax=Math.ceil(mxy+3);
+  const X=v=>ml+(v-xMin)/(xMax-xMin)*pw, Y=v=>mt+ph-(v-yMin)/(yMax-yMin)*ph;
+  let grid="";
+  for(let i=0;i<=4;i++){
+    const xv=xMin+(xMax-xMin)*i/4, yv=yMin+(yMax-yMin)*i/4;
+    grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(0)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(0)}</text>`;
+  }
+  let inner="";
+  if(T2)inner+=`<line x1="${ml}" y1="${Y(T2).toFixed(1)}" x2="${ml+pw}" y2="${Y(T2).toFixed(1)}" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="5 4"/><text class="lab-tick" x="${ml+pw-2}" y="${(Y(T2)-5).toFixed(1)}" text-anchor="end">T₂ = ${T2.toFixed(1)}</text>`;
+  if(f&&f.ok){
+    let d="";
+    for(let t=0;t<=xMax;t+=12){
+      const y=Tr+f.a*Math.exp(-f.beta*t);
+      d+=(t===0?"M":"L")+X(t).toFixed(1)+" "+Y(y).toFixed(1)+" ";
+    }
+    inner+=`<path d="${d}" fill="none" stroke="var(--teal-d)" stroke-width="2"/>`;
+    if(isFinite(f.tStar)&&f.tStar>0&&f.tStar<xMax){
+      const ts=f.tStar,s=f.slope;
+      inner+=`<line x1="${X(Math.max(0,ts-70)).toFixed(1)}" y1="${Y(T2+s*70).toFixed(1)}" x2="${X(Math.min(xMax,ts+70)).toFixed(1)}" y2="${Y(T2-s*70).toFixed(1)}" stroke="var(--amber)" stroke-width="2.2"/>
+      <circle class="lab-pt-peak" cx="${X(ts).toFixed(1)}" cy="${Y(T2).toFixed(1)}" r="7"/>`;
+    }
+  }
+  inner+=rows.map(r=>`<circle class="lab-pt" cx="${X(r.t).toFixed(1)}" cy="${Y(r.T).toFixed(1)}" r="4.5"/>`).join("");
+  return `<div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم منحنى التبريد: حرارة النحاس مقابل زمن التبريد من صفوفك، مع منحنى قانون نيوتن الملائم والمماس عند حرارة الاستقرار","Graph of the cooling curve: the brass temperature against the cooling time from your rows, with the fitted Newton curve and the tangent at the steady temperature")}">
+     ${grid}
+     <g>${inner}</g>
+     <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
+     <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("زمن التبريد t (s)","Cooling time t (s)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("حرارة النحاس T (°C)","Brass temperature T (°C)")}</text>
+   </svg></div>`;
+}
+function buildLd2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="V";
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="ld2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="ld2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل قرص لي: اختر إعداد القرص من الصينية أعلى المشهد، وأدر عجلة صمّام البخار بلمسها أو سحبها دائريًا، والمس صندوق البخار لرفعه في خطوته، والأسهم تنقّل الاختيار بين التحكمات","The Lee's disc workspace: choose a disc setup from the tray at the top of the scene, turn the steam valve wheel by touching it or dragging it in a circle, touch the steam chest to lift it at its step, and the arrow keys move the selection between the controls")}"><svg id="ld2Svg" viewBox="0 0 ${LD2.GEO.W} ${LD2.GEO.H}" role="img" aria-label="${T("منصة قرص لي واقعية: ثلاثة إعدادات أقراص محفوظة أعلى المشهد، وميزان قرصي وفرجار فيرنيري وميكرومتر وترمومتر غرفة في خطوات القياس، ثم صندوق بخار بصمّام فوق قرص إبونيت فوق قرص نحاس بترمومترين وشرائط مكبرة وساعة إيقاف مرسومة","A realistic Lee's disc bench: three preserved disc setups at the top of the scene, a dial balance, a vernier caliper, a micrometer and a room thermometer in the measurement steps, then a steam chest with a valve over an ebonite disc over a brass disc with two thermometers, magnified strips and a drawn stopwatch")}"></svg></div>
+   <div id="ld2Read" style="margin-top:6px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="ld2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="ld2Rec" style="flex:1;min-height:52px"></button>
+   </div>
+   <p class="small lab-hint" id="ld2Hint"></p>
+   <div id="ld2TblPanel" style="display:none"></div>
+   <div id="ld2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#ld2Hint");
+  const svg=q("#ld2Svg");
+  const paintScene=()=>{
+    if(svg)svg.innerHTML=ld2SceneInner(session);
+    const g=b.gen,dispT=ldDispT(b),settled=ldSettled(b);
+    const st=q("#ld2State");
+    if(st)st.textContent=T("ثوابت المنصة المعلنة: المادة الرديئة إبونيت، والحرارة النوعية للنحاس الأصفر ","Stated bench constants: the poor material is ebonite, the specific heat of brass is ")+"c = 385 J/(kg·K)"+T("، وعلامات التبريد كل "," , the cooling marks are every ")+"30 s"+T("، والنموذج معزول فلا فقد إلا من سطح النحاس المكشوف. تعمل الآن على إعداد القرص "," , and the model is insulated so there is no loss except from the exposed brass surface. You are working on disc setup ")+(b.cur+1)+T(" من ثلاثة، وكل إعداد يحتفظ بقياساته وصفوفه كما تركته."," of three, and every setup keeps its measurements and rows exactly as you left them.");
+    const rd=q("#ld2Read");
+    if(rd){
+      rd.innerHTML=session.finished?`<p class="small" style="text-align:center;margin:0">${T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")}</p>`
+      :b.phase==="dims1"?`<p class="small" style="text-align:center;margin:0">${T("خطوة القياس 1 من 2 على الإعداد ","Measurement step 1 of 2 on setup ")}${b.cur+1}${T(": اقرأ كتلة قرص النحاس على الميزان القرصي ("," : read the mass of the brass disc on the dial balance (")}${g.m}${T(" g) وقطر القرصين على الفرجار الفيرنيري وشريطه المكبّر ("," g) and the diameter of the two discs on the vernier caliper and its magnified strip (")}${g.d.toFixed(2)}${T(" mm)، ثم اضغط زر التسجيل فيُختم الرقمان الواقفان نفسيهما."," mm), then press the record button and the two standing numbers themselves will be stamped.")}</p>`
+      :b.phase==="dims2"?`<p class="small" style="text-align:center;margin:0">${T("خطوة القياس 2 من 2: اقرأ سُمك قرص الإبونيت على الميكرومتر وشريطه المكبّر (","Measurement step 2 of 2: read the thickness of the ebonite disc on the micrometer and its magnified strip (")}${g.L.toFixed(2)}${T(" mm) وحرارة الغرفة على ترمومتر الغرفة وشريطه المكبّر ("," mm) and the room temperature on the room thermometer and its magnified strip (")}${g.Tr.toFixed(1)}${T(" °C)، ثم اضغط زر التسجيل فيُختم الرقمان الواقفان نفسيهما."," °C), then press the record button and the two standing numbers themselves will be stamped.")}</p>`
+      :b.phase==="heat"?(!b.valve?`<p class="small" style="text-align:center;margin:0">${T("الجهاز مركّب وصمّام البخار مغلق: المس عجلة الصمّام المرسومة أو اسحبها دائريًا لفتحها، فيتدفق البخار وتبدأ حرارة النحاس في الصعود نحو الاستقرار.","The apparatus is assembled and the steam valve is closed: touch the drawn valve wheel or drag it in a circle to open it, and the steam flows and the brass temperature starts rising towards the steady state.")}</p>`
+        :!settled?`<p class="small" style="text-align:center;margin:0">${T("البخار يتدفق عند ","The steam is flowing at ")}${g.T1.toFixed(1)}${T(" °C وحرارة النحاس تصعد نحو الاستقرار: ترمومتر النحاس يقف الآن عند "," °C and the brass temperature is rising towards the steady state: the brass thermometer now stands at ")}${dispT.toFixed(1)}${T(" °C، فانتظر ثباته الكامل، فالتسجيل مرفوض قبل الاستقرار."," °C, so wait for its complete settling, for recording is refused before the steady state.")}</p>`
+        :`<p class="small" style="text-align:center;margin:0">${T("استقرت حرارة النحاس وثبت الترمومتر عند ","The brass temperature has settled and the thermometer stands at ")}${dispT.toFixed(1)}${T(" °C: اقرأ ترمومتر البخار ("," °C: read the steam thermometer (")}${g.T1.toFixed(1)}${T(" °C) وترمومتر النحاس واضغط زر التسجيل فيُختم الرقمان الواقفان."," °C) and the brass thermometer and press the record button and the two standing numbers will be stamped.")}</p>`)
+      :b.phase==="lift"?`<p class="small" style="text-align:center;margin:0">${T("سجّلت حرارتي الاستقرار: البخار ","You recorded the two steady temperatures: the steam is ")}${b.steady.T1.toFixed(1)}${T(" °C والنحاس "," °C and the brass is ")}${b.steady.T2.toFixed(1)}${T(" °C. المس صندوق البخار المرسوم لرفعه مع قرص الإبونيت، فيجلس الصندوق على النحاس مباشرة."," °C. Touch the drawn steam chest to lift it with the ebonite disc, so the chest sits directly on the brass.")}</p>`
+      :b.phase==="reheat"?(b.Tcur>=g.T2+LAB_LD.MINSTART?`<p class="small" style="text-align:center;margin:0">${T("حرارة النحاس الآن ","The brass temperature is now ")}${dispT.toFixed(1)}${T(" °C، أي فوق الاستقرار بـ "," °C, that is ")}${(dispT-b.steady.T2).toFixed(1)}${T(" °C: المقدار كافٍ. المس الصندوق لرفعه فيبدأ التبريد وساعة الإيقاف معًا من الصفر."," °C above the steady temperature: the amount is enough. Touch the chest to lift it and the cooling and the stopwatch start together from zero.")}</p>`
+        :`<p class="small" style="text-align:center;margin:0">${T("الصندوق على النحاس مباشرة وحرارته تصعد من الاستقرار ","The chest is directly on the brass and its temperature is rising from the steady ")}${b.steady.T2.toFixed(1)}${T(" °C: الترمومتر يقف الآن عند "," °C: the thermometer now stands at ")}${dispT.toFixed(1)}${T(" °C، فانتظر حتى تتجاوز الحرارة الاستقرار بـ 9 °C على الأقل، ولو بلغت +18 °C رفعت المنصة الصندوق تلقائيًا عند حد الأمان."," °C, so wait until the temperature passes the steady temperature by at least 9 °C, and if it reaches +18 °C the bench lifts the chest automatically at the safety limit.")}</p>`)
+      :b.coolDone?`<p class="small" style="text-align:center;margin:0">${T("اكتمل منحنى التبريد على هذا الإعداد: سجّلت ","The cooling curve is complete on this setup: you recorded ")}${b.rows.length}${T(" صفوف. انزل إلى قسم الرسم والاستخراج لترى استخراج K من أرقامك."," rows. Go down to the graph and extraction section to see the extraction of K from your numbers.")}</p>`
+      :b.atMark?`<p class="small" style="text-align:center;margin:0">${T("بلغت علامة ","You reached the mark of ")}${LAB_LD.INT*b.markK}${T(" s وتجمّدت ساعة الإيقاف والترمومتر عند قيمتي العلامة: الساعة تقف عند "," s and the stopwatch and the thermometer froze at the mark values: the watch stands at ")}${ldWatch(b)}${T(" والترمومتر عند "," and the thermometer at ")}${dispT.toFixed(1)}${T(" °C، فاضغط زر التسجيل فيُختم الرقمان الواقفان."," °C, so press the record button and the two standing numbers will be stamped.")}</p>`
+      :`<p class="small" style="text-align:center;margin:0">${T("النحاس يبرد وحده إلى الغرفة: بدأ التبريد من ","The brass is cooling alone to the room: the cooling started from ")}${ldR05(b.Tstart).toFixed(1)}${T(" °C وساعة الإيقاف تعدّ نحو علامة "," °C and the stopwatch is counting towards the mark of ")}${LAB_LD.INT*b.markK}${T(" s، وعندها تتجمد القراءتان حتى تسجّل الصف. صفوفك حتى الآن: "," s, at which the two readings freeze until you record the row. Your rows so far: ")}${b.rows.length}${T(".",".")}</p>`;
+    }
+    const rc=q("#ld2Rec");
+    if(rc)rc.textContent=
+      session.finished?T("انتهت التجربة","The experiment is finished")
+      :b.phase==="dims1"?T("تسجيل كتلة النحاس وقطره (الواقفان على الجهازين)","Record the brass mass and diameter (as they stand on the two instruments)")
+      :b.phase==="dims2"?T("تسجيل سُمك الإبونيت وحرارة الغرفة (الواقفان على الجهازين)","Record the ebonite thickness and the room temperature (as they stand on the two instruments)")
+      :b.phase==="heat"?(!b.valve?T("افتح صمّام البخار بيدك أولًا","Open the steam valve by hand first"):!settled?T("انتظر استقرار حرارة النحاس أولًا","Wait for the brass temperature to settle first"):T("تسجيل حرارتي الاستقرار (الواقفتين على الترمومترين)","Record the two steady temperatures (as they stand on the two thermometers)"))
+      :b.phase==="lift"?T("ارفع صندوق البخار وقرص الإبونيت بيدك","Lift the steam chest and the ebonite disc by hand")
+      :b.phase==="reheat"?(b.Tcur>=g.T2+LAB_LD.MINSTART?T("ارفع صندوق البخار وابدأ التبريد","Lift the steam chest and start the cooling"):T("سخّن النحاس فوق الاستقرار بـ 9 °C على الأقل أولًا","Heat the brass at least 9 °C above the steady temperature first"))
+      :b.coolDone?T("اكتمل التبريد: أكمل من قسم الاستخراج","The cooling is complete: continue from the extraction section")
+      :!b.atMark?T("سجّل الصف عند العلامة التالية 30 s","Record the row at the next 30 s mark")
+      :T("تسجيل الصف ","Record row ")+(b.rows.length+1);
+    const tb=q("#ld2TblBtn");if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+b.rows.length+")";
+  };
+  const paint=()=>{ld2Save(session);paintScene();paintLd2Data(session);};
+  session._ld2Paint=paint;
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#ld2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#ld2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  const toggleValve=()=>{
+    if(session.finished)return;
+    if(b.phase!=="heat"){hint.textContent=T("لا دور لصمّام البخار في هذه الخطوة: الصمّام يعمل في خطوة التسخين حتى الاستقرار فقط.","The steam valve has no role in this step: the valve works in the heating step up to the steady state only.");return;}
+    b.valve=!b.valve;
+    hint.textContent=b.valve?T("فتحت صمّام البخار بيدك: تدفق البخار إلى الصندوق فوقف ترمومتره عند حرارة البخار، وبدأت حرارة النحاس تصعد عبر قرص الإبونيت نحو الاستقرار. راقب ترمومتر النحاس وشريطه المكبّر حتى يقف تمامًا.","You opened the steam valve by hand: the steam flowed into the chest, its thermometer stood at the steam temperature, and the brass temperature started rising through the ebonite disc towards the steady state. Watch the brass thermometer and its magnified strip until it stands completely still.")
+      :T("أغلقت صمّام البخار بيدك: انقطع البخار فتوقفت حرارة النحاس حيث هي، فالنموذج معزول ولا فقد جانبيًا. أعد فتح الصمّام لاستئناف الصعود نحو الاستقرار.","You closed the steam valve by hand: the steam stopped, so the brass temperature held where it is, for the model is insulated with no side loss. Reopen the valve to resume the rise towards the steady state.");
+    paintScene();
+  };
+  const lift=()=>{
+    if(session.finished)return;
+    if(b.phase==="lift"){
+      b.phase="reheat";b.reheatT=0;
+      hint.textContent=T("رفعت صندوق البخار وقرص الإبونيت بيدك: جلس الصندوق على قرص النحاس مباشرة، فبدأت حرارته تصعد من حرارة الاستقرار نحو حرارة البخار. راقب الترمومتر حتى تتجاوز الحرارة الاستقرار بـ 9 °C على الأقل.","You lifted the steam chest and the ebonite disc by hand: the chest sat directly on the brass disc, and its temperature started rising from the steady temperature towards the steam temperature. Watch the thermometer until the temperature passes the steady temperature by at least 9 °C.");
+      paint();return;
+    }
+    if(b.phase==="reheat"){
+      if(b.Tcur<b.gen.T2+LAB_LD.MINSTART){hint.textContent=T("البدء مرفوض الآن: حرارة النحاس لم تتجاوز الاستقرار بالمقدار الكافي بعد، فمنحنى يبدأ قريبًا منها لا يحمل صفوفًا كافية فوقها لأخذ الميل عندها بثقة. انتظر حتى تتجاوزها بـ 9 °C على الأقل.","Starting is refused now: the brass temperature has not passed the steady temperature by enough yet, for a curve that starts close to it does not carry enough rows above it to take the slope there with confidence. Wait until it passes it by at least 9 °C.");return;}
+      ldStartCooling(b,false);
+      hint.textContent=T("رفعت صندوق البخار بيدك: بدأ قرص النحاس يبرد وحده إلى الغرفة وانطلقت ساعة الإيقاف المرسومة من الصفر. عند كل علامة 30 s تتجمد الساعة والترمومتر عند قيمتي العلامة حتى تقرأهما وتسجّل الصف.","You lifted the steam chest by hand: the brass disc started cooling alone to the room and the drawn stopwatch started from zero. At each 30 s mark the watch and the thermometer freeze at the mark values until you read them and record the row.");
+      paint();return;
+    }
+    hint.textContent=T("لا رفع في هذه الخطوة بعد: أكمل الخطوة الحالية أولًا.","There is no lifting in this step yet: complete the current step first.");
+  };
+  const switchSetup=i=>{
+    if(i===b.cur||i<0||i>=b.setups.length)return;
+    drag=null;b._ld2DragVis=0;
+    ld2Save(session);ld2Load(session,i);
+    hint.textContent=T("بدّلت إلى إعداد القرص ","You switched to disc setup ")+(i+1)+T(": قياساته وصفوفه محفوظة كما تركتها، وكل إعداد يُكمل من حيث وقف.",": its measurements and rows are preserved exactly as you left them, and every setup resumes where it stopped.");
+    paint();
+  };
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through the
+     letterbox aware transform. Every tap acts at pointerdown
+     itself: a setup cell switches, the valve wheel toggles and
+     starts its circular drag, and the chest lifts. The valve
+     drag is tracked by its pointer id and ends only at
+     pointerup or pointercancel for that same id: a move that
+     reports buttons = 0 never cancels it, and crossing a
+     50 degree threshold in the drag turns the valve with the
+     hand. Hit areas cover the whole drawing of each control. */
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/LD2.GEO.W,r.height/LD2.GEO.H);
+    const ox=(r.width-LD2.GEO.W*sc)/2,oy=(r.height-LD2.GEO.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  let drag=null;
+  if(svg){
+    svg.addEventListener("pointerdown",e=>{
+      if(drag)return;
+      const p=svgPt(e),G=LD2.GEO,TR=G.TRAY;
+      for(let i=0;i<b.setups.length;i++){
+        const x=TR.x+i*(TR.w+TR.gap);
+        if(p.x>=x&&p.x<=x+TR.w&&p.y>=TR.y&&p.y<=TR.y+TR.h){b.sel="S";switchSetup(i);paintScene();return;}
+      }
+      if(session.finished)return;
+      const C=ld2ChestGeom(b);
+      if(b.phase==="heat"||b.phase==="lift"||b.phase==="reheat"){
+        const vx=C.x+C.w/2,vy=C.valveY;
+        if(Math.hypot(p.x-vx,p.y-vy)<=32){
+          b.sel="V";
+          if(b.phase!=="heat"){toggleValve();paintScene();return;}
+          toggleValve();
+          drag={id:e.pointerId,type:"valve",cx:vx,cy:vy,a0:Math.atan2(p.y-vy,p.x-vx),base:b.valve};
+          try{svg.setPointerCapture(e.pointerId);}catch(err){}
+          e.preventDefault();paintScene();return;
+        }
+      }
+      if(b.phase==="lift"||b.phase==="reheat"){
+        if(p.x>=C.x-8&&p.x<=C.x+C.w+8&&p.y>=C.domeY-8&&p.y<=C.bodyB+8){
+          b.sel="C";drag={id:e.pointerId,type:"chest",y0:p.y,done:true};
+          try{svg.setPointerCapture(e.pointerId);}catch(err){}
+          lift();e.preventDefault();return;
+        }
+      }
+      if(b.phase==="heat"){
+        const C2=ld2ChestGeom(b);
+        if(p.x>=C2.x-8&&p.x<=C2.x+C2.w+8&&p.y>=C2.domeY-8&&p.y<=C2.bodyB+8){
+          hint.textContent=T("الصندوق يُرفع في خطوته بعد تسجيل حرارتي الاستقرار: أكمل التسخين والاستقرار أولًا.","The chest is lifted at its own step after recording the two steady temperatures: complete the heating and the settling first.");
+          paintScene();return;
+        }
+      }
+    });
+    svg.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const p=svgPt(e);
+      if(drag.type==="valve"){
+        let rel=(Math.atan2(p.y-drag.cy,p.x-drag.cx)-drag.a0)*180/Math.PI;
+        while(rel>180)rel-=360;while(rel<-180)rel+=360;
+        b._ld2DragVis=Math.max(-70,Math.min(70,rel));
+        if(!drag.base&&rel>=50){b.valve=true;drag.base=true;drag.a0=Math.atan2(p.y-drag.cy,p.x-drag.cx);b._ld2DragVis=0;hint.textContent=T("أدرت عجلة الصمّام بيدك حتى فتحت: البخار يتدفق وحرارة النحاس تصعد نحو الاستقرار.","You turned the valve wheel by hand until it opened: the steam is flowing and the brass temperature is rising towards the steady state.");}
+        else if(drag.base&&rel<=-50){b.valve=false;drag.base=false;drag.a0=Math.atan2(p.y-drag.cy,p.x-drag.cx);b._ld2DragVis=0;hint.textContent=T("أدرت عجلة الصمّام بيدك حتى أغلقت: توقفت حرارة النحاس حيث هي حتى تعيد فتحه.","You turned the valve wheel by hand until it closed: the brass temperature holds where it is until you reopen it.");}
+        paintScene();
+      }
+    });
+    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;b._ld2DragVis=0;paintScene();}};
+    svg.addEventListener("pointerup",endDrag);
+    svg.addEventListener("pointercancel",endDrag);
+  }
+  const sceneBox=q("#ld2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const order=["S","V","C"];
+    let ix=order.indexOf(b.sel);if(ix<0)ix=1;
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      const d=e.key==="ArrowRight"?1:-1;
+      if(b.sel==="S")switchSetup((b.cur+d+b.setups.length)%b.setups.length);
+      paintScene();return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.sel==="V")toggleValve();
+      else if(b.sel==="C")lift();
+      paintScene();
+    }
+  });
+  q("#ld2Rec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    const g=b.gen;
+    /* Every stamp below is a standing displayed value itself:
+       the balance needle's mass, the caliper's diameter, the
+       micrometer's thickness and the thermometers' standing
+       temperatures, each at its own least count. Displayed
+       equals stored equals used. */
+    if(b.phase==="dims1"){
+      b.dims={m:g.m,d:g.d};
+      b.phase="dims2";
+      hint.textContent=T("سجّلت كتلة النحاس ","You recorded the brass mass, ")+g.m.toFixed(0)+T(" g، وقطر القرصين "," g, and the diameter of the two discs, ")+g.d.toFixed(2)+T(" mm، فمساحة القرص من قطرك A تساوي "," mm, so the area of the disc from your diameter is A = ")+ldArea(g.d).toFixed(6)+T(" m². الآن اقرأ سُمك قرص الإبونيت على الميكرومتر وحرارة الغرفة على ترمومترها وسجّلهما."," m². Now read the thickness of the ebonite disc on the micrometer and the room temperature on its thermometer and record both.");
+      paint();return;
+    }
+    if(b.phase==="dims2"){
+      b.dims.L=g.L;b.dims.Tr=g.Tr;
+      b.phase="heat";b.Tcur=g.Tr;
+      hint.textContent=T("سجّلت سُمك الإبونيت ","You recorded the ebonite thickness, ")+g.L.toFixed(2)+T(" mm، وحرارة الغرفة "," mm, and the room temperature, ")+g.Tr.toFixed(1)+T(" °C. الجهاز مركّب الآن على المنصة: افتح صمّام البخار بيدك لبدء التسخين نحو الاستقرار."," °C. The apparatus is now assembled on the bench: open the steam valve by hand to start the heating towards the steady state.");
+      paint();return;
+    }
+    if(b.phase==="heat"){
+      if(!b.valve){hint.textContent=T("افتح صمّام البخار بيدك أولًا: بلا بخار متدفق لا حرارة استقرار تُقرأ ولا ترمومتر بخار يعرض شيئًا.","Open the steam valve by hand first: with no steam flowing there is no steady temperature to read and the steam thermometer shows nothing.");return;}
+      if(!ldSettled(b)){hint.textContent=T("التسجيل مرفوض قبل الاستقرار الكامل: حرارة النحاس ما زالت تصعد، وأي قراءة الآن أقل من حرارة الاستقرار الحقيقية والاتزان الذي تقوم عليه العلاقة غير منعقد. انتظر حتى يقف ترمومتر النحاس عند قراءة واحدة تمامًا.","Recording is refused before complete settling: the brass temperature is still rising, and any reading now is below the true steady temperature, and the balance on which the relation rests does not hold. Wait until the brass thermometer stands at one reading completely.");return;}
+      b.steady={T1:ldR05(ld2SteamCur(b)),T2:ldDispT(b)};
+      b.phase="lift";
+      hint.textContent=T("سجّلت حرارتي الاستقرار: البخار ","You recorded the two steady temperatures: the steam is ")+b.steady.T1.toFixed(1)+T(" °C والنحاس "," °C and the brass is ")+b.steady.T2.toFixed(1)+T(" °C، ففرق الحرارة عبر قرص الإبونيت "," °C, so the temperature difference across the ebonite disc is ")+(b.steady.T1-b.steady.T2).toFixed(1)+T(" °C. الآن ارفع صندوق البخار وقرص الإبونيت معًا بيدك بلمس الصندوق."," °C. Now lift the steam chest and the ebonite disc together by hand by touching the chest.");
+      paint();return;
+    }
+    if(b.phase==="lift"||b.phase==="reheat"){lift();return;}
+    /* phase cool */
+    if(b.coolDone){hint.textContent=T("اكتمل التبريد: أكمل من قسم الرسم والاستخراج أسفل مساحة العمل.","The cooling is complete: continue from the graph and extraction section below the workspace.");return;}
+    if(!b.atMark){hint.textContent=T("لا صف يُسجَّل الآن: الصفوف تُسجَّل عند العلامات المعلنة كل 30 s من التبريد، حيث تتجمد الساعة والترمومتر عند قيمتي العلامة. انتظر العلامة التالية.","No row is recorded now: rows are recorded at the stated marks, every 30 s of cooling, where the watch and the thermometer freeze at the mark values. Wait for the next mark.");return;}
+    b.rows.push({t:LAB_LD.INT*b.markK,T:ldDispT(b)});
+    b.atMark=false;b.markK++;
+    if(b.markK>LAB_LD.MAXMARKS)b.coolDone=true;
+    hint.textContent=T("سجّلت الصف ","You recorded row ")+b.rows.length+T(": زمن "," : a time of ")+(LAB_LD.INT*(b.markK-1))+T(" s وحرارة "," s and a temperature of ")+b.rows[b.rows.length-1].T.toFixed(1)+T(" °C كما وقفا على الساعة والترمومتر. تابع التبريد إلى العلامة التالية، وراقب حالة بوابات الاستخراج في جدول قراءاتك."," °C, exactly as they stood on the watch and the thermometer. Continue the cooling to the next mark, and watch the extraction gate status in your readings table.");
+    paint();
+  };
+  paint();
+  /* One time base: ldTick advances every temperature on the
+     bench's own clock, and the thermometer columns, their
+     magnified strips and the stopwatch all render from that
+     same standing state, so the instruments can never disagree.
+     The scene repaints only when a displayed value changes, and
+     a full paint runs when the phase state flips. */
+  let lastKey="",lastFlip="";
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    ldTick(session);
+    const wt=svg?svg.querySelector("#ld2WatchT"):null;
+    if(wt){const s=ldWatch(b);if(wt.textContent!==s)wt.textContent=s;}
+    const key=[b.phase,ldDispT(b),ldR05(ld2SteamCur(b)),b.valve?1:0,b.atMark?1:0,b.coolDone?1:0].join("|");
+    if(key!==lastKey){lastKey=key;paintScene();}
+    const flip=[b.phase,ldSettled(b)?1:0,b.atMark?1:0,b.coolDone?1:0,(b.phase==="reheat"&&b.Tcur>=b.gen.T2+LAB_LD.MINSTART)?1:0].join("|");
+    if(flip!==lastFlip){lastFlip=flip;paint();}
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function wireLd2Chips(session,root){
+  root.querySelectorAll("button[data-ld2chip]").forEach(bt=>bt.onclick=()=>{
+    session.bench.gSamp=+bt.dataset.ld2chip;
+    if(session._ld2Paint)session._ld2Paint();
+  });
+}
+function paintLd2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#ld2TblPanel"),pD=stage.querySelector("#ld2Data");
+  if(!pT||!pD)return;
+  const b=session.bench,S=b.setups[b.cur],f=ld2Fit(S);
+  let th=`<p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: المادة الرديئة إبونيت، والحرارة النوعية للنحاس الأصفر ","The stated bench constants: the poor material is ebonite, the specific heat of brass is ")}<b dir="ltr">385 J/(kg·K)</b>${T("، وعلامات التبريد كل "," , the cooling marks are every ")}<b dir="ltr">30 s</b>${T(" من زمن التبريد، والنموذج معزول فلا فقد إلا من سطح النحاس المكشوف الذي يقيسه المنحنى نفسه. كل القيم في الجدول من قراءاتك الواقفة أنت على هذا الإعداد."," of cooling time, and the model is insulated so there is no loss except from the exposed brass surface, which the curve itself measures. Every value in the table comes from your own standing readings on this setup.")}</p>`;
+  if(S.dims){
+    th+=`<p class="small" style="margin:8px 0 0">${T("قياساتك الأولية على هذا الإعداد: كتلة النحاس ","Your initial measurements on this setup: the brass mass is ")}<b dir="ltr">${S.dims.m.toFixed(0)} g</b>${T("، وقطر القرصين "," , the diameter of the two discs is ")}<b dir="ltr">${S.dims.d.toFixed(2)} mm</b>${T("، فمساحة القرص "," , so the disc area is ")}<b dir="ltr">${ldArea(S.dims.d).toFixed(6)} m²</b>${S.dims.L!=null?T("، وسُمك الإبونيت "," , the ebonite thickness is ")+"<b dir=\"ltr\">"+S.dims.L.toFixed(2)+" mm</b>"+T("، وحرارة الغرفة "," , and the room temperature is ")+"<b dir=\"ltr\">"+S.dims.Tr.toFixed(1)+" °C</b>":""}</p>`;
+  }else{
+    th+=`<p class="small" style="margin:8px 0 0">${T("لا قياسات بعد على هذا الإعداد: ابدأ بقياس كتلة النحاس وقطره، ثم سُمك الإبونيت وحرارة الغرفة، فبلا هذه الأرقام الأربعة لا استخراج.","No measurements yet on this setup: begin by measuring the brass mass and its diameter, then the ebonite thickness and the room temperature, for without these four numbers there is no extraction.")}</p>`;
+  }
+  if(S.steady){
+    th+=`<p class="small" style="margin:8px 0 0">${T("حرارتا الاستقرار على هذا الإعداد: البخار ","The two steady temperatures on this setup: the steam is ")}<b dir="ltr">${S.steady.T1.toFixed(1)} °C</b>${T(" والنحاس "," and the brass is ")}<b dir="ltr">${S.steady.T2.toFixed(1)} °C</b>${T("، ففرق الحرارة عبر الإبونيت "," , so the temperature difference across the ebonite is ")}<b dir="ltr">${(S.steady.T1-S.steady.T2).toFixed(1)} °C</b>${T(".",".")}</p>`;
+  }
+  if(!S.rows.length){
+    th+=`<p class="small" style="margin:8px 0 0">${T("لا صفوف تبريد بعد على هذا الإعداد.","No cooling rows yet on this setup.")}</p>`;
+  }else{
+    const body=S.rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.t}</td><td dir="ltr">${r.T.toFixed(1)}</td><td><button type="button" class="btn ghost sm" data-delld2="${i}">✕</button></td></tr>`).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("الصف","Row")}</th><th>${T("الزمن (s)","Time (s)")}</th><th>${T("حرارة النحاس (°C)","Brass temperature (°C)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  if(f){
+    const gt=f.gates;
+    th+=`<p class="small" style="margin:8px 0 0">${T("حالة بوابات الاستخراج على هذا الإعداد: الصفوف ","Extraction gate status on this setup: rows ")}${S.rows.length}${T(" من 12 على الأقل "," of at least 12 ")}${gt.rows?"✓":""}${T("، المدى الزمني "," , time span ")}${S.rows.length?(S.rows[S.rows.length-1].t-S.rows[0].t):0}${T(" s من 330 على الأقل "," s of at least 330 ")}${gt.span?"✓":""}${T("، صفوف فوق الاستقرار "," , rows above the steady temperature ")}${gt.above}${T(" من 3 على الأقل "," of at least 3 ")}${gt.above>=LAB_LD.ABOVE?"✓":""}${T("، صفوف تحتها "," , rows below it ")}${gt.below}${T(" من 4 على الأقل "," of at least 4 ")}${gt.below>=LAB_LD.BELOW?"✓":""}${T("، وآخر صف تحت الاستقرار بـ 11 °C على الأقل "," , and a last row at least 11 °C below the steady temperature ")}${gt.drop?"✓":""}${T(".",".")}</p>`;
+  }
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-delld2]").forEach(bt=>bt.onclick=()=>{
+    S.rows.splice(+bt.dataset.delld2,1);
+    if(session._ld2Paint)session._ld2Paint();
+  });
+  const GS=b.setups[b.gSamp],gf=ld2Fit(GS);
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: معامل التوصيل الحراري للإبونيت من منحنى تبريدك","Graph and extraction: the thermal conductivity of ebonite from your cooling curve")}</h3>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">${b.setups.map((s2,i)=>`<button type="button" class="btn sm ${i===b.gSamp?"amber":"ghost"}" data-ld2chip="${i}">${T("إعداد القرص ","Disc setup ")}${i+1}${s2.dims&&s2.dims.L!=null?" · L = "+s2.dims.L.toFixed(2)+" mm":""}</button>`).join("")}</div>`;
+  if(GS.rows.length>=2&&GS.dims&&GS.steady)out+=ld2Plot(GS,gf);
+  if(!GS.dims||GS.dims.L==null){
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج هذا الإعداد بعد إكمال قياساته الأولية الأربعة: الكتلة والقطر والسُمك وحرارة الغرفة، فهي الأرقام التي تدخل علاقة لي نفسها.","The extraction of this setup opens after completing its four initial measurements: the mass, the diameter, the thickness and the room temperature, for these are the numbers that enter Lee's relation itself.")}</p>`;
+    pD.innerHTML=out;wireLd2Chips(session,pD);return;
+  }
+  if(!GS.steady){
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج بعد تسجيل حرارتي الاستقرار على هذا الإعداد: فرق الحرارة عبر القرص وميل المنحنى عند حرارة النحاس المستقرة هما طرفا الاتزان الذي يعطي K.","The extraction opens after recording the two steady temperatures on this setup: the temperature difference across the disc and the slope of the curve at the steady brass temperature are the two sides of the balance that gives K.")}</p>`;
+    pD.innerHTML=out;wireLd2Chips(session,pD);return;
+  }
+  if(!gf||!gf.ok){
+    const gt=gf?gf.gates:null;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج مرفوض الآن لسبب محدد على هذا الإعداد: ","The extraction is refused now for a specific reason on this setup: ")}${!gt?T("لا صفوف بعد.","there are no rows yet.")
+      :!gt.rows?T("صفوف التبريد ","the cooling rows are ")+GS.rows.length+T(" فقط، والمطلوب 12 صفًا على الأقل."," only, and at least 12 rows are required.")
+      :gt.bad?T("الصفوف ليست منحنى تبريد صالحًا: زمن غير متزايد أو حرارة غير متناقصة في صف ما، فراجع الجدول واحذف الصف الشاذ.","the rows are not a valid cooling curve: a non-increasing time or a non-decreasing temperature in some row, so review the table and delete the odd row.")
+      :!gt.span?T("المدى الزمني بين أول صف وآخره أقل من 330 s، فالميل من قطعة قصيرة من المنحنى رهينة تقريب نصف الدرجة في قراءات قليلة.","the time span between the first and last rows is less than 330 s, for a slope from a short piece of the curve is a hostage to the half-degree rounding of a few readings.")
+      :gt.above<LAB_LD.ABOVE?T("الصفوف فوق حرارة الاستقرار أقل من 3: الميل عند الاستقرار يحتاج نقاطًا من جانبيها، فابدأ التبريد أعلى منها في تشغيل جديد على إعداد آخر أو راجع صفوفك.","the rows above the steady temperature are fewer than 3: the slope at the steady temperature needs points on both sides of it.")
+      :gt.below<LAB_LD.BELOW?T("الصفوف تحت حرارة الاستقرار أقل من 4: واصل التبريد والتسجيل حتى تعبر الحرارة الاستقرار بمدى كافٍ.","the rows below the steady temperature are fewer than 4: continue the cooling and recording until the temperature crosses the steady temperature by enough.")
+      :T("آخر صف لم ينزل تحت حرارة الاستقرار بـ 11 °C بعد: واصل التبريد والتسجيل.","the last row has not fallen at least 11 °C below the steady temperature yet: continue the cooling and recording.")}</p>`;
+    pD.innerHTML=out;wireLd2Chips(session,pD);return;
+  }
+  const ex=gf;
+  out+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("الخطوة 1: مساحة القرص من قطرك الذي قسته","Step 1: the disc area from the diameter you measured")}</span><b dir="ltr">A = ${ex.A.toFixed(6)} m²</b></div>
+     <div class="lab-xrow"><span>${T("الخطوة 2: ثابت التبريد β من ملاءمة قانون نيوتن لمنحنى تبريدك كله","Step 2: the cooling constant β from fitting Newton's law to your whole cooling curve")}</span><b dir="ltr">β = ${ex.beta.toFixed(6)} /s</b></div>
+     <div class="lab-xrow"><span>${T("الخطوة 3: ميل المنحنى عند حرارة الاستقرار يساوي β في زيادة الاستقرار على حرارة الغرفة، وهو المماس المرسوم على رسمك","Step 3: the slope of the curve at the steady temperature equals β times the excess of the steady temperature over the room temperature, and it is the tangent drawn on your graph")}</span><b dir="ltr">(dT/dt) = ${ex.slope.toFixed(4)} °C/s</b></div>
+     <div class="lab-xrow"><span>${T("الخطوة 4: معامل التوصيل من علاقة لي بكتلتك وسُمكك ومساحتك وفرق حرارتك","Step 4: the conductivity from Lee's relation with your mass, thickness, area and temperature difference")}</span><b dir="ltr">K = ${ex.K.toFixed(3)} W/(m·K)</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة لمعامل توصيل الإبونيت","The accepted conductivity of ebonite")}</span><b dir="ltr">0.170 W/(m·K)</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطئك في K","Your percentage error in K")}</span><b dir="ltr">${ex.err.toFixed(2)}%</b></div>
+   </div>
+   <p class="small" style="margin:10px 0 0">${ex.err<=3.5?T("حكم الاستخراج: معامل التوصيل من أرقامك يطابق القيمة المقبولة للإبونيت ضمن حد الدقة المطلوب (3.5 بالمئة): اتزان الاستقرار وميل المنحنى عند حرارته أغلقا على القيمة نفسها من جهتين مستقلتين.","Verdict of the extraction: the conductivity from your numbers matches the accepted value for ebonite within the required accuracy limit (3.5 percent): the steady state balance and the slope of the curve at its temperature closed on the same value from two independent sides.")
+     :T("حكم الاستخراج: معامل التوصيل من أرقامك يبعد عن المقبول بأكثر من حد الدقة (3.5 بالمئة): راجع بوابات صفوفك، فالميل عند الاستقرار حساس لصفوف قليلة شاذة أو لمدى قصير حولها.","Verdict of the extraction: the conductivity from your numbers is further from the accepted value than the accuracy limit (3.5 percent): review the gates of your rows, for the slope at the steady temperature is sensitive to a few odd rows or a short span around it.")}</p>`;
+  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  out+=`<button class="btn primary block" id="ld2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pD.innerHTML=out;wireLd2Chips(session,pD);
+  const fb=pD.querySelector("#ld2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    try{const rows74=GS.rows.map(r=>[r.t,r.T]);window.LAB_REPORT={n:74,rows:rows74,cols:{a:["الزمن t (s)","Time t (s)"],b:["حرارة النحاس T (°C)","Brass temperature T (°C)"]},meta:{setup:b.gSamp+1,m:GS.dims.m,d:GS.dims.d,L:GS.dims.L,Tr:GS.dims.Tr,T1:GS.steady.T1,T2:GS.steady.T2},graph:{pts:rows74},result:{sym:"K",value:ex.K,unit:"W/(m·K)",accepted:0.17,errPct:ex.err}};}catch(e){}
+    const explain=T(
+      "قست معامل التوصيل الحراري للإبونيت بيدك بطريقة لي على إعداد القرص "+AR(b.gSamp+1)+": بدأت بالقياسات الأولية فقرأت كتلة قرص النحاس "+AR(GS.dims.m.toFixed(0))+" g على الميزان القرصي وقطر القرصين "+AR(GS.dims.d.toFixed(2))+" mm على الفرجار الفيرنيري فكانت المساحة "+AR(ex.A.toFixed(6))+" m²، وقرأت سُمك الإبونيت "+AR(GS.dims.L.toFixed(2))+" mm على الميكرومتر وحرارة الغرفة "+AR(GS.dims.Tr.toFixed(1))+" °C. ثم فتحت صمّام البخار بيدك وانتظرت استقرار حرارة النحاس فقرأت حرارة البخار "+AR(GS.steady.T1.toFixed(1))+" °C وحرارة الاستقرار "+AR(GS.steady.T2.toFixed(1))+" °C على الترمومترين. وبعدها رفعت الصندوق والقرص الرديء بيدك وسخّنت النحاس بالصندوق مباشرة حتى "+AR(ldR05(GS.Tstart).toFixed(1))+" °C، ورفعت الصندوق فبرد النحاس وحده وسجّلت "+AR(GS.rows.length)+" صفوف عند علامات 30 s على ساعة الإيقاف المرسومة. ملاءمة قانون نيوتن لمنحناك أعطت ثابت التبريد β يساوي "+AR(ex.beta.toFixed(6))+" لكل ثانية، فكان الميل عند حرارة الاستقرار "+AR(ex.slope.toFixed(4))+" °C/s، وخرج K يساوي "+AR(ex.K.toFixed(3))+" W/(m·K) بنسبة خطأ "+AR(ex.err.toFixed(2))+" بالمئة عن المقبول 0.170 W/(m·K). الدرس: عند الاستقرار يتساوى تيار التوصيل عبر القرص الرديء مع فقد النحاس، ومعدل الفقد عند حرارة الاستقرار تحديدًا يأتي من ميل منحنى التبريد عندها، فالميل عند أي حرارة أخرى لا يوازن التيار الذي حسبته.",
+      "You measured the thermal conductivity of ebonite by hand with Lee's method on disc setup "+(b.gSamp+1)+": you began with the initial measurements, reading the brass disc mass of "+GS.dims.m.toFixed(0)+" g on the dial balance and the diameter of the two discs of "+GS.dims.d.toFixed(2)+" mm on the vernier caliper, giving an area of "+ex.A.toFixed(6)+" m², and you read the ebonite thickness of "+GS.dims.L.toFixed(2)+" mm on the micrometer and the room temperature of "+GS.dims.Tr.toFixed(1)+" °C. Then you opened the steam valve by hand and waited for the brass temperature to settle, reading a steam temperature of "+GS.steady.T1.toFixed(1)+" °C and a steady temperature of "+GS.steady.T2.toFixed(1)+" °C on the two thermometers. Then you lifted the chest and the poor disc by hand and heated the brass with the chest directly to "+ldR05(GS.Tstart).toFixed(1)+" °C, and lifted the chest so the brass cooled alone, and you recorded "+GS.rows.length+" rows at 30 s marks on the drawn stopwatch. The fit of Newton's law to your curve gave a cooling constant β of "+ex.beta.toFixed(6)+" per second, so the slope at the steady temperature was "+ex.slope.toFixed(4)+" °C/s, and K came out as "+ex.K.toFixed(3)+" W/(m·K), an error of "+ex.err.toFixed(2)+"% against the accepted 0.170 W/(m·K). The lesson: at the steady state the conduction current through the poor disc equals the loss of the brass, and the loss rate at the steady temperature exactly comes from the slope of the cooling curve there, for the slope at any other temperature does not balance the current you computed.");
+    completeExp(session.exp,score,explain);
+    if(session._ld2Paint)session._ld2Paint();
+  };
+}
+
+/* ---------------- Experiment 75: melting point of wax ---------------- */
+/* The geometry below is this bench's single source of truth:
+   the scene drawing, the pointer hit tests, the thermometer
+   and strip maps all read MP2.GEO and the mp2* functions, so a
+   reading the learner takes by eye from the drawing is the
+   value the record button stamps (mpDispT of the standing
+   temperature, on the thermometer's own 0.5 deg C grid). */
+const MP2={
+  GEO:{W:800,H:480,
+    TRAY:{x:20,y:8,w:200,h:46,gap:10},
+    BATH:{x:110,y:216,w:270,h:150},
+    BURNER:{x:180,y:336,w:130,h:70},
+    PANEL:{x:466,y:116,w:320,h:130},
+    WATCHH:{x:480,y:280,w:220,h:96},
+    WATCHC:{x:130,y:104,w:220,h:96}
+  }
+};
+function mp2TubeG(b){
+  const out=b.phase==="cool";
+  return out?{tx:545,top:96,thX:563,y90:70,bulb:278,waxTop:236,waxBot:310,strip:{x:610,y0:82,y1:274,w:64,px:14}}
+            :{tx:227,top:118,thX:245,y90:92,bulb:300,waxTop:258,waxBot:332,strip:{x:292,y0:104,y1:296,w:64,px:14}};
+}
+function mp2ThermY(G,T){return G.y90+(90-T)*2.6;}
+function mp2NewTube(w){
+  const Tr=LAB_MP.TRS[ri(0,LAB_MP.TRS.length-1)];
+  return {gen:{Tr:Tr,w:w},phase:"setup",flame:1,tH:0,D:Tr,phi:0,o:0,melting:false,rowsH:[],markK:1,atMark:false,tC:0,rowsC:[],cmarkK:1,phiC:1,freezing:false,coolDone:false,Dcool0:null};
+}
+function mp2GenTubes(){return LAB_MP.WS.map(w=>mp2NewTube(w));}
+/* The shipped mp* physics reads its state from the bench top
+   level, so the bench top level always mirrors the CURRENT
+   tube; switching tubes saves the standing fields back and
+   loads the next tube's, exactly as the disc setups of
+   experiment 74 preserve their state. */
+const MP2_FIELDS=["phase","gen","flame","tH","D","phi","o","melting","rowsH","markK","atMark","tC","rowsC","cmarkK","phiC","freezing","coolDone","Dcool0"];
+function mp2Save(session){
+  const b=session.bench,S=b.tubes[b.cur];if(!S)return;
+  MP2_FIELDS.forEach(f=>{S[f]=b[f];});
+}
+function mp2Load(session,i){
+  const b=session.bench,S=b.tubes[i];if(!S)return;
+  MP2_FIELDS.forEach(f=>{b[f]=S[f];});
+  b.cur=i;b.lastMs=Date.now();session.rows=S.rowsH;
+}
+function mp2ResetTube(session,ix){
+  const b=session.bench,S=b.tubes[ix];if(!S)return;
+  const fresh={phase:"setup",tH:0,D:S.gen.Tr,phi:0,o:0,melting:false,rowsH:[],markK:1,atMark:false,tC:0,rowsC:[],cmarkK:1,phiC:1,freezing:false,coolDone:false,Dcool0:null};
+  Object.keys(fresh).forEach(f=>{S[f]=fresh[f];});
+  if(ix===b.cur)mp2Load(session,ix);
+}
+function mp2TrayInner(session){
+  const b=session.bench,G=MP2.GEO.TRAY;let out="";
+  b.tubes.forEach((S,i)=>{
+    const x=G.x+i*(G.w+G.gap),act=i===b.cur;
+    const exH=mpExtractHeat(S.rowsH),exC=exH.ok?mpExtractCool(S.rowsC,exH.Tm):null;
+    const st=(exH.ok&&exC&&exC.ok)?T("اكتمل ✓","complete ✓"):S.phase==="setup"?T("لم يبدأ","not started"):S.phase==="heat"?T("التسخين جارٍ","heating"):S.phase==="coolReady"?T("بانتظار التبريد","awaiting cooling"):T("التبريد جارٍ","cooling");
+    out+=`<g><rect x="${x}" y="${G.y}" width="${G.w}" height="${G.h}" rx="8" fill="${act?"var(--amber)":"var(--surface2)"}" fill-opacity="${act?0.28:1}" stroke="${act?"var(--amber)":"var(--muted)"}" stroke-width="${act?2.4:1.4}"/>
+     <text x="${x+G.w/2}" y="${G.y+20}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${T("أنبوبة الشمع ","Wax tube ")}${i+1}${T(" · كمية ×"," · amount ×")}${S.gen.w.toFixed(1)}</text>
+     <text x="${x+G.w/2}" y="${G.y+37}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${st}</text></g>`;
+  });
+  return out;
+}
+function mp2FlamePath(cx,base,h){
+  return `<path d="M ${cx-9} ${base} q 2 -${Math.round(h*0.5)} 9 -${h} q 7 ${Math.round(h*0.5)} 9 ${h} q -9 5 -18 0 z" fill="#f59e0b" opacity="0.92"/><path d="M ${cx-4.5} ${base} q 1 -${Math.round(h*0.3)} 4.5 -${Math.round(h*0.55)} q 3.5 ${Math.round(h*0.28)} 4.5 ${Math.round(h*0.55)} q -4.5 2.5 -9 0 z" fill="#fde68a"/>`;
+}
+function mp2SelRect(session){
+  const b=session.bench;if(session.finished)return "";
+  const dash=`fill="none" stroke="var(--teal-d)" stroke-width="2.2" stroke-dasharray="7 5" rx="8"`;
+  if(b.sel==="S"){const G=MP2.GEO.TRAY,x=G.x+b.cur*(G.w+G.gap);return `<rect x="${x-3}" y="${G.y-3}" width="${G.w+6}" height="${G.h+6}" ${dash}/>`;}
+  if(b.sel==="F"&&b.phase!=="cool"){const P=MP2.GEO.PANEL;return `<rect x="${P.x-3}" y="${P.y-3}" width="${P.w+6}" height="${P.h+6}" ${dash}/>`;}
+  if(b.sel==="B"){const U=MP2.GEO.BURNER;return `<rect x="${U.x-3}" y="${U.y-3}" width="${U.w+6}" height="${U.h+6}" ${dash}/>`;}
+  if(b.sel==="U"){const G=mp2TubeG(b);return `<rect x="${G.tx-10}" y="${G.top-10}" width="56" height="${G.bulb+18-G.top+10}" ${dash}/>`;}
+  return "";
+}
+function mp2SceneInner(session){
+  const b=session.bench,G=MP2.GEO,TG=mp2TubeG(b),dispT=mpDispT(b);
+  const lit=b.phase==="heat";
+  const flameH=b.flame===1?12:b.flame===2?20:30;
+  const waxH=TG.waxBot-TG.waxTop;
+  const liqFrac=b.phase==="cool"?Math.max(0,Math.min(1,b.phiC)):Math.max(0,Math.min(1,b.phi));
+  const liqH=Math.round(waxH*liqFrac);
+  const inBath=b.phase!=="cool";
+  let inner=mp2TrayInner(session);
+  inner+=`
+   <rect x="${G.BATH.x}" y="${G.BATH.y}" width="${G.BATH.w}" height="${G.BATH.h}" rx="8" fill="rgba(90,160,230,.13)" stroke="var(--ink)" stroke-width="2"/>
+   <path d="M ${G.BATH.x+4} 244 Q 150 238 245 244 Q 340 250 ${G.BATH.x+G.BATH.w-4} 244 L ${G.BATH.x+G.BATH.w-4} 358 Q ${G.BATH.x+G.BATH.w-4} 362 ${G.BATH.x+G.BATH.w-8} 362 L ${G.BATH.x+8} 362 Q ${G.BATH.x+4} 362 ${G.BATH.x+4} 358 Z" fill="rgba(90,160,230,.4)"/>
+   <text class="ins-num-sm" x="${G.BATH.x+34}" y="300" text-anchor="middle">${T("حمام مائي","water bath")}</text>
+   <rect x="195" y="366" width="100" height="9" rx="3" class="ins-metal"/>
+   <rect x="228" y="352" width="34" height="14" rx="3" fill="#46525a"/>
+   ${lit?mp2FlamePath(245,352,flameH):""}
+   <rect x="206" y="375" width="78" height="22" rx="5" fill="#46525a"/>
+   <text class="ins-num-sm" x="245" y="420" text-anchor="middle">${lit?(b.flame===1?T("الموقد: لهب هادئ","Burner: gentle flame"):b.flame===2?T("الموقد: لهب متوسط","Burner: medium flame"):T("الموقد: لهب عنيف","Burner: fierce flame")):T("الموقد: مطفأ","Burner: off")}</text>
+   ${inBath?"":`<rect x="520" y="318" width="110" height="9" rx="3" class="ins-metal"/><line x1="548" y1="318" x2="556" y2="292" stroke="var(--ink)" stroke-width="3"/><line x1="602" y1="318" x2="594" y2="292" stroke="var(--ink)" stroke-width="3"/><text class="ins-num-sm" x="575" y="342" text-anchor="middle">${T("الأنبوبة خارج الحمام: تبريد في الهواء","the tube out of the bath: cooling in air")}</text>`}
+   <g>
+     <path d="M ${TG.tx} ${TG.top} v ${TG.waxBot+6-TG.top} q 0 14 18 14 q 18 0 18 -14 v -${TG.waxBot+6-TG.top} z" fill="rgba(255,255,255,.22)" stroke="var(--ink)" stroke-width="2"/>
+     <rect x="${TG.tx+4}" y="${TG.waxTop+(waxH-liqH)}" width="28" height="${liqH}" fill="#f59e0b" opacity="0.75"/>
+     <rect x="${TG.tx+4}" y="${TG.waxTop}" width="28" height="${waxH-liqH}" fill="#f7ead0"/>
+     <line x1="${TG.thX}" y1="${TG.y90-10}" x2="${TG.thX}" y2="${TG.bulb}" stroke="var(--muted)" stroke-width="6" stroke-linecap="round"/>
+     <line x1="${TG.thX}" y1="${mp2ThermY(TG,b.D).toFixed(1)}" x2="${TG.thX}" y2="${TG.bulb}" stroke="var(--red)" stroke-width="4" stroke-linecap="round"/>
+     <circle cx="${TG.thX}" cy="${TG.bulb}" r="7" fill="var(--red)"/>
+     ${(()=>{let t="";for(let v=20;v<=90;v+=5){const y=mp2ThermY(TG,v),lg=v%10===0;t+=`<line x1="${TG.thX+4}" y1="${y.toFixed(1)}" x2="${TG.thX+4+(lg?9:6)}" y2="${y.toFixed(1)}" class="${lg?"ins-tick-l":"ins-tick"}"/>`+(lg?`<text class="ins-num-sm" x="${TG.thX+19}" y="${(y+3.5).toFixed(1)}" text-anchor="middle">${v}</text>`:"");}return t;})()}
+   </g>
+   <text class="ins-num-sm" x="${TG.thX}" y="${TG.top-12}" text-anchor="middle">${T("أنبوبة الشمع والترمومتر فيها","the wax tube and its thermometer")}</text>
+   ${ld2TempStrip(TG.strip,dispT,b.D)}
+   <text class="ins-num-sm" x="${TG.strip.x+TG.strip.w/2}" y="${TG.strip.y1+18}" text-anchor="middle">${T("شريط الترمومتر المكبّر","the magnified thermometer strip")}</text>
+   ${lit?`<g stroke="var(--muted)" stroke-width="2" fill="none" opacity="0.5"><path d="M 140 208 q 4 -8 0 -15 q -4 -7 0 -14"/><path d="M 350 208 q 4 -8 0 -15 q -4 -7 0 -14"/></g>`:""}`;
+  if(b.phase!=="cool"){
+    const P=G.PANEL,canEnd=b.phase==="heat"&&mpCanEndHeat(b);
+    const padName=i=>i===1?T("هادئ","Gentle"):i===2?T("متوسط","Medium"):T("عنيف","Fierce");
+    inner+=`
+   <rect x="${P.x}" y="${P.y}" width="${P.w}" height="${P.h}" rx="10" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.4"/>
+   <text class="ins-num-sm" x="${P.x+P.w/2}" y="${P.y+18}" text-anchor="middle">${T("وحدة الموقد: اختر اللهب بلمس وسادته","Burner unit: choose the flame by touching its pad")}</text>
+   ${[1,2,3].map(i=>{const px=P.x+12+(i-1)*102,sel=b.flame===i;return `<g><rect x="${px}" y="${P.y+26}" width="94" height="56" rx="8" fill="${sel?"var(--amber)":"var(--surface)"}" fill-opacity="${sel?0.3:1}" stroke="${sel?"var(--amber)":"var(--muted)"}" stroke-width="${sel?2.6:1.4}"/>${mp2FlamePath(px+47,P.y+58,i===1?13:i===2?20:28)}<text x="${px+47}" y="${P.y+76}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">${padName(i)}</text></g>`;}).join("")}
+   <g opacity="${b.phase==="heat"?(canEnd?1:0.45):0.45}"><rect x="${P.x+12}" y="${P.y+90}" width="${P.w-24}" height="30" rx="8" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
+   <text x="${P.x+P.w/2}" y="${P.y+110}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${T("إنهاء التسخين والانتقال إلى التبريد","End the heating and move to the cooling")}</text></g>`;
+    const W=G.WATCHH;
+    inner+=`
+   <rect class="dig-body" x="${W.x}" y="${W.y}" width="${W.w}" height="${W.h}" rx="12"/>
+   <text class="ins-num-sm" x="${W.x+W.w/2}" y="${W.y+22}" text-anchor="middle">STOPWATCH</text>
+   <rect class="dig-screen" x="${W.x+14}" y="${W.y+30}" width="${W.w-28}" height="40" rx="5"/>
+   <text class="dig-num" id="mp2WatchT" x="${W.x+W.w/2}" y="${W.y+60}" text-anchor="middle" style="font-size:27px">${mpWatch(b.phase==="heat"?b.tH:0)}</text>
+   <text class="ins-lc" x="${W.x+W.w/2}" y="${W.y+W.h-8}" text-anchor="middle">${T("علامات كل 30 s · LC = 0.01 s","marks every 30 s · LC = 0.01 s")}</text>`;
+  }else{
+    const W=G.WATCHC;
+    inner+=`
+   <rect class="dig-body" x="${W.x}" y="${W.y}" width="${W.w}" height="${W.h}" rx="12"/>
+   <text class="ins-num-sm" x="${W.x+W.w/2}" y="${W.y+22}" text-anchor="middle">STOPWATCH</text>
+   <rect class="dig-screen" x="${W.x+14}" y="${W.y+30}" width="${W.w-28}" height="40" rx="5"/>
+   <text class="dig-num" id="mp2WatchT" x="${W.x+W.w/2}" y="${W.y+60}" text-anchor="middle" style="font-size:27px">${mpWatch(b.tC)}</text>
+   <text class="ins-lc" x="${W.x+W.w/2}" y="${W.y+W.h-8}" text-anchor="middle">${T("علامات كل 30 s · LC = 0.01 s","marks every 30 s · LC = 0.01 s")}</text>
+   <rect x="30" y="430" width="740" height="9" rx="3" class="ins-metal"/>`;
+  }
+  inner+=mp2SelRect(session);
+  return inner;
+}
+function buildMp2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="F";
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="mp2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="mp2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل نقطة انصهار الشمع: اختر أنبوبة من الصينية أعلى المشهد، والمس وسادة اللهب على وحدة الموقد لاختيار شدته، والمس الموقد لإشعاله، والمس وسادة إنهاء التسخين في وقتها، والمس الأنبوبة لرفعها من الحمام وبدء التبريد، والأسهم تنقّل الاختيار بين التحكمات","The melting point of wax workspace: choose a tube from the tray at the top of the scene, touch a flame pad on the burner unit to choose its level, touch the burner to light it, touch the end heating pad in its time, touch the tube to lift it out of the bath and start the cooling, and the arrow keys move the selection between the controls")}"><svg id="mp2Svg" viewBox="0 0 ${MP2.GEO.W} ${MP2.GEO.H}" role="img" aria-label="${T("منصة نقطة انصهار واقعية: ثلاث أنابيب شمع محفوظة أعلى المشهد، وأنبوبة شمع برافين في حمام مائي على موقد بوحدة لهب مرسومة، وترمومتر في الشمع بشريط مقياس مكبّر، وساعة إيقاف مرسومة","A realistic melting point bench: three preserved wax tubes at the top of the scene, a tube of paraffin wax in a water bath on a burner with a drawn flame unit, a thermometer in the wax with a magnified scale strip, and a drawn stopwatch")}"></svg></div>
+   <div id="mp2Read" style="margin-top:6px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="mp2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="mp2Rec" style="flex:1;min-height:52px"></button>
+   </div>
+   <p class="small lab-hint" id="mp2Hint"></p>
+   <div id="mp2TblPanel" style="display:none"></div>
+   <div id="mp2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#mp2Hint");
+  const svg=q("#mp2Svg");
+  const paintScene=()=>{
+    if(svg)svg.innerHTML=mp2SceneInner(session);
+    const dispT=mpDispT(b);
+    const st=q("#mp2State");
+    if(st)st.textContent=T("ثوابت المنصة المعلنة: المادة شمع برافين، والترمومتر أصغر تدريج فيه ","Stated bench constants: the material is paraffin wax, the thermometer has a least count of ")+"0.5 °C"+T("، وعلامات التسجيل كل "," , the recording marks are every ")+"30 s"+T("، وهضبة صالحة هي 3 قراءات متتالية على الأقل لا يتجاوز انتشارها "," , and a valid plateau is at least 3 consecutive readings whose spread does not exceed ")+"1.0 °C"+T(". تعمل الآن على الأنبوبة ",". You are working on tube ")+(b.cur+1)+T(" (كمية شمع ×"," (wax amount ×")+b.gen.w.toFixed(1)+T("، حرارة غرفتها "," , its room temperature is ")+b.gen.Tr.toFixed(1)+T(" °C)، وكل أنبوبة تحتفظ بصفوفها كما تركتها."," °C), and every tube keeps its rows exactly as you left them.");
+    const rd=q("#mp2Read");
+    if(rd){
+      rd.innerHTML=session.finished?`<p class="small" style="text-align:center;margin:0">${T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")}</p>`
+      :b.phase==="setup"?`<p class="small" style="text-align:center;margin:0">${T("الأنبوبة ","Tube ")}${b.cur+1}${T(" في الحمام والموقد مطفأ والترمومتر يقف عند حرارة الغرفة "," is in the bath, the burner is off and the thermometer stands at the room temperature of ")}${dispT.toFixed(1)}${T(" °C: اختر شدة اللهب بلمس وسادتها على وحدة الموقد المرسومة، ثم المس الموقد نفسه لإشعاله فيبدأ التسخين وساعة الإيقاف معًا."," °C: choose the flame level by touching its pad on the drawn burner unit, then touch the burner itself to light it, and the heating and the stopwatch start together.")}</p>`
+      :b.phase==="heat"?(b.atMark?`<p class="small" style="text-align:center;margin:0">${T("بلغت علامة ","You reached the mark of ")}${LAB_MP.INT*b.markK}${T(" s وتجمّدت الساعة والترمومتر عند قيمتي العلامة: الساعة تقف عند "," s and the watch and the thermometer froze at the mark values: the watch stands at ")}${mpWatch(b.tH)}${T(" والترمومتر عند "," and the thermometer at ")}${dispT.toFixed(1)}${T(" °C، فاضغط زر التسجيل فيُختم الرقمان الواقفان."," °C, so press the record button and the two standing numbers will be stamped.")}</p>`
+        :b.melting&&b.phi<1?`<p class="small" style="text-align:center;margin:0">${T("الشمع يذوب الآن والترمومتر يقف عند ","The wax is melting now and the thermometer stands at ")}${dispT.toFixed(1)}${T(" °C: عند نقطة الانصهار تثبت الحرارة ما دام الذوبان جاريًا، وهذه الهضبة هي قياسك. سجّل عند كل علامة 30 s."," °C: at the melting point the temperature stands still while the melting goes on, and this plateau is your measurement. Record at each 30 s mark.")}</p>`
+        :b.phi>=1?`<p class="small" style="text-align:center;margin:0">${T("ذاب الشمع كله وعادت الحرارة تصعد: الترمومتر يقف عند ","The wax has all melted and the temperature is rising again: the thermometer stands at ")}${dispT.toFixed(1)}${T(" °C. واصل التسجيل حتى تفتح وسادة إنهاء التسخين على وحدة الموقد (صفان فوق الهضبة بـ 1.5 °C على الأقل أو بلوغ 66 °C)."," °C. Keep recording until the end heating pad on the burner unit opens (at least two rows at least 1.5 °C above the plateau, or reaching 66 °C).")}</p>`
+        :`<p class="small" style="text-align:center;margin:0">${T("الشمع يسخن في الحمام والترمومتر يقف عند ","The wax is warming in the bath and the thermometer stands at ")}${dispT.toFixed(1)}${T(" °C وساعة الإيقاف تعدّ نحو علامة "," °C and the stopwatch is counting towards the mark of ")}${LAB_MP.INT*b.markK}${T(" s، وعندها تتجمد القراءتان حتى تسجّل الصف."," s, at which the two readings freeze until you record the row.")}</p>`)
+      :b.phase==="coolReady"?`<p class="small" style="text-align:center;margin:0">${T("انتهى التسخين على الأنبوبة ","The heating is over on tube ")}${b.cur+1}${T(": المس الأنبوبة المرسومة لرفعها من الحمام بيدك، فيبدأ تبريد الشمع السائل في الهواء وساعة إيقافه من الصفر."," : touch the drawn tube to lift it out of the bath by hand, and the cooling of the liquid wax in the air and its stopwatch start from zero.")}</p>`
+      :b.coolDone?`<p class="small" style="text-align:center;margin:0">${T("اكتمل التبريد على الأنبوبة ","The cooling is complete on tube ")}${b.cur+1}${T(": سجّلت "," : you recorded ")}${b.rowsC.length}${T(" صفوف تبريد. انزل إلى قسم الرسم والاستخراج لترى تأكيد نقطة الانصهار."," cooling rows. Go down to the graph and extraction section to see the confirmation of the melting point.")}</p>`
+      :b.atMark?`<p class="small" style="text-align:center;margin:0">${T("بلغت علامة ","You reached the mark of ")}${LAB_MP.INT*b.cmarkK}${T(" s من التبريد وتجمّدت القراءتان: الساعة تقف عند "," s of the cooling and the two readings froze: the watch stands at ")}${mpWatch(b.tC)}${T(" والترمومتر عند "," and the thermometer at ")}${dispT.toFixed(1)}${T(" °C، فاضغط زر التسجيل فيُختم الرقمان الواقفان."," °C, so press the record button and the two standing numbers will be stamped.")}</p>`
+      :b.freezing?`<p class="small" style="text-align:center;margin:0">${T("الشمع يتجمد الآن والترمومتر يقف عند ","The wax is freezing now and the thermometer stands at ")}${dispT.toFixed(1)}${T(" °C: الحرارة ثابتة عند نقطة الانصهار نفسها طوال التجمد، وهي هضبة التأكيد. سجّل عند كل علامة."," °C: the temperature stands at the same melting point throughout the freezing, and this is the confirmation plateau. Record at each mark.")}</p>`
+      :`<p class="small" style="text-align:center;margin:0">${T("الشمع السائل يبرد في الهواء والترمومتر يقف عند ","The liquid wax is cooling in the air and the thermometer stands at ")}${dispT.toFixed(1)}${T(" °C وساعة الإيقاف تعدّ نحو علامة "," °C and the stopwatch is counting towards the mark of ")}${LAB_MP.INT*b.cmarkK}${T(" s من التبريد."," s of the cooling.")}</p>`;
+    }
+    const rc=q("#mp2Rec");
+    if(rc)rc.textContent=
+      session.finished?T("انتهت التجربة","The experiment is finished")
+      :b.phase==="setup"?T("أشعل الموقد وابدأ التسخين","Light the burner and start the heating")
+      :b.phase==="heat"?(b.atMark?T("تسجيل صف التسخين ","Record heating row ")+(b.rowsH.length+1):mpCanEndHeat(b)?T("إنهاء التسخين والانتقال إلى التبريد","End the heating and move to the cooling"):T("سجّل الصف عند العلامة التالية 30 s","Record the row at the next 30 s mark"))
+      :b.phase==="coolReady"?T("ارفع الأنبوبة من الحمام وابدأ التبريد","Lift the tube out of the bath and start the cooling")
+      :b.coolDone?T("اكتمل التبريد: أكمل من قسم الاستخراج","The cooling is complete: continue from the extraction section")
+      :!b.atMark?T("سجّل الصف عند العلامة التالية 30 s","Record the row at the next 30 s mark")
+      :T("تسجيل صف التبريد ","Record cooling row ")+(b.rowsC.length+1);
+    const tb=q("#mp2TblBtn");if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+(b.rowsH.length+b.rowsC.length)+")";
+  };
+  const paint=()=>{mp2Save(session);paintScene();paintMp2Data(session);};
+  session._mp2Paint=paint;
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#mp2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#mp2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  const setFlame=f=>{
+    if(session.finished)return;
+    if(b.phase!=="setup"&&b.phase!=="heat"){hint.textContent=T("شدة اللهب تُختار قبل الإشعال أو أثناء التسخين فقط: في مرحلة التبريد لا موقد يعمل.","The flame level is chosen before lighting or during the heating only: in the cooling stage no burner is at work.");return;}
+    b.flame=f;
+    hint.textContent=f===1?T("اخترت اللهب الهادئ: تسخين بطيء يعطي هضبة نظيفة ثابتة عند نقطة الانصهار الحقيقية.","You chose the gentle flame: slow heating that gives a clean plateau standing at the true melting point.")
+      :f===2?T("اخترت اللهب المتوسط: تسخين أسرع بتجاوز حراري صغير قد يرفع قراءات الهضبة قليلًا.","You chose the medium flame: faster heating with a small thermal overshoot that may lift the plateau readings slightly.")
+      :T("اخترت اللهب العنيف: تسخين سريع بتجاوز حراري كبير يرفع القراءات فوق نقطة الانصهار أثناء الذوبان نفسه، فلا تتكون هضبة صالحة غالبًا. جرّبه بنفسك ثم اخفضه أثناء الذوبان لترى الهضبة تستقيم.","You chose the fierce flame: fast heating with a large thermal overshoot that lifts the readings above the melting point during the melting itself, so usually no valid plateau forms. Try it yourself, then lower it during the melting to see the plateau straighten.");
+    paintScene();
+  };
+  const ignite=()=>{
+    if(session.finished||b.phase!=="setup")return;
+    b.phase="heat";b.tH=0;b.markK=1;b.atMark=false;b.lastMs=Date.now();
+    hint.textContent=T("أشعلت الموقد بلمسه بيدك: بدأ الحمام يسخن وبدأت ساعة الإيقاف المرسومة من الصفر. عند كل علامة 30 s تتجمد الساعة والترمومتر عند قيمتي العلامة حتى تقرأهما وتسجّل الصف.","You lit the burner by touching it with your hand: the bath started warming and the drawn stopwatch started from zero. At each 30 s mark the watch and the thermometer freeze at the mark values until you read them and record the row.");
+    paint();
+  };
+  const endHeat=()=>{
+    if(session.finished||b.phase!=="heat")return;
+    if(!mpCanEndHeat(b)){hint.textContent=T("إنهاء التسخين مرفوض الآن: الاستخراج يحتاج صفوفًا فوق الهضبة بعد اكتمال الذوبان، فتابع التسخين والتسجيل حتى تسجّل صفين على الأقل فوق متوسط الهضبة بـ 1.5 °C أو تبلغ الحرارة 66 °C. صفوفك الآن: ","Ending the heating is refused now: the extraction needs rows above the plateau after the melting completes, so keep heating and recording until you record at least two rows at least 1.5 °C above the plateau mean or the temperature reaches 66 °C. Your rows now: ")+b.rowsH.length+T(".",".");return;}
+    b.phase="coolReady";b.atMark=false;
+    hint.textContent=T("أنهيت التسخين: راجع هضبتك في قسم الرسم والاستخراج، ثم المس الأنبوبة لرفعها من الحمام وبدء التبريد المؤكِّد.","You ended the heating: review your plateau in the graph and extraction section, then touch the tube to lift it out of the bath and start the confirming cooling.");
+    paint();
+  };
+  const startCool=()=>{
+    if(session.finished||b.phase!=="coolReady")return;
+    b.phase="cool";b.tC=0;b.cmarkK=1;b.atMark=false;b.coolDone=false;b.Dcool0=b.D;b.phiC=1;b.freezing=false;b.lastMs=Date.now();
+    hint.textContent=T("رفعت الأنبوبة من الحمام بيدك: الشمع السائل يبرد في الهواء وانطلقت ساعة إيقاف التبريد من الصفر. عند كل علامة 30 s تتجمد القراءتان حتى تسجّل الصف، وراقب هضبة التجمد عند نقطة الانصهار نفسها.","You lifted the tube out of the bath by hand: the liquid wax is cooling in the air and the cooling stopwatch started from zero. At each 30 s mark the two readings freeze until you record the row, and watch for the freezing plateau at the same melting point.");
+    paint();
+  };
+  const switchTube=i=>{
+    if(i===b.cur||i<0||i>=b.tubes.length)return;
+    drag=null;
+    mp2Save(session);mp2Load(session,i);
+    hint.textContent=T("بدّلت إلى الأنبوبة ","You switched to tube ")+(i+1)+T(": صفوفها وحالتها محفوظة كما تركتها، وكل أنبوبة تُكمل من حيث وقفت.",": its rows and state are preserved exactly as you left them, and every tube resumes where it stopped.");
+    paint();
+  };
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through the
+     letterbox aware transform. Every tap acts at pointerdown
+     itself: a tube cell switches, a flame pad sets its level,
+     the burner lights, the end heating pad ends the heating,
+     and the tube lifts out of the bath (a drag upwards on the
+     tube is tracked by its pointer id and ends only at
+     pointerup or pointercancel for that same id: a move that
+     reports buttons = 0 never cancels it). Hit areas cover the
+     whole drawing of each control. */
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/MP2.GEO.W,r.height/MP2.GEO.H);
+    const ox=(r.width-MP2.GEO.W*sc)/2,oy=(r.height-MP2.GEO.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  let drag=null;
+  if(svg){
+    svg.addEventListener("pointerdown",e=>{
+      if(drag)return;
+      const p=svgPt(e),G=MP2.GEO,TR=G.TRAY;
+      for(let i=0;i<b.tubes.length;i++){
+        const x=TR.x+i*(TR.w+TR.gap);
+        if(p.x>=x&&p.x<=x+TR.w&&p.y>=TR.y&&p.y<=TR.y+TR.h){b.sel="S";switchTube(i);paintScene();return;}
+      }
+      if(session.finished)return;
+      const TG=mp2TubeG(b);
+      if(p.x>=TG.tx-10&&p.x<=TG.tx+46&&p.y>=TG.top-10&&p.y<=TG.bulb+18){
+        b.sel="U";
+        drag={id:e.pointerId,type:"tube",y0:p.y,done:b.phase==="coolReady"};
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        if(b.phase==="coolReady")startCool();
+        else if(b.phase==="setup")hint.textContent=T("الأنبوبة تُرفع في خطوة التبريد فقط: أشعل الموقد أولًا وأكمل التسخين حتى تذوب وتصعد الحرارة فوق الهضبة.","The tube is lifted at the cooling step only: light the burner first and complete the heating until the wax melts and the temperature rises above the plateau.");
+        else if(b.phase==="heat")hint.textContent=T("الأنبوبة تبقى في الحمام أثناء التسخين: أنهِ التسخين من وسادته على وحدة الموقد أولًا.","The tube stays in the bath during the heating: end the heating from its pad on the burner unit first.");
+        e.preventDefault();paintScene();return;
+      }
+      if(b.phase!=="cool"){
+        const P=G.PANEL;
+        for(let i=1;i<=3;i++){
+          const px=P.x+12+(i-1)*102;
+          if(p.x>=px&&p.x<=px+94&&p.y>=P.y+26&&p.y<=P.y+82){b.sel="F";setFlame(i);paintScene();return;}
+        }
+        if(b.phase==="heat"&&p.x>=P.x+12&&p.x<=P.x+P.w-12&&p.y>=P.y+90&&p.y<=P.y+120){b.sel="F";endHeat();paintScene();return;}
+        const U=G.BURNER;
+        if(p.x>=U.x&&p.x<=U.x+U.w&&p.y>=U.y&&p.y<=U.y+U.h){
+          b.sel="B";
+          if(b.phase==="setup")ignite();
+          else if(b.phase==="heat")hint.textContent=T("الموقد مشتعل أصلًا: بدّل شدة اللهب من وسادات وحدة الموقد، أو أنهِ التسخين من وسادته عندما تفتح.","The burner is already lit: change the flame level from the pads of the burner unit, or end the heating from its pad when it opens.");
+          e.preventDefault();paintScene();return;
+        }
+      }
+    });
+    svg.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const p=svgPt(e);
+      if(drag.type==="tube"&&!drag.done&&p.y-drag.y0<=-30){
+        drag.done=true;
+        if(b.phase==="coolReady")startCool();
+      }
+    });
+    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    svg.addEventListener("pointerup",endDrag);
+    svg.addEventListener("pointercancel",endDrag);
+  }
+  const sceneBox=q("#mp2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const order=["S","F","B","U"];
+    let ix=order.indexOf(b.sel);if(ix<0)ix=1;
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      const d=e.key==="ArrowRight"?1:-1;
+      if(b.sel==="S")switchTube((b.cur+d+b.tubes.length)%b.tubes.length);
+      else if(b.sel==="F")setFlame(((b.flame-1+d+3)%3)+1);
+      paintScene();return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.sel==="B"&&b.phase==="setup")ignite();
+      else if(b.sel==="U"&&b.phase==="coolReady")startCool();
+      else if(b.sel==="F"&&b.phase==="heat")endHeat();
+      paintScene();
+    }
+  });
+  q("#mp2Rec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    /* Every stamp below is a standing displayed value itself:
+       the mark time of the drawn stopwatch and the standing
+       temperature of the drawn thermometer, on its 0.5 deg C
+       grid. Displayed equals stored equals used. */
+    if(b.phase==="setup"){ignite();return;}
+    if(b.phase==="heat"){
+      if(b.atMark){
+        b.rowsH.push({t:LAB_MP.INT*b.markK,T:mpDispT(b)});
+        b.atMark=false;b.markK++;
+        hint.textContent=T("سجّلت صف التسخين ","You recorded heating row ")+b.rowsH.length+T(": زمن "," : a time of ")+(LAB_MP.INT*(b.markK-1))+T(" s وحرارة "," s and a temperature of ")+b.rowsH[b.rowsH.length-1].T.toFixed(1)+T(" °C كما وقفا على الساعة والترمومتر. تابع إلى العلامة التالية، وراقب حالة بوابات الاستخراج في جدول قراءاتك."," °C, exactly as they stood on the watch and the thermometer. Continue to the next mark, and watch the extraction gate status in your readings table.");
+        if(b.rowsH.length>=LAB_MP.MAXH){b.phase="coolReady";hint.textContent=T("بلغت الحد الأقصى لصفوف التسخين: انتقلت المنصة بك إلى خطوة التبريد، فارفع الأنبوبة من الحمام.","You reached the maximum number of heating rows: the bench moved you to the cooling step, so lift the tube out of the bath.");}
+        paint();return;
+      }
+      if(mpCanEndHeat(b)){endHeat();return;}
+      hint.textContent=T("لا صف يُسجَّل الآن: الصفوف تُسجَّل عند العلامات المعلنة كل 30 s، حيث تتجمد الساعة والترمومتر عند قيمتي العلامة. انتظر العلامة التالية.","No row is recorded now: rows are recorded at the stated marks, every 30 s, where the watch and the thermometer freeze at the mark values. Wait for the next mark.");return;
+    }
+    if(b.phase==="coolReady"){startCool();return;}
+    /* phase cool */
+    if(b.coolDone){hint.textContent=T("اكتمل التبريد: أكمل من قسم الرسم والاستخراج أسفل مساحة العمل.","The cooling is complete: continue from the graph and extraction section below the workspace.");return;}
+    if(!b.atMark){hint.textContent=T("لا صف يُسجَّل الآن: صفوف التبريد تُسجَّل عند علامات 30 s حيث تتجمد القراءتان. انتظر العلامة التالية.","No row is recorded now: cooling rows are recorded at the 30 s marks, where the two readings freeze. Wait for the next mark.");return;}
+    b.rowsC.push({t:LAB_MP.INT*b.cmarkK,T:mpDispT(b)});
+    b.atMark=false;b.cmarkK++;
+    if(b.cmarkK>LAB_MP.MAXC)b.coolDone=true;
+    hint.textContent=T("سجّلت صف التبريد ","You recorded cooling row ")+b.rowsC.length+T(": زمن "," : a time of ")+(LAB_MP.INT*(b.cmarkK-1))+T(" s وحرارة "," s and a temperature of ")+b.rowsC[b.rowsC.length-1].T.toFixed(1)+T(" °C كما وقفا على الساعة والترمومتر. تابع إلى العلامة التالية."," °C, exactly as they stood on the watch and the thermometer. Continue to the next mark.");
+    paint();
+  };
+  paint();
+  /* One time base: mpTick advances the wax temperature on the
+     bench's own clock, and the thermometer column, its
+     magnified strip and the stopwatch all render from that
+     same standing state, so the instruments can never disagree.
+     The scene repaints only when a displayed value changes, and
+     a full paint runs when the phase state flips. */
+  let lastKey="",lastFlip="";
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    mpTick(session);
+    const wt=svg?svg.querySelector("#mp2WatchT"):null;
+    if(wt){const s=mpWatch(b.phase==="heat"?b.tH:b.phase==="cool"?b.tC:0);if(wt.textContent!==s)wt.textContent=s;}
+    const key=[b.phase,mpDispT(b),b.flame,b.atMark?1:0,b.coolDone?1:0,b.freezing?1:0,Math.round((b.phase==="cool"?b.phiC:b.phi)*20)].join("|");
+    if(key!==lastKey){lastKey=key;paintScene();}
+    const flip=[b.phase,b.atMark?1:0,b.coolDone?1:0,mpCanEndHeat(b)?1:0,b.melting?1:0,b.phi>=1?1:0,b.freezing?1:0].join("|");
+    if(flip!==lastFlip){lastFlip=flip;paint();}
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function wireMp2Chips(session,root){
+  root.querySelectorAll("button[data-mp2chip]").forEach(bt=>bt.onclick=()=>{
+    session.bench.gSamp=+bt.dataset.mp2chip;
+    if(session._mp2Paint)session._mp2Paint();
+  });
+  root.querySelectorAll("button[data-mp2redo]").forEach(bt=>bt.onclick=()=>{
+    const ix=+bt.dataset.mp2redo;
+    mp2ResetTube(session,ix);
+    if(session._mp2Paint)session._mp2Paint();
+  });
+}
+function paintMp2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#mp2TblPanel"),pD=stage.querySelector("#mp2Data");
+  if(!pT||!pD)return;
+  const b=session.bench,S=b.tubes[b.cur];
+  const exH=mpExtractHeat(S.rowsH),exC=exH.ok?mpExtractCool(S.rowsC,exH.Tm):null;
+  let th=`<p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: المادة شمع برافين، والترمومتر أصغر تدريج فيه ","The stated bench constants: the material is paraffin wax, the thermometer has a least count of ")}<b dir="ltr">0.5 °C</b>${T("، والعلامات كل "," , the marks are every ")}<b dir="ltr">30 s</b>${T("، والهضبة الصالحة 3 قراءات متتالية على الأقل لا يتجاوز انتشارها "," , and a valid plateau is at least 3 consecutive readings whose spread does not exceed ")}<b dir="ltr">1.0 °C</b>${T(". كل القيم في الجدولين من قراءاتك الواقفة أنت على هذه الأنبوبة.",". Every value in the two tables comes from your own standing readings on this tube.")}</p>`;
+  th+=`<p class="small" style="margin:8px 0 0">${T("حرارة غرفة هذه الأنبوبة ","The room temperature of this tube is ")}<b dir="ltr">${S.gen.Tr.toFixed(1)} °C</b>${T("، وكمية شمعها "," , its wax amount factor is ")}<b dir="ltr">×${S.gen.w.toFixed(1)}</b>${T("، وشدة لهبها الحالية "," , and its current flame level is ")}<b>${S.flame===1?T("هادئ","gentle"):S.flame===2?T("متوسط","medium"):T("عنيف","fierce")}</b>${T(".",".")}</p>`;
+  const tbl=(rows,delAttr,cap)=>`<p class="small" style="margin:10px 0 0"><b>${cap}</b></p><table class="tt"><thead><tr><th>${T("الصف","Row")}</th><th>${T("الزمن (s)","Time (s)")}</th><th>${T("حرارة الشمع (°C)","Wax temperature (°C)")}</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.t}</td><td dir="ltr">${r.T.toFixed(1)}</td><td><button type="button" class="btn ghost sm" ${delAttr}="${i}">✕</button></td></tr>`).join("")}</tbody></table>`;
+  if(S.rowsH.length)th+=tbl(S.rowsH,"data-delmp2h",T("صفوف التسخين","Heating rows"));
+  else th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف تسخين بعد على هذه الأنبوبة: أشعل الموقد وسجّل قراءة الترمومتر عند كل علامة 30 s.","No heating rows yet on this tube: light the burner and record the thermometer reading at each 30 s mark.")}</p>`;
+  if(exH.run){
+    th+=`<p class="small" style="margin:8px 0 0">${T("هضبة التسخين المرشحة: الصفوف من ","The candidate heating plateau: rows from ")}${exH.run.i+1}${T(" إلى "," to ")}${exH.run.j+1}${T("، انتشارها "," , its spread is ")}<b dir="ltr">${exH.run.spread.toFixed(1)} °C</b>${T(" ومتوسطها "," and its mean is ")}<b dir="ltr">${exH.run.mean.toFixed(2)} °C</b>${T(".",".")}</p>`;
+  }
+  th+=`<p class="small" style="margin:8px 0 0">${T("حالة بوابات الاستخراج على هذه الأنبوبة: صفوف التسخين ","Extraction gate status on this tube: heating rows ")}${S.rowsH.length}${T(" من 10 على الأقل "," of at least 10 ")}${exH.gates.rows?"✓":""}${T("، هضبة صالحة "," , a valid plateau ")}${exH.gates.run?"✓":""}${T("، صفان فوق الهضبة "," , two rows above the plateau ")}${exH.gates.after>=2?"✓":""}${T("، صفوف التبريد "," , cooling rows ")}${S.rowsC.length}${T(" من 8 على الأقل "," of at least 8 ")}${exC&&exC.gates.rows?"✓":""}${T("، هضبة تجمد "," , a freezing plateau ")}${exC&&exC.gates.run?"✓":""}${T("، واتفاق الهضبتين ضمن 2.0 °C "," , and agreement of the two plateaus within 2.0 °C ")}${exC&&exC.gates.agree?"✓":""}${T(".",".")}</p>`;
+  if(S.rowsC.length)th+=tbl(S.rowsC,"data-delmp2c",T("صفوف التبريد","Cooling rows"));
+  th+=`<button type="button" class="btn ghost sm" data-mp2redo="${b.cur}" style="margin-top:10px;min-height:44px">${T("إعادة تشغيل هذه الأنبوبة من جديد","Redo this tube afresh")}</button>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-delmp2h]").forEach(bt=>bt.onclick=()=>{S.rowsH.splice(+bt.dataset.delmp2h,1);if(session._mp2Paint)session._mp2Paint();});
+  pT.querySelectorAll("button[data-delmp2c]").forEach(bt=>bt.onclick=()=>{S.rowsC.splice(+bt.dataset.delmp2c,1);if(session._mp2Paint)session._mp2Paint();});
+  pT.querySelectorAll("button[data-mp2redo]").forEach(bt=>bt.onclick=()=>{mp2ResetTube(session,+bt.dataset.mp2redo);if(session._mp2Paint)session._mp2Paint();});
+  const GS=b.tubes[b.gSamp],gH=mpExtractHeat(GS.rowsH),gC=gH.ok?mpExtractCool(GS.rowsC,gH.Tm):null;
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: نقطة انصهار شمع البرافين من هضبة منحنى تسخينك","Graph and extraction: the melting point of paraffin wax from the plateau of your heating curve")}</h3>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">${b.tubes.map((s2,i)=>`<button type="button" class="btn sm ${i===b.gSamp?"amber":"ghost"}" data-mp2chip="${i}">${T("أنبوبة ","Tube ")}${i+1}${T(" · كمية ×"," · amount ×")}${s2.gen.w.toFixed(1)}</button>`).join("")}</div>`;
+  if(GS.rowsH.length>=2){
+    const pts=GS.rowsH.filter(r=>r.t>0&&r.T>0).map(r=>({x:r.t,y:r.T}));
+    out+=labPlot12(pts,{prefix:"mp2G1",aria:T("رسم منحنى التسخين: حرارة الشمع مقابل الزمن من صفوفك","Graph of the heating curve: the wax temperature against time from your rows"),xTitle:T("زمن التسخين (s)","Heating time (s)"),yTitle:T("حرارة الشمع (°C)","Wax temperature (°C)"),xMin:0,yMin:20,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0),hline:gH.ok?gH.Tm:null,mark:gH.ok?{x:GS.rowsH[gH.run.i].t,y:GS.rowsH[gH.run.i].T}:null});
+    if(gH.ok)out+=`<p class="small" style="margin:6px 0 0">${T("الخط المتقطع على الرسم هو مستوى هضبة الذوبان من قراءاتك، والنقطة المميزة هي أول قراءاتها: ثبات الحرارة أثناء الذوبان هو بصمة تغير الحالة.","The dashed line on the graph is the level of the melting plateau from your readings, and the marked point is its first reading: the standing temperature during the melting is the fingerprint of the change of state.")}</p>`;
+  }
+  if(GS.rowsC.length>=2){
+    const pts=GS.rowsC.filter(r=>r.t>0&&r.T>0).map(r=>({x:r.t,y:r.T}));
+    out+=labPlot12(pts,{prefix:"mp2G2",aria:T("رسم منحنى التبريد: حرارة الشمع مقابل الزمن من صفوفك","Graph of the cooling curve: the wax temperature against time from your rows"),xTitle:T("زمن التبريد (s)","Cooling time (s)"),yTitle:T("حرارة الشمع (°C)","Wax temperature (°C)"),xMin:0,yMin:20,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0),hline:gC&&gC.ok?gC.Tm:null,mark:gC&&gC.ok?{x:GS.rowsC[gC.run.i].t,y:GS.rowsC[gC.run.i].T}:null});
+  }
+  if(GS.phase==="setup"||GS.phase==="heat"){
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج بعد إنهاء التسخين وإكمال التبريد على هذه الأنبوبة: نقطة الانصهار تحتاج هضبة ذوبان كاملة من تسخينك، بصفوف قبلها وصفوف فوقها بعد اكتمال الذوبان، ثم هضبة تجمد من تبريدك تؤكد الرقم نفسه ضمن 2.0 °C.","The extraction opens after ending the heating and completing the cooling on this tube: the melting point needs a complete melting plateau from your heating, with rows before it and rows above it after the melting completes, then a freezing plateau from your cooling confirming the same number within 2.0 °C.")}</p>`;
+    pD.innerHTML=out;wireMp2Chips(session,pD);return;
+  }
+  if(!gH.ok){
+    if(!gH.gates.rows){
+      out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج مرفوض الآن لسبب محدد: صفوف تسخين هذه الأنبوبة ","The extraction is refused now for a specific reason: the heating rows of this tube are ")}${GS.rowsH.length}${T(" فقط، والمطلوب 10 صفوف على الأقل لتثبيت شكل المنحنى."," only, and at least 10 rows are required to fix the shape of the curve.")}</p>`;
+    }else if(!gH.gates.run){
+      out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج مرفوض الآن لسبب محدد: لا توجد في صفوف هذه الأنبوبة هضبة صالحة، أي لا توجد 3 قراءات متتالية لا يتجاوز انتشارها 1.0 °C. السبب هو التجاوز الحراري من لهب قوي أثناء الذوبان: القراءات ظلت تصعد أثناء الذوبان نفسه فلم تقف الحرارة عند نقطة الانصهار. الحل بيدك: أعد التشغيل بلهب هادئ، أو اخفض اللهب إلى الهادئ عند بدء الذوبان.","The extraction is refused now for a specific reason: there is no valid plateau in the rows of this tube, that is, no 3 consecutive readings whose spread does not exceed 1.0 °C. The cause is the thermal overshoot from a strong flame during the melting: the readings kept rising during the melting itself, so the temperature never stood at the melting point. The remedy is in your hands: redo the run on a gentle flame, or lower the flame to gentle at the start of the melting.")}</p>`;
+    }else{
+      out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج مرفوض الآن لسبب محدد: هضبة هذه الأنبوبة موجودة لكن التسخين انتهى قبل أن ترتفع الحرارة فوقها بما يكفي: المطلوب صفان على الأقل فوق متوسط الهضبة بـ 1.5 °C لإثبات أن الذوبان اكتمل وأن الهضبة ليست وقفة عابرة.","The extraction is refused now for a specific reason: the plateau of this tube exists but the heating ended before the temperature rose above it by enough: at least two rows at least 1.5 °C above the plateau mean are required to prove the melting completed and the plateau is not a passing pause.")}</p>`;
+    }
+    out+=`<button type="button" class="btn amber block" data-mp2redo="${b.gSamp}" style="margin-top:10px;min-height:52px">${T("إعادة تسخين هذه الأنبوبة من جديد","Redo the heating of this tube afresh")}</button>`;
+    pD.innerHTML=out;wireMp2Chips(session,pD);return;
+  }
+  if(!gC||!gC.ok){
+    out+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("الخطوة 1: قراءات هضبة الذوبان من صفوف تسخينك (الصفوف ","Step 1: the melting plateau readings from your heating rows (rows ")}${gH.run.i+1}${T(" إلى "," to ")}${gH.run.j+1}${T(")"," )")}</span><b dir="ltr">${GS.rowsH.slice(gH.run.i,gH.run.j+1).map(r=>r.T.toFixed(1)).join(" , ")} °C</b></div>
+     <div class="lab-xrow"><span>${T("الخطوة 2: نقطة الانصهار من متوسط قراءات الهضبة","Step 2: the melting point as the mean of the plateau readings")}</span><b dir="ltr">${gH.Tm.toFixed(2)} °C</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة لنقطة انصهار شمع البرافين","The accepted melting point of paraffin wax")}</span><b dir="ltr">56.0 °C</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطئك في نقطة الانصهار","Your percentage error in the melting point")}</span><b dir="ltr">${gH.err.toFixed(2)}%</b></div>
+   </div>
+   <p class="small" style="margin:10px 0 0">${!gC||!gC.gates.rows?T("بقي التأكيد: أكمل مرحلة التبريد على هذه الأنبوبة حتى 8 صفوف على الأقل، وستظهر هضبة التجمد عند نقطة الانصهار نفسها أثناء تجمد الشمع، فإذا اتفق متوسطها مع متوسط هضبة التسخين ضمن 2.0 °C ثبت الرقم من منحنيين مستقلين وفتح زر الإنهاء.","The confirmation remains: complete the cooling stage on this tube to at least 8 rows, and the freezing plateau will appear at the same melting point while the wax freezes, and if its mean agrees with the mean of the heating plateau within 2.0 °C, the number is confirmed from two independent curves and the finish button opens.")
+     :!gC.gates.run?T("بقي التأكيد: صفوف تبريد هذه الأنبوبة لا تحمل هضبة تجمد صالحة بعد (3 قراءات متتالية ضمن 1.0 °C). واصل التبريد والتسجيل حتى يعبر الشمع نقطة انصهاره وهو يتجمد وتثبت الحرارة، أو راجع الجدول واحذف صفًا شاذًا.","The confirmation remains: the cooling rows of this tube do not yet carry a valid freezing plateau (3 consecutive readings within 1.0 °C). Continue the cooling and recording until the wax crosses its melting point as it freezes and the temperature stands, or review the table and delete an odd row.")
+     :T("بقي التأكيد: متوسط هضبة التجمد من تبريد هذه الأنبوبة لا يتفق مع متوسط هضبة التسخين ضمن 2.0 °C، فأحد المنحنيين قراءاته مشوشة. راجع الجدولين واحذف الصف الشاذ أو أعد تشغيل الأنبوبة.","The confirmation remains: the mean of the freezing plateau from the cooling of this tube does not agree with the mean of the heating plateau within 2.0 °C, so one of the two curves has disturbed readings. Review the two tables and delete the odd row, or redo the tube.")}</p>`;
+    pD.innerHTML=out;wireMp2Chips(session,pD);return;
+  }
+  out+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("الخطوة 1: قراءات هضبة الذوبان من صفوف تسخينك (الصفوف ","Step 1: the melting plateau readings from your heating rows (rows ")}${gH.run.i+1}${T(" إلى "," to ")}${gH.run.j+1}${T(")"," )")}</span><b dir="ltr">${GS.rowsH.slice(gH.run.i,gH.run.j+1).map(r=>r.T.toFixed(1)).join(" , ")} °C</b></div>
+     <div class="lab-xrow"><span>${T("الخطوة 2: نقطة الانصهار من متوسط قراءات الهضبة","Step 2: the melting point as the mean of the plateau readings")}</span><b dir="ltr">${gH.Tm.toFixed(2)} °C</b></div>
+     <div class="lab-xrow"><span>${T("الخطوة 3: تأكيد التبريد، متوسط هضبة التجمد من صفوف تبريدك","Step 3: the cooling confirmation, the mean of the freezing plateau from your cooling rows")}</span><b dir="ltr">${gC.Tm.toFixed(2)} °C</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة لنقطة انصهار شمع البرافين","The accepted melting point of paraffin wax")}</span><b dir="ltr">56.0 °C</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطئك في نقطة الانصهار","Your percentage error in the melting point")}</span><b dir="ltr">${gH.err.toFixed(2)}%</b></div>
+   </div>
+   <p class="small" style="margin:10px 0 0">${gH.err<=3.5?T("حكم الاستخراج: نقطة الانصهار من متوسط هضبة ذوبانك تطابق القيمة المقبولة لشمع البرافين ضمن حد الدقة المطلوب (3.5 بالمئة)، وهضبة التجمد من تبريدك أكدتها من المنحنى المعاكس، فالرقم ثبت بالتسخين والتبريد معًا.","Verdict of the extraction: the melting point from the mean of your melting plateau matches the accepted value for paraffin wax within the required accuracy limit (3.5 percent), and the freezing plateau from your cooling confirmed it from the opposite curve, so the number is fixed by the heating and the cooling together.")
+     :T("حكم الاستخراج: نقطة الانصهار من متوسط هضبتك تبعد عن المقبول بأكثر من حد الدقة (3.5 بالمئة): هضبة من لهب متوسط تحمل تجاوزًا صغيرًا يرفع متوسطها، فأعد التشغيل بلهب هادئ لهضبة أنظف.","Verdict of the extraction: the melting point from the mean of your plateau is further from the accepted value than the accuracy limit (3.5 percent): a plateau from a medium flame carries a small overshoot that lifts its mean, so redo the run on a gentle flame for a cleaner plateau.")}</p>`;
+  const score=Math.max(0,Math.min(100,Math.round(100-8*gH.err)));
+  out+=`<button class="btn primary block" id="mp2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pD.innerHTML=out;wireMp2Chips(session,pD);
+  const fb=pD.querySelector("#mp2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    try{const rows75=GS.rowsH.map(r=>[r.t,r.T]);window.LAB_REPORT={n:75,rows:rows75,cols:{a:["الزمن t (s)","Time t (s)"],b:["حرارة الشمع T (°C)","Wax temperature T (°C)"]},meta:{tube:b.gSamp+1,Tr:GS.gen.Tr,w:GS.gen.w,flame:GS.flame,TmHeat:gH.Tm,TmCool:gC.Tm},graph:{pts:rows75},result:{sym:"T_m",value:gH.Tm,unit:"°C",accepted:56,errPct:gH.err}};}catch(e){}
+    const explain=T(
+      "قست نقطة انصهار شمع البرافين بيدك من منحنى التسخين نفسه على الأنبوبة "+AR(b.gSamp+1)+" (كمية شمع ×"+AR(GS.gen.w.toFixed(1))+"): سخّنت الأنبوبة في الحمام المائي بلهب "+(GS.flame===1?"هادئ":GS.flame===2?"متوسط":"عنيف")+" اخترته بنفسك، وقرأت الترمومتر على شريطه المكبّر عند علامات 30 s على ساعة الإيقاف المرسومة وسجّلت "+AR(GS.rowsH.length)+" صفوف تسخين، فرسمت منحنى صعد بالشمع الصلب ثم وقف عند هضبة الذوبان من الصف "+AR(gH.run.i+1)+" إلى الصف "+AR(gH.run.j+1)+"، وكان متوسط قراءات الهضبة "+AR(gH.Tm.toFixed(2))+" °C. ثم رفعت الأنبوبة من الحمام بيدك وسجّلت "+AR(GS.rowsC.length)+" صفوف تبريد، فأكدت هضبة التجمد الرقم نفسه بمتوسط "+AR(gC.Tm.toFixed(2))+" °C، وخرجت نقطة الانصهار بنسبة خطأ "+AR(gH.err.toFixed(2))+" بالمئة عن المقبول 56.0 °C. الدرس: تغير الحالة يبتلع الحرارة، فما دامت البلورة تتكسر إلى سائل تثبت الحرارة عند نقطة الانصهار مهما دخل من حرارة، ولهذا تكون الهضبة بصمة المادة نفسها، ويشوّهها التجاوز الحراري من اللهب القوي لأن الترمومتر يقرأ محيطه المسخّن فوق حرارة الشمع الذائب.",
+      "You measured the melting point of paraffin wax by hand from the heating curve itself on tube "+(b.gSamp+1)+" (wax amount ×"+GS.gen.w.toFixed(1)+"): you heated the tube in the water bath on a "+(GS.flame===1?"gentle":GS.flame===2?"medium":"fierce")+" flame you chose yourself, read the thermometer on its magnified strip at 30 s marks on the drawn stopwatch and recorded "+GS.rowsH.length+" heating rows, drawing a curve that rose with the solid wax then stood at the melting plateau from row "+(gH.run.i+1)+" to row "+(gH.run.j+1)+", and the mean of the plateau readings was "+gH.Tm.toFixed(2)+" °C. Then you lifted the tube out of the bath by hand and recorded "+GS.rowsC.length+" cooling rows, and the freezing plateau confirmed the same number with a mean of "+gC.Tm.toFixed(2)+" °C, and the melting point came out with an error of "+gH.err.toFixed(2)+"% against the accepted 56.0 °C. The lesson: a change of state swallows heat, so as long as the crystal is breaking into liquid the temperature stands at the melting point however much heat enters, which is why the plateau is the fingerprint of the material itself, and the thermal overshoot of a strong flame distorts it because the thermometer reads its heated surroundings above the temperature of the melting wax.");
+    completeExp(session.exp,score,explain);
+    if(session._mp2Paint)session._mp2Paint();
+  };
+}
+
+/* ---------- H5 descriptors (five-part instructions) ---------- */
+Object.assign(LAB_DEFS,{
+  74:{
+    n:74,kind:"bench",
+    formula:"K = \\frac{m c L}{A\\,(T_1 - T_2)}\\,\\left(\\frac{dT}{dt}\\right)_{T_2}",
+    init(session){
+      const B={setups:ld2GenSetups(),cur:0,gSamp:0,tblOpen:false,sel:"V",tab:"t",lastMs:Date.now()};
+      session.bench=B;
+      ld2Load(session,0);
+    },
+    instructions:{
+      ar:{
+        aim:"قياس معامل التوصيل الحراري K للإبونيت بطريقة قرص لي: تقيس أولًا كتلة قرص النحاس على الميزان القرصي وقطر القرصين بالفرجار الفيرنيري وسُمك قرص الإبونيت بالميكرومتر وحرارة الغرفة، ثم تسخّن المنظومة بالبخار حتى تستقر حرارة النحاس وتقرأ حرارتي الاستقرار، ثم ترفع الصندوق وتسخّن النحاس وحده فوق الاستقرار وترفعه فيبرد النحاس وحده وتسجّل منحنى تبريده عند علامات 30 s، ومن ميل المنحنى عند حرارة الاستقرار تحديدًا تستخرج K. إعدادات الأقراص الثلاثة أعلى مساحة العمل هي عينات التجربة: لكل إعداد قرصه بسُمك وكتلة وقطر وحرارتيه من مولّد المنصة، وقياسات كل إعداد وصفوفه واستخراجه محفوظة، وإكمال إعداد واحد يكفي.",
+        idea:"الفكرة اتزانان يغلق أحدهما الآخر. عند الاستقرار تثبت حرارة النحاس، فالحرارة التي تدخله بالتوصيل عبر قرص الإبونيت تساوي ما يفقده إلى الغرفة في الزمن نفسه، وتيار التوصيل معروف من قانون فورييه إذا عرفت فرق الحرارة عبر القرص وسُمكه ومساحته. لكن معدل فقد النحاس لا يُقاس مباشرة أثناء الاستقرار لأنه لا يتغير، فيُقاس من منحنى تبريده الحر: حين يبرد النحاس وحده يفقد بالمعدل نفسه الذي كان يفقده عند كل حرارة، فميل منحنى التبريد عند حرارة الاستقرار تحديدًا هو معدل الفقد المقابل لتيار التوصيل الذي حسبته، ومن تساويهما تخرج K. ولهذا تُبنى التجربة كلها حول لحظة واحدة: الميل عند T_2 لا عند أي حرارة أخرى.",
+        steps:[
+          "اختر إعداد القرص بلمس خليته على الصينية المرسومة أعلى مساحة العمل (إعداد 1 أو 2 أو 3): لكل إعداد قرص إبونيت بسُمك مختلف من مدى المولّد وكتلة وقطر وحرارتا استقرار خاصتان به، وكل إعداد يحتفظ بقياساته وصفوفه كما تركتها، وإكمال إعداد واحد يكفي لإنهاء التجربة.",
+          "خطوة القياس 1: اقرأ كتلة قرص النحاس على الميزان القرصي المرسوم (إبرته تقف عند الكتلة، وأصغر تدريج 1 g) واقرأ قطر القرصين على الفرجار الفيرنيري المرسوم ودقّق قراءتك على شريط الفيرنيري المكبّر أسفله: خطه الأحمر عند قراءتك الواقفة وتدريجه 0.05 mm. ثم اضغط زر «تسجيل كتلة النحاس وقطره» فيُختم الرقمان الواقفان نفسيهما، فلا خانات كتابة في هذه المنصة.",
+          "خطوة القياس 2: اقرأ سُمك قرص الإبونيت على الميكرومتر المرسوم ودقّق على شريطه المكبّر (تدريجه 0.01 mm) واقرأ حرارة الغرفة على ترمومتر الغرفة المرسوم وشريطه المكبّر (تدريجه 0.5 °C)، ثم اضغط زر التسجيل فيُختم الرقمان الواقفان.",
+          "افتح صمّام البخار بيدك: المس عجلة الصمّام المرسومة فوق صندوق البخار فتدور وتفتح لحظة اللمس، أو اسحبها بحركة دائرية حول مركزها فتتبع يدك وتفتح حين تتجاوز خمسين درجة. يتدفق البخار فيقف ترمومتر البخار عند حرارته وتصعد حرارة النحاس عبر قرص الإبونيت نحو الاستقرار. ولمس العجلة أو سحبها عكسيًا يغلق الصمام فتتوقف الحرارة حيث هي.",
+          "انتظر استقرار حرارة النحاس: راقب ترمومتر النحاس وشريطه المكبّر (نافذته تعرض ست درجات فوق القيمة الواقفة وتحتها بخط أحمر عندها بالضبط) حتى يقف العمود عند قراءة واحدة تمامًا، ثم اضغط زر «تسجيل حرارتي الاستقرار» فيُختم الرقمان الواقفان على الترمومترين: حرارة البخار T_1 وحرارة الاستقرار T_2. التسجيل مرفوض قبل الثبات الكامل.",
+          "ارفع صندوق البخار وقرص الإبونيت معًا بيدك بلمس الصندوق المرسوم في المشهد (أو زر التسجيل الذي صار زر الرفع): يجلس الصندوق على قرص النحاس مباشرة فتصعد حرارته فوق الاستقرار نحو حرارة البخار، ويقف قرص الإبونيت جانبًا.",
+          "راقب ترمومتر النحاس حتى تتجاوز حرارته الاستقرار بـ 9 °C على الأقل، ثم المس الصندوق لرفعه بيدك: يبدأ التبريد وساعة الإيقاف المرسومة من الصفر معًا من قاعدة زمن واحدة. ولو تركت الحرارة حتى +18 °C رفعت المنصة الصندوق تلقائيًا عند حد الأمان.",
+          "عند كل علامة 30 s تتجمد ساعة الإيقاف والترمومتر عند قيمتي العلامة: اقرأهما على الجهازين واضغط زر «تسجيل الصف» فيُختم الزمن والحرارة الواقفان نفسيهما. كرر التسجيل عند كل علامة حتى يكتمل التبريد.",
+          "افتح جدول قراءاتك بزر الجدول داخل مساحة العمل لمراجعة صفوف إعدادك الحالي وحالة بوابات الاستخراج وحذف أي صف، وتابع التبريد حتى تكتمل البوابات المعلنة: 12 صفًا على الأقل، ومدى زمني 330 s على الأقل بين أول صف وآخره، و3 صفوف على الأقل فوق حرارة الاستقرار و4 على الأقل تحتها، وآخر صف تحت الاستقرار بـ 11 °C على الأقل.",
+          "انزل إلى قسم الرسم والاستخراج أسفل مساحة العمل: اختر إعدادك من شرائح الاستخراج إن بدّلت الإعدادات، واقرأ رسم منحنى التبريد من صفوفك مع منحنى قانون نيوتن الملائم لها والمماس عند حرارة الاستقرار، وخطوات الاستخراج بأرقامك: المساحة من قطرك، ثم ثابت التبريد β من الملاءمة، ثم الميل عند حرارة الاستقرار، ثم K ونسبة خطئك عن المقبول 0.170 W/(m·K)، ثم اضغط زر الإنهاء. وبلوحة المفاتيح: ركّز على مساحة العمل، فالأسهم الرأسية تنقّل الاختيار بين صينية الإعدادات وعجلة الصمّام وصندوق البخار (المختار يحمل إطارًا أخضر متقطعًا)، والأسهم الأفقية تبدّل الإعداد عند اختياره، وEnter يشغّل الصمّام أو الرفع."
+        ],
+        extract:"من أرقامك أنت: كل قيمة في التجربة مختومة من جهاز مرسوم كما وقفت عليه: الكتلة من إبرة الميزان القرصي عند أصغر تدريج 1 g، والقطر من الفرجار عند 0.05 mm، والسُمك من الميكرومتر عند 0.01 mm، والحرارات من الترمومترات عند 0.5 °C، وأزمنة الصفوف من ساعة الإيقاف المرسومة عند علاماتها. تحسب المنصة المساحة A من قطرك، ثم تلائم قانون نيوتن للتبريد (الحرارة تساوي حرارة الغرفة زائد مقدار يتناقص أسيًا بثابت β) لصفوفك كلها بالمربعات الصغرى فتخرج β، والميل عند حرارة الاستقرار يساوي β في زيادة الاستقرار على حرارة الغرفة، ثم K يساوي كتلتك في الحرارة النوعية المعلنة للنحاس في سُمكك في هذا الميل، مقسومًا على مساحتك في فرق حرارة الاستقرار. تُقارن K بالمقبولة 0.170 W/(m·K) وتحسب نسبة خطئك ودرجتك منها. والبوابات معلنة وصادقة: لا تسجيل للحرارتين قبل الاستقرار الكامل، ولا بدء للتبريد قبل تجاوز الاستقرار بـ 9 °C، ولا استخراج قبل اكتمال بوابات الصفوف المعلنة على إعداد واحد.",
+        watch:"أخطاء شائعة: قراءة حرارة النحاس قبل ثباتها واعتبارها حرارة الاستقرار، فالاتزان لا ينعقد والحرارة تصعد، وتخرج T_2 أقل من الحقيقية وفرق الحرارة أكبر منه والميل غير مقابل له. وأخذ ميل منحنى التبريد عند أوله أو آخره بدل حرارة الاستقرار، فالميل يتغير على طول المنحنى ولا يوازن تيار التوصيل إلا عند T_2. وبدء التبريد قريبًا من الاستقرار قبل تجاوزها بـ 9 °C، فلا تحمل الصفوف ما يكفي فوقها لأخذ الميل عندها بثقة. وحذف صفوف من أول المنحنى أو آخره فيضيق المدى الزمني تحت بوابة 330 s. والظن أن تبديل الإعداد يمسح عملك: كل إعداد عينة مستقلة بقياساتها وصفوفها المحفوظة. وقراءة القطر من المسطرة العلوية للفرجار وحدها دون الشريط المكبّر، فالفيرنيري يُقرأ عند خطه الأحمر بدقة 0.05 mm."
+      },
+      en:{
+        aim:"To measure the thermal conductivity K of ebonite by Lee's disc method: you first measure the mass of the brass disc on the dial balance, the diameter of the two discs with the vernier caliper, the thickness of the ebonite disc with the micrometer and the room temperature, then you heat the assembly with steam until the brass temperature settles and read the two steady temperatures, then you lift the chest, heat the brass alone above the steady temperature, lift the chest again so the brass cools alone, and record its cooling curve at 30 s marks, and from the slope of the curve at the steady temperature exactly you extract K. The three disc setups at the top of the workspace are the samples of this experiment: each setup has its own disc with its thickness, mass, diameter and steady temperatures from the bench generator, every setup's measurements, rows and extraction are preserved, and completing one setup is enough.",
+        idea:"The idea is two balances that close each other. At the steady state the brass temperature stands still, so the heat entering it by conduction through the ebonite disc equals what it loses to the room in the same time, and the conduction current is known from Fourier's law once you know the temperature difference across the disc, its thickness and its area. But the loss rate of the brass cannot be measured directly during the steady state because nothing changes then, so it is measured from its free cooling curve: when the brass cools alone it loses at the same rate it was losing at every temperature, so the slope of the cooling curve at the steady temperature exactly is the loss rate corresponding to the conduction current you computed, and from their equality K comes out. That is why the whole experiment is built around one moment: the slope at T_2 and at no other temperature.",
+        steps:[
+          "Choose a disc setup by touching its cell on the tray drawn at the top of the workspace (setup 1, 2 or 3): each setup has an ebonite disc of a different thickness from the generator range with its own mass, diameter and steady temperatures, every setup keeps its measurements and rows exactly as you left them, and completing one setup is enough to finish the experiment.",
+          "Measurement step 1: read the mass of the brass disc on the drawn dial balance (its needle stands at the mass, and its least count is 1 g) and read the diameter of the two discs on the drawn vernier caliper, checking your reading on the magnified vernier strip below it: its red line stands at your reading and its graduations are 0.05 mm. Then press the record the brass mass and diameter button and the two standing numbers themselves will be stamped, for there are no typing boxes on this bench.",
+          "Measurement step 2: read the thickness of the ebonite disc on the drawn micrometer, checking it on its magnified strip (its graduations are 0.01 mm), and read the room temperature on the drawn room thermometer and its magnified strip (its graduations are 0.5 °C), then press the record button and the two standing numbers will be stamped.",
+          "Open the steam valve by hand: touch the drawn valve wheel above the steam chest and it turns and opens at the moment of the touch, or drag it in a circle round its centre and it follows your hand and opens once you pass fifty degrees. The steam flows, the steam thermometer stands at its temperature, and the brass temperature rises through the ebonite disc towards the steady state. Touching the wheel again, or dragging it back, closes the valve and the temperature holds where it is.",
+          "Wait for the brass temperature to settle: watch the brass thermometer and its magnified strip (its window shows six degrees above and below the standing value with a red line exactly at it) until the column stands at one reading completely, then press the record the two steady temperatures button and the two numbers standing on the two thermometers will be stamped: the steam temperature T_1 and the steady temperature T_2. Recording is refused before complete settling.",
+          "Lift the steam chest and the ebonite disc together by hand by touching the drawn chest in the scene (or the record button, which has become the lift button): the chest sits directly on the brass disc, so its temperature rises above the steady state towards the steam temperature, and the ebonite disc stands aside.",
+          "Watch the brass thermometer until its temperature passes the steady temperature by at least 9 °C, then touch the chest to lift it by hand: the cooling and the drawn stopwatch start together from zero from one time base. If you leave the temperature to +18 °C the bench lifts the chest automatically at the safety limit.",
+          "At each 30 s mark the stopwatch and the thermometer freeze at the mark values: read both on the two instruments and press Record row, and the standing time and temperature themselves will be stamped. Repeat the recording at each mark until the cooling completes.",
+          "Open your readings table with the table button inside the workspace to review the rows of your current setup and the extraction gate status and delete any row, and continue the cooling until the stated gates are complete: at least 12 rows, a time span of at least 330 s between the first row and the last, at least 3 rows above the steady temperature and at least 4 below it, and a last row at least 11 °C below the steady temperature.",
+          "Go down to the graph and extraction section below the workspace: choose your setup from the extraction chips if you switched setups, and read the graph of the cooling curve from your rows with the fitted Newton's law curve and the tangent at the steady temperature, and the extraction steps in your own numbers: the area from your diameter, then the cooling constant β from the fit, then the slope at the steady temperature, then K and your percentage error against the accepted 0.170 W/(m·K), then press the finish button. On the keyboard: focus the workspace, the vertical arrows move the selection between the setup tray, the valve wheel and the steam chest (the selected control carries a dashed teal frame), the horizontal arrows change the setup when it is selected, and Enter activates the valve or the lift."
+        ],
+        extract:"From your own numbers: every value in the experiment is stamped from a drawn instrument exactly as it stood on it: the mass from the needle of the dial balance at its 1 g least count, the diameter from the caliper at 0.05 mm, the thickness from the micrometer at 0.01 mm, the temperatures from the thermometers at 0.5 °C, and the row times from the drawn stopwatch at its marks. The bench computes the area A from your diameter, then fits Newton's law of cooling (the temperature equals the room temperature plus a quantity decaying exponentially with the constant β) to all your rows by least squares, giving β, and the slope at the steady temperature equals β times the excess of the steady temperature over the room temperature, and then K equals your mass times the stated specific heat of brass times your thickness times this slope, divided by your area times the steady temperature difference. K is compared with the accepted 0.170 W/(m·K) and your percentage error and your score are computed from it. The gates are stated and honest: no recording of the two temperatures before complete settling, no starting the cooling before passing the steady temperature by 9 °C, and no extraction before the stated row gates are complete on one setup.",
+        watch:"Common mistakes: reading the brass temperature before it has settled and treating it as the steady temperature, for the balance does not hold while the temperature is rising, and T_2 comes out below the true value with a larger temperature difference and a slope that does not correspond to it. Taking the slope of the cooling curve at its start or its end instead of at the steady temperature, for the slope changes along the curve and balances the conduction current only at T_2. Starting the cooling close to the steady temperature before passing it by 9 °C, so the rows do not carry enough above it to take the slope there with confidence. Deleting rows from the start or the end of the curve so the time span falls below the 330 s gate. Thinking that changing the setup wipes your work: every setup is an independent sample with its measurements and rows preserved. And reading the diameter from the upper scale of the caliper alone without the magnified strip, for the vernier is read at its red line to 0.05 mm."
+      }
+    }
+  },
+  75:{
+    n:75,kind:"bench",
+    formula:"T_m = \\frac{T_1 + T_2 + \\cdots + T_n}{n}",
+    init(session){
+      const B={tubes:mp2GenTubes(),cur:0,gSamp:0,tblOpen:false,sel:"F",tab:"t",lastMs:Date.now()};
+      session.bench=B;
+      mp2Load(session,0);
+    },
+    instructions:{
+      ar:{
+        aim:"قياس نقطة انصهار شمع البرافين من منحنى التسخين نفسه: تسخّن أنبوبة الشمع في حمام مائي على موقد بلهب تختاره بنفسك من وحدة الموقد المرسومة، وتقرأ الترمومتر على شريطه المكبّر عند علامات 30 s على ساعة الإيقاف المرسومة وتسجّل الصفوف أثناء صعود الحرارة وثباتها عند الذوبان وصعودها من جديد، ثم ترفع الأنبوبة من الحمام بيدك وتسجّل منحنى تبريد يؤكد الرقم نفسه من هضبة التجمد، وتستخرج نقطة الانصهار من متوسط قراءات هضبتك. أنابيب الشمع الثلاث أعلى مساحة العمل هي عينات التجربة: كميات شمعها ×0.9 و×1.0 و×1.1 من مدى المولّد، ولكل أنبوبة حرارتا غرفتها وصفوفها واستخراجها المحفوظة، وإكمال أنبوبة واحدة يكفي.",
+        idea:"الفكرة أن تغير الحالة يبتلع الحرارة. ما دام الشمع صلبًا ترتفع حرارته بالتسخين، فإذا بلغ نقطة الانصهار بدأ يذوب، وكل حرارة تدخل بعدها تذهب إلى كسر روابط البلورة وتحويل الصلب إلى سائل لا إلى رفع الحرارة، فيقف الترمومتر عند هضبة ثابتة طوال الذوبان، وهذه الهضبة هي بصمة المادة ونقطة انصهارها. لكن الترمومتر يقرأ محيطه أيضًا: بلهب قوي يسخن محيط الأنبوبة أسرع من ذوبان الشمع فيتجاوز الترمومتر نقطة الانصهار أثناء الذوبان نفسه وتتشوه الهضبة، وهذا التجاوز الحراري هو خصمك الحقيقي في هذه التجربة، وعلاجه بيدك: لهب هادئ، أو خفض اللهب عند بدء الذوبان. ومنحنى التبريد يعيد المشهد معكوسًا: يعبر الشمع السائل نقطة انصهاره متجمدًا فتثبت الحرارة عند الرقم نفسه، فيتأكد القياس من منحنيين مستقلين.",
+        steps:[
+          "اختر أنبوبة الشمع بلمس خليتها على الصينية المرسومة أعلى مساحة العمل (كمية ×0.9 أو ×1.0 أو ×1.1): كمية الشمع تغيّر زمن الذوبان والتجمد لا نقطة الانصهار، وكل أنبوبة تحتفظ بصفوفها وحالتها كما تركتها، وإكمال أنبوبة واحدة يكفي لإنهاء التجربة.",
+          "اختر شدة اللهب بلمس وسادتها على وحدة الموقد المرسومة يمين المشهد (هادئ أو متوسط أو عنيف): الوسادة المختارة تحمل إطارًا برتقاليًا ولهبها مرسوم بحجمه، ويجوز تبديل اللهب قبل الإشعال أو في أي لحظة أثناء التسخين.",
+          "أشعل الموقد بلمس الموقد المرسوم نفسه أسفل الحمام (أو زر التسجيل الذي صار زر الإشعال): يشتعل اللهب بحجمه المختار ويبدأ التسخين وساعة الإيقاف المرسومة من الصفر معًا من قاعدة زمن واحدة، والترمومتر يقف عند حرارة الغرفة قبل الإشعال.",
+          "عند كل علامة 30 s تتجمد ساعة الإيقاف والترمومتر عند قيمتي العلامة: اقرأ حرارة الشمع على الترمومتر المرسوم في الأنبوبة ودقّقها على شريطه المكبّر بجانبه (نافذته تعرض ست درجات فوق القيمة الواقفة وتحتها بخط أحمر عندها بالضبط، وتدريجه 0.5 °C)، ثم اضغط زر «تسجيل صف التسخين» فيُختم الزمن والحرارة الواقفان نفسيهما، فلا خانات كتابة في هذه المنصة.",
+          "راقب المنحنى وهو يتشكل من صفوفك: صعود منتظم ما دام الشمع صلبًا، ثم ثبات عند هضبة الذوبان، والهضبة الصالحة للاستخراج 3 قراءات متتالية على الأقل لا يتجاوز انتشارها 1.0 °C. ولو اخترت اللهب العنيف سترى القراءات تتجاوز نقطة الانصهار أثناء الذوبان فلا تتكون هضبة صالحة: جرّب بنفسك، ثم اخفض اللهب إلى الهادئ بلمس وسادته أثناء الذوبان لترى الهضبة تستقيم، أو أعد تشغيل الأنبوبة من زر الإعادة في جدولها.",
+          "واصل التسخين والتسجيل بعد اكتمال الذوبان حتى ترتفع الحرارة فوق الهضبة من جديد، فتفتح وسادة «إنهاء التسخين والانتقال إلى التبريد» على وحدة الموقد بعد صفين على الأقل فوق متوسط الهضبة بـ 1.5 °C أو عند بلوغ الحرارة 66 °C: المس الوسادة لإنهاء التسخين (وزر التسجيل يقوم بالمقام نفسه حين تفتح).",
+          "ارفع الأنبوبة من الحمام بيدك: المس الأنبوبة المرسومة في المشهد أو اسحبها إلى أعلى، فيبدأ تبريد الشمع السائل في الهواء على حاملها وساعة إيقاف التبريد من الصفر.",
+          "سجّل صفوف التبريد عند كل علامة 30 s بالطريقة نفسها من ساعة الإيقاف والترمومتر الواقفين وزر التسجيل، 8 صفوف على الأقل، حتى يعبر الشمع نقطة انصهاره متجمدًا فتثبت الحرارة عند هضبة التجمد ثم تنخفض من جديد ويكتمل التبريد.",
+          "افتح جدول قراءاتك بزر الجدول داخل مساحة العمل لمراجعة جدولَي التسخين والتبريد على أنبوبتك الحالية وحالة بوابات الاستخراج وحذف أي صف شاذ، وزر الإعادة فيه يعيد تشغيل الأنبوبة الحالية من الصفر إن أردت.",
+          "انزل إلى قسم الرسم والاستخراج أسفل مساحة العمل: اختر أنبوبتك من شرائح الاستخراج إن بدّلت الأنابيب، واقرأ رسمَي منحنى التسخين ومنحنى التبريد من صفوفك مع مستوى الهضبة على كل منهما، وخطوات الاستخراج بأرقامك: قراءات هضبة الذوبان، ثم متوسطها نقطة انصهارك، ثم تأكيد هضبة التجمد، ثم نسبة خطئك عن المقبول 56.0 °C، ثم اضغط زر الإنهاء. وبلوحة المفاتيح: ركّز على مساحة العمل، فالأسهم الرأسية تنقّل الاختيار بين صينية الأنابيب ووحدة اللهب والموقد والأنبوبة (المختار يحمل إطارًا أخضر متقطعًا)، والأسهم الأفقية تبدّل الأنبوبة أو اللهب عند اختيارهما، وEnter يشعل الموقد أو يرفع الأنبوبة أو ينهي التسخين حسب الاختيار والخطوة."
+        ],
+        extract:"من أرقامك أنت: كل صف مختوم من ساعة الإيقاف المرسومة وترمومتر الشمع المرسوم كما وقفا عند علامته، والحرارة عند أصغر تدريج الترمومتر 0.5 °C. تبحث المنصة في صفوف تسخينك عن أطول سلسلة من القراءات المتتالية التي لا يتجاوز انتشارها 1.0 °C وطولها 3 قراءات على الأقل، فهذه هي هضبة الذوبان، ونقطة الانصهار هي المتوسط الحسابي لقراءاتها، وتُعرض القراءات نفسها في خطوات الاستخراج. ثم تبحث في صفوف تبريدك عن هضبة التجمد بالطريقة نفسها، ولا يثبت القياس إلا إذا اتفق متوسطها مع متوسط هضبة التسخين ضمن 2.0 °C. تُقارن نقطة الانصهار بالمقبولة 56.0 °C وتحسب نسبة خطئك ودرجتك من خطأ هضبة التسخين. والبوابات معلنة وصادقة: لا استخراج قبل 10 صفوف تسخين وهضبة صالحة وصفين فوقها، ولا إنهاء قبل 8 صفوف تبريد وهضبة تجمد متفقة، واللهب العنيف مرفوض ببنائه نفسه لأن تجاوزه يجعل انتشار قراءات الذوبان أوسع من نطاق الهضبة المعلن.",
+        watch:"أخطاء شائعة: التسخين بلهب عنيف طوال الوقت ثم توقع هضبة نظيفة، فالتجاوز الحراري يرفع القراءات فوق نقطة الانصهار أثناء الذوبان نفسه ويشوّه الهضبة حتى ترفض بوابة الاستخراج القياس وتسمي السبب والحل. وإنهاء التسخين أثناء الهضبة قبل أن ترتفع الحرارة فوقها بصفين، فلا دليل أن الذوبان اكتمل وأن الهضبة ليست وقفة عابرة. وقراءة الترمومتر من عموده وحده دون الشريط المكبّر، فالتدريج نصف درجة والشريط يجعل نصف الدرجة مقروءًا بثقة. وإيقاف التبريد قبل ظهور هضبة التجمد، فالتأكيد نصف القياس. وحذف صفوف من وسط الهضبة فينكسر تتابعها وتضيع أطول سلسلة. والظن أن تبديل الأنبوبة يمسح عملك: كل أنبوبة عينة مستقلة بصفوفها المحفوظة، وكمية شمعها تغيّر أزمنة الذوبان والتجمد لا نقطة الانصهار."
+      },
+      en:{
+        aim:"To measure the melting point of paraffin wax from the heating curve itself: you heat the wax tube in a water bath on a burner with a flame you choose yourself from the drawn burner unit, read the thermometer on its magnified strip at 30 s marks on the drawn stopwatch and record the rows while the temperature rises, stands still at the melting and rises again, then lift the tube out of the bath by hand and record a cooling run that confirms the same number from the freezing plateau, and extract the melting point as the mean of your plateau readings. The three wax tubes at the top of the workspace are the samples of this experiment: their wax amounts are ×0.9, ×1.0 and ×1.1 from the generator range, and each tube has its own room temperature, rows and preserved extraction, and completing one tube is enough.",
+        idea:"The idea is that a change of state swallows heat. While the wax is solid its temperature rises with heating, and once it reaches the melting point it starts to melt, and every quantity of heat entering after that goes to breaking the bonds of the crystal and turning solid into liquid, not to raising the temperature, so the thermometer stands at a constant plateau throughout the melting, and this plateau is the fingerprint of the material and its melting point. But the thermometer also reads its surroundings: on a strong flame the surroundings of the tube heat faster than the wax melts, so the thermometer overshoots the melting point during the melting itself and the plateau is distorted, and this thermal overshoot is your real opponent in this experiment, and its remedy is in your hands: a gentle flame, or lowering the flame at the start of the melting. The cooling curve replays the scene in reverse: the liquid wax crosses its melting point as it freezes, so the temperature stands at the same number, and the measurement is confirmed from two independent curves.",
+        steps:[
+          "Choose a wax tube by touching its cell on the tray drawn at the top of the workspace (amount ×0.9, ×1.0 or ×1.1): the wax amount changes the melting and freezing times, not the melting point, every tube keeps its rows and state exactly as you left them, and completing one tube is enough to finish the experiment.",
+          "Choose the flame level by touching its pad on the drawn burner unit at the right of the scene (gentle, medium or fierce): the chosen pad carries an orange frame and its flame is drawn at its size, and you may change the flame before lighting or at any moment during the heating.",
+          "Light the burner by touching the drawn burner itself below the bath (or the record button, which has become the light button): the flame lights at its chosen size and the heating and the drawn stopwatch start together from zero from one time base, and before lighting the thermometer stands at the room temperature.",
+          "At each 30 s mark the stopwatch and the thermometer freeze at the mark values: read the wax temperature on the drawn thermometer in the tube and check it on the magnified strip beside it (its window shows six degrees above and below the standing value with a red line exactly at it, and its graduations are 0.5 °C), then press Record heating row and the standing time and temperature themselves will be stamped, for there are no typing boxes on this bench.",
+          "Watch the curve form from your rows: a steady rise while the wax is solid, then a standstill at the melting plateau, and a plateau fit for extraction is at least 3 consecutive readings whose spread does not exceed 1.0 °C. If you chose the fierce flame you will see the readings overshoot the melting point during the melting, so no valid plateau forms: try it yourself, then lower the flame to gentle by touching its pad during the melting to see the plateau straighten, or redo the tube from the redo button in its table.",
+          "Keep heating and recording after the melting completes until the temperature rises above the plateau again, and the end the heating and move to the cooling pad on the burner unit opens after at least two rows at least 1.5 °C above the plateau mean or when the temperature reaches 66 °C: touch the pad to end the heating (the record button does the same when it opens).",
+          "Lift the tube out of the bath by hand: touch the drawn tube in the scene or drag it upwards, and the cooling of the liquid wax in the air on its stand and its stopwatch start from zero.",
+          "Record the cooling rows at each 30 s mark in the same way, from the standing stopwatch and thermometer and the record button, at least 8 rows, until the wax crosses its melting point as it freezes, the temperature stands at the freezing plateau and then falls again, and the cooling completes.",
+          "Open your readings table with the table button inside the workspace to review the heating and cooling tables of your current tube and the extraction gate status and delete any odd row, and its redo button restarts the current tube from zero if you wish.",
+          "Go down to the graph and extraction section below the workspace: choose your tube from the extraction chips if you switched tubes, and read the graphs of the heating curve and the cooling curve from your rows with the plateau level on each, and the extraction steps in your own numbers: the melting plateau readings, then their mean as your melting point, then the freezing plateau confirmation, then your percentage error against the accepted 56.0 °C, then press the finish button. On the keyboard: focus the workspace, the vertical arrows move the selection between the tube tray, the flame unit, the burner and the tube (the selected control carries a dashed teal frame), the horizontal arrows change the tube or the flame when they are selected, and Enter lights the burner, lifts the tube or ends the heating according to the selection and the step."
+        ],
+        extract:"From your own numbers: every row is stamped from the drawn stopwatch and the drawn wax thermometer exactly as they stood at its mark, the temperature at the thermometer's least count of 0.5 °C. The bench searches your heating rows for the longest run of consecutive readings whose spread does not exceed 1.0 °C and whose length is at least 3 readings, and this is the melting plateau, and the melting point is the arithmetic mean of its readings, and the readings themselves are displayed in the extraction steps. It then searches your cooling rows for the freezing plateau in the same way, and the measurement stands only if its mean agrees with the mean of the heating plateau within 2.0 °C. The melting point is compared with the accepted 56.0 °C, and your percentage error and your score are computed from the error of the heating plateau. The gates are stated and honest: no extraction before 10 heating rows, a valid plateau and two rows above it, no finishing before 8 cooling rows and an agreeing freezing plateau, and the fierce flame is refused by its own construction because its overshoot makes the spread of the melting readings wider than the stated plateau band.",
+        watch:"Common mistakes: heating on a fierce flame the whole time and then expecting a clean plateau, for the thermal overshoot lifts the readings above the melting point during the melting itself and distorts the plateau until the extraction gate refuses the measurement and names the cause and the remedy. Ending the heating during the plateau before the temperature rises above it by two rows, for there is no proof the melting completed and the plateau is not a passing pause. Reading the thermometer from its column alone without the magnified strip, for the graduation is half a degree and the strip makes half a degree readable with confidence. Stopping the cooling before the freezing plateau appears, for the confirmation is half the measurement. Deleting rows from the middle of the plateau so its consecutiveness breaks and the longest run is lost. And thinking that changing the tube wipes your work: every tube is an independent sample with its rows preserved, and its wax amount changes the melting and freezing times, not the melting point."
+      }
+    }
+  }
+});
+LAB_BENCH_BUILDERS[74]=buildLd2Bench;
+LAB_BENCH_BUILDERS[75]=buildMp2Bench;
+</script>
 
 
 </body>
