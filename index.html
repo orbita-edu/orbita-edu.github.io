@@ -84150,6 +84150,944 @@ LAB_BENCH_BUILDERS[90]=buildMel2Bench;
 </script>
 
 
+<script>
+"use strict";
+/* ============================================================
+   HEAT ROUND H1: Experiments 2 and 3 rebuilt to the realistic
+   bench paradigm. One unified drawn workspace per experiment,
+   direct manipulation only (taps on the drawn controls, a
+   circular drag on the drawn timer knob), no HTML sliders and
+   no typed boxes for physical quantities: every recorded value
+   is stamped from the standing displayed value of the drawn
+   instrument that measures it. Generators, gates, tolerances
+   and scoring formulas are the shipped ones, unchanged. The
+   one declared model change is organisational, not physical:
+   in Experiment 2 the three vessel types are now SAMPLES with
+   preserved rows, clocks and extractions (the shipped bench
+   cleared the rows on a vessel switch); the cooling model,
+   the vessel constants, the time scale and the extraction
+   gate are untouched. In Experiment 3 the four metals already
+   preserved their rows and still do.
+   SINGLE SOURCE OF TRUTH: CL2 (Exp 2) and CAL2 (Exp 3) each
+   define every physical constant and every measurement
+   geometry value exactly once; the scene drawing, the panel
+   displays, the row stamps and the extraction all read them.
+   ============================================================ */
+
+/* ---------------- Experiment 2: Newton's law of cooling ---------------- */
+const CL2={
+  TS:8, /* experiment seconds per real second (def.model.timeScale) */
+  GEO:{W:720,H:470,
+    THX_IN:150,THX_OUT:300, /* thermometer tube centre, immersed / in stand */
+    TH_TOP:56,TH_BOT:296,TH_TMIN:-10,TH_TMAX:110, /* scale plate: y of TMAX / TMIN */
+    STRIP:{x:384,y:56,w:44,h:240,win:6}, /* magnified scale strip, +-win deg */
+    WATCH:{x:444,y:64,w:264,h:150}, /* drawn stopwatch unit */
+    WBTN:{x:460,y:158,w:118,h:40}, /* start / pause drawn button */
+    RBTN:{x:590,y:158,w:102,h:40}, /* reset drawn button */
+    SHELF:{x:16,y:372,w:216,h:64,gap:12} /* vessel sample shelf cells */
+  }
+};
+function cl2YOfT(t){const G=CL2.GEO;return G.TH_BOT-(t-G.TH_TMIN)*(G.TH_BOT-G.TH_TOP)/(G.TH_TMAX-G.TH_TMIN);}
+function cl2TempAt(b,tExp){return b.Tamb+(b.T0-b.Tamb)*Math.exp(-LAB_COOL_VESSELS[b.vessel].k*tExp);}
+function cl2DispT(b){return cl2TempAt(b,b.tExp||0);}
+function cl2Sensed(b){return b.immersed?cl2DispT(b):b.Tamb;}
+function cl2WatchText(tExp){
+  const t10=Math.max(0,Math.round(tExp*10)),m=Math.floor(t10/600),st=t10-m*600;
+  return String(m).padStart(2,"0")+":"+String(Math.floor(st/10)).padStart(2,"0")+"."+(st%10);
+}
+function cl2Rows(b){return b.rowsBy[b.vessel];}
+function cl2Extract(rows){
+  if(!rows||rows.length<6)return {ok:false};
+  const fit=labFit(rows,"t","lnV");
+  if(!fit||!(fit.slope<0))return {ok:false,fit:fit};
+  return {ok:true,fit:fit,slope:fit.slope,inter:fit.inter,k:-fit.slope};
+}
+function cl2Gate(b,rows){
+  let mxT=-Infinity,mnT=Infinity;rows.forEach(r=>{mxT=Math.max(mxT,r.T);mnT=Math.min(mnT,r.T);});
+  const range=rows.length?mxT-mnT:0;
+  const firstOk=rows.length?rows[0].T>=b.T0-4:false;
+  const minDiff=rows.length?mnT-b.Tamb:0;
+  return {n:rows.length,range:range,firstOk:firstOk,minDiff:minDiff,
+    ok:rows.length>=6&&range>=40&&firstOk&&minDiff>=12};
+}
+function cl2SceneInner(b){
+  const G=CL2.GEO,dispT=cl2DispT(b),sensed=cl2Sensed(b);
+  const f=Math.max(0,Math.min(1,(dispT-b.Tamb)/Math.max(1,(b.T0-b.Tamb))));
+  const r=Math.round(80+140*f),g=Math.round(130-45*f),bl=Math.round(205-150*f);
+  const rt=Math.min(255,r+34),gt=Math.min(255,g+28),bt=Math.min(255,bl+24);
+  const ph=performance.now()/1000;
+  let steam="";
+  if(f>0.22){
+    const base=0.25+0.5*f;
+    steam=[86,140,194].map((x,i)=>{
+      const oy=(Math.sin(ph*1.3+i*2.1)*3.5).toFixed(1);
+      const op=(base*(0.65+0.35*Math.sin(ph*1.3+i*2.1))).toFixed(2);
+      return `<path d="M${x} 84 q9 -15 0 -30 q-9 -15 0 -28" fill="none" stroke="var(--muted)" stroke-width="3.5" stroke-linecap="round" opacity="${op}" transform="translate(0 ${oy})"/>`;
+    }).join("");
+  }
+  const liq=`<rect x="62" y="146" width="156" height="178" rx="8" fill="url(#cl2LiqG)"/>
+   <ellipse cx="140" cy="146" rx="78" ry="6" fill="rgb(${rt},${gt},${bt})" opacity=".85"/>`;
+  let body="";
+  if(b.vessel==="insulated"){
+    body=`<rect x="48" y="96" width="184" height="238" rx="14" fill="url(#cl2JacketG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect x="62" y="112" width="156" height="212" rx="9" fill="var(--surface)" opacity=".92"/>${liq}
+   <rect x="48" y="92" width="184" height="13" rx="6" fill="url(#cl2RimG)" stroke="var(--ink)" stroke-width="1.2"/>`;
+  }else if(b.vessel==="double"){
+    body=`<rect x="48" y="94" width="184" height="240" rx="13" fill="url(#cl2GlassG)" stroke="var(--muted)" stroke-width="2"/>
+   <rect x="62" y="106" width="156" height="216" rx="10" fill="var(--surface)" opacity=".55" stroke="var(--muted)" stroke-width="1.5"/>${liq}
+   <rect x="48" y="90" width="184" height="13" rx="6" fill="url(#cl2RimG)" stroke="var(--ink)" stroke-width="1.2"/>`;
+  }else{
+    body=`<rect x="56" y="100" width="168" height="232" rx="10" fill="url(#cl2MetalG)" stroke="var(--ink)" stroke-width="1.5"/>${liq}
+   <rect x="48" y="92" width="184" height="14" rx="7" fill="url(#cl2RimG)" stroke="var(--ink)" stroke-width="1.2"/>`;
+  }
+  /* thermometer: one drawn instrument, two standing places */
+  const tx=b.immersed?G.THX_IN:G.THX_OUT;
+  let ticks="";
+  for(let t=G.TH_TMIN;t<=G.TH_TMAX;t++){
+    const y=cl2YOfT(t),len=t%10===0?12:(t%5===0?9:6);
+    ticks+=`<line class="${t%10===0?"ins-tick-l":"ins-tick"}" x1="${tx+11}" y1="${y.toFixed(1)}" x2="${tx+11+len}" y2="${y.toFixed(1)}"/>`;
+    if(t%10===0)ticks+=`<text class="ins-num" x="${tx+26}" y="${(y+3.5).toFixed(1)}" text-anchor="end">${t}</text>`;
+  }
+  const cTop=cl2YOfT(sensed);
+  const bulbY=G.TH_BOT+16;
+  const thermo=`<g id="cl2Thermo">
+   <rect x="${tx-22}" y="30" width="56" height="300" fill="#ffffff" opacity="0"/>
+   <rect x="${tx-16}" y="36" width="44" height="${G.TH_BOT-G.TH_TOP+34}" rx="8" class="ins-plate"/>
+   <rect x="${tx-6}" y="42" width="12" height="${G.TH_BOT-42+8}" rx="6" class="ins-glass"/>
+   <rect x="${tx-2.6}" y="${cTop.toFixed(1)}" width="5.2" height="${(bulbY-cTop).toFixed(1)}" class="ins-liquid"/>
+   <circle cx="${tx}" cy="${bulbY}" r="11" class="ins-glass"/><circle cx="${tx}" cy="${bulbY}" r="6.5" class="ins-liquid"/>
+   ${ticks}
+   <text class="ins-unit" x="${tx+6}" y="28" text-anchor="middle">°C</text>
+  </g>
+  ${b.immersed?"":`<rect x="${G.THX_OUT-26}" y="330" width="52" height="10" rx="3" fill="url(#cl2MetalG)" stroke="var(--ink)" stroke-width="1.2"/><rect x="${G.THX_OUT-3}" y="300" width="6" height="32" fill="url(#cl2MetalG)" stroke="var(--ink)" stroke-width="1"/>`}`;
+  /* magnified scale strip: the +-win degrees around the sensed value */
+  const S=G.STRIP,sY=v=>S.y+S.h/2-(v-sensed)*(S.h/(2*S.win));
+  let stripTicks="";
+  for(let d=-S.win;d<=S.win;d++){
+    const v=Math.round(sensed)+d,y=sY(v);if(y<S.y+2||y>S.y+S.h-2)continue;
+    stripTicks+=`<line class="ins-tick-l" x1="${S.x+S.w-14}" y1="${y.toFixed(1)}" x2="${S.x+S.w-2}" y2="${y.toFixed(1)}"/><text class="ins-num" x="${S.x+3}" y="${(y+3.5).toFixed(1)}">${v}</text>`;
+  }
+  const strip=`<g id="cl2Strip">
+   <rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="6" class="ins-plate"/>
+   ${stripTicks}
+   <line x1="${S.x+2}" y1="${sY(sensed).toFixed(1)}" x2="${S.x+S.w-2}" y2="${sY(sensed).toFixed(1)}" stroke="#d43a2f" stroke-width="2.4"/>
+   <text class="ins-lc" x="${S.x+S.w/2}" y="${S.y+S.h+16}" text-anchor="middle">${T("مقياس مكبّر","Magnified")}</text>
+  </g>`;
+  /* drawn stopwatch unit: one clock for the model and the display */
+  const W=G.WATCH,wb=G.WBTN,rb=G.RBTN;
+  const watch=`<g id="cl2Watch">
+   <rect x="${W.x}" y="${W.y}" width="${W.w}" height="${W.h}" rx="12" fill="url(#cl2PsuG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect x="${W.x+16}" y="${W.y+14}" width="${W.w-32}" height="52" rx="6" fill="#171f24"/>
+   <text x="${W.x+W.w/2}" y="${W.y+52}" text-anchor="middle" fill="#dfe7ea" font-size="30" font-weight="700" font-family="monospace" dir="ltr">${cl2WatchText(b.tExp||0)}</text>
+   <text x="${W.x+W.w/2}" y="${W.y+82}" text-anchor="middle" fill="${b.running?"#7fb069":"#9fb2ba"}" font-size="11" font-weight="700">${b.running?T("يمرّ زمن التجربة","EXPERIMENT TIME RUNNING"):T("زمن التجربة متوقف","EXPERIMENT TIME HELD")}</text>
+   <rect x="${wb.x}" y="${wb.y}" width="${wb.w}" height="${wb.h}" fill="#ffffff" opacity="0"/>
+   <rect x="${wb.x}" y="${wb.y}" width="${wb.w}" height="${wb.h}" rx="8" fill="${b.running?"#8a5f06":"var(--teal)"}"/>
+   <text x="${wb.x+wb.w/2}" y="${wb.y+26}" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">${b.running?T("إيقاف مؤقت","Pause"):((b.tExp||0)>0?T("استئناف","Resume"):T("بدء التشغيل","Start"))}</text>
+   <rect x="${rb.x}" y="${rb.y}" width="${rb.w}" height="${rb.h}" fill="#ffffff" opacity="0"/>
+   <rect x="${rb.x}" y="${rb.y}" width="${rb.w}" height="${rb.h}" rx="8" fill="#46525b"/>
+   <text x="${rb.x+rb.w/2}" y="${rb.y+26}" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">${T("تصفير","Reset")}</text>
+   <text class="ins-lc" x="${W.x+W.w/2}" y="${W.y+W.h+18}" text-anchor="middle">${T("ساعة إيقاف زمن التجربة (×٨)","Experiment-time stopwatch (x8)")}</text>
+  </g>`;
+  /* vessel sample shelf: three drawn vessels, rows preserved each */
+  const SH=G.SHELF;
+  const cells=Object.keys(LAB_COOL_VESSELS).map((k,i)=>{
+    const x=SH.x+i*(SH.w+SH.gap),on=k===b.vessel,n=b.rowsBy[k].length;
+    return `<g class="cl2cell" data-v="${k}">
+     <rect x="${x}" y="${SH.y}" width="${SH.w}" height="${SH.h}" fill="#ffffff" opacity="0"/>
+     <rect x="${x}" y="${SH.y}" width="${SH.w}" height="${SH.h}" rx="9" fill="${on?"var(--surface2)":"var(--surface)"}" stroke="${on?"var(--teal)":"var(--line)"}" stroke-width="${on?2.4:1.2}"/>
+     <rect x="${x+14}" y="${SH.y+12}" width="30" height="30" rx="4" fill="${k==="insulated"?"#46655f":(k==="double"?"#b9d2dc":"#aeb9bf")}" stroke="var(--ink)" stroke-width="1.2"/>
+     <text x="${x+54}" y="${SH.y+30}" font-size="13.5" font-weight="700" fill="var(--ink)">${LANG==="en"?LAB_COOL_VESSELS[k].en:LAB_COOL_VESSELS[k].ar}</text>
+     <text x="${x+54}" y="${SH.y+50}" font-size="11.5" fill="var(--muted)">${T("صفوف محفوظة: ","rows kept: ")}${n}</text>
+    </g>`;
+  }).join("");
+  const selFrame=(()=> {
+    if(b.sel==="W")return `<rect x="${W.x-5}" y="${W.y-5}" width="${W.w+10}" height="${W.h+10}" rx="14" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.sel==="H")return `<rect x="${(b.immersed?G.THX_IN:G.THX_OUT)-20}" y="26" width="64" height="308" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    const i=Object.keys(LAB_COOL_VESSELS).indexOf(b.vessel);
+    return `<rect x="${SH.x+i*(SH.w+SH.gap)-4}" y="${SH.y-4}" width="${SH.w+8}" height="${SH.h+8}" rx="11" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  })();
+  return `
+   <defs>
+    <linearGradient id="cl2LiqG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgb(${rt},${gt},${bt})"/><stop offset="1" stop-color="rgb(${r},${g},${bl})"/></linearGradient>
+    <linearGradient id="cl2MetalG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa7ad"/><stop offset=".28" stop-color="#d7dee2"/><stop offset=".55" stop-color="#aeb9bf"/><stop offset="1" stop-color="#828f96"/></linearGradient>
+    <linearGradient id="cl2JacketG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3d5a56"/><stop offset=".3" stop-color="#5d7d77"/><stop offset=".6" stop-color="#46655f"/><stop offset="1" stop-color="#2f4742"/></linearGradient>
+    <linearGradient id="cl2GlassG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfe4ea" stop-opacity=".55"/><stop offset=".5" stop-color="#eef7fa" stop-opacity=".30"/><stop offset="1" stop-color="#b9d2dc" stop-opacity=".55"/></linearGradient>
+    <linearGradient id="cl2RimG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8edef"/><stop offset="1" stop-color="#98a4aa"/></linearGradient>
+    <linearGradient id="cl2PsuG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c4850"/><stop offset="1" stop-color="#232d34"/></linearGradient>
+   </defs>
+   <ellipse cx="180" cy="352" rx="130" ry="7" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="16" y="346" width="688" height="9"/>
+   <rect class="pp-benchfront" x="16" y="355" width="688" height="11"/>
+   ${steam}${body}
+   <rect x="64" y="334" width="152" height="10" rx="3" fill="url(#cl2MetalG)" stroke="var(--ink)" stroke-width="1.2"/>
+   ${thermo}${strip}${watch}
+   ${cells}${selFrame}`;
+}
+function buildCool2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(!b.rowsBy)b.rowsBy={bare:[],insulated:[],double:[]};
+  if(!b.tExpBy)b.tExpBy={bare:0,insulated:0,double:0};
+  if(b.tExp==null)b.tExp=b.tExpBy[b.vessel]||0;
+  if(b.running===undefined)b.running=false;
+  if(b.immersed===undefined)b.immersed=false;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="W";
+  session.rows=b.rowsBy[b.vessel];
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="cl2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="cl2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل تجربة التبريد: المس خلية وعاء على رف العينات لاختياره، والمس الترمومتر لإنزاله في السائل أو رفعه، والمس زر بدء أو إيقاف أو تصفير ساعة الإيقاف المرسومة، والأسهم تنقّل الاختيار بين التحكمات","The cooling workspace: tap a vessel cell on the sample shelf to choose it, tap the thermometer to lower it into the liquid or lift it out, tap the Start, Pause or Reset button of the drawn stopwatch, and the arrow keys move the selection between the controls")}"><svg id="cl2Svg" viewBox="0 0 ${CL2.GEO.W} ${CL2.GEO.H}" role="img" aria-label="${T("منصة تبريد واقعية: وعاء سائل ساخن وترمومتر مرسوم بمقياس مكبر وساعة إيقاف مرسومة تعرض زمن التجربة ورف فيه ثلاثة أوعية كعينات","A realistic cooling bench: a vessel of hot liquid, a drawn thermometer with a magnified scale, a drawn stopwatch displaying experiment time, and a shelf of three vessels as samples")}"></svg></div>
+   <div id="cl2Read" style="margin-top:6px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="cl2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="cl2Rec" style="flex:1;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+     <button type="button" class="btn ghost" id="cl2New" style="min-height:52px">${T("تشغيل جديد","New run")}</button>
+   </div>
+   <p class="small lab-hint" id="cl2Hint"></p>
+   <div id="cl2TblPanel" style="display:none"></div>
+   <div id="cl2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#cl2Hint");
+  const svg=q("#cl2Svg");
+  const paintScene=()=>{
+    if(svg)svg.innerHTML=cl2SceneInner(b);
+    const rows=cl2Rows(b),gate=cl2Gate(b,rows);
+    const st=q("#cl2State");
+    if(st)st.textContent=T("حرارة الوسط ","Ambient temperature ")+"Ta = "+b.Tamb+" °C"+T(" · حرارة السائل الابتدائية "," · initial liquid temperature ")+"T0 = "+b.T0+" °C"+T(" · مقياس الزمن: كل ثانية حقيقية تساوي "," · time scale: one real second equals ")+CL2.TS+T(" ثوانٍ من زمن التجربة، وساعة الإيقاف المرسومة تعرض زمن التجربة نفسه الذي يحكم التبريد. وعاؤك الحالي: "," experiment seconds, and the drawn stopwatch displays the same experiment time that governs the cooling. Your current vessel: ")+(LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar)+T("، وصفوفه المحفوظة "," , its rows kept ")+rows.length+T("، وبوابة الاستخراج "," , and the extraction gate ")+(gate.ok?T("مفتوحة.","is open."):T("تحتاج ٦ صفوف ومدى ٤٠ درجة وصفًا أخيرًا لا يقترب من الوسط أكثر من ١٢ درجة.","needs 6 rows, a 40 degree range and a last row no closer than 12 degrees to ambient."));
+    const rd=q("#cl2Read");
+    if(rd){
+      if(!b.immersed)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("الترمومتر في حامله خارج السائل: عموده يقرأ حرارة الوسط على مقياسه المرسوم وعلى شريطه المكبر، والتسجيل مرفوض ما دام خارجًا. المس الترمومتر نفسه لإنزاله في السائل عبر الغطاء.","The thermometer stands out of the liquid in its stand: its column reads the ambient temperature on its drawn scale and on its magnified strip, and recording is refused while it is out. Tap the thermometer itself to lower it into the liquid through the lid.")}</p>`;
+      else rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("الترمومتر مغمور: اقرأ قمة عموده الأحمر على مقياسه المرسوم، ودقّق في الشريط المكبر بجانبه (تدريجه درجة واحدة)، ثم اضغط «تسجيل الصف» فيُختم زمن الساعة الواقف وقراءتك الواقفة نفسيهما.","The thermometer is immersed: read the top of its red column on its drawn scale, checking on the magnified strip beside it (its graduations are one degree), then press Record row and the standing watch time and your standing reading themselves will be stamped.")}</p>`;
+    }
+    const tb=q("#cl2TblBtn");if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+rows.length+")";
+  };
+  const paint=()=>{paintScene();paintCool2Data(session);};
+  session._cl2Paint=paint;
+  const setVessel=k=>{
+    if(k===b.vessel)return;
+    b.tExpBy[b.vessel]=b.tExp;b.vessel=k;b.tExp=b.tExpBy[k]||0;b.running=false;
+    session.rows=b.rowsBy[k];
+    paint();
+    hint.textContent=T("انتقلت إلى عينة الوعاء «","You moved to the vessel sample «")+(LANG==="en"?LAB_COOL_VESSELS[k].en:LAB_COOL_VESSELS[k].ar)+T("»: صفوفه وساعته واستخراجه محفوظة كما تركتها، وصفوف كل وعاء تبقى في جدوله.","»: its rows, its clock and its extraction are kept exactly as you left them, and every vessel's rows stay in its own table.");
+  };
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#cl2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#cl2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through the
+     letterbox aware transform. Every tap acts at pointerdown
+     itself. Hit areas cover the whole drawing of each control:
+     the whole thermometer with its scale plate, the whole drawn
+     start and reset buttons of the stopwatch, and each whole
+     shelf cell. There is no drag control on this bench, so no
+     drag can be cancelled here; taps are tracked per pointer
+     down and never depend on a later pointerup. */
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/CL2.GEO.W,r.height/CL2.GEO.H);
+    const ox=(r.width-CL2.GEO.W*sc)/2,oy=(r.height-CL2.GEO.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const toggleWatch=()=>{b.running=!b.running;b._lastTs=null;paintScene();};
+  if(svg){
+    svg.addEventListener("pointerdown",e=>{
+      if(session.finished)return;
+      const p=svgPt(e),G=CL2.GEO;
+      const wb=G.WBTN,rb=G.RBTN;
+      if(p.x>=wb.x&&p.x<=wb.x+wb.w&&p.y>=wb.y&&p.y<=wb.y+wb.h){b.sel="W";toggleWatch();return;}
+      if(p.x>=rb.x&&p.x<=rb.x+rb.w&&p.y>=rb.y&&p.y<=rb.y+rb.h){b.sel="W";b.running=false;b.tExp=0;b._lastTs=null;paintScene();hint.textContent=T("صُفّرت ساعة الإيقاف: زمن التجربة عاد إلى الصفر والتبريد عاد إلى بدايته لهذا الوعاء، وصفوفه المسجلة باقية في جدوله.","The stopwatch is reset: experiment time is back to zero and the cooling is back at its start for this vessel, and its recorded rows stay in its table.");return;}
+      const tx=b.immersed?G.THX_IN:G.THX_OUT;
+      if(p.x>=tx-22&&p.x<=tx+34&&p.y>=30&&p.y<=330){
+        b.sel="H";b.immersed=!b.immersed;paintScene();
+        hint.textContent=b.immersed?T("أُنزل الترمومتر في السائل: عموده يعرض الآن حرارة السائل الحقيقية، ويمكنك تسجيل الصفوف.","The thermometer is lowered into the liquid: its column now shows the true liquid temperature, and you can record rows."):T("رُفع الترمومتر إلى حامله: عموده يعرض الآن حرارة الوسط، والتسجيل متوقف حتى تغمره من جديد.","The thermometer is lifted back into its stand: its column now shows the ambient temperature, and recording is paused until you immerse it again.");
+        return;
+      }
+      const SH=G.SHELF;
+      if(p.y>=SH.y&&p.y<=SH.y+SH.h){
+        const keys=Object.keys(LAB_COOL_VESSELS);
+        for(let i=0;i<keys.length;i++){
+          const x=SH.x+i*(SH.w+SH.gap);
+          if(p.x>=x&&p.x<=x+SH.w){b.sel="V";setVessel(keys[i]);return;}
+        }
+      }
+    });
+  }
+  const sceneBox=q("#cl2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const order=["V","W","H"];
+    let ix=order.indexOf(b.sel);if(ix<0)ix=1;
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.sel==="W")toggleWatch();
+      else if(b.sel==="H"){b.immersed=!b.immersed;paintScene();}
+      else{const keys=Object.keys(LAB_COOL_VESSELS);setVessel(keys[(keys.indexOf(b.vessel)+1)%keys.length]);}
+      return;
+    }
+    if((e.key==="ArrowRight"||e.key==="ArrowLeft")&&b.sel==="V"){
+      e.preventDefault();
+      const keys=Object.keys(LAB_COOL_VESSELS),d=e.key==="ArrowRight"?1:-1;
+      setVessel(keys[(keys.indexOf(b.vessel)+d+keys.length)%keys.length]);
+    }
+  });
+  q("#cl2New").onclick=()=>{
+    if(session.finished)return;
+    b.rowsBy[b.vessel]=[];session.rows=b.rowsBy[b.vessel];
+    b.tExpBy[b.vessel]=0;b.tExp=0;b.running=false;b._lastTs=null;
+    paint();
+    hint.textContent=T("بدأ تشغيل جديد لوعاء «","A new run has started for the vessel «")+(LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar)+T("» ومُسحت صفوفه وحدها؛ صفوف الوعاءين الآخرين محفوظة.","» and its rows alone were cleared; the other two vessels' rows are kept.");
+  };
+  q("#cl2Rec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.immersed){hint.textContent=T("الترمومتر خارج السائل: أنزله بلمسه أولًا، فما دام في حامله فهو يقرأ حرارة الهواء لا حرارة السائل، ولا يمكن تسجيل أي صف.","The thermometer is out of the liquid: lower it by tapping it first, because while it rests in its stand it reads the air temperature, not the liquid, and no row can be recorded.");return;}
+    const t=Math.round((b.tExp||0)*10)/10;
+    if(!(t>0.05)){hint.textContent=T("ابدأ التشغيل أولًا من زر ساعة الإيقاف المرسوم واترك السائل يبرد قليلًا، ثم سجّل الصف.","Start the run first from the drawn stopwatch button and let the liquid cool a little, then record the row.");return;}
+    const rows=cl2Rows(b);
+    if(rows.length&&t<=rows[rows.length-1].t+0.05){hint.textContent=T("زمن هذا الصف يجب أن يكون بعد زمن الصف السابق: اترك التبريد يتقدم ثم سجّل.","This row's time must be later than the previous row's time: let the cooling advance, then record.");return;}
+    const Tv=Math.round(cl2DispT(b));
+    if(Tv<=b.Tamb+0.5){hint.textContent=T("حرارة السائل وصلت إلى حرارة الوسط: لا صفوف جديدة ممكنة في هذا التشغيل.","The liquid has reached the ambient temperature: no new rows are possible in this run.");return;}
+    if(Tv>b.T0+0.5){hint.textContent=T("قراءة الترمومتر أعلى من الحرارة الابتدائية المعلنة: راجع موضع الترمومتر.","The thermometer reading is above the stated initial temperature: check the thermometer position.");return;}
+    rows.push({t:t,T:Tv,lnV:Math.log(Tv-b.Tamb)});
+    paint();
+    hint.textContent=T("سُجّل الصف في جدول وعاء «","Row recorded in the table of the vessel «")+(LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar)+T("»: الزمن ","»: time ")+t.toFixed(1)+" s"+T(" والحرارة "," and temperature ")+Tv+" °C"+T(" كما وقفا على الساعة والترمومتر لحظة التسجيل. اترك السائل يبرد أكثر ثم سجّل صفًا آخر."," exactly as they stood on the watch and the thermometer at the moment of recording. Let the liquid cool further, then record another row.");
+  };
+  paint();
+  /* One time base: this loop advances the bench clock, and the
+     cooling model and the drawn stopwatch display both read that
+     same clock, so what the learner reads is always the model. */
+  const loop=now=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(b.running){
+      if(b._lastTs==null)b._lastTs=now;
+      const dt=Math.min(0.1,(now-b._lastTs)/1000);b._lastTs=now;
+      b.tExp=(b.tExp||0)+dt*CL2.TS;b.tExpBy[b.vessel]=b.tExp;
+      paintScene();
+    }else b._lastTs=null;
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintCool2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#cl2TblPanel"),pD=stage.querySelector("#cl2Data");
+  if(!pT||!pD)return;
+  const b=session.bench,rows=cl2Rows(b);
+  const vn=LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar;
+  const gate=cl2Gate(b,rows);
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة الوعاء «","Table of the vessel sample «")}${vn}${T("» وحدها: لكل وعاء جدوله وساعته واستخراجه المحفوظة، وإكمال وعاء واحد يكفي لإنهاء التجربة. كل صف يختم زمن ساعة الإيقاف المرسومة وقراءة الترمومتر المرسوم كما وقفا لحظة التسجيل، وln(T ناقص Ta) محسوب من قراءتك أنت. بوابات الاستخراج المعلنة: ٦ صفوف على الأقل، وصف أول خلال ٤ درجات من T0، ومدى حرارة ٤٠ درجة على الأقل، ولا صف أقرب إلى حرارة الوسط من ١٢ درجة.","» alone: every vessel keeps its own table, clock and extraction, and completing one vessel is enough to finish the experiment. Every row stamps the drawn stopwatch time and the drawn thermometer reading exactly as they stood at the moment of recording, and ln(T minus Ta) is computed from your own reading. The stated extraction gates: at least 6 rows, a first row within 4 degrees of T0, a temperature range of at least 40 degrees, and no row closer than 12 degrees to the ambient temperature.")}</p>`;
+  if(rows.length){
+    th+=`<table class="tt"><thead><tr><th>${T("زمن التجربة t (ث)","Experiment time t (s)")}</th><th>${T("الحرارة T (°م)","Temperature T (°C)")}</th><th>${T("فرق الحرارة T − Ta (°م)","Temperature excess T − Ta (°C)")}</th><th dir="ltr">ln(T − Ta)</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.T).toFixed(1)}</td><td dir="ltr">${(r.T-b.Tamb).toFixed(1)}</td><td dir="ltr">${(+r.lnV).toFixed(3)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delcl2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table>`;
+  }else{
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذا الوعاء: أنزل الترمومتر في السائل، وشغّل ساعة الإيقاف المرسومة، واقرأ الترمومتر على مقياسه المكبر وسجّل في لحظات متباعدة.","No rows yet for this vessel: lower the thermometer into the liquid, start the drawn stopwatch, read the thermometer on its magnified scale and record at well separated moments.")}</p>`;
+  }
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-delcl2]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.delcl2,1);if(session._cl2Paint)session._cl2Paint();});
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: ثابت التبريد من ميل خط اللوغاريتم","Graph and extraction: the cooling constant from the slope of the logarithm line")}</h3>`;
+  if(rows.length>=2){
+    out+=labPlot12(rows.map(r=>({x:r.t,y:r.T-b.Tamb})),{prefix:"cl2C",aria:T("منحنى التبريد من قراءاتك: فرق الحرارة مقابل زمن التجربة","Your cooling curve from your readings: temperature excess against experiment time"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"T − Ta (°C)",xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+    out+=`<p class="small" style="margin:6px 0 0">${T("منحنى التبريد من قراءاتك أنت: فرق الحرارة ينخفض أسيًا، سريعًا في البداية ثم أبطأ كلما اقترب السائل من حرارة الوسط.","Your cooling curve, from your own readings: the temperature excess falls exponentially, fast at first, then more slowly as the liquid nears the ambient temperature.")}</p>`;
+  }
+  if(!gate.ok){
+    const needAr=[],needEn=[];
+    if(gate.n<6){needAr.push("صفوف لا تقل عن ٦ (عندك "+gate.n+")");needEn.push("at least 6 rows (you have "+gate.n+")");}
+    if(!gate.firstOk&&gate.n){needAr.push("صف أول قريب من البداية، خلال ٤ درجات من الحرارة الابتدائية");needEn.push("a first row near the start, within 4 degrees of the initial temperature");}
+    if(gate.range<40){needAr.push("مدى حرارة لا يقل عن ٤٠ درجة (عندك "+Math.round(gate.range)+")");needEn.push("a temperature range of at least 40 degrees (yours is "+Math.round(gate.range)+")");}
+    if(gate.n&&gate.minDiff<12){needAr.push("ألا يقترب أي صف من حرارة الوسط بأقل من ١٢ درجة، فاحذف أي صف أقرب من ذلك");needEn.push("no row closer than 12 degrees to the ambient temperature, so delete any row closer than that");}
+    out+=`<p class="small" style="margin:8px 0 0">${T("لفتح الاستخراج لوعاء «","To unlock the extraction for the vessel «")}${vn}${T("» تحتاج: ","» you need: ")}${LANG==="en"?needEn.join(", "):needAr.join("، ")}.</p>`;
+    pD.innerHTML=out;return;
+  }
+  const ex=cl2Extract(rows);
+  if(!ex.ok){
+    out+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    pD.innerHTML=out;return;
+  }
+  const kAcc=LAB_COOL_VESSELS[b.vessel].k;
+  const pctErr=Math.abs(ex.k-kAcc)/kAcc*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  out+=labPlot12(rows.map(r=>({x:r.t,y:r.lnV})),{prefix:"cl2G",aria:T("رسم لوغاريتم فرق الحرارة مقابل زمن التجربة مع خط أفضل مطابقة","Scatter graph of the logarithm of the temperature excess against experiment time with the best fit line"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"ln(T − Ta)",fit:{slope:ex.slope,inter:ex.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  out+=`<p class="lab-eq" dir="ltr">ln(T − Ta) = ${ex.inter.toFixed(3)} − ${ex.k.toFixed(4)} · t</p>`;
+  const tSpan=rows[rows.length-1].t-rows[0].t,dLn=ex.slope*tSpan;
+  out+=`<div class="lab-extract">
+   <div class="lab-xrow"><span>${T("تغيّر اللوغاريتم على مدى قراءاتك Δln(T − Ta)","Change of the logarithm across your readings, Δln(T − Ta)")}</span><b dir="ltr">${dLn.toFixed(3)}</b></div>
+   <div class="lab-xrow"><span>${T("المدى الزمني لقراءاتك Δt","Time span of your readings, Δt")}</span><b dir="ltr">${tSpan.toFixed(1)} s</b></div>
+   <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δln ÷ Δt","Slope of the best fit line = Δln ÷ Δt")}</span><b dir="ltr">${dLn.toFixed(3)} ÷ ${tSpan.toFixed(1)} = ${ex.slope.toFixed(4)} /s</b></div>
+   <div class="lab-xrow"><span>${T("ثابت التبريد k الذي استخرجته","Your extracted cooling constant k")}</span><b dir="ltr">${ex.k.toFixed(4)} /s</b></div>
+   <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">k = −slope</p>
+   <div class="lab-xrow"><span>${T("القيمة المقبولة لوعاء ","Accepted value for the ")}${vn}</span><b dir="ltr">${kAcc.toFixed(4)} /s</b></div>
+   <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+  </div>
+  <button class="btn primary block" id="cl2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#cl2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    try{window.LAB_REPORT={n:2,rows:rows.map(r=>[+r.t.toFixed(1),r.T,+(r.T-b.Tamb).toFixed(1),+r.lnV.toFixed(3)]),meta:{vessel:b.vessel,Tamb:b.Tamb,T0:b.T0,slope:+ex.slope.toFixed(4),kExt:+ex.k.toFixed(4),kAcc:kAcc},result:{sym:"k",value:+ex.k.toFixed(4),unit:"/s",accepted:kAcc,errPct:pctErr}};}catch(e){}
+    const explain=T(
+      "رسمت اللوغاريتم الطبيعي لفرق الحرارة ln(T ناقص Ta) مقابل زمن التجربة t من قراءاتك أنت على الترمومتر المرسوم وساعة الإيقاف المرسومة، فجاء ميل خط أفضل مطابقة "+ex.slope.toFixed(4)+" لكل ثانية. ولأن الميل يساوي سالب ثابت التبريد، استخرجت k لوعاء "+vn+" مساويًا "+ex.k.toFixed(4)+" لكل ثانية، مقابل القيمة المقبولة "+kAcc.toFixed(4)+" لكل ثانية، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. اللوغاريتم هو ما حوّل منحنى التبريد الأسي إلى خط مستقيم يمكن قياس ميله، وتوزيع قراءاتك على مدى واسع من الحرارة هو ما جعل هذا الميل دقيقًا.",
+      "You plotted the natural logarithm of the temperature difference, ln(T minus Ta), against experiment time t from your own readings on the drawn thermometer and the drawn stopwatch, and the slope of the best fit line came out as "+ex.slope.toFixed(4)+" per second. Because the slope equals minus the cooling constant, you extracted k for the "+vn+" vessel as "+ex.k.toFixed(4)+" per second, against the accepted value of "+kAcc.toFixed(4)+" per second, a percentage error of "+pctErr.toFixed(1)+"%. The logarithm is what turned the exponential cooling curve into a straight line whose slope can be measured, and spreading your readings over a wide temperature range is what made that slope accurate.");
+    completeExp(session.exp,score,explain);
+    if(session._cl2Paint)session._cl2Paint();
+  };
+}
+
+/* ---------------- Experiment 3: specific heat, calorimeter ---------------- */
+const CAL2={
+  P:24, /* heater power, W (def.model.power) */
+  TMIN:20,TMAX:200,TSTEP:5, /* timer knob range and step, s */
+  GEO:{W:800,H:470,
+    THX:170,TH_TOP:30,TH_BOT:270,TH_TMIN:-10,TH_TMAX:110,
+    STRIP:{x:246,y:30,w:42,h:240,win:6},
+    BAL:{cx:690,cy:210,R:74}, /* dial balance geometry */
+    TRAY:{x:16,y:10,w:88,h:56,gap:8}, /* sample tray cells */
+    PSU:{x:296,y:286,w:290,h:144},
+    ROCKER:{x:508,y:298,w:50,h:48},
+    KNOB:{cx:348,cy:388,r:28},
+    PADS:{y:368,h:40,minus:{x:414,w:40},plus:{x:460,w:40}},
+    HEAT:{x:510,y:368,w:64,h:40}
+  }
+};
+function cal2YOfT(t){const G=CAL2.GEO;return G.TH_BOT-(t-G.TH_TMIN)*(G.TH_BOT-G.TH_TOP)/(G.TH_TMAX-G.TH_TMIN);}
+function cal2KnobAngle(tSec){return -135+270*(tSec-CAL2.TMIN)/(CAL2.TMAX-CAL2.TMIN);}
+function cal2BalPt(v,r){const G=CAL2.GEO.BAL,a=(-135+270*v/500)*Math.PI/180;return [G.cx+r*Math.sin(a),G.cy-r*Math.cos(a)];}
+function newCal2Sample(session){
+  const b=session.bench,mm=LAB_MATS[b.mat].mass;
+  if(!b.massByMat)b.massByMat={};
+  if(b.massByMat[b.mat]==null)b.massByMat[b.mat]=5*ri(Math.ceil(mm[0]/5),Math.floor(mm[1]/5));
+  b.massG=b.massByMat[b.mat];
+  b.T1=ri(21,26);
+  b.heated=false;b.heating=false;b.runT2=null;b.T1held=null;b.tUsed=0;b.dispT=b.T1;
+}
+function cal2SceneInner(session){
+  const b=session.bench;
+  const G=CAL2.GEO,P=CAL2.P;
+  const tint=CAL_SAMP_TINT[b.mat]||CAL_SAMP_TINT.aluminium;
+  const f=Math.max(0,Math.min(1,(b.dispT-20)/45));
+  const wt=`rgb(${Math.round(150+50*f)},${Math.round(195-45*f)},${Math.round(225-80*f)})`;
+  const wb=`rgb(${Math.round(105+55*f)},${Math.round(165-40*f)},${Math.round(205-70*f)})`;
+  const ph=performance.now()/1000;
+  let steam="";
+  if(b.dispT>=38||b.heating){
+    const base=b.heating?0.5:0.32;
+    steam=[92,132].map((x,i)=>{
+      const oy=(Math.sin(ph*1.4+i*2.2)*3).toFixed(1);
+      const op=(base*(0.65+0.35*Math.sin(ph*1.4+i*2.2))).toFixed(2);
+      return `<path d="M${x} 104 q8 -13 0 -25 q-8 -12 0 -23" fill="none" stroke="var(--muted)" stroke-width="3.2" stroke-linecap="round" opacity="${op}" transform="translate(0 ${oy})"/>`;
+    }).join("");
+  }
+  const lamp=!b.powerOn?`<circle cx="478" cy="322" r="8" fill="#5d6b78" stroke="var(--ink)" stroke-width="1.2"/>`:(b.heating?`<circle cx="478" cy="322" r="13" fill="#f5c542" opacity=".35"/><circle cx="478" cy="322" r="8" fill="#f5c542" stroke="#8a5f06" stroke-width="1.2"/>`:(b.heated?`<circle cx="478" cy="322" r="8" fill="#7fb069" stroke="#3d5a2e" stroke-width="1.2"/>`:`<circle cx="478" cy="322" r="12" fill="#e0483e" opacity=".30"/><circle cx="478" cy="322" r="8" fill="#e0483e" stroke="#7c231c" stroke-width="1.2"/>`));
+  const coil=(b.heating&&b.powerOn)?`<path d="M96 152 L114 159 L96 166 L114 173 L96 180" fill="none" stroke="#e8762c" stroke-width="7" stroke-linecap="round" opacity=".28"/><path d="M96 152 L114 159 L96 166 L114 173 L96 180" fill="none" stroke="#e8762c" stroke-width="3" stroke-linecap="round"/>`:`<path d="M96 152 L114 159 L96 166 L114 173 L96 180" fill="none" stroke="#5d6b78" stroke-width="3" stroke-linecap="round"/>`;
+  /* thermometer + magnified strip (sensed value is the sample temp) */
+  const sensed=b.dispT,cTop=cal2YOfT(sensed);
+  let ticks="";
+  for(let t=G.TH_TMIN;t<=G.TH_TMAX;t++){
+    const y=cal2YOfT(t),len=t%10===0?11:(t%5===0?8:5);
+    ticks+=`<line class="${t%10===0?"ins-tick-l":"ins-tick"}" x1="${G.THX+8}" y1="${y.toFixed(1)}" x2="${G.THX+8+len}" y2="${y.toFixed(1)}"/>`;
+    if(t%10===0)ticks+=`<text class="ins-num" x="${G.THX+24}" y="${(y+3.5).toFixed(1)}" text-anchor="end">${t}</text>`;
+  }
+  const bulbY=G.TH_BOT+14;
+  const thermo=`<g id="cal2Thermo">
+   <rect x="${G.THX-13}" y="22" width="40" height="${G.TH_BOT-G.TH_TOP+30}" rx="8" class="ins-plate"/>
+   <rect x="${G.THX-5}" y="28" width="10" height="${G.TH_BOT-28+6}" rx="5" class="ins-glass"/>
+   <rect x="${G.THX-2.2}" y="${cTop.toFixed(1)}" width="4.4" height="${(bulbY-cTop).toFixed(1)}" class="ins-liquid"/>
+   <circle cx="${G.THX}" cy="${bulbY}" r="10" class="ins-glass"/><circle cx="${G.THX}" cy="${bulbY}" r="6" class="ins-liquid"/>
+   ${ticks}<text class="ins-unit" x="${G.THX+6}" y="16" text-anchor="middle">°C</text>
+  </g>`;
+  const S=G.STRIP,sY=v=>S.y+S.h/2-(v-sensed)*(S.h/(2*S.win));
+  let stripTicks="";
+  for(let d=-S.win;d<=S.win;d++){
+    const v=Math.round(sensed)+d,y=sY(v);if(y<S.y+2||y>S.y+S.h-2)continue;
+    stripTicks+=`<line class="ins-tick-l" x1="${S.x+S.w-13}" y1="${y.toFixed(1)}" x2="${S.x+S.w-2}" y2="${y.toFixed(1)}"/><text class="ins-num" x="${S.x+3}" y="${(y+3.5).toFixed(1)}">${v}</text>`;
+  }
+  const strip=`<g id="cal2Strip"><rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="6" class="ins-plate"/>${stripTicks}<line x1="${S.x+2}" y1="${sY(sensed).toFixed(1)}" x2="${S.x+S.w-2}" y2="${sY(sensed).toFixed(1)}" stroke="#d43a2f" stroke-width="2.4"/><text class="ins-lc" x="${S.x+S.w/2}" y="${S.y+S.h+16}" text-anchor="middle">${T("مكبّر","Magnified")}</text></g>`;
+  /* dial balance: needle geometry from CAL2.BAL alone */
+  let balTicks="";
+  for(let gv=0;gv<=500;gv+=5){
+    const major=gv%50===0,mid=gv%25===0;
+    const p1=cal2BalPt(gv,G.BAL.R-3),p2=cal2BalPt(gv,G.BAL.R-(major?19:(mid?14:9)));
+    balTicks+=`<line class="${major?"ins-tick-l":"ins-tick"}" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+    if(major){const pn=cal2BalPt(gv,G.BAL.R-34);balTicks+=`<text class="ins-num" x="${pn[0].toFixed(1)}" y="${(pn[1]+4).toFixed(1)}" text-anchor="middle">${gv}</text>`;}
+  }
+  const nd=cal2BalPt(b.massG,G.BAL.R-20);
+  const balance=`<g id="cal2Balance">
+   <rect x="600" y="302" width="190" height="128" fill="url(#cal2WoodG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect x="600" y="302" width="190" height="10" fill="#ffffff" opacity=".14"/>
+   <rect class="pp-cab" x="${G.BAL.cx-86}" y="${G.BAL.cy-86}" width="172" height="178" rx="16"/>
+   <rect class="ins-metal" x="${G.BAL.cx-8}" y="${G.BAL.cy-118}" width="16" height="34"/>
+   <path class="ins-plate" d="M${G.BAL.cx-58} ${G.BAL.cy-118} Q${G.BAL.cx} ${G.BAL.cy-102} ${G.BAL.cx+58} ${G.BAL.cy-118} L${G.BAL.cx+58} ${G.BAL.cy-126} Q${G.BAL.cx} ${G.BAL.cy-112} ${G.BAL.cx-58} ${G.BAL.cy-126} Z"/>
+   <rect x="${G.BAL.cx-27}" y="${G.BAL.cy-150}" width="54" height="24" rx="3" fill="url(#cal2SampG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="${G.BAL.cx-27}" y="${G.BAL.cy-150}" width="54" height="6" rx="3" fill="#ffffff" opacity=".25"/>
+   <circle class="ins-face" cx="${G.BAL.cx}" cy="${G.BAL.cy}" r="${G.BAL.R}"/>
+   ${balTicks}
+   <text class="ins-unit" x="${G.BAL.cx}" y="${G.BAL.cy-38}" text-anchor="middle">g</text>
+   <line class="ins-needle" x1="${G.BAL.cx}" y1="${G.BAL.cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
+   <circle class="ins-hub" cx="${G.BAL.cx}" cy="${G.BAL.cy}" r="6"/>
+   <text class="ins-lc" x="${G.BAL.cx}" y="${G.BAL.cy+52}" text-anchor="middle">LC = 5 g</text>
+  </g>`;
+  /* sample tray: four drawn sample blocks */
+  const TR=G.TRAY;
+  const tray=Object.keys(LAB_MATS).map((k,i)=>{
+    const x=TR.x+i*(TR.w+TR.gap),on=k===b.mat,tn=CAL_SAMP_TINT[k];
+    return `<g class="cal2cell" data-m="${k}">
+     <rect x="${x}" y="${TR.y}" width="${TR.w}" height="${TR.h}" fill="#ffffff" opacity="0"/>
+     <rect x="${x}" y="${TR.y}" width="${TR.w}" height="${TR.h}" rx="8" fill="${on?"var(--surface2)":"var(--surface)"}" stroke="${on?"var(--teal)":"var(--line)"}" stroke-width="${on?2.4:1.2}"/>
+     <rect x="${x+8}" y="${TR.y+9}" width="24" height="17" rx="2" fill="${tn[0]}" stroke="${tn[1]}" stroke-width="1.4"/>
+     <text x="${x+38}" y="${TR.y+23}" font-size="12" font-weight="700" fill="var(--ink)">${LANG==="en"?LAB_MATS[k].en:LAB_MATS[k].ar}</text>
+     <text x="${x+8}" y="${TR.y+46}" font-size="10.5" fill="var(--muted)">${T("صفوف: ","rows: ")}${sessionRowsOf(session,k)}</text>
+    </g>`;
+  }).join("");
+  /* power supply: screen, lamp, rocker, timer knob, step pads, heat pad */
+  const U=G.PSU,RK=G.ROCKER,KB=G.KNOB,PD=G.PADS,HT=G.HEAT;
+  const ka=cal2KnobAngle(b.tSec)*Math.PI/180;
+  const kx=KB.cx+Math.sin(ka)*(KB.r-9),ky=KB.cy-Math.cos(ka)*(KB.r-9);
+  let knobTicks="";
+  for(let tv=CAL2.TMIN;tv<=CAL2.TMAX;tv+=20){
+    const a=cal2KnobAngle(tv)*Math.PI/180;
+    const x1=KB.cx+Math.sin(a)*(KB.r+5),y1=KB.cy-Math.cos(a)*(KB.r+5),x2=KB.cx+Math.sin(a)*(KB.r+11),y2=KB.cy-Math.cos(a)*(KB.r+11);
+    knobTicks+=`<line class="ins-tick" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/><text class="ins-num" x="${(KB.cx+Math.sin(a)*(KB.r+22)).toFixed(1)}" y="${(KB.cy-Math.cos(a)*(KB.r+22)+3.5).toFixed(1)}" text-anchor="middle">${tv}</text>`;
+  }
+  const psu=`<g id="cal2Psu">
+   <rect x="${U.x}" y="${U.y}" width="${U.w}" height="${U.h}" rx="10" fill="url(#cal2PsuG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect x="${U.x+12}" y="${U.y+12}" width="146" height="48" rx="6" fill="#171f24"/>
+   <text x="${U.x+14}" y="${U.y+27}" fill="#dfe7ea" font-size="13" font-weight="700" dir="ltr">P = ${P} W</text>
+   <text x="${U.x+14}" y="${U.y+45}" fill="#dfe7ea" font-size="12" dir="ltr">t = ${b.tSec} s</text>
+   <text x="${U.x+82}" y="${U.y+45}" fill="${b.T1held!=null?"#7fb069":"#9fb2ba"}" font-size="12" dir="ltr">${b.T1held!=null?("T1 = "+b.T1held+" °C"):("Q = "+(P*b.tSec)+" J")}</text>
+   ${lamp}
+   <text x="478" y="348" text-anchor="middle" fill="#dfe7ea" font-size="10.5">${T("المصدر","Supply")}</text>
+   <rect x="${RK.x}" y="${RK.y}" width="${RK.w}" height="${RK.h}" fill="#ffffff" opacity="0"/>
+   <rect x="${RK.x+4}" y="${RK.y+4}" width="${RK.w-8}" height="${RK.h-8}" rx="5" fill="#0f1518" stroke="#5d6b78" stroke-width="1.2"/>
+   <g transform="rotate(${b.powerOn?-13:13} ${RK.x+RK.w/2} ${RK.y+RK.h/2})">
+     <rect x="${RK.x+8}" y="${RK.y+9}" width="${RK.w-16}" height="${RK.h-18}" rx="3" fill="#46525b" stroke="#10151a" stroke-width="1"/>
+     <rect x="${RK.x+10}" y="${RK.y+11}" width="${RK.w-20}" height="4" rx="2" fill="${b.powerOn?"var(--teal)":"#79838a"}"/>
+     <rect x="${RK.x+10}" y="${RK.y+RK.h-15}" width="${RK.w-20}" height="4" rx="2" fill="${b.powerOn?"#79838a":"var(--red)"}"/>
+   </g>
+   <text x="${RK.x+RK.w/2}" y="${RK.y+RK.h+14}" text-anchor="middle" fill="#dfe7ea" font-size="10.5">${b.powerOn?T("يعمل","ON"):T("مطفأ","OFF")}</text>
+   ${knobTicks}
+   <circle cx="${KB.cx}" cy="${KB.cy}" r="${KB.r}" fill="#2b353d" stroke="#5d6b78" stroke-width="1.6"/>
+   <line x1="${KB.cx}" y1="${KB.cy}" x2="${kx.toFixed(1)}" y2="${ky.toFixed(1)}" stroke="#f5c542" stroke-width="3.4" stroke-linecap="round"/>
+   <circle cx="${KB.cx}" cy="${KB.cy}" r="5" fill="#5d6b78"/>
+   <rect x="${PD.minus.x}" y="${PD.y}" width="${PD.minus.w}" height="${PD.h}" fill="#ffffff" opacity="0"/>
+   <rect x="${PD.minus.x}" y="${PD.y}" width="${PD.minus.w}" height="${PD.h}" rx="8" fill="#46525b"/>
+   <text x="${PD.minus.x+PD.minus.w/2}" y="${PD.y+29}" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700">−</text>
+   <rect x="${PD.plus.x}" y="${PD.y}" width="${PD.plus.w}" height="${PD.h}" fill="#ffffff" opacity="0"/>
+   <rect x="${PD.plus.x}" y="${PD.y}" width="${PD.plus.w}" height="${PD.h}" rx="8" fill="#46525b"/>
+   <text x="${PD.plus.x+PD.plus.w/2}" y="${PD.y+29}" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700">+</text>
+   <rect x="${HT.x}" y="${HT.y}" width="${HT.w}" height="${HT.h}" fill="#ffffff" opacity="0"/>
+   <rect x="${HT.x}" y="${HT.y}" width="${HT.w}" height="${HT.h}" rx="8" fill="${b.heating?"#8a5f06":(b.powerOn&&!b.heated?"#c2501e":"#5d6b78")}"/>
+   <text x="${HT.x+HT.w/2}" y="${HT.y+26}" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">${b.heating?T("يسخّن...","Heating..."):(b.heated?T("تم","Done"):T("تسخين","HEAT"))}</text>
+  </g>`;
+  const selFrame=(()=> {
+    if(b.sel==="P")return `<rect x="${RK.x-4}" y="${RK.y-4}" width="${RK.w+8}" height="${RK.h+8}" rx="9" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.sel==="K")return `<circle cx="${KB.cx}" cy="${KB.cy}" r="${KB.r+7}" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.sel==="H")return `<rect x="${HT.x-4}" y="${HT.y-4}" width="${HT.w+8}" height="${HT.h+8}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    const i=Object.keys(LAB_MATS).indexOf(b.mat);
+    return `<rect x="${TR.x+i*(TR.w+TR.gap)-4}" y="${TR.y-4}" width="${TR.w+8}" height="${TR.h+8}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  })();
+  return `
+   <defs>
+    <linearGradient id="cal2SteelG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#aeb6bb"/><stop offset=".3" stop-color="#dde3e6"/><stop offset=".58" stop-color="#b4bdc2"/><stop offset="1" stop-color="#868f95"/></linearGradient>
+    <linearGradient id="cal2WoodG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a7850"/><stop offset=".5" stop-color="#86643f"/><stop offset="1" stop-color="#6f5233"/></linearGradient>
+    <linearGradient id="cal2LidG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8edef"/><stop offset="1" stop-color="#98a4aa"/></linearGradient>
+    <linearGradient id="cal2WaterG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${wt}"/><stop offset="1" stop-color="${wb}"/></linearGradient>
+    <linearGradient id="cal2PsuG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c4850"/><stop offset="1" stop-color="#232d34"/></linearGradient>
+    <linearGradient id="cal2SampG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tint[0]}"/><stop offset="1" stop-color="${tint[1]}"/></linearGradient>
+   </defs>
+   <ellipse cx="140" cy="436" rx="120" ry="6" fill="#000" opacity=".10"/>
+   <ellipse cx="695" cy="436" rx="90" ry="5" fill="#000" opacity=".10"/>
+   <rect class="pp-bench" x="8" y="430" width="784" height="9"/>
+   <rect class="pp-benchfront" x="8" y="439" width="784" height="11"/>
+   ${steam}
+   <path d="M330 292 C330 210 280 150 150 128" fill="none" stroke="var(--ink)" stroke-width="3"/>
+   <rect x="52" y="120" width="160" height="180" rx="7" fill="url(#cal2SteelG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect x="60" y="138" width="144" height="94" fill="url(#cal2WaterG)"/>
+   <ellipse cx="132" cy="138" rx="72" ry="4.5" fill="${wt}"/>
+   ${coil}
+   <line x1="105" y1="106" x2="105" y2="138" stroke="var(--ink)" stroke-width="3.5"/>
+   <rect x="34" y="226" width="196" height="198" rx="4" fill="url(#cal2WoodG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <line x1="99" y1="230" x2="99" y2="420" stroke="rgba(0,0,0,.20)" stroke-width="2"/>
+   <line x1="165" y1="230" x2="165" y2="420" stroke="rgba(0,0,0,.20)" stroke-width="2"/>
+   <rect x="28" y="218" width="208" height="12" rx="4" fill="url(#cal2LidG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <circle cx="66" cy="84" r="9" fill="none" stroke="var(--ink)" stroke-width="3"/>
+   <line x1="66" y1="93" x2="66" y2="200" stroke="var(--ink)" stroke-width="3"/>
+   <rect x="57" y="194" width="18" height="6" rx="2" fill="var(--ink)"/>
+   <rect x="44" y="108" width="176" height="12" rx="6" fill="url(#cal2LidG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="616" y="388" width="52" height="34" rx="3" fill="url(#cal2SampG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="616" y="388" width="52" height="7" rx="3" fill="#ffffff" opacity=".25"/>
+   ${thermo}${strip}${balance}${tray}${psu}${selFrame}`;
+}
+function sessionRowsOf(session,mat){return session.rows?session.rows.filter(r=>r.mat===mat).length:0;}
+function buildCal2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench,P=CAL2.P;
+  if(b.powerOn===undefined)b.powerOn=false;
+  if(b.tSec==null)b.tSec=120;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="K";
+  if(b.runT2===undefined)b.runT2=null;
+  if(b.T1held===undefined)b.T1held=null;
+  if(!b.massG)newCal2Sample(session);
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="cal2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="cal2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل تجربة الحرارة النوعية: المس عينة على صينية العينات لاختيارها، والمس مفتاح مصدر الطاقة لتشغيله، وأدر قرص زمن التسخين بسحبه دائريًا أو بوسادتي الخطوة، والمس وسادة تشغيل السخان، والأسهم تنقّل الاختيار بين التحكمات","The specific heat workspace: tap a sample on the sample tray to choose it, tap the power supply rocker to switch it on, turn the heating time knob by dragging it round or with its step pads, tap the Run heater pad, and the arrow keys move the selection between the controls")}"><svg id="cal2Svg" viewBox="0 0 ${CAL2.GEO.W} ${CAL2.GEO.H}" role="img" aria-label="${T("منصة كالوريمتر واقعية: صندوق عازل وسخان غاطس وترمومتر مرسوم بمقياس مكبر وميزان قرصي مرسوم وصينية عينات ومصدر طاقة بقرص زمن ووسادة تسخين","A realistic calorimeter bench: an insulating box, an immersion heater, a drawn thermometer with a magnified scale, a drawn dial balance, a sample tray, and a power supply with a time knob and a heater pad")}"></svg></div>
+   <div id="cal2Read" style="margin-top:6px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="cal2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="cal2Rec" style="flex:1;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+     <button type="button" class="btn ghost" id="cal2New" style="min-height:52px">${T("تشغيل جديد","New run")}</button>
+   </div>
+   <p class="small lab-hint" id="cal2Hint"></p>
+   <div id="cal2TblPanel" style="display:none"></div>
+   <div id="cal2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#cal2Hint");
+  const svg=q("#cal2Svg");
+  const paintScene=()=>{
+    if(svg)svg.innerHTML=cal2SceneInner(session);
+    const st=q("#cal2State");
+    if(st){
+      const mn=LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar;
+      st.textContent=session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+        :T("عينة ","Sample: ")+mn+T(" · قدرة السخان ثابتة "," · heater power is fixed ")+"P = "+P+" W"+T(" · صفوف كل معدن محفوظة في جدوله، وإكمال معدن واحد يكفي."," · every metal's rows are kept in its own table, and completing one metal is enough.");
+    }
+    const rd=q("#cal2Read");
+    if(rd){
+      if(!b.powerOn)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("مصدر الطاقة مطفأ: لمبته مطفأة وقرص الزمن ووسادة السخان لا يعملان والتسجيل متوقف. شغّله بلمس مفتاحه المتأرجح المرسوم على واجهته.","The power supply is off: its lamp is dark, the time knob and the heater pad do not work, and recording is paused. Switch it on by tapping its drawn rocker switch on its front.")}</p>`;
+      else if(b.heating)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("السخان يعمل: راقب عمود الترمومتر وهو يصعد حتى يستقر عند الحرارة النهائية.","The heater is running: watch the thermometer column climb until it settles at the final temperature.")}</p>`;
+      else if(b.heated)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("انتهى التسخين: اقرأ الكتلة عند إبرة الميزان القرصي المرسوم، والحرارة النهائية عند قمة عمود الترمومتر على شريطه المكبر، ثم اضغط «تسجيل الصف» فتُختم القيم الواقفة نفسها مع الحرارة الابتدائية المحفوظة على شاشة المصدر.","Heating is done: read the mass at the needle of the drawn dial balance, and the final temperature at the top of the thermometer column on its magnified strip, then press Record row and the standing values themselves will be stamped, together with the initial temperature held on the supply screen.")}</p>`;
+      else rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("اقرأ كتلة العينة عند إبرة الميزان وحرارتها الابتدائية على الترمومتر، واختر زمن التسخين بقرص الزمن المرسوم (أو وسادتي خطوته)، ثم المس وسادة «تشغيل السخان».","Read the sample mass at the balance needle and its initial temperature on the thermometer, choose a heating time with the drawn time knob (or its two step pads), then tap the Run heater pad.")}</p>`;
+    }
+    const tb=q("#cal2TblBtn");if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+session.rows.length+")";
+  };
+  const paint=()=>{paintScene();paintCal2Data(session);};
+  session._cal2Paint=paint;
+  const setTSec=v=>{b.tSec=Math.max(CAL2.TMIN,Math.min(CAL2.TMAX,Math.round(v/CAL2.TSTEP)*CAL2.TSTEP));paintScene();};
+  const togglePower=()=>{
+    b.powerOn=!b.powerOn;
+    if(!b.powerOn&&b.heating)b.heating=false;
+    paintScene();
+    hint.textContent=b.powerOn?T("شُغّل مصدر الطاقة: أضاءت لمبته، ويمكنك الآن ضبط زمن التسخين بالقرص وتشغيل السخان وتسجيل الصفوف.","The power supply is on: its lamp is lit, and you can now set the heating time with the knob, run the heater and record rows."):T("أُطفئ مصدر الطاقة: توقف التسخين وثبتت حرارة العينة حيث هي، والتسجيل متوقف حتى تشغّله من جديد.","The power supply is off: heating has stopped, the sample temperature holds where it is, and recording is paused until you switch it on again.");
+  };
+  const startHeat=()=>{
+    if(!b.powerOn){hint.textContent=T("مصدر الطاقة مطفأ: شغّله أولًا بلمس مفتاحه المتأرجح المرسوم على واجهة المصدر.","The power supply is off: switch it on first by tapping the drawn rocker switch on the front of the supply.");return;}
+    if(b.heated||b.heating)return;
+    if(b.runT2==null){
+      b.tUsed=b.tSec;
+      const Q=P*b.tUsed,dTtrue=Q/((b.massG/1000)*LAB_MATS[b.mat].c);
+      b.runT2=b.T1+Math.max(1,Math.round(dTtrue));
+      b.T1held=Math.round(b.dispT);
+    }
+    b.heating=true;paintScene();
+    const t0=performance.now(),from=b.dispT,to=b.runT2;
+    const stepFn=now=>{
+      if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+      if(!b.powerOn){b.heating=false;paintScene();return;}
+      const p=Math.min(1,(now-t0)/1100);
+      b.dispT=from+(to-from)*p;
+      paintScene();
+      if(p<1)window.__raf=requestAnimationFrame(stepFn);
+      else{b.heating=false;b.heated=true;b.dispT=to;paintScene();}
+    };
+    window.__raf=requestAnimationFrame(stepFn);
+  };
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#cal2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#cal2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through the
+     letterbox aware transform, so the repaints (which replace
+     only the inner content) never drop a tap. Every tap acts at
+     pointerdown itself. Hit areas cover the whole drawing of
+     each control: the whole rocker, the whole knob disc, each
+     whole step pad, the whole heater pad and each whole tray
+     cell. The knob drag is tracked by its pointer id and ends
+     only at pointerup or pointercancel for that same id: a
+     move that reports buttons = 0 never cancels it. */
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/CAL2.GEO.W,r.height/CAL2.GEO.H);
+    const ox=(r.width-CAL2.GEO.W*sc)/2,oy=(r.height-CAL2.GEO.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  let drag=null;
+  const knobSet=p=>{
+    let a=Math.atan2(p.x-CAL2.GEO.KNOB.cx,-(p.y-CAL2.GEO.KNOB.cy))*180/Math.PI;
+    a=Math.max(-135,Math.min(135,a));
+    setTSec(CAL2.TMIN+(a+135)/270*(CAL2.TMAX-CAL2.TMIN));
+  };
+  if(svg){
+    svg.addEventListener("pointerdown",e=>{
+      if(session.finished||drag)return;
+      const p=svgPt(e),G=CAL2.GEO,RK=G.ROCKER,KB=G.KNOB,PD=G.PADS,HT=G.HEAT,TR=G.TRAY;
+      if(p.x>=RK.x&&p.x<=RK.x+RK.w&&p.y>=RK.y&&p.y<=RK.y+RK.h){b.sel="P";togglePower();return;}
+      const dk=Math.hypot(p.x-KB.cx,p.y-KB.cy);
+      if(dk<=KB.r+12){
+        if(!b.powerOn){hint.textContent=T("مصدر الطاقة مطفأ: شغّله أولًا بلمس مفتاحه المتأرجح، فقرص الزمن لا يعمل والمصدر مطفأ.","The power supply is off: switch it on first by tapping its rocker, for the time knob does not work while the supply is off.");return;}
+        b.sel="K";drag={id:e.pointerId};
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        knobSet(p);e.preventDefault();return;
+      }
+      if(p.y>=PD.y&&p.y<=PD.y+PD.h&&p.x>=PD.minus.x&&p.x<=PD.minus.x+PD.minus.w){b.sel="K";if(b.powerOn)setTSec(b.tSec-CAL2.TSTEP);return;}
+      if(p.y>=PD.y&&p.y<=PD.y+PD.h&&p.x>=PD.plus.x&&p.x<=PD.plus.x+PD.plus.w){b.sel="K";if(b.powerOn)setTSec(b.tSec+CAL2.TSTEP);return;}
+      if(p.x>=HT.x&&p.x<=HT.x+HT.w&&p.y>=HT.y&&p.y<=HT.y+HT.h){b.sel="H";startHeat();return;}
+      if(p.y>=TR.y&&p.y<=TR.y+TR.h){
+        const keys=Object.keys(LAB_MATS);
+        for(let i=0;i<keys.length;i++){
+          const x=TR.x+i*(TR.w+TR.gap);
+          if(p.x>=x&&p.x<=x+TR.w){
+            if(b.heating)return;
+            b.sel="M";
+            if(keys[i]!==b.mat){b.mat=keys[i];newCal2Sample(session);paint();hint.textContent=T("انتقلت إلى عينة «","You moved to the sample «")+(LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar)+T("»: كتلتها على الميزان كما وُلّدت أول مرة، وصفوف كل معدن محفوظة في جدوله.","»: its mass is on the balance exactly as first generated, and every metal's rows are kept in its own table.");}
+            return;
+          }
+        }
+      }
+    });
+    svg.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      knobSet(svgPt(e));
+    });
+    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    svg.addEventListener("pointerup",endDrag);
+    svg.addEventListener("pointercancel",endDrag);
+  }
+  const sceneBox=q("#cal2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const order=["M","P","K","H"];
+    let ix=order.indexOf(b.sel);if(ix<0)ix=2;
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      const d=e.key==="ArrowRight"?1:-1;
+      if(b.sel==="K"){if(b.powerOn)setTSec(b.tSec+d*CAL2.TSTEP);}
+      else if(b.sel==="M"&&!b.heating){
+        const keys=Object.keys(LAB_MATS),ni=Math.max(0,Math.min(keys.length-1,keys.indexOf(b.mat)+d));
+        if(keys[ni]!==b.mat){b.mat=keys[ni];newCal2Sample(session);paint();}
+      }
+      else if(b.sel==="P")togglePower();
+      else if(b.sel==="H")startHeat();
+      return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.sel==="P")togglePower();
+      else if(b.sel==="H")startHeat();
+    }
+  });
+  q("#cal2New").onclick=()=>{
+    if(session.finished||b.heating)return;
+    newCal2Sample(session);paint();
+    hint.textContent=T("تشغيل جديد جاهز: العينة نفسها بردت إلى حرارة ابتدائية جديدة، وكتلتها كما هي.","A new run is ready: the same sample has cooled to a fresh initial temperature, with its mass unchanged.");
+  };
+  q("#cal2Rec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.powerOn){hint.textContent=T("مصدر الطاقة مطفأ: شغّله أولًا بلمس مفتاحه المتأرجح المرسوم، فما دام مطفأ لا تسخن العينة ولا يمكن تسجيل أي صف.","The power supply is off: switch it on first by tapping its drawn rocker switch, because while it is off the sample does not heat and no row can be recorded.");return;}
+    if(b.heating){hint.textContent=T("انتظر حتى ينتهي التسخين ويستقر الترمومتر.","Wait until the heating finishes and the thermometer settles.");return;}
+    if(!b.heated){hint.textContent=T("شغّل السخان أولًا من وسادته المرسومة وانتظر الحرارة النهائية، ثم سجّل الصف.","Run the heater first from its drawn pad and wait for the final temperature, then record the row.");return;}
+    const mG=b.massG,t1=b.T1held,t2=Math.round(b.dispT),dT=t2-t1;
+    if(dT<1){hint.textContent=T("الحرارة النهائية يجب أن تكون أعلى من الابتدائية. راجع قراءتيك، أو سخّن زمنًا أطول.","The final temperature must be higher than the initial one. Check your two readings, or heat for longer.");return;}
+    /* Shipped record gate, unchanged: a recorded rise below 15
+       degrees makes the specific heat unreliable at the
+       thermometer's one degree least count, so the row is
+       refused and the same sample is reset ready to heat longer. */
+    if(dT<15){
+      newCal2Sample(session);paint();
+      hint.textContent=T("ارتفاع الحرارة في هذا التشغيل أصغر من ١٥ درجة، فلم يُسجَّل الصف: الترمومتر يقرأ بدرجات كاملة، وعند ارتفاع صغير يجعل خطأ القراءة وحده الحرارة النوعية غير موثوقة. العينة نفسها جاهزة من جديد: اختر زمن تسخين أطول بسحب قرص الزمن وسخّن مرة أخرى.","The temperature rise in this run is smaller than 15 degrees, so the row was not recorded: the thermometer reads in whole degrees, and at a small rise the reading error alone makes the specific heat unreliable. The same sample is ready again: choose a longer heating time by dragging the time knob and heat once more.");
+      return;
+    }
+    const Q=P*b.tUsed;
+    session.rows.push({mat:b.mat,m:mG/1000,t:b.tUsed,Q:Q,dT:dT});
+    const runMat=b.mat;
+    newCal2Sample(session);paint();
+    const dn=new Set(session.rows.filter(r=>r.mat===runMat).map(r=>r.Q)).size;
+    const mn2=LANG==="en"?LAB_MATS[runMat].en:LAB_MATS[runMat].ar;
+    hint.textContent=T("سُجّل الصف في الجدول بالقيم الواقفة نفسها، والعينة نفسها جاهزة لتشغيل جديد. غيّر زمن التسخين بقرص الزمن وكرّر القياس على المعدن نفسه: عندك الآن ","Row recorded in the table with the standing values themselves, and the same sample is ready for a new run. Change the heating time with the time knob and measure again on the same metal: you now have ")+dn+T(" من ٥ طاقات مختلفة لمعدن "," of 5 different energies for ")+mn2+".";
+  };
+  paint();
+}
+function paintCal2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#cal2TblPanel"),pD=stage.querySelector("#cal2Data");
+  if(!pT||!pD)return;
+  const b=session.bench,rows=session.rows;
+  let th=`<p class="small" style="margin:8px 0 0">${T("كل صف يختم كتلة العينة كما وقفت إبرة الميزان المرسوم، وزمن التسخين كما وقف قرص الزمن، والحرارتين الابتدائية (المحفوظة على شاشة المصدر) والنهائية (كما وقف عمود الترمومتر)، وصفوف كل معدن محفوظة وإكمال معدن واحد يكفي. بوابة الصدق المعلنة: لا يُسجَّل صف بارتفاع حرارة أقل من ١٥ درجة.","Every row stamps the sample mass exactly as the needle of the drawn balance stood, the heating time exactly as the time knob stood, the initial temperature (held on the supply screen) and the final temperature (exactly as the thermometer column stood), every metal's rows are kept, and completing one metal is enough. The stated honesty gate: no row is recorded with a temperature rise below 15 degrees.")}</p>`;
+  if(rows.length){
+    th+=`<table class="tt"><thead><tr><th>${T("المعدن","Metal")}</th><th>${T("الكتلة m (كجم)","Mass m (kg)")}</th><th>${T("زمن التسخين t (ث)","Heating time t (s)")}</th><th>${T("الطاقة Q (جول)","Energy Q (J)")}</th><th>${T("ارتفاع الحرارة ΔT (K)","Rise ΔT (K)")}</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_MATS[r.mat].en:LAB_MATS[r.mat].ar}</td><td dir="ltr">${r.m.toFixed(3)}</td><td dir="ltr">${r.t}</td><td dir="ltr">${r.Q}</td><td dir="ltr">${r.dT.toFixed(1)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delcal2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table>`;
+  }else{
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد: شغّل مصدر الطاقة، واختر زمن التسخين بقرص الزمن، وشغّل السخان من وسادته، واقرأ الميزان والترمومتر وسجّل.","No rows yet: switch the power supply on, choose a heating time with the time knob, run the heater from its pad, read the balance and the thermometer, and record.")}</p>`;
+  }
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-delcal2]").forEach(bt=>bt.onclick=()=>{session.rows.splice(+bt.dataset.delcal2,1);if(session._cal2Paint)session._cal2Paint();});
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: الحرارة النوعية من مقلوب ميل خط الارتفاع ضد الطاقة","Graph and extraction: the specific heat from the reciprocal of the slope of the rise against energy")}</h3>`;
+  const mats=Object.keys(LAB_MATS).filter(mk=>rows.some(r=>r.mat===mk));
+  if(!mats.length){out+=`<p class="small" style="margin:8px 0 0">${T("سجّل ٥ تشغيلات على الأقل لمعدن واحد بطاقات مختلفة لفتح الرسم والاستخراج.","Record at least 5 runs for one metal at different energies to unlock the graph and extraction.")}</p>`;pD.innerHTML=out;return;}
+  if(!b.xMat||mats.indexOf(b.xMat)<0){
+    let best=mats[0],bn=0;
+    mats.forEach(mk=>{const c=rows.filter(r=>r.mat===mk).length;if(c>bn){bn=c;best=mk;}});
+    b.xMat=best;
+  }
+  out+=`<div class="lab-matrow" id="cal2XMats">${mats.map(mk=>`<button type="button" class="lab-chip${mk===b.xMat?" on":""}" data-xmat2="${mk}">${LANG==="en"?LAB_MATS[mk].en:LAB_MATS[mk].ar} (${rows.filter(r=>r.mat===mk).length})</button>`).join("")}</div>`;
+  const rs=rows.filter(r=>r.mat===b.xMat);
+  const distinct=new Set(rs.map(r=>r.Q)).size;
+  const mn=LANG==="en"?LAB_MATS[b.xMat].en:LAB_MATS[b.xMat].ar;
+  if(distinct<5){
+    out+=`<p class="small" style="margin:8px 0 0">${T("سجّل ٥ تشغيلات على الأقل لمعدن واحد بطاقات مختلفة (أزمنة تسخين مختلفة) لفتح الرسم والاستخراج. معدنك المختار «","Record at least 5 runs for one metal at different energies (different heating times) to unlock the graph and extraction. Your selected metal «")}${mn}${T("» له الآن ","» currently has ")}${distinct}${T(" من ٥ طاقات مختلفة."," of 5 different energies.")}</p>`;
+    pD.innerHTML=out;
+    pD.querySelectorAll("button[data-xmat2]").forEach(x=>x.onclick=()=>{b.xMat=x.dataset.xmat2;paintCal2Data(session);});
+    return;
+  }
+  /* Through-origin least squares, the shipped fit: slope =
+     sum(Q dT) / sum(Q^2), because no energy means no rise. */
+  let sxx=0,sxy=0;rs.forEach(r=>{sxx+=r.Q*r.Q;sxy+=r.Q*r.dT;});
+  const slope=sxx?sxy/sxx:0;
+  if(!(slope>0)){
+    out+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    pD.innerHTML=out;
+    pD.querySelectorAll("button[data-xmat2]").forEach(x=>x.onclick=()=>{b.xMat=x.dataset.xmat2;paintCal2Data(session);});
+    return;
+  }
+  const mCount={};rs.forEach(r=>{const k=r.m.toFixed(3);mCount[k]=(mCount[k]||0)+1;});
+  let mMode=rs[0].m,mBn=0;Object.keys(mCount).forEach(k=>{if(mCount[k]>mBn){mBn=mCount[k];mMode=parseFloat(k);}});
+  const cVal=1/(mMode*slope),acc=LAB_MATS[b.xMat].c;
+  const pctErr=Math.abs(cVal-acc)/acc*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  out+=labPlot12(rs.map(r=>({x:r.Q,y:r.dT})),{prefix:"cal2G",aria:T("رسم ارتفاع الحرارة مقابل الطاقة مع خط أفضل مطابقة يمر بنقطة الأصل","Scatter graph of temperature rise against energy with a best fit line through the origin"),xTitle:T("الطاقة Q (جول)","Energy Q (J)"),yTitle:T("ارتفاع الحرارة ΔT (K)","Temperature rise ΔT (K)"),zeroX:true,zeroY:true,fit:{slope:slope,inter:0},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+  out+=`<p class="lab-eq" dir="ltr">ΔT = ${slope.toFixed(5)} · Q</p>`;
+  let qMin=Infinity,qMax=0;rs.forEach(r=>{qMin=Math.min(qMin,r.Q);qMax=Math.max(qMax,r.Q);});
+  const qSpan=qMax-qMin,dRise=slope*qSpan;
+  out+=`<div class="lab-extract">
+   <div class="lab-xrow"><span>${T("كتلة عينتك m","Mass of your sample m")}</span><b dir="ltr">${mMode.toFixed(3)} kg</b></div>
+   <div class="lab-xrow"><span>${T("تغيّر ارتفاع الحرارة على مدى طاقاتك Δ(ΔT)","Change of the temperature rise across your energies, Δ(ΔT)")}</span><b dir="ltr">${dRise.toFixed(2)} K</b></div>
+   <div class="lab-xrow"><span>${T("مدى الطاقة لتشغيلاتك ΔQ","Energy span of your runs, ΔQ")}</span><b dir="ltr">${qSpan} J</b></div>
+   <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δ(ΔT) ÷ ΔQ","Slope of the best fit line = Δ(ΔT) ÷ ΔQ")}</span><b dir="ltr">${dRise.toFixed(2)} ÷ ${qSpan} = ${slope.toFixed(5)} K/J</b></div>
+   <div class="lab-xrow"><span>${T("الحرارة النوعية c التي استخرجتها","Your extracted specific heat c")}</span><b dir="ltr">${cVal.toFixed(0)} J/(kg·K)</b></div>
+   <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">c = 1 / (m × slope)</p>
+   <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc} J/(kg·K)</b></div>
+   <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+  </div>
+  <button class="btn primary block" id="cal2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pD.innerHTML=out;
+  pD.querySelectorAll("button[data-xmat2]").forEach(x=>x.onclick=()=>{b.xMat=x.dataset.xmat2;paintCal2Data(session);});
+  const fb=pD.querySelector("#cal2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    try{window.LAB_REPORT={n:3,rows:rs.map(r=>[r.mat,+r.m.toFixed(3),r.t,r.Q,r.dT]),meta:{mat:b.xMat,slope:+slope.toFixed(5),cExt:+cVal.toFixed(0),cAcc:acc},result:{sym:"c",value:+cVal.toFixed(0),unit:"J/(kg·K)",accepted:acc,errPct:pctErr}};}catch(e){}
+    const explain=T(
+      "رسمت ارتفاع الحرارة ΔT مقابل الطاقة Q من تشغيلاتك أنت على عينة "+mn+"، فجاء ميل خط أفضل مطابقة المار بنقطة الأصل "+slope.toFixed(5)+" K/J. ولأن الميل يساوي ١ ÷ (m × c) وكتلة عينتك "+mMode.toFixed(3)+" كجم، استخرجت c مساوية "+cVal.toFixed(0)+" جول/(كجم·K)، مقابل القيمة المقبولة "+acc+" جول/(كجم·K)، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. أكبر مصادر الخطأ هنا هما قراءة الترمومتر ذات التدريج الواحد وفقد جزء من الحرارة إلى الوسط المحيط أثناء التسخين، وتوزيع تشغيلاتك على طاقات مختلفة هو ما جعل الميل المستخرج من خطك دقيقًا.",
+      "You plotted the temperature rise ΔT against the energy Q from your own runs on the "+mn+" sample, and the slope of the best fit line through the origin came out as "+slope.toFixed(5)+" K/J. Because the slope equals 1 / (m × c) and your sample mass is "+mMode.toFixed(3)+" kg, you extracted c as "+cVal.toFixed(0)+" J/(kg·K), against the accepted value of "+acc+" J/(kg·K), a percentage error of "+pctErr.toFixed(1)+"%. The largest error sources here are the one-degree graduations of the thermometer and heat lost to the surroundings during heating, and spreading your runs over different energies is what made the slope extracted from your line accurate.");
+    completeExp(session.exp,score,explain);
+    if(session._cal2Paint)session._cal2Paint();
+  };
+}
+
+/* ---------- H1 descriptors (five-part instructions) ---------- */
+Object.assign(LAB_DEFS,{
+  2:{
+    n:2,kind:"bench",
+    formula:"\\ln\\,(T - T_a) = \\ln\\,(T_0 - T_a) - k\\,t",
+    model:{timeScale:8},
+    init(session){
+      session.bench={vessel:"bare",Tamb:ri(20,26),T0:ri(78,90),immersed:false,running:false,tExp:0,
+        rowsBy:{bare:[],insulated:[],double:[]},tExpBy:{bare:0,insulated:0,double:0},tblOpen:false,sel:"W"};
+      session.rows=session.bench.rowsBy.bare;
+    },
+    instructions:{
+      ar:{
+        aim:"قياس ثابت التبريد k لوعاء وفق قانون نيوتن للتبريد: سائل ساخن حرارته الابتدائية T0 معلنة أعلى مساحة العمل، في وسط حرارته Ta معلنة أيضًا، يبرد أسيًا فيتناقص فرق الحرارة (T ناقص Ta) بمعدل يتناسب مع الفرق نفسه. الأوعية الثلاثة على رف العينات (معدني مكشوف، معزول، مزدوج الجدران) هي عينات هذه التجربة: لكل وعاء ثابت تبريده الخاص المخفي عنك حتى الاستخراج، ولكل وعاء صفوفه وساعته واستخراجه المحفوظة، وإكمال وعاء واحد يكفي. تقرأ الحرارة بنفسك على الترمومتر المرسوم وتسجّل صفوفك مع زمن ساعة الإيقاف المرسومة، ثم ترسم ln(T ناقص Ta) مقابل زمن التجربة فيخرج خط مستقيم ميله سالب k، فتستخرج k من ميل خطك وتقارنها بالمقبولة لوعائك.",
+        idea:"الفكرة أن معدل فقد الحرارة يتناسب مع فرق الحرارة نفسه، فالفرق يتناقص أسيًا: سريعًا في البداية ثم أبطأ فأبطأ كلما اقترب السائل من حرارة الوسط، ولا يصل إليها تمامًا أبدًا. واللوغاريتم الطبيعي يحوّل هذا الانحناء الأسي إلى خط مستقيم ميله ثابت هو سالب k، فيصير قياس ثابت فيزيائي خفي مسألة قياس ميل خط ترسمه نقاطك أنت. والعزل يبطئ التبريد لأن k أصغر: الوعاء المكشوف أسرع الأوعية تبريدًا ومزدوج الجدران أبطؤها، وسترى ذلك بعينك في سرعة نزول عمود الترمومتر نفسه من وعاء لآخر. وزمن المنصة مضغوط بمقياس معلن: كل ثانية حقيقية تساوي ٨ ثوانٍ من زمن التجربة، وساعة الإيقاف المرسومة تعرض زمن التجربة نفسه الذي يحكم نموذج التبريد، فقراءتك وزمنك من ساعة واحدة.",
+        steps:[
+          "اختر عينة الوعاء بلمس خليتها على رف العينات المرسوم أسفل المشهد (معدني مكشوف أو معزول أو مزدوج الجدران): الخلية المختارة تحمل إطارًا أخضر، وكل وعاء يحتفظ بصفوفه وساعته كما تركتهما، فأكمل وعاءً واحدًا على الأقل حتى الاستخراج.",
+          "أنزل الترمومتر في السائل بلمس الترمومتر نفسه (يبدأ في حامله بجانب الوعاء ويقرأ حرارة الوسط): ما دام خارج السائل يعرض عموده حرارة الوسط على مقياسه، والتسجيل مرفوض، ولمسه مرة أخرى يرفعه إلى حامله.",
+          "شغّل ساعة الإيقاف المرسومة بلمس زر «بدء التشغيل» على وحدة الساعة في المشهد: يبدأ زمن التجربة في المرور ويبدأ التبريد معه من الساعة نفسها، وزر «إيقاف مؤقت» يعلّق الاثنين معًا إن أردت أن تقرأ على مهل، وزر «تصفير» يعيد زمن هذا الوعاء إلى الصفر وصفوفه باقية.",
+          "اقرأ حرارة السائل من قمة العمود الأحمر على مقياس الترمومتر المرسوم (تدريجه درجة واحدة)، ودقّق قراءتك على الشريط المكبر بجانبه: نافذته تعرض ست درجات فوق وتحت القيمة الواقفة بخط أحمر عندها بالضبط، فاقرأ أقرب تدريج صحيح.",
+          "اضغط زر «تسجيل الصف»: يُختم الصف بزمن الساعة الواقف وقراءتك الواقفة نفسيهما كما هما لحظة الضغط (لا خانات كتابة في هذه المنصة)، ويُحسب ln(T ناقص Ta) من قراءتك أنت.",
+          "كرر في لحظات متباعدة حتى تجمع ٦ صفوف على الأقل موزعة على مدى حرارة واسع: صف أول مبكر خلال ٤ درجات من T0، واستمر حتى ينخفض فرق الحرارة كثيرًا من غير أن يقترب أي صف من حرارة الوسط بأقل من ١٢ درجة.",
+          "افتح جدول قراءاتك بزر الجدول داخل مساحة العمل لمراجعة صفوف وعائك الحالي وحذف أي صف، ثم انزل إلى الرسم والاستخراج أسفل مساحة العمل: منحنى تبريدك أولًا ثم رسم اللوغاريتم مع خط أفضل مطابقة، واقرأ خطوة الميل بأرقامك (تغيّر اللوغاريتم على مداك الزمني مقسومًا عليه)، وقارن k المستخرجة بالمقبولة لوعائك ثم اضغط زر الإنهاء. وبلوحة المفاتيح: ركّز على مساحة العمل، فالأسهم الرأسية تنقّل الاختيار بين رف الأوعية وساعة الإيقاف والترمومتر (المختار يحمل إطارًا أخضر متقطعًا)، وEnter يشغّل المختار، والأسهم الأفقية على الرف تبدّل الوعاء."
+        ],
+        extract:"من أرقامك أنت: كل صف يختم زمن التجربة t من ساعة الإيقاف المرسومة وقراءتك T من الترمومتر المرسوم، والمنصة تحسب ln(T ناقص Ta) من قراءتك، ثم تلائم خطًا مستقيمًا بالمربعات الصغرى لنقاط اللوغاريتم مقابل الزمن: الميل يساوي تغيّر اللوغاريتم Δln على مدى قراءاتك مقسومًا على مداها الزمني Δt، وثابت التبريد الذي قسته هو k يساوي سالب الميل، ويُقارن بالقيمة المقبولة لوعائك (تُكشف في الاستخراج) وتحسب نسبة خطئك ودرجتك منه. والبوابات معلنة وصادقة: لا استخراج قبل ٦ صفوف وصف أول خلال ٤ درجات من البداية ومدى ٤٠ درجة ولا صف أقرب إلى الوسط من ١٢ درجة، لأن ميلًا من مدى قصير أو من ذيل المنحنى وحده يبقى رهينة تقريب الدرجة الواحدة في قراءات قليلة.",
+        watch:"أخطاء شائعة: محاولة التسجيل والترمومتر في حامله خارج السائل، فهو يقرأ حرارة الهواء لا السائل ويُرفض الصف. وتسجيل الصف الأول متأخرًا بعد أن برد السائل كثيرًا، فيسقط شرط القرب من البداية ويحتاج تشغيل جديد. والاستمرار في التسجيل حتى يقترب السائل من حرارة الوسط بأقل من ١٢ درجة، فتدريج الدرجة الواحدة يصير جزءًا كبيرًا من الفرق المتبقي ويفسد اللوغاريتم. والظن أن تبديل الوعاء يمسح عملك: كل وعاء عينة مستقلة بصفوفها وساعتها المحفوظة. وقراءة الترمومتر من الشريط المكبر وحده من غير النظر إلى العمود: الشريط يدقّق قراءة العمود ولا يستبدله. ونسيان أن إيقاف الساعة يوقف التبريد معها، فالقراءة على مهل لا تكلفك شيئًا."
+      },
+      en:{
+        aim:"To measure the cooling constant k of a vessel by Newton's law of cooling: a hot liquid of stated initial temperature T0, in surroundings of stated ambient temperature Ta, cools exponentially, so the temperature excess (T minus Ta) decays at a rate proportional to the excess itself. The three vessels on the sample shelf (bare metal, insulated, double-walled) are the samples of this experiment: each vessel has its own cooling constant, hidden from you until the extraction, and each keeps its own rows, clock and extraction, and completing one vessel is enough. You read the temperature yourself on the drawn thermometer and record your rows with the time of the drawn stopwatch, then plot ln(T minus Ta) against experiment time, obtaining a straight line whose slope is minus k, extract k from the slope of your own line, and compare it with the accepted value for your vessel.",
+        idea:"The idea is that the rate of heat loss is proportional to the temperature excess itself, so the excess decays exponentially: fast at first, then slower and slower as the liquid nears the ambient temperature, which it never quite reaches. The natural logarithm turns this exponential bend into a straight line whose constant slope is minus k, so measuring a hidden physical constant becomes measuring the slope of a line drawn by your own points. Insulation slows the cooling because its k is smaller: the bare vessel cools fastest and the double-walled one slowest, and you will see that with your own eye in the speed of the thermometer column itself from one vessel to another. The bench time is compressed by a stated scale: one real second equals 8 experiment seconds, and the drawn stopwatch displays the same experiment time that governs the cooling model, so your reading and your time come from one clock.",
+        steps:[
+          "Choose a vessel sample by tapping its cell on the sample shelf drawn below the scene (bare metal, insulated or double-walled): the chosen cell carries a teal frame, and every vessel keeps its rows and its clock exactly as you left them, so complete at least one vessel through to its extraction.",
+          "Lower the thermometer into the liquid by tapping the thermometer itself (it starts in its stand beside the vessel, reading the ambient temperature): while it is out of the liquid its column shows the ambient temperature on its scale, recording is refused, and tapping it again lifts it back into its stand.",
+          "Start the drawn stopwatch by tapping the Start button on the watch unit in the scene: experiment time starts passing and the cooling starts with it from the same clock, the Pause button holds both together if you want to read at leisure, and the Reset button returns this vessel's time to zero with its rows kept.",
+          "Read the liquid temperature from the top of the red column on the drawn thermometer scale (its graduations are one degree), and check your reading on the magnified strip beside it: its window shows six degrees above and below the standing value with a red line exactly at it, so read the nearest whole graduation.",
+          "Press Record row: the row is stamped with the standing watch time and your standing reading themselves, exactly as they are at the moment of the press (there are no typing boxes on this bench), and ln(T minus Ta) is computed from your own reading.",
+          "Repeat at well separated moments until you have at least 6 rows spread over a wide temperature range: a first row early, within 4 degrees of T0, and continue until the temperature excess has fallen a long way, without any row coming closer than 12 degrees to the ambient temperature.",
+          "Open your readings table with the table button inside the workspace to review the rows of your current vessel and delete any row, then go down to the graph and extraction below the workspace: your cooling curve first, then the logarithm graph with its best fit line, and read the slope step in your own numbers (the change of the logarithm across your span divided by that span), compare your extracted k with the accepted value for your vessel, then press the finish button. On the keyboard: focus the workspace, the vertical arrows move the selection between the vessel shelf, the stopwatch and the thermometer (the selected control carries a dashed teal frame), Enter activates the selected control, and the horizontal arrows on the shelf change the vessel."
+        ],
+        extract:"From your own numbers: every row stamps the experiment time t from the drawn stopwatch and your reading T from the drawn thermometer, the bench computes ln(T minus Ta) from your reading, then fits a straight line by least squares to your logarithm points against time: the slope equals the change of the logarithm, Δln, across your readings divided by their time span Δt, and the cooling constant you measured is k, equal to minus the slope, compared with the accepted value for your vessel (revealed in the extraction), with your percentage error and your score computed from it. The gates are stated and honest: no extraction before 6 rows, a first row within 4 degrees of the start, a range of 40 degrees, and no row closer than 12 degrees to ambient, because a slope from a short span or from the tail of the curve alone stays a hostage to the one degree rounding of a few readings.",
+        watch:"Common mistakes: trying to record with the thermometer in its stand out of the liquid, for it reads the air temperature, not the liquid, and the row is refused. Recording the first row late, after the liquid has cooled a long way, so the near-the-start condition fails and a new run is needed. Going on recording until the liquid comes closer than 12 degrees to the ambient temperature, where the one degree graduation becomes a large part of the remaining excess and corrupts the logarithm. Thinking that changing the vessel wipes your work: every vessel is an independent sample with its rows and clock kept. Reading the thermometer from the magnified strip alone without looking at the column: the strip checks the column's reading, it does not replace it. And forgetting that pausing the watch pauses the cooling with it, so reading at leisure costs you nothing."
+      }
+    }
+  },
+  3:{
+    n:3,kind:"bench",
+    formula:"Q = P\\,t = m\\,c\\,\\Delta T",
+    model:{power:24},
+    init(session){
+      session.bench={mat:"aluminium",tSec:120,heated:false,heating:false,T1:0,runT2:null,T1held:null,tUsed:0,dispT:0,xMat:null,powerOn:false,massByMat:{},tblOpen:false,sel:"K"};
+      newCal2Sample(session);
+    },
+    instructions:{
+      ar:{
+        aim:"قياس الحرارة النوعية c لمعدن من تسخين عينته كهربائيًا: سخان قدرته الثابتة المعلنة P تساوي 24 W يعمل زمنًا t تختاره أنت فيسلّم طاقة Q تساوي P في t إلى عينة معدن كتلتها m تقرؤها على الميزان القرصي المرسوم، فترتفع حرارتها ΔT تقرؤها على الترمومتر المرسوم قبل التسخين وبعده. المعادن الأربعة على صينية العينات (ألومنيوم ونحاس وحديد ونحاس أصفر) هي عينات التجربة: لكل معدن عينة واحدة ثابتة الكتلة طوال الجلسة وقيمة c خاصة به مخفية عنك حتى الاستخراج، وصفوف كل معدن محفوظة، وإكمال معدن واحد يكفي. تسخّن العينة نفسها مرات بأزمنة مختلفة فتختلف الطاقات، وترسم ΔT مقابل Q فيخرج خط مستقيم يمر بالأصل ميله ١ على (m في c)، فتستخرج c من مقلوب الميل مضروبًا في الكتلة وتقارنها بالمقبولة لمعدنك.",
+        idea:"الفكرة أن الطاقة الكهربائية المسلمة محسوبة بالضبط من القدرة والزمن، وأنها كلها (في النموذج المثالي للمنصة) تذهب إلى العينة فترفع حرارتها بمقدار يتناسب مع الطاقة تناسبًا طرديًا: ضعف الطاقة يعني ضعف الارتفاع للعينة نفسها. ولهذا يمر خط ΔT ضد Q بالأصل حتمًا، وميله وحده يحمل c مقلوبة ومقسومة على الكتلة. والمعادن تختلف اختلافًا واضحًا: الألومنيوم حرارته النوعية كبيرة فيرتفع ببطء لنفس الطاقة، والنحاس أصغر كثيرًا فيرتفع أسرع، وسترى ذلك بعينك في سرعة صعود عمود الترمومتر من معدن لآخر لنفس الزمن. وقياس عدة طاقات ورسم خط واحد يقسم خطأ قراءة الدرجة الواحدة على مدى الطاقات كلها، وهو أدق بكثير من حساب c من تشغيل واحد.",
+        steps:[
+          "اختر عينة المعدن بلمس خليتها على صينية العينات المرسومة أعلى المشهد (ألومنيوم أو نحاس أو حديد أو نحاس أصفر): لكل معدن عينته ثابتة الكتلة التي تراها على الميزان، وصفوف كل معدن محفوظة في الجدول.",
+          "شغّل مصدر الطاقة بلمس مفتاحه المتأرجح المرسوم على واجهة المصدر حتى تضيء لمبته ويصير «يعمل»: ما دام مطفأ فقرص الزمن ووسادة السخان لا يعملان والتسجيل متوقف.",
+          "اقرأ كتلة العينة عند إبرة الميزان القرصي المرسوم (أصغر تدريج فيه ٥ جم): الإبرة واقفة على الكتلة الحقيقية للعينة، وهي التي ستُختم على صفوفك.",
+          "اقرأ حرارة العينة الابتدائية من قمة عمود الترمومتر المرسوم، ودقّقها على الشريط المكبر بجانبه (تدريجه درجة واحدة).",
+          "اختر زمن التسخين بسحب قرص الزمن المرسوم على المصدر دائريًا حول مركزه (من ٢٠ إلى ٢٠٠ ثانية بخطوات ٥ ثوانٍ، وقيمته واقفة على شاشة المصدر)، أو خطوة بخطوة بوسادتي الخطوة المرسومتين بجانب القرص، فكل لمسة خطوة واحدة تُطبق لحظة اللمس. الطاقة المسلمة هي Q تساوي 24 في الزمن.",
+          "المس وسادة «تشغيل السخان» المرسومة على المصدر: تُحفظ الحرارة الابتدائية الواقفة على شاشة المصدر (T1)، ويصعد عمود الترمومتر حتى يستقر عند الحرارة النهائية، فاقرأها على المقياس المكبر.",
+          "اضغط زر «تسجيل الصف»: يُختم الصف بالكتلة الواقفة على الميزان والزمن الواقف على القرص والحرارتين الواقفتين نفسيهما (لا خانات كتابة في هذه المنصة)، ويُحسب Q وΔT منهما. وانتبه: لا يُسجَّل صف بارتفاع أقل من ١٥ درجة، فاختر أزمنة طويلة بما يكفي.",
+          "كرر على المعدن نفسه حتى تجمع ٥ تشغيلات على الأقل بطاقات مختلفة (أزمنة مختلفة)، وافتح جدولك بزر الجدول داخل مساحة العمل للمراجعة والحذف، ثم انزل إلى الرسم والاستخراج: خط ΔT ضد Q المار بالأصل، وخطوة ميله بأرقامك، وc المستخرجة من ١ على (الكتلة في الميل)، ومقارنتها بالمقبولة ثم زر الإنهاء. وبلوحة المفاتيح: ركّز على مساحة العمل، فالأسهم الرأسية تنقّل الاختيار بين صينية العينات ومفتاح الطاقة وقرص الزمن ووسادة السخان، والأسهم الأفقية تحرّك المختار خطوة (٥ ثوانٍ للقرص، والعينة التالية أو السابقة للصينية)، وEnter يشغّل المفتاح أو السخان."
+        ],
+        extract:"من أرقامك أنت: كل صف يختم كتلة عينتك من الميزان المرسوم وزمنك من قرص الزمن وحرارتيك من الترمومتر المرسوم، وتحسب المنصة Q تساوي P في t وΔT من قراءتيك. والخط الذي يفرضه القانون يمر بالأصل لأن طاقة صفرًا تعني ارتفاعًا صفرًا، فيلائم الاستخراج خط الأصل هذا لصفوف معدنك: الميل يساوي مجموع حواصل ضرب Q في ΔT مقسومًا على مجموع مربعات Q، والحرارة النوعية المستخرجة هي c تساوي ١ مقسومة على (الكتلة في الميل)، وتُقارن بالقيمة المقبولة لمعدنك وتحسب نسبة خطئك ودرجتك منها. والبوابات معلنة وصادقة: لا صف بارتفاع أقل من ١٥ درجة (عند الارتفاعات الصغيرة يجعل تقريب الدرجة الواحدة وحدها النتيجة غير موثوقة)، ولا استخراج قبل ٥ تشغيلات بطاقات مختلفة لمعدن واحد.",
+        watch:"أخطاء شائعة: محاولة التسخين أو التسجيل ومصدر الطاقة مطفأ، فالمفتاح المتأرجح على واجهة المصدر هو بوابة كل شيء. واختيار أزمنة قصيرة فيأتي الارتفاع أقل من ١٥ درجة ويُرفض الصف: الألومنيوم خاصة يحتاج أزمنة طويلة لكبر حرارته النوعية وكتل عيناته الصغيرة نسبيًا. وتكرار الزمن نفسه في تشغيلات عدة، فالطاقات المتكررة لا تضيف نقاطًا جديدة للخط وبوابة الاستخراج تعدّ الطاقات المختلفة فقط. والظن أن تبديل المعدن يمسح صفوفك: كل معدن يحتفظ بصفوفه وكتلة عينته. وقراءة الكتلة من بطاقة الصينية: الكتلة تُقرأ من إبرة الميزان وحدها. ونسيان أن الحرارة الابتدائية تتجدد في كل تشغيل، فاقرأها قبل كل تسخين لا مرة واحدة."
+      },
+      en:{
+        aim:"To measure the specific heat c of a metal by heating its sample electrically: a heater of fixed stated power P equal to 24 W runs for a time t that you choose and delivers energy Q equal to P times t to a metal sample whose mass m you read on the drawn dial balance, raising its temperature by ΔT, which you read on the drawn thermometer before and after heating. The four metals on the sample tray (aluminium, copper, iron and brass) are the samples of this experiment: each metal has one sample of a fixed mass for the whole session and its own value of c, hidden from you until the extraction, every metal's rows are kept, and completing one metal is enough. You heat the same sample repeatedly at different times, so the energies differ, and plot ΔT against Q, obtaining a straight line through the origin whose slope is 1 over (m times c), extract c from the reciprocal of the slope times the mass, and compare it with the accepted value for your metal.",
+        idea:"The idea is that the electrical energy delivered is known exactly from the power and the time, and that all of it (in the bench's ideal model) goes into the sample, raising its temperature by an amount directly proportional to the energy: double the energy means double the rise for the same sample. That is why the line of ΔT against Q passes through the origin necessarily, and its slope alone carries c inverted and divided by the mass. The metals differ markedly: aluminium has a large specific heat and rises slowly for the same energy, copper a much smaller one and rises faster, and you will see that with your own eye in the speed of the thermometer column from one metal to another at the same time. Measuring several energies and drawing one line divides the error of a one degree reading over the whole span of energies, far more accurate than computing c from a single run.",
+        steps:[
+          "Choose a metal sample by tapping its cell on the sample tray drawn at the top of the scene (aluminium, copper, iron or brass): each metal has its own sample of fixed mass, which you see on the balance, and every metal's rows are kept in the table.",
+          "Switch the power supply on by tapping its drawn rocker switch on the front of the supply until its lamp lights and it reads ON: while it is off, the time knob and the heater pad do not work and recording is paused.",
+          "Read the sample mass at the needle of the drawn dial balance (its least count is 5 g): the needle stands at the true mass of the sample, and that is what will be stamped on your rows.",
+          "Read the initial temperature of the sample from the top of the drawn thermometer column, and check it on the magnified strip beside it (its graduations are one degree).",
+          "Choose the heating time by dragging the drawn time knob on the supply round its centre (from 20 to 200 seconds in 5 second steps, with its value standing on the supply screen), or step by step with the two step pads drawn beside the knob, each tap being one step applied at the moment of the tap. The energy delivered is Q equal to 24 times the time.",
+          "Tap the drawn Run heater pad on the supply: the standing initial temperature is held on the supply screen (T1), and the thermometer column climbs until it settles at the final temperature, which you read on the magnified scale.",
+          "Press Record row: the row is stamped with the mass standing on the balance, the time standing on the knob, and the two standing temperatures themselves (there are no typing boxes on this bench), and Q and ΔT are computed from them. Note: no row is recorded with a rise below 15 degrees, so choose long enough times.",
+          "Repeat on the same metal until you have at least 5 runs at different energies (different times), open your table with the table button inside the workspace to review and delete, then go down to the graph and extraction: the line of ΔT against Q through the origin, its slope step in your own numbers, the extracted c from 1 over (mass times slope), its comparison with the accepted value, then the finish button. On the keyboard: focus the workspace, the vertical arrows move the selection between the sample tray, the power rocker, the time knob and the heater pad, the horizontal arrows move the selected control by one step (5 seconds at the knob, the next or previous sample at the tray), and Enter activates the rocker or the heater."
+        ],
+        extract:"From your own numbers: every row stamps your sample mass from the drawn balance, your time from the time knob, and your two temperatures from the drawn thermometer, and the bench computes Q equal to P times t and ΔT from your two readings. The line the law imposes passes through the origin, because zero energy means a zero rise, so the extraction fits that origin line to your metal's rows: the slope equals the sum of the products of Q and ΔT divided by the sum of the squares of Q, and the extracted specific heat is c equal to 1 divided by (mass times slope), compared with the accepted value for your metal, with your percentage error and your score computed from it. The gates are stated and honest: no row with a rise below 15 degrees (at small rises the one degree rounding alone makes the result unreliable), and no extraction before 5 runs at different energies for one metal.",
+        watch:"Common mistakes: trying to heat or record with the power supply off, for the rocker switch on the front of the supply gates everything. Choosing short times so the rise comes out below 15 degrees and the row is refused: aluminium in particular needs long times, for its specific heat is large and its sample masses relatively small. Repeating the same time in several runs, for repeated energies add no new points to the line and the extraction gate counts different energies only. Thinking that changing the metal wipes your rows: every metal keeps its rows and its sample mass. Reading the mass from the tray label: the mass is read from the balance needle alone. And forgetting that the initial temperature is renewed at every run, so read it before every heating, not once."
+      }
+    }
+  }
+});
+LAB_BENCH_BUILDERS[2]=buildCool2Bench;
+LAB_BENCH_BUILDERS[3]=buildCal2Bench;
+</script>
+
 </body>
 
 
