@@ -47934,10 +47934,10 @@ function edSceneInner(b){
    <circle cx="272" cy="106" r="55" fill="url(#edPhos)" stroke="rgba(125,211,252,.30)" stroke-width="1"/>
    <circle cx="231" cy="65" r="1.7" fill="#8b96a5"/><circle cx="313" cy="65" r="1.7" fill="#8b96a5"/><circle cx="231" cy="147" r="1.7" fill="#8b96a5"/><circle cx="313" cy="147" r="1.7" fill="#8b96a5"/>
    <line x1="272" y1="54" x2="272" y2="158" stroke="rgba(143,168,155,.30)" stroke-width="0.7" stroke-dasharray="3 3"/>
-   ${beamOn?`<circle cx="272" cy="106" r="${r2.toFixed(1)}" fill="none" stroke="#86efac" stroke-width="6" opacity="0.15"/>
-   <circle cx="272" cy="106" r="${r2.toFixed(1)}" fill="none" stroke="#86efac" stroke-width="2.3" opacity="0.8"/>
-   <circle cx="272" cy="106" r="${r1.toFixed(1)}" fill="none" stroke="#86efac" stroke-width="6.5" opacity="0.17"/>
-   <circle cx="272" cy="106" r="${r1.toFixed(1)}" fill="none" stroke="#86efac" stroke-width="2.8" opacity="0.95"/>
+   ${beamOn?`<circle cx="${G.cx}" cy="${G.cy}" r="${r2.toFixed(1)}" fill="none" stroke="#86efac" stroke-width="6" opacity="0.15"/>
+   <circle cx="${G.cx}" cy="${G.cy}" r="${r2.toFixed(1)}" fill="none" stroke="#86efac" stroke-width="2.3" opacity="0.8"/>
+   <circle cx="${G.cx}" cy="${G.cy}" r="${r1.toFixed(1)}" fill="none" stroke="#86efac" stroke-width="6.5" opacity="0.17"/>
+   <circle cx="${G.cx}" cy="${G.cy}" r="${r1.toFixed(1)}" fill="none" stroke="#86efac" stroke-width="2.8" opacity="0.95"/>
    <circle cx="272" cy="106" r="5.5" fill="#d1fae5" opacity="0.22"/>
    <circle cx="272" cy="106" r="2.4" fill="#d1fae5" opacity="0.95"/>`:`<circle cx="272" cy="106" r="2" fill="#33503f"/>`}
    <line x1="217" y1="106" x2="327" y2="106" stroke="#8fa89b" stroke-width="0.8"/>
@@ -48960,31 +48960,81 @@ function paintCmData(session){
 
 /* ============================================================
    EXP 56: SUPERCONDUCTIVITY AND THE MEISSNER EFFECT
-   Two stages on one cryostat bench. A coolant valve
-   control drives the actual temperature towards the set
-   value only while it is open; the glass thermometer, the
-   ohmmeter, the field probe, the scene (whose magnet
-   levitates as the model fraction falls below one half)
-   and the recording all read the one actual temperature,
-   and recording waits for it to settle. Stage 1: the
-   learner records the sample resistance from the ohmmeter
-   panel at 0.01 ohm at at least eight temperatures; the
-   guards pin both plateaus (a point at least 15 K above
-   the transition and one at least 15 K below it) and
-   require the two points bracketing the midpoint of the
-   drop to be at most 4 K apart, and the extraction takes
-   their critical temperature as that midpoint, by linear
-   interpolation shown with their own numbers. Stage 2: a
-   stated magnet above the sample and a gaussmeter style
-   field probe panel: the learner records the probe
-   reading above and below the transition and reports the
-   expulsion verdict from their own two readings.
+   M5 REBUILD (2026-12-06) to the realistic-bench paradigm
+   of Experiments 51, 53, 54 and 55. ONE unified workspace:
+   the cryostat with its sample and levitating magnet, the
+   coolant valve wheel on its pipe, and the cryostat
+   controller front (power rocker, rotary setpoint knob,
+   setpoint window and two 1 K step pads) are drawn in one
+   scene, and the glass thermometer and the stage meter
+   (the ohmmeter in stage 1, the field probe in stage 2)
+   are the instrument panels of the workspace below it.
+   DIRECT MANIPULATION ONLY: the power rocker and the
+   valve wheel are tapped in the scene itself, the
+   setpoint knob is rotated by dragging it around its own
+   centre and refined by the two step pads or the keyboard
+   arrows at exactly 1 K, and there is no HTML slider and
+   nothing is typed: the recorded temperature is the
+   settled actual temperature standing on the glass
+   thermometer, and the recorded resistance or field is
+   the value the standing meter panel itself displays.
+
+   SINGLE SOURCE OF TRUTH: SC_GEOM below defines the
+   valve wheel centre and radius, the controller knob
+   centre and radius and every hit rectangle exactly
+   once; the scene drawing, the hit tests and the knob
+   drag conversion all read it. The physics chain is
+   likewise single-sourced: scFrac gives the
+   superconducting fraction of the fitted sample, scT
+   rounds the one actual temperature at the glass
+   thermometer's 1 K granularity, and scR and scB round
+   the resistance and the field through the meter panels'
+   own granularity (0.01 ohm and 1 mT), so the panels,
+   the row stamps and the extraction can never disagree.
+   The shipped generator sets, gates, tolerances and the
+   scoring formula are unchanged.
+
+   SAMPLES: samples A, B and C are fixed combinations
+   drawn from the shipped generator sets LAB_SC, with
+   clearly separated critical temperatures 86, 90 and
+   94 K (widths 1.6, 2.0 and 2.4 K, normal resistances
+   2.40, 3.60 and 4.80 ohm, magnet fields 300, 360 and
+   420 mT), each with its own preserved stage one rows,
+   field probe readings, graph, extraction and verdict;
+   completing ONE sample satisfies the goal. A coolant
+   valve drives the actual temperature towards the set
+   value only while it is open; the thermometer, both
+   meters, the scene and the recording all read the one
+   actual temperature, and recording waits for it to
+   settle. Stage 1 guards pin both plateaus (a point at
+   least 15 K above the transition and one at least 15 K
+   below it) and require the two points bracketing the
+   midpoint of the drop to be at most 4 K apart; the
+   extraction takes the critical temperature as that
+   midpoint, by linear interpolation shown with the
+   learner's own numbers. Stage 2: the learner records
+   the probe reading above and below the transition and
+   reports the expulsion verdict from their own readings.
    ============================================================ */
-const LAB_SC={TcSet:[86,88,90,92,94],WSet:[1.6,2.0,2.4],RnSet:[2.40,3.60,4.80],B0Set:[300,360,420]};
+const LAB_SC={TcSet:[86,88,90,92,94],WSet:[1.6,2.0,2.4],RnSet:[2.40,3.60,4.80],B0Set:[300,360,420],TMIN:4,TMAX:120,
+  SAMPLES:[{Tc:86,w:1.6,Rn:2.40,B0:300},{Tc:90,w:2.0,Rn:3.60,B0:360},{Tc:94,w:2.4,Rn:4.80,B0:420}]};
+/* SC_GEOM: the one measurement-geometry definition of
+   this bench. The valve wheel centre and radius sit on
+   the cooling pipe; the knob centre and radius and the
+   rectangles place the controller front's power rocker
+   and its two step pads. Scene, hit tests and the drag
+   conversion all read this. */
+const SC_GEOM={valve:{x:240,y:28,r:17},
+  knob:{x:228,y:222,r:16,hit:25},
+  pwr:{x:20,y:207,w:50,h:30},
+  padL:{x:262,y:207,w:38,h:30},padR:{x:306,y:207,w:38,h:30}};
 function scFrac(b,T){return 1/(1+Math.exp(-(T-b.Tc)/b.w));}
 function scT(b){return Math.round(b.Tact==null?b.Tset:b.Tact);}
 function scR(b){return Math.round(b.Rn*scFrac(b,scT(b))*100)/100;}
 function scB(b){return Math.round(b.B0*scFrac(b,scT(b)));}
+function scMakeSamples(){return LAB_SC.SAMPLES.map(s=>({Tc:s.Tc,w:s.w,Rn:s.Rn,B0:s.B0,rows:[],meiss:[],verdict:null}));}
+function scSample(b){return b.samples[b.ix||0];}
+function scMirror(session){const b=session.bench,s=scSample(b);b.Tc=s.Tc;b.w=s.w;b.Rn=s.Rn;b.B0=s.B0;session.rows=s.rows;b.meiss=s.meiss;}
 function scThermSVG(Tv){
   const yOf=t=>306-t*(260/130);
   let ticks="";
@@ -49033,8 +49083,8 @@ function scGaussSVG(b){
     <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 1 mT</text>
   </svg>`;
 }
-function scSceneSVG(b){
-  const Tv=scT(b),f=scFrac(b,Tv);
+function scSceneInner(b){
+  const G=SC_GEOM,Tv=scT(b),f=scFrac(b,Tv);
   const lift=b.power?Math.max(0,Math.min(1,(0.5-f)/0.45)):0;
   const gap=lift*20,magBot=138-gap,magTop=magBot-16;
   const cold=Tv<=70,sup=b.power&&f<0.5;
@@ -49048,22 +49098,27 @@ function scSceneSVG(b){
   if(cold){for(let i=0;i<14;i++){frost+=`<circle cx="${(98+(i*53)%164)}" cy="${(174+(i*29)%13)}" r="1.7" fill="#bae6fd" opacity="0.85"/>`;}}
   let flow="";
   if(b.power&&b.valve){[262,284,306].forEach(x=>{flow+=`<path d="M ${x} 11 l 7 5 l -7 5" fill="none" stroke="#7dd3fc" stroke-width="2"/>`;});}
-  const cap=!b.power?T("شغّل الطاقة لتشغيل الكريوستات والمقاييس","Switch the power on to run the cryostat and the meters")
+  const cap=!b.power?T("شغّل الطاقة من مفتاح واجهة المتحكم لتشغيل الكريوستات والمقاييس","Switch the power on from the rocker on the controller front to run the cryostat and the meters")
     :(b.Tact!==b.Tset?(!b.valve?T("صمام المبرّد مغلق: الحرارة ثابتة عند ","Coolant valve closed: the temperature is holding at ")+Tv+" K"
       :T("الحرارة تتحرك نحو القيمة المضبوطة…","The temperature is moving towards the set value…"))
     :(sup?T("تحت الحرارة الحرجة: المغناطيس طافٍ فوق العينة والمجال مطرود منها (مايسنر)","Below the critical temperature: the magnet levitates above the sample and the field is expelled from it (Meissner)")
       :T("الحالة العادية: المغناطيس مستقر على العينة والمجال يخترقها","Normal state: the magnet rests on the sample and the field passes through it")));
   const capCol=(!b.power||b.Tact===b.Tset)?(sup?"#38bdf8":"var(--muted)"):"#f59e0b";
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("كريوستات مبرّد فيه عينة سيراميكية فائقة التوصيل تقيسها أربعة مجسات، وفوقها مغناطيس يستقر عليها في الحالة العادية ويطفو فوقها حين تبرد تحت حرارتها الحرجة فتطرد المجال من داخلها، وصمام مبرّد على أنبوب التبريد يتحكم في حركة الحرارة","A cooled cryostat holding a ceramic superconducting sample measured by four probes, with a magnet above it that rests on it in the normal state and levitates above it once it cools below its critical temperature and expels the field from its interior, and a coolant valve on the cooling pipe controlling the temperature motion")}">
+  const ka=(-135+270*(b.Tset-LAB_SC.TMIN)/(LAB_SC.TMAX-LAB_SC.TMIN))*Math.PI/180;
+  const kx=(G.knob.x+11*Math.sin(ka)).toFixed(1),ky=(G.knob.y-11*Math.cos(ka)).toFixed(1);
+  const pad=(g,label,sel)=>`<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="5" fill="#0b1a21" stroke="${sel?"var(--amber)":"rgba(125,211,252,.4)"}" stroke-width="${sel?2.2:1.2}"/><text x="${(g.x+g.w/2).toFixed(1)}" y="${g.y+19}" text-anchor="middle" style="fill:${sel?"#fbbf24":"#57e389"};font-size:10px;font-weight:700">${label}</text>`;
+  return `
    <defs>
      <linearGradient id="scGradSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7e1ec"/><stop offset="0.45" stop-color="#9db1c7"/><stop offset="1" stop-color="#c3d0de"/></linearGradient>
      <linearGradient id="scGradWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2436"/><stop offset="1" stop-color="#12334a"/></linearGradient>
+     <linearGradient id="scGradDeck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4656"/><stop offset="1" stop-color="#232932"/></linearGradient>
    </defs>
-   <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
-   <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
+   <rect class="b13-bench" x="0" y="252" width="360" height="8"/>
+   <rect class="b13-benchfront" x="0" y="260" width="360" height="20"/>
    <path d="M 240 46 V 16 H 330 V 30" fill="none" stroke="#7d8fa8" stroke-width="6" stroke-linecap="round"/>
    <path d="M 240 46 V 16 H 330 V 30" fill="none" stroke="#aebdcf" stroke-width="2.4" stroke-linecap="round"/>
    ${flow}
+   <circle cx="${G.valve.x}" cy="${G.valve.y}" r="${G.valve.r}" fill="none" stroke="${b.sel==="valve"?"var(--amber)":"none"}" stroke-width="2"/>
    <g stroke="${b.valve?"#38bdf8":"#8fa0b5"}" stroke-width="3" fill="none">
      <circle cx="240" cy="28" r="10.5"/>
      <line x1="240" y1="17.5" x2="240" y2="38.5"/><line x1="229.5" y1="28" x2="250.5" y2="28"/>
@@ -49104,7 +49159,20 @@ function scSceneSVG(b){
      <text x="196" y="${(magTop+12).toFixed(1)}" text-anchor="middle" style="fill:#ffffff;font-size:9px;font-weight:700">S</text>
    </g>
    <text class="ins-num-sm" x="180" y="190" text-anchor="middle" style="fill:${capCol};font-weight:700">${cap}</text>
-  </svg>`;
+   <rect x="12" y="200" width="336" height="44" rx="7" fill="url(#scGradDeck)" stroke="${b.sel==="pwr"||b.sel==="knob"?"#4b5563":"#12161c"}" stroke-width="0.8"/>
+   <rect x="12" y="200" width="336" height="9" rx="7" fill="#ffffff" opacity="0.07"/>
+   <circle cx="30" cy="210" r="1.8" fill="#79828f"/><circle cx="30" cy="234" r="1.8" fill="#79828f"/><circle cx="330" cy="210" r="1.8" fill="#79828f"/><circle cx="330" cy="234" r="1.8" fill="#79828f"/>
+   <rect x="${G.pwr.x}" y="${G.pwr.y}" width="${G.pwr.w}" height="${G.pwr.h}" rx="5" fill="${b.power?"#14532d":"#1c2025"}" stroke="${b.sel==="pwr"?"#fbbf24":"#5b6572"}" stroke-width="${b.sel==="pwr"?2:1.2}"/>
+   <text x="${G.pwr.x+G.pwr.w/2}" y="${G.pwr.y+19}" text-anchor="middle" style="font-size:10px;font-weight:800;fill:${b.power?"#86efac":"#9aa5b3"}">${b.power?"ON":"OFF"}</text>
+   <rect x="84" y="206" width="104" height="32" rx="5" fill="#0b1a21"/>
+   <text x="136" y="217" text-anchor="middle" style="fill:#9fd8bb;font-size:7.5px;font-weight:700">${T("الحرارة المضبوطة","SETPOINT")}</text>
+   <text x="136" y="233" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:14px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.Tset} K</text>
+   <circle cx="${G.knob.x}" cy="${G.knob.y}" r="${G.knob.r}" fill="#171c24" stroke="${b.sel==="knob"?"var(--amber)":"#5b6572"}" stroke-width="${b.sel==="knob"?2.4:1.4}"/>
+   <line x1="${G.knob.x}" y1="${G.knob.y}" x2="${kx}" y2="${ky}" stroke="#e5e7eb" stroke-width="2" stroke-linecap="round"/>
+   <circle cx="${G.knob.x}" cy="${G.knob.y}" r="2.2" fill="#9aa5b3"/>
+   ${pad(G.padL,"−1 K",b.sel==="padL")}${pad(G.padR,"+1 K",b.sel==="padR")}
+   <text class="ins-num-sm" x="303" y="243" text-anchor="middle" style="font-size:7.5px">${T("وسادتا خطوة 1 K","1 K step pads")}</text>
+   <text class="ins-num-sm" x="136" y="243" text-anchor="middle" style="font-size:7.5px">${T("أدر المقبض بسحبه حول مركزه","drag the knob around its centre")}</text>`;
 }
 function scBracket(rows){
   const s=rows.slice().sort((a,b)=>a.T-b.T);
@@ -49136,9 +49204,49 @@ function scStage1Ready(rows,b){
   const br=scBracket(rows);
   return !!br&&(br.c.T-br.a.T)<=4;
 }
+function scMeissPair(meiss){
+  if(!meiss||meiss.length<2)return null;
+  const s=meiss.slice().sort((a,b)=>a.T-b.T);
+  return {lo:s[0],hi:s[s.length-1]};
+}
+function scMeissReady(sample){
+  const pr=scMeissPair(sample.meiss);
+  return !!pr&&pr.hi!==pr.lo&&pr.hi.T>=sample.Tc+10&&pr.lo.T<=sample.Tc-10;
+}
+function scSampleDone(sample){
+  return scStage1Ready(sample.rows,sample)&&scMeissReady(sample)&&sample.verdict!=null;
+}
 function buildScBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one drawn sample and one shared row list)
+     into the samples shape: the saved sample's own
+     parameters, rows, probe readings and verdict are
+     preserved on the sample slot that carries its
+     critical temperature (a drawn combination that is
+     not one of the three standard samples replaces the
+     middle sample), and the other samples start fresh,
+     so every session offers three samples. */
+  if(!Array.isArray(b.samples)){
+    const rows=session.rows||[],meiss=b.meiss||[],verdict=b.verdict!=null?b.verdict:null;
+    const saved={Tc:b.Tc,w:b.w,Rn:b.Rn,B0:b.B0};
+    b.samples=scMakeSamples();
+    let ix=b.samples.findIndex(s=>s.Tc===saved.Tc);
+    if(ix<0)ix=1;
+    b.samples[ix].Tc=saved.Tc;b.samples[ix].w=saved.w;b.samples[ix].Rn=saved.Rn;b.samples[ix].B0=saved.B0;
+    b.samples[ix].rows=rows;b.samples[ix].meiss=meiss;b.samples[ix].verdict=verdict;
+    b.ix=ix;b.tblOpen=false;b.sel="knob";
+    if(b.Tset==null)b.Tset=120;
+    if(b.Tact==null)b.Tact=b.Tset;
+    if(b.stage==null)b.stage=1;
+    delete b.tab;
+  }
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="knob";
+  if(b.stage==null)b.stage=1;
+  b.verdict=scSample(b).verdict;
+  scMirror(session);
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -49146,69 +49254,200 @@ function buildScBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
+   <p class="small" id="scState" style="margin:0 0 8px"></p>
    <div class="lab-matrow" style="align-items:center">
-     <span id="scPwr"></span>
-     <button type="button" class="lab-chip" id="scValve"></button>
+     <button type="button" class="lab-chip" data-sample="0"></button>
+     <button type="button" class="lab-chip" data-sample="1"></button>
+     <button type="button" class="lab-chip" data-sample="2"></button>
+     <span class="lab-chip" id="scStat"></span>
+   </div>
+   <div class="lab-matrow" style="align-items:center;margin-top:6px">
      <button type="button" class="lab-chip" id="scStage1"></button>
      <button type="button" class="lab-chip" id="scStage2"></button>
    </div>
-   <div class="lab-scene" id="scScene" dir="ltr"></div>
+   <div class="lab-scene" id="scScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل كريوستات الموصلية الفائقة: اضغط مفتاح الطاقة على واجهة متحكم الكريوستات للطاقة، واضغط عجلة صمام المبرّد على أنبوب التبريد لفتحه وإغلاقه، وأدر مقبض الحرارة المضبوطة بسحبه حول مركزه على واجهة المتحكم، واضبطه بوسادتي الخطوة ±1 K أو بأسهم لوحة المفاتيح، واقرأ الحرارة الفعلية المستقرة على الترمومتر الزجاجي والمقاومة أو المجال على لوحة العدّاد","The superconductivity cryostat workspace: tap the power rocker on the cryostat controller front for power, tap the coolant valve wheel on the cooling pipe to open and close it, rotate the setpoint knob by dragging it around its centre on the controller front, refine it with the ±1 K step pads or the keyboard arrows, and read the settled actual temperature on the glass thermometer and the resistance or the field on the meter panel")}"><svg id="sc2Svg" viewBox="0 0 360 280" role="img" aria-label="${T("كريوستات واقعي بواجهة متحكم فيها مفتاح طاقة ومقبض حرارة دوّار ونافذة قيمة مضبوطة ووسادتا خطوة: عينة سيراميكية فائقة التوصيل تقيسها أربعة مجسات، وفوقها مغناطيس يستقر عليها في الحالة العادية ويطفو فوقها حين تبرد تحت حرارتها الحرجة، وصمام مبرّد على أنبوب التبريد","A realistic cryostat with a controller front carrying a power rocker, a rotary temperature knob, a setpoint window and two step pads: a ceramic superconducting sample measured by four probes, with a magnet above it that rests on it in the normal state and levitates above it once it cools below its critical temperature, and a coolant valve on the cooling pipe")}"></svg></div>
    <div class="lab-duo" style="margin-top:10px">
      <div id="scTherm"></div>
      <div id="scMeter"></div>
    </div>
-   <label class="fldlbl" for="scCtl" style="margin-top:10px">${T("حرارة الكريوستات المستهدفة بالمنظم بخطوات 1 K (الحرارة الفعلية على الترمومتر): ","Cryostat target temperature on the control in 1 K steps (the actual temperature is on the thermometer): ")}<b id="scTVal" dir="ltr">${b.Tset} K</b></label>
-   <input type="range" id="scCtl" min="4" max="120" step="1" value="${b.Tset}">
-   <button class="btn amber block" id="scRec" style="margin-top:10px;min-height:52px"></button>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="scTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="scRec" style="flex:1;min-height:52px"></button>
+   </div>
    <p class="small lab-hint" id="scHint"></p>
-   ${b15TabsHTML("sc")}
+   <div id="scTblPanel" style="display:none"></div>
+   <div id="scDataBelow"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#scHint");
-  const paint=()=>{
-    const sc=q("#scScene");if(sc)sc.innerHTML=scSceneSVG(b);
+  const svg=q("#sc2Svg");
+  const sampleNames=["A","B","C"];
+  const paintScene=()=>{if(svg)svg.innerHTML=scSceneInner(b);};
+  const paintPanels=()=>{
     const th=q("#scTherm");if(th)th.innerHTML=scThermSVG(scT(b));
     const mt=q("#scMeter");if(mt)mt.innerHTML=b.stage===1?scOhmSVG(b):scGaussSVG(b);
-    const pw=q("#scPwr");if(pw)pw.innerHTML=b15PwrHTML("scPwrBtn",b.power);
-    const pb=q("#scPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();scMove();};
-    const vl=q("#scValve");if(vl){vl.textContent=T("صمام المبرّد: ","Coolant valve: ")+(b.valve?T("مفتوح","open"):T("مغلق","closed"));vl.classList.toggle("on",b.valve);}
+  };
+  const paintState=()=>{
+    const tb=q("#scTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+session.rows.length+")";
+    const st=q("#scStat");
+    if(st)st.textContent=T("نقاط المرحلة 1 لهذه العينة: "+AR(session.rows.length),"Stage 1 points for this sample: "+session.rows.length);
+    stage.querySelectorAll("[data-sample]").forEach(ch=>{
+      const ix=+ch.dataset.sample,ss=b.samples[ix];
+      ch.textContent=T("العينة ","Sample ")+sampleNames[ix]+" · Rn = "+ss.Rn.toFixed(2)+" Ω"+(scSampleDone(ss)?T("، مكتملة"," , complete"):"");
+      ch.classList.toggle("on",(b.ix||0)===ix);
+      ch.classList.toggle("done",scSampleDone(ss));
+    });
     const s1=q("#scStage1"),s2=q("#scStage2");
     if(s1){s1.textContent=T("المرحلة 1: المقاومة ضد الحرارة","Stage 1: resistance against temperature");s1.classList.toggle("on",b.stage===1);s1.classList.toggle("done",scStage1Ready(session.rows,b));}
-    if(s2){const ready=scStage1Ready(session.rows,b);s2.textContent=T("المرحلة 2: مايسنر","Stage 2: Meissner")+(ready?"":T(" (تفتح بعد المرحلة 1)"," (opens after stage 1)"));s2.classList.toggle("on",b.stage===2);s2.classList.toggle("done",b.meiss.length>=2);}
-    const tv=q("#scTVal");if(tv)tv.textContent=b.Tset+" K";
+    if(s2){const ready=scStage1Ready(session.rows,b);s2.textContent=T("المرحلة 2: مايسنر","Stage 2: Meissner")+(ready?"":T(" (تفتح بعد المرحلة 1)"," (opens after stage 1)"));s2.classList.toggle("on",b.stage===2);s2.classList.toggle("done",scMeissReady(scSample(b)));}
     const rec=q("#scRec");if(rec)rec.textContent=b.stage===1?T("تسجيل هذه النقطة (الحرارة والمقاومة على العدّاد)","Record this point (the temperature and the resistance on the meter)"):T("تسجيل قراءة المجس عند هذه الحرارة","Record the probe reading at this temperature");
+    const doneSamples=b.samples.filter(ss=>scSampleDone(ss)).length;
+    const stx=q("#scState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("كريوستات يبرّد عينة سيراميكية تحت مغناطيس، ومتحكمه بواجهة فيها مفتاح طاقة ومقبض حرارة دوّار ونافذة قيمة مضبوطة. العينة المركّبة الآن هي العينة ","A cryostat cools a ceramic sample under a magnet, and its controller front carries a power rocker, a rotary temperature knob and a setpoint window. The sample fitted now is sample ")+sampleNames[b.ix||0]+T(" من 3 على شرائح العينات، مقاومتها العادية المعلنة "," of 3 on the sample chips, its stated normal resistance ")+"Rn = "+b.Rn.toFixed(2)+" Ω"+T(" ومجال مغناطيسها "," and its magnet field ")+"B0 = "+b.B0+" mT"+T("، وحرارتها الحرجة هي المجهول الذي تقيسه بنفسك وتظهر مقارنتها بالمقبولة في الاستخراج، ولكل عينة صفوفها وقراءات مجسها ورسمها واستخراجها وحكمها المحفوظة، وإكمال عينة واحدة يحقق هدف التجربة (العينات المكتملة "," , and its critical temperature is the unknown you measure yourself, compared with the accepted value in the extraction, and each sample keeps its own rows, probe readings, graph, extraction and verdict preserved, and completing one sample achieves the goal of the experiment (completed samples ")+doneSamples+T(" من 3). الطاقة "," of 3). The power is ")+(b.power?T("تعمل","on"):T("مطفأة: اضغط مفتاح الطاقة على واجهة المتحكم لتشغيلها","off: tap the power rocker on the controller front to switch it on"))+T("، وصمام المبرّد "," , and the coolant valve is ")+(b.valve?T("مفتوح","open"):T("مغلق: اضغط عجلة الصمام على أنبوب التبريد لفتحه، فالحرارة الفعلية لا تتحرك والصمام مغلق","closed: tap the valve wheel on the cooling pipe to open it, for the actual temperature cannot move while it is closed"))+T("، والحرارة المضبوطة "," , and the setpoint is ")+b.Tset+" K"+T(" في نافذة المتحكم والحرارة الفعلية "," in the controller window and the actual temperature ")+scT(b)+" K"+T(" على الترمومتر الزجاجي. التسجيل يكون بالحرارة الفعلية المستقرة وحدها، فانتظر استقرار الترمومتر بعد كل تغيير."," on the glass thermometer. Recording uses the settled actual temperature alone, so wait for the thermometer to settle after every change.");
   };
-  paint();paintScData(session);b15WireTabs(stage,"sc",b);
+  const paintAll=()=>{paintScene();paintPanels();paintState();paintScData(session);};
+  session._sc2Paint=paintAll;
   let scMoveOn=false;
   const scMove=()=>{
     if(scMoveOn||!b.power||!b.valve||b.Tact===b.Tset)return;
     scMoveOn=true;
     const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const step=()=>{
-      if(!b.power||!b.valve){scMoveOn=false;paint();return;}
+      if(!session.alive||!b.power||!b.valve){scMoveOn=false;paintScene();paintPanels();paintState();return;}
       const d=b.Tset-b.Tact;
-      if(reduced||Math.abs(d)<=2){b.Tact=b.Tset;scMoveOn=false;paint();return;}
+      if(reduced||Math.abs(d)<=2){b.Tact=b.Tset;scMoveOn=false;paintScene();paintPanels();paintState();return;}
       b.Tact+=Math.sign(d)*2;
-      paint();
+      paintScene();paintPanels();paintState();
       setTimeout(step,50);
     };
     setTimeout(step,50);
   };
-  q("#scValve").onclick=()=>{b.valve=!b.valve;paint();scMove();};
-  scMove();
+  const fitSample=ix=>{
+    if(ix===(b.ix||0))return;
+    scSample(b).verdict=b.verdict;
+    b.ix=ix;scMirror(session);
+    b.verdict=scSample(b).verdict;
+    if(!scStage1Ready(session.rows,b))b.stage=1;
+    paintAll();scMove();
+    const ss=scSample(b);
+    hint.textContent=T("ركّبت العينة ","You fitted sample ")+sampleNames[ix]+T(" بمقاومتها العادية المعلنة "," with its stated normal resistance ")+"Rn = "+ss.Rn.toFixed(2)+" Ω"+T(" ومجال مغناطيسها "," and its magnet field ")+"B0 = "+ss.B0+" mT"+T(": نقاط مرحلتها الأولى المسجلة "," : its recorded stage one points are ")+ss.rows.length+T(" وقراءات مجسها "," and its probe readings ")+ss.meiss.length+T("، محفوظة كما تركتها. بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا."," , preserved exactly as you left them. The data of the other samples are preserved exactly as they are and never mix.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#scStage1").onclick=()=>{b.stage=1;paint();};
+  q("#scTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#scTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  stage.querySelectorAll("[data-sample]").forEach(ch=>{ch.onclick=()=>fitSample(+ch.dataset.sample);});
+  q("#scStage1").onclick=()=>{b.stage=1;paintAll();};
   q("#scStage2").onclick=()=>{
-    if(!scStage1Ready(session.rows,b)){hint.textContent=T("المرحلة الثانية مقفلة حتى تكتمل المرحلة الأولى: ثماني نقاط على الأقل تمتد من الهضبة العادية فوق الانتقال إلى الصفر أسفله، بنقطتين داخل الهبوط ونقطتين تحيطان بمنتصفه وبينهما 4 K على الأكثر.","Stage two stays locked until stage one is complete: at least eight points extending from the normal plateau above the transition to zero below it, with two points inside its drop and two points bracketing its midpoint at most 4 K apart.");return;}
-    b.stage=2;paint();
+    if(!scStage1Ready(session.rows,b)){hint.textContent=T("المرحلة الثانية مقفلة حتى تكتمل المرحلة الأولى لهذه العينة: ثماني نقاط على الأقل تمتد من الهضبة العادية فوق الانتقال إلى الصفر أسفله، بنقطتين داخل الهبوط ونقطتين تحيطان بمنتصفه وبينهما 4 K على الأكثر.","Stage two stays locked until stage one is complete for this sample: at least eight points extending from the normal plateau above the transition to zero below it, with two points inside its drop and two points bracketing its midpoint at most 4 K apart.");return;}
+    b.stage=2;paintAll();
     hint.textContent=T("سجّل قراءة المجس عند حرارة فوق انتقالك بكثير، ثم برّد أسفل منه بكثير وسجّل القراءة الثانية.","Record a probe reading at a temperature well above your transition, then cool well below it and record the second reading.");
   };
-  q("#scCtl").addEventListener("input",e=>{b.Tset=+e.target.value;paint();scMove();});
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the repaints (which
+     replace only the inner content) never drop a drag or
+     its pointer capture. Taps act at pointerdown
+     themselves: the power rocker toggles the power, the
+     valve wheel toggles the valve, and each step pad tap
+     steps the setpoint by exactly 1 K at pointerdown. The
+     knob drag carries its pointer id, ends at pointerup
+     or pointercancel, and is never cancelled by a
+     pointermove that reports no button held. The knob
+     angle is converted through the one SC_GEOM definition
+     the scene itself is drawn from. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintPanels();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/360,r.height/280);
+    const ox=(r.width-360*sc)/2,oy=(r.height-280*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const inRect=(p,g)=>p.x>=g.x&&p.x<=g.x+g.w&&p.y>=g.y&&p.y<=g.y+g.h;
+  const knobAng=p=>Math.atan2(p.x-SC_GEOM.knob.x,-(p.y-SC_GEOM.knob.y))*180/Math.PI;
+  const setTset=v=>{b.Tset=Math.max(LAB_SC.TMIN,Math.min(LAB_SC.TMAX,Math.round(v)));};
+  const stepPad=(dir,sel)=>{
+    b.sel=sel;
+    setTset(b.Tset+dir);
+    const sceneBox=q("#scScene");if(sceneBox)sceneBox.focus();
+    paintAll();scMove();
+    hint.textContent=T("خطوة حرارة: الحرارة المضبوطة الآن ","Temperature step: the setpoint is now ")+b.Tset+" K"+T(" في نافذة المتحكم. تابع بوسادتي الخطوة ±1 K أو بأسهم لوحة المفاتيح حتى تقف القيمة المضبوطة على الحرارة التي تريدها بالضبط، وانتظر استقرار الحرارة الفعلية عليها قبل التسجيل."," in the controller window. Continue with the ±1 K step pads or the keyboard arrows until the setpoint stands exactly on the temperature you want, and wait for the actual temperature to settle on it before recording.");
+  };
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(inRect(p,SC_GEOM.padL)){stepPad(-1,"padL");return;}
+    if(inRect(p,SC_GEOM.padR)){stepPad(1,"padR");return;}
+    if(inRect(p,SC_GEOM.pwr)){
+      b.sel="pwr";b.power=!b.power;
+      hint.textContent=b.power
+        ?T("تعمل المنصة: لوحتا العدّادين حيّتان، والحرارة تتحرك نحو المضبوطة ما دام صمام المبرّد مفتوحًا.","The bench is on: both meter panels are live, and the temperature moves towards the setpoint while the coolant valve is open.")
+        :T("أُطفئت المنصة: اللوحات مظلمة والتسجيل مرفوض حتى تعيد تشغيلها بضغط مفتاح الطاقة. قراءاتك المسجلة محفوظة كما هي.","The bench is off: the panels are dark and recording is refused until you switch it back on by tapping the power rocker. Your recorded readings are kept as they are.");
+      paintAll();scMove();
+      return;
+    }
+    if(Math.hypot(p.x-SC_GEOM.valve.x,p.y-SC_GEOM.valve.y)<=SC_GEOM.valve.r+4){
+      b.sel="valve";b.valve=!b.valve;
+      hint.textContent=b.valve
+        ?T("فُتح صمام المبرّد: الحرارة الفعلية تتحرك الآن نحو القيمة المضبوطة، فانتظر استقرار الترمومتر قبل التسجيل.","The coolant valve is open: the actual temperature now moves towards the setpoint, so wait for the thermometer to settle before recording.")
+        :T("أُغلق صمام المبرّد: الحرارة الفعلية ثابتة حيث هي مهما غيّرت القيمة المضبوطة، ولا تسجيل بحرارة غير مستقرة.","The coolant valve is closed: the actual temperature holds where it is whatever you set, and there is no recording at an unsettled temperature.");
+      paintAll();scMove();
+      return;
+    }
+    if(Math.hypot(p.x-SC_GEOM.knob.x,p.y-SC_GEOM.knob.y)<=SC_GEOM.knob.hit){
+      drag={role:"knob",pid:e.pointerId,last:knobAng(p),acc:0,startT:b.Tset};
+      b.sel="knob";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      const sceneBox=q("#scScene");if(sceneBox)sceneBox.focus();
+      e.preventDefault();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    if(drag.role==="knob"){
+      const a=knobAng(p);
+      let d=a-drag.last;
+      if(d>180)d-=360;else if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      setTset(drag.startT+drag.acc*(LAB_SC.TMAX-LAB_SC.TMIN)/270);
+    }
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();scMove();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#scScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    b.sel="knob";
+    setTset(b.Tset+(up?1:-1));
+    paintAll();scMove();
+  });
   q("#scRec").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة اللوحات مظلمة ولا تسجيل.","The power is off: switch it on first; with no power the panels are dark and recording is disabled.");return;}
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها بضغط مفتاح الطاقة على واجهة المتحكم أولًا، فمن غير طاقة اللوحات مظلمة ولا تسجيل.","The power is off: switch it on by tapping the power rocker on the controller front first; with no power the panels are dark and recording is disabled.");return;}
     if(b.Tact!==b.Tset){
-      hint.textContent=!b.valve?T("صمام المبرّد مغلق: الحرارة لا تتحرك والصمام مغلق. افتح الصمام وانتظر حتى يستقر الترمومتر على الحرارة المضبوطة، فالتسجيل يكون بالحرارة الفعلية المستقرة وحدها.","The coolant valve is closed: the temperature cannot move while it is closed. Open the valve and wait until the thermometer settles at the set temperature, for recording uses the settled actual temperature only.")
+      hint.textContent=!b.valve?T("صمام المبرّد مغلق: الحرارة لا تتحرك والصمام مغلق. افتح الصمام بضغط عجلته على أنبوب التبريد وانتظر حتى يستقر الترمومتر على الحرارة المضبوطة، فالتسجيل يكون بالحرارة الفعلية المستقرة وحدها.","The coolant valve is closed: the temperature cannot move while it is closed. Open the valve by tapping its wheel on the cooling pipe and wait until the thermometer settles at the set temperature, for recording uses the settled actual temperature only.")
       :T("الحرارة ما زالت تتحرك نحو القيمة المضبوطة: انتظر حتى يستقر الترمومتر عليها تمامًا، فالتسجيل يكون بالحرارة الفعلية المستقرة وحدها.","The temperature is still moving towards the set value: wait until the thermometer settles on it exactly, for recording uses the settled actual temperature only.");
       return;
     }
@@ -49217,36 +49456,43 @@ function buildScBench(session){
       const ix=session.rows.findIndex(r=>r.T===row.T);
       if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
       session.rows.sort((x,y)=>x.T-y.T);
-      paintScData(session);paint();
-      hint.textContent=T("سُجّلت النقطة في الجدول. غيّر الحرارة إلى الخطوة التالية وكرر، وتذكّر الخطوات الدقيقة عبر الهبوط.","Point recorded in the table. Change the temperature to the next step and repeat, and remember the fine steps across the drop.");
+      paintAll();
+      hint.textContent=T("سُجّلت النقطة في جدول هذه العينة. أدر مقبض الحرارة إلى الخطوة التالية وكرر، وتذكّر الخطوات الدقيقة عبر الهبوط.","Point recorded in the table of this sample. Turn the temperature knob to the next step and repeat, and remember the fine steps across the drop.");
     }else{
       const row={T:scT(b),B:scB(b)};
       const ix=b.meiss.findIndex(r=>r.T===row.T);
       if(ix>=0)b.meiss.splice(ix,1,row);else b.meiss.push(row);
       b.meiss.sort((x,y)=>x.T-y.T);
-      paintScData(session);paint();
-      hint.textContent=T("سُجّلت قراءة المجس. سجّل القراءة الأخرى على الطرف الآخر من الانتقال إن لم تكن سجلتها، ثم افتح تبويب الرسم والاستخراج واحكم على الطرد.","Probe reading recorded. Record the other reading on the other side of the transition if you have not yet, then open the graph and extraction tab and judge the expulsion.");
+      paintAll();
+      hint.textContent=T("سُجّلت قراءة المجس لهذه العينة. سجّل القراءة الأخرى على الطرف الآخر من الانتقال إن لم تكن سجلتها، ثم انظر أسفل مساحة العمل واحكم على الطرد.","Probe reading recorded for this sample. Record the other reading on the other side of the transition if you have not yet, then look below the workspace and judge the expulsion.");
     }
   };
+  paintAll();scMove();
 }
 function paintScData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#scPaneT"),pG=stage.querySelector("#scPaneG");
-  if(!pT||!pG)return;
+  const pT=stage.querySelector("#scTblPanel"),pD=stage.querySelector("#scDataBelow");
+  if(!pT||!pD)return;
   const b=session.bench,rows=session.rows;
-  let html="";
+  if(!Array.isArray(b.samples))return;
+  const sampleNames=["A","B","C"];
+  const smp=scSample(b);
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول العينة ","Table of sample ")}<b>Sample ${sampleNames[b.ix||0]}</b>${T(" بمقاومتها العادية المعلنة "," with its stated normal resistance ")}<b dir="ltr">Rn = ${smp.Rn.toFixed(2)} Ω</b>${T(" ومجال مغناطيسها "," and its magnet field ")}<b dir="ltr">B0 = ${smp.B0} mT</b>${T(". كل نقطة تُختم بالحرارة الفعلية المستقرة نفسها على الترمومتر الزجاجي لحظة التسجيل، ومقاومتها هي التي عرضتها لوحة الأومميتر نفسها."," . Every point is stamped with the settled actual temperature itself on the glass thermometer at the moment of recording, and its resistance is the one the ohmmeter panel itself displayed.")}</p>`;
   if(!rows.length){
-    html=`<p class="small" style="margin:8px 0 0">${T("لا نقاط بعد في المرحلة الأولى: اضبط الحرارة، واقرأ المقاومة على الأومميتر، وسجّل أول نقطة.","No stage one points yet: set the temperature, read the resistance on the ohmmeter, and record your first point.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا نقاط بعد في المرحلة الأولى لهذه العينة: شغّل الطاقة، وافتح الصمام، وأدر مقبض الحرارة، وانتظر الاستقرار، واقرأ المقاومة على الأومميتر، وسجّل أول نقطة.","No stage one points yet for this sample: switch the power on, open the valve, turn the temperature knob, wait for settling, read the resistance on the ohmmeter, and record your first point.")}</p>`;
   }else{
-    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.T}</td><td dir="ltr">${r.R.toFixed(2)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-    html=`<table class="tt"><thead><tr><th>${T("الحرارة T (K)","Temperature T (K)")}</th><th>${T("المقاومة R (Ω)","Resistance R (Ω)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.T}</td><td dir="ltr">${r.R.toFixed(2)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("الحرارة T (K)","Temperature T (K)")}</th><th>${T("المقاومة R (Ω)","Resistance R (Ω)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
   if(b.meiss.length){
     const mb=b.meiss.map(r=>`<tr><td dir="ltr">${r.T}</td><td dir="ltr">${r.B}</td></tr>`).join("");
-    html+=`<h3 style="margin-top:12px">${T("قراءات مجس المجال (المرحلة 2)","Field probe readings (stage 2)")}</h3><table class="tt"><thead><tr><th>${T("الحرارة T (K)","Temperature T (K)")}</th><th>${T("المجال داخل العينة B (mT)","Field inside the sample B (mT)")}</th></tr></thead><tbody>${mb}</tbody></table>`;
+    th+=`<h3 style="margin-top:12px">${T("قراءات مجس المجال (المرحلة 2)","Field probe readings (stage 2)")}</h3><table class="tt"><thead><tr><th>${T("الحرارة T (K)","Temperature T (K)")}</th><th>${T("المجال داخل العينة B (mT)","Field inside the sample B (mT)")}</th></tr></thead><tbody>${mb}</tbody></table>`;
   }
-  pT.innerHTML=html;
-  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintScData(session);};});
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);if(session._sc2Paint)session._sc2Paint();};});
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Sample ${sampleNames[b.ix||0]}${T(" : مقاومة العينة مقابل الحرارة على مرحلتين، ثم حكم مايسنر من قراءتي مجسك"," : the sample resistance against temperature in two stages, then the Meissner judgment from your two probe readings")}</h3>`;
   if(!scStage1Ready(rows,b)){
     const miss=[];
     if(rows.length<8)miss.push(T("نقاط مسجلة: "+AR(rows.length)+" من "+AR(8),"recorded points: "+rows.length+" of 8"));
@@ -49260,13 +49506,14 @@ function paintScData(session){
       const brW=scBracket(rows);
       if(brW&&(brW.c.T-brW.a.T)>4)miss.push(T("نقطتان تحيطان بمنتصف الهبوط وبينهما 4 K على الأكثر: خذ خطوات 1 أو 2 K عبر الهبوط نفسه","two points bracketing the midpoint of the drop at most 4 K apart: take steps of 1 or 2 K across the drop itself"));
     }
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل المرحلة الأولى. الناقص الآن: ","The graph and extraction unlock when stage one is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل المرحلة الأولى لهذه العينة. الناقص الآن: ","The graph and extraction unlock when stage one is complete for this sample. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    pD.innerHTML=out;
     return;
   }
   const tcHat=scTcHat(rows);const br=scBracket(rows);
   const diffK=tcHat-b.Tc,err=Math.abs(diffK)/b.Tc*100;
   const pts=rows.map(r=>({x:r.T,y:r.R}));
-  let out=labPlot12(pts,{prefix:"scG",aria:T("رسم مقاومة العينة مقابل الحرارة من قراءاتك، والهبوط الحاد هو الانتقال إلى الموصلية الفائقة","Graph of the sample resistance against temperature from your readings, the sharp drop being the transition into superconductivity"),xTitle:T("الحرارة T (K)","Temperature T (K)"),yTitle:T("المقاومة R (Ω)","Resistance R (Ω)"),zeroX:true,zeroY:true,xMin:0,xMax:125,mark:{x:tcHat,y:(Math.max.apply(null,rows.map(r=>r.R))+Math.min.apply(null,rows.map(r=>r.R)))/2},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  out+=labPlot12(pts,{prefix:"scG",aria:T("رسم مقاومة العينة مقابل الحرارة من قراءاتك، والهبوط الحاد هو الانتقال إلى الموصلية الفائقة","Graph of the sample resistance against temperature from your readings, the sharp drop being the transition into superconductivity"),xTitle:T("الحرارة T (K)","Temperature T (K)"),yTitle:T("المقاومة R (Ω)","Resistance R (Ω)"),zeroX:true,zeroY:true,xMin:0,xMax:125,mark:{x:tcHat,y:(Math.max.apply(null,rows.map(r=>r.R))+Math.min.apply(null,rows.map(r=>r.R)))/2},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
   out+=`<div class="lab-extract">
      <div class="lab-xrow"><span>${T("حرارتك الحرجة من نقطة منتصف هبوط منحنى قراءاتك","Your critical temperature from the midpoint of the drop of your own readings curve")}</span><b dir="ltr">${tcHat.toFixed(1)} K</b></div>
      <div class="lab-xrow"><span>${T("الحرارة الحرجة المقبولة لهذه العينة","Accepted critical temperature of this sample")}</span><b dir="ltr">${b.Tc} K</b></div>
@@ -49279,11 +49526,12 @@ function paintScData(session){
      <div class="lab-xrow"><span>${T("خطوة الحساب: نقطتاك المحيطتان بالمنتصف (الحرارة، المقاومة)","Computation step: your two points bracketing the midpoint (temperature, resistance)")}</span><b dir="ltr">(${br.a.T} K, ${br.a.R.toFixed(2)} Ω) · (${br.c.T} K, ${br.c.R.toFixed(2)} Ω)</b></div>
      <div class="lab-xrow"><span>${T("خطوة الحساب: الاستيفاء الخطي بين نقطتيك يعطي حرارتك الحرجة","Computation step: linear interpolation between your two points gives your critical temperature")}</span><b dir="ltr">${br.a.T} + (${br.mid.toFixed(2)} - ${br.a.R.toFixed(2)}) x ${br.c.T-br.a.T} / ${(br.c.R-br.a.R).toFixed(2)} = ${tcHat.toFixed(1)} K</b></div>
    </div>`;
-  const hi=b.meiss.length?b.meiss[b.meiss.length-1]:null,lo=b.meiss.length?b.meiss[0]:null;
-  const meissReady=hi&&lo&&hi!==lo&&hi.T>=b.Tc+10&&lo.T<=b.Tc-10;
+  const pair=scMeissPair(b.meiss);
+  const hi=pair?pair.hi:null,lo=pair?pair.lo:null;
+  const meissReady=scMeissReady(smp);
   if(!meissReady){
     out+=`<p class="small" style="margin:10px 0 0">${T("المرحلة الثانية: سجّل قراءة مجس فوق انتقالك بعشر درجات على الأقل وقراءة أخرى أسفل منه بعشر درجات على الأقل من شريحة المرحلة الثانية بالأعلى، ثم يظهر حكم الطرد هنا.","Stage two: record a probe reading at least ten degrees above your transition and another at least ten degrees below it from the stage two chip above, and the expulsion judgment will appear here.")}</p>`;
-    pG.innerHTML=out;return;
+    pD.innerHTML=out;return;
   }
   const ratio=hi.B>0?lo.B/hi.B:0;
   const truthExpelled=ratio<=0.05;
@@ -49299,25 +49547,28 @@ function paintScData(session){
    </div>`;
   if(b.verdict==null){
     out+=`<p class="small" style="margin:8px 0 0">${T("اختر حكمك من الزرين بالأعلى لإظهار زر الإنهاء.","Choose your verdict from the two buttons above to reveal the finish button.")}</p>`;
-    pG.innerHTML=out;
+    pD.innerHTML=out;
   }else{
     const vOk=(b.verdict==="exp")===truthExpelled;
     const score=Math.max(0,Math.min(100,Math.round((100-err)*0.7+(vOk?30:0))));
     out+=`<button class="btn primary block" id="scFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-    pG.innerHTML=out;
-    const fb=pG.querySelector("#scFinish");
+    const sumLine=b.samples.map((ss,i2)=>"Sample "+sampleNames[i2]+": "+(scSampleDone(ss)?T("مكتملة","complete"):T("نقاط ","points ")+ss.rows.length+"/8")).join(T(" · "," · "));
+    out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine}</p>`;
+    pD.innerHTML=out;
+    const fb=pD.querySelector("#scFinish");
     if(fb)fb.onclick=()=>{
       if(session.finished)return;
       session.finished=true;fb.disabled=true;
       const explain=T(
-        "أعدت تجربة الموصلية الفائقة بنفسك على مرحلتين: في الأولى ضبطت حرارة الكريوستات وسجّلت مقاومة العينة عند "+AR(rows.length)+" درجة حرارة تمتد عبر الانتقال، فرسمت نقاطك منحنى يهبط هبوطًا حادًا، وجاءت حرارتك الحرجة من نقطة منتصف هبوط منحنى قراءاتك نفسه "+AR(tcHat.toFixed(1))+" كلفن مقابل المقبولة "+AR(b.Tc)+" كلفن، بفرق "+AR(Math.abs(diffK).toFixed(1))+" كلفن ونسبة خطأ "+AR(err.toFixed(1))+"٪. وفي الثانية قرأت مجس المجال فوق الانتقال فوجدت "+AR(hi.B)+" ملي تسلا تخترق العينة، ثم برّدت أسفل منه فهبطت القراءة إلى "+AR(lo.B)+" ملي تسلا، أي "+AR((ratio*100).toFixed(1))+"٪ فقط من قراءة الأعلى، وحكمك على الطرد كان "+(vOk?"صحيحًا":"مخالفًا لقراءتيك")+". الدرس: المقاومة الصفرية وحدها لا تميز الموصل الفائق عن موصل مثالي، فالموصل المثالي يجمّد المجال الذي كان فيه، أما الفائق فيطرده طردًا نشطًا، وهذا الطرد هو تأثير مايسنر.",
-        "You repeated the superconductivity experiment yourself in two stages: in the first you set the cryostat temperature and recorded the sample resistance at "+rows.length+" temperatures spanning the transition, and your points drew a curve that drops sharply, giving your critical temperature from the midpoint of the drop of your own readings curve as "+tcHat.toFixed(1)+" K against the accepted "+b.Tc+" K, a difference of "+Math.abs(diffK).toFixed(1)+" K and a percentage error of "+err.toFixed(1)+"%. In the second you read the field probe above the transition and found "+hi.B+" mT penetrating the sample, then you cooled below it and the reading fell to "+lo.B+" mT, only "+(ratio*100).toFixed(1)+"% of the upper reading, and your expulsion verdict was "+(vOk?"correct":"against your own readings")+". The lesson: zero resistance alone does not distinguish a superconductor from a perfect conductor, for a perfect conductor freezes in the field that was present, while a superconductor expels it actively, and that expulsion is the Meissner effect.");
+        "أعدت تجربة الموصلية الفائقة بنفسك على العينة "+sampleNames[b.ix||0]+" على مرحلتين: في الأولى ضبطت حرارة الكريوستات بمقبض المتحكم وسجّلت مقاومة العينة عند "+AR(rows.length)+" درجة حرارة تمتد عبر الانتقال، فرسمت نقاطك منحنى يهبط هبوطًا حادًا، وجاءت حرارتك الحرجة من نقطة منتصف هبوط منحنى قراءاتك نفسه "+AR(tcHat.toFixed(1))+" كلفن مقابل المقبولة "+AR(b.Tc)+" كلفن، بفرق "+AR(Math.abs(diffK).toFixed(1))+" كلفن ونسبة خطأ "+AR(err.toFixed(1))+"٪. وفي الثانية قرأت مجس المجال فوق الانتقال فوجدت "+AR(hi.B)+" ملي تسلا تخترق العينة، ثم برّدت أسفل منه فهبطت القراءة إلى "+AR(lo.B)+" ملي تسلا، أي "+AR((ratio*100).toFixed(1))+"٪ فقط من قراءة الأعلى، وحكمك على الطرد كان "+(vOk?"صحيحًا":"مخالفًا لقراءتيك")+". الدرس: المقاومة الصفرية وحدها لا تميز الموصل الفائق عن موصل مثالي، فالموصل المثالي يجمّد المجال الذي كان فيه، أما الفائق فيطرده طردًا نشطًا، وهذا الطرد هو تأثير مايسنر.",
+        "You repeated the superconductivity experiment yourself on sample "+sampleNames[b.ix||0]+" in two stages: in the first you set the cryostat temperature with the controller knob and recorded the sample resistance at "+rows.length+" temperatures spanning the transition, and your points drew a curve that drops sharply, giving your critical temperature from the midpoint of the drop of your own readings curve as "+tcHat.toFixed(1)+" K against the accepted "+b.Tc+" K, a difference of "+Math.abs(diffK).toFixed(1)+" K and a percentage error of "+err.toFixed(1)+"%. In the second you read the field probe above the transition and found "+hi.B+" mT penetrating the sample, then you cooled below it and the reading fell to "+lo.B+" mT, only "+(ratio*100).toFixed(1)+"% of the upper reading, and your expulsion verdict was "+(vOk?"correct":"against your own readings")+". The lesson: zero resistance alone does not distinguish a superconductor from a perfect conductor, for a perfect conductor freezes in the field that was present, while a superconductor expels it actively, and that expulsion is the Meissner effect.");
       completeExp(session.exp,score,explain);
+      if(session._sc2Paint)session._sc2Paint();
     };
   }
-  const ve=pG.querySelector("#scVerdExp"),vp=pG.querySelector("#scVerdPen");
-  if(ve){ve.classList.toggle("on",b.verdict==="exp");ve.onclick=()=>{b.verdict="exp";paintScData(session);};}
-  if(vp){vp.classList.toggle("on",b.verdict==="pen");vp.onclick=()=>{b.verdict="pen";paintScData(session);};}
+  const ve=pD.querySelector("#scVerdExp"),vp=pD.querySelector("#scVerdPen");
+  if(ve){ve.classList.toggle("on",b.verdict==="exp");ve.onclick=()=>{b.verdict="exp";smp.verdict="exp";paintScData(session);};}
+  if(vp){vp.classList.toggle("on",b.verdict==="pen");vp.onclick=()=>{b.verdict="pen";smp.verdict="pen";paintScData(session);};}
 }
 </script>
 
@@ -49325,43 +49576,85 @@ function paintScData(session){
 "use strict";
 /* ============================================================
    EXP 57: THE SCANNING TUNNELLING MICROSCOPE (STM)
-   A tunnelling current bench in two stages. Stage 1: the
-   learner sets the tip to sample gap on the piezo scale
-   (digital panel at 10 pm granularity) and reads the
-   tunnelling current on the sensitive current panel
-   (nanoampere range at 0.001 nA granularity) at a fixed
-   stated bias voltage. Rows store the gap, the current
-   and its natural logarithm. At least six gaps spanning
-   at least 200 pm unlock the graph of ln I against d:
-   the slope magnitude is the decay constant 2 kappa,
-   from which the barrier height in electron volts
+   M5 REBUILD (2026-12-06) to the realistic-bench paradigm
+   of Experiments 51, 53, 54 and 55. ONE unified workspace:
+   the scan head on its piezo tower, the scanner tube and
+   tip above the atomic surface, the scan monitor and the
+   controller front (power rocker, standing-value window,
+   approach pad and two step pads) are drawn in one scene,
+   and the piezo gap panel and the tunnelling current
+   panel are the instrument panels of the workspace below
+   it. DIRECT MANIPULATION ONLY: the tip itself is dragged
+   by hand, vertically in stage 1 to set the gap and
+   horizontally in stage 2 to move the scan position, the
+   power rocker and the approach pad are tapped in the
+   scene, and the step pads (10 pm in stage 1, 200 pm in
+   stage 2) and the keyboard arrows refine the standing
+   value; there is no HTML slider and nothing is typed:
+   the recorded gap is the gap standing on the piezo
+   panel, and the recorded current is the one the current
+   panel itself displays at the fixed stated bias.
+
+   SINGLE SOURCE OF TRUTH: STM_GEOM below defines the
+   scan line ends, the surface levels and the gap pixel
+   mapping exactly once, with stmTipX, stmScanFromPx,
+   stmGapPx and stmGapFromPx as its two inverse pairs;
+   the scene drawing, the hit tests and both drag
+   conversions all read them, so the drawn tip is the
+   measured tip. The physics chain is likewise
+   single-sourced: stmI rounds the tunnelling current
+   through the current panel's own 0.001 nA granularity
+   from the one decay constant stmKappa, and the recorded
+   row stores the logarithm of that very displayed
+   current rounded once at record time, so the panel,
+   the row stamp and the extraction can never disagree.
+   The shipped generator sets, gates, tolerances and the
+   scoring formula are unchanged.
+
+   SAMPLES: surfaces A, B and C are fixed combinations
+   drawn from the shipped generator sets LAB_STM, with
+   clearly separated barrier heights 3.8, 4.6 and 5.0 eV
+   and step positions 800, 1000 and 1400 pm, each with
+   its own preserved stage one rows, line scan rows,
+   step pick, graph and extraction; completing ONE
+   surface satisfies the goal. Stage 1: at least six
+   gaps spanning at least 200 pm unlock the graph of
+   ln I against d: the slope magnitude is the decay
+   constant 2 kappa, from which the barrier height
    follows by the stated relation. Stage 2: a line scan
-   across a surface step at a stated base gap: the learner
-   records the current at stated positions and identifies
-   the step position from the current change, checked
-   against the accepted session position.
-   PERFECTION PASS: exhaustive re-audit on the shipped
-   model (every session barrier, every 6 and 7 gap subset
-   of the 31 piezo gaps spanning at least 200 pm enumerated
-   in full, 569,613 and 2,253,603 sets per barrier, plus
-   adversarial clustered searches over sizes 8 to 31): the
-   worst barrier error is 1.99 percent (phi 5.0 eV), and
-   the scan jump is a factor 20 to 31 at every barrier, so
-   the step position is unambiguous at the 200 pm scan
-   granularity. Recorded rows now store ln I rounded once
-   at record time to the table's 0.001, so displayed equals
-   stored equals scored; the extraction shows its slope
-   step with the learner's own numbers; the step chips
-   unlock only when the learner's own scan rows show the
-   current jump itself. A tip approach control retracts
-   the tip (scene raises it, the current panel reads zero,
-   recording is gated with a named reason) and approaches
-   it back to the working gap, all from the one model.
+   across a surface step of the stated height 150 pm at
+   the stated base gap 600 pm; the learner records the
+   current at the stated positions and identifies the
+   step position from the current jump, checked exactly
+   against the accepted position of the surface. A tip
+   approach control on the controller front retracts the
+   tip (the scene raises it, the current panel reads
+   zero, recording is gated with a named reason) and
+   approaches it back to the working gap.
    ============================================================ */
-const LAB_STM={PhiSet:[3.8,4.2,4.6,5.0],StepSet:[800,1000,1200,1400],KCON:0.5123,BIAS:0.50,BASE:600,HSTEP:150};
+const LAB_STM={PhiSet:[3.8,4.2,4.6,5.0],StepSet:[800,1000,1200,1400],KCON:0.5123,BIAS:0.50,BASE:600,HSTEP:150,
+  SAMPLES:[{phi:3.8,stepX:800},{phi:4.6,stepX:1000},{phi:5.0,stepX:1400}]};
+/* STM_GEOM: the one measurement-geometry definition of
+   this bench. tipX0 and tipX1 are the pixel ends of the
+   scan line, surfLo and surfHi the two surface levels,
+   and gap0 and gapSpan map a gap in picometres onto the
+   drawn gap in pixels; the rectangles are the hit areas
+   of the controller front's power rocker, approach pad
+   and two step pads. Scene, hit tests and conversions
+   all read this. */
+const STM_GEOM={tipX0:60,tipX1:300,scanMax:2000,surfLo:140,surfHi:128,gap0:6,gapSpan:12,gapMin:400,gapMax:700,
+  pwr:{x:20,y:229,w:46,h:26},appr:{x:196,y:229,w:58,h:26},
+  padL:{x:262,y:229,w:36,h:26},padR:{x:302,y:229,w:36,h:26}};
+function stmTipX(x){return STM_GEOM.tipX0+x/STM_GEOM.scanMax*(STM_GEOM.tipX1-STM_GEOM.tipX0);}
+function stmScanFromPx(px){return (px-STM_GEOM.tipX0)/(STM_GEOM.tipX1-STM_GEOM.tipX0)*STM_GEOM.scanMax;}
+function stmGapPx(d){return STM_GEOM.gap0+(d-STM_GEOM.gapMin)/(STM_GEOM.gapMax-STM_GEOM.gapMin)*STM_GEOM.gapSpan;}
+function stmGapFromPx(gp){return STM_GEOM.gapMin+(gp-STM_GEOM.gap0)/STM_GEOM.gapSpan*(STM_GEOM.gapMax-STM_GEOM.gapMin);}
 function stmKappa(b){return LAB_STM.KCON*Math.sqrt(b.phi);}
 function stmI(b,d){return Math.round(9.6*Math.exp(-2*stmKappa(b)*(d-400)/100)*1000)/1000;}
 function stmScanI(b,x){const eff=x>=b.stepX?LAB_STM.BASE-LAB_STM.HSTEP:LAB_STM.BASE;return stmI(b,eff);}
+function stmMakeSamples(){return LAB_STM.SAMPLES.map(s=>({phi:s.phi,stepX:s.stepX,rows:[],scanRows:[],stepPick:null}));}
+function stmSample(b){return b.samples[b.ix||0];}
+function stmMirror(session){const b=session.bench,s=stmSample(b);b.phi=s.phi;b.stepX=s.stepX;session.rows=s.rows;b.scanRows=s.scanRows;}
 function stmGapSVG(b){
   if(!b.power)return b15DarkPanel("PIEZO GAP",T("شغّل طاقة المنصة لتشغيل لوحة فجوة البيزو","Switch the bench power on to run the piezo gap panel"));
   return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة فجوة بيزو رقمية تعرض فجوة الطرف عن العينة بالبيكومتر في المرحلة الأولى وموضع المسح في المرحلة الثانية","A digital piezo gap panel displaying the tip to sample gap in picometres in stage one and the scan position in stage two")}">
@@ -49388,14 +49681,14 @@ function stmCurSVG(b,I){
     <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 0.001 nA</text>
   </svg>`;
 }
-function stmSceneSVG(b,rows){
-  const tipIn=b.tipIn!==false;
-  const tipX=b.mode===1?180:60+b.scanX/2000*240;
-  const stepPx=60+b.stepX/2000*240;
+function stmSceneInner(b,rows){
+  const G=STM_GEOM,tipIn=b.tipIn!==false;
+  const tipX=b.mode===1?180:stmTipX(b.scanX);
+  const stepPx=stmTipX(b.stepX);
   const overUp=b.mode===2&&tipX>=stepPx;
-  const surfTop=overUp?128:140;
+  const surfTop=overUp?G.surfHi:G.surfLo;
   const gapNow=b.mode===1?b.gap:(overUp?LAB_STM.BASE-LAB_STM.HSTEP:LAB_STM.BASE);
-  const gapPx=6+(gapNow-400)/300*12;
+  const gapPx=stmGapPx(gapNow);
   const tipPointY=surfTop-gapPx-(tipIn?0:44);
   const tipTopY=tipPointY-26;
   let rings="";
@@ -49418,17 +49711,21 @@ function stmSceneSVG(b,rows){
     b.scanRows.forEach(r=>{mon+=`<circle cx="${(18+r.x/2000*88).toFixed(1)}" cy="${mY(Math.log(r.I)).toFixed(1)}" r="2" fill="#4ade80"/>`;});
   }
   if(!mon)mon=`<text class="ins-lc" x="62" y="50" text-anchor="middle">${T("لا نقاط بعد","no points yet")}</text>`;
-  return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("مجهر مسح نفقي: رأس مسح على برج بيزو وأنبوب ماسح يحمل طرفًا معدنيًا حادًا فوق سطح ذري، وشاشة مسح تتراكم عليها نقاطك المسجلة، وفجوة أنجسترومات بين الطرف والسطح يعبرها تيار النفق، وفي مرحلة المسح يظهر درج سطحي في مسار الطرف","A scanning tunnelling microscope: a scan head on a piezo tower and a scanner tube carrying a sharp metal tip above an atomic surface, a scan monitor on which your recorded points build up, an angstrom gap between tip and surface crossed by the tunnelling current, and in the scan stage a surface step in the tip path")}">
-   <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
-   <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
+  const pad=(g,label,sel)=>`<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="5" fill="#0b1a21" stroke="${sel?"var(--amber)":"rgba(125,211,252,.4)"}" stroke-width="${sel?2.2:1.2}"/><text x="${(g.x+g.w/2).toFixed(1)}" y="${g.y+17}" text-anchor="middle" style="fill:${sel?"#fbbf24":"#57e389"};font-size:9px;font-weight:700">${label}</text>`;
+  return `
+   <defs>
+     <linearGradient id="stmGradDeck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4656"/><stop offset="1" stop-color="#232932"/></linearGradient>
+   </defs>
+   <rect class="b13-bench" x="0" y="198" width="360" height="8"/>
+   <rect class="b13-benchfront" x="0" y="206" width="360" height="16"/>
    <rect class="b13-body" x="150" y="14" width="60" height="34" rx="7"/>
    <rect class="b13-shade" x="150" y="14" width="60" height="11" rx="7"/>
    ${b14Screw(159,22)}${b14Screw(201,22)}
    <text class="ins-num-sm" x="218" y="35">${T("برج البيزو","piezo tower")}</text>
    ${Math.abs(tipX-180)>6?`<rect class="b13-body" x="${Math.min(180,tipX)}" y="50" width="${Math.abs(tipX-180)}" height="7" rx="3"/>`:""}
-   <rect class="ins-metal" x="${tipX-8}" y="57" width="16" height="${Math.max(4,tipTopY-57)}" rx="3"/>
+   <rect class="ins-metal" x="${tipX-8}" y="57" width="16" height="${Math.max(4,tipTopY-57)}" rx="3" ${b.sel==="tip"?"stroke=\"var(--amber)\" stroke-width=\"1.6\"":""}/>
    ${rings}
-   <polygon points="${tipX-8},${tipTopY} ${tipX+8},${tipTopY} ${tipX},${tipPointY}" fill="#cbd5e1" stroke="var(--ink)" stroke-width="1.2"/>
+   <polygon points="${tipX-8},${tipTopY} ${tipX+8},${tipTopY} ${tipX},${tipPointY}" fill="#cbd5e1" stroke="${b.sel==="tip"?"var(--amber)":"var(--ink)"}" stroke-width="${b.sel==="tip"?2:1.2}"/>
    <text class="ins-num-sm" x="${Math.min(332,tipX+15)}" y="${tipTopY+9}">${T("الطرف","tip")}</text>
    ${tipIn?"":`<text class="ins-lc" x="${Math.min(332,tipX+15)}" y="${tipTopY+21}">${T("مسحوب","retracted")}</text>`}
    ${b.power&&tipIn?`<line x1="${tipX}" y1="${tipPointY+2}" x2="${tipX}" y2="${surfTop-1}" stroke="#4ade80" stroke-width="2.6" opacity="0.85"/>
@@ -49443,17 +49740,58 @@ function stmSceneSVG(b,rows){
    <text class="ins-num-sm" x="62" y="21" text-anchor="middle">SCAN MONITOR</text>
    <rect class="dig-screen" x="14" y="26" width="96" height="42" rx="4"/>
    ${mon}
-   <text class="ins-lc" x="180" y="208" text-anchor="middle">${T("جهد الانحياز ثابت ومعلن: 0.50 V، والتيار يعبر الفجوة نفقًا","The bias voltage is fixed and stated: 0.50 V, and the current tunnels across the gap")}</text>
-  </svg>`;
+   <rect x="12" y="226" width="336" height="32" rx="7" fill="url(#stmGradDeck)" stroke="#12161c" stroke-width="0.8"/>
+   <rect x="12" y="226" width="336" height="8" rx="7" fill="#ffffff" opacity="0.07"/>
+   <circle cx="21" cy="233" r="1.8" fill="#79828f"/><circle cx="21" cy="251" r="1.8" fill="#79828f"/><circle cx="339" cy="233" r="1.8" fill="#79828f"/><circle cx="339" cy="251" r="1.8" fill="#79828f"/>
+   <rect x="${G.pwr.x}" y="${G.pwr.y}" width="${G.pwr.w}" height="${G.pwr.h}" rx="5" fill="${b.power?"#14532d":"#1c2025"}" stroke="${b.sel==="pwr"?"#fbbf24":"#5b6572"}" stroke-width="${b.sel==="pwr"?2:1.2}"/>
+   <text x="${G.pwr.x+G.pwr.w/2}" y="${G.pwr.y+17}" text-anchor="middle" style="font-size:9px;font-weight:800;fill:${b.power?"#86efac":"#9aa5b3"}">${b.power?"ON":"OFF"}</text>
+   <rect x="74" y="229" width="112" height="26" rx="5" fill="#0b1a21"/>
+   <text x="130" y="246" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:11.5px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.mode===1?("GAP "+b.gap+" pm"):("SCAN "+b.scanX+" pm")}</text>
+   ${pad(G.appr,tipIn?T("سحب","RETRACT"):T("تقريب","APPROACH"),b.sel==="appr")}
+   ${pad(G.padL,b.mode===1?"−10":"−200",b.sel==="padL")}${pad(G.padR,b.mode===1?"+10":"+200",b.sel==="padR")}`;
 }
 function stmFitReady(rows){
   if(rows.length<6)return false;
   const ds=rows.map(r=>r.d);
   return Math.max.apply(null,ds)-Math.min.apply(null,ds)>=200;
 }
+function stmSurfaceDone(sample){
+  if(!stmFitReady(sample.rows))return false;
+  const jumpSeen=new Set(sample.scanRows.map(r=>r.I)).size>=2;
+  return sample.scanRows.length>=6&&jumpSeen&&sample.stepPick!=null;
+}
 function buildStmBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one drawn surface and one shared row
+     list) into the samples shape: the saved surface's own
+     barrier and step position, rows, scan rows and step
+     pick are preserved on the sample slot that carries
+     its barrier height (a drawn combination that is not
+     one of the three standard surfaces replaces the
+     middle surface), and the other surfaces start fresh,
+     so every session offers three surfaces. */
+  if(!Array.isArray(b.samples)){
+    const rows=session.rows||[],scanRows=b.scanRows||[],stepPick=b.stepPick!=null?b.stepPick:null;
+    const saved={phi:b.phi,stepX:b.stepX};
+    b.samples=stmMakeSamples();
+    let ix=b.samples.findIndex(s=>s.phi===saved.phi);
+    if(ix<0){ix=1;b.samples[ix].phi=saved.phi;}
+    b.samples[ix].stepX=saved.stepX;
+    b.samples[ix].rows=rows;b.samples[ix].scanRows=scanRows;b.samples[ix].stepPick=stepPick;
+    b.ix=ix;b.tblOpen=false;b.sel="tip";
+    if(b.gap==null)b.gap=550;
+    if(b.scanX==null)b.scanX=0;
+    if(b.mode==null)b.mode=1;
+    if(b.tipIn==null)b.tipIn=true;
+    delete b.tab;
+  }
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="tip";
+  if(b.mode==null)b.mode=1;
+  b.stepPick=stmSample(b).stepPick;
+  stmMirror(session);
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -49461,114 +49799,245 @@ function buildStmBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    ${b15AimHTML(def)}
-   <p class="small" style="margin:0 0 8px">${T("طرف معدني حاد فوق سطح موصل، وجهد الانحياز ثابت ومعلن ","A sharp metal tip above a conducting surface, with a fixed stated bias voltage of ")}<b dir="ltr">${LAB_STM.BIAS.toFixed(2)} V</b>${T(". المرحلة الأولى: اضبط فجوة الطرف عن السطح على مقياس البيزو بخطوات 10 pm بين 400 و700 pm واقرأ تيار النفق على لوحته الحساسة بتدريج 0.001 nA عند ست فجوات مختلفة على الأقل تمتد على 200 pm على الأقل، فيستخرج ميل خط لوغاريتم التيار ثابت الاضمحلال ومنه ارتفاع الحاجز. المرحلة الثانية: مسح خطي عبر درج سطحي ارتفاعه المعلن "," . Stage one: set the tip to sample gap on the piezo scale in 10 pm steps between 400 and 700 pm and read the tunnelling current on its sensitive panel at 0.001 nA granularity, at at least six different gaps spanning at least 200 pm, and the slope of the log current line gives the decay constant and from it the barrier height. Stage two: a line scan across a surface step of the stated height ")}<b dir="ltr">${LAB_STM.HSTEP} pm</b>${T(" عند فجوة أساسية معلنة "," at a stated base gap of ")}<b dir="ltr">${LAB_STM.BASE} pm</b>${T(": سجّل التيار عند مواضع المسح المعلنة كل 200 pm من صفر إلى 2000 pm، وحدّد موضع الدرج من قفزة التيار."," : record the current at the stated scan positions every 200 pm from 0 to 2000 pm, and identify the step position from the jump of the current.")}</p>
+   <p class="small" id="stmState" style="margin:0 0 8px"></p>
    <div class="lab-matrow" style="align-items:center">
-     <span id="stmPwr"></span>
+     <button type="button" class="lab-chip" data-surface="0"></button>
+     <button type="button" class="lab-chip" data-surface="1"></button>
+     <button type="button" class="lab-chip" data-surface="2"></button>
+     <span class="lab-chip" id="stmStat"></span>
+   </div>
+   <div class="lab-matrow" style="align-items:center;margin-top:6px">
      <button type="button" class="lab-chip" id="stmMode1"></button>
      <button type="button" class="lab-chip" id="stmMode2"></button>
-     <button type="button" class="lab-chip" id="stmAppr"></button>
    </div>
-   <div class="lab-scene" id="stmScene" dir="ltr"></div>
+   <div class="lab-scene" id="stmScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل مجهر المسح النفقي: اضغط مفتاح الطاقة على واجهة المتحكم للطاقة، واضغط وسادة التقريب والسحب على الواجهة نفسها لتقريب الطرف أو سحبه، واسحب الطرف نفسه بيدك رأسيًا في المرحلة الأولى لضبط الفجوة وأفقيًا في المرحلة الثانية لتحريك موضع المسح، واضبط القيمة الواقفة بوسادتي الخطوة على الواجهة أو بأسهم لوحة المفاتيح، واقرأ الفجوة أو الموضع على لوحة البيزو والتيار على لوحة التيار","The scanning tunnelling microscope workspace: tap the power rocker on the controller front for power, tap the approach and retract pad on the same front to approach or retract the tip, drag the tip itself by hand vertically in stage one to set the gap and horizontally in stage two to move the scan position, refine the standing value with the step pads on the front or the keyboard arrows, and read the gap or the position on the piezo panel and the current on the current panel")}"><svg id="stm2Svg" viewBox="0 0 360 264" role="img" aria-label="${T("مجهر مسح نفقي واقعي بواجهة متحكم فيها مفتاح طاقة ووسادة تقريب وسحب ووسادتا خطوة: رأس مسح على برج بيزو وأنبوب ماسح يحمل طرفًا معدنيًا حادًا فوق سطح ذري وشاشة مسح تتراكم عليها نقاطك المسجلة، وفي مرحلة المسح درج سطحي في مسار الطرف","A realistic scanning tunnelling microscope with a controller front carrying a power rocker, an approach and retract pad and two step pads: a scan head on a piezo tower and a scanner tube carrying a sharp metal tip above an atomic surface, a scan monitor on which your recorded points build up, and in the scan stage a surface step in the tip path")}"></svg></div>
    <div class="lab-duo" style="margin-top:10px">
      <div id="stmGapP"></div>
      <div id="stmCurP"></div>
    </div>
-   <div id="stmCtl1">
-     <label class="fldlbl" for="stmGapCtl" style="margin-top:10px">${T("منظم فجوة البيزو بخطوات 10 pm (اقرأ الفجوة على لوحة البيزو): ","Piezo gap control in 10 pm steps (read the gap on the piezo panel): ")}<b id="stmGapVal" dir="ltr">${b.gap} pm</b></label>
-     <input type="range" id="stmGapCtl" min="400" max="700" step="10" value="${b.gap}">
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="stmTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="stmRec" style="flex:1;min-height:52px"></button>
    </div>
-   <div id="stmCtl2" style="display:none">
-     <label class="fldlbl" for="stmScanCtl" style="margin-top:10px">${T("موضع المسح على الخط بخطوات 200 pm: ","Scan position along the line in 200 pm steps: ")}<b id="stmScanVal" dir="ltr">${b.scanX} pm</b></label>
-     <input type="range" id="stmScanCtl" min="0" max="2000" step="200" value="${b.scanX}">
-   </div>
-   <button class="btn amber block" id="stmRec" style="margin-top:10px;min-height:52px"></button>
    <p class="small lab-hint" id="stmHint"></p>
-   ${b15TabsHTML("stm")}
+   <div id="stmTblPanel" style="display:none"></div>
+   <div id="stmDataBelow"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#stmHint");
+  const svg=q("#stm2Svg");
+  const sampleNames=["A","B","C"];
   const curI=()=>b.tipIn===false?0:(b.mode===1?stmI(b,b.gap):stmScanI(b,b.scanX));
-  const paint=()=>{
-    const sc=q("#stmScene");if(sc)sc.innerHTML=stmSceneSVG(b,session.rows);
+  const paintScene=()=>{if(svg)svg.innerHTML=stmSceneInner(b,session.rows);};
+  const paintPanels=()=>{
     const gp=q("#stmGapP");if(gp)gp.innerHTML=stmGapSVG(b);
     const cp=q("#stmCurP");if(cp)cp.innerHTML=stmCurSVG(b,curI());
-    const pw=q("#stmPwr");if(pw)pw.innerHTML=b15PwrHTML("stmPwrBtn",b.power);
-    const pb=q("#stmPwrBtn");if(pb)pb.onclick=()=>{b.power=!b.power;paint();};
+  };
+  const paintState=()=>{
+    const tb=q("#stmTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+session.rows.length+")";
+    const st=q("#stmStat");
+    if(st)st.textContent=T("نقاط المرحلة 1 لهذا السطح: "+AR(session.rows.length),"Stage 1 points for this surface: "+session.rows.length);
+    stage.querySelectorAll("[data-surface]").forEach(ch=>{
+      const ix=+ch.dataset.surface,ss=b.samples[ix];
+      ch.textContent=T("السطح ","Surface ")+sampleNames[ix]+(stmSurfaceDone(ss)?T("، مكتمل"," , complete"):"");
+      ch.classList.toggle("on",(b.ix||0)===ix);
+      ch.classList.toggle("done",stmSurfaceDone(ss));
+    });
     const m1=q("#stmMode1"),m2=q("#stmMode2");
     if(m1){m1.textContent=T("المرحلة 1: التيار ضد الفجوة","Stage 1: current against gap");m1.classList.toggle("on",b.mode===1);m1.classList.toggle("done",stmFitReady(session.rows));}
-    if(m2){m2.textContent=T("المرحلة 2: مسح الدرج","Stage 2: step scan");m2.classList.toggle("on",b.mode===2);m2.classList.toggle("done",b.scanRows.length>=6&&b.stepPick!=null);}
-    const ap=q("#stmAppr");
-    if(ap){ap.textContent=b.tipIn===false?T("تقريب الطرف","Approach tip"):T("سحب الطرف","Retract tip");ap.classList.toggle("on",b.tipIn!==false);ap.onclick=()=>{b.tipIn=b.tipIn===false?true:false;paint();hint.textContent=b.tipIn===false?T("سُحب الطرف بعيدًا عن السطح: لوحة التيار تقرأ صفرًا الآن، ولا تسجيل حتى يُقرَّب الطرف من جديد.","The tip is retracted away from the surface: the current panel now reads zero, and recording is off until the tip is approached again."):T("قُرّب الطرف إلى فجوة العمل: عاد تيار النفق حيًّا على اللوحة.","The tip is approached to the working gap: the tunnelling current is live on the panel again.");};}
-    const c1=q("#stmCtl1"),c2=q("#stmCtl2");
-    if(c1)c1.style.display=b.mode===1?"":"none";
-    if(c2)c2.style.display=b.mode===2?"":"none";
-    const gv=q("#stmGapVal");if(gv)gv.textContent=b.gap+" pm";
-    const sv=q("#stmScanVal");if(sv)sv.textContent=b.scanX+" pm";
+    if(m2){m2.textContent=T("المرحلة 2: مسح الدرج","Stage 2: step scan");m2.classList.toggle("on",b.mode===2);m2.classList.toggle("done",stmSurfaceDone(stmSample(b)));}
     const rec=q("#stmRec");if(rec)rec.textContent=b.mode===1?T("تسجيل هذه النقطة (الفجوة والتيار ولوغاريتمه)","Record this point (gap, current and its logarithm)"):T("تسجيل التيار عند موضع المسح هذا","Record the current at this scan position");
+    const doneSurfaces=b.samples.filter(ss=>stmSurfaceDone(ss)).length;
+    const stx=q("#stmState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("طرف معدني حاد فوق سطح موصل، وجهد الانحياز ثابت ومعلن ","A sharp metal tip above a conducting surface, with a fixed stated bias voltage of ")+"0.50 V"+T(" لا يتغير طوال التجربة. السطح المركّب الآن هو السطح "," that never changes during the experiment. The surface fitted now is surface ")+sampleNames[b.ix||0]+T(" من 3 على شرائح الأسطح، وارتفاع حاجزه هو المجهول الذي تقيسه بنفسك من اضمحلال التيار مع الفجوة ويظهر مقارنًا بالمقبول في الاستخراج، ولكل سطح صفوفه ومسحه واختياره ورسمه واستخراجه المحفوظة، وإكمال سطح واحد يحقق هدف التجربة (الأسطح المكتملة "," of 3 on the surface chips, and its barrier height is the unknown you measure yourself from the decay of the current with the gap, compared with the accepted value in the extraction, and each surface keeps its own rows, scan, pick, graph and extraction preserved, and completing one surface achieves the goal of the experiment (completed surfaces ")+doneSurfaces+T(" من 3). الطاقة "," of 3). The power is ")+(b.power?T("تعمل","on"):T("مطفأة: اضغط مفتاح الطاقة على واجهة المتحكم لتشغيلها","off: tap the power rocker on the controller front to switch it on"))+T("، والطرف "," , and the tip is ")+(b.tipIn===false?T("مسحوب بعيدًا عن السطح: قرّبه بوسادة التقريب على واجهة المتحكم قبل أي قياس","retracted away from the surface: approach it with the approach pad on the controller front before any measurement"):T("مقرّب عند فجوة العمل","approached at the working gap"))+T(". في المرحلة الأولى اسحب الطرف رأسيًا لضبط الفجوة بين 400 و700 pm بخطوات 10 pm وسجّل التيار عند ست فجوات مختلفة على الأقل تمتد على 200 pm على الأقل. وفي المرحلة الثانية اسحب الطرف أفقيًا عبر الخط وسجّل التيار عند مواضع المسح المعلنة كل 200 pm من صفر إلى 2000 pm، وحدّد موضع الدرج من قفزة التيار: ارتفاع الدرج المعلن "," . In stage one drag the tip vertically to set the gap between 400 and 700 pm in 10 pm steps and record the current at at least six different gaps spanning at least 200 pm. In stage two drag the tip horizontally along the line and record the current at the stated scan positions every 200 pm from 0 to 2000 pm, and identify the step position from the jump of the current: the stated step height is ")+"150 pm"+T(" عند فجوة أساسية معلنة "," at a stated base gap of ")+"600 pm"+T("."," .");
   };
-  paint();paintStmData(session);b15WireTabs(stage,"stm",b);
+  const paintAll=()=>{paintScene();paintPanels();paintState();paintStmData(session);};
+  session._stm2Paint=paintAll;
+  const fitSurface=ix=>{
+    if(ix===(b.ix||0))return;
+    stmSample(b).stepPick=b.stepPick;
+    b.ix=ix;stmMirror(session);
+    b.stepPick=stmSample(b).stepPick;
+    paintAll();
+    const ss=stmSample(b);
+    hint.textContent=T("ركّبت السطح ","You fitted surface ")+sampleNames[ix]+T(": نقاط مرحلته الأولى المسجلة "," : its recorded stage one points are ")+ss.rows.length+T(" ومواضع مسحه المسجلة "," and its recorded scan positions ")+ss.scanRows.length+T("، محفوظة كما تركتها. بيانات الأسطح الأخرى محفوظة كما هي ولا تتداخل أبدًا."," , preserved exactly as you left them. The data of the other surfaces are preserved exactly as they are and never mix.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#stmMode1").onclick=()=>{b.mode=1;paint();};
-  q("#stmMode2").onclick=()=>{b.mode=2;paint();hint.textContent=T("حرّك موضع المسح عبر الخط وسجّل التيار عند كل موضع معلن، ثم حدّد موضع الدرج من أكبر قفزة في التيار.","Move the scan position along the line and record the current at every stated position, then identify the step position from the largest jump in the current.");};
-  q("#stmGapCtl").addEventListener("input",e=>{b.gap=+e.target.value;paint();});
-  q("#stmScanCtl").addEventListener("input",e=>{b.scanX=+e.target.value;paint();});
+  q("#stmTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#stmTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  stage.querySelectorAll("[data-surface]").forEach(ch=>{ch.onclick=()=>fitSurface(+ch.dataset.surface);});
+  q("#stmMode1").onclick=()=>{b.mode=1;paintAll();};
+  q("#stmMode2").onclick=()=>{b.mode=2;paintAll();hint.textContent=T("اسحب الطرف أفقيًا عبر الخط وسجّل التيار عند كل موضع معلن، ثم حدّد موضع الدرج من أكبر قفزة في التيار.","Drag the tip horizontally along the line and record the current at every stated position, then identify the step position from the largest jump in the current.");};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the repaints (which
+     replace only the inner content) never drop a drag or
+     its pointer capture. Taps act at pointerdown
+     themselves: the power rocker toggles the power, the
+     approach pad retracts or approaches the tip, and each
+     step pad tap steps the standing value by exactly one
+     step (10 pm in stage 1, 200 pm in stage 2) at
+     pointerdown. The tip drag carries its pointer id,
+     ends at pointerup or pointercancel, and is never
+     cancelled by a pointermove that reports no button
+     held. The tip position is converted through the one
+     STM_GEOM definition the scene itself is drawn from. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintPanels();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/360,r.height/264);
+    const ox=(r.width-360*sc)/2,oy=(r.height-264*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const inRect=(p,g)=>p.x>=g.x&&p.x<=g.x+g.w&&p.y>=g.y&&p.y<=g.y+g.h;
+  const setGap=v=>{b.gap=Math.max(STM_GEOM.gapMin,Math.min(STM_GEOM.gapMax,Math.round(v/10)*10));};
+  const setScan=v=>{b.scanX=Math.max(0,Math.min(STM_GEOM.scanMax,Math.round(v/200)*200));};
+  const tipXNow=()=>b.mode===1?180:stmTipX(b.scanX);
+  const surfTopNow=()=>b.mode===2&&tipXNow()>=stmTipX(b.stepX)?STM_GEOM.surfHi:STM_GEOM.surfLo;
+  const stepPad=(dir,sel)=>{
+    b.sel=sel;
+    if(b.mode===1)setGap(b.gap+dir*10);else setScan(b.scanX+dir*200);
+    const sceneBox=q("#stmScene");if(sceneBox)sceneBox.focus();
+    paintAll();
+    hint.textContent=b.mode===1
+      ?T("خطوة فجوة: الفجوة الواقفة الآن ","Gap step: the standing gap is now ")+b.gap+" pm"+T(" على لوحة البيزو. تابع بوسادتي الخطوة ±10 pm أو بأسهم لوحة المفاتيح حتى تقف الفجوة على القيمة التي تريدها بالضبط."," on the piezo panel. Continue with the ±10 pm step pads or the keyboard arrows until the gap stands exactly on the value you want.")
+      :T("خطوة مسح: موضع المسح الواقف الآن ","Scan step: the standing scan position is now ")+b.scanX+" pm"+T(" على لوحة البيزو. تابع بوسادتي الخطوة ±200 pm أو بأسهم لوحة المفاتيح حتى يقف الموضع على القيمة التي تريدها بالضبط."," on the piezo panel. Continue with the ±200 pm step pads or the keyboard arrows until the position stands exactly on the value you want.");
+  };
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(inRect(p,STM_GEOM.padL)){stepPad(-1,"padL");return;}
+    if(inRect(p,STM_GEOM.padR)){stepPad(1,"padR");return;}
+    if(inRect(p,STM_GEOM.pwr)){
+      b.sel="pwr";b.power=!b.power;
+      hint.textContent=b.power
+        ?T("تعمل المنصة: لوحتا البيزو والتيار حيّتان، ويمكنك سحب الطرف والتسجيل.","The bench is on: the piezo and current panels are live, and you can drag the tip and record.")
+        :T("أُطفئت المنصة: اللوحات مظلمة والتسجيل مرفوض حتى تعيد تشغيلها بضغط مفتاح الطاقة. قراءاتك المسجلة محفوظة كما هي.","The bench is off: the panels are dark and recording is refused until you switch it back on by tapping the power rocker. Your recorded readings are kept as they are.");
+      paintAll();
+      return;
+    }
+    if(inRect(p,STM_GEOM.appr)){
+      b.sel="appr";b.tipIn=b.tipIn===false?true:false;
+      hint.textContent=b.tipIn===false?T("سُحب الطرف بعيدًا عن السطح: لوحة التيار تقرأ صفرًا الآن، ولا تسجيل حتى يُقرَّب الطرف من جديد بوسادة التقريب.","The tip is retracted away from the surface: the current panel now reads zero, and recording is off until the tip is approached again with the approach pad."):T("قُرّب الطرف إلى فجوة العمل: عاد تيار النفق حيًّا على اللوحة.","The tip is approached to the working gap: the tunnelling current is live on the panel again.");
+      paintAll();
+      return;
+    }
+    const tx=tipXNow(),st=surfTopNow();
+    if(b.tipIn!==false&&Math.abs(p.x-tx)<=20&&p.y>=40&&p.y<=st+8){
+      drag={role:"tip",pid:e.pointerId};
+      b.sel="tip";
+      if(b.mode===1)setGap(stmGapFromPx(st-p.y));else setScan(stmScanFromPx(p.x));
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      const sceneBox=q("#stmScene");if(sceneBox)sceneBox.focus();
+      e.preventDefault();
+      paintSoon();
+      return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    if(drag.role==="tip"){
+      if(b.mode===1)setGap(stmGapFromPx(surfTopNow()-p.y));
+      else setScan(stmScanFromPx(p.x));
+    }
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#stmScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";
+    if(!up&&!dn)return;
+    e.preventDefault();
+    b.sel="tip";
+    if(b.mode===1)setGap(b.gap+(up?10:-10));else setScan(b.scanX+(up?200:-200));
+    paintAll();
+  });
   q("#stmRec").onclick=()=>{
-    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها أولًا، فمن غير طاقة اللوحات مظلمة ولا تسجيل.","The power is off: switch it on first; with no power the panels are dark and recording is disabled.");return;}
-    if(b.tipIn===false){hint.textContent=T("الطرف مسحوب بعيدًا عن السطح: قرّبه بزر «تقريب الطرف» أولًا، فبلا اقتراب لا يعبر أي تيار نفق يُقرأ أو يُسجَّل.","The tip is retracted away from the surface: approach it with the Approach tip control first; with no approach, no tunnelling current flows to be read or recorded.");return;}
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها بضغط مفتاح الطاقة على واجهة المتحكم أولًا، فمن غير طاقة اللوحات مظلمة ولا تسجيل.","The power is off: switch it on by tapping the power rocker on the controller front first; with no power the panels are dark and recording is disabled.");return;}
+    if(b.tipIn===false){hint.textContent=T("الطرف مسحوب بعيدًا عن السطح: قرّبه بوسادة «تقريب» على واجهة المتحكم أولًا، فبلا اقتراب لا يعبر أي تيار نفق يُقرأ أو يُسجَّل.","The tip is retracted away from the surface: approach it with the APPROACH pad on the controller front first; with no approach, no tunnelling current flows to be read or recorded.");return;}
     if(b.mode===1){
       const I=stmI(b,b.gap);
       const row={d:b.gap,I:I,lnI:Math.round(Math.log(I)*1000)/1000};
       const ix=session.rows.findIndex(r=>r.d===row.d);
       if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
       session.rows.sort((x,y)=>x.d-y.d);
-      paintStmData(session);paint();
-      hint.textContent=T("سُجّلت النقطة في الجدول. غيّر الفجوة بخطوة بيزو جديدة وكرر حتى تمتد نقاطك على 200 pm على الأقل.","Point recorded in the table. Change the gap by a new piezo step and repeat until your points span at least 200 pm.");
+      paintAll();
+      hint.textContent=T("سُجّلت النقطة في جدول هذا السطح. اسحب الطرف إلى فجوة جديدة وكرر حتى تمتد نقاطك على 200 pm على الأقل.","Point recorded in the table of this surface. Drag the tip to a new gap and repeat until your points span at least 200 pm.");
     }else{
       const row={x:b.scanX,I:stmScanI(b,b.scanX)};
       const ix=b.scanRows.findIndex(r=>r.x===row.x);
       if(ix>=0)b.scanRows.splice(ix,1,row);else b.scanRows.push(row);
       b.scanRows.sort((x,y)=>x.x-y.x);
-      paintStmData(session);paint();
-      hint.textContent=T("سُجّل تيار هذا الموضع. أكمل بقية مواضع الخط، ثم افتح تبويب الرسم والاستخراج واختر موضع الدرج.","Current of this position recorded. Complete the remaining positions of the line, then open the graph and extraction tab and choose the step position.");
+      paintAll();
+      hint.textContent=T("سُجّل تيار هذا الموضع لهذا السطح. أكمل بقية مواضع الخط، ثم انظر أسفل مساحة العمل واختر موضع الدرج.","Current of this position recorded for this surface. Complete the remaining positions of the line, then look below the workspace and choose the step position.");
     }
   };
+  paintAll();
 }
 function paintStmData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#stmPaneT"),pG=stage.querySelector("#stmPaneG");
-  if(!pT||!pG)return;
+  const pT=stage.querySelector("#stmTblPanel"),pD=stage.querySelector("#stmDataBelow");
+  if(!pT||!pD)return;
   const b=session.bench,rows=session.rows;
-  let html="";
+  if(!Array.isArray(b.samples))return;
+  const sampleNames=["A","B","C"];
+  const smp=stmSample(b);
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول السطح ","Table of surface ")}<b>Surface ${sampleNames[b.ix||0]}</b>${T(". كل نقطة تُختم بالفجوة الواقفة نفسها على لوحة البيزو لحظة التسجيل، وتيارها هو الذي عرضته لوحة التيار نفسها عند جهد الانحياز الثابت المعلن 0.50 V، ولوغاريتمه محسوب من ذلك التيار المعروض نفسه ومقرّب مرة واحدة عند التسجيل."," . Every point is stamped with the gap itself standing on the piezo panel at the moment of recording, and its current is the one the current panel itself displayed at the fixed stated bias of 0.50 V, and its logarithm is computed from that very displayed current and rounded once at record time.")}</p>`;
   if(!rows.length){
-    html=`<p class="small" style="margin:8px 0 0">${T("لا نقاط بعد في المرحلة الأولى: اضبط الفجوة، واقرأ التيار على اللوحة، وسجّل أول نقطة.","No stage one points yet: set the gap, read the current on the panel, and record your first point.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا نقاط بعد في المرحلة الأولى لهذا السطح: شغّل الطاقة، وقرّب الطرف، واسحب الطرف رأسيًا إلى الفجوة الأولى، واقرأ التيار على اللوحة، وسجّل أول نقطة.","No stage one points yet for this surface: switch the power on, approach the tip, drag the tip vertically to your first gap, read the current on the panel, and record your first point.")}</p>`;
   }else{
-    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.d}</td><td dir="ltr">${r.I.toFixed(3)}</td><td dir="ltr">${r.lnI.toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-    html=`<table class="tt"><thead><tr><th>${T("الفجوة d (pm)","Gap d (pm)")}</th><th>${T("التيار I (nA)","Current I (nA)")}</th><th>${T("ln I","ln I")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.d}</td><td dir="ltr">${r.I.toFixed(3)}</td><td dir="ltr">${r.lnI.toFixed(3)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("الفجوة d (pm)","Gap d (pm)")}</th><th>${T("التيار I (nA)","Current I (nA)")}</th><th>${T("ln I","ln I")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
   if(b.scanRows.length){
     const sb=b.scanRows.map(r=>`<tr><td dir="ltr">${r.x}</td><td dir="ltr">${r.I.toFixed(3)}</td></tr>`).join("");
-    html+=`<h3 style="margin-top:12px">${T("مسح الخط (المرحلة 2)","Line scan (stage 2)")}</h3><table class="tt"><thead><tr><th>${T("الموضع x (pm)","Position x (pm)")}</th><th>${T("التيار I (nA)","Current I (nA)")}</th></tr></thead><tbody>${sb}</tbody></table>`;
+    th+=`<h3 style="margin-top:12px">${T("مسح الخط (المرحلة 2)","Line scan (stage 2)")}</h3><table class="tt"><thead><tr><th>${T("الموضع x (pm)","Position x (pm)")}</th><th>${T("التيار I (nA)","Current I (nA)")}</th></tr></thead><tbody>${sb}</tbody></table>`;
   }
-  pT.innerHTML=html;
-  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintStmData(session);};});
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);if(session._stm2Paint)session._stm2Paint();};});
+  /* ----- graph and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Surface ${sampleNames[b.ix||0]}${T(" : لوغاريتم تيار النفق مقابل فجوة الطرف وخط أفضل مطابقة، ثم تحديد موضع الدرج من مسح الخط"," : the logarithm of the tunnelling current against the tip gap with a best fit line, then the step position from the line scan")}</h3>`;
   if(!stmFitReady(rows)){
     const miss=[];
     if(rows.length<6)miss.push(T("فجوات مختلفة مسجلة: "+AR(rows.length)+" من "+AR(6),"distinct recorded gaps: "+rows.length+" of 6"));
     if(rows.length){const ds=rows.map(r=>r.d);const sp=Math.max.apply(null,ds)-Math.min.apply(null,ds);if(sp<200)miss.push(T("امتداد فجوات لا يقل عن 200 pm: امتدادك الآن "+AR(sp)+" pm","a gap span of at least 200 pm: your span is now "+sp+" pm"));}
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل المرحلة الأولى. الناقص الآن: ","The graph and extraction unlock when stage one is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل المرحلة الأولى لهذا السطح. الناقص الآن: ","The graph and extraction unlock when stage one is complete for this surface. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    pD.innerHTML=out;
     return;
   }
   const pts=rows.map(r=>({x:r.d,y:r.lnI}));
   const fit=labFit(pts,"x","y");
   if(!fit||!(fit.slope<0)){
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خط اضمحلال صالحًا: التيار يجب أن يهبط كلما اتسعت الفجوة. راجع الجدول وأعد القياس.","The current readings do not give a usable decay line: the current must fall as the gap widens. Review the table and measure again.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خط اضمحلال صالحًا: التيار يجب أن يهبط كلما اتسعت الفجوة. راجع الجدول وأعد القياس.","The current readings do not give a usable decay line: the current must fall as the gap widens. Review the table and measure again.")}</p>`;
+    pD.innerHTML=out;
     return;
   }
   const twoKpm=-fit.slope,twoKA=twoKpm*100,kappa=twoKA/2;
   const phiHat=Math.pow(kappa/LAB_STM.KCON,2);
   const err=Math.abs(phiHat-b.phi)/b.phi*100;
-  let out=labPlot12(pts,{prefix:"stmG",aria:T("رسم لوغاريتم تيار النفق مقابل فجوة الطرف من قراءاتك مع خط أفضل مطابقة","Graph of the logarithm of the tunnelling current against the tip gap from your readings, with a best fit line"),xTitle:T("الفجوة d (pm)","Gap d (pm)"),yTitle:T("ln I (التيار بالنانو أمبير)","ln I (current in nA)"),xMin:380,xMax:720,fit:fit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  out+=labPlot12(pts,{prefix:"stmG",aria:T("رسم لوغاريتم تيار النفق مقابل فجوة الطرف من قراءاتك مع خط أفضل مطابقة","Graph of the logarithm of the tunnelling current against the tip gap from your readings, with a best fit line"),xTitle:T("الفجوة d (pm)","Gap d (pm)"),yTitle:T("ln I (التيار بالنانو أمبير)","ln I (current in nA)"),xMin:380,xMax:720,fit:fit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
   out+=`<p class="lab-eq" dir="ltr">ln I = ${fit.slope.toFixed(5)} · d + ${fit.inter.toFixed(3)}</p>
    <p class="lab-eq" dir="ltr">2κ = |slope| × 100 = ${Math.abs(fit.slope).toFixed(5)} × 100 = ${twoKA.toFixed(3)} Å⁻¹</p>
    <p class="lab-eq" dir="ltr">κ = 2κ / 2 = ${kappa.toFixed(3)} Å⁻¹ → φ = (κ / 0.5123)² = (${kappa.toFixed(3)} / 0.5123)² = ${phiHat.toFixed(2)} eV</p>
@@ -49590,27 +50059,30 @@ function paintStmData(session){
       for(let x=200;x<=1800;x+=200)chips+=`<button type="button" class="lab-chip" data-step="${x}">${x} pm</button>`;
       out+=`<p class="small" style="margin:10px 0 6px">${T("موضع الدرج عند أول موضع قفز فيه التيار قفزته الكبيرة:","The step position, at the first position where the current made its large jump:")}</p><div class="lab-matrow">${chips}</div>`;
     }
-    pG.innerHTML=out;
-    pG.querySelectorAll("[data-step]").forEach(ch=>{ch.classList.toggle("on",b.stepPick===+ch.dataset.step);ch.onclick=()=>{b.stepPick=+ch.dataset.step;paintStmData(session);};});
+    pD.innerHTML=out;
+    pD.querySelectorAll("[data-step]").forEach(ch=>{ch.classList.toggle("on",b.stepPick===+ch.dataset.step);ch.onclick=()=>{b.stepPick=+ch.dataset.step;smp.stepPick=b.stepPick;paintStmData(session);};});
     return;
   }
   const stepOk=b.stepPick===b.stepX;
   const score=Math.max(0,Math.min(100,Math.round((100-err)*0.7+(stepOk?30:0))));
   out+=`<div class="lab-extract" style="margin-top:10px">
      <div class="lab-xrow"><span>${T("موضع الدرج الذي حددته من قفزة التيار","Step position you identified from the current jump")}</span><b dir="ltr">${b.stepPick} pm</b></div>
-     <div class="lab-xrow"><span>${T("الموضع المقبول للدرج في هذه الجلسة","Accepted step position in this session")}</span><b dir="ltr">${b.stepX} pm</b></div>
+     <div class="lab-xrow"><span>${T("الموضع المقبول للدرج على هذا السطح","Accepted step position on this surface")}</span><b dir="ltr">${b.stepX} pm</b></div>
      <div class="lab-xrow"><span>${T("حكم التحديد","Identification verdict")}</span><b>${stepOk?T("صحيح: القفزة عند موضع الدرج نفسه","Correct: the jump sits at the step position itself"):T("ليس عند الدرج: راجع أين قفز التيار","Not at the step: review where the current jumped")}</b></div>
    </div>
    <button class="btn primary block" id="stmFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pG.innerHTML=out;
-  const fb=pG.querySelector("#stmFinish");
+  const sumLine=b.samples.map((ss,i2)=>"Surface "+sampleNames[i2]+": "+(stmSurfaceDone(ss)?T("مكتمل","complete"):T("فجوات ","gaps ")+ss.rows.length+"/6")).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم الأسطح: ","Surfaces progress: ")}${sumLine}</p>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#stmFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
     const explain=T(
-      "أعدت تجربة مجهر المسح النفقي بنفسك على مرحلتين: في الأولى ضبطت فجوة الطرف عن السطح على مقياس البيزو عند "+AR(rows.length)+" فجوات مختلفة وسجّلت تيار النفق عند كل فجوة بجهد الانحياز الثابت المعلن، فرسم لوغاريتم التيار مقابل الفجوة خطًا مستقيمًا ميله يعطي ثابت اضمحلال "+AR(twoKA.toFixed(3))+" لكل أنجستروم، ومنه جاء ارتفاع حاجزك "+AR(phiHat.toFixed(2))+" إلكترون فولت مقابل المقبول "+AR(b.phi.toFixed(1))+" في هذه الجلسة، بنسبة خطأ "+AR(err.toFixed(1))+"٪. وفي الثانية مسحت خطًا عبر درج سطحي وسجّلت التيار عند مواضع الخط، فحددت موضع الدرج عند "+AR(b.stepPick)+" بيكومتر مقابل المقبول "+AR(b.stepX)+" بيكومتر، وكان تحديدك "+(stepOk?"صحيحًا":"غير صحيح")+". الدرس: التيار النفقي يتناسب مع أسّ سالب ضعف ثابت الاضمحلال في المسافة، فكل أنجستروم واحد يغيّر التيار بنحو مرتبة كاملة، وهذه الحساسية العنيفة للمسافة هي ما يجعل بيكومترات قليلة تقرأ بوضوح ويجعل رسم ذرات منفردة ممكنًا، بشرط صدق البيكومتر: خطوة بيزو واحدة خاطئة تزيح كل شيء.",
-      "You repeated the scanning tunnelling microscope experiment yourself in two stages: in the first you set the tip to sample gap on the piezo scale at "+rows.length+" different gaps and recorded the tunnelling current at each gap at the fixed stated bias voltage, and your graph of the logarithm of the current against the gap straightened onto a line whose slope gives a decay constant of "+twoKA.toFixed(3)+" per angstrom, from which your barrier height came out as "+phiHat.toFixed(2)+" eV against the accepted "+b.phi.toFixed(1)+" eV in this session, a percentage error of "+err.toFixed(1)+"%. In the second you scanned a line across a surface step and recorded the current at the line positions, identifying the step position at "+b.stepPick+" pm against the accepted "+b.stepX+" pm, and your identification was "+(stepOk?"correct":"not correct")+". The lesson: the tunnelling current is proportional to the exponential of minus twice the decay constant times the distance, so a single angstrom changes the current by about a full order of magnitude, and this violent sensitivity to distance is what makes a few picometres read clearly and makes mapping single atoms possible, on condition of picometre honesty: one wrong piezo step displaces everything.");
+      "أعدت تجربة مجهر المسح النفقي بنفسك على السطح "+sampleNames[b.ix||0]+" على مرحلتين: في الأولى سحبت الطرف رأسيًا وضبطت فجوته عن السطح عند "+AR(rows.length)+" فجوات مختلفة وسجّلت تيار النفق عند كل فجوة بجهد الانحياز الثابت المعلن، فرسم لوغاريتم التيار مقابل الفجوة خطًا مستقيمًا ميله يعطي ثابت اضمحلال "+AR(twoKA.toFixed(3))+" لكل أنجستروم، ومنه جاء ارتفاع حاجزك "+AR(phiHat.toFixed(2))+" إلكترون فولت مقابل المقبول "+AR(b.phi.toFixed(1))+" لهذا السطح، بنسبة خطأ "+AR(err.toFixed(1))+"٪. وفي الثانية سحبت الطرف أفقيًا ومسحت خطًا عبر درج سطحي وسجّلت التيار عند مواضع الخط، فحددت موضع الدرج عند "+AR(b.stepPick)+" بيكومتر مقابل المقبول "+AR(b.stepX)+" بيكومتر، وكان تحديدك "+(stepOk?"صحيحًا":"غير صحيح")+". الدرس: التيار النفقي يتناسب مع أسّ سالب ضعف ثابت الاضمحلال في المسافة، فكل أنجستروم واحد يغيّر التيار بنحو مرتبة كاملة، وهذه الحساسية العنيفة للمسافة هي ما يجعل بيكومترات قليلة تقرأ بوضوح ويجعل رسم ذرات منفردة ممكنًا، بشرط صدق البيكومتر: خطوة بيزو واحدة خاطئة تزيح كل شيء.",
+      "You repeated the scanning tunnelling microscope experiment yourself on surface "+sampleNames[b.ix||0]+" in two stages: in the first you dragged the tip vertically and set its gap from the surface at "+rows.length+" different gaps and recorded the tunnelling current at each gap at the fixed stated bias voltage, and your graph of the logarithm of the current against the gap straightened onto a line whose slope gives a decay constant of "+twoKA.toFixed(3)+" per angstrom, from which your barrier height came out as "+phiHat.toFixed(2)+" eV against the accepted "+b.phi.toFixed(1)+" eV for this surface, a percentage error of "+err.toFixed(1)+"%. In the second you dragged the tip horizontally and scanned a line across a surface step and recorded the current at the line positions, identifying the step position at "+b.stepPick+" pm against the accepted "+b.stepX+" pm, and your identification was "+(stepOk?"correct":"not correct")+". The lesson: the tunnelling current is proportional to the exponential of minus twice the decay constant times the distance, so a single angstrom changes the current by about a full order of magnitude, and this violent sensitivity to distance is what makes a few picometres read clearly and makes mapping single atoms possible, on condition of picometre honesty: one wrong piezo step displaces everything.");
     completeExp(session.exp,score,explain);
+    if(session._stm2Paint)session._stm2Paint();
   };
 }
 
@@ -49671,50 +50143,60 @@ Object.assign(LAB_DEFS,{
     }
   },
   /* Experiment 56: SUPERCONDUCTIVITY AND THE MEISSNER
-     EFFECT. A two stage cryostat bench with a coolant
-     valve driving the actual temperature: resistance
-     against temperature at 1 K and 0.01 ohm granularity,
-     at least eight points with both plateaus pinned and
-     the drop midpoint bracketed within 4 K, the critical
-     temperature taken as the midpoint of the learner's own
-     drop; then the field probe above and below the
-     transition and the learner's own expulsion verdict. */
+     EFFECT. A two stage cryostat bench in the direct
+     manipulation paradigm of Exp 51 to 55: the learner
+     taps the power rocker and the coolant valve wheel in
+     the scene, rotates the setpoint knob by dragging it
+     (the step pads and the keyboard arrows refine it by
+     1 K), and records the settled actual temperature from
+     the glass thermometer with the resistance or field
+     the standing meter panel displays: resistance against
+     temperature at 1 K and 0.01 ohm granularity, at least
+     eight points with both plateaus pinned and the drop
+     midpoint bracketed within 4 K, the critical
+     temperature taken as the midpoint of the learner's
+     own drop; then the field probe above and below the
+     transition and the learner's own expulsion verdict.
+     Three samples from the generator's own sets (critical
+     temperatures 86, 90 and 94 K), each with its own
+     preserved rows and extraction; completing one sample
+     achieves the goal. */
   56:{
     n:56,kind:"bench",
     formula:"R(T_c) = \\tfrac{1}{2} R_n, \\qquad B_{\\mathrm{in}} = 0 \\quad (T < T_c)",
     init(session){
-      session.bench={Tc:LAB_SC.TcSet[ri(0,LAB_SC.TcSet.length-1)],w:LAB_SC.WSet[ri(0,LAB_SC.WSet.length-1)],Rn:LAB_SC.RnSet[ri(0,LAB_SC.RnSet.length-1)],B0:LAB_SC.B0Set[ri(0,LAB_SC.B0Set.length-1)],power:false,Tset:120,Tact:120,valve:false,stage:1,meiss:[],verdict:null,tab:"t"};
+      session.bench={samples:scMakeSamples(),ix:0,Tc:86,w:1.6,Rn:2.40,B0:300,meiss:[],verdict:null,power:false,Tset:120,Tact:120,valve:false,stage:1,tblOpen:false,sel:"knob"};
     },
     instructions:{
       ar:{
         aim:"قياس الحرارة الحرجة لعينة فائقة التوصيل من منحنى مقاومتها الذي ترسمه بنفسك، وإثبات طردها للمجال المغناطيسي بقراءتي مجس تقيسهما بنفسك.",
-        idea:"تحت حرارة حرجة حادة تنهار مقاومة مواد معينة إلى الصفر التام، لا إلى قيمة صغيرة: الانتقال يحدث عبر درجات قليلة فقط، ونقطة منتصف هبوط المقاومة هي تعريف الحرارة الحرجة العملي. لكن المقاومة الصفرية ليست القصة كلها: موصل مثالي عديم المقاومة يجمّد المجال الذي كان داخله، أما الموصل الفائق فيطرد المجال من داخله طردًا نشطًا مهما كان تاريخه، وهذا الطرد هو تأثير مايسنر، وهو الدليل الأعمق على الحالة الفائقة.",
+        idea:"تحت حرارة حرجة حادة تنهار مقاومة مواد معينة إلى الصفر التام، لا إلى قيمة صغيرة: الانتقال يحدث عبر درجات قليلة فقط، ونقطة منتصف هبوط المقاومة هي تعريف الحرارة الحرجة العملي. لكن المقاومة الصفرية ليست القصة كلها: موصل مثالي عديم المقاومة يجمّد المجال الذي كان داخله، أما الموصل الفائق فيطرد المجال من داخله طردًا نشطًا مهما كان تاريخه، وهذا الطرد هو تأثير مايسنر، وهو الدليل الأعمق على الحالة الفائقة. وعلى المنصة ثلاث عينات من مجموعة مولّد المنصة نفسها بحرارات حرجة متباعدة (86 و90 و94 K)، ولكل عينة صفوفها وقراءات مجسها ورسمها واستخراجها وحكمها المحفوظة، وإكمال عينة واحدة يحقق هدف التجربة.",
         steps:[
-          "شغّل طاقة المنصة وابقَ في المرحلة الأولى، وافتح صمام المبرّد: الحرارة الفعلية لا تتحرك نحو المضبوطة والصمام مغلق. ابدأ من 120 K: اضبط الحرارة بالمنظم وانتظر حتى يستقر الترمومتر الزجاجي عليها، واقرأ المقاومة على الأومميتر، وسجّل النقطة.",
-          "انزل بالحرارة بخطوات واسعة (10 أو 15 K) وأنت بعيد عن الهبوط، مسجلًا نقطة عند كل خطوة، وراقب المقاومة وهي ثابتة تقريبًا عند قيمتها العادية.",
-          "حين تبدأ المقاومة بالهبوط صغّر خطواتك إلى 1 أو 2 K وسجّل نقطتين على الأقل داخل الهبوط نفسه، ثم أكمل أسفل منه حتى تستقر المقاومة عند الصفر تقريبًا.",
-          "اجمع ثماني نقاط على الأقل تمتد عبر الانتقال كله: فوقه بالمقاومة الكاملة، وداخله، وأسفل منه بالمقاومة الصفرية.",
-          "افتح تبويب «الرسم والاستخراج» واقرأ حرارتك الحرجة من نقطة منتصف هبوط منحنى قراءاتك مقابل المقبولة وفرقها بالكلفن ونسبة الخطأ.",
-          "افتح المرحلة الثانية من شريحتها: سجّل قراءة مجس المجال عند حرارة فوق انتقالك بعشر درجات على الأقل، ثم برّد أسفل منه بعشر درجات على الأقل وسجّل القراءة الثانية.",
-          "عد إلى تبويب «الرسم والاستخراج» واحكم بنفسك من قراءتيك: هل طُرد المجال؟ اختر حكمك ثم اضغط زر إنهاء التجربة."
+          "اختر العينة الأولى من شرائح العينات فوق المشهد، ثم شغّل طاقة المنصة بضغط مفتاح الطاقة على واجهة متحكم الكريوستات في المشهد، وافتح صمام المبرّد بضغط عجلته على أنبوب التبريد: الحرارة الفعلية لا تتحرك نحو المضبوطة والصمام مغلق أو الطاقة مطفأة.",
+          "ابقَ في المرحلة الأولى وابدأ من 120 K: أدر مقبض الحرارة على واجهة المتحكم بسحبه حول مركزه حتى تقف القيمة المضبوطة في نافذة المتحكم على الحرارة التي تريدها، واضبطها بوسادتي خطوة المتحكم ±1 K (كل ضغطة تحرّك القيمة درجة واحدة وتُطبَّق لحظة الضغط نفسها) أو بأسهم لوحة المفاتيح بعد الضغط على مساحة العمل لتركيزها، وانتظر حتى يستقر الترمومتر الزجاجي على القيمة المضبوطة، واقرأ المقاومة على الأومميتر، وسجّل النقطة.",
+          "انزل بالحرارة بخطوات واسعة (10 أو 15 K) وأنت بعيد عن الهبوط، مسجلًا نقطة عند كل خطوة بعد استقرار الترمومتر، وراقب المقاومة وهي ثابتة تقريبًا عند قيمتها العادية.",
+          "حين تبدأ المقاومة بالهبوط صغّر خطواتك إلى 1 أو 2 K بوسادتي الخطوة وسجّل نقطتين على الأقل داخل الهبوط نفسه، بحيث تحيط نقطتان بمنتصف الهبوط وبينهما 4 K على الأكثر، ثم أكمل أسفل منه حتى تستقر المقاومة عند الصفر تقريبًا.",
+          "اجمع ثماني نقاط على الأقل تمتد عبر الانتقال كله: نقطة على الهضبة العادية بعيدًا فوق الانتقال (عند 120 K)، وداخله، ونقطة أسفل منه بكثير حيث استقرت المقاومة عند الصفر.",
+          "افتح جدول القراءات بزر الجدول داخل مساحة العمل لمراجعة نقاط هذه العينة، ثم انظر أسفل مساحة العمل: الرسم والاستخراج يظهران تلقائيًا عند اكتمال المرحلة الأولى، فاقرأ حرارتك الحرجة من نقطة منتصف هبوط منحنى قراءاتك مقابل المقبولة وفرقها بالكلفن ونسبة الخطأ، وخطوة الاستيفاء بأرقامك.",
+          "افتح المرحلة الثانية من شريحتها: سجّل قراءة مجس المجال عند حرارة فوق انتقالك بعشر درجات على الأقل، ثم برّد أسفل منه بعشر درجات على الأقل وسجّل القراءة الثانية، واحكم بنفسك من قراءتيك أسفل مساحة العمل: هل طُرد المجال؟ اختر حكمك ثم اضغط زر إنهاء التجربة."
         ],
-        extract:"ترسم المنصة مقاومتك مقابل الحرارة من صفوفك، وتأخذ حرارتك الحرجة نقطةَ الحرارة التي يعبر عندها منحنى قراءاتك منتصفَ هبوطه: المنتصف بين أعلى مقاومة سجلتها على الهضبة العادية وأدنى مقاومة سجلتها أسفل الانتقال، بالاستيفاء الخطي بين نقطتيك المحيطتين بهذا المنتصف، وتعرض المنصة خطوة الاستيفاء بأرقامك قبل النتيجة، وتقارنها بالحرارة الحرجة المقبولة لهذه العينة مع الفرق بالكلفن ونسبة الخطأ. ولا يكتمل الاستخراج إلا بنقطة على الهضبة العادية بعيدًا فوق الانتقال ونقطة أسفل منه بكثير ونقطتين تحيطان بالمنتصف وبينهما 4 K على الأكثر. وفي المرحلة الثانية تعرض قراءتي مجسك ونسبتهما، وتتحقق من حكمك: الطرد الكامل يعني هبوط القراءة السفلى إلى خمسة في المئة أو أقل من قراءة فوق الانتقال.",
-        watch:"أخطاء شائعة: القفز بخطوات واسعة عبر الانتقال نفسه، فتضيع نقطة المنتصف بين نقطتين بعيدتين: الحدة هي الظاهرة، والخطوات الدقيقة عبر الهبوط شرط. والحكم على مايسنر بقراءة واحدة أسفل الانتقال من غير قراءة فوقه: الطرد حكم نسبي يحتاج القراءتين معًا. والخلط بين المقاومة الصفرية والموصلية الفائقة الكاملة: عينة مقاومتها صفر ومجالها الداخلي غير مطرود ليست فائقة التوصيل بالمعنى الكامل. وتسجيل نقطة والحرارة ما زالت تتحرك نحو المضبوطة أو الصمام مغلق: الترمومتر المستقر وحده هو القراءة، فانتظر الاستقرار بعد كل تغيير."
+        extract:"ترسم المنصة مقاومتك مقابل الحرارة من صفوف هذه العينة، وتأخذ حرارتك الحرجة نقطةَ الحرارة التي يعبر عندها منحنى قراءاتك منتصفَ هبوطه: المنتصف بين أعلى مقاومة سجلتها على الهضبة العادية وأدنى مقاومة سجلتها أسفل الانتقال، بالاستيفاء الخطي بين نقطتيك المحيطتين بهذا المنتصف، وتعرض المنصة خطوة الاستيفاء بأرقامك قبل النتيجة، وتقارنها بالحرارة الحرجة المقبولة لهذه العينة مع الفرق بالكلفن ونسبة الخطأ. ولا يكتمل الاستخراج إلا بنقطة على الهضبة العادية بعيدًا فوق الانتقال ونقطة أسفل منه بكثير ونقطتين تحيطان بالمنتصف وبينهما 4 K على الأكثر. وفي المرحلة الثانية تعرض قراءتي مجسك ونسبتهما، وتتحقق من حكمك: الطرد الكامل يعني هبوط القراءة السفلى إلى خمسة في المئة أو أقل من قراءة فوق الانتقال.",
+        watch:"أخطاء شائعة: القفز بخطوات واسعة عبر الانتقال نفسه، فتضيع نقطة المنتصف بين نقطتين بعيدتين: الحدة هي الظاهرة، والخطوات الدقيقة عبر الهبوط بوسادتي الخطوة شرط. والحكم على مايسنر بقراءة واحدة أسفل الانتقال من غير قراءة فوقه: الطرد حكم نسبي يحتاج القراءتين معًا. والخلط بين المقاومة الصفرية والموصلية الفائقة الكاملة: عينة مقاومتها صفر ومجالها الداخلي غير مطرود ليست فائقة التوصيل بالمعنى الكامل. وتسجيل نقطة والحرارة ما زالت تتحرك نحو المضبوطة أو الصمام مغلق: الترمومتر المستقر وحده هو القراءة، فانتظر الاستقرار بعد كل تغيير، وسجّل دائمًا بالحرارة الفعلية على الترمومتر لا بالقيمة المضبوطة في النافذة."
       },
       en:{
         aim:"To measure the critical temperature of a superconducting sample from its resistance curve that you plot yourself, and to prove its expulsion of the magnetic field with two probe readings that you measure yourself.",
-        idea:"Below a sharp critical temperature the resistance of certain materials collapses to exactly zero, not to a small value: the transition happens across only a few degrees, and the midpoint of the resistance drop is the working definition of the critical temperature. But zero resistance is not the whole story: a perfect conductor of zero resistance freezes in the field that was inside it, while a superconductor actively expels the field from its interior whatever its history, and that expulsion is the Meissner effect, the deeper evidence of the superconducting state.",
+        idea:"Below a sharp critical temperature the resistance of certain materials collapses to exactly zero, not to a small value: the transition happens across only a few degrees, and the midpoint of the resistance drop is the working definition of the critical temperature. But zero resistance is not the whole story: a perfect conductor of zero resistance freezes in the field that was inside it, while a superconductor actively expels the field from its interior whatever its history, and that expulsion is the Meissner effect, the deeper evidence of the superconducting state. The bench holds three samples from the bench's own generator set with well separated critical temperatures (86, 90 and 94 K), each sample keeping its own rows, probe readings, graph, extraction and verdict preserved, and completing one sample achieves the goal of the experiment.",
         steps:[
-          "Switch the bench power on and stay in stage one, and open the coolant valve: the actual temperature cannot move towards the set value while the valve is closed. Start at 120 K: set the temperature with the control, wait until the glass thermometer settles on it, read the resistance on the ohmmeter, and record the point.",
-          "Come down in temperature in wide steps (10 or 15 K) while you are far from the drop, recording a point at each step, and watch the resistance stay almost fixed at its normal value.",
-          "When the resistance starts to drop, shrink your steps to 1 or 2 K and record at least two points inside the drop itself, then continue below it until the resistance settles at nearly zero.",
-          "Collect at least eight points spanning the whole transition: above it at the full resistance, inside it, and below it at zero resistance.",
-          "Open the graph and extraction tab and read your critical temperature from the midpoint of the drop of your own readings curve, against the accepted value, its difference in kelvin and the percentage error.",
-          "Open stage two from its chip: record a field probe reading at a temperature at least ten degrees above your transition, then cool at least ten degrees below it and record the second reading.",
-          "Return to the graph and extraction tab and judge from your own two readings: was the field expelled? Choose your verdict, then press the finish button."
+          "Choose the first sample from the sample chips above the scene, then switch the bench power on by tapping the power rocker on the cryostat controller front in the scene, and open the coolant valve by tapping its wheel on the cooling pipe: the actual temperature cannot move towards the set value while the valve is closed or the power is off.",
+          "Stay in stage one and start at 120 K: rotate the temperature knob on the controller front by dragging it around its centre until the setpoint in the controller window stands on the temperature you want, refine it with the controller's two step pads, ±1 K (each tap moves the value by one degree and applies at the moment of the tap itself) or with the keyboard arrows after tapping the workspace to focus it, wait until the glass thermometer settles on the setpoint, read the resistance on the ohmmeter, and record the point.",
+          "Come down in temperature in wide steps (10 or 15 K) while you are far from the drop, recording a point at each step after the thermometer settles, and watch the resistance stay almost fixed at its normal value.",
+          "When the resistance starts to drop, shrink your steps to 1 or 2 K with the step pads and record at least two points inside the drop itself, so that two points bracket the midpoint of the drop at most 4 K apart, then continue below it until the resistance settles at nearly zero.",
+          "Collect at least eight points spanning the whole transition: a point on the normal plateau well above the transition (at 120 K), inside it, and a point well below it where the resistance has settled to zero.",
+          "Open the readings table with the table button inside the workspace to review the points of this sample, then look below the workspace: the graph and extraction appear automatically when stage one is complete, so read your critical temperature from the midpoint of the drop of your own readings curve, against the accepted value, its difference in kelvin and the percentage error, and the interpolation step with your own numbers.",
+          "Open stage two from its chip: record a field probe reading at a temperature at least ten degrees above your transition, then cool at least ten degrees below it and record the second reading, and judge from your own two readings below the workspace: was the field expelled? Choose your verdict, then press the finish button."
         ],
-        extract:"The bench plots your resistance against temperature from your rows and takes your critical temperature as the temperature at which your readings curve crosses the midpoint of its drop: the midpoint between the highest resistance you recorded on the normal plateau and the lowest you recorded below the transition, by linear interpolation between your two points bracketing that midpoint, and the bench shows the interpolation step with your numbers before the result, then compares it with the accepted critical temperature of this sample, with the difference in kelvin and the percentage error. The extraction completes only with a point on the normal plateau well above the transition, a point well below it, and two points bracketing the midpoint at most 4 K apart. In stage two it displays your two probe readings and their ratio, and checks your verdict: complete expulsion means the lower reading falls to five percent or less of the reading above the transition.",
-        watch:"Common mistakes: jumping in wide steps across the transition itself, so the midpoint is lost between two distant points: the sharpness is the phenomenon, and fine steps across the drop are a condition. Judging Meissner from a single reading below the transition without one above it: expulsion is a relative judgment needing both readings together. And confusing zero resistance with full superconductivity: a sample whose resistance is zero but whose interior field is not expelled is not superconducting in the full sense. And recording a point while the temperature is still moving towards the set value, or with the valve closed: only the settled thermometer is the reading, so wait for it to settle after every change."
+        extract:"The bench plots your resistance against temperature from the rows of this sample and takes your critical temperature as the temperature at which your readings curve crosses the midpoint of its drop: the midpoint between the highest resistance you recorded on the normal plateau and the lowest you recorded below the transition, by linear interpolation between your two points bracketing that midpoint, and the bench shows the interpolation step with your numbers before the result, then compares it with the accepted critical temperature of this sample, with the difference in kelvin and the percentage error. The extraction completes only with a point on the normal plateau well above the transition, a point well below it, and two points bracketing the midpoint at most 4 K apart. In stage two it displays your two probe readings and their ratio, and checks your verdict: complete expulsion means the lower reading falls to five percent or less of the reading above the transition.",
+        watch:"Common mistakes: jumping in wide steps across the transition itself, so the midpoint is lost between two distant points: the sharpness is the phenomenon, and fine steps across the drop with the step pads are a condition. Judging Meissner from a single reading below the transition without one above it: expulsion is a relative judgment needing both readings together. And confusing zero resistance with full superconductivity: a sample whose resistance is zero but whose interior field is not expelled is not superconducting in the full sense. And recording a point while the temperature is still moving towards the set value, or with the valve closed: only the settled thermometer is the reading, so wait for it to settle after every change, and always record the actual temperature on the thermometer, not the setpoint in the window."
       }
     }
   },
@@ -49724,41 +50206,51 @@ Object.assign(LAB_DEFS,{
      spanning at least 200 pm, the barrier height from the
      slope of ln I against d by the stated relation; then
      a line scan across a surface step whose position the
-     learner identifies from the current jump. */
+     learner identifies from the current jump. In the M5
+     rebuild the bench is direct manipulation only: the
+     learner taps the power rocker and the approach pad on
+     the controller front in the scene and drags the tip
+     itself, vertically for the gap and horizontally for
+     the scan position (the step pads and the keyboard
+     arrows refine the standing value). Three surfaces
+     from the generator's own sets (barrier heights 3.8,
+     4.6 and 5.0 eV), each with its own preserved rows,
+     scan and extraction; completing one surface achieves
+     the goal. */
   57:{
     n:57,kind:"bench",
     formula:"I \\propto e^{-2\\kappa d}, \\qquad \\kappa = \\frac{\\sqrt{2 m_e \\phi}}{\\hbar}",
     init(session){
-      session.bench={phi:LAB_STM.PhiSet[ri(0,LAB_STM.PhiSet.length-1)],stepX:LAB_STM.StepSet[ri(0,LAB_STM.StepSet.length-1)],power:false,tipIn:true,mode:1,gap:550,scanX:0,scanRows:[],stepPick:null,tab:"t"};
+      session.bench={samples:stmMakeSamples(),ix:0,phi:3.8,stepX:800,scanRows:[],stepPick:null,power:false,tipIn:true,mode:1,gap:550,scanX:0,tblOpen:false,sel:"tip"};
     },
     instructions:{
       ar:{
         aim:"قياس ارتفاع حاجز سطح من اضمحلال تيار النفق مع فجوة الطرف التي تضبطها بالبيكومتر، وتحديد موضع درج سطحي من قفزة التيار أثناء مسح خطي.",
-        idea:"بين طرف معدني وسطح قريب منه بفجوة فراغية تعبر الإلكترونات نفقًا باحتمال يهبط أسيًا مع عرض الفجوة: التيار يتناسب مع أسّ سالب ضعف ثابت الاضمحلال في المسافة، وثابت الاضمحلال نفسه تحدده طاقة الحاجز بين الطرف والسطح. لذلك يغيّر أنجستروم واحد من المسافة التيار بنحو مرتبة كاملة: حساسية عنيفة للمسافة تجعل التيار عدّاد بيكومترات، وتجعل خط لوغاريتم التيار مقابل المسافة مستقيمًا ميله هو ثابت الاضمحلال نفسه.",
+        idea:"بين طرف معدني وسطح قريب منه بفجوة فراغية تعبر الإلكترونات نفقًا باحتمال يهبط أسيًا مع عرض الفجوة: التيار يتناسب مع أسّ سالب ضعف ثابت الاضمحلال في المسافة، وثابت الاضمحلال نفسه تحدده طاقة الحاجز بين الطرف والسطح. لذلك يغيّر أنجستروم واحد من المسافة التيار بنحو مرتبة كاملة: حساسية عنيفة للمسافة تجعل التيار عدّاد بيكومترات، وتجعل خط لوغاريتم التيار مقابل المسافة مستقيمًا ميله هو ثابت الاضمحلال نفسه. وعلى المنصة ثلاثة أسطح من مجموعة مولّد المنصة نفسها بارتفاعات حاجز متباعدة (3.8 و4.6 و5.0 eV)، ولكل سطح صفوفه ومسحه واختياره ورسمه واستخراجه المحفوظة، وإكمال سطح واحد يحقق هدف التجربة.",
         steps:[
-          "شغّل طاقة المنصة وابقَ في المرحلة الأولى، ولاحظ جهد الانحياز الثابت المعلن 0.50 V الذي لا يتغير طوال التجربة.",
-          "اضبط الفجوة الأولى بالمنظم واقرأها على لوحة البيزو (خطوات 10 pm)، واقرأ تيار النفق على لوحته الحساسة، وسجّل النقطة: يحفظ الصف الفجوة والتيار ولوغاريتمه الطبيعي.",
-          "غيّر الفجوة بخطوات جديدة وسجّل حتى ست فجوات مختلفة على الأقل تمتد من قرب 400 pm إلى قرب 700 pm، بامتداد 200 pm على الأقل.",
-          "افتح تبويب «الرسم والاستخراج»: اقرأ ثابت اضمحلالك من مقدار ميل خطك، وارتفاع حاجزك من العلاقة المعلنة مقابل المقبول لهذا السطح ونسبة خطئك.",
-          "افتح المرحلة الثانية من شريحتها: حرّك موضع المسح عبر الخط بخطواته المعلنة 200 pm وسجّل التيار عند ستة مواضع على الأقل، ويفضل المواضع كلها من صفر إلى 2000 pm.",
-          "عد إلى تبويب «الرسم والاستخراج» واختر موضع الدرج: هو أول موضع قفز عنده التيار قفزته الكبيرة لأن السطح ارتفع فجأة نحو الطرف، ثم اضغط زر إنهاء التجربة."
+          "اختر السطح الأول من شرائح الأسطح فوق المشهد، ثم شغّل طاقة المنصة بضغط مفتاح الطاقة على واجهة المتحكم في المشهد وابقَ في المرحلة الأولى، ولاحظ جهد الانحياز الثابت المعلن 0.50 V الذي لا يتغير طوال التجربة، وتأكد أن الطرف مقرّب: إن كان مسحوبًا قرّبه بوسادة «تقريب» على واجهة المتحكم.",
+          "اسحب الطرف نفسه بيدك رأسيًا في المشهد حتى تقف الفجوة الأولى على لوحة البيزو (خطوات 10 pm بين 400 و700 pm)، واضبطها بوسادتي خطوة الواجهة ±10 pm (كل ضغطة تحرّك الفجوة خطوة واحدة وتُطبَّق لحظة الضغط نفسها) أو بأسهم لوحة المفاتيح بعد الضغط على مساحة العمل لتركيزها، واقرأ تيار النفق على لوحته الحساسة، وسجّل النقطة: يحفظ الصف الفجوة الواقفة والتيار المعروض ولوغاريتمه الطبيعي.",
+          "اسحب الطرف إلى فجوات جديدة وسجّل حتى ست فجوات مختلفة على الأقل تمتد من قرب 400 pm إلى قرب 700 pm، بامتداد 200 pm على الأقل، وراقب نقاطك وهي تتراكم على شاشة المسح في المشهد.",
+          "افتح جدول القراءات بزر الجدول داخل مساحة العمل لمراجعة نقاط هذا السطح، ثم انظر أسفل مساحة العمل: الرسم والاستخراج يظهران تلقائيًا عند اكتمال المرحلة الأولى، فاقرأ ثابت اضمحلالك من مقدار ميل خطك، وارتفاع حاجزك من العلاقة المعلنة مقابل المقبول لهذا السطح ونسبة خطئك.",
+          "افتح المرحلة الثانية من شريحتها: اسحب الطرف أفقيًا عبر الخط، واضبط موضع المسح بوسادتي الخطوة ±200 pm أو بالأسهم، وسجّل التيار عند ستة مواضع على الأقل، ويفضل المواضع كلها من صفر إلى 2000 pm.",
+          "انظر أسفل مساحة العمل واختر موضع الدرج من الشرائح: هو أول موضع قفز عنده التيار قفزته الكبيرة لأن السطح ارتفع فجأة نحو الطرف، ثم اضغط زر إنهاء التجربة."
         ],
-        extract:"ترسم المنصة لوغاريتم تيارك الطبيعي مقابل الفجوة من صفوفك وتُمرّر خط أفضل مطابقة بالمربعات الصغرى: مقدار ميله هو ثابت الاضمحلال 2κ لكل بيكومتر، تحوّله المنصة إلى لكل أنجستروم، ومنه ارتفاع حاجزك بالعلاقة المعلنة: الحاجز يساوي مربع (κ مقسومًا على 0.5123) بوحدة إلكترون فولت، وتقارنه بارتفاع الحاجز المقبول لهذا السطح في هذه الجلسة مع نسبة الخطأ. وفي المرحلة الثانية تتحقق من موضع الدرج الذي اخترته مقابل موضعه المقبول في الجلسة.",
-        watch:"أخطاء شائعة: تكديس الفجوات في مدى ضيق، فيقصر خط اللوغاريتم ويتأرجح ميله مع أصغر خطأ قراءة: الامتداد الواسع المعلن شرط. وتجاهل أن التيار عند الفجوات الكبيرة صغير جدًا: تدريج اللوحة 0.001 nA مصمم لهذا المدى، فاقرأ الأرقام العشرية كلها. والظن أن قفزة التيار في المسح تعني أن الطرف لمس السطح: القفزة تعني أن السطح ارتفع بمقدار الدرج فصغُرت الفجوة فجأة، والطرف لم يلمس شيئًا."
+        extract:"ترسم المنصة لوغاريتم تيارك الطبيعي مقابل الفجوة من صفوف هذا السطح وتُمرّر خط أفضل مطابقة بالمربعات الصغرى: مقدار ميله هو ثابت الاضمحلال 2κ لكل بيكومتر، تحوّله المنصة إلى لكل أنجستروم، ومنه ارتفاع حاجزك بالعلاقة المعلنة: الحاجز يساوي مربع (κ مقسومًا على 0.5123) بوحدة إلكترون فولت، وتقارنه بارتفاع الحاجز المقبول لهذا السطح مع نسبة الخطأ. وفي المرحلة الثانية تتحقق من موضع الدرج الذي اخترته مقابل موضعه المقبول على هذا السطح.",
+        watch:"أخطاء شائعة: تكديس الفجوات في مدى ضيق، فيقصر خط اللوغاريتم ويتأرجح ميله مع أصغر خطأ قراءة: الامتداد الواسع المعلن شرط، ووسادتا الخطوة تصطادان خطوة البيزو الأخيرة بعد السحب الخشن. وتجاهل أن التيار عند الفجوات الكبيرة صغير جدًا: تدريج اللوحة 0.001 nA مصمم لهذا المدى، فاقرأ الأرقام العشرية كلها. ومحاولة التسجيل والطرف مسحوب: بلا اقتراب لا يعبر أي تيار، فقرّب الطرف بوسادة التقريب أولًا. والظن أن قفزة التيار في المسح تعني أن الطرف لمس السطح: القفزة تعني أن السطح ارتفع بمقدار الدرج فصغُرت الفجوة فجأة، والطرف لم يلمس شيئًا."
       },
       en:{
         aim:"To measure the barrier height of a surface from the decay of the tunnelling current with the tip gap that you set in picometres, and to locate a surface step from the jump of the current during a line scan.",
-        idea:"Between a metal tip and a nearby surface across a vacuum gap, electrons tunnel with a probability that falls exponentially with the width of the gap: the current is proportional to the exponential of minus twice the decay constant times the distance, and the decay constant itself is set by the barrier energy between tip and surface. So a single angstrom of distance changes the current by about a full order of magnitude: a violent sensitivity to distance that makes the current a picometre counter, and makes the line of log current against distance straight, with a slope that is the decay constant itself.",
+        idea:"Between a metal tip and a nearby surface across a vacuum gap, electrons tunnel with a probability that falls exponentially with the width of the gap: the current is proportional to the exponential of minus twice the decay constant times the distance, and the decay constant itself is set by the barrier energy between tip and surface. So a single angstrom of distance changes the current by about a full order of magnitude: a violent sensitivity to distance that makes the current a picometre counter, and makes the line of log current against distance straight, with a slope that is the decay constant itself. The bench holds three surfaces from the bench's own generator set with well separated barrier heights (3.8, 4.6 and 5.0 eV), each surface keeping its own rows, scan, pick, graph and extraction preserved, and completing one surface achieves the goal of the experiment.",
         steps:[
-          "Switch the bench power on and stay in stage one, and note the fixed stated bias voltage of 0.50 V, which does not change throughout the experiment.",
-          "Set your first gap with the control and read it on the piezo panel (10 pm steps), read the tunnelling current on its sensitive panel, and record the point: the row stores the gap, the current and its natural logarithm.",
-          "Change the gap by new steps and record until you hold at least six different gaps extending from near 400 pm to near 700 pm, spanning at least 200 pm.",
-          "Open the graph and extraction tab: read your decay constant from the magnitude of the slope of your line, and your barrier height from the stated relation, against the accepted value for this surface and your percentage error.",
-          "Open stage two from its chip: move the scan position along the line in its stated 200 pm steps and record the current at at least six positions, preferably every position from 0 to 2000 pm.",
-          "Return to the graph and extraction tab and choose the step position: it is the first position where the current made its large jump because the surface suddenly rose towards the tip, then press the finish button."
+          "Choose the first surface from the surface chips above the scene, then switch the bench power on by tapping the power rocker on the controller front in the scene and stay in stage one, and note the fixed stated bias voltage of 0.50 V, which does not change throughout the experiment, and make sure the tip is approached: if it is retracted, approach it with the APPROACH pad on the controller front.",
+          "Drag the tip itself by hand vertically in the scene until your first gap stands on the piezo panel (10 pm steps between 400 and 700 pm), refine it with the front's two step pads, ±10 pm (each tap moves the gap by one step and applies at the moment of the tap itself) or with the keyboard arrows after tapping the workspace to focus it, read the tunnelling current on its sensitive panel, and record the point: the row stores the standing gap, the displayed current and its natural logarithm.",
+          "Drag the tip to new gaps and record until you hold at least six different gaps extending from near 400 pm to near 700 pm, spanning at least 200 pm, and watch your points build up on the scan monitor in the scene.",
+          "Open the readings table with the table button inside the workspace to review the points of this surface, then look below the workspace: the graph and extraction appear automatically when stage one is complete, so read your decay constant from the magnitude of the slope of your line, and your barrier height from the stated relation, against the accepted value for this surface and your percentage error.",
+          "Open stage two from its chip: drag the tip horizontally along the line, refine the scan position with the ±200 pm step pads or the arrows, and record the current at at least six positions, preferably every position from 0 to 2000 pm.",
+          "Look below the workspace and choose the step position from the chips: it is the first position where the current made its large jump because the surface suddenly rose towards the tip, then press the finish button."
         ],
-        extract:"The bench plots the natural logarithm of your current against the gap from your rows and fits a least squares line: the magnitude of its slope is the decay constant 2 kappa per picometre, which the bench converts to per angstrom, and from it your barrier height by the stated relation: the barrier equals the square of (kappa divided by 0.5123) in electron volts, compared with the accepted barrier height of this surface in this session, with the percentage error. In stage two it checks your chosen step position against the accepted position of the session.",
-        watch:"Common mistakes: crowding the gaps into a narrow range, so the log line shortens and its slope swings with the smallest reading error: the stated wide span is a condition. Ignoring that the current at the large gaps is very small: the panel granularity of 0.001 nA is designed for this range, so read all the decimal digits. And thinking the current jump in the scan means the tip touched the surface: the jump means the surface rose by the step height so the gap suddenly shrank, and the tip touched nothing."
+        extract:"The bench plots the natural logarithm of your current against the gap from the rows of this surface and fits a least squares line: the magnitude of its slope is the decay constant 2 kappa per picometre, which the bench converts to per angstrom, and from it your barrier height by the stated relation: the barrier equals the square of (kappa divided by 0.5123) in electron volts, compared with the accepted barrier height of this surface, with the percentage error. In stage two it checks your chosen step position against the accepted position on this surface.",
+        watch:"Common mistakes: crowding the gaps into a narrow range, so the log line shortens and its slope swings with the smallest reading error: the stated wide span is a condition, and the step pads hunt the final piezo step after the coarse drag. Ignoring that the current at the large gaps is very small: the panel granularity of 0.001 nA is designed for this range, so read all the decimal digits. Trying to record with the tip retracted: with no approach no current flows, so approach the tip with the approach pad first. And thinking the current jump in the scan means the tip touched the surface: the jump means the surface rose by the step height so the gap suddenly shrank, and the tip touched nothing."
       }
     }
   }
