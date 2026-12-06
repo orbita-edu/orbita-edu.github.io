@@ -35464,201 +35464,511 @@ function tstKnee(rows2){
   const kr=sorted.find(r=>r.I>=0.9*plateau);
   return kr?{plateau:plateau,V:kr.V,I:kr.I}:null;
 }
+/* ============================================================
+   Exp 38 REBUILT to the flagship realistic bench paradigm
+   (Electronics Round E2, 2026-12-06): ONE unified workspace
+   drawn as real equipment (samples tray, task panel, component
+   board with the transistor and its real base plug, an analog
+   milliammeter and an analog voltmeter drawn in the scene,
+   and two supply cabinets each with a circularly dragged knob
+   and fine step pads), DIRECT MANIPULATION ONLY: no HTML
+   sliders and no typed input fields anywhere; every reading
+   is taken from the standing needle of the drawn meter and
+   the record button files the standing displayed value
+   itself. The shipped model (LAB_TST, tstIc1, tstIc2), the
+   shipped gates (five stage 1 rows; stage 2: six rows, two
+   at 1.0 V or below, a row at exactly 1.0 V, two at 4 V or
+   above), the shipped plateau correction (tstKnee) and the
+   shipped score (100 minus the beta percentage error) are
+   unchanged.
+   SINGLE SOURCE OF TRUTH: TST2_KNOB_Ib / TST2_KNOB_V and
+   TST2_DIAL below hold the one knob geometry (centre and
+   value per degree of sweep) and the one dial geometry
+   (centre, radius and the -135 to +135 degree needle map)
+   that the scene drawing, the pointer conversion of the
+   drags and the needle positions all read; the physical
+   model stays in LAB_TST alone, read by the meters, the row
+   stamps and the extraction alike. Values are kept at full
+   internal precision; rounding happens only at display, per
+   each instrument's stated resolution (base current source
+   readout in 20 µA detents, milliammeter estimated to
+   0.2 mA, voltmeter to 0.1 V), and the recorded value is
+   always the standing displayed value.
+   SAMPLES RULE: the measured unknown of this bench is the
+   transistor's beta, drawn from the shipped generator set
+   LAB_TST.betaSet, so the tray holds THREE transistor
+   samples: sample 1 is exactly the transistor the shipped
+   generator dealt at init, and the other two carry betas
+   from the same set at least 40 away from it and from each
+   other, so the three gains are clearly separated; each
+   sample keeps its own preserved stage 1 and stage 2 tables,
+   graphs and extraction (and its own stated stage 2 base
+   current drawn from the shipped Ib2set), and completing
+   any one sample satisfies the goal. b.beta and b.Ib2 are
+   always synced to the fitted sample, so the shipped
+   tstIc1 / tstIc2 model is reused unchanged. Helper names
+   carry the tst2 prefix.
+   ============================================================ */
+const TST2_KNOB_IB={x:180,y:548,vd:200/270};
+const TST2_KNOB_V={x:540,y:548,vd:12/270};
+const TST2_DIAL={r:84};
+function tst2Sample(b){return b.samples[b.ix||0];}
+function tst2DispIc1(b){return Math.round(tstIc1(b)*5)/5;}
+function tst2DispIc2(b){return Math.round(tstIc2(b)*5)/5;}
+function tst2Fit1(smp){
+  const rows=smp.rows1;
+  if(rows.length<5)return null;
+  const fit=labFit(rows,"Ib","Ic");
+  if(!fit||!(fit.slope>0))return null;
+  const betaEst=fit.slope*1000;
+  const betaErr=Math.abs(betaEst-smp.beta)/smp.beta*100;
+  return {fit:fit,betaEst:betaEst,betaErr:betaErr,score:Math.max(0,Math.min(100,Math.round(100-betaErr)))};
+}
+function tst2Stage2(smp){
+  const rows2=smp.rows2;
+  const low=rows2.filter(r=>r.V<=1).length,high=rows2.filter(r=>r.V>=4).length;
+  const atKnee=rows2.some(r=>r.V===1);
+  const knee=tstKnee(rows2);
+  const ready=rows2.length>=6&&low>=2&&high>=2&&atKnee&&!!knee;
+  return {rows2:rows2,low:low,high:high,atKnee:atKnee,knee:knee,ready:ready};
+}
+function tst2Dial(cx,cy,val,max,minor,label,unit){
+  const R=TST2_DIAL.r;
+  const pt=(v,r)=>{const a=(-135+270*v/max)*Math.PI/180;return [cx+r*Math.sin(a),cy-r*Math.cos(a)];};
+  let ticks="";
+  const n=Math.round(max/minor);
+  for(let k=0;k<=n;k++){
+    const v=k*minor,maj=Math.abs(v%(max/5))<1e-9||Math.abs(v%(max/5)-(max/5))<1e-9,mid=Math.abs(v%(max/10))<1e-9;
+    const p1=pt(v,R-2),p2=pt(v,R-2-(maj?15:(mid?11:6)));
+    ticks+=`<line class="${maj?"ins-tick-l":"ins-tick"}" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+  }
+  let nums="";
+  for(let v=0;v<=max+1e-9;v+=max/5){const pn=pt(v,R-34);nums+=`<text class="ins-num" x="${pn[0].toFixed(1)}" y="${(pn[1]+4).toFixed(1)}" text-anchor="middle">${Math.round(v*10)/10}</text>`;}
+  const nd=pt(Math.max(0,Math.min(max,val)),R-24);
+  const tailA=(-135+270*Math.max(0,Math.min(max,val))/max+180)*Math.PI/180;
+  const tx=cx+16*Math.sin(tailA),ty=cy-16*Math.cos(tailA);
+  return `<circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>${ticks}${nums}
+   <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}" stroke="var(--red)" stroke-width="2.4"/>
+   <circle class="ins-hub" cx="${cx}" cy="${cy}" r="6"/>
+   <text class="ins-num-sm" x="${cx}" y="${cy+34}" text-anchor="middle">${label}</text>
+   <text class="ins-num-sm" x="${cx}" y="${cy+R+16}" text-anchor="middle">${unit}</text>`;
+}
+function tst2Knob(K,val,max,unitLbl,sel){
+  const ang=(-135+270*val/max).toFixed(1);
+  const rad=ang*Math.PI/180;
+  const px=K.x+30*Math.sin(rad),py=K.y-30*Math.cos(rad);
+  return `${sel?`<rect x="${K.x-52}" y="${K.y-52}" width="104" height="104" rx="14" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 5"/>`:""}
+   <circle cx="${K.x}" cy="${K.y}" r="42" fill="url(#tst2KnobG)" stroke="var(--ink)" stroke-width="1.6"/>
+   <circle cx="${K.x}" cy="${K.y}" r="34" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="1.4"/>
+   <line x1="${K.x}" y1="${K.y}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+   <circle cx="${K.x}" cy="${K.y}" r="7" fill="url(#tst2MetalG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num-sm" x="${K.x}" y="${K.y+66}" text-anchor="middle">${unitLbl}</text>`;
+}
+function tst2Pad(x,y,sign){
+  return `<rect x="${x}" y="${y}" width="34" height="34" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+   <text class="ins-num" x="${x+17}" y="${y+23}" text-anchor="middle">${sign}</text>`;
+}
+function tst2SceneInner(b){
+  const smp=tst2Sample(b);
+  const on=b.baseOn!==false;
+  const task=b.task||"s1";
+  const sampleNames=["A","B","C"];
+  const IcShow=task==="s1"?tst2DispIc1(b):tst2DispIc2(b);
+  const VShow=task==="s1"?LAB_TST.Vcc:elecRoundV(b.Vset2);
+  let tray=`<rect x="14" y="14" width="286" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  tray+=`<text class="ins-num-sm" x="26" y="33">${T("عينات الترانزستور (المس عينة لتركيبها)","Transistor samples (tap one to fit it)")}</text>`;
+  b.samples.forEach((ss,i)=>{
+    const y=40+i*26,sel=i===(b.ix||0);
+    const done=!!(tst2Fit1(ss)&&tst2Stage2(ss).ready);
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="var(--amber)" opacity="${sel?0.28:0.05}"/>`;
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="none" stroke="${sel?"var(--teal)":"var(--line)"}" stroke-width="${sel?2:1}"/>`;
+    tray+=`<circle cx="40" cy="${y+12}" r="7" fill="url(#tst2BodyG)" stroke="var(--ink)" stroke-width="1.1"/>`;
+    tray+=`<text class="ins-num-sm" x="56" y="${y+16}">Transistor ${sampleNames[i]}${done?T(" · مكتمل"," · complete"):""}</text>`;
+    tray+=`<text class="ins-num-sm" x="284" y="${y+16}" text-anchor="end">${ss.rows1.length}+${ss.rows2.length}</text>`;
+  });
+  let tasks=`<rect x="420" y="14" width="286" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  tasks+=`<text class="ins-num-sm" x="432" y="33">${T("المهمة (المس مهمة لاختيار ما يسجّله الزر)","Task (tap a task to choose what the button records)")}</text>`;
+  [["s1",T("المرحلة 1 · كسب بيتا","Stage 1 · Beta gain")],["s2",T("المرحلة 2 · خاصية الخرج","Stage 2 · Output characteristic")]].forEach((tk,i)=>{
+    const y=40+i*26,sel=task===tk[0];
+    tasks+=`<rect x="428" y="${y}" width="270" height="24" rx="7" fill="var(--teal)" opacity="${sel?0.25:0.05}"/>`;
+    tasks+=`<rect x="428" y="${y}" width="270" height="24" rx="7" fill="none" stroke="${sel?"var(--teal)":"var(--line)"}" stroke-width="${sel?2:1}"/>`;
+    tasks+=`<text class="ins-num-sm" x="442" y="${y+16}">${tk[1]}</text>`;
+  });
+  tasks+=`<text class="ins-num-sm" x="432" y="108">${T("بيتا مخفي حتى الاستخراج · مصدر المجمع للمرحلة 1 ثابت عند ","Beta hidden until extraction · Stage 1 collector supply fixed at ")}${LAB_TST.Vcc} V</text>`;
+  const plug=on
+    ?`<rect x="296" y="238" width="16" height="34" rx="4" fill="url(#tst2PlugG)" stroke="var(--ink)" stroke-width="1.2"/><line x1="304" y1="238" x2="304" y2="226" stroke="var(--ink)" stroke-width="2.4"/>`
+    :`<g transform="rotate(-32 304 226)"><rect x="296" y="196" width="16" height="34" rx="4" fill="url(#tst2PlugG)" stroke="var(--ink)" stroke-width="1.2"/></g><line x1="304" y1="238" x2="304" y2="230" stroke="var(--ink)" stroke-width="2.4"/>`;
+  const board=`
+   <rect x="120" y="140" width="480" height="212" rx="12" fill="var(--surface)" stroke="var(--line)"/>
+   <text class="ins-num-sm" x="136" y="162">${T("لوحة الدائرة: باعث مشترك","Circuit board: common emitter")}</text>
+   <line x1="180" y1="300" x2="540" y2="300" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="180" y1="300" x2="180" y2="196" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="540" y1="300" x2="540" y2="196" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="180" y1="196" x2="330" y2="196" stroke="var(--ink)" stroke-width="2"/>
+   <line x1="390" y1="196" x2="540" y2="196" stroke="var(--ink)" stroke-width="2"/>
+   <circle cx="360" cy="252" r="34" fill="url(#tst2BodyG)" stroke="var(--ink)" stroke-width="1.6"/>
+   <text class="ins-num" x="360" y="248" text-anchor="middle" fill="#fff">T${sampleNames[b.ix||0]}</text>
+   <text class="ins-num-sm" x="360" y="266" text-anchor="middle" fill="#fff">NPN</text>
+   <line x1="360" y1="218" x2="360" y2="196" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="338" y1="276" x2="300" y2="300" stroke="var(--ink)" stroke-width="2.4"/>
+   <line x1="382" y1="276" x2="420" y2="300" stroke="var(--ink)" stroke-width="2.4"/>
+   <text class="ins-num-sm" x="360" y="186" text-anchor="middle">C</text>
+   <text class="ins-num-sm" x="282" y="292" text-anchor="middle">E</text>
+   <text class="ins-num-sm" x="330" y="240" text-anchor="middle">B</text>
+   <line x1="338" y1="262" x2="304" y2="262" stroke="var(--ink)" stroke-width="2"/>
+   ${plug}
+   <rect x="272" y="230" width="64" height="64" rx="10" fill="none" stroke="${b.sel==="plug"?"var(--teal)":"transparent"}" stroke-width="2" stroke-dasharray="6 5"/>
+   <text class="ins-num-sm" x="304" y="316" text-anchor="middle">${T("فيشة القاعدة: ","Base plug: ")}${on?T("متصلة","connected"):T("مفصولة","UNPLUGGED")}</text>
+   <text class="ins-num-sm" x="470" y="330" text-anchor="middle">${task==="s1"?T("جهد المجمع ثابت 10 فولت في هذه المرحلة","Collector voltage fixed at 10 V in this stage"):T("تيار القاعدة ثابت في هذه المرحلة عند ","Base current fixed in this stage at ")+smp.Ib2+" µA"}</text>`;
+  const meters=`
+   ${tst2Dial(200,446,VShow,15,0.5,"VOLTMETER","Vce (V) · LC 0.1 V")}
+   ${tst2Dial(520,446,IcShow,50,1,"MILLIAMMETER","Ic (mA) · LC 0.2 mA")}`;
+  const ibDim=task==="s1"?1:0.35, vDim=task==="s2"?1:0.35;
+  const cabs=`
+   <g opacity="${ibDim}">
+    <rect x="52" y="470" width="256" height="150" rx="12" fill="var(--surface)" stroke="var(--line)"/>
+    <text class="ins-num-sm" x="180" y="492" text-anchor="middle">${T("مصدر تيار القاعدة","BASE CURRENT SOURCE")}</text>
+    <rect x="128" y="498" width="104" height="26" rx="5" class="dig-screen"/>
+    <text class="dig-num" x="180" y="519" text-anchor="middle" style="font-size:19px">${b.IbSet} µA</text>
+    ${tst2Pad(66,531,"−")}${tst2Pad(260,531,"+")}
+    ${tst2Knob(TST2_KNOB_IB,b.IbSet,200,"Ib · 20 µA steps",b.sel==="Ib")}
+   </g>
+   <g opacity="${vDim}">
+    <rect x="412" y="470" width="256" height="150" rx="12" fill="var(--surface)" stroke="var(--line)"/>
+    <text class="ins-num-sm" x="540" y="492" text-anchor="middle">${T("مصدر جهد المجمع (بلا أرقام: اقرأ الفولتميتر)","COLLECTOR SUPPLY (unlabelled: read the voltmeter)")}</text>
+    ${tst2Pad(426,531,"−")}${tst2Pad(620,531,"+")}
+    ${tst2Knob(TST2_KNOB_V,b.Vset2,12,"Vce · 0.5 V steps",b.sel==="Vce")}
+   </g>`;
+  return `<defs>
+    <linearGradient id="tst2BodyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6068"/><stop offset=".45" stop-color="#23272c"/><stop offset="1" stop-color="#101215"/></linearGradient>
+    <linearGradient id="tst2PlugG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0655f"/><stop offset=".5" stop-color="#c0392b"/><stop offset="1" stop-color="#8e2a20"/></linearGradient>
+    <linearGradient id="tst2KnobG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a737c"/><stop offset=".5" stop-color="#2c3138"/><stop offset="1" stop-color="#14171b"/></linearGradient>
+    <linearGradient id="tst2MetalG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/></linearGradient>
+   </defs>
+   ${tray}${tasks}${board}${meters}${cabs}`;
+}
 function buildTstBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   const stage=document.getElementById("expStage");if(!stage)return;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one transistor, typed readings) into the
+     samples shape: the saved transistor becomes sample 1
+     with its rows, and the other two samples carry betas
+     from the same generator set at least 40 away. */
+  if(!Array.isArray(b.samples)){
+    const beta1=b.beta!=null?b.beta:LAB_TST.betaSet[0];
+    const rest=LAB_TST.betaSet.filter(v=>Math.abs(v-beta1)>=40);
+    const p2=rest.length?rest[0]:LAB_TST.betaSet[0],p3=rest.length>1?rest[rest.length-1]:LAB_TST.betaSet[LAB_TST.betaSet.length-1];
+    b.samples=[{beta:beta1,Ib2:b.Ib2!=null?b.Ib2:100,rows1:(session.rows||[]).slice(),rows2:(b.rows2||[]).slice()},
+      {beta:p2,Ib2:LAB_TST.Ib2set[0],rows1:[],rows2:[]},
+      {beta:p3,Ib2:LAB_TST.Ib2set[LAB_TST.Ib2set.length-1],rows1:[],rows2:[]}];
+    b.ix=0;b.task="s1";b.tblOpen=false;b.sel="Ib";b.kbd="Ib";
+    if(b.IbSet===undefined)b.IbSet=100;
+    if(b.Vset2===undefined)b.Vset2=0;
+  }
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.task)b.task="s1";
+  if(!b.sel)b.sel="Ib";
+  if(!b.kbd)b.kbd="Ib";
   if(b.baseOn===undefined)b.baseOn=true;
+  const smp0=tst2Sample(b);
+  b.beta=smp0.beta;b.Ib2=smp0.Ib2;
+  session.rows=smp0.rows1;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <div class="lab-scene" id="tstScene" dir="ltr"></div>
-   <p class="small" id="tstPlugState" style="margin:0 0 10px"></p>
-   <h3 style="margin-top:14px">${T("المرحلة الأولى: كسب التيار بيتا","Stage 1: the current gain beta")}</h3>
-   <p class="small" style="margin:0 0 8px">${T("جهد مصدر المجمع ثابت ومعلن عند ","The collector supply is fixed and stated at ")}<b dir="ltr">${LAB_TST.Vcc} V</b>${T(". تيار المجمع على أميتر العدة بمدى المللي أمبير المعلن (0 إلى 50 مللي أمبير، أصغر قسم 1 مللي أمبير، والتقدير لأقرب 0.2 مللي أمبير).",". The collector current is on the kit ammeter on its stated milliampere range (0 to 50 mA, smallest division 1 mA, estimated to the nearest 0.2 mA).")}</p>
-   <label class="fldlbl" for="tstIbCtl">${T("مصدر تيار القاعدة من عدّاده المعلن Ib","Base current source from its stated readout Ib")}: <b id="tstIbV" dir="ltr"></b></label>
-   <input type="range" id="tstIbCtl" min="0" max="200" step="20" value="${b.IbSet}">
-   <div id="tstAm"></div>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="tstInI">${T("قراءة عداد المللي أمبير: تيار المجمع Ic","Milliampere meter reading: collector current Ic")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="tstInI" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mA</span></div></div>
+   <p class="small" id="tstState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="tstScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل الترانزستور: المس عينة ترانزستور على الصينية لتركيبها، والمس مهمة في لوحة المهام لاختيار المرحلة، واسحب مقبض مصدر تيار القاعدة بحركة دائرية لضبط تيار القاعدة بخطوات 20 ميكروأمبير أو المس وسادتي الضبط الدقيق بجانبه، واسحب مقبض مصدر جهد المجمع بحركة دائرية لضبط جهد المجمع بخطوات 0.5 فولت أو وسادتيه، والمس فيشة القاعدة على اللوحة لفصلها أو توصيلها، واقرأ تيار المجمع على عداد المللي أمبير وجهد المجمع على الفولتميتر، واستخدم الأسهم الأفقية لاختيار العنصر والرأسية لضبطه والإدخال لتشغيله","The transistor workspace: tap a transistor sample on the tray to fit it, tap a task in the task panel to choose the stage, drag the base current source knob in a circle to set the base current in 20 microampere steps or tap the fine step pads beside it, drag the collector supply knob in a circle to set the collector voltage in 0.5 V steps or its pads, tap the base plug on the board to unplug or reconnect it, read the collector current on the milliammeter and the collector voltage on the voltmeter, and use the horizontal arrow keys to choose a control, the vertical arrows to adjust it, and Enter to operate it")}"><svg id="tst2Svg" viewBox="0 0 720 640" role="img" aria-label="${T("منصة ترانزستور واقعية: صينية عليها ثلاث عينات ترانزستور، ولوحة مهام للمرحلتين، ولوحة دائرة باعث مشترك عليها ترانزستور وفيشة قاعدة حقيقية، وفولتميتر وعداد مللي أمبير مرسومان، وخزانتا مصدرين لكل منهما مقبض يُسحب دائريًا ووسادتا ضبط دقيق","A realistic transistor bench: a tray with three transistor samples, a task panel for the two stages, a common emitter circuit board with a transistor and a real base plug, a drawn voltmeter and milliammeter, and two supply cabinets each with a circularly dragged knob and fine step pads")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="tstTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="tstRec" style="flex:1;min-height:52px"></button>
    </div>
-   <button class="btn amber block" id="tstRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
    <p class="small lab-hint" id="tstHint"></p>
+   <div id="tstTblPanel" style="display:none"></div>
    <div id="tstData"></div>
-   <h3 style="margin-top:16px">${T("المرحلة الثانية: خاصية الخرج","Stage 2: the output characteristic")}</h3>
-   <p class="small" style="margin:0 0 8px">${T("تيار القاعدة ثابت ومعلن عند ","The base current is fixed and stated at ")}<b dir="ltr">${b.Ib2} µA</b>${T(". غيّر جهد المجمع بالمنظم من غير أرقام، واقرأ جهده الحقيقي على الفولتميتر وتيار المجمع على عداد المللي أمبير. في المنطقة المسطحة يصعد التيار صعودًا خفيفًا بنحو 1 بالمئة لكل فولت فوق جهد الركبة، واستخراج الهضبة في الأسفل يعيد كل صف مسطح إلى جهد الركبة قبل أخذ متوسطه.",". Vary the collector voltage with the unlabelled control, and read its true value on the voltmeter and the collector current on the milliampere meter. In the flat region the current rises gently by about 1 percent per volt above the knee voltage, and the plateau extraction below brings each flat row back to the knee voltage before averaging it.")}</p>
-   <label class="fldlbl" for="tstCtl2">${T("منظم جهد المجمع (من غير أرقام: اقرأ الجهد على الفولتميتر)","Collector voltage control (unlabelled: read the voltage on the voltmeter)")}</label>
-   <input type="range" id="tstCtl2" min="0" max="12" step="0.5" value="${b.Vset2}">
-   <div class="lab-duo">
-     <div id="tstVm2"></div>
-     <div id="tstAm2"></div>
-   </div>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="tstInV2">${T("قراءة الفولتميتر Vce","Voltmeter reading Vce")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="tstInV2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">V</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="tstInI2">${T("قراءة عداد المللي أمبير Ic","Milliampere meter reading Ic")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="tstInI2" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">mA</span></div></div>
-   </div>
-   <button class="btn amber block" id="tstRecord2" style="margin-top:12px;min-height:52px">${T("تسجيل صف المرحلة الثانية","Record stage 2 row")}</button>
-   <p class="small lab-hint" id="tstHint2"></p>
-   <div id="tstData2"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
-  const hint=q("#tstHint"),hint2=q("#tstHint2");
-  const paintPlugState=()=>{
-    const st=q("#tstPlugState");if(!st)return;
-    st.innerHTML=(b.baseOn===false
-      ?T("فيشة القاعدة: ","Base plug: ")+"<b>"+T("مفصولة","Unplugged")+"</b>"+T(" · تيار المجمع ساقط إلى تيار التسرب 0.04 مللي أمبير، وهو تحت أصغر قراءة يعرضها عداد المللي أمبير (0.2 مللي أمبير) فتقف إبرته عند الصفر، والتسجيل مرفوض حتى تعيد توصيل الفيشة. المس الفيشة في المشهد لإعادة توصيلها."," · the collector current has fallen to the leakage current of 0.04 mA, which is below the smallest reading the milliampere meter can show (0.2 mA), so its needle sits at zero, and recording is refused until you reconnect the plug. Tap the plug in the scene to reconnect it.")
-      :T("فيشة القاعدة: ","Base plug: ")+"<b>"+T("متصلة","Connected")+"</b>"+T(" · سلك القاعدة موصّل بالترانزستور وتيار المجمع يتبع تيار القاعدة. المس الفيشة في المشهد لفصلها ورؤية حالة القطع بنفسك."," · the base lead is connected to the transistor and the collector current follows the base current. Tap the plug in the scene to unplug it and see the cut-off state yourself."));
+  const hint=q("#tstHint");
+  const svg=q("#tst2Svg");
+  const sampleNames=["A","B","C"];
+  const paintScene=()=>{if(svg)svg.innerHTML=tst2SceneInner(b);};
+  const paintState=()=>{
+    const smp=tst2Sample(b),s1=tst2Fit1(smp),s2=tst2Stage2(smp);
+    const done=b.samples.filter(ss=>tst2Fit1(ss)&&tst2Stage2(ss).ready).length;
+    const tb=q("#tstTblBtn");
+    if(tb)tb.textContent=T("جداول القراءات","Readings tables")+" ("+(smp.rows1.length+smp.rows2.length)+")";
+    const rb=q("#tstRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
+      :(b.task==="s1"
+        ?T("تسجيل صف المرحلة الأولى عند هذا الإعداد (تيار القاعدة المعلن وتيار المجمع الواقف)","Record the stage 1 row at this setting (the stated base current and the standing collector current)")
+        :T("تسجيل صف المرحلة الثانية عند هذا الإعداد (جهد المجمع وتيار المجمع الواقفان)","Record the stage 2 row at this setting (the standing collector voltage and collector current)"));
+    const stx=q("#tstState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("العينة قيد القياس: ترانزستور ","The sample in use: transistor ")+sampleNames[b.ix||0]+T(" من 3 على الصينية، بيتاه مخفي حتى استخراجه وتيار قاعدة مرحلته الثانية الثابت "," of 3 on the tray, its beta hidden until its extraction and its fixed stage 2 base current ")+smp.Ib2+T(" ميكروأمبير. المهمة الحالية: "," µA. Current task: ")+(b.task==="s1"?T("المرحلة الأولى، ومصدر تيار القاعدة مضبوط على ","stage 1, and the base current source is set to ")+b.IbSet+T(" ميكروأمبير وجهد المجمع ثابت عند 10 فولت، فاقرأ تيار المجمع على عداد المللي أمبير وسجّل الصف. صفوف مرحلتها الأولى "," µA with the collector voltage fixed at 10 V, so read the collector current on the milliammeter and record the row. Its stage 1 rows are ")+smp.rows1.length+T(" (يلزم 5 على الأقل للاستخراج)."," (at least 5 are required for the extraction).")
+        :T("المرحلة الثانية، ومصدر جهد المجمع مضبوط الآن، فاقرأ جهده على الفولتميتر وتيار المجمع على عداد المللي أمبير وسجّل الصف. صفوف مرحلتها الثانية ","stage 2, and the collector supply is now set, so read its voltage on the voltmeter and the collector current on the milliammeter and record the row. Its stage 2 rows are ")+smp.rows2.length+T(" (يلزم 6 على الأقل بينها صف عند 1.0 فولت بالضبط لتعليم الركبة)."," (at least 6 are required, among them a row at exactly 1.0 V to mark the knee)."))
+      +T(" فيشة القاعدة "," The base plug is ")+(b.baseOn===false?T("مفصولة: التسجيل مرفوض حتى تعيد توصيلها.","UNPLUGGED: recording is refused until you reconnect it."):T("متصلة.","connected."))
+      +T(" العينات المكتملة "," Completed samples ")+done+T(" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن."," of 3, and the sample adopted at the finish is the one in use now.");
   };
-  const paintAm1=()=>{const am=q("#tstAm"),v=q("#tstIbV");if(am)am.innerHTML=LAB_INSTRUMENTS.ammeterMA(tstIc1(b));if(v)v.textContent=b.IbSet+" µA";};
-  const paintM2=()=>{const vm=q("#tstVm2"),am=q("#tstAm2");if(vm)vm.innerHTML=LAB_INSTRUMENTS.voltmeter(elecRoundV(b.Vset2));if(am)am.innerHTML=LAB_INSTRUMENTS.ammeterMA(tstIc2(b));};
-  const paintScene=()=>{
-    const scEl=q("#tstScene");if(!scEl)return;
-    scEl.innerHTML=tstSceneSVG(b);
-    /* The base plug: its state lives on the bench object
-       and survives repaints; the handler is rebound on the
-       fresh scene node at every paint, exactly like the
-       Exp 29 reversing switch. Toggling it repaints the
-       scene (the plug lifts out of its socket or seats
-       back) and both stages' meters, which follow the
-       single model source in the new state. */
-    const pl=scEl.querySelector("#tstPlug");
-    if(pl)pl.onclick=()=>{
-      b.baseOn=b.baseOn===false?true:false;
-      paintScene();paintAm1();paintM2();
-      const msg=b.baseOn===false
-        ?T("فصلت فيشة القاعدة: انقطع تيار القاعدة فسقط تيار المجمع إلى تيار التسرب وحده وقرأ عداد المللي أمبير صفرًا عمليًا، والتسجيل مرفوض في المرحلتين حتى تعيد توصيل الفيشة.","You unplugged the base plug: the base current is cut, so the collector current has fallen to the leakage current alone and the milliampere meter reads practically zero, and recording is refused in both stages until you reconnect the plug.")
-        :T("أعدت توصيل فيشة القاعدة: عاد تيار القاعدة وعاد تيار المجمع يتبعه. سجّل صفوفك الآن.","You reconnected the base plug: the base current is back and the collector current follows it again. Record your rows now.");
-      hint.textContent=msg;hint2.textContent=msg;
-    };
-    paintPlugState();
+  const paintAll=()=>{paintScene();paintState();paintTstData(session);};
+  session._tst2Paint=paintAll;
+  const fitSample=ix=>{
+    if(ix===(b.ix||0))return;
+    b.ix=ix;
+    const sm=tst2Sample(b);
+    b.beta=sm.beta;b.Ib2=sm.Ib2;
+    session.rows=sm.rows1;
+    paintAll();
+    hint.textContent=T("ركّبت ترانزستور العينة ","You fitted transistor sample ")+sampleNames[ix]+T(": صفوفه محفوظة كما تركتها في المرحلتين، وبيتاه خاص به وحده ومخفي حتى استخراجه. بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا."," : its rows are preserved exactly as you left them in both stages, and its beta is its own alone, hidden until its extraction. The data of the other samples are preserved exactly as they are and never mix.");
   };
-  paintScene();paintAm1();paintM2();paintTstData(session);
+  const setTask=t=>{
+    if(b.task===t)return;
+    b.task=t;paintAll();
+    hint.textContent=t==="s1"
+      ?T("المهمة الآن: المرحلة الأولى. مصدر جهد المجمع ثابت عند 10 فولت، فاسحب مقبض مصدر تيار القاعدة أو وسادتيه لتدريج تيار القاعدة، واقرأ تيار المجمع على عداد المللي أمبير عند كل ضبط وسجّل الصف.","The task now is stage 1. The collector supply is fixed at 10 V, so drag the base current source knob or its pads to step the base current, read the collector current on the milliammeter at each setting and record the row.")
+      :T("المهمة الآن: المرحلة الثانية. تيار القاعدة ثابت ومعلن لهذه العينة، فاسحب مقبض مصدر جهد المجمع أو وسادتيه، واقرأ الجهد على الفولتميتر والتيار على عداد المللي أمبير عند كل ضبط وسجّل الصف، ولا تنسَ صفًا عند 1.0 فولت بالضبط.","The task now is stage 2. The base current is fixed and stated for this sample, so drag the collector supply knob or its pads, read the voltage on the voltmeter and the current on the milliammeter at each setting and record the row, and do not forget a row at exactly 1.0 V.");
+  };
+  const togglePlug=()=>{
+    b.baseOn=b.baseOn===false?true:false;
+    b.sel="plug";
+    paintAll();
+    hint.textContent=b.baseOn===false
+      ?T("فصلت فيشة القاعدة: انقطع تيار القاعدة فسقط تيار المجمع إلى تيار التسرب 0.04 مللي أمبير وحده، وهو تحت أصغر قراءة يعرضها عداد المللي أمبير فتقف إبرته عند الصفر، والتسجيل مرفوض في المرحلتين حتى تعيد توصيل الفيشة بلمسها ثانية.","You unplugged the base plug: the base current is cut, so the collector current has fallen to the leakage current of 0.04 mA alone, which is below the smallest reading the milliampere meter can show, so its needle sits at zero, and recording is refused in both stages until you reconnect the plug by tapping it again.")
+      :T("أعدت توصيل فيشة القاعدة: عاد تيار القاعدة وعاد تيار المجمع يتبعه على العداد. سجّل صفوفك الآن.","You reconnected the base plug: the base current is back and the collector current follows it on the meter again. Record your rows now.");
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  const ctl=q("#tstIbCtl");
-  ctl.addEventListener("input",()=>{b.IbSet=+ctl.value;paintScene();paintAm1();});
-  const ctl2=q("#tstCtl2");
-  ctl2.addEventListener("input",()=>{b.Vset2=+ctl2.value;paintM2();});
-  q("#tstRecord").onclick=()=>{
-    if(b.baseOn===false){hint.textContent=T("فيشة القاعدة مفصولة: تيار المجمع الآن هو تيار التسرب وحده ولا توجد خاصية تُقاس. أعد توصيل الفيشة في المشهد أولًا ثم سجّل الصف.","The base plug is unplugged: the collector current is now the leakage current alone and there is no characteristic to measure. Reconnect the plug in the scene first, then record the row.");return;}
-    const IcRaw=parseReading(q("#tstInI").value);
-    if(isNaN(IcRaw)||IcRaw<0||IcRaw>50){hint.textContent=T("اكتب قراءة تيار المجمع من عداد المللي أمبير أولًا، بالمللي أمبير.","Type the collector current reading from the milliampere meter first, in milliamperes.");return;}
-    /* Displayed-versus-used, single source: the typed
-       reading is rounded AT RECORD TIME to the milliampere
-       meter's 0.2 mA estimation, so the number stored, the
-       number the table and graph display and the number
-       the extraction scores are one and the same number. */
-    const Ic=Math.round(IcRaw*5)/5;
-    const row={Ib:b.IbSet,Ic:Ic};
-    const ix=session.rows.findIndex(r=>r.Ib===row.Ib);
-    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    session.rows.sort((a,c)=>a.Ib-c.Ib);
-    const el=q("#tstInI");if(el)el.value="";
-    paintTstData(session);
-    hint.textContent=T("سُجّل الصف في جدول المرحلة الأولى. درّج تيار القاعدة إلى ضبط جديد.","Row recorded in the stage 1 table. Step the base current to a new setting.");
+  q("#tstTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#tstTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the rAF throttled
+     repaints (which replace only the inner content) never
+     drop a drag or its pointer capture. Taps act at
+     pointerdown themselves. Drag state carries its pointer
+     id, ends at pointerup or pointercancel, is never
+     cancelled by a pointermove that reports no button held,
+     and a stale drag is dropped at the next pointerdown. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/720,r.height/640);
+    const ox=(r.width-720*sc)/2,oy=(r.height-640*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
   };
-  q("#tstRecord2").onclick=()=>{
-    if(b.baseOn===false){hint2.textContent=T("فيشة القاعدة مفصولة: تيار المجمع الآن هو تيار التسرب وحده ولا توجد خاصية خرج تُقاس. أعد توصيل الفيشة في المشهد أولًا ثم سجّل الصف.","The base plug is unplugged: the collector current is now the leakage current alone and there is no output characteristic to measure. Reconnect the plug in the scene first, then record the row.");return;}
-    const VRaw=parseReading(q("#tstInV2").value),IRaw=parseReading(q("#tstInI2").value);
-    if(isNaN(VRaw)||VRaw<0||VRaw>12){hint2.textContent=T("اكتب قراءة جهد المجمع من الفولتميتر أولًا.","Type the collector voltage reading from the voltmeter first.");return;}
-    if(isNaN(IRaw)||IRaw<0||IRaw>50){hint2.textContent=T("اكتب قراءة تيار المجمع من عداد المللي أمبير، بالمللي أمبير.","Type the collector current reading from the milliampere meter, in milliamperes.");return;}
-    /* Same single-source rule: the typed voltage is
-       rounded at record time to the voltmeter's 0.1 V and
-       the typed current to the milliampere meter's
-       0.2 mA, the exact precisions the tables display. */
-    const V=Math.round(VRaw*10)/10,I=Math.round(IRaw*5)/5;
-    const row={V:V,I:I};
-    const ix=b.rows2.findIndex(r=>r.V===row.V);
-    if(ix>=0)b.rows2.splice(ix,1,row);else b.rows2.push(row);
-    b.rows2.sort((a,c)=>a.V-c.V);
-    ["#tstInV2","#tstInI2"].forEach(s=>{const el=q(s);if(el)el.value="";});
-    paintTstData(session);
-    hint2.textContent=T("سُجّل الصف في جدول المرحلة الثانية. غيّر جهد المجمع بخطوة جديدة.","Row recorded in the stage 2 table. Change the collector voltage by a new step.");
+  const setIb=v=>{b.IbSet=Math.max(0,Math.min(200,Math.round(v/20)*20));};
+  const setV=v=>{b.Vset2=Math.max(0,Math.min(12,Math.round(v/0.5)*0.5));b.Vset2=Math.round(b.Vset2*10)/10;};
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(p.x>=14&&p.x<=300&&p.y>=40&&p.y<=116){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-40)/26)));
+      if(row!==(b.ix||0))fitSample(row);
+      return;
+    }
+    if(p.x>=420&&p.x<=706&&p.y>=40&&p.y<=92){
+      const row=Math.max(0,Math.min(1,Math.floor((p.y-40)/26)));
+      setTask(row===0?"s1":"s2");
+      return;
+    }
+    if(p.x>=272&&p.x<=336&&p.y>=230&&p.y<=294){togglePlug();return;}
+    if(p.x>=66&&p.x<=100&&p.y>=531&&p.y<=565){setIb(b.IbSet-20);b.sel="Ib";if(b.task!=="s1")b.task="s1";paintAll();return;}
+    if(p.x>=260&&p.x<=294&&p.y>=531&&p.y<=565){setIb(b.IbSet+20);b.sel="Ib";if(b.task!=="s1")b.task="s1";paintAll();return;}
+    if(p.x>=426&&p.x<=460&&p.y>=531&&p.y<=565){setV(b.Vset2-0.5);b.sel="Vce";if(b.task!=="s2")b.task="s2";paintAll();return;}
+    if(p.x>=620&&p.x<=654&&p.y>=531&&p.y<=565){setV(b.Vset2+0.5);b.sel="Vce";if(b.task!=="s2")b.task="s2";paintAll();return;}
+    if(Math.hypot(p.x-TST2_KNOB_IB.x,p.y-TST2_KNOB_IB.y)<=46){
+      drag={pid:e.pointerId,which:"Ib",startV:b.IbSet,lastPhi:Math.atan2(-(p.y-TST2_KNOB_IB.y),p.x-TST2_KNOB_IB.x)*180/Math.PI,acc:0};
+      b.sel="Ib";if(b.task!=="s1")b.task="s1";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();paintSoon();return;
+    }
+    if(Math.hypot(p.x-TST2_KNOB_V.x,p.y-TST2_KNOB_V.y)<=46){
+      drag={pid:e.pointerId,which:"Vce",startV:b.Vset2,lastPhi:Math.atan2(-(p.y-TST2_KNOB_V.y),p.x-TST2_KNOB_V.x)*180/Math.PI,acc:0};
+      b.sel="Vce";if(b.task!=="s2")b.task="s2";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();paintSoon();return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    const K=drag.which==="Ib"?TST2_KNOB_IB:TST2_KNOB_V;
+    const phi=Math.atan2(-(p.y-K.y),p.x-K.x)*180/Math.PI;
+    let d=phi-drag.lastPhi;
+    if(d>180)d-=360;else if(d<-180)d+=360;
+    drag.acc+=d;drag.lastPhi=phi;
+    if(drag.which==="Ib")setIb(drag.startV-drag.acc*TST2_KNOB_IB.vd);
+    else setV(drag.startV-drag.acc*TST2_KNOB_V.vd);
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#tstScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    /* Keyboard operation, named in the instructions: the
+       horizontal arrows move the selection between the tray
+       samples, the two tasks, the base plug and the two
+       knobs (the selected knob carries the dashed teal
+       frame), the vertical arrows step the selected knob by
+       one detent or flip the selected plug or task, and
+       Enter or Space fits the selected sample, selects the
+       selected task or toggles the selected plug. */
+    const order=["s0","s1","s2","t1","t2","plug","Ib","Vce"];
+    let ix=order.indexOf(b.kbd||"Ib");if(ix<0)ix=6;
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      ix=(ix+(e.key==="ArrowRight"?1:-1)+order.length)%order.length;
+      b.kbd=order[ix];b.sel=b.kbd;
+      paintAll();return;
+    }
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){
+      e.preventDefault();
+      const d=e.key==="ArrowUp"?1:-1;
+      if(b.kbd==="Ib"){setIb(b.IbSet+d*20);if(b.task!=="s1")b.task="s1";paintAll();}
+      else if(b.kbd==="Vce"){setV(b.Vset2+d*0.5);if(b.task!=="s2")b.task="s2";paintAll();}
+      else if(b.kbd==="plug")togglePlug();
+      else if(b.kbd==="t1")setTask("s1");
+      else if(b.kbd==="t2")setTask("s2");
+      return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.kbd==="plug")togglePlug();
+      else if(b.kbd==="t1")setTask("s1");
+      else if(b.kbd==="t2")setTask("s2");
+      else if(b.kbd&&b.kbd.charAt(0)==="s"&&b.kbd.length===2)fitSample(+b.kbd.charAt(1));
+    }
+  });
+  q("#tstRec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(b.baseOn===false){hint.textContent=T("فيشة القاعدة مفصولة: تيار المجمع الآن هو تيار التسرب وحده ولا توجد خاصية تُقاس. أعد توصيل الفيشة بلمسها في المشهد أولًا ثم سجّل الصف.","The base plug is unplugged: the collector current is now the leakage current alone and there is no characteristic to measure. Reconnect the plug by tapping it in the scene first, then record the row.");return;}
+    const smp=tst2Sample(b);
+    if(b.task==="s1"){
+      /* The record captures the standing displayed value
+         itself: the collector current the milliammeter
+         needle stands at, rounded once to its stated
+         0.2 mA estimation, filed under the stated base
+         current of the source readout. */
+      const row={Ib:b.IbSet,Ic:tst2DispIc1(b)};
+      const ix=smp.rows1.findIndex(r=>r.Ib===row.Ib);
+      if(ix>=0)smp.rows1.splice(ix,1,row);else smp.rows1.push(row);
+      smp.rows1.sort((a,c)=>a.Ib-c.Ib);
+      session.rows=smp.rows1;
+      paintAll();
+      hint.textContent=T("سُجّل صف المرحلة الأولى في جدول هذه العينة: تيار قاعدة "+row.Ib+" ميكروأمبير وتيار مجمع "+row.Ic.toFixed(1)+" مللي أمبير، وهو القيمة الواقفة نفسها على عداد المللي أمبير. درّج تيار القاعدة بسحب مقبض مصدره أو بوسادتيه وسجّل النقطة التالية.","The stage 1 row is recorded in the table of this sample: a base current of "+row.Ib+" µA and a collector current of "+row.Ic.toFixed(1)+" mA, being the standing value itself on the milliammeter. Step the base current by dragging its source knob or by its pads and record the next point.");
+    }else{
+      const row={V:elecRoundV(b.Vset2),I:tst2DispIc2(b)};
+      const ix=smp.rows2.findIndex(r=>r.V===row.V);
+      if(ix>=0)smp.rows2.splice(ix,1,row);else smp.rows2.push(row);
+      smp.rows2.sort((a,c)=>a.V-c.V);
+      paintAll();
+      hint.textContent=T("سُجّل صف المرحلة الثانية في جدول هذه العينة: جهد مجمع "+row.V.toFixed(1)+" فولت وتيار مجمع "+row.I.toFixed(1)+" مللي أمبير، وهما القيمتان الواقفتان نفسهما على الفولتميتر وعداد المللي أمبير. غيّر جهد المجمع بسحب مقبض مصدره أو بوسادتيه وسجّل النقطة التالية.","The stage 2 row is recorded in the table of this sample: a collector voltage of "+row.V.toFixed(1)+" V and a collector current of "+row.I.toFixed(1)+" mA, being the standing values themselves on the voltmeter and the milliammeter. Change the collector voltage by dragging its supply knob or by its pads and record the next point.");
+    }
   };
+  paintAll();
 }
 function paintTstData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const b=session.bench,rows=session.rows;
-  const wrap=stage.querySelector("#tstData");if(!wrap)return;
-  const s1=tstStage1Fit(session);
-  if(!rows.length){wrap.innerHTML="";}
-  else{
-    const head=`<th>${T("تيار القاعدة Ib (ميكروأمبير)","Base current Ib (µA)")}</th><th>${T("تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)")}</th><th></th>`;
-    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.Ib}</td><td dir="ltr">${(+r.Ic).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-    let html=`<h3 style="margin-top:14px">${T("جدول المرحلة الأولى","Stage 1 table")}</h3>
-   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-   <h3 style="margin-top:14px">${T("رسم واستخراج المرحلة الأولى","Stage 1 graph and extraction")}</h3>`;
-    if(!s1){
-      html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند خمسة تيارات قاعدة مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(rows.length)+" من "+AR(5)+".","Record rows at at least five different base currents to unlock the graph and extraction. You currently have "+rows.length+" of 5.")}</p>`;
-    }else{
-      const g=b8Graph(rows,"Ib","Ic","tst1",T("رسم تيار المجمع مقابل تيار القاعدة مع خط أفضل مطابقة","Scatter graph of collector current against base current with the best fit line"),T("تيار القاعدة Ib (ميكروأمبير)","Base current Ib (µA)"),T("تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)"),0,1);
-      const eq="Ic = "+s1.fit.slope.toFixed(4)+" · Ib "+(s1.fit.inter<0?"-":"+")+" "+Math.abs(s1.fit.inter).toFixed(2);
-      html+=`${g?g.svg:""}
+  const pT=stage.querySelector("#tstTblPanel"),pD=stage.querySelector("#tstData");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.samples))return;
+  const smp=tst2Sample(b),s1=tst2Fit1(smp),s2=tst2Stage2(smp);
+  const sampleNames=["A","B","C"];
+  /* ----- readings tables panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جداول ترانزستور العينة ","Tables of transistor sample ")}<b>Sample ${sampleNames[b.ix||0]}</b>${T(". كل صف مرحلة أولى يُختم بتيار القاعدة المعلن نفسه من عدّاد مصدره وتيار المجمع الواقف نفسه على عداد المللي أمبير مقربًا إلى تقديره 0.2 مللي أمبير، وكل صف مرحلة ثانية يُختم بجهد المجمع الواقف نفسه على الفولتميتر مقربًا إلى 0.1 فولت وبالتيار الواقف نفسه."," . Every stage 1 row is stamped with the stated base current itself from its source readout and the standing collector current itself on the milliammeter rounded to its 0.2 mA estimation, and every stage 2 row is stamped with the standing collector voltage itself on the voltmeter rounded to 0.1 V and with the standing current itself.")}</p>`;
+  if(!smp.rows1.length&&!smp.rows2.length){
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذه العينة: اختر المهمة، واضبط المصدر بسحب مقبضه، واقرأ العداد، واضغط زر التسجيل.","No rows yet for this sample: choose the task, set the source by dragging its knob, read the meter, and press the record button.")}</p>`;
+  }
+  if(smp.rows1.length){
+    const body=smp.rows1.map((r,i)=>`<tr><td dir="ltr">${r.Ib}</td><td dir="ltr">${(+r.Ic).toFixed(1)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-tst2del1="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    th+=`<h4 style="margin:12px 0 4px">${T("جدول المرحلة الأولى","Stage 1 table")}</h4><table class="tt"><thead><tr><th>${T("تيار القاعدة Ib (ميكروأمبير)","Base current Ib (µA)")}</th><th>${T("تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  if(smp.rows2.length){
+    const body2=smp.rows2.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(1)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-tst2del2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    th+=`<h4 style="margin:12px 0 4px">${T("جدول المرحلة الثانية","Stage 2 table")}</h4><table class="tt"><thead><tr><th>${T("جهد المجمع Vce (فولت)","Collector voltage Vce (V)")}</th><th>${T("تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)")}</th><th></th></tr></thead><tbody>${body2}</tbody></table>`;
+  }
+  if((smp.rows1.length||smp.rows2.length)&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="tst2ClearSample" style="margin-top:8px;min-height:44px">${T("مسح صفوف هذه العينة والبدء من جديد","Clear the rows of this sample and start afresh")}</button>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-tst2del1]").forEach(x=>{x.onclick=()=>{smp.rows1.splice(+x.dataset.tst2del1,1);session.rows=smp.rows1;if(session._tst2Paint)session._tst2Paint();};});
+  pT.querySelectorAll("button[data-tst2del2]").forEach(x=>{x.onclick=()=>{smp.rows2.splice(+x.dataset.tst2del2,1);if(session._tst2Paint)session._tst2Paint();};});
+  const clrS=pT.querySelector("#tst2ClearSample");
+  if(clrS)clrS.onclick=()=>{smp.rows1.length=0;smp.rows2.length=0;session.rows=smp.rows1;if(session._tst2Paint)session._tst2Paint();};
+  /* ----- graphs and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("رسوم المرحلة الأولى واستخراجها","Stage 1 graph and extraction")} · Sample ${sampleNames[b.ix||0]}</h3>`;
+  if(!s1){
+    out+=`<p class="small" style="margin:8px 0 0">${T("سجّل صفوفًا عند خمسة تيارات قاعدة مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن ","Record rows at at least five different base currents to unlock the graph and extraction. You currently have ")}${smp.rows1.length}${T(" من 5."," of 5.")}</p>`;
+  }else{
+    const g=b8Graph(smp.rows1,"Ib","Ic","tst1",T("رسم تيار المجمع مقابل تيار القاعدة مع خط أفضل مطابقة","Scatter graph of collector current against base current with the best fit line"),T("تيار القاعدة Ib (ميكروأمبير)","Base current Ib (µA)"),T("تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)"),0,1);
+    const eq="Ic = "+s1.fit.slope.toFixed(4)+" · Ib "+(s1.fit.inter<0?"-":"+")+" "+Math.abs(s1.fit.inter).toFixed(2);
+    out+=`${g?g.svg:""}
    <p class="lab-eq" dir="ltr">${eq}</p>
    <div class="lab-extract">
      <div class="lab-xrow"><span>${T("ميل الخط بالملي أمبير لكل ميكروأمبير","Slope of the line in mA per µA")}</span><b dir="ltr">${s1.fit.slope.toFixed(4)}</b></div>
      <div class="lab-xrow"><span>${T("كسبك بيتا من الميل (الميل في 1000)","Your beta from the slope (slope times 1000)")}</span><b dir="ltr">${s1.betaEst.toFixed(1)}</b></div>
-     <div class="lab-xrow"><span>${T("بيتا المقبول لهذا الترانزستور","Accepted beta of this transistor")}</span><b dir="ltr">${b.beta}</b></div>
+     <div class="lab-xrow"><span>${T("بيتا المقبول لهذه العينة","Accepted beta of this sample")}</span><b dir="ltr">${smp.beta}</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ بيتا","Percentage error of your beta")}</span><b dir="ltr">${s1.betaErr.toFixed(1)}%</b></div>
    </div>`;
-    }
-    wrap.innerHTML=html;
-    wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintTstData(session);};});
   }
-  /* Stage 2 data: the output characteristic from their rows,
-     with the knee of their own curve marked once the shape
-     is complete. The shape is complete only with a row at
-     exactly the knee voltage 1.0 V: the knee is read from
-     the first row reaching 90 percent of the plateau, so
-     without a row at the knee itself the marked knee would
-     sit at whatever higher setting came next. */
-  const wrap2=stage.querySelector("#tstData2");if(!wrap2)return;
-  const rows2=b.rows2;
-  if(!rows2.length){wrap2.innerHTML="";return;}
-  const head2=`<th>${T("جهد المجمع Vce (فولت)","Collector voltage Vce (V)")}</th><th>${T("تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)")}</th><th></th>`;
-  const body2=rows2.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(1)}</td><td><button class="btn ghost sm" data-j="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-  let html2=`<h3 style="margin-top:14px">${T("جدول المرحلة الثانية","Stage 2 table")}</h3>
-   <table class="tt"><thead><tr>${head2}</tr></thead><tbody>${body2}</tbody></table>
-   <h3 style="margin-top:14px">${T("خاصية الخرج والركبة","Output characteristic and knee")}</h3>`;
-  const low=rows2.filter(r=>r.V<=1).length, high=rows2.filter(r=>r.V>=4).length;
-  const atKnee=rows2.some(r=>r.V===1);
-  const knee=tstKnee(rows2);
-  const ready=rows2.length>=6&&low>=2&&high>=2&&atKnee&&!!knee;
-  const pts=rows2.map(r=>({x:r.V,y:r.I}));
-  html2+=labPlot12(pts,{prefix:"tst2",aria:T("خاصية خرج الترانزستور: تيار المجمع مقابل جهد المجمع من قراءاتك","The transistor output characteristic: collector current against collector voltage from your readings"),xTitle:T("جهد المجمع Vce (فولت)","Collector voltage Vce (V)"),yTitle:T("تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)"),zeroX:true,zeroY:true,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0),hline:ready?knee.plateau:null,mark:ready?{x:knee.V,y:knee.I}:null});
-  if(!ready){
-    const miss=[];
-    if(rows2.length<6)miss.push(T("صفوف في المجموع: "+AR(rows2.length)+" من "+AR(6),"rows in total: "+rows2.length+" of 6"));
-    if(low<2)miss.push(T("صفوف عند 1.0 فولت أو أقل: "+AR(low)+" من "+AR(2),"rows at 1.0 V or below: "+low+" of 2"));
-    if(!atKnee)miss.push(T("صف عند جهد الركبة 1.0 فولت بالضبط: "+AR(0)+" من "+AR(1),"a row at exactly the knee voltage 1.0 V: 0 of 1"));
-    if(high<2)miss.push(T("صفوف عند 4 فولت أو أكثر: "+AR(high)+" من "+AR(2),"rows at 4 V or above: "+high+" of 2"));
-    html2+=`<p class="small" style="margin:8px 0 0">${T("تُعلَّم الركبة ويفتح الإنهاء حين يكتمل شكل المنحنى. الناقص الآن: ","The knee is marked and finishing unlocks when the shape of the curve is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
-    wrap2.innerHTML=html2;
+  out+=`<h3 style="margin:14px 0 4px">${T("خاصية خرج المرحلة الثانية والركبة","Stage 2 output characteristic and knee")} · Sample ${sampleNames[b.ix||0]}</h3>`;
+  if(!smp.rows2.length){
+    out+=`<p class="small" style="margin:8px 0 0">${T("لا صفوف مرحلة ثانية بعد لهذه العينة: اختر مهمة المرحلة الثانية في لوحة المهام، واسحب مقبض مصدر جهد المجمع، وسجّل صفوفك.","No stage 2 rows yet for this sample: choose the stage 2 task in the task panel, drag the collector supply knob, and record your rows.")}</p>`;
   }else{
-    html2+=`<div class="lab-extract">
-     <div class="lab-xrow"><span>${T("تيار الهضبة من صفوفك المسطحة (كل صف مسطح مُعاد إلى جهد الركبة 1.0 فولت على الصعود الخفيف المعلن 1 بالمئة لكل فولت، ثم المتوسط)","Plateau current from your flat rows (each flat row brought back to the knee voltage 1.0 V along the stated gentle rise of 1 percent per volt, then averaged)")}</span><b dir="ltr">${knee.plateau.toFixed(1)} mA</b></div>
-     <div class="lab-xrow"><span>${T("ركبة منحنىك: أول جهد يبلغ عنده تيارك 90 بالمئة من الهضبة","Knee of your curve: the first voltage where your current reaches 90 percent of the plateau")}</span><b dir="ltr">${knee.V.toFixed(1)} V</b></div>
+    const pts=smp.rows2.map(r=>({x:r.V,y:r.I}));
+    out+=labPlot12(pts,{prefix:"tst2",aria:T("خاصية خرج الترانزستور: تيار المجمع مقابل جهد المجمع من قراءاتك","The transistor output characteristic: collector current against collector voltage from your readings"),xTitle:T("جهد المجمع Vce (فولت)","Collector voltage Vce (V)"),yTitle:T("تيار المجمع Ic (مللي أمبير)","Collector current Ic (mA)"),zeroX:true,zeroY:true,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0),hline:s2.ready?s2.knee.plateau:null,mark:s2.ready?{x:s2.knee.V,y:s2.knee.I}:null});
+    if(!s2.ready){
+      const miss=[];
+      if(smp.rows2.length<6)miss.push(T("صفوف في المجموع: "+smp.rows2.length+" من 6","rows in total: "+smp.rows2.length+" of 6"));
+      if(s2.low<2)miss.push(T("صفوف عند 1.0 فولت أو أقل: "+s2.low+" من 2","rows at 1.0 V or below: "+s2.low+" of 2"));
+      if(!s2.atKnee)miss.push(T("صف عند جهد الركبة 1.0 فولت بالضبط: 0 من 1","a row at exactly the knee voltage 1.0 V: 0 of 1"));
+      if(s2.high<2)miss.push(T("صفوف عند 4 فولت أو أكثر: "+s2.high+" من 2","rows at 4 V or above: "+s2.high+" of 2"));
+      out+=`<p class="small" style="margin:8px 0 0">${T("تُعلَّم الركبة ويفتح الإنهاء حين يكتمل شكل المنحنى. الناقص الآن: ","The knee is marked and finishing unlocks when the shape of the curve is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    }else{
+      out+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("تيار الهضبة من صفوفك المسطحة (كل صف مسطح مُعاد إلى جهد الركبة 1.0 فولت على الصعود الخفيف المعلن 1 بالمئة لكل فولت، ثم المتوسط)","Plateau current from your flat rows (each flat row brought back to the knee voltage 1.0 V along the stated gentle rise of 1 percent per volt, then averaged)")}</span><b dir="ltr">${s2.knee.plateau.toFixed(1)} mA</b></div>
+     <div class="lab-xrow"><span>${T("ركبة منحنىك: أول جهد يبلغ عنده تيارك 90 بالمئة من الهضبة","Knee of your curve: the first voltage where your current reaches 90 percent of the plateau")}</span><b dir="ltr">${s2.knee.V.toFixed(1)} V</b></div>
    </div>
    <p class="small" style="margin:8px 0 0">${T("تحت الركبة كان تيارك مقيدًا بجهد المجمع نفسه (منطقة التشبع)، وفوقها استوى التيار تقريبًا لأن تيار القاعدة الثابت هو الذي يحكمه (المنطقة الفعّالة).","Below the knee your current was limited by the collector voltage itself (the saturation region); above it the current levelled because the fixed base current rules it (the active region).")}</p>`;
-    if(s1){
-      html2+=`<button class="btn primary block" id="tstFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-    }else{
-      html2+=`<p class="small" style="margin:8px 0 0">${T("أكمل استخراج المرحلة الأولى أولًا (خمسة صفوف على الأقل) ليفتح زر الإنهاء.","Complete the stage 1 extraction first (at least five rows) to unlock the finish button.")}</p>`;
+      if(s1){
+        out+=`<button class="btn primary block" id="tst2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+      }else{
+        out+=`<p class="small" style="margin:8px 0 0">${T("أكمل استخراج المرحلة الأولى أولًا (خمسة صفوف على الأقل) ليفتح زر الإنهاء.","Complete the stage 1 extraction first (at least five rows) to unlock the finish button.")}</p>`;
+      }
     }
-    wrap2.innerHTML=html2;
-    const fb=wrap2.querySelector("#tstFinish");
-    if(fb)fb.onclick=()=>{
-      if(session.finished)return;
-      session.finished=true;fb.disabled=true;
-      const explain=T(
-        "قست كسب التيار بالطريقة الصادقة: ثبّتّ جهد مصدر المجمع عند 10 فولت، ودرّجت تيار القاعدة بمصدر الميكروأمبير المعلن، وقرأت كل تيار مجمع على عداد المللي أمبير، فجاء ميل خط أفضل مطابقة لرسمك "+s1.fit.slope.toFixed(4)+" مللي أمبير لكل ميكروأمبير، أي بيتا "+s1.betaEst.toFixed(1)+"، مقابل بيتا المقبول لهذا الترانزستور "+b.beta+"، بنسبة خطأ "+s1.betaErr.toFixed(1)+"٪. ثم ثبّتّ تيار القاعدة عند "+b.Ib2+" ميكروأمبير وسحبت جهد المجمع، فرسمت نقاطك خاصية الخرج: صعود حاد حتى ركبة عند نحو "+knee.V.toFixed(1)+" فولت، ثم هضبة عند نحو "+knee.plateau.toFixed(1)+" مللي أمبير حيث يحكم تيار القاعدة لا الجهد.",
-        "You measured the current gain the honest way: you held the collector supply fixed at 10 V, stepped the base current on the stated microampere source, and read each collector current on the milliampere meter, so the slope of the best fit line of your graph came out as "+s1.fit.slope.toFixed(4)+" mA per microampere, that is a beta of "+s1.betaEst.toFixed(1)+", against the accepted beta of this transistor, "+b.beta+", a percentage error of "+s1.betaErr.toFixed(1)+"%. Then you fixed the base current at "+b.Ib2+" microamperes and swept the collector voltage, and your points drew the output characteristic: a steep rise up to a knee at about "+knee.V.toFixed(1)+" V, then a plateau at about "+knee.plateau.toFixed(1)+" mA where the base current rules, not the voltage.");
-      completeExp(session.exp,s1.score,explain);
-    };
   }
-  wrap2.querySelectorAll("button[data-j]").forEach(x=>{x.onclick=()=>{b.rows2.splice(+x.dataset.j,1);paintTstData(session);};});
+  const sumLine=b.samples.map((ss,i2)=>{
+    const e1=tst2Fit1(ss),e2=tst2Stage2(ss);
+    return "Sample "+sampleNames[i2]+": "+((e1&&e2.ready)?T("مكتملة، بيتاها ","complete, its beta is ")+e1.betaEst.toFixed(1)+T(" بخطأ "," with an error of ")+e1.betaErr.toFixed(2)+"%":T("مرحلة أولى ","stage 1 ")+ss.rows1.length+"/5"+T(" · مرحلة ثانية "," · stage 2 ")+ss.rows2.length+"/6");
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine}</p>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#tst2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "قست كسب التيار لترانزستور العينة "+sampleNames[b.ix||0]+" بالطريقة الصادقة: ثبّتّ جهد مصدر المجمع عند 10 فولت، ودرّجت تيار القاعدة بسحب مقبض مصدر الميكروأمبير بيدك وقرأت كل تيار مجمع على عداد المللي أمبير، فجاء ميل خط أفضل مطابقة لرسمك "+s1.fit.slope.toFixed(4)+" مللي أمبير لكل ميكروأمبير، أي بيتا "+s1.betaEst.toFixed(1)+"، مقابل بيتا المقبول لهذه العينة "+smp.beta+"، بنسبة خطأ "+s1.betaErr.toFixed(1)+"٪. ثم ثبّتّ تيار القاعدة عند "+smp.Ib2+" ميكروأمبير وسحبت جهد المجمع بمقبض مصدره، فرسمت نقاطك خاصية الخرج: صعود حاد حتى ركبة عند نحو "+s2.knee.V.toFixed(1)+" فولت، ثم هضبة عند نحو "+s2.knee.plateau.toFixed(1)+" مللي أمبير حيث يحكم تيار القاعدة لا الجهد.",
+      "You measured the current gain of transistor sample "+sampleNames[b.ix||0]+" the honest way: you held the collector supply fixed at 10 V, stepped the base current by dragging the microampere source knob by hand and read each collector current on the milliampere meter, so the slope of the best fit line of your graph came out as "+s1.fit.slope.toFixed(4)+" mA per microampere, that is a beta of "+s1.betaEst.toFixed(1)+", against the accepted beta of this sample, "+smp.beta+", a percentage error of "+s1.betaErr.toFixed(1)+"%. Then you fixed the base current at "+smp.Ib2+" microamperes and swept the collector voltage with its supply knob, and your points drew the output characteristic: a steep rise up to a knee at about "+s2.knee.V.toFixed(1)+" V, then a plateau at about "+s2.knee.plateau.toFixed(1)+" mA where the base current rules, not the voltage.");
+    completeExp(session.exp,s1.score,explain);
+    if(session._tst2Paint)session._tst2Paint();
+  };
 }
 
 /* ---------- Exp 39 constants and helpers ---------- */
@@ -35807,139 +36117,441 @@ function ldrSceneSVG(b){
    <text class="ins-num-sm" x="180" y="168" text-anchor="middle">${open?T("تدريج السنتيمتر على السكة: الرقم هو بُعد المصباح عن LDR بالسنتيمتر","The centimetre scale on the rail: the number is the distance of the lamp from the LDR, in cm"):T("المصراع مغلق: الشعاع محجوب، ولا يصل إلى LDR إلا نور الغرفة المحيط 12 لوكس","Shutter closed: the beam is blocked, and only the room ambient of 12 lux reaches the LDR")}</text>
   </svg>`;
 }
+/* ============================================================
+   Exp 39 REBUILT to the flagship realistic bench paradigm
+   (Electronics Round E2, 2026-12-06): ONE unified workspace
+   drawn as real equipment (samples tray, an optical rail with
+   a lamp carriage the learner drags by hand along the printed
+   centimetre scale, an enlarged scale strip under the rail, a
+   real sliding shutter on the lamp face, and the digital light
+   meter and ohmmeter panels drawn in the scene), DIRECT
+   MANIPULATION ONLY: no HTML sliders and no typed input
+   fields anywhere; the record button files the standing
+   displayed values themselves (the carriage distance on the
+   rail scale, the light meter's lux and the ohmmeter's ohms).
+   The shipped model (LAB_LDR, ldrTrueE, ldrTrueR), the
+   shipped gates (six shutter-open distances spanning at
+   least 25 cm), the shipped fits (the log-log least squares
+   line whose slope is minus gamma, and the inverse square
+   check of E against 1000/d^2) and the shipped score (100
+   minus the mean of the gamma and lamp constant percentage
+   errors) are unchanged. Shutter closed rows keep their
+   shipped behaviour: tagged in the table, never counted
+   toward the six distances and never entering either fit.
+   SINGLE SOURCE OF TRUTH: LDR2_RAIL below holds the one
+   measurement geometry of the rail (the pixel position of
+   zero distance at the LDR face and the pixels per
+   centimetre) that the rail drawing, the carriage position,
+   the drag conversion and the enlarged scale strip all
+   read; the physical model stays in LAB_LDR alone, read by
+   the scene beam, both meters, the row stamps and the
+   extraction alike. Values are kept at full internal
+   precision; rounding happens only at display, per each
+   instrument's stated resolution (whole centimetres on the
+   rail, 1 lux on the light meter, the ohmmeter's auto range
+   steps), and the recorded value is always the standing
+   displayed value.
+   SAMPLES RULE: the measured unknowns of this bench are the
+   LDR's gamma and the lamp constant K, drawn from the
+   shipped generator sets LAB_LDR.gset and LAB_LDR.Kset, so
+   the tray holds THREE LDR samples: sample 1 is exactly the
+   pair the shipped generator dealt at init, and the other
+   two carry the remaining distinct K values and gammas of
+   the sets, so the three samples are clearly separated;
+   each sample keeps its own preserved table, graphs and
+   extraction, and completing any one sample satisfies the
+   goal. b.K and b.gamma are always synced to the fitted
+   sample, so the shipped ldrTrueE / ldrTrueR model is
+   reused unchanged. Helper names carry the ldr2 prefix.
+   ============================================================ */
+const LDR2_RAIL={x0:640,pxPerCm:9,y:300};
+function ldr2Sample(b){return b.samples[b.ix||0];}
+function ldr2Disp(b){return {E:Math.round(ldrTrueE(b)),R:ohmRound(ldrTrueR(b))};}
+function ldr2Extract(smp){
+  const rows=smp.rows;
+  const openRows=rows.filter(r=>!r.dark);
+  const span=openRows.length?Math.max.apply(null,openRows.map(r=>r.d))-Math.min.apply(null,openRows.map(r=>r.d)):0;
+  const unlocked=openRows.length>=6&&span>=25;
+  let fitL=null,fitK=null,gammaEst=null,gammaErr=null,kEst=null,kErr=null,score=null;
+  if(unlocked){
+    const logRows=openRows.map(r=>({x:Math.log10(r.E),y:Math.log10(r.R)}));
+    fitL=labFit(logRows,"x","y");
+    const invRows=openRows.map(r=>({x:1000/(r.d*r.d),y:r.E}));
+    fitK=labFit(invRows,"x","y");
+    if(fitL&&fitK&&fitL.slope<0&&fitK.slope>0){
+      gammaEst=-fitL.slope;gammaErr=Math.abs(gammaEst-smp.gamma)/smp.gamma*100;
+      kEst=fitK.slope*1000;kErr=Math.abs(kEst-smp.K)/smp.K*100;
+      score=Math.max(0,Math.min(100,Math.round(100-(gammaErr+kErr)/2)));
+    }else{fitL=null;fitK=null;}
+  }
+  return {rows:rows,openRows:openRows,span:span,unlocked:unlocked,fitL:fitL,fitK:fitK,gammaEst:gammaEst,gammaErr:gammaErr,kEst:kEst,kErr:kErr,score:score,ok:unlocked&&!!fitL};
+}
+function ldr2SceneInner(b){
+  const open=b.shutterOpen!==false,E=ldrTrueE(b);
+  const lampX=LDR2_RAIL.x0-LDR2_RAIL.pxPerCm*b.d;
+  const railY=LDR2_RAIL.y;
+  const sampleNames=["A","B","C"];
+  let tray=`<rect x="14" y="14" width="286" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  tray+=`<text class="ins-num-sm" x="26" y="33">${T("عينات LDR (المس عينة لتركيبها)","LDR samples (tap one to fit it)")}</text>`;
+  b.samples.forEach((ss,i)=>{
+    const y=40+i*26,sel=i===(b.ix||0);
+    const done=ldr2Extract(ss).ok;
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="var(--amber)" opacity="${sel?0.28:0.05}"/>`;
+    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="none" stroke="${sel?"var(--teal)":"var(--line)"}" stroke-width="${sel?2:1}"/>`;
+    tray+=`<circle cx="40" cy="${y+12}" r="7" fill="url(#ldr2BodyG)" stroke="var(--ink)" stroke-width="1.1"/>`;
+    tray+=`<text class="ins-num-sm" x="56" y="${y+16}">LDR ${sampleNames[i]}${done?T(" · مكتملة"," · complete"):""}</text>`;
+    tray+=`<text class="ins-num-sm" x="284" y="${y+16}" text-anchor="end">${ss.rows.filter(r=>!r.dark).length}/6</text>`;
+  });
+  let info=`<rect x="420" y="14" width="286" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  info+=`<text class="ins-num-sm" x="432" y="40">${T("اسحب عربة المصباح بيدك على السكة","Drag the lamp carriage by hand along the rail")}</text>`;
+  info+=`<text class="ins-num-sm" x="432" y="62">${T("المسافة تُقرأ على تدريج السنتيمتر عند مؤشر العربة","Distance is read on the cm scale at the carriage pointer")}</text>`;
+  info+=`<text class="ins-num-sm" x="432" y="84">${T("جاما وثابت المصباح مخفيان حتى الاستخراج","Gamma and the lamp constant are hidden until extraction")}</text>`;
+  info+=`<text class="ins-num-sm" x="432" y="106">${T("المصراع: ","Shutter: ")}${open?T("مفتوح","OPEN"):T("مغلق · نور الغرفة 12 لوكس فقط","CLOSED · room light 12 lux only")}</text>`;
+  let ticks="";
+  for(let v=0;v<=70;v++){
+    const x=LDR2_RAIL.x0-LDR2_RAIL.pxPerCm*v,maj=v%10===0,mid=v%5===0;
+    if(x<56||x>664)continue;
+    ticks+=`<line x1="${x}" y1="${railY}" x2="${x}" y2="${railY+(maj?13:(mid?9:5))}" stroke="var(--ink)" stroke-width="${maj?1.6:0.9}"/>`;
+    if(maj)ticks+=`<text class="ins-num-sm" x="${x}" y="${railY+30}" text-anchor="middle">${v}</text>`;
+  }
+  const beam=open?`<polygon points="${lampX+34},${railY-72} 622,${railY-84} 622,${railY-30} ${lampX+34},${railY-42}" fill="var(--amber)" opacity="${(0.05+0.13*Math.min(1,E/1800)).toFixed(2)}"/>
+   <line x1="${lampX+33}" y1="${railY-66}" x2="${lampX+70}" y2="${railY-66}" stroke="var(--amber)" stroke-width="2.6" opacity="${(0.2+0.6*Math.min(1,E/1800)).toFixed(2)}"/>
+   <line x1="${lampX+33}" y1="${railY-54}" x2="${lampX+76}" y2="${railY-54}" stroke="var(--amber)" stroke-width="2.6" opacity="${(0.2+0.6*Math.min(1,E/1800)).toFixed(2)}"/>
+   <line x1="${lampX+33}" y1="${railY-42}" x2="${lampX+70}" y2="${railY-42}" stroke="var(--amber)" stroke-width="2.6" opacity="${(0.2+0.6*Math.min(1,E/1800)).toFixed(2)}"/>`:"";
+  const shutter=open
+    ?`<g transform="rotate(-38 ${lampX+40} ${railY-92})"><rect x="${lampX+33}" y="${railY-106}" width="15" height="34" rx="3" fill="url(#ldr2MetalG)" stroke="var(--ink)" stroke-width="1.1"/><line x1="${lampX+38}" y1="${railY-102}" x2="${lampX+38}" y2="${railY-80}" stroke="#00000044" stroke-width="1.5"/><line x1="${lampX+44}" y1="${railY-102}" x2="${lampX+44}" y2="${railY-80}" stroke="#00000044" stroke-width="1.5"/></g>`
+    :`<rect x="${lampX+30}" y="${railY-84}" width="17" height="44" rx="3" fill="url(#ldr2MetalG)" stroke="var(--ink)" stroke-width="1.2"/><line x1="${lampX+36}" y1="${railY-80}" x2="${lampX+36}" y2="${railY-44}" stroke="#00000044" stroke-width="1.5"/><line x1="${lampX+42}" y1="${railY-80}" x2="${lampX+42}" y2="${railY-44}" stroke="#00000044" stroke-width="1.5"/>`;
+  const rail=`
+   <text class="ins-num-sm" x="60" y="150">${T("السكة البصرية: المصباح يسارًا وLDR ثابتة عند الطرف الأيمن، والمسافة بينهما على التدريج","Optical rail: the lamp on the left and the LDR fixed at the right hand end, the distance between them on the scale")}</text>
+   ${open?"":`<rect x="40" y="176" width="640" height="150" fill="#0b1220" opacity=".14"/>`}
+   ${beam}
+   <rect x="48" y="${railY-8}" width="624" height="10" rx="3" class="ins-plate"/>
+   ${ticks}
+   <rect x="628" y="${railY-14}" width="34" height="22" rx="2" class="ins-metal"/>
+   <rect x="${lampX-32}" y="${railY-16}" width="68" height="14" rx="3" fill="url(#ldr2BodyG)" stroke="var(--ink)" stroke-width="1.1"/>
+   <circle cx="${lampX-18}" cy="${railY+1}" r="4" fill="url(#ldr2MetalG)" stroke="var(--ink)" stroke-width=".9"/>
+   <circle cx="${lampX+18}" cy="${railY+1}" r="4" fill="url(#ldr2MetalG)" stroke="var(--ink)" stroke-width=".9"/>
+   <line x1="${lampX}" y1="${railY-2}" x2="${lampX}" y2="${railY+13}" stroke="var(--red)" stroke-width="2.4"/>
+   <rect x="${lampX-4}" y="${railY-34}" width="8" height="20" class="ins-metal"/>
+   <path d="M ${lampX-26} ${railY-84} L ${lampX+28} ${railY-72} L ${lampX+28} ${railY-36} L ${lampX-26} ${railY-24} Z" fill="url(#ldr2BodyG)" stroke="var(--ink)" stroke-width="1.3"/>
+   <circle cx="${lampX+2}" cy="${railY-54}" r="17" fill="url(#ldr2BulbG)" fill-opacity="${open?(0.3+0.6*Math.min(1,E/1800)).toFixed(2):"0.04"}" stroke="var(--ink)" stroke-width="1.4"/>
+   ${open?`<circle cx="${lampX-3}" cy="${railY-60}" r="5" fill="#fff" opacity=".65"/>`:""}
+   ${shutter}
+   <rect x="${lampX+24}" y="${railY-96}" width="52" height="76" rx="8" fill="none" stroke="${b.sel==="shutter"?"var(--teal)":"transparent"}" stroke-width="2" stroke-dasharray="6 5"/>
+   <text class="ins-num-sm" x="${lampX}" y="${railY-100}" text-anchor="middle">${T("المصباح · اسحبه","lamp · drag it")}</text>
+   <text class="ins-num-sm" x="${Math.max(90,Math.min(560,lampX+52))}" y="${railY-104}" text-anchor="middle">${T("المصراع","shutter")}</text>
+   <line x1="634" y1="${railY-8}" x2="634" y2="${railY-24}" stroke="var(--ink)" stroke-width="2.2"/>
+   <line x1="652" y1="${railY-8}" x2="652" y2="${railY-24}" stroke="var(--ink)" stroke-width="2.2"/>
+   <circle cx="643" cy="${railY-40}" r="16" fill="url(#ldr2BodyG)" stroke="var(--ink)" stroke-width="1.3"/>
+   <path d="M 634 ${railY-48} h 5 l 4 6 l 4 -6 h 5 M 634 ${railY-38} h 5 l 4 6 l 4 -6 h 5" fill="none" stroke="#f5c542" stroke-width="1.6"/>
+   <text class="ins-num-sm" x="643" y="${railY-66}" text-anchor="middle">LDR</text>`;
+  /* Enlarged scale strip: a magnified window on the same
+     rail geometry, showing the centimetre ticks around the
+     standing distance with the carriage pointer at its
+     centre, so the whole centimetre is read without doubt. */
+  let mag="";
+  for(let dv=-4;dv<=4;dv++){
+    const v=b.d+dv,x=360+dv*44,maj=true;
+    mag+=`<line x1="${x}" y1="392" x2="${x}" y2="${392+(dv===0?20:13)}" stroke="var(--ink)" stroke-width="${dv===0?2:1.2}"/>`;
+    mag+=`<text class="ins-num-sm" x="${x}" y="430" text-anchor="middle">${v}</text>`;
+    if(dv<4){const xm=x+22;mag+=`<line x1="${xm}" y1="392" x2="${xm}" y2="400" stroke="var(--ink)" stroke-width="0.9"/>`;}
+  }
+  const magStrip=`
+   <rect x="150" y="366" width="420" height="76" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+   <text class="ins-num-sm" x="162" y="386">${T("شريط مكبّر لتدريج السكة حول موضع العربة (سم)","Enlarged strip of the rail scale around the carriage position (cm)")}</text>
+   ${mag}
+   <polygon points="352,388 368,388 360,398" fill="var(--red)"/>
+   <rect x="24" y="384" width="52" height="40" rx="8" fill="var(--surface)" stroke="var(--line)"/><text class="ins-num" x="50" y="411" text-anchor="middle">−1</text>
+   <rect x="88" y="384" width="52" height="40" rx="8" fill="var(--surface)" stroke="var(--line)"/><text class="ins-num" x="114" y="411" text-anchor="middle">+1</text>
+   <text class="ins-num-sm" x="82" y="440" text-anchor="middle">${T("وسادتا خطوة 1 سم","1 cm step pads")}</text>
+   <text class="ins-num" x="640" y="404" text-anchor="middle">d = ${b.d} cm</text>`;
+  const disp=ldr2Disp(b);
+  const meters=`
+   <rect x="40" y="462" width="300" height="104" rx="12" class="dig-body"/>
+   <text class="ins-num-sm" x="190" y="488" text-anchor="middle" fill="#cfe3d2">LIGHT METER</text>
+   <rect class="dig-screen" x="66" y="496" width="248" height="46" rx="6"/>
+   <text class="dig-num" x="176" y="530" text-anchor="middle" style="font-size:30px">${disp.E}</text>
+   <text class="dig-unit" x="292" y="530" text-anchor="middle">lux</text>
+   <rect x="380" y="462" width="300" height="104" rx="12" class="dig-body"/>
+   <text class="ins-num-sm" x="530" y="488" text-anchor="middle" fill="#cfe3d2">OHMMETER · AUTO</text>
+   <rect class="dig-screen" x="406" y="496" width="248" height="46" rx="6"/>
+   <text class="dig-num" x="516" y="530" text-anchor="middle" style="font-size:30px">${disp.R}</text>
+   <text class="dig-unit" x="632" y="530" text-anchor="middle">Ω</text>`;
+  return `<defs>
+    <linearGradient id="ldr2BodyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a737c"/><stop offset=".5" stop-color="#2c3138"/><stop offset="1" stop-color="#14171b"/></linearGradient>
+    <linearGradient id="ldr2MetalG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/></linearGradient>
+    <radialGradient id="ldr2BulbG" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6d8"/><stop offset=".55" stop-color="#f5c542"/><stop offset="1" stop-color="#c0730a"/></radialGradient>
+   </defs>
+   ${tray}${info}${rail}${magStrip}${meters}`;
+}
 function buildLdrBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
   const stage=document.getElementById("expStage");if(!stage)return;
+  /* Migrate a bench saved by the previous build of this
+     experiment (one LDR, typed readings) into the samples
+     shape: the saved LDR becomes sample 1 with its rows,
+     and the other two samples carry the remaining distinct
+     K values and gammas of the generator sets. */
+  if(!Array.isArray(b.samples)){
+    const K1=b.K!=null?b.K:LAB_LDR.Kset[0],g1=b.gamma!=null?b.gamma:LAB_LDR.gset[0];
+    const restK=LAB_LDR.Kset.filter(v=>v!==K1),restG=LAB_LDR.gset.filter(v=>v!==g1);
+    b.samples=[{K:K1,gamma:g1,rows:(session.rows||[]).slice()},
+      {K:restK[0],gamma:restG[0],rows:[]},
+      {K:restK[1],gamma:restG[1],rows:[]}];
+    b.ix=0;b.tblOpen=false;b.sel="lamp";b.kbd="lamp";
+    if(b.d===undefined)b.d=30;
+  }
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="lamp";
+  if(!b.kbd)b.kbd="lamp";
+  if(b.shutterOpen===undefined)b.shutterOpen=true;
+  const smp0=ldr2Sample(b);
+  b.K=smp0.K;b.gamma=smp0.gamma;
+  session.rows=smp0.rows;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
-   <div class="lab-scene" id="ldrScene" dir="ltr"></div>
-   <div class="lab-matrow" style="margin-top:10px">
-     <button type="button" class="lab-chip" id="ldrShutter" style="width:auto"></button>
+   <p class="small" id="ldrState" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="ldrScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل مستشعر LDR: المس عينة على الصينية لتركيبها، واسحب عربة المصباح بيدك على امتداد السكة البصرية لضبط المسافة بسنتيمترات كاملة أو المس وسادتي خطوة السنتيمتر بجانب الشريط المكبر، والمس لوح مصراع المصباح لفتحه أو إغلاقه، واقرأ المسافة على تدريج السكة عند مؤشر العربة والإضاءة على مقياس الإضاءة والمقاومة على الأومميتر، واستخدم الأسهم الأفقية لاختيار العنصر والرأسية لضبطه والإدخال لتشغيله","The LDR sensor workspace: tap a sample on the tray to fit it, drag the lamp carriage by hand along the optical rail to set the distance in whole centimetres or tap the centimetre step pads beside the enlarged strip, tap the lamp shutter plate to open or close it, read the distance on the rail scale at the carriage pointer, the illuminance on the light meter and the resistance on the ohmmeter, and use the horizontal arrow keys to choose a control, the vertical arrows to adjust it, and Enter to operate it")}"><svg id="ldr2Svg" viewBox="0 0 720 590" role="img" aria-label="${T("منصة مستشعر ضوئي واقعية: صينية عليها ثلاث عينات LDR، وسكة بصرية مدرجة بالسنتيمتر عليها عربة مصباح تُسحب باليد ومصراع منزلق حقيقي ومقاومة LDR ثابتة في نهايتها، وشريط تدريج مكبر، ولوحتا مقياس إضاءة وأومميتر رقميتين","A realistic light sensor bench: a tray with three LDR samples, a centimetre graduated optical rail with a hand dragged lamp carriage, a real sliding shutter and the LDR fixed at its end, an enlarged scale strip, and digital light meter and ohmmeter panels")}"></svg></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="ldrTblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="ldrRec" style="flex:1;min-height:52px"></button>
    </div>
-   <label class="fldlbl" for="ldrCtl">${T("موضع المصباح على السكة (اقرأ المسافة على تدريج السنتيمتر في المشهد)","Lamp position on the rail (read the distance on the centimetre scale in the scene)")}</label>
-   <input type="range" id="ldrCtl" min="10" max="60" step="1" value="${b.d}">
-   <div class="lab-duo">
-     <div id="ldrLm"></div>
-     <div id="ldrOm"></div>
-   </div>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="ldrInD">${T("المسافة من تدريج السكة d","Distance from the rail scale d")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="ldrInD" type="text" inputmode="numeric" dir="ltr" autocomplete="off"><span class="lab-unit">cm</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="ldrInE">${T("قراءة مقياس الإضاءة E","Light meter reading E")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="ldrInE" type="text" inputmode="numeric" dir="ltr" autocomplete="off"><span class="lab-unit">lux</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="ldrInR">${T("قراءة الأومميتر R","Ohmmeter reading R")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="ldrInR" type="text" inputmode="numeric" dir="ltr" autocomplete="off"><span class="lab-unit">Ω</span></div></div>
-   </div>
-   <button class="btn amber block" id="ldrRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
    <p class="small lab-hint" id="ldrHint"></p>
+   <div id="ldrTblPanel" style="display:none"></div>
    <div id="ldrData"></div>
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#ldrHint");
-  const paint=()=>{
-    const sc=q("#ldrScene"),lm=q("#ldrLm"),om=q("#ldrOm"),sh=q("#ldrShutter");
-    if(sc){sc.innerHTML=ldrSceneSVG(b);const sg=sc.querySelector("#ldrShutterSvg");if(sg)sg.onclick=()=>toggleShutter();}
-    if(lm)lm.innerHTML=LAB_INSTRUMENTS.lightMeter(ldrTrueE(b));
-    if(om)om.innerHTML=LAB_INSTRUMENTS.ohmmeter(ldrTrueR(b));
-    if(sh){sh.textContent=T("مصراع المصباح: ","Lamp shutter: ")+(b.shutterOpen===false?T("مغلق","CLOSED"):T("مفتوح","OPEN"));sh.classList.toggle("on",b.shutterOpen!==false);}
+  const svg=q("#ldr2Svg");
+  const sampleNames=["A","B","C"];
+  const paintScene=()=>{if(svg)svg.innerHTML=ldr2SceneInner(b);};
+  const paintState=()=>{
+    const smp=ldr2Sample(b),ex=ldr2Extract(smp);
+    const done=b.samples.filter(ss=>ldr2Extract(ss).ok).length;
+    const tb=q("#ldrTblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+smp.rows.length+")";
+    const rb=q("#ldrRec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
+      :T("تسجيل الصف عند هذه المسافة (المسافة والإضاءة والمقاومة الواقفة)","Record the row at this distance (the standing distance, illuminance and resistance)");
+    const stx=q("#ldrState");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("العينة قيد القياس: LDR ","The sample in use: LDR ")+sampleNames[b.ix||0]+T(" من 3 على الصينية، جاماها وثابت مصباحها مخفيان حتى استخراجها. المصباح الآن على بُعد "," of 3 on the tray, its gamma and lamp constant hidden until its extraction. The lamp now stands at ")+b.d+T(" سم من LDR على تدريج السكة، والمصراع "," cm from the LDR on the rail scale, and the shutter is ")+(b.shutterOpen===false?T("مغلق فيقرأ مقياس الإضاءة نور الغرفة 12 لوكس وحده وأي صف تسجّله يُوسم «مصراع مغلق» ولا يدخل في الاستخراجين","CLOSED, so the light meter reads the room light of 12 lux alone and any row you record is tagged shutter closed and stays out of both extractions"):T("مفتوح","OPEN"))+T("، فاقرأ الإضاءة على مقياس الإضاءة والمقاومة على الأومميتر وسجّل الصف. مسافات هذه العينة بمصراع مفتوح "," , so read the illuminance on the light meter and the resistance on the ohmmeter and record the row. Shutter open distances of this sample are ")+ex.openRows.length+T(" ممتدة "," spanning ")+ex.span+T(" سم (يلزم 6 مسافات على الأقل ممتدة 25 سم على الأقل للاستخراج)، والعينات المكتملة "," cm (at least 6 distances spanning at least 25 cm are required for the extraction), completed samples ")+done+T(" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن."," of 3, and the sample adopted at the finish is the one in use now.");
   };
+  const paintAll=()=>{paintScene();paintState();paintLdrData(session);};
+  session._ldr2Paint=paintAll;
+  const fitSample=ix=>{
+    if(ix===(b.ix||0))return;
+    b.ix=ix;
+    const sm=ldr2Sample(b);
+    b.K=sm.K;b.gamma=sm.gamma;
+    session.rows=sm.rows;
+    paintAll();
+    hint.textContent=T("ركّبت عينة LDR ","You fitted LDR sample ")+sampleNames[ix]+T(": صفوفها المسجلة "," : its recorded rows are ")+sm.rows.length+T(" محفوظة كما تركتها، وجاماها وثابت مصباحها خاصان بها وحدها ومخفيان حتى استخراجها. بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا."," preserved exactly as you left them, and its gamma and lamp constant are its own alone, hidden until its extraction. The data of the other samples are preserved exactly as they are and never mix.");
+  };
+  const setD=v=>{b.d=Math.max(10,Math.min(60,Math.round(v)));};
   const toggleShutter=()=>{
     b.shutterOpen=b.shutterOpen===false?true:false;
-    paint();
-    hint.textContent=b.shutterOpen===false?T("المصراع مغلق: اختفى الشعاع، ومقياس الإضاءة عند نور الغرفة المحيط 12 لوكس والمقاومة عند قيمتها الخافتة. أي صف تسجّله الآن يُوسم «مصراع مغلق» ولا يدخل في الاستخراجين. افتح المصراع لمتابعة سلسلة المسافات.","The shutter is closed: the beam is gone, the light meter rests at the room ambient of 12 lux and the resistance at its dim value. Any row you record now is tagged shutter closed and stays out of both extractions. Reopen the shutter to continue the distance series."):T("المصراع مفتوح: عاد شعاع المصباح إلى LDR وعادت القراءتان إلى قيمتي المسافة الحالية.","The shutter is open: the lamp beam reaches the LDR again and both readings are back to the values of the current distance.");
+    b.sel="shutter";
+    paintAll();
+    hint.textContent=b.shutterOpen===false
+      ?T("المصراع مغلق: اختفى الشعاع، ومقياس الإضاءة عند نور الغرفة المحيط 12 لوكس والمقاومة عند قيمتها الخافتة بنفس قانون القوى. أي صف تسجّله الآن يُوسم «مصراع مغلق» ولا يدخل في الاستخراجين. افتح المصراع بلمس لوحه ثانية لمتابعة سلسلة المسافات.","The shutter is closed: the beam is gone, the light meter rests at the room ambient of 12 lux and the resistance at its dim value from the same power law. Any row you record now is tagged shutter closed and stays out of both extractions. Reopen the shutter by tapping its plate again to continue the distance series.")
+      :T("المصراع مفتوح: عاد شعاع المصباح إلى LDR وعادت القراءتان إلى قيمتي المسافة الحالية على العدادين.","The shutter is open: the lamp beam reaches the LDR again and both readings are back to the values of the current distance on the two meters.");
   };
-  paint();paintLdrData(session);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#ldrShutter").onclick=()=>toggleShutter();
-  const ctl=q("#ldrCtl");
-  ctl.addEventListener("input",()=>{b.d=+ctl.value;paint();});
-  q("#ldrRecord").onclick=()=>{
-    const d=parseReading(q("#ldrInD").value),E=parseReading(q("#ldrInE").value),R=parseReading(q("#ldrInR").value);
-    if(isNaN(d)||Math.abs(d-Math.round(d))>0.001||d<10||d>60){hint.textContent=T("اكتب المسافة التي قرأتها على تدريج السكة أولًا: سنتيمترات كاملة بين 10 و60.","Type the distance you read on the rail scale first: whole centimetres between 10 and 60.");return;}
-    if(isNaN(E)||E<0||E>2000){hint.textContent=T("اكتب قراءة مقياس الإضاءة باللوكس.","Type the light meter reading, in lux.");return;}
-    if(isNaN(R)||!(R>0)||R>20000){hint.textContent=T("اكتب قراءة الأومميتر بالأوم.","Type the ohmmeter reading, in ohms.");return;}
-    /* Record-time rounding to each instrument's own granularity:
-       illuminance to the light meter's 1 lux, resistance by the
-       ohmmeter's auto range rule, so the number stored, the
-       number the table displays and the number the extraction
-       uses are one and the same number. */
-    const closed=b.shutterOpen===false;
-    const row={d:Math.round(d),E:Math.round(E),R:ohmRound(R)};
-    if(closed)row.dark=true;
-    const ix=session.rows.findIndex(r=>r.d===row.d&&!!r.dark===closed);
-    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    session.rows.sort((a,c)=>a.d-c.d||((a.dark?1:0)-(c.dark?1:0)));
-    ["#ldrInD","#ldrInE","#ldrInR"].forEach(s=>{const el=q(s);if(el)el.value="";});
-    paintLdrData(session);
-    hint.textContent=closed?T("سُجّل الصف موسومًا «مصراع مغلق» في الجدول: يبقى شاهدًا على حالة الإظلام ولا يدخل في الاستخراجين. افتح المصراع لمتابعة سلسلة المسافات.","Row recorded and tagged shutter closed in the table: it stays as a witness of the darkened state and stays out of both extractions. Reopen the shutter to continue the distance series."):T("سُجّل الصف في الجدول. انقل المصباح إلى مسافة جديدة.","Row recorded in the table. Move the lamp to a new distance.");
+  q("#ldrTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#ldrTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the rAF throttled
+     repaints (which replace only the inner content) never
+     drop a drag or its pointer capture. Taps act at
+     pointerdown themselves. Drag state carries its pointer
+     id, ends at pointerup or pointercancel, is never
+     cancelled by a pointermove that reports no button held,
+     and a stale drag is dropped at the next pointerdown. */
+  let drag=null,rafPend=false;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/720,r.height/590);
+    const ox=(r.width-720*sc)/2,oy=(r.height-590*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
   };
+  const lampX=()=>LDR2_RAIL.x0-LDR2_RAIL.pxPerCm*b.d;
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(p.x>=14&&p.x<=300&&p.y>=40&&p.y<=116){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-40)/26)));
+      if(row!==(b.ix||0))fitSample(row);
+      return;
+    }
+    const lx=lampX();
+    if(p.x>=lx+24&&p.x<=lx+76&&p.y>=LDR2_RAIL.y-96&&p.y<=LDR2_RAIL.y-20){toggleShutter();return;}
+    if(p.x>=24&&p.x<=76&&p.y>=384&&p.y<=424){setD(b.d-1);b.sel="lamp";paintAll();return;}
+    if(p.x>=88&&p.x<=140&&p.y>=384&&p.y<=424){setD(b.d+1);b.sel="lamp";paintAll();return;}
+    if(p.x>=lx-40&&p.x<=lx+40&&p.y>=LDR2_RAIL.y-100&&p.y<=LDR2_RAIL.y+16){
+      drag={pid:e.pointerId,grabDx:p.x-lx};
+      b.sel="lamp";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();paintSoon();return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    setD((LDR2_RAIL.x0-(p.x-drag.grabDx))/LDR2_RAIL.pxPerCm);
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#ldrScene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    /* Keyboard operation, named in the instructions: the
+       horizontal arrows move the selection between the tray
+       samples, the lamp carriage and the shutter (the
+       selected control carries the dashed teal frame), the
+       vertical arrows drag the selected carriage by one
+       centimetre, and Enter or Space fits the selected
+       sample or toggles the selected shutter. */
+    const order=["s0","s1","s2","lamp","shutter"];
+    let ix=order.indexOf(b.kbd||"lamp");if(ix<0)ix=3;
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      ix=(ix+(e.key==="ArrowRight"?1:-1)+order.length)%order.length;
+      b.kbd=order[ix];b.sel=b.kbd;
+      paintAll();return;
+    }
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){
+      e.preventDefault();
+      const d=e.key==="ArrowUp"?1:-1;
+      if(b.kbd==="lamp"){setD(b.d+d);paintAll();}
+      else if(b.kbd==="shutter")toggleShutter();
+      return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.kbd==="shutter")toggleShutter();
+      else if(b.kbd&&b.kbd.charAt(0)==="s")fitSample(+b.kbd.charAt(1));
+    }
+  });
+  q("#ldrRec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    const smp=ldr2Sample(b);
+    /* The record captures the standing displayed values
+       themselves: the carriage distance on the rail scale,
+       the illuminance the light meter stands at rounded
+       once to its 1 lux, and the resistance the ohmmeter
+       stands at rounded once by its auto range rule, so
+       the stored, displayed and scored numbers are one
+       and the same. */
+    const disp=ldr2Disp(b);
+    const closed=b.shutterOpen===false;
+    const row={d:b.d,E:disp.E,R:disp.R};
+    if(closed)row.dark=true;
+    const ix=smp.rows.findIndex(r=>r.d===row.d&&!!r.dark===closed);
+    if(ix>=0)smp.rows.splice(ix,1,row);else smp.rows.push(row);
+    smp.rows.sort((a,c)=>a.d-c.d||((a.dark?1:0)-(c.dark?1:0)));
+    session.rows=smp.rows;
+    paintAll();
+    hint.textContent=closed
+      ?T("سُجّل الصف موسومًا «مصراع مغلق» في جدول هذه العينة: يبقى شاهدًا على حالة الإظلام ولا يدخل في الاستخراجين. افتح المصراع لمتابعة سلسلة المسافات.","The row is recorded and tagged shutter closed in the table of this sample: it stays as a witness of the darkened state and stays out of both extractions. Reopen the shutter to continue the distance series.")
+      :T("سُجّل الصف في جدول هذه العينة: مسافة "+row.d+" سم وإضاءة "+row.E+" لوكس ومقاومة "+row.R+" أوم، وهي القيم الواقفة نفسها على التدريج والعدادين. اسحب المصباح إلى مسافة جديدة وسجّل النقطة التالية.","The row is recorded in the table of this sample: a distance of "+row.d+" cm, an illuminance of "+row.E+" lux and a resistance of "+row.R+" ohms, being the standing values themselves on the scale and the two meters. Drag the lamp to a new distance and record the next point.");
+  };
+  paintAll();
 }
 function paintLdrData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const wrap=stage.querySelector("#ldrData");if(!wrap)return;
-  const b=session.bench,rows=session.rows;
-  if(!rows.length){wrap.innerHTML="";return;}
-  const head=`<th>${T("المسافة d (سم)","Distance d (cm)")}</th><th>${T("الإضاءة E (لوكس)","Illuminance E (lux)")}</th><th>${T("المقاومة R (أوم)","Resistance R (Ω)")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.d}${r.dark?` <span class="tag">${T("مصراع مغلق","shutter closed")}</span>`:""}</td><td dir="ltr">${(+r.E).toFixed(0)}</td><td dir="ltr">${(+r.R).toFixed(0)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
-   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-   <h3 style="margin-top:14px">${T("الرسوم والاستخراج","Graphs and extraction")}</h3>`;
-  /* The extractions are about the lamp's own light, so they run
-     on the shutter open rows only; shutter closed rows keep their
-     tag in the table and their point in the resistance scatter. */
-  const openRows=rows.filter(r=>!r.dark),darkN=rows.length-openRows.length;
-  const span=openRows.length?Math.max.apply(null,openRows.map(r=>r.d))-Math.min.apply(null,openRows.map(r=>r.d)):0;
-  const unlocked=openRows.length>=6&&span>=25;
-  html+=labPlot12(rows.map(r=>({x:r.E,y:r.R})),{prefix:"ldrRE",aria:T("رسم مقاومة LDR مقابل شدة الإضاءة من قراءاتك","Graph of the LDR resistance against illuminance from your readings"),xTitle:T("شدة الإضاءة E (لوكس)","Illuminance E (lux)"),yTitle:T("المقاومة R (أوم)","Resistance R (Ω)"),zeroX:true,zeroY:true,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
-  if(!unlocked){
-    const miss=[];
-    if(openRows.length<6)miss.push(T("مسافات بمصراع مفتوح: "+AR(openRows.length)+" من "+AR(6),"shutter open distances: "+openRows.length+" of 6"));
-    if(span<25)miss.push(T("امتداد المسافات: "+AR(span)+" من "+AR(25)+" سم","distance span: "+span+" of 25 cm"));
-    html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج اللوغاريتمي وفحص التربيع العكسي حين تكتمل البيانات. الناقص الآن: ","The log-log extraction and the inverse square check unlock when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.${darkN?T(" صفوف «مصراع مغلق» لا تُحسب هنا لأن إضاءتها نور الغرفة لا نور المصباح."," Shutter closed rows do not count here, because their illuminance is the room light, not the lamp light."):""}</p>`;
-    wrap.innerHTML=html;
+  const pT=stage.querySelector("#ldrTblPanel"),pD=stage.querySelector("#ldrData");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.samples))return;
+  const smp=ldr2Sample(b),ex=ldr2Extract(smp),rows=smp.rows;
+  const sampleNames=["A","B","C"];
+  /* ----- readings table panel (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة LDR ","Table of LDR sample ")}<b>Sample ${sampleNames[b.ix||0]}</b>${T(". كل صف يُختم بالمسافة الواقفة نفسها على تدريج السكة بسنتيمترات كاملة، وبالإضاءة الواقفة نفسها على مقياس الإضاءة مقربة إلى 1 لوكس، وبالمقاومة الواقفة نفسها على الأومميتر مقربة بقاعدة مداه التلقائي، وصفوف المصراع المغلق موسومة وتبقى خارج الاستخراجين كما في الطريقة المعلنة."," . Every row is stamped with the standing distance itself on the rail scale in whole centimetres, with the standing illuminance itself on the light meter rounded to 1 lux, and with the standing resistance itself on the ohmmeter rounded by its auto range rule, and shutter closed rows are tagged and stay out of both extractions, exactly as in the stated method.")}</p>`;
+  if(!rows.length){
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذه العينة: اسحب المصباح إلى مسافتك الأولى، واقرأ العدادين، واضغط زر التسجيل.","No rows yet for this sample: drag the lamp to your first distance, read the two meters, and press the record button.")}</p>`;
   }else{
-    const logRows=openRows.map(r=>({x:Math.log10(r.E),y:Math.log10(r.R)}));
-    const fitL=labFit(logRows,"x","y");
-    const invRows=openRows.map(r=>({x:1000/(r.d*r.d),y:r.E}));
-    const fitK=labFit(invRows,"x","y");
-    if(!fitL||!fitK||!(fitL.slope<0)||!(fitK.slope>0)){
-      html+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خطوط استخراج صالحة. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give usable extraction lines. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
-      wrap.innerHTML=html;
-    }else{
-      const gammaEst=-fitL.slope,gammaErr=Math.abs(gammaEst-b.gamma)/b.gamma*100;
-      const kEst=fitK.slope*1000,kErr=Math.abs(kEst-b.K)/b.K*100;
-      const score=Math.max(0,Math.min(100,Math.round(100-(gammaErr+kErr)/2)));
-      const eqLog="log R = "+fitL.inter.toFixed(3)+" "+(fitL.slope<0?"-":"+")+" "+Math.abs(fitL.slope).toFixed(3)+" · log E";
-      html+=`<h3 style="margin-top:14px">${T("الرسم اللوغاريتمي المزدوج","The log-log graph")}</h3>`;
-      html+=labPlot12(logRows,{prefix:"ldrLog",aria:T("رسم لوغاريتم المقاومة مقابل لوغاريتم الإضاءة مع خط أفضل مطابقة","Graph of log resistance against log illuminance with the best fit line"),xTitle:T("لوغاريتم E","log E"),yTitle:T("لوغاريتم R","log R"),fit:fitL,xFmt:v=>Math.round(Math.pow(10,v))+"",yFmt:v=>Math.round(Math.pow(10,v))+""});
-      html+=`<p class="lab-eq" dir="ltr">${eqLog}</p>
-   <h3 style="margin-top:14px">${T("فحص قانون التربيع العكسي","Inverse square law check")}</h3>`;
-      html+=labPlot12(invRows,{prefix:"ldrInv",aria:T("رسم شدة الإضاءة مقابل 1000 على مربع المسافة مع خط أفضل مطابقة","Graph of illuminance against 1000 over distance squared with the best fit line"),xTitle:"1000/d² (cm⁻²)",yTitle:T("شدة الإضاءة E (لوكس)","Illuminance E (lux)"),zeroX:true,zeroY:true,fit:fitK,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
-      html+=`<div class="lab-extract">
-     <div class="lab-xrow"><span>${T("ميل الخط اللوغاريتمي","Slope of the log-log line")}</span><b dir="ltr">${fitL.slope.toFixed(3)}</b></div>
-     <div class="lab-xrow"><span>${T("أسّك جاما (سالب الميل)","Your gamma (minus the slope)")}</span><b dir="ltr">${gammaEst.toFixed(3)}</b></div>
-     <div class="lab-xrow"><span>${T("جاما المقبول لمادة LDR","Accepted gamma of the LDR material")}</span><b dir="ltr">${b.gamma.toFixed(1)}</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ جاما","Percentage error of your gamma")}</span><b dir="ltr">${gammaErr.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("ثابت مصباحك من ميل رسم التربيع العكسي","Your lamp constant from the inverse square slope")}</span><b dir="ltr">${Math.round(kEst)} lux·cm²</b></div>
-     <div class="lab-xrow"><span>${T("ثابت مصباح النموذج","Lamp constant of the model")}</span><b dir="ltr">${b.K} lux·cm²</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ فحص التربيع العكسي","Percentage error of the inverse square check")}</span><b dir="ltr">${kErr.toFixed(1)}%</b></div>
-   </div>
-   <button class="btn primary block" id="ldrFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-      wrap.innerHTML=html;
-      const fb=wrap.querySelector("#ldrFinish");
-      if(fb)fb.onclick=()=>{
-        if(session.finished)return;
-        session.finished=true;fb.disabled=true;
-        const explain=T(
-          "قست مستشعر الضوء بنفسك: حرّكت المصباح على السكة وقرأت المسافة على تدريج السنتيمتر، والإضاءة على مقياس الإضاءة باللوكس، ومقاومة LDR على الأومميتر، عند "+AR(openRows.length)+" مسافة. فرسم اللوغاريتمي المزدوج لقراءاتك استقام على خط ميله "+fitL.slope.toFixed(3)+"، فجاء أسّك جاما "+gammaEst.toFixed(3)+" مقابل جاما المقبول "+b.gamma.toFixed(1)+"، بنسبة خطأ "+gammaErr.toFixed(1)+"٪. وأكّد فحص التربيع العكسي القانون من بياناتك نفسها: ميل إضاءتك مقابل 1 على مربع المسافة أعطى ثابت مصباح "+Math.round(kEst)+" لوكس سم² مقابل ثابت النموذج "+b.K+"، بنسبة خطأ "+kErr.toFixed(1)+"٪. الدرس المزدوج: قانون القوى يستقيم على ورق لوغاريتمي، وإضاءة مصدر نقطي تضعف مع مربع البعد عنه."+(darkN?" وصفوفك الـ"+AR(darkN)+" الموسومة «مصراع مغلق» بقيت في جدولك شاهدًا على قفزة المقاومة حين حجب المصراع ضوء المصباح وبقي نور الغرفة وحده.":""),
-          "You measured the light sensor yourself: you moved the lamp along the rail and read the distance on the centimetre scale, the illuminance on the light meter in lux, and the resistance of the LDR on the ohmmeter, at "+openRows.length+" distances. The log-log plot of your readings straightened onto a line of slope "+fitL.slope.toFixed(3)+", so your gamma came out as "+gammaEst.toFixed(3)+" against the accepted gamma of "+b.gamma.toFixed(1)+", a percentage error of "+gammaErr.toFixed(1)+"%. And the inverse square check confirmed the law from your own data: the slope of your illuminance against 1 over d squared gave a lamp constant of "+Math.round(kEst)+" lux cm^2 against the constant of the model, "+b.K+", a percentage error of "+kErr.toFixed(1)+"%. The double lesson: a power law straightens on log-log paper, and the illuminance of a point source weakens with the square of the distance from it."+(darkN?" And your "+darkN+" shutter closed row"+(darkN>1?"s":"")+" stayed in your table as a witness of the resistance jump when the shutter blocked the lamp light and only the room light remained.":""));
-        completeExp(session.exp,score,explain);
-      };
-    }
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.d}${r.dark?` <span class="tag">${T("مصراع مغلق","shutter closed")}</span>`:""}</td><td dir="ltr">${(+r.E).toFixed(0)}</td><td dir="ltr">${(+r.R).toFixed(0)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-ldr2del="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("المسافة d (سم)","Distance d (cm)")}</th><th>${T("الإضاءة E (لوكس)","Illuminance E (lux)")}</th><th>${T("المقاومة R (أوم)","Resistance R (Ω)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
-  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintLdrData(session);};});
+  if(rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="ldr2ClearSample" style="margin-top:8px;min-height:44px">${T("مسح صفوف هذه العينة والبدء من جديد","Clear the rows of this sample and start afresh")}</button>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-ldr2del]").forEach(x=>{x.onclick=()=>{smp.rows.splice(+x.dataset.ldr2del,1);session.rows=smp.rows;if(session._ldr2Paint)session._ldr2Paint();};});
+  const clrS=pT.querySelector("#ldr2ClearSample");
+  if(clrS)clrS.onclick=()=>{smp.rows.length=0;session.rows=smp.rows;if(session._ldr2Paint)session._ldr2Paint();};
+  /* ----- graphs and extraction below the workspace ----- */
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسوم والاستخراج","Graphs and extraction")} · Sample ${sampleNames[b.ix||0]}</h3>`;
+  if(rows.length){
+    out+=labPlot12(rows.map(r=>({x:r.E,y:r.R})),{prefix:"ldrRE",aria:T("رسم مقاومة LDR مقابل شدة الإضاءة من قراءاتك","Graph of the LDR resistance against illuminance from your readings"),xTitle:T("شدة الإضاءة E (لوكس)","Illuminance E (lux)"),yTitle:T("المقاومة R (أوم)","Resistance R (Ω)"),zeroX:true,zeroY:true,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+  }
+  if(!ex.unlocked){
+    const miss=[];
+    if(ex.openRows.length<6)miss.push(T("مسافات بمصراع مفتوح: "+ex.openRows.length+" من 6","shutter open distances: "+ex.openRows.length+" of 6"));
+    if(ex.span<25)miss.push(T("امتداد المسافات: "+ex.span+" من 25 سم","distance span: "+ex.span+" of 25 cm"));
+    const darkN=rows.length-ex.openRows.length;
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج اللوغاريتمي وفحص التربيع العكسي حين تكتمل بيانات هذه العينة. الناقص الآن: ","The log-log extraction and the inverse square check unlock when the data of this sample is complete. Still missing: ")}${miss.join(T(" · "," · "))}.${darkN?T(" صفوف «مصراع مغلق» لا تُحسب هنا لأن إضاءتها نور الغرفة لا نور المصباح."," Shutter closed rows do not count here, because their illuminance is the room light, not the lamp light."):""}</p>`;
+    pD.innerHTML=out;return;
+  }
+  if(!ex.ok){
+    out+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خطوط استخراج صالحة. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give usable extraction lines. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    pD.innerHTML=out;return;
+  }
+  const logRows=ex.openRows.map(r=>({x:Math.log10(r.E),y:Math.log10(r.R)}));
+  const invRows=ex.openRows.map(r=>({x:1000/(r.d*r.d),y:r.E}));
+  const eqLog="log R = "+ex.fitL.inter.toFixed(3)+" "+(ex.fitL.slope<0?"-":"+")+" "+Math.abs(ex.fitL.slope).toFixed(3)+" · log E";
+  out+=`<h3 style="margin-top:14px">${T("الرسم اللوغاريتمي المزدوج","The log-log graph")}</h3>`;
+  out+=labPlot12(logRows,{prefix:"ldrLog",aria:T("رسم لوغاريتم المقاومة مقابل لوغاريتم الإضاءة مع خط أفضل مطابقة","Graph of log resistance against log illuminance with the best fit line"),xTitle:T("لوغاريتم E","log E"),yTitle:T("لوغاريتم R","log R"),fit:ex.fitL,xFmt:v=>Math.round(Math.pow(10,v))+"",yFmt:v=>Math.round(Math.pow(10,v))+""});
+  out+=`<p class="lab-eq" dir="ltr">${eqLog}</p>
+   <h3 style="margin-top:14px">${T("فحص قانون التربيع العكسي","Inverse square law check")}</h3>`;
+  out+=labPlot12(invRows,{prefix:"ldrInv",aria:T("رسم شدة الإضاءة مقابل 1000 على مربع المسافة مع خط أفضل مطابقة","Graph of illuminance against 1000 over distance squared with the best fit line"),xTitle:"1000/d² (cm⁻²)",yTitle:T("شدة الإضاءة E (لوكس)","Illuminance E (lux)"),zeroX:true,zeroY:true,fit:ex.fitK,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
+  out+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل الخط اللوغاريتمي","Slope of the log-log line")}</span><b dir="ltr">${ex.fitL.slope.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("أسّك جاما (سالب الميل)","Your gamma (minus the slope)")}</span><b dir="ltr">${ex.gammaEst.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("جاما المقبول لهذه العينة","Accepted gamma of this sample")}</span><b dir="ltr">${smp.gamma.toFixed(1)}</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ جاما","Percentage error of your gamma")}</span><b dir="ltr">${ex.gammaErr.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("ثابت مصباحك من ميل رسم التربيع العكسي","Your lamp constant from the inverse square slope")}</span><b dir="ltr">${Math.round(ex.kEst)} lux·cm²</b></div>
+     <div class="lab-xrow"><span>${T("ثابت مصباح هذه العينة","Lamp constant of this sample")}</span><b dir="ltr">${smp.K} lux·cm²</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ فحص التربيع العكسي","Percentage error of the inverse square check")}</span><b dir="ltr">${ex.kErr.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="ldr2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  const sumLine=b.samples.map((ss,i2)=>{
+    const e2=ldr2Extract(ss);
+    return "Sample "+sampleNames[i2]+": "+(e2.ok?T("مكتملة، جاماها ","complete, its gamma is ")+e2.gammaEst.toFixed(3)+T(" بخطأ "," with an error of ")+e2.gammaErr.toFixed(2)+"%":T("مسافات مفتوحة ","open distances ")+e2.openRows.length+"/6");
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine}</p>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#ldr2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const darkN=rows.length-ex.openRows.length;
+    const explain=T(
+      "قست مستشعر الضوء لعينة LDR "+sampleNames[b.ix||0]+" بنفسك: سحبت المصباح بيدك على السكة وقرأت المسافة على تدريج السنتيمتر عند مؤشر العربة، والإضاءة على مقياس الإضاءة باللوكس، والمقاومة على الأومميتر، عند "+ex.openRows.length+" مسافة. فرسم اللوغاريتمي المزدوج لقراءاتك استقام على خط ميله "+ex.fitL.slope.toFixed(3)+"، فجاء أسّك جاما "+ex.gammaEst.toFixed(3)+" مقابل جاما عينتك "+smp.gamma.toFixed(1)+"، بنسبة خطأ "+ex.gammaErr.toFixed(1)+"٪. وأكّد فحص التربيع العكسي القانون من بياناتك نفسها: ميل إضاءتك مقابل 1 على مربع المسافة أعطى ثابت مصباح "+Math.round(ex.kEst)+" لوكس سم² مقابل ثابت عينتك "+smp.K+"، بنسبة خطأ "+ex.kErr.toFixed(1)+"٪. الدرس المزدوج: قانون القوى يستقيم على ورق لوغاريتمي، وإضاءة مصدر نقطي تضعف مع مربع البعد عنه."+(darkN?" وصفوفك الموسومة «مصراع مغلق» بقيت في جدولك شاهدًا على قفزة المقاومة حين حجب المصراع ضوء المصباح وبقي نور الغرفة وحده.":""),
+      "You measured the light sensor of LDR sample "+sampleNames[b.ix||0]+" yourself: you dragged the lamp by hand along the rail and read the distance on the centimetre scale at the carriage pointer, the illuminance on the light meter in lux, and the resistance on the ohmmeter, at "+ex.openRows.length+" distances. The log-log plot of your readings straightened onto a line of slope "+ex.fitL.slope.toFixed(3)+", so your gamma came out as "+ex.gammaEst.toFixed(3)+" against the gamma of your sample of "+smp.gamma.toFixed(1)+", a percentage error of "+ex.gammaErr.toFixed(1)+"%. And the inverse square check confirmed the law from your own data: the slope of your illuminance against 1 over d squared gave a lamp constant of "+Math.round(ex.kEst)+" lux cm^2 against the constant of your sample, "+smp.K+", a percentage error of "+ex.kErr.toFixed(1)+"%. The double lesson: a power law straightens on log-log paper, and the illuminance of a point source weakens with the square of the distance from it."+(darkN?" And your shutter closed rows stayed in your table as a witness of the resistance jump when the shutter blocked the lamp light and only the room light remained.":""));
+    completeExp(session.exp,ex.score,explain);
+    if(session._ldr2Paint)session._ldr2Paint();
+  };
 }
 
 Object.assign(LAB_DEFS,{
@@ -36021,36 +36633,43 @@ Object.assign(LAB_DEFS,{
     n:38,kind:"bench",
     formula:"I_C = \\beta\\, I_B",
     init(session){
-      session.bench={beta:LAB_TST.betaSet[ri(0,LAB_TST.betaSet.length-1)],IbSet:100,Ib2:LAB_TST.Ib2set[ri(0,LAB_TST.Ib2set.length-1)],Vset2:0,rows2:[],baseOn:true};
+      const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=ri(0,i),t=a[i];a[i]=a[j];a[j]=t;}return a;};
+      const beta1=LAB_TST.betaSet[ri(0,LAB_TST.betaSet.length-1)];
+      const far=shuf(LAB_TST.betaSet.filter(v=>Math.abs(v-beta1)>=40));
+      const pool=far.length>=2?far:shuf(LAB_TST.betaSet.filter(v=>v!==beta1));
+      const mk=beta=>({beta:beta,Ib2:LAB_TST.Ib2set[ri(0,LAB_TST.Ib2set.length-1)],rows1:[],rows2:[]});
+      const samples=[mk(beta1),mk(pool[0]),mk(pool[1])];
+      session.bench={samples:samples,ix:0,task:"s1",tblOpen:false,sel:"Ib",kbd:"Ib",IbSet:100,Vset2:0,baseOn:true,beta:samples[0].beta,Ib2:samples[0].Ib2};
+      session.rows=samples[0].rows1;
     },
     instructions:{
       ar:{
         works:"الترانزستور مضخّم تيار. في دائرة الباعث المشترك على هذه المنصة يدفع تيار صغير إلى القاعدة فيفتح الطريق لتيار أكبر بكثير عبر المجمع، وفي منطقة التشغيل الفعّال يرتبط التياران بنسبة ثابتة: تيار المجمع يساوي تيار القاعدة مضروبًا في كسب التيار بيتا. وبيتا خاصية للترانزستور الفرد نفسه لا ثابت كوني، فهو يختلف من ترانزستور لآخر، ويبقى مخفيًا عنك حتى الاستخراج. والمرحلة الأولى تقيس بيتا بالطريقة الصادقة: تثبيت جهد مصدر المجمع حتى يبقى الترانزستور في حالة تشغيل واحدة، وتدريج تيار القاعدة، وقراءة كل تيار مجمع، وترك ميل رسم تيار المجمع مقابل تيار القاعدة ليكون بيتا المقاس، لأن ميلًا مأخوذًا من نقاط كثيرة أصدق من نسبة محسوبة من نقطة وحيدة. أما المرحلة الثانية فتثبّت تيار القاعدة وتغيّر جهد المجمع لرسم خاصية الخرج: يصعد تيار المجمع صعودًا حادًا ما دام جهد المجمع منخفضًا، وهذه منطقة التشبع حيث الجهد نفسه هو المقيّد، ثم يستوي التيار في منطقة فعّالة شبه مسطحة يحكمها تيار القاعدة وحده، وبين المنطقتين تقع ركبة المنحنى.",
-        moves:"المرحلة الأولى: جهد مصدر المجمع ثابت ومعلن عند 10 فولت طوال المرحلة، ولهذا التثبيت سبب: لو تغيّر جهد المجمع أثناء قياس الكسب لاختلط أثره بأثر تيار القاعدة وما عاد الميل كسبًا خالصًا. يأتي تيار القاعدة من مصدر ميكروأمبير معلن: حرّك منزلقه فيعلن عدّاده بجانبه التيار المضبوط بالميكروأمبير بخطوات 20 ميكروأمبير. ويُقرأ تيار المجمع على أميتر العدة لكن على مدى المللي أمبير المعلن لهذه المنصة: تدريجه من 0 إلى 50 مللي أمبير وأصغر قسم فيه 1 مللي أمبير وتقدير كسر القسم يعطيك القراءة لأقرب 0.2 مللي أمبير، فاكتب التيار دائمًا بالمللي أمبير. اكتب قراءتك واضغط تسجيل الصف فيُحفظ الصف تحت تيار القاعدة المعلن، وخمسة تيارات قاعدة مختلفة على الأقل تفتح الرسم والاستخراج. المرحلة الثانية: تثبّت المنصة تيار قاعدة واحدًا وتعلنه، وتغيّر أنت جهد المجمع بمنظم من غير أرقام كمنصات الكهرباء الأخرى، فتقرأ الجهد الحقيقي على الفولتميتر وتيار المجمع على عداد المللي أمبير عند كل ضبط وتسجّل الصف بقراءتيك. وفيشة القاعدة في المشهد عنصر حقيقي: فصلها يقطع تيار القاعدة فيسقط تيار المجمع إلى تيار التسرب 0.04 مللي أمبير وحده، وهو تحت أصغر قراءة يعرضها عداد المللي أمبير فتقف إبرته عند الصفر، وترفض المنصة التسجيل حتى تعيد توصيلها. وفي المنطقة المسطحة من خاصية الخرج يصعد التيار صعودًا خفيفًا بنحو 1 بالمئة لكل فولت فوق جهد الركبة 1.0 فولت، ولهذا يعيد استخراج الهضبة كل صف مسطح إلى جهد الركبة قبل أخذ متوسطه، وتحتاج الركبة إلى صف مسجل عند 1.0 فولت بالضبط حتى تُقرأ قراءة صحيحة.",
+        moves:"مساحة عمل واحدة مرسومة بأجهزتها الحقيقية، وكل تحكم فيها بلمس الجهاز نفسه أو سحبه بيدك، فلا منزلقات ولا خانات كتابة في أي مكان. أعلى يسار المشهد صينية عليها ثلاث عينات ترانزستور (A وB وC)، لكل عينة بيتا خاص بها من مجموعة توليد المنصة نفسها وفروق واضحة بين العينات، ولكل عينة جدولاها ورسماها واستخراجها المحفوظة عند التبديل: المس صف عينة لتركيبها، وإكمال عينة واحدة (مرحلتيها معًا) يحقق هدف التجربة. وأعلى يمين المشهد لوحة المهام: المس مهمة لتختار ما يسجّله زر التسجيل أسفل المشهد، المرحلة الأولى لكسب بيتا والمرحلة الثانية لخاصية الخرج. أسفل المشهد خزانتا مصدرين: مصدر تيار القاعدة وعدّاده الرقمي يعلن التيار المضبوط بالميكروأمبير، ومصدر جهد المجمع بلا أرقام على مقبضه كمنصات الكهرباء الأخرى فتقرأ جهده الحقيقي على الفولتميتر المرسوم في المشهد. وكل مقبض يُدار بسحبه بحركة دائرية حول مركزه بيدك، وبجانب كل مقبض وسادتا ضبط دقيق (− و+) تخطوان خطوة واحدة عند كل لمسة: 20 ميكروأمبير لمقبض تيار القاعدة و0.5 فولت لمقبض جهد المجمع، ويظهر حول المقبض المحدد إطار متقطع. المرحلة الأولى: جهد مصدر المجمع ثابت ومعلن عند 10 فولت طوال المرحلة، ولهذا التثبيت سبب: لو تغيّر جهد المجمع أثناء قياس الكسب لاختلط أثره بأثر تيار القاعدة وما عاد الميل كسبًا خالصًا. درّج تيار القاعدة بسحب مقبض مصدره أو بوسادتيه، واقرأ تيار المجمع على عداد المللي أمبير المرسوم في المشهد: تدريجه من 0 إلى 50 مللي أمبير وأصغر قسم فيه 1 مللي أمبير وتقدير كسر القسم يعطيك القراءة لأقرب 0.2 مللي أمبير، واضغط زر التسجيل فيُحفظ الصف بقيمة العداد الواقفة نفسها تحت تيار القاعدة المعلن، وخمسة تيارات قاعدة مختلفة على الأقل تفتح الرسم والاستخراج. المرحلة الثانية: تثبّت المنصة تيار قاعدة واحدًا لكل عينة وتعلنه، وغيّر جهد المجمع بسحب مقبض مصدره أو بوسادتيه فتقرأ الجهد الحقيقي على الفولتميتر (لأقرب 0.1 فولت) وتيار المجمع على عداد المللي أمبير عند كل ضبط، واضغط زر التسجيل فيُحفظ الصف بالقيمتين الواقفتين نفسهما. وجداولا العينة المركبة خلف زر الجدول بجانب زر التسجيل. وفيشة القاعدة على لوحة الدائرة في المشهد عنصر حقيقي: المسها لفصلها فينقطع تيار القاعدة ويسقط تيار المجمع إلى تيار التسرب 0.04 مللي أمبير وحده، وهو تحت أصغر قراءة يعرضها عداد المللي أمبير فتقف إبرته عند الصفر، وترفض المنصة التسجيل في المرحلتين حتى تعيد توصيلها بلمسها ثانية. وفي المنطقة المسطحة من خاصية الخرج يصعد التيار صعودًا خفيفًا بنحو 1 بالمئة لكل فولت فوق جهد الركبة 1.0 فولت، ولهذا يعيد استخراج الهضبة كل صف مسطح إلى جهد الركبة قبل أخذ متوسطه، وتحتاج الركبة إلى صف مسجل عند 1.0 فولت بالضبط حتى تُقرأ قراءة صحيحة. وبلوحة المفاتيح: اضغط على المشهد لتركيزه، فتنقل الأسهم الأفقية التحديد بين العينات الثلاث والمهمتين وفيشة القاعدة والمقبضين، وتخطو الأسهم الرأسية بالمقبض المحدد خطوة واحدة أو تقلب الفيشة أو المهمة المحددة، ويشغّل مفتاح الإدخال أو المسافة العينة أو المهمة أو الفيشة المحددة.",
         steps:[
-          "لاحظ جهد مصدر المجمع الثابت المعلن 10 فولت للمرحلة الأولى، وأن بيتا مخفي حتى الاستخراج.",
-          "جرّب فيشة القاعدة في المشهد: المسها لفصلها ولاحظ سقوط تيار المجمع إلى الصفر عمليًا على العداد ورفض المنصة للتسجيل، ثم المسها ثانية لإعادة توصيلها قبل تسجيل أي صف.",
-          "اضبط مصدر تيار القاعدة على أول ضبط من عدّاده المعلن، بالميكروأمبير.",
-          "اقرأ تيار المجمع على عداد المللي أمبير لأقرب 0.2 مللي أمبير، واكتبه في خانته واضغط «تسجيل الصف».",
-          "درّج تيار القاعدة عبر خمسة أضباط مختلفة على الأقل وسجّل صفًا عند كل ضبط، موزّعًا أضباطك على مدى المصدر كله.",
-          "انزل إلى رسم المرحلة الأولى: اقرأ ميل خط أفضل مطابقة لتيار المجمع مقابل تيار القاعدة، فالميل مضروبًا في 1000 هو بيتا الذي قسته، وقارنه ببيتا المقبول ونسبة خطئك.",
-          "المرحلة الثانية: لاحظ تيار القاعدة الثابت المعلن، واضبط منظم جهد المجمع على أدنى ضبط، واقرأ جهد المجمع على الفولتميتر وتيار المجمع على عداد المللي أمبير.",
-          "سجّل صفوفًا وأنت ترفع جهد المجمع خطوة بعد خطوة: صف عند 1.0 فولت بالضبط حيث تقع الركبة، وصفان على الأقل عند 1.0 فولت أو أقل، وصفان على الأقل عند 4 فولت أو أكثر، وستة صفوف على الأقل في المجموع، حتى يظهر صعود التشبع والمنطقة المسطحة معًا.",
-          "اقرأ ركبة منحنىك المعلّمة على خاصية خرجك وتيار هضبته، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+          "لاحظ جهد مصدر المجمع الثابت المعلن 10 فولت للمرحلة الأولى، وأن بيتا كل عينة مخفي حتى استخراجها، واختر عينتك من الصينية أعلى يسار المشهد بلمس صفها إن أردت غير المركبة.",
+          "جرّب فيشة القاعدة على لوحة الدائرة: المسها لفصلها ولاحظ سقوط إبرة عداد المللي أمبير إلى الصفر عمليًا ورفض المنصة للتسجيل، ثم المسها ثانية لإعادة توصيلها قبل تسجيل أي صف.",
+          "تأكد أن مهمة المرحلة الأولى مختارة في لوحة المهام أعلى يمين المشهد، واسحب مقبض مصدر تيار القاعدة بحركة دائرية (أو المس وسادتيه − و+) حتى يعلن عدّاده الرقمي أول تيار قاعدة تريده بالميكروأمبير.",
+          "اقرأ تيار المجمع الواقف على عداد المللي أمبير المرسوم في المشهد لأقرب 0.2 مللي أمبير، واضغط زر التسجيل أسفل المشهد فيُحفظ الصف بقيمة العداد نفسها.",
+          "درّج تيار القاعدة عبر خمسة أضباط مختلفة على الأقل وسجّل صفًا عند كل ضبط، موزّعًا أضباطك على مدى المصدر كله من مقبضه ووسادتيه.",
+          "انزل إلى رسم المرحلة الأولى أسفل مساحة العمل: اقرأ ميل خط أفضل مطابقة لتيار المجمع مقابل تيار القاعدة، فالميل مضروبًا في 1000 هو بيتا الذي قسته، وقارنه ببيتا عينتك المقبول ونسبة خطئك، وافتح زر الجدول لمراجعة صفوفك أو حذف أي صف.",
+          "اختر مهمة المرحلة الثانية في لوحة المهام، ولاحظ تيار القاعدة الثابت المعلن لهذه العينة، واسحب مقبض مصدر جهد المجمع إلى أدنى ضبط، واقرأ جهد المجمع على الفولتميتر وتيار المجمع على عداد المللي أمبير.",
+          "سجّل صفوفًا وأنت ترفع جهد المجمع بسحب المقبض أو بوسادتيه خطوة بعد خطوة: صف عند 1.0 فولت بالضبط حيث تقع الركبة، وصفان على الأقل عند 1.0 فولت أو أقل، وصفان على الأقل عند 4 فولت أو أكثر، وستة صفوف على الأقل في المجموع، حتى يظهر صعود التشبع والمنطقة المسطحة معًا.",
+          "اقرأ ركبة منحنىك المعلّمة على خاصية خرجك أسفل مساحة العمل وتيار هضبته، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
         works:"A transistor is a current amplifier. In the common emitter circuit on this bench, a small current pushed into the base opens the way for a much larger current through the collector, and in the active region the two currents are locked in a fixed ratio: the collector current equals the base current multiplied by the current gain, beta. Beta is a property of the individual transistor, not a universal constant, so it differs from one transistor to another, and it stays hidden from you until the extraction. Stage 1 measures beta the honest way: hold the collector supply fixed so the transistor stays in one operating condition, step the base current, read each collector current, and let the slope of the graph of collector current against base current be your measured beta, because a slope taken from many points is far more trustworthy than a ratio computed from a single point. Stage 2 then fixes the base current and varies the collector voltage to draw the output characteristic: the collector current climbs steeply while the collector voltage is still low, which is the saturation region where the voltage itself is the limit, then it levels into the nearly flat active region ruled by the base current alone, and between the two regions sits the knee of the curve.",
-        moves:"Stage 1: the collector supply is fixed and stated at 10 V for the whole stage, and the fixing has a reason: if the collector voltage changed while you measured the gain, its effect would mix with the effect of the base current and the slope would no longer be a pure gain. The base current comes from a stated microampere source: move its slider and its readout beside it states the set current in microamperes, in steps of 20 microamperes. The collector current is read on the kit ammeter but on the milliampere range stated for this bench: its scale runs from 0 to 50 mA, its smallest division is 1 mA, and estimating the fraction of a division gives you the reading to the nearest 0.2 mA, so always write the current in milliamperes. Type your reading and press Record row and the row is filed under the stated base current, and at least five different base currents unlock the graph and the extraction. Stage 2: the bench fixes and states one base current, and you vary the collector voltage with an unlabelled control like the other electrical benches, reading the true voltage on the voltmeter and the collector current on the milliampere meter at each setting, and recording the row from your two readings. The base plug in the scene is a real control: unplugging it cuts the base current, so the collector current falls to the leakage current of 0.04 mA alone, which is below the smallest reading the milliampere meter can show, so its needle sits at zero, and the bench refuses recording until you reconnect it. In the flat region of the output characteristic the current rises gently by about 1 percent per volt above the knee voltage of 1.0 V, so the plateau extraction brings each flat row back to the knee voltage before averaging it, and the knee needs a row recorded at exactly 1.0 V to be read correctly.",
+        moves:"One workspace drawn as its real apparatus, and every control on it works by touching the device itself or dragging it by hand: there are no sliders and no typing boxes anywhere. At the top left of the scene a tray holds three transistor samples (A, B and C), each with its own beta from the same generating set of the bench with clear separations between the samples, and each sample keeps its own two tables, graphs and extraction when you switch: tap a sample row to fit it, and completing any one sample (both of its stages together) achieves the goal of the experiment. At the top right of the scene is the task panel: tap a task to choose what the record button below the scene files, stage 1 for the beta gain and stage 2 for the output characteristic. At the bottom of the scene stand two supply cabinets: the base current source, whose digital readout states the set current in microamperes, and the collector voltage supply, unlabelled on its knob like the other electrical benches, so you read its true voltage on the voltmeter drawn in the scene. Every knob is turned by dragging it in a circle around its centre by hand, and beside each knob are two fine step pads (− and +) that step once at every tap: 20 microamperes for the base current knob and 0.5 V for the collector voltage knob, and the selected knob carries a dashed frame. Stage 1: the collector supply is fixed and stated at 10 V for the whole stage, and the fixing has a reason: if the collector voltage changed while you measured the gain, its effect would mix with the effect of the base current and the slope would no longer be a pure gain. Step the base current by dragging its source knob or by its pads, and read the collector current on the milliammeter drawn in the scene: its scale runs from 0 to 50 mA, its smallest division is 1 mA, and estimating the fraction of a division gives you the reading to the nearest 0.2 mA; press the record button and the row is filed with the standing meter value itself under the stated base current, and at least five different base currents unlock the graph and the extraction. Stage 2: the bench fixes and states one base current for each sample, and you vary the collector voltage by dragging its supply knob or by its pads, reading the true voltage on the voltmeter (to the nearest 0.1 V) and the collector current on the milliampere meter at each setting, and pressing record files the row with the two standing values themselves. The two tables of the fitted sample sit behind the table button beside the record button. The base plug on the circuit board in the scene is a real control: tap it to unplug it and the base current is cut, so the collector current falls to the leakage current of 0.04 mA alone, which is below the smallest reading the milliampere meter can show, so its needle sits at zero, and the bench refuses recording in both stages until you reconnect it by tapping it again. In the flat region of the output characteristic the current rises gently by about 1 percent per volt above the knee voltage of 1.0 V, so the plateau extraction brings each flat row back to the knee voltage before averaging it, and the knee needs a row recorded at exactly 1.0 V to be read correctly. By keyboard: press on the scene to focus it, and the horizontal arrows move the selection between the three samples, the two tasks, the base plug and the two knobs, the vertical arrows step the selected knob by one detent or flip the selected plug or task, and Enter or Space operates the selected sample, task or plug.",
         steps:[
-          "Note the stated fixed collector supply of 10 V for stage 1, and that beta is hidden until the extraction.",
-          "Try the base plug in the scene: tap it to unplug it and watch the collector current fall to practically zero on the meter and the bench refuse recording, then tap it again to reconnect it before recording any row.",
-          "Set the base current source to its first setting from its stated readout, in microamperes.",
-          "Read the collector current on the milliampere meter to the nearest 0.2 mA, type it in its box and press «Record row».",
-          "Step the base current through at least five different settings and record a row at each, spreading your settings across the whole range of the source.",
-          "Go down to the stage 1 graph: read the slope of the best fit line of collector current against base current; the slope times 1000 is your measured beta. Compare it with the accepted beta and your percentage error.",
-          "Stage 2: note the stated fixed base current, set the collector voltage control to its lowest setting, and read the collector voltage on the voltmeter and the collector current on the milliampere meter.",
-          "Record rows as you raise the collector voltage step by step: one row at exactly 1.0 V where the knee sits, at least two rows at 1.0 V or below, at least two rows at 4 V or above, and at least six rows in total, so the saturation rise and the flat region both appear.",
-          "Read the knee marked on your own output characteristic and its plateau current, then press the finish button to save your result."
+          "Note the stated fixed collector supply of 10 V for stage 1, and that the beta of each sample is hidden until its extraction, and choose your sample from the tray at the top left of the scene by tapping its row if you want a different one.",
+          "Try the base plug on the circuit board: tap it to unplug it and watch the milliammeter needle fall to practically zero and the bench refuse recording, then tap it again to reconnect it before recording any row.",
+          "Make sure the stage 1 task is selected in the task panel at the top right of the scene, and drag the base current source knob in a circle (or tap its − and + pads) until its digital readout states your first base current, in microamperes.",
+          "Read the standing collector current on the milliammeter drawn in the scene to the nearest 0.2 mA, and press the record button below the scene: the row is filed with the meter value itself.",
+          "Step the base current through at least five different settings and record a row at each, spreading your settings across the whole range of the source with its knob and pads.",
+          "Go down to the stage 1 graph below the workspace: read the slope of the best fit line of collector current against base current; the slope times 1000 is your measured beta. Compare it with the accepted beta of your sample and your percentage error, and open the table button to review your rows or delete any row.",
+          "Choose the stage 2 task in the task panel, note the stated fixed base current of this sample, drag the collector supply knob to its lowest setting, and read the collector voltage on the voltmeter and the collector current on the milliammeter.",
+          "Record rows as you raise the collector voltage by dragging the knob or by its pads step by step: one row at exactly 1.0 V where the knee sits, at least two rows at 1.0 V or below, at least two rows at 4 V or above, and at least six rows in total, so the saturation rise and the flat region both appear.",
+          "Read the knee marked on your own output characteristic below the workspace and its plateau current, then press the finish button to save your result."
         ]}
     }
   },
@@ -36070,36 +36689,41 @@ Object.assign(LAB_DEFS,{
     n:39,kind:"bench",
     formula:"R = C\\,E^{-\\gamma}",
     init(session){
-      session.bench={K:LAB_LDR.Kset[ri(0,LAB_LDR.Kset.length-1)],gamma:LAB_LDR.gset[ri(0,LAB_LDR.gset.length-1)],d:30,shutterOpen:true};
+      const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=ri(0,i),t=a[i];a[i]=a[j];a[j]=t;}return a;};
+      const K1=LAB_LDR.Kset[ri(0,LAB_LDR.Kset.length-1)],g1=LAB_LDR.gset[ri(0,LAB_LDR.gset.length-1)];
+      const restK=shuf(LAB_LDR.Kset.filter(v=>v!==K1)),restG=shuf(LAB_LDR.gset.filter(v=>v!==g1));
+      const samples=[{K:K1,gamma:g1,rows:[]},{K:restK[0],gamma:restG[0],rows:[]},{K:restK[1],gamma:restG[1],rows:[]}];
+      session.bench={samples:samples,ix:0,tblOpen:false,sel:"lamp",kbd:"lamp",d:30,shutterOpen:true,K:samples[0].K,gamma:samples[0].gamma};
+      session.rows=samples[0].rows;
     },
     instructions:{
       ar:{
         works:"المستشعر جهاز يحوّل كمية فيزيائية إلى كمية كهربائية يمكنك قياسها، والمقاومة المعتمدة على الضوء، LDR، مستشعر للضوء: تنخفض مقاومتها كلما اشتد الضوء الساقط عليها. ولا تنخفض المقاومة بخط مستقيم بل بقانون قوى: R تساوي ثابتًا في E مرفوعة للقوة ناقص جاما، حيث E شدة الإضاءة باللوكس وجاما أسّ موجب خاص بمادة المستشعر يقع عادة بين 0.5 و1. وقانون القوى يبدو منحنيًا على المحاور العادية، لكن أخذ لوغاريتمي الطرفين يحوّله إلى خط مستقيم: لوغاريتم R يساوي ثابتًا ناقص جاما في لوغاريتم E، فعلى رسم لوغاريتمي مزدوج تصطف نقاطك على خط واحد وميل هذا الخط هو ناقص جاما نفسه، ولهذا يكون استخراج هذه المنصة رسمًا لوغاريتميًا مزدوجًا. والضوء نفسه يطيع قانون التربيع العكسي: المصباح صغير بما يكفي ليُعدّ مصدرًا نقطيًا، فتتناسب شدة الإضاءة التي يصنعها عكسيًا مع مربع المسافة منه، وستُفحص قراءاتك أنت للإضاءة مقابل المسافة على هذا القانون من ميل رسمك نفسه.",
-        moves:"مصباح يركب على سكة بصرية والمقاومة LDR ثابتة في نهاية السكة تواجهه، ومسافة المصباح عنها هي كمية هذه التجربة الأولى. حرّك منزلق المصباح فيسافر المصباح على امتداد السكة: اقرأ بعده عن LDR على تدريج السنتيمتر المطبوع على السكة نفسها في المشهد، بسنتيمترات كاملة من 10 إلى 60. وأمامك عدّادان رقميان من عائلة واحدة: مقياس الإضاءة يقرأ شدة الإضاءة عند موضع LDR باللوكس (من 0 إلى 2000 لوكس، بخطوات 1 لوكس)، والأومميتر يقرأ مقاومة LDR بالأوم على مداه التلقائي المعلن (خطوات 1 أوم تحت 2000 أوم، وخطوات 10 أوم عند 2000 أوم فأكثر، حتى 20000 أوم). اكتب قراءاتك الثلاث، المسافة والإضاءة والمقاومة، في خاناتها واضغط تسجيل الصف: يحفظ الصف القراءات الثلاث تحت المسافة التي قرأتها، مقربًة كل قراءة إلى درجة الأداة التي جاءت منها. ست مسافات أو أكثر تمتد 25 سم على الأقل تفتح الرسوم والاستخراج: المقاومة مقابل الإضاءة، والرسم اللوغاريتمي المزدوج، وفحص التربيع العكسي. وعلى وجه المصباح مصراع منزلق حقيقي: المس لوح المصراع في المشهد أو شريحة مصراع المصباح أسفل المشهد لإغلاقه، فينزل اللوح أمام المصباح ويختفي الشعاع ويظلم المشهد حوله، ويهبط مقياس الإضاءة إلى نور الغرفة المحيط المعلن 12 لوكس وحده، وتقفز مقاومة LDR إلى قيمتها عند هذا النور الخافت بنفس قانون القوى. وأي صف تسجّله والمصراع مغلق يدخل جدولك موسومًا «مصراع مغلق»، لكنه لا يُحسب ضمن المسافات الست ولا يدخل في أي من الاستخراجين، لأن إضاءته نور الغرفة لا نور المصباح الذي يدور حوله الاستخراجان. افتح المصراع قبل متابعة سلسلة المسافات.",
+        moves:"مساحة عمل واحدة مرسومة بأجهزتها الحقيقية، وكل تحكم فيها بلمس الجهاز نفسه أو سحبه بيدك، فلا منزلقات ولا خانات كتابة في أي مكان. أعلى يسار المشهد صينية عليها ثلاث عينات LDR (A وB وC)، لكل عينة جاما وثابت مصباح خاصان بها من مجموعتي توليد المنصة نفسها وبقيم متمايزة بوضوح بين العينات، ولكل عينة جدولها ورسومها واستخراجها المحفوظة عند التبديل: المس صف عينة لتركيبها، وإكمال عينة واحدة يحقق هدف التجربة. والمصباح يركب على عربة على سكة بصرية والمقاومة LDR ثابتة في نهاية السكة تواجهه: اسحب عربة المصباح بيدك على امتداد السكة فيسافر المصباح مع إصبعك ويستقر على سنتيمترات كاملة من 10 إلى 60، واقرأ بعده عن LDR على تدريج السنتيمتر المطبوع على السكة نفسها عند مؤشر العربة الأحمر، ويعرض الشريط المكبّر أسفل السكة التدريج حول موضع العربة مكبرًا لتقرأ السنتيمتر الكامل دون شك، وبجانب الشريط وسادتا خطوة (−1 و+1) تنقلان العربة سنتيمترًا واحدًا عند كل لمسة لضبط دقيق أخير. وأسفل المشهد عدّادان رقميان مرسومان من عائلة واحدة: مقياس الإضاءة يقرأ شدة الإضاءة عند موضع LDR باللوكس (من 0 إلى 2000 لوكس، بخطوات 1 لوكس)، والأومميتر يقرأ مقاومة LDR بالأوم على مداه التلقائي المعلن (خطوات 1 أوم تحت 2000 أوم، وخطوات 10 أوم عند 2000 أوم فأكثر، حتى 20000 أوم). اضغط زر التسجيل أسفل المشهد فيُحفظ الصف بالقيم الثلاث الواقفة نفسها: المسافة على التدريج والإضاءة والمقاومة على العدادين. وجدول العينة المركبة خلف زر الجدول بجانب زر التسجيل. ست مسافات أو أكثر بمصراع مفتوح تمتد 25 سم على الأقل تفتح الرسوم والاستخراج: المقاومة مقابل الإضاءة، والرسم اللوغاريتمي المزدوج، وفحص التربيع العكسي. وعلى وجه المصباح مصراع منزلق حقيقي: المس لوح المصراع المرسوم بجانب وجه المصباح لإغلاقه، فينزل اللوح أمام المصباح ويختفي الشعاع ويظلم المشهد حوله، ويهبط مقياس الإضاءة إلى نور الغرفة المحيط المعلن 12 لوكس وحده، وتقفز مقاومة LDR إلى قيمتها عند هذا النور الخافت بنفس قانون القوى. وأي صف تسجّله والمصراع مغلق يدخل جدولك موسومًا «مصراع مغلق»، لكنه لا يُحسب ضمن المسافات الست ولا يدخل في أي من الاستخراجين، لأن إضاءته نور الغرفة لا نور المصباح الذي يدور حوله الاستخراجان. افتح المصراع بلمس لوحه ثانية قبل متابعة سلسلة المسافات. وبلوحة المفاتيح: اضغط على المشهد لتركيزه، فتنقل الأسهم الأفقية التحديد بين العينات الثلاث وعربة المصباح والمصراع، وتحرك الأسهم الرأسية العربة المحددة سنتيمترًا واحدًا، ويشغّل مفتاح الإدخال أو المسافة العينة أو المصراع المحدد.",
         steps:[
-          "لاحظ الأداتين المعلنتين: مقياس الإضاءة باللوكس بخطوات 1 لوكس، والأومميتر تلقائي المدى بالأوم.",
-          "حرّك منزلق المصباح إلى مسافتك الأولى واقرأ المسافة على تدريج السنتيمتر المطبوع على السكة في المشهد.",
-          "اقرأ شدة الإضاءة على مقياس الإضاءة ومقاومة LDR على الأومميتر.",
-          "اكتب قراءاتك الثلاث في خاناتها واضغط «تسجيل الصف».",
-          "جرّب مصراع المصباح: أغلقه من لوحه في المشهد أو من شريحته ولاحظ اختفاء الشعاع وهبوط مقياس الإضاءة إلى 12 لوكس وقفزة المقاومة، وسجّل صفًا إن شئت فيدخل موسومًا «مصراع مغلق» ولا يُحسب في الاستخراجين، ثم افتح المصراع قبل متابعة السلسلة.",
-          "انقل المصباح إلى مسافة جديدة وكرر القراءات والتسجيل حتى تجمع ست مسافات على الأقل تمتد 25 سم على الأقل، موزعة من قرب LDR إلى بعيد عنها.",
-          "انظر إلى رسم المقاومة مقابل الإضاءة: لاحظ المقاومة تهبط بحدّة كلما اشتد الضوء ثم تستوي هبوطها.",
-          "انزل إلى الرسم اللوغاريتمي المزدوج: اقرأ ميل خط أفضل مطابقة، فسالب هذا الميل هو جاما الذي قسته، وقارنه بجاما المقبول ونسبة خطئك.",
-          "اقرأ فحص التربيع العكسي: ثابت مصباحك من ميل رسم إضاءتك مقابل 1000 على مربع المسافة مقابل ثابت مصباح النموذج ونسبة خطئه، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
+          "لاحظ الأداتين المعلنتين: مقياس الإضاءة باللوكس بخطوات 1 لوكس، والأومميتر تلقائي المدى بالأوم، واختر عينتك من الصينية أعلى يسار المشهد بلمس صفها إن أردت غير المركبة.",
+          "اسحب عربة المصباح بيدك على السكة إلى مسافتك الأولى، واضبطها بوسادتي خطوة السنتيمتر إن لزم، واقرأ المسافة على تدريج السنتيمتر عند مؤشر العربة وتحقق منها في الشريط المكبّر أسفل السكة.",
+          "اقرأ شدة الإضاءة الواقفة على مقياس الإضاءة ومقاومة LDR الواقفة على الأومميتر في المشهد.",
+          "اضغط زر التسجيل أسفل المشهد: يُحفظ الصف بالقيم الثلاث الواقفة نفسها في جدول عينتك خلف زر الجدول.",
+          "جرّب مصراع المصباح: المس لوحه المرسوم بجانب وجه المصباح لإغلاقه ولاحظ اختفاء الشعاع وهبوط مقياس الإضاءة إلى 12 لوكس وقفزة المقاومة، وسجّل صفًا إن شئت فيدخل موسومًا «مصراع مغلق» ولا يُحسب في الاستخراجين، ثم افتح المصراع بلمس لوحه ثانية قبل متابعة السلسلة.",
+          "اسحب المصباح إلى مسافة جديدة وكرر القراءات والتسجيل حتى تجمع ست مسافات على الأقل بمصراع مفتوح تمتد 25 سم على الأقل، موزعة من قرب LDR إلى بعيد عنها.",
+          "انظر أسفل مساحة العمل إلى رسم المقاومة مقابل الإضاءة: لاحظ المقاومة تهبط بحدّة كلما اشتد الضوء ثم يستوي هبوطها.",
+          "انزل إلى الرسم اللوغاريتمي المزدوج: اقرأ ميل خط أفضل مطابقة، فسالب هذا الميل هو جاما الذي قسته، وقارنه بجاما عينتك المقبول ونسبة خطئك.",
+          "اقرأ فحص التربيع العكسي: ثابت مصباحك من ميل رسم إضاءتك مقابل 1000 على مربع المسافة مقابل ثابت مصباح عينتك ونسبة خطئه، ثم اضغط زر إنهاء التجربة لحفظ نتيجتك."
         ]},
       en:{
-        works:"A sensor is a device that turns a physical quantity into an electrical quantity you can measure, and the light dependent resistor, the LDR, is a sensor for light: its resistance falls as the light falling on it grows stronger. The resistance does not fall in a straight line but by a power law: R equals a constant times E raised to the power minus gamma, where E is the illuminance in lux and gamma is a positive exponent of the sensor material, usually between 0.5 and 1. A power law looks curved on ordinary axes, but taking logarithms of both sides turns it into a straight line: log R equals a constant minus gamma times log E, so on a log-log plot your points line up on one straight line and the slope of that line is minus gamma itself, which is why the extraction of this bench is a log-log graph. The light itself obeys the inverse square law: the lamp is small enough to count as a point source, so the illuminance it produces is inversely proportional to the square of the distance from it, and your own readings of illuminance against distance will be checked against that law from the slope of your own graph.",
-        moves:"A lamp rides on an optical rail and the LDR sits fixed at the end of the rail facing it, and the distance of the lamp from it is the first quantity of this experiment. Move the lamp slider and the lamp travels along the rail: read its distance from the LDR on the centimetre scale printed on the rail itself in the scene, in whole centimetres from 10 to 60. Two digital panel meters of one family face you: the light meter reads the illuminance at the position of the LDR in lux (0 to 2000 lux, in 1 lux steps), and the ohmmeter reads the resistance of the LDR in ohms on its stated auto range (1 ohm steps below 2000 ohms, 10 ohm steps at and above 2000 ohms, up to 20000 ohms). Type your three readings, distance, illuminance and resistance, in their boxes and press Record row: the row files all three readings under the distance you read, each rounded to the granularity of the instrument it came from. Six or more distances spanning at least 25 cm unlock the graphs and the extraction: resistance against illuminance, the log-log graph, and the inverse square check. On the face of the lamp there is a real sliding shutter: tap the shutter plate in the scene or the lamp shutter chip below the scene to close it, and the plate drops in front of the lamp, the beam disappears and the scene darkens around it, the light meter falls to the stated room ambient of 12 lux alone, and the resistance of the LDR jumps to its value at that dim light by the same power law. Any row you record with the shutter closed enters your table tagged shutter closed, but it does not count toward the six distances and enters neither extraction, because its illuminance is the room light, not the lamp light the two extractions are about. Reopen the shutter before continuing the distance series.",
+        works:"A sensor is a device that turns a physical quantity into an electrical quantity you can measure, and the light dependent resistor, the LDR, is a sensor for light: its resistance falls as the light falling on it grows stronger. The resistance does not fall in a straight line but by a power law: R equals a constant times E raised to the power minus gamma, where E is the illuminance in lux and gamma is a positive exponent of the sensor material, usually between 0.5 and 1. A power law looks curved on ordinary axes, but taking the logarithm of both sides turns it into a straight line: log R equals a constant minus gamma times log E, so on a log-log plot your points line up on one straight line and the slope of that line is minus gamma itself, which is why the extraction of this bench is a log-log plot. Light itself obeys the inverse square law: the lamp is small enough to count as a point source, so the illuminance it makes falls as the inverse square of the distance from it, and your own illuminance readings against distance will be checked against this law from the slope of your own graph.",
+        moves:"One workspace drawn as its real apparatus, and every control on it works by touching the device itself or dragging it by hand: there are no sliders and no typing boxes anywhere. At the top left of the scene a tray holds three LDR samples (A, B and C), each with its own gamma and lamp constant from the same generating sets of the bench with clearly distinct values between the samples, and each sample keeps its own table, graphs and extraction when you switch: tap a sample row to fit it, and completing any one sample achieves the goal of the experiment. The lamp rides on a carriage on an optical rail and the LDR sits fixed at the end of the rail facing it: drag the lamp carriage by hand along the rail and the lamp travels with your finger and settles on whole centimetres from 10 to 60, and read its distance from the LDR on the centimetre scale printed on the rail itself at the red carriage pointer; the enlarged strip below the rail shows the scale around the carriage position magnified, so the whole centimetre is read without doubt, and beside the strip are two step pads (−1 and +1) that move the carriage by one centimetre at every tap for a final fine setting. At the bottom of the scene are two drawn digital meters of one family: the light meter reads the illuminance at the LDR position in lux (from 0 to 2000 lux, in steps of 1 lux), and the ohmmeter reads the resistance of the LDR in ohms on its stated auto range (steps of 1 ohm below 2000 ohms, and steps of 10 ohms at 2000 ohms and above, up to 20000 ohms). Press the record button below the scene and the row is filed with the three standing values themselves: the distance on the scale and the illuminance and resistance on the two meters. The table of the fitted sample sits behind the table button beside the record button. Six or more shutter open distances spanning at least 25 cm unlock the graphs and the extraction: resistance against illuminance, the log-log plot, and the inverse square check. On the face of the lamp is a real sliding shutter: tap the drawn shutter plate beside the lamp face to close it, and the plate drops in front of the lamp, the beam vanishes and the scene darkens around it, the light meter falls to the stated room ambient of 12 lux alone, and the resistance of the LDR jumps to its value at that dim light from the same power law. Any row you record while the shutter is closed enters your table tagged shutter closed, but it never counts toward the six distances and never enters either extraction, because its illuminance is the room light, not the lamp light the two extractions are about. Reopen the shutter by tapping its plate again before continuing the distance series. By keyboard: press on the scene to focus it, and the horizontal arrows move the selection between the three samples, the lamp carriage and the shutter, the vertical arrows move the selected carriage by one centimetre, and Enter or Space operates the selected sample or shutter.",
         steps:[
-          "Note the two stated instruments: the light meter in lux at 1 lux steps, and the auto ranging ohmmeter in ohms.",
-          "Move the lamp slider to your first distance and read the distance on the centimetre scale printed on the rail in the scene.",
-          "Read the illuminance on the light meter and the resistance of the LDR on the ohmmeter.",
-          "Type your three readings in their boxes and press «Record row».",
-          "Try the lamp shutter: close it from its plate in the scene or from its chip and watch the beam vanish, the light meter fall to 12 lux and the resistance jump, and record a row if you wish, which enters tagged shutter closed and does not count in either extraction, then reopen the shutter before continuing the series.",
-          "Move the lamp to a new distance and repeat the readings and recording until you have at least six distances spanning at least 25 cm, spread from near the LDR to far from it.",
-          "Look at the graph of resistance against illuminance: watch the resistance fall steeply as the light strengthens, then flatten its fall.",
-          "Go down to the log-log graph: read the slope of the best fit line; minus that slope is your measured gamma. Compare it with the accepted gamma and your percentage error.",
-          "Read the inverse square check: your lamp constant from the slope of your illuminance against 1000 over d squared, against the lamp constant of the model and its percentage error, then press the finish button to save your result."
+          "Note the two stated instruments: the light meter in lux in steps of 1 lux, and the auto ranging ohmmeter in ohms, and choose your sample from the tray at the top left of the scene by tapping its row if you want a different one.",
+          "Drag the lamp carriage by hand along the rail to your first distance, fine set it with the centimetre step pads if needed, and read the distance on the centimetre scale at the carriage pointer, checking it in the enlarged strip below the rail.",
+          "Read the standing illuminance on the light meter and the standing resistance of the LDR on the ohmmeter in the scene.",
+          "Press the record button below the scene: the row is filed with the three standing values themselves in the table of your sample behind the table button.",
+          "Try the lamp shutter: tap its drawn plate beside the lamp face to close it and watch the beam vanish, the light meter fall to 12 lux and the resistance jump, and record a row if you wish: it enters tagged shutter closed and does not count in either extraction; then reopen the shutter by tapping its plate again before continuing the series.",
+          "Drag the lamp to a new distance and repeat the readings and recording until you hold at least six shutter open distances spanning at least 25 cm, spread from near the LDR to far from it.",
+          "Look below the workspace at the graph of resistance against illuminance: notice the resistance falling steeply as the light strengthens, then levelling.",
+          "Go down to the log-log graph: read the slope of the best fit line; minus this slope is your measured gamma. Compare it with the accepted gamma of your sample and your percentage error.",
+          "Read the inverse square check: your lamp constant from the slope of your illuminance against 1000 over d squared, against the lamp constant of your sample and its percentage error, then press the finish button to save your result."
         ]}
     }
   }
