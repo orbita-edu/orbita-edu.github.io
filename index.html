@@ -85088,6 +85088,1067 @@ LAB_BENCH_BUILDERS[2]=buildCool2Bench;
 LAB_BENCH_BUILDERS[3]=buildCal2Bench;
 </script>
 
+<script>
+"use strict";
+/* ============================================================
+   HEAT ROUND H2: Experiments 4 and 5 rebuilt to the realistic
+   bench paradigm. One unified drawn workspace per experiment,
+   direct manipulation only (taps on the drawn valve wheel,
+   level buttons, tap wheel and watch buttons in Exp 4; a
+   circular drag on the drawn rise knob in Exp 5), no HTML
+   sliders and no typed boxes for physical quantities: every
+   recorded value is stamped from the standing displayed value
+   of the drawn instrument that measures it.
+   Generators, gates, tolerances and scoring formulas are the
+   shipped ones, unchanged: Exp 4 reuses the shipped Searle
+   generator (newSearleState / seaSetLevel / seaGeom) verbatim,
+   and Exp 5 reuses the shipped expansion generation and the
+   shipped free-fit extraction. The one declared model change
+   is organisational, not physical: in both experiments the
+   metals are now SAMPLES with preserved rows, tables, graphs
+   and extractions per metal (the shipped Exp 4 bench already
+   grouped its extraction per metal but kept one shared table;
+   the shipped Exp 5 bench likewise shared one table), and in
+   Exp 4 the record button additionally requires the drawn
+   stopwatch to be stopped, because a running watch has no
+   standing value to stamp. The cylinder's least count is the
+   shipped 2 mL, and the recorded volume is the standing
+   meniscus read to that least count.
+   SINGLE SOURCE OF TRUTH: SEA2 (Exp 4) and EXP2 (Exp 5) each
+   define every physical constant and every measurement
+   geometry value exactly once; the scene drawing, the panel
+   displays, the row stamps and the extraction all read them.
+   ============================================================ */
+
+/* ---------------- Experiment 4: Searle thermal conduction ---------------- */
+const SEA2={
+  CW:4186, /* specific heat of water, J/(kg K) (def.model.cw) */
+  CYL_LC:2, /* graduated cylinder least count, mL (shipped) */
+  GEO:{W:800,H:520,
+    TRAY:{x:16,y:8,w:188,h:52,gap:10}, /* metal sample tray cells */
+    VALVE:{cx:85,cy:98,r:26}, /* steam valve wheel */
+    CHEST:{x:24,y:140,w:110,h:210}, /* steam chest body */
+    GAUGE:{cx:79,cy:196,r:27}, /* pressure gauge on the chest */
+    LVL:{x:42,y:254,w:74,h:24,gap:7}, /* three steam level buttons, stacked */
+    TH1:{tx:235,top:68,bot:212},TH2:{tx:415,top:68,bot:212}, /* bar thermometers */
+    TMIN:-10,TMAX:110, /* bar thermometer scale range, deg C */
+    STRIPW:40,STRIPWIN:6, /* magnified strip width and half-window, deg */
+    JACKET:{x:545,y:205,w:95,h:74}, /* water cooling jacket */
+    WTH:{top:372,bot:462},WMIN:-5,WMAX:45, /* water thermometers scale y / range */
+    TIN:{tx:545},TOUT:{tx:655,top:76}, /* water thermometer tube centres */
+    WATCH:{x:262,y:352,w:230,h:138}, /* drawn stopwatch unit */
+    WBTN:{x:276,y:434,w:96,h:40}, /* watch start / pause drawn button */
+    RBTN:{x:380,y:434,w:96,h:40}, /* watch reset drawn button */
+    TAP:{cx:700,cy:302,r:15}, /* collection tap wheel */
+    CYL:{x:664,w:72,top:348,bot:488} /* collecting cylinder water scale, mL */
+  }
+};
+function sea2YOfT(t){const G=SEA2.GEO;return G.TH1.bot-(t-G.TMIN)*(G.TH1.bot-G.TH1.top)/(G.TMAX-G.TMIN);}
+function sea2YOfW(t,topY){const G=SEA2.GEO,top=topY==null?G.WTH.top:topY,bot=top+90;return bot-(t-G.WMIN)*(bot-top)/(G.WMAX-G.WMIN);}
+function sea2YOfV(v){const G=SEA2.GEO;return G.CYL.bot-(v/100)*(G.CYL.bot-G.CYL.top);}
+function sea2WatchText(t){
+  const c=Math.max(0,Math.floor(t*100)),m=Math.floor(c/6000),s=Math.floor((c-m*6000)/100),cc=c%100;
+  return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")+"."+String(cc).padStart(2,"0");
+}
+/* One drawn thermometer (bar pattern): plate, glass tube, red
+   column at the sensed value, 1 degree ticks, numerals every 10,
+   and a magnified strip beside it whose red line stands exactly
+   at the sensed value. Geometry comes from SEA2.GEO alone. */
+function sea2Thermo(tx,Tv,lab){
+  const G=SEA2.GEO,top=G.TH1.top,bot=G.TH1.bot;
+  let ticks="";
+  for(let t=G.TMIN;t<=G.TMAX;t++){
+    const y=sea2YOfT(t),len=t%10===0?11:(t%5===0?8:5);
+    ticks+=`<line class="${t%10===0?"ins-tick-l":"ins-tick"}" x1="${tx+8}" y1="${y.toFixed(1)}" x2="${tx+8+len}" y2="${y.toFixed(1)}"/>`;
+    if(t%10===0)ticks+=`<text class="ins-num" x="${tx+26}" y="${(y+3.5).toFixed(1)}" text-anchor="end">${t}</text>`;
+  }
+  const cTop=sea2YOfT(Math.max(G.TMIN,Math.min(G.TMAX,Tv))),bulbY=bot+13;
+  let sTicks="";
+  const S={x:tx+34,y:top,w:G.STRIPW,h:bot-top},sY=v=>S.y+S.h/2-(v-Tv)*(S.h/(2*G.STRIPWIN));
+  for(let d=-G.STRIPWIN;d<=G.STRIPWIN;d++){
+    const v=Math.round(Tv)+d,y=sY(v);if(y<S.y+2||y>S.y+S.h-2)continue;
+    sTicks+=`<line class="ins-tick-l" x1="${S.x+S.w-13}" y1="${y.toFixed(1)}" x2="${S.x+S.w-2}" y2="${y.toFixed(1)}"/><text class="ins-num" x="${S.x+3}" y="${(y+3.5).toFixed(1)}">${v}</text>`;
+  }
+  return `<g>
+   <rect x="${tx-16}" y="${top-8}" width="44" height="${bot-top+34}" rx="8" class="ins-plate"/>
+   <rect x="${tx-5}" y="${top-2}" width="10" height="${bot-top+8}" rx="5" class="ins-glass"/>
+   <rect x="${tx-2.2}" y="${cTop.toFixed(1)}" width="4.4" height="${(bulbY-cTop).toFixed(1)}" class="ins-liquid"/>
+   <circle cx="${tx}" cy="${bulbY}" r="10" class="ins-glass"/><circle cx="${tx}" cy="${bulbY}" r="6" class="ins-liquid"/>
+   ${ticks}
+   <text class="ins-unit" x="${tx+4}" y="${top-14}" text-anchor="middle">${lab}</text>
+   <rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="6" class="ins-plate"/>
+   ${sTicks}
+   <line x1="${S.x+2}" y1="${sY(Tv).toFixed(1)}" x2="${S.x+S.w-2}" y2="${sY(Tv).toFixed(1)}" stroke="#d43a2f" stroke-width="2.4"/>
+  </g>`;
+}
+/* The smaller water thermometer (inlet / outlet): range -5..45,
+   same construction, its own strip. */
+function sea2ThermoW(tx,Tv,lab,topY){
+  const G=SEA2.GEO,top=topY==null?G.WTH.top:topY,bot=top+90;
+  let ticks="";
+  for(let t=G.WMIN;t<=G.WMAX;t++){
+    const y=sea2YOfW(t,top),len=t%10===0?10:(t%5===0?7:4.5);
+    ticks+=`<line class="${t%10===0?"ins-tick-l":"ins-tick"}" x1="${tx+7}" y1="${y.toFixed(1)}" x2="${tx+7+len}" y2="${y.toFixed(1)}"/>`;
+    if(t%10===0)ticks+=`<text class="ins-num" x="${tx+24}" y="${(y+3.5).toFixed(1)}" text-anchor="end">${t}</text>`;
+  }
+  const cTop=sea2YOfW(Math.max(G.WMIN,Math.min(G.WMAX,Tv)),top),bulbY=bot+12;
+  let sTicks="";
+  const S={x:tx+32,y:top,w:38,h:bot-top},win=5,sY=v=>S.y+S.h/2-(v-Tv)*(S.h/(2*win));
+  for(let d=-win;d<=win;d++){
+    const v=Math.round(Tv)+d,y=sY(v);if(y<S.y+2||y>S.y+S.h-2)continue;
+    sTicks+=`<line class="ins-tick-l" x1="${S.x+S.w-12}" y1="${y.toFixed(1)}" x2="${S.x+S.w-2}" y2="${y.toFixed(1)}"/><text class="ins-num" x="${S.x+3}" y="${(y+3.5).toFixed(1)}">${v}</text>`;
+  }
+  return `<g>
+   <rect x="${tx-14}" y="${top-8}" width="40" height="${bot-top+32}" rx="8" class="ins-plate"/>
+   <rect x="${tx-4.4}" y="${top-2}" width="8.8" height="${bot-top+7}" rx="4.4" class="ins-glass"/>
+   <rect x="${tx-1.9}" y="${cTop.toFixed(1)}" width="3.8" height="${(bulbY-cTop).toFixed(1)}" class="ins-liquid"/>
+   <circle cx="${tx}" cy="${bulbY}" r="9" class="ins-glass"/><circle cx="${tx}" cy="${bulbY}" r="5.4" class="ins-liquid"/>
+   ${ticks}
+   <text class="ins-unit" x="${tx+3}" y="${top-14}" text-anchor="middle">${lab}</text>
+   <rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="6" class="ins-plate"/>
+   ${sTicks}
+   <line x1="${S.x+2}" y1="${sY(Tv).toFixed(1)}" x2="${S.x+S.w-2}" y2="${sY(Tv).toFixed(1)}" stroke="#d43a2f" stroke-width="2.4"/>
+  </g>`;
+}
+function sea2SceneInner(session){
+  const b=session.bench,G=SEA2.GEO;
+  const hot=!!b.valveOpen,amb=b.Tin;
+  const eT1=hot?b.T1:amb,eT2=hot?b.T2:amb,eTout=hot?b.Tout:amb;
+  const cols=SEA_BAR_COLS[b.mat]||SEA_BAR_COLS.copper;
+  const TR=G.TRAY;
+  const tray=Object.keys(LAB_SEARLE_MATS).map((k,i)=>{
+    const x=TR.x+i*(TR.w+TR.gap),on=k===b.mat;
+    return `<g>
+     <rect x="${x}" y="${TR.y}" width="${TR.w}" height="${TR.h}" rx="9" fill="${on?"var(--surface2)":"var(--surface)"}" stroke="${on?"var(--teal)":"var(--line)"}" stroke-width="${on?2.4:1.2}"/>
+     <rect x="${x+10}" y="${TR.y+10}" width="34" height="14" rx="3" fill="${(SEA_BAR_COLS[k]||[])[2]||"#999"}" stroke="var(--ink)" stroke-width="1.1"/>
+     <text x="${x+52}" y="${TR.y+22}" font-size="13.5" font-weight="700" fill="var(--ink)">${LANG==="en"?LAB_SEARLE_MATS[k].en:LAB_SEARLE_MATS[k].ar}</text>
+     <text x="${x+10}" y="${TR.y+43}" font-size="11" fill="var(--muted)">${T("صفوف محفوظة: ","rows kept: ")}${b.rowsBy[k].length}</text>
+    </g>`;
+  }).join("");
+  /* pressure gauge: needle follows the steam level while open */
+  let gticks="";
+  for(let a=-120;a<=120;a+=30){
+    const r1=G.GAUGE.r-3,r2=a%60===0?G.GAUGE.r-11:G.GAUGE.r-8,rd=a*Math.PI/180;
+    gticks+=`<line class="ins-tick" x1="${(G.GAUGE.cx+r1*Math.sin(rd)).toFixed(1)}" y1="${(G.GAUGE.cy-r1*Math.cos(rd)).toFixed(1)}" x2="${(G.GAUGE.cx+r2*Math.sin(rd)).toFixed(1)}" y2="${(G.GAUGE.cy-r2*Math.cos(rd)).toFixed(1)}"/>`;
+  }
+  const na=(hot?[-80,-52,-26][b.level==null?1:b.level]:-115)*Math.PI/180;
+  const gauge=`<circle class="ins-face" cx="${G.GAUGE.cx}" cy="${G.GAUGE.cy}" r="${G.GAUGE.r}"/>${gticks}
+   <line class="ins-needle" style="stroke-width:2" x1="${G.GAUGE.cx}" y1="${G.GAUGE.cy}" x2="${(G.GAUGE.cx+(G.GAUGE.r-9)*Math.sin(na)).toFixed(1)}" y2="${(G.GAUGE.cy-(G.GAUGE.r-9)*Math.cos(na)).toFixed(1)}"/><circle class="ins-hub" cx="${G.GAUGE.cx}" cy="${G.GAUGE.cy}" r="2.6"/>`;
+  const lvlBtns=SEA_LEVELS.map((ld,i)=>{
+    const y=G.LVL.y+i*(G.LVL.h+G.LVL.gap),on=i===b.level;
+    return `<rect x="${G.LVL.x}" y="${y}" width="${G.LVL.w}" height="${G.LVL.h}" rx="6" fill="${on?"var(--teal)":"#46525b"}"/>
+     <text x="${G.LVL.x+G.LVL.w/2}" y="${y+16.5}" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">${LANG==="en"?ld.en:ld.ar}</text>`;
+  }).join("");
+  const V=G.VALVE;
+  const valve=`<g>
+    <rect x="${V.cx-5}" y="${V.cy+10}" width="10" height="34" class="ins-metal"/>
+    <g transform="rotate(${hot?90:0} ${V.cx} ${V.cy})">
+     <circle cx="${V.cx}" cy="${V.cy}" r="${V.r}" fill="var(--surface)" stroke="${hot?"var(--teal)":"var(--red)"}" stroke-width="2.8"/>
+     <line x1="${V.cx}" y1="${V.cy}" x2="${V.cx}" y2="${V.cy-V.r+4}" stroke="${hot?"var(--teal)":"var(--red)"}" stroke-width="2.4" stroke-linecap="round"/>
+     <line x1="${V.cx}" y1="${V.cy}" x2="${(V.cx+(V.r-4)*0.866).toFixed(1)}" y2="${(V.cy+(V.r-4)*0.5).toFixed(1)}" stroke="${hot?"var(--teal)":"var(--red)"}" stroke-width="2.4" stroke-linecap="round"/>
+     <line x1="${V.cx}" y1="${V.cy}" x2="${(V.cx-(V.r-4)*0.866).toFixed(1)}" y2="${(V.cy+(V.r-4)*0.5).toFixed(1)}" stroke="${hot?"var(--teal)":"var(--red)"}" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+    <circle class="ins-hub" cx="${V.cx}" cy="${V.cy}" r="3.2"/>
+   </g>`;
+  /* collecting cylinder: graduations every 2 mL, numerals every 10 */
+  let cticks="";
+  for(let v=0;v<=100;v+=2){
+    const y=sea2YOfV(v),len=v%10===0?13:7;
+    cticks+=`<line class="ins-tick" x1="${G.CYL.x+G.CYL.w-len-4}" y1="${y.toFixed(1)}" x2="${G.CYL.x+G.CYL.w-4}" y2="${y.toFixed(1)}"/>`;
+    if(v%10===0)cticks+=`<text class="ins-num" x="${G.CYL.x+G.CYL.w-len-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end">${v}</text>`;
+  }
+  const wTop=sea2YOfV(Math.max(0,Math.min(100,b.vol)));
+  let vTicks="";
+  const VS={x:744,y:G.CYL.top,w:42,h:G.CYL.bot-G.CYL.top},vBase=Math.round(b.vol/2)*2,vY=v=>VS.y+VS.h/2-(v-b.vol)*(VS.h/12);
+  for(let d=-3;d<=3;d++){
+    const v=vBase+d*2,y=vY(v);if(y<VS.y+2||y>VS.y+VS.h-2)continue;
+    vTicks+=`<line class="ins-tick-l" x1="${VS.x+VS.w-13}" y1="${y.toFixed(1)}" x2="${VS.x+VS.w-2}" y2="${y.toFixed(1)}"/><text class="ins-num" x="${VS.x+3}" y="${(y+3.5).toFixed(1)}">${v}</text>`;
+  }
+  const cyl=`<g>
+   <rect x="${G.CYL.x}" y="330" width="${G.CYL.w}" height="166" rx="4" fill="url(#sea2GlassG)" stroke="var(--muted)" stroke-width="2"/>
+   <rect x="${G.CYL.x+4}" y="${wTop.toFixed(1)}" width="${G.CYL.w-8}" height="${(G.CYL.bot-wTop).toFixed(1)}" fill="#1d6fd1" opacity=".45"/>
+   <ellipse cx="${G.CYL.x+G.CYL.w/2}" cy="${wTop.toFixed(1)}" rx="${G.CYL.w/2-4}" ry="3" fill="#1d6fd1" opacity=".65"/>
+   ${cticks}
+   <text class="ins-lc" x="${G.CYL.x+G.CYL.w/2}" y="322" text-anchor="middle">mL · LC = 2 mL</text>
+   <rect x="${VS.x}" y="${VS.y}" width="${VS.w}" height="${VS.h}" rx="6" class="ins-plate"/>
+   ${vTicks}
+   <line x1="${VS.x+2}" y1="${vY(b.vol).toFixed(1)}" x2="${VS.x+VS.w-2}" y2="${vY(b.vol).toFixed(1)}" stroke="#d43a2f" stroke-width="2.4"/>
+   <text class="ins-lc" x="${VS.x+VS.w/2}" y="${VS.y+VS.h+16}" text-anchor="middle">${T("مكبّر","Magnified")}</text>
+  </g>`;
+  const W=G.WATCH,wb=G.WBTN,rb=G.RBTN;
+  const watch=`<g>
+   <rect x="${W.x}" y="${W.y}" width="${W.w}" height="${W.h}" rx="12" fill="url(#sea2PsuG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect x="${W.x+14}" y="${W.y+12}" width="${W.w-28}" height="50" rx="6" fill="#171f24"/>
+   <text x="${W.x+W.w/2}" y="${W.y+48}" text-anchor="middle" fill="#dfe7ea" font-size="27" font-weight="700" font-family="monospace" dir="ltr">${sea2WatchText(b.watchT||0)}</text>
+   <text x="${W.x+W.w/2}" y="${W.y+76}" text-anchor="middle" fill="${b.watchRun?"#7fb069":"#9fb2ba"}" font-size="10.5" font-weight="700">${b.watchRun?T("زمن الجمع يمرّ","COLLECTION TIME RUNNING"):T("زمن الجمع واقف","COLLECTION TIME HELD")}</text>
+   <rect x="${wb.x}" y="${wb.y}" width="${wb.w}" height="${wb.h}" rx="8" fill="${b.watchRun?"#8a5f06":"var(--teal)"}"/>
+   <text x="${wb.x+wb.w/2}" y="${wb.y+26}" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="700">${b.watchRun?T("إيقاف","Stop"):((b.watchT||0)>0?T("استئناف","Resume"):T("بدء","Start"))}</text>
+   <rect x="${rb.x}" y="${rb.y}" width="${rb.w}" height="${rb.h}" rx="8" fill="#46525b"/>
+   <text x="${rb.x+rb.w/2}" y="${rb.y+26}" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="700">${T("تصفير","Reset")}</text>
+  </g>`;
+  const TP=G.TAP;
+  const tap=`<g>
+   <rect x="${TP.cx-4}" y="${TP.cy+8}" width="8" height="26" class="ins-metal"/>
+   <g transform="rotate(${b.collecting?90:0} ${TP.cx} ${TP.cy})">
+    <circle cx="${TP.cx}" cy="${TP.cy}" r="${TP.r}" fill="var(--surface)" stroke="${b.collecting?"var(--teal)":"var(--red)"}" stroke-width="2.4"/>
+    <line x1="${TP.cx}" y1="${TP.cy}" x2="${TP.cx}" y2="${TP.cy-TP.r+3}" stroke="${b.collecting?"var(--teal)":"var(--red)"}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="${TP.cx}" y1="${TP.cy}" x2="${(TP.cx+(TP.r-3)*0.866).toFixed(1)}" y2="${(TP.cy+(TP.r-3)*0.5).toFixed(1)}" stroke="${b.collecting?"var(--teal)":"var(--red)"}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="${TP.cx}" y1="${TP.cy}" x2="${(TP.cx-(TP.r-3)*0.866).toFixed(1)}" y2="${(TP.cy+(TP.r-3)*0.5).toFixed(1)}" stroke="${b.collecting?"var(--teal)":"var(--red)"}" stroke-width="2.2" stroke-linecap="round"/>
+   </g>
+   <circle class="ins-hub" cx="${TP.cx}" cy="${TP.cy}" r="2.6"/>
+   ${b.collecting&&hot?`<line x1="${TP.cx}" y1="336" x2="${TP.cx}" y2="${Math.max(338,wTop-4).toFixed(1)}" stroke="#1d6fd1" stroke-width="3" opacity=".7" stroke-linecap="round"/>`:""}
+  </g>`;
+  const J=G.JACKET;
+  const selFrame=(()=>{
+    if(b.sel==="V")return `<circle cx="${V.cx}" cy="${V.cy}" r="${V.r+7}" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.sel==="L")return `<rect x="${G.LVL.x-5}" y="${G.LVL.y-5}" width="${G.LVL.w+10}" height="${3*G.LVL.h+2*G.LVL.gap+10}" rx="9" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.sel==="T")return `<circle cx="${TP.cx}" cy="${TP.cy}" r="${TP.r+8}" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.sel==="W")return `<rect x="${W.x-5}" y="${W.y-5}" width="${W.w+10}" height="${W.h+10}" rx="14" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    const i=Object.keys(LAB_SEARLE_MATS).indexOf(b.mat);
+    return `<rect x="${TR.x+i*(TR.w+TR.gap)-4}" y="${TR.y-4}" width="${TR.w+8}" height="${TR.h+8}" rx="11" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  })();
+  return `
+   <defs>
+    <linearGradient id="sea2BarG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cols[0]}"/><stop offset=".35" stop-color="${cols[1]}"/><stop offset=".7" stop-color="${cols[2]}"/><stop offset="1" stop-color="${cols[3]}"/></linearGradient>
+    <linearGradient id="sea2ChestG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#77828a"/><stop offset=".3" stop-color="#c3ccd2"/><stop offset=".58" stop-color="#98a3ab"/><stop offset="1" stop-color="#68737b"/></linearGradient>
+    <linearGradient id="sea2TempG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d3382c" stop-opacity=".30"/><stop offset=".55" stop-color="#d3382c" stop-opacity="0"/><stop offset="1" stop-color="#1d6fd1" stop-opacity=".26"/></linearGradient>
+    <linearGradient id="sea2GlassG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfe4ea" stop-opacity=".55"/><stop offset=".5" stop-color="#eef7fa" stop-opacity=".30"/><stop offset="1" stop-color="#b9d2dc" stop-opacity=".55"/></linearGradient>
+    <linearGradient id="sea2WaterG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b9bd5" stop-opacity=".5"/><stop offset="1" stop-color="#1d6fd1" stop-opacity=".62"/></linearGradient>
+    <linearGradient id="sea2PsuG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c4850"/><stop offset="1" stop-color="#232d34"/></linearGradient>
+   </defs>
+   <ellipse cx="400" cy="502" rx="330" ry="6" fill="#000" opacity=".08"/>
+   <rect class="pp-bench" x="8" y="496" width="784" height="9"/>
+   <rect class="pp-benchfront" x="8" y="505" width="784" height="11"/>
+   ${tray}
+   ${hot?`<path d="M52 132 q5 -9 0 -17 q-5 -8 0 -15" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><path d="M112 132 q5 -9 0 -17 q-5 -8 0 -13" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>`:""}
+   ${valve}
+   <rect x="30" y="350" width="98" height="146" fill="url(#sea2ChestG)" opacity=".45" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="${G.CHEST.x}" y="${G.CHEST.y}" width="${G.CHEST.w}" height="${G.CHEST.h}" rx="6" fill="url(#sea2ChestG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect class="ins-metal" x="${G.CHEST.x-5}" y="${G.CHEST.y-8}" width="${G.CHEST.w+10}" height="10" rx="4"/>
+   ${gauge}
+   <rect class="ins-plate" x="44" y="222" width="70" height="16" rx="3"/>
+   <text class="sea-txt-sm" x="79" y="233.5" text-anchor="middle" style="fill:var(--ink);font-size:10px">${T("بخار · المستوى","Steam · level")}</text>
+   ${lvlBtns}
+   <rect x="134" y="232" width="470" height="22" fill="url(#sea2BarG)" stroke="var(--ink)" stroke-width="1.2"/>
+   ${hot?`<rect x="134" y="232" width="470" height="22" fill="url(#sea2TempG)"/>`:""}
+   <rect class="pp-shade" x="134" y="232" width="470" height="5"/>
+   <rect class="sea-brass" x="225" y="254" width="20" height="12" rx="3"/>
+   <rect class="sea-brass" x="405" y="254" width="20" height="12" rx="3"/>
+   <line x1="235" y1="282" x2="415" y2="282" stroke="var(--muted)" stroke-width="1"/>
+   <line x1="235" y1="276" x2="235" y2="288" stroke="var(--muted)" stroke-width="1"/>
+   <line x1="415" y1="276" x2="415" y2="288" stroke="var(--muted)" stroke-width="1"/>
+   <text class="sea-txt-sm" x="325" y="274" text-anchor="middle" style="fill:var(--ink)">L = ${b.L?b.L.toFixed(2):"–"} m</text>
+   ${sea2Thermo(G.TH1.tx,eT1,"T1")}
+   ${sea2Thermo(G.TH2.tx,eT2,"T2")}
+   <rect x="${J.x}" y="${J.y}" width="${J.w}" height="${J.h}" rx="12" fill="url(#sea2WaterG)"/>
+   <path d="M556 242 c4 -12 10 -12 14 0 c4 12 10 12 14 0 c4 -12 10 -12 14 0 c4 12 10 12 14 0" fill="none" stroke="#1d6fd1" stroke-width="3" opacity=".55"/>
+   <rect x="${J.x}" y="${J.y}" width="${J.w}" height="${J.h}" rx="12" fill="url(#sea2GlassG)" stroke="var(--muted)" stroke-width="2"/>
+   <rect class="ins-metal" x="604" y="176" width="12" height="34"/>
+   <rect class="ins-metal" x="604" y="176" width="102" height="12"/>
+   <rect class="ins-metal" x="694" y="188" width="12" height="118"/>
+   ${sea2ThermoW(G.TOUT.tx,eTout,T("خروج","Out"),G.TOUT.top)}
+   <rect class="ins-metal" x="572" y="279" width="12" height="201"/>
+   <rect class="ins-metal" x="533" y="468" width="51" height="12"/>
+   <rect class="ins-metal" x="539" y="452" width="12" height="22"/>
+   ${sea2ThermoW(G.TIN.tx,amb,T("دخول","In"))}
+   ${tap}
+   ${cyl}
+   ${watch}
+   <text class="ins-lc" x="400" y="322" text-anchor="middle">${LANG==="en"?LAB_SEARLE_MATS[b.mat].en+" bar":("قضيب "+LAB_SEARLE_MATS[b.mat].ar)} · ${T("جهاز سيرل","Searle's apparatus")}</text>
+   ${selFrame}`;
+}
+function buildSearle2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench,cw=SEA2.CW;
+  if(b.valveOpen===undefined)b.valveOpen=false;
+  if(b.watchT===undefined)b.watchT=0;
+  if(b.watchRun===undefined)b.watchRun=false;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="V";
+  if(!b.rowsBy)b.rowsBy={copper:[],aluminium:[],iron:[],steel:[]};
+  session.rows=b.rowsBy[b.mat];
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="sea2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="sea2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل جهاز سيرل: المس خلية معدن على صينية العينات لاختيار قضيبه، والمس عجلة صمام البخار لفتحه أو إغلاقه، والمس أزرار مستوى البخار على صندوق البخار، والمس عجلة الصنبور لبدء الجمع أو إيقافه، والمس زري ساعة الإيقاف المرسومة، والأسهم تنقّل الاختيار بين التحكمات","The Searle workspace: tap a metal cell on the sample tray to choose its bar, tap the steam valve wheel to open or close it, tap the steam level buttons on the steam chest, tap the tap wheel to start or stop collecting, tap the buttons of the drawn stopwatch, and the arrow keys move the selection between the controls")}"><svg id="sea2Svg" viewBox="0 0 ${SEA2.GEO.W} ${SEA2.GEO.H}" role="img" aria-label="${T("جهاز سيرل واقعي: صندوق بخار بصمام ومقياس ضغط وأزرار مستوى، وقضيب معدني بترمومترين مرسومين بمقياسين مكبرين، وسترة تبريد بترمومتري ماء، وأسطوانة جمع مدرجة بمقياس مكبر، وساعة إيقاف مرسومة","A realistic Searle apparatus: a steam chest with a valve, a pressure gauge and level buttons, a metal bar with two drawn thermometers with magnified scales, a cooling jacket with two water thermometers, a graduated collecting cylinder with a magnified scale, and a drawn stopwatch")}"></svg></div>
+   <div id="sea2Read" style="margin-top:6px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="sea2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="sea2Rec" style="flex:1;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   </div>
+   <p class="small lab-hint" id="sea2Hint"></p>
+   <div id="sea2TblPanel" style="display:none"></div>
+   <div id="sea2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#sea2Hint");
+  const svg=q("#sea2Svg");
+  const paintScene=()=>{
+    if(svg)svg.innerHTML=sea2SceneInner(session);
+    const gm=seaGeom(session,b.mat);
+    const st=q("#sea2State");
+    if(st)st.textContent=T("قضيب ","Bar: ")+(LANG==="en"?LAB_SEARLE_MATS[b.mat].en:LAB_SEARLE_MATS[b.mat].ar)
+      +T(" · الطول بين نقطتي القياس "," · length between the measuring points ")+"L = "+gm.L.toFixed(2)+" m"
+      +T(" · قطر القضيب "," · bar diameter ")+"d = "+gm.dMm+" mm"
+      +T(" · مساحة المقطع "," · cross-section ")+"A = "+(gm.A*1e4).toFixed(2)+" cm² = "+gm.A.toExponential(2)+" m²"
+      +T(" · الحرارة النوعية للماء "," · specific heat of water ")+"cw = "+cw+" J/(kg·K)"
+      +T(" · مستوى البخار: "," · steam level: ")+seaLevelName(b.levelKey||"med")
+      +T(" · صفوف هذا المعدن المحفوظة "," · this metal's rows kept ")+b.rowsBy[b.mat].length+T("، وإكمال معدن واحد يكفي."," , and completing one metal is enough.");
+    const rd=q("#sea2Read");
+    if(rd){
+      if(!b.valveOpen)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("صمام البخار مغلق: كل الترمومترات تقرأ حرارة ماء الدخول، والأسطوانة فارغة، والتسجيل مرفوض. افتح الصمام بلمس عجلته أعلى صندوق البخار.","The steam valve is closed: every thermometer reads the inlet water temperature, the cylinder is empty, and recording is refused. Open the valve by tapping its wheel on top of the steam chest.")}</p>`;
+      else if(b.collecting)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("الصنبور مفتوح والماء يُجمع: راقب المنحنى الهلالي في الأسطوانة وشريطه المكبر، وأغلق الصنبور بلمس عجلته بعد حجم كافٍ (٤٠ مل على الأقل)، ثم أوقف ساعة الإيقاف المرسومة.","The tap is open and water is collecting: watch the meniscus in the cylinder and its magnified strip, close the tap by tapping its wheel after enough volume (at least 40 mL), then stop the drawn stopwatch.")}</p>`;
+      else if(b.vol>0)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("أغلقت الصنبور: اقرأ الحجم عند أسفل المنحنى الهلالي على تدريج الأسطوانة وشريطها المكبر (أصغر تدريج ٢ مل)، وتأكد أن ساعة الإيقاف واقفة، ثم اضغط «تسجيل الصف» فتُختم قراءات الأدوات الواقفة نفسها.","The tap is closed: read the volume at the bottom of the meniscus on the cylinder scale and its magnified strip (least count 2 mL), make sure the stopwatch is stopped, then press Record row and the standing instrument readings themselves will be stamped.")}</p>`;
+      else rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("المنصة في الحالة المستقرة عند مستوى البخار المختار: اقرأ T1 وT2 على ترمومتري القضيب وشريطيهما المكبرين، وارتفاع حرارة الماء هو الفرق بين ترمومتري الخروج والدخول. افتح الصنبور بلمس عجلته وشغّل ساعة الإيقاف المرسومة بيدك في اللحظة نفسها تقريبًا.","The bench is in the steady state at the chosen steam level: read T1 and T2 on the two bar thermometers and their magnified strips, and the water temperature rise is the difference between the outlet and inlet thermometers. Open the tap by tapping its wheel and start the drawn stopwatch with your own hand at about the same instant.")}</p>`;
+    }
+    const tb=q("#sea2TblBtn");if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+b.rowsBy[b.mat].length+")";
+  };
+  const paint=()=>{paintScene();paintSearle2Data(session);};
+  session._sea2Paint=paint;
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#sea2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#sea2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  const setMetal=k=>{
+    if(k===b.mat||b.collecting)return;
+    b.mat=k;newSearleState(session);b.xMat=k;
+    b.watchT=0;b.watchRun=false;
+    session.rows=b.rowsBy[k];
+    paint();
+    hint.textContent=T("انتقلت إلى قضيب «","You moved to the «")+(LANG==="en"?LAB_SEARLE_MATS[k].en:LAB_SEARLE_MATS[k].ar)+T("»: حالاته المستقرة الثلاث عند مستويات البخار كما وُلّدت، وصفوف كل معدن محفوظة في جدوله واستخراجه.","» bar: its three steady states at the steam levels are exactly as generated, and every metal's rows are kept in its own table and extraction.");
+  };
+  const toggleValve=()=>{
+    b.valveOpen=!b.valveOpen;
+    if(!b.valveOpen)b.collecting=false;
+    paintScene();
+    hint.textContent=b.valveOpen?T("فُتح صمام البخار: وصل البخار إلى القضيب واستقرت الترمومترات عند قيم الحالة المستقرة لهذا المستوى، ويمكنك القياس والتسجيل.","The steam valve is open: steam has reached the bar and the thermometers have settled at this level's steady state values, and you can measure and record."):T("أُغلق صمام البخار: عادت المنصة إلى حالتها الباردة وكل الترمومترات تقرأ حرارة ماء الدخول، والتسجيل متوقف حتى تفتح الصمام.","The steam valve is closed: the bench is back to its cold state, every thermometer reads the inlet water temperature, and recording is paused until you open the valve.");
+  };
+  const toggleTap=()=>{
+    if(b.collecting){b.collecting=false;paintScene();return;}
+    if(!b.valveOpen){hint.textContent=T("صمام البخار مغلق: افتحه أولًا بلمس عجلته أعلى صندوق البخار، فمن دون بخار لا تصل حرارة إلى ماء التبريد.","The steam valve is closed: open it first by tapping its wheel on top of the steam chest, because without steam no heat reaches the cooling water.");return;}
+    if(b.vol>=100){hint.textContent=T("الأسطوانة ممتلئة: سجّل الصف الحالي أولًا.","The cylinder is full: record the current row first.");return;}
+    b.collecting=true;paintScene();
+  };
+  const toggleWatch=()=>{b.watchRun=!b.watchRun;paintScene();};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through the
+     letterbox aware transform, so the repaints (which replace
+     only the inner content) never drop a tap. Every tap acts at
+     pointerdown itself. Hit areas cover the whole drawing of
+     each control: the whole valve wheel, each whole level
+     button, the whole tap wheel, the whole drawn watch buttons
+     and each whole tray cell. This bench has no drag control,
+     so no drag can be cancelled here; taps are tracked per
+     pointerdown and never depend on a later pointerup. */
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/SEA2.GEO.W,r.height/SEA2.GEO.H);
+    const ox=(r.width-SEA2.GEO.W*sc)/2,oy=(r.height-SEA2.GEO.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  if(svg){
+    svg.addEventListener("pointerdown",e=>{
+      if(session.finished)return;
+      const p=svgPt(e),G=SEA2.GEO;
+      const TR=G.TRAY;
+      if(p.y>=TR.y&&p.y<=TR.y+TR.h){
+        const keys=Object.keys(LAB_SEARLE_MATS);
+        for(let i=0;i<keys.length;i++){
+          const x=TR.x+i*(TR.w+TR.gap);
+          if(p.x>=x&&p.x<=x+TR.w){b.sel="M";setMetal(keys[i]);return;}
+        }
+      }
+      if(Math.hypot(p.x-G.VALVE.cx,p.y-G.VALVE.cy)<=G.VALVE.r+9){b.sel="V";toggleValve();return;}
+      if(p.x>=G.LVL.x&&p.x<=G.LVL.x+G.LVL.w){
+        for(let i=0;i<3;i++){
+          const y=G.LVL.y+i*(G.LVL.h+G.LVL.gap);
+          if(p.y>=y&&p.y<=y+G.LVL.h){
+            b.sel="L";
+            if(seaSetLevel(session,i)){b.watchT=0;b.watchRun=false;paint();hint.textContent=T("مستوى بخار جديد: وصلت المنصة إلى حالته المستقرة الخاصة به وبدأ جمع جديد، فأعد قراءة الترمومترات واجمع حجمًا جديدًا لهذا المستوى.","A new steam level: the bench has reached this level's own steady state and a fresh collection has begun, so read the thermometers again and collect a fresh volume for this level.");}
+            return;
+          }
+        }
+      }
+      if(Math.hypot(p.x-G.TAP.cx,p.y-G.TAP.cy)<=G.TAP.r+11){b.sel="T";toggleTap();return;}
+      const wb=G.WBTN,rb=G.RBTN;
+      if(p.x>=wb.x&&p.x<=wb.x+wb.w&&p.y>=wb.y&&p.y<=wb.y+wb.h){b.sel="W";toggleWatch();return;}
+      if(p.x>=rb.x&&p.x<=rb.x+rb.w&&p.y>=rb.y&&p.y<=rb.y+rb.h){b.sel="W";b.watchRun=false;b.watchT=0;paintScene();hint.textContent=T("صُفّرت ساعة الإيقاف: زمن الجمع عاد إلى الصفر.","The stopwatch is reset: the collection time is back to zero.");return;}
+    });
+  }
+  const sceneBox=q("#sea2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const order=["M","V","L","T","W"];
+    let ix=order.indexOf(b.sel);if(ix<0)ix=1;
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.sel==="V")toggleValve();
+      else if(b.sel==="T")toggleTap();
+      else if(b.sel==="W")toggleWatch();
+      else if(b.sel==="L"){if(seaSetLevel(session,(b.level+1)%3)){b.watchT=0;b.watchRun=false;paint();}}
+      else{const keys=Object.keys(LAB_SEARLE_MATS);setMetal(keys[(keys.indexOf(b.mat)+1)%keys.length]);}
+      return;
+    }
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      const d=e.key==="ArrowRight"?1:-1;
+      if(b.sel==="L"){e.preventDefault();const ni=Math.max(0,Math.min(2,b.level+d));if(seaSetLevel(session,ni)){b.watchT=0;b.watchRun=false;paint();}}
+      else if(b.sel==="M"){e.preventDefault();const keys=Object.keys(LAB_SEARLE_MATS),ni=Math.max(0,Math.min(keys.length-1,keys.indexOf(b.mat)+d));setMetal(keys[ni]);}
+    }
+  });
+  q("#sea2Rec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.valveOpen){hint.textContent=T("صمام البخار مغلق: افتح الصمام بلمس عجلته أعلى صندوق البخار أولًا، فالقضيب بارد من دون بخار ولا يمكن تسجيل أي صف.","The steam valve is closed: open the valve by tapping its wheel on top of the steam chest first, because without steam the bar is cold and no row can be recorded.");return;}
+    if(b.collecting){hint.textContent=T("أغلق الصنبور أولًا بلمس عجلته وانتظر قراءة الحجم النهائية، ثم سجّل الصف.","Close the tap first by tapping its wheel and take the final volume reading, then record the row.");return;}
+    if(b.watchRun){hint.textContent=T("ساعة الإيقاف ما زالت تمرّ: أوقفها أولًا من زرها المرسوم، فالصف يُختم بزمنها الواقف نفسه.","The stopwatch is still running: stop it first from its drawn button, because the row is stamped with its standing time itself.");return;}
+    const V=Math.round(b.vol/SEA2.CYL_LC)*SEA2.CYL_LC;
+    if(!(V>0)){hint.textContent=T("لا حجم مجموع بعد: افتح الصنبور واجمع ماءً في الأسطوانة أولًا.","No volume collected yet: open the tap and collect water in the cylinder first.");return;}
+    if(V<40){hint.textContent=T("اجمع "+AR(40)+" مل على الأقل في كل قياس: أصغر تدريج في الأسطوانة "+AR(2)+" مل، فالحجم الأصغر من ذلك يجعل خطأ قراءة الحجم النسبي كبيرًا ويفسد قيمة k ولو كانت كل قراءاتك مثالية. افتح الصنبور واملأ الأسطوانة أكثر قبل التسجيل.","Collect at least 40 mL in every measurement: the cylinder's least count is 2 mL, so a smaller volume makes the relative volume reading error large and spoils k even if all your readings are perfect. Open the tap and fill the cylinder further before recording.");return;}
+    const tt=Math.floor((b.watchT||0)*100)/100;
+    if(!(tt>0)){hint.textContent=T("لا زمن جمع بعد: شغّل ساعة الإيقاف المرسومة بيدك أثناء الجمع، فالصف يُختم بزمنها الواقف.","No collection time yet: run the drawn stopwatch with your own hand while you collect, because the row is stamped with its standing time.");return;}
+    /* The row is stamped from the standing instruments alone:
+       T1 and T2 from the bar thermometers, the rise from the
+       two water thermometers, the volume from the meniscus at
+       the cylinder's 2 mL least count, and the time from the
+       stopped drawn watch, exactly as they stand at the press. */
+    const t1=b.T1,t2=b.T2,tin=b.Tin,tout=b.Tout,dTw=tout-tin;
+    const mdot=(V/1000)/tt;
+    const Q=mdot*cw*dTw;
+    const gm=seaGeom(session,b.mat);
+    const kk=Q*gm.L/(gm.A*(t1-t2));
+    b.rowsBy[b.mat].push({mat:b.mat,level:b.levelKey,L:gm.L,A:gm.A,T1:t1,T2:t2,Tin:tin,Tout:tout,dTw:dTw,V:V,t:tt,Q:Q,k:kk});
+    b.vol=0;b.collecting=false;b.watchT=0;b.watchRun=false;
+    paint();
+    hint.textContent=T("سُجّل الصف في جدول «","Row recorded in the table of «")+(LANG==="en"?LAB_SEARLE_MATS[b.mat].en:LAB_SEARLE_MATS[b.mat].ar)+T("» معلّمًا بمستوى بخاره وبالقيم الواقفة نفسها: ","» marked with its steam level and with the standing values themselves: ")+"T1 = "+t1+" °C, T2 = "+t2+" °C, ΔTw = "+dTw+" K, V = "+V+" mL, t = "+tt.toFixed(2)+" s."+T(" بدّل مستوى البخار وكرر القياس حتى تغطي المستويات الثلاثة بأربعة صفوف على الأقل لهذا المعدن، فيفتح الرسم والاستخراج."," Change the steam level and repeat the measurement until this metal has at least four rows covering all three levels, and the graph and extraction will unlock.");
+  };
+  paint();
+  /* One time base: this loop advances the drawn stopwatch and
+     the cylinder filling together from the same clock, so the
+     volume standing in the cylinder and the time standing on
+     the watch always belong to the same collection. */
+  let last=performance.now();
+  const loop=now=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    const dt=Math.min(0.05,(now-last)/1000);last=now;
+    let dirty=false;
+    if(b.watchRun){b.watchT=(b.watchT||0)+dt;dirty=true;}
+    if(b.collecting&&b.valveOpen){
+      b.vol=Math.min(100,b.vol+b.rate*dt);dirty=true;
+      if(b.vol>=100){b.collecting=false;hint.textContent=T("امتلأت الأسطوانة: أوقف ساعة الإيقاف المرسومة واقرأ الحجم.","The cylinder is full: stop the drawn stopwatch and read the volume.");}
+    }
+    if(dirty)paintScene();
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintSearle2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#sea2TblPanel"),pD=stage.querySelector("#sea2Data");
+  if(!pT||!pD)return;
+  const b=session.bench,rows=b.rowsBy[b.mat];
+  const mn0=LANG==="en"?LAB_SEARLE_MATS[b.mat].en:LAB_SEARLE_MATS[b.mat].ar;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول قضيب «","Table of the «")}${mn0}${T("» وحده: لكل معدن جدوله ورسمه واستخراجه المحفوظة، وإكمال معدن واحد يكفي لإنهاء التجربة. كل صف يختم قراءات الأدوات الواقفة نفسها: حرارتا القضيب من ترمومتريه، وارتفاع حرارة الماء من ترمومتري الدخول والخروج، والحجم من المنحنى الهلالي عند أصغر تدريج ٢ مل، والزمن من ساعة الإيقاف المرسومة الواقفة.","» bar alone: every metal keeps its own table, graph and extraction, and completing one metal is enough to finish the experiment. Every row stamps the standing instrument readings themselves: the bar temperatures from its two thermometers, the water rise from the inlet and outlet thermometers, the volume from the meniscus at the 2 mL least count, and the time from the stopped drawn stopwatch.")}</p>`;
+  if(rows.length){
+    th+=`<table class="tt"><thead><tr><th>${T("البخار","Steam")}</th><th dir="ltr">T1 (°C)</th><th dir="ltr">T2 (°C)</th><th dir="ltr">ΔTw (K)</th><th dir="ltr">V (mL)</th><th dir="ltr">t (s)</th><th dir="ltr">Q (W)</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${seaLevelName(r.level)}</td><td dir="ltr">${(+r.T1).toFixed(0)}</td><td dir="ltr">${(+r.T2).toFixed(0)}</td><td dir="ltr">${(+r.dTw).toFixed(0)}</td><td dir="ltr">${(+r.V).toFixed(0)}</td><td dir="ltr">${(+r.t).toFixed(2)}</td><td dir="ltr">${(+r.Q).toFixed(1)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delsea2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table>`;
+  }else{
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذا المعدن: افتح صمام البخار، واختر مستوى، واقرأ الترمومترات الأربعة على مقاييسها المكبرة، واجمع ماءً وسجّل.","No rows yet for this metal: open the steam valve, choose a level, read the four thermometers on their magnified scales, collect water, and record.")}</p>`;
+  }
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-delsea2]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.delsea2,1);if(session._sea2Paint)session._sea2Paint();});
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: معامل التوصيل من ميل خط الحرارة ضد فرق حرارة القضيب","Graph and extraction: the conductivity from the slope of the heat rate against the bar temperature difference")}</h3>`;
+  const mats=Object.keys(LAB_SEARLE_MATS).filter(mk=>b.rowsBy[mk].length);
+  if(!b.xMat||!LAB_SEARLE_MATS[b.xMat])b.xMat=mats.indexOf(b.mat)>=0?b.mat:(mats[0]||b.mat);
+  const chipMats=mats.slice();
+  if(chipMats.indexOf(b.xMat)<0)chipMats.push(b.xMat);
+  out+=`<div class="lab-matrow" id="sea2XMats">${chipMats.map(mk=>`<button type="button" class="lab-chip${mk===b.xMat?" on":""}" data-xmatsea2="${mk}">${LANG==="en"?LAB_SEARLE_MATS[mk].en:LAB_SEARLE_MATS[mk].ar} (${b.rowsBy[mk].length})</button>`).join("")}</div>`;
+  const grp=seaGroup(session,b.xMat),rs=b.rowsBy[b.xMat];
+  const lvls=new Set(rs.map(r=>r.level)).size;
+  const mn=LANG==="en"?LAB_SEARLE_MATS[b.xMat].en:LAB_SEARLE_MATS[b.xMat].ar;
+  if(rs.length<4||lvls<3){
+    out+=`<p class="small" style="margin:8px 0 0">${T("سجّل "+AR(4)+" صفوف على الأقل لمعدن واحد تغطي مستويات البخار الثلاثة كلها لفتح الرسم والاستخراج. معدنك المختار «","Record at least 4 rows for one metal covering all three steam levels to unlock the graph and extraction. Your selected metal «")}${mn}${T("» له الآن ","» currently has ")}${rs.length}${T(" من "+AR(4)+" صفوف، وتغطي "," of 4 rows, covering ")}${lvls}${T(" من "+AR(3)+" مستويات."," of 3 levels.")}</p>`;
+    pD.innerHTML=out;
+    pD.querySelectorAll("button[data-xmatsea2]").forEach(x=>x.onclick=()=>{b.xMat=x.dataset.xmatsea2;paintSearle2Data(session);});
+    return;
+  }
+  /* Through-origin least squares fit of the learner's own rows,
+     the shipped fit: slope = sum((T1 - T2) x Q) / sum((T1 - T2)^2),
+     because no temperature difference means no heat flow. k then
+     follows from the slope with the group's bench geometry
+     (seaGeom, the givens line's own source). */
+  let sxx=0,sxy=0;rs.forEach(r=>{const x=r.T1-r.T2;sxx+=x*x;sxy+=x*r.Q;});
+  const slope=sxx?sxy/sxx:0;
+  if(!(slope>0)){
+    out+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    pD.innerHTML=out;
+    pD.querySelectorAll("button[data-xmatsea2]").forEach(x=>x.onclick=()=>{b.xMat=x.dataset.xmatsea2;paintSearle2Data(session);});
+    return;
+  }
+  const kVal=slope*grp.L/grp.A,acc=LAB_SEARLE_MATS[b.xMat].k;
+  const pctErr=Math.abs(kVal-acc)/acc*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  out+=labPlot12(rs.map(r=>({x:r.T1-r.T2,y:r.Q})),{prefix:"sea2G",aria:T("رسم معدل الحرارة مقابل فرق حرارة القضيب مع خط أفضل مطابقة يمر بنقطة الأصل","Scatter graph of heat rate against bar temperature difference with a best fit line through the origin"),xTitle:T("فرق حرارة القضيب T1 − T2 (K)","Bar temperature difference T1 − T2 (K)"),yTitle:T("معدل الحرارة Q (واط)","Heat rate Q (W)"),zeroX:true,zeroY:true,fit:{slope:slope,inter:0},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+  out+=`<p class="lab-eq" dir="ltr">Q = ${slope.toFixed(3)} · (T1 − T2)</p>`;
+  let xMin=Infinity,xMaxR=0;rs.forEach(r=>{const x=r.T1-r.T2;xMin=Math.min(xMin,x);xMaxR=Math.max(xMaxR,x);});
+  const xSpan=xMaxR-xMin,dQ=slope*xSpan;
+  out+=`<div class="lab-extract">
+   <div class="lab-xrow"><span>${T("مدى فرق حرارة القضيب لصفوفك Δ(T1 − T2)","Bar temperature difference span of your rows, Δ(T1 − T2)")}</span><b dir="ltr">${xSpan.toFixed(0)} K</b></div>
+   <div class="lab-xrow"><span>${T("تغيّر Q على هذا المدى ΔQ","Change of Q across that span, ΔQ")}</span><b dir="ltr">${dQ.toFixed(1)} W</b></div>
+   <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = ΔQ ÷ Δ(T1 − T2)","Slope of the best fit line = ΔQ ÷ Δ(T1 − T2)")}</span><b dir="ltr">${dQ.toFixed(1)} ÷ ${xSpan.toFixed(0)} = ${slope.toFixed(3)} W/K</b></div>
+   <div class="lab-xrow"><span>${T("معامل التوصيل k الذي استخرجته: ","Your extracted conductivity k for ")}${mn}</span><b dir="ltr">${kVal.toFixed(0)} W/(m·K)</b></div>
+   <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">k = slope × L / A = ${slope.toFixed(3)} × ${grp.L.toFixed(2)} / ${grp.A.toExponential(2)}</p>
+   <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc} W/(m·K)</b></div>
+   <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+  </div>
+  <button class="btn primary block" id="sea2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pD.innerHTML=out;
+  pD.querySelectorAll("button[data-xmatsea2]").forEach(x=>x.onclick=()=>{b.xMat=x.dataset.xmatsea2;paintSearle2Data(session);});
+  const fb=pD.querySelector("#sea2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    try{window.LAB_REPORT={n:4,rows:rs.map(r=>[r.mat,r.level,+r.T1,+r.T2,+r.dTw,+r.V,+r.t.toFixed(2),+r.Q.toFixed(1)]),meta:{mat:b.xMat,L:grp.L,A:grp.A,slope:+slope.toFixed(3),kExt:+kVal.toFixed(0),kAcc:acc},result:{sym:"k",value:+kVal.toFixed(0),unit:"W/(m·K)",accepted:acc,errPct:pctErr}};}catch(e){}
+    const explain=T(
+      "قست التوصيل الحراري بجهاز سيرل بنفسك عبر سلسلة من الحالات المستقرة: عند كل مستوى من مستويات البخار الثلاثة قرأت حرارتي نقطتي القضيب على الترمومترين المرسومين، وحسبت ارتفاع حرارة ماء التبريد من قراءتي الدخول والخروج، وقست معدل تدفق الماء بجمع حجم في الأسطوانة المدرجة على زمن قسته بساعة الإيقاف المرسومة. ثم رسمت معدل الحرارة Q مقابل فرق حرارة القضيب (T1 ناقص T2) من صفوفك أنت، فجاء ميل خط أفضل مطابقة المار بنقطة الأصل "+slope.toFixed(3)+" واط/K. ولأن الميل يساوي k في A مقسومًا على L، استخرجت k لمعدن "+mn+" مساوية "+kVal.toFixed(0)+" واط/(م·K)، مقابل القيمة المقبولة "+acc+" واط/(م·K)، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. اتفاق الجانبين عند كل مستوى هو قلب طريقة سيرل: الحرارة التي تعبر القضيب هي نفسها التي يحملها الماء بعيدًا، وثبات k نفسه عبر المستويات الثلاثة هو ما جعل خطك مستقيمًا.",
+      "You measured thermal conductivity with Searle's apparatus yourself through a series of steady states: at each of the three steam levels you read the two bar point temperatures on the drawn thermometers, worked out the cooling water temperature rise from the inlet and outlet readings, and measured the water flow rate by collecting a volume in the graduated cylinder over a time you measured with the drawn stopwatch. You then plotted the heat rate Q against the bar temperature difference (T1 minus T2) from your own rows, and the slope of the best fit line through the origin came out as "+slope.toFixed(3)+" W/K. Because the slope equals k times A divided by L, you extracted k for "+mn+" as "+kVal.toFixed(0)+" W/(m·K), against the accepted value of "+acc+" W/(m·K), a percentage error of "+pctErr.toFixed(1)+"%. The agreement of the two sides at every level is the heart of Searle's method: the heat that crosses the bar is exactly the heat the water carries away, and k staying the same across the three levels is what made your line straight.");
+    completeExp(session.exp,score,explain);
+    if(session._sea2Paint)session._sea2Paint();
+  };
+}
+
+/* ---------------- Experiment 5: linear thermal expansion ---------------- */
+const EXP2={
+  RMIN:15,RMAX:85,RSTEP:5, /* target rise knob range and step, K (shipped slider range) */
+  GEO:{W:800,H:480,
+    TRAY:{x:16,y:8,w:188,h:52,gap:10}, /* metal sample tray cells */
+    VALVE:{cx:196,cy:94,r:23}, /* steam valve wheel on the inlet */
+    TH:{tx:308,top:66,bot:206},TMIN:-10,TMAX:110, /* rod thermometer scale */
+    STRIP:{x:342,y:66,w:40,h:140,win:6}, /* magnified strip, +-win deg */
+    GAUGE:{cx:656,cy:222,R:80}, /* dial gauge face */
+    SMALL:{cx:656,cy:264,r:20}, /* dial gauge small (mm) dial */
+    UNIT:{x:16,y:308,w:300,h:142}, /* steam regulator unit */
+    KNOB:{cx:92,cy:402,r:27}, /* target rise knob */
+    PADS:{y:384,h:36,minus:{x:150,w:38},plus:{x:194,w:38}}, /* rise step pads */
+    HEAT:{x:240,y:378,w:64,h:40}, /* heat pad */
+    COOL:{x:240,y:420,w:64,h:26} /* cool pad */
+  }
+};
+function exp2YOfT(t){const G=EXP2.GEO;return G.TH.bot-(t-G.TMIN)*(G.TH.bot-G.TH.top)/(G.TMAX-G.TMIN);}
+function exp2KnobAngle(rise){return -135+270*(rise-EXP2.RMIN)/(EXP2.RMAX-EXP2.RMIN);}
+function exp2SceneInner(session){
+  const b=session.bench,G=EXP2.GEO;
+  const tint=CAL_SAMP_TINT[b.mat]||CAL_SAMP_TINT.aluminium;
+  const sensed=b.valveOpen?b.dispT:b.T0;
+  const dL=b.valveOpen?+b.dispL.toFixed(2):0;
+  const TR=G.TRAY;
+  const tray=Object.keys(LAB_MATS).map((k,i)=>{
+    const x=TR.x+i*(TR.w+TR.gap),on=k===b.mat,tn=CAL_SAMP_TINT[k];
+    return `<g>
+     <rect x="${x}" y="${TR.y}" width="${TR.w}" height="${TR.h}" rx="9" fill="${on?"var(--surface2)":"var(--surface)"}" stroke="${on?"var(--teal)":"var(--line)"}" stroke-width="${on?2.4:1.2}"/>
+     <rect x="${x+10}" y="${TR.y+10}" width="30" height="15" rx="2" fill="${tn[0]}" stroke="${tn[1]}" stroke-width="1.3"/>
+     <text x="${x+48}" y="${TR.y+22}" font-size="13" font-weight="700" fill="var(--ink)">${LANG==="en"?LAB_MATS[k].en:LAB_MATS[k].ar}</text>
+     <text x="${x+10}" y="${TR.y+43}" font-size="11" fill="var(--muted)">${T("صفوف محفوظة: ","rows kept: ")}${b.rowsBy[k].length}</text>
+    </g>`;
+  }).join("");
+  /* rod thermometer with its magnified strip */
+  let ticks="";
+  for(let t=G.TMIN;t<=G.TMAX;t++){
+    const y=exp2YOfT(t),len=t%10===0?11:(t%5===0?8:5);
+    ticks+=`<line class="${t%10===0?"ins-tick-l":"ins-tick"}" x1="${G.TH.tx+8}" y1="${y.toFixed(1)}" x2="${G.TH.tx+8+len}" y2="${y.toFixed(1)}"/>`;
+    if(t%10===0)ticks+=`<text class="ins-num" x="${G.TH.tx+26}" y="${(y+3.5).toFixed(1)}" text-anchor="end">${t}</text>`;
+  }
+  const cTop=exp2YOfT(Math.max(G.TMIN,Math.min(G.TMAX,sensed))),bulbY=G.TH.bot+13;
+  const S=G.STRIP,sY=v=>S.y+S.h/2-(v-sensed)*(S.h/(2*S.win));
+  let sTicks="";
+  for(let d=-S.win;d<=S.win;d++){
+    const v=Math.round(sensed)+d,y=sY(v);if(y<S.y+2||y>S.y+S.h-2)continue;
+    sTicks+=`<line class="ins-tick-l" x1="${S.x+S.w-13}" y1="${y.toFixed(1)}" x2="${S.x+S.w-2}" y2="${y.toFixed(1)}"/><text class="ins-num" x="${S.x+3}" y="${(y+3.5).toFixed(1)}">${v}</text>`;
+  }
+  const thermo=`<g>
+   <rect x="${G.TH.tx-16}" y="${G.TH.top-8}" width="44" height="${G.TH.bot-G.TH.top+34}" rx="8" class="ins-plate"/>
+   <rect x="${G.TH.tx-5}" y="${G.TH.top-2}" width="10" height="${G.TH.bot-G.TH.top+8}" rx="5" class="ins-glass"/>
+   <rect x="${G.TH.tx-2.2}" y="${cTop.toFixed(1)}" width="4.4" height="${(bulbY-cTop).toFixed(1)}" class="ins-liquid"/>
+   <circle cx="${G.TH.tx}" cy="${bulbY}" r="10" class="ins-glass"/><circle cx="${G.TH.tx}" cy="${bulbY}" r="6" class="ins-liquid"/>
+   ${ticks}
+   <text class="ins-unit" x="${G.TH.tx+4}" y="${G.TH.top-14}" text-anchor="middle">°C</text>
+   <rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="6" class="ins-plate"/>
+   ${sTicks}
+   <line x1="${S.x+2}" y1="${sY(sensed).toFixed(1)}" x2="${S.x+S.w-2}" y2="${sY(sensed).toFixed(1)}" stroke="#d43a2f" stroke-width="2.4"/>
+   <text class="ins-lc" x="${S.x+S.w/2}" y="${S.y+S.h+16}" text-anchor="middle">${T("مكبّر","Magnified")}</text>
+  </g>`;
+  /* dial gauge: the kit convention. The large needle makes one
+     revolution per 1 mm over 100 divisions (0.01 mm each); the
+     small dial counts whole millimetres, one revolution per
+     10 mm. All angles derive from the standing dL alone. */
+  const GC=G.GAUGE,SM=G.SMALL;
+  const gpt=(a,r)=>[GC.cx+r*Math.sin(a),GC.cy-r*Math.cos(a)];
+  let gticks="";
+  for(let d=0;d<100;d++){
+    const a=d*3.6*Math.PI/180,maj=d%10===0;
+    const p1=gpt(a,GC.R-2),p2=gpt(a,GC.R-(maj?15:8));
+    gticks+=`<line class="${maj?"ins-tick-l":"ins-tick"}" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+    if(maj){const pn=gpt(a,GC.R-27);gticks+=`<text class="ins-num" x="${pn[0].toFixed(1)}" y="${(pn[1]+3.5).toFixed(1)}" text-anchor="middle">${d}</text>`;}
+  }
+  let ct="";
+  for(let k=0;k<10;k++){
+    const a=k*36*Math.PI/180;
+    const p1=[SM.cx+SM.r*Math.sin(a),SM.cy-SM.r*Math.cos(a)],p2=[SM.cx+(SM.r-5)*Math.sin(a),SM.cy-(SM.r-5)*Math.cos(a)];
+    ct+=`<line class="ins-tick" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+    const pn=[SM.cx+(SM.r-11.5)*Math.sin(a),SM.cy-(SM.r-11.5)*Math.cos(a)];
+    ct+=`<text x="${pn[0].toFixed(1)}" y="${(pn[1]+2.2).toFixed(1)}" text-anchor="middle" style="font-size:6.5px" class="ins-num-sm">${k}</text>`;
+  }
+  const na=(((dL%1)+1)%1)*2*Math.PI,nd=gpt(na,GC.R-19),tl=gpt(na+Math.PI,13);
+  const ca=(dL%10)*36*Math.PI/180,cnd=[SM.cx+(SM.r-3.5)*Math.sin(ca),SM.cy-(SM.r-3.5)*Math.cos(ca)];
+  const gauge=`<g>
+   <rect class="ins-metal" x="${GC.cx-9}" y="${GC.cy+GC.R+2}" width="18" height="142"/>
+   <rect x="540" y="226" width="38" height="9" class="ins-metal"/>
+   <circle class="ins-metal" cx="${GC.cx}" cy="${GC.cy}" r="${GC.R+6}"/>
+   <circle class="ins-face" cx="${GC.cx}" cy="${GC.cy}" r="${GC.R}"/>
+   ${gticks}
+   <circle class="ins-face" cx="${SM.cx}" cy="${SM.cy}" r="${SM.r}"/>
+   ${ct}
+   <line class="ins-needle" x1="${cnd[0].toFixed(1)}" y1="${cnd[1].toFixed(1)}" x2="${SM.cx}" y2="${SM.cy}" style="stroke-width:1.6"/>
+   <text class="ins-num-sm" x="${SM.cx}" y="${SM.cy+SM.r+11}" text-anchor="middle">mm</text>
+   <line class="ins-needle" x1="${tl[0].toFixed(1)}" y1="${tl[1].toFixed(1)}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
+   <circle class="ins-hub" cx="${GC.cx}" cy="${GC.cy}" r="6"/>
+   <text class="ins-lc" x="${GC.cx}" y="${GC.cy-GC.R+22}" text-anchor="middle">LC = 0.01 mm</text>
+  </g>`;
+  const V=G.VALVE;
+  const valve=`<g>
+   <g transform="rotate(${b.valveOpen?90:0} ${V.cx} ${V.cy})">
+    <circle cx="${V.cx}" cy="${V.cy}" r="${V.r}" fill="var(--surface)" stroke="${b.valveOpen?"var(--teal)":"var(--red)"}" stroke-width="2.6"/>
+    <line x1="${V.cx}" y1="${V.cy}" x2="${V.cx}" y2="${V.cy-V.r+4}" stroke="${b.valveOpen?"var(--teal)":"var(--red)"}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="${V.cx}" y1="${V.cy}" x2="${(V.cx+(V.r-4)*0.866).toFixed(1)}" y2="${(V.cy+(V.r-4)*0.5).toFixed(1)}" stroke="${b.valveOpen?"var(--teal)":"var(--red)"}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="${V.cx}" y1="${V.cy}" x2="${(V.cx-(V.r-4)*0.866).toFixed(1)}" y2="${(V.cy+(V.r-4)*0.5).toFixed(1)}" stroke="${b.valveOpen?"var(--teal)":"var(--red)"}" stroke-width="2.2" stroke-linecap="round"/>
+   </g>
+   <circle class="ins-hub" cx="${V.cx}" cy="${V.cy}" r="3"/>
+   <text class="ins-lc" x="${V.cx}" y="${V.cy-V.r-8}" text-anchor="middle">${T("صمام البخار","Steam valve")}</text>
+  </g>`;
+  /* regulator unit: screen, rise knob with detent ticks, step
+     pads (the fine control), heat and cool pads */
+  const U=G.UNIT,KB=G.KNOB,PD=G.PADS,HT=G.HEAT,CL=G.COOL;
+  const ka=exp2KnobAngle(b.rise)*Math.PI/180;
+  const kx=KB.cx+Math.sin(ka)*(KB.r-9),ky=KB.cy-Math.cos(ka)*(KB.r-9);
+  let kTicks="";
+  for(let tv=EXP2.RMIN;tv<=EXP2.RMAX;tv+=10){
+    const a=exp2KnobAngle(tv)*Math.PI/180;
+    const x1=KB.cx+Math.sin(a)*(KB.r+5),y1=KB.cy-Math.cos(a)*(KB.r+5),x2=KB.cx+Math.sin(a)*(KB.r+11),y2=KB.cy-Math.cos(a)*(KB.r+11);
+    kTicks+=`<line class="ins-tick" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/><text class="ins-num" x="${(KB.cx+Math.sin(a)*(KB.r+22)).toFixed(1)}" y="${(KB.cy-Math.cos(a)*(KB.r+22)+3.5).toFixed(1)}" text-anchor="middle">${tv}</text>`;
+  }
+  const unit=`<g>
+   <rect x="${U.x}" y="${U.y}" width="${U.w}" height="${U.h}" rx="10" fill="url(#exp2PsuG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect x="${U.x+150}" y="${U.y+10}" width="138" height="52" rx="6" fill="#171f24"/>
+   <text x="${U.x+156}" y="${U.y+31}" fill="#dfe7ea" font-size="12.5" font-weight="700" dir="ltr">ΔT target = ${b.rise} K</text>
+   <text x="${U.x+156}" y="${U.y+51}" fill="${!b.valveOpen?"#e0483e":(b.heating?"#f5c542":(b.heated?"#7fb069":"#9fb2ba"))}" font-size="11" dir="ltr">${!b.valveOpen?T("الصمام مغلق","VALVE CLOSED"):(b.heating?T("يُسخّن...","HEATING..."):(b.heated?("T2 = "+b.T2+" °C"):T("جاهز","READY")))}</text>
+   ${kTicks}
+   <circle cx="${KB.cx}" cy="${KB.cy}" r="${KB.r}" fill="#2b353d" stroke="#5d6b78" stroke-width="1.6"/>
+   <line x1="${KB.cx}" y1="${KB.cy}" x2="${kx.toFixed(1)}" y2="${ky.toFixed(1)}" stroke="#f5c542" stroke-width="3.4" stroke-linecap="round"/>
+   <circle cx="${KB.cx}" cy="${KB.cy}" r="5" fill="#5d6b78"/>
+   <rect x="${PD.minus.x}" y="${PD.y}" width="${PD.minus.w}" height="${PD.h}" rx="8" fill="#46525b"/>
+   <text x="${PD.minus.x+PD.minus.w/2}" y="${PD.y+29}" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700">−</text>
+   <rect x="${PD.plus.x}" y="${PD.y}" width="${PD.plus.w}" height="${PD.h}" rx="8" fill="#46525b"/>
+   <text x="${PD.plus.x+PD.plus.w/2}" y="${PD.y+29}" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700">+</text>
+   <rect x="${HT.x}" y="${HT.y}" width="${HT.w}" height="${HT.h}" rx="8" fill="${b.heating?"#8a5f06":(b.valveOpen&&!b.heated?"#c2501e":"#5d6b78")}"/>
+   <text x="${HT.x+HT.w/2}" y="${HT.y+26}" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">${b.heating?T("يسخّن...","Heating..."):(b.heated?T("تم","Done"):T("تسخين","HEAT"))}</text>
+   <rect x="${CL.x}" y="${CL.y}" width="${CL.w}" height="${CL.h}" rx="8" fill="#46525b"/>
+   <text x="${CL.x+CL.w/2}" y="${CL.y+19}" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">${T("تبريد","COOL")}</text>
+  </g>`;
+  const heatF=Math.max(0,Math.min(1,(sensed-b.T0)/60));
+  const selFrame=(()=>{
+    if(b.sel==="V")return `<circle cx="${V.cx}" cy="${V.cy}" r="${V.r+7}" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.sel==="K")return `<circle cx="${KB.cx}" cy="${KB.cy}" r="${KB.r+7}" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.sel==="H")return `<rect x="${HT.x-4}" y="${HT.y-4}" width="${HT.w+8}" height="${HT.h+8}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    const i=Object.keys(LAB_MATS).indexOf(b.mat);
+    return `<rect x="${TR.x+i*(TR.w+TR.gap)-4}" y="${TR.y-4}" width="${TR.w+8}" height="${TR.h+8}" rx="11" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  })();
+  return `
+   <defs>
+    <linearGradient id="exp2SteelG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#aeb6bb"/><stop offset=".3" stop-color="#dde3e6"/><stop offset=".58" stop-color="#b4bdc2"/><stop offset="1" stop-color="#868f95"/></linearGradient>
+    <linearGradient id="exp2RodG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tint[0]}"/><stop offset="1" stop-color="${tint[1]}"/></linearGradient>
+    <linearGradient id="exp2PsuG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c4850"/><stop offset="1" stop-color="#232d34"/></linearGradient>
+   </defs>
+   <ellipse cx="400" cy="456" rx="330" ry="6" fill="#000" opacity=".08"/>
+   <rect class="pp-bench" x="8" y="450" width="784" height="9"/>
+   <rect class="pp-benchfront" x="8" y="459" width="784" height="11"/>
+   ${tray}
+   <rect class="ins-metal" x="189" y="112" width="14" height="102"/>
+   ${valve}
+   <rect x="226" y="248" width="12" height="202" fill="url(#exp2SteelG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="492" y="248" width="12" height="202" fill="url(#exp2SteelG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="138" y="206" width="34" height="56" rx="4" fill="url(#exp2SteelG)" stroke="var(--ink)" stroke-width="1.3"/>
+   <rect x="170" y="212" width="392" height="38" rx="10" fill="url(#exp2SteelG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <rect x="170" y="212" width="392" height="10" rx="5" fill="#ffffff" opacity=".18"/>
+   <rect x="178" y="225" width="368" height="12" rx="6" fill="url(#exp2RodG)" stroke="var(--ink)" stroke-width="1"/>
+   ${heatF>0.05&&b.valveOpen?`<rect x="178" y="225" width="368" height="12" rx="6" fill="#d3382c" opacity="${(0.28*heatF).toFixed(2)}"/>`:""}
+   <rect x="540" y="222" width="10" height="18" fill="url(#exp2RodG)" stroke="var(--ink)" stroke-width="1"/>
+   ${thermo}
+   ${gauge}
+   ${unit}
+   <text class="ins-lc" x="366" y="282" text-anchor="middle">${LANG==="en"?LAB_MATS[b.mat].en+" rod, L0 = 1.000 m":("قضيب "+LAB_MATS[b.mat].ar+"، L0 = 1.000 م")}</text>
+   ${selFrame}`;
+}
+function buildExp2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const L0M=def.model.L0;
+  if(b.valveOpen===undefined)b.valveOpen=false;
+  if(b.dispT===undefined)b.dispT=b.T0;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="K";
+  if(!b.rowsBy)b.rowsBy={aluminium:[],copper:[],iron:[],brass:[]};
+  session.rows=b.rowsBy[b.mat];
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="exp2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="exp2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل تجربة التمدد الطولي: المس خلية معدن على صينية العينات لاختيار قضيبه، والمس عجلة صمام البخار لفتحه أو إغلاقه، وأدر قرص ارتفاع الحرارة المستهدف بسحبه دائريًا أو بوسادتي خطوته، والمس وسادة التسخين أو التبريد على منظّم البخار، والأسهم تنقّل الاختيار بين التحكمات","The linear expansion workspace: tap a metal cell on the sample tray to choose its rod, tap the steam valve wheel to open or close it, turn the target rise knob by dragging it round or with its step pads, tap the heat or cool pad on the steam regulator, and the arrow keys move the selection between the controls")}"><svg id="exp2Svg" viewBox="0 0 ${EXP2.GEO.W} ${EXP2.GEO.H}" role="img" aria-label="${T("منصة تمدد طولي واقعية: قضيب معدني في غلاف بخار بصمام، وترمومتر مرسوم بمقياس مكبر، ومقياس قرصي مرسوم بقرص صغير للملليمترات، ومنظّم بخار بقرص ارتفاع حرارة ووسادتي خطوة ووسادة تسخين","A realistic linear expansion bench: a metal rod in a steam jacket with a valve, a drawn thermometer with a magnified scale, a drawn dial gauge with a small millimetre dial, and a steam regulator with a rise knob, step pads and a heat pad")}"></svg></div>
+   <div id="exp2Read" style="margin-top:6px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="exp2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="exp2Rec" style="flex:1;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   </div>
+   <p class="small lab-hint" id="exp2Hint"></p>
+   <div id="exp2TblPanel" style="display:none"></div>
+   <div id="exp2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#exp2Hint");
+  const svg=q("#exp2Svg");
+  const paintScene=()=>{
+    if(svg)svg.innerHTML=exp2SceneInner(session);
+    const st=q("#exp2State");
+    if(st)st.textContent=T("قضيب ","Rod: ")+(LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar)
+      +T(" · طول القضيب "," · rod length ")+"L0 = "+L0M.toFixed(3)+" m"
+      +T(" · الحرارة الابتدائية المعلنة "," · stated initial temperature ")+"T0 = "+b.T0+" °C"
+      +T(" · صفوف هذا المعدن المحفوظة "," · this metal's rows kept ")+b.rowsBy[b.mat].length+T("، وإكمال معدن واحد يكفي."," , and completing one metal is enough.");
+    const rd=q("#exp2Read");
+    if(rd){
+      if(!b.valveOpen)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("صمام البخار مغلق: القضيب بارد عند T0 وإبرة المقياس القرصي عند الصفر، والتسجيل مرفوض. افتح الصمام بلمس عجلته على مدخل البخار أعلى الغلاف.","The steam valve is closed: the rod is cold at T0, the dial gauge needle rests at zero, and recording is refused. Open the valve by tapping its wheel on the steam inlet above the jacket.")}</p>`;
+      else if(b.heating)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("القضيب يسخّن: راقب عمود الترمومتر وإبرة المقياس القرصي يتحركان معًا من الساعة نفسها حتى يستقرا.","The rod is heating: watch the thermometer column and the dial gauge needle move together from the same clock until they settle.")}</p>`;
+      else if(b.heated)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("استقر القضيب عند حرارته النهائية: اقرأ الحرارة النهائية على الترمومتر وشريطه المكبر، والاستطالة على المقياس القرصي (الملليمترات الكاملة من قرصه الصغير وأقسام إبرته الكبيرة في 0.01 مم)، ثم اضغط «تسجيل الصف» فتُختم القراءتان الواقفتان نفسيهما ويبرد القضيب استعدادًا للتشغيل التالي.","The rod has settled at its final temperature: read the final temperature on the thermometer and its magnified strip, and the expansion on the dial gauge (the whole millimetres from its small dial and the large needle's divisions times 0.01 mm), then press Record row and the two standing readings themselves will be stamped, and the rod cools ready for the next run.")}</p>`;
+      else rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("اختر ارتفاع الحرارة المستهدف بقرص المنظّم المرسوم (اسحبه دائريًا أو دقّق بوسادتي الخطوة ±٥ K)، ثم المس وسادة «تسخين» على المنظّم.","Choose the target temperature rise with the drawn regulator knob (drag it round, or fine-step it with the ±5 K step pads), then tap the HEAT pad on the regulator.")}</p>`;
+    }
+    const tb=q("#exp2TblBtn");if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+b.rowsBy[b.mat].length+")";
+  };
+  const paint=()=>{paintScene();paintExp2Data(session);};
+  session._exp2Paint=paint;
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#exp2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#exp2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  const setRise=v=>{b.rise=Math.max(EXP2.RMIN,Math.min(EXP2.RMAX,Math.round(v/EXP2.RSTEP)*EXP2.RSTEP));paintScene();};
+  const resetRun=()=>{resetExpRun(session);};
+  const toggleValve=()=>{
+    b.valveOpen=!b.valveOpen;
+    if(!b.valveOpen)resetRun();
+    paint();
+    hint.textContent=b.valveOpen?T("فُتح صمام البخار: وصل البخار إلى غلاف القضيب، ويمكنك التسخين والقياس والتسجيل.","The steam valve is open: steam has reached the rod's jacket, and you can heat, measure and record."):T("أُغلق صمام البخار: عادت المنصة إلى حالتها الباردة، والترمومتر عند الحرارة الابتدائية وإبرة المقياس عند الصفر، والتسجيل متوقف حتى تفتح الصمام.","The steam valve is closed: the bench is back to its cold state, the thermometer at the initial temperature and the gauge needle at zero, and recording is paused until you open the valve.");
+  };
+  const startHeat=()=>{
+    if(!b.valveOpen){hint.textContent=T("صمام البخار مغلق: افتحه أولًا بلمس عجلته على مدخل البخار أعلى الغلاف، فمن دون بخار لا يسخن القضيب ولا يتمدد.","The steam valve is closed: open it first by tapping its wheel on the steam inlet above the jacket, because without steam the rod does not heat up or expand.");return;}
+    if(b.heated||b.heating)return;
+    b.T2=b.T0+b.rise;
+    b.dL=Math.round(LAB_MATS[b.mat].alpha*L0M*1e-3*b.rise*100)/100;
+    b.dispT=b.T0;b.dispL=0;
+    b.heating=true;paintScene();
+    const t0=performance.now(),to=b.dL,T0c=b.T0,dTc=b.rise;
+    const stepFn=now=>{
+      if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+      if(!b.heating)return;
+      const p=Math.min(1,(now-t0)/1100),ease=1-Math.pow(1-p,2);
+      b.dispL=to*ease;
+      b.dispT=T0c+dTc*ease;
+      paintScene();
+      if(p<1)window.__raf=requestAnimationFrame(stepFn);
+      else{b.heating=false;b.heated=true;b.dispL=to;b.dispT=b.T2;paintScene();}
+    };
+    window.__raf=requestAnimationFrame(stepFn);
+  };
+  const coolRod=()=>{
+    if(b.heating)return;
+    resetRun();paint();
+    hint.textContent=T("برد القضيب وعادت إبرة المقياس إلى الصفر.","The rod has cooled and the gauge needle is back to zero.");
+  };
+  const setMetal=k=>{
+    if(k===b.mat||b.heating)return;
+    b.mat=k;session.rows=b.rowsBy[k];resetRun();paint();
+    hint.textContent=T("انتقلت إلى قضيب «","You moved to the «")+(LANG==="en"?LAB_MATS[k].en:LAB_MATS[k].ar)+T("»: صفوف كل معدن محفوظة في جدوله واستخراجه، وإكمال معدن واحد يكفي.","» rod: every metal's rows are kept in its own table and extraction, and completing one metal is enough.");
+  };
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through the
+     letterbox aware transform, so the repaints (which replace
+     only the inner content) never drop a tap. Every tap acts at
+     pointerdown itself. Hit areas cover the whole drawing of
+     each control: the whole valve wheel, the whole knob disc,
+     each whole step pad, the whole heat and cool pads and each
+     whole tray cell. The knob drag is tracked by its pointer id
+     and ends only at pointerup or pointercancel for that same
+     id: a move that reports buttons = 0 never cancels it. */
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/EXP2.GEO.W,r.height/EXP2.GEO.H);
+    const ox=(r.width-EXP2.GEO.W*sc)/2,oy=(r.height-EXP2.GEO.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  let drag=null;
+  const knobSet=p=>{
+    let a=Math.atan2(p.x-EXP2.GEO.KNOB.cx,-(p.y-EXP2.GEO.KNOB.cy))*180/Math.PI;
+    a=Math.max(-135,Math.min(135,a));
+    setRise(EXP2.RMIN+(a+135)/270*(EXP2.RMAX-EXP2.RMIN));
+  };
+  if(svg){
+    svg.addEventListener("pointerdown",e=>{
+      if(session.finished||drag)return;
+      const p=svgPt(e),G=EXP2.GEO,KB=G.KNOB,PD=G.PADS,HT=G.HEAT,CL=G.COOL,TR=G.TRAY;
+      if(Math.hypot(p.x-G.VALVE.cx,p.y-G.VALVE.cy)<=G.VALVE.r+9){b.sel="V";toggleValve();return;}
+      const dk=Math.hypot(p.x-KB.cx,p.y-KB.cy);
+      if(dk<=KB.r+12){
+        b.sel="K";drag={id:e.pointerId};
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        knobSet(p);e.preventDefault();return;
+      }
+      if(p.y>=PD.y&&p.y<=PD.y+PD.h&&p.x>=PD.minus.x&&p.x<=PD.minus.x+PD.minus.w){b.sel="K";setRise(b.rise-EXP2.RSTEP);return;}
+      if(p.y>=PD.y&&p.y<=PD.y+PD.h&&p.x>=PD.plus.x&&p.x<=PD.plus.x+PD.plus.w){b.sel="K";setRise(b.rise+EXP2.RSTEP);return;}
+      if(p.x>=HT.x&&p.x<=HT.x+HT.w&&p.y>=HT.y&&p.y<=HT.y+HT.h){b.sel="H";startHeat();return;}
+      if(p.x>=CL.x&&p.x<=CL.x+CL.w&&p.y>=CL.y&&p.y<=CL.y+CL.h){b.sel="H";coolRod();return;}
+      if(p.y>=TR.y&&p.y<=TR.y+TR.h){
+        const keys=Object.keys(LAB_MATS);
+        for(let i=0;i<keys.length;i++){
+          const x=TR.x+i*(TR.w+TR.gap);
+          if(p.x>=x&&p.x<=x+TR.w){b.sel="M";setMetal(keys[i]);return;}
+        }
+      }
+    });
+    svg.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      knobSet(svgPt(e));
+    });
+    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    svg.addEventListener("pointerup",endDrag);
+    svg.addEventListener("pointercancel",endDrag);
+  }
+  const sceneBox=q("#exp2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const order=["M","V","K","H"];
+    let ix=order.indexOf(b.sel);if(ix<0)ix=2;
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      const d=e.key==="ArrowRight"?1:-1;
+      if(b.sel==="K")setRise(b.rise+d*EXP2.RSTEP);
+      else if(b.sel==="M"){const keys=Object.keys(LAB_MATS),ni=Math.max(0,Math.min(keys.length-1,keys.indexOf(b.mat)+d));setMetal(keys[ni]);}
+      else if(b.sel==="V")toggleValve();
+      else if(b.sel==="H")startHeat();
+      return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.sel==="V")toggleValve();
+      else if(b.sel==="H")startHeat();
+    }
+  });
+  q("#exp2Rec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.valveOpen){hint.textContent=T("صمام البخار مغلق: افتح الصمام بلمس عجلته على مدخل البخار أولًا، فالقضيب بارد من دون بخار ولا يمكن تسجيل أي صف.","The steam valve is closed: open the valve by tapping its wheel on the steam inlet first, because without steam the rod is cold and no row can be recorded.");return;}
+    if(b.heating){hint.textContent=T("انتظر حتى ينتهي التسخين وتستقر الإبرة.","Wait until the heating finishes and the needle settles.");return;}
+    if(!b.heated){hint.textContent=T("سخّن القضيب أولًا من وسادة التسخين على المنظّم وانتظر استقرار القراءات، ثم سجّل الصف.","Heat the rod first from the heat pad on the regulator and wait for the readings to settle, then record the row.");return;}
+    /* The row is stamped from the standing instruments alone:
+       the final temperature as the thermometer column stands
+       and the expansion as the dial gauge needle stands, at
+       the gauge's own 0.01 mm least count. */
+    const t2=Math.round(b.dispT),dl=+b.dispL.toFixed(2),dT=t2-b.T0;
+    if(dT<1){hint.textContent=T("الحرارة النهائية يجب أن تكون أعلى من الابتدائية المعلنة T0. راجع قراءتك.","The final temperature must be higher than the stated initial temperature T0. Check your reading.");return;}
+    if(!(dl>0)){hint.textContent=T("إبرة المقياس القرصي عند الصفر: سخّن القضيب أولًا.","The dial gauge needle is at zero: heat the rod first.");return;}
+    b.rowsBy[b.mat].push({mat:b.mat,T2:t2,dT:dT,dL:dl});
+    resetRun();paint();
+    hint.textContent=T("سُجّل الصف في جدول «","Row recorded in the table of «")+(LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar)+T("» بالقيم الواقفة نفسها: ","» with the standing values themselves: ")+"T2 = "+t2+" °C, ΔT = "+dT+" K, ΔL = "+dl.toFixed(2)+" mm."+T(" وبرد القضيب. غيّر ارتفاع الحرارة بقرص المنظّم أو بدّل المعدن وكرّر القياس."," and the rod has cooled. Change the rise with the regulator knob or change the metal and measure again.");
+  };
+  paint();
+}
+function paintExp2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#exp2TblPanel"),pD=stage.querySelector("#exp2Data");
+  if(!pT||!pD)return;
+  const b=session.bench,rows=b.rowsBy[b.mat];
+  const L0MM=session.def.model.L0*1000;
+  const mn0=LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول قضيب «","Table of the «")}${mn0}${T("» وحده: لكل معدن جدوله ورسمه واستخراجه المحفوظة، وإكمال معدن واحد يكفي لإنهاء التجربة. كل صف يختم الحرارة النهائية كما وقف عمود الترمومتر والاستطالة كما وقفت إبرة المقياس القرصي عند أصغر تدريجها 0.01 مم، وارتفاع الحرارة محسوب من قراءتك ناقص T0 المعلنة.","» rod alone: every metal keeps its own table, graph and extraction, and completing one metal is enough to finish the experiment. Every row stamps the final temperature exactly as the thermometer column stood and the expansion exactly as the dial gauge needle stood at its 0.01 mm least count, and the rise is computed from your reading minus the stated T0.")}</p>`;
+  if(rows.length){
+    th+=`<table class="tt"><thead><tr><th>${T("المعدن","Metal")}</th><th>${T("الحرارة النهائية T2 (°م)","Final temperature T2 (°C)")}</th><th>${T("ارتفاع الحرارة ΔT (K)","Rise ΔT (K)")}</th><th>${T("الاستطالة ΔL (مم)","Expansion ΔL (mm)")}</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_MATS[r.mat].en:LAB_MATS[r.mat].ar}</td><td dir="ltr">${(+r.T2).toFixed(0)}</td><td dir="ltr">${(+r.dT).toFixed(0)}</td><td dir="ltr">${(+r.dL).toFixed(2)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delexp2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table>`;
+  }else{
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذا المعدن: افتح صمام البخار، واختر ارتفاع الحرارة بقرص المنظّم، وسخّن من وسادته، واقرأ الترمومتر والمقياس القرصي وسجّل.","No rows yet for this metal: open the steam valve, choose a rise with the regulator knob, heat from its pad, read the thermometer and the dial gauge, and record.")}</p>`;
+  }
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-delexp2]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.delexp2,1);if(session._exp2Paint)session._exp2Paint();});
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: معامل التمدد من ميل خط الاستطالة ضد ارتفاع الحرارة","Graph and extraction: the expansion coefficient from the slope of the expansion against the temperature rise")}</h3>`;
+  const mats=Object.keys(LAB_MATS).filter(mk=>b.rowsBy[mk].length);
+  if(!b.gMat||mats.indexOf(b.gMat)<0){
+    let best=mats.indexOf(b.mat)>=0?b.mat:mats[0],bn=best?b.rowsBy[best].length:0;
+    mats.forEach(mk=>{const c=b.rowsBy[mk].length;if(c>bn){bn=c;best=mk;}});
+    b.gMat=best;
+  }
+  const chipMats=mats.slice();
+  if(b.gMat&&chipMats.indexOf(b.gMat)<0)chipMats.push(b.gMat);
+  out+=`<div class="lab-matrow" id="exp2GMats">${chipMats.map(mk=>`<button type="button" class="lab-chip${mk===b.gMat?" on":""}" data-gmatexp2="${mk}">${LANG==="en"?LAB_MATS[mk].en:LAB_MATS[mk].ar} (${b.rowsBy[mk].length})</button>`).join("")}</div>`;
+  const rs=b.gMat?b.rowsBy[b.gMat]:[];
+  const distinct=new Set(rs.map(r=>r.dT)).size;
+  const mn=b.gMat?(LANG==="en"?LAB_MATS[b.gMat].en:LAB_MATS[b.gMat].ar):"";
+  if(distinct<5){
+    out+=`<p class="small" style="margin:8px 0 0">${T("سجّل "+AR(5)+" صفوف على الأقل لمعدن واحد بارتفاعات حرارة مختلفة لفتح الرسم والاستخراج. معدنك المختار «","Record at least 5 rows for one metal at different temperature rises to unlock the graph and extraction. Your selected metal «")}${mn}${T("» له الآن ","» currently has ")}${distinct}${T(" من "+AR(5)+" ارتفاعات مختلفة."," of 5 different rises.")}</p>`;
+    pD.innerHTML=out;
+    pD.querySelectorAll("button[data-gmatexp2]").forEach(x=>x.onclick=()=>{b.gMat=x.dataset.gmatexp2;paintExp2Data(session);});
+    return;
+  }
+  const fit=labFit(rs,"dT","dL");
+  if(!fit||!(fit.slope>0)){
+    out+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    pD.innerHTML=out;
+    pD.querySelectorAll("button[data-gmatexp2]").forEach(x=>x.onclick=()=>{b.gMat=x.dataset.gmatexp2;paintExp2Data(session);});
+    return;
+  }
+  const slope=fit.slope,inter=fit.inter;
+  const alpha=slope/L0MM,alphaU=alpha*1e6,accU=LAB_MATS[b.gMat].alpha;
+  let tMin=Infinity,tMax=-Infinity;rs.forEach(r=>{tMin=Math.min(tMin,r.dT);tMax=Math.max(tMax,r.dT);});
+  const tSpan=tMax-tMin,dExp=slope*tSpan;
+  const tSpanTxt=(tSpan%1===0?tSpan.toFixed(0):tSpan.toFixed(1));
+  const pctErr=Math.abs(alphaU-accU)/accU*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  out+=labPlot12(rs.map(r=>({x:r.dT,y:r.dL})),{prefix:"exp2G",aria:T("رسم الاستطالة مقابل ارتفاع الحرارة مع خط أفضل مطابقة","Scatter graph of expansion against temperature rise with the best fit line"),xTitle:T("ارتفاع الحرارة ΔT (K)","Temperature rise ΔT (K)"),yTitle:T("الاستطالة ΔL (مم)","Expansion ΔL (mm)"),zeroX:true,zeroY:true,fit:{slope:slope,inter:inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  out+=`<p class="lab-eq" dir="ltr">ΔL = ${slope.toFixed(4)} · ΔT ${inter<0?"−":"+"} ${Math.abs(inter).toFixed(3)}</p>`;
+  out+=`<div class="lab-extract">
+   <div class="lab-xrow"><span>${T("تغيّر الاستطالة على مدى ارتفاعاتك Δ(ΔL)","Change of the expansion across your rises, Δ(ΔL)")}</span><b dir="ltr">${dExp.toFixed(3)} mm</b></div>
+   <div class="lab-xrow"><span>${T("مدى ارتفاع الحرارة لصفوفك Δ(ΔT)","Temperature rise span of your rows, Δ(ΔT)")}</span><b dir="ltr">${tSpanTxt} K</b></div>
+   <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δ(ΔL) ÷ Δ(ΔT)","Slope of the best fit line = Δ(ΔL) ÷ Δ(ΔT)")}</span><b dir="ltr">${dExp.toFixed(3)} ÷ ${tSpanTxt} = ${slope.toFixed(4)} mm/K</b></div>
+   <div class="lab-xrow"><span>${T("معامل التمدد α الذي استخرجته","Your extracted α")}</span><b dir="ltr">${alphaU.toFixed(1)} ×10⁻⁶/K</b></div>
+   <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">α = slope / L0, L0 = ${L0MM} mm</p>
+   <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${accU} ×10⁻⁶/K</b></div>
+   <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+  </div>
+  <button class="btn primary block" id="exp2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pD.innerHTML=out;
+  pD.querySelectorAll("button[data-gmatexp2]").forEach(x=>x.onclick=()=>{b.gMat=x.dataset.gmatexp2;paintExp2Data(session);});
+  const fb=pD.querySelector("#exp2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    try{window.LAB_REPORT={n:5,rows:rs.map(r=>[r.mat,+r.T2,+r.dT,+r.dL.toFixed(2)]),meta:{mat:b.gMat,slope:+slope.toFixed(4),alphaExt:+alphaU.toFixed(1),alphaAcc:accU},result:{sym:"α",value:+alphaU.toFixed(1),unit:"×10⁻⁶/K",accepted:accU,errPct:pctErr}};}catch(e){}
+    const explain=T(
+      "رسمت الاستطالة ΔL مقابل ارتفاع الحرارة ΔT من قراءاتك أنت على المقياس القرصي والترمومتر، فجاء ميل خط أفضل مطابقة "+slope.toFixed(4)+" مم/K. ولأن الميل يساوي α × L0 وطول القضيب L0 يساوي "+L0MM+" مم، استخرجت α لمعدن "+mn+" مساويًا "+alphaU.toFixed(1)+" ×10⁻⁶/K، مقابل القيمة المقبولة "+accU+" ×10⁻⁶/K، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. دقة قراءة المقياس القرصي إلى جزء من مئة الملليمتر، وتوزيع ارتفاعات الحرارة على مدى واسع، هما ما يجعلان الميل المستخرج دقيقًا.",
+      "You plotted the expansion ΔL against the temperature rise ΔT from your own dial gauge and thermometer readings, and the slope of the best fit line came out as "+slope.toFixed(4)+" mm/K. Because the slope equals α × L0 and the rod length L0 is "+L0MM+" mm, you extracted α for "+mn+" as "+alphaU.toFixed(1)+" ×10⁻⁶/K, against the accepted value of "+accU+" ×10⁻⁶/K, a percentage error of "+pctErr.toFixed(1)+"%. Reading the dial gauge to a hundredth of a millimetre, and spreading the temperature rises over a wide range, are what make the extracted slope accurate.");
+    completeExp(session.exp,score,explain);
+    if(session._exp2Paint)session._exp2Paint();
+  };
+}
+
+/* ---------- H2 descriptors (five-part instructions) ---------- */
+Object.assign(LAB_DEFS,{
+  4:{
+    n:4,kind:"bench",
+    formula:"Q = k\\,A\\,\\frac{T_1 - T_2}{L} = \\dot{m}\\,c_w\\,\\Delta T_w",
+    model:{cw:4186},
+    init(session){
+      session.bench={mat:"copper",xMat:null,valveOpen:false,level:1,levelKey:"med",states:{},vol:0,collecting:false,watchT:0,watchRun:false,rowsBy:{copper:[],aluminium:[],iron:[],steel:[]},tblOpen:false,sel:"V"};
+      newSearleState(session);
+      session.rows=session.bench.rowsBy.copper;
+    },
+    instructions:{
+      ar:{
+        aim:"قياس معامل التوصيل الحراري k لمعدن بجهاز سيرل: قضيب معدني يصل صندوق بخار ساخنًا بطرف يبرَّد بماء جارٍ، وعند الحالة المستقرة تسري الحرارة عبر القضيب بمعدل ثابت واحد Q يعطيه قانون فورييه من فرق حرارة نقطتين على القضيب، وهو نفسه المعدل الذي يمتصه ماء التبريد فيعطيه معدل تدفقه في حرارته النوعية في ارتفاع حرارته. المعادن الأربعة على صينية العينات (نحاس وألومنيوم وحديد وصلب) هي عينات التجربة: لكل معدن قضيبه بطوله وقطره المعلنين وقيمة k خاصة به مخفية عنك حتى الاستخراج، وصفوف كل معدن محفوظة في جدوله، وإكمال معدن واحد يكفي. تقيس عند ثلاثة مستويات بخار، لكل مستوى حالته المستقرة الخاصة، ثم ترسم Q مقابل فرق حرارة القضيب فيخرج خط يمر بالأصل ميله k في A على L، فتستخرج k من ميل خطك وتقارنها بالمقبولة لمعدنك.",
+        idea:"الفكرة أن جانبي الجهاز يقيسان معدل الحرارة نفسه بوسيلتين مستقلتين تمامًا: جانب القضيب من تدرج الحرارة على المعدن، وجانب الماء من تدفق ماء التبريد وارتفاع حرارته، واتفاقهما هو قلب طريقة سيرل وفحصها الذاتي. ولأن k ثابت المعدن نفسه عند كل مستوى بخار، بينما يتغير فرق الحرارة وQ معًا بتناسب طردي، تقع نقاط مستوياتك الثلاثة على خط مستقيم واحد يمر بالأصل، وميل هذا الخط وحده يحمل k مقسومة على هندسة القضيب المعلنة. وقياس عدة مستويات ورسم خط واحد يقسم أخطاء قراءاتك المفردة (درجة كاملة على الترمومترات و٢ مل على الأسطوانة) على مدى النقاط كلها، وهو أدق بكثير من حساب k من مستوى واحد.",
+        steps:[
+          "اختر عينة المعدن بلمس خليتها على صينية العينات المرسومة أعلى مساحة العمل (نحاس أو ألومنيوم أو حديد أو صلب): لاحظ المعطيات المعلنة في سطر الحالة أسفلها: الطول L بين نقطتي القياس وقطر القضيب ومساحة مقطعه A والحرارة النوعية للماء cw، فهي الهندسة التي سيستخدمها استخراجك بعينها. وكل معدن يحتفظ بصفوفه كما تركتها.",
+          "افتح صمام البخار بلمس عجلته المرسومة أعلى صندوق البخار حتى تدور ربع دورة ويتصاعد البخار: ما دام مغلقًا تقرأ كل الترمومترات حرارة ماء الدخول ويُرفض أي تسجيل. ولمس العجلة مرة أخرى يغلق الصمام ويعيد المنصة باردة.",
+          "اختر مستوى البخار بلمس أحد أزرار المستوى الثلاثة المرسومة على واجهة صندوق البخار (منخفض أو متوسط أو عالٍ): ترى أثر اختيارك في إبرة مقياس الضغط على الصندوق وفي قراءات الترمومترات، وكل مستوى حالة مستقرة كاملة بقراءاتها الثابتة، وتبديل المستوى يبدأ جمعًا جديدًا فيفرّغ الأسطوانة.",
+          "اقرأ حرارة النقطة الساخنة T1 وحرارة النقطة الباردة T2 على ترمومتري القضيب المرسومين فوق القضيب، ودقّق قراءتك على الشريط المكبر بجانب كل ترمومتر: نافذته تعرض ست درجات فوق القيمة الواقفة وتحتها بخط أحمر عندها بالضبط، وتدريج الترمومترات درجة واحدة.",
+          "اقرأ حرارة ماء التبريد عند الدخول وعند الخروج على ترمومتري الماء المرسومين (الدخول أسفل المشهد تحت السترة على أنبوب الدخول، والخروج أعلى السترة على أنبوب الخروج) ودقّق على شريطيهما المكبرين: ارتفاع حرارة الماء ΔTw هو الفرق بين قراءتيك، وتحسبه المنصة من القراءتين الواقفتين نفسيهما عند التسجيل.",
+          "افتح الصنبور بلمس عجلته المرسومة فوق الأسطوانة فيبدأ الماء يملأ الأسطوانة المدرجة بمعدل ثابت، وشغّل ساعة الإيقاف المرسومة بيدك بلمس زر «بدء» على وحدة الساعة في اللحظة نفسها تقريبًا، فالساعة والجمع يعملان من قاعدة زمن واحدة.",
+          "اجمع ٤٠ مل على الأقل (واقرأ الحجم عند أسفل المنحنى الهلالي على تدريج الأسطوانة ودقّق على شريطها المكبر، وأصغر تدريج فيها ٢ مل)، ثم أغلق الصنبور بلمس عجلته وأوقف ساعة الإيقاف بلمس زر «إيقاف» على وحدتها.",
+          "اضغط زر «تسجيل الصف»: يُختم الصف بقراءات الأدوات الواقفة نفسها كما هي لحظة الضغط (لا خانات كتابة في هذه المنصة): T1 وT2 من ترمومتري القضيب، وΔTw من ترمومتري الماء، والحجم من المنحنى الهلالي عند أصغر تدريج ٢ مل، والزمن من ساعة الإيقاف الواقفة، ويُحسب Q من جهة الماء وk عند هذا المستوى. وزر «تصفير» على وحدة الساعة يعيد زمن الجمع إلى الصفر إن احتجته قبل جمع جديد.",
+          "بدّل مستوى البخار وكرر القياس حتى تسجل ٤ صفوف على الأقل لمعدن واحد تغطي المستويات الثلاثة كلها، وافتح جدول قراءاتك بزر الجدول داخل مساحة العمل لمراجعة صفوف معدنك الحالي وحذف أي صف.",
+          "انزل إلى قسم الرسم والاستخراج أسفل مساحة العمل: اختر معدنك من شرائح الاستخراج إن بدّلت المعادن، واقرأ رسم Q مقابل فرق حرارة القضيب (T1 ناقص T2) من صفوفك مع خط أفضل مطابقة يمر بالأصل، وخطوة الميل بأرقامك (تغيّر Q على مدى فروق حرارة صفوفك مقسومًا على هذا المدى)، ومعامل التوصيل المستخرج من k يساوي الميل في L على A، وقارنه بالقيمة المقبولة لمعدنك ونسبة خطئك ثم اضغط زر الإنهاء. وبلوحة المفاتيح: ركّز على مساحة العمل، فالأسهم الرأسية تنقّل الاختيار بين صينية المعادن وصمام البخار وأزرار المستوى والصنبور وساعة الإيقاف (المختار يحمل إطارًا أخضر متقطعًا)، وEnter يشغّل المختار، والأسهم الأفقية تبدّل المستوى أو المعدن عند اختيارهما."
+        ],
+        extract:"من أرقامك أنت: كل صف يختم T1 وT2 من ترمومتري القضيب المرسومين، وΔTw من الفرق بين ترمومتري ماء الخروج والدخول الواقفتين، والحجم V من المنحنى الهلالي عند أصغر تدريج الأسطوانة ٢ مل، والزمن t من ساعة الإيقاف المرسومة الواقفة، وتحسب المنصة Q من جهة الماء (معدل التدفق الكتلي في cw في ΔTw). والخط الذي يفرضه القانون يمر بالأصل لأن فرق حرارة صفرًا يعني معدل حرارة صفرًا، فيلائم الاستخراج خط الأصل هذا لصفوف معدنك: الميل يساوي مجموع حواصل ضرب فرق الحرارة في Q مقسومًا على مجموع مربعات فروق الحرارة، ومعامل التوصيل المستخرج هو k يساوي الميل في L مقسومًا على A بهندسة قضيبك المعلنة نفسها، ويُقارن بالقيمة المقبولة لمعدنك وتحسب نسبة خطئك ودرجتك منه. والبوابات معلنة وصادقة: لا تسجيل والصمام مغلق أو الصنبور مفتوح أو الساعة تمرّ أو الحجم أقل من ٤٠ مل، ولا استخراج قبل ٤ صفوف تغطي مستويات البخار الثلاثة لمعدن واحد.",
+        watch:"أخطاء شائعة: محاولة التسجيل وصمام البخار مغلق، فالقضيب بارد وكل الترمومترات عند حرارة الدخول. ونسيان تشغيل ساعة الإيقاف لحظة فتح الصنبور أو إيقافها لحظة إغلاقه، فالزمن المختم هو زمن ساعتك الواقفة بعينه وأي تأخر فيه يدخل في Q مباشرة. وجمع حجم صغير أقل من ٤٠ مل، فتدريج ٢ مل يصير جزءًا كبيرًا منه ويفسد k ولو كانت بقية قراءاتك مثالية. والتسجيل قبل إغلاق الصنبور أو قبل إيقاف الساعة، فلا قيمة واقفة تُختم والأدوات تتحرك. والظن أن تبديل المعدن يمسح عملك: كل معدن عينة مستقلة بقضيبه وصفوفه المحفوظة. وقراءة الحجم من قمة المنحنى الهلالي لا من أسفله، فالقراءة الصحيحة عند أسفل المنحنى دائمًا."
+      },
+      en:{
+        aim:"To measure the thermal conductivity k of a metal with Searle's apparatus: a metal bar joins a hot steam chest to an end cooled by running water, and in the steady state heat flows through the bar at one constant rate Q, given by Fourier's law from the temperature difference between two points on the bar, and that same rate is what the cooling water absorbs, given by its mass flow rate times its specific heat times its temperature rise. The four metals on the sample tray (copper, aluminium, iron and steel) are the samples of this experiment: each metal has its own bar with its stated length and diameter and its own value of k, hidden from you until the extraction, every metal's rows are kept in its own table, and completing one metal is enough. You measure at three steam levels, each with its own steady state, then plot Q against the bar temperature difference, obtaining a line through the origin whose slope is k times A over L, extract k from the slope of your own line, and compare it with the accepted value for your metal.",
+        idea:"The idea is that the two sides of the apparatus measure the same heat rate by completely independent means: the bar side from the temperature gradient along the metal, and the water side from the flow of the cooling water and its temperature rise, and their agreement is the heart of Searle's method and its self-check. Because k is the same constant of the metal at every steam level, while the temperature difference and Q change together in direct proportion, the points of your three levels fall on one straight line through the origin, and the slope of that line alone carries k divided by the stated geometry of the bar. Measuring several levels and drawing one line divides the errors of your individual readings (one degree on the thermometers and 2 mL on the cylinder) over the whole span of points, far more accurate than computing k from a single level.",
+        steps:[
+          "Choose a metal sample by tapping its cell on the sample tray drawn at the top of the workspace (copper, aluminium, iron or steel): note the stated data in the state line below it: the length L between the measuring points, the bar diameter, its cross-section A and the specific heat of water cw, for these are the very geometry your extraction will use. Every metal keeps its rows exactly as you left them.",
+          "Open the steam valve by tapping its drawn wheel on top of the steam chest until it turns a quarter turn and steam drifts up: while it is closed every thermometer reads the inlet water temperature and any recording is refused. Tapping the wheel again closes the valve and returns the bench to cold.",
+          "Choose the steam level by tapping one of the three level buttons drawn on the front of the steam chest (low, medium or high): you see the effect of your choice in the needle of the pressure gauge on the chest and in the thermometer readings, each level is a complete steady state with its own constant readings, and switching the level starts a fresh collection, so the cylinder empties.",
+          "Read the hot point temperature T1 and the cold point temperature T2 on the two drawn bar thermometers above the bar, and check your reading on the magnified strip beside each thermometer: its window shows six degrees above and below the standing value with a red line exactly at it, and the thermometers are graduated in one degree.",
+          "Read the cooling water temperature at the inlet and at the outlet on the two drawn water thermometers (the inlet at the bottom of the scene below the jacket on the inlet pipe, the outlet above the jacket on the outlet pipe) and check them on their magnified strips: the water temperature rise ΔTw is the difference between your two readings, and the bench works it out from the two standing readings themselves when you record.",
+          "Open the tap by tapping its drawn wheel above the cylinder and the water starts filling the graduated cylinder at a steady rate, and start the drawn stopwatch with your own hand by tapping the Start button on the watch unit at about the same instant, for the watch and the collection run from one time base.",
+          "Collect at least 40 mL (read the volume at the bottom of the meniscus on the cylinder scale and check it on its magnified strip; its least count is 2 mL), then close the tap by tapping its wheel and stop the stopwatch by tapping the Stop button on its unit.",
+          "Press Record row: the row is stamped with the standing instrument readings themselves exactly as they are at the moment of the press (there are no typing boxes on this bench): T1 and T2 from the bar thermometers, ΔTw from the water thermometers, the volume from the meniscus at the 2 mL least count, and the time from the stopped drawn watch, and Q is computed from the water side and k at this level. The Reset button on the watch unit returns the collection time to zero if you need it before a fresh collection.",
+          "Change the steam level and repeat the measurement until you have recorded at least 4 rows for one metal covering all three levels, and open your readings table with the table button inside the workspace to review the rows of your current metal and delete any row.",
+          "Go down to the graph and extraction section below the workspace: choose your metal from the extraction chips if you switched metals, and read the graph of Q against the bar temperature difference (T1 minus T2) from your own rows with a best fit line through the origin, the slope step in your own numbers (the change of Q across the temperature difference span of your rows divided by that span), and the extracted conductivity from k equals slope times L over A, compare it with the accepted value for your metal and your percentage error, then press the finish button. On the keyboard: focus the workspace, the vertical arrows move the selection between the metal tray, the steam valve, the level buttons, the tap and the stopwatch (the selected control carries a dashed teal frame), Enter activates the selected control, and the horizontal arrows change the level or the metal when they are selected."
+        ],
+        extract:"From your own numbers: every row stamps T1 and T2 from the two drawn bar thermometers, ΔTw from the difference between the standing outlet and inlet water thermometers, the volume V from the meniscus at the cylinder's 2 mL least count, and the time t from the stopped drawn stopwatch, and the bench computes Q from the water side (the mass flow rate times cw times ΔTw). The line the law imposes passes through the origin, because a zero temperature difference means a zero heat rate, so the extraction fits that origin line to your metal's rows: the slope equals the sum of the products of the temperature difference and Q divided by the sum of the squares of the temperature differences, and the extracted conductivity is k, equal to the slope times L divided by A with your bar's own stated geometry, compared with the accepted value for your metal, with your percentage error and your score computed from it. The gates are stated and honest: no recording while the valve is closed, the tap is open, the watch is running, or the volume is below 40 mL, and no extraction before 4 rows covering the three steam levels for one metal.",
+        watch:"Common mistakes: trying to record with the steam valve closed, for the bar is cold and every thermometer stands at the inlet temperature. Forgetting to start the stopwatch the moment you open the tap or to stop it the moment you close it, for the stamped time is your watch's standing time itself and any delay in it enters Q directly. Collecting a small volume below 40 mL, where the 2 mL graduation becomes a large part of it and spoils k even if the rest of your readings are perfect. Recording before closing the tap or before stopping the watch, for there is no standing value to stamp while the instruments move. Thinking that changing the metal wipes your work: every metal is an independent sample with its bar and its rows kept. And reading the volume from the top of the meniscus instead of its bottom: the correct reading is always at the bottom of the meniscus."
+      }
+    }
+  },
+  5:{
+    n:5,kind:"bench",
+    formula:"\\Delta L = \\alpha\\,L_0\\,\\Delta T",
+    model:{L0:1.000},
+    init(session){
+      const T0=ri(18,24);
+      session.bench={mat:"aluminium",gMat:null,rise:40,heated:false,heating:false,T0:T0,T2:null,dL:null,dispL:0,dispT:T0,valveOpen:false,rowsBy:{aluminium:[],copper:[],iron:[],brass:[]},tblOpen:false,sel:"K"};
+      session.rows=session.bench.rowsBy.aluminium;
+    },
+    instructions:{
+      ar:{
+        aim:"قياس معامل التمدد الطولي α لمعدن من استطالة قضيبه عند تسخينه: قضيب طوله الأصلي المعلن L0 يساوي 1.000 م وحرارته الابتدائية المعلنة T0، تسخّنه بالبخار بمقادير مختلفة من ارتفاع الحرارة ΔT فتزداد طوله بمقدار ΔL يتناسب مع الارتفاع تناسبًا طرديًا وفق ΔL يساوي α في L0 في ΔT، وتقرأ الاستطالة على مقياس قرصي دقيق أصغر تدريج فيه 0.01 مم. المعادن الأربعة على صينية العينات (ألومنيوم ونحاس وحديد ونحاس أصفر) هي عينات التجربة: لكل معدن قضيبه وقيمة α خاصة به مخفية عنك حتى الاستخراج، وصفوف كل معدن محفوظة في جدوله، وإكمال معدن واحد يكفي. ترسم ΔL مقابل ΔT فيكون ميل خط أفضل مطابقة هو α في L0، فتستخرج α لمعدنك وتقارنها بالمقبولة.",
+        idea:"الفكرة أن α صغير جدًا، من مرتبة 0.00001 لكل درجة، فاستطالة قضيب طوله متر كامل عند تسخينه عشرات الدرجات لا تتجاوز ملليمترين، ولهذا لا تصلح المسطرة العادية ويُقاس التمدد بمقياس قرصي مكبسه يلامس الطرف الحر للقضيب: كلما تمدد القضيب دفع المكبس، فتدور الإبرة الكبيرة دورة كاملة لكل ملليمتر واحد على قرص مقسم إلى ١٠٠ قسم، فيكون كل قسم 0.01 مم، ويعدّ القرص الصغير الملليمترات الكاملة. والتناسب الطردي بين الاستطالة وارتفاع الحرارة يعني أن نقاط قياساتك عند ارتفاعات مختلفة تقع على خط مستقيم واحد ميله α في L0، وقياس عدة ارتفاعات ورسم خط واحد يقسم خطأ قراءة جزء من مئة الملليمتر على مدى الارتفاعات كلها، وهو أدق بكثير من حساب α من تسخين واحد.",
+        steps:[
+          "اختر عينة المعدن بلمس خليتها على صينية العينات المرسومة أعلى مساحة العمل (ألومنيوم أو نحاس أو حديد أو نحاس أصفر)، ولاحظ الحرارة الابتدائية المعلنة T0 وطول القضيب L0 = 1.000 م في سطر الحالة. وكل معدن يحتفظ بصفوفه كما تركتها.",
+          "افتح صمام البخار بلمس عجلته المرسومة على مدخل البخار أعلى غلاف البخار حتى تدور ربع دورة: من دون بخار يبقى القضيب باردًا عند T0 والمقياس عند الصفر ويُرفض أي تسجيل، ولمس العجلة مرة أخرى يغلق الصمام ويبرّد القضيب.",
+          "اختر ارتفاع الحرارة المستهدف بقرص المنظّم المرسوم على وحدة منظّم البخار أسفل يسار المشهد: اسحبه بحركة دائرية حول مركزه فيقف عند أقرب خطوة ٥ K بين ١٥ و٨٥ K وقيمته واقفة على شاشة المنظّم، أو دقّق خطوة بخطوة بوسادتي الخطوة المرسومتين بجانبه (كل لمسة خطوة واحدة ٥ K تُطبق لحظة اللمس).",
+          "المس وسادة «تسخين» المرسومة على المنظّم: يصعد عمود الترمومتر وتدور إبرة المقياس القرصي معًا من قاعدة الزمن نفسها حتى يستقرا عند الحرارة النهائية والاستطالة النهائية.",
+          "اقرأ الحرارة النهائية على الترمومتر المرسوم الواقف في غلاف البخار، ودقّق قراءتك على الشريط المكبر بجانبه: نافذته تعرض ست درجات فوق القيمة الواقفة وتحتها بخط أحمر عندها بالضبط، وتدريجه درجة واحدة.",
+          "اقرأ الاستطالة ΔL على المقياس القرصي المرسوم في نهاية القضيب: الملليمترات الكاملة من موضع إبرة القرص الصغير (يعدّ الملليمترات، ودورته الكاملة ١٠ مم)، زائد عدد أقسام الإبرة الكبيرة مضروبًا في 0.01 مم؛ فإذا وقف القرص الصغير بعد علامة ١ والإبرة الكبيرة عند القسم ٨٤ فالاستطالة 1.84 مم.",
+          "اضغط زر «تسجيل الصف»: يُختم الصف بالحرارة النهائية كما وقف عمود الترمومتر والاستطالة كما وقفت إبرة المقياس عند أصغر تدريجها 0.01 مم (لا خانات كتابة في هذه المنصة)، ويُحسب ارتفاع الحرارة ΔT من قراءتك ناقص T0 المعلنة، ثم يبرد القضيب تلقائيًا استعدادًا للتشغيل التالي. ووسادة «تبريد» على المنظّم تبرّد القضيب من غير تسجيل إن غيّرت رأيك بعد تسخين.",
+          "كرر القياس عند ارتفاعات حرارة مختلفة حتى تسجل ٥ صفوف على الأقل لمعدن واحد بارتفاعات مختلفة ومتباعدة، وافتح جدول قراءاتك بزر الجدول داخل مساحة العمل لمراجعة صفوف معدنك الحالي وحذف أي صف.",
+          "انزل إلى قسم الرسم والاستخراج أسفل مساحة العمل: اختر معدنك من شرائح الاستخراج إن بدّلت المعادن، واقرأ رسم ΔL مقابل ΔT من صفوفك مع خط أفضل مطابقة، وخطوة الميل بأرقامك (تغيّر الاستطالة على مدى ارتفاعاتك مقسومًا على هذا المدى)، ومعامل التمدد المستخرج من α يساوي الميل على L0، وقارنه بالقيمة المقبولة لمعدنك ونسبة خطئك ثم اضغط زر الإنهاء. وبلوحة المفاتيح: ركّز على مساحة العمل، فالأسهم الرأسية تنقّل الاختيار بين صينية المعادن وصمام البخار وقرص الارتفاع ووسادة التسخين (المختار يحمل إطارًا أخضر متقطعًا)، والأسهم الأفقية تحرّك القرص خطوة ٥ K أو تبدّل المعدن، وEnter يشغّل الصمام أو التسخين."
+        ],
+        extract:"من أرقامك أنت: كل صف يختم الحرارة النهائية T2 من عمود الترمومتر المرسوم والاستطالة ΔL من إبرة المقياس القرصي المرسوم عند أصغر تدريجها 0.01 مم، وارتفاع الحرارة ΔT هو قراءتك ناقص T0 المعلنة. ثم تلائم المنصة خط أفضل مطابقة بالمربعات الصغرى لنقاط ΔL مقابل ΔT لصفوف معدنك: الميل يساوي تغيّر الاستطالة Δ(ΔL) على مدى ارتفاعاتك مقسومًا على مداها Δ(ΔT)، ولأن الميل يساوي α في L0 يكون معامل التمدد المستخرج هو α يساوي الميل مقسومًا على L0، ويُقارن بالقيمة المقبولة لمعدنك وتحسب نسبة خطئك ودرجتك منه. والبوابات معلنة وصادقة: لا تسجيل والصمام مغلق أو التسخين جارٍ أو القضيب لم يُسخّن بعد، ولا استخراج قبل ٥ صفوف بارتفاعات حرارة مختلفة لمعدن واحد.",
+        watch:"أخطاء شائعة: محاولة التسخين أو التسجيل وصمام البخار مغلق، فالقضيب لا يسخن أصلًا من دون بخار. وقراءة المقياس القرصي من الإبرة الكبيرة وحدها ونسيان الملليمترات الكاملة على القرص الصغير، فتضيع منك ملليمترات كاملة عند الارتفاعات الكبيرة. والتسجيل أثناء التسخين قبل استقرار الإبرة والعمود، فلا قيمة واقفة تُختم والأدوات تتحرك. وتكرار ارتفاع الحرارة نفسه في صفوف عدة، فالارتفاعات المتكررة لا تضيف نقاطًا جديدة للخط وبوابة الاستخراج تعدّ الارتفاعات المختلفة فقط. والظن أن تبديل المعدن يمسح عملك: كل معدن عينة مستقلة بصفوفها المحفوظة. وقراءة الحرارة من شاشة المنظّم: الشاشة تعرض الارتفاع المستهدف الذي اخترته، أما الحرارة النهائية فتُقرأ من الترمومتر وحده."
+      },
+      en:{
+        aim:"To measure the linear expansion coefficient α of a metal from the lengthening of its rod when heated: a rod of stated original length L0 equal to 1.000 m and stated initial temperature T0 is heated by steam through several different temperature rises ΔT, and its length grows by ΔL in direct proportion to the rise, according to ΔL equals α times L0 times ΔT, and you read the expansion on a precision dial gauge whose least count is 0.01 mm. The four metals on the sample tray (aluminium, copper, iron and brass) are the samples of this experiment: each metal has its own rod and its own value of α, hidden from you until the extraction, every metal's rows are kept in its own table, and completing one metal is enough. You plot ΔL against ΔT and the slope of the best fit line is α times L0, extract α for your metal, and compare it with the accepted value.",
+        idea:"The idea is that α is very small, of the order of 0.00001 per degree, so a rod a full metre long heated by tens of degrees lengthens by no more than about two millimetres, which is why an ordinary ruler is useless and the expansion is measured with a dial gauge whose plunger touches the free end of the rod: as the rod expands it pushes the plunger in, the large needle makes one full revolution for every one millimetre over a dial divided into 100 divisions, so each division is 0.01 mm, and the small dial counts the whole millimetres. The direct proportion between the expansion and the temperature rise means your measurement points at different rises fall on one straight line whose slope is α times L0, and measuring several rises and drawing one line divides the error of a hundredth of a millimetre reading over the whole span of rises, far more accurate than computing α from a single heating.",
+        steps:[
+          "Choose a metal sample by tapping its cell on the sample tray drawn at the top of the workspace (aluminium, copper, iron or brass), and note the stated initial temperature T0 and the rod length L0 = 1.000 m in the state line. Every metal keeps its rows exactly as you left them.",
+          "Open the steam valve by tapping its drawn wheel on the steam inlet above the steam jacket until it turns a quarter turn: without steam the rod stays cold at T0, the gauge stays at zero, and any recording is refused, and tapping the wheel again closes the valve and cools the rod.",
+          "Choose the target temperature rise with the drawn regulator knob on the steam regulator unit at the lower left of the scene: drag it in a circle round its centre and it settles on the nearest 5 K step between 15 and 85 K with its value standing on the regulator screen, or fine-step it with the two step pads drawn beside it (each tap is one 5 K step applied at the moment of the tap).",
+          "Tap the drawn HEAT pad on the regulator: the thermometer column climbs and the dial gauge needle turns together from the same time base until they settle at the final temperature and the final expansion.",
+          "Read the final temperature on the drawn thermometer standing in the steam jacket, and check your reading on the magnified strip beside it: its window shows six degrees above and below the standing value with a red line exactly at it, and its graduations are one degree.",
+          "Read the expansion ΔL on the drawn dial gauge at the end of the rod: the whole millimetres from the position of the small dial's needle (it counts millimetres, and its full revolution is 10 mm), plus the large needle's divisions multiplied by 0.01 mm; if the small dial stands past the 1 mark and the large needle at division 84, the expansion is 1.84 mm.",
+          "Press Record row: the row is stamped with the final temperature exactly as the thermometer column stood and the expansion exactly as the gauge needle stood at its 0.01 mm least count (there are no typing boxes on this bench), the rise ΔT is worked out from your reading minus the stated T0, and the rod then cools automatically, ready for the next run. The COOL pad on the regulator cools the rod without recording if you change your mind after a heating.",
+          "Repeat the measurement at different temperature rises until you have at least 5 rows for one metal at different, well spread rises, and open your readings table with the table button inside the workspace to review the rows of your current metal and delete any row.",
+          "Go down to the graph and extraction section below the workspace: choose your metal from the extraction chips if you switched metals, and read the graph of ΔL against ΔT from your own rows with its best fit line, the slope step in your own numbers (the change of the expansion across your rise span divided by that span), and the extracted coefficient from α equals slope over L0, compare it with the accepted value for your metal and your percentage error, then press the finish button. On the keyboard: focus the workspace, the vertical arrows move the selection between the metal tray, the steam valve, the rise knob and the heat pad (the selected control carries a dashed teal frame), the horizontal arrows move the knob by one 5 K step or change the metal, and Enter activates the valve or the heating."
+        ],
+        extract:"From your own numbers: every row stamps the final temperature T2 from the column of the drawn thermometer and the expansion ΔL from the needle of the drawn dial gauge at its 0.01 mm least count, and the rise ΔT is your reading minus the stated T0. The bench then fits a least squares best fit line to your metal's points of ΔL against ΔT: the slope equals the change of the expansion Δ(ΔL) across your rises divided by their span Δ(ΔT), and because the slope equals α times L0, the extracted coefficient is α, equal to the slope divided by L0, compared with the accepted value for your metal, with your percentage error and your score computed from it. The gates are stated and honest: no recording while the valve is closed, the heating is running, or the rod has not been heated yet, and no extraction before 5 rows at different temperature rises for one metal.",
+        watch:"Common mistakes: trying to heat or record with the steam valve closed, for the rod does not heat at all without steam. Reading the dial gauge from the large needle alone and forgetting the whole millimetres on the small dial, losing whole millimetres at the large rises. Recording during the heating before the needle and the column settle, for there is no standing value to stamp while the instruments move. Repeating the same temperature rise in several rows, for repeated rises add no new points to the line and the extraction gate counts different rises only. Thinking that changing the metal wipes your work: every metal is an independent sample with its rows kept. And reading the temperature from the regulator screen: the screen shows the target rise you chose, while the final temperature is read from the thermometer alone."
+      }
+    }
+  }
+});
+LAB_BENCH_BUILDERS[4]=buildSearle2Bench;
+LAB_BENCH_BUILDERS[5]=buildExp2Bench;
+</script>
+
+
 </body>
 
 
