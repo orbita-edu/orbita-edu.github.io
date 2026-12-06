@@ -38970,8 +38970,9 @@ function buildLaserBench(session){
      repaints (which replace only the inner content) never
      drop a drag or its pointer capture. Taps act at
      pointerdown themselves. Drag state is cleared on
-     pointerup, on pointercancel, and whenever a move
-     arrives with no button held. */
+     pointerup and on pointercancel; a drag whose pointer
+     lost capture without either is dropped as stale at
+     the next pointerdown. */
   let drag=null,rafPend=false;
   const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
   const svgPt=e=>{
@@ -38991,7 +38992,17 @@ function buildLaserBench(session){
     u.mx=+Math.max(u.x0,Math.min(lzMxMax(u),Math.round(v/0.05)*0.05)).toFixed(2);
   };
   svg.addEventListener("pointerdown",e=>{
-    if(session.finished||drag)return;
+    if(session.finished)return;
+    if(drag){
+      /* A live captured drag blocks a second press; a drag
+         whose pointer lost capture without an up or cancel
+         reaching this root is stale and is dropped, never
+         allowed to freeze the bench. */
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
     const p=svgPt(e),u=lzUnit(b);
     if(p.x>=14&&p.x<=300&&p.y>=40&&p.y<=116){
       const row=Math.max(0,Math.min(2,Math.floor((p.y-40)/26)));
@@ -39014,7 +39025,7 @@ function buildLaserBench(session){
     }
     const Ld=u.dist==="L1"?b.L1:b.L2,scrX=120+Ld*144;
     if(p.x>=scrX-22&&p.x<=scrX+22&&p.y>=112&&p.y<=196){
-      drag={role:"screen"};
+      drag={role:"screen",pid:e.pointerId};
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
       return;
@@ -39025,21 +39036,21 @@ function buildLaserBench(session){
       return;
     }
     if(p.x>=185&&p.x<=535&&p.y>=192&&p.y<=388){
-      drag={role:"marker"};
+      drag={role:"marker",pid:e.pointerId};
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
       setMarker(p.x);paintSoon();
       return;
     }
     const mirY=452-(u.mx-u.x0)*6;
-    if(p.x>=222&&p.x<=286&&p.y>=mirY-10&&p.y<=mirY+24){
-      drag={role:"mirror",y:p.y,mx:u.mx};
+    if(p.x>=214&&p.x<=294&&p.y>=Math.max(390,mirY-30)&&p.y<=mirY+28){
+      drag={role:"mirror",pid:e.pointerId,y:p.y,mx:u.mx};
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
       return;
     }
     if(p.x>=30&&p.x<=690&&p.y>=576&&p.y<=628){
-      drag={role:"micro",x:p.x,mx:u.mx};
+      drag={role:"micro",pid:e.pointerId,x:p.x,mx:u.mx};
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
       return;
@@ -39047,7 +39058,20 @@ function buildLaserBench(session){
   });
   svg.addEventListener("pointermove",e=>{
     if(!drag)return;
-    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never
+       at a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset, and the
+       browser then drops the pointer capture on the first
+       such move, before the real release arrives as a
+       pointerup. Cancelling on buttons froze exactly the
+       two relative drags of this bench, the mirror
+       carriage and the micrometer strip, which apply
+       nothing at pointerdown, while its press applied
+       interactions (the rail snap, the marker) kept
+       working. A stale drag is cleared at the next
+       pointerdown instead (see above). */
     const p=svgPt(e),u=lzUnit(b);
     if(drag.role==="marker"){setMarker(p.x);paintSoon();}
     else if(drag.role==="screen"){
