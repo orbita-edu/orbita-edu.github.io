@@ -89588,6 +89588,607 @@ LAB_BENCH_BUILDERS[75]=buildMp2Bench;
 </script>
 
 
+
+<script>
+"use strict";
+/* ================================================================
+   HEAT ROUND H6 REBUILD (Experiment 91 only): the candle bench
+   rebuilt to the platform's realistic-bench paradigm (one unified
+   workspace, direct manipulation only, readings stamped from the
+   standing displayed values, table behind the table button inside
+   the workspace, graph and extraction below it).
+
+   REGISTRATION PROOF (checked against the built page before this
+   rebuild): LAB_DEFS[91] exists, is a method-form entry
+   (init(session){...}, not a return-style init) carrying full
+   five-part Arabic and English instructions, and
+   LAB_BENCH_BUILDERS[91] was already registered (to the batch 52
+   builder buildCndBench), so the experiment did NOT fall back to
+   the legacy estimation game. The overrides below replace that
+   descriptor and builder only; no other experiment is touched
+   (75 keeps buildMp2Bench, 90 keeps buildMel2Bench).
+
+   MODEL CHANGE: none. The shipped physics and constants
+   (LAB_CND with PRAD 12 W, M 0.050 kg, CP 385 J/(kg K),
+   MC 19.25 J/K, AREA 0.0020 m^2, T0 24.0 deg C, TAU 2 s,
+   SETTLE 10 s, DRANGE 4.0 to 10.0 cm, DSTEP 0.5 cm, strip least
+   count 0.02 deg C, TMAX 150 s), the shipped rise model
+   (cndSlopeTrue, cndG, cndTemp), the shipped gates (no recording
+   while the candle is unlit; at least 4 readings per run spanning
+   at least 60 s; a run whose readings all stand inside the first
+   10 s is excluded and named an unsettled start; moving the stand
+   during a run voids it at the moment of the move and names the
+   new distance; no extraction before 4 counted runs at 4
+   different distances), the shipped extraction (cndRunSlope and
+   cndExtract reused verbatim) and the scoring formula
+   (100 - 8 * err) are all unchanged. What changed is only the
+   interaction: the HTML range slider, the step buttons and the
+   two typed reading boxes of the batch 52 bench are gone; the
+   candle is lit by touching the drawn candle, the stand is
+   dragged by hand, the stopwatch is a drawn console unit whose
+   own pad starts and stops it, and the record pad stamps the
+   standing watch second and the standing strip temperature (on
+   the strip's 0.02 deg grid) exactly as they stand, with no
+   typing anywhere.
+
+   SAMPLES: this experiment has NO measured sample, by nature,
+   and none is invented. Its unknown is the total radiant power
+   of the one candle on the bench, a fixed stated-target quantity
+   (accepted 12 W, hidden until the extraction) exactly as the
+   unknown of experiment 71 is the Stefan Boltzmann constant and
+   of experiment 73 the mechanical equivalent of heat: LAB_CND
+   carries no sample generator and no generatable sample space.
+   The learner's variation axis is the distance itself (13 stand
+   positions on the 0.5 cm ruler grid), and the extraction needs
+   at least 4 counted runs at 4 different distances; completing
+   the distance set satisfies the goal.
+
+   GENERATOR-SPACE AUDIT (Node, run at build time over the
+   shipped LAB_CND / cndTemp / cndRunSlope / cndExtract code
+   under the realistic learner procedure of this bench: stand on
+   the 0.5 cm grid, candle lit throughout, watch stamped at whole
+   seconds, temperature stamped on the 0.02 deg strip grid): all
+   13 stand positions x 22 reading-time patterns give a worst
+   per-run slope error of 1.24 percent (at 9.0 cm); 797 extraction
+   sets (every 4-distance combination of the 13 positions plus
+   sampled 5- and 6-distance sets) give a worst final radiant
+   power error of 0.56 percent, signed range -0.56 to +0.30
+   percent, with zero gate failures and no NaN anywhere. All
+   figures sit far inside the 3.5 percent bound, and inside the
+   shipped LAB_CND audit bound (+2.31 / -2.72 percent) that also
+   covers reading-time shapes this bench's gates refuse.
+   ================================================================ */
+
+/* ---------------- Experiment 91: the candle ---------------- */
+/* CND2.GEO is this bench's single source of truth for every
+   measurement-geometry value: the scene drawing, the pointer hit
+   tests, the ruler map, the thermometer map and the magnified
+   strip map all read it, and every physical constant is read
+   from the shipped LAB_CND, so a reading the learner takes by
+   eye from the drawing is the value the record pad stamps (the
+   standing displayed value: whole watch seconds, temperatures on
+   the strip's 0.02 deg grid, distances on the ruler's 0.5 cm
+   grid). Physics values stay at full internal precision; only
+   the display quantises, per the instruments' resolutions. */
+const CND2={
+  GEO:{W:800,H:480,
+    FLAME_X:96,          /* scene x of the flame: the ruler's zero */
+    PXCM:30,             /* ruler scale: scene px per cm */
+    BENCH_Y:330,         /* top surface of the bench slab */
+    DISC_CY:196,         /* centre height of the absorber disc */
+    DISC_RX:9,DISC_RY:46,
+    TH:{dx:36,yTop:64,yBot:264,tLo:20,tHi:34},
+    RULER_Y:356,
+    STRIP:{x:36,w:470,y:420,win:2},
+    CONSOLE:{x:528,y:40,w:240,h:290},
+    WATCH:{x:548,y:80,w:200,h:44},
+    WPAD:{x:548,y:136,w:200,h:34},
+    RPAD:{x:548,y:186,w:200,h:44},
+    FPAD:{x:548,y:242,w:200,h:44}
+  }
+};
+function cnd2FaceX(d){return CND2.GEO.FLAME_X+d*CND2.GEO.PXCM;}
+function cnd2ThY(T){const H=CND2.GEO.TH;return H.yBot-(T-H.tLo)*((H.yBot-H.yTop)/(H.tHi-H.tLo));}
+/* The standing temperature of the disc, full precision: the
+   shipped rise model on the run's fixed distance and lit time. */
+function cnd2TempNow(b){return b.started?cndTemp(b.runD,b.litT):LAB_CND.T0;}
+/* The displayed temperature: the standing value quantised to the
+   magnified strip's least count, which is what the eye reads and
+   what the record pad stamps. */
+function cnd2DispT(b){return Math.round(cnd2TempNow(b)/LAB_CND.LC)*LAB_CND.LC;}
+function cnd2StripWin(dispT){
+  let w0=Math.floor((dispT-1)/0.5)*0.5;
+  return Math.max(22,Math.min(31.5,w0));
+}
+function cnd2StripInner(b){
+  const S=CND2.GEO.STRIP,dispT=cnd2DispT(b),w0=cnd2StripWin(dispT);
+  const X=v=>S.x+(v-w0)/S.win*S.w;
+  let s=`<text class="ins-num-sm" x="${S.x}" y="${S.y-22}">${T("شريط الترمومتر المكبّر (°C): اقرأ الحرارة عند العلامة الحمراء لأقرب 0.02","The magnified thermometer strip (°C): read the temperature at the red mark to the nearest 0.02")}</text>`;
+  s+=`<line x1="${S.x}" y1="${S.y}" x2="${S.x+S.w}" y2="${S.y}" stroke="var(--ink)" stroke-width="1.6"/>`;
+  for(let k=0;k<=100;k++){
+    const v=w0+k*LAB_CND.LC,x=X(v);
+    const h=k%25===0?13:(k%5===0?9:5);
+    s+=`<line x1="${x.toFixed(1)}" y1="${S.y}" x2="${x.toFixed(1)}" y2="${S.y+h}" stroke="var(--ink)" stroke-width="${k%5===0?1.1:0.7}"/>`;
+    if(k%25===0)s+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="${S.y+28}" text-anchor="middle" style="font-size:9.5px" dir="ltr">${v.toFixed(1)}</text>`;
+  }
+  b.readings.forEach(r=>{
+    if(r.T>=w0&&r.T<=w0+S.win){
+      const px=X(r.T);
+      s+=`<line x1="${px.toFixed(1)}" y1="${S.y-12}" x2="${px.toFixed(1)}" y2="${S.y+3}" stroke="var(--teal)" stroke-width="1.7" stroke-dasharray="3.5 2.5"/>`;
+    }
+  });
+  const mx=X(dispT);
+  s+=`<line x1="${mx.toFixed(1)}" y1="${S.y-13}" x2="${mx.toFixed(1)}" y2="${S.y+15}" stroke="var(--red)" stroke-width="2.2"/><polygon points="${(mx-5).toFixed(1)},${S.y-13} ${(mx+5).toFixed(1)},${S.y-13} ${mx.toFixed(1)},${S.y-6}" fill="var(--red)"/>`;
+  return s;
+}
+function cnd2SelRect(session){
+  const b=session.bench;if(session.finished)return "";
+  const G=CND2.GEO,dash=`fill="none" stroke="var(--teal-d)" stroke-width="2.2" stroke-dasharray="7 5" rx="8"`;
+  if(b.sel==="D"){const fx=cnd2FaceX(b.d);return `<rect x="${fx-16}" y="52" width="${G.TH.dx+34}" height="${G.BENCH_Y-52}" ${dash}/>`;}
+  if(b.sel==="C")return `<rect x="60" y="168" width="72" height="${G.BENCH_Y-168}" ${dash}/>`;
+  if(b.sel==="W"){const P=G.WPAD;return `<rect x="${P.x-3}" y="${P.y-3}" width="${P.w+6}" height="${P.h+6}" ${dash}/>`;}
+  if(b.sel==="R"){const P=G.RPAD;return `<rect x="${P.x-3}" y="${P.y-3}" width="${P.w+6}" height="${P.h+6}" ${dash}/>`;}
+  if(b.sel==="F"){const P=G.FPAD;return `<rect x="${P.x-3}" y="${P.y-3}" width="${P.w+6}" height="${P.h+6}" ${dash}/>`;}
+  return "";
+}
+function cnd2SceneInner(session){
+  const b=session.bench,G=CND2.GEO;
+  const dispT=cnd2DispT(b);
+  const faceX=cnd2FaceX(b.d),discCx=faceX+G.DISC_RX,thX=discCx+G.TH.dx;
+  let inner=`<text class="ins-num-sm" x="20" y="24">${T("قرص ماص نحاسي مسوّد: ","Blackened copper absorber disc: ")}<tspan dir="ltr">m = 50 g · A = 20 cm² · c = 385 J/(kg K)</tspan>${T(" · يمتص كل الإشعاع الساقط عليه تقريبًا"," · absorbs essentially all the radiation falling on it")}</text>`;
+  /* candle and flame */
+  if(b.lit){
+    inner+=`<circle cx="${G.FLAME_X}" cy="212" r="34" fill="#f5a623" opacity="0.16"/>`;
+    inner+=`<g class="cnd-flame"><path d="M${G.FLAME_X} 182 C${G.FLAME_X+11} 202 ${G.FLAME_X+12} 216 ${G.FLAME_X} 232 C${G.FLAME_X-12} 216 ${G.FLAME_X-11} 202 ${G.FLAME_X} 182 Z" fill="#f08c1a"/><path d="M${G.FLAME_X} 202 C${G.FLAME_X+5.5} 212 ${G.FLAME_X+5.5} 221 ${G.FLAME_X} 231 C${G.FLAME_X-5.5} 221 ${G.FLAME_X-5.5} 212 ${G.FLAME_X} 202 Z" fill="#ffd94d"/></g>`;
+    [168,196,224].forEach(yy=>{
+      inner+=`<line x1="${G.FLAME_X+13}" y1="207" x2="${faceX-5}" y2="${yy}" stroke="#e08a00" stroke-width="1.3" stroke-dasharray="5 4" opacity="0.5"/>`;
+    });
+  }else{
+    inner+=`<path d="M${G.FLAME_X} 224 q 4 -8 0 -15 q -4 -7 0 -13" fill="none" stroke="var(--muted)" stroke-width="1.2" opacity="0.6"/>`;
+  }
+  inner+=`<text class="ins-num-sm" x="${G.FLAME_X}" y="164" text-anchor="middle">${T("شمعة: المسها للإشعال أو الإطفاء","Candle: touch it to light or blow out")}</text>`;
+  inner+=`<line x1="${G.FLAME_X}" y1="226" x2="${G.FLAME_X}" y2="240" stroke="var(--ink)" stroke-width="2.4"/>`;
+  inner+=`<rect x="${G.FLAME_X-15}" y="240" width="30" height="${G.BENCH_Y-240}" rx="3" fill="#eadfc2" stroke="var(--ink)" stroke-width="1.2"/>`;
+  inner+=`<ellipse cx="${G.FLAME_X}" cy="240" rx="15" ry="3.6" fill="#f7efdb" stroke="var(--ink)" stroke-width="0.9"/>`;
+  /* absorber disc, stand and thermometer */
+  inner+=`<text class="ins-num-sm" x="${faceX-14}" y="118" text-anchor="end">${T("قرص ماص مسوّد","Blackened absorber disc")}</text>`;
+  inner+=`<ellipse cx="${discCx}" cy="${G.DISC_CY}" rx="${G.DISC_RX}" ry="${G.DISC_RY}" fill="#17181a" stroke="var(--ink)" stroke-width="1.2"/>`;
+  inner+=`<rect x="${discCx+5}" y="${G.DISC_CY-30}" width="5" height="60" fill="#b87333" stroke="var(--ink)" stroke-width="0.8"/>`;
+  inner+=`<line x1="${discCx+2}" y1="${G.DISC_CY+G.DISC_RY}" x2="${discCx+2}" y2="${G.BENCH_Y-12}" stroke="var(--ink)" stroke-width="3"/>`;
+  inner+=`<rect x="${discCx-24}" y="${G.BENCH_Y-12}" width="56" height="12" rx="2" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.1"/>`;
+  inner+=`<text class="ins-num-sm" x="${discCx+2}" y="${G.BENCH_Y-20}" text-anchor="middle" style="font-size:9px">${T("اسحب الحامل","drag the stand")}</text>`;
+  /* thermometer riding on the disc */
+  inner+=`<rect x="${thX-3}" y="${G.TH.yTop}" width="6" height="${G.TH.yBot-G.TH.yTop}" rx="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1"/>`;
+  inner+=`<rect id="cnd2ThCol" x="${thX-1.5}" y="${cnd2ThY(dispT).toFixed(1)}" width="3" height="${Math.max(0,G.TH.yBot-cnd2ThY(dispT)).toFixed(1)}" fill="#d43a2a"/>`;
+  inner+=`<circle cx="${thX}" cy="${G.TH.yBot+8}" r="8" fill="#d43a2a" stroke="var(--ink)" stroke-width="1"/>`;
+  for(let tv=G.TH.tLo;tv<=G.TH.tHi;tv+=2){
+    const y=cnd2ThY(tv);
+    inner+=`<line x1="${thX+3}" y1="${y.toFixed(1)}" x2="${thX+8}" y2="${y.toFixed(1)}" stroke="var(--ink)" stroke-width="0.8"/>`;
+    if(tv%4===0)inner+=`<text class="ins-num-sm" x="${thX+11}" y="${(y+3).toFixed(1)}" style="font-size:8.5px" dir="ltr">${tv}</text>`;
+  }
+  inner+=`<text class="ins-num-sm" x="${thX}" y="${G.TH.yTop-10}" text-anchor="middle" style="font-size:9px">${T("ترمومتر القرص","Disc thermometer")}</text>`;
+  /* bench slab and ruler */
+  inner+=`<rect x="16" y="${G.BENCH_Y}" width="484" height="10" rx="2" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1"/>`;
+  inner+=`<line x1="${faceX}" y1="292" x2="${faceX}" y2="${G.RULER_Y+12}" stroke="var(--teal)" stroke-width="1.8"/>`;
+  inner+=`<line x1="${G.FLAME_X}" y1="${G.RULER_Y}" x2="${G.FLAME_X+11*G.PXCM}" y2="${G.RULER_Y}" stroke="var(--ink)" stroke-width="1.2"/>`;
+  for(let c=0;c<=22;c++){
+    const X=G.FLAME_X+c*G.PXCM/2,maj=c%2===0;
+    inner+=`<line x1="${X}" y1="${G.RULER_Y}" x2="${X}" y2="${G.RULER_Y+(maj?11:6)}" stroke="var(--ink)" stroke-width="${maj?1.1:0.7}"/>`;
+    if(maj)inner+=`<text class="ins-num-sm" x="${X}" y="${G.RULER_Y+26}" text-anchor="middle" style="font-size:9px" dir="ltr">${c/2}</text>`;
+  }
+  inner+=`<text class="ins-num-sm" x="${G.FLAME_X+150}" y="${G.RULER_Y+42}" text-anchor="middle" style="font-size:9px">${T("مسطرة المنصة (cm): الصفر عند اللهب، والمسافة d حتى وجه القرص عند الخط الأخضر، لأقرب 0.5","Bench ruler (cm): zero at the flame, d to the face of the disc at the teal line, to the nearest 0.5")}</text>`;
+  /* the console: drawn stopwatch and the action pads */
+  const C=G.CONSOLE,W=G.WATCH,WP=G.WPAD,RP=G.RPAD,FP=G.FPAD;
+  inner+=`<rect x="${C.x}" y="${C.y}" width="${C.w}" height="${C.h}" rx="12" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.4"/>`;
+  inner+=`<text class="ins-num-sm" x="${C.x+C.w/2}" y="${C.y+24}" text-anchor="middle">${T("وحدة القياس والتحكم","Measurement and control unit")}</text>`;
+  inner+=`<rect class="dig-body" x="${W.x}" y="${W.y}" width="${W.w}" height="${W.h}" rx="8"/>`;
+  inner+=`<text class="dig-num" id="cnd2WatchT" x="${W.x+W.w/2}" y="${W.y+31}" text-anchor="middle" style="font-size:25px">${cndClockTxt(b.elapsed)}</text>`;
+  inner+=`<text class="ins-lc" x="${W.x+W.w/2}" y="${W.y-4}" text-anchor="middle">STOPWATCH</text>`;
+  inner+=`<g><rect x="${WP.x}" y="${WP.y}" width="${WP.w}" height="${WP.h}" rx="8" fill="${b.clockOn?"var(--amber)":"var(--surface)"}" fill-opacity="${b.clockOn?0.3:1}" stroke="${b.clockOn?"var(--amber)":"var(--ink)"}" stroke-width="1.6"/>
+   <text x="${WP.x+WP.w/2}" y="${WP.y+22}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">${b.clockOn?T("إيقاف ساعة الإيقاف","Stop the stopwatch"):T("بدء ساعة الإيقاف","Start the stopwatch")}</text></g>`;
+  inner+=`<g opacity="${b.started&&b.lit?1:0.5}"><rect x="${RP.x}" y="${RP.y}" width="${RP.w}" height="${RP.h}" rx="8" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
+   <text x="${RP.x+RP.w/2}" y="${RP.y+21}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">${T("تسجيل قراءة الآن","Record a reading now")}</text>
+   <text class="ins-lc" x="${RP.x+RP.w/2}" y="${RP.y+37}" text-anchor="middle">${T("تُختم الحرارة والزمن كما يقفان","the temperature and time are stamped as they stand")}</text></g>`;
+  inner+=`<g opacity="${b.started&&b.readings.length?1:0.5}"><rect x="${FP.x}" y="${FP.y}" width="${FP.w}" height="${FP.h}" rx="8" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
+   <text x="${FP.x+FP.w/2}" y="${FP.y+21}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">${T("إنهاء هذا التشغيل","Finish this run")}</text>
+   <text class="ins-lc" x="${FP.x+FP.w/2}" y="${FP.y+37}" text-anchor="middle">${T("تُختم مسافته من موضع الحامل الواقف","its distance is stamped from the standing stand")}</text></g>`;
+  inner+=`<text class="ins-num-sm" x="${C.x+C.w/2}" y="${C.y+C.h-10}" text-anchor="middle">${T("قراءات هذا التشغيل: ","Readings in this run: ")}${b.readings.length}${T(" · تشغيلات محسوبة: "," · counted runs: ")}${b.runs.filter(r=>r.counted).length}</text>`;
+  inner+=`<g id="cnd2StripG">${cnd2StripInner(b)}</g>`;
+  inner+=cnd2SelRect(session);
+  return inner;
+}
+
+/* ---------- H6 descriptor: same experiment, paradigm interaction ---------- */
+Object.assign(LAB_DEFS,{
+  91:{
+    n:91,kind:"bench",
+    formula:"I = \\dfrac{P_{rad}}{4\\pi d^{2}} \\qquad P_d = I A = mc\\,\\dfrac{\\Delta T}{\\Delta t} \\qquad P_{rad} = \\dfrac{4\\pi S}{A}",
+    init(session){
+      const B={
+        lit:false,d:6.0,runD:6.0,started:false,clockOn:false,elapsed:0,litT:0,
+        readings:[],runs:[],sel:"D",tblOpen:false,lastMs:0
+      };
+      session.bench=B;
+    },
+    instructions:{
+      ar:{
+        aim:"قياس القدرة الإشعاعية الكلية لشمعة مشتعلة من تسخينها لقرص ماص: شمعة تحترق فتشع طاقة في كل الاتجاهات، وقرص ماص نحاسي مسوّد كتلته المعلنة m تساوي 50 g ومساحة وجهه المعلنة A تساوي 20 cm^2 والحرارة النوعية للنحاس المعلنة c تساوي 385 J/(kg K)، يقابل اللهب على مسافة d تضبطها بسحب حامله بيدك على مسطرة المنصة وتقرؤها بعينك. يمتص القرص كل الإشعاع الساقط عليه تقريبًا كما هو معلن على المنصة، فتكون القدرة التي يمتصها هي شدة الإشعاع عند مسافته في مساحة وجهه، وشدة مصدر متجانس الاتجاهات هي قدرته الكلية P_rad على 4πd²، والقدرة الممتصة ترفع حرارة القرص بمعدل m في c في معدل ارتفاع الحرارة المأخوذ من ميل رسم الحرارة والزمن. والقدرة الإشعاعية الكلية المقبولة للشمعة 12 W تبقى مخفية عنك حتى الاستخراج. في كل تشغيل تشعل الشمعة بلمسها وتشغّل ساعة الإيقاف المرسومة وتسجل حرارة القرص من شريط الترمومتر المكبر بعينك في أزمنة تختارها عبر نحو دقيقتين، أربع قراءات على الأقل تمتد عبر ستين ثانية على الأقل، وتكرر عند أربع مسافات مختلفة على الأقل، ثم ترسم القدرة الممتصة لكل تشغيل ضد مقلوب مربع مسافته فيخرج خط مستقيم يمر بالأصل ميله S يساوي P_rad في A على 4π، فتستخرج P_rad من S في 4π على A وتقارنها بالمقبول 12 W.",
+        idea:"الفكرة أن لهب الشمعة مصدر إشعاع يبث طاقته في كل الاتجاهات، مرئيًا وأشعة تحت حمراء تحمل معظم الطاقة، فتنتشر القدرة الكلية P_rad على كرات متحدة المركز مع اللهب، وكلما ابتعدت الكرة كبرت مساحتها بمربع نصف قطرها فهبطت الشدة بمقلوب مربع المسافة: I تساوي P_rad على 4πd². والقرص المسوّد يمتص كل ما يسقط على وجهه تقريبًا، فتتحول القدرة الممتصة كلها إلى رفع حرارته: P تساوي m في c في ΔT على Δt، فمعدل ارتفاع حرارة القرص نفسه هو مقياس القدرة الممتصة. وفي أول ثواني التشغيل ينحني رسم الحرارة والزمن قليلًا لأن القرص والترمومتر يستقران على المعدل الثابت، ثم يستقيم الرسم على معدل واحد ثابت، ولهذا يؤخذ الميل من الرسم بعد استقرار البداية لا من لحظاته الأولى. وقياس عدة مسافات ورسم القدرة الممتصة ضد مقلوب مربع المسافة يحوّل القدرة الخفية إلى ميل خط واحد يمر بالأصل، فيقسم خطأ قراءة واحدة على مدى المسافات كلها.",
+        steps:[
+          "اضبط مسافة القرص عن اللهب d بسحب حامل القرص في المشهد بيدك يمينًا ويسارًا من أي جزء من رسمه (القرص أو عموده أو قاعدته أو ترمومتره): المسافة تُقرأ من مسطرة المنصة تحت القرص عند الخط الأخضر لأقرب نصف سنتيمتر، من 4.0 إلى 10.0 cm، ولا تظهر رقميًا في أي مكان، والحامل يقف دائمًا على خطوة من خطوات المسطرة. وحرّك الحامل قبل بدء التشغيل فقط، فالتحريك أثناء التشغيل يبطل قراءاته.",
+          "أشعل الشمعة بلمس الشمعة المرسومة نفسها في المشهد حتى يقف اللهب على الفتيل، والمسها مرة أخرى لإطفائها: بلا لهب لا إشعاع أصلًا والتسجيل مستحيل، وهي حالة تحكم كأزرار الطاقة في المنصات الأخرى.",
+          "ابدأ التشغيل بلمس وسادة «بدء ساعة الإيقاف» على وحدة القياس المرسومة: تبدأ الساعة من الصفر وترتفع حرارة القرص على الترمومتر ما دامت الشمعة مشتعلة والساعة تعمل، ولمسك الوسادة مرة أخرى يوقف الساعة فيتجمّد زمن التشغيل وحرارة القرص حتى تستأنفها. أبق الشمعة مشتعلة والساعة تعمل طوال التشغيل.",
+          "سجّل قراءاتك وأنت تراقب شريط الترمومتر المكبر أسفل المشهد: في لحظة من اختيارك المس وسادة «تسجيل قراءة الآن» على الوحدة (أو زر التسجيل أسفل مساحة العمل) فتختم المنصة ثانية الساعة الواقفة وحرارة الشريط الواقفة على تدريجه 0.02 كما تقفان بالضبط، بلا كتابة في أي خانة، وتبقى للقراءات المسجلة علامات خضراء متقطعة على الشريط. كرر ذلك أربع مرات على الأقل في أزمنة تختارها عبر نحو دقيقتين، بحيث تمتد قراءاتك عبر ستين ثانية على الأقل ولا تقع كلها في الثواني العشر الأولى قبل استقرار الارتفاع.",
+          "أنهِ التشغيل بلمس وسادة «إنهاء هذا التشغيل» على الوحدة (أو زر الإنهاء أسفل مساحة العمل): تُختم مسافة التشغيل من موضع الحامل الواقف نفسه كما يرسمه الخط الأخضر على المسطرة، ويُحسب التشغيل إن اكتملت قراءاته وبقيت مسافته ثابتة، أو يُستبعد بسبب معلن إن وقعت قراءاته كلها في البداية غير المستقرة فيُسمّى بداية غير مستقرة، وتشغيل حرّكت حامله أثناءه يبطل لحظة التحريك وتسمّي البوابة المسافة الجديدة.",
+          "كرر عند أربع مسافات مختلفة على الأقل، والقرص يعود إلى حرارة الغرفة 24.0 °C في بداية كل تشغيل جديد، ثم افتح جدول القراءات من زره داخل مساحة العمل، وانزل إلى قسم الرسم والاستخراج أسفل مساحة العمل واقرأ خطوات الاستخراج بأرقامك على مرحلتين: ميل رسم الحرارة والزمن لكل تشغيل وقدرته الممتصة من m في c في الميل، ثم نقاط القدرة ضد مقلوب مربع المسافة ومجموعا حواصل الضرب والمربعات والميل S والقدرة الإشعاعية المستخرجة من S في 4π على A وفحص الميل المستقل من نقطتي الطرفين، ومقارنة قدرتك بالقيمة المقبولة التي تُكشف هناك، ثم اضغط زر «إنهاء التجربة وحفظ النتيجة»."
+        ],
+        extract:"من أرقامك أنت على مرحلتين: في المرحلة الأولى تحسب المنصة لكل تشغيل محسوب ميل خط الحرارة والزمن الملائم لقراءاتك أنت بأقل المربعات، فهذا الميل هو معدل ارتفاع الحرارة ΔT على Δt، والقدرة الممتصة للتشغيل هي P_d تساوي m في c في الميل مع m تساوي 0.050 kg وc تساوي 385 J/(kg K) المعلنين. وفي المرحلة الثانية ترسم نقاط P_d ضد مقلوب مربع المسافة 1 على d² بالمتر، والخط الذي يفرضه القانون يمر بالأصل حتمًا لأن القدرة الممتصة تصفر مع الشدة، وميله S يساوي P_rad في A على 4π لأن P_d تساوي الشدة في المساحة والشدة هي P_rad على 4πd²، فالاستخراج يلائم هذا الخط بنقاطك: S يساوي مجموع حواصل ضرب (1 على d²) في P_d مقسومًا على مجموع مربعات (1 على d²) عبر نقاطك، والقدرة الإشعاعية المستخرجة هي S في 4π على A مع A تساوي 0.0020 m²، وتُقارن بالقيمة المقبولة 12 W. وكفحص مستقل يعرض الاستخراج أيضًا الميل من نقطتي المسافتين الأصغر والأكبر وحدهما وقدرته. والبوابات معلنة وصادقة: التسجيل والشمعة مطفأة مستحيل لأن القرص لا يستقبل إشعاعًا أصلًا؛ وتشغيل حرّكت حامله أثناءه باطل لأن مسافته تغيرت في منتصف ارتفاع حرارته فلا مسافة واحدة صادقة له ولا ميل واحد، وتسمّي البوابة المسافة التي تغير إليها؛ وتشغيل وقعت قراءاته كلها داخل الثواني العشر الأولى لا يُحسب، لأن الارتفاع لم يستقر على معدله الثابت بعد فميله يقيس انحناء البداية لا المعدل، وتسمّيه البوابة بداية غير مستقرة؛ ولا استخراج قبل 4 تشغيلات محسوبة عند 4 مسافات مختلفة.",
+        watch:"أخطاء شائعة: أخذ كل القراءات في أول ثواني التشغيل والارتفاع لم يستقر بعد، فالميل المبكر أصغر من المعدل الثابت وتُستبعد القراءة بداية غير مستقرة. وتحريك حامل القرص أثناء التشغيل لتجربة مسافة جديدة، فالمسافة الواحدة شرط كل تشغيل والتحريك يبطله ويسمّي المسافة الجديدة. وترك الشمعة تنطفئ أو إيقاف ساعة الإيقاف في منتصف التشغيل ثم متابعة التسجيل، فحرارة القرص لا ترتفع إلا واللهب مشتعل والساعة تعمل، وفجوات الزمن تكسر ميل الرسم. وقراءة الحرارة من تدريج الترمومتر الجانبي الخشن بدل شريط الترمومتر المكبر، فالقراءة الصادقة من الشريط عند العلامة الحمراء لأقرب 0.02. وقراءة المسافة من صفر غير اللهب: المسافة تبدأ من اللهب وتنتهي عند وجه القرص كما يرسمها الخط الأخضر. والظن أن خط الرسم النهائي قد يقطع محور القدرة عند قيمة موجبة، والحقيقة أنه يمر بالأصل حتمًا لأن القدرة الممتصة تصفر حين تصفر الشدة، وأي إزاحة في خطك دليل خطأ ثابت في قراءاتك. وحذف تشغيلات من الجدول حتى تسقط بوابة الاستخراج بعد اكتمالها."
+      },
+      en:{
+        aim:"To measure the total radiant power of a burning candle from its heating of an absorber disc: a candle burns and radiates energy in all directions, and a blackened copper absorber disc of stated mass m equal to 50 g and stated face area A equal to 20 cm^2, with the specific heat of copper stated as c equal to 385 J/(kg K), faces the flame at a distance d that you set by dragging its stand by hand along the bench ruler and read with your eye. The disc absorbs essentially all the radiation falling on it, as stated on the bench, so the power it absorbs is the intensity at its distance times its face area, the intensity of an isotropic source being its total power P_rad over 4 pi d squared, and the absorbed power warms the disc at the rate m times c times the temperature rise rate, taken from the slope of the temperature time graph. The accepted total radiant power of the candle, 12 W, stays hidden from you until the extraction. In each run you light the candle by touching it, start the drawn stopwatch, and record the temperature of the disc from the magnified thermometer strip with your eye at times of your choosing over about two minutes, at least four readings spanning at least sixty seconds, and you repeat at at least four different distances, then plot the absorbed power of each run against the reciprocal of the square of its distance, obtaining a straight line through the origin whose slope S equals P_rad times A over 4 pi, extract P_rad as S times 4 pi over A, and compare it with the accepted 12 W.",
+        idea:"The idea is that the candle flame is a source of radiation broadcasting its energy in all directions, visible light and infrared carrying most of the energy, so the total power P_rad spreads over spheres centred on the flame, and the farther the sphere the larger its area grows with the square of its radius, so the intensity falls with the reciprocal of the square of the distance: I equals P_rad over 4 pi d squared. The blackened disc absorbs nearly all of what falls on its face, so the absorbed power turns entirely into raising its temperature: P equals m times c times delta T over delta t, and the rate of rise of the temperature of the disc is itself the measure of the absorbed power. In the first seconds of a run the temperature time graph bends a little, because the disc and the thermometer settle onto the steady rate, then the graph straightens onto one constant rate, which is why the slope is taken from the graph after the start settles, not from its first moments. Measuring several distances and plotting the absorbed power against the reciprocal of the square of the distance turns the hidden power into the slope of a single line through the origin, dividing the error of one reading over the span of all the distances.",
+        steps:[
+          "Set the distance of the disc from the flame, d, by dragging the stand of the disc in the scene by hand, left and right, from any part of its drawing (the disc, its post, its base or its thermometer): the distance is read from the bench ruler under the disc at the teal line to the nearest half centimetre, from 4.0 to 10.0 cm, it is shown digitally nowhere, and the stand always stands on one of the steps of the ruler. Move the stand only before a run starts, for moving it during a run invalidates that run's readings.",
+          "Light the candle by touching the drawn candle itself in the scene until the flame stands on the wick, and touch it again to blow it out: with no flame there is no radiation at all and recording is impossible, a control state like the power gates of the other benches.",
+          "Start the run by touching the start the stopwatch pad on the drawn measurement unit: the watch starts from zero and the temperature of the disc rises on the thermometer while the candle stays lit and the watch runs, and touching the pad again stops the watch and freezes the time of the run and the temperature of the disc until you resume it. Keep the candle lit and the watch running throughout the run.",
+          "Record your readings while watching the magnified thermometer strip below the scene: at a moment of your choosing touch the record a reading now pad on the unit (or the record button below the workspace) and the bench stamps the standing second of the watch and the standing temperature of the strip, on its 0.02 grid, exactly as they stand, with no typing in any box, and your recorded readings leave dashed teal ticks on the strip. Repeat at least four times at times of your choosing over about two minutes, so that your readings span at least sixty seconds and do not all fall in the first ten seconds before the rise settles.",
+          "Finish the run by touching the finish this run pad on the unit (or the finish button below the workspace): the distance of the run is stamped from the standing position of the stand itself, as the teal line on the ruler draws it, and the run is counted if its readings are complete and its distance stayed fixed, or excluded with a stated cause if all its readings fell in the unsettled start, which is named an unsettled start, and a run whose stand you moved during it is invalidated at the moment of the move, with the gate naming the new distance.",
+          "Repeat at at least four different distances, the disc returning to the room temperature of 24.0 °C at the start of each new run, then open the readings table from its button inside the workspace, and go down to the graph and extraction section below the workspace and read the extraction steps with your numbers in two stages: the slope of the temperature time graph of each run and its absorbed power from m times c times the slope, then the points of power against the reciprocal of the square of the distance, the two sums of products and squares, the slope S, the extracted radiant power from S times 4 pi over A, the independent cross-check slope from the two extreme points, and the comparison of your power with the accepted value, revealed there, then press the finish the experiment and save my result button."
+        ],
+        extract:"From your own numbers, in two stages: in the first stage the bench computes, for each counted run, the slope of the temperature time line fitted by least squares to your own readings, and that slope is the temperature rise rate, delta T over delta t, and the absorbed power of the run is P_d equal to m times c times the slope, with m equal to 0.050 kg and c equal to 385 J/(kg K) as stated. In the second stage your points of P_d are plotted against the reciprocal of the square of the distance, 1 over d squared, with d in metres, and the line the law imposes must pass through the origin, because the absorbed power vanishes with the intensity, and its slope S equals P_rad times A over 4 pi, because P_d is the intensity times the area and the intensity is P_rad over 4 pi d squared, so the extraction fits this line to your points: S equals the sum of the products of (1 over d squared) times P_d divided by the sum of the squares of (1 over d squared) across your points, and the extracted radiant power is S times 4 pi over A, with A equal to 0.0020 m^2, compared with the accepted value of 12 W. As an independent cross-check the extraction also shows the slope from the smallest and largest distance points alone, and its power. The gates are stated and honest: recording with the candle unlit is impossible, because the disc receives no radiation at all; a run whose stand was moved during it is void, because its distance changed in the middle of its temperature rise, so it has no single honest distance and no single slope, and the gate names the distance it changed to; a run whose readings all stand inside the first ten seconds does not count, because the rise has not settled onto its steady rate yet, so its slope measures the bend of the start, not the rate, and the gate names it an unsettled start; and there is no extraction before 4 counted runs at 4 different distances.",
+        watch:"Common mistakes: taking all the readings in the first seconds of the run before the rise has settled, for the early slope is smaller than the steady rate and the run is excluded as an unsettled start. Moving the stand of the disc during a run to try a new distance, for one fixed distance is the condition of every run and moving it voids the run and names the new distance. Letting the candle go out, or stopping the stopwatch in the middle of a run and then continuing to record, for the temperature of the disc rises only while the flame is lit and the watch runs, and gaps in the time break the slope of the graph. Reading the temperature from the coarse side scale of the thermometer instead of the magnified thermometer strip, for the honest reading is from the strip at the red mark to the nearest 0.02. Reading the distance from a zero other than the flame: the distance starts at the flame and ends at the face of the disc, as the teal line draws it. Thinking the final graph line may cut the power axis at a positive value, when in truth it must pass through the origin, because the absorbed power vanishes when the intensity vanishes, and any offset in your line is evidence of a fixed error in your readings. And deleting runs from the table until the extraction gate falls after it was complete."
+      }
+    }
+  }
+});
+
+/* ---------- Exp 91 H6 bench builder ---------- */
+function buildCnd2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="cnd2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="cnd2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل تجربة الشمعة: اسحب حامل القرص بيدك على مسطرة المنصة، والمس الشمعة المرسومة لإشعالها أو إطفائها، والمس وسادات وحدة القياس المرسومة لبدء ساعة الإيقاف وإيقافها وتسجيل القراءات وإنهاء التشغيل، والأسهم تنقّل الاختيار بين التحكمات واليمين واليسار يحرّكان الحامل المختار","The candle experiment workspace: drag the stand of the disc by hand along the bench ruler, touch the drawn candle to light it or blow it out, touch the pads of the drawn measurement unit to start and stop the stopwatch, record readings and finish the run, and the arrow keys move the selection between the controls, with right and left moving the selected stand")}"><svg id="cnd2Svg" viewBox="0 0 ${CND2.GEO.W} ${CND2.GEO.H}" style="touch-action:none" role="img" aria-label="${T("منصة شمعة واقعية: شمعة مرسومة، وقرص ماص نحاسي مسوّد على حامل منزلق على مسطرة المنصة، وترمومتر على القرص بشريط مقياس مكبّر، ووحدة قياس مرسومة فيها ساعة إيقاف ووسادات تسجيل وإنهاء","A realistic candle bench: a drawn candle, a blackened copper absorber disc on a stand sliding along the bench ruler, a thermometer on the disc with a magnified scale strip, and a drawn measurement unit with a stopwatch and record and finish pads")}"></svg></div>
+   <div id="cnd2Read" style="margin-top:6px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+     <button type="button" class="btn ghost" id="cnd2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="cnd2RecBtn" style="flex:1;min-height:52px;min-width:150px">${T("تسجيل قراءة الآن","Record a reading now")}</button>
+     <button type="button" class="btn primary" id="cnd2FinBtn" style="flex:1;min-height:52px;min-width:150px">${T("إنهاء هذا التشغيل","Finish this run")}</button>
+   </div>
+   <p class="small lab-hint" id="cnd2Hint"></p>
+   <div id="cnd2TblPanel" style="display:none"></div>
+   <div id="cnd2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#cnd2Hint");
+  const svg=q("#cnd2Svg");
+  const tempNow=()=>cnd2TempNow(b);
+  const paintScene=()=>{
+    if(svg)svg.innerHTML=cnd2SceneInner(session);
+    b._stripKey=null;
+    const ex=cndExtract(b.runs);
+    const st=q("#cnd2State");
+    if(st)st.textContent=session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("الشمعة ","The candle is ")+(b.lit?T("مشتعلة","lit"):T("مطفأة","unlit"))+T("، وساعة الإيقاف "," , and the stopwatch ")+(b.clockOn?T("تعمل عند ","is running at "):b.started?T("واقفة عند ","stands stopped at "):T("لم تبدأ، عند ","has not started, at "))+cndClockTxt(b.elapsed)+T("، وقراءات هذا التشغيل "," , and the readings of this run are ")+b.readings.length+T(". تشغيلاتك المحسوبة "," . Your counted runs are ")+ex.gates.counted+T(" عند "," at ")+ex.gates.distinct+T(" من المسافات المختلفة، والمطلوب "," of the different distances, and ")+LAB_CND.NEED+T(" تشغيلات محسوبة عند "," counted runs at ")+LAB_CND.NEED+T(" مسافات مختلفة."," different distances are required.");
+    const rd=q("#cnd2Read");
+    if(rd){
+      rd.innerHTML=session.finished?`<p class="small" style="text-align:center;margin:0">${T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")}</p>`
+      :!b.started?(b.lit?`<p class="small" style="text-align:center;margin:0">${T("الشمعة مشتعلة: اضبط المسافة بسحب الحامل على المسطرة إن أردت، ثم المس وسادة بدء ساعة الإيقاف على وحدة القياس لبدء التشغيل.","The candle is lit: set the distance by dragging the stand along the ruler if you wish, then touch the start the stopwatch pad on the measurement unit to begin the run.")}</p>`
+        :`<p class="small" style="text-align:center;margin:0">${T("اسحب حامل القرص بيدك إلى المسافة التي تختارها واقرأها عند الخط الأخضر على مسطرة المنصة، ثم المس الشمعة المرسومة لإشعالها.","Drag the stand of the disc by hand to the distance you choose and read it at the teal line on the bench ruler, then touch the drawn candle to light it.")}</p>`)
+      :`<p class="small" style="text-align:center;margin:0">${T("التشغيل جارٍ عند مسافة ثابتة: راقب شريط الترمومتر المكبّر، والمس وسادة التسجيل في أزمنة تختارها فتُختم ثانية الساعة وحرارة الشريط كما تقفان. قراءاتك الآن ","The run is going at one fixed distance: watch the magnified thermometer strip, and touch the record pad at times of your choosing and the second of the watch and the temperature of the strip are stamped as they stand. Your readings now are ")}${b.readings.length}${T("، والمطلوب أربع قراءات على الأقل ممتدة عبر ستين ثانية على الأقل."," , and at least four readings spanning at least sixty seconds are required.")}</p>`;
+    }
+    const tb=q("#cnd2TblBtn");
+    if(tb){const n=b.readings.length+b.runs.reduce((a,r)=>a+r.readings.length,0);tb.textContent=T("جدول القراءات","Readings table")+" ("+n+")";}
+    liveUpdate();
+  };
+  const paint=()=>{paintScene();paintCnd2Data(session);};
+  session._cnd2Paint=paint;
+  const resetRun=()=>{
+    b.started=false;b.clockOn=false;b.elapsed=0;b.litT=0;b.readings=[];
+    b.lastMs=Date.now();
+  };
+  const setD=(v,light)=>{
+    v=Math.max(LAB_CND.DRANGE[0],Math.min(LAB_CND.DRANGE[1],Math.round(v/LAB_CND.DSTEP)*LAB_CND.DSTEP));
+    v=Math.round(v*10)/10;
+    if(v===b.d){if(!light)paint();return;}
+    if(b.started&&v!==b.runD){
+      const had=b.readings.length>0;
+      if(had)b.runs.push({d:b.runD,readings:b.readings.slice(),counted:false,cause:"moved",dTo:v});
+      const fromD=b.runD;
+      resetRun();
+      b.d=v;b.runD=v;
+      hint.textContent=had
+        ?T("بوابة الصدق: حرّكت حامل القرص أثناء التشغيل فتغيرت مسافته إلى "+cndFmtD(v)+" cm، فبطل التشغيل الذي كان عند "+cndFmtD(fromD)+" cm ودخل الجدول مستبعدًا لأنه بلا مسافة واحدة صادقة، وقراءاته لا تدخل الاستخراج. ابدأ تشغيلًا جديدًا عند المسافة الجديدة "+cndFmtD(v)+" cm وأبق الحامل ثابتًا طواله.","The honesty gate: you moved the stand of the disc during the run, so its distance changed to "+cndFmtD(v)+" cm, and the run that stood at "+cndFmtD(fromD)+" cm is void and entered the table excluded, because it has no single honest distance, and its readings do not enter the extraction. Start a new run at the new distance of "+cndFmtD(v)+" cm and keep the stand fixed throughout it.")
+        :T("حرّكت حامل القرص أثناء تشغيل بدأته، فأعيد ضبط التشغيل عند المسافة الجديدة "+cndFmtD(v)+" cm: ابدأ ساعة الإيقاف من جديد عند هذه المسافة وأبق الحامل ثابتًا طوال التشغيل.","You moved the stand of the disc during a run you had started, so the run is reset at the new distance of "+cndFmtD(v)+" cm: start the stopwatch afresh at this distance and keep the stand fixed throughout the run.");
+      paint();
+      return;
+    }
+    b.d=v;if(!b.started)b.runD=v;
+    if(light)paintScene();
+    else paint();
+  };
+  const toggleLight=()=>{
+    if(session.finished)return;
+    b.lit=!b.lit;
+    paintScene();
+  };
+  const toggleWatch=()=>{
+    if(session.finished)return;
+    if(!b.started){b.runD=b.d;b.started=true;}
+    b.clockOn=!b.clockOn;
+    b.lastMs=Date.now();
+    paintScene();
+  };
+  const record=()=>{
+    if(session.finished)return;
+    if(!b.lit){
+      hint.textContent=T("التسجيل مستحيل الآن: الشمعة مطفأة فلا إشعاع يسقط على القرص أصلًا وحرارته لا ترتفع. المس الشمعة المرسومة لإشعالها أولًا، ثم شغّل ساعة الإيقاف وسجّل قراءاتك.","Recording is impossible now: the candle is unlit, so no radiation falls on the disc at all and its temperature does not rise. Touch the drawn candle to light it first, then start the stopwatch and record your readings.");
+      return;
+    }
+    if(!b.started){hint.textContent=T("ابدأ التشغيل أولًا بلمس وسادة بدء ساعة الإيقاف على وحدة القياس، فالقراءات تُختم على زمن ساعة الإيقاف وهي تعمل والشمعة مشتعلة.","Start the run first by touching the start the stopwatch pad on the measurement unit, for readings are stamped on the time of the stopwatch while it runs and the candle is lit.");return;}
+    if(b.readings.length>=LAB_CND.MAXREAD){hint.textContent=T("بلغت الحد الأقصى لقراءات التشغيل الواحد: أنهِ هذا التشغيل بلمس وسادة إنهاء هذا التشغيل.","You reached the maximum number of readings in one run: finish this run by touching the finish this run pad.");return;}
+    const t=Math.floor(b.elapsed);
+    if(b.readings.some(r=>r.t===t)){hint.textContent=T("توجد قراءة محفوظة عند هذه الثانية نفسها من زمن الساعة: انتظر ثانية أخرى على الأقل ثم سجّل من جديد.","There is already a saved reading at this same second of the watch: wait at least another second, then record afresh.");return;}
+    const Tv=cnd2DispT(b);
+    b.readings.push({t:t,T:Tv});
+    hint.textContent=T("سجّلت قراءة عند زمن "+t+" ثانية وحرارة "+cndFmtT(Tv)+" °C كما وقفا على الساعة وشريط الترمومتر المكبّر، وقراءات هذا التشغيل الآن "+b.readings.length+". واصل التسجيل في أزمنة تختارها حتى تمتد قراءاتك عبر ستين ثانية على الأقل وبعدد أربع قراءات على الأقل، ثم أنهِ التشغيل.","You recorded a reading at a time of "+t+" seconds and a temperature of "+cndFmtT(Tv)+" °C, exactly as they stood on the watch and the magnified thermometer strip, and the readings of this run are now "+b.readings.length+". Keep recording at times of your choosing until your readings span at least sixty seconds and number at least four, then finish the run.");
+    paint();
+  };
+  const finishRun=()=>{
+    if(session.finished)return;
+    if(!b.started||!b.readings.length){hint.textContent=T("لا قراءات في هذا التشغيل بعد: أشعل الشمعة بلمسها، وابدأ ساعة الإيقاف من وسادتها، وسجّل أربع قراءات على الأقل عبر ستين ثانية على الأقل، ثم أنهِ التشغيل.","There are no readings in this run yet: light the candle by touching it, start the stopwatch from its pad, record at least four readings spanning at least sixty seconds, then finish the run.");return;}
+    if(b.runs.length>=LAB_CND.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى للتشغيلات في الجدول: أكمل من قسم الرسم والاستخراج، أو احذف تشغيلًا من الجدول، أو امسح الكل وابدأ من جديد.","You reached the maximum number of runs in the table: continue from the graph and extraction section, or delete a run from the table, or clear all and start afresh.");return;}
+    if(b.readings.every(r=>r.t<=LAB_CND.SETTLE)){
+      b.runs.push({d:b.runD,readings:b.readings.slice(),counted:false,cause:"early",dTo:null});
+      resetRun();
+      hint.textContent=T("دخل التشغيل الجدول مستبعدًا من الاستخراج: بداية غير مستقرة، فكل قراءاته وقعت داخل الثواني العشر الأولى قبل أن يستقر ارتفاع الحرارة على معدله الثابت، فميله يقيس انحناء البداية لا المعدل. المطلوب: سجّل قراءاتك عبر نحو دقيقتين، ممتدة عبر ستين ثانية على الأقل، فيقيس الميل المعدل المستقر.","The run entered the table excluded from the extraction: an unsettled start, for all its readings fell inside the first ten seconds before the temperature rise settled onto its steady rate, so its slope measures the bend of the start, not the rate. What is required: record your readings over about two minutes, spanning at least sixty seconds, so the slope measures the settled rate.");
+      paint();
+      return;
+    }
+    if(b.readings.length<LAB_CND.MINREAD){hint.textContent=T("قراءات هذا التشغيل "+b.readings.length+" فقط، والمطلوب أربع قراءات على الأقل في التشغيل الواحد: واصل التسجيل ثم أنهِ التشغيل، فالتشغيل باقٍ مفتوحًا.","The readings of this run are only "+b.readings.length+", and at least four readings are required in one run: keep recording, then finish the run, for the run stays open.");return;}
+    const ts=b.readings.map(r=>r.t);
+    const span=Math.max.apply(null,ts)-Math.min.apply(null,ts);
+    if(span<LAB_CND.MINSPAN){hint.textContent=T("قراءات هذا التشغيل تمتد عبر "+span+" ثانية فقط، والمطلوب امتداد ستين ثانية على الأقل عبر دقيقتَي التشغيل: واصل التسجيل حتى يكتمل الامتداد، فالتشغيل باقٍ مفتوحًا.","The readings of this run span only "+span+" seconds, and a span of at least sixty seconds across the two minutes of the run is required: keep recording until the span is complete, for the run stays open.");return;}
+    const rd=b.runD;
+    b.runs.push({d:rd,readings:b.readings.slice(),counted:true,cause:null,dTo:null});
+    const nRun=b.runs.length;
+    resetRun();
+    hint.textContent=T("دخل التشغيل "+nRun+" الجدول محسوبًا عند مسافة "+cndFmtD(rd)+" cm كما وقف حامله على المسطرة: كرر عند مسافات مختلفة حتى تجمع أربعة تشغيلات محسوبة عند أربع مسافات مختلفة، ثم انزل إلى قسم الرسم والاستخراج.","Run "+nRun+" entered the table counted at a distance of "+cndFmtD(rd)+" cm, as its stand stood on the ruler: repeat at different distances until you have gathered four counted runs at four different distances, then go down to the graph and extraction section.");
+    paint();
+  };
+  const redo=()=>{
+    if(session.finished)return;
+    b.runs=[];
+    resetRun();
+    hint.textContent=T("مسحت كل التشغيلات وبدأت من جديد: اضبط المسافة بسحب الحامل، وأشعل الشمعة بلمسها، وابدأ ساعة الإيقاف، وسجّل قراءاتك عبر نحو دقيقتين، وكرر عند أربع مسافات مختلفة.","You cleared all the runs and started afresh: set the distance by dragging the stand, light the candle by touching it, start the stopwatch, record your readings over about two minutes, and repeat at four different distances.");
+    paint();
+  };
+  session._cnd2Redo=redo;
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#cnd2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#cnd2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  q("#cnd2RecBtn").onclick=record;
+  q("#cnd2FinBtn").onclick=finishRun;
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through the
+     letterbox aware transform. Every tap acts at pointerdown
+     itself: the candle toggles, the watch pad starts and stops,
+     the record pad stamps, the finish pad finishes. The stand
+     drag is tracked by its pointer id and ends only at
+     pointerup or pointercancel for that same id: a move that
+     reports buttons = 0 never cancels it. Hit areas cover the
+     whole drawing of each control. */
+  const G=CND2.GEO;
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/G.W,r.height/G.H);
+    const ox=(r.width-G.W*sc)/2,oy=(r.height-G.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const inRect=(p,R)=>p.x>=R.x&&p.x<=R.x+R.w&&p.y>=R.y&&p.y<=R.y+R.h;
+  let drag=null;
+  if(svg){
+    svg.addEventListener("pointerdown",e=>{
+      if(drag||session.finished)return;
+      const p=svgPt(e);
+      if(inRect(p,G.WPAD)){b.sel="W";toggleWatch();e.preventDefault();return;}
+      if(inRect(p,G.RPAD)){b.sel="R";record();e.preventDefault();return;}
+      if(inRect(p,G.FPAD)){b.sel="F";finishRun();e.preventDefault();return;}
+      if(p.x>=60&&p.x<=132&&p.y>=168&&p.y<=G.BENCH_Y){b.sel="C";toggleLight();e.preventDefault();paintScene();return;}
+      const fx=cnd2FaceX(b.d);
+      if(p.x>=fx-16&&p.x<=fx+16+G.TH.dx+18&&p.y>=52&&p.y<=G.BENCH_Y){
+        b.sel="D";
+        drag={id:e.pointerId,grab:p.x-fx};
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        e.preventDefault();paintScene();return;
+      }
+    });
+    svg.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const p=svgPt(e);
+      setD((p.x-drag.grab-G.FLAME_X)/G.PXCM,true);
+    });
+    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paint();}};
+    svg.addEventListener("pointerup",endDrag);
+    svg.addEventListener("pointercancel",endDrag);
+  }
+  const sceneBox=q("#cnd2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const order=["D","C","W","R","F"];
+    let ix=order.indexOf(b.sel);if(ix<0)ix=0;
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      const d=e.key==="ArrowRight"?1:-1;
+      if(b.sel==="D")setD(b.d+d*LAB_CND.DSTEP,false);
+      else{b.sel=order[(ix+d+order.length)%order.length];paintScene();}
+      return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.sel==="C")toggleLight();
+      else if(b.sel==="W")toggleWatch();
+      else if(b.sel==="R")record();
+      else if(b.sel==="F")finishRun();
+      paintScene();
+    }
+  });
+  function liveUpdate(){
+    if(!svg)return;
+    const wt=svg.querySelector("#cnd2WatchT");
+    if(wt){const s=cndClockTxt(b.elapsed);if(wt.textContent!==s)wt.textContent=s;}
+    const dispT=cnd2DispT(b);
+    const col=svg.querySelector("#cnd2ThCol");
+    if(col){const y=cnd2ThY(dispT);col.setAttribute("y",y.toFixed(1));col.setAttribute("height",Math.max(0,G.TH.yBot-y).toFixed(1));}
+    const key=dispT.toFixed(2)+"|"+b.readings.map(r=>r.T.toFixed(2)).join(",");
+    if(key!==b._stripKey){
+      b._stripKey=key;
+      const sg=svg.querySelector("#cnd2StripG");
+      if(sg)sg.innerHTML=cnd2StripInner(b);
+    }
+  }
+  paint();
+  /* One time base: the loop advances the run's elapsed and lit
+     times on the bench's own clock, and the drawn stopwatch, the
+     thermometer column and its magnified strip all render from
+     that same standing state, so the instruments can never
+     disagree. The temperature rises only while the candle is lit
+     and the watch runs, exactly as the shipped model states. */
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(!document.getElementById("cnd2Scene"))return;
+    const now=Date.now();
+    if(b.clockOn&&!session.finished){
+      let dt=(now-b.lastMs)/1000;
+      if(!(dt>0))dt=0;if(dt>1)dt=1;
+      b.elapsed=Math.min(LAB_CND.TMAX,b.elapsed+dt);
+      if(b.lit)b.litT=Math.min(LAB_CND.TMAX,b.litT+dt);
+      if(b.elapsed>=LAB_CND.TMAX&&b.clockOn){
+        b.clockOn=false;
+        hint.textContent=T("بلغت ساعة الإيقاف حدها الأقصى 150 ثانية فتوقفت: أنهِ هذا التشغيل بلمس وسادة إنهاء هذا التشغيل.","The stopwatch reached its cap of 150 seconds and stopped: finish this run by touching the finish this run pad.");
+        b.lastMs=now;
+        paint();
+        window.__raf=requestAnimationFrame(loop);
+        return;
+      }
+    }
+    b.lastMs=now;
+    liveUpdate();
+    window.__raf=requestAnimationFrame(loop);
+  };
+  b.lastMs=Date.now();
+  window.__raf=requestAnimationFrame(loop);
+}
+
+/* ---------- Exp 91 H6 readings table, graphs and extraction ---------- */
+function paintCnd2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#cnd2TblPanel"),pG=stage.querySelector("#cnd2Data");
+  if(!pT||!pG)return;
+  const b=session.bench;
+  const ex=cndExtract(b.runs);
+  const causeTxt=r=>r.cause==="early"?T("مستبعد: بداية غير مستقرة، كل قراءاته داخل الثواني العشر الأولى قبل استقرار الارتفاع","Excluded: an unsettled start, all its readings inside the first ten seconds before the rise settled")
+    :r.cause==="moved"?T("مستبعد: حُرّك الحامل أثناء التشغيل فتغيرت المسافة إلى ","Excluded: the stand was moved during the run, so the distance changed to ")+cndFmtD(r.dTo)+" cm"
+    :T("محسوب","Counted");
+  const g=ex.gates;
+  const gateLine=T("بوابات الاستخراج: تشغيلات محسوبة ","Extraction gates: counted runs ")+AR(g.counted)+T(" عند "," at ")+AR(g.distinct)+T(" من المسافات المختلفة، والمطلوب "," of the different distances, and ")+AR(g.need)+T(" تشغيلات عند "," runs at ")+AR(g.need)+T(" مسافات مختلفة"," different distances are required")+(ex.ok?" ✓":"")
+    +(g.early?T("، ويوجد تشغيل مستبعد لبدايته غير المستقرة"," , and there is a run excluded for its unsettled start"):"")
+    +(g.moved?T("، ويوجد تشغيل مستبعد لتحريك حامله أثناءه"," , and there is a run excluded because its stand was moved during it"):"");
+  /* ----- readings table (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: قرص ماص نحاسي مسوّد كتلته ","The stated bench constants: a blackened copper absorber disc of mass ")}<b dir="ltr">m = 50 g</b>${T(" ومساحة وجهه "," and face area ")}<b dir="ltr">A = 20 cm²</b>${T("، والحرارة النوعية للنحاس "," , the specific heat of copper ")}<b dir="ltr">c = 385 J/(kg K)</b>${T("، فيكون حاصل m في c هو "," , so m times c is ")}<b dir="ltr">19.25 J/K</b>${T("، وحرارة الغرفة "," , a room temperature of ")}<b dir="ltr">24.0 °C</b>${T(" يبدأ منها القرص كل تشغيل، ومسطرة منصة خطوتها "," from which the disc starts every run, a bench ruler of step ")}<b dir="ltr">0.5 cm</b>${T("، وشريط ترمومتر مكبر أصغر تدريج فعّال فيه "," , a magnified thermometer strip of effective least count ")}<b dir="ltr">0.02 °C</b>${T("، وساعة إيقاف تُسجَّل أزمنتها لأقرب ثانية، ونافذة بداية غير مستقرة معلنة "," , a stopwatch whose times are recorded to the nearest second, and a stated unsettled start window of ")}<b dir="ltr">10 s</b>${T(". يمتص القرص كل الإشعاع الساقط عليه تقريبًا كما هو معلن، والقدرة الإشعاعية الكلية للشمعة مخفية حتى الاستخراج. التشغيل المحسوب هو ما اكتملت قراءاته الأربع على الأقل ممتدة عبر ستين ثانية على الأقل وبقيت مسافته ثابتة ولم تقع قراءاته كلها في البداية غير المستقرة، والمطلوب 4 تشغيلات محسوبة عند 4 مسافات مختلفة. كل القيم في الجدول مختومة من الأدوات المرسومة كما وقفت."," . The disc absorbs essentially all the radiation falling on it, as stated, and the total radiant power of the candle is hidden until the extraction. A run counts when its readings are at least four, spanning at least sixty seconds, its distance stayed fixed, and its readings did not all fall in the unsettled start, and 4 counted runs at 4 different distances are required. Every value in the table is stamped from the drawn instruments exactly as they stood.")}</p>`;
+  if(b.readings.length){
+    th+=`<p class="small" style="margin:10px 0 0"><b>${T("قراءات التشغيل الحالي عند مسافة ","Readings of the present run at a distance of ")}${cndFmtD(b.runD)} cm:</b></p>`;
+    th+=`<table class="tt"><thead><tr><th>${T("القراءة","Reading")}</th><th>${T("الزمن t (s)","Time t (s)")}</th><th>${T("الحرارة T (°C)","Temperature T (°C)")}</th><th></th></tr></thead><tbody>${b.readings.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.t}</td><td dir="ltr">${cndFmtT(r.T)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delcur2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table>`;
+  }
+  if(b.runs.length){
+    th+=`<table class="tt"><thead><tr><th>${T("التشغيل","Run")}</th><th>${T("المسافة d (cm)","Distance d (cm)")}</th><th>${T("القراءات","Readings")}</th><th>${T("الميل (K/s)","Slope (K/s)")}</th><th>${T("القدرة الممتصة P_d (W)","Absorbed power P_d (W)")}</th><th>${T("مقلوب مربع المسافة 1/d² (m⁻²)","Reciprocal square 1/d² (m⁻²)")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${b.runs.map((r,i)=>{
+      const sl=r.counted?cndRunSlope(r.readings):null;
+      const Pd=sl?LAB_CND.MC*sl.slope:null;
+      const dm=r.d/100,xv=1/(dm*dm);
+      return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${cndFmtD(r.d)}</td><td dir="ltr">${r.readings.length}</td><td dir="ltr">${r.counted?cndFmtS(sl.slope):"·"}</td><td dir="ltr">${r.counted?cndFmtP(Pd):"·"}</td><td dir="ltr">${r.counted?xv.toFixed(1):"·"}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delcnd2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
+  }else if(!b.readings.length){
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا تشغيلات بعد: اضبط المسافة بسحب الحامل، وأشعل الشمعة بلمسها، وابدأ ساعة الإيقاف من وسادتها، وسجّل أربع قراءات على الأقل عبر ستين ثانية على الأقل وأنت تقرأ شريط الترمومتر المكبر بعينك، ثم أنهِ التشغيل وكرر عند أربع مسافات مختلفة.","No runs yet: set the distance by dragging the stand, light the candle by touching it, start the stopwatch from its pad, record at least four readings spanning at least sixty seconds while reading the magnified thermometer strip with your eye, then finish the run and repeat at four different distances.")}</p>`;
+  }
+  th+=`<p class="small" style="margin:8px 0 0">${gateLine}</p>`;
+  if((b.runs.length||b.readings.length)&&!session.finished)th+=`<button class="btn ghost block" data-cnd2redo="1" style="margin-top:10px;min-height:48px">${T("مسح كل التشغيلات والبدء من جديد","Clear all runs and start afresh")}</button>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-delcur2]").forEach(bt=>bt.onclick=()=>{b.readings.splice(+bt.dataset.delcur2,1);if(session._cnd2Paint)session._cnd2Paint();else paintCnd2Data(session);});
+  pT.querySelectorAll("button[data-delcnd2]").forEach(bt=>bt.onclick=()=>{b.runs.splice(+bt.dataset.delcnd2,1);if(session._cnd2Paint)session._cnd2Paint();else paintCnd2Data(session);});
+  pT.querySelectorAll("button[data-cnd2redo]").forEach(bt=>bt.onclick=()=>{if(session._cnd2Redo)session._cnd2Redo();});
+  /* ----- graph and extraction (below the workspace) ----- */
+  let out=`<h3 style="margin:12px 0 4px">${T("القدرة الإشعاعية هي ميل خط القدرة الممتصة ضد مقلوب مربع المسافة في 4π على المساحة","The radiant power is the slope of the line of absorbed power against the reciprocal of the square of the distance, times 4 pi over the area")}</h3>`;
+  let plotRun=null,plotLive=false;
+  if(b.readings.length>=2){plotRun={d:b.runD,readings:b.readings};plotLive=true;}
+  else{
+    const cr=ex.counted||[];
+    if(cr.length)plotRun=cr[cr.length-1];
+  }
+  if(plotRun&&plotRun.readings.length>=2){
+    const sl=cndRunSlope(plotRun.readings);
+    out+=`<p class="small" style="margin:6px 0 0"><b>${plotLive?T("رسم الحرارة والزمن للتشغيل الحالي","Temperature time graph of the present run"):T("رسم الحرارة والزمن لآخر تشغيل محسوب","Temperature time graph of the last counted run")} (${T("مسافة ","distance ")}${cndFmtD(plotRun.d)} cm):</b></p>`;
+    out+=labPlot12(plotRun.readings.map(r=>({x:r.t,y:r.T})),{prefix:"cnd2T",aria:T("رسم الحرارة ضد الزمن من قراءاتك","Graph of temperature against time from your readings"),xTitle:T("الزمن t (s)","Time t (s)"),yTitle:T("الحرارة T (°C)","Temperature T (°C)"),fit:{slope:sl.slope,inter:sl.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+    out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قراءة سجّلتها وخُتمت حرارتها من شريط الترمومتر المكبر كما وقفت، والخط هو خط أقل المربعات الملائم لنقاطك: ميله هو معدل ارتفاع الحرارة الذي تدخل به القدرة الممتصة لهذا التشغيل. لاحظ أن النقاط الأولى القريبة من البداية قد تنحني قليلًا تحت الخط قبل أن يستقر الارتفاع، ولهذا لا يصلح تشغيل كل قراءاته في الثواني الأولى.","Every point is a reading you recorded, its temperature stamped from the magnified thermometer strip exactly as it stood, and the line is the least squares line fitted to your points: its slope is the temperature rise rate with which the absorbed power of this run is computed. Note that the first points near the start may bend a little below the line before the rise settles, which is why a run whose readings all stand in the first seconds does not serve.")}</p>`;
+  }
+  if(ex.pts&&ex.pts.length>=1){
+    const fit=ex.ok?{slope:ex.S,inter:0}:null;
+    out+=labPlot12(ex.pts.map(p=>({x:p.x,y:p.Pd})),{prefix:"cnd2G",aria:T("رسم القدرة الممتصة ضد مقلوب مربع المسافة من تشغيلاتك","Graph of the absorbed power against the reciprocal of the square of the distance from your runs"),xTitle:T("مقلوب مربع المسافة 1/d² (m⁻²)","Reciprocal of the square of the distance 1/d² (m⁻²)"),yTitle:T("القدرة الممتصة P_d (W)","Absorbed power P_d (W)"),fit:fit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(2)});
+    out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة تشغيل محسوب من قراءاتك أنت: إحداثيها الأفقي مقلوب مربع مسافته التي قرأتها، وإحداثيها الرأسي قدرته الممتصة من ميل رسم حرارته وزمنه، والخط هو خط القانون المار بالأصل لأن القدرة الممتصة تصفر مع الشدة، وميله هو القدرة الإشعاعية في المساحة على 4π نفسه.","Every point is a counted run from your own readings: its horizontal coordinate is the reciprocal of the square of its distance, which you read, and its vertical coordinate is its absorbed power, from the slope of its temperature time graph, and the line is the line of the law through the origin, because the absorbed power vanishes with the intensity, and its slope is the radiant power times the area over 4 pi itself.")}</p>`;
+  }
+  if(!ex.ok){
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 4 تشغيلات محسوبة عند 4 مسافات مختلفة: تشغيلاتك المحسوبة الآن ","The extraction opens after 4 counted runs at 4 different distances: your counted runs now are ")}${AR(g.counted)}${T(" عند "," at ")}${AR(g.distinct)}${T(" من المسافات. أكمل تشغيلاتك والشمعة مشتعلة والحامل ثابت طوال كل تشغيل وقراءات كل تشغيل ممتدة عبر ستين ثانية على الأقل."," of the distances. Complete your runs with the candle lit, the stand fixed throughout each run, and the readings of each run spanning at least sixty seconds.")}</p>`;
+    if(g.moved){
+      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك تشغيل مستبعد، وسبب الاستبعاد محدد ومعلن: حُرّك حامل القرص أثناء التشغيل فتغيرت المسافة إلى "+g.movedTo.map(v=>cndFmtD(v)).join(", ")+" cm. التشغيل الواحد يقيس شدة الإشعاع عند مسافة واحدة ثابتة، فإذا تغيرت المسافة في منتصف ارتفاع الحرارة اختلط ارتفاعان بمعدلين مختلفين في رسم واحد لا ميل صادقًا له، ولا مسافة واحدة تُكتب في جدول الاستخراج. المطلوب بالضبط: اضبط المسافة قبل بدء التشغيل، وأبق الحامل ثابتًا من بدء ساعة الإيقاف حتى إنهاء التشغيل، فإذا أردت مسافة أخرى أنهِ التشغيل الحالي أولًا ثم حرّك الحامل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: the stand of the disc was moved during the run, so the distance changed to "+g.movedTo.map(v=>cndFmtD(v)).join(", ")+" cm. One run measures the intensity at one fixed distance, so if the distance changes in the middle of the temperature rise, two rises at two different rates mix in one graph with no honest slope, and no single distance can be written in the extraction table. Exactly what is required: set the distance before the run starts, and keep the stand fixed from starting the stopwatch until finishing the run, and if you want another distance, finish the present run first, then move the stand.")}</p>`;
+    }
+    if(g.early){
+      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك تشغيل مستبعد، وسبب الاستبعاد محدد ومعلن: بداية غير مستقرة، فكل قراءاته وقعت داخل الثواني العشر الأولى من تشغيله. في تلك الثواني ينحني رسم الحرارة والزمن لأن القرص والترمومتر لم يستقرا على المعدل الثابت بعد، فأي ميل يُقاس هناك أصغر من المعدل الحقيقي ويقيس الانحناء لا التسخين الثابت، ويدخل في القدرة الممتصة فيفسد نقطة التشغيل كلها. المطلوب بالضبط: وزّع قراءاتك على نحو دقيقتَي التشغيل، ممتدة عبر ستين ثانية على الأقل، فتقع معظم القراءات في الجزء المستقيم المستقر من الرسم ويقيس الميل المعدل الثابت وحده.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: an unsettled start, for all its readings fell inside the first ten seconds of its run. In those seconds the temperature time graph bends, because the disc and the thermometer have not settled onto the steady rate yet, so any slope measured there is smaller than the true rate and measures the bend, not the steady heating, and it enters the absorbed power and corrupts the whole point of the run. Exactly what is required: spread your readings over the two minutes of the run, spanning at least sixty seconds, so most readings stand in the straight, settled part of the graph and the slope measures the steady rate alone.")}</p>`;
+    }
+    if(b.runs.length)out+=`<button class="btn amber block" id="cnd2Redo2" style="margin-top:10px;min-height:52px">${T("مسح كل التشغيلات والبدء من جديد","Clear all runs and start afresh")}</button>`;
+    pG.innerHTML=out;
+    const rb=pG.querySelector("#cnd2Redo2");
+    if(rb)rb.onclick=()=>{if(session._cnd2Redo)session._cnd2Redo();};
+    return;
+  }
+  let rows="";
+  ex.pts.forEach((p,pi)=>{
+    rows+=`<div class="lab-xrow"><span>${T("التشغيل ","Run ")}${AR(pi+1)}${T(" عند مسافة "," at a distance of ")}${cndFmtD(p.d)} cm${T(": ميل رسم الحرارة والزمن من مجموع حواصل الضرب "," : the slope of its temperature time graph, from the sum of products ")}${p.num.toFixed(2)}${T(" على مجموع المربعات "," over the sum of squares ")}${p.den.toFixed(0)}${T("، فالمعدل "," , so the rate is ")}${cndFmtS(p.slope)} K/s${T(" والقدرة الممتصة "," and the absorbed power is ")}${cndFmtP(p.Pd)} W</span><b dir="ltr">slope = ${p.num.toFixed(2)} / ${p.den.toFixed(0)} = ${cndFmtS(p.slope)} K/s, P_d = 19.25 × ${cndFmtS(p.slope)} = ${cndFmtP(p.Pd)} W</b></div>`;
+  });
+  const errPct=ex.err;
+  const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+  out+=`<div class="lab-extract">
+   ${rows}
+   <div class="lab-xrow"><span>${T("مجموعا حواصل ضرب مقلوب مربع المسافة في القدرة ومربعاته عبر نقاطك كلها","The sums of the products of the reciprocal square times the power, and of its squares, across all your points")}</span><b dir="ltr">Σ(x·P_d) = ${ex.sxy.toFixed(2)}, Σ(x²) = ${ex.sxx.toFixed(1)}</b></div>
+   <div class="lab-xrow"><span>${T("ميل الخط المار بالأصل الملائم لنقاطك، وهو القدرة الإشعاعية في المساحة على 4π لأن القدرة الممتصة هي الشدة في المساحة","The slope of the line through the origin fitted to your points, which is the radiant power times the area over 4 pi, because the absorbed power is the intensity times the area")}</span><b dir="ltr">S = ${ex.sxy.toFixed(2)} / ${ex.sxx.toFixed(1)} = ${ex.S.toExponential(3)} W·m²</b></div>
+   <div class="lab-xrow"><span>${T("فحص مستقل: الميل من نقطتي المسافتين الأصغر والأكبر وحدهما، وقدرته الإشعاعية","An independent cross-check: the slope from the smallest and largest distance points alone, and its radiant power")}</span><b dir="ltr">S check = ${ex.cross.toExponential(3)}, P_rad check = ${ex.PradCross.toFixed(2)} W</b></div>
+   <div class="lab-xrow"><span>${T("القدرة الإشعاعية الكلية المستخرجة للشمعة: الميل في 4π على مساحة وجه القرص","The extracted total radiant power of the candle: the slope times 4 pi over the face area of the disc")}</span><b dir="ltr">P_rad = S × 4π / 0.0020 = ${ex.Prad.toFixed(2)} W</b></div>
+   <div class="lab-xrow"><span>${T("القيمة المقبولة للقدرة الإشعاعية الكلية لهذه الشمعة، ونسبة خطأ قدرتك المستخرجة عنها","The accepted value of the total radiant power of this candle, and the percentage error of your extracted power against it")}</span><b dir="ltr">P_rad accepted = 12.00 W, error = ${ex.err.toFixed(2)}%</b></div>
+  </div>`;
+  out+=`<button class="btn primary block" id="cnd2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pG.innerHTML=out;
+  const fb=pG.querySelector("#cnd2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    b.clockOn=false;
+    try{const rows91=ex.pts.map(p=>[p.d,p.n,+p.slope.toFixed(5),+p.Pd.toFixed(3),+p.x.toFixed(1)]);window.LAB_REPORT={n:91,rows:rows91,cols:{d:["المسافة d (cm)","Distance d (cm)"],n:["القراءات","Readings"],slope:["الميل (K/s)","Slope (K/s)"],P:["القدرة الممتصة P_d (W)","Absorbed power P_d (W)"],x:["مقلوب مربع المسافة (m⁻²)","Reciprocal square (m⁻²)"]},meta:{runs:ex.gates.counted,S:+ex.S.toExponential(3),PradCross:+ex.PradCross.toFixed(2),PradExt:+ex.Prad.toFixed(2),PradAcc:LAB_CND.PRAD},graph:{pts:ex.pts.map(p=>[+p.x.toFixed(1),+p.Pd.toFixed(3)])},result:{sym:"P_rad",value:+ex.Prad.toFixed(2),unit:"W",accepted:LAB_CND.PRAD,errPct:errPct}};}catch(e){}
+    const explain=T(
+      "قست القدرة الإشعاعية الكلية لشمعة من تسخينها لقرص ماص: سحبت حامل قرص نحاسي مسوّد كتلته المعلنة 50 g ومساحة وجهه 20 cm² بيدك إلى مسافات اخترتها وقرأتها بعينك على مسطرة المنصة، وأشعلت الشمعة بلمسها وشغّلت ساعة الإيقاف المرسومة، وسجّلت حرارة القرص مختومة من شريط الترمومتر المكبر كما وقفت عبر نحو دقيقتين في كل تشغيل، فبنيت جداول الحرارة والزمن من قراءاتك أنت. استخرجت لكل تشغيل قدرته الممتصة من ميل رسمه في m في c، ثم رسمت القدرة الممتصة ضد مقلوب مربع المسافة فجاءت نقاطك على خط يمر بالأصل ميله "+ex.S.toExponential(3)+"، فخرجت قدرتك الإشعاعية المستخرجة "+ex.Prad.toFixed(2)+" W، ضد القيمة المقبولة 12.00 W بنسبة خطأ "+ex.err.toFixed(2)+" بالمئة، وأكّد فحص النقطتين الأقصيين قدرة قريبة "+ex.PradCross.toFixed(2)+" W. الدرس: شدة إشعاع مصدر متجانس الاتجاهات تهبط بمقلوب مربع المسافة، وجسم مسوّد يحوّل ما يمتصه إلى ارتفاع حرارة يقاس، وبميل خط من عدة مسافات تُقاس قدرة لهب كاملة لا تراها العين بدقة تفوق أي قراءة مفردة بمراحل.",
+      "You measured the total radiant power of a candle from its heating of an absorber disc: you dragged the stand of a blackened copper disc of stated mass 50 g and face area 20 cm^2 by hand to distances you chose and read with your eye on the bench ruler, lit the candle by touching it and started the drawn stopwatch, and recorded the temperature of the disc stamped from the magnified thermometer strip exactly as it stood over about two minutes in each run, building your temperature time tables from your own readings. You extracted each run's absorbed power from the slope of its graph times m times c, then plotted the absorbed power against the reciprocal of the square of the distance and your points fell on a line through the origin whose slope is "+ex.S.toExponential(3)+", giving your extracted radiant power of "+ex.Prad.toFixed(2)+" W, against the accepted value of 12.00 W, with an error of "+ex.err.toFixed(2)+" percent, and the cross-check from the two extreme points confirmed a close power of "+ex.PradCross.toFixed(2)+" W. The lesson: the intensity of an isotropic source falls with the reciprocal of the square of the distance, a blackened body turns what it absorbs into a measurable temperature rise, and from the slope of a line through several distances the power of a whole flame the eye cannot see is measured with an accuracy far beyond any single reading.");
+    completeExp(session.exp,score,explain);
+    if(session._cnd2Paint)session._cnd2Paint();
+  };
+}
+LAB_BENCH_BUILDERS[91]=buildCnd2Bench;
+</script>
+
+
 </body>
 
 
