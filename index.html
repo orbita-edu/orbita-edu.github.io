@@ -67130,7 +67130,20 @@ function polState(b){
   const dist=Math.abs(b.a-D);
   let malus=Math.pow(Math.sin(dist*Math.PI/180),2);
   if(b.bubble)malus=Math.max(malus,0.25);
-  let ind=Math.min(100,Math.round(100*dist/1.8));
+  /* The indicator percent IS the field brightness: it is
+     derived from the same Malus fraction the eyepiece field
+     is painted with, so the bar, the percent text and the
+     state line track the analyzer across its whole range
+     (0 at the darkest point, 100 at the brightest) and can
+     never sit at 100 while the field itself stands dark.
+     An earlier build instead mapped the angular distance
+     linearly onto 0..100 over a 1.8 degree window, which
+     saturated the indicator at 100 percent everywhere
+     outside that notch and left the hunt with no approach
+     signal; that divergence is removed here. The record
+     gates keep reading the angular distance itself through
+     inTol, untouched. */
+  let ind=Math.round(100*malus);
   if(b.bubble)ind=Math.max(25,ind);
   return {D:D,dist:dist,malus:malus,ind:ind,inTol:dist<=LAB_POL.TOL};
 }
