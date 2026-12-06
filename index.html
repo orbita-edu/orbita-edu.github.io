@@ -86147,6 +86147,922 @@ Object.assign(LAB_DEFS,{
 LAB_BENCH_BUILDERS[4]=buildSearle2Bench;
 LAB_BENCH_BUILDERS[5]=buildExp2Bench;
 </script>
+<script>
+"use strict";
+/* ============================================================
+   HEAT ROUND H3 (2026-12-06): Experiments 10 and 71 rebuilt to
+   the realistic-bench paradigm proven across the earlier rounds
+   (E and M, optics, modern, electronics, nuclear, waves, and
+   heat rounds H1 and H2): ONE unified workspace drawn as real
+   equipment, DIRECT MANIPULATION ONLY (the piston is dragged by
+   its handle, knobs turn by circular drags, pads step at
+   pointerdown, switches and taps are touched on their own
+   drawings), NO HTML sliders and NO typed readings anywhere,
+   readings taken from the standing drawn instruments at their
+   own least counts, the table behind the table button inside
+   the workspace, and the graph and extraction below the
+   workspace, automatic.
+
+   REGISTRATION PROOF (checked against the built page before
+   this rebuild): LAB_DEFS[10] exists in method form (an init
+   method, not a return-style init) with full Arabic and English
+   instructions, and LAB_BENCH_BUILDERS[10] was registered to
+   the legacy buildBoyleBench; LAB_DEFS[71] likewise exists in
+   method form with full five-part Arabic and English
+   instructions, and LAB_BENCH_BUILDERS[71] was registered to
+   the legacy buildSbBench. Neither entry fell back to the
+   legacy estimation game; both benches were pre-paradigm
+   (a range slider and a typed pressure box on 10, typed
+   temperature and voltage boxes and HTML setting chips on 71),
+   which is what this block replaces. The descriptors below
+   replace both entries with five-part instructions naming the
+   new controls, and the builders are re-registered at the end.
+
+   SINGLE SOURCE OF TRUTH (the Experiment 34 rule): for
+   Experiment 10 every physical constant (T, R, Patm, the volume
+   grid, the gauge full scale) and every measurement-geometry
+   value (the piston face map boy2YOfV, the gauge angle map) is
+   defined exactly once in BOY2 and its two map functions, and
+   the scene drawing, the record stamp and the extraction all
+   read them; the recorded pressure is the standing needle value
+   boyleTrueP at the gauge's 1 kPa least count. For Experiment
+   71 the shipped LAB_SB block remains the single source (SIG,
+   RAD, AP, D, R, SETS, T0S, VBS, AREA, G) together with
+   sbTarget, sbDispT, sbSettled, sbTick, sbVdisp and sbGlow,
+   all untouched: the new scene draws its pyrometer, room panel
+   and millivoltmeter from those same functions, and the record
+   stamps the standing displayed values themselves.
+
+   SHIPPED MODELS, GATES, TOLERANCES AND SCORING KEPT: Boyle
+   keeps C in ri(54,60)*100 kPa mL per charge, P = round(C/V),
+   Patm 101 kPa with the tap open and recording refused, rows
+   {V, P, invK, PV} computed exactly as shipped, the extraction
+   gates (at least 6 distinct volumes, one at 60 mL or less and
+   one at 100 mL or more), the free-intercept least squares fit
+   of P against 1/V, the constant as slope times 1000 and the
+   score round(100 - err). Stefan-Boltzmann keeps the session
+   generator (T0 from T0S, jit ri(-4,4), baseTrue from VBS), the
+   thermal tick sbTick, the baseline-first flow, the record
+   gates (settled, shutter open, power on, setting unrecorded),
+   the extraction gates (baseline, at least 5 rows, span at
+   least 150 deg C, a row at 300 deg C or above), sbFit and
+   sbExtract themselves, and the score round(100 - 8*err).
+
+   SAMPLES: Experiment 10 measures an unknown per gas charge
+   (the Boyle constant of the trapped amount), so the bench
+   carries THREE gas charges as its samples, each charge's
+   constant drawn from the shipped generator range
+   ri(54,60)*100 with at least 200 kPa mL separation from the
+   others so the three constants are clearly separated, each
+   charge keeping its own preserved rows, table, graph and
+   extraction; completing ONE charge satisfies the goal.
+   Experiment 71 by nature has NO measured sample: the unknown
+   is the Stefan-Boltzmann constant itself, a universal
+   constant of nature measured on the one blackened disc the
+   shipped generator defines, so no sample was invented for it.
+   ============================================================ */
+
+/* ---------------- Experiment 10: Boyle's law ---------------- */
+const BOY2={
+  T:298,R:8.314,PATM:101,      /* shipped LAB_BOYLE physics: stated temperature K, gas constant, atmospheric pressure kPa */
+  VMIN:40,VMAX:120,VSTEP:5,    /* shipped volume grid, mL */
+  GMAX:150,                    /* pressure gauge full scale, kPa; least count 1 kPa */
+  GEO:{W:800,H:480,
+    TRAY:{x:16,y:8,w:188,h:52,gap:10},        /* gas charge sample tray cells */
+    TPLATE:{x:616,y:8,w:168,h:52},           /* stated temperature plate */
+    TUBE:{x:150,w:64,yTop:108,yBot:428},     /* glass syringe barrel */
+    FACE0:396,PXV:3,                         /* piston face y at V = VMIN, and px per mL: the volume map */
+    GAUGE:{cx:572,cy:222,R:118},             /* Bourdon gauge centre and face radius */
+    TAP:{cx:330,cy:372,r:16},                /* inlet tap wheel on the vent stub */
+    PADS:{plus:{x:84,y:214,w:44,h:44},minus:{x:84,y:268,w:44,h:44}} /* volume step pads, 5 mL */
+  },
+  TINTS:["#e8a33d","#7fb069","#4f9da6"]      /* gas tint per charge */
+};
+/* The volume map, defined once: the piston's lower face stands
+   at boy2YOfV(V) on the drawn scale, the drag converts a pointer
+   height back through boy2VOfY, and both use FACE0 and PXV. */
+function boy2YOfV(v){const G=BOY2.GEO;return G.FACE0-(v-BOY2.VMIN)*G.PXV;}
+function boy2VOfY(y){const G=BOY2.GEO;const v=BOY2.VMIN+(G.FACE0-y)/G.PXV;return Math.max(BOY2.VMIN,Math.min(BOY2.VMAX,Math.round(v/BOY2.VSTEP)*BOY2.VSTEP));}
+function boy2TrueP(C,V){return Math.round(C/V);}                 /* the gauge's true pressure at its 1 kPa granularity, as shipped */
+function boy2ShownP(b){return b.tapOpen?BOY2.PATM:boy2TrueP(b.charges[b.cur].C,b.V);}
+/* Three gas charges from the shipped generator range: each
+   constant is ri(54,60)*100 exactly as the shipped session
+   generator drew it, resampled until the three stand at least
+   200 kPa mL apart, so the samples are clearly separated. */
+function boy2GenCharges(){
+  const out=[];let guard=0;
+  while(out.length<3&&guard++<400){const c=ri(54,60)*100;if(out.every(o=>Math.abs(o-c)>=200))out.push(c);}
+  [5400,5700,6000].forEach(c=>{if(out.length<3&&out.every(o=>Math.abs(o-c)>=200))out.push(c);});
+  return out;
+}
+function boy2GaugeInner(b){
+  const G=BOY2.GEO.GAUGE,P=boy2ShownP(b);
+  const pt=(v,r)=>{const a=(-135+270*v/BOY2.GMAX)*Math.PI/180;return [G.cx+r*Math.sin(a),G.cy-r*Math.cos(a)];};
+  let ticks="";
+  for(let k=0;k<=BOY2.GMAX;k++){
+    const p1=pt(k,G.R-2),p2=pt(k,G.R-2-(k%10===0?17:(k%5===0?12:7)));
+    ticks+=`<line class="${k%10===0?"ins-tick-l":"ins-tick"}" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+  }
+  let nums="";
+  for(let v=0;v<=BOY2.GMAX;v+=25){const pn=pt(v,G.R-40);nums+=`<text class="ins-num" x="${pn[0].toFixed(1)}" y="${(pn[1]+4).toFixed(1)}" text-anchor="middle">${v}</text>`;}
+  const nd=pt(P,G.R-26),tl=pt(P,-18);
+  return `<circle cx="${G.cx}" cy="${G.cy}" r="${G.R+8}" style="fill:none;stroke:var(--muted);stroke-width:3"/>
+   <circle class="ins-face" cx="${G.cx}" cy="${G.cy}" r="${G.R}"/>
+   <path class="pp-mirror" d="${ppArc(G.cx,G.cy,G.R-33,-120,120)}" stroke-width="7"/>
+   <path class="pp-glass" d="${ppGlassArc(G.cx,G.cy)}"/>
+   ${ticks}${nums}
+   <text class="ins-unit" x="${G.cx}" y="${G.cy+52}" text-anchor="middle">kPa</text>
+   <line x1="${tl[0].toFixed(1)}" y1="${tl[1].toFixed(1)}" x2="${G.cx}" y2="${G.cy}" stroke="#d43a2f" stroke-width="3" stroke-linecap="round"/>
+   <line class="ins-needle" x1="${G.cx}" y1="${G.cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
+   <circle class="ins-hub" cx="${G.cx}" cy="${G.cy}" r="7"/>
+   <text class="ins-lc" x="${G.cx}" y="${G.cy+G.R+26}" text-anchor="middle">LC = 1 kPa</text>`;
+}
+function boy2SceneInner(session){
+  const b=session.bench,G=BOY2.GEO,TB=G.TUBE,GA=G.GAUGE,TP=G.TAP,PD=G.PADS,TR=G.TRAY;
+  const fy=boy2YOfV(b.V),tint=BOY2.TINTS[b.cur];
+  const tray=b.charges.map((c,i)=>{
+    const x=TR.x+i*(TR.w+TR.gap),on=i===b.cur,tn=BOY2.TINTS[i];
+    return `<g>
+     <rect x="${x}" y="${TR.y}" width="${TR.w}" height="${TR.h}" rx="9" fill="${on?"var(--surface2)":"var(--surface)"}" stroke="${on?"var(--teal)":"var(--line)"}" stroke-width="${on?2.4:1.2}"/>
+     <circle cx="${x+22}" cy="${TR.y+26}" r="11" fill="${tn}" opacity=".8" stroke="var(--ink)" stroke-width="1.2"/>
+     <text x="${x+42}" y="${TR.y+22}" font-size="13" font-weight="700" fill="var(--ink)">${T("شحنة غاز ","Gas charge ")}${i+1}</text>
+     <text x="${x+42}" y="${TR.y+43}" font-size="11" fill="var(--muted)">${T("صفوف محفوظة: ","rows kept: ")}${b.rowsBy[i].length}</text>
+    </g>`;
+  }).join("");
+  /* tube scale: ticks every 5 mL from the one volume map */
+  let scale="";
+  for(let v=BOY2.VMIN;v<=BOY2.VMAX;v+=5){
+    const y=boy2YOfV(v),len=v%20===0?14:(v%10===0?10:6);
+    scale+=`<line class="${v%20===0?"ins-tick-l":"ins-tick"}" x1="${TB.x+TB.w}" y1="${y.toFixed(1)}" x2="${(TB.x+TB.w+len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    if(v%20===0)scale+=`<text class="ins-num" x="${TB.x+TB.w+24}" y="${(y+3.5).toFixed(1)}" text-anchor="middle">${v}</text>`;
+  }
+  /* gas dots inside the trapped volume, tinted per charge */
+  let dots="";
+  const gh=Math.max(10,418-fy);
+  for(let i=0;i<12;i++){
+    const gx=TB.x+7+((i*29)%46),gy=fy+8+((i*47)%gh);
+    if(gy<416)dots+=`<circle cx="${gx}" cy="${gy.toFixed(1)}" r="1.7" fill="#ffffff" opacity=".45"/>`;
+  }
+  const tapCol=b.tapOpen?"var(--red)":"var(--teal)";
+  const selFrame=(()=>{
+    if(b.sel==="S"){const x=TR.x+b.cur*(TR.w+TR.gap);return `<rect x="${x-4}" y="${TR.y-4}" width="${TR.w+8}" height="${TR.h+8}" rx="11" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;}
+    if(b.sel==="P")return `<rect x="140" y="52" width="84" height="${(fy-52+10).toFixed(1)}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.sel==="V")return `<rect x="${PD.plus.x-4}" y="${PD.plus.y-4}" width="${PD.plus.w+8}" height="${(PD.minus.y+PD.minus.h-PD.plus.y+8).toFixed(1)}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    return `<circle cx="${TP.cx}" cy="${TP.cy}" r="${TP.r+8}" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  })();
+  return `
+   <defs>
+    <linearGradient id="boy2GlassG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".30"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".06"/><stop offset="1" stop-color="#ffffff" stop-opacity=".22"/></linearGradient>
+    <linearGradient id="boy2MetalG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/></linearGradient>
+    <linearGradient id="boy2PistG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7dde1"/><stop offset=".5" stop-color="#a7b0b6"/><stop offset="1" stop-color="#79838a"/></linearGradient>
+   </defs>
+   <ellipse cx="400" cy="456" rx="330" ry="6" fill="#000" opacity=".08"/>
+   <rect class="pp-bench" x="8" y="450" width="784" height="9"/>
+   <rect class="pp-benchfront" x="8" y="459" width="784" height="11"/>
+   ${tray}
+   <rect x="${G.TPLATE.x}" y="${G.TPLATE.y}" width="${G.TPLATE.w}" height="${G.TPLATE.h}" rx="9" class="ins-plate"/>
+   <text x="${G.TPLATE.x+G.TPLATE.w/2}" y="${G.TPLATE.y+24}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" dir="ltr">T = ${BOY2.T} K</text>
+   <text x="${G.TPLATE.x+G.TPLATE.w/2}" y="${G.TPLATE.y+43}" text-anchor="middle" font-size="11.5" fill="var(--muted)" dir="ltr">(25 °C)</text>
+   <rect class="ins-stand" x="40" y="436" width="250" height="12" rx="3"/>
+   ${ppScrew(54,442)}${ppScrew(276,442)}
+   <rect x="66" y="120" width="10" height="318" fill="url(#boy2MetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="76" y="128" width="76" height="8" fill="url(#boy2MetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="${TB.x}" y="${fy.toFixed(1)}" width="${TB.w}" height="${(420-fy).toFixed(1)}" fill="${tint}" opacity=".28"/>
+   ${dots}
+   <rect x="${TB.x+4}" y="${(fy-26).toFixed(1)}" width="${TB.w-8}" height="26" fill="url(#boy2PistG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <rect x="${TB.x+7}" y="${(fy-17).toFixed(1)}" width="${TB.w-2}" height="5" rx="2.5" fill="#2f353a"/>
+   <rect x="${TB.x+7}" y="${(fy-8).toFixed(1)}" width="${TB.w-2}" height="5" rx="2.5" fill="#2f353a"/>
+   <rect x="${TB.x+TB.w/2-6}" y="84" width="12" height="${Math.max(0,fy-110).toFixed(1)}" fill="url(#boy2MetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect x="${TB.x-4}" y="72" width="${TB.w+8}" height="12" rx="6" fill="url(#boy2PistG)" stroke="var(--ink)" stroke-width="1.2"/>
+   <circle cx="${TB.x+TB.w/2}" cy="66" r="7" fill="url(#boy2PistG)" stroke="var(--ink)" stroke-width="1"/>
+   <path class="ins-glass" d="M${TB.x} ${TB.yTop} L${TB.x} 416 Q${TB.x} 428 ${TB.x+12} 428 L${TB.x+TB.w-12} 428 Q${TB.x+TB.w} 428 ${TB.x+TB.w} 416 L${TB.x+TB.w} ${TB.yTop}"/>
+   <path d="M${TB.x} ${TB.yTop} L${TB.x} 416 Q${TB.x} 428 ${TB.x+12} 428 L${TB.x+TB.w-12} 428 Q${TB.x+TB.w} 428 ${TB.x+TB.w} 416 L${TB.x+TB.w} ${TB.yTop}" fill="url(#boy2GlassG)" stroke="none"/>
+   <rect x="${TB.x-6}" y="${TB.yTop-10}" width="${TB.w+12}" height="10" rx="3" fill="url(#boy2MetalG)" stroke="var(--ink)" stroke-width="1.2"/>
+   ${scale}
+   <text class="ins-num-sm" x="${TB.x+TB.w+24}" y="${(boy2YOfV(BOY2.VMAX)-16).toFixed(1)}" text-anchor="middle">mL</text>
+   <line class="lab-setmark" x1="${TB.x+TB.w+2}" y1="${fy.toFixed(1)}" x2="${TB.x+TB.w+15}" y2="${fy.toFixed(1)}"/>
+   <rect x="${PD.plus.x}" y="${PD.plus.y}" width="${PD.plus.w}" height="${PD.plus.h}" rx="8" fill="#46525b"/>
+   <text x="${PD.plus.x+PD.plus.w/2}" y="${PD.plus.y+30}" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700">+</text>
+   <rect x="${PD.minus.x}" y="${PD.minus.y}" width="${PD.minus.w}" height="${PD.minus.h}" rx="8" fill="#46525b"/>
+   <text x="${PD.minus.x+PD.minus.w/2}" y="${PD.minus.y+30}" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700">−</text>
+   <text class="ins-lc" x="${PD.plus.x+PD.plus.w/2}" y="${PD.minus.y+PD.minus.h+18}" text-anchor="middle">${T("خطوة ٥ مل","5 mL step")}</text>
+   <path d="M${TB.x+TB.w/2} 428 L${TB.x+TB.w/2} 438 L${GA.cx} 438 L${GA.cx} ${(GA.cy+GA.R+8).toFixed(1)}" fill="none" stroke="var(--muted)" stroke-width="5"/>
+   <rect x="${TP.cx-4}" y="386" width="8" height="52" fill="url(#boy2MetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <g transform="rotate(${b.tapOpen?0:90} ${TP.cx} ${TP.cy})">
+    <circle cx="${TP.cx}" cy="${TP.cy}" r="${TP.r}" fill="var(--surface)" stroke="${tapCol}" stroke-width="2.6"/>
+    <line x1="${TP.cx}" y1="${TP.cy}" x2="${TP.cx}" y2="${TP.cy-TP.r+4}" stroke="${tapCol}" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="${TP.cx}" y1="${TP.cy}" x2="${(TP.cx+(TP.r-4)*0.866).toFixed(1)}" y2="${(TP.cy+(TP.r-4)*0.5).toFixed(1)}" stroke="${tapCol}" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="${TP.cx}" y1="${TP.cy}" x2="${(TP.cx-(TP.r-4)*0.866).toFixed(1)}" y2="${(TP.cy+(TP.r-4)*0.5).toFixed(1)}" stroke="${tapCol}" stroke-width="2.4" stroke-linecap="round"/>
+   </g>
+   <circle class="ins-hub" cx="${TP.cx}" cy="${TP.cy}" r="3"/>
+   <text class="ins-lc" x="${TP.cx}" y="${TP.cy-TP.r-10}" text-anchor="middle">${T("صنبور الدخول · للهواء الخارجي","Inlet tap · to outside air")}</text>
+   ${boy2GaugeInner(b)}
+   ${selFrame}`;
+}
+function buildBoy2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(b.tapOpen===undefined)b.tapOpen=true;
+  if(b.V===undefined)b.V=80;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="P";
+  if(b.gSamp===undefined)b.gSamp=b.cur;
+  session.rows=b.rowsBy[b.cur];
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="boy2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="boy2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل قانون بويل: المس خلية شحنة غاز على الصينية لاختيارها، واسحب مقبض المكبس رأسيًا لضبط الحجم على تدريج الأنبوبة أو دقّق بوسادتي خطوة ٥ مل، والمس عجلة صنبور الدخول لفتحه أو إغلاقه، والأسهم تنقّل الاختيار بين التحكمات","The Boyle's law workspace: tap a gas charge cell on the tray to choose it, drag the piston handle vertically to set the volume on the tube scale or fine-step with the 5 mL step pads, tap the inlet tap wheel to open or close it, and the arrow keys move the selection between the controls")}"><svg id="boy2Svg" viewBox="0 0 ${BOY2.GEO.W} ${BOY2.GEO.H}" role="img" aria-label="${T("منصة بويل واقعية: محقنة زجاجية مدرجة بمكبس يُسحب باليد وثلاث شحنات غاز على صينية، وصنبور دخول على أنبوبة تهوية، ومقياس ضغط بوردون دائري متصل بها","A realistic Boyle bench: a graduated glass syringe with a hand-dragged piston and three gas charges on a tray, an inlet tap on a vent tube, and a round Bourdon pressure gauge connected to it")}"></svg></div>
+   <div id="boy2Read" style="margin-top:6px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="boy2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="boy2Rec" style="flex:1;min-height:52px">${T("تسجيل الصف","Record row")}</button>
+   </div>
+   <p class="small lab-hint" id="boy2Hint"></p>
+   <div id="boy2TblPanel" style="display:none"></div>
+   <div id="boy2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#boy2Hint");
+  const svg=q("#boy2Svg");
+  const paintScene=()=>{
+    if(svg)svg.innerHTML=boy2SceneInner(session);
+    const st=q("#boy2State");
+    if(st)st.textContent=T("شحنة الغاز ","Gas charge ")+(b.cur+1)
+      +T(" · غاز محبوس بكمية ثابتة عند حرارة معلنة "," · a fixed amount of trapped gas at a stated temperature ")+"T = "+BOY2.T+" K (25 °C)"
+      +T(" · صفوف هذه الشحنة المحفوظة "," · this charge's rows kept ")+b.rowsBy[b.cur].length+T("، وإكمال شحنة واحدة يكفي."," , and completing one charge is enough.");
+    const rd=q("#boy2Read");
+    if(rd){
+      if(b.tapOpen)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("صنبور الدخول مفتوح على الهواء الخارجي: المقياس يقرأ الضغط الجوي ","The inlet tap is open to the outside air: the gauge reads atmospheric pressure ")}<b dir="ltr">${BOY2.PATM} kPa</b>${T(" مهما حرّكت المكبس، والتسجيل مرفوض. أغلق الصنبور بلمس عجلته على أنبوبة التهوية لحبس الغاز."," whatever you do with the piston, and recording is refused. Close the tap by tapping its wheel on the vent tube to trap the gas.")}</p>`;
+      else rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("الغاز محبوس: الحجم الواقف ","The gas is trapped: the standing volume is ")}<b dir="ltr">V = ${b.V} mL</b>${T(" عند الوجه السفلي للمكبس على تدريج الأنبوبة، والضغط الواقف على إبرة المقياس "," at the piston's lower face on the tube scale, and the standing pressure on the gauge needle is ")}<b dir="ltr">P = ${boy2ShownP(b)} kPa</b>${T(". اضغط «تسجيل الصف» فتُختم القيمتان الواقفتان نفسيهما.",". Press Record row and the two standing values themselves will be stamped.")}</p>`;
+    }
+    const tb=q("#boy2TblBtn");if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+b.rowsBy[b.cur].length+")";
+  };
+  const paint=()=>{paintScene();paintBoy2Data(session);};
+  session._boy2Paint=paint;
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#boy2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#boy2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  const setV=v=>{b.V=Math.max(BOY2.VMIN,Math.min(BOY2.VMAX,Math.round(v/BOY2.VSTEP)*BOY2.VSTEP));paintScene();};
+  const toggleTap=()=>{
+    b.tapOpen=!b.tapOpen;paintScene();
+    hint.textContent=b.tapOpen?T("فُتح الصنبور: اتصل الغاز بالهواء الخارجي فعاد الضغط إلى الضغط الجوي، والتسجيل متوقف حتى تغلقه. صفوفك المسجلة محفوظة كما هي.","The tap is open: the gas is connected to the outside air and the pressure has returned to atmospheric pressure, and recording is paused until you close it. Your recorded rows are kept as they are."):T("أُغلق الصنبور: الغاز محبوس الآن داخل المحقنة، والضغط يتبع قانون بويل، ويمكنك القياس والتسجيل كالمعتاد.","The tap is closed: the gas is now trapped inside the syringe, the pressure follows Boyle's law, and you can measure and record as usual.");
+  };
+  const setCharge=i=>{
+    if(i===b.cur)return;
+    b.cur=i;b.gSamp=i;session.rows=b.rowsBy[i];paint();
+    hint.textContent=T("انتقلت إلى شحنة الغاز ","You moved to gas charge ")+(i+1)+T(": لكل شحنة كمية غازها الخاصة وثابتها الخاص وصفوفها المحفوظة في جدولها واستخراجها، وإكمال شحنة واحدة يكفي.",": every charge has its own amount of gas, its own constant, and its rows kept in its own table and extraction, and completing one charge is enough.");
+  };
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through the
+     letterbox aware transform, so the repaints (which replace
+     only the inner content) never drop a tap. Every tap acts at
+     pointerdown itself. Hit areas cover the whole drawing of
+     each control: the whole tray cell, the whole piston assembly
+     (handle, rod and piston block), each whole step pad and the
+     whole tap wheel. The piston drag is tracked by its pointer
+     id and ends only at pointerup or pointercancel for that same
+     id: a move that reports buttons = 0 never cancels it. */
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/BOY2.GEO.W,r.height/BOY2.GEO.H);
+    const ox=(r.width-BOY2.GEO.W*sc)/2,oy=(r.height-BOY2.GEO.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  let drag=null;
+  if(svg){
+    svg.addEventListener("pointerdown",e=>{
+      if(session.finished||drag)return;
+      const p=svgPt(e),G=BOY2.GEO,TB=G.TUBE,TP=G.TAP,PD=G.PADS,TR=G.TRAY;
+      if(p.y>=TR.y&&p.y<=TR.y+TR.h){
+        for(let i=0;i<3;i++){const x=TR.x+i*(TR.w+TR.gap);if(p.x>=x&&p.x<=x+TR.w){b.sel="S";setCharge(i);paintScene();return;}}
+      }
+      if(Math.hypot(p.x-TP.cx,p.y-TP.cy)<=TP.r+10){b.sel="T";toggleTap();return;}
+      if(p.x>=PD.plus.x&&p.x<=PD.plus.x+PD.plus.w&&p.y>=PD.plus.y&&p.y<=PD.plus.y+PD.plus.h){b.sel="V";setV(b.V+BOY2.VSTEP);return;}
+      if(p.x>=PD.minus.x&&p.x<=PD.minus.x+PD.minus.w&&p.y>=PD.minus.y&&p.y<=PD.minus.y+PD.minus.h){b.sel="V";setV(b.V-BOY2.VSTEP);return;}
+      const fy=boy2YOfV(b.V);
+      if(p.x>=TB.x-16&&p.x<=TB.x+TB.w+16&&p.y>=52&&p.y<=fy+6){
+        b.sel="P";drag={id:e.pointerId};
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        setV(boy2VOfY(p.y));e.preventDefault();return;
+      }
+    });
+    svg.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      setV(boy2VOfY(svgPt(e).y));
+    });
+    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    svg.addEventListener("pointerup",endDrag);
+    svg.addEventListener("pointercancel",endDrag);
+  }
+  const sceneBox=q("#boy2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const order=["S","P","V","T"];
+    let ix=order.indexOf(b.sel);if(ix<0)ix=1;
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      const d=e.key==="ArrowRight"?1:-1;
+      if(b.sel==="P"||b.sel==="V")setV(b.V+d*BOY2.VSTEP);
+      else if(b.sel==="S")setCharge(Math.max(0,Math.min(2,b.cur+d)));
+      else if(b.sel==="T")toggleTap();
+      paintScene();return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.sel==="T")toggleTap();
+    }
+  });
+  q("#boy2Rec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(b.tapOpen){hint.textContent=T("الصنبور مفتوح: أغلق الصنبور أولًا بلمس عجلته على أنبوبة التهوية لحبس الغاز، فالغاز موصول بالهواء الخارجي الآن وضغطه ثابت عند الضغط الجوي، ولا يمكن تسجيل أي صف.","The tap is open: close the tap first by tapping its wheel on the vent tube to trap the gas, because the gas is connected to the outside air now and its pressure stays at atmospheric pressure, so no row can be recorded.");return;}
+    /* The row is stamped from the standing instruments alone:
+       the volume where the piston face stands on the tube scale
+       (on the shipped 5 mL grid) and the pressure where the
+       gauge needle stands, at the gauge's 1 kPa least count.
+       The row's inverse and product are computed from those
+       stamped values exactly as shipped. */
+    const V=b.V,P=boy2ShownP(b);
+    const row={V:V,P:P,invK:Math.round(100000/V)/100,PV:Math.round(P*V)};
+    const rows=b.rowsBy[b.cur];
+    const ix=rows.findIndex(rw=>rw.V===row.V);
+    if(ix>=0)rows.splice(ix,1,row);else rows.push(row);
+    paint();
+    hint.textContent=T("سُجّل الصف في جدول شحنة الغاز ","Row recorded in the table of gas charge ")+(b.cur+1)+T(" بالقيم الواقفة نفسها: "," with the standing values themselves: ")+"V = "+V+" mL, P = "+P+" kPa, P × V = "+row.PV+" kPa·mL."+T(" اسحب المكبس إلى حجم جديد وكرّر القياس."," Drag the piston to a new volume and repeat the measurement.");
+  };
+  paint();
+}
+function paintBoy2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#boy2TblPanel"),pD=stage.querySelector("#boy2Data");
+  if(!pT||!pD)return;
+  const b=session.bench,rows=b.rowsBy[b.cur];
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول شحنة الغاز ","Table of gas charge ")}${b.cur+1}${T(" وحدها: لكل شحنة جدولها ورسمها واستخراجها المحفوظة، وإكمال شحنة واحدة يكفي لإنهاء التجربة. كل صف يختم الحجم كما وقف وجه المكبس على تدريج الأنبوبة والضغط كما وقفت إبرة المقياس عند أصغر تدريجها 1 kPa."," alone: every charge keeps its own table, graph and extraction, and completing one charge is enough to finish the experiment. Every row stamps the volume exactly as the piston face stood on the tube scale and the pressure exactly as the gauge needle stood at its 1 kPa least count.")}</p>`;
+  if(rows.length){
+    th+=`<table class="tt"><thead><tr><th>${T("الحجم V (مل)","Volume V (mL)")}</th><th>${T("الضغط P (kPa)","Pressure P (kPa)")}</th><th>${T("مقلوب الحجم 1/V (×10⁻³ مل⁻¹)","Inverse volume 1/V (×10⁻³ mL⁻¹)")}</th><th>${T("حاصل الضرب P × V (kPa·mL)","Product P × V (kPa·mL)")}</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(0)}</td><td dir="ltr">${(+r.P).toFixed(0)}</td><td dir="ltr">${(+r.invK).toFixed(2)}</td><td dir="ltr">${(+r.PV).toFixed(0)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delboy2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table>
+   <p class="small" style="margin:4px 0 0">${T("حاصل ضرب كل صف محسوب من الضغط الواقف على المقياس مضروبًا في الحجم الواقف على تدريج الأنبوبة.","Each row's product is computed from the pressure standing on the gauge times the volume standing on the tube scale.")}</p>`;
+  }else{
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذه الشحنة: أغلق صنبور الدخول، واسحب المكبس إلى حجم تختاره، واقرأ إبرة المقياس وسجّل.","No rows yet for this charge: close the inlet tap, drag the piston to a volume of your choice, read the gauge needle, and record.")}</p>`;
+  }
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-delboy2]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.delboy2,1);if(session._boy2Paint)session._boy2Paint();});
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: ثابت بويل من ميل خط الضغط ضد مقلوب الحجم","Graph and extraction: Boyle's constant from the slope of pressure against inverse volume")}</h3>`;
+  const withRows=[0,1,2].filter(i=>b.rowsBy[i].length);
+  if(withRows.indexOf(b.gSamp)<0)b.gSamp=withRows.length?withRows[0]:b.cur;
+  const chipIx=withRows.slice();if(chipIx.indexOf(b.gSamp)<0)chipIx.push(b.gSamp);
+  out+=`<div class="lab-matrow" id="boy2GMats">${chipIx.map(i=>`<button type="button" class="lab-chip${i===b.gSamp?" on":""}" data-gsampboy2="${i}">${T("شحنة غاز ","Gas charge ")}${i+1} (${b.rowsBy[i].length})</button>`).join("")}</div>`;
+  const rs=b.rowsBy[b.gSamp];
+  const distinct=new Set(rs.map(r=>r.V)).size;
+  const mnV=rs.length?Math.min.apply(null,rs.map(r=>+r.V)):null,mxV=rs.length?Math.max.apply(null,rs.map(r=>+r.V)):null;
+  if(distinct<6){
+    out+=`<p class="small" style="margin:8px 0 0">${T("سجّل صفوفًا عند "+AR(6)+" أحجام مختلفة على الأقل لفتح الرسم والاستخراج. شحنتك المختارة لها الآن "+AR(distinct)+" من "+AR(6)+".","Record rows at at least 6 different volumes to unlock the graph and extraction. Your selected charge currently has "+distinct+" of 6.")}</p>`;
+    pD.innerHTML=out;
+    pD.querySelectorAll("button[data-gsampboy2]").forEach(x=>x.onclick=()=>{b.gSamp=+x.dataset.gsampboy2;paintBoy2Data(session);});
+    return;
+  }
+  if(mnV>60||mxV<100){
+    /* The shipped honest span gate, unchanged: a slope fitted to
+       volumes bunched at the large end alone is dominated by the
+       1 kPa needle rounding and can miss the true constant by
+       over 5%, so extraction requires rows spanning the range. */
+    const miss=[];
+    if(mnV>60)miss.push(T("صفًا عند حجم 60 مل أو أقل","a row at a volume of 60 mL or less"));
+    if(mxV<100)miss.push(T("صفًا عند حجم 100 مل أو أكثر","a row at a volume of 100 mL or more"));
+    out+=`<p class="small" style="margin:8px 0 0">${T("الرسم والاستخراج يحتاجان توزيع الأحجام على مدى القياس كله: أضف ","The graph and extraction need the volumes spread over the whole measurement range: add ")+miss.join(T(" و"," and "))+T(" لفتح الاستخراج. الميل المستخرج من أحجام متقاربة عند الطرف الكبير وحده تهيمن عليه أخطاء قراءة الإبرة على تدريج الكيلوباسكال الواحد، فيخرج الثابت بعيدًا عن قيمته الحقيقية."," to unlock the extraction. A slope fitted to volumes bunched at the large end alone is dominated by needle reading errors on the 1 kPa scale, so the constant comes out far from its true value.")}</p>`;
+    pD.innerHTML=out;
+    pD.querySelectorAll("button[data-gsampboy2]").forEach(x=>x.onclick=()=>{b.gSamp=+x.dataset.gsampboy2;paintBoy2Data(session);});
+    return;
+  }
+  const fit=labFit(rs,"invK","P");
+  if(!fit||!(fit.slope>0)){
+    out+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    pD.innerHTML=out;
+    pD.querySelectorAll("button[data-gsampboy2]").forEach(x=>x.onclick=()=>{b.gSamp=+x.dataset.gsampboy2;paintBoy2Data(session);});
+    return;
+  }
+  const slopeK=fit.slope,inter=fit.inter;
+  const Cfit=slopeK*1000,Cacc=b.charges[b.gSamp].C;
+  const invs=rs.map(r=>r.invK),invLo=Math.min.apply(null,invs),invHi=Math.max.apply(null,invs);
+  const dInv=invHi-invLo,dP=slopeK*dInv;
+  let mnPV=Infinity,mxPV=0,sumPV=0;
+  rs.forEach(r=>{mnPV=Math.min(mnPV,r.PV);mxPV=Math.max(mxPV,r.PV);sumPV+=r.PV;});
+  const meanPV=sumPV/rs.length;
+  const spread=(mxPV-mnPV)/meanPV*100;
+  const pctErr=Math.abs(Cfit-Cacc)/Cacc*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  const nMol=Cacc/1000/(BOY2.R*BOY2.T)*1000;
+  out+=labPlot12(rs.map(r=>({x:r.invK,y:r.P})),{prefix:"boy2G",aria:T("رسم الضغط مقابل مقلوب الحجم مع خط أفضل مطابقة","Scatter graph of pressure against inverse volume with the best fit line"),xTitle:T("مقلوب الحجم 1/V (×10⁻³ مل⁻¹)","Inverse volume 1/V (×10⁻³ mL⁻¹)"),yTitle:T("الضغط P (kPa)","Pressure P (kPa)"),zeroX:true,zeroY:true,fit:{slope:slopeK,inter:inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+  out+=`<p class="lab-eq" dir="ltr">P = ${slopeK.toFixed(2)} · (10³/V) ${inter<0?"−":"+"} ${Math.abs(inter).toFixed(1)}</p>`;
+  out+=`<div class="lab-extract">
+   <div class="lab-xrow"><span>${T("تغيّر الضغط على خطك عبر مدى مقلوبات أحجامك ΔP","Change of pressure along your line across your inverse volumes, ΔP")}</span><b dir="ltr">${dP.toFixed(1)} kPa</b></div>
+   <div class="lab-xrow"><span>${T("مدى مقلوب الحجم لصفوفك Δ(1/V)","Inverse volume span of your rows, Δ(1/V)")}</span><b dir="ltr">${dInv.toFixed(2)} (10⁻³ mL⁻¹)</b></div>
+   <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = ΔP ÷ Δ(1/V)","Slope of the best fit line = ΔP ÷ Δ(1/V)")}</span><b dir="ltr">${dP.toFixed(1)} ÷ ${dInv.toFixed(2)} = ${slopeK.toFixed(2)} kPa / (10⁻³ mL⁻¹)</b></div>
+   <div class="lab-xrow"><span>${T("ثابت بويل من ميلك: P × V","Boyle constant from your slope: P × V")}</span><b dir="ltr">${Cfit.toFixed(0)} kPa·mL</b></div>
+   <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">P × V = slope × 1000 = ${slopeK.toFixed(2)} × 1000 = ${Cfit.toFixed(0)} kPa·mL</p>
+   <div class="lab-xrow"><span>${T("متوسط P × V من صفوفك","Mean P × V of your rows")}</span><b dir="ltr">${meanPV.toFixed(0)} kPa·mL</b></div>
+   <div class="lab-xrow"><span>${T("تشتت P × V حول متوسطه","Spread of P × V about its mean")}</span><b dir="ltr">${spread.toFixed(1)}%</b></div>
+   <div class="lab-xrow"><span>${T("الثابت المقبول لكمية غاز هذه الشحنة عند ","Accepted constant for this charge's amount of gas at ")}${BOY2.T} K</span><b dir="ltr">${Cacc.toFixed(0)} kPa·mL</b></div>
+   <div class="lab-xrow"><span>${T("كمية الغاز المحبوسة n","Trapped amount of gas n")}</span><b dir="ltr">${nMol.toFixed(2)} mmol</b></div>
+   <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+  </div>
+  <button class="btn primary block" id="boy2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pD.innerHTML=out;
+  pD.querySelectorAll("button[data-gsampboy2]").forEach(x=>x.onclick=()=>{b.gSamp=+x.dataset.gsampboy2;paintBoy2Data(session);});
+  const fb=pD.querySelector("#boy2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    try{window.LAB_REPORT={n:10,rows:rs.map(r=>[+r.V,+r.P,+r.invK,+r.PV]),meta:{charge:b.gSamp+1,slope:+slopeK.toFixed(2),Cfit:+Cfit.toFixed(0),Cacc:Cacc},result:{sym:"P·V",value:+Cfit.toFixed(0),unit:"kPa·mL",accepted:Cacc,errPct:pctErr}};}catch(e){}
+    const explain=T(
+      "رسمت الضغط P مقابل مقلوب الحجم 1/V من قراءاتك أنت على مقياس الضغط لشحنة الغاز "+(b.gSamp+1)+"، فجاء ميل خط أفضل مطابقة "+slopeK.toFixed(2)+" kPa لكل 10⁻³ مل⁻¹، أي ثابت بويل P في V يساوي "+Cfit.toFixed(0)+" kPa·مل. ومتوسط حاصل الضرب من صفوفك نفسها "+meanPV.toFixed(0)+" kPa·مل بتشتت "+spread.toFixed(1)+"٪ حول متوسطه، وهو مقياس مباشر لمدى ثبات حاصل الضرب كما يطالب القانون. الثابت المقبول لكمية غاز هذه الشحنة عند 298 K هو "+Cacc.toFixed(0)+" kPa·مل، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. رسم مقلوب الحجم هو ما حول منحنى بويل إلى خط مستقيم يمكن قياس ميله، ودقة قراءتك للإبرة على تدريج الكيلوباسكال الواحد وتوزيع أحجامك على المدى كله هما ما جعلا الميل دقيقًا.",
+      "You plotted the pressure P against the inverse volume 1/V from your own pressure gauge readings for gas charge "+(b.gSamp+1)+", and the slope of the best fit line came out as "+slopeK.toFixed(2)+" kPa per 10^-3 mL^-1, that is, a Boyle constant P times V of "+Cfit.toFixed(0)+" kPa mL. The mean product from your own rows is "+meanPV.toFixed(0)+" kPa mL with a spread of "+spread.toFixed(1)+"% about its mean, a direct measure of how constant the product stayed, exactly as the law demands. The accepted constant for this charge's amount of gas at 298 K is "+Cacc.toFixed(0)+" kPa mL, a percentage error of "+pctErr.toFixed(1)+"%. Plotting the inverse volume is what turned Boyle's curve into a straight line whose slope can be measured, and the care of your needle readings on the 1 kPa scale, together with spreading your volumes over the whole range, is what made the slope accurate.");
+    completeExp(session.exp,score,explain);
+    if(session._boy2Paint)session._boy2Paint();
+  };
+}
+
+/* ---------------- Experiment 71: Stefan-Boltzmann law ---------------- */
+/* No samples on this bench, by nature: the unknown is the
+   universal Stefan-Boltzmann constant itself, measured on the
+   one blackened disc of the shipped generator (see the round
+   header). The geometry below is this bench's own single
+   source: the scene drawing, the pointer hit tests and the
+   knob angle map all read SB2.GEO and sb2KnobAngle. */
+const SB2={
+  GEO:{W:800,H:480,
+    DISC:{cx:176,cy:231,r:46},
+    SHUT:{x:288,w:24,openY:96,closedY:179,railTop:70,railBot:340},
+    TP:{x:470,y:196,w:96,h:70},
+    PYRO:{x:604,y:24,w:184,h:94},
+    ROOM:{x:604,y:132,w:184,h:86},
+    MV:{x:604,y:250,w:184,h:86},
+    UNIT:{x:40,y:356,w:430,h:102},
+    PWR:{x:58,y:384,w:54,h:50},
+    KNOB:{cx:196,cy:407,r:28},
+    PADS:{minus:{x:256,y:388,w:38,h:38},plus:{x:302,y:388,w:38,h:38}},
+    SCREEN:{x:352,y:380,w:106,h:48}
+  }
+};
+function sb2KnobAngle(s){return -135+270*s/8;}   /* knob detent angle, degrees from the top, for settings 0..8 */
+function sb2Panel(x,y,w,h,label,val,unit,lc){
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="url(#sb2UnitG)" stroke="var(--ink)" stroke-width="1.5"/>
+   <text x="${x+w/2}" y="${y+20}" text-anchor="middle" fill="#9fb2ba" font-size="11" font-weight="700">${label}</text>
+   <rect x="${x+14}" y="${y+28}" width="${w-28}" height="34" rx="5" fill="#171f24"/>
+   <text x="${x+w/2-12}" y="${y+54}" text-anchor="middle" fill="#dfe7ea" font-size="24" font-weight="700" font-family="monospace" dir="ltr">${val}</text>
+   <text x="${x+w-24}" y="${y+54}" text-anchor="middle" fill="#9fb2ba" font-size="11" dir="ltr">${unit}</text>
+   <text x="${x+w/2}" y="${y+h-6}" text-anchor="middle" fill="#9fb2ba" font-size="10">${lc}</text>`;
+}
+function sb2SceneInner(session){
+  const b=session.bench,G=SB2.GEO,D=G.DISC,SH=G.SHUT,TP=G.TP,U=G.UNIT,PW=G.PWR,KB=G.KNOB,PD=G.PADS,SC=G.SCREEN;
+  const Td=sbDispT(b),V=sbVdisp(b),gl=sbGlow(b),settled=sbSettled(b);
+  const plateY=b.shutter?SH.openY:SH.closedY;
+  const rays=b.shutter
+    ?`<line x1="${D.cx+D.r+2}" y1="${D.cy-18}" x2="${TP.x-4}" y2="${D.cy-12}" stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.85"/><line x1="${D.cx+D.r+2}" y1="${D.cy}" x2="${TP.x-4}" y2="${D.cy}" stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.85"/><line x1="${D.cx+D.r+2}" y1="${D.cy+18}" x2="${TP.x-4}" y2="${D.cy+12}" stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.85"/>`
+    :`<line x1="${D.cx+D.r+2}" y1="${D.cy-18}" x2="${SH.x-4}" y2="${D.cy-14}" stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.5"/><line x1="${D.cx+D.r+2}" y1="${D.cy}" x2="${SH.x-4}" y2="${D.cy}" stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.5"/><line x1="${D.cx+D.r+2}" y1="${D.cy+18}" x2="${SH.x-4}" y2="${D.cy+14}" stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.5"/>`;
+  /* heater setting knob: detent ticks and numbers 0..8 from the
+     one angle map, the pointer from the standing setting */
+  let kTicks="";
+  for(let s=0;s<=8;s++){
+    const a=sb2KnobAngle(s)*Math.PI/180;
+    const x1=KB.cx+Math.sin(a)*(KB.r+5),y1=KB.cy-Math.cos(a)*(KB.r+5),x2=KB.cx+Math.sin(a)*(KB.r+10),y2=KB.cy-Math.cos(a)*(KB.r+10);
+    kTicks+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#9fb2ba" stroke-width="1.6"/><text x="${(KB.cx+Math.sin(a)*(KB.r+20)).toFixed(1)}" y="${(KB.cy-Math.cos(a)*(KB.r+20)+3.5).toFixed(1)}" text-anchor="middle" fill="#dfe7ea" font-size="10.5">${s}</text>`;
+  }
+  const ka=sb2KnobAngle(b.setting)*Math.PI/180;
+  const kx=KB.cx+Math.sin(ka)*(KB.r-9),ky=KB.cy-Math.cos(ka)*(KB.r-9);
+  const target=(b.power&&b.setting>0)?(LAB_SB.SETS[b.setting-1]+b.jit):null;
+  const selFrame=(()=>{
+    if(b.sel==="W")return `<rect x="${PW.x-4}" y="${PW.y-4}" width="${PW.w+8}" height="${PW.h+8}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if(b.sel==="K")return `<rect x="${KB.cx-KB.r-30}" y="${KB.cy-KB.r-30}" width="${2*(KB.r+30)}" height="${2*(KB.r+30)}" rx="12" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    return `<rect x="${SH.x-8}" y="${plateY-22}" width="${SH.w+16}" height="140" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  })();
+  return `
+   <defs>
+    <linearGradient id="sb2UnitG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c4850"/><stop offset="1" stop-color="#232d34"/></linearGradient>
+    <linearGradient id="sb2MetalG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa7ad"/><stop offset=".28" stop-color="#d7dee2"/><stop offset=".55" stop-color="#aeb9bf"/><stop offset="1" stop-color="#828f96"/></linearGradient>
+   </defs>
+   <ellipse cx="400" cy="456" rx="330" ry="6" fill="#000" opacity=".08"/>
+   <rect class="pp-bench" x="8" y="450" width="784" height="9"/>
+   <rect class="pp-benchfront" x="8" y="459" width="784" height="11"/>
+   <rect x="56" y="176" width="60" height="110" rx="5" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.4"/>
+   <path d="M 66 190 q 8 8 0 16 q -8 8 0 16 q 8 8 0 16 q -8 8 0 16 q 8 8 0 16" fill="none" stroke="var(--red)" stroke-width="2"/>
+   <text class="ins-num-sm" x="86" y="302" text-anchor="middle">${T("سخّان","heater")}</text>
+   <rect x="76" y="286" width="10" height="154" fill="url(#sb2MetalG)" stroke="var(--ink)" stroke-width="1"/>
+   <rect class="ins-stand" x="40" y="440" width="130" height="11" rx="3"/>
+   <circle cx="${D.cx}" cy="${D.cy}" r="${D.r+12}" fill="#ff8c2e" opacity="${(gl.f*0.30).toFixed(2)}"/>
+   <circle cx="${D.cx}" cy="${D.cy}" r="${D.r}" fill="${gl.fill}" stroke="var(--ink)" stroke-width="2"/>
+   <circle cx="${D.cx}" cy="${D.cy}" r="${D.r-16}" fill="#ffd9a0" opacity="${(gl.f*0.55).toFixed(2)}"/>
+   <text class="ins-num-sm" x="${D.cx}" y="${D.cy-D.r-24}" text-anchor="middle">${T("قرص مسوّد Ø 5.0 cm","blackened disc Ø 5.0 cm")}</text>
+   ${rays}
+   <rect x="${SH.x+SH.w/2-2}" y="${SH.railTop}" width="4" height="${SH.railBot-SH.railTop}" fill="url(#sb2MetalG)" stroke="var(--ink)" stroke-width=".6"/>
+   <rect x="${SH.x}" y="${plateY}" width="${SH.w}" height="104" rx="3" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.6"/>
+   <circle cx="${SH.x+SH.w/2}" cy="${plateY-10}" r="8" fill="var(--amber)" stroke="var(--ink)" stroke-width="1.2"/>
+   <text class="ins-num-sm" x="${SH.x+SH.w/2}" y="${SH.railBot+18}" text-anchor="middle">${T("الغالق","shutter")}</text>
+   <rect x="${TP.x}" y="${TP.y}" width="${TP.w}" height="${TP.h}" rx="7" class="ins-metal"/>
+   <rect x="${TP.x-8}" y="${TP.y+22}" width="8" height="26" fill="#0b1a21"/>
+   <path d="M ${TP.x+14} ${(TP.y+16)} l 22 15 l -22 15" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+   <rect x="${TP.x+34}" y="${TP.y+TP.h}" width="12" height="60" class="ins-metal"/>
+   <text class="ins-num-sm" x="${TP.x+TP.w/2}" y="${TP.y+TP.h+18}" text-anchor="middle">${T("عمود حراري","thermopile")}</text>
+   <path d="M${TP.x+TP.w} ${TP.y+44} L596 ${TP.y+44} L596 292 L${G.MV.x} 292" fill="none" stroke="var(--muted)" stroke-width="2"/>
+   <line x1="${D.cx+D.r}" y1="322" x2="${TP.x}" y2="322" stroke="var(--muted)" stroke-width="1.2"/>
+   <line x1="${D.cx+D.r}" y1="316" x2="${D.cx+D.r}" y2="328" stroke="var(--muted)" stroke-width="1.2"/>
+   <line x1="${TP.x}" y1="316" x2="${TP.x}" y2="328" stroke="var(--muted)" stroke-width="1.2"/>
+   <text class="ins-num-sm" x="${(D.cx+D.r+TP.x)/2}" y="340" text-anchor="middle">d = 20.0 cm</text>
+   <line x1="${G.PYRO.x+30}" y1="${G.PYRO.y+G.PYRO.h}" x2="${D.cx+24}" y2="${D.cy-30}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 4" opacity=".7"/>
+   ${sb2Panel(G.PYRO.x,G.PYRO.y,G.PYRO.w,G.PYRO.h,T("البيرومتر · PYROMETER","PYROMETER"),Td,"°C","LC = 1 °C")}
+   ${sb2Panel(G.ROOM.x,G.ROOM.y,G.ROOM.w,G.ROOM.h,T("حرارة الغرفة · ROOM","ROOM TEMP"),b.T0.toFixed(1),"°C","LC = 0.5 °C")}
+   ${sb2Panel(G.MV.x,G.MV.y,G.MV.w,G.MV.h,T("المللي فولتميتر · THERMOPILE","THERMOPILE mV"),V.toFixed(1),"mV","LC = 0.1 mV")}
+   <g>
+    <rect x="${U.x}" y="${U.y}" width="${U.w}" height="${U.h}" rx="10" fill="url(#sb2UnitG)" stroke="var(--ink)" stroke-width="1.5"/>
+    <text x="${U.x+18}" y="${U.y+18}" fill="#9fb2ba" font-size="11" font-weight="700">${T("وحدة السخّان · HEATER UNIT","HEATER UNIT")}</text>
+    <rect x="${PW.x}" y="${PW.y}" width="${PW.w}" height="${PW.h}" rx="8" fill="${b.power?"#2e7d6b":"#5d6b78"}"/>
+    <text x="${PW.x+PW.w/2}" y="${PW.y+24}" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">${b.power?"ON":"OFF"}</text>
+    <text x="${PW.x+PW.w/2}" y="${PW.y+41}" text-anchor="middle" fill="#ffffff" font-size="10">${T("طاقة","power")}</text>
+    ${kTicks}
+    <circle cx="${KB.cx}" cy="${KB.cy}" r="${KB.r}" fill="#2b353d" stroke="#5d6b78" stroke-width="1.6"/>
+    <line x1="${KB.cx}" y1="${KB.cy}" x2="${kx.toFixed(1)}" y2="${ky.toFixed(1)}" stroke="#f5c542" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="${KB.cx}" cy="${KB.cy}" r="5" fill="#5d6b78"/>
+    <rect x="${PD.minus.x}" y="${PD.minus.y}" width="${PD.minus.w}" height="${PD.minus.h}" rx="8" fill="#46525b"/>
+    <text x="${PD.minus.x+PD.minus.w/2}" y="${PD.minus.y+27}" text-anchor="middle" fill="#ffffff" font-size="19" font-weight="700">−</text>
+    <rect x="${PD.plus.x}" y="${PD.plus.y}" width="${PD.plus.w}" height="${PD.plus.h}" rx="8" fill="#46525b"/>
+    <text x="${PD.plus.x+PD.plus.w/2}" y="${PD.plus.y+27}" text-anchor="middle" fill="#ffffff" font-size="19" font-weight="700">+</text>
+    <rect x="${SC.x}" y="${SC.y}" width="${SC.w}" height="${SC.h}" rx="6" fill="#171f24"/>
+    <text x="${SC.x+8}" y="${SC.y+21}" fill="#dfe7ea" font-size="13" font-weight="700" dir="ltr">${b.power?("SET "+b.setting):"STANDBY"}</text>
+    <text x="${SC.x+8}" y="${SC.y+39}" fill="${settled?"#7fb069":"#f5c542"}" font-size="10.5" dir="ltr">${target!=null?("→ "+target+" °C · "+(settled?"SETTLED":"MOVING")):(settled?"AT ROOM":"COOLING")}</text>
+   </g>
+   ${selFrame}`;
+}
+function buildSb2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.sel)b.sel="K";
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="sb2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="sb2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل قانون ستيفان وبولتزمان: المس مفتاح الطاقة على وحدة السخّان لتشغيله أو إطفائه، وأدر قرص درجة التسخين بسحبه دائريًا أو بوسادتي خطوته، والمس لوح الغالق لفتحه أو إغلاقه، والأسهم تنقّل الاختيار بين التحكمات","The Stefan-Boltzmann workspace: tap the power switch on the heater unit to switch it on or off, turn the heating setting knob by dragging it round or with its step pads, tap the shutter plate to open or close it, and the arrow keys move the selection between the controls")}"><svg id="sb2Svg" viewBox="0 0 ${SB2.GEO.W} ${SB2.GEO.H}" role="img" aria-label="${T("منصة إشعاع واقعية: قرص مسوّد على سخّان كهربائي بوحدة تحكم بمفتاح طاقة وقرص درجات، وغالق معدني ينزلق باللمس، وعمود حراري على بعد 20.0 cm، وبيرومتر وترمومتر غرفة ومللي فولتميتر مرسومة","A realistic radiation bench: a blackened disc on an electric heater with a control unit carrying a power switch and a setting knob, a metal shutter sliding by touch, a thermopile 20.0 cm away, and drawn pyrometer, room thermometer and millivoltmeter panels")}"></svg></div>
+   <div id="sb2Read" style="margin-top:6px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="sb2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="sb2Rec" style="flex:1;min-height:52px"></button>
+   </div>
+   <p class="small lab-hint" id="sb2Hint"></p>
+   <div id="sb2TblPanel" style="display:none"></div>
+   <div id="sb2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#sb2Hint");
+  const svg=q("#sb2Svg");
+  const paintScene=()=>{
+    if(svg)svg.innerHTML=sb2SceneInner(session);
+    const st=q("#sb2State");
+    if(st)st.textContent=T("ثوابت المنصة المعلنة: مساحة وجه القرص ","Stated bench constants: disc face area ")+"A = 1.963×10⁻³ m²"+T(" (قطر 5.0 cm)، فتحة العمود "," (diameter 5.0 cm), thermopile aperture ")+"a = 1.00 cm²"+T("، المسافة "," , distance ")+"d = 20.0 cm"+T("، حساسية العمود "," , thermopile responsivity ")+"R = 3.00 mV/mW"+T("، والعامل الهندسي "," , and the geometry factor ")+"A a/(π d²) = 1.5625×10⁻⁶ m².";
+    const settled=sbSettled(b),Td=sbDispT(b),atAmb=settled&&Td<=Math.round(b.T0);
+    const already=b.setting>0&&session.rows.some(r=>r.set===b.setting);
+    const rd=q("#sb2Read");
+    if(rd){
+      rd.innerHTML=session.finished?`<p class="small" style="text-align:center;margin:0">${T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")}</p>`
+      :!settled?`<p class="small" style="text-align:center;margin:0">${T("حرارة القرص تتحرك من ","The disc temperature is moving from ")}${Td}${T(" °C نحو هدفها "," °C towards its target ")}${Math.round(sbTarget(b))}${T(" °C: القراءة أثناء الحركة ليست قراءة اتزان، فانتظر استقرار البيرومتر."," °C: a reading during the motion is not an equilibrium reading, so wait for the pyrometer to settle.")}</p>`
+      :!b.base&&atAmb&&b.shutter?`<p class="small" style="text-align:center;margin:0">${T("القرص في حرارة الغرفة والغالق مفتوح: اقرأ حرارة الغرفة على لوحتها (","The disc is at room temperature and the shutter is open: read the room temperature on its panel (")}${b.T0.toFixed(1)}${T(" °C) وقراءة العمود على المللي فولتميتر ("," °C) and the thermopile reading on the millivoltmeter (")}${sbVdisp(b).toFixed(1)}${T(" mV)، ثم اضغط زر تسجيل الأساس فتُختم القيمتان الواقفتان نفسيهما."," mV), then press the record baseline button and the two standing values themselves will be stamped.")}</p>`
+      :!b.base?`<p class="small" style="text-align:center;margin:0">${T("لا أساس بعد: الأساس يُقاس أولًا والسخّان مطفأ والقرص في حرارة الغرفة والغالق مفتوح.","No baseline yet: the baseline is measured first, with the heater off, the disc at room temperature and the shutter open.")}</p>`
+      :`<p class="small" style="text-align:center;margin:0">${T("القرص مستقر عند ","The disc is settled at ")}${Td}${T(" °C على الدرجة "," °C on setting ")}${b.setting}${T(": اقرأ حرارته على البيرومتر وقراءة العمود على المللي فولتميتر، واضغط «تسجيل الصف» فتُختم القراءتان الواقفتان نفسيهما وتُحسب إشارته الصافية بطرح أساسك."," : read its temperature on the pyrometer and the thermopile reading on the millivoltmeter, and press Record row and the two standing readings themselves will be stamped, and its net signal computed by subtracting your baseline.")}</p>`;
+    }
+    const rc=q("#sb2Rec");
+    if(rc)rc.textContent=
+      session.finished?T("انتهت التجربة","The experiment is finished")
+      :!settled?T("انتظر استقرار حرارة القرص أولًا","Wait for the disc temperature to settle first")
+      :!b.base&&!(settled&&Td<=Math.round(b.T0))?T("برّد القرص إلى حرارة الغرفة لتسجيل الأساس أولًا","Cool the disc to room temperature to record the baseline first")
+      :!b.base&&!b.shutter?T("افتح الغالق أولًا لتسجيل الأساس","Open the shutter first to record the baseline")
+      :!b.base?T("تسجيل قراءة الأساس (السخّان مطفأ)","Record the baseline reading (heater off)")
+      :already?T("هذه الدرجة مسجّلة: غيّر درجة التسخين أولًا","This setting is recorded: change the heater setting first")
+      :!b.shutter?T("افتح الغالق أولًا: لا إشارة قرص وهو مغلق","Open the shutter first: no disc signal while it is closed")
+      :(b.setting===0||!b.power)?T("شغّل السخّان واختر درجة تسخين أولًا","Switch the heater on and choose a setting first")
+      :T("تسجيل صف الدرجة ","Record the row for setting ")+b.setting;
+    const tb=q("#sb2TblBtn");if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+session.rows.length+")";
+  };
+  const paint=()=>{paintScene();paintSb2Data(session);};
+  session._sb2Paint=paint;
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#sb2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#sb2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  const setPower=on=>{
+    if(session.finished||on===b.power)return;
+    b.power=on;paintScene();
+    hint.textContent=on?T("شغّلت طاقة السخّان: القرص يسخن نحو حرارة درجته المختارة إن اخترت درجة، وراقب توهجه وقراءتيه أثناء الصعود ولا تسجّل حتى الاستقرار.","You switched the heater power on: the disc heats towards the temperature of its chosen setting if you have chosen one; watch its glow and its two readings as it climbs, and do not record until it settles.")
+      :T("أطفأت طاقة السخّان: القرص يبرد راجعًا نحو حرارة الغرفة، وقراءة العمود تتبع حرارته لحظة بلحظة حتى تعود إلى الأساس.","You switched the heater power off: the disc cools back towards room temperature, and the thermopile reading follows its temperature moment by moment until it returns to the baseline.");
+  };
+  const setSetting=s=>{
+    if(session.finished)return;
+    s=Math.max(0,Math.min(8,Math.round(s)));
+    if(s===b.setting)return;
+    b.setting=s;
+    if(s>0&&!b.power)b.power=true;
+    paintScene();
+    hint.textContent=s===0?T("أدرت السخّان إلى الإيقاف: القرص يبرد نحو حرارة الغرفة، وانتظر عودته الكاملة قبل تسجيل الأساس أو أي قراءة اتزان.","You turned the heater to off: the disc cools towards room temperature; wait for its full return before recording the baseline or any equilibrium reading.")
+      :T("اخترت درجة التسخين ","You chose heater setting ")+s+T(": حرارة القرص تتحرك نحو مستقرّها الجديد، والقرص يتوهج أكثر كلما صعدت. لا تقرأ حتى يستقر البيرومتر تمامًا."," : the disc temperature is moving towards its new steady value, and the disc glows more strongly as it climbs. Do not read until the pyrometer has settled completely.");
+  };
+  const setShutter=open=>{
+    if(session.finished||open===b.shutter)return;
+    b.shutter=open;paintScene();
+    hint.textContent=open?T("فتحت الغالق بيدك: إشعاع القرص يصل إلى العمود من جديد، وقراءة المللي فولتميتر تصعد إلى قيمة الدرجة الحالية بعد أن كانت عند الأساس وحده.","You opened the shutter by hand: the disc radiation reaches the thermopile again, and the millivoltmeter reading rises to the value of the current setting after sitting at the baseline alone.")
+      :T("أغلقت الغالق بيدك: انقطع إشعاع القرص عن العمود فورًا، فهبطت القراءة إلى الأساس وحده رغم أن القرص ما زال ساخنًا ومتوهجًا أمامك. هكذا تتأكد أن ما تقيسه إشعاع واصل لا حرارة هواء.","You closed the shutter by hand: the disc radiation was cut off from the thermopile at once, and the reading fell to the baseline alone although the disc is still hot and glowing in front of you. This is how you confirm that what you measure is arriving radiation, not air temperature.");
+  };
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through the
+     letterbox aware transform. Every tap acts at pointerdown
+     itself: the power rocker toggles, the shutter plate toggles,
+     each step pad steps the setting by one. The setting knob
+     drag is circular, tracked by its pointer id, and ends only
+     at pointerup or pointercancel for that same id: a move that
+     reports buttons = 0 never cancels it. Hit areas cover the
+     whole drawing of each control. */
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/SB2.GEO.W,r.height/SB2.GEO.H);
+    const ox=(r.width-SB2.GEO.W*sc)/2,oy=(r.height-SB2.GEO.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  let drag=null;
+  const knobSet=p=>{
+    let a=Math.atan2(p.x-SB2.GEO.KNOB.cx,-(p.y-SB2.GEO.KNOB.cy))*180/Math.PI;
+    a=Math.max(-135,Math.min(135,a));
+    setSetting((a+135)/270*8);
+  };
+  if(svg){
+    svg.addEventListener("pointerdown",e=>{
+      if(session.finished||drag)return;
+      const p=svgPt(e),G=SB2.GEO,PW=G.PWR,KB=G.KNOB,PD=G.PADS,SH=G.SHUT;
+      if(p.x>=PW.x&&p.x<=PW.x+PW.w&&p.y>=PW.y&&p.y<=PW.y+PW.h){b.sel="W";setPower(!b.power);paintScene();return;}
+      if(p.x>=PD.minus.x&&p.x<=PD.minus.x+PD.minus.w&&p.y>=PD.minus.y&&p.y<=PD.minus.y+PD.minus.h){b.sel="K";setSetting(b.setting-1);paintScene();return;}
+      if(p.x>=PD.plus.x&&p.x<=PD.plus.x+PD.plus.w&&p.y>=PD.plus.y&&p.y<=PD.plus.y+PD.plus.h){b.sel="K";setSetting(b.setting+1);paintScene();return;}
+      const plateY=b.shutter?SH.openY:SH.closedY;
+      if(p.x>=SH.x-8&&p.x<=SH.x+SH.w+8&&p.y>=plateY-20&&p.y<=plateY+112){b.sel="H";setShutter(!b.shutter);paintScene();return;}
+      const dk=Math.hypot(p.x-KB.cx,p.y-KB.cy);
+      if(dk<=KB.r+14){
+        b.sel="K";drag={id:e.pointerId};
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        knobSet(p);paintScene();e.preventDefault();return;
+      }
+    });
+    svg.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      knobSet(svgPt(e));
+    });
+    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    svg.addEventListener("pointerup",endDrag);
+    svg.addEventListener("pointercancel",endDrag);
+  }
+  const sceneBox=q("#sb2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const order=["W","K","H"];
+    let ix=order.indexOf(b.sel);if(ix<0)ix=1;
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      const d=e.key==="ArrowRight"?1:-1;
+      if(b.sel==="K")setSetting(b.setting+d);
+      else if(b.sel==="W")setPower(!b.power);
+      else if(b.sel==="H")setShutter(!b.shutter);
+      paintScene();return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.sel==="W")setPower(!b.power);
+      else if(b.sel==="H")setShutter(!b.shutter);
+      paintScene();
+    }
+  });
+  q("#sb2Rec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!sbSettled(b)){hint.textContent=T("التسجيل مرفوض وحرارة القرص تتحرك: القراءة أثناء التسخين أو التبريد ليست قراءة اتزان، فانتظر حتى يقف البيرومتر عند هدفه تمامًا ثم اقرأ وسجّل.","Recording is refused while the disc temperature is moving: a reading during heating or cooling is not an equilibrium reading, so wait until the pyrometer stands at its target completely, then read and record.");return;}
+    /* The stamps are the standing displayed values themselves:
+       the baseline takes the room panel's standing temperature
+       and the millivoltmeter's standing reading, and a heating
+       row takes the pyrometer's standing temperature and the
+       millivoltmeter's standing reading, each at its own least
+       count. Displayed equals stored equals used. */
+    const Td=sbDispT(b),atAmb=Td<=Math.round(b.T0);
+    if(!b.base){
+      if(!atAmb){hint.textContent=T("لا أساس والقرص ساخن: الأساس يُقاس والسخّان مطفأ والقرص في حرارة الغرفة، فهو قراءة المحيط التي ستُطرح من كل صف. أطفئ السخّان وانتظر البرود الكامل أولًا.","No baseline while the disc is hot: the baseline is measured with the heater off and the disc at room temperature, for it is the surroundings reading that will be subtracted from every row. Switch the heater off and wait for complete cooling first.");return;}
+      if(!b.shutter){hint.textContent=T("الغالق مغلق: الأساس هو ما يراه العمود المفتوح من الغرفة والسخّان مطفأ. افتح الغالق بلمسه ثم سجّل.","The shutter is closed: the baseline is what the open thermopile sees of the room with the heater off. Open the shutter by touching it, then record.");return;}
+      b.base={Tc:b.T0,V:sbVdisp(b)};
+      hint.textContent=T("سجّلت قراءة الأساس: حرارة الغرفة ","You recorded the baseline: room temperature ")+b.base.Tc.toFixed(1)+T(" °C وقراءة العمود "," °C and a thermopile reading of ")+b.base.V.toFixed(1)+T(" mV والسخّان مطفأ. ستُطرح هذه القراءة من كل صف تسخين فتحصل على الإشارة الصافية. شغّل السخّان الآن واختر درجته الأولى."," mV with the heater off. This reading will be subtracted from every heating row to give the net signal. Now switch the heater on and choose its first setting.");
+      paint();return;
+    }
+    if(!b.shutter){hint.textContent=T("التسجيل مرفوض والغالق مغلق: العمود يقرأ الأساس وحده الآن، فأي صف تسجّله لا يحمل إشارة قرص ويُفسد خطك. افتح الغالق بلمسه في المشهد أولًا.","Recording is refused while the shutter is closed: the thermopile is reading the baseline alone now, so any row you record carries no disc signal and would corrupt your line. Open the shutter by touching it in the scene first.");return;}
+    if(b.setting===0||!b.power){hint.textContent=T("لا صف تسخين والسخّان مطفأ: شغّل الطاقة واختر درجة من 1 إلى 8 وانتظر استقرار الحرارة ثم سجّل.","No heating row with the heater off: switch the power on, choose a setting from 1 to 8, wait for the temperature to settle, then record.");return;}
+    if(session.rows.some(r=>r.set===b.setting)){hint.textContent=T("درجة التسخين ","Heater setting ")+b.setting+T(" مسجّلة من قبل: غيّر الدرجة، أو احذف صفّها من الجدول إن أردت إعادة قياسه."," is already recorded: change the setting, or delete its row from the table if you want to remeasure it.");return;}
+    const V=sbVdisp(b);
+    session.rows.push({set:b.setting,Tc:Td,V:V});
+    session.rows.sort((a,z)=>a.set-z.set);
+    const net=V-b.base.V;
+    hint.textContent=T("سجّلت صف الدرجة ","You recorded the row of setting ")+b.setting+T(": حرارة "," : temperature ")+Td.toFixed(0)+T(" °C وقراءة "," °C and reading ")+V.toFixed(1)+T(" mV، فإشارته الصافية بعد طرح أساسك "," mV, so its net signal after subtracting your baseline is ")+net.toFixed(1)+T(" mV. صفوفك الآن "," mV. Your rows are now ")+session.rows.length+T(" من 5 على الأقل، بمدى "," of at least 5, spanning ")+(()=>{const f=sbFit(session);return f&&f.span!=null?f.span.toFixed(0):"0";})()+T(" °C: أكمل حتى يتحقق شرط المدى 150 °C وصفّ عند 300 °C أو أعلى، ثم انزل إلى قسم الرسم والاستخراج."," °C: continue until the span condition of 150 °C and a row at 300 °C or above are met, then go down to the graph and extraction section.");
+    paint();
+  };
+  paint();
+  /* One time base: sbTick advances the disc temperature on the
+     bench's own clock, and the pyrometer display, the disc glow
+     and the millivoltmeter all render from that same standing
+     temperature, so the instruments can never disagree. The
+     scene repaints only when a displayed value changes, and a
+     full paint runs when the settled state flips. */
+  let lastKey="",lastSettled=sbSettled(b);
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    sbTick(session);
+    const key=[sbDispT(b),sbVdisp(b).toFixed(1),b.shutter?1:0,b.power?1:0,b.setting,b.sel].join("|");
+    if(key!==lastKey){lastKey=key;paintScene();}
+    const sNow=sbSettled(b);
+    if(sNow!==lastSettled){lastSettled=sNow;paint();}
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintSb2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#sb2TblPanel"),pD=stage.querySelector("#sb2Data");
+  if(!pT||!pD)return;
+  const b=session.bench,f=sbFit(session);
+  let th=`<p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: مساحة وجه القرص A = ","The stated bench constants: disc face area A = ")}<b dir="ltr">1.963×10⁻³ m²</b>${T(" (قطر 5.0 cm)، فتحة العمود a = "," (diameter 5.0 cm), thermopile aperture a = ")}<b dir="ltr">1.00 cm²</b>${T("، المسافة d = "," , distance d = ")}<b dir="ltr">20.0 cm</b>${T("، حساسية العمود R = "," , thermopile responsivity R = ")}<b dir="ltr">3.00 mV/mW</b>${T("، والعامل الهندسي A a/(π d²) = "," , and the geometry factor A a/(pi d²) = ")}<b dir="ltr">1.5625×10⁻⁶ m²</b>${T(". الإشارة الصافية لكل صف هي قراءته الواقفة ناقص قراءة أساسك، وفرق القوى الرابعة يُحسب من حرارتك أنت بالكلفن وحرارة غرفتك التي سجّلتها في الأساس.",". The net signal of each row is its standing reading minus your baseline reading, and the fourth-power difference is computed from your own temperature in kelvin and your room temperature recorded in the baseline.")}</p>`;
+  if(b.base){
+    th+=`<p class="small" style="margin:8px 0 0">${T("قراءة الأساس المسجّلة: حرارة الغرفة ","Recorded baseline: room temperature ")}<b dir="ltr">${b.base.Tc.toFixed(1)} °C</b>${T(" ("," (")}<b dir="ltr">${(b.base.Tc+273.15).toFixed(2)} K</b>${T(") وقراءة العمود "," ) and thermopile reading ")}<b dir="ltr">${b.base.V.toFixed(1)} mV</b>${T(" والسخّان مطفأ. "," with the heater off. ")}${!session.finished?`<button type="button" class="btn ghost sm" data-delbase2="1">${T("حذف الأساس","Delete baseline")}</button>`:""}</p>`;
+  }else{
+    th+=`<p class="small" style="margin:8px 0 0">${T("لا قراءة أساس بعد: الأساس يُقاس أولًا والسخّان مطفأ والقرص في حرارة الغرفة والغالق مفتوح، وبدونه لا إشارة صافية لأي صف.","No baseline reading yet: the baseline is measured first, with the heater off, the disc at room temperature and the shutter open, and without it no row has a net signal.")}</p>`;
+  }
+  if(!session.rows.length){
+    th+=`<p class="small" style="margin:8px 0 0">${T("لا صفوف تسخين بعد.","No heating rows yet.")}</p>`;
+  }else{
+    const body=session.rows.map((r,i)=>{
+      const p=f?f.pts[i]:null;
+      return `<tr><td dir="ltr">${r.set}</td><td dir="ltr">${r.Tc.toFixed(0)}</td><td dir="ltr">${(r.Tc+273.15).toFixed(2)}</td><td dir="ltr">${r.V.toFixed(1)}</td><td dir="ltr">${p?p.net.toFixed(1):"—"}</td><td dir="ltr">${p?p.dx.toFixed(2):"—"}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delsb2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;
+    }).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("الدرجة","Setting")}</th><th>${T("حرارة القرص (°C)","Disc temp (°C)")}</th><th>${T("الحرارة (K)","Temp (K)")}</th><th>${T("قراءة العمود (mV)","Thermopile (mV)")}</th><th>${T("الصافي (mV)","Net (mV)")}</th><th>${T("فرق القوى الرابعة (10⁹ K⁴)","Fourth-power diff (10⁹ K⁴)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  th+=`<p class="small" style="margin:8px 0 0">${T("حالة بوابات الاستخراج: الأساس ","Extraction gate status: baseline ")}${b.base?T("مسجّل ✓","recorded ✓"):T("غير مسجّل","not recorded")}${T("، صفوف التسخين "," , heating rows ")}${AR(session.rows.length)}${T(" من 5 على الأقل"," of at least 5")}${f&&f.span!=null?T("، مدى الحرارة الحالي "," , current temperature span ")+f.span.toFixed(0)+T(" °C من 150 °C على الأقل"," °C of at least 150 °C")+T("، وأعلى حرارة "," , and highest temperature ")+f.maxT.toFixed(0)+T(" °C من 300 °C على الأقل."," °C of at least 300 °C."):""}</p>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-delsb2]").forEach(bt=>bt.onclick=()=>{
+    session.rows.splice(+bt.dataset.delsb2,1);
+    if(session._sb2Paint)session._sb2Paint();
+  });
+  const db=pT.querySelector("button[data-delbase2]");
+  if(db)db.onclick=()=>{b.base=null;if(session._sb2Paint)session._sb2Paint();};
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: ثابت ستيفان وبولتزمان من ميل خط الإشارة الصافية ضد فرق القوى الرابعة","Graph and extraction: the Stefan-Boltzmann constant from the slope of the net signal against the fourth-power difference")}</h3>`;
+  if(f&&f.pts.length>=2){
+    const pts=f.pts.filter(p=>p.net>0&&p.dx>0).map(p=>({x:p.dx,y:p.net}));
+    if(pts.length>=2)out+=labPlot12(pts,{prefix:"sb2G",aria:T("رسم الإشارة الصافية مقابل فرق القوى الرابعة من صفوفك","Graph of the net signal against the fourth-power difference from your rows"),xTitle:T("فرق القوى الرابعة T⁴ − T₀⁴ (10⁹ K⁴)","Fourth-power difference T⁴ − T0⁴ (10⁹ K⁴)"),yTitle:T("الإشارة الصافية (mV)","Net signal (mV)"),xMin:0,yMin:0,xMax:170,yMax:45,fit:f.fit?{slope:f.fit.slope,inter:0}:null,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+  }
+  if(!b.base){
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج بعد تسجيل قراءة الأساس: العمود يرى إشعاع الغرفة وانحراف صفره مع القرص دائمًا، وبلا أساس مقاس بنفسك والسخّان مطفأ لا توجد إشارة صافية لأي صف، فلا خط ولا ميل ولا ثابت.","The extraction opens after you record the baseline: the thermopile always sees the room radiation and its zero offset together with the disc, and without a baseline measured by yourself with the heater off there is no net signal for any row, hence no line, no slope and no constant.")}</p>`;
+    pD.innerHTML=out;return;
+  }
+  if(session.rows.length<5){
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج ثابت ستيفان وبولتزمان حين تكمل خمسة صفوف تسخين على الأقل: الميل يحتاج خطًا من خمس نقاط، وبنقاط أقل لا تتوسّط أخطاء أعشار المللي فولت ولا يثبت أن خطك هو خط القوة الرابعة. سجّلت حتى الآن ","The extraction of the Stefan-Boltzmann constant opens when you complete at least five heating rows: the slope needs a line of five points, and with fewer points the rounding errors of the tenths of a millivolt do not average out, nor is it established that your line is the fourth-power line. You have recorded so far ")}${AR(session.rows.length)}${T(" صفوف."," rows.")}</p>`;
+    pD.innerHTML=out;return;
+  }
+  if(f.bad||!f.fit||!(f.fit.slope>0)){
+    out+=`<p class="small" style="margin:8px 0 0">${T("صفوفك لا تعطي خط إشعاع صالحًا: إشارة صافية ما ليست موجبة أو فرق قوى رابعة ليس موجبًا، فغالبًا قراءة أُخذت وحرارة القرص تتحرك أو سُجّلت والغالق مغلق. راجع الجدول واحذف الصف الشاذ أو أعد قياسه بعد الاستقرار والغالق مفتوح.","Your rows do not give a valid radiation line: some net signal is not positive or some fourth-power difference is not positive, so most likely a reading was taken while the disc temperature was moving or recorded with the shutter closed. Review the table and delete the row off the line or remeasure it after settling with the shutter open.")}</p>`;
+    pD.innerHTML=out;return;
+  }
+  if(!(f.span>=150&&f.maxT>=300)){
+    out+=`<p class="small" style="margin:8px 0 0">${T("صفوفك مجمّعة في منطقة ضيقة من المدى: مداك الحالي ","Your rows are bunched in a narrow part of the range: your current span is ")}${f.span.toFixed(0)}${T(" °C وأعلى حرارة سجّلتها "," °C and the highest temperature you recorded is ")}${f.maxT.toFixed(0)}${T(" °C. عند الحرارات الواطية بالكاد تتغير القوة الرابعة وتصبح إشارة الصف الأول نحو 2 mV فقط، فيلتهم أصغر تدريج في المللي فولتميتر (0.1 mV) نسبة كبيرة منها ويهتز الميل مع كل تقريب. أكمل صفوفك حتى يبلغ المدى 150 °C على الأقل ويوجد صف عند 300 °C أو أعلى، فيحمل الخط وزنه من الصفوف العالية ذات الإشارات الكبيرة ويستقر الميل."," °C. At low temperatures the fourth power barely changes and the first row's signal is only about 2 mV, so the millivoltmeter least count (0.1 mV) eats a large fraction of it and the slope shakes with every rounding. Complete your rows until the span reaches at least 150 °C and a row at 300 °C or above exists, so the line takes its weight from the high rows with their large signals and the slope steadies.")}</p>`;
+    pD.innerHTML=out;return;
+  }
+  const ex=sbExtract(session);
+  out+=`<div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط الإشارة الصافية مقابل فرق القوى الرابعة من نقاطك (مارّ بالأصل)","The slope of the net signal against fourth-power difference line from your points (through the origin)")}</span><b dir="ltr">${ex.slope9.toFixed(4)} mV / 10⁹ K⁴</b></div>
+     <div class="lab-xrow"><span>${T("الميل لكل K⁴ بعد التحويل","The slope per K⁴ after conversion")}</span><b dir="ltr">${ex.slopeSI.toExponential(3)} mV/K⁴</b></div>
+     <div class="lab-xrow"><span>${T("الخطوة 1: ميل القدرة الواصلة إلى الكاشف = الميل ÷ حساسية العمود R","Step 1: the slope of the power received at the detector = slope / thermopile responsivity R")}</span><b dir="ltr">${ex.pSlope.toExponential(3)} W/K⁴</b></div>
+     <div class="lab-xrow"><span>${T("الخطوة 2: σ = ميل القدرة ÷ العامل الهندسي A a/(π d²)","Step 2: sigma = power slope / geometry factor A a/(pi d²)")}</span><b dir="ltr">${(ex.sig*1e8).toFixed(3)}×10⁻⁸ W/m²/K⁴</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة لثابت ستيفان وبولتزمان","The accepted Stefan-Boltzmann constant")}</span><b dir="ltr">5.670×10⁻⁸ W/m²/K⁴</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطئك في σ","Your percentage error in sigma")}</span><b dir="ltr">${ex.err.toFixed(2)}%</b></div>
+   </div>
+   <p class="small" style="margin:10px 0 0">${ex.err<=3.5?T("حكم الاستخراج: ثابت ستيفان وبولتزمان المستخرج من ميل خطك يطابق القيمة المقبولة ضمن حد الدقة المطلوب (3.5٪)، وخطك مارّ بالأصل كما يجب لخط إشعاع صافٍ بعد طرح الأساس.","Extraction verdict: the Stefan-Boltzmann constant extracted from the slope of your line matches the accepted value within the required accuracy bound (3.5%), and your line passes through the origin, as a net radiation line must after the baseline is subtracted."):T("حكم الاستخراج: ثابتك المستخرج أبعد من حد الدقة المطلوب (3.5٪) عن المقبول: راجع قراءاتك، فالصف الشاذ هو غالبًا قراءة أُخذت وحرارة القرص تتحرك، أو صفّ سُجّل والغالق مغلق، أو أساس قيس والقرص ساخن.","Extraction verdict: your extracted constant is farther than the required accuracy bound (3.5%) from the accepted one: review your readings, for the row off the line is most likely a reading taken while the disc temperature was moving, a row recorded with the shutter closed, or a baseline measured with the disc hot.")}</p>`;
+  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  out+=`<button class="btn primary block" id="sb2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#sb2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    try{window.LAB_REPORT={n:71,rows:session.rows.map(r=>[r.set,+r.Tc,+r.V.toFixed(1)]),meta:{base:{Tc:b.base.Tc,V:b.base.V},slope9:+ex.slope9.toFixed(4),sigE8:+(ex.sig*1e8).toFixed(3)},result:{sym:"σ",value:+(ex.sig*1e8).toFixed(3),unit:"×10⁻⁸ W/m²/K⁴",accepted:5.67,errPct:ex.err}};}catch(e){}
+    const explain=T(
+      "قست ثابت ستيفان وبولتزمان بيدك: سجّلت قراءة الأساس والسخّان مطفأ فكانت حرارة الغرفة "+b.base.Tc.toFixed(1)+" °C وقراءة العمود "+b.base.V.toFixed(1)+" mV، ثم سجّلت "+session.rows.length+" صفوف تسخين عبر مدى "+ex.f.span.toFixed(0)+" °C حتى "+ex.f.maxT.toFixed(0)+" °C، تقرأ حرارة القرص على البيرومتر وخرج العمود الحراري على المللي فولتميتر عند كل درجة بعد استقرارها، وتفتح الغالق وتغلقه بيدك فتتأكد أن العمود لا يرى إلا الأساس وهو مغلق. جاء ميل خط إشارتك الصافية مقابل فرق القوى الرابعة "+ex.slope9.toFixed(4)+" mV لكل 10⁹ K⁴، وبقسمته على حساسية العمود 3000 mV/W ثم على العامل الهندسي 1.5625×10⁻⁶ m² استخرجت σ = "+(ex.sig*1e8).toFixed(3)+"×10⁻⁸ W/m²/K⁴ بنسبة خطأ "+ex.err.toFixed(2)+"٪ عن القيمة المقبولة 5.67×10⁻⁸ W/m²/K⁴. الدرس: الإشعاع الحراري يُقاس صافيًا دائمًا بعد طرح تبادل المحيط، والحرارة تدخل القانون بالكلفن وفي القوة الرابعة، وميل واحد عبر مدى واسع يحمل ثابتًا من ثوابت الطبيعة.",
+      "You measured the Stefan-Boltzmann constant by hand: you recorded the baseline with the heater off, a room temperature of "+b.base.Tc.toFixed(1)+" °C and a thermopile reading of "+b.base.V.toFixed(1)+" mV, then recorded "+session.rows.length+" heating rows spanning "+ex.f.span.toFixed(0)+" °C up to "+ex.f.maxT.toFixed(0)+" °C, reading the disc temperature on the pyrometer and the thermopile output on the millivoltmeter at each setting after it settled, and opening and closing the shutter by hand to confirm that the thermopile sees only the baseline while it is closed. The slope of your net signal against fourth-power difference line came out as "+ex.slope9.toFixed(4)+" mV per 10⁹ K⁴, and dividing it by the thermopile responsivity of 3000 mV/W and then by the geometry factor of 1.5625×10⁻⁶ m² you extracted sigma = "+(ex.sig*1e8).toFixed(3)+"×10⁻⁸ W/m²/K⁴ with an error of "+ex.err.toFixed(2)+"% against the accepted value of 5.67×10⁻⁸ W/m²/K⁴. The lesson: thermal radiation is always measured net, after subtracting the exchange with the surroundings; the temperature enters the law in kelvin and in the fourth power; and one slope across a wide span carries a constant of nature.");
+    completeExp(session.exp,score,explain);
+    if(session._sb2Paint)session._sb2Paint();
+  };
+}
+
+/* ---------- H3 descriptors (five-part instructions) ---------- */
+Object.assign(LAB_DEFS,{
+  10:{
+    n:10,kind:"bench",
+    formula:"P\\,V = k",
+    init(session){
+      session.bench={charges:boy2GenCharges().map(C=>({C:C})),cur:0,gSamp:0,V:80,tapOpen:true,rowsBy:[[],[],[]],tblOpen:false,sel:"P"};
+      session.rows=session.bench.rowsBy[0];
+    },
+    instructions:{
+      ar:{
+        aim:"قياس ثابت بويل لكمية ثابتة من الغاز المحبوس عند حرارة معلنة T تساوي 298 K: تضبط الحجم بسحب مكبس المحقنة بيدك على تدريجها، وتقرأ الضغط على مقياس ضغط بوردون الدائري، وتسجل أزواج القراءات، ثم ترسم الضغط P مقابل مقلوب الحجم 1/V فيخرج خط مستقيم ميله ثابت بويل نفسه، وتستخرجه وتقارنه بالثابت المقبول لشحنتك. على صينية العينات ثلاث شحنات غاز، لكل شحنة كمية غازها الخاصة وثابتها الخاص المخفي عنك حتى الاستخراج، وصفوف كل شحنة محفوظة في جدولها ورسمها واستخراجها، وإكمال شحنة واحدة يكفي.",
+        idea:"الفكرة أن حاصل ضرب الضغط في الحجم لكمية ثابتة من الغاز عند ثبات الحرارة ثابت لا يتغير: ضغطت الغاز إلى نصف حجمه تضاعف ضغطه، لأن جزيئاته في الحجم الأصغر تصطدم بالجدران بمعدل أعلى. والعلاقة بين P وV نفسها منحنى، لكن رسم P مقابل مقلوب الحجم 1/V يحوّلها إلى خط مستقيم يمر قرب الأصل ميله هو الثابت نفسه، ولهذا نرسم بهذه الطريقة: الميل هو الكمية المطلوب استخراجها، وقياس أحجام كثيرة موزعة على المدى كله يقسم خطأ قراءة الإبرة الواحد (1 kPa) على النقاط كلها. وصنبور الدخول هو فحصك اليدوي للفكرة: وهو مفتوح يتصل الغاز بالهواء الخارجي فيثبت الضغط عند الضغط الجوي مهما حرّكت المكبس، فلا قياس ولا تسجيل حتى تغلقه وتحبس الغاز.",
+        steps:[
+          "لاحظ الحرارة المعلنة T = 298 K على اللوحة أعلى يمين مساحة العمل، واختر شحنة الغاز بلمس خليتها على صينية العينات المرسومة أعلى المشهد (شحنة 1 أو 2 أو 3): لكل شحنة كمية غازها وثابتها، وكل شحنة تحتفظ بصفوفها كما تركتها.",
+          "أغلق صنبور الدخول بلمس عجلته المرسومة على أنبوبة التهوية أسفل المحقنة حتى تدور ربع دورة: وهو مفتوح يقرأ المقياس الضغط الجوي 101 kPa مهما حرّكت المكبس ويُرفض أي تسجيل، ولمس العجلة من جديد يعيد فتحه وصفوفك محفوظة في الحالتين.",
+          "اضبط الحجم بسحب مقبض المكبس بيدك: المس المقبض أو قضيب المكبس أو جسمه واسحبه رأسيًا فيتحرك وجه المكبس السفلي على تدريج الأنبوبة ويقف عند أقرب خطوة 5 مل بين 40 و120 مل، واقرأ الحجم عند الوجه السفلي للمكبس مقابل التدريج (الأرقام كل 20 مل والأقسام كل 5 مل).",
+          "دقّق الحجم بوسادتي الخطوة المرسومتين يسار الأنبوبة: كل لمسة على وسادة + أو − خطوة واحدة 5 مل تُطبق لحظة اللمس نفسها.",
+          "اقرأ ضغط الغاز على مقياس الضغط الدائري عند مستوى العين: تدريجه من 0 إلى 150 kPa وأصغر قسم فيه 1 kPa، فموضع الإبرة على التدريج هو قراءتك.",
+          "اضغط زر «تسجيل الصف»: يُختم الصف بالقيمتين الواقفتين نفسيهما (الحجم كما وقف وجه المكبس والضغط كما وقفت الإبرة، لا خانات كتابة في هذه المنصة)، ويُحسب مقلوب الحجم وحاصل الضرب P في V من قيمتيك.",
+          "كرر القياس عند أحجام مختلفة حتى تسجل 6 صفوف على الأقل بأحجام مختلفة لشحنة واحدة، ووزّع الأحجام على المدى كله: يجب أن تشمل صفوفك حجمًا عند 60 مل أو أقل وحجمًا عند 100 مل أو أكثر، وإلا بقي الاستخراج مغلقًا، لأن الميل المستخرج من أحجام متقاربة عند الطرف الكبير وحده تهيمن عليه أخطاء قراءة الإبرة على تدريج الكيلوباسكال الواحد. وافتح جدول قراءاتك بزر الجدول داخل مساحة العمل لمراجعة صفوف شحنتك الحالية وحذف أي صف.",
+          "انزل إلى قسم الرسم والاستخراج أسفل مساحة العمل: اختر شحنتك من شرائح الاستخراج إن بدّلت الشحنات، واقرأ رسم P مقابل 1/V من صفوفك مع خط أفضل مطابقة، وخطوة الميل بأرقامك (تغيّر الضغط على خطك عبر مدى مقلوبات أحجامك مقسومًا على هذا المدى)، وثابت بويل المستخرج من الميل في 1000، وقارن متوسط حاصل الضرب P في V من صفوفك وتشتته بالثابت المقبول لشحنتك ونسبة خطئك، ثم اضغط زر الإنهاء. وبلوحة المفاتيح: ركّز على مساحة العمل، فالأسهم الرأسية تنقّل الاختيار بين صينية الشحنات والمكبس ووسادتي الخطوة والصنبور (المختار يحمل إطارًا أخضر متقطعًا)، والأسهم الأفقية تحرّك المكبس خطوة 5 مل أو تبدّل الشحنة أو تبدّل الصنبور عند اختيارها، وEnter يبدّل الصنبور."
+        ],
+        extract:"من أرقامك أنت: كل صف يختم الحجم كما وقف وجه المكبس على تدريج الأنبوبة والضغط كما وقفت إبرة المقياس عند أصغر تدريجها 1 kPa، وتحسب المنصة مقلوب الحجم وحاصل الضرب من القيمتين المختمتين. ثم تلائم المنصة خط أفضل مطابقة بالمربعات الصغرى لنقاط P مقابل 1/V لصفوف شحنتك: الميل يساوي تغيّر الضغط على الخط عبر مدى مقلوبات أحجامك مقسومًا على هذا المدى، وثابت بويل المستخرج يساوي الميل مضروبًا في 1000 لأن مقلوب الحجم مرسوم بوحدات 10⁻³ لكل مل، ويُقارن بالثابت المقبول لكمية غاز شحنتك عند 298 K مع كمية الغاز n المستنتجة منه، وتحسب نسبة خطئك ودرجتك منه. والبوابات معلنة وصادقة: لا تسجيل والصنبور مفتوح على الهواء الخارجي، ولا استخراج قبل 6 أحجام مختلفة بينها حجم عند 60 مل أو أقل وحجم عند 100 مل أو أكثر.",
+        watch:"أخطاء شائعة: محاولة التسجيل وصنبور الدخول مفتوح، فالغاز موصول بالهواء الخارجي وضغطه ثابت عند الضغط الجوي مهما حرّكت المكبس. وقراءة الحجم من أعلى المكبس لا من وجهه السفلي، فالحجم المحبوس هو ما تحت الوجه السفلي مقابل التدريج. وتجميع الأحجام عند الطرف الكبير وحده، فالضغوط هناك واطية ومتقاربة وخطأ الكيلوباسكال الواحد يهيمن على الميل ويُبقي الاستخراج مغلقًا. وتكرار الحجم نفسه ظنًا أنه صف جديد: الصف الجديد عند حجم مسجل يستبدل القديم ولا يضيف نقطة. والظن أن تبديل الشحنة يمسح عملك: كل شحنة عينة مستقلة بكمية غازها وصفوفها المحفوظة. وقراءة إبرة المقياس من زاوية مائلة لا عند مستوى العين، فتنزاح القراءة عن قسمها الحقيقي."
+      },
+      en:{
+        aim:"To measure Boyle's constant for a fixed amount of trapped gas at a stated temperature T of 298 K: you set the volume by dragging the syringe piston by hand on its scale, read the pressure on the round Bourdon pressure gauge, record pairs of readings, then plot the pressure P against the inverse volume 1/V, obtaining a straight line whose slope is Boyle's constant itself, extract it, and compare it with the accepted constant of your charge. On the sample tray there are three gas charges, each with its own amount of gas and its own constant, hidden from you until the extraction, every charge's rows kept in its own table, graph and extraction, and completing one charge is enough.",
+        idea:"The idea is that the product of pressure and volume for a fixed amount of gas at constant temperature stays constant however the volume changes: compress the gas to half its volume and its pressure doubles, because its molecules in the smaller volume strike the walls more often. The relation between P and V itself is a curve, but plotting P against the inverse volume 1/V turns it into a straight line passing near the origin whose slope is the constant itself, and that is why we plot it this way: the slope is the quantity to extract, and measuring many volumes spread over the whole range divides the single needle reading error (1 kPa) over all the points. The inlet tap is your manual check of the idea: while it is open the gas is connected to the outside air and the pressure stays at atmospheric pressure whatever you do with the piston, so there is no measuring and no recording until you close it and trap the gas.",
+        steps:[
+          "Note the stated temperature T = 298 K on the plate at the top right of the workspace, and choose a gas charge by tapping its cell on the sample tray drawn at the top of the scene (charge 1, 2 or 3): every charge has its own amount of gas and its own constant, and every charge keeps its rows exactly as you left them.",
+          "Close the inlet tap by tapping its drawn wheel on the vent tube below the syringe until it turns a quarter turn: while it is open the gauge reads the atmospheric pressure of 101 kPa whatever you do with the piston and any recording is refused, and tapping the wheel again reopens it, with your rows kept either way.",
+          "Set the volume by dragging the piston handle by hand: touch the handle, the piston rod or the piston block and drag vertically, and the piston's lower face moves on the tube scale and settles on the nearest 5 mL step between 40 and 120 mL, and read the volume at the piston's lower face against the scale (numbers every 20 mL, divisions every 5 mL).",
+          "Fine-step the volume with the two step pads drawn to the left of the tube: each tap on the + or − pad is one 5 mL step applied at the moment of the tap itself.",
+          "Read the gas pressure on the round pressure gauge at eye level: its scale runs from 0 to 150 kPa and its smallest division is 1 kPa, so the needle's position on the scale is your reading.",
+          "Press Record row: the row is stamped with the two standing values themselves (the volume exactly as the piston face stood and the pressure exactly as the needle stood; there are no typing boxes on this bench), and the inverse volume and the product P times V are computed from your two values.",
+          "Repeat the measurement at different volumes until you have at least 6 rows at different volumes for one charge, and spread the volumes over the whole range: your rows must include a volume of 60 mL or less and a volume of 100 mL or more, or the extraction stays locked, because a slope fitted to volumes bunched at the large end alone is dominated by needle reading errors on the 1 kPa scale. Open your readings table with the table button inside the workspace to review the rows of your current charge and delete any row.",
+          "Go down to the graph and extraction section below the workspace: choose your charge from the extraction chips if you switched charges, and read the graph of P against 1/V from your own rows with its best fit line, the slope step in your own numbers (the change of pressure along your line across the inverse volume span of your rows divided by that span), Boyle's constant extracted as the slope times 1000, and compare the mean product P times V of your rows and its spread with the accepted constant of your charge and your percentage error, then press the finish button. On the keyboard: focus the workspace, the vertical arrows move the selection between the charge tray, the piston, the step pads and the tap (the selected control carries a dashed teal frame), the horizontal arrows move the piston by one 5 mL step, change the charge, or toggle the tap when it is selected, and Enter toggles the tap."
+        ],
+        extract:"From your own numbers: every row stamps the volume exactly as the piston face stood on the tube scale and the pressure exactly as the gauge needle stood at its 1 kPa least count, and the bench computes the inverse volume and the product from the two stamped values. It then fits a least squares best fit line to your charge's points of P against 1/V: the slope equals the change of pressure along the line across the inverse volume span of your rows divided by that span, and the extracted Boyle constant equals the slope times 1000, because the inverse volume is plotted in units of 10^-3 per mL, and it is compared with the accepted constant for your charge's amount of gas at 298 K, together with the trapped amount n derived from it, with your percentage error and your score computed from it. The gates are stated and honest: no recording while the tap is open to the outside air, and no extraction before 6 different volumes including one of 60 mL or less and one of 100 mL or more.",
+        watch:"Common mistakes: trying to record with the inlet tap open, for the gas is connected to the outside air and its pressure stays at atmospheric pressure whatever you do with the piston. Reading the volume from the top of the piston instead of its lower face, for the trapped volume is what lies below the lower face against the scale. Bunching the volumes at the large end alone, where the pressures are low and close together and the single kilopascal error dominates the slope and keeps the extraction locked. Repeating the same volume thinking it is a new row: a new row at a recorded volume replaces the old one and adds no point. Thinking that changing the charge wipes your work: every charge is an independent sample with its amount of gas and its rows kept. And reading the gauge needle at an angle instead of at eye level, which shifts the reading off its true division."
+      }
+    }
+  },
+  71:{
+    n:71,kind:"bench",
+    formula:"P = \\sigma A\\,(T^4 - T_0^4),\\quad V = R\\,P_{det}",
+    init(session){
+      const B={
+        T0:LAB_SB.T0S[ri(0,LAB_SB.T0S.length-1)],
+        jit:ri(-4,4),
+        baseTrue:LAB_SB.VBS[ri(0,LAB_SB.VBS.length-1)],
+        power:false,setting:0,shutter:true,
+        base:null,tab:"t",lastMs:Date.now(),tblOpen:false,sel:"K"
+      };
+      B.Tcur=B.T0;
+      session.bench=B;
+    },
+    instructions:{
+      ar:{
+        aim:"قياس ثابت ستيفان وبولتزمان σ من إشعاع قرص مسوّد مسخّن كهربائيًا: تسجيل قراءة الأساس أولًا والسخّان مطفأ والقرص في حرارة الغرفة، ثم ضبط السخّان على خمس درجات على الأقل عبر مداه كله وقراءة حرارة القرص على البيرومتر المرسوم وخرج العمود الحراري على المللي فولتميتر المرسوم عند كل درجة بعد استقرارها، وحساب الإشارة الصافية لكل صف بطرح أساسك، ورسم الصافي مقابل (T⁴ − T₀⁴) واستخراج σ من ميل الخط بمساحة القرص ومسافة الكاشف ومعايرته المعلنة على المنصة، ومقارنته بالقيمة المقبولة 5.67×10⁻⁸ W/m²/K⁴. لا عينات في هذه التجربة بطبيعتها: المجهول ثابت من ثوابت الطبيعة نفسه يُقاس على القرص الواحد المعلن.",
+        idea:"القدرة التي يشعها الجسم الأسود من وحدة مساحته تتناسب مع القوة الرابعة لحرارته المطلقة، والقرص يتبادل الإشعاع مع الغرفة فالذي يصل إلى الكاشف هو الصافي: σA(T⁴ − T₀⁴) في حصة هندسية ثابتة تحددها مساحة القرص وفتحة الكاشف وبعده. والعمود الحراري يحول القدرة الواصلة إلى مللي فولتات بحساسية معلنة، فخرجه الصافي بعد طرح الأساس خط مستقيم في فرق القوى الرابعة مارّ بالأصل، وميله مقسومًا على الحساسية والعامل الهندسي هو σ نفسه. والغالق المعدني بين القرص والعمود هو فحصك اليدوي للفكرة: أغلقه فيسقط الخرج إلى الأساس وحده مهما كان القرص ساخنًا، لأن ما تقيسه إشعاع واصل لا حرارة هواء.",
+        steps:[
+          "ابدأ بقياس الأساس: طاقة السخّان مطفأة ودرجته 0 والقرص في حرارة الغرفة والغالق مفتوح. اقرأ حرارة الغرفة على لوحتها المرسومة أعلى يمين المشهد إلى أقرب 0.5 °C وخرج العمود على المللي فولتميتر المرسوم تحتها إلى أقرب 0.1 mV، ثم اضغط زر تسجيل الأساس فيُختم الرقمان الواقفان نفسيهما (لا خانات كتابة في هذه المنصة). هذه القراءة ستُطرح من كل صف، فاقرأها بعناية.",
+          "جرّب الغالق بيدك قبل أي تسخين: المس لوح الغالق المرسوم بين القرص والعمود فينزلق مغلقًا على سكّته، ولاحظ أن خرج العمود عند الأساس وحده، والمسه من جديد فينفتح. ستعيد التجربة والقرص ساخن لترى الخرج يسقط إلى الأساس نفسه فور الإغلاق.",
+          "شغّل مفتاح الطاقة المرسوم على وحدة السخّان أسفل يسار المشهد بلمسه، واختر درجة التسخين 1 بقرص الدرجات المرسوم على الوحدة نفسها: اسحبه بحركة دائرية حول مركزه فيقف عند أقرب درجة من 0 إلى 8، أو دقّق درجة درجة بوسادتي الخطوة + و− المرسومتين بجانبه (كل لمسة درجة واحدة تُطبق لحظة اللمس)، وقيمته وهدفه واقفان على شاشة الوحدة.",
+          "القرص يسخن ويتوهج ببطء وتتحرك قراءتا البيرومتر والمللي فولتميتر معًا من قاعدة الزمن نفسها. لا تقرأ وحرارة القرص تتحرك: انتظر استقرار البيرومتر عند هدفه تمامًا (شاشة الوحدة تقول SETTLED)، فالمنصة ترفض التسجيل أثناء الحركة.",
+          "اقرأ حرارة القرص على البيرومتر المرسوم إلى أقرب 1 °C وخرج العمود على المللي فولتميتر إلى أقرب 0.1 mV، واضغط زر تسجيل الصف فيُختم الرقمان الواقفان نفسيهما. إشارتك الصافية لهذا الصف هي قراءته ناقص أساسك، وستظهر في الجدول فورًا.",
+          "كرر التسخين والاستقرار والقراءة والتسجيل عبر درجات متباعدة حتى خمسة صفوف على الأقل: درجة واطية ودرجات في الوسط ودرجة قمة المدى 8، بحيث لا يقل مداك عن 150 °C ويوجد صف عند 300 °C أو أعلى. لو تجمعت صفوفك واطية فلن يفتح الاستخراج، لأن القوة الرابعة بالكاد تتغير هناك وإشارة الصف الأول نحو 2 mV فقط أمام أصغر تدريج 0.1 mV. وافتح جدول قراءاتك بزر الجدول داخل مساحة العمل لمراجعة صفوفك وحذف أي صف أو حذف الأساس.",
+          "في أي لحظة أغلق الغالق بلمسه والقرص ساخن: الخرج يهبط إلى الأساس وحده فورًا، وافتحه فيعود إلى قيمة الدرجة. ولاحظ أن التسجيل مرفوض والغالق مغلق، لأن صفًا كهذا لا يحمل إشارة قرص أصلًا.",
+          "لو أطفأت الطاقة في وسط العمل فالقرص يبرد راجعًا إلى حرارة الغرفة والقراءات تتبعه: لا تسجّل حتى يستقر عند هدفه الجديد، وأي صف تريده عند درجة ما سجّله والقرص مستقر عليها والغالق مفتوح.",
+          "انزل إلى قسم الرسم والاستخراج أسفل مساحة العمل واقرأ استخراج σ من أرقامك خطوة بخطوة: ميل خطك، ثم ميل القدرة الواصلة بقسمته على حساسية العمود، ثم σ بقسمته على العامل الهندسي، وقارنه بالمقبول 5.67×10⁻⁸ W/m²/K⁴ ونسبة خطئك، ثم اضغط زر الإنهاء وحفظ النتيجة. وبلوحة المفاتيح: ركّز على مساحة العمل، فالأسهم الرأسية تنقّل الاختيار بين مفتاح الطاقة وقرص الدرجات والغالق (المختار يحمل إطارًا أخضر متقطعًا)، والأسهم الأفقية ترفع الدرجة أو تخفضها عند اختيار القرص وتبدّل الطاقة أو الغالق عند اختيارهما، وEnter يبدّلهما."
+        ],
+        extract:"من أرقامك أنت: الأساس يختم حرارة الغرفة كما وقفت على لوحتها وقراءة العمود كما وقفت على المللي فولتميتر والسخّان مطفأ، وكل صف تسخين يختم حرارة القرص كما وقفت على البيرومتر عند أصغر تدريجه 1 °C وقراءة العمود كما وقفت عند أصغر تدريجها 0.1 mV. وتحسب المنصة الإشارة الصافية لكل صف بطرح أساسك من قراءته، وفرق القوى الرابعة من حرارتك محولة إلى الكلفن ناقص القوة الرابعة لحرارة غرفتك المسجلة في الأساس، ثم تحسب ميل أفضل خط مستقيم مارّ بالأصل بطريقة المربعات الصغرى: الميل = مجموع (الفرق في الصافي) مقسومًا على مجموع مربعات الفرق. وبعدها خطوتان معلنتان بأرقامك: ميل القدرة الواصلة إلى الكاشف يساوي الميل مقسومًا على حساسية العمود R = 3000 mV/W، وثابت ستيفان وبولتزمان يساوي ميل القدرة مقسومًا على العامل الهندسي A a/(π d²) = 1.5625×10⁻⁶ m² المبني من مساحة قرصك وفتحة الكاشف ومسافته المعلنة على المنصة. يُقارن σ المستخرج بالقيمة المقبولة 5.67×10⁻⁸ W/m²/K⁴ وتُعرض نسبة الخطأ وتُحسب درجتك منها. والبوابات معلنة وصادقة: لا تسجيل وحرارة القرص تتحرك أو الغالق مغلق أو السخّان مطفأ أو الدرجة مسجلة من قبل، ولا استخراج قبل الأساس وخمسة صفوف بمدى 150 °C على الأقل وصفّ عند 300 °C أو أعلى.",
+        watch:"أخطاء شائعة: إدخال الحرارة بالمئوي في القوة الرابعة في حسابك اليدوي، فالقانون لا يعرف إلا الكلفن: اجمع 273.15 دائمًا قبل التربيع المزدوج. وقراءة الأجهزة وحرارة القرص ما زالت تتحرك بعد تغيير الدرجة، فتأخذ قيمة عابرة لا قيمة اتزان: انتظر استقرار البيرومتر، والمنصة ترفض التسجيل أثناء الحركة. وتسجيل صف والغالق مغلق فلا يحمل إشارة قرص: التسجيل مرفوض والغالق مغلق أصلًا. ونسيان تسجيل الأساس أولًا أو قياسه والقرص ساخن، فتدخل إشارة قرص في الأساس وتُطرح من كل صفوفك. وتجميع الصفوف عند درجات واطية متقاربة: القوة الرابعة بالكاد تتغير هناك وإشاراتها صغيرة أمام أصغر تدريج العداد، فيرفض الاستخراج حتى يتسع مداك. وقراءة حرارة القرص من توهجه في المشهد العام بدل شاشة البيرومتر، فتضيع دقة الدرجة الواحدة التي تقوم عليها الصفوف العالية."
+      },
+      en:{
+        aim:"To measure the Stefan-Boltzmann constant sigma from the radiation of an electrically heated blackened disc: recording the baseline reading first with the heater off and the disc at room temperature, then setting the heater to at least five settings across its whole range and reading the disc temperature on the drawn pyrometer and the thermopile output on the drawn millivoltmeter at each setting after it settles, computing the net signal of each row by subtracting your baseline, plotting the net signal against (T⁴ − T0⁴), extracting sigma from the slope of the line using the disc area, the detector distance and its calibration stated on the bench, and comparing it with the accepted value of 5.67×10⁻⁸ W/m²/K⁴. There are no samples in this experiment by nature: the unknown is a constant of nature itself, measured on the one stated disc.",
+        idea:"The power a black body radiates per unit area is proportional to the fourth power of its absolute temperature, and the disc exchanges radiation with the room, so what reaches the detector is the net: sigma A (T⁴ − T0⁴) times a fixed geometry share set by the disc area, the detector aperture and its distance. The thermopile converts the received power into millivolts with a stated responsivity, so its net output after subtracting the baseline is a straight line in the fourth-power difference through the origin, and its slope divided by the responsivity and the geometry factor is sigma itself. The metal shutter between the disc and the thermopile is your manual check of the idea: close it and the output falls to the baseline alone however hot the disc is, because what you measure is arriving radiation, not air temperature.",
+        steps:[
+          "Begin by measuring the baseline: heater power off, its setting at 0, the disc at room temperature and the shutter open. Read the room temperature on its drawn panel at the top right of the scene to the nearest 0.5 °C and the thermopile output on the drawn millivoltmeter below it to the nearest 0.1 mV, then press the record baseline button and the two standing numbers themselves will be stamped (there are no typing boxes on this bench). This reading will be subtracted from every row, so read it carefully.",
+          "Try the shutter by hand before any heating: touch the drawn shutter plate between the disc and the thermopile and it slides shut on its rail, and notice that the thermopile output sits at the baseline alone, and touch it again and it opens. You will repeat the test with the disc hot and watch the output fall to the same baseline the moment it closes.",
+          "Switch the power on by tapping the drawn power switch on the heater unit at the lower left of the scene, and choose heating setting 1 with the drawn setting knob on the same unit: drag it in a circle round its centre and it settles on the nearest setting from 0 to 8, or fine-step it one setting at a time with the + and − step pads drawn beside it (each tap is one setting applied at the moment of the tap), with its value and target standing on the unit screen.",
+          "The disc heats up and glows slowly, and the pyrometer and millivoltmeter readings move together from the same time base. Do not read while the disc temperature is moving: wait for the pyrometer to settle at its target completely (the unit screen says SETTLED), for the bench refuses recording during the motion.",
+          "Read the disc temperature on the drawn pyrometer to the nearest 1 °C and the thermopile output to the nearest 0.1 mV, and press Record row and the two standing readings themselves will be stamped. Your net signal for this row is its reading minus your baseline, and it appears in the table at once.",
+          "Repeat the heating, settling, reading and recording across well spread settings until at least five rows: a low setting, settings through the middle, and the top setting 8, so that your span is at least 150 °C and a row at 300 °C or above exists. If your rows bunch at the low end the extraction will not open, because the fourth power barely changes there and the first row's signal is only about 2 mV against a least count of 0.1 mV. Open your readings table with the table button inside the workspace to review your rows and delete any row or the baseline.",
+          "At any moment close the shutter by touching it while the disc is hot: the output falls to the baseline alone at once, and open it and it returns to the value of the setting. Note that recording is refused while the shutter is closed, because such a row carries no disc signal at all.",
+          "If you switch the power off in the middle of the work, the disc cools back to room temperature and the readings follow it: do not record until it settles at its new target, and record any row you want at a setting with the disc settled on it and the shutter open.",
+          "Go down to the graph and extraction section below the workspace and read the extraction of sigma from your numbers step by step: the slope of your line, then the received power slope by dividing by the thermopile responsivity, then sigma by dividing by the geometry factor, and compare it with the accepted 5.67×10⁻⁸ W/m²/K⁴ and your percentage error, then press the finish button to save your result. On the keyboard: focus the workspace, the vertical arrows move the selection between the power switch, the setting knob and the shutter (the selected control carries a dashed teal frame), the horizontal arrows raise or lower the setting when the knob is selected and toggle the power or the shutter when they are selected, and Enter toggles them."
+        ],
+        extract:"From your own numbers: the baseline stamps the room temperature exactly as it stood on its panel and the thermopile reading exactly as it stood on the millivoltmeter with the heater off, and every heating row stamps the disc temperature exactly as it stood on the pyrometer at its 1 °C least count and the thermopile reading exactly as it stood at its 0.1 mV least count. The bench computes the net signal of each row by subtracting your baseline from its reading, and the fourth-power difference from your own temperature converted to kelvin minus the fourth power of your room temperature recorded in the baseline, then computes the slope of the best straight line through the origin by least squares: slope = sum of (difference times net) divided by sum of squared differences. Then two stated steps with your numbers: the slope of the power received at the detector equals the slope divided by the thermopile responsivity R = 3000 mV/W, and the Stefan-Boltzmann constant equals the power slope divided by the geometry factor A a/(pi d²) = 1.5625×10⁻⁶ m², built from your disc area, the detector aperture and its distance stated on the bench. The extracted sigma is compared with the accepted value 5.67×10⁻⁸ W/m²/K⁴, the percentage error is displayed, and your score is computed from it. The gates are stated and honest: no recording while the disc temperature is moving, the shutter is closed, the heater is off, or the setting is already recorded, and no extraction before the baseline and five rows with a span of at least 150 °C and a row at 300 °C or above.",
+        watch:"Common mistakes: putting the temperature in Celsius into the fourth power in your hand calculation, for the law knows only kelvin: always add 273.15 before the double squaring. Reading the instruments while the disc temperature is still moving after changing the setting, taking a passing value instead of an equilibrium one: wait for the pyrometer to settle, and the bench refuses recording during the motion. Recording a row with the shutter closed so it carries no disc signal: recording is refused with the shutter closed in the first place. Forgetting to record the baseline first, or measuring it with the disc hot, so a disc signal enters the baseline and is subtracted from all your rows. Bunching the rows at close low settings: the fourth power barely changes there and its signals are small against the meter least count, so the extraction refuses until your span widens. And reading the disc temperature from its glow in the general scene instead of the pyrometer display, losing the single degree accuracy the high rows rest on."
+      }
+    }
+  }
+});
+LAB_BENCH_BUILDERS[10]=buildBoy2Bench;
+LAB_BENCH_BUILDERS[71]=buildSb2Bench;
+</script>
+
 
 
 </body>
