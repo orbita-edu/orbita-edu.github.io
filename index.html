@@ -78893,6 +78893,1125 @@ html[dir="ltr"] .quick .btn{flex-direction:column;gap:2px}
 })();
 </script>
 
+<script>
+"use strict";
+/* ============================================================
+   NUCLEAR ROUND N1 (2026-12-06): Experiments 36 and 41
+   REBUILT to the flagship realistic bench paradigm, in the
+   pattern of Experiments 37, 38 and 39. ONE unified
+   workspace drawn as real equipment; DIRECT MANIPULATION
+   ONLY (the detector arm is dragged by hand around the
+   protractor in Exp 36, the source carriage is dragged by
+   hand along the centimetre rail in Exp 41, the lead
+   shutter is tapped on its drawn cover, power is a drawn
+   rocker on the counter unit); NO HTML sliders and NO typed
+   input fields for physical quantities anywhere. The table
+   sits behind the table button inside the workspace; the
+   graphs and the extraction sit BELOW the workspace and
+   update on their own.
+
+   REGISTRATION PROOF (checked in the built page before this
+   rebuild): LAB_DEFS[36] and LAB_DEFS[41] both exist, are
+   method-form (init(session){...}, not a return-style init),
+   carry full Arabic and English five-part instructions
+   (aim, idea, steps, extract, watch), and their builders
+   were registered (LAB_BENCH_BUILDERS[36]=buildRuBench,
+   LAB_BENCH_BUILDERS[41]=buildGmBench). This block replaces
+   both descriptors and both builders with the rebuilt
+   ru2/gm2 pair below; no other experiment is touched.
+
+   SINGLE SOURCE OF TRUTH (the Experiment 34 rule): every
+   physical constant stays in the ONE shipped definition
+   (LAB_RU for Exp 36, LAB_GM for Exp 41: generator sets,
+   the 60 s stated interval, the TMIN gate, the time scale,
+   the model ratio), and every measurement-geometry value
+   of the new workspaces is defined EXACTLY ONCE in RU2_GEO
+   / GM2_GEO below, read alike by the scene drawing, the
+   pointer conversion, the panel displays and the row
+   stamps. Values are kept at full internal precision; the
+   only rounding is the shipped one (the watch reading to
+   its 0.1 s least count, the count to an integer, the angle
+   to the protractor's 1 degree, the distance to the rail's
+   1 cm), and the recorded value is always the standing
+   displayed value.
+
+   SAMPLES RULE: Exp 36's measured unknown is the source
+   constant C of LAB_RU.Cset [2.2, 2.6, 3.0]; the tray holds
+   THREE source-and-foil sets, sample 1 carrying exactly the
+   C the shipped generator dealt at init and the other two
+   the remaining distinct C values, clearly separated.
+   Exp 41's measured unknowns are the background B and the
+   source constant K of LAB_GM.Bset [24, 30, 36] and
+   LAB_GM.Kset [72000, 84000, 96000]; the tray holds THREE
+   Co-60 sources, sample 1 carrying exactly the (B, K) pair
+   the shipped generator dealt at init and the other two
+   the remaining distinct B and K values paired in set
+   order, clearly separated. Each sample keeps its own
+   preserved table, graphs and extraction (and, in Exp 41,
+   its own measured background); completing ONE sample
+   satisfies the goal of each experiment.
+
+   DECLARED MODEL CHANGES: none to any generator, gate,
+   tolerance or scoring formula. The paradigm changes are
+   interaction only: (a) Exp 36's HTML angle slider and its
+   animated arm swing become a direct hand drag of the drawn
+   detector arm plus in-scene +/-1 degree fine pads (the arm
+   now stands where the hand leaves it, so the shipped
+   "arm still turning" refusal has no state to refuse; the
+   angle-change watch reset, the full-interval gate and the
+   angle stamp are exactly the shipped ones); (b) Exp 41's
+   HTML distance slider becomes a direct hand drag of the
+   drawn source carriage plus in-scene +/-1 cm fine pads;
+   the shutter slide animation, its timing LAB_GM.SHUT and
+   every gate are exactly the shipped ones.
+   ============================================================ */
+
+/* ================= EXP 36: RUTHERFORD (ru2) ================= */
+/* The ONE reading geometry of the rebuilt Exp 36 bench:
+   the protractor centre and radius in the 720x640 workspace.
+   The scene drawing (scale, arm, detector head), the drag
+   pointer conversion and the angle window all read these
+   same numbers, so the angle the hand draws is the angle
+   the window shows and the record stamps. */
+const RU2_GEO={cx:360,cy:352,R:176,W:720,H:640};
+function ru2Sample(b){return b.samples[b.ix||0];}
+function ru2WatchT(session){return session.sw?Math.round(session.sw.value()*10)/10:0;}
+function ru2Count(session){
+  const b=session.bench;
+  if(!b.power)return 0;
+  return ruCountAt(b,ru2WatchT(session));
+}
+function ru2Extract(smp){
+  const rows=smp.rows;
+  const distinct=new Set(rows.map(r=>r.th)).size;
+  const r20=rows.find(r=>r.th===20),r40=rows.find(r=>r.th===40);
+  const miss=[];
+  if(distinct<6)miss.push({k:"n",v:distinct});
+  if(!r20)miss.push({k:"a20"});
+  if(!r40)miss.push({k:"a40"});
+  if(miss.length)return {ok:false,miss:miss,distinct:distinct};
+  const logRows=rows.map(r=>({x:Math.log10(Math.sin(r.th*Math.PI/360)),y:Math.log10(r.rate)}));
+  const fit=labFit(logRows,"x","y");
+  if(!fit)return {ok:false,miss:[{k:"fit"}],distinct:distinct};
+  const slope=fit.slope;
+  const errS=Math.abs(slope+4)/4*100;
+  const ratioHat=r20.rate/r40.rate;
+  const errR=Math.abs(ratioHat-LAB_RU.RATIO)/LAB_RU.RATIO*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-(errS+errR)/2)));
+  return {ok:true,distinct:distinct,logRows:logRows,fit:fit,slope:slope,errS:errS,ratioHat:ratioHat,errR:errR,score:score};
+}
+function ru2SceneInner(b,count){
+  const G=RU2_GEO,rad=d=>d*Math.PI/180;
+  const smp=ru2Sample(b),th=b.ang;
+  const names=["A","B","C"];
+  /* ----- samples tray (top left) ----- */
+  let tray=`<rect x="14" y="14" width="300" height="118" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  tray+=`<text class="ins-num-sm" x="26" y="36">${T("مجموعات المصدر والرقاقة (المس مجموعة لتركيبها)","SOURCE AND FOIL SETS (tap a set to fit it)")}</text>`;
+  b.samples.forEach((ss,i)=>{
+    const y=44+i*28,sel=i===(b.ix||0),ex=ru2Extract(ss);
+    tray+=`<rect x="22" y="${y}" width="284" height="25" rx="7" fill="var(--amber)" opacity="${sel?0.22:0.05}"/>`;
+    tray+=`<rect x="22" y="${y}" width="284" height="25" rx="7" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?2:1}"/>`;
+    if(b.kbd==="s"+i)tray+=`<rect x="19" y="${y-3}" width="290" height="31" rx="9" fill="none" stroke="#0d9488" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+    tray+=`<circle cx="38" cy="${y+12.5}" r="6" fill="#f59e0b" stroke="var(--ink)" stroke-width="0.8"/>`;
+    tray+=`<text class="ins-num" x="50" y="${y+17}">Set ${names[i]}</text>`;
+    tray+=`<text class="ins-num-sm" x="298" y="${y+17}" text-anchor="end">${sel?T("قيد القياس الآن","IN USE NOW"):ex.ok?T("مكتملة ✓","COMPLETE ✓"):T("صفوف ","ROWS ")+ss.rows.length}</text>`;
+  });
+  /* ----- counter unit (top right) with its power rocker ----- */
+  const lamp=!b.power?"#475569":"#57e389";
+  let unit=`<rect class="b13-body" x="330" y="14" width="376" height="118" rx="10"/>
+   <rect class="b13-shade" x="330" y="14" width="376" height="16" rx="10"/>
+   ${b14Screw(342,26)}${b14Screw(694,26)}
+   <text class="ins-num-sm" x="518" y="27" text-anchor="middle">ALPHA COUNTER</text>
+   <rect x="346" y="40" width="218" height="52" rx="6" fill="#0b1a21"/>
+   <rect x="346" y="40" width="218" height="52" rx="6" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   <text x="455" y="76" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:24px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?count:"–––"}</text>
+   <text x="556" y="76" text-anchor="end" style="fill:#9fd8bb;font-size:9px;font-weight:700">cts</text>
+   <circle cx="360" cy="108" r="5" fill="${lamp}" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num" x="372" y="112">${!b.power?"OFF":"READY"}</text>
+   <text class="ins-num" x="470" y="112" text-anchor="middle" dir="ltr">θ = ${th}°</text>
+   <rect x="580" y="44" width="112" height="62" rx="8" fill="var(--surface)" stroke="${b.kbd==="pwr"?"#0d9488":"var(--line)"}" stroke-width="${b.kbd==="pwr"?2:1.2}" ${b.kbd==="pwr"?"stroke-dasharray=\"5 4\"":""}/>
+   <rect x="592" y="54" width="88" height="26" rx="6" fill="${b.power?"#57e389":"var(--surface2)"}" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num" x="636" y="71" text-anchor="middle">${b.power?"ON":"OFF"}</text>
+   <text class="ins-num-sm" x="636" y="98" text-anchor="middle">${T("مفتاح الطاقة (المسه)","POWER (tap it)")}</text>`;
+  /* ----- source, collimator and beam ----- */
+  let beam=`<rect class="b13-body" x="18" y="330" width="72" height="44" rx="7"/>
+   <rect class="b13-shade" x="18" y="330" width="72" height="12" rx="7"/>
+   ${b14Screw(27,352)}${b14Screw(81,352)}
+   <circle cx="52" cy="352" r="5" fill="#fbbf24" stroke="var(--ink)" stroke-width="1.2" opacity="${b.power?1:0.3}"/>
+   <text class="ins-num-sm" x="54" y="318" text-anchor="middle">${T("مصدر ألفا","alpha source")}</text>
+   <rect class="ins-metal" x="90" y="340" width="150" height="24" rx="3"/>
+   <rect x="90" y="347" width="150" height="10" fill="var(--surface2)" opacity="0.6"/>
+   <rect class="ins-metal" x="128" y="334" width="5" height="13"/><rect class="ins-metal" x="128" y="357" width="5" height="13"/>
+   <rect class="ins-metal" x="176" y="334" width="5" height="13"/><rect class="ins-metal" x="176" y="357" width="5" height="13"/>
+   <rect class="ins-metal" x="238" y="343" width="12" height="18" rx="2"/>
+   <text class="ins-num-sm" x="165" y="328" text-anchor="middle">${T("مواسير التوازي","collimator")}</text>
+   <line x1="96" y1="352" x2="${G.cx}" y2="352" stroke="#fbbf24" stroke-width="2.6" opacity="${b.power?0.8:0.15}"/>
+   <line x1="${G.cx}" y1="352" x2="700" y2="352" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.7"/>`;
+  /* ----- protractor scale ----- */
+  let arc="";
+  for(let a=0;a<=60;a+=5){
+    const c=Math.cos(rad(a)),s=Math.sin(rad(a));
+    const r1=a%10===0?G.R-13:G.R-7;
+    arc+=`<line x1="${(G.cx+r1*c).toFixed(1)}" y1="${(G.cy-r1*s).toFixed(1)}" x2="${(G.cx+G.R*c).toFixed(1)}" y2="${(G.cy-G.R*s).toFixed(1)}" class="${a%10===0?"ins-tick-l":"ins-tick"}"/>`;
+    if(a%10===0)arc+=`<text class="ins-num-sm" x="${(G.cx+(G.R+18)*c).toFixed(1)}" y="${(G.cy-(G.R+18)*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
+  }
+  let scale=`<path d="M ${G.cx+G.R+14} ${G.cy} A ${G.R+14} ${G.R+14} 0 0 0 ${(G.cx+(G.R+14)*Math.cos(rad(64))).toFixed(1)} ${(G.cy-(G.R+14)*Math.sin(rad(64))).toFixed(1)}" fill="none" stroke="var(--surface2)" stroke-width="30"/>
+   ${arc}
+   <text class="ins-num-sm" x="560" y="215" text-anchor="middle">${T("تدريج زاوية التشتت (درجة)","scattering angle scale (deg)")}</text>`;
+  /* ----- foil and detector arm ----- */
+  const hx=G.cx+G.R*Math.cos(rad(th)),hy=G.cy-G.R*Math.sin(rad(th));
+  let arm=`<line x1="${G.cx}" y1="${G.cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#fbbf24" stroke-width="2.4" opacity="${b.power?0.85:0.2}"/>
+   <circle cx="${G.cx}" cy="${G.cy}" r="30" fill="none" stroke="var(--muted)" stroke-width="1.6"/>
+   <rect class="ins-metal" x="${G.cx-4}" y="${G.cy+28}" width="8" height="26"/>
+   <rect class="b13-body" x="${G.cx-19}" y="${G.cy+52}" width="38" height="9" rx="3"/>
+   <rect x="${G.cx-3}" y="${G.cy-26}" width="6" height="52" fill="#f59e0b" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num-sm" x="${G.cx-44}" y="${G.cy+46}" text-anchor="end">${T("رقاقة الذهب","gold foil")}</text>
+   <g transform="rotate(${(-th).toFixed(1)} ${G.cx} ${G.cy})">
+     <rect class="ins-metal" x="${G.cx+8}" y="${G.cy-5}" width="${G.R-26}" height="10" rx="4"/>
+     <line x1="${G.cx+G.R-18}" y1="${G.cy}" x2="${G.cx+G.R+16}" y2="${G.cy}" stroke="var(--amber)" stroke-width="3"/>
+     <rect x="${G.cx+G.R-24}" y="${G.cy-8}" width="6" height="16" fill="#fbbf24" stroke="var(--ink)" stroke-width="0.8"/>
+     <rect class="b13-body" x="${G.cx+G.R-20}" y="${G.cy-16}" width="38" height="32" rx="6"/>
+     <rect class="b13-shade" x="${G.cx+G.R-20}" y="${G.cy-16}" width="38" height="9" rx="6"/>
+     ${b14Screw(G.cx+G.R-11,G.cy)}${b14Screw(G.cx+G.R+9,G.cy)}
+   </g>
+   ${b.kbd==="arm"?`<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="30" fill="none" stroke="#0d9488" stroke-width="1.8" stroke-dasharray="6 4"/>`:""}
+   <circle class="ins-hub" cx="${G.cx}" cy="${G.cy}" r="6"/>
+   <text class="ins-num-sm" x="${(G.cx+(G.R-52)*Math.cos(rad(th))).toFixed(1)}" y="${(G.cy-(G.R-52)*Math.sin(rad(th))+22).toFixed(1)}" text-anchor="middle">${T("الكاشف: اسحب ذراعه بيدك","detector: drag its arm by hand")}</text>`;
+  /* ----- angle window and fine pads ----- */
+  let pads=`<rect x="330" y="548" width="200" height="60" rx="8" fill="#0b1a21"/>
+   <rect x="330" y="548" width="200" height="60" rx="8" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   <text x="430" y="572" text-anchor="middle" style="fill:#9fd8bb;font-size:9px;font-weight:700">ANGLE · θ</text>
+   <text x="430" y="598" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:19px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?("θ = "+th+"°"):"OFF"}</text>
+   <rect x="544" y="548" width="76" height="60" rx="8" fill="var(--surface)" stroke="${b.kbd==="padM"?"#0d9488":"var(--line)"}" stroke-width="${b.kbd==="padM"?2:1.2}" ${b.kbd==="padM"?"stroke-dasharray=\"5 4\"":""}/>
+   <text class="ins-num" x="582" y="585" text-anchor="middle" dir="ltr">− 1°</text>
+   <rect x="628" y="548" width="76" height="60" rx="8" fill="var(--surface)" stroke="${b.kbd==="padP"?"#0d9488":"var(--line)"}" stroke-width="${b.kbd==="padP"?2:1.2}" ${b.kbd==="padP"?"stroke-dasharray=\"5 4\"":""}/>
+   <text class="ins-num" x="666" y="585" text-anchor="middle" dir="ltr">+ 1°</text>
+   <text class="ins-num-sm" x="624" y="626" text-anchor="middle">${T("وسادتا الضبط الدقيق: كل ضغطة درجة واحدة، وتعمل عند الضغط نفسه","Fine step pads: one tap is 1°, applied at the press itself")}</text>
+   <text class="ins-lc" x="180" y="580" text-anchor="middle">${T("الزاوية الواقفة على التدريج لأقرب درجة واحدة","The standing angle on the scale, to the nearest 1°")}</text>
+   <text class="ins-lc" x="180" y="600" text-anchor="middle">${T("وهي الزاوية التي تُختم على كل صف","is the angle stamped on every row")}</text>
+   <rect class="b13-bench" x="0" y="634" width="720" height="6"/>`;
+  return tray+unit+beam+scale+arm+pads;
+}
+function buildRu2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  /* Migrate a bench saved by the previous build (one source
+     constant, slider control) into the samples shape: the
+     saved constant becomes sample 1 with its rows, and the
+     other two samples carry the remaining distinct constants
+     of the generator set. */
+  if(!Array.isArray(b.samples)){
+    const C1=b.C!=null?b.C:LAB_RU.Cset[0];
+    const rest=LAB_RU.Cset.filter(v=>v!==C1);
+    b.samples=[{C:C1,rows:(session.rows||[]).slice()},{C:rest[0],rows:[]},{C:rest[1],rows:[]}];
+    b.ix=0;b.tblOpen=false;b.sel="arm";b.kbd="arm";
+    if(b.ang===undefined)b.ang=20;
+    delete b.armAng;delete b.armFrom;delete b.armTo;delete b.armT0;delete b.armDur;delete b.armTurn;delete b.tab;
+  }
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.kbd)b.kbd="arm";
+  if(b.ang===undefined)b.ang=20;
+  const smp0=ru2Sample(b);
+  b.C=smp0.C;
+  session.rows=smp0.rows;
+  if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_RU.SCALE);
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="ru2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="ru2Scene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل رذرفورد: المس مجموعة مصدر ورقاقة على الصينية لتركيبها، والمس مفتاح الطاقة على وحدة العدّاد، واسحب ذراع الكاشف بيدك حول المنقلة حتى تقف على زاويتك على التدريج المطبوع أو اضبطها بوسادتي الخطوة ±1°، واقرأ الزاوية الواقفة في نافذة الزاوية والعدد على شاشة العدّاد، واستخدم الأسهم الأفقية لاختيار العنصر والرأسية لضبطه والإدخال لتشغيله","The Rutherford workspace: tap a source and foil set on the tray to fit it, tap the power rocker on the counter unit, drag the detector arm by hand around the protractor until it stands on your angle on the printed scale or refine it with the ±1° step pads, read the standing angle in the angle window and the count on the counter screen, and use the horizontal arrow keys to choose a control, the vertical arrows to adjust it, and Enter to operate it")}"><svg id="ru2Svg" viewBox="0 0 720 640" role="img" aria-label="${T("جهاز رذرفورد واقعي: صينية عليها ثلاث مجموعات مصدر ورقاقة، ووحدة عدّاد ألفا رقمية بمفتاح طاقة، ومصدر ألفا بمواسير توازٍ، ورقاقة ذهب عند مركز منقلة درجات مطبوعة، وكاشف على ذراع تُسحب باليد، ونافذة زاوية ووسادتا خطوة ±1°","A realistic Rutherford apparatus: a tray with three source and foil sets, a digital alpha counter unit with a power rocker, an alpha source with a collimator, a gold foil at the centre of a printed degree protractor, a detector on a hand dragged arm, an angle window and ±1° step pads")}"></svg></div>
+   <div id="ru2Sw" style="margin-top:10px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="ru2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="ru2Rec" style="flex:1;min-height:52px"></button>
+   </div>
+   <p class="small lab-hint" id="ru2Hint"></p>
+   <div id="ru2TblPanel" style="display:none"></div>
+   <div id="ru2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#ru2Hint");
+  const svg=q("#ru2Svg");
+  if(session.sw)q("#ru2Sw").appendChild(session.sw.el);
+  const names=["A","B","C"];
+  const paintScene=()=>{if(svg)svg.innerHTML=ru2SceneInner(b,ru2Count(session));};
+  const paintState=()=>{
+    const smp=ru2Sample(b),ex=ru2Extract(smp);
+    const done=b.samples.filter(ss=>ru2Extract(ss).ok).length;
+    const tb=q("#ru2TblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+smp.rows.length+")";
+    const rb=q("#ru2Rec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
+      :T("تسجيل هذا العدّ (الزاوية والزمن والعدد والمعدّل)","Record this count (angle, time, count and rate)");
+    const stx=q("#ru2State");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("المجموعة قيد القياس: ","The set in use: ")+names[b.ix||0]+T(" من 3 على الصينية، ثابت مصدرها مخفي حتى استخراجها. الكاشف الآن واقف عند "," of 3 on the tray, its source constant hidden until its extraction. The detector now stands at ")+b.ang+T("° على التدريج، والطاقة ","° on the scale, the power is ")+(b.power?T("مشغّلة","ON"):T("مطفأة","OFF"))+T(". فترة العدّ المعلنة 60 ثانية من زمن التجربة بمقياس مضغوط معلن: كل ثانية حقيقية تساوي 10 ثوانٍ من زمن التجربة، وساعة الإيقاف تعرض زمن التجربة نفسه. زوايا هذه المجموعة المسجلة ", ". The stated counting interval is 60 seconds of experiment time on a declared compressed scale: one real second equals 10 experiment seconds, and the stopwatch displays experiment time itself. Recorded angles of this set are ")+ex.distinct+T(" من 6 على الأقل وبينها 20° و40° حتمًا للاستخراج، والمجموعات المكتملة "," of at least 6, necessarily including 20 and 40 degrees for the extraction, and completed sets are ")+done+T(" من 3، والمجموعة المعتمدة عند الإنهاء هي قيد القياس الآن."," of 3, and the set adopted at the finish is the one in use now.");
+  };
+  const paintAll=()=>{paintScene();paintState();paintRu2Data(session);};
+  session._ru2Paint=paintAll;
+  const fitSample=ix=>{
+    if(ix===(b.ix||0))return;
+    b.ix=ix;
+    const sm=ru2Sample(b);
+    b.C=sm.C;
+    session.rows=sm.rows;
+    if(session.sw)session.sw.reset();
+    paintAll();
+    hint.textContent=T("ركّبت مجموعة ","You fitted set ")+names[ix]+T(": صفوفها المسجلة "," : its recorded rows are ")+sm.rows.length+T(" محفوظة كما تركتها، وثابت مصدرها خاص بها وحدها ومخفي حتى استخراجها. بيانات المجموعات الأخرى محفوظة كما هي ولا تتداخل أبدًا. صُفّرت الساعة لعدّ جديد بهذه المجموعة."," preserved exactly as you left them, and its source constant is its own alone, hidden until its extraction. The data of the other sets are preserved exactly as they are and never mix. The watch was reset for a fresh count with this set.");
+  };
+  const setAng=(v,quiet)=>{
+    const nv=Math.max(10,Math.min(60,Math.round(v)));
+    if(nv===b.ang)return;
+    b.ang=nv;
+    if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){
+      session.sw.reset();
+      if(!quiet)hint.textContent=T("غيّرت الزاوية فصُفّر العدّاد والساعة: ابدأ عدًّا جديدًا عند الزاوية الواقفة الآن.","You changed the angle, so the counter and the watch were reset: start a fresh count at the angle now standing.");
+    }
+  };
+  const togglePower=()=>{
+    b.power=!b.power;
+    b.kbd="pwr";
+    paintAll();
+    hint.textContent=b.power
+      ?T("الطاقة مشغّلة: شاشة العدّاد مضيئة وتجمع حين تدور الساعة. اسحب ذراع الكاشف إلى زاويتك الأولى وابدأ العدّ.","The power is on: the counter screen is lit and accumulates while the watch runs. Drag the detector arm to your first angle and start the count.")
+      :T("الطاقة مطفأة: العدّاد مظلم ولا تسجيل حتى تشغّلها من مفتاحها على وحدة العدّاد.","The power is off: the counter is dark and recording is disabled until you switch it on at its rocker on the counter unit.");
+  };
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#ru2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#ru2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the rAF throttled
+     repaints (which replace only the inner content) never
+     drop a drag or its pointer capture. Taps act at
+     pointerdown themselves. Drag state carries its pointer
+     id, ends at pointerup or pointercancel, is never
+     cancelled by a pointermove that reports no button held,
+     and a stale drag is dropped at the next pointerdown. */
+  let drag=null,rafPend=false,lastCountKey="";
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/RU2_GEO.W,r.height/RU2_GEO.H);
+    const ox=(r.width-RU2_GEO.W*sc)/2,oy=(r.height-RU2_GEO.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const angOf=p=>{
+    let a=Math.atan2(RU2_GEO.cy-p.y,p.x-RU2_GEO.cx)*180/Math.PI;
+    if(a<0)a=0;
+    return a;
+  };
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(p.x>=14&&p.x<=314&&p.y>=44&&p.y<=125){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-44)/28)));
+      b.kbd="s"+row;
+      if(row!==(b.ix||0))fitSample(row);else paintAll();
+      return;
+    }
+    if(p.x>=580&&p.x<=692&&p.y>=44&&p.y<=106){togglePower();return;}
+    if(p.x>=544&&p.x<=620&&p.y>=548&&p.y<=608){b.kbd="padM";setAng(b.ang-1);paintAll();return;}
+    if(p.x>=628&&p.x<=704&&p.y>=548&&p.y<=608){b.kbd="padP";setAng(b.ang+1);paintAll();return;}
+    const dx=p.x-RU2_GEO.cx,dy=p.y-RU2_GEO.cy,rr=Math.hypot(dx,dy);
+    if(rr>=52&&rr<=RU2_GEO.R+44){
+      const pa=angOf(p);
+      if(Math.abs(pa-b.ang)<=9||rr>=RU2_GEO.R-34){
+        drag={pid:e.pointerId};
+        b.kbd="arm";
+        setAng(pa);
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        e.preventDefault();paintSoon();return;
+      }
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    setAng(angOf(p),true);
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#ru2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    /* Keyboard operation, named in the instructions: the
+       horizontal arrows move the selection between the tray
+       sets, the power rocker, the detector arm and the two
+       fine pads (the selected control carries the dashed
+       teal frame), the vertical arrows step the selected
+       angle control by one degree, and Enter or Space
+       operates the selected set, rocker or pad. */
+    const order=["s0","s1","s2","pwr","arm","padM","padP"];
+    let ix=order.indexOf(b.kbd||"arm");if(ix<0)ix=4;
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      ix=(ix+(e.key==="ArrowRight"?1:-1)+order.length)%order.length;
+      b.kbd=order[ix];
+      paintAll();return;
+    }
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){
+      e.preventDefault();
+      const d=e.key==="ArrowUp"?1:-1;
+      if(b.kbd==="arm"||b.kbd==="padM"||b.kbd==="padP"){setAng(b.ang+d);paintAll();}
+      return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.kbd==="pwr")togglePower();
+      else if(b.kbd==="padM"){setAng(b.ang-1);paintAll();}
+      else if(b.kbd==="padP"){setAng(b.ang+1);paintAll();}
+      else if(b.kbd&&b.kbd.charAt(0)==="s")fitSample(+b.kbd.charAt(1));
+    }
+  });
+  q("#ru2Rec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها من مفتاحها على وحدة العدّاد أولًا، فمن غير طاقة العدّاد مظلم ولا تسجيل.","The power is off: switch it on at its rocker on the counter unit first; with no power the counter is dark and recording is disabled.");return;}
+    if(!session.sw)return;
+    if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند نهاية فترة العدّ، ثم سجّل.","Stop the stopwatch first at the end of the counting interval, then record.");return;}
+    const tq=ru2WatchT(session);
+    if(!(tq>=LAB_RU.TMIN)){hint.textContent=T("العدّ لم يكمل فترة العدّ المعلنة: ساعة الإيقاف عند "+AR(tq.toFixed(1))+" ثانية من زمن التجربة، والفترة المعلنة 60 ثانية كاملة. عند الزوايا الكبيرة يجمع العدّاد أعدادًا صغيرة، وتقريب العدد الصحيح وحده يشوّه معدّلها، فلا يُسجَّل إلا عدّ كامل الفترة. أعد تشغيل ساعة الإيقاف من حيث توقفت وسيواصل العدّاد الجمع حتى تكمل الفترة.","The count has not completed the stated counting interval: the stopwatch reads "+tq.toFixed(1)+" experiment seconds, and the stated interval is a full 60 seconds. At large angles the counter collects only small numbers, and integer rounding alone would distort their rate, so only a full interval count is recorded. Restart the stopwatch where it stopped and the counter will keep accumulating until the interval is complete.");return;}
+    const N=ru2Count(session);
+    if(!(N>0)){hint.textContent=T("العدّاد لم يجمع شيئًا بعد: ابدأ العدّ بساعة الإيقاف أولًا.","The counter has accumulated nothing yet: start the count with the stopwatch first.");return;}
+    const smp=ru2Sample(b);
+    const row={th:Math.round(b.ang),t:tq,N:N,rate:N/tq*60};
+    const ix=smp.rows.findIndex(r=>r.th===row.th);
+    if(ix>=0)smp.rows.splice(ix,1,row);else smp.rows.push(row);
+    smp.rows.sort((x,y)=>x.th-y.th);
+    session.rows=smp.rows;
+    session.sw.reset();
+    paintAll();
+    hint.textContent=T("سُجّل العدّ في جدول هذه المجموعة وصُفّرت الساعة: الزاوية "+row.th+"° والزمن "+row.t.toFixed(1)+" ثانية والعدد "+row.N+" والمعدّل "+row.rate.toFixed(1)+" عدّ/دقيقة، وهي القيم الواقفة نفسها على التدريج والساعة والشاشة. اسحب الكاشف إلى الزاوية التالية وكرر العدّ الكامل.","The count is recorded in the table of this set and the watch reset: angle "+row.th+" degrees, time "+row.t.toFixed(1)+" seconds, count "+row.N+" and rate "+row.rate.toFixed(1)+" counts per minute, being the standing values themselves on the scale, the watch and the screen. Drag the detector to the next angle and repeat the full count.");
+  };
+  paintAll();
+  /* One animation loop on the app-wide window.__raf slot: it
+     keeps the stopwatch display and the accumulating counter
+     honest to the same experiment clock, repainting the
+     counter unit only when its displayed count changes. */
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(session.sw)session.sw.update();
+    const key=(b.power?1:0)+"|"+ru2Count(session)+"|"+b.ang;
+    if(key!==lastCountKey){lastCountKey=key;paintScene();}
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintRu2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#ru2TblPanel"),pD=stage.querySelector("#ru2Data");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.samples))return;
+  const smp=ru2Sample(b),ex=ru2Extract(smp),rows=smp.rows;
+  const names=["A","B","C"];
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول مجموعة ","Table of set ")}<b>Set ${names[b.ix||0]}</b>${T(". كل صف يُختم بالزاوية الواقفة نفسها على التدريج بدرجات كاملة، وبزمن عدّك على الساعة مقربًا إلى عُشر ثانية، وبالعدد الصحيح نفسه على شاشة العدّاد، وبالمعدّل المحسوب منهما."," . Every row is stamped with the standing angle itself on the scale in whole degrees, with your counting time on the watch rounded to a tenth of a second, with the integer count itself on the counter screen, and with the rate computed from them.")}</p>`;
+  if(!rows.length){
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذه المجموعة: اسحب الكاشف إلى زاويتك الأولى، وشغّل ساعة الإيقاف طوال فترة العدّ، وأوقفها، ثم سجّل العدّ.","No rows yet for this set: drag the detector to your first angle, run the stopwatch for the counting interval, stop it, then record the count.")}</p>`;
+  }else{
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.th}°</td><td dir="ltr">${r.t.toFixed(1)}</td><td dir="ltr">${r.N}</td><td dir="ltr">${r.rate.toFixed(1)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-ru2del="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("الزاوية θ (درجة)","Angle θ (deg)")}</th><th>${T("زمن العدّ t (ث)","Counting time t (s)")}</th><th>${T("العدد N","Count N")}</th><th>${T("المعدّل (عدّ/دقيقة)","Rate (counts/min)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  if(rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="ru2ClearSet" style="margin-top:8px;min-height:44px">${T("مسح صفوف هذه المجموعة والبدء من جديد","Clear the rows of this set and start afresh")}</button>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-ru2del]").forEach(x=>{x.onclick=()=>{smp.rows.splice(+x.dataset.ru2del,1);session.rows=smp.rows;if(session._ru2Paint)session._ru2Paint();};});
+  const clrS=pT.querySelector("#ru2ClearSet");
+  if(clrS)clrS.onclick=()=>{smp.rows.length=0;session.rows=smp.rows;if(session._ru2Paint)session._ru2Paint();};
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسوم والاستخراج","Graphs and extraction")} · Set ${names[b.ix||0]}</h3>`;
+  if(rows.length){
+    out+=labPlot12(rows.map(r=>({x:r.th,y:r.rate})),{prefix:"ru2G1",aria:T("رسم معدّل العدّ مقابل زاوية التشتت من قراءاتك","Graph of count rate against scattering angle from your readings"),xTitle:T("زاوية التشتت θ (درجة)","Scattering angle θ (deg)"),yTitle:T("المعدّل (عدّ/دقيقة)","Rate (counts/min)"),xMin:0,xMax:65,yMin:0,xFmt:v=>v.toFixed(0),yFmt:v=>v>=1000?(v/1000).toFixed(0)+"k":v.toFixed(0)});
+  }
+  if(!ex.ok){
+    const miss=ex.miss.map(m=>{
+      if(m.k==="n")return T("زوايا مختلفة مسجلة: "+AR(m.v)+" من "+AR(6),"distinct recorded angles: "+m.v+" of 6");
+      if(m.k==="a20")return T("صف عند الزاوية المعلنة 20°","a row at the stated angle of 20 degrees");
+      if(m.k==="a40")return T("صف عند الزاوية المعلنة 40°","a row at the stated angle of 40 degrees");
+      return T("خط استخراج صالح من الصفوف الحالية","a usable extraction line from the current rows");
+    });
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج اللوغاريتمات حين تكتمل بيانات هذه المجموعة. الناقص الآن: ","The log-log extraction unlocks when the data of this set is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    pD.innerHTML=out;return;
+  }
+  out+=labPlot12(ex.logRows,{prefix:"ru2G2",aria:T("رسم لوغاريتم المعدّل مقابل لوغاريتم جيب نصف الزاوية من قراءاتك مع خط أفضل مطابقة","Graph of log rate against log sine of half the angle from your readings with the best fit line"),xTitle:"log sin(θ/2)",yTitle:"log rate",fit:ex.fit,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(1)});
+  out+=`<p class="lab-eq" dir="ltr">log rate = ${ex.slope.toFixed(3)} · log sin(θ/2) ${ex.fit.inter<0?"−":"+"} ${Math.abs(ex.fit.inter).toFixed(3)}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خط اللوغاريتمات الذي قسته","Slope of your log-log line")}</span><b dir="ltr">${ex.slope.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("الميل الذي يتنبأ به نموذج رذرفورد","Slope predicted by the Rutherford model")}</span><b dir="ltr">-4.00</b></div>
+     <div class="lab-xrow"><span>${T("نسبة الفرق في الميل","Percentage difference of the slope")}</span><b dir="ltr">${ex.errS.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("نسبة معدّليك عند 20° إلى 40°","Your rate ratio at 20 degrees over 40 degrees")}</span><b dir="ltr">${ex.ratioHat.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("نسبة النموذج عند الزاويتين نفسيهما","Model ratio at the same two angles")}</span><b dir="ltr">${LAB_RU.RATIO.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ النسبة","Percentage error of the ratio")}</span><b dir="ltr">${ex.errR.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="ru2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  const sumLine=b.samples.map((ss,i2)=>{
+    const e2=ru2Extract(ss);
+    return "Set "+names[i2]+": "+(e2.ok?T("مكتملة، ميلها ","complete, its slope is ")+e2.slope.toFixed(2)+T(" بخطأ "," with an error of ")+e2.errS.toFixed(2)+"%":T("زوايا ","angles ")+e2.distinct+"/6");
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم المجموعات: ","Sets progress: ")}${sumLine}</p>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#ru2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "أعدت تجربة رذرفورد بنفسك بمجموعة "+names[b.ix||0]+": سحبت الكاشف بيدك إلى "+AR(ex.distinct)+" زوايا تشتت مختلفة، وعند كل زاوية شغّلت ساعة الإيقاف طوال فترة العدّ المعلنة وسجّلت عدد ألفا الذي جمعه العدّاد وزمن عدّك، فحسبت المنصة معدّل كل زاوية من أرقامك أنت. ورسم لوغاريتم المعدّل مقابل لوغاريتم جيب نصف الزاوية استقام على خط ميله "+AR(ex.slope.toFixed(2))+" مقابل ميل النموذج −4، بنسبة فرق "+AR(ex.errS.toFixed(1))+"٪. ونسبة معدّليك عند 20° و40° جاءت "+AR(ex.ratioHat.toFixed(2))+" مقابل نسبة النموذج "+AR(LAB_RU.RATIO.toFixed(2))+"، بنسبة خطأ "+AR(ex.errR.toFixed(1))+"٪. الدرس: معظم جسيمات ألفا تعبر الذرة مستقيمة لأنها فراغ أغلبها، والمعدّل ينهار مع الزاوية بقانون جيب نصف الزاوية مرفوعًا للأس الرابع، وهو توقيع قوة كولوم من نواة صغيرة مركزة.",
+      "You repeated the Rutherford experiment yourself with set "+names[b.ix||0]+": you dragged the detector by hand to "+ex.distinct+" different scattering angles, and at each angle you ran the stopwatch for the full stated counting interval and recorded the alpha count the counter accumulated and your counting time, so the bench computed each rate from your own numbers. Your graph of log rate against log sine of half the angle straightened onto a line of slope "+ex.slope.toFixed(2)+" against the model slope of minus 4, a percentage difference of "+ex.errS.toFixed(1)+"%. And your rate ratio at 20 and 40 degrees came out as "+ex.ratioHat.toFixed(2)+" against the model ratio of "+LAB_RU.RATIO.toFixed(2)+", a percentage error of "+ex.errR.toFixed(1)+"%. The lesson: most alpha particles cross the atom straight through because it is mostly empty space, and the rate collapses with angle as sine of half the angle to the fourth power, the signature of a Coulomb force from a tiny concentrated nucleus.");
+    completeExp(session.exp,ex.score,explain);
+  };
+}
+</script>
+
+<script>
+"use strict";
+/* ================= EXP 41: GEIGER COUNTER (gm2) =================
+   (Nuclear Round N1 rebuild; the shared paradigm comment, the
+   registration proof and the declared changes stand at the head
+   of the Exp 36 block above. The shipped model helpers gmRate,
+   gmCountAt, gmShutTarget and gmShutPos and the constants
+   LAB_GM are reused unchanged; b.B, b.K and b.bg are always
+   synced to the source in use, so the one shipped gmRate source
+   serves the scene, the counter and every row.) */
+/* The ONE reading geometry of the rebuilt Exp 41 bench: the
+   rail origin (the tube window, d = 0), the pixels per
+   centimetre and the rail height in the 720x640 workspace,
+   plus the enlarged strip's pixels per centimetre. The scene
+   drawing (rail, carriage, strip), the drag pointer
+   conversion and the distance window all read these same
+   numbers, so the distance the hand draws is the distance
+   the window shows and the record stamps. */
+const GM2_GEO={x0:150,pxPerCm:10.4,y:330,stripPx:30,W:720,H:640};
+function gm2Sample(b){return b.samples[b.ix||0];}
+function gm2WatchT(session){return session.sw?Math.round(session.sw.value()*10)/10:0;}
+function gm2Count(session){
+  const b=session.bench;
+  if(!b.power||b.shutMove)return 0;
+  return gmCountAt(b,gm2WatchT(session));
+}
+function gm2Extract(smp){
+  const rows=smp.rows;
+  const distinct=new Set(rows.map(r=>r.d)).size;
+  const r15=rows.find(r=>r.d===15),r30=rows.find(r=>r.d===30);
+  const hasFar=rows.some(r=>r.d>=35);
+  const miss=[];
+  if(!smp.bg)miss.push({k:"bg"});
+  if(distinct<5)miss.push({k:"n",v:distinct});
+  if(!r15)miss.push({k:"d15"});
+  if(!r30)miss.push({k:"d30"});
+  if(!hasFar)miss.push({k:"far"});
+  if(miss.length)return {ok:false,miss:miss,distinct:distinct};
+  const pts=rows.map(r=>({x:1000/(r.d*r.d),y:r.rate}));
+  const fit=labFit(pts,"x","y");
+  if(!fit)return {ok:false,miss:[{k:"fit"}],distinct:distinct};
+  const kHat=fit.slope*1000;
+  const errS=Math.abs(kHat-smp.K)/smp.K*100;
+  const ratioHat=r15.rate/r30.rate;
+  const errR=Math.abs(ratioHat-LAB_GM.RATIO)/LAB_GM.RATIO*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-(errS+errR)/2)));
+  return {ok:true,distinct:distinct,pts:pts,fit:fit,kHat:kHat,errS:errS,ratioHat:ratioHat,errR:errR,score:score};
+}
+function gm2SceneInner(b){
+  const G=GM2_GEO;
+  const sx=G.x0+G.pxPerCm*b.d,pos=gmShutPos(b);
+  const names=["A","B","C"];
+  /* ----- sources tray (top left) ----- */
+  let tray=`<rect x="14" y="14" width="300" height="118" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
+  tray+=`<text class="ins-num-sm" x="26" y="36">${T("مصادر كوبالت 60 (المس مصدرًا لتركيبه)","COBALT-60 SOURCES (tap a source to fit it)")}</text>`;
+  b.samples.forEach((ss,i)=>{
+    const y=44+i*28,sel=i===(b.ix||0),ex=gm2Extract(ss);
+    tray+=`<rect x="22" y="${y}" width="284" height="25" rx="7" fill="var(--amber)" opacity="${sel?0.22:0.05}"/>`;
+    tray+=`<rect x="22" y="${y}" width="284" height="25" rx="7" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?2:1}"/>`;
+    if(b.kbd==="s"+i)tray+=`<rect x="19" y="${y-3}" width="290" height="31" rx="9" fill="none" stroke="#0d9488" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+    tray+=`<circle cx="38" cy="${y+12.5}" r="6" fill="#f59e0b" stroke="var(--ink)" stroke-width="0.8"/>`;
+    tray+=`<text class="ins-num" x="50" y="${y+17}">Source ${names[i]}</text>`;
+    tray+=`<text class="ins-num-sm" x="298" y="${y+17}" text-anchor="end">${sel?T("قيد القياس الآن","IN USE NOW"):ex.ok?T("مكتملة ✓","COMPLETE ✓"):ss.bg?T("صفوف ","ROWS ")+ss.rows.length:T("لا خلفية بعد","NO BACKGROUND YET")}</text>`;
+  });
+  /* ----- counter unit (top right) with its power rocker ----- */
+  const lamp=!b.power?"#475569":"#57e389";
+  const shutTxt=b.shutMove?T("المصراع يتحرك","SHUTTER MOVING"):(gmShutTarget(b)===1?T("المصراع مفتوح","SHUTTER OPEN"):T("المصراع مغلق","SHUTTER CLOSED"));
+  let unit=`<rect class="b13-body" x="330" y="14" width="376" height="118" rx="10"/>
+   <rect class="b13-shade" x="330" y="14" width="376" height="16" rx="10"/>
+   ${b14Screw(342,26)}${b14Screw(694,26)}
+   <text class="ins-num-sm" x="518" y="27" text-anchor="middle">GEIGER COUNTER</text>
+   <rect x="346" y="40" width="218" height="52" rx="6" fill="#0b1a21"/>
+   <rect x="346" y="40" width="218" height="52" rx="6" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   <text x="455" y="76" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:24px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?(b.shutMove?"–––":GM2_COUNT_TXT):"–––"}</text>
+   <text x="556" y="76" text-anchor="end" style="fill:#9fd8bb;font-size:9px;font-weight:700">cts</text>
+   <circle cx="360" cy="108" r="5" fill="${lamp}" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num" x="372" y="112">${!b.power?"OFF":"READY"}</text>
+   <text class="ins-num" x="486" y="112" text-anchor="middle">${shutTxt}</text>
+   <rect x="580" y="44" width="112" height="62" rx="8" fill="var(--surface)" stroke="${b.kbd==="pwr"?"#0d9488":"var(--line)"}" stroke-width="${b.kbd==="pwr"?2:1.2}" ${b.kbd==="pwr"?"stroke-dasharray=\"5 4\"":""}/>
+   <rect x="592" y="54" width="88" height="26" rx="6" fill="${b.power?"#57e389":"var(--surface2)"}" stroke="var(--ink)" stroke-width="1"/>
+   <text class="ins-num" x="636" y="71" text-anchor="middle">${b.power?"ON":"OFF"}</text>
+   <text class="ins-num-sm" x="636" y="98" text-anchor="middle">${T("مفتاح الطاقة (المسه)","POWER (tap it)")}</text>`;
+  /* ----- GM tube ----- */
+  let tube=`<rect class="ins-metal" x="30" y="392" width="96" height="8" rx="2"/>
+   ${b14Screw(38,396)}${b14Screw(118,396)}
+   <rect class="ins-metal" x="52" y="330" width="6" height="62"/>
+   <rect class="ins-metal" x="98" y="330" width="6" height="62"/>
+   <rect class="b13-body" x="34" y="282" width="76" height="50" rx="16"/>
+   <rect class="b13-shade" x="34" y="282" width="76" height="14" rx="7"/>
+   ${b14Screw(44,292)}${b14Screw(100,292)}
+   <rect class="ins-metal" x="48" y="296" width="48" height="22" rx="8"/>
+   <rect x="50" y="300" width="44" height="14" rx="7" fill="#fbbf24" opacity="${b.power?0.5:0.14}"/>
+   <rect class="ins-metal" x="108" y="292" width="8" height="30" rx="2"/>
+   <rect x="114" y="295" width="6" height="24" rx="3" fill="#fbbf24" opacity="${b.power?(0.3+0.45*pos).toFixed(2):0.12}"/>
+   <path d="M72 332 C 72 380, 130 372, 170 396 C 200 414, 260 420, 320 420" fill="none" stroke="var(--ink)" stroke-width="1.8" opacity="0.45"/>
+   <text class="ins-num-sm" x="72" y="270" text-anchor="middle">${T("أنبوبة جايجر مولر","GM tube")}</text>
+   <text class="ins-num-sm" x="150" y="300" text-anchor="middle">${T("النافذة: صفر المسافة","window: distance zero")}</text>`;
+  /* ----- rail with centimetre scale ----- */
+  let ticks="";
+  for(let cm=0;cm<=50;cm+=1){
+    const x=G.x0+cm*G.pxPerCm;
+    if(cm%5===0){
+      ticks+=`<line x1="${x.toFixed(1)}" y1="${G.y}" x2="${x.toFixed(1)}" y2="${G.y+(cm%10===0?13:9)}" class="${cm%10===0?"ins-tick-l":"ins-tick"}"/>`;
+      if(cm%10===0)ticks+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="${G.y+30}" text-anchor="middle">${cm}</text>`;
+    }
+  }
+  let rail=`<rect class="ins-metal" x="${G.x0-6}" y="${G.y}" width="${(50*G.pxPerCm+12).toFixed(1)}" height="8" rx="2"/>
+   ${ticks}
+   <text class="ins-num-sm" x="410" y="${G.y+52}" text-anchor="middle">${T("قضيب مدرج (سم) من نافذة الأنبوبة","Graduated rail (cm) from the tube window")}</text>`;
+  /* ----- rays, carriage, source and shutter ----- */
+  let rays="";
+  if(b.power&&pos>0.03){
+    for(let i=0;i<5;i++){
+      const y1=292+i*6,y2=298+i*4.5;
+      rays+=`<line x1="${(sx-14).toFixed(1)}" y1="${y1.toFixed(1)}" x2="122" y2="${y2.toFixed(1)}" stroke="#fbbf24" stroke-width="1.7" opacity="${(0.55*pos).toFixed(2)}" stroke-dasharray="3 4"/>`;
+    }
+  }
+  const covTop=238-52*pos;
+  let car=`${rays}
+   <rect class="ins-metal" x="${(sx-26).toFixed(1)}" y="196" width="4" height="128"/>
+   <rect class="ins-metal" x="${(sx+22).toFixed(1)}" y="196" width="4" height="128"/>
+   <rect class="ins-metal" x="${(sx-30).toFixed(1)}" y="192" width="60" height="6" rx="2"/>
+   <rect class="ins-metal" x="${(sx-24).toFixed(1)}" y="318" width="48" height="10" rx="3"/>
+   <circle cx="${(sx-15).toFixed(1)}" cy="${G.y+4}" r="4" class="ins-hub"/>
+   <circle cx="${(sx+15).toFixed(1)}" cy="${G.y+4}" r="4" class="ins-hub"/>
+   <line x1="${sx.toFixed(1)}" y1="318" x2="${sx.toFixed(1)}" y2="${G.y+2}" stroke="var(--amber)" stroke-width="2.4"/>
+   <rect class="ins-metal" x="${(sx-3.5).toFixed(1)}" y="290" width="7" height="30"/>
+   <rect x="${(sx-11).toFixed(1)}" y="268" width="22" height="25" rx="4" fill="#f59e0b" stroke="var(--ink)" stroke-width="1.4"/>
+   <circle cx="${sx.toFixed(1)}" cy="280.5" r="5" fill="#b45309"/>
+   <text x="${sx.toFixed(1)}" y="262" text-anchor="middle" font-size="9" fill="var(--ink)">Co-60</text>
+   ${b.kbd==="carriage"?`<rect x="${(sx-36).toFixed(1)}" y="188" width="72" height="146" rx="8" fill="none" stroke="#0d9488" stroke-width="1.8" stroke-dasharray="6 4"/>`:""}
+   <g>
+     <rect x="${(sx-9).toFixed(1)}" y="${(covTop-8).toFixed(1)}" width="18" height="8" rx="3" class="ins-metal"/>
+     <rect x="${(sx-23).toFixed(1)}" y="${covTop.toFixed(1)}" width="46" height="56" rx="3" fill="#6b7280" stroke="${b.kbd==="shutter"?"#0d9488":"var(--ink)"}" stroke-width="${b.kbd==="shutter"?2.2:1.4}" ${b.kbd==="shutter"?"stroke-dasharray=\"6 4\"":""}/>
+     <rect x="${(sx-23).toFixed(1)}" y="${covTop.toFixed(1)}" width="46" height="10" rx="3" fill="#4b5563" opacity="0.65"/>
+     <text x="${sx.toFixed(1)}" y="${(covTop+36).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#f3f4f6">Pb</text>
+   </g>
+   <text class="ins-num-sm" x="${sx.toFixed(1)}" y="182" text-anchor="middle">${T("العربة والمصراع: اسحب العربة، والمس غطاء الرصاص","carriage and shutter: drag the carriage, tap the lead cover")}</text>`;
+  /* ----- enlarged strip, distance window and fine pads ----- */
+  let strip="";
+  const d0=Math.max(0,Math.min(50,b.d-10)),d1=Math.min(50,b.d+10);
+  for(let cm=d0;cm<=d1;cm++){
+    const x=360+(cm-b.d)*G.stripPx;
+    strip+=`<line x1="${x}" y1="452" x2="${x}" y2="${cm%5===0?474:466}" class="${cm%5===0?"ins-tick-l":"ins-tick"}"/>`;
+    if(cm%5===0)strip+=`<text class="ins-num-sm" x="${x}" y="490" text-anchor="middle">${cm}</text>`;
+  }
+  let pads=`<text class="ins-num-sm" x="40" y="444">${T("شريط مكبر حول المسافة الواقفة (سم)","Enlarged strip around the standing distance (cm)")}</text>
+   <rect x="52" y="446" width="616" height="52" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+   ${strip}
+   <polygon points="352,446 368,446 360,438" fill="var(--amber)"/>
+   <line x1="360" y1="446" x2="360" y2="498" stroke="var(--amber)" stroke-width="1.8"/>
+   <rect x="330" y="512" width="200" height="60" rx="8" fill="#0b1a21"/>
+   <rect x="330" y="512" width="200" height="60" rx="8" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
+   <text x="430" y="536" text-anchor="middle" style="fill:#9fd8bb;font-size:9px;font-weight:700">DISTANCE · d</text>
+   <text x="430" y="562" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:19px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">d = ${b.d} cm</text>
+   <rect x="544" y="512" width="76" height="60" rx="8" fill="var(--surface)" stroke="${b.kbd==="padM"?"#0d9488":"var(--line)"}" stroke-width="${b.kbd==="padM"?2:1.2}" ${b.kbd==="padM"?"stroke-dasharray=\"5 4\"":""}/>
+   <text class="ins-num" x="582" y="549" text-anchor="middle" dir="ltr">− 1 cm</text>
+   <rect x="628" y="512" width="76" height="60" rx="8" fill="var(--surface)" stroke="${b.kbd==="padP"?"#0d9488":"var(--line)"}" stroke-width="${b.kbd==="padP"?2:1.2}" ${b.kbd==="padP"?"stroke-dasharray=\"5 4\"":""}/>
+   <text class="ins-num" x="666" y="549" text-anchor="middle" dir="ltr">+ 1 cm</text>
+   <text class="ins-num-sm" x="624" y="590" text-anchor="middle">${T("وسادتا خطوة السنتيمتر: كل ضغطة 1 سم عند الضغط نفسه","Centimetre step pads: one tap is 1 cm, at the press itself")}</text>
+   <text class="ins-lc" x="165" y="544" text-anchor="middle">${T("المسافة الواقفة على القضيب لأقرب سنتيمتر واحد","The standing distance on the rail, to the nearest 1 cm")}</text>
+   <text class="ins-lc" x="165" y="564" text-anchor="middle">${T("وهي المسافة التي تُختم على كل صف","is the distance stamped on every row")}</text>
+   <rect class="b13-bench" x="0" y="634" width="720" height="6"/>`;
+  return tray+unit+tube+rail+car+pads;
+}
+/* The counter screen text is a module level slot the builder
+   refreshes before each scene paint, so the scene drawing and
+   the record path read the one gm2Count value. */
+let GM2_COUNT_TXT="0";
+function buildGm2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  /* Migrate a bench saved by the previous build (one source,
+     slider control) into the samples shape: the saved source
+     becomes sample 1 with its rows and its measured
+     background, and the other two samples carry the remaining
+     distinct backgrounds and constants of the generator sets
+     paired in set order. */
+  if(!Array.isArray(b.samples)){
+    const B1=b.B!=null?b.B:LAB_GM.Bset[0],K1=b.K!=null?b.K:LAB_GM.Kset[0];
+    const restB=LAB_GM.Bset.filter(v=>v!==B1),restK=LAB_GM.Kset.filter(v=>v!==K1);
+    b.samples=[{B:B1,K:K1,bg:b.bg||null,rows:(session.rows||[]).slice()},
+      {B:restB[0],K:restK[0],bg:null,rows:[]},
+      {B:restB[1],K:restK[1],bg:null,rows:[]}];
+    b.ix=0;b.tblOpen=false;b.kbd="carriage";
+    if(b.d===undefined)b.d=20;
+    if(b.stage===undefined)b.stage=b.samples[0].bg?2:1;
+    if(b.shutTo===undefined){b.shutTo=0;b.shutFrom=0;b.shutT0=0;b.shutDur=LAB_GM.SHUT;b.shutMove=false;}
+    delete b.tab;
+  }
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  if(!b.kbd)b.kbd="carriage";
+  if(b.d===undefined)b.d=20;
+  const smp0=gm2Sample(b);
+  b.B=smp0.B;b.K=smp0.K;b.bg=smp0.bg;
+  session.rows=smp0.rows;
+  if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatchScaled(LAB_GM.SCALE);
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="gm2State" style="margin:0 0 8px"></p>
+   <div class="lab-matrow" style="align-items:center">
+     <button type="button" class="lab-chip" id="gm2Stage1"></button>
+     <button type="button" class="lab-chip" id="gm2Stage2"></button>
+   </div>
+   <div class="lab-scene" id="gm2Scene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل عدّاد جايجر: المس مصدرًا على الصينية لتركيبه، والمس مفتاح الطاقة على وحدة العدّاد، واسحب عربة المصدر بيدك على امتداد القضيب المدرج لضبط المسافة بسنتيمترات كاملة أو اضبطها بوسادتي خطوة السنتيمتر بجانب الشريط المكبر، والمس غطاء مصراع الرصاص لفتحه أو إغلاقه على المصدر، واقرأ المسافة الواقفة في نافذة المسافة والعدد على شاشة العدّاد، واستخدم الأسهم الأفقية لاختيار العنصر والرأسية لضبطه والإدخال لتشغيله","The Geiger counter workspace: tap a source on the tray to fit it, tap the power rocker on the counter unit, drag the source carriage by hand along the graduated rail to set the distance in whole centimetres or refine it with the centimetre step pads beside the enlarged strip, tap the lead shutter cover to open or close it over the source, read the standing distance in the distance window and the count on the counter screen, and use the horizontal arrow keys to choose a control, the vertical arrows to adjust it, and Enter to operate it")}"><svg id="gm2Svg" viewBox="0 0 720 640" role="img" aria-label="${T("منصة عدّاد جايجر واقعية: صينية عليها ثلاثة مصادر كوبالت 60، ووحدة عدّاد رقمية بمفتاح طاقة، وأنبوبة جايجر مولر عند صفر قضيب مدرج بالسنتيمتر، وعربة مصدر تُسحب باليد عليها مصراع رصاصي يُلمس، وشريط تدريج مكبر ونافذة مسافة ووسادتا خطوة ±1 سم","A realistic Geiger counter bench: a tray with three cobalt-60 sources, a digital counter unit with a power rocker, a Geiger-Muller tube at the zero of a centimetre graduated rail, a hand dragged source carriage with a tappable lead shutter, an enlarged scale strip, a distance window and ±1 cm step pads")}"></svg></div>
+   <div id="gm2Sw" style="margin-top:10px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button type="button" class="btn ghost" id="gm2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="gm2Rec" style="flex:1;min-height:52px"></button>
+   </div>
+   <p class="small lab-hint" id="gm2Hint"></p>
+   <div id="gm2TblPanel" style="display:none"></div>
+   <div id="gm2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#gm2Hint");
+  const svg=q("#gm2Svg");
+  if(session.sw)q("#gm2Sw").appendChild(session.sw.el);
+  const names=["A","B","C"];
+  const paintScene=()=>{GM2_COUNT_TXT=""+gm2Count(session);if(svg)svg.innerHTML=gm2SceneInner(b);};
+  const paintState=()=>{
+    const smp=gm2Sample(b),ex=gm2Extract(smp);
+    const done=b.samples.filter(ss=>gm2Extract(ss).ok).length;
+    const tb=q("#gm2TblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+smp.rows.length+")";
+    const rb=q("#gm2Rec");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
+      :(b.stage===1?T("تسجيل عدّ الخلفية (العدد والزمن)","Record the background count (count and time)")
+        :T("تسجيل هذا العدّ (المسافة والعدد الكلي والمعدّل المصحح)","Record this count (distance, total count and corrected rate)"));
+    const s1=q("#gm2Stage1"),s2=q("#gm2Stage2");
+    if(s1){s1.textContent=T("المرحلة ١: الخلفية (المصراع مغلق)","Stage 1: background (shutter closed)")+(smp.bg?T("، سُجّلت "," , recorded ")+AR(smp.bg.rate.toFixed(1))+T(" عدّ/دقيقة"," counts/min"):"");s1.classList.toggle("on",b.stage===1);s1.classList.toggle("done",!!smp.bg);}
+    if(s2){s2.textContent=T("المرحلة ٢: قانون التربيع العكسي (المصراع مفتوح)","Stage 2: the inverse square law (shutter open)");s2.classList.toggle("on",b.stage===2);}
+    const stx=q("#gm2State");
+    if(stx)stx.textContent=
+      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("المصدر قيد القياس: ","The source in use: ")+names[b.ix||0]+T(" من 3 على الصينية، خلفيته وثابته مخفيان حتى استخراجه. العربة الآن عند "," of 3 on the tray, its background and constant hidden until its extraction. The carriage now stands at ")+b.d+T(" سم على القضيب، والمصراع "," cm on the rail, and the shutter is ")+(b.shutMove?T("يتحرك","MOVING"):(gmShutTarget(b)===1?T("مفتوح","OPEN"):T("مغلق على المصدر","CLOSED over the source")))+T("، والطاقة "," , and the power is ")+(b.power?T("مشغّلة","ON"):T("مطفأة","OFF"))+T(". فترة العدّ المعلنة 60 ثانية من زمن التجربة بمقياس مضغوط معلن: كل ثانية حقيقية تساوي 10 ثوانٍ من زمن التجربة. مسافات هذا المصدر المسجلة ",". The stated counting interval is 60 seconds of experiment time on a declared compressed scale: one real second equals 10 experiment seconds. Recorded distances of this source are ")+ex.distinct+T(" من 5 على الأقل وبينها 15 و30 سم ومسافة عند 35 سم أو أبعد للاستخراج، والمصادر المكتملة "," of at least 5, necessarily including 15 and 30 cm and one distance at 35 cm or further for the extraction, and completed sources are ")+done+T(" من 3، والمصدر المعتمد عند الإنهاء هو قيد القياس الآن."," of 3, and the source adopted at the finish is the one in use now.");
+  };
+  const paintAll=()=>{paintScene();paintState();paintGm2Data(session);};
+  session._gm2Paint=paintAll;
+  const syncSample=()=>{
+    const sm=gm2Sample(b);
+    b.B=sm.B;b.K=sm.K;b.bg=sm.bg;
+    session.rows=sm.rows;
+  };
+  const fitSample=ix=>{
+    if(ix===(b.ix||0))return;
+    b.ix=ix;
+    syncSample();
+    b.stage=gm2Sample(b).bg?2:1;
+    if(session.sw)session.sw.reset();
+    paintAll();
+    hint.textContent=T("ركّبت مصدر ","You fitted source ")+names[ix]+T(": صفوفه المسجلة "," : its recorded rows are ")+gm2Sample(b).rows.length+T(" محفوظة كما تركتها، وخلفيته المقاسة "," preserved exactly as you left them, and its measured background is ")+(gm2Sample(b).bg?T("محفوظة معه","preserved with it"):T("غير مقاسة بعد، فابدأ بالمرحلة الأولى","not measured yet, so begin with stage one"))+T(". بيانات المصادر الأخرى محفوظة كما هي ولا تتداخل أبدًا. صُفّرت الساعة لعدّ جديد بهذا المصدر.",". The data of the other sources are preserved exactly as they are and never mix. The watch was reset for a fresh count with this source.");
+  };
+  const setD=(v,quiet)=>{
+    const nv=Math.max(10,Math.min(50,Math.round(v)));
+    if(nv===b.d)return;
+    b.d=nv;
+    if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){
+      session.sw.reset();
+      if(!quiet)hint.textContent=T("غيّرت المسافة فصُفّر العدّاد والساعة: ابدأ عدًّا جديدًا عند المسافة الواقفة الآن.","You changed the distance, so the counter and the watch were reset: start a fresh count at the distance now standing.");
+    }
+  };
+  const togglePower=()=>{
+    b.power=!b.power;
+    b.kbd="pwr";
+    paintAll();
+    hint.textContent=b.power
+      ?T("الطاقة مشغّلة: شاشة العدّاد مضيئة وتجمع حين تدور الساعة.","The power is on: the counter screen is lit and accumulates while the watch runs.")
+      :T("الطاقة مطفأة: العدّاد مظلم ولا تسجيل حتى تشغّلها من مفتاحها على وحدة العدّاد.","The power is off: the counter is dark and recording is disabled until you switch it on at its rocker on the counter unit.");
+  };
+  const toggleShut=()=>{
+    if(b.shutMove)return;
+    const cur=gmShutTarget(b);
+    b.shutFrom=gmShutPos(b);b.shutTo=cur===1?0:1;b.shutT0=performance.now();b.shutDur=LAB_GM.SHUT;b.shutMove=true;
+    b.kbd="shutter";
+    if(session.sw&&(session.sw.isRunning()||session.sw.value()>0)){
+      session.sw.reset();
+      hint.textContent=b.shutTo===1
+        ?T("فتحت المصراع فصُفّر العدّاد والساعة: انتظر حتى يستقر مفتوحًا فوق المصدر ثم ابدأ عدًّا جديدًا.","You opened the shutter, so the counter and the watch were reset: wait until it settles open above the source, then start a fresh count.")
+        :T("أغلقت المصراع فصُفّر العدّاد والساعة: انتظر حتى يستقر مغلقًا على المصدر ثم ابدأ عدًّا جديدًا.","You closed the shutter, so the counter and the watch were reset: wait until it settles closed over the source, then start a fresh count.");
+    }
+    paintAll();
+  };
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#gm2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#gm2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  q("#gm2Stage1").onclick=()=>{
+    if(b.stage===1)return;
+    b.stage=1;
+    if(session.sw&&(session.sw.isRunning()||session.sw.value()>0))session.sw.reset();
+    paintAll();
+    hint.textContent=gmShutTarget(b)===1
+      ?T("رجعت إلى مرحلة الخلفية فصُفّر العدّاد والساعة: المصراع مفتوح على المصدر، فالمسه على غطائه الرصاصي حتى يغلق عليه قبل أن تعدّ الخلفية.","You returned to the background stage, so the counter and the watch were reset: the shutter is open over the source, so tap it on its lead cover until it closes over the source before you count the background.")
+      :T("رجعت إلى مرحلة الخلفية فصُفّر العدّاد والساعة: ابدأ عدًّا جديدًا بالمصراع مغلقًا.","You returned to the background stage, so the counter and the watch were reset: start a fresh count with the shutter closed.");
+  };
+  q("#gm2Stage2").onclick=()=>{
+    if(!gm2Sample(b).bg){hint.textContent=T("المرحلة الثانية مقفلة حتى تقيس خلفية هذا المصدر: الخلفية تُقاس أولًا دائمًا، لأن كل عدّ لاحق يشملها ويجب طرحها منه.","Stage two stays locked until you measure the background of this source: the background is always measured first, because every later count includes it and it must be subtracted.");return;}
+    if(b.stage===2)return;
+    b.stage=2;
+    if(session.sw&&(session.sw.isRunning()||session.sw.value()>0))session.sw.reset();
+    paintAll();
+    hint.textContent=gmShutTarget(b)===1
+      ?T("انتقلت إلى المرحلة الثانية والمصراع مفتوح فصُفّر العدّاد والساعة: ابدأ عدّ المسافة الأولى.","You moved to stage two with the shutter open, so the counter and the watch were reset: start the count at your first distance.")
+      :T("انتقلت إلى المرحلة الثانية فصُفّر العدّاد والساعة، والمصراع ما زال مغلقًا على المصدر: المسه على غطائه حتى يرتفع عنه تمامًا ويستقر، ثم ابدأ عدّ المسافة الأولى.","You moved to stage two, so the counter and the watch were reset, and the shutter is still closed over the source: tap it on its cover until it rises fully clear of the source and settles, then start the count at your first distance.");
+  };
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through
+     a letterbox aware transform, so the rAF throttled
+     repaints (which replace only the inner content) never
+     drop a drag or its pointer capture. Taps act at
+     pointerdown themselves. Drag state carries its pointer
+     id, ends at pointerup or pointercancel, is never
+     cancelled by a pointermove that reports no button held,
+     and a stale drag is dropped at the next pointerdown. */
+  let drag=null,rafPend=false,lastCountKey="";
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/GM2_GEO.W,r.height/GM2_GEO.H);
+    const ox=(r.width-GM2_GEO.W*sc)/2,oy=(r.height-GM2_GEO.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const carX=()=>GM2_GEO.x0+GM2_GEO.pxPerCm*b.d;
+  svg.addEventListener("pointerdown",e=>{
+    if(session.finished)return;
+    if(drag){
+      let cap=false;
+      try{cap=drag.pid!=null&&!!svg.hasPointerCapture(drag.pid);}catch(err){}
+      if(cap)return;
+      drag=null;
+    }
+    const p=svgPt(e);
+    if(p.x>=14&&p.x<=314&&p.y>=44&&p.y<=125){
+      const row=Math.max(0,Math.min(2,Math.floor((p.y-44)/28)));
+      b.kbd="s"+row;
+      if(row!==(b.ix||0))fitSample(row);else paintAll();
+      return;
+    }
+    if(p.x>=580&&p.x<=692&&p.y>=44&&p.y<=106){togglePower();return;}
+    if(p.x>=544&&p.x<=620&&p.y>=512&&p.y<=572){b.kbd="padM";setD(b.d-1);paintAll();return;}
+    if(p.x>=628&&p.x<=704&&p.y>=512&&p.y<=572){b.kbd="padP";setD(b.d+1);paintAll();return;}
+    const sx=carX(),covTop=238-52*gmShutPos(b);
+    if(p.x>=sx-23&&p.x<=sx+23&&p.y>=covTop-8&&p.y<=covTop+56){toggleShut();return;}
+    if(p.x>=sx-38&&p.x<=sx+38&&p.y>=186&&p.y<=344){
+      drag={pid:e.pointerId,grabDx:p.x-sx};
+      b.kbd="carriage";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();paintSoon();return;
+    }
+  });
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+    /* The drag ends at pointerup or pointercancel, never at
+       a move: a held move is not trusted to carry the
+       buttons bitfield, because some input pipelines
+       deliver held moves with buttons unset. A stale drag
+       is cleared at the next pointerdown instead. */
+    const p=svgPt(e);
+    setD((p.x-drag.grabDx-GM2_GEO.x0)/GM2_GEO.pxPerCm,true);
+    paintSoon();
+  });
+  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  svg.addEventListener("pointerup",endDrag);
+  svg.addEventListener("pointercancel",endDrag);
+  const sceneBox=q("#gm2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    /* Keyboard operation, named in the instructions: the
+       horizontal arrows move the selection between the tray
+       sources, the power rocker, the carriage, the shutter
+       and the two fine pads (the selected control carries
+       the dashed teal frame), the vertical arrows step the
+       selected carriage by one centimetre, and Enter or
+       Space operates the selected source, rocker, shutter
+       or pad. */
+    const order=["s0","s1","s2","pwr","carriage","shutter","padM","padP"];
+    let ix=order.indexOf(b.kbd||"carriage");if(ix<0)ix=4;
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      ix=(ix+(e.key==="ArrowRight"?1:-1)+order.length)%order.length;
+      b.kbd=order[ix];
+      paintAll();return;
+    }
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){
+      e.preventDefault();
+      const d=e.key==="ArrowUp"?1:-1;
+      if(b.kbd==="carriage"||b.kbd==="padM"||b.kbd==="padP"){setD(b.d+d);paintAll();}
+      return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.kbd==="pwr")togglePower();
+      else if(b.kbd==="shutter")toggleShut();
+      else if(b.kbd==="padM"){setD(b.d-1);paintAll();}
+      else if(b.kbd==="padP"){setD(b.d+1);paintAll();}
+      else if(b.kbd&&b.kbd.charAt(0)==="s")fitSample(+b.kbd.charAt(1));
+    }
+  });
+  q("#gm2Rec").onclick=()=>{
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(!b.power){hint.textContent=T("الطاقة مطفأة: شغّلها من مفتاحها على وحدة العدّاد أولًا، فمن غير طاقة العدّاد مظلم ولا تسجيل.","The power is off: switch it on at its rocker on the counter unit first; with no power the counter is dark and recording is disabled.");return;}
+    if(b.shutMove){hint.textContent=T("المصراع ما زال يتحرك: انتظر حتى يستقر مغلقًا على المصدر أو مفتوحًا فوقه تمامًا، ثم سجّل.","The shutter is still moving: wait until it settles fully closed over the source or fully open above it, then record.");return;}
+    if(!session.sw)return;
+    if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا عند نهاية فترة العدّ، ثم سجّل.","Stop the stopwatch first at the end of the counting interval, then record.");return;}
+    const tq=gm2WatchT(session);
+    if(!(tq>=LAB_GM.TMIN)){hint.textContent=T("العدّ لم يكمل فترة العدّ المعلنة: ساعة الإيقاف عند "+AR(tq.toFixed(1))+" ثانية من زمن التجربة، والفترة المعلنة 60 ثانية كاملة. عند المسافات البعيدة يجمع العدّاد أعدادًا صغيرة والخلفية جزء كبير منها، وتقريب العدد الصحيح وحده يشوّه المعدّل المصحح، فلا يُسجَّل إلا عدّ كامل الفترة. أعد تشغيل ساعة الإيقاف من حيث توقفت وسيواصل العدّاد الجمع حتى تكمل الفترة.","The count has not completed the stated counting interval: the stopwatch reads "+tq.toFixed(1)+" experiment seconds, and the stated interval is a full 60 seconds. At large distances the counter collects only small numbers and the background is a large share of them, and integer rounding alone would distort the corrected rate, so only a full interval count is recorded. Restart the stopwatch where it stopped and the counter will keep accumulating until the interval is complete.");return;}
+    if(b.stage===1&&gmShutTarget(b)!==0){hint.textContent=T("المصراع مفتوح على المصدر، فالعدّاد الآن يعدّ المصدر والخلفية معًا، وقياس الخلفية يشترط مصدرًا محجوبًا تمامًا: المس غطاء المصراع حتى يغلق على المصدر ويستقر، ثم عُدّ الفترة الكاملة وسجّل.","The shutter is open over the source, so the counter is now counting the source and the background together, and a background measurement needs the source fully shielded: tap the shutter cover until it closes over the source and settles, then count the full interval and record.");return;}
+    if(b.stage===2&&gmShutTarget(b)!==1){hint.textContent=T("المصراع مغلق على المصدر، فلا يبلغ الأنبوبة إلا إشعاع الخلفية، وصف المرحلة الثانية يجب أن يقيس المصدر عند هذه المسافة: المس غطاء المصراع حتى يرتفع عن المصدر تمامًا ويستقر، ثم عُدّ الفترة الكاملة وسجّل.","The shutter is closed over the source, so only background radiation reaches the tube, and a stage two row must measure the source at this distance: tap the shutter cover until it rises fully clear of the source and settles, then count the full interval and record.");return;}
+    const N=gm2Count(session);
+    if(!(N>0)){hint.textContent=T("العدّاد لم يجمع شيئًا بعد: ابدأ العدّ بساعة الإيقاف أولًا.","The counter has accumulated nothing yet: start the count with the stopwatch first.");return;}
+    const smp=gm2Sample(b);
+    if(b.stage===1){
+      smp.bg={N:N,t:tq,rate:N*60/tq,shut:"closed"};
+      b.bg=smp.bg;
+      session.sw.reset();
+      paintAll();
+      hint.textContent=T("سُجّلت خلفية هذا المصدر: معدّلها "+smp.bg.rate.toFixed(1)+" عدّ/دقيقة من عدّك وزمنك، وستطرحه المنصة من كل عدّ في مرحلته الثانية. افتح المرحلة الثانية من شريحة المرحلة بالأعلى، والمس غطاء المصراع لفتحه.","Background of this source recorded: its rate is "+smp.bg.rate.toFixed(1)+" counts per minute from your count and your time, and the bench will subtract it from every count of its stage two. Open stage two from the stage chip above, and tap the shutter cover to open it.");
+      return;
+    }
+    const tot=N*60/tq;
+    const row={d:b.d,N:N,t:tq,tot:tot,rate:tot-smp.bg.rate,shut:"open"};
+    const ix=smp.rows.findIndex(r=>r.d===row.d);
+    if(ix>=0)smp.rows.splice(ix,1,row);else smp.rows.push(row);
+    smp.rows.sort((x,y)=>x.d-y.d);
+    session.rows=smp.rows;
+    session.sw.reset();
+    paintAll();
+    hint.textContent=T("سُجّل العدّ في جدول هذا المصدر وصُفّرت الساعة: المسافة "+row.d+" سم والعدد الكلي "+row.N+" والمعدّل المصحح "+row.rate.toFixed(1)+" عدّ/دقيقة، وهي القيم الواقفة نفسها على القضيب والساعة والشاشة. اسحب العربة إلى المسافة التالية وكرر العدّ الكامل بالفترة نفسها.","The count is recorded in the table of this source and the watch reset: distance "+row.d+" cm, total count "+row.N+" and corrected rate "+row.rate.toFixed(1)+" counts per minute, being the standing values themselves on the rail, the watch and the screen. Drag the carriage to the next distance and repeat the full count over the same interval.");
+  };
+  paintAll();
+  /* One animation loop on the app-wide window.__raf slot: it
+     keeps the stopwatch display and the accumulating counter
+     honest to the same experiment clock, and it advances the
+     lead shutter while a slide is in progress, repainting the
+     scene so the travel the bench state describes is the
+     travel on screen. While the shutter travels the watch
+     cannot run: a count belongs to one settled shutter
+     state, never to a moving cover. */
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(b.shutMove){
+      const p=Math.min(1,(performance.now()-b.shutT0)/Math.max(1,b.shutDur||LAB_GM.SHUT));
+      if(session.sw&&session.sw.isRunning()){
+        session.sw.reset();
+        hint.textContent=T("المصراع يتحرك فلا يبدأ العدّ: انتظر حتى يستقر المصراع ثم شغّل ساعة الإيقاف.","The shutter is moving, so counting cannot start: wait until the shutter settles, then start the stopwatch.");
+      }
+      if(p>=1)b.shutMove=false;
+      paintScene();
+    }
+    if(session.sw)session.sw.update();
+    const key=(b.power?1:0)+"|"+gm2Count(session)+"|"+b.d+"|"+gmShutTarget(b);
+    if(key!==lastCountKey){lastCountKey=key;paintScene();}
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+function paintGm2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#gm2TblPanel"),pD=stage.querySelector("#gm2Data");
+  if(!pT||!pD)return;
+  const b=session.bench;
+  if(!Array.isArray(b.samples))return;
+  const smp=gm2Sample(b),ex=gm2Extract(smp),rows=smp.rows;
+  const names=["A","B","C"];
+  const bgLine=smp.bg?`<p class="small" style="margin:8px 0 0">${T("الخلفية التي قستها لهذا المصدر: ","Your measured background for this source: ")}<b dir="ltr">${smp.bg.N} cts / ${smp.bg.t.toFixed(1)} s = ${smp.bg.rate.toFixed(1)} counts/min</b>${T("، سُجّلت والمصراع مغلق على المصدر، ومطروحة من كل صف بالأسفل."," , recorded with the shutter closed over the source, and subtracted from every row below.")}</p>`
+    :`<p class="small" style="margin:8px 0 0">${T("خلفية هذا المصدر غير مقاسة بعد: قِسها في المرحلة الأولى بالمصراع مغلقًا قبل أي صف.","The background of this source is not measured yet: measure it in stage one with the shutter closed before any row.")}</p>`;
+  let th=bgLine+`<p class="small" style="margin:8px 0 0">${T("جدول مصدر ","Table of source ")}<b>Source ${names[b.ix||0]}</b>${T(". كل صف يُختم بالمسافة الواقفة نفسها على القضيب بسنتيمترات كاملة، وبالعدد الكلي الصحيح نفسه على شاشة العدّاد، وبزمن عدّك على الساعة، وبالمعدّل المصحح بخلفية هذا المصدر نفسه."," . Every row is stamped with the standing distance itself on the rail in whole centimetres, with the integer total count itself on the counter screen, with your counting time on the watch, and with the rate corrected by the background of this very source.")}</p>`;
+  if(!rows.length){
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد في المرحلة الثانية لهذا المصدر: قِس الخلفية أولًا، ثم افتح المصراع وعدّ عند مسافة وسجّلها.","No stage two rows yet for this source: measure the background first, then open the shutter, count at a distance, and record it.")}</p>`;
+  }else{
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.d}</td><td dir="ltr">${r.N}</td><td dir="ltr">${r.t.toFixed(1)}</td><td dir="ltr">${r.tot.toFixed(1)}</td><td dir="ltr">${r.rate.toFixed(1)}</td><td>${r.shut==="closed"?T("مغلق","Closed"):T("مفتوح","Open")}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-gm2del="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("المسافة d (سم)","Distance d (cm)")}</th><th>${T("العدد الكلي N","Total count N")}</th><th>${T("زمن العدّ t (ث)","Counting time t (s)")}</th><th>${T("المعدّل الكلي (عدّ/دقيقة)","Total rate (counts/min)")}</th><th>${T("المعدّل المصحح (عدّ/دقيقة)","Corrected rate (counts/min)")}</th><th>${T("المصراع","Shutter")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  }
+  if(rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="gm2ClearSrc" style="margin-top:8px;min-height:44px">${T("مسح صفوف هذا المصدر والبدء من جديد (تبقى خلفيته المقاسة)","Clear the rows of this source and start afresh (its measured background stays)")}</button>`;
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-gm2del]").forEach(x=>{x.onclick=()=>{smp.rows.splice(+x.dataset.gm2del,1);session.rows=smp.rows;if(session._gm2Paint)session._gm2Paint();};});
+  const clrS=pT.querySelector("#gm2ClearSrc");
+  if(clrS)clrS.onclick=()=>{smp.rows.length=0;session.rows=smp.rows;if(session._gm2Paint)session._gm2Paint();};
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Source ${names[b.ix||0]}</h3>`;
+  if(rows.length){
+    out+=labPlot12(rows.map(r=>({x:r.d,y:r.rate})),{prefix:"gm2G0",aria:T("رسم المعدّل المصحح مقابل المسافة من قراءاتك","Graph of corrected rate against distance from your readings"),xTitle:T("المسافة d (سم)","Distance d (cm)"),yTitle:T("المعدّل المصحح (عدّ/دقيقة)","Corrected rate (counts/min)"),zeroX:true,zeroY:true,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+  }
+  if(!ex.ok){
+    const miss=ex.miss.map(m=>{
+      if(m.k==="bg")return T("قياس الخلفية في المرحلة الأولى لهذا المصدر","the background measurement of stage one for this source");
+      if(m.k==="n")return T("مسافات مختلفة مسجلة: "+AR(m.v)+" من "+AR(5),"distinct recorded distances: "+m.v+" of 5");
+      if(m.k==="d15")return T("صف عند المسافة المعلنة 15 سم","a row at the stated distance of 15 cm");
+      if(m.k==="d30")return T("صف عند المسافة المعلنة 30 سم","a row at the stated distance of 30 cm");
+      if(m.k==="far")return T("صف عند مسافة 35 سم أو أبعد","a row at a distance of 35 cm or more");
+      return T("خط استخراج صالح من الصفوف الحالية","a usable extraction line from the current rows");
+    });
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين تكتمل بيانات هذا المصدر. الناقص الآن: ","The graph and extraction unlock when the data of this source is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
+    pD.innerHTML=out;return;
+  }
+  out+=labPlot12(ex.pts,{prefix:"gm2G",aria:T("رسم المعدّل المصحح مقابل 1000 على مربع المسافة من قراءاتك مع خط أفضل مطابقة","Graph of corrected rate against 1000 over distance squared from your readings with the best fit line"),xTitle:"1000/d² (cm⁻²)",yTitle:T("المعدّل المصحح (عدّ/دقيقة)","Corrected rate (counts/min)"),zeroX:true,zeroY:true,fit:ex.fit,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
+  out+=`<p class="lab-eq" dir="ltr">rate = ${ex.fit.slope.toFixed(1)} · (1000/d²) ${ex.fit.inter<0?"-":"+"} ${Math.abs(ex.fit.inter).toFixed(1)}</p>
+   <div class="lab-extract">
+     <div class="lab-xrow"><span>${T("ميل خطك (عدّ/دقيقة لكل وحدة من 1000/d²)","Slope of your line (counts/min per unit of 1000/d²)")}</span><b dir="ltr">${ex.fit.slope.toFixed(1)}</b></div>
+     <div class="lab-xrow"><span>${T("ثابت مصدرك K يساوي الميل في 1000","Your source constant K, the slope times 1000")}</span><b dir="ltr">${Math.round(ex.kHat)} counts/min·cm²</b></div>
+     <div class="lab-xrow"><span>${T("ثابت هذا المصدر الحقيقي","True constant of this source")}</span><b dir="ltr">${smp.K} counts/min·cm²</b></div>
+     <div class="lab-xrow"><span>${T("نسبة الفرق في الثابت","Percentage difference of the constant")}</span><b dir="ltr">${ex.errS.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("نسبة معدّليك المصححين عند 15 سم إلى 30 سم","Ratio of your corrected rates at 15 cm over 30 cm")}</span><b dir="ltr">${ex.ratioHat.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("تنبؤ التربيع العكسي عند مضاعفة المسافة","Inverse square prediction when the distance doubles")}</span><b dir="ltr">4.00</b></div>
+     <div class="lab-xrow"><span>${T("نسبة الفرق في النسبة","Percentage difference of the ratio")}</span><b dir="ltr">${ex.errR.toFixed(1)}%</b></div>
+   </div>
+   <button class="btn primary block" id="gm2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  const sumLine=b.samples.map((ss,i2)=>{
+    const e2=gm2Extract(ss);
+    return "Source "+names[i2]+": "+(e2.ok?T("مكتملة، ثابتها ","complete, its constant is ")+Math.round(e2.kHat)+T(" بخطأ "," with an error of ")+e2.errS.toFixed(2)+"%":T("مسافات ","distances ")+e2.distinct+"/5");
+  }).join(T(" · "," · "));
+  out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم المصادر: ","Sources progress: ")}${sumLine}</p>`;
+  pD.innerHTML=out;
+  const fb=pD.querySelector("#gm2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const explain=T(
+      "قست إشعاع مصدر كوبالت 60 بعدّاد جايجر بنفسك بالمصدر "+names[b.ix||0]+": بدأت بخلفيته وحده والمصراع مغلق فوجدت معدّلها "+AR(smp.bg.rate.toFixed(1))+" عدّ/دقيقة من عدّك أنت، ثم فتحت المصراع وسحبت العربة بيدك وعدّت عند "+AR(ex.distinct)+" مسافات مختلفة، مصححًا كل معدّل بخلفيته المقاسة. ورسم المعدّل المصحح مقابل 1000 على مربع المسافة استقام على خط ميله يعطي ثابت مصدر "+AR(Math.round(ex.kHat))+" مقابل الثابت الحقيقي "+AR(smp.K)+"، بنسبة فرق "+AR(ex.errS.toFixed(1))+"٪. ونسبة معدّليك عند 15 و30 سم جاءت "+AR(ex.ratioHat.toFixed(2))+" مقابل تنبؤ التربيع العكسي 4.00، بنسبة فرق "+AR(ex.errR.toFixed(1))+"٪. الدرس: شدة إشعاع مصدر نقطي تنتشر على سطح كرة يكبر بمربع المسافة، فمضاعفة المسافة تربّع المقام وتُربّع المعدّل، ولا يصح أي عدّ من غير طرح الخلفية أولًا.",
+      "You measured the radiation of a cobalt-60 source with a Geiger counter yourself, with source "+names[b.ix||0]+": you began with its background alone, shutter closed, and found its rate to be "+smp.bg.rate.toFixed(1)+" counts per minute from your own count, then you opened the shutter, dragged the carriage by hand and counted at "+ex.distinct+" different distances, correcting every rate by its measured background. Your graph of corrected rate against 1000 over distance squared straightened onto a line whose slope gives a source constant of "+Math.round(ex.kHat)+" against the true constant of "+smp.K+", a percentage difference of "+ex.errS.toFixed(1)+"%. And your rate ratio at 15 and 30 cm came out as "+ex.ratioHat.toFixed(2)+" against the inverse square prediction of 4.00, a percentage difference of "+ex.errR.toFixed(1)+"%. The lesson: the intensity of a point source spreads over a sphere whose area grows with the square of the distance, so doubling the distance quarters the rate, and no count means anything until the background is subtracted first.");
+    completeExp(session.exp,ex.score,explain);
+  };
+}
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   NUCLEAR ROUND N1: descriptor replacement and builder
+   registration for Experiments 36 and 41 (see the paradigm
+   comment at the head of the Exp 36 block). The new init
+   functions are method-form, exactly like the shipped ones,
+   and deal the SAME generator values the shipped init dealt
+   (one C from LAB_RU.Cset; one B from LAB_GM.Bset and one K
+   from LAB_GM.Kset); the samples tray then carries those
+   dealt values as sample 1 and the remaining distinct
+   values of the same sets as samples 2 and 3.
+   ============================================================ */
+Object.assign(LAB_DEFS,{
+  36:{
+    n:36,kind:"bench",
+    formula:"N(\\theta) \\propto \\frac{1}{\\sin^{4}(\\theta/2)}",
+    init(session){
+      const C1=LAB_RU.Cset[ri(0,LAB_RU.Cset.length-1)];
+      const rest=LAB_RU.Cset.filter(v=>v!==C1);
+      const samples=[{C:C1,rows:[]},{C:rest[0],rows:[]},{C:rest[1],rows:[]}];
+      session.bench={samples:samples,ix:0,C:C1,power:false,ang:20,tblOpen:false,sel:"arm",kbd:"arm"};
+      session.rows=samples[0].rows;
+    },
+    instructions:{
+      ar:{
+        aim:"قياس كيف ينهار معدّل تشتت جسيمات ألفا مع زاوية التشتت، والتحقق من قانون رذرفورد بأسّه الرابع.",
+        idea:"الذرة فراغ أغلبها: جسيم ألفا الذي يعبر بعيدًا عن النواة الضئيلة لا يكاد يشعر بشيء فيمضي مستقيمًا، ولهذا تعبر معظم الجسيمات الرقاقة من غير انحراف يذكر. والذي يقترب من النواة يصده تنافر كولوم بقوة، وكلما كبرت زاوية التشتت المطلوبة وجب أن يكون الاقتراب أوثق وأنذر، فينهار المعدّل مع الزاوية انهيارًا حادًا يصفه نموذج رذرفورد: المعدّل يتناسب مع واحد على جيب نصف الزاوية مرفوعًا للأس الرابع. على الصينية ثلاث مجموعات مصدر ورقاقة، لكل منها ثابت مصدرها الخاص من مجموعة المولّد نفسها، ولكل مجموعة جدولها ورسومها واستخراجها المحفوظة؛ وإكمال مجموعة واحدة يحقق هدف التجربة.",
+        steps:[
+          "المس مجموعة المصدر والرقاقة الأولى على الصينية أعلى يسار مساحة العمل لتركيبها، ثم المس مفتاح الطاقة المرسوم على وحدة عدّاد ألفا أعلى اليمين لتشغيلها. لاحظ فترة العدّ المعلنة: 60 ثانية من زمن التجربة، وأن ساعة الإيقاف تعرض زمن التجربة بمقياس مضغوط معلن، عشر ثوانٍ تجريبية لكل ثانية حقيقية.",
+          "اسحب ذراع الكاشف بيدك حول المنقلة حتى يقف رأس الكاشف على زاويتك الأولى الصغيرة، 15 درجة مثلًا، على التدريج المطبوع، واقرأ الزاوية الواقفة في نافذة الزاوية أسفل المشهد. للضبط الدقيق المس وسادتي الخطوة ±1° بجانب النافذة: كل ضغطة درجة واحدة وتعمل عند الضغط نفسه. وكل صف يُختم بالزاوية الواقفة نفسها على التدريج.",
+          "شغّل ساعة الإيقاف بزرها واترك العدّاد يجمع طوال الفترة كاملة، ثم أوقفها عند 60.0 ثانية بالضبط قدر استطاعتك: العدّ الصادق هو عدّ الفترة الكاملة، وزمنك أنت هو ما يُسجَّل في الصف. والتسجيل لا يُقبل إلا لعدّ بلغ نهاية الفترة المعلنة: لو أوقفت الساعة مبكرًا أعد تشغيلها من حيث توقفت ليكمل العدّاد جمعه حتى 60.0 ثانية.",
+          "اضغط زر «تسجيل هذا العدّ»: يحفظ الصف في جدول هذه المجموعة (افتحه بزر الجدول داخل مساحة العمل) الزاوية والزمن والعدد الصحيح الذي جمعه العدّاد والمعدّل المحسوب منهما، وهي القيم الواقفة نفسها على التدريج والساعة والشاشة.",
+          "كرر عند ست زوايا على الأقل موزعة من الصغيرة إلى الكبيرة حتى 60 درجة، وبينها حتمًا الزاويتان المعلنتان 20 و40 درجة اللتان يقارن الاستخراج معدّليهما. وباللوحة المفاتيح: اضغط مساحة العمل للتركيز، والأسهم الأفقية تختار العنصر (المجموعات، مفتاح الطاقة، ذراع الكاشف، الوسادتان)، والرأسية تضبط الزاوية درجة درجة، والإدخال يشغّل العنصر المختار.",
+          "انزل إلى الرسوم والاستخراج أسفل مساحة العمل: اقرأ ميل خط اللوغاريتمات مقابل ناقص 4 ونسبة معدّليك عند 20 و40 درجة مقابل نسبة النموذج، ثم اضغط زر إنهاء التجربة."
+        ],
+        extract:"تحسب المنصة معدّل كل صف من عددك وزمنك أنت، وترسم المعدّل مقابل الزاوية، ثم ترسم لوغاريتم المعدّل مقابل لوغاريتم جيب نصف الزاوية وتُمرّر خط أفضل مطابقة: ميله يجب أن يساوي ناقص 4 في نموذج رذرفورد، وتُظهر المنصة نسبة الفرق بين ميلك وناقص 4. وتقارن أيضًا نسبة معدّليك عند 20 و40 درجة بنسبة النموذج عند الزاويتين نفسيهما مع نسبة الخطأ.",
+        watch:"أخطاء شائعة: إيقاف العدّ قبل نهاية الفترة المعلنة، فالعدود القصيرة عند الزوايا الكبيرة أعداد صغيرة يتضخم فيها أثر أي تقريب، ولهذا ترفض المنصة أي عدّ لم يكمل الفترة المعلنة. وتغيير الزاوية في منتصف العدّ بسحب الذراع أو بالوسادتين: تغيير الزاوية يصفّر العدّاد والساعة، فأكمل عدّ كل زاوية حتى النهاية قبل أن تلمس الذراع. وتكديس زواياك كلها صغيرة: الميل اللوغاريتمي يحتاج زوايا كبيرة أيضًا، فوزّعها حتى 60 درجة. وخلط صفوف المجموعات: كل مجموعة لها جدولها المحفوظ، فأنهِ عدّك بالمجموعة المركبة قبل أن تبدّلها."
+      },
+      en:{
+        aim:"To measure how the scattering rate of alpha particles collapses with scattering angle, and to test Rutherford's fourth-power law.",
+        idea:"The atom is mostly empty space: an alpha particle passing far from the tiny nucleus feels almost nothing and goes straight on, which is why most particles cross the foil with barely any deflection. One that comes close is repelled hard by the Coulomb force, and the larger the scattering angle demanded, the closer and rarer the approach must be, so the rate collapses steeply with angle. The Rutherford model describes that collapse: the rate is proportional to one over sine of half the angle raised to the fourth power. On the tray stand three source and foil sets, each with its own source constant from the bench's own generator set, and each set keeps its own preserved table, graphs and extraction; completing one set satisfies the goal of the experiment.",
+        steps:[
+          "Tap the first source and foil set on the tray at the top left of the workspace to fit it, then tap the drawn power rocker on the alpha counter unit at the top right to switch it on. Note the stated counting interval: 60 seconds of experiment time, and that the stopwatch displays experiment time on a declared compressed scale, ten experiment seconds for each real second.",
+          "Drag the detector arm by hand around the protractor until the detector head stands on your first small angle, 15 degrees for example, on the printed scale, and read the standing angle in the angle window at the foot of the scene. For fine adjustment tap the ±1° step pads beside the window: one tap is one degree, applied at the press itself. Every row is stamped with the standing angle itself on the scale.",
+          "Start the stopwatch with its own button and let the counter accumulate for the whole interval, then stop it as exactly at 60.0 seconds as you can: an honest count is a full-interval count, and your own time is what the row records. And recording is accepted only for a count that reaches the end of the stated interval: if you stopped the watch early, restart it where it stopped and the counter keeps accumulating up to 60.0 seconds.",
+          "Press Record this count: the row is stored in the table of this set (open it with the table button inside the workspace) with the angle, your counting time, the integer count the counter accumulated, and the rate computed from them, being the standing values themselves on the scale, the watch and the screen.",
+          "Repeat at at least six angles spread from small to large up to 60 degrees, necessarily including the two stated angles of 20 and 40 degrees whose rates the extraction compares. By keyboard: tap the workspace to focus it, the horizontal arrows choose the control (the sets, the power rocker, the detector arm, the two pads), the vertical arrows step the angle degree by degree, and Enter operates the selected control.",
+          "Go down to the graphs and extraction below the workspace: read the slope of your log-log line against minus 4 and your rate ratio at 20 and 40 degrees against the model ratio, then press the finish button."
+        ],
+        extract:"The bench computes each row's rate from your own count and time, plots rate against angle, then plots log rate against log sine of half the angle and fits a best fit line: its slope should equal minus 4 in the Rutherford model, and the bench shows the percentage difference between your slope and minus 4. It also compares your rate ratio at 20 and 40 degrees with the model ratio at the same two angles, with its percentage error.",
+        watch:"Common mistakes: stopping the count before the stated interval ends, since the counts at large angles are small numbers in which any rounding looms large, which is why the bench refuses any count that has not completed the stated interval. Changing the angle in the middle of a count, by dragging the arm or by the pads: changing the angle resets the counter and the watch, so finish each angle's count to the end before you touch the arm. Crowding all your angles at the small end: the log-log slope needs large angles too, so spread them out to 60 degrees. And mixing the rows of the sets: each set has its own preserved table, so finish your count with the fitted set before you swap it."
+      }
+    }
+  },
+  41:{
+    n:41,kind:"bench",
+    formula:"R(d) = R_b + \\frac{K}{d^2}",
+    init(session){
+      const B1=LAB_GM.Bset[ri(0,LAB_GM.Bset.length-1)],K1=LAB_GM.Kset[ri(0,LAB_GM.Kset.length-1)];
+      const restB=LAB_GM.Bset.filter(v=>v!==B1),restK=LAB_GM.Kset.filter(v=>v!==K1);
+      const samples=[{B:B1,K:K1,bg:null,rows:[]},{B:restB[0],K:restK[0],bg:null,rows:[]},{B:restB[1],K:restK[1],bg:null,rows:[]}];
+      session.bench={samples:samples,ix:0,B:B1,K:K1,bg:null,power:false,stage:1,d:20,tblOpen:false,kbd:"carriage",shutTo:0,shutFrom:0,shutT0:0,shutDur:LAB_GM.SHUT,shutMove:false};
+      session.rows=samples[0].rows;
+    },
+    instructions:{
+      ar:{
+        aim:"قياس معدّل عدّ مصدر مشع عند مسافات مختلفة بعد طرح الخلفية، والتحقق من قانون التربيع العكسي للإشعاع.",
+        idea:"المصدر النقطي يشعّ في كل الاتجاهات، فتنتشر طاقته على سطح كرة يكبر بمربع المسافة، ولهذا يهبط المعدّل الذي يبلغ العدّاد بمربع المسافة لا بمقدارها. لكن العدّاد لا يعدّ المصدر وحده أبدًا: إشعاع الخلفية من الصخور والكون يضيف عدّاته في كل قياس، فأي عدّ بلا طرح للخلفية يقيس المصدر والبيئة معًا. ولهذا الترتيب إلزامي لكل مصدر: الخلفية أولًا بالمصراع مغلقًا، ثم المصدر بالمصراع مفتوحًا، والطرح من كل صف. على الصينية ثلاثة مصادر كوبالت 60، لكل منها خلفيته وثابته الخاصان من مجموعتَي المولّد نفسهما، ولكل مصدر خلفيته المقاسة وجدوله ورسومه واستخراجه المحفوظة؛ وإكمال مصدر واحد يحقق هدف التجربة.",
+        steps:[
+          "المس المصدر الأول على الصينية أعلى يسار مساحة العمل لتركيبه، ثم المس مفتاح الطاقة المرسوم على وحدة العدّاد أعلى اليمين لتشغيلها، وابقَ في المرحلة الأولى: مصراع الرصاص منزلق مغلق على المصدر فوق عربته، فالعدّاد الآن يعدّ إشعاع الخلفية وحده. المصراع يعمل باللمس على غطائه الرصاصي المرسوم فوق المصدر في المشهد، وينزلق فعلًا حتى يستقر، وحركته تصفّر أي عدّ جارٍ.",
+          "شغّل ساعة الإيقاف بزرها واترك العدّاد يجمع طوال فترة العدّ المعلنة كاملة، 60 ثانية من زمن التجربة، ثم أوقفها قرب 60.0 قدر استطاعتك: زمنك أنت هو ما يُسجَّل ويُحسب به المعدّل. والتسجيل لا يُقبل إلا لعدّ أكمل الفترة المعلنة كاملة: لو أوقفت الساعة مبكرًا أعد تشغيلها من حيث توقفت ليكمل العدّاد جمعه حتى 60.0 ثانية.",
+          "اضغط زر تسجيل عدّ الخلفية: تحفظ المنصة لهذا المصدر العدد والزمن ومعدّل الخلفية المحسوب منهما مختومًا بالمصراع مغلقًا، وهو ما ستطرحه من كل صف لاحق لهذا المصدر.",
+          "افتح المرحلة الثانية من شريحة المرحلة، ثم المس غطاء مصراع الرصاص حتى يرتفع عن المصدر تمامًا ويستقر مفتوحًا: ما دام المصراع مغلقًا أو يتحرك لا يُسجَّل أي صف في هذه المرحلة. اسحب عربة المصدر بيدك على امتداد القضيب حتى تقف على مسافتك الأولى واقرأها على تدريج السنتيمتر في المشهد وفي الشريط المكبر أسفله وفي نافذة المسافة، وللضبط الدقيق المس وسادتي خطوة السنتيمتر ±1 سم بجانب النافذة: كل ضغطة سنتيمتر واحد عند الضغط نفسه.",
+          "عُدّ بالطريقة نفسها وبالفترة نفسها بالضبط، 60 ثانية من زمن التجربة، ثم سجّل العدّ: يحفظ الصف في جدول هذا المصدر (افتحه بزر الجدول داخل مساحة العمل) المسافة والعدد الكلي والمعدّل المصحح بخلفية هذا المصدر مختومًا بالمصراع مفتوحًا.",
+          "كرر عند خمس مسافات مختلفة على الأقل منتشرة على القضيب، وبينها حتمًا المسافتان المعلنتان 15 و30 سم، ومسافة عند 35 سم أو أبعد. وباللوحة المفاتيح: اضغط مساحة العمل للتركيز، والأسهم الأفقية تختار العنصر (المصادر، مفتاح الطاقة، العربة، المصراع، الوسادتان)، والرأسية تحرك العربة سنتيمترًا سنتيمترًا، والإدخال يشغّل العنصر المختار.",
+          "انزل إلى الرسم والاستخراج أسفل مساحة العمل: اقرأ ثابت مصدرك من الميل، ونسبة معدّليك عند 15 و30 سم مقابل تنبؤ التربيع العكسي 4، ثم اضغط زر إنهاء التجربة."
+        ],
+        extract:"تحسب المنصة معدّل كل صف من عددك وزمنك أنت، وتطرح منه معدّل خلفية هذا المصدر المقاس، ثم ترسم المعدّل المصحح مقابل 1000 على مربع المسافة وتُمرّر خط أفضل مطابقة بالمربعات الصغرى: ميله مضروبًا في 1000 هو ثابت مصدرك K، وتقارنه المنصة بثابت هذا المصدر الحقيقي مع نسبة الفرق. وتقارن أيضًا نسبة معدّليك المصححين عند 15 و30 سم بالتنبؤ الدقيق لقانون التربيع العكسي: مضاعفة المسافة تجعل المعدّل الربع، فالنسبة 4 بالضبط، مع نسبة الفرق.",
+        watch:"أخطاء شائعة: تخطي قياس خلفية المصدر المركب أو قياسها بعد المصدر، فكل عدّ يشمل الخلفية والطرح لا يصح إلا بخلفية مقاسة للمصدر نفسه في الجلسة نفسها، ولكل مصدر على الصينية خلفيته الخاصة المحفوظة معه. وتسجيل الخلفية والمصراع مفتوح أو صف مصدر والمصراع مغلق: المنصة ترفض الاثنين، فحالة المصراع جزء من القياس نفسه وتُختم على كل صف. وتغيير فترة العدّ بين الصفوف أو الاكتفاء بعدّ قصير: الفترة المختلفة تجعل الأعداد غير قابلة للمقارنة، والعدّ القصير عند المسافات البعيدة أعداده صغيرة والخلفية جزء كبير منها فتتشوه معدّلاته، ولهذا لا يُسجَّل إلا عدّ الفترة الكاملة. وتغيير المسافة بسحب العربة أو بالوسادتين أو تحريك المصراع في منتصف العدّ: كلها تصفّر العدّاد والساعة، فأكمل عدّ كل مسافة حتى النهاية والمصراع مستقر."
+      },
+      en:{
+        aim:"To measure the count rate of a radioactive source at several distances after subtracting the background, and to test the inverse square law for radiation.",
+        idea:"A point source radiates in every direction, so its energy spreads over the surface of a sphere that grows with the square of the distance, and the rate reaching the counter falls with the square of the distance, not with the distance itself. But the counter never counts the source alone: background radiation from rocks and the cosmos adds its counts to every measurement, so any count without a background subtraction measures the source and the environment together. That is why the order is compulsory for every source: background first with the shutter closed, then the source with the shutter open, and the subtraction applied to every row. On the tray stand three cobalt-60 sources, each with its own background and constant from the bench's own generator sets, and each source keeps its own measured background, table, graphs and extraction; completing one source satisfies the goal of the experiment.",
+        steps:[
+          "Tap the first source on the tray at the top left of the workspace to fit it, then tap the drawn power rocker on the counter unit at the top right to switch it on, and stay in stage one: the lead shutter is slid closed over the source on its carriage, so the counter now counts background radiation alone. The shutter is worked by tapping its drawn lead cover over the source in the scene, and it really slides until it settles; moving it resets any count in progress.",
+          "Start the stopwatch with its own button and let the counter accumulate for the full stated counting interval, 60 seconds of experiment time, then stop it as close to 60.0 as you can: your own time is what is recorded and what the rate is computed from. Recording is accepted only for a count that completes the full stated interval: if you stop the watch early, restart it where it stopped and the counter will keep accumulating until 60.0 seconds.",
+          "Press Record the background count: the bench stores for this source the count, the time, and the background rate computed from them, stamped with the shutter closed, which it will subtract from every later row of this source.",
+          "Open stage two from the stage chip, then tap the lead shutter cover until it sits fully clear of the source and settles open: while the shutter is closed or still moving, no row of this stage is recorded. Drag the source carriage by hand along the rail until it stands on your first distance and read it on the centimetre scale in the scene, on the enlarged strip below it and in the distance window; for fine adjustment tap the ±1 cm step pads beside the window: one tap is one centimetre, at the press itself.",
+          "Count in exactly the same way over exactly the same interval, 60 seconds of experiment time, then record the count: the row is stored in the table of this source (open it with the table button inside the workspace) with the distance, the total count, and the rate corrected by the background of this source, stamped with the shutter open.",
+          "Repeat at at least five different distances spread along the rail, necessarily including the two stated distances of 15 and 30 cm, and one distance at 35 cm or further. By keyboard: tap the workspace to focus it, the horizontal arrows choose the control (the sources, the power rocker, the carriage, the shutter, the two pads), the vertical arrows move the carriage centimetre by centimetre, and Enter operates the selected control.",
+          "Go down to the graph and extraction below the workspace: read your source constant from the slope, and your rate ratio at 15 and 30 cm against the inverse square prediction of 4, then press the finish button."
+        ],
+        extract:"The bench computes each row rate from your own count and time, subtracts the measured background rate of this source, then plots the corrected rate against 1000 over distance squared and fits a least squares line: its slope times 1000 is your source constant K, which the bench compares with the true constant of this source, with the percentage difference. It also compares your corrected rate ratio at 15 and 30 cm with the exact prediction of the inverse square law: doubling the distance quarters the rate, so the ratio is exactly 4, with the percentage difference.",
+        watch:"Common mistakes: skipping the background measurement of the fitted source or measuring it after the source, since every count includes the background and the subtraction is only valid with a background measured for this very source in the same session, and every source on the tray has its own background preserved with it. Recording the background with the shutter open, or a source row with the shutter closed: the bench refuses both, because the shutter state is part of the measurement itself and is stamped on every row. Changing the counting interval between rows, or settling for a short count: different intervals make the counts not directly comparable, and a short count at the far distances holds few counts with the background a large share of them, so its rates distort, which is why only a full interval count is recorded. And changing the distance, by dragging the carriage or by the pads, or moving the shutter in the middle of a count: all of them reset the counter and the watch, so finish each distance count to the end with the shutter settled."
+      }
+    }
+  }
+});
+LAB_BENCH_BUILDERS[36]=buildRu2Bench;
+LAB_BENCH_BUILDERS[41]=buildGm2Bench;
+</script>
+
 </body>
 
 </html>
