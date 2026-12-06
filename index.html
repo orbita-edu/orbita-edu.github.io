@@ -90186,6 +90186,958 @@ function paintCnd2Data(session){
   };
 }
 LAB_BENCH_BUILDERS[91]=buildCnd2Bench;
+/* ================================================================
+   FLUIDS ROUND F1 REBUILD (Experiments 7 and 8 only): the two
+   benches rebuilt to the platform's realistic-bench paradigm (one
+   unified workspace, direct manipulation only, readings stamped
+   from the standing displayed values, table behind the table
+   button inside the workspace, graph and extraction below it).
+
+   REGISTRATION PROOF (checked against the built page before this
+   rebuild): LAB_DEFS[7] and LAB_DEFS[8] both exist, are
+   method-form entries (init(session){...}, not return-style
+   inits) carrying full Arabic and English instructions, and
+   LAB_BENCH_BUILDERS[7] and LAB_BENCH_BUILDERS[8] were already
+   registered (to buildCapBench and buildViscBench), so neither
+   experiment fell back to the legacy estimation game. The
+   overrides below replace those two descriptors and builders
+   only; no other experiment is touched (6 keeps
+   buildDensityBench, 9 keeps buildPressBench).
+
+   MODEL CHANGE (one, declared): the shipped physics, constants,
+   gates, tolerances and scoring of both experiments are
+   unchanged (LAB_CAP_LIQUIDS, LAB_CAP_RADII, capRiseMm,
+   LAB_VISC, viscVel, viscEta and viscSlope are read, never
+   edited). The single extension is on Experiment 7's sample
+   axis: the shipped liquid set has only two members (water and
+   ethanol), and the samples rule of this rebuild requires at
+   least three samples on an axis the experiment itself offers,
+   so a third standard liquid is added on that axis only:
+   glycerol, rho = 1260 kg/m3, gamma = 0.063 N/m (standard
+   textbook values at 20 C), whose rises at the five shipped
+   radii are 34.0, 22.7, 17.0, 12.7 and 9.3 mm, clearly separated
+   from water (49.5, 33.0, 24.7, 18.6, 13.5 mm) and ethanol
+   (19.2, 12.8, 9.6, 7.2, 5.2 mm). Water and ethanol keep their
+   shipped constants exactly, and the gates (clamp lowered, five
+   distinct radii per liquid), the free least squares fit and
+   the score (100 minus the percentage error) are untouched.
+   What changed elsewhere is only the interaction: the typed
+   reading boxes of both benches are gone; Experiment 7's rise
+   is read on the drawn ruler and its magnified strip and the
+   record pad stamps the standing reading at the ruler's 1 mm
+   least count, and Experiment 8's diameter is read on the drawn
+   micrometer in the workspace and its time on the drawn
+   stopwatch the learner starts and stops with the watch pad
+   while the ball falls on the same time base, the record pad
+   stamping the standing micrometer diameter and the standing
+   watch time truncated to centiseconds exactly as displayed.
+
+   SAMPLES: Experiment 7's samples are its liquids, three after
+   the declared extension, each with its own preserved rows,
+   graph and extraction, and completing ONE liquid (five radii)
+   satisfies the goal. Experiment 8 has NO measured sample, by
+   nature, and none is invented: its unknown is the viscosity
+   of the one castor oil charge in the cylinder, whose density
+   is stated on the bench and whose viscosity is the hidden
+   target, exactly as the unknown of Experiment 71 is the
+   Stefan Boltzmann constant and of Experiment 73 the
+   mechanical equivalent of heat. The learner's variation axis
+   is the ball radius itself (four stated ball sizes), and
+   completing the four balls satisfies the goal.
+
+   GENERATOR-SPACE AUDIT (Node, run at build time over the
+   shipped formulas under the realistic learner procedure of
+   these benches): Experiment 7 is deterministic (3 liquids x
+   the 5 fixed radii); with the record stamping the rise at the
+   ruler's 1 mm least count, the extracted gamma error is 1.01
+   percent for water, 0.19 percent for ethanol and 0.67 percent
+   for glycerol; estimating to the nearest half millimetre the
+   worst is 0.69 percent (ethanol), and a systematic one least
+   count bias on every column changes nothing beyond the same
+   figures, so the worst careful learner error is 1.01 percent.
+   Experiment 8 is deterministic (the one oil x the 4 fixed
+   balls, true falls 11.68, 8.11, 4.56 and 2.92 s): with exact
+   micrometer diameters (every stated diameter sits exactly on
+   a graduation) and perfect taps at the two marks, the watch
+   truncated to centiseconds, the extracted eta is 0.6786 Pa s,
+   an error of 0.21 percent; an adversarial residual timing
+   error (stop minus start) of plus or minus 0.05 s on every
+   ball, worst of all 16 sign combinations, gives 1.63 percent,
+   and plus or minus 0.10 s gives 3.05 percent, inside the 3.5
+   percent bound; a uniform residual shared by both taps
+   largely cancels (plus 0.06 s gives 1.49 percent). No NaN
+   anywhere in either space.
+   ================================================================ */
+
+/* ---------------- Experiment 7: capillary rise ---------------- */
+/* CAP2_LIQUIDS is this bench's liquid table: water and ethanol
+   are the shipped LAB_CAP_LIQUIDS entries themselves (read, not
+   copied), and glycerol is the one declared extension above.
+   CAP2.GEO is the single source of truth for every measurement
+   geometry value of this bench: the scene drawing, the pointer
+   hit tests, the ruler map and the magnified strip map all read
+   it, and every physical value is read from CAP2_LIQUIDS,
+   LAB_CAP_RADII and the shipped Jurin model, so a reading the
+   learner takes by eye from the drawing is the value the record
+   pad stamps (the standing displayed value: the meniscus level
+   read at the ruler's 1 mm least count). Physics stays at full
+   internal precision; only the display quantises, per the
+   ruler's resolution. */
+const CAP2_LIQUIDS={
+  water:LAB_CAP_LIQUIDS.water,
+  ethanol:LAB_CAP_LIQUIDS.ethanol,
+  glycerol:{ar:"جلسرين",en:"Glycerol",rho:1260,gamma:0.063}
+};
+const CAP2_KEYS=["water","ethanol","glycerol"];
+function cap2RiseMm(liqKey,rMm){
+  const L=CAP2_LIQUIDS[liqKey];
+  return 2*L.gamma/(L.rho*9.81*(rMm/1000))*1000;
+}
+function cap2DispH(liqKey,rMm){return Math.round(cap2RiseMm(liqKey,rMm));}
+const CAP2={
+  GEO:{W:800,H:540,
+    Y0:340,PPM:4.2,
+    TUBE_TOP:104,TUBE_BOT:424,TUBE_DY:-96,TUBE_CX:i=>118+i*76,
+    BAR_Y:118,BAR_DY:-56,ROD_X:496,
+    BENCH_Y:460,
+    STRIP:{x:20,w:470,y:502,win:14},
+    CONSOLE:{x:536,y:40,w:248,h:290},
+    CELL:{x0:544,y:88,w:76,h:40,gap:6},
+    RPAD:{x:544,y:196,w:232,h:54}
+  },
+  LIQ_FILL:{water:["rgb(150,195,225)","rgb(84,150,205)"],ethanol:["rgb(240,219,150)","rgb(216,175,84)"],glycerol:["rgb(176,219,176)","rgb(110,178,110)"]}
+};
+function cap2MenY(b,r){const G=CAP2.GEO;return G.Y0-cap2RiseMm(b.liq,r)*G.PPM;}
+function cap2StripWin(b){
+  const S=CAP2.GEO.STRIP,c=cap2DispH(b.liq,LAB_CAP_RADII[b.tube]);
+  return Math.max(0,Math.min(60-S.win,c-S.win/2));
+}
+function cap2StripInner(session){
+  const b=session.bench,G=CAP2.GEO,S=G.STRIP,w0=cap2StripWin(b);
+  const X=v=>S.x+(v-w0)/S.win*S.w;
+  const trueH=cap2RiseMm(b.liq,LAB_CAP_RADII[b.tube]);
+  let s=`<text class="ins-num-sm" x="${S.x}" y="${S.y-24}">${T("شريط المسطرة المكبّر (mm) للأنبوب المختار: اقرأ أسفل المنحنى الهلالي عند الخط الأحمر لأقرب 1","The magnified ruler strip (mm) for the selected tube: read the bottom of the meniscus at the red line to the nearest 1")}</text>`;
+  s+=`<line x1="${S.x}" y1="${S.y}" x2="${S.x+S.w}" y2="${S.y}" stroke="var(--ink)" stroke-width="1.6"/>`;
+  for(let k=0;k<=S.win*2;k++){
+    const v=w0+k*0.5,x=X(v),whole=Math.abs(v-Math.round(v))<1e-9;
+    s+=`<line x1="${x.toFixed(1)}" y1="${S.y}" x2="${x.toFixed(1)}" y2="${S.y+(whole?13:7)}" stroke="var(--ink)" stroke-width="${whole?1.1:0.7}"/>`;
+    if(whole&&Math.round(v)%2===0)s+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="${S.y+28}" text-anchor="middle" style="font-size:9.5px" dir="ltr">${Math.round(v)}</text>`;
+  }
+  session.rows.filter(r=>r.liq===b.liq).map(r=>r.h).forEach(hv=>{
+    if(hv>=w0&&hv<=w0+S.win){
+      const px=X(hv);
+      s+=`<line x1="${px.toFixed(1)}" y1="${S.y-12}" x2="${px.toFixed(1)}" y2="${S.y+3}" stroke="var(--teal)" stroke-width="1.7" stroke-dasharray="3.5 2.5"/>`;
+    }
+  });
+  if(b.clampDown){
+    const mx=X(trueH);
+    s+=`<line x1="${mx.toFixed(1)}" y1="${S.y-13}" x2="${mx.toFixed(1)}" y2="${S.y+15}" stroke="var(--red)" stroke-width="2.2"/><polygon points="${(mx-5).toFixed(1)},${S.y-13} ${(mx+5).toFixed(1)},${S.y-13} ${mx.toFixed(1)},${S.y-6}" fill="var(--red)"/>`;
+  }else{
+    s+=`<text class="ins-num-sm" x="${S.x+S.w/2}" y="${S.y-8}" text-anchor="middle">${T("المشبك مرفوع: لا صعود بعد","The clamp is raised: no rise yet")}</text>`;
+  }
+  return s;
+}
+function cap2SelRect(session){
+  const b=session.bench;if(session.finished)return "";
+  const G=CAP2.GEO,dash=`fill="none" stroke="var(--teal-d)" stroke-width="2.2" stroke-dasharray="7 5" rx="8"`;
+  if(b.sel==="liq"){const i=CAP2_KEYS.indexOf(b.liq),C=G.CELL;return `<rect x="${C.x0+i*(C.w+C.gap)-3}" y="${C.y-3}" width="${C.w+6}" height="${C.h+6}" ${dash}/>`;}
+  if(b.sel==="tube"){const cx=G.TUBE_CX(b.tube),dy=b.clampDown?0:G.TUBE_DY;return `<rect x="${cx-17}" y="${G.TUBE_TOP+dy-6}" width="34" height="${G.TUBE_BOT-G.TUBE_TOP+12}" ${dash}/>`;}
+  if(b.sel==="clamp"){const ky=G.BAR_Y+(b.clampDown?0:G.BAR_DY);return `<rect x="${G.ROD_X-34}" y="${ky-32}" width="68" height="64" ${dash}/>`;}
+  if(b.sel==="rec"){const P=G.RPAD;return `<rect x="${P.x-3}" y="${P.y-3}" width="${P.w+6}" height="${P.h+6}" ${dash}/>`;}
+  return "";
+}
+function cap2SceneInner(session){
+  const b=session.bench,G=CAP2.GEO;
+  const down=!!b.clampDown,dy=down?0:G.TUBE_DY,hy=down?0:G.BAR_DY;
+  const lf=CAP2.LIQ_FILL[b.liq];
+  let inner=`<defs>
+    <linearGradient id="cap2GlassG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".34"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".07"/><stop offset="1" stop-color="#ffffff" stop-opacity=".24"/></linearGradient>
+    <linearGradient id="cap2LiqG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lf[0]}"/><stop offset="1" stop-color="${lf[1]}"/></linearGradient>
+    <linearGradient id="cap2MetalG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa2a8"/><stop offset=".5" stop-color="#dde2e6"/><stop offset="1" stop-color="#79828a"/></linearGradient>
+   </defs>`;
+  inner+=`<text class="ins-num-sm" x="20" y="24">${T("التوتر السطحي بالصعود الشعري: خمسة أنابيب في حوض السائل، ومسطرة صفرها عند سطح السائل نفسه","Surface tension by capillary rise: five tubes in the liquid reservoir, and a ruler whose zero is at the liquid surface itself")}</text>`;
+  /* bench slab */
+  inner+=`<ellipse cx="240" cy="${G.BENCH_Y+4}" rx="215" ry="4.5" fill="#000" opacity=".10"/>`;
+  inner+=`<rect class="pp-bench" x="8" y="${G.BENCH_Y}" width="500" height="8"/><rect class="pp-benchfront" x="8" y="${G.BENCH_Y+8}" width="500" height="10"/>`;
+  /* ruler plate */
+  let ticks="";
+  for(let mm=0;mm<=60;mm++){
+    const y=G.Y0-mm*G.PPM,len=mm%10===0?15:(mm%5===0?10:5.5);
+    ticks+=`<line class="${mm%10===0?"ins-tick-l":"ins-tick"}" x1="52" y1="${y.toFixed(1)}" x2="${(52-len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    if(mm%10===0)ticks+=`<text class="ins-num-sm" x="24" y="${(y+3).toFixed(1)}" text-anchor="middle">${mm}</text>`;
+  }
+  inner+=`<rect class="ins-plate" x="8" y="80" width="48" height="268" rx="3"/><rect class="pp-shade" x="10" y="82" width="7" height="264" rx="3"/>${ticks}<text class="ins-lc" x="30" y="70" text-anchor="middle">mm</text>`;
+  /* reservoir */
+  inner+=`<path d="M68 ${G.Y0} Q 240 ${(G.Y0+5).toFixed(1)} 412 ${G.Y0} L412 438 Q412 452 398 452 L82 452 Q68 452 68 438 Z" fill="url(#cap2LiqG)" opacity=".55"/>`;
+  inner+=`<path class="ins-glass" d="M64 300 L64 440 Q64 456 80 456 L400 456 Q416 456 416 440 L416 300"/>`;
+  inner+=`<path d="M64 300 Q240 307 416 300" fill="none" stroke="var(--muted)" stroke-width="2"/>`;
+  inner+=`<path d="M68 ${G.Y0} Q 240 ${(G.Y0+5).toFixed(1)} 412 ${G.Y0} L412 438 Q412 452 398 452 L82 452 Q68 452 68 438 Z" fill="url(#cap2LiqG)" opacity=".30"/>`;
+  inner+=`<path class="ins-meniscus" d="M68 ${G.Y0} Q 240 ${(G.Y0+5).toFixed(1)} 412 ${G.Y0}"/>`;
+  inner+=`<line class="ins-datum" x1="56" y1="${G.Y0}" x2="416" y2="${G.Y0}" opacity=".5"/>`;
+  inner+=`<circle cx="120" cy="${G.Y0+26}" r="2.1" fill="#ffffff" opacity=".5"/><circle cx="330" cy="${G.Y0+38}" r="1.6" fill="#ffffff" opacity=".45"/>`;
+  inner+=`<rect class="pp-glass" x="74" y="346" width="8" height="86" rx="4"/>`;
+  /* tubes, collars and radius chips */
+  let tubes="",collars="",chips="";
+  LAB_CAP_RADII.forEach((r,i)=>{
+    const cx=G.TUBE_CX(i),sel=i===b.tube;
+    const iw=2.2+r*2.6,ow=iw+2.4;
+    const wall=sel?`stroke="var(--amber)" stroke-width="2.6"`:`stroke="var(--muted)" stroke-width="1.7"`;
+    const menY=cap2MenY(b,r),edge=menY-2.2;
+    tubes+=`${sel?`<rect x="${(cx-ow-3.5).toFixed(1)}" y="${(G.TUBE_TOP+dy-4).toFixed(1)}" width="${(2*ow+7).toFixed(1)}" height="${G.TUBE_BOT-G.TUBE_TOP+8}" rx="5" fill="var(--amber)" opacity=".08"/>`:""}
+    <rect x="${(cx-ow).toFixed(1)}" y="${(G.TUBE_TOP+dy).toFixed(1)}" width="${(2*ow).toFixed(1)}" height="${G.TUBE_BOT-G.TUBE_TOP}" fill="url(#cap2GlassG)"/>
+    ${down?`<rect x="${(cx-iw).toFixed(1)}" y="${edge.toFixed(1)}" width="${(2*iw).toFixed(1)}" height="${(G.TUBE_BOT-edge).toFixed(1)}" fill="url(#cap2LiqG)" opacity=".92"/>
+    <path class="ins-meniscus" d="M ${(cx-iw).toFixed(1)} ${edge.toFixed(1)} Q ${cx} ${(menY+2.2).toFixed(1)} ${(cx+iw).toFixed(1)} ${edge.toFixed(1)}"/>`:""}
+    <line x1="${(cx-ow).toFixed(1)}" y1="${(G.TUBE_TOP+dy).toFixed(1)}" x2="${(cx-ow).toFixed(1)}" y2="${(G.TUBE_BOT+dy).toFixed(1)}" ${wall}/>
+    <line x1="${(cx+ow).toFixed(1)}" y1="${(G.TUBE_TOP+dy).toFixed(1)}" x2="${(cx+ow).toFixed(1)}" y2="${(G.TUBE_BOT+dy).toFixed(1)}" ${wall}/>
+    <ellipse cx="${cx}" cy="${(G.TUBE_TOP+dy).toFixed(1)}" rx="${ow.toFixed(1)}" ry="2.6" fill="none" ${wall}/>
+    ${down?"":`<ellipse cx="${cx}" cy="${(G.TUBE_BOT+dy).toFixed(1)}" rx="${ow.toFixed(1)}" ry="2.6" fill="none" ${wall}/>`}
+    <rect x="${(cx-ow+1.3).toFixed(1)}" y="${(G.TUBE_TOP+dy+12).toFixed(1)}" width="1.8" height="270" rx=".9" fill="#ffffff" opacity=".20"/>`;
+    collars+=`<rect x="${(cx-ow-1.6).toFixed(1)}" y="${(G.BAR_Y+hy-4).toFixed(1)}" width="${(2*ow+3.2).toFixed(1)}" height="9.2" rx="2" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".5"/>`;
+    chips+=`<rect x="${cx-19}" y="30" width="38" height="19" rx="9.5" fill="var(--surface)" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?2:1.2}"/>
+    <text class="ins-num-sm" x="${cx}" y="43.5" text-anchor="middle" ${sel?`style="fill:var(--amber);font-weight:700"`:""}>${r.toFixed(2)}</text>`;
+  });
+  inner+=tubes;
+  /* stand rod, clamp bar and screw knob */
+  inner+=`<rect x="${G.ROD_X-3}" y="10" width="6" height="442" fill="url(#cap2MetalG)" stroke="var(--ink)" stroke-width=".8"/>`;
+  inner+=`<rect x="466" y="446" width="60" height="7" rx="2" fill="url(#cap2MetalG)" stroke="var(--ink)" stroke-width="1"/>`;
+  inner+=`<rect x="100" y="${(G.BAR_Y+hy-3).toFixed(1)}" width="${G.ROD_X-100}" height="6" rx="3" fill="url(#cap2MetalG)" stroke="var(--ink)" stroke-width="1"/>`;
+  inner+=`<rect x="${G.ROD_X-9}" y="${(G.BAR_Y+hy-9).toFixed(1)}" width="18" height="18" rx="3" fill="url(#cap2MetalG)" stroke="var(--ink)" stroke-width="1"/>`;
+  inner+=`<circle cx="${G.ROD_X}" cy="${(G.BAR_Y+hy).toFixed(1)}" r="15" fill="url(#cap2MetalG)" stroke="var(--ink)" stroke-width="1.1"/>
+   <g transform="rotate(${down?90:0} ${G.ROD_X} ${(G.BAR_Y+hy).toFixed(1)})"><line x1="${G.ROD_X-10}" y1="${(G.BAR_Y+hy).toFixed(1)}" x2="${G.ROD_X+10}" y2="${(G.BAR_Y+hy).toFixed(1)}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></g>
+   <circle cx="${G.ROD_X}" cy="${(G.BAR_Y+hy).toFixed(1)}" r="2" fill="var(--surface2)" stroke="var(--ink)" stroke-width=".8"/>`;
+  inner+=collars+chips;
+  inner+=`<text class="ins-num-sm" transform="rotate(-90 516 250)" x="516" y="250" text-anchor="middle" style="font-size:9px">${T("برغي المشبك: المسه للإنزال أو الرفع","clamp screw: tap to lower or raise")}</text>`;
+  /* console: liquid cells and the record pad */
+  const C=G.CONSOLE,CELL=G.CELL,RP=G.RPAD,L=CAP2_LIQUIDS[b.liq];
+  inner+=`<rect x="${C.x}" y="${C.y}" width="${C.w}" height="${C.h}" rx="12" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.4"/>`;
+  inner+=`<text class="ins-num-sm" x="${C.x+C.w/2}" y="${C.y+24}" text-anchor="middle">${T("وحدة القياس والتحكم","Measurement and control unit")}</text>`;
+  inner+=`<text class="ins-lc" x="${C.x+C.w/2}" y="${CELL.y-8}" text-anchor="middle">${T("السائل: المس خليته","Liquid: tap its cell")}</text>`;
+  CAP2_KEYS.forEach((k,i)=>{
+    const cx0=CELL.x0+i*(CELL.w+CELL.gap),on=k===b.liq,f=CAP2.LIQ_FILL[k];
+    inner+=`<g><rect x="${cx0}" y="${CELL.y}" width="${CELL.w}" height="${CELL.h}" rx="9" fill="${f[1]}" fill-opacity="${on?0.85:0.4}" stroke="${on?"var(--amber)":"var(--ink)"}" stroke-width="${on?2.4:1.2}"/>
+     <rect x="${cx0+5}" y="${CELL.y+5}" width="${CELL.w-10}" height="12" rx="6" fill="${f[0]}" opacity=".8"/>
+     <text x="${cx0+CELL.w/2}" y="${CELL.y+31}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">${LANG==="en"?CAP2_LIQUIDS[k].en:CAP2_LIQUIDS[k].ar}</text></g>`;
+  });
+  inner+=`<text class="ins-num-sm" x="${C.x+C.w/2}" y="${CELL.y+CELL.h+24}" text-anchor="middle">ρ = ${L.rho} kg/m³</text>`;
+  inner+=`<text class="ins-num-sm" x="${C.x+C.w/2}" y="${CELL.y+CELL.h+44}" text-anchor="middle">${T("الأنبوب المختار ","Selected tube ")}r = ${LAB_CAP_RADII[b.tube].toFixed(2)} mm</text>`;
+  inner+=`<g opacity="${down?1:0.5}"><rect x="${RP.x}" y="${RP.y}" width="${RP.w}" height="${RP.h}" rx="8" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
+   <text x="${RP.x+RP.w/2}" y="${RP.y+22}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">${T("تسجيل الصف","Record row")}</text>
+   <text class="ins-lc" x="${RP.x+RP.w/2}" y="${RP.y+39}" text-anchor="middle">${T("يُختم ارتفاع الأنبوب المختار كما يقف على المسطرة","the selected tube's rise is stamped as it stands on the ruler")}</text></g>`;
+  inner+=`<text class="ins-num-sm" x="${C.x+C.w/2}" y="${RP.y+RP.h+24}" text-anchor="middle">${T("المشبك: ","Clamp: ")}${down?T("منخفض، والأنابيب في السائل","lowered, the tubes are in the liquid"):T("مرفوع، والأنابيب خارج السائل","raised, the tubes are out of the liquid")}</text>`;
+  inner+=`<text class="ins-num-sm" x="${C.x+C.w/2}" y="${RP.y+RP.h+44}" text-anchor="middle">${T("صفوف هذا السائل: ","Rows for this liquid: ")}${session.rows.filter(r=>r.liq===b.liq).length} / 5</text>`;
+  inner+=`<g id="cap2StripG">${cap2StripInner(session)}</g>`;
+  inner+=cap2SelRect(session);
+  return inner;
+}
+/* ---------- F1 descriptor: Experiment 7, paradigm interaction ---------- */
+Object.assign(LAB_DEFS,{
+  7:{
+    n:7,kind:"bench",
+    formula:"h = \\frac{2\\gamma}{\\rho\\,g}\\cdot\\frac{1}{r}",
+    init(session){
+      session.bench={liq:"water",tube:2,gLiq:null,clampDown:false,sel:"liq",tblOpen:false};
+    },
+    instructions:{
+      ar:{
+        aim:"قياس التوتر السطحي γ لسائل بالصعود الشعري: خمسة أنابيب شعرية بأنصاف أقطار معلنة r تساوي 0.30 و0.45 و0.60 و0.80 و1.10 mm تقف في حوض السائل الذي تختاره من خلايا السوائل الثلاث على وحدة القياس (ماء وكثافته المعلنة ρ تساوي 1000 kg/m³، أو إيثانول ρ تساوي 789 kg/m³، أو جلسرين ρ تساوي 1260 kg/m³)، وتقرأ ارتفاع الصعود h في كل أنبوب بعينك على المسطرة المرسومة التي صفرها عند سطح السائل نفسه وعلى شريطها المكبّر أسفل المشهد، ثم ترسم h مقابل مقلوب نصف القطر 1/r فيخرج خط مستقيم ميله يساوي 2γ على (ρg)، فتستخرج γ من الميل في ρ في g على 2 وتقارنها بالقيمة المقبولة لسائلك التي تبقى مخفية حتى الاستخراج. أكمل سائلًا واحدًا بأنابيبه الخمسة لتسجيل نتيجتك، ولكل سائل صفوفه ورسمه واستخراجه المحفوظة على حدة.",
+        idea:"الفكرة أن سطح السائل يتصرف كغشاء مشدود، والتوتر السطحي γ قوة على وحدة الطول تعمل على تقليص مساحة السطح ما أمكن. حين يغمس أنبوب شعري رفيع في سائل يبلل جدرانه يلتصق السائل بالجدار ويصعد داخل الأنبوب حتى يتعادل وزن عمود السائل المرتفع مع قوة التوتر السطحي على محيط الأنبوب، فيعطي قانون جورين ارتفاع الصعود h يساوي ضعف γ مقسومًا على ρ في g في r. ولأن h يتناسب عكسيًا مع r، فالأنبوب الأضيق يصعد فيه السائل أعلى، ورسم h مقابل 1/r يحوّل هذا التناسب العكسي إلى خط مستقيم واحد ميله يحمل γ نفسها، فيقسم ميل الخط خطأ قراءة واحدة على مدى الأنابيب الخمسة كلها.",
+        steps:[
+          "اختر السائل بلمس خليته على وحدة القياس المرسومة يمين المشهد (ماء أو إيثانول أو جلسرين): لاحظ كثافته المعلنة ρ تحت الخلايا، فهي الرقم الذي ستدخل به في الاستخراج، وتغيير السائل يبدّل ارتفاعات الأنابيب كلها دفعة واحدة بينما تبقى صفوف كل سائل محفوظة على حدة.",
+          "أنزل المشبك بلمس برغي المشبك الدائري على عمود الحامل: المشبك يبدأ مرفوعًا وأطراف الأنابيب فوق سطح السائل فلا يوجد أي صعود والتسجيل مرفوض، ولمسك البرغي مرة أخرى يرفع المشبك ويوقف التسجيل حتى تنزله من جديد. راقب يد البرغي وهي تدور تسعين درجة مع كل حالة.",
+          "اختر الأنبوب بلمس رسمه نفسه في المشهد، أو بلمس شريحة نصف قطره فوقه: الأنبوب المختار يُحاط بإطار كهرماني ويظهر نصف قطره المعلن r على وحدة القياس، وشريط المسطرة المكبّر أسفل المشهد يتمركز حول ارتفاعه هو.",
+          "اقرأ ارتفاع الصعود h بعينك: على المسطرة الرأسية يسار الحوض صفرها عند مستوى سطح السائل في الحوض نفسه وتدريجها بالملليمتر، وسطح العمود داخل الأنبوب هلالي مقعر فالقراءة عند أسفل المنحنى الهلالي. وأكّد قراءتك على شريط المسطرة المكبّر أسفل المشهد حيث يقف الخط الأحمر عند أسفل هلال الأنبوب المختار، والقراءة الصادقة لأقرب ملليمتر واحد فهو أصغر تدريج المسطرة.",
+          "سجّل الصف بلمس وسادة «تسجيل الصف» على وحدة القياس (أو زر التسجيل أسفل مساحة العمل): تختم المنصة نصف قطر الأنبوب وقراءة ارتفاعه الواقفة على تدريج المسطرة كما قرأتها عينك، بلا كتابة في أي خانة، وتبقى للصفوف المسجلة علامات خضراء متقطعة على الشريط المكبّر. تسجيل الأنبوب نفسه مرة أخرى يستبدل صفّه القديم.",
+          "كرر مع الأنابيب الخمسة كلها حتى تكتمل صفوف سائلك الخمسة بأنصاف أقطار مختلفة، ثم افتح جدول القراءات من زره داخل مساحة العمل للمراجعة، وانزل إلى قسم الرسم والاستخراج أسفل مساحة العمل: اختر سائلك من شرائح السوائل هناك إن سجلت أكثر من سائل، واقرأ خطوات الاستخراج بأرقامك (مدى مقلوبات أنصاف الأقطار وتغيّر ارتفاع الخط والميل ثم γ من الميل في ρ في g على 2) وقارن توترك المستخرج بالقيمة المقبولة التي تُكشف هناك، ثم اضغط زر «إنهاء التجربة وحفظ النتيجة»."
+        ],
+        extract:"من أرقامك أنت: ترسم المنصة نقاط h مقابل 1/r لصفوف سائلك الخمسة وتلائمها بخط أفضل مطابقة بالمربعات الصغرى، والميل يساوي تغيّر ارتفاع الخط Δh عبر مدى مقلوبات أنصاف أقطارك Δ(1/r) مقسومًا عليه، ولأن الميل يساوي 2γ على (ρg) فالتوتر المستخرج هو γ يساوي الميل مضروبًا في ρ في g مقسومًا على 2، مع تحويل الميل من mm² إلى m² بضربه في 10 أس سالب 6، وكثافة سائلك المعلنة وg تساوي 9.81 مطبوعتان بأرقامهما في اللوحة. تُقارن γ المستخرجة بالقيمة المقبولة لسائلك وتُحسب نتيجتك 100 ناقص نسبة الخطأ. والبوابات معلنة وصادقة: لا تسجيل والمشبك مرفوع لأن أطراف الأنابيب فوق السطح فلا صعود أصلًا يمكن قراءته؛ ولا استخراج قبل خمسة صفوف بأنصاف أقطار مختلفة لسائل واحد لأن الميل يحتاج مدى مقلوبات الأنابيب الخمسة كلها؛ وصفّ سجّلته ثم بدّلت قراءته يُستبدل لا يتضاعف.",
+        watch:"أخطاء شائعة: القراءة عند أعلى المنحنى الهلالي أو عند حافته بدل أسفله، فالقراءة الصادقة عند أسفل الهلال المقعر على مستوى عينك. وقراءة الارتفاع من سطح سائل آخر غير سطح الحوض الذي عنده صفر المسطرة. والتسجيل قبل إنزال المشبك أو بعد رفعه من جديد، فبلا غمر لا صعود. والخلط بين السوائل عند تبديل الخلية في منتصف العمل، فكل سائل له صفوفه المحفوظة ورسمه واستخراجه. والظن أن خط الرسم يجب أن يمر بنقطة الأصل حتمًا: خط أفضل المطابقة هنا حرّ لأن أخطاء القراءة الصغيرة عند الأنابيب الواسعة ذات الصعود القصير تزيحه قليلًا، والميل وحده هو ما يحمل γ. وحذف صفوف من الجدول حتى تسقط بوابة الخمسة صفوف بعد اكتمالها."
+      },
+      en:{
+        aim:"To measure the surface tension gamma of a liquid by capillary rise: five capillary tubes of stated radii r equal to 0.30, 0.45, 0.60, 0.80 and 1.10 mm stand in a reservoir of the liquid you choose from the three liquid cells on the measurement unit (water, of stated density rho equal to 1000 kg/m3, or ethanol, rho equal to 789 kg/m3, or glycerol, rho equal to 1260 kg/m3), and you read the rise height h in every tube with your eye on the drawn ruler, whose zero is at the liquid surface itself, and on its magnified strip below the scene, then plot h against the reciprocal of the radius, 1/r, obtaining a straight line whose slope equals 2 gamma over (rho g), extract gamma as the slope times rho times g over 2, and compare it with the accepted value for your liquid, which stays hidden until the extraction. Complete one liquid with its five tubes to record your result, and every liquid keeps its own rows, graph and extraction separately.",
+        idea:"The idea is that the surface of a liquid behaves like a stretched membrane, and surface tension gamma is a force per unit length that works to shrink the surface area as much as possible. When a thin capillary tube dips into a liquid that wets its walls, the liquid clings to the wall and climbs inside the tube until the weight of the risen column balances the surface tension force around the tube's rim, and Jurin's law gives the rise h as twice gamma divided by rho times g times r. Because h is inversely proportional to r, the narrower the tube the higher the liquid climbs, and plotting h against 1/r turns that inverse proportion into a single straight line whose slope carries gamma itself, so the slope of the line divides the error of one reading over the span of all five tubes.",
+        steps:[
+          "Choose the liquid by touching its cell on the drawn measurement unit at the right of the scene (water, ethanol or glycerol): note its stated density rho under the cells, for that is the number that will enter your extraction, and changing the liquid changes the heights in all the tubes at once, while the rows of every liquid are kept separately.",
+          "Lower the clamp by touching the round clamp screw knob on the stand rod: the clamp starts raised, with the tube ends above the liquid surface, so there is no rise at all and recording is refused, and touching the knob again raises the clamp and pauses recording until you lower it again. Watch the handle of the screw turn by ninety degrees with each state.",
+          "Choose a tube by touching its own drawing in the scene, or by touching its radius chip above it: the selected tube is framed in amber, its stated radius r appears on the measurement unit, and the magnified ruler strip below the scene centres on its height.",
+          "Read the rise height h with your eye: on the vertical ruler at the left of the reservoir, its zero is at the level of the liquid surface in the reservoir itself and its graduations are in millimetres, and the surface of the column inside a tube is a concave meniscus, so the reading is at the bottom of the meniscus. Confirm your reading on the magnified ruler strip below the scene, where the red line stands at the bottom of the meniscus of the selected tube, and the honest reading is to the nearest one millimetre, the least count of the ruler.",
+          "Record the row by touching the record row pad on the measurement unit (or the record button below the workspace): the bench stamps the radius of the tube and its standing rise reading on the ruler's graduations, exactly as your eye read it, with no typing in any box, and recorded rows leave dashed teal ticks on the magnified strip. Recording the same tube again replaces its old row.",
+          "Repeat with all five tubes until the five rows of your liquid at different radii are complete, then open the readings table from its button inside the workspace to review, and go down to the graph and extraction section below the workspace: choose your liquid from the liquid chips there if you recorded more than one, read the extraction steps with your own numbers (the span of your reciprocal radii, the change of the line's rise, the slope, then gamma from the slope times rho times g over 2), compare your extracted tension with the accepted value revealed there, then press the finish the experiment and save my result button."
+        ],
+        extract:"From your own numbers: the bench plots your points of h against 1/r for the five rows of your liquid and fits them with a least squares best fit line, and the slope is the change of the line's rise, delta h, across the span of your reciprocal radii, delta (1/r), divided by that span, and because the slope equals 2 gamma over (rho g), the extracted tension is gamma equal to the slope times rho times g divided by 2, with the slope converted from mm2 to m2 by multiplying by ten to the minus six, and the stated density of your liquid and g equal to 9.81 printed with their numbers in the panel. Your extracted gamma is compared with the accepted value for your liquid, and your score is 100 minus the percentage error. The gates are stated and honest: no recording while the clamp is raised, because the tube ends sit above the surface and there is no rise at all to read; no extraction before five rows at different radii for one liquid, because the slope needs the span of all five reciprocal radii; and a row you recorded and then re-measured is replaced, not duplicated.",
+        watch:"Common mistakes: reading at the top of the meniscus or at its edge instead of its bottom, for the honest reading is at the bottom of the concave meniscus at eye level. Reading the height from a liquid surface other than the reservoir surface at which the ruler's zero stands. Recording before lowering the clamp, or after raising it again, for without immersion there is no rise. Mixing liquids up when switching the cell in the middle of the work, for every liquid keeps its own preserved rows, graph and extraction. Thinking the graph line must pass exactly through the origin: the best fit line here is free, because small reading errors at the wide tubes with their short rises shift it slightly, and the slope alone is what carries gamma. And deleting rows from the table until the five row gate falls after it was complete."
+      }
+    }
+  }
+});
+
+/* ---------- Exp 7 F1 bench builder ---------- */
+function buildCap2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(b.clampDown===undefined)b.clampDown=false;
+  if(b.sel===undefined)b.sel="liq";
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="cap2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="cap2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل تجربة الصعود الشعري: المس خلية السائل على وحدة القياس لتبديل السائل، والمس برغي المشبك على الحامل لإنزال الأنابيب أو رفعها، والمس أي أنبوب لاختياره، والمس وسادة التسجيل لختم صفّه، والأسهم تنقّل الاختيار بين التحكمات واليمين واليسار يبدّلان السائل أو الأنبوب المختار","The capillary rise workspace: touch a liquid cell on the measurement unit to change the liquid, touch the clamp screw on the stand to lower or raise the tubes, touch any tube to select it, touch the record pad to stamp its row, and the arrow keys move the selection between the controls, with right and left changing the selected liquid or tube")}"><svg id="cap2Svg" viewBox="0 0 ${CAP2.GEO.W} ${CAP2.GEO.H}" style="touch-action:none" role="img" aria-label="${T("منصة صعود شعري واقعية: حوض سائل فيه خمسة أنابيب شعرية في مشبك على حامل ببرغي، ومسطرة ملليمترية صفرها عند سطح السائل وشريط مقياس مكبّر، ووحدة قياس مرسومة فيها خلايا السوائل الثلاث ووسادة تسجيل","A realistic capillary rise bench: a liquid reservoir with five capillary tubes in a clamp on a stand with a screw, a millimetre ruler with its zero at the liquid surface and a magnified scale strip, and a drawn measurement unit with the three liquid cells and a record pad")}"></svg></div>
+   <div id="cap2Read" style="margin-top:6px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+     <button type="button" class="btn ghost" id="cap2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="cap2RecBtn" style="flex:1;min-height:52px;min-width:150px">${T("تسجيل الصف","Record row")}</button>
+   </div>
+   <p class="small lab-hint" id="cap2Hint"></p>
+   <div id="cap2TblPanel" style="display:none"></div>
+   <div id="cap2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#cap2Hint");
+  const svg=q("#cap2Svg");
+  const paintScene=()=>{
+    if(svg)svg.innerHTML=cap2SceneInner(session);
+    const L=CAP2_LIQUIDS[b.liq];
+    const doneN=new Set(session.rows.filter(r=>r.liq===b.liq).map(r=>r.r)).size;
+    const st=q("#cap2State");
+    if(st)st.textContent=session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("السائل: ","Liquid: ")+(LANG==="en"?L.en:L.ar)+T(" · كثافته المعلنة "," · its stated density ")+"ρ = "+L.rho+" kg/m³"+T(" · الأنبوب المختار نصف قطره "," · the selected tube has radius ")+"r = "+LAB_CAP_RADII[b.tube].toFixed(2)+" mm"+T(" · المشبك: "," · clamp: ")+(b.clampDown?T("منخفض، والأنابيب في السائل","lowered, the tubes are in the liquid"):T("مرفوع، والأنابيب خارج السائل","raised, the tubes are out of the liquid"))+T(" · سجلت "," · recorded ")+doneN+T(" من "," of ")+"5"+T(" أنابيب لهذا السائل"," tubes for this liquid");
+    const rd=q("#cap2Read");
+    if(rd){
+      rd.innerHTML=session.finished?`<p class="small" style="text-align:center;margin:0">${T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")}</p>`
+      :!b.clampDown?`<p class="small" style="text-align:center;margin:0">${T("المشبك مرفوع والأنابيب خارج السائل: المس برغي المشبك الدائري على عمود الحامل لإنزال الأنابيب في السائل، فمن دون الغمر لا يوجد صعود يمكن قراءته.","The clamp is raised and the tubes are out of the liquid: touch the round clamp screw knob on the stand rod to lower the tubes into the liquid, for without immersion there is no rise to read.")}</p>`
+      :`<p class="small" style="text-align:center;margin:0">${T("اختر أنبوبًا بلمسه، واقرأ ارتفاع صعوده عند أسفل المنحنى الهلالي على المسطرة أو على شريطها المكبّر، ثم المس وسادة التسجيل فتُختم قراءتك الواقفة لأقرب ملليمتر.","Choose a tube by touching it, read its rise at the bottom of the meniscus on the ruler or on its magnified strip, then touch the record pad and your standing reading is stamped to the nearest millimetre.")}</p>`;
+    }
+    const tb=q("#cap2TblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+session.rows.length+")";
+  };
+  const paint=()=>{paintScene();paintCap2Data(session);};
+  session._cap2Paint=paint;
+  const setLiq=k=>{
+    if(session.finished||b.liq===k)return;
+    b.liq=k;
+    hint.textContent=T("بدّلت السائل إلى ","You changed the liquid to ")+(LANG==="en"?CAP2_LIQUIDS[k].en:CAP2_LIQUIDS[k].ar)+T(": تغيّرت ارتفاعات الأنابيب كلها، وصفوف كل سائل محفوظة على حدة كما تركتها.",": the heights in all the tubes have changed, and the rows of every liquid are preserved separately, exactly as you left them.");
+    paint();
+  };
+  const toggleClamp=()=>{
+    if(session.finished)return;
+    b.clampDown=!b.clampDown;
+    hint.textContent=b.clampDown?T("أُنزل المشبك: دخلت أطراف الأنابيب في السائل وظهر الصعود الشعري في كل أنبوب، ويمكنك القراءة والتسجيل كالمعتاد.","The clamp is lowered: the tube ends are in the liquid and the capillary rise has appeared in every tube, and you can read and record as usual."):T("رُفع المشبك: خرجت أطراف الأنابيب من السائل واختفى الصعود، والتسجيل متوقف حتى تنزل المشبك من جديد.","The clamp is raised: the tube ends are out of the liquid and the rises have vanished, and recording is paused until you lower the clamp again.");
+    paintScene();
+  };
+  const record=()=>{
+    if(session.finished)return;
+    if(!b.clampDown){hint.textContent=T("المشبك مرفوع والأنابيب خارج السائل: أنزلها أولًا بلمس برغي المشبك على الحامل، فما دامت الأطراف فوق السطح فلا يوجد صعود شعري يمكن قراءته ولا يمكن تسجيل أي صف.","The clamp is raised and the tubes are out of the liquid: lower them first by touching the clamp screw on the stand, because while the ends sit above the surface there is no capillary rise to read and no row can be recorded.");return;}
+    const r=LAB_CAP_RADII[b.tube],h=cap2DispH(b.liq,r);
+    const row={liq:b.liq,r:r,h:h,inv:1/r};
+    const ix=session.rows.findIndex(rw=>rw.liq===row.liq&&rw.r===row.r);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    hint.textContent=T("سُجل الصف في الجدول: ","The row is recorded in the table: ")+(LANG==="en"?CAP2_LIQUIDS[b.liq].en:CAP2_LIQUIDS[b.liq].ar)+", r = "+r.toFixed(2)+" mm, h = "+h+" mm"+T(" كما وقف أسفل الهلال على المسطرة. اختر الأنبوب التالي واقرأ ارتفاعه.",", exactly as the bottom of the meniscus stood on the ruler. Choose the next tube and read its height.");
+    paint();
+  };
+  session._cap2Record=record;
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#cap2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#cap2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  q("#cap2RecBtn").onclick=()=>{b.sel="rec";record();};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through the
+     letterbox aware transform. Every tap acts at pointerdown
+     itself: a liquid cell switches the liquid, the clamp screw
+     toggles the clamp, a tube selects itself, the record pad
+     stamps the standing reading. Hit areas cover the whole
+     drawing of each control. */
+  const G=CAP2.GEO;
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/G.W,r.height/G.H);
+    const ox=(r.width-G.W*sc)/2,oy=(r.height-G.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const inRect=(p,x0,y0,x1,y1)=>p.x>=x0&&p.x<=x1&&p.y>=y0&&p.y<=y1;
+  if(svg){
+    svg.addEventListener("pointerdown",e=>{
+      if(session.finished)return;
+      const p=svgPt(e);
+      const RP=G.RPAD;
+      if(inRect(p,RP.x,RP.y,RP.x+RP.w,RP.y+RP.h)){b.sel="rec";record();e.preventDefault();return;}
+      const CELL=G.CELL;
+      for(let i=0;i<CAP2_KEYS.length;i++){
+        const cx0=CELL.x0+i*(CELL.w+CELL.gap);
+        if(inRect(p,cx0,CELL.y,cx0+CELL.w,CELL.y+CELL.h)){b.sel="liq";setLiq(CAP2_KEYS[i]);e.preventDefault();return;}
+      }
+      const ky=G.BAR_Y+(b.clampDown?0:G.BAR_DY);
+      if(inRect(p,G.ROD_X-34,ky-32,G.ROD_X+34,ky+32)){b.sel="clamp";toggleClamp();e.preventDefault();paintScene();return;}
+      const dy=b.clampDown?0:G.TUBE_DY;
+      for(let i=0;i<LAB_CAP_RADII.length;i++){
+        const cx=G.TUBE_CX(i);
+        if(inRect(p,cx-19,28,cx+19,52)){b.sel="tube";b.tube=i;e.preventDefault();paintScene();return;}
+        if(inRect(p,cx-16,G.TUBE_TOP+dy-6,cx+16,G.TUBE_BOT+dy+6)){b.sel="tube";b.tube=i;e.preventDefault();paintScene();return;}
+      }
+    });
+  }
+  const sceneBox=q("#cap2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const order=["liq","tube","clamp","rec"];
+    let ix=order.indexOf(b.sel);if(ix<0)ix=0;
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      const d=e.key==="ArrowRight"?1:-1;
+      if(b.sel==="liq"){const li=(CAP2_KEYS.indexOf(b.liq)+d+CAP2_KEYS.length)%CAP2_KEYS.length;setLiq(CAP2_KEYS[li]);}
+      else if(b.sel==="tube"){b.tube=(b.tube+d+LAB_CAP_RADII.length)%LAB_CAP_RADII.length;paintScene();}
+      else{b.sel=order[(ix+d+order.length)%order.length];paintScene();}
+      return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.sel==="clamp")toggleClamp();
+      else if(b.sel==="rec")record();
+      paintScene();
+    }
+  });
+  paint();
+}
+
+/* ---------- Exp 7 F1 readings table, graph and extraction ---------- */
+function paintCap2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#cap2TblPanel"),pG=stage.querySelector("#cap2Data");
+  if(!pT||!pG)return;
+  const b=session.bench,rows=session.rows;
+  /* ----- readings table (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: أنصاف أقطار الأنابيب الخمسة ","The stated bench constants: the radii of the five tubes are ")}<b dir="ltr">0.30, 0.45, 0.60, 0.80, 1.10 mm</b>${T("، وكثافات السوائل المعلنة: الماء "," , and the stated liquid densities: water ")}<b dir="ltr">1000</b>${T(" والإيثانول "," , ethanol ")}<b dir="ltr">789</b>${T(" والجلسرين "," and glycerol ")}<b dir="ltr">1260 kg/m³</b>${T("، ومسطرة أصغر تدريج فيها "," , a ruler of least count ")}<b dir="ltr">1 mm</b>${T(" صفرها عند سطح السائل في الحوض، وg تساوي "," with its zero at the liquid surface in the reservoir, and g equal to ")}<b dir="ltr">9.81 m/s²</b>${T(". كل ارتفاع في الجدول مختوم من أسفل المنحنى الهلالي كما وقف على المسطرة، ولكل سائل صفوفه المحفوظة على حدة."," . Every height in the table is stamped from the bottom of the meniscus exactly as it stood on the ruler, and every liquid keeps its own preserved rows.")}</p>`;
+  if(rows.length){
+    th+=`<table class="tt"><thead><tr><th>${T("السائل","Liquid")}</th><th>${T("نصف القطر r (مم)","Radius r (mm)")}</th><th>${T("الارتفاع h (مم)","Height h (mm)")}</th><th dir="ltr">1/r (mm⁻¹)</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${LANG==="en"?CAP2_LIQUIDS[r.liq].en:CAP2_LIQUIDS[r.liq].ar}</td><td dir="ltr">${(+r.r).toFixed(2)}</td><td dir="ltr">${(+r.h).toFixed(0)}</td><td dir="ltr">${(+r.inv).toFixed(3)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-dcap2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table>`;
+  }else{
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد: اختر سائلك، وأنزل المشبك بلمس برغيه، واختر أنبوبًا بلمسه واقرأ ارتفاعه على المسطرة وشريطها المكبّر، ثم سجّل صفّه من وسادة التسجيل، وكرر مع الأنابيب الخمسة.","No rows yet: choose your liquid, lower the clamp by touching its screw, choose a tube by touching it and read its height on the ruler and its magnified strip, then record its row from the record pad, and repeat with the five tubes.")}</p>`;
+  }
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-dcap2]").forEach(bt=>bt.onclick=()=>{session.rows.splice(+bt.dataset.dcap2,1);if(session._cap2Paint)session._cap2Paint();else paintCap2Data(session);});
+  /* ----- graph and extraction (below the workspace) ----- */
+  let out=`<h3 style="margin:12px 0 4px">${T("التوتر السطحي هو ميل خط الارتفاع ضد مقلوب نصف القطر في الكثافة في g على 2","The surface tension is the slope of the line of height against reciprocal radius, times the density times g over 2")}</h3>`;
+  const liqs=CAP2_KEYS.filter(lk=>rows.some(r=>r.liq===lk));
+  if(!liqs.length){
+    out+=`<p class="small" style="margin:6px 0 0">${T("سجّل صفوفك الأولى من مساحة العمل: اختر سائلًا وأنزل المشبك واقرأ ارتفاع كل أنبوب على المسطرة وسجّله، فلكل سائل رسمه واستخراجه الخاص بعد اكتمال أنابيبه الخمسة.","Record your first rows from the workspace: choose a liquid, lower the clamp, read the height of every tube on the ruler and record it, for every liquid has its own graph and extraction once its five tubes are complete.")}</p>`;
+    pG.innerHTML=out;
+    return;
+  }
+  if(!b.gLiq||liqs.indexOf(b.gLiq)<0){
+    let best=liqs[0],bn=0;
+    liqs.forEach(lk=>{const c=new Set(rows.filter(r=>r.liq===lk).map(r=>r.r)).size;if(c>bn){bn=c;best=lk;}});
+    b.gLiq=best;
+  }
+  out+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">${liqs.map(lk=>`<button type="button" class="btn sm ${lk===b.gLiq?"amber":"ghost"}" data-gliq2="${lk}">${LANG==="en"?CAP2_LIQUIDS[lk].en:CAP2_LIQUIDS[lk].ar} (${new Set(rows.filter(r=>r.liq===lk).map(r=>r.r)).size})</button>`).join("")}</div>`;
+  const L=CAP2_LIQUIDS[b.gLiq];
+  const rs=rows.filter(r=>r.liq===b.gLiq);
+  const distinct=new Set(rs.map(r=>r.r)).size;
+  if(distinct<5){
+    out+=`<p class="small" style="margin:6px 0 0">${T("سجّل صفوفًا عند ","Record rows at ")}${AR(5)}${T(" أنصاف أقطار مختلفة لسائل واحد لفتح الرسم والاستخراج. سائلك المختار له الآن "," different radii for one liquid to unlock the graph and extraction. Your selected liquid currently has ")}${AR(distinct)}${T(" من "," of ")}${AR(5)}${T(".",".")}</p>`;
+    pG.innerHTML=out;
+    pG.querySelectorAll("button[data-gliq2]").forEach(x=>{x.onclick=()=>{b.gLiq=x.dataset.gliq2;paintCap2Data(session);};});
+    return;
+  }
+  const frs=rs.map(r=>({x:r.inv,y:r.h}));
+  const fit=labFit(frs,"x","y");
+  if(!fit||!(fit.slope>0)){
+    out+=`<p class="small" style="margin:6px 0 0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    pG.innerHTML=out;
+    pG.querySelectorAll("button[data-gliq2]").forEach(x=>{x.onclick=()=>{b.gLiq=x.dataset.gliq2;paintCap2Data(session);};});
+    return;
+  }
+  const slope=fit.slope,inter=fit.inter;
+  const gamma=slope*1e-6*L.rho*9.81/2,acc=L.gamma;
+  const xs=frs.map(p=>p.x),xLo=Math.min.apply(null,xs),xHi=Math.max.apply(null,xs);
+  const dInv=xHi-xLo,dH=slope*dInv;
+  const pctErr=Math.abs(gamma-acc)/acc*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  out+=`<p class="small" style="margin:6px 0 0">${T("رسمك من قراءاتك أنت: ارتفاع الصعود h مقابل مقلوب نصف القطر 1/r لصفوف ","Your graph, from your own readings: the rise height h against the reciprocal radius 1/r for your ")}${LANG==="en"?L.en:L.ar}${T("، مع خط أفضل مطابقة بالمربعات الصغرى."," rows, with a least squares best fit line.")}</p>`;
+  out+=labPlot12(frs,{prefix:"cap2G",aria:T("رسم ارتفاع الصعود مقابل مقلوب نصف القطر مع خط أفضل مطابقة","Scatter graph of rise height against the reciprocal of the radius with the best fit line"),xTitle:"1/r (mm⁻¹)",yTitle:T("ارتفاع الصعود h (مم)","Rise height h (mm)"),fit:{slope:slope,inter:inter},zeroX:true,zeroY:true,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
+  out+=`<p class="lab-eq" dir="ltr">h = ${slope.toFixed(2)} · (1/r) ${inter<0?"-":"+"} ${Math.abs(inter).toFixed(2)}</p>`;
+  out+=`<div class="lab-extract">
+   <div class="lab-xrow"><span>${T("تغيّر ارتفاع خطك على مدى مقلوبات أنصاف أقطارك Δh","Change of your line's rise across your reciprocal radii, Δh")}</span><b dir="ltr">${dH.toFixed(2)} mm</b></div>
+   <div class="lab-xrow"><span>${T("مدى مقلوبات أنصاف أقطارك Δ(1/r)","Span of your reciprocal radii, Δ(1/r)")}</span><b dir="ltr">${dInv.toFixed(3)} mm⁻¹</b></div>
+   <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δh ÷ Δ(1/r)","Slope of the best fit line = Δh ÷ Δ(1/r)")}</span><b dir="ltr">${dH.toFixed(2)} ÷ ${dInv.toFixed(3)} = ${slope.toFixed(2)} mm²</b></div>
+   <div class="lab-xrow"><span>${T("التوتر السطحي γ الذي استخرجته","Your extracted surface tension γ")}</span><b dir="ltr">${gamma.toFixed(4)} N/m</b></div>
+   <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">γ = slope × ρ × g / 2 = ${slope.toFixed(2)}×10⁻⁶ m² × ${L.rho} kg/m³ × 9.81 m/s² / 2</p>
+   <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc.toFixed(4)} N/m</b></div>
+   <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+  </div>`;
+  out+=`<button class="btn primary block" id="cap2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pG.innerHTML=out;
+  pG.querySelectorAll("button[data-gliq2]").forEach(x=>{x.onclick=()=>{b.gLiq=x.dataset.gliq2;paintCap2Data(session);};});
+  const fb=pG.querySelector("#cap2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    const ln=LANG==="en"?L.en:L.ar;
+    try{window.LAB_REPORT={n:7,rows:rs.map(r=>[r.liq,+r.r,+r.h,+r.inv.toFixed(3)]),cols:{a:["السائل","Liquid"],b:["نصف القطر r (mm)","Radius r (mm)"],c:["الارتفاع h (mm)","Height h (mm)"],d:["مقلوب نصف القطر (mm⁻¹)","Reciprocal radius (mm⁻¹)"]},meta:{liq:b.gLiq,rho:L.rho,slope:+slope.toFixed(2)},graph:{pts:frs.map(p=>[+p.x.toFixed(3),p.y])},result:{sym:"γ",value:+gamma.toFixed(4),unit:"N/m",accepted:acc,errPct:pctErr}};}catch(e){}
+    const explain=T(
+      "قست التوتر السطحي بالصعود الشعري بنفسك: اخترت سائل "+ln+" من خلايا وحدة القياس، وأنزلت الأنابيب في السائل بلمس برغي المشبك، وقرأت ارتفاع الصعود في كل أنبوب عند أسفل المنحنى الهلالي على المسطرة المرسومة وشريطها المكبّر، فسُجلت قراءاتك كما وقفت. رسمت h مقابل مقلوب نصف القطر 1/r من صفوفك أنت، فجاء ميل خط أفضل مطابقة "+slope.toFixed(2)+" مم². ولأن الميل يساوي 2γ مقسومة على (ρg) وكثافة "+ln+" المعلنة تساوي "+L.rho+" كجم/م³، استخرجت التوتر السطحي مساويًا "+gamma.toFixed(4)+" نيوتن/م، مقابل القيمة المقبولة "+acc.toFixed(4)+" نيوتن/م، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. دقة قراءة أسفل المنحنى الهلالي لكل عمود، واستخدام الأنابيب الخمسة كلها بأنصاف أقطارها المختلفة، هما ما يجعلان الميل المستخرج دقيقًا.",
+      "You measured surface tension by capillary rise yourself: you chose the liquid "+ln+" from the cells of the measurement unit, lowered the tubes into the liquid by touching the clamp screw, and read the rise height in every tube at the bottom of the meniscus on the drawn ruler and its magnified strip, and your readings were recorded exactly as they stood. You plotted h against the reciprocal of the radius, 1/r, from your own rows, and the slope of the best fit line came out as "+slope.toFixed(2)+" mm². Because the slope equals 2 gamma divided by (rho g), and the stated density of "+ln+" is "+L.rho+" kg/m3, you extracted the surface tension as "+gamma.toFixed(4)+" N/m, against the accepted value of "+acc.toFixed(4)+" N/m, a percentage error of "+pctErr.toFixed(1)+"%. Reading the bottom of the meniscus of every column precisely, and using all five tubes at their different radii, are what make the extracted slope accurate.");
+    completeExp(session.exp,score,explain);
+    if(session._cap2Paint)session._cap2Paint();
+  };
+}
+LAB_BENCH_BUILDERS[7]=buildCap2Bench;
+/* ---------------- Experiment 8: Stokes falling ball ---------------- */
+/* VISC2.GEO is this bench's single source of truth for every
+   measurement-geometry value: the scene drawing, the pointer
+   hit tests, the mark map, the micrometer map and the watch all
+   read it, and every physical value is read from the shipped
+   LAB_VISC, viscVel, viscEta and viscSlope, so a reading the
+   learner takes by eye from the drawing is the value the record
+   pad stamps (the standing displayed values: the micrometer's
+   standing diameter, exact on its 0.01 mm graduations, and the
+   drawn stopwatch's standing time truncated to centiseconds
+   exactly as displayed). One time base governs the fall and the
+   watch: the loop advances both from the same clock anchors, so
+   the falling ball and the instrument that times it can never
+   disagree. Physics stays at full internal precision; only the
+   displays quantise, per the instruments' resolutions. */
+const VISC2={
+  GEO:{W:800,H:540,
+    CX:215,CYL_L:152,CYL_R:278,Y0:64,PPM:700,END_M:0.56,
+    BENCH_Y:500,
+    TRAY:{x0:308,y:10,w:62,h:44,gap:8},
+    CONSOLE:{x:452,y:64,w:332,h:436},
+    MICRO:{ax:486,axisY:152,px:11},
+    WATCH:{x:476,y:228,w:284,h:52},
+    WPAD:{x:476,y:296,w:284,h:40},
+    DPAD:{x:476,y:348,w:284,h:40},
+    RPAD:{x:476,y:400,w:284,h:40}
+  }
+};
+function visc2Y(m){return VISC2.GEO.Y0+m*VISC2.GEO.PPM;}
+function visc2ClockTxt(s){
+  const cs=Math.max(0,Math.floor(s*100));
+  const m=Math.floor(cs/6000),ss=Math.floor(cs/100)%60,c=cs%100;
+  return String(m).padStart(2,"0")+":"+String(ss).padStart(2,"0")+"."+String(c).padStart(2,"0");
+}
+function visc2WatchSec(b){return b.watchAcc+(b.watchOn?(performance.now()-b.watchT0)/1000:0);}
+/* The drawn micrometer, reading the selected ball where it sits
+   between the anvil and the spindle: sleeve millimetre marks
+   above the datum line and half millimetre marks below it,
+   thimble with 50 divisions (least count 0.01 mm). The thimble
+   edge uncovers exactly the sleeve reading of the diameter, and
+   the thimble division on the datum line is its hundredths part,
+   all computed from the one stated diameter. */
+function visc2MicroSVG(d){
+  const M=VISC2.GEO.MICRO,px=M.px,axY=M.axisY;
+  const exposed=Math.floor(d*2)/2,cur=Math.round((d-exposed)*100);
+  const tipX=M.ax+d*px,edgeX=tipX+40,zeroX=edgeX-exposed*px;
+  let sl="",th="";
+  for(let m=0;m<=6;m++){
+    const x=zeroX+m*px;
+    if(x<=edgeX+0.5)sl+=`<line class="ins-tick-l" x1="${x.toFixed(1)}" y1="${axY}" x2="${x.toFixed(1)}" y2="${axY-12}"/><text class="ins-num-sm" x="${x.toFixed(1)}" y="${axY-17}" text-anchor="middle">${m}</text>`;
+    const xh=zeroX+(m+0.5)*px;
+    if(m<6&&xh<=edgeX+0.5)sl+=`<line class="ins-tick" x1="${xh.toFixed(1)}" y1="${axY}" x2="${xh.toFixed(1)}" y2="${axY+10}"/>`;
+  }
+  for(let o=-6;o<=6;o++){
+    const dv=((cur+o)%50+50)%50,y=axY+o*5.6,len=dv%5===0?20:12;
+    th+=`<line class="ins-tick" x1="${(edgeX+3).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(edgeX+3+len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    if(dv%5===0)th+=`<text class="ins-num-sm" x="${(edgeX+27).toFixed(1)}" y="${(y+3.5).toFixed(1)}">${dv}</text>`;
+  }
+  const br=d*px/2;
+  return `<text class="ins-num-sm" x="618" y="102" text-anchor="middle">${T("الميكرومتر","MICROMETER")}</text>
+   <rect class="ins-metal" x="${M.ax-16}" y="${axY-24}" width="16" height="48"/>
+   <circle cx="${(M.ax+tipX)/2}" cy="${axY}" r="${br.toFixed(1)}" fill="url(#visc2BallG)" stroke="#3c4349" stroke-width="1.1"/>
+   <circle cx="${((M.ax+tipX)/2-br*0.34).toFixed(1)}" cy="${(axY-br*0.38).toFixed(1)}" r="${(br*0.30).toFixed(1)}" fill="#ffffff" opacity=".85"/>
+   <rect class="ins-metal" x="${tipX.toFixed(1)}" y="${axY-6}" width="${(edgeX+4-tipX).toFixed(1)}" height="12"/>
+   <rect class="ins-plate" x="${(zeroX-14).toFixed(1)}" y="${axY-13}" width="${(edgeX-zeroX+18).toFixed(1)}" height="26"/>
+   <line class="ins-datum" x1="${(zeroX-8).toFixed(1)}" y1="${axY}" x2="${edgeX.toFixed(1)}" y2="${axY}"/>
+   ${sl}
+   <rect class="ins-thimble" x="${edgeX.toFixed(1)}" y="${axY-38}" width="118" height="76"/>
+   <rect class="pp-shade" x="${edgeX.toFixed(1)}" y="${axY-38}" width="118" height="8"/>
+   <line class="ins-datum" x1="${edgeX.toFixed(1)}" y1="${axY-38}" x2="${edgeX.toFixed(1)}" y2="${axY+38}"/>
+   ${th}
+   <rect class="ins-metal" x="${(edgeX+118).toFixed(1)}" y="${axY-12}" width="16" height="24" rx="3"/>
+   <text class="ins-lc" x="618" y="204" text-anchor="middle">LC = 0.01 mm</text>`;
+}
+function visc2SelRect(session){
+  const b=session.bench;if(session.finished)return "";
+  const G=VISC2.GEO,dash=`fill="none" stroke="var(--teal-d)" stroke-width="2.2" stroke-dasharray="7 5" rx="8"`;
+  if(b.sel==="ball"){const T2=G.TRAY;return `<rect x="${T2.x0+b.ball*(T2.w+T2.gap)-3}" y="${T2.y-3}" width="${T2.w+6}" height="${T2.h+6}" ${dash}/>`;}
+  if(b.sel==="cap"){return b.capped?`<rect x="132" y="6" width="166" height="56" ${dash}/>`:`<rect x="4" y="444" width="124" height="48" ${dash}/>`;}
+  if(b.sel==="watch"){const P=G.WPAD;return `<rect x="${P.x-3}" y="${P.y-3}" width="${P.w+6}" height="${P.h+6}" ${dash}/>`;}
+  if(b.sel==="drop"){const P=G.DPAD;return `<rect x="${P.x-3}" y="${P.y-3}" width="${P.w+6}" height="${P.h+6}" ${dash}/>`;}
+  if(b.sel==="rec"){const P=G.RPAD;return `<rect x="${P.x-3}" y="${P.y-3}" width="${P.w+6}" height="${P.h+6}" ${dash}/>`;}
+  return "";
+}
+function visc2SceneInner(session){
+  const b=session.bench,G=VISC2.GEO;
+  const yTop=visc2Y(LAB_VISC.entryM),yBot=visc2Y(LAB_VISC.entryM+LAB_VISC.fallM),yEnd=visc2Y(0.58);
+  const d=LAB_VISC.ballsD[b.ball],br=Math.max(4,d*1.7);
+  const by=visc2Y(b.ballPos||0);
+  const showBall=!b.capped||b.falling||(b.ballPos||0)>0;
+  let inner=`<defs>
+    <linearGradient id="visc2OilG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2d47e"/><stop offset=".45" stop-color="#e7b84e"/><stop offset="1" stop-color="#cf8f22"/></linearGradient>
+    <radialGradient id="visc2BallG" cx=".35" cy=".3" r=".95"><stop offset="0" stop-color="#f7f9fa"/><stop offset=".35" stop-color="#c3cbd1"/><stop offset=".72" stop-color="#79838b"/><stop offset="1" stop-color="#454d53"/></radialGradient>
+    <linearGradient id="visc2SteelG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9cfd4"/><stop offset="1" stop-color="#78828a"/></linearGradient>
+   </defs>`;
+  inner+=`<text class="ins-num-sm" x="20" y="24">${T("لزوجة زيت الخروع بطريقة ستوكس","Viscosity of castor oil by Stokes' method")}</text>`;
+  /* ball tray: the four stated balls, tap one to select it */
+  const TR=G.TRAY;
+  LAB_VISC.ballsD.forEach((dd,i)=>{
+    const cx0=TR.x0+i*(TR.w+TR.gap),on=i===b.ball,bcx=cx0+17,bcr=4+dd*1.1;
+    inner+=`<g><rect x="${cx0}" y="${TR.y}" width="${TR.w}" height="${TR.h}" rx="10" fill="var(--surface)" stroke="${on?"var(--amber)":"var(--line)"}" stroke-width="${on?2.4:1.2}"/>
+     <circle cx="${bcx}" cy="${TR.y+TR.h/2}" r="${bcr.toFixed(1)}" fill="url(#visc2BallG)" stroke="#3c4349" stroke-width="1"/>
+     <circle cx="${(bcx-bcr*0.34).toFixed(1)}" cy="${(TR.y+TR.h/2-bcr*0.38).toFixed(1)}" r="${(bcr*0.30).toFixed(1)}" fill="#ffffff" opacity=".85"/>
+     <text class="ins-num-sm" x="${cx0+42}" y="${TR.y+TR.h/2+3.5}" text-anchor="middle" ${on?`style="fill:var(--amber);font-weight:700"`:""}>${dd.toFixed(1)}</text></g>`;
+  });
+  inner+=`<text class="ins-lc" x="${TR.x0}" y="${TR.y+TR.h+13}">${T("صينية الكرات (القطر المعلن mm): المس كرة لاختيارها","Ball tray (stated diameter, mm): tap a ball to select it")}</text>`;
+  /* bench and stand */
+  inner+=`<ellipse cx="215" cy="${G.BENCH_Y+3}" rx="120" ry="4.5" fill="#000" opacity=".10"/>`;
+  inner+=`<rect class="pp-bench" x="8" y="${G.BENCH_Y}" width="424" height="7"/><rect class="pp-benchfront" x="8" y="${G.BENCH_Y+7}" width="424" height="9"/>`;
+  inner+=`<rect x="115" y="30" width="6" height="456" fill="url(#visc2SteelG)" stroke="var(--ink)" stroke-width="1"/>`;
+  inner+=`<rect x="115" y="47" width="42" height="7" rx="3" fill="url(#visc2SteelG)" stroke="var(--ink)" stroke-width="1"/>`;
+  inner+=`<circle cx="118" cy="50.5" r="3.6" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.1"/>`;
+  inner+=`<rect x="143" y="486" width="144" height="10" rx="3" fill="url(#visc2SteelG)" stroke="var(--ink)" stroke-width="1.1"/>`;
+  /* oil and cylinder */
+  inner+=`<path d="M${G.CYL_L} ${G.Y0} L${G.CYL_L} ${(yEnd-2).toFixed(0)} Q${G.CYL_L} ${(yEnd+8).toFixed(0)} 166 ${(yEnd+8).toFixed(0)} L264 ${(yEnd+8).toFixed(0)} Q${G.CYL_R} ${(yEnd+8).toFixed(0)} ${G.CYL_R} ${(yEnd-2).toFixed(0)} L${G.CYL_R} ${G.Y0} Z" fill="url(#visc2OilG)" opacity=".52"/>`;
+  inner+=`<ellipse cx="${G.CX}" cy="${G.Y0}" rx="59" ry="4.5" fill="#f8e3a1" opacity=".75"/>`;
+  inner+=`<path d="M156 ${G.Y0} Q${G.CX} ${(G.Y0+5).toFixed(0)} 274 ${G.Y0}" fill="none" stroke="#b97e14" stroke-width="1.2" opacity=".7"/>`;
+  if(showBall)inner+=`<g id="visc2Ball" transform="translate(${G.CX} ${by.toFixed(1)})"><circle r="${br.toFixed(1)}" fill="url(#visc2BallG)" stroke="#3c4349" stroke-width="1.1"/><circle cx="${(-br*0.34).toFixed(1)}" cy="${(-br*0.38).toFixed(1)}" r="${(br*0.30).toFixed(1)}" fill="#ffffff" opacity=".85"/><circle cx="${(br*0.30).toFixed(1)}" cy="${(br*0.34).toFixed(1)}" r="${(br*0.16).toFixed(1)}" fill="#ffffff" opacity=".18"/></g>`;
+  inner+=`<path d="M${G.CYL_L} ${G.Y0} L${G.CYL_L} ${(yEnd-2).toFixed(0)} Q${G.CYL_L} ${(yEnd+8).toFixed(0)} 166 ${(yEnd+8).toFixed(0)} L264 ${(yEnd+8).toFixed(0)} Q${G.CYL_R} ${(yEnd+8).toFixed(0)} ${G.CYL_R} ${(yEnd-2).toFixed(0)} L${G.CYL_R} ${G.Y0} Z" fill="url(#visc2OilG)" opacity=".16"/>`;
+  inner+=`<rect x="140" y="${(yTop-3).toFixed(0)}" width="150" height="6" fill="var(--red)" opacity=".55"/>`;
+  inner+=`<rect x="140" y="${(yBot-3).toFixed(0)}" width="150" height="6" fill="var(--red)" opacity=".55"/>`;
+  inner+=`<path class="ins-glass" d="M${G.CYL_L-4} ${G.Y0-14} L${G.CYL_L-4} ${yEnd.toFixed(0)} Q${G.CYL_L-4} ${(yEnd+12).toFixed(0)} 166 ${(yEnd+12).toFixed(0)} L264 ${(yEnd+12).toFixed(0)} Q${G.CYL_R+4} ${(yEnd+12).toFixed(0)} ${G.CYL_R+4} ${yEnd.toFixed(0)} L${G.CYL_R+4} ${G.Y0-14}"/>`;
+  inner+=`<ellipse cx="${G.CX}" cy="${G.Y0-14}" rx="66" ry="5.5" fill="var(--surface)" fill-opacity=".35" stroke="var(--muted)" stroke-width="1.6"/>`;
+  inner+=`<rect class="pp-glass" x="158" y="70" width="7" height="${(yEnd-104).toFixed(0)}" rx="3.5"/>`;
+  inner+=`<line class="ins-datum" x1="118" y1="${yTop.toFixed(0)}" x2="296" y2="${yTop.toFixed(0)}" style="stroke:var(--red);stroke-width:2"/>`;
+  inner+=`<line class="ins-datum" x1="118" y1="${yBot.toFixed(0)}" x2="296" y2="${yBot.toFixed(0)}" style="stroke:var(--red);stroke-width:2"/>`;
+  inner+=`<text class="ins-num-sm" x="302" y="${(yTop+3).toFixed(0)}">${T("العلامة العليا","Upper mark")}</text>`;
+  inner+=`<text class="ins-num-sm" x="302" y="${(yBot+3).toFixed(0)}">${T("العلامة السفلى","Lower mark")}</text>`;
+  inner+=`<line class="ins-datum" x1="136" y1="${yTop.toFixed(0)}" x2="136" y2="${yBot.toFixed(0)}" opacity=".6"/>`;
+  inner+=`<line class="ins-datum" x1="131" y1="${yTop.toFixed(0)}" x2="141" y2="${yTop.toFixed(0)}" opacity=".6"/>`;
+  inner+=`<line class="ins-datum" x1="131" y1="${yBot.toFixed(0)}" x2="141" y2="${yBot.toFixed(0)}" opacity=".6"/>`;
+  inner+=`<text class="ins-num-sm" transform="rotate(-90 128 ${(((yTop+yBot)/2)).toFixed(0)})" x="128" y="${(((yTop+yBot)/2)).toFixed(0)}" text-anchor="middle">0.40 m</text>`;
+  inner+=`<g><circle cx="330" cy="492" r="7" fill="url(#visc2BallG)" stroke="#3c4349" stroke-width="1"/><circle cx="327.6" cy="489.4" r="2.1" fill="#ffffff" opacity=".85"/><circle cx="352" cy="495" r="5" fill="url(#visc2BallG)" stroke="#3c4349" stroke-width="1"/><circle cx="350.3" cy="493.1" r="1.5" fill="#ffffff" opacity=".85"/></g>`;
+  /* the cap: on the rim, or resting on the bench */
+  if(b.capped){
+    inner+=`<g><rect x="146" y="36" width="138" height="15" rx="3" fill="url(#visc2SteelG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <ellipse cx="${G.CX}" cy="36" rx="69" ry="6" fill="url(#visc2SteelG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <rect x="207" y="23" width="16" height="7" rx="2.5" fill="url(#visc2SteelG)" stroke="var(--ink)" stroke-width="1"/>
+    <circle cx="${G.CX}" cy="19" r="6.5" fill="url(#visc2SteelG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <circle cx="212.8" cy="16.8" r="1.9" fill="#ffffff" opacity=".8"/>
+    <line x1="152" y1="44" x2="278" y2="44" stroke="#ffffff" stroke-width="1.4" opacity=".35"/></g>`;
+  }else{
+    inner+=`<g><rect x="16" y="472" width="100" height="14" rx="3" fill="url(#visc2SteelG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <ellipse cx="66" cy="472" rx="50" ry="6" fill="url(#visc2SteelG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <rect x="58" y="459" width="16" height="7" rx="2.5" fill="url(#visc2SteelG)" stroke="var(--ink)" stroke-width="1"/>
+    <circle cx="66" cy="455" r="6" fill="url(#visc2SteelG)" stroke="var(--ink)" stroke-width="1.1"/>
+    <circle cx="63.8" cy="452.8" r="1.8" fill="#ffffff" opacity=".8"/>
+    <line x1="22" y1="479" x2="110" y2="479" stroke="#ffffff" stroke-width="1.4" opacity=".35"/></g>`;
+  }
+  /* console: micrometer, drawn stopwatch and the pads */
+  const C=G.CONSOLE,W=G.WATCH,WP=G.WPAD,DP=G.DPAD,RP=G.RPAD;
+  inner+=`<rect x="${C.x}" y="${C.y}" width="${C.w}" height="${C.h}" rx="12" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.4"/>`;
+  inner+=`<text class="ins-num-sm" x="${C.x+C.w/2}" y="${C.y+24}" text-anchor="middle">${T("وحدة القياس والتحكم","Measurement and control unit")}</text>`;
+  inner+=visc2MicroSVG(d);
+  inner+=`<rect class="dig-body" x="${W.x}" y="${W.y}" width="${W.w}" height="${W.h}" rx="8"/>`;
+  inner+=`<text class="dig-num" id="visc2WatchT" x="${W.x+W.w/2}" y="${W.y+35}" text-anchor="middle" style="font-size:25px">${visc2ClockTxt(visc2WatchSec(b))}</text>`;
+  inner+=`<text class="ins-lc" x="${W.x+W.w/2}" y="${W.y-4}" text-anchor="middle">STOPWATCH</text>`;
+  inner+=`<g><rect x="${WP.x}" y="${WP.y}" width="${WP.w}" height="${WP.h}" rx="8" fill="${b.watchOn?"var(--amber)":"var(--surface)"}" fill-opacity="${b.watchOn?0.3:1}" stroke="${b.watchOn?"var(--amber)":"var(--ink)"}" stroke-width="1.6"/>
+   <text x="${WP.x+WP.w/2}" y="${WP.y+25}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">${b.watchOn?T("إيقاف ساعة الإيقاف","Stop the stopwatch"):T("بدء ساعة الإيقاف","Start the stopwatch")}</text></g>`;
+  inner+=`<g opacity="${!b.capped&&!b.falling?1:0.5}"><rect x="${DP.x}" y="${DP.y}" width="${DP.w}" height="${DP.h}" rx="8" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
+   <text x="${DP.x+DP.w/2}" y="${DP.y+25}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">${T("إسقاط الكرة","Drop the ball")}</text></g>`;
+  inner+=`<g opacity="${b.dropped&&!b.watchOn?1:0.5}"><rect x="${RP.x}" y="${RP.y}" width="${RP.w}" height="${RP.h}" rx="8" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
+   <text x="${RP.x+RP.w/2}" y="${RP.y+25}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">${T("تسجيل الصف","Record row")}</text></g>`;
+  inner+=`<text class="ins-num-sm" x="${C.x+C.w/2}" y="${RP.y+RP.h+26}" text-anchor="middle">${T("الغطاء: ","Cap: ")}${b.capped?T("على حافة الأسطوانة، المسه لرفعه","on the cylinder rim, tap it to lift it off"):T("على المنصة بجانب الأسطوانة","on the bench beside the cylinder")}</text>`;
+  inner+=`<text class="ins-num-sm" x="${C.x+C.w/2}" y="${RP.y+RP.h+46}" text-anchor="middle">${T("الكرات المسجلة: ","Balls recorded: ")}${session.rows.length} / 4</text>`;
+  inner+=visc2SelRect(session);
+  return inner;
+}
+/* ---------- F1 descriptor: Experiment 8, paradigm interaction ---------- */
+Object.assign(LAB_DEFS,{
+  8:{
+    n:8,kind:"bench",
+    formula:"\\eta = \\frac{2\\,r^{2}\\,g\\,(\\rho_{s}-\\rho_{o})}{9\\,v}",
+    init(session){
+      session.bench={ball:1,falling:false,fallT0:0,ballPos:0,xBall:null,capped:true,watchOn:false,watchAcc:0,watchT0:0,dropped:false,sel:"ball",tblOpen:false,lastMs:0};
+    },
+    instructions:{
+      ar:{
+        aim:"قياس لزوجة زيت الخروع η بطريقة ستوكس بالكرة الساقطة: كرة صلب قطرها المعلن d تختارها من صينية الكرات الأربع أعلى المشهد (2.5 و3.0 و4.0 و5.0 mm) وتقرأ قطرها بنفسك على الميكرومتر المرسوم في وحدة القياس، ثم تسقطها في أسطوانة الزيت الطويلة وتوقّت بضغطاتك على وسادة ساعة الإيقاف المرسومة عبورَها بين العلامتين اللتين بينهما مسافة السقوط المعلنة L تساوي 0.40 m، فتحسب سرعتها الحدية v من L على زمنك، وتكرر مع الكرات الأربع، ثم ترسم v مقابل مربع نصف القطر r² فيخرج خط مستقيم يمر بنقطة الأصل ميله يساوي 2g في فرق كثافتي الصلب والزيت المعلنتين (ρs تساوي 7800 وρo تساوي 961 kg/m³) مقسومًا على 9η، فتستخرج η من الميل وتقارنها بالقيمة المقبولة لزيت الخروع التي تبقى مخفية حتى الاستخراج.",
+        idea:"الفكرة أن كرة صغيرة تسقط في سائل لزج تؤثر فيها ثلاث قوى: وزنها إلى أسفل، ودفع السائل عليها إلى أعلى، ومقاومة لزجة إلى أعلى وصفها ستوكس بأنها 6π في η في r في v. في البداية تتسارع الكرة، لكن المقاومة تكبر مع السرعة حتى تتعادل القوى الثلاث تمامًا، ومن تلك اللحظة تسقط الكرة بسرعة ثابتة هي السرعة الحدية، ولهذا توجد منطقة دخول فوق العلامة العليا طولها 0.10 m تصل فيها الكرة إلى سرعتها الحدية قبل أن يبدأ التوقيت. ومن توازن القوى تأتي العلاقة: η تساوي ضعف r² في g في فرق الكثافتين مقسومًا على 9 في v، ولأن v نفسها تتناسب مع r² فالخط المستقيم المار بالأصل في رسم v ضد r² يجمع قياساتك الأربع في ميل واحد، وزمن رد فعلك عند العلامتين جزء حقيقي من كل قياس يقسمه الميل على الكرات الأربع.",
+        steps:[
+          "اختر الكرة بلمسها في صينية الكرات أعلى المشهد، ولاحظ قطرها المعلن، ثم قسه بنفسك على الميكرومتر المرسوم في وحدة القياس: الكرة المختارة تجلس بين السندان والمغزل، فاقرأ ملليمترات الكمّ فوق خط الأساس وعلامة النصف ملليمتر تحته إن ظهرت وتدريج الجلبة الذي يقابل خط الأساس، وأصغر تدريج الميكرومتر 0.01 mm، ونصف القطر r هو نصف القطر الذي قرأته.",
+          "المس غطاء الأسطوانة على حافتها لرفعه ووضعه على المنصة بجانبها: المنصة تبدأ والغطاء في مكانه، وما دام في مكانه يُرفض إسقاط الكرة ولا يبدأ أي سقوط، ولمس الغطاء حيث يستقر على المنصة يعيده إلى الحافة ويوقف الإسقاط من جديد، أما كرة تسقط بالفعل فتكمل سقوطها.",
+          "المس وسادة «إسقاط الكرة» على وحدة القياس: تُفلت الكرة من سطح الزيت وتهبط بسرعتها الحدية على قاعدة زمن واحدة مع ساعة الإيقاف، وتصفّر الساعة مع كل إسقاط جديد. راقب الكرة وهي تعبر منطقة الدخول فوق العلامة العليا فلا توقّت فيها.",
+          "المس وسادة ساعة الإيقاف لحظة عبور مركز الكرة العلامة العليا لبدء التوقيت، والمسها مرة أخرى لحظة عبور مركزها العلامة السفلى لإيقافه: الزمن الواقف على شاشة الساعة هو زمنك أنت برد فعلك الحقيقي، وهو ما سيُختم في الصف مقصوصًا إلى أجزاء المئة من الثانية كما يعرض بالضبط.",
+          "سجّل الصف بلمس وسادة «تسجيل الصف» (أو زر التسجيل أسفل مساحة العمل) بعد أن تصل الكرة إلى القاع وتقف الساعة: تختم المنصة قطر الميكرومتر الواقف وزمن الساعة الواقف كما هما، وتحسب نصف القطر ومربعه والسرعة الحدية من L المعلنة وزمنك ولزوجة الصف من علاقة ستوكس، بلا كتابة في أي خانة.",
+          "كرر القياس مع الكرات الأربع كلها بأحجامها المختلفة حتى تكتمل صفوفك الأربعة، ثم افتح جدول القراءات من زره داخل مساحة العمل للمراجعة، وانزل إلى قسم الرسم والاستخراج أسفل مساحة العمل واقرأ خطوات الاستخراج بأرقامك (مدى مربعات أنصاف الأقطار وتغيّر سرعة الخط والميل ثم η من ضعف g في فرق الكثافتين على 9 في الميل) وقارن لزوجتك المستخرجة بالقيمة المقبولة التي تُكشف هناك، ثم اضغط زر «إنهاء التجربة وحفظ النتيجة»."
+        ],
+        extract:"من أرقامك أنت: لكل صف تحسب المنصة السرعة الحدية v من مسافة السقوط المعلنة L تساوي 0.40 m على زمن ساعتك الواقف، ونصف القطر من قطر الميكرومتر الواقف، ثم ترسم نقاط v مقابل r² لكراتك الأربع وتلائمها بخط أفضل مطابقة يمر بنقطة الأصل حتمًا لأن كرة نصف قطرها صفر سرعتها الحدية صفر، والميل يساوي تغيّر سرعة الخط Δv عبر مدى مربعات أنصاف أقطارك Δ(r²) مقسومًا عليه، ولأن الميل يساوي 2g في (ρs ناقص ρo) مقسومًا على 9η فاللزوجة المستخرجة هي η تساوي ضعف g في فرق الكثافتين المعلنين مقسومًا على 9 في الميل، بعد تحويل الميل إلى وحدات SI بضربه في 10 أس 6. تُقارن η المستخرجة بالقيمة المقبولة لزيت الخروع وتُحسب نتيجتك 100 ناقص نسبة الخطأ. والبوابات معلنة وصادقة: لا إسقاط والغطاء على الحافة لأن الكرة لا تصل إلى الزيت أصلًا؛ ولا تسجيل وكرة تهبط أو ساعة تعمل لأن الصف يحتاج سقوطًا مكتملًا وزمنًا واقفًا نهائيًا؛ ولا يقبل زمن واقف لا يتجاوز نصف ثانية لأنه لا يمكن أن يكون زمن عبور حقيقيًا بين العلامتين في هذا الزيت؛ ولا استخراج قبل أربعة صفوف بأحجام كرات مختلفة لأن الميل يحتاج مدى مربعات الأنصاف كلها.",
+        watch:"أخطاء شائعة: بدء التوقيت لحظة الإسقاط بدل لحظة عبور العلامة العليا، فمنطقة الدخول فوقها ليست من مسافة السقوط المعلنة. وإيقاف الساعة عند وصول الكرة إلى القاع بدل عبور العلامة السفلى. والضغط على وسادة الساعة متأخرًا عند علامة وأبكر عند الأخرى بلا اتساق، فالرد المتسق عند العلامتين يلغي أثره بنفسه تقريبًا بينما الرد المتذبذب يدخل كاملًا في الزمن. وقراءة قطر الكرة من شريحة الصينية بدل الميكرومتر، فالقطر الذي يدخل الصف هو قطر الميكرومتر الواقف. وتبديل الكرة في منتصف توقيت لم يُسجل، فالتبديل يصفّر الساعة والسقوط المعلّق. والظن أن خط الرسم قد يقطع محور السرعة عند قيمة موجبة، والحقيقة أنه يمر بالأصل حتمًا لأن السرعة الحدية تصفر مع نصف القطر، وأي إزاحة في خطك دليل خطأ ثابت في توقيتك أو قراءتك."
+      },
+      en:{
+        aim:"To measure the viscosity eta of castor oil by Stokes' falling ball method: a steel ball of stated diameter d, chosen from the tray of four balls at the top of the scene (2.5, 3.0, 4.0 and 5.0 mm), whose diameter you read yourself on the drawn micrometer in the measurement unit, is dropped into the tall cylinder of oil and timed, by your own taps on the pad of the drawn stopwatch, as it crosses between the two marks with the stated fall distance L equal to 0.40 m between them, giving its terminal velocity v from L over your time; you repeat with all four balls, then plot v against the square of the radius, r squared, obtaining a straight line through the origin whose slope equals 2 g times the difference of the stated steel and oil densities (rho s equal to 7800 and rho o equal to 961 kg/m3) divided by 9 eta, extract eta from the slope, and compare it with the accepted value for castor oil, which stays hidden until the extraction.",
+        idea:"The idea is that a small ball falling through a viscous liquid is acted on by three forces: its weight downward, the buoyancy of the liquid upward, and a viscous drag upward that Stokes described as 6 pi times eta times r times v. At first the ball accelerates, but the drag grows with the speed until the three forces balance exactly, and from that moment the ball falls at a constant speed, its terminal velocity, which is why there is an entry zone of 0.10 m above the upper mark where the ball reaches its terminal velocity before the timing begins. From the force balance comes the relation: eta equals twice r squared times g times the density difference, divided by 9 times v, and because v itself is proportional to r squared, the straight line through the origin in the plot of v against r squared gathers your four measurements into one slope, and your reaction time at the two marks is a genuine part of every measurement that the slope divides over the four balls.",
+        steps:[
+          "Choose a ball by touching it in the ball tray at the top of the scene, note its stated diameter, then measure it yourself on the drawn micrometer in the measurement unit: the selected ball sits between the anvil and the spindle, so read the sleeve millimetres above the datum line, the half millimetre mark below it if one shows, and the thimble division that meets the datum line; the least count of the micrometer is 0.01 mm, and the radius r is half the diameter you read.",
+          "Touch the cap on the rim of the cylinder to lift it off and set it down on the bench beside the cylinder: the bench starts with the cap on, and while it is on, dropping the ball is refused and no fall can start, and touching the cap where it rests on the bench puts it back on the rim and pauses dropping again, while a ball that is already falling finishes its fall.",
+          "Touch the drop the ball pad on the measurement unit: the ball is released from the oil surface and sinks at its terminal velocity on one time base with the stopwatch, and the watch is zeroed with every new drop. Watch the ball cross the entry zone above the upper mark, and do not time there.",
+          "Touch the stopwatch pad at the instant the centre of the ball crosses the upper mark to start the timing, and touch it again at the instant its centre crosses the lower mark to stop it: the time standing on the display of the watch is your own time, with your real reaction time, and it is what will be stamped into the row, truncated to centiseconds exactly as displayed.",
+          "Record the row by touching the record row pad (or the record button below the workspace) after the ball has reached the bottom and the watch stands stopped: the bench stamps the standing micrometer diameter and the standing watch time exactly as they are, and computes the radius and its square, the terminal velocity from the stated L and your time, and the viscosity of the row from the Stokes relation, with no typing in any box.",
+          "Repeat the measurement with all four balls of different sizes until your four rows are complete, then open the readings table from its button inside the workspace to review, and go down to the graph and extraction section below the workspace and read the extraction steps with your own numbers (the span of your squared radii, the change of the line's velocity, the slope, then eta from twice g times the density difference over 9 times the slope), compare your extracted viscosity with the accepted value revealed there, then press the finish the experiment and save my result button."
+        ],
+        extract:"From your own numbers: for every row the bench computes the terminal velocity v from the stated fall distance L equal to 0.40 m over your standing watch time, and the radius from the standing micrometer diameter, then plots your points of v against r squared for your four balls and fits them with a best fit line through the origin, necessarily, because a ball of zero radius has zero terminal velocity, and the slope is the change of the line's velocity, delta v, across the span of your squared radii, delta (r squared), divided by that span, and because the slope equals 2 g times (rho s minus rho o) divided by 9 eta, the extracted viscosity is eta equal to twice g times the difference of the two stated densities, divided by 9 times the slope, after converting the slope to SI units by multiplying by ten to the sixth. Your extracted eta is compared with the accepted value for castor oil, and your score is 100 minus the percentage error. The gates are stated and honest: no dropping while the cap is on the rim, because the ball cannot reach the oil at all; no recording while a ball is falling or the watch is running, because a row needs a completed fall and a final standing time; no standing time of half a second or less is accepted, because it cannot be a real crossing time between the marks in this oil; and no extraction before four rows at different ball sizes, because the slope needs the span of all the squared radii.",
+        watch:"Common mistakes: starting the timing at the moment of the drop instead of the moment of crossing the upper mark, for the entry zone above it is not part of the stated fall distance. Stopping the watch when the ball reaches the bottom instead of when it crosses the lower mark. Pressing the watch pad late at one mark and early at the other without consistency, for a consistent reaction at the two marks cancels itself almost completely, while a wavering reaction enters the time in full. Reading the diameter of the ball from the tray chip instead of the micrometer, for the diameter that enters the row is the standing micrometer diameter. Switching the ball in the middle of a timing you have not recorded, for switching zeroes the watch and the pending fall. And thinking the graph line may cut the velocity axis at a positive value, when in truth it must pass through the origin, because the terminal velocity vanishes with the radius, and any offset in your line is evidence of a fixed error in your timing or your reading."
+      }
+    }
+  }
+});
+
+/* ---------- Exp 8 F1 bench builder ---------- */
+function buildVisc2Bench(session){
+  session.view="bench";
+  const def=session.def,b=session.bench;
+  if(b.capped===undefined)b.capped=true;
+  if(b.watchOn===undefined){b.watchOn=false;b.watchAcc=0;b.watchT0=0;}
+  if(b.dropped===undefined)b.dropped=false;
+  if(b.sel===undefined)b.sel="ball";
+  if(b.tblOpen===undefined)b.tblOpen=false;
+  const stage=document.getElementById("expStage");if(!stage)return;
+  stage.innerHTML=`
+   <div class="lab-top">
+     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
+     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
+   </div>
+   ${b15AimHTML(def)}
+   <p class="small" id="visc2State" style="margin:0 0 8px"></p>
+   <div class="lab-scene" id="visc2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل تجربة اللزوجة: المس كرة في الصينية لاختيارها وقطرها على الميكرومتر المرسوم، والمس غطاء الأسطوانة لرفعه أو إعادته، والمس وسادات وحدة القياس لإسقاط الكرة وتشغيل ساعة الإيقاف وإيقافها وتسجيل الصف، والأسهم تنقّل الاختيار بين التحكمات","The viscosity workspace: touch a ball in the tray to select it, with its diameter on the drawn micrometer, touch the cylinder cap to lift it off or put it back, touch the pads of the measurement unit to drop the ball, start and stop the stopwatch and record the row, and the arrow keys move the selection between the controls")}"><svg id="visc2Svg" viewBox="0 0 ${VISC2.GEO.W} ${VISC2.GEO.H}" style="touch-action:none" role="img" aria-label="${T("منصة لزوجة واقعية: أسطوانة زيت خروع طويلة بعلامتين وغطاء، وصينية أربع كرات صلب، ووحدة قياس مرسومة فيها ميكرومتر وساعة إيقاف ووسادات إسقاط وتسجيل","A realistic viscosity bench: a tall castor oil cylinder with two marks and a cap, a tray of four steel balls, and a drawn measurement unit with a micrometer, a stopwatch and drop and record pads")}"></svg></div>
+   <div id="visc2Read" style="margin-top:6px"></div>
+   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+     <button type="button" class="btn ghost" id="visc2TblBtn" style="min-height:52px"></button>
+     <button type="button" class="btn amber" id="visc2RecBtn" style="flex:1;min-height:52px;min-width:150px">${T("تسجيل الصف","Record row")}</button>
+   </div>
+   <p class="small lab-hint" id="visc2Hint"></p>
+   <div id="visc2TblPanel" style="display:none"></div>
+   <div id="visc2Data"></div>
+   ${feedbackBox()}`;
+  try{typesetInlineTex(stage);}catch(e){}
+  const q=s=>stage.querySelector(s);
+  const hint=q("#visc2Hint");
+  const svg=q("#visc2Svg");
+  const paintScene=()=>{
+    if(svg)svg.innerHTML=visc2SceneInner(session);
+    const st=q("#visc2State");
+    if(st)st.textContent=session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
+      :T("زيت الخروع: كثافته المعلنة ","Castor oil: its stated density ")+"ρo = "+LAB_VISC.rhoOil+" kg/m³"+T(" · كثافة الصلب المعلنة "," · stated steel density ")+"ρs = "+LAB_VISC.rhoSteel+" kg/m³"+T(" · مسافة السقوط بين العلامتين "," · fall distance between the marks ")+"L = "+LAB_VISC.fallM.toFixed(2)+" m"+T(" · الكرة المختارة قطرها على الميكرومتر "," · the selected ball's diameter on the micrometer ")+"d = "+LAB_VISC.ballsD[b.ball].toFixed(1)+" mm"+T(" · الكرات المسجلة: "," · balls recorded: ")+session.rows.length+" / 4";
+    const rd=q("#visc2Read");
+    if(rd){
+      rd.innerHTML=session.finished?`<p class="small" style="text-align:center;margin:0">${T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")}</p>`
+      :b.capped?`<p class="small" style="text-align:center;margin:0">${T("الغطاء على حافة الأسطوانة: المسه لرفعه ووضعه على المنصة بجانبها، فما دام في مكانه لا يمكن إسقاط الكرة.","The cap is on the rim of the cylinder: touch it to lift it off and set it on the bench beside the cylinder, for while it is on, the ball cannot be dropped.")}</p>`
+      :b.falling?`<p class="small" style="text-align:center;margin:0">${T("الكرة تهبط بسرعتها الحدية: شغّل ساعة الإيقاف بوسادتها لحظة عبور مركز الكرة العلامة العليا، وأوقفها لحظة عبورها العلامة السفلى.","The ball is sinking at its terminal velocity: start the stopwatch with its pad at the instant the centre of the ball crosses the upper mark, and stop it at the instant it crosses the lower mark.")}</p>`
+      :b.dropped?`<p class="small" style="text-align:center;margin:0">${T("وصلت الكرة إلى القاع وساعتك واقفة على زمنك: سجّل الصف من وسادة التسجيل فيُختم قطر الميكرومتر وزمن الساعة كما يقفان، أو أسقط الكرة من جديد لإعادة التوقيت.","The ball has reached the bottom and your watch stands at your time: record the row from the record pad and the micrometer diameter and the watch time are stamped as they stand, or drop the ball again to time it afresh.")}</p>`
+      :`<p class="small" style="text-align:center;margin:0">${T("اختر كرة من الصينية واقرأ قطرها على الميكرومتر، ثم أسقطها من وسادة الإسقاط ووقّت عبورها بين العلامتين بساعة الإيقاف وبضغطاتك.","Choose a ball from the tray and read its diameter on the micrometer, then drop it from the drop pad and time its crossing between the marks with the stopwatch, with your own taps.")}</p>`;
+    }
+    const tb=q("#visc2TblBtn");
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+session.rows.length+")";
+  };
+  const paint=()=>{paintScene();paintVisc2Data(session);};
+  session._visc2Paint=paint;
+  const resetWatch=()=>{b.watchOn=false;b.watchAcc=0;b.watchT0=0;};
+  const selectBall=i=>{
+    if(session.finished||b.falling||i===b.ball)return;
+    b.ball=i;b.ballPos=0;b.dropped=false;resetWatch();
+    hint.textContent=T("اخترت الكرة ذات القطر ","You chose the ball of diameter ")+LAB_VISC.ballsD[i].toFixed(1)+" mm"+T(": قطرها يقف الآن على الميكرومتر في وحدة القياس، اقرأه بعينك ثم أسقطها ووقّتها.",": its diameter now stands on the micrometer in the measurement unit, read it with your eye, then drop it and time it.");
+    paint();
+  };
+  const toggleCap=()=>{
+    if(session.finished)return;
+    b.capped=!b.capped;
+    hint.textContent=b.capped?T("أُعيد الغطاء إلى حافة الأسطوانة: إسقاط الكرة متوقف حتى ترفعه من جديد بلمسه.","The cap is back on the cylinder rim: dropping the ball is paused until you lift it off again by tapping it."):T("رُفع الغطاء عن الأسطوانة ووُضع على المنصة بجانبها: يمكنك الآن إسقاط الكرة والتوقيت والتسجيل كالمعتاد.","The cap is lifted off the cylinder and set on the bench beside it: you can now drop the ball, time it and record as usual.");
+    paintScene();
+  };
+  const drop=()=>{
+    if(session.finished)return;
+    if(b.capped){hint.textContent=T("الأسطوانة مغطاة: ارفع الغطاء أولًا بلمسه على حافة الأسطوانة وضعه على المنصة، فما دام الغطاء في مكانه لا يمكن إسقاط الكرة ولا يبدأ أي سقوط أو توقيت.","The cylinder is capped: lift the cap off first by tapping it on the cylinder rim and set it on the bench, because while the cap is on, the ball cannot be dropped and no fall or timing can start.");return;}
+    if(b.falling){hint.textContent=T("الكرة تهبط بالفعل: انتظر حتى تصل إلى القاع قبل إسقاطها من جديد، حتى لا يضيع توقيتك الحالي.","The ball is already falling: wait until it reaches the bottom before dropping it again, so your current timing is not lost.");return;}
+    b.ballPos=0;b.falling=true;b.fallT0=performance.now();b.dropped=false;
+    resetWatch();
+    paintScene();
+    hint.textContent=T("سقطت الكرة: راقب العلامة العليا وشغّل الساعة عند عبور مركز الكرة لها.","The ball is dropped: watch the upper mark and start the watch as the centre of the ball crosses it.");
+  };
+  const toggleWatch=()=>{
+    if(session.finished)return;
+    if(b.watchOn){b.watchAcc+=(performance.now()-b.watchT0)/1000;b.watchOn=false;}
+    else{b.watchT0=performance.now();b.watchOn=true;}
+    paintScene();
+  };
+  const record=()=>{
+    if(session.finished)return;
+    if(b.falling){hint.textContent=T("الكرة ما تزال تهبط: انتظر حتى تصل إلى القاع ويكتمل السقوط، ثم أوقف الساعة وسجّل الصف.","The ball is still falling: wait until it reaches the bottom and the fall is complete, then stop the watch and record the row.");return;}
+    if(!b.dropped){hint.textContent=T("أسقط الكرة أولًا من وسادة الإسقاط ووقّت سقوطها بين العلامتين، فالصف يُختم من سقوط مكتمل وزمن ساعة واقف.","Drop the ball first from the drop pad and time its fall between the marks, for a row is stamped from a completed fall and a standing watch time.");return;}
+    if(b.watchOn){hint.textContent=T("ساعة الإيقاف ما تزال تعمل: أوقفها بلمس وسادتها عند عبور الكرة العلامة السفلى (أو الآن إن فاتك العبور) حتى يقف زمنها، ثم سجّل الصف.","The stopwatch is still running: stop it by touching its pad at the crossing of the lower mark (or now, if you missed the crossing) so its time stands still, then record the row.");return;}
+    const tRec=Math.floor(visc2WatchSec(b)*100)/100;
+    if(!(tRec>0.5)){hint.textContent=T("الزمن الواقف على الساعة "+visc2ClockTxt(visc2WatchSec(b))+" لا يمكن أن يكون زمن عبور حقيقيًا بين العلامتين في هذا الزيت: شغّل الساعة عند عبور العلامة العليا وأوقفها عند عبور السفلى، فكل سقوط هنا يستغرق ثواني حقيقية عدة.","The time standing on the watch, "+visc2ClockTxt(visc2WatchSec(b))+", cannot be a real crossing time between the marks in this oil: start the watch at the crossing of the upper mark and stop it at the crossing of the lower one, for every fall here takes several real seconds.");return;}
+    const d=LAB_VISC.ballsD[b.ball],rMm=d/2,v=LAB_VISC.fallM/tRec,eta=viscEta(rMm,v);
+    const row={ball:b.ball,d:d,r:rMm,L:LAB_VISC.fallM,t:tRec,v:v,eta:eta};
+    const ix=session.rows.findIndex(rw=>rw.ball===row.ball);
+    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
+    hint.textContent=T("سُجل الصف في الجدول: ","The row is recorded in the table: ")+"d = "+d.toFixed(1)+" mm, t = "+tRec.toFixed(2)+" s, v = "+v.toFixed(3)+" m/s"+T(" كما وقفت أدواتك. اختر كرة أخرى بحجم مختلف وكرر القياس.",", exactly as your instruments stood. Choose another ball of a different size and repeat the measurement.");
+    paint();
+  };
+  session._visc2Record=record;
+  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
+  q("#visc2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#visc2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
+  q("#visc2RecBtn").onclick=()=>{b.sel="rec";record();};
+  /* Direct manipulation only: pointer handlers live on the
+     persistent SVG root and hit test by coordinates through the
+     letterbox aware transform. Every tap acts at pointerdown
+     itself: a tray ball selects itself, the cap toggles, the
+     watch pad starts and stops the watch, the drop pad releases
+     the ball and the record pad stamps the standing values. Hit
+     areas cover the whole drawing of each control. */
+  const G=VISC2.GEO;
+  const svgPt=e=>{
+    const r=svg.getBoundingClientRect();
+    const sc=Math.min(r.width/G.W,r.height/G.H);
+    const ox=(r.width-G.W*sc)/2,oy=(r.height-G.H*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  };
+  const inRect=(p,R)=>p.x>=R.x&&p.x<=R.x+R.w&&p.y>=R.y&&p.y<=R.y+R.h;
+  if(svg){
+    svg.addEventListener("pointerdown",e=>{
+      if(session.finished)return;
+      const p=svgPt(e);
+      if(inRect(p,G.RPAD)){b.sel="rec";record();e.preventDefault();return;}
+      if(inRect(p,G.DPAD)){b.sel="drop";drop();e.preventDefault();return;}
+      if(inRect(p,G.WPAD)){b.sel="watch";toggleWatch();e.preventDefault();return;}
+      if(b.capped){if(p.x>=132&&p.x<=298&&p.y>=6&&p.y<=62){b.sel="cap";toggleCap();e.preventDefault();return;}}
+      else if(p.x>=4&&p.x<=128&&p.y>=444&&p.y<=492){b.sel="cap";toggleCap();e.preventDefault();return;}
+      const TR=G.TRAY;
+      for(let i=0;i<LAB_VISC.ballsD.length;i++){
+        const cx0=TR.x0+i*(TR.w+TR.gap);
+        if(p.x>=cx0&&p.x<=cx0+TR.w&&p.y>=TR.y&&p.y<=TR.y+TR.h){b.sel="ball";selectBall(i);e.preventDefault();paintScene();return;}
+      }
+    });
+  }
+  const sceneBox=q("#visc2Scene");
+  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
+    if(session.finished)return;
+    const order=["ball","cap","watch","drop","rec"];
+    let ix=order.indexOf(b.sel);if(ix<0)ix=0;
+    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+      e.preventDefault();
+      const d=e.key==="ArrowRight"?1:-1;
+      if(b.sel==="ball")selectBall((b.ball+d+LAB_VISC.ballsD.length)%LAB_VISC.ballsD.length);
+      else{b.sel=order[(ix+d+order.length)%order.length];paintScene();}
+      return;
+    }
+    if(e.key==="Enter"||e.key===" "){
+      e.preventDefault();
+      if(b.sel==="cap")toggleCap();
+      else if(b.sel==="watch")toggleWatch();
+      else if(b.sel==="drop")drop();
+      else if(b.sel==="rec")record();
+      paintScene();
+    }
+  });
+  paint();
+  /* One time base: the loop advances the fall from its drop
+     anchor and the drawn stopwatch from its own start anchor on
+     the same performance clock, and both render from that
+     standing state, so the ball and the watch can never
+     disagree. */
+  const loop=()=>{
+    if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
+    if(!document.getElementById("visc2Scene"))return;
+    if(b.falling){
+      const v=viscVel(LAB_VISC.ballsD[b.ball]/2);
+      b.ballPos=v*(performance.now()-b.fallT0)/1000;
+      if(b.ballPos>=G.END_M){
+        b.ballPos=G.END_M;b.falling=false;b.dropped=true;
+        hint.textContent=T("وصلت الكرة إلى قاع الأسطوانة: أوقف ساعة الإيقاف إن كانت تعمل، ثم سجّل الصف من وسادة التسجيل فيُختم زمنك الواقف وقطر الميكرومتر.","The ball has reached the bottom of the cylinder: stop the stopwatch if it is running, then record the row from the record pad and your standing time and the micrometer diameter are stamped.");
+        paint();
+        window.__raf=requestAnimationFrame(loop);
+        return;
+      }
+      const ball=svg?svg.querySelector("#visc2Ball"):null;
+      if(ball)ball.setAttribute("transform","translate("+G.CX+" "+visc2Y(b.ballPos).toFixed(1)+")");
+    }
+    if(b.watchOn&&svg){
+      const wt=svg.querySelector("#visc2WatchT");
+      if(wt){const s=visc2ClockTxt(visc2WatchSec(b));if(wt.textContent!==s)wt.textContent=s;}
+    }
+    window.__raf=requestAnimationFrame(loop);
+  };
+  window.__raf=requestAnimationFrame(loop);
+}
+
+/* ---------- Exp 8 F1 readings table, graph and extraction ---------- */
+function paintVisc2Data(session){
+  const stage=document.getElementById("expStage");if(!stage)return;
+  const pT=stage.querySelector("#visc2TblPanel"),pG=stage.querySelector("#visc2Data");
+  if(!pT||!pG)return;
+  const b=session.bench,rows=session.rows;
+  /* ----- readings table (behind the table button) ----- */
+  let th=`<p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: كثافة زيت الخروع ","The stated bench constants: the density of the castor oil is ")}<b dir="ltr">ρo = ${LAB_VISC.rhoOil} kg/m³</b>${T(" وكثافة الصلب "," and the density of the steel is ")}<b dir="ltr">ρs = ${LAB_VISC.rhoSteel} kg/m³</b>${T("، ومسافة السقوط بين العلامتين "," , the fall distance between the marks is ")}<b dir="ltr">L = ${LAB_VISC.fallM.toFixed(2)} m</b>${T(" ومنطقة الدخول فوق العلامة العليا "," and the entry zone above the upper mark is ")}<b dir="ltr">${LAB_VISC.entryM.toFixed(2)} m</b>${T("، وميكرومتر أصغر تدريج فيه "," , a micrometer of least count ")}<b dir="ltr">0.01 mm</b>${T(" وساعة إيقاف تُختم أزمنتها مقصوصة إلى أجزاء المئة من الثانية كما تعرض، وg تساوي "," and a stopwatch whose times are stamped truncated to centiseconds exactly as displayed, and g equal to ")}<b dir="ltr">9.81 m/s²</b>${T(". كل قطر في الجدول هو قطر الميكرومتر الواقف وكل زمن هو زمن ساعتك الواقف بضغطاتك أنت."," . Every diameter in the table is the standing micrometer diameter and every time is your standing watch time, from your own taps.")}</p>`;
+  if(rows.length){
+    const body=rows.slice().sort((a,c)=>a.ball-c.ball).map(r=>{const i=rows.indexOf(r);return `<tr><td dir="ltr">${(+r.d).toFixed(1)}</td><td dir="ltr">${(+r.r).toFixed(2)}</td><td dir="ltr">${(r.r*r.r).toFixed(3)}</td><td dir="ltr">${(+r.L).toFixed(2)}</td><td dir="ltr">${(+r.t).toFixed(2)}</td><td dir="ltr">${(+r.v).toFixed(3)}</td><td dir="ltr">${(+r.eta).toFixed(3)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-dvisc2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("");
+    th+=`<table class="tt"><thead><tr><th>${T("القطر d (مم)","Diameter d (mm)")}</th><th>${T("نصف القطر r (مم)","Radius r (mm)")}</th><th dir="ltr">r² (mm²)</th><th>${T("المسافة L (م)","Distance L (m)")}</th><th>${T("الزمن t (ث)","Time t (s)")}</th><th>${T("السرعة v (م/ث)","Velocity v (m/s)")}</th><th>${T("لزوجة الصف η (Pa·s)","Row viscosity η (Pa·s)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  }else{
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد: اختر كرة من الصينية، وارفع الغطاء بلمسه، واقرأ قطر الكرة على الميكرومتر، وأسقطها ووقّت عبورها بين العلامتين بساعة الإيقاف وبضغطاتك، ثم سجّل صفّها، وكرر مع الكرات الأربع.","No rows yet: choose a ball from the tray, lift the cap off by touching it, read the ball's diameter on the micrometer, drop it and time its crossing between the marks with the stopwatch and your own taps, then record its row, and repeat with the four balls.")}</p>`;
+  }
+  pT.innerHTML=th;
+  pT.querySelectorAll("button[data-dvisc2]").forEach(bt=>bt.onclick=()=>{session.rows.splice(+bt.dataset.dvisc2,1);if(session._visc2Paint)session._visc2Paint();else paintVisc2Data(session);});
+  /* ----- graph and extraction (below the workspace) ----- */
+  let out=`<h3 style="margin:12px 0 4px">${T("اللزوجة هي ضعف g في فرق الكثافتين على 9 في ميل خط السرعة ضد مربع نصف القطر","The viscosity is twice g times the density difference over 9 times the slope of the line of velocity against squared radius")}</h3>`;
+  const distinct=new Set(rows.map(r=>r.ball)).size;
+  if(rows.length<4||distinct<4){
+    out+=`<p class="small" style="margin:6px 0 0">${T("سجّل ","Record ")}${AR(4)}${T(" صفوف على الأقل بأحجام كرات مختلفة لفتح الرسم والاستخراج: سرعتك الحدية مقابل مربع نصف القطر، ولزوجتك من ميل خطها. عندك الآن "," rows at least, at different ball sizes, to unlock the graph and extraction: your terminal velocity against the squared radius, and your viscosity from the slope of its line. You currently have ")}${AR(rows.length)}${T(" صفوف عند "," rows at ")}${AR(distinct)}${T(" من "," of ")}${AR(4)}${T(" أحجام مختلفة."," different sizes.")}</p>`;
+    pG.innerHTML=out;
+    return;
+  }
+  const rs=rows.slice().sort((a,c)=>(a.r*a.r)-(c.r*c.r));
+  const slope=viscSlope(rs);
+  if(!(slope>0)){
+    out+=`<p class="small" style="margin:6px 0 0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    pG.innerHTML=out;
+    return;
+  }
+  const slopeSI=slope*1e6;
+  const eta=2*9.81*(LAB_VISC.rhoSteel-LAB_VISC.rhoOil)/(9*slopeSI),acc=LAB_VISC.eta;
+  const pctErr=Math.abs(eta-acc)/acc*100;
+  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  const xLo=rs[0].r*rs[0].r,xHi=rs[rs.length-1].r*rs[rs.length-1].r;
+  const dR2=xHi-xLo,dV=slope*dR2;
+  out+=`<p class="small" style="margin:6px 0 0">${T("رسمك من قراءاتك أنت: سرعتك الحدية v مقابل مربع نصف القطر r² لكراتك الأربع، مع خط أفضل مطابقة يمر بنقطة الأصل، لأن كرة نصف قطرها صفر سرعتها الحدية صفر.","Your graph, from your own readings: your terminal velocity v against the squared radius r² for your four balls, with a best fit line through the origin, because a ball of zero radius has zero terminal velocity.")}</p>`;
+  out+=labPlot12(rs.map(r=>({x:r.r*r.r,y:r.v})),{prefix:"visc2G",aria:T("رسم السرعة الحدية مقابل مربع نصف القطر مع خط أفضل مطابقة يمر بنقطة الأصل","Scatter graph of terminal velocity against squared radius with a best fit line through the origin"),xTitle:"r² (mm²)",yTitle:T("السرعة الحدية v (م/ث)","Terminal velocity v (m/s)"),fit:{slope:slope,inter:0},zeroX:true,zeroY:true,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(2)});
+  out+=`<p class="lab-eq" dir="ltr">v = ${slope.toFixed(5)} · r²</p>`;
+  out+=`<div class="lab-extract">
+   <div class="lab-xrow"><span>${T("تغيّر سرعة خطك على مدى مربعات أنصاف أقطارك Δv","Change of your line's velocity across your squared radii, Δv")}</span><b dir="ltr">${dV.toFixed(3)} m/s</b></div>
+   <div class="lab-xrow"><span>${T("مدى مربعات أنصاف أقطارك Δ(r²)","Span of your squared radii, Δ(r²)")}</span><b dir="ltr">${dR2.toFixed(3)} mm²</b></div>
+   <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δv ÷ Δ(r²)","Slope of the best fit line = Δv ÷ Δ(r²)")}</span><b dir="ltr">${dV.toFixed(3)} ÷ ${dR2.toFixed(3)} = ${slope.toFixed(5)} (m/s)/mm²</b></div>
+   <div class="lab-xrow"><span>${T("اللزوجة η التي استخرجتها من ميل خطك","Your viscosity η, extracted from your line's slope")}</span><b dir="ltr">${eta.toFixed(3)} Pa·s</b></div>
+   <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">η = 2 g (ρs − ρo) / (9 × slope) = 2 × 9.81 × (${LAB_VISC.rhoSteel} − ${LAB_VISC.rhoOil}) / (9 × ${slopeSI.toFixed(0)})</p>
+   <div class="lab-xrow"><span>${T("القيمة المقبولة لزيت الخروع","Accepted value for castor oil")}</span><b dir="ltr">${acc.toFixed(2)} Pa·s</b></div>
+   <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+  </div>`;
+  out+=`<button class="btn primary block" id="visc2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pG.innerHTML=out;
+  const fb=pG.querySelector("#visc2Finish");
+  if(fb)fb.onclick=()=>{
+    if(session.finished)return;
+    session.finished=true;fb.disabled=true;
+    b.falling=false;b.watchOn=false;
+    try{window.LAB_REPORT={n:8,rows:rs.map(r=>[+r.d,+r.r,+r.t.toFixed(2),+r.v.toFixed(4),+r.eta.toFixed(3)]),cols:{a:["القطر d (mm)","Diameter d (mm)"],b:["نصف القطر r (mm)","Radius r (mm)"],c:["الزمن t (s)","Time t (s)"],d:["السرعة v (m/s)","Velocity v (m/s)"],e:["لزوجة الصف η (Pa·s)","Row viscosity η (Pa·s)"]},meta:{slope:+slope.toFixed(5),slopeSI:+slopeSI.toFixed(0)},graph:{pts:rs.map(r=>[+(r.r*r.r).toFixed(3),+r.v.toFixed(4)])},result:{sym:"η",value:+eta.toFixed(3),unit:"Pa·s",accepted:acc,errPct:pctErr}};}catch(e){}
+    const explain=T(
+      "قست لزوجة زيت الخروع بطريقة ستوكس بنفسك: قرأت قطر كل كرة على الميكرومتر المرسوم، ورفعت غطاء الأسطوانة بلمسه، وأسقطت كل كرة من وسادة الإسقاط ووقّتّ سقوطها على مسافة 0.40 م بين العلامتين بساعة الإيقاف المرسومة وبضغطاتك، فسُجلت أزمنتها كما وقفت على شاشة الساعة، وحسبت سرعتها الحدية من قراءاتك، ثم رسمت السرعة الحدية مقابل مربع نصف القطر من صفوفك أنت فجاء ميل خط أفضل مطابقة المار بنقطة الأصل مساويًا "+slope.toFixed(5)+" (م/ث)/مم². ولأن الميل يساوي 2g في فرق الكثافتين مقسومًا على 9η، وكثافة الصلب المعلنة "+LAB_VISC.rhoSteel+" كجم/م³ وكثافة الزيت المعلنة "+LAB_VISC.rhoOil+" كجم/م³، استخرجت اللزوجة مساوية "+eta.toFixed(3)+" Pa·s، مقابل القيمة المقبولة "+acc.toFixed(2)+" Pa·s، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. أكبر مصادر الخطأ هنا هما زمن رد فعلك عند العلامتين، ودقة قراءة القطر لأن السرعة تعتمد على مربع نصف القطر، ولهذا تحسّن الكرات الأبطأ سقوطًا الميل لأن توقيتها أصدق.",
+      "You measured the viscosity of castor oil by Stokes' method yourself: you read the diameter of every ball on the drawn micrometer, lifted the cylinder cap off by touching it, dropped every ball from the drop pad and timed its fall over the 0.40 m between the marks with the drawn stopwatch and your own taps, and its times were recorded exactly as they stood on the display of the watch, and you computed its terminal velocity from your readings, then plotted the terminal velocity against the squared radius from your own rows, and the slope of the best fit line through the origin came out as "+slope.toFixed(5)+" (m/s)/mm². Because the slope equals 2 g times the density difference divided by 9 eta, and the stated steel density is "+LAB_VISC.rhoSteel+" kg/m3 and the stated oil density is "+LAB_VISC.rhoOil+" kg/m3, you extracted the viscosity as "+eta.toFixed(3)+" Pa·s, against the accepted value of "+acc.toFixed(2)+" Pa·s, a percentage error of "+pctErr.toFixed(1)+"%. The largest error sources here are your reaction time at the two marks and the precision of the diameter reading, because the velocity depends on the square of the radius, which is why the slower falling balls improve the slope: their timing is more honest.");
+    completeExp(session.exp,score,explain);
+    if(session._visc2Paint)session._visc2Paint();
+  };
+}
+LAB_BENCH_BUILDERS[8]=buildVisc2Bench;
+
 </script>
 
 
