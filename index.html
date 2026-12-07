@@ -17197,6 +17197,14 @@ try{applyLang(LANG);}catch(e){}
 .lab-top .lab-lawbox.lawbox-e63{padding-right:4px}
 .law-eq{display:inline-block;margin:1px 8px;vertical-align:middle}
 .lab-scene svg{width:100%;height:auto;display:block;background:var(--surface2);border:1px solid var(--line);border-radius:12px;touch-action:none}
+/* Exp 59 (magnetic rigidity) only: its scene is the platform's one
+   tall drawing (360 x 412, ratio 0.87 against the standard 720 x 540
+   at 1.33), so the generic desktop height cap letterboxed it to
+   roughly two thirds of its column width, small and centred, while
+   every other bench fills the column. Raise this scene's cap so it
+   renders at the standard workspace width; the viewBox ratio, and
+   with it every internal proportion, is untouched (Round 6 K3c). */
+@media (min-width:1024px){#rgScene svg{max-height:min(920px,calc(100dvh - 150px))}}
 .lab-stand{fill:var(--muted);stroke:var(--muted);stroke-width:3}
 .lab-ruler rect{fill:var(--surface);stroke:var(--line)}
 .lab-ruler line{stroke:var(--muted);stroke-width:1}
@@ -36243,6 +36251,12 @@ function buildDioBench(session){
     if(ix>=0)smp.rows.splice(ix,1,row);else smp.rows.push(row);
     smp.rows.sort((a,c)=>a.Vs-c.Vs||((a.pol||"F")<(c.pol||"F")?-1:1));
     paintAll();
+    /* The record click moved keyboard focus onto the record
+       button, so arrow stepping of the selected control stopped
+       until the scene was clicked again: hand focus back to the
+       scene, whose keydown routes the arrows to the standing
+       selection (Round 6 sweep fix K7). */
+    const sb=q("#dioScene");if(sb)sb.focus();
     hint.textContent=T("سُجّل الصف في جدول هذه العينة موسومًا بانحيازه الحالي: جهد مصدر "+row.Vs.toFixed(2)+" فولت وجهد ثنائي "+row.Vd.toFixed(2)+" فولت وتيار "+row.I.toFixed(1)+" مللي أمبير، وهي القيم الواقفة المعروضة نفسها على العدادين. غيّر جهد المصدر بسحب مقبضه أو بوسادتيه وسجّل النقطة التالية.","The row is recorded in the table of this sample, tagged with its current bias: a supply voltage of "+row.Vs.toFixed(2)+" V, a diode voltage of "+row.Vd.toFixed(2)+" V and a current of "+row.I.toFixed(1)+" mA, being the standing values themselves displayed on the two meters. Change the supply voltage by dragging its knob or by its pads and record the next point.");
   };
   paintAll();
@@ -40648,6 +40662,10 @@ function buildSlit2Bench(session){
       sm.recR=sm.marker;
     }
     paintAll();
+    /* Hand keyboard focus back to the scene after the record
+       click (it lands on the record button), so the arrow keys
+       keep stepping the marker without a re-click (Round 6 K7). */
+    const sb=q("#slitScene");if(sb)sb.focus();
     const ex=slitExtract(sm);
     hint.textContent=ex.ok?T("سُجّل الموضع واكتمل الامتداد: استخراج هذه العينة مفتوح أسفل مساحة العمل.","Position recorded and the span is complete: the extraction of this sample is open below the workspace."):T("سُجّل الموضع. اختر الهدف الآخر بضغط قوسه في المشهد وحاذِ العلامة على مركزه وسجّله.","Position recorded. Choose the other target by tapping its bracket in the scene, align the marker on its centre, and record it.");
   };
@@ -41878,12 +41896,17 @@ function buildLaserBench(session){
     }
     else if(drag.role==="mirror"){
       setMx(drag.mx-(p.y-drag.y)/6);
-      b.target=michV(u,u.mx)<=0?"W":"C";
+      /* The visibility-driven target suggestion applies only
+         while the spot edge target is still selected: once the
+         learner (or the record advance below) has chosen the
+         clear or washout target, a mirror drag must never flip
+         the selection back (Round 6 sweep fix K2b). */
+      if(b.target==="E")b.target=michV(u,u.mx)<=0?"W":"C";
       paintSoon();
     }
     else if(drag.role==="micro"){
       setMx(drag.mx-(p.x-drag.x)/6*0.05);
-      b.target=michV(u,u.mx)<=0?"W":"C";
+      if(b.target==="E")b.target=michV(u,u.mx)<=0?"W":"C";
       paintSoon();
     }
   };
@@ -41914,13 +41937,20 @@ function buildLaserBench(session){
       /* Rounded once, here at record time, to the
          micrometer's own 0.05 mm step: the stored value is
          the displayed value is the scored value. */
-      u.clearX=Math.round(u.mx*20)/20;paintAll();
-      hint.textContent=T("سُجّل موضع الوضوح. تابع تحريك المرآة إلى الخارج بخطوات صغيرة حتى تنغسل الأهداب، واختر هدف الانغسال وسجّله.","Clear position recorded. Keep moving the mirror outward in small steps until the fringes wash out, choose the washout target and record it.");
+      u.clearX=Math.round(u.mx*20)/20;
+      /* Advance predictably to the next unrecorded target, so
+         the record button never falls back to a target the
+         learner must re-select by hand (Round 6 sweep fix K2b). */
+      if(u.washX==null)b.target="W";
+      paintAll();
+      hint.textContent=T("سُجّل موضع الوضوح، وهدف الانغسال محدد الآن من نفسه. تابع تحريك المرآة إلى الخارج بخطوات صغيرة حتى تنغسل الأهداب ثم سجّل.","Clear position recorded, and the washout target is now selected for you. Keep moving the mirror outward in small steps until the fringes wash out, then record.");
       return;
     }
     if(b.target==="W"){
       if(michV(u,u.mx)>0){hint.textContent=T("الأهداب ما زالت ظاهرة هنا ولو باهتة: تابع إلى الخارج بخطوات صغيرة حتى تختفي تمامًا ثم سجّل.","The fringes are still visible here, even if faint: continue outward in small steps until they have completely gone, then record.");return;}
-      u.washX=Math.round(u.mx*20)/20;paintAll();
+      u.washX=Math.round(u.mx*20)/20;
+      if(lz2Extract(b,u).edges<4)b.target="E";
+      paintAll();
       hint.textContent=T("سُجّل موضع الانغسال. افتح الرسم والاستخراج أسفل مساحة العمل.","Washout position recorded. Open the graph and extraction below the workspace.");
       return;
     }
@@ -41930,6 +41960,7 @@ function buildLaserBench(session){
        ruler's own 0.5 mm granularity: the stored value is
        the displayed value is the scored value. */
     u.rec[u.dist+u.edge]=Math.round(u.marker*2)/2;
+    if(lz2Extract(b,u).edges===4&&u.clearX==null)b.target="C";
     paintAll();
     hint.textContent=T("سُجّل موضع الحافة. اسحب العلامة إلى الحافة الأخرى أو اسحب الشاشة إلى المسافة الأخرى وتابع.","Edge position recorded. Drag the marker to the other edge or drag the screen to the other distance and continue.");
   };
@@ -54287,6 +54318,10 @@ function buildRgBench(session){
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.rows.sort((x,y)=>x.V-y.V||x.B-y.B);
     paintAll();
+    /* Hand keyboard focus back to the scene after the record
+       click (it lands on the record button), so the arrow keys
+       keep stepping the selected control (Round 6 sweep fix K7). */
+    focusScene();
     hint.textContent=T("سُجّل الصف في الجدول بالقيم الواقفة: جهد ","Row recorded in the table with the standing values: voltage ")+AR(V)+T(" V من قراءة الإبرة على مدى "," V from the needle reading on the ")+AR(b.range)+T(" V، ومجال "," V range, field ")+(b.B/1000).toFixed(5)+T(" T، وقطر "," T, and diameter ")+AR(b.marker.toFixed(2))+T(" cm. غيّر المجال أو الجهد وكرر، وتذكّر مسح المجال عند جهد واحد ثابت للرسم."," cm. Change the field or the voltage and repeat, and remember the field sweep at one fixed voltage for the graph.");
   };
   /* Direct manipulation only: pointer handlers live on the
@@ -54360,6 +54395,18 @@ function buildRgBench(session){
     if(inRect(p,G.shut)){
       b.sel="shut";b.shut=!b.shut;focusScene();paint();
       hint.textContent=b.shut?T("أُغلق غالق الشعاع: صفيحته المعدنية تحجب الشعاع عند مدخل الغرفة، فلا يظهر مسار ولا يُسجَّل صف حتى تفتحه.","The beam shutter is closed: its steel plate blocks the beam at the chamber entrance, so no track appears and no row can be recorded until you open it."):T("فُتح غالق الشعاع: الشعاع يصل إلى الغرفة من جديد ويظهر مساره.","The beam shutter is open: the beam reaches the chamber again and its track appears.");
+      return;
+    }
+    if(inRect(p,G.win)){
+      /* The standing diameter window is the marker's own readout:
+         it is drawn with the marker's selected highlight, so a tap
+         on it must also SELECT the marker — without this hit test
+         the tap fell through, b.sel kept the previously used
+         control (the field knob, in the sweep's session), and the
+         arrow keys then stepped that control instead of the
+         diameter (Round 6 sweep fix K3b). */
+      b.sel="marker";focusScene();paint();
+      hint.textContent=T("نافذة القطر محددة: سهمَا لوحة المفاتيح يضبطان علامة القياس الآن (0.05 cm في الخطوة)، واسحب العلامة بيدك على مسطرة الغرفة حتى يقف خطها على الحافة البعيدة للمسار.","The diameter window is selected: the keyboard arrows now step the measuring marker (0.05 cm per step); drag the marker by hand on the chamber ruler until its line stands exactly on the far edge of the track.");
       return;
     }
     if(inKnob(p,G.knobV)){
@@ -80816,7 +80863,7 @@ function wsRowCount(session){
    truth the badge mirrors, whatever store a bench keeps. */
 function wsDomRowCount(stage,ws){
   let n=0;
-  stage.querySelectorAll('[id$="Data"],[id$="PaneT"],#labTableWrap,#stTableWrap').forEach(c=>{
+  stage.querySelectorAll('[id$="Data"],[id$="PaneT"],[id$="TblPanel"],#labTableWrap,#stTableWrap').forEach(c=>{
     if(ws.contains(c))return;
     c.querySelectorAll("table.tt").forEach(tb=>{
       if(ws.contains(tb))return;
@@ -81017,7 +81064,7 @@ function wsSyncTable(session){
   if(cnt)cnt.textContent=AR(Math.max(wsRowCount(session),wsDomRowCount(stage,ws)));
   wsFit(ws);
   const originals=[];
-  stage.querySelectorAll('[id$="Data"],[id$="PaneT"],#labTableWrap,#stTableWrap').forEach(c=>{
+  stage.querySelectorAll('[id$="Data"],[id$="PaneT"],[id$="TblPanel"],#labTableWrap,#stTableWrap').forEach(c=>{
     if(ws.contains(c))return;
     c.querySelectorAll("table.tt").forEach(tb=>{
       if(ws.contains(tb))return;
@@ -81054,7 +81101,7 @@ function applyWorkspace(session){
     if(!c.classList)return false;
     if(c.classList.contains("lab-top")||c.classList.contains("feedback")||c.classList.contains("b15-tabs")||c.classList.contains("b15-aim"))return true;
     const id=c.id||"";
-    return /Data$/.test(id)||/PaneT$/.test(id)||/PaneG$/.test(id)||/Finish$/.test(id)
+    return /Data$/.test(id)||/PaneT$/.test(id)||/PaneG$/.test(id)||/Finish$/.test(id)||/TblPanel$/.test(id)
       ||id==="labTableCard"||id==="labGraphCard"||id==="stTableCard";
   };
   const ws=document.createElement("div");ws.className="ws-box";
