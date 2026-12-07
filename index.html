@@ -10972,6 +10972,22 @@ async function sbEnterWithSession(session){
      total and re-queues the difference, so the balance a learner
      was already shown can never fall at sign-in. */
   const localSnapXp=(()=>{try{const p=ACCOUNTS[email]&&ACCOUNTS[email].progress;return (p&&typeof p.xp==="number"&&p.xp>0)?p:null;}catch(e){return null;}})();
+  /* this device's saved COMPLETIONS for this account, captured beside the
+     standing XP above: a completion whose progress row never landed on
+     the server (the row write was repaired in stages — wrong columns,
+     then nulls, then the upsert — and a completion recorded before its
+     repair simply has no row) still stands in this snapshot, and
+     hydration used to discard it with the rest of the snapshot, so the
+     experiment came back unbadged although it was finished on this
+     device and its XP had been credited. The union after the progress
+     read below merges these completions into the hydrated state and
+     re-syncs them, so the badge heals on this device and the row
+     finally lands for every other device too. */
+  const localSnapDone=(()=>{try{const p=ACCOUNTS[email]&&ACCOUNTS[email].progress;if(!p)return null;
+    const dn=Array.isArray(p.done)?p.done.map(x=>+x).filter(x=>isFinite(x)&&x>0):[];
+    if(!dn.length)return null;
+    return {done:dn,best:(p.best&&typeof p.best==="object")?p.best:{},hist:Array.isArray(p.hist)?p.hist:[]};
+  }catch(e){return null;}})();
   ACCOUNTS[email]={name:dispName,nameEn:dispName,email:email,phone:meta.phone||"",dob:meta.dob||"",role:role,progress:freshProgress(),
     profile:{pic:(prof&&prof.avatar_url)||"",nick:(prof&&prof.nickname)||"",about:(prof&&prof.about)||"",frame:(prof&&prof.frame)||"",title:(prof&&prof.title_key)||"",theme:(prof&&prof.theme_key)||"",orbiGlow:(prof&&prof.orbi_glow)||"natural",orbiFx:(prof&&prof.orbi_effect)||"",orbiOutfit:(prof&&prof.orbi_outfit)||"",avatarFx:(prof&&prof.avatar_fx)||""},courses:[],_uid:uid,_server:true};
   try{if(typeof applyAccentTheme==="function")applyAccentTheme((prof&&prof.theme_key)||"");}catch(e){}
@@ -11042,6 +11058,34 @@ async function sbEnterWithSession(session){
     }
     else window.__sbProgressBlocked=true; /* progress unreadable: enter, but re-read it in the background (sbRehydrateLedgers) instead of showing 0/60 all session */
   }catch(e){}
+  /* COMPLETION UNION (see localSnapDone above): completions this device
+     already holds join the hydrated progress even when the server has
+     no row for them; the healed numbers are queued for re-sync right
+     after loadProgress below. A server row, when one exists, always
+     wins on best score — the union only adds what the server lacks. */
+  const healedNs=[];
+  if(localSnapDone){
+    try{
+      if(!Array.isArray(fp.done))fp.done=[];
+      if(!fp.best)fp.best={};
+      if(!Array.isArray(fp.hist))fp.hist=[];
+      localSnapDone.done.forEach(n=>{
+        if(fp.done.indexOf(n)>=0)return;
+        fp.done.push(n);healedNs.push(n);
+        const lb=localSnapDone.best[n];
+        if(typeof lb==="number"&&typeof fp.best[n]!=="number")fp.best[n]=lb;
+        if(!fp.hist.some(h=>h&&h.n===n)){
+          const lh=localSnapDone.hist.find(h=>h&&h.n===n&&typeof h.sc==="number");
+          fp.hist.push({n:n,sc:lh?lh.sc:(typeof lb==="number"?lb:0)});
+        }
+        fp.attempts=(fp.attempts||0)+1;
+        fp.accSum=(fp.accSum||0)+(typeof fp.best[n]==="number"?fp.best[n]:0);
+        const ring=Math.max(20,Math.min(50,Math.round((typeof fp.best[n]==="number"?fp.best[n]:0)/2)));
+        if(!fp.expXp)fp.expXp={};
+        fp.expXp[n]=Math.max(fp.expXp[n]||0,ring);
+      });
+    }catch(e){}
+  }
   /* store purchases (own rows via RLS): owned frames/titles/themes/bundles,
      shields held and daily extras bought today all derive from these rows —
      the store, the vault («خزنتي»), the streak shield and the daily-extra
@@ -11101,6 +11145,11 @@ async function sbEnterWithSession(session){
   if(window.__sbStreakBlocked||window.__sbProgressBlocked)sbRehydrateLedgers(uid);
   ACCOUNTS[email].progress=JSON.parse(JSON.stringify(fp));
   try{loadProgress(JSON.parse(JSON.stringify(fp)));}catch(e){if(window.console)console.warn("[enter] progress load failed, continuing:",e);}
+  /* write the healed completions back to the server now that the live
+     state carries them (sbProgressRow reads S, which loadProgress just
+     filled): one sync per healed experiment, fire and forget — a
+     failure here is retried by the pagehide/sign-out full sync. */
+  if(healedNs.length){try{healedNs.forEach(n=>{sbSyncProgress(n);});}catch(e){}}
   /* enterApp is isolated too: if any screen render inside it throws, the
      streak claim, the gift inbox and the invite-row ensure below STILL run
      — a fresh account must never lose its day-1 streak or its gift popups
@@ -95449,7 +95498,12 @@ LAB_BENCH_BUILDERS[67]=buildFx2Bench;
    below the scene renders from the same value. The scene, the
    panel displays, the row stamps and the extraction therefore
    all read one definition of every value. */
-const CT2={W:360,H:300,seatAt:0.8,unseatBelow:0.6,dragTravel:70,clampX:64,pxPerM:380};
+const CT2={W:360,H:300,seatAt:0.7,unseatBelow:0.6,dragTravel:70,clampX:64,pxPerM:380};
+/* seatAt is the drop fraction at which the drawn plunger tip
+   reaches the beam surface in the shipped scene's own geometry
+   (gy = 72 + 24 * drop, the tip reaching tipY - 5.5 = 144.5 at
+   drop 0.6875 with the beam unloaded), so the gauge seats at
+   the moment the scene shows contact, not measurably after it. */
 function ct2MakeBeam(M){
   return {mat:M,
     bT:M.bNom+(ri(0,20)-10)*0.05,
@@ -95488,7 +95542,7 @@ function ct2Complete(session,i){
 Object.assign(LAB_DEFS,{
   68:{
     n:68,kind:"bench",
-    formula:"\\\\delta = \\\\frac{W L^3}{3 E I},\\\\quad I = \\\\frac{b d^3}{12}",
+    formula:"\\delta = \\frac{W L^3}{3 E I},\\quad I = \\frac{b d^3}{12}",
     init(session){
       session.bench={beams:ct2MakeBeams(),cur:0,gBeam:0,tblOpen:false,sel:"beam"};
     },
@@ -95795,6 +95849,21 @@ function buildCt2Bench(session){
         if(t.id==="ctBeamG"||t.id==="ctScrewG"||t.id==="ctGaugeG"||t.id==="ctTrayG"||t.id==="ctHangG"){gid=t.id;break;}
         t=t.parentNode;
       }
+      if(!gid){
+        /* The clamp block is drawn over the part of the beam that
+           enters it and belongs to no group, so a press starting
+           on the beam there hit the block and began nothing at
+           all, however far the drag that followed travelled: the
+           shorter the beam, the larger the dead share of its body.
+           Judge such a press by the beam's own hit geometry (the
+           shipped scene's beam hit rect) so a drag starting
+           anywhere on the beam body slides the beam. The screw
+           circle is drawn after the block and claims its own
+           presses in the walk above, so this never sees them. */
+        const p0=svgPt(e),bm0=beam();
+        const tipX0=CT2.clampX+bm0.mat.Ls[bm0.Lidx]*CT2.pxPerM;
+        if(p0.x>=20&&p0.x<=tipX0+6&&p0.y>=138&&p0.y<=164)gid="ctBeamG";
+      }
       if(!gid)return;
       const bm=beam();
       if(gid==="ctTrayG"){hangMass();e.preventDefault();return;}
@@ -95856,7 +95925,12 @@ function buildCt2Bench(session){
       const kind=drag.kind,wasDown=drag.down,moved=drag.moved;
       drag=null;
       const bm=beam();
-      if(kind==="gauge"&&!wasDown&&!bm.gaugeDown){bm.gaugeDrop=0;paintScene();}
+      /* A released gauge drag keeps the lowering it reached: the
+         standing drop is where the plunger actually stands in the
+         scene, so ordinary drags accumulate toward the seat
+         instead of each release silently wiping the travel back
+         to zero and refusing every recording as "gauge raised". */
+      if(kind==="gauge"&&!wasDown&&!bm.gaugeDown){paintScene();}
       if(kind==="beam"&&moved<3)hint.textContent=T("اسحب العارضة أفقيًا بمسافة أكبر حتى يستقر طرفها على أحد أطوال المنصة المدرجة.","Drag the beam horizontally by a larger distance until its tip settles on one of the marked bench lengths.");
     };
     sceneBox.addEventListener("pointerup",endDrag);
