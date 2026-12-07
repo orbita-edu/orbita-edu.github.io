@@ -48549,6 +48549,7 @@ function buildEfBench(session){
     if(svg)svg.innerHTML=b.stage===1?ef2DipInner(b):ef2OscInner(b);
     paintEfData(session);
   };
+  session._efPaint=paint;
   paint();b15WireTabs(stage,"ef",b);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#efStage1").onclick=()=>{if(b.stage!==1){b.stage=1;paint();}};
@@ -48630,9 +48631,10 @@ function paintEfData(session){
     pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا قياسات بعد: اقرأ زاوية الميل في المرحلة الأولى، ثم وقّت عشرين ذبذبة في المرحلة الثانية.","No measurements yet: read the dip angle in stage one, then time twenty oscillations in stage two.")}</p>`;
   }else{
     let body="";
-    if(b.dipRead!=null)body+=`<tr><td>${T("زاوية الميل δ","Dip angle δ")}</td><td dir="ltr">${b.dipRead}°</td><td dir="ltr">-</td><td dir="ltr">-</td></tr>`;
-    body+=rows.map((r,i)=>`<tr><td>${T("زمن 20 ذبذبة، محاولة ","Time of 20 oscillations, attempt ")}${i+1}</td><td dir="ltr">${r.t.toFixed(1)} s</td><td dir="ltr">${r.T.toFixed(3)}</td><td dir="ltr">${r.Bh.toFixed(2)}</td></tr>`).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("القياس","Measurement")}</th><th>${T("قيمتك","Your value")}</th><th>${T("الزمن الدوري T (ث)","Period T (s)")}</th><th>${T("مركّبتك الأفقية Bh (µT)","Your horizontal component Bh (µT)")}</th></tr></thead><tbody>${body}</tbody></table>`;
+    if(b.dipRead!=null)body+=`<tr><td>${T("زاوية الميل δ","Dip angle δ")}</td><td dir="ltr">${b.dipRead}°</td><td dir="ltr">-</td><td dir="ltr">-</td><td></td></tr>`;
+    body+=rows.map((r,i)=>`<tr><td>${T("زمن 20 ذبذبة، محاولة ","Time of 20 oscillations, attempt ")}${i+1}</td><td dir="ltr">${r.t.toFixed(1)} s</td><td dir="ltr">${r.T.toFixed(3)}</td><td dir="ltr">${r.Bh.toFixed(2)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delef="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("القياس","Measurement")}</th><th>${T("قيمتك","Your value")}</th><th>${T("الزمن الدوري T (ث)","Period T (s)")}</th><th>${T("مركّبتك الأفقية Bh (µT)","Your horizontal component Bh (µT)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+    pT.querySelectorAll("button[data-delef]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.delef,1);if(session._efPaint)session._efPaint();else paintEfData(session);});
   }
   if(b.dipRead==null||!rows.length){
     const miss=[];
@@ -67412,8 +67414,22 @@ function buildScoBench(session){
      the tilt knob) apply at pointerdown itself; drag state is
      cleaned on pointerup, pointercancel and the buttons guard. */
   svg.addEventListener("pointerdown",e=>{
-    if(session.finished||b.thrown||drag)return;
+    if(session.finished||drag)return;
     const p=svgPt(e);
+    /* supply current knob first: like the knobs of the sibling
+       benches it answers taps and circular drags at any time,
+       even while a throw still awaits recording; the thrown run
+       keeps its current latched inside b.thrown, so turning the
+       knob now only sets up the next run and never rewrites the
+       throw standing on the galvanometer */
+    if(Math.hypot(p.x-76,p.y-398)<=47){
+      drag={m:"k",last:Math.atan2(p.y-398,p.x-76)*180/Math.PI,acc:0};
+      setDet(detOf()+(p.x<76?-1:1));
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      return;
+    }
+    if(b.thrown)return;
     /* tilt knob under the coil: a tap steps the tilt detent */
     if(Math.hypot(p.x-coilX(),p.y-148)<=19){
       b.tilt=b.tilt===0?30:(b.tilt===30?45:0);
@@ -67435,16 +67451,6 @@ function buildScoBench(session){
       paint();
       hint.textContent=b.mode==="flip"?T("الحركة المختارة الآن: قلب الملف 180°. امسك ملف البحث واسحبه إلى اليمين بسرعة حتى ينقلب تمامًا في حركة واحدة حاسمة.","The chosen movement is now: flip the coil 180 degrees. Take hold of the search coil and drag it quickly to the right until it flips completely, in one decisive movement.")
         :T("الحركة المختارة الآن: سحب الملف إلى الخارج. امسك ملف البحث واسحبه إلى اليسار بسرعة حتى يخرج من الملف اللولبي تمامًا في حركة واحدة حاسمة.","The chosen movement is now: withdraw the coil out of the field. Take hold of the search coil and drag it quickly to the left until it leaves the solenoid completely, in one decisive movement.");
-      return;
-    }
-    /* supply current knob: a tap on either half steps one
-       detent at the pointerdown itself; a circular drag walks
-       the detents */
-    if(Math.hypot(p.x-76,p.y-398)<=47){
-      drag={m:"k",last:Math.atan2(p.y-398,p.x-76)*180/Math.PI,acc:0};
-      setDet(detOf()+(p.x<76?-1:1));
-      try{svg.setPointerCapture(e.pointerId);}catch(err){}
-      e.preventDefault();
       return;
     }
   });
@@ -68314,7 +68320,7 @@ function paintSmaData(session){
   let th=`<p class="small" style="margin:8px 0 0"><b>${T("الجدول المعروض: قياسات الملف العينة ","The table shown: the runs of sample solenoid ")}${AR((b.sampleIx||0)+1)}${T(" من ثلاثة على الصينية، ولكل ملف جدوله المحفوظ عند التبديل."," of three on the tray, and every solenoid keeps its own table when you switch.")}</b></p><p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: ملف لولبي طوله ","The stated bench constants: a solenoid of length ")}<b dir="ltr">50 cm</b>${T(" ونصف قطره "," and radius ")}<b dir="ltr">4 cm</b>${T("، ومسطرة مدرجة بالسنتيمتر على محوره من المركز 0 إلى 35 cm وموضع الطرف عند 25 cm، وعداد المسبار رقمي دقته "," , a ruler graduated in centimetres on its axis from the centre at 0 to 35 cm with the position of the end at 25 cm, a digital probe meter of resolution ")}<b dir="ltr">0.01 mT</b>${T("، والأميتر من صفر إلى 3 A على درجات نصف أمبير، وزمن ثبات التيار المعلن بعد أي تغيير 2.5 ثانية يعلنه مصباح الثبات في المشهد. القياس المحسوب في الاستخراج هو ما سُجّل بمسبار مستلقٍ على المحور وتيار ثابت، والمطلوب 6 قياسات محسوبة عند ستة مواضع مختلفة تشمل المركز والطرف. كل القيم في الجدول من أرقامك أنت."," , an ammeter from zero to 3 A on half ampere detents, and a stated current settling time of 2.5 seconds after any change, announced by the settling lamp in the scene. A run counts in the extraction when it was recorded with the probe lying on the axis and the current settled, and 6 counted runs at six different positions including the centre and the end are required. Every value in the table comes from your own numbers.")}</p>`;
   if(b.runs.length){
     th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("الموضع x (cm)","Position x (cm)")}</th><th>${T("قراءتك للأميتر I (A)","Your ammeter reading I (A)")}</th><th>${T("قراءتك لعداد المسبار B (mT)","Your probe meter reading B (mT)")}</th><th>${T("كثافة الفيض لكل أمبير B/I (mT/A)","Flux density per ampere B/I (mT/A)")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${b.runs.map((r,i)=>{
-      return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.x}</td><td dir="ltr">${r.I}</td><td dir="ltr">${r.B}</td><td dir="ltr">${(r.B/r.I).toFixed(3)}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delsma="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
+      return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.x}</td><td dir="ltr">${r.I.toFixed(1)}</td><td dir="ltr">${r.B.toFixed(2)}</td><td dir="ltr">${(r.B/r.I).toFixed(3)}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delsma="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
   }else{
     th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد: اضبط التيار وانتظر ثباته، وحرّك المسبار بيدك إلى موضع على المسطرة، واقرأ عداد المسبار والأميتر، وسجّل قراءتيك.","No runs yet: set the current and wait for it to settle, move the probe by your hand to a position on the ruler, read the probe meter and the ammeter, and record your two readings.")}</p>`;
   }
@@ -68340,7 +68346,7 @@ function paintSmaData(session){
   }else{
     let rows="";
     ex.counted.forEach((r,pi)=>{
-      rows+=`<div class="lab-xrow"><span>${T("الخطوة ","Step ")}${AR(pi+1)}${T(": عند الموضع "," : at the position ")}${r.x} cm${T(" قراءتك "," your reading ")}${r.B} mT${T(" عند تيارك "," at your current ")}${r.I} A${T("، فكثافة الفيض لكل أمبير هي قراءتك على تيارك"," , so the flux density per ampere is your reading over your current")}</span><b dir="ltr">B/I = ${r.bA.toFixed(3)} mT/A</b></div>`;
+      rows+=`<div class="lab-xrow"><span>${T("الخطوة ","Step ")}${AR(pi+1)}${T(": عند الموضع "," : at the position ")}${r.x} cm${T(" قراءتك "," your reading ")}${r.B.toFixed(2)} mT${T(" عند تيارك "," at your current ")}${r.I.toFixed(1)} A${T("، فكثافة الفيض لكل أمبير هي قراءتك على تيارك"," , so the flux density per ampere is your reading over your current")}</span><b dir="ltr">B/I = ${r.bA.toFixed(3)} mT/A</b></div>`;
     });
     out+=`<div class="lab-extract">
      ${rows}
@@ -69113,7 +69119,7 @@ function paintCaxData(session){
   let th=`<p class="small" style="margin:8px 0 0"><b>${T("الجدول المعروض: قياسات الملف العينة ","The table shown: the runs of sample coil ")}${AR((b.sampleIx||0)+1)}${T(" من ثلاثة على الصينية، ولكل ملف جدوله المحفوظ عند التبديل."," of three on the tray, and every coil keeps its own table when you switch.")}</b></p><p class="small" style="margin:8px 0 0">${T("ثوابت المنصة المعلنة: ملف دائري عدد لفاته ","The stated bench constants: a circular coil of ")}<b dir="ltr">${b.N}</b>${T(" لفة معلن في المشهد، ونصف قطره المقاس بالمسطرة من قطره في المشهد "," stated turns in the scene, its radius measured by the ruler from its diameter in the scene ")}<b dir="ltr">${b.Rcm} cm</b>${T("، ومسطرة المواضع مدرجة بالسنتيمتر على المحور من المركز 0 إلى 18 cm في كل اتجاه، وعداد المسبار رقمي دقته "," , a position ruler graduated in centimetres on the axis from the centre at 0 to 18 cm in each direction, a digital probe meter of resolution ")}<b dir="ltr">0.01 mT</b>${T("، والأميتر من صفر إلى 3 A على درجات نصف أمبير. القياس المحسوب في الاستخراج هو ما سُجّل بمسبار مستلقٍ على خط المحور وغير مزاح عنه، والمطلوب 9 قياسات محسوبة عند تسعة مواضع مختلفة تشمل المركز وثلاثة مواضع على كل جانب على الأقل، وتهبط فيها القراءة تحت نصف قيمة المركز على الجانبين بقفزات لا تتجاوز سنتيمترين حول موضع النصف. كل القيم في الجدول من أرقامك أنت."," , and an ammeter from zero to 3 A on half ampere detents. A run counts in the extraction when it was recorded with the probe lying on the axis line and not shifted off it, and 9 counted runs at nine different positions are required, including the centre and at least three positions on each side, with the reading falling below half of the centre value on both sides in jumps of no more than two centimetres around the half value position. Every value in the table comes from your own numbers.")}</p>`;
   if(b.runs.length){
     th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("الموضع x (cm)","Position x (cm)")}</th><th>${T("قراءتك للأميتر I (A)","Your ammeter reading I (A)")}</th><th>${T("قراءتك لعداد المسبار B (mT)","Your probe meter reading B (mT)")}</th><th>${T("كثافة الفيض لكل أمبير B/I (mT/A)","Flux density per ampere B/I (mT/A)")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${b.runs.map((r,i)=>{
-      return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${caxXStr(r.x)}</td><td dir="ltr">${r.I}</td><td dir="ltr">${r.B}</td><td dir="ltr">${(r.B/r.I).toFixed(3)}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delcax="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
+      return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${caxXStr(r.x)}</td><td dir="ltr">${r.I.toFixed(1)}</td><td dir="ltr">${r.B.toFixed(2)}</td><td dir="ltr">${(r.B/r.I).toFixed(3)}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delcax="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
   }else{
     th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد: اضبط التيار، وحرّك المسبار بيدك إلى موضع على المسطرة بدءًا من المركز، واقرأ عداد المسبار والأميتر، وسجّل قراءتيك.","No runs yet: set the current, move the probe by your hand to a position on the ruler starting from the centre, read the probe meter and the ammeter, and record your two readings.")}</p>`;
   }
@@ -69137,11 +69143,14 @@ function paintCaxData(session){
     if(ex.gates.offaxis){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: كان المسبار مزاحًا عن خط المحور شعاعيًا أثناء القياس، فقراءة العداد عندئذ ليست قيمة المجال على المحور عند ذلك الموضع بل قيمته خارج المحور عند تلك الإزاحة، وهي قيمة مختلفة حقًا: أعلى من قيمة المحور في مستوى الملف لأن النقطة تقترب من سلك الحلقة، وأدنى منها بعيدًا عن مستوى الملف. إدخال قيمة خارج المحور في منحنى المحور يكذب النتيجة كلها، ولهذا يُستبعد القياس المزاح وتنبهك البوابة إلى العودة لخط المحور. المطلوب بالضبط: اسحب المسبار رأسيًا بيدك حتى يعود إلى خط المحور نفسه وتصفر إزاحته الشعاعية في لوحة حالته، ثم أعد قياس الموضع نفسه.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: the probe was shifted radially off the axis line during the measurement, so the meter reading is then not the value of the field on the axis at that position but its off axis value at that shift, which is genuinely a different value: higher than the axial value in the plane of the coil, because the point comes closer to the wire of the loop, and lower than it far from the plane of the coil. Including an off axis value in the axial curve would falsify the whole result, which is why the shifted run is excluded and the gate warns you back to the axis line. Exactly what is required: drag the probe vertically by your hand until it is back on the axis line itself and its radial shift in its state panel is zero, then repeat the measurement of the same position.")}</p>`;
     }
+    if(ex.gates.gapR||ex.gates.gapL){
+      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الخطوات المتصلة: الاستخراج يشترط أن تكون المواضع حول موضع نصف القيمة متصلة على كل جانب: بين آخر موضع محسوب فوق نصف قيمة المركز وأول موضع محسوب تحتها لا يجوز أن تتجاوز الفجوة سنتيمترين، وقياساتك الآن فيها فجوة أوسع من سنتيمترين حول موضع النصف، والاستيفاء بين نقطتين متباعدتين لا يحدد موضع النصف بدقة يعتمد عليها استخراج نصف القطر. المطلوب بالضبط: أضف قياسات محسوبة عند مواضع بين النقطتين المحيطتين بالنصف على الجانب صاحب الفجوة حتى تصبح القفزة حول النصف سنتيمترين أو أقل، ثم يفتح الاستخراج.","The continuous step gate: the extraction requires the positions around the half value position to be continuous on each side: between the last counted position above half of the centre value and the first counted position below it the gap may not exceed two centimetres, and your runs now hold a gap wider than two centimetres around the half position, while interpolation between two far apart points cannot pin the half position accurately enough for the radius extraction to rely on. Exactly what is required: add counted runs at positions between the two points bracketing the half on the side that has the gap, until the jump around the half is two centimetres or less, and the extraction will open.")}</p>`;
+    }
     if(b.runs.length)out+=`<button class="btn amber block" id="caxRedo2" style="margin-top:10px;min-height:52px">${T("مسح كل القياسات والبدء من جديد","Clear all runs and start afresh")}</button>`;
   }else{
     let rows="";
     ex.counted.forEach((r,pi)=>{
-      rows+=`<div class="lab-xrow"><span>${T("الخطوة ","Step ")}${AR(pi+1)}${T(": عند الموضع "," : at the position ")}${caxXStr(r.x)} cm${T(" قراءتك "," your reading ")}${r.B} mT${T(" عند تيارك "," at your current ")}${r.I} A${T("، فكثافة الفيض لكل أمبير هي قراءتك على تيارك"," , so the flux density per ampere is your reading over your current")}</span><b dir="ltr">B/I = ${r.bA.toFixed(3)} mT/A</b></div>`;
+      rows+=`<div class="lab-xrow"><span>${T("الخطوة ","Step ")}${AR(pi+1)}${T(": عند الموضع "," : at the position ")}${caxXStr(r.x)} cm${T(" قراءتك "," your reading ")}${r.B.toFixed(2)} mT${T(" عند تيارك "," at your current ")}${r.I.toFixed(1)} A${T("، فكثافة الفيض لكل أمبير هي قراءتك على تيارك"," , so the flux density per ampere is your reading over your current")}</span><b dir="ltr">B/I = ${r.bA.toFixed(3)} mT/A</b></div>`;
     });
     out+=`<div class="lab-extract">
      ${rows}
