@@ -45455,16 +45455,26 @@ function buildFhBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    if(drag.role==="knob"){
-      const phi=phiK(p);
-      let d=phi-drag.lastPhi;
-      if(d>180)d-=360;else if(d<-180)d+=360;
-      drag.acc+=d;drag.lastPhi=phi;
-      b.Vset=Math.max(0,Math.min(15,Math.round((drag.startV-drag.acc*(15/270))*10)/10));
-    }
+    if(drag.role==="knob")applyKnob(p);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  const applyKnob=p=>{
+    const phi=phiK(p);
+    let d=phi-drag.lastPhi;
+    if(d>180)d-=360;else if(d<-180)d+=360;
+    drag.acc+=d;drag.lastPhi=phi;
+    b.Vset=Math.max(0,Math.min(15,Math.round((drag.startV-drag.acc*(15/270))*10)/10));
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    /* The release point is the last segment of the drag:
+       apply it, so a short genuine drag whose travel is
+       delivered with the pointerup itself (moves coalesced
+       away) still moves the voltage on its 0.1 V grid
+       instead of being silently swallowed. */
+    if(e&&e.type==="pointerup"&&drag.role==="knob"&&e.pointerId===drag.pid)applyKnob(svgPt(e));
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#fhScene");
@@ -46178,9 +46188,15 @@ function buildBoBench(session){
     const ox=(r.width-720*sc)/2,oy=(r.height-640*sc)/2;
     return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
   };
-  const setAngFromPt=p=>{
-    let a=Math.atan2(-(p.y-BO_C.y),p.x-BO_C.x)*180/Math.PI;
-    if(a<0)a=0;
+  const angOfPt=p=>Math.atan2(-(p.y-BO_C.y),p.x-BO_C.x)*180/Math.PI;
+  /* Relative arm drag: the angle between the pointer and
+     the arm at the grab is preserved for the whole drag,
+     so the arm's angular travel equals the pointer's
+     angular travel exactly (1:1) wherever on the arm the
+     hand takes hold, and the arm never snaps to the
+     pointer at the grab. */
+  const setAngDrag=p=>{
+    const a=angOfPt(p)-drag.off;
     b.ang=Math.max(0,Math.min(30,Math.round(a*10)/10));
   };
   const stepAng=d=>{b.ang=Math.max(0,Math.min(30,Math.round((b.ang+d*0.1)*10)/10));paintScene();paintState();};
@@ -46214,11 +46230,10 @@ function buildBoBench(session){
     const distC=Math.hypot(p.x-BO_C.x,p.y-BO_C.y);
     const angP=Math.atan2(-(p.y-BO_C.y),p.x-BO_C.x)*180/Math.PI;
     if(distC>=36&&distC<=280&&angP>=-6&&angP<=38){
-      drag={role:"tele",pid:e.pointerId};
+      drag={role:"tele",pid:e.pointerId,off:angP-b.ang};
       b.sel="tele";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
-      setAngFromPt(p);
       paintSoon();
       return;
     }
@@ -46232,10 +46247,17 @@ function buildBoBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    if(drag.role==="tele")setAngFromPt(p);
+    if(drag.role==="tele")setAngDrag(p);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  const endDrag=e=>{
+    if(!drag)return;
+    /* The release point is the last segment of the drag:
+       apply it, so the arm lands where the hand actually
+       let go, not where the last delivered move stopped. */
+    if(e&&e.type==="pointerup"&&drag.role==="tele"&&e.pointerId===drag.pid)setAngDrag(svgPt(e));
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#boScene");
@@ -50172,9 +50194,13 @@ function buildPhBench(session){
     if(inRect(p,PH_GEOM.slit)){b.sel="slit";flipBlocked();return;}
     const mx=PH_GEOM.cx+b.marker*PH_GEOM.pxMm;
     if(Math.abs(p.x-mx)<=11&&p.y>=54&&p.y<=218){
-      drag={role:"marker",pid:e.pointerId};
+      /* Relative drag: the grab offset between the pointer
+         and the marker line is preserved for the whole
+         drag, so grabbing the marker off-centre never
+         snaps it to the pointer, and the marker tracks the
+         pointer's travel on the ruler exactly. */
+      drag={role:"marker",pid:e.pointerId,off:p.x-mx};
       b.sel="marker";
-      setMarker((p.x-PH_GEOM.cx)/PH_GEOM.pxMm);
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       const sceneBox=q("#phScene");if(sceneBox)sceneBox.focus();
       e.preventDefault();
@@ -50191,10 +50217,19 @@ function buildPhBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    if(drag.role==="marker")setMarker((p.x-PH_GEOM.cx)/PH_GEOM.pxMm);
+    if(drag.role==="marker")setMarker((p.x-drag.off-PH_GEOM.cx)/PH_GEOM.pxMm);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  const endDrag=e=>{
+    if(!drag)return;
+    /* The release point is the last segment of the drag:
+       apply it, so a drag whose final travel arrives with
+       the pointerup itself is never silently dropped. */
+    if(e&&e.type==="pointerup"&&drag.role==="marker"&&e.pointerId===drag.pid){
+      const p=svgPt(e);setMarker((p.x-drag.off-PH_GEOM.cx)/PH_GEOM.pxMm);
+    }
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#phScene");
@@ -50359,10 +50394,11 @@ function paintPhData(session){
    sample carries its own two stated spacings, read by the
    scene, the extraction and the finish text alike. Values
    are kept at full precision and rounded only at display:
-   the marker stands on a 0.25 mm radius grid, so every
-   recorded diameter stands on the shipped ruler least
-   count of 0.5 mm exactly, and the recorded voltage is the
-   standing knob voltage the voltmeter needle itself shows.
+   the marker stands on a 0.125 mm radius grid, so every
+   recorded diameter stands on the ruler least count of
+   0.25 mm exactly (the step the marker pads are labelled
+   with), and the recorded voltage is the standing knob
+   voltage the voltmeter needle itself shows.
 
    SAMPLES: three polycrystalline target foils ride on the
    bench. Target A is the shipped graphite (0.213 / 0.123
@@ -50381,8 +50417,9 @@ function paintPhData(session){
    the full generatable space at the 0.5 mm diameter
    granularity (worst log-log slope difference 2.12
    percent, worst mean main-ring spacing error 0.37
-   percent); the rebuild preserves that granularity
-   exactly, so the bounds stand, and the M4 Node audit
+   percent); the sweep step correction refined the marker
+   granularity to 0.25 mm, inside those audited bounds, so
+   the bounds stand as worst cases, and the M4 Node audit
    re-verified them per target under the marker procedure.
    ============================================================ */
 const LAB_ED={L:55,TARGETS:[{D1:0.213,D2:0.123},{D1:0.234,D2:0.135},{D1:0.191,D2:0.117}],VMIN:120,VMAX:300,VSTEP:10,MINSPAN:170,MINROWS:4,RANGES:[150,300]};
@@ -50399,6 +50436,10 @@ const ED_GEOM={cx:272,cy:106,pxMm:1,scrR:55,
   heat:{x:22,y:78,w:48,h:56},
   padL:{x:212,y:248,w:42,h:26},padR:{x:260,y:248,w:42,h:26}};
 function edLambda(V){return 1.22643/Math.sqrt(V);}
+/* Standing marker diameters on their 0.25 mm grid,
+   displayed exactly (never rounded to a coarser digit
+   than the grid itself holds). */
+function edFmtD(v){return (Math.round(v*100)/100).toString();}
 function edDiam(V,d){return 2*LAB_ED.L*edLambda(V)/d;}
 function edSpacing(V,D){return 2*LAB_ED.L*edLambda(V)/D;}
 function edMakeSamples(){return LAB_ED.TARGETS.map(t=>({D1:t.D1,D2:t.D2,rows:[]}));}
@@ -50441,7 +50482,7 @@ function edSceneInner(b){
    </defs>
    <rect x="6" y="240" width="150" height="34" rx="6" fill="#0b1a21"/>
    <text x="81" y="253" text-anchor="middle" style="fill:#9fd8bb;font-size:8px;font-weight:700">${T("قطر علامة القياس الواقف","STANDING MARKER DIAMETER")}</text>
-   <text x="81" y="269" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:13px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${beamOn?("D = "+(2*b.mkr).toFixed(1)+" mm"):"— —"}</text>
+   <text x="81" y="269" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:13px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${beamOn?("D = "+edFmtD(2*b.mkr)+" mm"):"— —"}</text>
    <rect class="b13-bench" x="0" y="278" width="360" height="6"/>
    <rect class="b13-benchfront" x="0" y="284" width="360" height="16"/>
    <rect x="12" y="196" width="336" height="36" rx="7" fill="url(#edCab)" stroke="${b.sel==="pwr"?"var(--amber)":"#12161c"}" stroke-width="${b.sel==="pwr"?2:0.8}"/>
@@ -50584,13 +50625,13 @@ function buildEdBench(session){
     stage.querySelectorAll("[data-range]").forEach(ch=>ch.classList.toggle("on",b.range===+ch.dataset.range));
     const ov=q("#edOvl");if(ov)ov.style.display=over()?"":"none";
     const ti=q("#edTgtIn"),to=q("#edTgtOut");
-    if(ti){ti.textContent=T("الحلقة الداخلية","Inner ring")+(b.pendD1!=null?T("، سُجّل قطرها "," , diameter recorded ")+b.pendD1.toFixed(1)+" mm":"");ti.classList.toggle("on",b.tgt==="in");ti.classList.toggle("done",b.pendD1!=null);}
-    if(to){to.textContent=T("الحلقة الخارجية","Outer ring")+(b.pendD2!=null?T("، سُجّل قطرها "," , diameter recorded ")+b.pendD2.toFixed(1)+" mm":"");to.classList.toggle("on",b.tgt==="out");to.classList.toggle("done",b.pendD2!=null);}
+    if(ti){ti.textContent=T("الحلقة الداخلية","Inner ring")+(b.pendD1!=null?T("، سُجّل قطرها "," , diameter recorded ")+edFmtD(b.pendD1)+" mm":"");ti.classList.toggle("on",b.tgt==="in");ti.classList.toggle("done",b.pendD1!=null);}
+    if(to){to.textContent=T("الحلقة الخارجية","Outer ring")+(b.pendD2!=null?T("، سُجّل قطرها "," , diameter recorded ")+edFmtD(b.pendD2)+" mm":"");to.classList.toggle("on",b.tgt==="out");to.classList.toggle("done",b.pendD2!=null);}
     const doneSamples=b.samples.filter(ss=>ss.rows.length>=LAB_ED.MINROWS&&(Math.max.apply(null,ss.rows.map(r=>r.V))-Math.min.apply(null,ss.rows.map(r=>r.V)))>=LAB_ED.MINSPAN).length;
     const stx=q("#edState");
     if(stx)stx.textContent=
       session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("مدفع إلكتروني يسرّع الإلكترونات بجهد تضبطه بإدارة مقبض الجهد على قاعدة المصدر وتقرؤه على الفولتميتر ذي المديات بالأسفل، والشعاع لا يوجد إلا والطاقة وسخّان المدفع يعملان معًا. الهدف المركّب الآن هو الهدف ","An electron gun accelerates electrons through a voltage you set by rotating the voltage knob on the supply base and read on the ranged voltmeter below, and the beam exists only while the power AND the gun heater are both on. The target fitted now is target ")+sampleNames[b.ix||0]+T(" من 3 على شرائح الأهداف، وإسناد حلقاته المعلن: الداخلية "," of 3 on the target chips, and its stated ring assignment: the inner ring ")+smp.D1.toFixed(3)+" nm"+T(" والخارجية "," and the outer ring ")+smp.D2.toFixed(3)+" nm"+T("، وطول الأنبوبة المعلن من الهدف إلى الشاشة "," , and the stated tube length from target to screen is ")+"L = "+LAB_ED.L+" mm"+T(". لكل هدف صفوفه وجدوله واستخراجه المحفوظة، وإكمال هدف واحد يحقق هدف التجربة (الأهداف المكتملة ",". Each target keeps its own rows, table and extraction preserved, and completing one target achieves the goal of the experiment (completed targets ")+doneSamples+T(" من 3). الطاقة "," of 3). The power is ")+(b.power?T("تعمل","on"):T("مطفأة: اضغط مفتاح الطاقة على قاعدة المصدر في المشهد","off: tap the power rocker on the supply base in the scene"))+T("، وسخّان المدفع "," , and the gun heater is ")+(b.heater?T("يعمل","on"):T("مطفأ: اضغط جسم المدفع في المشهد لتشغيله، فمن غيره الكاثود بارد والحلقات مظلمة","off: tap the body of the gun in the scene to switch it on, for without it the cathode is cold and the rings are dark"))+T("، والجهد الواقف "," , and the standing voltage is ")+b.Vset+" V"+T(" على شبكة المنظم من 10 V، وقطر علامة القياس الواقف "," on the 10 V control grid, and the standing marker diameter is ")+(2*b.mkr).toFixed(1)+" mm"+T(" للحلقة "," for the ")+(b.tgt==="in"?T("الداخلية","inner ring"):T("الخارجية","outer ring"))+T(". تغيير الجهد يصفّر القطرين المسجلين لأن الحلقتين تغيّرتا حجمهما.",". Changing the voltage clears the two recorded diameters, because both rings have changed size.");
+      :T("مدفع إلكتروني يسرّع الإلكترونات بجهد تضبطه بإدارة مقبض الجهد على قاعدة المصدر وتقرؤه على الفولتميتر ذي المديات بالأسفل، والشعاع لا يوجد إلا والطاقة وسخّان المدفع يعملان معًا. الهدف المركّب الآن هو الهدف ","An electron gun accelerates electrons through a voltage you set by rotating the voltage knob on the supply base and read on the ranged voltmeter below, and the beam exists only while the power AND the gun heater are both on. The target fitted now is target ")+sampleNames[b.ix||0]+T(" من 3 على شرائح الأهداف، وإسناد حلقاته المعلن: الداخلية "," of 3 on the target chips, and its stated ring assignment: the inner ring ")+smp.D1.toFixed(3)+" nm"+T(" والخارجية "," and the outer ring ")+smp.D2.toFixed(3)+" nm"+T("، وطول الأنبوبة المعلن من الهدف إلى الشاشة "," , and the stated tube length from target to screen is ")+"L = "+LAB_ED.L+" mm"+T(". لكل هدف صفوفه وجدوله واستخراجه المحفوظة، وإكمال هدف واحد يحقق هدف التجربة (الأهداف المكتملة ",". Each target keeps its own rows, table and extraction preserved, and completing one target achieves the goal of the experiment (completed targets ")+doneSamples+T(" من 3). الطاقة "," of 3). The power is ")+(b.power?T("تعمل","on"):T("مطفأة: اضغط مفتاح الطاقة على قاعدة المصدر في المشهد","off: tap the power rocker on the supply base in the scene"))+T("، وسخّان المدفع "," , and the gun heater is ")+(b.heater?T("يعمل","on"):T("مطفأ: اضغط جسم المدفع في المشهد لتشغيله، فمن غيره الكاثود بارد والحلقات مظلمة","off: tap the body of the gun in the scene to switch it on, for without it the cathode is cold and the rings are dark"))+T("، والجهد الواقف "," , and the standing voltage is ")+b.Vset+" V"+T(" على شبكة المنظم من 10 V، وقطر علامة القياس الواقف "," on the 10 V control grid, and the standing marker diameter is ")+edFmtD(2*b.mkr)+" mm"+T(" للحلقة "," for the ")+(b.tgt==="in"?T("الداخلية","inner ring"):T("الخارجية","outer ring"))+T(". تغيير الجهد يصفّر القطرين المسجلين لأن الحلقتين تغيّرتا حجمهما.",". Changing the voltage clears the two recorded diameters, because both rings have changed size.");
   };
   const paintAll=()=>{paintScene();paintVM();paintState();paintEdData(session);};
   session._ed2Paint=paintAll;
@@ -50631,7 +50672,7 @@ function buildEdBench(session){
     return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
   };
   const inRect=(p,g)=>p.x>=g.x&&p.x<=g.x+g.w&&p.y>=g.y&&p.y<=g.y+g.h;
-  const setMarker=mm=>{b.mkr=Math.max(0,Math.min(ED_GEOM.scrR,Math.round(mm*4)/4));};
+  const setMarker=mm=>{b.mkr=Math.max(0,Math.min(ED_GEOM.scrR,Math.round(mm*8)/8));};
   const setV=v=>{
     const nv=Math.max(LAB_ED.VMIN,Math.min(LAB_ED.VMAX,Math.round(v/LAB_ED.VSTEP)*LAB_ED.VSTEP));
     if(nv!==b.Vset){b.Vset=nv;b.pendD1=null;b.pendD2=null;}
@@ -50639,10 +50680,10 @@ function buildEdBench(session){
   const knobAng=p=>Math.atan2(p.x-ED_GEOM.knob.x,-(p.y-ED_GEOM.knob.y))*180/Math.PI;
   const stepPad=(dir,sel)=>{
     b.sel=sel;
-    setMarker(b.mkr+dir*0.25);
+    setMarker(b.mkr+dir*0.125);
     const sceneBox=q("#edScene");if(sceneBox)sceneBox.focus();
     paintAll();
-    hint.textContent=T("خطوة علامة: قطر العلامة الواقف الآن ","Marker step: the standing marker diameter is now ")+(2*b.mkr).toFixed(1)+" mm"+T(" في نافذة القراءة. تابع بوسادتي الخطوة ±0.25 mm أو بأسهم لوحة المفاتيح حتى يقف خط العلامة ودائرتها المتقطعة على حافة حلقة الهدف بالضبط."," in the readout window. Continue with the ±0.25 mm step pads or the keyboard arrows until the marker line and its dashed circle stand exactly on the edge of the target ring.");
+    hint.textContent=T("خطوة علامة: قطر العلامة الواقف الآن ","Marker step: the standing marker diameter is now ")+edFmtD(2*b.mkr)+" mm"+T(" في نافذة القراءة. تابع بوسادتي الخطوة ±0.25 mm أو بأسهم لوحة المفاتيح حتى يقف خط العلامة ودائرتها المتقطعة على حافة حلقة الهدف بالضبط."," in the readout window. Continue with the ±0.25 mm step pads or the keyboard arrows until the marker line and its dashed circle stand exactly on the edge of the target ring.");
   };
   svg.addEventListener("pointerdown",e=>{
     if(session.finished)return;
@@ -50681,9 +50722,13 @@ function buildEdBench(session){
     }
     const mx=ED_GEOM.cx+b.mkr*ED_GEOM.pxMm;
     if(Math.abs(p.x-mx)<=11&&p.y>=48&&p.y<=168){
-      drag={role:"marker",pid:e.pointerId};
+      /* Relative drag: the grab offset between the pointer
+         and the marker line is preserved for the whole
+         drag, so grabbing the dot or the line off-centre
+         never snaps the marker to the pointer, and the
+         diameter follows the pointer's travel exactly. */
+      drag={role:"marker",pid:e.pointerId,off:p.x-mx};
       b.sel="marker";
-      setMarker((p.x-ED_GEOM.cx)/ED_GEOM.pxMm);
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       const sceneBox=q("#edScene");if(sceneBox)sceneBox.focus();
       e.preventDefault();
@@ -50700,7 +50745,7 @@ function buildEdBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    if(drag.role==="marker")setMarker((p.x-ED_GEOM.cx)/ED_GEOM.pxMm);
+    if(drag.role==="marker")setMarker((p.x-drag.off-ED_GEOM.cx)/ED_GEOM.pxMm);
     else if(drag.role==="knob"){
       const a=knobAng(p);
       let d=a-drag.last;
@@ -50710,7 +50755,16 @@ function buildEdBench(session){
     }
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  const endDrag=e=>{
+    if(!drag)return;
+    /* The release point is the last segment of the drag:
+       apply it, so a drag whose final travel arrives with
+       the pointerup itself is never silently dropped. */
+    if(e&&e.type==="pointerup"&&drag.role==="marker"&&e.pointerId===drag.pid){
+      const p=svgPt(e);setMarker((p.x-drag.off-ED_GEOM.cx)/ED_GEOM.pxMm);
+    }
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#edScene");
@@ -50720,7 +50774,7 @@ function buildEdBench(session){
     if(!up&&!dn)return;
     e.preventDefault();
     if(b.sel==="knob"){setV(b.Vset+(up?LAB_ED.VSTEP:-LAB_ED.VSTEP));}
-    else{b.sel="marker";setMarker(b.mkr+(up?0.25:-0.25));}
+    else{b.sel="marker";setMarker(b.mkr+(up?0.125:-0.125));}
     paintAll();
   });
   q("#edRecD").onclick=()=>{
@@ -50730,7 +50784,7 @@ function buildEdBench(session){
     if(!(b.mkr>0)){hint.textContent=T("العلامة عند المركز: اسحبها بيدك على مسطرة الشاشة حتى يقف خطها على حافة الحلقة الهدف أولًا.","The marker is at the centre: drag it by hand on the screen ruler until its line stands on the edge of the target ring first.");return;}
     if(b.tgt==="in")b.pendD1=2*b.mkr;else b.pendD2=2*b.mkr;
     paintAll();
-    hint.textContent=T("سُجّل قطر الحلقة ","The diameter of the ")+(b.tgt==="in"?T("الداخلية","inner ring"):T("الخارجية","outer ring"))+T(" وهو قطر العلامة الواقف نفسه في نافذة القراءة: "," was recorded, and it is the standing marker diameter itself in the readout window: ")+(2*b.mkr).toFixed(1)+" mm"+T(". اختر الحلقة الأخرى من شريحتي الحلقات واسحب العلامة إلى حافتها وسجّل قطرها، ثم سجّل الصف.",". Choose the other ring from the two ring chips, drag the marker to its edge and record its diameter, then record the row.");
+    hint.textContent=T("سُجّل قطر الحلقة ","The diameter of the ")+(b.tgt==="in"?T("الداخلية","inner ring"):T("الخارجية","outer ring"))+T(" وهو قطر العلامة الواقف نفسه في نافذة القراءة: "," was recorded, and it is the standing marker diameter itself in the readout window: ")+edFmtD(2*b.mkr)+" mm"+T(". اختر الحلقة الأخرى من شريحتي الحلقات واسحب العلامة إلى حافتها وسجّل قطرها، ثم سجّل الصف.",". Choose the other ring from the two ring chips, drag the marker to its edge and record its diameter, then record the row.");
   };
   q("#edRec").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
@@ -50758,11 +50812,11 @@ function paintEdData(session){
   const smp=edSample(b);
   const sampleNames=["A","B","C"];
   /* ----- readings table panel (behind the table button) ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول الهدف ","Table of target ")}<b>Target ${sampleNames[b.ix||0]}</b>${T(" بتباعديه المعلنين "," with its stated spacings of ")}<b dir="ltr">${smp.D1.toFixed(3)} / ${smp.D2.toFixed(3)} nm</b>${T(" وطول الأنبوبة المعلن "," and the stated tube length ")}<b dir="ltr">L = ${LAB_ED.L} mm</b>${T(". كل صف يُختم بالجهد الواقف على مقبض الجهد وقطري العلامة المسجلين على شبكتهما من 0.5 مليمتر لحظة التسجيل، ويُحسب تباعدا الحلقتين منهما بهندسة الأنبوبة."," . Every row is stamped with the standing voltage on the voltage knob and the two marker diameters recorded on their 0.5 mm grid at the moment of recording, and the two ring spacings are computed from them by the tube geometry.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول الهدف ","Table of target ")}<b>Target ${sampleNames[b.ix||0]}</b>${T(" بتباعديه المعلنين "," with its stated spacings of ")}<b dir="ltr">${smp.D1.toFixed(3)} / ${smp.D2.toFixed(3)} nm</b>${T(" وطول الأنبوبة المعلن "," and the stated tube length ")}<b dir="ltr">L = ${LAB_ED.L} mm</b>${T(". كل صف يُختم بالجهد الواقف على مقبض الجهد وقطري العلامة المسجلين على شبكتهما من 0.25 مليمتر لحظة التسجيل، ويُحسب تباعدا الحلقتين منهما بهندسة الأنبوبة."," . Every row is stamped with the standing voltage on the voltage knob and the two marker diameters recorded on their 0.25 mm grid at the moment of recording, and the two ring spacings are computed from them by the tube geometry.")}</p>`;
   if(!rows.length){
     th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذا الهدف: شغّل الطاقة والسخّان من المشهد، وأدر مقبض الجهد بسحبه، واسحب العلامة إلى حافتي الحلقتين وسجّل قطريهما ثم سجّل الصف.","No rows yet for this target: switch the power and the heater on in the scene, rotate the voltage knob by dragging it, drag the marker to the edges of the two rings and record their diameters, then record the row.")}</p>`;
   }else{
-    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.V}</td><td dir="ltr">${r.D1.toFixed(1)}</td><td dir="ltr">${r.D2.toFixed(1)}</td><td dir="ltr">${r.d1.toFixed(4)}</td><td dir="ltr">${r.d2.toFixed(4)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
+    const body=rows.map((r,i)=>`<tr><td dir="ltr">${r.V}</td><td dir="ltr">${edFmtD(r.D1)}</td><td dir="ltr">${edFmtD(r.D2)}</td><td dir="ltr">${r.d1.toFixed(4)}</td><td dir="ltr">${r.d2.toFixed(4)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
     th+=`<table class="tt"><thead><tr><th>${T("جهد التسريع V (فولت)","Accelerating voltage V (volts)")}</th><th>${T("قطر الداخلية D1 (mm)","Inner diameter D1 (mm)")}</th><th>${T("قطر الخارجية D2 (mm)","Outer diameter D2 (mm)")}</th><th>${T("تباعدك من الداخلية d (nm)","Your spacing from the inner ring d (nm)")}</th><th>${T("تباعدك من الخارجية d (nm)","Your spacing from the outer ring d (nm)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
   pT.innerHTML=th;
@@ -50795,7 +50849,7 @@ function paintEdData(session){
   let html=labPlot12(pts,{prefix:"edG",aria:T("رسم لوغاريتم طولك الموجي من الحلقة الرئيسية مقابل لوغاريتم الجهد مع خط أفضل مطابقة","Graph of the logarithm of your wavelength from the main ring against the logarithm of the voltage, with a best fit line"),xTitle:"ln V",yTitle:"ln λ (nm)",fit:fit,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(2)});
   html+=`<p class="lab-eq" dir="ltr">ln λ = ${fit.slope.toFixed(3)} · ln V ${fit.inter<0?"-":"+"} ${Math.abs(fit.inter).toFixed(3)}</p>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("خطوة حساب الطول الموجي من صفك الأول: λ = قطر الداخلية × تباعد الهدف المقبول ÷ ضعف طول الأنبوبة، بأرقام صفك أنت","Wavelength step from your first row: λ = inner diameter × accepted target spacing ÷ twice the tube length, with your own row's numbers")}</span><b dir="ltr">${rows[0].D1.toFixed(1)} × ${smp.D1} ÷ ${2*LAB_ED.L} = ${lamFirst.toFixed(4)} nm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة حساب الطول الموجي من صفك الأول: λ = قطر الداخلية × تباعد الهدف المقبول ÷ ضعف طول الأنبوبة، بأرقام صفك أنت","Wavelength step from your first row: λ = inner diameter × accepted target spacing ÷ twice the tube length, with your own row's numbers")}</span><b dir="ltr">${edFmtD(rows[0].D1)} × ${smp.D1} ÷ ${2*LAB_ED.L} = ${lamFirst.toFixed(4)} nm</b></div>
      <div class="lab-xrow"><span>${T("خطوة حساب الميل: مجموع (ln V − متوسطه) × (ln λ − متوسطه) ÷ مجموع (ln V − متوسطه)²، من صفوفك كلها","Slope step: sum of (ln V − its mean) × (ln λ − its mean) ÷ sum of (ln V − its mean)², over all your rows")}</span><b dir="ltr">${sxy.toFixed(3)} ÷ ${sxx.toFixed(3)} = ${fit.slope.toFixed(3)}</b></div>
      <div class="lab-xrow"><span>${T("خطوة حساب متوسط التباعد: مجموع تباعدات الحلقة الرئيسية من صفوفك ÷ عدد الصفوف","Mean spacing step: the sum of your main-ring spacings from your rows ÷ the number of rows")}</span><b dir="ltr">${rows.map(r=>r.d1.toFixed(4)).join(" + ")} ÷ ${rows.length} = ${meanD1.toFixed(4)} nm</b></div>
      <div class="lab-xrow"><span>${T("ميل خطك على الرسم اللوغاريتمي المزدوج","Slope of your line on the log-log plot")}</span><b dir="ltr">${fit.slope.toFixed(3)}</b></div>
@@ -50958,14 +51012,14 @@ Object.assign(LAB_DEFS,{
           "اختر الهدف الأول من شرائح الأهداف فوق المشهد، ثم شغّل الطاقة بضغط مفتاح الطاقة على قاعدة مصدر الجهد العالي في المشهد، وشغّل سخّان المدفع بضغط جسم المدفع الإلكتروني في المشهد: لا شعاع ولا حلقات إلا والطاقة والسخّان يعملان معًا. لاحظ طول الأنبوبة المعلن 55 mm من الهدف إلى الشاشة وإسناد حلقتي هدفك المعلن فوق المشهد.",
           "اختر مدى الفولتميتر المناسب لجهدك من شرائح المدى: مدى 300 V يغطي الجهود كلها، ومدى 150 V أدق قراءة تحت 150 V لكنه يثبّت الإبرة مع تحذير زيادة حمل فوقها.",
           "أدر مقبض الجهد على قاعدة المصدر بسحبه بيدك حول مركزه حتى يقف عند جهدك الأول على شبكته من 10 V، واقرأ قيمته الحقيقية على قرص الفولتميتر بالأسفل: الإبرة تقف على الجهد المضبوط بالضبط عند تدريج المدى المختار. وتغيير الجهد بعد ذلك يصفّر أي قطرين مسجلين، لأن الحلقتين تغيّرتا حجمهما.",
-          "اختر الحلقة الداخلية من شريحتي الحلقات، ثم اسحب علامة القياس بيدك على مسطرة الشاشة حتى يقف خطها ودائرتها المتقطعة على الحافة الخارجية للحلقة الداخلية بالضبط، واضبط الحافة بوسادتي خطوة العلامة ±0.25 mm أسفل المشهد (كل ضغطة تحرّك العلامة ربع مليمتر من نصف القطر وتُطبَّق لحظة الضغط نفسها) أو بأسهم لوحة المفاتيح بعد الضغط على العلامة أو المقبض لتركيز مساحة العمل، واقرأ قطر العلامة الواقف في نافذة قراءة قطر العلامة أسفل المشهد، ثم اضغط زر تسجيل قطر هذه الحلقة.",
-          "اختر الحلقة الخارجية من شريحتها وكرر: اسحب العلامة إلى حافتها واضبطها بالوسادتين أو بالأسهم وسجّل قطرها. القطر المسجل هو دائمًا ضعف موضع العلامة الواقف، على شبكة المسطرة من 0.5 مليمتر.",
+          "اختر الحلقة الداخلية من شريحتي الحلقات، ثم اسحب علامة القياس بيدك على مسطرة الشاشة حتى يقف خطها ودائرتها المتقطعة على الحافة الخارجية للحلقة الداخلية بالضبط، واضبط الحافة بوسادتي خطوة العلامة ±0.25 mm أسفل المشهد (كل ضغطة تحرّك قطر العلامة ربع مليمتر وتُطبَّق لحظة الضغط نفسها) أو بأسهم لوحة المفاتيح بعد الضغط على العلامة أو المقبض لتركيز مساحة العمل، واقرأ قطر العلامة الواقف في نافذة قراءة قطر العلامة أسفل المشهد، ثم اضغط زر تسجيل قطر هذه الحلقة.",
+          "اختر الحلقة الخارجية من شريحتها وكرر: اسحب العلامة إلى حافتها واضبطها بالوسادتين أو بالأسهم وسجّل قطرها. القطر المسجل هو دائمًا ضعف موضع العلامة الواقف، على شبكة المسطرة من 0.25 مليمتر.",
           "اضغط زر تسجيل هذا الصف: يحفظ الصف الجهد الواقف والقطرين المسجلين والتباعدين المحسوبين من هندسة الأنبوبة المعلنة، ويظهر في جدول القراءات خلف زر الجدول داخل مساحة العمل.",
           "كرر عند ثلاثة جهود أخرى مختلفة على الأقل، بحيث يمتد أعلى جهد عندك عن أدناه بمقدار 170 V على الأقل، ليمتد خطك اللوغاريتمي على مدى واسع.",
           "افتح جدول القراءات بزر الجدول لمراجعة صفوف هذا الهدف، ثم انظر أسفل مساحة العمل: الرسم والاستخراج يظهران تلقائيًا عند اكتمال البيانات، فاقرأ ميل خطك اللوغاريتمي المزدوج مقابل ميل دي برولي المتوقع سالب نصف، ومتوسط تباعدك للحلقة الرئيسية مقابل مقبول هذا الهدف، ثم اضغط زر إنهاء التجربة."
         ],
         extract:"من قطر الحلقة الداخلية في كل صف تحسب المنصة طولك الموجي بالهندسة المعلنة: الطول الموجي يساوي القطر في تباعد الهدف المقبول على ضعف طول الأنبوبة، ثم ترسم لوغاريتم طولك الموجي مقابل لوغاريتم الجهد وتُمرّر خط أفضل مطابقة بالمربعات الصغرى: ميله يجب أن يساوي سالب نصف إذا صحّت فرضية دي برولي، وتقارن المنصة ميلك بسالب نصف مع نسبة الفرق. وتحسب أيضًا متوسط تباعد الحلقة الرئيسية من صفوفك كلها بالعلاقة المعلنة وتقارنه بتباعد الهدف المقبول للحلقة الرئيسية مع نسبة الخطأ.",
-        watch:"أخطاء شائعة: وضع خط العلامة على الحلقة من داخلها أو على هالة توهجها بدل حافتها الحادة الخارجية: الحافة الحادة هي القراءة، والتوهج حولها خداع بصري لا يصلحه أي حساب، ومركز الحافة يُصاد بوسادتي الخطوة أو بالأسهم بعد السحب الخشن. والتسجيل والفولتميتر في زيادة حمل: الإبرة المثبتة لا تقرأ جهدًا، فبدّل المدى أولًا. وتغيير الجهد بين تسجيل القطرين: الجهد الجديد يصفّر القطرين المسجلين لأن الحلقتين تغيّرتا، فسجّل القطرين والصف عند جهد واحد ثابت. وتكديس الجهود في مدى ضيق: ميل الخط اللوغاريتمي من جهود متقاربة يتأرجح بشدة مع خطأ قراءة نصف المليمتر، فالامتداد الواسع المعلن شرط للدقة لا ترف."
+        watch:"أخطاء شائعة: وضع خط العلامة على الحلقة من داخلها أو على هالة توهجها بدل حافتها الحادة الخارجية: الحافة الحادة هي القراءة، والتوهج حولها خداع بصري لا يصلحه أي حساب، ومركز الحافة يُصاد بوسادتي الخطوة أو بالأسهم بعد السحب الخشن. والتسجيل والفولتميتر في زيادة حمل: الإبرة المثبتة لا تقرأ جهدًا، فبدّل المدى أولًا. وتغيير الجهد بين تسجيل القطرين: الجهد الجديد يصفّر القطرين المسجلين لأن الحلقتين تغيّرتا، فسجّل القطرين والصف عند جهد واحد ثابت. وتكديس الجهود في مدى ضيق: ميل الخط اللوغاريتمي من جهود متقاربة يتأرجح بشدة مع خطأ قراءة ربع المليمتر، فالامتداد الواسع المعلن شرط للدقة لا ترف."
       },
       en:{
         aim:"To test the de Broglie hypothesis by measuring the two electron diffraction rings on polycrystalline targets at several accelerating voltages that you read on a ranged voltmeter.",
@@ -50974,14 +51028,14 @@ Object.assign(LAB_DEFS,{
           "Choose the first target from the target chips above the scene, then switch the power on by tapping the power rocker on the high-voltage supply base in the scene, and switch the gun heater on by tapping the body of the electron gun in the scene: there is no beam and no rings unless the power and the heater are both on. Note the stated tube length of 55 mm from target to screen and the stated ring assignment of your target above the scene.",
           "Choose the voltmeter range fitting your voltage from the range chips: the 300 V range covers every voltage, and the 150 V range reads more finely below 150 V but pins the needle with an overload warning above it.",
           "Rotate the voltage knob on the supply base by dragging it around its centre until it stands at your first voltage on its 10 V grid, and read its true value on the voltmeter dial below: the needle rests exactly on the set voltage at the graduation of the selected range. Changing the voltage afterwards clears any two recorded diameters, because both rings have changed size.",
-          "Choose the inner ring from the two ring chips, then drag the measuring marker by hand on the screen ruler until its line and its dashed circle stand exactly on the outer edge of the inner ring, refine the edge with the two marker step pads, ±0.25 mm, at the bottom of the scene (each tap moves the marker by a quarter of a millimetre of radius and applies at the moment of the tap itself) or with the keyboard arrows after tapping the marker or the knob to focus the workspace, read the standing marker diameter in the marker diameter readout window at the bottom of the scene, then press Record this ring's diameter.",
-          "Choose the outer ring from its chip and repeat: drag the marker to its edge, refine it with the pads or the arrows, and record its diameter. The recorded diameter is always twice the standing marker position, on the ruler grid of 0.5 mm.",
+          "Choose the inner ring from the two ring chips, then drag the measuring marker by hand on the screen ruler until its line and its dashed circle stand exactly on the outer edge of the inner ring, refine the edge with the two marker step pads, ±0.25 mm, at the bottom of the scene (each tap moves the marker diameter by a quarter of a millimetre and applies at the moment of the tap itself) or with the keyboard arrows after tapping the marker or the knob to focus the workspace, read the standing marker diameter in the marker diameter readout window at the bottom of the scene, then press Record this ring's diameter.",
+          "Choose the outer ring from its chip and repeat: drag the marker to its edge, refine it with the pads or the arrows, and record its diameter. The recorded diameter is always twice the standing marker position, on the ruler grid of 0.25 mm.",
           "Press Record this row: the row stores the standing voltage, the two recorded diameters, and the two spacings computed from the stated tube geometry, and it appears in the readings table behind the table button inside the workspace.",
           "Repeat at at least three other different voltages, with your highest voltage extending at least 170 V above your lowest, so your log-log line stretches over a wide range.",
           "Open the readings table with the table button to review the rows of this target, then look below the workspace: the graph and extraction appear automatically when the data is complete, so read the slope of your log-log line against the expected de Broglie slope of minus one half, and your mean main-ring spacing against the accepted value of this target, then press the finish button."
         ],
         extract:"From the inner ring diameter of each row the bench computes your wavelength by the stated geometry: the wavelength equals the diameter times the accepted target spacing over twice the tube length, then it plots the logarithm of your wavelength against the logarithm of the voltage and fits a least squares line: its slope must equal minus one half if the de Broglie hypothesis holds, and the bench compares your slope with minus one half, with the percentage difference. It also computes the mean spacing of the main ring over all your rows by the stated relation and compares it with the accepted main-ring spacing of the target, with the percentage error.",
-        watch:"Common mistakes: standing the marker line inside the ring or on its glow halo instead of on its sharp outer edge: the sharp edge is the reading, and the glow around it is an optical deception no later calculation can repair; the centre of the edge is hunted with the step pads or the arrows after the coarse drag. Recording while the voltmeter is overloaded: a pinned needle reads no voltage, so switch the range first. Changing the voltage between recording the two diameters: the new voltage clears the two recorded diameters because the rings have changed, so record both diameters and the row at one fixed voltage. And crowding the voltages into a narrow range: the slope of a log-log line from close voltages swings wildly with a half millimetre reading error, so the stated wide span is a condition for accuracy, not a luxury."
+        watch:"Common mistakes: standing the marker line inside the ring or on its glow halo instead of on its sharp outer edge: the sharp edge is the reading, and the glow around it is an optical deception no later calculation can repair; the centre of the edge is hunted with the step pads or the arrows after the coarse drag. Recording while the voltmeter is overloaded: a pinned needle reads no voltage, so switch the range first. Changing the voltage between recording the two diameters: the new voltage clears the two recorded diameters because the rings have changed, so record both diameters and the row at one fixed voltage. And crowding the voltages into a narrow range: the slope of a log-log line from close voltages swings wildly with a quarter millimetre reading error, so the stated wide span is a condition for accuracy, not a luxury."
       }
     }
   }
