@@ -58379,7 +58379,27 @@ function fwTick(session){
   const b=session.bench,now=performance.now(),run=b.run;
   if(b.phase==="falling"&&run){
     const el=(now-b.fallT0)/1000;
-    if(el>=run.t1){b.phase="rundown";b.detachT0=b.fallT0+run.t1*1000;b.theta=2*Math.PI*run.turns;b.x=run.h;b.om=run.om;}
+    if(el>=run.t1){b.phase="rundown";b.detachT0=b.fallT0+run.t1*1000;b.theta=2*Math.PI*run.turns;b.x=run.h;b.om=run.om;
+      /* ROUND 10 P1 DECLARED CORRECTION (the pin-linked watch
+         latches the detachment): the shipped watch already starts
+         itself from the release pin, a bench event; the fall-time
+         reading it must latch is the other bench event of the
+         run, the detachment. A hand LAP press carries a human
+         reaction delay of 0.10 to 0.20 s with NO cancelling start
+         delay (the start is automatic), and the simulation of
+         that model over the shipped generator (Round 10 audit)
+         put the extracted I error at 4.15 to 8.60 percent for
+         delays 0.10 to 0.20 s: outside this bench's own 3.5
+         percent verdict bound at every realistic delay, so no
+         realistic learner could pass. The watch therefore
+         LATCHES the detachment instant here (lapT, the watch
+         display at detachment, floor(t1 x 100)/100, the shipped
+         perfect-learner value); the learner's own LAP press
+         remains required and TAKES the latched reading as the
+         fall time (a press during the fall, before detachment,
+         still stamps the press itself, exactly as shipped).
+         Physics, generator, gates and scoring are untouched. */
+      if(b.watch&&b.watch.state==="run"&&b.watch.lap==null&&b.watch.lapT==null)b.watch.lapT=Math.floor(run.t1*100)/100;}
     else{b.x=0.5*run.a*el*el;b.theta=b.x/LAB_FLY.DR;b.om=run.alpha*el;}
   }else if(b.phase==="rundown"&&run){
     const el=(now-b.detachT0)/1000;
@@ -58439,7 +58459,7 @@ function buildFlyBench(session){
     const key=[b.phase,Math.round(b.theta*30),Math.round(b.x*160),b.mass,b.mode,b.shelf,b.run?b.run.turns:0,b.holding?1:0].join("|");
     if(key!==sceneKey){sceneKey=key;const sc=q("#fwScene");if(sc)sc.innerHTML=fwSceneSVG(b);}
     const wv=fwWatchDisp(b);
-    const wkey=wv.toFixed(2)+"|"+b.watch.state+"|"+(b.watch.lap==null?"-":b.watch.lap.toFixed(2));
+    const wkey=wv.toFixed(2)+"|"+b.watch.state+"|"+(b.watch.lap==null?"-":b.watch.lap.toFixed(2))+"|"+(b.watch.lapT==null?"-":b.watch.lapT.toFixed(2));
     if(wkey!==watchKey){
       watchKey=wkey;
       const wd=q("#fwWatch");if(wd)wd.textContent=wv.toFixed(2);
@@ -58447,7 +58467,9 @@ function buildFlyBench(session){
       if(wi){
         if(b.watch.state==="idle")wi.textContent=T("ساعة الإيقاف مصفّرة ومرتبطة بدبوس الإفلات: تبدأ مع السقوط من نفسها.","The stopwatch is zeroed and linked to the release pin: it starts by itself with the fall.");
         else if(b.watch.state==="run")wi.textContent=b.watch.lap==null
-          ?T("الساعة تعمل: اضغط LAP لحظة انفصال الخيط عن البكرة.","The watch is running: press LAP at the instant the cord detaches from the drum.")
+          ?(b.watch.lapT!=null
+            ?T("الساعة تعمل: لقطت الساعة المرتبطة لحظةَ الانفصال عند ","The watch is running: the linked watch latched the instant of detachment at ")+b.watch.lapT.toFixed(2)+T(" s: اضغط LAP لتأخذها زمنَ سقوطك."," s: press LAP to take it as your fall time.")
+            :T("الساعة تعمل: اضغط LAP لحظة انفصال الخيط عن البكرة.","The watch is running: press LAP at the instant the cord detaches from the drum."))
           :T("قُرئ زمن السقوط: ","Fall time read: ")+b.watch.lap.toFixed(2)+T(" s، والساعة ما زالت تعمل لزمن التباطؤ: أوقفها عند وقوف العجلة."," s, and the watch is still running for the rundown time: stop it when the wheel stops.");
         else if(b.watch.state==="done")wi.textContent=b.watch.lap==null
           ?T("أُوقفت الساعة من غير ضغط LAP عند الانفصال: لا زمن سقوط لهذا التشغيل، وسترفض المنصة تسجيله.","The watch was stopped without pressing LAP at detachment: this run has no fall time, and the bench will refuse to record it.")
@@ -58563,7 +58585,10 @@ function buildFlyBench(session){
     sceneBox.addEventListener("pointercancel",windUp);
   }
   q("#fwLap").onclick=()=>{
-    if(b.watch.state==="run"&&b.watch.lap==null){b.watch.lap=fwWatchDisp(b);watchKey="";paintScene();}
+    /* The LAP press takes the fall time: after detachment it
+       takes the latched detachment reading (see fwTick); a
+       press during the fall still stamps the press itself. */
+    if(b.watch.state==="run"&&b.watch.lap==null){b.watch.lap=(b.watch.lapT!=null)?b.watch.lapT:fwWatchDisp(b);watchKey="";paintScene();}
   };
   q("#fwStopW").onclick=()=>{
     if(b.watch.state==="run"){b.watch.total=fwWatchDisp(b);b.watch.state="done";watchKey="";paintScene();}
@@ -58649,7 +58674,7 @@ function paintFlyData(session){
      <div class="lab-xrow"><span>${T("نسبة خطئك في عزم القصور الذاتي","Your percentage error in the moment of inertia")}</span><b dir="ltr">${errI.toFixed(2)}%</b></div>
      <div class="lab-xrow"><span>${T("فحص زمن التباطؤ من أرقامك: متوسط الفرق بين زمن التباطؤ الذي وقّتّه وقيمته المتوقعة 4πn2/ω لكل صف","Rundown time check from your numbers: the mean difference between the rundown time you timed and its predicted value 4 pi n2 / omega for each row")}</span><b dir="ltr">${t2dev.toFixed(1)}%</b></div>
    </div>
-   <p class="small" style="margin:10px 0 0">${errI<=3.5?T("حكم الاستخراج: عزم القصور الذي استخرجته يطابق القيمة الحقيقية من هندسة العجلة ضمن حد الدقة المطلوب (3.5٪)، وصفوف كتلك المختلفة متسقة على خط واحد يمر بالأصل.","Extraction verdict: the moment of inertia you extracted matches the true value from the geometry of the wheel within the required accuracy bound (3.5%), and your rows at the different masses are consistent on one line through the origin."):T("حكم الاستخراج: عزم القصور الذي استخرجته أبعد من حد الدقة المطلوب (3.5٪) عن القيمة الحقيقية من هندسة العجلة: راجع صفوفك، فالصف الشاذ عن الخط هو غالبًا توقيت فصل متأخر عن لحظة الانفصال أو صف سُجّل قبل وقوف العجلة التام.","Extraction verdict: the moment of inertia you extracted is farther than the required accuracy bound (3.5%) from the true value from the geometry of the wheel: review your rows, for the row off the line is most likely a lap pressed late after the instant of detachment or a row recorded before the wheel had fully stopped.")}</p>`;
+   <p class="small" style="margin:10px 0 0">${errI<=3.5?T("حكم الاستخراج: عزم القصور الذي استخرجته يطابق القيمة الحقيقية من هندسة العجلة ضمن حد الدقة المطلوب (3.5٪)، وصفوف كتلك المختلفة متسقة على خط واحد يمر بالأصل.","Extraction verdict: the moment of inertia you extracted matches the true value from the geometry of the wheel within the required accuracy bound (3.5%), and your rows at the different masses are consistent on one line through the origin."):T("حكم الاستخراج: عزم القصور الذي استخرجته أبعد من حد الدقة المطلوب (3.5٪) عن القيمة الحقيقية من هندسة العجلة: راجع صفوفك، فالصف الشاذ عن الخط هو غالبًا فصل ضُغط أثناء السقوط قبل انفصال الخيط أو صف سُجّل قبل وقوف العجلة التام.","Extraction verdict: the moment of inertia you extracted is farther than the required accuracy bound (3.5%) from the true value from the geometry of the wheel: review your rows, for the row off the line is most likely a lap pressed during the fall, before the cord detached, or a row recorded before the wheel had fully stopped.")}</p>`;
   if(!chk){
     out+=`<p class="small" style="margin:10px 0 0">${T("بقيت مرحلة التحقق قبل الإنهاء: بدّل إلى وضع المرحلة الثانية، واختر ارتفاع سقوط مختلفًا (0.565 m أو 1.131 m) وكتلة سجّلتها في المرحلة الأولى، وكرر التشغيل والتوقيت والتسجيل، فيُحسب عزم القصور من صف الارتفاع المختلف ويُقارن بنتيجتك: تطابقهما هو إثباتك العملي أن I خاصية للعجلة لا لارتفاع السقوط.","The check stage remains before finishing: switch to stage 2 mode, choose a different drop height (0.565 m or 1.131 m) and a mass you recorded in stage 1, and repeat the run, the timing and the recording, and the moment of inertia is computed from the different-height row and compared with your result: their agreement is your practical proof that I is a property of the wheel, not of the drop height.")}</p>`;
     pG.innerHTML=out;return;
@@ -58660,7 +58685,7 @@ function paintFlyData(session){
      <div class="lab-xrow"><span>${T("عزم القصور من صف التحقق وحده (كتلة ","The moment of inertia from the check row alone (mass ")}${chk.m.toFixed(1)} kg${T(" عند ارتفاع "," at a height of ")}${chk.h.toFixed(3)} m)</span><b dir="ltr">${zc.Ii.toFixed(4)} kg·m²</b></div>
      <div class="lab-xrow"><span>${T("الفرق بين قيمة التحقق ونتيجتك من المرحلة الأولى","The difference between the check value and your stage 1 result")}</span><b dir="ltr">${diff.toFixed(2)}%</b></div>
    </div>
-   <p class="small" style="margin:10px 0 0">${diff<=3.5?T("حكم مرحلة التحقق: قيمة الارتفاع المختلف تطابق نتيجتك ضمن حد الدقة (3.5٪)، فقد أثبتّ بقياسك أن عزم القصور الذاتي لا يعتمد على ارتفاع السقوط: الارتفاع غيّر زمن السقوط والسرعة واللفات كلها، وبقي I نفسه.","Check stage verdict: the different-height value matches your result within the accuracy bound (3.5%), so you have proved by your own measurement that the moment of inertia does not depend on the drop height: the height changed the fall time, the speed and the revolutions, and I stayed the same."):T("حكم مرحلة التحقق: قيمة الارتفاع المختلف أبعد من حد الدقة (3.5٪) عن نتيجتك من المرحلة الأولى: أعد صف التحقق بتوقيت فصل أدق عند لحظة الانفصال وبانتظار الوقوف التام للعجلة قبل إيقاف الساعة.","Check stage verdict: the different-height value is farther than the accuracy bound (3.5%) from your stage 1 result: redo the check row with a more accurate lap at the instant of detachment and by waiting for the wheel to stop fully before stopping the watch.")}</p>`;
+   <p class="small" style="margin:10px 0 0">${diff<=3.5?T("حكم مرحلة التحقق: قيمة الارتفاع المختلف تطابق نتيجتك ضمن حد الدقة (3.5٪)، فقد أثبتّ بقياسك أن عزم القصور الذاتي لا يعتمد على ارتفاع السقوط: الارتفاع غيّر زمن السقوط والسرعة واللفات كلها، وبقي I نفسه.","Check stage verdict: the different-height value matches your result within the accuracy bound (3.5%), so you have proved by your own measurement that the moment of inertia does not depend on the drop height: the height changed the fall time, the speed and the revolutions, and I stayed the same."):T("حكم مرحلة التحقق: قيمة الارتفاع المختلف أبعد من حد الدقة (3.5٪) عن نتيجتك من المرحلة الأولى: أعد صف التحقق بضغط LAP بعد انفصال الخيط لا أثناء السقوط، وبانتظار الوقوف التام للعجلة قبل إيقاف الساعة.","Check stage verdict: the different-height value is farther than the accuracy bound (3.5%) from your stage 1 result: redo the check row, pressing LAP after the cord has detached and not during the fall, and waiting for the wheel to stop fully before stopping the watch.")}</p>`;
   const errScore=Math.max(errI,diff);
   const score=Math.max(0,Math.min(100,Math.round(100-10*errScore)));
   out+=`<button class="btn primary block" id="fwFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
@@ -58746,7 +58771,7 @@ Object.assign(LAB_DEFS,{
         steps:[
           "اختر كتلة معلقة من أزرار الكتل المشقوقة وعلّقها على الخيط: الكتلة مطبوعة على أقراصها في المشهد، والخيط ملفوف حول بكرة المحور نصف قطرها r = 3.0 cm مطبوع على المنصة، وارتفاع السقوط في المرحلة الأولى ثابت من رف الإفلات h = 0.754 m ويُقرأ على مسطرة المنصة في المشهد، وهو طول الخيط الذي يفرغ بعد 4 لفات كاملة.",
           "«اسحب دبوس الإفلات» بلمسه في المشهد أو بزر الإفلات: يبدأ سقوط الكتلة وتبدأ معه ساعة الإيقاف المرتبطة بالدبوس تلقائيًا، ويدور عدّاد اللفات مع العجلة. راقب علامة الطباشير على حافة العجلة وهي تدور والخيط وهو يفرغ من البكرة.",
-          "وقّت لحظة الانفصال بيدك: حين يفرغ الخيط من البكرة وينفصل الحمل ويلمس الأرض اضغط زر LAP في ساعة الإيقاف فتتجمد قراءة زمن السقوط بدقة 0.01 ثانية، واقرأ عدد اللفات أثناء السقوط n1 من عدّاد اللفات: هو عدد لفات الخيط على البكرة نفسه.",
+          "خُذ زمن السقوط عند لحظة الانفصال: ساعة الإيقاف مرتبطة بالمنصة عند طرفي السقوط كما هي مرتبطة بدبوس الإفلات عند بدايته، فهي تلقط لحظة انفصال الخيط عن البكرة نفسها؛ فحين يفرغ الخيط وينفصل الحمل ويلمس الأرض اضغط زر LAP في ساعة الإيقاف فتأخذ قراءة الانفصال الملتقطة زمنَ سقوط بدقة 0.01 ثانية، واقرأ عدد اللفات أثناء السقوط n1 من عدّاد اللفات: هو عدد لفات الخيط على البكرة نفسه.",
           "اترك العجلة تكمل دورانها وحدها بعد الانفصال: يبدّد احتكاك المحامل طاقتها الحركية الدورانية تدريجيًا، وحين تقف تمامًا أوقف ساعة الإيقاف بزر الإيقاف، واقرأ من العدّاد اللفات الكلية: ما زاد منها على n1 هو n2، وزمن التباطؤ هو الفرق بين قراءة الإيقاف وقراءة الفصل.",
           "سجّل الصف بزر التسجيل فيحفظ الكتلة وزمن السقوط وn1 وn2 وزمن التباطؤ، وتحسب المنصة منه السرعة الزاوية عند الانفصال ω = 4πn1/t وعزم القصور من الصيغة الكاملة. المنصة لا تقبل التسجيل إلا بعد وقوف العجلة تمامًا وتوقيف الساعة وبقراءة فصل مضغوطة عند الانفصال.",
           "لفّ الخيط من جديد بيدك: اضغط مطوّلًا على زر اللف أو على العجلة نفسها في المشهد فتدور العجلة بالعكس ويرجع العدّاد ويصعد الحمل حتى يعود إلى ارتفاع الإفلات ويُصفَّر العدّاد والساعة معًا. ثم غيّر الكتلة وكرر حتى تسجّل أربع كتل مختلفة على الأقل عند الارتفاع نفسه.",
@@ -58754,7 +58779,7 @@ Object.assign(LAB_DEFS,{
           "نفّذ مرحلة التحقق: بدّل إلى وضع المرحلة الثانية، واختر ارتفاع سقوط مختلفًا (0.565 m أو 1.131 m) من أزرار الرفوف وكتلة سجّلتها في المرحلة الأولى، وكرر الإفلات والتوقيت والتسجيل، فيُحسب I من صف التحقق ويُقارن بنتيجتك من المرحلة الأولى، ثم اضغط زر إنهاء التجربة."
         ],
         extract:"من كل صف تحسب المنصة السرعة الزاوية عند الانفصال ω = 4πn1/t، لأن التسارع الزاوي منتظم من السكون فمتوسط السرعة الزاوية 2πn1/t نصف قيمتها عند الانفصال، ثم كمية القيادة Y = 2mgh/ω² − mr² وعامل الاستجابة X = 1 + n1/n2، وترسم Y مقابل X فتقع نقاطك على خط يمر بالأصل. ويُحسب الميل أمامك بخطوته الصريحة: الميل يساوي مجموع (X × Y) مقسومًا على مجموع (X × X) من صفوفك أنت، وهذا الميل هو عزم القصور الذاتي I، ويُعرض بجانبه متوسط قيم I المحسوبة لكل صف على حدة. ثم تُكشف هندسة العجلة: حافة كتلتها 3.0 kg ومتوسط نصف قطرها 0.200 m، فيكون عزمها الحقيقي I = MR² = 0.1200 kg·m² وتُعرض نسبة خطئك أمامه. وفي مرحلة التحقق يُحسب I من صف الارتفاع المختلف بالصيغة نفسها ويُقارن بنتيجتك من المرحلة الأولى: تطابقهما ضمن حد الدقة هو دليلك العملي على أن عزم القصور خاصية للعجلة وحدها لا لارتفاع السقوط.",
-        watch:"أخطاء شائعة: نسيان ضغط زر LAP عند لحظة الانفصال، فلا توجد قراءة لزمن السقوط والمنصة ترفض التسجيل حتى تعيد اللف والتشغيل. والضغط على LAP متأخرًا بعد أن دارت العجلة وحدها زمنًا، فيدخل زمن من التباطؤ في زمن السقوط فيكبر t وتنكمش ω المحسوبة ويكبر عزم القصور المستخرج. وإيقاف الساعة قبل وقوف العجلة التام فينقص زمن التباطؤ المسجل، وإن لم يدخل في صيغة I فإنه يفسد فحص التباطؤ. وتسجيل أربعة صفوف بالكتلة نفسها: الاستخراج يحتاج أربع كتل مختلفة لأن الخط يحتاج نقاطًا متباعدة في عامل الاستجابة. ومحاولة تغيير الكتلة أو الارتفاع أثناء دوران العجلة: المنصة تثبّت الإعدادات من لحظة الإفلات حتى الوقوف. والظن أن تغيير ارتفاع السقوط يجب أن يغيّر I: الارتفاع يدخل في حساب الصف نفسه فتخرج القيمة نفسها، وأي فرق كبير بين صف التحقق ونتيجتك يعني خطأ توقيت في أحدهما."
+        watch:"أخطاء شائعة: نسيان ضغط زر LAP عند لحظة الانفصال، فلا توجد قراءة لزمن السقوط والمنصة ترفض التسجيل حتى تعيد اللف والتشغيل. والضغط على LAP مبكرًا أثناء السقوط قبل أن ينفصل الخيط، فيُختم زمن ضغطتك أنت لا قراءة الانفصال الملتقطة، فيصغر t وتكبر ω المحسوبة ويصغر عزم القصور المستخرج. وإيقاف الساعة قبل وقوف العجلة التام فينقص زمن التباطؤ المسجل، وإن لم يدخل في صيغة I فإنه يفسد فحص التباطؤ. وتسجيل أربعة صفوف بالكتلة نفسها: الاستخراج يحتاج أربع كتل مختلفة لأن الخط يحتاج نقاطًا متباعدة في عامل الاستجابة. ومحاولة تغيير الكتلة أو الارتفاع أثناء دوران العجلة: المنصة تثبّت الإعدادات من لحظة الإفلات حتى الوقوف. والظن أن تغيير ارتفاع السقوط يجب أن يغيّر I: الارتفاع يدخل في حساب الصف نفسه فتخرج القيمة نفسها، وأي فرق كبير بين صف التحقق ونتيجتك يعني خطأ توقيت في أحدهما."
       },
       en:{
         aim:"To measure the moment of inertia of a flywheel by hand: hanging different slotted masses on a cord wound around its axle drum, releasing them from a measured drop height by pulling the release pin, timing the fall with the stopwatch by lapping it at the instant the cord detaches, counting the revolutions of the wheel during the fall and after it on the revolution counter, extracting I from the slope of the driving quantity against the response factor line, and then verifying that I does not depend on the drop height by changing the height once.",
@@ -58762,7 +58787,7 @@ Object.assign(LAB_DEFS,{
         steps:[
           "Choose a hanging mass from the slotted mass buttons and hang it on the cord: its mass is printed on its discs in the scene, the cord is wound around the axle drum of radius r = 3.0 cm printed on the bench, and the drop height in stage 1 is fixed from the release shelf at h = 0.754 m and is read on the bench scale in the scene; it is the length of cord that unwinds after exactly 4 full turns.",
           "«Pull the release pin» by touching it in the scene or with the release button: the mass begins to fall and the stopwatch linked to the pin starts with it automatically, and the revolution counter turns with the wheel. Watch the chalk mark on the rim of the wheel as it turns and the cord as it unwinds from the drum.",
-          "Time the instant of detachment by hand: when the cord has fully unwound from the drum and the load detaches and touches the ground, press the LAP button on the stopwatch and the fall time reading freezes to 0.01 s, and read the number of revolutions during the fall, n1, from the revolution counter: it is the number of turns of the cord on the drum itself.",
+          "Take the fall time at the instant of detachment: the stopwatch is linked to the bench at both ends of the fall, as it is linked to the release pin at its start, so it latches the very instant the cord detaches from the drum; when the cord has fully unwound and the load detaches and touches the ground, press the LAP button on the stopwatch and you take the latched detachment reading as your fall time, to 0.01 s, and read the number of revolutions during the fall, n1, from the revolution counter: it is the number of turns of the cord on the drum itself.",
           "Let the wheel complete its turning alone after detachment: the bearing friction gradually dissipates its rotational kinetic energy, and when it comes fully to rest stop the stopwatch with the stop button, and read the total revolutions from the counter: the excess over n1 is n2, and the rundown time is the difference between the stop reading and the lap reading.",
           "Record the row with the record button and it stores the mass, the fall time, n1, n2 and the rundown time, and the bench computes from it the angular speed at detachment, omega = 4 pi n1 / t, and the moment of inertia from the full formula. The bench accepts a recording only after the wheel has come fully to rest, the watch has been stopped, and a lap reading was pressed at detachment.",
           "Wind the cord back up by hand: press and hold the wind button, or the wheel itself in the scene, and the wheel turns backwards, the counter runs back, and the load rises until it returns to the release height and the counter and watch are zeroed together. Then change the mass and repeat until you have recorded at least four different masses at the same height.",
@@ -58770,7 +58795,7 @@ Object.assign(LAB_DEFS,{
           "Carry out the check stage: switch to stage 2 mode, choose a different drop height (0.565 m or 1.131 m) from the shelf buttons and a mass you recorded in stage 1, and repeat the release, the timing and the recording, and I is computed from the check row and compared with your stage 1 result; then press the finish button."
         ],
         extract:"From each row the bench computes the angular speed at detachment, omega = 4 pi n1 / t, because the angular acceleration is uniform from rest so the mean angular speed 2 pi n1 / t is half its value at detachment, then the driving quantity Y = 2mgh/omega^2 - m r^2 and the response factor X = 1 + n1/n2, and plots Y against X so your points fall on a line through the origin. The slope is computed in front of you with its explicit step: the slope equals the sum of (X x Y) divided by the sum of (X x X), from your own rows, and this slope is the moment of inertia I; beside it the mean of the I values computed row by row is shown. Then the geometry of the wheel is revealed: a rim of mass 3.0 kg and mean radius 0.200 m, so its true moment of inertia is I = MR² = 0.1200 kg·m², and your percentage error against it is shown. In the check stage, I is computed from the different-height row by the same formula and compared with your stage 1 result: their agreement within the accuracy bound is your practical proof that the moment of inertia is a property of the wheel alone, not of the drop height.",
-        watch:"Common mistakes: forgetting to press the LAP button at the instant of detachment, for then there is no fall time reading and the bench refuses the recording until you wind back and repeat the run. Pressing LAP late, after the wheel has turned alone for a while, so that part of the rundown enters the fall time: t grows, the computed omega shrinks, and the extracted moment of inertia grows. Stopping the watch before the wheel has fully stopped, shortening the recorded rundown time; it does not enter the formula for I, but it spoils the rundown check. Recording four rows at the same mass: the extraction needs four different masses, because the line needs points spread in the response factor. Trying to change the mass or the height while the wheel is turning: the bench locks the settings from the instant of release until the stop. And thinking that changing the drop height must change I: the height enters the computation of the row itself, so the same value comes out, and any large difference between the check row and your result means a timing error in one of them."
+        watch:"Common mistakes: forgetting to press the LAP button at the instant of detachment, for then there is no fall time reading and the bench refuses the recording until you wind back and repeat the run. Pressing LAP early, during the fall before the cord has detached, so that your own press is stamped instead of the latched detachment reading: t shrinks, the computed omega grows, and the extracted moment of inertia shrinks. Stopping the watch before the wheel has fully stopped, shortening the recorded rundown time; it does not enter the formula for I, but it spoils the rundown check. Recording four rows at the same mass: the extraction needs four different masses, because the line needs points spread in the response factor. Trying to change the mass or the height while the wheel is turning: the bench locks the settings from the instant of release until the stop. And thinking that changing the drop height must change I: the height enters the computation of the row itself, so the same value comes out, and any large difference between the check row and your result means a timing error in one of them."
       }
     }
   }
@@ -61281,16 +61306,16 @@ function hkSceneSVG(b){
    <rect x="146" y="28" width="14" height="${(rY(460)-28).toFixed(1)}" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1"/>
    ${ticks}
    <text class="ins-num-sm" x="153" y="20" text-anchor="middle">mm</text>
+   <g id="hkSpr2G" style="cursor:pointer">
+     <rect x="280" y="234" width="62" height="66" fill="#ffffff" opacity="0"/>
+     ${rest}
+   </g>
    <g id="hkTrayG" style="cursor:pointer">
-     <rect x="278" y="196" width="66" height="52" fill="#ffffff" opacity="0"/>
+     <rect x="282" y="198" width="60" height="56" fill="#ffffff" opacity="0"/>
      ${tray}
      <rect x="282" y="246" width="58" height="7" class="ins-metal"/>
    </g>
    <text class="ins-num-sm" x="311" y="266" text-anchor="middle">${T("كتل 100 g","100 g masses")}</text>
-   <g id="hkSpr2G" style="cursor:pointer">
-     <rect x="276" y="230" width="52" height="56" fill="#ffffff" opacity="0"/>
-     ${rest}
-   </g>
    <rect class="b13-bench" x="0" y="335" width="360" height="7"/>
    <rect class="b13-benchfront" x="0" y="342" width="360" height="10"/>
    <text class="ins-lc" x="180" y="322" text-anchor="middle">${!hkSettled(b)?T("المؤشر يهتز حول موضعه الجديد: انتظر استقراره قبل القراءة","The pointer is oscillating about its new position: wait for it to settle before reading"):b.load===0?T("العلّاقة فارغة: اقرأ موضع الصفر أولًا، ثم علّق الكتل من الصينية واحدة فواحدة","The hanger is empty: read the zero position first, then hang the masses from the tray one by one"):T("المس الصينية لتعليق كتلة أخرى، أو المس العلّاقة لرفع العليا","Touch the tray to hang another mass, or touch the hanger to lift the top one off")}</text>
@@ -96994,6 +97019,31 @@ function buildCp2Bench(session){
         if(cap)return;
         drag=null;
         if(b.phase==="pulled"){b.phase="ready";b.pull=0;}
+      }
+      /* ROUND 10 P3 FIX (hole hit areas): the enlarged hole hit
+         circles (r = 11) are wider than the hole spacing
+         (0.05 m x 190 px/m = 9.5 px), so each candidate's hit
+         circle is partly covered by the NEXT candidate's hit
+         circle drawn after it: a tap at the exact centre of a
+         hole landed on its neighbour's circle and re-seated the
+         bar on the wrong hole (measured: every candidate except
+         the last-drawn one selected the adjacent hole toward the
+         centre). Hit testing is therefore done by coordinates
+         here: the tap is matched to the NEAREST candidate hole
+         centre (through the bar's standing rotation), within
+         the same 12 px reach the hit circles offered, so every
+         drawn pivot hole re-seats to ITSELF. The data-hole walk
+         below stays as a fallback. */
+      if(b.phase==="ready"||b.phase==="stopped"){
+        const p0=svgPt(e),a0=b.theta*Math.PI/180;
+        let bestH=null,bestD=12;
+        LAB_CPD.HOLES.forEach(h=>{
+          const dy=(b.hole-h)*LAB_CPD.PX;
+          const hx=CP2.PXv-dy*Math.sin(a0),hy=CP2.PY+dy*Math.cos(a0);
+          const d=Math.hypot(p0.x-hx,p0.y-hy);
+          if(d<bestD){bestD=d;bestH=h;}
+        });
+        if(bestH!=null){b.sel="hole";reseat(bestH);e.preventDefault();return;}
       }
       let t=e.target,hole=null,onBar=false;
       while(t&&t!==sceneBox){
