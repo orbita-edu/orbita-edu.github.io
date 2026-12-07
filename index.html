@@ -17170,6 +17170,15 @@ try{applyLang(LANG);}catch(e){}
 .lab-tdot{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-weight:700;font-size:.85rem;cursor:pointer;padding:0;line-height:1}
 .lab-tdot.on{border-color:var(--teal);color:var(--teal-d);box-shadow:inset 0 0 0 1px var(--teal)}
 .lab-tdot.done{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+/* Exp 1 rebuild (final round): direct-manipulation academy bench.
+   The highlight ring drawn around the control being dragged, the
+   magnified scale strips under the vernier and micrometer scenes,
+   and the one-least-count fine step pads. */
+.acad-hl{fill:none;stroke:var(--amber);stroke-width:2.6;pointer-events:none}
+.acad-strip{margin-top:10px;pointer-events:none}
+.acad-strip svg{width:100%;height:auto;display:block}
+.acad-pads{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.acad-pads .btn{min-width:86px;min-height:40px}
 #stSummary{margin-top:12px}
 .lab-read-row{display:flex;gap:10px;align-items:stretch;margin-top:12px}
 .lab-read-input{flex:1;min-width:0;padding:12px;font-family:inherit;font-size:1.15rem;font-weight:700;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums}
@@ -17827,7 +17836,16 @@ const LAB_DEFS={
      reading's score reaches 0. A station's score is the mean of its
      readings' scores and the experiment score is the mean of the
      seven station scores, the same aggregation as the single-reading
-     academy this deepening round extends. */
+     academy this deepening round extends.
+     FINAL ROUND REBUILD (2026-12-07): the bench is now the
+     dedicated direct-manipulation buildAcademyBench, registered
+     in LAB_BENCH_BUILDERS[1] and proven at the registration
+     below. The descriptor itself (stations, generators,
+     tolerances, zero points, reads counts, res combinations and
+     scoring) is unchanged from the shipped one; only the
+     instructions text was rewritten, because the interaction
+     changed from typing a reading to moving the instrument by
+     hand and stamping its standing reading. */
   1:{
     n:1,kind:"stations",
     formula:"\\%\\ \\text{error}=\\frac{|\\text{reading}-\\text{true value}|}{\\text{true value}}\\times 100",
@@ -17843,30 +17861,30 @@ const LAB_DEFS={
     instructions:{
       ar:{
         works:"العين البشرية تقارن وتقدّر، لكنها لا تقيس: لا تستطيع العين أن تخبرك أن طول قضيب يساوي ٩٣ مم بالضبط، ولا أن كتلة جسم تساوي ٢٤٠ جم. لهذا اخترع الإنسان أدوات القياس، فكل أداة تحوّل الكمية الفيزيائية إلى موضع على تدريج مدرّج، ومهمتك أنت أن تقرأ هذا الموضع قراءة صحيحة. ولكل أداة أصغر تدريج (Least Count)، وهو أصغر قيمة تستطيع الأداة تمييزها، وقراءتك لا يمكن أن تكون أدق من أداتك أبدًا. في هذه الأكاديمية سبع محطات، في كل محطة أداة واحدة تقيس بها عدة أجسام على التوالي، لكل جسم قيمة حقيقية مخفية عنك تقرؤها بعينك وتسجّلها. وفي نهاية كل محطة تجمع قراءاتك أنت في نتيجة واحدة محسوبة، كمتوسط قراءاتك، وتُقارن نتيجتك بالقيمة المقبولة للمحطة في ملخصها. أما القيم الحقيقية لكل قراءة على حدة ونسبة خطأها فلا تُكشف إلا في المراجعة النهائية بعد إتمام المحطات السبع كلها.",
-        moves:"المسطرة: ضع الطرف الأيسر للجسم عند صفر المسطرة تمامًا واقرأ التدريج عند طرفه الأيمن، وعينك عمودية على نقطة القراءة. الفرجار: اقرأ أولًا عدد الملليمترات الكاملة على التدريج الرئيسي قبل صفر الورنية مباشرة، ثم ابحث عن خط الورنية الوحيد الذي يطابق خطًا من خطوط التدريج الرئيسي تمامًا، واضرب رقمه في ٠٫٠٥ مم وأضف الناتج. الميكرومتر: اقرأ الملليمترات الكاملة على الكمّ أعلى الخط، وإن ظهرت علامة النصف ملليمتر أسفل الخط فأضف ٠٫٥ مم، ثم اقرأ رقم تدريج الجلبة الدوارة الذي يقابل الخط واضربه في ٠٫٠١ مم، واجمع القراءات الثلاث. وتبدأ محطة الميكرومتر وقفل مغزله مقفل، وكل صفيحة جديدة تبدأ والقفل مقفل من جديد: المس ذراع القفل الصغيرة على هيكل الميكرومتر لتحرير المغزل قبل القياس، والمسها مرة أخرى لقفل المغزل عند فتحته الحالية. الميزان القرصي: انتظر ثبات الإبرة واقرأ التدريج الذي تقف عنده وأنت على مستوى عينك مع القرص. الترمومتر: اقرأ التدريج عند قمة عمود السائل الأحمر بالضبط. الأسطوانة المدرجة: ضع عينك في مستوى سطح الماء تمامًا واقرأ أسفل المنحنى الهلالي، وحجم الحجر يساوي قراءة ما بعد الغمر ناقص قراءة ما قبل الغمر. ساعة الإيقاف: هي في يدك أنت، شغّلها لحظة إفلات الكرة وأوقفها لحظة عبورها البوابة البعيدة، وزمن رد فعلك جزء حقيقي من قياسك، وستقيس العبور ثلاث مرات ويكون متوسط أزمنتك الثلاثة هو نتيجة المحطة.",
+        moves:"المسطرة: القضيب نفسه بين يديك: اسحبه يمينًا ويسارًا على حافة المسطرة حتى ينطبق طرفه الأيسر على صفر التدريج تمامًا وعينك عمودية على نقطة القراءة، فتُقرأ قيمته من التدريج الواقف عند طرفه الأيمن، وأصغر تدريج فيها ١ مم. الفرجار: اسحب المنزلق بيدك حتى يلامس وجه الفك المتحرك وجه القطعة تمامًا من غير ضغط زائد ولا فجوة، وقراءته جزآن: عدد الملليمترات الكاملة على التدريج الرئيسي قبل صفر الورنية مباشرة، ثم رقم خط الورنية الوحيد الذي يطابق خطًا من خطوط التدريج الرئيسي تمامًا مضروبًا في ٠٫٠٥ مم، والشريط المكبّر أسفل المشهد يعرض التدريجين عند موضعهما الواقف لتجد الخط المطابق بعينك. الميكرومتر: مغزله يتحرك بتدوير الجلبة، وكل لفة كاملة تساوي ٠٫٥ مم: اسحب الجلبة رأسيًا بيدك، إلى أسفل فيقترب المغزل من الصفيحة، وإلى أعلى فيبتعد عنها، حتى يلامس طرفه الصفيحة برفق. وقراءته ثلاث قراءات: الملليمترات الكاملة على الكمّ أعلى الخط، وإن ظهرت علامة النصف ملليمتر أسفل الخط فأضف ٠٫٥ مم، ثم رقم تدريج الجلبة الذي يقابل الخط مضروبًا في ٠٫٠١ مم، والشريط المكبّر يعرض الكمّ والجلبة عند خط الأساس. وتبدأ محطة الميكرومتر وقفل مغزله مقفل، وكل صفيحة جديدة تبدأ والقفل مقفل من جديد: المس ذراع القفل الصغيرة على هيكل الميكرومتر لتحرير المغزل قبل القياس، والمسها مرة أخرى لقفل المغزل عند فتحته الحالية. الميزان القرصي: الجسم على المنصة بجانب الميزان، اسحبه بيدك وضعه على الكفة، وانتظر حتى تستقر الإبرة تمامًا واقرأ التدريج الذي تقف عنده وأنت على مستوى عينك مع القرص، فالإبرة المتأرجحة قراءتها خطأ متحرك. الترمومتر: اسحبه بيدك من حامله وأنزله في الكأس حتى يغمر السائل بصيلته، وانتظر حتى يستقر عمود السائل الأحمر، وتُقرأ قيمته عند قمة العمود بالضبط. الأسطوانة المدرجة: الحجر بجانب الأسطوانة، اسحبه بيدك إلى فوهتها وأفلته فيها، وضع عينك في مستوى سطح الماء واقرأ أسفل المنحنى الهلالي: حجم الحجر هو مستوى ما بعد الغمر ناقص مستوى ما قبله، والمنصة تختم الفرق من المستويين الواقفين. ساعة الإيقاف: هي في يدك أنت، شغّلها لحظة إفلات الكرة وأوقفها لحظة عبورها البوابة البعيدة، وزمن رد فعلك جزء حقيقي من قياسك، وستقيس العبور ثلاث مرات ويكون متوسط أزمنتك الثلاثة هو نتيجة المحطة.",
         steps:[
-          "اعمل في المحطات بالترتيب من ١ إلى ٧، وتستطيع التنقل بينها في أي وقت بالشرائح المرقمة أعلى المنصة. في كل محطة عدة أجسام تقيسها واحدًا بعد الآخر، وتنتقل بين قياسات المحطة الواحدة بالنقاط المرقمة أسفل عنوانها، وبعد تسجيل آخر قياس في المحطة يظهر ملخصها: نتيجة محسوبة من قراءاتك أنت مقارنة بالقيمة المقبولة، وزر ينقلك إلى «المحطة التالية».",
-          "المحطة ١: اقرأ أطوال ثلاثة قضبان معدنية على المسطرة المدرجة بالملليمتر واحدًا بعد الآخر، واكتب قراءتك في خانة القراءة ثم اضغط زر التسجيل في كل مرة، فمتوسط أطوالك الثلاثة هو نتيجة المحطة.",
-          "المحطة ٢: اقرأ أطوال ثلاث قطع صغيرة بالفرجار واحدة بعد الأخرى: ملليمترات التدريج الرئيسي قبل صفر الورنية، ثم رقم خط الورنية المطابق مضروبًا في ٠٫٠٥ مم، واجمعهما وسجّل الناتج بالملليمتر في كل مرة.",
-          "المحطة ٣: يبدأ الميكرومتر وقفل مغزله مقفل، وكل صفيحة من الصفائح الثلاث تبدأ مقفلة من جديد، فالمس ذراع القفل الصغيرة على هيكله لتحريره أولًا في كل مرة. ثم اقرأ سماكة الصفيحة بالميكرومتر: ملليمترات الكمّ، وعلامة النصف ملليمتر إن ظهرت، ثم تدريج الجلبة مضروبًا في ٠٫٠١ مم، واجمع الثلاثة وسجّل الناتج.",
-          "المحطة ٤: اقرأ موضع إبرة الميزان القرصي على ثلاثة أجسام واحدًا بعد الآخر وسجّل كتلة كل منها بالجرام.",
-          "المحطة ٥: اقرأ قمة عمود السائل في الترمومتر في ثلاثة أكواب واحدًا بعد الآخر وسجّل حرارة كل سائل بالدرجة المئوية.",
-          "المحطة ٦: لحجرين على التوالي: اقرأ مستوى الماء في الأسطوانة قبل غمر الحجر وبعده عند أسفل المنحنى الهلالي، واحسب الفرق بنفسك وسجّله، فهو حجم الحجر بالملليلتر، ومجموع حجمي الحجرين هو نتيجة المحطة.",
-          "المحطة ٧: اضغط زر إفلات الكرة، وشغّل ساعة الإيقاف بيدك لحظة الإفلات وأوقفها لحظة عبور الكرة البوابة البعيدة، ثم اكتب الزمن الذي قرأته على الساعة وسجّله بالثانية، وكرر ذلك في ثلاث مرات عبور، فمتوسط أزمنتك الثلاثة هو نتيجة المحطة.",
+          "اعمل في المحطات بالترتيب من ١ إلى ٧، وتستطيع التنقل بينها في أي وقت بالشرائح المرقمة أعلى المنصة. في كل محطة عدة أجسام تقيسها واحدًا بعد الآخر، وتنتقل بين قياسات المحطة الواحدة بالنقاط المرقمة أسفل عنوانها، وبعد تسجيل آخر قياس في المحطة يظهر ملخصها: نتيجة محسوبة من قراءاتك أنت مقارنة بالقيمة المقبولة، وزر ينقلك إلى «المحطة التالية». ولا توجد في هذه الأكاديمية أي خانة كتابة ولا أي منزلق: كل قراءة تُختم من موضع الأداة الواقف لحظة ضغطك زر «تسجيل القراءة»، فما تقف عليه الأداة هو ما يُسجَّل.",
+          "المحطة ١: لكل قضيب من القضبان الثلاثة: اسحب القضيب بيدك على المسطرة حتى ينطبق طرفه الأيسر على الصفر تمامًا (ونقرات الضبط الدقيق ±١ مم تحت المشهد تنقله ملليمترًا واحدًا في كل نقرة)، ثم اضغط «تسجيل القراءة» فتُختم القراءة من موضع الطرف الأيمن، ومتوسط أطوالك الثلاثة هو نتيجة المحطة.",
+          "المحطة ٢: لكل قطعة من القطع الثلاث: اسحب منزلق الفرجار بيدك حتى يلامس وجه فكّه وجه القطعة، واضبط اللمسة الأخيرة بنقرات الضبط الدقيق ±٠٫٠٥ مم، وتأكد من الشريط المكبّر أن صفر الورنية وخطها المطابق عند موضعهما الصحيح، ثم سجّل، فتُختم القراءة كما تقرؤها العين من التدريجين.",
+          "المحطة ٣: يبدأ الميكرومتر وقفل مغزله مقفل، وكل صفيحة من الصفائح الثلاث تبدأ مقفلة من جديد، فالمس ذراع القفل الصغيرة على هيكله لتحريره أولًا في كل مرة. ثم اسحب الجلبة الدوارة رأسيًا بيدك لتدويرها: إلى أسفل فيقترب المغزل حتى يلامس الصفيحة، وإلى أعلى فيبتعد عنها، واضبط اللمسة الأخيرة بنقرات الضبط الدقيق ±٠٫٠١ مم، وراقب الكمّ والجلبة في الشريط المكبّر، ثم سجّل فتُختم القراءة من موضعهما الواقف.",
+          "المحطة ٤: لكل جسم من الأجسام الثلاثة: اسحب الجسم بيدك وضعه على كفة الميزان، وانتظر حتى تستقر الإبرة تمامًا من غير تأرجح، ثم سجّل فتُختم كتلته من موضع الإبرة الواقف على القرص بالجرام.",
+          "المحطة ٥: لكل كأس من الأكواب الثلاثة: اسحب الترمومتر بيدك من حامله وأنزله في الكأس حتى يغمر السائل بصيلته، وانتظر حتى يستقر عمود السائل الأحمر، ثم سجّل فتُختم الحرارة من قمة العمود الواقفة بالدرجة المئوية.",
+          "المحطة ٦: لحجرين على التوالي: اسحب الحجر بيدك إلى فوهة الأسطوانة وأفلته فيها، وانتظر استقرار سطح الماء، ثم سجّل: تُختم القراءة فرقَ مستوى الماء بعد الغمر وقبله عند أسفل المنحنى الهلالي، وهو حجم الحجر بالملليلتر، ومجموع حجمي الحجرين هو نتيجة المحطة.",
+          "المحطة ٧: اضغط زر إفلات الكرة، وشغّل ساعة الإيقاف بضغطتك لحظة الإفلات وأوقفها بضغطتك لحظة عبور الكرة البوابة البعيدة، ثم اضغط «تسجيل القراءة» فيُختم الزمن الواقف على شاشة الساعة نفسها بالثانية، وكرر ذلك في ثلاث مرات عبور، فمتوسط أزمنتك الثلاثة هو نتيجة المحطة.",
           "بعد تسجيل المحطات السبع كلها تظهر المراجعة النهائية في الجدول: القيمة الحقيقية لكل قراءة ونسبة خطأك فيها، ودرجة التجربة هي متوسط دقة قراءاتك في المحطات السبع."
         ]},
       en:{
         works:"The human eye compares and guesses, but it does not measure: your eye cannot tell you that a bar is exactly 93 mm long, or that an object has a mass of exactly 240 g. That is why human beings invented measuring instruments. Every instrument turns a physical quantity into a position on a graduated scale, and your job is to read that position correctly. Every instrument also has a least count, the smallest value it can distinguish, and your reading can never be more precise than your instrument. This academy has seven stations. At each station one instrument measures several objects in turn, each with its own true value hidden from you; you read each one by eye and record it. At the end of a station your own readings combine into one calculated result, such as the mean of your readings, and your result is checked against the station's accepted value in its summary. The individual true values and percentage errors are revealed only in the final review, after all seven stations are recorded.",
-        moves:"The ruler: place the left end of the object exactly at the ruler's zero and read the graduation at its right end, with your eye perpendicular to the reading point. The vernier caliper: first read the whole millimetres on the main scale just before the vernier zero, then find the one vernier line that coincides exactly with a main scale line, multiply its number by 0.05 mm and add it. The micrometer: read the whole millimetres on the sleeve above the datum line; if the half-millimetre mark below the line is exposed, add 0.5 mm; then read the thimble division that meets the datum line, multiply it by 0.01 mm, and add all three parts. The micrometer station starts with its spindle lock engaged, and every new sheet starts locked again: tap the small lock lever on the micrometer frame to release the spindle before you measure, and tap it again to lock the spindle at its current opening. The dial balance: wait for the needle to settle and read the graduation it points to, with your eye level with the dial. The thermometer: read the graduation exactly at the top of the red liquid column. The graduated cylinder: put your eye exactly at the level of the water surface and read the bottom of the meniscus; the stone's volume is the after-immersion reading minus the before-immersion reading. The stopwatch: it is in your own hands, start it at the instant the ball is released and stop it at the instant it crosses the far gate; your reaction time is a genuine part of your measurement, and you will time the crossing three times, so the mean of your three timings is the station's result.",
+        moves:"The ruler: the bar itself is in your hand: drag it left and right along the ruler's edge until its left end sits exactly on the scale's zero, with your eye perpendicular to the reading point; its value is read from the graduation standing at its right end, and the ruler's least count is 1 mm. The vernier caliper: drag the slider with your hand until the moving jaw's face just touches the block, with no extra pressure and no gap. Its reading has two parts: the whole millimetres on the main scale just before the vernier zero, then the number of the one vernier line that coincides exactly with a main scale line, multiplied by 0.05 mm; the magnified strip below the scene shows both scales at their standing position so you can find the coinciding line by eye. The micrometer: its spindle moves by rotating the thimble, and one full turn is 0.5 mm: drag the thimble vertically with your hand, downward and the spindle advances toward the sheet, upward and it retreats, until its tip just touches the sheet. Its reading has three parts: the whole millimetres on the sleeve above the datum line; if the half-millimetre mark below the line is exposed, add 0.5 mm; then the thimble division that meets the datum line, multiplied by 0.01 mm; the magnified strip shows the sleeve and thimble at the datum line. The micrometer station starts with its spindle lock engaged, and every new sheet starts locked again: tap the small lock lever on the micrometer frame to release the spindle before you measure, and tap it again to lock the spindle at its current opening. The dial balance: the object rests on the bench beside the balance; drag it with your hand and place it on the pan, wait until the needle settles completely, and read the graduation it stands on with your eye level with the dial, because a swinging needle is a moving error. The thermometer: drag it with your hand from its stand and lower it into the beaker until the liquid covers its bulb, wait until the red liquid column settles, and its value is read exactly at the top of the column. The graduated cylinder: the stone rests beside the cylinder; drag it with your hand to the cylinder's mouth and let go, put your eye at the level of the water surface and read the bottom of the meniscus: the stone's volume is the after-immersion level minus the before-immersion level, and the bench stamps the difference from the two standing levels. The stopwatch: it is in your own hands, start it at the instant the ball is released and stop it at the instant it crosses the far gate; your reaction time is a genuine part of your measurement, and you will time the crossing three times, so the mean of your three timings is the station's result.",
         steps:[
-          "Work through the stations in order, from 1 to 7; you can move between them at any time with the numbered chips above the bench. At each station you measure several objects one after another, moving between the measurements of one station with the numbered dots under its title; after you record the last measurement of a station, its summary appears: a result calculated from your own readings, checked against the accepted value, and a button that takes you to the next station.",
-          "Station 1: read the lengths of three metal bars on the graduated ruler in millimetres, one after another; for each one, type your reading in the reading box, then press the Record button. The mean of your three lengths is the station's result.",
-          "Station 2: read the lengths of three small blocks with the caliper, one after another: the main scale millimetres before the vernier zero, plus the number of the coinciding vernier line multiplied by 0.05 mm. Add them and record the total in millimetres each time.",
-          "Station 3: the micrometer starts with its spindle lock engaged, and each of the three sheets starts locked again, so tap the small lock lever on its frame to release it first, every time. Then read the thickness of the sheet with the micrometer: the sleeve millimetres, the half-millimetre mark if it is exposed, and the thimble division multiplied by 0.01 mm. Add the three parts and record the total.",
-          "Station 4: read where the needle of the dial balance points for three objects, one after another, and record the mass of each in grams.",
-          "Station 5: read the top of the liquid column in the thermometer in three beakers, one after another, and record the temperature of each liquid in degrees Celsius.",
-          "Station 6: for two stones in turn: read the water level in the cylinder before and after the stone is immersed, at the bottom of the meniscus, work out the difference yourself and record it: that is the volume of the stone in millilitres, and the total volume of the two stones is the station's result.",
-          "Station 7: press «Release the ball», start the stopwatch with your own tap at the instant of release and stop it at the instant the ball crosses the far gate, then type the time you read on the watch and record it in seconds. Repeat for three crossings: the mean of your three times is the station's result.",
+          "Work through the stations in order, from 1 to 7; you can move between them at any time with the numbered chips above the bench. At each station you measure several objects one after another, moving between the measurements of one station with the numbered dots under its title; after you record the last measurement of a station, its summary appears: a result calculated from your own readings, checked against the accepted value, and a button that takes you to the next station. There is no typing box and no slider anywhere in this academy: every reading is stamped from the instrument's standing position at the moment you press «Record reading», so where the instrument stands is what is recorded.",
+          "Station 1: for each of the three bars: drag the bar with your hand along the ruler until its left end sits exactly on the zero (the ±1 mm fine step pads under the scene nudge it one millimetre per tap), then press «Record reading» and the reading is stamped from the position of the right end. The mean of your three lengths is the station's result.",
+          "Station 2: for each of the three blocks: drag the caliper slider with your hand until its jaw face just touches the block, refine the final touch with the ±0.05 mm fine step pads, check in the magnified strip that the vernier zero and its coinciding line stand where they should, then record: the reading is stamped exactly as the eye reads it from the two scales.",
+          "Station 3: the micrometer starts with its spindle lock engaged, and each of the three sheets starts locked again, so tap the small lock lever on its frame to release it first, every time. Then drag the thimble vertically with your hand to rotate it: downward and the spindle advances until it touches the sheet, upward and it retreats; refine the final touch with the ±0.01 mm fine step pads, watch the sleeve and thimble in the magnified strip, then record and the reading is stamped from their standing position.",
+          "Station 4: for each of the three objects: drag the object with your hand and place it on the balance pan, wait until the needle settles completely with no swing left, then record: its mass is stamped from the needle's standing position on the dial, in grams.",
+          "Station 5: for each of the three beakers: drag the thermometer with your hand from its stand and lower it into the beaker until the liquid covers its bulb, wait until the red liquid column settles, then record: the temperature is stamped from the top of the standing column, in degrees Celsius.",
+          "Station 6: for two stones in turn: drag the stone with your hand to the cylinder's mouth and let go of it inside, wait for the water surface to settle, then record: the reading is stamped as the difference of the water level after immersion and before it, at the bottom of the meniscus, which is the stone's volume in millilitres, and the total volume of the two stones is the station's result.",
+          "Station 7: press «Release the ball», start the stopwatch with your own tap at the instant of release and stop it with your own tap at the instant the ball crosses the far gate, then press «Record reading» and the time standing on the watch's own display is stamped, in seconds. Repeat for three crossings: the mean of your three times is the station's result.",
           "Once all seven stations are recorded, the final review appears in the table: the true value of every reading and the percentage error of each, and your experiment score is the mean accuracy of your readings across the seven stations."
         ]}
     }
@@ -18515,7 +18533,11 @@ function renderLabGraph(session){
 /* ============================================================
    MULTI-STATION BENCH (kind:"stations", first used by Exp 1, the
    Instruments Academy). One station at a time under a row of numbered
-   chips: the instrument scene, a reading input, and a Record button.
+   chips. FINAL ROUND REBUILD (2026-12-07): Exp 1 now renders through
+   its registered dedicated builder, buildAcademyBench (direct
+   manipulation only, no reading input anywhere); the dispatch above
+   prefers the registered builder and this legacy renderer remains
+   only as the fallback for a stations entry with no builder.
    Each station holds several targets, worked through in turn under a
    row of measurement dots; recording the last one opens the station
    summary, whose calculated result comes from the learner's own
@@ -18525,7 +18547,8 @@ function renderLabGraph(session){
    and completion flows through completeExp with the mean accuracy.
    ============================================================ */
 function renderLabHome(session){
-  if(session.def.kind==="stations")renderStationsBench(session);
+  if(session.def.kind==="stations"&&LAB_BENCH_BUILDERS[session.def.n])LAB_BENCH_BUILDERS[session.def.n](session);
+  else if(session.def.kind==="stations")renderStationsBench(session);
   else if(session.def.kind==="bench")LAB_BENCH_BUILDERS[session.def.n](session);
   else renderBench(session);
   try{applyWorkspace(session);}catch(e){}
@@ -18571,7 +18594,398 @@ function stationTrackSVG(){
     <g id="stBall" transform="translate(44 105)"><circle class="ins-ball" r="13"/><circle cx="-5" cy="-5" r="4" fill="rgba(255,255,255,.4)"/></g>
   </svg>`;
 }
-function renderStationsBench(session){
+/* ============================================================
+   EXP 1 REBUILD (FINAL ROUND, 2026-12-07): THE INSTRUMENTS
+   ACADEMY as a dedicated direct-manipulation bench,
+   buildAcademyBench, registered in LAB_BENCH_BUILDERS below
+   and reached from renderLabHome ahead of the legacy stations
+   renderer. The shipped LAB_DEFS[1] descriptor is UNCHANGED in
+   its stations data, generators, tolerances (tol), zero points,
+   reads counts, result combinations (res mean/sum) and scoring
+   (stationScore / stationScoreAvg / the mean of the seven
+   station scores): only the interaction changed. There is NO
+   typed input and NO slider anywhere on this bench: the learner
+   moves the instrument itself (drags the bar along the ruler,
+   drags the caliper slider, drags the micrometer thimble up and
+   down to rotate it, drags the object onto the balance pan,
+   drags the thermometer into the beaker, drags the stone into
+   the cylinder, and works the kit stopwatch by hand at the
+   crossing station), and «Record» stamps the reading the EYE
+   would take from the instrument's standing position, computed
+   by the acadEye* functions below from the very same standing
+   value the scene is drawn from.
+   SINGLE SOURCE OF TRUTH: LAB_ACAD holds every measurement
+   geometry constant of this bench (origins, pixel-per-unit
+   scales, least counts, drag ranges, settle time constants)
+   exactly once; the scene drawings, the magnified strips, the
+   hit tests and the stamped readings all read it. Values are
+   kept at full internal precision; rounding happens only in
+   the acadEye* reading step, at the real instrument's
+   resolution (ruler 1 mm, vernier 0.05 mm, micrometer 0.01 mm,
+   balance 5 g, thermometer 1 °C, cylinder 2 mL, stopwatch
+   centiseconds as displayed). One time base, performance.now(),
+   drives the balance needle, the thermometer column, the
+   cylinder rise, the crossing ball and the kit stopwatch.
+   SAMPLES: the academy's own design is its samples: 3 targets
+   per station (2 at the cylinders), each generated fresh per
+   session from the shipped generators, all distinct within a
+   station, each with its preserved row in the readings table
+   and its station summary; completing all seven stations
+   finishes the experiment, exactly as shipped.
+   ============================================================ */
+const LAB_ACAD={
+  ruler:{W:360,H:168,X0:24,px:2.2,maxMm:150,offMin:-8,offMax:44},
+  vernier:{W:360,H:190,X0:46,px:4.6,LC:0.05,jawMin:0,jawMax:56,stripPx:11,stripX0:30},
+  micro:{W:360,H:216,xs:132,px:17,dy:104,LC:0.01,openMin:0,openMax:7,pxPerRev:140,stripPx:34,stripEdge:210},
+  balance:{W:360,H:280,cx:180,cy:162,R:90,max:500,LC:5,tau:450,per:850,restX:284,restY:244,panX:152,panY:6},
+  thermo:{W:360,H:384,amb:20,tau:800,restX:92,immX:242,yOf:t=>306-(t+10)*(260/120)},
+  cyl:{W:360,H:308,cx:150,LC:2,riseMs:450,yOf:ml=>262-ml*2.2},
+  track:{W:360,H:160}
+};
+/* The eye's reading of each instrument at its standing position.
+   These are the ONLY rounding points on the bench, and the record
+   stamps exactly what they return. */
+function acadEyeRuler(off,trueV){return Math.round(off+trueV);}
+function acadEyeVernier(jaw){const LC=LAB_ACAD.vernier.LC;let main=Math.floor(jaw+1e-9);let k=Math.round((jaw-main)/LC);if(k===20){main+=1;k=0;}if(k<0)k=0;return +(main+k*LC).toFixed(2);}
+function acadEyeMicro(open){let mm=Math.floor(open+1e-9);const rem=open-mm;let half=rem>=0.5?0.5:0;let div=Math.round((rem-half)*100);if(div===50){div=0;half+=0.5;if(half>=1){mm+=1;half=0;}}return +(mm+half+div/100).toFixed(2);}
+function acadEyeBalance(v){const G=LAB_ACAD.balance;return Math.max(0,Math.min(G.max,Math.round(v/G.LC)*G.LC));}
+function acadEyeThermo(t){return Math.round(t);}
+function acadEyeCyl(level){return Math.round(level/LAB_ACAD.cyl.LC)*LAB_ACAD.cyl.LC;}
+/* The standing physical value of the time-evolving instruments,
+   as a pure function of the one performance.now() time base. The
+   animation tick and the Record stamp both read these. */
+function acadBalVal(tg,m,now){const G=LAB_ACAD.balance;if(!m.placed)return 0;const dt=Math.max(0,now-m.t0);return tg.trueV*(1-Math.exp(-dt/G.tau)*Math.cos(2*Math.PI*dt/G.per));}
+function acadThermoVal(tg,m,now){const G=LAB_ACAD.thermo;if(m.immersed){const dt=Math.max(0,now-m.t0);return tg.trueV-(tg.trueV-m.fromT)*Math.exp(-dt/G.tau);}if(m.outT!=null){const dt=Math.max(0,now-m.outT);return G.amb+(m.outTemp-G.amb)*Math.exp(-dt/G.tau);}return G.amb;}
+function acadCylLevel(tg,m,now){const v1=tg.extra.v1;if(!m.dropped)return v1;const p=Math.min(1,Math.max(0,(now-m.t0)/LAB_ACAD.cyl.riseMs));return v1+tg.trueV*p;}
+function acadBalPt(v,r){const G=LAB_ACAD.balance;const a=(-135+270*v/G.max)*Math.PI/180;return [G.cx+r*Math.sin(a),G.cy-r*Math.cos(a)];}
+/* Per-target manipulation state, created lazily and preserved on
+   the station object across repaints. A target already recorded
+   starts with its instrument standing at the recorded reading
+   (or settled on the true state for the placement stations), so
+   a re-measurement begins from the standing instrument, exactly
+   as re-typing did in the shipped bench. */
+function acadManip(st){
+  if(!st.manips)st.manips={};
+  if(st.manips[st.cur])return st.manips[st.cur];
+  const key=st.def.key,tg=st.targets[st.cur],rec=tg.reading;
+  let m;
+  if(key==="rulerBar")m={off:rec!=null?+(rec-tg.trueV).toFixed(3):9+((tg.trueV*7)%23)+0.35*(st.cur+1),drag:null};
+  else if(key==="vernier")m={jaw:rec!=null?rec:Math.min(54,tg.trueV+5.5+(st.cur%3)*1.35),drag:null};
+  else if(key==="micrometer")m={open:rec!=null?rec:Math.min(6.8,tg.trueV+1.15+(st.cur%3)*0.41),drag:null};
+  else if(key==="balance")m={placed:rec!=null,t0:performance.now()-10000,ox:rec!=null?LAB_ACAD.balance.panX:LAB_ACAD.balance.restX,oy:rec!=null?LAB_ACAD.balance.panY:LAB_ACAD.balance.restY,drag:null};
+  else if(key==="thermometer")m={immersed:rec!=null,fromT:LAB_ACAD.thermo.amb,t0:performance.now()-10000,outT:null,outTemp:LAB_ACAD.thermo.amb,dx:rec!=null?LAB_ACAD.thermo.immX-LAB_ACAD.thermo.restX:0,drag:null};
+  else if(key==="cylinders")m={dropped:rec!=null,t0:performance.now()-10000,sx:0,sy:0,drag:null};
+  else m={};
+  st.manips[st.cur]=m;return m;
+}
+/* The standing reading Record will stamp, per station. */
+function acadStanding(session,st,tg,m){
+  const key=st.def.key,now=performance.now();
+  switch(key){
+    case "rulerBar":return acadEyeRuler(m.off,tg.trueV);
+    case "vernier":return acadEyeVernier(m.jaw);
+    case "micrometer":return acadEyeMicro(m.open);
+    case "balance":return acadEyeBalance(acadBalVal(tg,m,now));
+    case "thermometer":return acadEyeThermo(acadThermoVal(tg,m,now));
+    case "cylinders":return acadEyeCyl(acadCylLevel(tg,m,now))-tg.extra.v1;
+    case "stopwatch":return session.sw?Math.floor(session.sw.value()*100)/100:NaN;
+  }
+  return NaN;
+}
+/* ---------- Academy scenes: drawn from LAB_ACAD and the manip
+   state only, at the instrument's standing position. ---------- */
+function acadRulerSVG(tg,m){
+  const G=LAB_ACAD.ruler,X0=G.X0,px=G.px,bx=X0+m.off*px,bw=tg.trueV*px;
+  let ticks="";
+  for(let mm=0;mm<=G.maxMm;mm++){
+    const x=X0+mm*px,len=mm%10===0?16:(mm%5===0?11:6);
+    ticks+=`<line class="${mm%10===0?"ins-tick-l":"ins-tick"}" x1="${x.toFixed(1)}" y1="94" x2="${x.toFixed(1)}" y2="${94+len}"/>`;
+    if(mm%10===0)ticks+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="140" text-anchor="middle">${mm/10}</text>`;
+  }
+  return `<svg viewBox="0 0 ${G.W} ${G.H}" role="img" aria-label="${T("قضيب معدني على مسطرة مدرجة: اسحب القضيب حتى ينطبق طرفه الأيسر على صفر المسطرة","A metal bar on a graduated ruler: drag the bar until its left end sits exactly on the ruler zero")}">
+    <rect class="pp-bench" x="0" y="146" width="360" height="7"/>
+    <rect class="pp-benchfront" x="0" y="153" width="360" height="15"/>
+    ${m.drag?`<rect class="acad-hl" x="${(bx-5).toFixed(1)}" y="52" width="${(bw+10).toFixed(1)}" height="48" rx="4"/>`:""}
+    <rect class="ins-obj" x="${bx.toFixed(1)}" y="58" width="${bw.toFixed(1)}" height="36"/>
+    <rect class="pp-shade" x="${bx.toFixed(1)}" y="58" width="${bw.toFixed(1)}" height="9"/>
+    <rect class="pp-shade-d" x="${bx.toFixed(1)}" y="86" width="${bw.toFixed(1)}" height="8"/>
+    <rect class="ins-plate" x="14" y="94" width="342" height="30"/>
+    <rect class="pp-shade" x="14" y="94" width="342" height="6"/>
+    ${ticks}
+    ${ppScrew(21,116)}${ppScrew(349,116)}
+    <text class="ins-lc" x="180" y="165" text-anchor="middle">LC = 1 mm</text>
+  </svg>`;
+}
+function acadVernierSVG(tg,m){
+  const G=LAB_ACAD.vernier,X0=G.X0,px=G.px,vz=X0+m.jaw*px;
+  let main="",vern="";
+  for(let mm=0;mm<=64;mm++){
+    const x=X0+mm*px,len=mm%10===0?15:(mm%5===0?11:8);
+    main+=`<line class="${mm%10===0?"ins-tick-l":"ins-tick"}" x1="${x.toFixed(1)}" y1="82" x2="${x.toFixed(1)}" y2="${82+len}"/>`;
+    if(mm%10===0)main+=`<text class="ins-num" x="${x.toFixed(1)}" y="46" text-anchor="middle">${mm/10}</text>`;
+  }
+  for(let j=0;j<=20;j++){
+    const x=vz+j*0.95*px,len=j%5===0?14:10;
+    vern+=`<line class="${j%5===0?"ins-tick-l":"ins-tick"}" x1="${x.toFixed(1)}" y1="98" x2="${x.toFixed(1)}" y2="${98-len}"/>`;
+    if(j%5===0)vern+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="142" text-anchor="middle">${j}</text>`;
+  }
+  return `<svg viewBox="0 0 ${G.W} ${G.H}" role="img" aria-label="${T("فرجار فيرنير يقيس قطعة صغيرة: اسحب المنزلق حتى يلامس فكُّه وجه القطعة","A vernier caliper measuring a small block: drag the slider until its jaw face touches the block")}">
+    <rect class="pp-bench" x="0" y="152" width="360" height="8"/>
+    <rect class="pp-benchfront" x="0" y="160" width="360" height="16"/>
+    <rect class="ins-plate" x="16" y="54" width="328" height="28"/>
+    <rect class="pp-shade" x="16" y="54" width="328" height="7"/>
+    ${main}
+    ${m.drag?`<rect class="acad-hl" x="${(vz-13).toFixed(1)}" y="50" width="${(19*px+38).toFixed(1)}" height="104" rx="5"/>`:""}
+    <rect class="ins-slider" x="${(vz-8).toFixed(1)}" y="98" width="${(19*px+18).toFixed(1)}" height="30"/>
+    <rect class="pp-shade-d" x="${(vz-8).toFixed(1)}" y="121" width="${(19*px+18).toFixed(1)}" height="7"/>
+    <rect class="ins-metal" x="${(vz+19*px-4).toFixed(1)}" y="90" width="13" height="44" rx="3"/>
+    <line class="pp-knurl" x1="${(vz+19*px-0.5).toFixed(1)}" y1="93" x2="${(vz+19*px-0.5).toFixed(1)}" y2="131"/>
+    <line class="pp-knurl" x1="${(vz+19*px+3.5).toFixed(1)}" y1="93" x2="${(vz+19*px+3.5).toFixed(1)}" y2="131"/>
+    <g><circle class="pp-screw" cx="${(vz+12).toFixed(1)}" cy="113" r="2.6"/><line class="pp-screwslot" x1="${(vz+10.2).toFixed(1)}" y1="113" x2="${(vz+13.8).toFixed(1)}" y2="113"/></g>
+    <rect class="ins-metal" x="28" y="54" width="18" height="98"/>
+    <rect class="pp-shade" x="28" y="54" width="6" height="98"/>
+    <rect class="ins-metal" x="${vz.toFixed(1)}" y="98" width="16" height="54"/>
+    <rect class="pp-shade" x="${vz.toFixed(1)}" y="98" width="5" height="54"/>
+    <rect class="ins-obj" x="${X0}" y="106" width="${(tg.trueV*px).toFixed(1)}" height="42"/>
+    <rect class="pp-shade" x="${X0}" y="106" width="${(tg.trueV*px).toFixed(1)}" height="9"/>
+    ${vern}
+    <text class="ins-lc" x="180" y="186" text-anchor="middle">LC = 0.05 mm</text>
+  </svg>`;
+}
+/* Magnified vernier strip: the main scale and the vernier scale
+   around the vernier zero, enlarged from the same standing jaw
+   position (LAB_ACAD.vernier.stripPx per millimetre). */
+function acadVernierStripSVG(m){
+  const G=LAB_ACAD.vernier,px=G.stripPx,X0=G.stripX0,w0=Math.floor(m.jaw)-3;
+  let main="",vern="";
+  for(let mm=w0;mm<=w0+27;mm++){
+    if(mm<0)continue;
+    const x=X0+(mm-w0)*px,len=mm%10===0?17:(mm%5===0?12:8);
+    main+=`<line class="${mm%10===0?"ins-tick-l":"ins-tick"}" x1="${x.toFixed(1)}" y1="16" x2="${x.toFixed(1)}" y2="${16+len}"/>`;
+    if(mm%5===0)main+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="12" text-anchor="middle">${mm}</text>`;
+  }
+  const vz=X0+(m.jaw-w0)*px;
+  for(let j=0;j<=20;j++){
+    const x=vz+j*0.95*px,len=j%5===0?16:11;
+    vern+=`<line class="${j%5===0?"ins-tick-l":"ins-tick"}" x1="${x.toFixed(1)}" y1="52" x2="${x.toFixed(1)}" y2="${52+len}"/>`;
+    if(j%5===0)vern+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="84" text-anchor="middle">${j}</text>`;
+  }
+  return `<svg viewBox="0 0 360 92" role="img" aria-label="${T("شريط مكبّر لتدريج الفرجار الرئيسي والورنية عند صفر الورنية","Magnified strip of the caliper main scale and vernier scale at the vernier zero")}">
+    <rect class="ins-plate" x="6" y="16" width="348" height="24"/>
+    ${main}
+    <rect class="ins-slider" x="${(vz-5).toFixed(1)}" y="46" width="${(19*px+10).toFixed(1)}" height="26"/>
+    ${vern}
+  </svg>`;
+}
+function acadMicroSVG(tg,m,locked){
+  const G=LAB_ACAD.micro,xs=G.xs,px=G.px,dy=G.dy,open=m.open;
+  const exposed=Math.floor(open*2)/2,edge=xs+exposed*px,cur=Math.round((open-exposed)*100),tip=36+open*px;
+  let sl="",th="";
+  for(let mm=0;mm<=9;mm++){
+    const x=xs+mm*px;
+    if(x<=edge+0.5)sl+=`<line class="ins-tick-l" x1="${x}" y1="${dy}" x2="${x}" y2="${dy-13}"/><text class="ins-num" x="${x}" y="58" text-anchor="middle">${mm}</text>`;
+    const xh=xs+(mm+0.5)*px;
+    if(mm<9&&xh<=edge+0.5)sl+=`<line class="ins-tick" x1="${xh.toFixed(1)}" y1="${dy}" x2="${xh.toFixed(1)}" y2="${dy+11}"/>`;
+  }
+  for(let o=-6;o<=6;o++){
+    const d=((cur+o)%50+50)%50,y=dy+o*6.2,len=d%5===0?22:14;
+    th+=`<line class="ins-tick" x1="${(edge+3).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(edge+3+len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    if(d%5===0)th+=`<text class="ins-num-sm" x="${(edge+29).toFixed(1)}" y="${(y+3.5).toFixed(1)}">${d}</text>`;
+  }
+  const lx=(edge-13).toFixed(1),ly=130,col=locked?"var(--red)":"var(--teal)";
+  const lockSvg=`<rect class="ins-metal" x="${(edge-17).toFixed(1)}" y="116" width="8" height="15"/>
+    ${locked?`<rect x="${edge.toFixed(1)}" y="66" width="9" height="76" fill="var(--red)" opacity=".30"/>`:""}
+    <g id="microLock" role="button" aria-label="${T("قفل مغزل الميكرومتر: المس الذراع لتحرير القفل أو إقفاله","Micrometer spindle lock: tap the lever to release or engage the lock")}">
+     <circle cx="${lx}" cy="${ly}" r="18" fill="#ffffff" opacity="0"/>
+     <g transform="translate(${lx} ${ly}) rotate(${locked?55:-125})">
+      <rect x="-3.4" y="-19" width="6.8" height="21" rx="3.4" fill="${col}" stroke="var(--ink)" stroke-width=".8"/>
+      <circle cx="0" cy="-19" r="4.8" fill="${col}" stroke="var(--ink)" stroke-width=".8"/>
+     </g>
+     <circle cx="${lx}" cy="${ly}" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+     <circle cx="${lx}" cy="${ly}" r="1.7" fill="var(--ink)"/>
+    </g>`;
+  return `<svg viewBox="0 0 ${G.W} ${G.H}" role="img" aria-label="${T("ميكرومتر يقيس سماكة صفيحة معدنية: اسحب الجلبة الدوارة رأسيًا لتدويرها حتى يلامس المغزل الصفيحة","A micrometer measuring the thickness of a metal sheet: drag the thimble vertically to rotate it until the spindle touches the sheet")}">
+    <path class="ins-frame" d="M27 118 L27 164 Q27 188 51 188 L210 188"/>
+    <rect class="ins-metal" x="200" y="120" width="9" height="68"/>
+    <rect class="ins-metal" x="20" y="90" width="16" height="28"/>
+    <rect class="ins-obj" x="36" y="92" width="${(tg.trueV*px).toFixed(1)}" height="24"/>
+    <rect class="ins-metal" x="${tip.toFixed(1)}" y="99" width="${Math.max(0,120-tip).toFixed(1)}" height="10"/>
+    <rect class="pp-bench" x="0" y="192" width="360" height="8"/>
+    <rect class="pp-benchfront" x="0" y="200" width="360" height="12"/>
+    <rect class="ins-plate" x="118" y="88" width="184" height="32"/>
+    <rect class="pp-shade" x="118" y="88" width="184" height="6"/>
+    <line class="ins-datum" x1="124" y1="${dy}" x2="${edge.toFixed(1)}" y2="${dy}"/>
+    ${sl}
+    ${m.drag?`<rect class="acad-hl" x="${(edge-3).toFixed(1)}" y="62" width="${(341-edge).toFixed(1)}" height="84" rx="5"/>`:""}
+    <rect class="ins-thimble" x="${edge.toFixed(1)}" y="66" width="${(338-edge).toFixed(1)}" height="76"/>
+    <rect class="pp-shade" x="${edge.toFixed(1)}" y="66" width="${(338-edge).toFixed(1)}" height="8"/>
+    <line class="ins-datum" x1="${edge.toFixed(1)}" y1="66" x2="${edge.toFixed(1)}" y2="142"/>
+    ${th}
+    <rect class="ins-metal" x="338" y="92" width="16" height="24" rx="3"/>
+    <line class="pp-knurl" x1="342" y1="94" x2="342" y2="114"/>
+    <line class="pp-knurl" x1="346" y1="94" x2="346" y2="114"/>
+    <line class="pp-knurl" x1="350" y1="94" x2="350" y2="114"/>
+    ${lockSvg}
+    <text class="ins-lc" x="180" y="208" text-anchor="middle">LC = 0.01 mm</text>
+  </svg>`;
+}
+/* Magnified micrometer strip: the exposed sleeve marks and the
+   thimble divisions around the datum line, enlarged from the
+   same standing opening (LAB_ACAD.micro.stripPx per millimetre,
+   the thimble edge standing at stripEdge). */
+function acadMicroStripSVG(m){
+  const G=LAB_ACAD.micro,px=G.stripPx,edge=G.stripEdge,dy=58,open=m.open;
+  const exposed=Math.floor(open*2)/2,cur=Math.round((open-exposed)*100);
+  let sl="",th="";
+  for(let v=Math.max(0,Math.floor(open)-1);v<=Math.floor(open)+2;v++){
+    const x=edge-(open-v)*px;
+    if(x<8||x>352)continue;
+    if(v<=exposed+0.001)sl+=`<line class="ins-tick-l" x1="${x.toFixed(1)}" y1="${dy}" x2="${x.toFixed(1)}" y2="${dy-20}"/><text class="ins-num" x="${x.toFixed(1)}" y="${dy-26}" text-anchor="middle">${v}</text>`;
+    const xh=edge-(open-(v+0.5))*px;
+    if(v+0.5<=exposed+0.001&&xh>=8&&xh<=352)sl+=`<line class="ins-tick" x1="${xh.toFixed(1)}" y1="${dy}" x2="${xh.toFixed(1)}" y2="${dy+16}"/>`;
+  }
+  for(let o=-6;o<=6;o++){
+    const d=((cur+o)%50+50)%50,y=dy+o*8.5,len=d%5===0?30:19;
+    th+=`<line class="ins-tick" x1="${edge+4}" y1="${y.toFixed(1)}" x2="${edge+4+len}" y2="${y.toFixed(1)}"/>`;
+    if(d%5===0)th+=`<text class="ins-num-sm" x="${edge+40}" y="${(y+3.5).toFixed(1)}">${d}</text>`;
+  }
+  return `<svg viewBox="0 0 360 118" role="img" aria-label="${T("شريط مكبّر لكمّ الميكرومتر وجلبته عند خط الأساس","Magnified strip of the micrometer sleeve and thimble at the datum line")}">
+    <rect class="ins-plate" x="6" y="38" width="200" height="40"/>
+    <line class="ins-datum" x1="10" y1="${dy}" x2="${edge}" y2="${dy}"/>
+    ${sl}
+    <rect class="ins-thimble" x="${edge}" y="8" width="146" height="100"/>
+    <line class="ins-datum" x1="${edge}" y1="8" x2="${edge}" y2="108"/>
+    ${th}
+  </svg>`;
+}
+function acadBalanceSVG(tg,m,now){
+  const G=LAB_ACAD.balance,cx=G.cx,cy=G.cy,R=G.R;
+  let s="";
+  for(let g=0;g<=G.max;g+=5){
+    const major=g%50===0,mid=g%25===0;
+    const p1=acadBalPt(g,R-3),p2=acadBalPt(g,R-(major?21:(mid?15:10)));
+    s+=`<line class="${major?"ins-tick-l":"ins-tick"}" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`;
+    if(major){const pn=acadBalPt(g,R-38);s+=`<text class="ins-num" x="${pn[0].toFixed(1)}" y="${(pn[1]+4).toFixed(1)}" text-anchor="middle">${g}</text>`;}
+  }
+  const v=Math.max(0,Math.min(G.max+20,acadBalVal(tg,m,now))),nd=acadBalPt(v,R-24);
+  return `<svg viewBox="0 0 ${G.W} ${G.H}" role="img" aria-label="${T("ميزان قرصي: اسحب الجسم بيدك وضعه على الكفة ثم انتظر ثبات الإبرة","A dial balance: drag the object onto the pan with your hand, then wait for the needle to settle")}">
+    <rect class="pp-bench" x="20" y="266" width="320" height="7"/>
+    <rect class="pp-benchfront" x="20" y="273" width="320" height="7"/>
+    <rect class="pp-cab" x="78" y="60" width="204" height="206" rx="16"/>
+    <rect class="ins-metal" x="172" y="36" width="16" height="38"/>
+    <path class="ins-plate" d="M116 36 Q180 54 244 36 L244 27 Q180 43 116 27 Z"/>
+    <circle class="ins-face" cx="${cx}" cy="${cy}" r="${R}"/>
+    <path class="pp-glass" d="M 128 122 Q 158 92 196 104 Q 160 110 128 122 Z"/>
+    ${s}
+    ${ppScrew(92,74)}${ppScrew(268,74)}${ppScrew(92,252)}${ppScrew(268,252)}
+    <text class="ins-unit" x="${cx}" y="${cy-42}" text-anchor="middle">g</text>
+    <line class="ins-needle" id="acadNeedle" x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}"/>
+    <circle class="ins-hub" cx="${cx}" cy="${cy}" r="6"/>
+    <text class="ins-lc" x="${cx}" y="${cy+58}" text-anchor="middle">LC = 5 g</text>
+    <rect class="ins-stand" x="98" y="254" width="164" height="12" rx="4"/>
+    ${m.drag?`<rect class="acad-hl" x="${(m.ox-5).toFixed(1)}" y="${(m.oy-5).toFixed(1)}" width="66" height="32" rx="4"/>`:""}
+    <rect class="ins-obj" x="${m.ox.toFixed(1)}" y="${m.oy.toFixed(1)}" width="56" height="22" rx="3"/>
+    <rect class="pp-shade" x="${m.ox.toFixed(1)}" y="${m.oy.toFixed(1)}" width="56" height="6" rx="3"/>
+  </svg>`;
+}
+function acadThermoSVG(tg,m,now){
+  const G=LAB_ACAD.thermo,yOf=G.yOf,temp=acadThermoVal(tg,m,now),tx=G.restX+m.dx;
+  let ticks="";
+  for(let t=-10;t<=110;t++){
+    const y=yOf(t),len=t%10===0?16:(t%5===0?11:6.5);
+    ticks+=`<line class="${t%10===0?"ins-tick-l":"ins-tick"}" x1="9" y1="${y.toFixed(1)}" x2="${(9+len).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    if(t%10===0)ticks+=`<text class="ins-num" x="31" y="${(y+3.5).toFixed(1)}">${t}</text>`;
+  }
+  const colY=yOf(temp);
+  return `<svg viewBox="0 0 ${G.W} ${G.H}" role="img" aria-label="${T("ترمومتر زجاجي وكأس به سائل: اسحب الترمومتر بيدك وأنزله في الكأس ثم انتظر ثبات العمود","A glass thermometer and a beaker of liquid: drag the thermometer into the beaker with your hand, then wait for the column to settle")}">
+    <rect class="pp-bench" x="36" y="360" width="288" height="9"/>
+    <rect class="pp-benchfront" x="36" y="369" width="288" height="9"/>
+    <rect class="ins-stand" x="8" y="352" width="46" height="10" rx="3"/>
+    <rect class="ins-metal" x="28" y="58" width="8" height="296"/>
+    <rect class="ins-metal" x="28" y="58" width="66" height="8"/>
+    <path class="ins-water" d="M202 288 L202 346 Q202 356 212 356 L272 356 Q282 356 282 346 L282 288 Z"/>
+    <path class="ins-glass" d="M198 234 L198 348 Q198 360 210 360 L274 360 Q286 360 286 348 L286 234"/>
+    <rect class="pp-glass" x="206" y="244" width="10" height="100" rx="5"/>
+    <g id="acadThermo" transform="translate(${tx.toFixed(1)} 0)">
+    ${m.drag?`<rect class="acad-hl" x="-52" y="28" width="104" height="298" rx="9"/>`:""}
+    <rect class="ins-plate" x="-46" y="34" width="92" height="284" rx="8"/>
+    <rect class="pp-shade" x="-46" y="34" width="92" height="10" rx="5"/>
+    ${ppScrew(-26,52)}${ppScrew(-26,302)}
+    <rect class="ins-glass" x="-7" y="40" width="14" height="268" rx="7"/>
+    <rect class="pp-glass" x="-6" y="48" width="2.6" height="238" rx="1.3"/>
+    <circle class="ins-glass" cx="0" cy="318" r="17"/>
+    <circle class="ins-liquid" cx="0" cy="318" r="11"/>
+    <rect class="ins-liquid" id="acadThCol" x="-3.5" y="${colY.toFixed(1)}" width="7" height="${(318-colY).toFixed(1)}"/>
+    ${ticks}
+    <text class="ins-unit" x="0" y="22" text-anchor="middle">°C</text>
+    </g>
+    <text class="ins-lc" x="180" y="378" text-anchor="middle">LC = 1 °C</text>
+  </svg>`;
+}
+function acadCylWaterD(cx,level){
+  const Y=LAB_ACAD.cyl.yOf(level);
+  return `M ${cx-38} ${(Y-3).toFixed(1)} Q ${cx} ${(Y+4).toFixed(1)} ${cx+38} ${(Y-3).toFixed(1)} L ${cx+38} 254 Q ${cx+38} 264 ${cx+28} 264 L ${cx-28} 264 Q ${cx-38} 264 ${cx-38} 254 Z`;
+}
+function acadCylMenD(cx,level){
+  const Y=LAB_ACAD.cyl.yOf(level);
+  return `M ${cx-38} ${(Y-3).toFixed(1)} Q ${cx} ${(Y+4).toFixed(1)} ${cx+38} ${(Y-3).toFixed(1)}`;
+}
+function acadCylSVG(tg,m,now){
+  const G=LAB_ACAD.cyl,cx=G.cx,level=acadCylLevel(tg,m,now);
+  let ticks="";
+  for(let ml=0;ml<=100;ml+=2){
+    const y=G.yOf(ml),len=ml%10===0?13:7;
+    ticks+=`<line class="${ml%10===0?"ins-tick-l":"ins-tick"}" x1="${cx+42}" y1="${y.toFixed(1)}" x2="${cx+42+len}" y2="${y.toFixed(1)}"/>`;
+    if(ml%10===0)ticks+=`<text class="ins-num-sm" x="${cx+59}" y="${(y+3).toFixed(1)}">${ml}</text>`;
+  }
+  const stoneIn=`<polygon class="ins-stone" points="${cx-29},266 ${cx-27},243 ${cx-13},231 ${cx+7},229 ${cx+25},239 ${cx+30},253 ${cx+27},266"/>`;
+  const stoneOut=`<g transform="translate(${m.sx.toFixed(1)} ${m.sy.toFixed(1)})">${m.drag?`<circle class="acad-hl" cx="272" cy="250" r="30"/>`:""}<polygon class="ins-stone" points="243,268 245,247 259,237 279,235 297,245 302,257 299,268"/></g>`;
+  return `<svg viewBox="0 0 ${G.W} ${G.H}" role="img" aria-label="${T("أسطوانة مدرجة وحجر غير منتظم: اسحب الحجر بيدك وأسقطه في الأسطوانة","A graduated cylinder and an irregular stone: drag the stone with your hand and drop it into the cylinder")}">
+    <text class="ins-lc" x="180" y="18" text-anchor="middle">LC = 2 mL</text>
+    <rect class="pp-bench" x="0" y="275" width="360" height="8"/>
+    <rect class="pp-benchfront" x="0" y="283" width="360" height="11"/>
+    <path class="ins-glass" d="M ${cx-42} 36 L ${cx-42} 256 Q ${cx-42} 268 ${cx-30} 268 L ${cx+30} 268 Q ${cx+42} 268 ${cx+42} 256 L ${cx+42} 36"/>
+    <rect class="pp-glass" x="${cx-34}" y="48" width="9" height="190" rx="4"/>
+    <rect class="pp-bench" x="${cx-48}" y="268" width="96" height="7" rx="2"/>
+    ${m.dropped?stoneIn:""}
+    <path class="ins-water" id="acadWater" d="${acadCylWaterD(cx,level)}"/>
+    <path class="ins-meniscus" id="acadMen" d="${acadCylMenD(cx,level)}"/>
+    ${ticks}
+    ${m.dropped?"":stoneOut}
+    <text class="ins-lc" x="${cx}" y="294" text-anchor="middle">mL</text>
+  </svg>`;
+}
+function acadSceneSVG(key,st,tg,m){
+  const now=performance.now();
+  switch(key){
+    case "rulerBar":return acadRulerSVG(tg,m);
+    case "vernier":return acadVernierSVG(tg,m);
+    case "micrometer":return acadMicroSVG(tg,m,!!st.locked);
+    case "balance":return acadBalanceSVG(tg,m,now);
+    case "thermometer":return acadThermoSVG(tg,m,now);
+    case "cylinders":return acadCylSVG(tg,m,now);
+    case "stopwatch":return stationTrackSVG();
+  }
+  return "";
+}
+/* Fine step pads per station: the step is exactly one least
+   count, applied at pointerdown. dir gives the direction of the
+   instrument's own value change per pad. */
+const ACAD_PADS={
+  rulerBar:{field:"off",steps:[-1,1],fmt:v=>(v>0?"+":"−")+"1 mm",label:T("نقرات ضبط دقيق للقضيب بمقدار ١ مم","Fine nudges of the bar, 1 mm each")},
+  vernier:{field:"jaw",steps:[-0.05,0.05],fmt:v=>(v>0?"+":"−")+"0.05 mm",label:T("نقرات ضبط دقيق للفك بمقدار ٠٫٠٥ مم","Fine nudges of the jaw, 0.05 mm each")},
+  micrometer:{field:"open",steps:[-0.01,0.01],fmt:v=>(v>0?"+":"−")+"0.01 mm",label:T("نقرات ضبط دقيق للمغزل بمقدار ٠٫٠١ مم","Fine nudges of the spindle, 0.01 mm each")}
+};
+const ACAD_HINT0={
+  rulerBar:T("اسحب القضيب المعدني بيدك حتى ينطبق طرفه الأيسر على صفر المسطرة تمامًا، ثم اضغط «تسجيل القراءة»: تُختم قراءتك من موضع الطرف الأيمن على التدريج، من غير أن تكتب رقمًا.","Drag the metal bar with your hand until its left end sits exactly on the ruler's zero, then press «Record reading»: your reading is stamped from the position of the right end on the scale, with nothing to type."),
+  vernier:T("اسحب منزلق الفرجار بيدك حتى يلامس وجه فكّه وجه القطعة تمامًا، وراقب التطابق في الشريط المكبّر بالأسفل، ثم سجّل: تُختم القراءة من موضع صفر الورنية وخطّها المطابق كما تقرؤهما العين.","Drag the caliper slider with your hand until its jaw face just touches the block, watch the coincidence in the magnified strip below, then record: the reading is stamped from the vernier zero and its coinciding line, exactly as the eye reads them."),
+  micrometer:T("حرّر قفل المغزل أولًا بلمس ذراع القفل الصغيرة على الهيكل، ثم اسحب الجلبة الدوارة رأسيًا بيدك لتدويرها حتى يلامس طرف المغزل الصفيحة، وراقب الكمّ والجلبة في الشريط المكبّر، ثم سجّل.","Release the spindle lock first by tapping the small lock lever on the frame, then drag the thimble vertically with your hand to rotate it until the spindle tip just touches the sheet, watch the sleeve and thimble in the magnified strip, then record."),
+  balance:T("اسحب الجسم بيدك وضعه على كفة الميزان، وانتظر حتى تستقر الإبرة تمامًا، ثم سجّل: تُختم القراءة من موضع الإبرة الواقف على القرص.","Drag the object with your hand and place it on the balance pan, wait until the needle settles completely, then record: the reading is stamped from the needle's standing position on the dial."),
+  thermometer:T("اسحب الترمومتر بيدك وأنزله داخل الكأس حتى يغمر السائل بصيلته، وانتظر حتى يستقر عمود السائل، ثم سجّل: تُختم القراءة من قمة العمود الواقفة.","Drag the thermometer with your hand and lower it into the beaker until the liquid covers its bulb, wait until the liquid column settles, then record: the reading is stamped from the top of the standing column."),
+  cylinders:T("اسحب الحجر بيدك وأسقطه في الأسطوانة، وانتظر استقرار سطح الماء، ثم سجّل: تُختم القراءة فرقَ المستوى بعد الغمر وقبله عند أسفل المنحنى الهلالي.","Drag the stone with your hand and drop it into the cylinder, wait for the water surface to settle, then record: the reading is stamped as the difference of the level after immersion and before it, at the bottom of the meniscus."),
+  stopwatch:T("اضغط «إفلات الكرة»، وشغّل ساعة الإيقاف بضغطتك لحظة الإفلات وأوقفها لحظة عبور الكرة البوابة البعيدة، ثم سجّل: تُختم القراءة من الزمن الواقف على شاشة الساعة نفسها.","Press «Release the ball», start the stopwatch with your own tap at the instant of release and stop it at the instant the ball crosses the far gate, then record: the reading is stamped from the time standing on the watch's own display.")
+};
+function buildAcademyBench(session){
   session.view="bench";
   const stage=document.getElementById("expStage");if(!stage)return;
   if(!session.sw)session.sw=LAB_INSTRUMENTS.stopwatch();
@@ -18592,20 +19006,37 @@ function renderStationsBench(session){
   renderStationChips(session);
   renderStation(session);
   renderStationTable(session);
-  /* One animation loop, on the app-wide window.__raf slot exactly like
-     the pendulum bench, drives the stopwatch display and the ball. */
+  /* One animation loop, on the app-wide window.__raf slot exactly
+     like the pendulum bench, drives the stopwatch display, the
+     crossing ball and the settling instruments (session.acadTick)
+     from the one performance.now() time base. */
   const loop=now=>{
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
     if(session.sw&&session.swOn)session.sw.update();
     if(session.ballTick)session.ballTick(now);
+    if(session.acadTick)session.acadTick(now);
     window.__raf=requestAnimationFrame(loop);
   };
   window.__raf=requestAnimationFrame(loop);
 }
+/* Legacy name kept as a one-line delegate: renderLabHome routes
+   Exp 1 to buildAcademyBench through LAB_BENCH_BUILDERS, and any
+   other stations-kind entry (none ship) falls back to here. */
+function renderStationsBench(session){buildAcademyBench(session);}
 function renderStationChips(session){
   const wrap=document.getElementById("stChips");if(!wrap)return;
   wrap.innerHTML=session.stations.map((st,i)=>`<button type="button" class="lab-chip${i===session.curStation?" on":""}${stationDone(st)?" done":""}" data-i="${i}" aria-label="${T("المحطة ","Station ")}${i+1}">${AR(i+1)}</button>`).join("");
-  wrap.querySelectorAll("button[data-i]").forEach(b=>{b.onclick=()=>{session.curStation=+b.dataset.i;session.stations[session.curStation].cur=firstOpenTarget(session.stations[session.curStation]);renderStationChips(session);renderStation(session);};});
+  wrap.querySelectorAll("button[data-i]").forEach(b=>{b.onclick=()=>{
+    session.curStation=+b.dataset.i;
+    const nst=session.stations[session.curStation];
+    nst.cur=firstOpenTarget(nst);
+    /* Landing on a fresh micrometer sheet: the spindle lock is engaged
+       again, exactly as a new sheet starts locked on the bench (the
+       same reset the measurement dots apply). */
+    if(nst.def.key==="micrometer"&&nst.targets[nst.cur].reading==null)nst.locked=true;
+    if(nst.def.key==="stopwatch"){nst.ballT0=null;nst.ballDone=false;if(session.sw)session.sw.reset();}
+    renderStationChips(session);renderStation(session);
+  };});
 }
 function renderStation(session){
   const body=document.getElementById("stBody");if(!body)return;
@@ -18613,13 +19044,10 @@ function renderStation(session){
   if(d.key==="micrometer"&&st.locked===undefined)st.locked=true;
   if(st.cur==null||st.cur<0||st.cur>=st.targets.length)st.cur=firstOpenTarget(st);
   const tg=st.targets[st.cur];
+  const m=acadManip(st);
   session.swOn=(d.key==="stopwatch");
   session.ballTick=null;
-  let scene="";
-  if(d.key==="stopwatch")scene=stationTrackSVG();
-  else if(d.key==="cylinders")scene=LAB_INSTRUMENTS.cylinders(tg.extra.v1,tg.extra.v1+tg.trueV);
-  else if(d.key==="micrometer")scene=LAB_INSTRUMENTS.micrometer(tg.trueV,{lock:!!st.locked});
-  else scene=LAB_INSTRUMENTS[d.key](tg.trueV);
+  session.acadTick=null;
   const doneSt=stationDone(st);
   const dots=st.targets.map((t,j)=>`<button type="button" class="lab-tdot${j===st.cur?" on":""}${t.reading!=null?" done":""}" data-j="${j}" aria-label="${T("القياس ","Measurement ")}${j+1}">${AR(j+1)}</button>`).join("");
   let summary="";
@@ -18633,23 +19061,52 @@ function renderStation(session){
      ${i<session.stations.length-1?`<button class="btn primary block" id="stNextBtn" style="margin-top:10px;min-height:50px">${T("المحطة التالية","Next station")}: ${LANG==="en"?session.stations[i+1].def.nameEn:session.stations[i+1].def.nameAr}</button>`:`<button class="btn primary block" id="stNextBtn" style="margin-top:10px;min-height:50px">${T("إلى المراجعة النهائية","To the final review")}</button>`}
     </div>`;
   }
+  const padDef=ACAD_PADS[d.key];
+  const pads=padDef?`<div class="acad-pads" dir="ltr"><span class="small">${padDef.label}</span>${padDef.steps.map(s=>`<button type="button" class="btn ghost sm acad-pad" data-step="${s}"${d.key==="micrometer"&&st.locked?" disabled":""}>${padDef.fmt(s)}</button>`).join("")}</div>`:"";
+  const strip=(d.key==="vernier"||d.key==="micrometer")?`<div class="acad-strip">${d.key==="vernier"?acadVernierStripSVG(m):acadMicroStripSVG(m)}</div><p class="small" style="margin:4px 0 0">${d.key==="vernier"?T("شريط مكبّر: التدريج الرئيسي بالأعلى والورنية بالأسفل عند موضعهما الواقف","Magnified strip: the main scale above and the vernier below, at their standing position"):T("شريط مكبّر: الكمّ على اليسار والجلبة على اليمين عند خط الأساس","Magnified strip: the sleeve on the left and the thimble on the right, at the datum line")}</p>`:"";
   body.innerHTML=`
    <div class="lab-sthead"><b>${T("المحطة ","Station ")}${AR(i+1)}: ${LANG==="en"?d.nameEn:d.nameAr}</b>
      <span class="tag">${LANG==="en"?d.instEn:d.instAr}</span>
      <span class="tag" dir="ltr">LC = ${d.lc} ${d.unit}</span>
      <span class="tag">${T("القياس ","Measurement ")}${AR(st.cur+1)} ${T("من ","of ")}${AR(st.targets.length)}</span>${d.key==="micrometer"?`<span class="tag" id="stLockTag">${st.locked?T("القفل: مقفل","Lock: engaged"):T("القفل: محرَّر","Lock: released")}</span>`:""}</div>
    <div class="lab-tdots"><span class="small">${T("قياسات المحطة:","Station measurements:")}</span>${dots}</div>
-   <div class="lab-scene" dir="ltr">${scene}</div>
-   ${d.key==="cylinders"?`<p class="small" style="margin-top:8px">${T("سجّل حجم الحجر: قراءة ما بعد الغمر ناقص قراءة ما قبل الغمر.","Record the volume of the stone: the after-immersion reading minus the before-immersion reading.")}</p>`:""}
+   <div class="lab-scene" id="acadScene" dir="ltr" tabindex="0">${acadSceneSVG(d.key,st,tg,m)}${strip}</div>
    ${d.key==="stopwatch"?`<button class="btn primary block" id="stRelease" style="margin-top:10px">${T("إفلات الكرة","Release the ball")}</button><div id="stSwMount"></div>`:""}
-   <div class="lab-read-row">
-     <input class="lab-read-input" id="stInput" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="${T("قراءتك","Your reading")}" value="${tg.reading!=null?tg.reading:""}"${d.key==="micrometer"&&st.locked?" disabled":""}>
-     <span class="lab-unit">${LANG==="en"?d.unit:d.unitAr}</span>
-     <button class="btn amber" id="stRecord">${T("تسجيل القراءة","Record")}</button>
-   </div>
-   <p class="small lab-hint" id="stHint"></p>
+   ${pads}
+   <button class="btn amber block" id="stRecord" style="margin-top:10px;min-height:52px">${T("تسجيل القراءة","Record reading")}</button>
+   <p class="small lab-hint" id="stHint">${ACAD_HINT0[d.key]||""}</p>
    ${summary}`;
   const hint=body.querySelector("#stHint");
+  const sceneBox=body.querySelector("#acadScene");
+  const paintScene=()=>{
+    if(!sceneBox)return;
+    const stripEl=sceneBox.querySelector(".acad-strip");
+    sceneBox.querySelector("svg").outerHTML=acadSceneSVG(d.key,st,tg,m);
+    if(stripEl)stripEl.innerHTML=d.key==="vernier"?acadVernierStripSVG(m):acadMicroStripSVG(m);
+  };
+  /* Animation tick for the settling instruments: only the moving
+     part is repainted, from the same standing-value functions the
+     Record stamp reads. */
+  if(d.key==="balance"){
+    session.acadTick=now=>{
+      const nd=sceneBox.querySelector("#acadNeedle");if(!nd)return;
+      const v=Math.max(0,Math.min(LAB_ACAD.balance.max+20,acadBalVal(tg,m,now))),p=acadBalPt(v,LAB_ACAD.balance.R-24);
+      nd.setAttribute("x2",p[0].toFixed(1));nd.setAttribute("y2",p[1].toFixed(1));
+    };
+  }else if(d.key==="thermometer"){
+    session.acadTick=now=>{
+      const col=sceneBox.querySelector("#acadThCol");if(!col)return;
+      const y=LAB_ACAD.thermo.yOf(acadThermoVal(tg,m,now));
+      col.setAttribute("y",y.toFixed(1));col.setAttribute("height",(318-y).toFixed(1));
+    };
+  }else if(d.key==="cylinders"){
+    session.acadTick=now=>{
+      const w=sceneBox.querySelector("#acadWater"),mn=sceneBox.querySelector("#acadMen");if(!w||!mn)return;
+      const lv=acadCylLevel(tg,m,now);
+      w.setAttribute("d",acadCylWaterD(LAB_ACAD.cyl.cx,lv));
+      mn.setAttribute("d",acadCylMenD(LAB_ACAD.cyl.cx,lv));
+    };
+  }
   body.querySelectorAll(".lab-tdot").forEach(b=>{b.onclick=()=>{
     const j=+b.dataset.j;
     if(j===st.cur)return;
@@ -18671,45 +19128,174 @@ function renderStation(session){
       const card=document.getElementById("stTableCard");if(card)card.scrollIntoView({block:"start"});
     }
   };
-  if(d.key==="micrometer"){
-    /* Spindle lock lever: tapping it flips the lock state on the station
-       object, repaints only the instrument scene (the typed reading and
-       the rest of the station stay untouched), and enables or freezes
-       the reading input. The displayed reading never changes with the
-       lock: it is the current target's true value, exactly as audited. */
-    const paintMicro=()=>{
-      const sc=body.querySelector(".lab-scene");if(!sc)return;
-      sc.innerHTML=LAB_INSTRUMENTS.micrometer(tg.trueV,{lock:!!st.locked});
-      const lk=sc.querySelector("#microLock");
-      if(lk)lk.onclick=()=>{
-        st.locked=!st.locked;
-        const inp=body.querySelector("#stInput");if(inp)inp.disabled=st.locked;
-        const tag=body.querySelector("#stLockTag");if(tag)tag.textContent=st.locked?T("القفل: مقفل","Lock: engaged"):T("القفل: محرَّر","Lock: released");
-        paintMicro();
-        hint.textContent=st.locked?T("أُقفل المغزل: تجمّدت الطارة عند فتحتها الحالية، والقراءة المعروضة بقيت كما هي.","Spindle locked: the thimble is frozen at its current opening, and the displayed reading stays as it was."):T("حُرّر القفل: المغزل حر الآن، اقرأ السماكة على الميكرومتر ثم سجّل قراءتك.","Lock released: the spindle is free now. Read the thickness on the micrometer, then record your reading.");
-      };
-    };
-    paintMicro();
-  }
+  /* Fine step pads: one least count per tap, applied at
+     pointerdown itself, never on release. */
+  body.querySelectorAll(".acad-pad").forEach(b=>{
+    b.addEventListener("pointerdown",e=>{
+      e.preventDefault();
+      if(session.finished)return;
+      if(d.key==="micrometer"&&st.locked){hint.textContent=T("قفل المغزل مقفل: حرّر القفل أولًا بلمس ذراع القفل الصغيرة على هيكل الميكرومتر.","The spindle lock is engaged: release the lock first by tapping the small lock lever on the micrometer frame.");return;}
+      const f=ACAD_PADS[d.key].field;
+      m[f]=+((m[f]+(+b.dataset.step)).toFixed(3));
+      if(d.key==="rulerBar")m.off=Math.max(LAB_ACAD.ruler.offMin,Math.min(LAB_ACAD.ruler.offMax,m.off));
+      if(d.key==="vernier")m.jaw=Math.max(LAB_ACAD.vernier.jawMin,Math.min(LAB_ACAD.vernier.jawMax,m.jaw));
+      if(d.key==="micrometer")m.open=Math.max(LAB_ACAD.micro.openMin,Math.min(LAB_ACAD.micro.openMax,m.open));
+      paintScene();
+    });
+  });
   if(d.key==="stopwatch"){
     const mount=body.querySelector("#stSwMount");
     if(session.sw)mount.appendChild(session.sw.el);
-    const ball=body.querySelector("#stBall");
+    const ball=()=>sceneBox.querySelector("#stBall");
     const rel=body.querySelector("#stRelease");
     session.ballTick=now=>{
-      if(st.ballT0==null||!ball)return;
+      const bEl=ball();if(!bEl)return;
+      if(st.ballT0==null)return;
       let p=(now-st.ballT0)/(tg.trueV*1000);
       if(p>=1){p=1;st.ballT0=null;st.ballDone=true;rel.textContent=T("إفلات الكرة من جديد","Release the ball again");}
-      ball.setAttribute("transform",`translate(${(44+p*272).toFixed(1)} 105)`);
+      bEl.setAttribute("transform",`translate(${(44+p*272).toFixed(1)} 105)`);
     };
-    rel.onclick=()=>{st.ballT0=performance.now();st.ballDone=false;ball.setAttribute("transform","translate(44 105)");rel.textContent=T("إفلات الكرة من جديد","Release the ball again");};
-    if(st.ballDone)ball.setAttribute("transform","translate(316 105)");
+    rel.onclick=()=>{st.ballT0=performance.now();st.ballDone=false;const bEl=ball();if(bEl)bEl.setAttribute("transform","translate(44 105)");rel.textContent=T("إفلات الكرة من جديد","Release the ball again");};
+    if(st.ballDone){const bEl=ball();if(bEl)bEl.setAttribute("transform","translate(316 105)");}
+  }
+  /* Direct manipulation on the scene: handlers live on the
+     persistent scene container and hit-test by coordinates
+     converted through the letterbox-aware conversion for this
+     station's viewBox (meet scale plus centred offsets), so taps
+     and drags land on the drawn controls at every workspace fit.
+     Taps (the micrometer lock lever) apply at pointerdown itself.
+     Every drag is tracked by pointer id and ends only at
+     pointerup or pointercancel: a move that reports buttons = 0
+     never cancels it. Hit areas cover the whole drawing of each
+     control, with a small margin. */
+  if(sceneBox&&d.key!=="stopwatch"){
+    const ACAD_GKEY={rulerBar:"ruler",vernier:"vernier",micrometer:"micro",balance:"balance",thermometer:"thermo",cylinders:"cyl"};
+    const G=LAB_ACAD[ACAD_GKEY[d.key]];
+    const svgPt=e=>{
+      const svg=sceneBox.querySelector("svg");if(!svg)return null;
+      const r=svg.getBoundingClientRect();if(!r.width||!r.height)return null;
+      const s=Math.min(r.width/G.W,r.height/G.H),ox=(r.width-G.W*s)/2,oy=(r.height-G.H*s)/2;
+      return {x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};
+    };
+    sceneBox.addEventListener("pointerdown",e=>{
+      if(session.finished)return;
+      const p=svgPt(e);if(!p)return;
+      if(d.key==="rulerBar"){
+        const bx=LAB_ACAD.ruler.X0+m.off*LAB_ACAD.ruler.px,bw=tg.trueV*LAB_ACAD.ruler.px;
+        if(p.x>=bx-6&&p.x<=bx+bw+6&&p.y>=50&&p.y<=102){
+          m.drag={id:e.pointerId,sx:p.x,soff:m.off};
+          try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
+          paintScene();e.preventDefault();
+        }
+      }else if(d.key==="vernier"){
+        const vz=LAB_ACAD.vernier.X0+m.jaw*LAB_ACAD.vernier.px;
+        if(p.x>=vz-13&&p.x<=vz+19*LAB_ACAD.vernier.px+25&&p.y>=48&&p.y<=158){
+          m.drag={id:e.pointerId,sx:p.x,sjaw:m.jaw};
+          try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
+          paintScene();e.preventDefault();
+        }
+      }else if(d.key==="micrometer"){
+        const edge=LAB_ACAD.micro.xs+Math.floor(m.open*2)/2*LAB_ACAD.micro.px;
+        if(Math.hypot(p.x-(edge-13),p.y-130)<=21){
+          st.locked=!st.locked;
+          const tag=body.querySelector("#stLockTag");if(tag)tag.textContent=st.locked?T("القفل: مقفل","Lock: engaged"):T("القفل: محرَّر","Lock: released");
+          body.querySelectorAll(".acad-pad").forEach(x=>{x.disabled=st.locked;});
+          paintScene();
+          hint.textContent=st.locked?T("أُقفل المغزل: تجمّدت الجلبة عند فتحتها الحالية.","Spindle locked: the thimble is frozen at its current opening."):T("حُرّر القفل: المغزل حر الآن، اسحب الجلبة رأسيًا لتدويرها حتى تلامس الصفيحة.","Lock released: the spindle is free now. Drag the thimble vertically to rotate it until it touches the sheet.");
+          e.preventDefault();return;
+        }
+        if(p.x>=edge-2&&p.x<=356&&p.y>=58&&p.y<=150){
+          if(st.locked){hint.textContent=T("قفل المغزل مقفل: حرّر القفل أولًا بلمس ذراع القفل الصغيرة على هيكل الميكرومتر، فالمغزل مقفل ولا يمكن القياس وهو مقفل.","The spindle lock is engaged: release the lock first by tapping the small lock lever on the micrometer frame, because the spindle is locked and no measurement is possible while it is locked.");return;}
+          m.drag={id:e.pointerId,sy:p.y,sopen:m.open};
+          try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
+          paintScene();e.preventDefault();
+        }
+      }else if(d.key==="balance"){
+        if(p.x>=m.ox-7&&p.x<=m.ox+63&&p.y>=m.oy-7&&p.y<=m.oy+29){
+          m.drag={id:e.pointerId,gx:p.x-m.ox,gy:p.y-m.oy};
+          try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
+          paintScene();e.preventDefault();
+        }
+      }else if(d.key==="thermometer"){
+        const tx=LAB_ACAD.thermo.restX+m.dx;
+        if(p.x>=tx-54&&p.x<=tx+54&&p.y>=26&&p.y<=336){
+          m.drag={id:e.pointerId,sx:p.x,sdx:m.dx};
+          try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
+          paintScene();e.preventDefault();
+        }
+      }else if(d.key==="cylinders"){
+        if(!m.dropped&&p.x>=235+m.sx&&p.x<=310+m.sx&&p.y>=228+m.sy&&p.y<=276+m.sy){
+          m.drag={id:e.pointerId,gx:p.x-m.sx,gy:p.y-m.sy};
+          try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
+          paintScene();e.preventDefault();
+        }
+      }
+    });
+    sceneBox.addEventListener("pointermove",e=>{
+      if(!m.drag||e.pointerId!==m.drag.id)return;
+      const p=svgPt(e);if(!p)return;
+      if(d.key==="rulerBar"){
+        m.off=Math.max(LAB_ACAD.ruler.offMin,Math.min(LAB_ACAD.ruler.offMax,+(m.drag.soff+(p.x-m.drag.sx)/LAB_ACAD.ruler.px).toFixed(3)));
+      }else if(d.key==="vernier"){
+        m.jaw=Math.max(LAB_ACAD.vernier.jawMin,Math.min(LAB_ACAD.vernier.jawMax,+(m.drag.sjaw+(p.x-m.drag.sx)/LAB_ACAD.vernier.px).toFixed(3)));
+      }else if(d.key==="micrometer"){
+        m.open=Math.max(LAB_ACAD.micro.openMin,Math.min(LAB_ACAD.micro.openMax,+(m.drag.sopen-(p.y-m.drag.sy)*(0.5/LAB_ACAD.micro.pxPerRev)).toFixed(4)));
+      }else if(d.key==="balance"){
+        m.ox=+(p.x-m.drag.gx).toFixed(1);m.oy=+(p.y-m.drag.gy).toFixed(1);
+      }else if(d.key==="thermometer"){
+        m.dx=Math.max(-70,Math.min(190,+(m.drag.sdx+(p.x-m.drag.sx)).toFixed(1)));
+      }else if(d.key==="cylinders"){
+        m.sx=+(p.x-m.drag.gx).toFixed(1);m.sy=+(p.y-m.drag.gy).toFixed(1);
+      }
+      paintScene();
+    });
+    const endDrag=e=>{
+      if(!m.drag||e.pointerId!==m.drag.id)return;
+      m.drag=null;
+      if(d.key==="balance"){
+        const cxo=m.ox+28,cyo=m.oy+11;
+        if(cxo>=104&&cxo<=256&&cyo>=-6&&cyo<=76){
+          if(!m.placed){m.placed=true;m.t0=performance.now();}
+          m.ox=LAB_ACAD.balance.panX;m.oy=LAB_ACAD.balance.panY;
+          hint.textContent=T("وُضع الجسم على الكفة: انتظر حتى تستقر الإبرة تمامًا ثم سجّل.","The object is on the pan: wait until the needle settles completely, then record.");
+        }else{
+          if(m.placed){m.placed=false;}
+          m.ox=LAB_ACAD.balance.restX;m.oy=LAB_ACAD.balance.restY;
+        }
+      }else if(d.key==="thermometer"){
+        const tx=LAB_ACAD.thermo.restX+m.dx,now=performance.now();
+        if(tx>=180){
+          if(!m.immersed){m.fromT=acadThermoVal(tg,m,now);m.t0=now;m.immersed=true;}
+          m.dx=LAB_ACAD.thermo.immX-LAB_ACAD.thermo.restX;
+          hint.textContent=T("الترمومتر في الكأس: انتظر حتى يستقر عمود السائل ثم سجّل.","The thermometer is in the beaker: wait until the liquid column settles, then record.");
+        }else{
+          if(m.immersed){m.outTemp=acadThermoVal(tg,m,now);m.outT=now;m.immersed=false;}
+          m.dx=0;
+        }
+      }else if(d.key==="cylinders"){
+        const cxs=272+m.sx,cys=250+m.sy;
+        if(cxs>=LAB_ACAD.cyl.cx-52&&cxs<=LAB_ACAD.cyl.cx+52&&cys<=272){
+          m.dropped=true;m.t0=performance.now();m.sx=0;m.sy=0;
+          hint.textContent=T("غُمر الحجر: انتظر استقرار سطح الماء ثم سجّل.","The stone is immersed: wait for the water surface to settle, then record.");
+        }else{m.sx=0;m.sy=0;}
+      }
+      paintScene();
+    };
+    sceneBox.addEventListener("pointerup",endDrag);
+    sceneBox.addEventListener("pointercancel",endDrag);
   }
   body.querySelector("#stRecord").onclick=()=>{
+    if(session.finished)return;
     if(d.key==="micrometer"&&st.locked){hint.textContent=T("قفل المغزل مقفل: حرّر القفل أولًا بلمس ذراع القفل الصغيرة على هيكل الميكرومتر، فالمغزل مقفل ولا يمكن القياس أو التسجيل وهو مقفل.","The spindle lock is engaged: release the lock first by tapping the small lock lever on the micrometer frame, because the spindle is locked and no measurement or recording is possible while it is locked.");return;}
-    const v=parseReading(body.querySelector("#stInput").value);
-    if(isNaN(v)){hint.textContent=T("اكتب قراءتك كرقم أولًا.","Type your reading as a number first.");return;}
-    tg.reading=v;
+    if(d.key==="balance"&&!m.placed){hint.textContent=T("ضع الجسم على كفة الميزان أولًا: اسحبه بيدك إلى الكفة أعلى القرص.","Place the object on the balance pan first: drag it with your hand onto the pan above the dial.");return;}
+    if(d.key==="thermometer"&&!m.immersed){hint.textContent=T("أنزل الترمومتر في الكأس أولًا: اسحبه بيدك حتى يغمر السائل بصيلته.","Lower the thermometer into the beaker first: drag it with your hand until the liquid covers its bulb.");return;}
+    if(d.key==="cylinders"&&!m.dropped){hint.textContent=T("أسقط الحجر في الأسطوانة أولًا: اسحبه بيدك إلى فوهتها وأفلته.","Drop the stone into the cylinder first: drag it with your hand to its mouth and let go.");return;}
+    if(d.key==="stopwatch"){
+      if(!session.sw)return;
+      if(session.sw.isRunning()){hint.textContent=T("أوقف ساعة الإيقاف أولًا، ثم سجّل القراءة.","Stop the stopwatch first, then record the reading.");return;}
+      if(!(session.sw.value()>0)){hint.textContent=T("لا توجد قراءة زمن بعد: أفلت الكرة ووقّت عبورها بساعة الإيقاف أولًا.","No time measured yet: release the ball and time its crossing with the stopwatch first.");return;}
+    }
+    tg.reading=acadStanding(session,st,tg,m);
     /* Advance to the next unrecorded target of this station, if any: a
        fresh micrometer sheet starts locked again, and the stopwatch
        station resets its ball and watch for the next crossing. */
@@ -18774,6 +19360,14 @@ function renderStationTable(session){
    flows through completeExp with an accuracy-derived score.
    ============================================================ */
 const LAB_BENCH_BUILDERS={2:buildCoolBench,3:buildCalBench,4:buildSearleBench,5:buildExpBench};
+/* FINAL REBUILD ROUND (2026-12-07): Experiment 1, the Instruments
+   Academy, registered to its dedicated direct-manipulation bench
+   (buildAcademyBench, defined with the stations engine above).
+   Registration proof: LAB_DEFS[1] exists and is method-form with
+   full ar/en instructions, and this line makes
+   LAB_BENCH_BUILDERS[1] a function, so renderLabHome routes Exp 1
+   to the real bench and never to the legacy stations renderer. */
+LAB_BENCH_BUILDERS[1]=buildAcademyBench;
 
 /* ---------- Exp 3: calorimeter bench ---------- */
 /* Deepening round: each metal keeps ONE sample for the whole session.
