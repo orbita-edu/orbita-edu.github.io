@@ -3812,7 +3812,11 @@ function sceneDrag(cv,cfg){
   const setT=rafCall(v=>cfg.set(v));
   cv.addEventListener("pointerdown",e=>{if(cfg.off&&cfg.off())return;a={x:e.clientX,v:cfg.get()==null?cfg.min:cfg.get()};if(cfg.get()==null)cfg.set(cfg.min);});
   cv.addEventListener("pointermove",e=>{if(!a||e.buttons===0||(cfg.off&&cfg.off()))return;const r=cv.getBoundingClientRect();const dx=(e.clientX-a.x)/Math.max(r.width,1);setT(clamp(a.v+dx*(cfg.max-cfg.min),cfg.min,cfg.max));});
-  cv.addEventListener("pointerup",()=>{a=null;});cv.addEventListener("pointercancel",()=>{a=null;});
+  /* The drag is relative by design (press position contributes
+     nothing); the release point is run through the same clamped
+     formula at pointerup so the final segment of the guess is
+     never swallowed (Round 5 drag audit). */
+  cv.addEventListener("pointerup",e=>{if(!a)return;if(!(cfg.off&&cfg.off())){const r=cv.getBoundingClientRect();const dx=(e.clientX-a.x)/Math.max(r.width,1);setT(clamp(a.v+dx*(cfg.max-cfg.min),cfg.min,cfg.max));}a=null;});cv.addEventListener("pointercancel",()=>{a=null;});
 }
 /* ================= GIVEN DATA + "WHY?" EXPLANATIONS =================
    Every lab now shows the learner the KNOWN data the prediction is built on
@@ -4090,7 +4094,10 @@ function startMarker(exp){
     let dragA=null;
     cv.addEventListener("pointerdown",e=>{if(running)return;dragA={x:e.clientX,v:guessPct==null?0:guessPct};if(guessPct==null){guessPct=0;$("#rg").value=0;upd();}});
     cv.addEventListener("pointermove",e=>{if(running||!dragA||e.buttons===0)return;const r=cv.getBoundingClientRect();const dx=(e.clientX-dragA.x)/r.width*640;guessPct=clamp(dragA.v+dx/(640-76),0,1);$("#rg").value=Math.round(guessPct*1000);upd();});
-    cv.addEventListener("pointerup",()=>{dragA=null;});cv.addEventListener("pointercancel",()=>{dragA=null;});
+    /* The release point is run through the same computation at
+       pointerup (Round 5 drag audit): the drag is relative by
+       design, but the final segment of the guess was swallowed. */
+    cv.addEventListener("pointerup",e=>{if(!dragA)return;if(!running){const r=cv.getBoundingClientRect();const dx=(e.clientX-dragA.x)/r.width*640;guessPct=clamp(dragA.v+dx/(640-76),0,1);$("#rg").value=Math.round(guessPct*1000);upd();}dragA=null;});cv.addEventListener("pointercancel",()=>{dragA=null;});
     draw(0,false);upd();
     $("#cf").onclick=()=>{
       if(running)return;running=true;setPhase("run");$("#cf").disabled=true;$("#rg").disabled=true;
@@ -4636,7 +4643,16 @@ function startUnits(exp){
       setGuess(ctlDrag.v+(e.clientX-ctlDrag.x)/w*(r.max-r.min)); // drag distance only — never the press position
     });
     const ctlEnd=()=>{ctlDrag=null;};
-    ctl.addEventListener("pointerup",ctlEnd);ctl.addEventListener("pointercancel",ctlEnd);
+    /* The release point is run through the same computation at
+       pointerup (Round 5 drag audit): the drag is relative by
+       design, but the final segment of the estimate was swallowed. */
+    ctl.addEventListener("pointerup",e=>{
+      if(ctlDrag&&!running){
+        const w=Math.max(ctl.getBoundingClientRect().width,1);
+        setGuess(ctlDrag.v+(e.clientX-ctlDrag.x)/w*(r.max-r.min));
+      }
+      ctlDrag=null;
+    });ctl.addEventListener("pointercancel",ctlEnd);
     ctl.addEventListener("keydown",e=>{
       if(running)return;
       if(e.key==="ArrowRight"||e.key==="ArrowUp"||e.key==="ArrowLeft"||e.key==="ArrowDown"){
@@ -4653,7 +4669,11 @@ function startUnits(exp){
       cvEl.addEventListener("pointerdown",e=>{if(running)return;const b=cvEl.getBoundingClientRect();dragA={cx:(e.clientX-b.left)/b.width*640,cy:(e.clientY-b.top)/b.height*260,v:guess==null?r.min:guess};if(guess==null){guess=r.min;ctlBuild();upd();}});
       cvEl.addEventListener("pointermove",e=>{if(!dragA||running)return;const b=cvEl.getBoundingClientRect();const cx=(e.clientX-b.left)/b.width*640,cy=(e.clientY-b.top)/b.height*260;let dv=0;if(r.tapX)dv=r.tapX(cx)-r.tapX(dragA.cx);if(r.tapY)dv=r.tapY(cy)-r.tapY(dragA.cy);guess=clamp(dragA.v+dv,r.min,r.max);upd();});
       if(_upH)window.removeEventListener("pointerup",_upH);
-      _upH=()=>{dragA=null;};window.addEventListener("pointerup",_upH);}
+      /* The release point is run through the same tap-mapping
+         computation (Round 5 drag audit): the drag is relative by
+         design, but the final segment of the estimate was
+         swallowed. */
+      _upH=e=>{if(dragA&&!running){const b=cvEl.getBoundingClientRect();const cx=(e.clientX-b.left)/b.width*640,cy=(e.clientY-b.top)/b.height*260;let dv=0;if(r.tapX)dv=r.tapX(cx)-r.tapX(dragA.cx);if(r.tapY)dv=r.tapY(cy)-r.tapY(dragA.cy);guess=clamp(dragA.v+dv,r.min,r.max);upd();}dragA=null;};window.addEventListener("pointerup",_upH);}
     else{const cvEl=$("#cv");
       // Rounds without a geometric tap mapping (mass / temperature / time) still get an
       // ON-SCENE relative drag: horizontal drag distance maps onto the value range,
@@ -4661,7 +4681,11 @@ function startUnits(exp){
       let dragA=null;
       cvEl.addEventListener("pointerdown",e=>{if(running)return;dragA={x:e.clientX,v:guess==null?r.min:guess};if(guess==null){guess=r.min;ctlBuild();upd();}});
       cvEl.addEventListener("pointermove",e=>{if(!dragA||running||e.buttons===0)return;const b=cvEl.getBoundingClientRect();let v=dragA.v+(e.clientX-dragA.x)/Math.max(b.width,1)*(r.max-r.min);guess=quant(v);upd();});
-      cvEl.addEventListener("pointerup",()=>{dragA=null;});cvEl.addEventListener("pointercancel",()=>{dragA=null;});}
+      /* The release point is run through the same computation at
+         pointerup (Round 5 drag audit): the drag is relative by
+         design, but the final segment of the estimate was
+         swallowed. */
+      cvEl.addEventListener("pointerup",e=>{if(dragA&&!running){const b=cvEl.getBoundingClientRect();let v=dragA.v+(e.clientX-dragA.x)/Math.max(b.width,1)*(r.max-r.min);guess=quant(v);upd();}dragA=null;});cvEl.addEventListener("pointercancel",()=>{dragA=null;});}
     upd();
     $("#cf").onclick=()=>{
       if(running)return;running=true;setPhase("run");
@@ -7174,7 +7198,11 @@ if(LANG==="en")applyLang("en");
     try{el.setPointerCapture(e.pointerId);}catch(_){}
   },true);
   window.addEventListener("pointermove",e=>{if(rd)moveDrag(e.clientX);},true);
-  window.addEventListener("pointerup",endDrag,true);
+  /* The release point is run through moveDrag first (Round 5 drag
+     audit): the drag is relative by design, but endDrag used to
+     discard the release coordinates, swallowing the final segment
+     of the guess. Pointercancel applies nothing. */
+  window.addEventListener("pointerup",e=>{if(rd)moveDrag(e.clientX);endDrag();},true);
   window.addEventListener("pointercancel",endDrag,true);
   // mouse-only fallback (no pointer events): same relative drag off mouse events.
   // If a pointerdown just began this drag, the compatibility mousedown is swallowed.
@@ -7185,7 +7213,7 @@ if(LANG==="en")applyLang("en");
     beginDrag(el,e.clientX);
   },true);
   window.addEventListener("mousemove",e=>{if(rd&&Date.now()-lastPtrDown>=500)moveDrag(e.clientX);},true);
-  window.addEventListener("mouseup",()=>{if(rd&&Date.now()-lastPtrDown>=500)endDrag();},true);
+  window.addEventListener("mouseup",e=>{if(rd&&Date.now()-lastPtrDown>=500){moveDrag(e.clientX);endDrag();}},true);
   // shield: while a relative drag is active, a native "input" from the dragged slider
   // (a UA that still applied its absolute press/drag behaviour) never reaches the
   // engines — the prediction comes only from the value computed above.
@@ -17812,19 +17840,28 @@ const LAB_SCENES={
       cHit.setAttribute("x",(tx-28).toFixed(1));cHit.setAttribute("y",(ty-24).toFixed(1));cHit.setAttribute("width",(305-(tx-28)).toFixed(1));cHit.setAttribute("height","48");
     }
     q("labClamp").addEventListener("click",()=>{if(session.toggleClamp)session.toggleClamp();});
-    let dragging=false;
+    /* Round 5 drag audit: the bob drag used to map the pointer
+       ABSOLUTELY to the length (a grab on the bob's hit circle,
+       up to 27 units from the bob's standing centre, snapped L
+       on pointerdown alone) and the release point was discarded.
+       Now the grab offset is preserved in the shipped mapping's
+       own terms and the release point is applied at pointerup. */
+    let dragging=false,dragOff=0;
     const setFromEvent=e=>{
       const r=svg.getBoundingClientRect();if(!r.height)return;
       const y=(e.clientY-r.top)*(330/r.height);
-      let L=(y-P.y)/PXM;
+      let L=(y-dragOff-P.y)/PXM;
       L=Math.round(L/pL.step)*pL.step;
       L=Math.max(pL.min,Math.min(pL.max,+L.toFixed(2)));
       session.params.L=L;
       if(session.onParam)session.onParam("L");
     };
-    bob.addEventListener("pointerdown",e=>{dragging=true;try{svg.setPointerCapture(e.pointerId);}catch(err){}setFromEvent(e);e.preventDefault();});
+    bob.addEventListener("pointerdown",e=>{dragging=true;try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      const r=svg.getBoundingClientRect();
+      dragOff=r.height?((e.clientY-r.top)*(330/r.height))-(P.y+session.params.L*PXM):0;
+      e.preventDefault();});
     svg.addEventListener("pointermove",e=>{if(dragging)setFromEvent(e);});
-    svg.addEventListener("pointerup",()=>{dragging=false;});
+    svg.addEventListener("pointerup",e=>{if(dragging)setFromEvent(e);dragging=false;});
     svg.addEventListener("pointercancel",()=>{dragging=false;});
     draw();
     return {draw,
@@ -19294,9 +19331,13 @@ function renderStation(session){
         }
       }
     });
-    sceneBox.addEventListener("pointermove",e=>{
-      if(!m.drag||e.pointerId!==m.drag.id)return;
-      const p=svgPt(e);if(!p)return;
+    /* The drag math, factored out so the release point can be run
+       through it at pointerup BEFORE the drop-zone verdicts in
+       endDrag (Round 5 drag audit): every station drag is relative
+       already, but a final segment arriving with the pointerup was
+       judged at the pre-release position — the stone snapped back
+       instead of dropping, the object missed the pan. */
+    const applyDrag=p=>{
       if(d.key==="rulerBar"){
         m.off=Math.max(LAB_ACAD.ruler.offMin,Math.min(LAB_ACAD.ruler.offMax,+(m.drag.soff+(p.x-m.drag.sx)/LAB_ACAD.ruler.px).toFixed(3)));
       }else if(d.key==="vernier"){
@@ -19311,9 +19352,15 @@ function renderStation(session){
         m.sx=+(p.x-m.drag.gx).toFixed(1);m.sy=+(p.y-m.drag.gy).toFixed(1);
       }
       paintScene();
+    };
+    sceneBox.addEventListener("pointermove",e=>{
+      if(!m.drag||e.pointerId!==m.drag.id)return;
+      const p=svgPt(e);if(!p)return;
+      applyDrag(p);
     });
     const endDrag=e=>{
       if(!m.drag||e.pointerId!==m.drag.id)return;
+      if(e.type==="pointerup"){const p=svgPt(e);if(p)applyDrag(p);}
       m.drag=null;
       if(d.key==="balance"){
         const cxo=m.ox+28,cyo=m.oy+11;
@@ -23484,9 +23531,11 @@ function buildPendBench(session){
       /* the bob itself: drag it up or down to set the length,
          but only while the clamp grips it */
       if(b.held&&Math.hypot(p.x-b.bobX,p.y-b.bobY)<=30){
-        drag={id:e.pointerId};b.dragBob=true;
+        /* The grab offset from the bob's standing centre is kept, so
+           grabbing the bob off-centre never snaps the length: only
+           the pointer's travel moves it (Round 5 drag audit). */
+        drag={id:e.pointerId,off:p.y-(LAB_PEND.PIV.y+b.L*LAB_PEND.PXM)};b.dragBob=true;
         try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
-        setLFromY(p.y);
         paintScene();
         e.preventDefault();
       }
@@ -23494,10 +23543,14 @@ function buildPendBench(session){
     sceneBox.addEventListener("pointermove",e=>{
       if(!drag||e.pointerId!==drag.id)return;
       const p=svgPt(e);if(!p)return;
-      setLFromY(p.y);
+      setLFromY(p.y-drag.off);
     });
     const endDrag=e=>{
       if(!drag||e.pointerId!==drag.id)return;
+      /* The release point is applied before the drag ends, so the
+         final segment of a drag (or a short drag whose whole motion
+         arrives with the pointerup itself) is never swallowed. */
+      if(e.type==="pointerup"){const p=svgPt(e);if(p)setLFromY(p.y-drag.off);}
       drag=null;b.dragBob=false;paintScene();
     };
     sceneBox.addEventListener("pointerup",endDrag);
@@ -23884,6 +23937,14 @@ function buildFFBench(session){
     });
     const endDrag=e=>{
       if(!drag||e.pointerId!==drag.id)return;
+      /* The drag is relative already; apply the release point through
+         the same math so the final segment is not swallowed. */
+      if(e.type==="pointerup"){const p=svgPt(e);if(p){
+        let h=drag.h0+(drag.y0-p.y)/LAB_FF.PPM;
+        h=Math.round(h/LAB_FF.HSTEP)*LAB_FF.HSTEP;
+        h=Math.max(LAB_FF.HMIN,Math.min(LAB_FF.HMAX,+h.toFixed(2)));
+        setH(h);
+      }}
       drag=null;b.dragH=false;paintScene();
     };
     sceneBox.addEventListener("pointerup",endDrag);
@@ -24327,9 +24388,10 @@ function buildFricBench(session){
         setSurface(ks[(ks.indexOf(b.surf)+1)%ks.length]);
       }
     });
-    sceneBox.addEventListener("pointermove",e=>{
-      if(!drag||e.pointerId!==drag.id)return;
-      const p=svgPt(e);if(!p)return;
+    /* The pull math, factored out so the release point can be run
+       through it at drag end (Round 5 drag audit): a drag that only
+       slips in its final segment must be judged on that segment. */
+    const applyPull=p=>{
       const dd=Math.max(0,p.x-drag.x0),tf=drag.tf;
       if(!drag.slipped){
         if(dd>=LAB_FRIC.RISE){
@@ -24349,9 +24411,15 @@ function buildFricBench(session){
       const dispF=Math.round(b.F*10)/10;
       if(dispF>b.peak)b.peak=dispF;
       paintPull();
+    };
+    sceneBox.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const p=svgPt(e);if(!p)return;
+      applyPull(p);
     });
     const endDrag=e=>{
       if(!drag||e.pointerId!==drag.id)return;
+      if(e.type==="pointerup"){const p=svgPt(e);if(p)applyPull(p);}
       const tf=drag.tf,ok=drag.slipped&&drag.maxSlide>=20;
       b.dragBlock=false;
       if(ok){
@@ -25447,14 +25515,16 @@ function buildOhmBench(session){
     if(Math.hypot(p.x-338,p.y-414)<=26)drag={m:"g",last:Math.atan2(p.y-414,p.x-338)*180/Math.PI,acc:0,tog:false};
     else if(Math.hypot(p.x-76,p.y-398)<=47)drag={m:"k",last:knobAng(p)};
     else if(inRocker(p))drag={m:"p"};
-    else if(p.x>=248&&p.x<=508&&p.y>=100&&p.y<=200){drag={m:"r"};setRheo(p.x);paintSoon();}
+    else if(p.x>=248&&p.x<=508&&p.y>=100&&p.y<=200){drag={m:"r",off:p.x-(OHM2_ROD_X1+(OHM2_ROD_X2-OHM2_ROD_X1)*b.rheo/OHM2_RHEO_MAX)};}
     else return;
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    const p=svgPt(e);
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit): the rheostat keeps
+     its grab offset, and the knobs' final rotation segment — which
+     can arrive with the pointerup itself — is never swallowed. */
+  const applyDragP=p=>{
     if(drag.m==="g"){
       const a=Math.atan2(p.y-414,p.x-338)*180/Math.PI;let d=a-drag.last;
       if(d>180)d-=360;if(d<-180)d+=360;
@@ -25466,10 +25536,15 @@ function buildOhmBench(session){
       drag.last=a;
       b.Vset=Math.max(0,Math.min(15,b.Vset+d/270*15));
       paintSoon();
-    }else if(drag.m==="r"){setRheo(p.x);paintSoon();}
+    }else if(drag.m==="r"){setRheo(p.x-drag.off);paintSoon();}
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    applyDragP(svgPt(e));
   });
   svg.addEventListener("pointerup",e=>{
     if(!drag)return;
+    if(drag.m==="k"||drag.m==="r")applyDragP(svgPt(e));
     if(drag.m==="g"&&!drag.tog)toggleRange();
     if(drag.m==="p"&&inRocker(svgPt(e))){
       b.swClosed=!b.swClosed;
@@ -26497,8 +26572,11 @@ function buildResBench(session){
     const onGrip=p.x>=G.grip.x&&p.x<=G.grip.x+G.grip.w&&p.y>=wyHit+G.grip.dy&&p.y<=wyHit+G.grip.dy+G.grip.h;
     if(inRect(p,G.drag)||onGrip){
       if(b.tapOpen){tapMoving();return;}
-      drag={role:"level",pid:e.pointerId};
-      b.sel="level";b.L=resYtoL(p.y);
+      /* The grab offset from the standing water line is kept, so a
+         grab anywhere in the column never snaps the level: only the
+         pointer's travel moves it (Round 5 drag audit). */
+      drag={role:"level",pid:e.pointerId,off:p.y-resLtoY(b.L)};
+      b.sel="level";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       focusScene();e.preventDefault();paintSoon();
       return;
@@ -26513,10 +26591,20 @@ function buildResBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    if(drag.role==="level")b.L=resYtoL(p.y);
+    if(drag.role==="level")b.L=resYtoL(p.y-drag.off);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintScene();};
+  /* The release point is applied before the drag ends, so the final
+     segment of a drag is never swallowed (pointercancel applies
+     nothing: the drag was aborted, not completed). */
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){
+      const p=svgPt(e);
+      if(p&&drag.role==="level")b.L=resYtoL(p.y-drag.off);
+    }
+    drag=null;paintScene();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   q("#resScene").addEventListener("keydown",e=>{
@@ -27435,17 +27523,27 @@ function buildSPBench(session){
     if(p.x>=456&&p.x<=664&&p.y>=292&&p.y<=452){captureVM();return;}
     if(p.x>=252&&p.x<=424&&p.y>=292&&p.y<=452){captureAM();return;}
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    const p=svgPt(e);
+  /* The knob math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit): a short genuine
+     rotation whose travel arrives with the pointerup itself must
+     still move the voltage on its 0.5 V grid. */
+  const applyKnob=p=>{
     const a=knobAng(p);let d=a-drag.last;
     if(d>180)d-=360;if(d<-180)d+=360;
     drag.last=a;drag.acc+=d/270*15;
     const raw=Math.max(0,Math.min(15,drag.startV+drag.acc));
     b.Vset=Math.round(raw/0.5)*0.5;
     paintSoon();
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    applyKnob(svgPt(e));
   });
-  svg.addEventListener("pointerup",()=>{drag=null;});
+  svg.addEventListener("pointerup",e=>{
+    if(!drag)return;
+    applyKnob(svgPt(e));
+    drag=null;
+  });
   svg.addEventListener("pointercancel",()=>{drag=null;});
   q("#spRecord").onclick=()=>{
     const c=sp2Calc(b);
@@ -27910,17 +28008,22 @@ function buildPowBench(session){
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag||drag.m!=="k")return;
-    const p=svgPt(e);
+  /* The knob math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyK=p=>{
     const a=knobAng(p);let d=a-drag.last;
     if(d>180)d-=360;if(d<-180)d+=360;
     drag.last=a;
     b.Vset=Math.max(0,Math.min(15,b.Vset+d/270*15));
     paintSoon();
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag||drag.m!=="k")return;
+    applyK(svgPt(e));
   });
   svg.addEventListener("pointerup",e=>{
     if(!drag)return;
+    if(drag.m==="k")applyK(svgPt(e));
     if(drag.m==="s"&&inSwitch(svgPt(e))){
       b.swClosed=!b.swClosed;
       paintScene();
@@ -28482,18 +28585,23 @@ function buildTanBench(session){
     const p=svgPt(e);
     if(p.x>=386&&p.x<=428&&p.y>=54&&p.y<=120)drag={m:"p"};
     else if(p.x>=370&&p.x<=500&&p.y>=280&&p.y<=480)drag={m:"c"};
-    else if(p.x>=398&&p.x<=682&&p.y>=176&&p.y<=248){drag={m:"r"};setWiper(p.x);paintSoon();}
+    else if(p.x>=398&&p.x<=682&&p.y>=176&&p.y<=248){drag={m:"r",off:p.x-(425+LAB_TAN.currents.indexOf(b.Iset)*44)};}
     else return;
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
   });
   svg.addEventListener("pointermove",e=>{
     if(!drag||drag.m!=="r")return;
-    setWiper(svgPt(e).x);paintSoon();
+    /* The wiper keeps its grab offset, so grabbing the track away
+       from the wiper never snaps the current (Round 5 drag audit). */
+    setWiper(svgPt(e).x-drag.off);paintSoon();
   });
   svg.addEventListener("pointerup",e=>{
     if(!drag)return;
-    const p=svgPt(e),m=drag.m;drag=null;
+    const p=svgPt(e),m=drag.m,off=drag.off;drag=null;
+    /* The release point is applied too, so the final segment of a
+       wiper drag is never swallowed. */
+    if(m==="r"){setWiper(p.x-off);paintSoon();}
     if(m==="p"&&p.x>=386&&p.x<=428&&p.y>=54&&p.y<=120){
       b.power=b.power===false?true:false;
       paintScene();
@@ -29135,10 +29243,12 @@ function buildEmagBench(session){
     /* load pan: a tap hangs the load */
     if(p.x>=418&&p.x<=522&&p.y>=218&&p.y<=312){startHang();return;}
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
-    const p=svgPt(e);
+  /* The knob math past the buttons guard, factored out so the
+     release point can be run through it at pointerup (Round 5 drag
+     audit): a rotation whose travel arrives with the pointerup
+     itself still earns its detents. The guard itself is a move-only
+     concern, so the release replay bypasses it. */
+  const applyK=p=>{
     if(drag.m==="k"){
       const r=Math.hypot(p.x-72,p.y-398);
       if(r<14)return;
@@ -29150,8 +29260,17 @@ function buildEmagBench(session){
       while(drag.acc>=67.5){drag.acc-=67.5;setDetent(Math.max(0,LAB_EMAG.currents.indexOf(b.Iset))+1);}
       while(drag.acc<=-67.5){drag.acc+=67.5;setDetent(Math.max(0,LAB_EMAG.currents.indexOf(b.Iset))-1);}
     }
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
+    applyK(svgPt(e));
   });
-  svg.addEventListener("pointerup",()=>{drag=null;});
+  svg.addEventListener("pointerup",e=>{
+    if(!drag)return;
+    applyK(svgPt(e));
+    drag=null;
+  });
   svg.addEventListener("pointercancel",()=>{drag=null;});
   q("#emagRecord").onclick=()=>{
     if(b.hanging){hint.textContent=T("انتظر حتى يسقط الحمل وتستقر قراءة مقياس القوة.","Wait until the load drops and the force gauge reading rests.");return;}
@@ -30448,10 +30567,11 @@ function buildIndBench(session){
       }
     }
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag||b.passing)return;
-    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
-    const p=svgPt(e);
+  /* The knob math past the buttons guard, factored out so the
+     release point can be run through it at pointerup (Round 5 drag
+     audit): a rotation whose travel arrives with the pointerup
+     itself still earns its detents. */
+  const applyDragK=p=>{
     if(Math.hypot(p.x-drag.cx,p.y-392)<14)return;
     const a=Math.atan2(p.y-392,p.x-drag.cx)*180/Math.PI;
     if(drag.last===null){drag.last=a;return;}
@@ -30460,8 +30580,17 @@ function buildIndBench(session){
     drag.last=a;drag.acc+=d;
     while(drag.acc>=40){drag.acc-=40;applyKnob(drag.kind,knobIx(drag.kind)+1);}
     while(drag.acc<=-40){drag.acc+=40;applyKnob(drag.kind,knobIx(drag.kind)-1);}
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag||b.passing)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
+    applyDragK(svgPt(e));
   });
-  svg.addEventListener("pointerup",()=>{drag=null;});
+  svg.addEventListener("pointerup",e=>{
+    if(!drag||b.passing)return;
+    applyDragK(svgPt(e));
+    drag=null;
+  });
   svg.addEventListener("pointercancel",()=>{drag=null;});
   paintAll();
 }
@@ -31601,6 +31730,14 @@ function buildGalv2Bench(session){
   });
   svg.addEventListener("pointerup",e=>{
     if(!drag)return;
+    /* The release point is run through the drag math first (Round 5
+       drag audit): a genuine drag whose travel arrives with the
+       pointerup itself lands on its detent instead of being read
+       as a tap and stepped. */
+    if(drag.m==="s"){
+      const ix=detentIx(svgPt(e),76,398);
+      if(LAB_GALV.src[ix]!==b.srcI){b.srcI=LAB_GALV.src[ix];drag.moved=true;paintSoon();}
+    }
     if(drag.m==="s"&&!drag.moved){b.srcI=LAB_GALV.src[(Math.max(0,LAB_GALV.src.indexOf(b.srcI))+1)%5];paintScene();}
     else if(drag.m==="p"&&inRocker(svgPt(e))){
       b.power=!b.power;
@@ -31738,8 +31875,13 @@ function paintGalv2Stage2(session){
       const dg=dialDeg(svgPt(e),dDrag.d);
       if(dg!==s2[dDrag.d.set][dDrag.d.ix]){s2[dDrag.d.set][dDrag.d.ix]=dg;dDrag.moved=true;}
     });
-    svg.addEventListener("pointerup",()=>{
+    svg.addEventListener("pointerup",e=>{
       if(!dDrag)return;
+      /* The release point is run through the drag math first
+         (Round 5 drag audit), so a genuine drag landing with the
+         pointerup itself is not read as a tap. */
+      const dg=dialDeg(svgPt(e),dDrag.d);
+      if(dg!==s2[dDrag.d.set][dDrag.d.ix]){s2[dDrag.d.set][dDrag.d.ix]=dg;dDrag.moved=true;}
       if(!dDrag.moved)s2[dDrag.d.set][dDrag.d.ix]=(s2[dDrag.d.set][dDrag.d.ix]+1)%10;
       dDrag=null;
       paintGalv2Stage2(session);
@@ -32563,9 +32705,12 @@ function buildAcBench(session){
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    const p=svgPt(e);
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup before the tap logic (Round 5 drag
+     audit): a genuine drag whose travel arrives with the pointerup
+     itself must land on its detent (or its trigger level), not be
+     read as a tap and stepped — or, for the trigger knob, reset. */
+  const applyDrag=p=>{
     if(drag.m==="f"){
       const ix=detentIx(p,76,398);
       if(LAB_AC.freqs[ix]!==b.f){b.f=LAB_AC.freqs[ix];drag.moved=true;paintSoon();}
@@ -32578,9 +32723,14 @@ function buildAcBench(session){
       const nt=acRoundDiv(a/135*4);
       if(nt!==b.trig){b.trig=nt;drag.moved=true;if(acTrigOK(b))b.trigPhase=0;paintSoon();}
     }
-  });
-  svg.addEventListener("pointerup",()=>{
+  };
+  svg.addEventListener("pointermove",e=>{
     if(!drag)return;
+    applyDrag(svgPt(e));
+  });
+  svg.addEventListener("pointerup",e=>{
+    if(!drag)return;
+    applyDrag(svgPt(e));
     if(drag.m==="f"&&!drag.moved){b.f=LAB_AC.freqs[(Math.max(0,LAB_AC.freqs.indexOf(b.f))+1)%5];paintScene();}
     else if(drag.m==="v"&&!drag.moved){b.vd2=LAB_AC.vd2s[(Math.max(0,LAB_AC.vd2s.indexOf(b.vd2))+1)%5];paintScene();}
     else if(drag.m==="t"&&!drag.moved){b.trig=0;b.trigPhase=0;paintScene();}
@@ -33255,9 +33405,11 @@ function buildRlc2Bench(session){
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    const p=svgPt(e);
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup before the tap logic (Round 5 drag
+     audit): a genuine drag whose travel arrives with the pointerup
+     itself must land, not be read as a tap and stepped. */
+  const applyDrag=p=>{
     if(drag.m==="c"){
       const a=circDeg(p,70,398);let d=a-drag.last;
       if(d>180)d-=360;if(d<-180)d+=360;
@@ -33278,9 +33430,14 @@ function buildRlc2Bench(session){
       const ix=detentIx(p,640,378);
       if(LAB_RLC.vds[ix]!==b.vd){b.vd=LAB_RLC.vds[ix];drag.moved=true;paintSoon();}
     }
-  });
-  svg.addEventListener("pointerup",()=>{
+  };
+  svg.addEventListener("pointermove",e=>{
     if(!drag)return;
+    applyDrag(svgPt(e));
+  });
+  svg.addEventListener("pointerup",e=>{
+    if(!drag)return;
+    applyDrag(svgPt(e));
     if(drag.m==="c"&&!drag.moved){b.f=b.f>=LAB_RLC.fMax?LAB_RLC.fMin:b.f+10;autoRange();paintScene();}
     else if(drag.m==="n"&&!drag.moved){if(b.fine!==0){b.fine=0;autoRange();}paintScene();}
     else if(drag.m==="v"&&!drag.moved){b.vd=LAB_RLC.vds[(Math.max(0,LAB_RLC.vds.indexOf(b.vd))+1)%5];paintScene();}
@@ -33752,10 +33909,10 @@ function buildTrBench(session){
       return;
     }
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
-    const p=svgPt(e);
+  /* The knob math past the buttons guard, factored out so the
+     release point can be run through it at pointerup (Round 5 drag
+     audit). */
+  const applyK=p=>{
     if(drag.m==="k"){
       const r=Math.hypot(p.x-76,p.y-398);
       if(r<14)return;
@@ -33767,8 +33924,17 @@ function buildTrBench(session){
       while(drag.acc>=16.875){drag.acc-=16.875;setDetent(detentOf()+1);}
       while(drag.acc<=-16.875){drag.acc+=16.875;setDetent(detentOf()-1);}
     }
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
+    applyK(svgPt(e));
   });
-  svg.addEventListener("pointerup",()=>{drag=null;});
+  svg.addEventListener("pointerup",e=>{
+    if(!drag)return;
+    applyK(svgPt(e));
+    drag=null;
+  });
   svg.addEventListener("pointercancel",()=>{drag=null;});
   q("#trRecord").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
@@ -34769,17 +34935,25 @@ function paintEqData(session){
     scaleSvg.addEventListener("pointerdown",e=>{
       const px=svgCm(e);
       const dA=Math.abs(px-X(C.curA)),dB=Math.abs(px-X(C.curB));
-      dragCur=dA<=dB?"A":"B";
-      if(Math.min(dA,dB)>26){dragCur=null;return;}
+      const w=dA<=dB?"A":"B";
+      if(Math.min(dA,dB)>26)return;
+      /* The cursor keeps its grab offset (Round 5 drag audit): the
+         grab tolerance is 26 units, and the absolute mapping used
+         to snap the cursor by up to 26/36 cm at the press itself.
+         The release point is applied at pointerup as well. */
+      dragCur={w:w,off:px-X(w==="A"?C.curA:C.curB)};
       try{scaleSvg.setPointerCapture(e.pointerId);}catch(err){}
-      setCur(dragCur,(px-180)/36);
       e.preventDefault();
     });
     scaleSvg.addEventListener("pointermove",e=>{
       if(!dragCur)return;
-      setCur(dragCur,(svgCm(e)-180)/36);
+      setCur(dragCur.w,(svgCm(e)-dragCur.off-180)/36);
     });
-    scaleSvg.addEventListener("pointerup",()=>{dragCur=null;});
+    scaleSvg.addEventListener("pointerup",e=>{
+      if(!dragCur)return;
+      setCur(dragCur.w,(svgCm(e)-dragCur.off-180)/36);
+      dragCur=null;
+    });
     scaleSvg.addEventListener("pointercancel",()=>{dragCur=null;});
   }
   const eHint=wrap.querySelector("#eqEHint"),eRes=wrap.querySelector("#eqERes");
@@ -35407,10 +35581,10 @@ function buildMotBench(session){
       return;
     }
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
-    const p=svgPt(e);
+  /* The knob math past the buttons guard, factored out so the
+     release point can be run through it at pointerup (Round 5 drag
+     audit). */
+  const applyK=p=>{
     if(drag.m==="k"){
       const a=knobAng(p);let d=a-drag.last;
       if(d>180)d-=360;if(d<-180)d+=360;
@@ -35419,8 +35593,17 @@ function buildMotBench(session){
       while(drag.acc>=stepA){drag.acc-=stepA;setDet(detOf()+1);}
       while(drag.acc<=-stepA){drag.acc+=stepA;setDet(detOf()-1);}
     }
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
+    applyK(svgPt(e));
   });
-  svg.addEventListener("pointerup",()=>{drag=null;});
+  svg.addEventListener("pointerup",e=>{
+    if(!drag)return;
+    applyK(svgPt(e));
+    drag=null;
+  });
   svg.addEventListener("pointercancel",()=>{drag=null;});
   q("#motRecord").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
@@ -35991,14 +36174,23 @@ function buildDioBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
+    applyKnob(p);
+  });
+  /* The knob math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyKnob=p=>{
     const phi=phiK(p);
     let d=phi-drag.lastPhi;
     if(d>180)d-=360;else if(d<-180)d+=360;
     drag.acc+=d;drag.lastPhi=phi;
     setVs(drag.startV-drag.acc*DIO_KNOB.vd);
     paintSoon();
-  });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p)applyKnob(p);}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#dioScene");
@@ -37270,6 +37462,11 @@ function buildTstBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
+    applyDrag(p);
+  });
+  /* The knob math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyDrag=p=>{
     const K=drag.which==="Ib"?TST2_KNOB_IB:TST2_KNOB_V;
     const phi=Math.atan2(-(p.y-K.y),p.x-K.x)*180/Math.PI;
     let d=phi-drag.lastPhi;
@@ -37278,8 +37475,12 @@ function buildTstBench(session){
     if(drag.which==="Ib")setIb(drag.startV-drag.acc*TST2_KNOB_IB.vd);
     else setV(drag.startV-drag.acc*TST2_KNOB_V.vd);
     paintSoon();
-  });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p)applyDrag(p);}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#tstScene");
@@ -37880,10 +38081,20 @@ function buildLdrBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    setD((LDR2_RAIL.x0-(p.x-drag.grabDx))/LDR2_RAIL.pxPerCm);
+    applyDrag(p);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  /* The carriage drag is relative already (grabDx); the release
+     point is run through the same math at pointerup so the final
+     segment is never swallowed (Round 5 drag audit). */
+  const applyDrag=p=>{
+    setD((LDR2_RAIL.x0-(p.x-drag.grabDx))/LDR2_RAIL.pxPerCm);
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p){applyDrag(p);paintSoon();}}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#ldrScene");
@@ -38670,9 +38881,14 @@ function buildFilmBench(session){
     const distC=Math.hypot(p.x-330,p.y-296);
     const phi=Math.atan2(p.x-330,-(p.y-296))*180/Math.PI;
     if(distC>=36&&distC<=196&&Math.abs(phi)>=4&&Math.abs(phi)<=78){
-      drag={role:"stage"};
+      /* SWEEP FIX ROUND 5: the annulus path used to map the
+         pointer ABSOLUTELY (ang = |phi|), but its hit region is
+         the whole annulus sector, not just the drawn arm, so a
+         grab on empty annulus space snapped the stage angle at
+         the press itself. It now takes the same relative path
+         as the rest of the disc (H6b below). */
+      drag={role:"stageRel",grabPhi:phi,startAng:sm.ang};
       b.sel="stage";
-      sm.ang=angFromPt(p);
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
       paintSoon();
@@ -38689,8 +38905,7 @@ function buildFilmBench(session){
          stage follows the pointer's angular travel around
          the centre from the grab point, mirrored at the
          centre like the absolute path's |phi| mapping, so
-         the stage never jumps on the grab itself. The
-         annulus path above is unchanged. */
+         the stage never jumps on the grab itself. */
       drag={role:"stageRel",grabPhi:phi,startAng:sm.ang};
       b.sel="stage";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
@@ -38698,22 +38913,27 @@ function buildFilmBench(session){
       paintSoon();
     }
   });
+  /* The stage math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit; the move handler's
+     buttons guard is a move-only concern). */
+  const applyStage=p=>{
+    const phi=Math.atan2(p.x-330,-(p.y-296))*180/Math.PI;
+    let d=phi-drag.grabPhi;
+    if(d>180)d-=360;else if(d<-180)d+=360;
+    const sgn=drag.grabPhi<0?-1:1;
+    smp().ang=Math.max(10,Math.min(65,Math.round(drag.startAng+sgn*d)));
+    paintSoon();
+  };
   svg.addEventListener("pointermove",e=>{
     if(!drag)return;
     if(!(e.buttons&1)){drag=null;paintAll();return;}
-    const p=svgPt(e);
-    if(drag.role==="stageRel"){
-      const phi=Math.atan2(p.x-330,-(p.y-296))*180/Math.PI;
-      let d=phi-drag.grabPhi;
-      if(d>180)d-=360;else if(d<-180)d+=360;
-      const sgn=drag.grabPhi<0?-1:1;
-      smp().ang=Math.max(10,Math.min(65,Math.round(drag.startAng+sgn*d)));
-    }else{
-      smp().ang=angFromPt(p);
-    }
-    paintSoon();
+    applyStage(svgPt(e));
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup")applyStage(svgPt(e));
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#filmScene");
@@ -39919,32 +40139,43 @@ function buildWedge2Bench(session){
       return;
     }
     if(p.x>=384&&p.x<=690&&p.y>=360&&p.y<=428){
-      drag={role:"micro"};
+      /* Both drags keep their grab offset (via the shipped inverse
+         maps), so grabbing the strip away from the standing marker
+         never snaps the value (Round 5 drag audit). */
+      drag={role:"micro",off:p.x-wedge2MicroX(sm.microPos)};
       b.sel="micro";
-      sm.microPos=wedge2MicroFromX(p.x);
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
       paintSoon();
       return;
     }
     if(p.x>=30&&p.x<=690&&p.y>=140&&p.y<=360){
-      drag={role:"hair"};
+      drag={role:"hair",off:p.x-wedge2HairX(sm.pos)};
       b.sel="hair";
-      sm.pos=wedge2PosFromX(p.x);
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
       paintSoon();
     }
   });
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (the move handler's buttons guard is a
+     move-only concern, so the release replay bypasses it). */
+  const applyDrag=p=>{
+    const sm=smp();
+    if(drag.role==="hair")sm.pos=wedge2PosFromX(p.x-drag.off);
+    else sm.microPos=wedge2MicroFromX(p.x-drag.off);
+    paintSoon();
+  };
   svg.addEventListener("pointermove",e=>{
     if(!drag)return;
     if(!(e.buttons&1)){drag=null;paintAll();return;}
-    const p=svgPt(e),sm=smp();
-    if(drag.role==="hair")sm.pos=wedge2PosFromX(p.x);
-    else sm.microPos=wedge2MicroFromX(p.x);
-    paintSoon();
+    applyDrag(svgPt(e));
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup")applyDrag(svgPt(e));
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#wedgeScene");
@@ -40342,7 +40573,10 @@ function buildSlit2Bench(session){
     }
     const scrX=slit2ScrX(sm.D);
     if(p.x>=scrX-30&&p.x<=scrX+30&&p.y>=144&&p.y<=256){
-      drag={role:"screen"};
+      /* Both drags keep their grab offset, so grabbing away from
+         the standing position never snaps the value (Round 5 drag
+         audit); the marker's target pick at the press is unchanged. */
+      drag={role:"screen",off:p.x-scrX};
       b.sel="screen";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
@@ -40350,31 +40584,40 @@ function buildSlit2Bench(session){
       return;
     }
     if(p.x>=100&&p.x<=620&&p.y>=256&&p.y<=424){
-      drag={role:"marker"};
+      drag={role:"marker",off:p.x-(SLIT2.cxS+sm.marker*SLIT2.pxMm)};
       b.sel="marker";
       const hw=slit2BracketHW(sm)+10;
       if(Math.abs(p.x-slit2Tx(sm,"L"))<=hw)sm.target="L";
       else if(Math.abs(p.x-slit2Tx(sm,"R"))<=hw)sm.target="R";
-      sm.marker=slit2MarkerFromX(p.x);
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
       paintSoon();
     }
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(!(e.buttons&1)){drag=null;paintAll();return;}
-    const p=svgPt(e),sm=smp();
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (the move handler's buttons guard is a
+     move-only concern, so the release replay bypasses it). */
+  const applyDrag=p=>{
+    const sm=smp();
     if(drag.role==="marker"){
       const hw=slit2BracketHW(sm)+10;
       if(Math.abs(p.x-slit2Tx(sm,"L"))<=hw)sm.target="L";
       else if(Math.abs(p.x-slit2Tx(sm,"R"))<=hw)sm.target="R";
-      sm.marker=slit2MarkerFromX(p.x);
+      sm.marker=slit2MarkerFromX(p.x-drag.off);
     }
-    else applyScreenX(sm,p.x);
+    else applyScreenX(sm,p.x-drag.off);
     paintSoon();
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    applyDrag(svgPt(e));
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup")applyDrag(svgPt(e));
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#slitScene");
@@ -41132,19 +41375,29 @@ function buildSpecBench(session){
     if(Math.hypot(p.x-TC.x,p.y-TC.y)<=54){fitSample((b.ix+1)%4);return;}
     const distC=Math.hypot(p.x-P.x,p.y-P.y),a0=ptAng(p);
     if(distC>=58&&distC<=218&&a0>=-12&&a0<=60){
-      drag={role:"tel"};b.sel="tel";setAng(a0);
+      /* The telescope keeps its grab offset in angle, exactly as
+         Exp 37's does (Round 5 drag audit): grabbing the annulus
+         away from the arm never snaps the angle. */
+      drag={role:"tel",off:a0-sm.ang};b.sel="tel";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
       paintSoon();
     }
   });
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (the move handler's buttons guard is a
+     move-only concern, so the release replay bypasses it). */
+  const applyDrag=p=>{setAng(ptAng(p)-drag.off);paintSoon();};
   svg.addEventListener("pointermove",e=>{
     if(!drag)return;
     if(!(e.buttons&1)){drag=null;paintAll();return;}
-    setAng(ptAng(svgPt(e)));
-    paintSoon();
+    applyDrag(svgPt(e));
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup")applyDrag(svgPt(e));
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#specScene");
@@ -41571,10 +41824,14 @@ function buildLaserBench(session){
       return;
     }
     if(p.x>=185&&p.x<=535&&p.y>=192&&p.y<=388){
-      drag={role:"marker",pid:e.pointerId};
+      /* The marker keeps its grab offset, so grabbing the screen
+         away from the standing marker never snaps it (Round 5 drag
+         audit); the mirror and micrometer drags are relative
+         already and only gain the release application below. */
+      drag={role:"marker",pid:e.pointerId,off:p.x-(360+u.marker*1.7)};
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
-      setMarker(p.x);paintSoon();
+      paintSoon();
       return;
     }
     const mirY=452-(u.mx-u.x0)*6;
@@ -41607,8 +41864,14 @@ function buildLaserBench(session){
        interactions (the rail snap, the marker) kept
        working. A stale drag is cleared at the next
        pointerdown instead (see above). */
-    const p=svgPt(e),u=lzUnit(b);
-    if(drag.role==="marker"){setMarker(p.x);paintSoon();}
+    const p=svgPt(e);
+    applyDrag(p);
+  });
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyDrag=p=>{
+    const u=lzUnit(b);
+    if(drag.role==="marker"){setMarker(p.x-drag.off);paintSoon();}
     else if(drag.role==="screen"){
       const nd=Math.abs(p.x-(120+b.L1*144))<=Math.abs(p.x-(120+b.L2*144))?"L1":"L2";
       if(nd!==u.dist){u.dist=nd;b.target="E";paintSoon();}
@@ -41623,8 +41886,12 @@ function buildLaserBench(session){
       b.target=michV(u,u.mx)<=0?"W":"C";
       paintSoon();
     }
-  });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p)applyDrag(p);}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#lzScene");
@@ -42057,10 +42324,13 @@ function buildFibreBench(session){
       return;
     }
     if(p.x>=390&&p.x<=700&&p.y>=148&&p.y<=344){
-      drag={role:"marker"};
+      /* The marker keeps its grab offset (it stands at
+         545 + marker x 2), so grabbing the screen away from it
+         never snaps it (Round 5 drag audit). */
+      drag={role:"marker",off:p.x-(545+cart.marker*2)};
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
-      setMarker(p.x);paintSoon();
+      paintSoon();
       return;
     }
     if(Math.hypot(p.x-230,p.y-448)<=52){fitCart(((b.fib||0)+1)%3);return;}
@@ -42077,9 +42347,16 @@ function buildFibreBench(session){
   svg.addEventListener("pointermove",e=>{
     if(!drag)return;
     if(!(e.buttons&1)){drag=null;paintAll();return;}
-    if(drag.role==="marker"){setMarker(svgPt(e).x);paintSoon();}
+    if(drag.role==="marker"){setMarker(svgPt(e).x-drag.off);paintSoon();}
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  /* The release point is applied before the drag ends, so the
+     final segment of a drag is never swallowed (the move handler's
+     buttons guard is a move-only concern). */
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&drag.role==="marker"){setMarker(svgPt(e).x-drag.off);paintSoon();}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#fibScene");
@@ -43543,6 +43820,12 @@ function buildPeBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
+    applyDrag(p);
+    paintSoon();
+  });
+  /* The knob math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyDrag=p=>{
     if(drag.role==="coarse"){
       const phi=phiC(p);
       let d=phi-drag.lastPhi;
@@ -43556,9 +43839,12 @@ function buildPeBench(session){
       drag.acc+=d;drag.lastPhi=phi;
       b.vf=Math.max(-10,Math.min(10,Math.round(drag.startVf-drag.acc*0.15)));
     }
-    paintSoon();
-  });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p)applyDrag(p);}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#peScene");
@@ -44025,11 +44311,13 @@ function buildEmBench(session){
     }
     const mx=EX+b.marker*PX;
     if((Math.abs(p.x-mx)<=16&&p.y>=128&&p.y<=472)||(p.x>=92&&p.x<=480&&p.y>=432&&p.y<=478)){
-      drag={role:"mark",pid:e.pointerId};
+      /* The marker keeps its grab offset, so grabbing the ruler
+         strip away from the standing line never snaps it (Round 5
+         drag audit); the V knob is incremental already. */
+      drag={role:"mark",pid:e.pointerId,off:p.x-mx};
       b.sel="mark";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
-      setMarker(p.x);
       paintSoon();
       return;
     }
@@ -44067,8 +44355,14 @@ function buildEmBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
+    applyDrag(p);
+    paintSoon();
+  });
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyDrag=p=>{
     if(drag.role==="mark"){
-      setMarker(p.x);
+      setMarker(p.x-drag.off);
     }else if(drag.role==="V"){
       const phi=phiV(p);
       let d=phi-drag.lastPhi;
@@ -44088,9 +44382,12 @@ function buildEmBench(session){
          range and every recorded value are unchanged. */
       b.Vset=Math.max(100,Math.min(300,Math.round((drag.startV-drag.acc*(20/27))/10)*10));
     }
-    paintSoon();
-  });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p){applyDrag(p);paintSoon();}}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#emScene");
@@ -44554,6 +44851,14 @@ function buildPl40Bench(session){
     if(raw<-90)raw+=360;
     return Math.max(0,Math.min(90,Math.round(raw)));
   };
+  /* The unclamped pointer angle, for the relative drags below
+     (Round 5 drag audit): the discs turn by the pointer's travel
+     from the grab point, never by its absolute angle. */
+  const angRaw=(p,cx,cy)=>{
+    let raw=Math.atan2(p.x-cx,-(p.y-cy))*180/Math.PI;
+    if(raw<-90)raw+=360;
+    return raw;
+  };
   svg.addEventListener("pointerdown",e=>{
     if(session.finished)return;
     if(drag){
@@ -44588,20 +44893,18 @@ function buildPl40Bench(session){
     }
     const dA=Math.hypot(p.x-430,p.y-262);
     if(dA<=95){
-      drag={role:"ana",pid:e.pointerId};
+      drag={role:"ana",pid:e.pointerId,raw0:angRaw(p,430,262),startV:b.th};
       b.sel="ana";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
-      b.th=angFrom(p,430,262);
       paintSoon();
       return;
     }
     if(p.x>=298&&p.x<=422&&p.y>=458&&p.y<=590){
-      drag={role:"grid",pid:e.pointerId};
+      drag={role:"grid",pid:e.pointerId,raw0:angRaw(p,360,524),startV:b.gang};
       b.sel="grid";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
-      b.gang=angFrom(p,360,524);
       paintSoon();
       return;
     }
@@ -44615,11 +44918,23 @@ function buildPl40Bench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    if(drag.role==="ana")b.th=angFrom(p,430,262);
-    else if(drag.role==="grid")b.gang=angFrom(p,360,524);
+    applyDrag(p);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyDrag=p=>{
+    const cx=drag.role==="ana"?430:360,cy=drag.role==="ana"?262:524;
+    let d=angRaw(p,cx,cy)-drag.raw0;
+    if(d>180)d-=360;else if(d<-180)d+=360;
+    const v=Math.max(0,Math.min(90,Math.round(drag.startV+d)));
+    if(drag.role==="ana")b.th=v;else b.gang=v;
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p){applyDrag(p);paintSoon();}}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#mzScene");
@@ -49094,9 +49409,11 @@ function buildXrBench(session){
     const distHead=Math.hypot(p.x-ex,p.y-ey);
     let dAng=ptrAng(p)-b.ang;if(dAng>180)dAng-=360;else if(dAng<-180)dAng+=360;
     if((distC>=26&&distC<=124&&Math.abs(dAng)<=12)||distHead<=24){
-      drag={role:"arm",pid:e.pointerId};
+      /* The arm keeps its grab offset in angle (dAng, already
+         computed above), so grabbing it off its standing angle
+         never snaps it (Round 5 drag audit). */
+      drag={role:"arm",pid:e.pointerId,off:dAng};
       b.sel="arm";
-      setAng(ptrAng(p));
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       const sceneBox=q("#xrScene");if(sceneBox)sceneBox.focus();
       e.preventDefault();
@@ -49113,10 +49430,19 @@ function buildXrBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    if(drag.role==="arm")setAng(ptrAng(p));
+    applyDrag(p);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyDrag=p=>{
+    if(drag.role==="arm")setAng(ptrAng(p)-drag.off);
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p){applyDrag(p);paintSoon();}}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#xrScene");
@@ -51441,9 +51767,11 @@ function buildCmBench(session){
     const distHead=Math.hypot(p.x-ex,p.y-ey);
     let dAng=ptrAng(p)-thA;if(dAng>180)dAng-=360;else if(dAng<-180)dAng+=360;
     if((distC>=26&&distC<=124&&Math.abs(dAng)<=12)||distHead<=24){
-      drag={role:"arm",pid:e.pointerId};
+      /* The arm keeps its grab offset in angle (dAng, already
+         computed above), so grabbing it off its standing angle
+         never snaps it (Round 5 drag audit). */
+      drag={role:"arm",pid:e.pointerId,off:dAng};
       b.sel="arm";
-      setAng(ptrAng(p));
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       const sceneBox=q("#cmScene");if(sceneBox)sceneBox.focus();
       e.preventDefault();
@@ -51460,10 +51788,19 @@ function buildCmBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    if(drag.role==="arm")setAng(ptrAng(p));
+    applyDrag(p);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyDrag=p=>{
+    if(drag.role==="arm")setAng(ptrAng(p)-drag.off);
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p){applyDrag(p);paintSoon();}}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#cmScene");
@@ -52024,6 +52361,12 @@ function buildScBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
+    applyKnob(p);
+    paintSoon();
+  });
+  /* The knob math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyKnob=p=>{
     if(drag.role==="knob"){
       const a=knobAng(p);
       let d=a-drag.last;
@@ -52031,9 +52374,12 @@ function buildScBench(session){
       drag.last=a;drag.acc+=d;
       setTset(drag.startT+drag.acc*(LAB_SC.TMAX-LAB_SC.TMIN)/270);
     }
-    paintSoon();
-  });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();scMove();};
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p)applyKnob(p);}
+    drag=null;paintAll();scMove();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#scScene");
@@ -52537,9 +52883,12 @@ function buildStmBench(session){
     }
     const tx=tipXNow(),st=surfTopNow();
     if(b.tipIn!==false&&Math.abs(p.x-tx)<=20&&p.y>=40&&p.y<=st+8){
-      drag={role:"tip",pid:e.pointerId};
+      /* The tip drag keeps its grab offset in value space (the
+         difference of two on-grid values, so the 10 pm / 200 pm
+         grids are untouched): grabbing the band away from the tip
+         never snaps the gap or the scan (Round 5 drag audit). */
+      drag={role:"tip",pid:e.pointerId,offV:b.mode===1?b.gap-stmGapFromPx(st-p.y):b.scanX-stmScanFromPx(p.x)};
       b.sel="tip";
-      if(b.mode===1)setGap(stmGapFromPx(st-p.y));else setScan(stmScanFromPx(p.x));
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       const sceneBox=q("#stmScene");if(sceneBox)sceneBox.focus();
       e.preventDefault();
@@ -52556,13 +52905,22 @@ function buildStmBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    if(drag.role==="tip"){
-      if(b.mode===1)setGap(stmGapFromPx(surfTopNow()-p.y));
-      else setScan(stmScanFromPx(p.x));
-    }
+    applyDrag(p);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyDrag=p=>{
+    if(drag.role==="tip"){
+      if(b.mode===1)setGap(stmGapFromPx(surfTopNow()-p.y)+drag.offV);
+      else setScan(stmScanFromPx(p.x)+drag.offV);
+    }
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p){applyDrag(p);paintSoon();}}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#stmScene");
@@ -53418,8 +53776,11 @@ function buildNpBench(session){
       if(inRect(p,G.padR)){stepMarker(0.5,"padR");return;}
       const mx=npMarkerX(b.marker);
       if(Math.abs(p.x-mx)<=10&&p.y>=156&&p.y<=300){
-        drag={role:"marker",pid:e.pointerId};
-        b.sel="marker";setMarker(npMarkerVal(p.x));
+        /* Both drags keep their grab offset, so grabbing away from
+           the standing position never snaps the value (Round 5
+           drag audit). */
+        drag={role:"marker",pid:e.pointerId,off:p.x-mx};
+        b.sel="marker";
         try{svg.setPointerCapture(e.pointerId);}catch(err){}
         focusScene();e.preventDefault();paintSoon();
         return;
@@ -53431,9 +53792,8 @@ function buildNpBench(session){
       if(inRect(p,G.padYU)){stepCross("y",0.1,"padYU");return;}
       const hx=NP_GEOM.s2.cx+b.cx*NP_GEOM.s2.sc,hy=NP_GEOM.s2.cy-b.cy*NP_GEOM.s2.sc;
       if(p.x>=45&&p.x<=315&&p.y>=15&&p.y<=285&&(Math.abs(p.x-hx)<=9||Math.abs(p.y-hy)<=9||Math.hypot(p.x-hx,p.y-hy)<=18)){
-        drag={role:"cross",pid:e.pointerId};
+        drag={role:"cross",pid:e.pointerId,offX:p.x-hx,offY:p.y-hy};
         b.sel="cross";
-        const v=npCrossVal(p.x,p.y);setCross(v.x,v.y);
         try{svg.setPointerCapture(e.pointerId);}catch(err){}
         focusScene();e.preventDefault();paintSoon();
         return;
@@ -53449,11 +53809,20 @@ function buildNpBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    if(drag.role==="marker")setMarker(npMarkerVal(p.x));
-    else if(drag.role==="cross"){const v=npCrossVal(p.x,p.y);setCross(v.x,v.y);}
+    applyDrag(p);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paint();};
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyDrag=p=>{
+    if(drag.role==="marker")setMarker(npMarkerVal(p.x-drag.off));
+    else if(drag.role==="cross"){const v=npCrossVal(p.x-drag.offX,p.y-drag.offY);setCross(v.x,v.y);}
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p){applyDrag(p);paintSoon();}}
+    drag=null;paint();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   q("#npScene").addEventListener("keydown",e=>{
@@ -53994,23 +54363,27 @@ function buildRgBench(session){
       return;
     }
     if(inKnob(p,G.knobV)){
-      drag={role:"knobV",pid:e.pointerId};
-      b.sel="knobV";setV(rgKnobVal("V",p));
+      /* The knobs turn incrementally from the grab point (Round 5
+         drag audit): the same 270 degree sweep and the same grids,
+         but grabbing a knob away from its pointer never snaps the
+         value. The marker keeps its grab offset the same way. */
+      drag={role:"knobV",pid:e.pointerId,last:Math.atan2(p.x-G.knobV.cx,-(p.y-G.knobV.cy))*180/Math.PI,acc:0,startV:b.Vset};
+      b.sel="knobV";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       focusScene();e.preventDefault();paintSoon();
       return;
     }
     if(inKnob(p,G.knobB)){
-      drag={role:"knobB",pid:e.pointerId};
-      b.sel="knobB";setB(rgKnobVal("B",p));
+      drag={role:"knobB",pid:e.pointerId,last:Math.atan2(p.x-G.knobB.cx,-(p.y-G.knobB.cy))*180/Math.PI,acc:0,startV:b.B};
+      b.sel="knobB";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       focusScene();e.preventDefault();paintSoon();
       return;
     }
     const mx=rgMarkerX(b.marker);
     if(Math.abs(p.x-mx)<=10&&p.y>=4&&p.y<=262){
-      drag={role:"marker",pid:e.pointerId};
-      b.sel="marker";b.marker=rgMarkerVal(p.x);
+      drag={role:"marker",pid:e.pointerId,off:p.x-mx};
+      b.sel="marker";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       focusScene();e.preventDefault();paintSoon();
       return;
@@ -54025,12 +54398,28 @@ function buildRgBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    if(drag.role==="knobV")setV(rgKnobVal("V",p));
-    else if(drag.role==="knobB")setB(rgKnobVal("B",p));
-    else if(drag.role==="marker")b.marker=rgMarkerVal(p.x);
+    applyDrag(p);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paint();};
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyDrag=p=>{
+    if(drag.role==="knobV"||drag.role==="knobB"){
+      const k=drag.role==="knobV"?RG_GEOM.knobV:RG_GEOM.knobB;
+      const a=Math.atan2(p.x-k.cx,-(p.y-k.cy))*180/Math.PI;
+      let d=a-drag.last;
+      if(d>180)d-=360;else if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      if(drag.role==="knobV")setV(drag.startV+drag.acc*200/270);
+      else setB(drag.startV+drag.acc*1.8/270);
+    }
+    else if(drag.role==="marker")b.marker=rgMarkerVal(p.x-drag.off);
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p){applyDrag(p);paintSoon();}}
+    drag=null;paint();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   q("#rgScene").addEventListener("keydown",e=>{
@@ -54529,8 +54918,13 @@ function buildBlBench(session){
     const discs=[["A",BL_GEOM.discA],["B",BL_GEOM.discB]];
     for(const [which,G] of discs){
       if(Math.hypot(p.x-G.x,p.y-G.y)<=G.r+7){
-        drag={role:which,pid:e.pointerId};
-        setAngle(which,blAngleFromPt(G.x,G.y,p),"disc"+which);
+        /* The discs turn by the pointer's travel from the grab
+           point (Round 5 drag audit): the raw grab angle and the
+           standing angle are kept, and setAngle's own 0 to 180
+           clamp and 0.5 degree grid apply as before, so grabbing
+           a disc away from its pointer never snaps it. */
+        let raw0=Math.atan2(p.x-G.x,-(p.y-G.y))*180/Math.PI;if(raw0<0)raw0+=360;
+        drag={role:which,pid:e.pointerId,raw0:raw0,startA:which==="A"?b.aA:b.aB};
         try{svg.setPointerCapture(e.pointerId);}catch(err){}
         focusScene();e.preventDefault();paintSoon();
         return;
@@ -54546,11 +54940,23 @@ function buildBlBench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    const G=drag.role==="A"?BL_GEOM.discA:BL_GEOM.discB;
-    setAngle(drag.role,blAngleFromPt(G.x,G.y,p),"disc"+drag.role);
+    applyDrag(p);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paint();paintPanel();};
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyDrag=p=>{
+    const G=drag.role==="A"?BL_GEOM.discA:BL_GEOM.discB;
+    let raw=Math.atan2(p.x-G.x,-(p.y-G.y))*180/Math.PI;if(raw<0)raw+=360;
+    let d=raw-drag.raw0;
+    if(d>180)d-=360;else if(d<-180)d+=360;
+    setAngle(drag.role,drag.startA+d,"disc"+drag.role);
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p){applyDrag(p);paintSoon();}}
+    drag=null;paint();paintPanel();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   q("#blScene").addEventListener("keydown",e=>{
@@ -55261,9 +55667,12 @@ function buildWsBench(session){
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    const p=svgPt(e);
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup before the tap checks (Round 5 drag
+     audit): a genuine rotation whose travel arrives with the
+     pointerup itself earns its detents instead of being read as a
+     tap and stepped. */
+  const applyDrag=p=>{
     if(drag.m==="d"){
       const a=angOf(p,dialCx(drag.i),118);let d=a-drag.last;
       if(d>180)d-=360;if(d<-180)d+=360;
@@ -55285,10 +55694,15 @@ function buildWsBench(session){
       drag.last=a;drag.acc+=d;
       if(Math.abs(drag.acc)>45&&!drag.tog){drag.tog=true;toggleRange();}
     }
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    applyDrag(svgPt(e));
   });
   svg.addEventListener("pointerup",e=>{
     if(!drag)return;
     const p=svgPt(e);
+    if(drag.m==="d"||drag.m==="r"||drag.m==="g")applyDrag(p);
     if(drag.m==="p"&&p.x>=152&&p.x<=210&&p.y>=348&&p.y<=422){
       b.power=!b.power;paintScene();
       hint.textContent=b.power
@@ -55947,25 +56361,37 @@ function buildPrBench(session){
     }
     const distC=Math.hypot(p.x-P.x,p.y-P.y);
     if(distC<=64){drag={role:"tbl",startAng:ptAng(p),startRho:sm.rho};b.sel="tbl";}
-    else if(distC>=70&&distC<=212){drag={role:"tel"};b.sel="tel";sm.tel=Math.max(-70,Math.min(70,prRound1(ptAng(p))));}
+    else if(distC>=70&&distC<=212){drag={role:"tel",off:ptAng(p)-sm.tel};b.sel="tel";}
     else return;
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
     paintSoon();
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(!(e.buttons&1)){drag=null;paintAll();return;}
-    const p=svgPt(e),sm=smp();
-    if(drag.role==="tel")sm.tel=Math.max(-70,Math.min(70,prRound1(ptAng(p))));
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit): the telescope
+     keeps its grab offset in angle, the table was relative
+     already; the move handler's buttons guard is a move-only
+     concern, so the release replay bypasses it. */
+  const applyDrag=p=>{
+    const sm=smp();
+    if(drag.role==="tel")sm.tel=Math.max(-70,Math.min(70,prRound1(ptAng(p)-drag.off)));
     else{
       let dA=ptAng(p)-drag.startAng;
       if(dA>180)dA-=360;if(dA<-180)dA+=360;
       sm.rho=prRound1(Math.max(LAB_PRISM.RHO_MIN,Math.min(LAB_PRISM.RHO_MAX,drag.startRho+dA)));
     }
     paintSoon();
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    applyDrag(svgPt(e));
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup")applyDrag(svgPt(e));
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#prScene");
@@ -56649,8 +57075,10 @@ function buildSonoBench(session){
       focusScene();return;
     }
     if(Math.abs(p.x-bx)<=13&&p.y>=84&&p.y<=152){
-      drag={role:"bridge",pid:e.pointerId};
-      b.sel="bridge";b.L=sonoXtoL(p.x);
+      /* The bridge keeps its grab offset, so grabbing its band off
+         centre never snaps the length (Round 5 drag audit). */
+      drag={role:"bridge",pid:e.pointerId,off:p.x-bx};
+      b.sel="bridge";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       focusScene();e.preventDefault();
       return;
@@ -56667,9 +57095,18 @@ function buildSonoBench(session){
        animation loop repaints the scene from the bench L
        every frame, so the dragged bridge follows the hand. */
     const p=svgPt(e);
-    if(drag.role==="bridge")b.L=sonoXtoL(p.x);
+    applyDrag(p);
   });
-  const endDrag=()=>{if(!drag)return;drag=null;sceneKey="";paintScene();};
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyDrag=p=>{
+    if(drag.role==="bridge")b.L=sonoXtoL(p.x-drag.off);
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p)applyDrag(p);}
+    drag=null;sceneKey="";paintScene();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   q("#snScene").addEventListener("keydown",e=>{
@@ -64683,7 +65120,10 @@ function buildCuBench(session){
     if(inRheo(p)){
       if(b.phase!=="ready"){hint.textContent=T("الريوستات يعمل في خطوة ضبط التيار قبل بدء الترسيب فقط، حتى يثبت تيار التشغيل الواحد من أوله إلى آخره.","The rheostat works in the current setting step before the deposition starts only, so that the current of a single run stays fixed from its start to its end.");return;}
       if(session.finished)return;
-      drag={m:"r"};setRheo(p.x);paintSoon();
+      /* The wiper keeps its grab offset (its standing x is
+         392 + f x 136), so grabbing the rod away from the wiper
+         never snaps the current (Round 5 drag audit). */
+      drag={m:"r",off:p.x-(392+(Math.max(LAB_CU.IMIN,Math.min(LAB_CU.IMAX,b.Iset))-LAB_CU.IMIN)/(LAB_CU.IMAX-LAB_CU.IMIN)*136)};
     }
     else if(inSwitch(p))drag={m:"s"};
     else if(b.phase==="weigh1"&&inBalance(p)){weigh();return;}
@@ -64694,10 +65134,13 @@ function buildCuBench(session){
   });
   svg.addEventListener("pointermove",e=>{
     if(!drag||drag.m!=="r")return;
-    setRheo(svgPt(e).x);paintSoon();
+    setRheo(svgPt(e).x-drag.off);paintSoon();
   });
   svg.addEventListener("pointerup",e=>{
     if(!drag)return;
+    /* The release point is applied too, so the final segment of a
+       wiper drag is never swallowed. */
+    if(drag.m==="r"){setRheo(svgPt(e).x-drag.off);paintSoon();}
     if(drag.m==="s"&&inSwitch(svgPt(e))){
       if(b.phase==="ready")startRun();
       else if(b.phase==="run")stopRun();
@@ -66096,7 +66539,10 @@ function buildLaBench(session){
     if(tk>=0){fitCell(tk);e.preventDefault();return;}
     if(inWiper(p)){
       if(s.phase!=="discharge"||s.connected){hint.textContent=T("ممسحة الحمل تعمل في خطوة ضبط التيار قبل توصيل الحمل فقط، حتى يثبت تيار القياس الواحد من أوله إلى آخره.","The load wiper works in the current setting step before the load is connected only, so that the current of a single run stays fixed from its start to its end.");return;}
-      drag={m:"w"};setLoad(p.x);paintSoon();
+      /* The wiper keeps its grab offset (the standing load stands at
+         520 + ix x 29.6), so grabbing the track away from the wiper
+         never snaps the load (Round 5 drag audit). */
+      drag={m:"w",off:p.x-(520+LOADS6.indexOf(la2Sample(b).load)*29.6)};
     }
     else if(inSwitch(p))drag={m:"s"};
     else if(inHydro(p)){doMeasure();return;}
@@ -66113,10 +66559,13 @@ function buildLaBench(session){
   });
   svg.addEventListener("pointermove",e=>{
     if(!drag||drag.m!=="w")return;
-    setLoad(svgPt(e).x);paintSoon();
+    setLoad(svgPt(e).x-drag.off);paintSoon();
   });
   svg.addEventListener("pointerup",e=>{
     if(!drag)return;
+    /* The release point is applied too, so the final segment of a
+       wiper drag is never swallowed. */
+    if(drag.m==="w"){setLoad(svgPt(e).x-drag.off);paintSoon();}
     if(drag.m==="s"&&inSwitch(svgPt(e))){
       const s=la2Sample(b);
       if(s.phase==="discharge"&&!s.connected)doConnect();
@@ -66891,7 +67340,14 @@ function buildAvBench(session){
        hover over the scene jump the setting: a drag counts
        only while the pointer is actually held down and moving */
     if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;return;}
-    const p=svgPt(e);
+    applyDrag(svgPt(e));
+  });
+  /* The drag math past the buttons guard, factored out so the
+     release point can be run through it at pointerup (Round 5 drag
+     audit): the guard is a move-only concern, so the release replay
+     bypasses it, and a rotation whose travel arrives with the
+     pointerup itself still earns its steps / its detent. */
+  const applyDrag=p=>{
     if(drag.m==="z"){
       /* fine, regular gearing around zero: pointer angles are
          read only out at a sane radius from the hub (near the
@@ -66929,10 +67385,12 @@ function buildAvBench(session){
       if(Math.abs(drag.acc)>8)drag.moved=true;
       if(drag.moved){const nd=nearestDet(a);if(nd.m!==b.range)setRange(nd.m);}
     }
-  });
+  };
   svg.addEventListener("pointerup",e=>{
     if(!drag)return;
-    const p=svgPt(e),m=drag.m,wasMoved=drag.moved;drag=null;
+    const p=svgPt(e);
+    applyDrag(p);
+    const m=drag.m,wasMoved=drag.moved;drag=null;
     if(m==="r"&&!wasMoved&&Math.hypot(p.x-RC.x,p.y-RC.y)<=58){
       const ix=DETS.findIndex(d=>d.m===b.range);
       setRange(DETS[(ix+1)%DETS.length].m);
@@ -67559,10 +68017,14 @@ function buildScoBench(session){
       return;
     }
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(e.buttons!==undefined&&(e.buttons&1)===0){if(drag.m==="c")endDrag();else drag=null;return;}
-    const p=svgPt(e);
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit): a decisive flick
+     whose final travel arrives with the pointerup itself must
+     complete the throw, not be judged incomplete, and the knob's
+     final rotation segment earns its detents the same way. The
+     buttons-guard end path stays as it was (an abort, not a
+     release), and pointercancel applies nothing. */
+  const applyDrag=p=>{
     if(drag.m==="c"){
       const dx=p.x-drag.x0;
       const need=b.mode==="pull"?200:170;
@@ -67576,8 +68038,18 @@ function buildScoBench(session){
       while(drag.acc>=stepA){drag.acc-=stepA;setDet(detOf()+1);}
       while(drag.acc<=-stepA){drag.acc+=stepA;setDet(detOf()-1);}
     }
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){if(drag.m==="c")endDrag();else drag=null;return;}
+    applyDrag(svgPt(e));
   });
-  svg.addEventListener("pointerup",()=>{if(drag&&drag.m==="c")endDrag();else drag=null;});
+  svg.addEventListener("pointerup",e=>{
+    if(!drag)return;
+    if(drag.m==="c"){applyDrag(svgPt(e));endDrag();}
+    else if(drag.m==="k"){applyDrag(svgPt(e));drag=null;}
+    else drag=null;
+  });
   svg.addEventListener("pointercancel",()=>{if(drag&&drag.m==="c")endDrag();else drag=null;});
   /* Keyboard path for the same hand movement: Enter performs
      one decisive movement at once, and repeated ArrowRight or
@@ -68330,10 +68802,11 @@ function buildSmaBench(session){
       return;
     }
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;paint();return;}
-    const p=svgPt(e);
+  /* The drag math past the buttons guard, factored out so the
+     release point can be run through it at pointerup (Round 5 drag
+     audit): both drags are relative already, but the final segment
+     was swallowed. The guard is a move-only concern. */
+  const applyDrag=p=>{
     if(drag.m==="p"){
       b.x=Math.max(0,Math.min(LAB_SMA.XMAX,Math.round(drag.xs+(p.x-drag.x0)/7.2)));
       paintSoon();
@@ -68345,8 +68818,17 @@ function buildSmaBench(session){
       while(drag.acc>=stepA){drag.acc-=stepA;setDet(detOf()+1);}
       while(drag.acc<=-stepA){drag.acc+=stepA;setDet(detOf()-1);}
     }
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;paint();return;}
+    applyDrag(svgPt(e));
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paint();};
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup")applyDrag(svgPt(e));
+    drag=null;paint();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   /* Keyboard path for the same hand movement on the probe. */
@@ -69127,10 +69609,11 @@ function buildCaxBench(session){
       return;
     }
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;paint();return;}
-    const p=svgPt(e);
+  /* The drag math past the buttons guard, factored out so the
+     release point can be run through it at pointerup (Round 5 drag
+     audit): both drags are relative already, but the final segment
+     was swallowed. The guard is a move-only concern. */
+  const applyDrag=p=>{
     if(drag.m==="p"){
       b.x=Math.max(-LAB_CAX.XMAX,Math.min(LAB_CAX.XMAX,Math.round(drag.xs+(p.x-drag.x0)/9.5)));
       b.offS=Math.max(-2,Math.min(2,Math.round(drag.os+(p.y-drag.y0)/9.5)));
@@ -69144,8 +69627,17 @@ function buildCaxBench(session){
       while(drag.acc>=stepA){drag.acc-=stepA;setDet(detOf()+1);}
       while(drag.acc<=-stepA){drag.acc+=stepA;setDet(detOf()-1);}
     }
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(e.buttons!==undefined&&(e.buttons&1)===0){drag=null;paint();return;}
+    applyDrag(svgPt(e));
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paint();};
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup")applyDrag(svgPt(e));
+    drag=null;paint();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   /* Keyboard path for the same hand movement on the probe. */
@@ -69837,22 +70329,35 @@ function buildFocBench(session){
     if(p.x>=552&&p.x<=700&&p.y>=18&&p.y<=138){swapElement();return;}
     const st=focState(b);
     const oxp=foc2X(st.obj),sxp=foc2X(st.scr);
-    if(Math.abs(p.x-oxp)<=31&&p.y>=118&&p.y<=334){drag={role:"o"};b.sel="o";}
-    else if(Math.abs(p.x-sxp)<=31&&p.y>=118&&p.y<=334){drag={role:"s"};b.sel="s";}
+    /* Both carriages keep their grab offset (Round 5 drag audit):
+       the hit band is 31 units wide around the standing position,
+       and an off-centre grab used to snap the carriage on the
+       first move. */
+    if(Math.abs(p.x-oxp)<=31&&p.y>=118&&p.y<=334){drag={role:"o",off:p.x-oxp};b.sel="o";}
+    else if(Math.abs(p.x-sxp)<=31&&p.y>=118&&p.y<=334){drag={role:"s",off:p.x-sxp};b.sel="s";}
     else return;
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
     paintScene();
   });
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (the move handler's buttons guard is a
+     move-only concern, so the release replay bypasses it). */
+  const applyDrag=p=>{
+    const cm=(p.x-drag.off-FOC2.X0)/FOC2.PX;
+    if(drag.role==="o")setObj(cm);else setScr(cm);
+    paintSoon();
+  };
   svg.addEventListener("pointermove",e=>{
     if(!drag)return;
     if(!(e.buttons&1)){drag=null;paintAll();return;}
-    const p=svgPt(e);
-    const cm=(p.x-FOC2.X0)/FOC2.PX;
-    if(drag.role==="o")setObj(cm);else setScr(cm);
-    paintSoon();
+    applyDrag(svgPt(e));
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup")applyDrag(svgPt(e));
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#focScene");
@@ -70558,24 +71063,36 @@ function buildCmbBench(session){
       }
     }
     const oxp=foc2X(st.obj),sxp=foc2X(st.scr);
-    if(Math.abs(p.x-oxp)<=31&&p.y>=118&&p.y<=334){drag={role:"o"};b.sel="o";}
-    else if(Math.abs(p.x-sxp)<=31&&p.y>=118&&p.y<=334){drag={role:"s"};b.sel="s";}
+    /* The carriages keep their grab offset (Round 5 drag audit);
+       the gap drag was relative already and only gains the
+       release application below. */
+    if(Math.abs(p.x-oxp)<=31&&p.y>=118&&p.y<=334){drag={role:"o",off:p.x-oxp};b.sel="o";}
+    else if(Math.abs(p.x-sxp)<=31&&p.y>=118&&p.y<=334){drag={role:"s",off:p.x-sxp};b.sel="s";}
     else return;
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
     paintScene();
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(!(e.buttons&1)){drag=null;paintAll();return;}
-    const p=svgPt(e);
-    const cm=(p.x-FOC2.X0)/FOC2.PX;
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (the move handler's buttons guard is a
+     move-only concern, so the release replay bypasses it). */
+  const applyDrag=p=>{
+    const cm=(p.x-(drag.off||0)-FOC2.X0)/FOC2.PX;
     if(drag.role==="o")setObj(cm);
     else if(drag.role==="s")setScr(cm);
     else if(drag.role==="g")setGap(drag.startGap+(cm-drag.startCm));
     paintSoon();
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    applyDrag(svgPt(e));
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup")applyDrag(svgPt(e));
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#cmbScene");
@@ -71276,23 +71793,34 @@ function buildCcvBench(session){
     }
     if(!stage2()&&p.x>=592&&p.x<=672&&p.y>=215&&p.y<=420){mountLens();return;}
     const sx=ccv2X(stage2()?s.scr2:s.scr1);
-    if(Math.abs(p.x-sx)<=31&&p.y>=118&&p.y<=334){drag={role:"s"};b.sel="s";}
-    else if(stage2()&&Math.abs(p.x-ccv2X(s.lens))<=31&&p.y>=118&&p.y<=334){drag={role:"l"};b.sel="l";}
+    /* Both carriages keep their grab offset (Round 5 drag audit). */
+    if(Math.abs(p.x-sx)<=31&&p.y>=118&&p.y<=334){drag={role:"s",off:p.x-sx};b.sel="s";}
+    else if(stage2()&&Math.abs(p.x-ccv2X(s.lens))<=31&&p.y>=118&&p.y<=334){drag={role:"l",off:p.x-ccv2X(s.lens)};b.sel="l";}
     else return;
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
     paintScene();
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(!(e.buttons&1)){drag=null;paintAll();return;}
-    const p=svgPt(e),s=smp();
-    const cm=(p.x-CCV2.X0)/CCV2.PX;
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (the move handler's buttons guard is a
+     move-only concern, so the release replay bypasses it). */
+  const applyDrag=p=>{
+    const s=smp();
+    const cm=(p.x-drag.off-CCV2.X0)/CCV2.PX;
     if(drag.role==="l")setLens(cm);
     else if(stage2())setScr2(cm);else setScr1(cm);
     paintSoon();
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    applyDrag(svgPt(e));
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup")applyDrag(svgPt(e));
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#ccvScene");
@@ -71979,10 +72507,14 @@ function buildRidxBench(session){
     e.preventDefault();
     paintScene();
   });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(!(e.buttons&1)){drag=null;paintAll();return;}
-    const p=svgPt(e),sm=smp();
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup BEFORE the wipe verdict below reads
+     its outcome (Round 5 drag audit): both drags are relative
+     already, but a final segment arriving with the pointerup was
+     judged at the pre-release position. The move handler's
+     buttons guard is a move-only concern. */
+  const applyDrag=p=>{
+    const sm=smp();
     if(drag.role==="m")setM(drag.startM+(drag.startY-p.y)*(10.5/250));
     else{
       const had=!!sm.sRec;
@@ -71990,9 +72522,16 @@ function buildRidxBench(session){
       if(had&&!sm.sRec)wipedInDrag=true;
     }
     paintSoon();
+  };
+  svg.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    applyDrag(svgPt(e));
   });
-  const endDrag=()=>{
-    if(!drag)return;drag=null;
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup")applyDrag(svgPt(e));
+    drag=null;
     if(wipedInDrag){wipedInDrag=false;hint.textContent=T("غيّرت عمق الصب بعد تسجيل قراءة السطح، فمُسحت قراءة السطح المسجلة لأن قراءتي القياس الواحد يجب أن تكونا لطبقة السائل نفسها: ركّز على السطح عند العمق الجديد وسجّل S من جديد.","You changed the poured depth after recording the surface reading, so the recorded surface reading was wiped, because the two readings of one run must belong to the same layer of liquid: focus on the surface at the new depth and record S afresh.");}
     paintAll();
   };
@@ -72671,15 +73210,26 @@ function buildPl87Bench(session){
        buttons bitfield, because some input pipelines
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
-    const p=svgPt(e),sol=pl87Sol(b);
+    const p=svgPt(e);
+    applyDrag(p);
+    paintSoon();
+  });
+  /* The disc drag is incremental already; the release point is run
+     through the same math at pointerup so the final segment is
+     never swallowed (Round 5 drag audit). */
+  const applyDrag=p=>{
+    const sol=pl87Sol(b);
     const phi=phiOf(p);
     let d=phi-drag.lastPhi;
     if(d>180)d-=360;else if(d<-180)d+=360;
     drag.acc+=d;drag.lastPhi=phi;
     sol.a=Math.max(LAB_POL.ARANGE[0],Math.min(LAB_POL.ARANGE[1],snapA(drag.startA-drag.acc)));
-    paintSoon();
-  });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p){applyDrag(p);paintSoon();}}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#plScene");
@@ -73567,7 +74117,11 @@ function buildSldBench(session){
       return;
     }
     if(Math.abs(p.x-railX(sm.L))<=30&&p.y>=140&&p.y<=262){
-      drag={role:"screen"};b.sel="screen";
+      /* Both drags keep their grab offset (Round 5 drag audit):
+         the screen band is 30 units wide around the standing
+         position, and the cursor region grab used to snap the
+         nearer cursor onto the pointer at the press itself. */
+      drag={role:"screen",off:p.x-railX(sm.L)};b.sel="screen";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
       paintSoon();
@@ -73576,22 +74130,31 @@ function buildSldBench(session){
     if(p.x>=60&&p.x<=660&&p.y>=252&&p.y<=410){
       const mm=(p.x-360)/4;
       const which=Math.abs(mm-sm.c1)<=Math.abs(mm-sm.c2)?1:2;
-      drag={role:which===1?"c1":"c2"};b.sel=drag.role;
-      setCursor(sm,which,mm);
+      drag={role:which===1?"c1":"c2",offMm:mm-(which===1?sm.c1:sm.c2)};b.sel=drag.role;
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
       paintSoon();
     }
   });
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (the move handler's buttons guard is a
+     move-only concern, so the release replay bypasses it). */
+  const applyDrag=p=>{
+    const sm=smp();
+    if(drag.role==="screen")sm.L=snapL(1.40+(p.x-drag.off-110)/820);
+    else setCursor(sm,drag.role==="c1"?1:2,(p.x-360)/4-drag.offMm);
+    paintSoon();
+  };
   svg.addEventListener("pointermove",e=>{
     if(!drag)return;
     if(!(e.buttons&1)){drag=null;paintAll();return;}
-    const p=svgPt(e),sm=smp();
-    if(drag.role==="screen")sm.L=snapL(1.40+(p.x-110)/820);
-    else setCursor(sm,drag.role==="c1"?1:2,(p.x-360)/4);
-    paintSoon();
+    applyDrag(svgPt(e));
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup")applyDrag(svgPt(e));
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#sldScene");
@@ -81240,9 +81803,12 @@ function buildRu2Bench(session){
     if(rr>=52&&rr<=RU2_GEO.R+44){
       const pa=angOf(p);
       if(Math.abs(pa-b.ang)<=9||rr>=RU2_GEO.R-34){
-        drag={pid:e.pointerId};
+        /* The arm keeps its grab offset in angle (Round 5 drag
+           audit): the outer-rim clause starts a drag at ANY angle,
+           and the absolute mapping used to snap the arm to the
+           grab point at the press itself. */
+        drag={pid:e.pointerId,off:pa-b.ang};
         b.kbd="arm";
-        setAng(pa);
         try{svg.setPointerCapture(e.pointerId);}catch(err){}
         e.preventDefault();paintSoon();return;
       }
@@ -81257,10 +81823,19 @@ function buildRu2Bench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    setAng(angOf(p),true);
+    applyDrag(p);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  /* The drag math, factored out so the release point can be run
+     through it at pointerup (Round 5 drag audit). */
+  const applyDrag=p=>{
+    setAng(angOf(p)-drag.off,true);
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p){applyDrag(p);paintSoon();}}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#ru2Scene");
@@ -81755,10 +82330,20 @@ function buildGm2Bench(session){
        deliver held moves with buttons unset. A stale drag
        is cleared at the next pointerdown instead. */
     const p=svgPt(e);
-    setD((p.x-drag.grabDx-GM2_GEO.x0)/GM2_GEO.pxPerCm,true);
+    applyDrag(p);
     paintSoon();
   });
-  const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
+  /* The carriage drag is relative already (grabDx); the release
+     point is run through the same math at pointerup so the final
+     segment is never swallowed (Round 5 drag audit). */
+  const applyDrag=p=>{
+    setD((p.x-drag.grabDx-GM2_GEO.x0)/GM2_GEO.pxPerCm,true);
+  };
+  const endDrag=e=>{
+    if(!drag)return;
+    if(e&&e.type==="pointerup"&&(drag.pid==null||e.pointerId===drag.pid)){const p=svgPt(e);if(p){applyDrag(p);paintSoon();}}
+    drag=null;paintAll();
+  };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
   const sceneBox=q("#gm2Scene");
@@ -84514,9 +85099,15 @@ function buildKundt2Bench(session){
         if(p.x>=KU2_ROCKER.x&&p.x<=KU2_ROCKER.x+KU2_ROCKER.w&&p.y>=KU2_ROCKER.y&&p.y<=KU2_ROCKER.y+KU2_ROCKER.h){togglePower();return;}
         const dk=Math.hypot(p.x-KU2_KNOB.cx,p.y-KU2_KNOB.cy);
         if(dk<=KU2_KNOB.r+8){
-          drag={id:e.pointerId,type:"knob"};
+          /* The knob turns incrementally from the grab point
+             (Round 5 drag audit): the same 4.2 radian sweep and
+             the same 5 Hz grid, but grabbing it away from its
+             pointer never snaps the frequency. The cursors were
+             relative already and only gain the release application
+             in endDrag below. */
+          drag={id:e.pointerId,type:"knob",last:Math.atan2(p.y-KU2_KNOB.cy,p.x-KU2_KNOB.cx),acc:0,startF:b.freq};
           try{svg.setPointerCapture(e.pointerId);}catch(err){}
-          knobFreq(p);sceneKey="";paintScene();e.preventDefault();return;
+          sceneKey="";paintScene();e.preventDefault();return;
         }
         for(const fp of KU2_FPADS){
           if(p.x>=fp.x&&p.x<=fp.x+78&&p.y>=KU2_FPADS_Y&&p.y<=KU2_FPADS_Y+KU2_FPADS_H){
@@ -84546,10 +85137,16 @@ function buildKundt2Bench(session){
         }
       }
     });
-    svg.addEventListener("pointermove",e=>{
-      if(!drag||e.pointerId!==drag.id)return;
-      const p=svgPt(e);
-      if(drag.type==="knob"){knobFreq(p);}
+    /* The drag math, factored out so the release point can be run
+       through it at pointerup (Round 5 drag audit). */
+    const applyDrag=p=>{
+      if(drag.type==="knob"){
+        const ang=Math.atan2(p.y-KU2_KNOB.cy,p.x-KU2_KNOB.cx);
+        let d=ang-drag.last;
+        if(d>Math.PI)d-=2*Math.PI;else if(d<-Math.PI)d+=2*Math.PI;
+        drag.last=ang;drag.acc+=d;
+        b.freq=Math.max(LAB_KUNDT.FMIN,Math.min(LAB_KUNDT.FMAX,Math.round((drag.startF+drag.acc/4.2*(LAB_KUNDT.FMAX-LAB_KUNDT.FMIN))/LAB_KUNDT.FSTEP)*LAB_KUNDT.FSTEP));
+      }
       else{
         const v=Math.round(ku2MM(p.x)-drag.off);
         if(drag.type==="L")b.L=Math.max(LAB_KUNDT.LMIN,Math.min(LAB_KUNDT.LMAX,v));
@@ -84557,8 +85154,17 @@ function buildKundt2Bench(session){
         else b.curB=Math.max(0,Math.min(1000,v));
       }
       sceneKey="";paintScene();
+    };
+    svg.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      applyDrag(svgPt(e));
     });
-    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    const endDrag=e=>{
+      if(drag&&e.pointerId===drag.id){
+        if(e.type==="pointerup"){const p=svgPt(e);if(p)applyDrag(p);}
+        drag=null;paintScene();
+      }
+    };
     svg.addEventListener("pointerup",endDrag);
     svg.addEventListener("pointercancel",endDrag);
   }
@@ -84948,18 +85554,27 @@ function buildMwi2Bench(session){
       if(p.x>=6&&p.x<=78&&p.y>=106&&p.y<=200){togglePower();return;}
       const ry=mwi2YOf(b.pos);
       if(p.x>=258&&p.x<=324&&Math.abs(p.y-ry)<=26){
-        drag={id:e.pointerId};
+        /* The receiver keeps its grab offset (Round 5 drag audit):
+           the hit band is 26 units tall around its standing
+           position, and the absolute mapping used to snap it. */
+        drag={id:e.pointerId,off:p.y-ry};
         try{svg.setPointerCapture(e.pointerId);}catch(err){}
-        setPos(mwi2PosOf(p.y));
         e.preventDefault();return;
       }
     });
+    /* The drag math, factored out so the release point can be run
+       through it at pointerup (Round 5 drag audit). */
+    const applyDrag=p=>{setPos(mwi2PosOf(p.y-drag.off));};
     svg.addEventListener("pointermove",e=>{
       if(!drag||e.pointerId!==drag.id)return;
-      const p=svgPt(e);
-      setPos(mwi2PosOf(p.y));
+      applyDrag(svgPt(e));
     });
-    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paint();}};
+    const endDrag=e=>{
+      if(drag&&e.pointerId===drag.id){
+        if(e.type==="pointerup"){const p=svgPt(e);if(p)applyDrag(p);}
+        drag=null;paint();
+      }
+    };
     svg.addEventListener("pointerup",endDrag);
     svg.addEventListener("pointercancel",endDrag);
   }
@@ -85443,9 +86058,15 @@ function buildMel2Bench(session){
       if(p.x>=MEL2_ROCKER.x&&p.x<=MEL2_ROCKER.x+MEL2_ROCKER.w&&p.y>=MEL2_ROCKER.y&&p.y<=MEL2_ROCKER.y+MEL2_ROCKER.h){b.sel="P";togglePower();return;}
       const dk=Math.hypot(p.x-MEL2_KNOB.cx,p.y-MEL2_KNOB.cy);
       if(dk<=MEL2_KNOB.r+10){
-        b.sel="K";drag={id:e.pointerId,type:"knob"};
+        /* The trim knob turns incrementally from the grab point
+           (Round 5 drag audit): the same 4.712 radian sweep and
+           the same trim grid, but grabbing it away from its
+           pointer never snaps the trim. The pulley drag was
+           relative already and only gains the release application
+           in endDrag below. */
+        b.sel="K";drag={id:e.pointerId,type:"knob",last:Math.atan2(p.x-MEL2_KNOB.cx,-(p.y-MEL2_KNOB.cy)),acc:0,startT:b.trim};
         try{svg.setPointerCapture(e.pointerId);}catch(err){}
-        knobTrim(p);e.preventDefault();return;
+        e.preventDefault();return;
       }
       for(const pd of MEL2_TPADS){
         if(p.x>=pd.x&&p.x<=pd.x+pd.w&&p.y>=MEL2_TPADS_Y&&p.y<=MEL2_TPADS_Y+MEL2_TPADS_H){b.sel="K";setTrim(b.trim+pd.s*LAB_MEL.TRIMSTEP);return;}
@@ -85464,13 +86085,28 @@ function buildMel2Bench(session){
         e.preventDefault();return;
       }
     });
+    /* The drag math, factored out so the release point can be run
+       through it at pointerup (Round 5 drag audit). */
+    const applyDrag=p=>{
+      if(drag.type==="knob"){
+        const a=Math.atan2(p.x-MEL2_KNOB.cx,-(p.y-MEL2_KNOB.cy));
+        let d=a-drag.last;
+        if(d>Math.PI)d-=2*Math.PI;else if(d<-Math.PI)d+=2*Math.PI;
+        drag.last=a;drag.acc+=d;
+        setTrim(drag.startT+drag.acc/4.712*2*LAB_MEL.TRIM);
+      }
+      else setL(mel2LofX(p.x)-drag.off);
+    };
     svg.addEventListener("pointermove",e=>{
       if(!drag||e.pointerId!==drag.id)return;
-      const p=svgPt(e);
-      if(drag.type==="knob")knobTrim(p);
-      else setL(mel2LofX(p.x)-drag.off);
+      applyDrag(svgPt(e));
     });
-    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paint();}};
+    const endDrag=e=>{
+      if(drag&&e.pointerId===drag.id){
+        if(e.type==="pointerup"){const p=svgPt(e);if(p)applyDrag(p);}
+        drag=null;paint();
+      }
+    };
     svg.addEventListener("pointerup",endDrag);
     svg.addEventListener("pointercancel",endDrag);
   }
@@ -86345,9 +86981,13 @@ function buildCal2Bench(session){
       const dk=Math.hypot(p.x-KB.cx,p.y-KB.cy);
       if(dk<=KB.r+12){
         if(!b.powerOn){hint.textContent=T("مصدر الطاقة مطفأ: شغّله أولًا بلمس مفتاحه المتأرجح، فقرص الزمن لا يعمل والمصدر مطفأ.","The power supply is off: switch it on first by tapping its rocker, for the time knob does not work while the supply is off.");return;}
-        b.sel="K";drag={id:e.pointerId};
+        /* The knob turns incrementally from the grab point
+           (Round 5 drag audit): the same 270 degree sweep and the
+           same 5 s grid through setTSec, but grabbing it away from
+           its pointer never snaps the time. */
+        b.sel="K";drag={id:e.pointerId,last:Math.atan2(p.x-KB.cx,-(p.y-KB.cy))*180/Math.PI,acc:0,startT:b.tSec};
         try{svg.setPointerCapture(e.pointerId);}catch(err){}
-        knobSet(p);e.preventDefault();return;
+        e.preventDefault();return;
       }
       if(p.y>=PD.y&&p.y<=PD.y+PD.h&&p.x>=PD.minus.x&&p.x<=PD.minus.x+PD.minus.w){b.sel="K";if(b.powerOn)setTSec(b.tSec-CAL2.TSTEP);return;}
       if(p.y>=PD.y&&p.y<=PD.y+PD.h&&p.x>=PD.plus.x&&p.x<=PD.plus.x+PD.plus.w){b.sel="K";if(b.powerOn)setTSec(b.tSec+CAL2.TSTEP);return;}
@@ -86365,11 +87005,26 @@ function buildCal2Bench(session){
         }
       }
     });
+    /* The knob math, factored out so the release point can be run
+       through it at pointerup (Round 5 drag audit). */
+    const applyKnob=p=>{
+      const KB=CAL2.GEO.KNOB;
+      const a=Math.atan2(p.x-KB.cx,-(p.y-KB.cy))*180/Math.PI;
+      let d=a-drag.last;
+      if(d>180)d-=360;else if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      setTSec(drag.startT+drag.acc*(CAL2.TMAX-CAL2.TMIN)/270);
+    };
     svg.addEventListener("pointermove",e=>{
       if(!drag||e.pointerId!==drag.id)return;
-      knobSet(svgPt(e));
+      applyKnob(svgPt(e));
     });
-    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    const endDrag=e=>{
+      if(drag&&e.pointerId===drag.id){
+        if(e.type==="pointerup"){const p=svgPt(e);if(p)applyKnob(p);}
+        drag=null;paintScene();
+      }
+    };
     svg.addEventListener("pointerup",endDrag);
     svg.addEventListener("pointercancel",endDrag);
   }
@@ -87417,9 +88072,13 @@ function buildExp2Bench(session){
       if(Math.hypot(p.x-G.VALVE.cx,p.y-G.VALVE.cy)<=G.VALVE.r+9){b.sel="V";toggleValve();return;}
       const dk=Math.hypot(p.x-KB.cx,p.y-KB.cy);
       if(dk<=KB.r+12){
-        b.sel="K";drag={id:e.pointerId};
+        /* The knob turns incrementally from the grab point
+           (Round 5 drag audit): the same 270 degree sweep and the
+           same grid through setRise, but grabbing it away from its
+           pointer never snaps the rise. */
+        b.sel="K";drag={id:e.pointerId,last:Math.atan2(p.x-KB.cx,-(p.y-KB.cy))*180/Math.PI,acc:0,startR:b.rise};
         try{svg.setPointerCapture(e.pointerId);}catch(err){}
-        knobSet(p);e.preventDefault();return;
+        e.preventDefault();return;
       }
       if(p.y>=PD.y&&p.y<=PD.y+PD.h&&p.x>=PD.minus.x&&p.x<=PD.minus.x+PD.minus.w){b.sel="K";setRise(b.rise-EXP2.RSTEP);return;}
       if(p.y>=PD.y&&p.y<=PD.y+PD.h&&p.x>=PD.plus.x&&p.x<=PD.plus.x+PD.plus.w){b.sel="K";setRise(b.rise+EXP2.RSTEP);return;}
@@ -87433,11 +88092,26 @@ function buildExp2Bench(session){
         }
       }
     });
+    /* The knob math, factored out so the release point can be run
+       through it at pointerup (Round 5 drag audit). */
+    const applyKnob=p=>{
+      const KB=EXP2.GEO.KNOB;
+      const a=Math.atan2(p.x-KB.cx,-(p.y-KB.cy))*180/Math.PI;
+      let d=a-drag.last;
+      if(d>180)d-=360;else if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      setRise(drag.startR+drag.acc*(EXP2.RMAX-EXP2.RMIN)/270);
+    };
     svg.addEventListener("pointermove",e=>{
       if(!drag||e.pointerId!==drag.id)return;
-      knobSet(svgPt(e));
+      applyKnob(svgPt(e));
     });
-    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    const endDrag=e=>{
+      if(drag&&e.pointerId===drag.id){
+        if(e.type==="pointerup"){const p=svgPt(e);if(p)applyKnob(p);}
+        drag=null;paintScene();
+      }
+    };
     svg.addEventListener("pointerup",endDrag);
     svg.addEventListener("pointercancel",endDrag);
   }
@@ -87954,16 +88628,27 @@ function buildBoy2Bench(session){
       if(p.x>=PD.minus.x&&p.x<=PD.minus.x+PD.minus.w&&p.y>=PD.minus.y&&p.y<=PD.minus.y+PD.minus.h){b.sel="V";setV(b.V-BOY2.VSTEP);return;}
       const fy=boy2YOfV(b.V);
       if(p.x>=TB.x-16&&p.x<=TB.x+TB.w+16&&p.y>=52&&p.y<=fy+6){
-        b.sel="P";drag={id:e.pointerId};
+        /* The piston keeps its grab offset (Round 5 drag audit):
+           the hit region is the whole tube above the piston face,
+           and the absolute mapping used to snap the volume. */
+        b.sel="P";drag={id:e.pointerId,off:p.y-fy};
         try{svg.setPointerCapture(e.pointerId);}catch(err){}
-        setV(boy2VOfY(p.y));e.preventDefault();return;
+        e.preventDefault();return;
       }
     });
+    /* The drag math, factored out so the release point can be run
+       through it at pointerup (Round 5 drag audit). */
+    const applyDrag=p=>{setV(boy2VOfY(p.y-drag.off));};
     svg.addEventListener("pointermove",e=>{
       if(!drag||e.pointerId!==drag.id)return;
-      setV(boy2VOfY(svgPt(e).y));
+      applyDrag(svgPt(e));
     });
-    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    const endDrag=e=>{
+      if(drag&&e.pointerId===drag.id){
+        if(e.type==="pointerup"){const p=svgPt(e);if(p)applyDrag(p);}
+        drag=null;paintScene();
+      }
+    };
     svg.addEventListener("pointerup",endDrag);
     svg.addEventListener("pointercancel",endDrag);
   }
@@ -88316,16 +89001,35 @@ function buildSb2Bench(session){
       if(p.x>=SH.x-8&&p.x<=SH.x+SH.w+8&&p.y>=plateY-20&&p.y<=plateY+112){b.sel="H";setShutter(!b.shutter);paintScene();return;}
       const dk=Math.hypot(p.x-KB.cx,p.y-KB.cy);
       if(dk<=KB.r+14){
-        b.sel="K";drag={id:e.pointerId};
+        /* The knob turns incrementally from the grab point
+           (Round 5 drag audit): the same 270 degree sweep and the
+           same integer grid through setSetting, but grabbing it
+           away from its pointer never snaps the setting. */
+        b.sel="K";drag={id:e.pointerId,last:Math.atan2(p.x-KB.cx,-(p.y-KB.cy))*180/Math.PI,acc:0,startS:b.setting};
         try{svg.setPointerCapture(e.pointerId);}catch(err){}
-        knobSet(p);paintScene();e.preventDefault();return;
+        paintScene();e.preventDefault();return;
       }
     });
+    /* The knob math, factored out so the release point can be run
+       through it at pointerup (Round 5 drag audit). */
+    const applyKnob=p=>{
+      const KB=SB2.GEO.KNOB;
+      const a=Math.atan2(p.x-KB.cx,-(p.y-KB.cy))*180/Math.PI;
+      let d=a-drag.last;
+      if(d>180)d-=360;else if(d<-180)d+=360;
+      drag.last=a;drag.acc+=d;
+      setSetting(drag.startS+drag.acc*8/270);
+    };
     svg.addEventListener("pointermove",e=>{
       if(!drag||e.pointerId!==drag.id)return;
-      knobSet(svgPt(e));
+      applyKnob(svgPt(e));
     });
-    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    const endDrag=e=>{
+      if(drag&&e.pointerId===drag.id){
+        if(e.type==="pointerup"){const p=svgPt(e);if(p)applyKnob(p);}
+        drag=null;paintScene();
+      }
+    };
     svg.addEventListener("pointerup",endDrag);
     svg.addEventListener("pointercancel",endDrag);
   }
@@ -88987,7 +89691,15 @@ function buildLh2Bench(session){
       const p=svgPt(e);
       if(Math.abs(p.y-drag.lastY)>=26){drag.lastY=p.y;stir();}
     });
-    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    /* The release point runs the same stroke check (Round 5 drag
+       audit): a full stroke arriving only with the pointerup was
+       lost. */
+    const endDrag=e=>{
+      if(drag&&e.pointerId===drag.id){
+        if(e.type==="pointerup"){const p=svgPt(e);if(p&&Math.abs(p.y-drag.lastY)>=26){drag.lastY=p.y;stir();}}
+        drag=null;paintScene();
+      }
+    };
     svg.addEventListener("pointerup",endDrag);
     svg.addEventListener("pointercancel",endDrag);
   }
@@ -89520,7 +90232,15 @@ function buildJl2Bench(session){
       const p=svgPt(e);
       if(Math.abs(p.y-drag.lastY)>=26){drag.lastY=p.y;stir();}
     });
-    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    /* The release point runs the same stroke check (Round 5 drag
+       audit): a full stroke arriving only with the pointerup was
+       lost. */
+    const endDrag=e=>{
+      if(drag&&e.pointerId===drag.id){
+        if(e.type==="pointerup"){const p=svgPt(e);if(p&&Math.abs(p.y-drag.lastY)>=26){drag.lastY=p.y;stir();}}
+        drag=null;paintScene();
+      }
+    };
     svg.addEventListener("pointerup",endDrag);
     svg.addEventListener("pointercancel",endDrag);
   }
@@ -90355,9 +91075,10 @@ function buildLd2Bench(session){
         }
       }
     });
-    svg.addEventListener("pointermove",e=>{
-      if(!drag||e.pointerId!==drag.id)return;
-      const p=svgPt(e);
+    /* The valve math, factored out so the release point can be run
+       through it at pointerup (Round 5 drag audit): a threshold
+       crossing arriving only with the pointerup was lost. */
+    const applyValve=p=>{
       if(drag.type==="valve"){
         let rel=(Math.atan2(p.y-drag.cy,p.x-drag.cx)-drag.a0)*180/Math.PI;
         while(rel>180)rel-=360;while(rel<-180)rel+=360;
@@ -90366,8 +91087,17 @@ function buildLd2Bench(session){
         else if(drag.base&&rel<=-50){b.valve=false;drag.base=false;drag.a0=Math.atan2(p.y-drag.cy,p.x-drag.cx);b._ld2DragVis=0;hint.textContent=T("أدرت عجلة الصمّام بيدك حتى أغلقت: توقفت حرارة النحاس حيث هي حتى تعيد فتحه.","You turned the valve wheel by hand until it closed: the brass temperature holds where it is until you reopen it.");}
         paintScene();
       }
+    };
+    svg.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      applyValve(svgPt(e));
     });
-    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;b._ld2DragVis=0;paintScene();}};
+    const endDrag=e=>{
+      if(drag&&e.pointerId===drag.id){
+        if(e.type==="pointerup"){const p=svgPt(e);if(p)applyValve(p);}
+        drag=null;b._ld2DragVis=0;paintScene();
+      }
+    };
     svg.addEventListener("pointerup",endDrag);
     svg.addEventListener("pointercancel",endDrag);
   }
@@ -90824,7 +91554,21 @@ function buildMp2Bench(session){
         if(b.phase==="coolReady")startCool();
       }
     });
-    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paintScene();}};
+    /* The release point runs the same lift check (Round 5 drag
+       audit): a lift whose threshold crossing arrives only with
+       the pointerup was lost. */
+    const endDrag=e=>{
+      if(drag&&e.pointerId===drag.id){
+        if(e.type==="pointerup"){
+          const p=svgPt(e);
+          if(p&&drag.type==="tube"&&!drag.done&&p.y-drag.y0<=-30){
+            drag.done=true;
+            if(b.phase==="coolReady")startCool();
+          }
+        }
+        drag=null;paintScene();
+      }
+    };
     svg.addEventListener("pointerup",endDrag);
     svg.addEventListener("pointercancel",endDrag);
   }
@@ -91518,12 +92262,20 @@ function buildCnd2Bench(session){
         e.preventDefault();paintScene();return;
       }
     });
+    /* The stand drag is relative already (grab); the release point
+       is run through the same math at pointerup so the final
+       segment is never swallowed (Round 5 drag audit). */
+    const applyDrag=p=>{setD((p.x-drag.grab-G.FLAME_X)/G.PXCM,true);};
     svg.addEventListener("pointermove",e=>{
       if(!drag||e.pointerId!==drag.id)return;
-      const p=svgPt(e);
-      setD((p.x-drag.grab-G.FLAME_X)/G.PXCM,true);
+      applyDrag(svgPt(e));
     });
-    const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;paint();}};
+    const endDrag=e=>{
+      if(drag&&e.pointerId===drag.id){
+        if(e.type==="pointerup"){const p=svgPt(e);if(p)applyDrag(p);}
+        drag=null;paint();
+      }
+    };
     svg.addEventListener("pointerup",endDrag);
     svg.addEventListener("pointercancel",endDrag);
   }
@@ -93025,8 +93777,11 @@ function buildPress2Bench(session){
       const py=prs2DepthToY(b.depth);
       const onGrip=p.x>=G.grip.x&&p.x<=G.grip.x+G.grip.w&&p.y>=py+G.grip.dy&&p.y<=py+G.grip.dy+G.grip.h;
       if(inRect(p,G.band)||onGrip){
-        drag={pid:e.pointerId};
-        b.sel="probe";setDepth(prs2YtoDepth(p.y),true);
+        /* The probe keeps its grab offset (Round 5 drag audit):
+           the band covers the whole tube, and the absolute mapping
+           used to snap the depth at the press itself. */
+        drag={pid:e.pointerId,off:p.y-py};
+        b.sel="probe";
         try{svg.setPointerCapture(e.pointerId);}catch(err){}
         e.preventDefault();paintSoon();
         return;
@@ -93041,9 +93796,17 @@ function buildPress2Bench(session){
          deliver held moves with buttons unset. A stale drag
          is cleared at the next pointerdown instead. */
       const p=svgPt(e);
-      setDepth(prs2YtoDepth(p.y),true);
+      applyDrag(p);
     });
-    const endDrag=e=>{if(drag&&e.pointerId===drag.pid){drag=null;paintScene();}};
+    /* The drag math, factored out so the release point can be run
+       through it at pointerup (Round 5 drag audit). */
+    const applyDrag=p=>{setDepth(prs2YtoDepth(p.y-drag.off),true);};
+    const endDrag=e=>{
+      if(drag&&e.pointerId===drag.pid){
+        if(e.type==="pointerup"){const p=svgPt(e);if(p)applyDrag(p);}
+        drag=null;paintScene();
+      }
+    };
     svg.addEventListener("pointerup",endDrag);
     svg.addEventListener("pointercancel",endDrag);
   }
@@ -94205,6 +94968,19 @@ function buildFx2Bench(session){
       try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
     });
+    /* The gauge math, factored out so the release point can be run
+       through it at pointerup BEFORE the end verdict below (Round 5
+       drag audit): the seat/unseat thresholds used to be evaluated
+       only in moves, so a release segment crossing seatAt was
+       treated as unseated and the gauge sprang back. */
+    const applyDrag=e=>{
+      const r=rod();
+      let nd=Math.max(0,Math.min(1,drag.drop+(svgPt(e).y-drag.y)/FX2.dragTravel));
+      if(drag.down&&nd<FX2.unseatBelow){r.gaugeDown=false;r.gaugeDrop=0;drag=null;hint.textContent=T("رُفع المقياس عن القضيب: أنزله من جديد حتى التلامس قبل أي تسجيل.","The gauge is raised off the rod: lower it again to contact before any recording.");paintScene();return;}
+      r.gaugeDrop=nd;
+      if(!drag.down&&nd>=FX2.seatAt){drag=null;seatGauge();return;}
+      paintScene();
+    };
     sceneBox.addEventListener("pointermove",e=>{
       if(!drag)return;
       if(drag.pid!=null&&e.pointerId!==drag.pid)return;
@@ -94213,15 +94989,11 @@ function buildFx2Bench(session){
          buttons bitfield, because some input pipelines deliver
          held moves with buttons unset. A stale drag is
          cleared at the next pointerdown instead. */
-      const r=rod();
-      let nd=Math.max(0,Math.min(1,drag.drop+(svgPt(e).y-drag.y)/FX2.dragTravel));
-      if(drag.down&&nd<FX2.unseatBelow){r.gaugeDown=false;r.gaugeDrop=0;drag=null;hint.textContent=T("رُفع المقياس عن القضيب: أنزله من جديد حتى التلامس قبل أي تسجيل.","The gauge is raised off the rod: lower it again to contact before any recording.");paintScene();return;}
-      r.gaugeDrop=nd;
-      if(!drag.down&&nd>=FX2.seatAt){drag=null;seatGauge();return;}
-      paintScene();
+      applyDrag(e);
     });
     const endDrag=e=>{
       if(!drag||e.pointerId!==drag.pid)return;
+      if(e.type==="pointerup"){applyDrag(e);if(!drag)return;}
       const wasDown=drag.down;drag=null;
       const r=rod();
       if(!wasDown&&!r.gaugeDown){r.gaugeDrop=0;paintScene();}
@@ -94786,14 +95558,13 @@ function buildCt2Bench(session){
       try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
     });
-    sceneBox.addEventListener("pointermove",e=>{
-      if(!drag)return;
-      if(drag.pid!=null&&e.pointerId!==drag.pid)return;
-      /* The drag ends at pointerup or pointercancel, never at
-         a move: a held move is not trusted to carry the
-         buttons bitfield, because some input pipelines deliver
-         held moves with buttons unset. A stale drag is
-         cleared at the next pointerdown instead. */
+    /* The drag math, factored out so the release point can be run
+       through it at pointerup BEFORE the end verdict below (Round 5
+       drag audit): the gauge seat/unseat thresholds and the beam's
+       length snap used to be evaluated only in moves, so a final
+       segment arriving with the pointerup was judged at the
+       pre-release position. */
+    const applyDrag=e=>{
       const bm=beam();
       if(drag.kind==="gauge"){
         let nd=Math.max(0,Math.min(1,drag.drop+(svgPt(e).y-drag.y)/CT2.dragTravel));
@@ -94810,9 +95581,20 @@ function buildCt2Bench(session){
         bm.mat.Ls.forEach((Lv,ix)=>{const tx=CT2.clampX+Lv*CT2.pxPerM;const d=Math.abs(tx-tipWanted);if(d<bd){bd=d;best=ix;}});
         if(best!==bm.Lidx){slideToIdx(best,true);paintAll();}
       }
+    };
+    sceneBox.addEventListener("pointermove",e=>{
+      if(!drag)return;
+      if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+      /* The drag ends at pointerup or pointercancel, never at
+         a move: a held move is not trusted to carry the
+         buttons bitfield, because some input pipelines deliver
+         held moves with buttons unset. A stale drag is
+         cleared at the next pointerdown instead. */
+      applyDrag(e);
     });
     const endDrag=e=>{
       if(!drag||e.pointerId!==drag.pid)return;
+      if(e.type==="pointerup"){applyDrag(e);if(!drag)return;}
       const kind=drag.kind,wasDown=drag.down,moved=drag.moved;
       drag=null;
       const bm=beam();
@@ -95391,14 +96173,12 @@ function buildTw2Bench(session){
       try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
       paint();e.preventDefault();
     });
-    sceneBox.addEventListener("pointermove",e=>{
-      if(!drag)return;
-      if(drag.pid!=null&&e.pointerId!==drag.pid)return;
-      /* The drag ends at pointerup or pointercancel, never at
-         a move: a held move is not trusted to carry the
-         buttons bitfield, because some input pipelines deliver
-         held moves with buttons unset. A stale drag is
-         cleared at the next pointerdown instead. */
+    /* The drag math, factored out so the release point can be run
+       through it at pointerup BEFORE the end verdict below (Round 5
+       drag audit): the twist the swing starts from IS the release
+       angle, and the tap verdict (moved < 3) must see the release
+       segment too. */
+    const applyDrag=e=>{
       const wr=wire();
       if(drag.kind==="disc"&&wr.phase==="twisted"){
         const dx=svgPt(e).x-drag.x;
@@ -95417,9 +96197,20 @@ function buildTw2Bench(session){
         LAB_TW.LS.forEach((Lv,ix)=>{const yy=62+Lv*190;const d=Math.abs(yy-yWant);if(d<bd){bd=d;best=ix;}});
         if(best!==wr.Lidx){slideToIdx(best);paint();}
       }
+    };
+    sceneBox.addEventListener("pointermove",e=>{
+      if(!drag)return;
+      if(drag.pid!=null&&e.pointerId!==drag.pid)return;
+      /* The drag ends at pointerup or pointercancel, never at
+         a move: a held move is not trusted to carry the
+         buttons bitfield, because some input pipelines deliver
+         held moves with buttons unset. A stale drag is
+         cleared at the next pointerdown instead. */
+      applyDrag(e);
     });
     const endDrag=e=>{
       if(!drag||e.pointerId!==drag.pid)return;
+      if(e.type==="pointerup")applyDrag(e);
       const kind=drag.kind,moved=drag.moved;
       drag=null;
       const wr=wire();
@@ -96001,6 +96792,14 @@ function buildCp2Bench(session){
     });
     const endDrag=e=>{
       if(!drag||e.pointerId!==drag.pid)return;
+      /* The release point sets the pull the swing starts from
+         (Round 5 drag audit): the bar is a straight rod rotating
+         about the pivot, so every point of the grab region lies at
+         the standing angle and the absolute mapping cannot snap —
+         but the final segment was dropped, and startSwing used
+         the last move's angle. Pointercancel keeps its own reset
+         path below and applies nothing. */
+      if(e.type==="pointerup"&&b.phase==="pulled"){b.pull=angleFromPt(svgPt(e));b.theta=b.pull;}
       drag=null;
       if(b.phase==="pulled")startSwing();
     };
