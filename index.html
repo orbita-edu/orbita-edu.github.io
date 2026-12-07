@@ -21986,7 +21986,16 @@ const LAB_FRIC={g:9.81,added:[0,200,400,600],
     wood:{ar:"خشب",en:"Wood",mus:0.45,muk:0.32},
     glass:{ar:"زجاج",en:"Glass",mus:0.25,muk:0.18},
     rough:{ar:"لوح خشن",en:"Rough board",mus:0.65,muk:0.50}
-  }};
+  },
+  /* EC2 drag geometry, defined ONCE here and read by the
+     scene drawing, the drag conversion and the state line:
+     RISE is the pointer travel in scene units over which the
+     cord stretches and the force climbs from zero to the
+     static peak while the block stays still; SLIDE is the
+     furthest the block itself then slides, in scene units.
+     METER is the force meter scale geometry of fricMeterSVG
+     (zero at X0 px, PPN px per newton, 0 to 10 N). */
+  RISE:46,SLIDE:110,METER:{X0:52,PPN:26}};
 function fricTrueForces(coeff,massKg){
   const N=massKg*LAB_FRIC.g;
   return {Fs:Math.round(coeff.mus*N*10)/10,Fk:Math.round(coeff.muk*N*10)/10};
@@ -22253,7 +22262,55 @@ Object.assign(LAB_DEFS,{
      and while it is mid-change the block cannot be pulled and
      any unrecorded readings are cleared, so a row can only
      ever carry the surface it was measured on. The tray state
-     lives in session.bench and survives repaints. */
+     lives in session.bench and survives repaints.
+     MECHANICS ROUND EC2 REBUILD (2026-12-07). REGISTRATION
+     PROOF (checked against the built page before this
+     rebuild): LAB_DEFS[23] exists, is method-form
+     (init(session){...}, not a return-style init), carried
+     full Arabic and English instructions, and
+     LAB_BENCH_BUILDERS[23] was already registered to
+     buildFricBench, so the experiment never fell back to the
+     legacy estimation game; what failed the paradigm was the
+     bench itself: the total mass and both forces were TYPED
+     into input boxes from memory after a button-run pull
+     script, and the table and graph sat inline instead of
+     behind the tabs. The rebuild keeps the shipped generator
+     (the fricPairOK admission above), fricTrueForces, the
+     through-origin extraction and the scoring exactly, and
+     changes only the interaction: the learner now DRAGS THE
+     BLOCK ITSELF to the right in the scene; over the first
+     LAB_FRIC.RISE scene units of travel the cord stretches
+     and the force climbs from zero to the static peak while
+     the block stays still, then the block slips and slides
+     with the drag (up to LAB_FRIC.SLIDE units) at the steady
+     kinetic force. The force meter is drawn with a red
+     peak-hold marker (the drag pointer of a real spring
+     balance): at the slip it stands at the static peak, and
+     when the learner releases the block after a clear slide
+     the two readings STAND HELD on the meter, the needle at
+     the kinetic value and the red marker at the static peak.
+     The record button stamps exactly those standing displayed
+     values at the meter's 0.1 N granularity, and stamps the
+     total mass from the balance's standing reading (the block
+     alone) plus the stamped added mass, so no typed input
+     remains anywhere on the bench. Releasing before the slip,
+     or before a 20-unit slide, holds nothing. Changing the
+     surface or the added mass clears any held readings, as
+     before. The table and the graph/extraction moved behind
+     the standard tabs below the workspace, and the
+     instructions moved to the five-part schema naming every
+     control. No model change. ACCURACY: the record path is
+     numerically the shipped one (the held forces are
+     fricTrueForces at 0.1 N; N is the total mass times g
+     rounded once to 0.01 N), so the perfection-pass audit
+     above stands; re-run in Node at this rebuild over the
+     whole admitted space (11 block masses, 124 admitted
+     sessions): worst per-row error 2.99 percent, worst
+     extracted coefficient error 1.94 percent, inside the
+     3.5 percent rule. SAMPLES: the three surfaces are the
+     samples, each with its own hidden coefficient pair, its
+     own preserved rows, graph and extraction; completing ONE
+     surface (four masses) satisfies the goal. */
   23:{
     n:23,kind:"bench",
     formula:"f = \\mu\\,N",
@@ -22277,31 +22334,37 @@ Object.assign(LAB_DEFS,{
     },
     instructions:{
       ar:{
-        works:"حين يرقد جسم على سطح، يقاوم الاحتكاك أي محاولة لتحريكه. اسحب الجسم بقوة صغيرة فلن يتحرك: الاحتكاك الساكن يكبر مع قوة سحبك ويساويها تمامًا، حتى يصل إلى حد أقصى عند لحظة الانزلاق يساوي μs في قوة التماس العمودية N. هذه القمة التي تراها على مقياس القوة في لحظة بدء الحركة هي أهم قراءة في التجربة، لأنها وحدها التي تعطي معامل الاحتكاك الساكن. فإذا انزلق الجسم فعلًا واستمررت في سحبه بسرعة ثابتة، استقرت القوة على قيمة أصغر هي قوة الاحتكاك الحركي، وتساوي μk في N، فمعامل الاحتكاك الحركي أصغر دائمًا من الساكن. وقوة التماس العمودية على سطح أفقي تساوي وزن الجسم: N تساوي m في g، فكلما زدت الكتلة بكتل مضافة كبرت N وكبرت معها قوتا الاحتكاك بنفس النسبة. لهذا ترسم قوة الاحتكاك مقابل N فتحصل على خط مستقيم ميله هو معامل الاحتكاك نفسه، خط للساكن وخط للحركي. مهمتك أن تقيس القمتين بنفسك لأربع كتل مختلفة على سطح واحد، ثم تستخرج المعاملين من ميلي خطيك.",
-        moves:"الميزان القرصي يزن القالب وحده: أصغر تدريج فيه ٥ جم، ويعرض القالب بمفرده لأن الكتلة الكلية بأكبر الكتل المضافة تتجاوز نهاية تدريجه البالغة ٥٠٠ جم. والكتل المضافة كتل مشقوقة مختومة بقيمها (٠ أو ٢٠٠ أو ٤٠٠ أو ٦٠٠ جم)، فالكتلة الكلية تساوي قراءة الميزان زائد القيمة المختومة للكتلة المضافة التي اخترتها، وهذه الكلية هي ما تكتبه في خانة الكتلة. مقياس القوة الزنبركي أصغر تدريج فيه 0.1 نيوتن: حين تضغط زر الشد يبدأ المؤشر في الصعود تدريجيًا والقالب ساكن، ثم عند لحظة الانزلاق يبلغ المؤشر قمته ويثبت عندها لحظة قصيرة، وبعدها يهبط إلى قيمة ثابتة أصغر بينما ينزلق القالب، وتستقر هذه القيمة حتى نهاية الشد. راقب المؤشر طوال الشد ولا تنشغل بالكتابة إلا بعد انتهائه: القمة هي قوة الاحتكاك الساكن، والقيمة المستقرة أثناء الانزلاق هي قوة الاحتكاك الحركي، واكتبهما من ذاكرتك البصرية في خانتيهما ثم سجل الصف. وإن فاتتك القمة فاسحب من جديد، فالشد قابل للتكرار بالقيم نفسها للكتلة والسطح نفسيهما. والسطح الذي ينزلق عليه القالب موضوع في صينية منزلقة: المس الصينية في المشهد، أو استخدم شرائح الأسطح، فتنزلق الصينية بالسطح الحالي إلى الخارج وتدخل بالسطح التالي، وما دامت الصينية في منتصف التبديل لا يمكن شد القالب، وتبديل السطح يمسح أي قراءات لم تسجلها بعد، لأن كل صف مسجل يحمل السطح الذي قيس عليه.",
+        aim:"قياس معاملَي الاحتكاك الساكن μs والحركي μk لسطح تختاره بيدك: قراءة كتلة القالب وحده على الميزان القرصي، وسحب القالب نفسه بيدك على مقياس القوة الزنبركي حتى ينزلق وينساب، وقراءة قمة مؤشر المقياس وقيمته المستقرة عند أربع كتل كلية مختلفة، ثم رسم قوتي الاحتكاك مقابل قوة التماس العمودية N واستخراج المعاملين من ميلي خطي أفضل مطابقة المارين بنقطة الأصل، ومقارنتهما بالزوج المقبول لسطحك الذي يُكشف عند الاستخراج.",
+        idea:"حين يرقد جسم على سطح، يقاوم الاحتكاك أي محاولة لتحريكه. اسحب الجسم بقوة صغيرة فلن يتحرك: الاحتكاك الساكن يكبر مع قوة سحبك ويساويها تمامًا، حتى يصل إلى حد أقصى عند لحظة الانزلاق يساوي μs في قوة التماس العمودية N. هذه القمة التي تراها على مقياس القوة في لحظة بدء الحركة هي أهم قراءة في التجربة، لأنها وحدها التي تعطي معامل الاحتكاك الساكن. فإذا انزلق الجسم فعلًا واستمررت في سحبه بسرعة ثابتة، استقرت القوة على قيمة أصغر هي قوة الاحتكاك الحركي، وتساوي μk في N، فمعامل الاحتكاك الحركي أصغر دائمًا من الساكن. وقوة التماس العمودية على سطح أفقي تساوي وزن الجسم: N تساوي m في g، فكلما زدت الكتلة بكتل مضافة كبرت N وكبرت معها قوتا الاحتكاك بنفس النسبة. لهذا ترسم قوة الاحتكاك مقابل N فتحصل على خط مستقيم ميله هو معامل الاحتكاك نفسه، خط للساكن وخط للحركي. مهمتك أن تسحب القالب بيدك وتقيس القوتين بنفسك لأربع كتل مختلفة على سطح واحد، ثم تستخرج المعاملين من ميلي خطيك.",
         steps:[
-          "اختر سطح التجربة: المس صينية الأسطح في المشهد، أو استخدم الشرائح أعلى المنصة، وانتظر حتى تستقر الصينية على سطحك، ثم اختر الكتلة المضافة من شرائح الكتل.",
-          "اقرأ كتلة القالب وحده على الميزان القرصي، وأضف إليها القيمة المختومة على الكتلة المضافة التي اخترتها، واكتب الكتلة الكلية في خانة الكتلة بالجرام.",
-          "اضغط زر الشد وراقب مؤشر مقياس القوة: يصعد تدريجيًا حتى قمة عند لحظة الانزلاق، ثم يستقر على قيمة أصغر أثناء انزلاق القالب.",
-          "اكتب قوة القمة التي رأيتها في خانة قوة الاحتكاك الساكن، والقيمة المستقرة أثناء الانزلاق في خانة قوة الاحتكاك الحركي، وكلتاهما بالنيوتن.",
-          "اضغط زر «تسجيل الصف»: يحسب الصف قوة التماس العمودية N من قراءتك للكتلة بصيغة N تساوي m في g.",
-          "غيّر الكتلة المضافة وكرر القياس حتى تحصل على ٤ صفوف على الأقل بكتل مختلفة لسطح واحد.",
-          "جرّب سطحًا آخر إن شئت وسجل صفوفه أيضًا، فلكل سطح رسمه واستخراجه الخاص بمعامليه المخفيين.",
-          "انزل إلى قسم «الرسم والاستخراج»: يرسم لك قوتي الاحتكاك مقابل N مع خطي أفضل مطابقة يمران بنقطة الأصل، لأن قوة تماس صفرية تعني احتكاكًا صفريًا، وميلا الخطين هما μs وμk اللذان استخرجتهما، وقارنهما بالزوج المقبول لسطحك ونسبتي خطئك، ثم اضغط زر إنهاء التجربة."
-        ]},
+          "اختر سطح التجربة: المس صينية الأسطح في المشهد، أو استخدم شرائح الأسطح أعلى المنصة، وانتظر حتى تستقر الصينية على سطحك (نحو ثانية)، ثم اختر الكتلة المضافة من شرائح الكتل: ٠ أو ٢٠٠ أو ٤٠٠ أو ٦٠٠ جم، وهي القيم المختومة على أقراص الكتل المرسومة على القالب في المشهد.",
+          "اقرأ كتلة القالب وحده على الميزان القرصي (أصغر تدريج ٥ جم): يعرض الميزان القالب بمفرده لأن الكتلة الكلية بأكبر الكتل المضافة تتجاوز نهاية تدريجه البالغة ٥٠٠ جم. الكتلة الكلية التي سيدخل بها صفك هي قراءة الميزان زائد القيمة المختومة للكتلة المضافة، وتظهر محسوبة في سطر الحالة: لا توجد خانات كتابة ولا منزلقات في هذه المنصة إطلاقًا.",
+          "اسحب القالب نفسه في المشهد بإصبعك إلى اليمين: ما دام القالب ساكنًا يمتد الحبل وتتصاعد قراءة مقياس القوة الزنبركي (أصغر تدريج 0.1 N) مع سحبك، ويتحرك على تدريجه مؤشر قمة أحمر صغير يبقى عند أعلى قيمة بلغها المؤشر، كمؤشر الجر في موازين الزنبرك الحقيقية. والسحب يعمل في الاتجاهين: الرجوع يسارًا قبل الانزلاق يخفف القوة من جديد.",
+          "واصل السحب حتى ينزلق القالب: عند لحظة الانزلاق يبلغ المؤشر قمته، وهي قوة الاحتكاك الساكن، ويثبت المؤشر الأحمر عندها، ثم يهبط المؤشر إلى قيمة أصغر ثابتة، وهي قوة الاحتكاك الحركي، ما دام القالب ينساب مع سحبك. اترك القالب ينساب مسافة واضحة على الصينية.",
+          "أفلت القالب: تثبت القراءتان واقفتين على المقياس، المؤشر عند القيمة الحركية والمؤشر الأحمر عند القمة الساكنة، ويعرض سطر الحالة القراءتين والكتلة الكلية. وإن أفلت قبل الانزلاق أو قبل انسياب واضح لا تثبت أي قراءة، فاسحب من جديد أبعد: الشد قابل للتكرار بالقيم نفسها للكتلة والسطح نفسيهما.",
+          "اضغط زر «تسجيل الصف»: يختم الصف الكتلة الكلية من قراءة الميزان والقيمة المختومة كما تقفان، وقوتي الاحتكاك من مؤشري المقياس الواقفين بدقة 0.1 N، ويحسب قوة التماس N بصيغة N تساوي m في g. وتغيير السطح أو الكتلة المضافة يمسح أي قراءات واقفة لم تسجلها، لأن كل صف يحمل السطح والكتلة اللذين قيس عندهما.",
+          "غيّر الكتلة المضافة واسحب وسجّل حتى تحصل على ٤ صفوف بكتل مختلفة لسطح واحد، وجرّب سطحًا آخر إن شئت وسجل صفوفه أيضًا: لكل سطح صفوفه المحفوظة ورسمه واستخراجه الخاص بمعامليه المخفيين، وإكمال سطح واحد يكفي لهدف التجربة.",
+          "افتح تبويب «الرسم والاستخراج» أسفل المنصة: اقرأ خطوتي الميل الصريحتين من أرقامك، واستخرج μs وμk، وقارنهما بالزوج المقبول لسطحك ونسبتي خطئك، ثم اضغط زر إنهاء التجربة."
+        ],
+        extract:"من صفوفك أنت ترسم المنصة قوتي الاحتكاك مقابل قوة التماس العمودية N، وتضع لكل سلسلة خط أفضل مطابقة بالمربعات الصغرى يمر بنقطة الأصل، لأن قوة تماس صفرية تعني احتكاكًا صفريًا، وتُظهر خطوة كل ميل صراحة: تغيّر القوة على طول الخط عبر مدى قوى تماس صفوفك مقسومًا على هذا المدى نفسه. ولأن قانون الاحتكاك f يساوي μ في N، يكون ميل خط الاحتكاك الساكن هو μs الذي استخرجته وميل خط الاحتكاك الحركي هو μk، ويُقارن كل منهما بالقيمة المقبولة لسطحك التي تُكشف عند الاستخراج، وتُعرض نسبتا خطئك ودرجتك.",
+        watch:"أخطاء شائعة: إفلات القالب قبل أن ينزلق: لا تثبت أي قراءة لأن القوة لم تبلغ قمة الاحتكاك الساكن بعد، فاسحب أبعد حتى ترى القالب يتحرك وينساب بوضوح. والاعتماد على ذاكرتك البصرية للقمة: لا حاجة لذلك، فالمؤشر الأحمر يثبت عند القمة من لحظة الانزلاق حتى تسجل أو تسحب من جديد. ومحاولة التسجيل بعد تغيير السطح أو الكتلة المضافة: المنصة تمسح القراءات الواقفة عند أي تغيير، فلا يحمل صف إلا السطح والكتلة اللذين قيس عندهما فعلًا. وقراءة الميزان على أنها الكتلة الكلية: الميزان يزن القالب وحده، والكتلة الكلية هي قراءته زائد القيمة المختومة على الكتلة المضافة كما يعرضها سطر الحالة. وتكديس الصفوف عند كتل متقاربة: الاستخراج يحتاج الكتل المضافة الأربع كلها حتى يتوزع مدى N ويثبت ميلا الخطين."
+      },
       en:{
-        works:"When a body rests on a surface, friction resists any attempt to move it. Pull the body with a small force and it will not move: static friction grows with your pull and matches it exactly, until it reaches a maximum at the instant of slipping, equal to mus times the normal contact force N. That peak, which you see on the force meter at the instant the motion starts, is the most important reading in the experiment, because it alone gives the coefficient of static friction. Once the body is actually sliding and you keep pulling it at a steady speed, the force settles to a smaller value, the kinetic friction force, equal to muk times N, because the coefficient of kinetic friction is always smaller than the static one. On a horizontal surface the normal force equals the weight of the body: N equals m times g, so as you increase the mass with added masses, N grows and both friction forces grow in the same proportion. That is why you plot the friction force against N and obtain a straight line whose slope is the friction coefficient itself, one line for static and one for kinetic. Your job is to measure both forces yourself, for four different masses on one surface, then extract the two coefficients from the slopes of your two lines.",
-        moves:"The dial balance weighs the block alone: its least count is 5 g, and it shows the block by itself because the total mass with the largest added masses would run past the end of its 500 g scale. The added masses are slotted masses stamped with their values (0, 200, 400 or 600 g), so the total mass is the balance reading plus the stamped value of the added mass you chose, and that total is what you type into the mass box. The spring force meter has a least count of 0.1 N: when you press the Pull button the pointer climbs gradually while the block stays still, then at the instant of slipping the pointer reaches its peak and holds there briefly, after which it drops to a smaller steady value while the block slides, and that value stays steady until the pull ends. Watch the pointer throughout the pull and do not write anything until it ends: the peak is the static friction force, the steady value during sliding is the kinetic friction force, so type both from your visual memory into their boxes and record the row. If you miss the peak, pull again: the pull can be repeated with the same values for the same mass and surface. The surface the block slides on sits in a sliding tray: tap the tray in the scene, or use the surface chips, and the tray slides the current surface out and the next surface in. While the tray is mid-change the block cannot be pulled, and changing the surface clears any readings you have not recorded yet, because every recorded row keeps the surface it was measured on.",
+        aim:"To measure the coefficients of static friction mus and kinetic friction muk of a surface you choose, by hand: reading the mass of the block alone on the dial balance, dragging the block yourself on the spring force meter until it slips and slides, reading the peak of the meter pointer and its steady value at four different total masses, then plotting both friction forces against the normal force N and extracting the two coefficients from the slopes of the two best fit lines through the origin, and comparing them with the accepted pair for your surface, revealed at extraction.",
+        idea:"When a body rests on a surface, friction resists any attempt to move it. Pull the body with a small force and it will not move: static friction grows with your pull and matches it exactly, until it reaches a maximum at the instant of slipping, equal to mus times the normal contact force N. That peak, which you see on the force meter at the instant the motion starts, is the most important reading in the experiment, because it alone gives the coefficient of static friction. Once the body is actually sliding and you keep pulling it at a steady speed, the force settles to a smaller value, the kinetic friction force, equal to muk times N, because the coefficient of kinetic friction is always smaller than the static one. On a horizontal surface the normal force equals the weight of the body: N equals m times g, so as you increase the mass with added masses, N grows and both friction forces grow in the same proportion. That is why you plot the friction force against N and obtain a straight line whose slope is the friction coefficient itself, one line for static and one for kinetic. Your job is to drag the block by hand and measure both forces yourself, for four different masses on one surface, then extract the two coefficients from the slopes of your two lines.",
         steps:[
-          "Choose the experiment surface: tap the surface tray in the scene, or use the chips above the bench, and wait until the tray settles on your surface. Then choose the added mass from the mass chips.",
-          "Read the mass of the block alone on the dial balance, add the stamped value of the added mass you chose, and type the total mass into the mass box, in grams.",
-          "Press the Pull button and watch the force meter pointer: it climbs gradually to a peak at the instant of slipping, then settles to a smaller value while the block slides.",
-          "Type the peak force you saw into the static friction force box, and the steady value during sliding into the kinetic friction force box, both in newtons.",
-          "Press «Record row»: the row computes the normal force N from your mass reading, as N equals m times g.",
-          "Change the added mass and repeat the measurement until you have at least 4 rows at different masses for one surface.",
-          "Try another surface if you wish and record its rows too; each surface has its own graph and extraction, with its own hidden coefficient pair.",
-          "Go down to the graph and extraction section: it plots both friction forces against N with two best fit lines through the origin, because a zero normal force means zero friction, and the two slopes are the mus and muk you extracted. Compare them with the accepted pair for your surface and your two percentage errors, then press the finish button."
-        ]}
+          "Choose the experiment surface: tap the surface tray in the scene, or use the surface chips above the bench, and wait until the tray settles on your surface (about a second). Then choose the added mass from the mass chips: 0, 200, 400 or 600 g, the values stamped on the mass discs drawn on the block in the scene.",
+          "Read the mass of the block alone on the dial balance (least count 5 g): the balance shows the block by itself because the total mass with the largest added masses would run past the end of its 500 g scale. The total mass your row will carry is the balance reading plus the stamped value of the added mass, shown worked out in the state line: there are no typing boxes and no sliders anywhere on this bench.",
+          "Drag the block itself in the scene to the right with your finger: while the block stays still the cord stretches and the reading of the spring force meter (least count 0.1 N) climbs with your drag, and a small red peak marker travels along its scale and stays at the highest value the pointer reached, like the drag pointer of a real spring balance. The drag works in both directions: dragging back to the left before the slip eases the force down again.",
+          "Keep dragging until the block slips: at the instant of slipping the pointer reaches its peak, the static friction force, and the red marker stays there; the pointer then drops to a smaller steady value, the kinetic friction force, for as long as the block slides with your drag. Let the block slide a clear distance along the tray.",
+          "Release the block: the two readings stand held on the meter, the pointer at the kinetic value and the red marker at the static peak, and the state line shows both readings and the total mass. If you release before the slip, or before a clear slide, nothing is held, so drag again further: the pull can be repeated with the same values for the same mass and surface.",
+          "Press «Record row»: the row stamps the total mass from the balance reading and the stamped value exactly as they stand, and both friction forces from the meter's two standing pointers at 0.1 N, and computes the normal force as N equals m times g. Changing the surface or the added mass clears any held readings you have not recorded, because every row carries the surface and the mass it was measured at.",
+          "Change the added mass, drag and record until you have 4 rows at different masses for one surface, and try another surface if you wish and record its rows too: each surface keeps its own rows, graph and extraction with its own hidden coefficient pair, and completing one surface is enough for the goal of the experiment.",
+          "Open the graph and extraction tab below the bench: read the two explicit slope steps from your own numbers, extract mus and muk, compare them with the accepted pair for your surface and your two percentage errors, then press the finish button."
+        ],
+        extract:"From your own rows the bench plots both friction forces against the normal force N and lays over each series the least squares best fit line through the origin, because a zero normal force means zero friction, and shows the step of each slope explicitly: the change of the force along the line across the span of the normal forces of your rows, divided by that same span. Because the friction law is f equals mu times N, the slope of the static line is the mus you extracted and the slope of the kinetic line is muk; each is compared with the accepted value for your surface, revealed at extraction, and your two percentage errors and your score are displayed.",
+        watch:"Common mistakes: releasing the block before it slips: nothing is held, because the force never reached the static friction peak, so drag further until you see the block move and slide clearly. Relying on your visual memory for the peak: there is no need, for the red marker stays at the peak from the instant of slipping until you record or drag again. Trying to record after changing the surface or the added mass: the bench clears the held readings at any change, so a row can only ever carry the surface and the mass it was actually measured at. Reading the balance as the total mass: the balance weighs the block alone, and the total mass is its reading plus the stamped value of the added mass, as the state line shows. And bunching the rows at close masses: the extraction needs all four added masses so that the span of N is wide and both line slopes are steady."
+      }
     }
   }
 });
@@ -23280,26 +23343,37 @@ function paintFFData(session){
 }
 
 /* ============================================================
-   Exp 23: FRICTION BENCH. One pull runs a fixed script on the
-   force meter: the pointer climbs while the block stays still,
-   peaks at the true static force at the instant of slipping,
-   holds briefly, then settles at the true kinetic force while
-   the block slides. Both true forces sit at 0.1 N granularity,
-   so a careful watch of the meter recovers them exactly. The
-   learner types the peak and the steady value from memory
-   after the pull, together with the total mass: the balance
-   weighs the block alone and the slotted masses on the block
-   are stamped, so the total is the balance reading plus the
-   stamped value. Recorded readings are rounded once at record
-   time to their instrument's granularity (5 g, 0.1 N) and the
-   row's N is stored at 0.01 N, so the table, the graph and
-   the extraction all use exactly the numbers shown (audit at
-   LAB_DEFS 23). The sliding surface sits in a tray: tapping
-   the tray in the scene, or a surface chip, slides the current
-   surface out and the next one in; while the tray is moving
-   the block cannot be pulled, and starting a slide clears any
-   unrecorded readings, so a row's surface tag is always the
-   surface its forces were measured on.
+   Exp 23: FRICTION BENCH (Mechanics round EC2 rebuild). The
+   learner DRAGS THE BLOCK ITSELF to the right in the scene:
+   over the first LAB_FRIC.RISE scene units of pointer travel
+   the cord stretches and the force on fricMeterSVG climbs
+   from zero to the true static force while the block stays
+   still; at the slip the block starts to slide with the drag
+   (up to LAB_FRIC.SLIDE units) and the force stands at the
+   true kinetic force. The meter carries a red peak-hold
+   marker, the drag pointer of a real spring balance, which
+   stays at the static peak from the slip on. Releasing the
+   block after a clear slide (20 units or more) HOLDS the two
+   readings standing on the meter, needle at the kinetic
+   value and red marker at the static peak, and the record
+   button stamps exactly those standing displayed values;
+   both true forces sit at the meter's 0.1 N granularity
+   (fricTrueForces), so a careful drag recovers them exactly.
+   The total mass is stamped from the balance's standing
+   reading (the block alone) plus the stamped added mass:
+   there are no typed inputs and no sliders on this bench.
+   The row's N is stored at 0.01 N, so the table, the graph
+   and the extraction all use exactly the numbers shown
+   (audit at LAB_DEFS 23). The sliding surface sits in a tray:
+   tapping the tray in the scene, or a surface chip, slides
+   the current surface out and the next one in; while the
+   tray is moving the block cannot be dragged, and starting a
+   slide clears any held readings, so a row's surface tag is
+   always the surface its forces were measured on. Scene
+   pointer handling is coordinate based through a
+   letterbox-aware conversion, the block drag is tracked by
+   pointer id under pointer capture and ends only at
+   pointerup or pointercancel.
    ============================================================ */
 /* One sliding tray assembly: a steel tray with a pull handle,
    the surface slab in its material, the wooden block with its
@@ -23307,7 +23381,8 @@ function paintFFData(session){
    block's pin. With withIds set (the settled tray) the block
    group and the cord carry the ids the pull loop drives, and
    the cord runs to the force meter's end cap at the right. */
-function fricTraySVG(sk,added,withIds){
+function fricTraySVG(sk,added,withIds,dragHL,slidePx){
+  const sl=withIds?(slidePx||0):0;
   let slab="";
   if(sk==="wood"){
     slab=`<rect x="21" y="130" width="318" height="18" fill="url(#fricWoodSlabG)" stroke="var(--ink)" stroke-width="1"/>`;
@@ -23342,7 +23417,8 @@ function fricTraySVG(sk,added,withIds){
    <line x1="343" y1="128" x2="343" y2="154" stroke="#5d646a" stroke-width="1.6" opacity=".8"/>
    <line x1="348" y1="128" x2="348" y2="154" stroke="#5d646a" stroke-width="1.6" opacity=".8"/>
    ${slab}
-   <g ${withIds?'id="fricBlock"':""}>
+   <g ${withIds?`id="fricBlock" transform="translate(${sl.toFixed(1)} 0)"`:""}>
+     ${withIds&&dragHL?`<rect x="49" y="47" width="88" height="90" rx="8" fill="none" stroke="var(--amber)" stroke-width="2.6"/>`:""}
      ${masses}
      <rect x="58" y="96" width="66" height="34" rx="2" fill="url(#fricBlockG)" stroke="var(--ink)" stroke-width="1.2"/>
      <rect class="pp-shade" x="60" y="98" width="62" height="5" rx="2"/>
@@ -23351,7 +23427,7 @@ function fricTraySVG(sk,added,withIds){
      <rect class="ins-metal" x="124" y="109.5" width="5" height="7" rx="1"/>
      <circle cx="133" cy="113" r="3.6" fill="none" stroke="var(--ink)" stroke-width="1.8"/>
    </g>
-   ${withIds?`<line id="fricCord" x1="137" y1="113" x2="318" y2="113" stroke="var(--ink)" stroke-width="2"/>
+   ${withIds?`<line id="fricCord" x1="${(137+sl).toFixed(1)}" y1="113" x2="318" y2="113" stroke="var(--ink)" stroke-width="2"/>
    <path d="M318 113 q-7 -7 -12 -1" fill="none" stroke="var(--ink)" stroke-width="2"/>
    <rect x="318" y="102" width="17" height="22" rx="3" fill="url(#fricMassG)" stroke="var(--ink)" stroke-width="1.1"/>
    <line x1="322" y1="106" x2="322" y2="120" stroke="#c7d0d8" stroke-width="1.4" opacity=".7"/>`:""}`;
@@ -23362,7 +23438,7 @@ function fricSceneSVG(b){
     const p=b.trayP||0;
     inner=`<g transform="translate(${Math.round(p*400)} 0)">${fricTraySVG(b.trayFrom,b.added,false)}</g><g transform="translate(${Math.round((p-1)*400)} 0)">${fricTraySVG(b.surf,b.added,false)}</g>`;
   }else{
-    inner=fricTraySVG(b.surf,b.added,true)+`<rect id="fricTrayHit" x="8" y="116" width="344" height="58" fill="#ffffff" opacity="0" role="button" aria-label="${T("صينية الأسطح: المسها لزلق السطح التالي إلى مكانه","The surface tray: tap it to slide the next surface in")}" style="cursor:pointer"/>`;
+    inner=fricTraySVG(b.surf,b.added,true,!!b.dragBlock,b.slide||0)+`<rect id="fricTrayHit" x="8" y="116" width="344" height="58" fill="#ffffff" opacity="0" role="button" aria-label="${T("صينية الأسطح: المسها لزلق السطح التالي إلى مكانه","The surface tray: tap it to slide the next surface in")}" style="cursor:pointer"/>`;
   }
   return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("قالب خشبي عليه كتل مشقوقة مختومة على سطح في صينية منزلقة، يُسحب بحبل إلى مقياس قوة","A wooden block with stamped slotted masses on a surface in a sliding tray, pulled by a cord toward a force meter")}">
    <defs>
@@ -23391,15 +23467,59 @@ function fricSceneSVG(b){
    <text class="ins-num-sm" x="180" y="190" text-anchor="middle">${LANG==="en"?LAB_FRIC.surfaces[b.surf].en:LAB_FRIC.surfaces[b.surf].ar}</text>
   </svg>`;
 }
+/* The Exp 23 force meter: the kit spring force meter drawing
+   (same scale geometry, read once from LAB_FRIC.METER) plus a
+   red peak-hold marker, the drag pointer of a real spring
+   balance: it travels with the needle while the force climbs
+   and stays at the highest value reached, so after a pull the
+   static peak stands displayed next to the needle's steady
+   kinetic value. F and peak are shown at the meter's 0.1 N
+   granularity, exactly the values the record stamps. */
+function fricMeterSVG(F,peak){
+  const M=LAB_FRIC.METER;
+  const Fd=Math.round(F*10)/10,Pd=Math.round(peak*10)/10;
+  const xOf=v=>M.X0+v*M.PPN;
+  let ticks="";
+  for(let d=0;d<=100;d++){
+    const v=d/10,x=xOf(v),len=d%10===0?14:(d%5===0?10:6);
+    ticks+=`<line class="${d%10===0?"ins-tick-l":"ins-tick"}" x1="${x.toFixed(1)}" y1="46" x2="${x.toFixed(1)}" y2="${(46+len).toFixed(1)}"/>`;
+    if(d%10===0)ticks+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="36" text-anchor="middle">${v}</text>`;
+  }
+  const px=xOf(Fd);
+  const sx=24,ex=Math.max(sx+34,px-16);
+  let pts=sx+",94";
+  for(let i=1;i<16;i++){const x=sx+(ex-sx)*i/16;pts+=" "+x.toFixed(1)+","+(i%2?84:104);}
+  pts+=" "+ex.toFixed(1)+",94";
+  const pk=Pd>0?`<line x1="${xOf(Pd).toFixed(1)}" y1="44" x2="${xOf(Pd).toFixed(1)}" y2="122" stroke="var(--red)" stroke-width="2.4"/><polygon points="${(xOf(Pd)-5).toFixed(1)},44 ${(xOf(Pd)+5).toFixed(1)},44 ${xOf(Pd).toFixed(1)},52" fill="var(--red)"/>`:"";
+  return `<svg viewBox="0 0 360 162" role="img" aria-label="${T("مقياس قوة زنبركي أفقي بتدريج نيوتن ومؤشر منزلق ومؤشر قمة أحمر يثبت عند أعلى قوة","A horizontal spring force meter with a newton scale, a sliding pointer and a red peak marker that holds the highest force")}">
+    <rect class="ins-plate" x="14" y="42" width="332" height="84" rx="10"/>
+    ${ticks}
+    <text class="ins-unit" x="330" y="36" text-anchor="end">N</text>
+    <rect class="ins-metal" x="18" y="86" width="10" height="16" rx="2"/>
+    <polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="2"/>
+    <line x1="${(px-16).toFixed(1)}" y1="94" x2="${px.toFixed(1)}" y2="94" stroke="var(--ink)" stroke-width="2"/>
+    <rect class="ins-metal" x="${(px-5).toFixed(1)}" y="80" width="10" height="28" rx="2"/>
+    ${pk}
+    <line class="ins-needle" x1="${px.toFixed(1)}" y1="46" x2="${px.toFixed(1)}" y2="120"/>
+    <line x1="${px.toFixed(1)}" y1="94" x2="338" y2="94" stroke="var(--ink)" stroke-width="2"/>
+    <path d="M338 94 q10 -8 14 0 q-4 8 -14 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
+    <text class="ins-lc" x="180" y="152" text-anchor="middle">LC = 0.1 N${Pd>0?T(" · المؤشر الأحمر يثبت عند القمة"," · the red marker holds the peak"):""}</text>
+  </svg>`;
+}
 function buildFricBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.tab===undefined)b.tab="t";
+  if(b.held===undefined)b.held=null;
+  if(b.peak===undefined)b.peak=0;
+  if(b.dragBlock===undefined)b.dragBlock=false;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
      <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
+   ${b15AimHTML(def)}
    <p class="small" style="margin:0 0 6px">${T("سطح التجربة:","Experiment surface:")}</p>
    <div class="lab-matrow" id="fricSurfs"></div>
    <p class="small" style="margin:0 0 6px">${T("الكتلة المضافة على القالب:","Added mass on the block:")}</p>
@@ -23412,37 +23532,36 @@ function buildFricBench(session){
      </div>
      <div>
        <p class="small" id="fricState" style="margin-top:2px"></p>
-       <button class="btn primary block" id="fricPull" style="min-height:52px">${T("الشد بالمقياس","Pull with the meter")}</button>
+       <p class="small" id="fricRead" style="margin-top:6px"></p>
      </div>
    </div>
    <div class="lab-scene" id="fricScene" dir="ltr" style="margin-top:10px"></div>
    <p class="small" id="fricTrayNote" style="margin-top:8px"></p>
    <div class="lab-scene" id="fricMeter" dir="ltr" style="margin-top:10px"></div>
-   <div class="lab-fields">
-     <div class="lab-field"><label class="fldlbl" for="fricInM">${T("الكتلة الكلية m: قراءة الميزان (القالب) + الكتلة المضافة المختومة","Total mass m: balance reading (block) + stamped added mass")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="fricInM" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">g</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="fricInFs">${T("قمة المقياس عند الانزلاق: قوة الاحتكاك الساكن","Meter peak at slipping: static friction force")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="fricInFs" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">N</span></div></div>
-     <div class="lab-field"><label class="fldlbl" for="fricInFk">${T("قيمة المقياس المستقرة أثناء الانزلاق: قوة الاحتكاك الحركي","Steady meter value while sliding: kinetic friction force")}</label><div style="display:flex;gap:8px;align-items:center"><input class="lab-read-input" id="fricInFk" type="text" inputmode="decimal" dir="ltr" autocomplete="off"><span class="lab-unit">N</span></div></div>
-   </div>
    <button class="btn amber block" id="fricRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
    <p class="small lab-hint" id="fricHint"></p>
-   <div id="fricData"></div>
+   ${b15TabsHTML("fr")}
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
   const hint=q("#fricHint");
   const totalMassG=()=>b.baseMass+b.added;
-  const clearInputs=()=>{["#fricInM","#fricInFs","#fricInFk"].forEach(s=>{const el=q(s);if(el)el.value="";});};
+  /* A pull lives entirely in bench state: b.F is the force the
+     meter needle stands at, b.peak the red peak marker, b.slide
+     the block's slide in scene units, and b.held the pair of
+     readings held standing after a completed drag. Any change
+     of surface or added mass clears the pull state, so a row
+     can only ever carry the surface and mass it was measured
+     at. */
+  const clearPull=()=>{b.F=0;b.slide=0;b.peak=0;b.held=null;};
   /* Surface changes run through the sliding tray: the tray
      carries the current surface out and the chosen one in, and
-     while it is mid-change the block cannot be pulled. Starting
-     a slide also voids any pull in progress in memory (force,
-     slide and done reset, typed readings cleared), so a row
-     can only be recorded for the surface its forces were
-     measured on. */
+     while it is mid-change the block cannot be dragged.
+     Starting a slide also voids any held readings. */
   const setSurface=k=>{
-    if(b.pulling||b.trayBusy||k===b.surf)return;
+    if(drag||b.trayBusy||k===b.surf)return;
     b.trayFrom=b.surf;b.surf=k;b.trayBusy=true;b.trayT0=performance.now();b.trayP=0;
-    b.F=0;b.slide=0;b.done=false;clearInputs();paintAll();
+    clearPull();paintAll();
     hint.textContent=T("الصينية تنزلق: انتظر حتى تستقر على السطح الجديد قبل الشد.","The tray is sliding: wait until it settles on the new surface before pulling.");
   };
   const paintChips=()=>{
@@ -23451,21 +23570,34 @@ function buildFricBench(session){
     w.querySelectorAll("button[data-surf]").forEach(x=>{x.onclick=()=>setSurface(x.dataset.surf);});
     const a=q("#fricAdded");if(!a)return;
     a.innerHTML=LAB_FRIC.added.map(v=>`<button type="button" class="lab-chip${v===b.added?" on":""}${session.rows.some(r=>r.surf===b.surf&&r.added===v)?" done":""}" data-add="${v}">${v} g</button>`).join("");
-    a.querySelectorAll("button[data-add]").forEach(x=>{x.onclick=()=>{if(b.pulling)return;b.added=+x.dataset.add;b.F=0;b.slide=0;b.done=false;paintAll();};});
+    a.querySelectorAll("button[data-add]").forEach(x=>{x.onclick=()=>{if(drag||b.trayBusy)return;b.added=+x.dataset.add;clearPull();paintAll();};});
   };
   const paintScene=()=>{
     const bal=q("#fricBal"),sc=q("#fricScene"),mt=q("#fricMeter");if(!bal||!sc||!mt)return;
     bal.innerHTML=LAB_INSTRUMENTS.balance(b.baseMass);
     sc.innerHTML=fricSceneSVG(b);
-    const th=sc.querySelector("#fricTrayHit");
-    if(th)th.onclick=()=>{const ks=Object.keys(LAB_FRIC.surfaces);setSurface(ks[(ks.indexOf(b.surf)+1)%ks.length]);};
-    mt.innerHTML=LAB_INSTRUMENTS.forceMeter(b.F);
+    mt.innerHTML=fricMeterSVG(b.F,b.peak);
+  };
+  /* During a drag only the meter, the block transform and the
+     state line move; the rest of the bench is not repainted. */
+  const paintPull=()=>{
+    const mt=q("#fricMeter");if(mt)mt.innerHTML=fricMeterSVG(b.F,b.peak);
+    const sc=q("#fricScene");
+    if(sc){
+      const blk=sc.querySelector("#fricBlock"),cord=sc.querySelector("#fricCord");
+      if(blk)blk.setAttribute("transform","translate("+b.slide.toFixed(1)+" 0)");
+      if(cord)cord.setAttribute("x1",(137+b.slide).toFixed(1));
+    }
+    paintState();
   };
   const paintState=()=>{
-    const st=q("#fricState"),pb=q("#fricPull");if(!st||!pb)return;
-    if(b.pulling){st.textContent=T("الشد جارٍ: راقب مؤشر المقياس، القمة عند لحظة الانزلاق والقيمة المستقرة أثناء الانزلاق.","The pull is running: watch the meter pointer, the peak at the instant of slipping and the steady value while sliding.");pb.disabled=true;}
-    else if(b.done){st.textContent=T("انتهى الشد: اكتب القمة والقيمة المستقرة اللتين رأيتهما والكتلة الكلية، ثم سجل الصف، أو اسحب من جديد إن فاتتك القمة.","The pull has ended: type the peak and the steady value you saw and the total mass, then record the row, or pull again if you missed the peak.");pb.disabled=false;}
-    else{st.textContent=T("احسب الكتلة الكلية: قراءة الميزان للقالب وحده زائد القيمة المختومة على الكتلة المضافة، ثم اضغط زر الشد وراقب مؤشر مقياس القوة طوال الشد.","Work out the total mass: the balance reading for the block alone plus the stamped value of the added mass, then press the Pull button and watch the force meter pointer throughout the pull.");pb.disabled=false;}
+    const st=q("#fricState"),rd=q("#fricRead");if(!st||!rd)return;
+    if(b.trayBusy)st.textContent=T("الصينية تنزلق بين سطحين: لا يمكن سحب القالب حتى تستقر.","The tray is sliding between two surfaces: the block cannot be dragged until it settles.");
+    else if(drag&&!drag.slipped)st.textContent=T("أنت تشد: القوة تصعد مع سحبك والقالب ساكن بعد. واصل السحب حتى ينزلق القالب.","You are pulling: the force is climbing with your drag and the block is still at rest. Keep dragging until the block slips.");
+    else if(drag)st.textContent=T("انزلق القالب وهو ينساب مع سحبك عند القوة الحركية الثابتة: اتركه ينساب مسافة واضحة ثم أفلته لتثبت القراءتان.","The block has slipped and is sliding with your drag at the steady kinetic force: let it slide a clear distance, then release it so the two readings stand held.");
+    else if(b.held)st.textContent=T("القراءتان واقفتان على المقياس: المؤشر عند قوة الاحتكاك الحركي والمؤشر الأحمر عند قمة الاحتكاك الساكن. اضغط «تسجيل الصف» لختمهما، أو اسحب من جديد لإعادة الشد.","The two readings stand on the meter: the pointer at the kinetic friction force and the red marker at the static friction peak. Press «Record row» to stamp them, or drag again to repeat the pull.");
+    else st.textContent=T("اسحب القالب نفسه في المشهد إلى اليمين بإصبعك: القوة تصعد على المقياس حتى ينزلق القالب، ثم ينساب بقوة أصغر ثابتة، فأفلته بعد انسياب واضح لتثبت القراءتان.","Drag the block itself in the scene to the right with your finger: the force climbs on the meter until the block slips, then it slides at a smaller steady force; release it after a clear slide so the two readings stand held.");
+    rd.textContent=T("الكتلة الكلية m = قراءة الميزان (القالب) ","Total mass m = balance reading (block) ")+b.baseMass+" g + "+T("الكتلة المضافة المختومة ","stamped added mass ")+b.added+" g = "+totalMassG()+" g"+(b.held?T(" · القراءتان الواقفتان: الساكنة "," · held readings: static ")+b.held.Fs.toFixed(1)+" N"+T(" والحركية "," and kinetic ")+b.held.Fk.toFixed(1)+" N":"");
     const nt=q("#fricTrayNote");
     if(nt){
       const sn=LANG==="en"?LAB_FRIC.surfaces[b.surf].en:LAB_FRIC.surfaces[b.surf].ar;
@@ -23479,45 +23611,114 @@ function buildFricBench(session){
   };
   const paintAll=()=>{paintChips();paintScene();paintState();paintFricData(session);};
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#fricPull").onclick=()=>{
-    if(b.trayBusy){hint.textContent=T("الصينية ما زالت تنزلق بين سطحين: انتظر حتى تستقر على سطح واحد قبل الشد.","The tray is still sliding between two surfaces: wait until it settles on one surface before pulling.");return;}
-    if(b.pulling)return;
-    b.pulling=true;b.done=false;b.slide=0;b.F=0;b.pullT0=performance.now();
-    paintState();
-    hint.textContent=T("الشد بدأ: عينك على مؤشر المقياس حتى نهاية الشد.","The pull has started: keep your eye on the meter pointer until the pull ends.");
-  };
   q("#fricRecord").onclick=()=>{
-    if(b.pulling){hint.textContent=T("انتظر حتى ينتهي الشد ويستقر القالب.","Wait until the pull ends and the block settles.");return;}
+    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
+    if(drag){hint.textContent=T("أفلت القالب أولًا حتى تثبت القراءتان على المقياس، ثم سجّل.","Release the block first so the two readings stand held on the meter, then record.");return;}
     if(b.trayBusy){hint.textContent=T("الصينية ما زالت تنزلق: انتظر حتى تستقر قبل التسجيل.","The tray is still sliding: wait until it settles before recording.");return;}
-    const mRaw=parseReading(q("#fricInM").value),fsRaw=parseReading(q("#fricInFs").value),fkRaw=parseReading(q("#fricInFk").value);
-    if(isNaN(mRaw)||!(mRaw>0)){hint.textContent=T("اكتب الكتلة الكلية بالجرام أولًا: قراءة الميزان للقالب زائد القيمة المختومة على الكتلة المضافة.","Type the total mass in grams first: the balance reading for the block plus the stamped value of the added mass.");return;}
-    if(isNaN(fsRaw)||!(fsRaw>0)){hint.textContent=T("اكتب قمة قوة المقياس عند لحظة الانزلاق بالنيوتن.","Type the peak force at the instant of slipping, in newtons.");return;}
-    if(isNaN(fkRaw)||!(fkRaw>0)){hint.textContent=T("اكتب قيمة المقياس المستقرة أثناء الانزلاق بالنيوتن.","Type the steady meter value while sliding, in newtons.");return;}
-    /* Each typed reading is rounded once, here at record time,
-       to the granularity of the instrument it was read on (the
-       balance's 5 g, the meter's 0.1 N), and N is stored rounded
-       once to 0.01 N, the precision the table displays: the
-       stored row is exactly what the learner saw, and the
-       graph and the extraction work on the stored row alone. */
-    const mG=Math.round(mRaw/5)*5,fs=Math.round(fsRaw*10)/10,fk=Math.round(fkRaw*10)/10;
-    if(!(mG>0)){hint.textContent=T("اكتب الكتلة الكلية بالجرام أولًا: قراءة الميزان للقالب زائد القيمة المختومة على الكتلة المضافة.","Type the total mass in grams first: the balance reading for the block plus the stamped value of the added mass.");return;}
-    if(!(fs>0)){hint.textContent=T("اكتب قمة قوة المقياس عند لحظة الانزلاق بالنيوتن.","Type the peak force at the instant of slipping, in newtons.");return;}
-    if(!(fk>0)){hint.textContent=T("اكتب قيمة المقياس المستقرة أثناء الانزلاق بالنيوتن.","Type the steady meter value while sliding, in newtons.");return;}
-    if(fk>fs){hint.textContent=T("القوة الحركية لا تتجاوز القمة الساكنة: راجع قراءتيك، فالقمة هي الأكبر دائمًا.","The kinetic force cannot exceed the static peak: check your two readings, the peak is always the larger one.");return;}
-    const mKg=mG/1000;
-    const row={surf:b.surf,added:b.added,m:mKg,N:Math.round(mKg*LAB_FRIC.g*100)/100,Fs:fs,Fk:fk};
+    if(!b.held){hint.textContent=T("لا قراءات واقفة لتسجيلها: اسحب القالب بيدك حتى ينزلق وينساب مسافة واضحة، وأفلته فتثبت قمة المقياس وقيمته المستقرة، ثم سجّل الصف.","No held readings to record: drag the block by hand until it slips and slides a clear distance, release it so the meter peak and steady value stand held, then record the row.");return;}
+    /* The row stamps the standing displayed values only: the
+       total mass from the balance's standing reading plus the
+       stamped added mass, and the two forces exactly as the
+       meter's needle and red peak marker stand (both already
+       at the meter's 0.1 N granularity from fricTrueForces).
+       N is stored rounded once to 0.01 N, the precision the
+       table displays, so the table, the graph and the
+       extraction all work on exactly the numbers shown. */
+    const mG=totalMassG(),mKg=mG/1000;
+    const row={surf:b.surf,added:b.added,m:mKg,N:Math.round(mKg*LAB_FRIC.g*100)/100,Fs:b.held.Fs,Fk:b.held.Fk};
     const ix=session.rows.findIndex(rw=>rw.surf===row.surf&&rw.added===row.added);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    clearInputs();
-    b.F=0;b.slide=0;b.done=false;
+    clearPull();
     paintAll();
-    hint.textContent=T("سُجل الصف في الجدول. غيّر الكتلة المضافة وكرر القياس.","Row recorded in the table. Change the added mass and repeat the measurement.");
+    hint.textContent=T("سُجل الصف في الجدول من القراءات الواقفة. غيّر الكتلة المضافة واسحب من جديد.","Row recorded in the table from the standing readings. Change the added mass and drag again.");
   };
+  /* Direct manipulation on the scene: handlers live on the
+     persistent scene container and hit-test by coordinates
+     converted through the letterbox-aware svgPt (meet scale
+     plus centred offsets), so taps and drags land on the drawn
+     controls at every workspace fit. The tray tap applies at
+     pointerdown itself. The block drag is tracked by pointer
+     id under pointer capture and ends only at pointerup or
+     pointercancel: a move that reports buttons = 0 never
+     cancels it, and the drag works in both directions (a
+     leftward drag before the slip eases the force back down). */
+  const sceneBox=q("#fricScene");
+  let drag=null;
+  if(sceneBox){
+    const svgPt=e=>{
+      const svg=sceneBox.querySelector("svg");if(!svg)return null;
+      const r=svg.getBoundingClientRect();if(!r.width||!r.height)return null;
+      const s=Math.min(r.width/360,r.height/216),ox=(r.width-360*s)/2,oy=(r.height-216*s)/2;
+      return {x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};
+    };
+    sceneBox.addEventListener("pointerdown",e=>{
+      if(session.finished||b.trayBusy||drag)return;
+      const p=svgPt(e);if(!p)return;
+      /* the block and its mass stack: drag it to pull */
+      if(p.x>=44&&p.x<=144&&p.y>=44&&p.y<=140){
+        drag={id:e.pointerId,x0:p.x,slipped:false,maxSlide:0,tf:fricTrueForces(b.coeff[b.surf],totalMassG()/1000)};
+        b.held=null;b.peak=0;b.F=0;b.slide=0;b.dragBlock=true;
+        try{sceneBox.setPointerCapture(e.pointerId);}catch(err){}
+        paintScene();paintState();
+        hint.textContent=T("الشد بدأ: واصل سحب القالب يمينًا حتى ينزلق وينساب، وراقب مؤشر المقياس ومؤشر القمة الأحمر.","The pull has started: keep dragging the block to the right until it slips and slides, and watch the meter pointer and the red peak marker.");
+        e.preventDefault();
+        return;
+      }
+      /* the tray: tap it to slide the next surface in */
+      if(p.x>=8&&p.x<=352&&p.y>=104&&p.y<=184){
+        const ks=Object.keys(LAB_FRIC.surfaces);
+        setSurface(ks[(ks.indexOf(b.surf)+1)%ks.length]);
+      }
+    });
+    sceneBox.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const p=svgPt(e);if(!p)return;
+      const dd=Math.max(0,p.x-drag.x0),tf=drag.tf;
+      if(!drag.slipped){
+        if(dd>=LAB_FRIC.RISE){
+          /* the slip instant: the needle passes through the
+             static peak, so the red marker stands at it from
+             here on, and the force drops to the kinetic value */
+          drag.slipped=true;b.peak=tf.Fs;b.F=tf.Fk;b.slide=0;
+        }else{
+          b.F=tf.Fs*dd/LAB_FRIC.RISE;b.slide=0;
+        }
+      }else{
+        const sl=Math.max(0,Math.min(LAB_FRIC.SLIDE,dd-LAB_FRIC.RISE));
+        if(sl>drag.maxSlide)drag.maxSlide=sl;
+        b.slide=drag.maxSlide;
+        b.F=dd>=LAB_FRIC.RISE?tf.Fk:tf.Fk*Math.max(0,dd)/LAB_FRIC.RISE;
+      }
+      const dispF=Math.round(b.F*10)/10;
+      if(dispF>b.peak)b.peak=dispF;
+      paintPull();
+    });
+    const endDrag=e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const tf=drag.tf,ok=drag.slipped&&drag.maxSlide>=20;
+      b.dragBlock=false;
+      if(ok){
+        b.held={Fs:tf.Fs,Fk:tf.Fk};
+        b.F=tf.Fk;b.peak=tf.Fs;b.slide=drag.maxSlide;
+        hint.textContent=T("ثبتت القراءتان على المقياس: القمة (الساكنة) ","The two readings stand held on the meter: the peak (static) ")+tf.Fs.toFixed(1)+" N"+T(" والقيمة المستقرة (الحركية) "," and the steady value (kinetic) ")+tf.Fk.toFixed(1)+" N"+T(". اضغط «تسجيل الصف» لختمهما مع الكتلة الكلية.",". Press «Record row» to stamp them with the total mass.");
+      }else{
+        const slipped=drag.slipped;
+        clearPull();
+        hint.textContent=slipped
+          ?T("انزلق القالب لكنه لم ينسَب مسافة كافية: اسحب من جديد واتركه ينساب بوضوح (٢٠ وحدة على الأقل على الصينية) قبل الإفلات.","The block slipped but did not slide far enough: drag again and let it slide clearly (at least 20 units along the tray) before releasing.")
+          :T("أفلت القالب قبل أن ينزلق: القوة لم تبلغ قمة الاحتكاك الساكن بعد، فلا قراءة تثبت. اسحب أبعد حتى ينزلق القالب.","You released the block before it slipped: the force had not reached the static friction peak yet, so no reading is held. Drag further until the block slips.");
+      }
+      drag=null;
+      paintScene();paintState();
+    };
+    sceneBox.addEventListener("pointerup",endDrag);
+    sceneBox.addEventListener("pointercancel",endDrag);
+  }
   paintAll();
-  /* One animation loop on the app-wide window.__raf slot: while a
-     pull runs it drives the meter pointer and the block through
-     the pull script, rise, peak hold, drop to the kinetic value,
-     and a steady slide. */
+  b15WireTabs(stage,"fr",b);
+  /* One animation loop on the app-wide window.__raf slot: it
+     drives only the tray slide; the pull itself is driven by
+     the learner's own drag events. */
   const loop=()=>{
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench"){session._fricLoop=false;return;}
     if(b.trayBusy){
@@ -23526,38 +23727,30 @@ function buildFricBench(session){
       if(p>=1){b.trayBusy=false;b.trayFrom=null;b.trayP=0;paintScene();paintState();}
       else{const sc=q("#fricScene");if(sc)sc.innerHTML=fricSceneSVG(b);}
     }
-    if(b.pulling){
-      const tf=fricTrueForces(b.coeff[b.surf],totalMassG()/1000);
-      const t=(performance.now()-b.pullT0)/1000;
-      if(t<1.8){b.F=tf.Fs*t/1.8;b.slide=0;}
-      else if(t<2.4){b.F=tf.Fs;b.slide=0;}
-      else if(t<2.75){b.F=tf.Fs+(tf.Fk-tf.Fs)*(t-2.4)/0.35;b.slide=110*(t-2.4)/2.9;}
-      else if(t<5.3){b.F=tf.Fk;b.slide=110*(t-2.4)/2.9;}
-      else{b.pulling=false;b.done=true;b.F=0;b.slide=110;paintState();}
-      const mt=q("#fricMeter");
-      if(mt)mt.innerHTML=LAB_INSTRUMENTS.forceMeter(b.F);
-      const sc=q("#fricScene");
-      if(sc){
-        const blk=sc.querySelector("#fricBlock"),cord=sc.querySelector("#fricCord");
-        if(blk)blk.setAttribute("transform","translate("+b.slide.toFixed(1)+" 0)");
-        if(cord)cord.setAttribute("x1",(137+b.slide).toFixed(1));
-        if(!blk)sc.innerHTML=fricSceneSVG(b);
-      }
-    }
     window.__raf=requestAnimationFrame(loop);
   };
   if(!session._fricLoop){session._fricLoop=true;window.__raf=requestAnimationFrame(loop);}
 }
 function paintFricData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
-  const wrap=stage.querySelector("#fricData");if(!wrap)return;
+  const pT=stage.querySelector("#frPaneT"),pG=stage.querySelector("#frPaneG");
+  if(!pT||!pG)return;
   const b=session.bench,rows=session.rows;
-  if(!rows.length){wrap.innerHTML="";return;}
-  const head=`<th>${T("السطح","Surface")}</th><th>${T("الكتلة m (كجم)","Mass m (kg)")}</th><th>${T("قوة التماس N (N)","Normal force N (N)")}</th><th>${T("الساكنة (N)","Static (N)")}</th><th>${T("الحركية (N)","Kinetic (N)")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_FRIC.surfaces[r.surf].en:LAB_FRIC.surfaces[r.surf].ar}</td><td dir="ltr">${(+r.m).toFixed(3)}</td><td dir="ltr">${(+r.N).toFixed(2)}</td><td dir="ltr">${(+r.Fs).toFixed(1)}</td><td dir="ltr">${(+r.Fk).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")}</h3>
-   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
+  /* ----- readings table pane ----- */
+  if(!rows.length){
+    pT.innerHTML=`<p class="small" style="margin:0">${T("لا صفوف بعد: اقرأ كتلة القالب على الميزان، واسحب القالب بيدك حتى ينزلق وينساب، وأفلته لتثبت القراءتان على المقياس، ثم اضغط «تسجيل الصف».","No rows yet: read the block mass on the balance, drag the block by hand until it slips and slides, release it so the two readings stand held on the meter, then press «Record row».")}</p>`;
+  }else{
+    const head=`<th>${T("السطح","Surface")}</th><th>${T("الكتلة m (كجم)","Mass m (kg)")}</th><th>${T("قوة التماس N (N)","Normal force N (N)")}</th><th>${T("الساكنة (N)","Static (N)")}</th><th>${T("الحركية (N)","Kinetic (N)")}</th><th></th>`;
+    const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_FRIC.surfaces[r.surf].en:LAB_FRIC.surfaces[r.surf].ar}</td><td dir="ltr">${(+r.m).toFixed(3)}</td><td dir="ltr">${(+r.N).toFixed(2)}</td><td dir="ltr">${(+r.Fs).toFixed(1)}</td><td dir="ltr">${(+r.Fk).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
+    pT.innerHTML=`<table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFricData(session);buildFricBench(session);};});
+  }
+  /* ----- graph and extraction pane ----- */
+  if(!rows.length){
+    pG.innerHTML=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(4)+" كتل مختلفة لسطح واحد لفتح الرسم والاستخراج.","Record rows at 4 different masses for one surface to unlock the graph and extraction.")}</p>`;
+    return;
+  }
+  let html="";
   const surfs=Object.keys(LAB_FRIC.surfaces).filter(sk=>rows.some(r=>r.surf===sk));
   if(!b.gSurf||surfs.indexOf(b.gSurf)<0){
     let best=surfs[0],bn=0;
@@ -23569,7 +23762,7 @@ function paintFricData(session){
   const distinct=new Set(rs.map(r=>r.added)).size;
   if(distinct<4){
     html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(4)+" كتل مختلفة لسطح واحد لفتح الرسم والاستخراج. سطحك المختار له الآن "+AR(distinct)+" من "+AR(4)+".","Record rows at 4 different masses for one surface to unlock the graph and extraction. Your selected surface currently has "+distinct+" of 4.")}</p>`;
-    wrap.innerHTML=html;
+    pG.innerHTML=html;
   }else{
     /* Through-origin least squares for both series, as in
        Experiments 3 and 22: the friction law f = mu N passes
@@ -23581,7 +23774,7 @@ function paintFricData(session){
     const mus=fitO("Fs"),muk=fitO("Fk");
     if(!(mus>0)||!(muk>0)){
       html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطوطًا صالحة للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give usable fit lines. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
-      wrap.innerHTML=html;
+      pG.innerHTML=html;
     }else{
       const coeff=b.coeff[b.gSurf];
       const errS=Math.abs(mus-coeff.mus)/coeff.mus*100,errK=Math.abs(muk-coeff.muk)/coeff.muk*100;
@@ -23635,8 +23828,8 @@ function paintFricData(session){
      <div class="lab-xrow"><span>${T("نسبة خطأ μk","Percentage error of μk")}</span><b dir="ltr">${errK.toFixed(1)}%</b></div>
    </div>
    <button class="btn primary block" id="fricFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-      wrap.innerHTML=html;
-      const fb=wrap.querySelector("#fricFinish");
+      pG.innerHTML=html;
+      const fb=pG.querySelector("#fricFinish");
       if(fb)fb.onclick=()=>{
         if(session.finished)return;
         session.finished=true;fb.disabled=true;
@@ -23647,8 +23840,7 @@ function paintFricData(session){
       };
     }
   }
-  wrap.querySelectorAll("button[data-gsurf]").forEach(x=>{x.onclick=()=>{b.gSurf=x.dataset.gsurf;paintFricData(session);};});
-  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFricData(session);buildFricBench(session);};});
+  pG.querySelectorAll("button[data-gsurf]").forEach(x=>{x.onclick=()=>{b.gSurf=x.dataset.gsurf;paintFricData(session);};});
 }
 
 /* Register the batch 5 builders with the existing bench engine. */
@@ -56661,7 +56853,7 @@ function fwWatchDisp(b){
   const w=b.watch;
   if(w.state==="idle")return 0;
   if(w.state==="done")return w.total;
-  return Math.floor((Date.now()-w.t0)/10)/100;
+  return Math.floor((performance.now()-w.t0)/10)/100;
 }
 function fwSceneSVG(b){
   const CX=96,CY=86,RIM=57;
@@ -56728,7 +56920,7 @@ function fwSceneSVG(b){
      up once pulled; it is the touch that releases the run */
   const pulled=b.phase!=="wound";
   const pin=`<g id="fwPin" style="cursor:pointer" transform="rotate(${pulled?-38:0} ${CX} ${CY-24})">
-    <rect x="${CX-26}" y="${CY-30}" width="52" height="16" fill="#ffffff" opacity="0"/>
+    <rect x="${CX-30}" y="${CY-47}" width="60" height="40" fill="#ffffff" opacity="0"/>
     <rect x="${CX-3}" y="${CY-27}" width="6" height="15" rx="2" fill="var(--ink)"/>
     <circle cx="${CX}" cy="${CY-31}" r="6" fill="#dc2626" stroke="var(--ink)" stroke-width="1.1"/>
     <text class="ins-num-sm" x="${CX}" y="${CY-42}" text-anchor="middle">${T("دبوس الإفلات","release pin")}</text>
@@ -56741,6 +56933,7 @@ function fwSceneSVG(b){
    <g id="fwWheelG" style="cursor:pointer">
      <rect x="${CX-RIM-6}" y="${CY-RIM-6}" width="${2*RIM+12}" height="${2*RIM+12}" fill="#ffffff" opacity="0"/>
      <circle cx="${CX}" cy="${CY}" r="${RIM}" fill="var(--surface2)" stroke="var(--ink)" stroke-width="2"/>
+     ${b.holding&&b.phase==="winding"?`<circle cx="${CX}" cy="${CY}" r="${RIM+5}" fill="none" stroke="var(--amber)" stroke-width="2.6"/>`:""}
      <g transform="rotate(${deg.toFixed(1)} ${CX} ${CY})">
        ${spokes}
        <circle cx="${CX}" cy="${CY}" r="47" fill="none" stroke="var(--muted)" stroke-width="9" opacity="0.55"/>
@@ -56769,7 +56962,7 @@ function fwSceneSVG(b){
 "use strict";
 /* ---------- Exp 65 bench builder ---------- */
 function fwTick(session){
-  const b=session.bench,now=Date.now(),run=b.run;
+  const b=session.bench,now=performance.now(),run=b.run;
   if(b.phase==="falling"&&run){
     const el=(now-b.fallT0)/1000;
     if(el>=run.t1){b.phase="rundown";b.detachT0=b.fallT0+run.t1*1000;b.theta=2*Math.PI*run.turns;b.x=run.h;b.om=run.om;}
@@ -56780,7 +56973,7 @@ function fwTick(session){
     else{b.om=run.om-run.af*el;b.theta=2*Math.PI*run.turns+(run.om*el-0.5*run.af*el*el);}
   }else if(b.phase==="winding"&&run){
     if(b.holding){
-      b.theta=Math.max(0,b.theta-b.windRate*(now-b.windT0)/1000);
+      b.theta=Math.max(0,b.windFrom-b.windRate*(now-b.windT0)/1000);
       b.x=Math.min(run.h,b.theta*LAB_FLY.DR);b.om=0;
       if(b.theta<=0){
         b.phase="wound";b.x=0;b.theta=0;const wasRec=b.recordedRun;b.run=null;
@@ -56791,12 +56984,12 @@ function fwTick(session){
           :T("أُعيد لفّ الخيط وصفّرت الساعة والعدّاد، وذُهل التشغيل السابق لأنه لم يُسجَّل: غيّر الكتلة أو الارتفاع واسحب الدبوس لتشغيل جديد.","The cord is wound back up and the watch and counter are zeroed, and the previous run was discarded because it was never recorded: change the mass or the height and pull the pin for a new run.");
       }
     }
-    b.windT0=now;
   }
 }
 function buildFlyBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
+  if(b.windFrom===undefined)b.windFrom=0;
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
    <div class="lab-top">
@@ -56829,7 +57022,7 @@ function buildFlyBench(session){
   const hint=q("#fwHint");
   let sceneKey="",watchKey="",readKey="";
   const paintScene=()=>{
-    const key=[b.phase,Math.round(b.theta*30),Math.round(b.x*160),b.mass,b.mode,b.shelf,b.run?b.run.turns:0].join("|");
+    const key=[b.phase,Math.round(b.theta*30),Math.round(b.x*160),b.mass,b.mode,b.shelf,b.run?b.run.turns:0,b.holding?1:0].join("|");
     if(key!==sceneKey){sceneKey=key;const sc=q("#fwScene");if(sc)sc.innerHTML=fwSceneSVG(b);}
     const wv=fwWatchDisp(b);
     const wkey=wv.toFixed(2)+"|"+b.watch.state+"|"+(b.watch.lap==null?"-":b.watch.lap.toFixed(2));
@@ -56906,37 +57099,54 @@ function buildFlyBench(session){
     if(b.phase!=="wound")return;
     const turns=b.mode==="s1"?LAB_FLY.S1T:b.shelf;
     b.run=fwRun(b.mass,turns);
-    b.phase="falling";b.fallT0=Date.now();b.detachT0=0;b.theta=0;b.x=0;b.om=0;b.recordedRun=false;
+    b.phase="falling";b.fallT0=performance.now();b.detachT0=0;b.theta=0;b.x=0;b.om=0;b.recordedRun=false;
     b.watch={state:"run",t0:b.fallT0,lap:null,total:null};
     watchKey="";sceneKey="";
     hint.textContent=T("أُفلتت الكتلة وبدأت ساعة الإيقاف معها: راقب البكرة واضغط LAP لحظة انفصال الخيط، واقرأ n1 من العدّاد.","The mass is released and the stopwatch started with it: watch the drum and press LAP at the instant the cord detaches, and read n1 from the counter.");
     paint();
   };
   const windStart=e=>{
-    if(b.phase==="stopped"){b.phase="winding";b.windRate=Math.max(4*Math.PI,b.theta/3.5);b.windT0=Date.now();b.holding=true;paint();}
-    else if(b.phase==="winding"){b.holding=true;b.windT0=Date.now();}
+    if(b.phase==="stopped"){b.phase="winding";b.windRate=Math.max(4*Math.PI,b.theta/3.5);b.windFrom=b.theta;b.windT0=performance.now();b.holding=true;paint();}
+    else if(b.phase==="winding"&&!b.holding){b.windFrom=b.theta;b.windT0=performance.now();b.holding=true;}
     if(e&&e.preventDefault)e.preventDefault();
   };
   const windEnd=()=>{b.holding=false;};
   paint();paintFlyData(session);b15WireTabs(stage,"fw",b);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#fwRelease").onclick=release;
+  /* The wind hold is tracked by pointer id under pointer
+     capture, on the button and on the wheel alike (EC2
+     robustness pass): it ends only at that pointer's own
+     pointerup or pointercancel, never at pointerleave, never
+     because a move reports buttons = 0, and a second pointer
+     cannot steal or end it. */
+  let windPid=null;
+  const windDown=(e,el)=>{
+    if(windPid!==null)return;
+    windPid=e.pointerId;
+    try{el.setPointerCapture(e.pointerId);}catch(err){}
+    windStart(e);
+  };
+  const windUp=e=>{
+    if(windPid===null||e.pointerId!==windPid)return;
+    windPid=null;windEnd();
+  };
   const wb=q("#fwWind");
-  wb.addEventListener("pointerdown",windStart);
-  wb.addEventListener("pointerup",windEnd);
-  wb.addEventListener("pointerleave",windEnd);
-  wb.addEventListener("pointercancel",windEnd);
-  window.addEventListener("pointerup",windEnd);
+  wb.addEventListener("pointerdown",e=>windDown(e,wb));
+  wb.addEventListener("pointerup",windUp);
+  wb.addEventListener("pointercancel",windUp);
   const sceneBox=q("#fwScene");
   if(sceneBox){
     sceneBox.addEventListener("pointerdown",e=>{
       let t=e.target;
       while(t&&t!==sceneBox){
         if(t.id==="fwPin"){release();return;}
-        if(t.id==="fwWheelG"&&(b.phase==="stopped"||b.phase==="winding")){windStart(e);return;}
+        if(t.id==="fwWheelG"&&(b.phase==="stopped"||b.phase==="winding")){windDown(e,sceneBox);return;}
         t=t.parentNode;
       }
     });
+    sceneBox.addEventListener("pointerup",windUp);
+    sceneBox.addEventListener("pointercancel",windUp);
   }
   q("#fwLap").onclick=()=>{
     if(b.watch.state==="run"&&b.watch.lap==null){b.watch.lap=fwWatchDisp(b);watchKey="";paintScene();}
@@ -57062,7 +57272,52 @@ Object.assign(LAB_DEFS,{
      hand between runs. Stage 1 extracts I from the slope of
      the driving quantity against the response factor over at
      least four masses at a fixed drop height; stage 2 checks
-     one recorded mass at a different height. */
+     one recorded mass at a different height.
+     MECHANICS ROUND EC2 (2026-12-07). REGISTRATION PROOF
+     (checked against the built page before this pass):
+     LAB_DEFS[65] exists, is method-form (init(session){...},
+     not a return-style init), carries full Arabic and English
+     instructions in the five-part schema, and
+     LAB_BENCH_BUILDERS[65] is registered to buildFlyBench, so
+     the experiment never fell back to the legacy estimation
+     game or a generic bench. The bench was already a unified
+     direct-manipulation workspace (pin tapped in the scene,
+     wheel wound by press and hold, watch lapped and stopped
+     by hand, rows stamped from the standing watch and counter
+     displays, table and graph behind the tabs below), so this
+     pass is a hardening pass, not a re-architecture, and the
+     shipped model, generator, gates and scoring are untouched
+     (LAB_FLY, fwRun, fwYX, fwSlope read, never edited). What
+     changed: (1) ONE CLOCK: the run motion and the stopwatch
+     both read Date.now() (a wall clock) and the winding
+     accumulated per-frame deltas; motion, watch and winding
+     now all read the single monotonic performance.now() time
+     base, the winding computed absolutely from the hold start
+     (windFrom, windT0) instead of summed frame deltas, the
+     Experiment 20 lesson. (2) POINTER ROBUSTNESS: the wind
+     hold ended on pointerleave and on any window pointerup;
+     it is now tracked by pointer id under pointer capture on
+     the wind button and on the wheel alike and ends only at
+     that pointer's pointerup or pointercancel, the wheel
+     shows an amber ring while it is the held control, and the
+     release pin's invisible hit rect now covers its whole
+     drawing (knob, shaft and label). No model change.
+     SAMPLES: none by nature, stated explicitly: the unknown
+     is the moment of inertia of this bench's one wheel; the
+     five hanging masses and the three shelves are measurement
+     settings the learner chooses (as the heights are in
+     Experiment 22), so there is one stage 1 table, one graph
+     and one extraction, plus the single stage 2 check row.
+     ACCURACY AUDIT (Node, 2026-12-07, the shipped record path
+     under a perfect learner: lap = the watch display at
+     detachment, floor(t1 x 100)/100; n2 = the counter's
+     standing total to 0.1 rev minus n1): every stage 1
+     four-mass subset and the full five-mass set extract I
+     with worst error 0.284 percent (subsets 0.144 to 0.284),
+     per-row I errors 0.037 to 0.472 percent, and every stage
+     2 check row (shelves 3 and 6 turns, all five masses)
+     lands within 0.620 percent of the true I, far inside the
+     3.5 percent rule. */
   65:{
     n:65,kind:"bench",
     formula:"I = m\\left(\\frac{g h t^2}{8\\pi^2 n_1^2} - r^2\\right)\\frac{n_2}{n_1+n_2}",
