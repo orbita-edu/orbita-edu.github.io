@@ -26323,7 +26323,7 @@ function paintArchData(session){
 const RES_GEOM={W:360,H:380,YT:66,PPC:2.42,
   drag:{x:130,y:54,w:170,h:252},
   grip:{x:286,w:18,dy:-7,h:14},
-  tap:{x:228,y:230,w:54,h:62},
+  tap:{x:235,y:234,w:40,h:55},
   deck:{x:4,y:328,w:352,h:46},
   padM2:{x:12,y:342,w:36,h:22},padM:{x:52,y:342,w:36,h:22},padP:{x:92,y:342,w:36,h:22},padP2:{x:132,y:342,w:36,h:22},
   win:{x:180,y:342,w:168,h:22}};
@@ -26426,6 +26426,7 @@ function resSceneSVG(b){
    ${tapOpen?`<path d="M255 287 q1.5 5 0 10" stroke="rgb(125,185,230)" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/>
    <ellipse cx="255" cy="299" rx="8" ry="1.8" fill="rgb(125,185,230)" opacity=".45"/>`:""}
    ${b.sel==="tap"?`<rect x="${G.tap.x}" y="${G.tap.y}" width="${G.tap.w}" height="${G.tap.h}" fill="none" stroke="var(--amber)" stroke-width="2.2" rx="6"/>`:""}
+   <text class="ins-num-sm" x="255" y="224" text-anchor="middle">${T("صنبور التصريف (المسه)","drain tap (tap it)")}</text>
    ${resDeckSVG(b)}`;
 }
 
@@ -56122,7 +56123,7 @@ function pr2SceneInner(b){
     if(ta==null){
       fieldInner=`<text x="626" y="74" text-anchor="middle" font-size="9" fill="#f87171">${T("انعكاس كلي","TOTAL REFLECTION")}</text>`;
     }else{
-      const off=ta-smp.tel;
+      const off=prRound1(ta)-smp.tel;
       if(Math.abs(off)<=6){
         const x=626+off*6;
         fieldInner=`<line x1="${x.toFixed(1)}" y1="38" x2="${x.toFixed(1)}" y2="102" stroke="${dev?"#fbbf24":"#f8fafc"}" stroke-width="3" opacity="0.95"/>`;
@@ -56359,9 +56360,10 @@ function buildPrBench(session){
      (which replace only the inner content) never drop a drag
      or its pointer capture. Taps on the tray, the targets, the
      power switch, the shutter and the hunt starts act at
-     pointerdown themselves. Drag state is cleared on
-     pointerup, on pointercancel, and whenever a move arrives
-     with no button held. */
+     pointerdown themselves. A drag is tracked by its pointer
+     id and ends only at pointerup or pointercancel for that
+     same id: a move that reports no button held never cancels
+     it (Round 7 fix). */
   let drag=null,rafPend=false;
   const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
   const svgPt=e=>{
@@ -56407,35 +56409,47 @@ function buildPrBench(session){
       return;
     }
     const distC=Math.hypot(p.x-P.x,p.y-P.y);
-    if(distC<=64){drag={role:"tbl",startAng:ptAng(p),startRho:sm.rho};b.sel="tbl";}
-    else if(distC>=70&&distC<=212){drag={role:"tel",off:ptAng(p)-sm.tel};b.sel="tel";}
+    if(distC<=64){drag={role:"tbl",pid:e.pointerId,lastX:p.x,lastY:p.y,acc:sm.rho};b.sel="tbl";}
+    else if(distC>=70&&distC<=212){drag={role:"tel",pid:e.pointerId,lastX:p.x,lastY:p.y,acc:sm.tel};b.sel="tel";}
     else return;
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
     paintSoon();
   });
   /* The drag math, factored out so the release point can be run
-     through it at pointerup (Round 5 drag audit): the telescope
-     keeps its grab offset in angle, the table was relative
-     already; the move handler's buttons guard is a move-only
-     concern, so the release replay bypasses it. */
+     through it at pointerup. Both drags are tangential and
+     incremental at a fixed fine gain (Round 7 fix): what moves
+     the value is the pointer's travel along the tangent at the
+     pivot, not its angle around the pivot — the angle of a grab
+     near the pivot changes by degrees per unit (5.7 degrees per
+     unit at radius 10, so a few units of travel overshot the
+     table by tens of degrees), and even at the telescope's
+     radius one mouse move event skipped several vernier steps,
+     so the exact bottom and the crosshair alignment could not
+     be landed on by dragging. The accumulated value is held in
+     float and snapped to the 0.1 degree grid once: two units
+     of tangential travel move the table exactly one step, one
+     unit moves the telescope exactly one step. */
   const applyDrag=p=>{
     const sm=smp();
-    if(drag.role==="tel")sm.tel=Math.max(-70,Math.min(70,prRound1(ptAng(p)-drag.off)));
-    else{
-      let dA=ptAng(p)-drag.startAng;
-      if(dA>180)dA-=360;if(dA<-180)dA+=360;
-      sm.rho=prRound1(Math.max(LAB_PRISM.RHO_MIN,Math.min(LAB_PRISM.RHO_MAX,drag.startRho+dA)));
+    const th=Math.atan2(drag.lastY-P.y,drag.lastX-P.x);
+    const tang=(p.x-drag.lastX)*-Math.sin(th)+(p.y-drag.lastY)*Math.cos(th);
+    drag.lastX=p.x;drag.lastY=p.y;
+    if(drag.role==="tel"){
+      drag.acc=Math.max(-70,Math.min(70,drag.acc+tang*0.1));
+      sm.tel=prRound1(drag.acc);
+    }else{
+      drag.acc=Math.max(LAB_PRISM.RHO_MIN,Math.min(LAB_PRISM.RHO_MAX,drag.acc+tang*0.05));
+      sm.rho=prRound1(drag.acc);
     }
     paintSoon();
   };
   svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    if(!drag||e.pointerId!==drag.pid)return;
     applyDrag(svgPt(e));
   });
   const endDrag=e=>{
-    if(!drag)return;
+    if(!drag||(e&&e.pointerId!==undefined&&e.pointerId!==drag.pid))return;
     if(e&&e.type==="pointerup")applyDrag(svgPt(e));
     drag=null;paintAll();
   };
@@ -56458,10 +56472,15 @@ function buildPrBench(session){
     if(!b.shutter){hint.textContent=T("الغالق مغلق: اضغطه في المشهد ليفتح. الغالق مغلقًا يحجب الشعاع قبل المنشور فلا يصل أي خط إلى التلسكوب، ولا تسجيل وهو مغلق.","The shutter is closed: tap it in the scene to open it. Closed, it blocks the beam before the prism so no line reaches the telescope, and there is no recording while it is closed.");return false;}
     return true;
   };
+  /* One source for the judged and the drawn line position
+     (Round 7 fix): the target angle is judged at the same
+     vernier precision, prRound1, at which the telescope field
+     view draws its line, so a line the view shows sitting on
+     the crosshair is a line the gate accepts. */
   const alignedCheck=()=>{
     const sm=smp(),ta=prTargetAngle(sm);
     if(ta==null){hint.textContent=T("لا شعاع خارج عند زاوية السقوط هذه: الانعكاس الكلي الداخلي عند الوجه الثاني يحبس الشعاع داخل الزجاج. اسحب الطاولة إلى زاوية سقوط أخرى.","No emergent ray at this incidence angle: total internal reflection at the second face traps the ray inside the glass. Drag the table to another incidence angle.");return false;}
-    if(Math.abs(prRound1(sm.tel)-ta)>0.1+1e-9){hint.textContent=T("الخط ليس على شعيرة التصويب: اسحب التلسكوب حتى يجلس الخط تمامًا على الشعيرة في منظر التلسكوب، فالقراءة لا تؤخذ إلا والخط على الشعيرة، بدقة ورنية التلسكوب 0.1 درجة.","The line is not on the crosshair: drag the telescope until the line sits exactly on the crosshair in the telescope view, for a reading is taken only with the line on the crosshair, at the telescope vernier accuracy of 0.1 degree.");return false;}
+    if(Math.abs(prRound1(sm.tel)-prRound1(ta))>0.1+1e-9){hint.textContent=T("الخط ليس على شعيرة التصويب: اسحب التلسكوب حتى يجلس الخط تمامًا على الشعيرة في منظر التلسكوب، فالقراءة لا تؤخذ إلا والخط على الشعيرة، بدقة ورنية التلسكوب 0.1 درجة.","The line is not on the crosshair: drag the telescope until the line sits exactly on the crosshair in the telescope view, for a reading is taken only with the line on the crosshair, at the telescope vernier accuracy of 0.1 degree.");return false;}
     return true;
   };
   q("#prRec").onclick=()=>{
@@ -56486,12 +56505,28 @@ function buildPrBench(session){
       const i=prRound1(prInc(sm)),d=prRound1(sm.tel);
       sm.survey[i.toFixed(1)]={i:i,d:d};
       const d0=prDevAt(sm,sm.rho),dp=prDevAt(sm,prRound1(sm.rho+0.1)),dm=prDevAt(sm,prRound1(sm.rho-0.1));
+      /* The direction verdict describes the learner's own
+         recorded points first (Round 7 fix): the shipped text
+         derived it from the model at rho + 0.1 alone, so it
+         announced "still decreasing in this direction" to a
+         learner travelling toward smaller incidence angles
+         whose recorded points showed the deviation rising.
+         The model branches remain only as the fallback when
+         fewer than two recorded points can speak, and they
+         name their direction explicitly. */
+      let prev=null;
+      Object.values(sm.survey).forEach(p=>{if(p.i!==i)prev=p;});
+      const trend=prev?(d<prev.d-1e-9?"down":d>prev.d+1e-9?"up":null):null;
       hint.textContent=T("سُجّلت نقطة مسح: i = "+i.toFixed(1)+"° والانحراف "+d.toFixed(1)+"° من قراءة تلسكوبك. ","Survey point noted: i = "+i.toFixed(1)+"° and deviation "+d.toFixed(1)+"° from your telescope reading. ")
-        +((dp!=null&&d0!=null&&dp<d0)
-          ?T("والانحراف ما زال يتناقص بهذا الاتجاه: اسحب الطاولة خطوة أخرى واتبع الشعاع، فالقاع لم يُبلغ بعد.","And the deviation is still decreasing in this direction: drag the table one more step and follow the ray, for the bottom has not been reached yet.")
-          :(dm!=null&&d0!=null&&dm<d0)
-            ?T("وقد تجاوزت القاع: الانحراف عند الخطوة السابقة كان أصغر. اسحب الطاولة خطوة إلى الوراء واتبع الشعاع حتى يجلس على الشعيرة عند موضع القاع وسجّل هناك.","And you have passed the bottom: the deviation one step back was smaller. Drag the table one step back, follow the ray until it sits on the crosshair at the bottom position, and record there.")
-            :T("وموضع الطاولة هذا ليس قاع الانحراف عند خطوة الورنية: جرّب خطوة في كل اتجاه، فالقاع هو الموضع الذي يكبر عنده الانحراف في الاتجاهين معًا.","And this table position is not the bottom of the deviation at the vernier step: try one step in each direction, for the bottom is the position where the deviation grows in both directions."));
+        +(trend==="down"
+          ?T("وبين آخر نقطتين سجّلتهما هبط الانحراف من "+prev.d.toFixed(1)+"° عند i = "+prev.i.toFixed(1)+"° إلى "+d.toFixed(1)+"° عند i = "+i.toFixed(1)+"° وأنت تتحرك بهذا الاتجاه: ما زال يتناقص باتجاه حركتك، فاسحب الطاولة خطوة أخرى بالاتجاه نفسه واتبع الشعاع، فالقاع لم يُبلغ بعد.","And between the last two points you noted, the deviation fell from "+prev.d.toFixed(1)+"° at i = "+prev.i.toFixed(1)+"° to "+d.toFixed(1)+"° at i = "+i.toFixed(1)+"° as you travelled this way: it is still decreasing along your direction of travel, so drag the table one more step the same way and follow the ray, for the bottom has not been reached yet.")
+          :trend==="up"
+          ?T("وبين آخر نقطتين سجّلتهما صعد الانحراف من "+prev.d.toFixed(1)+"° عند i = "+prev.i.toFixed(1)+"° إلى "+d.toFixed(1)+"° عند i = "+i.toFixed(1)+"°: لقد تجاوزت القاع باتجاه حركتك، فاسحب الطاولة خطوة إلى الوراء واتبع الشعاع حتى يجلس على الشعيرة عند موضع القاع وسجّل هناك.","And between the last two points you noted, the deviation rose from "+prev.d.toFixed(1)+"° at i = "+prev.i.toFixed(1)+"° to "+d.toFixed(1)+"° at i = "+i.toFixed(1)+"°: you have passed the bottom along your direction of travel, so drag the table one step back, follow the ray until it sits on the crosshair at the bottom position, and record there.")
+          :(dp!=null&&d0!=null&&dp<d0)
+            ?T("والانحراف ما زال يتناقص نحو زوايا السقوط الأكبر: اسحب الطاولة خطوة نحوها واتبع الشعاع، فالقاع لم يُبلغ بعد.","And the deviation is still decreasing toward larger incidence angles: drag the table one step that way and follow the ray, for the bottom has not been reached yet.")
+            :(dm!=null&&d0!=null&&dm<d0)
+              ?T("والانحراف عند خطوة نحو زوايا السقوط الأصغر كان أصغر: اسحب الطاولة خطوة نحوها واتبع الشعاع حتى يجلس على الشعيرة عند موضع القاع وسجّل هناك.","And the deviation one step toward smaller incidence angles was smaller: drag the table one step that way, follow the ray until it sits on the crosshair at the bottom position, and record there.")
+              :T("وموضع الطاولة هذا ليس قاع الانحراف عند خطوة الورنية: جرّب خطوة في كل اتجاه، فالقاع هو الموضع الذي يكبر عنده الانحراف في الاتجاهين معًا.","And this table position is not the bottom of the deviation at the vernier step: try one step in each direction, for the bottom is the position where the deviation grows in both directions."));
       paintAll();
       return;
     }
@@ -71690,8 +71725,8 @@ Object.assign(LAB_DEFS,{
  toolsEn:"One realistic optical bench: a rail graduated from 0 to 100 centimetres in half centimetres, a fixed illuminated arrow object upright at 8 centimetres, a fixed auxiliary convex lens of stated focal length 10 centimetres at 28 centimetres, a ground glass screen upright you drag by hand, and three concave lens samples on a tray at the top left of the scene that you switch between by tapping, each sample waiting on a stand beside the bench until you record its first image and then tap it, so it is mounted on the rail on an upright you drag by hand.",
  purpose:"تعيين البعد البؤري لعدسة مقعرة بطريقة الجسم التقديري: عدسة مقعرة وحدها لا تصنع صورة حقيقية على شاشة أبدًا، فيُستخدم موضع الصورة الأولى التي تصنعها العدسة المساعدة وحدها جسمًا تقديريًا لها، ويُقاس أثرها في إزاحة الصورة الثانية، فيُستخرج بعدها البؤري من رسم مستقيم ميله الواحد الصحيح.",
  purposeEn:"Determining the focal length of a concave lens by the virtual object method: a concave lens alone never forms a real image on a screen, so the position of the first image, formed by the auxiliary lens alone, is used as a virtual object for it, and its effect in shifting the second image is measured, so its focal length is extracted from a straight line of slope exactly one.",
- idea:"العدسة المساعدة وحدها تجمع الضوء في صورة حقيقية حادة I1 عند 48 سنتيمترًا من الجسم. حين تُركَّب العدسة المقعرة بين العدسة المساعدة وI1، تستقبل الأشعة وهي في طريقها إلى التجمع فتبعدها، فتتكون الصورة الجديدة I2 أبعد من I1. بالنسبة للعدسة المقعرة، I1 جسم تقديري: أشعة داخلة إليها كانت ستتجمع فيه لولا وجودها، فبعده عنها a يساوي الفرق بين موضع I1 وموضع العدسة، وبعد الصورة الحقيقية I2 عنها b يساوي الفرق بين موضع الشاشة وموضع العدسة، ومعادلة العدسة الرقيقة بإشارة سالبة للجسم التقديري تعطي 1/f يساوي 1/b ناقص 1/a، فإذا رُسم 1/b ضد 1/a خرج خط مستقيم ميله الواحد الصحيح وتقاطعه مع محور 1/b هو مقلوب البعد البؤري السالب. والمنصة مقسومة مرحلتين لا تختلطان: في الأولى لا عدسة مقعرة على القضيب، فتسحب الشاشة بيدك حتى تحتد الصورة الأولى ثم تسجلها فيثبت موضع I1 بقراءتك أنت (الشاشة عند 48 سنتيمترًا)؛ وفي الثانية تضغط العدسة المنتظرة فتُركَّب، فتسحبها وتسحب الشاشة بيدك وتسجل قياسات من مواضع الوقوف نفسها. وبعد العدسة المقعرة البؤري مجهول لا يُعلن في أي مكان: على الصينية ثلاث عينات تنتقل بينها، ولكل عينة مرحلتاها وجدولها واستخراجها المحفوظة، وقياسات أي عينة لا تدخل في استخراج غيرها أبدًا، وإكمال أي عينة واحدة يكفي هدف التجربة.",
- ideaEn:"The auxiliary lens alone gathers the light into a sharp real image I1 at 48 centimetres from the object. When the concave lens is mounted between the auxiliary lens and I1, it receives the rays on their way to gathering and pushes them apart, so the new image I2 forms beyond I1. For the concave lens, I1 is a virtual object: rays entering it that would have gathered in it had it not been there, so its distance a from it equals the difference between the position of I1 and the position of the lens, and the distance b of the real image I2 from it equals the difference between the position of the screen and the position of the lens, and the thin lens equation with a negative sign for the virtual object gives 1 over f equals 1 over b minus 1 over a, so plotting 1 over b against 1 over a gives a straight line of slope exactly one whose intercept on the 1 over b axis is the reciprocal of the negative focal length. The bench is divided into two stages that never mix: in the first there is no concave lens on the rail, so you drag the screen by hand until the first image sharpens, then record it, fixing the position of I1 by your own recording (the screen at 48 centimetres); in the second you tap the waiting lens and it is mounted, then you drag it and drag the screen by hand and record runs from the standing positions themselves. The focal length of the concave lens is unknown and is stated nowhere: the tray holds three samples you switch between, each sample with its own two stages, table and extraction preserved, and the runs of one sample never enter the extraction of another, and completing any one sample satisfies the goal of the experiment.",
+ idea:"العدسة المساعدة وحدها تجمع الضوء في صورة حقيقية حادة I1 عند علامة 48 سنتيمترًا على المسطرة. حين تُركَّب العدسة المقعرة بين العدسة المساعدة وI1، تستقبل الأشعة وهي في طريقها إلى التجمع فتبعدها، فتتكون الصورة الجديدة I2 أبعد من I1. بالنسبة للعدسة المقعرة، I1 جسم تقديري: أشعة داخلة إليها كانت ستتجمع فيه لولا وجودها، فبعده عنها a يساوي الفرق بين موضع I1 وموضع العدسة، وبعد الصورة الحقيقية I2 عنها b يساوي الفرق بين موضع الشاشة وموضع العدسة، ومعادلة العدسة الرقيقة بإشارة سالبة للجسم التقديري تعطي 1/f يساوي 1/b ناقص 1/a، فإذا رُسم 1/b ضد 1/a خرج خط مستقيم ميله الواحد الصحيح وتقاطعه مع محور 1/b هو مقلوب البعد البؤري السالب. والمنصة مقسومة مرحلتين لا تختلطان: في الأولى لا عدسة مقعرة على القضيب، فتسحب الشاشة بيدك حتى تحتد الصورة الأولى ثم تسجلها فيثبت موضع I1 بقراءتك أنت (الشاشة عند 48 سنتيمترًا)؛ وفي الثانية تضغط العدسة المنتظرة فتُركَّب، فتسحبها وتسحب الشاشة بيدك وتسجل قياسات من مواضع الوقوف نفسها. وبعد العدسة المقعرة البؤري مجهول لا يُعلن في أي مكان: على الصينية ثلاث عينات تنتقل بينها، ولكل عينة مرحلتاها وجدولها واستخراجها المحفوظة، وقياسات أي عينة لا تدخل في استخراج غيرها أبدًا، وإكمال أي عينة واحدة يكفي هدف التجربة.",
+ ideaEn:"The auxiliary lens alone gathers the light into a sharp real image I1 at the 48 centimetre mark on the ruler. When the concave lens is mounted between the auxiliary lens and I1, it receives the rays on their way to gathering and pushes them apart, so the new image I2 forms beyond I1. For the concave lens, I1 is a virtual object: rays entering it that would have gathered in it had it not been there, so its distance a from it equals the difference between the position of I1 and the position of the lens, and the distance b of the real image I2 from it equals the difference between the position of the screen and the position of the lens, and the thin lens equation with a negative sign for the virtual object gives 1 over f equals 1 over b minus 1 over a, so plotting 1 over b against 1 over a gives a straight line of slope exactly one whose intercept on the 1 over b axis is the reciprocal of the negative focal length. The bench is divided into two stages that never mix: in the first there is no concave lens on the rail, so you drag the screen by hand until the first image sharpens, then record it, fixing the position of I1 by your own recording (the screen at 48 centimetres); in the second you tap the waiting lens and it is mounted, then you drag it and drag the screen by hand and record runs from the standing positions themselves. The focal length of the concave lens is unknown and is stated nowhere: the tray holds three samples you switch between, each sample with its own two stages, table and extraction preserved, and the runs of one sample never enter the extraction of another, and completing any one sample satisfies the goal of the experiment.",
  steps:[
  "اقرأ المنصة أولًا: قضيب مدرج بنصف سنتيمتر من 0 إلى 100 سنتيمتر، وجسم مضيء ثابت عند 8 سنتيمترات، وعدسة محدبة مساعدة ثابتة بعدها البؤري المعلن 10 سنتيمترات عند 28 سنتيمترًا، وشاشة على قائم، وصينية أعلى يسار المشهد عليها ثلاث عينات عدسات مقعرة، والعينة المختارة منتظرة على حامل بجوار المنصة. في المرحلة الأولى لا توجد عدسة مقعرة على القضيب إطلاقًا.",
  "في المرحلة الأولى اسحب قائم الشاشة بيدك على القضيب ذهابًا وإيابًا ببطء وأنت تراقب شريط الحدة في أعلى المشهد والسهم المقلوب على الشاشة، حتى تبلغ الحدة أقصاها وتستقر الصورة الأولى I1 حادة عند موضع واحد.",
@@ -71729,7 +71764,7 @@ Object.assign(LAB_DEFS,{
  watch:"تنبيهات الصدق: زر تسجيل موضع I1 يرفض التثبيت ما دامت الشاشة أبعد من نصف سنتيمتر عن الموضع الحقيقي للصورة الأولى، لأن تثبيت I1 من موضع خاطئ يزيح كل قياسات المرحلة الثانية معًا. وفي المرحلة الثانية، القياس يُرفض من الاستخراج في حالتين معلنتين: أن تكون الصورة على الشاشة غير حادة وقت الضغط (الشاشة أبعد من نصف سنتيمتر عن موضع الصورة الحقيقي، فما تحمله بقعة ضبابية لا صورة)، وأن تكون العدسة موضوعة بحيث تتفرق الأشعة بعدها ولا تتجمع أصلًا (حين تكون العدسة أقرب إلى I1 من بعدها البؤري المجهول، فالصورة الثانية تقديرية ولا شاشة تلتقطها، والعلاج أن تسحب العدسة أبعد عن I1). والقياسات المستبعدة تبقى في الجدول موسومة بسببها ولا تُحذف خفية. والاستخراج يحتاج 4 قياسات محسوبة عند أربعة مواضع مختلفة للعدسة على الأقل، وبحد أقصى 16 قياسًا في جدول العينة الواحدة.",
  watchEn:"Honesty notes: the button for recording the position of I1 refuses to fix it while the screen is more than half a centimetre away from the true position of the first image, because fixing I1 from a wrong position shifts all the runs of stage two together. In stage two, a run is refused from the extraction in two stated cases: the image on the screen not being sharp at the moment of pressing (the screen more than half a centimetre away from the true position of the image, so what it carries is a blurred patch, not an image), and the lens being placed so that the rays diverge after it and never gather at all (when the lens is nearer to I1 than its unknown focal length, so the second image is virtual and no screen catches it, and the remedy is to drag the lens farther from I1). Excluded runs stay in the table marked with their cause and are never silently deleted. The extraction needs 4 counted runs at at least four different lens positions, and at most 16 runs in the table of one sample.",
  init(session){const F=ccvPerm();session.bench={sampleIx:0,tab:"t",tblOpen:false,sel:"s",samples:F.map(f=>({F:f,mounted:false,i1:null,scr1:64,lens:36,scr2:84,runs:[]}))};},
- instructions:{"ar":{"aim":"تعيين البعد البؤري لعدسة مقعرة بطريقة الجسم التقديري: عدسة مقعرة وحدها لا تصنع صورة حقيقية على شاشة أبدًا، فيُستخدم موضع الصورة الأولى التي تصنعها العدسة المساعدة وحدها جسمًا تقديريًا لها، ويُقاس أثرها في إزاحة الصورة الثانية، فيُستخرج بعدها البؤري من رسم مستقيم ميله الواحد الصحيح.","idea":"العدسة المساعدة وحدها تجمع الضوء في صورة حقيقية حادة I1 عند 48 سنتيمترًا من الجسم. حين تُركَّب العدسة المقعرة بين العدسة المساعدة وI1، تستقبل الأشعة وهي في طريقها إلى التجمع فتبعدها، فتتكون الصورة الجديدة I2 أبعد من I1. بالنسبة للعدسة المقعرة، I1 جسم تقديري: أشعة داخلة إليها كانت ستتجمع فيه لولا وجودها، فبعده عنها a يساوي الفرق بين موضع I1 وموضع العدسة، وبعد الصورة الحقيقية I2 عنها b يساوي الفرق بين موضع الشاشة وموضع العدسة، ومعادلة العدسة الرقيقة بإشارة سالبة للجسم التقديري تعطي 1/f يساوي 1/b ناقص 1/a، فإذا رُسم 1/b ضد 1/a خرج خط مستقيم ميله الواحد الصحيح وتقاطعه مع محور 1/b هو مقلوب البعد البؤري السالب. والمنصة مقسومة مرحلتين لا تختلطان: في الأولى لا عدسة مقعرة على القضيب، فتسحب الشاشة بيدك حتى تحتد الصورة الأولى ثم تسجلها فيثبت موضع I1 بقراءتك أنت (الشاشة عند 48 سنتيمترًا)؛ وفي الثانية تضغط العدسة المنتظرة فتُركَّب، فتسحبها وتسحب الشاشة بيدك وتسجل قياسات من مواضع الوقوف نفسها. وبعد العدسة المقعرة البؤري مجهول لا يُعلن في أي مكان: على الصينية ثلاث عينات تنتقل بينها، ولكل عينة مرحلتاها وجدولها واستخراجها المحفوظة، وقياسات أي عينة لا تدخل في استخراج غيرها أبدًا، وإكمال أي عينة واحدة يكفي هدف التجربة.","steps":["اقرأ المنصة أولًا: قضيب مدرج بنصف سنتيمتر من 0 إلى 100 سنتيمتر، وجسم مضيء ثابت عند 8 سنتيمترات، وعدسة محدبة مساعدة ثابتة بعدها البؤري المعلن 10 سنتيمترات عند 28 سنتيمترًا، وشاشة على قائم، وصينية أعلى يسار المشهد عليها ثلاث عينات عدسات مقعرة، والعينة المختارة منتظرة على حامل بجوار المنصة. في المرحلة الأولى لا توجد عدسة مقعرة على القضيب إطلاقًا.","في المرحلة الأولى اسحب قائم الشاشة بيدك على القضيب ذهابًا وإيابًا ببطء وأنت تراقب شريط الحدة في أعلى المشهد والسهم المقلوب على الشاشة، حتى تبلغ الحدة أقصاها وتستقر الصورة الأولى I1 حادة عند موضع واحد.","اضغط زر «تسجيل موضع I1»: يُثبَّت موضع الصورة الأولى بموضع وقوف الشاشة نفسه، وزر التسجيل يرفض التثبيت ما دامت الشاشة أبعد من نصف سنتيمتر عن الموضع الحقيقي للصورة، فاسحبها حتى تحتد ثم أعد الضغط. بعد التثبيت تظهر علامة I1 المتقطعة عند الموضع الذي سجلته أنت.","اضغط العدسة المقعرة المنتظرة على حاملها بجوار المنصة فتُركَّب على القضيب بين العدسة المساعدة وعلامة I1، وتبدأ المرحلة الثانية: الآن على القضيب قائمان تسحبهما بيدك، قائم العدسة المقعرة وقائم الشاشة.","اسحب قائم العدسة المقعرة بيدك إلى موضع بين العدسة المساعدة (28 سنتيمترًا) وعلامة I1، ثم اسحب قائم الشاشة بيدك ذهابًا وإيابًا حتى تحتد الصورة الثانية I2 على الشاشة وتبلغ الحدة أقصاها.","اضغط زر «تسجيل القياس»: يُسجَّل القياس من مواضع الوقوف نفسها، فبعد الجسم التقديري a هو الفرق بين موضع I1 المسجل وموضع العدسة، وبعد الصورة b هو الفرق بين موضع الشاشة وموضع العدسة، فلا كتابة ولا إدخال أرقام في أي مكان.","كرر القياس عند مواضع مختلفة للعدسة: اسحبها في كل مرة إلى موضع جديد بين العدسة المساعدة وI1، وطارد حدة الصورة الثانية بالشاشة وسجّل، حتى تجمع 4 قياسات محسوبة عند أربعة مواضع مختلفة للعدسة على الأقل، وبحد أقصى 16 قياسًا في جدول العينة. القياس المسجل بصورة غير حادة، أو بعدسة موضوعة بحيث لا تتكون صورة حقيقية أصلًا، يُسجَّل في الجدول موسومًا مستبعدًا ولا يدخل في الاستخراج.","افتح جدول القراءات من زر الجدول أعلى مساحة العمل فراجع قياساتك وسبب استبعاد أي قياس منها، واحذف أي قياس منها إن أردت، أو امسح قياسات العينة ومرحلتها من زر المسح وابدأ العينة من جديد.","انزل إلى قسم الرسم والاستخراج أسفل مساحة العمل: نقاطك هي مقلوب بعد الصورة ضد مقلوب بعد الجسم التقديري، والخط مرسوم بميل الواحد الصحيح الثابت، فخذ البعد البؤري من تقاطعه مع محور مقلوب بعد الصورة. وانتقل بين العينات الثلاث من الصينية كما تشاء، فلكل عينة مرحلتاها وجدولها واستخراجها المحفوظة، وأكمل أي عينة واحدة ثم اضغط زر إنهاء التجربة وحفظ النتيجة."],"extract":"قياساتك المحسوبة تعطي نقاطًا إحداثيها الأفقي مقلوب بعد الجسم التقديري 1/a وإحداثيها الرأسي مقلوب بعد الصورة 1/b، وخطها مستقيم ميله الواحد الصحيح بالضبط كما تفرضه معادلة العدسة الرقيقة للجسم التقديري. التقاطع مع محور 1/b هو متوسط قيم (1/b ناقص 1/a) على قياساتك المحسوبة، وهو يساوي مقلوب البعد البؤري، وقيمته سالبة لأن بعد العدسة المقعرة البؤري سالب باصطلاح الإشارات. البعد البؤري المستخرج هو سالب مقلوب ذلك التقاطع: عدسة مفرّقة بعدها البؤري سالب، وقيمته المطلقة هي ما تقارنه بعينك مع دقة قياساتك. قياس بلا صورة حقيقية أو بصورة غير حادة لا يعطي بعد صورة صادقًا، فيُستبعد من المتوسط ويبقى في الجدول موسومًا بسببه.","watch":"تنبيهات الصدق: زر تسجيل موضع I1 يرفض التثبيت ما دامت الشاشة أبعد من نصف سنتيمتر عن الموضع الحقيقي للصورة الأولى، لأن تثبيت I1 من موضع خاطئ يزيح كل قياسات المرحلة الثانية معًا. وفي المرحلة الثانية، القياس يُرفض من الاستخراج في حالتين معلنتين: أن تكون الصورة على الشاشة غير حادة وقت الضغط (الشاشة أبعد من نصف سنتيمتر عن موضع الصورة الحقيقي، فما تحمله بقعة ضبابية لا صورة)، وأن تكون العدسة موضوعة بحيث تتفرق الأشعة بعدها ولا تتجمع أصلًا (حين تكون العدسة أقرب إلى I1 من بعدها البؤري المجهول، فالصورة الثانية تقديرية ولا شاشة تلتقطها، والعلاج أن تسحب العدسة أبعد عن I1). والقياسات المستبعدة تبقى في الجدول موسومة بسببها ولا تُحذف خفية. والاستخراج يحتاج 4 قياسات محسوبة عند أربعة مواضع مختلفة للعدسة على الأقل، وبحد أقصى 16 قياسًا في جدول العينة الواحدة."},"en":{"aim":"Determining the focal length of a concave lens by the virtual object method: a concave lens alone never forms a real image on a screen, so the position of the first image, formed by the auxiliary lens alone, is used as a virtual object for it, and its effect in shifting the second image is measured, so its focal length is extracted from a straight line of slope exactly one.","idea":"The auxiliary lens alone gathers the light into a sharp real image I1 at 48 centimetres from the object. When the concave lens is mounted between the auxiliary lens and I1, it receives the rays on their way to gathering and pushes them apart, so the new image I2 forms beyond I1. For the concave lens, I1 is a virtual object: rays entering it that would have gathered in it had it not been there, so its distance a from it equals the difference between the position of I1 and the position of the lens, and the distance b of the real image I2 from it equals the difference between the position of the screen and the position of the lens, and the thin lens equation with a negative sign for the virtual object gives 1 over f equals 1 over b minus 1 over a, so plotting 1 over b against 1 over a gives a straight line of slope exactly one whose intercept on the 1 over b axis is the reciprocal of the negative focal length. The bench is divided into two stages that never mix: in the first there is no concave lens on the rail, so you drag the screen by hand until the first image sharpens, then record it, fixing the position of I1 by your own recording (the screen at 48 centimetres); in the second you tap the waiting lens and it is mounted, then you drag it and drag the screen by hand and record runs from the standing positions themselves. The focal length of the concave lens is unknown and is stated nowhere: the tray holds three samples you switch between, each sample with its own two stages, table and extraction preserved, and the runs of one sample never enter the extraction of another, and completing any one sample satisfies the goal of the experiment.","steps":["Read the bench first: a rail graduated in half centimetres from 0 to 100 centimetres, a fixed illuminated object at 8 centimetres, a fixed auxiliary convex lens of stated focal length 10 centimetres at 28 centimetres, a screen on an upright, and a tray at the top left of the scene with three concave lens samples, the chosen sample waiting on a stand beside the bench. In stage one there is no concave lens on the rail at all.","In stage one, drag the screen upright by hand along the rail slowly back and forth while watching the sharpness bar at the top of the scene and the inverted arrow on the screen, until the sharpness is at its highest and the first image I1 settles sharp at a single position.","Press the «Record the position of I1» button: the position of the first image is fixed by the standing position of the screen itself, and the record button refuses to fix it while the screen is more than half a centimetre away from the true position of the image, so drag it until it sharpens and press again. After fixing, the dashed I1 marker appears at the position you recorded.","Tap the concave lens waiting on its stand beside the bench and it is mounted on the rail between the auxiliary lens and the I1 marker, and stage two begins: now two uprights on the rail are dragged by your hand, the concave lens upright and the screen upright.","Drag the concave lens upright by hand to a position between the auxiliary lens (28 centimetres) and the I1 marker, then drag the screen upright by hand back and forth until the second image I2 sharpens on the screen and the sharpness is at its highest.","Press the «Record the run» button: the run is recorded from the standing positions themselves, so the virtual object distance a is the difference between the recorded position of I1 and the position of the lens, and the image distance b is the difference between the position of the screen and the position of the lens, with no writing and no entering of numbers anywhere.","Repeat the run at different lens positions: drag it each time to a new position between the auxiliary lens and I1, chase the sharpness of the second image with the screen and record, until you gather 4 counted runs at at least four different lens positions, and at most 16 runs in the table of the sample. A run recorded with an unsharp image, or with the lens placed so that no real image forms at all, is recorded in the table marked excluded and does not enter the extraction.","Open the readings table from the table button above the workspace and review your runs and the cause of exclusion of any of them, delete any run if you wish, or clear the runs and the stage of the sample from the clear button and start the sample afresh.","Go down to the graph and extraction section below the workspace: your points are the reciprocal of the image distance against the reciprocal of the virtual object distance, and the line is drawn with the fixed slope of exactly one, so take the focal length from its intercept on the reciprocal image axis. Switch between the three samples from the tray as you wish, for each sample has its own two stages, table and extraction preserved, complete any one sample, then press the button to finish the experiment and save the result."],"extract":"Your counted runs give points whose horizontal coordinate is the reciprocal of the virtual object distance 1 over a and whose vertical coordinate is the reciprocal of the image distance 1 over b, and their line is straight with a slope of exactly one, as the thin lens equation for a virtual object imposes. The intercept on the 1 over b axis is the mean of the values (1 over b minus 1 over a) over your counted runs, and it equals the reciprocal of the focal length, and its value is negative because the focal length of a concave lens is negative by the sign convention. The extracted focal length is the negative reciprocal of that intercept: a diverging lens has a negative focal length, and its absolute value is what you compare with your eye against the precision of your measurements. A run with no real image or with an unsharp image gives no honest image distance, so it is excluded from the mean and stays in the table marked with its cause.","watch":"Honesty notes: the button for recording the position of I1 refuses to fix it while the screen is more than half a centimetre away from the true position of the first image, because fixing I1 from a wrong position shifts all the runs of stage two together. In stage two, a run is refused from the extraction in two stated cases: the image on the screen not being sharp at the moment of pressing (the screen more than half a centimetre away from the true position of the image, so what it carries is a blurred patch, not an image), and the lens being placed so that the rays diverge after it and never gather at all (when the lens is nearer to I1 than its unknown focal length, so the second image is virtual and no screen catches it, and the remedy is to drag the lens farther from I1). Excluded runs stay in the table marked with their cause and are never silently deleted. The extraction needs 4 counted runs at at least four different lens positions, and at most 16 runs in the table of one sample."}}
+ instructions:{"ar":{"aim":"تعيين البعد البؤري لعدسة مقعرة بطريقة الجسم التقديري: عدسة مقعرة وحدها لا تصنع صورة حقيقية على شاشة أبدًا، فيُستخدم موضع الصورة الأولى التي تصنعها العدسة المساعدة وحدها جسمًا تقديريًا لها، ويُقاس أثرها في إزاحة الصورة الثانية، فيُستخرج بعدها البؤري من رسم مستقيم ميله الواحد الصحيح.","idea":"العدسة المساعدة وحدها تجمع الضوء في صورة حقيقية حادة I1 عند علامة 48 سنتيمترًا على المسطرة. حين تُركَّب العدسة المقعرة بين العدسة المساعدة وI1، تستقبل الأشعة وهي في طريقها إلى التجمع فتبعدها، فتتكون الصورة الجديدة I2 أبعد من I1. بالنسبة للعدسة المقعرة، I1 جسم تقديري: أشعة داخلة إليها كانت ستتجمع فيه لولا وجودها، فبعده عنها a يساوي الفرق بين موضع I1 وموضع العدسة، وبعد الصورة الحقيقية I2 عنها b يساوي الفرق بين موضع الشاشة وموضع العدسة، ومعادلة العدسة الرقيقة بإشارة سالبة للجسم التقديري تعطي 1/f يساوي 1/b ناقص 1/a، فإذا رُسم 1/b ضد 1/a خرج خط مستقيم ميله الواحد الصحيح وتقاطعه مع محور 1/b هو مقلوب البعد البؤري السالب. والمنصة مقسومة مرحلتين لا تختلطان: في الأولى لا عدسة مقعرة على القضيب، فتسحب الشاشة بيدك حتى تحتد الصورة الأولى ثم تسجلها فيثبت موضع I1 بقراءتك أنت (الشاشة عند 48 سنتيمترًا)؛ وفي الثانية تضغط العدسة المنتظرة فتُركَّب، فتسحبها وتسحب الشاشة بيدك وتسجل قياسات من مواضع الوقوف نفسها. وبعد العدسة المقعرة البؤري مجهول لا يُعلن في أي مكان: على الصينية ثلاث عينات تنتقل بينها، ولكل عينة مرحلتاها وجدولها واستخراجها المحفوظة، وقياسات أي عينة لا تدخل في استخراج غيرها أبدًا، وإكمال أي عينة واحدة يكفي هدف التجربة.","steps":["اقرأ المنصة أولًا: قضيب مدرج بنصف سنتيمتر من 0 إلى 100 سنتيمتر، وجسم مضيء ثابت عند 8 سنتيمترات، وعدسة محدبة مساعدة ثابتة بعدها البؤري المعلن 10 سنتيمترات عند 28 سنتيمترًا، وشاشة على قائم، وصينية أعلى يسار المشهد عليها ثلاث عينات عدسات مقعرة، والعينة المختارة منتظرة على حامل بجوار المنصة. في المرحلة الأولى لا توجد عدسة مقعرة على القضيب إطلاقًا.","في المرحلة الأولى اسحب قائم الشاشة بيدك على القضيب ذهابًا وإيابًا ببطء وأنت تراقب شريط الحدة في أعلى المشهد والسهم المقلوب على الشاشة، حتى تبلغ الحدة أقصاها وتستقر الصورة الأولى I1 حادة عند موضع واحد.","اضغط زر «تسجيل موضع I1»: يُثبَّت موضع الصورة الأولى بموضع وقوف الشاشة نفسه، وزر التسجيل يرفض التثبيت ما دامت الشاشة أبعد من نصف سنتيمتر عن الموضع الحقيقي للصورة، فاسحبها حتى تحتد ثم أعد الضغط. بعد التثبيت تظهر علامة I1 المتقطعة عند الموضع الذي سجلته أنت.","اضغط العدسة المقعرة المنتظرة على حاملها بجوار المنصة فتُركَّب على القضيب بين العدسة المساعدة وعلامة I1، وتبدأ المرحلة الثانية: الآن على القضيب قائمان تسحبهما بيدك، قائم العدسة المقعرة وقائم الشاشة.","اسحب قائم العدسة المقعرة بيدك إلى موضع بين العدسة المساعدة (28 سنتيمترًا) وعلامة I1، ثم اسحب قائم الشاشة بيدك ذهابًا وإيابًا حتى تحتد الصورة الثانية I2 على الشاشة وتبلغ الحدة أقصاها.","اضغط زر «تسجيل القياس»: يُسجَّل القياس من مواضع الوقوف نفسها، فبعد الجسم التقديري a هو الفرق بين موضع I1 المسجل وموضع العدسة، وبعد الصورة b هو الفرق بين موضع الشاشة وموضع العدسة، فلا كتابة ولا إدخال أرقام في أي مكان.","كرر القياس عند مواضع مختلفة للعدسة: اسحبها في كل مرة إلى موضع جديد بين العدسة المساعدة وI1، وطارد حدة الصورة الثانية بالشاشة وسجّل، حتى تجمع 4 قياسات محسوبة عند أربعة مواضع مختلفة للعدسة على الأقل، وبحد أقصى 16 قياسًا في جدول العينة. القياس المسجل بصورة غير حادة، أو بعدسة موضوعة بحيث لا تتكون صورة حقيقية أصلًا، يُسجَّل في الجدول موسومًا مستبعدًا ولا يدخل في الاستخراج.","افتح جدول القراءات من زر الجدول أعلى مساحة العمل فراجع قياساتك وسبب استبعاد أي قياس منها، واحذف أي قياس منها إن أردت، أو امسح قياسات العينة ومرحلتها من زر المسح وابدأ العينة من جديد.","انزل إلى قسم الرسم والاستخراج أسفل مساحة العمل: نقاطك هي مقلوب بعد الصورة ضد مقلوب بعد الجسم التقديري، والخط مرسوم بميل الواحد الصحيح الثابت، فخذ البعد البؤري من تقاطعه مع محور مقلوب بعد الصورة. وانتقل بين العينات الثلاث من الصينية كما تشاء، فلكل عينة مرحلتاها وجدولها واستخراجها المحفوظة، وأكمل أي عينة واحدة ثم اضغط زر إنهاء التجربة وحفظ النتيجة."],"extract":"قياساتك المحسوبة تعطي نقاطًا إحداثيها الأفقي مقلوب بعد الجسم التقديري 1/a وإحداثيها الرأسي مقلوب بعد الصورة 1/b، وخطها مستقيم ميله الواحد الصحيح بالضبط كما تفرضه معادلة العدسة الرقيقة للجسم التقديري. التقاطع مع محور 1/b هو متوسط قيم (1/b ناقص 1/a) على قياساتك المحسوبة، وهو يساوي مقلوب البعد البؤري، وقيمته سالبة لأن بعد العدسة المقعرة البؤري سالب باصطلاح الإشارات. البعد البؤري المستخرج هو سالب مقلوب ذلك التقاطع: عدسة مفرّقة بعدها البؤري سالب، وقيمته المطلقة هي ما تقارنه بعينك مع دقة قياساتك. قياس بلا صورة حقيقية أو بصورة غير حادة لا يعطي بعد صورة صادقًا، فيُستبعد من المتوسط ويبقى في الجدول موسومًا بسببه.","watch":"تنبيهات الصدق: زر تسجيل موضع I1 يرفض التثبيت ما دامت الشاشة أبعد من نصف سنتيمتر عن الموضع الحقيقي للصورة الأولى، لأن تثبيت I1 من موضع خاطئ يزيح كل قياسات المرحلة الثانية معًا. وفي المرحلة الثانية، القياس يُرفض من الاستخراج في حالتين معلنتين: أن تكون الصورة على الشاشة غير حادة وقت الضغط (الشاشة أبعد من نصف سنتيمتر عن موضع الصورة الحقيقي، فما تحمله بقعة ضبابية لا صورة)، وأن تكون العدسة موضوعة بحيث تتفرق الأشعة بعدها ولا تتجمع أصلًا (حين تكون العدسة أقرب إلى I1 من بعدها البؤري المجهول، فالصورة الثانية تقديرية ولا شاشة تلتقطها، والعلاج أن تسحب العدسة أبعد عن I1). والقياسات المستبعدة تبقى في الجدول موسومة بسببها ولا تُحذف خفية. والاستخراج يحتاج 4 قياسات محسوبة عند أربعة مواضع مختلفة للعدسة على الأقل، وبحد أقصى 16 قياسًا في جدول العينة الواحدة."},"en":{"aim":"Determining the focal length of a concave lens by the virtual object method: a concave lens alone never forms a real image on a screen, so the position of the first image, formed by the auxiliary lens alone, is used as a virtual object for it, and its effect in shifting the second image is measured, so its focal length is extracted from a straight line of slope exactly one.","idea":"The auxiliary lens alone gathers the light into a sharp real image I1 at the 48 centimetre mark on the ruler. When the concave lens is mounted between the auxiliary lens and I1, it receives the rays on their way to gathering and pushes them apart, so the new image I2 forms beyond I1. For the concave lens, I1 is a virtual object: rays entering it that would have gathered in it had it not been there, so its distance a from it equals the difference between the position of I1 and the position of the lens, and the distance b of the real image I2 from it equals the difference between the position of the screen and the position of the lens, and the thin lens equation with a negative sign for the virtual object gives 1 over f equals 1 over b minus 1 over a, so plotting 1 over b against 1 over a gives a straight line of slope exactly one whose intercept on the 1 over b axis is the reciprocal of the negative focal length. The bench is divided into two stages that never mix: in the first there is no concave lens on the rail, so you drag the screen by hand until the first image sharpens, then record it, fixing the position of I1 by your own recording (the screen at 48 centimetres); in the second you tap the waiting lens and it is mounted, then you drag it and drag the screen by hand and record runs from the standing positions themselves. The focal length of the concave lens is unknown and is stated nowhere: the tray holds three samples you switch between, each sample with its own two stages, table and extraction preserved, and the runs of one sample never enter the extraction of another, and completing any one sample satisfies the goal of the experiment.","steps":["Read the bench first: a rail graduated in half centimetres from 0 to 100 centimetres, a fixed illuminated object at 8 centimetres, a fixed auxiliary convex lens of stated focal length 10 centimetres at 28 centimetres, a screen on an upright, and a tray at the top left of the scene with three concave lens samples, the chosen sample waiting on a stand beside the bench. In stage one there is no concave lens on the rail at all.","In stage one, drag the screen upright by hand along the rail slowly back and forth while watching the sharpness bar at the top of the scene and the inverted arrow on the screen, until the sharpness is at its highest and the first image I1 settles sharp at a single position.","Press the «Record the position of I1» button: the position of the first image is fixed by the standing position of the screen itself, and the record button refuses to fix it while the screen is more than half a centimetre away from the true position of the image, so drag it until it sharpens and press again. After fixing, the dashed I1 marker appears at the position you recorded.","Tap the concave lens waiting on its stand beside the bench and it is mounted on the rail between the auxiliary lens and the I1 marker, and stage two begins: now two uprights on the rail are dragged by your hand, the concave lens upright and the screen upright.","Drag the concave lens upright by hand to a position between the auxiliary lens (28 centimetres) and the I1 marker, then drag the screen upright by hand back and forth until the second image I2 sharpens on the screen and the sharpness is at its highest.","Press the «Record the run» button: the run is recorded from the standing positions themselves, so the virtual object distance a is the difference between the recorded position of I1 and the position of the lens, and the image distance b is the difference between the position of the screen and the position of the lens, with no writing and no entering of numbers anywhere.","Repeat the run at different lens positions: drag it each time to a new position between the auxiliary lens and I1, chase the sharpness of the second image with the screen and record, until you gather 4 counted runs at at least four different lens positions, and at most 16 runs in the table of the sample. A run recorded with an unsharp image, or with the lens placed so that no real image forms at all, is recorded in the table marked excluded and does not enter the extraction.","Open the readings table from the table button above the workspace and review your runs and the cause of exclusion of any of them, delete any run if you wish, or clear the runs and the stage of the sample from the clear button and start the sample afresh.","Go down to the graph and extraction section below the workspace: your points are the reciprocal of the image distance against the reciprocal of the virtual object distance, and the line is drawn with the fixed slope of exactly one, so take the focal length from its intercept on the reciprocal image axis. Switch between the three samples from the tray as you wish, for each sample has its own two stages, table and extraction preserved, complete any one sample, then press the button to finish the experiment and save the result."],"extract":"Your counted runs give points whose horizontal coordinate is the reciprocal of the virtual object distance 1 over a and whose vertical coordinate is the reciprocal of the image distance 1 over b, and their line is straight with a slope of exactly one, as the thin lens equation for a virtual object imposes. The intercept on the 1 over b axis is the mean of the values (1 over b minus 1 over a) over your counted runs, and it equals the reciprocal of the focal length, and its value is negative because the focal length of a concave lens is negative by the sign convention. The extracted focal length is the negative reciprocal of that intercept: a diverging lens has a negative focal length, and its absolute value is what you compare with your eye against the precision of your measurements. A run with no real image or with an unsharp image gives no honest image distance, so it is excluded from the mean and stays in the table marked with its cause.","watch":"Honesty notes: the button for recording the position of I1 refuses to fix it while the screen is more than half a centimetre away from the true position of the first image, because fixing I1 from a wrong position shifts all the runs of stage two together. In stage two, a run is refused from the extraction in two stated cases: the image on the screen not being sharp at the moment of pressing (the screen more than half a centimetre away from the true position of the image, so what it carries is a blurred patch, not an image), and the lens being placed so that the rays diverge after it and never gather at all (when the lens is nearer to I1 than its unknown focal length, so the second image is virtual and no screen catches it, and the remedy is to drag the lens farther from I1). Excluded runs stay in the table marked with their cause and are never silently deleted. The extraction needs 4 counted runs at at least four different lens positions, and at most 16 runs in the table of one sample."}}
  }
 });
 
@@ -71787,7 +71822,7 @@ function buildCcvBench(session){
     const stx=q("#ccvState");
     if(stx)stx.textContent=
       session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :s.i1==null?T("العينة قيد القياس: العدسة المقعرة "+(b.sampleIx+1)+" من 3، وبعدها البؤري مجهول لا يُعلن. المرحلة الأولى: لا عدسة مقعرة على المنصة، والعدسة المساعدة وحدها تصنع الصورة الأولى. الشاشة واقفة عند "+ccvFmt(s.scr1)+" cm وحدة الصورة الأولى عليها الآن "+st.sharp+" بالمئة، والموضع الحقيقي للصورة الأولى عند "+LAB_CCV.I1+" cm من الجسم. العينات المكتملة "+done+" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن.","The sample in use: concave lens "+(b.sampleIx+1)+" of 3, and its focal length is unknown and not stated. Stage one: no concave lens on the bench, and the auxiliary lens alone forms the first image. The screen stands at "+ccvFmt(s.scr1)+" cm and the sharpness of the first image on it now is "+st.sharp+" percent, and the true position of the first image is at "+LAB_CCV.I1+" cm from the object. Completed samples "+done+" of 3, and the sample adopted at the finish is the one in use now.")
+      :s.i1==null?T("العينة قيد القياس: العدسة المقعرة "+(b.sampleIx+1)+" من 3، وبعدها البؤري مجهول لا يُعلن. المرحلة الأولى: لا عدسة مقعرة على المنصة، والعدسة المساعدة وحدها تصنع الصورة الأولى. الشاشة واقفة عند "+ccvFmt(s.scr1)+" cm وحدة الصورة الأولى عليها الآن "+st.sharp+" بالمئة، والموضع الحقيقي للصورة الأولى عند علامة "+LAB_CCV.I1+" cm على المسطرة. العينات المكتملة "+done+" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن.","The sample in use: concave lens "+(b.sampleIx+1)+" of 3, and its focal length is unknown and not stated. Stage one: no concave lens on the bench, and the auxiliary lens alone forms the first image. The screen stands at "+ccvFmt(s.scr1)+" cm and the sharpness of the first image on it now is "+st.sharp+" percent, and the true position of the first image is at the "+LAB_CCV.I1+" cm mark on the ruler. Completed samples "+done+" of 3, and the sample adopted at the finish is the one in use now.")
       :!stage2()?T("ثبّتّ موضع الصورة الأولى I1 عند "+ccvFmt(s.i1)+" cm بقراءتك أنت. العدسة المقعرة "+(b.sampleIx+1)+" منتظرة على حاملها بجوار المنصة: اضغطها لتركيبها على القضيب وبدء المرحلة الثانية.","You fixed the position of the first image I1 at "+ccvFmt(s.i1)+" cm by your own recording. Concave lens "+(b.sampleIx+1)+" is waiting on its stand beside the bench: tap it to mount it on the rail and begin stage two.")
       :T("المرحلة الثانية: العدسة المقعرة "+(b.sampleIx+1)+" مركّبة عند "+ccvFmt(s.lens)+" cm، فبعد الجسم التقديري a هو "+ccvFmt(s.i1-s.lens)+" cm، والشاشة عند "+ccvFmt(s.scr2)+" cm فبعد الصورة b منها "+ccvFmt(s.scr2-s.lens)+" cm"+(st.real?"، وحدة الصورة الثانية الآن "+st.sharp+" بالمئة.":"، ولا صورة حقيقية عند هذا الموضع للعدسة.")+" قياسات هذه العينة المحسوبة "+ex.gates.counted+" من 4. العينات المكتملة "+done+" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن.","Stage two: concave lens "+(b.sampleIx+1)+" is mounted at "+ccvFmt(s.lens)+" cm, so the virtual object distance a is "+ccvFmt(s.i1-s.lens)+" cm, and the screen is at "+ccvFmt(s.scr2)+" cm, so the image distance b from it is "+ccvFmt(s.scr2-s.lens)+" cm"+(st.real?", and the sharpness of the second image now is "+st.sharp+" percent.":", and there is no real image at this placement of the lens.")+" Counted runs of this sample "+ex.gates.counted+" of 4. Completed samples "+done+" of 3, and the sample adopted at the finish is the one in use now.");
   };
@@ -71820,8 +71855,13 @@ function buildCcvBench(session){
      letterbox aware transform, so the rAF throttled repaints
      never drop a drag or its pointer capture. A tap on a tray
      sample or on the waiting lens acts at pointerdown itself.
-     Drag state is cleared on pointerup, on pointercancel, and
-     whenever a move arrives with no button held. */
+     A drag is tracked by its pointer id and ends only at
+     pointerup or pointercancel for that same id: a move that
+     reports no button held never cancels it, for some input
+     pipelines deliver held moves with the buttons bit unset,
+     and cancelling there swallowed short drags whole (Round 7
+     fix, the discipline the Kundt and resonance benches
+     state). */
   let drag=null,rafPend=false;
   const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
   const svgPt=e=>{
@@ -71841,16 +71881,15 @@ function buildCcvBench(session){
     if(!stage2()&&p.x>=592&&p.x<=672&&p.y>=215&&p.y<=420){mountLens();return;}
     const sx=ccv2X(stage2()?s.scr2:s.scr1);
     /* Both carriages keep their grab offset (Round 5 drag audit). */
-    if(Math.abs(p.x-sx)<=31&&p.y>=118&&p.y<=334){drag={role:"s",off:p.x-sx};b.sel="s";}
-    else if(stage2()&&Math.abs(p.x-ccv2X(s.lens))<=31&&p.y>=118&&p.y<=334){drag={role:"l",off:p.x-ccv2X(s.lens)};b.sel="l";}
+    if(Math.abs(p.x-sx)<=31&&p.y>=118&&p.y<=334){drag={role:"s",pid:e.pointerId,off:p.x-sx};b.sel="s";}
+    else if(stage2()&&Math.abs(p.x-ccv2X(s.lens))<=31&&p.y>=118&&p.y<=334){drag={role:"l",pid:e.pointerId,off:p.x-ccv2X(s.lens)};b.sel="l";}
     else return;
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
     paintScene();
   });
   /* The drag math, factored out so the release point can be run
-     through it at pointerup (the move handler's buttons guard is a
-     move-only concern, so the release replay bypasses it). */
+     through it at pointerup, before the drag ends. */
   const applyDrag=p=>{
     const s=smp();
     const cm=(p.x-drag.off-CCV2.X0)/CCV2.PX;
@@ -71859,12 +71898,11 @@ function buildCcvBench(session){
     paintSoon();
   };
   svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    if(!drag||e.pointerId!==drag.pid)return;
     applyDrag(svgPt(e));
   });
   const endDrag=e=>{
-    if(!drag)return;
+    if(!drag||(e&&e.pointerId!==undefined&&e.pointerId!==drag.pid))return;
     if(e&&e.type==="pointerup")applyDrag(svgPt(e));
     drag=null;paintAll();
   };
@@ -72527,9 +72565,13 @@ function buildRidxBench(session){
      letterbox aware transform, so the rAF throttled repaints
      (which replace only the inner content) never drop a drag
      or its pointer capture. A tap on a tray sample acts at
-     pointerdown itself. Drag state is cleared on pointerup,
-     on pointercancel, and whenever a move arrives with no
-     button held. */
+     pointerdown itself. A drag is tracked by its pointer id
+     and ends only at pointerup or pointercancel for that same
+     id: a move that reports no button held never cancels it,
+     for some input pipelines deliver held moves with the
+     buttons bit unset, and cancelling there starved the pour
+     drag (and the carriage drag) of its travel (Round 7 fix,
+     the discipline the Kundt and resonance benches state). */
   let drag=null,rafPend=false,wipedInDrag=false;
   const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
   const svgPt=e=>{
@@ -72547,8 +72589,8 @@ function buildRidxBench(session){
       return;
     }
     const sm=smp(),cy=ridx2CarriageY(sm.m);
-    if(p.x>=548&&p.x<=676&&Math.abs(p.y-cy)<=36){drag={role:"m",startY:p.y,startM:sm.m};b.sel="m";}
-    else if(sm.bRec!=null&&p.x>=78&&p.x<=270&&Math.abs(p.y-(420-sm.depth*26))<=14){drag={role:"p",startY:p.y,startD:sm.depth};b.sel="p";wipedInDrag=false;}
+    if(p.x>=548&&p.x<=676&&Math.abs(p.y-cy)<=36){drag={role:"m",pid:e.pointerId,startY:p.y,startM:sm.m};b.sel="m";}
+    else if(sm.bRec!=null&&p.x>=78&&p.x<=270&&Math.abs(p.y-(420-sm.depth*26))<=14){drag={role:"p",pid:e.pointerId,startY:p.y,startD:sm.depth};b.sel="p";wipedInDrag=false;}
     else return;
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
@@ -72558,8 +72600,7 @@ function buildRidxBench(session){
      through it at pointerup BEFORE the wipe verdict below reads
      its outcome (Round 5 drag audit): both drags are relative
      already, but a final segment arriving with the pointerup was
-     judged at the pre-release position. The move handler's
-     buttons guard is a move-only concern. */
+     judged at the pre-release position. */
   const applyDrag=p=>{
     const sm=smp();
     if(drag.role==="m")setM(drag.startM+(drag.startY-p.y)*(10.5/250));
@@ -72571,12 +72612,11 @@ function buildRidxBench(session){
     paintSoon();
   };
   svg.addEventListener("pointermove",e=>{
-    if(!drag)return;
-    if(!(e.buttons&1)){drag=null;paintAll();return;}
+    if(!drag||e.pointerId!==drag.pid)return;
     applyDrag(svgPt(e));
   });
   const endDrag=e=>{
-    if(!drag)return;
+    if(!drag||(e&&e.pointerId!==undefined&&e.pointerId!==drag.pid))return;
     if(e&&e.type==="pointerup")applyDrag(svgPt(e));
     drag=null;
     if(wipedInDrag){wipedInDrag=false;hint.textContent=T("غيّرت عمق الصب بعد تسجيل قراءة السطح، فمُسحت قراءة السطح المسجلة لأن قراءتي القياس الواحد يجب أن تكونا لطبقة السائل نفسها: ركّز على السطح عند العمق الجديد وسجّل S من جديد.","You changed the poured depth after recording the surface reading, so the recorded surface reading was wiped, because the two readings of one run must belong to the same layer of liquid: focus on the surface at the new depth and record S afresh.");}
@@ -73134,7 +73174,7 @@ function buildPl87Bench(session){
       :T("المحلول قيد القياس: محلول ","The solution in use: solution ")+solNames[b.ix||0]+T(" من 3 على الصينية. "," of 3 on the tray. ")+(sol.zeroRec==null
         ?T("زاوية الصفر بالماء المقطر لم تُسجَّل بعد لهذا المحلول، وما في الأنبوبة الآن هو ","The distilled water zero angle is not recorded yet for this solution, and what is in the tube now is ")+(sol.tubeC>0?T("محلول سكر تركيزه ","a sugar solution of concentration ")+polFmt2(sol.tubeC)+" g/mL":T("ماء مقطر","distilled water"))+T("، وسطوع المجال الآن "," , and the brightness of the field now is ")+st.ind+T(" بالمئة. "," percent. ")
         :T("زاوية الصفر ثبتت بقراءتك عند ","The zero angle was fixed by your reading at ")+polFmt1(sol.zeroRec)+T(" درجة، وما في الأنبوبة الآن هو "," degrees, and what is in the tube now is ")+(sol.tubeC>0?T("محلول سكر تركيزه ","a sugar solution of concentration ")+polFmt2(sol.tubeC)+" g/mL":T("ماء مقطر","distilled water"))+T("، وسطوع المجال الآن "," , and the brightness of the field now is ")+st.ind+T(" بالمئة. "," percent. "))
-      +T("قياسات هذا المحلول المحسوبة ","Counted runs of this solution ")+ex.gates.counted+T(" من "," of ")+LAB_POL.RUNS+T(" مطلوبة عند تركيزات مختلفة، ومجموع قياساته المسجلة "," required at distinct concentrations, and its total recorded runs ")+sol.runs.length+T(" من أصل "," of at most ")+LAB_POL.MAXRUNS+T(". المحاليل المكتملة ",". Completed solutions ")+done+T(" من 3، والمحلول المعتمد عند الإنهاء هو قيد القياس الآن."," of 3, and the solution adopted at the finish is the one in use now.");
+      +T("قياسات هذا المحلول المحسوبة ","Counted runs of this solution ")+ex.gates.counted+T(" من "," of ")+LAB_POL.RUNS+T(" مطلوبة عند تركيزات مختلفة، وقياساته المحسوبة "," required at distinct concentrations, and its counted runs ")+ex.gates.counted+T(" من أصل "," of at most ")+LAB_POL.MAXRUNS+T(" قياسًا محسوبًا (المستبعدة لا تُحسب من الحد)"," counted runs (excluded runs do not consume the cap)")+T(". المحاليل المكتملة ",". Completed solutions ")+done+T(" من 3، والمحلول المعتمد عند الإنهاء هو قيد القياس الآن."," of 3, and the solution adopted at the finish is the one in use now.");
   };
   const paintAll=()=>{paintScene();paintState();paintPl87Data(session);};
   session._pl87Paint=paintAll;
@@ -73300,7 +73340,7 @@ function buildPl87Bench(session){
       return;
     }
     if(sol.tubeC===0){hint.textContent=T("الأنبوبة فيها ماء مقطر وزاوية الصفر ثابتة: اختر قارورة سكر من صف القوارير أعلى المشهد لملء الأنبوبة وقياس تركيز.","The tube holds distilled water and the zero angle is fixed: choose a sugar flask from the row of flasks at the top of the scene to fill the tube and measure a concentration.");return;}
-    if(sol.runs.length>=LAB_POL.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذا المحلول (16): أكمل من قسم الرسم والاستخراج بالأسفل، أو احذف قياسًا من جدوله، أو امسح قياساته وابدأ من جديد.","You reached the maximum number of runs of this solution (16): continue from the graph and extraction section below, or delete a run from its table, or clear its runs and start afresh.");return;}
+    if(sol.runs.filter(r=>r.counted).length>=LAB_POL.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى للقياسات المحسوبة لهذا المحلول (16 قياسًا محسوبًا): القياسات المستبعدة لا تُحسب من هذا الحد، فلا حاجة لحذفها. أكمل من قسم الرسم والاستخراج بالأسفل، أو احذف قياسًا محسوبًا من جدوله، أو امسح قياساته وابدأ من جديد.","You reached the maximum number of counted runs of this solution (16 counted runs): excluded runs do not consume this cap, so there is no need to delete them. Continue from the graph and extraction section below, or delete a counted run from its table, or clear its runs and start afresh.");return;}
     const A=snapA(sol.a);
     const cause=sol.zeroRec==null?"nozero":sol.bubble?"bubble":!st.inTol?"bright":null;
     const alpha=sol.zeroRec!=null?Math.round((A-sol.zeroRec)*10)/10:null;
@@ -80657,7 +80697,12 @@ html[dir="ltr"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow
 
 @media (min-width:1024px){
   /* ---------- workspace: one screen height, no text walls ---------- */
-  .ws-on .ws-box p.small:not(.lab-hint){display:none}
+  .ws-on .ws-box p.small:not(.lab-hint):not(#cmbState){display:none}
+  /* Exp 84's stage-progress line is live bench state (mounted
+     stage, sample, standing positions, sharpness and counted
+     progress), not explanation text: it renders in full on its
+     own row across the top of the workspace (Round 7 fix) */
+  .ws-on .ws-box #cmbState{grid-column:1/-1}
   /* every instrument drawing inside the workspace carries a height
      cap, so its rendered height is set by the cap (and so shrinks
      in proportion when the fit zooms the workspace) instead of by
