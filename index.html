@@ -56043,12 +56043,43 @@ function prInc(b){return LAB_PRISM.I0+b.rho;}
 function prDevAt(b,rho){return prDelta(LAB_PRISM.I0+rho,b.A,b.glassN);}
 /* The recordable minimum: the present table position is a
    local minimum of the deviation on the 0.1 degree vernier
-   grid, the same recordable-null discipline as experiment 61. */
+   grid, the same recordable-null discipline as experiment 61.
+   The deviation is judged at the precision it is recorded at:
+   the telescope reading the learner stamps is prRound1 of the
+   deviation, and near the bottom the full precision deviation
+   keeps falling by thousandths of a degree across a wide flat
+   of table travel over which every stamped reading is the
+   same minimum reading (a 2.6 degree wide flat was measured
+   live on one session glass, with exactly one full precision
+   grid point converting). Judging the unrounded model there
+   made the fitted bottom of the learner's own survey
+   unrecordable as Dm. Judging the rounded model alone is not
+   enough either: on the shallow stretches of the deviation
+   curve the rounded readings form local flats far from the
+   bottom (a generator space audit found false flats reading
+   up to 4.4 degrees above the minimum). So once the learner
+   has noted survey points, the bottom is certified from
+   their own readings, the way the hunt is taught: the
+   standing recorded deviation is a local minimum at the
+   recorded precision, it is no greater than the smallest
+   deviation among their noted survey points, and their
+   survey brackets the position with a noted point at a
+   smaller and at a larger incidence angle. With no survey
+   points yet, the strict full precision local minimum
+   remains, so a learner who steps onto the exact bottom can
+   always record it. */
 function prAtMin(b){
   const d0=prDevAt(b,b.rho);if(d0==null)return false;
   const dm=prDevAt(b,prRound1(b.rho-0.1)),dp=prDevAt(b,prRound1(b.rho+0.1));
   if(dm==null||dp==null)return false;
-  return d0<=dm+1e-9&&d0<=dp+1e-9;
+  const sv=b.survey?Object.values(b.survey):[];
+  if(!sv.length)return d0<=dm+1e-9&&d0<=dp+1e-9;
+  const r0=prRound1(d0);
+  if(!(r0<=prRound1(dm)+1e-9&&r0<=prRound1(dp)+1e-9))return false;
+  const ci=prRound1(prInc(b));
+  let mn=Infinity,lo=false,hi=false;
+  sv.forEach(p=>{if(p.d<mn)mn=p.d;if(p.i<ci-1e-9)lo=true;if(p.i>ci+1e-9)hi=true;});
+  return lo&&hi&&r0<=mn+1e-9;
 }
 function prApexA(b){return (b.T1!=null&&b.T2!=null)?Math.abs(b.T2-b.T1)/2:null;}
 function prIndex(A,Dm){return Math.sin((A+Dm)/2*PR_RAD)/Math.sin(A/2*PR_RAD);}
@@ -56352,7 +56383,7 @@ function buildPrBench(session){
     const sm=smp(),A=prApexA(sm);
     const done=b.samples.filter(s2=>prExtract(s2).ok).length;
     const tb=q("#prTblBtn");
-    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+sm.rows.length+")";
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+((sm.T1!=null?1:0)+(sm.T2!=null?1:0)+Object.keys(sm.survey).length+sm.rows.length)+")";
     const rb=q("#prRec");
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
       :sm.target==="f1"?T("تسجيل قراءة التلسكوب للوجه الأول","Record the telescope reading for face 1")
@@ -56402,6 +56433,30 @@ function buildPrBench(session){
       const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
       if(row!==b.ix)fitSample(row);
       return;
+    }
+    /* The telescope tube is drawn rotated about the pivot and
+       its far tip sweeps across the targets panel zone when the
+       telescope stands at a face angle: a grab that lands on
+       the drawn tube itself must drag the telescope, never
+       switch the target (Round 9: grabbing the tip at a face
+       angle switched the target instead of dragging). The arm
+       is therefore claimed before the panel, but as a pending
+       drag: a press that travels is a telescope drag, while a
+       press released without travelling is still the panel tap
+       it would have been off the tube, so both behaviours
+       survive on the overlap. The arm test is the drawn tube:
+       radius 70 to 212 about the pivot and within 10 degrees
+       of the standing telescope angle; a point in the panel
+       off the tube falls through to the tap at once. */
+    const distArm=Math.hypot(p.x-P.x,p.y-P.y);
+    if(distArm>=70&&distArm<=212){
+      let da=Math.abs(ptAng(p)-sm.tel)%360;if(da>180)da=360-da;
+      if(da<=10){
+        drag={role:"telP",pid:e.pointerId,lastX:p.x,lastY:p.y,acc:sm.tel,sx:p.x,sy:p.y};b.sel="tel";
+        try{svg.setPointerCapture(e.pointerId);}catch(err){}
+        e.preventDefault();paintSoon();
+        return;
+      }
     }
     if(p.x>=340&&p.x<=540&&p.y>=44&&p.y<=136){
       const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
@@ -56453,6 +56508,13 @@ function buildPrBench(session){
      unit moves the telescope exactly one step. */
   const applyDrag=p=>{
     const sm=smp();
+    if(drag.role==="telP"){
+      /* A pending arm grab becomes a telescope drag only once
+         the press has actually travelled; until then nothing
+         moves, so a tap on the tube stays a tap. */
+      if(Math.hypot(p.x-drag.sx,p.y-drag.sy)<=4)return;
+      drag.role="tel";
+    }
     const th=Math.atan2(drag.lastY-P.y,drag.lastX-P.x);
     const tang=(p.x-drag.lastX)*-Math.sin(th)+(p.y-drag.lastY)*Math.cos(th);
     drag.lastX=p.x;drag.lastY=p.y;
@@ -56472,7 +56534,18 @@ function buildPrBench(session){
   const endDrag=e=>{
     if(!drag||(e&&e.pointerId!==undefined&&e.pointerId!==drag.pid))return;
     if(e&&e.type==="pointerup")applyDrag(svgPt(e));
-    drag=null;paintAll();
+    const tapP=drag.role==="telP"&&e&&e.type==="pointerup"?{x:drag.sx,y:drag.sy}:null;
+    drag=null;
+    if(tapP&&tapP.x>=340&&tapP.x<=540&&tapP.y>=44&&tapP.y<=136){
+      /* The arm grab never travelled: it was a tap on the
+         targets panel that happened to land on the drawn
+         tube, so it switches the target like any panel tap. */
+      const sm=smp();
+      const row=Math.max(0,Math.min(2,Math.floor((tapP.y-48)/28)));
+      const k=["f1","f2","dev"][row];
+      if(k!==sm.target)sm.target=k;
+    }
+    paintAll();
   };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);
@@ -56497,11 +56570,15 @@ function buildPrBench(session){
      (Round 7 fix): the target angle is judged at the same
      vernier precision, prRound1, at which the telescope field
      view draws its line, so a line the view shows sitting on
-     the crosshair is a line the gate accepts. */
+     the crosshair is a line the gate accepts. The gate
+     computes the identical expression the view draws with,
+     prRound1(ta) minus the standing telescope reading, so the
+     judged offset is the drawn offset to the last digit
+     (Round 9). */
   const alignedCheck=()=>{
     const sm=smp(),ta=prTargetAngle(sm);
     if(ta==null){hint.textContent=T("لا شعاع خارج عند زاوية السقوط هذه: الانعكاس الكلي الداخلي عند الوجه الثاني يحبس الشعاع داخل الزجاج. اسحب الطاولة إلى زاوية سقوط أخرى.","No emergent ray at this incidence angle: total internal reflection at the second face traps the ray inside the glass. Drag the table to another incidence angle.");return false;}
-    if(Math.abs(prRound1(sm.tel)-prRound1(ta))>0.1+1e-9){hint.textContent=T("الخط ليس على شعيرة التصويب: اسحب التلسكوب حتى يجلس الخط تمامًا على الشعيرة في منظر التلسكوب، فالقراءة لا تؤخذ إلا والخط على الشعيرة، بدقة ورنية التلسكوب 0.1 درجة.","The line is not on the crosshair: drag the telescope until the line sits exactly on the crosshair in the telescope view, for a reading is taken only with the line on the crosshair, at the telescope vernier accuracy of 0.1 degree.");return false;}
+    if(Math.abs(prRound1(ta)-sm.tel)>0.1+1e-9){hint.textContent=T("الخط ليس على شعيرة التصويب: اسحب التلسكوب حتى يجلس الخط تمامًا على الشعيرة في منظر التلسكوب، فالقراءة لا تؤخذ إلا والخط على الشعيرة، بدقة ورنية التلسكوب 0.1 درجة.","The line is not on the crosshair: drag the telescope until the line sits exactly on the crosshair in the telescope view, for a reading is taken only with the line on the crosshair, at the telescope vernier accuracy of 0.1 degree.");return false;}
     return true;
   };
   q("#prRec").onclick=()=>{
@@ -59834,6 +59911,7 @@ function ctSceneSVG(b){
      <rect x="20" y="138" width="${(tipX-14).toFixed(1)}" height="26" fill="#ffffff" opacity="0"/>
      <path d="${beamPts}" fill="none" stroke="var(--muted)" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
      <line x1="${tipX.toFixed(1)}" y1="${(tipY-8).toFixed(1)}" x2="${tipX.toFixed(1)}" y2="${(tipY+8).toFixed(1)}" stroke="var(--red)" stroke-width="2"/>
+     <rect x="${(tipX-10).toFixed(1)}" y="246" width="20" height="22" fill="#ffffff" opacity="0"/>
    </g>
    <rect x="8" y="96" width="56" height="100" class="ins-metal"/>
    <rect x="8" y="96" width="56" height="14" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1"/>
@@ -59844,7 +59922,7 @@ function ctSceneSVG(b){
    </g>
    <text class="ins-num-sm" x="36" y="88" text-anchor="middle">${b.locked?T("المسمار مربوط","screw tight"):T("المسمار مفكوك","screw loose")}</text>
    <g id="ctHangG" style="cursor:pointer">
-     <rect x="${(tipX-30).toFixed(1)}" y="${(tipY-14).toFixed(1)}" width="60" height="${(66+b.discs*9.5).toFixed(1)}" fill="#ffffff" opacity="0"/>
+     <rect x="${(tipX-30).toFixed(1)}" y="${(tipY+15).toFixed(1)}" width="60" height="${(37+b.discs*9.5).toFixed(1)}" fill="#ffffff" opacity="0"/>
      <line x1="${tipX.toFixed(1)}" y1="${(tipY+5).toFixed(1)}" x2="${tipX.toFixed(1)}" y2="${(tipY+15).toFixed(1)}" stroke="var(--ink)" stroke-width="2.4"/>
      ${discsH}
    </g>
@@ -59855,10 +59933,10 @@ function ctSceneSVG(b){
    <text class="ins-num-sm" x="30" y="206" text-anchor="middle">${T("صينية الكتل","mass tray")}</text>
    <line x1="${xf}" y1="238" x2="${tipX.toFixed(1)}" y2="238" stroke="var(--amber)" stroke-width="1.6"/>
    ${scale}
-   <polygon points="${tipX.toFixed(1)},252 ${(tipX-6).toFixed(1)},262 ${(tipX+6).toFixed(1)},262" fill="var(--amber)"/>
+   <polygon points="${tipX.toFixed(1)},252 ${(tipX-6).toFixed(1)},262 ${(tipX+6).toFixed(1)},262" fill="var(--amber)" style="pointer-events:none"/>
    <text class="ins-num-sm" x="${((xf+tipX)/2).toFixed(1)}" y="222" text-anchor="middle" dir="ltr">L = ${L.toFixed(2)} m</text>
    <g id="ctGaugeG" style="cursor:${b.zero!=null&&ctCurL(b)===b.zeroL?"default":"grab"}">
-     <rect x="${(tipX-30).toFixed(1)}" y="40" width="60" height="${(gy+30).toFixed(1)}" fill="#ffffff" opacity="0"/>
+     <rect x="${(tipX-30).toFixed(1)}" y="40" width="60" height="${(tipGaugeY-36).toFixed(1)}" fill="#ffffff" opacity="0"/>
      <rect x="${(tipX-4).toFixed(1)}" y="49" width="8" height="${Math.max(0,gy-26-49).toFixed(1)}" class="ins-metal"/>
      <circle cx="${tipX.toFixed(1)}" cy="${gy}" r="29" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
      <circle cx="${tipX.toFixed(1)}" cy="${gy}" r="26" fill="var(--surface2)"/>
@@ -59870,7 +59948,7 @@ function ctSceneSVG(b){
    </g>
    <rect class="b13-bench" x="0" y="272" width="360" height="7"/>
    <rect class="b13-benchfront" x="0" y="279" width="360" height="9"/>
-   <text class="ins-lc" x="180" y="296" text-anchor="middle">${!b.locked?T("المسمار مفكوك: اسحب العارضة لضبط الطول الحر ثم اربط المسمار من دائرته أو من زره","The screw is loose: drag the beam to set the free length, then tighten the screw from its circle or its button"):b.gaugeDown?T("المقياس جالس على العارضة عند نقطة التحميل: اقرأ وجهه المكبّر أسفل المشهد","The gauge is seated on the beam at the load point: read its enlarged face below the scene"):T("اسحب المقياس القرصي إلى أسفل حتى يلامس مكبسه العارضة عند نقطة التحميل","Drag the dial gauge down until its plunger touches the beam at the load point")}</text>
+   <text class="ins-lc" x="180" y="296" text-anchor="middle">${!b.locked?T("المسمار مفكوك: اسحب العارضة لضبط الطول الحر ثم اربط المسمار من دائرته","The screw is loose: drag the beam to set the free length, then tighten the screw from its circle"):b.gaugeDown?T("المقياس جالس على العارضة عند نقطة التحميل: اقرأ وجهه المكبّر أسفل المشهد","The gauge is seated on the beam at the load point: read its enlarged face below the scene"):T("اسحب المقياس القرصي إلى أسفل حتى يلامس مكبسه العارضة عند نقطة التحميل","Drag the dial gauge down until its plunger touches the beam at the load point")}</text>
   </svg>`;
 }
 </script>
@@ -72615,7 +72693,16 @@ function buildRidxBench(session){
     }
     const sm=smp(),cy=ridx2CarriageY(sm.m);
     if(p.x>=548&&p.x<=676&&Math.abs(p.y-cy)<=36){drag={role:"m",pid:e.pointerId,startY:p.y,startM:sm.m};b.sel="m";}
-    else if(sm.bRec!=null&&p.x>=78&&p.x<=270&&Math.abs(p.y-(420-sm.depth*26))<=14){drag={role:"p",pid:e.pointerId,startY:p.y,startD:sm.depth};b.sel="p";wipedInDrag=false;}
+    /* The pour grab is the whole tank interior: the drag is
+       relative, so a grab anywhere inside the tank the learner
+       sees (on the liquid, on its surface line, or on the
+       bottom line of the still empty tank) pours, not only a
+       grab within a hair of the surface line itself (Round 9).
+       Before B is recorded the same grab answers with the
+       guidance instead of silence, for the pour is locked
+       until the empty tank bottom reading exists. */
+    else if(sm.bRec!=null&&p.x>=78&&p.x<=270&&p.y>=176&&p.y<=434){drag={role:"p",pid:e.pointerId,startY:p.y,startD:sm.depth};b.sel="p";wipedInDrag=false;}
+    else if(sm.bRec==null&&p.x>=78&&p.x<=270&&p.y>=172&&p.y<=434){hint.textContent=T("الصب مقفل قبل تسجيل قراءة القاع B: ركّز المجهر على علامة القاع في الخزان الفارغ وسجّل B من زر التسجيل أولًا، ثم اسحب سطح السائل داخل الخزان بيدك إلى العمق الذي تختاره.","Pouring is locked before the bottom reading B is recorded: focus the microscope on the bottom mark in the empty tank and record B from the record button first, then drag the liquid surface inside the tank by your hand to the depth you choose.");return;}
     else return;
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
     e.preventDefault();
@@ -95048,7 +95135,16 @@ function buildFx2Bench(session){
   session._fx2Record=record;
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#fx2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#fx2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
-  q("#fx2RecBtn").onclick=()=>{record();};
+  q("#fx2RecBtn").onclick=()=>{
+    /* When this button's own label names the prerequisite scene
+       action (hang a mass from the tray), the click performs
+       that action through the same handler the drawn tray uses,
+       so the labelled button is never a dead end (Round 9); in
+       every other phase it records, as labelled. */
+    const ph=fx2Phase(session,b.cur),r=rod();
+    if(ph==="loads"&&r.discs===0){hangMass();return;}
+    record();
+  };
   /* Direct manipulation only: pointer handlers live on the
      persistent scene container and hit test by walking to the
      shipped scene's own groups (fxGaugeG the gauge body,
@@ -95624,7 +95720,17 @@ function buildCt2Bench(session){
   session._ct2Record=record;
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#ct2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#ct2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
-  q("#ct2RecBtn").onclick=()=>{record();};
+  q("#ct2RecBtn").onclick=()=>{
+    /* When this button's own label names the prerequisite scene
+       action (tighten the clamp screw, hang a mass), the click
+       performs that action through the same handlers the drawn
+       controls use, so the labelled button is never a dead end
+       (Round 9); in every other phase it records, as labelled. */
+    const ph=ct2Phase(session,b.cur),bm=beam();
+    if(ph==="lock"){toggleScrew();return;}
+    if(ph==="hang2"||(ph==="loads"&&bm.discs===0)){hangMass();return;}
+    record();
+  };
   /* Direct manipulation only: pointer handlers live on the
      persistent scene container and hit test by walking to the
      shipped scene's own groups (ctBeamG the beam, ctScrewG the
