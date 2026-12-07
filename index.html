@@ -37171,11 +37171,22 @@ function buildTstBench(session){
   const fitSample=ix=>{
     if(ix===(b.ix||0))return;
     b.ix=ix;
+    /* SWEEP FIX (H5b): the two supply settings are bench
+       level state, so without this reset the collector
+       supply a learner left standing on one sample silently
+       became the next sample's starting Vce. Every sample
+       now starts from the same initial conditions as the
+       first (the values a fresh bench opens with, per the
+       descriptor init): base source at 100 µA and collector
+       supply at 0 V. The samples' rows, betas and stage
+       tables are per sample and untouched, and the drawn
+       meters render the standing settings as always. */
+    b.IbSet=100;b.Vset2=0;
     const sm=tst2Sample(b);
     b.beta=sm.beta;b.Ib2=sm.Ib2;
     session.rows=sm.rows1;
     paintAll();
-    hint.textContent=T("ركّبت ترانزستور العينة ","You fitted transistor sample ")+sampleNames[ix]+T(": صفوفه محفوظة كما تركتها في المرحلتين، وبيتاه خاص به وحده ومخفي حتى استخراجه. بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا."," : its rows are preserved exactly as you left them in both stages, and its beta is its own alone, hidden until its extraction. The data of the other samples are preserved exactly as they are and never mix.");
+    hint.textContent=T("ركّبت ترانزستور العينة ","You fitted transistor sample ")+sampleNames[ix]+T(": صفوفه محفوظة كما تركتها في المرحلتين، وبيتاه خاص به وحده ومخفي حتى استخراجه. بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا. وصُفّرت إعدادات المصدرين إلى ما تبدأ به كل عينة: تيار قاعدة 100 ميكروأمبير وجهد مجمع 0 فولت."," : its rows are preserved exactly as you left them in both stages, and its beta is its own alone, hidden until its extraction. The data of the other samples are preserved exactly as they are and never mix. The two supply settings were reset to what every sample starts with: a base current of 100 µA and a collector voltage of 0 V.");
   };
   const setTask=t=>{
     if(b.task===t)return;
@@ -38666,12 +38677,40 @@ function buildFilmBench(session){
       e.preventDefault();
       paintSoon();
     }
+    else if(distC<=124){
+      /* SWEEP FIX (H6b): the parts of the drawn disc the
+         annulus above misses (its hub inside 36 units, the
+         wedge beside the normal within 4 degrees, and the
+         lower rim beyond 78 degrees, which carries the
+         drawn handle stem under the centre) started no
+         drag at all, so the platform could only be turned
+         from its arms and its scale. A grab anywhere else
+         on the drawn disc now turns it RELATIVELY: the
+         stage follows the pointer's angular travel around
+         the centre from the grab point, mirrored at the
+         centre like the absolute path's |phi| mapping, so
+         the stage never jumps on the grab itself. The
+         annulus path above is unchanged. */
+      drag={role:"stageRel",grabPhi:phi,startAng:sm.ang};
+      b.sel="stage";
+      try{svg.setPointerCapture(e.pointerId);}catch(err){}
+      e.preventDefault();
+      paintSoon();
+    }
   });
   svg.addEventListener("pointermove",e=>{
     if(!drag)return;
     if(!(e.buttons&1)){drag=null;paintAll();return;}
     const p=svgPt(e);
-    smp().ang=angFromPt(p);
+    if(drag.role==="stageRel"){
+      const phi=Math.atan2(p.x-330,-(p.y-296))*180/Math.PI;
+      let d=phi-drag.grabPhi;
+      if(d>180)d-=360;else if(d<-180)d+=360;
+      const sgn=drag.grabPhi<0?-1:1;
+      smp().ang=Math.max(10,Math.min(65,Math.round(drag.startAng+sgn*d)));
+    }else{
+      smp().ang=angFromPt(p);
+    }
     paintSoon();
   });
   const endDrag=()=>{if(!drag)return;drag=null;paintAll();};
@@ -44035,7 +44074,19 @@ function buildEmBench(session){
       let d=phi-drag.lastPhi;
       if(d>180)d-=360;else if(d<-180)d+=360;
       drag.acc+=d;drag.lastPhi=phi;
-      b.Vset=Math.max(100,Math.min(300,Math.round((drag.startV-drag.acc*(10/9))/10)*10));
+      /* SWEEP FIX (H2): the drag gain is the drawn knob
+         scale itself, 200 V over its 270 degree arc
+         (20/27 V per degree), the 1:1 convention of the
+         platform's other supply knobs (Franck-Hertz 15/270,
+         transistor 200/270 and 12/270), so the pointer
+         stays under the dragging finger wherever on the
+         knob body the drag began. The shipped gain of
+         10/9 V per degree (the 300 V ceiling spread over
+         the arc) raced the pointer 1.5x ahead of the
+         finger, which read as the knob answering only at
+         its pointer. The 10 V grid, the 100 to 300 V
+         range and every recorded value are unchanged. */
+      b.Vset=Math.max(100,Math.min(300,Math.round((drag.startV-drag.acc*(20/27))/10)*10));
     }
     paintSoon();
   });
