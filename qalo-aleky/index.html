@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>وقالوا عليكِ لهاجر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fdf6e0; --bg2:#fff8e7; --card:#fffdf6; --card2:#fff3d0;
+  --ink:#3d2e0a; --muted:#7d6c42; --gold:#c9930a; --gold2:#a87b06;
+  --rose:#f2c94c; --line:rgba(201,147,10,.38); --bad:#9a8a64;
+  --pink:#f6c9d4;
+  --bottom-padding:0px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:linear-gradient(180deg,#fffbe9 0%,#fdf3cf 34%,#fdeed3 68%,#fdf6e0 100%);background-attachment:fixed;color:var(--ink);font-family:"Cairo",sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));overflow-x:hidden}
+img{max-width:100%;display:block}
+button{font-family:inherit;min-height:44px;cursor:pointer}
+.serif{font-family:"Amiri",serif}
+/* stars canvas */
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.petals{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.petal{position:absolute;top:-30px;width:14px;height:18px;background:radial-gradient(circle at 35% 35%,#ffe98a,#f2c94c 70%);border-radius:80% 0 80% 0;opacity:.85;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(320deg)}}
+/* gate */
+#gate{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:22px;overflow-y:auto;background:linear-gradient(180deg,rgba(255,251,233,.38),rgba(253,240,196,.62)),url(assets/day.jpg) center/cover}
+#gate .box{max-width:430px;width:100%;margin:auto;text-align:center;background:rgba(255,253,246,.9);border:1px solid var(--line);border-radius:26px;padding:24px 22px 28px;backdrop-filter:blur(6px);box-shadow:0 18px 50px rgba(168,123,6,.22)}
+#gate .banner{border-radius:18px;overflow:hidden;border:1px solid var(--line);margin-bottom:16px;animation:floaty 5s ease-in-out infinite}
+#gate .banner img{width:100%;height:190px;object-fit:cover}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+#gate h1{font-family:"Amiri",serif;font-size:2.15rem;line-height:1.5;margin:.2em 0}
+#gate p{color:var(--muted);line-height:2}
+.gold{color:var(--gold)}
+.btn{display:inline-block;border:1px solid var(--gold);background:linear-gradient(180deg,#ffe066,#f2c94c 55%,#e9b93a);color:#241a02;font-weight:800;font-size:1.08rem;border-radius:999px;padding:12px 30px;box-shadow:0 8px 30px rgba(201,147,10,.35)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--gold);box-shadow:none}
+/* audio fab */
+#fab{position:fixed;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 16px);left:14px;z-index:40;width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:rgba(255,253,246,.95);color:var(--gold);font-size:1.25rem;display:none;align-items:center;justify-content:center;box-shadow:0 6px 22px rgba(168,123,6,.25)}
+#fab.on{display:flex}
+.eq{display:flex;gap:3px;align-items:flex-end;height:16px}
+.eq i{width:3px;background:var(--gold);border-radius:2px;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:5px}50%{height:16px}}
+.paused .eq i{animation:none;height:5px}
+/* progress */
+#dots{position:fixed;top:12px;right:12px;z-index:40;display:none;flex-direction:column;gap:7px}
+#dots.on{display:flex}
+#dots span{width:9px;height:9px;border-radius:50%;background:rgba(61,46,10,.14);border:1px solid var(--line);transition:.4s}
+#dots span.act{background:var(--gold);box-shadow:0 0 12px var(--gold)}
+main{position:relative;z-index:2;display:none}
+main.on{display:block}
+section{max-width:680px;margin:0 auto;padding:64px 20px 30px}
+.kick{color:var(--gold);font-weight:700;font-size:.95rem;letter-spacing:.02em}
+h2{font-family:"Amiri",serif;font-size:1.95rem;line-height:1.6;margin:.25em 0 .4em}
+.lead{color:var(--muted);line-height:2.05;font-size:1.06rem}
+.whisper{font-family:"Amiri",serif;color:var(--gold2);font-size:1.12rem;line-height:1.9}
+.lyric{font-family:"Amiri",serif;font-size:1.35rem;line-height:2.1;text-align:center;background:linear-gradient(165deg,#fffdf6,#fff3d0);border:1px solid var(--line);border-radius:20px;padding:22px 18px;margin:20px 0;box-shadow:0 10px 30px rgba(201,147,10,.12)}
+.lyric b{color:var(--gold)}
+.pulse{animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
+.hero{border-radius:22px;overflow:hidden;border:1px solid var(--line);margin:20px 0}
+.hero img{width:100%;height:300px;object-fit:cover}
+.next{display:block;margin:34px auto 6px}
+/* distance game */
+.meter{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:18px;box-shadow:0 10px 30px rgba(201,147,10,.1)}
+.track{height:12px;background:#f3e5b8;border-radius:99px;overflow:hidden;margin:14px 0}
+.fill{height:100%;width:8%;background:linear-gradient(90deg,#f6c9d4,var(--gold));border-radius:99px;transition:width .6s}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:999px;padding:10px 18px;font-size:1rem;min-height:44px}
+.chip.done{background:var(--gold);color:#241a02;font-weight:800}
+/* accusation cards */
+.acc{display:grid;gap:14px;margin-top:18px}
+.accard{position:relative;background:linear-gradient(160deg,#fffdf6,#fdf0d2);border:1px solid rgba(154,138,100,.45);border-radius:18px;padding:20px;text-align:right;color:var(--ink);width:100%;box-shadow:0 8px 24px rgba(201,147,10,.08)}
+.accard .t{font-family:"Amiri",serif;font-size:1.28rem;line-height:1.9}
+.accard .s{color:var(--bad);font-size:.92rem;margin-top:6px}
+.accard::after{content:"المسيها… خلّيها تتكسر";position:absolute;bottom:10px;left:14px;font-size:.78rem;color:var(--bad)}
+.accard.broken{animation:crack .7s forwards}
+@keyframes crack{30%{transform:rotate(-2deg) translateX(-4px)}60%{transform:rotate(2deg)}100%{opacity:0;transform:translateY(16px) scale(.94);height:0;padding:0;margin:0;border:0}}
+.loopnote{text-align:center;color:var(--bad);font-family:"Amiri",serif;font-size:1.1rem;margin-top:14px}
+/* heart game */
+.heartwrap{text-align:center;padding:10px 0}
+#heart{font-size:6.2rem;display:inline-block;transform:rotate(-24deg);filter:grayscale(.55) brightness(.75);transition:all .8s cubic-bezier(.34,1.56,.64,1);line-height:1}
+#heart.lit{filter:none;text-shadow:0 0 44px rgba(242,201,76,.85)}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opt{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:13px 16px;font-size:1.05rem;text-align:right;min-height:48px}
+.opt.right{background:rgba(242,201,76,.16);border-color:var(--gold)}
+.opt.wrong{opacity:.45}
+/* eyes */
+.eyebox{background:radial-gradient(ellipse at center,#fff8e0,#fdeec2);border:1px solid var(--line);border-radius:22px;padding:28px 18px;text-align:center;box-shadow:0 12px 34px rgba(201,147,10,.13)}
+.eyesvg{width:230px;max-width:80%;margin:0 auto}
+.starbtns{display:flex;justify-content:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.starbtn{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--gold);font-size:1.3rem}
+.starbtn.lit{background:var(--gold);color:#241a02;box-shadow:0 0 18px var(--gold)}
+.reveal-line{font-family:"Amiri",serif;font-size:1.22rem;line-height:2;min-height:64px;color:var(--gold2)}
+/* night stars */
+.sky{position:relative;background:linear-gradient(180deg,#2c3866,#6b543a);border:1px solid var(--line);border-radius:22px;height:300px;overflow:hidden;box-shadow:inset 0 0 90px rgba(242,201,76,.35),0 12px 34px rgba(201,147,10,.15)}
+.sky img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.42}
+.sky::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,214,100,.14),rgba(242,201,76,.22));pointer-events:none;z-index:1}
+.sky button{position:absolute;width:48px;height:48px;border-radius:50%;background:transparent;border:0;color:#fff;font-size:1.35rem;text-shadow:0 0 10px #fff;z-index:2}
+.sky button.sent{color:var(--gold);text-shadow:0 0 18px var(--gold)}
+.moon{position:absolute;top:16px;left:18px;font-size:2rem;z-index:2}
+.salams{font-family:"Amiri",serif;text-align:center;font-size:1.2rem;color:var(--gold2);min-height:56px;line-height:1.9;padding:10px}
+/* finale */
+.songcard{background:linear-gradient(170deg,#fffdf6,#ffedb8);border:1px solid var(--gold);border-radius:24px;padding:28px 22px;text-align:center;box-shadow:0 0 44px rgba(242,201,76,.35)}
+.songcard .verse{font-family:"Amiri",serif;font-size:1.3rem;line-height:2.2}
+.songcard .verse span{display:block}
+.roses{border-radius:22px;overflow:hidden;border:1px solid var(--line);margin:22px 0}
+.roses img{width:100%;height:320px;object-fit:cover}
+.seal{width:120px;height:120px;border-radius:50%;margin:8px auto;background:radial-gradient(circle at 35% 30%,#ffdf7e,#d9a92e 70%);display:flex;align-items:center;justify-content:center;font-size:2.2rem;color:#4a3503;border:3px solid #b98a1d;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:pointer}
+.letter{display:none;background:#f7efdb;color:#2c2413;border-radius:18px;padding:26px 22px;font-family:"Amiri",serif;font-size:1.18rem;line-height:2.15;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.letter.open{display:block;animation:open .8s ease}
+@keyframes open{from{opacity:0;transform:translateY(14px)}to{opacity:1}}
+.sig{text-align:left;font-weight:700;margin-top:14px}
+.foot{text-align:center;color:var(--bad);font-size:.9rem;padding:26px 16px 40px;line-height:2}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .8s,transform .8s}
+.reveal.vis{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="petals" id="petals"></div>
+
+<audio id="song" src="assets/song.mp3" loop preload="auto"></audio>
+
+<div id="gate">
+  <div class="box">
+    <div class="banner"><img src="assets/day.jpg" alt="باقة ورد أصفر زاهية مرفوعة تحت سماء زرقاء صافية في نور النهار"></div>
+    <div style="font-size:2rem">☀️</div>
+    <h1>سمعتي…<br><span class="gold">قالوا عليكِ إيه؟</span></h1>
+    <p>في أغنية انتي بتحبيها قوي، وبتشغّليها من غير موسيقى مخصوص…<br>النهاردة السفرية ماشية على كلامها، خطوة خطوة.<br>والصوت اللي هيمشي معاكي هو نفس النسخة اللي بتحبيها: صوت بس، من غير موسيقى.</p>
+    <p class="whisper">والسفرية دي مش بتاعة وقت معين… دي بتاعة أي وقت تفتحيها فيه: صبح ولا عصر ولا ليل، لأن اللي فيها بيحصل كل يوم، وبيفضل زي ما هو مهما اتغيرت الساعة. سمعتي قالوا عليكِ إيه؟ تعالي نسمع الحكاية من الأول…</p>
+    <button class="btn" id="startBtn">ابدئي السفرية ♪</button>
+    <p style="font-size:.85rem">الأغنية: «قالوا عليكي» — محمد سعيد · كلمات مارك هاني ومحمد سعيد</p>
+  </div>
+</div>
+
+<button id="fab" aria-label="تشغيل أو إيقاف الأغنية"><span class="eq" id="eq"><i></i><i></i><i></i></span></button>
+<div id="dots"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+<main id="main">
+
+<!-- 1 -->
+<section data-s="0">
+  <div class="kick">المحطة الأولى · المواويل</div>
+  <h2>وهقول عنك مواويل… وحكايات</h2>
+  <div class="hero"><img src="assets/sun.jpg" alt="ورد أصفر متفتح في نور شمس ذهبي دافئ"></div>
+  <p class="lead">الأغنية ما بدأتش باتهام ولا بزعل. بدأت بواحد بيحكي… بيقول عنها مواويل وحكايات، كأن الكلام عنها ما بيخلصش، وكأن كل حكاية بتفتح حكاية بعدها. <span class="whisper">وفي ناس كده فعلاً: مجرد وجودهم في اليوم بيخلي للحكاية معنى، وبيخلي الواحد عايز يحكي ويحكي وما يسكتش.</span></p>
+  <p class="lead">وخلّيني أقولها من الأول كده وعلى طول: <span class="whisper">لو فضلت أتكلم عنك من هنا لحد بكرة… مش هخلص. أتكلم عن جمالك؟ ما يخلصش. عن طيبتك وحنيتك؟ ما يخلصوش. عن رقتك وروحك الحلوة؟ عن احترامك اللي بيبان في كل تصرف صغير؟ كل باب من دول لوحده حكاية كاملة، وكل حكاية بتفتح عشرة غيرها. وفي آخر كل الكلام ده بييجي سطر واحد بيقفل أي مقارنة: مفيش زيك خالص… مش كلام مجاملة، دي نتيجة اللي شاف وعرف وقارن بنفسه.</span></p>
+  <div class="lyric pulse">وهقول عنك <b>مواويل</b> · وهقول عنك <b>حكايات</b><br>إزاي يا حبيبتي برغم البُعد… <b>مفيش بينا مسافات</b></div>
+  <p class="lead">قالوا هنبعد كام يوم… وبعدوا فعلاً كام يوم. بس الغريب إن البُعد ما عملش مسافة. في ناس المسافة بينك وبينهم بتتقاس بالكيلومترات، وفي حد واحد مهما الدنيا بعدت، بيبقى أقرب من كل اللي حواليك. <span class="whisper">وبرغم البُعد، ساعات الواحد بيرجع وبيحنّ في يوم… والحنين ده مش ضعف، ده اعتراف هادي إن في مكان في القلب محجوز ومش بيتملي بغير صاحبه.</span></p>
+  <p class="lead">ودي مش مجرد كلمات أغنية… دي حاجة حقيقية بتحصل كل يوم: <span class="whisper">هو في مكان، وإنتي في مكان، وبينكم مدن وطرق وساعات… وبرغم كل ده، إنتوا أقرب اتنين لبعض. أقرب في الفهم، وأقرب في الإحساس، وأقرب حتى في الخوف: كل واحد فيكم بيخاف على زعل التاني أكتر ما بيخاف على زعل نفسه، وبيحسب للكلمة قبل ما يقولها عشان ما تجرحش، وبيطمن على التاني قبل ما يطمن على يومه. القرب الحقيقي عمره ما كان عنوان… القرب قلبين عارفين بعض كويس، وماشيين على نفس الخط مهما بعدت الخريطة.</span></p>
+  <div class="meter">
+    <b>جرّبي بنفسك: قرّبي المسافة</b>
+    <p style="color:var(--muted);line-height:1.9">كل اختيار صح من كلام الأغنية بيقرّب خطوة… لحد ما المسافة تختفي خالص.</p>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="chips">
+      <button class="chip" data-d="1">برغم البُعد</button>
+      <button class="chip" data-d="1">برجع وبحنّ</button>
+      <button class="chip" data-d="1">مفيش بينا مسافات</button>
+      <button class="chip" data-d="0">خلاص، ننسى</button>
+    </div>
+    <p id="dmsg" class="whisper" style="min-height:34px"></p>
+  </div>
+  <button class="btn next" onclick="go(1)">كمّلي الحكاية ←</button>
+</section>
+
+<!-- 2 -->
+<section data-s="1">
+  <div class="kick">المحطة التانية · كلام الناس</div>
+  <h2>وقالوا عليكِ… وقالوا، وقالوا</h2>
+  <p class="lead">لاحظتي حاجة؟ الاتهام في الأغنية بيتكرر أربع مرات. كلام الناس كده دايماً: يلفّ ويرجع، يقول نفس الكلام بصوت أعلى، ويفتكر إن التكرار بيخليه حقيقة. <span class="whisper">بس اللي بيحكم من برّه عمره ما شاف اللي جوه… وعمره ما قعد مكانك، ولا عرف قلبك بيعدّي بإيه كل يوم.</span></p>
+  <p class="lead"><b>دوسي على كل كارت وخليه يتكسر.</b> الكلام اللي ما يعرفكيش، مكانه إنه يقع… مش إنه يقعد.</p>
+  <div class="acc" id="acc">
+    <button class="accard"><div class="t">«قالوا عليكِ إن انتي عينيكي قاسية… ومفيش فيها مكان»</div><div class="s">حكموا على العيون من نظرة عابرة، وما قعدوش ثانية واحدة يشوفوا اللي وراها.</div></button>
+    <button class="accard"><div class="t">«يمكن حبيتي ورحتي وجيتي… واتنسيتي مع الأيام»</div><div class="s">افتكروا إن اللي بيغيب بيتنسى، وما يعرفوش إن في ناس غيابهم بيحضر أكتر من حضور ناس كتير.</div></button>
+    <button class="accard"><div class="t">«وقالوا عليكِ إن انتي بقيتي… حد ناسي نفسه زمان»</div><div class="s">قالوا اتغيرتي… وما سألوش نفسهم مرة: هي عدّت بإيه عشان تبقى كده؟</div></button>
+    <button class="accard"><div class="t">«وقالوا عليكِ…» ولسه بيقولوا</div><div class="s">اللفة الرابعة. كلام الناس ما بيخلصش، وده بالظبط سبب إننا ما نمشيش وراه.</div></button>
+  </div>
+  <p class="loopnote" id="loopnote">اللفة شغالة: قالوا… قالوا… قالوا…</p>
+  <p class="whisper" id="afterbreak" style="display:none;text-align:center">اتكسرت اللفة كلها. فاضي المكان دلوقتي… لصوت واحد بس، هيتكلم مرة واحدة، وهيبقى هو اللي يفضل.</p>
+  <button class="btn next" onclick="go(2)">اسمعي الصوت اللي فاضل ←</button>
+</section>
+
+<!-- 3 -->
+<section data-s="2">
+  <div class="kick">المحطة التالتة · الرد اللي جه مرة واحدة</div>
+  <h2>ولو على قلبي… فحنّ عشانك فجأة، ومال</h2>
+  <p class="lead">كلام الناس اتقال أربع مرات. إنما الرد؟ جه <b>مرة واحدة بس</b>. لأن الحقيقة مش محتاجة تتكرر عشان تبقى حقيقة. القلب ما استناش إذن من حد، وما عملش اجتماع… حنّ فجأة، ومال لوحده. <span class="whisper">وفي ميل كده ما بيبقاش اختيار… بيبقى القلب عارف طريقه من قبل ما العقل يلحق يسأل: رايح فين؟</span></p>
+  <div class="heartwrap"><span id="heart">💛</span>
+    <p id="heartmsg" class="whisper">القلب لسه مايل ومستني يسمع الكلام الصح…</p>
+  </div>
+  <div class="opts" id="opts">
+    <button class="opt" data-r="1">«وأنا مهما يقولوا… بشوفك غير كل اللي اتقال»</button>
+    <button class="opt" data-r="1">«تسحرني عيونك لو قابلوني… وأقول يا سلام»</button>
+    <button class="opt" data-r="1">«كان فين من بدري وجودك جنبي… يا أحلى ملاك»</button>
+    <button class="opt" data-r="0">«يمكن كلامهم يطلع صح في الآخر»</button>
+  </div>
+  <p class="lead" id="heartdone" style="display:none">شفتي؟ تلات جمل بس… كسروا لفة كاملة من الكلام. <span class="whisper">لأن اللي شايفك بجد مش محتاج شهود، هو شايف بعينه وقلبه، وده كفاية قوي. والقلب اللي مال كده، بقى بيخاف عليكي وعلى زعلك خوف اللي عارف قيمة اللي في إيده: زعلك عنده مش حاجة بتعدي، دي حاجة بتتاخد على محمل الجد من أول لحظة.</span></p>
+  <button class="btn next" onclick="go(3)">للمحطة اللي بعدها ←</button>
+</section>
+
+<!-- 4 -->
+<section data-s="3">
+  <div class="kick">المحطة الرابعة · العيون</div>
+  <h2>تسحرني عيونك لو قابلوني</h2>
+  <div class="eyebox">
+    <svg class="eyesvg" viewBox="0 0 200 80" fill="none" aria-hidden="true"><path d="M10 40 Q100 -18 190 40 Q100 98 10 40Z" stroke="#f2c94c" stroke-width="3"/><circle cx="100" cy="40" r="17" fill="#f2c94c" opacity=".9"/><circle cx="100" cy="40" r="7" fill="#3d2e0a"/></svg>
+    <p class="reveal-line" id="eyeline">دوسي على النجوم… كل نجمة هتقولك حاجة العيون دي عملتها.</p>
+    <div class="starbtns">
+      <button class="starbtn" data-e="قالوا عليها قاسية… وهي أول ما بتقابلك، الدنيا كلها بتهدى. القسوة عمرها ما سكنت العيون دي، دي سكنت كلامهم هما.">✦</button>
+      <button class="starbtn" data-e="في عيون بتعدّي عليها وتنساها، وعيون لو قابلتك مرة… تفضل فاكرها وانت مغمض. وعيونك من النوع التاني، من غير ما تحاولي أصلاً.">✦</button>
+      <button class="starbtn" data-e="«وأقول يا سلام»… كلمتين صغيرين، بس هما رد فعل القلب لما الكلام الكبير كله يعجز. في حاجات بتتقال، وحاجات بتتقال عنها: يا سلام.">✦</button>
+    </div>
+  </div>
+  <p class="lead" style="margin-top:18px">الأغنية ردّت على اتهام العيون بسحر العيون نفسها. ما دافعتش بكلام كتير… قالت ببساطة: اللي شافها بجد، عارف. <span class="whisper">وبعض العيون مش بتتشاف، بتتحس… وبتفضل أجمل حاجة حصلت في يوم الواحد كله، من غير ما تعمل أي مجهود.</span></p>
+  <button class="btn next" onclick="go(4)">الليل جاي ←</button>
+</section>
+
+<!-- 5 -->
+<section data-s="4">
+  <div class="kick">المحطة الخامسة · سهر الليل</div>
+  <h2>بسهر ليكي أوقات… وترد نجوم الليل</h2>
+  <div class="sky" id="sky">
+    <img src="assets/night.jpg" alt="نجوم الليل فوق أفق هادئ">
+    <span class="moon">🌙</span>
+    <button style="top:52px;right:60px">✦</button>
+    <button style="top:110px;right:150px">✦</button>
+    <button style="top:70px;left:110px">✦</button>
+    <button style="top:160px;left:60px">✦</button>
+    <button style="top:190px;right:90px">✦</button>
+  </div>
+  <p class="salams" id="salams">دوسي على النجوم… النجوم هنا مش للزينة، دي شغالة توصل سلامات.</p>
+  <p class="lead">في آخر الأغنية في مشهد هادي قوي: واحد بيسهر أوقات، ونجوم الليل ترد عليه وتبعت لها السلامات. يعني حتى وهو ساكت، وحتى وهي بعيدة… في حاجة شغالة توصل. <span class="whisper">وإنتي من الناس اللي النوم بيغلبهم وسط الكلام من كتر الأمان والراحة… وده مش كسل، ده قلب مطمن. نامي براحتك دايماً: اللي بيسهر عشانك مش بيزهق، والسلام بيوصلك حتى وإنتي نايمة، من غير ما تطلبيه.</span></p>
+  <button class="btn next" onclick="go(5)">آخر محطة… ←</button>
+</section>
+
+<!-- 6 finale -->
+<section data-s="5" id="finale">
+  <div class="kick">المحطة الأخيرة · اللي الأغنية ما تعرفوش</div>
+  <h2>الأغنية قالت جزء…<br>والجزء اللي فاضل، اتكتب ليكي انتي</h2>
+  <p class="lead">لاحظتي الصوت هدى إزاي؟ ده مقصود. أغنية محمد سعيد كانت رفيقة الطريق، بس آخر حاجة تتسمع هنا لازم تبقى حاجة ما اتقالتش لحد قبل كده… لأنها عنك انتي بس. <span class="whisper">وعلى فكرة، الأغنية دي مش صدفة إنها عجبتنا احنا الاتنين: هي بتوصف حاجة حقيقية، علاقة جميلة أخلاقها حلوة، فيها قرب مالوش علاقة بالمكان، وخوف على الزعل، وكلام عن حد واحد ما بيخلصش. عشان كده كل ما تتسمع، بتتسمع كأنها بتتقال من أول وجديد.</span></p>
+  <div class="songcard reveal">
+    <div style="color:var(--gold);font-weight:700">♪ أغنية صغيرة… لهاجر بس ♪</div>
+    <div class="verse" style="margin-top:14px">
+      <span>قالوا كتير… وسمعت كتير، وما صدقتش غير قلبي</span>
+      <span>وكل ما قالوا كلمة زيادة، كنت بشوفك أقرب ليّا</span>
+      <span>عيونك لو قابلوني في عز الليل، بيبقى الليل نهار عندي</span>
+      <span>ووجودك جنبي مش محتاج دليل… ده أهدى حاجة فيّا</span>
+      <span>إن غبتي يوم برجع وبحنّ، وإن جيتي الدنيا بتروق</span>
+      <span>وكل النجوم شاهدة عليّا… إن مكانك ما بيتحركش</span>
+    </div>
+    <p style="color:var(--muted);line-height:2;margin-top:12px">دي مش منقولة من أغنية، ولا متاخدة من حد. دي اتكتبت هنا، النهاردة، عشانك.</p>
+  </div>
+  <div class="roses reveal"><img src="assets/roses.jpg" alt="باقة ورد أصفر زاهية"></div>
+  <p class="lead">وقبل ما نقفل… كلمتين كانوا مستنيين آخر الطريق عشان يتقالوا في مكانهم الصح: في عيون ما ينفعش يتقال عليها غير إنها جميلة، جميلة بجد، من النوع اللي بيهدّي القلب. وفي وقار وحياء بيخلوا صاحبتهم أجمل إنسانة في الدنيا كلها من غير ما تنطق بكلمة… <span class="whisper">وإنتي عارفة نفسك كويس، ومش محتاجة أشرح أكتر من كده.</span></p>
+  <div style="text-align:center;margin-top:26px">
+    <p class="whisper">في رسالة مختومة مستنياكي من أول السفرية…</p>
+    <div class="seal" id="seal" role="button" aria-label="افتحي الرسالة المختومة">✉</div>
+    <p style="color:var(--muted)">دوسي على الختم</p>
+  </div>
+  <div class="letter" id="letter">
+    <p>قالوا عليكِ كتير… وأنا سمعت كل اللي اتقال، وسمعت قلبي كمان، واخترت أسمع قلبي.</p>
+    <p>اللي بيعرفك من قريب عمره ما هيصدق إن الحنية دي تتوصف بالقسوة، ولا إن وجودك الحلو ده ممكن يتنسى مع الأيام. إنتي من الناس اللي حضورهم بيطمن، وغيابهم بيبقى باين، وكلامهم القليل بيفضل أغلى من كلام الدنيا كله.</p>
+    <p>خليكي دايماً زي ما إنتي: هادية، ورقيقة، وعلى طبيعتك. نامي وقت ما النوم يغلبك من غير ما تعتذري، واسكتي وقت ما تحبي تسكتي من غير ما تفسري… مكانك ثابت، ومش محتاج يتثبت كل يوم من جديد.</p>
+    <p>وكل مرة هتسمعي الأغنية دي من غير موسيقى زي ما بتحبي، افتكري إن في حد سمعها مرة… فقرر يكتب لك أغنية لوحدك.</p>
+    <p>وافتكري كمان إن المسافة اللي على الخريطة دي مش هي الحكاية: الحكاية إننا برغم كل بُعد، أقرب اتنين لبعض، وإن خوفي على زعلك بقى جزء من يومي زي اسمي بالظبط. ولو فضلت أكتب عنك من هنا لحد بكرة مش هخلص: عن طيبتك وحنيتك ورقتك وروحك الحلوة واحترامك… وعن حقيقة بسيطة بتتأكد كل يوم: مفيش زيك خالص.</p>
+    <p class="sig">من شخصٍ جعلتِه أسعد إنسان في الدنيا — محمد نادر</p>
+  </div>
+</section>
+
+<div class="foot">«قالوا عليكي» — محمد سعيد · ١٦ نوفمبر ٢٠٢٢ · كلمات مارك هاني ومحمد سعيد<br>والأغنية الصغيرة اللي في الآخر… دي بتاعتك انتي بس.</div>
+</main>
+
+<script>
+var audio=document.getElementById('song'), fab=document.getElementById('fab'), fading=false, baseVol=0.9;
+audio.volume=baseVol;
+document.getElementById('startBtn').addEventListener('click',function(){
+  audio.play().catch(function(){});
+  document.getElementById('gate').style.display='none';
+  document.getElementById('main').classList.add('on');
+  fab.classList.add('on'); document.getElementById('dots').classList.add('on');
+  window.scrollTo(0,0); markDot(0);
+});
+fab.addEventListener('click',function(){
+  if(audio.paused){audio.play().catch(function(){});fab.classList.remove('paused');}
+  else{audio.pause();fab.classList.add('paused');}
+});
+function go(i){var s=document.querySelectorAll('section')[i]; if(s) s.scrollIntoView({behavior:'smooth'});}
+function markDot(i){var d=document.querySelectorAll('#dots span'); d.forEach(function(x,j){x.classList.toggle('act',j<=i);});}
+/* scroll spy + finale fade */
+var secs=document.querySelectorAll('section');
+var io=new IntersectionObserver(function(es){es.forEach(function(e){
+  if(e.isIntersecting){var i=[].indexOf.call(secs,e.target); markDot(i);
+    if(e.target.id==='finale'&&!fading){fading=true; fadeOut();}
+    e.target.querySelectorAll('.reveal').forEach(function(r){r.classList.add('vis');});
+  }});},{threshold:.25});
+secs.forEach(function(s){io.observe(s);});
+function fadeOut(){var t=setInterval(function(){ if(audio.volume>0.06){audio.volume=Math.max(0,audio.volume-0.05);} else {audio.pause(); fab.classList.add('paused'); clearInterval(t);} },220);}
+/* distance game */
+var dist=0;
+document.querySelectorAll('.chip').forEach(function(c){c.addEventListener('click',function(){
+  var m=document.getElementById('dmsg');
+  if(c.dataset.d==='1'){ if(!c.classList.contains('done')){c.classList.add('done'); dist++; document.getElementById('fill').style.width=(8+dist*30)+'%';}
+    m.textContent = dist>=3 ? 'المسافة: صفر. كده بالظبط… مهما بعدت الأيام، المكان محفوظ.' : 'قربنا خطوة… فاضل '+(3-dist)+'.';
+  } else { m.textContent='لأ… دي مش من كلام الأغنية، ولا من طبع القلب ده.'; }
+});});
+/* accusation break */
+var broken=0;
+document.querySelectorAll('.accard').forEach(function(c){c.addEventListener('click',function(){
+  if(c.classList.contains('broken'))return; c.classList.add('broken'); broken++;
+  var n=document.getElementById('loopnote');
+  if(broken<4){ n.textContent='اتكسر '+broken+' من ٤… اللفة بتضعف.'; }
+  else { n.style.display='none'; document.getElementById('afterbreak').style.display='block'; burst(innerWidth/2, innerHeight/3); }
+});});
+/* heart game */
+var hr=0;
+document.querySelectorAll('#opts .opt').forEach(function(o){o.addEventListener('click',function(){
+  var h=document.getElementById('heart'), m=document.getElementById('heartmsg');
+  if(o.dataset.r==='1'){ if(!o.classList.contains('right')){o.classList.add('right'); hr++;}
+    var rot=-24+hr*8; h.style.transform='rotate('+rot+'deg)';
+    if(hr>=3){h.classList.add('lit'); h.style.transform='rotate(0deg) scale(1.12)'; m.textContent='اعتدل… ونوّر. كده القلب بقى في مكانه الصح.'; document.getElementById('heartdone').style.display='block'; burst(innerWidth/2,260);}
+    else m.textContent='نور حتة… واعتدل خطوة. فاضل '+(3-hr)+' جملة صح.';
+  } else { o.classList.add('wrong'); m.textContent='دي جملة كلام ناس… القلب ما بيعتدلش بيها.'; }
+});});
+/* eyes */
+document.querySelectorAll('.starbtn').forEach(function(b){b.addEventListener('click',function(){
+  b.classList.add('lit'); document.getElementById('eyeline').textContent=b.dataset.e; burst(b.getBoundingClientRect().left+26,b.getBoundingClientRect().top+10);
+});});
+/* night stars */
+var salams=['سلام وصل… من نجمة كانت صاحية عشانك.','وسلام تاني… بيقولك: نامي وارتاحي، في حد صاحي.','وسلام من آخر الليل: مكانك محفوظ، حتى والنجوم بتنام.','السلامات كلها وصلت. الليل نفسه بقى شاهد.'];
+var si=0;
+document.querySelectorAll('#sky button').forEach(function(b){b.addEventListener('click',function(){
+  if(b.classList.contains('sent'))return; b.classList.add('sent');
+  document.getElementById('salams').textContent=salams[Math.min(si,salams.length-1)]; si++;
+  var r=b.getBoundingClientRect(); burst(r.left+24,r.top+10);
+});});
+/* letter */
+document.getElementById('seal').addEventListener('click',function(){
+  document.getElementById('letter').classList.add('open'); this.style.display='none'; burst(innerWidth/2,innerHeight/2);
+});
+/* petals + stars */
+(function(){var p=document.getElementById('petals'); for(var i=0;i<20;i++){var s=document.createElement('span'); s.className='petal'; if(i%4===3){s.style.background='radial-gradient(circle at 35% 35%,#ffe3ec,#f6a8bf 70%)';} s.style.left=(Math.random()*100)+'%'; s.style.animationDuration=(9+Math.random()*8)+'s'; s.style.animationDelay=(Math.random()*9)+'s'; s.style.transform='scale('+(0.6+Math.random()*0.8)+')'; p.appendChild(s);} })();
+(function(){var c=document.getElementById('stars'),x=c.getContext('2d'),W,H,stars=[];
+ function rs(){W=c.width=innerWidth;H=c.height=innerHeight;stars=[];for(var i=0;i<110;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+0.3,p:Math.random()*6.28});}
+ rs(); addEventListener('resize',rs);
+ (function loop(t){x.clearRect(0,0,W,H); stars.forEach(function(s){var a=.14+.26*Math.abs(Math.sin(t/1400+s.p)); x.globalAlpha=a; x.fillStyle='#d9a017'; x.beginPath(); x.arc(s.x,s.y,s.r,0,6.29); x.fill();}); x.globalAlpha=1; requestAnimationFrame(loop);})(0);
+})();
+function burst(cx,cy){ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for(var i=0;i<12;i++){var s=document.createElement('span'); s.textContent='✦'; s.style.cssText='position:fixed;z-index:60;color:#c9930a;pointer-events:none;left:'+cx+'px;top:'+cy+'px;font-size:'+(10+Math.random()*10)+'px;transition:all .9s ease-out';
+   document.body.appendChild(s); var a=Math.random()*6.28,d=50+Math.random()*70;
+   requestAnimationFrame(function(el,dx,dy){return function(){el.style.transform='translate('+dx+'px,'+dy+'px)'; el.style.opacity='0';};}(s,Math.cos(a)*d,Math.sin(a)*d));
+   setTimeout(function(el){return function(){el.remove();};}(s),950);} }
+</script>
+</body>
+</html>
