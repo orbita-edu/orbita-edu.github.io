@@ -1617,23 +1617,21 @@ document.addEventListener("DOMContentLoaded",orbLogoHydrate);
         <p class="small" style="margin-top:8px" data-i18n="auth_guest_d">الزائر يطّلع على المنصة ٥ دقائق فقط، من غير حفظ للتقدم.</p>
       </div>
     </div>
+    <button class="infofab" id="infoFab" type="button" aria-label="عن أوربيتا">
+      <span class="q" aria-hidden="true">؟</span>
+      <span class="cap" data-i18n="info_fab">عن الموقع</span>
+    </button>
     <p class="madeby" dir="ltr">Made by Mohamed Nader Lotfy Abouelnaga</p>
   </div>
 </section>
 
-<!-- "About" button for the LOGIN screen only. It floats with
-     position:fixed in the viewport's bottom-start corner, over the
-     page content exactly like the Orbi floating button (see the
-     .infofab CSS note); it reserves no space in the layout. It lives OUTSIDE #scr-login on
-     purpose: the section's entry animation leaves a filled transform
-     on the section, and a transformed ancestor would anchor this
-     fixed button to the section instead of the viewport. Its
-     visibility is still synced to the login screen alone by the
-     .fabon MutationObserver next to its click wiring. -->
-<button class="infofab" id="infoFab" type="button" aria-label="عن أوربيتا">
-  <span class="q" aria-hidden="true">؟</span>
-  <span class="cap" data-i18n="info_fab">عن الموقع</span>
-</button>
+<!-- The "About" button for the LOGIN screen lives in the login
+     wrap's flow (just above the Made-by line, see #scr-login):
+     it used to float fixed over the card's bottom corner, where
+     it overlapped the guest helper text and the connection
+     message at short viewports; in flow it can never cover
+     anything. Its visibility is still synced to the login screen
+     alone by the .fabon MutationObserver next to its click wiring. -->
 
 <!-- ============ ABOUT / HOW THE LAB WORKS ============ -->
 <section class="screen" id="scr-info">
@@ -6565,6 +6563,11 @@ function applyLang(l){
   if(typeof renderOwnerBits==="function")renderOwnerBits();
   if(typeof renderRateUs==="function")renderRateUs();
   try{if(typeof updateGuestBar==="function")updateGuestBar();}catch(e){} /* the guest countdown pill re-renders in the new language NOW — not on its next 1-second tick */
+  /* the guest-session-expired message is re-rendered in the newly
+     selected language too: it was written into siMsg in whichever
+     language was active when the session ended, and a mid-session
+     (or post-expiry) language switch must not leave it behind */
+  try{if(typeof SESSION!=="undefined"&&SESSION&&SESSION.expired&&typeof authMsg==="function"){const _em=document.getElementById("siMsg");if(_em&&_em.classList.contains("show"))authMsg("siMsg",T("انتهت مدة الزائر (٥ دقائق). أنشئ حسابًا أو سجّل الدخول للمتابعة وحفظ تقدمك.","Your guest time (5 minutes) has ended. Create an account or sign in to continue and save your progress."),false);}}catch(e){}
   renderHome();renderExps();renderTheory($("#thSearch").value.trim());renderRank();
   if(curExp){
     const n=curExp.n;
@@ -41680,7 +41683,7 @@ function lz2SceneInner(b){
      <circle cx="89" cy="146" r="3" fill="${on?"#f87171":"#64748b"}" stroke="var(--ink)" stroke-width="1"/>
      <rect class="ins-metal" x="54" y="164" width="12" height="6"/>
    </g>
-   <text class="ins-num-sm" x="60" y="124" text-anchor="middle">Laser ${unitNames[b.ix||0]}</text>
+   <text class="ins-num-sm" x="60" y="186" text-anchor="middle">Laser ${unitNames[b.ix||0]}</text>
    <g>
      <rect x="${(scrX-22).toFixed(1)}" y="112" width="44" height="84" fill="#fff" opacity="0"/>
      <rect class="ins-face" x="${scrX.toFixed(1)}" y="118" width="8" height="52"/>
@@ -41695,7 +41698,7 @@ function lz2SceneInner(b){
   for(let v=-45;v<=45;v++){
     const x=cxF+v*pxMm,h=v%10===0?11:(v%5===0?7:4);
     ruler+=`<line x1="${x.toFixed(1)}" y1="356" x2="${x.toFixed(1)}" y2="${356+h}" stroke="var(--muted)" stroke-width="${v%5===0?1:0.6}"/>`;
-    if(v%10===0)ruler+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="380" text-anchor="middle">${v}</text>`;
+    if(v%20===0)ruler+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="380" text-anchor="middle">${v}</text>`;
   }
   let s1f=`<rect x="185" y="198" width="350" height="150" fill="#0b1a21"/>
    <rect x="185" y="198" width="350" height="150" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
@@ -41706,8 +41709,8 @@ function lz2SceneInner(b){
    ${ruler}
    <line x1="${mx.toFixed(1)}" y1="192" x2="${mx.toFixed(1)}" y2="370" stroke="var(--amber)" stroke-width="2"/>
    <polygon points="${mx.toFixed(1)},186 ${(mx-5).toFixed(1)},196 ${(mx+5).toFixed(1)},196" fill="var(--amber)"/>
-   <text class="ins-num" x="${Math.max(196,Math.min(524,mx)).toFixed(1)}" y="404" text-anchor="middle" dir="ltr">${u.marker.toFixed(1)} mm</text>
-   <text class="ins-lc" x="360" y="424" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 mm، وتُقرأ المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions read to the nearest 0.5 mm")}</text>`;
+   <text class="ins-num" x="${Math.max(196,Math.min(524,mx)).toFixed(1)}" y="392" text-anchor="middle" dir="ltr">${u.marker.toFixed(1)} mm</text>
+   <text class="ins-lc" x="360" y="638" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 mm، وتُقرأ المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions read to the nearest 0.5 mm")}</text>`;
   /* ----- stage 2 Michelson ----- */
   const carDy=-(u.mx-u.x0)*6, mirY=452+carDy;
   let rings="";
@@ -44242,7 +44245,7 @@ function em2SceneInner(b){
     arrow=`<g transform="translate(${ax.toFixed(1)} ${ay.toFixed(1)}) rotate(${deg})"><polygon points="-4,-11 4,-11 0,-2" fill="#38bdf8" opacity="0.95"/></g>`;
   }
   const filOn=beamOn;
-  let s1=`<text class="ins-num-sm" x="300" y="134" text-anchor="middle">${T("ملفا هلمهولتز","Helmholtz coils")}</text>
+  let s1=`<text class="ins-num-sm" x="300" y="430" text-anchor="middle" style="paint-order:stroke;stroke:var(--surface);stroke-width:3.5">${T("ملفا هلمهولتز","Helmholtz coils")}</text>
    ${coil(232)}${coil(368)}
    <circle cx="300" cy="${CY}" r="148" fill="none" stroke="var(--muted)" stroke-width="1" opacity="0.45"/>
    <circle cx="300" cy="${CY}" r="146" class="ins-glass"/>
@@ -44282,14 +44285,15 @@ function em2SceneInner(b){
    <circle cx="566" cy="574" r="21" fill="var(--surface)" stroke="var(--muted)" stroke-width="1"/>
    <g transform="rotate(${knobV} 566 574)"><line x1="566" y1="573" x2="566" y2="557" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/></g>
    <circle cx="566" cy="574" r="3.5" class="ins-hub"/>
-   <text class="ins-num-sm" x="566" y="626" text-anchor="middle">${T("مقبض الجهد (اسحبه دائريًا)","voltage knob (drag it in a circle)")}</text>
+   <text class="ins-num-sm" x="566" y="619" text-anchor="middle">${T("مقبض الجهد","voltage knob")}</text>
+   <text class="ins-num-sm" x="566" y="633" text-anchor="middle">${T("(اسحبه دائريًا)","(drag it in a circle)")}</text>
    <rect x="652" y="540" width="38" height="68" rx="6" fill="var(--surface2)" stroke="var(--line)" stroke-width="1.2"/>
    <circle cx="671" cy="${b.power?552:596}" r="9" class="ins-metal"/>
    <text class="ins-num-sm" x="671" y="626" text-anchor="middle">${T("الطاقة","power")}</text>
    <text class="ins-num-sm" x="118" y="678" text-anchor="middle">${T("الفولتميتر (اضغطه لتبديل مداه)","voltmeter (tap it to switch its range)")}</text>
    <text class="ins-num-sm" x="352" y="656" text-anchor="middle">${T("مصدر الملفات: تيار العينة ومجالها","coil source: the sample current and its field")}</text>
    <text class="ins-num-sm" x="598" y="656" text-anchor="middle">${T("مصدر التسريع (المفتاح للطاقة)","accelerating supply (rocker for power)")}</text>`;
-  if(b.power&&b.Vset>b.range)s2+=`<text class="ins-num-sm" x="352" y="676" text-anchor="middle" style="font-weight:700;fill:var(--red)">${T("زيادة حمل: الإبرة مثبتة عند نهاية التدريج، فبدّل المدى بضغط الفولتميتر","Overload: the needle is pinned at full scale, so tap the voltmeter to switch its range")}</text>`;
+  if(b.power&&b.Vset>b.range)s2+=`<text class="ins-num-sm" x="360" y="644" text-anchor="middle" style="font-weight:700;fill:var(--red);paint-order:stroke;stroke:var(--surface);stroke-width:3.5">${T("زيادة حمل: الإبرة مثبتة عند نهاية التدريج، فبدّل المدى بضغط الفولتميتر","Overload: the needle is pinned at full scale, so tap the voltmeter to switch its range")}</text>`;
   return tray+ip+s1+s2;
 }
 function buildEmBench(session){
@@ -55547,7 +55551,7 @@ function ws2SceneInner(b){
     let det="";
     LAB_WS.ARMS.forEach((v,k)=>{
       const da=(-50+50*k)*Math.PI/180;
-      det+=`<text x="${(cx+44*Math.sin(da)).toFixed(1)}" y="${(372-44*Math.cos(da)+4).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="${k===idx?800:400}" fill="${k===idx?"#e8eef4":"#79838e"}">${v}</text>`;
+      det+=`<text x="${(cx+42*Math.sin(da)).toFixed(1)}" y="${(372-42*Math.cos(da)+4).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="${k===idx?800:400}" fill="${k===idx?"#e8eef4":"#79838e"}">${v}</text>`;
     });
     return `${det}
      <circle cx="${cx}" cy="372" r="30" fill="url(#ws2KnobG)" stroke="#101216" stroke-width="1.5"/>
@@ -55670,7 +55674,7 @@ function ws2SceneInner(b){
     <line x1="${G.x}" y1="${G.y}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#c0271a" stroke-width="2.6" stroke-linecap="round"/>
     <circle cx="${G.x}" cy="${G.y}" r="4.5" fill="#1e2227" stroke="#5b6670" stroke-width="1"/>
     <text x="${G.x}" y="${G.y+38}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3d4852">G · ±30 div</text>
-    <text x="622" y="345" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1" fill="#b6c1ca">${T("جلفانومتر","GALVANOMETER")}</text>
+    <text x="560" y="309" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1" fill="#b6c1ca">${T("جلفانومتر","GALVANOMETER")}</text>
     <text x="466" y="428" text-anchor="middle" font-size="10.5" font-weight="${b.range===1?800:400}" fill="${b.range===1?"#e8eef4":"#79838e"}">×1</text>
     <text x="518" y="428" text-anchor="middle" font-size="10.5" font-weight="${b.range===10?800:400}" fill="${b.range===10?"#e8eef4":"#79838e"}">×10</text>
     <circle cx="492" cy="424" r="15" fill="url(#ws2KnobG)" stroke="#101216" stroke-width="1.2"/>
@@ -86670,13 +86674,13 @@ function cl2SceneInner(b){
   for(let t=G.TH_TMIN;t<=G.TH_TMAX;t++){
     const y=cl2YOfT(t),len=t%10===0?12:(t%5===0?9:6);
     ticks+=`<line class="${t%10===0?"ins-tick-l":"ins-tick"}" x1="${tx+11}" y1="${y.toFixed(1)}" x2="${tx+11+len}" y2="${y.toFixed(1)}"/>`;
-    if(t%10===0)ticks+=`<text class="ins-num" x="${tx+26}" y="${(y+3.5).toFixed(1)}" text-anchor="end">${t}</text>`;
+    if(t%10===0)ticks+=`<text class="ins-num" x="${tx+27}" y="${(y+3.5).toFixed(1)}">${t}</text>`;
   }
   const cTop=cl2YOfT(sensed);
   const bulbY=G.TH_BOT+16;
   const thermo=`<g id="cl2Thermo">
    <rect x="${tx-22}" y="30" width="56" height="300" fill="#ffffff" opacity="0"/>
-   <rect x="${tx-16}" y="36" width="44" height="${G.TH_BOT-G.TH_TOP+34}" rx="8" class="ins-plate"/>
+   <rect x="${tx-16}" y="36" width="70" height="${G.TH_BOT-G.TH_TOP+34}" rx="8" class="ins-plate"/>
    <rect x="${tx-6}" y="42" width="12" height="${G.TH_BOT-42+8}" rx="6" class="ins-glass"/>
    <rect x="${tx-2.6}" y="${cTop.toFixed(1)}" width="5.2" height="${(bulbY-cTop).toFixed(1)}" class="ins-liquid"/>
    <circle cx="${tx}" cy="${bulbY}" r="11" class="ins-glass"/><circle cx="${tx}" cy="${bulbY}" r="6.5" class="ins-liquid"/>
@@ -86689,7 +86693,7 @@ function cl2SceneInner(b){
   let stripTicks="";
   for(let d=-S.win;d<=S.win;d++){
     const v=Math.round(sensed)+d,y=sY(v);if(y<S.y+2||y>S.y+S.h-2)continue;
-    stripTicks+=`<line class="ins-tick-l" x1="${S.x+S.w-14}" y1="${y.toFixed(1)}" x2="${S.x+S.w-2}" y2="${y.toFixed(1)}"/><text class="ins-num" x="${S.x+3}" y="${(y+3.5).toFixed(1)}">${v}</text>`;
+    stripTicks+=`<line class="ins-tick-l" x1="${S.x+S.w-14}" y1="${y.toFixed(1)}" x2="${S.x+S.w-2}" y2="${y.toFixed(1)}"/><text class="ins-num" x="${S.x+3}" y="${(y+3.5).toFixed(1)}" style="paint-order:stroke;stroke:var(--surface);stroke-width:3.5">${v}</text>`;
   }
   const strip=`<g id="cl2Strip">
    <rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="6" class="ins-plate"/>
@@ -87603,7 +87607,7 @@ function sea2Thermo(tx,Tv,lab){
   for(let t=G.TMIN;t<=G.TMAX;t++){
     const y=sea2YOfT(t),len=t%10===0?11:(t%5===0?8:5);
     ticks+=`<line class="${t%10===0?"ins-tick-l":"ins-tick"}" x1="${tx+8}" y1="${y.toFixed(1)}" x2="${tx+8+len}" y2="${y.toFixed(1)}"/>`;
-    if(t%10===0)ticks+=`<text class="ins-num" x="${tx+26}" y="${(y+3.5).toFixed(1)}" text-anchor="end">${t}</text>`;
+    if(t%20===0)ticks+=`<text class="ins-num" x="${tx-10}" y="${(y+3.5).toFixed(1)}" text-anchor="end">${t}</text>`;
   }
   const cTop=sea2YOfT(Math.max(G.TMIN,Math.min(G.TMAX,Tv))),bulbY=bot+13;
   let sTicks="";
@@ -87613,12 +87617,12 @@ function sea2Thermo(tx,Tv,lab){
     sTicks+=`<line class="ins-tick-l" x1="${S.x+S.w-13}" y1="${y.toFixed(1)}" x2="${S.x+S.w-2}" y2="${y.toFixed(1)}"/><text class="ins-num" x="${S.x+3}" y="${(y+3.5).toFixed(1)}">${v}</text>`;
   }
   return `<g>
-   <rect x="${tx-16}" y="${top-8}" width="44" height="${bot-top+34}" rx="8" class="ins-plate"/>
+   <rect x="${tx-36}" y="${top-8}" width="64" height="${bot-top+34}" rx="8" class="ins-plate"/>
    <rect x="${tx-5}" y="${top-2}" width="10" height="${bot-top+8}" rx="5" class="ins-glass"/>
    <rect x="${tx-2.2}" y="${cTop.toFixed(1)}" width="4.4" height="${(bulbY-cTop).toFixed(1)}" class="ins-liquid"/>
    <circle cx="${tx}" cy="${bulbY}" r="10" class="ins-glass"/><circle cx="${tx}" cy="${bulbY}" r="6" class="ins-liquid"/>
    ${ticks}
-   <text class="ins-unit" x="${tx+4}" y="${top-14}" text-anchor="middle">${lab}</text>
+   <text class="ins-unit" x="${tx-42}" y="${top+12}" text-anchor="end">${lab}</text>
    <rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="6" class="ins-plate"/>
    ${sTicks}
    <line x1="${S.x+2}" y1="${sY(Tv).toFixed(1)}" x2="${S.x+S.w-2}" y2="${sY(Tv).toFixed(1)}" stroke="#d43a2f" stroke-width="2.4"/>
@@ -87626,13 +87630,13 @@ function sea2Thermo(tx,Tv,lab){
 }
 /* The smaller water thermometer (inlet / outlet): range -5..45,
    same construction, its own strip. */
-function sea2ThermoW(tx,Tv,lab,topY){
+function sea2ThermoW(tx,Tv,lab,topY,labLeft){
   const G=SEA2.GEO,top=topY==null?G.WTH.top:topY,bot=top+90;
   let ticks="";
   for(let t=G.WMIN;t<=G.WMAX;t++){
     const y=sea2YOfW(t,top),len=t%10===0?10:(t%5===0?7:4.5);
     ticks+=`<line class="${t%10===0?"ins-tick-l":"ins-tick"}" x1="${tx+7}" y1="${y.toFixed(1)}" x2="${tx+7+len}" y2="${y.toFixed(1)}"/>`;
-    if(t%10===0)ticks+=`<text class="ins-num" x="${tx+24}" y="${(y+3.5).toFixed(1)}" text-anchor="end">${t}</text>`;
+    if(t%10===0)ticks+=`<text class="ins-num" x="${tx-9}" y="${(y+3.5).toFixed(1)}" text-anchor="end">${t}</text>`;
   }
   const cTop=sea2YOfW(Math.max(G.WMIN,Math.min(G.WMAX,Tv)),top),bulbY=bot+12;
   let sTicks="";
@@ -87642,12 +87646,12 @@ function sea2ThermoW(tx,Tv,lab,topY){
     sTicks+=`<line class="ins-tick-l" x1="${S.x+S.w-12}" y1="${y.toFixed(1)}" x2="${S.x+S.w-2}" y2="${y.toFixed(1)}"/><text class="ins-num" x="${S.x+3}" y="${(y+3.5).toFixed(1)}">${v}</text>`;
   }
   return `<g>
-   <rect x="${tx-14}" y="${top-8}" width="40" height="${bot-top+32}" rx="8" class="ins-plate"/>
+   <rect x="${tx-34}" y="${top-8}" width="60" height="${bot-top+32}" rx="8" class="ins-plate"/>
    <rect x="${tx-4.4}" y="${top-2}" width="8.8" height="${bot-top+7}" rx="4.4" class="ins-glass"/>
    <rect x="${tx-1.9}" y="${cTop.toFixed(1)}" width="3.8" height="${(bulbY-cTop).toFixed(1)}" class="ins-liquid"/>
    <circle cx="${tx}" cy="${bulbY}" r="9" class="ins-glass"/><circle cx="${tx}" cy="${bulbY}" r="5.4" class="ins-liquid"/>
    ${ticks}
-   <text class="ins-unit" x="${tx+3}" y="${top-14}" text-anchor="middle">${lab}</text>
+   ${labLeft?`<text class="ins-unit" x="${tx-40}" y="${top+12}" text-anchor="end">${lab}</text>`:`<text class="ins-unit" x="${tx+3}" y="${top-14}" text-anchor="middle">${lab}</text>`}
    <rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="6" class="ins-plate"/>
    ${sTicks}
    <line x1="${S.x+2}" y1="${sY(Tv).toFixed(1)}" x2="${S.x+S.w-2}" y2="${sY(Tv).toFixed(1)}" stroke="#d43a2f" stroke-width="2.4"/>
@@ -87789,7 +87793,7 @@ function sea2SceneInner(session){
    <rect class="ins-metal" x="604" y="176" width="12" height="34"/>
    <rect class="ins-metal" x="604" y="176" width="102" height="12"/>
    <rect class="ins-metal" x="694" y="188" width="12" height="118"/>
-   ${sea2ThermoW(G.TOUT.tx,eTout,T("خروج","Out"),G.TOUT.top)}
+   ${sea2ThermoW(G.TOUT.tx,eTout,T("خروج","Out"),G.TOUT.top,true)}
    <rect class="ins-metal" x="572" y="279" width="12" height="201"/>
    <rect class="ins-metal" x="533" y="468" width="51" height="12"/>
    <rect class="ins-metal" x="539" y="452" width="12" height="22"/>
@@ -97712,6 +97716,51 @@ function paintHk2Data(session){
 LAB_BENCH_BUILDERS[66]=buildCp2Bench;
 LAB_BENCH_BUILDERS[70]=buildHk2Bench;
 </script>
+
+<style id="bfixStyles">
+/* ================================================================
+   ROUND B-FIX (formatting): end-of-screen clearance for the fixed
+   bottom nav and the floating Orbi button, stat-tile word wrap,
+   catalogue chip sizing, login clearance, appearance segrows.
+   Presentation only — no content, physics or behaviour changes.
+   ================================================================ */
+/* Items 1+2: every scrollable screen ends with enough room that
+   neither the fixed bottom navigation (~68px + safe area) nor the
+   floating Orbi button (bottom:86px + 56px tall = 142px) can ever
+   cover the last text or control at any scroll position. */
+.screen .wrap{padding-bottom:calc(156px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
+/* the Orbi page: its chat input row is the last element and must
+   sit fully above the bottom nav (the fab is hidden on this page) */
+#scr-orbi .wrap{padding-bottom:calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
+@media (min-width:1024px){
+  /* desktop: the nav is a side bar, only the fab needs clearance */
+  #scr-orbi .wrap{padding-bottom:28px}
+}
+/* Item 5: login — the About "?" button no longer floats over the
+   card: it sits in the login wrap's own flow above the Made-by
+   line, so the guest button, its helper line and the connection
+   message are fully visible at every viewport height. */
+.infofab{position:static;flex-direction:row;align-items:center;gap:8px;margin:16px 2px 0;padding:0}
+.infofab.fabon{display:flex}
+#scr-login .wrap{padding-bottom:calc(56px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
+/* Item 3: Home/rank stat-tile labels wrap at word boundaries only —
+   no mid-word breaks, no orphaned fragments; slightly smaller in
+   English where the words are long. */
+.stat span,.stat b,.ringnum span{overflow-wrap:normal;word-break:normal}
+html[dir="ltr"] .stat span{font-size:.74rem;line-height:1.35}
+/* Item 4: catalogue specialty chips size to their full label and
+   the row scrolls — no ellipsis truncation at any width. */
+.specrow .fchip{max-width:none}
+#specFilters .fchip .specnm{overflow:visible;text-overflow:clip}
+/* Item 6: appearance segmented rows are plain rows inside the
+   card, not a giant pill: no pill background/border/radius from
+   the generic .segrow rule may clip the description text. */
+@media (min-width:1024px){
+  .appr-wide .segrow{background:transparent;border:0;border-radius:0;flex-wrap:wrap}
+  .appr-wide .segrow .grow{flex:1 1 240px;min-width:0}
+  .appr-wide .seg{flex-wrap:wrap}
+}
+</style>
 
 </body>
 
