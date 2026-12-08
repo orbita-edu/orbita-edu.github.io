@@ -1381,7 +1381,7 @@ html[dir="ltr"] .sc-ribbon{transform:rotate(45deg)}
 html[dir="ltr"] .orbi-switch input:checked + i:after{transform:translateX(22px)}
 @media (prefers-reduced-motion: reduce){.orbi-rig,.orbi-float,#orbiFab,#orbiFab img,.orbi-holo-btn{animation:none !important}.orbi-rig *{animation-duration:.01s !important}}
 
-/* ===== Orbi look: the equipped glow, effects and outfit (store) ===== */
+/* ===== Orbi look: the equipped glow and effects (store) ===== */
 :root{--orbi-glow:#2ee66e}
 #orbiFab{border-color:color-mix(in srgb,var(--orbi-glow) 82%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--orbi-glow) 18%,transparent),0 0 18px color-mix(in srgb,var(--orbi-glow) 50%,transparent),0 8px 20px rgba(0,0,0,.35)}
 .orbi-rig::before{content:"";position:absolute;left:50%;top:44%;width:120%;height:76%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--orbi-glow) 30%,transparent) 0%,transparent 68%);pointer-events:none}
@@ -1432,7 +1432,6 @@ body[data-orbi-fx="orbits"] .orbi-fx::after{width:88%;height:34%;animation-durat
 .orbi-mini{position:relative;display:block;width:46px;height:64px}
 .orbi-mini img{width:100%;height:100%;object-fit:contain;position:relative;display:block}
 .orbi-mini::before{content:"";position:absolute;inset:6% -8%;border-radius:50%;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--mini-glow) 48%,transparent),transparent 70%)}
-.orbi-prev{height:64px;width:auto;object-fit:contain;display:block}
 .storecard.orbi-hero{flex-direction:row;align-items:center;gap:14px;padding:14px}
 .orbi-hero-stage{position:relative;flex:0 0 auto;width:100px;height:140px}
 .orbi-hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -10992,7 +10991,7 @@ async function sbEnterWithSession(session){
     return {done:dn,best:(p.best&&typeof p.best==="object")?p.best:{},hist:Array.isArray(p.hist)?p.hist:[]};
   }catch(e){return null;}})();
   ACCOUNTS[email]={name:dispName,nameEn:dispName,email:email,phone:meta.phone||"",dob:meta.dob||"",role:role,progress:freshProgress(),
-    profile:{pic:(prof&&prof.avatar_url)||"",nick:(prof&&prof.nickname)||"",about:(prof&&prof.about)||"",frame:(prof&&prof.frame)||"",title:(prof&&prof.title_key)||"",theme:(prof&&prof.theme_key)||"",orbiGlow:(prof&&prof.orbi_glow)||"natural",orbiFx:(prof&&prof.orbi_effect)||"",orbiOutfit:(prof&&prof.orbi_outfit)||"",avatarFx:(prof&&prof.avatar_fx)||""},courses:[],_uid:uid,_server:true};
+    profile:{pic:(prof&&prof.avatar_url)||"",nick:(prof&&prof.nickname)||"",about:(prof&&prof.about)||"",frame:(prof&&prof.frame)||"",title:(prof&&prof.title_key)||"",theme:(prof&&prof.theme_key)||"",orbiGlow:(prof&&prof.orbi_glow)||"natural",orbiFx:(prof&&prof.orbi_effect)||"",avatarFx:(prof&&prof.avatar_fx)||""},courses:[],_uid:uid,_server:true};
   try{if(typeof applyAccentTheme==="function")applyAccentTheme((prof&&prof.theme_key)||"");}catch(e){}
   SESSION={mode:role==="owner"?"owner":"user",email:email,guestLeft:0,guestTimer:null,expired:false,server:true,uid:uid};
   try{if(typeof orbiLookSync==="function")orbiLookSync();}catch(e){}
@@ -14438,7 +14437,7 @@ applyLang=function(l){
    offline sessions see the registered-only note and can buy nothing. */
 Object.assign(I18N,{
 "set_store_open":["مفتوح الآن","Open now"],
-"set_store_d":["المتجر مفتوح: قسم لتخصيص أوربي بتوهجات ومؤثرات وملابس لشخصيته، وحزم مواضيعية فيها إطارات وألقاب وثيمات لصورتك وحسابك، ودرع يحمي سلسلة دخولك، ومحاولة إضافية لتحدي اليوم — وكلها بالجيمز اللي بتجمعها.","The store is open: a section to customize Orbi with glows, effects and outfits for its character, themed bundles with frames, titles and themes for your picture and account, a shield that protects your login streak, and an extra daily-challenge attempt — all for the gems you collect."],
+"set_store_d":["المتجر مفتوح: قسم لتخصيص أوربي بتوهجات ومؤثرات لشخصيته، وحزم مواضيعية فيها إطارات وألقاب وثيمات لصورتك وحسابك، ودرع يحمي سلسلة دخولك، ومحاولة إضافية لتحدي اليوم — وكلها بالجيمز اللي بتجمعها.","The store is open: a section to customize Orbi with glows and effects for its character, themed bundles with frames, titles and themes for your picture and account, a shield that protects your login streak, and an extra daily-challenge attempt — all for the gems you collect."],
 "vault_h":["خزنتي","My vault"],
 "vault_d":["كل ما تملكه من المتجر والهدايا. بدّل إطارك ولقبك وثيمك من هنا، ويظهر التغيير في كل مكان فورًا.","Everything you own from the store and gifts. Switch your frame, title and theme here, and the change shows everywhere at once."],
 "vault_frames":["الإطارات","Frames"],
@@ -14521,12 +14520,12 @@ function dailyExtrasLeft(){
   const used=(S.dailyExtra&&S.dailyExtra.day===localDayNum())?(S.dailyExtra.used||0):0;
   return Math.max(0,dailyExtrasToday()-used);
 }
-/* ---------- Orbi customization: glows, signature effects, outfits ----------
-   Ownership comes from purchases rows (the orbi_glow_* / orbi_fx_* /
-   orbi_outfit_* item keys, bought through buy_item like everything else
+/* ---------- Orbi customization: glows and signature effects ----------
+   Ownership comes from purchases rows (the orbi_glow_* / orbi_fx_*
+   item keys, bought through buy_item like everything else
    in the store). The natural glow is Orbi's own green look and is owned
    by default. The equipped look is saved on the learner's profiles row
-   (orbi_glow / orbi_effect / orbi_outfit) and applied everywhere Orbi
+   (orbi_glow / orbi_effect) and applied everywhere Orbi
    appears: its page, the panel header, the floating button's ring, the
    atom hologram's color and this store's hero card. */
 const ORBI_GLOWS=[
@@ -14542,15 +14541,10 @@ const ORBI_FX=[
   {k:"plasma",item:"orbi_fx_plasma",price:150,ar:"هالة بلازما",en:"Plasma halo",icon:"◉",band:"linear-gradient(120deg,#0e7490,#082f3a)",da:"هالة طاقة نابضة بلون توهجك حول أوربي",de:"A pulsing energy halo in your glow color around Orbi"},
   {k:"sparks",item:"orbi_fx_sparks",price:175,ar:"شرارات كهربائية",en:"Electric sparks",icon:"⚡",band:"linear-gradient(120deg,#a16207,#422006)",da:"شرارات كهربائية صاعدة حول أوربي",de:"Electric sparks rising around Orbi"},
   {k:"orbits",item:"orbi_fx_orbits",price:200,ar:"حلقات مدارية",en:"Orbit rings",icon:"◎",band:"linear-gradient(120deg,#334155,#0b1120)",da:"حلقات مدارية تدور حول أوربي كأنها كواكب",de:"Orbit rings circling Orbi like planets"}];
-const ORBI_OUTFITS=[
-  {k:"",item:"",price:0,ar:"الزي الأساسي",en:"Base outfit",band:"linear-gradient(120deg,#15803d,#052e16)",da:"زي أوربي الأصلي الأخضر كما هو",de:"Orbi's original green outfit as it is"},
-  {k:"tux",item:"orbi_outfit_tux",price:300,ar:"بدلة السهرة",en:"Evening tuxedo",band:"linear-gradient(120deg,#3f3f46,#09090b)",da:"بدلة سهرة سوداء أنيقة بربطة فراشة",de:"An elegant black evening tuxedo with a bow tie"},
-  {k:"pharaoh",item:"orbi_outfit_pharaoh",price:350,ar:"الفرعون الذهبي",en:"Golden pharaoh",band:"linear-gradient(120deg,#b45309,#451a03)",da:"زي فرعوني ذهبي بتاج النمس الملكي",de:"A golden pharaoh outfit with the royal nemes crown"},
-  {k:"royal",item:"orbi_outfit_royal",price:400,ar:"الزي الملكي",en:"Royal attire",band:"linear-gradient(120deg,#7f1d1d,#450a0a)",da:"عباءة ملكية قرمزية وتاج ذهبي",de:"A crimson royal robe and a golden crown"}];
-let ORBI_LOOK={glow:"natural",fx:"",outfit:""};
-function orbiCatItem(item){const all=ORBI_GLOWS.concat(ORBI_FX,ORBI_OUTFITS);for(let i=0;i<all.length;i++)if(all[i].item&&all[i].item===item)return all[i];return null;}
+let ORBI_LOOK={glow:"natural",fx:""};
+function orbiCatItem(item){const all=ORBI_GLOWS.concat(ORBI_FX);for(let i=0;i<all.length;i++)if(all[i].item&&all[i].item===item)return all[i];return null;}
 function orbiGlowMeta(k){return ORBI_GLOWS.find(x=>x.k===k)||ORBI_GLOWS[0];}
-function orbiPoseSrc(pose){return ORBI_LOOK.outfit?("assets/orbi-outfit-"+ORBI_LOOK.outfit+"-"+pose+".webp"):("assets/orbi-pose-"+pose+".webp");}
+function orbiPoseSrc(pose){return "assets/orbi-pose-"+pose+".webp";}
 function orbiLookApply(){
   const g=orbiGlowMeta(ORBI_LOOK.glow);
   try{document.documentElement.style.setProperty("--orbi-glow",g.col);}catch(e){}
@@ -14567,22 +14561,19 @@ function orbiLookSync(){
   if(pf){
     if(typeof pf.orbiGlow==="string"&&ORBI_GLOWS.some(x=>x.k===pf.orbiGlow))ORBI_LOOK.glow=pf.orbiGlow;
     if(typeof pf.orbiFx==="string"&&ORBI_FX.some(x=>x.k===pf.orbiFx))ORBI_LOOK.fx=pf.orbiFx;
-    if(typeof pf.orbiOutfit==="string"&&ORBI_OUTFITS.some(x=>x.k===pf.orbiOutfit))ORBI_LOOK.outfit=pf.orbiOutfit;
   }
   orbiLookApply();
 }
 async function orbiEquip(kind,key){
   if(kind==="glow"&&key!=="natural"&&!ownsItem("orbi_glow_"+key))return;
   if(kind==="fx"&&key&&!ownsItem("orbi_fx_"+key))return;
-  if(kind==="outfit"&&key&&!ownsItem("orbi_outfit_"+key))return;
   if(kind==="glow")ORBI_LOOK.glow=key;
   if(kind==="fx")ORBI_LOOK.fx=key;
-  if(kind==="outfit")ORBI_LOOK.outfit=key;
   const a=(typeof profAccount==="function")?profAccount():null;
-  if(a){if(!a.profile)a.profile={pic:"",nick:"",about:""};a.profile.orbiGlow=ORBI_LOOK.glow;a.profile.orbiFx=ORBI_LOOK.fx;a.profile.orbiOutfit=ORBI_LOOK.outfit;try{saveCurrentAccount();}catch(e){}}
+  if(a){if(!a.profile)a.profile={pic:"",nick:"",about:""};a.profile.orbiGlow=ORBI_LOOK.glow;a.profile.orbiFx=ORBI_LOOK.fx;try{saveCurrentAccount();}catch(e){}}
   orbiLookApply();
   if((typeof sbServerSession==="function")&&sbServerSession()&&typeof SESSION!=="undefined"&&SESSION&&SESSION.uid){
-    try{await sbCall(SB.from("profiles").update({orbi_glow:ORBI_LOOK.glow,orbi_effect:ORBI_LOOK.fx,orbi_outfit:ORBI_LOOK.outfit}).eq("id",SESSION.uid));}catch(e){}
+    try{await sbCall(SB.from("profiles").update({orbi_glow:ORBI_LOOK.glow,orbi_effect:ORBI_LOOK.fx}).eq("id",SESSION.uid));}catch(e){}
   }
   try{renderStore();}catch(e){}
   storeToast(T("تم تجهيز شكل أوربي الجديد ✓","Orbi's new look is equipped ✓"));
@@ -14590,7 +14581,6 @@ async function orbiEquip(kind,key){
 function orbiLookName(){
   const parts=[];const g=orbiGlowMeta(ORBI_LOOK.glow);parts.push(LANG==="en"?g.en:g.ar);
   const fx=ORBI_FX.find(x=>x.k===ORBI_LOOK.fx);if(fx&&fx.k)parts.push(LANG==="en"?fx.en:fx.ar);
-  const of=ORBI_OUTFITS.find(x=>x.k===ORBI_LOOK.outfit);if(of&&of.k)parts.push(LANG==="en"?of.en:of.ar);
   return parts.join(" · ");
 }
 function orbiCardFoot(it,equipped){
@@ -14618,17 +14608,10 @@ function orbiHeroHTML(){
     +`<div class="sc-band" style="background:${f.band}"><span class="sc-bandicon">${f.icon}</span><div class="grow"><div class="sc-name">${escHTML(LANG==="en"?f.en:f.ar)}</div><div class="sc-bandsub">${escHTML(LANG==="en"?f.de:f.da)}</div></div></div>`
     +`<div class="sc-body"><div class="sc-foot">${orbiCardFoot({item:f.item,price:f.price,kind:"fx",k:f.k},equipped)}</div></div></div>`;
   }).join("");
-  const outfits=ORBI_OUTFITS.map(o=>{
-    const equipped=ORBI_LOOK.outfit===o.k;
-    const prev=o.k?("assets/orbi-outfit-"+o.k+"-greeting.webp"):"assets/orbi-pose-greeting.webp";
-    return `<div class="storecard">`+(equipped?`<span class="sc-ribbon">${T("مجهّز ✓","Equipped ✓")}</span>`:"")
-    +`<div class="sc-band" style="background:${o.band}"><div class="grow"><div class="sc-name">${escHTML(LANG==="en"?o.en:o.ar)}</div><div class="sc-bandsub">${escHTML(LANG==="en"?o.de:o.da)}</div></div><span class="sc-preview"><img loading="lazy" decoding="async" class="orbi-prev" src="${prev}" alt=""></span></div>`
-    +`<div class="sc-body"><div class="sc-foot">${orbiCardFoot({item:o.item,price:o.price,kind:"outfit",k:o.k},equipped)}</div></div></div>`;
-  }).join("");
   /* the accordion round split this renderer in two: orbiHeroHTML keeps
      the hero card at the very top of the store, and orbiStoreHTML now
-     returns only the customization body (intro line plus the glow,
-     effect and outfit groups) that lives inside its accordion section */
+     returns only the customization body (intro line plus the glow
+     and effect groups) that lives inside its accordion section */
   return hero;
 }
 function orbiStoreHTML(){
@@ -14644,17 +14627,9 @@ function orbiStoreHTML(){
     +`<div class="sc-band" style="background:${f.band}"><span class="sc-bandicon">${f.icon}</span><div class="grow"><div class="sc-name">${escHTML(LANG==="en"?f.en:f.ar)}</div><div class="sc-bandsub">${escHTML(LANG==="en"?f.de:f.da)}</div></div></div>`
     +`<div class="sc-body"><div class="sc-foot">${orbiCardFoot({item:f.item,price:f.price,kind:"fx",k:f.k},equipped)}</div></div></div>`;
   }).join("");
-  const outfits=ORBI_OUTFITS.map(o=>{
-    const equipped=ORBI_LOOK.outfit===o.k;
-    const prev=o.k?("assets/orbi-outfit-"+o.k+"-greeting.webp"):"assets/orbi-pose-greeting.webp";
-    return `<div class="storecard">`+(equipped?`<span class="sc-ribbon">${T("مجهّز ✓","Equipped ✓")}</span>`:"")
-    +`<div class="sc-band" style="background:${o.band}"><div class="grow"><div class="sc-name">${escHTML(LANG==="en"?o.en:o.ar)}</div><div class="sc-bandsub">${escHTML(LANG==="en"?o.de:o.da)}</div></div><span class="sc-preview"><img loading="lazy" decoding="async" class="orbi-prev" src="${prev}" alt=""></span></div>`
-    +`<div class="sc-body"><div class="sc-foot">${orbiCardFoot({item:o.item,price:o.price,kind:"outfit",k:o.k},equipped)}</div></div></div>`;
-  }).join("");
-  return `<p class="small" style="margin-top:0">${T("لوّن توهج أوربي، وزوّده بمؤثرات مميزة، ولبّسه أزياء جديدة — وبأسعار بسيطة.","Color Orbi's glow, add signature effects, and dress it in new outfits — all at simple prices.")}</p>`
+  return `<p class="small" style="margin-top:0">${T("لوّن توهج أوربي وزوّده بمؤثرات مميزة — وبأسعار بسيطة.","Color Orbi's glow and add signature effects — all at simple prices.")}</p>`
     +`<h3 class="store-sec-h" style="margin-top:10px">${T("ألوان التوهج","Glow colors")}</h3><div class="storegrid">${glows}</div>`
-    +`<h3 class="store-sec-h">${T("الحركات المميزة","Signature effects")}</h3><div class="storegrid">${fxs}</div>`
-    +`<h3 class="store-sec-h">${T("الملابس","Outfits")}</h3><div class="storegrid">${outfits}</div>`;
+    +`<h3 class="store-sec-h">${T("الحركات المميزة","Signature effects")}</h3><div class="storegrid">${fxs}</div>`;
 }
 /* ---------- animated profile pictures: five motion treatments ----------
    The learner buys a treatment for their OWN profile picture (items
@@ -14875,7 +14850,7 @@ function renderStore(){
     `<p class="small">${T("بتكسب الجيمز من سلسلة الدخول اليومية، وترقيات الرتب، ودعوات الأصدقاء، وهدايا المالك.","You earn gems from the daily login streak, tier promotions, friend invites and owner gifts.")}</p>`
     +orbiHeroHTML()
     +storeAccHTML("bundles",T("حزم الإطارات والألقاب والثيمات","Frame, title and theme bundles"),AR(STORE_BUNDLES.length)+" "+T("حزم","bundles"),`<div class="storegrid" style="margin-top:0">${bundles}</div>`)
-    +storeAccHTML("orbi",T("تخصيص أوربي","Orbi Customization"),T("توهجات ومؤثرات وملابس لأوربي","Glows, effects and outfits for Orbi"),orbiStoreHTML())
+    +storeAccHTML("orbi",T("تخصيص أوربي","Orbi Customization"),T("توهجات ومؤثرات لأوربي","Glows and effects for Orbi"),orbiStoreHTML())
     +storeAccHTML("avfx",T("الصورة الشخصية المتحركة","Animated Profile Picture"),T("خمس حركات حية لصورتك الشخصية","Five live motions for your profile picture"),avatarFxStoreHTML())
     +storeAccHTML("ess",T("أساسيات","Essentials"),T("درع السلسلة ومحاولة إضافية لتحدي اليوم","A streak shield and an extra daily attempt"),`<div class="storegrid" style="margin-top:0">${ess}</div>`)
     +storeAccHTML("gift",T("🎁 إهداء حزمة لصديق","🎁 Gift a bundle to a friend"),T("الحزمة توصل لصديقك فورًا","The bundle reaches your friend at once"),
@@ -80288,8 +80263,8 @@ try{applyLang(LANG);}catch(e){}
    (SPEC_VIS colors + icons from the notebook/certificates block),
    Orbi presence (completion celebration, illustrated empty states,
    home welcome card), and progress visualizations (animated learning
-   ring + level journey). No new image assets: the existing pose and
-   outfit WebP files are reused, and prefers-reduced-motion is
+   ring + level journey). No new image assets: the existing pose
+   WebP files are reused, and prefers-reduced-motion is
    respected throughout. */
 Object.assign(I18N,{
 "welcome_sub":["أوربي معاك خطوة بخطوة: اسأله عن أي تجربة أو نتيجة من زرار أوربي تحت.","Orbi is with you step by step: ask it about any experiment or result from the Orbi button below."]});
