@@ -12766,7 +12766,9 @@ showScreen=function(id){
 </script>
 
 <style>
-.czcode{font-size:1.35rem;font-weight:800;letter-spacing:.12em;background:var(--surface2);border:1px dashed var(--teal);border-radius:10px;padding:10px 14px;text-align:center;direction:ltr;margin-top:4px}
+.czcode{font-size:1.35rem;font-weight:800;letter-spacing:.12em;background:var(--surface2);border:1px dashed var(--teal);border-radius:10px;padding:10px 14px;text-align:center;direction:ltr;margin-top:4px;white-space:nowrap;width:fit-content;max-width:100%}
+.czcoderow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.czcoderow .czcode{margin-top:0}
 .czbar{height:9px;background:var(--surface2);border-radius:99px;overflow:hidden}
 .czbar i{display:block;height:100%;background:var(--teal);border-radius:99px}
 .czbadge{width:30px;height:30px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
@@ -13009,7 +13011,7 @@ function renderCourseScreen(){
    `<div class="card">
       <div class="row between"><h2 style="margin:0">${escHTML(c.title||"")}</h2><span class="chip l0">${AR(exps.length)} ${T("تجربة","experiments")}</span></div>
       <p class="small" style="margin-top:6px">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")} ${c.passH?`· <span class="chip l1">${T("مقفول بكلمة سر","Password-locked")}</span>`:`· <span class="chip l0">${T("بالكود فقط","Code only")}</span>`}</p>
-      ${mine?`<p class="small" style="margin-top:10px">${T("كود الانضمام اللي تبعته لطلابك:","The join code you send your students:")}</p><div class="czcode">${escHTML(c.code||"—")}</div><p class="small" style="margin-top:6px">${T("انضم لحد دلوقتي:","Joined so far:")} <b>${AR(czMemberCount(c))}</b> ${T("طالب — تغيير كلمة السر أو الكود من «إدارة» الكورس في مساحة المعلم، والطلاب المنضمون أصلًا مش هيتأثروا.","students — change the password or code from the course's Manage panel in the Teacher Space; already-enrolled students are not affected.")}</p><button class="btn block" id="csManage" style="margin-top:8px">${T("إدارة الكورس في مساحة المعلم","Manage the course in the Teacher Space")}</button>`:""}
+      ${mine?`<p class="small" style="margin-top:10px">${T("كود الانضمام اللي تبعته لطلابك:","The join code you send your students:")}</p><div class="czcoderow"><div class="czcode">${escHTML(c.code||"—")}</div><button class="btn sm" data-czcopy="${escHTML(c.code||"")}">${T("نسخ الكود","Copy code")}</button></div><p class="small" style="margin-top:6px">${T("انضم لحد دلوقتي:","Joined so far:")} <b>${AR(czMemberCount(c))}</b> ${T("طالب — تغيير كلمة السر أو الكود من «إدارة» الكورس في مساحة المعلم، والطلاب المنضمون أصلًا مش هيتأثروا.","students — change the password or code from the course's Manage panel in the Teacher Space; already-enrolled students are not affected.")}</p><button class="btn block" id="csManage" style="margin-top:8px">${T("إدارة الكورس في مساحة المعلم","Manage the course in the Teacher Space")}</button>`:""}
       <h3 style="margin-top:16px">${T("تقدّمك في الكورس","Your progress in this course")}</h3>
       <div class="czbar"><i style="width:${exps.length?Math.round(dn/exps.length*100):0}%"></i></div>
       <p class="small" style="margin-top:6px">${AR(dn)} ${T("من","of")} ${AR(exps.length)} ${T("تجارب أنجزتها في الكورس ده.","experiments completed in this course.")}</p>
@@ -13073,6 +13075,18 @@ renderTcMine=function(){
   m.querySelectorAll("[data-tcman]").forEach(b=>{b.onclick=()=>czOpenManage(+b.dataset.tcman);});
   m.querySelectorAll("[data-tcdel]").forEach(b=>{b.onclick=()=>{const cs2=myCourses();const i=cs2.findIndex(c=>c.id===+b.dataset.tcdel);if(i>=0)cs2.splice(i,1);const d=document.getElementById("tcDetail");if(d)d.innerHTML="";const mg=document.getElementById("tcManage");if(mg)mg.style.display="none";CZ_MANAGE_ID=null;renderTcMine();czZone();};});
 };
+/* join-code copy buttons (data-czcopy): one delegated handler covers every
+   place the code chip is rendered, including re-renders of those panels */
+document.addEventListener("click",e=>{
+  const b=e.target&&e.target.closest?e.target.closest("[data-czcopy]"):null;
+  if(!b)return;
+  const code=b.getAttribute("data-czcopy")||"";
+  if(!code)return;
+  const done=ok=>{const old=b.textContent;b.textContent=ok?T("تم النسخ ✓","Copied ✓"):T("انسخ الكود يدويًا من فوق","Copy the code manually above");setTimeout(()=>{b.textContent=old;},1900);};
+  const legacy=()=>{try{const ta=document.createElement("textarea");ta.value=code;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy");}catch(_){} ta.remove();return ok;}catch(_){return false;}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(()=>done(true),()=>done(legacy()));
+  else done(legacy());
+});
 function czOpenManage(id){
   const c=myCourses().find(x=>x.id===id);if(!c)return;
   CZ_MANAGE_ID=id;
@@ -13083,7 +13097,7 @@ function czOpenManage(id){
   const body=document.getElementById("tcManBody");
   if(body)body.innerHTML=`<h3 style="margin:0 0 6px">${escHTML(c.title||"")}</h3>
     <p class="small">${T("كود الانضمام (ابعته لطلابك زي ما هو):","Join code (send it to your students exactly as shown):")}</p>
-    <div class="czcode">${escHTML(c.code)}</div>
+    <div class="czcoderow"><div class="czcode">${escHTML(c.code)}</div><button class="btn sm" data-czcopy="${escHTML(c.code||"")}">${T("نسخ الكود","Copy code")}</button></div>
     <p class="small" style="margin-top:8px">${c.passH?T("الكورس مقفول بكلمة سر دلوقتي — الطالب بيكتب الكود وكلمة السر معًا في الرئيسية.","The course is password-locked — students enter the code and the password together on Home."):T("الكورس مفتوح بكود الانضمام بس — أي طالب معاه الكود يقدر ينضم.","The course is open with the join code only — any student with the code can join.")}</p>
     <p class="small" style="margin-top:10px"><b>${T("الطلاب المنضمون:","Enrolled students:")} ${AR(czMemberCount(c))}</b>${(c._srvMembers||0)>students.length?` <span class="small">(${T("العدد الإجمالي من الخادم — يشمل طلابًا انضموا من أجهزة أخرى","total from the server — includes students who joined from other devices")})</span>`:""}</p>
     ${(()=>{const srv=(Array.isArray(c._srvStudents)?c._srvStudents:[]).filter(sv=>!students.some(s=>s.name===sv.name));const all=students.concat(srv);return all.length?all.map(s=>`<div class="owrow">${(typeof anyAvatarHTML==="function")?anyAvatarHTML(s.nick||s.name||"",s.pic||"",30,s.frame||"",s.fx||""):""}<span class="grow"><b>${escHTML(s.name||"")}</b>${s.email?` <span class="small" dir="ltr">${escHTML(s.email)}</span>`:""}</span></div>`).join(""):`<p class="small">${T("لسه محدش انضم — ابعت الكود (وكلمة السر لو فيه) لطلابك.","No one has joined yet — send the code (and the password, if any) to your students.")}</p>`;})()}`;
@@ -15154,8 +15168,14 @@ try{applyLang(LANG);}catch(e){}
    directly under it with calm, consistent spacing (theory lessons share
    the same text rhythm via .ls-lesson-text) */
 .ls-lesson-card{padding:14px}
-.ls-video-shell{background:#0c0c0c;border-radius:12px;overflow:hidden;margin-top:12px}
+.ls-video-shell{position:relative;background:#0c0c0c;border-radius:12px;overflow:hidden}
 .ls-video-shell .lsframe{border-radius:0}
+.ls-fs-btn{position:absolute;bottom:10px;inset-inline-end:10px;z-index:5;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font:inherit;font-size:.85rem;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;min-height:36px}
+.ls-fs-btn:active{background:rgba(0,0,0,.8)}
+.ls-video-shell:fullscreen{border-radius:0;display:flex;align-items:center;justify-content:center}
+.ls-video-shell:fullscreen .lsframe{height:100%;aspect-ratio:auto}
+.ls-video-shell:-webkit-full-screen{border-radius:0;display:flex;align-items:center;justify-content:center}
+.ls-video-shell:-webkit-full-screen .lsframe{height:100%;aspect-ratio:auto}
 .ls-lesson-text{padding-top:16px}
 .ls-lesson-text h2{margin:0 0 6px;line-height:1.5}
 .ls-lesson-text .ls-kindline{margin:0 0 10px}
@@ -15169,7 +15189,7 @@ try{applyLang(LANG);}catch(e){}
 .lsprog i{display:block;height:100%;background:var(--teal);border-radius:99px;transition:width .4s ease}
 .lsprog.done i{background:var(--good)}
 .ls-watch-note{margin-top:8px}
-.ls-source-link{margin-top:10px;word-break:break-all}
+.ls-video-text{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
 .lsrowbtns{display:flex;gap:4px;flex:none;flex-wrap:wrap}
 /* teacher per-course progress: one card per student, stacked on a phone,
    with a per-lesson breakdown that wraps instead of scrolling sideways */
@@ -15428,6 +15448,8 @@ function lsRenderBuilder(body,c,lessons){
       <label class="fldlbl" for="lsUrl">${T("رابط الفيديو","Video URL")}</label>
       <input class="fld" id="lsUrl" type="url" dir="ltr" value="${edit&&edit.kind==="video"?escHTML(edit.video_url||""):""}" placeholder="https://www.youtube.com/watch?v=…">
       <p class="small" style="margin-top:4px">${T("روابط مقبولة: فيديو يوتيوب (watch أو youtu.be أو Shorts) أو رابط مباشر لملف MP4.","Accepted links: a YouTube video (watch, youtu.be or Shorts) or a direct MP4 file link.")}</p>
+      <label class="fldlbl" for="lsVideoText">${T("نص الشرح تحت الفيديو","Explanation text under the video")}</label>
+      <textarea class="fld" id="lsVideoText" rows="6" maxlength="20000" placeholder="${T("اختياري — اكتب شرح المحاضرة أو نصها هنا، وهيظهر تحت الفيديو زي ما كتبته بالظبط، معادلاته وكل حاجة. سطر فاضي بين كل فقرة والتانية.","Optional — write the lecture explanation or transcript here; it appears under the video exactly as written, equations included. Leave a blank line between paragraphs.")}">${edit&&edit.kind==="video"?escHTML(edit.theory_text||""):""}</textarea>
     </div>
     <div id="lsTheoryFields" style="display:${LS_KIND==="theory"?"block":"none"}">
       <label class="fldlbl" for="lsText">${T("نص النظرية","Theory text")}</label>
@@ -15462,7 +15484,8 @@ async function lsSaveLesson(c,lessons){
   if(LS_KIND==="video"){
     const url=(((document.getElementById("lsUrl")||{}).value)||"").trim();
     if(!lsVideoKind(url)){say(T("الرابط ده مش مقبول — حط رابط فيديو يوتيوب (watch أو youtu.be أو Shorts) أو رابط مباشر بينتهي بـ .mp4","This link is not accepted — use a YouTube video link (watch, youtu.be or Shorts) or a direct link ending in .mp4"));return;}
-    row.video_url=url;row.theory_text=null;
+    const vtxt=(((document.getElementById("lsVideoText")||{}).value)||"").trim();
+    row.video_url=url;row.theory_text=vtxt?vtxt:null;
   }else{
     const txt=(((document.getElementById("lsText")||{}).value)||"").trim();
     if(!txt){say(T("اكتب نص النظرية أولًا.","Write the theory text first."));return;}
@@ -15651,7 +15674,7 @@ function lsRenderCustomCourse(c){
      ${c.org?`<p style="margin-top:6px"><b>${T("تقديم:","Presented by:")} ${escHTML(c.org)}</b></p>`:`<p class="small" style="margin-top:6px">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}</p>`}
      ${c.desc?`<p style="margin-top:6px;line-height:1.85">${escHTML(c.desc)}</p>`:""}
      <p class="small" style="margin-top:6px">${c.passH?`<span class="chip l1">${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}</p>
-     ${mine?`<p class="small" style="margin-top:10px">${T("كود الانضمام اللي تبعته لطلابك:","The join code you send your students:")}</p><div class="czcode">${escHTML(c.code||"—")}</div><button class="btn block" id="csManage2" style="margin-top:8px">${T("إدارة الكورس في مساحة المنظمات","Manage the course in the Organizations workspace")}</button><button class="btn block" id="csLessons2" style="margin-top:8px">${T("محاضرات الكورس وتقدم الطلاب","Course lectures & student progress")}</button>`:""}
+     ${mine?`<p class="small" style="margin-top:10px">${T("كود الانضمام اللي تبعته لطلابك:","The join code you send your students:")}</p><div class="czcoderow"><div class="czcode">${escHTML(c.code||"—")}</div><button class="btn sm" data-czcopy="${escHTML(c.code||"")}">${T("نسخ الكود","Copy code")}</button></div><button class="btn block" id="csManage2" style="margin-top:8px">${T("إدارة الكورس في مساحة المنظمات","Manage the course in the Organizations workspace")}</button><button class="btn block" id="csLessons2" style="margin-top:8px">${T("محاضرات الكورس وتقدم الطلاب","Course lectures & student progress")}</button>`:""}
      <div id="csCustomMain" style="margin-top:14px"><p class="small">${T("جارٍ تحميل محاضرات الكورس…","Loading the course lectures…")}</p></div>
    </div>`;
   const mg=document.getElementById("csManage2");if(mg)mg.onclick=()=>{showScreen("scr-teacher");czOpenManage(c.id);};
@@ -15824,23 +15847,28 @@ function lsRenderVideoView(ctx){
   const basePct=Math.max(0,Math.min(100,Math.floor(prog.watched_pct||0)));
   LS_VID={sid:c.sid,lessonId:l.id,max:basePct,basePct:basePct,baseInit:false,intervals:[],duration:0,lastT:null,lastSaved:basePct,savedCompleted:!!prog.completed,completed:!!prog.completed,doneToast:!!prog.completed,player:null,timer:null,videoEl:null,kind:kind?kind.type:null};
   const written=String(l.theory_text||l.description||l.desc||"").trim();
-  const writtenHTML=written?`<div class="ls-lesson-body">${written.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(x=>`<p>${escHTML(x).replace(/\n/g,"<br>")}</p>`).join("")}</div>`:"";
+  const writtenHTML=written?`<div class="ls-lesson-body ls-video-text">${written.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(x=>`<p>${escHTML(x).replace(/\n/g,"<br>")}</p>`).join("")}</div>`:"";
   body.innerHTML=`<div class="card ls-lesson-card">
-    <button class="btn sm" id="lsBackPath">→ ${T("ارجع لمسار الكورس","Back to the course path")}</button>
-    <div class="ls-video-shell"><div class="lsframe" id="lsFrame"></div></div>
+    <div class="ls-video-shell" id="lsVideoShell"><div class="lsframe" id="lsFrame"></div><button type="button" class="ls-fs-btn" id="lsFsBtn">⛶ ${T("ملء الشاشة","Fullscreen")}</button></div>
     <div class="ls-lesson-text">
       <h2>🎥 ${escHTML(l.title||"")}</h2>
       <p class="small ls-kindline"><span class="chip l1">${T("محاضرة فيديو","Video lesson")}</span></p>
-      ${writtenHTML}
       <div class="ls-watch-box">
         <div class="ls-watch-head"><span class="small" style="margin:0">${T("شاهدت ","You watched ")}<b id="lsWatchPct">${AR(LS_VID.max)}${LANG==="en"?"%":"٪"}</b>${T(" من المحاضرة"," of the lecture")}</span><span class="ls-watch-state ${LS_VID.completed?"done":""}" id="lsWatchState">${LS_VID.completed?T("تمت المشاهدة ✓","Watched ✓"):T("جارية المشاهدة","Watching")}</span></div>
         <div class="lsprog ${LS_VID.completed?"done":""}" id="lsWatchProg"><i id="lsWatchBar" style="width:${LS_VID.max}%"></i></div>
         <p class="small ls-watch-note" id="lsDoneLbl">${LS_VID.completed?T("أكملت هذه المحاضرة ✓","You completed this lecture ✓"):T("المحاضرة بتتعلم مكتملة لما تشاهد ٩٠٪ منها على الأقل فعليًا. التقديم السريع فوق أجزاء لم تشاهدها لا يحتسب من المشاهدة.","The lecture is marked complete once you have actually watched at least 90 percent of it. Skipping ahead over parts you have not watched does not count toward your watched time.")}</p>
       </div>
-      <p class="small ls-source-link">${T("لو الفيديو ما اشتغلش هنا، تقدر تفتحه من مصدره من الرابط ده. المشاهدة خارج المشغل هنا لا تحتسب في تقدمك.","If the video does not play here, you can open it at its source from this link. Watching outside the player here does not count toward your progress.")} <a href="${escHTML(l.video_url||"#")}" target="_blank" rel="noopener" dir="ltr">${escHTML(l.video_url||"")}</a></p>
+      ${writtenHTML}
+      <button class="btn sm" id="lsBackPath" style="margin-top:18px">→ ${T("ارجع لمسار الكورس","Back to the course path")}</button>
     </div>
   </div>`;
   const bk=document.getElementById("lsBackPath");if(bk)bk.onclick=lsBackToPath;
+  const fsb=document.getElementById("lsFsBtn");
+  if(fsb)fsb.onclick=()=>{const sh=document.getElementById("lsVideoShell");if(!sh)return;try{
+    if(document.fullscreenElement||document.webkitFullscreenElement){if(document.exitFullscreen)document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen();}
+    else if(sh.requestFullscreen)sh.requestFullscreen();
+    else if(sh.webkitRequestFullscreen)sh.webkitRequestFullscreen();
+  }catch(e){}};
   const frame=document.getElementById("lsFrame");if(!frame)return;
   if(kind&&kind.type==="mp4"){
     frame.innerHTML=`<video id="lsVideoEl" controls playsinline src="${escHTML(l.video_url||"")}"></video>`;
@@ -15859,7 +15887,7 @@ function lsRenderVideoView(ctx){
     frame.innerHTML=`<iframe id="lsYtFrame" src="https://www.youtube-nocookie.com/embed/${kind.id}?enablejsapi=1&rel=0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen title="${escHTML(l.title||"")}"></iframe>`;
     lsYtSetup();
   }else{
-    frame.innerHTML=`<p class="small" style="color:#fff;padding:16px;line-height:1.8">${T("رابط الفيديو ده مش قابل للعرض هنا. استخدم رابط المصدر اللي تحت عنوان المحاضرة.","This video link cannot be embedded here. Use the source link below the lecture title.")}</p>`;
+    frame.innerHTML=`<p class="small" style="color:#fff;padding:16px;line-height:1.8">${T("رابط الفيديو ده مش قابل للتشغيل هنا.","This video link cannot be played here.")}</p>`;
   }
 }
 function lsYtSetup(){
@@ -16423,7 +16451,7 @@ html[dir="ltr"] .notice{line-height:1.7}
 /* 4 — graceful breaking: no spill at 360–430px, codes break anywhere */
 p,li,h1,h2,h3,h4,td,th{overflow-wrap:break-word}
 #theoryPanel,details.th .body,#infoBody{overflow-wrap:break-word}
-.czcode,.vfcode,.vfcodeshow b,.mycode .code{overflow-wrap:anywhere}
+.vfcode,.vfcodeshow b,.mycode .code{overflow-wrap:anywhere}
 .invitem>span,.invitem>b{min-width:0;overflow-wrap:anywhere}
 .tierrow>span{min-width:0;overflow-wrap:break-word}
 /* 5 — tabular figures on every remaining numeric surface */
