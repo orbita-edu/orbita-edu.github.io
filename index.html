@@ -10855,7 +10855,8 @@ async function sbRehydrateLedgers(uid){
    Runs ONLY from sbEnterWithSession — i.e. for a registered user with a
    live server session, right after sign-in hydration completes; guests
    (local/guest entry paths) never reach it. It fetches the user's UNREAD
-   rows from the server `notifications` table, oldest first, and shows each
+   rows of GIFT kinds only (gift_gems / gift_frame / gift_bundle) from the
+   server `notifications` table, oldest first, and shows each
    as a celebratory gift popup, one at a time; a row is marked read
    (is_read = true) only AFTER its popup has been shown, so a gift is
    never announced twice. ANY failure — table missing, RLS refusal,
@@ -10895,14 +10896,19 @@ function sbGiftPopup(text){
     }catch(e){res();}
   });
 }
+const SB_GIFT_KINDS=["gift_gems","gift_frame","gift_bundle"];
 async function sbCheckGiftNotifications(){
   if(SB_GIFT_NOTIF_DONE)return;SB_GIFT_NOTIF_DONE=true;
   try{
     if(!sbServerSession())return;
-    const r=await sbCall(SB.from("notifications").select("id,kind,payload,is_read,created_at").eq("is_read",false).order("created_at",{ascending:true}).limit(20));
+    const r=await sbCall(SB.from("notifications").select("id,kind,payload,is_read,created_at").eq("is_read",false).in("kind",SB_GIFT_KINDS).order("created_at",{ascending:true}).limit(20));
     if(!r||r.error||!Array.isArray(r.data))return;
     for(const n of r.data){
       if(!n||n.is_read)continue;
+      /* Only gift kinds may ever be consumed here: the notifications table
+         also carries non-gift (e.g. owner) notifications, and those must
+         never be shown as gifts nor marked read by this sweep. */
+      if(SB_GIFT_KINDS.indexOf(n.kind)===-1)continue;
       const text=sbGiftNotifText(n);
       if(text)await sbGiftPopup(text);
       try{await sbCall(SB.from("notifications").update({is_read:true}).eq("id",n.id));}catch(e){}
