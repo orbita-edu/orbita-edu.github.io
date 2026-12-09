@@ -99547,6 +99547,327 @@ try{
 try{if(is83())render83();}catch(e){}
 })();
 </script>
+
+<style id="fs83Styles">
+/* ===== Exp 83 ONLY: Lab System V2 fullscreen workspace =====
+   The shell exists only while experiment 83's bench is on stage.
+   Every rule is scoped under body.fs83, which the script below adds
+   on bench entry and removes on every exit path, so no other
+   experiment and no other screen can inherit any of this. */
+#expStage .fs83-shell{display:none}
+body.fs83{padding-bottom:0}
+body.fs83 #scr-exp{transform:none!important;animation:none!important}
+body.fs83 .bnav{display:none!important}
+body.fs83 #orbiFab{display:none!important}
+body.fs83 #scr-exp .wrap{max-width:none;padding:0}
+body.fs83 #scr-exp .topbar,body.fs83 #expSteps,body.fs83 #backToTheoryBtn,
+body.fs83 #phaseBar,body.fs83 #labMission,body.fs83 #dailyModBanner{display:none!important}
+body.fs83 #expStage{background:transparent;border:none;box-shadow:none;padding:0;margin:0;border-radius:0}
+body.fs83 .fs83-stage .lab-top{display:none!important}
+body.fs83 #expStage .fs83-shell{display:flex;position:fixed;inset:0;z-index:40;background:var(--bg);flex-direction:column}
+.fs83-top{flex:0 0 auto;min-height:52px;display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.fs83-title{flex:1;min-width:0;font-weight:800;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs83-prog{flex:0 0 auto}
+.fs83-exit{flex:0 0 auto;min-height:44px}
+.fs83-main{flex:1;min-height:0;display:grid;gap:10px;padding:10px;grid-template-areas:"stage centre tools";grid-template-columns:272px minmax(0,1fr) 198px}
+.fs83-main.dock-open{grid-template-areas:"stage centre tools dock";grid-template-columns:272px minmax(0,1fr) 198px minmax(330px,440px)}
+.fs83-rail-stage{grid-area:stage}
+.fs83-centre{grid-area:centre}
+.fs83-rail-tools{grid-area:tools}
+.fs83-dock{grid-area:dock}
+.fs83-rail{display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;min-width:0}
+.fs83-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.fs83-card h3{margin:0 0 8px;font-size:.98rem;color:var(--teal-d)}
+.fs83-card #focState{font-size:.86rem;line-height:1.85;color:var(--ink);margin:0}
+.fs83-gates{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.fs83-gate{display:flex;gap:7px;align-items:baseline;font-size:.86rem;line-height:1.7;color:var(--muted)}
+.fs83-gate.ok{color:var(--teal-d)}
+.fs83-sgrp{font-weight:700;margin:10px 0 5px;font-size:.9rem;color:var(--ink)}
+.fs83-sgrp:first-child{margin-top:0}
+.fs83-srow{display:flex;align-items:center;gap:8px;width:100%;background:var(--surface2);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font:inherit;font-size:.88rem;color:var(--ink);cursor:pointer;min-height:44px;text-align:start}
+.fs83-srow:hover{border-color:var(--teal)}
+.fs83-srow.on{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--surface))}
+.fs83-snum{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem}
+.fs83-srow .grow{flex:1;min-width:0}
+.fs83-sstat{flex:0 0 auto;font-size:.8rem;color:var(--teal-d);font-weight:700}
+.fs83-centre{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;overflow:hidden}
+.fs83-centre #focScene{flex:1;min-height:0;display:flex}
+.fs83-centre #focScene svg{width:100%;height:100%;display:block}
+.fs83-recrow{flex:0 0 auto}
+body.fs83 .fs83-recrow #focTblBtn{display:none!important}
+.fs83-centre #focHint{flex:0 0 auto;max-height:20%;overflow-y:auto;margin-bottom:0}
+.fs83-centre #expFeedback{flex:0 0 auto;overflow-y:auto;max-height:30%}
+.fs83-tool{width:100%;min-height:52px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px}
+.fs83-tool.on{border-color:var(--teal);color:var(--teal-d);background:color-mix(in srgb,var(--teal) 12%,var(--surface))}
+.fs83-tool .fs83-badge{background:var(--teal);color:#fff;border-radius:99px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;padding:0 6px}
+.fs83-rail-tools #labInstrBtn{width:100%;min-height:52px;flex:0 0 auto}
+.fs83-orbi{margin-top:auto;flex:0 0 auto;display:flex;align-items:center;gap:10px;width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer;text-align:start;min-height:64px}
+.fs83-orbi:hover{border-color:var(--teal)}
+.fs83-orbi-img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:0 0 auto}
+.fs83-orbi b{font-size:1rem;display:block;line-height:1.3}
+.fs83-orbi small{color:var(--muted);font-size:.78rem;line-height:1.4;display:block}
+.fs83-dock{display:none;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;flex-direction:column;min-height:0;min-width:0}
+.fs83-dock.open{display:flex}
+.fs83-dock-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.fs83-dock-close{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;cursor:pointer;flex:0 0 auto}
+.fs83-dock-body{overflow-y:auto;padding:10px 12px;min-height:0}
+.fs83-dock-body h3{margin-top:2px}
+.fs83-scrim{display:none}
+@media (max-width:1023px){
+  .fs83-main,.fs83-main.dock-open{grid-template-areas:"centre" "tools" "stage";grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);overflow-y:auto}
+  .fs83-centre{overflow:visible}
+  .fs83-centre #focScene{flex:0 0 auto;width:100%;aspect-ratio:720/500}
+  .fs83-centre #focHint{max-height:none;overflow:visible}
+  .fs83-centre #expFeedback{max-height:none;overflow:visible}
+  .fs83-rail-tools{flex-direction:row;flex-wrap:wrap;overflow:visible}
+  .fs83-rail-tools .fs83-tool{flex:1 1 28%;width:auto}
+  .fs83-rail-tools #labInstrBtn{flex:1 1 28%;width:auto}
+  .fs83-orbi{margin-top:0;flex:1 1 100%}
+  .fs83-rail-stage{overflow:visible}
+  .fs83-dock{display:flex;visibility:hidden;pointer-events:none;position:fixed;inset-inline:0;bottom:0;top:auto;z-index:75;max-height:68dvh;border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .25s ease,visibility 0s linear .25s}
+  .fs83-dock.open{visibility:visible;pointer-events:auto;transform:translateY(0);transition:transform .25s ease}
+  .fs83-dock-body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .fs83-scrim.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:74}
+}
+@media (prefers-reduced-motion:reduce){.fs83-dock{transition:none}}
+</style>
+<script>
+"use strict";
+/* =====================================================================
+   Exp 83 ONLY (Lab System V2, pilot): the fullscreen workspace.
+   Additive and confined to experiment 83: it wraps the desktop
+   workspace hook so that, for this bench alone, the stage is rebuilt
+   as a fullscreen three-zone workspace: a slim top bar (exit, title,
+   stage progress), a stage-and-samples rail, the bench scene centred
+   as large as the viewport allows, a tools rail (table and graph
+   panel buttons, instructions, a compact Orbi entry), and the bench's
+   own table and graph blocks re-homed as panels: a dock beside the
+   bench on desktop, a bottom sheet on mobile. The bench engine
+   (LAB_FOC, buildFocBench, focExtract, paintFocData, gates,
+   tolerances, scoring, sample logic) is not touched: every node the
+   builder creates is only re-parented, never rebuilt, and every
+   reading still lands in the same table and graph through the same
+   paint path. Every other experiment keeps the existing workspace
+   exactly as it is, and leaving the lab removes the body class that
+   scopes every style above, with no residue.
+   ===================================================================== */
+(function(){
+var panel83=null,curSession83=null,railObs83=null,railRaf83=false;
+function L83(ar,en){return (typeof LANG!=="undefined"&&LANG==="en")?en:ar;}
+function TT(ar,en){return (typeof T==="function")?T(ar,en):L83(ar,en);}
+function NUM(n){try{return (typeof AR==="function")?AR(n):String(n);}catch(e){return String(n);}}
+function is83Session(s){return !!(s&&s.exp&&s.exp.n===83);}
+function focEls(){
+  var st=document.getElementById("expStage");if(!st)return null;
+  return {stage:st,scene:st.querySelector("#focScene"),state:st.querySelector("#focState"),
+    tbl:st.querySelector("#focTblPanel"),data:st.querySelector("#focData"),
+    hint:st.querySelector("#focHint"),rec:st.querySelector("#focRec"),
+    instr:st.querySelector("#labInstrBtn")};
+}
+function applyPanel83(){
+  var els=focEls();if(!els)return;
+  if(els.tbl)els.tbl.style.display=panel83==="table"?"":"none";
+  if(els.data)els.data.style.display=panel83==="graph"?"":"none";
+  try{if(curSession83&&curSession83.bench)curSession83.bench.tblOpen=(panel83==="table");}catch(e){}
+  var dock=document.getElementById("fs83Dock"),main=document.getElementById("fs83Main"),
+      scrim=document.getElementById("fs83Scrim"),bT=document.getElementById("fs83BtnTable"),
+      bG=document.getElementById("fs83BtnGraph"),title=document.getElementById("fs83DockTitle");
+  if(dock)dock.classList.toggle("open",!!panel83);
+  if(main)main.classList.toggle("dock-open",!!panel83);
+  if(scrim)scrim.classList.toggle("open",!!panel83);
+  if(bT){bT.classList.toggle("on",panel83==="table");bT.setAttribute("aria-pressed",panel83==="table"?"true":"false");}
+  if(bG){bG.classList.toggle("on",panel83==="graph");bG.setAttribute("aria-pressed",panel83==="graph"?"true":"false");}
+  if(title)title.textContent=panel83==="table"?TT("جدول القراءات","Readings table"):panel83==="graph"?TT("الرسم والاستخراج","Graph and extraction"):"";
+}
+function svgTap83(x,y){
+  var svg=document.getElementById("foc2Svg");if(!svg)return;
+  var r=svg.getBoundingClientRect();if(!r.width||!r.height)return;
+  var sc=Math.min(r.width/720,r.height/500);
+  var cx=r.left+(r.width-720*sc)/2+x*sc, cy=r.top+(r.height-500*sc)/2+y*sc;
+  try{svg.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,clientX:cx,clientY:cy,pointerId:983,button:0}));}catch(e){}
+}
+function fitSample83(el,ix){
+  var s=curSession83;if(!s||!s.bench)return;
+  if(s.bench.mode!==el){svgTap83(626,78);setTimeout(function(){svgTap83(120,48+ix*28+13);},120);}
+  else svgTap83(120,48+ix*28+13);
+}
+function refreshRail83(){
+  var s=curSession83;if(!s||!s.bench||!Array.isArray(s.bench.sL))return;
+  var b=s.bench;
+  try{
+    if(typeof focState!=="function"||typeof focExtract!=="function")return;
+    var smp=b.mode==="lens"?b.sL[b.ixL]:b.sM[b.ixM];
+    var ex=focExtract(smp.runs,smp.f,b.mode),g=ex.gates;
+    var prog=document.getElementById("fs83Prog");
+    if(prog)prog.textContent=TT("قياسات محسوبة ","Counted runs ")+NUM(g.counted)+" / "+NUM(6);
+    var gates=document.getElementById("fs83Gates");
+    if(gates){
+      var rows=[
+        [TT("قياسات محسوبة","Counted runs")+" "+NUM(g.counted)+" / "+NUM(6),g.counted>=6],
+        [TT("أبعاد جسم مختلفة","Distinct object distances")+" "+NUM(g.distinct)+" / "+NUM(6),g.distinct>=6],
+        [TT("الانتشار: أكبر بعد 1.6 مرة أصغرها على الأقل","Spread: the largest distance at least 1.6 times the smallest"),!!g.spread],
+        [TT("قياس قريب: بعد لا يتجاوز ضعف البعد البؤري","A near run: a distance not exceeding twice the focal length"),!!g.anchor]
+      ];
+      gates.innerHTML=rows.map(function(r){return '<div class="fs83-gate'+(r[1]?" ok":"")+'"><span aria-hidden="true">'+(r[1]?"✓":"•")+"</span><span>"+r[0]+"</span></div>";}).join("");
+    }
+    var list=document.getElementById("fs83Samples");
+    if(list){
+      var html="";
+      [["lens",TT("العدسة المحدبة","Convex lens")],["mirror",TT("المرآة المقعرة","Concave mirror")]].forEach(function(grp){
+        var arr=grp[0]==="lens"?b.sL:b.sM;
+        html+='<div class="fs83-sgrp">'+grp[1]+"</div>";
+        arr.forEach(function(sm,i){
+          var e2=focExtract(sm.runs,sm.f,grp[0]);
+          var fitted=b.mode===grp[0]&&((grp[0]==="lens"?b.ixL:b.ixM)===i);
+          var cnt=sm.runs.filter(function(r){return r.counted;}).length;
+          var stat=fitted?TT("مركّبة الآن","Fitted now"):e2.ok?TT("مكتملة","Complete"):TT("محسوبة ","Counted ")+NUM(cnt)+" / "+NUM(6);
+          html+='<button type="button" class="fs83-srow'+(fitted?" on":"")+'" data-el="'+grp[0]+'" data-ix="'+i+'"><span class="fs83-snum">'+NUM(i+1)+'</span><span class="grow" dir="ltr">f = '+sm.f+' cm</span><span class="fs83-sstat">'+stat+"</span></button>";
+        });
+      });
+      list.innerHTML=html;
+      list.querySelectorAll(".fs83-srow").forEach(function(btn){
+        btn.onclick=function(){fitSample83(btn.getAttribute("data-el"),+btn.getAttribute("data-ix"));};
+      });
+    }
+    var badge=document.getElementById("fs83TblCount");
+    if(badge)badge.textContent=NUM(smp.runs.length);
+  }catch(e){}
+}
+function openOrbi83(){
+  var fab=document.getElementById("orbiFab");if(!fab)return;
+  var r=fab.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  ["pointerdown","pointerup"].forEach(function(tp){
+    try{fab.dispatchEvent(new PointerEvent(tp,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:991,button:0}));}catch(e){}
+  });
+}
+function applyFs83(session){
+  curSession83=session;
+  var els=focEls();if(!els||!els.scene)return;
+  var stage=els.stage;
+  if(stage.querySelector(".fs83-shell")){refreshRail83();return;}
+  panel83=null;
+  document.body.classList.add("fs83");
+  stage.classList.add("fs83-stage");
+  stage.classList.remove("ws-on");
+  var shell=document.createElement("div");shell.className="fs83-shell";
+  var top=document.createElement("div");top.className="fs83-top";
+  var exit=document.createElement("button");exit.type="button";exit.className="btn ghost sm fs83-exit";
+  exit.textContent=TT("خروج من المعمل","Exit the lab");
+  exit.onclick=function(){var b=document.getElementById("backToTheoryBtn");if(b)b.click();};
+  var title=document.createElement("div");title.className="fs83-title";
+  var tt=document.getElementById("expTitle");title.textContent=tt?tt.textContent:"";
+  var prog=document.createElement("span");prog.className="chip fs83-prog";prog.id="fs83Prog";
+  top.appendChild(exit);top.appendChild(title);top.appendChild(prog);
+  var main=document.createElement("div");main.className="fs83-main";main.id="fs83Main";
+  var railS=document.createElement("aside");railS.className="fs83-rail fs83-rail-stage";
+  var card1=document.createElement("div");card1.className="fs83-card";
+  var h1=document.createElement("h3");h1.textContent=TT("المرحلة الحالية","Current stage");card1.appendChild(h1);
+  if(els.state)card1.appendChild(els.state);
+  var gates=document.createElement("div");gates.id="fs83Gates";gates.className="fs83-gates";card1.appendChild(gates);
+  var card2=document.createElement("div");card2.className="fs83-card";
+  var h2=document.createElement("h3");h2.textContent=TT("العينات","Samples");card2.appendChild(h2);
+  var list=document.createElement("div");list.id="fs83Samples";card2.appendChild(list);
+  railS.appendChild(card1);railS.appendChild(card2);
+  var centre=document.createElement("section");centre.className="fs83-centre";
+  centre.appendChild(els.scene);
+  var recRow=els.rec?els.rec.parentElement:null;
+  if(recRow&&recRow!==stage){recRow.classList.add("fs83-recrow");centre.appendChild(recRow);}
+  if(els.hint)centre.appendChild(els.hint);
+  var fb=stage.querySelector("#expFeedback");if(fb)centre.appendChild(fb);
+  var railT=document.createElement("aside");railT.className="fs83-rail fs83-rail-tools";
+  var bT=document.createElement("button");bT.type="button";bT.className="btn fs83-tool";bT.id="fs83BtnTable";
+  bT.setAttribute("aria-pressed","false");
+  var bTlab=document.createElement("span");bTlab.textContent=TT("الجدول","Table");bT.appendChild(bTlab);
+  var badge=document.createElement("span");badge.className="fs83-badge";badge.id="fs83TblCount";badge.textContent=NUM(0);bT.appendChild(badge);
+  bT.onclick=function(){panel83=panel83==="table"?null:"table";applyPanel83();};
+  var bG=document.createElement("button");bG.type="button";bG.className="btn fs83-tool";bG.id="fs83BtnGraph";
+  bG.setAttribute("aria-pressed","false");
+  bG.textContent=TT("الرسم","Graph");
+  bG.onclick=function(){panel83=panel83==="graph"?null:"graph";applyPanel83();};
+  railT.appendChild(bT);railT.appendChild(bG);
+  if(els.instr)railT.appendChild(els.instr);
+  var orbi=document.createElement("button");orbi.type="button";orbi.className="fs83-orbi";orbi.id="fs83OrbiBtn";
+  var oimg=document.createElement("img");oimg.src="assets/orbi-fab.webp";oimg.alt="";oimg.className="fs83-orbi-img";
+  var otxt=document.createElement("span");
+  var ob=document.createElement("b");ob.textContent=TT("أوربي","Orbi");
+  var os=document.createElement("small");os.textContent=TT("اسأل أوربي عن خطوتك الجاية في التجربة دي","Ask Orbi about your next step in this experiment");
+  otxt.appendChild(ob);otxt.appendChild(os);
+  orbi.appendChild(oimg);orbi.appendChild(otxt);
+  orbi.onclick=openOrbi83;
+  railT.appendChild(orbi);
+  var dock=document.createElement("div");dock.className="fs83-dock";dock.id="fs83Dock";
+  var dhead=document.createElement("div");dhead.className="fs83-dock-head";
+  var dtitle=document.createElement("b");dtitle.id="fs83DockTitle";
+  var dclose=document.createElement("button");dclose.type="button";dclose.className="fs83-dock-close";
+  dclose.setAttribute("aria-label",TT("إغلاق اللوحة","Close the panel"));dclose.textContent="✕";
+  dclose.onclick=function(){panel83=null;applyPanel83();};
+  dhead.appendChild(dtitle);dhead.appendChild(dclose);
+  var dbody=document.createElement("div");dbody.className="fs83-dock-body";
+  if(els.tbl)dbody.appendChild(els.tbl);
+  if(els.data)dbody.appendChild(els.data);
+  dock.appendChild(dhead);dock.appendChild(dbody);
+  var swipeY=null;
+  dhead.addEventListener("pointerdown",function(e){swipeY=e.clientY;});
+  dhead.addEventListener("pointerup",function(e){if(swipeY!=null&&e.clientY-swipeY>56){panel83=null;applyPanel83();}swipeY=null;});
+  var scrim=document.createElement("div");scrim.className="fs83-scrim";scrim.id="fs83Scrim";
+  scrim.onclick=function(){panel83=null;applyPanel83();};
+  main.appendChild(railS);main.appendChild(centre);main.appendChild(railT);main.appendChild(dock);
+  shell.appendChild(top);shell.appendChild(main);shell.appendChild(scrim);
+  stage.appendChild(shell);
+  applyPanel83();
+  refreshRail83();
+  if(railObs83){try{railObs83.disconnect();}catch(e){}railObs83=null;}
+  if(els.state&&window.MutationObserver){
+    railObs83=new MutationObserver(function(){
+      if(railRaf83)return;railRaf83=true;
+      requestAnimationFrame(function(){railRaf83=false;refreshRail83();});
+    });
+    railObs83.observe(els.state,{childList:true,characterData:true,subtree:true});
+  }
+}
+function teardown83(){
+  document.body.classList.remove("fs83");
+  panel83=null;curSession83=null;
+  if(railObs83){try{railObs83.disconnect();}catch(e){}railObs83=null;}
+}
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&panel83){panel83=null;applyPanel83();}
+});
+try{
+  if(typeof applyWorkspace==="function"){
+    var prevWs83=applyWorkspace;
+    applyWorkspace=function(session){
+      if(is83Session(session)){try{applyFs83(session);return;}catch(e){}}
+      return prevWs83.apply(this,arguments);
+    };
+  }
+}catch(e){}
+try{
+  if(typeof showExpStep==="function"){
+    var prevStep83=showExpStep;
+    showExpStep=function(step){var r=prevStep83.apply(this,arguments);try{if(step!=="lab")teardown83();}catch(e){}return r;};
+  }
+}catch(e){}
+try{
+  if(typeof showScreen==="function"){
+    var prevScr83=showScreen;
+    showScreen=function(id){var r=prevScr83.apply(this,arguments);try{if(id!=="scr-exp")teardown83();}catch(e){}return r;};
+  }
+}catch(e){}
+try{
+  if(typeof renderLabInstructions==="function"){
+    var prevIns83=renderLabInstructions;
+    renderLabInstructions=function(){var r=prevIns83.apply(this,arguments);try{teardown83();}catch(e){}return r;};
+  }
+}catch(e){}
+try{
+  if(typeof openExp==="function"){
+    var prevOpenFs83=openExp;
+    openExp=function(n){var r=prevOpenFs83.apply(this,arguments);try{if(+n!==83)teardown83();}catch(e){}return r;};
+  }
+}catch(e){}
+})();
+</script>
 </body>
 
 
