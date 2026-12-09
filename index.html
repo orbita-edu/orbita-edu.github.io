@@ -99362,6 +99362,191 @@ try{dtRender();}catch(e){}
 })();
 </script>
 
+<style id="exp83ContractStyles">
+/* ===== Exp 83 ONLY: Lab System V2 prep contract cards + locked prediction ===== */
+.c83-card h2{font-size:1.24rem;font-weight:800;line-height:1.4;color:var(--teal-d);margin:0 0 10px}
+.c83-card p{font-size:1.05rem;line-height:1.95;margin:0;color:var(--ink)}
+html[dir="ltr"] .c83-card p{line-height:1.8}
+.c83-card ul{margin:6px 0 0;padding-inline-start:22px}
+.c83-card ul li{font-size:1.03rem;line-height:1.9;margin-bottom:5px;color:var(--ink)}
+html[dir="ltr"] .c83-card ul li{line-height:1.75}
+.c83-formula{border:1px solid var(--line);border-radius:14px;padding:14px 12px;margin:12px 0 4px;text-align:center;font-size:1.12rem;font-weight:700;color:var(--ink);background:var(--surface2)}
+.c83-opt{display:block;width:100%;text-align:start;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:13px 15px;margin-top:9px;font:inherit;font-size:1rem;font-weight:600;line-height:1.7;cursor:pointer;min-height:52px;color:var(--ink)}
+.c83-opt:hover{border-color:var(--teal)}
+.c83-opt.sel{background:var(--surface);background:color-mix(in srgb,var(--teal) 13%,var(--surface));border-color:var(--teal);color:var(--teal-d)}
+.c83-locknote{margin-top:12px;font-weight:700}
+#enterLabBtn:disabled{opacity:.5;cursor:not-allowed}
+@keyframes c83flash{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px var(--amber)}}
+.c83-flash{animation:c83flash .6s ease 2}
+@media (prefers-reduced-motion:reduce){.c83-flash{animation:none;outline:2px solid var(--amber)}}
+.c83-result{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;line-height:1.9}
+</style>
+<script>
+"use strict";
+/* =====================================================================
+   Exp 83 ONLY (Lab System V2, pilot step 2): prep contract + prediction.
+   Additive and confined to experiment 83: it restructures ONLY 83's
+   prep screen into Aim, Method, Learning objectives, Theory, Principle
+   (content re-sectioned from 83's existing goal, instructions and
+   theory entry, physics untouched), and locks 83's enter-lab action
+   behind one committed prediction, stored with the lab session and
+   shown back on the result screen next to the measured outcome.
+   The bench, its model, gates, tolerances, tables, graph and scoring
+   are not touched, and no other experiment's prep screen changes.
+   ===================================================================== */
+(function(){
+var PRED83=null;
+var PRED_Q={
+  ar:"عدسة محدبة بعدها البؤري 12 cm، وجسم واقف على بعد 24 cm منها، وهو ضعف البعد البؤري بالضبط. قبل ما تدخل المعمل: الصورة الحقيقية هتتكون فين؟",
+  en:"A convex lens has a focal length of 12 cm, and an object stands 24 cm from it, exactly twice the focal length. Before you enter the lab: where will the real image form?"};
+var PRED_OPTS=[
+  {ar:"على بعد 24 cm من العدسة، بحجم الجسم نفسه ومقلوبة",en:"24 cm from the lens, the same size as the object and inverted"},
+  {ar:"على بعد 12 cm من العدسة، عند البؤرة نفسها",en:"12 cm from the lens, at the focus itself"},
+  {ar:"مش هتتكون صورة حقيقية على شاشة أصلًا، لأن الصورة تقديرية",en:"No real image will form on a screen at all, because the image is virtual"}];
+function L83(ar,en){return (typeof LANG!=="undefined"&&LANG==="en")?en:ar;}
+function is83(){try{return !!(typeof curExp!=="undefined"&&curExp&&curExp.n===83);}catch(e){return false;}}
+function mkCard(id){var el=document.getElementById(id);if(el)return el;el=document.createElement("div");el.id=id;el.className="card c83-card";return el;}
+function predHTML(){
+  var opts=PRED_OPTS.map(function(o,i){return '<button type="button" class="c83-opt'+(PRED83&&PRED83.i===i?" sel":"")+'" data-pred83="'+i+'">'+(LANG==="en"?o.en:o.ar)+"</button>";}).join("");
+  return "<h2>"+L83("توقعك قبل الدخول","Your prediction before entering")+"</h2>"
+    +"<p>"+(LANG==="en"?PRED_Q.en:PRED_Q.ar)+"</p>"+opts
+    +'<p class="small" style="margin-top:10px">'+L83("اختيارك بيتحفظ مع جلستك، وبيظهر جنب نتيجتك المقاسة في شاشة النتيجة، ومش بيأثر على درجتك بأي شكل.","Your choice is stored with your session and shown next to your measured result on the result screen. It never affects your score in any way.")+"</p>"
+    +'<p class="small c83-locknote" id="exp83LockNote"></p>';
+}
+function render83(){
+  if(!is83()){hide83();return;}
+  var prep=document.getElementById("expPrep");if(!prep)return;
+  var goal=prep.querySelector(".prep-goal"),theory=document.getElementById("theoryPanel"),cta=prep.querySelector(".prep-cta");
+  var method=mkCard("exp83Method"),obj=mkCard("exp83Objectives"),princ=mkCard("exp83Principle"),pred=mkCard("exp83Predict");
+  [method,obj,princ,pred].forEach(function(el){el.style.display="";});
+  method.innerHTML="<h2>"+L83("الطريقة","Method")+"</h2><p>"
+    +L83("هتشتغل على منصة بصرية فيها قضيب مدرج من 0 إلى 100 cm بخطوات نصف سنتيمتر، وعنصر بصري واحد مركب في موضع ثابت: العدسة عند 50 cm والمرآة عند 92 cm. اللي هيتغير هو بعد الجسم، بتحريك الجسم المضيء بيدك على القضيب. واللي هيتقاس هو بعد الصورة، من موضع الشاشة وهي الصورة في أقصى حدة، فالأبعاد كلها فروق مواضع وقوف على المسطرة نفسها، ولا قراءة بتتكتب بيدك. العينات ثلاث عدسات محدبة وثلاث مرايا مقعرة، أبعادها البؤرية الاسمية 10 و12 و15 cm بترتيب يختلف كل جلسة، ولكل عينة جدولها ورسمها واستخراجها المحفوظة وحدها. لكل عينة هتجمع 6 قياسات محسوبة على الأقل عند ستة أبعاد جسم مختلفة، أكبرها لا يقل عن 1.6 مرة أصغرها، وبينها قياس واحد بعده لا يتجاوز ضعف البعد البؤري للعينة. إكمال عينة واحدة من العدسات وعينة واحدة من المرايا يحقق هدف التجربة.",
+    "You will work on an optical bench with a rail graduated from 0 to 100 cm in half centimetre steps, and one optical element fitted at a fixed position: the lens at 50 cm and the mirror at 92 cm. What varies is the object distance, by moving the illuminated object with your hand along the rail. What is measured is the image distance, from the position of the screen while the image is at its sharpest, so every distance is a difference of standing positions on the same ruler, and no reading is ever typed by hand. The samples are three convex lenses and three concave mirrors, of stated nominal focal lengths 10, 12 and 15 cm in an order that changes every session, and each sample keeps its own preserved table, graph and extraction. For each sample you will gather at least 6 counted runs at six different object distances, the largest at least 1.6 times the smallest, with one run among them whose distance does not exceed twice the focal length of the sample. Completing any one lens sample and any one mirror sample satisfies the goal of the experiment.")
+    +"</p>";
+  obj.innerHTML="<h2>"+L83("هتتعلم ايه","What you will learn")+"</h2><p>"
+    +L83("بنهاية التجربة هتقدر تعمل كل ده بنفسك:","By the end of the experiment you will be able to do all of this yourself:")
+    +"</p><ul>"
+    +"<li>"+L83("تكوّن صورة حقيقية حادة على شاشة بمطاردة الحدة بعينك، وتميّز موضع الحدة الوحيد عن البقع الضبابية حوله.","Form a sharp real image on a screen by chasing the sharpness with your eye, and tell the one sharp position apart from the blurred patches around it.")+"</li>"
+    +"<li>"+L83("تبني جدول بعد الجسم وبعد الصورة لعينة كاملة من مواضع الوقوف على المسطرة وحدها.","Build a full sample table of object distance and image distance from standing positions on the ruler alone.")+"</li>"
+    +"<li>"+L83("ترسم مقلوب بعد الصورة ضد مقلوب بعد الجسم، وتستخرج البعد البؤري من تقاطعي الخط مع المحورين، وتتحقق منه مرتين من رسم واحد.","Plot the reciprocal of the image distance against the reciprocal of the object distance, extract the focal length from the two intercepts of the line with the axes, and verify it twice from one plot.")+"</li>"
+    +"<li>"+L83("تفسّر ليه القياس الضبابي بيستبعد، وليه الجسم داخل البعد البؤري لا يعطي صورة حقيقية على أي شاشة.","Explain why a blurred run is excluded, and why an object inside the focal length gives no real image on any screen.")+"</li>"
+    +"<li>"+L83("تقارن البعد البؤري المستخرج بالاسمي المعلن للعينة، للعدسة المحدبة والمرآة المقعرة بنفس الطريقة ونفس القانون.","Compare the extracted focal length with the stated nominal of the sample, for the convex lens and the concave mirror by the same method and the same law.")+"</li>"
+    +"</ul>";
+  princ.innerHTML="<h2>"+L83("مبدأ العمل","Principle of work")+"</h2><p>"
+    +L83("القانون الحاكم واحد للعنصرين: معادلة العدسة الرقيقة والمرآة الكروية، مقلوب البعد البؤري يساوي مقلوب بعد الجسم زائد مقلوب بعد الصورة، باصطلاح أن الأبعاد الحقيقية موجبة. وطريق الاستخراج مبني على إعادة ترتيب القانون نفسه: مقلوب بعد الصورة يساوي مقلوب البعد البؤري ناقص مقلوب بعد الجسم، فالعلاقة بين المقلوبين خط مستقيم ميله سالب واحد، وتقاطعاه مع المحورين متساويان، وكل منهما هو مقلوب البعد البؤري نفسه: التقاطع الرأسي حالة جسم في اللانهاية صورته في البؤرة، والتقاطع الأفقي حالة صورة في اللانهاية جسمها في البؤرة. فالبعد البؤري المستخرج لعينتك هو متوسط القيمتين المقروءتين من التقاطعين، ويقارن بالبعد البؤري الاسمي المعلن للعينة.",
+    "One law governs both elements: the thin lens and spherical mirror equation, the reciprocal of the focal length equals the reciprocal of the object distance plus the reciprocal of the image distance, with the convention that real distances are positive. The extraction route is built on rearranging that same law: the reciprocal of the image distance equals the reciprocal of the focal length minus the reciprocal of the object distance, so the relation between the reciprocals is a straight line of slope minus one, whose two intercepts with the axes are equal, each of them the reciprocal of the focal length itself: the vertical intercept is the case of an object at infinity whose image is in the focus, and the horizontal intercept is the case of an image at infinity whose object is in the focus. So the extracted focal length of your sample is the mean of the two values read from the intercepts, compared with the stated nominal focal length of the sample.")
+    +'</p><div class="c83-formula" dir="ltr">1/f = 1/u + 1/v &nbsp;&nbsp; , &nbsp;&nbsp; 1/v = 1/f &#8722; 1/u</div>';
+  pred.innerHTML=predHTML();
+  if(goal&&goal.nextSibling!==method)prep.insertBefore(method,goal.nextSibling);
+  if(method.nextSibling!==obj)prep.insertBefore(obj,method.nextSibling);
+  if(theory){if(obj.nextSibling!==theory)prep.insertBefore(theory,obj.nextSibling);if(theory.nextSibling!==princ)prep.insertBefore(princ,theory.nextSibling);}
+  if(princ.nextSibling!==pred)prep.insertBefore(pred,princ.nextSibling);
+  if(cta&&pred.nextSibling!==cta)prep.insertBefore(cta,pred.nextSibling);
+  pred.querySelectorAll("[data-pred83]").forEach(function(b){b.onclick=function(){choosePred(+b.getAttribute("data-pred83"));};});
+  syncGate();
+}
+function hide83(){
+  ["exp83Method","exp83Objectives","exp83Principle","exp83Predict"].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display="none";});
+  if(!is83()){var btn=document.getElementById("enterLabBtn");if(btn){btn.disabled=false;btn.classList.remove("c83-locked");}}
+}
+function syncGate(){
+  var btn=document.getElementById("enterLabBtn");if(!btn)return;
+  if(is83()){
+    var ok=!!PRED83;
+    btn.disabled=!ok;btn.classList.toggle("c83-locked",!ok);
+    var note=document.getElementById("exp83LockNote");
+    if(note)note.textContent=ok
+      ?L83("اتحفظ توقعك، وزر دخول المعمل بقى مفتوح. تقدر تغيّر اختيارك قبل الدخول لو حبيت.","Your prediction is saved, and the enter lab button is now open. You can still change your choice before entering.")
+      :L83("زر دخول المعمل مقفول لحد ما تختار توقعًا واحدًا من الاختيارات اللي فوق، بضغطة واحدة.","The enter lab button stays locked until you choose one prediction from the options above, in a single tap.");
+  }else{btn.disabled=false;btn.classList.remove("c83-locked");}
+}
+function flashPred(){
+  var p=document.getElementById("exp83Predict");if(!p)return;
+  p.scrollIntoView({behavior:"smooth",block:"center"});
+  p.classList.remove("c83-flash");void p.offsetWidth;p.classList.add("c83-flash");
+}
+function choosePred(i){
+  PRED83={i:i,correct:i===0,choiceAr:PRED_OPTS[i].ar,choiceEn:PRED_OPTS[i].en,ts:Date.now()};
+  try{window.__pred83=PRED83;}catch(e){}
+  try{if(typeof LAB_SESSION!=="undefined"&&LAB_SESSION)LAB_SESSION.pred83=PRED83;}catch(e){}
+  render83();
+}
+function showPredResult(exp){
+  var fb=document.getElementById("expFeedback");if(!fb||document.getElementById("exp83Result"))return;
+  var rep=null;try{rep=(typeof S!=="undefined"&&S.reports)?S.reports[83]:null;}catch(e){}
+  if(rep){try{rep.pred83={i:PRED83.i,correct:PRED83.correct,choiceAr:PRED83.choiceAr,choiceEn:PRED83.choiceEn};}catch(e){}}
+  try{if(typeof LAB_SESSION!=="undefined"&&LAB_SESSION)LAB_SESSION.pred83=PRED83;}catch(e){}
+  var meta=rep&&rep.meta;
+  var meas=meta?L83("نتيجتك المقاسة في الجلسة دي: البعد البؤري المستخرج للعدسة "+meta.fLext+" cm (الاسمي "+meta.fL+" cm)، وللمرآة "+meta.fMext+" cm (الاسمي "+meta.fM+" cm).",
+    "Your measured outcome in this session: the extracted focal length of the lens is "+meta.fLext+" cm (nominal "+meta.fL+" cm), and of the mirror "+meta.fMext+" cm (nominal "+meta.fM+" cm)."):"";
+  var verdict=PRED83.correct
+    ?L83("والحكم على توقعك: اتفق مع القانون فعلًا. عند بعد بؤري 12 cm وبعد جسم 24 cm يعطي القانون بعد صورة 24 cm، وهي حالة تساوي البعدين والتكبير واحد، فالصورة حقيقية مقلوبة بحجم الجسم نفسه.",
+      "Verdict on your prediction: it agrees with the law. At a focal length of 12 cm and an object distance of 24 cm the law gives an image distance of 24 cm, the equal distances case with magnification one, so the image is real, inverted and the same size as the object.")
+    :L83("والحكم على توقعك: لم يتفق مع القانون. عند بعد بؤري 12 cm وبعد جسم 24 cm يعطي القانون بعد صورة 24 cm، وهي حالة تساوي البعدين والتكبير واحد، فالصورة حقيقية مقلوبة بحجم الجسم نفسه، لا عند البؤرة ولا تقديرية.",
+      "Verdict on your prediction: it does not agree with the law. At a focal length of 12 cm and an object distance of 24 cm the law gives an image distance of 24 cm, the equal distances case with magnification one, so the image is real, inverted and the same size as the object, neither at the focus nor virtual.");
+  var div=document.createElement("div");
+  div.className="c83-result";div.id="exp83Result";
+  div.innerHTML="<b>"+L83("توقعك قبل دخول المعمل: ","Your prediction before entering the lab: ")+"</b>"
+    +(LANG==="en"?PRED83.choiceEn:PRED83.choiceAr)+"<br>"
+    +(meas?meas+"<br>":"")+verdict+"<br>"
+    +'<span class="small">'+L83("التوقع للتأمل والمقارنة بس، ولا يدخل في درجتك بأي شكل.","The prediction is for reflection and comparison only, and plays no part in your score in any way.")+"</span>";
+  fb.appendChild(div);
+}
+/* ----- wiring: chained wrappers, Exp 83 guarded, everything else untouched ----- */
+try{
+  var btn=document.getElementById("enterLabBtn");
+  if(btn&&btn.onclick){
+    var prevBtn83=btn.onclick;
+    btn.onclick=function(){
+      if(is83()&&!PRED83){flashPred();return;}
+      var r=prevBtn83.apply(this,arguments);
+      try{setTimeout(function(){try{if(typeof LAB_SESSION!=="undefined"&&LAB_SESSION&&PRED83)LAB_SESSION.pred83=PRED83;}catch(e){}},60);}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+try{
+  if(typeof enterLab==="function"){
+    var prevEnter83=enterLab;
+    enterLab=function(){
+      if(is83()&&!PRED83){try{render83();}catch(e){}flashPred();return;}
+      return prevEnter83.apply(this,arguments);
+    };
+  }
+}catch(e){}
+try{
+  if(typeof openExp==="function"){
+    var prevOpen83=openExp;
+    openExp=function(n){
+      var r=prevOpen83.apply(this,arguments);
+      try{if(+n===83)render83();else hide83();}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+try{
+  if(typeof applyLang==="function"){
+    var prevLang83=applyLang;
+    applyLang=function(l){
+      var r=prevLang83.apply(this,arguments);
+      try{if(is83())render83();else hide83();}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+try{
+  if(typeof completeExp==="function"){
+    var prevComp83=completeExp;
+    completeExp=function(exp,score,explain){
+      var r=prevComp83.apply(this,arguments);
+      try{if(exp&&exp.n===83&&PRED83)showPredResult(exp);}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+try{if(is83())render83();}catch(e){}
+})();
+</script>
 </body>
 
 
