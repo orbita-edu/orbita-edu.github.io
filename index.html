@@ -12919,7 +12919,7 @@ function czCourseCard(c,showCode){
   const custom=c.type==="custom";
   const chip=custom?`<span class="chip l1">${T("كورس متكامل","Integrated course")}</span>`:`<span class="chip l0">${AR(tot)} ${T("تجربة","experiments")}</span>`;
   const byline=c.org?`<b>🏛 ${escHTML(c.org)}</b><br><span class="small">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}</span>`:`${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}`;
-  return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b>${chip}</div><p class="small" style="margin-top:4px">${byline}</p><div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${c.passH?`<span class="chip l1">🔒 ${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}${joined?`<span class="chip l0">✓ ${T("منضم","Joined")}</span>`:""}${showCode&&c.code?`<span class="chip" dir="ltr">${escHTML(c.code)}</span>`:""}</div><button class="btn block" data-course="${escHTML(czKey(c))}" style="margin-top:8px">${joined?T("افتح الكورس — كمّل من حيث وقفت","Open the course — continue where you left off"):T("افتح الكورس","Open the course")}</button></div>`;
+  return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b>${chip}</div><p class="small" style="margin-top:4px">${byline}</p><div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${c.passH?`<span class="chip l1">🔒 ${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}${joined?`<span class="chip l0">✓ ${T("منضم","Joined")}</span>`:""}${(typeof econChip==="function")?econChip(c):""}${showCode&&c.code?`<span class="chip" dir="ltr">${escHTML(c.code)}</span>`:""}</div><button class="btn block" data-course="${escHTML(czKey(c))}" style="margin-top:8px">${joined?T("افتح الكورس — كمّل من حيث وقفت","Open the course — continue where you left off"):T("افتح الكورس","Open the course")}</button></div>`;
 }
 function czMemberCount(c){const l=czStudentsOf(c).length;return Math.max(l,(c&&c._srvMembers)||0);}
 function czZone(){
@@ -13016,6 +13016,16 @@ renderTeacherHome=function(){try{czZone();}catch(e){}};
       if(!pw){say(T("الكورس ده مقفول بكلمة سر — اكتب كلمة السر اللي اداهالك معلمك.","This course is locked with a password — enter the password your teacher gave you."));return;}
       if(czHash(pw+"|"+(c.passSalt||c.code||""))!==c.passH){say(T("كلمة السر غلط — راجعها مع معلمك وحاول تاني.","Wrong password — check it with your teacher and try again."));return;}
     }
+    /* COURSE ECONOMY GATE: only after the code AND the password check out,
+       a paid course (price_gems > 0) with no unlock yet stops here for the
+       unlock screen — the membership insert below runs only when the gate
+       resolves true (unlocked now, already unlocked, free course, teacher /
+       owner, or the economy system absent, in which case econGateJoin
+       resolves true at once and this flow is exactly the old one). */
+    if(typeof econGateJoin==="function"){
+      const proceed=await econGateJoin(c);
+      if(!proceed)return;
+    }
     /* SERVER MODE: the membership row in course_members IS the enrolment —
        under RLS the student can only see the course's quizzes once that row
        exists, so the join is complete only when the insert lands. The real
@@ -13072,7 +13082,7 @@ function renderCourseScreen(){
   }
   const key=czKey(c),mine=czMine(c),owner=isOwnerSession(),enrolled=czEnrolled(key);
   if(!mine&&!owner&&!enrolled){
-    body.innerHTML=`<div class="card"><h2 style="margin-top:0">${escHTML(c.title||"")}</h2><p class="small">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")} — ${AR((c.exps||[]).length)} ${T("تجربة","experiments")}</p><p style="margin-top:10px">${T("الكورس ده خاص بطلاب هذه المنظمة. لو أنت من طلابها، انضم بكود الكورس (وكلمة السر لو مقفول) من قسم «الكورسات»، وبعدها هيفتح لك هنا بمحتواه مرتبًا خطوة بخطوة.","This course is private to this organization's students. If you are one of them, join with the course code (and password if locked) from the Courses section — then it opens here with its content ordered step by step.")}</p><button class="btn primary block" id="csGoHome">${T("ارجع للرئيسية للانضمام","Back to Home to join")}</button></div>`;
+    body.innerHTML=`<div class="card"><h2 style="margin-top:0">${escHTML(c.title||"")}</h2><p class="small">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")} — ${AR((c.exps||[]).length)} ${T("تجربة","experiments")}</p>${(typeof econGateHTML==="function")?econGateHTML(c):""}<p style="margin-top:10px">${T("الكورس ده خاص بطلاب هذه المنظمة. لو أنت من طلابها، انضم بكود الكورس (وكلمة السر لو مقفول) من قسم «الكورسات»، وبعدها هيفتح لك هنا بمحتواه مرتبًا خطوة بخطوة.","This course is private to this organization's students. If you are one of them, join with the course code (and password if locked) from the Courses section — then it opens here with its content ordered step by step.")}</p><button class="btn primary block" id="csGoHome">${T("ارجع للرئيسية للانضمام","Back to Home to join")}</button></div>`;
     const g=document.getElementById("csGoHome");if(g)g.onclick=()=>showScreen("scr-home");
     return;
   }
@@ -13142,7 +13152,7 @@ renderTcMine=function(){
     }
     return;
   }
-  m.innerHTML=cs.length?safeMap(cs,c=>`<div class="owrow"><span class="grow"><b>${escHTML(c.title||"")}</b> <span class="small">${AR((c.exps||[]).length)} ${T("تجربة","experiments")}</span> ${c.code?`<span class="chip" dir="ltr">${escHTML(c.code)}</span>`:""} ${c.passH?`<span class="chip l1">${T("بكلمة سر","Password")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}</span><button class="btn sm" data-tcopen="${c.id}">${T("فتح","Open")}</button><button class="btn sm" data-tcman="${c.id}">${T("إدارة","Manage")}</button><button class="btn sm" data-tcdel="${c.id}">${T("حذف","Delete")}</button></div>`).join("")
+  m.innerHTML=cs.length?safeMap(cs,c=>`<div class="owrow"><span class="grow"><b>${escHTML(c.title||"")}</b> <span class="small">${AR((c.exps||[]).length)} ${T("تجربة","experiments")}</span> ${c.code?`<span class="chip" dir="ltr">${escHTML(c.code)}</span>`:""} ${c.passH?`<span class="chip l1">${T("بكلمة سر","Password")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`} ${(typeof econChip==="function")?econChip(c):""}</span><button class="btn sm" data-tcopen="${c.id}">${T("فتح","Open")}</button><button class="btn sm" data-tcman="${c.id}">${T("إدارة","Manage")}</button><button class="btn sm" data-tcdel="${c.id}">${T("حذف","Delete")}</button></div>`).join("")
     :("<p class=\"small\">"+T("لسه ما أنشأتش أي كورس.","You have not created any course yet.")+"</p>");
   m.querySelectorAll("[data-tcopen]").forEach(b=>{b.onclick=()=>openCourse(+b.dataset.tcopen);});
   m.querySelectorAll("[data-tcman]").forEach(b=>{b.onclick=()=>czOpenManage(+b.dataset.tcman);});
@@ -13331,8 +13341,9 @@ async function czServerExtras(uid,role){
         ex.title=row.title;ex.exps=Array.isArray(row.exp_ids)?row.exp_ids:[];
         ex.code=row.join_code||"";ex.passH=row.pass_hash||"";ex.passSalt=row.pass_salt||"";
         ex.type=row.course_type||"platform";ex.org=row.org_name||"";ex.desc=row.description||"";
+        ex.priceGems=(typeof row.price_gems==="number"&&row.price_gems>0)?Math.floor(row.price_gems):0;
         ex.byName=tp.display_name||ex.byName||acct.name||acctKey;return;}
-      acct.courses.push({id:++CZ_SEQ,sid:row.id,title:row.title,exps:Array.isArray(row.exp_ids)?row.exp_ids:[],by:acctKey,byName:tp.display_name||acct.name||acctKey,code:row.join_code||"",passH:row.pass_hash||"",passSalt:row.pass_salt||"",type:row.course_type||"platform",org:row.org_name||"",desc:row.description||""});
+      acct.courses.push({id:++CZ_SEQ,sid:row.id,title:row.title,exps:Array.isArray(row.exp_ids)?row.exp_ids:[],by:acctKey,byName:tp.display_name||acct.name||acctKey,code:row.join_code||"",passH:row.pass_hash||"",passSalt:row.pass_salt||"",type:row.course_type||"platform",org:row.org_name||"",desc:row.description||"",priceGems:(typeof row.price_gems==="number"&&row.price_gems>0)?Math.floor(row.price_gems):0});
     });
     /* REPLACE, don't merge (same rule as site_config): a server course that
        is ABSENT from this response no longer exists server-side, so it must
@@ -16842,7 +16853,7 @@ function jcRenderPreview(){
     <div class="row between"><b>${escHTML(c.title||"")}</b>${custom?`<span class="chip l1">${T("كورس متكامل","Integrated course")}</span>`:`<span class="chip l0">${AR((c.exps||[]).length)} ${T("تجربة","experiments")}</span>`}</div>
     ${byline}
     ${c.desc?`<p class="small" style="margin-top:4px">${escHTML(c.desc)}</p>`:""}
-    <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${c.passH?`<span class="chip l1">🔒 ${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}${joined?`<span class="chip l0">✓ ${T("منضم","Joined")}</span>`:mine?`<span class="chip l0">${T("ده كورسك","Your course")}</span>`:""}</div>
+    <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${c.passH?`<span class="chip l1">🔒 ${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}${(typeof econChip==="function")?econChip(c):""}${joined?`<span class="chip l0">✓ ${T("منضم","Joined")}</span>`:mine?`<span class="chip l0">${T("ده كورسك","Your course")}</span>`:""}</div>
   </div>`;
   if(pw)pw.style.display=c.passH?"":"none";
   if(jb)jb.style.display="";
@@ -16866,6 +16877,279 @@ function jcDoSearch(){
   const ce=document.getElementById("jcCode");
   if(ce)ce.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();jcDoSearch();}});
 })();
+
+/* ================= COURSE ECONOMY — prices in gems, unlock gate on enrolment =================
+   Client side of Server Batch 2b (live on the server):
+   - courses.price_gems (integer, default 0; 0 means free) rides every
+     server course row into the local course object as c.priceGems.
+   - RPC unlock_course(p_course): one transaction writes the course_unlocks
+     row and the gems debit; a second call answers already_unlocked and
+     debits nothing; the course's teacher and the owner are exempt.
+   - RPC owner_set_course_price(p_course, p_price): owner-only.
+   BOOT PROBE discipline, the same as the daily-tasks system: on load the
+   client calls unlock_course with the all-zero course id, a call that can
+   never charge (no such course exists, so the RPC can only answer about
+   the course). The function answering AT ALL proves the economy exists;
+   only a missing-function answer (PGRST202 / could not find the function /
+   42883) turns the whole price UI off for the session cycle. While the
+   probe has not said «ok», ECON.on stays false and every price surface
+   renders nothing — enrolment then behaves exactly as before this build.
+   The student's own unlocks are read from course_unlocks (RLS: own rows
+   only) and the balance shown at the gate is the fresh sum over the
+   student's own gems_ledger rows, the same source the RPC computes from. */
+const ECON={on:false,booted:false,booting:false,tryAt:0,unlocks:new Set(),unlockBusy:false};
+function econServer(){return (typeof SESSION!=="undefined")&&(SESSION.mode==="user"||SESSION.mode==="owner")&&(typeof sbServerSession==="function")&&sbServerSession();}
+async function econProbe(){
+  let r;
+  try{r=await sbCall(SB.rpc("unlock_course",{p_course:"00000000-0000-0000-0000-000000000000"}));}
+  catch(e){return "retry";} /* sb-timeout and friends: transient */
+  if(r&&r.error){
+    const m=((r.error.message)?String(r.error.message):"")+" "+((r.error.code)?String(r.error.code):"");
+    if(/could not find the function|PGRST202|42883/i.test(m))return "missing";
+    if(/not_signed_in/i.test(m))return "defer";
+    if(/permission denied|42501/i.test(m))return "defer";
+    if(/course/i.test(m))return "ok"; /* the function answered about the course: it exists */
+    return "retry";
+  }
+  const d=r?r.data:null;
+  if(d&&typeof d==="object"&&d.status==="not_signed_in")return "defer";
+  return "ok";
+}
+async function econLoadUnlocks(){
+  try{
+    const r=await sbCall(SB.from("course_unlocks").select("course_id").eq("user_id",SESSION.uid).limit(500));
+    if(r&&!r.error&&Array.isArray(r.data))ECON.unlocks=new Set(r.data.map(x=>String(x.course_id)));
+    else if(r&&r.error)console.error("[course-economy] course_unlocks load failed:",r.error);
+  }catch(e){console.error("[course-economy] course_unlocks load failed:",e);}
+}
+async function econBoot(){
+  if(ECON.booted||ECON.booting)return;
+  if(!econServer())return;
+  if(ECON.tryAt&&Date.now()-ECON.tryAt<15000)return;
+  ECON.tryAt=Date.now();ECON.booting=true;
+  try{
+    const v=await econProbe();
+    if(v==="missing"){ECON.on=false;ECON.booted=true;}
+    else if(v==="ok"){
+      ECON.on=true;ECON.booted=true;
+      await econLoadUnlocks();
+      econRefresh();
+    }
+    /* "defer" / "retry": ECON.booted stays false, so the session-ready
+       chain and the next renderHome probe again once the session lands. */
+  }catch(e){/* transient: a later renderHome retries */}
+  ECON.booting=false;
+}
+function econRefresh(){
+  try{czZone();}catch(e){}
+  try{if(typeof currentScreen!=="undefined"&&currentScreen==="scr-course")renderCourseScreen();}catch(e){}
+  try{if(typeof currentScreen!=="undefined"&&currentScreen==="scr-teacher"&&typeof CZ_MANAGE_ID!=="undefined"&&CZ_MANAGE_ID!=null)czOpenManage(CZ_MANAGE_ID);}catch(e){}
+}
+/* ---------- price display: catalogue chip + course-page gate line ---------- */
+function econChip(c){
+  if(!ECON.on||!c)return "";
+  const p=+c.priceGems||0;
+  if(p<=0)return `<span class="chip l0">${T("مجاني","Free")}</span>`;
+  if(c.sid&&ECON.unlocks.has(String(c.sid)))return `<span class="chip l0">✓ ${T("مفتوح","Unlocked")}</span>`;
+  return `<span class="chip l1">${AR(p)} ${T("جيم","gems")}</span>`;
+}
+function econGateHTML(c){
+  if(!ECON.on||!c)return "";
+  const p=+c.priceGems||0;
+  if(p<=0)return `<p style="margin-top:10px"><span class="chip l0">${T("مجاني","Free")}</span> <span class="small">${T("الكورس ده مجاني — الانضمام بيه بالكود بس.","This course is free — joining it is by code only.")}</span></p>`;
+  if(c.sid&&ECON.unlocks.has(String(c.sid)))return `<p style="margin-top:10px"><span class="chip l0">✓ ${T("مفتوح","Unlocked")}</span> <span class="small">${T("الكورس ده مفتوح لك بالفعل — انضم بالكود من قسم «الكورسات» وهيفتح لك على طول من غير أي دفع تاني.","This course is already unlocked for you — join with the code from the Courses section and it opens right away, with no further payment.")}</span></p>`;
+  return `<p style="margin-top:10px"><span class="chip l1">${AR(p)} ${T("جيم","gems")}</span> <span class="small">${T("الكورس ده مدفوع: بيفتح بدفع سعره بالجيمز مرة واحدة وانت بتنضم بالكود، وبعدها بيبقى مفتوح لك على طول.","This course is paid: it unlocks by paying its price in gems once, while you join with the code, and then stays open to you for good.")}</span></p>`;
+}
+/* ---------- the enrolment gate: price check AFTER code + password ---------- */
+function econGateApplies(c){
+  return !!(ECON.on&&c&&c.sid&&(+c.priceGems||0)>0&&(typeof czMine!=="function"||!czMine(c))&&!(typeof isOwnerSession==="function"&&isOwnerSession())&&!ECON.unlocks.has(String(c.sid)));
+}
+async function econBalance(){
+  try{
+    if(econServer()){
+      const r=await sbCall(SB.from("gems_ledger").select("amount").eq("user_id",SESSION.uid).limit(4000));
+      if(r&&!r.error&&Array.isArray(r.data))return r.data.reduce((s,x)=>s+(+x.amount||0),0);
+    }
+  }catch(e){}
+  return (typeof S!=="undefined"&&typeof S.gems==="number")?S.gems:0;
+}
+function econGateJoin(c){
+  return new Promise(resolve=>{
+    if(!econGateApplies(c)){resolve(true);return;}
+    (async()=>{
+      const bal=await econBalance();
+      econShowUnlock(c,bal,resolve);
+    })().catch(()=>resolve(false));
+  });
+}
+function econShowUnlock(c,bal,resolve){
+  const pv=document.getElementById("jcPreview");
+  if(!pv){resolve(false);return;}
+  const price=+c.priceGems||0;
+  const short=Math.max(0,price-bal);
+  const can=short<=0;
+  pv.innerHTML=`<div style="border:1px solid var(--amber);border-radius:12px;padding:12px;background:var(--surface2)">
+    <div class="row between"><b>${T("فتح الكورس بالجيمز","Unlock the course with gems")}</b><span class="chip l1">${AR(price)} ${T("جيم","gems")}</span></div>
+    <p style="margin-top:6px"><b>${escHTML(c.title||"")}</b></p>
+    <p class="small" style="margin-top:4px">${T("الكورس ده مدفوع: فتحه بيتدفع مرة واحدة بالجيمز وانت بتنضم، وبعدها بيبقى مفتوح لك على طول بكل دروسه واختباراته وتقدّمك فيه.","This course is paid: unlocking is paid once in gems while you join, and afterwards it stays open to you for good, with all its lessons, quizzes and your progress in it.")}</p>
+    <div style="margin-top:8px">
+      <div class="row between"><span class="small">${T("سعر الكورس","Course price")}</span><b>${AR(price)} ${T("جيم","gems")}</b></div>
+      <div class="row between" style="margin-top:4px"><span class="small">${T("رصيدك الحالي من الجيمز","Your current gem balance")}</span><b>${AR(bal)} ${T("جيم","gems")}</b></div>
+      ${can?"":`<div class="row between" style="margin-top:4px"><span class="small">${T("ينقصك","You are short")}</span><b style="color:var(--red)">${AR(short)} ${T("جيم","gems")}</b></div>`}
+    </div>
+    ${can?"":`<p class="small" style="margin-top:8px">${T("رصيدك مش كافي لفتح الكورس ده دلوقتي. بتكسب الجيمز من سلسلة الدخول اليومية، ومهام اليوم، والترقية بين الرتب، ودعوة الأصدقاء — ارجع وافتح الكورس لما رصيدك يكفي سعره.","Your balance is not enough to unlock this course yet. You earn gems from the daily login streak, the daily tasks, climbing the tiers, and inviting friends — come back and unlock the course once your balance covers its price.")}</p>`}
+    <div class="row" style="margin-top:10px;gap:8px">
+      <button class="btn primary grow" id="econUnlockBtn" ${can?"":"disabled"}>${T("افتح الكورس بـ ","Unlock the course for ")}${AR(price)} ${T("جيم","gems")}</button>
+      <button class="btn" id="econUnlockCancel">${T("إلغاء","Cancel")}</button>
+    </div>
+    <p class="small" id="econUnlockMsg" style="margin-top:6px;min-height:1em"></p>
+  </div>`;
+  const msg=document.getElementById("econUnlockMsg");
+  const cancel=document.getElementById("econUnlockCancel");
+  if(cancel)cancel.onclick=()=>{try{jcRenderPreview();}catch(e){}resolve(false);};
+  const btn=document.getElementById("econUnlockBtn");
+  if(btn)btn.onclick=async()=>{
+    if(ECON.unlockBusy)return;
+    ECON.unlockBusy=true;
+    btn.disabled=true;if(cancel)cancel.disabled=true;
+    btn.textContent=T("جارٍ فتح الكورس…","Unlocking the course…");
+    try{
+      const r=await sbCall(SB.rpc("unlock_course",{p_course:c.sid}));
+      if(r&&r.error){
+        if(msg)msg.textContent=(typeof sbErrText==="function")?sbErrText(r.error):String((r.error&&r.error.message)||r.error);
+        resolve(false);return;
+      }
+      const d=r?r.data:null;
+      const st=(d&&typeof d==="object")?String(d.status||""):(typeof d==="string"?d:"");
+      if(st==="already_unlocked"){
+        ECON.unlocks.add(String(c.sid));
+        if(msg)msg.textContent=T("الكورس مفتوح لك أصلًا — بنكمّل انضمامك من غير أي خصم جديد.","The course is already unlocked for you — completing your joining with no new charge.");
+        resolve(true);return;
+      }
+      if(st==="insufficient"||st==="insufficient_balance"||st==="insufficient_funds"||st==="not_enough_gems"){
+        const nb=(d&&typeof d==="object"&&typeof d.balance==="number")?d.balance:bal;
+        const sh=Math.max(0,price-nb);
+        if(msg)msg.textContent=T("رصيدك مش كافي: ينقصك ","Your balance is not enough: you are short ")+AR(sh)+T(" جيم. بتكسب الجيمز من سلسلة الدخول اليومية، ومهام اليوم، والترقية بين الرتب، ودعوة الأصدقاء."," gems. You earn gems from the daily login streak, the daily tasks, climbing the tiers, and inviting friends.");
+        resolve(false);return;
+      }
+      if(st==="banned"){
+        if(msg)msg.textContent=T("حسابك موقوف حاليًا، فمش ممكن فتح كورسات مدفوعة دلوقتي — الانضمام ما اكتملش وما اتخصمش أي جيم.","Your account is currently suspended, so paid courses cannot be unlocked right now — joining did not complete and no gems were charged.");
+        resolve(false);return;
+      }
+      if(st===""||st==="unlocked"||st==="ok"||st==="success"){
+        ECON.unlocks.add(String(c.sid));
+        if(d&&typeof d==="object"&&typeof d.balance==="number")S.gems=d.balance;
+        else S.gems=Math.max(0,(S.gems||0)-price);
+        try{if(typeof refreshGemUI==="function")refreshGemUI();}catch(e){}
+        resolve(true);return;
+      }
+      if(msg)msg.textContent=T("السيرفر رد بحالة غير متوقعة: ","The server answered with an unexpected status: ")+st+T(" — الانضمام ما اكتملش، وما اتخصمش أي جيم."," — joining did not complete, and no gems were charged.");
+      resolve(false);
+    }catch(e){
+      if(msg)msg.textContent=(typeof sbErrText==="function")?sbErrText(e):String((e&&e.message)||e);
+      resolve(false);
+    }finally{ECON.unlockBusy=false;}
+  };
+}
+/* ---------- owner: price control (manage panel + course page) ---------- */
+function econPriceBoxHTML(c){
+  const p=+c.priceGems||0;
+  return `<h4 style="margin:0 0 4px">${T("سعر الكورس بالجيمز","Course price in gems")}</h4>
+  <p class="small">${T("السعر الحالي: ","Current price: ")}<b class="econ-price-cur">${p>0?(AR(p)+" "+T("جيم","gems")):T("مجاني","Free")}</b></p>
+  <label class="fldlbl" style="margin-top:8px">${T("سعر جديد (٠ يعني مجاني)","New price (0 means free)")}</label>
+  <div class="row" style="gap:8px"><input class="fld econ-price-in" type="number" min="0" step="1" inputmode="numeric" dir="ltr" style="max-width:170px" value="${p}"><button class="btn primary econ-price-save" type="button">${T("حفظ السعر","Save price")}</button></div>
+  <p class="small econ-price-msg" style="margin-top:6px;min-height:1em"></p>
+  <p class="small">${T("الطالب بيدفع السعر ده مرة واحدة بالجيمز وهو بينضم بالكود، وبعدها الكورس بيبقى مفتوح له على طول. تغيير السعر بيأثر على اللي هينضموا بعد كده بس، والمنضمون أصلًا مش بيتأثروا.","A student pays this price once in gems while joining with the code, and the course then stays open to them for good. Changing the price affects only students who join afterwards; students already in are never affected.")}</p>`;
+}
+function econWirePriceBox(root,c){
+  if(!root)return;
+  const inp=root.querySelector(".econ-price-in"),btn=root.querySelector(".econ-price-save"),msg=root.querySelector(".econ-price-msg"),cur=root.querySelector(".econ-price-cur");
+  if(!inp||!btn)return;
+  btn.onclick=async()=>{
+    const say=t=>{if(msg)msg.textContent=t;};
+    const raw=String(inp.value||"").trim();
+    if(!/^\d+$/.test(raw)){say(T("اكتب سعرًا صحيحًا: صفر أو رقم كامل موجب، من غير كسور ولا علامات ولا حروف — السعر ما اتحفظش.","Enter a valid price: zero or a whole positive number, with no fractions, signs or letters — the price was not saved."));return;}
+    const price=parseInt(raw,10);
+    if(!c.sid){say(T("الكورس ده لسه مش محفوظ على السيرفر — السعر بيتحفظ على السيرفر، فاستنى لما الكورس يتزامن وحاول تاني.","This course is not saved on the server yet — the price is stored on the server, so wait until the course syncs and try again."));return;}
+    if(btn.disabled)return;
+    btn.disabled=true;btn.textContent=T("جارٍ الحفظ…","Saving…");
+    try{
+      const r=await sbCall(SB.rpc("owner_set_course_price",{p_course:c.sid,p_price:price}));
+      if(r&&r.error){say((typeof sbErrText==="function")?sbErrText(r.error):String((r.error&&r.error.message)||r.error));return;}
+      const d=r?r.data:null;
+      const st=(d&&typeof d==="object")?String(d.status||""):(typeof d==="string"?d:"");
+      if(st&&st!=="ok"&&st!=="updated"&&st!=="success"&&st!=="price_set"){say(T("السيرفر رفض حفظ السعر: ","The server refused to save the price: ")+st);return;}
+      c.priceGems=price;
+      if(cur)cur.textContent=price>0?(AR(price)+" "+T("جيم","gems")):T("مجاني","Free");
+      say(T("اتحفظ السعر: ","Price saved: ")+(price>0?(AR(price)+" "+T("جيم","gems")):T("الكورس بقى مجاني","the course is now free"))+T(" — الطلاب بيشوفوه من دلوقتي."," — students see it from now on."));
+      try{czZone();}catch(e){}
+      try{if(typeof renderTcMine==="function")renderTcMine();}catch(e){}
+    }catch(e){say((typeof sbErrText==="function")?sbErrText(e):String((e&&e.message)||e));}
+    finally{btn.disabled=false;btn.textContent=T("حفظ السعر","Save price");}
+  };
+}
+function econRenderManagePrice(id){
+  if(!ECON.on||!(typeof isOwnerSession==="function"&&isOwnerSession()))return;
+  const body=document.getElementById("tcManBody");if(!body)return;
+  if(body.querySelector(".econ-price-box"))return;
+  const c=(typeof myCourses==="function")?myCourses().find(x=>x.id===id):null;
+  if(!c)return;
+  const box=document.createElement("div");
+  box.className="econ-price-box";
+  box.style.cssText="margin-top:14px;border-top:1px solid var(--line);padding-top:12px";
+  if(!c.sid){
+    box.innerHTML=`<h4 style="margin:0 0 4px">${T("سعر الكورس بالجيمز","Course price in gems")}</h4><p class="small">${T("الكورس ده لسه مش محفوظ على السيرفر — أول ما يتزامن مع حسابك الأونلاين هتقدر تحط له سعر من هنا.","This course is not saved on the server yet — once it syncs with your online account you can set its price here.")}</p>`;
+  }else{
+    box.innerHTML=econPriceBoxHTML(c);
+  }
+  body.appendChild(box);
+  if(c.sid)econWirePriceBox(box,c);
+}
+function econRenderCoursePriceCard(){
+  if(!ECON.on||!(typeof isOwnerSession==="function"&&isOwnerSession()))return;
+  if((typeof QZ_TAKE!=="undefined"&&QZ_TAKE)||(typeof LS_VIEW!=="undefined"&&LS_VIEW)||(typeof CERT_VIEW!=="undefined"&&CERT_VIEW))return;
+  const body=document.getElementById("csBody");if(!body)return;
+  if(body.querySelector(".econ-price-box"))return;
+  const c=(typeof CZ_CUR!=="undefined"&&CZ_CUR)?czByKey(CZ_CUR):null;
+  if(!c||!c.sid)return;
+  const card=document.createElement("div");
+  card.className="card econ-price-box";
+  card.style.marginTop="12px";
+  card.innerHTML=econPriceBoxHTML(c);
+  body.appendChild(card);
+  econWirePriceBox(card,c);
+}
+/* wiring: wrappers only, chained onto the current functions */
+const _omEcon=czOpenManage;
+czOpenManage=function(id){
+  _omEcon(id);
+  try{econRenderManagePrice(id);}catch(e){}
+};
+const _rcsEcon=renderCourseScreen;
+renderCourseScreen=function(){
+  _rcsEcon();
+  try{econRenderCoursePriceCard();}catch(e){}
+};
+const _lscEcon=lsRenderCustomCourse;
+lsRenderCustomCourse=function(c){
+  _lscEcon(c);
+  try{econRenderCoursePriceCard();}catch(e){}
+};
+if(typeof renderHome==="function"){const _rhEcon=renderHome;renderHome=function(){_rhEcon();try{econBoot();}catch(e){}};}
+if(typeof sbLoadExtras==="function"){const _leEcon=sbLoadExtras;sbLoadExtras=async function(uid,role){await _leEcon(uid,role);try{ECON.booted=false;ECON.on=false;ECON.tryAt=0;ECON.unlocks=new Set();await econBoot();}catch(e){}};}
+try{econBoot();}catch(e){}
+/* test hook (harness): economy state + fixture renders, so driven checks can
+   prove the probe-off hiding, the price badge math and the unlock screen's
+   numbers without a signed-in priced-course fixture. */
+window.__econTest={
+  state:function(){return {on:ECON.on,booted:ECON.booted,unlocks:Array.from(ECON.unlocks)};},
+  setOn:function(v){ECON.on=!!v;ECON.booted=true;try{econRefresh();}catch(e){}},
+  chip:function(c){return econChip(c);},
+  gate:function(c){return econGateHTML(c);},
+  math:function(price,balance){price=+price||0;balance=+balance||0;return {price:price,balance:balance,shortfall:Math.max(0,price-balance),canAfford:balance>=price};},
+  setUnlocks:function(ids){ECON.unlocks=new Set((ids||[]).map(String));},
+  showUnlock:function(price,balance){econShowUnlock({title:T("كورس تجريبي","Fixture course"),sid:"00000000-0000-0000-0000-000000000001",priceGems:+price||0},+balance||0,function(){});return !!document.getElementById("econUnlockBtn");}
+};
 
 /* ---------- THEORY SECTIONS AS ACCORDIONS (entry screen + catalog) ----------
    theoryBlock is the ONE renderer behind every on-screen theory: the
