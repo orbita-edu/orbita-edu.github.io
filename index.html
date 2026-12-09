@@ -98040,8 +98040,11 @@ html[dir="ltr"] .stat span{font-size:.74rem;line-height:1.35}
    tables the platform already uses (course_lessons, course_quizzes,
    course_quiz_results, lesson_progress, exp_requests, certificates).
 
-   1) THE UNIFIED LECTURE. A lecture is ONE course_lessons row of kind
-      "lecture" whose theory_text carries a JSON step list. The student
+   1) THE UNIFIED LECTURE. A lecture is ONE course_lessons row whose
+      theory_text carries a JSON step list (written as kind "lecture",
+      falling back to kind "theory" when the server's original kind check
+      rejects it — readers detect lectures by the step JSON, not the kind).
+      The student
       walks the steps IN ORDER, exactly as the organization built them:
         theory  — written explanation (with rendered equations)
         video   — a video that plays inside the platform
@@ -98364,7 +98367,13 @@ const ORG_STEP_META={
 };
 function orgStepName(t){const m=ORG_STEP_META[t];return m?(LANG==="en"?m.en:m.ar):t;}
 function orgParseSteps(lesson){
-  if(!lesson||lesson.kind!=="lecture")return null;
+  /* A unified lecture is recognised by its step JSON, NOT by the kind
+     column: the server's course_lessons table was created for the original
+     kinds only ("video"/"theory") and rejects kind "lecture" with a check
+     violation (23514), so orgSaveLecture falls back to storing unified
+     lectures under kind "theory" with the JSON in theory_text. Detection
+     by content keeps both storage forms working. */
+  if(!lesson)return null;
   try{const j=JSON.parse(lesson.theory_text||"");if(j&&Array.isArray(j.steps))return j.steps;}catch(e){}
   return null;
 }
@@ -98393,8 +98402,8 @@ lsRenderBuilder=function(body,c,lessons){
     if(LS_DEL_ARM===l.id){
       return "<div class=\"owrow\"><span class=\"grow\"><b>"+escHTML(l.title||"")+"</b><br><span class=\"small\" style=\"color:var(--red);font-weight:700\">"+T("متأكد من حذف هذه المحاضرة؟","Delete this lecture?")+"</span></span><button class=\"btn sm primary\" data-lsdelok=\""+l.id+"\">"+T("نعم، احذف","Yes, delete")+"</button><button class=\"btn sm\" data-lsdelno=\"1\">"+T("إلغاء","Cancel")+"</button></div>";
     }
-    const badge=l.kind==="lecture"?"🧩":(l.kind==="video"?"🎥":"📖");
-    const sub=l.kind==="lecture"?("<br><span class=\"orgchips\">"+orgStepSummary(steps)+"</span>"):"";
+    const badge=steps?"🧩":(l.kind==="video"?"🎥":"📖");
+    const sub=steps?("<br><span class=\"orgchips\">"+orgStepSummary(steps)+"</span>"):"";
     return "<div class=\"owrow\"><span class=\"czbadge\">"+AR(i+1)+"</span><span class=\"grow\"><b>"+badge+" "+escHTML(l.title||"")+"</b>"+sub+"</span><span class=\"lsrowbtns\"><button class=\"btn sm\" data-lsup=\""+l.id+"\" "+(i===0?"disabled":"")+" aria-label=\"up\">↑</button><button class=\"btn sm\" data-lsdn=\""+l.id+"\" "+(i===lessons.length-1?"disabled":"")+" aria-label=\"down\">↓</button><button class=\"btn sm\" data-orgedit=\""+l.id+"\">"+T("تعديل","Edit")+"</button><button class=\"btn sm\" data-lsdel=\""+l.id+"\">"+T("حذف","Delete")+"</button></span></div>";
   }).join("");
   body.innerHTML=(rows||"<p class=\"small\">"+T("لسه ما فيش محاضرات — ضيف أول محاضرة موحّدة من الزر اللي تحت.","No lectures yet — add the first unified lecture with the button below.")+"</p>")
@@ -98410,7 +98419,7 @@ lsRenderBuilder=function(body,c,lessons){
   body.querySelectorAll("[data-orgedit]").forEach(function(b){
     b.onclick=function(){
       const l=lessons.find(function(x){return x.id===b.dataset.orgedit;});if(!l)return;
-      if(l.kind==="lecture"){
+      if(orgParseSteps(l)){
         const steps=orgParseSteps(l)||[];
         ORG_ED={id:l.id,title:l.title||"",steps:JSON.parse(JSON.stringify(steps))};
         lsRenderBuilder(body,c,lessons);
@@ -98430,7 +98439,7 @@ function orgPatchLegacyList(body,lessons){
   try{
     body.querySelectorAll("[data-lsedit]").forEach(function(b){
       const l=lessons.find(function(x){return x.id===b.dataset.lsedit;});
-      if(l&&l.kind==="lecture"){b.disabled=true;b.title=T("المحاضرات الموحّدة بتتعدل من قائمة المحاضرات","Unified lectures are edited from the lecture list");}
+      if(l&&orgParseSteps(l)){b.disabled=true;b.title=T("المحاضرات الموحّدة بتتعدل من قائمة المحاضرات","Unified lectures are edited from the lecture list");}
     });
     const back=document.createElement("button");
     back.className="btn block";back.style.marginTop="10px";
@@ -98518,7 +98527,12 @@ function orgQuestionEditorHTML(q,qi,si){
 }
 function orgRenderEditor(body,c,lessons){
   const ed=ORG_ED;if(!ed)return;
-  try{if($id("orgEdSteps"))orgEdCollect();}catch(e){}
+  /* NO orgEdCollect() here: every structural handler (add/delete question,
+     add/delete choice, add/move/delete step) already collects from the DOM
+     BEFORE mutating ORG_ED and then calls this render. Collecting again at
+     render entry would re-read the pre-mutation DOM and silently revert the
+     mutation — that double-collect is exactly why «+ سؤال جديد» appeared to
+     do nothing: the pushed question was wiped by the second collect. */
   body.innerHTML="<button class=\"btn sm\" id=\"orgEdBack\">"+T("→ كل المحاضرات","← All lectures")+"</button>"
     +"<h3 style=\"margin:12px 0 2px\">"+(ed.id?T("تعديل المحاضرة الموحّدة","Edit the unified lecture"):T("محاضرة موحّدة جديدة","New unified lecture"))+"</h3>"
     +"<p class=\"small\">"+T("ابنِ المحاضرة خطوة خطوة بالترتيب اللي الطالب هيمشي بيه. كل خطوة تضيفها بتظهر له، وكل خطوة ما تضيفهاش بتتخطى.","Build the lecture step by step, in the order the student will walk. Every step you add appears to them; every step you skip is skipped.")+"</p>"
@@ -98581,11 +98595,34 @@ async function orgSaveLecture(c,lessons){
   const row={course_id:c.sid,title:ed.title.trim(),kind:"lecture",video_url:null,theory_text:JSON.stringify({v:2,steps:ed.steps})};
   const btn=$id("orgEdSave");if(btn){btn.disabled=true;btn.style.opacity=.6;}
   try{
-    let r;
-    if(ed.id)r=await sbCall(SB.from("course_lessons").update(row).eq("id",ed.id));
-    else{row.sort=lessons.length?Math.max.apply(null,lessons.map(function(l){return l.sort||0;}))+1:0;r=await sbCall(SB.from("course_lessons").insert(row));}
-    if(r&&r.error){say(sbErrText(r.error));return;}
-  }catch(e){say(sbErrText(e));return;}
+    if(!ed.id)row.sort=lessons.length?Math.max.apply(null,lessons.map(function(l){return l.sort||0;}))+1:0;
+    const writeRow=async function(rw){
+      if(ed.id)return sbCall(SB.from("course_lessons").update(rw).eq("id",ed.id));
+      return sbCall(SB.from("course_lessons").insert(rw));
+    };
+    let r=await writeRow(row);
+    if(r&&r.error){
+      /* capture the REAL PostgREST error (code/message/details/hint) in the
+         console instead of letting sbErrText swallow it behind the generic
+         «server error» line — this is the diagnostic trail for any future
+         save failure. */
+      console.error("[org-lecture] course_lessons save failed:",r.error);
+      /* The live server's course_lessons kind check predates the unified
+         lecture and accepts only the original kinds ("video"/"theory"):
+         kind "lecture" is rejected with 23514 (check_violation). Retry the
+         same row ONCE under kind "theory" — the step JSON in theory_text is
+         what every reader detects (orgParseSteps), so the lecture behaves
+         identically, and if the server's check is ever extended the primary
+         "lecture" write simply succeeds first. */
+      const em=String((r.error.code||"")+" "+(r.error.message||"")+" "+(r.error.details||"")+" "+(r.error.hint||""));
+      if(/23514|check/i.test(em)){
+        const retry=Object.assign({},row,{kind:"theory"});
+        const r2=await writeRow(retry);
+        if(r2&&r2.error){console.error("[org-lecture] fallback save (kind=theory) also failed:",r2.error);say(sbErrText(r2.error));return;}
+        r=r2;
+      }else{say(sbErrText(r.error));return;}
+    }
+  }catch(e){console.error("[org-lecture] course_lessons save threw:",e);say(sbErrText(e));return;}
   finally{if(btn){btn.disabled=false;btn.style.opacity=1;}}
   /* requested simulations go to the owner as build requests */
   try{
@@ -98612,7 +98649,7 @@ let ORG_PLAY=null;
 const _orgLsLV=lsRenderLessonView;
 lsRenderLessonView=function(){
   const ctx=(typeof lsCurrentLesson==="function")?lsCurrentLesson():null;
-  if(ctx&&ctx.l&&ctx.l.kind==="lecture"){orgOpenPlay(ctx);return;}
+  if(ctx&&ctx.l&&orgParseSteps(ctx.l)){orgOpenPlay(ctx);return;}
   _orgLsLV();
 };
 function orgOpenPlay(ctx){
@@ -98785,7 +98822,7 @@ lsFillCustomCourse=async function(c){
     const d=LS_DATA[c.sid];if(!d)return;
     main.querySelectorAll("[data-lsopen2]").forEach(function(b){
       const l=d.lessons.find(function(x){return x.id===b.dataset.lsopen2;});
-      if(l&&l.kind==="lecture"){
+      if(l&&orgParseSteps(l)){
         b.textContent=T("افتح المحاضرة","Open the lecture");
         const row=b.closest(".owrow"),bold=row?row.querySelector("b"):null;
         if(bold&&bold.textContent.indexOf("🧩")<0)bold.textContent="🧩 "+(l.title||"");
