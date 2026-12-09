@@ -11691,14 +11691,40 @@ if(_riSb){
       sbCall(SB.from("exp_requests").insert({teacher_id:SESSION.uid,topic:last.topic,level:last.level,notes:last.notes||"",status:"pending"})).catch(()=>{});
     }
   });
-  /* owner role toggles update profiles.role on the server */
+  /* owner role toggles run through the server function owner_set_role.
+     profiles has NO owner UPDATE policy for other people's rows (only
+     self-update), so the old direct profiles.role write silently matched
+     0 rows: the panel showed the new role while the server never saved
+     it. The RPC accepts only 'student' | 'teacher' — a demotion is sent
+     as 'student', never the panel's local 'user' label. The button's own
+     handler has already flipped acc.role optimistically by the time this
+     delegated listener runs, so on ANY server error the owner gets a
+     clear alert and the shown role is restored to its real value,
+     re-read from the server (falling back to the pre-toggle value only
+     if that re-read itself fails). */
   document.addEventListener("click",e=>{
     const b=e.target&&e.target.closest?e.target.closest("[data-roletgl]"):null;
     if(!b||!sbServerSession())return;
     const acc=ACCOUNTS[b.dataset.roletgl];
-    if(!acc||!acc._uid)return;
-    const role=acc.role==="teacher"?"teacher":"student";
-    sbCall(SB.from("profiles").update({role:role}).eq("id",acc._uid)).catch(()=>{});
+    if(!acc||!acc._uid||acc.role==="owner")return;
+    const pRole=acc.role==="teacher"?"teacher":"student";
+    (async()=>{
+      let rpcErr=null;
+      try{
+        const r=await sbCall(SB.rpc("owner_set_role",{p_user:acc._uid,p_role:pRole}));
+        if(!r||r.error)rpcErr=(r&&r.error)||new Error("owner-set-role-empty");
+      }catch(err){rpcErr=err;}
+      if(!rpcErr)return;
+      const msg=T("تعذّر تغيير الدور على السيرفر — التغيير ما اتحفظش، والدور المعروض رجع لقيمته الحقيقية من السيرفر. حاول مرة أخرى.","Could not change the role on the server — the change was not saved, and the shown role was restored to its real value from the server. Please try again.");
+      if(typeof toast==="function"){try{toast(msg,true);}catch(_){}}
+      let real=null;
+      try{
+        const pr=await sbCall(SB.from("profiles").select("role").eq("id",acc._uid).single());
+        if(pr&&!pr.error&&pr.data&&pr.data.role)real=pr.data.role;
+      }catch(_){}
+      acc.role=real==="teacher"?"teacher":real==="owner"?"owner":real?"user":(pRole==="teacher"?"user":"teacher");
+      try{fillOwnerPanel();}catch(_){}
+    })();
   });
 })();
 /* ---------- real leaderboard: all users, aggregated on the server ----------
