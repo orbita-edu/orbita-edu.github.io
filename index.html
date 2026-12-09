@@ -98721,6 +98721,21 @@ function orgWireDone(ctx,steps,i){
     orgRenderPlay(ctx,steps);window.scrollTo(0,0);
   };
 }
+function orgExpGoal(exp){
+  /* The experiment's goal text, read exactly the way openExp paints it on
+     the experiment screen (EN_G in English, exp.goal otherwise). There is
+     NO global expGoal(): the only function of that name lives inside the
+     Orbi assistant's IIFE, so the sim step calling expGoal(exp) threw a
+     ReferenceError while its HTML string was being built — the
+     #orgStepBody assignment never ran and the step rendered as a blank
+     white area with no open/complete controls, locking the whole lecture
+     (defect 1 of the 2026-12-10 organisations re-test). Read the goal
+     directly here instead, and never let a lookup throw into the render. */
+  try{
+    if(LANG==="en")return (typeof EN_G!=="undefined"&&EN_G[exp.n])||exp.goal||"";
+    return exp.goal||"";
+  }catch(e){return (exp&&exp.goal)||"";}
+}
 function orgRenderStep(ctx,steps,i){
   const host=$id("orgStepBody");if(!host||!ORG_PLAY)return;
   const st=steps[i],P=ORG_PLAY,done=!!P.done[i];
@@ -98741,7 +98756,7 @@ function orgRenderStep(ctx,steps,i){
     const exp=(typeof CATALOG!=="undefined")?CATALOG.find(function(e){return e.n===st.exp;}):null;
     const isDone=exp&&typeof S!=="undefined"&&S.done&&S.done.has(exp.n);
     host.innerHTML=head+(exp
-      ?"<h3 style=\"margin:0\">🧪 "+escHTML(expTitle(exp.n))+"</h3><p style=\"margin-top:8px;line-height:1.9\">"+escHTML(expGoal(exp))+"</p>"
+      ?"<h3 style=\"margin:0\">🧪 "+escHTML(expTitle(exp.n))+"</h3><p style=\"margin-top:8px;line-height:1.9\">"+escHTML(orgExpGoal(exp))+"</p>"
         +"<button class=\"btn primary block\" id=\"orgSimOpen\" style=\"margin-top:10px\">"+T("افتح التجربة — الهدف والتعليمات أولًا، وبعدها المعمل","Open the experiment — aim and instructions first, then the lab")+"</button>"
         +(isDone?"<p style=\"margin-top:10px\"><span class=\"chip l0\">"+T("أنجزت التجربة دي في المعمل ✓","You completed this experiment in the lab ✓")+"</span></p>"
                  :"<p class=\"small\" style=\"margin-top:10px\">"+T("الخطوة بتتعلم مكتملة تلقائيًا أول ما تنجز التجربة في المعمل. نفّذتها ولسه مش متعلمة؟ دوس تحديث الحالة.","This step completes automatically once you finish the experiment in the lab. Already did it? Press refresh status.")+"</p><button class=\"btn sm\" id=\"orgSimRefresh\">"+T("↻ تحديث الحالة","↻ Refresh status")+"</button>")
@@ -98771,7 +98786,7 @@ function orgRenderStep(ctx,steps,i){
 }
 function orgRenderQuizStep(ctx,steps,i,host,head){
   const st=steps[i],P=ORG_PLAY;
-  if(!P.quiz[i])P.quiz[i]={sel:st.questions.map(function(){return null;}),attempts:0,submitted:false,score:0,passed:false};
+  if(!P.quiz[i])P.quiz[i]={sel:st.questions.map(function(){return null;}),attempts:0,submitted:false,score:0,passed:false,best:0};
   const qz=P.quiz[i];
   const maxA=st.maxAttempts||0,left=maxA?maxA-qz.attempts:Infinity;
   const attLine="<p class=\"small\" style=\"margin-top:4px\">"+(maxA?(T("المحاولات: ","Attempts: ")+AR(qz.attempts)+" / "+AR(maxA)+(left<=0&&!qz.passed?" — "+T("استنفدتها","you have used them all"):"")):T("المحاولات: غير محدودة","Attempts: unlimited"))+" · "+T("النجاح من ","Pass mark: ")+AR(st.passPct||50)+(LANG==="en"?"%":"٪")+"</p>";
@@ -98780,6 +98795,7 @@ function orgRenderQuizStep(ctx,steps,i,host,head){
     st.questions.forEach(function(qq,qi){if(qz.sel[qi]!==qq.correct)wrong.push(qi+1);});
     host.innerHTML=head+"<h3 style=\"margin:0\">📝 "+escHTML(st.title||T("اختبار المحاضرة","Lecture quiz"))+"</h3>"+attLine
       +"<div class=\"qzscore\"><b>"+AR(qz.score)+" / "+AR(total)+"</b><span class=\"small\">"+T("درجتك","Your score")+"</span></div>"
+      +(((qz.best||0)>qz.score)?"<p class=\"small\" style=\"margin-top:6px\">"+T("أفضل نتيجة مسجّلة لك في الاختبار ده: ","Your best recorded score in this quiz: ")+"<b>"+AR(qz.best)+" / "+AR(total)+"</b>"+T(" — هي دي النتيجة اللي بتتحسب لك."," — that is the result that counts for you.")+"</p>":"")
       +"<div class=\"orgqzsum\">"+(wrong.length?("<b>"+T("أخطأت في ","You got ")+AR(wrong.length)+T(" سؤال: "," questions wrong: ")+"</b><span class=\"small\">"+wrong.map(function(n){return AR(n);}).join("، ")+"</span>"):("<b>"+T("كل إجاباتك صحيحة.","Every answer is correct.")+"</b>"))+"</div>"
       +(qz.passed?"<p style=\"margin-top:10px\"><span class=\"chip l0\">"+T("نجحت في اختبار المحاضرة ✓ — الخطوة اكتملت","You passed the lecture quiz ✓ — the step is complete")+"</span></p>":"<p style=\"margin-top:10px\"><span class=\"chip l2\">"+T("لسه ما وصلتش لدرجة النجاح","You have not reached the pass mark yet")+"</span></p>")
       +st.questions.map(function(qq,qi){
@@ -98789,7 +98805,7 @@ function orgRenderQuizStep(ctx,steps,i,host,head){
             return "<div class=\"qzrevrow "+(isC?"ok":isM?"bad":"")+"\">"+orgRichInline(ch)+(isC?" <span class=\"chip l0\">"+T("الإجابة الصحيحة","Correct answer")+"</span>":"")+(isM&&!isC?" <span class=\"chip l2\">"+T("إجابتك","Your answer")+"</span>":"")+(isM&&isC?" <span class=\"chip l0\">"+T("إجابتك ✓","Your answer ✓")+"</span>":"")+"</div>";
           }).join("")+(qz.sel[qi]===null?"<p class=\"small\" style=\"margin-top:6px\">"+T("ما جاوبتش على السؤال ده.","You did not answer this question.")+"</p>":"")+"</div>";
       }).join("")
-      +((!qz.passed&&left>0)?"<button class=\"btn primary block\" id=\"orgQzRetry\" style=\"margin-top:12px\">"+T("إعادة الاختبار","Retake the quiz")+"</button>":"")
+      +((left>0)?"<button class=\"btn primary block\" id=\"orgQzRetry\" style=\"margin-top:12px\">"+T("إعادة الاختبار","Retake the quiz")+"</button>":"")
       +((!qz.passed&&left<=0)?"<p class=\"small\" style=\"margin-top:10px;color:var(--red);font-weight:700\">"+T("استنفدت محاولات الاختبار ده — الحد ده حطته المنظمة. تواصل مع معلمك لو محتاج محاولة إضافية.","You have used all attempts for this quiz — this limit was set by the organization. Contact your teacher if you need another attempt.")+"</p>":"");
     const rt=$id("orgQzRetry");
     if(rt)rt.onclick=function(){qz.sel=st.questions.map(function(){return null;});qz.submitted=false;orgRenderPlay(ctx,steps);};
@@ -98808,7 +98824,14 @@ function orgRenderQuizStep(ctx,steps,i,host,head){
   if(sb)sb.onclick=function(){
     let score=0;st.questions.forEach(function(qq,qi){if(qz.sel[qi]===qq.correct)score++;});
     qz.score=score;qz.attempts++;qz.submitted=true;
-    qz.passed=st.questions.length?Math.round(score*100/st.questions.length)>=(st.passPct||50):false;
+    /* the recorded result is the BEST attempt: a retake can only improve
+       it, never lower it — and once any attempt has passed, the step
+       stays passed (it is already persisted complete), so a weaker
+       retake must not un-pass it (defect 2 of the 2026-12-10 re-test:
+       the retake button itself was missing after a pass). */
+    if(score>(qz.best||0))qz.best=score;
+    const passedNow=st.questions.length?Math.round(score*100/st.questions.length)>=(st.passPct||50):false;
+    qz.passed=passedNow||!!qz.passed;
     if(qz.passed){ORG_PLAY.done[i]=true;orgPersistPlay(ctx,steps);}
     orgRenderPlay(ctx,steps);
   };
@@ -99104,13 +99127,47 @@ async function promoSend(){
        A failure here must be VISIBLE: the request never reached the owner,
        so the optimistic entry is rolled back and the user is told plainly
        instead of the sync dying in silence. */
+    /* session-readiness guard: SESSION (and its uid) can outlive the auth
+       client's live session — a stale tab or an expired access token left
+       the 2026-12-10 re-test's submit rejected by PostgREST twice in one
+       session while a fresh sign-in sent the identical request at once.
+       Verify the live session belongs to this account BEFORE inserting,
+       refreshing it once if it is missing or stale; only a positively
+       dead session blocks the submit (a failed CHECK just logs and the
+       insert below still gets its chance, its own error path reporting
+       the truth). */
+    let sessBlocked=false;
+    try{
+      const gs=await sbCall(SB.auth.getSession());
+      let sess=gs&&gs.data&&gs.data.session;
+      if(!sess||!sess.user||sess.user.id!==SESSION.uid){
+        if(SB.auth&&typeof SB.auth.refreshSession==="function"){
+          try{const rs=await sbCall(SB.auth.refreshSession());if(rs&&rs.data&&rs.data.session)sess=rs.data.session;}catch(e){}
+        }
+      }
+      sessBlocked=!(sess&&sess.user&&sess.user.id===SESSION.uid);
+    }catch(e){console.error("[promotion] session readiness check failed (continuing to the insert):",e);}
+    if(sessBlocked){
+      say(T("جلستك انتهت أو لسه ما جهزتش — سجّل خروج وادخل من جديد، وبعدين ابعت طلب الترقية.","Your session has expired or is not ready yet — sign out, sign back in, then send the upgrade request."));
+      renderPromoZone();
+      return;
+    }
     let ins=null,insErr=null;
     try{
       ins=await sbCall(SB.from("promotion_requests").insert({user_id:SESSION.uid,requester_name:name,subject:subject,org_name:kind==="org"?subject:null,message:message,status:"pending"}).select());
       if(!ins||ins.error||!ins.data||!ins.data[0])insErr=(ins&&ins.error)||new Error("promotion-insert-empty");
     }catch(e){insErr=e;}
     if(insErr){
-      say(T("تعذّر إرسال طلب الترقية — الطلب ما وصلش للمالك. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.","Could not send the upgrade request — it did not reach the owner. Check your internet connection and try again."));
+      /* log the FULL PostgREST error (code/message/details/hint), the same
+         discipline as the [org-lecture] save fix, and surface the real
+         server reason in the failure message when one exists — the bare
+         generic line is what made the 2026-12-10 failure undiagnosable. */
+      console.error("[promotion] promotion_requests insert failed:",insErr);
+      const reason=insErr&&insErr.message?String(insErr.message):"";
+      const code=insErr&&insErr.code?String(insErr.code):"";
+      say(T("تعذّر إرسال طلب الترقية — الطلب ما وصلش للمالك.","Could not send the upgrade request — it did not reach the owner.")
+        +(reason?(" "+T("سبب السيرفر: ","Server reason: ")+reason+(code?" ("+code+")":"")):"")
+        +" "+T("حاول مرة أخرى — ولو اتكررت، سجّل خروج وادخل من جديد.","Try again — and if it repeats, sign out and back in."));
       renderPromoZone();
       return;
     }
