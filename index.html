@@ -13911,8 +13911,8 @@ function renderInfo(){
   +sec(T("لمن أوربيتا؟","Who is Orbita for?"),
       `<ul class="infolist">
         <li><b>${T("الطلاب:","Students:")}</b> ${T("من أول تجربة قياس إلى موضوعات جامعية متقدمة، تتعلّم بالتطبيق العملي وتبني مهارة قياس حقيقية تجربة بعد تجربة.","From a first measurement experiment to advanced university topics, you learn by hands-on practice and build a real measurement skill, experiment after experiment.")}</li>
-        <li><b>${T("المعلمون:","Teachers:")}</b> ${T("افتح كورسك من قسم الكورسات، ورتّب تجارب طلابك أو محاضراتك، وضع اختباراتك، وتابع تقدم كل طالب بالاسم من حسابك.","Open your course from the Courses section, arrange your students' experiments or your lectures, set your quizzes, and follow each student's progress by name from your account.")}</li>
-        <li><b>${T("المنظمات والمدارس:","Organizations and schools:")}</b> ${T("قدّموا كورساتكم باسمكم لطلابكم، بمحاضرات واختبارات وشهادات موثّقة من المنصة، بينما يتعلّم طلابكم بالتطبيق داخل مختبر افتراضي كامل دون حاجة إلى معمل مجهّز.","Offer your courses under your own name to your students, with lectures, quizzes and platform-verified certificates, while your students learn by practice inside a complete virtual laboratory, with no equipped lab needed.")}</li>
+        <li><b>${T("المعلمون:","Teachers:")}</b> ${T("افتح كورسك من قسم الكورسات، ورتّب تجارب طلابك أو محاضراتك، وضع اختباراتك، وتابع تقدم كل طالب بالاسم من حسابك. ولو حسابك طالب وأنت معلم فعلًا، اطلب الترقية لمعلم مجانًا من صفحة حسابك، فيوافق عليها المالك وتفتح لك مساحة المنظمات.","Open your course from the Courses section, arrange your students' experiments or your lectures, set your quizzes, and follow each student's progress by name from your account. And if your account is a student account but you are a teacher, request a free promotion to teacher from your account page; once the owner approves it, the organizations workspace opens for you.")}</li>
+        <li><b>${T("المنظمات والمدارس:","Organizations and schools:")}</b> ${T("قدّموا كورساتكم باسمكم لطلابكم، بمحاضرات واختبارات وشهادات موثّقة من المنصة، بينما يتعلّم طلابكم بالتطبيق داخل مختبر افتراضي كامل دون حاجة إلى معمل مجهّز. حسابات المنظمات مدفوعة، وطلبها يبدأ من صفحة الحساب أيضًا.","Offer your courses under your own name to your students, with lectures, quizzes and platform-verified certificates, while your students learn by practice inside a complete virtual laboratory, with no equipped lab needed. Organization accounts are paid, and requesting one also starts from the account page.")}</li>
        </ul>`)
   +sec(T("ابدأ الآن","Start now"),
       `<p>${T("تستطيع تصفّح المنصة أولًا كزائر لمدة خمس دقائق لتتعرّف على أقسامها، وإنشاء حساب مجاني يحفظ تقدمك ورتبتك وشهاداتك ويعيدها إليك في كل دخول. اختر تجربتك الأولى وابدأ القياس.","You can look around the platform first as a guest for five minutes to see its sections, and create a free account that keeps your progress, tier and certificates and brings them back at every sign-in. Pick your first experiment and start measuring.")}</p>
@@ -16179,7 +16179,7 @@ async function certDownloadPdf(){
     const M=12,PW=297-2*M,PH=210-2*M;
     const w=Math.min(PW,canvas.width*PH/canvas.height),h=w*canvas.height/canvas.width;
     doc.addImage(canvas.toDataURL("image/jpeg",0.96),"JPEG",(297-w)/2,(210-h)/2,w,h);
-    doc.save("orbita-certificate.pdf");
+    doc.save((typeof CERT_VIEW!=="undefined"&&CERT_VIEW&&CERT_VIEW.cert&&CERT_VIEW.cert.code)?("orbita-certificate-"+CERT_VIEW.cert.code+".pdf"):"orbita-certificate.pdf");
     st.innerHTML="";
     if(typeof toast==="function")toast(T("تم تنزيل الشهادة PDF ✓","Your certificate PDF has been downloaded ✓"));
   }catch(e){
@@ -16193,8 +16193,8 @@ async function certsRenderMine(){
   if(!signed||!lsOnline()){box.innerHTML="";return;}
   let rows=[];
   try{
-    const r=await sbCall(SB.from("certificates").select("*").order("issued_at",{ascending:false}).limit(100));
-    if(!r.error&&r.data)rows=r.data.filter(x=>x.user_id===SESSION.uid);
+    const r=await sbCall(SB.from("certificates").select("*").eq("user_id",SESSION.uid).order("issued_at",{ascending:false}).limit(100));
+    if(!r.error&&r.data)rows=r.data;
   }catch(e){}
   if(!rows.length){box.innerHTML="";return;}
   box.innerHTML=`<h2 class="secttl">🎓 ${T("شهاداتي","My certificates")}</h2>`+rows.map((ct,i)=>{
@@ -17185,8 +17185,8 @@ async function pcRenderCourses(){
   box.innerHTML=`<p class="small">${T("جارٍ التحميل…","Loading…")}</p>`;
   let rows=[];
   try{
-    const r=await sbCall(SB.from("certificates").select("*").order("issued_at",{ascending:false}).limit(100));
-    if(r&&!r.error&&r.data)rows=r.data.filter(x=>x.user_id===SESSION.uid);
+    const r=await sbCall(SB.from("certificates").select("*").eq("user_id",SESSION.uid).order("issued_at",{ascending:false}).limit(100));
+    if(r&&!r.error&&r.data)rows=r.data;
   }catch(e){}
   if(document.getElementById("pcCourses")!==box)return;
   if(!rows.length){
