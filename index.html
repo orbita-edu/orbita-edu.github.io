@@ -99339,18 +99339,31 @@ async function dtClaim(k){
   }
   DT.busy[k]=false;dtRender();
 }
-/* Orbi questions asked this session: count the student's own message
-   bubbles as they land in either Orbi chat (page or floating panel). */
-try{
-  var dtObs=new MutationObserver(function(muts){
-    var add=0;
-    muts.forEach(function(m){for(var i=0;i<m.addedNodes.length;i++){var n=m.addedNodes[i];if(!n||n.nodeType!==1)continue;
-      if(n.classList&&n.classList.contains("orbi-msg")&&n.classList.contains("me"))add++;
-      else if(n.querySelectorAll)add+=n.querySelectorAll(".orbi-msg.me").length;}});
-    if(add>0){DT.orbiSession+=add;try{if(currentScreen==="scr-home"||currentScreen==="scr-tasks")dtRender();}catch(e){}}
-  });
-  dtObs.observe(document.body,{childList:true,subtree:true});
-}catch(e){}
+/* Orbi questions counted this session: ONLY questions the server brain
+   actually answered. brainFetch is chained (the original promise is
+   returned untouched, so the chat behaves exactly as before); a chat
+   request body carries a message field, and the counter increments
+   only when that call resolves with a reply, which is the very success
+   condition the chat itself checks before delivering a brain answer,
+   and the same path that writes the server's orbi_questions_log row
+   for a signed-in student. Answers served by the local retrieval
+   engine never pass through here, brain failures reject and count
+   nothing, and the neural-voice calls (mode "tts", no message field,
+   no reply in the response) never count. */
+if(typeof brainFetch==="function"){
+  var _bfDt=brainFetch;
+  brainFetch=function(body,timeoutMs){
+    var p=_bfDt(body,timeoutMs);
+    try{
+      if(p&&typeof p.then==="function"&&body&&typeof body.message==="string"&&body.mode!=="tts"){
+        p.then(function(r){
+          if(r&&r.reply){DT.orbiSession++;try{if(currentScreen==="scr-home"||currentScreen==="scr-tasks")dtRender();}catch(e){}}
+        },function(){});
+      }
+    }catch(e){}
+    return p;
+  };
+}
 /* ----- wiring: entry sync, screen + language hooks (chained) ----- */
 dtBuild();
 if(typeof renderHome==="function"){var _rhDt=renderHome;renderHome=function(){_rhDt();try{dtBoot();}catch(e){}try{dtRender();}catch(e){}};}
