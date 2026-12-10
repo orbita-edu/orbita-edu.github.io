@@ -98652,6 +98652,31 @@ lsRenderLessonView=function(){
   if(ctx&&ctx.l&&orgParseSteps(ctx.l)){orgOpenPlay(ctx);return;}
   _orgLsLV();
 };
+function orgParsePlayDetail(raw){
+  /* the stored detail comes back as an object when the server's detail
+     column is jsonb and as JSON text when it is a text column — accept
+     both, and treat anything else as "no detail stored". */
+  if(!raw)return null;
+  try{const d=(typeof raw==="string")?JSON.parse(raw):raw;if(d&&typeof d==="object"&&!Array.isArray(d))return d;}catch(e){}
+  return null;
+}
+function orgPlayDetail(steps){
+  /* the per-step detail the unified player persists into its
+     lesson_progress row: which steps are done, and for each quiz step
+     the attempts used, the best score, the pass state, the last
+     attempt's score and its answers (so the review screen can be
+     rebuilt exactly as the student left it). */
+  const P=ORG_PLAY;if(!P)return null;
+  const det={v:1,done:{},quiz:{}};
+  steps.forEach(function(st,i){
+    if(P.done[i])det.done[i]=1;
+    if(st.t==="quiz"&&P.quiz[i]){
+      const q=P.quiz[i];
+      if((q.attempts||0)>0||q.passed||(q.best||0)>0)det.quiz[i]={attempts:q.attempts||0,best:q.best||0,passed:!!q.passed,last:q.score||0,sel:(q.submitted&&Array.isArray(q.sel))?q.sel.slice():null};
+    }
+  });
+  return det;
+}
 function orgOpenPlay(ctx){
   const steps=orgParseSteps(ctx.l);
   const body=$id("csBody");if(!body)return;
@@ -98661,21 +98686,75 @@ function orgOpenPlay(ctx){
   }
   const prog=ctx.d.prog[ctx.l.id]||{};
   const allDone=!!prog.completed;
+  /* Restore the per-step detail the player itself persisted into the
+     lesson_progress row (orgPersistPlay): which steps are done and, for
+     each quiz step, the attempts used, the best score and the pass
+     state. Without this the player restarted every lecture at step
+     zero even though the server row already held the right percent —
+     the defect found by the 2026-12-10 end-to-end test (75% on the
+     server, yet 0 of 4 steps done and quiz attempts back at 0 of 2 on
+     return). A row written before this detail existed carries none:
+     only its completed flag and the sim derivation below can be
+     honoured for it, and nothing is written back on open for such a
+     row, so its stored percent is never regressed by a partial
+     reconstruction. */
+  const det=orgParsePlayDetail(prog.detail);
   ORG_PLAY={lessonId:ctx.l.id,idx:0,done:{},quiz:{}};
   steps.forEach(function(st,i){
     if(allDone)ORG_PLAY.done[i]=true;
-    else if(st.t==="sim"&&typeof S!=="undefined"&&S.done&&S.done.has(st.exp))ORG_PLAY.done[i]=true;
+    else if(st.t==="sim"){
+      /* the sim step's completion is ALWAYS the experiment's real
+         completion state, never a stored flag */
+      if(typeof S!=="undefined"&&S.done&&S.done.has(st.exp))ORG_PLAY.done[i]=true;
+    }
+    else if(det&&det.done&&det.done[i])ORG_PLAY.done[i]=true;
+    if(st.t==="quiz"&&det&&det.quiz&&det.quiz[i]){
+      const qd=det.quiz[i];
+      const sel=(Array.isArray(qd.sel)&&qd.sel.length===st.questions.length)?qd.sel.slice():null;
+      ORG_PLAY.quiz[i]={sel:sel||st.questions.map(function(){return null;}),attempts:qd.attempts||0,submitted:!!sel,score:qd.last||0,passed:!!qd.passed,best:qd.best||0};
+      if(qd.passed)ORG_PLAY.done[i]=true;
+    }
   });
   const firstOpen=steps.findIndex(function(st,i){return !ORG_PLAY.done[i];});
   ORG_PLAY.idx=firstOpen<0?0:firstOpen;
+  /* the sim step may have been completed in the lab since the last
+     persist: when the restored state now implies a different percent
+     or completion than the stored row, sync the row so the lecture
+     (and certificate eligibility) completes without the student having
+     to redo anything. Detail rows only — see the note above. */
+  if(det){
+    const dn=steps.filter(function(_,i){return ORG_PLAY.done[i];}).length;
+    const pc=steps.length?Math.round(dn/steps.length*100):0,al=steps.length>0&&dn>=steps.length;
+    if(pc!==(prog.watched_pct||0)||al!==!!prog.completed)orgPersistPlay(ctx,steps);
+  }
   orgRenderPlay(ctx,steps);
 }
 async function orgPersistPlay(ctx,steps){
   const total=steps.length,doneN=steps.filter(function(_,i){return ORG_PLAY.done[i];}).length;
   const pct=total?Math.round(doneN/total*100):0,all=total>0&&doneN>=total;
+  /* The percent and the completed flag stay exactly as they always
+     were (the teacher's progress table and certificate eligibility
+     read them), and the SAME lesson_progress upsert now also carries
+     the player's per-step detail — steps done, and each quiz step's
+     attempts used, best score and pass state — in the row's detail
+     field, so leaving and returning restores the lecture exactly
+     where the student stopped. The detail is sent as JSON text, which
+     the server stores whether the column is jsonb or text; if the
+     server rejects the extended row (a schema without the detail
+     column), the plain percent upsert still runs so progress itself
+     is never lost, and the real error is logged, never swallowed. */
+  const det=orgPlayDetail(steps);
   const d=LS_DATA[ctx.c.sid];
-  if(d)d.prog[ctx.l.id]={user_id:SESSION.uid,lesson_id:ctx.l.id,watched_pct:pct,completed:all};
-  await lsSaveProgress(ctx.l.id,pct,all);
+  if(d){const prev=d.prog[ctx.l.id]||{};d.prog[ctx.l.id]=Object.assign({},prev,{user_id:SESSION.uid,lesson_id:ctx.l.id,watched_pct:pct,completed:all,detail:det});}
+  if(det&&onServer()){
+    try{
+      const row={user_id:SESSION.uid,lesson_id:ctx.l.id,watched_pct:pct,completed:all,updated_at:new Date().toISOString(),detail:JSON.stringify(det)};
+      const r=await sbCall(SB.from("lesson_progress").upsert(row,{onConflict:"user_id,lesson_id"}));
+      if(r&&r.error){console.error("[org-play] lesson_progress detail upsert failed — saving percent only:",r.error);await lsSaveProgress(ctx.l.id,pct,all);}
+    }catch(e){console.error("[org-play] lesson_progress detail upsert failed — saving percent only:",e);await lsSaveProgress(ctx.l.id,pct,all);}
+  }else{
+    await lsSaveProgress(ctx.l.id,pct,all);
+  }
   return all;
 }
 function orgRenderPlay(ctx,steps){
@@ -98832,7 +98911,13 @@ function orgRenderQuizStep(ctx,steps,i,host,head){
     if(score>(qz.best||0))qz.best=score;
     const passedNow=st.questions.length?Math.round(score*100/st.questions.length)>=(st.passPct||50):false;
     qz.passed=passedNow||!!qz.passed;
-    if(qz.passed){ORG_PLAY.done[i]=true;orgPersistPlay(ctx,steps);}
+    if(qz.passed)ORG_PLAY.done[i]=true;
+    /* EVERY finished attempt persists — passed or not — so the
+       attempts used and the best score live in the lesson_progress
+       detail on the server, not only in this page session (previously
+       a failed attempt, and even a passed one's attempt count, were
+       lost the moment the student left the lecture). */
+    orgPersistPlay(ctx,steps);
     orgRenderPlay(ctx,steps);
   };
 }
