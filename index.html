@@ -104421,6 +104421,1527 @@ window.__fs84Snd={counts:counts,play:play,isMuted:function(){return muted;},setM
 })();
 </script>
 
+<style id="exp85ContractStyles">
+/* ===== Exp 85 ONLY: Lab System V2 prep contract cards + locked prediction ===== */
+.c85-card h2{font-size:1.24rem;font-weight:800;line-height:1.4;color:var(--teal-d);margin:0 0 10px}
+.c85-card p{font-size:1.05rem;line-height:1.95;margin:0;color:var(--ink)}
+html[dir="ltr"] .c85-card p{line-height:1.8}
+.c85-card ul{margin:6px 0 0;padding-inline-start:22px}
+.c85-card ul li{font-size:1.03rem;line-height:1.9;margin-bottom:5px;color:var(--ink)}
+html[dir="ltr"] .c85-card ul li{line-height:1.75}
+.c85-formula{border:1px solid var(--line);border-radius:14px;padding:14px 12px;margin:12px 0 4px;text-align:center;font-size:1.12rem;font-weight:700;color:var(--ink);background:var(--surface2)}
+.c85-opt{display:block;width:100%;text-align:start;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:13px 15px;margin-top:9px;font:inherit;font-size:1rem;font-weight:600;line-height:1.7;cursor:pointer;min-height:52px;color:var(--ink)}
+.c85-opt:hover{border-color:var(--teal)}
+.c85-opt.sel{background:var(--surface);background:color-mix(in srgb,var(--teal) 13%,var(--surface));border-color:var(--teal);color:var(--teal-d)}
+.c85-locknote{margin-top:12px;font-weight:700}
+#enterLabBtn.c85-locked{opacity:.5;cursor:not-allowed}
+@keyframes c85flash{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px var(--amber)}}
+.c85-flash{animation:c85flash .6s ease 2}
+@media (prefers-reduced-motion:reduce){.c85-flash{animation:none;outline:2px solid var(--amber)}}
+.c85-result{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;line-height:1.9}
+</style>
+<script>
+"use strict";
+/* =====================================================================
+   Exp 85 ONLY (Lab System V2, sixth conversion after the Exp 83
+   pilot, Exp 62, Exp 40, Exp 86 and Exp 84): prep contract +
+   prediction. Additive and confined to experiment 85: it
+   restructures ONLY 85's prep screen into Aim, Method, Learning
+   objectives, Theory, Principle (content re-sectioned from 85's
+   existing goal, instructions and theory entry, physics untouched),
+   and locks 85's enter-lab action behind one committed prediction,
+   stored with the lab session and shown back on the result screen
+   next to the measured outcome. The bench, its generator, gates,
+   tolerances, tables, graph, extraction and scoring are not
+   touched, and no other experiment's prep screen changes.
+   ===================================================================== */
+(function(){
+var PRED85=null;
+var PRED_Q={
+  ar:"العدسة المساعدة وحدها كوّنت الصورة الأولى I1 عند علامة 48 cm على المسطرة. ركّبت عدسة مقعرة بحيث صارت I1 على بعد a يساوي 8 cm خلفها (جسم تقديري لها)، فوجدت الصورة الثانية الحقيقية I2 حادة على الشاشة عند بعد b يساوي 24 cm من العدسة. البعد البؤري للعدسة المقعرة كام؟",
+  en:"The auxiliary lens alone formed the first image I1 at the 48 cm mark on the ruler. You mounted a concave lens so that I1 lies a distance a of 8 cm beyond it (a virtual object for it), and you found the second real image I2 sharp on the screen at a distance b of 24 cm from the lens. What is the focal length of the concave lens?"};
+var PRED_OPTS=[
+  {ar:"f يساوي −12 cm: بالقانون 1/f تساوي 1/b ناقص 1/a أي 1/24 ناقص 1/8 فتخرج −1/12، والإشارة السالبة لأن العدسة مفرّقة",en:"f = −12 cm: by the law 1/f = 1/b − 1/a = 1/24 − 1/8 = −1/12, and the sign is negative because the lens is diverging"},
+  {ar:"f يساوي +12 cm: مقدار البعد البؤري 12 cm والإشارة موجبة زي أي عدسة",en:"f = +12 cm: the magnitude of the focal length is 12 cm and the sign is positive like any lens"},
+  {ar:"f يساوي −16 cm: البعد البؤري هو إزاحة الصورة نفسها، b ناقص a يساوي 16 cm، بسالب لأن العدسة مقعرة",en:"f = −16 cm: the focal length is the shift of the image itself, b − a = 16 cm, negative because the lens is concave"}];
+function L85(ar,en){return (typeof LANG!=="undefined"&&LANG==="en")?en:ar;}
+function is85(){try{return !!(typeof curExp!=="undefined"&&curExp&&curExp.n===85);}catch(e){return false;}}
+function isConverted85(n){return n===40||n===62||n===83||n===84||n===85||n===86;}
+function curN85(){try{return (typeof curExp!=="undefined"&&curExp)?curExp.n:null;}catch(e){return null;}}
+function mkCard(id){var el=document.getElementById(id);if(el)return el;el=document.createElement("div");el.id=id;el.className="card c85-card";return el;}
+function predHTML(){
+  var opts=PRED_OPTS.map(function(o,i){return '<button type="button" class="c85-opt'+(PRED85&&PRED85.i===i?" sel":"")+'" data-pred85="'+i+'">'+(LANG==="en"?o.en:o.ar)+"</button>";}).join("");
+  return "<h2>"+L85("توقعك قبل الدخول","Your prediction before entering")+"</h2>"
+    +"<p>"+(LANG==="en"?PRED_Q.en:PRED_Q.ar)+"</p>"+opts
+    +'<p class="small" style="margin-top:10px">'+L85("اختيارك بيتحفظ مع جلستك، وبيظهر جنب نتيجتك المقاسة في شاشة النتيجة، ومش بيأثر على درجتك بأي شكل.","Your choice is stored with your session and shown next to your measured result on the result screen. It never affects your score in any way.")+"</p>"
+    +'<p class="small c85-locknote" id="exp85LockNote"></p>';
+}
+function render85(){
+  if(!is85()){hide85();return;}
+  var prep=document.getElementById("expPrep");if(!prep)return;
+  var goal=prep.querySelector(".prep-goal"),theory=document.getElementById("theoryPanel"),cta=prep.querySelector(".prep-cta");
+  var method=mkCard("exp85Method"),obj=mkCard("exp85Objectives"),princ=mkCard("exp85Principle"),pred=mkCard("exp85Predict");
+  [method,obj,princ,pred].forEach(function(el){el.style.display="";});
+  method.innerHTML="<h2>"+L85("الطريقة","Method")+"</h2><p>"
+    +L85("هتشتغل على منصة بصرية واحدة: قضيب مدرج من 0 إلى 100 cm بخطوات نصف سنتيمتر، عليه جسم مضيء ثابت عند 8 cm وعدسة محدبة مساعدة ثابتة بعدها البؤري المعلن 10 cm عند 28 cm، وقائم شاشة زجاج مصنفر تسحبه بيدك. على الصينية ثلاث عينات من العدسات المقعرة مرقّمة فقط، فمقدار البعد البؤري لكل عينة مجهول لك، ولكل عينة مرحلتها وجدولها واستخراجها المحفوظة وحدها. المرحلة الأولى: العدسة المساعدة وحدها تصنع الصورة الأولى I1، فتسحب الشاشة بيدك ذهابًا وإيابًا وأنت تراقب شريط الحدة حتى تستقر الصورة حادة، ثم تضغط زر تسجيل موضع I1 فيُثبَّت الموضع بموضع وقوف الشاشة نفسه، والزر يرفض التثبيت ما دامت الشاشة أبعد من نصف سنتيمتر عن الموضع الحقيقي. المرحلة الثانية: تضغط العدسة المقعرة المنتظرة على حاملها فتُركَّب على القضيب بين العدسة المساعدة وعلامة I1، فتصير I1 جسمًا تقديريًا لها، وتسحب قائم العدسة بيدك إلى مواضع من اختيارك، وتسحب الشاشة بيدك للخارج مطاردًا حدة الصورة الثانية I2، وتسجّل القياس فيدخل بعد الجسم التقديري a (من العدسة إلى I1) وبعد الصورة b (منها إلى I2) من مواضع الوقوف نفسها. من أربعة قياسات محسوبة عند أربعة مواضع مختلفة للعدسة ترسم مقلوب b ضد مقلوب a، فيخرج خط مستقيم ميله الواحد الصحيح الثابت، وتقرأ مقدار البعد البؤري من تقاطعه مع محور مقلوب b، وتبلّغه بإشارته السالبة. إكمال أي عينة واحدة يحقق هدف التجربة.",
+    "You will work on one optical bench: a rail graduated from 0 to 100 cm in half centimetre steps, carrying a fixed illuminated object at 8 cm, a fixed auxiliary convex lens of stated focal length 10 cm at 28 cm, and a ground glass screen upright you drag by hand. On the tray stand three concave lens samples, numbered only, so the magnitude of the focal length of every sample is unknown to you, and every sample keeps its own preserved stage, table and extraction. Stage one: the auxiliary lens alone forms the first image I1, so you drag the screen by hand back and forth while watching the sharpness bar until the image settles sharp, then press the button for recording the position of I1, which fixes the position by the standing position of the screen itself, and the button refuses to fix it while the screen is more than half a centimetre away from the true position. Stage two: you tap the concave lens waiting on its stand and it is mounted on the rail between the auxiliary lens and the I1 marker, so I1 becomes a virtual object for it; you drag the lens upright by hand to placements of your choice, drag the screen by hand outward hunting the sharpness of the second image I2, and record the run, so the virtual object distance a (from the lens to I1) and the image distance b (from it to I2) enter from the standing positions themselves. From four counted runs at four different lens placements you plot the reciprocal of b against the reciprocal of a, obtaining a straight line of fixed slope exactly one, read the magnitude of the focal length from its intercept on the reciprocal b axis, and report it with its negative sign. Completing any one sample satisfies the goal of the experiment.")
+    +"</p>";
+  obj.innerHTML="<h2>"+L85("هتتعلم ايه","What you will learn")+"</h2><p>"
+    +L85("بنهاية التجربة هتقدر تعمل كل ده بنفسك:","By the end of the experiment you will be able to do all of this yourself:")
+    +"</p><ul>"
+    +"<li>"+L85("تفسّر ليه العدسة المقعرة وحدها لا تصنع صورة حقيقية على شاشة أبدًا، وليه تُقاس بأثرها على صورة حقيقية قائمة لا بصورتها هي.","Explain why a concave lens alone never forms a real image on a screen, and why it is measured by its effect on an existing real image, not by an image of its own.")+"</li>"
+    +"<li>"+L85("تثبّت موضع الصورة الأولى I1 بقراءتك أنت: تسحب الشاشة بيدك وتطارد أقصى حدة حتى تستقر ضمن نصف سنتيمتر من الموضع الحقيقي، وتفسّر ليه يرفض زر التسجيل التثبيت من موضع غير حاد.","Fix the position of the first image I1 by your own recording: drag the screen by hand and chase the highest sharpness until it settles within half a centimetre of the true position, and explain why the record button refuses to fix it from an unsharp position.")+"</li>"
+    +"<li>"+L85("تركّب العدسة المقعرة بنفسك بين العدسة المساعدة وI1، وتعرّف بعد الجسم التقديري a وبعد الصورة b من مواضع الوقوف على المسطرة، وتشتق علاقة الجسم التقديري 1/f تساوي 1/b ناقص 1/a من معادلة العدسة الرقيقة.","Mount the concave lens yourself between the auxiliary lens and I1, define the virtual object distance a and the image distance b from the standing positions on the ruler, and derive the virtual object relation 1/f = 1/b − 1/a from the thin lens equation.")+"</li>"
+    +"<li>"+L85("ترسم مقلوب b ضد مقلوب a من قياساتك، وتفسّر ليه ميل الخط واحد صحيح بالضبط، وتستخرج مقدار البعد البؤري من تقاطعه الرأسي وتبلّغه سالبًا كما يليق بعدسة مفرّقة.","Plot the reciprocal of b against the reciprocal of a from your measurements, explain why the slope of the line is exactly one, extract the magnitude of the focal length from its vertical intercept, and report it negative as befits a diverging lens.")+"</li>"
+    +"<li>"+L85("تتنبأ بشرط وجود الصورة الثانية الحقيقية: لا توجد إلا إذا كانت a أصغر من مقدار البعد البؤري، وتفسّر ليه يُستبعد أي قياس سُجّل عند موضع لا صورة فيه أو بصورة غير حادة.","Predict the condition for the second real image to exist: it exists only when a is smaller than the magnitude of the focal length, and explain why any run recorded at a placement with no image, or with an unsharp image, is excluded.")+"</li>"
+    +"</ul>";
+  princ.innerHTML="<h2>"+L85("مبدأ العمل","Principle of work")+"</h2><p>"
+    +L85("حين تتجمع الأشعة نحو نقطة I1 خلف عدسة مقعرة، تكون I1 جسمًا تقديريًا للعدسة: الأشعة الواصلة إليها متجمعة لا متباعدة، فيدخل بعدها في معادلة العدسة الرقيقة بإشارة سالبة باصطلاح الأبعاد الحقيقية موجبة، وتخرج العلاقة واحد على f يساوي واحد على b ناقص واحد على a، حيث b بعد الصورة الحقيقية الثانية I2 عن العدسة. ولأن f للعدسة المقعرة سالب، تعيد كتابة العلاقة فتصير واحد على b يساوي واحد على a ناقص واحد على مقدار f: خط مستقيم بين المقلوبين ميله واحد بالضبط وتقاطعه الرأسي سالب مقلوب المقدار، ومنه يخرج مقدار البعد البؤري لكل قياس منفرد مساويًا a في b على (b ناقص a)، بينما استخراج الخط من قياساتك كلها يتوسّط أخطاء القراءة فهو المعتمد. والصورة الثانية حقيقية ومقلوبة وأكبر من I1 لأن b أكبر من a دائمًا، ولا توجد إلا حين تكون a أصغر من مقدار f: عند التساوي تخرج الأشعة متوازية فالصورة في اللانهاية، وبعده تتباعد فلا صورة حقيقية في أي موضع على المنصة.",
+    "When rays are converging towards a point I1 beyond a concave lens, that point is a virtual object for the lens: the rays reaching it are converging, not diverging, so its distance enters the thin lens equation with a negative sign in the real-is-positive convention, giving the relation one over f equals one over b minus one over a, where b is the distance of the second real image I2 from the lens. Because f of a concave lens is negative, rewriting the relation gives one over b equals one over a minus one over the magnitude of f: a straight line between the reciprocals whose slope is exactly one and whose vertical intercept is the negative reciprocal of the magnitude, from which the magnitude of the focal length of any single run comes out as a times b over (b minus a), while the extraction of the line from all your runs averages the reading errors and is the adopted one. The second image is real, inverted and larger than I1 because b is always greater than a, and it exists only when a is smaller than the magnitude of f: at equality the rays emerge parallel and the image is at infinity, and beyond it they diverge, so no real image exists anywhere on the bench.")
+    +'</p><div class="c85-formula" dir="ltr">1/f = 1/b &minus; 1/a &nbsp;&nbsp; , &nbsp;&nbsp; 1/b = 1/a &minus; 1/|f| &nbsp;&nbsp; , &nbsp;&nbsp; |f| = a&middot;b/(b &minus; a) &nbsp;&nbsp; , &nbsp;&nbsp; a &lt; |f|</div>';
+  pred.innerHTML=predHTML();
+  if(goal&&goal.nextSibling!==method)prep.insertBefore(method,goal.nextSibling);
+  if(method.nextSibling!==obj)prep.insertBefore(obj,method.nextSibling);
+  if(theory){if(obj.nextSibling!==theory)prep.insertBefore(theory,obj.nextSibling);if(theory.nextSibling!==princ)prep.insertBefore(princ,theory.nextSibling);}
+  if(princ.nextSibling!==pred)prep.insertBefore(pred,princ.nextSibling);
+  if(cta&&pred.nextSibling!==cta)prep.insertBefore(cta,pred.nextSibling);
+  pred.querySelectorAll("[data-pred85]").forEach(function(b){b.onclick=function(){choosePred(+b.getAttribute("data-pred85"));};});
+  syncGate();
+}
+function hide85(){
+  ["exp85Method","exp85Objectives","exp85Principle","exp85Predict"].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display="none";});
+  if(!isConverted85(curN85())){var btn=document.getElementById("enterLabBtn");if(btn){btn.disabled=false;btn.classList.remove("c85-locked");}}
+}
+function syncGate(){
+  var btn=document.getElementById("enterLabBtn");if(!btn)return;
+  if(is85()){
+    var ok=!!PRED85;
+    btn.disabled=!ok;btn.classList.toggle("c85-locked",!ok);
+    var note=document.getElementById("exp85LockNote");
+    if(note)note.textContent=ok
+      ?L85("اتحفظ توقعك، وزر دخول المعمل بقى مفتوح. تقدر تغيّر اختيارك قبل الدخول لو حبيت.","Your prediction is saved, and the enter lab button is now open. You can still change your choice before entering.")
+      :L85("زر دخول المعمل مقفول لحد ما تختار توقعًا واحدًا من الاختيارات اللي فوق، بضغطة واحدة.","The enter lab button stays locked until you choose one prediction from the options above, in a single tap.");
+  }else if(!isConverted85(curN85())){btn.disabled=false;btn.classList.remove("c85-locked");}
+}
+function flashPred(){
+  var p=document.getElementById("exp85Predict");if(!p)return;
+  p.scrollIntoView({behavior:"smooth",block:"center"});
+  p.classList.remove("c85-flash");void p.offsetWidth;p.classList.add("c85-flash");
+}
+function choosePred(i){
+  PRED85={i:i,correct:i===0,choiceAr:PRED_OPTS[i].ar,choiceEn:PRED_OPTS[i].en,ts:Date.now()};
+  try{window.__pred85=PRED85;}catch(e){}
+  try{if(typeof LAB_SESSION!=="undefined"&&LAB_SESSION)LAB_SESSION.pred85=PRED85;}catch(e){}
+  render85();
+}
+function showPredResult(exp){
+  var fb=document.getElementById("expFeedback");if(!fb||document.getElementById("exp85Result"))return;
+  var rep=null;try{rep=(typeof S!=="undefined"&&S.reports)?S.reports[85]:null;}catch(e){}
+  if(rep){try{rep.pred85={i:PRED85.i,correct:PRED85.correct,choiceAr:PRED85.choiceAr,choiceEn:PRED85.choiceEn};}catch(e){}}
+  try{if(typeof LAB_SESSION!=="undefined"&&LAB_SESSION)LAB_SESSION.pred85=PRED85;}catch(e){}
+  var meas="";
+  try{
+    var lr=(typeof window!=="undefined")?window.LAB_REPORT:null;
+    if(lr&&lr.n===85&&lr.meta&&lr.result){
+      meas=L85("نتيجتك المقاسة في الجلسة دي: ثبّتّ موضع الصورة الأولى I1 عند "+lr.meta.i1+" cm بقراءتك، ومن "+lr.meta.runs+" قياسات محسوبة استخرجت البعد البؤري "+lr.result.value+" cm مقابل المقبول للعينة "+lr.result.accepted+" cm، بنسبة خطأ "+(+lr.result.errPct).toFixed(2)+"٪.",
+        "Your measured outcome in this session: you fixed the position of the first image I1 at "+lr.meta.i1+" cm by your own recording, and from "+lr.meta.runs+" counted runs you extracted a focal length of "+lr.result.value+" cm against the accepted value of the sample, "+lr.result.accepted+" cm, with an error of "+(+lr.result.errPct).toFixed(2)+"%.");
+    }
+  }catch(e){}
+  var verdict=PRED85.correct
+    ?L85("والحكم على توقعك: اتفق مع القانون فعلًا. واحد على f يساوي واحد على b ناقص واحد على a، أي 1/24 ناقص 1/8 يساوي سالب 1/12، فالبعد البؤري −12 cm، وإشارته السالبة هي توقيع العدسة المفرّقة، وهو المقدار نفسه الذي استخرجته من قياساتك على المنصة بتقاطع خط الميل الواحد.",
+      "Verdict on your prediction: it agrees with the law. One over f equals one over b minus one over a, that is 1/24 minus 1/8 equals minus 1/12, so the focal length is −12 cm, and its negative sign is the signature of a diverging lens, the same magnitude you extracted from your own measurements on the bench from the intercept of the line of slope one.")
+    :PRED85.i===1
+    ?L85("والحكم على توقعك: المقدار صح والإشارة غلط. واحد على f يساوي 1/24 ناقص 1/8 أي سالب 1/12، فالبعد البؤري −12 cm لا +12: العدسة المقعرة مفرّقة، وبعدها البؤري سالب باصطلاح الإشارات دائمًا، والإشارة جزء من النتيجة لا زخرفة عليها.",
+      "Verdict on your prediction: the magnitude is right and the sign is wrong. One over f equals 1/24 minus 1/8, that is minus 1/12, so the focal length is −12 cm, not +12: a concave lens is diverging, and its focal length is always negative by the sign convention, and the sign is part of the result, not a decoration on it.")
+    :L85("والحكم على توقعك: لم يتفق مع القانون. الفرق b ناقص a هو إزاحة الصورة الثانية عن الأولى، وهو أثر العدسة لا بعدها البؤري: القانون يعمل بالمقلوبات، فواحد على f يساوي 1/24 ناقص 1/8 أي سالب 1/12، والبعد البؤري −12 cm، وهو ما استخرجته بنفسك من تقاطع خط قياساتك على المنصة.",
+      "Verdict on your prediction: it does not agree with the law. The difference b minus a is the shift of the second image from the first, which is the effect of the lens, not its focal length: the law works with reciprocals, so one over f equals 1/24 minus 1/8, that is minus 1/12, and the focal length is −12 cm, which is what you extracted yourself from the intercept of the line of your measurements on the bench.");
+  var div=document.createElement("div");
+  div.className="c85-result";div.id="exp85Result";
+  div.innerHTML="<b>"+L85("توقعك قبل دخول المعمل: ","Your prediction before entering the lab: ")+"</b>"
+    +(LANG==="en"?PRED85.choiceEn:PRED85.choiceAr)+"<br>"
+    +(meas?meas+"<br>":"")+verdict+"<br>"
+    +'<span class="small">'+L85("التوقع للتأمل والمقارنة بس، ولا يدخل في درجتك بأي شكل.","The prediction is for reflection and comparison only, and plays no part in your score in any way.")+"</span>";
+  fb.appendChild(div);
+}
+/* ----- wiring: chained wrappers, Exp 85 guarded, everything else untouched ----- */
+try{
+  var btn=document.getElementById("enterLabBtn");
+  if(btn&&btn.onclick){
+    var prevBtn85=btn.onclick;
+    btn.onclick=function(){
+      if(is85()&&!PRED85){flashPred();return;}
+      var r=prevBtn85.apply(this,arguments);
+      try{setTimeout(function(){try{if(typeof LAB_SESSION!=="undefined"&&LAB_SESSION&&PRED85)LAB_SESSION.pred85=PRED85;}catch(e){}},60);}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+try{
+  if(typeof enterLab==="function"){
+    var prevEnter85=enterLab;
+    enterLab=function(){
+      if(is85()&&!PRED85){try{render85();}catch(e){}flashPred();return;}
+      return prevEnter85.apply(this,arguments);
+    };
+  }
+}catch(e){}
+try{
+  if(typeof openExp==="function"){
+    var prevOpen85=openExp;
+    openExp=function(n){
+      var r=prevOpen85.apply(this,arguments);
+      try{if(+n===85)render85();else hide85();}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+try{
+  if(typeof applyLang==="function"){
+    var prevLang85=applyLang;
+    applyLang=function(l){
+      var r=prevLang85.apply(this,arguments);
+      try{if(is85())render85();else hide85();}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+try{
+  if(typeof completeExp==="function"){
+    var prevComp85=completeExp;
+    completeExp=function(exp,score,explain){
+      var r=prevComp85.apply(this,arguments);
+      try{if(exp&&exp.n===85&&PRED85)showPredResult(exp);}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+try{if(is85())render85();}catch(e){}
+})();
+</script>
+
+
+<style id="fs85Styles">
+/* ===== Exp 85 ONLY: Lab System V2 fullscreen workspace =====
+   Every rule is scoped under body.fs85, which the script below adds
+   only while Experiment 85's lab is on stage, so no other screen and
+   no other experiment can inherit any of this. */
+#expStage .fs85-shell{display:none}
+body.fs85{padding-bottom:0}
+body.fs85 #scr-exp{transform:none!important;animation:none!important}
+body.fs85 .bnav{display:none!important}
+body.fs85 #orbiFab{display:none!important}
+body.fs85 #scr-exp .wrap{max-width:none;padding:0}
+body.fs85 #scr-exp .topbar,body.fs85 #expSteps,body.fs85 #backToTheoryBtn,
+body.fs85 #phaseBar,body.fs85 #labMission,body.fs85 #dailyModBanner{display:none!important}
+body.fs85 #expStage{background:transparent;border:none;box-shadow:none;padding:0;margin:0;border-radius:0}
+body.fs85 .fs85-stage .lab-top{display:none!important}
+body.fs85 #expStage .fs85-shell{display:flex;position:fixed;inset:0;z-index:40;background:var(--bg);flex-direction:column}
+.fs85-top{flex:0 0 auto;min-height:52px;display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.fs85-title{flex:1;min-width:0;font-weight:800;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs85-prog{flex:0 0 auto}
+.fs85-exit{flex:0 0 auto;min-height:44px}
+.fs85-main{flex:1;min-height:0;display:grid;gap:10px;padding:10px;grid-template-areas:"stage centre tools";grid-template-columns:272px minmax(0,1fr) 198px}
+.fs85-main.dock-open{grid-template-areas:"stage centre tools dock";grid-template-columns:272px minmax(0,1fr) 198px minmax(330px,440px)}
+.fs85-rail-stage{grid-area:stage}
+.fs85-centre{grid-area:centre}
+.fs85-rail-tools{grid-area:tools}
+.fs85-dock{grid-area:dock}
+.fs85-rail{display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;min-width:0}
+.fs85-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.fs85-card h3{margin:0 0 8px;font-size:.98rem;color:var(--teal-d)}
+.fs85-card #ccvState{font-size:.86rem;line-height:1.85;color:var(--ink);margin:0}
+.fs85-gates{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.fs85-gate{display:flex;gap:7px;align-items:baseline;font-size:.86rem;line-height:1.7;color:var(--muted)}
+.fs85-gate.ok{color:var(--teal-d)}
+.fs85-sgrp{font-weight:700;margin:10px 0 5px;font-size:.9rem;color:var(--ink)}
+.fs85-sgrp:first-child{margin-top:0}
+.fs85-srow{display:flex;align-items:center;gap:8px;width:100%;background:var(--surface2);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font:inherit;font-size:.88rem;color:var(--ink);cursor:pointer;min-height:44px;text-align:start}
+.fs85-srow:hover{border-color:var(--teal)}
+.fs85-srow.on{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--surface))}
+.fs85-snum{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem}
+.fs85-srow .grow{flex:1;min-width:0}
+.fs85-sstat{flex:0 0 auto;font-size:.8rem;color:var(--teal-d);font-weight:700}
+.fs85-centre{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;overflow:hidden}
+.fs85-centre #ccvScene{flex:1;min-height:0;display:flex}
+.fs85-centre #ccvScene svg{width:100%;height:100%;display:block}
+.fs85-recrow{flex:0 0 auto}
+body.fs85 .fs85-recrow #ccvTblBtn{display:none!important}
+.fs85-centre #ccvHint{flex:0 0 auto;max-height:20%;overflow-y:auto;margin-bottom:0}
+.fs85-centre #expFeedback{flex:0 0 auto;overflow-y:auto;max-height:30%}
+.fs85-tool{width:100%;min-height:52px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px}
+.fs85-tool.on{border-color:var(--teal);color:var(--teal-d);background:color-mix(in srgb,var(--teal) 12%,var(--surface))}
+.fs85-tool .fs85-badge{background:var(--teal);color:#fff;border-radius:99px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;padding:0 6px}
+.fs85-rail-tools #labInstrBtn{width:100%;min-height:52px;flex:0 0 auto}
+.fs85-orbi{margin-top:auto;flex:0 0 auto;display:flex;align-items:center;gap:10px;width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer;text-align:start;min-height:64px}
+.fs85-orbi:hover{border-color:var(--teal)}
+.fs85-orbi-img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:0 0 auto}
+.fs85-orbi b{font-size:1rem;display:block;line-height:1.3}
+.fs85-orbi small{color:var(--muted);font-size:.78rem;line-height:1.4;display:block}
+.fs85-dock{display:none;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;flex-direction:column;min-height:0;min-width:0}
+.fs85-dock.open{display:flex}
+.fs85-dock-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.fs85-dock-close{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;cursor:pointer;flex:0 0 auto}
+.fs85-dock-body{overflow-y:auto;padding:10px 12px;min-height:0}
+.fs85-dock-body h3{margin-top:2px}
+.fs85-scrim{display:none}
+@media (max-width:1023px){
+  .fs85-main,.fs85-main.dock-open{grid-template-areas:"centre" "tools" "stage";grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);overflow-y:auto}
+  .fs85-centre{overflow:visible}
+  .fs85-centre #ccvScene{flex:0 0 auto;width:100%;aspect-ratio:720/500}
+  .fs85-centre #ccvHint{max-height:none;overflow:visible}
+  .fs85-centre #expFeedback{max-height:none;overflow:visible}
+  .fs85-rail-tools{flex-direction:row;flex-wrap:wrap;overflow:visible}
+  .fs85-rail-tools .fs85-tool{flex:1 1 28%;width:auto}
+  .fs85-rail-tools #labInstrBtn{flex:1 1 28%;width:auto}
+  .fs85-orbi{margin-top:0;flex:1 1 100%}
+  .fs85-rail-stage{overflow:visible}
+  .fs85-dock{display:flex;visibility:hidden;pointer-events:none;position:fixed;inset-inline:0;bottom:0;top:auto;z-index:75;max-height:68dvh;border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .25s ease,visibility 0s linear .25s}
+  .fs85-dock.open{visibility:visible;pointer-events:auto;transform:translateY(0);transition:transform .25s ease}
+  .fs85-dock-body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .fs85-scrim.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:74}
+}
+@media (prefers-reduced-motion:reduce){.fs85-dock{transition:none}}
+</style>
+<script>
+"use strict";
+/* =====================================================================
+   Exp 85 ONLY (Lab System V2, sixth conversion): the fullscreen
+   workspace, mirroring the shipped Exp 83, Exp 62, Exp 40, Exp 86
+   and Exp 84 shells. Additive and confined to experiment 85: it
+   wraps the desktop workspace hook so that, for this bench alone,
+   the stage is rebuilt as a fullscreen three-zone workspace: a slim
+   top bar (exit, title, counted chip), a stage/gates/samples rail,
+   the bench scene centred as large as the viewport allows, a tools
+   rail (table and graph panel buttons, instructions, a compact Orbi
+   entry), and the bench's own table and graph blocks re-homed as
+   panels: a dock beside the bench on desktop, a bottom sheet on
+   mobile. The bench engine (LAB_CCV, buildCcvBench, ccvState,
+   ccvExtract, ccvPerm, ccv2Smp, the gates, tolerances, scoring,
+   sample logic, and the shared foc primitives focVTrue, FOC2,
+   foc2X, focFmt in the shell) is not touched: every node the
+   builder creates is only re-parented, never rebuilt, and every
+   reading still lands in the same table and graph through the same
+   paint path. The rail names only what the bench itself states
+   openly (the two stages of the fitted sample, the counted runs and
+   distinct lens placements, the samples completed): the focal
+   length of every sample is the unknown of this experiment, so the
+   rail never names, computes or displays any focal length, any true
+   image position, any sharpness value or any extracted result.
+   Sample switching from the rail goes through the bench's own scene
+   hit region (a synthetic pointer tap on the samples tray), exactly
+   as a learner's tap on the scene itself would. Every other
+   experiment keeps the existing workspace exactly as it is, and
+   leaving the lab removes the body class that scopes every style
+   above, with no residue.
+   ===================================================================== */
+(function(){
+var panel85=null,curSession85=null,railObs85=null,railRaf85=false,railSigCache85=null,railGatesEl85=null,railListEl85=null;
+function L85(ar,en){return (typeof LANG!=="undefined"&&LANG==="en")?en:ar;}
+function TT(ar,en){return (typeof T==="function")?T(ar,en):L85(ar,en);}
+function NUM(n){try{return (typeof AR==="function")?AR(n):String(n);}catch(e){return String(n);}}
+function is85Session(s){return !!(s&&s.exp&&s.exp.n===85);}
+function ccvEls(){
+  var st=document.getElementById("expStage");if(!st)return null;
+  return {stage:st,scene:st.querySelector("#ccvScene"),state:st.querySelector("#ccvState"),
+    tbl:st.querySelector("#ccvTblPanel"),data:st.querySelector("#ccvData"),
+    hint:st.querySelector("#ccvHint"),rec:st.querySelector("#ccvRec"),
+    instr:st.querySelector("#labInstrBtn")};
+}
+function applyPanel85(){
+  var els=ccvEls();if(!els)return;
+  if(els.tbl)els.tbl.style.display=panel85==="table"?"":"none";
+  if(els.data)els.data.style.display=panel85==="graph"?"":"none";
+  try{if(curSession85&&curSession85.bench)curSession85.bench.tblOpen=(panel85==="table");}catch(e){}
+  var dock=document.getElementById("fs85Dock"),main=document.getElementById("fs85Main"),
+      scrim=document.getElementById("fs85Scrim"),bT=document.getElementById("fs85BtnTable"),
+      bG=document.getElementById("fs85BtnGraph"),title=document.getElementById("fs85DockTitle");
+  if(dock)dock.classList.toggle("open",!!panel85);
+  if(main)main.classList.toggle("dock-open",!!panel85);
+  if(scrim)scrim.classList.toggle("open",!!panel85);
+  if(bT){bT.classList.toggle("on",panel85==="table");bT.setAttribute("aria-pressed",panel85==="table"?"true":"false");}
+  if(bG){bG.classList.toggle("on",panel85==="graph");bG.setAttribute("aria-pressed",panel85==="graph"?"true":"false");}
+  if(title)title.textContent=panel85==="table"?TT("جدول القراءات","Readings table"):panel85==="graph"?TT("الرسم والاستخراج","Graph and extraction"):"";
+}
+function svgTap85(x,y){
+  var svg=document.getElementById("ccv2Svg");if(!svg)return;
+  var r=svg.getBoundingClientRect();if(!r.width||!r.height)return;
+  var sc=Math.min(r.width/720,r.height/500);
+  var cx=r.left+(r.width-720*sc)/2+x*sc, cy=r.top+(r.height-500*sc)/2+y*sc;
+  try{svg.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,clientX:cx,clientY:cy,pointerId:985,button:0}));}catch(e){}
+}
+function fitSample85(ix){
+  var s=curSession85;if(!s||!s.bench)return;
+  if((s.bench.sampleIx||0)!==ix)svgTap85(120,48+ix*28+13);
+}
+function refreshRail85(){
+  var s=curSession85;if(!s||!s.bench||!Array.isArray(s.bench.samples))return;
+  var b=s.bench;
+  try{
+    if(typeof ccvExtract!=="function"||typeof ccv2Smp!=="function")return;
+    var smp=ccv2Smp(b);
+    var ex=ccvExtract(smp.runs,smp.F),g=ex.gates;
+    var doneN=b.samples.filter(function(sm){return ccvExtract(sm.runs,sm.F).ok;}).length;
+    var prog=document.getElementById("fs85Prog");
+    if(prog)prog.textContent=TT("قياسات محسوبة ","Counted runs ")+NUM(g.counted)+" / "+NUM(4);
+    /* Perf pass, as on the fs83 and fs84 rails: the gates card and
+       the samples list are rebuilt only when their inputs actually
+       changed (fitted sample, language, stage state, or any recorded
+       run). A drag move changes none of them, so drag frames leave
+       both panels untouched. */
+    var sigRun85=function(r){return r.a+"|"+r.b+"|"+r.lens+"|"+(r.counted?1:0)+"|"+(r.cause||"");};
+    var railSig85=(typeof LANG!=="undefined"?LANG:"")+"|"+b.sampleIx+"|"+(s.finished?1:0)
+      +"|"+b.samples.map(function(sm){return (sm.i1==null?"-":sm.i1)+":"+(sm.mounted?1:0)+":"+sm.runs.map(sigRun85).join(",");}).join(";");
+    var gates=document.getElementById("fs85Gates");
+    var list=document.getElementById("fs85Samples");
+    var railStale85=railSig85!==railSigCache85||gates!==railGatesEl85||list!==railListEl85;
+    if(gates&&railStale85){
+      var rows=[
+        [TT("المرحلة الأولى: موضع I1 مثبّت بقراءتك","Stage one: the position of I1 fixed by your recording"),smp.i1!=null],
+        [TT("المرحلة الثانية: العدسة المقعرة مركّبة على القضيب","Stage two: the concave lens mounted on the rail"),!!smp.mounted],
+        [TT("قياسات محسوبة ","Counted runs ")+NUM(g.counted)+" / "+NUM(4),g.counted>=4],
+        [TT("مواضع مختلفة للعدسة ","Distinct lens placements ")+NUM(g.distinct)+" / "+NUM(4),g.distinct>=4],
+        [TT("عينات مكتملة ","Completed samples ")+NUM(doneN)+" / "+NUM(3)+TT(" (يكفي أي واحدة)"," (any one is enough)"),doneN>=1]
+      ];
+      gates.innerHTML=rows.map(function(r){return '<div class="fs85-gate'+(r[1]?" ok":"")+'"><span aria-hidden="true">'+(r[1]?"✓":"•")+"</span><span>"+r[0]+"</span></div>";}).join("");
+    }
+    if(list&&railStale85){
+      var html='<div class="fs85-sgrp">'+TT("عينات العدسة المقعرة","Concave lens samples")+"</div>";
+      b.samples.forEach(function(sm,i){
+        var e2=ccvExtract(sm.runs,sm.F),c2=sm.runs.filter(function(r){return r.counted;}).length;
+        var fitted=(b.sampleIx||0)===i;
+        var stat=fitted?TT("قيد القياس الآن","In use now"):e2.ok?TT("مكتملة","Complete")
+          :sm.i1==null?TT("لم تبدأ بعد","Not started yet")
+          :TT("محسوبة ","Counted ")+NUM(c2)+" / "+NUM(4);
+        html+='<button type="button" class="fs85-srow'+(fitted?" on":"")+'" data-smp85="'+i+'"><span class="fs85-snum">'+NUM(i+1)+'</span><span class="grow">'+TT("عدسة مقعرة ","Concave lens ")+NUM(i+1)+'</span><span class="fs85-sstat">'+stat+"</span></button>";
+      });
+      list.innerHTML=html;
+      list.querySelectorAll("[data-smp85]").forEach(function(btn){
+        btn.onclick=function(){fitSample85(+btn.getAttribute("data-smp85"));};
+      });
+    }
+    if(railStale85){railSigCache85=railSig85;railGatesEl85=gates;railListEl85=list;}
+    var badge=document.getElementById("fs85TblCount");
+    if(badge)badge.textContent=NUM(smp.runs.length);
+  }catch(e){}
+}
+function openOrbi85(){
+  var fab=document.getElementById("orbiFab");if(!fab)return;
+  var r=fab.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  ["pointerdown","pointerup"].forEach(function(tp){
+    try{fab.dispatchEvent(new PointerEvent(tp,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:986,button:0}));}catch(e){}
+  });
+}
+function applyFs85(session){
+  curSession85=session;
+  var els=ccvEls();if(!els||!els.scene)return;
+  var stage=els.stage;
+  if(stage.querySelector(".fs85-shell")){refreshRail85();return;}
+  panel85=null;
+  document.body.classList.add("fs85");
+  stage.classList.add("fs85-stage");
+  stage.classList.remove("ws-on");
+  var shell=document.createElement("div");shell.className="fs85-shell";
+  var top=document.createElement("div");top.className="fs85-top";
+  var exit=document.createElement("button");exit.type="button";exit.className="btn ghost sm fs85-exit";
+  exit.textContent=TT("خروج من المعمل","Exit the lab");
+  exit.onclick=function(){var b=document.getElementById("backToTheoryBtn");if(b)b.click();};
+  var title=document.createElement("div");title.className="fs85-title";
+  var tt=document.getElementById("expTitle");title.textContent=tt?tt.textContent:"";
+  var prog=document.createElement("span");prog.className="chip fs85-prog";prog.id="fs85Prog";
+  top.appendChild(exit);top.appendChild(title);top.appendChild(prog);
+  var main=document.createElement("div");main.className="fs85-main";main.id="fs85Main";
+  var railS=document.createElement("aside");railS.className="fs85-rail fs85-rail-stage";
+  var card1=document.createElement("div");card1.className="fs85-card";
+  var h1=document.createElement("h3");h1.textContent=TT("المرحلة الحالية","Current stage");card1.appendChild(h1);
+  if(els.state)card1.appendChild(els.state);
+  var gates=document.createElement("div");gates.id="fs85Gates";gates.className="fs85-gates";card1.appendChild(gates);
+  var card2=document.createElement("div");card2.className="fs85-card";
+  var h2=document.createElement("h3");h2.textContent=TT("العينات","Samples");card2.appendChild(h2);
+  var list=document.createElement("div");list.id="fs85Samples";card2.appendChild(list);
+  railS.appendChild(card1);railS.appendChild(card2);
+  var centre=document.createElement("section");centre.className="fs85-centre";
+  centre.appendChild(els.scene);
+  var recRow=els.rec?els.rec.parentElement:null;
+  if(recRow&&recRow!==stage){recRow.classList.add("fs85-recrow");centre.appendChild(recRow);}
+  if(els.hint)centre.appendChild(els.hint);
+  var fb=stage.querySelector("#expFeedback");if(fb)centre.appendChild(fb);
+  var railT=document.createElement("aside");railT.className="fs85-rail fs85-rail-tools";
+  var bT=document.createElement("button");bT.type="button";bT.className="btn fs85-tool";bT.id="fs85BtnTable";
+  bT.setAttribute("aria-pressed","false");
+  var bTlab=document.createElement("span");bTlab.textContent=TT("الجدول","Table");bT.appendChild(bTlab);
+  var badge=document.createElement("span");badge.className="fs85-badge";badge.id="fs85TblCount";badge.textContent=NUM(0);bT.appendChild(badge);
+  bT.onclick=function(){panel85=panel85==="table"?null:"table";applyPanel85();};
+  var bG=document.createElement("button");bG.type="button";bG.className="btn fs85-tool";bG.id="fs85BtnGraph";
+  bG.setAttribute("aria-pressed","false");
+  bG.textContent=TT("الرسم","Graph");
+  bG.onclick=function(){panel85=panel85==="graph"?null:"graph";applyPanel85();};
+  railT.appendChild(bT);railT.appendChild(bG);
+  if(els.instr)railT.appendChild(els.instr);
+  var orbi=document.createElement("button");orbi.type="button";orbi.className="fs85-orbi";orbi.id="fs85OrbiBtn";
+  var oimg=document.createElement("img");oimg.src="assets/orbi-fab.webp";oimg.alt="";oimg.className="fs85-orbi-img";
+  var otxt=document.createElement("span");
+  var ob=document.createElement("b");ob.textContent=TT("أوربي","Orbi");
+  var os=document.createElement("small");os.textContent=TT("اسأل أوربي عن خطوتك الجاية في التجربة دي","Ask Orbi about your next step in this experiment");
+  otxt.appendChild(ob);otxt.appendChild(os);
+  orbi.appendChild(oimg);orbi.appendChild(otxt);
+  orbi.onclick=openOrbi85;
+  railT.appendChild(orbi);
+  var dock=document.createElement("div");dock.className="fs85-dock";dock.id="fs85Dock";
+  var dhead=document.createElement("div");dhead.className="fs85-dock-head";
+  var dtitle=document.createElement("b");dtitle.id="fs85DockTitle";
+  var dclose=document.createElement("button");dclose.type="button";dclose.className="fs85-dock-close";
+  dclose.setAttribute("aria-label",TT("إغلاق اللوحة","Close the panel"));dclose.textContent="✕";
+  dclose.onclick=function(){panel85=null;applyPanel85();};
+  dhead.appendChild(dtitle);dhead.appendChild(dclose);
+  var dbody=document.createElement("div");dbody.className="fs85-dock-body";
+  if(els.tbl)dbody.appendChild(els.tbl);
+  if(els.data)dbody.appendChild(els.data);
+  dock.appendChild(dhead);dock.appendChild(dbody);
+  var swipeY=null;
+  dhead.addEventListener("pointerdown",function(e){swipeY=e.clientY;});
+  dhead.addEventListener("pointerup",function(e){if(swipeY!=null&&e.clientY-swipeY>56){panel85=null;applyPanel85();}swipeY=null;});
+  var scrim=document.createElement("div");scrim.className="fs85-scrim";scrim.id="fs85Scrim";
+  scrim.onclick=function(){panel85=null;applyPanel85();};
+  main.appendChild(railS);main.appendChild(centre);main.appendChild(railT);main.appendChild(dock);
+  shell.appendChild(top);shell.appendChild(main);shell.appendChild(scrim);
+  stage.appendChild(shell);
+  applyPanel85();
+  refreshRail85();
+  if(railObs85){try{railObs85.disconnect();}catch(e){}railObs85=null;}
+  if(els.state&&window.MutationObserver){
+    railObs85=new MutationObserver(function(){
+      if(railRaf85)return;railRaf85=true;
+      requestAnimationFrame(function(){railRaf85=false;refreshRail85();});
+    });
+    railObs85.observe(els.state,{childList:true,characterData:true,subtree:true});
+  }
+}
+function teardown85(){
+  document.body.classList.remove("fs85");
+  panel85=null;curSession85=null;railSigCache85=null;railGatesEl85=null;railListEl85=null;
+  if(railObs85){try{railObs85.disconnect();}catch(e){}railObs85=null;}
+}
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&panel85){panel85=null;applyPanel85();}
+});
+try{
+  if(typeof applyWorkspace==="function"){
+    var prevWs85=applyWorkspace;
+    applyWorkspace=function(session){
+      if(is85Session(session)){try{applyFs85(session);return;}catch(e){}}
+      return prevWs85.apply(this,arguments);
+    };
+  }
+}catch(e){}
+try{
+  if(typeof showExpStep==="function"){
+    var prevStep85=showExpStep;
+    showExpStep=function(step){var r=prevStep85.apply(this,arguments);try{if(step!=="lab")teardown85();}catch(e){}return r;};
+  }
+}catch(e){}
+try{
+  if(typeof showScreen==="function"){
+    var prevScr85=showScreen;
+    showScreen=function(id){var r=prevScr85.apply(this,arguments);try{if(id!=="scr-exp")teardown85();}catch(e){}return r;};
+  }
+}catch(e){}
+try{
+  if(typeof renderLabInstructions==="function"){
+    var prevIns85=renderLabInstructions;
+    renderLabInstructions=function(){var r=prevIns85.apply(this,arguments);try{teardown85();}catch(e){}return r;};
+  }
+}catch(e){}
+try{
+  if(typeof openExp==="function"){
+    var prevOpenFs85=openExp;
+    openExp=function(n){var r=prevOpenFs85.apply(this,arguments);try{if(+n!==85)teardown85();}catch(e){}return r;};
+  }
+}catch(e){}
+})();
+</script>
+
+
+<style id="fs85GuideStyles">
+/* ===== Exp 85 ONLY: Orbi guidance strip inside the fullscreen workspace =====
+   Every rule is scoped under body.fs85, which exists only while Exp 85's
+   bench is on stage. On desktop the strip is an in-flow flex child of the
+   centre column (the scene shrinks, nothing is ever covered); on mobile it
+   becomes a bottom sheet over a scrim, dismissed by its close control, the
+   scrim, or Escape, exactly like the workspace's table and graph dock. */
+body.fs85 .fs85g-strip{display:none;flex:0 0 auto;gap:10px;align-items:flex-start;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+body.fs85 .fs85g-strip.open{display:flex}
+.fs85g-img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:0 0 auto}
+.fs85g-main{flex:1;min-width:0}
+.fs85g-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fs85g-title{color:var(--teal-d);font-size:.95rem}
+.fs85g-count{color:var(--muted);font-size:.8rem;font-weight:700}
+.fs85g-cur{border:1.5px solid var(--teal);background:var(--surface);color:var(--teal-d);border-radius:99px;padding:2px 10px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;min-height:32px}
+.fs85g-text{margin:4px 0 0;font-size:.9rem;line-height:1.85;color:var(--ink)}
+.fs85g-btns{display:flex;gap:6px;flex:0 0 auto;flex-wrap:wrap;align-items:flex-start}
+.fs85g-btn{min-height:44px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.85rem;cursor:pointer}
+.fs85g-btn:hover{border-color:var(--teal)}
+.fs85g-btn.ask{border-color:var(--teal);color:var(--teal-d);font-weight:700}
+.fs85g-btn:disabled{opacity:.45;cursor:default}
+.fs85g-btn:disabled:hover{border-color:var(--line)}
+.fs85g-close{width:44px;padding:6px 0;text-align:center}
+body.fs85 .fs85g-scrim{display:none}
+@media (max-width:1023px){
+  body.fs85 .fs85g-strip{display:flex;position:fixed;left:0;right:0;width:100%;box-sizing:border-box;bottom:0;top:auto;z-index:76;margin:0;max-height:72dvh;overflow-y:auto;border-radius:18px 18px 0 0;border-bottom:none;background:var(--surface);visibility:hidden;pointer-events:none;transform:translateY(105%);transition:transform .25s ease,visibility 0s linear .25s;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  body.fs85 .fs85g-strip.open{visibility:visible;pointer-events:auto;transform:translateY(0);transition:transform .25s ease}
+  body.fs85 .fs85g-scrim.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:75}
+}
+@media (prefers-reduced-motion:reduce){body.fs85 .fs85g-strip{transition:none}}
+</style>
+<script>
+"use strict";
+/* =====================================================================
+   Exp 85 ONLY (Lab System V2, sixth conversion): Orbi inside the lab.
+   The compact Orbi entry in the workspace rail now opens a guidance
+   strip instead of jumping straight to the chat panel. The strip
+   shows ONE step at a time, and every step text is generated at render
+   time from the live state of this bench alone (the bench's own pure
+   helpers over session.bench): which sample is fitted, which of its
+   two stages it stands in (fixing I1, the lens waiting to be mounted,
+   or measuring the second image), whether a real second image exists
+   at the standing lens placement, how many runs are recorded and
+   counted for the fitted sample and at how many distinct lens
+   placements, and the gate name of the last run the bench excluded
+   or the last record press it declined (tracked by comparing the
+   bench state before and after the press, never by reading a hidden
+   value). Nothing here writes to the bench: opening, navigating and
+   closing the strip only read state, so the bench snapshot is
+   untouched by the strip (the only writes are the guidance usage
+   events appended to session.guideLog, beside the bench state, never
+   inside it).
+   INTEGRITY RULE: the strip explains procedure and state only. It
+   never reads or reveals a hidden value (the focal length of any
+   sample, the true position of either image, the screen's defocus
+   from it, or the sharpness percent), never says how far the
+   standing screen or lens is from a correct position, and never
+   fills or suggests a reading; the only standing values it repeats
+   are the ones the bench itself states openly (the fitted sample
+   number, its stage, the I1 position the learner himself recorded,
+   the counted runs, and the stated focal length of the auxiliary
+   lens). The free-ask button opens the existing Orbi panel (the
+   same shared conversation, whose bench-context answers read this
+   same bench through the platform's live harvest), and guidance
+   usage is logged on the session like other lab events. Only
+   experiment 85 is affected; every other bench keeps its existing
+   behaviour.
+   ===================================================================== */
+(function(){
+var gOpen=false,gIx=0,gPinned=false,gCurId="",gSig="",gEls=null,gObs=null,gStageObs=null,gRaf=false,gLoggedId="";
+var lastRej85=null,rejSeq85=0;
+function G(ar,en){return (typeof LANG!=="undefined"&&LANG==="en")?en:ar;}
+function sess85(){
+  try{var s=(typeof LAB_SESSION!=="undefined")?LAB_SESSION:null;
+    return (s&&s.exp&&s.exp.n===85&&s.bench&&Array.isArray(s.bench.samples))?s:null;
+  }catch(e){return null;}
+}
+function gLog(ev,extra){
+  try{
+    var s=sess85();if(!s)return;
+    if(!Array.isArray(s.guideLog))s.guideLog=[];
+    var e={ev:ev,t:Date.now()};
+    if(extra)for(var k in extra)e[k]=extra[k];
+    s.guideLog.push(e);
+  }catch(_){}
+}
+function snap85(){
+  var s=sess85();if(!s)return null;
+  var b=s.bench;
+  if(typeof ccvExtract!=="function"||typeof ccv2Smp!=="function"||typeof ccvState!=="function")return null;
+  var sm=ccv2Smp(b),st=ccvState(sm),ex=ccvExtract(sm.runs,sm.F);
+  return {s:s,b:b,sm:sm,st:st,ex:ex,
+    finished:!!s.finished,ix:b.sampleIx||0,
+    stage:st.stage,mounted:!!sm.mounted,i1:sm.i1,real:st.real,
+    runsN:sm.runs.length,
+    lastRun:sm.runs.length?sm.runs[sm.runs.length-1]:null,
+    doneN:b.samples.filter(function(s2){return ccvExtract(s2.runs,s2.F).ok;}).length};
+}
+function gateName85(k){
+  return k==="blur"?G("بوابة حدة الصورة الثانية (الصورة غير حادة على الشاشة)","the second image sharpness gate (the image was not sharp on the screen)")
+    :k==="noimg"?G("بوابة عدم وجود صورة حقيقية عند موضع العدسة (الأشعة تفرقت بعد العدسة)","the no real image at this lens placement gate (the rays diverged after the lens)")
+    :k==="i1sharp"?G("بوابة تثبيت I1 بالحدة (الشاشة بعيدة عن موضع الصورة الأولى الحقيقي)","the fixing of I1 by sharpness gate (the screen away from the true position of the first image)")
+    :G("بوابة حد الجدول (16 قياسًا للعينة)","the table limit gate (16 runs per sample)");
+}
+function steps85(sn){
+  var ex=sn.ex;
+  var steps=[];
+  steps.push({id:"overview",txt:G(
+    "العينة قيد القياس الآن هي العدسة المقعرة "+(sn.ix+1)+" من 3، وبعدها البؤري مجهول لا يُعلن، ومرحلتها وجدولها محفوظان وحدها. هدف التجربة يتحقق بإكمال أي عينة واحدة: تثبيت صورتها الأولى I1 بقراءتك، ثم أربعة قياسات محسوبة عند أربعة مواضع مختلفة للعدسة المقعرة، والعينة المعتمدة عند الإنهاء هي قيد القياس وقت الضغط على زر الإنهاء.",
+    "The sample in use now is concave lens "+(sn.ix+1)+" of 3, and its focal length is unknown and not stated, and its stage and table are preserved on their own. The goal of the experiment is satisfied by completing any one sample: fixing its first image I1 by your own recording, then four counted runs at four different placements of the concave lens, and the sample adopted at the finish is the one in use when you press the finish button.")});
+  if(sn.i1==null){
+    steps.push({id:"stage",txt:G(
+      "خطوة المرحلة الأولى: العدسة المساعدة وحدها (بعدها المعلن 10 cm) تصنع الصورة الأولى I1. اسحب قائم الشاشة بيدك على القضيب ببطء ذهابًا وإيابًا وأنت تراقب شريط حدة الصورة والسهم المقلوب عليها حتى تبلغ الحدة أقصاها وتستقر الصورة حادة، ثم اضغط «تسجيل موضع I1» فيُثبَّت الموضع بموضع وقوف الشاشة نفسه. الزر يرفض التثبيت ما دامت الشاشة أبعد من نصف سنتيمتر عن الموضع الحقيقي للصورة، لأن تثبيت I1 من موضع خاطئ يزيح كل قياسات المرحلة الثانية معًا.",
+      "The step of stage one: the auxiliary lens alone (its stated focal length 10 cm) forms the first image I1. Drag the screen upright by hand along the rail slowly back and forth while watching the image sharpness bar and the inverted arrow on it until the sharpness is at its highest and the image settles sharp, then press Record the position of I1, which fixes the position by the standing position of the screen itself. The button refuses to fix it while the screen is more than half a centimetre away from the true position of the image, because fixing I1 from a wrong position shifts all the runs of stage two together.")});
+  }else if(!sn.mounted){
+    steps.push({id:"stage",txt:G(
+      "موضع الصورة الأولى I1 مثبّت بقراءتك عند "+sn.i1.toFixed(1)+" cm، وعلامته المتقطعة ظاهرة على المنصة. خطوة الآن: اضغط العدسة المقعرة "+(sn.ix+1)+" المنتظرة على حاملها بجوار المنصة فتُركَّب على القضيب بين العدسة المساعدة وعلامة I1، وتبدأ المرحلة الثانية التي تُقاس فيها العدسة بأثرها على تلك الصورة.",
+      "The position of the first image I1 is fixed by your recording at "+sn.i1.toFixed(1)+" cm, and its dashed marker shows on the bench. The step now: tap concave lens "+(sn.ix+1)+" waiting on its stand beside the bench and it is mounted on the rail between the auxiliary lens and the I1 marker, and stage two begins, in which the lens is measured by its effect on that image.")});
+  }else{
+    steps.push({id:"stage",txt:G(
+      "خطوة المرحلة الثانية: العدسة المقعرة مركّبة، والصورة الأولى I1 (المثبّتة بقراءتك عند "+sn.i1.toFixed(1)+" cm) جسم تقديري لها. اسحب قائم العدسة بيدك إلى موضع بين العدسة المساعدة وعلامة I1، ثم اسحب قائم الشاشة بيدك للخارج ذهابًا وإيابًا حتى تحتد الصورة الثانية I2 عليها وتبلغ حدتها أقصاها، ثم اضغط «تسجيل القياس» فيدخل بعد الجسم التقديري a وبعد الصورة b من مواضع الوقوف نفسها. اجمع 4 قياسات محسوبة عند 4 مواضع مختلفة للعدسة.",
+      "The step of stage two: the concave lens is mounted, and the first image I1 (fixed by your recording at "+sn.i1.toFixed(1)+" cm) is a virtual object for it. Drag the lens upright by hand to a position between the auxiliary lens and the I1 marker, then drag the screen upright by hand outward back and forth until the second image I2 sharpens on it and its sharpness is at its highest, then press Record the run, so the virtual object distance a and the image distance b enter from the standing positions themselves. Gather 4 counted runs at 4 different placements of the lens.")});
+  }
+  if(sn.mounted&&!sn.real){
+    steps.push({id:"noreal",txt:G(
+      "تنبيه من حالة المنصة الحالية: عند موضع العدسة الواقف الآن لا تتكون صورة حقيقية في أي موضع للشاشة على القضيب كله، لأن بعد الجسم التقديري a بلغ مقدار البعد البؤري للعينة أو تجاوزه فخرجت الأشعة من العدسة متفرقة، وتسجيل قياس الآن يُستبعد بهذا السبب نفسه. اسحب العدسة بيدك أبعد عن I1، أي نحو العدسة المساعدة، حتى تتكون صورة حقيقية أبعد من I1، ثم طارد حدتها بالشاشة.",
+      "A note from the current bench state: at the standing placement of the lens no real image forms at any position of the screen along the whole rail, because the virtual object distance a has reached or passed the magnitude of the focal length of the sample, so the rays emerged from the lens diverging, and recording a run now would be excluded for this very cause. Drag the lens by hand farther from I1, that is towards the auxiliary lens, until a real image forms beyond I1, then chase its sharpness with the screen.")});
+  }
+  if(lastRej85){
+    var rk=lastRej85.gate;
+    var remedy=rk==="blur"?G("العلاج إجرائي: اسحب الشاشة بيدك ببطء ذهابًا وإيابًا على القضيب وأنت تراقب شريط الحدة والصورة الثانية عليها حتى تبلغ الحدة أقصاها وتستقر الصورة حادة، ثم سجّل من جديد.","The remedy is procedural: drag the screen by hand slowly back and forth along the rail while watching the sharpness bar and the second image on it until the sharpness is at its highest and the image settles sharp, then record afresh.")
+      :rk==="noimg"?G("العلاج إجرائي: اسحب العدسة بيدك على القضيب أبعد عن الصورة الأولى I1، نحو العدسة المساعدة، حتى تصبح المسافة بينها وبين I1 أصغر من مقدار بعدها البؤري فتتكون صورة حقيقية أبعد من I1، ثم طارد حدتها بالشاشة وسجّل من جديد.","The remedy is procedural: drag the lens by hand along the rail farther from the first image I1, towards the auxiliary lens, until the distance between it and I1 is smaller than the magnitude of its focal length, so a real image forms beyond I1, then chase its sharpness with the screen and record afresh.")
+      :rk==="i1sharp"?G("العلاج إجرائي: اسحب الشاشة بيدك ببطء ذهابًا وإيابًا وأنت تراقب شريط حدة الصورة الأولى حتى تبلغ أقصاها وتستقر الصورة حادة تمامًا، ثم اضغط زر التسجيل من جديد.","The remedy is procedural: drag the screen by hand slowly back and forth while watching the sharpness bar of the first image until it is at its highest and the image settles fully sharp, then press the record button again.")
+      :G("العلاج إجرائي: جدول هذه العينة ممتلئ، فاحذف قياسًا منه من لوحة الجدول، أو أكمل من الرسم والاستخراج، أو بدّل العينة.","The remedy is procedural: the table of this sample is full, so delete a run from it in the table panel, or continue from the graph and extraction, or switch the sample.");
+    steps.push({id:"reject",txt:G(
+      "آخر ضغطة تسجيل في هذه العينة لم تدخل الاستخراج، والسبب هو سبب البوابة نفسها: "+gateName85(rk)+". "+remedy,
+      "The last record press in this sample did not enter the extraction, and the reason is the gate's own: "+gateName85(rk)+". "+remedy)});
+  }
+  steps.push({id:"progress",txt:G(
+    "تقدّم العينة "+(sn.ix+1)+": صورتها الأولى "+(sn.i1==null?"غير مثبّتة بعد":"مثبّتة بقراءتك عند "+sn.i1.toFixed(1)+" cm")+"، والعدسة "+(sn.mounted?"مركّبة على القضيب":"غير مركّبة بعد")+"، وقياساتها المحسوبة "+ex.gates.counted+" من 4 عند مواضع مختلفة للعدسة عددها "+ex.gates.distinct+" من 4. والعينات المكتملة على الصينية الآن: "+sn.doneN+" من 3، ويكفي أي واحدة منها لهدف التجربة.",
+    "Progress of sample "+(sn.ix+1)+": its first image is "+(sn.i1==null?"not fixed yet":"fixed by your recording at "+sn.i1.toFixed(1)+" cm")+", the lens is "+(sn.mounted?"mounted on the rail":"not mounted yet")+", and its counted runs are "+ex.gates.counted+" of 4 at distinct lens placements numbering "+ex.gates.distinct+" of 4. And the samples complete on the tray now: "+sn.doneN+" of 3, and any one of them is enough for the goal of the experiment.")});
+  if(sn.runsN>=1){
+    steps.push({id:"table",txt:G(
+      "عندك "+sn.runsN+" قياسًا مسجلًا لهذه العينة: افتح لوحة «الجدول» من شريط الأدوات وراجع صفوفك ومواضع العدسة وقيم المقلوبات وحالة كل قياس وسبب استبعاده إن وُجد، واحذف أي صف من زره إن احتجت، فالاستخراج يعمل دائمًا من الصفوف الباقية، والقياس المستبعد يبقى في الجدول موسومًا بسببه.",
+      "You have "+sn.runsN+" recorded runs for this sample: open the Table panel from the tools rail and review your rows, the lens positions, the reciprocal values, the state of every run and its stated cause of exclusion if any, and delete any row from its button if you need to, for the extraction always works from the remaining rows, and an excluded run stays in the table marked with its cause.")});
+  }else{
+    steps.push({id:"table",txt:G(
+      "لوحة «الجدول» في شريط الأدوات تجمع قياسات العينة قيد القياس: ستجد فيها موضع العدسة وبعد الجسم التقديري وبعد الصورة ومقلوبيهما وحالة كل قياس وسبب استبعاده إن وُجد، وزر حذف لكل صف، وبوابات العينة معروضة تحت الجدول دائمًا.",
+      "The Table panel in the tools rail gathers the runs of the sample in use: there you will find the lens position, the virtual object distance, the image distance and their reciprocals, the state of every run and its stated cause of exclusion if any, a delete button for every row, and the gates of the sample always shown under the table.")});
+  }
+  steps.push({id:"extract",txt:ex.ok?G(
+    "استخراج هذه العينة مفتوح من قراءاتك: افتح لوحة «الرسم» واقرأ البعد البؤري المستخرج من تقاطع خط الميل الواحد الذي تمر به نقاط مقلوباتك، ولاحظ إشارته السالبة كما يليق بعدسة مفرّقة، وتذكّر أن قيمته قِيسَت بأثر العدسة على صورة قائمة لا بصورة صنعتها هي.",
+    "The extraction of this sample is open from your readings: open the Graph panel and read the extracted focal length from the intercept of the line of slope one that passes through your reciprocal points, and note its negative sign as befits a diverging lens, remembering that its value was measured by the effect of the lens on an existing image, not by an image it formed itself.")
+    :G(
+    "استخراج هذه العينة مقفول حتى تثبّت صورتها الأولى وتجمع 4 قياسات محسوبة عند 4 مواضع مختلفة للعدسة، وعندما يفتح يُحسب من قراءاتك أنت داخل لوحة الرسم والاستخراج: خط ميله الواحد الصحيح مار بمتوسط إزاحات نقاطك، ومقدار البعد البؤري من تقاطعه، مبلغًا بإشارته السالبة.",
+    "The extraction of this sample is locked until you fix its first image and gather 4 counted runs at 4 different placements of the lens, and when it opens it is computed from your own readings inside the graph and extraction panel: a line of slope exactly one passing through the mean of the offsets of your points, and the magnitude of the focal length from its intercept, reported with its negative sign.")});
+  steps.push({id:"finish",txt:sn.finished?G(
+    "التجربة انتهت ونتيجتها محفوظة، فهذا الإرشاد للمراجعة فقط. ولو أردت إعادتها اخرج من المعمل وادخل التجربة من جديد.",
+    "The experiment is finished and its result is saved, so this guidance is for review only. To redo it, leave the lab and enter the experiment afresh.")
+    :ex.ok?G(
+    "هذه العينة مكتملة: افتح لوحة «الرسم» واضغط زر «إنهاء التجربة وحفظ النتيجة» هناك، وتذكّر أن المعتمد هو العينة المركّبة وقت الضغط، فلو أردت اعتماد عينة أخرى ركّبها أولًا.",
+    "This sample is complete: open the Graph panel and press the Finish the experiment and save my result button there, remembering that what is adopted is the sample fitted when you press it, so if you want another sample adopted, fit it first.")
+    :G(
+    "زر الإنهاء يظهر داخل استخراج العينة حين تكتمل (صورتها الأولى مثبّتة وأربعة قياسات محسوبة عند أربعة مواضع مختلفة)، فركّب العينة المكتملة التي تريد اعتماد نتيجتها واضغطه من لوحة الرسم والاستخراج.",
+    "The finish button appears inside the extraction of a sample when it is complete (its first image fixed and four counted runs at four different placements), so fit the completed sample whose result you want adopted and press it from the graph and extraction panel.")});
+  return steps;
+}
+function activeId85(sn){
+  if(sn.finished)return "finish";
+  if(sn.ex.ok)return "finish";
+  if(lastRej85)return "reject";
+  if(sn.mounted&&!sn.real)return "noreal";
+  return "stage";
+}
+function sig85(sn){
+  return [sn.ix,sn.i1==null?"-":sn.i1,sn.mounted?1:0,sn.real?1:0,sn.stage,
+    sn.ex.gates.counted,sn.ex.gates.distinct,sn.ex.ok?1:0,
+    sn.runsN,sn.finished?1:0,sn.doneN,rejSeq85].join("|");
+}
+function scheduleGuide85(){
+  if(gRaf)return;gRaf=true;
+  requestAnimationFrame(function(){gRaf=false;renderGuide85(false);});
+}
+function renderGuide85(force){
+  if(!gEls||!gEls.strip)return;
+  var sn=snap85();if(!sn)return;
+  var sg=sig85(sn);
+  if(!force&&sg===gSig&&gEls.strip.classList.contains("open")===gOpen)return;
+  var first=(gSig==="");
+  gSig=sg;
+  var steps=steps85(sn),act=activeId85(sn),actIx=0;
+  steps.forEach(function(st,i){if(st.id===act)actIx=i;});
+  if(!gPinned||first){gIx=actIx;}
+  else{
+    var found=-1;
+    steps.forEach(function(st,i){if(st.id===gCurId)found=i;});
+    if(found>=0)gIx=found;else{gIx=actIx;gPinned=false;}
+  }
+  if(gIx<0)gIx=0;if(gIx>steps.length-1)gIx=steps.length-1;
+  var cur=steps[gIx];gCurId=cur.id;
+  gEls.title.textContent=G("إرشاد أوربي","Orbi guidance");
+  gEls.count.textContent=G("خطوة ","Step ")+(gIx+1)+G(" من "," of ")+steps.length;
+  gEls.text.textContent=cur.txt;
+  gEls.prev.textContent=G("السابق","Previous");
+  gEls.next.textContent=G("التالي","Next");
+  gEls.ask.textContent=G("اسأل أوربي بحرية","Ask Orbi freely");
+  gEls.close.setAttribute("aria-label",G("إغلاق الإرشاد","Close the guidance"));
+  gEls.prev.disabled=gIx<=0;
+  gEls.next.disabled=gIx>=steps.length-1;
+  var showCur=gPinned&&cur.id!==act;
+  gEls.cur.style.display=showCur?"":"none";
+  gEls.cur.textContent=G("خطوتي الحالية الآن","My current step now");
+  gEls.strip.classList.toggle("open",gOpen);
+  if(gEls.scrim)gEls.scrim.classList.toggle("open",gOpen);
+  var rb=document.getElementById("fs85OrbiBtn");
+  if(rb)rb.setAttribute("aria-expanded",gOpen?"true":"false");
+  if(gOpen&&cur.id!==gLoggedId){gLoggedId=cur.id;gLog("step",{step:cur.id});}
+  if(!gOpen)gLoggedId="";
+}
+function navGuide85(dir){
+  var sn=snap85();if(!sn)return;
+  var steps=steps85(sn);
+  var ix=gIx+dir;
+  if(ix<0)ix=0;if(ix>steps.length-1)ix=steps.length-1;
+  gIx=ix;gPinned=true;gCurId=steps[ix].id;
+  renderGuide85(true);
+}
+function openGuide85(){
+  if(!gEls)return;
+  gOpen=true;gPinned=false;gSig="";
+  gLog("open",{});
+  renderGuide85(true);
+}
+function closeGuide85(src){
+  if(!gEls||!gOpen)return;
+  gOpen=false;
+  gLog("close",{via:src||"button"});
+  renderGuide85(true);
+}
+function toggleGuide85(){
+  if(!gEls)return;
+  if(gOpen)closeGuide85("rail");else openGuide85();
+}
+function openPanel85(){
+  var fab=document.getElementById("orbiFab");if(!fab)return;
+  var r=fab.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  ["pointerdown","pointerup"].forEach(function(tp){
+    try{fab.dispatchEvent(new PointerEvent(tp,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:987,button:0}));}catch(e){}
+  });
+}
+function buildStrip85(centre,shell){
+  var strip=document.createElement("div");strip.className="fs85g-strip";strip.id="fs85Guide";
+  strip.setAttribute("role","region");
+  strip.setAttribute("aria-label",G("إرشاد أوربي داخل المعمل","Orbi guidance inside the lab"));
+  var img=document.createElement("img");img.src="assets/orbi-fab.webp";img.alt="";img.className="fs85g-img";
+  var main=document.createElement("div");main.className="fs85g-main";
+  var head=document.createElement("div");head.className="fs85g-head";
+  var title=document.createElement("b");title.className="fs85g-title";
+  var count=document.createElement("span");count.className="fs85g-count";
+  var cur=document.createElement("button");cur.type="button";cur.className="fs85g-cur";cur.style.display="none";
+  head.appendChild(title);head.appendChild(count);head.appendChild(cur);
+  var text=document.createElement("p");text.className="fs85g-text";
+  main.appendChild(head);main.appendChild(text);
+  var btns=document.createElement("div");btns.className="fs85g-btns";
+  var prev=document.createElement("button");prev.type="button";prev.className="fs85g-btn";
+  var next=document.createElement("button");next.type="button";next.className="fs85g-btn";
+  var ask=document.createElement("button");ask.type="button";ask.className="fs85g-btn ask";
+  var close=document.createElement("button");close.type="button";close.className="fs85g-btn fs85g-close";close.textContent="✕";
+  btns.appendChild(prev);btns.appendChild(next);btns.appendChild(ask);btns.appendChild(close);
+  strip.appendChild(img);strip.appendChild(main);strip.appendChild(btns);
+  var scrim=document.createElement("div");scrim.className="fs85g-scrim";
+  scrim.addEventListener("click",function(){closeGuide85("scrim");});
+  centre.appendChild(strip);
+  shell.appendChild(scrim);
+  gEls={strip:strip,scrim:scrim,title:title,count:count,cur:cur,text:text,prev:prev,next:next,ask:ask,close:close};
+  prev.addEventListener("click",function(){navGuide85(-1);});
+  next.addEventListener("click",function(){navGuide85(1);});
+  cur.addEventListener("click",function(){gPinned=false;gCurId="";gSig="";renderGuide85(true);});
+  ask.addEventListener("click",function(){gLog("ask",{});openPanel85();});
+  close.addEventListener("click",function(){closeGuide85("button");});
+}
+function ensureGuide85(){
+  var shell=document.querySelector("#expStage .fs85-shell");
+  if(!shell){
+    if(gEls){gEls=null;gOpen=false;gSig="";gPinned=false;
+      if(gObs){try{gObs.disconnect();}catch(e){}gObs=null;}}
+    return;
+  }
+  var rb=document.getElementById("fs85OrbiBtn");
+  if(rb&&!rb.getAttribute("data-g85")){
+    rb.setAttribute("data-g85","1");
+    rb.setAttribute("aria-expanded","false");
+    try{rb.onclick=null;}catch(e){}
+    rb.addEventListener("click",function(e){e.stopImmediatePropagation();toggleGuide85();},true);
+    var small=rb.querySelector("small");
+    if(small)small.textContent=G("إرشاد خطوة بخطوة يقرأ حالة المنصة، واسأل أوربي بحرية من داخله","Step by step guidance that reads the bench state, with free asking inside");
+  }
+  var centre=shell.querySelector(".fs85-centre");
+  if(centre&&!centre.querySelector("#fs85Guide")){
+    gOpen=false;gSig="";gPinned=false;gIx=0;gCurId="";
+    buildStrip85(centre,shell);
+    renderGuide85(true);
+  }
+  var stEl=document.getElementById("ccvState");
+  if(stEl&&window.MutationObserver){
+    if(gObs){try{gObs.disconnect();}catch(e){}gObs=null;}
+    gObs=new MutationObserver(function(){scheduleGuide85();});
+    gObs.observe(stEl,{childList:true,characterData:true,subtree:true});
+  }
+}
+/* Last record press tracker: compare the fitted sample's recorded
+   state before and after a press of the bench's own record button.
+   A press that appended a run the bench excluded names that run's
+   own stated cause (blur or noimg, in the bench's own gate
+   vocabulary). A press in stage one that changed nothing was
+   declined by the I1 sharpness gate; a press in stage two that
+   changed nothing at a full table was declined by the table limit
+   gate. Booleans and the learner's own recorded runs only: no image
+   position, sharpness or hidden value is read for display here. */
+function benchSig85(sn){
+  return [sn.ix,sn.i1==null?"-":sn.i1,sn.mounted?1:0,sn.runsN,
+    sn.lastRun?(sn.lastRun.counted?"1":"0")+(sn.lastRun.cause||""):""].join("|");
+}
+document.addEventListener("click",function(e){
+  var t=e.target;
+  if(!t||!t.closest||!t.closest("#ccvRec"))return;
+  var sn0=snap85();if(!sn0)return;
+  var pre=benchSig85(sn0);
+  setTimeout(function(){
+    var sn1=snap85();if(!sn1)return;
+    var changed=benchSig85(sn1)!==pre;
+    if(changed){
+      var last=sn1.lastRun;
+      if(sn1.runsN>sn0.runsN&&last&&!last.counted){lastRej85={gate:last.cause||"blur",t:Date.now()};rejSeq85++;}
+      else if(lastRej85){lastRej85=null;rejSeq85++;}
+    }
+    else if(!sn1.finished){
+      if(sn0.i1==null)lastRej85={gate:"i1sharp",t:Date.now()};
+      else if(sn0.mounted&&sn0.runsN>=16)lastRej85={gate:"maxruns",t:Date.now()};
+      rejSeq85++;
+    }
+    scheduleGuide85();
+  },0);
+},true);
+if(window.MutationObserver){
+  gStageObs=new MutationObserver(function(){ensureGuide85();});
+  var stageRoot=document.getElementById("expStage");
+  if(stageRoot)gStageObs.observe(stageRoot,{childList:true});
+  else document.addEventListener("DOMContentLoaded",function(){
+    var sr=document.getElementById("expStage");
+    if(sr&&gStageObs)gStageObs.observe(sr,{childList:true});
+    ensureGuide85();
+  });
+}
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&gOpen)closeGuide85("escape");
+});
+document.addEventListener("click",function(e){
+  var t=e.target;
+  if(t&&t.closest&&t.closest("#ccvRec"))scheduleGuide85();
+});
+try{ensureGuide85();}catch(e){}
+try{
+  if(typeof applyLang==="function"){
+    var prevLangG85=applyLang;
+    applyLang=function(l){
+      var r=prevLangG85.apply(this,arguments);
+      try{gSig="";ensureGuide85();renderGuide85(true);}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+})();
+</script>
+
+
+<style id="fs85FreePlayStyles">
+/* ===== Exp 85 ONLY: free play (exploration) mode in the fullscreen workspace =====
+   Scoped under body.fs85 like every other fs85 rule. The banner and
+   the locked sample rows key off body.fs85-fp, a class that exists
+   only between entering and leaving free play, so no other screen,
+   no other experiment and no normal Exp 85 session can inherit any
+   of this. */
+.fs85-fp-banner{display:none}
+body.fs85-fp .fs85-fp-banner{display:flex}
+.fs85-fp-banner{flex:0 0 auto;align-items:center;gap:10px;margin:10px 10px 0;padding:9px 12px;background:color-mix(in srgb,var(--amber) 13%,var(--surface));border:1.5px solid var(--amber);border-radius:12px;color:var(--ink)}
+.fs85-fp-ic{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:var(--amber)}
+.fs85-fp-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.fs85-fp-bt{font-size:.95rem;line-height:1.35}
+.fs85-fp-bd{font-size:.82rem;line-height:1.6}
+.fs85-fp-x{flex:0 0 auto;min-height:44px}
+body.fs85-fp .fs85-centre{border-color:var(--amber)}
+body.fs85-fp .fs85-srow{opacity:.5;pointer-events:none}
+</style>
+<script>
+"use strict";
+/* =====================================================================
+   Exp 85 ONLY (Lab System V2, sixth conversion): FREE PLAY
+   (exploration) mode. Additive and confined to experiment 85, like
+   the other fs85 blocks: a «لعب حر» / "Free play" button in the
+   workspace tools rail toggles an exploration mode over the same
+   bench. Entering takes a deep snapshot of the complete bench
+   session state (the whole bench object: the fitted sample, every
+   sample's stage, its recorded I1 position, its mounted flag, every
+   upright position of every sample, every recorded run of every
+   sample, the selected upright and the panel flag, plus the
+   session's finished flag; the extraction state is a pure function
+   of the readings, so it is covered by the same snapshot). While
+   free play is on, a persistent banner in the workspace says
+   nothing is recorded or counted, the screen and the concave lens
+   still drag freely (so placements with no real image, and the
+   outward hunt for the second image, can be explored), and every
+   action that could write to the real session is intercepted before
+   it can land: the record button (a click is stopped in the capture
+   phase and answered with a hint that free play does not record,
+   which also covers fixing I1 and mounting the lens, both driven by
+   that same button), the table's delete and clear controls, the
+   finish button, and sample switching (the rail's sample rows are
+   inert, and taps on the scene's samples tray are stopped at
+   pointerdown by the same hit region the bench itself uses).
+   Because no reading can be written, the counted-runs chip, the
+   stage card and the gates cannot advance. Leaving free play
+   restores the snapshot into the SAME bench object (keys are
+   replaced in place, never the object itself, so every closure the
+   bench builder captured keeps working) and repaints through the
+   bench's own paint path, so the bench, tables, graph and
+   extraction come back exactly as they were. If the workspace
+   shell disappears mid free play (the lab is left or another bench
+   is built), the snapshot is restored into the still live session
+   bench before the mode is forgotten, so no exploration residue can
+   survive into the recorded session. The bench engine (LAB_CCV,
+   buildCcvBench, ccvState, ccvExtract, the gates, tolerances and
+   scoring) is not touched, and with free play off every listener
+   below returns immediately, so a normal session is byte for byte
+   the old one.
+   ===================================================================== */
+(function(){
+var fpOn=false,fpSnap=null,fpBtn=null,fpBtnLab=null,fpBanner=null,fpBanT=null,fpBanD=null,fpBanX=null,fpObs=null;
+function FT(ar,en){return (typeof T==="function")?T(ar,en):((typeof LANG!=="undefined"&&LANG==="en")?en:ar);}
+function sessFP(){
+  try{var s=(typeof LAB_SESSION!=="undefined")?LAB_SESSION:null;
+    return (s&&s.exp&&s.exp.n===85&&s.bench&&Array.isArray(s.bench.samples))?s:null;
+  }catch(e){return null;}
+}
+function fpSerialize(s){return JSON.stringify({bench:s.bench,finished:!!s.finished});}
+function fpHint(msg){
+  var st=document.getElementById("expStage");if(!st)return;
+  var h=st.querySelector("#ccvHint");if(h)h.textContent=msg;
+}
+function fpRestoreBench(b,snap){
+  Object.keys(b).forEach(function(k){if(!(k in snap))delete b[k];});
+  Object.keys(snap).forEach(function(k){b[k]=snap[k];});
+}
+var FP_ICON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg>';
+function fpRender(){
+  if(fpBtn){
+    fpBtn.classList.toggle("on",fpOn);
+    fpBtn.setAttribute("aria-pressed",fpOn?"true":"false");
+    if(fpBtnLab)fpBtnLab.textContent=fpOn?FT("إنهاء اللعب الحر","End free play"):FT("لعب حر","Free play");
+  }
+  if(fpBanner){
+    if(fpBanT)fpBanT.textContent=FT("وضع اللعب الحر","Free play mode");
+    if(fpBanD)fpBanD.textContent=FT("استكشف بحرية: لا شيء هنا يُسجَّل أو يُحتسَب، وتبديل العينة مقفول. عند الخروج يرجع كل شيء كما كان بالضبط.","Explore freely: nothing here is recorded or counted, and switching the sample is locked. On exit everything returns exactly as it was.");
+    if(fpBanX)fpBanX.textContent=FT("إنهاء اللعب الحر","End free play");
+  }
+}
+function fpEnter(){
+  var s=sessFP();if(!s||fpOn)return;
+  fpSnap=fpSerialize(s);
+  fpOn=true;
+  document.body.classList.add("fs85-fp");
+  fpRender();
+  fpHint(FT("دخلت اللعب الحر: اسحب الشاشة والعدسة المقعرة وجرّب مواضع لا صورة فيها كما تشاء، فلن يُسجَّل أي قياس ولن يتغيّر جدولك ولا بوابات تقدّمك. اضغط «إنهاء اللعب الحر» في أي وقت للرجوع إلى عملك كما كان بالضبط.","You are in free play: drag the screen and the concave lens and try placements with no image as you like; no reading will be recorded and your table and progress gates will not change. Press End free play at any time to return to your work exactly as it was."));
+}
+function fpExit(){
+  if(!fpOn)return;
+  var s=sessFP();
+  if(s&&fpSnap){try{fpRestoreBench(s.bench,JSON.parse(fpSnap).bench);}catch(e){}}
+  fpOn=false;fpSnap=null;
+  document.body.classList.remove("fs85-fp");
+  if(s&&s._ccvPaint){try{s._ccvPaint();}catch(e){}}
+  fpRender();
+  fpHint(FT("خرجت من اللعب الحر: رجعت المنصة بمواضعها وجداولك واستخراجك كما كانت تمامًا قبل الدخول. سجّل قياساتك الحقيقية الآن.","You left free play: the bench with its positions, your tables and your extraction are back exactly as they were before you entered. Record your real readings now."));
+}
+function fpTeardown(){
+  if(fpOn){
+    var s=sessFP();
+    if(s&&fpSnap){try{fpRestoreBench(s.bench,JSON.parse(fpSnap).bench);}catch(e){}}
+  }
+  fpOn=false;fpSnap=null;
+  document.body.classList.remove("fs85-fp");
+  fpBtn=null;fpBtnLab=null;fpBanner=null;fpBanT=null;fpBanD=null;fpBanX=null;
+}
+function ensureFP(){
+  var shell=document.querySelector("#expStage .fs85-shell");
+  if(!shell){if(fpBtn||fpOn)fpTeardown();return;}
+  var main=shell.querySelector(".fs85-main");
+  if(main&&!shell.querySelector("#fs85FpBanner")){
+    var ban=document.createElement("div");ban.className="fs85-fp-banner";ban.id="fs85FpBanner";
+    ban.setAttribute("role","status");
+    var ic=document.createElement("span");ic.className="fs85-fp-ic";ic.innerHTML=FP_ICON;
+    var tx=document.createElement("span");tx.className="fs85-fp-tx";
+    var bt=document.createElement("b");bt.className="fs85-fp-bt";
+    var bd=document.createElement("span");bd.className="fs85-fp-bd";
+    tx.appendChild(bt);tx.appendChild(bd);
+    var bx=document.createElement("button");bx.type="button";bx.className="btn sm fs85-fp-x";
+    bx.addEventListener("click",function(){fpExit();});
+    ban.appendChild(ic);ban.appendChild(tx);ban.appendChild(bx);
+    shell.insertBefore(ban,main);
+    fpBanner=ban;fpBanT=bt;fpBanD=bd;fpBanX=bx;
+  }
+  var rail=shell.querySelector(".fs85-rail-tools");
+  if(rail&&!rail.querySelector("#fs85FpBtn")){
+    var btn=document.createElement("button");btn.type="button";btn.className="btn fs85-tool";btn.id="fs85FpBtn";
+    btn.setAttribute("aria-pressed","false");
+    var ic2=document.createElement("span");ic2.className="fs85-fp-ic";ic2.innerHTML=FP_ICON;
+    var lab=document.createElement("span");
+    btn.appendChild(ic2);btn.appendChild(lab);
+    btn.addEventListener("click",function(){if(fpOn)fpExit();else fpEnter();});
+    var instr=rail.querySelector("#labInstrBtn"),orbi=rail.querySelector(".fs85-orbi");
+    if(instr)rail.insertBefore(btn,instr);else if(orbi)rail.insertBefore(btn,orbi);else rail.appendChild(btn);
+    fpBtn=btn;fpBtnLab=lab;
+  }
+  fpRender();
+}
+document.addEventListener("click",function(e){
+  if(!fpOn||!document.body.classList.contains("fs85"))return;
+  var t=e.target;if(!t||!t.closest)return;
+  if(t.closest("#ccvRec")){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    fpHint(FT("في اللعب الحر لا يُسجَّل أي قياس: هذا الوضع للاستكشاف فقط، فلا تثبيت لموضع I1 ولا تركيب للعدسة ولا قياس يدخل جدولك هنا. اخرج من اللعب الحر لتسجيل قياسات حقيقية.","In free play no reading is recorded: this mode is for exploration only, so no fixing of the position of I1, no mounting of the lens and no run enters your table here. Leave free play to record real readings."));
+  }else if(t.closest("#ccvFinish")){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    fpHint(FT("الإنهاء مقفول في اللعب الحر: نتيجتك تُحفَظ من قياساتك المسجلة فقط. اخرج من اللعب الحر أولًا.","Finishing is locked in free play: your result is saved from your recorded readings only. Leave free play first."));
+  }else if(t.closest("[data-delccv]")||t.closest("#ccvClearSmp")){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    fpHint(FT("حذف القياسات ومسح العينة مقفولان في اللعب الحر: جدولك ومرحلة عينتك محفوظان كما هما ولا يمسّهما الاستكشاف. اخرج من اللعب الحر للتعديل على الجدول.","Deleting readings and clearing the sample are locked in free play: your table and the stage of your sample are kept exactly as they are and exploration cannot touch them. Leave free play to edit the table."));
+  }
+},true);
+document.addEventListener("pointerdown",function(e){
+  if(!fpOn||!document.body.classList.contains("fs85"))return;
+  var svg=document.getElementById("ccv2Svg");if(!svg)return;
+  if(e.target!==svg&&!(svg.contains&&svg.contains(e.target)))return;
+  var r=svg.getBoundingClientRect();if(!r.width||!r.height)return;
+  var sc=Math.min(r.width/720,r.height/500);
+  var x=(e.clientX-r.left-(r.width-720*sc)/2)/sc;
+  var y=(e.clientY-r.top-(r.height-500*sc)/2)/sc;
+  if(x>=20&&x<=328&&y>=44&&y<=136){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    fpHint(FT("تبديل العينة مقفول في اللعب الحر حتى يبقى عملك المسجل آمنًا: العينة المركّبة الآن تبقى كما هي طوال الاستكشاف. اخرج من اللعب الحر للتبديل.","Switching the sample is locked in free play so your recorded work stays safe: the sample fitted now stays as it is throughout the exploration. Leave free play to switch."));
+  }
+},true);
+if(window.MutationObserver){
+  fpObs=new MutationObserver(function(){ensureFP();});
+  var stageRootFP=document.getElementById("expStage");
+  if(stageRootFP)fpObs.observe(stageRootFP,{childList:true});
+  else document.addEventListener("DOMContentLoaded",function(){
+    var sr=document.getElementById("expStage");
+    if(sr&&fpObs)fpObs.observe(sr,{childList:true});
+    ensureFP();
+  });
+}
+try{ensureFP();}catch(e){}
+try{
+  if(typeof applyLang==="function"){
+    var prevLangFP85=applyLang;
+    applyLang=function(l){var r=prevLangFP85.apply(this,arguments);try{fpRender();}catch(e){}return r;};
+  }
+}catch(e){}
+})();
+</script>
+
+<style id="fs85SoundStyles">
+/* ===== Exp 85 ONLY: action-confirming sound toggle in the workspace rail =====
+   Scoped under body.fs85 like every other fs85 rule, so the toggle's
+   styling exists only while Exp 85's fullscreen workspace is on stage. */
+.fs85-snd-ic{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:var(--teal-d)}
+body.fs85-fp .fs85-snd-ic{color:var(--amber)}
+</style>
+<script>
+"use strict";
+/* =====================================================================
+   Exp 85 ONLY (Lab System V2, sixth conversion): action-confirming
+   SOUND. Additive and confined to experiment 85, like the other fs85
+   blocks: one small shared sound manager for the fullscreen
+   workspace. Every sound is a generated WebAudio tone (no audio
+   files, no external requests); the single AudioContext is created
+   lazily inside the first user-gesture-driven play, never on page
+   load, so nothing can autoplay. Sounds confirm ACTIONS only, each
+   under ~250 ms at low volume: a soft click when a run is recorded
+   and counted (or when the position of I1 is fixed, or the lens is
+   mounted), a distinct low tone when a recorded run is excluded by
+   one of the bench's gates (the second image sharpness gate or the
+   no real image gate) or a record press is declined (the I1
+   sharpness gate in stage one, or the sample table limit), a gentle
+   two-note chime when a sample's extraction completes or the
+   experiment is finished, a subtle tick when free play is entered
+   or left, and a soft tap on panel and step navigation in the
+   workspace (table and graph panel buttons, the panel close and
+   scrim, the sample rows, and the Orbi guidance step buttons).
+   INTEGRITY RULE (hard): every sound definition below is a fixed
+   constant. No pitch, tempo, volume or pattern is ever a function
+   of any measured value, hidden target, focal length, sharpness or
+   distance to a correct position; sounds fire on discrete events
+   (recorded, excluded, finished, navigation) only, never
+   continuously and never varying with the physics state, so they
+   can never leak the answer. Detection reads only event outcomes
+   the bench itself already states: whether the record press just
+   fixed I1, mounted the lens, appended a counted run or an excluded
+   one (and its stated cause), or was declined, whether a sample's
+   extraction flipped from incomplete to complete, and whether the
+   session is finished. The bench engine, its gates, tolerances,
+   scoring and free play logic are not touched.
+   The mute toggle lives in the workspace tools rail and persists in
+   the platform's il_ localStorage preference pattern (key
+   il_fs85_snd, "0" muted / "1" on, default on); muting drops the
+   master gain to zero immediately, silencing anything playing.
+   Verification surface: window.__fs85Snd exposes the per-kind played
+   counters (incremented only when a tone is actually scheduled, so
+   a muted play never counts), isMuted/setMuted and play itself.
+   ===================================================================== */
+(function(){
+var PREF_KEY="il_fs85_snd";
+var muted=false;
+try{muted=localStorage.getItem(PREF_KEY)==="0";}catch(e){}
+var actx=null,master=null;
+var counts={record:0,reject:0,success:0,tick:0,tap:0};
+var sndBtn=null,sndBtnLab=null,sndBtnIc=null,sndObs=null;
+var fpState=false;
+var trkSession=null,trkSig=null,trkOk=null;
+function ST(ar,en){return (typeof T==="function")?T(ar,en):((typeof LANG!=="undefined"&&LANG==="en")?en:ar);}
+function sessSnd(){
+  try{var s=(typeof LAB_SESSION!=="undefined")?LAB_SESSION:null;
+    return (s&&s.exp&&s.exp.n===85&&s.bench&&Array.isArray(s.bench.samples))?s:null;
+  }catch(e){return null;}
+}
+function inWs(){return document.body.classList.contains("fs85")&&!!document.querySelector("#expStage .fs85-shell");}
+function ensureCtx(){
+  if(actx){if(actx.state==="suspended"){try{actx.resume();}catch(e){}}return actx;}
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return null;
+  try{
+    actx=new AC();
+    master=actx.createGain();
+    master.gain.value=muted?0:1;
+    master.connect(actx.destination);
+  }catch(e){actx=null;master=null;}
+  return actx;
+}
+function tone(freq,dur,type,vol,delay,slideTo){
+  var c=ensureCtx();if(!c||!master)return false;
+  var t0=c.currentTime+(delay||0);
+  var o=c.createOscillator(),g=c.createGain();
+  o.type=type;
+  o.frequency.setValueAtTime(freq,t0);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(vol,t0+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g);g.connect(master);
+  o.start(t0);o.stop(t0+dur+0.03);
+  return true;
+}
+/* Fixed sound definitions: constants only, one per action kind. */
+function play(kind){
+  if(muted)return false;
+  if(!inWs())return false;
+  var ok=false;
+  if(kind==="record"){ok=tone(720,0.07,"triangle",0.07,0);}
+  else if(kind==="reject"){ok=tone(170,0.18,"sine",0.10,0,120);}
+  else if(kind==="success"){var a=tone(659.25,0.11,"sine",0.055,0);var b=tone(987.77,0.15,"sine",0.055,0.09);ok=a||b;}
+  else if(kind==="tick"){ok=tone(520,0.05,"sine",0.04,0);}
+  else if(kind==="tap"){ok=tone(470,0.05,"triangle",0.035,0);}
+  else return false;
+  if(ok){
+    counts[kind]=(counts[kind]||0)+1;
+    if(sndBtn)sndBtn.setAttribute("data-snd-counts","record:"+counts.record+" reject:"+counts.reject+" success:"+counts.success+" tick:"+counts.tick+" tap:"+counts.tap);
+  }
+  return ok;
+}
+var SND_ON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+var SND_OFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>';
+function renderSnd(){
+  if(!sndBtn)return;
+  sndBtn.setAttribute("aria-pressed",muted?"true":"false");
+  sndBtn.setAttribute("data-snd",muted?"off":"on");
+  if(!sndBtn.getAttribute("data-snd-counts"))sndBtn.setAttribute("data-snd-counts","record:0 reject:0 success:0 tick:0 tap:0");
+  sndBtn.classList.toggle("on",!muted);
+  if(sndBtnIc)sndBtnIc.innerHTML=muted?SND_OFF:SND_ON;
+  if(sndBtnLab)sndBtnLab.textContent=muted?ST("الصوت مكتوم","Sound muted"):ST("الصوت يعمل","Sound on");
+}
+function setMuted(m){
+  muted=!!m;
+  try{localStorage.setItem(PREF_KEY,muted?"0":"1");}catch(e){}
+  if(actx&&master){
+    try{
+      master.gain.cancelScheduledValues(actx.currentTime);
+      master.gain.setValueAtTime(muted?0:1,actx.currentTime);
+    }catch(e){}
+  }
+  renderSnd();
+}
+function benchSigSnd(s){
+  var b=s.bench,sm=b.samples[b.sampleIx||0];if(!sm)return "";
+  var last=sm.runs.length?sm.runs[sm.runs.length-1]:null;
+  return [b.sampleIx||0,sm.i1==null?"-":sm.i1,sm.mounted?1:0,sm.runs.length,
+    last?(last.counted?"1":"0")+(last.cause||""):""].join("|");
+}
+function okKeys85(s){
+  var keys={};
+  try{
+    if(typeof ccvExtract!=="function")return keys;
+    s.bench.samples.forEach(function(sm,i){
+      if(ccvExtract(sm.runs,sm.F).ok)keys["s-"+i]=true;
+    });
+  }catch(e){}
+  return keys;
+}
+function trackInit(s){
+  trkSession=s;
+  trkSig=benchSigSnd(s);
+  trkOk=okKeys85(s);
+}
+function ensureSnd(){
+  var shell=document.querySelector("#expStage .fs85-shell");
+  if(!shell){sndBtn=null;sndBtnLab=null;sndBtnIc=null;trkSession=null;trkSig=null;trkOk=null;return;}
+  var s=sessSnd();
+  if(s&&trkSession!==s)trackInit(s);
+  fpState=document.body.classList.contains("fs85-fp");
+  var rail=shell.querySelector(".fs85-rail-tools");
+  if(rail&&!rail.querySelector("#fs85SndBtn")){
+    var btn=document.createElement("button");btn.type="button";btn.className="btn fs85-tool";btn.id="fs85SndBtn";
+    var ic=document.createElement("span");ic.className="fs85-snd-ic";
+    var lab=document.createElement("span");
+    btn.appendChild(ic);btn.appendChild(lab);
+    btn.addEventListener("click",function(){
+      setMuted(!muted);
+      if(!muted)play("tap");
+    });
+    var instr=rail.querySelector("#labInstrBtn"),orbi=rail.querySelector(".fs85-orbi");
+    if(instr)rail.insertBefore(btn,instr);else if(orbi)rail.insertBefore(btn,orbi);else rail.appendChild(btn);
+    sndBtn=btn;sndBtnIc=ic;sndBtnLab=lab;
+  }
+  renderSnd();
+}
+document.addEventListener("click",function(e){
+  if(!inWs())return;
+  var t=e.target;if(!t||!t.closest)return;
+  if(t.closest("#fs85SndBtn"))return;
+  var s=sessSnd();
+  if(t.closest("#ccvRec")){
+    if(!s)return;
+    if(trkSession!==s)trackInit(s);
+    var pre=trkSig,now=benchSigSnd(s);
+    if(now!==pre){
+      var b=s.bench,sm=b.samples[b.sampleIx||0];
+      var last=sm.runs.length?sm.runs[sm.runs.length-1]:null;
+      var preRuns=pre?+pre.split("|")[3]:0;
+      if(sm.runs.length>preRuns&&last&&!last.counted)play("reject");else play("record");
+      var nowOk=okKeys85(s),became=false;
+      for(var k in nowOk){if(!(trkOk&&trkOk[k]))became=true;}
+      trkOk=nowOk;
+      if(became)setTimeout(function(){play("success");},140);
+    }else if(!s.finished){
+      play("reject");
+    }
+    trkSession=s;trkSig=now;
+    return;
+  }
+  if(t.closest("#ccvFinish")){
+    if(s&&s.finished)play("success");
+    return;
+  }
+  if(t.closest("#fs85FpBtn")||t.closest(".fs85-fp-x"))return;
+  if(t.closest("#fs85BtnTable")||t.closest("#fs85BtnGraph")||t.closest(".fs85-dock-close")||t.closest("#fs85Scrim")||t.closest(".fs85-srow")||t.closest(".fs85g-btn")||t.closest(".fs85g-cur")){
+    play("tap");
+  }
+});
+if(window.MutationObserver){
+  sndObs=new MutationObserver(function(){ensureSnd();});
+  var stageRootSnd=document.getElementById("expStage");
+  if(stageRootSnd)sndObs.observe(stageRootSnd,{childList:true});
+  else document.addEventListener("DOMContentLoaded",function(){
+    var sr=document.getElementById("expStage");
+    if(sr&&sndObs)sndObs.observe(sr,{childList:true});
+    ensureSnd();
+  });
+  var bodyObsSnd=new MutationObserver(function(){
+    var now=document.body.classList.contains("fs85-fp");
+    if(now!==fpState){fpState=now;if(inWs())play("tick");}
+  });
+  bodyObsSnd.observe(document.body,{attributes:true,attributeFilter:["class"]});
+}
+try{ensureSnd();}catch(e){}
+try{
+  if(typeof applyLang==="function"){
+    var prevLangSnd85=applyLang;
+    applyLang=function(l){var r=prevLangSnd85.apply(this,arguments);try{renderSnd();}catch(e){}return r;};
+  }
+}catch(e){}
+window.__fs85Snd={counts:counts,play:play,isMuted:function(){return muted;},setMuted:setMuted,hasCtx:function(){return !!actx;}};
+})();
+</script>
+
+
+<style id="prepAccordionStyles">
+/* ===== Converted experiments ONLY (40, 62, 83, 84, 85, 86): prep contract accordion =====
+   The five contract sections (Aim, Method, Learning objectives, Theory,
+   Principle) become clean collapsible rows instead of a wall of text:
+   one section open at a time, Aim open by default, the whole header row
+   is the touch target, and the height animates smoothly. The prediction
+   card stays fully visible below the accordion, and on mobile the
+   enter-lab bar sticks to the bottom of the prep screen so the student
+   is never lost in text. The class acc-on exists on #expPrep only while
+   a converted experiment's prep is shown, so no other experiment's prep
+   screen changes in any way. */
+#expPrep .acc-wrap{display:none}
+#expPrep.acc-on .acc-wrap{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.acc-item{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.acc-head{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 16px;background:none;border:none;font:inherit;font-weight:800;font-size:1.08rem;color:var(--teal-d);cursor:pointer;text-align:start}
+.acc-title{flex:1;min-width:0}
+.acc-chev{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);transition:transform .3s ease}
+.acc-item.open .acc-chev{transform:rotate(180deg)}
+.acc-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
+.acc-item.open .acc-body{grid-template-rows:1fr}
+.acc-inner{overflow:hidden;min-height:0}
+.acc-inner>.acc-sec{margin:0!important;border:none!important;box-shadow:none!important;border-radius:0!important;background:transparent!important}
+.acc-inner>.acc-sec>h2{display:none!important}
+@media (prefers-reduced-motion:reduce){.acc-body,.acc-chev{transition:none}}
+@media (max-width:1023px){
+  /* same sticky offset the platform already uses for this bar: it floats
+     just above the bottom navigation, never behind it */
+  #expPrep.acc-on .prep-cta{position:sticky;bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:30;background:var(--bg);margin:0 -4px;padding:10px 4px;border-top:1px solid var(--line)}
+}
+</style>
+<script>
+"use strict";
+/* =====================================================================
+   Converted experiments ONLY (Lab System V2: 40, 62, 83, 84, 85, 86):
+   the PREP CONTRACT ACCORDION. One shared layer over the six shipped
+   prep contracts: it takes the five contract sections each contract
+   already builds (the Aim goal card, the Method, Learning objectives
+   and Principle cards, and the theory panel) and re-homes them into
+   accordion items — a title row with a chevron that expands and
+   collapses its section, one section open at a time, the Aim open by
+   default. The prediction card is never wrapped: it stays fully
+   visible below the accordion, and the enter-lab bar stays after it
+   (sticky at the bottom on mobile, per the styles above). No text is
+   changed, added or removed anywhere: the sections keep their own
+   content, order and inner numbering exactly as their contracts
+   authored them; only their presentation collapses. The contracts
+   re-render on open, language switch and prediction choice, and
+   their repositioning passes move the sections back out of the items
+   for a moment; a MutationObserver on the prep container re-wraps
+   them in the same frame, and the open section is remembered across
+   re-wraps. For every other experiment the layer unwraps completely
+   and removes its class, so their prep screens stay byte for byte
+   the old ones. Nothing here touches a bench, a gate or a reading:
+   it runs only on the prep screen.
+   ===================================================================== */
+(function(){
+var CONV={40:1,62:1,83:1,84:1,85:1,86:1};
+var accFor=null,accOpen="aim",accBusy=false;
+var CHEV='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function curN(){try{return (typeof curExp!=="undefined"&&curExp)?curExp.n:null;}catch(e){return null;}}
+function sections(n){
+  var prep=document.getElementById("expPrep");if(!prep)return null;
+  var goal=prep.querySelector(".prep-goal"),theory=document.getElementById("theoryPanel");
+  var method=document.getElementById("exp"+n+"Method"),obj=document.getElementById("exp"+n+"Objectives"),
+      princ=document.getElementById("exp"+n+"Principle"),pred=document.getElementById("exp"+n+"Predict");
+  if(!goal||!theory||!method||!obj||!princ)return null;
+  return {prep:prep,goal:goal,method:method,obj:obj,theory:theory,princ:princ,pred:pred,
+    cta:prep.querySelector(".prep-cta"),
+    list:[["aim",goal],["method",method],["obj",obj],["theory",theory],["princ",princ]]};
+}
+function titleOf(sec){
+  var h=sec.querySelector(":scope > h2");
+  return h?h.textContent.trim():"";
+}
+function buildItem(key,sec){
+  var item=document.createElement("div");item.className="acc-item";item.setAttribute("data-acc",key);
+  var head=document.createElement("button");head.type="button";head.className="acc-head";
+  head.setAttribute("aria-expanded","false");
+  var t=document.createElement("span");t.className="acc-title";t.textContent=titleOf(sec);
+  var c=document.createElement("span");c.className="acc-chev";c.innerHTML=CHEV;
+  head.appendChild(t);head.appendChild(c);
+  var body=document.createElement("div");body.className="acc-body";
+  var inner=document.createElement("div");inner.className="acc-inner";
+  sec.classList.add("acc-sec");
+  inner.appendChild(sec);
+  body.appendChild(inner);
+  item.appendChild(head);item.appendChild(body);
+  return item;
+}
+function syncOpen(wrap){
+  wrap.querySelectorAll(".acc-item").forEach(function(it){
+    var on=it.getAttribute("data-acc")===accOpen;
+    it.classList.toggle("open",on);
+    var h=it.querySelector(".acc-head");if(h)h.setAttribute("aria-expanded",on?"true":"false");
+  });
+}
+function refreshTitles(wrap,s){
+  s.list.forEach(function(pair){
+    var it=wrap.querySelector('[data-acc="'+pair[0]+'"]');if(!it)return;
+    var t=it.querySelector(".acc-title");if(t)t.textContent=titleOf(pair[1]);
+  });
+}
+function wrappedOK(wrap,s){
+  return s.list.every(function(pair){
+    var it=wrap.querySelector('[data-acc="'+pair[0]+'"]');
+    return it&&it.querySelector(".acc-inner")&&it.querySelector(".acc-inner").contains(pair[1]);
+  });
+}
+function unwrap(prep){
+  if(!prep)return;
+  var wrap=prep.querySelector(".acc-wrap");
+  if(wrap){
+    wrap.querySelectorAll(".acc-sec").forEach(function(sec){prep.insertBefore(sec,wrap);sec.classList.remove("acc-sec");});
+    wrap.remove();
+  }
+  prep.classList.remove("acc-on");
+  accFor=null;
+}
+function applyAccordion(){
+  if(accBusy)return;
+  var prep=document.getElementById("expPrep");if(!prep)return;
+  var n=curN();
+  if(!n||!CONV[n]){if(accFor!==null||prep.classList.contains("acc-on"))unwrap(prep);return;}
+  var s=sections(n);if(!s)return;
+  accBusy=true;
+  try{
+    var wrap=prep.querySelector(".acc-wrap");
+    if(wrap&&accFor===n&&wrappedOK(wrap,s)){refreshTitles(wrap,s);syncOpen(wrap);prep.classList.add("acc-on");accBusy=false;return;}
+    if(accFor!==n){accOpen="aim";}
+    if(wrap)unwrap(prep);
+    wrap=document.createElement("div");wrap.className="acc-wrap";
+    s.list.forEach(function(pair){wrap.appendChild(buildItem(pair[0],pair[1]));});
+    var anchor=s.pred||s.cta;
+    if(anchor&&anchor.parentElement===prep)prep.insertBefore(wrap,anchor);
+    else prep.insertBefore(wrap,prep.firstChild);
+    accFor=n;
+    prep.classList.add("acc-on");
+    syncOpen(wrap);
+  }catch(e){}
+  accBusy=false;
+}
+document.addEventListener("click",function(e){
+  var t=e.target;if(!t||!t.closest)return;
+  var head=t.closest(".acc-head");if(!head)return;
+  var prep=document.getElementById("expPrep");if(!prep||!prep.classList.contains("acc-on"))return;
+  var item=head.closest(".acc-item");if(!item)return;
+  var key=item.getAttribute("data-acc");
+  accOpen=(accOpen===key)?"":key;
+  var wrap=prep.querySelector(".acc-wrap");if(wrap)syncOpen(wrap);
+});
+if(window.MutationObserver){
+  var accObs=new MutationObserver(function(){applyAccordion();});
+  var prepRoot=document.getElementById("expPrep");
+  if(prepRoot)accObs.observe(prepRoot,{childList:true});
+  else document.addEventListener("DOMContentLoaded",function(){
+    var pr=document.getElementById("expPrep");
+    if(pr&&accObs)accObs.observe(pr,{childList:true});
+    applyAccordion();
+  });
+}
+try{
+  if(typeof openExp==="function"){
+    var prevOpenAcc=openExp;
+    openExp=function(){var r=prevOpenAcc.apply(this,arguments);try{applyAccordion();}catch(e){}return r;};
+  }
+}catch(e){}
+try{
+  if(typeof applyLang==="function"){
+    var prevLangAcc=applyLang;
+    applyLang=function(l){var r=prevLangAcc.apply(this,arguments);try{applyAccordion();}catch(e){}return r;};
+  }
+}catch(e){}
+try{applyAccordion();}catch(e){}
+})();
+</script>
+
 </body>
 
 
