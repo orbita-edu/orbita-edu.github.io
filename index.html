@@ -105942,6 +105942,41 @@ try{applyAccordion();}catch(e){}
 })();
 </script>
 
+<style>
+/* ============ SITE-WIDE FORMATTING REPAIR (phone audit, 2026-12-10) ============
+   Three root causes found by driving every main screen at 390px and on
+   desktop, in Arabic and English, light and dark. Style-level only:
+   no flow, gate, scoring or data behaviour changes. */
+
+/* 1) The sticky "enter the lab" bar on the experiment prep screen sticks at
+   bottom:84px, and the floating Orbi button rests at bottom:86px / right:14px
+   — the same band. On phones the button sat on top of the bar and hid the
+   start of its label (both the accordion prep of the converted experiments
+   and the plain prep of the unconverted ones). Give the bar's content
+   physical right-side clearance so its button and label can never run
+   underneath the floating button, in either writing direction. */
+@media (max-width:1023px){
+  #scr-exp .prep-cta{padding-right:80px}
+  #expPrep.acc-on .prep-cta{padding-right:80px}
+}
+
+/* 2) The locked enter-lab button (prediction not chosen yet) was dimmed with
+   a plain opacity:.5. In the dark theme that crushed the label into the page
+   background until it was nearly unreadable. The locked state now uses a
+   theme-aware muted surface with a fully legible label in both themes,
+   while staying visibly locked. Covers :disabled and every per-experiment
+   *-locked class (c62/c40/c86/c84/c85 and the base flow). */
+#enterLabBtn:disabled,
+#enterLabBtn[class*="-locked"]{opacity:1;background:var(--surface2);color:var(--muted);border:1px solid var(--line);box-shadow:none;cursor:not-allowed}
+
+/* 3) Progress screen tier journey: an earlier pass unwrapped the tier labels
+   in English only, so the Arabic labels still ellipsized inside their slots
+   ("أسطوري" rendered as "أسط…") and crowded together. The Arabic labels now
+   wrap inside their own slot at a slightly smaller size, exactly like the
+   English ones, without ever breaking a word in the middle. */
+html[dir="rtl"] .vis-jseg span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;word-break:normal;line-height:1.3;font-size:.64rem}
+</style>
+
 </body>
 
 
