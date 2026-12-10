@@ -71068,7 +71068,13 @@ function buildFocBench(session){
   const getScr=()=>b.mode==="lens"?b.scrL:b.scrM;
   const setObjRaw=v=>{if(b.mode==="lens")b.objL=v;else b.objM=v;};
   const setScrRaw=v=>{if(b.mode==="lens")b.scrL=v;else b.scrM=v;};
-  const paintScene=()=>{if(svg)svg.innerHTML=foc2SceneInner(b);};
+  /* Perf pass (Exp 83 drag path): the key of everything the
+     scene and the state line draw from the standing positions.
+     A drag frame whose key matches the last painted key changes
+     nothing on screen, so its repaint is skipped entirely. */
+  let focLastKey="";
+  const paintKey=()=>b.mode+"|"+getObj()+"|"+getScr()+"|"+b.sel+"|"+foc2Ix(b,b.mode);
+  const paintScene=()=>{if(svg){svg.innerHTML=foc2SceneInner(b);focLastKey=paintKey();}};
   const paintState=()=>{
     const st=focState(b),smp=foc2Smp(b,b.mode);
     const ex=focExtract(smp.runs,smp.f,b.mode);
@@ -71084,8 +71090,8 @@ function buildFocBench(session){
   const paintAll=()=>{paintScene();paintState();paintFocData(session);};
   session._focPaint=paintAll;
   const snap=v=>Math.round(v*2)/2;
-  const setObj=v=>{const rg=ranges();setObjRaw(Math.max(rg.o[0],Math.min(rg.o[1],snap(v))));};
-  const setScr=v=>{const rg=ranges();setScrRaw(Math.max(rg.s[0],Math.min(rg.s[1],snap(v))));};
+  const setObj=v=>{const rg=ranges();const nv=Math.max(rg.o[0],Math.min(rg.o[1],snap(v)));const ch=nv!==getObj();setObjRaw(nv);return ch;};
+  const setScr=v=>{const rg=ranges();const nv=Math.max(rg.s[0],Math.min(rg.s[1],snap(v)));const ch=nv!==getScr();setScrRaw(nv);return ch;};
   const fitSample=(el,ix)=>{
     if(el!==b.mode){b.mode=el;}
     if(el==="lens")b.ixL=ix;else b.ixM=ix;
@@ -71110,8 +71116,8 @@ function buildFocBench(session){
      swap panel acts at pointerdown itself. Drag state is
      cleared on pointerup, on pointercancel, and whenever a
      move arrives with no button held. */
-  let drag=null,rafPend=false;
-  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
+  let drag=null,rafPend=false,focRafId=0;
+  const paintSoon=()=>{if(rafPend)return;rafPend=true;focRafId=requestAnimationFrame(()=>{rafPend=false;if(paintKey()===focLastKey)return;paintScene();paintState();});};
   const svgPt=e=>{
     const r=svg.getBoundingClientRect();
     const s=Math.min(r.width/FOC2.W,r.height/FOC2.H);
@@ -71144,11 +71150,11 @@ function buildFocBench(session){
      through it at pointerup. The drag is tracked by pointerId
      (SWEEP FIX ROUND 8): moves from other pointers are ignored
      and a move never cancels the drag. */
-  const applyDrag=p=>{
+  const dragTo=p=>{
     const cm=(p.x-drag.off-FOC2.X0)/FOC2.PX;
-    if(drag.role==="o")setObj(cm);else setScr(cm);
-    paintSoon();
+    return drag.role==="o"?setObj(cm):setScr(cm);
   };
+  const applyDrag=p=>{if(dragTo(p))paintSoon();};
   svg.addEventListener("pointermove",e=>{
     if(!drag||(drag.pid!=null&&e.pointerId!==drag.pid))return;
     applyDrag(svgPt(e));
@@ -71156,7 +71162,11 @@ function buildFocBench(session){
   const endDrag=e=>{
     if(!drag)return;
     if(e&&drag.pid!=null&&e.pointerId!==undefined&&e.pointerId!==drag.pid)return;
-    if(e&&e.type==="pointerup")applyDrag(svgPt(e));
+    /* The release point is applied directly (no scheduled frame),
+       any pending drag frame is cancelled, and the full repaint
+       below lands the final state immediately and exactly. */
+    if(e&&e.type==="pointerup")dragTo(svgPt(e));
+    if(rafPend){cancelAnimationFrame(focRafId);rafPend=false;}
     drag=null;paintAll();
   };
   svg.addEventListener("pointerup",endDrag);
@@ -71167,8 +71177,8 @@ function buildFocBench(session){
     const d=e.key==="ArrowRight"?0.5:e.key==="ArrowLeft"?-0.5:0;
     if(!d)return;
     e.preventDefault();
-    if(b.sel==="s")setScr(getScr()+d);else setObj(getObj()+d);
-    paintAll();
+    const moved=b.sel==="s"?setScr(getScr()+d):setObj(getObj()+d);
+    if(moved)paintSoon();
   });
   q("#focRec").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
@@ -100401,7 +100411,7 @@ body.fs83 .fs83-recrow #focTblBtn{display:none!important}
    scopes every style above, with no residue.
    ===================================================================== */
 (function(){
-var panel83=null,curSession83=null,railObs83=null,railRaf83=false;
+var panel83=null,curSession83=null,railObs83=null,railRaf83=false,railSigCache83=null,railGatesEl83=null,railListEl83=null;
 function L83(ar,en){return (typeof LANG!=="undefined"&&LANG==="en")?en:ar;}
 function TT(ar,en){return (typeof T==="function")?T(ar,en):L83(ar,en);}
 function NUM(n){try{return (typeof AR==="function")?AR(n):String(n);}catch(e){return String(n);}}
@@ -100449,8 +100459,18 @@ function refreshRail83(){
     var ex=focExtract(smp.runs,smp.f,b.mode),g=ex.gates;
     var prog=document.getElementById("fs83Prog");
     if(prog)prog.textContent=TT("قياسات محسوبة ","Counted runs ")+NUM(g.counted)+" / "+NUM(6);
+    /* Perf pass: the gates card and the samples list below are
+       rebuilt only when their inputs actually changed (fitted
+       element or sample, language, or any sample's recorded
+       runs). A drag move changes none of them, so drag frames
+       leave both panels untouched; they repaint on the record
+       and gate events that change the runs. */
+    var sigSm83=function(sm){var h=sm.f+":"+sm.runs.length;sm.runs.forEach(function(r){h+=","+r.u+"|"+r.v+"|"+(r.counted?1:0)+"|"+(r.cause||"");});return h;};
+    var railSig83=(typeof LANG!=="undefined"?LANG:"")+"|"+b.mode+"|"+b.ixL+"|"+b.ixM+"|"+b.sL.map(sigSm83).join(";")+"|"+b.sM.map(sigSm83).join(";");
     var gates=document.getElementById("fs83Gates");
-    if(gates){
+    var list=document.getElementById("fs83Samples");
+    var railStale83=railSig83!==railSigCache83||gates!==railGatesEl83||list!==railListEl83;
+    if(gates&&railStale83){
       var rows=[
         [TT("قياسات محسوبة","Counted runs")+" "+NUM(g.counted)+" / "+NUM(6),g.counted>=6],
         [TT("أبعاد جسم مختلفة","Distinct object distances")+" "+NUM(g.distinct)+" / "+NUM(6),g.distinct>=6],
@@ -100459,8 +100479,7 @@ function refreshRail83(){
       ];
       gates.innerHTML=rows.map(function(r){return '<div class="fs83-gate'+(r[1]?" ok":"")+'"><span aria-hidden="true">'+(r[1]?"✓":"•")+"</span><span>"+r[0]+"</span></div>";}).join("");
     }
-    var list=document.getElementById("fs83Samples");
-    if(list){
+    if(list&&railStale83){
       var html="";
       [["lens",TT("العدسة المحدبة","Convex lens")],["mirror",TT("المرآة المقعرة","Concave mirror")]].forEach(function(grp){
         var arr=grp[0]==="lens"?b.sL:b.sM;
@@ -100478,6 +100497,7 @@ function refreshRail83(){
         btn.onclick=function(){fitSample83(btn.getAttribute("data-el"),+btn.getAttribute("data-ix"));};
       });
     }
+    if(railStale83){railSigCache83=railSig83;railGatesEl83=gates;railListEl83=list;}
     var badge=document.getElementById("fs83TblCount");
     if(badge)badge.textContent=NUM(smp.runs.length);
   }catch(e){}
@@ -100576,7 +100596,7 @@ function applyFs83(session){
 }
 function teardown83(){
   document.body.classList.remove("fs83");
-  panel83=null;curSession83=null;
+  panel83=null;curSession83=null;railSigCache83=null;railGatesEl83=null;railListEl83=null;
   if(railObs83){try{railObs83.disconnect();}catch(e){}railObs83=null;}
 }
 document.addEventListener("keydown",function(e){
