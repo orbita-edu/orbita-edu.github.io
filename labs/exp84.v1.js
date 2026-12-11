@@ -207,22 +207,6 @@ function cmb2SceneInner(b){
   const ox=foc2X(st.obj),sx=foc2X(st.scr),ex=foc2X(st.ex);
   const sel=b.sel||"o";
   const RAIL_Y=322,CARR_Y=300,STEM_Y=306;
-  /* ----- stage panel (top right): three hardware selector rows
-     with a lit indicator on the mounted stage. Row geometry is
-     unchanged (y=48, 28 apart, inside x=552..700). ----- */
-  const stageRows=[["lens1",T("العدسة الأولى وحدها","FIRST LENS ALONE"),"f₁ = "+b.f1+" cm"],
-    ["lens2",T("العدسة الثانية وحدها","SECOND LENS ALONE"),"f₂ = "+smp.f+" cm"],
-    ["combo",T("التركيبة متلاصقة","COMBINATION IN CONTACT"),"F = "+cmbFs(cmb2F0(b,smp))+" cm"]]
-    .map((r,ri2)=>{
-      const ry=48+ri2*28,on=b.stage===r[0];
-      return `<g>
-      <rect x="560" y="${ry}" width="132" height="26" rx="6" fill="${on?"#2c4258":"url(#"+P+"-foam)"}" stroke="${on?"#7fb2e0":"#0e1114"}" stroke-width="${on?1.6:1.1}"/>
-      <rect x="562" y="${ry+2}" width="128" height="3" rx="1.5" fill="#ffffff" opacity="${on?".14":".05"}"/>
-      <circle cx="569" cy="${ry+13}" r="3.4" fill="${on?"#57c98a":"#39414b"}" stroke="#0e1114" stroke-width=".8"/>
-      ${on?`<circle cx="569" cy="${ry+13}" r="6.5" fill="#57c98a" opacity=".22"/>`:""}
-      <text x="630" y="${ry+12}" text-anchor="middle" font-size="8.6" font-weight="700" fill="${on?"#dcebf8":"#9fb0bd"}">${r[1]}</text>
-      <text x="630" y="${ry+22}" text-anchor="middle" font-size="8.6" fill="${on?"#e8eef4":"#8b96a1"}" dir="ltr">${r[2]}</text>
-    </g>`;}).join("");
   /* ----- rays and the image on the screen (geometry unchanged;
      blur is the kit screen's layered arrows, never a filter) ----- */
   const tipY=AXIS-56;
@@ -322,13 +306,11 @@ function cmb2SceneInner(b){
    <line x1="540" y1="0" x2="540" y2="392" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
    <rect x="0" y="392" width="720" height="108" fill="url(#${P}-bench)"/>
    <rect x="0" y="392" width="720" height="3" fill="#59636e" opacity=".7"/>
-   ${OK.meter({p:P,x:86,y:16,w:400,h:112,value:st.real?st.sharp:0,
+   ${OK.meter({p:P,x:86,y:16,w:614,h:112,value:st.real?st.sharp:0,
      label:T("حدة الصورة على الشاشة","IMAGE SHARPNESS"),
      zones:[[0,66,"#c94f4f"],[67,91,"#e0a83e"],[92,100,"#57c98a"]],
      digital:(st.real?st.sharp:0)+" %",digCol:sharpCol,
      foot:meterFoot,footCol:meterFootCol})}
-   ${OK.equipCase({p:P,x:552,y:18,w:148,h:120,title:T("المركّب على المنصة","MOUNTED NOW")})}
-   ${stageRows}
    ${restStand}
    <line x1="44" y1="${AXIS}" x2="676" y2="${AXIS}" stroke="#7d8894" stroke-width="1" stroke-dasharray="7 5" opacity=".55"/>
    ${rays}
@@ -378,7 +360,7 @@ function buildCmbBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="cmbState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="cmbScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل المنصة البصرية: اسحب الجسم والشاشة بيدك، وبدّل العينة من قائمة العينات في الدوك والمراحل على اللوحة لتبديلها، وفي مرحلة التركيبة اسحب العدسة الثانية لضبط الفجوة واضغط العدسة الأولى للإلصاق التام، واستخدم الأسهم لتحريك القائم المحدد","The optical bench workspace: drag the object and the screen by hand, switch the sample from the dock sample menu and tap the stages on the panel to mount them, and in the combination stage drag the second lens to set the gap and tap the first lens to press them fully together, and use the arrow keys to move the selected upright")}"><svg id="cmb2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة بصرية واقعية: قضيب مدرج من 0 إلى 100 سنتيمتر عليه قائم جسم مضيء وقائم حامل عدسات وقائم شاشة زجاج مصنفر، ولوحة عليها المراحل الثلاث","A realistic optical bench: a rail graduated from 0 to 100 centimetres carrying an illuminated arrow object upright, a lens holder upright and a ground glass screen upright, a panel with the three stages")}"></svg></div>
+   <div class="lab-scene" id="cmbScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل المنصة البصرية: اسحب الجسم والشاشة بيدك، وبدّل العينة من قائمة العينات في الدوك واختر المرحلة من القائمة الجانبية، وفي مرحلة التركيبة اسحب العدسة الثانية لضبط الفجوة واضغط العدسة الأولى للإلصاق التام، واستخدم الأسهم لتحريك القائم المحدد","The optical bench workspace: drag the object and the screen by hand, switch the sample from the dock sample menu and choose the stage from the side menu, and in the combination stage drag the second lens to set the gap and tap the first lens to press them fully together, and use the arrow keys to move the selected upright")}"><svg id="cmb2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة بصرية واقعية: قضيب مدرج من 0 إلى 100 سنتيمتر عليه قائم جسم مضيء وقائم حامل عدسات وقائم شاشة زجاج مصنفر، ولوحة عليها المراحل الثلاث","A realistic optical bench: a rail graduated from 0 to 100 centimetres carrying an illuminated arrow object upright, a lens holder upright and a ground glass screen upright")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="cmbTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="cmbRec" style="flex:1;min-height:52px">${T("تسجيل القياس","Record the run")}</button>
@@ -423,8 +405,8 @@ function buildCmbBench(session){
           :!exCur.ok&&exCur.gates.counted<6?T("سجّل قياسات حادة عند أبعاد جسم جديدة في هذه المرحلة.","Record sharp runs at new object distances in this stage.")
           :!exCur.ok&&!exCur.gates.spread?T("وسّع مدى الأبعاد: أكبر بعد جسم 1.6 مرة أصغرها على الأقل.","Widen the spread: the largest object distance at least 1.6 times the smallest.")
           :!exCur.ok?T("أضف قياسًا قريبًا لا يتجاوز ضعف بعد المرحلة البؤري.","Add a near run not exceeding twice the focal length of the stage.")
-          :b.stage==="lens1"?T("بدّل إلى مرحلة العدسة الثانية وحدها من لوحة المراحل.","Switch to the second lens alone stage from the stages panel.")
-          :b.stage==="lens2"?T("بدّل إلى مرحلة التركيبة متلاصقة من لوحة المراحل.","Switch to the combination in contact stage from the stages panel.")
+          :b.stage==="lens1"?T("بدّل إلى مرحلة العدسة الثانية وحدها من القائمة الجانبية.","Switch to the second lens alone stage from the side menu.")
+          :b.stage==="lens2"?T("بدّل إلى مرحلة التركيبة متلاصقة من القائمة الجانبية.","Switch to the combination in contact stage from the side menu.")
           :T("أكمل مرحلة ناقصة من المراحل الثلاث أو افتح الرسم وأنهِ.","Complete a missing stage of the three, or open the graph and finish.");
         stx.textContent=step84+"\n"+rec84+"\n"+T("اللي جاي: ","Next: ")+nxt84;
       }
@@ -462,6 +444,18 @@ function buildCmbBench(session){
      calls this bench's own fitSample through the session,
      never a tap zone inside the scene. */
   session._orbFitSample=fitSample;
+  /* Contextual controls for the side menu (Mohamed's menu
+     direction): stage selection, with the exact setStage
+     handler the retired in-scene stage panel called. */
+  session._orbMenuControls=()=>{
+    const sm=cmb2Smp(b);
+    const rows=[["lens1",T("العدسة الأولى وحدها","First lens alone"),"f₁ = "+b.f1+" cm"],
+      ["lens2",T("العدسة الثانية وحدها","Second lens alone"),"f₂ = "+sm.f+" cm"],
+      ["combo",T("التركيبة متلاصقة","Combination in contact"),"F = "+cmbFs(cmb2F0(b,sm))+" cm"]];
+    return [{title:T("المرحلة المركّبة","Mounted stage"),
+      options:rows.map(r=>({label:r[1],sub:r[2],on:b.stage===r[0]})),
+      pick:i=>{if(!session.finished)setStage(STAGES[i]);}}];
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#cmbTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#cmbTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
@@ -484,11 +478,6 @@ function buildCmbBench(session){
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e);
-    if(p.x>=552&&p.x<=700&&p.y>=44&&p.y<=136){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
-      setStage(STAGES[row]);
-      return;
-    }
     const st=cmb2State(b);
     if(b.stage==="combo"){
       const off=7.5+st.gap*FOC2.PX/2,c1=foc2X(st.ex)-off,c2=foc2X(st.ex)+off;

@@ -156,17 +156,21 @@ function prTargetName(k){
    circular telescope field view at the top right shows the
    target line offset from the crosshair by exactly the
    difference between the ray direction and the telescope
-   angle, so alignment is judged by eye. The targets panel
-   is tapped in the scene, and the three hunt starts sit as
-   stops under the collimator in the deviated ray mode.
+   angle, so alignment is judged by eye. Target selection
+   and the three hunt starts are not drawn in the scene
+   (Mohamed's menu direction, 2026-12-11): they live in the
+   side menu, exposed through session._orbMenuControls with
+   the bench's own handlers; the scene shows only the
+   spectrometer and its instruments.
    Every angle in the scene comes from Snell's law through
    prDelta, the same formula the extraction uses, at full
    precision. Scene drawing only: hit areas, drag mapping,
    physics, gates and scoring live outside this function
-   and are untouched (the one pointer change of this batch
-   is that the retired sample panel's tap zone is gone with
-   the panel; the dock switches samples through the bench's
-   own fitSample, wired in the builder below). */
+   and are untouched (the pointer changes are that the
+   retired sample, target and hunt-start panels' tap zones
+   are gone with the panels; the dock switches samples and
+   the side menu drives target and hunt starts through the
+   bench's own handlers, wired in the builder below). */
 function pr2SceneInner(b){
   const OK=ORB_OPTICS_KIT,P="pr2";
   const smp=pr2Smp(b);
@@ -174,23 +178,6 @@ function pr2SceneInner(b){
   const raysOn=b.power&&b.shutter;
   const dev=smp.target==="dev";
   const delta=dev?prDelta(prInc(smp),smp.A,smp.glassN):null;
-  /* ----- targets panel (top centre): hardware selector rows.
-     Row geometry is unchanged: rows start at y=48, 28 apart,
-     inside x=340..540, so the tap hit areas land as before. */
-  let targetRows="";
-  ["f1","f2","dev"].forEach((k,ti)=>{
-    const ry=48+ti*28,on=smp.target===k;
-    const done=k==="f1"?smp.T1!=null:k==="f2"?smp.T2!=null:smp.rows.length>0;
-    targetRows+=`
-    <g>
-      <rect x="348" y="${ry+2}" width="184" height="24" rx="6" fill="${on?"#31404d":"#171c22"}" stroke="${on?"#f0b93e":"#3c454f"}" stroke-width="${on?1.6:1}"/>
-      <rect x="349.5" y="${ry+3.5}" width="181" height="3" rx="1.5" fill="#ffffff" opacity="${on?".12":".05"}"/>
-      <circle cx="359" cy="${ry+14}" r="3.4" fill="${on?"#57c98a":"#39414b"}" stroke="#0e1114" stroke-width=".8"/>
-      ${on?`<circle cx="359" cy="${ry+14}" r="6.5" fill="#57c98a" opacity=".22"/>`:""}
-      <text x="369" y="${ry+18}" font-size="10.5" font-weight="700" fill="#e8eef4">${prTargetName(k)}</text>
-      <text x="524" y="${ry+18}" text-anchor="end" font-size="10.5" font-weight="700" fill="${done?"#7ee2a0":"#8b96a1"}">${done?"✓":""}</text>
-    </g>`;
-  });
   /* ----- telescope field view (top right) ----- */
   let fieldInner="";
   if(raysOn){
@@ -248,22 +235,6 @@ function pr2SceneInner(b){
   const rimPt=[Pt.x+cDir[0]/cLen*58,Pt.y+cDir[1]/cLen*58];
   const clamp=`<line x1="${rimPt[0].toFixed(1)}" y1="${rimPt[1].toFixed(1)}" x2="${clampPt[0].toFixed(1)}" y2="${clampPt[1].toFixed(1)}" stroke="#59636e" stroke-width="5" stroke-linecap="round"/><line x1="${rimPt[0].toFixed(1)}" y1="${rimPt[1].toFixed(1)}" x2="${clampPt[0].toFixed(1)}" y2="${clampPt[1].toFixed(1)}" stroke="#aeb8c2" stroke-width="1.6" stroke-linecap="round"/>`
     +OK.knob({p:P,x:rimPt[0],y:rimPt[1],r:6.5,rot:smp.rho*3});
-  /* ----- hunt start stops (left column, under the collimator).
-     Centres unchanged: cy=348+32k, inside the builder's tap
-     zone x=20..150, y=330..440. ----- */
-  let starts=`<rect x="16" y="330" width="150" height="100" rx="9" fill="url(#${P}-case)" stroke="#0e1114" stroke-width="1.2"/>
-   <rect x="21" y="335" width="140" height="90" rx="7" fill="url(#${P}-foam)" stroke="#0e1114" stroke-width=".9"/>
-   <text x="160" y="342" text-anchor="end" font-size="7.5" font-weight="700" letter-spacing=".5" fill="#9fb0bd">${T("بدايات الصيد","HUNT STARTS")}</text>`;
-  LAB_PRISM.STARTS.forEach((s0,si)=>{
-    const cx=40,cy=348+si*32,on=smp.hunt===s0.k,done=smp.rows.some(r=>r.start===s0.k);
-    starts+=`<g opacity="${dev?1:0.35}">
-      <circle cx="${cx}" cy="${cy+2}" r="13" fill="#000" opacity=".4"/>
-      <circle cx="${cx}" cy="${cy}" r="13" fill="${on?"#31404d":"url(#"+P+"-anod)"}" stroke="${on?"#f0b93e":"#4a545f"}" stroke-width="${on?1.8:1.2}"/>
-      <circle cx="${cx-4}" cy="${cy-5}" r="3.4" fill="#ffffff" opacity=".18"/>
-      <text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#e8eef4">${s0.k==="lo"?"L":s0.k==="mid"?"M":"H"}</text>
-      <text x="60" y="${cy+3}" font-size="9" fill="${done?"#7ee2a0":"#8b96a1"}">${done?"✓ ":""}<tspan dir="ltr">i = ${LAB_PRISM.I0+s0.rho}°</tspan></text>
-    </g>`;
-  });
   /* ----- magnified telescope scale and vernier strip, drawn at
      the standing telescope angle (tick geometry unchanged) ----- */
   const base=Math.round(smp.tel*10);
@@ -294,12 +265,6 @@ function pr2SceneInner(b){
    ${OK.cable({x1:72,y1:112,x2:44,y2:222,sag:20})}
    <rect x="14" y="118" width="262" height="6" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
    ${OK.lampSupply({p:P,x:20,y:20,w:248,h:96,on:b.power,label:T("وحدة تغذية مصباح الصوديوم","Na LAMP SUPPLY")})}
-   <g>
-    <rect x="340" y="18" width="200" height="120" rx="10" fill="url(#${P}-case)" stroke="#0e1114" stroke-width="1.3"/>
-    <rect x="345" y="23" width="190" height="110" rx="8" fill="url(#${P}-foam)" stroke="#0e1114" stroke-width=".9"/>
-    <text x="440" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("الهدف: اضغط للاختيار","TARGET: TAP TO CHOOSE")}</text>
-    ${targetRows}
-   </g>
    <g>
     <rect x="552" y="18" width="148" height="120" rx="10" fill="url(#${P}-case)" stroke="#0e1114" stroke-width="1.3"/>
     ${OK.eyepieceView({p:P,cx:626,cy:70,r:36,clipId:"pr2ViewClip",inner:fieldInner})}
@@ -334,7 +299,6 @@ function pr2SceneInner(b){
      <rect x="${Pt.x-100}" y="${Pt.y+78}" width="200" height="3" rx="1.5" fill="#ffffff" opacity=".07"/>
      <text x="${Pt.x}" y="${Pt.y+94}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8eef4" font-family="ui-monospace,Menlo,Consolas,monospace">${T("الطاولة","TABLE")} ${prFmtDeg(prRound1(smp.rho))} · i = ${prInc(smp).toFixed(1)}°</text>
    </g>
-   ${starts}
    <g>
     <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("الورنية · أصغر قراءة ","VERNIER · LC ")}<tspan dir="ltr">0.1°</tspan></text>
     <rect x="32" y="440" width="656" height="56" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
@@ -438,15 +402,44 @@ function buildPrBench(session){
      calls this bench's own fitSample through the session,
      never a tap zone inside the scene. */
   session._orbFitSample=fitSample;
+  /* Contextual controls for the side menu (Mohamed's menu
+     direction): target selection and hunt starts, with the
+     exact handlers the retired in-scene panels called. */
+  session._orbMenuControls=()=>{
+    const sm=smp();
+    const doneOf=k=>k==="f1"?sm.T1!=null:k==="f2"?sm.T2!=null:sm.rows.length>0;
+    return [
+      {title:T("الهدف","Target"),
+       options:["f1","f2","dev"].map(k=>({label:prTargetName(k),
+         sub:doneOf(k)?"✓":"",on:sm.target===k})),
+       pick:i=>{
+         if(session.finished)return;
+         const k=["f1","f2","dev"][i];
+         if(k!==sm.target){sm.target=k;paintAll();}
+       }},
+      {title:T("بدايات الصيد","Hunt starts"),
+       options:LAB_PRISM.STARTS.map(s0=>({label:prStartName(s0.k),
+         sub:"i = "+(LAB_PRISM.I0+s0.rho)+"°"+(sm.rows.some(r=>r.start===s0.k)?" ✓":""),
+         on:sm.hunt===s0.k,disabled:sm.target!=="dev"})),
+       pick:i=>{
+         if(session.finished)return;
+         const s0=LAB_PRISM.STARTS[i];
+         if(!s0||sm.target!=="dev")return;
+         sm.hunt=s0.k;sm.rho=s0.rho;
+         hint.textContent=T("بدأ الصيد من "+prStartName(s0.k)+": اسحب طاولة المنشور بيدك خطوة خطوة واتبع الشعاع المنحرف بسحب التلسكوب، وسجّل نقاط مسح في طريقك، فإذا وقف الانحراف عن النقصان ثم انعكس فارجع إلى موضع القاع وسجّل Dm.","The hunt starts from the "+prStartName(s0.k)+": drag the prism table by your hand step by step and follow the deviated ray by dragging the telescope, noting survey points on your way; when the deviation stops falling and reverses, go back to the bottom position and record Dm.");
+         paintAll();
+       }}
+    ];
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#prTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#prTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
      persistent SVG root and hit test by coordinates through a
      letterbox aware transform, so the rAF throttled repaints
      (which replace only the inner content) never drop a drag
-     or its pointer capture. Taps on the targets, the
-     power switch, the shutter and the hunt starts act at
-     pointerdown themselves. A drag is tracked by its pointer
+     or its pointer capture. Taps on the power switch and
+     the shutter act at pointerdown themselves; target and
+     hunt-start selection live in the side menu. A drag is tracked by its pointer
      id and ends only at pointerup or pointercancel for that
      same id: a move that reports no button held never cancels
      it (Round 7 fix). */
@@ -463,35 +456,19 @@ function buildPrBench(session){
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e),sm=smp();
-    /* The telescope tube is drawn rotated about the pivot and
-       its far tip sweeps across the targets panel zone when the
-       telescope stands at a face angle: a grab that lands on
-       the drawn tube itself must drag the telescope, never
-       switch the target (Round 9: grabbing the tip at a face
-       angle switched the target instead of dragging). The arm
-       is therefore claimed before the panel, but as a pending
-       drag: a press that travels is a telescope drag, while a
-       press released without travelling is still the panel tap
-       it would have been off the tube, so both behaviours
-       survive on the overlap. The arm test is the drawn tube:
-       radius 70 to 212 about the pivot and within 10 degrees
-       of the standing telescope angle; a point in the panel
-       off the tube falls through to the tap at once. */
+    /* The telescope arm is claimed by its drawn tube: radius
+       70 to 212 about the pivot and within 10 degrees of the
+       standing telescope angle. Target selection lives in the
+       side menu, so no panel tap competes with the drag. */
     const distArm=Math.hypot(p.x-P.x,p.y-P.y);
     if(distArm>=70&&distArm<=212){
       let da=Math.abs(ptAng(p)-sm.tel)%360;if(da>180)da=360-da;
       if(da<=10){
-        drag={role:"telP",pid:e.pointerId,lastX:p.x,lastY:p.y,acc:sm.tel,sx:p.x,sy:p.y};b.sel="tel";
+        drag={role:"tel",pid:e.pointerId,lastX:p.x,lastY:p.y,acc:sm.tel};b.sel="tel";
         try{svg.setPointerCapture(e.pointerId);}catch(err){}
         e.preventDefault();paintSoon();
         return;
       }
-    }
-    if(p.x>=340&&p.x<=540&&p.y>=44&&p.y<=136){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
-      const k=["f1","f2","dev"][row];
-      if(k!==sm.target){sm.target=k;paintAll();}
-      return;
     }
     if(Math.hypot(p.x-49,p.y-(P.y-32))<=20){
       b.power=!b.power;paintAll();
@@ -501,16 +478,6 @@ function buildPrBench(session){
     if(p.x>=136&&p.x<=190&&p.y>=P.y-46&&p.y<=P.y+36){
       b.shutter=!b.shutter;paintAll();
       hint.textContent=b.shutter?T("فُتح الغالق: الشعاع يصل إلى المنشور من جديد.","The shutter is open: the beam reaches the prism again."):T("أُغلق الغالق: يحجب الشعاع قبل المنشور فلا يصل أي خط إلى التلسكوب، ولا تسجيل وهو مغلق.","The shutter is closed: it blocks the beam before the prism so no line reaches the telescope, and there is no recording while it is closed.");
-      return;
-    }
-    if(sm.target==="dev"&&p.x>=20&&p.x<=150&&p.y>=330&&p.y<=440){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-335)/32)));
-      const s0=LAB_PRISM.STARTS[row];
-      if(s0){
-        sm.hunt=s0.k;sm.rho=s0.rho;
-        hint.textContent=T("بدأ الصيد من "+prStartName(s0.k)+": اسحب طاولة المنشور بيدك خطوة خطوة واتبع الشعاع المنحرف بسحب التلسكوب، وسجّل نقاط مسح في طريقك، فإذا وقف الانحراف عن النقصان ثم انعكس فارجع إلى موضع القاع وسجّل Dm.","The hunt starts from the "+prStartName(s0.k)+": drag the prism table by your hand step by step and follow the deviated ray by dragging the telescope, noting survey points on your way; when the deviation stops falling and reverses, go back to the bottom position and record Dm.");
-        paintAll();
-      }
       return;
     }
     const distC=Math.hypot(p.x-P.x,p.y-P.y);
@@ -537,13 +504,6 @@ function buildPrBench(session){
      unit moves the telescope exactly one step. */
   const applyDrag=p=>{
     const sm=smp();
-    if(drag.role==="telP"){
-      /* A pending arm grab becomes a telescope drag only once
-         the press has actually travelled; until then nothing
-         moves, so a tap on the tube stays a tap. */
-      if(Math.hypot(p.x-drag.sx,p.y-drag.sy)<=4)return;
-      drag.role="tel";
-    }
     const th=Math.atan2(drag.lastY-P.y,drag.lastX-P.x);
     const tang=(p.x-drag.lastX)*-Math.sin(th)+(p.y-drag.lastY)*Math.cos(th);
     drag.lastX=p.x;drag.lastY=p.y;
@@ -563,17 +523,7 @@ function buildPrBench(session){
   const endDrag=e=>{
     if(!drag||(e&&e.pointerId!==undefined&&e.pointerId!==drag.pid))return;
     if(e&&e.type==="pointerup")applyDrag(svgPt(e));
-    const tapP=drag.role==="telP"&&e&&e.type==="pointerup"?{x:drag.sx,y:drag.sy}:null;
     drag=null;
-    if(tapP&&tapP.x>=340&&tapP.x<=540&&tapP.y>=44&&tapP.y<=136){
-      /* The arm grab never travelled: it was a tap on the
-         targets panel that happened to land on the drawn
-         tube, so it switches the target like any panel tap. */
-      const sm=smp();
-      const row=Math.max(0,Math.min(2,Math.floor((tapP.y-48)/28)));
-      const k=["f1","f2","dev"][row];
-      if(k!==sm.target)sm.target=k;
-    }
     paintAll();
   };
   svg.addEventListener("pointerup",endDrag);

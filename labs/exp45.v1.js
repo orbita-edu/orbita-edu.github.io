@@ -362,50 +362,48 @@ function slit2SetD(smp,nd){
     :T("أزلقت الشاشة إلى البُعد الجديد D = "+nd.toFixed(2)+" م فأُعيد رسم الأهداب بتباعدها الجديد: حاذِ وسجّل الهدفين عند هذا البُعد.","You slid the screen to the new distance D = "+nd.toFixed(2)+" m, so the fringes were redrawn at their new spacing: align and record both targets at this distance.");
 }
 /* ---------- Exp 45 flagship scene: a realistic optical
-   bench in a 720 x 500 workspace. The laser, the double slit
-   and the screen stand on the rail in the side view, the
-   centimetre scale measured from the slit plate and the
-   screen face standing exactly on the tick of the standing
-   distance; the screen is dragged along the rail by hand
-   between the audited stops of the sample. Below it, the
-   front view of the screen carries the fringe pattern drawn
-   live from the sample spacing itself, the amber brackets
-   of the two stated targets, the printed millimetre ruler
-   and the measuring marker, dragged by hand in 0.5 mm
-   steps, with a magnified ruler strip along the bottom
-   drawn at the standing marker position itself. The samples
-   tray at the top left holds three double slit samples from
-   the generator range, each keeping its own preserved
-   positions, graph and extraction. Every value in the scene
-   comes from the sample state and slitExtract, the same
-   source the extraction uses, at full precision. */
+   bench in a 720 x 500 workspace, drawn with the shared
+   ORB_OPTICS_KIT from the shell (Optics Realism Batch 4).
+   The laser (housing, cooling fins, key switch, LED) stands
+   on a carrier on the optical rail, cabled to its power
+   supply at the top left; the double-slit plate in its
+   adjustable mount carries its engraved separation; the
+   screen rides its own carrier along the rail's engraved
+   centimetre scale, measured from the slit plate, its face
+   standing exactly on the tick of the standing distance D,
+   and is dragged along the rail by hand between the audited
+   stops of the sample. Sample selection is not drawn in
+   the scene (Mohamed's correction, 2026-12-11): it lives in
+   the dock sample popover only, and the space the retired
+   tray took now holds the power supply and the analog
+   marker meter. The mounted slit's data and the target
+   selection live in the side menu (Mohamed's menu
+   direction, 2026-12-11), exposed through
+   session._orbMenuControls; tapping a target bracket in
+   the scene still selects it by hand. Below the rail,
+   the front face of the screen carries the fringe pattern
+   drawn live from the sample spacing itself, the amber
+   brackets of the two stated targets, the printed
+   millimetre ruler and the measuring cursor with its
+   magnifier ring, dragged by hand in 0.5 mm steps, with a
+   magnified ruler strip along the bottom drawn at the
+   standing marker position itself. Every value in the
+   scene comes from the sample state and slitExtract, the
+   same source the extraction uses, at full precision; the
+   laser's wavelength is never engraved or named. Scene
+   drawing only: hit areas, drag mapping, physics, gates
+   and scoring live outside this function and are untouched
+   (the one pointer change of this batch is that the
+   retired sample tray's tap zone is gone with the tray;
+   the dock switches samples through the bench's own
+   fitSample, wired in the builder below). */
 function slit2SceneInner(b){
+  const OK=ORB_OPTICS_KIT,P="slit2";
   const smp=slit2Smp(b);
   const col=LAB_SLIT.cols[smp.lam];
   const scrX=slit2ScrX(smp.D),beamY=204;
-  /* ----- samples tray (top left) ----- */
-  let trayRows="";
-  for(let s=0;s<3;s++){
-    const sm=b.samples[s],ry=48+s*28,fitted=s===b.ix;
-    const exS=slitExtract(sm);
-    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):T("بُعد ","D ")+sm.D.toFixed(2)+" m";
-    trayRows+=`
-    <g opacity="${fitted?0.45:1}">
-      <circle cx="40" cy="${ry+13}" r="9.5" fill="${LAB_SLIT.cols[sm.lam]}" stroke="#14171b" stroke-width="1"/>
-      <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#14171b">${s+1}</text>
-      <text x="60" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4" dir="ltr">d = ${sm.d.toFixed(2)} mm</text>
-      <text x="196" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
-    </g>`;
-  }
-  /* ----- rail: centimetre scale from the slit plate ----- */
-  let cm="";
-  for(let c=0;c<=120;c++){
-    const x=SLIT2.slitX+c*SLIT2.pxCm;if(x>684)break;
-    const h=c%20===0?9:(c%10===0?6:3.5);
-    cm+=`<line x1="${x.toFixed(1)}" y1="250" x2="${x.toFixed(1)}" y2="${(250-h).toFixed(1)}" stroke="rgba(10,16,22,.55)" stroke-width="${c%10===0?1.1:0.8}"/>`;
-    if(c%20===0)cm+=`<text x="${x.toFixed(1)}" y="236" text-anchor="middle" font-size="9" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${c}</text>`;
-  }
-  /* ----- front view: fringe pattern from the sample spacing ----- */
+  /* ----- front view: fringe pattern from the sample spacing
+     (geometry unchanged) ----- */
   let fringes="";
   for(let k=-11;k<=11;k++){
     const env=k===0?1:Math.pow(Math.sin(Math.PI*k/12)/(Math.PI*k/12),2);
@@ -417,16 +415,17 @@ function slit2SceneInner(b){
     const sgn=side==="L"?-1:1,tx=slit2Tx(smp,side),hw=slit2BracketHW(smp);
     const x0=tx-hw,x1=tx+hw,y0=274,y1=382,selT=smp.target===side;
     return `<path d="M ${x0.toFixed(1)} ${y0+8} V ${y0} H ${x0+8} M ${x1-8} ${y0} H ${x1.toFixed(1)} V ${y0+8} M ${x1.toFixed(1)} ${y1-8} V ${y1} H ${x1-8} M ${x0+8} ${y1} H ${x0.toFixed(1)} V ${y1-8}" fill="none" stroke="#f0b93e" stroke-width="${selT?2:1.4}" opacity="${selT?1:0.45}"/>
-     <text x="${tx.toFixed(1)}" y="266" text-anchor="middle" font-size="11" font-weight="700" fill="${selT?"#f0b93e":"#9a8a5a"}">m = ${sgn<0?"−":"+"}${smp.N}</text>`;
+     <text x="${tx.toFixed(1)}" y="295" text-anchor="middle" font-size="11" font-weight="700" fill="${selT?"#f0b93e":"#9a8a5a"}" stroke="#0b1a21" stroke-width="3" paint-order="stroke">m = ${sgn<0?"−":"+"}${smp.N}</text>`;
   };
   let ruler="";
   for(let v=-48;v<=48;v++){
     const x=SLIT2.cxS+v*SLIT2.pxMm,h=v%10===0?11:(v%5===0?7.5:4.5);
-    ruler+=`<line x1="${x.toFixed(1)}" y1="382" x2="${x.toFixed(1)}" y2="${(382+h).toFixed(1)}" stroke="#5b6672" stroke-width="${v%5===0?1.1:0.7}"/>`;
+    ruler+=`<line x1="${x.toFixed(1)}" y1="382" x2="${x.toFixed(1)}" y2="${(382+h).toFixed(1)}" stroke="#39414b" stroke-width="${v%5===0?1.1:0.7}"/>`;
     if(v%10===0)ruler+=`<text x="${x.toFixed(1)}" y="414" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${v}</text>`;
   }
   const mx=SLIT2.cxS+smp.marker*SLIT2.pxMm;
-  /* ----- magnified ruler strip, drawn at the standing marker ----- */
+  /* ----- magnified ruler strip, drawn at the standing marker
+     (tick geometry unchanged) ----- */
   let magTicks="";
   for(let k=-16;k<=16;k++){
     const v=smp.marker+k*0.5;if(v<-48||v>48)continue;
@@ -437,85 +436,54 @@ function slit2SceneInner(b){
   const sel=b.sel||"marker";
   const recCount=(smp.recL!=null?1:0)+(smp.recR!=null?1:0);
   return `
-   <defs>
-    <linearGradient id="slit2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
-    <linearGradient id="slit2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a7b3c0"/><stop offset=".45" stop-color="#67727f"/><stop offset="1" stop-color="#39434e"/></linearGradient>
-    <linearGradient id="slit2Rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b99a8"/><stop offset="1" stop-color="#4a555f"/></linearGradient>
-    <linearGradient id="slit2Plate" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#626f7c"/><stop offset=".5" stop-color="#b3bec9"/><stop offset="1" stop-color="#57626e"/></linearGradient>
-    <linearGradient id="slit2Scr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dfe6ec"/><stop offset="1" stop-color="#aeb9c4"/></linearGradient>
-   </defs>
-   <rect x="0" y="0" width="720" height="500" fill="url(#slit2Bg)"/>
-   <rect x="0" y="430" width="720" height="70" fill="#22262c"/>
-   <rect x="0" y="430" width="720" height="4" fill="#39414b"/>
-   <g>
-    <rect x="20" y="18" width="308" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="23" y="21" width="302" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-    <text x="174" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("عينات الشق المزدوج","DOUBLE SLIT SAMPLES")}</text>
-    ${trayRows}
-   </g>
-   <g>
-    <rect x="340" y="18" width="200" height="82" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="352" y="38" font-size="10" font-weight="700" fill="#9fb0bd">${T("العينة قيد القياس","SAMPLE IN USE")}</text>
-    <text x="352" y="58" font-size="11" font-weight="700" fill="#e8eef4"><tspan dir="ltr">d = ${smp.d.toFixed(2)} mm</tspan></text>
-    <text x="352" y="76" font-size="10.5" fill="#aeb9c4"><tspan dir="ltr">D = ${smp.D.toFixed(2)} m</tspan> · <tspan dir="ltr">N = ${smp.N}</tspan> · <tspan dir="ltr">2N = ${2*smp.N}</tspan></text>
-    <text x="352" y="92" font-size="9.5" fill="#8b96a1">${T("المواضع المسجلة ","POSITIONS RECORDED ")}${recCount}/2</text>
-   </g>
-   <g>
-    <rect x="552" y="18" width="148" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="626" y="37" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1" fill="#9fb0bd">MARKER</text>
-    <rect x="566" y="46" width="120" height="46" rx="6" fill="#0b1a21" stroke="#3c454f" stroke-width="1"/>
-    <text x="618" y="79" text-anchor="middle" font-size="27" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">${smp.marker.toFixed(1)}</text>
-    <text x="678" y="79" text-anchor="end" font-size="10" fill="#9fb0bd">mm</text>
-    <text x="626" y="114" text-anchor="middle" font-size="9.5" font-weight="700" fill="#f0b93e">TARGET m = ${smp.target==="L"?"−":"+"}${smp.N}</text>
-    <text x="626" y="130" text-anchor="middle" font-size="8.8" fill="#8b96a1">LC = 0.5 mm</text>
-   </g>
-   <text x="40" y="154" font-size="10" fill="#aeb9c4">${T("السكة البصرية، منظر جانبي (التدريج بالسنتيمتر من لوحة الشق): اسحب الشاشة على السكة","OPTICAL RAIL, SIDE VIEW (cm scale from the slit plate): drag the screen along the rail")}</text>
-   <g>
-    <rect x="44" y="186" width="38" height="36" rx="7" fill="url(#slit2Steel)" stroke="#0e1114" stroke-width="1.3"/>
-    <rect x="44" y="186" width="38" height="11" rx="7" fill="#ffffff" opacity=".18"/>
-    ${filmScrew(50,192)}${filmScrew(76,192)}
-    <circle cx="51" cy="214" r="2.6" fill="${col}" stroke="#0e1114" stroke-width="0.8"/>
-    <rect x="82" y="199" width="7" height="10" fill="url(#slit2Steel)" stroke="#0e1114" stroke-width="0.8"/>
-    <circle cx="92" cy="${beamY}" r="3" fill="${col}" stroke="#0e1114" stroke-width="0.9"/>
-    <rect x="59" y="222" width="8" height="20" fill="url(#slit2Steel)" stroke="#0e1114" stroke-width="0.8"/>
-    <text x="63" y="176" text-anchor="middle" font-size="10" fill="#aeb9c4">${T("ليزر","laser")}</text>
-    <line x1="92" y1="${beamY}" x2="167" y2="${beamY}" stroke="${col}" stroke-width="2.4" opacity="0.9"/>
-    <polygon points="173,${beamY} ${scrX},${beamY-27} ${scrX},${beamY+27}" fill="${col}" opacity="0.05"/>
-    <line x1="173" y1="${beamY}" x2="${scrX}" y2="${beamY-26}" stroke="${col}" stroke-width="1.3" opacity="0.32"/>
-    <line x1="173" y1="${beamY}" x2="${scrX}" y2="${beamY}" stroke="${col}" stroke-width="1.3" opacity="0.48"/>
-    <line x1="173" y1="${beamY}" x2="${scrX}" y2="${beamY+26}" stroke="${col}" stroke-width="1.3" opacity="0.32"/>
-    <rect x="167" y="178" width="6" height="52" fill="url(#slit2Plate)" stroke="#0e1114" stroke-width="1.1"/>
-    <rect x="167" y="${beamY-3}" width="6" height="6" fill="${col}" opacity="0.85"/>
-    <rect x="169" y="230" width="4" height="14" fill="url(#slit2Steel)"/>
-    <text x="170" y="160" text-anchor="middle" font-size="10" fill="#aeb9c4">${T("الشق المزدوج","double slit")}</text>
-    <text x="170" y="173" text-anchor="middle" font-size="9.5" fill="#aeb9c4" dir="ltr">d = ${smp.d.toFixed(2)} mm</text>
-    <rect x="40" y="250" width="648" height="8" rx="2" fill="url(#slit2Rail)" stroke="#0e1114" stroke-width="0.9"/>
-    ${cm}
-    ${sel==="screen"?`<rect x="${(scrX-28).toFixed(1)}" y="146" width="56" height="112" fill="none" stroke="#f0b93e" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.9"/>`:""}
-    <rect x="${(scrX-6).toFixed(1)}" y="162" width="12" height="80" fill="url(#slit2Scr)" stroke="#0e1114" stroke-width="1.3"/>
-    <rect x="${(scrX-17).toFixed(1)}" y="242" width="34" height="9" rx="2" fill="url(#slit2Steel)" stroke="#0e1114" stroke-width="0.8"/>
-    <text x="${scrX.toFixed(1)}" y="152" text-anchor="middle" font-size="10" fill="#aeb9c4">${T("الشاشة","screen")}</text>
-    <text x="${scrX.toFixed(1)}" y="272" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f0b93e" dir="ltr">D = ${smp.D.toFixed(2)} m</text>
-   </g>
-   <text x="110" y="270" font-size="10" fill="#aeb9c4">${T("الشاشة من الأمام: اسحب علامة القياس، واضغط قوسًا لتحديد هدفه","SCREEN, FRONT VIEW: drag the marker, tap a bracket to select its target")}</text>
-   <g>
-    <rect x="110" y="280" width="500" height="96" fill="#0b1a21"/>
-    ${fringes}
-    ${bracket("L")}${bracket("R")}
-    <rect x="110" y="280" width="500" height="96" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
-    <rect x="110" y="382" width="500" height="18" fill="#242a31"/>
-    ${ruler}
-    <line x1="${mx.toFixed(1)}" y1="268" x2="${mx.toFixed(1)}" y2="406" stroke="#f0b93e" stroke-width="2"/>
-    <polygon points="${mx.toFixed(1)},262 ${(mx-5).toFixed(1)},272 ${(mx+5).toFixed(1)},272" fill="#f0b93e"/>
-    ${sel==="marker"?`<rect x="${(mx-10).toFixed(1)}" y="406" width="20" height="7" rx="3" fill="#f0b93e" opacity="0.9"/>`:""}
-   </g>
+   ${OK.defs(P)}
+   <rect x="0" y="0" width="720" height="500" fill="url(#${P}-wall)"/>
+   <ellipse cx="360" cy="252" rx="350" ry="210" fill="url(#${P}-pool)"/>
+   <line x1="180" y1="0" x2="180" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <line x1="540" y1="0" x2="540" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <rect x="0" y="424" width="720" height="76" fill="url(#${P}-bench)"/>
+   <rect x="0" y="424" width="720" height="3" fill="#59636e" opacity=".7"/>
+   ${OK.cable({x1:150,y1:96,x2:44,y2:196,sag:34})}
+   ${OK.psu({p:P,x:20,y:22,w:150,h:80,on:true,label:"LASER PSU"})}
+   ${OK.meter({p:P,x:300,y:14,w:400,h:116,value:smp.marker+45,max:90,
+     label:T("علامة القياس","MEASURING MARKER"),
+     zones:[[0,45,"#3d5a73"],[45,90,"#7a5a1e"]],
+     digital:smp.marker.toFixed(1)+" mm",digCol:"#57e389",
+     foot:"TARGET m = "+(smp.target==="L"?"−":"+")+smp.N+" · LC 0.5 mm",footCol:"#f0b93e"})}
+   <text x="116" y="263" font-size="9" font-weight="700" fill="#d7dee6" dir="ltr">cm</text>
+   ${OK.beam({x1:118,y1:beamY,x2:167,y2:beamY,color:col,w:2.2})}
+   <polygon points="173,${beamY} ${scrX.toFixed(1)},${beamY-27} ${scrX.toFixed(1)},${beamY+27}" fill="${col}" opacity="0.05"/>
+   ${OK.beam({x1:173,y1:beamY,x2:scrX,y2:beamY-26,color:col,w:1.1})}
+   ${OK.beam({x1:173,y1:beamY,x2:scrX,y2:beamY,color:col,w:1.1})}
+   ${OK.beam({x1:173,y1:beamY,x2:scrX,y2:beamY+26,color:col,w:1.1})}
+   ${OK.rail({p:P,x0:24,x1:696,y:244,h:26,feet:false,
+     scale:{cm0:SLIT2.slitX,px:SLIT2.pxCm,from:0,to:120,step:1,compact:true,numEvery:20}})}
+   ${OK.carrier({p:P,x:76,y:244,w:58,h:24,index:false,screwRot:35})}
+   ${OK.carrier({p:P,x:SLIT2.slitX,y:244,w:46,h:24,index:false,screwRot:80})}
+   ${OK.carrier({p:P,x:scrX,y:244,w:46,h:24,index:false,selected:sel==="screen",hlH:100,screwRot:smp.D*160})}
+   <line x1="${scrX.toFixed(1)}" y1="244" x2="${scrX.toFixed(1)}" y2="270" stroke="#f0b93e" stroke-width="1.8"/>
+   ${OK.stem({p:P,x:76,y0:222,y1:244})}
+   ${OK.laser({p:P,x:30,y:beamY,len:92,h:42,on:true,color:col,label:"LASER"})}
+   ${OK.slitPlate({p:P,x:SLIT2.slitX,axisY:beamY,h:78,stemY:244,slits:2,glow:col,on:true,adjustable:true})}
+   ${OK.plate({x:SLIT2.slitX,y:158,w:150,h:18,label:T("شق مزدوج","DOUBLE SLIT")+" · d = "+smp.d.toFixed(2)+" mm",fs:9.5})}
+   ${OK.screen({p:P,x:scrX,axisY:beamY,w:30,h:92,stemY:244,imgH:0})}
+   <text x="${scrX.toFixed(1)}" y="272" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f0b93e" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">D = ${smp.D.toFixed(2)} m</text>
+   ${OK.screenFace({p:P,x:104,y:274,w:512,h:146,face:{x:110,y:280,w:500,h:96},faceCol:"#0b1a21"})}
+   ${fringes}
+   ${bracket("L")}${bracket("R")}
+   <rect x="110" y="382" width="500" height="18" fill="url(#${P}-brushed)" stroke="#0e1114" stroke-width=".8"/>
+   ${ruler}
+   <text x="604" y="396" text-anchor="end" font-size="9" font-weight="700" fill="#39414b" dir="ltr">mm</text>
+   ${OK.measuringCursor({p:P,x:mx,top:262,bottom:406,col:"#f0b93e",ringY:328,ringR:17,selected:sel==="marker",rot:smp.marker*24})}
    <g>
     <text x="40" y="446" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("مسطرة الشاشة مكبرة عند موضع العلامة · أصغر قسم ","SCREEN RULER, MAGNIFIED AT THE MARKER · LC ")}<tspan dir="ltr">0.5 mm</tspan></text>
     <rect x="32" y="452" width="656" height="44" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <rect x="32" y="452" width="656" height="3" rx="1.5" fill="#ffffff" opacity=".06"/>
     <line x1="40" y1="478" x2="680" y2="478" stroke="#4a545f" stroke-width="1.4"/>
     ${magTicks}
     <line x1="360" y1="456" x2="360" y2="492" stroke="#57c98a" stroke-width="1.8"/>
     <text x="360" y="493" text-anchor="middle" font-size="8.5" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">${smp.marker.toFixed(1)}</text>
+    ${OK.screw(44,461,2.4,30,P)}${OK.screw(676,461,2.4,115,P)}
    </g>`;
 }
 function buildSlit2Bench(session){
@@ -541,7 +509,7 @@ function buildSlit2Bench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="slitState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="slitScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة الشق المزدوج: اسحب علامة القياس بيدك على منظر الشاشة الأمامي، واضغط قوسي الهدفين لتحديد الهدف، واسحب الشاشة على السكة لتغيير بُعدها، واضغط العينات على الصينية لتبديلها، واستخدم الأسهم للتحريك","The double slit bench workspace: drag the measuring marker by hand on the front view of the screen, tap the two target brackets to select the target, drag the screen along the rail to change its distance, tap the samples on the tray to switch them, and use the arrow keys to move")}"><svg id="slit2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("سكة بصرية واقعية: ليزر وشق مزدوج وشاشة تنزلق على تدريج سنتيمتري يُقاس من لوحة الشق، وأسفلها منظر الشاشة الأمامي بنمط الأهداب وقوسين حول الهدبين الهدفين ومسطرة مليمترية وعلامة قياس متحركة وشريط مسطرة مكبر عند موضع العلامة، وصينية عليها ثلاث عينات شق مزدوج","A realistic optical rail: a laser, a double slit and a screen sliding on a centimetre scale measured from the slit plate, and below it the front view of the screen with the fringe pattern, brackets around the two target fringes, a millimetre ruler, a movable measuring marker and a magnified ruler strip at the marker position, and a tray with three double slit samples")}"></svg></div>
+   <div class="lab-scene" id="slitScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة الشق المزدوج: اسحب علامة القياس بيدك على منظر الشاشة الأمامي، واضغط قوسي الهدفين لتحديد الهدف، واسحب الشاشة على السكة لتغيير بُعدها، وبدّل العينات من قائمة العينات في الدوك، واستخدم الأسهم للتحريك","The double slit bench workspace: drag the measuring marker by hand on the front view of the screen, tap the two target brackets to select the target, drag the screen along the rail to change its distance, switch samples from the dock sample popover, and use the arrow keys to move")}"><svg id="slit2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("سكة بصرية واقعية: ليزر وشق مزدوج وشاشة تنزلق على تدريج سنتيمتري يُقاس من لوحة الشق، وأسفلها منظر الشاشة الأمامي بنمط الأهداب وقوسين حول الهدبين الهدفين ومسطرة مليمترية وعلامة قياس متحركة وشريط مسطرة مكبر عند موضع العلامة، ومصدر طاقة الليزر موصول به بكابل وعداد أنالوج لعلامة القياس","A realistic optical rail: a laser, a double slit and a screen sliding on a centimetre scale measured from the slit plate, and below it the front view of the screen with the fringe pattern, brackets around the two target fringes, a millimetre ruler, a movable measuring marker and a magnified ruler strip at the marker position, with the laser power supply cabled to the laser and an analog marker meter")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="slitTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="slitRec" style="flex:1;min-height:52px"></button>
@@ -599,14 +567,40 @@ function buildSlit2Bench(session){
     const sm=smp();
     hint.textContent=T("انتقلت إلى عينة شق مزدوج فاصله "+sm.d.toFixed(2)+" mm: مواضعها ورسمها واستخراجها محفوظة كما تركتها عند بُعد "+sm.D.toFixed(2)+" m. بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to the double slit sample of separation "+sm.d.toFixed(2)+" mm: its positions, graph and extraction are preserved exactly as you left them at the distance "+sm.D.toFixed(2)+" m. The data of the other samples are preserved exactly as they are and never mix.");
   };
+  /* Sample switching lives in the dock sample popover only
+     (Mohamed's correction, 2026-12-11): the room shell calls
+     this bench's own fitSample through the session, never a
+     tap zone inside the scene. */
+  session._orbFitSample=fitSample;
+  /* Contextual controls for the side menu (Mohamed's menu
+     direction): target selection and the mounted slit's
+     data, with the same target state the bracket tap sets. */
+  session._orbMenuControls=()=>{
+    const sm=smp();
+    const rec=(sm.recL!=null?1:0)+(sm.recR!=null?1:0);
+    return [
+      {title:T("الهدف","Target"),
+       options:[
+         {label:T("الهدف الأيسر","Left target"),sub:"m = −"+sm.N,on:sm.target==="L"},
+         {label:T("الهدف الأيمن","Right target"),sub:"m = +"+sm.N,on:sm.target==="R"}],
+       pick:i=>{
+         if(session.finished)return;
+         sm.target=i===0?"L":"R";paintAll();
+       }},
+      {title:T("الشق المركّب","Mounted slit"),
+       lines:["d = "+sm.d.toFixed(2)+" mm",
+         "D = "+sm.D.toFixed(2)+" m · N = "+sm.N+" · 2N = "+(2*sm.N),
+         T("المواضع المسجلة ","Positions recorded ")+rec+"/2"]}
+    ];
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#slitTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#slitTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
      persistent SVG root and hit test by coordinates through a
      letterbox aware transform, so the rAF throttled repaints
      (which replace only the inner content) never drop a drag
-     or its pointer capture. A tap on a tray sample or on a
-     target bracket acts at pointerdown itself. Drag state is
+     or its pointer capture. A tap on a target bracket acts
+     at pointerdown itself. Drag state is
      tracked by pointerId and cleared on that pointer's
      pointerup or pointercancel; a move never cancels it. */
   let drag=null,rafPend=false;
@@ -626,11 +620,6 @@ function buildSlit2Bench(session){
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e),sm=smp();
-    if(p.x>=20&&p.x<=328&&p.y>=44&&p.y<=136){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
-      if(row!==b.ix)fitSample(row);
-      return;
-    }
     const scrX=slit2ScrX(sm.D);
     if(p.x>=scrX-30&&p.x<=scrX+30&&p.y>=144&&p.y<=256){
       /* Both drags keep their grab offset, so grabbing away from

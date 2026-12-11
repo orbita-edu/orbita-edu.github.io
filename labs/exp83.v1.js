@@ -375,6 +375,19 @@ function buildFocBench(session){
      calls this bench's own fitSample through the session,
      never a tap zone inside the scene. */
   session._orbFitSample=fitSample;
+  /* Contextual control for the side menu (Mohamed's menu
+     direction): the mounted element mode, calling the same
+     swapElement handler as a tap on the waiting element. */
+  session._orbMenuControls=()=>[{
+    title:T("العنصر المركّب","Mounted element"),
+    options:[
+      {label:T("عدسة محدبة","Convex lens"),on:b.mode==="lens"},
+      {label:T("مرآة مقعرة","Concave mirror"),on:b.mode==="mirror"}],
+    pick:i=>{
+      if(session.finished)return;
+      const el=i===0?"lens":"mirror";
+      if(el!==b.mode)swapElement();
+    }}];
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#focTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#focTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the

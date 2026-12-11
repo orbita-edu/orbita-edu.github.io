@@ -250,72 +250,62 @@ function sldSceneSVG(b){
 function sld2Smp(b){return b.samples[b.ix];}
 function sld2StateOf(b,smp){return sldState({power:b.power,shutter:b.shutter,slit:smp.a,L:smp.L});}
 function sld2IOf(smp,x){return sldI({slit:smp.a,L:smp.L},x);}
-/* ---------- Exp 88 flagship scene: a real optical bench in
-   a 720 x 500 workspace, in the manner of experiment 45. The
-   tray at the top left holds the three slit cartridges, each
-   keeping its own preserved runs, screen distance and
-   cursors; the control panel beside it carries the laser
-   power switch, the laser shutter and the room lights
-   switch, all tapped in the scene. Below, the side view of
-   the rail: the helium-neon laser, the mounted slit and the
-   screen carriage the learner drags along the rail, its
-   distance read on the magnified rail scale strip along the
-   bottom, drawn at the standing screen position itself.
-   Below the rail, the face of the screen: the live
+/* ---------- Exp 88 flagship scene: a realistic optical
+   bench in a 720 x 500 workspace, drawn with the shared
+   ORB_OPTICS_KIT from the shell (Optics Realism Batch 4),
+   in the manner of experiment 45. The helium-neon laser
+   (housing, cooling fins, key switch, LED, shutter blade
+   at its aperture) stands on a carrier on the optical
+   rail, cabled to its power supply at the top left, whose
+   rocker and LED follow the bench power state; the mounted
+   single-slit plate in its adjustable mount carries its
+   engraved width; the screen rides its own carrier along
+   the rail's engraved centimetre scale and is dragged by
+   hand, its distance read on the magnified rail scale
+   strip along the bottom, drawn at the standing screen
+   position itself. Sample selection is not drawn in the
+   scene (Mohamed's correction, 2026-12-11): it lives in
+   the dock sample popover only, and the space the retired
+   cartridge tray took now holds the power supply, the
+   analog pattern-intensity meter and its photodetector.
+   The bench switches (laser power, laser shutter, room
+   lights) and the mounted slit's data live in the side
+   menu (Mohamed's menu direction, 2026-12-11), exposed
+   through session._orbMenuControls with the bench's own
+   handlers; the scene shows only the apparatus and its
+   instruments. The intensity meter reads the pattern state
+   itself (sharp, washed out, or absent), never a cursor
+   position. Below the
+   rail, the front face of the screen: the live
    sinc-squared diffraction pattern drawn from sldI, the
    very function the extraction is built on, its intensity
-   curve above it, the two draggable cursors, and the
-   millimetre ruler the width is read from. With the room
-   lights on the pattern is drawn washed out, exactly the
-   state the record gate judges. */
+   curve above it, the two draggable measuring cursors with
+   their magnifier rings, and the millimetre ruler the
+   width is read from. With the room lights on the room
+   itself brightens and the pattern is drawn washed out,
+   exactly the state the record gate judges. The laser's
+   wavelength is never engraved or named. Scene drawing
+   only: hit areas, drag mapping, physics, gates and
+   scoring live outside this function and are untouched
+   (the one pointer change of this batch is that the
+   retired cartridge tray's tap zone is gone with the tray;
+   the dock switches samples through the bench's own
+   fitSample, wired in the builder below). */
 function sld2SceneInner(b){
+  const OK=ORB_OPTICS_KIT,P="sld2";
   const smp=sld2Smp(b);
   const st=sld2StateOf(b,smp);
   const railX=L=>110+(L-1.40)*820;
-  /* ----- slit cartridges tray (top left) ----- */
-  let trayRows="";
-  for(let s=0;s<3;s++){
-    const sm=b.samples[s],ry=46+s*29,fitted=s===b.ix;
-    const exS=sldExtract(sm.runs);
-    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):T("مسافات محسوبة ","COUNTED DISTANCES ")+exS.gates.distinct+"/5";
-    trayRows+=`
-    <g opacity="${fitted?0.45:1}">
-      <rect x="30" y="${ry+3}" width="26" height="20" rx="2" fill="#39424c" stroke="#14171b" stroke-width="1"/>
-      <line x1="43" y1="${ry+6}" x2="43" y2="${ry+20}" stroke="#e8eef4" stroke-width="1.6"/>
-      <text x="64" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4">${T("خرطوشة شق ","Slit cartridge ")}<tspan dir="ltr">a = ${sldFmt2(sm.a)} mm</tspan></text>
-      <text x="312" y="${ry+17}" text-anchor="end" font-size="${fitted?10:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
-    </g>`;
-  }
-  /* ----- in-scene control switches (top right) ----- */
-  const ctlRow=(i,lab,on,onTxt,offTxt,col)=>{
-    const ry=46+i*29,knobX=on?656:632;
-    return `<g>
-      <text x="348" y="${ry+17}" font-size="11" font-weight="700" fill="#e8eef4">${lab}</text>
-      <text x="600" y="${ry+17}" text-anchor="end" font-size="10.5" font-weight="700" fill="${on?col:"#8b96a1"}">${on?onTxt:offTxt}</text>
-      <rect x="608" y="${ry+2}" width="72" height="22" rx="11" fill="${on?"#31404d":"#1c2127"}" stroke="${on?col:"#3c454f"}" stroke-width="1.2"/>
-      <circle cx="${knobX}" cy="${ry+13}" r="8" fill="${on?col:"#5b6672"}"/>
-    </g>`;
-  };
-  const controls=
-    ctlRow(0,T("طاقة الليزر","Laser power"),b.power,T("تعمل","ON"),T("مطفأة","OFF"),"#57c98a")+
-    ctlRow(1,T("مصراع الليزر","Laser shutter"),b.shutter,T("مفتوح","OPEN"),T("مغلق","CLOSED"),"#f0b93e")+
-    ctlRow(2,T("إضاءة الغرفة","Room lights"),b.lights,T("مضاءة","ON"),T("مطفأة","OFF"),"#facc15");
-  /* ----- side view of the rail ----- */
+  /* ----- side view of the rail (geometry unchanged) ----- */
   const railY=196,sx=railX(smp.L);
-  let railTicks="";
-  for(let cm=140;cm<=210;cm+=5){
-    const x=railX(cm/100),h=cm%10===0?10:6;
-    railTicks+=`<line x1="${x.toFixed(1)}" y1="${railY+24}" x2="${x.toFixed(1)}" y2="${railY+24+h}" stroke="#5b6672" stroke-width="0.9"/>`;
-    if(cm%10===0)railTicks+=`<text x="${x.toFixed(1)}" y="${railY+48}" text-anchor="middle" font-size="8.5" fill="#8b96a1" font-family="ui-monospace,Menlo,Consolas,monospace">${cm}</text>`;
-  }
   let beam="";
   if(st.on){
     const hy=Math.max(6,Math.min(30,st.x1*0.9));
-    beam=`<polygon points="158,${railY-3} 158,${railY+3} ${sx.toFixed(1)},${(railY-hy).toFixed(1)} ${sx.toFixed(1)},${(railY+hy).toFixed(1)}" fill="#e5484d" opacity="0.13"/>
-    <line x1="96" y1="${railY}" x2="${sx.toFixed(1)}" y2="${railY}" stroke="#e5484d" stroke-width="1.4" opacity="0.55"/>`;
+    beam=`<polygon points="158,${railY-3} 158,${railY+3} ${sx.toFixed(1)},${(railY-hy).toFixed(1)} ${sx.toFixed(1)},${(railY+hy).toFixed(1)}" fill="#e5484d" opacity="0.13"/>`
+      +OK.beam({x1:118,y1:railY,x2:sx,y2:railY,color:"#e5484d",w:1.2});
   }
   const scrLblX=Math.max(90,Math.min(630,sx));
-  /* ----- face of the screen ----- */
+  /* ----- face of the screen (pattern geometry unchanged) ----- */
   const pxPerMm=4,cxF=360,pxS=mm=>cxF+mm*pxPerMm;
   let curve="";
   if(st.on){
@@ -339,11 +329,11 @@ function sld2SceneInner(b){
   let rulerF="";
   for(let mm=-70;mm<=70;mm++){
     const x=pxS(mm),h=mm%10===0?10:(mm%5===0?7:4);
-    rulerF+=`<line x1="${x.toFixed(1)}" y1="348" x2="${x.toFixed(1)}" y2="${348+h}" stroke="#aeb9c4" stroke-width="${mm%10===0?1.1:0.7}"/>`;
+    rulerF+=`<line x1="${x.toFixed(1)}" y1="348" x2="${x.toFixed(1)}" y2="${348+h}" stroke="#39414b" stroke-width="${mm%5===0?1.1:0.7}"/>`;
     if(mm%10===0)rulerF+=`<text x="${x.toFixed(1)}" y="372" text-anchor="middle" font-size="8.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${mm}</text>`;
   }
-  const cur=(c,col)=>`<line x1="${pxS(c).toFixed(1)}" y1="266" x2="${pxS(c).toFixed(1)}" y2="362" stroke="${col}" stroke-width="2"/><polygon points="${pxS(c).toFixed(1)},260 ${(pxS(c)-5).toFixed(1)},270 ${(pxS(c)+5).toFixed(1)},270" fill="${col}"/>`;
-  /* ----- magnified rail scale strip ----- */
+  /* ----- magnified rail scale strip (tick geometry
+     unchanged) ----- */
   const baseCm=Math.round(smp.L*100);
   let stripTicks="";
   for(let k=-22;k<=22;k++){
@@ -354,69 +344,65 @@ function sld2SceneInner(b){
   }
   const sel=b.sel||"screen";
   return `
-   <defs>
-    <linearGradient id="sld2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
-    <linearGradient id="sld2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c2"/><stop offset=".5" stop-color="#78828d"/><stop offset="1" stop-color="#59636e"/></linearGradient>
-   </defs>
-   <rect x="0" y="0" width="720" height="500" fill="url(#sld2Bg)"/>
-   <rect x="0" y="424" width="720" height="76" fill="#22262c"/>
-   <rect x="0" y="424" width="720" height="4" fill="#39414b"/>
-   <g>
-    <rect x="20" y="16" width="300" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="23" y="19" width="294" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-    <text x="170" y="37" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("خراطيش الشق: اضغط للتركيب","SLIT CARTRIDGES: TAP TO FIT")}</text>
-    ${trayRows}
-   </g>
-   <g>
-    <rect x="332" y="16" width="368" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="516" y="37" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("مفاتيح المنصة: اضغط للتبديل","BENCH SWITCHES: TAP TO TOGGLE")}</text>
-    ${controls}
-   </g>
-   <text x="24" y="156" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("السكة البصرية، منظر جانبي (التدريج بالسنتيمتر)","OPTICAL RAIL, SIDE VIEW (THE SCALE IS IN CENTIMETRES)")}</text>
+   ${OK.defs(P)}
+   <rect x="0" y="0" width="720" height="500" fill="url(#${P}-wall)"/>
+   <ellipse cx="360" cy="252" rx="350" ry="210" fill="url(#${P}-pool)"/>
+   <line x1="180" y1="0" x2="180" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <line x1="540" y1="0" x2="540" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   ${b.lights?`<rect x="0" y="0" width="720" height="424" fill="#f5e6c4" opacity=".13"/>`:""}
+   <rect x="0" y="424" width="720" height="76" fill="url(#${P}-bench)"/>
+   <rect x="0" y="424" width="720" height="3" fill="#59636e" opacity=".7"/>
+   ${OK.cable({x1:150,y1:96,x2:42,y2:188,sag:30})}
+   ${OK.psu({p:P,x:20,y:22,w:150,h:80,on:b.power,label:"He-Ne PSU"})}
+   ${OK.meter({p:P,x:186,y:14,w:368,h:120,value:st.on?(b.lights?30:100):0,
+     label:T("شدة النمط على الشاشة","PATTERN INTENSITY"),
+     zones:[[0,20,"#c94f4f"],[21,60,"#e0a83e"],[61,100,"#57c98a"]],
+     digital:(st.on?(b.lights?30:100):0)+" %",
+     digCol:st.on?(b.lights?"#e0a83e":"#57e389"):"#8b96a1",
+     foot:!st.on?T("لا نمط","NO PATTERN"):b.lights?T("نمط مغسول","WASHED OUT"):T("نمط حاد","SHARP PATTERN"),
+     footCol:"#aeb9c4"})}
+   ${OK.cable({x1:560,y1:110,x2:612,y2:104,sag:14})}
+   ${OK.photodetector({p:P,x:626,y:72,stemY:132,on:st.on,color:"#ff6b6b",label:"Si PD"})}
+   <text x="108" y="239" font-size="9" font-weight="700" fill="#d7dee6" dir="ltr">cm</text>
    ${beam}
+   ${OK.rail({p:P,x0:24,x1:696,y:220,h:26,feet:false,
+     scale:{cm0:110-140*8.2,px:8.2,from:140,to:210,step:1,compact:true,numEvery:10}})}
+   ${OK.carrier({p:P,x:73,y:220,w:58,h:24,index:false,screwRot:35})}
+   ${OK.carrier({p:P,x:150,y:220,w:46,h:24,index:false,screwRot:80})}
+   ${OK.carrier({p:P,x:sx,y:220,w:46,h:24,index:false,selected:sel==="screen",hlH:80,screwRot:smp.L*160})}
+   <line x1="${sx.toFixed(1)}" y1="220" x2="${sx.toFixed(1)}" y2="246" stroke="#2dd4bf" stroke-width="1.8"/>
+   ${OK.stem({p:P,x:73,y0:214,y1:220})}
+   ${OK.laser({p:P,x:26,y:railY,len:94,h:42,on:b.power,color:"#e5484d",label:"He-Ne"})}
    <g>
-     <rect x="40" y="${railY-24}" width="52" height="40" rx="6" fill="${b.power?"#7a2b2e":"url(#sld2Steel)"}" stroke="#0e1114" stroke-width="1.3"/>
-     <circle cx="92" cy="${railY}" r="3.4" fill="${b.power?"#ff6b6b":"#5b6672"}" stroke="#0e1114" stroke-width="0.8"/>
-     <circle cx="50" cy="${railY-14}" r="2.6" fill="${b.power?"#57e389":"#39424c"}" stroke="#0e1114" stroke-width="0.7"/>
-     <rect x="48" y="${railY+2}" width="30" height="9" rx="1.5" fill="#facc15"/>
-     <text x="63" y="${railY+9.5}" text-anchor="middle" font-size="6.5" font-weight="700" fill="#1f2937">LASER</text>
-     <rect x="58" y="${railY+16}" width="10" height="12" fill="#334155"/>
-     <text x="66" y="${railY-34}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("ليزر هيليوم نيون","He-Ne laser")}</text>
+    <rect x="124" y="${b.shutter?railY-40:railY-16}" width="5" height="32" rx="2" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
+    ${OK.knob({p:P,x:126.5,y:b.shutter?railY-44:railY-20,r:5.5,rot:b.shutter?20:75})}
    </g>
-   <g>
-     <rect x="146" y="${railY-34}" width="8" height="58" fill="url(#sld2Steel)" stroke="#0e1114" stroke-width="1.2"/>
-     <rect x="148.6" y="${railY-5}" width="2.8" height="10" fill="#10151b"/>
-     <rect x="142" y="${railY+24}" width="16" height="10" fill="#334155"/>
-     <text x="150" y="${railY-44}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("الشق ","Slit ")}<tspan dir="ltr">a = ${sldFmt2(smp.a)} mm</tspan></text>
-   </g>
-   <rect x="104" y="${railY+24}" width="592" height="8" rx="2" fill="url(#sld2Steel)" stroke="#0e1114" stroke-width="0.9"/>
-   ${railTicks}
-   <g>
-     ${sel==="screen"?`<rect x="${(sx-19).toFixed(1)}" y="${railY-50}" width="38" height="86" rx="6" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
-     <rect x="${(sx-5).toFixed(1)}" y="${railY-42}" width="10" height="66" fill="#dfe6ec" stroke="#0e1114" stroke-width="1.4"/>
-     <rect x="${(sx-9).toFixed(1)}" y="${railY+24}" width="18" height="10" rx="2" fill="#334155"/>
-     <text x="${scrLblX.toFixed(1)}" y="${railY-54}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("الشاشة: اسحبها على السكة","Screen: drag it along the rail")}</text>
-   </g>
-   <text x="60" y="256" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("وجه الشاشة: نمط الحيود الحي ومنحنى شدته ومسطرة الملليمتر","FACE OF THE SCREEN: THE LIVE DIFFRACTION PATTERN, ITS INTENSITY CURVE AND THE MILLIMETRE RULER")}</text>
-   <rect x="60" y="262" width="600" height="122" fill="${b.lights&&st.on?"#394048":"#14100f"}" stroke="#4a545f" stroke-width="1.2"/>
+   ${OK.slitPlate({p:P,x:150,axisY:railY,h:72,stemY:220,slits:1,glow:"#ff6b6b",on:st.on,adjustable:true})}
+   ${OK.plate({x:150,y:158,w:150,h:18,label:T("شق مفرد","SINGLE SLIT")+" · a = "+sldFmt2(smp.a)+" mm",fs:9.5})}
+   ${OK.screen({p:P,x:sx,axisY:railY,w:30,h:88,stemY:220,imgH:0})}
+   <text x="${scrLblX.toFixed(1)}" y="${railY-54}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("الشاشة","Screen")}</text>
+   ${OK.screenFace({p:P,x:54,y:256,w:612,h:150,face:{x:60,y:262,w:600,h:122},faceCol:b.lights&&st.on?"#394048":"#14100f"})}
    <line x1="70" y1="300" x2="650" y2="300" stroke="#5b6672" stroke-width="0.9"/>
    ${curve}
    <rect x="80" y="308" width="560" height="32" fill="${b.lights?"#4a4038":"#191114"}"/>
    ${slices}
-   ${st.on?"":`<text x="360" y="330" text-anchor="middle" font-size="11" font-weight="700" fill="#8a929c">${T("لا نمط: الليزر مطفأ أو مصراعه مغلق","No pattern: the laser is off or its shutter is closed")}</text>`}
+   ${st.on?"":`<text x="360" y="330" text-anchor="middle" font-size="11" font-weight="700" fill="#aeb9c4" stroke="#14100f" stroke-width="3" paint-order="stroke">${T("لا نمط: الليزر مطفأ أو مصراعه مغلق","No pattern: the laser is off or its shutter is closed")}</text>`}
+   <rect x="80" y="348" width="560" height="14" fill="url(#${P}-brushed)" stroke="#0e1114" stroke-width=".8"/>
    ${rulerF}
-   <text x="650" y="342" text-anchor="end" font-size="9" fill="#aeb9c4" dir="ltr">mm</text>
-   ${cur(smp.c1,"#2dd4bf")}
-   ${cur(smp.c2,"#d97706")}
-   <text x="180" y="404" text-anchor="middle" font-size="9" fill="${sel==="c1"?"#2dd4bf":"#8b96a1"}" font-weight="${sel==="c1"?700:400}">${T("المؤشر الأيسر","left cursor")}</text>
-   <text x="540" y="404" text-anchor="middle" font-size="9" fill="${sel==="c2"?"#d97706":"#8b96a1"}" font-weight="${sel==="c2"?700:400}">${T("المؤشر الأيمن","right cursor")}</text>
+   <text x="650" y="342" text-anchor="end" font-size="9" font-weight="700" fill="#aeb9c4" dir="ltr">mm</text>
+   ${OK.measuringCursor({p:P,x:pxS(smp.c1),top:260,bottom:362,col:"#2dd4bf",ringY:324,ringR:15,selected:sel==="c1",rot:smp.c1*24})}
+   ${OK.measuringCursor({p:P,x:pxS(smp.c2),top:260,bottom:362,col:"#d97706",ringY:324,ringR:15,selected:sel==="c2",rot:smp.c2*24})}
+   <text x="180" y="398" text-anchor="middle" font-size="9" fill="${sel==="c1"?"#2dd4bf":"#8b96a1"}" font-weight="${sel==="c1"?700:400}">${T("المؤشر الأيسر","left cursor")}</text>
+   <text x="540" y="398" text-anchor="middle" font-size="9" fill="${sel==="c2"?"#d97706":"#8b96a1"}" font-weight="${sel==="c2"?700:400}">${T("المؤشر الأيمن","right cursor")}</text>
    <g>
-    <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("مسطرة السكة مكبرة (بالسنتيمتر): اقرأ موضع الشاشة عند العلامة الخضراء","RAIL SCALE, MAGNIFIED (IN CENTIMETRES): READ THE SCREEN POSITION AT THE TEAL MARK")}</text>
+    <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("مسطرة السكة مكبرة · سم · اقرأ عند العلامة الخضراء","RAIL SCALE, MAGNIFIED · cm · READ AT THE TEAL MARK")}</text>
     <rect x="32" y="440" width="656" height="56" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <rect x="32" y="440" width="656" height="3" rx="1.5" fill="#ffffff" opacity=".06"/>
     <line x1="40" y1="466" x2="680" y2="466" stroke="#4a545f" stroke-width="1.4"/>
     ${stripTicks}
     <polygon points="355,440 365,440 360,447" fill="#2dd4bf"/>
     <line x1="360" y1="447" x2="360" y2="490" stroke="#2dd4bf" stroke-width="1.8"/>
+    ${OK.screw(44,449,2.4,30,P)}${OK.screw(676,449,2.4,115,P)}
    </g>`;
 }
 /* ---------- Exp 88 bench builder ---------- */
@@ -451,7 +437,7 @@ function buildSldBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="sldState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="sldScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة حيود الشق المفرد: اسحب الشاشة بيدك على السكة، واسحب المؤشرين بيدك على وجه الشاشة، واضغط خراطيش الشق ومفاتيح الطاقة والمصراع وإضاءة الغرفة في المشهد، واستخدم الأسهم لتحريك الجزء المحدد","The single-slit diffraction bench workspace: drag the screen by hand along the rail, drag the two cursors by hand on the face of the screen, tap the slit cartridges and the power, shutter and room lights switches in the scene, and use the arrow keys to move the selected part")}"><svg id="sld2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة حيود شق مفرد واقعية: ليزر هيليوم نيون بمفتاح طاقة ومصراع، وخرطوشة شق، وشاشة تنزلق على سكة بصرية بمسطرة سنتيمتر مكبرة، ووجه شاشة بنمط حيود سنك تربيع حي ومنحنى شدته ومؤشرين قابلين للسحب ومسطرة ملليمتر، ومفتاح إضاءة غرفة","A realistic single-slit diffraction bench: a helium-neon laser with a power switch and a shutter, a slit cartridge, a screen sliding on an optical rail with a magnified centimetre scale, the face of the screen with a live sinc-squared diffraction pattern, its intensity curve, two draggable cursors and a millimetre ruler, and a room lights switch")}"></svg></div>
+   <div class="lab-scene" id="sldScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة حيود الشق المفرد: اسحب الشاشة بيدك على السكة، واسحب المؤشرين بيدك على وجه الشاشة، وبدّل الطاقة والمصراع وإضاءة الغرفة من القائمة الجانبية، وبدّل خراطيش الشق من قائمة العينات في الدوك، واستخدم الأسهم لتحريك الجزء المحدد","The single-slit diffraction bench workspace: drag the screen by hand along the rail, drag the two cursors by hand on the face of the screen, switch the power, shutter and room lights from the side menu, and switch slit cartridges from the dock sample popover, and use the arrow keys to move the selected part")}"><svg id="sld2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة حيود شق مفرد واقعية: ليزر هيليوم نيون بمفتاح طاقة ومصراع، وخرطوشة شق، وشاشة تنزلق على سكة بصرية بمسطرة سنتيمتر مكبرة، ووجه شاشة بنمط حيود سنك تربيع حي ومنحنى شدته ومؤشرين قابلين للسحب ومسطرة ملليمتر، ومفتاح إضاءة غرفة","A realistic single-slit diffraction bench: a helium-neon laser with a power switch and a shutter, a slit cartridge, a screen sliding on an optical rail with a magnified centimetre scale, the face of the screen with a live sinc-squared diffraction pattern, its intensity curve, two draggable cursors and a millimetre ruler, and a room lights switch")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="sldTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="sldRec" style="flex:1;min-height:52px">${T("تسجيل هذا القياس","Record this run")}</button>
@@ -489,8 +475,8 @@ function buildSldBench(session){
         rec88=T("اتسجل: ","Recorded: ")+sm.runs.length+T(" قياسات · محسوبة عند "," runs · counted at ")+ex.gates.distinct+T(" من "," of ")+LAB_SLD.RUNS+T(" مسافات مختلفة"," distinct distances")+(exN?T(" · مستبعدة "," · excluded ")+exN+T(" بأسباب مكتوبة بجانبها"," with their causes written beside them"):"")+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
         if(!st.on){
           step88=T("الخطوة: ","Step: ")+id88+T(": "," : ")+(!b.power?T("طاقة الليزر مطفأة فلا نمط على الشاشة.","the laser power is off, so there is no pattern on the screen."):T("مصراع الليزر مغلق والشعاع محجوب فلا نمط على الشاشة.","the laser shutter is closed and the beam is blocked, so there is no pattern on the screen."));
-          nxt88=!b.power?T("شغّل طاقة الليزر من مفاتيح المنصة في المشهد وتأكد أن مصراعه مفتوح.","Switch the laser power on at the bench switches in the scene and make sure its shutter is open.")
-            :T("افتح مصراع الليزر من مفاتيح المنصة في المشهد.","Open the laser shutter at the bench switches in the scene.");
+          nxt88=!b.power?T("شغّل طاقة الليزر من مفاتيح المنصة في القائمة الجانبية وتأكد أن مصراعه مفتوح.","Switch the laser power on at the bench switches in the side menu and make sure its shutter is open.")
+            :T("افتح مصراع الليزر من مفاتيح المنصة في القائمة الجانبية.","Open the laser shutter at the bench switches in the side menu.");
         }else if(b.lights){
           step88=T("الخطوة: ","Step: ")+id88+T(": إضاءة الغرفة مضاءة والنمط مغسول، فلا حافتين صادقتين.",": the room lights are on and the pattern is washed out, so it has no honest edges.");
           nxt88=T("أظلم الغرفة من مفتاح إضاءتها، ثم حدّد حافتي الصفرين الأولين بالمؤشرين وسجّل.","Darken the room at its lights switch, then locate the two edges of the first minima with the cursors and record.");
@@ -514,14 +500,44 @@ function buildSldBench(session){
     const sm=smp();
     hint.textContent=T("ركّبت خرطوشة الشق "+sldFmt2(sm.a)+" mm: قياساتها ومسافة شاشتها وموضعا مؤشريها محفوظة كما تركتها. بيانات الخراطيش الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You mounted the slit cartridge of "+sldFmt2(sm.a)+" mm: its runs, its screen distance and its cursor positions are preserved exactly as you left them. The data of the other cartridges are preserved exactly as they are and never mix.");
   };
+  /* Sample switching lives in the dock sample popover only
+     (Mohamed's correction, 2026-12-11): the room shell calls
+     this bench's own fitSample through the session, never a
+     tap zone inside the scene. */
+  session._orbFitSample=fitSample;
+  /* The bench switches (laser power, laser shutter, room
+     lights): the exact handler the retired in-scene switch
+     panel called, now driven from the side menu (Mohamed's
+     menu direction). */
+  const toggleBenchSwitch=row=>{
+if(row===0){b.power=!b.power;hint.textContent=b.power?T("تعمل طاقة الليزر: الشعاع يخرج الآن إن كان المصراع مفتوحًا.","The laser power is on: the beam now leaves if the shutter is open."):T("أُطفئت طاقة الليزر: لا نمط على الشاشة ولا تسجيل حتى تشغّلها.","The laser power is off: there is no pattern on the screen and no recording until you switch it on.");}
+else if(row===1){b.shutter=!b.shutter;hint.textContent=b.shutter?T("فُتح مصراع الليزر: الشعاع يصل إلى الشق والشاشة.","The laser shutter is open: the beam reaches the slit and the screen."):T("أُغلق مصراع الليزر: الشعاع محجوب فلا نمط على الشاشة ولا تسجيل وهو مغلق.","The laser shutter is closed: the beam is blocked, so there is no pattern on the screen and no recording while it is closed.");}
+else{b.lights=!b.lights;hint.textContent=b.lights?T("أُضيئت الغرفة: النمط على وجه الشاشة باهت مغسول، وأي قياس تسجّله الآن يُستبعد من الاستخراج.","The room lights are on: the pattern on the face of the screen is washed out and faded, and any run you record now is excluded from the extraction."):T("أُظلمت الغرفة: النمط حاد على وجه الشاشة وحافتا الصفرين الأولين قابلتان للتحديد.","The room is dark: the pattern is sharp on the face of the screen and the edges of the two first minima can be located.");}
+paintAll();
+  };
+  session._orbMenuControls=()=>{
+    const sm=smp(),ex=sldExtract(sm.runs);
+    return [
+      {title:T("مفاتيح المنصة","Bench switches"),
+       options:[
+         {label:T("طاقة الليزر","Laser power"),sub:b.power?T("تعمل","ON"):T("مطفأة","OFF"),on:b.power},
+         {label:T("مصراع الليزر","Laser shutter"),sub:b.shutter?T("مفتوح","OPEN"):T("مغلق","CLOSED"),on:b.shutter},
+         {label:T("إضاءة الغرفة","Room lights"),sub:b.lights?T("مضاءة","ON"):T("مطفأة","OFF"),on:b.lights}],
+       pick:i=>{if(!session.finished)toggleBenchSwitch(i);}},
+      {title:T("الشق المركّب","Mounted slit"),
+       lines:["a = "+sldFmt2(sm.a)+" mm",
+         T("مسافات محسوبة ","Counted distances ")+ex.gates.distinct+"/5",
+         T("قياسات ","Runs ")+sm.runs.length]}
+    ];
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#sldTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#sldTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
      persistent SVG root and hit test by coordinates through a
      letterbox aware transform, so the rAF throttled repaints
      (which replace only the inner content) never drop a drag
-     or its pointer capture. Taps on the tray and on the
-     bench switches act at pointerdown themselves. Drag state
+     or its pointer capture. Taps on the bench switches act
+     at pointerdown themselves. Drag state
      is tracked by pointerId and cleared on that pointer's
      pointerup or pointercancel; a move never cancels it. */
   let drag=null,rafPend=false;
@@ -542,19 +558,6 @@ function buildSldBench(session){
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e),sm=smp();
-    if(p.x>=20&&p.x<=320&&p.y>=44&&p.y<=136){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-46)/29)));
-      if(row!==b.ix)fitSample(row);
-      return;
-    }
-    if(p.x>=332&&p.x<=700&&p.y>=44&&p.y<=136){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-46)/29)));
-      if(row===0){b.power=!b.power;hint.textContent=b.power?T("تعمل طاقة الليزر: الشعاع يخرج الآن إن كان المصراع مفتوحًا.","The laser power is on: the beam now leaves if the shutter is open."):T("أُطفئت طاقة الليزر: لا نمط على الشاشة ولا تسجيل حتى تشغّلها.","The laser power is off: there is no pattern on the screen and no recording until you switch it on.");}
-      else if(row===1){b.shutter=!b.shutter;hint.textContent=b.shutter?T("فُتح مصراع الليزر: الشعاع يصل إلى الشق والشاشة.","The laser shutter is open: the beam reaches the slit and the screen."):T("أُغلق مصراع الليزر: الشعاع محجوب فلا نمط على الشاشة ولا تسجيل وهو مغلق.","The laser shutter is closed: the beam is blocked, so there is no pattern on the screen and no recording while it is closed.");}
-      else{b.lights=!b.lights;hint.textContent=b.lights?T("أُضيئت الغرفة: النمط على وجه الشاشة باهت مغسول، وأي قياس تسجّله الآن يُستبعد من الاستخراج.","The room lights are on: the pattern on the face of the screen is washed out and faded, and any run you record now is excluded from the extraction."):T("أُظلمت الغرفة: النمط حاد على وجه الشاشة وحافتا الصفرين الأولين قابلتان للتحديد.","The room is dark: the pattern is sharp on the face of the screen and the edges of the two first minima can be located.");}
-      paintAll();
-      return;
-    }
     if(Math.abs(p.x-railX(sm.L))<=30&&p.y>=140&&p.y<=262){
       /* Both drags keep their grab offset (Round 5 drag audit):
          the screen band is 30 units wide around the standing
@@ -614,8 +617,8 @@ function buildSldBench(session){
     const sm=smp(),st=sld2StateOf(b,sm);
     if(!st.on){
       hint.textContent=!b.power
-        ?T("التسجيل مستحيل الآن: الليزر مطفأ فلا نمط على الشاشة أصلًا. شغّل الليزر من مفتاح «طاقة الليزر» في المشهد أولًا، وتأكد أن مصراعه مفتوح، ثم حدّد الحافتين وسجّل.","Recording is impossible now: the laser is off, so there is no pattern on the screen at all. Switch the laser on at the laser power switch in the scene first, make sure its shutter is open, then locate the two edges and record.")
-        :T("التسجيل مستحيل الآن: مصراع الليزر مغلق فالشعاع محجوب ولا نمط على الشاشة. افتح المصراع من مفتاحه في المشهد أولًا، ثم حدّد الحافتين وسجّل.","Recording is impossible now: the laser shutter is closed, so the beam is blocked and there is no pattern on the screen. Open the shutter at its switch in the scene first, then locate the two edges and record.");
+        ?T("التسجيل مستحيل الآن: الليزر مطفأ فلا نمط على الشاشة أصلًا. شغّل الليزر من مفتاح «طاقة الليزر» في القائمة الجانبية أولًا، وتأكد أن مصراعه مفتوح، ثم حدّد الحافتين وسجّل.","Recording is impossible now: the laser is off, so there is no pattern on the screen at all. Switch the laser on at the laser power switch in the side menu first, make sure its shutter is open, then locate the two edges and record.")
+        :T("التسجيل مستحيل الآن: مصراع الليزر مغلق فالشعاع محجوب ولا نمط على الشاشة. افتح المصراع من مفتاحه في القائمة الجانبية أولًا، ثم حدّد الحافتين وسجّل.","Recording is impossible now: the laser shutter is closed, so the beam is blocked and there is no pattern on the screen. Open the shutter at its switch in the side menu first, then locate the two edges and record.");
       return;
     }
     if(sm.runs.length>=LAB_SLD.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذه الخرطوشة: أكمل من الرسم والاستخراج أسفل مساحة العمل، أو احذف قياسًا من جدولها، أو امسح قياساتها وابدأ من جديد.","You reached the maximum number of runs of this cartridge: continue from the graph and extraction below the workspace, or delete a run from its table, or clear its runs and start afresh.");return;}
@@ -631,7 +634,7 @@ function buildSldBench(session){
     else if(Math.abs(sm.c1+st.x2)<=LAB_SLD.SECOND_TOL&&Math.abs(sm.c2-st.x2)<=LAB_SLD.SECOND_TOL)cause="second";
     else if(Math.abs(sm.c1+st.x1)>LAB_SLD.TOL||Math.abs(sm.c2-st.x1)>LAB_SLD.TOL)cause="edge";
     sm.runs.push({a:sm.a,L:sm.L,W:Wact,counted:!cause,cause:cause});
-    if(cause==="lights")hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذه الخرطوشة، لكنه مستبعد من الاستخراج: سُجّل وإضاءة الغرفة مضاءة، فالنمط المغسول لا حافتين صادقتين له وأي عرض يُقرأ منه تخمين لا قياس. المطلوب: أطفئ إضاءة الغرفة من مفتاحها في المشهد، ثم حدّد حافتي الصفرين الأولين بالمؤشرين وسجّل من جديد.","You recorded run "+sm.runs.length+" for this cartridge, but it is excluded from the extraction: it was recorded with the room lights on, and the washed-out pattern has no honest edges, so any width read from it is a guess, not a measurement. What is required: switch the room lights off at their switch in the scene, then locate the edges of the two first minima with the cursors and record afresh.");
+    if(cause==="lights")hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذه الخرطوشة، لكنه مستبعد من الاستخراج: سُجّل وإضاءة الغرفة مضاءة، فالنمط المغسول لا حافتين صادقتين له وأي عرض يُقرأ منه تخمين لا قياس. المطلوب: أطفئ إضاءة الغرفة من مفتاحها في القائمة الجانبية، ثم حدّد حافتي الصفرين الأولين بالمؤشرين وسجّل من جديد.","You recorded run "+sm.runs.length+" for this cartridge, but it is excluded from the extraction: it was recorded with the room lights on, and the washed-out pattern has no honest edges, so any width read from it is a guess, not a measurement. What is required: switch the room lights off at their switch in the side menu, then locate the edges of the two first minima with the cursors and record afresh.");
     else if(cause==="second")hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذه الخرطوشة، لكنه مستبعد من الاستخراج: المؤشران واقفان على الصفرين الثانيين لا الأولين، فالعرض الذي قسته ضعف عرض النطاق المركزي، والنطاق المركزي مُعرَّف خطأً. المطلوب: حرّك المؤشرين إلى الداخل حتى يقف كل منهما على أول صفر يقابل المركز من جهته، فالنطاق المركزي هو العريض الوحيد بين صفرين متجاورين للمركز، وسجّل من جديد.","You recorded run "+sm.runs.length+" for this cartridge, but it is excluded from the extraction: the cursors stand on the second minima, not the first, so the width you measured is twice the width of the central maximum, and the central maximum is misidentified. What is required: move the cursors inward until each stands on the first minimum met from the centre on its side, for the central maximum is the one broad band between the two minima adjacent to the centre, then record afresh.");
     else if(cause==="edge")hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذه الخرطوشة، لكنه مستبعد من الاستخراج: مؤشر أو كلاهما لا يقف على حافة صفر أول في حدود التسامح المعلن 0.15 mm، فالعرض المسجل ليس عرض ما بين الصفرين الأولين. المطلوب: حرّك المؤشرين ببطء بيدك أو بأسهم لوحة المفاتيح حتى يقف كل منهما في قلب الصفر الداكن عند حافة النطاق المركزي تمامًا، وسجّل من جديد.","You recorded run "+sm.runs.length+" for this cartridge, but it is excluded from the extraction: a cursor, or both, does not stand on the edge of a first minimum within the stated tolerance of 0.15 mm, so the recorded width is not the width between the first minima. What is required: move the cursors slowly by hand or with the keyboard arrow keys until each stands in the heart of the dark minimum exactly at the edge of the central maximum, then record afresh.");
     else hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذه الخرطوشة: عرضك "+sldFmt2(Wact)+" mm عند مسافة "+Math.round(sm.L*100)+" cm بشق "+sldFmt2(sm.a)+" mm يعطي وحده طولًا موجيًا "+Math.round(500*(Wact/sm.L)*sm.a)+" nm، وهو محسوب في الاستخراج. غيّر المسافة بسحب الشاشة، وأعد مطاردة الحافتين، وسجّل من جديد.","You recorded run "+sm.runs.length+" for this cartridge: your width of "+sldFmt2(Wact)+" mm at a distance of "+Math.round(sm.L*100)+" cm with the "+sldFmt2(sm.a)+" mm slit alone gives a wavelength of "+Math.round(500*(Wact/sm.L)*sm.a)+" nm, and it counts in the extraction. Change the distance by dragging the screen, hunt the two edges again, and record afresh.");
@@ -664,7 +667,7 @@ function paintSld2Data(session){
     th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("المسافة L (m)","Distance L (m)")}</th><th>${T("العرض W (mm)","Width W (mm)")}</th><th>${T("λ للقياس: W·a/(2L) (nm)","[lambda] of the run: W a/(2L) (nm)")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${smp.runs.map((r,i)=>{
       return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.L.toFixed(2)}</td><td dir="ltr">${sldFmt2(r.W)}</td><td dir="ltr">${r.counted?Math.round(500*(r.W/r.L)*r.a):"·"}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delsld2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
   }else{
-    th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد لهذه الخرطوشة: شغّل الليزر وافتح مصراعه من مفاتيح المنصة في المشهد، وأطفئ إضاءة الغرفة، واسحب الشاشة إلى مسافة من اختيارك، وحدّد حافتي الصفرين الأولين بالمؤشرين، وسجّل.","No runs yet for this cartridge: switch the laser on and open its shutter at the bench switches in the scene, switch the room lights off, drag the screen to a distance of your choice, locate the edges of the two first minima with the cursors, and record.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد لهذه الخرطوشة: شغّل الليزر وافتح مصراعه من مفاتيح المنصة في القائمة الجانبية، وأطفئ إضاءة الغرفة، واسحب الشاشة إلى مسافة من اختيارك، وحدّد حافتي الصفرين الأولين بالمؤشرين، وسجّل.","No runs yet for this cartridge: switch the laser on and open its shutter at the bench switches in the side menu, switch the room lights off, drag the screen to a distance of your choice, locate the edges of the two first minima with the cursors, and record.")}</p>`;
   }
   th+=`<p class="small" style="margin:8px 0 0">${gateLine}</p>`;
   if(smp.runs.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="sldClearSmp" style="margin-top:8px;min-height:44px">${T("مسح كل قياسات هذه الخرطوشة والبدء من جديد","Clear all runs of this cartridge and start afresh")}</button>`;
@@ -682,7 +685,7 @@ function paintSld2Data(session){
   if(!ex.ok){
     out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 5 قياسات محسوبة عند خمس مسافات مختلفة بهذه الخرطوشة: قياساتك المحسوبة الآن ","The extraction opens after 5 counted runs at five different distances with this cartridge: your counted runs now are ")}${AR(g.counted)}${T(" عند مسافات مختلفة عددها "," at distinct distances numbering ")}${AR(g.distinct)}${T(". أكمل قياساتك والغرفة مظلمة، والمؤشران على الصفرين الأولين في حدود 0.15 mm، وبشق واحد لا تبدّله.",". Complete your runs with the room dark, the cursors on the two first minima within 0.15 mm, and with one slit you do not swap.")}</p>`;
     if(g.lights){
-      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل وإضاءة الغرفة مضاءة. الإضاءة العامة ترفع إضاءة وجه الشاشة كله فتنهار تباينات النمط، وتبدو الأصفار أخاديد ضحلة في ضوء باهت لا قيعانًا حقيقية، فمواضع المؤشرين عندئذ تخمين بصري لا تحديد لصفر، وأي عرض مبني عليها يدخل في الخط رقمًا لم يُقَس. المطلوب بالضبط: أطفئ إضاءة الغرفة من مفتاحها في المشهد قبل التسجيل، وتأكد أن النمط أحمر حاد على وجه معتم، ثم حدّد الحافتين وسجّل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: it was recorded with the room lights on. The general lighting raises the brightness of the whole face of the screen, so the contrast of the pattern collapses and the minima appear as shallow grooves in a faded light rather than true bottoms, so the positions of the cursors are then a visual guess, not a location of a minimum, and any width built on them enters the line as a number that was never measured. Exactly what is required: switch the room lights off at their switch in the scene before recording, make sure the pattern is sharp red on a dark face, then locate the two edges and record.")}</p>`;
+      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل وإضاءة الغرفة مضاءة. الإضاءة العامة ترفع إضاءة وجه الشاشة كله فتنهار تباينات النمط، وتبدو الأصفار أخاديد ضحلة في ضوء باهت لا قيعانًا حقيقية، فمواضع المؤشرين عندئذ تخمين بصري لا تحديد لصفر، وأي عرض مبني عليها يدخل في الخط رقمًا لم يُقَس. المطلوب بالضبط: أطفئ إضاءة الغرفة من مفتاحها في القائمة الجانبية قبل التسجيل، وتأكد أن النمط أحمر حاد على وجه معتم، ثم حدّد الحافتين وسجّل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: it was recorded with the room lights on. The general lighting raises the brightness of the whole face of the screen, so the contrast of the pattern collapses and the minima appear as shallow grooves in a faded light rather than true bottoms, so the positions of the cursors are then a visual guess, not a location of a minimum, and any width built on them enters the line as a number that was never measured. Exactly what is required: switch the room lights off at their switch in the side menu before recording, make sure the pattern is sharp red on a dark face, then locate the two edges and record.")}</p>`;
     }
     if(g.second){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: وقف المؤشران على الصفرين الثانيين لا الأولين، فالنطاق المركزي مُعرَّف خطأً. النطاق المركزي هو النطاق العريض الوحيد المحصور بين الصفرين الأقربين إلى المركز من الجهتين، وعرضه ضعف أي نطاق جانبي؛ أما الوقوف على الصفرين الثانيين فيقيس عرض النطاق المركزي والنطاقين الجانبيين معه، فيدخل في الخط ضعف العرض الحقيقي ويخرج طول موجي مضاعف. المطلوب بالضبط: ابدأ من قلب النمط الساطع وحرّك كل مؤشر إلى أول صفر يقابله من جهته، لا الثاني، وسجّل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: the cursors stood on the second minima, not the first, so the central maximum is misidentified. The central maximum is the one broad band enclosed by the two minima nearest the centre on the two sides, and its width is twice that of any side band; standing on the second minima instead measures the width of the central maximum plus the two side bands with it, entering the line with twice the true width and producing a doubled wavelength. Exactly what is required: start from the heart of the bright pattern and move each cursor to the first minimum it meets on its side, not the second, and record.")}</p>`;

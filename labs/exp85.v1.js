@@ -221,18 +221,6 @@ function ccv2SceneInner(b){
   }
   const i1TagX=stage2?ccv2X(s.i1):i1TrueX;
   const i1Tag=`<g><rect x="${(i1TagX-17).toFixed(1)}" y="120" width="34" height="16" rx="4" fill="#14181d" stroke="#2b8fd6" stroke-width="1"/><text x="${i1TagX.toFixed(1)}" y="132" text-anchor="middle" font-size="10" font-weight="800" fill="#9fc3e8">I1</text></g>`;
-  /* ----- stage panel (top right): three engraved readout rows
-     in the equipment case. Stage one names the fixed auxiliary
-     lens; once I1 is fixed by the learner's own recording its
-     position is engraved here, and stage two adds the live
-     virtual-object distance a and image distance b. ----- */
-  const infoRow=(y,text,col)=>`<g><rect x="564" y="${y}" width="124" height="20" rx="4" fill="#14181d" stroke="#3c454f" stroke-width="1"/><rect x="565.5" y="${y+1.5}" width="121" height="3" rx="1.5" fill="#ffffff" opacity=".06"/><text x="626" y="${y+14}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${col||"#d7dee6"}">${text}</text></g>`;
-  const stageTitle=stage2?T("المرحلة الثانية","STAGE TWO"):s.i1!=null?T("I1 مثبّتة بقراءتك","I1 FIXED BY YOU"):T("المرحلة الأولى","STAGE ONE");
-  const stageInfo=stage2
-    ?infoRow(50,"I1 = "+ccvFmt(s.i1)+" cm","#9fc3e8")+infoRow(74,"a = "+ccvFmt(st.a)+" cm")+infoRow(98,"b = "+ccvFmt(st.bdist)+" cm")
-    :s.i1!=null
-    ?infoRow(50,"I1 = "+ccvFmt(s.i1)+" cm","#9fc3e8")+infoRow(74,T("ركّب العدسة المقعرة","MOUNT THE CONCAVE"),"#7ee2a0")+infoRow(98,T("اضغطها على حاملها","TAP IT ON ITS STAND"),"#8b96a1")
-    :infoRow(50,T("الصورة الأولى I1","FIRST IMAGE I1"))+infoRow(74,T("غير مثبّتة بعد","NOT FIXED YET"),"#e0a83e")+infoRow(98,"AUX f = "+LAB_CCV.FCVX+" cm","#8b96a1");
   const meterFoot=stage2&&!st.real?T("لا صورة حقيقية","NO REAL IMAGE")
     :stage2?"I2 · a="+ccvFmt(st.a)+"cm"
     :s.i1!=null?"I1 = "+ccvFmt(s.i1)+" cm"
@@ -290,13 +278,11 @@ function ccv2SceneInner(b){
    <line x1="540" y1="0" x2="540" y2="392" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
    <rect x="0" y="392" width="720" height="108" fill="url(#${P}-bench)"/>
    <rect x="0" y="392" width="720" height="3" fill="#59636e" opacity=".7"/>
-   ${OK.meter({p:P,x:86,y:16,w:400,h:112,value:sharpNow,
+   ${OK.meter({p:P,x:86,y:16,w:614,h:112,value:sharpNow,
      label:T("حدة الصورة على الشاشة","IMAGE SHARPNESS"),
      zones:[[0,66,"#c94f4f"],[67,91,"#e0a83e"],[92,100,"#57c98a"]],
      digital:sharpNow+" %",digCol:sharpCol,
      foot:meterFoot,footCol:meterFootCol})}
-   ${OK.equipCase({p:P,x:552,y:18,w:148,h:120,title:stageTitle})}
-   ${stageInfo}
    ${standSVG}
    ${stage2?"":ccvLensSVG}
    <line x1="44" y1="${AXIS}" x2="676" y2="${AXIS}" stroke="#7d8894" stroke-width="1" stroke-dasharray="7 5" opacity=".55"/>
@@ -424,6 +410,24 @@ function buildCcvBench(session){
      calls this bench's own fitSample through the session,
      never a tap zone inside the scene. */
   session._orbFitSample=fitSample;
+  /* Contextual info for the side menu (Mohamed's menu
+     direction): the stage readout the retired in-scene panel
+     engraved, computed from the same bench state. Mounting
+     the concave lens stays a tap on the lens itself. */
+  session._orbMenuControls=()=>{
+    const sm=smp(),st=ccvState(sm),s2=stage2();
+    const title=s2?T("المرحلة الثانية","Stage two")
+      :sm.i1!=null?T("I1 مثبّتة بقراءتك","I1 fixed by you")
+      :T("المرحلة الأولى","Stage one");
+    const lines=s2
+      ?["I1 = "+ccvFmt(sm.i1)+" cm","a = "+ccvFmt(st.a)+" cm","b = "+ccvFmt(st.bdist)+" cm"]
+      :sm.i1!=null
+      ?["I1 = "+ccvFmt(sm.i1)+" cm",
+        T("ركّب العدسة المقعرة: اضغطها على حاملها","Mount the concave lens: tap it on its stand")]
+      :[T("الصورة الأولى I1 غير مثبّتة بعد","First image I1 not fixed yet"),
+        "AUX f = "+LAB_CCV.FCVX+" cm"];
+    return [{title:title,lines:lines}];
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#ccvTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#ccvTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
