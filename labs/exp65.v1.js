@@ -175,7 +175,7 @@ function fwSceneSVG(b){
     scale+=`<line x1="318" y1="${y.toFixed(1)}" x2="${q%2?324:328}" y2="${y.toFixed(1)}" class="ins-tick"/><text class="ins-num-sm" x="314" y="${(y+3).toFixed(1)}" text-anchor="end">${(q*0.25).toFixed(2)}</text>`;
   }
   const relY=floorY-hNow*LAB_FLY.PX;
-  scale+=`<line x1="300" y1="${relY.toFixed(1)}" x2="330" y2="${relY.toFixed(1)}" stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="4 3"/><polygon points="330,${relY.toFixed(1)} 322,${(relY-4).toFixed(1)} 322,${(relY+4).toFixed(1)}" fill="var(--amber)"/><text class="ins-num-sm" x="298" y="${(relY-6).toFixed(1)}" text-anchor="end" dir="ltr">h = ${hNow.toFixed(3)} m</text>`;
+  scale+=`<line x1="300" y1="${relY.toFixed(1)}" x2="330" y2="${relY.toFixed(1)}" stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="4 3"/><polygon points="330,${relY.toFixed(1)} 322,${(relY-4).toFixed(1)} 322,${(relY+4).toFixed(1)}" fill="var(--amber)"/><text class="ins-num-sm" x="288" y="${(relY-6).toFixed(1)}" text-anchor="end" dir="ltr">h = ${hNow.toFixed(3)} m</text>`;
   /* the revolution counter panel */
   const cnt=fwCounterDisp(b).toFixed(1);
   const counter=`<g>
@@ -192,7 +192,7 @@ function fwSceneSVG(b){
     <rect x="${CX-30}" y="${CY-47}" width="60" height="40" fill="#ffffff" opacity="0"/>
     <rect x="${CX-3}" y="${CY-27}" width="6" height="15" rx="2" fill="var(--ink)"/>
     <circle cx="${CX}" cy="${CY-31}" r="6" fill="#dc2626" stroke="var(--ink)" stroke-width="1.1"/>
-    <text class="ins-num-sm" x="${CX}" y="${CY-42}" text-anchor="middle">${T("دبوس الإفلات","release pin")}</text>
+    <text class="ins-num-sm" x="${CX}" y="${CY-68}" text-anchor="middle">${T("دبوس الإفلات","release pin")}</text>
   </g>`;
   return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("منصة العجلة الطيارة: عجلة ذات حافة ثقيلة على محور أفقي بين حاملين، وبكرة على المحور يلتف حولها خيط يحمل علّاقة عليها أقراص مشقوقة، ودبوس إفلات، وعدّاد لفات يعرض اللفات لأقرب 0.1 لفة، ومسطرة منصة تعرض ارتفاع السقوط، وعلامة طباشير على حافة العجلة","The flywheel bench: a heavy rimmed wheel on a horizontal axle between two stands, a drum on the axle with a cord wound around it carrying a hanger with slotted discs, a release pin, a revolution counter showing the turns to the nearest 0.1 revolution, a bench scale showing the drop height, and a chalk mark on the rim of the wheel")}">
    <line x1="18" y1="${CY}" x2="182" y2="${CY}" stroke="var(--ink)" stroke-width="4"/>
