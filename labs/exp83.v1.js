@@ -361,9 +361,22 @@ function buildFocBench(session){
     const tb=q("#focTblBtn");
     if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+smp.runs.length+")";
     const stx=q("#focState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("المركّب الآن: "+(b.mode==="lens"?"العدسة المحدبة":"المرآة المقعرة")+"، العينة "+(foc2Ix(b,b.mode)+1)+" ببعد بؤري اسمي "+st.f+" cm عند الموضع "+st.ex+" cm. الجسم عند "+focFmt(st.obj)+" cm فبعده "+focFmt(st.u)+" cm، والشاشة عند "+focFmt(st.scr)+" cm فبعدها "+focFmt(st.v)+" cm"+(st.real?"، وحدة الصورة الآن "+st.sharp+" بالمئة.":"، ولا صورة حقيقية الآن لأن الجسم داخل البؤرة.")+" قياسات هذه العينة المحسوبة "+ex.gates.counted+" من 6. العينات المكتملة: عدسات "+doneL+" من 3 ومرايا "+doneM+" من 3، والعينتان المعتمدتان عند الإنهاء هما المركّبتان الآن (العدسة "+(exL.ok?"مكتملة":"غير مكتملة")+"، والمرآة "+(exM.ok?"مكتملة":"غير مكتملة")+").","Mounted now: "+(b.mode==="lens"?"the convex lens":"the concave mirror")+", sample "+(foc2Ix(b,b.mode)+1)+" of nominal focal length "+st.f+" cm at the position "+st.ex+" cm. The object is at "+focFmt(st.obj)+" cm, so its distance is "+focFmt(st.u)+" cm, and the screen is at "+focFmt(st.scr)+" cm, so its distance is "+focFmt(st.v)+" cm"+(st.real?", and the sharpness of the image now is "+st.sharp+" percent.":", and there is no real image now because the object is inside the focus.")+" Counted runs of this sample "+ex.gates.counted+" of 6. Completed samples: lenses "+doneL+" of 3 and mirrors "+doneM+" of 3, and the two samples adopted at the finish are the ones fitted now (the lens "+(exL.ok?"complete":"incomplete")+", the mirror "+(exM.ok?"complete":"incomplete")+").");
+    if(stx){
+      if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
+      else{
+        const inTol83=st.real&&Math.abs(st.dv)<=LAB_FOC.TOL;
+        const step83=!st.real?T("الخطوة: الجسم داخل البؤرة، اسحبه إلى ما وراء "+st.f+" cm.","Step: the object is inside the focus, drag it beyond "+st.f+" cm.")
+          :inTol83?T("الخطوة: الصورة حادة ("+st.sharp+"٪)، اضغط «تسجيل القياس».","Step: the image is sharp ("+st.sharp+"%), press Record the run.")
+          :T("الخطوة: طارد حدة الصورة بالشاشة (الحدة الآن "+st.sharp+"٪).","Step: chase the sharpness with the screen (sharpness now "+st.sharp+"%).");
+        const rec83=T("اتسجل: ","Recorded: ")+ex.gates.counted+T(" من 6 قياسات محسوبة لعينة "," of 6 counted runs for ")+(b.mode==="lens"?T("العدسة","the lens"):T("المرآة","the mirror"))+" "+(foc2Ix(b,b.mode)+1)+" (f = "+st.f+" cm)"+T(" · عينات مكتملة: عدسات "," · completed samples: lenses ")+doneL+"/3"+T("، مرايا "," , mirrors ")+doneM+"/3.";
+        const nxt83=(ex.ok&&exL.ok&&exM.ok)?T("افتح لوحة الرسم واضغط زر الإنهاء.","Open the graph panel and press the finish button.")
+          :ex.ok?T("بدّل العنصر وكرّر مع عينته المركّبة.","Swap the element and repeat with its fitted sample.")
+          :ex.gates.counted<6?T("سجّل قياسات حادة عند أبعاد جسم جديدة.","Record sharp runs at new object distances.")
+          :!ex.gates.spread?T("وسّع مدى الأبعاد: أكبر بعد 1.6 مرة أصغرها على الأقل.","Widen the spread: the largest distance at least 1.6 times the smallest.")
+          :T("أضف قياسًا قريبًا لا يتجاوز ضعف البعد البؤري.","Add a near run not exceeding twice the focal length.");
+        stx.textContent=step83+"\n"+rec83+"\n"+T("اللي جاي: ","Next: ")+nxt83;
+      }
+    }
   };
   const paintAll=()=>{paintScene();paintState();paintFocData(session);};
   session._focPaint=paintAll;

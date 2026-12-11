@@ -409,9 +409,26 @@ function buildPrBench(session){
       :(A!=null&&sm.hunt&&prAtMin(sm))?T("تسجيل أصغر انحراف Dm لهذا الصيد","Record Dm, the minimum of this hunt")
       :T("تسجيل نقطة مسح عند القراءتين الواقفتين","Note a survey point at the standing readings");
     const stx=q("#prState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("العينة قيد القياس: عينة المنشور "+(b.ix+1)+" من 3، وزجاجها وزاوية رأسها الحقيقية مخفيان حتى الاستخراج. الهدف الحالي: "+prTargetName(sm.target)+"، وقراءة التلسكوب الواقفة "+prFmtDeg(prRound1(sm.tel))+" على دائرته، وورنية الطاولة "+prFmtDeg(prRound1(sm.rho))+" فزاوية السقوط i تساوي "+prInc(sm).toFixed(1)+"°. "+(A!=null?"زاوية رأسك المقاسة من قراءتيك A تساوي "+A.toFixed(1)+"°.":"لم تكتمل زاوية الرأس بعد: سجّل قراءتي انعكاس الوجهين أولًا.")+" صيود هذه العينة "+sm.rows.length+" من 3، والعينات المكتملة "+done+" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن.","The sample in use: prism sample "+(b.ix+1)+" of 3, its glass and its true apex angle hidden until the extraction. The current target: "+prTargetName(sm.target)+", the standing telescope reading is "+prFmtDeg(prRound1(sm.tel))+" on its circle, and the table vernier is "+prFmtDeg(prRound1(sm.rho))+", so the incidence angle i is "+prInc(sm).toFixed(1)+" degrees. "+(A!=null?"Your measured apex angle from your two readings, A, is "+A.toFixed(1)+" degrees.":"The apex angle is not complete yet: record the two face reflection readings first.")+" The hunts of this sample are "+sm.rows.length+" of 3, completed samples "+done+" of 3, and the sample adopted at the finish is the one in use now.");
+    if(stx){
+      if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
+      else{
+        const svN62=Object.keys(sm.survey||{}).length;
+        const ex62=prExtract(sm);
+        const faces62=(sm.T1!=null?1:0)+(sm.T2!=null?1:0);
+        const step62=!b.power?T("الخطوة: شغّل المصدر من مفتاح الطاقة على المسدد.","Step: switch the source on at the power switch on the collimator.")
+          :!b.shutter?T("الخطوة: افتح الغالق من ذراعه بجانب فم المسدد.","Step: open the shutter by its lever beside the collimator mouth.")
+          :A==null?T("الخطوة: قِس زاوية الرأس، سجّل قراءتي انعكاس الوجهين (اتسجل "+faces62+" من 2).","Step: measure the apex angle, record the two face reflection readings ("+faces62+" of 2 recorded).")
+          :sm.target!=="dev"?T("الخطوة: اختر هدف الشعاع المنحرف من لوحة الأهداف.","Step: choose the deviated ray target from the targets panel.")
+          :!sm.hunt?T("الخطوة: اختر بداية صيد من البدايات الثلاث أسفل يسار المشهد.","Step: choose a hunt start from the three starts at the bottom left of the scene.")
+          :prAtMin(sm)?T("الخطوة: أنت عند القاع، اضغط زر تسجيل Dm.","Step: you are at the bottom, press the record Dm button.")
+          :T("الخطوة: اصطد القاع، حرّك الطاولة خطوة واتبع الشعاع بالتلسكوب وسجّل نقاط مسح.","Step: hunt the bottom, move the table one step, follow the ray with the telescope and note survey points.");
+        const rec62=T("اتسجل: ","Recorded: ")+(A!=null?T("زاوية الرأس ","apex angle ")+A.toFixed(1)+"°":T("زاوية الرأس لسه","apex angle pending"))+T(" · صيود "," · hunts ")+sm.rows.length+"/3"+T(" · نقاط مسح "," · survey points ")+svN62+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+        const nxt62=A==null?T("بعد زاوية الرأس يبدأ صيد أصغر انحراف.","After the apex angle, the minimum deviation hunt begins.")
+          :ex62.ok?T("افتح لوحة الرسم واضغط زر الإنهاء.","Open the graph panel and press the finish button.")
+          :T("أكمل الصيود حتى ثلاثة من بدايات مختلفة.","Complete the hunts up to three, from different starts.");
+        stx.textContent=step62+"\n"+rec62+"\n"+T("اللي جاي: ","Next: ")+nxt62;
+      }
+    }
   };
   const paintAll=()=>{paintScene();paintState();paintPrData(session);};
   session._prPaint=paintAll;
