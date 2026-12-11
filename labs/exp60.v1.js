@@ -195,7 +195,7 @@ function blDiscSVG(cx,cy,th,label,sel){
      <circle cx="${cx}" cy="${cy-21}" r="2.6" fill="var(--amber)"/>
      <circle class="ins-hub" cx="${cx}" cy="${cy}" r="4.4"/>
    </g>
-   <text class="ins-num-sm" x="${cx}" y="${cy+58}" text-anchor="middle" style="paint-order:stroke;stroke:var(--surface);stroke-width:3px">${label}</text>`;
+   <text class="ins-num-sm" x="${cx}" y="${cy+67}" text-anchor="middle" style="paint-order:stroke;stroke:var(--surface);stroke-width:3px">${label}</text>`;
 }
 function blSceneSVG(b){
   const dA=blDiscA(b),dB=blDiscB(b),on=b.power?1:0;
@@ -261,10 +261,10 @@ function blSceneSVG(b){
    <line x1="208" y1="104" x2="240" y2="104" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 3" opacity="${on?0.8:0.12}"/>
    ${det(4,0)}
    ${det(326,1)}
-   <text class="ins-num-sm" x="4" y="140" style="paint-order:stroke;stroke:var(--surface);stroke-width:3px">${T("كاشف أ","det. A")}</text>
-   <text class="ins-num-sm" x="356" y="140" text-anchor="end" style="paint-order:stroke;stroke:var(--surface);stroke-width:3px">${T("كاشف ب","det. B")}</text>
    ${blDiscSVG(BL_GEOM.discA.x,BL_GEOM.discA.y,dA,T("المستقطب أ","polarizer A"),b.sel==="discA"||b.sel==="padAL"||b.sel==="padAR")}
    ${blDiscSVG(BL_GEOM.discB.x,BL_GEOM.discB.y,dB,T("المستقطب ب","polarizer B"),b.sel==="discB"||b.sel==="padBL"||b.sel==="padBR")}
+   <text class="ins-num-sm" x="2" y="136" style="paint-order:stroke;stroke:var(--surface);stroke-width:3px">${T("كاشف أ","det. A")}</text>
+   <text class="ins-num-sm" x="358" y="136" text-anchor="end" style="paint-order:stroke;stroke:var(--surface);stroke-width:3px">${T("كاشف ب","det. B")}</text>
    <rect x="150" y="74" width="60" height="60" rx="10" fill="url(#blMetal)"/>
    <rect x="150" y="74" width="60" height="15" rx="8" fill="#ffffff" opacity="0.14"/>
    <line x1="160" y1="82" x2="172" y2="82" stroke="#334155" stroke-width="2" opacity="0.5"/>
