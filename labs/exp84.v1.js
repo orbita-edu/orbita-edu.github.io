@@ -388,9 +388,30 @@ function buildCmbBench(session){
     const tb=q("#cmbTblBtn");
     if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+stageCount(b.stage)+")";
     const stx=q("#cmbState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("المركّب الآن: مرحلة "+stageName(b.stage)+"، والعينة قيد القياس هي عينة العدسة الثانية "+(b.ix+1)+" ببعد بؤري اسمي "+smp.f+" cm، وبعد التركيبة الاسمي عند الإلصاق التام "+cmbFs(cmb2F0(b,smp))+" cm"+(b.stage==="combo"&&st.gap>0?"، والفجوة الحالية "+cmbFmt(st.gap)+" cm تجعل البعد الفعال "+cmbFs(st.fEff)+" cm":"")+". الجسم عند "+focFmt(st.obj)+" cm فبعده "+focFmt(st.u)+" cm، والشاشة عند "+focFmt(st.scr)+" cm فبعدها "+focFmt(st.v)+" cm"+(st.real?"، وحدة الصورة الآن "+st.sharp+" بالمئة.":"، ولا صورة حقيقية الآن لأن الجسم داخل البؤرة.")+" قياسات محسوبة: العدسة الأولى "+ex1.gates.counted+" من 6، وثانية هذه العينة "+ex2.gates.counted+" من 6، وتركيبتها "+exC.gates.counted+" من 6. العينات المكتملة بمرحلتيها "+done+" من 3، والمعتمد عند الإنهاء هو العدسة الأولى مع العينة المركّبة الآن (العدسة الأولى "+(ex1.ok?"مكتملة":"غير مكتملة")+"، والعينة "+((ex2.ok&&exC.ok)?"مكتملة":"غير مكتملة")+").","Mounted now: the stage of "+stageName(b.stage)+", and the sample in use is second lens sample "+(b.ix+1)+" of nominal focal length "+smp.f+" cm, and the nominal combination focal length in full contact is "+cmbFs(cmb2F0(b,smp))+" cm"+(b.stage==="combo"&&st.gap>0?", and the present gap of "+cmbFmt(st.gap)+" cm makes the effective focal length "+cmbFs(st.fEff)+" cm":"")+". The object is at "+focFmt(st.obj)+" cm, so its distance is "+focFmt(st.u)+" cm, and the screen is at "+focFmt(st.scr)+" cm, so its distance is "+focFmt(st.v)+" cm"+(st.real?", and the sharpness of the image now is "+st.sharp+" percent.":", and there is no real image now because the object is inside the focus.")+" Counted runs: the first lens "+ex1.gates.counted+" of 6, this sample alone "+ex2.gates.counted+" of 6, its combination "+exC.gates.counted+" of 6. Samples complete in both stages "+done+" of 3, and what is adopted at the finish is the first lens with the sample fitted now (the first lens "+(ex1.ok?"complete":"incomplete")+", the sample "+((ex2.ok&&exC.ok)?"complete":"incomplete")+").");
+    if(stx){
+      if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
+      else{
+        /* Stage card, three short lines (Step / Recorded / Next),
+           the batch standard of the optics perfection pass: text
+           composition only, every value still read from the same
+           state and extractions as before. */
+        const exCur=b.stage==="lens1"?ex1:b.stage==="lens2"?ex2:exC;
+        const inTol84=st.real&&Math.abs(st.dv)<=LAB_CMB.TOL;
+        const step84=(b.stage==="combo"&&st.gap>0)?T("الخطوة: مرحلة التركيبة بفجوة "+cmbFmt(st.gap)+" cm: اضغط العدسة الأولى للإلصاق التام (الفجوة صفر).","Step: the combination stage at a gap of "+cmbFmt(st.gap)+" cm: tap the first lens for full contact (zero gap).")
+          :!st.real?T("الخطوة: مرحلة "+stageName(b.stage)+": الجسم داخل البؤرة، اسحبه إلى ما وراء "+cmbFs(st.fEff)+" cm.","Step: the stage of "+stageName(b.stage)+": the object is inside the focus, drag it beyond "+cmbFs(st.fEff)+" cm.")
+          :inTol84?T("الخطوة: مرحلة "+stageName(b.stage)+": الصورة حادة ("+st.sharp+"٪)، اضغط «تسجيل القياس».","Step: the stage of "+stageName(b.stage)+": the image is sharp ("+st.sharp+"%), press Record the run.")
+          :T("الخطوة: مرحلة "+stageName(b.stage)+": طارد حدة الصورة بالشاشة (الحدة الآن "+st.sharp+"٪).","Step: the stage of "+stageName(b.stage)+": chase the sharpness with the screen (sharpness now "+st.sharp+"%).");
+        const rec84=T("اتسجل: الأولى ","Recorded: first lens ")+ex1.gates.counted+"/6"+T(" · ثانية العينة "," · sample ")+(b.ix+1)+T(" وحدها "," alone ")+ex2.gates.counted+"/6"+T(" · تركيبتها "," · its combination ")+exC.gates.counted+"/6"+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+        const nxt84=(ex1.ok&&ex2.ok&&exC.ok)?T("افتح لوحة الرسم واضغط زر الإنهاء.","Open the graph panel and press the finish button.")
+          :!exCur.ok&&exCur.gates.counted<6?T("سجّل قياسات حادة عند أبعاد جسم جديدة في هذه المرحلة.","Record sharp runs at new object distances in this stage.")
+          :!exCur.ok&&!exCur.gates.spread?T("وسّع مدى الأبعاد: أكبر بعد جسم 1.6 مرة أصغرها على الأقل.","Widen the spread: the largest object distance at least 1.6 times the smallest.")
+          :!exCur.ok?T("أضف قياسًا قريبًا لا يتجاوز ضعف بعد المرحلة البؤري.","Add a near run not exceeding twice the focal length of the stage.")
+          :b.stage==="lens1"?T("بدّل إلى مرحلة العدسة الثانية وحدها من لوحة المراحل.","Switch to the second lens alone stage from the stages panel.")
+          :b.stage==="lens2"?T("بدّل إلى مرحلة التركيبة متلاصقة من لوحة المراحل.","Switch to the combination in contact stage from the stages panel.")
+          :T("أكمل مرحلة ناقصة من المراحل الثلاث أو افتح الرسم وأنهِ.","Complete a missing stage of the three, or open the graph and finish.");
+        stx.textContent=step84+"\n"+rec84+"\n"+T("اللي جاي: ","Next: ")+nxt84;
+      }
+    }
   };
   const paintAll=()=>{paintScene();paintState();paintCmbData(session);};
   session._cmbPaint=paintAll;
