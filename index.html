@@ -48948,6 +48948,19 @@ function focFmt(v){return (Math.round(v*2)/2).toFixed(1);}
    returns the earlier laser drawing byte for byte. The
    same batch repaired the wide meter's side-plate fill,
    which named a gradient the kit never defined.
+   Optics Realism Batch 6 (the final optics batch, Experiments
+   46, 47, 48 and 87) added the grating, fibre and polarimeter
+   hardware (gratingPlate, fibreLead, fibreSpool, sampleTube,
+   mirrorCarriage, opticalTable) and four additive options in
+   the same art direction: dividedCircle({sector}) engraves a
+   bench's own working sector (its tick radii, step and numeral
+   radius, angles counter-clockwise from +x as the bench draws
+   them) on the same cast base, dischargeLamp({tubeCol,glowF})
+   and collimatorTube({slitCol,slitF}) wear a discharge's own
+   colour and warm-up brightness, and rail scale.numFmt formats
+   the engraved numerals (metres on a centimetre scale).
+   Omitting every Batch 6 option returns the earlier drawing
+   byte for byte.
 
    Art direction (fixed for the whole kit, do not vary per bench):
    - Key light from the upper left; every highlight, edge glint and
@@ -49052,11 +49065,11 @@ const ORB_OPTICS_KIT=(()=>{
              shallow front face (ticks from the top edge,
              numerals along the bottom edge). */
           const seg=`M ${n(x)} ${n(y+3)} L ${n(x)} ${n(y+(isNum?14:is5?11:is1?9:6))} `;
-          if(isNum){maj+=seg;if(x>x0+20&&x<x1-20)nums+=`<text x="${n(x)}" y="${n(y+h-3.5)}" text-anchor="middle" font-size="9" font-weight="600" fill="#e8eef4" font-family="ui-monospace,Menlo,Consolas,monospace">${Math.round(cm)}</text>`;}
+          if(isNum){maj+=seg;if(x>x0+20&&x<x1-20)nums+=`<text x="${n(x)}" y="${n(y+h-3.5)}" text-anchor="middle" font-size="9" font-weight="600" fill="#e8eef4" font-family="ui-monospace,Menlo,Consolas,monospace">${sc.numFmt?sc.numFmt(cm):Math.round(cm)}</text>`;}
           else min+=seg;
         }else{
           const seg=`M ${n(x)} ${n(y+18)} L ${n(x)} ${n(y+(is5?36:is1?30:25))} `;
-          if(is5){maj+=seg;nums+=`<text x="${n(x)}" y="${n(y+h-5)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#e8eef4" font-family="ui-monospace,Menlo,Consolas,monospace">${Math.round(cm)}</text>`;}
+          if(is5){maj+=seg;nums+=`<text x="${n(x)}" y="${n(y+h-5)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#e8eef4" font-family="ui-monospace,Menlo,Consolas,monospace">${sc.numFmt?sc.numFmt(cm):Math.round(cm)}</text>`;}
           else min+=seg;
         }
       }
@@ -49474,13 +49487,40 @@ const ORB_OPTICS_KIT=(()=>{
       s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(rr)}" fill="none" stroke="#ffffff" stroke-opacity=".06" stroke-width="1.4"/>`;
     });
     let ticks="",nums="";
-    for(let a=-180;a<180;a+=5){
-      const c=Math.cos(a*Math.PI/180),sn=Math.sin(a*Math.PI/180);
-      const r1=a%30===0?r-16:r-12,r2=r-4;
-      ticks+=`M ${n(x+r1*c)} ${n(y+r1*sn)} L ${n(x+r2*c)} ${n(y+r2*sn)} `;
-      if(a%30===0&&a>=from&&a<=to)nums+=`<text x="${n(x+(r+12)*c)}" y="${n(y+(r+12)*sn+3)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${a}</text>`;
+    if(o.sector){
+      /* Batch 6 sector engraving: the bench's own working
+         sector on this base. sector={from,to,step,numEvery,
+         rMaj,rMin,r2,rNum,fullStep,fullR1}: a faint full ring
+         every fullStep degrees between fullR1 and r2, then the
+         strong sector ticks every step degrees between rMaj
+         (numeral class) or rMin and r2, numerals every
+         numEvery degrees at rNum. Angles run
+         counter-clockwise from +x, exactly as the bench's
+         reading geometry draws them. */
+      const sc=o.sector;
+      let faint="";
+      for(let a=0;a<360;a+=sc.fullStep||10){
+        const c=Math.cos(a*Math.PI/180),sn=Math.sin(a*Math.PI/180);
+        faint+=`M ${n(x+(sc.fullR1||r-11)*c)} ${n(y-(sc.fullR1||r-11)*sn)} L ${n(x+sc.r2*c)} ${n(y-sc.r2*sn)} `;
+      }
+      s+=`<path d="${faint}" stroke="#5b6672" stroke-width="0.7" opacity="0.35"/>`;
+      for(let a=sc.from;a<=sc.to+1e-9;a+=sc.step){
+        const c=Math.cos(a*Math.PI/180),sn=Math.sin(a*Math.PI/180);
+        const isNum=Math.abs(a/sc.numEvery-Math.round(a/sc.numEvery))<1e-9;
+        const r1=isNum?sc.rMaj:sc.rMin;
+        ticks+=`M ${n(x+r1*c)} ${n(y-r1*sn)} L ${n(x+sc.r2*c)} ${n(y-sc.r2*sn)} `;
+        if(isNum)nums+=`<text x="${n(x+sc.rNum*c)}" y="${n(y-sc.rNum*sn+3)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${Math.round(a)}</text>`;
+      }
+      s+=`<path d="${ticks}" stroke="#14181d" stroke-width="1.1" opacity=".85"/>`+nums;
+    }else{
+      for(let a=-180;a<180;a+=5){
+        const c=Math.cos(a*Math.PI/180),sn=Math.sin(a*Math.PI/180);
+        const r1=a%30===0?r-16:r-12,r2=r-4;
+        ticks+=`M ${n(x+r1*c)} ${n(y+r1*sn)} L ${n(x+r2*c)} ${n(y+r2*sn)} `;
+        if(a%30===0&&a>=from&&a<=to)nums+=`<text x="${n(x+(r+12)*c)}" y="${n(y+(r+12)*sn+3)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${a}</text>`;
+      }
+      s+=`<path d="${ticks}" stroke="#14181d" stroke-width="1.1" opacity=".85"/>`+nums;
     }
-    s+=`<path d="${ticks}" stroke="#14181d" stroke-width="1.1" opacity=".85"/>`+nums;
     [160,200].forEach(a=>{
       const c=Math.cos(a*Math.PI/180),sn=Math.sin(a*Math.PI/180);
       s+=knob({p:p,x:x+(r-38)*c,y:y+(r-38)*sn,r:6.5,rot:a});
@@ -49548,6 +49588,7 @@ const ORB_OPTICS_KIT=(()=>{
      len = slit to objective tip. */
   function collimatorTube(o){
     const p=o.p||"ok",x=o.x,y=o.y,len=o.len||88,on=o.on!==false;
+    const slitCol=o.slitCol||"#ffd97a",slitF=o.slitF;
     let s=shadow(x+len/2,y+30,len/2,.3);
     s+=`<rect x="${n(x+8)}" y="${n(y-13)}" width="${n(len-20)}" height="26" rx="6" fill="url(#${p}-cyl)" stroke="#0e1114" stroke-width="1.2"/>`;
     [x+20,x+len-30].forEach(rx=>{
@@ -49557,8 +49598,8 @@ const ORB_OPTICS_KIT=(()=>{
     s+=`<ellipse cx="${n(x+len-2)}" cy="${n(y)}" rx="3.4" ry="11" fill="url(#${p}-glass)" stroke="#0e1114" stroke-width=".9"/>`;
     s+=`<path d="M ${n(x+len-4)} ${n(y-8)} Q ${n(x+len-1)} ${n(y-10)} ${n(x+len)} ${n(y-4)}" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="1.6" stroke-linecap="round"/>`;
     s+=`<rect x="${n(x)}" y="${n(y-18)}" width="11" height="36" rx="3" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.1"/>`;
-    if(on)s+=`<ellipse cx="${n(x+5)}" cy="${n(y)}" rx="9" ry="15" fill="url(#${p}-glow)"/>`;
-    s+=`<line x1="${n(x+5.5)}" y1="${n(y-9)}" x2="${n(x+5.5)}" y2="${n(y+9)}" stroke="${on?"#ffd97a":"#39414b"}" stroke-width="2.6" stroke-linecap="round"/>`;
+    if(on)s+=`<ellipse cx="${n(x+5)}" cy="${n(y)}" rx="9" ry="15" fill="url(#${p}-glow)"${slitF==null?"":` opacity="${n(Math.max(0,Math.min(1,slitF)))}"`}/>`;
+    s+=`<line x1="${n(x+5.5)}" y1="${n(y-9)}" x2="${n(x+5.5)}" y2="${n(y+9)}" stroke="${on?slitCol:"#39414b"}" stroke-width="2.6" stroke-linecap="round"${on&&slitF!=null?` opacity="${n(0.25+0.75*Math.max(0,Math.min(1,slitF)))}"`:""}/>`;
     s+=`<rect x="${n(x+24)}" y="${n(y-22)}" width="4" height="10" fill="url(#${p}-steel)" stroke="#0e1114" stroke-width=".7"/>`;
     s+=knob({p:p,x:x+26,y:y-25,r:6.5,rot:25});
     s+=`<rect x="${n(x+len-32)}" y="${n(y-22)}" width="4" height="10" fill="url(#${p}-steel)" stroke="#0e1114" stroke-width=".7"/>`;
@@ -49575,6 +49616,7 @@ const ORB_OPTICS_KIT=(()=>{
      axis height of the window. */
   function dischargeLamp(o){
     const p=o.p||"ok",x=o.x,y=o.y,w=o.w||56,h=o.h||104,on=o.on!==false;
+    const tubeCol=o.tubeCol||"#ffc95e",glowF=o.glowF;
     const axisY=o.axisY==null?y+h*.63:o.axisY;
     let s=shadow(x+w/2,y+h+6,w/2+4,.34);
     s+=`<path d="M ${n(x+w)} ${n(y)} L ${n(x+w+8)} ${n(y-6)} L ${n(x+w+8)} ${n(y+h-6)} L ${n(x+w)} ${n(y+h)} Z" fill="url(#${p}-anodSide)" stroke="#0e1114" stroke-width="1"/>`;
@@ -49584,9 +49626,9 @@ const ORB_OPTICS_KIT=(()=>{
     s+=`<path d="${vents}" stroke="#0c0e11" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`;
     const wx=x+w-15;
     s+=`<circle cx="${n(wx)}" cy="${n(axisY)}" r="14" fill="#10131a" stroke="#59636e" stroke-width="2"/>`;
-    if(on)s+=`<circle cx="${n(wx)}" cy="${n(axisY)}" r="20" fill="url(#${p}-glow)"/>`;
-    s+=`<rect x="${n(wx-3.5)}" y="${n(axisY-9)}" width="7" height="18" rx="3.5" fill="${on?"#ffc95e":"#39414b"}" stroke="#0e1114" stroke-width=".8"/>`;
-    if(on)s+=`<rect x="${n(wx-1.4)}" y="${n(axisY-7)}" width="2.8" height="14" rx="1.4" fill="#fff3d6"/>`;
+    if(on)s+=`<circle cx="${n(wx)}" cy="${n(axisY)}" r="20" fill="url(#${p}-glow)"${glowF==null?"":` opacity="${n(Math.max(0,Math.min(1,glowF)))}"`}/>`;
+    s+=`<rect x="${n(wx-3.5)}" y="${n(axisY-9)}" width="7" height="18" rx="3.5" fill="${on?tubeCol:"#39414b"}"${on&&glowF!=null?` fill-opacity="${n(0.25+0.75*Math.max(0,Math.min(1,glowF)))}"`:""} stroke="#0e1114" stroke-width=".8"/>`;
+    if(on)s+=`<rect x="${n(wx-1.4)}" y="${n(axisY-7)}" width="2.8" height="14" rx="1.4" fill="#fff3d6"${glowF==null?"":` opacity="${n(0.2+0.8*Math.max(0,Math.min(1,glowF)))}"`}/>`;
     s+=`<path d="M ${n(wx-10)} ${n(axisY-9)} A 13 13 0 0 1 ${n(wx+4)} ${n(axisY-13)}" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="1.8" stroke-linecap="round"/>`;
     if(o.switchX!=null){
       const sx=o.switchX,sy=o.switchY;
@@ -50182,6 +50224,153 @@ const ORB_OPTICS_KIT=(()=>{
     s+=cable({x1:x+w-10,y1:y+h-4,x2:x+w+26,y2:y+h+16,sag:12});
     return s;
   }
+  /* ---------- Optics Realism Batch 6 additions ----------
+     Grating, fibre and polarimeter hardware for Experiments
+     46, 47, 48 and 87, in the same art direction as the rest
+     of the kit. Sample, target, stage and switch selection
+     is never drawn in a scene: it lives in the dock sample
+     popover and the glass side menu only (Mohamed's
+     corrections, 2026-12-11), so no component here draws a
+     sample, target or verdict panel; the mounted element
+     itself is drawn, tinted and tagged as the bench states
+     it. Source colours follow stated wavelengths (the red
+     650 nm fibre laser, the mercury and sodium discharge
+     tints); a laser of unstated wavelength is the red HeNe
+     default and is never engraved with a wavelength. */
+
+  /* Diffraction grating in its mount, edge on at the centre
+     of the spectrometer table: black anodised frame with a
+     lit side thickness, glass window tinted with the mounted
+     cartridge's colour and ruled with the fine horizontal
+     grating lines, clamp screws top and bottom, and a stem
+     down to stemY. Anchor: grating centre (x,y); h frame
+     height, tint cartridge colour. The engraved cartridge
+     plate beside it is the caller's plate(). */
+  function gratingPlate(o){
+    const p=o.p||"ok",x=o.x,y=o.y,h=o.h||64,top=y-h/2,bot=y+h/2;
+    let s=shadow(x,bot+16,30,.3);
+    if(o.stemY)s+=stem({p:p,x:x,y0:bot-4,y1:o.stemY});
+    s+=`<path d="M ${n(x+13)} ${n(top)} L ${n(x+20)} ${n(top-5)} L ${n(x+20)} ${n(bot-5)} L ${n(x+13)} ${n(bot)} Z" fill="url(#${p}-anodSide)" stroke="#0e1114" stroke-width="1.1"/>`;
+    s+=`<rect x="${n(x-13)}" y="${n(top)}" width="26" height="${n(h)}" rx="4" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.3"/>`;
+    s+=`<rect x="${n(x-13)}" y="${n(top)}" width="26" height="3" fill="#e8eef4" opacity=".22"/>`;
+    s+=`<rect x="${n(x-8)}" y="${n(top+6)}" width="16" height="${n(h-12)}" rx="2" fill="url(#${p}-glass)" stroke="#0e1114" stroke-width=".9"/>`;
+    if(o.tint)s+=`<rect x="${n(x-8)}" y="${n(top+6)}" width="16" height="${n(h-12)}" rx="2" fill="${o.tint}" opacity=".38"/>`;
+    let ruling="";
+    for(let gy=top+9;gy<=bot-9;gy+=3.25)ruling+=`M ${n(x-6.5)} ${n(gy)} L ${n(x+6.5)} ${n(gy)} `;
+    s+=`<path d="${ruling}" stroke="#0e2233" stroke-width=".7" opacity=".65"/>`;
+    s+=`<path d="M ${n(x-6)} ${n(top+14)} L ${n(x+5)} ${n(top+8)}" stroke="#ffffff" stroke-opacity=".8" stroke-width="1.8" stroke-linecap="round"/>`;
+    s+=knob({p:p,x:x,y:top-2,r:6,rot:o.rot||30});
+    s+=screw(x-8,bot-8,2.3,80,p)+screw(x+8,bot-8,2.3,160,p);
+    return s;
+  }
+  /* Optical fibre lead: the jacketed fibre along a path the
+     bench lays out (d, an SVG path in scene units), drawn as
+     the coloured jacket with the pale core line inside it
+     and a soft top highlight, exactly the two strokes the
+     fibre benches have always drawn. jack/core are the
+     mounted cartridge's tints, w the jacket width. */
+  function fibreLead(o){
+    const w=o.w||5;
+    return `<path d="${o.d}" fill="none" stroke="#0c0e11" stroke-width="${n(w+1.6)}" stroke-linecap="round" opacity=".55"/>`
+      +`<path d="${o.d}" fill="none" stroke="${o.jack}" stroke-width="${n(w)}" stroke-linecap="round"/>`
+      +`<path d="${o.d}" fill="none" stroke="${o.core}" stroke-width="1.8" stroke-linecap="round"/>`;
+  }
+  /* Fibre spool: flanged reel wound with the mounted
+     cartridge's fibre (concentric jacket rings at the
+     bench's standing radii), steel hub with its screw, side
+     thickness and the cartridge tag plate on the lower
+     flange. Anchor: spool centre (x,y), r flange radius;
+     tag is the cartridge letter the bench states. The spool
+     is the mounted fibre only: switching cartridges lives
+     in the dock and side menu, never on the spool. */
+  function fibreSpool(o){
+    const p=o.p||"ok",x=o.x,y=o.y,r=o.r||46;
+    let s=shadow(x,y+r+6,r,.34);
+    s+=`<circle cx="${n(x+5)}" cy="${n(y-4)}" r="${n(r)}" fill="url(#${p}-anodSide)" stroke="#0e1114" stroke-width="1.1"/>`;
+    s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.4"/>`;
+    s+=`<path d="M ${n(x-r*.7)} ${n(y-r*.64)} A ${n(r-3)} ${n(r-3)} 0 0 1 ${n(x+r*.3)} ${n(y-r*.94)}" fill="none" stroke="#ffffff" stroke-opacity=".26" stroke-width="2.4" stroke-linecap="round"/>`;
+    [[r-9,.95],[r-19,.7],[r-29,.45]].forEach(ring=>{
+      s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(ring[0])}" fill="none" stroke="${o.jack}" stroke-width="5" opacity="${ring[1]}"/>`;
+      s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(ring[0])}" fill="none" stroke="${o.core}" stroke-width="1.4" opacity="${n(ring[1]*.8)}"/>`;
+    });
+    s+=`<circle cx="${n(x)}" cy="${n(y)}" r="9" fill="url(#${p}-steel)" stroke="#0e1114" stroke-width="1.1"/>`;
+    s+=screw(x,y,3.2,40,p);
+    if(o.tag)s+=plate({x:x,y:y+r-13,w:34,h:15,label:o.tag,fs:9.5});
+    return s;
+  }
+  /* Polarimeter sample tube: horizontal glass tube between
+     its metal end caps with their windows, the liquid fill
+     in the bench's tint, a trapped air bubble ellipse while
+     bubble stands, glass glints and support posts down to
+     baseY. Anchor: tube left x0, right x1, optical axis y;
+     h tube height. What fills the tube is chosen in the
+     side menu; the tube itself shows only its contents. */
+  function sampleTube(o){
+    const p=o.p||"ok",x0=o.x0,x1=o.x1,y=o.y,h=o.h||36,top=y-h/2,bot=y+h/2;
+    let s=shadow((x0+x1)/2,(o.baseY||bot+30)+4,(x1-x0)/2,.3);
+    if(o.baseY){
+      [x0+56,x1-56].forEach(sx=>{
+        s+=stem({p:p,x:sx,y0:bot-4,y1:o.baseY});
+      });
+      s+=`<rect x="${n(x0+28)}" y="${n(o.baseY)}" width="${n(x1-x0-56)}" height="7" rx="3" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.1"/>`;
+      s+=`<rect x="${n(x0+28)}" y="${n(o.baseY)}" width="${n(x1-x0-56)}" height="2.4" fill="#ffffff" opacity=".14"/>`;
+    }
+    s+=`<rect x="${n(x0)}" y="${n(top)}" width="${n(x1-x0)}" height="${n(h)}" rx="${n(h/2)}" fill="${o.liquidCol||"#8ecae6"}" opacity=".5" stroke="#0e1114" stroke-width="1.2"/>`;
+    s+=`<rect x="${n(x0)}" y="${n(top)}" width="${n(x1-x0)}" height="${n(h)}" rx="${n(h/2)}" fill="url(#${p}-glass)" opacity=".34"/>`;
+    s+=`<path d="M ${n(x0+16)} ${n(top+6)} L ${n(x1-30)} ${n(top+6)}" stroke="#ffffff" stroke-opacity=".75" stroke-width="2.4" stroke-linecap="round"/>`;
+    s+=`<path d="M ${n(x0+24)} ${n(bot-5)} L ${n(x1-60)} ${n(bot-5)}" stroke="#ffffff" stroke-opacity=".28" stroke-width="1.6" stroke-linecap="round"/>`;
+    if(o.bubble){
+      const bx=o.bubbleX==null?x0+(x1-x0)*.37:o.bubbleX;
+      s+=`<ellipse cx="${n(bx)}" cy="${n(y)}" rx="17" ry="6.5" fill="#eef6fb" opacity=".92" stroke="#0e1114" stroke-width="1.1"/>`;
+      s+=`<path d="M ${n(bx-11)} ${n(y-3)} Q ${n(bx-4)} ${n(y-5.5)} ${n(bx+3)} ${n(y-4)}" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>`;
+    }
+    [x0,x1].forEach((cx,i)=>{
+      s+=`<rect x="${n(cx-6)}" y="${n(top-4)}" width="12" height="${n(h+8)}" rx="3" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.1"/>`;
+      s+=`<rect x="${n(cx-6)}" y="${n(top-4)}" width="12" height="3" fill="#e8eef4" opacity=".2"/>`;
+      s+=`<ellipse cx="${n(cx+(i?6:-6))}" cy="${n(y)}" rx="2.4" ry="${n(h*.3)}" fill="url(#${p}-glass)" stroke="#0e1114" stroke-width=".8"/>`;
+      s+=screw(cx,top+2,2.2,i?120:40,p)+screw(cx,bot-2,2.2,i?70:150,p);
+    });
+    return s;
+  }
+  /* Michelson movable-mirror carriage: anodised carriage
+     block riding its vertical rail (railX, the standing rail
+     centre), the mirror plate on its underside facing the
+     beam splitter, tilt screws and the micrometer drive
+     knob at the side turning with rot. Anchor: carriage
+     centre x, block top y; w block width. The student drags
+     the carriage by hand; the x readout plate beside it is
+     the caller's plate(). */
+  function mirrorCarriage(o){
+    const p=o.p||"ok",x=o.x,y=o.y,w=o.w||44;
+    let s="";
+    if(o.railX!=null)s+=`<rect x="${n(o.railX-9)}" y="${n(y-7)}" width="18" height="12" rx="3" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<path d="M ${n(x+w/2)} ${n(y)} L ${n(x+w/2+7)} ${n(y-5)} L ${n(x+w/2+7)} ${n(y+8)} L ${n(x+w/2)} ${n(y+13)} Z" fill="url(#${p}-anodSide)" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<rect x="${n(x-w/2)}" y="${n(y)}" width="${n(w)}" height="13" rx="3" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.2"/>`;
+    s+=`<rect x="${n(x-w/2)}" y="${n(y)}" width="${n(w)}" height="2.6" fill="#e8eef4" opacity=".22"/>`;
+    s+=screw(x-w/2+6,y+6.5,2.3,40,p)+screw(x+w/2-6,y+6.5,2.3,130,p);
+    s+=`<rect x="${n(x-13)}" y="${n(y+13)}" width="26" height="6" rx="2" fill="url(#${p}-mirror)" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<path d="M ${n(x-10)} ${n(y+17.5)} L ${n(x+6)} ${n(y+17.5)}" stroke="#ffffff" stroke-opacity=".8" stroke-width="1.4" stroke-linecap="round"/>`;
+    s+=knob({p:p,x:x+w/2+9,y:y+6.5,r:7,rot:o.rot||0});
+    return s;
+  }
+  /* Optical table / breadboard the interferometer stands
+     on: cast top plate with the tapped-hole grid, lit top
+     edge and corner screws. Anchor: top-left (x,y), w/h
+     size. Apparatus is drawn over it at the bench's own
+     geometry. */
+  function opticalTable(o){
+    const p=o.p||"ok",x=o.x,y=o.y,w=o.w,h=o.h;
+    let s=shadow(x+w/2,y+h+6,w/2,.32);
+    s+=`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="9" fill="url(#${p}-case)" stroke="#0e1114" stroke-width="1.3"/>`;
+    s+=`<rect x="${n(x+5)}" y="${n(y+5)}" width="${n(w-10)}" height="${n(h-10)}" rx="7" fill="url(#${p}-foam)" stroke="#0e1114" stroke-width=".9"/>`;
+    let holes="";
+    for(let hx=x+22;hx<x+w-14;hx+=26)for(let hy=y+20;hy<y+h-12;hy+=26)
+      holes+=`<circle cx="${n(hx)}" cy="${n(hy)}" r="2.1" fill="#0c0e11" opacity=".65"/>`;
+    s+=holes;
+    s+=`<rect x="${n(x+5)}" y="${n(y+5)}" width="${n(w-10)}" height="3" fill="#ffffff" opacity=".06"/>`;
+    s+=screw(x+13,y+13,2.4,30,p)+screw(x+w-13,y+13,2.4,115,p)+screw(x+13,y+h-13,2.4,80,p)+screw(x+w-13,y+h-13,2.4,160,p);
+    return s;
+  }
   return {defs,shadow,knob,screw,plate,rail,carrier,stem,tiltScrews,
     lens,mirror,lamp,screen,psu,cable,laser,beam,beamSplitter,
     micrometer,rotationStage,photodetector,meter,equipCase,
@@ -50191,7 +50380,8 @@ const ORB_OPTICS_KIT=(()=>{
     slitPlate,screenFace,measuringCursor,toggleSwitch,
     protractorStage,armHead,shutterLamp,wedgePlates,
     travellingCrosshair,spacerMicrometer,polarizerDisc,
-    wireGrid,microwaveUnit};
+    wireGrid,microwaveUnit,
+    gratingPlate,fibreLead,fibreSpool,sampleTube,mirrorCarriage,opticalTable};
 })();
 if(typeof window!=="undefined")window.ORB_OPTICS_KIT=ORB_OPTICS_KIT;
 </script>
@@ -91559,9 +91749,9 @@ function render46(){
   var method=mkCard("exp46Method"),obj=mkCard("exp46Objectives"),princ=mkCard("exp46Principle"),pred=mkCard("exp46Predict");
   [method,obj,princ,pred].forEach(function(el){el.style.display="";});
   method.innerHTML="<h2>"+L46("الطريقة","Method")+"</h2><ol>"
-    +"<li>"+L46("اختر خرطوشة من الصينية أعلى المشهد: أربع خراطيش G1 إلى G4، تباعد كل منها مخفي حتى استخراجها، ولكل منها زواياها ورسمها واستخراجها المحفوظة وحدها.","Choose a cartridge from the tray above the scene: four cartridges, G1 to G4, the spacing of each hidden until its extraction, and each keeping its own preserved angles, graph and extraction.")+"</li>"
-    +"<li>"+L46("شغّل مصدر الجهد العالي بضغط مفتاحه على المجمّع في المشهد، وانتظر انتهاء الإحماء حتى تستقر الخطوط: لا تسجيل والمصدر مطفأ أو الخطوط تومض.","Switch the high-voltage supply on by tapping its switch on the collimator in the scene, and wait out the warm-up until the lines settle: no recording while the supply is off or the lines flicker.")+"</li>"
-    +"<li>"+L46("اختر هدف «المرجعي، الرتبة 1» من لوحة الأهداف، واسحب التلسكوب بيدك حول محور الدائرة المدرجة حتى يجلس الخط الأخضر تمامًا على شعيرة التصويب في منظر التلسكوب.","Choose the Reference, order 1 target from the targets panel, and drag the telescope by hand around the pivot of the graduated circle until the green line sits exactly on the crosshair in the telescope view.")+"</li>"
+    +"<li>"+L46("اختر خرطوشة من قائمة العينات في الدوك: أربع خراطيش G1 إلى G4، تباعد كل منها مخفي حتى استخراجها، ولكل منها زواياها ورسمها واستخراجها المحفوظة وحدها.","Choose a cartridge from the dock sample popover: four cartridges, G1 to G4, the spacing of each hidden until its extraction, and each keeping its own preserved angles, graph and extraction.")+"</li>"
+    +"<li>"+L46("شغّل مصدر الجهد العالي بضغط مفتاحه على بيت مصباح الزئبق في المشهد، وانتظر انتهاء الإحماء حتى تستقر الخطوط: لا تسجيل والمصدر مطفأ أو الخطوط تومض.","Switch the high-voltage supply on by tapping its switch on the mercury lamp housing in the scene, and wait out the warm-up until the lines settle: no recording while the supply is off or the lines flicker.")+"</li>"
+    +"<li>"+L46("اختر هدف «المرجعي، الرتبة 1» من القائمة الجانبية، واسحب التلسكوب بيدك حول محور الدائرة المدرجة حتى يجلس الخط الأخضر تمامًا على شعيرة التصويب في منظر التلسكوب.","Choose the Reference, order 1 target in the side menu, and drag the telescope by hand around the pivot of the graduated circle until the green line sits exactly on the crosshair in the telescope view.")+"</li>"
     +"<li>"+L46("اقرأ الزاوية على الدائرة والورنية المكبرين أسفل المشهد لأقرب 0.1°، واضغط زر التسجيل: تُسجَّل زاوية التلسكوب الواقفة نفسها.","Read the angle on the magnified circle and vernier at the bottom of the scene to the nearest 0.1°, and press the record button: the standing telescope angle itself is recorded.")+"</li>"
     +"<li>"+L46("كرر مع «المرجعي، الرتبة 2» عند الخط نفسه: كل رتبة تعطي التباعد من زاويتك، وتباعدك المعايَر متوسطهما. ثم سجّل الخطين المجهولين A وB في الرتبة الأولى بالطريقة نفسها.","Repeat with Reference, order 2 at the same line: each order gives the spacing from your angle, and your calibrated spacing is their mean. Then record the two unknown lines A and B in first order the same way.")+"</li>"
     +"<li>"+L46("افتح الاستخراج: تباعدك المعايَر مقابل المقبول، ثم طولا موجتي الخطين المجهولين من تباعدك المعايَر في جا زاوية كل منهما، مع نسب الأخطاء. إكمال أي خرطوشة واحدة يحقق هدف التجربة.","Open the extraction: your calibrated spacing against the accepted one, then the two wavelengths of the unknown lines from your calibrated spacing times the sine of the angle of each, with the percentage errors. Completing any one cartridge satisfies the goal of the experiment.")+"</li>"
@@ -91765,6 +91955,11 @@ function svgTap46(x,y){
 }
 function fitSample46(ix){
   var s=curSession46;if(!s||!s.bench)return;
+  /* Optics Realism Batch 6: the in-scene sample tray is
+     retired; the dock switches through the bench's own
+     fit handler, published on the session. The synthetic
+     tap remains only as a fallback for an older module. */
+  if(typeof s._orbFitSample==="function"){s._orbFitSample(ix);return;}
   if((s.bench.ix||0)!==ix)svgTap46(170,59+ix*29);
 }
 function refreshRail46(){
@@ -92035,7 +92230,7 @@ function gateName46(k){
   return G("بوابة التسجيل","the recording gate");
 }
 function gateRemedy46(k){
-  if(k==="power")return G("العلاج إجرائي: شغّل مصدر الجهد العالي بضغط مفتاحه على المجمّع في المشهد، وانتظر حتى يستقر التفريغ وتثبت الخطوط، ثم حاذِ خط هدفك على الشعيرة وسجّل.","The remedy is procedural: switch the high-voltage supply on by tapping its switch on the collimator in the scene, wait until the discharge settles and the lines are steady, then align the line of your target on the crosshair and record.");
+  if(k==="power")return G("العلاج إجرائي: شغّل مصدر الجهد العالي بضغط مفتاحه على بيت مصباح الزئبق في المشهد، وانتظر حتى يستقر التفريغ وتثبت الخطوط، ثم حاذِ خط هدفك على الشعيرة وسجّل.","The remedy is procedural: switch the high-voltage supply on by tapping its switch on the mercury lamp housing in the scene, wait until the discharge settles and the lines are steady, then align the line of your target on the crosshair and record.");
   if(k==="warm")return G("العلاج إجرائي: انتظر حتى ينتهي الإحماء القصير وتثبت الخطوط في منظر التلسكوب، ثم حاذِ خط هدفك على الشعيرة وسجّل زاويته.","The remedy is procedural: wait until the short warm-up ends and the lines are steady in the telescope view, then align the line of your target on the crosshair and record its angle.");
   return G("العلاج إجرائي: راجع حالة المنصة في بطاقة المرحلة ثم حاذِ وسجّل من جديد.","The remedy is procedural: review the bench state in the stage card, then align and record afresh.");
 }
@@ -92044,7 +92239,7 @@ function steps46(sn){
   var steps=[];
   steps.push({id:"overview",txt:G(
     "الخرطوشة قيد القياس الآن هي خرطوشة المحزز G"+(sn.ix+1)+" من 4 على قرص المبدّل، وتباعدها مخفي لا يُعلن حتى استخراجها، ولكل خرطوشة زواياها ورسمها واستخراجها المحفوظة وحدها. الخط الأخضر المرجعي معلن طوله الموجي 546.1 nm، والخطان المجهولان A وB من المصباح نفسه. هدف التجربة يتحقق بإكمال أي خرطوشة واحدة: زواياها الأربع مسجلة بها، والخرطوشة المعتمدة عند الإنهاء هي قيد القياس وقت الضغط على زر الإنهاء.",
-    "The cartridge in use now is grating cartridge G"+(sn.ix+1)+" of 4 on the turret dial, its spacing hidden and not stated until its extraction, and every cartridge keeps its own preserved angles, graph and extraction. The green reference line is stated at a wavelength of 546.1 nm, and the two unknown lines A and B are from the same lamp. The goal of the experiment is satisfied by completing any one cartridge: its four angles recorded with it, and the cartridge adopted at the finish is the one in use when you press the finish button.")});
+    "The cartridge in use now is grating cartridge G"+(sn.ix+1)+" of 4, its spacing hidden and not stated until its extraction, and every cartridge keeps its own preserved angles, graph and extraction. The green reference line is stated at a wavelength of 546.1 nm, and the two unknown lines A and B are from the same lamp. The goal of the experiment is satisfied by completing any one cartridge: its four angles recorded with it, and the cartridge adopted at the finish is the one in use when you press the finish button.")});
   if(sn.finished){
     steps.push({id:"stage",txt:G(
       "التجربة انتهت ونتيجتها محفوظة، فهذه الخطوة للمراجعة فقط: بيانات الخرطوشة G"+(sn.ix+1)+" كما تركتها، وزواياها المسجلة "+sn.cnt+" من 4. ولو أردت إعادة التجربة اخرج من المعمل وادخلها من جديد.",
@@ -92052,7 +92247,7 @@ function steps46(sn){
   }else if(!sn.power){
     steps.push({id:"stage",txt:G(
       "خطوة التشغيل: مصدر الجهد العالي مطفأ الآن، فالمصباح مظلم ولا طيف ولا خطوط والتسجيل مستحيل في هذه الحالة. اضغط مفتاح مصدر الجهد العالي على المجمّع في المشهد حتى يعمل، وانتظر انتهاء الإحماء القصير حتى يستقر التفريغ وتثبت الخطوط قبل أي تسجيل.",
-      "The switching-on step: the high-voltage supply is off now, so the lamp is dark, there is no spectrum and no lines, and recording is impossible in this state. Tap the switch of the high-voltage supply on the collimator in the scene until it is on, and wait out the short warm-up until the discharge settles and the lines are steady before any recording.")});
+      "The switching-on step: the high-voltage supply is off now, so the lamp is dark, there is no spectrum and no lines, and recording is impossible in this state. Tap the switch of the high-voltage supply on the mercury lamp housing in the scene until it is on, and wait out the short warm-up until the discharge settles and the lines are steady before any recording.")});
   }else if(sn.warm){
     steps.push({id:"stage",txt:G(
       "خطوة الإحماء: المصباح يُشعِل تفريغه الآن والخطوط تومض في منظر التلسكوب ومركزها غير ثابت بعد، والتسجيل مرفوض في هذه الحالة. انتظر حتى يستقر التفريغ وتثبت الخطوط، ثم اختر هدفك وحاذِ خطه وسجّل.",
@@ -92060,12 +92255,12 @@ function steps46(sn){
   }else if(!ex.ok){
     var nextK=sn.missing[0];
     steps.push({id:"stage",txt:G(
-      "خطوة القياس: التفريغ مستقر والخطوط ثابتة، والهدف المختار الآن في لوحة الأهداف هو «"+targetName46(sn.target)+"»، وزاوية التلسكوب الواقفة التي تعرضها نافذة القراءة هي "+sn.ang.toFixed(1)+"°. اسحب التلسكوب بيدك حول محور الدائرة المدرجة وراقب الخطوط تنزلق في منظر التلسكوب حتى يجلس خط الهدف تمامًا على شعيرة التصويب، ثم اضغط زر تسجيل زاوية هذا الخط فتُسجَّل الزاوية الواقفة نفسها. الهدف التالي الناقص في ترتيب العمل هو «"+targetName46(nextK)+"»، وزوايا هذه الخرطوشة المسجلة الآن "+sn.cnt+" من 4.",
-      "The measuring step: the discharge is settled and the lines are steady, the target chosen now in the targets panel is “"+targetName46(sn.target)+"”, and the standing telescope angle the readout window shows is "+sn.ang.toFixed(1)+"°. Drag the telescope by hand around the pivot of the graduated circle, watching the lines slide through the telescope view, until the line of the target sits exactly on the crosshair, then press the record the angle of this line button, and the standing angle itself is recorded. The next missing target in the working order is “"+targetName46(nextK)+"”, and the recorded angles of this cartridge now number "+sn.cnt+" of 4.")});
+      "خطوة القياس: التفريغ مستقر والخطوط ثابتة، والهدف المختار الآن في القائمة الجانبية هو «"+targetName46(sn.target)+"»، وزاوية التلسكوب الواقفة التي تعرضها نافذة القراءة هي "+sn.ang.toFixed(1)+"°. اسحب التلسكوب بيدك حول محور الدائرة المدرجة وراقب الخطوط تنزلق في منظر التلسكوب حتى يجلس خط الهدف تمامًا على شعيرة التصويب، ثم اضغط زر تسجيل زاوية هذا الخط فتُسجَّل الزاوية الواقفة نفسها. الهدف التالي الناقص في ترتيب العمل هو «"+targetName46(nextK)+"»، وزوايا هذه الخرطوشة المسجلة الآن "+sn.cnt+" من 4.",
+      "The measuring step: the discharge is settled and the lines are steady, the target chosen now in the side menu is “"+targetName46(sn.target)+"”, and the standing telescope angle the readout window shows is "+sn.ang.toFixed(1)+"°. Drag the telescope by hand around the pivot of the graduated circle, watching the lines slide through the telescope view, until the line of the target sits exactly on the crosshair, then press the record the angle of this line button, and the standing angle itself is recorded. The next missing target in the working order is “"+targetName46(nextK)+"”, and the recorded angles of this cartridge now number "+sn.cnt+" of 4.")});
   }else{
     steps.push({id:"stage",txt:G(
-      "بيانات هذه الخرطوشة مكتملة: زواياها الأربع مسجلة من قياساتك، فاستخراجها مفتوح في لوحة الرسم والاستخراج. ولو أردت إعادة تسجيل أي خط، اختر هدفه من لوحة الأهداف وحاذِ خطه على الشعيرة واضغط زر التسجيل من جديد فيحل محل زاويته القديمة.",
-      "The data of this cartridge is complete: its four angles are recorded from your measurements, so its extraction is open in the graph and extraction panel. If you want to re-record any line, choose its target from the targets panel, align its line on the crosshair and press the record button again, and it replaces its old angle.")});
+      "بيانات هذه الخرطوشة مكتملة: زواياها الأربع مسجلة من قياساتك، فاستخراجها مفتوح في لوحة الرسم والاستخراج. ولو أردت إعادة تسجيل أي خط، اختر هدفه من القائمة الجانبية وحاذِ خطه على الشعيرة واضغط زر التسجيل من جديد فيحل محل زاويته القديمة.",
+      "The data of this cartridge is complete: its four angles are recorded from your measurements, so its extraction is open in the graph and extraction panel. If you want to re-record any line, choose its target in the side menu, align its line on the crosshair and press the record button again, and it replaces its old angle.")});
   }
   if(lastRej46){
     steps.push({id:"reject",txt:G(
@@ -92073,8 +92268,8 @@ function steps46(sn){
       "The last record press did not enter the table of this cartridge, and the reason is the gate's own: "+gateName46(lastRej46.gate)+". "+gateRemedy46(lastRej46.gate))});
   }
   steps.push({id:"progress",txt:G(
-    "تقدّم الخرطوشة G"+(sn.ix+1)+": زواياها المسجلة "+sn.cnt+" من 4، واستخراجها "+(ex.ok?"مفتوح من زواياك":"مقفول حتى تكتمل الزوايا الأربع")+". والخراطيش المكتملة على الصينية الآن: "+sn.doneN+" من 4، ويكفي أي واحدة منها لهدف التجربة.",
-    "Progress of cartridge G"+(sn.ix+1)+": its recorded angles are "+sn.cnt+" of 4, and its extraction is "+(ex.ok?"open from your angles":"locked until the four angles are complete")+". And the cartridges complete on the tray now: "+sn.doneN+" of 4, and any one of them is enough for the goal of the experiment.")});
+    "تقدّم الخرطوشة G"+(sn.ix+1)+": زواياها المسجلة "+sn.cnt+" من 4، واستخراجها "+(ex.ok?"مفتوح من زواياك":"مقفول حتى تكتمل الزوايا الأربع")+". والخراطيش المكتملة الآن: "+sn.doneN+" من 4، ويكفي أي واحدة منها لهدف التجربة.",
+    "Progress of cartridge G"+(sn.ix+1)+": its recorded angles are "+sn.cnt+" of 4, and its extraction is "+(ex.ok?"open from your angles":"locked until the four angles are complete")+". And the cartridges complete now: "+sn.doneN+" of 4, and any one of them is enough for the goal of the experiment.")});
   if(sn.cnt>=1){
     steps.push({id:"table",txt:G(
       "عندك "+sn.cnt+" من زوايا هذه الخرطوشة في الجدول: افتح لوحة «الجدول» من شريط الأدوات وراجع كل خط ورتبته وزاويتك المسجلة له، وأعد تسجيل أي خط تبدو زاويته في غير موضعها باختيار هدفه ومحاذاته والضغط على زر التسجيل من جديد، أو امسح زوايا الخرطوشة كلها من الجدول وابدأ من جديد.",
@@ -92914,7 +93109,7 @@ function render47(){
   var method=mkCard("exp47Method"),obj=mkCard("exp47Objectives"),princ=mkCard("exp47Principle"),pred=mkCard("exp47Predict");
   [method,obj,princ,pred].forEach(function(el){el.style.display="";});
   method.innerHTML="<h2>"+L47("الطريقة","Method")+"</h2><ol>"
-    +"<li>"+L47("اختر وحدة ليزر من الصينية أعلى المشهد: ثلاث وحدات A وB وC، انحراف كل منها وطول تماسكها مخفيان حتى استخراجها، ولكل منها قراءاتها ورسمها واستخراجها المحفوظة وحدها.","Choose a laser unit from the tray above the scene: three units, A, B and C, the divergence and coherence length of each hidden until its extraction, and each keeping its own preserved readings, graph and extraction.")+"</li>"
+    +"<li>"+L47("اختر وحدة ليزر من قائمة العينات في الدوك: ثلاث وحدات A وB وC، انحراف كل منها وطول تماسكها مخفيان حتى استخراجها، ولكل منها قراءاتها ورسمها واستخراجها المحفوظة وحدها.","Choose a laser unit from the dock sample popover: three units, A, B and C, the divergence and coherence length of each hidden until its extraction, and each keeping its own preserved readings, graph and extraction.")+"</li>"
     +"<li>"+L47("شغّل الليزر بضغط جسمه في المشهد: لا بقعة ولا أهداب ولا تسجيل وهو مطفأ.","Switch the laser on by tapping its body in the scene: no spot, no fringes and no recording while it is off.")+"</li>"
     +"<li>"+L47("المرحلة 1: اسحب الشاشة على السكة إلى المسافة الأولى المعلنة 0.75 m، واسحب علامة القياس في منظر الشاشة الأمامي إلى حافة البقعة حيث يخبو التوهج، واقرأ موضعها لأقرب 0.5 mm وسجّله، ثم كرر عند الحافة الأخرى.","Stage 1: drag the screen along the rail to the first stated distance, 0.75 m, drag the measuring marker in the front view of the screen to the edge of the spot where the glow fades out, read its position to the nearest 0.5 mm and record it, then repeat at the other edge.")+"</li>"
     +"<li>"+L47("انقل الشاشة إلى المسافة الثانية 3.75 m وسجّل الحافتين من جديد: قطراك عند المسافتين يعطيان الانحراف من نمو القطر عبر فرق المسافتين.","Move the screen to the second distance, 3.75 m, and record both edges again: your two diameters give the divergence from the growth of the diameter over the difference of the distances.")+"</li>"
@@ -93125,6 +93320,11 @@ function svgTap47(x,y){
 }
 function fitSample47(ix){
   var s=curSession47;if(!s||!s.bench)return;
+  /* Optics Realism Batch 6: the in-scene sample tray is
+     retired; the dock switches through the bench's own
+     fit handler, published on the session. The synthetic
+     tap remains only as a fallback for an older module. */
+  if(typeof s._orbFitSample==="function"){s._orbFitSample(ix);return;}
   if((s.bench.ix||0)!==ix)svgTap47(160,52+ix*26);
 }
 function refreshRail47(){
@@ -93413,8 +93613,8 @@ function steps47(sn){
   var steps=[];
   var un=["A","B","C"][sn.ix];
   steps.push({id:"overview",txt:G(
-    "الوحدة قيد القياس الآن هي وحدة الليزر "+un+" من 3 على الصينية، وانحرافها وطول تماسكها مخفيان لا يُعلنان حتى استخراجها، ولكل وحدة قراءاتها ورسمها واستخراجها المحفوظة وحدها. المسافتان المعلنتان للشاشة هما L1 = 0.75 m وL2 = 3.75 m، وموضع أفضل رؤية للأهداب معلن في شريط الميكرومتر. هدف التجربة يتحقق بإكمال أي وحدة واحدة: قراءاتها الست مسجلة بها، والوحدة المعتمدة عند الإنهاء هي قيد القياس وقت الضغط على زر الإنهاء.",
-    "The unit in use now is laser unit "+un+" of 3 on the tray, its divergence and coherence length hidden and not stated until its extraction, and every unit keeps its own preserved readings, graph and extraction. The two stated screen distances are L1 = 0.75 m and L2 = 3.75 m, and the position of best fringe visibility is stated in the micrometer strip. The goal of the experiment is satisfied by completing any one unit: its six readings recorded with it, and the unit adopted at the finish is the one in use when you press the finish button.")});
+    "الوحدة قيد القياس الآن هي وحدة الليزر "+un+" من 3، وانحرافها وطول تماسكها مخفيان لا يُعلنان حتى استخراجها، ولكل وحدة قراءاتها ورسمها واستخراجها المحفوظة وحدها. المسافتان المعلنتان للشاشة هما L1 = 0.75 m وL2 = 3.75 m، وموضع أفضل رؤية للأهداب معلن في شريط الميكرومتر. هدف التجربة يتحقق بإكمال أي وحدة واحدة: قراءاتها الست مسجلة بها، والوحدة المعتمدة عند الإنهاء هي قيد القياس وقت الضغط على زر الإنهاء.",
+    "The unit in use now is laser unit "+un+" of 3, its divergence and coherence length hidden and not stated until its extraction, and every unit keeps its own preserved readings, graph and extraction. The two stated screen distances are L1 = 0.75 m and L2 = 3.75 m, and the position of best fringe visibility is stated in the micrometer strip. The goal of the experiment is satisfied by completing any one unit: its six readings recorded with it, and the unit adopted at the finish is the one in use when you press the finish button.")});
   if(sn.finished){
     steps.push({id:"stage",txt:G(
       "التجربة انتهت ونتيجتها محفوظة، فهذه الخطوة للمراجعة فقط: بيانات وحدة الليزر "+un+" كما تركتها، وقراءاتها المسجلة "+sn.cnt+" من 6. ولو أردت إعادة التجربة اخرج من المعمل وادخلها من جديد.",
@@ -93430,8 +93630,8 @@ function steps47(sn){
       "The stage 1 step (beam divergence): the laser is on, the screen stands now at "+(sn.dist==="L1"?"L1 = 0.75 m":"L2 = 3.75 m")+", and the measuring marker stands at "+sn.marker.toFixed(1)+" mm on the "+(sn.edge==="L"?"left edge":"right edge")+". Drag the screen along the rail to the distance you are working at, and drag the marker in the front view of the screen until its line sits on the edge of the spot where the glow fades out completely, then press the record button, and the standing reading itself is recorded. The edges still missing: "+miss+", and the recorded edges of this unit now number "+sn.edges+" of 4.")});
   }else if(sn.clearX==null){
     steps.push({id:"stage",txt:G(
-      "خطوة المرحلة الثانية (طول التماسك): حواف البقعة الأربع مكتملة، ومرآة مايكلسون واقفة الآن عند x = "+sn.mx.toFixed(2)+" mm ورؤية الأهداب المعروضة "+Math.round(sn.V*100)+"%. اختر هدف «الأهداب واضحة» من لوحة الأهداف وسجّل قرب موضع أفضل رؤية المعلن x0 = "+sn.x0.toFixed(2)+" mm، حيث الحلقات حادة تمامًا، ثم انتقل إلى صيد موضع الانغسال.",
-      "The stage 2 step (coherence length): the four spot edges are complete, and the Michelson mirror stands now at x = "+sn.mx.toFixed(2)+" mm with a displayed fringe visibility of "+Math.round(sn.V*100)+"%. Choose the fringes clear target from the targets panel and record near the stated best visibility position x0 = "+sn.x0.toFixed(2)+" mm, where the rings are fully sharp, then move on to hunting the washout position.")});
+      "خطوة المرحلة الثانية (طول التماسك): حواف البقعة الأربع مكتملة، ومرآة مايكلسون واقفة الآن عند x = "+sn.mx.toFixed(2)+" mm ورؤية الأهداب المعروضة "+Math.round(sn.V*100)+"%. اختر هدف «الأهداب واضحة» من القائمة الجانبية وسجّل قرب موضع أفضل رؤية المعلن x0 = "+sn.x0.toFixed(2)+" mm، حيث الحلقات حادة تمامًا، ثم انتقل إلى صيد موضع الانغسال.",
+      "The stage 2 step (coherence length): the four spot edges are complete, and the Michelson mirror stands now at x = "+sn.mx.toFixed(2)+" mm with a displayed fringe visibility of "+Math.round(sn.V*100)+"%. Choose the fringes clear target in the side menu and record near the stated best visibility position x0 = "+sn.x0.toFixed(2)+" mm, where the rings are fully sharp, then move on to hunting the washout position.")});
   }else if(sn.washX==null){
     steps.push({id:"stage",txt:G(
       "خطوة صيد الانغسال: موضع الوضوح مسجل، والمرآة واقفة الآن عند x = "+sn.mx.toFixed(2)+" mm ورؤية الأهداب المعروضة "+Math.round(sn.V*100)+"%. اسحب عربة المرآة إلى الخارج أو اسحب شريط الميكرومتر المكبّر، وتقدّم بخطوات 0.05 mm صغيرة قرب النهاية وأنت تراقب الحلقات تبهت في نافذتها، وعند أول موضع اختفت فيه تمامًا اختر هدف «الأهداب انغسلت» وسجّل.",
@@ -93447,8 +93647,8 @@ function steps47(sn){
       "The last record press did not enter the table of this unit, and the reason is the gate's own: "+gateName47(lastRej47.gate)+". "+gateRemedy47(lastRej47.gate))});
   }
   steps.push({id:"progress",txt:G(
-    "تقدّم وحدة الليزر "+un+": قراءاتها المسجلة "+sn.cnt+" من 6 (حواف البقعة "+sn.edges+" من 4، وموضع الوضوح "+(sn.clearX!=null?"مسجل":"غير مسجل بعد")+"، وموضع الانغسال "+(sn.washX!=null?"مسجل":"غير مسجل بعد")+")، واستخراجها "+(ex.ok?"مفتوح من قراءاتك":"مقفول حتى تكتمل القراءات الست")+". والوحدات المكتملة على الصينية الآن: "+sn.doneN+" من 3، ويكفي أي واحدة منها لهدف التجربة.",
-    "Progress of laser unit "+un+": its recorded readings are "+sn.cnt+" of 6 (spot edges "+sn.edges+" of 4, the clarity position "+(sn.clearX!=null?"recorded":"not recorded yet")+", and the washout position "+(sn.washX!=null?"recorded":"not recorded yet")+"), and its extraction is "+(ex.ok?"open from your readings":"locked until the six readings are complete")+". And the units complete on the tray now: "+sn.doneN+" of 3, and any one of them is enough for the goal of the experiment.")});
+    "تقدّم وحدة الليزر "+un+": قراءاتها المسجلة "+sn.cnt+" من 6 (حواف البقعة "+sn.edges+" من 4، وموضع الوضوح "+(sn.clearX!=null?"مسجل":"غير مسجل بعد")+"، وموضع الانغسال "+(sn.washX!=null?"مسجل":"غير مسجل بعد")+")، واستخراجها "+(ex.ok?"مفتوح من قراءاتك":"مقفول حتى تكتمل القراءات الست")+". والوحدات المكتملة الآن: "+sn.doneN+" من 3، ويكفي أي واحدة منها لهدف التجربة.",
+    "Progress of laser unit "+un+": its recorded readings are "+sn.cnt+" of 6 (spot edges "+sn.edges+" of 4, the clarity position "+(sn.clearX!=null?"recorded":"not recorded yet")+", and the washout position "+(sn.washX!=null?"recorded":"not recorded yet")+"), and its extraction is "+(ex.ok?"open from your readings":"locked until the six readings are complete")+". And the units complete now: "+sn.doneN+" of 3, and any one of them is enough for the goal of the experiment.")});
   if(sn.cnt>=1){
     steps.push({id:"table",txt:G(
       "عندك "+sn.cnt+" من قراءات هذه الوحدة في الجدول: افتح لوحة «الجدول» من شريط الأدوات وراجع مواضع حوافك الأربع وموضعي مرآتك، وأعد تسجيل أي قراءة تبدو في غير موضعها بضبط العلامة أو المرآة والضغط على زر التسجيل من جديد، أو امسح قراءات الوحدة كلها من الجدول وابدأ من جديد.",
@@ -94291,10 +94491,10 @@ function render87(){
   var method=mkCard("exp87Method"),obj=mkCard("exp87Objectives"),princ=mkCard("exp87Principle"),pred=mkCard("exp87Predict");
   [method,obj,princ,pred].forEach(function(el){el.style.display="";});
   method.innerHTML="<h2>"+L87("الطريقة","Method")+"</h2><ol>"
-    +"<li>"+L87("اختر محلول سكر من الصينية أعلى المشهد: ثلاثة محاليل A وB وC، لكل منها زاوية صفره وجدوله ورسمه واستخراجه المحفوظة وحدها، وإكمال أي محلول واحد يكفي هدف التجربة.","Choose a sugar solution from the tray at the top of the scene: three solutions, A, B and C, each keeping its own zero angle, table, graph and extraction preserved separately, and completing any one solution satisfies the goal of the experiment.")+"</li>"
+    +"<li>"+L87("اختر محلول سكر من قائمة العينات في الدوك: ثلاثة محاليل A وB وC، لكل منها زاوية صفره وجدوله ورسمه واستخراجه المحفوظة وحدها، وإكمال أي محلول واحد يكفي هدف التجربة.","Choose a sugar solution from the dock sample popover: three solutions, A, B and C, each keeping its own zero angle, table, graph and extraction preserved separately, and completing any one solution satisfies the goal of the experiment.")+"</li>"
     +"<li>"+L87("المرحلة الأولى والأنبوبة فيها ماء مقطر: دوّر المحلّل بسحب قرصه بيدك حول مركزه ذهابًا وإيابًا وأنت تراقب مجال الرؤية ومؤشر سطوعه الحي بقانون مالوس حتى يستقر المجال عند أظلم نقطة.","Phase one, with distilled water in the tube: rotate the analyser by dragging its disc by hand around its centre, back and forth, while watching the field of view and its live brightness indicator by the Malus law, until the field settles at its darkest point.")+"</li>"
     +"<li>"+L87("اقرأ زاوية الصفر بعينك على المقياس الدائري والورنية المكبرين (أقل قراءة 0.1 درجة، والزاوية لا تظهر رقميًا في أي مكان) واضغط زر التسجيل: يُثبَّت الصفر بموضع وقوف المحلّل نفسه. وللاقتراب الأخير اضغط سهمَي حافة القرص خطوة 0.1 درجة، أو حدّد القرص واضبطه بأسهم لوحة المفاتيح.","Read the zero angle with your own eye on the magnified circular scale and vernier (least count 0.1 degree, and the angle is shown digitally nowhere) and press the record button: the zero is fixed by the standing position of the analyser itself. For the final approach, tap the step arrows on the rim of the disc, 0.1 degree per tap, or select the disc and nudge it with the keyboard arrow keys.")+"</li>"
-    +"<li>"+L87("لكل تركيز تختاره من قوارير السكر المعدّة (0.05 إلى 0.30 g/mL) اضغط قارورته لملء الأنبوبة، وإن انحبست فقاعة هواء في مسار الضوء أزلها بوسادتها في المشهد قبل أي تسجيل.","For each concentration you choose from the prepared sugar flasks (0.05 to 0.30 g/mL), tap its flask to fill the tube, and if an air bubble is trapped in the path of the light, clear it with its pad in the scene before any recording.")+"</li>"
+    +"<li>"+L87("لكل تركيز تختاره من قوارير السكر المعدّة (0.05 إلى 0.30 g/mL) املأ الأنبوبة منه من القائمة الجانبية، وإن انحبست فقاعة هواء في مسار الضوء أزلها من القائمة الجانبية قبل أي تسجيل.","For each concentration you choose from the prepared sugar flasks (0.05 to 0.30 g/mL), fill the tube with it from the side menu, and if an air bubble is trapped in the path of the light, clear it from the side menu before any recording.")+"</li>"
     +"<li>"+L87("طارد أظلم نقطة الجديدة عند هذا التركيز وسجّل موضع المحلّل: دوران كل قياس هو موضعه المسجل ناقص زاوية الصفر.","Hunt the new darkest point at this concentration and record the position of the analyser: the rotation of every run is its recorded position minus the zero angle.")+"</li>"
     +"<li>"+L87("خمسة قياسات محسوبة عند خمسة تركيزات مختلفة تفتح الاستخراج: خط α ضد c يمر بالأصل، وميله مقسومًا على طول الأنبوبة l يساوي 2 dm هو دورانك النوعي، مقابل المقبول للسكروز ونسبة خطئه.","Five counted runs at five different concentrations open the extraction: the line of alpha against c passes through the origin, and its slope divided by the tube length l of 2 dm is your specific rotation, against the accepted value of sucrose and its percentage error.")+"</li>"
     +"</ol>";
@@ -94501,6 +94701,11 @@ function svgTap87(x,y){
 }
 function fitSample87(ix){
   var s=curSession87;if(!s||!s.bench)return;
+  /* Optics Realism Batch 6: the in-scene sample tray is
+     retired; the dock switches through the bench's own
+     fit handler, published on the session. The synthetic
+     tap remains only as a fallback for an older module. */
+  if(typeof s._orbFitSample==="function"){s._orbFitSample(ix);return;}
   if((s.bench.ix||0)!==ix)svgTap87(160,52+ix*26);
 }
 function refreshRail87(){
@@ -94532,7 +94737,7 @@ function refreshRail87(){
           ?TT("زاوية الصفر بالماء المقطر مسجلة لهذا المحلول عند ","The distilled water zero angle is recorded for this solution at ")+polFmt1(sol.zeroRec)+"°"
           :TT("زاوية الصفر بالماء المقطر لم تُسجَّل بعد لهذا المحلول","The distilled water zero angle is not recorded yet for this solution"),sol.zeroRec!=null],
         [sol.bubble
-          ?TT("في الأنبوبة فقاعة هواء الآن: أزلها بوسادتها في المشهد قبل التسجيل","There is an air bubble in the tube now: clear it with its pad in the scene before recording")
+          ?TT("في الأنبوبة فقاعة هواء الآن: أزلها من القائمة الجانبية قبل التسجيل","There is an air bubble in the tube now: clear it from the side menu before recording")
           :TT("لا فقاعة هواء في الأنبوبة الآن","There is no air bubble in the tube now"),!sol.bubble],
         [sol.tubeC>0
           ?TT("الأنبوبة الآن فيها محلول سكر تركيزه ","The tube now holds a sugar solution of concentration ")+polFmt2(sol.tubeC)+" g/mL"
@@ -94777,7 +94982,7 @@ function gateName87(k){
 }
 function gateRemedy87(k){
   if(k==="zero")return G("العلاج إجرائي: دوّر المحلّل بسحب قرصه بيدك ببطء ذهابًا وإيابًا حتى يبلغ مؤشر السطوع أدناه ويستقر المجال عند أظلم نقطة، وللضبط الأخير اضغط سهمَي حافة القرص خطوة 0.1 درجة أو اضبط بأسهم لوحة المفاتيح بعد تحديد القرص، ثم سجّل.","The remedy is procedural: rotate the analyser by dragging its disc by hand slowly back and forth until the brightness indicator is at its lowest and the field settles at its darkest point; for the final adjustment tap the step arrows on the rim of the disc, 0.1 degree per tap, or nudge with the keyboard arrow keys after selecting the disc, then record.");
-  if(k==="water")return G("العلاج إجرائي: اختر قارورة سكر من صف القوارير أعلى المشهد لملء الأنبوبة بتركيز جديد، وطارد أظلم نقطة الجديدة ثم سجّل.","The remedy is procedural: choose a sugar flask from the row of flasks at the top of the scene to fill the tube with a new concentration, hunt the new darkest point, then record.");
+  if(k==="water")return G("العلاج إجرائي: املأ الأنبوبة بتركيز جديد من القائمة الجانبية، وطارد أظلم نقطة الجديدة ثم سجّل.","The remedy is procedural: fill the tube with a new concentration from the side menu, hunt the new darkest point, then record.");
   if(k==="cap")return G("العلاج إجرائي: أكمل من لوحة الرسم والاستخراج، أو احذف قياسًا محسوبًا من جدول هذا المحلول، أو امسح قياساته وابدأ من جديد.","The remedy is procedural: continue from the graph and extraction panel, or delete a counted run from the table of this solution, or clear its runs and start afresh.");
   return G("العلاج إجرائي: راجع حالة المنصة في بطاقة المرحلة ثم قس وسجّل من جديد.","The remedy is procedural: review the bench state in the stage card, then measure and record afresh.");
 }
@@ -94786,8 +94991,8 @@ function steps87(sn){
   var steps=[];
   var un=["A","B","C"][sn.ix];
   steps.push({id:"overview",txt:G(
-    "المحلول قيد القياس الآن هو محلول السكر "+un+" من 3 على الصينية، ولكل محلول صفره وجدوله ورسمه واستخراجه المحفوظة وحدها، والدوران النوعي المقبول مخفي حتى الاستخراج. ثوابت المنصة المعلنة: أنبوبة 2 dm، وقوارير من 0.05 إلى 0.30 g/mL، وورنية بأقل قراءة 0.1 درجة، وتسامح سطوع 0.3 درجة حول أظلم نقطة. يكفي إكمال أي محلول واحد: خمسة قياسات محسوبة عند خمسة تركيزات مختلفة، والمعتمد عند الإنهاء هو قيد القياس وقت الضغط.",
-    "The solution in use now is sugar solution "+un+" of 3 on the tray, and every solution keeps its own zero angle, table, graph and extraction preserved separately, while the accepted specific rotation stays hidden until the extraction. The stated constants of the bench: a tube of 2 dm, flasks from 0.05 to 0.30 g/mL, a vernier of least count 0.1 degree, and a brightness tolerance of 0.3 degree around the darkest point. Completing any one solution is enough: five counted runs at five different concentrations, and the solution adopted at the finish is the one in use when you press.")});
+    "المحلول قيد القياس الآن هو محلول السكر "+un+" من 3، ولكل محلول صفره وجدوله ورسمه واستخراجه المحفوظة وحدها، والدوران النوعي المقبول مخفي حتى الاستخراج. ثوابت المنصة المعلنة: أنبوبة 2 dm، وقوارير من 0.05 إلى 0.30 g/mL، وورنية بأقل قراءة 0.1 درجة، وتسامح سطوع 0.3 درجة حول أظلم نقطة. يكفي إكمال أي محلول واحد: خمسة قياسات محسوبة عند خمسة تركيزات مختلفة، والمعتمد عند الإنهاء هو قيد القياس وقت الضغط.",
+    "The solution in use now is sugar solution "+un+" of 3, and every solution keeps its own zero angle, table, graph and extraction preserved separately, while the accepted specific rotation stays hidden until the extraction. The stated constants of the bench: a tube of 2 dm, flasks from 0.05 to 0.30 g/mL, a vernier of least count 0.1 degree, and a brightness tolerance of 0.3 degree around the darkest point. Completing any one solution is enough: five counted runs at five different concentrations, and the solution adopted at the finish is the one in use when you press.")});
   if(sn.finished){
     steps.push({id:"stage",txt:G(
       "التجربة انتهت ونتيجتها محفوظة، فهذه الخطوة للمراجعة فقط: بيانات محلول السكر "+un+" كما تركتها، وقياساته المسجلة "+sn.runs+" منها "+sn.counted+" محسوبة. ولو أردت إعادة التجربة اخرج من المعمل وادخلها من جديد.",
@@ -94798,16 +95003,16 @@ function steps87(sn){
       "The phase one step (the zero angle): the tube holds distilled water, and the analyser stands now at "+sn.a.toFixed(1)+" degrees, with a displayed field brightness of "+sn.ind+"%. Drag the disc of the analyser around its centre slowly back and forth until the field settles at its darkest point, then press the record the water zero angle button: the zero is fixed by the standing position of the analyser itself, and the recording is not accepted while the field stands off its darkest point by more than 0.3 degree.")});
   }else if(sn.zeroRec==null&&sn.tubeC>0){
     steps.push({id:"stage",txt:G(
-      "تنبيه الترتيب: الأنبوبة فيها الآن محلول سكر تركيزه "+sn.tubeC.toFixed(2)+" g/mL، لكن زاوية الصفر بالماء المقطر لم تُسجَّل بعد لهذا المحلول، فأي قياس يُسجَّل الآن يُستبعد من الاستخراج لأنه سُجّل قبل الصفر. املأ الأنبوبة بالماء المقطر من قارورة الماء أولًا، وطارد أظلم نقطة وسجّل زاوية الصفر، ثم ارجع إلى التركيزات.",
-      "An ordering warning: the tube now holds a sugar solution of concentration "+sn.tubeC.toFixed(2)+" g/mL, but the distilled water zero angle is not recorded yet for this solution, so any run recorded now is excluded from the extraction because it was recorded before the zero. Fill the tube with distilled water from the water flask first, hunt the darkest point and record the zero angle, then return to the concentrations.")});
+      "تنبيه الترتيب: الأنبوبة فيها الآن محلول سكر تركيزه "+sn.tubeC.toFixed(2)+" g/mL، لكن زاوية الصفر بالماء المقطر لم تُسجَّل بعد لهذا المحلول، فأي قياس يُسجَّل الآن يُستبعد من الاستخراج لأنه سُجّل قبل الصفر. املأ الأنبوبة بالماء المقطر من القائمة الجانبية أولًا، وطارد أظلم نقطة وسجّل زاوية الصفر، ثم ارجع إلى التركيزات.",
+      "An ordering warning: the tube now holds a sugar solution of concentration "+sn.tubeC.toFixed(2)+" g/mL, but the distilled water zero angle is not recorded yet for this solution, so any run recorded now is excluded from the extraction because it was recorded before the zero. Fill the tube with distilled water from the side menu first, hunt the darkest point and record the zero angle, then return to the concentrations.")});
   }else if(sn.tubeC===0){
     steps.push({id:"stage",txt:G(
-      "خطوة اختيار التركيز: زاوية الصفر ثابتة بقراءتك عند "+sn.zeroRec.toFixed(1)+" درجة، والأنبوبة فيها ماء مقطر الآن. اختر قارورة سكر من صف القوارير أعلى المشهد لملء الأنبوبة بتركيز جديد لم تقسه من قبل، وانتبه عند الملء: قد تنحبس فقاعة هواء في مسار الضوء فتراها داخل الأنبوبة.",
-      "The concentration choice step: the zero angle is fixed by your reading at "+sn.zeroRec.toFixed(1)+" degrees, and the tube holds distilled water now. Choose a sugar flask from the row of flasks at the top of the scene to fill the tube with a new concentration you have not measured before, and take care on filling: an air bubble may be trapped in the path of the light, drawn inside the tube.")});
+      "خطوة اختيار التركيز: زاوية الصفر ثابتة بقراءتك عند "+sn.zeroRec.toFixed(1)+" درجة، والأنبوبة فيها ماء مقطر الآن. املأ الأنبوبة بتركيز جديد لم تقسه من قبل من القائمة الجانبية، وانتبه عند الملء: قد تنحبس فقاعة هواء في مسار الضوء فتراها داخل الأنبوبة.",
+      "The concentration choice step: the zero angle is fixed by your reading at "+sn.zeroRec.toFixed(1)+" degrees, and the tube holds distilled water now. Fill the tube with a new concentration you have not measured before, from the side menu, and take care on filling: an air bubble may be trapped in the path of the light, drawn inside the tube.")});
   }else if(sn.bubble){
     steps.push({id:"stage",txt:G(
-      "خطوة إزالة الفقاعة: في الأنبوبة فقاعة هواء في مسار الضوء عند تركيز "+sn.tubeC.toFixed(2)+" g/mL، والمجال معها لا يبلغ ظلمة حقيقية أبدًا وسطوعه المعروض الآن "+sn.ind+"٪. اضغط وسادة «إزالة فقاعة الهواء من الأنبوبة» في المشهد أولًا، ثم طارد أظلم نقطة الحقيقية وسجّل، فأي قراءة تُسجَّل والفقاعة حاضرة تُستبعد ويُسمّى وجودها سببًا.",
-      "The bubble clearing step: there is an air bubble in the tube in the path of the light at the concentration "+sn.tubeC.toFixed(2)+" g/mL, and with it the field never reaches a true dark minimum; its displayed brightness now is "+sn.ind+"%. Tap the clear the air bubble from the tube pad in the scene first, then hunt the true darkest point and record, for any reading recorded with the bubble present is excluded with its presence named as the cause.")});
+      "خطوة إزالة الفقاعة: في الأنبوبة فقاعة هواء في مسار الضوء عند تركيز "+sn.tubeC.toFixed(2)+" g/mL، والمجال معها لا يبلغ ظلمة حقيقية أبدًا وسطوعه المعروض الآن "+sn.ind+"٪. أزل فقاعة الهواء من الأنبوبة من القائمة الجانبية أولًا، ثم طارد أظلم نقطة الحقيقية وسجّل، فأي قراءة تُسجَّل والفقاعة حاضرة تُستبعد ويُسمّى وجودها سببًا.",
+      "The bubble clearing step: there is an air bubble in the tube in the path of the light at the concentration "+sn.tubeC.toFixed(2)+" g/mL, and with it the field never reaches a true dark minimum; its displayed brightness now is "+sn.ind+"%. Clear the air bubble from the tube in the side menu first, then hunt the true darkest point and record, for any reading recorded with the bubble present is excluded with its presence named as the cause.")});
   }else if(!ex.ok){
     steps.push({id:"stage",txt:G(
       "خطوة مطاردة أظلم نقطة: الأنبوبة فيها محلول تركيزه "+sn.tubeC.toFixed(2)+" g/mL، والمحلّل واقف الآن عند "+sn.a.toFixed(1)+" درجة وسطوع المجال المعروض "+sn.ind+"٪. اسحب قرص المحلّل ببطء ذهابًا وإيابًا حتى يستقر المجال عند أظلم نقطة، وللاقتراب الأخير اضغط سهمَي حافة القرص خطوة 0.1 درجة أو اضبط بأسهم لوحة المفاتيح، ثم سجّل بموضع وقوف المحلّل نفسه. المحسوب الآن "+sn.counted+" من 5 عند تركيزات مختلفة عددها "+sn.distinct+" من 5.",
@@ -94832,8 +95037,8 @@ function steps87(sn){
       "The table of this solution holds excluded runs that never enter the extraction, and their causes of exclusion are stated in the table itself: "+causes.join("; ")+". Excluded runs count neither toward the five required nor toward the cap of sixteen, so re-measure their concentrations in the proper order of the bench: the zero first, with no bubble, and at the darkest point.")});
   }
   steps.push({id:"progress",txt:G(
-    "تقدّم محلول السكر "+un+": زاوية صفره "+(sn.zeroRec!=null?"مسجلة عند "+sn.zeroRec.toFixed(1)+" درجة":"غير مسجلة بعد")+"، وقياساته المسجلة "+sn.runs+" منها "+sn.counted+" محسوبة عند تركيزات مختلفة عددها "+sn.distinct+" من 5، واستخراجه "+(ex.ok?"مفتوح من قراءاتك":"مقفول حتى تكتمل القياسات الخمسة المحسوبة")+". والمحاليل المكتملة على الصينية الآن: "+sn.doneN+" من 3، ويكفي أي واحد منها لهدف التجربة.",
-    "Progress of sugar solution "+un+": its zero angle is "+(sn.zeroRec!=null?"recorded at "+sn.zeroRec.toFixed(1)+" degrees":"not recorded yet")+", its recorded runs are "+sn.runs+" of which "+sn.counted+" are counted at distinct concentrations numbering "+sn.distinct+" of 5, and its extraction is "+(ex.ok?"open from your readings":"locked until the five counted runs are complete")+". And the solutions complete on the tray now: "+sn.doneN+" of 3, and any one of them is enough for the goal of the experiment.")});
+    "تقدّم محلول السكر "+un+": زاوية صفره "+(sn.zeroRec!=null?"مسجلة عند "+sn.zeroRec.toFixed(1)+" درجة":"غير مسجلة بعد")+"، وقياساته المسجلة "+sn.runs+" منها "+sn.counted+" محسوبة عند تركيزات مختلفة عددها "+sn.distinct+" من 5، واستخراجه "+(ex.ok?"مفتوح من قراءاتك":"مقفول حتى تكتمل القياسات الخمسة المحسوبة")+". والمحاليل المكتملة الآن: "+sn.doneN+" من 3، ويكفي أي واحد منها لهدف التجربة.",
+    "Progress of sugar solution "+un+": its zero angle is "+(sn.zeroRec!=null?"recorded at "+sn.zeroRec.toFixed(1)+" degrees":"not recorded yet")+", its recorded runs are "+sn.runs+" of which "+sn.counted+" are counted at distinct concentrations numbering "+sn.distinct+" of 5, and its extraction is "+(ex.ok?"open from your readings":"locked until the five counted runs are complete")+". And the solutions complete now: "+sn.doneN+" of 3, and any one of them is enough for the goal of the experiment.")});
   if(sn.runs>=1||sn.zeroRec!=null){
     steps.push({id:"table",txt:G(
       "عندك "+sn.runs+" من قياسات هذا المحلول في الجدول: افتح لوحة «الجدول» من شريط الأدوات وراجع تركيزات صفوفك وقراءات المحلّل والدوران α وحالة كل قياس، واحذف أي صف من زره إن احتجت، وتذكّر أن القياس المستبعد مكتوب عليه سبب استبعاده بنصه. وزر مسح قياسات المحلول في الجدول يبدأ به من جديد بصفر جديد.",
@@ -95144,7 +95349,7 @@ function fpEnter(){
   fpOn=true;
   document.body.classList.add("fs87-fp");
   fpRender();
-  fpHint(FT("دخلت اللعب الحر: دوّر المحلّل بسحب قرصه وبأسهم حافته وبأسهم لوحة المفاتيح، واملأ الأنبوبة من أي قارورة، وأزل الفقاعة متى ظهرت، كما تشاء، فلن تُسجَّل أي قراءة ولن يتغيّر جدولك ولا بوابات تقدّمك. اضغط «إنهاء اللعب الحر» في أي وقت للرجوع إلى عملك كما كان بالضبط.","You are in free play: rotate the analyser by dragging its disc, by its rim arrows and by the keyboard arrow keys, fill the tube from any flask, and clear the bubble whenever it appears, as you like; no reading will be recorded and your table and progress gates will not change. Press End free play at any time to return to your work exactly as it was."));
+  fpHint(FT("دخلت اللعب الحر: دوّر المحلّل بسحب قرصه وبأسهم حافته وبأسهم لوحة المفاتيح، واملأ الأنبوبة بأي تركيز من القائمة الجانبية، وأزل الفقاعة متى ظهرت، كما تشاء، فلن تُسجَّل أي قراءة ولن يتغيّر جدولك ولا بوابات تقدّمك. اضغط «إنهاء اللعب الحر» في أي وقت للرجوع إلى عملك كما كان بالضبط.","You are in free play: rotate the analyser by dragging its disc, by its rim arrows and by the keyboard arrow keys, fill the tube with any concentration from the side menu, and clear the bubble whenever it appears, as you like; no reading will be recorded and your table and progress gates will not change. Press End free play at any time to return to your work exactly as it was."));
 }
 function fpExit(){
   if(!fpOn)return;
@@ -95538,11 +95743,11 @@ function render48(){
   var method=mkCard("exp48Method"),obj=mkCard("exp48Objectives"),princ=mkCard("exp48Principle"),pred=mkCard("exp48Predict");
   [method,obj,princ,pred].forEach(function(el){el.style.display="";});
   method.innerHTML="<h2>"+L48("الطريقة","Method")+"</h2><ol>"
-    +"<li>"+L48("اختر خرطوشة ليف من الصينية أعلى المشهد: ثلاث خراطيش A وB وC بألوان أغلفتها، لكل منها فتحتها العددية وتوهينها المخفيان وحوافها وقدراتها ورسمها واستخراجها المحفوظة وحدها، وإكمال أي خرطوشة واحدة يكفي هدف التجربة.","Choose a fibre cartridge from the tray at the top of the scene: three cartridges, A, B and C, in their jacket colours, each with its own hidden numerical aperture and attenuation and its own preserved edges, powers, graph and extraction, and completing any one cartridge satisfies the goal of the experiment.")+"</li>"
+    +"<li>"+L48("اختر خرطوشة ليف من قائمة العينات في الدوك: ثلاث خراطيش A وB وC بألوان أغلفتها، لكل منها فتحتها العددية وتوهينها المخفيان وحوافها وقدراتها ورسمها واستخراجها المحفوظة وحدها، وإكمال أي خرطوشة واحدة يكفي هدف التجربة.","Choose a fibre cartridge from the dock sample popover: three cartridges, A, B and C, in their jacket colours, each with its own hidden numerical aperture and attenuation and its own preserved edges, powers, graph and extraction, and completing any one cartridge satisfies the goal of the experiment.")+"</li>"
     +"<li>"+L48("شغّل الليزر 650 nm بضغط جسمه في المشهد: لا مخروط ولا بقعة ولوحة القدرة مظلمة ولا تسجيل وهو مطفأ.","Switch the 650 nm laser on by tapping its body in the scene: no cone, no spot, a dark power panel and no recording while it is off.")+"</li>"
     +"<li>"+L48("المرحلة 1: اسحب علامة القياس في منظر الشاشة الأمامي حتى يجلس خطها على الحافة الخارجية لقرص مخروط الخروج، واقرأ موضعها على مسطرة الشاشة لأقرب 0.5 mm ثم اضغط زر التسجيل: يُسجَّل موضع العلامة الواقف نفسه. سحب العلامة يختار هدف الحافة من نفسه، وجهة الحافة تتبع جهة العلامة من الصفر.","Stage 1: drag the measuring marker in the front view of the screen until its line sits on the outer edge of the output cone disc, read its position on the screen ruler to the nearest 0.5 mm, then press the record button: the standing position of the marker itself is recorded. Dragging the marker chooses the edge target by itself, and the side of the edge follows the side of the marker from zero.")+"</li>"
     +"<li>"+L48("كرر عند الحافة الأخرى: قطر مخروطك هو فرق موضعيك عند المسافة المعلنة L تساوي 80 mm، ومنه زاوية القبول، ومن جيبها فتحتك العددية.","Repeat at the other edge: your cone diameter is the difference of your two positions at the stated distance L of 80 mm, from it the acceptance angle, and from its sine your numerical aperture.")+"</li>"
-    +"<li>"+L48("المرحلة 2: اضغط لوحات الأطوال المقطوعة (5 و10 و20 و30 و40 m) واحدًا واحدًا، واقرأ قدرة الخروج على لوحة القدرة الرقمية لأقرب 0.01 mW واضغط زر التسجيل: تُسجَّل قراءة اللوحة الواقفة نفسها كما هي معروضة. والضغط على لوحة طول يختار هدف القدرة من نفسه.","Stage 2: tap the cut length pads (5, 10, 20, 30 and 40 m) one by one, read the output power on the digital power panel to 0.01 mW, and press the record button: the standing panel reading itself is recorded exactly as displayed. Tapping a length pad chooses the power target by itself.")+"</li>"
+    +"<li>"+L48("المرحلة 2: اختر الأطوال المقطوعة (5 و10 و20 و30 و40 m) واحدًا واحدًا من القائمة الجانبية، واقرأ قدرة الخروج على عداد القدرة لأقرب 0.01 mW واضغط زر التسجيل: تُسجَّل قراءة العداد الواقفة نفسها كما هي معروضة. واختيار طول يختار هدف القدرة من نفسه.","Stage 2: choose the cut lengths (5, 10, 20, 30 and 40 m) one by one in the side menu, read the output power on the power meter to 0.01 mW, and press the record button: the standing meter reading itself is recorded exactly as displayed. Choosing a length chooses the power target by itself.")+"</li>"
     +"<li>"+L48("الحافتان وأربعة أطوال على الأقل تفتح الاستخراج: خط لوغاريتم القدرة مقابل الطول بأفضل مطابقة، ومعامل التوهين عشرة أمثال القيمة المطلقة لميله، والفتحة والتوهين مقابل المقبولين ونسبتي الخطأ.","Both edges and at least four lengths open the extraction: the best fit line of the logarithm of power against length, the attenuation coefficient as ten times the magnitude of its slope, and the aperture and the attenuation against the accepted values and the two percentage errors.")+"</li>"
     +"</ol>";
   obj.innerHTML="<h2>"+L48("هتتعلم ايه","What you will learn")+"</h2><ul>"
@@ -95838,6 +96043,11 @@ function svgTap48(x,y){
 }
 function fitSample48(ix){
   var s=curSession48;if(!s||!s.bench)return;
+  /* Optics Realism Batch 6: the in-scene sample tray is
+     retired; the dock switches through the bench's own
+     fit handler, published on the session. The synthetic
+     tap remains only as a fallback for an older module. */
+  if(typeof s._orbFitSample==="function"){s._orbFitSample(ix);return;}
   if((s.bench.fib||0)!==ix)svgTap48(160,57+ix*30);
 }
 function refreshRail48(){
@@ -96156,8 +96366,8 @@ function steps48(sn){
   var steps=[];
   var un=["A","B","C"][sn.fib];
   steps.push({id:"overview",txt:G(
-    "الخرطوشة قيد القياس الآن هي خرطوشة الليف "+un+" من 3 على الصينية، ولكل خرطوشة فتحتها وتوهينها المخفيان وقراءاتها ورسمها واستخراجها المحفوظة وحدها. ثوابت المنصة المعلنة: ليزر 650 nm، ومسافة شاشة 80 mm لقياس المخروط، وقدرة مدخلة "+sn.b.P0+" mW، وأطوال مقطوعة 5 و10 و20 و30 و40 m، ومسطرة شاشة بأقل قراءة 0.5 mm ولوحة قدرة بأقل قراءة 0.01 mW. يكفي إكمال أي خرطوشة واحدة: حافتا مخروط الخروج وأربعة أطوال على الأقل، والمعتمدة عند الإنهاء هي قيد القياس وقت الضغط.",
-    "The cartridge in use now is fibre cartridge "+un+" of 3 on the tray, and every cartridge keeps its own hidden numerical aperture and attenuation and its own preserved readings, graph and extraction. The stated constants of the bench: a 650 nm laser, a screen distance of 80 mm for the cone measurement, and a launched power of "+sn.b.P0+" mW, cut lengths of 5, 10, 20, 30 and 40 m, a screen ruler of least count 0.5 mm and a power panel of least count 0.01 mW. Completing any one cartridge is enough: the two output cone edges and at least four lengths, and the cartridge adopted at the finish is the one in use when you press.")});
+    "الخرطوشة قيد القياس الآن هي خرطوشة الليف "+un+" من 3، ولكل خرطوشة فتحتها وتوهينها المخفيان وقراءاتها ورسمها واستخراجها المحفوظة وحدها. ثوابت المنصة المعلنة: ليزر 650 nm، ومسافة شاشة 80 mm لقياس المخروط، وقدرة مدخلة "+sn.b.P0+" mW، وأطوال مقطوعة 5 و10 و20 و30 و40 m، ومسطرة شاشة بأقل قراءة 0.5 mm ولوحة قدرة بأقل قراءة 0.01 mW. يكفي إكمال أي خرطوشة واحدة: حافتا مخروط الخروج وأربعة أطوال على الأقل، والمعتمدة عند الإنهاء هي قيد القياس وقت الضغط.",
+    "The cartridge in use now is fibre cartridge "+un+" of 3, and every cartridge keeps its own hidden numerical aperture and attenuation and its own preserved readings, graph and extraction. The stated constants of the bench: a 650 nm laser, a screen distance of 80 mm for the cone measurement, and a launched power of "+sn.b.P0+" mW, cut lengths of 5, 10, 20, 30 and 40 m, a screen ruler of least count 0.5 mm and a power panel of least count 0.01 mW. Completing any one cartridge is enough: the two output cone edges and at least four lengths, and the cartridge adopted at the finish is the one in use when you press.")});
   if(sn.finished){
     steps.push({id:"stage",txt:G(
       "التجربة انتهت ونتيجتها محفوظة، فهذه الخطوة للمراجعة فقط: بيانات خرطوشة الليف "+un+" كما تركتها، وقراءاتها "+((sn.hasL?1:0)+(sn.hasR?1:0)+sn.rows)+" من 7. ولو أردت إعادة التجربة اخرج من المعمل وادخلها من جديد.",
@@ -96175,8 +96385,8 @@ function steps48(sn){
       "The stage 1 step (the two output cone edges): the laser is on, and the measuring marker stands now at "+sn.marker.toFixed(1)+" mm as the ruler draws it, and the edges of this cartridge: "+(got.length?got.join(" and "):"no edge recorded yet")+". Drag the marker in the front view of the screen to the outer edge of the cone disc, at its rim ring and not its bright core, then press the record button: the standing position of the marker itself is recorded to the nearest 0.5 mm. The left edge sits to the left of zero and the right edge to its right, and dragging the marker chooses the edge target by itself.")});
   }else if(sn.rows<4){
     steps.push({id:"stage",txt:G(
-      "خطوة المرحلة الثانية (قدرات الأطوال المقطوعة): حافتا المخروط مكتملتان لهذه الخرطوشة، والطول المختار الآن "+sn.lenSel+" m ولوحة القدرة تقرأ عنده "+fibreP(sn.b,sn.lenSel).toFixed(2)+" mW. الأطوال المسجلة قدراتها حتى الآن: "+(sn.recLens.length?sn.recLens.join(G(" و"," and "))+" m":"لا شيء بعد")+"، والباقية: "+sn.missLens.join(G(" و"," and "))+" m. اضغط لوحة طول باقٍ في المشهد فيُختار هدف القدرة من نفسه، ثم اضغط زر التسجيل فتُسجَّل قراءة اللوحة الواقفة نفسها كما هي معروضة. يلزم أربعة أطوال على الأقل، والطول 40 m هو ذراع خطك الأقوى في تحديد ميله.",
-      "The stage 2 step (the powers of the cut lengths): the two cone edges are complete for this cartridge, the length selected now is "+sn.lenSel+" m and the power panel reads "+fibreP(sn.b,sn.lenSel).toFixed(2)+" mW at it. The lengths whose powers are recorded so far: "+(sn.recLens.length?sn.recLens.join(" and ")+" m":"none yet")+", and the remaining ones: "+sn.missLens.join(" and ")+" m. Tap a remaining length pad in the scene and the power target is chosen by itself, then press the record button and the standing panel reading itself is recorded exactly as displayed. At least four lengths are required, and the 40 m length is the strongest arm of your line in fixing its slope.")});
+      "خطوة المرحلة الثانية (قدرات الأطوال المقطوعة): حافتا المخروط مكتملتان لهذه الخرطوشة، والطول المختار الآن "+sn.lenSel+" m ولوحة القدرة تقرأ عنده "+fibreP(sn.b,sn.lenSel).toFixed(2)+" mW. الأطوال المسجلة قدراتها حتى الآن: "+(sn.recLens.length?sn.recLens.join(G(" و"," and "))+" m":"لا شيء بعد")+"، والباقية: "+sn.missLens.join(G(" و"," and "))+" m. اختر طولًا باقيًا من القائمة الجانبية فيُختار هدف القدرة من نفسه، ثم اضغط زر التسجيل فتُسجَّل قراءة اللوحة الواقفة نفسها كما هي معروضة. يلزم أربعة أطوال على الأقل، والطول 40 m هو ذراع خطك الأقوى في تحديد ميله.",
+      "The stage 2 step (the powers of the cut lengths): the two cone edges are complete for this cartridge, the length selected now is "+sn.lenSel+" m and the power panel reads "+fibreP(sn.b,sn.lenSel).toFixed(2)+" mW at it. The lengths whose powers are recorded so far: "+(sn.recLens.length?sn.recLens.join(" and ")+" m":"none yet")+", and the remaining ones: "+sn.missLens.join(" and ")+" m. Choose a remaining length in the side menu and the power target is chosen by itself, then press the record button and the standing panel reading itself is recorded exactly as displayed. At least four lengths are required, and the 40 m length is the strongest arm of your line in fixing its slope.")});
   }else if(!ex.ok){
     steps.push({id:"stage",txt:G(
       "بيانات هذه الخرطوشة شبه مكتملة: الحافتان مسجلتان وقدرات "+sn.rows+" أطوال مسجلة، لكن خط الاستخراج لم يصلح بعد من نقاطك. افتح لوحة «الجدول» وراجع صفوف قدراتك: صف سُجّل عند طول غير طوله يحرف الخط كله، فاحذفه من زره وسجّل قدرته عند طوله الصحيح.",
@@ -96192,8 +96402,8 @@ function steps48(sn){
       "The last record press did not enter the table of this cartridge, and the reason is the gate's own: "+gateName48(lastRej48.gate)+". "+gateRemedy48(lastRej48.gate))});
   }
   steps.push({id:"progress",txt:G(
-    "تقدّم خرطوشة الليف "+un+": حافتا مخروطها "+(sn.hasL&&sn.hasR?"مسجلتان: اليسرى عند "+sn.cart.naRec.L.toFixed(1)+" mm واليمنى عند "+sn.cart.naRec.R.toFixed(1)+" mm":sn.hasL?"اليسرى مسجلة واليمنى ناقصة":sn.hasR?"اليمنى مسجلة واليسرى ناقصة":"غير مسجلتين بعد")+"، وقدراتها المسجلة "+sn.rows+" من 5 أطوال، واستخراجها "+(ex.ok?"مفتوح من قراءاتك":"مقفول حتى تكتمل الحافتان وأربعة أطوال على الأقل")+". والخراطيش المكتملة على الصينية الآن: "+sn.doneN+" من 3، ويكفي أي واحد منها لهدف التجربة.",
-    "Progress of fibre cartridge "+un+": its cone edges are "+(sn.hasL&&sn.hasR?"both recorded: the left at "+sn.cart.naRec.L.toFixed(1)+" mm and the right at "+sn.cart.naRec.R.toFixed(1)+" mm":sn.hasL?"the left recorded and the right missing":sn.hasR?"the right recorded and the left missing":"not recorded yet")+", its recorded powers are "+sn.rows+" of 5 lengths, and its extraction is "+(ex.ok?"open from your readings":"locked until both edges and at least four lengths are complete")+". And the cartridges complete on the tray now: "+sn.doneN+" of 3, and any one of them is enough for the goal of the experiment.")});
+    "تقدّم خرطوشة الليف "+un+": حافتا مخروطها "+(sn.hasL&&sn.hasR?"مسجلتان: اليسرى عند "+sn.cart.naRec.L.toFixed(1)+" mm واليمنى عند "+sn.cart.naRec.R.toFixed(1)+" mm":sn.hasL?"اليسرى مسجلة واليمنى ناقصة":sn.hasR?"اليمنى مسجلة واليسرى ناقصة":"غير مسجلتين بعد")+"، وقدراتها المسجلة "+sn.rows+" من 5 أطوال، واستخراجها "+(ex.ok?"مفتوح من قراءاتك":"مقفول حتى تكتمل الحافتان وأربعة أطوال على الأقل")+". والخراطيش المكتملة الآن: "+sn.doneN+" من 3، ويكفي أي واحد منها لهدف التجربة.",
+    "Progress of fibre cartridge "+un+": its cone edges are "+(sn.hasL&&sn.hasR?"both recorded: the left at "+sn.cart.naRec.L.toFixed(1)+" mm and the right at "+sn.cart.naRec.R.toFixed(1)+" mm":sn.hasL?"the left recorded and the right missing":sn.hasR?"the right recorded and the left missing":"not recorded yet")+", its recorded powers are "+sn.rows+" of 5 lengths, and its extraction is "+(ex.ok?"open from your readings":"locked until both edges and at least four lengths are complete")+". And the cartridges complete now: "+sn.doneN+" of 3, and any one of them is enough for the goal of the experiment.")});
   if(sn.hasL||sn.hasR||sn.rows>=1){
     steps.push({id:"table",txt:G(
       "عندك "+((sn.hasL?1:0)+(sn.hasR?1:0)+sn.rows)+" من قراءات هذه الخرطوشة في الجدول: افتح لوحة «الجدول» من شريط الأدوات وراجع حافتي مخروطك وقطرك المحسوب منهما، وصفوف قدراتك بأطوالها، واحذف أي صف قدرة من زره إن سجّلته عند طول غير طوله ثم أعد تسجيله عند طوله الصحيح. وزر مسح قراءات الخرطوشة في الجدول يبدأ بها من جديد.",
@@ -96518,7 +96728,7 @@ function fpEnter(){
   fpOn=true;
   document.body.classList.add("fs48-fp");
   fpRender();
-  fpHint(FT("دخلت اللعب الحر: شغّل الليزر وأطفئه، واسحب علامة القياس على قرص المخروط، واضغط لوحات الأطوال وبدّل الأهداف كما تشاء، فلن تُسجَّل أي قراءة ولن يتغيّر جدولك ولا بوابات تقدّمك. اضغط «إنهاء اللعب الحر» في أي وقت للرجوع إلى عملك كما كان بالضبط.","You are in free play: switch the laser on and off, drag the measuring marker over the cone disc, tap the length pads and switch the targets as you like; no reading will be recorded and your table and progress gates will not change. Press End free play at any time to return to your work exactly as it was."));
+  fpHint(FT("دخلت اللعب الحر: شغّل الليزر وأطفئه، واسحب علامة القياس على قرص المخروط، واختر الأطوال والأهداف من القائمة الجانبية كما تشاء، فلن تُسجَّل أي قراءة ولن يتغيّر جدولك ولا بوابات تقدّمك. اضغط «إنهاء اللعب الحر» في أي وقت للرجوع إلى عملك كما كان بالضبط.","You are in free play: switch the laser on and off, drag the measuring marker over the cone disc, choose the lengths and switch the targets in the side menu as you like; no reading will be recorded and your table and progress gates will not change. Press End free play at any time to return to your work exactly as it was."));
 }
 function fpExit(){
   if(!fpOn)return;
