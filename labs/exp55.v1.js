@@ -174,6 +174,8 @@ function cmSceneInner(b){
     if(a%30===0)scale+=`<text class="ins-num-sm" x="${(C.x+86*c).toFixed(1)}" y="${(C.y-86*s+3).toFixed(1)}" text-anchor="middle">${a}</text>`;
   }
   const ex=C.x+G.armLen*Math.cos(rad(th)),ey=C.y-G.armLen*Math.sin(rad(th));
+  const dly=Math.max(16,Math.min(240,C.y-120*Math.sin(rad(th))));
+  const dlx=Math.max(40,Math.min(dly<54?196:320,C.x+120*Math.cos(rad(th))));
   const pad=(g,label,sel)=>`<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="5" fill="#0b1a21" stroke="${sel?"var(--amber)":"rgba(125,211,252,.4)"}" stroke-width="${sel?2.2:1.2}"/><text x="${(g.x+g.w/2).toFixed(1)}" y="${g.y+17}" text-anchor="middle" style="fill:${sel?"#fbbf24":"#57e389"};font-size:10px;font-weight:700">${label}</text>`;
   return `
    <rect x="228" y="6" width="126" height="42" rx="6" fill="#0b1a21"/>
@@ -189,7 +191,7 @@ function cmSceneInner(b){
    ${b14Screw(17,108)}${b14Screw(61,108)}
    <rect x="30" y="96" width="10" height="32" rx="2" fill="#6b7280" stroke="var(--ink)" stroke-width="1"/>
    <circle cx="74" cy="112" r="3.4" fill="#fde68a" stroke="var(--ink)" stroke-width="1" opacity="${b.power?1:0.25}"/>
-   <text class="ins-num-sm" x="39" y="88" text-anchor="middle">${T("مصدر الأشعة (للطاقة)","X-ray source (power)")}</text>
+   <text class="ins-num-sm" x="44" y="88" text-anchor="middle">${T("مصدر الأشعة","X-ray source")}</text>
    <rect x="86" y="107" width="26" height="10" rx="3" class="b13-body"/>
    <rect x="90" y="110" width="18" height="4" rx="2" fill="#111827" opacity="0.65"/>
    <line x1="112" y1="112" x2="${C.x}" y2="112" stroke="#fde68a" stroke-width="2.4" opacity="${b.power?0.8:0.12}"/>
@@ -198,7 +200,7 @@ function cmSceneInner(b){
    ${scale}
    <rect x="${C.x-9}" y="${C.y-15}" width="18" height="30" fill="#374151" stroke="var(--ink)" stroke-width="1.2"/>
    <rect x="${C.x-9}" y="${C.y-15}" width="18" height="8" fill="#4b5563"/>
-   <text class="ins-num-sm" x="${C.x}" y="${C.y+34}" text-anchor="middle">${T("هدف الجرافيت","graphite target")}</text>
+   <text class="ins-num-sm" x="${C.x}" y="${C.y+59}" text-anchor="middle">${T("هدف الجرافيت","graphite target")}</text>
    <line x1="${C.x}" y1="${C.y}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#fde68a" stroke-width="2.2" opacity="${b.power?0.75:0.12}"/>
    <g transform="rotate(${(-th).toFixed(1)} ${C.x} ${C.y})">
      <rect x="${C.x-58}" y="${C.y-5}" width="160" height="10" rx="5" class="b13-body"${b.sel==="arm"?" stroke=\"var(--amber)\" stroke-width=\"1.6\"":""}/>
@@ -213,10 +215,10 @@ function cmSceneInner(b){
      <rect x="8" y="-8" width="4" height="16" fill="#a5f3fc" opacity="0.8"/>
    </g>
    <circle class="ins-hub" cx="${C.x}" cy="${C.y}" r="4"/>
-   <text class="ins-num-sm" x="${ex.toFixed(1)}" y="${(ey<46?ey+30:ey-22).toFixed(1)}" text-anchor="middle">${T("الكاشف والمحلل","detector and analyzer")}</text>
+   <text class="ins-num-sm" x="${dlx.toFixed(1)}" y="${dly.toFixed(1)}" text-anchor="middle">${T("الكاشف","detector")}</text>
    ${pad(G.padL,"−0.1°",b.sel==="padL")}${pad(G.padR,"+0.1°",b.sel==="padR")}
    <text class="ins-num-sm" x="61" y="188" text-anchor="middle">${T("وسادتا خطوة الذراع","arm step pads")}</text>
-   <text class="ins-num-sm" x="180" y="186" text-anchor="middle" style="fill:var(--muted)">${b.power?T("اسحب ذراع الكاشف حول الهدف واضبطها بالوسادتين أو الأسهم","Drag the detector arm around the target, refine with the pads or arrows"):T("شغّل الطاقة بضغط جسم مصدر الأشعة السينية","Switch the power on by tapping the X-ray source body")}</text>`;
+   <text class="ins-num-sm" x="234" y="188" text-anchor="middle" style="fill:var(--muted)">${b.power?T("اسحب الذراع واضبطها بالوسادتين","Drag the arm, refine with the pads"):T("اضغط جسم المصدر لتشغيل الطاقة","Tap the source body for power")}</text>`;
 }
 /* cmStageText: the batch standard stage card, exactly three
    short lines (Step / Recorded / Next), composed from the same
