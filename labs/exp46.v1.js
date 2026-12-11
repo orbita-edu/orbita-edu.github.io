@@ -563,9 +563,35 @@ function buildSpecBench(session){
     const rb=q("#specRec");
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished"):T("تسجيل زاوية هذا الخط (زاوية التلسكوب الواقفة الآن)","Record the angle of this line (the standing telescope angle)");
     const stx=q("#specState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("الخرطوشة قيد القياس: محزز G"+(b.ix+1)+" من 4 على قرص المبدّل، وتباعد خطوطه مخفي حتى استخراجها. مصباح التفريغ الزئبقي معلن، وخطه الأخضر المرجعي معلن طوله الموجي ","The cartridge in use: grating G"+(b.ix+1)+" of 4 on the turret dial, its line spacing hidden until its extraction. The mercury discharge lamp is stated, and its green reference line is stated, of wavelength ")+"λ = 546.1 nm"+T("، والخطان المجهولان من المصباح نفسه: الخط A "," , and the two unknown lines are from the same lamp: line A, the ")+(LANG==="en"?b.A.en:b.A.ar)+T("، والخط B "," line, and line B, the ")+(LANG==="en"?b.B.en:b.B.ar)+T(" الخط. مصدر الجهد العالي "," line. The high-voltage supply is ")+(!b.power?T("مطفأ: المصباح مظلم ولا طيف ولا تسجيل حتى تشغّله من مفتاحه على المجمّع في المشهد.","off: the lamp is dark, there is no spectrum and no recording until you switch it on at its switch on the collimator in the scene."):(b.warm?T("يُحمّي الآن: الخطوط تومض والتسجيل مرفوض حتى يستقر التفريغ.","warming up now: the lines flicker and recording is refused until the discharge settles."):T("يعمل والتفريغ مستقر: الخطوط ثابتة ويمكن محاذاتها على الشعيرة وتسجيلها.","on and the discharge is stable: the lines are steady and can be aligned on the crosshair and recorded.")))+T(" الهدف الحالي: "," The current target: ")+specTargetName(sm.target)+T("، وزاوية التلسكوب الواقفة "," , and the standing telescope angle is ")+sm.ang.toFixed(1)+"°"+T(" على الدائرة والورنية المكبرين أسفل المشهد. زوايا هذه الخرطوشة المسجلة "," on the magnified circle and vernier at the bottom of the scene. The recorded angles of this cartridge are ")+cnt+T(" من 4، والخراطيش المكتملة "," of 4, completed cartridges are ")+done+T(" من 4، والخرطوشة المعتمدة عند الإنهاء هي قيد القياس الآن."," of 4, and the cartridge adopted at the finish is the one in use now.");
+    if(stx){
+      if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
+      else{
+        /* Stage card, three short lines (Step / Recorded / Next),
+           the batch standard of the optics perfection pass: text
+           composition only, every value still read from the same
+           bench state and the same spec2Extract as before. The
+           spacing of the cartridge and the wavelengths of the two
+           unknown lines stay unnamed, exactly as the bench keeps
+           them. */
+        const id46=T("خرطوشة المحزز ","grating cartridge ")+"G"+(b.ix+1)+"/4";
+        const rec46=T("اتسجل: زوايا هذه الخرطوشة ","Recorded: angles of this cartridge ")+cnt+"/4"+T(" · خراطيش مكتملة "," · completed cartridges ")+done+"/4.";
+        let step46,nxt46;
+        if(ex.ok){
+          step46=T("الخطوة: ","Step: ")+id46+T(": زواياها الأربع مسجلة والمعايرة والاستخراج مفتوحان.",": its four angles are recorded and the calibration and extraction are open.");
+          nxt46=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
+        }else if(!b.power){
+          step46=T("الخطوة: ","Step: ")+id46+T("، تباعدها مخفي حتى استخراجها · مصدر الجهد العالي مطفأ والمصباح مظلم.",", its spacing hidden until its extraction · the high-voltage supply is off and the lamp is dark.");
+          nxt46=T("شغّل مصدر الجهد العالي بضغط مفتاحه على المجمّع في المشهد، وانتظر استقرار التفريغ.","Switch the high-voltage supply on by tapping its switch on the collimator in the scene, and wait for the discharge to settle.");
+        }else if(b.warm){
+          step46=T("الخطوة: ","Step: ")+id46+T(" · المصباح في إحمائه والخطوط تومض."," · the lamp is warming up and the lines flicker.");
+          nxt46=T("انتظر حتى يستقر التفريغ وتثبت الخطوط، ثم حاذِ خط الهدف على الشعيرة.","Wait until the discharge settles and the lines are steady, then align the line of the target on the crosshair.");
+        }else{
+          step46=T("الخطوة: ","Step: ")+id46+T(" · الهدف "," · the target is ")+specTargetName(sm.target)+T(" والتلسكوب عند "," and the telescope stands at ")+sm.ang.toFixed(1)+"°.";
+          nxt46=T("اسحب التلسكوب حتى يجلس خط الهدف على شعيرة التصويب وسجّل زاويته.","Drag the telescope until the line of the target sits on the crosshair and record its angle.");
+        }
+        stx.textContent=step46+"\n"+rec46+"\n"+T("اللي جاي: ","Next: ")+nxt46;
+      }
+    }
   };
   const paintAll=()=>{paintScene();paintState();paintSpec2Data(session);};
   session._specPaint=paintAll;

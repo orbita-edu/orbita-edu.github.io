@@ -295,9 +295,39 @@ function buildLaserBench(session){
       :b.target==="W"?T("تسجيل: الأهداب انغسلت عند هذا الموضع","Record: fringes washed out at this position")
       :T("تسجيل موضع هذه الحافة (العلامة الواقفة الآن)","Record this edge position (the standing marker)");
     const stx=q("#lzState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("الوحدة قيد القياس: ليزر ","The unit in use: laser ")+unitNames[b.ix||0]+T(" من 3 على الصينية، وانحرافه وطول تماسكه مخفيان حتى استخراجه. المسافتان المعلنتان "," of 3 on the tray, its divergence and coherence length hidden until its extraction. The two stated distances are ")+"L1 = "+b.L1.toFixed(2)+" m"+T(" و"," and ")+"L2 = "+b.L2.toFixed(2)+" m"+T(". الليزر ",". The laser is ")+(!b.power?T("مطفأ: لا بقعة ولا أهداب ولا تسجيل حتى تشغّله بضغط جسمه في المشهد.","off: no spot, no fringes and no recording until you switch it on by tapping its body in the scene."):T("يعمل: البقعة على الشاشة والأهداب في نافذة مايكلسون.","on: the spot is on the screen and the fringes are in the Michelson window."))+T(" الشاشة الآن عند "," The screen now stands at ")+(u.dist==="L1"?"L1":"L2")+T("، وعلامة القياس عند "," , and the measuring marker stands at ")+u.marker.toFixed(1)+" mm"+T(" على "," on the ")+(u.edge==="L"?T("الحافة اليسرى","left edge"):T("الحافة اليمنى","right edge"))+T("، ومرآة مايكلسون عند "," , and the Michelson mirror stands at ")+"x = "+u.mx.toFixed(2)+" mm"+T(" برؤية أهداب "," with fringe visibility ")+Math.round(V*100)+"%"+T(". قراءات هذه الوحدة ",". The readings of this unit are ")+cnt+T(" من 6، والوحدات المكتملة "," of 6, completed units are ")+done+T(" من 3، والوحدة المعتمدة عند الإنهاء هي قيد القياس الآن."," of 3, and the unit adopted at the finish is the one in use now.");
+    if(stx){
+      if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
+      else{
+        /* Stage card, three short lines (Step / Recorded / Next),
+           the batch standard of the optics perfection pass: text
+           composition only, every value still read from the same
+           bench state and the same lz2Extract as before. The
+           divergence and coherence length of the unit stay
+           unnamed, exactly as the bench keeps them. */
+        const id47=T("وحدة الليزر ","laser unit ")+unitNames[b.ix||0]+"/3";
+        const rec47=T("اتسجل: قراءات هذه الوحدة ","Recorded: readings of this unit ")+cnt+"/6"+T(" · وحدات مكتملة "," · completed units ")+done+"/3.";
+        let step47,nxt47;
+        if(ex.ok){
+          step47=T("الخطوة: ","Step: ")+id47+T(": قراءاتها الست مكتملة والاستخراج مفتوح.",": its six readings are complete and the extraction is open.");
+          nxt47=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
+        }else if(!b.power){
+          step47=T("الخطوة: ","Step: ")+id47+T("، انحرافها وطول تماسكها مخفيان حتى استخراجها · الليزر مطفأ.",", its divergence and coherence length hidden until its extraction · the laser is off.");
+          nxt47=T("شغّل الليزر بضغط جسمه في المشهد.","Switch the laser on by tapping its body in the scene.");
+        }else if(b.target==="C"){
+          step47=T("الخطوة: ","Step: ")+id47+T(" · مرآة مايكلسون عند "," · the Michelson mirror stands at ")+"x = "+u.mx.toFixed(2)+" mm"+T(" برؤية أهداب "," with fringe visibility ")+Math.round(V*100)+"%.";
+          nxt47=T("سجّل وضوح الأهداب حيث الحلقات حادة تمامًا قرب موضع أفضل رؤية المعلن.","Record the fringe clarity where the rings are fully sharp, near the stated best visibility position.");
+        }else if(b.target==="W"){
+          step47=T("الخطوة: ","Step: ")+id47+T(" · مرآة مايكلسون عند "," · the Michelson mirror stands at ")+"x = "+u.mx.toFixed(2)+" mm"+T(" برؤية أهداب "," with fringe visibility ")+Math.round(V*100)+"%.";
+          nxt47=T("تقدّم بالمرآة إلى الخارج بخطوات 0.05 mm وسجّل الانغسال عند أول موضع تختفي فيه الحلقات تمامًا.","Move the mirror outward in steps of 0.05 mm and record the washout at the first position where the rings have completely gone.");
+        }else{
+          step47=T("الخطوة: ","Step: ")+id47+T(" · الشاشة عند "," · the screen stands at ")+(u.dist==="L1"?"L1":"L2")+T(" والعلامة عند "," and the marker at ")+u.marker.toFixed(1)+" mm"+T(" على "," on the ")+(u.edge==="L"?T("الحافة اليسرى","left edge"):T("الحافة اليمنى","right edge"))+".";
+          nxt47=ex.edges===0
+            ?T("اسحب العلامة إلى حافة البقعة حيث يخبو التوهج وسجّل موضعها.","Drag the marker to the edge of the spot, where the glow fades out, and record its position.")
+            :T("سجّل الحواف الناقصة عند المسافتين المعلنتين، ثم أكمل مرحلة مايكلسون.","Record the missing edges at the two stated distances, then complete the Michelson stage.");
+        }
+        stx.textContent=step47+"\n"+rec47+"\n"+T("اللي جاي: ","Next: ")+nxt47;
+      }
+    }
   };
   const paintAll=()=>{paintScene();paintState();paintLaserData(session);};
   session._lzPaint=paintAll;
