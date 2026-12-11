@@ -304,59 +304,52 @@ function spec2Extract(b,smp){
   return {ok:true,keys:keys,bothR:bothR,badCalib:false,d1:d1,d2:d2,dHat:dHat,dErr:dErr,lamA:lamA,lamB:lamB,eA:eA,eB:eB,score:score};
 }
 /* ---------- Exp 46 flagship scene: a realistic grating
-   spectrometer in a 720 x 500 workspace, in the manner of
-   experiment 62. The cartridges tray at the top left holds
-   the four grating cartridges of the turret, each keeping
-   its own recorded angles; the targets panel beside it
-   chooses which line and order the telescope view shows;
-   the circular telescope field at the top right shows the
-   lines of that order offset from the crosshair by exactly
-   the difference between their true angles and the standing
-   telescope angle. Below, the high-voltage supply switch is
-   tapped on the collimator, the mercury capsule glows with
-   the one lamp factor specGlowF, the grating stands tinted
-   with its cartridge colour at the centre of the full
-   circular scale, the telescope arm is dragged by hand
-   around the pivot on the 0.1 degree grid, the cartridge
-   turret at the right turns the next cartridge in when
-   tapped, and the magnified circle and vernier strip along
-   the bottom is drawn at the standing telescope angle
-   itself. Every line angle comes from the grating equation
-   through spec2Ang, the same formula the extraction uses. */
+   spectrometer in a 720 x 500 workspace, drawn with the
+   shared ORB_OPTICS_KIT from the shell (Optics Realism
+   Batch 6, the final optics batch), in the manner of
+   experiment 62. The mercury discharge lamp in its housing
+   at the left, fed by the high-voltage supply unit on the
+   shelf above it (the space the retired in-scene cartridge
+   tray and targets panel used to take: cartridge switching
+   lives in the dock sample popover and target selection in
+   the glass side menu, exposed through
+   session._orbMenuControls with the bench's own handlers;
+   the scene shows only the spectrometer and its
+   instruments), lights the collimator slit in the mercury
+   teal, flickering through its warm-up with the one lamp
+   factor specGlowF; the power switch on the housing is
+   tapped in the scene at its standing position. The
+   mounted grating stands in its frame, tinted with its
+   cartridge colour and engraved with its cartridge tag, on
+   the rotating table at the centre of the divided circle,
+   whose working sector keeps the bench's own 0 to 48 degree
+   scale geometry; the telescope arm is dragged by hand
+   around the same pivot on the 0.1 degree grid, its vernier
+   plate riding over the sector, and the magnified circle
+   and vernier strip along the bottom is drawn at the
+   standing telescope angle itself. The analog meter above
+   the circle reads the standing angle, and the telescope
+   field at the top right shows the lines of the chosen
+   order offset from the crosshair by exactly the difference
+   between their true angles and the standing telescope
+   angle, the white zero order among them. Every line angle
+   comes from the grating equation through spec2Ang, the
+   same formula the extraction uses. Scene drawing only:
+   hit areas, drag mapping, physics, gates and scoring live
+   outside this function and are untouched (the pointer
+   changes are that the retired tray, targets panel and
+   turret dial tap zones are gone with the panels; the dock
+   switches cartridges through the bench's own fitSample,
+   published as session._orbFitSample, and the side menu
+   drives the target, wired in the builder below). */
 function spec2SceneInner(b){
+  const OK=ORB_OPTICS_KIT,P="sp2";
   const smp=spec2Smp(b);
-  const P={x:352,y:296},rad=d=>d*Math.PI/180;
+  const Pt={x:352,y:296},rad=d=>d*Math.PI/180;
   const glow=specGlowF(b),warm=!!(b.power&&b.warm);
   const m=smp.target==="R2"?2:1,tKey=smp.target==="R1"||smp.target==="R2"?"R":(smp.target==="UA"?"A":"B");
   const lines=specLines(b),tLine=lines.find(l=>l.key===tKey);
-  const ex=spec2Extract(b,smp);
-  /* ----- cartridges tray (top left) ----- */
-  let trayRows="";
-  for(let s=0;s<4;s++){
-    const sm=b.samples[s],ry=46+s*29,fitted=s===b.ix;
-    const exS=spec2Extract(b,sm);
-    const cnt=["R1","R2","UA","UB"].filter(k=>sm.rec[k]!=null).length;
-    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):T("قراءات ","READINGS ")+cnt+"/4";
-    trayRows+=`
-    <g opacity="${fitted?0.45:1}">
-      <circle cx="44" cy="${ry+13}" r="10" fill="${LAB_SPEC.cartCols[sm.gi]}" stroke="#14171b" stroke-width="1"/>
-      <text x="44" y="${ry+17}" text-anchor="middle" font-size="9" font-weight="800" fill="#1f2937">G${s+1}</text>
-      <text x="62" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4">${T("خرطوشة المحزز ","Grating cartridge ")}G${s+1}</text>
-      <text x="312" y="${ry+17}" text-anchor="end" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
-    </g>`;
-  }
-  /* ----- targets panel (top centre) ----- */
-  let targetRows="";
-  ["R1","R2","UA","UB"].forEach((k,ti)=>{
-    const ry=46+ti*29,on=smp.target===k,done=smp.rec[k]!=null;
-    targetRows+=`
-    <g opacity="${on?0.5:1}">
-      <rect x="342" y="${ry+2}" width="176" height="24" rx="6" fill="${on?"#31404d":"#1c2127"}" stroke="${on?"#f0b93e":"#3c454f"}" stroke-width="1"/>
-      <text x="352" y="${ry+18}" font-size="10.5" font-weight="700" fill="#e8eef4">${specTargetName(k)}</text>
-      <text x="510" y="${ry+18}" text-anchor="end" font-size="10.5" font-weight="700" fill="${done?"#7ee2a0":"#8b96a1"}">${done?"✓":""}</text>
-    </g>`;
-  });
-  /* ----- telescope field view (top right) ----- */
+  /* ----- telescope field view (top right, geometry unchanged) ----- */
   let fieldInner="";
   if(glow>0){
     if(Math.abs(smp.ang)<=7.3){
@@ -374,40 +367,8 @@ function spec2SceneInner(b){
   }else{
     fieldInner=`<text x="620" y="90" text-anchor="middle" font-size="9" fill="#64748b">${T("المصباح مطفأ","LAMP OFF")}</text>`;
   }
-  /* ----- graduated circle ----- */
-  let ring="";
-  for(let a=0;a<360;a+=10){
-    const c=Math.cos(rad(a)),s=Math.sin(rad(a));
-    ring+=`<line x1="${(P.x+117*c).toFixed(1)}" y1="${(P.y-117*s).toFixed(1)}" x2="${(P.x+124*c).toFixed(1)}" y2="${(P.y-124*s).toFixed(1)}" stroke="#5b6672" stroke-width="0.7" opacity="0.35"/>`;
-  }
-  let scale="";
-  for(let a=0;a<=48;a+=2){
-    const c=Math.cos(rad(a)),s=Math.sin(rad(a));
-    const r1=a%10===0?110:115,r2=124;
-    scale+=`<line x1="${(P.x+r1*c).toFixed(1)}" y1="${(P.y-r1*s).toFixed(1)}" x2="${(P.x+r2*c).toFixed(1)}" y2="${(P.y-r2*s).toFixed(1)}" stroke="#aeb9c4" stroke-width="${a%10===0?1.3:0.8}"/>`;
-    if(a%10===0)scale+=`<text x="${(P.x+141*c).toFixed(1)}" y="${(P.y-141*s+3).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${a}</text>`;
-  }
-  /* ----- vernier plate on the telescope arm ----- */
-  let vplate="";
-  for(let f=-7;f<=7;f++){const c=Math.cos(rad(f)),s=Math.sin(rad(f));vplate+=`${f===-7?"M":"L"} ${(54.5*c).toFixed(1)} ${(-54.5*s).toFixed(1)} `;}
-  for(let f=7;f>=-7;f--){const c=Math.cos(rad(f)),s=Math.sin(rad(f));vplate+=`L ${(44*c).toFixed(1)} ${(-44*s).toFixed(1)} `;}
-  vplate+="Z";
-  let vernArm="";
-  for(let f=-5;f<=5;f++){
-    const c=Math.cos(rad(f)),s=Math.sin(rad(f)),r2=f===0?56:53;
-    vernArm+=`<line x1="${(45*c).toFixed(1)}" y1="${(-45*s).toFixed(1)}" x2="${(r2*c).toFixed(1)}" y2="${(-r2*s).toFixed(1)}" stroke="${f===0?"#f0b93e":"#e8eef4"}" stroke-width="${f===0?1.7:0.8}" opacity="0.9"/>`;
-  }
-  let ruling="";
-  for(let gy=-13;gy<=13;gy+=3.25)ruling+=`<line x1="${P.x-2.4}" y1="${(P.y+gy).toFixed(1)}" x2="${P.x+2.4}" y2="${(P.y+gy).toFixed(1)}" stroke="#0e1114" stroke-width="0.55" opacity="0.65"/>`;
-  /* ----- cartridge turret (right) ----- */
-  const TC={x:618,y:296};
-  let carts="";
-  for(let k=0;k<4;k++){
-    const a=rad(k*90),px=TC.x+30*Math.cos(a),py=TC.y+30*Math.sin(a);
-    carts+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="13" fill="${LAB_SPEC.cartCols[k]}" stroke="#14171b" stroke-width="1"/><text x="${px.toFixed(1)}" y="${(py+3).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" fill="#1f2937">G${k+1}</text>`;
-  }
-  const lampCol=!b.power?"#475569":(warm?"#fbbf24":"#57e389");
-  /* ----- magnified circle and vernier strip ----- */
+  /* ----- magnified circle and vernier strip, drawn at the
+     standing telescope angle (tick geometry unchanged) ----- */
   const base=Math.round(smp.ang*10);
   let stripTicks="";
   for(let k=-45;k<=45;k++){
@@ -424,30 +385,26 @@ function spec2SceneInner(b){
     if(j%5===0)vern+=`<text x="${x.toFixed(1)}" y="492" text-anchor="middle" font-size="8.5" fill="#8b96a1" font-family="ui-monospace,Menlo,Consolas,monospace">${j}</text>`;
   }
   const sel=b.sel||"tel";
-  const exEnd={x:P.x+196*Math.cos(rad(smp.ang)),y:P.y-196*Math.sin(rad(smp.ang))};
+  const exEnd={x:Pt.x+196*Math.cos(rad(smp.ang)),y:Pt.y-196*Math.sin(rad(smp.ang))};
   return `
-   <defs>
-    <linearGradient id="sp2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
-    <linearGradient id="sp2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c2"/><stop offset=".5" stop-color="#78828d"/><stop offset="1" stop-color="#59636e"/></linearGradient>
-    <clipPath id="sp2ViewClip"><rect x="552" y="44" width="136" height="84"/></clipPath>
-   </defs>
-   <rect x="0" y="0" width="720" height="500" fill="url(#sp2Bg)"/>
-   <rect x="0" y="424" width="720" height="76" fill="#22262c"/>
-   <rect x="0" y="424" width="720" height="4" fill="#39414b"/>
+   ${OK.defs(P)}
+   <defs><clipPath id="sp2ViewClip"><rect x="552" y="44" width="136" height="84"/></clipPath></defs>
+   <rect x="0" y="0" width="720" height="500" fill="url(#${P}-wall)"/>
+   <ellipse cx="360" cy="252" rx="350" ry="210" fill="url(#${P}-pool)"/>
+   <line x1="180" y1="0" x2="180" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <line x1="540" y1="0" x2="540" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <rect x="0" y="424" width="720" height="76" fill="url(#${P}-bench)"/>
+   <rect x="0" y="424" width="720" height="3" fill="#59636e" opacity=".7"/>
+   ${OK.cable({x1:72,y1:112,x2:44,y2:222,sag:20})}
+   <rect x="14" y="118" width="262" height="6" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
+   ${OK.lampSupply({p:P,x:20,y:16,w:248,h:96,on:b.power,label:T("وحدة تغذية مصباح الزئبق","Hg LAMP SUPPLY")})}
+   ${OK.meter({p:P,x:284,y:16,w:240,h:96,value:smp.ang,max:48,
+     label:T("زاوية التلسكوب","TELESCOPE ANGLE"),
+     zones:[[0,24,"#3d5a73"],[24,48,"#7a5a1e"]],
+     digital:b.power?("θ = "+smp.ang.toFixed(1)+"°"):"OFF",digCol:b.power?"#57e389":"#8b96a1",
+     foot:"m = "+m+" · LC 0.1°",footCol:"#f0b93e"})}
    <g>
-    <rect x="20" y="16" width="300" height="150" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="23" y="19" width="294" height="144" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-    <text x="170" y="37" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("خراطيش المحززات: اضغط للتركيب","GRATING CARTRIDGES: TAP TO FIT")}</text>
-    ${trayRows}
-   </g>
-   <g>
-    <rect x="332" y="16" width="196" height="150" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="430" y="37" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("الهدف: اضغط للاختيار","TARGET: TAP TO CHOOSE")}</text>
-    ${targetRows}
-   </g>
-   <g>
-    <rect x="540" y="16" width="160" height="150" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="552" y="44" width="136" height="84" fill="#10151b" stroke="#4a545f" stroke-width="1.6"/>
+    ${OK.screenFace({p:P,x:540,y:16,w:160,h:150,face:{x:552,y:44,w:136,h:84},faceCol:"#10151b"})}
     <g clip-path="url(#sp2ViewClip)">
       <rect x="552" y="44" width="136" height="84" fill="#1c2733"/>
       ${fieldInner}
@@ -458,57 +415,36 @@ function spec2SceneInner(b){
     <text x="620" y="146" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9fb0bd">${specTargetName(smp.target)}</text>
     <text x="620" y="159" text-anchor="middle" font-size="8.8" fill="#8b96a1">${T("الرتبة ","order ")}${m}</text>
    </g>
-   <circle cx="${P.x}" cy="${P.y}" r="128" fill="#20262d" stroke="#14171b" stroke-width="1.4"/>
-   ${ring}
-   ${scale}
-   <g opacity="${b.power?1:0.45}">
-     <rect x="30" y="${P.y-42}" width="38" height="17" rx="3" fill="#1c2127" stroke="#3c454f" stroke-width="1"/>
-     <circle cx="${b.power?60:38}" cy="${P.y-33.5}" r="5.5" fill="${b.power?"#57c98a":"#5b6672"}"/>
-     <text x="49" y="${P.y-48}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#9fb0bd">POWER · HV</text>
-     <rect x="30" y="${P.y-12}" width="118" height="22" rx="4" fill="url(#sp2Steel)" stroke="#0e1114" stroke-width="1.1"/>
-     <rect x="52" y="${P.y-7}" width="52" height="9" rx="4.5" fill="#5eead4" opacity="${(0.10+0.78*glow).toFixed(2)}"/>
-     <rect x="55" y="${P.y-3.9}" width="46" height="2.8" rx="1.4" fill="#5eead4" opacity="${(0.15+0.85*glow).toFixed(2)}"/>
-     <rect x="140" y="${P.y-9}" width="9" height="16" fill="#334155"/>
-     <circle cx="42" cy="${P.y-1}" r="3" fill="${lampCol}" opacity="${!b.power?0.55:(warm?(0.35+0.65*glow).toFixed(2):1)}"/>
-     <text x="89" y="${P.y+26}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المجمّع ومصباح الزئبق","collimator and mercury lamp")}</text>
+   ${OK.dividedCircle({p:P,x:Pt.x,y:Pt.y,r:128,
+     sector:{from:0,to:48,step:2,numEvery:10,rMaj:110,rMin:115,r2:124,rNum:141,fullStep:10,fullR1:117}})}
+   <g opacity="${b.power?1:0.75}">
+     ${OK.dischargeLamp({p:P,x:14,y:226,w:56,h:96,axisY:Pt.y,on:b.power,switchX:49,switchY:Pt.y-33,label:"Hg",tubeCol:"#5eead4",glowF:glow})}
+     ${OK.collimatorTube({p:P,x:64,y:Pt.y,len:88,on:b.power,slitCol:"#5eead4",slitF:glow})}
+     <text x="108" y="${Pt.y+30}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المُسدِّد","collimator")}</text>
    </g>
-   <line x1="152" y1="${P.y}" x2="${P.x-4}" y2="${P.y}" stroke="#e2e8f0" stroke-width="2.2" opacity="${(0.12+0.43*glow).toFixed(2)}"/>
-   <line x1="${P.x}" y1="${P.y}" x2="700" y2="${P.y}" stroke="#8b96a1" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.6"/>
-   <line x1="${P.x}" y1="${P.y}" x2="${exEnd.x.toFixed(1)}" y2="${exEnd.y.toFixed(1)}" stroke="${tLine.col}" stroke-width="3" opacity="0.45"/>
-   <circle cx="${P.x}" cy="${P.y}" r="62" fill="#2b323b" stroke="#4a545f" stroke-width="1.3"/>
-   <rect x="${P.x-3.2}" y="${P.y-15}" width="6.4" height="30" fill="url(#sp2Steel)" stroke="#0e1114" stroke-width="0.8"/>
-   <rect x="${P.x-3.2}" y="${P.y-15}" width="6.4" height="30" fill="${LAB_SPEC.cartCols[smp.gi]}" opacity="0.45"/>
-   ${ruling}
-   <text x="${P.x}" y="${P.y-74}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("محزز الحيود، خرطوشة ","diffraction grating, cartridge ")}G${b.ix+1}</text>
-   <g transform="translate(${P.x} ${P.y}) rotate(${(-smp.ang).toFixed(1)})">
-     <path d="${vplate}" fill="#39424c" stroke="#0e1114" stroke-width="0.8" opacity="0.95"/>
-     ${vernArm}
-     ${sel==="tel"?`<rect x="82" y="-17" width="122" height="34" rx="8" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
-     <rect x="24" y="-8" width="70" height="16" rx="5" fill="url(#sp2Steel)" stroke="#0e1114" stroke-width="1"/>
-     <rect x="94" y="-5" width="12" height="10" rx="2" fill="#334155"/>
-     <rect x="15" y="-4.5" width="9" height="9" rx="2" fill="#334155"/>
-     <polygon points="58,-3.5 67,0 58,3.5" fill="#f0b93e"/>
+   ${OK.spectrometerTable({p:P,x:Pt.x,y:Pt.y,r:62,angle:0})}
+   ${OK.gratingPlate({p:P,x:Pt.x,y:Pt.y,h:64,tint:LAB_SPEC.cartCols[smp.gi],stemY:Pt.y+56,rot:smp.ang*3})}
+   ${OK.plate({x:Pt.x,y:Pt.y-56,w:196,h:18,label:T("محزز الحيود · خرطوشة ","DIFFRACTION GRATING · ")+"G"+(b.ix+1),fs:9.5})}
+   ${b.power?`<g opacity="${(0.15+0.85*glow).toFixed(2)}">
+     ${OK.beam({x1:152,y1:Pt.y,x2:Pt.x-4,y2:Pt.y,color:"#c9f5ec",w:2})}
+     ${OK.beam({x1:Pt.x,y1:Pt.y,x2:exEnd.x,y2:exEnd.y,color:tLine.col,w:2.2})}
+   </g>`:""}
+   <line x1="${Pt.x}" y1="${Pt.y}" x2="700" y2="${Pt.y}" stroke="#8b96a1" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.6"/>
+   <g transform="rotate(${(-smp.ang).toFixed(1)} ${Pt.x} ${Pt.y})">
+     ${OK.telescopeTube({p:P,x:Pt.x+84,y:Pt.y,len:120,rot:smp.ang*4})}
+     ${sel==="tel"?`<rect x="${Pt.x+82}" y="${Pt.y-17}" width="122" height="34" rx="8" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
    </g>
-   <circle cx="${P.x}" cy="${P.y}" r="5" fill="#39424c" stroke="#0e1114" stroke-width="1.2"/>
-   <g>
-     <rect x="${P.x-64}" y="${P.y+76}" width="128" height="24" rx="5" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
-     <text x="${P.x}" y="${P.y+92}" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" font-family="ui-monospace,Menlo,Consolas,monospace">θ = ${smp.ang.toFixed(1)}°</text>
-   </g>
-   <text x="${TC.x}" y="${TC.y-64}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("مبدّل المحززات: اضغط القرص للتبديل","GRATING TURRET: TAP THE DIAL TO SWAP")}</text>
-   <g>
-     <circle cx="${TC.x}" cy="${TC.y}" r="50" fill="#242a31" stroke="#14171b" stroke-width="1.4"/>
-     <g transform="rotate(${(-90-b.ix*90).toFixed(0)} ${TC.x} ${TC.y})">${carts}<circle cx="${TC.x}" cy="${TC.y}" r="6" fill="#39424c" stroke="#0e1114" stroke-width="1.1"/></g>
-     <polygon points="${TC.x-6},${TC.y-60} ${TC.x+6},${TC.y-60} ${TC.x},${TC.y-52}" fill="#f0b93e" stroke="#0e1114" stroke-width="0.8"/>
-   </g>
-   <text x="${TC.x}" y="${TC.y+70}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المركّبة الآن: خرطوشة ","Fitted now: cartridge ")}G${b.ix+1}</text>
+   ${OK.knob({p:P,x:Pt.x,y:Pt.y,r:7,rot:smp.ang*2})}
    <g>
     <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("دائرة التلسكوب والورنية مكبرين · أصغر قراءة ","TELESCOPE CIRCLE AND VERNIER, MAGNIFIED · LC ")}<tspan dir="ltr">0.1°</tspan></text>
     <rect x="32" y="440" width="656" height="56" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <rect x="32" y="440" width="656" height="3" rx="1.5" fill="#ffffff" opacity=".06"/>
     <line x1="40" y1="466" x2="680" y2="466" stroke="#4a545f" stroke-width="1.4"/>
     ${stripTicks}
-    <rect x="358" y="467" width="66" height="23" rx="3" fill="#242a31" stroke="#4a545f" stroke-width="0.9"/>
+    <rect x="358" y="467" width="66" height="23" rx="3" fill="url(#${P}-foam)" stroke="#4a545f" stroke-width="0.9"/>
     ${vern}
     <line x1="360" y1="448" x2="360" y2="490" stroke="#57c98a" stroke-width="1.8"/>
+    ${OK.screw(44,452,2.4,30,P)}${OK.screw(676,452,2.4,115,P)}
    </g>`;
 }
 function buildSpecBench(session){
@@ -539,7 +475,7 @@ function buildSpecBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="specState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="specScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل مطياف المحزز: اسحب التلسكوب بيدك حول محور الدائرة المدرجة، واضغط مفتاح مصدر الجهد العالي على المجمّع، واضغط خراطيش المحززات والأهداف في المشهد، واضغط قرص المبدّل لتدوير الخرطوشة التالية، واستخدم الأسهم لتحريك التلسكوب","The grating spectrometer workspace: drag the telescope by hand around the pivot of the graduated circle, tap the high-voltage supply switch on the collimator, tap the grating cartridges and the targets in the scene, tap the turret dial to turn the next cartridge in, and use the arrow keys to move the telescope")}"><svg id="spec2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("مطياف محزز واقعي: مصدر جهد عالٍ بمفتاح على مجمّع فيه مصباح تفريغ زئبقي، وأربع خراطيش محززات على صينية، ومحزز على طاولته عند مركز دائرة مدرجة كاملة، وتلسكوب يدور فوقها بلوحة فيرنير، ومنظر تلسكوب بخطوط الطيف وشعيرة تصويب، وقرص مبدّل دوّار، ودائرة وورنية مكبران عند موضع التلسكوب نفسه","A realistic grating spectrometer: a high-voltage supply with its switch on a collimator holding a mercury discharge lamp, four grating cartridges on a tray, the grating on its table at the centre of a full graduated circle, a telescope turning over it with a vernier plate, a telescope view with the spectral lines and a crosshair, a rotary turret dial, and a magnified circle and vernier drawn at the standing telescope position")}"></svg></div>
+   <div class="lab-scene" id="specScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل مطياف المحزز: اسحب التلسكوب بيدك حول محور الدائرة المدرجة، واضغط مفتاح مصدر الجهد العالي على غلاف المصباح، وبدّل الخرطوشة من قائمة العينات في الدوك واختر الهدف من القائمة الجانبية، واستخدم الأسهم لتحريك التلسكوب","The grating spectrometer workspace: drag the telescope by hand around the pivot of the graduated circle, tap the high-voltage supply switch on the lamp housing, switch the cartridge from the dock sample popover and choose the target in the side menu, and use the arrow keys to move the telescope")}"><svg id="spec2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("مطياف محزز واقعي: مصباح تفريغ زئبقي في غلافه موصول بوحدة تغذية الجهد العالي، ومُسدِّد بشق، ومحزز مركّب في إطاره على طاولته الدوارة عند مركز دائرة مدرجة، وتلسكوب يدور فوقها بلوحة فيرنير، وعداد أنالوج لزاوية التلسكوب، ومنظر تلسكوب بخطوط الطيف وشعيرة تصويب، ودائرة وورنية مكبران عند موضع التلسكوب نفسه","A realistic grating spectrometer: a mercury discharge lamp in its housing wired to its high-voltage supply unit, a collimator with a slit, the mounted grating in its frame on its rotating table at the centre of a divided circle, a telescope turning over it with a vernier plate, an analog telescope angle meter, a telescope view with the spectral lines and a crosshair, and a magnified circle and vernier drawn at the standing telescope position")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="specTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="specRec" style="flex:1;min-height:52px"></button>
@@ -581,7 +517,7 @@ function buildSpecBench(session){
           nxt46=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
         }else if(!b.power){
           step46=T("الخطوة: ","Step: ")+id46+T("، تباعدها مخفي حتى استخراجها · مصدر الجهد العالي مطفأ والمصباح مظلم.",", its spacing hidden until its extraction · the high-voltage supply is off and the lamp is dark.");
-          nxt46=T("شغّل مصدر الجهد العالي بضغط مفتاحه على المجمّع في المشهد، وانتظر استقرار التفريغ.","Switch the high-voltage supply on by tapping its switch on the collimator in the scene, and wait for the discharge to settle.");
+          nxt46=T("شغّل مصدر الجهد العالي بضغط مفتاحه على غلاف المصباح في المشهد، وانتظر استقرار التفريغ.","Switch the high-voltage supply on by tapping its switch on the lamp housing in the scene, and wait for the discharge to settle.");
         }else if(b.warm){
           step46=T("الخطوة: ","Step: ")+id46+T(" · المصباح في إحمائه والخطوط تومض."," · the lamp is warming up and the lines flicker.");
           nxt46=T("انتظر حتى يستقر التفريغ وتثبت الخطوط، ثم حاذِ خط الهدف على الشعيرة.","Wait until the discharge settles and the lines are steady, then align the line of the target on the crosshair.");
@@ -629,15 +565,45 @@ function buildSpecBench(session){
     const sm=smp(),cnt=["R1","R2","UA","UB"].filter(k=>sm.rec[k]!=null).length;
     hint.textContent=T("ركّبت خرطوشة المحزز G"+(ix+1)+": زواياها المسجلة "+cnt+" من 4 محفوظة كما تركتها، وتحركت كل الخطوط إلى زواياها عند تباعد هذه الخرطوشة. زوايا الخراطيش الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You fitted grating cartridge G"+(ix+1)+": its recorded angles, "+cnt+" of 4, are preserved exactly as you left them, and every line moved to its angle at the spacing of this cartridge. The angles of the other cartridges are preserved exactly as they are and never mix.");
   };
+  /* Cartridge switching lives in the dock sample popover
+     only (Mohamed's correction, 2026-12-11): the room shell
+     calls this bench's own fitSample through the session,
+     never a tap zone inside the scene. */
+  session._orbFitSample=fitSample;
+  /* Contextual controls for the side menu (Mohamed's menu
+     direction): target selection with the recorded angle of
+     each line, and the mounted cartridge's data, with the
+     same target state the retired targets panel set. */
+  session._orbMenuControls=()=>{
+    const sm=smp();
+    const cnt=["R1","R2","UA","UB"].filter(k=>sm.rec[k]!=null).length;
+    return [
+      {title:T("الهدف","Target"),
+       options:["R1","R2","UA","UB"].map(k=>({
+         label:specTargetName(k),
+         sub:sm.rec[k]!=null?("θ = "+sm.rec[k].toFixed(1)+"° ✓"):T("لم تُسجّل بعد","not recorded yet"),
+         on:sm.target===k})),
+       pick:i=>{
+         if(session.finished)return;
+         const k=["R1","R2","UA","UB"][i];
+         if(k!==sm.target){sm.target=k;paintAll();}
+       }},
+      {title:T("الخرطوشة المركّبة","Mounted cartridge"),
+       lines:[T("خرطوشة المحزز ","Grating cartridge ")+"G"+(b.ix+1)+"/4",
+         "θ = "+sm.ang.toFixed(1)+"° · "+specTargetName(sm.target),
+         T("الزوايا المسجلة ","Angles recorded ")+cnt+"/4"]}
+    ];
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#specTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#specTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
      persistent SVG root and hit test by coordinates through a
      letterbox aware transform, so the rAF throttled repaints
      (which replace only the inner content) never drop a drag
-     or its pointer capture. Taps on the tray, the targets,
-     the power switch and the turret act at pointerdown
-     themselves. Drag state is tracked by pointerId and is
+     or its pointer capture. The tap on the power switch acts
+     at pointerdown itself; cartridge and target selection
+     live in the dock and the side menu (Optics Realism
+     Batch 6). Drag state is tracked by pointerId and is
      cleared on that pointer's pointerup or pointercancel;
      a move never cancels it. */
   let drag=null,rafPend=false;
@@ -648,23 +614,12 @@ function buildSpecBench(session){
     const ox=(r.width-720*s)/2,oy=(r.height-500*s)/2;
     return {x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};
   };
-  const P={x:352,y:296},TC={x:618,y:296};
+  const P={x:352,y:296};
   const ptAng=p=>Math.atan2(-(p.y-P.y),p.x-P.x)*180/Math.PI;
   const setAng=v=>{smp().ang=Math.max(0,Math.min(48,Math.round(v*10)/10));};
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e),sm=smp();
-    if(p.x>=20&&p.x<=320&&p.y>=44&&p.y<=162){
-      const row=Math.max(0,Math.min(3,Math.floor((p.y-46)/29)));
-      if(row!==b.ix)fitSample(row);
-      return;
-    }
-    if(p.x>=332&&p.x<=528&&p.y>=44&&p.y<=162){
-      const row=Math.max(0,Math.min(3,Math.floor((p.y-46)/29)));
-      const k=["R1","R2","UA","UB"][row];
-      if(k!==sm.target){sm.target=k;paintAll();}
-      return;
-    }
     if(Math.hypot(p.x-49,p.y-(P.y-33))<=24){
       b.power=!b.power;
       if(b.power){startWarm();hint.textContent=T("يعمل مصدر الجهد العالي: المصباح يُشعِل تفريغه ويومض أثناء الإحماء، فانتظر حتى تستقر الخطوط قبل أي تسجيل.","The high-voltage supply is on: the lamp is striking its discharge and flickering through its warm-up, so wait until the lines settle before any recording.");}
@@ -672,7 +627,6 @@ function buildSpecBench(session){
       paintAll();
       return;
     }
-    if(Math.hypot(p.x-TC.x,p.y-TC.y)<=54){fitSample((b.ix+1)%4);return;}
     const distC=Math.hypot(p.x-P.x,p.y-P.y),a0=ptAng(p);
     if(distC>=58&&distC<=218&&a0>=-12&&a0<=60){
       /* The telescope drag starts from the standing angle, so
@@ -725,7 +679,7 @@ function buildSpecBench(session){
   q("#specRec").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     settleWarm();
-    if(!b.power){hint.textContent=T("مصدر الجهد العالي مطفأ: شغّله بضغط مفتاحه على المجمّع في المشهد أولًا، فمن غير جهد عالٍ لا يتوهج المصباح ولا تُرى الخطوط ولا تسجيل.","The high-voltage supply is off: switch it on by tapping its switch on the collimator in the scene first; with no high voltage the lamp does not glow, no lines are seen and recording is disabled.");paintAll();return;}
+    if(!b.power){hint.textContent=T("مصدر الجهد العالي مطفأ: شغّله بضغط مفتاحه على غلاف المصباح في المشهد أولًا، فمن غير جهد عالٍ لا يتوهج المصباح ولا تُرى الخطوط ولا تسجيل.","The high-voltage supply is off: switch it on by tapping its switch on the lamp housing in the scene first; with no high voltage the lamp does not glow, no lines are seen and recording is disabled.");paintAll();return;}
     if(b.warm){hint.textContent=T("المصباح ما زال في إحمائه: الخطوط تومض ومركزها غير ثابت بعد، فأي زاوية الآن ليست قراءة. انتظر حتى تستقر الخطوط ثم حاذِ وسجّل.","The lamp is still warming up: the lines flicker and their centre is not steady yet, so any angle now is not a reading. Wait until the lines settle, then align and record.");paintAll();return;}
     /* Displayed equals stored equals scored: the recorded
        angle is the standing telescope angle itself, already
@@ -737,7 +691,7 @@ function buildSpecBench(session){
     sm.rec[sm.target]=Math.round(sm.ang*10)/10;
     paintAll();
     const ex=spec2Extract(b,sm);
-    hint.textContent=ex.ok?T("سُجّلت الزاوية واكتملت زوايا هذه الخرطوشة الأربع: معايرتها واستخراجها مفتوحان أسفل مساحة العمل.","Angle recorded, and the four angles of this cartridge are complete: its calibration and extraction are open below the workspace."):T("سُجّلت زاوية الخط في جدول هذه الخرطوشة. اختر الهدف التالي من لوحة الأهداف وحاذِ خطه على الشعيرة وسجّله.","The angle of the line is recorded in the table of this cartridge. Choose the next target from the targets panel, align its line on the crosshair, and record it.");
+    hint.textContent=ex.ok?T("سُجّلت الزاوية واكتملت زوايا هذه الخرطوشة الأربع: معايرتها واستخراجها مفتوحان أسفل مساحة العمل.","Angle recorded, and the four angles of this cartridge are complete: its calibration and extraction are open below the workspace."):T("سُجّلت زاوية الخط في جدول هذه الخرطوشة. اختر الهدف التالي من القائمة الجانبية وحاذِ خطه على الشعيرة وسجّله.","The angle of the line is recorded in the table of this cartridge. Choose the next target in the side menu, align its line on the crosshair, and record it.");
   };
   paintAll();
   if(b.power&&b.warm)startWarm();
@@ -762,7 +716,7 @@ function paintSpec2Data(session){
   /* ----- graph and extraction below the workspace ----- */
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T("خرطوشة المحزز ","grating cartridge ")}G${b.ix+1}${T(" : جا زواياك مقابل الرتبة، وخط المعايرة من تباعدك المعايَر"," : the sines of your angles against order, and the calibration line from your calibrated spacing")}</h3>`;
   if(!ex.keys.length){
-    out+=`<p class="small" style="margin:8px 0 0">${T("لا زوايا مسجلة بعد لهذه الخرطوشة: شغّل مصدر الجهد العالي من مفتاحه على المجمّع وانتظر استقرار الخطوط، ثم اختر هدفًا وحاذِ خطه على شعيرة التصويب وسجّل زاويته من الدائرة والورنية المكبرين.","No angles recorded yet for this cartridge: switch the high-voltage supply on at its switch on the collimator and wait for the lines to settle, then choose a target, align its line on the crosshair, and record its angle from the magnified circle and vernier.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("لا زوايا مسجلة بعد لهذه الخرطوشة: شغّل مصدر الجهد العالي من مفتاحه على غلاف المصباح وانتظر استقرار الخطوط، ثم اختر هدفًا وحاذِ خطه على شعيرة التصويب وسجّل زاويته من الدائرة والورنية المكبرين.","No angles recorded yet for this cartridge: switch the high-voltage supply on at its switch on the lamp housing and wait for the lines to settle, then choose a target, align its line on the crosshair, and record its angle from the magnified circle and vernier.")}</p>`;
     pD.innerHTML=out;return;
   }
   const rad=Math.PI/180;

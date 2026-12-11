@@ -168,23 +168,23 @@ function polScaleSVG(a){
     if(x<16||x>344)continue;
     const is10=v%10===0,is5=!is10&&v%5===0;
     const h=is10?16:is5?11:7;
-    ticks+=`<line x1="${x.toFixed(1)}" y1="284" x2="${x.toFixed(1)}" y2="${284-h}" stroke="var(--ink)" stroke-width="${is10?1.4:0.8}"/>`;
-    if(is10)ticks+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="262" text-anchor="middle" style="font-size:9px" dir="ltr">${v}</text>`;
+    ticks+=`<line x1="${x.toFixed(1)}" y1="284" x2="${x.toFixed(1)}" y2="${284-h}" stroke="#d7dee6" stroke-width="${is10?1.4:0.8}"/>`;
+    if(is10)ticks+=`<text fill="#aeb9c4" font-size="9.5" x="${x.toFixed(1)}" y="262" text-anchor="middle" style="font-size:9px" dir="ltr">${v}</text>`;
   }
   let vern="";
   for(let j=0;j<=10;j++){
     const x=cx+j*8.1,h=j%5===0?13:8;
-    vern+=`<line x1="${x.toFixed(1)}" y1="288" x2="${x.toFixed(1)}" y2="${288+h}" stroke="var(--ink)" stroke-width="${j%5===0?1.3:0.8}"/>`;
-    if(j%5===0)vern+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="318" text-anchor="middle" style="font-size:9px" dir="ltr">${j}</text>`;
+    vern+=`<line x1="${x.toFixed(1)}" y1="288" x2="${x.toFixed(1)}" y2="${288+h}" stroke="#d7dee6" stroke-width="${j%5===0?1.3:0.8}"/>`;
+    if(j%5===0)vern+=`<text fill="#aeb9c4" font-size="9.5" x="${x.toFixed(1)}" y="318" text-anchor="middle" style="font-size:9px" dir="ltr">${j}</text>`;
   }
-  return `<text class="ins-num-sm" x="16" y="248">${T("المقياس الدائري والورنية مكبرين:","The circular scale and vernier, magnified:")}</text>
-   <line x1="16" y1="284" x2="344" y2="284" stroke="var(--ink)" stroke-width="1.6"/>
+  return `<text fill="#aeb9c4" font-size="9.5" x="16" y="248">${T("المقياس الدائري والورنية مكبرين:","The circular scale and vernier, magnified:")}</text>
+   <line x1="16" y1="284" x2="344" y2="284" stroke="#d7dee6" stroke-width="1.6"/>
    ${ticks}
-   <rect x="${cx-4}" y="286" width="85" height="19" fill="var(--surface2)" stroke="var(--ink)" stroke-width="0.9"/>
+   <rect x="${cx-4}" y="286" width="85" height="19" fill="var(--surface2)" stroke="#d7dee6" stroke-width="0.9"/>
    ${vern}
-   <line x1="${cx}" y1="266" x2="${cx}" y2="306" stroke="var(--teal)" stroke-width="1.6"/>
-   <text class="ins-num-sm" x="16" y="334">${T("أقسام المقياس درجة واحدة · الورنية 10 أقسام في 9 درجات","Main scale 1° · vernier 10 divisions in 9°")}</text>
-   <text class="ins-num-sm" x="344" y="334" text-anchor="end" dir="ltr">LC = 0.1°</text>`;
+   <line x1="${cx}" y1="266" x2="${cx}" y2="306" stroke="#2dd4bf" stroke-width="1.6"/>
+   <text fill="#aeb9c4" font-size="9.5" x="16" y="334">${T("أقسام المقياس درجة واحدة · الورنية 10 أقسام في 9 درجات","Main scale 1° · vernier 10 divisions in 9°")}</text>
+   <text fill="#aeb9c4" font-size="9.5" x="344" y="334" text-anchor="end" dir="ltr">LC = 0.1°</text>`;
 }
 /* ============================================================
    EXP 87 REBUILT to the flagship realistic bench paradigm
@@ -235,96 +235,116 @@ function polScaleSVG(a){
    shipped ones.
    ============================================================ */
 function pl87Sol(b){return b.sols[b.ix||0];}
+/* ---------- Exp 87 flagship scene: a realistic
+   polarimeter in a 720 x 560 workspace, drawn with the
+   shared ORB_OPTICS_KIT from the shell (Optics Realism
+   Batch 6, the final optics batch). The sodium lamp stands
+   cabled to its supply at the top left, in the space the
+   retired in-scene solutions tray and flasks panel used to
+   take: solution switching lives in the dock sample popover
+   and filling the tube and clearing the air bubble live in
+   the glass side menu, exposed through
+   session._orbMenuControls with the bench's own handlers;
+   the scene shows only the apparatus and its instruments.
+   The sodium discharge lamp with its amber tube feeds the
+   fixed polarizer disc, the glass sample tube of stated
+   length on its supports (water blue, sugar amber, the
+   trapped air bubble drawn where it sits in the light
+   path), the analyser disc with its hatched polarizing
+   film, transmission axis, engraved degree ring and the
+   rim step arrows, dragged by hand around its centre, and
+   the eyepiece field of view whose brightness is the Malus
+   fraction of polState itself. The analog meter at the top
+   is the brightness indicator, reading the same percent
+   the field is painted with, lowest at the darkest point.
+   Below the bench the magnified circular scale and vernier
+   stand on their instrument panel at the standing analyser
+   position, geometry exactly as shipped. Every value comes
+   from polState, the same formula the gates read. Scene
+   drawing only: hit areas, drag mapping, physics, gates
+   and scoring live outside this function and are untouched
+   (the pointer changes are that the retired tray, flasks
+   panel and bubble pad tap zones are gone with the panels;
+   the dock switches solutions through the bench's own
+   fitSol, published as session._orbFitSample, and the side
+   menu drives the fill and the bubble clearing, wired in
+   the builder below). */
 function pl87SceneInner(b){
+  const OK=ORB_OPTICS_KIT,P="pol2";
   const sol=pl87Sol(b),st=polState(sol);
   const solNames=["A","B","C"];
   const tubeName=sol.tubeC>0
     ?T("محلول سكر تركيزه ","Sugar solution of concentration ")+polFmt2(sol.tubeC)+" g/mL"
     :T("ماء مقطر","Distilled water");
-  /* ----- solutions tray and flasks panel ----- */
-  let tray=`<rect x="14" y="14" width="286" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
-  tray+=`<text class="ins-num-sm" x="26" y="33">${T("محاليل السكر المعدّة (اضغط محلولًا لتركيبه)","Prepared sugar solutions (tap one to fit it)")}</text>`;
-  b.sols.forEach((ss,i)=>{
-    const ex=polExtract(ss.runs),y=40+i*26,sel=i===(b.ix||0);
-    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="var(--amber)" opacity="${sel?0.28:0.05}"/>`;
-    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?1.8:1}"/>`;
-    tray+=`<circle cx="38" cy="${y+12}" r="6" fill="${ss.zeroRec!=null?"#4ade80":"#64748b"}" stroke="var(--ink)" stroke-width="0.8"/>`;
-    tray+=`<text class="ins-num" x="52" y="${y+16}">${T("محلول","Solution")} ${solNames[i]}</text>`;
-    tray+=`<text class="ins-num-sm" x="284" y="${y+16}" text-anchor="end">${ss.zeroRec==null?T("الصفر لم يُؤخذ","zero not taken"):T("الصفر ","")+polFmt1(ss.zeroRec)+"°"} · ${ex.gates.counted}/5${T(" محسوبة"," counted")}${ex.ok?T(" · اكتمل"," · done"):""}</text>`;
-  });
-  let fl=`<rect x="314" y="14" width="392" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
-  fl+=`<text class="ins-num-sm" x="326" y="33">${T("القوارير المعدّة (اضغط قارورة لملء الأنبوبة منها)","Prepared flasks (tap a flask to fill the tube from it)")}</text>`;
-  const flaskC=[0].concat(LAB_POL.CONCS);
-  flaskC.forEach((c,i)=>{
-    const cx=348+i*54.6,on=Math.abs(sol.tubeC-c)<1e-9;
-    const liq=c===0?"#8ecae6":"#f2b33d";
-    fl+=`<rect x="${(cx-24).toFixed(1)}" y="40" width="48" height="68" rx="7" fill="var(--amber)" opacity="${on?0.25:0}"/><rect x="${(cx-24).toFixed(1)}" y="40" width="48" height="68" rx="7" fill="none" stroke="${on?"var(--amber)":"var(--line)"}" stroke-width="${on?1.8:1}"/>`;
-    fl+=`<rect x="${(cx-6).toFixed(1)}" y="46" width="12" height="10" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1"/>`;
-    fl+=`<rect x="${(cx-15).toFixed(1)}" y="56" width="30" height="38" rx="5" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.2"/>`;
-    fl+=`<rect x="${(cx-13).toFixed(1)}" y="68" width="26" height="24" rx="4" fill="${liq}" opacity="0.65"/>`;
-    fl+=`<text class="ins-num-sm" x="${cx.toFixed(1)}" y="106" text-anchor="middle" ${c>0?"dir=\"ltr\"":""}>${c===0?T("ماء","Water"):polFmt2(c)}</text>`;
-  });
-  /* ----- the polarimeter bench ----- */
   const th=sol.a*Math.PI/180,dx=(40*Math.sin(th)).toFixed(1),dy=(40*Math.cos(th)).toFixed(1);
-  const liqFill=sol.tubeC>0?"#f2b33d":"#8ecae6";
-  let knurl="";
-  for(let a=0;a<360;a+=20){
-    const rad=(a+sol.a)*Math.PI/180;
-    knurl+=`<line x1="${(548+45*Math.sin(rad)).toFixed(1)}" y1="${(248-45*Math.cos(rad)).toFixed(1)}" x2="${(548+50*Math.sin(rad)).toFixed(1)}" y2="${(248-50*Math.cos(rad)).toFixed(1)}" stroke="var(--muted)" stroke-width="1.8"/>`;
+  /* ----- analyser degree ring (bench drawn) ----- */
+  let ring="";
+  for(let d=0;d<180;d+=10){
+    const a=d*Math.PI/180,sn=Math.sin(a),cs=Math.cos(a),long=d%45===0;
+    const r1=54,r2=long?60:57;
+    ring+=`<line x1="${(548+r1*sn).toFixed(1)}" y1="${(248-r1*cs).toFixed(1)}" x2="${(548+r2*sn).toFixed(1)}" y2="${(248-r2*cs).toFixed(1)}" stroke="#aeb9c4" stroke-width="${long?1.4:0.8}"/>`;
+    ring+=`<line x1="${(548-r1*sn).toFixed(1)}" y1="${(248+r1*cs).toFixed(1)}" x2="${(548-r2*sn).toFixed(1)}" y2="${(248+r2*cs).toFixed(1)}" stroke="#aeb9c4" stroke-width="${long?1.4:0.8}"/>`;
   }
-  let s1=`<text class="ins-num" x="26" y="140">${T("البولاريمتر: طارد أظلم نقطة للمجال بتدوير المحلّل بيدك","The polarimeter: hunt the darkest point of the field by rotating the analyzer by hand")}</text>`;
-  s1+=`<text class="ins-num-sm" x="26" y="163">${T("اسحب قرص المحلّل حول مركزه، واقرأ زاويته على المقياس والورنية المكبرين أسفل المشهد، وللاقتراب الأخير اضغط سهمَي حافة القرص خطوة 0.1 درجة في كل ضغطة (الأيمن يزيد الزاوية والأيسر ينقصها)، أو اضغط القرص لتحديده ثم اضبطه بأسهم لوحة المفاتيح 0.1 درجة في كل ضغطة","Drag the analyzer disc around its centre, and read its angle on the magnified scale and vernier below the scene; for the final approach, tap the step arrows on the rim of the disc, 0.1 degree per tap (the right arrow increases the angle and the left arrow decreases it), or tap the disc to select it, then nudge it with the keyboard arrow keys, 0.1 degree per press")}</text>`;
-  s1+=`<polygon points="86,240 104,238 104,258 86,256" fill="#fde68a" opacity="0.30"/>
-   <polygon points="128,241 148,241 148,255 128,255" fill="#fde68a" opacity="0.22"/>
-   <polygon points="440,241 500,241 500,255 440,255" fill="#ffd968" opacity="${(0.05+0.25*(1-st.malus)).toFixed(2)}"/>
-   <rect x="34" y="216" width="46" height="54" rx="4" fill="#f6c453" stroke="var(--ink)" stroke-width="1.4"/>
-   <g stroke="#c98f3d" stroke-width="1.6"><line x1="82" y1="226" x2="92" y2="226"/><line x1="82" y1="238" x2="92" y2="238"/><line x1="82" y1="250" x2="92" y2="250"/></g>
-   <rect class="ins-metal" x="52" y="270" width="10" height="62"/>
-   <rect class="ins-metal" x="38" y="330" width="38" height="6" rx="2"/>
-   <text class="ins-num-sm" x="57" y="204" text-anchor="middle">${T("مصدر الضوء","Source")}</text>
-   <rect x="106" y="212" width="18" height="72" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.4"/>
-   <line x1="115" y1="220" x2="115" y2="276" stroke="var(--ink)" stroke-width="1.8"/>
-   <rect class="ins-metal" x="111" y="284" width="8" height="48"/>
-   <rect class="ins-metal" x="99" y="330" width="32" height="6" rx="2"/>
-   <text class="ins-num-sm" x="115" y="204" text-anchor="middle">${T("المستقطِب","Polarizer")}</text>
-   <rect x="148" y="230" width="292" height="36" rx="14" fill="${liqFill}" opacity="0.45" stroke="var(--ink)" stroke-width="1.6"/>
-   <rect x="142" y="226" width="10" height="44" rx="3" class="ins-metal"/>
-   <rect x="436" y="226" width="10" height="44" rx="3" class="ins-metal"/>
-   <rect class="ins-metal" x="200" y="266" width="8" height="66"/>
-   <rect class="ins-metal" x="380" y="266" width="8" height="66"/>
-   <rect class="ins-metal" x="180" y="330" width="228" height="6" rx="2"/>
-   ${sol.bubble?`<ellipse cx="255" cy="248" rx="17" ry="6.5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.1"/><text class="ins-num-sm" x="255" y="218" text-anchor="middle">${T("فقاعة هواء","Air bubble")}</text>`:""}
-   <text class="ins-num-sm" x="294" y="292" text-anchor="middle">${T("أنبوبة العينة l = 2 dm: ","Sample tube l = 2 dm: ")}${tubeName}</text>
-   <rect x="150" y="302" width="288" height="10" rx="5" fill="var(--surface2)" stroke="var(--ink)" stroke-width="0.8"/>
-   <rect x="150" y="302" width="${(288*st.ind/100).toFixed(1)}" height="10" rx="5" fill="${st.inTol&&!sol.bubble?"var(--teal)":"#d64545"}"/>
-   <text class="ins-num-sm" x="446" y="311" dir="ltr">${st.ind} %</text>
-   <text class="ins-num-sm" x="150" y="330">${T("سطوع مجال الرؤية الآن (يبلغ أدناه عند أظلم نقطة)","Brightness of the field of view now (lowest at the darkest point)")}</text>
-   <circle cx="548" cy="248" r="52" class="b13-body"/>
-   <circle cx="548" cy="248" r="46" fill="var(--surface2)" stroke="var(--line)" stroke-width="1"/>
-   ${knurl}
-   <line x1="${(548-(+dx)).toFixed(1)}" y1="${(248+(+dy)).toFixed(1)}" x2="${(548+(+dx)).toFixed(1)}" y2="${(248-(+dy)).toFixed(1)}" stroke="var(--teal)" stroke-width="2.6"/>
-   <circle cx="548" cy="248" r="4.4" class="ins-hub"/>
-   ${b.sel==="ana"?`<circle cx="548" cy="248" r="57" fill="none" stroke="var(--teal)" stroke-width="1.6" stroke-dasharray="5 4"/>`:""}
-   <rect x="499" y="233" width="26" height="30" rx="8" fill="var(--teal)" opacity="0.16"/>
-   <rect x="499" y="233" width="26" height="30" rx="8" fill="none" stroke="var(--teal)" stroke-width="1.3"/>
-   <polyline points="517,240 508,248 517,256" fill="none" stroke="var(--teal)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-   <rect x="571" y="233" width="26" height="30" rx="8" fill="var(--teal)" opacity="0.16"/>
-   <rect x="571" y="233" width="26" height="30" rx="8" fill="none" stroke="var(--teal)" stroke-width="1.3"/>
-   <polyline points="579,240 588,248 579,256" fill="none" stroke="var(--teal)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-   <rect class="ins-metal" x="542" y="300" width="12" height="32"/>
-   <rect class="ins-metal" x="528" y="330" width="40" height="6" rx="2"/>
-   <text class="ins-num-sm" x="548" y="322" text-anchor="middle">${T("المحلّل: اسحب قرصه واضغط سهمَي الحافة","Analyser: drag its dial, tap the rim arrows")}</text>
-   <circle cx="662" cy="248" r="34" fill="#232830" stroke="var(--ink)" stroke-width="1.6"/>
-   <circle cx="662" cy="248" r="34" fill="#ffd968" opacity="${st.malus.toFixed(3)}"/>
-   <rect class="ins-metal" x="658" y="282" width="8" height="50"/>
-   <rect class="ins-metal" x="646" y="330" width="32" height="6" rx="2"/>
-   <text class="ins-num-sm" x="676" y="322" text-anchor="middle">${T("مجال الرؤية","Field of view")}</text>
-   ${sol.bubble?`<rect x="470" y="366" width="236" height="36" rx="9" fill="var(--amber)" opacity="0.18"/><rect x="470" y="366" width="236" height="36" rx="9" fill="none" stroke="var(--amber)" stroke-width="1.6"/><text class="ins-num" x="588" y="389" text-anchor="middle">${T("إزالة فقاعة الهواء من الأنبوبة","Clear the air bubble from the tube")}</text>`:""}
-   <rect class="b13-bench" x="0" y="340" width="720" height="8"/>
-   <rect class="b13-benchfront" x="0" y="348" width="720" height="12"/>
-   <text class="ins-num-sm" x="360" y="416" text-anchor="middle">${T("اقرأ الزاوية بعينك: قيمة المقياس الرئيسي قبل صفر الورنية (الخط الأخضر)، ثم أضف رقم قسم الورنية المنطبق مضروبًا في 0.1 درجة","Read with your eye: main scale value before the vernier zero (teal line), plus the coinciding vernier division × 0.1°")}</text>
+  [0,45,90,135].forEach(d=>{
+    const a=d*Math.PI/180;
+    ring+=`<text x="${(548+70*Math.sin(a)).toFixed(1)}" y="${(252-70*Math.cos(a)).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${d}</text>`;
+  });
+  return `
+   ${OK.defs(P)}
+   <defs>
+    <clipPath id="pol2PolClip"><circle cx="115" cy="248" r="32"/></clipPath>
+    <clipPath id="pol2AnaClip"><circle cx="548" cy="248" r="46"/></clipPath>
+    <clipPath id="pol2ViewClip"><circle cx="662" cy="248" r="34"/></clipPath>
+   </defs>
+   <rect x="0" y="0" width="720" height="560" fill="url(#${P}-wall)"/>
+   <ellipse cx="360" cy="280" rx="350" ry="260" fill="url(#${P}-pool)"/>
+   <line x1="180" y1="0" x2="180" y2="340" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <line x1="540" y1="0" x2="540" y2="340" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <rect x="0" y="340" width="720" height="220" fill="url(#${P}-bench)"/>
+   <rect x="0" y="340" width="720" height="3" fill="#59636e" opacity=".7"/>
+   ${OK.cable({x1:120,y1:94,x2:54,y2:196,sag:34})}
+   ${OK.psu({p:P,x:20,y:14,w:150,h:80,on:true,label:"Na LAMP SUPPLY"})}
+   ${OK.meter({p:P,x:186,y:14,w:514,h:96,value:st.ind,max:100,
+     label:T("سطوع مجال الرؤية","FIELD BRIGHTNESS"),
+     zones:[[0,10,"#2e6b4f"],[10,100,"#7a5a1e"]],
+     digital:st.ind+" %",digCol:st.inTol&&!sol.bubble?"#57e389":"#f0b93e",
+     foot:T("الأنبوبة: ","TUBE: ")+tubeName+" · l = 2 dm",footCol:"#f0b93e"})}
+   <text x="26" y="140" font-size="11" font-weight="700" fill="#d7dee6">${T("البولاريمتر: طارد أظلم نقطة للمجال بتدوير المحلّل بيدك","The polarimeter: hunt the darkest point of the field by rotating the analyzer by hand")}</text>
+   <polygon points="82,240 86,239 86,257 82,256" fill="#fde68a" opacity="0.35"/>
+   <polygon points="147,241 148,241 148,255 147,255" fill="#fde68a" opacity="0.3"/>
+   <polygon points="440,241 502,241 502,255 440,255" fill="#ffd968" opacity="${(0.05+0.25*(1-st.malus)).toFixed(2)}"/>
+   ${OK.dischargeLamp({p:P,x:26,y:196,w:56,h:104,axisY:248,on:true,label:"Na",tubeCol:"#fbbf24",glowF:1,baseY:340})}
+   <text x="54" y="188" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("مصدر ضوء الصوديوم","Sodium source")}</text>
+   ${OK.polarizerDisc({p:P,x:115,y:248,r:32,ang:0,stemY:330,clipId:"pol2PolClip"})}
+   <text x="115" y="204" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المستقطِب","Polarizer")}</text>
+   ${OK.sampleTube({p:P,x0:148,x1:440,y:248,h:36,
+     liquidCol:sol.tubeC>0?"#f59e0b":"#38bdf8",
+     bubble:!!sol.bubble,bubbleX:255,baseY:330})}
+   ${sol.bubble?`<text x="255" y="218" text-anchor="middle" font-size="9.5" font-weight="700" fill="#f0b93e">${T("فقاعة هواء","Air bubble")}</text>`:""}
+   <text x="294" y="322" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("أنبوبة العينة l = 2 dm: ","Sample tube l = 2 dm: ")}${tubeName}</text>
+   ${ring}
+   ${OK.polarizerDisc({p:P,x:548,y:248,r:46,ang:sol.a,pointerR:52,selected:b.sel==="ana",stemY:330,clipId:"pol2AnaClip"})}
+   <line x1="${(548-(+dx)).toFixed(1)}" y1="${(248+(+dy)).toFixed(1)}" x2="${(548+(+dx)).toFixed(1)}" y2="${(248-(+dy)).toFixed(1)}" stroke="#2dd4bf" stroke-width="2.6"/>
+   <circle cx="548" cy="248" r="4.4" fill="url(#${P}-steel)" stroke="#0e1114" stroke-width="1"/>
+   <g>
+     <rect x="499" y="233" width="26" height="30" rx="8" fill="#2dd4bf" opacity="0.16"/>
+     <rect x="499" y="233" width="26" height="30" rx="8" fill="none" stroke="#2dd4bf" stroke-width="1.3"/>
+     <polyline points="517,240 508,248 517,256" fill="none" stroke="#2dd4bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+     <rect x="571" y="233" width="26" height="30" rx="8" fill="#2dd4bf" opacity="0.16"/>
+     <rect x="571" y="233" width="26" height="30" rx="8" fill="none" stroke="#2dd4bf" stroke-width="1.3"/>
+     <polyline points="579,240 588,248 579,256" fill="none" stroke="#2dd4bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+   </g>
+   <text x="548" y="322" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المحلّل: اسحب القرص واضغط السهمين","Analyser: drag dial, tap arrows")}</text>
+   ${OK.eyepieceView({p:P,cx:662,cy:248,r:34,clipId:"pol2ViewClip",
+     inner:`<circle cx="662" cy="248" r="34" fill="#ffd968" opacity="${st.malus.toFixed(3)}"/>`})}
+   ${OK.stem({p:P,x:662,y0:288,y1:330})}
+   <ellipse cx="662" cy="330" rx="17" ry="4.4" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
+   <text x="662" y="322" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("مجال الرؤية","Field of view")}</text>
+   <text x="360" y="410" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("اقرأ الزاوية بعينك: قيمة المقياس الرئيسي قبل صفر الورنية (الخط الأخضر)، ثم أضف رقم قسم الورنية المنطبق مضروبًا في 0.1 درجة","Read with your eye: main scale value before the vernier zero (teal line), plus the coinciding vernier division × 0.1°")}</text>
+   <rect x="124" y="418" width="472" height="134" rx="10" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+   <rect x="124" y="418" width="472" height="3" rx="1.5" fill="#ffffff" opacity=".06"/>
+   ${OK.screw(138,432,2.4,30,P)}${OK.screw(582,432,2.4,115,P)}
    <g transform="translate(135,128) scale(1.25)">${polScaleSVG(sol.a)}</g>`;
-  return tray+fl+s1;
 }
 function buildPl87Bench(session){
   session.view="bench";
@@ -350,7 +370,7 @@ function buildPl87Bench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="plState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="plScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل البولاريمتر: اضغط محلولًا على الصينية لتركيبه، واضغط قارورة لملء الأنبوبة منها، واسحب قرص المحلّل بيدك حول مركزه لتدويره حتى يبلغ المجال أظلم نقطة، واضغط سهم الحافة اليمنى أو اليسرى على قرص المحلّل لخطوة 0.1 درجة، واضغط وسادة إزالة الفقاعة حين تظهر، واستخدم الأسهم لضبط المحلّل 0.1 درجة في كل ضغطة","The polarimeter workspace: tap a solution on the tray to fit it, tap a flask to fill the tube from it, drag the analyzer disc by hand around its centre to rotate it until the field reaches its darkest point, tap the right or left rim arrow on the analyzer disc for a step of 0.1 degree, tap the bubble clearing pad when it appears, and use the arrow keys to adjust the analyzer by 0.1 degree per press")}"><svg id="pl2Svg" viewBox="0 0 720 560" role="img" aria-label="${T("بولاريمتر واقعي: صينية عليها ثلاثة محاليل سكر، وصف قوارير معدنية من الماء المقطر إلى 0.30 g/mL، ومصدر ضوء ومستقطب وأنبوبة عينة طولها 2 dm ومحلل دوار ومجال رؤية سطوعه يتبع قانون مالوس ومقياس دائري مكبر بورنية عند موضع المحلل الواقف","A realistic polarimeter: a tray with three sugar solutions, a row of prepared flasks from distilled water to 0.30 g/mL, a light source, a polarizer, a sample tube of length 2 dm, a rotating analyzer, a field of view whose brightness follows the Malus law, and a magnified circular scale with a vernier at the standing analyzer position")}"></svg></div>
+   <div class="lab-scene" id="plScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل البولاريمتر: اسحب قرص المحلّل بيدك حول مركزه لتدويره حتى يبلغ المجال أظلم نقطة، واضغط سهم الحافة اليمنى أو اليسرى على قرص المحلّل لخطوة 0.1 درجة، وبدّل المحلول من قائمة العينات في الدوك واملأ الأنبوبة وأزل الفقاعة من القائمة الجانبية، واستخدم الأسهم لضبط المحلّل 0.1 درجة في كل ضغطة","The polarimeter workspace: drag the analyzer disc by hand around its centre to rotate it until the field reaches its darkest point, tap the right or left rim arrow on the analyzer disc for a step of 0.1 degree, switch the solution from the dock sample popover and fill the tube and clear the bubble from the side menu, and use the arrow keys to adjust the analyzer by 0.1 degree per press")}"><svg id="pl2Svg" viewBox="0 0 720 560" role="img" aria-label="${T("بولاريمتر واقعي: مصباح صوديوم موصول بمصدر طاقته، ومستقطب، وأنبوبة عينة زجاجية طولها 2 dm على دعامتين، ومحلل دوار بحلقة درجات محفورة وسهمَي حافة، ومجال رؤية سطوعه يتبع قانون مالوس، وعداد سطوع أنالوج، ومقياس دائري مكبر بورنية عند موضع المحلل الواقف","A realistic polarimeter: a sodium lamp cabled to its supply, a polarizer, a glass sample tube of length 2 dm on its supports, a rotating analyzer with an engraved degree ring and rim arrows, a field of view whose brightness follows the Malus law, an analog brightness meter, and a magnified circular scale with a vernier at the standing analyzer position")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="plTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="plRec" style="flex:1;min-height:52px"></button>
@@ -401,10 +421,10 @@ function buildPl87Bench(session){
           nxt87=T("املأ الأنبوبة بالماء المقطر وسجّل زاوية الصفر أولًا: أي قياس قبلها يُستبعد.","Fill the tube with distilled water and record the zero angle first: any run before it is excluded.");
         }else if(sol.bubble){
           step87=T("الخطوة: ","Step: ")+id87+T(" · في الأنبوبة فقاعة هواء عند تركيز "," · an air bubble stands in the tube at concentration ")+polFmt2(sol.tubeC)+" g/mL"+T(" وسطوع المجال "," with field brightness ")+st.ind+"%.";
-          nxt87=T("أزل الفقاعة بوسادتها في المشهد، ثم طارد أظلم نقطة وسجّل.","Clear the bubble with its pad in the scene, then hunt the darkest point and record.");
+          nxt87=T("أزل الفقاعة من القائمة الجانبية، ثم طارد أظلم نقطة وسجّل.","Clear the bubble from the side menu, then hunt the darkest point and record.");
         }else if(sol.tubeC===0){
           step87=T("الخطوة: ","Step: ")+id87+T(" · زاوية الصفر ثابتة والأنبوبة فيها ماء مقطر."," · the zero angle is fixed and the tube holds distilled water.");
-          nxt87=T("اختر قارورة سكر لملء الأنبوبة بتركيز جديد، وطارد أظلم نقطة ثم سجّل.","Choose a sugar flask to fill the tube with a new concentration, hunt the darkest point, then record.");
+          nxt87=T("املأ الأنبوبة بتركيز جديد من القائمة الجانبية، وطارد أظلم نقطة ثم سجّل.","Fill the tube with a new concentration from the side menu, hunt the darkest point, then record.");
         }else{
           step87=T("الخطوة: ","Step: ")+id87+T(" · الأنبوبة فيها محلول سكر "," · the tube holds a sugar solution of ")+polFmt2(sol.tubeC)+" g/mL"+T("، والمحلّل عند "," , and the analyser stands at ")+polFmt1(sol.a)+"°"+T(" وسطوع المجال "," with field brightness ")+st.ind+"%.";
           nxt87=T("اسحب قرص المحلّل حتى يستقر المجال عند أظلم نقطة، ثم سجّل قراءة المحلّل.","Drag the disc of the analyser until the field settles at its darkest point, then record the analyser reading.");
@@ -423,6 +443,42 @@ function buildPl87Bench(session){
     const sol=pl87Sol(b),ex=polExtract(sol.runs);
     hint.textContent=T("ركّبت المحلول ","You fitted solution ")+solNames[ix]+T(": صفره وقياساته محفوظة كما تركتها ("," : its zero and its runs are preserved exactly as you left them (")+(sol.zeroRec==null?T("لم تُسجَّل زاوية صفره بعد","its zero angle is not recorded yet"):T("زاوية صفره عند ","its zero angle is at ")+polFmt1(sol.zeroRec)+T(" درجة وقياساته المحسوبة "," degrees and its counted runs are ")+ex.gates.counted+T(" من 5"," of 5"))+T("). بيانات المحاليل الأخرى محفوظة كما هي ولا تتداخل أبدًا.", "). The data of the other solutions are preserved exactly as they are and never mix.");
   };
+  /* Solution switching lives in the dock sample popover
+     only (Mohamed's correction, 2026-12-11): the room shell
+     calls this bench's own fitSol through the session,
+     never a tap zone inside the scene. */
+  session._orbFitSample=fitSol;
+  /* Contextual controls for the side menu (Mohamed's menu
+     direction): filling the tube from the prepared flasks,
+     clearing the air bubble, and the mounted solution's
+     data, with the same fill and bubble handlers the
+     retired flasks panel and bubble pad called. */
+  session._orbMenuControls=()=>{
+    const sol=pl87Sol(b),ex=polExtract(sol.runs);
+    const flaskC=[0].concat(LAB_POL.CONCS);
+    return [
+      {title:T("ملء الأنبوبة من القوارير المعدّة","Fill the tube from the prepared flasks"),
+       options:flaskC.map(c=>({
+         label:c===0?T("ماء مقطر","Distilled water"):polFmt2(c)+" g/mL",
+         sub:Math.abs(sol.tubeC-c)<1e-9?T("في الأنبوبة الآن","in the tube now"):"",
+         on:Math.abs(sol.tubeC-c)<1e-9})),
+       pick:i=>{if(!session.finished)fill(flaskC[i]);}},
+      {title:T("فقاعة الهواء","Air bubble"),
+       options:[{label:T("إزالة فقاعة الهواء من الأنبوبة","Clear the air bubble from the tube"),
+         sub:sol.bubble?T("فقاعة محبوسة في مسار الضوء","a bubble is trapped in the light path"):T("لا فقاعة في الأنبوبة","no bubble in the tube"),
+         on:false,disabled:!sol.bubble}],
+       pick:()=>{
+         if(session.finished||!sol.bubble)return;
+         sol.bubble=false;
+         hint.textContent=T("أزلت فقاعة الهواء من الأنبوبة: المجال الآن يستطيع بلوغ ظلمة حقيقية، فطارد أظلم نقطة وسجّل.","You cleared the air bubble from the tube: the field can now reach a true dark minimum, so hunt the darkest point and record.");
+         paintAll();
+       }},
+      {title:T("المحلول المركّب","Mounted solution"),
+       lines:[T("محلول","Solution")+" "+solNames[b.ix||0]+"/3",
+         sol.zeroRec==null?T("زاوية الصفر لم تُؤخذ بعد","zero angle not taken yet"):T("زاوية الصفر ","zero angle ")+polFmt1(sol.zeroRec)+"°",
+         T("القياسات المحسوبة ","Counted runs ")+ex.gates.counted+"/5 · "+T("التركيزات المختلفة ","distinct concentrations ")+ex.gates.distinct+"/5"]}
+    ];
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#plTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#plTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   const fill=c=>{
@@ -432,13 +488,13 @@ function buildPl87Bench(session){
     if(c>0){
       sol.fillN++;
       sol.bubble=Math.random()<0.4;
-      if(sol.bubble)hint.textContent=T("ملأت الأنبوبة بمحلول سكر تركيزه "+polFmt2(c)+" g/mL، لكن فقاعة هواء انحبست في مسار الضوء وتراها داخل الأنبوبة في المشهد: المجال معها لا يبلغ ظلمة حقيقية أبدًا، فاضغط وسادة «إزالة فقاعة الهواء من الأنبوبة» في المشهد قبل أن تطارد أظلم نقطة وتسجّل.","You filled the tube with a sugar solution of concentration "+polFmt2(c)+" g/mL, but an air bubble is trapped in the path of the light and you see it inside the tube in the scene: with it the field never reaches a true dark minimum, so tap the clear the air bubble from the tube pad in the scene before you hunt the darkest point and record.");
+      if(sol.bubble)hint.textContent=T("ملأت الأنبوبة بمحلول سكر تركيزه "+polFmt2(c)+" g/mL، لكن فقاعة هواء انحبست في مسار الضوء وتراها داخل الأنبوبة في المشهد: المجال معها لا يبلغ ظلمة حقيقية أبدًا، فأزل فقاعة الهواء من الأنبوبة من القائمة الجانبية قبل أن تطارد أظلم نقطة وتسجّل.","You filled the tube with a sugar solution of concentration "+polFmt2(c)+" g/mL, but an air bubble is trapped in the path of the light and you see it inside the tube in the scene: with it the field never reaches a true dark minimum, so clear the air bubble from the tube in the side menu before you hunt the darkest point and record.");
       else hint.textContent=T("ملأت الأنبوبة بمحلول سكر تركيزه "+polFmt2(c)+" g/mL ولا فقاعة فيها: دوّر المحلّل بسحب قرصه بيدك مطاردًا أظلم نقطة جديدة عند هذا التركيز، واقرأ الزاوية على المقياس والورنية، وسجّل.","You filled the tube with a sugar solution of concentration "+polFmt2(c)+" g/mL and there is no bubble in it: rotate the analyzer by dragging its disc by hand, hunting the new darkest point at this concentration, read the angle on the scale and vernier, and record.");
     }else{
       sol.bubble=false;
       hint.textContent=sol.zeroRec==null
         ?T("الأنبوبة فيها ماء مقطر الآن: طارد أظلم نقطة للمجال بتدوير المحلّل بيدك، واقرأ الزاوية على المقياس والورنية، وسجّل زاوية الصفر.","The tube holds distilled water now: hunt the darkest point of the field by rotating the analyzer by hand, read the angle on the scale and vernier, and record the zero angle.")
-        :T("الأنبوبة فيها ماء مقطر الآن وزاوية الصفر ثابتة من قبل: اختر قارورة سكر لتكمل قياساتك.","The tube holds distilled water now and the zero angle is already fixed: choose a sugar flask to continue your runs.");
+        :T("الأنبوبة فيها ماء مقطر الآن وزاوية الصفر ثابتة من قبل: املأ الأنبوبة بمحلول سكر من القائمة الجانبية لتكمل قياساتك.","The tube holds distilled water now and the zero angle is already fixed: fill the tube with a sugar solution from the side menu to continue your runs.");
     }
     paintAll();
   };
@@ -470,22 +526,6 @@ function buildPl87Bench(session){
       drag=null;
     }
     const p=svgPt(e),sol=pl87Sol(b);
-    if(p.x>=14&&p.x<=300&&p.y>=40&&p.y<=116){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-40)/26)));
-      if(row!==(b.ix||0))fitSol(row);
-      return;
-    }
-    if(p.x>=314&&p.x<=706&&p.y>=36&&p.y<=116){
-      const slot=Math.max(0,Math.min(6,Math.floor((p.x-314)/56)));
-      fill([0].concat(LAB_POL.CONCS)[slot]);
-      return;
-    }
-    if(sol.bubble&&p.x>=470&&p.x<=706&&p.y>=366&&p.y<=402){
-      sol.bubble=false;
-      hint.textContent=T("أزلت فقاعة الهواء من الأنبوبة: المجال يستطيع الآن بلوغ ظلمة حقيقية. طارد أظلم نقطة بتدوير المحلّل حتى يستقر مؤشر السطوع عند أدناه، ثم سجّل.","You cleared the air bubble from the tube: the field can now reach a true dark minimum. Hunt the darkest point by rotating the analyzer until the brightness indicator settles at its lowest, then record.");
-      paintAll();
-      return;
-    }
     /* Touch fine control: the two step arrows drawn on the
        rim of the analyzer disc. A tap on the left rim zone
        steps the analyzer down by exactly 0.1 degree and a
@@ -572,19 +612,19 @@ function buildPl87Bench(session){
     if(sol.tubeC===0&&sol.zeroRec==null){
       if(!st.inTol){hint.textContent=T("رُفض تسجيل زاوية الصفر: المجال ليس عند أظلم نقطة له، فالمحلّل واقف بعيدًا عن موضع أظلم نقطة بما يتجاوز التسامح المعلن 0.3 درجة، وتثبيت الصفر من مجال غير مظلم تمامًا يزيح كل دوران تالٍ بمقدار الخطأ نفسه. المطلوب: دوّر المحلّل بسحب قرصه بيدك ببطء ذهابًا وإيابًا حتى يبلغ مؤشر السطوع أدناه ويستقر المجال عند أظلم نقطة، ثم سجّل: يُثبَّت الصفر بموضع وقوف المحلّل نفسه كما يرسمه المقياس والورنية المكبران. وللضبط الدقيق الأخير: اضغط سهمَي حافة قرص المحلّل خطوة 0.1 درجة في كل ضغطة (الأيمن يزيد الزاوية والأيسر ينقصها)، أو حدّد المحلّل بالضغط على قرصه ثم اضبطه بأسهم لوحة المفاتيح، 0.1 درجة في كل ضغطة.","Recording the zero angle was refused: the field is not at its darkest point, for the analyzer stands away from the position of the darkest point beyond the stated tolerance of 0.3 degree, and fixing the zero from a field that is not fully dark offsets every following rotation by the same error. What is required: rotate the analyzer by dragging its disc by hand slowly back and forth until the brightness indicator is at its lowest and the field settles at its darkest point, then record: the zero is fixed by the standing position of the analyzer itself, as the magnified scale and vernier draw it. For the fine final adjustment: tap the step arrows on the rim of the analyzer disc, 0.1 degree per tap (the right arrow increases the angle and the left arrow decreases it), or select the analyzer by pressing its disc, then adjust it with the keyboard arrow keys, 0.1 degree per press.");return;}
       sol.zeroRec=snapA(sol.a);
-      hint.textContent=T("سجّلت زاوية الصفر بالماء المقطر لهذا المحلول: ثبت الصفر عند "+polFmt1(sol.zeroRec)+" درجة بموضع وقوف المحلّل نفسه كما قرأته على المقياس والورنية، وسيبقى ثابتًا لهذا المحلول وكل دوران سيُحسب منه. اختر الآن قارورة سكر من صف القوارير لتبدأ قياساتك.","You recorded the distilled water zero angle of this solution: the zero is fixed at "+polFmt1(sol.zeroRec)+" degrees by the standing position of the analyzer itself, as you read it on the scale and vernier, and it will stay fixed for this solution, with every rotation computed from it. Now choose a sugar flask from the row of flasks to begin your runs.");
+      hint.textContent=T("سجّلت زاوية الصفر بالماء المقطر لهذا المحلول: ثبت الصفر عند "+polFmt1(sol.zeroRec)+" درجة بموضع وقوف المحلّل نفسه كما قرأته على المقياس والورنية، وسيبقى ثابتًا لهذا المحلول وكل دوران سيُحسب منه. املأ الآن الأنبوبة بمحلول سكر من القائمة الجانبية لتبدأ قياساتك.","You recorded the distilled water zero angle of this solution: the zero is fixed at "+polFmt1(sol.zeroRec)+" degrees by the standing position of the analyzer itself, as you read it on the scale and vernier, and it will stay fixed for this solution, with every rotation computed from it. Now fill the tube with a sugar solution from the side menu to begin your runs.");
       paintAll();
       return;
     }
-    if(sol.tubeC===0){hint.textContent=T("الأنبوبة فيها ماء مقطر وزاوية الصفر ثابتة: اختر قارورة سكر من صف القوارير أعلى المشهد لملء الأنبوبة وقياس تركيز.","The tube holds distilled water and the zero angle is fixed: choose a sugar flask from the row of flasks at the top of the scene to fill the tube and measure a concentration.");return;}
+    if(sol.tubeC===0){hint.textContent=T("الأنبوبة فيها ماء مقطر وزاوية الصفر ثابتة: املأ الأنبوبة بمحلول سكر من القائمة الجانبية لقياس تركيز.","The tube holds distilled water and the zero angle is fixed: fill the tube with a sugar solution from the side menu to measure a concentration.");return;}
     if(sol.runs.filter(r=>r.counted).length>=LAB_POL.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى للقياسات المحسوبة لهذا المحلول (16 قياسًا محسوبًا): القياسات المستبعدة لا تُحسب من هذا الحد، فلا حاجة لحذفها. أكمل من قسم الرسم والاستخراج بالأسفل، أو احذف قياسًا محسوبًا من جدوله، أو امسح قياساته وابدأ من جديد.","You reached the maximum number of counted runs of this solution (16 counted runs): excluded runs do not consume this cap, so there is no need to delete them. Continue from the graph and extraction section below, or delete a counted run from its table, or clear its runs and start afresh.");return;}
     const A=snapA(sol.a);
     const cause=sol.zeroRec==null?"nozero":sol.bubble?"bubble":!st.inTol?"bright":null;
     const alpha=sol.zeroRec!=null?Math.round((A-sol.zeroRec)*10)/10:null;
     const run={c:sol.tubeC,A:A,zero:sol.zeroRec,alpha:alpha,counted:!cause,cause:cause};
     sol.runs.push(run);
-    if(cause==="nozero")hint.textContent=T("سجّلت القياس "+sol.runs.length+"، لكنه مستبعد من الاستخراج: سُجّل قبل أخذ زاوية الصفر بالماء المقطر، فلا دوران يمكن حسابه له لأن الصفر الذي يُطرح منه غير مقاس، وأي دوران مبني على صفر مفترض مزاح بمقدار افتراضه كله. المطلوب: املأ الأنبوبة بالماء المقطر من قارورة الماء، وطارد أظلم نقطة، وسجّل زاوية الصفر أولًا، ثم قِس التركيزات.","You recorded run "+sol.runs.length+", but it is excluded from the extraction: it was recorded before the distilled water zero angle was taken, so no rotation can be computed for it, because the zero it would be subtracted from is unmeasured, and any rotation built on an assumed zero is offset by the whole of that assumption. What is required: fill the tube with distilled water from the water flask, hunt the darkest point, and record the zero angle first, then measure the concentrations.");
-    else if(cause==="bubble")hint.textContent=T("سجّلت القياس "+sol.runs.length+"، لكنه مستبعد من الاستخراج: في الأنبوبة فقاعة هواء في مسار الضوء، والمجال معها لا يبلغ ظلمة حقيقية أبدًا، فالزاوية التي سجلتها ليست موضع عبور المستوى المدوَّر بل أظلم نقطة وهمية تصنعها الفقاعة. المطلوب: اضغط وسادة إزالة فقاعة الهواء في المشهد، ثم طارد أظلم نقطة الحقيقية وسجّل من جديد.","You recorded run "+sol.runs.length+", but it is excluded from the extraction: there is an air bubble in the tube in the path of the light, and with it the field never reaches a true dark minimum, so the angle you recorded is not the crossing position of the rotated plane but a false darkest point the bubble makes. What is required: tap the bubble clearing pad in the scene, then hunt the true darkest point and record afresh.");
+    if(cause==="nozero")hint.textContent=T("سجّلت القياس "+sol.runs.length+"، لكنه مستبعد من الاستخراج: سُجّل قبل أخذ زاوية الصفر بالماء المقطر، فلا دوران يمكن حسابه له لأن الصفر الذي يُطرح منه غير مقاس، وأي دوران مبني على صفر مفترض مزاح بمقدار افتراضه كله. المطلوب: املأ الأنبوبة بالماء المقطر من القائمة الجانبية، وطارد أظلم نقطة، وسجّل زاوية الصفر أولًا، ثم قِس التركيزات.","You recorded run "+sol.runs.length+", but it is excluded from the extraction: it was recorded before the distilled water zero angle was taken, so no rotation can be computed for it, because the zero it would be subtracted from is unmeasured, and any rotation built on an assumed zero is offset by the whole of that assumption. What is required: fill the tube with distilled water from the side menu, hunt the darkest point, and record the zero angle first, then measure the concentrations.");
+    else if(cause==="bubble")hint.textContent=T("سجّلت القياس "+sol.runs.length+"، لكنه مستبعد من الاستخراج: في الأنبوبة فقاعة هواء في مسار الضوء، والمجال معها لا يبلغ ظلمة حقيقية أبدًا، فالزاوية التي سجلتها ليست موضع عبور المستوى المدوَّر بل أظلم نقطة وهمية تصنعها الفقاعة. المطلوب: أزل فقاعة الهواء من الأنبوبة من القائمة الجانبية، ثم طارد أظلم نقطة الحقيقية وسجّل من جديد.","You recorded run "+sol.runs.length+", but it is excluded from the extraction: there is an air bubble in the tube in the path of the light, and with it the field never reaches a true dark minimum, so the angle you recorded is not the crossing position of the rotated plane but a false darkest point the bubble makes. What is required: clear the air bubble from the tube in the side menu, then hunt the true darkest point and record afresh.");
     else if(cause==="bright")hint.textContent=T("سجّلت القياس "+sol.runs.length+"، لكنه مستبعد من الاستخراج: سُجّل والمجال بعيد عن أظلم نقطة له بما يتجاوز التسامح المعلن 0.3 درجة، فزاويته لا تطابق موضع عبور المستوى المدوَّر وعدم تطابق السطوع هو سبب الاستبعاد المعلن. المطلوب: دوّر المحلّل بسحب قرصه بيدك ببطء ذهابًا وإيابًا وأنت تراقب مجال الرؤية ومؤشر السطوع حتى يستقر المجال عند أظلم نقطة، ثم سجّل. وللضبط الدقيق الأخير: اضغط سهمَي حافة قرص المحلّل خطوة 0.1 درجة في كل ضغطة (الأيمن يزيد الزاوية والأيسر ينقصها)، أو حدّد المحلّل بالضغط على قرصه ثم اضبطه بأسهم لوحة المفاتيح، 0.1 درجة في كل ضغطة.","You recorded run "+sol.runs.length+", but it is excluded from the extraction: it was recorded while the field stood off its darkest point beyond the stated tolerance of 0.3 degree, so its angle does not match the crossing position of the rotated plane, and the brightness mismatch is the stated cause of the exclusion. What is required: rotate the analyzer by dragging its disc by hand slowly back and forth while watching the field of view and the brightness indicator until the field settles at its darkest point, then record. For the fine final adjustment: tap the step arrows on the rim of the analyzer disc, 0.1 degree per tap (the right arrow increases the angle and the left arrow decreases it), or select the analyzer by pressing its disc, then adjust it with the keyboard arrow keys, 0.1 degree per press.");
     else hint.textContent=T("سجّلت القياس "+sol.runs.length+": الدوران من قراءتيك α يساوي "+polFmt1(alpha)+" درجة عند تركيز "+polFmt2(sol.tubeC)+" g/mL، فيعطي هذا القياس وحده دورانًا نوعيًا "+(alpha/(LAB_POL.L*sol.tubeC)).toFixed(2)+" درجة لكل (dm × g/mL)، وهو محسوب في الاستخراج. اختر تركيزًا جديدًا مختلفًا، واملأ وطارد أظلم نقطة وسجّل من جديد.","You recorded run "+sol.runs.length+": the rotation from your two readings, alpha, is "+polFmt1(alpha)+" degrees at a concentration of "+polFmt2(sol.tubeC)+" g/mL, so this run alone gives a specific rotation of "+(alpha/(LAB_POL.L*sol.tubeC)).toFixed(2)+" degrees per (dm x g/mL), and it counts in the extraction. Choose a new, different concentration, fill, hunt the darkest point, and record afresh.");
     paintAll();
@@ -639,7 +679,7 @@ function paintPl87Data(session){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل قبل أخذ زاوية الصفر بالماء المقطر. الدوران فرق بين قراءتين، فإذا لم تُقَس القراءة الأولى أصلًا صار كل فرق مبنيًا عليها مزاحًا بمقدار صفر مفترض مجهول، ولا توجد قراءة محلّل مهما دقّت تصلح هذا لأن الخطأ ليس فيها بل في مرجعها الغائب. المطلوب بالضبط: املأ الأنبوبة بالماء المقطر، وطارد أظلم نقطة حتى يستقر مؤشر السطوع عند أدناه، وسجّل الصفر بموضع وقوف المحلّل، ثم أعد قياس التركيزات بعده.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: it was recorded before the distilled water zero angle was taken. A rotation is a difference between two readings, so if the first reading was never measured at all, every difference built on it is offset by an unknown assumed zero, and no analyser reading, however accurate, can repair this, because the error is not in it but in its missing reference. Exactly what is required: fill the tube with distilled water, hunt the darkest point until the brightness indicator settles at its lowest, record the zero at the standing position of the analyzer, then measure the concentrations again after it.")}</p>`;
     }
     if(g.bubble){
-      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل وفي الأنبوبة فقاعة هواء في مسار الضوء. الفقاعة تشتت الضوء وتعترض مساره فلا ينطفئ المجال عند عبور المحلّل للمستوى المدوَّر انطفاءً حقيقيًا، ويبقى سطوعه عند ربع أقصاه على الأقل، فأظلم نقطة التي وقف عندها المسجّل وهمية تصنعها الفقاعة ولا تطابق موضع العبور. المطلوب بالضبط: اضغط وسادة إزالة فقاعة الهواء في المشهد بعد الملء وقبل المطاردة، وتأكد أن مؤشر السطوع يستطيع بلوغ الصفر عند أظلم نقطة، ثم سجّل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: it was recorded with an air bubble in the tube in the path of the light. The bubble scatters the light and blocks its path, so the field does not truly extinguish when the analyser crosses the rotated plane, and its brightness stays at a quarter of its maximum at least, so the darkest point the recorder stopped at is a false one made by the bubble and does not match the crossing position. Exactly what is required: tap the bubble clearing pad in the scene after filling and before hunting, make sure the brightness indicator can reach zero at the darkest point, then record.")}</p>`;
+      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل وفي الأنبوبة فقاعة هواء في مسار الضوء. الفقاعة تشتت الضوء وتعترض مساره فلا ينطفئ المجال عند عبور المحلّل للمستوى المدوَّر انطفاءً حقيقيًا، ويبقى سطوعه عند ربع أقصاه على الأقل، فأظلم نقطة التي وقف عندها المسجّل وهمية تصنعها الفقاعة ولا تطابق موضع العبور. المطلوب بالضبط: أزل فقاعة الهواء من الأنبوبة من القائمة الجانبية بعد الملء وقبل المطاردة، وتأكد أن مؤشر السطوع يستطيع بلوغ الصفر عند أظلم نقطة، ثم سجّل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: it was recorded with an air bubble in the tube in the path of the light. The bubble scatters the light and blocks its path, so the field does not truly extinguish when the analyser crosses the rotated plane, and its brightness stays at a quarter of its maximum at least, so the darkest point the recorder stopped at is a false one made by the bubble and does not match the crossing position. Exactly what is required: clear the air bubble from the tube in the side menu after filling and before hunting, make sure the brightness indicator can reach zero at the darkest point, then record.")}</p>`;
     }
     if(g.bright){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل والمجال بعيد عن أظلم نقطة بما يتجاوز تسامح السطوع المعلن 0.3 درجة، فزاويته لا تطابق موضع عبور المستوى المدوَّر وعدم تطابق السطوع هو السبب المسمى. عند أظلم نقطة وحدها ينطفئ المجال بقانون مالوس انطفاءً تامًا، وأي وقوف قبلها أو بعدها يدخل زاوية مزاحة عن الدوران الحقيقي بمقدار وقوفه كله، فيزيح نقطة القياس عن خط القانون ويكذب الميل. المطلوب بالضبط: دوّر المحلّل بسحب قرصه بيدك ببطء ذهابًا وإيابًا حول أظلم نقطة وأنت تراقب مجال الرؤية ومؤشر السطوع حتى يستقر المؤشر عند أدناه تمامًا، ثم سجّل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: it was recorded while the field stood off its darkest point beyond the stated brightness tolerance of 0.3 degree, so its angle does not match the crossing position of the rotated plane, and the brightness mismatch is the named cause. At the darkest point alone the field extinguishes completely by the Malus law, and any stop before it or after it enters an angle shifted from the true rotation by the whole of its offset, shifting the point of the run off the line of the law and falsifying the slope. Exactly what is required: rotate the analyser by dragging its disc by hand slowly back and forth around the darkest point while watching the field of view and the brightness indicator until the indicator settles at its very lowest, then record.")}</p>`;
@@ -672,8 +712,8 @@ function paintPl87Data(session){
     session.finished=true;fb.disabled=true;
     try{const rows87=sol.runs.filter(r=>r.counted).map(r=>[r.c,r.alpha]);window.LAB_REPORT={n:87,rows:rows87,cols:{c:["التركيز c (g/mL)","Concentration c (g/mL)"],alpha:["الدوران α (درجة)","Rotation α (deg)"]},meta:{runs:rows87.length,zero:sol.zeroRec,tubeLength:LAB_POL.L,specExt:+ex.spec.toFixed(4),specAcc:LAB_POL.SPEC},graph:{pts:rows87},result:{sym:"[α]",value:+ex.spec.toFixed(4),unit:"",accepted:LAB_POL.SPEC,errPct:errPct}};}catch(e){}
     const explain=T(
-      "قست الدوران النوعي لمحلول السكر بالبولاريمتر على المحلول "+solNames[b.ix||0]+": طاردت أظلم نقطة لمجال الرؤية والأنبوبة فيها ماء مقطر بتدوير المحلّل بسحب قرصه بيدك، وثبتت زاوية الصفر بموضع وقوف المحلّل نفسه عند "+polFmt1(sol.zeroRec)+" درجة كما قرأتها على المقياس الدائري والورنية، ثم في كل قياس ملأت الأنبوبة من قارورة سكر اخترتها بضغطها في المشهد، وطاردت أظلم نقطة الجديدة وسجلت موضع المحلّل، فبنيت جدول الدوران α ضد التركيز c من قراءاتك أنت. رسمت α ضد c فجاءت نقاطك على خط يمر بالأصل ميله "+ex.slope.toFixed(4)+"، وقسمته على طول الأنبوبة 2 dm فخرج دورانك النوعي المستخرج "+ex.spec.toFixed(4)+" درجة لكل (dm × g/mL)، ضد القيمة المقبولة للسكروز +66.5 بنسبة خطأ "+ex.err.toFixed(2)+" بالمئة. الدرس: كيرالية جزيئات السكر تدوّر مستوى الاستقطاب بمقدار يتناسب مع التركيز وطول المسار، والبولاريمتر يقرأ هذا الدوران من موضع أظلم نقطة وحدها، وصفر الماء المقطر هو المرجع الذي بدونه ينزاح كل دوران.",
-      "You measured the specific rotation of a sugar solution with the polarimeter, on solution "+solNames[b.ix||0]+": you hunted the darkest point of the field of view with distilled water in the tube, rotating the analyser by dragging its disc by hand, and the zero angle was fixed by the standing position of the analyzer itself at "+polFmt1(sol.zeroRec)+" degrees, as you read it on the circular scale and vernier; then in every run you filled the tube from a sugar flask of your choice by tapping it in the scene, hunted the new darkest point, and recorded the position of the analyzer, building your table of the rotation alpha against the concentration c from your own readings. You plotted alpha against c and your points fell on a line through the origin whose slope is "+ex.slope.toFixed(4)+", and dividing it by the tube length of 2 dm gave your extracted specific rotation of "+ex.spec.toFixed(4)+" degrees per (dm x g/mL), against the accepted value of sucrose, +66.5, with an error of "+ex.err.toFixed(2)+" percent. The lesson: the chirality of the sugar molecules rotates the plane of polarization by an amount proportional to the concentration and the path length, the polarimeter reads this rotation from the position of the darkest point alone, and the distilled water zero is the reference without which every rotation is offset.");
+      "قست الدوران النوعي لمحلول السكر بالبولاريمتر على المحلول "+solNames[b.ix||0]+": طاردت أظلم نقطة لمجال الرؤية والأنبوبة فيها ماء مقطر بتدوير المحلّل بسحب قرصه بيدك، وثبتت زاوية الصفر بموضع وقوف المحلّل نفسه عند "+polFmt1(sol.zeroRec)+" درجة كما قرأتها على المقياس الدائري والورنية، ثم في كل قياس ملأت الأنبوبة بمحلول سكر اخترته من القائمة الجانبية، وطاردت أظلم نقطة الجديدة وسجلت موضع المحلّل، فبنيت جدول الدوران α ضد التركيز c من قراءاتك أنت. رسمت α ضد c فجاءت نقاطك على خط يمر بالأصل ميله "+ex.slope.toFixed(4)+"، وقسمته على طول الأنبوبة 2 dm فخرج دورانك النوعي المستخرج "+ex.spec.toFixed(4)+" درجة لكل (dm × g/mL)، ضد القيمة المقبولة للسكروز +66.5 بنسبة خطأ "+ex.err.toFixed(2)+" بالمئة. الدرس: كيرالية جزيئات السكر تدوّر مستوى الاستقطاب بمقدار يتناسب مع التركيز وطول المسار، والبولاريمتر يقرأ هذا الدوران من موضع أظلم نقطة وحدها، وصفر الماء المقطر هو المرجع الذي بدونه ينزاح كل دوران.",
+      "You measured the specific rotation of a sugar solution with the polarimeter, on solution "+solNames[b.ix||0]+": you hunted the darkest point of the field of view with distilled water in the tube, rotating the analyser by dragging its disc by hand, and the zero angle was fixed by the standing position of the analyzer itself at "+polFmt1(sol.zeroRec)+" degrees, as you read it on the circular scale and vernier; then in every run you filled the tube with a sugar solution of your choice from the side menu, hunted the new darkest point, and recorded the position of the analyzer, building your table of the rotation alpha against the concentration c from your own readings. You plotted alpha against c and your points fell on a line through the origin whose slope is "+ex.slope.toFixed(4)+", and dividing it by the tube length of 2 dm gave your extracted specific rotation of "+ex.spec.toFixed(4)+" degrees per (dm x g/mL), against the accepted value of sucrose, +66.5, with an error of "+ex.err.toFixed(2)+" percent. The lesson: the chirality of the sugar molecules rotates the plane of polarization by an amount proportional to the concentration and the path length, the polarimeter reads this rotation from the position of the darkest point alone, and the distilled water zero is the reference without which every rotation is offset.");
     completeExp(session.exp,score,explain);
     if(session._pl87Paint)session._pl87Paint();
   };

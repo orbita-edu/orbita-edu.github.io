@@ -100,145 +100,149 @@ function lz2Extract(b,u){
   const edges=["L1L","L1R","L2L","L2R"].filter(k=>rec[k]!=null).length;
   return {D1:D1,D2:D2,stage1Done:stage1Done,growOk:growOk,thHat:thHat,divErr:divErr,stage2Done:stage2Done,travel:travel,LcHat:LcHat,lcErr:lcErr,ok:ok,score:score,edges:edges};
 }
+/* ---------- Exp 47 flagship scene: a realistic laser and
+   Michelson bench in a 720 x 640 workspace, drawn with the
+   shared ORB_OPTICS_KIT from the shell (Optics Realism
+   Batch 6, the final optics batch). The laser unit (its
+   wavelength is never stated on this bench, so it wears the
+   red HeNe default and no wavelength is engraved) stands
+   cabled to its power supply at the top left, in the space
+   the retired in-scene units tray and targets panel used
+   to take: unit switching lives in the dock sample popover
+   and target selection in the glass side menu, exposed
+   through session._orbMenuControls with the bench's own
+   handlers; the scene shows only the apparatus and its
+   instruments. Stage 1: the laser on the metre rail, the
+   screen riding its carrier between the two stated
+   distances on the rail's engraved scale, and below it the
+   front face of the screen with the spot drawn live from
+   laserD itself, the printed millimetre ruler and the
+   measuring cursor with its magnifier ring, dragged by
+   hand in 0.5 mm steps. Stage 2: the Michelson
+   interferometer on its optical table, beam splitter cube,
+   fixed mirror, and the movable mirror on its carriage
+   dragged by hand along the vertical rail, the fringe
+   window whose ring visibility is michV itself, and the
+   magnified micrometer strip along the bottom drawn at the
+   standing mirror position. The analog meter at the top
+   reads the standing marker in the spot stage and the
+   fringe visibility in the Michelson stage. Every value
+   comes from laserD and michV, the same formulas the
+   extraction uses. Scene drawing only: hit areas, drag
+   mapping, physics, gates and scoring live outside this
+   function and are untouched (the pointer changes are that
+   the retired tray and targets panel tap zones are gone
+   with the panels; the dock switches units through the
+   bench's own fitUnit, published as session._orbFitSample,
+   and the side menu drives the target, wired in the
+   builder below). */
 function lz2SceneInner(b){
+  const OK=ORB_OPTICS_KIT,P="lz2";
   const u=lzUnit(b),on=!!b.power;
   const Ld=u.dist==="L1"?b.L1:b.L2, D=laserD(u,Ld);
   const tgt=b.target||"E";
   const V=michV(u,u.mx);
-  /* ----- samples tray and targets panel ----- */
-  const unitNames=["A","B","C"];
-  let tray=`<rect x="14" y="14" width="286" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
-  tray+=`<text class="ins-num-sm" x="26" y="33">${T("وحدات الليزر (اضغط وحدة لتركيبها)","Laser units (tap a unit to fit it)")}</text>`;
-  b.units.forEach((uu,i)=>{
-    const ex=lz2Extract(b,uu),y=40+i*26,sel=i===(b.ix||0);
-    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="var(--amber)" opacity="${sel?0.28:0.05}"/>`;
-    tray+=`<rect x="22" y="${y}" width="270" height="24" rx="7" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?1.8:1}"/>`;
-    tray+=`<circle cx="38" cy="${y+12}" r="6" fill="${on?"#f87171":"#64748b"}" stroke="var(--ink)" stroke-width="0.8"/>`;
-    tray+=`<text class="ins-num" x="52" y="${y+16}">Laser ${unitNames[i]}</text>`;
-    tray+=`<text class="ins-num-sm" x="284" y="${y+16}" text-anchor="end">${ex.edges}/4 ${T("حواف","edges")}${ex.stage2Done?T(" · التماسك تم"," · coherence done"):ex.edges===4?T(" · البقعة تمت"," · spot done"):""}</text>`;
-  });
-  let tg=`<rect x="314" y="14" width="392" height="102" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
-  tg+=`<text class="ins-num-sm" x="326" y="33">${T("الهدف (ما يسجّله زر التسجيل)","Target (what the record button records)")}</text>`;
-  const trow=(key,y,label,sub)=>{
-    const sel=tgt===key;
-    return `<rect x="322" y="${y}" width="376" height="24" rx="7" fill="var(--amber)" opacity="${sel?0.28:0.05}"/><rect x="322" y="${y}" width="376" height="24" rx="7" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?1.8:1}"/><text class="ins-num" x="334" y="${y+16}">${label}</text><text class="ins-num-sm" x="690" y="${y+16}" text-anchor="end">${sub}</text>`;
-  };
-  tg+=trow("E",40,T("حافة البقعة","Spot edge"),(u.dist==="L1"?"L1 = "+b.L1.toFixed(2)+" m":"L2 = "+b.L2.toFixed(2)+" m")+" · "+(u.edge==="L"?T("اليسرى","left"):T("اليمنى","right"))+" · "+u.marker.toFixed(1)+" mm");
-  tg+=trow("C",66,T("الأهداب واضحة","Fringes clear"),u.clearX!=null?T("سُجّلت ","recorded ")+u.clearX.toFixed(2)+" mm":"V = "+Math.round(V*100)+"%");
-  tg+=trow("W",92,T("الأهداب انغسلت","Fringes washed out"),u.washX!=null?T("سُجّلت ","recorded ")+u.washX.toFixed(2)+" mm":"V = "+Math.round(V*100)+"%");
-  /* ----- stage 1 side view ----- */
-  const railX=L=>120+L*144, scrX=railX(Ld);
-  let rail="";
-  for(let i=0;i<=16;i++){
-    const L=i*0.25,x=railX(L),whole=i%4===0;
-    rail+=`<line x1="${x.toFixed(1)}" y1="168" x2="${x.toFixed(1)}" y2="${whole?178:174}" stroke="var(--muted)" stroke-width="0.8"/>`;
-    if(whole)rail+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="190" text-anchor="middle">${L}</text>`;
-  }
-  const halfSide=D/2*0.5;
-  let s1=`<text class="ins-num" x="30" y="128">${T("المرحلة 1: انحراف الشعاع","Stage 1: beam divergence")}</text>`;
-  s1+=`<text class="ins-num-sm" x="690" y="128" text-anchor="end">${T("اضغط جسم الليزر للطاقة، واسحب الشاشة على السكة بين المسافتين","Tap the laser body for power, drag the screen on the rail between the two distances")}</text>`;
-  s1+=`${on?`<polygon points="94,143.6 ${scrX.toFixed(1)},${(146-halfSide).toFixed(1)} ${scrX.toFixed(1)},${(146+halfSide).toFixed(1)} 94,148.4" fill="#f87171" opacity="0.16"/><line x1="94" y1="146" x2="${scrX.toFixed(1)}" y2="146" stroke="#f87171" stroke-width="1.6" opacity="0.8"/>`:""}
-   <g>
-     <rect x="30" y="118" width="68" height="76" fill="#fff" opacity="0"/>
-     <rect class="b13-body" x="42" y="128" width="36" height="36" rx="6"/>
-     <rect class="b13-shade" x="42" y="128" width="36" height="10" rx="6"/>
-     ${b14Screw(49,137)}${b14Screw(71,137)}
-     <circle cx="71" cy="133" r="2.6" fill="${on?"#4ade80":"#475569"}" stroke="var(--ink)" stroke-width="0.8"/>
-     <rect x="46" y="152" width="28" height="8" rx="1.5" fill="#facc15"/>
-     <text x="60" y="158.6" text-anchor="middle" style="font-size:6px;font-weight:700" fill="#1f2937">LASER</text>
-     <rect class="ins-metal" x="78" y="141" width="8" height="9"/>
-     <circle cx="89" cy="146" r="3" fill="${on?"#f87171":"#64748b"}" stroke="var(--ink)" stroke-width="1"/>
-     <rect class="ins-metal" x="54" y="164" width="12" height="6"/>
-   </g>
-   <text class="ins-num-sm" x="60" y="186" text-anchor="middle">Laser ${unitNames[b.ix||0]}</text>
-   <g>
-     <rect x="${(scrX-22).toFixed(1)}" y="112" width="44" height="84" fill="#fff" opacity="0"/>
-     <rect class="ins-face" x="${scrX.toFixed(1)}" y="118" width="8" height="52"/>
-     <rect class="b13-body" x="${(scrX-3).toFixed(1)}" y="170" width="16" height="11" rx="2"/>
-   </g>
-   <text class="ins-num-sm" x="${(scrX+4).toFixed(1)}" y="110" text-anchor="middle" dir="ltr">L = ${Ld.toFixed(2)} m</text>
-   <rect class="b13-body" x="110" y="162" width="580" height="7" rx="3"/>
-   ${rail}`;
-  /* ----- stage 1 front view ----- */
+  const col="#ef4444",unitNames=["A","B","C"];
+  /* ----- stage 1 front view: spot from laserD (geometry
+     unchanged) ----- */
   const pxMm=1.7,cxF=360,cyF=272,rPx=D/2*pxMm,mx=cxF+u.marker*pxMm;
   let ruler="";
   for(let v=-45;v<=45;v++){
     const x=cxF+v*pxMm,h=v%10===0?11:(v%5===0?7:4);
-    ruler+=`<line x1="${x.toFixed(1)}" y1="356" x2="${x.toFixed(1)}" y2="${356+h}" stroke="var(--muted)" stroke-width="${v%5===0?1:0.6}"/>`;
-    if(v%20===0)ruler+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="380" text-anchor="middle">${v}</text>`;
+    ruler+=`<line x1="${x.toFixed(1)}" y1="356" x2="${x.toFixed(1)}" y2="${356+h}" stroke="#39414b" stroke-width="${v%5===0?1:0.6}"/>`;
+    if(v%20===0)ruler+=`<text x="${x.toFixed(1)}" y="380" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${v}</text>`;
   }
-  let s1f=`<rect x="185" y="198" width="350" height="150" fill="#0b1a21"/>
-   <rect x="185" y="198" width="350" height="150" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
-   <text class="ins-num-sm" x="193" y="216" style="fill:#9fd8bb">${T("الشاشة من الأمام: اسحب علامة القياس على حافتي البقعة","Screen, front view: drag the measuring marker onto the two edges of the spot")}</text>
-   <circle cx="193" cy="206" r="2.2" fill="rgba(125,211,252,.35)"/><circle cx="527" cy="206" r="2.2" fill="rgba(125,211,252,.35)"/><circle cx="193" cy="340" r="2.2" fill="rgba(125,211,252,.35)"/><circle cx="527" cy="340" r="2.2" fill="rgba(125,211,252,.35)"/>
-   ${on?`<circle cx="360" cy="272" r="${rPx.toFixed(1)}" fill="url(#lz2spotG)"/>`:`<text x="360" y="277" text-anchor="middle" style="fill:#54707c;font-size:13px;font-weight:700">${T("الليزر مطفأ","LASER OFF")}</text>`}
-   <rect x="268" y="354" width="184" height="14" class="b13-body"/>
-   ${ruler}
-   <line x1="${mx.toFixed(1)}" y1="192" x2="${mx.toFixed(1)}" y2="370" stroke="var(--amber)" stroke-width="2"/>
-   <polygon points="${mx.toFixed(1)},186 ${(mx-5).toFixed(1)},196 ${(mx+5).toFixed(1)},196" fill="var(--amber)"/>
-   <text class="ins-num" x="${Math.max(196,Math.min(524,mx)).toFixed(1)}" y="392" text-anchor="middle" dir="ltr">${u.marker.toFixed(1)} mm</text>
-   <text class="ins-lc" x="360" y="638" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 mm، وتُقرأ المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions read to the nearest 0.5 mm")}</text>`;
-  /* ----- stage 2 Michelson ----- */
-  const carDy=-(u.mx-u.x0)*6, mirY=452+carDy;
+  /* ----- stage 2 fringe rings, visibility from michV ----- */
   let rings="";
-  [10,19,28,37,46].forEach(r=>{rings+=`<circle cx="592" cy="486" r="${r}" fill="none" stroke="#f87171" stroke-width="3.4"/>`;});
-  rings+=`<circle cx="592" cy="486" r="3" fill="#f87171" stroke="none"/>`;
+  [10,19,28,37,46].forEach(r=>{rings+=`<circle cx="592" cy="486" r="${r}" fill="none" stroke="${col}" stroke-width="3.4"/>`;});
+  rings+=`<circle cx="592" cy="486" r="3" fill="${col}"/>`;
+  const mirY=452-(u.mx-u.x0)*6;
   let mrail="";
-  for(let k=0;k<=10;k++){const y=452-k*4;mrail+=`<line x1="238" y1="${y}" x2="${k%5===0?230:234}" y2="${y}" stroke="var(--muted)" stroke-width="0.8"/>`;}
-  let s2=`<text class="ins-num" x="30" y="404">${T("المرحلة 2: طول التماسك، مقياس تداخل مايكلسون","Stage 2: coherence length, Michelson interferometer")}</text>
-   <rect class="b13-bench" x="30" y="412" width="440" height="140" rx="8"/>
-   ${b14Screw(42,424)}${b14Screw(458,424)}${b14Screw(42,540)}${b14Screw(458,540)}
-   ${on?`<line x1="88" y1="500" x2="246" y2="500" stroke="#f87171" stroke-width="2.2" opacity="0.55"/>
-   <line x1="254" y1="${(mirY+8).toFixed(1)}" x2="254" y2="496" stroke="#f87171" stroke-width="2.2" opacity="0.55"/>
-   <line x1="254" y1="500" x2="392" y2="500" stroke="#f87171" stroke-width="2.2" opacity="0.55"/>
-   <line x1="254" y1="504" x2="254" y2="528" stroke="#f87171" stroke-width="2.2" opacity="0.55"/>`:""}
-   <g transform="translate(64 500)">
-     <rect class="b13-body" x="-16" y="-15" width="32" height="32" rx="6"/>
-     <rect class="b13-shade" x="-16" y="-15" width="32" height="9" rx="6"/>
-     ${b14Screw(-9,-7)}${b14Screw(9,-7)}
-     <circle cx="10" cy="-9" r="2.4" fill="${on?"#4ade80":"#475569"}" stroke="var(--ink)" stroke-width="0.8"/>
-     <rect x="-13" y="6" width="26" height="8" rx="1.5" fill="#facc15"/>
-     <text x="0" y="12.6" text-anchor="middle" style="font-size:6px;font-weight:700" fill="#1f2937">LASER</text>
-     <rect class="ins-metal" x="16" y="-3.5" width="6" height="7"/>
-     <circle cx="24" cy="0" r="2.8" fill="${on?"#f87171":"#64748b"}" stroke="var(--ink)" stroke-width="1"/>
-   </g>
-   <text class="ins-num-sm" x="64" y="472" text-anchor="middle">${T("ليزر","laser")}</text>
-   <rect class="ins-metal" x="246" y="506" width="16" height="10"/>
-   <rect x="246" y="492" width="16" height="16" transform="rotate(45 254 500)" fill="rgba(125,211,252,.30)" stroke="var(--ink)" stroke-width="1.2"/>
-   <text class="ins-num-sm" x="286" y="490">${T("مقسّم الشعاع","beam splitter")}</text>
-   <rect class="ins-metal" x="240" y="412" width="6" height="52"/>
-   ${mrail}
-   <g>
-     <rect x="222" y="${(mirY-10).toFixed(1)}" width="64" height="34" fill="#fff" opacity="0"/>
-     <rect class="b13-body" x="232" y="${mirY.toFixed(1)}" width="44" height="13" rx="3"/>
-     ${b14Screw(238,mirY+6.5)}${b14Screw(270,mirY+6.5)}
-     <rect class="ins-metal" x="251" y="${(mirY+13).toFixed(1)}" width="6" height="7"/>
-   </g>
-   <text class="ins-num-sm" x="254" y="428" text-anchor="middle">${T("المرآة المتحركة (اسحب العربة)","movable mirror (drag the carriage)")}</text>
-   <text class="ins-num" x="292" y="${(mirY+11).toFixed(1)}" dir="ltr">x = ${u.mx.toFixed(2)} mm</text>
-   <rect class="ins-metal" x="392" y="482" width="6" height="36"/>
-   <rect class="b13-body" x="398" y="490" width="10" height="20" rx="2"/>
-   <text class="ins-num-sm" x="403" y="466" text-anchor="middle">${T("المرآة الثابتة","fixed mirror")}</text>
-   <rect class="ins-face" x="238" y="528" width="32" height="10"/>
-   <text class="ins-num-sm" x="254" y="548" text-anchor="middle" style="font-size:9px">${T("الشاشة","screen")}</text>
-   <text class="ins-num-sm" x="592" y="420" text-anchor="middle">${T("الأهداب على الشاشة","fringes on the screen")}</text>
-   <circle cx="592" cy="486" r="58" fill="#0b1a21"/>
-   <circle cx="592" cy="486" r="58" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
-   <g opacity="${(on?V:0).toFixed(3)}">${rings}</g>
-   <text class="ins-num" x="592" y="562" text-anchor="middle" dir="ltr">V = ${Math.round(V*100)}%</text>`;
-  /* ----- micrometer strip ----- */
-  let micro=`<rect x="30" y="576" width="660" height="52" rx="10" fill="var(--surface)" stroke="var(--line)"/>
-   <text class="ins-num-sm" x="42" y="594">${T("ميكرومتر المرآة المتحركة (اسحبه يمينًا ويسارًا، خطوة 0.05 mm)","Movable mirror micrometer (drag it left and right, step 0.05 mm)")}</text>`;
+  for(let k=0;k<=10;k++){const y=452-k*4;mrail+=`<line x1="238" y1="${y}" x2="${k%5===0?230:234}" y2="${y}" stroke="#aeb9c4" stroke-width="0.8"/>`;}
+  /* ----- micrometer strip ticks (geometry unchanged) ----- */
+  let microTicks="";
   for(let k=-14;k<=14;k++){
     const val=u.mx+k*0.05, x=420+k*13, big=k%10===0, mid=k%5===0;
-    micro+=`<line x1="${x}" y1="600" x2="${x}" y2="${big?622:(mid?616:610)}" stroke="var(--muted)" stroke-width="${big?1.2:0.7}"/>`;
-    if(big)micro+=`<text class="ins-num-sm" x="${x}" y="596" text-anchor="middle" style="font-size:8px">${val.toFixed(1)}</text>`;
+    microTicks+=`<line x1="${x}" y1="600" x2="${x}" y2="${big?622:(mid?616:610)}" stroke="#aeb9c4" stroke-width="${big?1.2:0.7}"/>`;
+    if(big)microTicks+=`<text x="${x}" y="596" text-anchor="middle" font-size="8" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${val.toFixed(1)}</text>`;
   }
-  micro+=`<line x1="420" y1="598" x2="420" y2="624" stroke="var(--amber)" stroke-width="2.4"/>
-   <text class="ins-num" x="678" y="618" text-anchor="end" dir="ltr">x = ${u.mx.toFixed(2)} mm</text>
-   <text class="ins-num-sm" x="42" y="618">${T("أفضل رؤية عند ","best visibility at ")}x0 = ${u.x0.toFixed(2)} mm</text>`;
-  return `<defs><radialGradient id="lz2spotG"><stop offset="0%" stop-color="#f87171" stop-opacity="0.95"/><stop offset="78%" stop-color="#f87171" stop-opacity="0.88"/><stop offset="92%" stop-color="#f87171" stop-opacity="0.4"/><stop offset="100%" stop-color="#f87171" stop-opacity="0"/></radialGradient></defs>`
-    +tray+tg+s1+s1f+s2+micro;
+  const railX=L=>120+L*144, scrX=railX(Ld), halfSide=D/2*0.5;
+  const meterE=tgt==="E";
+  return `
+   ${OK.defs(P)}
+   <defs>
+    <radialGradient id="lz2spotG"><stop offset="0%" stop-color="${col}" stop-opacity="0.95"/><stop offset="78%" stop-color="${col}" stop-opacity="0.88"/><stop offset="92%" stop-color="${col}" stop-opacity="0.4"/><stop offset="100%" stop-color="${col}" stop-opacity="0"/></radialGradient>
+    <clipPath id="lz2ViewClip"><circle cx="592" cy="486" r="58"/></clipPath>
+   </defs>
+   <rect x="0" y="0" width="720" height="640" fill="url(#${P}-wall)"/>
+   <ellipse cx="360" cy="330" rx="350" ry="300" fill="url(#${P}-pool)"/>
+   <line x1="180" y1="0" x2="180" y2="566" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <line x1="540" y1="0" x2="540" y2="566" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <rect x="0" y="566" width="720" height="74" fill="url(#${P}-bench)"/>
+   <rect x="0" y="566" width="720" height="3" fill="#59636e" opacity=".7"/>
+   ${OK.cable({x1:120,y1:94,x2:44,y2:130,sag:26})}
+   ${OK.psu({p:P,x:20,y:14,w:150,h:80,on:on,label:"LASER PSU"})}
+   ${OK.meter({p:P,x:186,y:14,w:514,h:96,
+     value:meterE?u.marker+45:Math.round(V*100),max:meterE?90:100,
+     label:meterE?T("علامة القياس","MEASURING MARKER"):T("رؤية الأهداب","FRINGE VISIBILITY"),
+     zones:meterE?[[0,45,"#3d5a73"],[45,90,"#7a5a1e"]]:[[0,50,"#7a5a1e"],[50,100,"#2e6b4f"]],
+     digital:meterE?(u.marker.toFixed(1)+" mm"):(Math.round(V*100)+" %"),digCol:"#57e389",
+     foot:meterE?((u.dist==="L1"?"L1 = "+b.L1.toFixed(2):"L2 = "+b.L2.toFixed(2))+" m · "+(u.edge==="L"?T("الحافة اليسرى","LEFT EDGE"):T("الحافة اليمنى","RIGHT EDGE"))):("x = "+u.mx.toFixed(2)+" mm"),
+     footCol:"#f0b93e"})}
+   <text x="690" y="128" text-anchor="end" font-size="11" font-weight="700" fill="#d7dee6">${T("المرحلة 1: انحراف الشعاع","Stage 1: beam divergence")}</text>
+   ${on?`<polygon points="94,143.6 ${scrX.toFixed(1)},${(146-halfSide).toFixed(1)} ${scrX.toFixed(1)},${(146+halfSide).toFixed(1)} 94,148.4" fill="${col}" opacity="0.14"/>`:""}
+   ${on?OK.beam({x1:94,y1:146,x2:scrX,y2:146,color:col,w:1.8}):""}
+   ${OK.rail({p:P,x0:88,x1:716,y:164,h:26,feet:false,
+     scale:{cm0:120,px:144,from:0,to:4,step:0.25,compact:true,numEvery:1}})}
+   <text x="696" y="186" text-anchor="middle" font-size="9.5" fill="#d7dee6" font-family="ui-monospace,Menlo,Consolas,monospace">4</text><text x="706" y="186" font-size="9" font-weight="700" fill="#d7dee6" dir="ltr">m</text>
+   ${OK.carrier({p:P,x:scrX,y:164,w:46,h:26,index:false,selected:true,hlH:56,screwRot:Ld*160})}
+   <line x1="${scrX.toFixed(1)}" y1="164" x2="${scrX.toFixed(1)}" y2="190" stroke="#f0b93e" stroke-width="1.8"/>
+   ${OK.laser({p:P,x:24,y:146,len:70,h:40,on:on,color:col,band:col,label:"LASER "+unitNames[b.ix||0],baseY:164})}
+   ${OK.screen({p:P,x:scrX,axisY:146,w:30,h:56,stemY:164,imgH:0})}
+   <text x="${scrX.toFixed(1)}" y="112" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f0b93e" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">L = ${Ld.toFixed(2)} m</text>
+   ${OK.screenFace({p:P,x:160,y:190,w:400,h:180,face:{x:185,y:198,w:350,h:150},faceCol:"#0b1a21"})}
+   <text x="193" y="216" font-size="9.5" font-weight="700" fill="#9fd8bb">${T("الشاشة من الأمام: اسحب علامة القياس على حافتي البقعة","Screen, front view: drag the measuring marker onto the two edges of the spot")}</text>
+   ${on?`<circle cx="360" cy="272" r="${rPx.toFixed(1)}" fill="url(#lz2spotG)"/>`:`<text x="360" y="277" text-anchor="middle" font-size="13" font-weight="700" fill="#54707c">${T("الليزر مطفأ","LASER OFF")}</text>`}
+   <rect x="268" y="354" width="184" height="14" fill="url(#${P}-brushed)" stroke="#0e1114" stroke-width=".8"/>
+   ${ruler}
+   ${OK.measuringCursor({p:P,x:mx,top:192,bottom:370,col:"#f0b93e",ringY:272,ringR:20,selected:meterE,rot:u.marker*24})}
+   <text x="${Math.max(196,Math.min(524,mx)).toFixed(1)}" y="392" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">${u.marker.toFixed(1)} mm</text>
+   <text x="552" y="384" text-anchor="end" font-size="9" fill="#8b96a1">${T("مسطرة الشاشة · أصغر قراءة ","Screen ruler · LC ")}<tspan dir="ltr">0.5 mm</tspan></text>
+   <text x="30" y="404" font-size="11" font-weight="700" fill="#d7dee6">${T("المرحلة 2: طول التماسك، مقياس تداخل مايكلسون","Stage 2: coherence length, Michelson interferometer")}</text>
+   ${OK.opticalTable({p:P,x:20,y:412,w:450,h:140})}
+   ${on?OK.beam({x1:88,y1:500,x2:254,y2:500,color:col,w:1.8}):""}
+   ${on?OK.beam({x1:254,y1:500,x2:392,y2:500,color:col,w:1.8}):""}
+   ${on?OK.beam({x1:254,y1:500,x2:254,y2:mirY+16,color:col,w:1.8}):""}
+   ${on?OK.beam({x1:254,y1:500,x2:254,y2:530,color:col,w:1.8}):""}
+   ${OK.laser({p:P,x:20,y:500,len:66,h:38,on:on,color:col,band:col,label:"LASER",baseY:540})}
+   ${OK.beamSplitter({p:P,x:254,y:500,size:40,stemY:540})}
+   <text x="292" y="486" font-size="9.5" fill="#aeb9c4">${T("مقسّم الشعاع","beam splitter")}</text>
+   ${OK.stem({p:P,x:243,y0:418,y1:470})}
+   ${mrail}
+   <text x="150" y="428" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المرآة المتحركة (اسحب العربة)","movable mirror (drag the carriage)")}</text>
+   ${OK.mirrorCarriage({p:P,x:254,y:mirY,w:44,railX:243,rot:u.mx*720})}
+   ${OK.plate({x:336,y:mirY+7,w:104,h:17,label:"x = "+u.mx.toFixed(2)+" mm",fs:9.5})}
+   ${OK.mirror({p:P,x:400,y:500,ry:26,rx:12,stemY:540,label:T("المرآة الثابتة","FIXED MIRROR"),labelW:118})}
+   <g>
+     <rect x="234" y="526" width="40" height="14" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
+     <rect x="238" y="528" width="32" height="10" fill="url(#${P}-matte)" stroke="#0e1114" stroke-width=".8"/>
+     <text x="254" y="548" text-anchor="middle" font-size="9" fill="#aeb9c4">${T("الشاشة","screen")}</text>
+   </g>
+   <text x="592" y="420" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("الأهداب على الشاشة","fringes on the screen")}</text>
+   ${OK.eyepieceView({p:P,cx:592,cy:486,r:58,clipId:"lz2ViewClip",
+     inner:`<g opacity="${(on?V:0).toFixed(3)}">${rings}</g>`})}
+   <text x="592" y="562" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">V = ${Math.round(V*100)}%</text>
+   <g>
+    <rect x="30" y="576" width="660" height="52" rx="10" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <rect x="30" y="576" width="660" height="3" rx="1.5" fill="#ffffff" opacity=".06"/>
+    <text x="42" y="594" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("ميكرومتر المرآة المتحركة (اسحبه يمينًا ويسارًا، خطوة 0.05 mm)","Movable mirror micrometer (drag it left and right, step 0.05 mm)")}</text>
+    ${microTicks}
+    <line x1="420" y1="598" x2="420" y2="624" stroke="#f0b93e" stroke-width="2.4"/>
+    <text x="678" y="618" text-anchor="end" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">x = ${u.mx.toFixed(2)} mm</text>
+    <text x="42" y="618" font-size="9.5" fill="#aeb9c4">${T("أفضل رؤية عند ","best visibility at ")}x0 = ${u.x0.toFixed(2)} mm</text>
+    ${OK.knob({p:P,x:664,y:602,r:9,rot:u.mx*720})}
+    ${OK.screw(44,586,2.4,30,P)}${OK.screw(676,586,2.4,115,P)}
+   </g>`;
 }
 function buildLaserBench(session){
   session.view="bench";
@@ -268,7 +272,7 @@ function buildLaserBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="lzState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="lzScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل تجربة الليزر والتماسك: اضغط وحدة ليزر على الصينية لتركيبها، واضغط جسم الليزر للطاقة، واسحب الشاشة على السكة بين المسافتين المعلنتين، واسحب علامة القياس على حافتي البقعة في منظر الشاشة الأمامي، واسحب عربة مرآة مايكلسون أو شريط الميكرومتر المكبر لضبط موضع المرآة، واضغط هدفًا في لوحة الأهداف، واستخدم الأسهم للضبط الدقيق","The laser and coherence workspace: tap a laser unit on the tray to fit it, tap the laser body for power, drag the screen on the rail between the two stated distances, drag the measuring marker onto the two edges of the spot in the front view of the screen, drag the Michelson mirror carriage or the magnified micrometer strip to set the mirror position, tap a target in the targets panel, and use the arrow keys for fine adjustment")}"><svg id="lz2Svg" viewBox="0 0 720 640" role="img" aria-label="${T("منصة ليزر وتماسك واقعية: صينية عليها ثلاث وحدات ليزر دايود، ولوحة أهداف، وسكة مدرجة بالمتر عليها ليزر وشاشة منزلقة، ومنظر أمامي للشاشة ببقعة الليزر ومسطرة مليمترية وعلامة قياس، ومقياس تداخل مايكلسون بمرآة متحركة على عربة ونافذة أهداب رؤيتها هي رؤية النموذج نفسها، وشريط ميكرومتر مكبر عند موضع المرآة الواقف","A realistic laser and coherence bench: a tray with three diode laser units, a targets panel, a rail graduated in metres with a laser and a sliding screen, a front view of the screen with the laser spot, a millimetre ruler and a measuring marker, a Michelson interferometer with a movable mirror on a carriage and a fringe window whose visibility is the model visibility itself, and a magnified micrometer strip at the standing mirror position")}"></svg></div>
+   <div class="lab-scene" id="lzScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل تجربة الليزر والتماسك: اضغط جسم الليزر للطاقة، واسحب الشاشة على السكة بين المسافتين المعلنتين، واسحب علامة القياس على حافتي البقعة في منظر الشاشة الأمامي، واسحب عربة مرآة مايكلسون أو شريط الميكرومتر المكبر لضبط موضع المرآة، وبدّل الوحدة من قائمة العينات في الدوك واختر الهدف من القائمة الجانبية، واستخدم الأسهم للضبط الدقيق","The laser and coherence workspace: tap the laser body for power, drag the screen on the rail between the two stated distances, drag the measuring marker onto the two edges of the spot in the front view of the screen, drag the Michelson mirror carriage or the magnified micrometer strip to set the mirror position, switch the unit from the dock sample popover and choose the target in the side menu, and use the arrow keys for fine adjustment")}"><svg id="lz2Svg" viewBox="0 0 720 640" role="img" aria-label="${T("منصة ليزر وتماسك واقعية: ليزر موصول بمصدر طاقته على سكة مدرجة بالمتر وشاشة منزلقة عليها، ومنظر أمامي للشاشة ببقعة الليزر ومسطرة مليمترية وعلامة قياس، ومقياس تداخل مايكلسون على طاولة بصرية بمقسّم شعاع ومرآة ثابتة ومرآة متحركة على عربة ونافذة أهداب رؤيتها هي رؤية النموذج نفسها، وعداد أنالوج، وشريط ميكرومتر مكبر عند موضع المرآة الواقف","A realistic laser and coherence bench: a laser cabled to its power supply on a rail graduated in metres with a sliding screen, a front view of the screen with the laser spot, a millimetre ruler and a measuring marker, a Michelson interferometer on an optical table with a beam splitter cube, a fixed mirror, a movable mirror on a carriage and a fringe window whose visibility is the model visibility itself, an analog meter, and a magnified micrometer strip at the standing mirror position")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="lzTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="lzRec" style="flex:1;min-height:52px"></button>
@@ -338,6 +342,41 @@ function buildLaserBench(session){
     const u=lzUnit(b),ex=lz2Extract(b,u);
     hint.textContent=T("ركّبت وحدة الليزر ","You fitted laser unit ")+unitNames[ix]+T(": قراءاتها المحفوظة "," : its preserved readings are ")+(ex.edges+(u.clearX!=null?1:0)+(u.washX!=null?1:0))+T(" من 6 كما تركتها، وتغيّرت البقعة والأهداب إلى قيم هذه الوحدة. قراءات الوحدات الأخرى محفوظة كما هي ولا تتداخل أبدًا."," of 6, exactly as you left them, and the spot and the fringes moved to the values of this unit. The readings of the other units are preserved exactly as they are and never mix.");
   };
+  /* Unit switching lives in the dock sample popover only
+     (Mohamed's correction, 2026-12-11): the room shell calls
+     this bench's own fitUnit through the session, never a
+     tap zone inside the scene. */
+  session._orbFitSample=fitUnit;
+  /* Contextual controls for the side menu (Mohamed's menu
+     direction): target selection with the standing values,
+     and the mounted unit's data, with the same target state
+     the retired targets panel set. */
+  session._orbMenuControls=()=>{
+    const u=lzUnit(b),ex=lz2Extract(b,u),V=michV(u,u.mx);
+    const cnt=ex.edges+(u.clearX!=null?1:0)+(u.washX!=null?1:0);
+    return [
+      {title:T("الهدف","Target"),
+       options:[
+         {label:T("حافة البقعة","Spot edge"),
+          sub:(u.dist==="L1"?"L1 = "+b.L1.toFixed(2)+" m":"L2 = "+b.L2.toFixed(2)+" m")+" · "+(u.edge==="L"?T("اليسرى","left"):T("اليمنى","right"))+" · "+u.marker.toFixed(1)+" mm",
+          on:b.target==="E"},
+         {label:T("الأهداب واضحة","Fringes clear"),
+          sub:u.clearX!=null?T("سُجّلت ","recorded ")+u.clearX.toFixed(2)+" mm":"V = "+Math.round(V*100)+"%",
+          on:b.target==="C"},
+         {label:T("الأهداب انغسلت","Fringes washed out"),
+          sub:u.washX!=null?T("سُجّلت ","recorded ")+u.washX.toFixed(2)+" mm":"V = "+Math.round(V*100)+"%",
+          on:b.target==="W"}],
+       pick:i=>{
+         if(session.finished)return;
+         const k=["E","C","W"][i];
+         if(k!==b.target){b.target=k;paintAll();}
+       }},
+      {title:T("الوحدة المركّبة","Mounted unit"),
+       lines:["Laser "+unitNames[b.ix||0]+"/3",
+         "L1 = "+b.L1.toFixed(2)+" m · L2 = "+b.L2.toFixed(2)+" m · x0 = "+u.x0.toFixed(2)+" mm",
+         T("القراءات المسجلة ","Readings recorded ")+cnt+"/6"]}
+    ];
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#lzTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#lzTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
@@ -380,17 +419,6 @@ function buildLaserBench(session){
       drag=null;
     }
     const p=svgPt(e),u=lzUnit(b);
-    if(p.x>=14&&p.x<=300&&p.y>=40&&p.y<=116){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-40)/26)));
-      if(row!==(b.ix||0))fitUnit(row);
-      return;
-    }
-    if(p.x>=314&&p.x<=706&&p.y>=40&&p.y<=116){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-40)/26)));
-      const k=["E","C","W"][row];
-      if(k!==b.target){b.target=k;paintAll();}
-      return;
-    }
     if(p.x>=30&&p.x<=98&&p.y>=118&&p.y<=194){
       b.power=!b.power;
       hint.textContent=b.power

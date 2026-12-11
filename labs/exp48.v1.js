@@ -102,147 +102,152 @@ function fib2Extract(b,cart){
   const score=ok?Math.max(0,Math.min(100,Math.round(100-(naErr+alErr)/2))):null;
   return {naDone:naDone,D:D,rHat:rHat,thHat:thHat,NAhat:NAhat,naErr:naErr,logRows:logRows,fit:fit,fitOk:fitOk,alHat:alHat,alErr:alErr,ok:ok,score:score};
 }
+/* ---------- Exp 48 flagship scene: a realistic optical
+   fibre bench in a 720 x 600 workspace, drawn with the
+   shared ORB_OPTICS_KIT from the shell (Optics Realism
+   Batch 6, the final optics batch). The stated 650 nm
+   laser (engraved with its stated wavelength, red beam
+   and housing band to match) stands cabled to its power
+   supply at the top left, in the space the retired
+   in-scene cartridges tray and targets panel used to take:
+   cartridge switching lives in the dock sample popover and
+   target and cut-length selection in the glass side menu,
+   exposed through session._orbMenuControls with the
+   bench's own handlers; the scene shows only the apparatus
+   and its instruments. Stage 1: the laser feeds the
+   mounted fibre, tinted with its cartridge jacket, whose
+   end stands at the protractor stage with the acceptance
+   cone drawn to the screen at the stated distance, and
+   beside it the front face of the screen with the cone
+   disc drawn live from fibreR itself, the printed
+   millimetre ruler and the measuring cursor with its
+   magnifier ring, dragged by hand in 0.5 mm steps; the
+   magnified fibre end face shows core and cladding.
+   Stage 2: the same laser launches into the mounted
+   cartridge's spool, the output ferrule faces the
+   photodetector, and the analog optical power meter reads
+   fibreP at the selected cut length to its 0.01 mW least
+   count; tapping the meter chooses the power target, as
+   before. The analog meter at the top reads the standing
+   marker in the cone stage and the output power in the
+   attenuation stage. Every value comes from fibreR and
+   fibreP, the same formulas the extraction uses. Scene
+   drawing only: hit areas, drag mapping, physics, gates
+   and scoring live outside this function and are untouched
+   (the pointer changes are that the retired tray, targets
+   panel, spool tap and cut-length pad tap zones are gone
+   with the panels; the dock switches cartridges through
+   the bench's own fitCart, published as
+   session._orbFitSample, and the side menu drives the
+   target and the cut length, wired in the builder below). */
 function fib2SceneInner(b){
+  const OK=ORB_OPTICS_KIT,P="fib2";
   const cart=fibreCart(b),tint=fibreTint(b),on=!!b.power;
   const tgt=b.target||"E";
-  const r=fibreR(b);
-  /* ----- samples tray and targets panel ----- */
-  let tray=`<rect x="14" y="14" width="286" height="118" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
-  tray+=`<text class="ins-num-sm" x="26" y="33">${T("خراطيش الليف (اضغط خرطوشة لتركيبها)","Fibre cartridges (tap a cartridge to fit it)")}</text>`;
-  b.carts.forEach((cc,i)=>{
-    const ex=fib2Extract(i===(b.fib||0)?b:Object.assign({},b,{NA:cc.NA,alpha:cc.alpha}),cc),y=42+i*30,sel=i===(b.fib||0),tn=LAB_FIBRE.carts[i];
-    tray+=`<rect x="22" y="${y}" width="270" height="27" rx="7" fill="var(--amber)" opacity="${sel?0.28:0.05}"/>`;
-    tray+=`<rect x="22" y="${y}" width="270" height="27" rx="7" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?1.8:1}"/>`;
-    tray+=`<circle cx="40" cy="${y+13.5}" r="8" fill="${tn.jack}" stroke="var(--ink)" stroke-width="0.9"/><circle cx="40" cy="${y+13.5}" r="3.6" fill="${tn.core}"/>`;
-    tray+=`<text class="ins-num" x="56" y="${y+18}">${T("الخرطوشة ","Cartridge ")}${tn.tag}</text>`;
-    tray+=`<text class="ins-num-sm" x="284" y="${y+18}" text-anchor="end">${ex.naDone?T("الفتحة تمت","NA done"):T("الفتحة ناقصة","NA pending")} · ${cc.rows.length}/5 ${T("قدرات","powers")}</text>`;
-  });
-  let tg=`<rect x="314" y="14" width="392" height="118" rx="10" fill="var(--surface)" stroke="var(--line)"/>`;
-  tg+=`<text class="ins-num-sm" x="326" y="33">${T("الهدف (ما يسجّله زر التسجيل)","Target (what the record button records)")}</text>`;
-  const trow=(key,y,label,sub)=>{
-    const sel=tgt===key;
-    return `<rect x="322" y="${y}" width="376" height="40" rx="7" fill="var(--amber)" opacity="${sel?0.28:0.05}"/><rect x="322" y="${y}" width="376" height="40" rx="7" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?1.8:1}"/><text class="ins-num" x="334" y="${y+25}">${label}</text><text class="ins-num-sm" x="690" y="${y+25}" text-anchor="end">${sub}</text>`;
-  };
-  tg+=trow("E",42,T("حافة مخروط الخروج","Output cone edge"),(cart.edge==="L"?T("اليسرى","left"):T("اليمنى","right"))+" · "+cart.marker.toFixed(1)+" mm");
-  tg+=trow("P",86,T("قدرة الخروج عند طول مقطوع","Output power at a cut length"),cart.lenSel+" m · "+(on?fibreP(b,cart.lenSel).toFixed(2)+" mW":T("اللوحة مظلمة","panel dark")));
-  /* ----- stage 1 side view ----- */
+  const r=fibreR(b),col="#ef4444";
   const endX=170,scrX=endX+b.Lmm*1.1,halfSide=r*1.1,cyS=212;
   const thA=Math.atan(r/b.Lmm);
+  /* ----- protractor stage ticks (geometry unchanged) ----- */
   let prot="";
   for(let d=-25;d<=25;d+=5){
     const a=d*Math.PI/180,c=Math.cos(a),s=Math.sin(a),long=d%25===0||d===0;
-    prot+=`<line x1="${(endX+34*c).toFixed(1)}" y1="${(cyS+34*s).toFixed(1)}" x2="${(endX+(long?43:39)*c).toFixed(1)}" y2="${(cyS+(long?43:39)*s).toFixed(1)}" stroke="var(--muted)" stroke-width="0.8"/>`;
+    prot+=`<line x1="${(endX+34*c).toFixed(1)}" y1="${(cyS+34*s).toFixed(1)}" x2="${(endX+(long?43:39)*c).toFixed(1)}" y2="${(cyS+(long?43:39)*s).toFixed(1)}" stroke="#aeb9c4" stroke-width="0.8"/>`;
   }
   const arcPt=(rad,ang)=>`${(endX+rad*Math.cos(ang)).toFixed(1)},${(cyS+rad*Math.sin(ang)).toFixed(1)}`;
-  prot+=`<path d="M ${arcPt(43,-25*Math.PI/180)} A 43 43 0 0 1 ${arcPt(43,25*Math.PI/180)}" fill="none" stroke="var(--muted)" stroke-width="0.9"/>`;
-  prot+=`<path d="M ${arcPt(27,-thA)} A 27 27 0 0 1 ${arcPt(27,thA)}" fill="none" stroke="var(--amber)" stroke-width="1.4"/>`;
-  prot+=`<text class="ins-num-sm" x="${(endX+30).toFixed(1)}" y="${(cyS-27*Math.sin(thA)-4).toFixed(1)}" fill="var(--amber)">θa</text>`;
-  let s1=`<text class="ins-num" x="30" y="152">${T("المرحلة 1: الفتحة العددية","Stage 1: numerical aperture")}</text>`;
-  s1+=`<text class="ins-num-sm" x="360" y="152" text-anchor="end">${T("ليزر 650 nm يغذي الليف، والشاشة عند ","A 650 nm laser feeds the fibre, the screen at ")}L = ${b.Lmm} mm</text>`;
-  s1+=`<rect class="b13-bench" x="20" y="266" width="340" height="7" rx="2"/>
-   <rect class="b13-benchfront" x="20" y="273" width="340" height="9"/>
-   ${on?`<polygon points="${endX},${cyS-3} ${scrX.toFixed(1)},${(cyS-halfSide).toFixed(1)} ${scrX.toFixed(1)},${(cyS+halfSide).toFixed(1)} ${endX},${cyS+3}" fill="#f87171" opacity="0.16"/>
-   <line x1="${endX}" y1="${cyS}" x2="${scrX.toFixed(1)}" y2="${cyS}" stroke="#f87171" stroke-width="1.4" opacity="0.7"/>`:""}
-   ${prot}
-   <path d="M76 ${cyS} C 102 ${cyS-34}, 132 ${cyS-34}, 148 ${cyS-10}" fill="none" stroke="${tint.jack}" stroke-width="5"/>
-   <path d="M76 ${cyS} C 102 ${cyS-34}, 132 ${cyS-34}, 148 ${cyS-10}" fill="none" stroke="${tint.core}" stroke-width="1.8"/>
-   <g>
-     <rect x="22" y="176" width="72" height="76" fill="#fff" opacity="0"/>
-     <g transform="translate(52 ${cyS})">
-       <rect class="b13-body" x="-18" y="-18" width="36" height="36" rx="6"/>
-       <rect class="b13-shade" x="-18" y="-18" width="36" height="10" rx="6"/>
-       ${b14Screw(-11,-10)}${b14Screw(11,-10)}
-       <circle cx="11" cy="-12" r="2.6" fill="${on?"#4ade80":"#475569"}" stroke="var(--ink)" stroke-width="0.8"/>
-       <rect x="-14" y="7" width="28" height="8" rx="1.5" fill="#facc15"/>
-       <text x="0" y="13.6" text-anchor="middle" style="font-size:6px;font-weight:700" fill="#1f2937">LASER</text>
-       <rect class="ins-metal" x="18" y="-4" width="8" height="8"/>
-       <circle cx="27" cy="0" r="2.8" fill="${on?"#f87171":"#64748b"}" stroke="var(--ink)" stroke-width="1"/>
-       <rect class="ins-metal" x="-5" y="18" width="10" height="40"/>
-     </g>
-   </g>
-   <text class="ins-num-sm" x="52" y="182" text-anchor="middle">${T("ليزر 650 nm (اضغطه للطاقة)","laser, 650 nm (tap for power)")}</text>
-   <rect class="ins-metal" x="148" y="${cyS-8}" width="16" height="16" rx="2"/>
-   <ellipse cx="${endX}" cy="${cyS}" rx="2.6" ry="6.4" fill="${tint.jack}" stroke="var(--ink)" stroke-width="0.8"/>
-   <ellipse cx="${endX}" cy="${cyS}" rx="1.2" ry="3.2" fill="${tint.core}"/>
-   <text class="ins-num-sm" x="156" y="188" text-anchor="middle">${T("طرف الليف","fibre end")}</text>
-   <rect class="ins-face" x="${scrX.toFixed(1)}" y="${cyS-44}" width="8" height="88"/>
-   <rect class="ins-metal" x="${(scrX-2).toFixed(1)}" y="${cyS+44}" width="12" height="12"/>
-   <text class="ins-num-sm" x="${(scrX+16).toFixed(1)}" y="${cyS+4}">${T("الشاشة","screen")}</text>
-   <circle cx="330" cy="166" r="11" fill="${tint.jack}" stroke="var(--ink)" stroke-width="1"/>
-   <circle cx="330" cy="166" r="5" fill="${tint.core}"/>
-   <text class="ins-num-sm" x="330" y="150" text-anchor="middle">${T("وجه طرف الليف: القلب والغلاف","fibre end face: core and cladding")}</text>`;
-  /* ----- stage 1 front view ----- */
+  prot+=`<path d="M ${arcPt(43,-25*Math.PI/180)} A 43 43 0 0 1 ${arcPt(43,25*Math.PI/180)}" fill="none" stroke="#aeb9c4" stroke-width="0.9"/>`;
+  prot+=`<path d="M ${arcPt(27,-thA)} A 27 27 0 0 1 ${arcPt(27,thA)}" fill="none" stroke="#f0b93e" stroke-width="1.4"/>`;
+  prot+=`<text x="${(endX+30).toFixed(1)}" y="${(cyS-27*Math.sin(thA)-4).toFixed(1)}" font-size="9.5" font-weight="700" fill="#f0b93e">θa</text>`;
+  /* ----- front view ruler (geometry unchanged) ----- */
   const pxMm=2.0,cxF=545,cyF=232,rPx=r*pxMm,mx=cxF+cart.marker*pxMm;
   let ruler="";
   for(let v=-45;v<=45;v++){
     const x=cxF+v*pxMm,h=v%10===0?11:(v%5===0?7:4);
-    ruler+=`<line x1="${x.toFixed(1)}" y1="316" x2="${x.toFixed(1)}" y2="${316+h}" stroke="var(--muted)" stroke-width="${v%5===0?1:0.6}"/>`;
-    if(v%10===0)ruler+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="340" text-anchor="middle">${v}</text>`;
+    ruler+=`<line x1="${x.toFixed(1)}" y1="316" x2="${x.toFixed(1)}" y2="${316+h}" stroke="#39414b" stroke-width="${v%5===0?1:0.6}"/>`;
+    if(v%10===0)ruler+=`<text x="${x.toFixed(1)}" y="340" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${v}</text>`;
   }
-  let s1f=`<rect x="390" y="160" width="310" height="150" fill="#0b1a21"/>
-   <rect x="390" y="160" width="310" height="150" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
-   <text class="ins-num-sm" x="398" y="178" style="fill:#9fd8bb">${T("الشاشة من الأمام: اسحب العلامة على حافتي قرص المخروط","Screen, front view: drag the marker onto the two edges of the cone disc")}</text>
-   <circle cx="398" cy="168" r="2.2" fill="rgba(125,211,252,.35)"/><circle cx="692" cy="168" r="2.2" fill="rgba(125,211,252,.35)"/><circle cx="398" cy="302" r="2.2" fill="rgba(125,211,252,.35)"/><circle cx="692" cy="302" r="2.2" fill="rgba(125,211,252,.35)"/>
-   ${on?`<circle cx="545" cy="232" r="${rPx.toFixed(1)}" fill="url(#fib2G)"/><circle cx="545" cy="232" r="${rPx.toFixed(1)}" fill="none" stroke="#fca5a5" stroke-width="1.3"/>`:`<text x="545" y="237" text-anchor="middle" style="fill:#54707c;font-size:13px;font-weight:700">${T("الليزر مطفأ","LASER OFF")}</text>`}
-   <rect x="453" y="314" width="184" height="14" class="b13-body"/>
+  const Pw=fibreP(b,cart.lenSel),glow=2+5*Math.sqrt(Pw/b.P0);
+  const meterE=tgt==="E";
+  return `
+   ${OK.defs(P)}
+   <defs><radialGradient id="fib2G"><stop offset="0%" stop-color="${col}" stop-opacity="0.95"/><stop offset="80%" stop-color="${col}" stop-opacity="0.9"/><stop offset="96%" stop-color="${col}" stop-opacity="0.55"/><stop offset="100%" stop-color="${col}" stop-opacity="0.35"/></radialGradient></defs>
+   <rect x="0" y="0" width="720" height="600" fill="url(#${P}-wall)"/>
+   <ellipse cx="360" cy="300" rx="350" ry="280" fill="url(#${P}-pool)"/>
+   <line x1="180" y1="0" x2="180" y2="520" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <line x1="540" y1="0" x2="540" y2="520" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <rect x="0" y="520" width="720" height="80" fill="url(#${P}-bench)"/>
+   <rect x="0" y="520" width="720" height="3" fill="#59636e" opacity=".7"/>
+   ${OK.cable({x1:120,y1:94,x2:44,y2:196,sag:30})}
+   ${OK.psu({p:P,x:20,y:14,w:150,h:80,on:on,label:"LASER PSU"})}
+   ${OK.meter({p:P,x:186,y:14,w:514,h:96,
+     value:meterE?cart.marker+45:(on?Pw:0),max:meterE?90:b.P0,
+     label:meterE?T("علامة القياس","MEASURING MARKER"):T("قدرة الخروج","OUTPUT POWER"),
+     zones:meterE?[[0,45,"#3d5a73"],[45,90,"#7a5a1e"]]:[[0,b.P0/2,"#7a5a1e"],[b.P0/2,b.P0,"#2e6b4f"]],
+     digital:meterE?(cart.marker.toFixed(1)+" mm"):(on?Pw.toFixed(2)+" mW":T("اللوحة مظلمة","PANEL DARK")),
+     digCol:meterE||on?"#57e389":"#8b96a1",
+     foot:meterE?((cart.edge==="L"?T("الحافة اليسرى","LEFT EDGE"):T("الحافة اليمنى","RIGHT EDGE"))+" · L = "+b.Lmm+" mm"):("L = "+cart.lenSel+" m · P0 = "+b.P0+" mW"),
+     footCol:"#f0b93e"})}
+   <text x="30" y="152" font-size="11" font-weight="700" fill="#d7dee6">${T("المرحلة 1: الفتحة العددية","Stage 1: numerical aperture")}</text>
+   <text x="712" y="140" text-anchor="end" font-size="9.5" fill="#aeb9c4">${T("ليزر 650 nm يغذي الليف، والشاشة عند ","A 650 nm laser feeds the fibre, the screen at ")}L = ${b.Lmm} mm</text>
+   <rect x="16" y="262" width="348" height="10" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
+   <rect x="16" y="272" width="348" height="12" fill="url(#${P}-foam)"/>
+   ${on?`<polygon points="${endX},${cyS-3} ${scrX.toFixed(1)},${(cyS-halfSide).toFixed(1)} ${scrX.toFixed(1)},${(cyS+halfSide).toFixed(1)} ${endX},${cyS+3}" fill="${col}" opacity="0.14"/>`:""}
+   ${on?OK.beam({x1:endX,y1:cyS,x2:scrX,y2:cyS,color:col,w:1.6}):""}
+   <path d="M ${endX} ${cyS} L ${arcPt(48,-25*Math.PI/180)} A 48 48 0 0 1 ${arcPt(48,25*Math.PI/180)} Z" fill="url(#${P}-foam)" opacity=".55" stroke="#4a545f" stroke-width=".9"/>
+   ${prot}
+   ${OK.fibreLead({d:`M76 ${cyS} C 102 ${cyS-34}, 132 ${cyS-34}, 148 ${cyS-10}`,jack:tint.jack,core:tint.core})}
+   ${OK.laser({p:P,x:14,y:cyS,len:66,h:40,on:on,color:col,band:col,label:"650 nm",baseY:262})}
+   ${OK.stem({p:P,x:156,y0:220,y1:262})}
+   <rect x="148" y="${cyS-8}" width="16" height="16" rx="2" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
+   <ellipse cx="${endX}" cy="${cyS}" rx="2.6" ry="6.4" fill="${tint.jack}" stroke="#0e1114" stroke-width="0.8"/>
+   <ellipse cx="${endX}" cy="${cyS}" rx="1.2" ry="3.2" fill="${tint.core}"/>
+   <text x="156" y="188" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("طرف الليف","fibre end")}</text>
+   ${OK.screen({p:P,x:scrX+12,axisY:cyS,w:24,h:88,stemY:262,imgH:0})}
+   <text x="${(scrX+30).toFixed(1)}" y="${cyS+4}" font-size="9.5" fill="#aeb9c4">${T("الشاشة","screen")}</text>
+   <g>
+     <circle cx="330" cy="166" r="17" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1.3"/>
+     <circle cx="330" cy="166" r="11" fill="${tint.jack}" stroke="#0e1114" stroke-width="1"/>
+     <circle cx="330" cy="166" r="5" fill="${tint.core}"/>
+     <path d="M 320 157 A 13 13 0 0 1 334 154" fill="none" stroke="#ffffff" stroke-opacity=".7" stroke-width="1.8" stroke-linecap="round"/>
+     <text x="322" y="196" text-anchor="middle" font-size="8.5" fill="#aeb9c4">${T("وجه الطرف: قلب وغلاف","end face: core + cladding")}</text>
+   </g>
+   ${OK.screenFace({p:P,x:378,y:148,w:334,h:196,face:{x:390,y:160,w:310,h:150},faceCol:"#0b1a21"})}
+   <text x="398" y="178" font-size="9.5" font-weight="700" fill="#9fd8bb">${T("الشاشة من الأمام: اسحب العلامة على حافتي قرص المخروط","Screen, front view: drag the marker onto the two edges of the cone disc")}</text>
+   ${on?`<circle cx="545" cy="232" r="${rPx.toFixed(1)}" fill="url(#fib2G)"/><circle cx="545" cy="232" r="${rPx.toFixed(1)}" fill="none" stroke="#fca5a5" stroke-width="1.3"/>`:`<text x="545" y="237" text-anchor="middle" font-size="13" font-weight="700" fill="#54707c">${T("الليزر مطفأ","LASER OFF")}</text>`}
+   <rect x="453" y="314" width="184" height="14" fill="url(#${P}-brushed)" stroke="#0e1114" stroke-width=".8"/>
    ${ruler}
-   <line x1="${mx.toFixed(1)}" y1="154" x2="${mx.toFixed(1)}" y2="330" stroke="var(--amber)" stroke-width="2"/>
-   <polygon points="${mx.toFixed(1)},148 ${(mx-5).toFixed(1)},158 ${(mx+5).toFixed(1)},158" fill="var(--amber)"/>
-   <text class="ins-num" x="${Math.max(400,Math.min(690,mx)).toFixed(1)}" y="360" text-anchor="middle" dir="ltr">${cart.marker.toFixed(1)} mm</text>
-   <text class="ins-lc" x="545" y="380" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 mm، وتُقرأ المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions read to the nearest 0.5 mm")}</text>`;
-  /* ----- stage 2 spool, lengths and power panel ----- */
-  const P=fibreP(b,cart.lenSel),glow=2+5*Math.sqrt(P/b.P0);
-  let pads="";
-  LAB_FIBRE.lens.forEach((L,i)=>{
-    const x=36+i*132,sel=cart.lenSel===L,has=cart.rows.some(rw=>rw.L===L);
-    pads+=`<rect x="${x}" y="520" width="120" height="40" rx="9" fill="var(--amber)" opacity="${sel?0.3:0.05}"/><rect x="${x}" y="520" width="120" height="40" rx="9" fill="none" stroke="${sel?"var(--amber)":"var(--line)"}" stroke-width="${sel?1.8:1}"/><text class="ins-num" x="${x+60}" y="546" text-anchor="middle" dir="ltr">${L} m${has?" ✓":""}</text>`;
-  });
-  let s2=`<text class="ins-num" x="30" y="404">${T("المرحلة 2: التوهين","Stage 2: attenuation")}</text>`;
-  s2+=`<text class="ins-num-sm" x="690" y="404" text-anchor="end">${T("القدرة المدخلة المعلنة ","Stated launched power ")}P0 = ${b.P0} mW${T(" · اضغط طولًا لاختياره، واضغط البكرة لتبديل الليف"," · tap a length to select it, tap the spool to change fibre")}</text>`;
-  s2+=`<rect class="b13-bench" x="20" y="492" width="680" height="6" rx="2"/>
-   <rect class="b13-benchfront" x="20" y="498" width="680" height="9"/>
-   <line x1="86" y1="448" x2="160" y2="448" stroke="${tint.jack}" stroke-width="5"/>
-   <line x1="86" y1="448" x2="160" y2="448" stroke="${tint.core}" stroke-width="1.8"/>
-   <line x1="300" y1="448" x2="420" y2="448" stroke="${tint.jack}" stroke-width="5"/>
-   <line x1="300" y1="448" x2="420" y2="448" stroke="${tint.core}" stroke-width="1.8"/>
-   <g>
-     <rect x="24" y="412" width="66" height="72" fill="#fff" opacity="0"/>
-     <g transform="translate(56 448)">
-       <rect class="b13-body" x="-17" y="-16" width="34" height="33" rx="6"/>
-       <rect class="b13-shade" x="-17" y="-16" width="34" height="9" rx="6"/>
-       ${b14Screw(-10,-8)}${b14Screw(10,-8)}
-       <circle cx="10" cy="-11" r="2.4" fill="${on?"#4ade80":"#475569"}" stroke="var(--ink)" stroke-width="0.8"/>
-       <rect x="-13" y="6" width="26" height="8" rx="1.5" fill="#facc15"/>
-       <text x="0" y="12.6" text-anchor="middle" style="font-size:6px;font-weight:700" fill="#1f2937">LASER</text>
-       <rect class="ins-metal" x="17" y="-3.5" width="7" height="7"/>
-       <circle cx="25" cy="0" r="2.6" fill="${on?"#f87171":"#64748b"}" stroke="var(--ink)" stroke-width="1"/>
-       <rect class="ins-metal" x="-5" y="17" width="10" height="25"/>
-     </g>
-   </g>
-   <g>
-     <circle cx="230" cy="448" r="52" fill="#fff" opacity="0"/>
-     <circle cx="230" cy="448" r="46" class="b13-body"/>
-     <circle cx="230" cy="448" r="37" fill="none" stroke="${tint.jack}" stroke-width="5"/>
-     <circle cx="230" cy="448" r="27" fill="none" stroke="${tint.jack}" stroke-width="5" opacity="0.7"/>
-     <circle cx="230" cy="448" r="17" fill="none" stroke="${tint.jack}" stroke-width="5" opacity="0.45"/>
-     <circle cx="230" cy="448" r="7" class="ins-metal"/>
-     ${b14Screw(230,448)}
-     <text class="ins-num" x="230" y="482" text-anchor="middle">${tint.tag}</text>
-   </g>
-   <rect class="ins-metal" x="420" y="441" width="13" height="14" rx="2"/>
-   <ellipse cx="433" cy="448" rx="2.4" ry="5.8" fill="${tint.jack}" stroke="var(--ink)" stroke-width="0.8"/>
+   ${OK.measuringCursor({p:P,x:mx,top:154,bottom:330,col:"#f0b93e",ringY:232,ringR:18,selected:meterE,rot:cart.marker*24})}
+   <text x="${Math.max(400,Math.min(690,mx)).toFixed(1)}" y="360" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">${cart.marker.toFixed(1)} mm</text>
+   <text x="545" y="380" text-anchor="middle" font-size="9" fill="#8b96a1">${T("مسطرة الشاشة: تدريج 1 mm، وتُقرأ المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions read to the nearest 0.5 mm")}</text>
+   <text x="30" y="404" font-size="11" font-weight="700" fill="#d7dee6">${T("المرحلة 2: التوهين","Stage 2: attenuation")}</text>
+   <text x="690" y="404" text-anchor="end" font-size="9.5" fill="#aeb9c4">${T("القدرة المدخلة المعلنة ","Stated launched power ")}P0 = ${b.P0} mW</text>
+   <rect x="20" y="492" width="680" height="8" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
+   <rect x="20" y="500" width="680" height="12" fill="url(#${P}-foam)"/>
+   ${OK.fibreLead({d:"M86 448 L160 448",jack:tint.jack,core:tint.core})}
+   ${OK.fibreLead({d:"M300 448 L420 448",jack:tint.jack,core:tint.core})}
+   ${OK.laser({p:P,x:20,y:448,len:66,h:38,on:on,color:col,band:col,label:"650 nm",baseY:492})}
+   ${OK.fibreSpool({p:P,x:230,y:448,r:46,jack:tint.jack,core:tint.core,tag:tint.tag})}
+   <rect x="420" y="441" width="13" height="14" rx="2" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
+   <ellipse cx="433" cy="448" rx="2.4" ry="5.8" fill="${tint.jack}" stroke="#0e1114" stroke-width="0.8"/>
    <ellipse cx="433" cy="448" rx="1.1" ry="2.9" fill="${tint.core}"/>
-   ${on?`<circle cx="446" cy="448" r="${glow.toFixed(1)}" fill="#f87171"/>`:`<circle cx="446" cy="448" r="2.4" fill="#64748b"/>`}
-   <text class="ins-num-sm" x="452" y="428" text-anchor="middle">${T("الخروج","output")}</text>
-   <rect x="486" y="416" width="214" height="72" rx="8" fill="#0b1a21"/>
-   <rect x="486" y="416" width="214" height="72" rx="8" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
-   <text class="ins-num-sm" x="498" y="436" style="fill:#9fd8bb">${T("لوحة القدرة الضوئية","OPTICAL POWER PANEL")}</text>
-   ${on?`<text x="593" y="472" text-anchor="middle" style="fill:#7dd3fc;font-size:24px;font-weight:700" dir="ltr">${P.toFixed(2)} mW</text>`:`<text x="593" y="470" text-anchor="middle" style="fill:#54707c;font-size:14px;font-weight:700">${T("اللوحة مظلمة","PANEL DARK")}</text>`}
-   <text class="ins-num-sm" x="593" y="512" text-anchor="middle">${T("أصغر قراءة ","least count ")}0.01 mW${T(" · الطول المختار "," · selected length ")}${cart.lenSel} m</text>
-   ${pads}
-   <text class="ins-num-sm" x="360" y="584" text-anchor="middle">${T("ليف مقطوع بطول ","Cut fibre of length ")}${cart.lenSel} m${T("، والخرطوشة "," , cartridge ")}${tint.tag}${T(" مركّبة"," mounted")}</text>`;
-  return `<defs><radialGradient id="fib2G"><stop offset="0%" stop-color="#f87171" stop-opacity="0.95"/><stop offset="80%" stop-color="#f87171" stop-opacity="0.9"/><stop offset="96%" stop-color="#f87171" stop-opacity="0.55"/><stop offset="100%" stop-color="#f87171" stop-opacity="0.35"/></radialGradient></defs>`
-    +tray+tg+s1+s1f+s2;
+   ${OK.photodetector({p:P,x:462,y:448,on:on,color:"#57c98a",label:"Si PD",stemY:492})}
+   ${on?`<circle cx="446" cy="448" r="${glow.toFixed(1)}" fill="${col}" opacity=".9"/>`:`<circle cx="446" cy="448" r="2.4" fill="#64748b"/>`}
+   <text x="462" y="508" text-anchor="middle" font-size="9" fill="#aeb9c4">${T("الخروج","output")}</text>
+   ${OK.meter({p:P,x:486,y:416,w:214,h:72,value:on?Pw:0,max:b.P0,
+     label:T("القدرة الضوئية","OPTICAL POWER"),
+     zones:[[0,b.P0/2,"#7a5a1e"],[b.P0/2,b.P0,"#2e6b4f"]],
+     digital:on?Pw.toFixed(2)+" mW":"OFF",digCol:on?"#7dd3fc":"#8b96a1",
+     foot:"LC 0.01 · L = "+cart.lenSel+" m",footCol:"#aeb9c4"})}
+   <text x="593" y="512" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("أصغر قراءة ","least count ")}0.01 mW${T(" · الطول المختار "," · selected length ")}${cart.lenSel} m</text>
+   <g>
+     <rect x="60" y="548" width="150" height="24" rx="5" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1.1"/>
+     <rect x="60" y="548" width="150" height="3" fill="#ffffff" opacity=".14"/>
+     <rect x="78" y="538" width="86" height="10" rx="4" fill="url(#${P}-aluFace)" stroke="#0e1114" stroke-width="1"/>
+     ${OK.knob({p:P,x:188,y:560,r:9,rot:cart.lenSel*9})}
+     ${OK.plate({x:135,y:588,w:128,h:15,label:T("قاطع الليف","FIBRE CLEAVER"),fs:8.5})}
+   </g>
+   ${OK.equipCase({p:P,x:520,y:532,w:170,h:52,title:T("موصلات","CONNECTORS")})}
+   ${[556,605,654].map(cx=>`<rect x="${cx-13}" y="556" width="26" height="12" rx="3" fill="url(#${P}-steel)" stroke="#0e1114" stroke-width=".9"/><ellipse cx="${cx+13}" cy="562" rx="2.2" ry="4.6" fill="url(#${P}-glass)" stroke="#0e1114" stroke-width=".7"/>`).join("")}
+   <text x="360" y="584" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("ليف مقطوع بطول ","Cut fibre of length ")}${cart.lenSel} m${T("، والخرطوشة "," , cartridge ")}${tint.tag}${T(" مركّبة"," mounted")}</text>`;
 }
 function buildFibreBench(session){
   session.view="bench";
@@ -277,7 +282,7 @@ function buildFibreBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="fibState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="fibScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل تجربة الليف الضوئي: اضغط خرطوشة على الصينية لتركيبها، واضغط جسم الليزر للطاقة، واسحب علامة القياس على حافتي قرص مخروط الخروج في منظر الشاشة الأمامي، واضغط بكرة الليف لتدوير الخرطوشة التالية، واضغط لوحات الأطوال المقطوعة لاختيار طول، واضغط هدفًا في لوحة الأهداف، واستخدم الأسهم لتحريك العلامة","The optical fibre workspace: tap a cartridge on the tray to fit it, tap the laser body for power, drag the measuring marker onto the two edges of the output cone disc in the front view of the screen, tap the fibre spool to turn the next cartridge in, tap the cut length pads to select a length, tap a target in the targets panel, and use the arrow keys to move the marker")}"><svg id="fib2Svg" viewBox="0 0 720 600" role="img" aria-label="${T("منصة ليف ضوئي واقعية: صينية عليها ثلاث خراطيش ليف، ولوحة أهداف، وطرف ليف عند مرحلة منقلة مدرجة بمخروط القبول وشاشة عند المسافة المعلنة، ومنظر أمامي للشاشة بقرص مخروط الخروج ومسطرة مليمترية وعلامة قياس، وبكرة ليف ولوحات أطوال مقطوعة ولوحة قدرة ضوئية رقمية","A realistic optical fibre bench: a tray with three fibre cartridges, a targets panel, a fibre end at a graduated protractor stage with the acceptance cone and a screen at the stated distance, a front view of the screen with the output cone disc, a millimetre ruler and a measuring marker, a fibre spool, cut length pads and a digital optical power panel")}"></svg></div>
+   <div class="lab-scene" id="fibScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل تجربة الليف الضوئي: اضغط جسم الليزر للطاقة، واسحب علامة القياس على حافتي قرص مخروط الخروج في منظر الشاشة الأمامي، واضغط لوحة القدرة لاختيار هدف القدرة، وبدّل الخرطوشة من قائمة العينات في الدوك واختر الهدف والطول المقطوع من القائمة الجانبية، واستخدم الأسهم لتحريك العلامة","The optical fibre workspace: tap the laser body for power, drag the measuring marker onto the two edges of the output cone disc in the front view of the screen, tap the power meter to choose the power target, switch the cartridge from the dock sample popover and choose the target and cut length in the side menu, and use the arrow keys to move the marker")}"><svg id="fib2Svg" viewBox="0 0 720 600" role="img" aria-label="${T("منصة ليف ضوئي واقعية: ليزر 650 nm موصول بمصدر طاقته يغذي طرف ليف عند مرحلة منقلة مدرجة بمخروط القبول وشاشة عند المسافة المعلنة، ومنظر أمامي للشاشة بقرص مخروط الخروج ومسطرة مليمترية وعلامة قياس، وبكرة الليف المركّبة وكاشف ضوئي وعداد قدرة ضوئية أنالوج، وعداد أنالوج علوي","A realistic optical fibre bench: a 650 nm laser cabled to its power supply feeding a fibre end at a graduated protractor stage with the acceptance cone and a screen at the stated distance, a front view of the screen with the output cone disc, a millimetre ruler and a measuring marker, the mounted fibre spool, a photodetector and an analog optical power meter, and an analog meter above")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="fibTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="fibRec" style="flex:1;min-height:52px"></button>
@@ -339,6 +344,48 @@ function buildFibreBench(session){
     paintAll();
     hint.textContent=T("ركّبت خرطوشة الليف ","You fitted fibre cartridge ")+LAB_FIBRE.carts[i].tag+T(": حوافها وقدراتها المحفوظة كما تركتها بالضبط، وتغيّر المخروط والبقعة والقدرات كلها إلى قيم هذا الليف. قراءات الخراطيش الأخرى محفوظة كما هي ولا تتداخل أبدًا."," : its preserved edges and powers are exactly as you left them, and the cone, the spot and every power moved to the values of this fibre. The readings of the other cartridges are preserved exactly as they are and never mix.");
   };
+  /* Cartridge switching lives in the dock sample popover
+     only (Mohamed's correction, 2026-12-11): the room shell
+     calls this bench's own fitCart through the session,
+     never a tap zone inside the scene. */
+  session._orbFitSample=fitCart;
+  /* Contextual controls for the side menu (Mohamed's menu
+     direction): target selection, the cut-length selection
+     with the recorded powers marked, and the mounted
+     cartridge's data, with the same target and length state
+     the retired panels and pads set. */
+  session._orbMenuControls=()=>{
+    const cart=fibreCart(b),tint=fibreTint(b);
+    const cnt=(cart.naRec.L!=null?1:0)+(cart.naRec.R!=null?1:0)+cart.rows.length;
+    return [
+      {title:T("الهدف","Target"),
+       options:[
+         {label:T("حافة مخروط الخروج","Output cone edge"),
+          sub:(cart.edge==="L"?T("اليسرى","left"):T("اليمنى","right"))+" · "+cart.marker.toFixed(1)+" mm",
+          on:b.target==="E"},
+         {label:T("قدرة الخروج عند طول مقطوع","Output power at a cut length"),
+          sub:cart.lenSel+" m · "+(b.power?fibreP(b,cart.lenSel).toFixed(2)+" mW":T("اللوحة مظلمة","panel dark")),
+          on:b.target==="P"}],
+       pick:i=>{
+         if(session.finished)return;
+         const k=i===0?"E":"P";
+         if(k!==b.target){b.target=k;paintAll();}
+       }},
+      {title:T("الطول المقطوع","Cut length"),
+       options:LAB_FIBRE.lens.map(L=>({
+         label:L+" m",
+         sub:cart.rows.some(rw=>rw.L===L)?T("قدرتها مسجلة ✓","power recorded ✓"):T("لم تُسجّل بعد","not recorded yet"),
+         on:cart.lenSel===L})),
+       pick:i=>{
+         if(session.finished)return;
+         cart.lenSel=LAB_FIBRE.lens[i];b.target="P";paintAll();
+       }},
+      {title:T("الخرطوشة المركّبة","Mounted cartridge"),
+       lines:[T("خرطوشة الليف ","Fibre cartridge ")+tint.tag+"/3",
+         "L = "+b.Lmm+" mm · P0 = "+b.P0+" mW",
+         T("القراءات المسجلة ","Readings recorded ")+cnt+"/7"]}
+    ];
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#fibTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#fibTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
@@ -366,16 +413,6 @@ function buildFibreBench(session){
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e),cart=fibreCart(b);
-    if(p.x>=14&&p.x<=300&&p.y>=42&&p.y<=132){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-42)/30)));
-      if(row!==(b.fib||0))fitCart(row);
-      return;
-    }
-    if(p.x>=314&&p.x<=706&&p.y>=42&&p.y<=132){
-      const k=p.y<86?"E":"P";
-      if(k!==b.target){b.target=k;paintAll();}
-      return;
-    }
     if((p.x>=14&&p.x<=100&&p.y>=170&&p.y<=264)||(p.x>=24&&p.x<=90&&p.y>=412&&p.y<=490)){
       b.power=!b.power;
       hint.textContent=b.power
@@ -392,12 +429,6 @@ function buildFibreBench(session){
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();
       paintSoon();
-      return;
-    }
-    if(Math.hypot(p.x-230,p.y-448)<=52){fitCart(((b.fib||0)+1)%3);return;}
-    if(p.y>=520&&p.y<=560&&p.x>=36&&p.x<=696){
-      const i=Math.max(0,Math.min(4,Math.floor((p.x-36)/132)));
-      cart.lenSel=LAB_FIBRE.lens[i];b.target="P";paintAll();
       return;
     }
     if(p.x>=486&&p.x<=700&&p.y>=416&&p.y<=488){
@@ -446,7 +477,7 @@ function buildFibreBench(session){
       if(ix>=0)cart.rows.splice(ix,1,{L:cart.lenSel,P:P});else cart.rows.push({L:cart.lenSel,P:P});
       cart.rows.sort((x,y)=>x.L-y.L);
       paintAll();
-      hint.textContent=T("سُجّلت القدرة في جدول هذه الخرطوشة. اضغط الطول المقطوع التالي وسجّل قدرته.","Power recorded in the table of this cartridge. Tap the next cut length and record its power.");
+      hint.textContent=T("سُجّلت القدرة في جدول هذه الخرطوشة. اختر الطول المقطوع التالي من القائمة الجانبية وسجّل قدرته.","Power recorded in the table of this cartridge. Choose the next cut length in the side menu and record its power.");
       return;
     }
     if(cart.edge==="L"&&!(cart.marker<0)){hint.textContent=T("الحافة اليسرى تقع يسار مركز البقعة: حرّك العلامة إلى اليسار من الصفر.","The left edge sits to the left of the spot centre: move the marker to the left of zero.");return;}
