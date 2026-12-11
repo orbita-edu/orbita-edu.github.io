@@ -185,7 +185,7 @@ function ef3SceneInner(b){
       label:T(sd.nameAr,sd.nameEn),labelW:200})
    +MK.stopwatch({p:"ef3",cx:EF3G.watch.cx,cy:EF3G.watch.cy,r:EF3G.watch.r,
       valueText:ef3Fmt1(b.watchT||0),running:b.watchRun,
-      label:T("ساعة الإيقاف ×2","STOPWATCH ×2"),
+      label:T("ساعة الإيقاف","STOPWATCH"),
       sub:T("الهدف "+st.N+" ذبذبة","TARGET "+st.N+" OSC"),subW:130})
    +MK.pads({p:"ef3",minus:{x:EF3G.pads.minus.x,y:EF3G.pads.y,w:EF3G.pads.minus.w,h:EF3G.pads.h},
       plus:{x:EF3G.pads.plus.x,y:EF3G.pads.y,w:EF3G.pads.plus.w,h:EF3G.pads.h}})

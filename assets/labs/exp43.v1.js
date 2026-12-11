@@ -109,21 +109,21 @@ function scene(b,sm,st){
     value:st.power?st.mass.toFixed(4):"0.0000",
     label:T("الكتلة الذرية","ATOMIC MASS"),
     sub:st.sym+" · u"});
-  s+=NK.massSpec({p:"n43",x:210,y:150,w:300,h:210,
-    label:T("قطاع الانحراف المغناطيسي","MAGNETIC SECTOR")});
+  s+=NK.massSpec({p:"n43",x:210,y:150,w:300,h:210,label:""});
+  s+=NK.plate({p:"n43",x:270,y:122,w:180,text:T("قطاع الانحراف المغناطيسي","MAGNETIC SECTOR")});
   /* ion beam arc */
   if(st.power)
     s+='<path d="M236 360 L236 210 A124 124 0 0 1 484 360" fill="none" stroke="#5ef2c0" stroke-width="3" opacity="0.85"/>'
       +'<circle cx="236" cy="360" r="7" fill="#ffe9a8"/>'
       +'<circle cx="484" cy="360" r="7" fill="#5ef2c0"/>';
-  s+=NK.plate({p:"n43",x:196,y:388,w:150,text:T("مصدر الأيونات","ION SOURCE")});
-  s+=NK.plate({p:"n43",x:404,y:388,w:150,text:T("الكاشف","DETECTOR")});
+  s+=NK.plate({p:"n43",x:224,y:366,w:140,text:T("مصدر الأيونات","ION SOURCE")});
+  s+=NK.plate({p:"n43",x:420,y:366,w:140,text:T("الكاشف","DETECTOR")});
   /* nucleus selector carriage */
   var items=sm.list.map(function(sym){
     return{label:sym,on:sym===st.sym,
       col:sym==="56Fe"?"#e0a06a":"#7fb6cc"};});
   s+=NK.sampleTray({p:"n43",x:60,y:404,items:items.slice(0,5)});
-  s+=NK.plate({p:"n43",x:60,y:378,w:150,
+  s+=NK.plate({p:"n43",x:44,y:378,w:150,
     text:T("اسحب العربة إلى النواة","DRAG TO THE NUCLEUS")});
   s+=NK.knob({p:"n43",cx:640,cy:300,r:26,
     angle:-60+(b.current==null?1:b.current)*60,

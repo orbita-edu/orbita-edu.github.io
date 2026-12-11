@@ -175,7 +175,7 @@ function sm3SceneInner(b){
    +`<line x1="52" y1="${SM3G.axisY}" x2="668" y2="${SM3G.axisY}" stroke="#5ee0b8" stroke-opacity=".4" stroke-width="1.4" stroke-dasharray="6 5"/>`
    +MK.axisRuler({p:"sm3",x1:SM3G.ruler.x1,x2:SM3G.ruler.x2,y:SM3G.ruler.y,
       zeroX:SM3G.ruler.zeroX,labels:labels,
-      label:T("موضع المجس x من المركز (cm)","PROBE POSITION x FROM CENTRE (cm)"),labelW:230})
+      label:T("موضع المجس x من المركز (cm)","PROBE POSITION x FROM CENTRE (cm)"),labelW:200})
    +MK.rail({p:"sm3",x1:60,x2:660,y:SM3G.ruler.y+58})
    +MK.carriage({p:"sm3",cx:px,y:SM3G.ruler.y+58,w:120})
    +`<line x1="${px}" y1="${SM3G.ruler.y+42}" x2="${px}" y2="${SM3G.axisY+16}" stroke="url(#sm3-steel)" stroke-width="7" stroke-linecap="round"/>

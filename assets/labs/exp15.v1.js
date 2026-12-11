@@ -111,7 +111,7 @@ function in3StateOf(b,sm){return in3State(b,sm);}
 /* ---------- Exp 15 scene geometry (720 x 500) ---------- */
 const IN3G={coil:{cx:430,cy:196,w:196,h:122},railY:300,
   galv:{cx:622,cy:150,r:60},plug:{x:560,y:300},
-  knob:{cx:150,cy:150,r:30},pads:{y:206,h:40,minus:{x:72,w:46},plus:{x:182,w:46}},
+  knob:{cx:150,cy:116,r:30},pads:{y:184,h:38,minus:{x:72,w:46},plus:{x:182,w:46}},
   taps:{x:452,y:446,spacing:56},launch:{x:64,y:392,w:150,h:52}};
 function in3KnobAngle(s){return -135+270*s/(LAB_IN3.SPEEDS.length-1);}
 function in3SceneInner(b){
@@ -127,7 +127,6 @@ function in3SceneInner(b){
       turnsVis:5+b.tap*2,label:"N = "+st.N,labelW:104})
    +MK.carriage({p:"in3",cx:magCx,y:IN3G.railY-6,w:176})
    +MK.barMagnet({p:"in3",cx:magCx,cy:IN3G.railY-42,w:158,h:42,flip:b.flip})
-   +MK.plate({x:magCx,y:IN3G.railY-82,w:104,label:T(sd.nameAr,sd.nameEn)})
    +MK.dialMeter({p:"in3",cx:IN3G.galv.cx,cy:IN3G.galv.cy,r:IN3G.galv.r,
       value:needle,min:-400,max:400,major:8,fmt:v=>String(Math.round(v)),
       peak:b.peak,label:T("الجلفانومتر","GALVANOMETER"),unit:"mV"})

@@ -126,7 +126,7 @@ function scene(b,sm,st){
   s+='<rect x="'+n2(pulX-16)+'" y="262" width="100" height="16" rx="5" fill="url(#w90-anod)" stroke="#0b0e11"/>'
     +'<line x1="'+n2(pulX)+'" y1="'+(WIREY+16)+'" x2="'+n2(pulX)+'" y2="262" stroke="#59636e" stroke-width="5"/>';
   s+='<line x1="'+n2(pulX+50)+'" y1="'+WIREY+'" x2="'+n2(pulX+50)+'" y2="252" stroke="#9fb0bd" stroke-width="1.8"/>';
-  s+=WK.massStack({p:"w90",x:pulX+50,yTop:252,
+  s+=WK.massStack({p:"w90",x:pulX+50,yTop:236,
     discs:Math.max(1,Math.round(st.mass/50)),
     label:st.mass+" g"});
   s+=WK.pads({p:"w90",minus:{x:452,y:356,w:52,h:44},

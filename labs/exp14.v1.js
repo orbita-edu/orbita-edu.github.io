@@ -153,7 +153,7 @@ function em3SceneInner(b){
    +MK.knob({p:"em3",cx:EM3G.knob.cx,cy:EM3G.knob.cy,r:EM3G.knob.r,
       angle:em3KnobAngle(b.cur),label:T("مقبض التيار","CURRENT KNOB"),labelW:116})
    +MK.dialMeter({p:"em3",cx:EM3G.ammeter.cx,cy:EM3G.ammeter.cy,r:EM3G.ammeter.r,
-      value:st.I,min:0,max:1.5,major:15,fmt:v=>v.toFixed(1),
+      value:st.I,min:0,max:1.5,major:5,fmt:v=>v.toFixed(1),
       label:T("الأميتر","AMMETER"),unit:"A"})
    +MK.pads({p:"em3",minus:{x:EM3G.pads.minus.x,y:EM3G.pads.y,w:EM3G.pads.minus.w,h:EM3G.pads.h},
       plus:{x:EM3G.pads.plus.x,y:EM3G.pads.y,w:EM3G.pads.plus.w,h:EM3G.pads.h}})
