@@ -91,7 +91,8 @@ function airyFmt4(v){return (Math.round(v*10000)/10000).toFixed(4);}
 /* The true diameter in mm of the first dark Airy ring for
    an aperture sample behind a lens of focal length f. */
 function airyRingD(def,f){
-  return 2.44*(LAB_AIRY.LAM*1e-6)*f/def.D;
+  return 2.44*(LAB_AIRY.LAM*1e-6)*f/def.D
+    *(1+((typeof orbScatter==="function")?orbScatter("airy96:"+def.nameEn+":"+f,0.004):0));
 }
 /* The radius in mm of the first bright ring maximum: the
    Airy maxima stand at 1.635 lambda f / D, between the

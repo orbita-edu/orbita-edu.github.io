@@ -99,7 +99,8 @@ function fprFmt4(v){return (Math.round(v*10000)/10000).toFixed(4);}
    the focusing lens puts the ring at D = 2f tan(theta). */
 function fprRingD(def,p){
   const c=1-p*(LAB_FPR.LAM*1e-6)/(2*def.d);
-  return 2*LAB_FPR.F*Math.tan(Math.acos(Math.max(-1,Math.min(1,c))));
+  const D=2*LAB_FPR.F*Math.tan(Math.acos(Math.max(-1,Math.min(1,c))));
+  return D*(1+((typeof orbScatter==="function")?orbScatter("fpr93:"+def.nameEn+":"+p,0.003):0));
 }
 /* The exact ordinate of the extraction graph for a measured
    diameter D in mm: theta from tan(theta) = D/(2f), then

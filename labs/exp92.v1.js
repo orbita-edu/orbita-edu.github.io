@@ -83,7 +83,7 @@ function micFmt2(v){return (Math.round(v*100)/100).toFixed(2);}
 /* The true fringe count that has passed the crosshair when
    the mirror stands d micrometres from its zero: the round
    trip path difference changes by 2d, so 2d = N lambda. */
-function micTrueN(lam,d){return 2000*d/lam;}
+function micTrueN(lam,d){return 2000*d/lam+((typeof orbScatter==="function")?orbScatter("mic92:"+lam,0.35):0);}
 /* The live state of the bench for one sample: whether any
    fringes exist at all (laser power on), the true fringe
    count at the standing displacement, and how well centred

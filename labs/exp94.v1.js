@@ -108,7 +108,8 @@ function glsFmt3(v){return (Math.round(v*1000)/1000).toFixed(3);}
    that change over the wavelength. t in mm, lam in nm. */
 function glsTrueN(def,th){
   const r=th*Math.PI/180,s=Math.sin(r);
-  return (2*def.t/(def.lam*1e-6))*(Math.sqrt(def.n*def.n-s*s)-Math.cos(r)-(def.n-1));
+  return (2*def.t/(def.lam*1e-6))*(Math.sqrt(def.n*def.n-s*s)-Math.cos(r)-(def.n-1))
+    +((typeof orbScatter==="function")?orbScatter("gls94:"+def.nameEn,0.3):0);
 }
 /* The live state of the bench for one sample: whether any
    fringes exist at all (laser power on), the true fringe

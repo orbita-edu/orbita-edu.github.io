@@ -99,7 +99,8 @@ function newtFmt4(v){return (Math.round(v*10000)/10000).toFixed(4);}
    D squared = 4 lambda R (m minus delta), so the radius is
    the square root of lambda R (m minus delta). */
 function newtRingR(def,m){
-  return Math.sqrt((LAB_NEWT.LAM*1e-6)*def.R*Math.max(0,m-def.delta));
+  return Math.sqrt((LAB_NEWT.LAM*1e-6)*def.R*Math.max(0,m-def.delta))
+    *(1+((typeof orbScatter==="function")?orbScatter("newt95:"+def.nameEn+":"+m,0.0025):0));
 }
 /* The order coordinate at radius r in mm: dark rings stand
    where it is a whole number, bright rings halfway. */
