@@ -400,7 +400,10 @@ function slit2SetD(smp,nd){
 function slit2SceneInner(b){
   const OK=ORB_OPTICS_KIT,P="slit2";
   const smp=slit2Smp(b);
-  const col=LAB_SLIT.cols[smp.lam];
+  /* Beam, fringes and housing band wear the sample laser's
+     real colour (violet 405, green 532, red 650 nm); the
+     wavelength itself is never engraved or named. */
+  const col={405:"#8b5cf6",532:"#22c55e",650:"#ef4444"}[smp.lam]||LAB_SLIT.cols[smp.lam];
   const scrX=slit2ScrX(smp.D),beamY=204;
   /* ----- front view: fringe pattern from the sample spacing
      (geometry unchanged) ----- */
@@ -463,7 +466,7 @@ function slit2SceneInner(b){
    ${OK.carrier({p:P,x:scrX,y:244,w:46,h:24,index:false,selected:sel==="screen",hlH:100,screwRot:smp.D*160})}
    <line x1="${scrX.toFixed(1)}" y1="244" x2="${scrX.toFixed(1)}" y2="270" stroke="#f0b93e" stroke-width="1.8"/>
    ${OK.stem({p:P,x:76,y0:222,y1:244})}
-   ${OK.laser({p:P,x:30,y:beamY,len:92,h:42,on:true,color:col,label:"LASER"})}
+   ${OK.laser({p:P,x:30,y:beamY,len:92,h:42,on:true,color:col,band:col,label:"LASER"})}
    ${OK.slitPlate({p:P,x:SLIT2.slitX,axisY:beamY,h:78,stemY:244,slits:2,glow:col,on:true,adjustable:true})}
    ${OK.plate({x:SLIT2.slitX,y:158,w:150,h:18,label:T("شق مزدوج","DOUBLE SLIT")+" · d = "+smp.d.toFixed(2)+" mm",fs:9.5})}
    ${OK.screen({p:P,x:scrX,axisY:beamY,w:30,h:92,stemY:244,imgH:0})}

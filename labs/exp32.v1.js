@@ -239,12 +239,12 @@ function paintWedgeData(session){
       const tErr=Math.abs(tS-tAcc)/tAcc*100;
       const score=Math.max(0,Math.min(100,Math.round(100-(diffPct+tErr)/2)));
       html+=`<div class="lab-extract">
-     <div class="lab-xrow"><span>${T("تباعد أهدابك من ميل خط أفضل مطابقة","Your fringe spacing from the best fit slope")}</span><b dir="ltr">β = ${betaH.toFixed(3)} mm</b></div>
-     <div class="lab-xrow"><span>${T("زاوية إسفينك من الأهداب","Your wedge angle from the fringes")}</span><b dir="ltr">${(alphaF*1e4).toFixed(2)} ×10⁻⁴ rad</b></div>
-     <div class="lab-xrow"><span>${T("زاوية الإسفين من الميكرومتر (قراءتك ÷ طول القاعدة)","Wedge angle from the micrometer (your reading / base length)")}</span><b dir="ltr">${(alphaM*1e4).toFixed(2)} ×10⁻⁴ rad</b></div>
+     <div class="lab-xrow"><span>${T("خط أفضل مطابقة لمواضع أهدابك: ","Best fit line of your fringe positions: ")}<span dir="ltr">x = β·k ${fit.inter<0?"−":"+"} ${Math.abs(fit.inter).toFixed(2)} mm</span></span><b dir="ltr">β = ${betaH.toFixed(3)} mm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة التعويض لزاوية الإسفين من الأهداب: ","Substitution for the wedge angle from the fringes: ")}<span dir="ltr">α = λ / (2nβ) = 0.000550 mm / (2 × ${b.liq.n.toFixed(2)} × ${betaH.toFixed(3)} mm)</span></span><b dir="ltr">${(alphaF*1e4).toFixed(2)} ×10⁻⁴ rad</b></div>
+     <div class="lab-xrow"><span>${T("خطوة التعويض لزاوية الميكرومتر: ","Substitution for the micrometer angle: ")}<span dir="ltr">α = ${microR.toFixed(2)} mm / ${b.L} mm</span></span><b dir="ltr">${(alphaM*1e4).toFixed(2)} ×10⁻⁴ rad</b></div>
      <div class="lab-xrow"><span>${T("نسبة الفرق بين الزاويتين","Percentage difference between the two angles")}</span><b dir="ltr">${diffPct.toFixed(1)}%</b></div>
      <div class="lab-xrow"><span>${T("رتبة الهدب عند المسافة المعلنة من الحافة، من تباعدك","Fringe order at the stated distance from the edge, from your spacing")}</span><b dir="ltr">${orderS.toFixed(1)}</b></div>
-     <div class="lab-xrow"><span>${T("سماكة غشائك عند تلك المسافة","Your film thickness at that distance")}</span><b dir="ltr">${tS.toFixed(2)} µm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة التعويض للسماكة عند المسافة المعلنة: ","Substitution for the thickness at the stated distance: ")}<span dir="ltr">t = α·x = ${(alphaF*1e4).toFixed(2)}×10⁻⁴ × ${b.xs} mm</span></span><b dir="ltr">t = ${tS.toFixed(2)} µm</b></div>
      <div class="lab-xrow"><span>${T("السماكة المقبولة عند تلك المسافة","Accepted thickness at that distance")}</span><b dir="ltr">${tAcc.toFixed(2)} µm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ السماكة","Percentage error of the thickness")}</span><b dir="ltr">${tErr.toFixed(1)}%</b></div>
    </div>
@@ -310,67 +310,49 @@ function wedge2MicroFromX(x){return Math.max(0,Math.min(0.5,Math.round((x-396)/1
 const WEDGE2KNOB={x:170,y:163};
 const WEDGE2LIQCOL=["#7dd3fc","#f5c86e","#b79ced"];
 /* ---------- Exp 32 flagship scene: a realistic wedge bench
-   in a 720 x 500 workspace. The wedge plates seen from above
-   carry the dark fringes of the sample at its own spacing;
-   the travelling crosshair is dragged by hand in 0.1 mm
-   steps across the printed millimetre scale, with a
-   magnified scale strip along the bottom drawn at the
-   standing position itself and a readout window at the top
-   right. The micrometer closed on the end spacer is drawn
-   under the film; the learner reads it by eye, drags the
-   reading marker on the magnified micrometer strip to their
-   reading, and taps the micrometer to fix it. The lamp
-   shutter is tapped in the scene. The samples tray at the
-   top left holds three wedge samples from the generator
-   range, each keeping its own preserved table, graph and
-   extraction. Every value in the scene comes from the sample
-   state and wedgeExtract, the same source the extraction
-   uses, at full precision. */
+   in a 720 x 500 workspace, drawn with the shared
+   ORB_OPTICS_KIT from the shell (Optics Realism Batch 5).
+   The wedge plates seen from above carry the dark fringes
+   of the sample at its own spacing under the white-light
+   lamp, whose supply sits on the shelf above it cabled to
+   the housing; the travelling crosshair is dragged by hand
+   in 0.1 mm steps across the printed millimetre scale,
+   with a magnified scale strip along the bottom drawn at
+   the standing position itself and an analog crosshair
+   meter at the top right. The micrometer closed on the end
+   spacer is drawn under the film; the learner reads it by
+   eye, drags the reading marker on the magnified
+   micrometer strip to their reading, and taps the
+   micrometer to fix it. The lamp shutter is tapped in the
+   scene. Sample selection is not drawn in the scene
+   (Mohamed's correction, 2026-12-11): it lives in the dock
+   sample popover only, and the mounted wedge's data lives
+   in the side menu, exposed through
+   session._orbMenuControls. Every value in the scene comes
+   from the sample state and wedgeExtract, the same source
+   the extraction uses, at full precision. Scene drawing
+   only: hit areas, drag mapping, physics, gates and
+   scoring live outside this function and are untouched
+   (the one pointer change of this batch is that the
+   retired sample tray's tap zone is gone with the tray;
+   the dock switches samples through the bench's own
+   fitSample, wired in the builder below). */
 function wedge2SceneInner(b){
+  const OK=ORB_OPTICS_KIT,P="wedge2";
   const smp=wedge2Smp(b),rows=smp.rows;
   const ex=wedgeExtract(smp);
   const pos=smp.pos,shut=b.shut;
   const liqIx=LAB_WEDGE.liquids.indexOf(smp.liq);
-  /* ----- samples tray (top left) ----- */
-  let trayRows="";
-  for(let s=0;s<3;s++){
-    const sm=b.samples[s],ry=48+s*28,fitted=s===b.ix;
-    const exS=wedgeExtract(sm);
-    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):T("صفوف ","ROWS ")+sm.rows.length;
-    trayRows+=`
-    <g opacity="${fitted?0.45:1}">
-      <circle cx="40" cy="${ry+13}" r="9.5" fill="${WEDGE2LIQCOL[LAB_WEDGE.liquids.indexOf(sm.liq)]}" stroke="#14171b" stroke-width="1"/>
-      <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#14171b">${s+1}</text>
-      <rect x="56" y="${ry+3}" width="12" height="20" rx="3" fill="${WEDGE2LIQCOL[LAB_WEDGE.liquids.indexOf(sm.liq)]}" opacity="0.85" stroke="#0e1114" stroke-width="1"/>
-      <text x="78" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4">${T(sm.liq.ar,sm.liq.en)}</text>
-      <text x="196" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
-    </g>`;
-  }
-  /* ----- fringe field ----- */
-  let fringes="";
-  if(!shut)for(let j=0;j*smp.beta<=30;j++){
-    const x=WEDGE2.x0+j*smp.beta*WEDGE2.pxMm;
-    fringes+=`<rect x="${x.toFixed(1)}" y="202" width="${(smp.beta*WEDGE2.pxMm).toFixed(1)}" height="96" fill="hsl(${(j*53)%360} 70% 55%)" opacity="0.10"/>`;
-    fringes+=`<rect x="${(x-0.9).toFixed(1)}" y="202" width="1.8" height="96" fill="#000" opacity="0.30"/>`;
-  }
-  /* ----- millimetre scale ----- */
+  /* ----- millimetre scale (tick geometry unchanged) ----- */
   let scaleTicks="";
   for(let mm=0;mm<=30;mm++){
     const x=WEDGE2.x0+mm*WEDGE2.pxMm,maj=mm%5===0;
-    scaleTicks+=`<line x1="${x.toFixed(1)}" y1="318" x2="${x.toFixed(1)}" y2="${318+(maj?12:7)}" stroke="#5b6672" stroke-width="${maj?1.1:0.7}"/>`;
-    if(maj)scaleTicks+=`<text x="${x.toFixed(1)}" y="342" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${mm}</text>`;
+    scaleTicks+=`<line x1="${x.toFixed(1)}" y1="318" x2="${x.toFixed(1)}" y2="${318+(maj?12:7)}" stroke="#39414b" stroke-width="${maj?1.1:0.7}"/>`;
+    if(maj)scaleTicks+=`<text x="${x.toFixed(1)}" y="342" text-anchor="middle" font-size="9.5" fill="#39414b" font-weight="600" font-family="ui-monospace,Menlo,Consolas,monospace">${mm}</text>`;
   }
   const cx=wedge2HairX(pos);
   const knob=WEDGE2KNOB;
-  /* ----- micrometer drawing (closed on the spacer) ----- */
-  const cur=Math.round(smp.tEnd*100);
-  let thim="";
-  for(let o=-6;o<=6;o++){
-    const d=((cur+o)%50+50)%50,y=400+o*2.6,len=d%5===0?20:12;
-    thim+=`<line x1="159" y1="${y.toFixed(1)}" x2="${159+len}" y2="${y.toFixed(1)}" stroke="#2b3138" stroke-width="1"/>`;
-    if(d%5===0)thim+=`<text x="186" y="${(y+3).toFixed(1)}" font-size="8" fill="#2b3138" font-family="ui-monospace,Menlo,Consolas,monospace">${d}</text>`;
-  }
-  /* ----- micrometer reading strip ----- */
+  /* ----- micrometer reading strip (tick geometry unchanged) ----- */
   let stripTicks="";
   for(let v=0;v<=50;v++){
     const x=wedge2MicroX(v/100),is10=v%10===0,is5=v%5===0;
@@ -388,92 +370,48 @@ function wedge2SceneInner(b){
   }
   const sel=b.sel||"hair";
   return `
-   <defs>
-    <linearGradient id="wedge2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
-    <linearGradient id="wedge2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c2"/><stop offset=".5" stop-color="#78828d"/><stop offset="1" stop-color="#59636e"/></linearGradient>
-   </defs>
-   <rect x="0" y="0" width="720" height="500" fill="url(#wedge2Bg)"/>
-   <rect x="0" y="430" width="720" height="70" fill="#22262c"/>
-   <rect x="0" y="430" width="720" height="4" fill="#39414b"/>
+   ${OK.defs(P)}
+   <rect x="0" y="0" width="720" height="500" fill="url(#${P}-wall)"/>
+   <ellipse cx="360" cy="252" rx="350" ry="210" fill="url(#${P}-pool)"/>
+   <line x1="180" y1="0" x2="180" y2="430" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <line x1="540" y1="0" x2="540" y2="430" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <rect x="0" y="430" width="720" height="70" fill="url(#${P}-bench)"/>
+   <rect x="0" y="430" width="720" height="3" fill="#59636e" opacity=".7"/>
+   ${OK.cable({x1:120,y1:104,x2:92,y2:146,sag:18})}
+   <rect x="14" y="118" width="380" height="6" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
+   ${OK.lampSupply({p:P,x:20,y:20,w:368,h:96,on:true,label:T("مصباح ضوء أبيض","WHITE LIGHT LAMP")})}
+   ${OK.meter({p:P,x:452,y:14,w:248,h:120,value:pos,max:30,
+     label:T("شعيرة المسطرة","CROSSHAIR"),
+     zones:[[0,15,"#3d5a73"],[15,30,"#7a5a1e"]],
+     digital:pos.toFixed(1)+" mm",digCol:shut?"#8b96a1":"#57e389",
+     foot:(shut?T("المصراع مغلق","SHUTTER CLOSED"):T("المصراع مفتوح","SHUTTER OPEN"))+" · LC 0.1 mm",
+     footCol:shut?"#d64545":"#57c98a"})}
+   ${OK.shutterLamp({p:P,x:40,y:148,w:104,h:30,shut:shut,knobX:knob.x,knobY:knob.y})}
+   <text x="40" y="192" font-size="9.5" fill="#aeb9c4">${T("مصباح ضوء أبيض بمصراع","white light lamp with shutter")}</text>
+   ${shut?"":`<polygon points="52,178 132,178 214,196 40,196" fill="#fff7d6" opacity="0.14"/>`}
+   ${OK.wedgePlates({p:P,x0:WEDGE2.x0,fieldY:202,fieldW:640,fieldH:96,beta:smp.beta,pxMm:WEDGE2.pxMm,shut:shut,liqCol:WEDGE2LIQCOL[liqIx]})}
+   <text x="48" y="218" font-size="9.5" fill="#dfe7ee" stroke="#14181d" stroke-width="3" paint-order="stroke">${T("حافة الإسفين: السماكة صفر","wedge edge: zero thickness")}</text>
+   <text x="664" y="218" text-anchor="end" font-size="9.5" fill="#dfe7ee" stroke="#14181d" stroke-width="3" paint-order="stroke">${shut?T("المصراع مغلق: لا أهداب","shutter closed: no fringes"):T("منظر علوي: أهداب داكنة متوازية","top view: parallel dark fringes")}</text>
+   <text x="664" y="290" text-anchor="end" font-size="9.5" fill="#dfe7ee" stroke="#14181d" stroke-width="3" paint-order="stroke">${T("طرف الفاصل","spacer end")}</text>
+   ${OK.plate({x:360,y:186,w:300,h:18,label:T(smp.liq.ar,smp.liq.en)+" · n = "+smp.liq.n.toFixed(2)+" · λ = 550 nm · L = "+smp.L+" mm",fs:9.5})}
    <g>
-    <rect x="20" y="18" width="308" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="23" y="21" width="302" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-    <text x="174" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("عينات الإسفين","WEDGE SAMPLES")}</text>
-    ${trayRows}
-   </g>
-   <g>
-    <rect x="340" y="18" width="200" height="82" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="352" y="38" font-size="10" font-weight="700" fill="#9fb0bd">${T("العينة قيد القياس","SAMPLE IN USE")}</text>
-    <text x="352" y="58" font-size="11" font-weight="700" fill="#e8eef4">${T(smp.liq.ar,smp.liq.en)} · <tspan dir="ltr">n = ${smp.liq.n.toFixed(2)}</tspan></text>
-    <text x="352" y="76" font-size="10.5" fill="#aeb9c4"><tspan dir="ltr">λ = 550 nm</tspan> · <tspan dir="ltr">L = ${smp.L} mm</tspan> · <tspan dir="ltr">x = ${smp.xs} mm</tspan></text>
-    <text x="352" y="92" font-size="9.5" fill="#8b96a1">${T("صفوف ","ROWS ")}${rows.length}${T(" · الميكرومتر "," · MICROMETER ")}${smp.micro==null?T("غير مثبت","NOT FIXED"):smp.micro.toFixed(2)+" mm"}</text>
-   </g>
-   <g>
-    <rect x="552" y="18" width="148" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="626" y="37" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1" fill="#9fb0bd">CROSSHAIR</text>
-    <rect x="566" y="46" width="120" height="46" rx="6" fill="#0b1a21" stroke="#3c454f" stroke-width="1"/>
-    <text x="618" y="79" text-anchor="middle" font-size="27" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">${pos.toFixed(1)}</text>
-    <text x="678" y="79" text-anchor="end" font-size="10" fill="#9fb0bd">mm</text>
-    <circle cx="574" cy="110" r="4" fill="${shut?"#d64545":"#2fbf71"}" stroke="#0e1114" stroke-width="0.8"/>
-    <text x="584" y="114" font-size="9.5" fill="#8b96a1">${shut?T("المصراع مغلق","SHUTTER CLOSED"):T("المصراع مفتوح","SHUTTER OPEN")}</text>
-    <text x="626" y="130" text-anchor="middle" font-size="8.8" fill="#8b96a1">LC = 0.1 mm</text>
-   </g>
-   <g>
-    <rect x="40" y="148" width="104" height="30" rx="7" fill="#20262d" stroke="#0e1114" stroke-width="1.3"/>
-    <rect x="40" y="148" width="104" height="11" rx="7" fill="#39424c"/>
-    ${filmScrew(49,155)}${filmScrew(135,155)}
-    <rect x="52" y="160" width="46" height="11" rx="2" fill="${shut?"#3a3f45":"#fff7d6"}" opacity="${shut?0.5:0.95}"/>
-    <circle cx="128" cy="165" r="3" fill="${shut?"#d64545":"#2fbf71"}" stroke="#0e1114" stroke-width="0.8"/>
-    <line x1="144" y1="163" x2="${knob.x}" y2="${knob.y}" stroke="#0e1114" stroke-width="3"/>
-    ${shut?`<line x1="${knob.x-9}" y1="${knob.y-9}" x2="${knob.x+9}" y2="${knob.y+9}" stroke="#dc2626" stroke-width="4"/><line x1="${knob.x-9}" y1="${knob.y+9}" x2="${knob.x+9}" y2="${knob.y-9}" stroke="#dc2626" stroke-width="4"/>`:`<rect x="${knob.x-4}" y="${knob.y-11}" width="8" height="22" rx="2" fill="#dc2626"/>`}
-    <circle cx="${knob.x}" cy="${knob.y}" r="7" fill="#2b3138" stroke="#0e1114" stroke-width="1.2"/>
-    <text x="40" y="192" font-size="9.5" fill="#aeb9c4">${T("مصباح ضوء أبيض بمصراع: اضغط مقبضه","white light lamp with shutter: tap its knob")}</text>
-    ${shut?"":`<polygon points="52,178 132,178 214,196 40,196" fill="#fff7d6" opacity="0.14"/>`}
-   </g>
-   <g>
-    <rect x="32" y="196" width="656" height="108" rx="5" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="40" y="202" width="640" height="96" fill="rgba(125,211,252,.10)" stroke="#0e1114" stroke-width="1.2"/>
-    ${fringes}
-    ${shut?`<rect x="40" y="202" width="640" height="96" fill="#0b1a21" opacity="0.34"/>`:`<polygon points="40,202 190,202 130,298 40,298" fill="#ffffff" opacity="0.06"/>`}
-    <line x1="40" y1="198" x2="40" y2="302" stroke="#e8eef4" stroke-width="3"/>
-    ${filmScrew(676,208)}${filmScrew(676,292)}
-    <text x="48" y="218" font-size="9.5" fill="#dfe7ee">${T("حافة الإسفين: السماكة صفر","wedge edge: zero thickness")}</text>
-    <text x="664" y="218" text-anchor="end" font-size="9.5" fill="#dfe7ee">${shut?T("المصراع مغلق: لا أهداب","shutter closed: no fringes"):T("منظر علوي: أهداب داكنة متوازية","top view: parallel dark fringes")}</text>
-    <text x="664" y="290" text-anchor="end" font-size="9.5" fill="#dfe7ee">${T("طرف الفاصل","spacer end")}</text>
-   </g>
-   <g>
-    <rect x="32" y="314" width="656" height="32" rx="4" fill="#242a31" stroke="#14171b" stroke-width="1.2"/>
+    <rect x="32" y="314" width="656" height="32" rx="4" fill="url(#${P}-brushed)" stroke="#0e1114" stroke-width="1.2"/>
+    <rect x="32" y="314" width="656" height="3" rx="1.5" fill="#ffffff" opacity=".35"/>
     ${scaleTicks}
-    <line x1="${cx.toFixed(1)}" y1="186" x2="${cx.toFixed(1)}" y2="314" stroke="#f0b93e" stroke-width="2"/>
-    <circle cx="${cx.toFixed(1)}" cy="250" r="10" fill="none" stroke="#f0b93e" stroke-width="1.6"/>
-    ${sel==="hair"?`<rect x="${(cx-18).toFixed(1)}" y="306" width="36" height="58" fill="none" stroke="#f0b93e" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.9"/>`:""}
-    <rect x="${(cx-13).toFixed(1)}" y="310" width="26" height="40" rx="4" fill="none" stroke="#f0b93e" stroke-width="1.4" opacity="0.9"/>
-    <polygon points="${cx.toFixed(1)},308 ${(cx-5).toFixed(1)},318 ${(cx+5).toFixed(1)},318" fill="#f0b93e"/>
-    <circle cx="${cx.toFixed(1)}" cy="357" r="7.5" fill="url(#wedge2Steel)" stroke="#0e1114" stroke-width="1.1"/>
-    <line x1="${(cx-4.5).toFixed(1)}" y1="357" x2="${(cx+4.5).toFixed(1)}" y2="357" stroke="#0e1114" stroke-width="1.2"/>
+    <text x="682" y="326" text-anchor="end" font-size="9" font-weight="700" fill="#39414b" dir="ltr">mm</text>
    </g>
+   ${OK.travellingCrosshair({p:P,x:cx,top:186,bottom:314,ringY:250,ringR:10,knobY:357,selected:sel==="hair",rot:pos*36})}
    <g>
-    <text x="40" y="380" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("الميكرومتر مغلق على فاصل الطرف: اضغطه لتثبيت قراءتك","MICROMETER CLOSED ON THE END SPACER: TAP IT TO FIX YOUR READING")}</text>
+    <text x="40" y="380" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("الميكرومتر على فاصل الطرف: اضغطه لتثبيت قراءتك","MICROMETER ON THE END SPACER: TAP TO FIX")}</text>
     ${smp.micro!=null?`<text x="376" y="380" text-anchor="end" font-size="10" font-weight="700" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">✓ ${smp.micro.toFixed(2)} mm</text>`:""}
-    <rect x="48" y="390" width="10" height="20" fill="url(#wedge2Steel)" stroke="#0e1114" stroke-width="1"/>
-    <rect x="58" y="388" width="8" height="24" fill="#d9a441" stroke="#0e1114" stroke-width="1"/>
-    <rect x="66" y="395" width="30" height="10" fill="url(#wedge2Steel)" stroke="#0e1114" stroke-width="0.8"/>
-    <rect x="96" y="388" width="60" height="24" rx="3" fill="#39424c" stroke="#14171b" stroke-width="1.2"/>
-    <line x1="100" y1="400" x2="156" y2="400" stroke="#aeb9c4" stroke-width="1"/>
-    <line x1="150" y1="400" x2="150" y2="390" stroke="#aeb9c4" stroke-width="1.2"/>
-    <text x="150" y="384" text-anchor="middle" font-size="8.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">0</text>
-    <rect x="156" y="384" width="170" height="32" rx="4" fill="url(#wedge2Steel)" stroke="#0e1114" stroke-width="1.2"/>
-    <line x1="156" y1="400" x2="188" y2="400" stroke="#f0b93e" stroke-width="1.4" opacity="0.9"/>
-    ${thim}
-    <rect x="326" y="392" width="18" height="16" rx="3" fill="url(#wedge2Steel)" stroke="#0e1114" stroke-width="1"/>
-    <line x1="331" y1="394" x2="331" y2="406" stroke="#0e1114" stroke-width="1"/>
-    <line x1="336" y1="394" x2="336" y2="406" stroke="#0e1114" stroke-width="1"/>
+    ${OK.spacerMicrometer({p:P,y:400,cur:Math.round(smp.tEnd*100)})}
     <text x="48" y="424" font-size="8.5" fill="#8b96a1">LC = 0.01 mm</text>
    </g>
    <g>
-    <text x="392" y="380" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("علامة قراءتك: اسحبها إلى قراءتك","YOUR READING MARKER: DRAG IT TO YOUR READING")}</text>
+    <text x="392" y="380" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("علامة قراءتك: اسحبها إلى قراءتك","YOUR READING MARKER: DRAG IT")}</text>
     ${sel==="micro"?`<rect x="388" y="382" width="296" height="38" rx="6" fill="none" stroke="#57c98a" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.9"/>`:""}
     <rect x="392" y="388" width="198" height="26" rx="4" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <rect x="392" y="388" width="198" height="3" rx="1.5" fill="#ffffff" opacity=".06"/>
     ${stripTicks}
     <rect x="598" y="388" width="86" height="26" rx="4" fill="#0b1a21" stroke="#3c454f" stroke-width="1"/>
     <text x="636" y="406" text-anchor="middle" font-size="15" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">${smp.microPos.toFixed(2)}</text>
@@ -484,12 +422,15 @@ function wedge2SceneInner(b){
    <g>
     <text x="40" y="446" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("تدريج المسطرة مكبرًا عند موضع الوقوف · أصغر قسم ","TRAVELLING SCALE, MAGNIFIED AT THE STANDING POSITION · LC ")}<tspan dir="ltr">0.1 mm</tspan></text>
     <rect x="32" y="452" width="656" height="44" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <rect x="32" y="452" width="656" height="3" rx="1.5" fill="#ffffff" opacity=".06"/>
     <line x1="40" y1="478" x2="680" y2="478" stroke="#4a545f" stroke-width="1.4"/>
     ${magTicks}
     <line x1="360" y1="456" x2="360" y2="492" stroke="#57c98a" stroke-width="1.8"/>
     <text x="360" y="493" text-anchor="middle" font-size="8.5" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">${pos.toFixed(1)}</text>
+    ${OK.screw(44,452,2.4,30,P)}${OK.screw(676,452,2.4,115,P)}
    </g>`;
 }
+
 function buildWedge2Bench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
@@ -513,7 +454,7 @@ function buildWedge2Bench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="wedgeState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="wedgeScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة الغشاء الإسفيني: اسحب شعيرة المسطرة المتنقلة بيدك لتحريكها بخطوات 0.1 مليمتر، واضغط مصراع المصباح ومقبض الميكرومتر والعينات في المشهد، واسحب علامة قراءة الميكرومتر إلى قراءتك، واستخدم الأسهم للتحريك الدقيق","The wedge film bench workspace: drag the travelling scale crosshair by hand to move it in steps of 0.1 mm, tap the lamp shutter, the micrometer and the samples in the scene, drag the micrometer reading marker to your reading, and use the arrow keys for fine movement")}"><svg id="wedge2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة غشاء إسفيني واقعية: مصباح ضوء أبيض بمصراع، ولوحان زجاجيان بينهما الغشاء وأهدابه الداكنة، ومسطرة متنقلة بشعيرة قابلة للسحب وتدريج مليمتري وتدريج مكبر عند موضع الوقوف، وميكرومتر مغلق على فاصل الطرف مع شريط قراءة مكبر، وصينية عليها ثلاث عينات إسفينية","A realistic wedge film bench: a white light lamp with a shutter, two glass plates holding the film with its dark fringes, a travelling scale with a draggable crosshair, a millimetre scale and a magnified scale at the standing position, a micrometer closed on the end spacer with a magnified reading strip, and a tray with three wedge samples")}"></svg></div>
+   <div class="lab-scene" id="wedgeScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة الغشاء الإسفيني: اسحب شعيرة المسطرة المتنقلة بيدك لتحريكها بخطوات 0.1 مليمتر، واضغط مصراع المصباح ومقبض الميكرومتر في المشهد، واسحب علامة قراءة الميكرومتر إلى قراءتك، وبدّل العينات من قائمة العينات في الدوك، واستخدم الأسهم للتحريك الدقيق","The wedge film bench workspace: drag the travelling scale crosshair by hand to move it in steps of 0.1 mm, tap the lamp shutter and the micrometer in the scene, drag the micrometer reading marker to your reading, switch samples from the dock sample popover, and use the arrow keys for fine movement")}"><svg id="wedge2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة غشاء إسفيني واقعية: مصباح ضوء أبيض بمصراع، ولوحان زجاجيان بينهما الغشاء وأهدابه الداكنة، ومسطرة متنقلة بشعيرة قابلة للسحب وتدريج مليمتري وتدريج مكبر عند موضع الوقوف، وميكرومتر مغلق على فاصل الطرف مع شريط قراءة مكبر، ووحدة تغذية المصباح على رفها وعداد شعيرة أنالوج","A realistic wedge film bench: a white light lamp with a shutter, two glass plates holding the film with its dark fringes, a travelling scale with a draggable crosshair, a millimetre scale and a magnified scale at the standing position, a micrometer closed on the end spacer with a magnified reading strip, with the lamp supply on its shelf and an analog crosshair meter")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="wedgeTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="wedgeRec" style="flex:1;min-height:52px"></button>
@@ -574,6 +515,23 @@ function buildWedge2Bench(session){
     const sm=smp();
     hint.textContent=T("انتقلت إلى عينة غشاء "+T(sm.liq.ar,sm.liq.en)+": جدولها ورسمها واستخراجها محفوظة كما تركتها ("+sm.rows.length+" أهداب مسجلة). بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to the wedge sample of "+T(sm.liq.ar,sm.liq.en)+": its table, graph and extraction are preserved exactly as you left them ("+sm.rows.length+" recorded fringes). The data of the other samples are preserved exactly as they are and never mix.");
   };
+  /* Sample switching lives in the dock sample popover only
+     (Mohamed's correction, 2026-12-11): the room shell calls
+     this bench's own fitSample through the session, never a
+     tap zone inside the scene. */
+  session._orbFitSample=fitSample;
+  /* Contextual controls for the side menu (Mohamed's menu
+     direction): the mounted wedge's stated data. */
+  session._orbMenuControls=()=>{
+    const sm=smp();
+    return [
+      {title:T("الإسفين المركّب","Mounted wedge"),
+       lines:[T(sm.liq.ar,sm.liq.en)+" · n = "+sm.liq.n.toFixed(2),
+         "λ = 550 nm · L = "+sm.L+" mm · x = "+sm.xs+" mm",
+         T("أهداب مسجلة ","Fringes recorded ")+sm.rows.length,
+         T("الميكرومتر ","Micrometer ")+(sm.micro==null?T("غير مثبت","not fixed"):sm.micro.toFixed(2)+" mm")]}
+    ];
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#wedgeTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#wedgeTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
@@ -596,11 +554,6 @@ function buildWedge2Bench(session){
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e),sm=smp();
-    if(p.x>=20&&p.x<=328&&p.y>=44&&p.y<=136){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
-      if(row!==b.ix)fitSample(row);
-      return;
-    }
     if(p.x>=34&&p.x<=182&&p.y>=140&&p.y<=186){
       b.shut=!b.shut;paintAll();
       hint.textContent=b.shut?T("أُغلق مصراع المصباح: انقطعت الإضاءة عن الغشاء، فاختفت الأهداب من المشهد، والتسجيل متوقف حتى تفتحه.","The lamp shutter is closed: the illumination is cut from the film, the fringes have left the scene, and recording is paused until you open it."):T("فُتح مصراع المصباح: عادت الإضاءة إلى الغشاء وظهرت الأهداب من جديد.","The lamp shutter is open: the illumination is back on the film and the fringes are showing again.");
@@ -713,12 +666,12 @@ function paintWedge2Data(session){
     out+=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج هذه العينة حين تكتمل بياناتها. الناقص الآن: ","The extraction of this sample opens when its data is complete. Still missing: ")}${miss.join(T(" · "," · "))}${T(".",".")}</p>`;
   }else{
     out+=`<div class="lab-extract">
-     <div class="lab-xrow"><span>${T("تباعد أهدابك من ميل خط أفضل مطابقة","Your fringe spacing from the best fit slope")}</span><b dir="ltr">β = ${ex.betaH.toFixed(3)} mm</b></div>
-     <div class="lab-xrow"><span>${T("زاوية إسفينك من الأهداب","Your wedge angle from the fringes")}</span><b dir="ltr">${(ex.alphaF*1e4).toFixed(2)} ×10⁻⁴ rad</b></div>
-     <div class="lab-xrow"><span>${T("زاوية الإسفين من الميكرومتر (قراءتك المثبتة ÷ طول القاعدة)","Wedge angle from the micrometer (your fixed reading / base length)")}</span><b dir="ltr">${(ex.alphaM*1e4).toFixed(2)} ×10⁻⁴ rad</b></div>
+     <div class="lab-xrow"><span>${T("خط أفضل مطابقة لمواضع أهدابك: ","Best fit line of your fringe positions: ")}<span dir="ltr">x = β·k ${ex.fit.inter<0?"−":"+"} ${Math.abs(ex.fit.inter).toFixed(2)} mm</span></span><b dir="ltr">β = ${ex.betaH.toFixed(3)} mm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة التعويض لزاوية الإسفين من الأهداب: ","Substitution for the wedge angle from the fringes: ")}<span dir="ltr">α = λ / (2nβ) = 0.000550 mm / (2 × ${smp.liq.n.toFixed(2)} × ${ex.betaH.toFixed(3)} mm)</span></span><b dir="ltr">${(ex.alphaF*1e4).toFixed(2)} ×10⁻⁴ rad</b></div>
+     <div class="lab-xrow"><span>${T("خطوة التعويض لزاوية الميكرومتر: ","Substitution for the micrometer angle: ")}<span dir="ltr">α = ${smp.micro.toFixed(2)} mm / ${smp.L} mm</span></span><b dir="ltr">${(ex.alphaM*1e4).toFixed(2)} ×10⁻⁴ rad</b></div>
      <div class="lab-xrow"><span>${T("نسبة الفرق بين الزاويتين","Percentage difference between the two angles")}</span><b dir="ltr">${ex.diffPct.toFixed(1)}%</b></div>
      <div class="lab-xrow"><span>${T("رتبة الهدب عند المسافة المعلنة من الحافة، من تباعدك","Fringe order at the stated distance from the edge, from your spacing")}</span><b dir="ltr">${ex.orderS.toFixed(1)}</b></div>
-     <div class="lab-xrow"><span>${T("سماكة غشائك عند تلك المسافة","Your film thickness at that distance")}</span><b dir="ltr">${ex.tS.toFixed(2)} µm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة التعويض للسماكة عند المسافة المعلنة: ","Substitution for the thickness at the stated distance: ")}<span dir="ltr">t = α·x = ${(ex.alphaF*1e4).toFixed(2)}×10⁻⁴ × ${smp.xs} mm</span></span><b dir="ltr">t = ${ex.tS.toFixed(2)} µm</b></div>
      <div class="lab-xrow"><span>${T("السماكة المقبولة عند تلك المسافة","Accepted thickness at that distance")}</span><b dir="ltr">${ex.tAcc.toFixed(2)} µm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ السماكة","Percentage error of the thickness")}</span><b dir="ltr">${ex.tErr.toFixed(1)}%</b></div>
    </div>

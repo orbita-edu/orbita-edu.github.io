@@ -372,7 +372,7 @@ function sld2SceneInner(b){
    ${OK.carrier({p:P,x:sx,y:220,w:46,h:24,index:false,selected:sel==="screen",hlH:80,screwRot:smp.L*160})}
    <line x1="${sx.toFixed(1)}" y1="220" x2="${sx.toFixed(1)}" y2="246" stroke="#2dd4bf" stroke-width="1.8"/>
    ${OK.stem({p:P,x:73,y0:214,y1:220})}
-   ${OK.laser({p:P,x:26,y:railY,len:94,h:42,on:b.power,color:"#e5484d",label:"He-Ne"})}
+   ${OK.laser({p:P,x:26,y:railY,len:94,h:42,on:b.power,color:"#e5484d",band:"#e5484d",label:"He-Ne"})}
    <g>
     <rect x="124" y="${b.shutter?railY-40:railY-16}" width="5" height="32" rx="2" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
     ${OK.knob({p:P,x:126.5,y:b.shutter?railY-44:railY-20,r:5.5,rot:b.shutter?20:75})}

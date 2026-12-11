@@ -101,60 +101,49 @@ function film2KnobPos(ang){
   return {x:S.x-30*Math.cos(rad)+6*Math.sin(rad),y:S.y+30*Math.sin(rad)+6*Math.cos(rad)};
 }
 /* ---------- Exp 31 flagship scene: a realistic rotating stage
-   bench in a 720 x 500 workspace. The stage carries the film at
-   its centre; the monochromatic source and the detector ride on
-   two arms that stay symmetric as the stage is dragged by hand
-   in 1 degree steps; the protractor scale printed around the
-   stage reads the angle of incidence, and the magnified scale
-   strip along the bottom is drawn at the standing angle itself.
-   The digital intensity panel at the top right reads the
-   reflected intensity at the standing angle, in 0.5 unit steps.
-   The samples tray at the top left holds three film samples
-   from the generator range, each keeping its own preserved
-   table, graph and extraction. The shutter blade on the source
-   is tapped in the scene. Every value in the scene comes from
-   filmTrueI and filmExtract, the same formulas the extraction
-   uses, at full precision. */
+   bench in a 720 x 500 workspace, drawn with the shared
+   ORB_OPTICS_KIT from the shell (Optics Realism Batch 5).
+   The protractor stage carries the film at its centre; the
+   monochromatic source and the detector ride on two arms
+   that stay symmetric as the stage is dragged by hand in
+   1 degree steps, their heads wearing the source colour
+   (green 532/546, amber 589, red 633 nm, the bench's own
+   stated wavelengths); the protractor scale printed around
+   the stage reads the angle of incidence, and the magnified
+   scale strip along the bottom is drawn at the standing
+   angle itself. The lamp supply on its shelf feeds the
+   source by cable, and the analog intensity meter at the
+   top right reads the reflected intensity at the standing
+   angle, in 0.5 unit steps. Sample selection is not drawn
+   in the scene (Mohamed's correction, 2026-12-11): it
+   lives in the dock sample popover only, and the mounted
+   film's data lives in the side menu, exposed through
+   session._orbMenuControls. The shutter blade on the
+   source is tapped in the scene. Every value in the scene
+   comes from filmTrueI and filmExtract, the same formulas
+   the extraction uses, at full precision. Scene drawing
+   only: hit areas, drag mapping, physics, gates and
+   scoring live outside this function and are untouched
+   (the one pointer change of this batch is that the
+   retired sample tray's tap zone is gone with the tray;
+   the dock switches samples through the bench's own
+   fitSample, wired in the builder below). */
 function film2SceneInner(b){
+  const OK=ORB_OPTICS_KIT,P="film2";
   const smp=film2Smp(b),rows=smp.rows;
   const ex=filmExtract(rows);
   const I=film2PanelI(b,smp);
   const th=smp.ang,C={x:330,y:296},rad=d=>d*Math.PI/180;
   const col=smp.src.col,shut=b.shut;
-  /* ----- samples tray (top left) ----- */
-  let trayRows="";
-  for(let s=0;s<3;s++){
-    const sm=b.samples[s],ry=48+s*28,fitted=s===b.ix;
-    const exS=filmExtract(sm.rows);
-    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):T("صفوف ","ROWS ")+sm.rows.length;
-    trayRows+=`
-    <g opacity="${fitted?0.45:1}">
-      <circle cx="40" cy="${ry+13}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
-      <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
-      <rect x="56" y="${ry+3}" width="12" height="20" rx="3" fill="${sm.src.col}" opacity="0.85" stroke="#0e1114" stroke-width="1"/>
-      <text x="78" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4">${T(sm.film.ar,sm.film.en)}</text>
-      <text x="196" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
-    </g>`;
-  }
-  /* ----- protractor scale around the stage ----- */
-  let prot="";
-  for(let a=-70;a<=70;a++){
-    const c=Math.cos(rad(a)),s=Math.sin(rad(a));
-    const r1=a%10===0?104:(a%5===0?108:111),r2=118;
-    prot+=`<line x1="${(C.x+r1*s).toFixed(1)}" y1="${(C.y-r1*c).toFixed(1)}" x2="${(C.x+r2*s).toFixed(1)}" y2="${(C.y-r2*c).toFixed(1)}" stroke="#5b6672" stroke-width="${a%5===0?1.1:0.6}"/>`;
-    if(a%10===0)prot+=`<text x="${(C.x+131*s).toFixed(1)}" y="${(C.y-131*c+3).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${Math.abs(a)}</text>`;
-  }
-  const arcPt=(a,r)=>[(C.x+r*Math.sin(rad(a))).toFixed(1),(C.y-r*Math.cos(rad(a))).toFixed(1)];
-  const o1=arcPt(-73,120),o2=arcPt(73,120),i2=arcPt(73,101),i1=arcPt(-73,101);
-  const band=`<path d="M ${o1[0]} ${o1[1]} A 120 120 0 0 1 ${o2[0]} ${o2[1]} L ${i2[0]} ${i2[1]} A 101 101 0 0 0 ${i1[0]} ${i1[1]} Z" fill="#242a31" stroke="#14171b" stroke-width="1"/>`;
-  const ptr=(a)=>{const s=Math.sin(rad(a)),c=Math.cos(rad(a));return `<line x1="${(C.x+99*s).toFixed(1)}" y1="${(C.y-99*c).toFixed(1)}" x2="${(C.x+121*s).toFixed(1)}" y2="${(C.y-121*c).toFixed(1)}" stroke="#f0b93e" stroke-width="3"/>`;};
   const S=film2ArmPos(th,-1),D=film2ArmPos(th,1);
   const lensS={x:S.x+26*Math.sin(rad(th)),y:S.y+26*Math.cos(rad(th))};
   const winD={x:D.x-26*Math.sin(rad(th)),y:D.y+26*Math.cos(rad(th))};
-  const beam=(x1,y1,x2,y2)=>shut?"":`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="8" opacity="0.14"/><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="2.8" opacity="0.9"/>`;
   const knob=film2KnobPos(th);
   const thPos={x:C.x-80*Math.sin(rad(th/2)),y:C.y-80*Math.cos(rad(th/2))};
+  const arcPt=(a,r)=>[(C.x+r*Math.sin(rad(a))).toFixed(1),(C.y-r*Math.cos(rad(a))).toFixed(1)];
   const arcS=arcPt(0,64),arcE=arcPt(-th,64);
+  const ptr=(a)=>{const s=Math.sin(rad(a)),c=Math.cos(rad(a));return `<line x1="${(C.x+99*s).toFixed(1)}" y1="${(C.y-99*c).toFixed(1)}" x2="${(C.x+121*s).toFixed(1)}" y2="${(C.y-121*c).toFixed(1)}" stroke="#f0b93e" stroke-width="3"/>`;};
+  const arm=(sgn)=>`<g transform="translate(${C.x} ${C.y}) rotate(${sgn*th})"><rect x="-7" y="-158" width="14" height="112" rx="4" fill="url(#${P}-steel)" stroke="#0e1114" stroke-width="1"/><rect x="-7" y="-158" width="4" height="112" fill="#ffffff" opacity=".18"/><rect x="-10" y="-52" width="20" height="12" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/></g>`;
   /* ----- magnified stage scale strip, drawn at the standing angle ----- */
   let stripTicks="";
   for(let v=th-12;v<=th+12;v++){
@@ -165,94 +154,63 @@ function film2SceneInner(b){
   }
   const sel=b.sel||"stage";
   return `
-   <defs>
-    <linearGradient id="film2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
-    <linearGradient id="film2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c2"/><stop offset=".5" stop-color="#78828d"/><stop offset="1" stop-color="#59636e"/></linearGradient>
-   </defs>
-   <rect x="0" y="0" width="720" height="500" fill="url(#film2Bg)"/>
-   <rect x="0" y="424" width="720" height="76" fill="#22262c"/>
-   <rect x="0" y="424" width="720" height="4" fill="#39414b"/>
-   <g>
-    <rect x="20" y="18" width="308" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="23" y="21" width="302" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-    <text x="174" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("عينات الأغشية","FILM SAMPLES")}</text>
-    ${trayRows}
-   </g>
-   <g>
-    <rect x="340" y="18" width="200" height="82" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="352" y="38" font-size="10" font-weight="700" fill="#9fb0bd">${T("العينة قيد القياس","SAMPLE IN USE")}</text>
-    <text x="352" y="58" font-size="11" font-weight="700" fill="#e8eef4">${T(smp.film.ar,smp.film.en)} · <tspan dir="ltr">n = ${smp.film.n.toFixed(2)}</tspan></text>
-    <text x="352" y="76" font-size="10.5" fill="#aeb9c4"><tspan dir="ltr">λ = ${smp.src.lam} nm</tspan> · <tspan dir="ltr">m = ${smp.m}</tspan></text>
-    <text x="352" y="92" font-size="9.5" fill="#8b96a1">${T("صفوف ","ROWS ")}${rows.length}${T(" · تحت الأدنى "," · BELOW ")}${ex.count?ex.below:0}${T(" · فوق الأدنى "," · ABOVE ")}${ex.count?ex.above:0}</text>
-   </g>
-   <g>
-    <rect x="552" y="18" width="148" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="626" y="37" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1" fill="#9fb0bd">INTENSITY</text>
-    <rect x="566" y="46" width="120" height="46" rx="6" fill="#0b1a21" stroke="#3c454f" stroke-width="1"/>
-    <text x="620" y="79" text-anchor="middle" font-size="27" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">${I%1?I.toFixed(1):I}</text>
-    <text x="678" y="79" text-anchor="end" font-size="10" fill="#9fb0bd">a.u.</text>
-    <circle cx="574" cy="110" r="4" fill="${shut?"#d64545":"#2fbf71"}" stroke="#0e1114" stroke-width="0.8"/>
-    <text x="584" y="114" font-size="9.5" fill="#8b96a1">${shut?T("المصراع مغلق","SHUTTER CLOSED"):T("المصراع مفتوح","SHUTTER OPEN")}</text>
-    <text x="626" y="130" text-anchor="middle" font-size="8.8" fill="#8b96a1">LC = 0.5 a.u.</text>
-   </g>
-   <circle cx="${C.x}" cy="${C.y}" r="124" fill="#20262d" stroke="#14171b" stroke-width="1.4"/>
-   ${band}
-   ${prot}
-   ${sel==="stage"?`<circle cx="${C.x}" cy="${C.y}" r="97" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4" opacity="0.9"/>`:""}
-   <circle cx="${C.x}" cy="${C.y}" r="94" fill="#2b323b" stroke="#4a545f" stroke-width="1.2"/>
-   <g transform="translate(${C.x} ${C.y}) rotate(${-th})"><rect x="-6" y="-150" width="12" height="104" rx="4" fill="url(#film2Steel)" stroke="#0e1114" stroke-width="1"/></g>
-   <g transform="translate(${C.x} ${C.y}) rotate(${th})"><rect x="-6" y="-150" width="12" height="104" rx="4" fill="url(#film2Steel)" stroke="#0e1114" stroke-width="1"/></g>
+   ${OK.defs(P)}
+   <rect x="0" y="0" width="720" height="500" fill="url(#${P}-wall)"/>
+   <ellipse cx="360" cy="252" rx="350" ry="210" fill="url(#${P}-pool)"/>
+   <line x1="180" y1="0" x2="180" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <line x1="540" y1="0" x2="540" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <rect x="0" y="424" width="720" height="76" fill="url(#${P}-bench)"/>
+   <rect x="0" y="424" width="720" height="3" fill="#59636e" opacity=".7"/>
+   ${OK.cable({x1:252,y1:104,x2:S.x-14,y2:S.y-8,sag:26})}
+   ${OK.cable({x1:470,y1:118,x2:D.x+16,y2:D.y-6,sag:22})}
+   <rect x="14" y="118" width="262" height="6" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
+   ${OK.lampSupply({p:P,x:20,y:20,w:248,h:96,on:true,label:"λ = "+smp.src.lam+" nm"})}
+   ${OK.meter({p:P,x:452,y:14,w:248,h:120,value:I,max:100,
+     label:T("الشدة المنعكسة","REFLECTED INTENSITY"),
+     zones:[[0,25,"#3d5a73"],[25,100,"#7a5a1e"]],
+     digital:(I%1?I.toFixed(1):I)+" a.u.",digCol:shut?"#8b96a1":"#57e389",
+     foot:(shut?T("المصراع مغلق","SHUTTER CLOSED"):T("المصراع مفتوح","SHUTTER OPEN"))+" · LC 0.5",
+     footCol:shut?"#d64545":"#57c98a"})}
+   ${OK.protractorStage({p:P,x:C.x,y:C.y,selected:sel==="stage"})}
+   ${arm(-1)}${arm(1)}
    ${ptr(-th)}${ptr(th)}
-   ${beam(lensS.x,lensS.y,C.x,C.y)}
-   ${beam(C.x,C.y,winD.x,winD.y)}
+   ${shut?"":OK.beam({x1:lensS.x,y1:lensS.y,x2:C.x,y2:C.y,color:col,w:2.6})}
+   ${shut?"":OK.beam({x1:C.x,y1:C.y,x2:winD.x,y2:winD.y,color:col,w:2.6})}
    <line x1="${C.x}" y1="${C.y}" x2="${C.x}" y2="${C.y-104}" stroke="#8b96a1" stroke-width="1.2" stroke-dasharray="4 3"/>
    <path d="M ${arcS[0]} ${arcS[1]} A 64 64 0 0 0 ${arcE[0]} ${arcE[1]}" fill="none" stroke="#8b96a1" stroke-width="1.2"/>
-   <rect x="${C.x-6}" y="${C.y+22}" width="12" height="52" fill="url(#film2Steel)" stroke="#0e1114" stroke-width="1"/>
-   <rect x="${C.x-46}" y="${C.y+12}" width="92" height="10" rx="3" fill="#20262d" stroke="#0e1114" stroke-width="1.2"/>
-   <rect x="${C.x-13}" y="${C.y-2}" width="26" height="14" fill="#20262d" stroke="#0e1114" stroke-width="1.2"/>
-   <rect x="${C.x-44}" y="${C.y-11}" width="88" height="9" fill="#cfe6f2" opacity="0.35" stroke="#0e1114" stroke-width="1"/>
+   <rect x="${C.x-6}" y="${C.y+22}" width="12" height="52" fill="url(#${P}-steel)" stroke="#0e1114" stroke-width="1"/>
+   <rect x="${C.x-46}" y="${C.y+12}" width="92" height="10" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1.2"/>
+   <rect x="${C.x-13}" y="${C.y-2}" width="26" height="14" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1.2"/>
+   ${OK.knob({p:P,x:C.x+34,y:C.y+17,r:6.5,rot:th*3})}
+   <rect x="${C.x-44}" y="${C.y-11}" width="88" height="9" fill="url(#${P}-glass)" opacity=".8" stroke="#0e1114" stroke-width="1"/>
    <rect x="${C.x-44}" y="${(C.y-14.5).toFixed(1)}" width="88" height="3.5" fill="#f0b93e" opacity="0.6"/>
    <rect x="${C.x-44}" y="${(C.y-15.6).toFixed(1)}" width="88" height="1.4" fill="#f0b93e"/>
+   <path d="M ${C.x-38} ${C.y-9} L ${C.x-8} ${C.y-9}" stroke="#ffffff" stroke-opacity=".75" stroke-width="1.4" stroke-linecap="round"/>
    ${shut?"":`<circle cx="${C.x}" cy="${C.y-13}" r="4.5" fill="${col}" opacity="0.9"/>`}
-   <g transform="translate(${S.x.toFixed(1)} ${S.y.toFixed(1)}) rotate(${-th})">
-     <rect x="-21" y="-17" width="42" height="36" rx="7" fill="#20262d" stroke="#0e1114" stroke-width="1.3"/>
-     <rect x="-21" y="-17" width="42" height="11" rx="7" fill="#39424c"/>
-     ${filmScrew(-13,-9)}${filmScrew(13,-9)}
-     <circle cx="-14" cy="12" r="2.8" fill="${shut?"#d64545":"#2fbf71"}" stroke="#0e1114" stroke-width="0.8"/>
-     <rect x="-6" y="19" width="12" height="6" rx="2" fill="url(#film2Steel)"/>
-     <circle cx="0" cy="27" r="7" fill="#0b1a21" stroke="#0e1114" stroke-width="1.2"/>
-     <circle cx="0" cy="27" r="3.8" fill="${col}"/>
-   </g>
-   <g transform="translate(${D.x.toFixed(1)} ${D.y.toFixed(1)}) rotate(${th})">
-     <rect x="-21" y="-17" width="42" height="36" rx="7" fill="#20262d" stroke="#0e1114" stroke-width="1.3"/>
-     <rect x="-21" y="-17" width="42" height="11" rx="7" fill="#39424c"/>
-     ${filmScrew(-13,-9)}${filmScrew(13,-9)}
-     <circle cx="14" cy="12" r="2.8" fill="${shut?"#39424c":"#2fbf71"}" stroke="#0e1114" stroke-width="0.8"/>
-     <rect x="-9" y="14" width="18" height="10" rx="2" fill="#0b1a21" stroke="#0e1114" stroke-width="1"/>
-     <rect x="-6" y="16.5" width="12" height="5" fill="${col}" opacity="${shut?0.12:0.85}"/>
-   </g>
+   <g transform="translate(${S.x.toFixed(1)} ${S.y.toFixed(1)}) rotate(${-th})">${OK.armHead({p:P,kind:"source",col:col,on:!shut,label:smp.src.lam+" nm"})}</g>
+   <g transform="translate(${D.x.toFixed(1)} ${D.y.toFixed(1)}) rotate(${th})">${OK.armHead({p:P,kind:"detector",col:col,on:!shut,label:"Si PD"})}</g>
    <g>
-     <line x1="${S.x.toFixed(1)}" y1="${S.y.toFixed(1)}" x2="${knob.x.toFixed(1)}" y2="${knob.y.toFixed(1)}" stroke="#0e1114" stroke-width="3"/>
-     ${shut?`<line x1="${(knob.x-9).toFixed(1)}" y1="${(knob.y-9).toFixed(1)}" x2="${(knob.x+9).toFixed(1)}" y2="${(knob.y+9).toFixed(1)}" stroke="#dc2626" stroke-width="4"/>`:`<rect x="${(knob.x-4).toFixed(1)}" y="${(knob.y-11).toFixed(1)}" width="8" height="22" rx="2" fill="#dc2626"/>`}
-     <circle cx="${knob.x.toFixed(1)}" cy="${knob.y.toFixed(1)}" r="7" fill="#2b3138" stroke="#0e1114" stroke-width="1.2"/>
+     <line x1="${S.x.toFixed(1)}" y1="${S.y.toFixed(1)}" x2="${knob.x.toFixed(1)}" y2="${knob.y.toFixed(1)}" stroke="#0e1114" stroke-width="3.4" stroke-linecap="round"/>
+     ${shut?`<line x1="${(knob.x-9).toFixed(1)}" y1="${(knob.y-9).toFixed(1)}" x2="${(knob.x+9).toFixed(1)}" y2="${(knob.y+9).toFixed(1)}" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>`:`<rect x="${(knob.x-4).toFixed(1)}" y="${(knob.y-11).toFixed(1)}" width="8" height="22" rx="2" fill="#dc2626" stroke="#0e1114" stroke-width=".8"/>`}
+     ${OK.knob({p:P,x:knob.x,y:knob.y,r:7,rot:shut?45:0})}
    </g>
-   <circle cx="24" cy="160" r="4" fill="${col}"/>
-   <text x="34" y="164" font-size="10" fill="#aeb9c4">${T(smp.src.ar,smp.src.en)}</text>
-   <text x="34" y="178" font-size="10" fill="#aeb9c4" dir="ltr">λ = ${smp.src.lam} nm</text>
-   <text x="696" y="164" text-anchor="end" font-size="10" fill="#aeb9c4">${T("الكاشف","detector")}</text>
+   <circle cx="24" cy="152" r="4" fill="${col}"/>
+   <text x="34" y="156" font-size="10" fill="#aeb9c4">${T(smp.src.ar,smp.src.en)}</text>
+   <text x="696" y="156" text-anchor="end" font-size="10" fill="#aeb9c4">${T("الكاشف","detector")}</text>
    <text x="${thPos.x.toFixed(1)}" y="${thPos.y.toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="#e8eef4">θ</text>
-   <text x="${C.x+52}" y="${C.y-4}" font-size="10" fill="#aeb9c4">${T("الغشاء","film")}</text>
-   <text x="${C.x+16}" y="${C.y+92}" font-size="10" fill="#aeb9c4">${T("منصة دوارة: اسحبها بيدك","rotating stage: drag it by hand")}</text>
-   <text x="180" y="416" text-anchor="middle" font-size="9.5" fill="#8b96a1">${T("تدريج المنصة حولها: أصغر قسم 1°، والمصراع على المصدر يُضغط في المشهد","The stage scale around it: LC = 1°, and the shutter on the source is tapped in the scene")}</text>
+   ${OK.plate({x:C.x,y:398,w:252,h:19,label:T("الغشاء","FILM")+" · "+T(smp.film.ar,smp.film.en)+" · n = "+smp.film.n.toFixed(2)+" · m = "+smp.m,fs:9.5})}
    <g>
-    <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("تدريج المنصة مكبرًا عند موضع الوقوف · أصغر قسم ","STAGE SCALE, MAGNIFIED AT THE STANDING POSITION · LC ")}<tspan dir="ltr">1°</tspan></text>
+    <text x="40" y="432" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("تدريج المنصة مكبرًا عند موضع الوقوف · أصغر قسم ","STAGE SCALE, MAGNIFIED AT THE STANDING POSITION · LC ")}<tspan dir="ltr">1°</tspan></text>
     <rect x="32" y="440" width="656" height="56" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <rect x="32" y="440" width="656" height="3" rx="1.5" fill="#ffffff" opacity=".06"/>
     <line x1="40" y1="466" x2="680" y2="466" stroke="#4a545f" stroke-width="1.4"/>
     ${stripTicks}
     <line x1="360" y1="448" x2="360" y2="490" stroke="#57c98a" stroke-width="1.8"/>
     <text x="360" y="492" text-anchor="middle" font-size="8.5" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">${th}°</text>
+    ${OK.screw(44,452,2.4,30,P)}${OK.screw(676,452,2.4,115,P)}
    </g>`;
 }
+
 function buildFilmBench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
@@ -280,7 +238,7 @@ function buildFilmBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="filmState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="filmScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة الغشاء الرقيق: اسحب المنصة الدوارة بيدك لتدويرها درجة درجة، واضغط مصراع المصدر في المشهد لفتحه وإغلاقه، واضغط العينات على الصينية لتبديلها، واستخدم الأسهم لتحريك المنصة","The thin film stage workspace: drag the rotating stage by hand to turn it degree by degree, tap the source shutter in the scene to open and close it, tap the samples on the tray to switch them, and use the arrow keys to turn the stage")}"><svg id="film2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة دوارة واقعية تحمل غشاء رقيقًا: مصدر أحادي اللون بمصراع وكاشف على ذراعين متماثلين، وتدريج زوايا مطبوع حول المنصة، ولوحة شدة رقمية، وتدريج مكبر عند موضع الوقوف، وصينية عليها ثلاث عينات أغشية","A realistic rotating stage carrying a thin film: a monochromatic source with a shutter and a detector on two symmetric arms, a printed angle scale around the stage, a digital intensity panel, a magnified scale at the standing position, and a tray with three film samples")}"></svg></div>
+   <div class="lab-scene" id="filmScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة الغشاء الرقيق: اسحب المنصة الدوارة بيدك لتدويرها درجة درجة، واضغط مصراع المصدر في المشهد لفتحه وإغلاقه، وبدّل العينات من قائمة العينات في الدوك، واستخدم الأسهم لتحريك المنصة","The thin film stage workspace: drag the rotating stage by hand to turn it degree by degree, tap the source shutter in the scene to open and close it, switch samples from the dock sample popover, and use the arrow keys to turn the stage")}"><svg id="film2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة دوارة واقعية تحمل غشاء رقيقًا: مصدر أحادي اللون بمصراع وكاشف على ذراعين متماثلين، وتدريج زوايا مطبوع حول المنصة، ولوحة شدة رقمية، وتدريج مكبر عند موضع الوقوف، ووحدة تغذية المصدر موصولة بكابل وعداد شدة أنالوج","A realistic rotating stage carrying a thin film: a monochromatic source with a shutter and a detector on two symmetric arms, a printed angle scale around the stage, a digital intensity panel, a magnified scale at the standing position, with the source supply cabled to the source and an analog intensity meter")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="filmTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="filmRec" style="flex:1;min-height:52px"></button>
@@ -343,14 +301,31 @@ function buildFilmBench(session){
     const sm=smp();
     hint.textContent=T("انتقلت إلى عينة غشاء "+T(sm.film.ar,sm.film.en)+": جدولها ورسمها واستخراجها محفوظة كما تركتها ("+sm.rows.length+" صفوف). بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to the film sample of "+T(sm.film.ar,sm.film.en)+": its table, graph and extraction are preserved exactly as you left them ("+sm.rows.length+" rows). The data of the other samples are preserved exactly as they are and never mix.");
   };
+  /* Sample switching lives in the dock sample popover only
+     (Mohamed's correction, 2026-12-11): the room shell calls
+     this bench's own fitSample through the session, never a
+     tap zone inside the scene. */
+  session._orbFitSample=fitSample;
+  /* Contextual controls for the side menu (Mohamed's menu
+     direction): the mounted film's stated data. */
+  session._orbMenuControls=()=>{
+    const sm=smp(),ex=filmExtract(sm.rows);
+    return [
+      {title:T("الغشاء المركّب","Mounted film"),
+       lines:[T(sm.film.ar,sm.film.en)+" · n = "+sm.film.n.toFixed(2),
+         T(sm.src.ar,sm.src.en)+" · λ = "+sm.src.lam+" nm · m = "+sm.m,
+         T("صفوف ","Rows ")+sm.rows.length+T(" · تحت الأدنى "," · below ")+(ex.count?ex.below:0)+T(" · فوق الأدنى "," · above ")+(ex.count?ex.above:0),
+         b.shut?T("المصراع مغلق","Shutter closed"):T("المصراع مفتوح","Shutter open")]}
+    ];
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#filmTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#filmTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
      persistent SVG root and hit test by coordinates through a
      letterbox aware transform, so the rAF throttled repaints
      (which replace only the inner content) never drop a drag
-     or its pointer capture. A tap on a tray sample or on the
-     shutter acts at pointerdown itself. Drag state is tracked
+     or its pointer capture. A tap on the shutter acts at
+     pointerdown itself. Drag state is tracked
      by pointerId and cleared on that pointer's pointerup or
      pointercancel; a move never cancels it. */
   let drag=null,rafPend=false;
@@ -368,11 +343,6 @@ function buildFilmBench(session){
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e),sm=smp();
-    if(p.x>=20&&p.x<=328&&p.y>=44&&p.y<=136){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
-      if(row!==b.ix)fitSample(row);
-      return;
-    }
     const knob=film2KnobPos(sm.ang);
     if(Math.hypot(p.x-knob.x,p.y-knob.y)<=20){
       b.shut=!b.shut;paintAll();
@@ -514,9 +484,9 @@ function paintFilmData(session){
     const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
     out+=`<div class="lab-extract">
      <div class="lab-xrow"><span>${T("زاوية الحد الأدنى من بياناتك (متوسط الزوايا ذات أدنى قراءة)","Extremum angle from your data (mean of the angles sharing your lowest reading)")}</span><b dir="ltr">${ex.thHat.toFixed(1)}°</b></div>
-     <div class="lab-xrow"><span>${T("زاوية الانكسار داخل الغشاء من قانون سنل","Refraction angle inside the film, from Snell's law")}</span><b dir="ltr">${thT.toFixed(1)}°</b></div>
+     <div class="lab-xrow"><span>${T("خطوة سنل: ","Snell step: ")}<span dir="ltr">sin θt = sin θi / n = sin(${ex.thHat.toFixed(1)}°) / ${smp.film.n.toFixed(2)} = ${(Math.sin(ex.thHat*Math.PI/180)/smp.film.n).toFixed(3)}</span></span><b dir="ltr">θt = ${thT.toFixed(1)}°, cos θt = ${ct.toFixed(3)}</b></div>
      <div class="lab-xrow"><span>${T("رتبة الحد الأدنى المعلنة","Stated order of the minimum")}</span><b dir="ltr">m = ${smp.m}</b></div>
-     <div class="lab-xrow"><span>${T("سماكة غشائك من شرط الحد الأدنى","Your film thickness from the minimum condition")}</span><b dir="ltr">${tHat.toFixed(0)} nm</b></div>
+     <div class="lab-xrow"><span>${T("خطوة التعويض في شرط الحد الأدنى: ","Substitution in the minimum condition: ")}<span dir="ltr">t = mλ / (2n cos θt) = (${smp.m} × ${smp.src.lam} nm) / (2 × ${smp.film.n.toFixed(2)} × ${ct.toFixed(3)})</span></span><b dir="ltr">t = ${tHat.toFixed(0)} nm</b></div>
      <div class="lab-xrow"><span>${T("السماكة المقبولة","Accepted thickness")}</span><b dir="ltr">${smp.t.toFixed(0)} nm</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
    </div>
