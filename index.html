@@ -48919,7 +48919,15 @@ function focFmt(v){return (Math.round(v*2)/2).toFixed(1);}
    it. The component API is exactly the pilot's, with one additive
    option from the same batch: lens({kind:"concave"}) draws the
    biconcave glass profile inside the same ring mount (the default
-   convex output is byte-identical to the pilot's).
+   convex output is byte-identical to the pilot's). Optics
+   Realism Batch 3 added the spectrometer and travelling
+   microscope hardware for Experiments 62 and 86 (dividedCircle,
+   spectrometerTable, prismGlass, collimatorTube, dischargeLamp,
+   lampSupply, telescopeTube, eyepieceView, liquidTank,
+   travellingMicroscope), each documented at its function.
+   Sample selection is never drawn in a scene: it lives in the
+   dock sample popover only, so no kit component draws a sample
+   panel or case inside the workspace.
 
    Art direction (fixed for the whole kit, do not vary per bench):
    - Key light from the upper left; every highlight, edge glint and
@@ -49348,12 +49356,19 @@ const ORB_OPTICS_KIT=(()=>{
      is an instrument the student reads, never a bare bar. */
   function meter(o){
     const p=o.p||"ok",x=o.x,y=o.y,w=o.w||200,h=o.h||120,max=o.max||100;
-    const cx=x+w/2,cy=y+h-34,R=Math.min(w*.34,h*.44);
+    const cx=x+w/2,cy=y+h-34,R=Math.min(w*.34,h*.40);
     const pt=v=>{const a=(-55+110*Math.max(0,Math.min(max,v))/max)*Math.PI/180;return [cx+Math.sin(a)*R,cy-Math.cos(a)*R];};
     let s=shadow(cx,y+h+6,w/2,.34);
     s+=`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="10" fill="url(#${p}-case)" stroke="#0e1114" stroke-width="1.3"/>`;
     s+=`<rect x="${n(x+8)}" y="${n(y+8)}" width="${n(w-16)}" height="${n(h-40)}" rx="7" fill="url(#${p}-dial)" stroke="#0e1114" stroke-width="1.1"/>`;
     s+=`<text x="${n(cx)}" y="${n(y+24)}" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1.1" fill="#4a4232">${o.label||""}</text>`;
+    if(w>=300){ /* wide panel: engraved side plates fill the case */
+      const plate=(px)=>{let q=`<rect x="${n(px)}" y="${n(y+34)}" width="64" height="34" rx="4" fill="url(#${p}-brush)" stroke="#8b96a1" stroke-width="1"/>`;
+        for(let i=0;i<3;i++)q+=`<rect x="${n(px+9)}" y="${n(y+42+i*8)}" width="${n(46-(i%2)*12)}" height="3" rx="1.5" fill="#5a6572" opacity=".65"/>`;
+        q+=screw(px+6,y+40,2.6)+screw(px+58,y+62,2.6);return q;};
+      s+=plate(x+20)+plate(x+w-84);
+      s+=`<circle cx="${n(x+w-52)}" cy="${n(y+51)}" r="3.4" fill="${(o.value||0)>=84?"#57c98a":"#39424c"}" stroke="#0e1114" stroke-width=".8"/>`;
+    }
     (o.zones||[]).forEach(z=>{
       const a=pt(z[0]),b=pt(z[1]);
       s+=`<path d="M ${n(a[0])} ${n(a[1])} A ${n(R)} ${n(R)} 0 0 1 ${n(b[0])} ${n(b[1])}" fill="none" stroke="${z[2]}" stroke-width="5" opacity=".85"/>`;
@@ -49387,9 +49402,353 @@ const ORB_OPTICS_KIT=(()=>{
     s+=screw(x+13,y+13,2.4,30,p)+screw(x+w-13,y+13,2.4,115,p)+screw(x+13,y+h-13,2.4,80,p)+screw(x+w-13,y+h-13,2.4,160,p);
     return s;
   }
+  /* ---------- Optics Realism Batch 3 additions ----------
+     Spectrometer and travelling-microscope hardware, added for
+     Experiments 62 and 86 in the same art direction as the rest
+     of the kit (key light upper left, static gradients and
+     painted shadows only, no filters). Sample selection is not
+     drawn in any scene: it lives in the dock sample popover
+     only (Mohamed's correction, 2026-12-11), so no component
+     here draws a sample panel or case. */
+
+  /* Spectrometer divided circle: heavy cast base disc with a
+     silvered scale ring. Anchor: pivot centre (x,y), r = base
+     radius. Ticks are drawn every 5 degrees all round the ring,
+     with numerals from `from` to `to` (the sector the
+     telescope swings over, 0 degrees pointing
+     +x, positive angles clockwise as drawn), longer every
+     30 degrees with the numeral just outside the rim, exactly
+     where the bench's reading geometry expects them: tick
+     inner radii r-16 (30 degree) and r-12 (5 degree), outer
+     r-4, numerals at r+12. The student reads the telescope
+     vernier against this ring (magnified in the bench's strip). */
+  function dividedCircle(o){
+    const p=o.p||"ok",x=o.x,y=o.y,r=o.r||128;
+    const from=o.from==null?-70:o.from,to=o.to==null?70:o.to;
+    let s=shadow(x,y+r+8,r+6,.36);
+    s+=`<circle cx="${n(x+3)}" cy="${n(y+5)}" r="${n(r)}" fill="#0c0e11" opacity=".55"/>`;
+    s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.5"/>`;
+    s+=`<path d="M ${n(x-r*.72)} ${n(y-r*.66)} A ${n(r-3)} ${n(r-3)} 0 0 1 ${n(x+r*.3)} ${n(y-r*.95)}" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="2.4" stroke-linecap="round"/>`;
+    s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r-4)}" fill="url(#${p}-brushed)" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r-18)}" fill="url(#${p}-aluFace)" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r-24)}" fill="none" stroke="#ffffff" stroke-opacity=".07" stroke-width="5"/>`;
+    [r-34,r-46].forEach(rr=>{
+      s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(rr)}" fill="none" stroke="#ffffff" stroke-opacity=".06" stroke-width="1.4"/>`;
+    });
+    let ticks="",nums="";
+    for(let a=-180;a<180;a+=5){
+      const c=Math.cos(a*Math.PI/180),sn=Math.sin(a*Math.PI/180);
+      const r1=a%30===0?r-16:r-12,r2=r-4;
+      ticks+=`M ${n(x+r1*c)} ${n(y+r1*sn)} L ${n(x+r2*c)} ${n(y+r2*sn)} `;
+      if(a%30===0&&a>=from&&a<=to)nums+=`<text x="${n(x+(r+12)*c)}" y="${n(y+(r+12)*sn+3)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${a}</text>`;
+    }
+    s+=`<path d="${ticks}" stroke="#14181d" stroke-width="1.1" opacity=".85"/>`+nums;
+    [160,200].forEach(a=>{
+      const c=Math.cos(a*Math.PI/180),sn=Math.sin(a*Math.PI/180);
+      s+=knob({p:p,x:x+(r-38)*c,y:y+(r-38)*sn,r:6.5,rot:a});
+    });
+    return s;
+  }
+  /* Rotating prism table on the divided circle: machined top
+     disc with concentric grooves, three levelling screws that
+     turn with the table angle, an index mark at the rim, and
+     the amber dashed grab ring while selected. Anchor: pivot
+     centre (x,y), r = table radius, angle = table vernier
+     reading in degrees (the screws and index rotate by it).
+     The prism itself is drawn on top with prismGlass. */
+  function spectrometerTable(o){
+    const p=o.p||"ok",x=o.x,y=o.y,r=o.r||62,ang=o.angle||0;
+    let s=`<circle cx="${n(x+2)}" cy="${n(y+4)}" r="${n(r)}" fill="#000" opacity=".35"/>`;
+    s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="url(#${p}-aluFace)" stroke="#0e1114" stroke-width="1.4"/>`;
+    s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r-7)}" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1"/>`;
+    [r-16,r-26,r-38].forEach(rr=>{
+      s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(rr)}" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="1.4"/>`;
+    });
+    s+=`<path d="M ${n(x-r*.62)} ${n(y-r*.7)} A ${n(r-4)} ${n(r-4)} 0 0 1 ${n(x+r*.42)} ${n(y-r*.88)}" fill="none" stroke="#ffffff" stroke-opacity=".3" stroke-width="2.2" stroke-linecap="round"/>`;
+    [90,210,330].forEach(a=>{
+      const t=(a+ang)*Math.PI/180;
+      s+=knob({p:p,x:x+(r-15)*Math.cos(t),y:y+(r-15)*Math.sin(t),r:6,rot:a+ang*3});
+    });
+    const ia=(90+ang)*Math.PI/180;
+    s+=`<path d="M ${n(x+(r-3)*Math.cos(ia))} ${n(y+(r-3)*Math.sin(ia))} L ${n(x+(r+7)*Math.cos(ia))} ${n(y+(r+7)*Math.sin(ia))}" stroke="#f0b93e" stroke-width="2.4" stroke-linecap="round"/>`;
+    if(o.selected)s+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`;
+    return s;
+  }
+  /* Glass prism standing on the table, drawn as an extruded
+     solid: the front triangular face (pts, exactly the bench's
+     ray geometry) in translucent glass, the top face offset
+     (+7,-6) in the kit's elevation, darker side faces, edge
+     glints on the two refracting faces and a faint internal
+     facet line. label (the apex letter) sits at the centroid.
+     Rays are drawn by the bench over the glass. */
+  function prismGlass(o){
+    const p=o.p||"ok",pts=o.pts,dx=7,dy=-6;
+    const P2=pts.map(q=>[q[0]+dx,q[1]+dy]);
+    const poly=a=>a.map(q=>n(q[0])+","+n(q[1])).join(" ");
+    let s="";
+    for(let i=0;i<3;i++){
+      const j=(i+1)%3;
+      s+=`<polygon points="${poly([pts[i],pts[j],P2[j],P2[i]])}" fill="#4d7d99" opacity=".55" stroke="#0e1114" stroke-width=".9"/>`;
+    }
+    s+=`<polygon points="${poly(P2)}" fill="url(#${p}-glass)" opacity=".65" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<polygon points="${poly(pts)}" fill="url(#${p}-glass)" stroke="#0e1114" stroke-width="1.3"/>`;
+    s+=`<line x1="${n(pts[0][0])}" y1="${n(pts[0][1])}" x2="${n(pts[1][0])}" y2="${n(pts[1][1])}" stroke="#ffffff" stroke-opacity=".85" stroke-width="2" stroke-linecap="round"/>`;
+    s+=`<line x1="${n(pts[0][0])}" y1="${n(pts[0][1])}" x2="${n(pts[2][0])}" y2="${n(pts[2][1])}" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/>`;
+    const mx=(pts[1][0]+pts[2][0])/2,my=(pts[1][1]+pts[2][1])/2;
+    s+=`<line x1="${n(pts[0][0])}" y1="${n(pts[0][1])}" x2="${n(mx)}" y2="${n(my)}" stroke="#ffffff" stroke-opacity=".22" stroke-width="1.2"/>`;
+    if(o.label){
+      const cx=(pts[0][0]+pts[1][0]+pts[2][0])/3,cy=(pts[0][1]+pts[1][1]+pts[2][1])/3;
+      s+=`<text x="${n(cx)}" y="${n(cy+4)}" text-anchor="middle" font-size="11" font-weight="700" fill="#0e2233">${o.label}</text>`;
+    }
+    return s;
+  }
+  /* Collimator tube: slit plate at the left end (the slit
+     glows amber while the lamp is on), cylindrical tube with
+     stiffening rings, two adjusting screws on top and the
+     objective bezel with its glass at the right end, where the
+     parallel beam leaves. Anchor: slit face x, optical axis y;
+     len = slit to objective tip. */
+  function collimatorTube(o){
+    const p=o.p||"ok",x=o.x,y=o.y,len=o.len||88,on=o.on!==false;
+    let s=shadow(x+len/2,y+30,len/2,.3);
+    s+=`<rect x="${n(x+8)}" y="${n(y-13)}" width="${n(len-20)}" height="26" rx="6" fill="url(#${p}-cyl)" stroke="#0e1114" stroke-width="1.2"/>`;
+    [x+20,x+len-30].forEach(rx=>{
+      s+=`<rect x="${n(rx)}" y="${n(y-15)}" width="7" height="30" rx="3" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1"/>`;
+    });
+    s+=`<rect x="${n(x+len-13)}" y="${n(y-16)}" width="13" height="32" rx="4" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.1"/>`;
+    s+=`<ellipse cx="${n(x+len-2)}" cy="${n(y)}" rx="3.4" ry="11" fill="url(#${p}-glass)" stroke="#0e1114" stroke-width=".9"/>`;
+    s+=`<path d="M ${n(x+len-4)} ${n(y-8)} Q ${n(x+len-1)} ${n(y-10)} ${n(x+len)} ${n(y-4)}" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="1.6" stroke-linecap="round"/>`;
+    s+=`<rect x="${n(x)}" y="${n(y-18)}" width="11" height="36" rx="3" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.1"/>`;
+    if(on)s+=`<ellipse cx="${n(x+5)}" cy="${n(y)}" rx="9" ry="15" fill="url(#${p}-glow)"/>`;
+    s+=`<line x1="${n(x+5.5)}" y1="${n(y-9)}" x2="${n(x+5.5)}" y2="${n(y+9)}" stroke="${on?"#ffd97a":"#39414b"}" stroke-width="2.6" stroke-linecap="round"/>`;
+    s+=`<rect x="${n(x+24)}" y="${n(y-22)}" width="4" height="10" fill="url(#${p}-steel)" stroke="#0e1114" stroke-width=".7"/>`;
+    s+=knob({p:p,x:x+26,y:y-25,r:6.5,rot:25});
+    s+=`<rect x="${n(x+len-32)}" y="${n(y-22)}" width="4" height="10" fill="url(#${p}-steel)" stroke="#0e1114" stroke-width=".7"/>`;
+    s+=knob({p:p,x:x+len-30,y:y-25,r:6.5,rot:70});
+    return s;
+  }
+  /* Sodium/discharge lamp housing standing at the slit end of
+     the collimator: vented anodised box, round window showing
+     the glowing discharge tube on the optical axis, power
+     switch plate at the bench's standing switch position
+     (switchX/switchY = plate centre, the toggle knob slides
+     with `on`), status LED and an engraved label plate.
+     Anchor: housing top-left (x,y), w/h size; axisY = optical
+     axis height of the window. */
+  function dischargeLamp(o){
+    const p=o.p||"ok",x=o.x,y=o.y,w=o.w||56,h=o.h||104,on=o.on!==false;
+    const axisY=o.axisY==null?y+h*.63:o.axisY;
+    let s=shadow(x+w/2,y+h+6,w/2+4,.34);
+    s+=`<path d="M ${n(x+w)} ${n(y)} L ${n(x+w+8)} ${n(y-6)} L ${n(x+w+8)} ${n(y+h-6)} L ${n(x+w)} ${n(y+h)} Z" fill="url(#${p}-anodSide)" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<path d="M ${n(x)} ${n(y)} L ${n(x+8)} ${n(y-6)} L ${n(x+w+8)} ${n(y-6)} L ${n(x+w)} ${n(y)} Z" fill="url(#${p}-alu)" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="6" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.3"/>`;
+    let vents="";for(let k=0;k<3;k++)vents+=`M ${n(x+7)} ${n(y+48+k*5.5)} L ${n(x+20)} ${n(y+48+k*5.5)} `;
+    s+=`<path d="${vents}" stroke="#0c0e11" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`;
+    const wx=x+w-15;
+    s+=`<circle cx="${n(wx)}" cy="${n(axisY)}" r="14" fill="#10131a" stroke="#59636e" stroke-width="2"/>`;
+    if(on)s+=`<circle cx="${n(wx)}" cy="${n(axisY)}" r="20" fill="url(#${p}-glow)"/>`;
+    s+=`<rect x="${n(wx-3.5)}" y="${n(axisY-9)}" width="7" height="18" rx="3.5" fill="${on?"#ffc95e":"#39414b"}" stroke="#0e1114" stroke-width=".8"/>`;
+    if(on)s+=`<rect x="${n(wx-1.4)}" y="${n(axisY-7)}" width="2.8" height="14" rx="1.4" fill="#fff3d6"/>`;
+    s+=`<path d="M ${n(wx-10)} ${n(axisY-9)} A 13 13 0 0 1 ${n(wx+4)} ${n(axisY-13)}" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="1.8" stroke-linecap="round"/>`;
+    if(o.switchX!=null){
+      const sx=o.switchX,sy=o.switchY;
+      s+=`<text x="${n(sx)}" y="${n(sy-14)}" text-anchor="middle" font-size="8.5" font-weight="700" letter-spacing=".8" fill="#9fb0bd">POWER</text>`;
+      s+=`<rect x="${n(sx-19)}" y="${n(sy-8.5)}" width="38" height="17" rx="8.5" fill="#10131a" stroke="#4a545f" stroke-width="1"/>`;
+      s+=`<circle cx="${n(sx+(on?10.5:-10.5))}" cy="${n(sy)}" r="6.5" fill="${on?"#57c98a":"#5b6672"}" stroke="#0e1114" stroke-width="1"/>`;
+      s+=`<circle cx="${n(sx+(on?8.5:-12.5))}" cy="${n(sy-2)}" r="2" fill="#ffffff" opacity=".55"/>`;
+    }
+    s+=plate({x:x+w/2+6,y:y+h-11,w:40,h:14,label:o.label||"Na",fs:9});
+    return s;
+  }
+  /* Lamp power supply unit on the bench shelf: brushed front
+     panel with cooling vents, a small analog current dial
+     (needle rests at zero while off), status LED, red/black
+     binding posts and an engraved rating plate. The cable to
+     the lamp housing is drawn by the bench with OK.cable.
+     Anchor: front face top-left (x,y), w/h size. */
+  function lampSupply(o){
+    const p=o.p||"ok",x=o.x,y=o.y,w=o.w||248,h=o.h||96,on=o.on!==false;
+    let s=shadow(x+w/2,y+h+7,w/2,.34);
+    s+=`<path d="M ${n(x)} ${n(y)} L ${n(x+11)} ${n(y-9)} L ${n(x+w+11)} ${n(y-9)} L ${n(x+w)} ${n(y)} Z" fill="url(#${p}-alu)" stroke="#0e1114" stroke-width="1.1"/>`;
+    s+=`<path d="M ${n(x+w)} ${n(y)} L ${n(x+w+11)} ${n(y-9)} L ${n(x+w+11)} ${n(y+h-9)} L ${n(x+w)} ${n(y+h)} Z" fill="url(#${p}-anodSide)" stroke="#0e1114" stroke-width="1.1"/>`;
+    s+=`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="6" fill="url(#${p}-brushed)" stroke="#0e1114" stroke-width="1.3"/>`;
+    let vents="";for(let k=0;k<6;k++)vents+=`M ${n(x+92+k*8)} ${n(y+12)} L ${n(x+92+k*8)} ${n(y+34)} `;
+    s+=`<path d="${vents}" stroke="#39414b" stroke-width="3" stroke-linecap="round" opacity=".5"/>`;
+    const dcx=x+44,dcy=y+h/2+6;
+    s+=`<circle cx="${n(dcx)}" cy="${n(dcy)}" r="27" fill="url(#${p}-dial)" stroke="#0e1114" stroke-width="1.4"/>`;
+    let dticks="";
+    for(let k=0;k<=10;k++){
+      const a=(-55+k*11)*Math.PI/180;
+      dticks+=`M ${n(dcx+Math.sin(a)*20)} ${n(dcy-Math.cos(a)*20)} L ${n(dcx+Math.sin(a)*(k%5===0?15:17))} ${n(dcy-Math.cos(a)*(k%5===0?15:17))} `;
+    }
+    s+=`<path d="${dticks}" stroke="#4a4232" stroke-width="1.1"/>`;
+    const na=(on?-8:-55)*Math.PI/180;
+    s+=`<line x1="${n(dcx-Math.sin(na)*5)}" y1="${n(dcy+Math.cos(na)*5)}" x2="${n(dcx+Math.sin(na)*19)}" y2="${n(dcy-Math.cos(na)*19)}" stroke="#22272f" stroke-width="2.2" stroke-linecap="round"/>`;
+    s+=`<circle cx="${n(dcx)}" cy="${n(dcy)}" r="3.6" fill="url(#${p}-knob)" stroke="#0e1114" stroke-width=".8"/>`;
+    s+=`<text x="${n(dcx)}" y="${n(dcy+17)}" text-anchor="middle" font-size="8" font-weight="700" fill="#4a4232">mA</text>`;
+    s+=plate({x:x+w-72,y:y+22,w:118,h:17,label:o.label||"Na LAMP SUPPLY",fs:9.5,col:"#e8eef4"});
+    s+=`<circle cx="${n(x+92)}" cy="${n(y+h-24)}" r="4.2" fill="${on?"#e0483e":"#39414b"}" stroke="#0e1114" stroke-width=".9"/>`;
+    if(on)s+=`<circle cx="${n(x+92)}" cy="${n(y+h-24)}" r="9" fill="#e0483e" opacity=".2"/>`;
+    [[x+w-58,"#c93a32"],[x+w-28,"#1c2026"]].forEach(bp=>{
+      s+=`<circle cx="${n(bp[0])}" cy="${n(y+h-24)}" r="8.5" fill="${bp[1]}" stroke="#0e1114" stroke-width="1.1"/><circle cx="${n(bp[0])}" cy="${n(y+h-24)}" r="3.6" fill="url(#${p}-steel)" stroke="#0e1114" stroke-width=".8"/>`;
+    });
+    s+=screw(x+13,y+13,2.4,30,p)+screw(x+w-13,y+13,2.4,115,p)+screw(x+13,y+h-13,2.4,80,p)+screw(x+w-13,y+h-13,2.4,160,p);
+    return s;
+  }
+  /* Spectrometer telescope, drawn along +x inside the bench's
+     rotated arm group: support arm from the pivot, vernier
+     plate riding over the divided circle (red index at its
+     centre, the reading the magnified strip enlarges),
+     objective bell with glass at the prism end, cylindrical
+     tube with focusing band, crosshair adjusting screw on top
+     and the eyepiece with rubber cup at the far end. Anchor:
+     objective face x, optical axis y; len = objective to
+     eyepiece tip. The student drags the whole arm by hand. */
+  function telescopeTube(o){
+    const p=o.p||"ok",x=o.x,y=o.y,len=o.len||120;
+    let s=`<rect x="${n(x-36)}" y="${n(y-5)}" width="42" height="10" rx="4" fill="url(#${p}-aluFace)" stroke="#0e1114" stroke-width="1"/>`;
+    const vx=x+34;
+    s+=`<rect x="${n(vx-23)}" y="${n(y+11)}" width="46" height="18" rx="3" fill="url(#${p}-brushed)" stroke="#0e1114" stroke-width="1.1"/>`;
+    let vt="";for(let k=0;k<=10;k++)vt+=`M ${n(vx-19+k*3.8)} ${n(y+13)} L ${n(vx-19+k*3.8)} ${n(y+(k===5?22:18))} `;
+    s+=`<path d="${vt}" stroke="#14181d" stroke-width=".9"/>`;
+    s+=`<line x1="${n(vx)}" y1="${n(y+11)}" x2="${n(vx)}" y2="${n(y+27)}" stroke="#c93a32" stroke-width="1.5"/>`;
+    s+=`<path d="M ${n(x)} ${n(y-17)} L ${n(x+18)} ${n(y-12)} L ${n(x+18)} ${n(y+12)} L ${n(x)} ${n(y+17)} Z" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.2"/>`;
+    s+=`<ellipse cx="${n(x+3)}" cy="${n(y)}" rx="3.6" ry="12.5" fill="url(#${p}-glass)" stroke="#0e1114" stroke-width=".9"/>`;
+    s+=`<path d="M ${n(x+1)} ${n(y-9)} Q ${n(x+4)} ${n(y-11)} ${n(x+5)} ${n(y-5)}" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="1.6" stroke-linecap="round"/>`;
+    s+=`<rect x="${n(x+16)}" y="${n(y-12)}" width="${n(len-42)}" height="24" rx="6" fill="url(#${p}-cyl)" stroke="#0e1114" stroke-width="1.2"/>`;
+    s+=`<rect x="${n(x+24)}" y="${n(y-14)}" width="7" height="28" rx="3" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1"/>`;
+    const fx=x+len-60;
+    s+=`<rect x="${n(fx)}" y="${n(y-14)}" width="17" height="28" rx="4" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.1"/>`;
+    let kn3="";for(let k=0;k<6;k++)kn3+=`M ${n(fx+2.5+k*2.6)} ${n(y-14)} L ${n(fx+2.5+k*2.6)} ${n(y+14)} `;
+    s+=`<path d="${kn3}" stroke="#0c0e11" stroke-width="1" opacity=".6"/>`;
+    s+=`<rect x="${n(x+len-44)}" y="${n(y-21)}" width="4" height="9" fill="url(#${p}-steel)" stroke="#0e1114" stroke-width=".7"/>`;
+    s+=knob({p:p,x:x+len-42,y:y-24,r:6,rot:40});
+    s+=knob({p:p,x:x+72,y:y+24,r:7.5,rot:o.rot||0});
+    s+=`<rect x="${n(x+len-26)}" y="${n(y-8)}" width="15" height="16" rx="3" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.1"/>`;
+    s+=`<path d="M ${n(x+len-11)} ${n(y-8)} L ${n(x+len)} ${n(y-12)} L ${n(x+len)} ${n(y+12)} L ${n(x+len-11)} ${n(y+8)} Z" fill="#14181d" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<ellipse cx="${n(x+len-3)}" cy="${n(y)}" rx="2.6" ry="6.5" fill="url(#${p}-glass)" stroke="#0e1114" stroke-width=".8"/>`;
+    return s;
+  }
+  /* Circular eyepiece field view (telescope or microscope):
+     knurled bezel rings, dark field, the bench's own inner
+     content (spectral line, mark, blur layers) clipped to the
+     field, fine crosshair and a glass glint. Anchor: centre
+     (cx,cy), r = field radius; clipId names the bench's
+     clipPath circle of the same centre and radius. */
+  function eyepieceView(o){
+    const p=o.p||"ok",cx=o.cx,cy=o.cy,r=o.r||36;
+    let s=shadow(cx,cy+r+8,r,.3);
+    s+=`<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r+7)}" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.4"/>`;
+    let kn4="";
+    for(let k=0;k<36;k++){
+      const a=k*10*Math.PI/180;
+      kn4+=`M ${n(cx+Math.cos(a)*(r+3.5))} ${n(cy+Math.sin(a)*(r+3.5))} L ${n(cx+Math.cos(a)*(r+6.5))} ${n(cy+Math.sin(a)*(r+6.5))} `;
+    }
+    s+=`<path d="${kn4}" stroke="#0c0e11" stroke-width="1.2" opacity=".65"/>`;
+    s+=`<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r+2)}" fill="url(#${p}-steel)" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<g${o.clipId?` clip-path="url(#${o.clipId})"`:""}><circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" fill="#16202b"/>${o.inner||""}`
+      +`<line x1="${n(cx)}" y1="${n(cy-r)}" x2="${n(cx)}" y2="${n(cy+r)}" stroke="#e8eef4" stroke-width=".8" opacity=".5"/>`
+      +`<line x1="${n(cx-r)}" y1="${n(cy)}" x2="${n(cx+r)}" y2="${n(cy)}" stroke="#e8eef4" stroke-width=".8" opacity=".5"/></g>`;
+    s+=`<path d="M ${n(cx-r*.62)} ${n(cy-r*.55)} A ${n(r-3)} ${n(r-3)} 0 0 1 ${n(cx+r*.25)} ${n(cy-r*.9)}" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2.2" stroke-linecap="round"/>`;
+    return s;
+  }
+  /* Glass liquid cell/tank: thick glass walls with a top rim,
+     liquid body up to surfY with an elliptical surface and
+     meniscus highlight, front-face reflection, and a heavy
+     plinth. Anchor: tank top-left (x,y), w/h outer size;
+     surfY = liquid surface height in scene units (the bench's
+     poured depth), liquidCol tints the liquid, depth (cm)
+     only gates the few static bubbles. The bottom mark, the
+     surface speck and the side scale are drawn by the bench
+     over the glass, at their standing positions. */
+  function liquidTank(o){
+    const p=o.p||"ok",x=o.x,y=o.y,w=o.w,h=o.h,surfY=o.surfY;
+    const bot=y+h,col=o.liquidCol||"#8ecae6";
+    let s=shadow(x+w/2,bot+8,w/2,.34);
+    s+=`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="url(#${p}-glass)" opacity=".32" stroke="#0e1114" stroke-width="1.2"/>`;
+    if(o.depth>0&&surfY<bot-4){
+      s+=`<rect x="${n(x+5)}" y="${n(surfY)}" width="${n(w-10)}" height="${n(bot-4-surfY)}" fill="${col}" opacity=".42"/>`;
+      s+=`<rect x="${n(x+5)}" y="${n(surfY)}" width="${n(w-10)}" height="${n(bot-4-surfY)}" fill="url(#${p}-glass)" opacity=".18"/>`;
+      if(o.depth>1.2){
+        [[.24,34,2.6],[.31,58,1.8],[.68,26,2.2],[.76,52,1.6],[.55,80,1.9]].forEach(bb=>{
+          const by=bot-bb[1];
+          if(by>surfY+8)s+=`<circle cx="${n(x+w*bb[0])}" cy="${n(by)}" r="${bb[2]}" fill="#ffffff" opacity=".28" stroke="#ffffff" stroke-opacity=".35" stroke-width=".7"/>`;
+        });
+      }
+      s+=`<ellipse cx="${n(x+w/2)}" cy="${n(surfY)}" rx="${n(w/2-5)}" ry="5" fill="${col}" opacity=".6" stroke="#dff2fc" stroke-opacity=".8" stroke-width="1.2"/>`;
+      s+=`<path d="M ${n(x+14)} ${n(surfY-1.5)} Q ${n(x+w/2)} ${n(surfY+3.5)} ${n(x+w-14)} ${n(surfY-1.5)}" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.4"/>`;
+    }
+    s+=`<polygon points="${n(x+18)},${n(bot-8)} ${n(x+74)},${n(y+26)} ${n(x+104)},${n(y+26)} ${n(x+48)},${n(bot-8)}" fill="#ffffff" opacity=".06"/>`;
+    s+=`<rect x="${n(x)}" y="${n(y)}" width="7" height="${n(h)}" fill="url(#${p}-glass)" opacity=".75" stroke="#0e1114" stroke-width=".9"/>`;
+    s+=`<rect x="${n(x+w-7)}" y="${n(y)}" width="7" height="${n(h)}" fill="url(#${p}-glass)" opacity=".75" stroke="#0e1114" stroke-width=".9"/>`;
+    s+=`<rect x="${n(x-3)}" y="${n(y-5)}" width="${n(w+6)}" height="9" rx="4" fill="url(#${p}-glass)" opacity=".85" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<rect x="${n(x-3)}" y="${n(y-5)}" width="${n(w+6)}" height="3" rx="1.5" fill="#ffffff" opacity=".5"/>`;
+    s+=`<rect x="${n(x-6)}" y="${n(bot-7)}" width="${n(w+12)}" height="13" rx="4" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.2"/>`;
+    s+=`<rect x="${n(x-6)}" y="${n(bot-7)}" width="${n(w+12)}" height="3" fill="#ffffff" opacity=".14"/>`;
+    return s;
+  }
+  /* Travelling microscope: heavy base and vertical column with
+     the engraved centimetre scale the carriage travels on
+     (scaleY maps a scale reading in cm to scene y, numerals
+     beside the column), sliding carriage with fine-focus knob
+     (turns with the reading m) and vernier window, horizontal
+     arm carrying the vertical microscope tube over the tank:
+     eyepiece, focusing ring and objective cone ending at
+     cy+4, just above the focus plane, with the dashed
+     sight line down to targetY.
+     Anchor: carriage centre height cy; columnX/tubeX are the
+     standing column and tube centres. The student drags the
+     carriage by hand; the magnified scale strip in the bench
+     is the reading surface. */
+  function travellingMicroscope(o){
+    const p=o.p||"ok",cy=o.cy,colX=o.columnX||608,tubeX=o.tubeX||178;
+    const top=o.top==null?140:o.top,bot=o.bottom==null?430:o.bottom;
+    let s=shadow(colX,bot+6,64,.34);
+    s+=`<rect x="${n(colX-52)}" y="${n(bot-16)}" width="124" height="16" rx="5" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.2"/>`;
+    s+=`<rect x="${n(colX-52)}" y="${n(bot-16)}" width="124" height="3" fill="#ffffff" opacity=".14"/>`;
+    s+=`<rect x="${n(colX-8)}" y="${n(top)}" width="16" height="${n(bot-16-top)}" rx="5" fill="url(#${p}-steel)" stroke="#0e1114" stroke-width="1.2"/>`;
+    s+=`<rect x="${n(colX-13)}" y="${n(top-9)}" width="26" height="12" rx="5" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.1"/>`;
+    if(o.scaleY){
+      let ticks="",nums="";
+      for(let m=5;m<=15;m++){
+        const yy=o.scaleY(m);
+        ticks+=`M ${n(colX-8)} ${n(yy)} L ${n(colX-(m%5===0?22:17))} ${n(yy)} `;
+        if(m%5===0||m===15)nums+=`<text x="${n(colX+34)}" y="${n(yy+3)}" font-size="8.5" fill="#8b96a1" font-family="ui-monospace,Menlo,Consolas,monospace">${m}</text>`;
+      }
+      s+=`<path d="${ticks}" stroke="#5b6672" stroke-width="1.1"/>`+nums;
+    }
+    /* arm + tube (behind the carriage block) */
+    s+=`<rect x="${n(tubeX-8)}" y="${n(cy-46)}" width="${n(colX-tubeX+2)}" height="11" rx="5" fill="url(#${p}-cyl)" stroke="#0e1114" stroke-width="1.1"/>`;
+    s+=`<path d="M ${n(colX-24)} ${n(cy-35)} L ${n(colX-24)} ${n(cy-14)} L ${n(colX-96)} ${n(cy-35)} Z" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1" opacity=".92"/>`;
+    s+=`<rect x="${n(tubeX-5)}" y="${n(cy-60)}" width="10" height="15" rx="3" fill="#14181d" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<ellipse cx="${n(tubeX)}" cy="${n(cy-60)}" rx="5" ry="2.4" fill="url(#${p}-glass)" stroke="#0e1114" stroke-width=".8"/>`;
+    s+=`<rect x="${n(tubeX-9)}" y="${n(cy-46)}" width="18" height="40" rx="6" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.3"/>`;
+    s+=`<rect x="${n(tubeX-9)}" y="${n(cy-46)}" width="5" height="40" fill="#ffffff" opacity=".1"/>`;
+    s+=`<rect x="${n(tubeX-11)}" y="${n(cy-20)}" width="22" height="13" rx="4" fill="url(#${p}-cyl)" stroke="#0e1114" stroke-width="1.1"/>`;
+    let kn5="";for(let k=0;k<7;k++)kn5+=`M ${n(tubeX-9+k*3)} ${n(cy-20)} L ${n(tubeX-9+k*3)} ${n(cy-7)} `;
+    s+=`<path d="${kn5}" stroke="#0c0e11" stroke-width="1" opacity=".55"/>`;
+    s+=`<path d="M ${n(tubeX-8)} ${n(cy-6)} L ${n(tubeX+8)} ${n(cy-6)} L ${n(tubeX+4)} ${n(cy+4)} L ${n(tubeX-4)} ${n(cy+4)} Z" fill="url(#${p}-steel)" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<ellipse cx="${n(tubeX)}" cy="${n(cy+4)}" rx="4" ry="1.8" fill="url(#${p}-glass)" stroke="#0e1114" stroke-width=".7"/>`;
+    if(o.targetY!=null&&o.targetY>cy+8)s+=`<line x1="${n(tubeX)}" y1="${n(cy+6)}" x2="${n(tubeX)}" y2="${n(o.targetY)}" stroke="#f0b93e" stroke-width="1.2" stroke-dasharray="4 3" opacity=".8"/>`;
+    /* carriage */
+    if(o.selected)s+=`<rect x="${n(colX-34)}" y="${n(cy-27)}" width="68" height="54" rx="8" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`;
+    s+=`<path d="M ${n(colX+24)} ${n(cy-16)} L ${n(colX+32)} ${n(cy-22)} L ${n(colX+32)} ${n(cy+10)} L ${n(colX+24)} ${n(cy+16)} Z" fill="url(#${p}-anodSide)" stroke="#0e1114" stroke-width="1"/>`;
+    s+=`<rect x="${n(colX-24)}" y="${n(cy-16)}" width="48" height="32" rx="6" fill="url(#${p}-anod)" stroke="#0e1114" stroke-width="1.4"/>`;
+    s+=`<rect x="${n(colX-24)}" y="${n(cy-16)}" width="48" height="3" fill="#ffffff" opacity=".16"/>`;
+    s+=knob({p:p,x:colX,y:cy,r:10,rot:(o.m||0)*140});
+    s+=`<rect x="${n(colX-20)}" y="${n(cy+18)}" width="40" height="10" rx="3" fill="url(#${p}-brushed)" stroke="#0e1114" stroke-width="1"/>`;
+    let vt2="";for(let k=0;k<=10;k++)vt2+=`M ${n(colX-17+k*3.4)} ${n(cy+20)} L ${n(colX-17+k*3.4)} ${n(cy+(k===5?27:24))} `;
+    s+=`<path d="${vt2}" stroke="#14181d" stroke-width=".8"/>`;
+    s+=`<line x1="${n(colX)}" y1="${n(cy+18)}" x2="${n(colX)}" y2="${n(cy+28)}" stroke="#c93a32" stroke-width="1.3"/>`;
+    if(o.label)s+=plate({x:colX,y:cy+38,w:96,h:16,label:o.label,fs:8.8});
+    return s;
+  }
   return {defs,shadow,knob,screw,plate,rail,carrier,stem,tiltScrews,
     lens,mirror,lamp,screen,psu,cable,laser,beam,beamSplitter,
-    micrometer,rotationStage,photodetector,meter,equipCase};
+    micrometer,rotationStage,photodetector,meter,equipCase,
+    dividedCircle,spectrometerTable,prismGlass,collimatorTube,
+    dischargeLamp,lampSupply,telescopeTube,eyepieceView,
+    liquidTank,travellingMicroscope};
 })();
 if(typeof window!=="undefined")window.ORB_OPTICS_KIT=ORB_OPTICS_KIT;
 </script>
@@ -77005,6 +77364,14 @@ function svgTap83(x,y){
 }
 function fitSample83(el,ix){
   var s=curSession83;if(!s||!s.bench)return;
+  /* Dock-only sample switching: call the bench's own fitSample
+     through the session; no sample panel or tap zone exists in
+     the scene any more. The svgTap path remains only as a
+     fallback for a stale cached bench module. */
+  if(typeof s._orbFitSample==="function"){
+    if(s.bench.mode===el&&(el==="lens"?s.bench.ixL:s.bench.ixM)===ix)return;
+    s._orbFitSample(el,ix);return;
+  }
   if(s.bench.mode!==el){svgTap83(626,78);setTimeout(function(){svgTap83(120,48+ix*28+13);},120);}
   else svgTap83(120,48+ix*28+13);
 }
@@ -78524,6 +78891,8 @@ function svgTap62(x,y){
 }
 function fitSample62(ix){
   var s=curSession62;if(!s||!s.bench)return;
+  /* Dock-only sample switching through the bench's fitSample. */
+  if(typeof s._orbFitSample==="function"){s._orbFitSample(ix);return;}
   if(s.bench.ix!==ix)svgTap62(120,48+ix*28+13);
 }
 function refreshRail62(){
@@ -81251,6 +81620,8 @@ function svgTap86(x,y){
 }
 function fitSmp86(ix){
   var s=curSession86;if(!s||!s.bench)return;
+  /* Dock-only sample switching through the bench's fitSample. */
+  if(typeof s._orbFitSample==="function"){s._orbFitSample(ix);return;}
   if((s.bench.ix||0)!==ix)svgTap86(174,62+ix*28);
 }
 function smpSig86(sm){
@@ -82599,6 +82970,8 @@ function fitStage84(stg){
 }
 function fitSample84(ix){
   var s=curSession84;if(!s||!s.bench)return;
+  /* Dock-only sample switching through the bench's fitSample. */
+  if(typeof s._orbFitSample==="function"){s._orbFitSample(ix);return;}
   if((s.bench.ix||0)!==ix)svgTap84(120,48+ix*28+13);
 }
 function stageName84(st){
@@ -83968,6 +84341,8 @@ function svgTap85(x,y){
 }
 function fitSample85(ix){
   var s=curSession85;if(!s||!s.bench)return;
+  /* Dock-only sample switching through the bench's fitSample. */
+  if(typeof s._orbFitSample==="function"){s._orbFitSample(ix);return;}
   if((s.bench.sampleIx||0)!==ix)svgTap85(120,48+ix*28+13);
 }
 function refreshRail85(){
