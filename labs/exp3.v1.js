@@ -21,7 +21,15 @@
    time a learner enters Experiment 3; it is cached by the
    browser after that first load. The deliberate differences from
    the inline original are text composition and label fit only:
-   the bench state line (#cal2State) is composed as the batch
+   Heat Batch 1 retrofit (2026-12-11): the in-scene sample
+   tray is removed (its cells overlapped the thermometer and
+   the magnified strip; samples live in the dock popover and
+   glass menu only), the magnified strip label stands above
+   the strip so it cannot clip into the supply, the settled
+   rise carries per-session seeded scatter at instrument
+   granularity, the graph axes and table headers stand from
+   empty, and menu controls mirror the power switch and time
+   stations. The bench state line (#cal2State) is composed as the batch
    standard three short lines (Step / Recorded / Next) by the
    new cal2StageText, every value still read from the same bench
    state, and the sample tray metal name is set smaller beside a
@@ -131,7 +139,7 @@ function cal2SceneInner(session){
     const v=Math.round(sensed)+d,y=sY(v);if(y<S.y+2||y>S.y+S.h-2)continue;
     stripTicks+=`<line class="ins-tick-l" x1="${S.x+S.w-13}" y1="${y.toFixed(1)}" x2="${S.x+S.w-2}" y2="${y.toFixed(1)}"/><text class="ins-num" x="${S.x+3}" y="${(y+3.5).toFixed(1)}">${v}</text>`;
   }
-  const strip=`<g id="cal2Strip"><rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="6" class="ins-plate"/>${stripTicks}<line x1="${S.x+2}" y1="${sY(sensed).toFixed(1)}" x2="${S.x+S.w-2}" y2="${sY(sensed).toFixed(1)}" stroke="#d43a2f" stroke-width="2.4"/><text class="ins-lc" x="${S.x+S.w/2}" y="${S.y+S.h+16}" text-anchor="middle">${T("مكبّر","Magnified")}</text></g>`;
+  const strip=`<g id="cal2Strip"><rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="6" class="ins-plate"/>${stripTicks}<line x1="${S.x+2}" y1="${sY(sensed).toFixed(1)}" x2="${S.x+S.w-2}" y2="${sY(sensed).toFixed(1)}" stroke="#d43a2f" stroke-width="2.4"/><text class="ins-lc" x="${S.x+S.w/2}" y="${S.y-8}" text-anchor="middle">${T("مكبّر","Magnified")}</text></g>`;
   /* dial balance: needle geometry from CAL2.BAL alone */
   let balTicks="";
   for(let gv=0;gv<=500;gv+=5){
@@ -156,18 +164,6 @@ function cal2SceneInner(session){
    <circle class="ins-hub" cx="${G.BAL.cx}" cy="${G.BAL.cy}" r="6"/>
    <text class="ins-lc" x="${G.BAL.cx}" y="${G.BAL.cy+52}" text-anchor="middle">LC = 5 g</text>
   </g>`;
-  /* sample tray: four drawn sample blocks */
-  const TR=G.TRAY;
-  const tray=Object.keys(LAB_MATS).map((k,i)=>{
-    const x=TR.x+i*(TR.w+TR.gap),on=k===b.mat,tn=CAL_SAMP_TINT[k];
-    return `<g class="cal2cell" data-m="${k}">
-     <rect x="${x}" y="${TR.y}" width="${TR.w}" height="${TR.h}" fill="#ffffff" opacity="0"/>
-     <rect x="${x}" y="${TR.y}" width="${TR.w}" height="${TR.h}" rx="8" fill="${on?"var(--surface2)":"var(--surface)"}" stroke="${on?"var(--teal)":"var(--line)"}" stroke-width="${on?2.4:1.2}"/>
-     <rect x="${x+6}" y="${TR.y+9}" width="18" height="17" rx="2" fill="${tn[0]}" stroke="${tn[1]}" stroke-width="1.4"/>
-     <text x="${x+28}" y="${TR.y+23}" font-size="11" font-weight="700" fill="var(--ink)">${LANG==="en"?LAB_MATS[k].en:LAB_MATS[k].ar}</text>
-     <text x="${x+8}" y="${TR.y+46}" font-size="10.5" fill="var(--muted)">${T("صفوف: ","rows: ")}${sessionRowsOf(session,k)}</text>
-    </g>`;
-  }).join("");
   /* power supply: screen, lamp, rocker, timer knob, step pads, heat pad */
   const U=G.PSU,RK=G.ROCKER,KB=G.KNOB,PD=G.PADS,HT=G.HEAT;
   const ka=cal2KnobAngle(b.tSec)*Math.PI/180;
@@ -212,8 +208,7 @@ function cal2SceneInner(session){
     if(b.sel==="P")return `<rect x="${RK.x-4}" y="${RK.y-4}" width="${RK.w+8}" height="${RK.h+8}" rx="9" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
     if(b.sel==="K")return `<circle cx="${KB.cx}" cy="${KB.cy}" r="${KB.r+7}" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
     if(b.sel==="H")return `<rect x="${HT.x-4}" y="${HT.y-4}" width="${HT.w+8}" height="${HT.h+8}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
-    const i=Object.keys(LAB_MATS).indexOf(b.mat);
-    return `<rect x="${TR.x+i*(TR.w+TR.gap)-4}" y="${TR.y-4}" width="${TR.w+8}" height="${TR.h+8}" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    return `<circle cx="${KB.cx}" cy="${KB.cy}" r="${KB.r+7}" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
   })();
   return `
    <defs>
@@ -245,7 +240,7 @@ function cal2SceneInner(session){
    <rect x="44" y="108" width="176" height="12" rx="6" fill="url(#cal2LidG)" stroke="var(--ink)" stroke-width="1.2"/>
    <rect x="616" y="388" width="52" height="34" rx="3" fill="url(#cal2SampG)" stroke="var(--ink)" stroke-width="1.2"/>
    <rect x="616" y="388" width="52" height="7" rx="3" fill="#ffffff" opacity=".25"/>
-   ${thermo}${strip}${balance}${tray}${psu}${selFrame}`;
+   ${thermo}${strip}${balance}${psu}${selFrame}`;
 }
 function sessionRowsOf(session,mat){return session.rows?session.rows.filter(r=>r.mat===mat).length:0;}
 
@@ -294,7 +289,7 @@ function buildCal2Bench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="cal2State" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="cal2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل تجربة الحرارة النوعية: المس عينة على صينية العينات لاختيارها، والمس مفتاح مصدر الطاقة لتشغيله، وأدر قرص زمن التسخين بسحبه دائريًا أو بوسادتي الخطوة، والمس وسادة تشغيل السخان، والأسهم تنقّل الاختيار بين التحكمات","The specific heat workspace: tap a sample on the sample tray to choose it, tap the power supply rocker to switch it on, turn the heating time knob by dragging it round or with its step pads, tap the Run heater pad, and the arrow keys move the selection between the controls")}"><svg id="cal2Svg" viewBox="0 0 ${CAL2.GEO.W} ${CAL2.GEO.H}" role="img" aria-label="${T("منصة كالوريمتر واقعية: صندوق عازل وسخان غاطس وترمومتر مرسوم بمقياس مكبر وميزان قرصي مرسوم وصينية عينات ومصدر طاقة بقرص زمن ووسادة تسخين","A realistic calorimeter bench: an insulating box, an immersion heater, a drawn thermometer with a magnified scale, a drawn dial balance, a sample tray, and a power supply with a time knob and a heater pad")}"></svg></div>
+   <div class="lab-scene" id="cal2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل تجربة الحرارة النوعية: بدّل المعادن من قائمة العينات في الدوك، والمس مفتاح مصدر الطاقة لتشغيله، وأدر قرص زمن التسخين بسحبه دائريًا أو بوسادتي الخطوة، والمس وسادة تشغيل السخان، والأسهم تنقّل الاختيار بين التحكمات","The specific heat workspace: switch metals from the dock sample popover, tap the power supply rocker to switch it on, turn the heating time knob by dragging it round or with its step pads, tap the Run heater pad, and the arrow keys move the selection between the controls")}"><svg id="cal2Svg" viewBox="0 0 ${CAL2.GEO.W} ${CAL2.GEO.H}" role="img" aria-label="${T("منصة كالوريمتر واقعية: صندوق عازل وسخان غاطس وترمومتر مرسوم بمقياس مكبر وميزان قرصي مرسوم ومصدر طاقة بقرص زمن ووسادة تسخين","A realistic calorimeter bench: an insulating box, an immersion heater, a drawn thermometer with a magnified scale, a drawn dial balance, and a power supply with a time knob and a heater pad")}"></svg></div>
    <div id="cal2Read" style="margin-top:6px"></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="cal2TblBtn" style="min-height:52px"></button>
@@ -324,6 +319,31 @@ function buildCal2Bench(session){
   };
   const paint=()=>{paintScene();paintCal2Data(session);};
   session._cal2Paint=paint;
+  const fitSample=ix=>{
+    const keys=Object.keys(LAB_MATS);
+    if(b.heating||keys[ix]===b.mat)return;
+    b.mat=keys[ix];newCal2Sample(session);paint();
+    hint.textContent=T("ركّبت عينة «","You fitted the sample «")+(LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar)+T("»: كتلتها على الميزان كما وُلّدت أول مرة، وصفوف كل معدن محفوظة في جدوله ولا تتداخل أبدًا.","»: its mass is on the balance exactly as first generated, and every metal's rows are kept in its own table and never mix.");
+  };
+  session._orbFitSample=fitSample;
+  session._orbMenuControls=()=>{
+    const rows=(session.rows||[]).filter(r=>r.mat===b.mat);
+    const distinct=new Set(rows.map(r=>r.Q)).size;
+    return [
+      {title:T("مفاتيح المنصة","Bench switches"),
+       options:[{label:T("مصدر الطاقة","Power supply"),sub:b.powerOn?T("يعمل","ON"):T("مطفأ","OFF"),on:!!b.powerOn}],
+       pick:()=>{if(!session.finished)togglePower();}},
+      {title:T("محطات زمن التسخين","Heating time stations"),
+       options:[60,90,120,150,180].map(tv=>({label:"t = "+tv+" s",
+         sub:tv===b.tSec?T("القرص هنا الآن","Knob here now")
+           :(rows.some(r=>r.t===tv)?T("محسوب في جدولك","Counted in your table"):T("لم يُقَس بعد","Not measured yet")),
+         on:tv===b.tSec})),
+       pick:i=>{if(!session.finished&&b.powerOn)setTSec([60,90,120,150,180][i]);}},
+      {title:T("المعدن قيد القياس","Metal in use"),
+       lines:[(LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar)+" · m = "+(b.massG/1000).toFixed(3)+" kg",
+         T("طاقات مختلفة ","Different energies ")+distinct+"/5"]}
+    ];
+  };
   const setTSec=v=>{b.tSec=Math.max(CAL2.TMIN,Math.min(CAL2.TMAX,Math.round(v/CAL2.TSTEP)*CAL2.TSTEP));paintScene();};
   const togglePower=()=>{
     b.powerOn=!b.powerOn;
@@ -336,7 +356,8 @@ function buildCal2Bench(session){
     if(b.heated||b.heating)return;
     if(b.runT2==null){
       b.tUsed=b.tSec;
-      const Q=P*b.tUsed,dTtrue=Q/((b.massG/1000)*LAB_MATS[b.mat].c);
+      const Q=P*b.tUsed,dTtrue=Q/((b.massG/1000)*LAB_MATS[b.mat].c)
+        *(1+((typeof orbScatter==="function")?orbScatter("cal3:"+b.mat+":"+b.tUsed,0.012):0));
       b.runT2=b.T1+Math.max(1,Math.round(dTtrue));
       b.T1held=Math.round(b.dispT);
     }
@@ -380,7 +401,7 @@ function buildCal2Bench(session){
   if(svg){
     svg.addEventListener("pointerdown",e=>{
       if(session.finished||drag)return;
-      const p=svgPt(e),G=CAL2.GEO,RK=G.ROCKER,KB=G.KNOB,PD=G.PADS,HT=G.HEAT,TR=G.TRAY;
+      const p=svgPt(e),G=CAL2.GEO,RK=G.ROCKER,KB=G.KNOB,PD=G.PADS,HT=G.HEAT;
       if(p.x>=RK.x&&p.x<=RK.x+RK.w&&p.y>=RK.y&&p.y<=RK.y+RK.h){b.sel="P";togglePower();return;}
       const dk=Math.hypot(p.x-KB.cx,p.y-KB.cy);
       if(dk<=KB.r+12){
@@ -396,18 +417,6 @@ function buildCal2Bench(session){
       if(p.y>=PD.y&&p.y<=PD.y+PD.h&&p.x>=PD.minus.x&&p.x<=PD.minus.x+PD.minus.w){b.sel="K";if(b.powerOn)setTSec(b.tSec-CAL2.TSTEP);return;}
       if(p.y>=PD.y&&p.y<=PD.y+PD.h&&p.x>=PD.plus.x&&p.x<=PD.plus.x+PD.plus.w){b.sel="K";if(b.powerOn)setTSec(b.tSec+CAL2.TSTEP);return;}
       if(p.x>=HT.x&&p.x<=HT.x+HT.w&&p.y>=HT.y&&p.y<=HT.y+HT.h){b.sel="H";startHeat();return;}
-      if(p.y>=TR.y&&p.y<=TR.y+TR.h){
-        const keys=Object.keys(LAB_MATS);
-        for(let i=0;i<keys.length;i++){
-          const x=TR.x+i*(TR.w+TR.gap);
-          if(p.x>=x&&p.x<=x+TR.w){
-            if(b.heating)return;
-            b.sel="M";
-            if(keys[i]!==b.mat){b.mat=keys[i];newCal2Sample(session);paint();hint.textContent=T("انتقلت إلى عينة «","You moved to the sample «")+(LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar)+T("»: كتلتها على الميزان كما وُلّدت أول مرة، وصفوف كل معدن محفوظة في جدوله.","»: its mass is on the balance exactly as first generated, and every metal's rows are kept in its own table.");}
-            return;
-          }
-        }
-      }
     });
     /* The knob math, factored out so the release point can be run
        through it at pointerup (Round 5 drag audit). */
@@ -435,17 +444,13 @@ function buildCal2Bench(session){
   const sceneBox=q("#cal2Scene");
   if(sceneBox)sceneBox.addEventListener("keydown",e=>{
     if(session.finished)return;
-    const order=["M","P","K","H"];
+    const order=["P","K","H"];
     let ix=order.indexOf(b.sel);if(ix<0)ix=2;
     if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
     if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
       e.preventDefault();
       const d=e.key==="ArrowRight"?1:-1;
       if(b.sel==="K"){if(b.powerOn)setTSec(b.tSec+d*CAL2.TSTEP);}
-      else if(b.sel==="M"&&!b.heating){
-        const keys=Object.keys(LAB_MATS),ni=Math.max(0,Math.min(keys.length-1,keys.indexOf(b.mat)+d));
-        if(keys[ni]!==b.mat){b.mat=keys[ni];newCal2Sample(session);paint();}
-      }
       else if(b.sel==="P")togglePower();
       else if(b.sel==="H")startHeat();
       return;
@@ -493,16 +498,18 @@ function paintCal2Data(session){
   if(!pT||!pD)return;
   const b=session.bench,rows=session.rows;
   let th=`<p class="small" style="margin:8px 0 0">${T("كل صف يختم كتلة العينة كما وقفت إبرة الميزان المرسوم، وزمن التسخين كما وقف قرص الزمن، والحرارتين الابتدائية (المحفوظة على شاشة المصدر) والنهائية (كما وقف عمود الترمومتر)، وصفوف كل معدن محفوظة وإكمال معدن واحد يكفي. بوابة الصدق المعلنة: لا يُسجَّل صف بارتفاع حرارة أقل من ١٥ درجة.","Every row stamps the sample mass exactly as the needle of the drawn balance stood, the heating time exactly as the time knob stood, the initial temperature (held on the supply screen) and the final temperature (exactly as the thermometer column stood), every metal's rows are kept, and completing one metal is enough. The stated honesty gate: no row is recorded with a temperature rise below 15 degrees.")}</p>`;
-  if(rows.length){
+  {
     th+=`<table class="tt"><thead><tr><th>${T("المعدن","Metal")}</th><th>${T("الكتلة m (كجم)","Mass m (kg)")}</th><th>${T("زمن التسخين t (ث)","Heating time t (s)")}</th><th>${T("الطاقة Q (جول)","Energy Q (J)")}</th><th>${T("ارتفاع الحرارة ΔT (K)","Rise ΔT (K)")}</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_MATS[r.mat].en:LAB_MATS[r.mat].ar}</td><td dir="ltr">${r.m.toFixed(3)}</td><td dir="ltr">${r.t}</td><td dir="ltr">${r.Q}</td><td dir="ltr">${r.dT.toFixed(1)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delcal2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table>`;
-  }else{
-    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد: شغّل مصدر الطاقة، واختر زمن التسخين بقرص الزمن، وشغّل السخان من وسادته، واقرأ الميزان والترمومتر وسجّل.","No rows yet: switch the power supply on, choose a heating time with the time knob, run the heater from its pad, read the balance and the thermometer, and record.")}</p>`;
   }
   pT.innerHTML=th;
   pT.querySelectorAll("button[data-delcal2]").forEach(bt=>bt.onclick=()=>{session.rows.splice(+bt.dataset.delcal2,1);if(session._cal2Paint)session._cal2Paint();});
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: الحرارة النوعية من مقلوب ميل خط الارتفاع ضد الطاقة","Graph and extraction: the specific heat from the reciprocal of the slope of the rise against energy")}</h3>`;
   const mats=Object.keys(LAB_MATS).filter(mk=>rows.some(r=>r.mat===mk));
-  if(!mats.length){out+=`<p class="small" style="margin:8px 0 0">${T("سجّل ٥ تشغيلات على الأقل لمعدن واحد بطاقات مختلفة لفتح الرسم والاستخراج.","Record at least 5 runs for one metal at different energies to unlock the graph and extraction.")}</p>`;pD.innerHTML=out;return;}
+  if(!mats.length){
+    out+=labPlot12([],{prefix:"cal2G",aria:T("رسم ارتفاع الحرارة مقابل الطاقة من قياساتك","Graph of the temperature rise against energy from your rows"),xTitle:T("الطاقة Q (جول)","Energy Q (J)"),yTitle:T("ارتفاع الحرارة ΔT (K)","Temperature rise ΔT (K)"),xMin:0,yMin:0,xMax:4800,yMax:60,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد خمس طاقات مختلفة لمعدن واحد: شغّل مصدر الطاقة واختر زمنًا وسخّن وسجّل، وتظهر نقاطك على الرسم مع كل قياس.","The extraction opens after five different energies for one metal: switch the supply on, choose a time, heat and record, and your points appear on the graph with every run.")}</p>`;
+    pD.innerHTML=out;return;
+  }
   if(!b.xMat||mats.indexOf(b.xMat)<0){
     let best=mats[0],bn=0;
     mats.forEach(mk=>{const c=rows.filter(r=>r.mat===mk).length;if(c>bn){bn=c;best=mk;}});
@@ -513,6 +520,7 @@ function paintCal2Data(session){
   const distinct=new Set(rs.map(r=>r.Q)).size;
   const mn=LANG==="en"?LAB_MATS[b.xMat].en:LAB_MATS[b.xMat].ar;
   if(distinct<5){
+    out+=labPlot12(rs.map(r=>({x:r.Q,y:r.dT})),{prefix:"cal2G",aria:T("رسم ارتفاع الحرارة مقابل الطاقة من قياساتك","Graph of the temperature rise against energy from your rows"),xTitle:T("الطاقة Q (جول)","Energy Q (J)"),yTitle:T("ارتفاع الحرارة ΔT (K)","Temperature rise ΔT (K)"),xMin:0,yMin:0,xMax:4800,yMax:60,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
     out+=`<p class="small" style="margin:8px 0 0">${T("سجّل ٥ تشغيلات على الأقل لمعدن واحد بطاقات مختلفة (أزمنة تسخين مختلفة) لفتح الرسم والاستخراج. معدنك المختار «","Record at least 5 runs for one metal at different energies (different heating times) to unlock the graph and extraction. Your selected metal «")}${mn}${T("» له الآن ","» currently has ")}${distinct}${T(" من ٥ طاقات مختلفة."," of 5 different energies.")}</p>`;
     pD.innerHTML=out;
     pD.querySelectorAll("button[data-xmat2]").forEach(x=>x.onclick=()=>{b.xMat=x.dataset.xmat2;paintCal2Data(session);});
@@ -533,7 +541,7 @@ function paintCal2Data(session){
   const cVal=1/(mMode*slope),acc=LAB_MATS[b.xMat].c;
   const pctErr=Math.abs(cVal-acc)/acc*100;
   const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
-  out+=labPlot12(rs.map(r=>({x:r.Q,y:r.dT})),{prefix:"cal2G",aria:T("رسم ارتفاع الحرارة مقابل الطاقة مع خط أفضل مطابقة يمر بنقطة الأصل","Scatter graph of temperature rise against energy with a best fit line through the origin"),xTitle:T("الطاقة Q (جول)","Energy Q (J)"),yTitle:T("ارتفاع الحرارة ΔT (K)","Temperature rise ΔT (K)"),zeroX:true,zeroY:true,fit:{slope:slope,inter:0},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+  out+=labPlot12(rs.map(r=>({x:r.Q,y:r.dT})),{prefix:"cal2G",aria:T("رسم ارتفاع الحرارة مقابل الطاقة مع خط أفضل مطابقة يمر بنقطة الأصل","Scatter graph of temperature rise against energy with a best fit line through the origin"),xTitle:T("الطاقة Q (جول)","Energy Q (J)"),yTitle:T("ارتفاع الحرارة ΔT (K)","Temperature rise ΔT (K)"),xMin:0,yMin:0,xMax:4800,yMax:60,fit:{slope:slope,inter:0},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
   out+=`<p class="lab-eq" dir="ltr">ΔT = ${slope.toFixed(5)} · Q</p>`;
   let qMin=Infinity,qMax=0;rs.forEach(r=>{qMin=Math.min(qMin,r.Q);qMax=Math.max(qMax,r.Q);});
   const qSpan=qMax-qMin,dRise=slope*qSpan;
@@ -541,7 +549,7 @@ function paintCal2Data(session){
    <div class="lab-xrow"><span>${T("كتلة عينتك m","Mass of your sample m")}</span><b dir="ltr">${mMode.toFixed(3)} kg</b></div>
    <div class="lab-xrow"><span>${T("تغيّر ارتفاع الحرارة على مدى طاقاتك Δ(ΔT)","Change of the temperature rise across your energies, Δ(ΔT)")}</span><b dir="ltr">${dRise.toFixed(2)} K</b></div>
    <div class="lab-xrow"><span>${T("مدى الطاقة لتشغيلاتك ΔQ","Energy span of your runs, ΔQ")}</span><b dir="ltr">${qSpan} J</b></div>
-   <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δ(ΔT) ÷ ΔQ","Slope of the best fit line = Δ(ΔT) ÷ ΔQ")}</span><b dir="ltr">${dRise.toFixed(2)} ÷ ${qSpan} = ${slope.toFixed(5)} K/J</b></div>
+   <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δ(ΔT) ÷ ΔQ","Slope of the best fit line = Δ(ΔT) ÷ ΔQ")}</span><b dir="ltr">slope = ${dRise.toFixed(2)} ÷ ${qSpan} = ${slope.toFixed(5)} K/J</b></div>
    <div class="lab-xrow"><span>${T("الحرارة النوعية c التي استخرجتها","Your extracted specific heat c")}</span><b dir="ltr">${cVal.toFixed(0)} J/(kg·K)</b></div>
    <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">c = 1 / (m × slope)</p>
    <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc} J/(kg·K)</b></div>

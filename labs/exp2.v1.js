@@ -22,7 +22,13 @@
    state line (#cl2State) is composed as the batch standard
    three short lines (Step / Recorded / Next) by the new
    cl2StageText, every value still read from the same bench
-   state. The superseded first-generation cooling bench
+   Heat Batch 1 retrofit (2026-12-11): the in-scene vessel
+   shelf is removed (samples live in the dock popover and
+   glass menu only), the sensed temperature carries
+   per-session seeded scatter at instrument granularity, both
+   graph axes and the table headers stand from empty, and
+   menu controls mirror the thermometer and stopwatch. The
+   superseded first-generation cooling bench
    (coolTempAt, coolSceneSVG, resetCoolRun, buildCoolBench,
    paintCoolData), which the shipped registration had already
    replaced with this bench, was removed from index.html in the
@@ -70,7 +76,12 @@ const CL2={
 };
 function cl2YOfT(t){const G=CL2.GEO;return G.TH_BOT-(t-G.TH_TMIN)*(G.TH_BOT-G.TH_TOP)/(G.TH_TMAX-G.TH_TMIN);}
 function cl2TempAt(b,tExp){return b.Tamb+(b.T0-b.Tamb)*Math.exp(-LAB_COOL_VESSELS[b.vessel].k*tExp);}
-function cl2DispT(b){return cl2TempAt(b,b.tExp||0);}
+function cl2DispT(b){
+  const t=b.tExp||0;
+  const off=(typeof orbScatter==="function")
+    ?orbScatter("cl2:"+b.vessel+":"+Math.round(t/5),0.25):0;
+  return cl2TempAt(b,t)+off;
+}
 function cl2Sensed(b){return b.immersed?cl2DispT(b):b.Tamb;}
 function cl2WatchText(tExp){
   const t10=Math.max(0,Math.round(tExp*10)),m=Math.floor(t10/600),st=t10-m*600;
@@ -169,23 +180,10 @@ function cl2SceneInner(b){
    <text x="${rb.x+rb.w/2}" y="${rb.y+26}" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">${T("تصفير","Reset")}</text>
    <text class="ins-lc" x="${W.x+W.w/2}" y="${W.y+W.h+18}" text-anchor="middle">${T("ساعة إيقاف زمن التجربة (×٨)","Experiment-time stopwatch (x8)")}</text>
   </g>`;
-  /* vessel sample shelf: three drawn vessels, rows preserved each */
-  const SH=G.SHELF;
-  const cells=Object.keys(LAB_COOL_VESSELS).map((k,i)=>{
-    const x=SH.x+i*(SH.w+SH.gap),on=k===b.vessel,n=b.rowsBy[k].length;
-    return `<g class="cl2cell" data-v="${k}">
-     <rect x="${x}" y="${SH.y}" width="${SH.w}" height="${SH.h}" fill="#ffffff" opacity="0"/>
-     <rect x="${x}" y="${SH.y}" width="${SH.w}" height="${SH.h}" rx="9" fill="${on?"var(--surface2)":"var(--surface)"}" stroke="${on?"var(--teal)":"var(--line)"}" stroke-width="${on?2.4:1.2}"/>
-     <rect x="${x+14}" y="${SH.y+12}" width="30" height="30" rx="4" fill="${k==="insulated"?"#46655f":(k==="double"?"#b9d2dc":"#aeb9bf")}" stroke="var(--ink)" stroke-width="1.2"/>
-     <text x="${x+54}" y="${SH.y+30}" font-size="13.5" font-weight="700" fill="var(--ink)">${LANG==="en"?LAB_COOL_VESSELS[k].en:LAB_COOL_VESSELS[k].ar}</text>
-     <text x="${x+54}" y="${SH.y+50}" font-size="11.5" fill="var(--muted)">${T("صفوف محفوظة: ","rows kept: ")}${n}</text>
-    </g>`;
-  }).join("");
   const selFrame=(()=> {
     if(b.sel==="W")return `<rect x="${W.x-5}" y="${W.y-5}" width="${W.w+10}" height="${W.h+10}" rx="14" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
     if(b.sel==="H")return `<rect x="${(b.immersed?G.THX_IN:G.THX_OUT)-20}" y="26" width="64" height="308" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
-    const i=Object.keys(LAB_COOL_VESSELS).indexOf(b.vessel);
-    return `<rect x="${SH.x+i*(SH.w+SH.gap)-4}" y="${SH.y-4}" width="${SH.w+8}" height="${SH.h+8}" rx="11" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    return `<rect x="${W.x-5}" y="${W.y-5}" width="${W.w+10}" height="${W.h+10}" rx="14" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
   })();
   return `
    <defs>
@@ -202,7 +200,7 @@ function cl2SceneInner(b){
    ${steam}${body}
    <rect x="64" y="334" width="152" height="10" rx="3" fill="url(#cl2MetalG)" stroke="var(--ink)" stroke-width="1.2"/>
    ${thermo}${strip}${watch}
-   ${cells}${selFrame}`;
+   ${selFrame}`;
 }
 
 /* cl2StageText: the batch standard stage card, exactly three
@@ -253,7 +251,7 @@ function buildCool2Bench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="cl2State" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="cl2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل تجربة التبريد: المس خلية وعاء على رف العينات لاختياره، والمس الترمومتر لإنزاله في السائل أو رفعه، والمس زر بدء أو إيقاف أو تصفير ساعة الإيقاف المرسومة، والأسهم تنقّل الاختيار بين التحكمات","The cooling workspace: tap a vessel cell on the sample shelf to choose it, tap the thermometer to lower it into the liquid or lift it out, tap the Start, Pause or Reset button of the drawn stopwatch, and the arrow keys move the selection between the controls")}"><svg id="cl2Svg" viewBox="0 0 ${CL2.GEO.W} ${CL2.GEO.H}" role="img" aria-label="${T("منصة تبريد واقعية: وعاء سائل ساخن وترمومتر مرسوم بمقياس مكبر وساعة إيقاف مرسومة تعرض زمن التجربة ورف فيه ثلاثة أوعية كعينات","A realistic cooling bench: a vessel of hot liquid, a drawn thermometer with a magnified scale, a drawn stopwatch displaying experiment time, and a shelf of three vessels as samples")}"></svg></div>
+   <div class="lab-scene" id="cl2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل تجربة التبريد: بدّل الأوعية من قائمة العينات في الدوك، والمس الترمومتر لإنزاله في السائل أو رفعه، والمس زر بدء أو إيقاف أو تصفير ساعة الإيقاف المرسومة، والأسهم تنقّل الاختيار بين التحكمات","The cooling workspace: switch vessels from the dock sample popover, tap the thermometer to lower it into the liquid or lift it out, tap the Start, Pause or Reset button of the drawn stopwatch, and the arrow keys move the selection between the controls")}"><svg id="cl2Svg" viewBox="0 0 ${CL2.GEO.W} ${CL2.GEO.H}" role="img" aria-label="${T("منصة تبريد واقعية: وعاء سائل ساخن وترمومتر مرسوم بمقياس مكبر وساعة إيقاف مرسومة تعرض زمن التجربة ","A realistic cooling bench: a vessel of hot liquid, a drawn thermometer with a magnified scale, a drawn stopwatch displaying experiment time")}"></svg></div>
    <div id="cl2Read" style="margin-top:6px"></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="cl2TblBtn" style="min-height:52px"></button>
@@ -289,6 +287,30 @@ function buildCool2Bench(session){
     paint();
     hint.textContent=T("انتقلت إلى عينة الوعاء «","You moved to the vessel sample «")+(LANG==="en"?LAB_COOL_VESSELS[k].en:LAB_COOL_VESSELS[k].ar)+T("»: صفوفه وساعته واستخراجه محفوظة كما تركتها، وصفوف كل وعاء تبقى في جدوله.","»: its rows, its clock and its extraction are kept exactly as you left them, and every vessel's rows stay in its own table.");
   };
+  session._orbFitSample=ix=>{
+    const keys=Object.keys(LAB_COOL_VESSELS);
+    if(keys[ix])setVessel(keys[ix]);
+  };
+  session._orbMenuControls=()=>{
+    const rows=cl2Rows(b),gate=cl2Gate(b,rows);
+    return [
+      {title:T("مفاتيح المنصة","Bench switches"),
+       options:[
+         {label:T("الترمومتر في السائل","Thermometer immersed"),
+          sub:b.immersed?T("مغمور","Immersed"):T("في حامله","In its stand"),on:!!b.immersed},
+         {label:T("ساعة الإيقاف","Stopwatch"),
+          sub:b.running?T("تعمل","Running"):T("متوقفة","Held"),on:!!b.running}],
+       pick:i=>{
+         if(session.finished)return;
+         if(i===0){b.immersed=!b.immersed;paintScene();}
+         else toggleWatch();
+       }},
+      {title:T("الوعاء قيد القياس","Vessel in use"),
+       lines:[(LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar),
+         "Ta = "+b.Tamb+" °C · T0 = "+b.T0+" °C",
+         T("صفوف ","Rows ")+rows.length+"/6 · "+T("مدى ","range ")+Math.round(gate.range)+" °C"]}
+    ];
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#cl2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#cl2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
@@ -320,33 +342,20 @@ function buildCool2Bench(session){
         hint.textContent=b.immersed?T("أُنزل الترمومتر في السائل: عموده يعرض الآن حرارة السائل الحقيقية، ويمكنك تسجيل الصفوف.","The thermometer is lowered into the liquid: its column now shows the true liquid temperature, and you can record rows."):T("رُفع الترمومتر إلى حامله: عموده يعرض الآن حرارة الوسط، والتسجيل متوقف حتى تغمره من جديد.","The thermometer is lifted back into its stand: its column now shows the ambient temperature, and recording is paused until you immerse it again.");
         return;
       }
-      const SH=G.SHELF;
-      if(p.y>=SH.y&&p.y<=SH.y+SH.h){
-        const keys=Object.keys(LAB_COOL_VESSELS);
-        for(let i=0;i<keys.length;i++){
-          const x=SH.x+i*(SH.w+SH.gap);
-          if(p.x>=x&&p.x<=x+SH.w){b.sel="V";setVessel(keys[i]);return;}
-        }
-      }
     });
   }
   const sceneBox=q("#cl2Scene");
   if(sceneBox)sceneBox.addEventListener("keydown",e=>{
     if(session.finished)return;
-    const order=["V","W","H"];
+    const order=["W","H"];
     let ix=order.indexOf(b.sel);if(ix<0)ix=1;
     if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
     if(e.key==="Enter"||e.key===" "){
       e.preventDefault();
       if(b.sel==="W")toggleWatch();
       else if(b.sel==="H"){b.immersed=!b.immersed;paintScene();}
-      else{const keys=Object.keys(LAB_COOL_VESSELS);setVessel(keys[(keys.indexOf(b.vessel)+1)%keys.length]);}
+      else toggleWatch();
       return;
-    }
-    if((e.key==="ArrowRight"||e.key==="ArrowLeft")&&b.sel==="V"){
-      e.preventDefault();
-      const keys=Object.keys(LAB_COOL_VESSELS),d=e.key==="ArrowRight"?1:-1;
-      setVessel(keys[(keys.indexOf(b.vessel)+d+keys.length)%keys.length]);
     }
   });
   q("#cl2New").onclick=()=>{
@@ -394,18 +403,15 @@ function paintCool2Data(session){
   const vn=LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar;
   const gate=cl2Gate(b,rows);
   let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة الوعاء «","Table of the vessel sample «")}${vn}${T("» وحدها: لكل وعاء جدوله وساعته واستخراجه المحفوظة، وإكمال وعاء واحد يكفي لإنهاء التجربة. كل صف يختم زمن ساعة الإيقاف المرسومة وقراءة الترمومتر المرسوم كما وقفا لحظة التسجيل، وln(T ناقص Ta) محسوب من قراءتك أنت. بوابات الاستخراج المعلنة: ٦ صفوف على الأقل، وصف أول خلال ٤ درجات من T0، ومدى حرارة ٤٠ درجة على الأقل، ولا صف أقرب إلى حرارة الوسط من ١٢ درجة.","» alone: every vessel keeps its own table, clock and extraction, and completing one vessel is enough to finish the experiment. Every row stamps the drawn stopwatch time and the drawn thermometer reading exactly as they stood at the moment of recording, and ln(T minus Ta) is computed from your own reading. The stated extraction gates: at least 6 rows, a first row within 4 degrees of T0, a temperature range of at least 40 degrees, and no row closer than 12 degrees to the ambient temperature.")}</p>`;
-  if(rows.length){
+  {
     th+=`<table class="tt"><thead><tr><th>${T("زمن التجربة t (ث)","Experiment time t (s)")}</th><th>${T("الحرارة T (°م)","Temperature T (°C)")}</th><th>${T("فرق الحرارة T − Ta (°م)","Temperature excess T − Ta (°C)")}</th><th dir="ltr">ln(T − Ta)</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.T).toFixed(1)}</td><td dir="ltr">${(r.T-b.Tamb).toFixed(1)}</td><td dir="ltr">${(+r.lnV).toFixed(3)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delcl2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table>`;
-  }else{
-    th+=`<p class="small" style="margin:10px 0 0">${T("لا صفوف بعد لهذا الوعاء: أنزل الترمومتر في السائل، وشغّل ساعة الإيقاف المرسومة، واقرأ الترمومتر على مقياسه المكبر وسجّل في لحظات متباعدة.","No rows yet for this vessel: lower the thermometer into the liquid, start the drawn stopwatch, read the thermometer on its magnified scale and record at well separated moments.")}</p>`;
   }
   pT.innerHTML=th;
   pT.querySelectorAll("button[data-delcl2]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.delcl2,1);if(session._cl2Paint)session._cl2Paint();});
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: ثابت التبريد من ميل خط اللوغاريتم","Graph and extraction: the cooling constant from the slope of the logarithm line")}</h3>`;
-  if(rows.length>=2){
-    out+=labPlot12(rows.map(r=>({x:r.t,y:r.T-b.Tamb})),{prefix:"cl2C",aria:T("منحنى التبريد من قراءاتك: فرق الحرارة مقابل زمن التجربة","Your cooling curve from your readings: temperature excess against experiment time"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"T − Ta (°C)",xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
-    out+=`<p class="small" style="margin:6px 0 0">${T("منحنى التبريد من قراءاتك أنت: فرق الحرارة ينخفض أسيًا، سريعًا في البداية ثم أبطأ كلما اقترب السائل من حرارة الوسط.","Your cooling curve, from your own readings: the temperature excess falls exponentially, fast at first, then more slowly as the liquid nears the ambient temperature.")}</p>`;
-  }
+  out+=labPlot12(rows.map(r=>({x:r.t,y:r.T-b.Tamb})),{prefix:"cl2C",aria:T("منحنى التبريد من قراءاتك: فرق الحرارة مقابل زمن التجربة","Your cooling curve from your readings: temperature excess against experiment time"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"T − Ta (°C)",xMin:0,yMin:0,xMax:750,yMax:70,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+  out+=`<p class="small" style="margin:6px 0 0">${T("منحنى التبريد من قراءاتك أنت: فرق الحرارة ينخفض أسيًا، سريعًا في البداية ثم أبطأ كلما اقترب السائل من حرارة الوسط.","Your cooling curve, from your own readings: the temperature excess falls exponentially, fast at first, then more slowly as the liquid nears the ambient temperature.")}</p>`;
+  out+=labPlot12(rows.map(r=>({x:r.t,y:r.lnV})),{prefix:"cl2G",aria:T("رسم لوغاريتم فرق الحرارة مقابل زمن التجربة","Graph of the logarithm of the temperature excess against experiment time"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"ln(T − Ta)",xMin:0,xMax:750,yMin:2.4,yMax:4.3,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
   if(!gate.ok){
     const needAr=[],needEn=[];
     if(gate.n<6){needAr.push("صفوف لا تقل عن ٦ (عندك "+gate.n+")");needEn.push("at least 6 rows (you have "+gate.n+")");}
@@ -423,13 +429,13 @@ function paintCool2Data(session){
   const kAcc=LAB_COOL_VESSELS[b.vessel].k;
   const pctErr=Math.abs(ex.k-kAcc)/kAcc*100;
   const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
-  out+=labPlot12(rows.map(r=>({x:r.t,y:r.lnV})),{prefix:"cl2G",aria:T("رسم لوغاريتم فرق الحرارة مقابل زمن التجربة مع خط أفضل مطابقة","Scatter graph of the logarithm of the temperature excess against experiment time with the best fit line"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"ln(T − Ta)",fit:{slope:ex.slope,inter:ex.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  out+=labPlot12(rows.map(r=>({x:r.t,y:r.lnV})),{prefix:"cl2G",aria:T("رسم لوغاريتم فرق الحرارة مقابل زمن التجربة مع خط أفضل مطابقة","Scatter graph of the logarithm of the temperature excess against experiment time with the best fit line"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"ln(T − Ta)",xMin:0,xMax:750,yMin:2.4,yMax:4.3,fit:{slope:ex.slope,inter:ex.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
   out+=`<p class="lab-eq" dir="ltr">ln(T − Ta) = ${ex.inter.toFixed(3)} − ${ex.k.toFixed(4)} · t</p>`;
   const tSpan=rows[rows.length-1].t-rows[0].t,dLn=ex.slope*tSpan;
   out+=`<div class="lab-extract">
    <div class="lab-xrow"><span>${T("تغيّر اللوغاريتم على مدى قراءاتك Δln(T − Ta)","Change of the logarithm across your readings, Δln(T − Ta)")}</span><b dir="ltr">${dLn.toFixed(3)}</b></div>
    <div class="lab-xrow"><span>${T("المدى الزمني لقراءاتك Δt","Time span of your readings, Δt")}</span><b dir="ltr">${tSpan.toFixed(1)} s</b></div>
-   <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δln ÷ Δt","Slope of the best fit line = Δln ÷ Δt")}</span><b dir="ltr">${dLn.toFixed(3)} ÷ ${tSpan.toFixed(1)} = ${ex.slope.toFixed(4)} /s</b></div>
+   <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δln ÷ Δt","Slope of the best fit line = Δln ÷ Δt")}</span><b dir="ltr">slope = ${dLn.toFixed(3)} ÷ ${tSpan.toFixed(1)} = ${ex.slope.toFixed(4)} /s</b></div>
    <div class="lab-xrow"><span>${T("ثابت التبريد k الذي استخرجته","Your extracted cooling constant k")}</span><b dir="ltr">${ex.k.toFixed(4)} /s</b></div>
    <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">k = −slope</p>
    <div class="lab-xrow"><span>${T("القيمة المقبولة لوعاء ","Accepted value for the ")}${vn}</span><b dir="ltr">${kAcc.toFixed(4)} /s</b></div>

@@ -386,6 +386,27 @@ function buildRidxBench(session){
      calls this bench's own fitSample through the session,
      never a tap zone inside the scene. */
   session._orbFitSample=fitSample;
+  /* Glass side menu: poured-depth stations and the liquid in
+     use, the same hand controls as the pour drag in the scene
+     (optics uniformity fix, 2026-12-11: this bench was the
+     only optics bench without menu controls). */
+  session._orbMenuControls=()=>{
+    const sm=smp(),ex=ridxExtract(sm.runs,LAB_RIDX.LIQ[sm.liq].n);
+    const stations=[3,4.5,6,7.5,9];
+    return [
+      {title:T("محطات عمق الصب","Poured depth stations"),
+       options:stations.map(d=>({label:"d = "+d.toFixed(1)+" cm",
+         sub:Math.abs(sm.depth-d)<0.05?T("العمق الآن","Depth now")
+           :(ex.pts.some(p=>Math.abs(p.depth-d)<0.05)
+             ?T("محسوب في جدولك","Counted in your table")
+             :T("لم يُقَس بعد","Not measured yet")),
+         on:Math.abs(sm.depth-d)<0.05})),
+       pick:i=>{if(!session.finished){setDepth(stations[i],false);paintAll();}}},
+      {title:T("السائل قيد القياس","Liquid in use"),
+       lines:[T(LAB_RIDX.LIQ[sm.liq].ar,LAB_RIDX.LIQ[sm.liq].en),
+         T("قياسات محسوبة ","Counted runs ")+ex.gates.distinct+"/"+LAB_RIDX.RUNS]}
+    ];
+  };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#ridxTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#ridxTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
