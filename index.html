@@ -144331,5 +144331,1166 @@ try{
 window.__fs3Snd={counts:counts,play:play,isMuted:function(){return muted;},setMuted:setMuted,hasCtx:function(){return !!actx;}};
 })();
 </script>
+<style id="wwWorldStyles">
+/* ================================================================
+   WORKSPACE WORLD (Lab System V2, all 48 converted benches).
+   One shared system layer over every converted bench shell
+   (body.fsNN). Entering a bench is stepping into another place:
+   a deep teal-charcoal lab room, the apparatus dominating at
+   full height, a one-line HUD carrying the current-step pill and
+   flow dots, and a floating glass dock rail at the side with the
+   record action attached on top (a bottom cluster on mobile).
+   Stage
+   detail, gates and lists live behind the step-line tap and Orbi;
+   rejections are transient toasts. The bench engines, physics,
+   gates, scoring and module loading are untouched: this layer
+   only rearranges shell nodes the builders already created.
+   Typography: one reusable scale (see --type-* below) shared by
+   the workspace room and the prep screens.
+   ================================================================ */
+:root{
+  --type-title:1.06rem; --type-prep-title:1.32rem; --type-h:1.04rem;
+  --type-body:.96rem; --type-step:.96rem; --type-label:.74rem;
+  --type-chip:.84rem; --type-num:.94rem; --type-small:.88rem;
+  --lh-ar:1.9; --lh-en:1.7; --lh-tight-ar:1.55; --lh-tight-en:1.4;
+}
+/* ---------- prep screens typography (goal, theory, prediction,
+   instructions before entry): same scale, comfortable Arabic
+   line-height, nothing clipped ---------- */
+#scr-exp .topbar h1{font-size:var(--type-prep-title);line-height:var(--lh-tight-ar);font-weight:700;margin:0}
+html[dir="ltr"] #scr-exp .topbar h1{line-height:var(--lh-tight-en)}
+#scr-exp #expMeta{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+#scr-exp #expSteps{font-size:var(--type-small);line-height:1.6}
+#expPrep .card h2,#expStage h2{font-size:1.18rem;line-height:var(--lh-tight-ar);font-weight:700;margin:0 0 10px}
+#expPrep .card h3,#expStage h3{font-size:var(--type-h);line-height:var(--lh-tight-ar);font-weight:700;margin:16px 0 8px}
+html[dir="ltr"] #expPrep .card h2,html[dir="ltr"] #expStage h2,
+html[dir="ltr"] #expPrep .card h3,html[dir="ltr"] #expStage h3{line-height:var(--lh-tight-en)}
+#expPrep .card p,#expStage>p,#expStage .lab-steps li,
+#expPrep .card li,#theoryBody p,#theoryBody li{
+  font-size:1.02rem;line-height:1.95;overflow-wrap:break-word}
+html[dir="ltr"] #expPrep .card p,html[dir="ltr"] #expStage>p,
+html[dir="ltr"] #expStage .lab-steps li,html[dir="ltr"] #expPrep .card li,
+html[dir="ltr"] #theoryBody p,html[dir="ltr"] #theoryBody li{line-height:1.75}
+#expPrep .small,#expStage .small{font-size:var(--type-small);line-height:1.85}
+html[dir="ltr"] #expPrep .small,html[dir="ltr"] #expStage .small{line-height:1.65}
+#expPrep [class$="-opt"],#expStage [class$="-opt"]{
+  font-size:1rem;line-height:1.8;text-align:start;overflow-wrap:break-word}
+html[dir="ltr"] #expPrep [class$="-opt"],html[dir="ltr"] #expStage [class$="-opt"]{line-height:1.6}
+#expPrep [class$="-formula"],#expStage .lab-lawbox{
+  font-size:1.1rem;line-height:1.7;text-align:center;overflow-wrap:break-word}
+#scr-exp [dir="ltr"]{unicode-bidi:isolate}
+#scr-exp table{font-variant-numeric:tabular-nums}
+
+/* ---------- the room ---------- */
+body.ww-on{padding-bottom:0;background:#071114}
+body.ww-on .bnav,body.ww-on #orbiFab,body.ww-on .guestbar{display:none!important}
+.ww-shell{
+  --bg:#0b1d20;--surface:#12262a;--surface2:#0e2024;--ink:#e9f3f0;
+  --muted:#a7c2bb;--line:rgba(140,210,198,.20);--teal:#17a37b;
+  --teal-d:#5ee0b8;--chip:#163036;--amber:#e8a33d;--amber-bg:#2a2113;
+  --blue:#6db3f2;--red:#ff7a6b;--good:#3ddc97;--bad:#ff7a6b;
+  --ww-acc:#2fd4a7;--ww-glass:rgba(13,32,36,.94);
+  --shadow:0 18px 48px rgba(0,0,0,.5);
+  position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;
+  color:var(--ink);overflow:hidden;
+  background:
+    radial-gradient(120% 90% at 50% 0%,rgba(47,212,167,.10),transparent 55%),
+    radial-gradient(90% 70% at 50% 115%,rgba(23,90,96,.35),transparent 60%),
+    linear-gradient(180deg,#0c2126 0%,#08161a 55%,#060f12 100%);
+}
+body.ww-on #expStage .ww-shell{z-index:70;
+  background:
+    radial-gradient(120% 90% at 50% 0%,rgba(47,212,167,.10),transparent 55%),
+    radial-gradient(90% 70% at 50% 115%,rgba(23,90,96,.35),transparent 60%),
+    linear-gradient(180deg,#0c2126 0%,#08161a 55%,#060f12 100%)}
+.ww-shell::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    repeating-linear-gradient(0deg,rgba(140,210,198,.045) 0 1px,transparent 1px 46px),
+    repeating-linear-gradient(90deg,rgba(140,210,198,.045) 0 1px,transparent 1px 46px),
+    radial-gradient(115% 100% at 50% 45%,transparent 55%,rgba(0,0,0,.5) 100%);}
+.ww-shell [dir="ltr"]{unicode-bidi:isolate}
+.ww-shell button{font-family:inherit}
+.ww-shell :focus-visible{outline:2px solid var(--ww-acc);outline-offset:2px}
+
+/* HUD: one slim line. Exit, title, the current-step pill, flow
+   dots, progress. Nothing wraps to a second row. */
+.ww-hud{position:relative;z-index:6;flex:0 0 auto;display:flex;align-items:center;
+  gap:10px;flex-wrap:nowrap;padding:3px 12px;min-height:46px;box-sizing:border-box;
+  background:linear-gradient(180deg,rgba(6,15,18,.92),rgba(6,15,18,.72));
+  border-bottom:1px solid var(--line)}
+.ww-exit{flex:0 0 auto;min-height:38px;padding:5px 12px;border-radius:12px;line-height:1.4;
+  border:1px solid var(--line);background:rgba(18,38,42,.85);color:var(--ink);
+  font-size:var(--type-body);font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px}
+.ww-exit:hover{border-color:var(--ww-acc)}
+.ww-title{flex:1 1 auto;min-width:0;font-size:1rem;font-weight:700;
+  line-height:var(--lh-tight-ar);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[dir="ltr"] .ww-title{line-height:var(--lh-tight-en)}
+.ww-prog{flex:0 0 auto;min-height:38px;display:inline-flex;align-items:center;
+  background:var(--chip);border:1px solid var(--line);
+  color:var(--ink);border-radius:999px;padding:4px 11px;
+  font-size:var(--type-chip);font-weight:700;line-height:1.6;white-space:nowrap;
+  font-variant-numeric:tabular-nums;text-align:center;cursor:pointer}
+.ww-exam-badge{flex:0 0 auto;background:rgba(255,122,107,.16);
+  border:1px solid rgba(255,122,107,.55);color:#ffb3a7;border-radius:999px;
+  padding:4px 11px;font-size:var(--type-chip);font-weight:700;line-height:1.6;white-space:nowrap}
+/* fixed flow: set up, measure, table, graph, extract, finish.
+   Dots only at rest; the step pill names the current stage and
+   each dot keeps its stage name as its accessible label. */
+.ww-flow{flex:0 0 auto;display:flex;align-items:center;gap:11px;padding:2px 4px}
+.ww-flow-step{display:flex;align-items:center}
+.ww-flow-dot{width:9px;height:9px;border-radius:50%;border:2px solid rgba(167,194,187,.55);
+  background:transparent;transition:background .2s ease,border-color .2s ease,transform .2s ease}
+.ww-flow-step.done .ww-flow-dot{background:var(--ww-acc);border-color:var(--ww-acc)}
+.ww-flow-step.now .ww-flow-dot{background:var(--ww-acc);border-color:#b8f4e2;transform:scale(1.45)}
+.ww-flow-lab{display:none}
+
+/* stage area: the apparatus drawing gets the full height under
+   the HUD. The only reserved strip is the side dock zone, so a
+   height-limited bench drawing is as wide as the viewport height
+   allows. The scene element box is the only scaling lever: bench
+   drag mapping assumes the original viewBox with centred meet,
+   so the viewBox and preserveAspectRatio are never touched. */
+.ww-main{position:relative;z-index:1;flex:1;min-height:0;display:block;padding:0!important}
+.ww-centre{position:absolute;inset:0;display:flex;flex-direction:column;
+  background:transparent;border:none;box-shadow:none;padding:0;margin:0;overflow:visible}
+.ww-shell .ww-centre .ww-scene{flex:1 1 auto!important;min-height:0!important;min-width:0;
+  display:flex;align-items:stretch;justify-content:center;
+  padding:5px 10px;padding-inline-end:102px}
+.ww-shell .ww-centre .ww-scene svg{width:100%!important;height:100%!important;
+  display:block;max-height:100%;max-width:100%}
+.ww-scene>*{flex:1 1 auto;min-height:0;min-width:0;width:100%}
+.ww-scene .lab-scene,.ww-scene [id$="Scene"]{flex:1;min-width:0;display:flex}
+/* current-step pill: lives in the HUD line on desktop, floats
+   above the bottom dock cluster on mobile (moved by the layer) */
+.ww-step{flex:0 0 auto;min-height:38px;display:inline-flex;align-items:center;gap:7px;
+  background:rgba(47,212,167,.13);border:1px solid rgba(47,212,167,.45);border-radius:999px;
+  color:var(--ink);padding:6px 14px;cursor:pointer;text-align:center;white-space:nowrap;
+  font-size:.92rem;font-weight:600;line-height:1.55}
+.ww-step:hover{border-color:var(--ww-acc)}
+.ww-step svg{flex:0 0 auto;color:var(--ww-acc)}
+/* bench controls that live with the apparatus */
+.ww-ctlbar{position:absolute;z-index:5;bottom:14px;inset-inline-start:14px;
+  max-width:min(340px,40vw);max-height:46dvh;overflow-y:auto;
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  background:var(--ww-glass);border:1px solid var(--line);border-radius:16px;
+  padding:10px;box-shadow:0 14px 36px rgba(0,0,0,.45)}
+.ww-ctlbar:empty{display:none}
+.ww-sample-grid>.ww-chips-block{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.ww-sample-grid>.ww-chips-block button{width:auto;flex:1 1 140px;justify-content:center}
+.ww-ctlbar>*{min-width:0;max-width:100%}
+.ww-ctlbar [class*="ctlrow"]{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* record action: the primary action, attached to the dock */
+.ww-recrow{display:flex;flex-direction:column;gap:6px;width:100%;
+  padding-bottom:8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.ww-recrow:empty{display:none}
+.ww-recrow .btn,.ww-recrow button{width:100%;min-height:56px;padding:8px 6px;border-radius:14px;
+  font-size:.88rem;font-weight:700;line-height:1.4;white-space:normal;
+  box-shadow:0 10px 24px rgba(232,163,61,.28)}
+.ww-shell .btn{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.ww-shell .btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.ww-shell .btn.amber{background:var(--amber);border-color:var(--amber);color:#241703}
+.ww-shell .btn.ghost{background:transparent}
+.ww-ctlbar .btn,.ww-ctlbar button{min-height:44px}
+.ww-ctlbar .btn.amber{min-height:56px;font-weight:700;font-size:1rem;line-height:1.55}
+.ww-ctlbar .small,.ww-recrow .small{display:none}
+.ww-shell .chip{background:var(--chip);border-color:var(--line);color:var(--ink);
+  font-size:var(--type-chip);line-height:1.6}
+.ww-shell input,.ww-shell select{background:var(--surface2);color:var(--ink);
+  border:1px solid var(--line);border-radius:10px;font-size:var(--type-body)}
+.ww-shell .small{color:var(--muted);font-size:var(--type-small);line-height:1.8}
+
+/* floating dock: a vertical rail at the inline-end side on
+   desktop, so the bench keeps the full viewport height. The
+   record action sits on top of the rail, then the tools. */
+.ww-dockbar{position:absolute;z-index:8;top:50%;transform:translateY(-50%);
+  inset-inline-end:12px;width:82px;display:flex;flex-direction:column;gap:2px;padding:8px 6px;
+  background:var(--ww-glass);border:1px solid var(--line);border-radius:20px;
+  box-shadow:0 18px 44px rgba(0,0,0,.55);max-height:calc(100dvh - 70px);overflow-y:auto}
+.ww-tools{display:flex;flex-direction:column;gap:2px;width:100%}
+.ww-dockbar .ww-tool{position:relative;flex:0 0 auto;width:100%;min-height:52px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:6px 4px;border-radius:15px;border:1px solid transparent;background:transparent;
+  color:var(--muted);cursor:pointer;font-size:var(--type-label);font-weight:600;line-height:1.35}
+.ww-dockbar .ww-tool:hover{color:var(--ink)}
+.ww-dockbar .ww-tool.on{color:var(--ink);background:rgba(47,212,167,.16);border-color:rgba(47,212,167,.45)}
+.ww-dockbar .ww-tool svg{width:22px;height:22px;flex:0 0 auto}
+.ww-dockbar .ww-tool .ww-lab{text-align:center;overflow-wrap:break-word}
+.ww-dockbar .ww-badge{position:absolute;top:3px;inset-inline-end:3px;
+  background:var(--ww-acc);color:#04241a;border-radius:99px;min-width:19px;height:19px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:.68rem;font-weight:800;padding:0 4px;font-variant-numeric:tabular-nums}
+.ww-dockbar .ww-orbi-img{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:0 0 auto}
+.ww-dockbar .ww-tool.ww-orbi{color:var(--ink)}
+body.ww-exam .ww-dockbar .ww-tool[data-ww="fp"]{display:none}
+
+/* sample popover: the one shell place for sample switching,
+   anchored beside the dock rail */
+.ww-sample-pop{position:absolute;z-index:9;bottom:14px;inset-inline-end:104px;
+  transform:translateY(8px);opacity:0;pointer-events:none;
+  transition:opacity .18s ease,transform .18s ease;
+  width:min(520px,70vw);max-height:60dvh;overflow-y:auto;padding:14px;
+  background:var(--ww-glass);border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 18px 44px rgba(0,0,0,.55)}
+.ww-sample-pop.open{opacity:1;pointer-events:auto;transform:translateY(0)}
+.ww-sample-pop h3{margin:0 0 10px;font-size:var(--type-h);line-height:var(--lh-tight-ar)}
+.ww-sample-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ww-sample-grid button{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;width:100%;min-height:52px;
+  background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;
+  padding:9px 11px;font:inherit;font-size:var(--type-chip);line-height:1.55;
+  color:var(--ink);cursor:pointer;text-align:start}
+.ww-sample-grid button:hover{border-color:var(--ww-acc)}
+.ww-sample-grid button.on{border-color:var(--ww-acc);background:rgba(47,212,167,.14)}
+.ww-sample-grid .grow{flex:1 1 76px;min-width:76px;white-space:nowrap}
+.ww-sample-grid .ww-sgrp-tag{flex:1 1 100%}
+
+/* table and graph drawer over the bench */
+.ww-shell .ww-drawer{display:none;position:absolute;z-index:10;
+  top:60px;left:50%;transform:translateX(-50%);
+  width:min(800px,95vw);max-height:calc(100% - 110px);
+  background:var(--ww-glass);border:1px solid var(--line);border-radius:20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden;flex-direction:column}
+.ww-shell .ww-drawer.open{display:flex}
+.ww-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 16px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.ww-drawer-head b{font-size:var(--type-h);line-height:var(--lh-tight-ar)}
+.ww-drawer-close{width:44px;height:44px;flex:0 0 auto;border-radius:12px;
+  border:1px solid var(--line);background:var(--surface2);color:var(--ink);
+  font:inherit;cursor:pointer}
+.ww-drawer-body{overflow-y:auto;padding:14px 16px;min-height:0;
+  font-size:var(--type-body);line-height:var(--lh-ar)}
+html[dir="ltr"] .ww-drawer-body{line-height:var(--lh-en)}
+.ww-shell .ww-scrim{display:none;position:absolute;inset:0;z-index:9;background:rgba(3,9,11,.55)}
+.ww-shell .ww-scrim.open{display:block}
+.ww-shell table{font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%}
+.ww-shell th,.ww-shell td{font-size:var(--type-num);line-height:1.65;
+  padding:8px 10px;text-align:center;overflow-wrap:break-word}
+.ww-shell th{font-weight:700;color:var(--teal-d)}
+.ww-shell td:first-child,.ww-shell th:first-child{text-align:start}
+
+/* info sheet: stage, gates, lists, hint, feedback */
+.ww-info{position:absolute;inset:0;z-index:11;display:none}
+.ww-info.open{display:block}
+.ww-info-scrim{position:absolute;inset:0;background:rgba(3,9,11,.55)}
+.ww-info-sheet{position:absolute;top:0;bottom:0;inset-inline-end:0;
+  width:min(440px,94vw);background:var(--ww-glass);
+  border-inline-start:1px solid var(--line);box-shadow:-18px 0 48px rgba(0,0,0,.5);
+  display:flex;flex-direction:column}
+.ww-info-head{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:14px 16px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.ww-info-head b{font-size:var(--type-h);line-height:var(--lh-tight-ar)}
+.ww-info-body{overflow-y:auto;padding:14px 16px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  display:flex;flex-direction:column;gap:14px;min-height:0}
+.ww-info-body .ww-card{background:rgba(18,38,42,.7);border:1px solid var(--line);
+  border-radius:16px;padding:14px 16px}
+.ww-info-body .ww-card h3{margin:0 0 8px;font-size:var(--type-h);
+  line-height:var(--lh-tight-ar);color:var(--teal-d)}
+.ww-info-body p,.ww-info-body li{font-size:var(--type-body);line-height:var(--lh-ar);margin:0}
+html[dir="ltr"] .ww-info-body p,html[dir="ltr"] .ww-info-body li{line-height:var(--lh-en)}
+.ww-info-body [class*="-gate"]{display:flex;gap:8px;align-items:baseline;
+  font-size:var(--type-body);line-height:1.8;color:var(--muted);padding:3px 0}
+.ww-info-body [class*="-gate"].ok{color:var(--teal-d)}
+.ww-info-body [class*="-gates"]{display:block;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.ww-info-body [class*="-gate"]>span:last-child{flex:1;min-width:0}
+.ww-info-body [class*="-sgrp"]{font-weight:700;margin:12px 0 6px;font-size:var(--type-body)}
+.ww-info-body [class*="-lrow"]{display:flex;align-items:center;gap:8px;
+  padding:8px 10px;margin-bottom:6px;background:var(--surface2);
+  border:1px solid var(--line);border-radius:10px;font-size:var(--type-chip);line-height:1.6}
+.ww-info-body [class*="-lnote"]{color:var(--muted);font-size:var(--type-small);line-height:1.85}
+.ww-info-body .ww-hintbox{white-space:pre-line}
+.ww-info-body .feedback{font-size:var(--type-body);line-height:var(--lh-ar)}
+html[dir="ltr"] .ww-info-body .feedback{line-height:var(--lh-en)}
+
+/* Orbi guidance panel, beside the dock rail */
+.ww-shell .ww-orbi-panel{display:none;position:absolute;z-index:11;
+  bottom:14px;
+  inset-inline-end:104px;width:min(420px,70vw);max-height:66dvh;overflow-y:auto;
+  background:var(--ww-glass);border:1px solid rgba(47,212,167,.4);border-radius:20px;
+  box-shadow:0 22px 54px rgba(0,0,0,.6);padding:16px;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.ww-shell .ww-orbi-panel.open{display:flex;flex-direction:column;flex-wrap:nowrap}
+.ww-orbi-panel>*{min-width:0;max-width:100%}
+.ww-orbi-panel [class*="g-main"]{flex:0 1 auto;width:100%}
+.ww-orbi-panel [class*="g-btns"]{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.ww-orbi-panel [class*="g-head"]{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ww-orbi-panel img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:0 0 auto}
+.ww-orbi-panel p{font-size:var(--type-body);line-height:var(--lh-ar);margin:4px 0 0;color:var(--ink)}
+html[dir="ltr"] .ww-orbi-panel p{line-height:var(--lh-en)}
+.ww-orbi-panel button{min-height:44px;border-radius:12px;border:1.5px solid var(--line);
+  background:var(--surface2);color:var(--ink);font:inherit;
+  font-size:var(--type-chip);font-weight:600;line-height:1.55;padding:8px 14px;cursor:pointer}
+.ww-orbi-panel button:hover{border-color:var(--ww-acc)}
+.ww-shell .ww-guide-scrim{display:none;position:absolute;inset:0;z-index:10;background:rgba(3,9,11,.45)}
+.ww-shell .ww-guide-scrim.open{display:block}
+
+/* free play banner: one slim pill */
+.ww-fp-banner{display:none;position:absolute;z-index:6;top:58px;left:50%;
+  transform:translateX(-50%);align-items:center;gap:12px;max-width:94vw;
+  background:rgba(42,33,19,.95);border:1.5px solid var(--amber);border-radius:999px;
+  padding:7px 10px 7px 18px;color:var(--ink)}
+html[dir="ltr"] .ww-fp-banner{padding:7px 18px 7px 10px}
+body.ww-fp .ww-fp-banner{display:flex}
+.ww-fp-banner b{font-size:var(--type-body);line-height:1.55;white-space:nowrap}
+.ww-fp-banner button{min-height:44px;border-radius:999px;padding:8px 16px;
+  font-size:var(--type-chip);font-weight:700;line-height:1.55}
+
+/* transient toast: rejection reasons and bench messages */
+.ww-toast{position:absolute;z-index:7;bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;
+  transition:opacity .2s ease,transform .2s ease;
+  width:max-content;max-width:min(600px,94vw);padding:12px 18px;text-align:center;
+  background:var(--ww-glass);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 16px 40px rgba(0,0,0,.55);
+  font-size:var(--type-body);font-weight:600;line-height:1.75;color:var(--ink)}
+.ww-toast.show{opacity:1;transform:translate(-50%,0)}
+.ww-toast.warn{border-color:rgba(255,122,107,.65)}
+.ww-toast.good{border-color:rgba(61,220,151,.6)}
+
+/* exam lock confirmation */
+.ww-exam-confirm{position:absolute;inset:0;z-index:13;display:none;
+  align-items:center;justify-content:center;padding:18px;background:rgba(3,9,11,.66)}
+.ww-exam-confirm.open{display:flex}
+.ww-exam-card{width:min(440px,94vw);background:var(--ww-glass);
+  border:1px solid rgba(255,122,107,.5);border-radius:20px;padding:22px;
+  box-shadow:0 24px 60px rgba(0,0,0,.65);text-align:center}
+.ww-exam-card h3{margin:0 0 10px;font-size:1.18rem;line-height:var(--lh-tight-ar)}
+.ww-exam-card p{margin:0 0 18px;font-size:var(--type-body);line-height:var(--lh-ar);color:var(--muted)}
+html[dir="ltr"] .ww-exam-card p{line-height:var(--lh-en)}
+.ww-exam-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ww-exam-btns button{min-height:52px;padding:12px 20px;border-radius:14px;
+  font:inherit;font-size:var(--type-body);font-weight:700;line-height:1.55;cursor:pointer}
+.ww-exam-stay{background:var(--teal);border:1px solid var(--teal);color:#fff}
+.ww-exam-leave{background:transparent;border:1.5px solid rgba(255,122,107,.65);color:#ffb3a7}
+
+.ww-hidden-holder{display:none!important}
+.ww-shell [class*="-fp-bd"],.ww-shell [class*="-fp-ic"]{display:none!important}
+.ww-shell [class*="g-strip"]:not(.ww-orbi-panel){display:none!important}
+
+@media (max-width:1280px) and (min-width:1024px){
+  .ww-ctlbar{max-width:300px}
+  .ww-flow{gap:9px}
+}
+@media (max-width:1023px){
+  /* one-line HUD: exit, shortened title, dots inline, progress */
+  .ww-hud{gap:7px;padding:4px 8px;min-height:48px}
+  .ww-exit{min-height:40px;padding:6px 9px}
+  .ww-title{font-size:.95rem}
+  .ww-flow{gap:8px;padding:2px 1px}
+  .ww-prog{padding:4px 8px}
+  .ww-main{display:flex;flex-direction:column}
+  /* bench as large as the width allows, centred in the free area
+     between the HUD and the bottom cluster; controls sit under it */
+  .ww-centre{position:relative;inset:auto;flex:1;min-height:0;overflow-y:auto;
+    padding:6px 4px calc(var(--ww-dock-h,128px) + 66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .ww-shell .ww-centre .ww-scene{flex:0 0 auto!important;padding:0;width:100%;margin-top:auto}
+  .ww-shell .ww-centre .ww-scene svg{width:100%!important;height:auto!important;
+    max-height:calc(100dvh - 48px - var(--ww-dock-h,128px) - 84px)}
+  .ww-ctlbar{position:relative;bottom:auto;inset-inline-start:auto;max-width:none;
+    max-height:34dvh;overflow-y:auto;margin:10px 2px auto;justify-content:center}
+  .ww-centre:has(>.ww-ctlbar:empty) .ww-scene{margin-bottom:auto}
+  /* step line floats just above the dock cluster, over the empty zone */
+  .ww-step{position:absolute;z-index:7;left:50%;transform:translateX(-50%);
+    bottom:calc(var(--ww-dock-h,128px) + 20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    max-width:94vw;box-shadow:0 10px 28px rgba(0,0,0,.4);background:var(--ww-glass)}
+  /* bottom cluster: record attached on top of the dock tools */
+  .ww-dockbar{top:auto;transform:none;inset-inline:8px;width:auto;
+    bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    padding:8px;border-radius:20px;max-height:none;overflow:visible}
+  .ww-recrow{flex-direction:row;flex-wrap:wrap}
+  .ww-recrow .btn,.ww-recrow button{flex:1 1 140px;width:auto;min-height:54px;
+    font-size:1rem;padding:10px 14px}
+  .ww-tools{flex-direction:row;gap:0}
+  .ww-dockbar .ww-tool{flex:1 1 0;width:auto;min-width:0;min-height:54px;padding:6px 2px}
+  .ww-sample-pop{inset-inline:8px;width:auto;
+    bottom:calc(var(--ww-dock-h,128px) + 66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .ww-shell .ww-drawer{top:auto;bottom:0;left:0;right:0;transform:none;width:100%;
+    max-height:80dvh;border-radius:20px 20px 0 0}
+  .ww-drawer-body{padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .ww-info-sheet{top:auto;left:0;right:0;bottom:0;width:100%;max-height:82dvh;
+    border-inline-start:none;border-top:1px solid var(--line);border-radius:20px 20px 0 0}
+  .ww-shell .ww-orbi-panel{inset-inline:10px;width:auto;max-height:66dvh;
+    bottom:calc(var(--ww-dock-h,128px) + 66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .ww-toast{bottom:calc(var(--ww-dock-h,128px) + 66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .ww-fp-banner{top:auto;bottom:calc(var(--ww-dock-h,128px) + 66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+@media (prefers-reduced-motion:reduce){
+  .ww-toast,.ww-sample-pop,.ww-flow-dot{transition:none}
+}
+</style>
+<script>
+"use strict";
+/* =====================================================================
+   WORKSPACE WORLD: one shared shell system for the 48 converted
+   benches. It dismantles the old three-zone shell at runtime (rails,
+   permanent cards and lists are removed from the room) and rebuilds
+   the room as: one-line HUD with the fixed six-step flow dots and
+   the current-step pill, the apparatus dominating at full height,
+   a side dock rail with the record action attached on top
+   (sample, table, graph, free play, sound, Orbi below it; a
+   bottom cluster on mobile), overlay drawers, an info sheet
+   behind the step-line tap, Orbi as the in-room instructions, and
+   transient toasts for rejections. Instructions are shown once
+   before entry on the prep screen; there is no instructions button
+   in the room. Sample switching has exactly one shell place: the
+   dock sample popover (the apparatus scene tray stays untouched).
+   Exam lock: window.ORB_SET_EXAM_LOCK(true) arms the locked state;
+   exit then asks for confirmation that leaving ends the attempt,
+   free play is hidden, and Orbi gives no procedure help. Default
+   off, so normal practice is unchanged.
+   No bench engine, physics, gate, tolerance, scoring, extraction,
+   prep, prediction or module-loading code is touched.
+   ===================================================================== */
+(function(){
+var CONVERTED={2:1,3:1,11:1,12:1,16:1,17:1,18:1,19:1,21:1,22:1,23:1,26:1,27:1,31:1,32:1,33:1,34:1,35:1,37:1,40:1,45:1,46:1,47:1,48:1,50:1,51:1,53:1,54:1,55:1,56:1,57:1,58:1,60:1,61:1,62:1,65:1,66:1,70:1,76:1,77:1,78:1,79:1,83:1,84:1,85:1,86:1,87:1,88:1};
+var examLock=false;
+window.ORB_SET_EXAM_LOCK=function(on){
+  examLock=!!on;
+  document.body.classList.toggle("ww-exam",examLock);
+  return examLock;
+};
+window.ORB_EXAM_LOCKED=function(){return examLock;};
+function EN(){return (typeof LANG!=="undefined"&&LANG==="en");}
+function L(ar,en){return EN()?en:ar;}
+var ICONS={
+  exit:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>',
+  info:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.5" fill="currentColor"/></svg>',
+  sample:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
+  table:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg>',
+  graph:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v17h17"/><path d="M7 15l4-5 3 3 5-7"/></svg>'
+};
+var FLOW=[["إعداد","Set up"],["قياس وتسجيل","Measure"],["جدول","Table"],
+          ["رسم","Graph"],["استخراج","Extract"],["إنهاء","Finish"]];
+var cur=null; /* current room state */
+function suffixEl(root,n,suf){
+  var els=root.querySelectorAll('[class*="-'+suf+'"]');
+  for(var i=0;i<els.length;i++){
+    var cls=els[i].className;
+    if(typeof cls==="string"&&cls.split(/\s+/).indexOf("fs"+n+"-"+suf)>=0)return els[i];
+  }
+  return null;
+}
+function findShell(){
+  var stage=document.getElementById("expStage");if(!stage)return null;
+  var els=stage.querySelectorAll('[class*="-shell"]');
+  for(var i=0;i<els.length;i++){
+    var m=(els[i].className||"").match(/(?:^|\s)fs(\d+)-shell(?:\s|$)/);
+    if(m&&CONVERTED[+m[1]]&&document.body.classList.contains("fs"+m[1]))
+      return {shell:els[i],n:+m[1],stage:stage};
+  }
+  return null;
+}
+function digits(s){
+  return String(s||"").replace(/[٠-٩]/g,function(c){return "٠١٢٣٤٥٦٧٨٩".indexOf(c);});
+}
+function toast(text,kind,ms){
+  if(!cur||!cur.toastEl)return;
+  var t=String(text||"").replace(/\s+/g," ").trim();
+  if(!t)return;
+  var words=t.split(" ");
+  if(words.length>26)t=words.slice(0,26).join(" ")+"…";
+  cur.toastEl.textContent=t;
+  cur.toastEl.className="ww-toast show"+(kind?" "+kind:"");
+  if(cur.toastTimer)clearTimeout(cur.toastTimer);
+  cur.toastTimer=setTimeout(function(){
+    if(cur&&cur.toastEl)cur.toastEl.className="ww-toast";
+  },ms||4600);
+}
+function setLabel(btn,text){
+  if(!btn)return;
+  var lab=btn.querySelector(".ww-lab");
+  if(!lab){
+    lab=document.createElement("span");lab.className="ww-lab";
+    btn.appendChild(lab);
+  }
+  if(lab.textContent!==text)lab.textContent=text;
+}
+function decorateTool(btn,kind,iconHtml){
+  if(!btn||btn.dataset.ww)return btn;
+  btn.dataset.ww=kind;
+  btn.classList.add("ww-tool");
+  btn.classList.remove("btn");
+  /* keep bench-owned icon spans (free play, sound) and badges;
+     drop plain text nodes so the label span owns the words */
+  var nodes=[].slice.call(btn.childNodes);
+  nodes.forEach(function(nd){
+    if(nd.nodeType===3&&nd.textContent.trim())btn.removeChild(nd);
+    /* table/graph carry a plain label span; our label span replaces
+       it. Free play/sound labels are bench-owned and stay. */
+    if(iconHtml&&nd.nodeType===1&&nd.tagName==="SPAN"&&
+       !nd.querySelector("svg")&&nd.className.indexOf("badge")<0)
+      btn.removeChild(nd);
+  });
+  if(iconHtml){
+    var ic=document.createElement("span");ic.innerHTML=iconHtml;
+    ic.setAttribute("aria-hidden","true");
+    btn.insertBefore(ic,btn.firstChild);
+  }
+  return btn;
+}
+/* record buttons that a bench left inside its control panel join
+   the dock cluster, so the primary action has one home */
+function ensureRecrow(room){
+  if(room.recrow&&room.recrow.tagName==="BUTTON"){
+    var wrap=document.createElement("div");wrap.className="ww-recrow";
+    room.recrow.classList.remove("ww-recrow");
+    room.dockbar.insertBefore(wrap,room.recrow);
+    wrap.appendChild(room.recrow);room.recrow=wrap;
+  }
+  if(room.recrow)return room.recrow;
+  var r=document.createElement("div");r.className="ww-recrow";
+  room.dockbar.insertBefore(r,room.toolsWrap);
+  room.recrow=r;return r;
+}
+function harvestRecord(room){
+  if(!room.ctlbar)return;
+  room.ctlbar.querySelectorAll("button").forEach(function(b){
+    if(b.dataset.wwRec)return;
+    var t=(b.textContent||"").trim();
+    if(!/تسجيل|Record|ختم/.test(t)||/جدول|Table/.test(t))return;
+    b.dataset.wwRec="1";
+    var parent=b.parentElement;
+    ensureRecrow(room).appendChild(b);
+    if(parent&&parent!==room.ctlbar&&
+       !parent.querySelector("button,input,select")&&
+       (parent.textContent||"").trim().length<3)
+      parent.style.display="none";
+  });
+}
+/* long non-interactive status lines leave the room for the info
+   sheet behind the step tap; they keep updating there */
+function deferStatus(room){
+  if(!room.ctlbar)return;
+  var move=function(el){
+    var t=(el.textContent||"").trim();
+    var parent=el.parentElement;
+    el.classList.add("ww-card");
+    room.infoBody.appendChild(el);
+    room.hintEls.push(el);room.quietHints.add(el);
+    room.lastHint[room.hintEls.length-1]=t;
+    if(parent&&parent!==room.ctlbar&&
+       !parent.querySelector("button,input,select")&&
+       (parent.textContent||"").trim().length<3)
+      parent.style.display="none";
+  };
+  [].slice.call(room.ctlbar.children).forEach(function(el){
+    if(el.querySelector&&el.querySelector("button,input,select,[role='button']"))return;
+    var t=(el.textContent||"").trim();
+    if(t.split(/\s+/).filter(Boolean).length<=6)return;
+    move(el);
+  });
+  room.ctlbar.querySelectorAll("span,div,p").forEach(function(el){
+    if(!/stat|chip|note|status/i.test((el.id||"")+" "+(el.className||"")))return;
+    if(el.querySelector("button,input,select"))return;
+    var t=(el.textContent||"").trim();
+    if(t.split(/\s+/).filter(Boolean).length<=6)return;
+    move(el);
+  });
+}
+/* parenthetical detail on control labels is deferred to the
+   button title; the visible label stays short. Bench repaints
+   are re-stripped on the tick. */
+function stripParens(room){
+  [room.recrow,room.ctlbar].forEach(function(box){
+    if(!box)return;
+    var els=[].slice.call(box.querySelectorAll("button,label"));
+    if(box.tagName==="BUTTON"||box.tagName==="LABEL")els.unshift(box);
+    els.forEach(function(el){
+      var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+      var nd,nodes=[];
+      while(nd=walker.nextNode())nodes.push(nd);
+      nodes.forEach(function(n){
+        if(n.textContent.indexOf("(")<0&&n.textContent.indexOf("（")<0)return;
+        var stripped=n.textContent.replace(/\s*[（(][^）)]*[）)]\s*/g," ")
+          .replace(/\s+/g," ").trim();
+        if(stripped.length<2)return;
+        var full=el.textContent.trim();
+        if(el.dataset.wwFull!==full){
+          el.dataset.wwFull=full;el.setAttribute("title",full);
+        }
+        n.textContent=(nodes.length===1?stripped:" "+stripped+" ");
+      });
+    });
+  });
+}
+/* step pill: HUD line on desktop, above the dock cluster on mobile */
+function syncStepLayout(room){
+  var mobile=window.matchMedia&&
+    window.matchMedia("(max-width:1023px)").matches;
+  if(mobile){
+    if(room.step.parentNode!==room.shell)room.shell.appendChild(room.step);
+  }else if(room.step.parentNode!==room.top){
+    room.top.insertBefore(room.step,room.flow);
+  }
+}
+function buildRoom(found){
+  var shell=found.shell,n=found.n;
+  var top=suffixEl(shell,n,"top"),main=suffixEl(shell,n,"main"),
+      centre=suffixEl(shell,n,"centre"),railS=suffixEl(shell,n,"rail-stage"),
+      railT=suffixEl(shell,n,"rail-tools"),drawer=suffixEl(shell,n,"dock"),
+      scrim=suffixEl(shell,n,"scrim");
+  if(!top||!main||!centre)return null;
+  shell.classList.add("ww-shell");
+  top.classList.add("ww-hud");
+  main.classList.add("ww-main");
+  centre.classList.add("ww-centre");
+  var exit=suffixEl(top,n,"exit"),title=suffixEl(top,n,"title"),prog=suffixEl(top,n,"prog");
+  if(exit){exit.classList.add("ww-exit");exit.classList.remove("btn","ghost","sm");
+    exit.dataset.wwFull=exit.textContent.trim();
+    exit.innerHTML=ICONS.exit+"<span></span>";}
+  if(title)title.classList.add("ww-title");
+  if(prog){prog.classList.add("ww-prog");prog.classList.remove("chip");
+    prog.setAttribute("role","button");prog.setAttribute("tabindex","0");}
+  /* fixed flow dots in the HUD */
+  var flow=document.createElement("div");flow.className="ww-flow";
+  flow.setAttribute("aria-label",L("مراحل التجربة","Experiment stages"));
+  var flowSteps=FLOW.map(function(f){
+    var d=document.createElement("div");d.className="ww-flow-step";
+    d.innerHTML='<span class="ww-flow-dot"></span><span class="ww-flow-lab"></span>';
+    flow.appendChild(d);return d;
+  });
+  if(prog)top.insertBefore(flow,prog);else top.appendChild(flow);
+  var examBadge=document.createElement("span");examBadge.className="ww-exam-badge";
+  examBadge.style.display="none";top.appendChild(examBadge);
+  /* step line */
+  var step=document.createElement("button");step.type="button";step.className="ww-step";
+  step.innerHTML=ICONS.info+"<span></span>";
+  top.insertBefore(step,flow);
+  /* info sheet */
+  var info=document.createElement("div");info.className="ww-info";
+  info.innerHTML='<div class="ww-info-scrim"></div><div class="ww-info-sheet" role="dialog" aria-modal="false">'+
+    '<div class="ww-info-head"><b></b><button type="button" class="ww-drawer-close" aria-label="">✕</button></div>'+
+    '<div class="ww-info-body"></div></div>';
+  var infoBody=info.querySelector(".ww-info-body");
+  /* sample popover */
+  var samplePop=document.createElement("div");samplePop.className="ww-sample-pop";
+  samplePop.innerHTML="<h3></h3><div class=\"ww-sample-grid\"></div>";
+  var sampleGrid=samplePop.querySelector(".ww-sample-grid");
+  var sampleBtn=document.createElement("button");sampleBtn.type="button";
+  sampleBtn.className="ww-tool";sampleBtn.dataset.ww="sample";
+  sampleBtn.innerHTML="<span aria-hidden=\"true\">"+ICONS.sample+"</span>";
+  sampleBtn.setAttribute("aria-haspopup","true");sampleBtn.setAttribute("aria-expanded","false");
+  /* dock bar */
+  var dockbar=document.createElement("nav");dockbar.className="ww-dockbar";
+  dockbar.setAttribute("aria-label",L("أدوات مساحة العمل","Workspace tools"));
+  var toolsWrap=document.createElement("div");toolsWrap.className="ww-tools";
+  dockbar.appendChild(toolsWrap);
+  /* hidden holder for retired shell nodes (instructions button) */
+  var holder=document.createElement("div");holder.className="ww-hidden-holder";
+  /* toast + exam confirmation */
+  var toastEl=document.createElement("div");toastEl.className="ww-toast";
+  toastEl.setAttribute("role","status");toastEl.setAttribute("aria-live","polite");
+  var examConfirm=document.createElement("div");examConfirm.className="ww-exam-confirm";
+  examConfirm.innerHTML='<div class="ww-exam-card" role="alertdialog" aria-modal="true">'+
+    "<h3></h3><p></p><div class=\"ww-exam-btns\">"+
+    '<button type="button" class="ww-exam-stay"></button>'+
+    '<button type="button" class="ww-exam-leave"></button></div></div>';
+  /* dismantle rails: cards go to the info sheet, tools to the dock,
+     the instructions button is retired (prep shows instructions once,
+     Orbi is the in-room help), rail containers are removed */
+  var hintEls=[];
+  if(railS){
+    [].slice.call(railS.children).forEach(function(card){
+      card.classList.add("ww-card");infoBody.appendChild(card);
+    });
+    holder.appendChild(railS);
+  }
+  var tools={};
+  if(railT){
+    [].slice.call(railT.children).forEach(function(el){
+      if(el.id==="labInstrBtn"){holder.appendChild(el);return;}
+      if(el.id==="fs"+n+"BtnTable")tools.table=el;
+      else if(el.id==="fs"+n+"BtnGraph"||el.id==="fs"+n+"BtnExtract"||
+              el.id==="fs"+n+"BtnVerdict")tools.graph=el;
+      else if(el.id==="fs"+n+"FpBtn")tools.fp=el;
+      else if(el.id==="fs"+n+"SndBtn")tools.snd=el;
+      else if(el.id==="fs"+n+"OrbiBtn")tools.orbi=el;
+      else if(el.tagName==="BUTTON"&&!tools.extra)tools.extra=el;
+      else holder.appendChild(el);
+    });
+    holder.appendChild(railT);
+  }
+  if(tools.table){
+    var badge=tools.table.querySelector('[class*="-badge"]');
+    if(badge)badge.classList.add("ww-badge");
+    decorateTool(tools.table,"table",ICONS.table);
+  }
+  if(tools.graph)decorateTool(tools.graph,"graph",ICONS.graph);
+  if(tools.extra){
+    tools.extra.dataset.wwText=tools.extra.textContent.trim();
+    decorateTool(tools.extra,"extra",ICONS.graph);
+  }
+  ["fp","snd"].forEach(function(k){
+    if(!tools[k])return;
+    decorateTool(tools[k],k,null);
+    var lab=tools[k].querySelector("span:last-child");
+    if(lab&&!lab.classList.contains("ww-lab"))lab.classList.add("ww-lab");
+  });
+  if(tools.orbi){
+    tools.orbi.classList.add("ww-tool","ww-orbi");tools.orbi.dataset.ww="orbi";
+    var oimg=tools.orbi.querySelector("img");
+    if(!oimg){oimg=document.createElement("img");tools.orbi.appendChild(oimg);}
+    oimg.src="assets/orbi-fab.webp";oimg.alt=L("أوربي","Orbi");
+    oimg.width=32;oimg.height=32;
+    oimg.classList.add("ww-orbi-img");
+    [].slice.call(tools.orbi.childNodes).forEach(function(nd){
+      if(nd!==oimg)tools.orbi.removeChild(nd);
+    });
+  }
+  toolsWrap.appendChild(sampleBtn);
+  if(tools.table)toolsWrap.appendChild(tools.table);
+  if(tools.graph)toolsWrap.appendChild(tools.graph);
+  if(tools.fp)toolsWrap.appendChild(tools.fp);
+  if(tools.snd)toolsWrap.appendChild(tools.snd);
+  if(tools.extra)toolsWrap.appendChild(tools.extra);
+  if(tools.orbi)toolsWrap.appendChild(tools.orbi);
+  /* centre children: scene dominates, apparatus controls stay with
+     the bench, hint/feedback/notes move behind the info tap */
+  var ctlbar=document.createElement("div");ctlbar.className="ww-ctlbar";
+  var recrow=null,sceneEl=null,roomHasChips=false;
+  [].slice.call(centre.children).forEach(function(el){
+    var id=el.id||"";
+    if(/Scene$/.test(id)||el.classList.contains("lab-scene")||
+       el.querySelector&&el.querySelector('[id$="Scene"]')&&
+       !el.querySelector("button,input,select")){
+      el.classList.add("ww-scene");sceneEl=el;return;
+    }
+    if(/Hint$/.test(id)||id==="expFeedback"){
+      el.classList.add("ww-hintbox");infoBody.appendChild(el);hintEls.push(el);return;
+    }
+    if(el.className&&typeof el.className==="string"&&
+       el.className.indexOf("fs"+n+"g-strip")>=0){
+      el.classList.add("ww-orbi-panel");shell.appendChild(el);return;
+    }
+    if(/chips|lab-matrow/i.test(el.className||"")||/Chips$/.test(id)){
+      el.classList.add("ww-chips-block");sampleGrid.appendChild(el);
+      roomHasChips=true;return;
+    }
+    if(/-tblrow$/.test((el.className||"").trim())){holder.appendChild(el);return;}
+    if(typeof el.className==="string"&&
+       el.className.split(/\s+/).indexOf("fs"+n+"-ctl")>=0&&el.children.length>1){
+      /* apparatus control panel: selector rows go to the one dock
+         sample place, long notes behind the info tap, action and
+         stopwatch rows stay with the bench, record stays primary */
+      [].slice.call(el.children).forEach(function(ch){
+        var btns=ch.tagName==="BUTTON"?[ch]:[].slice.call(ch.querySelectorAll("button"));
+        var isRecBtn=ch.tagName==="BUTTON"&&
+          (/تسجيل|Record|ختم/.test(ch.textContent)||/Rec$|Record$/.test(ch.id||""));
+        if(isRecBtn){
+          if(!recrow){recrow=document.createElement("div");recrow.className="ww-recrow";}
+          recrow.appendChild(ch);return;
+        }
+        var selector=typeof ch.className==="string"&&
+          ch.className.indexOf("lab-matrow")>=0&&btns.length>=2&&
+          !btns.some(function(b){
+            return /تسجيل|Record|ختم|إيقاف|ابدأ|Start|Stop|LAP|جدول|Table|اسحب|Drag|اضغط|Press|إفلات|Release/i.test(b.textContent);
+          });
+        if(selector){
+          ch.classList.add("ww-chips-block");sampleGrid.appendChild(ch);
+          roomHasChips=true;return;
+        }
+        var inter=ch.querySelector&&ch.querySelector("button,input,select,[role='button']");
+        if(!inter&&(ch.textContent||"").trim().length>60){
+          ch.classList.add("ww-card");infoBody.appendChild(ch);hintEls.push(ch);return;
+        }
+        ctlbar.appendChild(ch);
+      });
+      holder.appendChild(el);
+      return;
+    }
+    var interactive=el.querySelector&&el.querySelector("button,input,select,[role='button']");
+    var recBtns=el.tagName==="BUTTON"?[el]:[].slice.call(el.querySelectorAll("button"));
+    var isRec=recBtns.some(function(b){
+      return /تسجيل|Record/i.test(b.textContent)||/Rec$|Record$/.test(b.id||"");
+    });
+    if(isRec&&!recrow){el.classList.add("ww-recrow");recrow=el;return;}
+    if(!interactive&&(el.textContent||"").trim().length>60){
+      el.classList.add("ww-card");infoBody.appendChild(el);hintEls.push(el);return;
+    }
+    ctlbar.appendChild(el);
+  });
+  centre.appendChild(ctlbar);
+  if(recrow)dockbar.insertBefore(recrow,toolsWrap);
+  if(drawer){
+    drawer.classList.add("ww-drawer");
+    var dh=suffixEl(drawer,n,"dock-head"),db=suffixEl(drawer,n,"dock-body"),
+        dc=suffixEl(drawer,n,"dock-close");
+    if(dh)dh.classList.add("ww-drawer-head");
+    if(db)db.classList.add("ww-drawer-body");
+    if(dc)dc.classList.add("ww-drawer-close");
+    shell.appendChild(drawer);
+  }
+  if(scrim){scrim.classList.add("ww-scrim");shell.appendChild(scrim);}
+  shell.appendChild(samplePop);
+  shell.appendChild(dockbar);
+  shell.appendChild(info);
+  shell.appendChild(toastEl);
+  shell.appendChild(examConfirm);
+  shell.appendChild(holder);
+  var room={shell:shell,n:n,top:top,main:main,centre:centre,exit:exit,title:title,
+    prog:prog,flow:flow,flowSteps:flowSteps,examBadge:examBadge,step:step,
+    info:info,infoBody:infoBody,samplePop:samplePop,sampleGrid:sampleGrid,
+    sampleBtn:sampleBtn,dockbar:dockbar,tools:tools,drawer:drawer,scrim:scrim,
+    toastEl:toastEl,examConfirm:examConfirm,holder:holder,hintEls:hintEls,
+    ctlbar:ctlbar,recrow:recrow,toolsWrap:toolsWrap,sceneEl:sceneEl,hasChips:roomHasChips,
+    quietHints:new Set(),dockH:0,
+    lastHint:{},lastStep:"",
+    lastPhase:-1,lastLang:"",toastTimer:null,progRaw:"",sampleSig:""};
+  ensureRecrow(room);
+  harvestRecord(room);deferStatus(room);stripParens(room);
+  /* benches repaint progress and record labels on their own
+     timers; compress again the moment they do, so the short
+     forms never flicker back to the long ones */
+  if(window.MutationObserver){
+    var moBusy=false;
+    var mo=new MutationObserver(function(){
+      if(moBusy||cur!==room)return;
+      moBusy=true;
+      try{compressProg(room);stripParens(room);}catch(e){}
+      moBusy=false;
+    });
+    if(prog)mo.observe(prog,{childList:true,characterData:true,subtree:true});
+    mo.observe(dockbar,{characterData:true,subtree:true});
+    mo.observe(ctlbar,{characterData:true,subtree:true});
+  }
+  /* interactions */
+  step.addEventListener("click",function(){toggleInfo(room,true);});
+  if(prog){
+    prog.addEventListener("click",function(){toggleInfo(room,true);});
+    prog.addEventListener("keydown",function(e){
+      if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleInfo(room,true);}
+    });
+  }
+  info.querySelector(".ww-info-scrim").addEventListener("click",function(){toggleInfo(room,false);});
+  info.querySelector(".ww-drawer-close").addEventListener("click",function(){toggleInfo(room,false);});
+  sampleBtn.addEventListener("click",function(e){
+    e.stopPropagation();
+    var open=samplePop.classList.toggle("open");
+    sampleBtn.classList.toggle("on",open);
+    sampleBtn.setAttribute("aria-expanded",open?"true":"false");
+  });
+  sampleGrid.addEventListener("click",function(e){
+    if(e.target.closest("button")){
+      samplePop.classList.remove("open");sampleBtn.classList.remove("on");
+      sampleBtn.setAttribute("aria-expanded","false");
+    }
+  });
+  document.addEventListener("click",function(e){
+    if(cur!==room)return;
+    if(samplePop.classList.contains("open")&&
+       !samplePop.contains(e.target)&&!sampleBtn.contains(e.target)){
+      samplePop.classList.remove("open");sampleBtn.classList.remove("on");
+      sampleBtn.setAttribute("aria-expanded","false");
+    }
+  },true);
+  /* exam lock intercepts: capture on the shell runs before the
+     bench and guide handlers on the buttons themselves */
+  shell.addEventListener("click",function(e){
+    if(!examLock)return;
+    if(exit&&exit.contains(e.target)){
+      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+      examConfirm.classList.add("open");
+      var stay=examConfirm.querySelector(".ww-exam-stay");
+      if(stay)stay.focus();
+      return;
+    }
+    if(tools.orbi&&tools.orbi.contains(e.target)){
+      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+      toast(L("الامتحان مقفل: أوربي لا يساعد أثناء المحاولة.",
+              "Exam locked: Orbi cannot help during the attempt."),"warn",4200);
+    }
+  },true);
+  examConfirm.querySelector(".ww-exam-stay").addEventListener("click",function(){
+    examConfirm.classList.remove("open");
+  });
+  examConfirm.querySelector(".ww-exam-leave").addEventListener("click",function(){
+    examConfirm.classList.remove("open");
+    examLock=false;document.body.classList.remove("ww-exam");
+    var b=document.getElementById("backToTheoryBtn");if(b)b.click();
+  });
+  document.addEventListener("keydown",function(e){
+    if(cur!==room||e.key!=="Escape")return;
+    toggleInfo(room,false);
+    samplePop.classList.remove("open");sampleBtn.classList.remove("on");
+    examConfirm.classList.remove("open");
+  });
+  /* baseline hint texts: entry text is not a rejection */
+  hintEls.forEach(function(el,i){room.lastHint[i]=(el.textContent||"").trim();});
+  return room;
+}
+function toggleInfo(room,open){
+  room.info.classList.toggle("open",!!open);
+}
+function relabel(room){
+  var en=EN();
+  if(room.exit){
+    room.exit.querySelector("span").textContent=L("خروج","Exit");
+    room.exit.setAttribute("aria-label",L("خروج من المعمل","Exit the lab"));
+  }
+  room.flowSteps.forEach(function(d,i){
+    d.querySelector(".ww-flow-lab").textContent="";
+    d.setAttribute("aria-label",FLOW[i][en?1:0]);
+    d.setAttribute("title",FLOW[i][en?1:0]);
+  });
+  room.examBadge.textContent=L("امتحان مقفل","Exam locked");
+  setLabel(room.sampleBtn,L("العينة","Sample"));
+  if(room.tools.table)setLabel(room.tools.table,L("الجدول","Table"));
+  if(room.tools.graph){
+    var gid=room.tools.graph.id||"";
+    setLabel(room.tools.graph,
+      /BtnExtract$/.test(gid)?L("الاستخراج","Extract"):
+      /BtnVerdict$/.test(gid)?L("الحكم","Verdict"):L("الرسم","Graph"));
+  }
+  if(room.tools.extra)setLabel(room.tools.extra,room.tools.extra.dataset.wwText||"");
+  if(room.tools.orbi)setLabel(room.tools.orbi,L("أوربي","Orbi"));
+  room.samplePop.querySelector("h3").textContent=L("اختر العينة","Choose the sample");
+  room.info.querySelector(".ww-info-head b").textContent=
+    L("حالة التجربة","Experiment state");
+  room.info.querySelector(".ww-drawer-close")
+    .setAttribute("aria-label",L("إغلاق","Close"));
+  room.step.setAttribute("aria-label",
+    L("الخطوة الحالية، اضغط لعرض حالة التجربة","Current step, tap for experiment state"));
+  var ec=room.examConfirm;
+  ec.querySelector("h3").textContent=L("مغادرة الامتحان؟","Leave the exam?");
+  ec.querySelector("p").textContent=L(
+    "المغادرة تنهي محاولتك الآن، ولا يمكن الرجوع إليها بعد ذلك.",
+    "Leaving ends your attempt now, and it cannot be resumed afterwards.");
+  ec.querySelector(".ww-exam-stay").textContent=L("البقاء في الامتحان","Stay in the exam");
+  ec.querySelector(".ww-exam-leave").textContent=
+    L("إنهاء المحاولة والمغادرة","End the attempt and leave");
+  /* free play and sound labels are bench-owned; keep them in step
+     with the room language */
+  var fp=room.dockbar.querySelector('[data-ww="fp"]');
+  if(fp){
+    var lab=fp.querySelector(".ww-lab")||fp.querySelector("span:last-child");
+    var on=document.body.classList.contains("fs"+room.n+"-fp");
+    if(lab)lab.textContent=on?L("إنهاء اللعب الحر","End free play"):L("لعب حر","Free play");
+  }
+  var snd=room.dockbar.querySelector('[data-ww="snd"]');
+  if(snd){
+    var slab=snd.querySelector(".ww-lab")||snd.querySelector("span:last-child");
+    if(slab)slab.textContent="";
+    var off=snd.getAttribute("data-snd")==="off";
+    var st=off?L("الصوت مكتوم","Sound muted"):L("الصوت يعمل","Sound on");
+    snd.setAttribute("aria-label",st);snd.setAttribute("title",st);
+  }
+}
+function syncLateNodes(room){
+  var n=room.n,shell=room.shell;
+  [room.ctlbar,room.recrow].forEach(function(box){
+    if(!box)return;
+    box.querySelectorAll("button").forEach(function(b){
+      if(/^(جدول القراءات|Readings table)/.test(b.textContent.trim()))
+        b.style.display="none";
+    });
+  });
+  /* free play banner becomes one slim pill; its long description
+     leaves the room */
+  var banner=shell.querySelector("#fs"+n+"FpBanner");
+  if(banner&&!banner.classList.contains("ww-fp-banner")){
+    banner.classList.add("ww-fp-banner");
+    var desc=banner.querySelector('[class*="-fp-bd"]');
+    if(desc)desc.remove();
+    var ic=banner.querySelector('[class*="-fp-ic"]');
+    if(ic)ic.remove();
+    shell.appendChild(banner);
+  }
+  document.body.classList.toggle("ww-fp",
+    document.body.classList.contains("fs"+n+"-fp"));
+  /* free play and sound buttons join the dock, before Orbi */
+  [["fs"+n+"FpBtn","fp"],["fs"+n+"SndBtn","snd"]].forEach(function(pair){
+    var btn=shell.querySelector("#"+pair[0]);
+    if(!btn||btn.dataset.ww)return;
+    decorateTool(btn,pair[1],null);
+    var lab=btn.querySelector("span:last-child");
+    if(lab&&!lab.classList.contains("ww-lab"))lab.classList.add("ww-lab");
+    if(room.tools.orbi)room.toolsWrap.insertBefore(btn,room.tools.orbi);
+    else room.toolsWrap.appendChild(btn);
+  });
+  /* Orbi guidance strip and its scrim */
+  var strip=shell.querySelector(".fs"+n+"g-strip");
+  if(strip&&!strip.classList.contains("ww-orbi-panel")){
+    strip.classList.add("ww-orbi-panel");shell.appendChild(strip);
+  }
+  if(strip){
+    var gimg=strip.querySelector("img");
+    if(gimg&&gimg.getAttribute("src")!=="assets/orbi-fab.webp")
+      gimg.src="assets/orbi-fab.webp";
+  }
+  var sndBtn=shell.querySelector('[data-ww="snd"]');
+  if(sndBtn){
+    var slab2=sndBtn.querySelector(".ww-lab");
+    if(slab2&&slab2.textContent)slab2.textContent="";
+    var st2=sndBtn.getAttribute("data-snd")==="off"?
+      L("الصوت مكتوم","Sound muted"):L("الصوت يعمل","Sound on");
+    if(sndBtn.getAttribute("aria-label")!==st2){
+      sndBtn.setAttribute("aria-label",st2);sndBtn.setAttribute("title",st2);
+    }
+  }
+  harvestRecord(room);deferStatus(room);stripParens(room);
+  var gscrim=shell.querySelector(".fs"+n+"g-scrim");
+  if(gscrim&&!gscrim.classList.contains("ww-guide-scrim")){
+    gscrim.classList.add("ww-guide-scrim");shell.appendChild(gscrim);
+  }
+  /* sample rows: the dock popover is their one shell home. The rail
+     list rebuilds them on record events; move fresh rows over. */
+  var fresh=[];
+  room.infoBody.querySelectorAll(".fs"+n+"-srow").forEach(function(r){fresh.push(r);});
+  if(fresh.length){
+    /* group context (lens/mirror and the like) from the list the
+       rows were rebuilt in, kept as a short prefix on each chip */
+    var groupOf=new Map();
+    room.infoBody.querySelectorAll("div").forEach(function(list){
+      var grp="";
+      [].slice.call(list.children).forEach(function(ch){
+        if(typeof ch.className!=="string")return;
+        if(ch.className.indexOf("fs"+n+"-sgrp")>=0)grp=ch.textContent.trim();
+        if(ch.className.indexOf("fs"+n+"-srow")>=0)groupOf.set(ch,grp);
+      });
+    });
+    var chipsBlock=room.sampleGrid.querySelector(".ww-chips-block");
+    room.sampleGrid.innerHTML="";
+    if(chipsBlock)room.sampleGrid.appendChild(chipsBlock);
+    fresh.forEach(function(r){
+      var stat=r.querySelector('[class*="-sstat"]');
+      var statText=stat?stat.textContent.trim():"";
+      if(stat)stat.remove();
+      var grp=groupOf.get(r);
+      if(grp){
+        var g=document.createElement("span");g.className="ww-sgrp-tag";
+        g.textContent=grp.split(/\s+/).slice(0,2).join(" ");
+        g.style.cssText="color:var(--muted);font-size:.78rem";
+        r.insertBefore(g,r.firstChild);
+      }
+      r.setAttribute("title",(r.textContent.replace(/\s+/g," ").trim()+
+        (statText?" · "+statText:"")));
+      room.sampleGrid.appendChild(r);
+    });
+  }
+  var total=room.sampleGrid.querySelectorAll("button").length;
+  room.sampleBtn.style.display=(total||room.hasChips)?"":"none";
+}
+function compressProg(room){
+  if(!room.prog)return;
+  var mobile=!!(window.matchMedia&&
+    window.matchMedia("(max-width:1023px)").matches);
+  if(mobile!==room.progMobile){room.progMobile=mobile;room.progForce=true;}
+  var raw=room.prog.textContent.trim();
+  if(raw===room.progShown&&!room.progForce)return;
+  var full=(raw===room.progShown&&room.progFull)?room.progFull:raw;
+  room.progFull=full;
+  room.prog.setAttribute("title",full);
+  room.prog.setAttribute("aria-label",full);
+  var words=full.split(/\s+/).filter(Boolean);
+  var fracs=full.match(/[0-9٠-٩]+\s*\/\s*[0-9٠-٩]+/g);
+  var shown=full;
+  if(fracs&&fracs.length&&(words.length>3||mobile)){
+    var fr=fracs.map(function(f){return f.replace(/\s+/g,"");}).join(" · ");
+    shown=mobile?fr:words[0]+" "+fr;
+  }
+  room.prog.textContent=shown;
+  room.progShown=shown;room.progForce=false;
+}
+function phaseOf(room){
+  var finished=false;
+  try{
+    var s=(typeof LAB_SESSION!=="undefined")?LAB_SESSION:null;
+    finished=!!(s&&s.exp&&s.exp.n===room.n&&s.finished);
+  }catch(e){}
+  if(finished)return 5;
+  var drawerOpen=room.drawer&&room.drawer.classList.contains("open");
+  if(drawerOpen){
+    var t=room.drawer.textContent||"";
+    var head=room.drawer.querySelector(".ww-drawer-head");
+    var ht=head?head.textContent:"";
+    if(/رسم|Graph/i.test(ht))return 3;
+    if(/جدول|Table/i.test(ht))return 2;
+    return 2;
+  }
+  var gates=room.infoBody.querySelectorAll('[class*="-gate"]');
+  var total=0,ok=0;
+  gates.forEach(function(g){
+    if(/إنهاء|Finishing|Finish/i.test(g.textContent))return;
+    total++;if(g.classList.contains("ok"))ok++;
+  });
+  var badge=room.dockbar.querySelector(".ww-badge");
+  var rows=badge?parseInt(digits(badge.textContent),10)||0:0;
+  if(total>0&&ok>=total&&rows>0)return 4;
+  if(rows>0||ok>0)return 1;
+  return 0;
+}
+var STEP_TEXT=[
+  ["جهّز ثم قِس","Set up, then measure"],
+  ["حرّك وسجّل قياسك","Move and record"],
+  ["راجع الجدول","Review the table"],
+  ["اقرأ الرسم","Read the graph"],
+  ["استخرج النتيجة","Extract the result"],
+  ["راجع نتيجتك","Review your result"]
+];
+function syncStep(room){
+  var phase=phaseOf(room);
+  var fp=document.body.classList.contains("fs"+room.n+"-fp");
+  var text;
+  if(examLock)text=L("امتحان مقفل","Exam locked");
+  else if(fp)text=L("لعب حر","Free play");
+  else text=STEP_TEXT[phase][EN()?1:0];
+  if(text!==room.lastStep){
+    room.lastStep=text;
+    room.step.querySelector("span").textContent=text;
+  }
+  if(phase!==room.lastPhase){
+    room.lastPhase=phase;
+    room.flowSteps.forEach(function(d,i){
+      d.classList.toggle("done",i<phase);
+      d.classList.toggle("now",i===phase);
+    });
+  }
+  room.examBadge.style.display=examLock?"":"none";
+}
+function syncHints(room){
+  room.hintEls.forEach(function(el,i){
+    var t=(el.textContent||"").trim();
+    if(t===room.lastHint[i])return;
+    var first=room.lastHint[i]===undefined;
+    room.lastHint[i]=t;
+    if(first||!t)return;
+    if(room.quietHints&&room.quietHints.has(el))return;
+    if(el.id==="expFeedback"){
+      toast(t,"good",8000);
+      toggleInfo(room,true);
+      return;
+    }
+    var warn=/مستبعد|مرفوض|لا يُحتسب|لا يحتسب|excluded|rejected|not counted/i.test(t);
+    var good=/محسوب|سُجّل|اتسجل|counted|recorded/i.test(t);
+    toast(t,warn?"warn":good?"good":"",warn?5600:4200);
+  });
+}
+function tick(){
+  var found=findShell();
+  if(!found){
+    if(cur){cur=null;document.body.classList.remove("ww-on","ww-fp");}
+    return;
+  }
+  if(!cur||cur.shell!==found.shell){
+    cur=buildRoom(found);
+    if(!cur)return;
+    document.body.classList.add("ww-on");
+    cur.lastLang="";
+  }
+  syncLateNodes(cur);
+  syncStepLayout(cur);
+  var dh=cur.dockbar.offsetHeight;
+  if(dh&&dh!==cur.dockH){
+    cur.dockH=dh;cur.shell.style.setProperty("--ww-dock-h",dh+"px");
+  }
+  var lang=EN()?"en":"ar";
+  if(lang!==cur.lastLang){cur.lastLang=lang;relabel(cur);cur.lastStep="";cur.lastPhase=-1;}
+  compressProg(cur);
+  syncStep(cur);
+  syncHints(cur);
+}
+setInterval(tick,300);
+tick();
+})();
+</script>
+
 </body>
 </html>
