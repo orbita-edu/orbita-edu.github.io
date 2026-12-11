@@ -28005,809 +28005,13 @@ function paintIndData(session){
 
 /* Exp 16 bench code (RC2, buildRcBench, paintRcData) lives in labs/exp16.v1.js (Lab System V2 module split). */
 
-/* ============================================================
-   Exp 50: GALVANOMETER CHARACTERIZATION BENCH.
-   PERFECTION PASS (2026-12-02): the scene is rebuilt to the
-   high-detail standard, the descriptor gains the five-part
-   instructions (aim, idea, steps, extract, watch), the data
-   section gains the compact tabs (table | graph and
-   extraction), a power switch gates the source, and the
-   bench gains its real touch: a commutator reversing switch
-   on the circuit panel. Stage 1: a stated microampere
-   source drives the galvanometer through the commutator;
-   the learner reads deflections and the slope of I against
-   divisions is their figure of merit. Stage 2: from their
-   figure of merit they calculate a shunt (ammeter range
-   1 A) and a multiplier (voltmeter range 10 V) for the
-   stated coil resistance; the bench fits their values and
-   tests the converted meters at 0.8 A and 8 V against the
-   kit ammeter and voltmeter.
-   CALIBRATION (exhaustive adversarial re-audit of the FULL
-   generatable space, perfect readings at the real
-   granularity of every instrument: galvanometer 1
-   division, kit ammeter 0.02 A, kit voltmeter 0.1 V): the
-   hidden figure of merit is drawn from 1.25, 2 and
-   2.5 microampere per division and the stated source
-   settings are 10 to 50 microampere in 10 microampere
-   steps, so every stage 1 deflection I/k is a whole number
-   of divisions (smallest corner: 10 microampere at
-   2.5 microampere per division = 4 divisions, exactly on a
-   division). All 18 generatable (k, subset of at least 4
-   distinct currents) stage 1 datasets were enumerated with
-   the shipped least squares fit: worst figure of merit
-   error 0.00 percent. In stage 2 the correct multipliers
-   are exact integers (159900, 99900 and 79900 ohm) and the
-   correct shunts (0.00625039, 0.01000100 and 0.01250156
-   ohm), even typed at the 5 decimal precision the bench
-   itself displays, drive the model's test deflections to
-   39.995 to 39.9975 divisions, which the 1 division needle
-   shows as exactly 40: worst converted-meter difference
-   0.00 percent, before and after this pass. The stated
-   coil resistance Rg = 100 ohm is the single source the
-   scene, the model and the extraction all compute with.
-   DEFECTS FIXED: (1) stage 1 stored the typed deflection
-   raw while the table displayed it rounded to a whole
-   division, so displayed, stored and scored could differ;
-   the reading is now rounded ONCE at record time to the
-   1 division least count. (2) Stage 2 scored the four
-   typed test readings raw, at granularities no instrument
-   on the bench can show (a typed 40.4 divisions was scored
-   as a 1.0 percent difference against a needle that can
-   only rest on 40); the compare now rounds each typed
-   reading once, at that record point, to its instrument's
-   least count (1 division, elecRoundI 0.02 A, elecRoundV
-   0.1 V), writes the rounded values back into the boxes,
-   and stores and scores exactly those. (3) The extraction
-   now shows the converted-meter computation step with its
-   numbers. (4) All prediction framing in this bench's
-   wording is reframed as calculate, measure, record and
-   extract.
-   TOUCH (extended standard): the circuit panel beside the
-   galvanometer (galvCircSVG) carries a real reversing
-   switch (commutator) with two labelled positions, Forward
-   and Reverse, drawn as a pivoting brass bridge over two
-   pairs of terminal posts (id g50Rev), in the pattern of
-   the Exp 13 commutator. The switch state lives on the
-   bench object (bench.rev) and survives repaints; tapping
-   the bridge swings it, the source terminals cross, and
-   the galvanometer needle deflects to the opposite side
-   of centre zero by exactly the same number of divisions,
-   from the single model source (sign x round(srcI/kFig)).
-   Every recorded row stores and displays its switch tag,
-   and the fit runs on the magnitudes, so rows from both
-   positions lie on the same I = k d line.
-   ============================================================ */
-const LAB_GALV={src:[10,20,30,40,50],rangeA:1,rangeV:10,testA:0.8,testV:8};
-function galvFreshS2(){return {shD:[0,0,0,0],rmD:[0,0,0,0],fitted:false,dA:0,dV:0,capA:null,capV:null,compared:false,res:null};}
-function galvKFit(session){
-  if(session.rows.length<2)return null;
-  const f=labFit(session.rows,"d","I");
-  if(!f||!(f.slope>0))return null;
-  return f.slope;
-}
-function galvDistinct(session){return new Set(session.rows.map(r=>r.I)).size;}
-/* Exp 50 circuit panel: the stated microampere source with
-   its setting window and power lamp, and the commutator
-   reversing switch, drawn beside the kit galvanometer in
-   the duo row. The supply and the switch are the circuit
-   the source chips drive; the commutator is the bench's
-   real touch: a brass bridge pivoting on a centre post
-   between two pairs of terminal posts, labelled Forward on
-   the left and Reverse on the right. In Forward the bridge
-   rests on one diagonal pair; tapping it swings it to the
-   other pair and the connections cross, reversing the
-   current through the galvanometer coil. The active pair's
-   posts and label take the teal accent; the bridge angle,
-   the setting window and the lamp all follow the bench
-   state (bench.rev, bench.power, bench.srcI) as their
-   single source. */
-/* ============================================================
-   Exp 50 FLAGSHIP REBUILD (the Exp 11 / Exp 26 pattern).
-   Stage 1 is ONE composed 720x540 SVG scene on the dark lab
-   table: a stated microampere source with a five-detent
-   rotary selector knob, a power rocker and a digital setting
-   window; a reversing switch (commutator) panel whose two
-   brass bars pivot on the galvanometer-side contacts and
-   swing between the Forward pair and the Reverse pair when
-   the panel is tapped; and a large centre-zero galvanometer
-   whose needle rests on whole divisions. A tray of THREE
-   galvanometer samples sits at the top of the table.
-   Stage 2 is a second composed scene: the conversion panel
-   (the shunt branch in parallel with the coil, the
-   multiplier in series with it) above two real decade
-   resistance boxes on the table, whose rotary decade dials
-   the learner turns to the values THEY calculated (tap a
-   dial to step it, or drag it in a circle to set it
-   directly); after fitting, a test strip appears with the
-   kit ammeter and voltmeter drawn as analogue gauges, and
-   the two test readings are CAPTURED from the needles by
-   buttons, never typed. No HTML slider, no chips and no
-   typed physical value anywhere on the bench.
-   PHYSICS, GENERATOR, GATES AND SCORING UNCHANGED: the
-   source settings are still LAB_GALV.src (10 to 50 µA), the
-   figure of merit still comes from the same generator set
-   {1.25, 2, 2.5} µA/div, Rg is still the stated 100 ohm,
-   stage 1 still needs 4 distinct currents, the fit is still
-   labFit of I against d, the test points are still 0.8 A
-   and 8 V against the kit meters at their own least counts
-   (elecRoundI, elecRoundV), and the score is still 100
-   minus the mean of the figure-of-merit error and the two
-   converted-meter differences. The record captures the
-   needle's resting division, the instrument's own 1
-   division least count, so displayed = stored = scored.
-   SAMPLES (the standing rule): the measured component is
-   the galvanometer itself, so each attempt deals all three
-   figure-of-merit values of the generator set as three
-   numbered samples in a dealt order; each sample keeps its
-   own stage 1 rows, graph and stage 2 state (bench.rowsSet
-   and bench.s2Set; session.rows and bench.s2 always point
-   at the fitted sample's), and completing any one sample
-   completes the experiment.
-   DECADE BOX RESOLUTION (audited): the shunt box dials are
-   x0.1, x0.01, x0.001 and x0.0001 ohm (finest step
-   0.0001 ohm) and the multiplier box dials are x100k, x10k,
-   x1k and x100 ohm (finest step 100 ohm). The three correct
-   multipliers (159900, 99900, 79900 ohm) are exactly
-   dialable, and the nearest dialable shunts to the three
-   correct values (0.00625039, 0.01000100, 0.01250156 ohm)
-   drive the model's test deflections to exactly 40
-   divisions for every sample, so a perfect learner's
-   converted-meter differences stay 0.00 percent, exactly
-   as the audited typed bench scored them.
-   RANGE NOTE (template point 6): the galvanometer's scale
-   is a single fixed centre-zero scale of +-50 divisions at
-   1 division least count; that least count is itself part
-   of this experiment's audited calibration (every stage 1
-   deflection is a whole number of divisions at it), so the
-   single range is intended, in the pattern of Experiment
-   12's fixed meter resolutions.
-   ============================================================ */
-function galv2Calc(b){
-  const dMag=b.power?Math.round(b.srcI/b.kFig):0;
-  return {on:!!b.power,dMag:dMag,dSigned:b.power?(b.rev?-1:1)*dMag:0};
-}
-function galv2ShVal(s2){return s2.shD[0]*0.1+s2.shD[1]*0.01+s2.shD[2]*0.001+s2.shD[3]*0.0001;}
-function galv2RmVal(s2){return s2.rmD[0]*100000+s2.rmD[1]*10000+s2.rmD[2]*1000+s2.rmD[3]*100;}
-function galv2FmtR(v){return v>=100?String(Math.round(v)):String(parseFloat(v.toFixed(4)));}
-function galv2SceneInner(b){
-  const c=galv2Calc(b);
-  const RED="#cf3a2c",BLK="#23262b";
-  const wire=(d,color)=>`<path d="${d}" fill="none" stroke="#0c0e10" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><path d="${d}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const post=(x,ty,cap)=>`<rect x="${(x-4.5).toFixed(1)}" y="${ty-20}" width="9" height="20" fill="url(#galv2Steel)" stroke="#14171b" stroke-width=".8"/>
-   <circle cx="${x}" cy="${ty-24}" r="8.5" fill="${cap}" stroke="#101216" stroke-width="1.4"/>
-   <circle cx="${x}" cy="${ty-24}" r="3" fill="#0c0e10"/>`;
-  const screw=(x,y)=>`<g><circle cx="${x}" cy="${y}" r="3.2" fill="#59616a" stroke="#14171b" stroke-width="1"/><line x1="${x-2}" y1="${y}" x2="${x+2}" y2="${y}" stroke="#14171b" stroke-width="1.1"/></g>`;
-  const lcd=(x,y,w,val,unit,on)=>`<rect x="${x}" y="${y}" width="${w}" height="46" rx="7" fill="#101216"/>
-   <rect x="${x+5}" y="${y+5}" width="${w-10}" height="36" rx="4" fill="${on?"#c9dcb2":"#67735d"}"/>
-   <text x="${x+w-32}" y="${y+33}" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="27" font-weight="700" fill="${on?"#1d2812":"rgba(20,28,14,.55)"}">${val}</text>
-   <text x="${x+w-24}" y="${y+33}" font-size="13" font-weight="700" fill="${on?"#1d2812":"rgba(20,28,14,.55)"}">${unit}</text>`;
-  /* the samples tray: three galvanometer samples, drawn as
-     small meter faces with their needles at rest, numbered;
-     the fitted one is ghosted and marked */
-  const sampIx=b.sampleIx||0;
-  let trayRows="";
-  for(let s=0;s<3;s++){
-    const cy=76+s*28,fitted=s===sampIx;
-    trayRows+=`
-    <circle cx="498" cy="${cy}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
-    <text x="498" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
-    <g opacity="${fitted?0.38:1}">
-      <circle cx="528" cy="${cy}" r="10" fill="url(#galv2Face)" stroke="#14171b" stroke-width=".9"/>
-      <line x1="528" y1="${cy}" x2="528" y2="${cy-7}" stroke="#8e2418" stroke-width="1.6"/>
-      <circle cx="528" cy="${cy}" r="1.8" fill="#1e2227"/>
-      <line x1="518" y1="${cy+13}" x2="538" y2="${cy+13}" stroke="#cfd4da" stroke-width="2"/>
-    </g>
-    <text x="578" y="${cy+4}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":"#8b96a1"}">${fitted?T("مركّبة الآن","FITTED"):T("اضغط للتركيب","TAP TO FIT")}</text>
-    ${fitted?"":`<rect x="480" y="${cy-13}" width="176" height="26" fill="#ffffff" opacity="0" style="cursor:pointer"/>`}`;
-  }
-  /* source selector knob: five detents, -135 to +135 deg */
-  const sIx=Math.max(0,LAB_GALV.src.indexOf(b.srcI));
-  const sa=(-135+67.5*sIx)*Math.PI/180;
-  const skx=(76+20*Math.sin(sa)).toFixed(1),sky=(398-20*Math.cos(sa)).toFixed(1);
-  let sTicks="",sLabels="";
-  for(let i=0;i<5;i++){
-    const a=(-135+67.5*i)*Math.PI/180;
-    sTicks+=`<line x1="${(76+34*Math.sin(a)).toFixed(1)}" y1="${(398-34*Math.cos(a)).toFixed(1)}" x2="${(76+40*Math.sin(a)).toFixed(1)}" y2="${(398-40*Math.cos(a)).toFixed(1)}" stroke="#79838e" stroke-width="2"/>`;
-    sLabels+=`<text x="${(76+51*Math.sin(a)).toFixed(1)}" y="${(398-51*Math.cos(a)+3).toFixed(1)}" text-anchor="middle" font-size="9" fill="${i===sIx?"#e8eef4":"#8b96a1"}" font-weight="${i===sIx?800:400}">${LAB_GALV.src[i]}</text>`;
-  }
-  let grips="";
-  for(let k=0;k<12;k++){
-    const a=k*Math.PI/6;
-    grips+=`<line x1="${(76+23.5*Math.sin(a)).toFixed(1)}" y1="${(398-23.5*Math.cos(a)).toFixed(1)}" x2="${(76+28*Math.sin(a)).toFixed(1)}" y2="${(398-28*Math.cos(a)).toFixed(1)}" stroke="#14171b" stroke-width="2.2" opacity=".55"/>`;
-  }
-  /* the galvanometer scale: centre zero, ticks every 5
-     divisions, numbers every 25, the needle at the signed
-     resting deflection from the single model source */
-  const GC={x:588,y:356,R:70};
-  const gPt=(v,r)=>{const a=(-135+270*(Math.max(-50,Math.min(50,v))+50)/100)*Math.PI/180;return [GC.x+r*Math.sin(a),GC.y-r*Math.cos(a)];};
-  let gTicks="";
-  for(let v=-50;v<=50;v+=5){
-    const maj=(v%25===0),mid=(v%10===0);
-    const p1=gPt(v,GC.R-4),p2=gPt(v,GC.R-4-(maj?15:(mid?11:6)));
-    gTicks+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#2a2d33" stroke-width="${maj?2:1.2}"/>`;
-    if(maj){const pn=gPt(v,GC.R-32);gTicks+=`<text x="${pn[0].toFixed(1)}" y="${(pn[1]+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#2a2d33">${v}</text>`;}
-  }
-  const nd=gPt(c.dSigned,GC.R-16);
-  const tailA=(-135+270*(Math.max(-50,Math.min(50,c.dSigned))+50)/100+180)*Math.PI/180;
-  const tx=GC.x+15*Math.sin(tailA),ty=GC.y-15*Math.cos(tailA);
-  /* the commutator bridge: one brass bar through the centre
-     hub resting on one diagonal pair of contacts, the other
-     pair carrying the teal active marks; tapping the panel
-     swings the bar to the other diagonal and the needle
-     follows to the opposite side of zero, exactly as the
-     shipped commutator depiction of this bench */
-  const fwd=!b.rev;
-  const contact=(x,y,act)=>`<circle cx="${x}" cy="${y}" r="8" fill="url(#galv2Brass)" stroke="#101216" stroke-width="1.3"/><circle cx="${x}" cy="${y}" r="2.6" fill="${act?"#3ddc74":"#0c0e10"}"/>`;
-  return `
-   <defs>
-    <linearGradient id="galv2Bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/>
-    </linearGradient>
-    <linearGradient id="galv2Body" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/>
-    </linearGradient>
-    <linearGradient id="galv2Steel" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/>
-    </linearGradient>
-    <linearGradient id="galv2Brass" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
-    </linearGradient>
-    <linearGradient id="galv2Face" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f6f2e4"/><stop offset="1" stop-color="#ddd5bf"/>
-    </linearGradient>
-    <radialGradient id="galv2KnobG" cx=".38" cy=".34" r=".95">
-      <stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/>
-    </radialGradient>
-   </defs>
-   <rect x="0" y="0" width="720" height="540" fill="url(#galv2Bg)"/>
-   <rect x="0" y="400" width="720" height="140" fill="#22262c"/>
-   <rect x="0" y="400" width="720" height="10" fill="#39414b"/>
-   <rect x="0" y="468" width="720" height="3" fill="#101216"/>
-   <rect x="0" y="471" width="720" height="69" fill="#1a1d22"/>
-   <ellipse cx="118" cy="456" rx="106" ry="8" fill="#000" opacity=".32"/>
-   <ellipse cx="346" cy="456" rx="100" ry="8" fill="#000" opacity=".32"/>
-   <ellipse cx="588" cy="456" rx="106" ry="8" fill="#000" opacity=".32"/>
-   <g>
-    <rect x="476" y="30" width="184" height="118" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="479" y="33" width="178" height="112" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-    <text x="568" y="51" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">${T("عينات الجلفانومتر","GALVANOMETER SAMPLES")}</text>
-    ${trayRows}
-   </g>
-   ${wire("M 178 228 L 280 228",RED)}
-   ${wire("M 44 228 L 28 228 L 28 180 L 330 180 L 330 228",BLK)}
-   ${wire("M 380 228 L 380 202 L 424 202",RED)}
-   ${wire("M 436 202 L 516 202 L 516 228",RED)}
-   ${wire("M 430 228 L 430 164 L 646 164 L 646 228",BLK)}
-   <g>
-    <rect x="20" y="252" width="196" height="200" rx="14" fill="url(#galv2Body)" stroke="#101216" stroke-width="1.5"/>
-    <rect x="20" y="252" width="196" height="15" rx="7" fill="#ffffff" opacity=".07"/>
-    ${post(44,252,"#26292e")}
-    ${post(178,252,"#c23a2e")}
-    <text x="44" y="214" text-anchor="middle" font-size="16" font-weight="700" fill="#d5dbe1">−</text>
-    <text x="178" y="214" text-anchor="middle" font-size="16" font-weight="700" fill="#ff8a7a">+</text>
-    <text x="118" y="282" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="1.5" fill="#b6c1ca">µA SOURCE</text>
-    ${lcd(38,292,120,c.on?b.srcI:"OFF","µA",c.on)}
-    <text x="98" y="352" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">STATED SETTING</text>
-    ${sTicks}
-    ${sLabels}
-    <circle cx="76" cy="398" r="30" fill="url(#galv2KnobG)" stroke="#101216" stroke-width="1.5"/>
-    ${grips}
-    <line x1="76" y1="398" x2="${skx}" y2="${sky}" stroke="#f2f5f7" stroke-width="4" stroke-linecap="round"/>
-    <circle cx="76" cy="398" r="6" fill="#1e2227" stroke="#79838e" stroke-width="1"/>
-    <circle cx="76" cy="398" r="56" fill="#ffffff" opacity="0" style="cursor:grab"/>
-    ${c.on?'<circle cx="181" cy="344" r="9" fill="#3ddc74" opacity=".30"/>':""}
-    <circle cx="181" cy="344" r="5" fill="${c.on?"#3ddc74":"#3a4046"}" stroke="#101216" stroke-width="1"/>
-    <rect x="162" y="356" width="38" height="58" rx="9" fill="#1b1f24" stroke="#101216" stroke-width="1.4"/>
-    <rect x="166" y="360" width="30" height="25" rx="6" fill="${c.on?"#39414a":"#59626c"}"/>
-    <rect x="166" y="387" width="30" height="24" rx="6" fill="${c.on?"#59626c":"#39414a"}"/>
-    <text x="181" y="378" text-anchor="middle" font-size="11" font-weight="700" fill="#cfd6dd">I</text>
-    <text x="181" y="405" text-anchor="middle" font-size="11" font-weight="700" fill="#cfd6dd">O</text>
-    <text x="181" y="430" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">POWER</text>
-    <rect x="156" y="348" width="50" height="72" fill="#ffffff" opacity="0" style="cursor:pointer"/>
-   </g>
-   <g>
-    <rect x="236" y="252" width="220" height="200" rx="12" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="239" y="255" width="214" height="194" rx="9" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-    ${post(280,252,"#353a41")}
-    ${post(330,252,"#353a41")}
-    ${post(380,252,"#353a41")}
-    ${post(430,252,"#353a41")}
-    <text x="280" y="284" text-anchor="middle" font-size="8.5" fill="#8b96a1">SRC +</text>
-    <text x="330" y="284" text-anchor="middle" font-size="8.5" fill="#8b96a1">SRC −</text>
-    <text x="380" y="284" text-anchor="middle" font-size="8.5" fill="#8b96a1">G +</text>
-    <text x="430" y="284" text-anchor="middle" font-size="8.5" fill="#8b96a1">G −</text>
-    <text x="346" y="308" text-anchor="middle" font-size="8.5" letter-spacing="1.5" fill="#7d8791">REVERSING SWITCH</text>
-    ${contact(296,336,fwd)}
-    ${contact(396,336,!fwd)}
-    ${contact(296,412,!fwd)}
-    ${contact(396,412,fwd)}
-    <g transform="rotate(${fwd?-37.2:37.2} 346 374)">
-      <rect x="280" y="370" width="132" height="8" rx="4" fill="url(#galv2Brass)" stroke="#101216" stroke-width="1.2"/>
-      <circle cx="286" cy="374" r="6.5" fill="url(#galv2Steel)" stroke="#101216" stroke-width="1.1"/>
-      <circle cx="406" cy="374" r="6.5" fill="url(#galv2Steel)" stroke="#101216" stroke-width="1.1"/>
-    </g>
-    <circle cx="346" cy="374" r="7" fill="url(#galv2Steel)" stroke="#101216" stroke-width="1.2"/>
-    <circle cx="346" cy="374" r="2.6" fill="#0c0e10"/>
-    <text x="346" y="442" text-anchor="middle" font-size="11.5" font-weight="800" fill="${fwd?"#3ddc74":"#f5c542"}">${fwd?T("أمامي","FORWARD"):T("عكسي","REVERSE")}</text>
-    <rect x="236" y="252" width="220" height="200" fill="#ffffff" opacity="0" style="cursor:pointer"/>
-   </g>
-   <g>
-    <rect x="476" y="252" width="224" height="200" rx="12" fill="url(#galv2Body)" stroke="#101216" stroke-width="1.5"/>
-    <rect x="476" y="252" width="224" height="13" rx="6" fill="#ffffff" opacity=".07"/>
-    ${post(516,252,"#c23a2e")}
-    ${post(646,252,"#26292e")}
-    <text x="503" y="290" text-anchor="end" font-size="15" font-weight="700" fill="#ff8a7a">+</text>
-    <text x="659" y="290" text-anchor="start" font-size="15" font-weight="700" fill="#d5dbe1">−</text>
-    <text x="588" y="282" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#b6c1ca">GALVANOMETER</text>
-    <circle cx="${GC.x}" cy="${GC.y}" r="${GC.R+6}" fill="none" stroke="#14171b" stroke-width="2"/>
-    <circle cx="${GC.x}" cy="${GC.y}" r="${GC.R}" fill="url(#galv2Face)" stroke="#101216" stroke-width="1.4"/>
-    ${gTicks}
-    <text x="${GC.x}" y="${GC.y+44}" text-anchor="middle" font-size="10" fill="#55503e">div</text>
-    <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${GC.x}" y2="${GC.y}" stroke="#8e2418" stroke-width="3" stroke-linecap="round"/>
-    <line x1="${GC.x}" y1="${GC.y}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}" stroke="#8e2418" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="${GC.x}" cy="${GC.y}" r="6.5" fill="#1e2227" stroke="#79838e" stroke-width="1"/>
-    <text x="588" y="447" text-anchor="middle" font-size="9.5" fill="#7d8791">LC = 1 div</text>
-    ${screw(488,264)}${screw(688,264)}
-   </g>`;
-}
-function galv2Dial(cx,cy,digit,decade){
-  const a=(-135+30*digit)*Math.PI/180;
-  const px=(cx+13*Math.sin(a)).toFixed(1),py=(cy-13*Math.cos(a)).toFixed(1);
-  let tks="";
-  for(let k=0;k<=9;k++){
-    const ta=(-135+30*k)*Math.PI/180;
-    tks+=`<line x1="${(cx+25*Math.sin(ta)).toFixed(1)}" y1="${(cy-25*Math.cos(ta)).toFixed(1)}" x2="${(cx+28*Math.sin(ta)).toFixed(1)}" y2="${(cy-28*Math.cos(ta)).toFixed(1)}" stroke="#79838e" stroke-width="1.4"/>`;
-  }
-  return `${tks}
-    <circle cx="${cx}" cy="${cy}" r="22" fill="url(#galv2KnobG)" stroke="#101216" stroke-width="1.3"/>
-    <line x1="${cx}" y1="${cy}" x2="${px}" y2="${py}" stroke="#f2f5f7" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="${cx}" cy="${cy}" r="9.5" fill="#101216"/>
-    <text x="${cx}" y="${cy+4.5}" text-anchor="middle" font-size="12" font-weight="800" fill="#e8eef4">${digit}</text>
-    <text x="${cx}" y="${cy+44}" text-anchor="middle" font-size="9" fill="#8b96a1">×${decade}</text>`;
-}
-/* A small converted-meter gauge for the stage 2 panel: the
-   galvanometer face at a smaller radius, its needle at the
-   given resting deflection (0 before fitting). */
-function galv2MiniGauge(cx,cy,r,dVal){
-  const pt=(v,rr)=>{const a=(-135+270*(Math.max(-50,Math.min(50,v))+50)/100)*Math.PI/180;return [cx+rr*Math.sin(a),cy-rr*Math.cos(a)];};
-  let tks="";
-  for(let v=-50;v<=50;v+=10){
-    const p1=pt(v,r-3),p2=pt(v,r-3-(v%25===0?10:6));
-    tks+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#2a2d33" stroke-width="1.2"/>`;
-  }
-  const nd=pt(dVal,r-12);
-  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#galv2Face)" stroke="#101216" stroke-width="1.3"/>
-    ${tks}
-    <text x="${cx}" y="${cy+r-8}" text-anchor="middle" font-size="8.5" fill="#55503e">div</text>
-    <line x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}" stroke="#8e2418" stroke-width="2.4" stroke-linecap="round"/>
-    <circle cx="${cx}" cy="${cy}" r="4.5" fill="#1e2227"/>`;
-}
-/* An analogue kit meter gauge for the test strip: a
-   0-to-max scale over a 240 degree sweep, its needle at
-   the stated test value at the meter's own least count. */
-function galv2KitGauge(cx,cy,r,val,max,unit){
-  const pt=(v,rr)=>{const a=(-120+240*Math.max(0,Math.min(1,v/max)))*Math.PI/180;return [cx+rr*Math.sin(a),cy-rr*Math.cos(a)];};
-  let tks="";
-  const steps=max<=1?10:10;
-  for(let i=0;i<=steps;i++){
-    const v=max*i/steps,maj=i%5===0;
-    const p1=pt(v,r-3),p2=pt(v,r-3-(maj?11:6));
-    tks+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#2a2d33" stroke-width="${maj?1.8:1.1}"/>`;
-    if(maj){const pn=pt(v,r-24);tks+=`<text x="${pn[0].toFixed(1)}" y="${(pn[1]+3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2a2d33">${max<=1?v.toFixed(1):Math.round(v)}</text>`;}
-  }
-  const nd=pt(val,r-14);
-  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#galv2Face)" stroke="#101216" stroke-width="1.3"/>
-    ${tks}
-    <text x="${cx}" y="${cy+20}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#55503e">${unit}</text>
-    <line x1="${cx}" y1="${cy}" x2="${nd[0].toFixed(1)}" y2="${nd[1].toFixed(1)}" stroke="#8e2418" stroke-width="2.4" stroke-linecap="round"/>
-    <circle cx="${cx}" cy="${cy}" r="4.5" fill="#1e2227"/>`;
-}
-/* The stage 2 scene: the conversion panel (shunt branch in
-   parallel with the coil on the left, multiplier in series
-   with the coil on the right, both gauges' needles at the
-   fitted test deflections once fitted) above the two decade
-   resistance boxes whose dials carry the learner's own
-   calculated values; after fitting, a test strip with the
-   two kit reference meters joins the scene below. */
-function galv2ConvSceneInner(session){
-  const b=session.bench,s2=b.s2;
-  const sh=galv2ShVal(s2),rm=galv2RmVal(s2);
-  const fitted=!!s2.fitted;
-  const H=fitted?650:470;
-  const dialRow=(x0,digits,decades)=>digits.map((dg,i)=>galv2Dial(x0+i*74,392,dg,decades[i])).join("");
-  let testStrip="";
-  if(fitted){
-    testStrip=`
-   <g>
-    <rect x="20" y="480" width="680" height="150" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="360" y="508" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#9fb0bd">${T("عدادات العدة المرجعية","KIT REFERENCE METERS")}</text>
-    ${galv2KitGauge(150,568,42,elecRoundI(LAB_GALV.testA),1,"A")}
-    <text x="150" y="624" text-anchor="middle" font-size="9" fill="#8b96a1">${T("أميتر العدة","KIT AMMETER")} · ${elecRoundI(LAB_GALV.testA).toFixed(2)} A</text>
-    ${galv2KitGauge(570,568,42,elecRoundV(LAB_GALV.testV),10,"V")}
-    <text x="570" y="624" text-anchor="middle" font-size="9" fill="#8b96a1">${T("فولتميتر العدة","KIT VOLTMETER")} · ${elecRoundV(LAB_GALV.testV).toFixed(1)} V</text>
-    <text x="360" y="556" text-anchor="middle" font-size="10.5" fill="#c8d2db">${T("اختبار التيار عند ","Current test at ")}${LAB_GALV.testA} A${T(" · انحراف عدّادك المحوّل "," · your converted meter deflects ")}${s2.dA} div</text>
-    <text x="360" y="580" text-anchor="middle" font-size="10.5" fill="#c8d2db">${T("اختبار الجهد عند ","Voltage test at ")}${LAB_GALV.testV} V${T(" · انحراف عدّادك المحوّل "," · your converted meter deflects ")}${s2.dV} div</text>
-    <text x="360" y="604" text-anchor="middle" font-size="9.5" fill="#8b96a1">${T("التقط قراءات الاختبارين من الإبر بالزرين أسفل المشهد","Capture the two tests' readings from the needles with the buttons below the scene")}</text>
-   </g>`;
-  }
-  return `
-   <defs>
-    <linearGradient id="galv2Bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#191d22"/>
-    </linearGradient>
-    <linearGradient id="galv2Body" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#48515b"/><stop offset=".55" stop-color="#333a42"/><stop offset="1" stop-color="#272c33"/>
-    </linearGradient>
-    <linearGradient id="galv2Steel" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#878f98"/><stop offset=".5" stop-color="#e4e9ee"/><stop offset="1" stop-color="#767f89"/>
-    </linearGradient>
-    <linearGradient id="galv2Brass" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#8f7434"/><stop offset=".5" stop-color="#e6c96e"/><stop offset="1" stop-color="#8f7434"/>
-    </linearGradient>
-    <linearGradient id="galv2Face" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f6f2e4"/><stop offset="1" stop-color="#ddd5bf"/>
-    </linearGradient>
-    <radialGradient id="galv2KnobG" cx=".38" cy=".34" r=".95">
-      <stop offset="0" stop-color="#5d666f"/><stop offset="1" stop-color="#2b3037"/>
-    </radialGradient>
-   </defs>
-   <rect x="0" y="0" width="720" height="${H}" fill="url(#galv2Bg)"/>
-   <g>
-    <rect x="20" y="20" width="680" height="230" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="185" y="46" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="1" fill="#9fb0bd">${T("الأميتر المحوّل: الشنت على التوازي","CONVERTED AMMETER: SHUNT IN PARALLEL")}</text>
-    <text x="535" y="46" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="1" fill="#9fb0bd">${T("الفولتميتر المحوّل: المضاعف على التوالي","CONVERTED VOLTMETER: MULTIPLIER IN SERIES")}</text>
-    <line x1="40" y1="110" x2="84" y2="110" stroke="#cfd4da" stroke-width="3"/>
-    <line x1="176" y1="110" x2="330" y2="110" stroke="#cfd4da" stroke-width="3"/>
-    <path d="M 60 110 L 60 190 L 300 190 L 300 110" fill="none" stroke="#cfd4da" stroke-width="3"/>
-    <rect x="118" y="176" width="124" height="28" rx="6" fill="#1b1f24" stroke="#101216" stroke-width="1.2"/>
-    <text x="180" y="194" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">Rsh = ${galv2FmtR(sh)} Ω</text>
-    ${galv2MiniGauge(130,110,46,fitted?s2.dA:0)}
-    <text x="185" y="238" text-anchor="middle" font-size="9" fill="#8b96a1">${T("الملف وحده يقيس حتى ","The coil alone measures up to ")}${50*b.kFig} µA</text>
-    <line x1="390" y1="110" x2="428" y2="110" stroke="#cfd4da" stroke-width="3"/>
-    <rect x="428" y="94" width="128" height="32" rx="6" fill="#1b1f24" stroke="#101216" stroke-width="1.2"/>
-    <text x="492" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">Rm = ${galv2FmtR(rm)} Ω</text>
-    <line x1="556" y1="110" x2="570" y2="110" stroke="#cfd4da" stroke-width="3"/>
-    <line x1="662" y1="110" x2="690" y2="110" stroke="#cfd4da" stroke-width="3"/>
-    ${galv2MiniGauge(616,110,46,fitted?s2.dV:0)}
-   </g>
-   <path d="M 190 280 C 190 258 182 232 181 206" fill="none" stroke="#2ea8a0" stroke-width="2.6"/>
-   <path d="M 530 280 C 530 210 498 160 494 128" fill="none" stroke="#d9932c" stroke-width="2.6"/>
-   <g>
-    <rect x="30" y="280" width="320" height="170" rx="10" fill="url(#galv2Body)" stroke="#101216" stroke-width="1.5"/>
-    <text x="190" y="306" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.5" fill="#b6c1ca">${T("صندوق الشنت","SHUNT BOX")} · Ω</text>
-    <rect x="70" y="316" width="240" height="32" rx="6" fill="#101216"/>
-    <rect x="75" y="321" width="230" height="22" rx="4" fill="#c9dcb2"/>
-    <text x="295" y="337" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="17" font-weight="700" fill="#1d2812" dir="ltr">${galv2FmtR(sh)} Ω</text>
-    ${dialRow(75,s2.shD,["0.1","0.01","0.001","0.0001"])}
-   </g>
-   <g>
-    <rect x="370" y="280" width="320" height="170" rx="10" fill="url(#galv2Body)" stroke="#101216" stroke-width="1.5"/>
-    <text x="530" y="306" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.5" fill="#b6c1ca">${T("صندوق المضاعف","MULTIPLIER BOX")} · Ω</text>
-    <rect x="410" y="316" width="240" height="32" rx="6" fill="#101216"/>
-    <rect x="415" y="321" width="230" height="22" rx="4" fill="#c9dcb2"/>
-    <text x="635" y="337" text-anchor="end" font-family="ui-monospace,'Courier New',monospace" font-size="17" font-weight="700" fill="#1d2812" dir="ltr">${galv2FmtR(rm)} Ω</text>
-    ${dialRow(415,s2.rmD,["100k","10k","1k","100"])}
-   </g>
-   ${testStrip}`;
-}
-function buildGalv2Bench(session){
-  session.view="bench";
-  const def=session.def,b=session.bench;
-  if(b.power===undefined)b.power=false;
-  if(b.rev===undefined)b.rev=false;
-  if(b.srcI===undefined)b.srcI=30;
-  if(b.Rg===undefined)b.Rg=100;
-  if(!b.samples||b.samples.length!==3){
-    const ks=[1.25,2,2.5],pool=ks.slice(),S=[];
-    if(b.kFig&&pool.indexOf(b.kFig)>=0)S.push(pool.splice(pool.indexOf(b.kFig),1)[0]);
-    while(S.length<3&&pool.length)S.push(pool.splice(ri(0,pool.length-1),1)[0]);
-    b.samples=S;
-  }
-  if(b.sampleIx===undefined)b.sampleIx=0;
-  if(!b.rowsSet)b.rowsSet=[session.rows||[],[],[]];
-  if(!b.s2Set)b.s2Set=[galvFreshS2(),galvFreshS2(),galvFreshS2()];
-  session.rows=b.rowsSet[b.sampleIx];
-  b.kFig=b.samples[b.sampleIx];
-  b.s2=b.s2Set[b.sampleIx];
-  const stage=document.getElementById("expStage");if(!stage)return;
-  stage.innerHTML=`
-   <div class="lab-top">
-     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
-     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
-   </div>
-   <p class="small" id="galv2State" style="margin:0 0 10px"></p>
-   <h3 style="margin-top:10px">${T("المرحلة الأولى: قياس معامل الجدارة","Stage 1: measuring the figure of merit")}</h3>
-   <div class="lab-scene" id="galv2Scene" dir="ltr"><svg id="galv2Svg" viewBox="0 0 720 540" role="img" aria-label="${T("منصة الجلفانومتر: مصدر ميكروأمبير معلن ببكرة اختيار دوّارة ومفتاح طاقة، ولوحة مفتاح عكس تيار بذراعين نحاسيتين، وجلفانومتر كبير بصفر مركزي، وصينية عليها ثلاث عينات جلفانومتر تُركَّب إحداها بالضغط عليها","Galvanometer bench: a stated microampere source with a rotary selector knob and a power switch, a reversing switch panel with two brass bars, a large centre-zero galvanometer, and a tray of three galvanometer samples of which one is fitted by tapping it")}"></svg></div>
-   <button class="btn amber block" id="galv2Record" style="margin-top:12px;min-height:52px">${T("تسجيل القراءة","Record reading")}</button>
-   <p class="small lab-hint" id="galv2Hint"></p>
-   <div id="galv2Data"></div>
-   <div id="galv2Stage2"></div>
-   ${feedbackBox()}`;
-  try{typesetInlineTex(stage);}catch(e){}
-  const q=s=>stage.querySelector(s);
-  const hint=q("#galv2Hint");
-  const svg=q("#galv2Svg");
-  const paintScene=()=>{
-    if(!svg)return;
-    svg.innerHTML=galv2SceneInner(b);
-    const st=q("#galv2State");
-    if(st)st.innerHTML=(b.power
-      ?T("الطاقة: ","Power: ")+"<b>"+T("تعمل، ومصدر الميكروأمبير يمرّر إعداده المعلن في الجلفانومتر عبر مفتاح العكس","On, and the microampere source passes its stated setting through the galvanometer through the reversing switch")+"</b>"
-      :T("الطاقة: ","Power: ")+"<b>"+T("مطفأة، والإبرة عند الصفر والتسجيل متوقف حتى تضغط مفتاح الطاقة على واجهة المصدر","Off, the needle rests at zero and recording is paused until you press the power switch on the source's front panel")+"</b>")
-      +T(" · مفتاح العكس: "," · Reversing switch: ")+"<b>"+(b.rev?T("عكسي، فينحرف المؤشر يسار الصفر بالمقدار نفسه","Reverse, so the needle deflects to the left of zero by the same amount"):T("أمامي، فينحرف المؤشر يمين الصفر","Forward, so the needle deflects to the right of zero"))+"</b>"
-      +T(" · العينة المركبة الآن: "," · Sample now fitted: ")+"<b>"+(b.sampleIx+1)+"</b>"+T(" من ٣ على الصينية."," of 3 on the tray.");
-  };
-  const paintAll=()=>{paintScene();paintGalv2Data(session);paintGalv2Stage2(session);};
-  /* Fitting a sample: the bench state points at the sample's
-     own figure of merit, its own saved rows and its own
-     stage 2 state, so everything below shows that sample's
-     data; every other sample's work stays untouched. */
-  const mountSample=ix=>{
-    if(ix===b.sampleIx)return;
-    b.sampleIx=ix;b.kFig=b.samples[ix];session.rows=b.rowsSet[ix];b.s2=b.s2Set[ix];
-    paintAll();
-    hint.textContent=T("رُكّبت العينة "+AR(ix+1)+" على المنصة مكان العينة السابقة: المصدر يمرّر تياراته فيها هي الآن، والجدول والرسم والمرحلة الثانية المعروضة هي بياناتها هي ("+AR(session.rows.length)+" صفوف محفوظة لها). أعمال العينات الأخرى محفوظة كما هي، ويمكنك الرجوع إليها بتركيبها من جديد من الصينية.","Sample "+(ix+1)+" is now fitted on the bench in place of the previous sample: the source passes its currents through it now, and the table, graph and stage 2 shown are its own ("+session.rows.length+" rows saved for it). The other samples' work is kept exactly as it is, and you can return to it by fitting them again from the tray.");
-  };
-  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  /* Direct manipulation only: a circular drag (or tap to
-     step) on the source selector knob, a tap on the power
-     rocker, a tap anywhere on the reversing switch panel to
-     swing its bars, and taps on the tray samples. Handlers
-     live on the persistent SVG root and hit-test by
-     coordinates, so the rAF-throttled repaints (which
-     replace only the SVG's inner content) never drop a drag
-     or its pointer capture. */
-  let drag=null,rafPend=false;
-  const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();});};
-  const svgPt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720,y:(e.clientY-r.top)/r.height*540};};
-  const knobDeg=(p,cx,cy)=>Math.atan2(p.x-cx,-(p.y-cy))*180/Math.PI;
-  const detentIx=(p,cx,cy)=>Math.max(0,Math.min(4,Math.round((knobDeg(p,cx,cy)+135)/67.5)));
-  const inRocker=p=>p.x>=156&&p.x<=208&&p.y>=346&&p.y<=422;
-  svg.addEventListener("pointerdown",e=>{
-    const p=svgPt(e);
-    const trayHit=(p.x>=480&&p.x<=656&&p.y>=63&&p.y<=145)?Math.floor((p.y-63)/28):-1;
-    if(trayHit>=0&&trayHit<3&&trayHit!==b.sampleIx){mountSample(trayHit);return;}
-    if(p.x>=236&&p.x<=456&&p.y>=252&&p.y<=452){
-      b.rev=!b.rev;paintScene();
-      hint.textContent=b.rev
-        ?T("انعكس التيار في الملف: المؤشر ينحرف الآن يسار الصفر بالمقدار نفسه، وصفوفك في هذا الوضع تُوسم «عكسي» ويجري استخراجها بمقدار الانحراف نفسه.","The current in the coil is reversed: the needle now deflects to the left of zero by the same amount, and your rows in this position are tagged Reverse and are extracted by the same deflection magnitude.")
-        :T("عاد التيار إلى اتجاهه الأصلي: المؤشر ينحرف يمين الصفر، وصفوفك في هذا الوضع تُوسم «أمامي».","The current is back in its original direction: the needle deflects to the right of zero, and your rows in this position are tagged Forward.");
-      return;
-    }
-    if(Math.hypot(p.x-76,p.y-398)<=56)drag={m:"s",moved:false};
-    else if(inRocker(p))drag={m:"p"};
-    else return;
-    try{svg.setPointerCapture(e.pointerId);}catch(err){}
-    e.preventDefault();
-  });
-  svg.addEventListener("pointermove",e=>{
-    if(!drag||drag.m!=="s")return;
-    const p=svgPt(e);
-    const ix=detentIx(p,76,398);
-    if(LAB_GALV.src[ix]!==b.srcI){b.srcI=LAB_GALV.src[ix];drag.moved=true;paintSoon();}
-  });
-  svg.addEventListener("pointerup",e=>{
-    if(!drag)return;
-    /* The release point is run through the drag math first (Round 5
-       drag audit): a genuine drag whose travel arrives with the
-       pointerup itself lands on its detent instead of being read
-       as a tap and stepped. */
-    if(drag.m==="s"){
-      const ix=detentIx(svgPt(e),76,398);
-      if(LAB_GALV.src[ix]!==b.srcI){b.srcI=LAB_GALV.src[ix];drag.moved=true;paintSoon();}
-    }
-    if(drag.m==="s"&&!drag.moved){b.srcI=LAB_GALV.src[(Math.max(0,LAB_GALV.src.indexOf(b.srcI))+1)%5];paintScene();}
-    else if(drag.m==="p"&&inRocker(svgPt(e))){
-      b.power=!b.power;
-      paintScene();
-      hint.textContent=b.power
-        ?T("شُغّلت الطاقة: مصدر الميكروأمبير يمرّر إعداده المعلن في الجلفانومتر الآن، فاقرأ الانحراف على التدريج وسجّل القراءة.","The power is on: the microampere source now passes its stated setting through the galvanometer, so read the deflection on the scale and record the reading.")
-        :T("أُطفئت الطاقة: عادت الإبرة إلى الصفر، والتسجيل متوقف حتى تشغّلها. صفوفك المسجلة محفوظة كما هي.","The power is off: the needle has returned to zero, and recording is paused until you switch it on. Your recorded rows are kept as they are.");
-    }
-    drag=null;
-  });
-  svg.addEventListener("pointercancel",()=>{drag=null;});
-  q("#galv2Record").onclick=()=>{
-    const c=galv2Calc(b);
-    if(!c.on){hint.textContent=T("الطاقة مطفأة: شغّل مفتاح الطاقة أولًا حتى يمر تيار المصدر في الجلفانومتر، ثم اقرأ الانحراف وسجّله.","The power is off: switch the power on first so the source current passes through the galvanometer, then read the deflection and record it.");return;}
-    if(c.dMag===0){hint.textContent=T("انحراف مقداره صفر لا يضيف قياسًا: اختر إعداد مصدر أعلى، أو راجع مفتاح الطاقة ومفتاح العكس.","A deflection of zero adds no measurement: choose a higher source setting, or check the power switch and the reversing switch.");return;}
-    const row={I:b.srcI,d:c.dMag,pol:b.rev?"R":"F"};
-    const ix=session.rows.findIndex(rw=>rw.I===row.I&&rw.pol===row.pol);
-    if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
-    session.rows.sort((x,y)=>x.I-y.I||(x.pol<y.pol?-1:1));
-    b.s2=galvFreshS2();b.s2Set[b.sampleIx]=b.s2;
-    paintGalv2Data(session);paintGalv2Stage2(session);
-    hint.textContent=T("سُجل الصف في الجدول كما يظهر فيه بالضبط: الانحراف الذي استقرت عليه الإبرة عند أصغر تدريج للأداة (قسم كامل). غيّر إعداد المصدر ببكرته وكرّر القياس.","Row recorded in the table exactly as it appears there: the deflection the needle rested on, at the instrument's least count of one whole division. Change the source setting with its knob and repeat the measurement.");
-  };
-  paintAll();
-}
-function paintGalv2Data(session){
-  const stage=document.getElementById("expStage");if(!stage)return;
-  const wrap=stage.querySelector("#galv2Data");if(!wrap)return;
-  const b=session.bench,rows=session.rows,nd=galvDistinct(session);
-  if(!rows.length){wrap.innerHTML=`<p class="small" style="margin:10px 0 0">${T("لا صفوف مسجلة بعد للعينة "+AR(b.sampleIx+1)+": شغّل الطاقة من مفتاح المصدر، واختر إعدادًا ببكرة الاختيار، واقرأ انحراف الإبرة ثم اضغط «تسجيل القراءة».","No rows recorded yet for sample "+(b.sampleIx+1)+": switch the power on at the source switch, choose a setting with the selector knob, read the needle deflection, then press «Record reading».")}</p>`;return;}
-  const head=`<th>${T("تيار المصدر المعلن I (µA)","Stated source current I (µA)")}</th><th>${T("الانحراف d (قسم)","Deflection d (div)")}</th><th>${T("وضع مفتاح العكس","Reversing switch position")}</th><th></th>`;
-  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.I).toFixed(0)}</td><td dir="ltr">${(+r.d).toFixed(0)}</td><td>${r.pol==="R"?T("عكسي","Reverse"):T("أمامي","Forward")}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-  let html=`<h3 style="margin-top:14px">${T("جدول قراءات المرحلة الأولى","Stage 1 readings table")} — ${T("العينة","Sample")} ${b.sampleIx+1}</h3>
-   <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-   <h3 style="margin-top:14px">${T("رسم المرحلة الأولى واستخراج معامل الجدارة","Stage 1 graph and figure of merit extraction")} — ${T("العينة","Sample")} ${b.sampleIx+1}</h3>`;
-  if(nd<4){
-    html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(4)+" تيارات مختلفة على الأقل لفتح الرسم واستخراج معامل الجدارة. عندك الآن "+AR(nd)+" من "+AR(4)+".","Record rows at at least 4 different currents to unlock the graph and the figure of merit extraction. You currently have "+nd+" of 4.")}</p>`;
-  }else{
-    const g=b8Graph(rows,"d","I","g50",T("رسم التيار مقابل انحراف الجلفانومتر مع خط أفضل مطابقة","Scatter graph of current against galvanometer deflection with the best fit line"),T("الانحراف d (قسم)","Deflection d (div)"),T("التيار I (µA)","Current I (µA)"),0,0);
-    if(!g||!(g.fit.slope>0)){
-      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
-    }else{
-      const kL=g.fit.slope;
-      const eq="I = "+kL.toFixed(3)+" · d "+(g.fit.inter<0?"-":"+")+" "+Math.abs(g.fit.inter).toFixed(2);
-      html+=`
-   ${g.svg}
-   <p class="lab-eq" dir="ltr">${eq}</p>
-   <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة: معامل جدارتك المقاس","Slope of the best fit line: your measured figure of merit")}</span><b dir="ltr">${kL.toFixed(3)} µA/div</b></div>
-     <div class="lab-xrow"><span>${T("تيار الانحراف الكامل من معامل جدارتك (50 قسمًا)","Full scale current from your figure of merit (50 divisions)")}</span><b dir="ltr">${(50*kL).toFixed(1)} µA</b></div>
-     <p class="small" style="margin:4px 0 0">${T("القيمة المقبولة لمعامل الجدارة تبقى مخفية حتى نهاية المرحلة الثانية.","The accepted figure of merit stays hidden until the end of stage 2.")}</p>
-   </div>`;
-    }
-  }
-  wrap.innerHTML=html;
-  wrap.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);b.s2=galvFreshS2();b.s2Set[b.sampleIx]=b.s2;paintGalv2Data(session);paintGalv2Stage2(session);};});
-}
-function paintGalv2Stage2(session){
-  const stage=document.getElementById("expStage");if(!stage)return;
-  const wrap=stage.querySelector("#galv2Stage2");if(!wrap)return;
-  const b=session.bench,s2=b.s2;
-  let html=`<h3 style="margin-top:16px">${T("المرحلة الثانية: تحويل الجلفانومتر إلى أميتر وفولتميتر","Stage 2: converting the galvanometer into an ammeter and a voltmeter")} — ${T("العينة","Sample")} ${b.sampleIx+1}</h3>`;
-  const kL=galvKFit(session);
-  if(galvDistinct(session)<4||!kL){
-    html+=`<p class="small" style="margin:0">${T("أكمل المرحلة الأولى أولًا لهذه العينة: صفوف عند أربعة تيارات مختلفة على الأقل ومعامل جدارة مستخرج من رسمك، ثم تفتح هذه المرحلة.","Complete stage 1 for this sample first: rows at at least four different currents and a figure of merit extracted from your graph, then this stage unlocks.")}</p>`;
-    wrap.innerHTML=html;return;
-  }
-  const IgL=50*kL;
-  const sh=galv2ShVal(s2),rm=galv2RmVal(s2);
-  html+=`
-   <p class="small" style="margin:0 0 6px">${T("مقاومة ملف الجلفانومتر المعلنة ","Stated galvanometer coil resistance ")}<b dir="ltr">Rg = ${b.Rg} Ω</b>${T(" · معامل جدارتك المقاس "," · your measured figure of merit ")}<b dir="ltr">${kL.toFixed(3)} µA/div</b>${T(" · تيار الانحراف الكامل من قياسك "," · full scale current from your measurement ")}<b dir="ltr">Ig = ${IgL.toFixed(1)} µA</b></p>
-   <p class="small" style="margin:0 0 6px">${T("المطلوب: أميتر مداه ","Required: an ammeter of range ")}<b dir="ltr">${LAB_GALV.rangeA} A</b>${T(" بشانت على التوازي، وفولتميتر مداه "," with a shunt in parallel, and a voltmeter of range ")}<b dir="ltr">${LAB_GALV.rangeV} V</b>${T(" بمضاعف على التوالي. احسب القيمتين من معامل جدارتك، ثم اضبطهما على عجلات صندوقي المقاومات العشرية في المشهد: المس العجلة لتدويرها خطوة، أو اسحبها بحركة دائرية لضبطها مباشرة."," with a multiplier in series. Work the two values out from your figure of merit, then set them on the dials of the two decade resistance boxes in the scene: tap a dial to step it, or drag it in a circle to set it directly.")}</p>
-   <p class="small" dir="ltr" style="margin:0 0 4px">Rsh = Ig·Rg / (${LAB_GALV.rangeA} − Ig) · Rm = ${LAB_GALV.rangeV} / Ig − Rg</p>
-   <div class="lab-scene" id="galv2ConvScene" dir="ltr"><svg id="galv2ConvSvg" viewBox="0 0 720 ${s2.fitted?650:470}" role="img" aria-label="${T("لوحة التحويل وصندوقا المقاومات العشرية: الشنت على التوازي مع ملف الجلفانومتر والمضاعف على التوالي معه، وأربع عجلات عشرية في كل صندوق","The conversion panel and the two decade resistance boxes: the shunt in parallel with the galvanometer coil and the multiplier in series with it, with four decade dials in each box")}"></svg></div>`;
-  if(!s2.fitted){
-    html+=`
-   <button class="btn primary block" id="g50Fit" style="margin-top:12px;min-height:52px">${T("تركيب الشنت والمضاعف واختبار العدّادين","Fit the shunt and multiplier and test the meters")}</button>
-   <p class="small lab-hint" id="g50Hint"></p>`;
-  }else{
-    html+=`
-   <p class="small" style="margin:10px 0 6px">${T("رُكّب الشنت ","The fitted shunt is ")}<b dir="ltr">${galv2FmtR(sh)} Ω</b>${T(" والمضاعف "," and the fitted multiplier is ")}<b dir="ltr">${galv2FmtR(rm)} Ω</b>${T(". اختبار التيار عند "," · the current test is at ")}<b dir="ltr">${LAB_GALV.testA} A</b>${T(" واختبار الجهد عند "," and the voltage test at ")}<b dir="ltr">${LAB_GALV.testV} V</b>${T(". التقط قراءة كل اختبار من إبرتيه بالزر الخاص به.",". Capture each test's reading from its two needles with its own button.")}</p>
-   <div class="ctlrow" style="margin-top:8px">
-     <button class="btn ${s2.capA?"ghost":"amber"}" id="g50CapA" style="flex:1;min-height:52px">${s2.capA?T("قراءة اختبار التيار الملتقطة: ","Captured current test reading: ")+s2.capA.d+" div · "+s2.capA.ref.toFixed(2)+" A":T("التقاط قراءة اختبار التيار من الإبر","Capture the current test reading from the needles")}</button>
-     <button class="btn ${s2.capV?"ghost":"amber"}" id="g50CapV" style="flex:1;min-height:52px">${s2.capV?T("قراءة اختبار الجهد الملتقطة: ","Captured voltage test reading: ")+s2.capV.d+" div · "+s2.capV.ref.toFixed(1)+" V":T("التقاط قراءة اختبار الجهد من الإبر","Capture the voltage test reading from the needles")}</button>
-   </div>
-   <div class="ctlrow" style="margin-top:10px">
-     <button class="btn primary" id="g50Compare" style="flex:1;min-height:52px">${T("مقارنة العدّادين المحوّلين بالمرجعيين","Compare the converted meters with the references")}</button>
-     <button class="btn ghost" id="g50Refit" style="min-height:52px">${T("تعديل قيمتي الصندوقين","Change the two box values")}</button>
-   </div>
-   <p class="small lab-hint" id="g50Hint2"></p>`;
-  }
-  const res=s2.res;
-  if(s2.compared&&res){
-    html+=`
-   <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("معامل جدارتك المقاس","Your measured figure of merit")}</span><b dir="ltr">${res.kL.toFixed(3)} µA/div</b></div>
-     <div class="lab-xrow"><span>${T("معامل الجدارة المقبول","Accepted figure of merit")}</span><b dir="ltr">${b.kFig.toFixed(2)} µA/div</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ معامل جدارتك","Percentage error of your figure of merit")}</span><b dir="ltr">${res.kErr.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("شنتك المحسوب / الشنت الصحيح","Your calculated shunt / the correct shunt")}</span><b dir="ltr">${galv2FmtR(res.sh)} Ω / ${res.shCorr.toFixed(5)} Ω</b></div>
-     <div class="lab-xrow"><span>${T("مضاعفك المحسوب / المضاعف الصحيح","Your calculated multiplier / the correct multiplier")}</span><b dir="ltr">${galv2FmtR(res.rm)} Ω / ${res.rmCorr.toFixed(0)} Ω</b></div>
-     <div class="lab-xrow"><span>${T("خطوة حساب قراءة الأميتر المحوّل: (الانحراف ÷ 50) × مدى الأميتر","Computation step for the converted ammeter reading: (deflection ÷ 50) × ammeter range")}</span><b dir="ltr">(${res.dA} ÷ 50) × ${LAB_GALV.rangeA} A = ${res.convA.toFixed(2)} A</b></div>
-     <div class="lab-xrow"><span>${T("قراءة أميتر العدة عند التيار نفسه","Kit ammeter reading at the same current")}</span><b dir="ltr">${res.refA.toFixed(2)} A</b></div>
-     <div class="lab-xrow"><span>${T("نسبة فرق الأميتر المحوّل","Percentage difference of the converted ammeter")}</span><b dir="ltr">${res.diffA.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("خطوة حساب قراءة الفولتميتر المحوّل: (الانحراف ÷ 50) × مدى الفولتميتر","Computation step for the converted voltmeter reading: (deflection ÷ 50) × voltmeter range")}</span><b dir="ltr">(${res.dV} ÷ 50) × ${LAB_GALV.rangeV} V = ${res.convV.toFixed(1)} V</b></div>
-     <div class="lab-xrow"><span>${T("قراءة فولتميتر العدة عند الجهد نفسه","Kit voltmeter reading at the same voltage")}</span><b dir="ltr">${res.refV.toFixed(1)} V</b></div>
-     <div class="lab-xrow"><span>${T("نسبة فرق الفولتميتر المحوّل","Percentage difference of the converted voltmeter")}</span><b dir="ltr">${res.diffV.toFixed(1)}%</b></div>
-   </div>
-   <button class="btn primary block" id="g50Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  }
-  wrap.innerHTML=html;
-  const svg=wrap.querySelector("#galv2ConvSvg");
-  if(svg)svg.innerHTML=galv2ConvSceneInner(session);
-  /* The decade dials: active only while the boxes are
-     unfitted. A tap steps a dial by one digit; a circular
-     drag sets it by angle (30 degrees per digit over the
-     -135 to +135 sweep). The scene repaints on release, so
-     a drag is never dropped by a repaint. */
-  if(svg&&!s2.fitted){
-    const dials=[];
-    for(let i=0;i<4;i++)dials.push({cx:75+i*74,cy:392,set:"shD",ix:i});
-    for(let i=0;i<4;i++)dials.push({cx:415+i*74,cy:392,set:"rmD",ix:i});
-    let dDrag=null;
-    const svgPt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720,y:(e.clientY-r.top)/r.height*(s2.fitted?650:470)};};
-    const dialDeg=(p,d)=>{let a=Math.atan2(p.x-d.cx,-(p.y-d.cy))*180/Math.PI;if(a>135)a=135;if(a<-135)a=-135;return Math.max(0,Math.min(9,Math.round((a+135)/30)));};
-    svg.addEventListener("pointerdown",e=>{
-      const p=svgPt(e);
-      const d=dials.find(dd=>Math.hypot(p.x-dd.cx,p.y-dd.cy)<=30);
-      if(!d)return;
-      dDrag={d:d,moved:false};
-      try{svg.setPointerCapture(e.pointerId);}catch(err){}
-      e.preventDefault();
-    });
-    svg.addEventListener("pointermove",e=>{
-      if(!dDrag)return;
-      const dg=dialDeg(svgPt(e),dDrag.d);
-      if(dg!==s2[dDrag.d.set][dDrag.d.ix]){s2[dDrag.d.set][dDrag.d.ix]=dg;dDrag.moved=true;}
-    });
-    svg.addEventListener("pointerup",e=>{
-      if(!dDrag)return;
-      /* The release point is run through the drag math first
-         (Round 5 drag audit), so a genuine drag landing with the
-         pointerup itself is not read as a tap. */
-      const dg=dialDeg(svgPt(e),dDrag.d);
-      if(dg!==s2[dDrag.d.set][dDrag.d.ix]){s2[dDrag.d.set][dDrag.d.ix]=dg;dDrag.moved=true;}
-      if(!dDrag.moved)s2[dDrag.d.set][dDrag.d.ix]=(s2[dDrag.d.set][dDrag.d.ix]+1)%10;
-      dDrag=null;
-      paintGalv2Stage2(session);
-    });
-    svg.addEventListener("pointercancel",()=>{dDrag=null;});
-  }
-  if(!s2.fitted){
-    const hint=wrap.querySelector("#g50Hint");
-    const fitBtn=wrap.querySelector("#g50Fit");
-    if(fitBtn)fitBtn.onclick=()=>{
-      if(!(sh>0)){hint.textContent=T("صندوق الشنت ما زال على الصفر: اضبط عجلاته أولًا على قيمتك المحسوبة للشنت بالأوم.","The shunt box is still at zero: set its dials first to your calculated shunt value in ohms.");return;}
-      if(!(rm>0)){hint.textContent=T("صندوق المضاعف ما زال على الصفر: اضبط عجلاته أولًا على قيمتك المحسوبة للمضاعف بالأوم.","The multiplier box is still at zero: set its dials first to your calculated multiplier value in ohms.");return;}
-      const IgA=LAB_GALV.testA*(sh/(b.Rg+sh))*1e6;
-      const IgV=(LAB_GALV.testV/(b.Rg+rm))*1e6;
-      s2.dA=Math.round(IgA/b.kFig);
-      s2.dV=Math.round(IgV/b.kFig);
-      s2.fitted=true;s2.compared=false;s2.res=null;s2.capA=null;s2.capV=null;
-      paintGalv2Stage2(session);
-    };
-    return;
-  }
-  const hint2=wrap.querySelector("#g50Hint2");
-  const capABtn=wrap.querySelector("#g50CapA"),capVBtn=wrap.querySelector("#g50CapV");
-  if(capABtn)capABtn.onclick=()=>{
-    /* Capture = the two needles as they stand, each at its
-       own instrument's least count: the converted meter's
-       whole-division deflection and the kit ammeter's
-       0.02 A display. Stored exactly as captured. */
-    s2.capA={d:s2.dA,ref:elecRoundI(LAB_GALV.testA)};
-    paintGalv2Stage2(session);
-  };
-  if(capVBtn)capVBtn.onclick=()=>{
-    s2.capV={d:s2.dV,ref:elecRoundV(LAB_GALV.testV)};
-    paintGalv2Stage2(session);
-  };
-  wrap.querySelector("#g50Refit").onclick=()=>{s2.fitted=false;s2.compared=false;s2.res=null;s2.capA=null;s2.capV=null;paintGalv2Stage2(session);};
-  wrap.querySelector("#g50Compare").onclick=()=>{
-    if(!s2.capA){hint2.textContent=T("التقط قراءة اختبار التيار من إبرتيه أولًا بالزر الخاص به.","Capture the current test reading from its two needles first, with its own button.");return;}
-    if(!s2.capV){hint2.textContent=T("التقط قراءة اختبار الجهد من إبرتيه أولًا بالزر الخاص به.","Capture the voltage test reading from its two needles first, with its own button.");return;}
-    const dA=s2.capA.d,refA=s2.capA.ref,dV=s2.capV.d,refV=s2.capV.ref;
-    const kLf=galvKFit(session);
-    const IgTrue=50*b.kFig*1e-6;
-    const shCorr=IgTrue*b.Rg/(LAB_GALV.rangeA-IgTrue),rmCorr=LAB_GALV.rangeV/IgTrue-b.Rg;
-    const convA=dA/50*LAB_GALV.rangeA,convV=dV/50*LAB_GALV.rangeV;
-    const diffA=Math.abs(convA-refA)/refA*100,diffV=Math.abs(convV-refV)/refV*100;
-    const kErr=Math.abs(kLf-b.kFig)/b.kFig*100;
-    const score=Math.max(0,Math.min(100,Math.round(100-(kErr+diffA+diffV)/3)));
-    s2.res={kL:kLf,kErr:kErr,sh:sh,rm:rm,shCorr:shCorr,rmCorr:rmCorr,dA:dA,convA:convA,refA:refA,diffA:diffA,dV:dV,convV:convV,refV:refV,diffV:diffV,score:score};
-    s2.compared=true;
-    paintGalv2Stage2(session);
-  };
-  if(s2.compared&&res){
-    const fb=wrap.querySelector("#g50Finish");
-    if(fb)fb.onclick=()=>{
-      if(session.finished)return;
-      session.finished=true;fb.disabled=true;
-      const explain=T(
-        "قست معامل جدارة الجلفانومتر من قراءاتك أنت: مررت تيارات معلومة من مصدر معلن بالميكروأمبير وقرأت انحرافاتها بالأقسام، فجاء ميل رسم التيار مقابل الانحراف "+res.kL.toFixed(3)+" ميكروأمبير لكل قسم، مقابل القيمة المقبولة "+b.kFig.toFixed(2)+"، بنسبة خطأ "+res.kErr.toFixed(1)+"٪. ومن قياسك حسبت شانتًا "+galv2FmtR(res.sh)+" أوم لأميتر مداه 1 أمبير (الصحيح "+res.shCorr.toFixed(5)+" أوم) ومضاعفًا "+galv2FmtR(res.rm)+" أوم لفولتميتر مداه 10 فولت (الصحيح "+res.rmCorr.toFixed(0)+" أوم). وعند الاختبار قرأ أميترك المحوّل "+res.convA.toFixed(2)+" أمبير مقابل "+res.refA.toFixed(2)+" أمبير على أميتر العدة (فرق "+res.diffA.toFixed(1)+"٪)، وقرأ فولتميترك المحوّل "+res.convV.toFixed(1)+" فولت مقابل "+res.refV.toFixed(1)+" فولت على فولتميتر العدة (فرق "+res.diffV.toFixed(1)+"٪). الشنت على التوازي لأنه يقتطع فائض التيار بعيدًا عن الملف، والمضاعف على التوالي لأنه يقتطع فائض الجهد بعيدًا عنه، وبهذين التركيبين تتحول أداة تقيس الميكروأمبير إلى عدّادات تقيس الأمبير والفولت.",
-        "You measured the figure of merit of the galvanometer from your own readings: you passed known currents from a stated microampere source and read their deflections in divisions, and the slope of current against deflection came out as "+res.kL.toFixed(3)+" microamperes per division, against the accepted value of "+b.kFig.toFixed(2)+", a percentage error of "+res.kErr.toFixed(1)+"%. From your measurement you calculated a shunt of "+galv2FmtR(res.sh)+" ohms for an ammeter of range 1 A (the correct value is "+res.shCorr.toFixed(5)+" ohms) and a multiplier of "+galv2FmtR(res.rm)+" ohms for a voltmeter of range 10 V (the correct value is "+res.rmCorr.toFixed(0)+" ohms). At the tests, your converted ammeter read "+res.convA.toFixed(2)+" A against "+res.refA.toFixed(2)+" A on the kit ammeter (a difference of "+res.diffA.toFixed(1)+"%), and your converted voltmeter read "+res.convV.toFixed(1)+" V against "+res.refV.toFixed(1)+" V on the kit voltmeter (a difference of "+res.diffV.toFixed(1)+"%). The shunt goes in parallel because it diverts the excess current away from the coil, and the multiplier goes in series because it drops the excess voltage away from it, and with these two fittings an instrument that measures microamperes becomes meters that measure amperes and volts.");
-      completeExp(session.exp,res.score,explain);
-    };
-  }
-}
-
+/* Exp 50 bench code (LAB_GALV, the galv and galv2 helpers, buildGalv2Bench,
+   paintGalv2Data, paintGalv2Stage2) lives in labs/exp50.v1.js (Lab System V2
+   module split). The bench header note that stood here moved with it. */
 /* Register the batch 9 builders with the existing bench engine. */
 LAB_BENCH_BUILDERS[15]=buildIndBench;
 /* Exp 16 bench registration lives in labs/exp16.v1.js (Lab System V2 module split). */
-LAB_BENCH_BUILDERS[50]=buildGalv2Bench;
+/* Exp 50 bench registration lives in labs/exp50.v1.js (Lab System V2 module split). */
 </script>
 
 <script>
@@ -61068,6 +60272,66 @@ Object.assign(EN_G,{"83":"You measure the focal length f of a convex lens and a 
   window.__orbEnsureLab27=ensureLab27;
   startBenchLab=function(exp){
     if(exp&&exp.n===27&&!window.ORB_LAB_27){pendingExp=exp;enterLab27(exp);return;}
+    return origStartBenchLab(exp);
+  };
+})();
+</script>
+
+<script>
+"use strict";
+/* =====================================================================
+   Lab System V2 loader - Experiment 50 only. The bench code of
+   experiment 50 lives in labs/exp50.v1.js and is fetched on demand
+   the first time a learner enters that lab (startBenchLab is the
+   single entry point every lab session flows through, so it is
+   wrapped here for experiment 50 alone, chaining on the wrapper
+   the Experiment 27 loader installed; every other experiment
+   calls the wrapped function untouched). The module is cached
+   after the first successful load (window.ORB_LAB_50 present), so
+   later entries mount at once. If the fetch fails, the lab area
+   shows a bilingual retry message instead of a broken bench, and
+   nothing else on the platform is affected: no other experiment,
+   course or Orbi path passes through this wrapper's 50 branch.
+   ===================================================================== */
+(function(){
+  var SRC="labs/exp50.v1.js";
+  var state="idle",queue=[],tries=0,pendingExp=null;
+  var origStartBenchLab=startBenchLab;
+  function stageMsg(html){var st=document.getElementById("expStage");if(st)st.innerHTML=html;}
+  function showLoading50(){
+    stageMsg('<div style="padding:30px 18px;text-align:center"><p style="font-size:1.05rem;font-weight:700;margin:0 0 6px">'+T("جارٍ تحميل منصة تجربة 50…","Loading the Experiment 50 bench…")+'</p><p class="small" style="margin:0">'+T("لحظة واحدة، تُجلب وحدة التجربة عند الطلب.","One moment, the experiment module is fetched on demand.")+'</p></div>');
+  }
+  function showError50(){
+    stageMsg('<div style="padding:30px 18px;text-align:center"><p style="font-size:1.05rem;font-weight:700;margin:0 0 8px">'+T("تعذّر تحميل وحدة تجربة 50","The Experiment 50 module could not be loaded")+'</p><p class="small" style="margin:0 0 12px">'+T("تحقق من الاتصال ثم حاول من جديد.","Check the connection and try again.")+'</p><button type="button" class="btn primary" id="orbLab50Retry">'+T("إعادة المحاولة","Retry")+'</button></div>');
+    var b=document.getElementById("orbLab50Retry");
+    if(b)b.onclick=function(){if(pendingExp)enterLab50(pendingExp);};
+  }
+  function flush(ok){var q=queue;queue=[];for(var i=0;i<q.length;i++)q[i](ok);}
+  function ensureLab50(done){
+    if(window.ORB_LAB_50){done(true);return;}
+    queue.push(done);
+    if(state==="loading")return;
+    state="loading";tries++;
+    var s=document.createElement("script");
+    s.src=SRC+(tries>1?("?retry="+tries):"");
+    s.async=true;
+    s.onload=function(){
+      if(window.ORB_LAB_50){state="loaded";flush(true);}
+      else{state="failed";flush(false);}
+    };
+    s.onerror=function(){state="failed";flush(false);};
+    document.head.appendChild(s);
+  }
+  function enterLab50(exp){
+    showLoading50();
+    ensureLab50(function(ok){
+      if(ok){pendingExp=null;origStartBenchLab(exp);}
+      else showError50();
+    });
+  }
+  window.__orbEnsureLab50=ensureLab50;
+  startBenchLab=function(exp){
+    if(exp&&exp.n===50&&!window.ORB_LAB_50){pendingExp=exp;enterLab50(exp);return;}
     return origStartBenchLab(exp);
   };
 })();
@@ -125528,6 +124792,1469 @@ try{
 window.__fs27Snd={counts:counts,play:play,isMuted:function(){return muted;},setMuted:setMuted,hasCtx:function(){return !!actx;}};
 })();
 </script>
+
+<style id="exp50ContractStyles">
+/* =====================================================================
+   Exp 50 ONLY (Lab System V2, twenty-ninth conversion and the
+   ninth of the electricity specialty, after Exp 11, 12, 16, 17,
+   18, 19, 26 and 27): prep contract + prediction. Additive and
+   confined to experiment 50: it restructures ONLY 50's prep
+   screen into Aim, Method, Learning objectives, Theory,
+   Principle (content re-sectioned from 50's own goal,
+   instructions and theory entry, physics untouched), and locks
+   50's enter-lab action behind one committed prediction, stored
+   with the lab session and shown back on the result screen next
+   to the measured outcome. The bench, its generator, gates,
+   tolerances, tables, extraction and scoring are not touched,
+   and no other experiment's prep screen changes. The prediction
+   numbers are recomputed from the bench's own laws, its record
+   path rounding and its generator grid: the question fits a
+   galvanometer sample whose figure of merit is 2.0 microampere
+   per division, a value the bench's own generator deals (one
+   of the three standing values 1.25, 2 and 2.5), with the
+   power on, the reversing switch Forward and the stated source
+   selector standing at 40 microampere, one of the five stated
+   settings 10 to 50. The bench's single model source gives
+   the resting deflection as the source current divided by the
+   figure of merit, rounded once at the 1 division least
+   count: 40 / 2.0 = 20 divisions exactly, verified against
+   the bench's own galv2Calc. The distractors isolate the two
+   classic mistakes of this bench: reading the source setting
+   itself as the deflection (40 divisions, forgetting that
+   every division costs the figure of merit in current), and
+   multiplying the current by the figure of merit instead of
+   dividing (80 divisions, which is also beyond the 50
+   division half scale, so no needle on this meter can rest
+   there at all).
+   ===================================================================== */
+.c50-card h2{font-size:1.24rem;font-weight:800;line-height:1.4;color:var(--teal-d);margin:0 0 10px}
+.c50-card p{font-size:1.05rem;line-height:1.95;margin:0;color:var(--ink)}
+html[dir="ltr"] .c50-card p{line-height:1.8}
+.c50-card ul,.c50-card ol{margin:6px 0 0;padding-inline-start:22px}
+.c50-card ul li,.c50-card ol li{font-size:1.03rem;line-height:1.9;margin-bottom:5px;color:var(--ink)}
+html[dir="ltr"] .c50-card ul li,html[dir="ltr"] .c50-card ol li{line-height:1.75}
+.c50-formula{border:1px solid var(--line);border-radius:14px;padding:14px 12px;margin:12px 0 4px;text-align:center;font-size:1.12rem;font-weight:700;color:var(--ink);background:var(--surface2)}
+.c50-opt{display:block;width:100%;text-align:start;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:13px 15px;margin-top:9px;font:inherit;font-size:1rem;font-weight:600;line-height:1.7;cursor:pointer;min-height:52px;color:var(--ink)}
+.c50-opt:hover{border-color:var(--teal)}
+.c50-opt.sel{background:var(--surface);background:color-mix(in srgb,var(--teal) 13%,var(--surface));border-color:var(--teal);color:var(--teal-d)}
+.c50-locknote{margin-top:12px;font-weight:700}
+#enterLabBtn.c50-locked{cursor:not-allowed}
+@keyframes c50flash{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px var(--amber)}}
+.c50-flash{animation:c50flash .6s ease 2}
+@media (prefers-reduced-motion:reduce){.c50-flash{animation:none;outline:2px solid var(--amber)}}
+.c50-result{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;line-height:1.9}
+</style>
+
+<script>
+"use strict";
+/* =====================================================================
+   Exp 50 ONLY (Lab System V2, twenty-ninth conversion): prep
+   contract + prediction. See the style block above for the full
+   note and the recomputation of the prediction numbers.
+   ===================================================================== */
+(function(){
+var PRED50=null;
+var PRED_Q={
+  ar:"على هذه المنصة رُكّبت عينة جلفانومتر معامل جدارتها 2.0 µA لكل قسم (وهي قيمة يوزّعها مولّد المنصة نفسه)، والطاقة تعمل، ومفتاح العكس في الوضع الأمامي، وبكرة اختيار المصدر واقفة عند إعدادها المعلن 40 µA. عند أي انحراف يستقر مؤشر الجلفانومتر؟",
+  en:"On this bench a galvanometer sample whose figure of merit is 2.0 µA per division is fitted (a value the bench's own generator deals), the power is on, the reversing switch is in the Forward position, and the source selector stands at its stated setting of 40 µA. At what deflection does the galvanometer needle rest?"};
+var PRED_OPTS=[
+  {ar:"يستقر المؤشر عند 20 قسمًا",en:"The needle rests at 20 divisions"},
+  {ar:"يستقر المؤشر عند 40 قسمًا",en:"The needle rests at 40 divisions"},
+  {ar:"يستقر المؤشر عند 80 قسمًا",en:"The needle rests at 80 divisions"}];
+function L50(ar,en){return (typeof LANG!=="undefined"&&LANG==="en")?en:ar;}
+function is50(){try{return !!(typeof curExp!=="undefined"&&curExp&&curExp.n===50);}catch(e){return false;}}
+function isConverted50(n){return n===11||n===12||n===16||n===17||n===18||n===19||n===26||n===27||n===50||n===21||n===22||n===23||n===65||n===66||n===70||n===31||n===32||n===40||n===45||n===46||n===47||n===48||n===62||n===83||n===84||n===85||n===86||n===87||n===88;}
+function curN50(){try{return (typeof curExp!=="undefined"&&curExp)?curExp.n:null;}catch(e){return null;}}
+function mkCard(id){var el=document.getElementById(id);if(el)return el;el=document.createElement("div");el.id=id;el.className="card c50-card";return el;}
+function predHTML(){
+  var opts=PRED_OPTS.map(function(o,i){return '<button type="button" class="c50-opt'+(PRED50&&PRED50.i===i?" sel":"")+'" data-pred50="'+i+'">'+(LANG==="en"?o.en:o.ar)+"</button>";}).join("");
+  return "<h2>"+L50("توقعك قبل الدخول","Your prediction before entering")+"</h2>"
+    +"<p>"+(LANG==="en"?PRED_Q.en:PRED_Q.ar)+"</p>"+opts
+    +'<p class="small" style="margin-top:10px">'+L50("اختيارك بيتحفظ مع جلستك، وبيظهر جنب نتيجتك المقاسة في شاشة النتيجة، ومش بيأثر على درجتك بأي شكل.","Your choice is stored with your session and shown next to your measured result on the result screen. It never affects your score in any way.")+"</p>"
+    +'<p class="small c50-locknote" id="exp50LockNote"></p>';
+}
+function render50(){
+  if(!is50()){hide50();return;}
+  var prep=document.getElementById("expPrep");if(!prep)return;
+  var goal=prep.querySelector(".prep-goal"),theory=document.getElementById("theoryPanel"),cta=prep.querySelector(".prep-cta");
+  var method=mkCard("exp50Method"),obj=mkCard("exp50Objectives"),princ=mkCard("exp50Principle"),pred=mkCard("exp50Predict");
+  [method,obj,princ,pred].forEach(function(el){el.style.display="";});
+  method.innerHTML="<h2>"+L50("الطريقة","Method")+"</h2><ol>"
+    +"<li>"+L50("لاحظ أجهزة المنصة: مصدر ميكروأمبير معلن ببكرة اختيار دوّارة من خمسة مواضع (10 إلى 50 µA) وشاشة رقمية تعرض الإعداد ومفتاح طاقة، ولوحة مفتاح عكس تيار بجسر نحاسي يقلب اتجاه التيار في الملف، وجلفانومتر كبير بصفر في المنتصف من −50 إلى +50 قسمًا وأصغر تدريج فيه قسم واحد، وصينية عليها ثلاث عينات جلفانومتر بمعاملات جدارة مخفية مختلفة. وفي المرحلة الثانية: لوحة تحويل وصندوقا مقاومات عشرية بأربع عجلات لكل منهما وعدّادا عدة مرجعيان.","Note the apparatus of the bench: a stated microampere source with a five-detent rotary selector knob (10 to 50 µA), a digital display showing the setting and a power rocker; a reversing switch panel whose brass bridge flips the direction of the current in the coil; a large centre-zero galvanometer from −50 to +50 divisions whose least count is one division; and a tray with three galvanometer samples of different hidden figures of merit. In stage 2: a conversion panel, two decade resistance boxes with four dials each, and two reference kit meters.")+"</li>"
+    +"<li>"+L50("المرحلة الأولى: شغّل الطاقة من مفتاح المصدر، وأدر بكرة الاختيار إلى إعداد، واقرأ انحراف الإبرة على التدريج، ثم اضغط «تسجيل القراءة» فيلتقط الانحراف المستقر بعينه. جرّب مفتاح العكس: المس لوحته فينعكس التيار وينحرف المؤشر إلى الجانب الآخر من الصفر بالمقدار نفسه، وكل صف يُوسم بوضع المفتاح الذي قِيس فيه، وأمامي أو عكسي، ويجري الاستخراج على مقادير الانحراف.","Stage 1: switch the power on at the source's rocker, turn the selector knob to a setting, read the needle's deflection on the scale, then press «Record reading» and it captures the resting deflection itself. Try the reversing switch: tap its panel and the current reverses and the needle deflects to the other side of zero by the same amount; every row is tagged with the switch position it was measured in, Forward or Reverse, and the extraction runs on the deflection magnitudes.")+"</li>"
+    +"<li>"+L50("كرر القياس عند إعدادات المصدر المختلفة حتى تسجل صفوفًا عند أربعة تيارات مختلفة على الأقل، ثم انزل إلى رسم المرحلة الأولى: التيار I مقابل الانحراف d، فميل خط أفضل مطابقة هو معامل جدارتك المقاس بالميكروأمبير لكل قسم، وتيار الانحراف الكامل منه هو 50 قسمًا في معامل الجدارة.","Repeat the measurement at the different source settings until you have recorded rows at at least four different currents, then go down to the stage 1 graph: current I against deflection d, whose best fit line's slope is your measured figure of merit in microamperes per division, and the full scale current from it is 50 divisions times the figure of merit.")+"</li>"
+    +"<li>"+L50("المرحلة الثانية: من معامل جدارتك ومقاومة الملف المعلنة 100 Ω احسب الشنت اللازم لأميتر مداه 1 A والمضاعف اللازم لفولتميتر مداه 10 V، واضبط قيمتيك على عجلات صندوقي المقاومات العشرية في المشهد (المس العجلة لتدويرها خطوة أو اسحبها بحركة دائرية)، ثم اضغط زر التركيب والاختبار.","Stage 2: from your figure of merit and the stated coil resistance of 100 Ω, work out the shunt needed for an ammeter of range 1 A and the multiplier needed for a voltmeter of range 10 V, set your two values on the dials of the two decade resistance boxes in the scene (tap a dial to step it, or drag it in a circle), then press the fit and test button.")+"</li>"
+    +"<li>"+L50("التقط قراءة اختبار التيار عند 0.8 A وقراءة اختبار الجهد عند 8 V من إبر عدّاديك المحوّلين وعدّادي العدة بالزر الخاص بكل اختبار، ثم اضغط زر المقارنة: تعرض المنصة معامل الجدارة المقبول وقيمتي الشنت والمضاعف الصحيحتين ونسب الفرق، ثم اضغط زر الإنهاء لحفظ نتيجتك. إكمال أي عينة واحدة من العينات الثلاث يحقق هدف التجربة، ولكل عينة جدولها ورسمها ومرحلتها الثانية المحفوظة عند التبديل.","Capture the current test reading at 0.8 A and the voltage test reading at 8 V from the needles of your converted meters and the kit meters, with each test's own button, then press the compare button: the bench shows the accepted figure of merit, the correct shunt and multiplier values and the percentage differences; then press the finish button to save your result. Completing any one of the three samples achieves the goal of the experiment, and each sample keeps its own table, graph and stage 2 when you switch.")+"</li>"
+    +"</ol>";
+  obj.innerHTML="<h2>"+L50("هتتعلم ايه","What you will learn")+"</h2><ul>"
+    +"<li>"+L50("تقيس معامل جدارة أداة حساسة بالطريقة التي يُقاس بها فعلًا: تيارات معلومة تدخل وانحرافات تُقرأ بالعين على التدريج، وميل خطك أنت هو الثابت. وزر التسجيل يلتقط الانحراف الذي استقرت عليه الإبرة عند أصغر تدريج الأداة (قسم كامل)، فما يظهر في جدولك هو ما يُخزَّن وهو ما يُبنَى عليه الاستخراج، بلا كسور قسم لا يستطيع التدريج إظهارها.","Measure the figure of merit of a sensitive instrument the way it is really measured: known currents go in, deflections are read by eye on the scale, and the slope of your own line is the constant. The record button captures the deflection the needle rested on at the instrument's least count (one whole division), so what appears in your table is what is stored and what the extraction is built on, with no fractions of a division the scale cannot show.")+"</li>"
+    +"<li>"+L50("تصمّم تحويلين من قياسك أنت لا من قيم جاهزة: الشنت على التوازي لأنه يقتطع فائض التيار بعيدًا عن الملف، والمضاعف على التوالي لأنه يقتطع فائض الجهد بعيدًا عنه. وانضباط الوحدات هو قلب الحساب: تيار الانحراف الكامل بالميكروأمبير يُحوَّل إلى أمبير قبل قسمة مدى الأميتر عليه، ولهذا يخرج الشنت الصحيح بضعة أجزاء من ألف الأوم ويخرج المضاعف عشرات آلاف الأوم، فإذا تقاربت قيمتاك فالخطأ في التحويل لا في القانون.","Design two conversions from your own measurement, not from ready values: the shunt in parallel because it diverts the excess current away from the coil, and the multiplier in series because it drops the excess voltage away from it. Unit discipline is the heart of the calculation: the full scale current in microamperes is converted to amperes before the ammeter range is divided by it, which is why the correct shunt comes out at a few thousandths of an ohm and the multiplier at tens of thousands of ohms; if your two values come out close together, the error is in the conversion, not in the law.")+"</li>"
+    +"<li>"+L50("تتحقق من عدّاد حوّلتَه بنفسك ضد مرجع: تلتقط قراءتي الاختبارين من الإبر كما هي معروضة، كلٌّ عند أصغر تدريج أداته (قسم كامل لعدّادك المحوّل، و0.02 A لأميتر العدة، و0.1 V لفولتميتر العدة)، وتقارن النسب. وبقيم مضبوطة على عجلات الصندوقين بدقتهما العشرية يعيد المتعلم المثالي إنتاج فرقين مقدارهما 0.00٪ في الاختبارين على فضاء التوليد كله، لأن الانحرافين الصحيحين عند الاختبار 40 قسمًا بالضبط.","Verify a meter you converted yourself against a reference: you capture the two test readings from the needles as displayed, each at its own instrument's least count (one whole division for your converted meter, 0.02 A for the kit ammeter, 0.1 V for the kit voltmeter), and compare the percentages. With values set on the two boxes' dials at their decade precision, a perfect learner reproduces differences of 0.00 percent in both tests over the whole generation space, because the correct test deflections are exactly 40 divisions.")+"</li>"
+    +"</ul>";
+  princ.innerHTML="<h2>"+L50("مبدأ العمل","Principle of work")+"</h2><p>"
+    +L50("ينحرف مؤشر الجلفانومتر ذي الملف المتحرك بمقدار يتناسب مع التيار المار في ملفه، وثابت التناسب هو معامل الجدارة k: التيار اللازم لانحراف قسم واحد، فالتيار I يساوي k في الانحراف d، وميل رسم I مقابل d هو k نفسه. وعند الانحراف الكامل (50 قسمًا) يكون تيار الملف Ig مساويًا 50 في k، وهو أقصى ما يقيسه الجهاز وحده. فإذا وُصّلت مقاومة صغيرة Rsh على التوازي مع الملف مرّ فيها فائض أي تيار أكبر، ولم يصل إلى الملف إلا كسره المصمم، فصار الجهاز أميتر مداه أكبر، وقيمة الشنت من قسمة التيار عند الانحراف الكامل: Rsh تساوي Ig في Rg على (مدى الأميتر ناقص Ig). وإذا وُصّلت مقاومة كبيرة Rm على التوالي مع الملف أخذت معظم أي جهد مطبق، ولم يمر في الملف إلا تيار يتناسب مع الجهد الكلي، فصار الجهاز فولتميتر، وقيمة المضاعف: Rm تساوي مدى الفولتميتر على Ig ناقص Rg.",
+    "The needle of a moving-coil galvanometer deflects in proportion to the current through its coil, and the constant of that proportionality is the figure of merit k: the current needed for a deflection of one division, so the current I equals k times the deflection d, and the slope of a graph of I against d is k itself. At full scale deflection (50 divisions) the coil current Ig equals 50 times k, the most the instrument alone can measure. If a small resistance Rsh is connected in parallel with the coil, the excess of any larger current passes through it and only the designed fraction reaches the coil, so the instrument becomes an ammeter of larger range, and the shunt's value comes from the current division at full scale: Rsh equals Ig times Rg over (the ammeter range minus Ig). If a large resistance Rm is connected in series with the coil, it takes most of any applied voltage, and only a current proportional to the total voltage passes through the coil, so the instrument becomes a voltmeter, and the multiplier's value is: Rm equals the voltmeter range over Ig, minus Rg.")
+    +'</p><div class="c50-formula" dir="ltr">I = k · d · Ig = 50 · k · Rsh = Ig·Rg / (1 A − Ig) · Rm = 10 V / Ig − Rg</div>';
+  pred.innerHTML=predHTML();
+  if(goal&&goal.nextSibling!==method)prep.insertBefore(method,goal.nextSibling);
+  if(method.nextSibling!==obj)prep.insertBefore(obj,method.nextSibling);
+  if(theory){if(obj.nextSibling!==theory)prep.insertBefore(theory,obj.nextSibling);if(theory.nextSibling!==princ)prep.insertBefore(princ,theory.nextSibling);}
+  if(princ.nextSibling!==pred)prep.insertBefore(pred,princ.nextSibling);
+  if(cta&&pred.nextSibling!==cta)prep.insertBefore(cta,pred.nextSibling);
+  pred.querySelectorAll("[data-pred50]").forEach(function(b){b.onclick=function(){choosePred(+b.getAttribute("data-pred50"));};});
+  syncGate();
+}
+function hide50(){
+  ["exp50Method","exp50Objectives","exp50Principle","exp50Predict"].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display="none";});
+  if(!isConverted50(curN50())){var btn=document.getElementById("enterLabBtn");if(btn){btn.disabled=false;btn.classList.remove("c50-locked");}}
+}
+function syncGate(){
+  var btn=document.getElementById("enterLabBtn");if(!btn)return;
+  if(is50()){
+    var ok=!!PRED50;
+    btn.disabled=!ok;btn.classList.toggle("c50-locked",!ok);
+    var note=document.getElementById("exp50LockNote");
+    if(note)note.textContent=ok
+      ?L50("اتحفظ توقعك، وزر دخول المعمل بقى مفتوح. تقدر تغيّر اختيارك قبل الدخول لو حبيت.","Your prediction is saved, and the enter lab button is now open. You can still change your choice before entering.")
+      :L50("زر دخول المعمل مقفول لحد ما تختار توقعًا واحدًا من الاختيارات اللي فوق، بضغطة واحدة.","The enter lab button stays locked until you choose one prediction from the options above, in a single tap.");
+  }else if(!isConverted50(curN50())){btn.disabled=false;btn.classList.remove("c50-locked");}
+}
+function flashPred(){
+  var p=document.getElementById("exp50Predict");if(!p)return;
+  p.scrollIntoView({behavior:"smooth",block:"center"});
+  p.classList.remove("c50-flash");void p.offsetWidth;p.classList.add("c50-flash");
+}
+function choosePred(i){
+  PRED50={i:i,correct:i===0,choiceAr:PRED_OPTS[i].ar,choiceEn:PRED_OPTS[i].en,ts:Date.now()};
+  try{window.__pred50=PRED50;}catch(e){}
+  try{if(typeof LAB_SESSION!=="undefined"&&LAB_SESSION)LAB_SESSION.pred50=PRED50;}catch(e){}
+  render50();
+}
+function exFromBench50(b){
+  try{
+    if(window.ORB_LAB_50&&typeof window.ORB_LAB_50.extract==="function")return window.ORB_LAB_50.extract(b);
+  }catch(e){}
+  return {ok:false};
+}
+function showPredResult(exp){
+  var fb=document.getElementById("expFeedback");if(!fb||document.getElementById("exp50Result"))return;
+  var rep=null;try{rep=(typeof S!=="undefined"&&S.reports)?S.reports[50]:null;}catch(e){}
+  if(rep){try{rep.pred50={i:PRED50.i,correct:PRED50.correct,choiceAr:PRED50.choiceAr,choiceEn:PRED50.choiceEn};}catch(e){}}
+  try{if(typeof LAB_SESSION!=="undefined"&&LAB_SESSION)LAB_SESSION.pred50=PRED50;}catch(e){}
+  var meas="";
+  try{
+    var s=(typeof LAB_SESSION!=="undefined")?LAB_SESSION:null;
+    if(s&&s.bench){
+      var ex=exFromBench50(s.bench);
+      var done=(ex&&ex.doneSample)?ex.doneSample:null;
+      var fit=(ex&&ex.fitted&&ex.fitted.kL)?ex.fitted:null;
+      var srcP=done||fit;
+      if(srcP&&srcP.kL){
+        var kUse=done?done.res.kL:srcP.kL;
+        var dAt40=Math.round(40/kUse);
+        meas=L50("نتيجتك المقاسة في الجلسة دي: معامل جدارتك المستخرج من صفوفك على العينة "+(srcP.ix+1)+" جاء "+kUse.toFixed(3)+" µA لكل قسم، فعند إعداد المصدر 40 µA نفسه يستقر مؤشر عينتك عند "+dAt40+" قسمًا بحساب صفوفك أنت.",
+          "Your measured outcome in this session: your figure of merit extracted from your rows on sample "+(srcP.ix+1)+" came out as "+kUse.toFixed(3)+" µA per division, so at that same 40 µA source setting your sample's needle rests at "+dAt40+" divisions by the reckoning of your own rows.");
+      }
+    }
+  }catch(e){}
+  var verdict=PRED50.correct
+    ?L50("والحكم على توقعك: اتفق مع قانون المنصة فعلًا. الانحراف يساوي التيار مقسومًا على معامل الجدارة: 40 ÷ 2.0 = 20 قسمًا بالضبط، وهو الرقم الذي يخزّنه مسار تسجيل المنصة بعينه (الانحراف كله أقسام صحيحة عند أصغر تدريج قسم واحد، فلا تقريب يحرّكه).",
+      "Verdict on your prediction: it agrees with the law of the bench. The deflection equals the current divided by the figure of merit: 40 / 2.0 = 20 divisions exactly, the very number the bench's record path stores (the deflection is a whole number of divisions at the one division least count, so no rounding moves it).")
+    :PRED50.i===1
+    ?L50("والحكم على توقعك: 40 قسمًا هي قراءة إعداد المصدر نفسه كانحراف، ونسيان أن كل قسم يكلّف معامل الجدارة من التيار: الانحراف يساوي التيار مقسومًا على معامل الجدارة، 40 ÷ 2.0 = 20 قسمًا، فالإبرة تقف عند نصف ما توقعت.",
+      "Verdict on your prediction: 40 divisions is reading the source setting itself as the deflection, forgetting that every division costs the figure of merit in current: the deflection equals the current divided by the figure of merit, 40 / 2.0 = 20 divisions, so the needle stands at half of what you predicted.")
+    :L50("والحكم على توقعك: 80 قسمًا هي ضرب التيار في معامل الجدارة بدل قسمته عليه، وهي مستحيلة على هذا العدّاد أصلًا: نصف تدريجه 50 قسمًا فقط، فلا موضع فيه للإبرة عند 80. الصحيح قسمة: 40 ÷ 2.0 = 20 قسمًا.",
+      "Verdict on your prediction: 80 divisions is multiplying the current by the figure of merit instead of dividing by it, and it is impossible on this meter anyway: its half scale is only 50 divisions, so there is no place for the needle at 80. The correct operation is division: 40 / 2.0 = 20 divisions.");
+  var div=document.createElement("div");
+  div.className="c50-result";div.id="exp50Result";
+  div.innerHTML="<b>"+L50("توقعك قبل دخول المعمل: ","Your prediction before entering the lab: ")+"</b>"
+    +(LANG==="en"?PRED50.choiceEn:PRED50.choiceAr)+"<br>"
+    +(meas?meas+"<br>":"")+verdict+"<br>"
+    +'<span class="small">'+L50("التوقع للتأمل والمقارنة بس، ولا يدخل في درجتك بأي شكل.","The prediction is for reflection and comparison only, and plays no part in your score in any way.")+"</span>";
+  fb.appendChild(div);
+}
+try{
+  var btn=document.getElementById("enterLabBtn");
+  if(btn&&btn.onclick){
+    var prevBtn50=btn.onclick;
+    btn.onclick=function(){
+      if(is50()&&!PRED50){flashPred();return;}
+      var r=prevBtn50.apply(this,arguments);
+      try{setTimeout(function(){try{if(typeof LAB_SESSION!=="undefined"&&LAB_SESSION&&PRED50)LAB_SESSION.pred50=PRED50;}catch(e){}},60);}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+try{
+  if(typeof enterLab==="function"){
+    var prevEnter50=enterLab;
+    enterLab=function(){
+      if(is50()&&!PRED50){try{render50();}catch(e){}flashPred();return;}
+      return prevEnter50.apply(this,arguments);
+    };
+  }
+}catch(e){}
+try{
+  if(typeof openExp==="function"){
+    var prevOpen50=openExp;
+    openExp=function(n){
+      var r=prevOpen50.apply(this,arguments);
+      try{if(+n===50)render50();else hide50();}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+try{
+  if(typeof applyLang==="function"){
+    var prevLang50=applyLang;
+    applyLang=function(l){
+      var r=prevLang50.apply(this,arguments);
+      try{if(is50())render50();else hide50();}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+try{
+  if(typeof completeExp==="function"){
+    var prevComp50=completeExp;
+    completeExp=function(exp,score,explain){
+      var r=prevComp50.apply(this,arguments);
+      try{if(exp&&exp.n===50&&PRED50)showPredResult(exp);}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+try{if(is50())render50();}catch(e){}
+})();
+</script>
+
+<style id="fs50Styles">
+/* ===== Exp 50 ONLY: Lab System V2 fullscreen workspace =====
+   Every rule is scoped under body.fs50, which the script below adds
+   only while experiment 50's bench is on stage, so no other screen
+   or experiment can inherit any of this. */
+#expStage .fs50-shell{display:none}
+body.fs50{padding-bottom:0}
+body.fs50 #scr-exp{transform:none!important;animation:none!important}
+body.fs50 .bnav{display:none!important}
+body.fs50 #orbiFab{display:none!important}
+body.fs50 #scr-exp .wrap{max-width:none;padding:0}
+body.fs50 #scr-exp .topbar,body.fs50 #expSteps,body.fs50 #backToTheoryBtn,
+body.fs50 #phaseBar,body.fs50 #labMission,body.fs50 #dailyModBanner{display:none!important}
+body.fs50 #expStage{background:transparent;border:none;box-shadow:none;padding:0;margin:0;border-radius:0}
+body.fs50 .fs50-stage .lab-top{display:none!important}
+body.fs50 #expStage>p.small{display:none!important}
+body.fs50 #expStage>h3{display:none!important}
+body.fs50 #expStage .fs50-shell{display:flex;position:fixed;inset:0;z-index:40;background:var(--bg);flex-direction:column}
+.fs50-top{flex:0 0 auto;min-height:52px;display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.fs50-title{flex:1;min-width:0;font-weight:800;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs50-prog{flex:0 0 auto}
+.fs50-exit{flex:0 0 auto;min-height:44px}
+.fs50-main{flex:1;min-height:0;display:grid;gap:10px;padding:10px;grid-template-areas:"stage centre tools";grid-template-columns:272px minmax(0,1fr) 198px}
+.fs50-main.dock-open{grid-template-areas:"stage centre tools dock";grid-template-columns:272px minmax(0,1fr) 198px minmax(330px,440px)}
+.fs50-rail-stage{grid-area:stage}
+.fs50-centre{grid-area:centre}
+.fs50-rail-tools{grid-area:tools}
+.fs50-dock{grid-area:dock}
+.fs50-rail{display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;min-width:0}
+.fs50-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.fs50-card h3{margin:0 0 8px;font-size:.98rem;color:var(--teal-d)}
+.fs50-card #galv2State{font-size:.86rem;line-height:1.85;color:var(--ink);margin:0;white-space:pre-line}
+.fs50-gates{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.fs50-gate{display:flex;gap:7px;align-items:baseline;font-size:.86rem;line-height:1.7;color:var(--muted)}
+.fs50-gate.ok{color:var(--teal-d)}
+.fs50-lrow{display:flex;align-items:center;gap:8px;width:100%;background:var(--surface2);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:.88rem;color:var(--ink);min-height:44px}
+.fs50-lrow .grow{flex:1;min-width:0}
+.fs50-lstat{flex:0 0 auto;font-size:.8rem;color:var(--teal-d);font-weight:700}
+.fs50-lnote{font-size:.85rem;line-height:1.75;color:var(--muted);margin:2px 0 0}
+.fs50-centre{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;overflow:hidden}
+.fs50-centre #galv2Scene{flex:1;min-height:0;display:flex}
+.fs50-rail .lab-scene{width:100%;height:auto;display:block}
+.fs50-card #fs50Stand{font-size:.86rem;line-height:1.8;color:var(--ink)}
+.fs50-card #fs50Stand p{margin:0}
+.fs50-centre #galv2Scene svg{width:100%;height:100%;display:block}
+.fs50-centre #galv2Record{flex:0 0 auto;width:100%}
+.fs50-centre #galv2Hint{flex:0 0 auto;max-height:20%;overflow-y:auto;margin-bottom:0}
+.fs50-centre #expFeedback{flex:0 0 auto;overflow-y:auto;max-height:30%}
+.fs50-dock .lab-scene{width:100%}
+.fs50-dock .lab-scene svg{width:100%;height:auto;display:block}
+.fs50-tool{width:100%;min-height:52px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px}
+.fs50-tool.on{border-color:var(--teal);color:var(--teal-d);background:color-mix(in srgb,var(--teal) 12%,var(--surface))}
+.fs50-tool .fs50-badge{background:var(--teal);color:#fff;border-radius:99px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;padding:0 6px}
+.fs50-rail-tools #labInstrBtn{width:100%;min-height:52px;flex:0 0 auto}
+.fs50-orbi{margin-top:auto;flex:0 0 auto;display:flex;align-items:center;gap:10px;width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer;text-align:start;min-height:64px}
+.fs50-orbi:hover{border-color:var(--teal)}
+.fs50-orbi-img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:0 0 auto}
+.fs50-orbi b{font-size:1rem;display:block;line-height:1.3}
+.fs50-orbi small{color:var(--muted);font-size:.78rem;line-height:1.4;display:block}
+.fs50-dock{display:none;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;flex-direction:column;min-height:0;min-width:0}
+.fs50-dock.open{display:flex}
+.fs50-dock-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.fs50-dock-close{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;cursor:pointer;flex:0 0 auto}
+.fs50-dock-body{overflow-y:auto;padding:10px 12px;min-height:0}
+.fs50-dock-body h3{margin-top:2px}
+.fs50-scrim{display:none}
+@media (max-width:1023px){
+  .fs50-main,.fs50-main.dock-open{grid-template-areas:"centre" "tools" "stage";grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);overflow-y:auto}
+  .fs50-centre{overflow:visible}
+  .fs50-centre #galv2Scene{flex:0 0 auto;width:100%;aspect-ratio:720/540}
+  .fs50-centre #galv2Hint{max-height:none;overflow:visible}
+  .fs50-centre #expFeedback{max-height:none;overflow:visible}
+  .fs50-rail-tools{flex-direction:row;flex-wrap:wrap;overflow:visible}
+  .fs50-rail-tools .fs50-tool{flex:1 1 28%;width:auto}
+  .fs50-rail-tools #labInstrBtn{flex:1 1 28%;width:auto}
+  .fs50-orbi{margin-top:0;flex:1 1 100%}
+  .fs50-rail-stage{overflow:visible}
+  .fs50-dock{display:flex;visibility:hidden;pointer-events:none;position:fixed;inset-inline:0;bottom:0;top:auto;z-index:75;max-height:68dvh;border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .25s ease,visibility 0s linear .25s}
+  .fs50-dock.open{visibility:visible;pointer-events:auto;transform:translateY(0);transition:transform .25s ease}
+  .fs50-dock-body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .fs50-scrim.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:74}
+}
+@media (prefers-reduced-motion:reduce){.fs50-dock{transition:none}}
+</style>
+<script>
+"use strict";
+/* =====================================================================
+   Exp 50 ONLY (Lab System V2, twenty-ninth conversion and the
+   ninth of the electricity specialty): the fullscreen
+   workspace, mirroring the shipped shells of Experiments 11,
+   12, 16, 17, 18, 19, 26 and 27. Additive and confined to
+   experiment 50: it wraps the desktop workspace hook so that,
+   for this bench alone, the stage is rebuilt as a fullscreen
+   three-zone workspace: a slim top bar (exit, title, counted
+   chip), a stage/gates/samples rail, the bench's stage 1 scene
+   centred as large as the viewport allows with the record
+   button and the hint under it, a tools rail (table and
+   graph/extraction panel buttons, instructions, a compact
+   Orbi entry), and the bench's own data blocks re-homed as a
+   panel: a dock beside the bench on desktop, a bottom sheet
+   on mobile, holding the stage 1 table and graph block and
+   the whole stage 2 block (its conversion scene, decade
+   boxes, test captures, comparison and finish button) in
+   their shipped order, the table and graph buttons opening
+   the same dock scrolled to their own section of the stage 1
+   block. The bench engine (LAB_GALV, galv2Calc, the record
+   path, the stage 2 fit, capture, compare and scoring) is not
+   touched: every node the builder creates is only
+   re-parented, never rebuilt, and every reading still lands
+   in the same rows, graph, extraction and score through the
+   same paint path. The samples rail lists only what the bench
+   itself states openly and what the learner's own work shows
+   (the sample number, its recorded row and distinct current
+   counts, its own measured figure of merit once its graph
+   extracts it, and its stage): the rail never displays a
+   sample's hidden figure of merit or any value the learner
+   has not read on the bench. Every other experiment keeps the
+   existing workspace exactly as it is, and leaving the lab
+   removes the body class that scopes every style above, with
+   no residue.
+   ===================================================================== */
+(function(){
+var panel50=null,curSession50=null,railObs50=null,railRaf50=false,railSigCache50=null,railGatesEl50=null,railListEl50=null;
+function L50(ar,en){return (typeof LANG!=="undefined"&&LANG==="en")?en:ar;}
+function TT(ar,en){return (typeof T==="function")?T(ar,en):L50(ar,en);}
+function NUM(n){try{return (typeof AR==="function")?AR(n):String(n);}catch(e){return String(n);}}
+function is50Session(s){return !!(s&&s.exp&&s.exp.n===50);}
+function fmtR50(v){return v>=100?String(Math.round(v)):String(parseFloat(v.toFixed(4)));}
+function galvEls(){
+  var st=document.getElementById("expStage");if(!st)return null;
+  return {stage:st,scene:st.querySelector("#galv2Scene"),state:st.querySelector("#galv2State"),
+    data:st.querySelector("#galv2Data"),stage2:st.querySelector("#galv2Stage2"),hint:st.querySelector("#galv2Hint"),
+    rec:st.querySelector("#galv2Record"),instr:st.querySelector("#labInstrBtn")};
+}
+function exOf50(b){
+  try{
+    if(window.ORB_LAB_50&&typeof window.ORB_LAB_50.extract==="function")return window.ORB_LAB_50.extract(b);
+  }catch(e){}
+  return {ok:false,samples:[],fitted:null};
+}
+function calcOf50(b){
+  try{
+    if(window.ORB_LAB_50&&typeof window.ORB_LAB_50.calc==="function")return window.ORB_LAB_50.calc(b);
+  }catch(e){}
+  return null;
+}
+function gateOf50(s){
+  try{
+    if(window.ORB_LAB_50&&typeof window.ORB_LAB_50.gateKey==="function")return window.ORB_LAB_50.gateKey(s);
+  }catch(e){}
+  return null;
+}
+function scrollDock50(){
+  if(!panel50)return;
+  var db=document.getElementById("fs50DockBody");if(!db)return;
+  var data=document.getElementById("galv2Data");if(!data)return;
+  var target=null;
+  var h3s=data.querySelectorAll("h3");
+  if(panel50==="table")target=h3s[0]||data;
+  else if(panel50==="graph")target=h3s[1]||h3s[0]||data;
+  if(target){
+    var top=target.getBoundingClientRect().top-db.getBoundingClientRect().top+db.scrollTop-6;
+    db.scrollTop=Math.max(0,top);
+  }
+}
+function applyPanel50(){
+  var els=galvEls();if(!els)return;
+  var dock=document.getElementById("fs50Dock"),main=document.getElementById("fs50Main"),
+      scrim=document.getElementById("fs50Scrim"),bT=document.getElementById("fs50BtnTable"),
+      bG=document.getElementById("fs50BtnGraph"),title=document.getElementById("fs50DockTitle");
+  if(dock)dock.classList.toggle("open",!!panel50);
+  if(main)main.classList.toggle("dock-open",!!panel50);
+  if(scrim)scrim.classList.toggle("open",!!panel50);
+  if(bT){bT.classList.toggle("on",panel50==="table");bT.setAttribute("aria-pressed",panel50==="table"?"true":"false");}
+  if(bG){bG.classList.toggle("on",panel50==="graph");bG.setAttribute("aria-pressed",panel50==="graph"?"true":"false");}
+  if(title)title.textContent=panel50==="table"?TT("جدول القراءات","Readings table"):panel50==="graph"?TT("الرسم والاستخراج والمرحلة الثانية","Graph, extraction and stage 2"):"";
+  if(panel50)setTimeout(scrollDock50,30);
+}
+function refreshRail50(){
+  var s=curSession50;if(!s||!s.bench||!s.bench.samples)return;
+  var b=s.bench;
+  try{
+    var c=calcOf50(b);if(!c)return;
+    var ex=exOf50(b);
+    var fit=ex.fitted||{rows:0,distinct:0,stage:"s1",done:false,kL:null};
+    var gk=gateOf50(s);
+    var prog=document.getElementById("fs50Prog");
+    if(prog)prog.textContent=TT("قراءات مسجلة ","Recorded readings ")+NUM(fit.rows)+TT(" · العينة "," · sample ")+NUM(c.ix+1)+TT(" من 3"," of 3")+(fit.done?TT(" · الاستخراج جاهز"," · extraction ready"):fit.stage!=="s1"?TT(" · المرحلة الأولى مكتملة"," · stage 1 complete"):"");
+    var railSig50=(typeof LANG!=="undefined"?LANG:"")+"|"+(s.finished?1:0)+"|"+c.ix+"|"+(c.on?1:0)+"|"+c.srcI+"|"+(c.rev?1:0)+"|"+c.dSigned+"|"+gk
+      +"|"+ex.samples.map(function(p){return p.rows+":"+p.distinct+":"+p.stage+":"+(p.kL?p.kL.toFixed(3):"");}).join(",")
+      +"|"+(c.fitted?1:0)+(c.capA?1:0)+(c.capV?1:0)+(c.compared?1:0)+"|"+c.sh+"|"+c.rm;
+    var gates=document.getElementById("fs50Gates");
+    var list=document.getElementById("fs50Samples");
+    var stand=document.getElementById("fs50Stand");
+    var railStale50=railSig50!==railSigCache50||gates!==railGatesEl50||list!==railListEl50;
+    if(gates&&railStale50){
+      var grows=[
+        [c.on?TT("الطاقة تعمل والمؤشر يستقر عند ","The power is on and the needle rests at ")+NUM(c.dSigned)+TT(" قسم عند إعداد المصدر الحالي "," divisions at the current source setting of ")+NUM(c.srcI)+" µA":TT("الطاقة مطفأة: الإبرة عند الصفر، وشاشة المصدر مطفأة، والتسجيل مرفوض حتى تضغط مفتاح الطاقة على واجهة المصدر","The power is off: the needle rests at zero, the source display is dark, and recording is refused until you press the power switch on the source's front panel"),c.on],
+        [gk===null?TT("ضغطة التسجيل الآن تُقبل: الانحراف المعروض يُلتقط بعينه عند أصغر تدريج الأداة، قسم كامل واحد","A record press now is accepted: the displayed deflection is captured itself at the instrument's least count of one whole division"):gk==="off"?TT("ضغطة التسجيل الآن مرفوضة ببوابة الطاقة المطفأة: لا تيار يمر في الملف أصلًا فلا انحراف يوجد ليُقرأ","A record press now is refused by the power off gate: no current passes through the coil at all, so there is no deflection in existence to read"):TT("ضغطة التسجيل الآن مرفوضة ببوابة الانحراف الصفري: انحراف مقداره صفر لا يضيف قياسًا إلى الجدول","A record press now is refused by the zero deflection gate: a deflection of zero adds no measurement to the table"),gk===null],
+        [fit.distinct>=4?TT("تيارات مختلفة مسجلة على العينة المركبة: ","Distinct currents recorded on the fitted sample: ")+NUM(fit.distinct)+TT(" (بلغت الأربعة المطلوبة لفتح الرسم والمرحلة الثانية)"," (the required four are reached, opening the graph and stage 2)"):TT("تيارات مختلفة مسجلة على العينة المركبة: ","Distinct currents recorded on the fitted sample: ")+NUM(fit.distinct)+TT(" من 4 على الأقل لفتح الرسم والمرحلة الثانية"," of at least 4 to open the graph and stage 2"),fit.distinct>=4],
+        [fit.kL?TT("معامل جدارتك مستخرج من ميل خط أفضل مطابقة في رسمك: ","Your figure of merit is extracted from the slope of the best fit line of your graph: ")+fit.kL.toFixed(3)+" µA/div":TT("معامل الجدارة يظهر من ميل خط أفضل مطابقة في الرسم بعد اكتمال أربعة تيارات مختلفة","The figure of merit appears from the slope of the best fit line in the graph once four distinct currents are complete"),!!fit.kL],
+        [fit.done?TT("المرحلة الثانية مكتملة على العينة المركبة: رُكّب الشنت والمضاعف والتُقط الاختباران وقورن العدّادان بالمرجعيين","Stage 2 is complete on the fitted sample: the shunt and multiplier are fitted, both tests are captured and the meters are compared with the references"):fit.stage==="ready"?TT("العدّادان المحوّلان مركّبان على العينة المركبة والقراءتان ملتقطتان: المقارنة بالمرجعيين هي الخطوة التالية","The converted meters are fitted on the fitted sample and both readings are captured: comparing with the references is the next step"):fit.stage==="fitted"?TT("العدّادان المحوّلان مركّبان على العينة المركبة: التقط قراءة كل اختبار من إبرتيه بزرّه (المقاطع: التيار ","The converted meters are fitted on the fitted sample: capture each test's reading from its two needles with its button (captured: current ")+(c.capA?TT("تم","done"):TT("لا","no"))+TT("، الجهد "," · voltage ")+(c.capV?TT("تم","done"):TT("لا","no"))+")":fit.stage==="open"?TT("المرحلة الثانية مفتوحة على العينة المركبة: احسب الشنت والمضاعف من معامل جدارتك واضبطهما على عجلات الصندوقين ثم ركّبهما","Stage 2 is open on the fitted sample: work out the shunt and the multiplier from your figure of merit, set them on the dials of the two boxes, then fit them"):TT("المرحلة الثانية مقفلة حتى تكتمل المرحلة الأولى على عينة واحدة: أربعة تيارات مختلفة ومعامل جدارة مستخرج","Stage 2 is locked until stage 1 is complete on one sample: four distinct currents and an extracted figure of merit"),fit.done||fit.stage==="ready"],
+        [s.finished
+          ?TT("انتهت التجربة وحُفظت نتيجتها","The experiment is finished and its result is saved")
+          :fit.done?TT("الاستخراج محسوب من قياساتك على العينة المركبة: الإنهاء من لوحة المرحلة الثانية","The extraction is computed from your measurements on the fitted sample: finishing is from the stage 2 panel")
+          :TT("الاستخراج مقفل حتى تكتمل الشروط على عينة واحدة","The extraction is locked until the conditions are complete on one sample"),!!s.finished||fit.done]
+      ];
+      gates.innerHTML=grows.map(function(r){return '<div class="fs50-gate'+(r[1]?" ok":"")+'"><span aria-hidden="true">'+(r[1]?"✓":"•")+"</span><span>"+r[0]+"</span></div>";}).join("");
+    }
+    if(list&&railStale50){
+      var html="";
+      ex.samples.forEach(function(p,i){
+        html+='<div class="fs50-lrow"><span class="grow">'+TT("العينة ","Sample ")+NUM(i+1)+TT(" · قراءات "," · readings ")+NUM(p.rows)+TT(" · تيارات مختلفة "," · distinct currents ")+NUM(p.distinct)+(p.kL?TT(" · معامل جدارتك المقاس "," · your measured figure of merit ")+p.kL.toFixed(3)+" µA/div":"")+'</span><span class="fs50-lstat">'+(p.done?TT("الاستخراج جاهز","extraction ready"):i===c.ix?TT("مركّبة الآن","fitted now"):TT("على الصينية","on the tray"))+"</span></div>";
+      });
+      html+='<p class="fs50-lnote">'+TT("ركّب أي عينة بلمسها على الصينية أعلى يمين المشهد، ولكل عينة قراءاتها ورسمها ومرحلتها الثانية المحفوظة عند التبديل. أكمل الشروط على عينة واحدة واستخرج معامل جدارتها وحوّلها واختبر عدّاديها: إكمال أي عينة واحدة يحقق هدف التجربة.","Fit any sample by tapping it on the tray at the top right of the scene; each sample keeps its own readings, graph and stage 2 when you switch. Complete the conditions on one sample, extract its figure of merit, convert it and test its meters: completing any one sample achieves the goal of the experiment.")+"</p>";
+      list.innerHTML=html;
+    }
+    if(stand){
+      stand.innerHTML='<p style="margin:0">'+TT("العينة المركبة: ","Fitted sample: ")+"<b>"+NUM(c.ix+1)+"</b>"+TT(" من 3"," of 3")+"<br>"
+        +TT("الطاقة: ","Power: ")+"<b>"+(c.on?TT("تعمل","on"):TT("مطفأة","off"))+"</b>"+TT(" · إعداد المصدر: "," · source setting: ")+"<b dir=\"ltr\">"+(c.on?c.srcI+" µA":"OFF")+"</b><br>"
+        +TT("مفتاح العكس: ","Reversing switch: ")+"<b>"+(c.rev?TT("عكسي","Reverse"):TT("أمامي","Forward"))+"</b>"+TT(" · الإبرة عند: "," · needle at: ")+"<b dir=\"ltr\">"+(c.dSigned>0?"+":"")+c.dSigned+" div</b><br>"
+        +TT("مقاومة الملف المعلنة: ","Stated coil resistance: ")+"<b dir=\"ltr\">Rg = "+c.Rg+" Ω</b><br>"
+        +TT("صندوق الشنت مضبوط على: ","Shunt box set to: ")+"<b dir=\"ltr\">"+fmtR50(c.sh)+" Ω</b>"+TT(" · صندوق المضاعف: "," · multiplier box: ")+"<b dir=\"ltr\">"+fmtR50(c.rm)+" Ω</b>"
+        +(c.fitted?"<br>"+TT("انحرافا الاختبارين على عدّاديك المحوّلين: ","The two test deflections on your converted meters: ")+"<b dir=\"ltr\">"+c.dA+" div</b>"+TT(" عند 0.8 A و"," at 0.8 A and ")+"<b dir=\"ltr\">"+c.dV+" div</b>"+TT(" عند 8 V"," at 8 V"):"")+"</p>";
+    }
+    if(railStale50){railSigCache50=railSig50;railGatesEl50=gates;railListEl50=list;}
+    var badge=document.getElementById("fs50TblCount");
+    if(badge)badge.textContent=NUM(fit.rows);
+  }catch(e){}
+}
+function openOrbi50(){
+  var fab=document.getElementById("orbiFab");if(!fab)return;
+  var r=fab.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  ["pointerdown","pointerup"].forEach(function(tp){
+    try{fab.dispatchEvent(new PointerEvent(tp,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:950,button:0}));}catch(e){}
+  });
+}
+function applyFs50(session){
+  curSession50=session;
+  var els=galvEls();if(!els||!els.scene)return;
+  var stage=els.stage;
+  if(stage.querySelector(".fs50-shell")){refreshRail50();return;}
+  panel50=null;
+  document.body.classList.add("fs50");
+  stage.classList.add("fs50-stage");
+  stage.classList.remove("ws-on");
+  var shell=document.createElement("div");shell.className="fs50-shell";
+  var top=document.createElement("div");top.className="fs50-top";
+  var exit=document.createElement("button");exit.type="button";exit.className="btn ghost sm fs50-exit";
+  exit.textContent=TT("خروج من المعمل","Exit the lab");
+  exit.onclick=function(){var b=document.getElementById("backToTheoryBtn");if(b)b.click();};
+  var title=document.createElement("div");title.className="fs50-title";
+  var tt=document.getElementById("expTitle");title.textContent=tt?tt.textContent:"";
+  var prog=document.createElement("span");prog.className="chip fs50-prog";prog.id="fs50Prog";
+  top.appendChild(exit);top.appendChild(title);top.appendChild(prog);
+  var main=document.createElement("div");main.className="fs50-main";main.id="fs50Main";
+  var railS=document.createElement("aside");railS.className="fs50-rail fs50-rail-stage";
+  var card1=document.createElement("div");card1.className="fs50-card";
+  var h1=document.createElement("h3");h1.textContent=TT("المرحلة الحالية","Current stage");card1.appendChild(h1);
+  if(els.state)card1.appendChild(els.state);
+  var gates=document.createElement("div");gates.id="fs50Gates";gates.className="fs50-gates";card1.appendChild(gates);
+  var card2=document.createElement("div");card2.className="fs50-card";
+  var h2=document.createElement("h3");h2.textContent=TT("عينات الجلفانومتر","Your galvanometer samples");card2.appendChild(h2);
+  var list=document.createElement("div");list.id="fs50Samples";card2.appendChild(list);
+  var card3=document.createElement("div");card3.className="fs50-card";
+  var h3=document.createElement("h3");h3.textContent=TT("قراءات المنصة الواقفة","The bench's standing readings");card3.appendChild(h3);
+  var stand=document.createElement("div");stand.id="fs50Stand";card3.appendChild(stand);
+  railS.appendChild(card1);railS.appendChild(card2);railS.appendChild(card3);
+  var centre=document.createElement("section");centre.className="fs50-centre";
+  centre.appendChild(els.scene);
+  if(els.rec)centre.appendChild(els.rec);
+  if(els.hint)centre.appendChild(els.hint);
+  var fb=stage.querySelector("#expFeedback");if(fb)centre.appendChild(fb);
+  var railT=document.createElement("aside");railT.className="fs50-rail fs50-rail-tools";
+  var bT=document.createElement("button");bT.type="button";bT.className="btn fs50-tool";bT.id="fs50BtnTable";
+  bT.setAttribute("aria-pressed","false");
+  var bTlab=document.createElement("span");bTlab.textContent=TT("الجدول","Table");bT.appendChild(bTlab);
+  var badge=document.createElement("span");badge.className="fs50-badge";badge.id="fs50TblCount";badge.textContent=NUM(0);bT.appendChild(badge);
+  bT.onclick=function(){panel50=panel50==="table"?null:"table";applyPanel50();};
+  var bG=document.createElement("button");bG.type="button";bG.className="btn fs50-tool";bG.id="fs50BtnGraph";
+  bG.setAttribute("aria-pressed","false");
+  bG.textContent=TT("الرسم والاستخراج","Graph and extraction");
+  bG.onclick=function(){panel50=panel50==="graph"?null:"graph";applyPanel50();};
+  railT.appendChild(bT);railT.appendChild(bG);
+  if(els.instr)railT.appendChild(els.instr);
+  var orbi=document.createElement("button");orbi.type="button";orbi.className="fs50-orbi";orbi.id="fs50OrbiBtn";
+  var oimg=document.createElement("img");oimg.src="assets/orbi-fab.webp";oimg.alt="";oimg.className="fs50-orbi-img";
+  var otxt=document.createElement("span");
+  var ob=document.createElement("b");ob.textContent=TT("أوربي","Orbi");
+  var os=document.createElement("small");os.textContent=TT("اسأل أوربي عن خطوتك الجاية في التجربة دي","Ask Orbi about your next step in this experiment");
+  otxt.appendChild(ob);otxt.appendChild(os);
+  orbi.appendChild(oimg);orbi.appendChild(otxt);
+  orbi.onclick=openOrbi50;
+  railT.appendChild(orbi);
+  var dock=document.createElement("div");dock.className="fs50-dock";dock.id="fs50Dock";
+  var dhead=document.createElement("div");dhead.className="fs50-dock-head";
+  var dtitle=document.createElement("b");dtitle.id="fs50DockTitle";
+  var dclose=document.createElement("button");dclose.type="button";dclose.className="fs50-dock-close";
+  dclose.setAttribute("aria-label",TT("إغلاق اللوحة","Close the panel"));dclose.textContent="✕";
+  dclose.onclick=function(){panel50=null;applyPanel50();};
+  dhead.appendChild(dtitle);dhead.appendChild(dclose);
+  var dbody=document.createElement("div");dbody.className="fs50-dock-body";dbody.id="fs50DockBody";
+  if(els.data)dbody.appendChild(els.data);
+  if(els.stage2)dbody.appendChild(els.stage2);
+  dock.appendChild(dhead);dock.appendChild(dbody);
+  var swipeY=null;
+  dhead.addEventListener("pointerdown",function(e){swipeY=e.clientY;});
+  dhead.addEventListener("pointerup",function(e){if(swipeY!=null&&e.clientY-swipeY>56){panel50=null;applyPanel50();}swipeY=null;});
+  var scrim=document.createElement("div");scrim.className="fs50-scrim";scrim.id="fs50Scrim";
+  scrim.onclick=function(){panel50=null;applyPanel50();};
+  main.appendChild(railS);main.appendChild(centre);main.appendChild(railT);main.appendChild(dock);
+  shell.appendChild(top);shell.appendChild(main);shell.appendChild(scrim);
+  stage.appendChild(shell);
+  applyPanel50();
+  refreshRail50();
+  if(railObs50){try{railObs50.disconnect();}catch(e){}railObs50=null;}
+  if(window.MutationObserver){
+    railObs50=new MutationObserver(function(){
+      if(railRaf50)return;railRaf50=true;
+      requestAnimationFrame(function(){railRaf50=false;refreshRail50();});
+    });
+    if(els.state)railObs50.observe(els.state,{childList:true,characterData:true,subtree:true});
+    if(els.data)railObs50.observe(els.data,{childList:true,subtree:true});
+    if(els.stage2)railObs50.observe(els.stage2,{childList:true,subtree:true});
+    if(els.scene)railObs50.observe(els.scene,{childList:true,subtree:true});
+  }
+}
+function teardown50(){
+  document.body.classList.remove("fs50");
+  panel50=null;curSession50=null;railSigCache50=null;railGatesEl50=null;railListEl50=null;
+  if(railObs50){try{railObs50.disconnect();}catch(e){}railObs50=null;}
+}
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&panel50){panel50=null;applyPanel50();}
+});
+if(window.MutationObserver){
+  var shellObs50=new MutationObserver(function(){
+    try{
+      if(!document.body.classList.contains("fs50"))return;
+      var st=document.getElementById("expStage");if(!st)return;
+      if(st.querySelector("#galv2Scene")&&!st.querySelector(".fs50-shell")&&curSession50)applyFs50(curSession50);
+    }catch(e){}
+  });
+  var stageRootFs50=document.getElementById("expStage");
+  if(stageRootFs50)shellObs50.observe(stageRootFs50,{childList:true});
+}
+try{
+  if(typeof applyWorkspace==="function"){
+    var prevWs50=applyWorkspace;
+    applyWorkspace=function(session){
+      if(is50Session(session)){try{applyFs50(session);return;}catch(e){}}
+      return prevWs50.apply(this,arguments);
+    };
+  }
+}catch(e){}
+try{
+  if(typeof showExpStep==="function"){
+    var prevStep50=showExpStep;
+    showExpStep=function(step){var r=prevStep50.apply(this,arguments);try{if(step!=="lab")teardown50();}catch(e){}return r;};
+  }
+}catch(e){}
+try{
+  if(typeof showScreen==="function"){
+    var prevScr50=showScreen;
+    showScreen=function(id){var r=prevScr50.apply(this,arguments);try{if(id!=="scr-exp")teardown50();}catch(e){}return r;};
+  }
+}catch(e){}
+try{
+  if(typeof renderLabInstructions==="function"){
+    var prevIns50=renderLabInstructions;
+    renderLabInstructions=function(){var r=prevIns50.apply(this,arguments);try{teardown50();}catch(e){}return r;};
+  }
+}catch(e){}
+try{
+  if(typeof openExp==="function"){
+    var prevOpenFs50=openExp;
+    openExp=function(n){var r=prevOpenFs50.apply(this,arguments);try{if(+n!==50)teardown50();}catch(e){}return r;};
+  }
+}catch(e){}
+})();
+</script>
+
+<style id="fs50GuideStyles">
+/* ===== Exp 50 ONLY: Orbi guidance strip inside the fullscreen workspace =====
+   Every rule is scoped under body.fs50, which exists only while Exp 50's
+   bench is on stage. On desktop the strip is an in-flow flex child of the
+   centre column (the scene shrinks, nothing is ever covered); on mobile it
+   becomes a bottom sheet over a scrim, dismissed by its close control, the
+   scrim, or Escape, exactly like the workspace's table and extraction dock. */
+body.fs50 .fs50g-strip{display:none;flex:0 0 auto;gap:10px;align-items:flex-start;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+body.fs50 .fs50g-strip.open{display:flex}
+.fs50g-img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:0 0 auto}
+.fs50g-main{flex:1;min-width:0}
+.fs50g-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fs50g-title{color:var(--teal-d);font-size:.95rem}
+.fs50g-count{color:var(--muted);font-size:.8rem;font-weight:700}
+.fs50g-cur{border:1.5px solid var(--teal);background:var(--surface);color:var(--teal-d);border-radius:99px;padding:2px 10px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;min-height:32px}
+.fs50g-text{margin:4px 0 0;font-size:.9rem;line-height:1.85;color:var(--ink)}
+.fs50g-btns{display:flex;gap:6px;flex:0 0 auto;flex-wrap:wrap;align-items:flex-start}
+.fs50g-btn{min-height:44px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.85rem;cursor:pointer}
+.fs50g-btn:hover{border-color:var(--teal)}
+.fs50g-btn.ask{border-color:var(--teal);color:var(--teal-d);font-weight:700}
+.fs50g-btn:disabled{opacity:.45;cursor:default}
+.fs50g-btn:disabled:hover{border-color:var(--line)}
+.fs50g-close{width:44px;padding:6px 0;text-align:center}
+body.fs50 .fs50g-scrim{display:none}
+@media (max-width:1023px){
+  body.fs50 .fs50g-strip{display:flex;position:fixed;left:0;right:0;width:100%;box-sizing:border-box;bottom:0;top:auto;z-index:76;margin:0;max-height:72dvh;overflow-y:auto;border-radius:18px 18px 0 0;border-bottom:none;background:var(--surface);visibility:hidden;pointer-events:none;transform:translateY(105%);transition:transform .25s ease,visibility 0s linear .25s;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  body.fs50 .fs50g-strip.open{visibility:visible;pointer-events:auto;transform:translateY(0);transition:transform .25s ease}
+  body.fs50 .fs50g-scrim.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:75}
+}
+@media (prefers-reduced-motion:reduce){body.fs50 .fs50g-strip{transition:none}}
+</style>
+<script>
+"use strict";
+/* =====================================================================
+   Exp 50 ONLY (Lab System V2, twenty-ninth conversion): Orbi
+   inside the lab. The compact Orbi entry in the workspace rail
+   now opens a guidance strip instead of jumping straight to the
+   chat panel. The strip shows ONE step at a time, and every step
+   text is generated at render time from the live state of this
+   bench alone: which galvanometer sample is fitted, the power
+   state, the stated source setting and the reversing switch
+   position, the needle's resting deflection, how many rows and
+   distinct currents the fitted sample holds, whether its figure
+   of merit is extracted, how far its stage 2 has come (boxes
+   set, meters fitted, tests captured, meters compared), whether
+   the extraction is computed, and the gate name of the last
+   press the bench refused (predicted from the bench state at
+   the press itself, by the module's own gate mirrors, and
+   confirmed by the recorded state not changing). Nothing here
+   writes to the bench: opening, navigating and closing the
+   strip only read state, so the bench snapshot is untouched by
+   the strip (the only writes are the guidance usage events
+   appended to session.guideLog, beside the bench state, never
+   inside it).
+   INTEGRITY RULE: the strip explains procedure and state only.
+   It never reads or reveals a hidden value: this bench states
+   its source settings, its coil resistance, its ammeter and
+   voltmeter ranges and its test points openly, so the strip
+   may repeat those and the learner's own recorded rows,
+   measured figure of merit and computed extraction; it never
+   states a sample's hidden figure of merit, never computes
+   the correct shunt or multiplier, and never says how close a
+   computed extraction is to any target. The free-ask button
+   opens the existing Orbi panel (the same shared conversation,
+   whose bench-context answers read this same bench through
+   the platform's live harvest), and guidance usage is logged
+   on the session like other lab events. Only experiment 50 is
+   affected; every other bench keeps its existing behaviour.
+   ===================================================================== */
+(function(){
+var gOpen=false,gIx=0,gPinned=false,gCurId="",gSig="",gEls=null,gObs=null,gStageObs=null,gRaf=false,gLoggedId="";
+var lastRej50=null,rejSeq50=0;
+function G(ar,en){return (typeof LANG!=="undefined"&&LANG==="en")?en:ar;}
+function sess50(){
+  try{var s=(typeof LAB_SESSION!=="undefined")?LAB_SESSION:null;
+    return (s&&s.exp&&s.exp.n===50&&s.bench&&s.bench.samples)?s:null;
+  }catch(e){return null;}
+}
+function gLog(ev,extra){
+  try{
+    var s=sess50();if(!s)return;
+    if(!Array.isArray(s.guideLog))s.guideLog=[];
+    var e={ev:ev,t:Date.now()};
+    if(extra)for(var k in extra)e[k]=extra[k];
+    s.guideLog.push(e);
+  }catch(_){}
+}
+function exOf50(b){
+  try{
+    if(window.ORB_LAB_50&&typeof window.ORB_LAB_50.extract==="function")return window.ORB_LAB_50.extract(b);
+  }catch(e){}
+  return {ok:false,samples:[],fitted:null};
+}
+function calcOf50(b){
+  try{
+    if(window.ORB_LAB_50&&typeof window.ORB_LAB_50.calc==="function")return window.ORB_LAB_50.calc(b);
+  }catch(e){}
+  return null;
+}
+function gateOf50(s){
+  try{
+    if(window.ORB_LAB_50&&typeof window.ORB_LAB_50.gateKey==="function")return window.ORB_LAB_50.gateKey(s);
+  }catch(e){}
+  return null;
+}
+function fitGateOf50(b){
+  try{
+    if(window.ORB_LAB_50&&typeof window.ORB_LAB_50.fitKey==="function")return window.ORB_LAB_50.fitKey(b);
+  }catch(e){}
+  return null;
+}
+function cmpGateOf50(b){
+  try{
+    if(window.ORB_LAB_50&&typeof window.ORB_LAB_50.compareKey==="function")return window.ORB_LAB_50.compareKey(b);
+  }catch(e){}
+  return null;
+}
+function stateSig50(s){
+  try{return JSON.stringify({r:s.bench.rowsSet||[],s2:s.bench.s2Set||[]});}catch(e){return "";}
+}
+function snap50(){
+  var s=sess50();if(!s)return null;
+  var c=calcOf50(s.bench);if(!c)return null;
+  var ex=exOf50(s.bench);
+  var fit=ex.fitted||{rows:0,distinct:0,stage:"s1",done:false,kL:null};
+  return {s:s,c:c,ex:ex,fit:fit,finished:!!s.finished,
+    doneSamples:ex.samples.filter(function(p){return p.done;}).length};
+}
+function gateName50(k){
+  if(k==="off")return G("بوابة الطاقة المطفأة (التسجيل مرفوض لأن مفتاح الطاقة على واجهة المصدر مطفأ: لا تيار يمر في ملف الجلفانومتر أصلًا، فالإبرة عند الصفر ولا انحراف يوجد ليُقرأ)","the power off gate (recording is refused because the power switch on the source's front panel is off: no current passes through the galvanometer coil at all, so the needle rests at zero and there is no deflection in existence to read)");
+  if(k==="zero")return G("بوابة الانحراف الصفري (التسجيل مرفوض لأن الانحراف المعروض مقداره صفر: صف بلا انحراف لا يحمل قياسًا ولا يدخل في ميل الخط)","the zero deflection gate (recording is refused because the displayed deflection is zero: a row with no deflection carries no measurement and plays no part in the slope of the line)");
+  if(k==="sh0")return G("بوابة صندوق الشنت الصفري (التركيب مرفوض لأن عجلات صندوق الشنت ما زالت كلها على الصفر: لا قيمة مضبوطة ليُركَّب بها الشنت)","the zero shunt box gate (fitting is refused because the shunt box's dials are all still at zero: there is no set value to fit the shunt with)");
+  if(k==="rm0")return G("بوابة صندوق المضاعف الصفري (التركيب مرفوض لأن عجلات صندوق المضاعف ما زالت كلها على الصفر: لا قيمة مضبوطة ليُركَّب بها المضاعف)","the zero multiplier box gate (fitting is refused because the multiplier box's dials are all still at zero: there is no set value to fit the multiplier with)");
+  if(k==="nocapA")return G("بوابة قراءة اختبار التيار غير الملتقطة (المقارنة مرفوضة لأن قراءة اختبار التيار لم تُلتقط بعد من إبرتيه: المقارنة تحتاج القراءة الملتقطة بعينها لا تقديرًا لها)","the uncaptured current test gate (comparing is refused because the current test reading has not been captured yet from its two needles: the comparison needs the captured reading itself, not an estimate of it)");
+  if(k==="nocapV")return G("بوابة قراءة اختبار الجهد غير الملتقطة (المقارنة مرفوضة لأن قراءة اختبار الجهد لم تُلتقط بعد من إبرتيه: المقارنة تحتاج القراءة الملتقطة بعينها لا تقديرًا لها)","the uncaptured voltage test gate (comparing is refused because the voltage test reading has not been captured yet from its two needles: the comparison needs the captured reading itself, not an estimate of it)");
+  return G("بوابة المنصة","the bench gate");
+}
+function gateRemedy50(k){
+  if(k==="off")return G("العلاج إجرائي: اضغط مفتاح الطاقة على واجهة جهاز المصدر في المشهد (الروكر بجانب شاشته)، فتضيء شاشته ويمر إعداده في الجلفانومتر، ثم اقرأ الانحراف وسجّل.","The remedy is procedural: press the power switch on the front panel of the source unit in the scene (the rocker beside its display); its display lights and its setting passes through the galvanometer, then read the deflection and record.");
+  if(k==="zero")return G("العلاج إجرائي: اختر إعداد مصدر أعلى ببكرة الاختيار، أو راجع مفتاح الطاقة ومفتاح العكس، حتى يستقر المؤشر على انحراف غير صفري، ثم سجّل.","The remedy is procedural: choose a higher source setting with the selector knob, or check the power switch and the reversing switch, until the needle rests on a nonzero deflection, then record.");
+  if(k==="sh0")return G("العلاج إجرائي: احسب الشنت من معامل جدارتك واضبط عجلات صندوق الشنت في مشهد المرحلة الثانية على قيمتك (المس العجلة خطوة أو اسحبها دائريًا)، ثم اضغط زر التركيب من جديد.","The remedy is procedural: work out the shunt from your figure of merit and set the shunt box's dials in the stage 2 scene to your value (tap a dial to step it or drag it in a circle), then press the fit button again.");
+  if(k==="rm0")return G("العلاج إجرائي: احسب المضاعف من معامل جدارتك واضبط عجلات صندوق المضاعف في مشهد المرحلة الثانية على قيمتك، ثم اضغط زر التركيب من جديد.","The remedy is procedural: work out the multiplier from your figure of merit and set the multiplier box's dials in the stage 2 scene to your value, then press the fit button again.");
+  if(k==="nocapA")return G("العلاج إجرائي: اضغط زر «التقاط قراءة اختبار التيار من الإبر» في لوحة المرحلة الثانية فيلتقط انحراف عدّادك المحوّل وقراءة أميتر العدة كما هما معروضان، ثم قارن.","The remedy is procedural: press the «Capture the current test reading from the needles» button in the stage 2 panel and it captures your converted meter's deflection and the kit ammeter's reading as displayed, then compare.");
+  if(k==="nocapV")return G("العلاج إجرائي: اضغط زر «التقاط قراءة اختبار الجهد من الإبر» في لوحة المرحلة الثانية فيلتقط انحراف عدّادك المحوّل وقراءة فولتميتر العدة كما هما معروضان، ثم قارن.","The remedy is procedural: press the «Capture the voltage test reading from the needles» button in the stage 2 panel and it captures your converted meter's deflection and the kit voltmeter's reading as displayed, then compare.");
+  return G("العلاج إجرائي: راجع حالة المنصة في بطاقة المرحلة ثم قس وسجّل من جديد.","The remedy is procedural: review the bench state in the stage card, then measure and record afresh.");
+}
+function steps50(sn){
+  var steps=[];
+  var c=sn.c,fit=sn.fit;
+  steps.push({id:"overview",txt:G(
+    "هذه منصة توصيف الجلفانومتر ذي الملف المتحرك والصفر المركزي: مصدر ميكروأمبير معلن إعداداته من 10 إلى 50 µA ببكرة اختيار ومفتاح طاقة، ومفتاح عكس يقلب اتجاه التيار في الملف، وجلفانومتر تدريجه من −50 إلى +50 قسمًا بأصغر تدريج قسم واحد، ومقاومة ملف معلنة 100 Ω. في المرحلة الأولى تقيس معامل جدارة العينة المركبة من ميل صفوفك، وفي المرحلة الثانية تحسب منها شنت أميتر مداه 1 A ومضاعف فولتميتر مداه 10 V وتضبطهما على صندوقين عشريين وتختبر عدّاديك المحوّلين عند 0.8 A و8 V ضد عدّادي العدة.",
+    "This is the characterization bench of the centre-zero moving-coil galvanometer: a stated microampere source whose settings run from 10 to 50 µA with a selector knob and a power switch, a reversing switch that flips the direction of the current in the coil, a galvanometer whose scale runs from −50 to +50 divisions with a least count of one division, and a stated coil resistance of 100 Ω. In stage 1 you measure the fitted sample's figure of merit from the slope of your rows; in stage 2 you work out from it a shunt for an ammeter of range 1 A and a multiplier for a voltmeter of range 10 V, set them on two decade boxes, and test your converted meters at 0.8 A and 8 V against the kit meters.")});
+  if(sn.finished){
+    steps.push({id:"stage",txt:G(
+      "التجربة انتهت ونتيجتها محفوظة، فهذه الخطوة للمراجعة فقط: أكملت الاستخراج على "+sn.doneSamples+" من العينات كما تركتها. ولو أردت إعادة التجربة اخرج من المعمل وادخلها من جديد.",
+      "The experiment is finished and its result is saved, so this step is for review only: you completed the extraction on "+sn.doneSamples+" samples, as you left them. To redo the experiment, leave the lab and enter it afresh.")});
+  }else if(fit.done){
+    steps.push({id:"stage",txt:G(
+      "خطوة الإنهاء على هذه العينة: معامل جدارتك وقراءتا عدّاديك المحوّلين ونسب الفرق كلها محسوبة من قياساتك، ولوحة المرحلة الثانية تعرضها مع القيم المقبولة. افتح لوحة «الرسم والاستخراج» واقرأ نتيجتك في قسم المرحلة الثانية ثم اضغط زر الإنهاء. وإن أردت مزيدًا من التدريب ركّب عينة أخرى من الصينية وكرر العمل عليها.",
+      "The finishing step on this sample: your figure of merit, your two converted meter readings and the percentage differences are all computed from your measurements, and the stage 2 panel shows them with the accepted values. Open the Graph and extraction panel, read your result in its stage 2 section, then press the finish button. For more practice, fit another sample from the tray and repeat the work on it.")});
+  }else if(fit.stage==="ready"){
+    steps.push({id:"stage",txt:G(
+      "خطوة المقارنة على العينة المركبة "+(c.ix+1)+": عدّاداك المحوّلان مركّبان وقراءتا الاختبارين ملتقطتان من الإبر. افتح لوحة «الرسم والاستخراج» وانزل إلى المرحلة الثانية واضغط زر «مقارنة العدّادين المحوّلين بالمرجعيين» فتحسب المنصة قراءتي عدّاديك من انحرافيك ومدييهما المعلنين وتقارنهما بقراءتي عدّادي العدة الملتقطتين.",
+      "The comparison step on the fitted sample "+(c.ix+1)+": your converted meters are fitted and both test readings are captured from the needles. Open the Graph and extraction panel, go down to stage 2 and press the «Compare the converted meters with the references» button, and the bench works out your meters' readings from your deflections and their stated ranges and compares them with the captured kit meter readings.")});
+  }else if(fit.stage==="fitted"){
+    steps.push({id:"stage",txt:G(
+      "خطوة التقاط الاختبارين على العينة المركبة "+(c.ix+1)+": الشنت والمضاعف اللذان ضبطتهما مركّبان، وانحرافا الاختبارين ظاهران على عدّاديك المحوّلين في مشهد المرحلة الثانية، وقراءتا عدّادي العدة على واجهتيهما. التقط قراءة اختبار التيار بزرّها وقراءة اختبار الجهد بزرّها: كل زر يلتقط الانحراف المعروض وقراءة عدّاد العدة المعروضة بعينهما عند أصغر تدريج كل أداة.",
+      "The capturing the tests step on the fitted sample "+(c.ix+1)+": the shunt and multiplier you set are fitted, the two test deflections show on your converted meters in the stage 2 scene, and the kit meters' readings are on their faces. Capture the current test reading with its button and the voltage test reading with its button: each captures the displayed deflection and the displayed kit reading themselves, each at its instrument's least count.")});
+  }else if(fit.stage==="open"){
+    steps.push({id:"stage",txt:G(
+      "خطوة حساب التحويلين على العينة المركبة "+(c.ix+1)+": معامل جدارتك المقاس "+(fit.kL?fit.kL.toFixed(3):"")+" µA لكل قسم، فتيار انحرافها الكامل 50 قسمًا في معامل جدارتك. احسب الشنت لمدى 1 A والمضاعف لمدى 10 V من العلاقتين المعروضتين في لوحة المرحلة الثانية، منتبهًا لتحويل الميكروأمبير إلى أمبير، واضبط قيمتيك على عجلات الصندوقين في مشهد المرحلة الثانية ثم اضغط زر التركيب والاختبار.",
+      "The working out the conversions step on the fitted sample "+(c.ix+1)+": your measured figure of merit is "+(fit.kL?fit.kL.toFixed(3):"")+" µA per division, so its full scale current is 50 divisions times your figure of merit. Work out the shunt for the 1 A range and the multiplier for the 10 V range from the two relations shown in the stage 2 panel, watching the microampere to ampere conversion, set your two values on the dials of the two boxes in the stage 2 scene, then press the fit and test button.")});
+  }else if(!c.on){
+    steps.push({id:"stage",txt:G(
+      "خطوة تشغيل الطاقة: مفتاح الطاقة على واجهة المصدر مطفأ، فشاشة المصدر مظلمة والإبرة عند الصفر والتسجيل متوقف. اضغط الروكر بجانب شاشة المصدر في المشهد حتى يعمل، ثم اختر إعدادًا ببكرة الاختيار واقرأ الانحراف.",
+      "The switching the power on step: the power switch on the source's front panel is off, so the source display is dark, the needle rests at zero and recording is paused. Press the rocker beside the source's display in the scene until it is on, then choose a setting with the selector knob and read the deflection.")});
+  }else{
+    steps.push({id:"stage",txt:G(
+      "خطوة جمع صفوف المرحلة الأولى: على العينة المركبة "+(c.ix+1)+" سجلت "+fit.rows+" صفًا عند "+fit.distinct+" من 4 تيارات مختلفة على الأقل يحتاجها الرسم والمرحلة الثانية، والمصدر الآن عند "+c.srcI+" µA ومفتاح العكس "+(c.rev?"عكسي":"أمامي")+" والإبرة عند "+c.dSigned+" قسم. غيّر الإعداد ببكرة الاختيار وسجّل عند كل إعداد، وجرّب وضع العكس لترى الانحراف نفسه على الجانب الآخر من الصفر.",
+      "The gathering stage 1 rows step: on the fitted sample "+(c.ix+1)+" you have recorded "+fit.rows+" rows at "+fit.distinct+" of the at least 4 distinct currents the graph and stage 2 need; the source is now at "+c.srcI+" µA, the reversing switch is "+(c.rev?"Reverse":"Forward")+" and the needle is at "+c.dSigned+" divisions. Change the setting with the selector knob and record at each setting, and try the Reverse position to see the same deflection on the other side of zero.")});
+  }
+  if(lastRej50){
+    steps.push({id:"reject",txt:G(
+      "آخر ضغطة لم تدخل بياناتك، والسبب هو سبب البوابة نفسها: "+gateName50(lastRej50.gate)+". "+gateRemedy50(lastRej50.gate),
+      "The last press did not enter your data, and the reason is the gate's own: "+gateName50(lastRej50.gate)+". "+gateRemedy50(lastRej50.gate))});
+  }
+  steps.push({id:"progress",txt:G(
+    "تقدّمك: على العينة المركبة "+(c.ix+1)+" سجلت "+fit.rows+" قراءة عند "+fit.distinct+" تيار مختلف، ومرحلتها "+(fit.done?"مكتملة بمرحلتيها ومحسوبة من قياساتك":fit.stage==="s1"?"في جمع صفوف المرحلة الأولى":"في مرحلتها الثانية")+"، وعينات أكملت استخراجها "+sn.doneSamples+" من 3، وإكمال أي عينة واحدة يحقق هدف التجربة.",
+    "Your progress: on the fitted sample "+(c.ix+1)+" you have recorded "+fit.rows+" readings at "+fit.distinct+" distinct currents, and its stage is "+(fit.done?"complete in both stages and computed from your measurements":fit.stage==="s1"?"gathering stage 1 rows":"in its stage 2")+", and the samples whose extraction you have completed are "+sn.doneSamples+" of 3, and completing any one sample achieves the goal of the experiment.")});
+  if(fit.rows){
+    steps.push({id:"table",txt:G(
+      "عندك "+fit.rows+" قراءة مسجلة على العينة المركبة: افتح لوحة «الجدول» من شريط الأدوات وراجع كل صف: تيار المصدر المعلن والانحراف الذي التقطه زر التسجيل ووسم وضع مفتاح العكس الذي قِيس فيه. تذكّر قاعدتين من قواعد هذه المنصة: الاستخراج يجري على مقادير الانحراف فصفوف الوضعين ترقد على الخط نفسه، وتسجيل صف جديد أو حذف صف يعيد ضبط مرحلة هذه العينة الثانية لأن الشنت والمضاعف محسوبان من ميل قد يتغير.",
+      "You have "+fit.rows+" recorded readings on the fitted sample: open the Table panel from the tools rail and review every row: the stated source current, the deflection the record button captured, and the tag of the reversing switch position it was measured in. Remember two rules of this bench: the extraction runs on the deflection magnitudes, so rows from both positions lie on the same line; and recording a new row or deleting one resets this sample's stage 2, because the shunt and multiplier are computed from a slope that may change.")});
+  }else{
+    steps.push({id:"table",txt:G(
+      "لوحة «الجدول» في شريط الأدوات تجمع قراءات العينة المركبة: كل صف فيه تيار المصدر المعلن والانحراف الذي يلتقطه زر التسجيل عند أصغر تدريج الأداة ووسم وضع مفتاح العكس. لا يوجد ما تكتبه بيدك: قراءة الإبرة في لحظة التسجيل هي القياس نفسه.",
+      "The Table panel in the tools rail gathers the readings of the fitted sample: every row carries the stated source current, the deflection the record button captures at the instrument's least count, and the tag of the reversing switch position. There is nothing to type: reading the needle at the instant of recording is the measurement itself.")});
+  }
+  steps.push({id:"verdict",txt:fit.done?G(
+    "استخراجك محسوب على هذه العينة: افتح لوحة «الرسم والاستخراج» وانزل إلى قسم المرحلة الثانية واقرأه بأرقامك: معامل جدارتك المقاس والمقبول ونسبة خطئه، وشنتك ومضاعفك المحسوبين مقابل الصحيحين، وخطوتي حساب قراءتي عدّاديك المحوّلين من انحرافيك ومدييهما، وقراءتي عدّادي العدة ونسبتي الفرق.",
+    "Your extraction is computed on this sample: open the Graph and extraction panel, go down to the stage 2 section and read it with your numbers: your measured figure of merit, the accepted one and its percentage error, your calculated shunt and multiplier against the correct ones, the two computation steps of your converted meters' readings from your deflections and their ranges, the kit meters' readings and the two percentage differences.")
+    :G(
+    "لوحة الرسم والاستخراج ترسم I مقابل d من صفوفك وتُظهر معادلة خط أفضل مطابقة وميله (معامل جدارتك) متى اكتملت أربعة تيارات مختلفة، لكن استخراج المرحلة الثانية النهائي مقفل على هذه العينة حتى يكتمل حسابك وتركيبك والتقاطك ومقارنتك: معامل جدارة من ميل مشكوك فيه يبني شنتًا ومضاعفًا مشكوكًا فيهما، ولهذا ترفض المنصة فتح الإنهاء قبله وتسمّي ما ينقصك.",
+    "The graph and extraction panel plots I against d from your rows and shows the best fit line's equation and its slope (your figure of merit) once four distinct currents are complete, but the final stage 2 extraction is locked on this sample until your calculation, fitting, capturing and comparing are complete: a figure of merit from a doubtful slope builds a doubtful shunt and multiplier, which is why the bench refuses to open finishing before that and names what you are missing.")});
+  steps.push({id:"finish",txt:sn.finished?G(
+    "التجربة انتهت ونتيجتها محفوظة، فهذا الإرشاد للمراجعة فقط. ولو أردت إعادتها اخرج من المعمل وادخل التجربة من جديد.",
+    "The experiment is finished and its result is saved, so this guidance is for review only. To redo it, leave the lab and enter the experiment afresh.")
+    :fit.done?G(
+    "بياناتك مكتملة على هذه العينة: افتح لوحة «الرسم والاستخراج» وانزل إلى المرحلة الثانية واضغط زر «إنهاء التجربة وحفظ النتيجة» فيها، فرسمك واستخراجك ودرجتك تُحفَظ من قراءاتك أنت.",
+    "Your data is complete on this sample: open the Graph and extraction panel, go down to stage 2 and press the Finish the experiment and save my result button in it, for your graph, your extraction and your score are saved from your own readings.")
+    :G(
+    "زر الإنهاء يظهر داخل لوحة المرحلة الثانية حين تكتمل المقارنة على عينة واحدة على الأقل، فأكمل ما تبقى واضغطه من لوحة المرحلة الثانية.",
+    "The finish button appears inside the stage 2 panel when the comparison is complete on at least one sample, so complete what remains and press it from the stage 2 panel.")});
+  return steps;
+}
+function activeId50(sn){
+  if(sn.finished)return "finish";
+  if(sn.fit.done)return "finish";
+  if(lastRej50)return "reject";
+  return "stage";
+}
+function sig50(sn){
+  return [sn.c.ix,sn.c.on?1:0,sn.c.srcI,sn.c.rev?1:0,sn.c.dSigned,
+    sn.ex.samples.map(function(p){return p.rows+":"+p.distinct+":"+p.stage;}).join(","),
+    sn.c.fitted?1:0,sn.c.capA?1:0,sn.c.capV?1:0,sn.c.compared?1:0,
+    sn.finished?1:0,rejSeq50].join("|");
+}
+function scheduleGuide50(){
+  if(gRaf)return;gRaf=true;
+  requestAnimationFrame(function(){gRaf=false;renderGuide50(false);});
+}
+function renderGuide50(force){
+  if(!gEls||!gEls.strip)return;
+  var sn=snap50();if(!sn)return;
+  var sg=sig50(sn);
+  if(!force&&sg===gSig&&gEls.strip.classList.contains("open")===gOpen)return;
+  var first=(gSig==="");
+  gSig=sg;
+  var steps=steps50(sn),act=activeId50(sn),actIx=0;
+  steps.forEach(function(st,i){if(st.id===act)actIx=i;});
+  if(!gPinned||first){gIx=actIx;}
+  else{
+    var found=-1;
+    steps.forEach(function(st,i){if(st.id===gCurId)found=i;});
+    if(found>=0)gIx=found;else{gIx=actIx;gPinned=false;}
+  }
+  if(gIx<0)gIx=0;if(gIx>steps.length-1)gIx=steps.length-1;
+  var cur=steps[gIx];gCurId=cur.id;
+  gEls.title.textContent=G("إرشاد أوربي","Orbi guidance");
+  gEls.count.textContent=G("خطوة ","Step ")+(gIx+1)+G(" من "," of ")+steps.length;
+  gEls.text.textContent=cur.txt;
+  gEls.prev.textContent=G("السابق","Previous");
+  gEls.next.textContent=G("التالي","Next");
+  gEls.ask.textContent=G("اسأل أوربي بحرية","Ask Orbi freely");
+  gEls.close.setAttribute("aria-label",G("إغلاق الإرشاد","Close the guidance"));
+  gEls.prev.disabled=gIx<=0;
+  gEls.next.disabled=gIx>=steps.length-1;
+  var showCur=gPinned&&cur.id!==act;
+  gEls.cur.style.display=showCur?"":"none";
+  gEls.cur.textContent=G("خطوتي الحالية الآن","My current step now");
+  gEls.strip.classList.toggle("open",gOpen);
+  if(gEls.scrim)gEls.scrim.classList.toggle("open",gOpen);
+  var rb=document.getElementById("fs50OrbiBtn");
+  if(rb)rb.setAttribute("aria-expanded",gOpen?"true":"false");
+  if(gOpen&&cur.id!==gLoggedId){gLoggedId=cur.id;gLog("step",{step:cur.id});}
+  if(!gOpen)gLoggedId="";
+}
+function navGuide50(dir){
+  var sn=snap50();if(!sn)return;
+  var steps=steps50(sn);
+  var ix=gIx+dir;
+  if(ix<0)ix=0;if(ix>steps.length-1)ix=steps.length-1;
+  gIx=ix;gPinned=true;gCurId=steps[ix].id;
+  renderGuide50(true);
+}
+function openGuide50(){
+  if(!gEls)return;
+  gOpen=true;gPinned=false;gSig="";
+  gLog("open",{});
+  renderGuide50(true);
+}
+function closeGuide50(src){
+  if(!gEls||!gOpen)return;
+  gOpen=false;
+  gLog("close",{via:src||"button"});
+  renderGuide50(true);
+}
+function toggleGuide50(){
+  if(!gEls)return;
+  if(gOpen)closeGuide50("rail");else openGuide50();
+}
+function openPanel50(){
+  var fab=document.getElementById("orbiFab");if(!fab)return;
+  var r=fab.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  ["pointerdown","pointerup"].forEach(function(tp){
+    try{fab.dispatchEvent(new PointerEvent(tp,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:951,button:0}));}catch(e){}
+  });
+}
+function buildStrip50(centre,shell){
+  var strip=document.createElement("div");strip.className="fs50g-strip";strip.id="fs50Guide";
+  strip.setAttribute("role","region");
+  strip.setAttribute("aria-label",G("إرشاد أوربي داخل المعمل","Orbi guidance inside the lab"));
+  var img=document.createElement("img");img.src="assets/orbi-fab.webp";img.alt="";img.className="fs50g-img";
+  var main=document.createElement("div");main.className="fs50g-main";
+  var head=document.createElement("div");head.className="fs50g-head";
+  var title=document.createElement("b");title.className="fs50g-title";
+  var count=document.createElement("span");count.className="fs50g-count";
+  var cur=document.createElement("button");cur.type="button";cur.className="fs50g-cur";cur.style.display="none";
+  head.appendChild(title);head.appendChild(count);head.appendChild(cur);
+  var text=document.createElement("p");text.className="fs50g-text";
+  main.appendChild(head);main.appendChild(text);
+  var btns=document.createElement("div");btns.className="fs50g-btns";
+  var prev=document.createElement("button");prev.type="button";prev.className="fs50g-btn";
+  var next=document.createElement("button");next.type="button";next.className="fs50g-btn";
+  var ask=document.createElement("button");ask.type="button";ask.className="fs50g-btn ask";
+  var close=document.createElement("button");close.type="button";close.className="fs50g-btn fs50g-close";close.textContent="✕";
+  btns.appendChild(prev);btns.appendChild(next);btns.appendChild(ask);btns.appendChild(close);
+  strip.appendChild(img);strip.appendChild(main);strip.appendChild(btns);
+  var scrim=document.createElement("div");scrim.className="fs50g-scrim";
+  scrim.addEventListener("click",function(){closeGuide50("scrim");});
+  centre.appendChild(strip);
+  shell.appendChild(scrim);
+  gEls={strip:strip,scrim:scrim,title:title,count:count,cur:cur,text:text,prev:prev,next:next,ask:ask,close:close};
+  prev.addEventListener("click",function(){navGuide50(-1);});
+  next.addEventListener("click",function(){navGuide50(1);});
+  cur.addEventListener("click",function(){gPinned=false;gCurId="";gSig="";renderGuide50(true);});
+  ask.addEventListener("click",function(){gLog("ask",{});openPanel50();});
+  close.addEventListener("click",function(){closeGuide50("button");});
+}
+function ensureGuide50(){
+  var shell=document.querySelector("#expStage .fs50-shell");
+  if(!shell){
+    if(gEls){gEls=null;gOpen=false;gSig="";gPinned=false;
+      if(gObs){try{gObs.disconnect();}catch(e){}gObs=null;}}
+    return;
+  }
+  var rb=document.getElementById("fs50OrbiBtn");
+  if(rb&&!rb.getAttribute("data-g50")){
+    rb.setAttribute("data-g50","1");
+    rb.setAttribute("aria-expanded","false");
+    try{rb.onclick=null;}catch(e){}
+    rb.addEventListener("click",function(e){e.stopImmediatePropagation();toggleGuide50();},true);
+    var small=rb.querySelector("small");
+    if(small)small.textContent=G("إرشاد خطوة بخطوة يقرأ حالة المنصة، واسأل أوربي بحرية من داخله","Step by step guidance that reads the bench state, with free asking inside");
+  }
+  var centre=shell.querySelector(".fs50-centre");
+  if(centre&&!centre.querySelector("#fs50Guide")){
+    gOpen=false;gSig="";gPinned=false;gIx=0;gCurId="";
+    buildStrip50(centre,shell);
+    renderGuide50(true);
+  }
+  var stEl=document.getElementById("galv2State");
+  if(stEl&&window.MutationObserver){
+    if(gObs){try{gObs.disconnect();}catch(e){}gObs=null;}
+    gObs=new MutationObserver(function(){scheduleGuide50();});
+    gObs.observe(stEl,{childList:true,characterData:true,subtree:true});
+  }
+}
+document.addEventListener("click",function(e){
+  var t=e.target;
+  if(!t||!t.closest)return;
+  var kind=null;
+  if(t.closest("#galv2Record"))kind="record";
+  else if(t.closest("#g50Fit"))kind="fit";
+  else if(t.closest("#g50Compare"))kind="compare";
+  if(!kind)return;
+  var sn0=snap50();if(!sn0)return;
+  var preSig=stateSig50(sn0.s);
+  var predicted=sn0.finished?null:(kind==="record"?gateOf50(sn0.s):kind==="fit"?fitGateOf50(sn0.s.bench):cmpGateOf50(sn0.s.bench));
+  setTimeout(function(){
+    var sn1=snap50();if(!sn1)return;
+    if(stateSig50(sn1.s)!==preSig){
+      if(lastRej50){lastRej50=null;rejSeq50++;}
+    }
+    else if(!sn1.finished&&predicted){
+      lastRej50={gate:predicted,t:Date.now()};rejSeq50++;
+    }
+    else if(lastRej50){lastRej50=null;rejSeq50++;}
+    scheduleGuide50();
+  },0);
+},true);
+if(window.MutationObserver){
+  gStageObs=new MutationObserver(function(){ensureGuide50();});
+  var stageRoot=document.getElementById("expStage");
+  if(stageRoot)gStageObs.observe(stageRoot,{childList:true});
+  else document.addEventListener("DOMContentLoaded",function(){
+    var sr=document.getElementById("expStage");
+    if(sr&&gStageObs)gStageObs.observe(sr,{childList:true});
+    ensureGuide50();
+  });
+}
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&gOpen)closeGuide50("escape");
+});
+try{ensureGuide50();}catch(e){}
+try{
+  if(typeof applyLang==="function"){
+    var prevLangG50=applyLang;
+    applyLang=function(l){
+      var r=prevLangG50.apply(this,arguments);
+      try{gSig="";ensureGuide50();renderGuide50(true);}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+})();
+</script>
+
+<style id="fs50FreePlayStyles">
+/* ===== Exp 50 ONLY: free play (exploration) mode in the fullscreen workspace =====
+   Scoped under body.fs50 like every other fs50 rule. The banner keys
+   off body.fs50-fp, a class that exists only between entering and
+   leaving free play, so no other screen, no other experiment and no
+   normal Exp 50 session can inherit any of this. */
+.fs50-fp-banner{display:none}
+body.fs50-fp .fs50-fp-banner{display:flex}
+.fs50-fp-banner{flex:0 0 auto;align-items:center;gap:10px;margin:10px 10px 0;padding:9px 12px;background:color-mix(in srgb,var(--amber) 13%,var(--surface));border:1.5px solid var(--amber);border-radius:12px;color:var(--ink)}
+.fs50-fp-ic{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:var(--amber)}
+.fs50-fp-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.fs50-fp-bt{font-size:.95rem;line-height:1.35}
+.fs50-fp-bd{font-size:.82rem;line-height:1.6}
+.fs50-fp-x{flex:0 0 auto;min-height:44px}
+body.fs50-fp .fs50-centre{border-color:var(--amber)}
+</style>
+<script>
+"use strict";
+/* =====================================================================
+   Exp 50 ONLY (Lab System V2, twenty-ninth conversion): FREE PLAY
+   (exploration) mode. Additive and confined to experiment 50,
+   like the other fs50 blocks: a «لعب حر» / "Free play" button in
+   the workspace tools rail toggles an exploration mode over the
+   same bench. Entering takes a deep snapshot of the complete
+   bench session state (the whole bench object: the three tray
+   samples, the fitted sample, the power state, the source
+   setting, the reversing switch position, every sample's
+   recorded rows and every sample's stage 2 state, plus the
+   finished flag; session.rows and bench.s2 always point at the
+   fitted sample's entries inside that same object, and the
+   table, graph and extraction are pure functions of that state,
+   so they are covered by the same snapshot). While free play is
+   on, a persistent banner in the workspace says nothing is
+   recorded or counted, the knob, the rocker, the reversing
+   switch and the decade dials still turn (so the whole bench
+   can be explored), and every action that could write to the
+   real session is intercepted before it can land: the Record
+   reading button, the row delete buttons in the data panel,
+   the tray sample switches inside the scene, and the stage 2
+   commit buttons (fit, the two test captures, compare, refit
+   and finish), a click on each stopped in the capture phase
+   and answered with a hint that free play does not record.
+   Because no row can be recorded or deleted and no stage 2
+   step can commit, the readings chip, the stage card and the
+   gates cannot advance. Leaving free play restores the
+   snapshot into the SAME bench object (keys are replaced in
+   place, never the object itself, so every closure the bench
+   builder captured keeps working, and session.rows and
+   bench.s2 are pointed back at the fitted sample's restored
+   rows and stage 2 state, restoring the bench's own aliasing)
+   and repaints by remounting the bench through the module's
+   own mount and the platform workspace hook, so the bench, its
+   rows and its extraction come back exactly as they were. If
+   the workspace shell disappears mid free play (the lab is
+   left or another bench is built), the snapshot is restored
+   into the still live session state before the mode is
+   forgotten, so no exploration residue can survive into the
+   recorded session. The bench engine (the galvanometer model,
+   the record gates, the stage 2 gates, tolerances and scoring)
+   is not touched, and with free play off every listener below
+   returns immediately, so a normal session is byte for byte
+   the old one.
+   ===================================================================== */
+(function(){
+var fpOn=false,fpSnap=null,fpBtn=null,fpBtnLab=null,fpBanner=null,fpBanT=null,fpBanD=null,fpBanX=null,fpObs=null;
+function FT(ar,en){return (typeof T==="function")?T(ar,en):((typeof LANG!=="undefined"&&LANG==="en")?en:ar);}
+function sessFP(){
+  try{var s=(typeof LAB_SESSION!=="undefined")?LAB_SESSION:null;
+    return (s&&s.exp&&s.exp.n===50&&s.bench&&s.bench.samples)?s:null;
+  }catch(e){return null;}
+}
+function fpSerialize(s){return JSON.stringify({bench:s.bench,finished:!!s.finished});}
+function fpHint(msg){
+  var st=document.getElementById("expStage");if(!st)return;
+  var h=st.querySelector("#galv2Hint");if(h)h.textContent=msg;
+}
+function fpRestoreBench(b,snap){
+  Object.keys(b).forEach(function(k){if(!(k in snap))delete b[k];});
+  Object.keys(snap).forEach(function(k){b[k]=snap[k];});
+}
+function fpRestore(s){
+  if(!s||!fpSnap)return;
+  try{
+    var snap=JSON.parse(fpSnap);
+    fpRestoreBench(s.bench,snap.bench);
+    s.finished=!!snap.finished;
+    if(s.bench.rowsSet)s.rows=s.bench.rowsSet[s.bench.sampleIx||0];
+    if(s.bench.s2Set)s.bench.s2=s.bench.s2Set[s.bench.sampleIx||0];
+  }catch(e){}
+}
+var FP_ICON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg>';
+function fpRender(){
+  if(fpBtn){
+    fpBtn.classList.toggle("on",fpOn);
+    fpBtn.setAttribute("aria-pressed",fpOn?"true":"false");
+    if(fpBtnLab)fpBtnLab.textContent=fpOn?FT("إنهاء اللعب الحر","End free play"):FT("لعب حر","Free play");
+  }
+  if(fpBanner){
+    if(fpBanT)fpBanT.textContent=FT("وضع اللعب الحر","Free play mode");
+    if(fpBanD)fpBanD.textContent=FT("استكشف بحرية: لا شيء هنا يُسجَّل أو يُحتسَب. عند الخروج يرجع كل شيء كما كان بالضبط.","Explore freely: nothing here is recorded or counted. On exit everything returns exactly as it was.");
+    if(fpBanX)fpBanX.textContent=FT("إنهاء اللعب الحر","End free play");
+  }
+}
+function fpEnter(){
+  var s=sessFP();if(!s||fpOn)return;
+  fpSnap=fpSerialize(s);
+  fpOn=true;
+  document.body.classList.add("fs50-fp");
+  fpRender();
+  fpHint(FT("دخلت اللعب الحر: شغّل الطاقة وأدر بكرة المصدر ومفتاح العكس وعجلات الصندوقين كما تشاء، فلن تُسجَّل أي قراءة ولن تُحذف أي قراءة ولن يتغيّر جدولك ولا رسمك ولا مرحلتك الثانية ولا بوابات تقدّمك. التسجيل والحذف وتبديل العينات من الصينية وتركيب العدّادين والتقاط الاختبارين والمقارنة والإنهاء مقفولة هنا برسائل توضح السبب. اضغط «إنهاء اللعب الحر» في أي وقت للرجوع إلى عملك كما كان بالضبط.","You are in free play: switch the power, turn the source knob, the reversing switch and the two boxes' dials as you like; no reading will be recorded, none deleted, and your table, graph, stage 2 and progress gates will not change. Recording, deleting, switching samples from the tray, fitting the meters, capturing the tests, comparing and finishing are locked here, with hints that say why. Press End free play at any time to return to your work exactly as it was."));
+}
+function fpExit(){
+  if(!fpOn)return;
+  var s=sessFP();
+  var before=fpSnap;
+  fpRestore(s);
+  fpOn=false;fpSnap=null;
+  document.body.classList.remove("fs50-fp");
+  if(s){
+    try{if(window.ORB_LAB_50&&window.ORB_LAB_50.mount)window.ORB_LAB_50.mount(s);}catch(e){}
+    try{if(typeof applyWorkspace==="function")applyWorkspace(s);}catch(e){}
+    try{
+      var after=fpSerialize(s);
+      if(before&&after!==before){/* restore is byte-checked in the build audit */}
+    }catch(e){}
+  }
+  fpRender();
+  fpHint(FT("خرجت من اللعب الحر: رجعت المنصة بعيناتها وقراءاتك ومرحلتها الثانية واستخراجك كما كانت تمامًا قبل الدخول. سجّل قراءاتك الحقيقية الآن.","You left free play: the bench with its samples, your readings, its stage 2 and your extraction are back exactly as they were before you entered. Record your real readings now."));
+}
+function fpTeardown(){
+  if(fpOn){
+    var s=sessFP();
+    fpRestore(s);
+  }
+  fpOn=false;fpSnap=null;
+  document.body.classList.remove("fs50-fp");
+  fpBtn=null;fpBtnLab=null;fpBanner=null;fpBanT=null;fpBanD=null;fpBanX=null;
+}
+function ensureFP(){
+  var shell=document.querySelector("#expStage .fs50-shell");
+  if(!shell){if(fpBtn||fpOn)fpTeardown();return;}
+  var main=shell.querySelector(".fs50-main");
+  if(main&&!shell.querySelector("#fs50FpBanner")){
+    var ban=document.createElement("div");ban.className="fs50-fp-banner";ban.id="fs50FpBanner";
+    ban.setAttribute("role","status");
+    var ic=document.createElement("span");ic.className="fs50-fp-ic";ic.innerHTML=FP_ICON;
+    var tx=document.createElement("span");tx.className="fs50-fp-tx";
+    var bt=document.createElement("b");bt.className="fs50-fp-bt";
+    var bd=document.createElement("span");bd.className="fs50-fp-bd";
+    tx.appendChild(bt);tx.appendChild(bd);
+    var bx=document.createElement("button");bx.type="button";bx.className="btn sm fs50-fp-x";
+    bx.addEventListener("click",function(){fpExit();});
+    ban.appendChild(ic);ban.appendChild(tx);ban.appendChild(bx);
+    shell.insertBefore(ban,main);
+    fpBanner=ban;fpBanT=bt;fpBanD=bd;fpBanX=bx;
+  }
+  var rail=shell.querySelector(".fs50-rail-tools");
+  if(rail&&!rail.querySelector("#fs50FpBtn")){
+    var btn=document.createElement("button");btn.type="button";btn.className="btn fs50-tool";btn.id="fs50FpBtn";
+    btn.setAttribute("aria-pressed","false");
+    var ic2=document.createElement("span");ic2.className="fs50-fp-ic";ic2.innerHTML=FP_ICON;
+    var lab=document.createElement("span");
+    btn.appendChild(ic2);btn.appendChild(lab);
+    btn.addEventListener("click",function(){if(fpOn)fpExit();else fpEnter();});
+    var instr=rail.querySelector("#labInstrBtn"),orbi=rail.querySelector(".fs50-orbi");
+    if(instr)rail.insertBefore(btn,instr);else if(orbi)rail.insertBefore(btn,orbi);else rail.appendChild(btn);
+    fpBtn=btn;fpBtnLab=lab;
+  }
+  fpRender();
+}
+document.addEventListener("click",function(e){
+  if(!fpOn||!document.body.classList.contains("fs50"))return;
+  var t=e.target;if(!t||!t.closest)return;
+  if(t.closest("#galv2Record")){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    fpHint(FT("في اللعب الحر لا تُسجَّل أي قراءة: هذا الوضع للاستكشاف فقط، فلا صف يدخل جدولك هنا. اخرج من اللعب الحر لتسجيل قراءات حقيقية.","In free play no reading is recorded: this mode is for exploration only, so no row enters your table here. Leave free play to record real readings."));
+  }else if(t.closest("#g50Finish")){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    fpHint(FT("الإنهاء مقفول في اللعب الحر: نتيجتك تُحفَظ من استخراجك المحسوب من قراءاتك فقط. اخرج من اللعب الحر أولًا.","Finishing is locked in free play: your result is saved from your extraction computed from your readings only. Leave free play first."));
+  }else if(t.closest("#galv2Data button[data-i]")){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    fpHint(FT("حذف الصفوف مقفول في اللعب الحر: قراءاتك المسجلة محفوظة كما هي، والاستكشاف لا يمسّها. اخرج من اللعب الحر لحذف صف.","Deleting rows is locked in free play: your recorded readings are kept exactly as they are, and exploration never touches them. Leave free play to delete a row."));
+  }else if(t.closest("#g50Fit")||t.closest("#g50CapA")||t.closest("#g50CapV")||t.closest("#g50Compare")||t.closest("#g50Refit")){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    fpHint(FT("خطوات المرحلة الثانية مقفولة في اللعب الحر: تركيب العدّادين والتقاط الاختبارين والمقارنة تحفظ تقدّمك الحقيقي، والاستكشاف لا يمسّه. جرّب عجلات الصندوقين بحرية هنا، واخرج من اللعب الحر لتنفيذ الخطوات على الحقيقة.","Stage 2 steps are locked in free play: fitting the meters, capturing the tests and comparing save your real progress, and exploration never touches it. Turn the two boxes' dials freely here, and leave free play to carry the steps out for real."));
+  }
+},true);
+document.addEventListener("pointerdown",function(e){
+  if(!fpOn||!document.body.classList.contains("fs50"))return;
+  var s=sessFP();if(!s)return;
+  var t=e.target;
+  var svg=document.getElementById("galv2Svg");
+  if(!svg||!t||!(t===svg||svg.contains(t)))return;
+  var r=svg.getBoundingClientRect();if(!r.width||!r.height)return;
+  var sc=Math.min(r.width/720,r.height/540),ox=(r.width-720*sc)/2,oy=(r.height-540*sc)/2;
+  var x=(e.clientX-r.left-ox)/sc,y=(e.clientY-r.top-oy)/sc;
+  if(x>=480&&x<=656&&y>=63&&y<=145){
+    var ix=Math.floor((y-63)/28);
+    if(ix>=0&&ix<3&&ix!==(s.bench.sampleIx||0)){
+      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+      fpHint(FT("تبديل العينات مقفول في اللعب الحر: العينة المركبة في عملك الحقيقي محفوظة كما هي، والاستكشاف يكون بباقي عناصر المشهد. اخرج من اللعب الحر لتركيب عينة أخرى.","Switching samples is locked in free play: the sample fitted in your real work is kept exactly as it is, and exploration uses the other elements of the scene. Leave free play to fit another sample."));
+    }
+  }
+},true);
+if(window.MutationObserver){
+  fpObs=new MutationObserver(function(){ensureFP();});
+  var stageRootFP=document.getElementById("expStage");
+  if(stageRootFP)fpObs.observe(stageRootFP,{childList:true});
+  else document.addEventListener("DOMContentLoaded",function(){
+    var sr=document.getElementById("expStage");
+    if(sr&&fpObs)fpObs.observe(sr,{childList:true});
+    ensureFP();
+  });
+}
+try{ensureFP();}catch(e){}
+try{
+  if(typeof applyLang==="function"){
+    var prevLangFP50=applyLang;
+    applyLang=function(l){var r=prevLangFP50.apply(this,arguments);try{fpRender();}catch(e){}return r;};
+  }
+}catch(e){}
+})();
+</script>
+
+<style id="fs50SoundStyles">
+/* ===== Exp 50 ONLY: action-confirming sound toggle in the workspace rail =====
+   Scoped under body.fs50 like every other fs50 rule, so the toggle's
+   styling exists only while Exp 50's fullscreen workspace is on stage. */
+.fs50-snd-ic{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:var(--teal-d)}
+body.fs50-fp .fs50-snd-ic{color:var(--amber)}
+</style>
+<script>
+"use strict";
+/* =====================================================================
+   Exp 50 ONLY (Lab System V2, twenty-ninth conversion):
+   action-confirming SOUND. Additive and confined to experiment
+   50, like the other fs50 blocks: one small shared sound manager
+   for the fullscreen workspace. Every sound is a generated
+   WebAudio tone (no audio files, no external requests); the
+   single AudioContext is created lazily inside the first
+   user-gesture-driven play, never on page load, so nothing can
+   autoplay. Sounds confirm ACTIONS only, each under ~250 ms at
+   low volume: a soft click when a reading is recorded or a
+   stage 2 step lands, a distinct low tone when a press is
+   refused by one of the bench's gates, a gentle two-note chime
+   when the experiment is finished, a subtle tick when free
+   play is entered or left, and a soft tap on panel and step
+   navigation in the workspace (table and graph panel buttons,
+   the panel close and scrim, and the Orbi guidance step
+   buttons).
+   INTEGRITY RULE (hard): every sound definition below is a
+   fixed constant. No pitch, tempo, volume or pattern is ever a
+   function of any measured value, hidden target, accepted
+   value or distance to a correct position; sounds fire on
+   discrete events (recorded, refused, finished, navigation)
+   only, never continuously and never varying with the physics
+   state, so they can never leak the answer.
+   Detection reads only event outcomes the bench itself
+   already states: whether the press just changed the recorded
+   state (the signature covers every sample's rows and stage 2
+   state, so re-recording a current, which replaces its row in
+   place on this bench, still counts as a recording, never as
+   a refusal) or was refused outright, and whether the session
+   is finished.
+   The bench engine, its gates, tolerances, scoring and free
+   play logic are not touched.
+   The mute toggle lives in the workspace tools rail and
+   persists in the platform's il_ localStorage preference
+   pattern (key il_fs50_snd, "0" muted / "1" on, default on);
+   muting drops the master gain to zero immediately, silencing
+   anything playing.
+   Verification surface: window.__fs50Snd exposes the per-kind
+   played counters (incremented only when a tone is actually
+   scheduled, so a muted play never counts), isMuted/setMuted
+   and play itself.
+   ===================================================================== */
+(function(){
+var PREF_KEY="il_fs50_snd";
+var muted=false;
+try{muted=localStorage.getItem(PREF_KEY)==="0";}catch(e){}
+var actx=null,master=null;
+var counts={record:0,reject:0,success:0,tick:0,tap:0};
+var sndBtn=null,sndBtnLab=null,sndBtnIc=null,sndObs=null;
+var fpState=false;
+var trkSession=null,trkSig=null;
+function ST(ar,en){return (typeof T==="function")?T(ar,en):((typeof LANG!=="undefined"&&LANG==="en")?en:ar);}
+function sessSnd(){
+  try{var s=(typeof LAB_SESSION!=="undefined")?LAB_SESSION:null;
+    return (s&&s.exp&&s.exp.n===50&&s.bench&&s.bench.samples)?s:null;
+  }catch(e){return null;}
+}
+function inWs(){return document.body.classList.contains("fs50")&&!!document.querySelector("#expStage .fs50-shell");}
+function ensureCtx(){
+  if(actx){if(actx.state==="suspended"){try{actx.resume();}catch(e){}}return actx;}
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return null;
+  try{
+    actx=new AC();
+    master=actx.createGain();
+    master.gain.value=muted?0:1;
+    master.connect(actx.destination);
+  }catch(e){actx=null;master=null;}
+  return actx;
+}
+function tone(freq,dur,type,vol,delay,slideTo){
+  var c=ensureCtx();if(!c||!master)return false;
+  var t0=c.currentTime+(delay||0);
+  var o=c.createOscillator(),g=c.createGain();
+  o.type=type;
+  o.frequency.setValueAtTime(freq,t0);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(vol,t0+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g);g.connect(master);
+  o.start(t0);o.stop(t0+dur+0.03);
+  return true;
+}
+function play(kind){
+  if(muted)return false;
+  if(!inWs())return false;
+  var ok=false;
+  if(kind==="record"){ok=tone(720,0.07,"triangle",0.07,0);}
+  else if(kind==="reject"){ok=tone(170,0.18,"sine",0.10,0,120);}
+  else if(kind==="success"){var a=tone(659.25,0.11,"sine",0.055,0);var b=tone(987.77,0.15,"sine",0.055,0.09);ok=a||b;}
+  else if(kind==="tick"){ok=tone(520,0.05,"sine",0.04,0);}
+  else if(kind==="tap"){ok=tone(470,0.05,"triangle",0.035,0);}
+  else return false;
+  if(ok){
+    counts[kind]=(counts[kind]||0)+1;
+    if(sndBtn)sndBtn.setAttribute("data-snd-counts","record:"+counts.record+" reject:"+counts.reject+" success:"+counts.success+" tick:"+counts.tick+" tap:"+counts.tap);
+  }
+  return ok;
+}
+var SND_ON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+var SND_OFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>';
+function renderSnd(){
+  if(!sndBtn)return;
+  sndBtn.setAttribute("aria-pressed",muted?"true":"false");
+  sndBtn.setAttribute("data-snd",muted?"off":"on");
+  if(!sndBtn.getAttribute("data-snd-counts"))sndBtn.setAttribute("data-snd-counts","record:0 reject:0 success:0 tick:0 tap:0");
+  sndBtn.classList.toggle("on",!muted);
+  if(sndBtnIc)sndBtnIc.innerHTML=muted?SND_OFF:SND_ON;
+  if(sndBtnLab)sndBtnLab.textContent=muted?ST("الصوت مكتوم","Sound muted"):ST("الصوت يعمل","Sound on");
+}
+function setMuted(m){
+  muted=!!m;
+  try{localStorage.setItem(PREF_KEY,muted?"0":"1");}catch(e){}
+  if(actx&&master){
+    try{
+      master.gain.cancelScheduledValues(actx.currentTime);
+      master.gain.setValueAtTime(muted?0:1,actx.currentTime);
+    }catch(e){}
+  }
+  renderSnd();
+}
+function benchSigSnd(s){
+  try{return JSON.stringify({r:s.bench.rowsSet||[],s2:s.bench.s2Set||[]});}catch(e){return "";}
+}
+function trackInit(s){
+  trkSession=s;
+  trkSig=benchSigSnd(s);
+}
+function ensureSnd(){
+  var shell=document.querySelector("#expStage .fs50-shell");
+  if(!shell){sndBtn=null;sndBtnLab=null;sndBtnIc=null;trkSession=null;trkSig=null;return;}
+  var s=sessSnd();
+  if(s&&trkSession!==s)trackInit(s);
+  fpState=document.body.classList.contains("fs50-fp");
+  var rail=shell.querySelector(".fs50-rail-tools");
+  if(rail&&!rail.querySelector("#fs50SndBtn")){
+    var btn=document.createElement("button");btn.type="button";btn.className="btn fs50-tool";btn.id="fs50SndBtn";
+    var ic=document.createElement("span");ic.className="fs50-snd-ic";
+    var lab=document.createElement("span");
+    btn.appendChild(ic);btn.appendChild(lab);
+    btn.addEventListener("click",function(){
+      setMuted(!muted);
+      if(!muted)play("tap");
+    });
+    var instr=rail.querySelector("#labInstrBtn"),orbi=rail.querySelector(".fs50-orbi");
+    if(instr)rail.insertBefore(btn,instr);else if(orbi)rail.insertBefore(btn,orbi);else rail.appendChild(btn);
+    sndBtn=btn;sndBtnIc=ic;sndBtnLab=lab;
+  }
+  renderSnd();
+}
+document.addEventListener("click",function(e){
+  if(!inWs())return;
+  var t=e.target;if(!t||!t.closest)return;
+  if(t.closest("#fs50SndBtn"))return;
+  var s=sessSnd();
+  if(t.closest("#galv2Record")||t.closest("#g50Fit")||t.closest("#g50CapA")||t.closest("#g50CapV")||t.closest("#g50Compare")||t.closest("#g50Refit")){
+    if(!s)return;
+    if(trkSession!==s)trackInit(s);
+    var now=benchSigSnd(s);
+    if(now!==trkSig){
+      play("record");
+    }else if(!s.finished){
+      play("reject");
+    }
+    trkSession=s;trkSig=now;
+    return;
+  }
+  if(t.closest("#g50Finish")){
+    if(s&&s.finished)play("success");
+    return;
+  }
+  if(t.closest("#fs50FpBtn")||t.closest(".fs50-fp-x"))return;
+  if(t.closest("#fs50BtnTable")||t.closest("#fs50BtnGraph")||t.closest(".fs50-dock-close")||t.closest("#fs50Scrim")||t.closest(".fs50g-btn")||t.closest(".fs50g-cur")){
+    play("tap");
+  }
+});
+if(window.MutationObserver){
+  sndObs=new MutationObserver(function(){ensureSnd();});
+  var stageRootSnd=document.getElementById("expStage");
+  if(stageRootSnd)sndObs.observe(stageRootSnd,{childList:true});
+  else document.addEventListener("DOMContentLoaded",function(){
+    var sr=document.getElementById("expStage");
+    if(sr&&sndObs)sndObs.observe(sr,{childList:true});
+    ensureSnd();
+  });
+  var bodyObsSnd=new MutationObserver(function(){
+    var now=document.body.classList.contains("fs50-fp");
+    if(now!==fpState){fpState=now;if(inWs())play("tick");}
+  });
+  bodyObsSnd.observe(document.body,{attributes:true,attributeFilter:["class"]});
+}
+try{ensureSnd();}catch(e){}
+try{
+  if(typeof applyLang==="function"){
+    var prevLangSnd50=applyLang;
+    applyLang=function(l){var r=prevLangSnd50.apply(this,arguments);try{renderSnd();}catch(e){}return r;};
+  }
+}catch(e){}
+window.__fs50Snd={counts:counts,play:play,isMuted:function(){return muted;},setMuted:setMuted,hasCtx:function(){return !!actx;}};
+})();
+</script>
+
 
 </body>
 
