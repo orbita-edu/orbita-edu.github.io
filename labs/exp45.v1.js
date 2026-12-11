@@ -565,9 +565,30 @@ function buildSlit2Bench(session){
     const rb=q("#slitRec");
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished"):T("تسجيل موضع هذا الهدف (موضع العلامة الواقف الآن)","Record this target position (the standing marker position)");
     const stx=q("#slitState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("العينة قيد القياس: شق مزدوج فاصله المعلن d يساوي "+sm.d.toFixed(2)+" mm، العينة "+(b.ix+1)+" من 3، وشاشتها على بُعد معلن D يساوي "+sm.D.toFixed(2)+" m تقرؤه على تدريج السكة من لوحة الشق، ورتبة الامتداد المعلنة N تساوي "+sm.N+": الامتداد الكامل عبر "+(2*sm.N)+" هدبًا من الرتبة "+(-sm.N)+" إلى الرتبة +"+sm.N+". الهدف المحدد الآن هو "+(sm.target==="L"?"الأيسر (الرتبة "+(-sm.N)+")":"الأيمن (الرتبة +"+sm.N+")")+" وعلامة القياس واقفة عند "+sm.marker.toFixed(1)+" mm على مسطرة الشاشة. المواضع المسجلة لهذه العينة: الأيسر "+(sm.recL==null?"غير مسجل بعد":"مسجل عند "+sm.recL.toFixed(1)+" mm")+"، والأيمن "+(sm.recR==null?"غير مسجل بعد":"مسجل عند "+sm.recR.toFixed(1)+" mm")+"."+(ex.ok?" اكتمل امتداد هذه العينة واستخراجها مفتوح بالأسفل.":"")+" تنبيه: تغيير بُعد الشاشة بسحبها على السكة يمسح المواضع المسجلة عند البُعد القديم. العينات المكتملة "+done+" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن.","The sample in use: a double slit of stated separation d = "+sm.d.toFixed(2)+" mm, sample "+(b.ix+1)+" of 3, its screen at the stated distance D = "+sm.D.toFixed(2)+" m, read on the rail scale from the slit plate, and the stated span order N = "+sm.N+": the full span runs across "+(2*sm.N)+" fringes, from order "+(-sm.N)+" to order +"+sm.N+". The target selected now is the "+(sm.target==="L"?"left one (order "+(-sm.N)+")":"right one (order +"+sm.N+")")+" and the measuring marker stands at "+sm.marker.toFixed(1)+" mm on the screen ruler. The recorded positions of this sample: the left one "+(sm.recL==null?"is not recorded yet":"is recorded at "+sm.recL.toFixed(1)+" mm")+", and the right one "+(sm.recR==null?"is not recorded yet":"is recorded at "+sm.recR.toFixed(1)+" mm")+"."+(ex.ok?" The span of this sample is complete and its extraction is open below.":"")+" Note: changing the screen distance by dragging the screen along the rail clears the positions recorded at the old distance. Completed samples "+done+" of 3, and the sample adopted at the finish is the one in use now.");
+    if(stx){
+      if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
+      else{
+        /* Stage card, three short lines (Step / Recorded / Next),
+           the batch standard of the optics perfection pass: text
+           composition only, every value still read from the same
+           bench state and the same slitExtract as before. The true
+           wavelength of the sample stays unnamed, exactly as the
+           bench keeps it. */
+        let step45,rec45,nxt45;
+        const id45=T("عينة شق فاصله d = ","slit sample of d = ")+sm.d.toFixed(2)+T(" mm ("," mm (")+(b.ix+1)+"/3)"+T(" عند D = "," at D = ")+sm.D.toFixed(2)+" m";
+        rec45=T("اتسجل: الأيسر ","Recorded: left ")+(sm.recL==null?T("لسه","not yet"):sm.recL.toFixed(1)+" mm")+T(" · الأيمن "," · right ")+(sm.recR==null?T("لسه","not yet"):sm.recR.toFixed(1)+" mm")+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+        if(ex.ok){
+          step45=T("الخطوة: ","Step: ")+id45+T(": موضعا الهدفين مسجلان والامتداد مكتمل والاستخراج مفتوح.",": both target positions are recorded, the span is complete and the extraction is open.");
+          nxt45=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
+        }else{
+          step45=T("الخطوة: ","Step: ")+id45+T("، امتدادها من −"," , its span from −")+sm.N+T(" إلى +"," to +")+sm.N+T(": الهدف المحدد "," : the selected target is the ")+(sm.target==="L"?T("الأيسر","left one"):T("الأيمن","right one"))+T(" والعلامة عند "," and the marker stands at ")+sm.marker.toFixed(1)+" mm.";
+          nxt45=recCount===0
+            ?T("اسحب العلامة إلى مركز الهدب الساطع داخل قوس الهدف المحدد وسجّل موضعه.","Drag the marker to the centre of the bright fringe inside the bracket of the selected target and record its position.")
+            :T("سجّل الهدف الناقص عند البُعد نفسه ليكتمل الامتداد، وتذكّر أن تغيير البُعد يمسح الموضعين.","Record the missing target at the same distance to complete the span, and remember that changing the distance clears both positions.");
+        }
+        stx.textContent=step45+"\n"+rec45+"\n"+T("اللي جاي: ","Next: ")+nxt45;
+      }
+    }
   };
   const paintAll=()=>{paintScene();paintState();paintSlit2Data(session);};
   session._slitPaint=paintAll;

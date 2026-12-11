@@ -474,12 +474,36 @@ function buildSldBench(session){
     const rb=q("#sldRec");
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished"):T("تسجيل هذا القياس","Record this run");
     const stx=q("#sldState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("الشق المركّب الآن عرضه ","The mounted slit now has width ")+sldFmt2(sm.a)+T(" mm (خرطوشة "," mm (cartridge ")+(b.ix+1)+T(" من 3)، والليزر "," of 3), the laser is ")+(b.power?T("يعمل","on"):T("مطفأ","off"))+T(" ومصراعه "," and its shutter is ")+(b.shutter?T("مفتوح","open"):T("مغلق","closed"))+T("، وإضاءة الغرفة "," , and the room lights are ")+(b.lights?T("مضاءة","on"):T("مطفأة","off"))+T(". الشاشة واقفة عند مسافة تقرؤها بعينك على مسطرة السكة المكبرة أسفل المشهد، والمؤشران واقفان عند ",". The screen stands at a distance you read with your eye on the magnified rail scale at the bottom of the scene, and the cursors stand at ")+sldFmt2(sm.c1)+T(" و "," and ")+sldFmt2(sm.c2)+T(" mm على مسطرة الشاشة فالعرض الواقف بينهما "," mm on the screen ruler, so the standing width between them is ")+sldFmt2(Math.round((sm.c2-sm.c1)*100)/100)+T(" mm. قياساتك المحسوبة بهذا الشق عند مسافات مختلفة عددها "," mm. Your counted runs with this slit at distinct distances number ")+ex.gates.distinct+T(" من "," of ")+LAB_SLD.RUNS+T(" مطلوبة، والعينات المكتملة "," required, completed samples are ")+done+T(" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن. "," of 3, and the sample adopted at the finish is the one in use now. ")
-      +(!st.on?T("لا نمط على الشاشة الآن والتسجيل مستحيل في هذه الحالة: شغّل طاقة الليزر وافتح مصراعه من مفاتيح المنصة في المشهد.","There is no pattern on the screen now and recording is impossible in this state: switch the laser power on and open its shutter at the bench switches in the scene.")
-        :b.lights?T("النمط على وجه الشاشة باهت مغسول بإضاءة الغرفة: حافتا الصفرين الأولين غير قابلتين للتحديد بصدق، وأي قياس تسجّله الآن يُستبعد من الاستخراج بهذا السبب المعلن. أطفئ إضاءة الغرفة من مفتاحها في المشهد ثم حدّد الحافتين بالمؤشرين.","The pattern on the face of the screen is washed out by the room lights: the edges of the two first minima cannot be located honestly, and any run you record now is excluded from the extraction for this stated cause. Switch the room lights off at their switch in the scene, then locate the two edges with the cursors.")
-        :T("النمط حي على وجه الشاشة: اسحب المؤشرين حتى يقف كل منهما على حافة صفر أول من صفرَي النطاق المركزي العريض، ثم سجّل.","The pattern is live on the face of the screen: drag the two cursors until each stands on the edge of a first minimum of the broad central maximum, then record."));
+    if(stx){
+      if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
+      else{
+        /* Stage card, three short lines (Step / Recorded / Next),
+           the batch standard of the optics perfection pass: text
+           composition only, every value still read from the same
+           bench state and the same sldExtract as before. The screen
+           distance stays unnamed in figures, exactly as the bench
+           keeps it: it is read by eye on the rail scale. */
+        let step88,rec88,nxt88;
+        const id88=T("خرطوشة شق a = ","slit cartridge of a = ")+sldFmt2(sm.a)+" mm ("+(b.ix+1)+"/3)";
+        const exN=ex.excluded?ex.excluded.length:0;
+        rec88=T("اتسجل: ","Recorded: ")+sm.runs.length+T(" قياسات · محسوبة عند "," runs · counted at ")+ex.gates.distinct+T(" من "," of ")+LAB_SLD.RUNS+T(" مسافات مختلفة"," distinct distances")+(exN?T(" · مستبعدة "," · excluded ")+exN+T(" بأسباب مكتوبة بجانبها"," with their causes written beside them"):"")+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+        if(!st.on){
+          step88=T("الخطوة: ","Step: ")+id88+T(": "," : ")+(!b.power?T("طاقة الليزر مطفأة فلا نمط على الشاشة.","the laser power is off, so there is no pattern on the screen."):T("مصراع الليزر مغلق والشعاع محجوب فلا نمط على الشاشة.","the laser shutter is closed and the beam is blocked, so there is no pattern on the screen."));
+          nxt88=!b.power?T("شغّل طاقة الليزر من مفاتيح المنصة في المشهد وتأكد أن مصراعه مفتوح.","Switch the laser power on at the bench switches in the scene and make sure its shutter is open.")
+            :T("افتح مصراع الليزر من مفاتيح المنصة في المشهد.","Open the laser shutter at the bench switches in the scene.");
+        }else if(b.lights){
+          step88=T("الخطوة: ","Step: ")+id88+T(": إضاءة الغرفة مضاءة والنمط مغسول، فلا حافتين صادقتين.",": the room lights are on and the pattern is washed out, so it has no honest edges.");
+          nxt88=T("أظلم الغرفة من مفتاح إضاءتها، ثم حدّد حافتي الصفرين الأولين بالمؤشرين وسجّل.","Darken the room at its lights switch, then locate the two edges of the first minima with the cursors and record.");
+        }else if(ex.ok){
+          step88=T("الخطوة: ","Step: ")+id88+T(": خمس مسافات محسوبة مكتملة والاستخراج مفتوح.",": the five counted distances are complete and the extraction is open.");
+          nxt88=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
+        }else{
+          step88=T("الخطوة: ","Step: ")+id88+T(": النمط حي، والمؤشران عند "," : the pattern is live, and the cursors stand at ")+sldFmt2(sm.c1)+T(" و"," and ")+sldFmt2(sm.c2)+T(" mm فالعرض الواقف W = "," mm, so the standing width W = ")+sldFmt2(Math.round((sm.c2-sm.c1)*100)/100)+" mm.";
+          nxt88=T("اسحب الشاشة إلى مسافة جديدة تقرؤها بعينك على مسطرة السكة، وحاذِ المؤشرين على حافتي الصفرين الأولين وسجّل.","Drag the screen to a new distance you read with your eye on the rail scale, align the cursors on the two edges of the first minima and record.");
+        }
+        stx.textContent=step88+"\n"+rec88+"\n"+T("اللي جاي: ","Next: ")+nxt88;
+      }
+    }
   };
   const paintAll=()=>{paintScene();paintState();paintSld2Data(session);};
   session._sldPaint=paintAll;
