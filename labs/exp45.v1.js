@@ -99,7 +99,7 @@ function slit2SceneInner(b){
     const m=side==="L"?-2:3,tx=slit2Tx(smp,side),hw=slit2BracketHW(smp);
     const x0=tx-hw,x1=tx+hw,y0=274,y1=382,selT=smp.selMk===side;
     return `<path d="M ${x0.toFixed(1)} ${y0+8} V ${y0} H ${x0+8} M ${x1-8} ${y0} H ${x1.toFixed(1)} V ${y0+8} M ${x1.toFixed(1)} ${y1-8} V ${y1} H ${x1-8} M ${x0+8} ${y1} H ${x0.toFixed(1)} V ${y1-8}" fill="none" stroke="#f0b93e" stroke-width="${selT?2:1.4}" opacity="${selT?1:0.45}"/>
-     <text x="${tx.toFixed(1)}" y="295" text-anchor="middle" font-size="11" font-weight="700" fill="${selT?"#f0b93e":"#9a8a5a"}" stroke="#0b1a21" stroke-width="3" paint-order="stroke">m = ${m<0?"−":"+"}${Math.abs(m)}</text>`;
+     <text x="${(side==="L"?tx-hw-6:tx+hw+6).toFixed(1)}" y="290" text-anchor="${side==="L"?"end":"start"}" font-size="11" font-weight="700" fill="${selT?"#f0b93e":"#9a8a5a"}" stroke="#0b1a21" stroke-width="3" paint-order="stroke">m = ${m<0?"−":"+"}${Math.abs(m)}</text>`;
   };
   let ruler="";
   for(let v=-48;v<=48;v++){
@@ -147,7 +147,7 @@ function slit2SceneInner(b){
    ${OK.slitPlate({p:P,x:SLIT2.slitX,axisY:beamY,h:78,stemY:244,slits:2,glow:col,on:true,adjustable:true})}
    ${OK.plate({x:SLIT2.slitX,y:158,w:150,h:18,label:T("شق مزدوج","DOUBLE SLIT")+" · d = "+smp.d.toFixed(2)+" mm",fs:9.5})}
    ${OK.screen({p:P,x:scrX,axisY:beamY,w:30,h:92,stemY:244,imgH:0})}
-   <text x="${scrX.toFixed(1)}" y="272" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f0b93e" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">D = ${Math.round(smp.D*100)} cm</text>
+   <text x="${scrX.toFixed(1)}" y="264" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f0b93e" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">D = ${Math.round(smp.D*100)} cm</text>
    ${OK.screenFace({p:P,x:104,y:274,w:512,h:146,face:{x:110,y:280,w:500,h:96},faceCol:"#0b1a21"})}
    ${fringes}
    ${bracket("L")}${bracket("R")}

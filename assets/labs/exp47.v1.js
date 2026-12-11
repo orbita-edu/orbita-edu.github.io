@@ -259,7 +259,7 @@ function lz2SceneInner(b){
    ${OK.screen({p:P,x:scrX,axisY:146,w:30,h:56,stemY:164,imgH:0})}
    <text x="${scrX.toFixed(1)}" y="112" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f0b93e" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">L = ${Ld.toFixed(2)} m</text>
    ${OK.screenFace({p:P,x:160,y:190,w:400,h:180,face:{x:185,y:198,w:350,h:150},faceCol:"#0b1a21"})}
-   <text x="193" y="216" font-size="9.5" font-weight="700" fill="#9fd8bb">${T("الشاشة من الأمام: اسحب العلامتين على حافتي البقعة","Screen, front view: drag the two markers onto the two edges of the spot")}</text>
+   <text x="168" y="384" font-size="9.5" font-weight="700" fill="#9fd8bb">${T("الشاشة من الأمام","Screen, front view")}</text>
    ${on?`<circle cx="360" cy="272" r="${rPx.toFixed(1)}" fill="url(#lz2spotG)"/>`:`<text x="360" y="277" text-anchor="middle" font-size="13" font-weight="700" fill="#54707c">${T("الليزر مطفأ","LASER OFF")}</text>`}
    <rect x="268" y="354" width="184" height="14" fill="url(#${P}-brushed)" stroke="#0e1114" stroke-width=".8"/>
    ${ruler}

@@ -245,7 +245,7 @@ function fib2SceneInner(b){
      <text x="322" y="196" text-anchor="middle" font-size="8.5" fill="#aeb9c4">${T("وجه الطرف: قلب وغلاف","end face: core + cladding")}</text>
    </g>
    ${OK.screenFace({p:P,x:378,y:148,w:334,h:196,face:{x:390,y:160,w:310,h:150},faceCol:"#0b1a21"})}
-   <text x="398" y="178" font-size="9.5" font-weight="700" fill="#9fd8bb">${T("الشاشة من الأمام: اسحب العلامتين على حافتي قرص المخروط","Screen, front view: drag the two markers onto the two edges of the cone disc")}</text>
+   <text x="392" y="250" text-anchor="middle" transform="rotate(-90 392 250)" font-size="9.5" font-weight="700" fill="#9fd8bb">${T("الشاشة من الأمام","Screen, front view")}</text>
    ${on?`<circle cx="545" cy="232" r="${rPx.toFixed(1)}" fill="url(#fib2G)"/><circle cx="545" cy="232" r="${rPx.toFixed(1)}" fill="none" stroke="#fca5a5" stroke-width="1.3"/>`:`<text x="545" y="237" text-anchor="middle" font-size="13" font-weight="700" fill="#54707c">${T("الليزر مطفأ","LASER OFF")}</text>`}
    <rect x="453" y="314" width="184" height="14" fill="url(#${P}-brushed)" stroke="#0e1114" stroke-width=".8"/>
    ${ruler}
