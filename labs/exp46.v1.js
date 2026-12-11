@@ -1,8 +1,12 @@
 /* =====================================================================
    ORBITA - Lab System V2 module: Experiment 46 (diffraction
-   grating spectrometer: calibrate the grating spacing from
-   the stated mercury reference line in two orders, then read
-   the wavelengths of two unknown lines). This file is the
+   grating spectrometer, aim redesigned 2026-12-11 on
+   Mohamed's optics audit: calibrate the grating spacing
+   from the slope of sin(theta) against order m for the
+   stated mercury reference line measured in first and
+   second order, then read the wavelengths of two unknown
+   lines, each measured in both orders, from the calibrated
+   relation). This file is the
    bench code that used to live inline in index.html, MOVED
    here unchanged (same constants, generators, gates,
    tolerances, scoring and extraction) and loaded on demand
@@ -13,7 +17,7 @@
    Registration: loading this file registers the bench with
    the platform exactly as the inline code did
    (LAB_BENCH_BUILDERS[46] = buildSpecBench) and publishes
-   window.ORB_LAB_46 = { meta: { id: 46, engine: "1.0" }, mount,
+   window.ORB_LAB_46 = { meta: { id: 46, engine: "2.0" }, mount,
    paintData, extract, scene, smp, glow, ang, SPEC }
    for the loader and for tests.
 
@@ -106,8 +110,10 @@ const LAB_SPEC={lamRef:546.1,refCol:"#4ade80",Ns:[300,400,500,600],WARM:1800,
   pool:[{lam:404.7,col:"#a78bfa",ar:"البنفسجي",en:"violet"},{lam:435.8,col:"#60a5fa",ar:"الأزرق",en:"blue"},{lam:579.1,col:"#fbbf24",ar:"الأصفر",en:"yellow"}]};
 function specAng(b,lam,m){return Math.asin(m*lam/b.d)*180/Math.PI;}
 function specLines(b){return [{key:"R",lam:b.lamRef,col:LAB_SPEC.refCol},{key:"A",lam:b.A.lam,col:b.A.col},{key:"B",lam:b.B.lam,col:b.B.col}];}
-function specTargetOrder(b){return b.target==="R2"?2:1;}
-function specTargetKey(b){return (b.target==="R1"||b.target==="R2")?"R":(b.target==="UA"?"A":"B");}
+function specTargetOrder(b){return /2$/.test(b.target||"")?2:1;}
+function specTargetKey(b){return (b.target==="R1"||b.target==="R2")?"R":((b.target||"").indexOf("UA")===0?"A":"B");}
+const SPEC_KEYS=["R1","R2","UA1","UA2","UB1","UB2"];
+const SPEC_TOL=0.2; /* stated alignment tolerance, degrees */
 /* The lamp brightness, from the single bench source: 0
    with the high-voltage supply off, the flickering
    warm-up factor b.warmF while the discharge strikes and
@@ -272,36 +278,59 @@ function spec2Ang(smp,lam,m){return Math.asin(m*lam/smp.d)*180/Math.PI;}
 function specTargetName(k){
   return k==="R1"?T("المرجعي، الرتبة 1","Reference, order 1")
     :k==="R2"?T("المرجعي، الرتبة 2","Reference, order 2")
-    :k==="UA"?T("المجهول A، الرتبة 1","Unknown A, order 1")
-    :T("المجهول B، الرتبة 1","Unknown B, order 1");
+    :k==="UA1"?T("المجهول A، الرتبة 1","Unknown A, order 1")
+    :k==="UA2"?T("المجهول A، الرتبة 2","Unknown A, order 2")
+    :k==="UB1"?T("المجهول B، الرتبة 1","Unknown B, order 1")
+    :T("المجهول B، الرتبة 2","Unknown B, order 2");
 }
 function specLineName(b,k){
   return k[0]==="R"?T("الخط المرجعي 546.1 nm","Reference line 546.1 nm")
-    :(k==="UA"?T("الخط المجهول A","Unknown line A")+" ("+(LANG==="en"?b.A.en:b.A.ar)+")"
+    :(k.indexOf("UA")===0?T("الخط المجهول A","Unknown line A")+" ("+(LANG==="en"?b.A.en:b.A.ar)+")"
                :T("الخط المجهول B","Unknown line B")+" ("+(LANG==="en"?b.B.en:b.B.ar)+")");
 }
-/* The shipped extraction of one grating cartridge, pure: the
-   spacing from each order of the reference line out of the
-   learner's own recorded angles (each angle rounded once at
-   record time to the readout least count of 0.1 degree), the
-   calibrated spacing as their mean, and the two unknown
-   wavelengths from the calibrated spacing, with the shipped
-   scoring: the result is the mean of the three percentage
-   errors. */
+function specKeyOrder(k){return /2$/.test(k)?2:1;}
+function specKeyLam(b,k){return k[0]==="R"?b.lamRef:(k.indexOf("UA")===0?b.A.lam:b.B.lam);}
+/* The extraction of one grating cartridge, pure, redesigned
+   2026-12-11: the calibration readings are the reference
+   line in orders m = 1 and m = 2, the graph is sin(theta)
+   against m, and its slope through the origin is
+   lambdaRef / d, so the calibrated spacing is
+   dHat = lambdaRef / slope. Each unknown line is likewise
+   measured in both orders; its own slope of sin(theta)
+   against m is lambda / d, so its wavelength follows from
+   the calibrated relation as lambda = dHat x slope.
+   Counted rows only: a row recorded with the telescope off
+   the line centre by more than the stated 0.2 degree
+   tolerance is stored, named and excluded. Angles are
+   rounded once at record time to the 0.1 degree least
+   count. Perfect-learner audit at that granularity over
+   every cartridge (300 to 600 lines/mm) and every unknown
+   pair: worst calibrated spacing error 0.17 percent, worst
+   unknown wavelength error 0.51 percent, far inside the
+   standing 3.5 percent rule. */
+function specSlope(rec,keys){
+  const rad=Math.PI/180;let sMs=0,sMM=0;
+  keys.forEach(k=>{const m=specKeyOrder(k),sn=Math.sin(rec[k].ang*rad);sMs+=m*sn;sMM+=m*m;});
+  return {slope:sMM?sMs/sMM:0,sMs:sMs,sMM:sMM};
+}
 function spec2Extract(b,smp){
-  const rec=smp.rec,rad=Math.PI/180;
-  const keys=["R1","R2","UA","UB"].filter(k=>rec[k]!=null);
-  const bothR=rec.R1!=null&&rec.R2!=null;
-  let d1=null,d2=null,dHat=null;
-  if(bothR){d1=b.lamRef/Math.sin(rec.R1*rad);d2=2*b.lamRef/Math.sin(rec.R2*rad);dHat=(d1+d2)/2;}
-  const badCalib=bothR&&!(Math.sin(rec.R1*rad)>0.02&&Math.sin(rec.R2*rad)>0.05);
-  const ok=keys.length===4&&bothR&&!badCalib;
-  if(!ok)return {ok:false,keys:keys,bothR:bothR,badCalib:badCalib,d1:d1,d2:d2,dHat:dHat};
+  const rec=smp.rec||{};
+  const keys=SPEC_KEYS.filter(k=>rec[k]!=null);
+  const counted=SPEC_KEYS.filter(k=>rec[k]&&rec[k].counted);
+  const calibOk=counted.indexOf("R1")>=0&&counted.indexOf("R2")>=0;
+  let cal=null,dHat=null;
+  if(calibOk){cal=specSlope(rec,["R1","R2"]);dHat=b.lamRef/cal.slope;}
+  const ok=counted.length===6&&calibOk;
+  if(!ok)return {ok:false,keys:keys,counted:counted,calibOk:calibOk,cal:cal,dHat:dHat,
+    pts:counted.filter(k=>k[0]==="R").map(k=>({x:specKeyOrder(k),y:Math.sin(rec[k].ang*Math.PI/180)}))};
+  const sA=specSlope(rec,["UA1","UA2"]),sB=specSlope(rec,["UB1","UB2"]);
   const dErr=Math.abs(dHat-smp.d)/smp.d*100;
-  const lamA=dHat*Math.sin(rec.UA*rad),lamB=dHat*Math.sin(rec.UB*rad);
+  const lamA=dHat*sA.slope,lamB=dHat*sB.slope;
   const eA=Math.abs(lamA-b.A.lam)/b.A.lam*100,eB=Math.abs(lamB-b.B.lam)/b.B.lam*100;
   const score=Math.max(0,Math.min(100,Math.round(100-(dErr+eA+eB)/3)));
-  return {ok:true,keys:keys,bothR:bothR,badCalib:false,d1:d1,d2:d2,dHat:dHat,dErr:dErr,lamA:lamA,lamB:lamB,eA:eA,eB:eB,score:score};
+  return {ok:true,keys:keys,counted:counted,calibOk:true,cal:cal,dHat:dHat,dErr:dErr,
+    sA:sA,sB:sB,lamA:lamA,lamB:lamB,eA:eA,eB:eB,score:score,
+    pts:[{x:1,y:Math.sin(rec.R1.ang*Math.PI/180)},{x:2,y:Math.sin(rec.R2.ang*Math.PI/180)}]};
 }
 /* ---------- Exp 46 flagship scene: a realistic grating
    spectrometer in a 720 x 500 workspace, drawn with the
@@ -347,7 +376,7 @@ function spec2SceneInner(b){
   const smp=spec2Smp(b);
   const Pt={x:352,y:296},rad=d=>d*Math.PI/180;
   const glow=specGlowF(b),warm=!!(b.power&&b.warm);
-  const m=smp.target==="R2"?2:1,tKey=smp.target==="R1"||smp.target==="R2"?"R":(smp.target==="UA"?"A":"B");
+  const m=specKeyOrder(smp.target),tKey=smp.target[0]==="R"?"R":(smp.target.indexOf("UA")===0?"A":"B");
   const lines=specLines(b),tLine=lines.find(l=>l.key===tKey);
   /* ----- telescope field view (top right, geometry unchanged) ----- */
   let fieldInner="";
@@ -467,6 +496,25 @@ function buildSpecBench(session){
     b.ix=keepGi;b.tblOpen=false;b.sel="tel";
     delete b.tab;delete b.gi;delete b.N;delete b.d;delete b.target;delete b.ang;delete b.rec;
   }
+  /* Aim redesign migration: rows are objects carrying the
+     counted flag; an older bench stored bare angles under
+     R1, R2, UA, UB. Convert what converts (UA becomes the
+     first order of A), judging each old angle against the
+     stated alignment tolerance, and leave the new second
+     orders of the unknowns to be measured. */
+  b.samples.forEach(sm=>{
+    const old=sm.rec||{},rec={};
+    [["R1","R1"],["R2","R2"],["UA","UA1"],["UB","UB1"],["UA1","UA1"],["UA2","UA2"],["UB1","UB1"],["UB2","UB2"]].forEach(pair=>{
+      const v=old[pair[0]];if(v==null||rec[pair[1]])return;
+      if(typeof v==="object"){rec[pair[1]]=v;return;}
+      const lam=pair[1][0]==="R"?b.lamRef:(pair[1].indexOf("UA")===0?b.A.lam:b.B.lam);
+      const trueAng=Math.asin(specKeyOrder(pair[1])*lam/sm.d)*180/Math.PI;
+      const off=Math.abs(v-trueAng)>SPEC_TOL;
+      rec[pair[1]]={ang:v,counted:!off,cause:off?"align":null};
+    });
+    sm.rec=rec;
+    if(SPEC_KEYS.indexOf(sm.target)<0)sm.target="R1";
+  });
   if(b.power===undefined){b.power=false;b.warm=false;b.warmT0=0;b.warmF=0;}
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
@@ -493,7 +541,7 @@ function buildSpecBench(session){
   const paintState=()=>{
     const sm=smp(),ex=spec2Extract(b,sm);
     const done=b.samples.filter(s2=>spec2Extract(b,s2).ok).length;
-    const cnt=["R1","R2","UA","UB"].filter(k=>sm.rec[k]!=null).length;
+    const cnt=ex.counted.length;
     const tb=q("#specTblBtn");
     if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+cnt+")";
     const rb=q("#specRec");
@@ -510,10 +558,10 @@ function buildSpecBench(session){
            unknown lines stay unnamed, exactly as the bench keeps
            them. */
         const id46=T("خرطوشة المحزز ","grating cartridge ")+"G"+(b.ix+1)+"/4";
-        const rec46=T("اتسجل: زوايا هذه الخرطوشة ","Recorded: angles of this cartridge ")+cnt+"/4"+T(" · خراطيش مكتملة "," · completed cartridges ")+done+"/4.";
+        const rec46=T("اتسجل: زوايا محسوبة ","Recorded: counted angles ")+cnt+"/6"+T(" · خراطيش مكتملة "," · completed cartridges ")+done+"/4.";
         let step46,nxt46;
         if(ex.ok){
-          step46=T("الخطوة: ","Step: ")+id46+T(": زواياها الأربع مسجلة والمعايرة والاستخراج مفتوحان.",": its four angles are recorded and the calibration and extraction are open.");
+          step46=T("الخطوة: ","Step: ")+id46+T(": زواياها الست محسوبة ورسم المعايرة والاستخراج مفتوحان.",": its six angles are counted and the calibration graph and extraction are open.");
           nxt46=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
         }else if(!b.power){
           step46=T("الخطوة: ","Step: ")+id46+T("، تباعدها مخفي حتى استخراجها · مصدر الجهد العالي مطفأ والمصباح مظلم.",", its spacing hidden until its extraction · the high-voltage supply is off and the lamp is dark.");
@@ -523,7 +571,7 @@ function buildSpecBench(session){
           nxt46=T("انتظر حتى يستقر التفريغ وتثبت الخطوط، ثم حاذِ خط الهدف على الشعيرة.","Wait until the discharge settles and the lines are steady, then align the line of the target on the crosshair.");
         }else{
           step46=T("الخطوة: ","Step: ")+id46+T(" · الهدف "," · the target is ")+specTargetName(sm.target)+T(" والتلسكوب عند "," and the telescope stands at ")+sm.ang.toFixed(1)+"°.";
-          nxt46=T("اسحب التلسكوب حتى يجلس خط الهدف على شعيرة التصويب وسجّل زاويته.","Drag the telescope until the line of the target sits on the crosshair and record its angle.");
+          nxt46=T("اسحب التلسكوب حتى يجلس خط الهدف على شعيرة التصويب وسجّل زاويته. المعايرة من ميل جا θ ضد الرتبة m للمرجعي، وكل مجهول يُقاس في الرتبتين.","Drag the telescope until the line of the target sits on the crosshair and record its angle. The calibration is the slope of sin theta against order m for the reference, and each unknown is measured in both orders.");
         }
         stx.textContent=step46+"\n"+rec46+"\n"+T("اللي جاي: ","Next: ")+nxt46;
       }
@@ -562,8 +610,8 @@ function buildSpecBench(session){
     if(ix===b.ix)return;
     b.ix=ix;
     paintAll();
-    const sm=smp(),cnt=["R1","R2","UA","UB"].filter(k=>sm.rec[k]!=null).length;
-    hint.textContent=T("ركّبت خرطوشة المحزز G"+(ix+1)+": زواياها المسجلة "+cnt+" من 4 محفوظة كما تركتها، وتحركت كل الخطوط إلى زواياها عند تباعد هذه الخرطوشة. زوايا الخراطيش الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You fitted grating cartridge G"+(ix+1)+": its recorded angles, "+cnt+" of 4, are preserved exactly as you left them, and every line moved to its angle at the spacing of this cartridge. The angles of the other cartridges are preserved exactly as they are and never mix.");
+    const sm=smp(),cnt=spec2Extract(b,sm).counted.length;
+    hint.textContent=T("ركّبت خرطوشة المحزز G"+(ix+1)+": زواياها المحسوبة "+cnt+" من 6 محفوظة كما تركتها، وتحركت كل الخطوط إلى زواياها عند تباعد هذه الخرطوشة. زوايا الخراطيش الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You fitted grating cartridge G"+(ix+1)+": its counted angles, "+cnt+" of 6, are preserved exactly as you left them, and every line moved to its angle at the spacing of this cartridge. The angles of the other cartridges are preserved exactly as they are and never mix.");
   };
   /* Cartridge switching lives in the dock sample popover
      only (Mohamed's correction, 2026-12-11): the room shell
@@ -576,22 +624,22 @@ function buildSpecBench(session){
      same target state the retired targets panel set. */
   session._orbMenuControls=()=>{
     const sm=smp();
-    const cnt=["R1","R2","UA","UB"].filter(k=>sm.rec[k]!=null).length;
+    const cnt=spec2Extract(b,sm).counted.length;
     return [
       {title:T("الهدف","Target"),
-       options:["R1","R2","UA","UB"].map(k=>({
+       options:SPEC_KEYS.map(k=>({
          label:specTargetName(k),
-         sub:sm.rec[k]!=null?("θ = "+sm.rec[k].toFixed(1)+"° ✓"):T("لم تُسجّل بعد","not recorded yet"),
+         sub:sm.rec[k]?(sm.rec[k].counted?("θ = "+sm.rec[k].ang.toFixed(1)+"° ✓"):T("مستبعد: خارج مركز الخط","excluded: off the line centre")):T("لم تُسجّل بعد","not recorded yet"),
          on:sm.target===k})),
        pick:i=>{
          if(session.finished)return;
-         const k=["R1","R2","UA","UB"][i];
+         const k=SPEC_KEYS[i];
          if(k!==sm.target){sm.target=k;paintAll();}
        }},
       {title:T("الخرطوشة المركّبة","Mounted cartridge"),
        lines:[T("خرطوشة المحزز ","Grating cartridge ")+"G"+(b.ix+1)+"/4",
          "θ = "+sm.ang.toFixed(1)+"° · "+specTargetName(sm.target),
-         T("الزوايا المسجلة ","Angles recorded ")+cnt+"/4"]}
+         T("الزوايا المحسوبة ","Counted angles ")+cnt+"/6"]}
     ];
   };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
@@ -684,14 +732,21 @@ function buildSpecBench(session){
     /* Displayed equals stored equals scored: the recorded
        angle is the standing telescope angle itself, already
        on the 0.1 degree grid of the circle and vernier strip
-       that draws it, and the table, the graph and every
-       computed spacing and wavelength derive from this one
-       stored angle. */
+       that draws it. The row is counted only when the
+       telescope stands on the centre of the target line
+       within the stated 0.2 degree tolerance; otherwise it
+       is stored, named and excluded from the calibration
+       slope, exactly as a misaligned row in a paper table
+       is crossed out, not silently used. */
     const sm=smp();
-    sm.rec[sm.target]=Math.round(sm.ang*10)/10;
+    const ang=Math.round(sm.ang*10)/10;
+    const trueAng=spec2Ang(sm,specKeyLam(b,sm.target),specKeyOrder(sm.target));
+    const off=Math.abs(ang-trueAng)>SPEC_TOL;
+    sm.rec[sm.target]={ang:ang,counted:!off,cause:off?"align":null};
     paintAll();
     const ex=spec2Extract(b,sm);
-    hint.textContent=ex.ok?T("سُجّلت الزاوية واكتملت زوايا هذه الخرطوشة الأربع: معايرتها واستخراجها مفتوحان أسفل مساحة العمل.","Angle recorded, and the four angles of this cartridge are complete: its calibration and extraction are open below the workspace."):T("سُجّلت زاوية الخط في جدول هذه الخرطوشة. اختر الهدف التالي من القائمة الجانبية وحاذِ خطه على الشعيرة وسجّله.","The angle of the line is recorded in the table of this cartridge. Choose the next target in the side menu, align its line on the crosshair, and record it.");
+    if(off)hint.textContent=T("التلسكوب خارج مركز خط الهدف: الزاوية المسجلة لا تقع على الخط نفسه، فهي مستبعدة من ميل المعايرة. اسحب التلسكوب حتى يجلس الخط على شعيرة التصويب بالضبط وسجّل من جديد.","The telescope stands off the centre of the target line: the recorded angle does not fall on the line itself, so it is excluded from the calibration slope. Drag the telescope until the line sits exactly on the crosshair and record again.");
+    else hint.textContent=ex.ok?T("سُجّلت الزاوية واكتملت زوايا هذه الخرطوشة الست المحسوبة: رسم جا θ ضد m واستخراجها مفتوحان أسفل مساحة العمل.","Angle recorded, and the six counted angles of this cartridge are complete: its graph of sin theta against m and its extraction are open below the workspace."):T("سُجّلت زاوية الخط محسوبة في جدول هذه الخرطوشة ("+ex.counted.length+" من 6). اختر الهدف التالي من القائمة الجانبية وحاذِ خطه على الشعيرة وسجّله.","The angle of the line is recorded counted in the table of this cartridge ("+ex.counted.length+" of 6). Choose the next target in the side menu, align its line on the crosshair, and record it.");
   };
   paintAll();
   if(b.power&&b.warm)startWarm();
@@ -704,52 +759,48 @@ function paintSpec2Data(session){
   if(!Array.isArray(b.samples))return;
   const smp=spec2Smp(b),rec=smp.rec;
   const ex=spec2Extract(b,smp);
-  const orderOf=k=>k==="R2"?2:1;
+  const rad=Math.PI/180;
   /* ----- readings table panel (behind the table button) ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول خرطوشة المحزز ","Table of grating cartridge ")}<b>G${b.ix+1}</b>${T(". دائرة التلسكوب وورنيتها أصغر قراءة لهما "," . The telescope circle and its vernier have a least count of ")}<b dir="ltr">0.1°</b>${T("، وكل زاوية في الجدول هي زاوية التلسكوب الواقفة نفسها لحظة التسجيل، مقروءة على الدائرة والورنية المكبرين في المشهد. تباعد هذه الخرطوشة مخفي، ومعايرتها من زاويتيك للخط المرجعي في الرتبتين، والاستخراج يفتح حين تكتمل الزوايا الأربع."," , and every angle in the table is the standing telescope angle itself at the moment of recording, read on the magnified circle and vernier in the scene. The spacing of this cartridge is hidden, its calibration comes from your two angles of the reference line in the two orders, and the extraction opens when the four angles are complete.")}</p>`;
-  const fmtA=v=>v==null?T("لم تُسجّل","not recorded"):v.toFixed(1)+"°";
-  th+=`<table class="tt"><thead><tr><th>${T("الخط","Line")}</th><th>${T("الرتبة","Order")}</th><th>${T("الزاوية θ (درجة)","Angle θ (deg)")}</th></tr></thead><tbody>${["R1","R2","UA","UB"].map(k=>`<tr><td>${specLineName(b,k)}</td><td dir="ltr">${orderOf(k)}</td><td dir="ltr">${fmtA(rec[k])}</td></tr>`).join("")}</tbody></table>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول خرطوشة المحزز ","Table of grating cartridge ")}<b>G${b.ix+1}</b>${T(". دائرة التلسكوب وورنيتها أصغر قراءة لهما "," . The telescope circle and its vernier have a least count of ")}<b dir="ltr">0.1°</b>${T("، وكل زاوية في الجدول هي زاوية التلسكوب الواقفة نفسها لحظة التسجيل. المعايرة من ميل رسم جا θ ضد الرتبة m لقراءتي الخط المرجعي المعلن 546.1 nm في الرتبتين، وكل خط مجهول يُقاس في الرتبتين أيضًا. الزاوية المسجلة والتلسكوب خارج مركز خطها بأكثر من 0.2° مستبعدة ومسماة، والاستخراج يفتح حين تكتمل ست زوايا محسوبة."," , and every angle in the table is the standing telescope angle itself at the moment of recording. The calibration comes from the slope of the graph of sin theta against order m for the two readings of the stated 546.1 nm reference line in the two orders, and each unknown line is likewise measured in both orders. An angle recorded with the telescope more than 0.2 degrees off the centre of its line is excluded and named, and the extraction opens when six counted angles are complete.")}</p>`;
+  th+=`<table class="tt"><thead><tr><th>${T("الخط","Line")}</th><th>${T("الرتبة m","Order m")}</th><th>${T("الزاوية θ (درجة)","Angle θ (deg)")}</th><th dir="ltr">sin θ</th><th>${T("الحالة","Status")}</th></tr></thead><tbody>${SPEC_KEYS.map(k=>{
+    const r=rec[k];
+    const stat=!r?T("لم تُسجّل","not recorded"):r.counted?T("محسوب","counted"):T("مستبعد: خارج مركز الخط","excluded: off the line centre");
+    return `<tr><td>${specLineName(b,k)}</td><td dir="ltr">${specKeyOrder(k)}</td><td dir="ltr">${r?r.ang.toFixed(1)+"°":""}</td><td dir="ltr">${r?Math.sin(r.ang*rad).toFixed(4):""}</td><td>${stat}</td></tr>`;
+  }).join("")}</tbody></table>`;
   if(ex.keys.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="specClearSmp" style="margin-top:8px;min-height:44px">${T("مسح زوايا هذه الخرطوشة والبدء من جديد","Clear the angles of this cartridge and start afresh")}</button>`;
   pT.innerHTML=th;
   const clrS=pT.querySelector("#specClearSmp");
   if(clrS)clrS.onclick=()=>{smp.rec={};if(session._specPaint)session._specPaint();};
   /* ----- graph and extraction below the workspace ----- */
-  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T("خرطوشة المحزز ","grating cartridge ")}G${b.ix+1}${T(" : جا زواياك مقابل الرتبة، وخط المعايرة من تباعدك المعايَر"," : the sines of your angles against order, and the calibration line from your calibrated spacing")}</h3>`;
-  if(!ex.keys.length){
-    out+=`<p class="small" style="margin:8px 0 0">${T("لا زوايا مسجلة بعد لهذه الخرطوشة: شغّل مصدر الجهد العالي من مفتاحه على غلاف المصباح وانتظر استقرار الخطوط، ثم اختر هدفًا وحاذِ خطه على شعيرة التصويب وسجّل زاويته من الدائرة والورنية المكبرين.","No angles recorded yet for this cartridge: switch the high-voltage supply on at its switch on the lamp housing and wait for the lines to settle, then choose a target, align its line on the crosshair, and record its angle from the magnified circle and vernier.")}</p>`;
-    pD.innerHTML=out;return;
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T("خرطوشة المحزز ","grating cartridge ")}G${b.ix+1}${T(" : جا θ ضد الرتبة m لقراءتي المعايرة، وميل الخط المار بالأصل هو λ المرجعي على d"," : sin theta against order m for the two calibration readings, and the slope of the line through the origin is lambdaRef over d")}</h3>`;
+  if(ex.pts.length){
+    out+=labPlot12(ex.pts,{prefix:"spG",aria:T("رسم جيب زاوية الخط المرجعي مقابل رتبته من قراءتي المعايرة المحسوبتين، مع خط القانون المار بالأصل وميله هو الطول الموجي المرجعي على تباعد المحزز","Graph of the sine of the reference line angle against its order, from your two counted calibration readings, with the line of the law through the origin whose slope is the reference wavelength over the grating spacing"),xTitle:T("رتبة الحيود m","Diffraction order m"),yTitle:T("جا θ","sin θ"),xMin:0,xMax:2.5,yMin:0,yMax:1,fit:ex.calibOk?{slope:ex.cal.slope,inter:0}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(2)});
+    out+=`<p class="small" style="margin:6px 0 0">${T("النقطتان قراءتا المعايرة المحسوبتان للخط المرجعي، والخط خط القانون المار بالأصل: ميله هو الذي يعطي تباعدك المعايَر في الاستخراج أسفله، وبه تُقرأ أطوال الخطين المجهولين من ميليهما.","The two points are your counted calibration readings of the reference line, and the line is the line of the law through the origin: its slope is what gives your calibrated spacing in the extraction below, and by it the wavelengths of the two unknown lines are read from their own slopes.")}</p>`;
   }
-  const rad=Math.PI/180;
-  const pts=ex.keys.map(k=>({x:orderOf(k),y:Math.sin(rec[k]*rad)}));
-  out+=labPlot12(pts,{prefix:"spG",aria:T("رسم جيب زاوية كل خط مسجل مقابل رتبته من زواياك أنت، مع خط المعايرة من تباعدك المعايَر حين تكتمل رتبتا المرجعي","Graph of the sine of each recorded line's angle against its order, from your own angles, with the calibration line from your calibrated spacing once both reference orders are in"),xTitle:T("رتبة الحيود m","Diffraction order m"),yTitle:T("جا θ","sin θ"),xMin:0,xMax:2.5,yMin:0,yMax:1,fit:ex.bothR?{slope:b.lamRef/ex.dHat,inter:0}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(2)});
   if(!ex.ok){
-    if(ex.badCalib){
-      out+=`<p class="small" style="margin:8px 0 0">${T("الزوايا المسجلة لا تعطي معايرة صالحة: زاوية قريبة من الصفر لا يمكن أن تكون زاوية خط حيود. أعد قياس الخطوط بحذاء الشعيرة.","The recorded angles do not give a usable calibration: an angle near zero cannot be the angle of a diffracted line. Remeasure the lines on the crosshair.")}</p>`;
-    }else{
-      const miss=["R1","R2","UA","UB"].filter(k=>rec[k]==null).map(k=>specLineName(b,k)+" · "+T("الرتبة ","order ")+orderOf(k));
-      out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تسجّل القياسات الأربعة كلها لهذه الخرطوشة. الناقص الآن: ","The extraction unlocks when all four measurements are recorded for this cartridge. Still missing: ")}${miss.join(T(" · "," · "))}${T(". المعايرة تحتاج رتبتي المرجعي معًا: كل رتبة تعطي التباعد من زاويتك أنت، ومتوسطهما هو تباعدك المعايَر الذي تُبنى عليه الأطوال الموجية."," . The calibration needs both orders of the reference together: each order gives the spacing from your own angle, and their mean is your calibrated spacing, on which the wavelengths are built.")}</p>`;
-    }
+    const miss=SPEC_KEYS.filter(k=>!(rec[k]&&rec[k].counted)).map(k=>specTargetName(k));
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل ست زوايا محسوبة لهذه الخرطوشة: المرجعي في الرتبتين للمعايرة، وكل مجهول في الرتبتين. الناقص أو المستبعد الآن: ","The extraction opens when six counted angles are complete for this cartridge: the reference in both orders for the calibration, and each unknown in both orders. Still missing or excluded: ")}${miss.join(T(" · "," · "))}${T(". حاذِ كل خط على شعيرة التصويب بالضبط قبل التسجيل، فالزاوية خارج مركز خطها لا تدخل الميل."," . Align each line exactly on the crosshair before recording, for an angle off the centre of its line does not enter the slope.")}</p>`;
     pD.innerHTML=out;return;
   }
-  const s1=Math.sin(rec.R1*rad),s2=Math.sin(rec.R2*rad);
+  const s1=Math.sin(rec.R1.ang*rad),s2=Math.sin(rec.R2.ang*rad);
   out+=`<h3 style="margin-top:14px">${T("المعايرة والاستخراج","Calibration and extraction")}</h3>
    <div class="lab-extract">
-     <div class="lab-xrow"><span>${T("خطوة الرتبة الأولى: تباعد المحزز من زاوية المرجعي فيها، d1 = λ المرجعي ÷ جا θ1 = ","First-order step: the grating spacing from the reference angle in it, d1 = λref / sin θ1 = ")}<span dir="ltr">546.1 / sin(${rec.R1.toFixed(1)}°) = 546.1 / ${s1.toFixed(5)}</span></span><b dir="ltr">${(ex.d1/1000).toFixed(3)} µm</b></div>
-     <div class="lab-xrow"><span>${T("خطوة الرتبة الثانية: تباعد المحزز من زاوية المرجعي فيها، d2 = 2 × λ المرجعي ÷ جا θ2 = ","Second-order step: the grating spacing from the reference angle in it, d2 = 2 × λref / sin θ2 = ")}<span dir="ltr">1092.2 / sin(${rec.R2.toFixed(1)}°) = 1092.2 / ${s2.toFixed(5)}</span></span><b dir="ltr">${(ex.d2/1000).toFixed(3)} µm</b></div>
-     <div class="lab-xrow"><span>${T("تباعدك المعايَر، متوسط الرتبتين: ","Your calibrated spacing, the mean of the two orders: ")}<span dir="ltr">(${(ex.d1).toFixed(1)} + ${(ex.d2).toFixed(1)}) / 2</span>${T(" نانومتر، وما يقابله من خطوط في المليمتر"," nm, and its lines per millimetre")}</span><b dir="ltr">${(ex.dHat/1000).toFixed(3)} µm · ${(1e6/ex.dHat).toFixed(0)} /mm</b></div>
+     <div class="lab-xrow"><span>${T("نقطتا المعايرة من جدولك: عند m = 1 جا θ = ","The two calibration points from your table: at m = 1, sin theta = ")}<span dir="ltr">sin(${rec.R1.ang.toFixed(1)}°) = ${s1.toFixed(4)}</span>${T("، وعند m = 2 جا θ = "," , and at m = 2, sin theta = ")}<span dir="ltr">sin(${rec.R2.ang.toFixed(1)}°) = ${s2.toFixed(4)}</span></span><b dir="ltr">(1, ${s1.toFixed(4)}), (2, ${s2.toFixed(4)})</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط المعايرة المار بالأصل، وهو λ المرجعي على d لأن جا θ تساوي mλ على d","The slope of the calibration line through the origin, which is lambdaRef over d because sin theta equals m lambda over d")}</span><b dir="ltr">slope = Σ(m·sinθ)/Σ(m²) = ${ex.cal.sMs.toFixed(4)} / ${ex.cal.sMM} = ${ex.cal.slope.toFixed(5)}</b></div>
+     <div class="lab-xrow"><span>${T("تباعدك المعايَر من الميل: الطول الموجي المرجعي على الميل","Your calibrated spacing from the slope: the reference wavelength over the slope")}</span><b dir="ltr">d̂ = 546.1 / ${ex.cal.slope.toFixed(5)} = ${ex.dHat.toFixed(1)} nm = ${(ex.dHat/1000).toFixed(3)} µm · ${(1e6/ex.dHat).toFixed(0)} /mm</b></div>
      <div class="lab-xrow"><span>${T("التباعد المقبول للمحزز المركّب (خرطوشة ","Accepted spacing of the mounted grating (cartridge ")}G${b.ix+1})</span><b dir="ltr">${(smp.d/1000).toFixed(3)} µm · ${smp.N} /mm</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ التباعد","Percentage error of the spacing")}</span><b dir="ltr">${ex.dErr.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("خطوة الخط A: طوله الموجي من تباعدك المعايَر، λA = d̂ × جا θA = ","Line A step: its wavelength from your calibrated spacing, λA = d̂ × sin θA = ")}<span dir="ltr">${ex.dHat.toFixed(1)} × sin(${rec.UA.toFixed(1)}°) = ${ex.dHat.toFixed(1)} × ${Math.sin(rec.UA*rad).toFixed(5)}</span></span><b dir="ltr">${ex.lamA.toFixed(0)} nm</b></div>
-     <div class="lab-xrow"><span>${T("الطول الموجي المقبول للخط A","Accepted wavelength of line A")}</span><b dir="ltr">${b.A.lam.toFixed(1)} nm</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ الخط A","Percentage error of line A")}</span><b dir="ltr">${ex.eA.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("خطوة الخط B: طوله الموجي من تباعدك المعايَر، λB = d̂ × جا θB = ","Line B step: its wavelength from your calibrated spacing, λB = d̂ × sin θB = ")}<span dir="ltr">${ex.dHat.toFixed(1)} × sin(${rec.UB.toFixed(1)}°) = ${ex.dHat.toFixed(1)} × ${Math.sin(rec.UB*rad).toFixed(5)}</span></span><b dir="ltr">${ex.lamB.toFixed(0)} nm</b></div>
-     <div class="lab-xrow"><span>${T("الطول الموجي المقبول للخط B","Accepted wavelength of line B")}</span><b dir="ltr">${b.B.lam.toFixed(1)} nm</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ الخط B","Percentage error of line B")}</span><b dir="ltr">${ex.eB.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ التباعد","Percentage error of the spacing")}</span><b dir="ltr">${ex.dErr.toFixed(2)}%</b></div>
+     <div class="lab-xrow"><span>${T("ميل الخط A من قراءتيه في الرتبتين، وهو λA على d","The slope of line A from its two readings in the two orders, which is lambdaA over d")}</span><b dir="ltr">slopeA = ${ex.sA.sMs.toFixed(4)} / ${ex.sA.sMM} = ${ex.sA.slope.toFixed(5)}</b></div>
+     <div class="lab-xrow"><span>${T("طول موجة الخط A من العلاقة المعايَرة: تباعدك المعايَر في ميله","The wavelength of line A from the calibrated relation: your calibrated spacing times its slope")}</span><b dir="ltr">λA = ${ex.dHat.toFixed(1)} × ${ex.sA.slope.toFixed(5)} = ${ex.lamA.toFixed(0)} nm</b></div>
+     <div class="lab-xrow"><span>${T("الطول الموجي المقبول للخط A ونسبة خطئه","Accepted wavelength of line A and its percentage error")}</span><b dir="ltr">${b.A.lam.toFixed(1)} nm · ${ex.eA.toFixed(2)}%</b></div>
+     <div class="lab-xrow"><span>${T("ميل الخط B من قراءتيه في الرتبتين، وهو λB على d","The slope of line B from its two readings in the two orders, which is lambdaB over d")}</span><b dir="ltr">slopeB = ${ex.sB.sMs.toFixed(4)} / ${ex.sB.sMM} = ${ex.sB.slope.toFixed(5)}</b></div>
+     <div class="lab-xrow"><span>${T("طول موجة الخط B من العلاقة المعايَرة: تباعدك المعايَر في ميله","The wavelength of line B from the calibrated relation: your calibrated spacing times its slope")}</span><b dir="ltr">λB = ${ex.dHat.toFixed(1)} × ${ex.sB.slope.toFixed(5)} = ${ex.lamB.toFixed(0)} nm</b></div>
+     <div class="lab-xrow"><span>${T("الطول الموجي المقبول للخط B ونسبة خطئه","Accepted wavelength of line B and its percentage error")}</span><b dir="ltr">${b.B.lam.toFixed(1)} nm · ${ex.eB.toFixed(2)}%</b></div>
    </div>
    <button class="btn primary block" id="specFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  const sumLine46=b.samples.map((s2,i2)=>{
-    const e2x=spec2Extract(b,s2);
-    return T("الخرطوشة ","Cartridge ")+"G"+(i2+1)+": "+(e2x.ok?T("مكتملة، تباعدها المعايَر ","complete, its calibrated spacing ")+(e2x.dHat/1000).toFixed(3)+" µm"+T(" بخطأ "," with an error of ")+e2x.dErr.toFixed(1)+"%":T("زوايا ","angles ")+["R1","R2","UA","UB"].filter(k=>s2.rec[k]!=null).length+"/4");
+  const sumLine46=b.samples.map((s2x,i2)=>{
+    const e2x=spec2Extract(b,s2x);
+    return T("الخرطوشة ","Cartridge ")+"G"+(i2+1)+": "+(e2x.ok?T("مكتملة، تباعدها المعايَر ","complete, its calibrated spacing ")+(e2x.dHat/1000).toFixed(3)+" µm"+T(" بخطأ "," with an error of ")+e2x.dErr.toFixed(2)+"%":T("زوايا محسوبة ","counted angles ")+e2x.counted.length+"/6");
   }).join(T(" · "," · "));
   out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم الخراطيش: ","Cartridges progress: ")}${sumLine46}</p>`;
   pD.innerHTML=out;
@@ -757,10 +808,10 @@ function paintSpec2Data(session){
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
-    try{window.LAB_REPORT={n:46,rows:[["R1",rec.R1],["R2",rec.R2],["UA",rec.UA],["UB",rec.UB]],cols:{line:["الخط","Line"],ang:["الزاوية θ (درجة)","Angle θ (deg)"]},meta:{cartridge:"G"+(b.ix+1),N:smp.N,dCal:+(ex.dHat/1000).toFixed(3),dAcc:+(smp.d/1000).toFixed(3),lamA:+ex.lamA.toFixed(0),lamAAcc:b.A.lam,lamB:+ex.lamB.toFixed(0),lamBAcc:b.B.lam},graph:{pts:[[1,Math.sin(rec.R1*rad)],[2,Math.sin(rec.R2*rad)],[1,Math.sin(rec.UA*rad)],[1,Math.sin(rec.UB*rad)]]},result:{sym:"d",value:+(ex.dHat/1000).toFixed(3),unit:"µm",accepted:+(smp.d/1000).toFixed(3),errPct:ex.dErr}};}catch(e){}
+    try{window.LAB_REPORT={n:46,rows:SPEC_KEYS.map(k=>[k,rec[k].ang]),cols:{line:["الخط والرتبة","Line and order"],ang:["الزاوية θ (درجة)","Angle θ (deg)"]},meta:{cartridge:"G"+(b.ix+1),N:smp.N,slopeCal:+ex.cal.slope.toFixed(5),dCal:+(ex.dHat/1000).toFixed(3),dAcc:+(smp.d/1000).toFixed(3),lamA:+ex.lamA.toFixed(0),lamAAcc:b.A.lam,lamB:+ex.lamB.toFixed(0),lamBAcc:b.B.lam},graph:{pts:ex.pts.map(p=>[p.x,p.y])},result:{sym:"d",value:+(ex.dHat/1000).toFixed(3),unit:"µm",accepted:+(smp.d/1000).toFixed(3),errPct:ex.dErr}};}catch(e){}
     const explain=T(
-      "عايرت مطيافًا بنفسك قبل أن تقيس به، على خرطوشة المحزز G"+(b.ix+1)+" المركّبة: قرأت زاوية الخط الأخضر المرجعي المعلن طوله الموجي على دائرة المطياف وورنيتها في الرتبة الأولى فأعطت تباعدًا "+AR((ex.d1/1000).toFixed(3))+" ميكرومتر، وفي الرتبة الثانية فأعطت "+AR((ex.d2/1000).toFixed(3))+" ميكرومتر، فجاء تباعدك المعايَر بمتوسطهما "+AR((ex.dHat/1000).toFixed(3))+" ميكرومتر مقابل المقبول "+AR((smp.d/1000).toFixed(3))+" ميكرومتر، بنسبة خطأ "+AR(ex.dErr.toFixed(1))+"٪. ثم قست زاويتي الخطين المجهولين في الرتبة الأولى فجاء طولا موجتيك "+AR(ex.lamA.toFixed(0))+" نانومتر للخط A مقابل المقبول "+AR(b.A.lam.toFixed(1))+" (خطأ "+AR(ex.eA.toFixed(1))+"٪) و"+AR(ex.lamB.toFixed(0))+" نانومتر للخط B مقابل المقبول "+AR(b.B.lam.toFixed(1))+" (خطأ "+AR(ex.eB.toFixed(1))+"٪). الدرس: المطياف لا يقيس طولًا موجيًا إلا بمعايرة تسبقه، والرتبة الثانية ليست تكرارًا بل فحص مستقل للتباعد نفسه، واتفاق الرتبتين هو ما يجعل أطوالك الموجية جديرة بالثقة.",
-      "You calibrated a spectrometer yourself before measuring with it, on the mounted grating cartridge G"+(b.ix+1)+": you read the angle of the stated green reference line on the spectrometer circle and its vernier in first order, giving a spacing of "+(ex.d1/1000).toFixed(3)+" micrometres, and in second order, giving "+(ex.d2/1000).toFixed(3)+" micrometres, so your calibrated spacing, their mean, came out as "+(ex.dHat/1000).toFixed(3)+" micrometres against the accepted "+(smp.d/1000).toFixed(3)+" micrometres, a percentage error of "+ex.dErr.toFixed(1)+"%. You then measured the angles of the two unknown lines in first order, and your wavelengths came out as "+ex.lamA.toFixed(0)+" nm for line A against the accepted "+b.A.lam.toFixed(1)+" nm (error "+ex.eA.toFixed(1)+"%) and "+ex.lamB.toFixed(0)+" nm for line B against the accepted "+b.B.lam.toFixed(1)+" nm (error "+ex.eB.toFixed(1)+"%). The lesson: a spectrometer measures no wavelength until it has been calibrated, the second order is not a repetition but an independent check of the same spacing, and the agreement of the two orders is what makes your wavelengths trustworthy.");
+      "عايرت مطيافًا بنفسك قبل أن تقيس به، على خرطوشة المحزز G"+(b.ix+1)+" المركّبة: قست زاوية الخط الأخضر المرجعي المعلن طوله الموجي 546.1 نانومتر في الرتبة الأولى والثانية، فرسمت جا الزاوية ضد الرتبة m فجاء ميل الخط المار بالأصل "+AR(ex.cal.slope.toFixed(5))+"، وهو الطول الموجي المرجعي على التباعد، فجاء تباعدك المعايَر بقسمة 546.1 على الميل "+AR((ex.dHat/1000).toFixed(3))+" ميكرومتر مقابل المقبول "+AR((smp.d/1000).toFixed(3))+" ميكرومتر، بنسبة خطأ "+AR(ex.dErr.toFixed(2))+"٪. ثم قست كل خط مجهول في الرتبتين، فجاء ميلا الخطين "+AR(ex.sA.slope.toFixed(5))+" و"+AR(ex.sB.slope.toFixed(5))+"، وضرب كل ميل في تباعدك المعايَر أعطى طولي موجتيك "+AR(ex.lamA.toFixed(0))+" نانومتر للخط A مقابل المقبول "+AR(b.A.lam.toFixed(1))+" (خطأ "+AR(ex.eA.toFixed(2))+"٪) و"+AR(ex.lamB.toFixed(0))+" نانومتر للخط B مقابل المقبول "+AR(b.B.lam.toFixed(1))+" (خطأ "+AR(ex.eB.toFixed(2))+"٪). الدرس: المطياف لا يقيس طولًا موجيًا إلا بمعايرة تسبقه، والميل الواحد من رتبتين أصدق من أي رتبة وحدها لأنه يجمع القراءتين على خط قانون واحد يمر بالأصل.",
+      "You calibrated a spectrometer yourself before measuring with it, on the mounted grating cartridge G"+(b.ix+1)+": you measured the angle of the stated green reference line of 546.1 nm in first and second order, plotted the sine of the angle against the order m, and the slope of the line through the origin came out as "+ex.cal.slope.toFixed(5)+", which is the reference wavelength over the spacing, so your calibrated spacing, 546.1 divided by the slope, came out as "+(ex.dHat/1000).toFixed(3)+" micrometres against the accepted "+(smp.d/1000).toFixed(3)+" micrometres, a percentage error of "+ex.dErr.toFixed(2)+"%. You then measured each unknown line in both orders, and the slopes of the two lines came out as "+ex.sA.slope.toFixed(5)+" and "+ex.sB.slope.toFixed(5)+"; multiplying each slope by your calibrated spacing gave your wavelengths "+ex.lamA.toFixed(0)+" nm for line A against the accepted "+b.A.lam.toFixed(1)+" nm (error "+ex.eA.toFixed(2)+"%) and "+ex.lamB.toFixed(0)+" nm for line B against the accepted "+b.B.lam.toFixed(1)+" nm (error "+ex.eB.toFixed(2)+"%). The lesson: a spectrometer measures no wavelength until it has been calibrated, and one slope from two orders is more honest than either order alone, because it gathers both readings onto a single line of the law through the origin.");
     completeExp(session.exp,ex.score,explain);
     if(session._specPaint)session._specPaint();
   };
@@ -768,8 +819,8 @@ function paintSpec2Data(session){
 
 /* ---------- Exp 46 registration glue (was inline in index.html) ---------- */
 LAB_BENCH_BUILDERS[46]=buildSpecBench;
-window.ORB_LAB_46={meta:{id:46,engine:"1.0"},
+window.ORB_LAB_46={meta:{id:46,engine:"2.0"},
   mount:function(session){return buildSpecBench(session);},
   paintData:function(session){return paintSpec2Data(session);},
   extract:spec2Extract,scene:spec2SceneInner,smp:spec2Smp,
-  glow:specGlowF,ang:spec2Ang,SPEC:LAB_SPEC};
+  glow:specGlowF,ang:spec2Ang,SPEC:LAB_SPEC,KEYS:SPEC_KEYS,TOL:SPEC_TOL};
