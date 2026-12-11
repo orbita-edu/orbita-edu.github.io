@@ -26,7 +26,10 @@
    Apparatus drawn with ORB_HEAT_KIT; charges in the dock
    popover only, tap switch and volume stations in the glass
    side menu, piston handle and tap wheel in the scene as the
-   same hand controls.
+   same hand controls. Heat Batch 2: the in-scene charge and
+   readout plate is removed; the scene shows apparatus only
+   and values live on the gauge, the dock, the menu and the
+   drawers.
    ===================================================================== */
 "use strict";
 /* ---------- Exp 10 constants and the gas law ---------- */
@@ -135,12 +138,6 @@ function boy3SceneInner(b){
    <rect x="690" y="330" width="14" height="118" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
    ${HK.pressureGauge({p:P,cx:620,cy:170,R:80,value:st.P,fs:150,label:"kPa"})}
    <text x="620" y="70" text-anchor="middle" font-size="9.5" fill="#d7dee6">${T("مقياس الضغط · 1 kPa","Pressure gauge · 1 kPa")}</text>
-   <rect x="16" y="330" width="420" height="118" rx="12" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1.4"/>
-   <rect x="16" y="330" width="420" height="4" rx="2" fill="#ffffff" opacity=".16"/>
-   ${HK.plate({x:226,y:352,w:380,h:19,
-     label:T("شحنة الهواء "+AR(b.ix+1)+" من ثلاث · حرارة الغاز المعلنة 298 K",
-       "AIR CHARGE "+(b.ix+1)+" OF THREE · STATED GAS TEMPERATURE 298 K"),fs:9.5})}
-   <text x="226" y="392" text-anchor="middle" font-size="12" fill="#d7dee6" font-family="ui-monospace,Menlo,Consolas,monospace">V = ${b.V} mL · P = ${st.P} kPa · 1000/V = ${boy3Fmt2(1000/b.V)} 1/L</text>
    ${HK.pad({x:BOY3G.pads.minus.x,y:BOY3G.pads.y,w:BOY3G.pads.minus.w,h:BOY3G.pads.h,label:"−",fs:20})}
    ${HK.pad({x:BOY3G.pads.plus.x,y:BOY3G.pads.y,w:BOY3G.pads.plus.w,h:BOY3G.pads.h,label:"+",fs:20})}
    <text x="518" y="452" text-anchor="middle" font-size="9.5" fill="#d7dee6">${T("وسادتا خطوة الحجم · 5 mL","Volume step pads · 5 mL")}</text>`;
