@@ -94,10 +94,16 @@ function ridxFmt1(v){return (Math.round(v*10)/10).toFixed(1);}
    percent the scene indicator shows. */
 function ridxState(b){
   const n=LAB_RIDX.LIQ[b.liq].n;
-  const S=LAB_RIDX.B0+b.depth;
-  const I=LAB_RIDX.B0+b.depth-b.depth/n;
+  /* Per-session reading scatter at microscope granularity:
+     each focus plane (bottom, surface, raised image) stands
+     a small seeded offset from its true reading, per liquid
+     and poured depth; scene, gate and record agree. */
+  const sc=(k,amp)=>(typeof orbScatter==="function")?orbScatter(k,amp):0;
+  const B0s=LAB_RIDX.B0+sc("ridx86b:"+b.liq,0.015);
+  const S=B0s+b.depth+sc("ridx86s:"+b.liq+":"+b.depth,0.015);
+  const I=B0s+b.depth-b.depth/n+sc("ridx86i:"+b.liq+":"+b.depth,0.015);
   let kind,target;
-  if(b.bRec==null){kind="bottom";target=LAB_RIDX.B0;}
+  if(b.bRec==null){kind="bottom";target=B0s;}
   else if(b.sRec==null){kind="surface";target=S;}
   else{kind="image";target=I;}
   const dist=Math.abs(b.m-target);
@@ -550,7 +556,7 @@ function paintRidxData(session){
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} — ${T(liq.ar,liq.en)}${T(" : معامل الانكسار هو ميل خط العمق الحقيقي ضد العمق الظاهري المار بالأصل"," : the refractive index is the slope of the line of real depth against apparent depth through the origin")}</h3>`;
   if(ex.pts&&ex.pts.length>=1){
     const fit=ex.ok?{slope:ex.slope,inter:0}:null;
-    out+=labPlot12(ex.pts.map(p=>({x:p.dp,y:p.d})),{prefix:"riG",aria:T("رسم العمق الحقيقي ضد العمق الظاهري من قراءاتك","Graph of the real depth against the apparent depth from your readings"),xTitle:T("العمق الظاهري d′ (cm)","Apparent depth d′ (cm)"),yTitle:T("العمق الحقيقي d (cm)","Real depth d (cm)"),xMin:0,yMin:0,fit:fit,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(2)});
+    out+=labPlot12(ex.pts.map(p=>({x:p.dp,y:p.d})),{prefix:"riG",aria:T("رسم العمق الحقيقي ضد العمق الظاهري من قراءاتك","Graph of the real depth against the apparent depth from your readings"),xTitle:T("العمق الظاهري d′ (cm)","Apparent depth d′ (cm)"),yTitle:T("العمق الحقيقي d (cm)","Real depth d (cm)"),xMin:0,xMax:7.5,yMin:0,yMax:10,fit:fit,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(2)});
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قراءاتك أنت: إحداثيها الأفقي العمق الظاهري d′ الذي حسبته من قراءتيك، وإحداثيها الرأسي العمق الحقيقي d، والخط هو خط القانون المار بالأصل لأن عمقًا حقيقيًا صفريًا يعني عمقًا ظاهريًا صفريًا، وميله وحده هو معامل الانكسار.","Every point is a counted run from your own readings: its horizontal coordinate is the apparent depth d prime you computed from your two readings and its vertical coordinate is the real depth d, and the line is the line of the law through the origin, because a zero real depth means a zero apparent depth, and its slope alone is the refractive index.")}</p>`;
   }
   if(!ex.ok){

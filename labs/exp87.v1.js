@@ -98,7 +98,11 @@ function polFmt2(v){return (Math.round(v*100)/100).toFixed(2);}
    reaches a true dark minimum), and the brightness percent the
    scene indicator shows. */
 function polState(b){
-  const D=b.zeroTrue+(b.tubeC>0?LAB_POL.SPEC*LAB_POL.L*b.tubeC:0);
+  /* Per-session reading scatter at analyser granularity: the
+     darkest position of each filling (water zero included)
+     stands a small seeded offset from its true angle. */
+  const D=b.zeroTrue+(b.tubeC>0?LAB_POL.SPEC*LAB_POL.L*b.tubeC:0)
+    +((typeof orbScatter==="function")?orbScatter("pol87:"+b.zeroTrue+":"+b.tubeC,0.10):0);
   const dist=Math.abs(b.a-D);
   let malus=Math.pow(Math.sin(dist*Math.PI/180),2);
   if(b.bubble)malus=Math.max(malus,0.25);
@@ -670,7 +674,7 @@ function paintPl87Data(session){
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Solution ${solNames[b.ix||0]}${T(" : الدوران ضد التركيز، والدوران النوعي هو ميل الخط المار بالأصل مقسومًا على طول الأنبوبة"," : rotation against concentration, and the specific rotation is the slope of the line through the origin divided by the tube length")}</h3>`;
   if(ex.pts&&ex.pts.length>=1){
     const fit=ex.ok?{slope:ex.slope,inter:0}:null;
-    out+=labPlot12(ex.pts.map(p=>({x:p.c,y:p.alpha})),{prefix:"pl87G",aria:T("رسم الدوران ضد التركيز من قراءاتك","Graph of the rotation against the concentration from your readings"),xTitle:T("التركيز c (g/mL)","Concentration c (g/mL)"),yTitle:T("الدوران α (درجة)","Rotation α (deg)"),xMin:0,yMin:0,fit:fit,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(1)});
+    out+=labPlot12(ex.pts.map(p=>({x:p.c,y:p.alpha})),{prefix:"pl87G",aria:T("رسم الدوران ضد التركيز من قراءاتك","Graph of the rotation against the concentration from your readings"),xTitle:T("التركيز c (g/mL)","Concentration c (g/mL)"),yTitle:T("الدوران α (درجة)","Rotation α (deg)"),xMin:0,xMax:0.35,yMin:0,yMax:45,fit:fit,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(1)});
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قراءاتك أنت: إحداثيها الأفقي التركيز الذي اخترته من قواريره، وإحداثيها الرأسي الدوران الذي حسبته من قراءتيك، والخط هو خط القانون المار بالأصل لأن دورانًا صفريًا عند تركيز صفري، وميله هو الدوران النوعي في طول الأنبوبة.","Every point is a counted run from your own readings: its horizontal coordinate is the concentration you chose from its flasks and its vertical coordinate is the rotation you computed from your two readings, and the line is the line of the law through the origin, because the rotation is zero at zero concentration, and its slope is the specific rotation times the tube length.")}</p>`;
   }
   if(!ex.ok){

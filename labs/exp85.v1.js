@@ -95,7 +95,12 @@ function ccvFmt(v){return (Math.round(v*2)/2).toFixed(1);}
    distance b from the concave lens, the defocus of the screen
    from it and the sharpness percent the scene indicator shows. */
 function ccvState(b){
-  const dv1=b.scr1-LAB_CCV.I1;
+  /* Per-session reading scatter: the true first image stands
+     a small seeded offset from its nominal place, and the
+     sharp second image carries a small seeded factor per
+     placement; scene, gate and record agree. */
+  const i1True=LAB_CCV.I1+((typeof orbScatter==="function")?orbScatter("ccv85i1:"+b.F,0.3):0);
+  const dv1=b.scr1-i1True;
   const sharp1=Math.max(0,Math.round(100*(1-Math.abs(dv1)/6)));
   if(!b.mounted||b.i1==null){
     return {stage:1,scr:b.scr1,dv1:dv1,sharp:sharp1,sharpNow:sharp1,
@@ -103,7 +108,7 @@ function ccvState(b){
   }
   const a=b.i1-b.lens;
   const real=a>0&&a<b.F;
-  const bt=real?a*b.F/(b.F-a):Infinity;
+  const bt=real?a*b.F/(b.F-a)*(1+((typeof orbScatter==="function")?orbScatter("ccv85:"+b.F+":"+a,0.01):0)):Infinity;
   const bdist=b.scr2-b.lens;
   const dv=real?bdist-bt:Infinity;
   const sharp=real?Math.max(0,Math.round(100*(1-Math.abs(dv)/6))):0;
@@ -567,8 +572,8 @@ function paintCcvData(session){
        pass); computing it here keeps the drawn line real from
        the first counted run, instead of feeding the plot an
        undefined intercept and a NaN line on every repaint. */
-    const fit={slope:1,inter:ex.inter!=null?ex.inter:ex.pts.reduce((sm2,p)=>sm2+(p.y-p.x),0)/ex.pts.length};
-    out+=labPlot12(ex.pts.map(p=>({x:p.x,y:p.y})),{prefix:"cvG",aria:T("رسم مقلوب بعد الصورة ضد مقلوب بعد الجسم التقديري من قياساتك","Graph of the reciprocal of the image distance against the reciprocal of the virtual object distance from your measurements"),xTitle:T("مقلوب بعد الجسم التقديري 1/a (cm⁻¹)","Reciprocal virtual object distance 1/a (cm⁻¹)"),yTitle:T("مقلوب بعد الصورة 1/b (cm⁻¹)","Reciprocal image distance 1/b (cm⁻¹)"),xMin:0,yMin:0,fit:fit,xFmt:v=>v.toFixed(3),yFmt:v=>v.toFixed(3)});
+    const fit=ex.ok?{slope:1,inter:ex.inter}:null;
+    out+=labPlot12(ex.pts.map(p=>({x:p.x,y:p.y})),{prefix:"cvG",aria:T("رسم مقلوب بعد الصورة ضد مقلوب بعد الجسم التقديري من قياساتك","Graph of the reciprocal of the image distance against the reciprocal of the virtual object distance from your measurements"),xTitle:T("مقلوب بعد الجسم التقديري 1/a (cm⁻¹)","Reciprocal virtual object distance 1/a (cm⁻¹)"),yTitle:T("مقلوب بعد الصورة 1/b (cm⁻¹)","Reciprocal image distance 1/b (cm⁻¹)"),xMin:0,xMax:0.2,yMin:0,yMax:0.15,fit:fit,xFmt:v=>v.toFixed(3),yFmt:v=>v.toFixed(3)});
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قياساتك أنت، والخط مرسوم بالميل الذي تفرضه المعادلة نفسها، الواحد الصحيح، مارًا بمتوسط إزاحات نقاطك، فتقاطعه مع محور مقلوب بعد الصورة هو مقلوب البعد البؤري السالب.","Every point is a counted run from your own measurements, and the line is drawn with the slope the equation itself imposes, exactly one, passing through the mean of the offsets of your points, so its intercept on the reciprocal image axis is the reciprocal of the negative focal length.")}</p>`;
   }
   if(!ex.ok){

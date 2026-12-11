@@ -130,7 +130,11 @@ function cmb2State(b){
   const fNom=cmb2StageF(b,stage,smp);
   const fEff=stage==="combo"?1/(1/b.f1+1/smp.f-gap/(b.f1*smp.f)):fNom;
   const u=Math.abs(obj-LAB_CMB.LENS_X),v=Math.abs(scr-LAB_CMB.LENS_X);
-  const vt=focVTrue(fEff,u),real=isFinite(vt);
+  /* Per-session reading scatter, as on the exp 83 bench:
+     the sharp image position carries a small seeded factor
+     per stage, focal length and object distance. */
+  const vt0=focVTrue(fEff,u);
+  const vt=isFinite(vt0)?vt0*(1+((typeof orbScatter==="function")?orbScatter("cmb84:"+stage+":"+fNom.toFixed(3)+":"+u,0.01):0)):vt0,real=isFinite(vt);
   const dv=real?v-vt:Infinity;
   const sharp=real?Math.max(0,Math.round(100*(1-Math.abs(dv)/6))):0;
   return {stage:stage,smp:smp,fNom:fNom,fEff:fEff,obj:obj,scr:scr,ex:LAB_CMB.LENS_X,u:u,v:v,vt:vt,real:real,dv:dv,sharp:sharp,gap:gap};
@@ -609,7 +613,7 @@ function paintCmbData(session){
     let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} — ${stName(s)}${s!=="lens1"?T("، العينة "," , sample ")+(b.ix+1):""}${T(" : البعد البؤري الاسمي "," : nominal focal length ")}<span dir="ltr">${cmbFs(ex.fNom)} cm</span></h3>`;
     if(ex.pts&&ex.pts.length>=1){
       const fit=ex.ok?{slope:ex.slope,inter:ex.inter}:null;
-      out+=labPlot12(ex.pts.map(p=>({x:p.x,y:p.y})),{prefix:"cmG",aria:T("رسم مقلوب بعد الصورة ضد مقلوب بعد الجسم من قياساتك","Graph of the reciprocal of the image distance against the reciprocal of the object distance from your measurements"),xTitle:T("مقلوب بعد الجسم 1/u (cm⁻¹)","Reciprocal object distance 1/u (cm⁻¹)"),yTitle:T("مقلوب بعد الصورة 1/v (cm⁻¹)","Reciprocal image distance 1/v (cm⁻¹)"),xMin:0,yMin:0,fit:fit,xFmt:v=>v.toFixed(3),yFmt:v=>v.toFixed(3)});
+      out+=labPlot12(ex.pts.map(p=>({x:p.x,y:p.y})),{prefix:"cmG",aria:T("رسم مقلوب بعد الصورة ضد مقلوب بعد الجسم من قياساتك","Graph of the reciprocal of the image distance against the reciprocal of the object distance from your measurements"),xTitle:T("مقلوب بعد الجسم 1/u (cm⁻¹)","Reciprocal object distance 1/u (cm⁻¹)"),yTitle:T("مقلوب بعد الصورة 1/v (cm⁻¹)","Reciprocal image distance 1/v (cm⁻¹)"),xMin:0,xMax:0.2,yMin:0,yMax:0.2,fit:fit,xFmt:v=>v.toFixed(3),yFmt:v=>v.toFixed(3)});
       out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قياساتك أنت: إحداثيها الأفقي مقلوب بعد الجسم وإحداثيها الرأسي مقلوب بعد الصورة، والخط هو أفضل خط مستقيم يمر بنقاطك بالمربعات الصغرى، وتقاطعاه مع المحورين هما مفتاحا البعد البؤري.","Every point is a counted run from your own measurements: its horizontal coordinate is the reciprocal of the object distance and its vertical coordinate is the reciprocal of the image distance, and the line is the best straight line through your points by least squares, and its two intercepts with the axes are the two keys to the focal length.")}</p>`;
     }
     if(!ex.ok){

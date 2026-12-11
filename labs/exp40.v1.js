@@ -86,7 +86,10 @@
 const LAB_PZ={I0set:[800,1000,1200],
   verdicts:{passes:{ar:"يمر",en:"Passes"},partly:{ar:"يمر جزئيًا",en:"Partly passes"},blocked:{ar:"محجوب",en:"Blocked"}},
   correct:{0:"blocked",45:"partly",90:"passes"}};
-function polI(b,th){const c=Math.cos(th*Math.PI/180);return Math.round(b.I0*c*c);}
+function polI(b,th){const c=Math.cos(th*Math.PI/180);
+  /* Per-session reading scatter at meter granularity. */
+  const sc=(typeof orbScatter==="function")?orbScatter("malus40:"+b.I0+":"+th,0.01):0;
+  return Math.max(0,Math.round(b.I0*c*c*(1+sc)));}
 /* The angle the analyzer disc has ACTUALLY reached, from the
    single bench source b.disc (b.ang is only the control's set
    target). The scene draws the disc at this angle, the light
@@ -95,7 +98,9 @@ function polI(b,th){const c=Math.cos(th*Math.PI/180);return Math.round(b.I0*c*c)
    the disc is turning (b.anTurn) it sweeps between angles;
    once settled it equals the set angle exactly. */
 function polDisc(b){return b.disc===undefined?b.ang:b.disc;}
-function polTrans(b){const s=Math.sin(b.gang*Math.PI/180);return s*s;}
+function polTrans(b){const s=Math.sin(b.gang*Math.PI/180);
+  const sc=(typeof orbScatter==="function")?orbScatter("pl40g:"+b.gang,0.03):0;
+  return Math.max(0,Math.min(1,s*s*(1+sc)));}
 /* ============================================================
    EXP 40 REBUILT to the flagship realistic bench paradigm
    (Optics Round O7): one unified workspace whose only
@@ -595,10 +600,10 @@ function paintPl40Data(session){
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Configuration ${cfgNames[b.ix||0]}${T(" : الشدة مقابل مربع جيب تمام الزاوية، وأحكام الشبكة الثلاثة"," : intensity against cos squared of the angle, and the three grid verdicts")}</h3>`;
   const pts=rows.map(r=>{const c=Math.cos(r.th*Math.PI/180);return{x:c*c,y:r.I};});
   if(rows.length>=2&&ex.fit){
-    out+=labPlot12(pts,{prefix:"pl40G",aria:T("رسم شدة الإضاءة مقابل جيب تمام الزاوية مربعًا من قراءاتك مع خط أفضل مطابقة","Graph of intensity against cos squared of the angle from your readings with the best fit line"),xTitle:"cos²θ",yTitle:T("الشدة I (لوكس)","Intensity I (lux)"),zeroX:true,zeroY:true,fit:ex.fit,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(0)});
-    out+=`<p class="lab-eq" dir="ltr">I = ${ex.fit.slope.toFixed(1)} · cos²θ ${ex.fit.inter<0?"−":"+"} ${Math.abs(ex.fit.inter).toFixed(1)}</p>`;
-  }else if(rows.length>=2){
-    out+=labPlot12(pts,{prefix:"pl40G",aria:T("رسم شدة الإضاءة مقابل جيب تمام الزاوية مربعًا من قراءاتك","Graph of intensity against cos squared of the angle from your readings"),xTitle:"cos²θ",yTitle:T("الشدة I (لوكس)","Intensity I (lux)"),zeroX:true,zeroY:true,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(0)});
+    out+=labPlot12(pts,{prefix:"pl40G",aria:T("رسم شدة الإضاءة مقابل جيب تمام الزاوية مربعًا من قراءاتك مع خط أفضل مطابقة","Graph of intensity against cos squared of the angle from your readings with the best fit line"),xTitle:"cos²θ",yTitle:T("الشدة I (لوكس)","Intensity I (lux)"),xMin:0,xMax:1,yMin:0,yMax:1400,fit:rows.length>=7?ex.fit:null,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(0)});
+    if(rows.length>=7)out+=`<p class="lab-eq" dir="ltr">I = ${ex.fit.slope.toFixed(1)} · cos²θ ${ex.fit.inter<0?"−":"+"} ${Math.abs(ex.fit.inter).toFixed(1)}</p>`;
+  }else if(rows.length>=1){
+    out+=labPlot12(pts,{prefix:"pl40G",aria:T("رسم شدة الإضاءة مقابل جيب تمام الزاوية مربعًا من قراءاتك","Graph of intensity against cos squared of the angle from your readings"),xTitle:"cos²θ",yTitle:T("الشدة I (لوكس)","Intensity I (lux)"),xMin:0,xMax:1,yMin:0,yMax:1400,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(0)});
     out+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خط استخراج صالحًا بعد: أكمل الزوايا المطلوبة وراجع الجدول.","The current readings do not give a usable extraction line yet: complete the required angles and review the table.")}</p>`;
   }
   if(!ex.ok){

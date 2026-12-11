@@ -216,7 +216,7 @@ function paintWedgeData(session){
   const unlocked=rows.length>=6&&hasMicro;
   if(rows.length>=2){
     const fit0=labFit(rows,"k","x");
-    if(fit0)html+=labPlot12(rows.map(r=>({x:r.k+1,y:r.x})),{prefix:"wedgePX",aria:T("رسم مواضع الأهداب مقابل رقم الهدب من قراءاتك","Graph of fringe positions against fringe number from your readings"),xTitle:T("رقم الهدب","Fringe number"),yTitle:T("الموضع (mm)","Position (mm)"),zeroX:true,zeroY:true,fit:{slope:fit0.slope,inter:fit0.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+    if(fit0)html+=labPlot12(rows.map(r=>({x:r.k+1,y:r.x})),{prefix:"wedgePX",aria:T("رسم مواضع الأهداب مقابل رقم الهدب من قراءاتك","Graph of fringe positions against fringe number from your readings"),xTitle:T("رقم الهدب","Fringe number"),yTitle:T("الموضع (mm)","Position (mm)"),xMin:0,xMax:16,yMin:0,yMax:16,fit:{slope:fit0.slope,inter:fit0.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
   }
   if(!unlocked){
     const miss=[];
@@ -266,6 +266,13 @@ function paintWedgeData(session){
 
 /* ---------- Exp 32 flagship helpers ---------- */
 function wedge2Smp(b){return b.samples[b.ix];}
+/* Per-session reading scatter: the drawn fringe field of a
+   sample carries a small seeded spacing factor and a small
+   seeded offset per fringe, at crosshair granularity, so
+   recorded positions differ student to student around the
+   true mean while the slope still lands inside tolerance. */
+function wedge2BetaS(smp){return smp.beta*(1+((typeof orbScatter==="function")?orbScatter("wedge32b:"+smp.liq.en+":"+smp.L+":"+smp.tEnd,0.003):0));}
+function wedge2FringeOff(smp,j){return (typeof orbScatter==="function")?orbScatter("wedge32:"+smp.liq.en+":"+smp.L+":"+j,0.04):0;}
 /* The shipped extraction of Exp 32, pure: the fringe spacing
    is the least squares slope of the recorded positions
    against their sequence index; the fringe wedge angle comes
@@ -389,7 +396,7 @@ function wedge2SceneInner(b){
    ${OK.shutterLamp({p:P,x:40,y:148,w:104,h:30,shut:shut,knobX:knob.x,knobY:knob.y})}
    <text x="40" y="192" font-size="9.5" fill="#aeb9c4">${T("مصباح ضوء أبيض بمصراع","white light lamp with shutter")}</text>
    ${shut?"":`<polygon points="52,178 132,178 214,196 40,196" fill="#fff7d6" opacity="0.14"/>`}
-   ${OK.wedgePlates({p:P,x0:WEDGE2.x0,fieldY:202,fieldW:640,fieldH:96,beta:smp.beta,pxMm:WEDGE2.pxMm,shut:shut,liqCol:WEDGE2LIQCOL[liqIx]})}
+   ${OK.wedgePlates({p:P,x0:WEDGE2.x0,fieldY:202,fieldW:640,fieldH:96,beta:wedge2BetaS(smp),fringeOff:function(j){return wedge2FringeOff(smp,j);},pxMm:WEDGE2.pxMm,shut:shut,liqCol:WEDGE2LIQCOL[liqIx]})}
    <text x="48" y="218" font-size="9.5" fill="#dfe7ee" stroke="#14181d" stroke-width="3" paint-order="stroke">${T("حافة الإسفين: السماكة صفر","wedge edge: zero thickness")}</text>
    <text x="664" y="218" text-anchor="end" font-size="9.5" fill="#dfe7ee" stroke="#14181d" stroke-width="3" paint-order="stroke">${shut?T("المصراع مغلق: لا أهداب","shutter closed: no fringes"):T("منظر علوي: أهداب داكنة متوازية","top view: parallel dark fringes")}</text>
    <text x="664" y="290" text-anchor="end" font-size="9.5" fill="#dfe7ee" stroke="#14181d" stroke-width="3" paint-order="stroke">${T("طرف الفاصل","spacer end")}</text>
@@ -655,8 +662,8 @@ function paintWedge2Data(session){
   if(clrW)clrW.onclick=()=>{smp.rows=[];if(session._wedgePaint)session._wedgePaint();};
   /* ----- graph and extraction below the workspace ----- */
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T(smp.liq.ar,smp.liq.en)}${T(" : مواضع الأهداب مقابل أرقامها، وميل الخط هو تباعد الأهداب"," : fringe positions against their numbers, and the slope of the line is the fringe spacing")}</h3>`;
-  if(rows.length>=2&&ex.fit){
-    out+=labPlot12(rows.map(r=>({x:r.k+1,y:r.x})),{prefix:"wedge2PX",aria:T("رسم مواضع الأهداب مقابل رقم الهدب من قراءاتك مع خط أفضل مطابقة","Graph of fringe positions against fringe number from your readings, with the best fit line"),xTitle:T("رقم الهدب","Fringe number"),yTitle:T("الموضع (mm)","Position (mm)"),zeroX:true,zeroY:true,fit:{slope:ex.fit.slope,inter:ex.fit.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  if(rows.length>=1){
+    out+=labPlot12(rows.map(r=>({x:r.k+1,y:r.x})),{prefix:"wedge2PX",aria:T("رسم مواضع الأهداب مقابل رقم الهدب من قراءاتك مع خط أفضل مطابقة","Graph of fringe positions against fringe number from your readings, with the best fit line"),xTitle:T("رقم الهدب","Fringe number"),yTitle:T("الموضع (mm)","Position (mm)"),xMin:0,xMax:16,yMin:0,yMax:16,fit:(rows.length>=6&&ex.fit)?{slope:ex.fit.slope,inter:ex.fit.inter}:null,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة هدب من أهدابك أنت: موضع قرأته على تدريج المسطرة عند وقوف الشعيرة نفسه، واستقامة النقاط على خط واحد هي علامة إسفين منتظم.","Every point is a fringe of your own: a position you read on the scale at the same standing position of the crosshair, and the straightness of the points on one line is the mark of a uniform wedge.")}</p>`;
   }
   if(!ex.ok){
@@ -709,4 +716,4 @@ window.ORB_LAB_32={meta:{id:32,engine:"1.0"},
   mount:function(session){return buildWedge2Bench(session);},
   paintData:function(session){return paintWedge2Data(session);},
   extract:wedgeExtract,scene:wedge2SceneInner,smp:wedge2Smp,
-  combos:wedgeCombos,WEDGE:LAB_WEDGE};
+  combos:wedgeCombos,betaS:wedge2BetaS,fringeOff:wedge2FringeOff,WEDGE:LAB_WEDGE};

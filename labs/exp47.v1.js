@@ -94,10 +94,17 @@ function lzGenUnit(){
 }
 function lzUnit(b){return b.units[b.ix||0];}
 function lzMxMax(u){return +Math.min(9.95,u.x0+u.T+0.6).toFixed(2);}
-function laserD(u,L){return u.D0+u.th*L;}
+/* Per-session reading scatter: the drawn spot diameter at a
+   station and the fringe visibility at a travel carry small
+   seeded offsets, so readings differ student to student
+   around the true mean; scene, gate and record agree. */
+function laserD(u,L){return (u.D0+u.th*L)*(1+((typeof orbScatter==="function")?orbScatter("lz47d:"+u.th+":"+u.D0+":"+L,0.004):0));}
 function michV(u,x){
   const q=Math.max(0,x-u.x0)/u.T;
-  return q>=1?0:1-q;
+  const v=q>=1?0:1-q;
+  const tr=Math.round((x-u.x0)*20)/20;
+  const sc=(typeof orbScatter==="function")?orbScatter("lz47v:"+u.th+":"+u.x0+":"+tr,0.012):0;
+  return Math.max(0,Math.min(1,v+sc));
 }
 function lzFit(pts){
   const n=pts.length;if(n<2)return null;
@@ -609,11 +616,11 @@ function paintLaserData(session){
   /* ----- graphs and extraction below the workspace ----- */
   let out=`<h3 style="margin:14px 0 4px">${T("الرسمان والاستخراج","Graphs and extraction")} · Laser ${unitNames[b.ix||0]}${T(" : قطر البقعة ضد المسافة وميله الانحراف، ورؤية الأهداب ضد الانتقال وتقاطعها طول التماسك"," : spot diameter against distance, its slope the divergence, and fringe visibility against travel, its intercept the coherence length")}</h3>`;
   if(ex.dPts.length){
-    out+=labPlot12(ex.dPts,{prefix:"lzG",aria:T("رسم قطر البقعة المحسوب مقابل مسافة الشاشة من قراءاتك، مع خط أفضل مطابقة وميله انحرافك","Graph of your counted spot diameter against screen distance, from your own readings, with the best fit line whose slope is your divergence"),xTitle:T("مسافة الشاشة L (m)","Screen distance L (m)"),yTitle:T("قطر البقعة D (mm)","Spot diameter D (mm)"),xMin:0,xMax:4,yMin:0,fit:ex.dFit?{slope:ex.dFit.slope,inter:ex.dFit.inter}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
+    out+=labPlot12(ex.dPts,{prefix:"lzG",aria:T("رسم قطر البقعة المحسوب مقابل مسافة الشاشة من قراءاتك، مع خط أفضل مطابقة وميله انحرافك","Graph of your counted spot diameter against screen distance, from your own readings, with the best fit line whose slope is your divergence"),xTitle:T("مسافة الشاشة L (m)","Screen distance L (m)"),yTitle:T("قطر البقعة D (mm)","Spot diameter D (mm)"),xMin:0,xMax:4,yMin:0,yMax:80,fit:(ex.stage1Done&&ex.dFit)?{slope:ex.dFit.slope,inter:ex.dFit.inter}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
     out+=`<p class="small" style="margin:6px 0 0">${T("النقاط أقطارك المحسوبة عند محطات المسافة، والخط أفضل مطابقة لها: ميله انحرافك، وتقاطعه مع محور القطر هو قطر البقعة الابتدائي عند فتحة الليزر، فالخط لا يُجبَر على المرور بنقطة الأصل.","The points are your counted diameters at the distance stations, and the line is their best fit: its slope is your divergence, and where it meets the diameter axis is the starting diameter of the spot at the laser aperture, so the line is not forced through the origin.")}</p>`;
   }
   if(ex.vPts.length){
-    out+=labPlot12(ex.vPts,{prefix:"lzV",aria:T("رسم رؤية الأهداب المحسوبة مقابل انتقال المرآة من قراءاتك، مع خط أفضل مطابقة الهابط إلى الصفر عند انتقال الانغسال","Graph of your counted fringe visibility against mirror travel, from your own readings, with the best fit line falling to zero at the washout travel"),xTitle:T("انتقال المرآة Δx (mm)","Mirror travel Δx (mm)"),yTitle:T("رؤية الأهداب V (٪)","Fringe visibility V (%)"),xMin:0,yMin:0,yMax:110,fit:ex.vFit?{slope:ex.vFit.slope,inter:ex.vFit.inter}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
+    out+=labPlot12(ex.vPts,{prefix:"lzV",aria:T("رسم رؤية الأهداب المحسوبة مقابل انتقال المرآة من قراءاتك، مع خط أفضل مطابقة الهابط إلى الصفر عند انتقال الانغسال","Graph of your counted fringe visibility against mirror travel, from your own readings, with the best fit line falling to zero at the washout travel"),xTitle:T("انتقال المرآة Δx (mm)","Mirror travel Δx (mm)"),yTitle:T("رؤية الأهداب V (٪)","Fringe visibility V (%)"),xMin:0,xMax:6,yMin:0,yMax:110,fit:(ex.stage2Done&&ex.vFit)?{slope:ex.vFit.slope,inter:ex.vFit.inter}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
     out+=`<p class="small" style="margin:6px 0 0">${T("النقاط رؤاك المحسوبة عند انتقالاتك، والخط أفضل مطابقة لهبوطها: تقاطعه مع محور الانتقال هو انتقال الانغسال، وضعفه طول تماسكك.","The points are your counted visibilities at your travels, and the line is the best fit of their falloff: where it meets the travel axis is the washout travel, and twice that is your coherence length.")}</p>`;
   }
   if(!ex.ok){

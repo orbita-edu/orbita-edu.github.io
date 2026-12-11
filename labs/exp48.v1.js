@@ -90,8 +90,12 @@ const LAB_FIBRE={lens:[5,10,20,30,40],
  {tag:"C",jack:"#a78bfa",core:"#ede9fe"}]};
 function fibreTint(b){return LAB_FIBRE.carts[b.fib||0]||LAB_FIBRE.carts[0];}
 function fibreCart(b){return b.carts[b.fib||0];}
-function fibreR(b,Lmm){return Lmm*b.NA/Math.sqrt(1-b.NA*b.NA);}
-function fibreP(b,L){return Math.round(b.P0*Math.pow(10,-b.alpha*L/10)*100)/100;}
+/* Per-session reading scatter: the drawn cone radius at a
+   station and the panel power at a cut length carry small
+   seeded factors, so readings differ student to student
+   around the true mean; scene, gate and record agree. */
+function fibreR(b,Lmm){return Lmm*b.NA/Math.sqrt(1-b.NA*b.NA)*(1+((typeof orbScatter==="function")?orbScatter("fib48r:"+b.NA+":"+Lmm,0.004):0));}
+function fibreP(b,L){const sc=(typeof orbScatter==="function")?orbScatter("fib48p:"+b.alpha+":"+b.P0+":"+L,0.01):0;return Math.round(b.P0*Math.pow(10,-b.alpha*L/10)*(1+sc)*100)/100;}
 /* Pure extraction, counted rows only. Stage 1: the cone
    diameter D at screen distance L obeys D = 2 L tan(theta_a),
    so the slope through the origin of D against L is
@@ -571,11 +575,11 @@ function paintFibreData(session){
   /* ----- graphs and extraction below the workspace ----- */
   let out=`<h3 style="margin:14px 0 4px">${T("الرسمان والاستخراج","Graphs and extraction")} · ${T("الخرطوشة ","cartridge ")}${tint.tag}${T(" : قطر المخروط ضد المسافة وميله الفتحة العددية، ولوغاريتم قدرة الخروج ضد الطول وميله التوهين"," : cone diameter against distance, its slope the numerical aperture, and logarithm of the output power against length, its slope the attenuation")}</h3>`;
   if(ex.naPts.length){
-    out+=labPlot12(ex.naPts,{prefix:"fibNA",aria:T("رسم قطر مخروط الخروج المحسوب مقابل مسافة الشاشة من قراءاتك، مع خط القانون المار بالأصل وميله ضعف ظل زاوية القبول","Graph of your counted output cone diameter against screen distance, from your own readings, with the line of the law through the origin whose slope is twice the tangent of the acceptance angle"),xTitle:T("مسافة الشاشة L (mm)","Screen distance L (mm)"),yTitle:T("قطر المخروط D (mm)","Cone diameter D (mm)"),xMin:0,xMax:110,yMin:0,fit:ex.slope?{slope:ex.slope,inter:0}:null,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+    out+=labPlot12(ex.naPts,{prefix:"fibNA",aria:T("رسم قطر مخروط الخروج المحسوب مقابل مسافة الشاشة من قراءاتك، مع خط القانون المار بالأصل وميله ضعف ظل زاوية القبول","Graph of your counted output cone diameter against screen distance, from your own readings, with the line of the law through the origin whose slope is twice the tangent of the acceptance angle"),xTitle:T("مسافة الشاشة L (mm)","Screen distance L (mm)"),yTitle:T("قطر المخروط D (mm)","Cone diameter D (mm)"),xMin:0,xMax:110,yMin:0,fit:(ex.naDone&&ex.slope)?{slope:ex.slope,inter:0}:null,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
     out+=`<p class="small" style="margin:6px 0 0">${T("النقاط أقطارك المحسوبة عند محطات المسافة، والخط خط القانون المار بالأصل لأن قطر المخروط يتناسب مع المسافة: ميله ضعف ظل زاوية القبول، ومنه الفتحة العددية في الاستخراج أسفله.","The points are your counted diameters at the distance stations, and the line is the line of the law through the origin because the cone diameter is proportional to the distance: its slope is twice the tangent of the acceptance angle, and from it comes the numerical aperture in the extraction below.")}</p>`;
   }
-  if(rows.length>=2&&ex.fit){
-    out+=labPlot12(ex.logRows,{prefix:"fibLog",aria:T("رسم لوغاريتم قدرة الخروج مقابل طول الليف من قراءاتك","Graph of the logarithm of the output power against fibre length from your readings"),xTitle:T("طول الليف L (m)","Fibre length L (m)"),yTitle:T("log10 P (بالملي واط)","log10 P (P in mW)"),xMin:0,xMax:40,yMin:-1,yMax:1.5,fit:{slope:ex.fit.slope,inter:ex.fit.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  if(rows.length>=1){
+    out+=labPlot12(ex.logRows,{prefix:"fibLog",aria:T("رسم لوغاريتم قدرة الخروج مقابل طول الليف من قراءاتك","Graph of the logarithm of the output power against fibre length from your readings"),xTitle:T("طول الليف L (m)","Fibre length L (m)"),yTitle:T("log10 P (بالملي واط)","log10 P (P in mW)"),xMin:0,xMax:40,yMin:-1,yMax:1.5,fit:(rows.length>=4&&ex.fit)?{slope:ex.fit.slope,inter:ex.fit.inter}:null,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
     out+=`<p class="small" style="margin:6px 0 0">${T("النقاط قراءاتك أنت، والخط خط أفضل مطابقة يمر بها: ميله هو الذي يعطي معامل التوهين في الاستخراج أسفله.","The points are your own readings and the line is the best fit through them: its slope is what gives the attenuation coefficient in the extraction below.")}</p>`;
   }
   if(!ex.ok){

@@ -97,11 +97,15 @@ function sldFmt2(v){return (Math.round(v*100)/100).toFixed(2);}
    background, so no minimum can be located honestly. */
 function sldState(b){
   const on=b.power&&b.shutter;
-  const x1=sldX1(b.slit,b.L);
+  /* Per-session reading scatter: the first minimum at a
+     distance stands a small seeded factor from its true
+     place, per slit and distance; the drawn pattern, the
+     cursor gate and the record all read this one width. */
+  const x1=sldX1(b.slit,b.L)*(1+((typeof orbScatter==="function")?orbScatter("sld88:"+b.slit+":"+b.L,0.004):0));
   return {on:on,x1:x1,x2:2*x1,W:2*x1};
 }
 function sldI(b,x){
-  const beta=Math.PI*b.slit*x/(LAB_SLD.LAM*1e-6*(b.L*1000));
+  const beta=Math.PI*x/sldState(b).x1;
   if(Math.abs(beta)<1e-9)return 1;
   const s=Math.sin(beta)/beta;return s*s;
 }
@@ -679,7 +683,7 @@ function paintSld2Data(session){
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T("خرطوشة شق ","slit cartridge ")}<span dir="ltr">a = ${sldFmt2(smp.a)} mm</span>${T(" : العرض W ضد المسافة L، والطول الموجي هو ميل الخط المار بالأصل في عرض الشق على 2"," : the width W against the distance L, and the wavelength is the slope of the line through the origin times the slit width over 2")}</h3>`;
   if(ex.pts&&ex.pts.length>=1){
     const fit=ex.ok?{slope:ex.slope,inter:0}:null;
-    out+=labPlot12(ex.pts.map(p=>({x:p.L,y:p.W})),{prefix:"sldG",aria:T("رسم العرض ضد المسافة من قياساتك","Graph of the width against the distance from your runs"),xTitle:T("المسافة L (m)","Distance L (m)"),yTitle:T("عرض النطاق المركزي W (mm)","Central maximum width W (mm)"),xMin:1.4,yMin:0,fit:fit,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(1)});
+    out+=labPlot12(ex.pts.map(p=>({x:p.L,y:p.W})),{prefix:"sldG",aria:T("رسم العرض ضد المسافة من قياساتك","Graph of the width against the distance from your runs"),xTitle:T("المسافة L (m)","Distance L (m)"),yTitle:T("عرض النطاق المركزي W (mm)","Central maximum width W (mm)"),xMin:1.4,xMax:2.1,yMin:0,yMax:70,fit:fit,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(1)});
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قياساتك أنت: إحداثيها الأفقي المسافة التي اخترتها وقرأتها على مسطرة السكة المكبرة، وإحداثيها الرأسي العرض بين مؤشريك على مسطرة الشاشة، والخط هو خط القانون المار بالأصل لأن عرض النطاق يصفر عند مسافة صفرية، وميله هو ضعف الطول الموجي على عرض الشق.","Every point is a counted run from your own measurements: its horizontal coordinate is the distance you chose and read on the magnified rail scale and its vertical coordinate is the width between your cursors on the screen ruler, and the line is the line of the law through the origin, because the width of the maximum vanishes at zero distance, and its slope is twice the wavelength over the slit width.")}</p>`;
   }
   if(!ex.ok){

@@ -73,14 +73,20 @@ function slitExtract(smp){
 const SLIT2={slitX:170,pxCm:4.25,cxS:360,pxMm:500/96};
 function slit2ScrX(D){return SLIT2.slitX+D*100*SLIT2.pxCm;}
 function slit2MarkerFromX(x){return Math.max(-45,Math.min(45,Math.round((x-SLIT2.cxS)/SLIT2.pxMm*10)/10));}
-function slit2TrueX(smp,m){return m*slitDy(smp.lam,smp.d,smp.D);}
+/* Per-session reading scatter: the drawn fringe width at a
+   station carries a small seeded factor per sample and
+   distance, so marker readings differ student to student
+   around the true mean; the gate and the scene read the
+   same scattered width. */
+function slit2DyS(smp){return slitDy(smp.lam,smp.d,smp.D)*(1+((typeof orbScatter==="function")?orbScatter("young45:"+smp.lam+":"+smp.d+":"+smp.D,0.004):0));}
+function slit2TrueX(smp,m){return m*slit2DyS(smp);}
 function slit2Tx(smp,side){return SLIT2.cxS+slit2TrueX(smp,side==="L"?-2:3)*SLIT2.pxMm;}
 function slit2BracketHW(smp){return Math.max(6,slitDy(smp.lam,smp.d,smp.D)*SLIT2.pxMm*0.29+4);}
 function slit2SceneInner(b){
   const OK=ORB_OPTICS_KIT,P="slit2";
   const smp=slit2Smp(b);
   const col=(LAB_SLIT.SAMPLES.find(s=>s.lam===smp.lam)||{}).col||"#ef4444";
-  const dy=slitDy(smp.lam,smp.d,smp.D);
+  const dy=slit2DyS(smp);
   const scrX=slit2ScrX(smp.D),beamY=204;
   let fringes="";
   for(let k=-11;k<=11;k++){
@@ -352,7 +358,7 @@ function paintSlit2Data(session){
   const clrS=pT.querySelector("#slitClearSmp");
   if(clrS)clrS.onclick=()=>{smp.rows=[];if(session._slitPaint)session._slitPaint();};
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T("شق فاصله ","slit of separation ")}<span dir="ltr">d = ${smp.d.toFixed(2)} mm</span>${T(" : عرض الهدبة x ضد بعد الشاشة D، وميل الخط المار بالأصل هو λ على d"," : fringe width x against screen distance D, and the slope of the line through the origin is lambda over d")}</h3>`;
-  if(ex.pts.length)out+=labPlot12(ex.pts,{prefix:"slit2G",aria:T("رسم عرض الهدبة ضد بعد الشاشة من قياساتك المحسوبة مع خط القانون المار بالأصل","Graph of fringe width against screen distance from your counted rows, with the line of the law through the origin"),xTitle:T("بعد الشاشة D (m)","Screen distance D (m)"),yTitle:T("عرض الهدبة x (mm)","Fringe width x (mm)"),xMin:0,yMin:0,fit:ex.fit,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(1)});
+  if(ex.pts.length)out+=labPlot12(ex.pts,{prefix:"slit2G",aria:T("رسم عرض الهدبة ضد بعد الشاشة من قياساتك المحسوبة مع خط القانون المار بالأصل","Graph of fringe width against screen distance from your counted rows, with the line of the law through the origin"),xTitle:T("بعد الشاشة D (m)","Screen distance D (m)"),yTitle:T("عرض الهدبة x (mm)","Fringe width x (mm)"),xMin:0,xMax:1.5,yMin:0,yMax:3,fit:ex.ok?ex.fit:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(1)});
   if(!ex.ok){
     out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل ستة قياسات محسوبة بمدى بعد 50 cm على الأقل. المحسوب الآن: ","The extraction opens when six counted rows spanning at least 50 cm are complete. Counted now: ")}${ex.counted}/${LAB_SLIT.NEED}${T(" بمدى "," spanning ")}${Math.round(ex.spanD*100)} cm${T(". كل قياس عند بعد مختلف: اسحب الشاشة على السكة في خطوات 10 cm من 60 إلى 120 cm، وحاذِ العلامتين عند كل بعد وسجّل."," . Every row at a different distance: drag the screen along the rail in 10 cm steps from 60 to 120 cm, align the two markers at each distance and record.")}</p>`;
     pD.innerHTML=out;return;
@@ -390,4 +396,4 @@ LAB_BENCH_BUILDERS[45]=buildSlit2Bench;
 window.ORB_LAB_45={meta:{id:45,engine:"2.0"},
   mount:function(session){return buildSlit2Bench(session);},
   paintData:function(session){return paintSlit2Data(session);},
-  extract:slitExtract,scene:slit2SceneInner,smp:slit2Smp,SLIT:LAB_SLIT};
+  extract:slitExtract,scene:slit2SceneInner,smp:slit2Smp,trueX:slit2TrueX,dyS:slit2DyS,SLIT:LAB_SLIT};

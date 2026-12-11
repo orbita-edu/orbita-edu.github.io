@@ -81,7 +81,11 @@ function focState(b){
   const obj=el==="lens"?b.objL:b.objM,scr=el==="lens"?b.scrL:b.scrM;
   const ex=el==="lens"?LAB_FOC.LENS_X:LAB_FOC.MIR_X;
   const u=Math.abs(obj-ex),v=Math.abs(scr-ex);
-  const vt=focVTrue(f,u),real=isFinite(vt);
+  /* Per-session reading scatter: the sharp image position
+     carries a small seeded factor per element, focal length
+     and object distance; scene, gate and record agree. */
+  const vt0=focVTrue(f,u);
+  const vt=isFinite(vt0)?vt0*(1+((typeof orbScatter==="function")?orbScatter("foc83:"+el+":"+f+":"+u,0.01):0)):vt0,real=isFinite(vt);
   const dv=real?v-vt:Infinity;
   const sharp=real?Math.max(0,Math.round(100*(1-Math.abs(dv)/6))):0;
   return {el:el,f:f,obj:obj,scr:scr,ex:ex,u:u,v:v,vt:vt,real:real,dv:dv,sharp:sharp};
@@ -513,7 +517,7 @@ function paintFocData(session){
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} — ${elName(el)}${T("، العينة "," , sample ")}${ix+1}${T(" : البعد البؤري الاسمي "," : nominal focal length ")}<span dir="ltr">${smp.f} cm</span></h3>`;
   if(ex.pts&&ex.pts.length>=1){
     const fit=ex.ok?{slope:ex.slope,inter:ex.inter}:null;
-    out+=labPlot12(ex.pts.map(p=>({x:p.x,y:p.y})),{prefix:"foG",aria:T("رسم مقلوب بعد الصورة ضد مقلوب بعد الجسم من قياساتك","Graph of the reciprocal of the image distance against the reciprocal of the object distance from your measurements"),xTitle:T("مقلوب بعد الجسم 1/u (cm⁻¹)","Reciprocal object distance 1/u (cm⁻¹)"),yTitle:T("مقلوب بعد الصورة 1/v (cm⁻¹)","Reciprocal image distance 1/v (cm⁻¹)"),xMin:0,yMin:0,fit:fit,xFmt:v=>v.toFixed(3),yFmt:v=>v.toFixed(3)});
+    out+=labPlot12(ex.pts.map(p=>({x:p.x,y:p.y})),{prefix:"foG",aria:T("رسم مقلوب بعد الصورة ضد مقلوب بعد الجسم من قياساتك","Graph of the reciprocal of the image distance against the reciprocal of the object distance from your measurements"),xTitle:T("مقلوب بعد الجسم 1/u (cm⁻¹)","Reciprocal object distance 1/u (cm⁻¹)"),yTitle:T("مقلوب بعد الصورة 1/v (cm⁻¹)","Reciprocal image distance 1/v (cm⁻¹)"),xMin:0,xMax:0.12,yMin:0,yMax:0.12,fit:fit,xFmt:v=>v.toFixed(3),yFmt:v=>v.toFixed(3)});
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قياساتك أنت: إحداثيها الأفقي مقلوب بعد الجسم وإحداثيها الرأسي مقلوب بعد الصورة، والخط هو أفضل خط مستقيم يمر بنقاطك بالمربعات الصغرى، وتقاطعاه مع المحورين هما مفتاحا البعد البؤري.","Every point is a counted run from your own measurements: its horizontal coordinate is the reciprocal of the object distance and its vertical coordinate is the reciprocal of the image distance, and the line is the best straight line through your points by least squares, and its two intercepts with the axes are the two keys to the focal length.")}</p>`;
   }
   if(!ex.ok){

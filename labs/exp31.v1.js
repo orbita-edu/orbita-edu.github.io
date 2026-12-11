@@ -69,7 +69,12 @@ function filmPanelI(b){if(b.shut)return 0;return Math.round(filmTrueI(b,b.ang)*2
 function film2Smp(b){return b.samples[b.ix];}
 function film2PanelI(b,smp){
   if(b.shut)return 0;
-  return Math.round(filmTrueI({film:smp.film,src:smp.src,m:smp.m,t:smp.t},smp.ang)*2)/2;
+  /* Per-session reading scatter at panel granularity: the
+     displayed and recorded intensity carries a small seeded
+     offset per film, source and angle, so no two students
+     record identical stamped readings. */
+  const sc=(typeof orbScatter==="function")?orbScatter("film31:"+smp.film.en+":"+smp.src.lam+":"+smp.ang,0.75):0;
+  return Math.max(0,Math.round((filmTrueI({film:smp.film,src:smp.src,m:smp.m,t:smp.t},smp.ang)+sc)*2)/2);
 }
 /* The shipped extraction, pure: from the learner's own rows it
    takes the lowest panel reading, averages the angles that

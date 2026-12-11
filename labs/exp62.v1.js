@@ -61,7 +61,13 @@ function prDelta(iDeg,Adeg,n){
   return (i+Math.asin(s)-A)/PR_RAD;
 }
 function prInc(b){return LAB_PRISM.I0+b.rho;}
-function prDevAt(b,rho){return prDelta(LAB_PRISM.I0+rho,b.A,b.glassN);}
+/* Per-session reading scatter: the whole deviation curve of
+   a sample stands a small seeded offset from the true curve
+   (the bottom hunt and its certification are unchanged, the
+   recorded Dm differs student to student), and each face
+   reflection reading carries its own small seeded offset. */
+function prDevAt(b,rho){const d=prDelta(LAB_PRISM.I0+rho,b.A,b.glassN);
+  return d==null?null:d+((typeof orbScatter==="function")?orbScatter("prism62:"+b.glassN+":"+b.A,0.06):0);}
 /* The recordable minimum: the present table position is a
    local minimum of the deviation on the 0.1 degree vernier
    grid, the same recordable-null discipline as experiment 61.
@@ -105,9 +111,10 @@ function prAtMin(b){
 function prApexA(b){return (b.T1!=null&&b.T2!=null)?Math.abs(b.T2-b.T1)/2:null;}
 function prIndex(A,Dm){return Math.sin((A+Dm)/2*PR_RAD)/Math.sin(A/2*PR_RAD);}
 function prTargetAngle(b){
-  if(b.target==="f1")return -b.A;
-  if(b.target==="f2")return b.A;
-  return prDelta(prInc(b),b.A,b.glassN);
+  const sc=(typeof orbScatter==="function")?orbScatter("prism62f:"+b.glassN+":"+b.A+":"+b.target,0.06):0;
+  if(b.target==="f1")return -b.A+sc;
+  if(b.target==="f2")return b.A+sc;
+  return prDevAt(b,b.rho);
 }
 function prFmtDeg(v){return (v>0?"+":"")+v.toFixed(1)+"°";}
 function prStartName(k){
@@ -652,7 +659,7 @@ function paintPrData(session){
   sv.forEach(p=>{ptMap[p.i.toFixed(1)]={x:p.i,y:p.d};});
   rows.forEach(r=>{const k=r.i.toFixed(1);if(!ptMap[k])ptMap[k]={x:r.i,y:r.Dm};});
   const pts=Object.values(ptMap).sort((x,y)=>x.x-y.x);
-  if(pts.length>=2){
+  if(pts.length>=1){
     const mn=pts.reduce((m,p)=>p.y<m.y?p:m,pts[0]);
     out+=labPlot12(pts,{prefix:"prG",aria:T("رسم زاوية الانحراف مقابل زاوية السقوط من نقاط مسحك وصفوفك، وقاع المنحنى مُعلَّم","Graph of the angle of deviation against the angle of incidence from your survey points and rows, with the bottom of the curve marked"),xTitle:T("زاوية السقوط i (درجة)","Incidence angle i (deg)"),yTitle:T("زاوية الانحراف δ (درجة)","Deviation δ (deg)"),xMin:44,xMax:68,yMin:30,yMax:72,mark:{x:mn.x,y:mn.y},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
     out+=`<p class="small" style="margin:6px 0 0">${T("قاع منحنى نقاطك عند i = "+AR(mn.x.toFixed(1))+"° بانحراف "+AR(mn.y.toFixed(1))+"°: هذا هو موضع المسار المتماثل الذي يصطاده كل صيد من صيودك الثلاثة.","The bottom of your points' curve is at i = "+mn.x.toFixed(1)+"° with deviation "+mn.y.toFixed(1)+"°: this is the symmetric path position that each of your three hunts catches.")}</p>`;
@@ -706,4 +713,4 @@ LAB_BENCH_BUILDERS[62]=buildPrBench;
 window.ORB_LAB_62={meta:{id:62,engine:"1.0"},
   mount:function(session){return buildPrBench(session);},
   paintData:function(session){return paintPrData(session);},
-  extract:prExtract,atMin:prAtMin,delta:prDelta,PRISM:LAB_PRISM};
+  extract:prExtract,atMin:prAtMin,delta:prDelta,devAt:prDevAt,target:prTargetAngle,index:prIndex,PRISM:LAB_PRISM};

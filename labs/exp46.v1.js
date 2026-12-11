@@ -274,7 +274,10 @@ function specSceneSVG(b){
 }
 /* ---------- Exp 46 flagship helpers ---------- */
 function spec2Smp(b){return b.samples[b.ix];}
-function spec2Ang(smp,lam,m){return Math.asin(m*lam/smp.d)*180/Math.PI;}
+/* Per-session reading scatter at vernier granularity: each
+   line stands a small seeded offset from its true angle,
+   the same in the telescope field and at the record gate. */
+function spec2Ang(smp,lam,m){return Math.asin(m*lam/smp.d)*180/Math.PI+((typeof orbScatter==="function")?orbScatter("grat46:"+smp.d+":"+lam+":"+m,0.05):0);}
 function specTargetName(k){
   return k==="R1"?T("المرجعي، الرتبة 1","Reference, order 1")
     :k==="R2"?T("المرجعي، الرتبة 2","Reference, order 2")
