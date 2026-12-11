@@ -138,54 +138,56 @@ function prTargetName(k){
     :T("الشعاع المنحرف","Deviated ray");
 }
 /* ---------- Exp 62 flagship scene: a realistic spectrometer
-   in a 720 x 500 workspace. The collimator at the left carries
-   the power switch and the shutter lever, both tapped in the
-   scene. The prism stands on its rotating table at the centre
-   of the graduated circle: the table is dragged by hand on its
-   fine vernier in 0.1 degree steps, and the telescope arm is
-   dragged by hand around the same pivot on the circle vernier
-   of 0.1 degree least count, whose magnified scale and vernier
-   strip along the bottom is drawn at the standing telescope
-   angle itself. The circular telescope field view at the top
-   right shows the target line offset from the crosshair by
-   exactly the difference between the ray direction and the
-   telescope angle, so alignment is judged by eye. The targets
-   panel and the samples tray are tapped in the scene, and the
-   three hunt starts sit as stops under the table in the
-   deviated ray mode. Every angle in the scene comes from
-   Snell's law through prDelta, the same formula the
-   extraction uses, at full precision. */
+   in a 720 x 500 workspace, drawn with the shared
+   ORB_OPTICS_KIT from the shell (Optics Realism Batch 3).
+   The sodium discharge lamp in its housing at the left, fed
+   by the lamp supply unit on the shelf above it (the space
+   the retired in-scene sample panel used to take: sample
+   selection lives in the dock sample popover only), lights
+   the collimator slit; the power switch on the housing and
+   the shutter lever at the collimator mouth are tapped in
+   the scene. The glass prism stands clamped on its rotating
+   table at the centre of the divided circle: the table is
+   dragged by hand on its fine vernier in 0.1 degree steps,
+   and the telescope arm is dragged by hand around the same
+   pivot on the circle vernier of 0.1 degree least count,
+   whose magnified scale and vernier strip along the bottom
+   is drawn at the standing telescope angle itself. The
+   circular telescope field view at the top right shows the
+   target line offset from the crosshair by exactly the
+   difference between the ray direction and the telescope
+   angle, so alignment is judged by eye. The targets panel
+   is tapped in the scene, and the three hunt starts sit as
+   stops under the collimator in the deviated ray mode.
+   Every angle in the scene comes from Snell's law through
+   prDelta, the same formula the extraction uses, at full
+   precision. Scene drawing only: hit areas, drag mapping,
+   physics, gates and scoring live outside this function
+   and are untouched (the one pointer change of this batch
+   is that the retired sample panel's tap zone is gone with
+   the panel; the dock switches samples through the bench's
+   own fitSample, wired in the builder below). */
 function pr2SceneInner(b){
+  const OK=ORB_OPTICS_KIT,P="pr2";
   const smp=pr2Smp(b);
-  const P={x:330,y:292},rad=d=>d*PR_RAD;
+  const Pt={x:330,y:292},rad=d=>d*PR_RAD;
   const raysOn=b.power&&b.shutter;
   const dev=smp.target==="dev";
   const delta=dev?prDelta(prInc(smp),smp.A,smp.glassN):null;
-  const ex=prExtract(smp);
-  /* ----- samples tray (top left) ----- */
-  let trayRows="";
-  for(let s=0;s<3;s++){
-    const sm=b.samples[s],ry=48+s*28,fitted=s===b.ix;
-    const exS=prExtract(sm);
-    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):prApexA(sm)!=null?T("صيود ","HUNTS ")+sm.rows.length+"/3":T("لم تبدأ","NOT STARTED");
-    trayRows+=`
-    <g opacity="${fitted?0.45:1}">
-      <circle cx="40" cy="${ry+13}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
-      <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
-      <polygon points="62,${ry+4} 74,${ry+22} 50,${ry+22}" fill="#7dd3fc" opacity="0.55" stroke="#0e1114" stroke-width="1"/>
-      <text x="78" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4">${T("عينة المنشور ","Prism sample ")}${s+1}</text>
-      <text x="196" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
-    </g>`;
-  }
-  /* ----- targets panel (top centre) ----- */
+  /* ----- targets panel (top centre): hardware selector rows.
+     Row geometry is unchanged: rows start at y=48, 28 apart,
+     inside x=340..540, so the tap hit areas land as before. */
   let targetRows="";
   ["f1","f2","dev"].forEach((k,ti)=>{
     const ry=48+ti*28,on=smp.target===k;
     const done=k==="f1"?smp.T1!=null:k==="f2"?smp.T2!=null:smp.rows.length>0;
     targetRows+=`
-    <g opacity="${on?0.5:1}">
-      <rect x="348" y="${ry+2}" width="184" height="24" rx="6" fill="${on?"#31404d":"#1c2127"}" stroke="${on?"#f0b93e":"#3c454f"}" stroke-width="1"/>
-      <text x="358" y="${ry+18}" font-size="10.5" font-weight="700" fill="#e8eef4">${prTargetName(k)}</text>
+    <g>
+      <rect x="348" y="${ry+2}" width="184" height="24" rx="6" fill="${on?"#31404d":"#171c22"}" stroke="${on?"#f0b93e":"#3c454f"}" stroke-width="${on?1.6:1}"/>
+      <rect x="349.5" y="${ry+3.5}" width="181" height="3" rx="1.5" fill="#ffffff" opacity="${on?".12":".05"}"/>
+      <circle cx="359" cy="${ry+14}" r="3.4" fill="${on?"#57c98a":"#39414b"}" stroke="#0e1114" stroke-width=".8"/>
+      ${on?`<circle cx="359" cy="${ry+14}" r="6.5" fill="#57c98a" opacity=".22"/>`:""}
+      <text x="369" y="${ry+18}" font-size="10.5" font-weight="700" fill="#e8eef4">${prTargetName(k)}</text>
       <text x="524" y="${ry+18}" text-anchor="end" font-size="10.5" font-weight="700" fill="${done?"#7ee2a0":"#8b96a1"}">${done?"✓":""}</text>
     </g>`;
   });
@@ -199,7 +201,7 @@ function pr2SceneInner(b){
       const off=prRound1(ta)-smp.tel;
       if(Math.abs(off)<=6){
         const x=626+off*6;
-        fieldInner=`<line x1="${x.toFixed(1)}" y1="38" x2="${x.toFixed(1)}" y2="102" stroke="${dev?"#fbbf24":"#f8fafc"}" stroke-width="3" opacity="0.95"/>`;
+        fieldInner=`<line x1="${x.toFixed(1)}" y1="38" x2="${x.toFixed(1)}" y2="102" stroke="#f5b93f" stroke-width="7" opacity=".18"/><line x1="${x.toFixed(1)}" y1="38" x2="${x.toFixed(1)}" y2="102" stroke="${dev?"#fbbf24":"#f8fafc"}" stroke-width="3" opacity="0.95"/>`;
       }else{
         fieldInner=`<text x="626" y="74" text-anchor="middle" font-size="9" fill="#8b96a1">${T("لا خط في المجال","NO LINE IN FIELD")}</text>`;
       }
@@ -207,56 +209,63 @@ function pr2SceneInner(b){
   }else{
     fieldInner=`<text x="626" y="74" text-anchor="middle" font-size="9" fill="#64748b">${b.power?T("الغالق مغلق","SHUTTER CLOSED"):T("المصدر مطفأ","SOURCE OFF")}</text>`;
   }
-  /* ----- graduated circle ----- */
-  let scale="";
-  for(let a=-70;a<=70;a+=5){
-    const c=Math.cos(rad(a)),s=Math.sin(rad(a));
-    const r1=a%30===0?112:116,r2=124;
-    scale+=`<line x1="${(P.x+r1*c).toFixed(1)}" y1="${(P.y+r1*s).toFixed(1)}" x2="${(P.x+r2*c).toFixed(1)}" y2="${(P.y+r2*s).toFixed(1)}" stroke="#5b6672" stroke-width="${a%30===0?1.2:0.7}"/>`;
-    if(a%30===0)scale+=`<text x="${(P.x+140*c).toFixed(1)}" y="${(P.y+140*s+3).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${a}</text>`;
-  }
-  /* ----- prism and rays ----- */
-  let prism="",rays="";
+  /* ----- prism and rays (geometry unchanged) ----- */
+  const ray=(x1,y1,x2,y2,col,w,op)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${(w*2.6).toFixed(1)}" opacity=".13" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" opacity="${op}" stroke-linecap="round"/>`;
+  let prismPts,rays="";
   if(!dev){
     const hh=Math.round(48*Math.tan(smp.A/2*PR_RAD));
-    prism=`<polygon points="${P.x-38},${P.y} ${P.x+32},${P.y-hh} ${P.x+32},${P.y+hh}" fill="url(#prGlass)" stroke="#0e1114" stroke-width="1.2"/>
-    <text x="${P.x+2}" y="${P.y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#0e2233">A</text>`;
+    prismPts=[[Pt.x-38,Pt.y],[Pt.x+32,Pt.y-hh],[Pt.x+32,Pt.y+hh]];
     if(raysOn){
-      const M1={x:P.x-4,y:P.y-hh/2},M2={x:P.x-4,y:P.y+hh/2};
+      const M1={x:Pt.x-4,y:Pt.y-hh/2},M2={x:Pt.x-4,y:Pt.y+hh/2};
       const e1={x:M1.x+128*Math.cos(rad(-smp.A)),y:M1.y+128*Math.sin(rad(-smp.A))};
       const e2={x:M2.x+128*Math.cos(rad(smp.A)),y:M2.y+128*Math.sin(rad(smp.A))};
-      rays=`<line x1="150" y1="${P.y}" x2="${P.x-38}" y2="${P.y}" stroke="#38bdf8" stroke-width="2.4" opacity="0.9"/>
-      <line x1="${M1.x}" y1="${M1.y}" x2="${e1.x.toFixed(1)}" y2="${e1.y.toFixed(1)}" stroke="${smp.target==="f1"?"#f59e0b":"#7dd3fc"}" stroke-width="${smp.target==="f1"?3:1.8}" opacity="${smp.target==="f1"?0.95:0.4}"/>
-      <line x1="${M2.x}" y1="${M2.y}" x2="${e2.x.toFixed(1)}" y2="${e2.y.toFixed(1)}" stroke="${smp.target==="f2"?"#f59e0b":"#7dd3fc"}" stroke-width="${smp.target==="f2"?3:1.8}" opacity="${smp.target==="f2"?0.95:0.4}"/>`;
+      rays=ray(150,Pt.y,Pt.x-38,Pt.y,"#f5b93f",2.4,.95)
+        +ray(M1.x,M1.y,e1.x.toFixed(1),e1.y.toFixed(1),smp.target==="f1"?"#f59e0b":"#f8e3b0",smp.target==="f1"?3:1.8,smp.target==="f1"?.95:.4)
+        +ray(M2.x,M2.y,e2.x.toFixed(1),e2.y.toFixed(1),smp.target==="f2"?"#f59e0b":"#f8e3b0",smp.target==="f2"?3:1.8,smp.target==="f2"?.95:.4);
     }
   }else{
-    const rot=(x,y,deg)=>{const c=Math.cos(rad(deg)),s=Math.sin(rad(deg)),dx=x-P.x,dy=y-P.y;return{x:P.x+dx*c-dy*s,y:P.y+dx*s+dy*c};};
-    const Ap=rot(P.x,P.y-42,smp.rho),B1=rot(P.x-36,P.y+30,smp.rho),B2=rot(P.x+36,P.y+30,smp.rho);
-    const E=rot(P.x-18,P.y-6,smp.rho),X=rot(P.x+18,P.y-6,smp.rho);
-    prism=`<polygon points="${Ap.x.toFixed(1)},${Ap.y.toFixed(1)} ${B1.x.toFixed(1)},${B1.y.toFixed(1)} ${B2.x.toFixed(1)},${B2.y.toFixed(1)}" fill="url(#prGlass)" stroke="#0e1114" stroke-width="1.2"/>`;
+    const rot=(x,y,deg)=>{const c=Math.cos(rad(deg)),s=Math.sin(rad(deg)),dx=x-Pt.x,dy=y-Pt.y;return{x:Pt.x+dx*c-dy*s,y:Pt.y+dx*s+dy*c};};
+    const Ap=rot(Pt.x,Pt.y-42,smp.rho),B1=rot(Pt.x-36,Pt.y+30,smp.rho),B2=rot(Pt.x+36,Pt.y+30,smp.rho);
+    const E=rot(Pt.x-18,Pt.y-6,smp.rho),X=rot(Pt.x+18,Pt.y-6,smp.rho);
+    prismPts=[[Ap.x,Ap.y],[B1.x,B1.y],[B2.x,B2.y]];
     if(raysOn){
-      rays=`<line x1="150" y1="${P.y-2}" x2="${E.x.toFixed(1)}" y2="${E.y.toFixed(1)}" stroke="#38bdf8" stroke-width="2.4" opacity="0.9"/>
-      <line x1="${E.x.toFixed(1)}" y1="${E.y.toFixed(1)}" x2="${X.x.toFixed(1)}" y2="${X.y.toFixed(1)}" stroke="#38bdf8" stroke-width="2" opacity="0.75"/>
-      <line x1="${P.x+40}" y1="${P.y-2}" x2="700" y2="${P.y-2}" stroke="#8b96a1" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.8"/>`;
+      rays=ray(150,Pt.y-2,E.x.toFixed(1),E.y.toFixed(1),"#f5b93f",2.4,.95)
+        +ray(E.x.toFixed(1),E.y.toFixed(1),X.x.toFixed(1),X.y.toFixed(1),"#f5b93f",2,.8)
+        +`<line x1="${Pt.x+40}" y1="${Pt.y-2}" x2="700" y2="${Pt.y-2}" stroke="#8b96a1" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.8"/>`;
       if(delta!=null){
         const ex2=X.x+165*Math.cos(rad(delta)),ey2=X.y+165*Math.sin(rad(delta));
-        rays+=`<line x1="${X.x.toFixed(1)}" y1="${X.y.toFixed(1)}" x2="${ex2.toFixed(1)}" y2="${ey2.toFixed(1)}" stroke="#f59e0b" stroke-width="3" opacity="0.95"/>`;
+        rays+=ray(X.x.toFixed(1),X.y.toFixed(1),ex2.toFixed(1),ey2.toFixed(1),"#f59e0b",3,.95);
       }else{
         rays+=`<text x="${(X.x+10).toFixed(1)}" y="${(X.y-10).toFixed(1)}" font-size="10" fill="#f87171">${T("انعكاس كلي: لا شعاع خارج","total internal reflection: no emergent ray")}</text>`;
       }
     }
   }
-  /* ----- hunt start stops (left column, under the collimator) ----- */
-  let starts=`<text x="26" y="334" font-size="8.5" font-weight="700" fill="#9fb0bd">${T("بدايات الصيد","HUNT STARTS")}</text>`;
+  /* prism clamp: a finger arm from the table rim to the prism
+     base, its knob the student would tighten by hand */
+  const baseMid=[(prismPts[1][0]+prismPts[2][0])/2,(prismPts[1][1]+prismPts[2][1])/2];
+  const cDir=[baseMid[0]-Pt.x,baseMid[1]-Pt.y],cLen=Math.hypot(cDir[0],cDir[1])||1;
+  const clampPt=[baseMid[0]+cDir[0]/cLen*9,baseMid[1]+cDir[1]/cLen*9];
+  const rimPt=[Pt.x+cDir[0]/cLen*58,Pt.y+cDir[1]/cLen*58];
+  const clamp=`<line x1="${rimPt[0].toFixed(1)}" y1="${rimPt[1].toFixed(1)}" x2="${clampPt[0].toFixed(1)}" y2="${clampPt[1].toFixed(1)}" stroke="#59636e" stroke-width="5" stroke-linecap="round"/><line x1="${rimPt[0].toFixed(1)}" y1="${rimPt[1].toFixed(1)}" x2="${clampPt[0].toFixed(1)}" y2="${clampPt[1].toFixed(1)}" stroke="#aeb8c2" stroke-width="1.6" stroke-linecap="round"/>`
+    +OK.knob({p:P,x:rimPt[0],y:rimPt[1],r:6.5,rot:smp.rho*3});
+  /* ----- hunt start stops (left column, under the collimator).
+     Centres unchanged: cy=348+32k, inside the builder's tap
+     zone x=20..150, y=330..440. ----- */
+  let starts=`<rect x="16" y="330" width="150" height="100" rx="9" fill="url(#${P}-case)" stroke="#0e1114" stroke-width="1.2"/>
+   <rect x="21" y="335" width="140" height="90" rx="7" fill="url(#${P}-foam)" stroke="#0e1114" stroke-width=".9"/>
+   <text x="160" y="342" text-anchor="end" font-size="7.5" font-weight="700" letter-spacing=".5" fill="#9fb0bd">${T("بدايات الصيد","HUNT STARTS")}</text>`;
   LAB_PRISM.STARTS.forEach((s0,si)=>{
     const cx=40,cy=348+si*32,on=smp.hunt===s0.k,done=smp.rows.some(r=>r.start===s0.k);
     starts+=`<g opacity="${dev?1:0.35}">
-      <circle cx="${cx}" cy="${cy}" r="13" fill="${on?"#31404d":"#1c2127"}" stroke="${on?"#f0b93e":"#3c454f"}" stroke-width="1.4"/>
+      <circle cx="${cx}" cy="${cy+2}" r="13" fill="#000" opacity=".4"/>
+      <circle cx="${cx}" cy="${cy}" r="13" fill="${on?"#31404d":"url(#"+P+"-anod)"}" stroke="${on?"#f0b93e":"#4a545f"}" stroke-width="${on?1.8:1.2}"/>
+      <circle cx="${cx-4}" cy="${cy-5}" r="3.4" fill="#ffffff" opacity=".18"/>
       <text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#e8eef4">${s0.k==="lo"?"L":s0.k==="mid"?"M":"H"}</text>
       <text x="60" y="${cy+3}" font-size="9" fill="${done?"#7ee2a0":"#8b96a1"}">${done?"✓ ":""}<tspan dir="ltr">i = ${LAB_PRISM.I0+s0.rho}°</tspan></text>
     </g>`;
   });
-  /* ----- magnified telescope scale and vernier strip ----- */
+  /* ----- magnified telescope scale and vernier strip, drawn at
+     the standing telescope angle (tick geometry unchanged) ----- */
   const base=Math.round(smp.tel*10);
   let stripTicks="";
   for(let k=-45;k<=45;k++){
@@ -274,82 +283,68 @@ function pr2SceneInner(b){
   }
   const sel=b.sel||"tel";
   return `
-   <defs>
-    <linearGradient id="pr2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
-    <linearGradient id="pr2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c2"/><stop offset=".5" stop-color="#78828d"/><stop offset="1" stop-color="#59636e"/></linearGradient>
-    <linearGradient id="prGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bae6fd" stop-opacity="0.85"/><stop offset="55%" stop-color="#7dd3fc" stop-opacity="0.45"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.3"/></linearGradient>
-    <clipPath id="pr2ViewClip"><circle cx="626" cy="70" r="36"/></clipPath>
-   </defs>
-   <rect x="0" y="0" width="720" height="500" fill="url(#pr2Bg)"/>
-   <rect x="0" y="424" width="720" height="76" fill="#22262c"/>
-   <rect x="0" y="424" width="720" height="4" fill="#39414b"/>
+   ${OK.defs(P)}
+   <defs><clipPath id="pr2ViewClip"><circle cx="626" cy="70" r="36"/></clipPath></defs>
+   <rect x="0" y="0" width="720" height="500" fill="url(#${P}-wall)"/>
+   <ellipse cx="360" cy="252" rx="350" ry="210" fill="url(#${P}-pool)"/>
+   <line x1="180" y1="0" x2="180" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <line x1="540" y1="0" x2="540" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <rect x="0" y="424" width="720" height="76" fill="url(#${P}-bench)"/>
+   <rect x="0" y="424" width="720" height="3" fill="#59636e" opacity=".7"/>
+   ${OK.cable({x1:72,y1:112,x2:44,y2:222,sag:20})}
+   <rect x="14" y="118" width="262" height="6" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
+   ${OK.lampSupply({p:P,x:20,y:20,w:248,h:96,on:b.power,label:T("وحدة تغذية مصباح الصوديوم","Na LAMP SUPPLY")})}
    <g>
-    <rect x="20" y="18" width="308" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="23" y="21" width="302" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-    <text x="174" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("عينات المنشور","PRISM SAMPLES")}</text>
-    ${trayRows}
-   </g>
-   <g>
-    <rect x="340" y="18" width="200" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
+    <rect x="340" y="18" width="200" height="120" rx="10" fill="url(#${P}-case)" stroke="#0e1114" stroke-width="1.3"/>
+    <rect x="345" y="23" width="190" height="110" rx="8" fill="url(#${P}-foam)" stroke="#0e1114" stroke-width=".9"/>
     <text x="440" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("الهدف: اضغط للاختيار","TARGET: TAP TO CHOOSE")}</text>
     ${targetRows}
    </g>
    <g>
-    <rect x="552" y="18" width="148" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <circle cx="626" cy="70" r="38" fill="#10151b" stroke="#4a545f" stroke-width="2"/>
-    <g clip-path="url(#pr2ViewClip)">
-      <circle cx="626" cy="70" r="36" fill="#1c2733"/>
-      ${fieldInner}
-      <line x1="626" y1="38" x2="626" y2="102" stroke="#e8eef4" stroke-width="0.7" opacity="0.35"/>
-      <line x1="594" y1="70" x2="658" y2="70" stroke="#e8eef4" stroke-width="0.7" opacity="0.35"/>
-    </g>
+    <rect x="552" y="18" width="148" height="120" rx="10" fill="url(#${P}-case)" stroke="#0e1114" stroke-width="1.3"/>
+    ${OK.eyepieceView({p:P,cx:626,cy:70,r:36,clipId:"pr2ViewClip",inner:fieldInner})}
     <text x="626" y="122" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("منظر التلسكوب","TELESCOPE VIEW")}</text>
     <text x="626" y="134" text-anchor="middle" font-size="8.8" fill="#8b96a1">${prTargetName(smp.target)}</text>
    </g>
-   <circle cx="${P.x}" cy="${P.y}" r="128" fill="#20262d" stroke="#14171b" stroke-width="1.4"/>
-   ${scale}
-   <g opacity="${b.power?1:0.45}">
-     <rect x="30" y="${P.y-40}" width="38" height="17" rx="3" fill="#1c2127" stroke="#3c454f" stroke-width="1"/>
-     <circle cx="${b.power?60:38}" cy="${P.y-31.5}" r="5.5" fill="${b.power?"#57c98a":"#5b6672"}"/>
-     <text x="49" y="${P.y-46}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#9fb0bd">POWER</text>
-     <rect x="30" y="${P.y-12}" width="118" height="22" rx="4" fill="url(#pr2Steel)" stroke="#0e1114" stroke-width="1.1"/>
-     <rect x="140" y="${P.y-9}" width="9" height="16" fill="#334155"/>
-     <circle cx="42" cy="${P.y-1}" r="3" fill="${b.power?"#57e389":"#39424c"}"/>
-     <text x="89" y="${P.y+26}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المُسدِّد","collimator")}</text>
+   ${OK.dividedCircle({p:P,x:Pt.x,y:Pt.y,r:128,from:-70,to:70})}
+   <g opacity="${b.power?1:0.75}">
+     ${OK.dischargeLamp({p:P,x:14,y:226,w:56,h:96,axisY:Pt.y,on:b.power,switchX:49,switchY:Pt.y-32,label:"Na"})}
+     ${OK.collimatorTube({p:P,x:64,y:Pt.y,len:88,on:raysOn})}
+     <text x="118" y="${Pt.y+30}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المُسدِّد","collimator")}</text>
    </g>
    <g>
-     <line x1="158" y1="${P.y-13}" x2="158" y2="${P.y+8}" stroke="#0e1114" stroke-width="3"/>
+     <rect x="150" y="${Pt.y-8}" width="9" height="16" rx="2" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
      ${b.shutter
-       ?`<line x1="158" y1="${P.y-20}" x2="174" y2="${P.y-34}" stroke="#dc2626" stroke-width="4"/>`
-       :`<line x1="158" y1="${P.y-20}" x2="158" y2="${P.y+16}" stroke="#dc2626" stroke-width="4"/>`}
-     <circle cx="158" cy="${P.y-20}" r="6.5" fill="#2b3138" stroke="#0e1114" stroke-width="1.1"/>
-     <text x="158" y="${P.y+30}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("الغالق","shutter")}</text>
+       ?`<line x1="158" y1="${Pt.y-20}" x2="174" y2="${Pt.y-34}" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>`
+       :`<line x1="158" y1="${Pt.y-20}" x2="158" y2="${Pt.y+16}" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>`}
+     ${OK.knob({p:P,x:158,y:Pt.y-20,r:6.5,rot:b.shutter?45:0})}
+     <text x="168" y="${Pt.y+30}" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("الغالق","shutter")}</text>
    </g>
-   <circle cx="${P.x}" cy="${P.y}" r="62" fill="#2b323b" stroke="#4a545f" stroke-width="1.3"/>
-   ${sel==="tbl"?`<circle cx="${P.x}" cy="${P.y}" r="62" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
-   ${prism}
+   ${OK.spectrometerTable({p:P,x:Pt.x,y:Pt.y,r:62,angle:smp.rho,selected:sel==="tbl"})}
+   ${OK.prismGlass({p:P,pts:prismPts,label:dev?null:"A"})}
+   ${clamp}
    ${rays}
-   <g transform="rotate(${smp.tel} ${P.x} ${P.y})">
-     <line x1="${P.x+64}" y1="${P.y}" x2="${P.x+88}" y2="${P.y}" stroke="#5b6672" stroke-width="3"/>
-     ${sel==="tel"?`<rect x="${P.x+82}" y="${P.y-17}" width="122" height="34" rx="8" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
-     <rect x="${P.x+86}" y="${P.y-14}" width="9" height="28" rx="2" fill="url(#pr2Steel)" stroke="#0e1114" stroke-width="1"/>
-     <rect x="${P.x+95}" y="${P.y-11}" width="94" height="22" rx="4" fill="url(#pr2Steel)" stroke="#0e1114" stroke-width="1.1"/>
-     <rect x="${P.x+189}" y="${P.y-7}" width="13" height="14" rx="2" fill="#334155"/>
+   <g transform="rotate(${smp.tel} ${Pt.x} ${Pt.y})">
+     ${OK.telescopeTube({p:P,x:Pt.x+84,y:Pt.y,len:120,rot:smp.tel*4})}
+     ${sel==="tel"?`<rect x="${Pt.x+82}" y="${Pt.y-17}" width="122" height="34" rx="8" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
    </g>
-   <circle cx="${P.x}" cy="${P.y}" r="6" fill="#39424c" stroke="#0e1114" stroke-width="1.2"/>
+   ${OK.knob({p:P,x:Pt.x,y:Pt.y,r:7,rot:smp.tel*2})}
    <g>
-     <rect x="${P.x-100}" y="${P.y+78}" width="200" height="24" rx="5" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
-     <text x="${P.x}" y="${P.y+94}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8eef4" font-family="ui-monospace,Menlo,Consolas,monospace">TABLE ${prFmtDeg(prRound1(smp.rho))} · i = ${prInc(smp).toFixed(1)}°</text>
+     <rect x="${Pt.x-100}" y="${Pt.y+78}" width="200" height="24" rx="5" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+     <rect x="${Pt.x-100}" y="${Pt.y+78}" width="200" height="3" rx="1.5" fill="#ffffff" opacity=".07"/>
+     <text x="${Pt.x}" y="${Pt.y+94}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8eef4" font-family="ui-monospace,Menlo,Consolas,monospace">${T("الطاولة","TABLE")} ${prFmtDeg(prRound1(smp.rho))} · i = ${prInc(smp).toFixed(1)}°</text>
    </g>
    ${starts}
    <g>
-    <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("دائرة التلسكوب والورنية مكبرين · أصغر قراءة ","TELESCOPE CIRCLE AND VERNIER, MAGNIFIED · LC ")}<tspan dir="ltr">0.1°</tspan></text>
+    <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("الورنية · أصغر قراءة ","VERNIER · LC ")}<tspan dir="ltr">0.1°</tspan></text>
     <rect x="32" y="440" width="656" height="56" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <rect x="32" y="440" width="656" height="3" rx="1.5" fill="#ffffff" opacity=".06"/>
     <line x1="40" y1="466" x2="680" y2="466" stroke="#4a545f" stroke-width="1.4"/>
     ${stripTicks}
-    <rect x="358" y="467" width="66" height="23" rx="3" fill="#242a31" stroke="#4a545f" stroke-width="0.9"/>
+    <rect x="358" y="467" width="66" height="23" rx="3" fill="url(#${P}-foam)" stroke="#4a545f" stroke-width="0.9"/>
     ${vern}
     <line x1="360" y1="448" x2="360" y2="490" stroke="#57c98a" stroke-width="1.8"/>
+    ${OK.screw(44,452,2.4,30,P)}${OK.screw(676,452,2.4,115,P)}
    </g>`;
 }
 
@@ -382,7 +377,7 @@ function buildPrBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="prState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="prScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل مطياف المنشور: اسحب التلسكوب بيدك حول الدائرة المدرجة، واسحب طاولة المنشور بيدك على ورنيتها الدقيقة، واضغط الطاقة والغالق والعينات والأهداف وبدايات الصيد في المشهد، واستخدم الأسهم لتحريك الجزء المحدد","The prism spectrometer workspace: drag the telescope by hand around the graduated circle, drag the prism table by hand on its fine vernier, tap the power, the shutter, the samples, the targets and the hunt starts in the scene, and use the arrow keys to move the selected part")}"><svg id="pr2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("مطياف منشور واقعي: مسدد بمفتاح طاقة وغالق، ومنشور زجاجي على طاولة دوارة بورنية دقيقة، وتلسكوب يدور على دائرة مدرجة بورنية أصغر قراءة فيها 0.1 درجة، ومنظر تلسكوب دائري بشعيرة تصويب، ودائرة وورنية مكبران عند موضع التلسكوب نفسه، وثلاث عينات مناشير على صينية","A realistic prism spectrometer: a collimator with a power switch and a shutter, a glass prism on a rotating table with a fine vernier, a telescope swinging on a graduated circle with a vernier of 0.1 degree least count, a circular telescope field view with a crosshair, a magnified circle and vernier drawn at the standing telescope position, and three prism samples on a tray")}"></svg></div>
+   <div class="lab-scene" id="prScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل مطياف المنشور: اسحب التلسكوب بيدك حول الدائرة المدرجة، واسحب طاولة المنشور بيدك على ورنيتها الدقيقة، واضغط الطاقة والغالق والأهداف وبدايات الصيد في المشهد، وبدّل العينة من قائمة العينات في الدوك، واستخدم الأسهم لتحريك الجزء المحدد","The prism spectrometer workspace: drag the telescope by hand around the graduated circle, drag the prism table by hand on its fine vernier, tap the power, the shutter, the targets and the hunt starts in the scene, and switch the sample from the dock sample menu, and use the arrow keys to move the selected part")}"><svg id="pr2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("مطياف منشور واقعي: مسدد بمفتاح طاقة وغالق، ومنشور زجاجي على طاولة دوارة بورنية دقيقة، وتلسكوب يدور على دائرة مدرجة بورنية أصغر قراءة فيها 0.1 درجة، ومنظر تلسكوب دائري بشعيرة تصويب، ودائرة وورنية مكبران عند موضع التلسكوب نفسه، ومصباح صوديوم في غلافه موصول بوحدة تغذية","A realistic prism spectrometer: a collimator with a power switch and a shutter, a glass prism on a rotating table with a fine vernier, a telescope swinging on a graduated circle with a vernier of 0.1 degree least count, a circular telescope field view with a crosshair, a magnified circle and vernier drawn at the standing telescope position, and a sodium lamp in its housing wired to its supply unit")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="prTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="prRec" style="flex:1;min-height:52px"></button>
@@ -439,13 +434,17 @@ function buildPrBench(session){
     const sm=smp();
     hint.textContent=T("انتقلت إلى عينة المنشور "+(ix+1)+": قراءتا وجهيها وصيودها ونقاط مسحها محفوظة كما تركتها ("+(prApexA(sm)!=null?"زاوية رأسها المقاسة "+prApexA(sm).toFixed(1)+"° وصيودها "+sm.rows.length+" من 3":"لم تُقَس زاوية رأسها بعد")+". بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to prism sample "+(ix+1)+": its two face readings, its hunts and its survey points are preserved exactly as you left them ("+(prApexA(sm)!=null?"its measured apex angle is "+prApexA(sm).toFixed(1)+" degrees and its hunts are "+sm.rows.length+" of 3":"its apex angle is not measured yet")+". The data of the other samples are preserved exactly as they are and never mix.");
   };
+  /* Sample switching lives in the dock popover only: the dock
+     calls this bench's own fitSample through the session,
+     never a tap zone inside the scene. */
+  session._orbFitSample=fitSample;
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#prTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#prTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
      persistent SVG root and hit test by coordinates through a
      letterbox aware transform, so the rAF throttled repaints
      (which replace only the inner content) never drop a drag
-     or its pointer capture. Taps on the tray, the targets, the
+     or its pointer capture. Taps on the targets, the
      power switch, the shutter and the hunt starts act at
      pointerdown themselves. A drag is tracked by its pointer
      id and ends only at pointerup or pointercancel for that
@@ -464,11 +463,6 @@ function buildPrBench(session){
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e),sm=smp();
-    if(p.x>=20&&p.x<=328&&p.y>=44&&p.y<=136){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
-      if(row!==b.ix)fitSample(row);
-      return;
-    }
     /* The telescope tube is drawn rotated about the pivot and
        its far tip sweeps across the targets panel zone when the
        telescope stands at a face angle: a grab that lands on

@@ -42,8 +42,9 @@
 const LAB_RIDX={
   LIQ:[{ar:"ماء",en:"Water",n:1.333},{ar:"إيثانول",en:"Ethanol",n:1.361},{ar:"غليسرول",en:"Glycerol",n:1.473}],
   /* the liquids of the generator: the flagship samples bench
-     presents all three on its tray in an order that changes
-     every session, each labelled with its name on its bottle;
+     presents all three in the dock sample popover in an
+     order that changes every session, each labelled with
+     its name there;
      its accepted refractive index stays hidden from the
      learner until the extraction */
   B0:5.27,                /* true microscope scale reading when focused on the bottom mark with the tank empty, cm */
@@ -135,24 +136,36 @@ function ridxExtract(runs,nAcc){
   return {ok:true,gates:gates,counted:counted,excluded:excluded,pts:pts,slope:slope,sxy:sxy,sxx:sxx,err:err,nAcc:nAcc};
 }
 /* ---------- Exp 86 flagship scene: a realistic travelling
-   microscope bench in a 720 x 500 workspace. A glass tank with
-   a mark at its bottom and a side scale graduated in tenths of
-   a centimetre stands on the left; a travelling microscope on
-   a vertical column stands on the right, its carriage dragged
-   by hand in 0.01 cm steps, its arm carrying the vertical tube
-   over the tank; the circular microscope view sits at the top
-   right; and the magnified scale and vernier strip along the
-   bottom is drawn exactly at the standing carriage position,
-   so the reading the learner takes by eye is the reading the
-   record buttons capture. The samples tray at the top left
-   holds the three liquids of the generator (water, ethanol,
-   glycerol, in an order that changes every session), each
-   keeping its own preserved phase one, table and extraction.
-   Focus position and sharpness come from ridxState alone, the
-   same formulas the extraction uses, at full precision. */
+   microscope bench in a 720 x 500 workspace, drawn with the
+   shared ORB_OPTICS_KIT from the shell (Optics Realism
+   Batch 3). A glass tank with a mark at its bottom and a
+   side scale graduated in tenths of a centimetre stands on
+   the left; a travelling microscope on a vertical column
+   with its engraved centimetre scale stands on the right,
+   its carriage dragged by hand in 0.01 cm steps, its arm
+   carrying the vertical tube over the tank; the analog
+   focus-sharpness meter at the top left (the space the
+   retired in-scene sample panel used to take: sample
+   selection lives in the dock sample popover only) and the
+   circular microscope view at the top right show the focus
+   the learner judges by eye, defocus drawn as layered
+   translucent copies, never a filter; and the magnified
+   scale and vernier strip along the bottom is drawn exactly
+   at the standing carriage position, so the reading the
+   learner takes by eye is the reading the record buttons
+   capture. Focus position and sharpness come from
+   ridxState alone, the same formulas the extraction uses,
+   at full precision. Scene drawing only: hit areas, drag
+   mapping, physics, gates and scoring live outside this
+   function and are untouched (the one pointer change of
+   this batch is that the retired sample panel's tap zone
+   is gone with the panel; the dock switches samples
+   through the bench's own fitSample, wired in the builder
+   below). */
 function ridx2Smp(b){return b.samples[b.ix];}
 function ridx2CarriageY(m){return 420-(m-LAB_RIDX.MRANGE[0])*(250/(LAB_RIDX.MRANGE[1]-LAB_RIDX.MRANGE[0]));}
 function ridx2SceneInner(b){
+  const OK=ORB_OPTICS_KIT,P="ridx2";
   const smp=ridx2Smp(b),st=ridxState(smp);
   const liq=LAB_RIDX.LIQ[smp.liq];
   const liqName=T(liq.ar,liq.en);
@@ -166,36 +179,31 @@ function ridx2SceneInner(b){
     :st.kind==="surface"?T("سطح السائل","THE LIQUID SURFACE")
     :T("صورة العلامة المرتفعة","THE RAISED IMAGE");
   const sel=b.sel||"m";
-  /* ----- samples tray (top left) ----- */
-  let trayRows="";
-  for(let s=0;s<3;s++){
-    const sm=b.samples[s],ry=48+s*28,fitted=s===b.ix;
-    const exS=ridxExtract(sm.runs,LAB_RIDX.LIQ[sm.liq].n);
-    const cnt=sm.runs.filter(r=>r.counted).length;
-    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):sm.bRec==null?T("لم تبدأ","NOT STARTED"):T("محسوبة ","COUNTED ")+cnt+"/5";
-    trayRows+=`
-    <g opacity="${fitted?0.45:1}">
-      <circle cx="40" cy="${ry+13}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
-      <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
-      <rect x="56" y="${ry+3}" width="12" height="20" rx="3" fill="${sm.liq===0?"#8ecae6":sm.liq===1?"#bfe3b4":"#f2d492"}" opacity="0.8" stroke="#0e1114" stroke-width="1"/>
-      <text x="78" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4">${T(LAB_RIDX.LIQ[sm.liq].ar,LAB_RIDX.LIQ[sm.liq].en)}</text>
-      <text x="170" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
-    </g>`;
-  }
-  /* ----- tank side scale: tenths, numbers every centimetre ----- */
+  /* ----- tank side scale: tenths, numbers every centimetre
+     (tick geometry unchanged) ----- */
   let tticks="";
   for(let d10=0;d10<=90;d10++){
     const dep=d10/10,y=botY-dep*pxcm;
     const isCm=d10%10===0,isHalf=d10%5===0;
-    tticks+=`<line x1="264" y1="${y.toFixed(1)}" x2="${isCm?276:isHalf?271:268}" y2="${y.toFixed(1)}" stroke="#5b6672" stroke-width="${isCm?1.2:0.7}"/>`;
+    tticks+=`<line x1="264" y1="${y.toFixed(1)}" x2="${isCm?276:isHalf?271:268}" y2="${y.toFixed(1)}" stroke="#aeb9c4" stroke-width="${isCm?1.2:0.7}"/>`;
     if(isCm)tticks+=`<text x="282" y="${(y+3).toFixed(1)}" font-size="9" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${dep}</text>`;
   }
-  /* ----- microscope view content ----- */
-  const sig=Math.min(5,st.dist*50).toFixed(1);
-  const viewContent=st.kind==="surface"
-    ?`<g filter="url(#ridx2BlurV)"><circle cx="626" cy="70" r="4" fill="#e8c87a"/></g>`
-    :`<g filter="url(#ridx2BlurV)" stroke="#7fc4ea" stroke-width="3.6" stroke-linecap="round"><line x1="617" y1="61" x2="635" y2="79"/><line x1="635" y1="61" x2="617" y2="79"/></g>`;
-  /* ----- magnified scale and vernier strip, drawn at b.m ----- */
+  /* ----- microscope view content: defocus as layered
+     translucent copies (static painting, no filter) ----- */
+  const sig=Math.min(5,st.dist*50);
+  let viewContent="";
+  if(st.kind==="surface"){
+    viewContent=`<circle cx="626" cy="70" r="${(4+sig*2.2).toFixed(1)}" fill="#e8c87a" opacity="${sig>0.4?0.16:0}"/>`
+      +`<circle cx="${(626-sig).toFixed(1)}" cy="${(70+sig*0.6).toFixed(1)}" r="4" fill="#e8c87a" opacity="${sig>0.4?0.3:0}"/>`
+      +`<circle cx="${(626+sig).toFixed(1)}" cy="${(70-sig*0.6).toFixed(1)}" r="4" fill="#e8c87a" opacity="${sig>0.4?0.3:0}"/>`
+      +`<circle cx="626" cy="70" r="4" fill="#e8c87a" opacity="${sig>0.4?0.55:1}"/>`;
+  }else{
+    const cross=(dx,dy,w,op)=>`<g stroke="#7fc4ea" stroke-width="${w}" stroke-linecap="round" opacity="${op}"><line x1="${(617+dx).toFixed(1)}" y1="${(61+dy).toFixed(1)}" x2="${(635+dx).toFixed(1)}" y2="${(79+dy).toFixed(1)}"/><line x1="${(635+dx).toFixed(1)}" y1="${(61+dy).toFixed(1)}" x2="${(617+dx).toFixed(1)}" y2="${(79+dy).toFixed(1)}"/></g>`;
+    viewContent=(sig>0.4?cross(-sig,sig*0.6,4.6,0.18)+cross(sig,-sig*0.6,4.6,0.18)+cross(0,sig*0.8,4.2,0.14):"")
+      +cross(0,0,3.6,sig>0.4?0.5:1);
+  }
+  /* ----- magnified scale and vernier strip, drawn at b.m
+     (tick geometry unchanged) ----- */
   const m=smp.m;
   let stripTicks="";
   for(let k=-32;k<=32;k++){
@@ -213,78 +221,48 @@ function ridx2SceneInner(b){
   }
   const sharpCol=st.inTol?"#57c98a":st.dist<=0.06?"#e0a83e":"#d64545";
   return `
-   <defs>
-    <linearGradient id="ridx2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
-    <linearGradient id="ridx2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c2"/><stop offset=".5" stop-color="#78828d"/><stop offset="1" stop-color="#59636e"/></linearGradient>
-    <linearGradient id="ridx2Glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfe6f2" stop-opacity=".18"/><stop offset=".5" stop-color="#eaf6fc" stop-opacity=".30"/><stop offset="1" stop-color="#cfe6f2" stop-opacity=".18"/></linearGradient>
-    <filter id="ridx2BlurV" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${sig}"/></filter>
-    <clipPath id="ridx2ViewClip"><circle cx="626" cy="70" r="36"/></clipPath>
-   </defs>
-   <rect x="0" y="0" width="720" height="500" fill="url(#ridx2Bg)"/>
-   <rect x="0" y="424" width="720" height="76" fill="#22262c"/>
-   <rect x="0" y="424" width="720" height="4" fill="#39414b"/>
+   ${OK.defs(P)}
+   <defs><clipPath id="ridx2ViewClip"><circle cx="626" cy="70" r="36"/></clipPath></defs>
+   <rect x="0" y="0" width="720" height="500" fill="url(#${P}-wall)"/>
+   <ellipse cx="360" cy="252" rx="350" ry="210" fill="url(#${P}-pool)"/>
+   <line x1="180" y1="0" x2="180" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <line x1="540" y1="0" x2="540" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <rect x="0" y="424" width="720" height="76" fill="url(#${P}-bench)"/>
+   <rect x="0" y="424" width="720" height="3" fill="#59636e" opacity=".7"/>
+   ${OK.meter({p:P,x:36,y:14,w:240,h:108,value:st.sharp,
+     label:T("حدة التركيز","FOCUS SHARPNESS"),
+     zones:[[0,50,"#c94f4f"],[51,83,"#e0a83e"],[84,100,"#57c98a"]],
+     digital:st.sharp+" %",digCol:sharpCol,
+     foot:T("الهدف: ","TARGET: ")+targetName,footCol:"#aeb9c4"})}
    <g>
-    <rect x="20" y="18" width="308" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="23" y="21" width="302" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-    <text x="174" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("عينات السوائل","LIQUID SAMPLES")}</text>
-    ${trayRows}
-   </g>
-   <g>
-    <rect x="340" y="18" width="200" height="64" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="352" y="38" font-size="10" font-weight="700" fill="#9fb0bd">${T("حدة التركيز","FOCUS SHARPNESS")}</text>
-    <rect x="352" y="46" width="130" height="10" rx="5" fill="#171b20" stroke="#4a545f" stroke-width="1"/>
-    <rect x="352" y="46" width="${(130*st.sharp/100).toFixed(1)}" height="10" rx="5" fill="${sharpCol}"/>
-    <text x="490" y="55" font-size="12" font-weight="700" fill="#e8eef4" dir="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">${st.sharp} %</text>
-    <text x="352" y="74" font-size="9.5" fill="#8b96a1">${T("الهدف: ","TARGET: ")}${targetName}</text>
-   </g>
-   <g>
-    <rect x="552" y="18" width="148" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <circle cx="626" cy="70" r="38" fill="#10151b" stroke="#4a545f" stroke-width="2"/>
-    <g clip-path="url(#ridx2ViewClip)">
-      <circle cx="626" cy="70" r="36" fill="#1c2733"/>
-      ${viewContent}
-      <line x1="626" y1="38" x2="626" y2="102" stroke="#e8eef4" stroke-width="0.7" opacity="0.35"/>
-      <line x1="594" y1="70" x2="658" y2="70" stroke="#e8eef4" stroke-width="0.7" opacity="0.35"/>
-    </g>
+    <rect x="552" y="18" width="148" height="120" rx="10" fill="url(#${P}-case)" stroke="#0e1114" stroke-width="1.3"/>
+    ${OK.eyepieceView({p:P,cx:626,cy:70,r:36,clipId:"ridx2ViewClip",inner:viewContent})}
     <text x="626" y="122" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("منظر المجهر","MICROSCOPE VIEW")}</text>
     <text x="626" y="134" text-anchor="middle" font-size="8.8" fill="#8b96a1">${smp.bRec==null?T("المرحلة الأولى: الخزان فارغ","PHASE ONE: TANK EMPTY"):T("المرحلة الثانية: ","PHASE TWO: ")+liqName}</text>
    </g>
+   <rect x="264" y="144" width="34" height="282" rx="4" fill="url(#${P}-case)" stroke="#0e1114" stroke-width="1.1"/>
+   ${OK.liquidTank({p:P,x:48,y:150,w:216,h:274,surfY:surfY,liquidCol:liqCol,depth:smp.depth})}
+   ${smp.depth>0?`<circle cx="228" cy="${surfY.toFixed(1)}" r="3.2" fill="#e8c87a" stroke="#0e1114" stroke-width=".8"/>
+    <g stroke="#7fc4ea" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.85"><line x1="165" y1="${(imgY-6).toFixed(1)}" x2="183" y2="${(imgY+6).toFixed(1)}"/><line x1="183" y1="${(imgY-6).toFixed(1)}" x2="165" y2="${(imgY+6).toFixed(1)}"/></g>`:""}
+   <rect x="157" y="391" width="34" height="27" rx="3" fill="#14181d" stroke="#4a545f" stroke-width="1"/>
+   <g stroke="#e8eef4" stroke-width="2.8" stroke-linecap="round"><line x1="165" y1="397" x2="183" y2="415"/><line x1="183" y1="397" x2="165" y2="415"/></g>
+   ${tticks}
+   <path d="M 28 ${targetY.toFixed(1)} l 13 -6.5 l 0 13 Z" fill="#f0b93e" stroke="#0e1114" stroke-width=".8"/>
+   <line x1="41" y1="${targetY.toFixed(1)}" x2="48" y2="${targetY.toFixed(1)}" stroke="#f0b93e" stroke-width="1.6"/>
+   <text x="156" y="168" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dfe9f2" stroke="#14181d" stroke-width="3" paint-order="stroke">${T("عمق الصب ","POURED DEPTH ")}<tspan dir="ltr">${ridxFmt1(smp.depth)} cm</tspan></text>
+   ${OK.travellingMicroscope({p:P,cy:cy,columnX:608,tubeX:178,top:150,bottom:430,
+     scaleY:ridx2CarriageY,m:smp.m,selected:sel==="m",targetY:targetY})}
+   ${sel==="p"&&smp.bRec!=null?`<rect x="44" y="${(surfY-13).toFixed(1)}" width="224" height="26" rx="7" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
    <g>
-    <rect x="84" y="150" width="180" height="274" fill="url(#ridx2Glass)" stroke="#0e1114" stroke-width="1.6"/>
-    ${smp.depth>0?`<rect x="88" y="${surfY.toFixed(1)}" width="172" height="${(418-surfY).toFixed(1)}" fill="${liqCol}" opacity="0.42"/>
-    <line x1="88" y1="${surfY.toFixed(1)}" x2="260" y2="${surfY.toFixed(1)}" stroke="#7fc4ea" stroke-width="2"/>
-    <circle cx="228" cy="${surfY.toFixed(1)}" r="3" fill="#e8c87a"/>
-    <g stroke="#7fc4ea" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.8"><line x1="165" y1="${(imgY-6).toFixed(1)}" x2="183" y2="${(imgY+6).toFixed(1)}"/><line x1="183" y1="${(imgY-6).toFixed(1)}" x2="165" y2="${(imgY+6).toFixed(1)}"/></g>`:""}
-    <g stroke="#e8eef4" stroke-width="2.8" stroke-linecap="round"><line x1="165" y1="397" x2="183" y2="415"/><line x1="183" y1="397" x2="165" y2="415"/></g>
-    <line x1="84" y1="420" x2="264" y2="420" stroke="#0e1114" stroke-width="3"/>
-    ${tticks}
-    <path d="M 66 ${targetY.toFixed(1)} l 12 -6 l 0 12 Z" fill="#f0b93e"/>
-    <text x="174" y="168" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dfe9f2">${T("عمق الصب ","POURED DEPTH ")}<tspan dir="ltr">${ridxFmt1(smp.depth)} cm</tspan></text>
-   </g>
-   <g>
-    <rect x="600" y="140" width="16" height="290" rx="4" fill="url(#ridx2Steel)" stroke="#0e1114" stroke-width="1.2"/>
-    ${Array.from({length:15},(_,k)=>`<line x1="600" y1="${150+k*20}" x2="${k%5===0?590:595}" y2="${150+k*20}" stroke="#5b6672" stroke-width="1"/>`).join("")}
-    <rect x="470" y="${(cy-46).toFixed(1)}" width="122" height="10" rx="4" fill="url(#ridx2Steel)" stroke="#0e1114" stroke-width="1.1"/>
-    <rect x="168" y="${(cy-46).toFixed(1)}" width="302" height="10" rx="4" fill="url(#ridx2Steel)" stroke="#0e1114" stroke-width="1.1" opacity="0.9"/>
-    <rect x="170" y="${(cy-38).toFixed(1)}" width="16" height="58" rx="5" fill="#20262d" stroke="#0e1114" stroke-width="1.3"/>
-    <path d="M 170 ${(cy+20).toFixed(1)} L 186 ${(cy+20).toFixed(1)} L 182 ${(cy+32).toFixed(1)} L 174 ${(cy+32).toFixed(1)} Z" fill="url(#ridx2Steel)" stroke="#0e1114" stroke-width="1"/>
-    <line x1="178" y1="${(cy+32).toFixed(1)}" x2="178" y2="${targetY.toFixed(1)}" stroke="#f0b93e" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.8"/>
-    ${sel==="m"?`<rect x="574" y="${(cy-27).toFixed(1)}" width="68" height="54" rx="8" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
-    <rect x="584" y="${(cy-16).toFixed(1)}" width="48" height="32" rx="6" fill="#20262d" stroke="#0e1114" stroke-width="1.4"/>
-    <circle cx="608" cy="${cy.toFixed(1)}" r="9" fill="url(#ridx2Steel)" stroke="#0e1114" stroke-width="1.2"/>
-    <circle cx="608" cy="${cy.toFixed(1)}" r="3.4" fill="#14181d"/>
-    <rect x="566" y="${(cy+24).toFixed(1)}" width="84" height="16" rx="4" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
-    <text x="608" y="${(cy+35).toFixed(1)}" text-anchor="middle" font-size="8.8" font-weight="700" fill="#e8eef4">${T("المجهر المتحرك","TRAVELLING MICROSCOPE")}</text>
-   </g>
-   ${sel==="p"&&smp.bRec!=null?`<rect x="80" y="${(surfY-13).toFixed(1)}" width="188" height="26" rx="7" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
-   <g>
-    <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("مقياس المجهر والورنية مكبرين · أقل قراءة ","MICROSCOPE SCALE AND VERNIER, MAGNIFIED · LC ")}<tspan dir="ltr">0.01 cm</tspan></text>
+    <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("الورنية · أقل قراءة ","VERNIER · LC ")}<tspan dir="ltr">0.01 cm</tspan></text>
     <rect x="32" y="440" width="656" height="56" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
+    <rect x="32" y="440" width="656" height="3" rx="1.5" fill="#ffffff" opacity=".06"/>
     <line x1="40" y1="466" x2="680" y2="466" stroke="#4a545f" stroke-width="1.4"/>
     ${stripTicks}
-    <rect x="358" y="467" width="85" height="23" rx="3" fill="#242a31" stroke="#4a545f" stroke-width="0.9"/>
+    <rect x="358" y="467" width="85" height="23" rx="3" fill="url(#${P}-foam)" stroke="#4a545f" stroke-width="0.9"/>
     ${vern}
     <line x1="360" y1="448" x2="360" y2="490" stroke="#57c98a" stroke-width="1.8"/>
+    ${OK.screw(44,452,2.4,30,P)}${OK.screw(676,452,2.4,115,P)}
    </g>`;
 }
 
@@ -313,7 +291,7 @@ function buildRidxBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="ridxState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="ridxScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل المجهر المتحرك: اسحب عربة المجهر بيدك إلى أعلى وأسفل، واسحب سطح السائل داخل الخزان للصب، واضغط العينات على الصينية لتبديلها، واستخدم الأسهم لتحريك الجزء المحدد","The travelling microscope workspace: drag the microscope carriage by hand up and down, drag the surface of the liquid inside the tank to pour, tap the samples on the tray to switch them, and use the arrow keys to move the selected part")}"><svg id="ridx2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("مجهر متحرك واقعي: خزان شفاف بعلامة في قاعه وتدريج على جانبه، ومجهر متحرك على عمود رأسي بعربة تُسحب باليد، ومنظر مجهر دائري، ومقياس وورنية مكبران عند موضع العربة نفسه، وصينية عليها ثلاث عينات سوائل","A realistic travelling microscope: a transparent tank with a mark at its bottom and a graduated side scale, a travelling microscope on a vertical column with a carriage dragged by hand, a circular microscope view, a magnified scale and vernier drawn at the standing carriage position, and a tray with three liquid samples")}"></svg></div>
+   <div class="lab-scene" id="ridxScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل المجهر المتحرك: اسحب عربة المجهر بيدك إلى أعلى وأسفل، واسحب سطح السائل داخل الخزان للصب، وبدّل العينة من قائمة العينات في الدوك، واستخدم الأسهم لتحريك الجزء المحدد","The travelling microscope workspace: drag the microscope carriage by hand up and down, drag the surface of the liquid inside the tank to pour, switch the sample from the dock sample menu, and use the arrow keys to move the selected part")}"><svg id="ridx2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("مجهر متحرك واقعي: خزان شفاف بعلامة في قاعه وتدريج على جانبه، ومجهر متحرك على عمود رأسي بعربة تُسحب باليد، ومنظر مجهر دائري، ومقياس وورنية مكبران عند موضع العربة نفسه، وعداد أنالوج لحدة التركيز","A realistic travelling microscope: a transparent tank with a mark at its bottom and a graduated side scale, a travelling microscope on a vertical column with a carriage dragged by hand, a circular microscope view, a magnified scale and vernier drawn at the standing carriage position, and an analog focus sharpness meter")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="ridxTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="ridxRec" style="flex:1;min-height:52px"></button>
@@ -398,14 +376,17 @@ function buildRidxBench(session){
     const sm=smp(),cnt=sm.runs.filter(r=>r.counted).length;
     hint.textContent=T("انتقلت إلى عينة "+T(LAB_RIDX.LIQ[sm.liq].ar,LAB_RIDX.LIQ[sm.liq].en)+": مرحلتها الأولى وجدولها محفوظان كما تركتهما ("+(sm.bRec==null?"لم تُسجَّل قراءة قاعها B بعد":"قراءة قاعها B عند "+ridxFmt(sm.bRec)+" cm وقياساتها المحسوبة "+cnt+" من 5")+"). بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to the sample of "+T(LAB_RIDX.LIQ[sm.liq].ar,LAB_RIDX.LIQ[sm.liq].en)+": its phase one and its table are preserved exactly as you left them ("+(sm.bRec==null?"its bottom reading B is not recorded yet":"its bottom reading B is at "+ridxFmt(sm.bRec)+" cm and its counted runs are "+cnt+" of 5")+"). The data of the other samples are preserved exactly as they are and never mix.");
   };
+  /* Sample switching lives in the dock popover only: the dock
+     calls this bench's own fitSample through the session,
+     never a tap zone inside the scene. */
+  session._orbFitSample=fitSample;
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#ridxTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#ridxTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
      persistent SVG root and hit test by coordinates through a
      letterbox aware transform, so the rAF throttled repaints
      (which replace only the inner content) never drop a drag
-     or its pointer capture. A tap on a tray sample acts at
-     pointerdown itself. A drag is tracked by its pointer id
+     or its pointer capture. A drag is tracked by its pointer id
      and ends only at pointerup or pointercancel for that same
      id: a move that reports no button held never cancels it,
      for some input pipelines deliver held moves with the
@@ -423,11 +404,6 @@ function buildRidxBench(session){
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e);
-    if(p.x>=20&&p.x<=328&&p.y>=44&&p.y<=136){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
-      if(row!==b.ix)fitSample(row);
-      return;
-    }
     const sm=smp(),cy=ridx2CarriageY(sm.m);
     if(p.x>=548&&p.x<=676&&Math.abs(p.y-cy)<=36){drag={role:"m",pid:e.pointerId,startY:p.y,startM:sm.m};b.sel="m";}
     /* The pour grab is the whole tank interior: the drag is

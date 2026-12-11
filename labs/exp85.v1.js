@@ -158,18 +158,23 @@ function ccv2Smp(b){return b.samples[b.sampleIx];}
    engraved position stay on the bench), then taps the
    biconcave lens waiting on its stand beside the bench to
    mount it on the rail, and drags it and the screen in stage
-   two; the empty stand stays in the room. The foam-lined
-   samples case at the top left holds the three concave
-   samples as physical biconcave lenses in slots, numbered
-   only, because their focal length is the unknown of the
-   experiment (the fitted one's slot stands empty); the case
-   at the top right engraves the stage, the recorded I1 and
+   two; the empty stand stays in the room. No sample panel
+   is drawn in the scene: sample selection lives in the dock
+   sample popover only (Mohamed's correction, 2026-12-11),
+   the fitted concave lens is the one on the stand or the
+   rail, numbered on its carrier, and the freed top-left
+   space goes to the widened sharpness meter. The case at
+   the top right engraves the stage, the recorded I1 and
    the live distances a and b. The sharpness readout is the
    analog panel meter. Image position and sharpness come from
    ccvState alone, the same virtual object formula the
    extraction uses, at full precision. Scene drawing only:
    hit areas, drag mapping, physics, gates and scoring live
-   outside this function and are untouched. ---------- */
+   outside this function and are untouched (the one pointer
+   change of the sample-panel removal is that the retired
+   panel's tap zone is gone with it; the dock switches
+   samples through the bench's own fitSample, wired in the
+   builder below). ---------- */
 const CCV2={W:720,H:500,X0:40,PX:6.4,AXIS:208};
 function ccv2X(cm){return CCV2.X0+cm*CCV2.PX;}
 function ccv2SceneInner(b){
@@ -178,33 +183,6 @@ function ccv2SceneInner(b){
   const sel=b.sel||"s";
   const RAIL_Y=322,CARR_Y=300,STEM_Y=306;
   const stage2=s.mounted&&s.i1!=null;
-  /* ----- concave samples case (top left): physical biconcave
-     lenses in foam slots, numbered only, because their focal
-     length is the unknown of the experiment. Row geometry is
-     unchanged: rows start at y=48, 28 apart, so the tap hit
-     areas in the builder land exactly as before. The fitted
-     sample's slot stands empty: its lens is either waiting on
-     the stand beside the bench or mounted on the rail. ----- */
-  let trayRows="";
-  for(let k=0;k<3;k++){
-    const sm=b.samples[k],ry=48+k*28,fitted=k===b.sampleIx;
-    const exS=ccvExtract(sm.runs,sm.F);
-    const cnt=sm.runs.filter(r=>r.counted).length;
-    const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):T("محسوبة ","COUNTED ")+cnt+"/4";
-    const statCol=fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1";
-    const glyph=fitted
-      ?`<ellipse cx="62" cy="${ry+13}" rx="9.5" ry="11.5" fill="none" stroke="#4a545f" stroke-width="1.4" stroke-dasharray="3 3"/>`
-      :OK.lens({p:P,x:62,y:ry+12,ry:11.5,rx:9.5,kind:"concave",tilt:false,shadow:false});
-    trayRows+=`
-    <rect x="28" y="${ry+1}" width="292" height="25" rx="6" fill="#12151a" opacity=".72"/>
-    <rect x="28" y="${ry+1}" width="292" height="3" rx="1.5" fill="#ffffff" opacity=".05"/>
-    <circle cx="40" cy="${ry+13}" r="9.5" fill="url(#${P}-knob)" stroke="#0e1114" stroke-width="1"/>
-    <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${k+1}</text>
-    ${glyph}
-    <text x="80" y="${ry+17}" font-size="11" font-weight="700" fill="#e8eef4">${T("عدسة مقعرة","Concave lens")} ${k+1}</text>
-    <circle cx="188" cy="${ry+13}" r="3.2" fill="${statCol}" stroke="#0e1114" stroke-width=".8"/>
-    <text x="197" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${statCol}">${stat}</text>`;
-  }
   const ox=ccv2X(LAB_CCV.OBJ_X),cx=ccv2X(LAB_CCV.CVX_X),tipY=AXIS-56;
   const sx=ccv2X(stage2?s.scr2:s.scr1);
   const i1TrueX=ccv2X(LAB_CCV.I1);
@@ -312,9 +290,7 @@ function ccv2SceneInner(b){
    <line x1="540" y1="0" x2="540" y2="392" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
    <rect x="0" y="392" width="720" height="108" fill="url(#${P}-bench)"/>
    <rect x="0" y="392" width="720" height="3" fill="#59636e" opacity=".7"/>
-   ${OK.equipCase({p:P,x:20,y:18,w:308,h:120,title:T("عينات العدسة المقعرة","CONCAVE LENS SAMPLES")})}
-   ${trayRows}
-   ${OK.meter({p:P,x:340,y:18,w:200,h:120,value:sharpNow,
+   ${OK.meter({p:P,x:86,y:16,w:400,h:112,value:sharpNow,
      label:T("حدة الصورة على الشاشة","IMAGE SHARPNESS"),
      zones:[[0,66,"#c94f4f"],[67,91,"#e0a83e"],[92,100,"#57c98a"]],
      digital:sharpNow+" %",digCol:sharpCol,
@@ -367,7 +343,7 @@ function buildCcvBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="ccvState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="ccvScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل المنصة البصرية: اسحب الشاشة بيدك، واضغط العدسة المقعرة المنتظرة لتركيبها، واستخدم الأسهم لتحريك القائم المحدد","The optical bench workspace: drag the screen by hand, tap the waiting concave lens to mount it, and use the arrow keys to move the selected upright")}"><svg id="ccv2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة بصرية واقعية لقياس البعد البؤري لعدسة مقعرة بطريقة الجسم التقديري: قضيب مدرج عليه جسم مضيء ثابت وعدسة محدبة مساعدة ثابتة بعدها البؤري 10 سنتيمترات وشاشة متحركة، وعدسة مقعرة تنتظر على حامل ثم تُركّب على القضيب، وصينية عليها ثلاث عينات","A realistic optical bench for measuring the focal length of a concave lens by the virtual object method: a graduated rail with a fixed illuminated object, a fixed auxiliary convex lens of focal length 10 centimetres and a movable screen, a concave lens waiting on a stand and then mounted on the rail, and a tray with three samples")}"></svg></div>
+   <div class="lab-scene" id="ccvScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل المنصة البصرية: اسحب الشاشة بيدك، واضغط العدسة المقعرة المنتظرة لتركيبها، واستخدم الأسهم لتحريك القائم المحدد","The optical bench workspace: drag the screen by hand, tap the waiting concave lens to mount it, and use the arrow keys to move the selected upright")}"><svg id="ccv2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة بصرية واقعية لقياس البعد البؤري لعدسة مقعرة بطريقة الجسم التقديري: قضيب مدرج عليه جسم مضيء ثابت وعدسة محدبة مساعدة ثابتة بعدها البؤري 10 سنتيمترات وشاشة متحركة، وعدسة مقعرة تنتظر على حامل ثم تُركّب على القضيب","A realistic optical bench for measuring the focal length of a concave lens by the virtual object method: a graduated rail with a fixed illuminated object, a fixed auxiliary convex lens of focal length 10 centimetres and a movable screen, a concave lens waiting on a stand and then mounted on the rail")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="ccvTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="ccvRec" style="flex:1;min-height:52px"></button>
@@ -444,13 +420,17 @@ function buildCcvBench(session){
     hint.textContent=T("رُكّبت العدسة المقعرة "+(b.sampleIx+1)+" على القضيب عند "+ccvFmt(s.lens)+" cm، بين العدسة المساعدة والصورة الأولى I1 عند "+ccvFmt(s.i1)+" cm، فبعد الجسم التقديري a هو "+ccvFmt(s.i1-s.lens)+" cm. اسحب العدسة بيدك إلى الموضع الذي تريده، ثم اسحب الشاشة بيدك حتى تحتد الصورة الثانية I2 عليها، ثم اضغط زر تسجيل القياس.","Concave lens "+(b.sampleIx+1)+" is mounted on the rail at "+ccvFmt(s.lens)+" cm, between the auxiliary lens and the first image I1 at "+ccvFmt(s.i1)+" cm, so the virtual object distance a is "+ccvFmt(s.i1-s.lens)+" cm. Drag the lens by hand to the position you want, then drag the screen by hand until the second image I2 sharpens on it, then press the record button.");
   };
   session._ccvMount=mountLens;
+  /* Sample switching lives in the dock popover only: the dock
+     calls this bench's own fitSample through the session,
+     never a tap zone inside the scene. */
+  session._orbFitSample=fitSample;
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#ccvTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#ccvTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
      persistent SVG root and hit test by coordinates through a
      letterbox aware transform, so the rAF throttled repaints
-     never drop a drag or its pointer capture. A tap on a tray
-     sample or on the waiting lens acts at pointerdown itself.
+     never drop a drag or its pointer capture. A tap on the waiting lens acts at
+     pointerdown itself.
      A drag is tracked by its pointer id and ends only at
      pointerup or pointercancel for that same id: a move that
      reports no button held never cancels it, for some input
@@ -469,11 +449,6 @@ function buildCcvBench(session){
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e),s=smp();
-    if(p.x>=20&&p.x<=328&&p.y>=44&&p.y<=136){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
-      fitSample(row);
-      return;
-    }
     if(!stage2()&&p.x>=592&&p.x<=672&&p.y>=215&&p.y<=420){mountLens();return;}
     const sx=ccv2X(stage2()?s.scr2:s.scr1);
     /* Both carriages keep their grab offset (Round 5 drag audit). */

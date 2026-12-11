@@ -145,59 +145,36 @@ function focExtract(runs,f,el){
    illuminated arrow lamp (powered by the bench supply on the
    bench top, cable flexing as it moves), the mounted optical
    element (a convex lens or a concave mirror in its ring mount)
-   and the ground-glass screen. The foam-lined samples case at
-   the top left holds the three samples of the mounted element
-   kind as physical elements in slots (the fitted one's slot
-   stands empty), each labelled with its stated nominal focal
-   length; the case at the top right holds the other element on
-   its stand, and tapping it swaps the mounted element. The
-   sharpness readout is an analog panel meter the student reads
-   by its needle and digital window. Image position and
+   and the ground-glass screen. No sample panel is drawn in
+   the scene: sample selection lives in the dock sample
+   popover only (Mohamed's correction, 2026-12-11), the
+   fitted element stays on the rail with its focal-length
+   plate, and the freed top-left space goes to the widened
+   sharpness meter. The other element waits on its stand at
+   the top right, and tapping it swaps the mounted element.
+   The sharpness readout is an analog panel meter the student
+   reads by its needle and digital window. Image position and
    sharpness come from focState alone, the same lens and mirror
    formula the extraction uses, at full precision; positions
    snap to the ruler step of half a centimetre, exactly the
    resolution the learner reads off the engraved rail scale.
    Scene drawing only: hit areas, drag mapping, physics, gates
-   and scoring live outside this function and are untouched. */
+   and scoring live outside this function and are untouched
+   (the one pointer change of the sample-panel removal is
+   that the retired panel's tap zone is gone with it; the
+   dock switches samples through the bench's own fitSample,
+   wired in the builder below). */
 function foc2Smp(b,el){return el==="lens"?b.sL[b.ixL]:b.sM[b.ixM];}
 function foc2Ix(b,el){return el==="lens"?b.ixL:b.ixM;}
 function foc2Samples(b,el){return el==="lens"?b.sL:b.sM;}
 function foc2SceneInner(b){
   const OK=ORB_OPTICS_KIT,P="foc2";
   const st=focState(b),el=b.mode,AXIS=FOC2.AXIS;
-  const smp=foc2Smp(b,el),samples=foc2Samples(b,el),ix=foc2Ix(b,el);
+  const smp=foc2Smp(b,el);
   const other=el==="lens"?"mirror":"lens";
   const ox=foc2X(st.obj),sx=foc2X(st.scr),ex=foc2X(st.ex);
   const sel=b.sel||"o";
   const RAIL_Y=322,CARR_Y=300,STEM_Y=306;
-  /* ----- samples case (top left): physical elements in slots.
-     Row geometry is unchanged: rows start at y=48, 28 apart, so
-     the tap hit areas in the builder land exactly as before. */
-  const elNameS=el==="lens"?T("عينات العدسة المحدبة","CONVEX LENS SAMPLES"):T("عينات المرآة المقعرة","CONCAVE MIRROR SAMPLES");
-  let trayRows="";
-  for(let s=0;s<3;s++){
-    const sm=samples[s],ry=48+s*28,fitted=s===ix;
-    const exS=focExtract(sm.runs,sm.f,el);
-    const cnt=sm.runs.filter(r=>r.counted).length;
-    const stat=fitted?T("مركّبة الآن","FITTED NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):T("محسوبة ","COUNTED ")+cnt+"/6";
-    const statCol=fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1";
-    const glyph=fitted
-      ?(el==="lens"
-        ?`<ellipse cx="62" cy="${ry+13}" rx="9.5" ry="11.5" fill="none" stroke="#4a545f" stroke-width="1.4" stroke-dasharray="3 3"/>`
-        :`<ellipse cx="62" cy="${ry+13}" rx="9.5" ry="11.5" fill="none" stroke="#4a545f" stroke-width="1.4" stroke-dasharray="3 3"/>`)
-      :(el==="lens"
-        ?OK.lens({p:P,x:62,y:ry+12,ry:11.5,rx:9.5,tilt:false,shadow:false})
-        :OK.mirror({p:P,x:62,y:ry+12,ry:11.5,rx:9.5,tilt:false,shadow:false}));
-    trayRows+=`
-    <rect x="28" y="${ry+1}" width="292" height="25" rx="6" fill="#12151a" opacity=".72"/>
-    <rect x="28" y="${ry+1}" width="292" height="3" rx="1.5" fill="#ffffff" opacity=".05"/>
-    <circle cx="40" cy="${ry+13}" r="9.5" fill="url(#${P}-knob)" stroke="#0e1114" stroke-width="1"/>
-    <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
-    ${glyph}
-    <text x="80" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4" dir="ltr">f = ${sm.f} cm</text>
-    <circle cx="140" cy="${ry+13}" r="3.2" fill="${statCol}" stroke="#0e1114" stroke-width=".8"/>
-    <text x="149" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${statCol}">${stat}</text>`;
-  }
   /* ----- rays and the image on the screen (geometry unchanged) ----- */
   const tipY=AXIS-56;
   let rays="",virt="",imgH=0,blur=0;
@@ -269,15 +246,15 @@ function foc2SceneInner(b){
    <line x1="540" y1="0" x2="540" y2="392" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
    <rect x="0" y="392" width="720" height="108" fill="url(#${P}-bench)"/>
    <rect x="0" y="392" width="720" height="3" fill="#59636e" opacity=".7"/>
-   ${OK.equipCase({p:P,x:20,y:18,w:308,h:120,title:elNameS})}
-   ${trayRows}
-   ${OK.meter({p:P,x:340,y:18,w:200,h:120,value:st.real?st.sharp:0,
+   ${OK.meter({p:P,x:86,y:16,w:400,h:112,value:st.real?st.sharp:0,
      label:T("حدة الصورة على الشاشة","IMAGE SHARPNESS"),
      zones:[[0,66,"#c94f4f"],[67,91,"#e0a83e"],[92,100,"#57c98a"]],
      digital:(st.real?st.sharp:0)+" %",digCol:sharpCol,
      foot:st.real?(el==="lens"?T("عدسة محدبة","LENS"):T("مرآة مقعرة","MIRROR"))+" f="+st.f+"cm":T("لا صورة حقيقية","NO REAL IMAGE"),
      footCol:st.real?"#aeb9c4":"#e08a8a"})}
-   ${OK.equipCase({p:P,x:552,y:18,w:148,h:120})}
+   ${OK.shadow(626,128,46,.3)}
+   <rect x="582" y="116" width="88" height="9" rx="4" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1.1"/>
+   <rect x="582" y="116" width="88" height="3" fill="#ffffff" opacity=".14"/>
    ${otherEl}
    <text x="626" y="130" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9fb0bd">${other==="lens"?T("اضغط لتركيب العدسة المحدبة","TAP: CONVEX LENS"):T("اضغط لتركيب المرآة المقعرة","TAP: CONCAVE MIRROR")}</text>
    <line x1="44" y1="${AXIS}" x2="676" y2="${AXIS}" stroke="#7d8894" stroke-width="1" stroke-dasharray="7 5" opacity=".55"/>
@@ -325,7 +302,7 @@ function buildFocBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="focState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="focScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل المنصة البصرية: اسحب الجسم والشاشة بيدك، واضغط العينات على الصينية لتركيبها، واستخدم الأسهم لتحريك القائم المحدد","The optical bench workspace: drag the object and the screen by hand, tap the samples on the tray to fit them, and use the arrow keys to move the selected upright")}"><svg id="foc2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة بصرية واقعية: قضيب مدرج من 0 إلى 100 سنتيمتر عليه قائم جسم مضيء على شكل سهم وقائم عنصر بصري (عدسة محدبة أو مرآة مقعرة) وقائم شاشة زجاج مصنفر، وصينية عليها ثلاث عينات من العنصر المركب ولوحة لتبديل العنصر","A realistic optical bench: a rail graduated from 0 to 100 centimetres carrying an illuminated arrow object upright, an optical element upright (a convex lens or a concave mirror) and a ground glass screen upright, a tray with three samples of the mounted element and a panel for swapping the element")}"></svg></div>
+   <div class="lab-scene" id="focScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل المنصة البصرية: اسحب الجسم والشاشة بيدك، وبدّل العينة من قائمة العينات في الدوك، واستخدم الأسهم لتحريك القائم المحدد","The optical bench workspace: drag the object and the screen by hand, switch the sample from the dock sample menu, and use the arrow keys to move the selected upright")}"><svg id="foc2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة بصرية واقعية: قضيب مدرج من 0 إلى 100 سنتيمتر عليه قائم جسم مضيء على شكل سهم وقائم عنصر بصري (عدسة محدبة أو مرآة مقعرة) وقائم شاشة زجاج مصنفر، وعنصر آخر ينتظر على حامله لتبديل العنصر المركب","A realistic optical bench: a rail graduated from 0 to 100 centimetres carrying an illuminated arrow object upright, an optical element upright (a convex lens or a concave mirror) and a ground glass screen upright, the other element waiting on its stand for swapping the mounted element")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="focTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="focRec" style="flex:1;min-height:52px">${T("تسجيل القياس","Record the run")}</button>
@@ -394,14 +371,18 @@ function buildFocBench(session){
     const sm=foc2Smp(b,el);
     hint.textContent=T("بُدّل العنصر المركّب على المنصة إلى "+(el==="lens"?"العدسة المحدبة":"المرآة المقعرة")+"، والعينة المركّبة منها هي العينة "+(foc2Ix(b,el)+1)+" ببعد بؤري اسمي "+sm.f+" cm عند الموضع "+(el==="lens"?LAB_FOC.LENS_X:LAB_FOC.MIR_X)+" cm. "+(el==="mirror"?"تذكّر: الجسم والشاشة كلاهما أمام المرآة، فالشاشة بين الجسم والمرآة لا خلفها.":"تذكّر: الشاشة على الجهة الأخرى من العدسة مقابل الجسم."),"The element mounted on the bench was swapped to "+(el==="lens"?"the convex lens":"the concave mirror")+", and its fitted sample is sample "+(foc2Ix(b,el)+1)+" of nominal focal length "+sm.f+" cm at the position "+(el==="lens"?LAB_FOC.LENS_X:LAB_FOC.MIR_X)+" cm. "+(el==="mirror"?"Remember: the object and the screen are both in front of the mirror, so the screen is between the object and the mirror, never behind it.":"Remember: the screen is on the other side of the lens, opposite the object."));
   };
+  /* Sample switching lives in the dock popover only: the dock
+     calls this bench's own fitSample through the session,
+     never a tap zone inside the scene. */
+  session._orbFitSample=fitSample;
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#focTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#focTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
      persistent SVG root and hit test by coordinates through a
      letterbox aware transform, so the rAF throttled repaints
      (which replace only the inner content) never drop a drag
-     or its pointer capture. A tap on a tray sample or on the
-     swap panel acts at pointerdown itself. Drag state is
+     or its pointer capture. A tap on the waiting element
+     acts at pointerdown itself. Drag state is
      cleared on pointerup, on pointercancel, and whenever a
      move arrives with no button held. */
   let drag=null,rafPend=false,focRafId=0;
@@ -415,11 +396,6 @@ function buildFocBench(session){
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e);
-    if(p.x>=20&&p.x<=328&&p.y>=44&&p.y<=136){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
-      if(row!==foc2Ix(b,b.mode))fitSample(b.mode,row);
-      return;
-    }
     if(p.x>=552&&p.x<=700&&p.y>=18&&p.y<=138){swapElement();return;}
     const st=focState(b);
     const oxp=foc2X(st.obj),sxp=foc2X(st.scr);

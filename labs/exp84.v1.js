@@ -176,10 +176,13 @@ function cmbExtract(runs,f,stage){
    second lens alone, or the two glass lenses in their slim
    ring mounts pressed into contact) and the ground-glass
    screen showing the inverted arrow with layered-arrow blur.
-   The foam-lined samples case at the top left holds the three
-   second-lens samples as physical lenses in slots (the fitted
-   one's slot stands empty while it is mounted); the case at
-   the top right holds the three stage selector rows with a lit
+   No sample panel is drawn in the scene: sample selection
+   lives in the dock sample popover only (Mohamed's
+   correction, 2026-12-11), the fitted second lens stays on
+   the rail with its focal-length plate, and the freed
+   top-left space goes to the widened sharpness meter. The
+   case at the top right holds the three stage selector rows
+   with a lit
    indicator, and tapping a row mounts that stage. In the
    combination stage dragging the second lens by its tilt
    screws sets the air gap (dimensioned in red over the pair,
@@ -193,40 +196,17 @@ function cmbExtract(runs,f,stage){
    exactly the resolution the learner reads off the engraved
    rail scale. Scene drawing only: hit areas, drag mapping,
    physics, gates and scoring live outside this function and
-   are untouched. ---------- */
+   are untouched (the one pointer change of the sample-panel
+   removal is that the retired panel's tap zone is gone with
+   it; the dock switches samples through the bench's own
+   fitSample, wired in the builder below). ---------- */
 function cmb2SceneInner(b){
   const OK=ORB_OPTICS_KIT,P="cmb2";
   const st=cmb2State(b),stage=b.stage,AXIS=FOC2.AXIS;
-  const smp=st.smp,ix=b.ix;
+  const smp=st.smp;
   const ox=foc2X(st.obj),sx=foc2X(st.scr),ex=foc2X(st.ex);
   const sel=b.sel||"o";
   const RAIL_Y=322,CARR_Y=300,STEM_Y=306;
-  /* ----- second-lens samples case (top left): physical lenses in
-     foam slots. Row geometry is unchanged: rows start at y=48,
-     28 apart, so the tap hit areas in the builder land exactly
-     as before. The fitted sample's slot stands empty while it is
-     mounted on the bench (lens2 and combo stages); in the lens1
-     stage it rests in its slot, because the first lens alone is
-     on the rail. ----- */
-  let trayRows="";
-  for(let s=0;s<3;s++){
-    const sm=b.samples[s],ry=48+s*28,fitted=s===ix;
-    const e2=cmbExtract(sm.runs,sm.f,"lens2"),eC=cmbExtract(sm.runs,cmb2F0(b,sm),"combo");
-    const stat=fitted?T("مركّبة الآن","FITTED NOW"):(e2.ok&&eC.ok)?T("مكتملة ✓","COMPLETE ✓"):T("ثانية ","L2 ")+e2.gates.counted+"/6 · "+T("تركيبة ","C ")+eC.gates.counted+"/6";
-    const statCol=fitted?"#7ee2a0":(e2.ok&&eC.ok)?"#7ee2a0":"#8b96a1";
-    const glyph=(fitted&&stage!=="lens1")
-      ?`<ellipse cx="62" cy="${ry+13}" rx="9.5" ry="11.5" fill="none" stroke="#4a545f" stroke-width="1.4" stroke-dasharray="3 3"/>`
-      :OK.lens({p:P,x:62,y:ry+12,ry:11.5,rx:9.5,tilt:false,shadow:false});
-    trayRows+=`
-    <rect x="28" y="${ry+1}" width="292" height="25" rx="6" fill="#12151a" opacity=".72"/>
-    <rect x="28" y="${ry+1}" width="292" height="3" rx="1.5" fill="#ffffff" opacity=".05"/>
-    <circle cx="40" cy="${ry+13}" r="9.5" fill="url(#${P}-knob)" stroke="#0e1114" stroke-width="1"/>
-    <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
-    ${glyph}
-    <text x="80" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4" dir="ltr">f₂ = ${sm.f} cm</text>
-    <circle cx="140" cy="${ry+13}" r="3.2" fill="${statCol}" stroke="#0e1114" stroke-width=".8"/>
-    <text x="149" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${statCol}">${stat}</text>`;
-  }
   /* ----- stage panel (top right): three hardware selector rows
      with a lit indicator on the mounted stage. Row geometry is
      unchanged (y=48, 28 apart, inside x=552..700). ----- */
@@ -342,9 +322,7 @@ function cmb2SceneInner(b){
    <line x1="540" y1="0" x2="540" y2="392" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
    <rect x="0" y="392" width="720" height="108" fill="url(#${P}-bench)"/>
    <rect x="0" y="392" width="720" height="3" fill="#59636e" opacity=".7"/>
-   ${OK.equipCase({p:P,x:20,y:18,w:308,h:120,title:T("عينات العدسة الثانية","SECOND LENS SAMPLES")})}
-   ${trayRows}
-   ${OK.meter({p:P,x:340,y:18,w:200,h:120,value:st.real?st.sharp:0,
+   ${OK.meter({p:P,x:86,y:16,w:400,h:112,value:st.real?st.sharp:0,
      label:T("حدة الصورة على الشاشة","IMAGE SHARPNESS"),
      zones:[[0,66,"#c94f4f"],[67,91,"#e0a83e"],[92,100,"#57c98a"]],
      digital:(st.real?st.sharp:0)+" %",digCol:sharpCol,
@@ -400,7 +378,7 @@ function buildCmbBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="cmbState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="cmbScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل المنصة البصرية: اسحب الجسم والشاشة بيدك، واضغط العينات على الصينية لتركيبها والمراحل على اللوحة لتبديلها، وفي مرحلة التركيبة اسحب العدسة الثانية لضبط الفجوة واضغط العدسة الأولى للإلصاق التام، واستخدم الأسهم لتحريك القائم المحدد","The optical bench workspace: drag the object and the screen by hand, tap the samples on the tray to fit them and the stages on the panel to mount them, and in the combination stage drag the second lens to set the gap and tap the first lens to press them fully together, and use the arrow keys to move the selected upright")}"><svg id="cmb2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة بصرية واقعية: قضيب مدرج من 0 إلى 100 سنتيمتر عليه قائم جسم مضيء وقائم حامل عدسات وقائم شاشة زجاج مصنفر، وصينية عليها ثلاث عينات من العدسة الثانية ولوحة عليها المراحل الثلاث","A realistic optical bench: a rail graduated from 0 to 100 centimetres carrying an illuminated arrow object upright, a lens holder upright and a ground glass screen upright, a tray with three samples of the second lens and a panel with the three stages")}"></svg></div>
+   <div class="lab-scene" id="cmbScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل المنصة البصرية: اسحب الجسم والشاشة بيدك، وبدّل العينة من قائمة العينات في الدوك والمراحل على اللوحة لتبديلها، وفي مرحلة التركيبة اسحب العدسة الثانية لضبط الفجوة واضغط العدسة الأولى للإلصاق التام، واستخدم الأسهم لتحريك القائم المحدد","The optical bench workspace: drag the object and the screen by hand, switch the sample from the dock sample menu and tap the stages on the panel to mount them, and in the combination stage drag the second lens to set the gap and tap the first lens to press them fully together, and use the arrow keys to move the selected upright")}"><svg id="cmb2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة بصرية واقعية: قضيب مدرج من 0 إلى 100 سنتيمتر عليه قائم جسم مضيء وقائم حامل عدسات وقائم شاشة زجاج مصنفر، ولوحة عليها المراحل الثلاث","A realistic optical bench: a rail graduated from 0 to 100 centimetres carrying an illuminated arrow object upright, a lens holder upright and a ground glass screen upright, a panel with the three stages")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="cmbTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="cmbRec" style="flex:1;min-height:52px">${T("تسجيل القياس","Record the run")}</button>
@@ -480,13 +458,17 @@ function buildCmbBench(session){
     paintAll();
     hint.textContent=T("ألصقت العدستين تمامًا: عادت فجوة الهواء صفرًا، فالبعد الفعال للتركيبة الآن هو بعد الإلصاق التام "+cmbFs(cmb2F0(b,sm))+" cm، وموضع الصورة الحقيقي عاد إلى موضعه عند هذا البعد. طارد حدة الصورة بالشاشة وسجّل قياسات التركيبة الآن.","You pressed the two lenses fully together: the air gap is back to zero, so the effective focal length of the combination is now the full contact value of "+cmbFs(cmb2F0(b,sm))+" cm, and the true image position is back at the position of this focal length. Chase the sharpness of the image with the screen and record the runs of the combination now.");
   };
+  /* Sample switching lives in the dock popover only: the dock
+     calls this bench's own fitSample through the session,
+     never a tap zone inside the scene. */
+  session._orbFitSample=fitSample;
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#cmbTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#cmbTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
   /* Direct manipulation only: pointer handlers live on the
      persistent SVG root and hit test by coordinates through a
      letterbox aware transform, so the rAF throttled repaints
      (which replace only the inner content) never drop a drag
-     or its pointer capture. A tap on a tray sample, on a stage
+     or its pointer capture. A tap on a stage
      row, or on the first lens of the combination acts at
      pointerdown itself. Drag state is cleared on pointerup,
      on pointercancel, and whenever a move arrives with no
@@ -502,11 +484,6 @@ function buildCmbBench(session){
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e);
-    if(p.x>=20&&p.x<=328&&p.y>=44&&p.y<=136){
-      const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
-      if(row!==b.ix)fitSample(row);
-      return;
-    }
     if(p.x>=552&&p.x<=700&&p.y>=44&&p.y<=136){
       const row=Math.max(0,Math.min(2,Math.floor((p.y-48)/28)));
       setStage(STAGES[row]);
