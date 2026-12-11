@@ -144,7 +144,7 @@ function pendSceneSVG(b){
      <circle class="lab-bob" r="15"/>
      <circle class="lab-bobshine" r="5" cx="-5" cy="-5"/>
    </g>
-   <text class="ins-lc" x="180" y="308" text-anchor="middle">${b.held?T("اسحب الكرة إلى أعلى أو أسفل لضبط الطول، والمس الماسك الأصفر لإفلاتها","Drag the bob up or down to set the length, and tap the amber clamp to release it"):T("الكرة تتأرجح: المس الماسك الأصفر لإعادة إمساكها وتصفير هذا التشغيل","The bob is swinging: tap the amber clamp to re-grip it and reset this run")}</text>
+   <text class="ins-lc" x="180" y="297" text-anchor="middle">${b.held?T("اسحب الكرة لضبط الطول، والمس الماسك لإفلاتها","Drag the bob to set length, tap clamp to release"):T("الكرة تتأرجح: المس الماسك لإعادة إمساكها","Swinging: tap the clamp to re-grip and reset")}</text>
   </svg>`;
 }
 function buildPendBench(session){
