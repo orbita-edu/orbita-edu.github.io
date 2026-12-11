@@ -536,9 +536,34 @@ function buildWedge2Bench(session){
     const rb=q("#wedgeRec");
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished"):T("تسجيل هذا الهدب (موضع الشعيرة الواقف الآن)","Record this fringe (the standing crosshair position)");
     const stx=q("#wedgeState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("العينة قيد القياس: غشاء إسفيني من "+T(sm.liq.ar,sm.liq.en)+"، العينة "+(b.ix+1)+" من 3، معامل انكساره المعلن n يساوي "+sm.liq.n.toFixed(2)+"، وطول قاعدتها المعلن L يساوي "+sm.L+" mm، وسماكتها مطلوبة عند مسافة "+sm.xs+" mm من الحافة. الشعيرة واقفة الآن عند "+sm.pos.toFixed(1)+" mm"+(b.shut?"، والمصراع مغلق فلا أهداب تُرى والتسجيل مرفوض حتى تفتحه بضغط مقبضه في المشهد.":".")+" أهداب هذه العينة المسجلة "+sm.rows.length+" من 6 على الأقل"+(sm.micro==null?"، وقراءة الميكرومتر غير مثبتة بعد: اقرأ الميكرومتر المرسوم في المشهد، واسحب علامة القراءة إلى قراءتك، ثم اضغط جسم الميكرومتر لتثبيتها.":"، وقراءة الميكرومتر المثبتة "+sm.micro.toFixed(2)+" mm.")+(ex.ok?" بيانات هذه العينة مكتملة واستخراجها مفتوح بالأسفل.":"")+" العينات المكتملة "+done+" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن.","The sample in use: a wedge film of "+T(sm.liq.ar,sm.liq.en)+", sample "+(b.ix+1)+" of 3, its stated refractive index n is "+sm.liq.n.toFixed(2)+", its stated base length L is "+sm.L+" mm, and its thickness is asked at a distance of "+sm.xs+" mm from the edge. The crosshair now stands at "+sm.pos.toFixed(1)+" mm"+(b.shut?", and the shutter is closed, so no fringes can be seen and recording is refused until you open it by tapping its knob in the scene.":".")+" The recorded fringes of this sample are "+sm.rows.length+" of at least 6"+(sm.micro==null?", and the micrometer reading is not fixed yet: read the micrometer drawn in the scene, drag the reading marker to your reading, then tap the body of the micrometer to fix it.":", and the fixed micrometer reading is "+sm.micro.toFixed(2)+" mm.")+(ex.ok?" The data of this sample is complete and its extraction is open below.":"")+" Completed samples "+done+" of 3, and the sample adopted at the finish is the one in use now.");
+    if(stx){
+      if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
+      else{
+        /* Stage card, three short lines (Step / Recorded / Next),
+           the batch standard of the optics perfection pass: text
+           composition only, every value still read from the same
+           bench state and the same wedgeExtract as before. The
+           wedge angle and the accepted thickness stay unnamed,
+           exactly as the bench keeps them. Exp 32's capture
+           behaviour is untouched. */
+        let step32,rec32,nxt32;
+        if(b.shut){
+          step32=T("الخطوة: عينة غشاء "+T(sm.liq.ar,sm.liq.en)+" الإسفيني ("+(b.ix+1)+"/3): مصراع المصباح مغلق ولا أهداب تُرى.","Step: wedge sample of "+T(sm.liq.ar,sm.liq.en)+" ("+(b.ix+1)+"/3): the lamp shutter is closed and no fringes can be seen.");
+          rec32=T("اتسجل: أهداب ","Recorded: fringes ")+sm.rows.length+T(" · المطلوب 6 على الأقل · عينات مكتملة "," · at least 6 needed · completed samples ")+done+"/3.";
+          nxt32=T("اضغط مقبض المصراع الأحمر في المشهد لفتحه وبدء القياس.","Tap the red shutter knob in the scene to open it and start measuring.");
+        }else if(ex.ok){
+          step32=T("الخطوة: عينة غشاء "+T(sm.liq.ar,sm.liq.en)+" الإسفيني ("+(b.ix+1)+"/3): بياناتها مكتملة واستخراجها مفتوح.","Step: wedge sample of "+T(sm.liq.ar,sm.liq.en)+" ("+(b.ix+1)+"/3): its data is complete and its extraction is open.");
+          rec32=T("اتسجل: أهداب ","Recorded: fringes ")+sm.rows.length+T(" · الميكرومتر مثبت عند "," · micrometer fixed at ")+sm.micro.toFixed(2)+" mm"+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+          nxt32=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
+        }else{
+          step32=T("الخطوة: عينة غشاء "+T(sm.liq.ar,sm.liq.en)+" الإسفيني ("+(b.ix+1)+"/3)، n = "+sm.liq.n.toFixed(2)+"، L = "+sm.L+" mm: الشعيرة عند "+sm.pos.toFixed(1)+" mm.","Step: wedge sample of "+T(sm.liq.ar,sm.liq.en)+" ("+(b.ix+1)+"/3), n = "+sm.liq.n.toFixed(2)+", L = "+sm.L+" mm: the crosshair stands at "+sm.pos.toFixed(1)+" mm.");
+          rec32=T("اتسجل: أهداب ","Recorded: fringes ")+sm.rows.length+T(" · المطلوب 6 على الأقل · الميكرومتر "," · at least 6 needed · micrometer ")+(sm.micro==null?T("غير مثبت بعد","not fixed yet"):T("مثبت عند ","fixed at ")+sm.micro.toFixed(2)+" mm")+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+          nxt32=sm.rows.length<6?T("حاذِ الشعيرة على الهدب الداكن التالي بالترتيب وسجّله.","Align the crosshair on the next dark fringe in order and record it.")
+            :T("اقرأ الميكرومتر المرسوم، واسحب علامة القراءة إلى قراءتك واضغط جسمه لتثبيتها.","Read the drawn micrometer, drag the reading marker to your reading and tap its body to fix it.");
+        }
+        stx.textContent=step32+"\n"+rec32+"\n"+T("اللي جاي: ","Next: ")+nxt32;
+      }
+    }
   };
   const paintAll=()=>{paintScene();paintState();paintWedge2Data(session);};
   session._wedgePaint=paintAll;

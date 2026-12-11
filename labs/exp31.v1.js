@@ -303,9 +303,36 @@ function buildFilmBench(session){
     const rb=q("#filmRec");
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished"):T("تسجيل الصف (الزاوية والشدة الواقفتان الآن)","Record the row (the standing angle and intensity)");
     const stx=q("#filmState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("العينة قيد القياس: غشاء "+T(sm.film.ar,sm.film.en)+"، العينة "+(b.ix+1)+" من 3، معامل انكسارها المعلن n يساوي "+sm.film.n.toFixed(2)+"، ومصدرها "+T(sm.src.ar,sm.src.en)+" بطول موجي "+sm.src.lam+" nm، ورتبة حدها الأدنى المعلنة m تساوي "+sm.m+". المنصة واقفة الآن عند زاوية سقوط "+sm.ang+"° ولوحة الشدة تقرأ "+film2PanelI(b,sm)+" وحدة اختيارية"+(b.shut?"، والمصراع مغلق فاللوحة تقرأ صفرًا والتسجيل مرفوض حتى تفتحه بضغطه في المشهد.":".")+" صفوف هذه العينة "+sm.rows.length+(ex.ok?" وبياناتها تقابل الحد الأدنى من الجانبين فاستخراجها مفتوح بالأسفل.":sm.rows.length?"، وأدنى قراءة فيها "+ex.mn+" وحدة عند زوايا "+ex.at.join(" و")+"°، وتحتاج المقابلة الكاملة لفتح الاستخراج.":"، ولم تُسجَّل بعد: اسحب المنصة بيدك وسجّل أول صف.")+" العينات المكتملة "+done+" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن.","The sample in use: a film of "+T(sm.film.ar,sm.film.en)+", sample "+(b.ix+1)+" of 3, its stated refractive index n is "+sm.film.n.toFixed(2)+", its source is the "+T(sm.src.ar,sm.src.en)+" of wavelength "+sm.src.lam+" nm, and its stated order of the minimum is m = "+sm.m+". The stage now stands at an angle of incidence of "+sm.ang+" degrees and the intensity panel reads "+film2PanelI(b,sm)+" arbitrary units"+(b.shut?", and the shutter is closed, so the panel reads zero and recording is refused until you open it by tapping it in the scene.":".")+" The rows of this sample are "+sm.rows.length+(ex.ok?" and its data brackets the minimum from both sides, so its extraction is open below.":sm.rows.length?", its lowest reading is "+ex.mn+" units at angles "+ex.at.join(" and ")+" degrees, and the full bracket is still needed to open the extraction.":", and none is recorded yet: drag the stage by your hand and record the first row.")+" Completed samples "+done+" of 3, and the sample adopted at the finish is the one in use now.");
+    if(stx){
+      if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
+      else{
+        /* Stage card, three short lines (Step / Recorded / Next),
+           the batch standard of the optics perfection pass: text
+           composition only, every value still read from the same
+           bench state and the same filmExtract as before. The
+           accepted thickness and the true minimum angle stay
+           unnamed, exactly as the bench keeps them. */
+        let step31,rec31,nxt31;
+        if(b.shut){
+          step31=T("الخطوة: عينة غشاء "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3): المصراع مغلق واللوحة تقرأ صفرًا من العتمة.","Step: film sample of "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3): the shutter is closed and the panel reads zero from darkness.");
+          rec31=T("اتسجل: صفوف ","Recorded: rows ")+sm.rows.length+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+          nxt31=T("اضغط مفتاح المصراع الأحمر في المشهد لفتحه وبدء القياس.","Tap the red shutter switch in the scene to open it and start measuring.");
+        }else if(ex.ok){
+          step31=T("الخطوة: عينة غشاء "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3): المنصة عند "+sm.ang+"° والشدة "+film2PanelI(b,sm)+" وحدة، ومقابلة الحد الأدنى مكتملة.","Step: film sample of "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3): the stage stands at "+sm.ang+" degrees and the intensity is "+film2PanelI(b,sm)+" units, and the bracket of the minimum is complete.");
+          rec31=T("اتسجل: صفوف ","Recorded: rows ")+sm.rows.length+T(" · أدنى قراءة "," · lowest reading ")+ex.mn+T(" عند "," at ")+ex.at.join(", ")+"°"+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+          nxt31=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
+        }else if(sm.rows.length){
+          step31=T("الخطوة: عينة غشاء "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3)، n = "+sm.film.n.toFixed(2)+"، m = "+sm.m+": المنصة عند "+sm.ang+"° والشدة "+film2PanelI(b,sm)+" وحدة.","Step: film sample of "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3), n = "+sm.film.n.toFixed(2)+", m = "+sm.m+": the stage stands at "+sm.ang+" degrees and the intensity is "+film2PanelI(b,sm)+" units.");
+          rec31=T("اتسجل: صفوف ","Recorded: rows ")+sm.rows.length+T(" · المطلوب 7 على الأقل · أدنى قراءة "," · at least 7 needed · lowest reading ")+ex.mn+T(" عند "," at ")+ex.at.join(", ")+"°"+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+          nxt31=T("املأ الدرجات حول أدنى قراءة: زاويتان على الأقل في كل جانب وفجوات لا تتجاوز 3 درجات.","Fill in the degrees around the lowest reading: at least two angles on each side and gaps of no more than 3 degrees.");
+        }else{
+          step31=T("الخطوة: عينة غشاء "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3)، n = "+sm.film.n.toFixed(2)+"، مصدر "+T(sm.src.ar,sm.src.en)+" "+sm.src.lam+" nm، m = "+sm.m+".","Step: film sample of "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3), n = "+sm.film.n.toFixed(2)+", the "+T(sm.src.ar,sm.src.en)+" source of "+sm.src.lam+" nm, m = "+sm.m+".");
+          rec31=T("اتسجل: لا صفوف بعد · عينات مكتملة ","Recorded: no rows yet · completed samples ")+done+"/3.";
+          nxt31=T("أدر المنصة إلى نحو 25 درجة وسجّل أول صف، ثم تقدّم نحو القاع.","Turn the stage to about 25 degrees and record the first row, then step toward the dip.");
+        }
+        stx.textContent=step31+"\n"+rec31+"\n"+T("اللي جاي: ","Next: ")+nxt31;
+      }
+    }
   };
   const paintAll=()=>{paintScene();paintState();paintFilmData(session);};
   session._filmPaint=paintAll;
