@@ -25,10 +25,13 @@
    at run time behind their existing typeof guards, exactly as
    the fs83, fs62, fs40 and fs86 shells read their modules'
    functions. The shared optics primitives focVTrue, FOC2,
-   foc2X and focFmt also stay in index.html: Experiment 83's
-   module and Experiment 85's bench call them directly, so they
-   remain monolith globals and this module simply uses them at
-   run time, exactly as the inline code did. Shared-helper
+   foc2X, focFmt and the realistic-equipment library
+   ORB_OPTICS_KIT (promoted to the shell in Optics Realism
+   Batch 2, when this bench's scene was redrawn with it) also
+   stay in index.html: the other optics benches call them
+   directly, so they remain monolith globals and this module
+   simply uses them at run time, exactly as the inline code
+   did. Shared-helper
    check: no cmb helper (LAB_CMB, cmb2F0, cmb2Smp, cmb2StageF,
    cmb2StageRuns, cmb2State, cmbFmt, cmbFs, cmbExtract,
    cmb2SceneInner, buildCmbBench, paintCmbData) is called
@@ -162,176 +165,212 @@ function cmbExtract(runs,f,stage){
   return {ok:true,gates:gates,counted:counted,excluded:excluded,pts:pts,
     slope:slope,inter:inter,xInter:-inter/slope,fY:fY,fX:fX,fExt:fExt,err:err,fNom:f};
 }
-/* ---------- Exp 84 flagship scene: the same realistic
-   optical bench as experiment 83 (720 x 500 workspace, one
-   graduated rail from 0 to 100 cm in half centimetre steps),
-   carrying the illuminated arrow object, the lens holder at
-   50 cm and the ground-glass screen. The samples tray at the
-   top left holds the three samples of the SECOND lens; the
-   panel at the top right holds the three stages (the first
-   lens alone, the fitted second lens alone, the combination
-   in contact) and tapping a row mounts that stage. In the
-   combination stage the second lens stands on its own sliding
-   mount: dragging it sets the air gap between the two lenses,
-   and tapping the first lens presses the pair fully together.
+/* ---------- Exp 84 flagship scene: a realistic optical bench
+   in a 720 x 500 workspace, drawn entirely with the shared
+   ORB_OPTICS_KIT from the shell (Optics Realism Batch 2; the
+   same equipment family as the Exp 83 pilot). One graduated
+   rail (0 to 100 cm, half centimetre steps) carries three
+   sliding carriers: the illuminated arrow lamp (powered by the
+   bench supply on the bench top, cable flexing as it moves),
+   the mounted stage at 50 cm (the first lens alone, the fitted
+   second lens alone, or the two glass lenses in their slim
+   ring mounts pressed into contact) and the ground-glass
+   screen showing the inverted arrow with layered-arrow blur.
+   The foam-lined samples case at the top left holds the three
+   second-lens samples as physical lenses in slots (the fitted
+   one's slot stands empty while it is mounted); the case at
+   the top right holds the three stage selector rows with a lit
+   indicator, and tapping a row mounts that stage. In the
+   combination stage dragging the second lens by its tilt
+   screws sets the air gap (dimensioned in red over the pair,
+   and named on the sharpness meter), and tapping the first
+   lens presses the pair fully together; while the second lens
+   is measured alone the first lens rests on its stand beside
+   the bench. The sharpness readout is the analog panel meter.
    Image position and sharpness come from cmb2State alone, the
    same formulas the extraction uses, at full precision;
    positions snap to the ruler step of half a centimetre,
-   exactly the resolution the learner reads off the drawn
-   ruler. ---------- */
+   exactly the resolution the learner reads off the engraved
+   rail scale. Scene drawing only: hit areas, drag mapping,
+   physics, gates and scoring live outside this function and
+   are untouched. ---------- */
 function cmb2SceneInner(b){
+  const OK=ORB_OPTICS_KIT,P="cmb2";
   const st=cmb2State(b),stage=b.stage,AXIS=FOC2.AXIS;
   const smp=st.smp,ix=b.ix;
   const ox=foc2X(st.obj),sx=foc2X(st.scr),ex=foc2X(st.ex);
   const sel=b.sel||"o";
-  /* ----- ruler: ticks every half centimetre, numbers every 5 ----- */
-  let ticks="";
-  for(let cm=0;cm<=100;cm+=0.5){
-    const x=foc2X(cm),is5=Math.abs(cm/5-Math.round(cm/5))<1e-9,is1=Math.abs(cm-Math.round(cm))<1e-9;
-    ticks+=`<line x1="${x.toFixed(1)}" y1="350" x2="${x.toFixed(1)}" y2="${is5?368:is1?362:357}" stroke="#5b6672" stroke-width="${is5?1.4:0.8}"/>`;
-    if(is5)ticks+=`<text x="${x.toFixed(1)}" y="394" text-anchor="middle" font-size="10.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${cm}</text>`;
-  }
-  /* ----- second-lens samples tray (top left) ----- */
+  const RAIL_Y=322,CARR_Y=300,STEM_Y=306;
+  /* ----- second-lens samples case (top left): physical lenses in
+     foam slots. Row geometry is unchanged: rows start at y=48,
+     28 apart, so the tap hit areas in the builder land exactly
+     as before. The fitted sample's slot stands empty while it is
+     mounted on the bench (lens2 and combo stages); in the lens1
+     stage it rests in its slot, because the first lens alone is
+     on the rail. ----- */
   let trayRows="";
   for(let s=0;s<3;s++){
     const sm=b.samples[s],ry=48+s*28,fitted=s===ix;
     const e2=cmbExtract(sm.runs,sm.f,"lens2"),eC=cmbExtract(sm.runs,cmb2F0(b,sm),"combo");
     const stat=fitted?T("مركّبة الآن","FITTED NOW"):(e2.ok&&eC.ok)?T("مكتملة ✓","COMPLETE ✓"):T("ثانية ","L2 ")+e2.gates.counted+"/6 · "+T("تركيبة ","C ")+eC.gates.counted+"/6";
+    const statCol=fitted?"#7ee2a0":(e2.ok&&eC.ok)?"#7ee2a0":"#8b96a1";
+    const glyph=(fitted&&stage!=="lens1")
+      ?`<ellipse cx="62" cy="${ry+13}" rx="9.5" ry="11.5" fill="none" stroke="#4a545f" stroke-width="1.4" stroke-dasharray="3 3"/>`
+      :OK.lens({p:P,x:62,y:ry+12,ry:11.5,rx:9.5,tilt:false,shadow:false});
     trayRows+=`
-    <g opacity="${fitted?0.45:1}">
-      <circle cx="40" cy="${ry+13}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
-      <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
-      <path d="M 62 ${ry+3} C 57 ${ry+8} 57 ${ry+18} 62 ${ry+23} C 67 ${ry+18} 67 ${ry+8} 62 ${ry+3} Z" fill="url(#cmb2Glass)" stroke="#0e1114" stroke-width="1"/>
-      <text x="78" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4" dir="ltr">f₂ = ${sm.f} cm</text>
-      <text x="150" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":(e2.ok&&eC.ok)?"#7ee2a0":"#8b96a1"}">${stat}</text>
-    </g>`;
+    <rect x="28" y="${ry+1}" width="292" height="25" rx="6" fill="#12151a" opacity=".72"/>
+    <rect x="28" y="${ry+1}" width="292" height="3" rx="1.5" fill="#ffffff" opacity=".05"/>
+    <circle cx="40" cy="${ry+13}" r="9.5" fill="url(#${P}-knob)" stroke="#0e1114" stroke-width="1"/>
+    <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${s+1}</text>
+    ${glyph}
+    <text x="80" y="${ry+17}" font-size="11.5" font-weight="700" fill="#e8eef4" dir="ltr">f₂ = ${sm.f} cm</text>
+    <circle cx="140" cy="${ry+13}" r="3.2" fill="${statCol}" stroke="#0e1114" stroke-width=".8"/>
+    <text x="149" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${statCol}">${stat}</text>`;
   }
-  /* ----- stage panel (top right) ----- */
+  /* ----- stage panel (top right): three hardware selector rows
+     with a lit indicator on the mounted stage. Row geometry is
+     unchanged (y=48, 28 apart, inside x=552..700). ----- */
   const stageRows=[["lens1",T("العدسة الأولى وحدها","FIRST LENS ALONE"),"f₁ = "+b.f1+" cm"],
     ["lens2",T("العدسة الثانية وحدها","SECOND LENS ALONE"),"f₂ = "+smp.f+" cm"],
     ["combo",T("التركيبة متلاصقة","COMBINATION IN CONTACT"),"F = "+cmbFs(cmb2F0(b,smp))+" cm"]]
     .map((r,ri2)=>{
       const ry=48+ri2*28,on=b.stage===r[0];
       return `<g>
-      <rect x="560" y="${ry}" width="132" height="26" rx="6" fill="${on?"#31445c":"#2a3138"}" stroke="${on?"#7fb2e0":"#14171b"}" stroke-width="1.1"/>
-      <text x="626" y="${ry+12}" text-anchor="middle" font-size="8.8" font-weight="700" fill="${on?"#dcebf8":"#9fb0bd"}">${r[1]}</text>
-      <text x="626" y="${ry+22}" text-anchor="middle" font-size="8.8" fill="${on?"#e8eef4":"#8b96a1"}" dir="ltr">${r[2]}</text>
+      <rect x="560" y="${ry}" width="132" height="26" rx="6" fill="${on?"#2c4258":"url(#"+P+"-foam)"}" stroke="${on?"#7fb2e0":"#0e1114"}" stroke-width="${on?1.6:1.1}"/>
+      <rect x="562" y="${ry+2}" width="128" height="3" rx="1.5" fill="#ffffff" opacity="${on?".14":".05"}"/>
+      <circle cx="569" cy="${ry+13}" r="3.4" fill="${on?"#57c98a":"#39414b"}" stroke="#0e1114" stroke-width=".8"/>
+      ${on?`<circle cx="569" cy="${ry+13}" r="6.5" fill="#57c98a" opacity=".22"/>`:""}
+      <text x="630" y="${ry+12}" text-anchor="middle" font-size="8.6" font-weight="700" fill="${on?"#dcebf8":"#9fb0bd"}">${r[1]}</text>
+      <text x="630" y="${ry+22}" text-anchor="middle" font-size="8.6" fill="${on?"#e8eef4":"#8b96a1"}" dir="ltr">${r[2]}</text>
     </g>`;}).join("");
-  /* ----- rays and the image on the screen ----- */
+  /* ----- rays and the image on the screen (geometry unchanged;
+     blur is the kit screen's layered arrows, never a filter) ----- */
   const tipY=AXIS-56;
   const blur=st.real?Math.min(5,Math.abs(st.dv)*1.2):0;
-  let rays="",imgOnScreen="",virt="";
+  let rays="",virt="",imgH=0;
+  const ray=(d,col,dash)=>`<path d="${d}" stroke="${col}" stroke-width="4" fill="none" opacity=".13" stroke-linecap="round"/><path d="${d}" stroke="${col}" stroke-width="1.6" fill="none" opacity=".88" stroke-linecap="round"${dash?' stroke-dasharray="5 4"':""}/>`;
   if(st.real){
-    const imgH=Math.max(8,Math.min(118,56*st.vt/st.u));
+    imgH=Math.max(8,Math.min(118,56*st.vt/st.u));
     const imgX=foc2X(st.ex+st.vt);
     const imgTipY=AXIS+imgH;
-    rays=`<path d="M ${ox.toFixed(1)} ${tipY} L ${ex.toFixed(1)} ${tipY} L ${imgX.toFixed(1)} ${imgTipY.toFixed(1)}" stroke="#d64545" stroke-width="1.6" fill="none" opacity=".85"/>
-          <path d="M ${ox.toFixed(1)} ${tipY} L ${imgX.toFixed(1)} ${imgTipY.toFixed(1)}" stroke="#2b8fd6" stroke-width="1.6" fill="none" opacity=".85"/>`;
-    const spread=1+Math.min(1.2,Math.abs(st.dv)*0.10),ph=Math.min(126,imgH*spread);
-    imgOnScreen=`<g filter="url(#cmb2Blur)"><path d="M ${sx.toFixed(1)} ${(AXIS+ph).toFixed(1)} L ${sx.toFixed(1)} ${AXIS+7} M ${(sx-5).toFixed(1)} ${(AXIS+15).toFixed(1)} L ${sx.toFixed(1)} ${AXIS+5} L ${(sx+5).toFixed(1)} ${(AXIS+15).toFixed(1)}" stroke="#2b8fd6" stroke-width="3.2" fill="none" stroke-linecap="round"/></g>`;
+    rays=ray(`M ${ox.toFixed(1)} ${tipY} L ${ex.toFixed(1)} ${tipY} L ${imgX.toFixed(1)} ${imgTipY.toFixed(1)}`,"#e0483e")
+        +ray(`M ${ox.toFixed(1)} ${tipY} L ${imgX.toFixed(1)} ${imgTipY.toFixed(1)}`,"#2b8fd6");
   }else{
     const vv=st.fEff*st.u/(st.fEff-st.u);
-    rays=`<path d="M ${ox.toFixed(1)} ${tipY} L ${ex.toFixed(1)} ${tipY} L 690 ${tipY-26}" stroke="#d64545" stroke-width="1.5" fill="none" stroke-dasharray="5 4" opacity=".8"/>
-          <path d="M ${ox.toFixed(1)} ${tipY} L ${ex.toFixed(1)} ${AXIS} L 690 ${AXIS+44}" stroke="#2b8fd6" stroke-width="1.5" fill="none" stroke-dasharray="5 4" opacity=".8"/>`;
+    rays=ray(`M ${ox.toFixed(1)} ${tipY} L ${ex.toFixed(1)} ${tipY} L 690 ${tipY-26}`,"#e0483e",1)
+        +ray(`M ${ox.toFixed(1)} ${tipY} L ${ex.toFixed(1)} ${AXIS} L 690 ${AXIS+44}`,"#2b8fd6",1);
     const vx=foc2X(st.ex-vv);
     if(vx>44)virt=`<path d="M ${vx.toFixed(1)} ${AXIS} L ${vx.toFixed(1)} ${tipY+6} M ${(vx-5).toFixed(1)} ${tipY+14} L ${vx.toFixed(1)} ${tipY+4} L ${(vx+5).toFixed(1)} ${tipY+14}" stroke="#e8a33d" stroke-width="2.4" fill="none" stroke-dasharray="4 3" opacity=".75"/>`;
-    imgOnScreen=`<ellipse cx="${sx.toFixed(1)}" cy="${AXIS}" rx="5" ry="30" fill="#e8a33d" opacity="0.20"/>`;
   }
-  /* ----- the mounted stage on the holder ----- */
-  const lensGlyph=(cx,slim)=>slim
-    ?`<path d="M ${cx.toFixed(1)} 150 C ${(cx-7).toFixed(1)} 172 ${(cx-7).toFixed(1)} 244 ${cx.toFixed(1)} 266 C ${(cx+7).toFixed(1)} 244 ${(cx+7).toFixed(1)} 172 ${cx.toFixed(1)} 150 Z" fill="url(#cmb2Glass)" stroke="#0e1114" stroke-width="1.4"/>`
-    :`<path d="M ${cx.toFixed(1)} 146 C ${(cx-13).toFixed(1)} 168 ${(cx-13).toFixed(1)} 248 ${cx.toFixed(1)} 270 C ${(cx+13).toFixed(1)} 248 ${(cx+13).toFixed(1)} 168 ${cx.toFixed(1)} 146 Z" fill="url(#cmb2Glass)" stroke="#0e1114" stroke-width="1.6"/>
-      <path d="M ${(cx-8).toFixed(1)} 138 L ${cx.toFixed(1)} 129 L ${(cx+8).toFixed(1)} 138" fill="none" stroke="#cfd8e0" stroke-width="2"/>
-      <path d="M ${(cx-8).toFixed(1)} 278 L ${cx.toFixed(1)} 287 L ${(cx+8).toFixed(1)} 278" fill="none" stroke="#cfd8e0" stroke-width="2"/>`;
-  let elShape="",fMarks="",plate="";
+  /* ----- focal marks ----- */
   const fMarkPair=(f)=>{
     const fx1=foc2X(st.ex-f),fx2=foc2X(st.ex+f);
-    return `<line x1="${fx1.toFixed(1)}" y1="${AXIS-6}" x2="${fx1.toFixed(1)}" y2="${AXIS+6}" stroke="#d64545" stroke-width="2"/><line x1="${fx2.toFixed(1)}" y1="${AXIS-6}" x2="${fx2.toFixed(1)}" y2="${AXIS+6}" stroke="#d64545" stroke-width="2"/>
-      <text x="${fx1.toFixed(1)}" y="${AXIS+22}" text-anchor="middle" font-size="10" fill="#e08a8a">F</text><text x="${fx2.toFixed(1)}" y="${AXIS+22}" text-anchor="middle" font-size="10" fill="#e08a8a">F</text>`;
+    return `<line x1="${fx1.toFixed(1)}" y1="${AXIS-6}" x2="${fx1.toFixed(1)}" y2="${AXIS+6}" stroke="#e0483e" stroke-width="2"/><line x1="${fx2.toFixed(1)}" y1="${AXIS-6}" x2="${fx2.toFixed(1)}" y2="${AXIS+6}" stroke="#e0483e" stroke-width="2"/>
+      <text x="${fx1.toFixed(1)}" y="${AXIS+22}" text-anchor="middle" font-size="10" font-weight="700" fill="#e08a8a">F</text><text x="${fx2.toFixed(1)}" y="${AXIS+22}" text-anchor="middle" font-size="10" font-weight="700" fill="#e08a8a">F</text>`;
   };
+  /* ----- the mounted stage: one ring-mounted glass lens, or the
+     pair pressed together. In the combination each lens keeps
+     its own slim ring mount and stem on the shared carrier; the
+     second lens carries the tilt screws the student grabs to
+     slide it along the rail and set the air gap (the screws sit
+     on the ring's right edge, inside the builder's unchanged
+     drag hit area and clear of the first lens's tap area), and
+     its screws turn as the gap changes. Centres sit exactly where the
+     builder's hit areas expect them (c1/c2 from the same off
+     formula), so a tap on the first lens and a drag on the
+     second land where they always did. ----- */
+  let elShape="",fMarks="",gapAnno="",selRect="";
   if(stage==="combo"){
     const off=7.5+st.gap*FOC2.PX/2,c1=ex-off,c2=ex+off;
-    elShape=(sel==="g"?`<rect x="${(c2-17).toFixed(1)}" y="140" width="34" height="140" rx="7" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:"")
-      +lensGlyph(c1,true)+lensGlyph(c2,true)
-      +(st.gap>0?`<line x1="${c1.toFixed(1)}" y1="122" x2="${c2.toFixed(1)}" y2="122" stroke="#d64545" stroke-width="1.6"/><line x1="${c1.toFixed(1)}" y1="117" x2="${c1.toFixed(1)}" y2="127" stroke="#d64545" stroke-width="1.6"/><line x1="${c2.toFixed(1)}" y1="117" x2="${c2.toFixed(1)}" y2="127" stroke="#d64545" stroke-width="1.6"/>
-      <text x="${ex.toFixed(1)}" y="110" text-anchor="middle" font-size="10" font-weight="700" fill="#e08a8a">${T("فجوة هوائية ","AIR GAP ")}<tspan dir="ltr">${cmbFmt(st.gap)} cm</tspan></text>`:"");
+    elShape=OK.lens({p:P,x:c1,y:AXIS,ry:70,rx:13,stemY:STEM_Y,tilt:false,shadow:false})
+      +OK.lens({p:P,x:c2,y:AXIS,ry:70,rx:13,stemY:STEM_Y,tilt:false,shadow:false})
+      +OK.tiltScrews({p:P,x:c2+14,y:AXIS,dy:50,rot:st.gap*90});
+    if(sel==="g")selRect=`<rect x="${(c2-19).toFixed(1)}" y="140" width="56" height="158" rx="8" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4" opacity=".95"/>`;
+    if(st.gap>0)gapAnno=`<g><line x1="${c1.toFixed(1)}" y1="146" x2="${c2.toFixed(1)}" y2="146" stroke="#e0483e" stroke-width="1.8"/><line x1="${c1.toFixed(1)}" y1="140" x2="${c1.toFixed(1)}" y2="152" stroke="#e0483e" stroke-width="1.8"/><line x1="${c2.toFixed(1)}" y1="140" x2="${c2.toFixed(1)}" y2="152" stroke="#e0483e" stroke-width="1.8"/>
+      <text x="${ex.toFixed(1)}" y="166" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ff9d9d" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">${cmbFmt(st.gap)} cm</text></g>`;
     fMarks=fMarkPair(st.fEff);
-    plate=stage==="combo"?(st.gap>0?T("التركيبة بفجوة ","COMBINATION, GAP ")+cmbFmt(st.gap)+" cm · F = "+cmbFs(st.fEff)+" cm":T("عدستان متلاصقتان ","TWO LENSES IN CONTACT ")+"· F = "+cmbFs(st.fNom)+" cm"):"";
   }else{
-    elShape=lensGlyph(ex,false);
+    elShape=OK.lens({p:P,x:ex,y:AXIS,ry:76,rx:27,stemY:STEM_Y,rot:st.obj*4});
     fMarks=fMarkPair(st.fNom);
-    plate=stage==="lens1"?T("العدسة الأولى ","FIRST LENS ")+"· f₁ = "+b.f1+" cm":T("العدسة الثانية، العينة ","SECOND LENS, SAMPLE ")+(ix+1)+" · f₂ = "+smp.f+" cm";
   }
-  const sharpCol=!st.real?"#d64545":Math.abs(st.dv)<=LAB_CMB.TOL?"#57c98a":Math.abs(st.dv)<=2?"#e0a83e":"#d64545";
-  const hl=(cx)=>sel===cx?`<rect x="${(cx==="o"?ox:sx)-31}" y="118" width="62" height="216" rx="8" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:"";
-  const tag=(x,y,top,bot)=>`<g><rect x="${(x-40).toFixed(1)}" y="${y}" width="80" height="34" rx="6" fill="#14181d" stroke="#3c454f" stroke-width="1"/><text x="${x.toFixed(1)}" y="${y+14}" text-anchor="middle" font-size="9.5" fill="#9fb0bd">${top}</text><text x="${x.toFixed(1)}" y="${y+29}" text-anchor="middle" font-size="12" font-weight="700" fill="#e8eef4" dir="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">${bot}</text></g>`;
-  const stageNameS=stage==="lens1"?T("العدسة الأولى","First lens"):stage==="lens2"?T("العدسة الثانية","Second lens"):T("التركيبة","Combination");
+  const plateLabel=stage==="lens1"?"f₁ = "+b.f1+" cm":stage==="lens2"?"f₂ = "+smp.f+" cm":"F = "+cmbFs(st.fEff)+" cm";
+  const sharpCol=!st.real?"#e0483e":Math.abs(st.dv)<=LAB_CMB.TOL?"#57c98a":Math.abs(st.dv)<=2?"#e0a83e":"#e0483e";
+  const meterFoot=!st.real?T("لا صورة حقيقية","NO REAL IMAGE")
+    :(stage==="combo"&&st.gap>0)?T("فجوة هوائية ","AIR GAP ")+cmbFmt(st.gap)+" cm"
+    :stage==="lens1"?T("العدسة الأولى","FIRST LENS")+" f₁="+b.f1+"cm"
+    :stage==="lens2"?T("العدسة الثانية","SECOND LENS")+" f₂="+smp.f+"cm"
+    :T("التركيبة","COMBINATION")+" F="+cmbFs(st.fNom)+"cm";
+  const meterFootCol=(!st.real||(stage==="combo"&&st.gap>0))?"#e08a8a":"#aeb9c4";
+  /* ----- the first lens resting on its stand beside the bench
+     while the second lens is measured alone, so no element ever
+     vanishes from the room. Drawn behind the rays: the screen
+     carrier passes in front of the stand on the rail. ----- */
+  const restStand=stage==="lens2"?`
+   <g>
+     ${OK.shadow(632,418,42,.32)}
+     <rect x="598" y="404" width="68" height="10" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1.1"/>
+     ${OK.lens({p:P,x:632,y:288,ry:36,rx:14,stemY:404,tilt:false,shadow:false})}
+     <text x="632" y="224" text-anchor="middle" font-size="9.5" font-weight="700" fill="#c7d2dc">${T("العدسة الأولى","FIRST LENS")}</text>
+     <text x="632" y="238" text-anchor="middle" font-size="9" fill="#8b96a1" dir="ltr">f₁ = ${b.f1} cm</text>
+   </g>`:"";
+  /* Position readout plates on the bench top, clamped so they
+     never cover the power supply or leave the scene, each with a
+     leader line up to its carrier index mark (the Exp 83 family
+     treatment). */
+  const clamp=(v,a,b2)=>Math.max(a,Math.min(b2,v));
+  const tag=(cx,y,top,bot)=>{
+    const px=clamp(cx,196,640);
+    return `<line x1="${px}" y1="${y}" x2="${cx.toFixed(1)}" y2="386" stroke="#7d8894" stroke-width="1" stroke-dasharray="3 3" opacity=".65"/>
+    ${OK.shadow(px,y+37,42,.32)}
+    <g><rect x="${px-40}" y="${y}" width="80" height="34" rx="5" fill="url(#${P}-case)" stroke="#0e1114" stroke-width="1.1"/>
+    <text x="${px}" y="${y+14}" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing=".8" fill="#9fb0bd">${top}</text>
+    <text x="${px}" y="${y+29}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#e8eef4" dir="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">${bot}</text></g>`;
+  };
+  const tagS=(cx,y,top,bot)=>{
+    const px=clamp(cx,80,640);
+    return `<line x1="${px}" y1="${y}" x2="${cx.toFixed(1)}" y2="386" stroke="#7d8894" stroke-width="1" stroke-dasharray="3 3" opacity=".65"/>
+    ${OK.shadow(px,y+37,42,.32)}
+    <g><rect x="${px-40}" y="${y}" width="80" height="34" rx="5" fill="url(#${P}-case)" stroke="#0e1114" stroke-width="1.1"/>
+    <text x="${px}" y="${y+14}" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing=".8" fill="#9fb0bd">${top}</text>
+    <text x="${px}" y="${y+29}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#e8eef4" dir="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">${bot}</text></g>`;
+  };
   return `
-   <defs>
-    <linearGradient id="cmb2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
-    <linearGradient id="cmb2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c2"/><stop offset=".5" stop-color="#78828d"/><stop offset="1" stop-color="#59636e"/></linearGradient>
-    <linearGradient id="cmb2Rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d7784"/><stop offset=".35" stop-color="#454e59"/><stop offset="1" stop-color="#2c333c"/></linearGradient>
-    <linearGradient id="cmb2Glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9fc6de" stop-opacity=".55"/><stop offset=".5" stop-color="#dceef8" stop-opacity=".85"/><stop offset="1" stop-color="#9fc6de" stop-opacity=".55"/></linearGradient>
-    <linearGradient id="cmb2Screen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dfe5ea"/><stop offset=".5" stop-color="#f4f7f9"/><stop offset="1" stop-color="#c9d2da"/></linearGradient>
-    <filter id="cmb2Blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${blur.toFixed(1)}"/></filter>
-   </defs>
-   <rect x="0" y="0" width="720" height="500" fill="url(#cmb2Bg)"/>
-   <rect x="0" y="400" width="720" height="100" fill="#22262c"/>
-   <rect x="0" y="400" width="720" height="4" fill="#39414b"/>
-   <ellipse cx="360" cy="352" rx="330" ry="7" fill="#000" opacity=".30"/>
-   <g>
-    <rect x="20" y="18" width="308" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="23" y="21" width="302" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-    <text x="174" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("عينات العدسة الثانية","SECOND LENS SAMPLES")}</text>
-    ${trayRows}
-   </g>
-   <g>
-    <rect x="552" y="18" width="148" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="555" y="21" width="142" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-    <text x="626" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("المركّب على المنصة","MOUNTED NOW")}</text>
-    ${stageRows}
-   </g>
-   <g>
-    <rect x="340" y="18" width="200" height="64" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="352" y="38" font-size="10" font-weight="700" fill="#9fb0bd">${T("حدة الصورة على الشاشة","IMAGE SHARPNESS")}</text>
-    <rect x="352" y="46" width="130" height="10" rx="5" fill="#171b20" stroke="#4a545f" stroke-width="1"/>
-    <rect x="352" y="46" width="${(130*(st.real?st.sharp:0)/100).toFixed(1)}" height="10" rx="5" fill="${sharpCol}"/>
-    <text x="490" y="55" font-size="12" font-weight="700" fill="#e8eef4" dir="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">${st.real?st.sharp+" %":"0 %"}</text>
-    <text x="352" y="74" font-size="9.5" fill="${st.real?"#8b96a1":"#e08a8a"}">${st.real?stageNameS+" · "+(stage==="combo"?"F = "+cmbFs(st.fEff):"f = "+cmbFs(st.fNom))+" cm":T("لا صورة حقيقية: الجسم داخل البؤرة","NO REAL IMAGE: OBJECT INSIDE THE FOCUS")}</text>
-   </g>
-   <line x1="44" y1="${AXIS}" x2="676" y2="${AXIS}" stroke="#7d8894" stroke-width="1" stroke-dasharray="7 5" opacity=".6"/>
+   ${OK.defs(P)}
+   <rect x="0" y="0" width="720" height="500" fill="url(#${P}-wall)"/>
+   <ellipse cx="360" cy="238" rx="350" ry="196" fill="url(#${P}-pool)"/>
+   <line x1="180" y1="0" x2="180" y2="392" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <line x1="540" y1="0" x2="540" y2="392" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <rect x="0" y="392" width="720" height="108" fill="url(#${P}-bench)"/>
+   <rect x="0" y="392" width="720" height="3" fill="#59636e" opacity=".7"/>
+   ${OK.equipCase({p:P,x:20,y:18,w:308,h:120,title:T("عينات العدسة الثانية","SECOND LENS SAMPLES")})}
+   ${trayRows}
+   ${OK.meter({p:P,x:340,y:18,w:200,h:120,value:st.real?st.sharp:0,
+     label:T("حدة الصورة على الشاشة","IMAGE SHARPNESS"),
+     zones:[[0,66,"#c94f4f"],[67,91,"#e0a83e"],[92,100,"#57c98a"]],
+     digital:(st.real?st.sharp:0)+" %",digCol:sharpCol,
+     foot:meterFoot,footCol:meterFootCol})}
+   ${OK.equipCase({p:P,x:552,y:18,w:148,h:120,title:T("المركّب على المنصة","MOUNTED NOW")})}
+   ${stageRows}
+   ${restStand}
+   <line x1="44" y1="${AXIS}" x2="676" y2="${AXIS}" stroke="#7d8894" stroke-width="1" stroke-dasharray="7 5" opacity=".55"/>
    ${rays}
    ${virt}
    ${fMarks}
-   <g>
-     <rect x="${(ex-19).toFixed(1)}" y="306" width="38" height="26" rx="4" fill="url(#cmb2Steel)" stroke="#0e1114" stroke-width="1.1"/>
-     <rect x="${(ex-3).toFixed(1)}" y="272" width="6" height="36" fill="url(#cmb2Steel)" stroke="#0e1114" stroke-width=".8"/>
-     ${elShape}
-     <rect x="${(ex-72).toFixed(1)}" y="284" width="144" height="17" rx="4" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
-     <text x="${ex.toFixed(1)}" y="296" text-anchor="middle" font-size="9" font-weight="700" fill="#e8eef4">${plate}</text>
-   </g>
-   ${hl("o")}
-   <g>
-     <rect x="${(ox-19).toFixed(1)}" y="306" width="38" height="26" rx="4" fill="url(#cmb2Steel)" stroke="#0e1114" stroke-width="1.1"/>
-     <rect x="${(ox-3).toFixed(1)}" y="196" width="6" height="112" fill="url(#cmb2Steel)" stroke="#0e1114" stroke-width=".8"/>
-     <rect x="${(ox-13).toFixed(1)}" y="140" width="26" height="62" rx="4" fill="#20262d" stroke="#0e1114" stroke-width="1.1"/>
-     <circle cx="${ox.toFixed(1)}" cy="171" r="13" fill="#f0b93e" opacity=".28"/>
-     <path d="M ${ox.toFixed(1)} ${AXIS} L ${ox.toFixed(1)} ${tipY+7} M ${(ox-5.5).toFixed(1)} ${tipY+15} L ${ox.toFixed(1)} ${tipY+5} L ${(ox+5.5).toFixed(1)} ${tipY+15}" stroke="#f5b93f" stroke-width="3.6" fill="none" stroke-linecap="round"/>
-     <circle cx="${ox.toFixed(1)}" cy="${tipY+24}" r="3.2" fill="#f5b93f"/>
-   </g>
-   ${hl("s")}
-   <g>
-     <rect x="${(sx-19).toFixed(1)}" y="306" width="38" height="26" rx="4" fill="url(#cmb2Steel)" stroke="#0e1114" stroke-width="1.1"/>
-     <rect x="${(sx-3).toFixed(1)}" y="280" width="6" height="28" fill="url(#cmb2Steel)" stroke="#0e1114" stroke-width=".8"/>
-     <rect x="${(sx-9).toFixed(1)}" y="138" width="18" height="146" rx="3" fill="url(#cmb2Screen)" stroke="#0e1114" stroke-width="1.4"/>
-     <rect x="${(sx-9).toFixed(1)}" y="138" width="18" height="146" rx="3" fill="none" stroke="#ffffff" stroke-opacity=".35"/>
-     ${imgOnScreen}
-   </g>
-   <rect x="32" y="326" width="656" height="20" rx="4" fill="url(#cmb2Rail)" stroke="#10131a" stroke-width="1.2"/>
-   <rect x="32" y="350" width="656" height="28" fill="#313943" stroke="#10131a" stroke-width="1"/>
-   ${ticks}
-   ${tag(ox,410,T("الجسم","OBJECT"),focFmt(st.obj)+" cm")}
-   ${tag(sx,452,T("الشاشة","SCREEN"),focFmt(st.scr)+" cm")}`;
+   ${elShape}
+   ${OK.lamp({p:P,x:ox,y:AXIS,axisY:AXIS,arrowH:56,on:true,stemY:STEM_Y,label:"6 V"})}
+   ${OK.screen({p:P,x:sx,y:AXIS,axisY:AXIS,stemY:STEM_Y,real:st.real,imgH:imgH,blur:blur})}
+   ${selRect}
+   ${gapAnno}
+   ${OK.rail({p:P,x0:18,x1:706,y:RAIL_Y,h:56,scale:{cm0:FOC2.X0,px:FOC2.PX,from:0,to:100,step:0.5}})}
+   ${OK.carrier({p:P,x:ex,y:CARR_Y,w:64,indexCol:"#aeb9c4",screwRot:40})}
+   ${OK.plate({x:ex-10,y:CARR_Y+24,w:72,h:16,label:plateLabel,fs:9})}
+   ${OK.carrier({p:P,x:ox,y:CARR_Y,selected:sel==="o",screwRot:st.obj*14})}
+   ${OK.carrier({p:P,x:sx,y:CARR_Y,selected:sel==="s",screwRot:st.scr*14})}
+   ${OK.cable({x1:ox-20,y1:278,x2:112,y2:406,sag:26})}
+   ${OK.psu({p:P,x:16,y:404,w:124,h:74,on:true,label:"DC 6 V"})}
+   <circle cx="112" cy="405" r="4.5" fill="#0c0e11" stroke="#39414b" stroke-width="1.2"/>
+   ${tag(ox,404,T("الجسم","OBJECT"),focFmt(st.obj)+" cm")}
+   ${tagS(sx,446,T("الشاشة","SCREEN"),focFmt(st.scr)+" cm")}`;
 }
 
 /* ---------- Exp 84 bench builder ---------- */

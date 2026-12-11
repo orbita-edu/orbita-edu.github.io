@@ -29,7 +29,11 @@
    Experiment 83's module and Experiment 84's module call them
    directly, so they remain monolith globals; this bench never
    called them (it carries its own CCV2 geometry and ccvFmt),
-   so nothing had to stay behind for it. Shared-helper check:
+   so nothing had to stay behind for it. The one shell global
+   this bench does call is the realistic-equipment library
+   ORB_OPTICS_KIT, promoted to index.html in Optics Realism
+   Batch 2, when this bench's scene was redrawn with it.
+   Shared-helper check:
    no ccv helper (LAB_CCV, ccvGenF, ccvFmt, ccvState,
    ccvExtract, ccvPerm, ccv2Smp, CCV2, ccv2X, ccv2SceneInner,
    buildCcvBench, paintCcvData) is called directly by any other
@@ -140,178 +144,206 @@ function ccvExtract(runs,F){
 }
 function ccvPerm(){const a=LAB_CCV.FSET.slice();for(let i=a.length-1;i>0;i--){const j=ri(0,i),t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function ccv2Smp(b){return b.samples[b.sampleIx];}
-/* ---------- Exp 85 flagship scene: the same realistic optical
-   bench family as experiment 83, in a 720 x 500 workspace. The
-   illuminated object and the auxiliary convex lens are fixed;
-   the learner drags the screen in stage one to fix I1 by his
-   own recording, then taps the concave lens waiting on its
-   stand to mount it on the rail, and drags it and the screen
-   in stage two. The samples tray at the top left holds the
-   three concave samples (their focal lengths are the unknown
-   of the experiment, so the tray numbers them only). Image
-   position and sharpness come from ccvState alone, the same
-   virtual object formula the extraction uses. ---------- */
+/* ---------- Exp 85 flagship scene: a realistic optical bench
+   in a 720 x 500 workspace, drawn entirely with the shared
+   ORB_OPTICS_KIT from the shell (Optics Realism Batch 2; the
+   same equipment family as the Exp 83 pilot). One graduated
+   rail (0 to 100 cm, half centimetre steps) carries the fixed
+   illuminated arrow lamp (powered by the bench supply on the
+   bench top), the fixed auxiliary convex lens in its ring
+   mount at 28 cm with its f = 10 cm carrier plate, and the
+   ground-glass screen showing the inverted arrow with
+   layered-arrow blur. The learner drags the screen in stage
+   one to fix I1 by his own recording (its dashed marker and
+   engraved position stay on the bench), then taps the
+   biconcave lens waiting on its stand beside the bench to
+   mount it on the rail, and drags it and the screen in stage
+   two; the empty stand stays in the room. The foam-lined
+   samples case at the top left holds the three concave
+   samples as physical biconcave lenses in slots, numbered
+   only, because their focal length is the unknown of the
+   experiment (the fitted one's slot stands empty); the case
+   at the top right engraves the stage, the recorded I1 and
+   the live distances a and b. The sharpness readout is the
+   analog panel meter. Image position and sharpness come from
+   ccvState alone, the same virtual object formula the
+   extraction uses, at full precision. Scene drawing only:
+   hit areas, drag mapping, physics, gates and scoring live
+   outside this function and are untouched. ---------- */
 const CCV2={W:720,H:500,X0:40,PX:6.4,AXIS:208};
 function ccv2X(cm){return CCV2.X0+cm*CCV2.PX;}
 function ccv2SceneInner(b){
+  const OK=ORB_OPTICS_KIT,P="ccv2";
   const s=ccv2Smp(b),st=ccvState(s),AXIS=CCV2.AXIS;
   const sel=b.sel||"s";
-  let ticks="";
-  for(let cm=0;cm<=100;cm+=0.5){
-    const x=ccv2X(cm),is5=Math.abs(cm/5-Math.round(cm/5))<1e-9,is1=Math.abs(cm-Math.round(cm))<1e-9;
-    ticks+=`<line x1="${x.toFixed(1)}" y1="350" x2="${x.toFixed(1)}" y2="${is5?368:is1?362:357}" stroke="#5b6672" stroke-width="${is5?1.4:0.8}"/>`;
-    if(is5)ticks+=`<text x="${x.toFixed(1)}" y="394" text-anchor="middle" font-size="10.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${cm}</text>`;
-  }
+  const RAIL_Y=322,CARR_Y=300,STEM_Y=306;
+  const stage2=s.mounted&&s.i1!=null;
+  /* ----- concave samples case (top left): physical biconcave
+     lenses in foam slots, numbered only, because their focal
+     length is the unknown of the experiment. Row geometry is
+     unchanged: rows start at y=48, 28 apart, so the tap hit
+     areas in the builder land exactly as before. The fitted
+     sample's slot stands empty: its lens is either waiting on
+     the stand beside the bench or mounted on the rail. ----- */
   let trayRows="";
   for(let k=0;k<3;k++){
     const sm=b.samples[k],ry=48+k*28,fitted=k===b.sampleIx;
     const exS=ccvExtract(sm.runs,sm.F);
     const cnt=sm.runs.filter(r=>r.counted).length;
     const stat=fitted?T("قيد القياس الآن","IN USE NOW"):exS.ok?T("مكتملة ✓","COMPLETE ✓"):T("محسوبة ","COUNTED ")+cnt+"/4";
+    const statCol=fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1";
+    const glyph=fitted
+      ?`<ellipse cx="62" cy="${ry+13}" rx="9.5" ry="11.5" fill="none" stroke="#4a545f" stroke-width="1.4" stroke-dasharray="3 3"/>`
+      :OK.lens({p:P,x:62,y:ry+12,ry:11.5,rx:9.5,kind:"concave",tilt:false,shadow:false});
     trayRows+=`
-    <g opacity="${fitted?0.45:1}">
-      <circle cx="40" cy="${ry+13}" r="9.5" fill="#39424c" stroke="#14171b" stroke-width="1"/>
-      <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${k+1}</text>
-      <path d="M 62 ${ry+3} C 67 ${ry+8} 67 ${ry+18} 62 ${ry+23} C 57 ${ry+18} 57 ${ry+8} 62 ${ry+3} Z" fill="url(#ccv2Glass)" stroke="#0e1114" stroke-width="1"/>
-      <text x="78" y="${ry+17}" font-size="11" font-weight="700" fill="#e8eef4">${T("عدسة مقعرة","Concave lens")} ${k+1}</text>
-      <text x="196" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${fitted?"#7ee2a0":exS.ok?"#7ee2a0":"#8b96a1"}">${stat}</text>
-    </g>`;
+    <rect x="28" y="${ry+1}" width="292" height="25" rx="6" fill="#12151a" opacity=".72"/>
+    <rect x="28" y="${ry+1}" width="292" height="3" rx="1.5" fill="#ffffff" opacity=".05"/>
+    <circle cx="40" cy="${ry+13}" r="9.5" fill="url(#${P}-knob)" stroke="#0e1114" stroke-width="1"/>
+    <text x="40" y="${ry+17}" text-anchor="middle" font-size="11" font-weight="800" fill="#e8eef4">${k+1}</text>
+    ${glyph}
+    <text x="80" y="${ry+17}" font-size="11" font-weight="700" fill="#e8eef4">${T("عدسة مقعرة","Concave lens")} ${k+1}</text>
+    <circle cx="188" cy="${ry+13}" r="3.2" fill="${statCol}" stroke="#0e1114" stroke-width=".8"/>
+    <text x="197" y="${ry+17}" font-size="${fitted?10.5:9.5}" font-weight="${fitted?700:400}" fill="${statCol}">${stat}</text>`;
   }
   const ox=ccv2X(LAB_CCV.OBJ_X),cx=ccv2X(LAB_CCV.CVX_X),tipY=AXIS-56;
-  const stage2=s.mounted&&s.i1!=null;
   const sx=ccv2X(stage2?s.scr2:s.scr1);
   const i1TrueX=ccv2X(LAB_CCV.I1);
   const sharpNow=st.sharp;
   const dvNow=stage2?st.dv:st.dv1;
-  const sharpCol=stage2&&!st.real?"#d64545":Math.abs(dvNow)<=LAB_CCV.TOL?"#57c98a":Math.abs(dvNow)<=2?"#e0a83e":"#d64545";
-  /* ----- rays, images, markers ----- */
-  let rays="",imgOnScreen="",i1Mark="";
+  const sharpCol=stage2&&!st.real?"#e0483e":Math.abs(dvNow)<=LAB_CCV.TOL?"#57c98a":Math.abs(dvNow)<=2?"#e0a83e":"#e0483e";
+  /* ----- rays, images, markers (geometry unchanged; blur is the
+     kit screen's layered arrows, never a filter) ----- */
+  let rays="",i1Mark="",imgH=0,blur=0,screenReal=true;
+  const ray=(d,col,dash)=>`<path d="${d}" stroke="${col}" stroke-width="4" fill="none" opacity=".13" stroke-linecap="round"/><path d="${d}" stroke="${col}" stroke-width="1.6" fill="none" opacity=".88" stroke-linecap="round"${dash?' stroke-dasharray="5 4"':""}/>`;
   if(!stage2){
-    const blur=Math.min(5,Math.abs(st.dv1)*1.2);
-    const spread=1+Math.min(1.2,Math.abs(st.dv1)*0.10),ph=Math.min(118,56*spread);
-    rays=`<path d="M ${ox.toFixed(1)} ${tipY} L ${cx.toFixed(1)} ${tipY} L ${i1TrueX.toFixed(1)} ${AXIS+56}" stroke="#d64545" stroke-width="1.6" fill="none" opacity=".85"/>
-          <path d="M ${ox.toFixed(1)} ${tipY} L ${i1TrueX.toFixed(1)} ${AXIS+56}" stroke="#2b8fd6" stroke-width="1.6" fill="none" opacity=".85"/>`;
-    imgOnScreen=`<g filter="url(#ccv2Blur1)"><path d="M ${sx.toFixed(1)} ${(AXIS+ph).toFixed(1)} L ${sx.toFixed(1)} ${AXIS+7} M ${(sx-5).toFixed(1)} ${(AXIS+15).toFixed(1)} L ${sx.toFixed(1)} ${AXIS+5} L ${(sx+5).toFixed(1)} ${(AXIS+15).toFixed(1)}" stroke="#2b8fd6" stroke-width="3.2" fill="none" stroke-linecap="round"/></g>
-      <defs><filter id="ccv2Blur1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${blur.toFixed(1)}"/></filter></defs>`;
-    i1Mark=`<line x1="${i1TrueX.toFixed(1)}" y1="118" x2="${i1TrueX.toFixed(1)}" y2="326" stroke="#2b8fd6" stroke-width="1.2" stroke-dasharray="4 3" opacity=".55"/>
-      <text x="${i1TrueX.toFixed(1)}" y="110" text-anchor="middle" font-size="10" fill="#9fc3e8">I1</text>`;
+    imgH=56;
+    blur=Math.min(5,Math.abs(st.dv1)*1.2);
+    rays=ray(`M ${ox.toFixed(1)} ${tipY} L ${cx.toFixed(1)} ${tipY} L ${i1TrueX.toFixed(1)} ${AXIS+56}`,"#e0483e")
+        +ray(`M ${ox.toFixed(1)} ${tipY} L ${i1TrueX.toFixed(1)} ${AXIS+56}`,"#2b8fd6");
+    i1Mark=`<line x1="${i1TrueX.toFixed(1)}" y1="140" x2="${i1TrueX.toFixed(1)}" y2="326" stroke="#2b8fd6" stroke-width="1.2" stroke-dasharray="4 3" opacity=".55"/>`;
   }else{
     const lx=ccv2X(s.lens),i1x=ccv2X(s.i1);
     const yAtLens=tipY+(AXIS+56-tipY)*(s.lens-LAB_CCV.CVX_X)/(LAB_CCV.I1-LAB_CCV.CVX_X);
-    rays=`<path d="M ${ox.toFixed(1)} ${tipY} L ${cx.toFixed(1)} ${tipY} L ${lx.toFixed(1)} ${yAtLens.toFixed(1)}" stroke="#d64545" stroke-width="1.6" fill="none" opacity=".85"/>
-          <path d="M ${ox.toFixed(1)} ${tipY} L ${lx.toFixed(1)} ${yAtLens.toFixed(1)}" stroke="#2b8fd6" stroke-width="1.6" fill="none" opacity=".55"/>`;
+    rays=ray(`M ${ox.toFixed(1)} ${tipY} L ${cx.toFixed(1)} ${tipY} L ${lx.toFixed(1)} ${yAtLens.toFixed(1)}`,"#e0483e")
+        +ray(`M ${ox.toFixed(1)} ${tipY} L ${lx.toFixed(1)} ${yAtLens.toFixed(1)}`,"#2b8fd6");
     if(st.real&&!st.offBench){
-      const imgH=Math.min(118,56*st.bt/st.a),i2x=ccv2X(s.lens+st.bt),i2tipY=AXIS+imgH;
-      rays+=`<path d="M ${lx.toFixed(1)} ${yAtLens.toFixed(1)} L ${i2x.toFixed(1)} ${i2tipY.toFixed(1)}" stroke="#d64545" stroke-width="1.6" fill="none" opacity=".85"/>`;
-      const blur=Math.min(5,Math.abs(st.dv)*1.2);
-      const spread=1+Math.min(1.2,Math.abs(st.dv)*0.10),ph=Math.min(126,imgH*spread);
-      imgOnScreen=`<g filter="url(#ccv2Blur2)"><path d="M ${sx.toFixed(1)} ${(AXIS+ph).toFixed(1)} L ${sx.toFixed(1)} ${AXIS+7} M ${(sx-5).toFixed(1)} ${(AXIS+15).toFixed(1)} L ${sx.toFixed(1)} ${AXIS+5} L ${(sx+5).toFixed(1)} ${(AXIS+15).toFixed(1)}" stroke="#2b8fd6" stroke-width="3.2" fill="none" stroke-linecap="round"/></g>
-        <defs><filter id="ccv2Blur2" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${blur.toFixed(1)}"/></filter></defs>`;
+      imgH=Math.min(118,56*st.bt/st.a);
+      const i2x=ccv2X(s.lens+st.bt),i2tipY=AXIS+imgH;
+      rays+=ray(`M ${lx.toFixed(1)} ${yAtLens.toFixed(1)} L ${i2x.toFixed(1)} ${i2tipY.toFixed(1)}`,"#e0483e");
+      blur=Math.min(5,Math.abs(st.dv)*1.2);
     }else if(st.real&&st.offBench){
-      rays+=`<path d="M ${lx.toFixed(1)} ${yAtLens.toFixed(1)} L 690 ${(yAtLens+30).toFixed(1)}" stroke="#d64545" stroke-width="1.5" fill="none" stroke-dasharray="5 4" opacity=".8"/>`;
-      imgOnScreen=`<ellipse cx="${sx.toFixed(1)}" cy="${AXIS}" rx="5" ry="30" fill="#e8a33d" opacity="0.20"/>`;
+      screenReal=false;
+      rays+=ray(`M ${lx.toFixed(1)} ${yAtLens.toFixed(1)} L 690 ${(yAtLens+30).toFixed(1)}`,"#e0483e",1);
     }else{
-      rays+=`<path d="M ${lx.toFixed(1)} ${yAtLens.toFixed(1)} L 690 ${Math.max(120,yAtLens-34).toFixed(1)}" stroke="#d64545" stroke-width="1.5" fill="none" stroke-dasharray="5 4" opacity=".8"/>
-             <path d="M ${lx.toFixed(1)} ${yAtLens.toFixed(1)} L ${i1x.toFixed(1)} ${AXIS+56}" stroke="#d64545" stroke-width="1" fill="none" stroke-dasharray="2 4" opacity=".55"/>`;
-      imgOnScreen=`<ellipse cx="${sx.toFixed(1)}" cy="${AXIS}" rx="5" ry="30" fill="#e8a33d" opacity="0.20"/>`;
+      screenReal=false;
+      rays+=ray(`M ${lx.toFixed(1)} ${yAtLens.toFixed(1)} L 690 ${Math.max(120,yAtLens-34).toFixed(1)}`,"#e0483e",1)
+           +ray(`M ${lx.toFixed(1)} ${yAtLens.toFixed(1)} L ${i1x.toFixed(1)} ${AXIS+56}`,"#e0483e",1);
     }
-    i1Mark=`<line x1="${i1x.toFixed(1)}" y1="118" x2="${i1x.toFixed(1)}" y2="326" stroke="#2b8fd6" stroke-width="1.2" stroke-dasharray="4 3" opacity=".7"/>
-      <text x="${i1x.toFixed(1)}" y="110" text-anchor="middle" font-size="10" fill="#9fc3e8">I1 · ${ccvFmt(s.i1)} cm</text>`;
+    i1Mark=`<line x1="${i1x.toFixed(1)}" y1="140" x2="${i1x.toFixed(1)}" y2="326" stroke="#2b8fd6" stroke-width="1.2" stroke-dasharray="4 3" opacity=".7"/>`;
   }
-  /* ----- the concave lens: on the rail, or waiting on its stand ----- */
-  let ccvLensSVG="";
+  const i1TagX=stage2?ccv2X(s.i1):i1TrueX;
+  const i1Tag=`<g><rect x="${(i1TagX-17).toFixed(1)}" y="120" width="34" height="16" rx="4" fill="#14181d" stroke="#2b8fd6" stroke-width="1"/><text x="${i1TagX.toFixed(1)}" y="132" text-anchor="middle" font-size="10" font-weight="800" fill="#9fc3e8">I1</text></g>`;
+  /* ----- stage panel (top right): three engraved readout rows
+     in the equipment case. Stage one names the fixed auxiliary
+     lens; once I1 is fixed by the learner's own recording its
+     position is engraved here, and stage two adds the live
+     virtual-object distance a and image distance b. ----- */
+  const infoRow=(y,text,col)=>`<g><rect x="564" y="${y}" width="124" height="20" rx="4" fill="#14181d" stroke="#3c454f" stroke-width="1"/><rect x="565.5" y="${y+1.5}" width="121" height="3" rx="1.5" fill="#ffffff" opacity=".06"/><text x="626" y="${y+14}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${col||"#d7dee6"}">${text}</text></g>`;
+  const stageTitle=stage2?T("المرحلة الثانية","STAGE TWO"):s.i1!=null?T("I1 مثبّتة بقراءتك","I1 FIXED BY YOU"):T("المرحلة الأولى","STAGE ONE");
+  const stageInfo=stage2
+    ?infoRow(50,"I1 = "+ccvFmt(s.i1)+" cm","#9fc3e8")+infoRow(74,"a = "+ccvFmt(st.a)+" cm")+infoRow(98,"b = "+ccvFmt(st.bdist)+" cm")
+    :s.i1!=null
+    ?infoRow(50,"I1 = "+ccvFmt(s.i1)+" cm","#9fc3e8")+infoRow(74,T("ركّب العدسة المقعرة","MOUNT THE CONCAVE"),"#7ee2a0")+infoRow(98,T("اضغطها على حاملها","TAP IT ON ITS STAND"),"#8b96a1")
+    :infoRow(50,T("الصورة الأولى I1","FIRST IMAGE I1"))+infoRow(74,T("غير مثبّتة بعد","NOT FIXED YET"),"#e0a83e")+infoRow(98,"AUX f = "+LAB_CCV.FCVX+" cm","#8b96a1");
+  const meterFoot=stage2&&!st.real?T("لا صورة حقيقية","NO REAL IMAGE")
+    :stage2?"I2 · a="+ccvFmt(st.a)+"cm"
+    :s.i1!=null?"I1 = "+ccvFmt(s.i1)+" cm"
+    :T("الصورة الأولى I1","FIRST IMAGE I1");
+  const meterFootCol=stage2&&!st.real?"#e08a8a":"#aeb9c4";
+  /* ----- the concave lens: mounted on the rail in stage two, or
+     waiting on its stand beside the bench. The stand itself
+     stays in the room either way, empty once the lens is
+     mounted, and the screen carrier passes in front of it.
+     Stand geometry keeps the builder's tap hit area
+     (x=592..672, y=215..420) exactly where it was. ----- */
+  let ccvLensSVG="",standLabels="";
   if(stage2){
     const lx=ccv2X(s.lens);
-    ccvLensSVG=`
-   ${sel==="l"?`<rect x="${(lx-31).toFixed(1)}" y="118" width="62" height="216" rx="8" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
-   <g>
-     <rect x="${(lx-19).toFixed(1)}" y="306" width="38" height="26" rx="4" fill="url(#ccv2Steel)" stroke="#0e1114" stroke-width="1.1"/>
-     <rect x="${(lx-3).toFixed(1)}" y="272" width="6" height="36" fill="url(#ccv2Steel)" stroke="#0e1114" stroke-width=".8"/>
-     <path d="M ${lx.toFixed(1)} 146 C ${(lx+11).toFixed(1)} 168 ${(lx+11).toFixed(1)} 248 ${lx.toFixed(1)} 270 C ${(lx-11).toFixed(1)} 248 ${(lx-11).toFixed(1)} 168 ${lx.toFixed(1)} 146 Z" fill="url(#ccv2Glass)" stroke="#0e1114" stroke-width="1.6"/>
-     <path d="M ${(lx-8).toFixed(1)} 138 L ${lx.toFixed(1)} 147 L ${(lx+8).toFixed(1)} 138" fill="none" stroke="#cfd8e0" stroke-width="2"/>
-     <path d="M ${(lx-8).toFixed(1)} 278 L ${lx.toFixed(1)} 269 L ${(lx+8).toFixed(1)} 278" fill="none" stroke="#cfd8e0" stroke-width="2"/>
-     <rect x="${(lx-50).toFixed(1)}" y="284" width="100" height="17" rx="4" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
-     <text x="${lx.toFixed(1)}" y="296" text-anchor="middle" font-size="9.5" font-weight="700" fill="#e8eef4">${T("عدسة مقعرة","CONCAVE LENS")} ${b.sampleIx+1}</text>
-   </g>`;
+    ccvLensSVG=OK.lens({p:P,x:lx,y:AXIS,ry:72,rx:22,kind:"concave",stemY:STEM_Y,rot:s.lens*14});
   }else{
     const wx=632,ready=s.i1!=null;
-    ccvLensSVG=`
-   <g>
-     <rect x="${wx-34}" y="404" width="68" height="10" rx="3" fill="url(#ccv2Steel)" stroke="#0e1114" stroke-width="1"/>
-     <rect x="${wx-3}" y="330" width="6" height="76" fill="url(#ccv2Steel)" stroke="#0e1114" stroke-width=".8"/>
-     <path d="M ${wx} 252 C ${wx+10} 270 ${wx+10} 306 ${wx} 324 C ${wx-10} 306 ${wx-10} 270 ${wx} 252 Z" fill="url(#ccv2Glass)" stroke="#0e1114" stroke-width="1.5" ${ready?"":'opacity=".75"'}/>
-     <path d="M ${wx-7} 245 L ${wx} 253 L ${wx+7} 245" fill="none" stroke="#cfd8e0" stroke-width="1.8"/>
-     <path d="M ${wx-7} 331 L ${wx} 323 L ${wx+7} 331" fill="none" stroke="#cfd8e0" stroke-width="1.8"/>
-     <text x="${wx}" y="224" text-anchor="middle" font-size="9.5" font-weight="700" fill="#e8eef4">${T("العدسة المقعرة ","CONCAVE LENS ")}${b.sampleIx+1}</text>
-     <text x="${wx}" y="238" text-anchor="middle" font-size="9" fill="${ready?"#7ee2a0":"#8b96a1"}">${ready?T("اضغط لتركيبها على المنصة","TAP TO MOUNT IT"):T("سجّل موضع I1 أولًا","RECORD I1 FIRST")}</text>
-   </g>`;
+    ccvLensSVG=OK.lens({p:P,x:wx,y:288,ry:36,rx:14,kind:"concave",stemY:404,tilt:false,shadow:false});
+    standLabels=`<text x="${wx}" y="224" text-anchor="middle" font-size="9.5" font-weight="700" fill="#c7d2dc">${T("العدسة المقعرة ","CONCAVE LENS ")}${b.sampleIx+1}</text>
+     <text x="${wx}" y="238" text-anchor="middle" font-size="9" font-weight="700" fill="${ready?"#7ee2a0":"#8b96a1"}">${ready?T("اضغط لتركيبها على المنصة","TAP TO MOUNT IT"):T("سجّل موضع I1 أولًا","RECORD I1 FIRST")}</text>`;
   }
-  const tag=(x,y,top,bot)=>`<g><rect x="${(x-40).toFixed(1)}" y="${y}" width="80" height="34" rx="6" fill="#14181d" stroke="#3c454f" stroke-width="1"/><text x="${x.toFixed(1)}" y="${y+14}" text-anchor="middle" font-size="9.5" fill="#9fb0bd">${top}</text><text x="${x.toFixed(1)}" y="${y+29}" text-anchor="middle" font-size="12" font-weight="700" fill="#e8eef4" dir="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">${bot}</text></g>`;
+  const standSVG=`
+   <g>
+     ${OK.shadow(632,418,42,.32)}
+     <rect x="598" y="404" width="68" height="10" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1.1"/>
+     ${stage2?OK.stem({p:P,x:632,y0:330,y1:404})+`<rect x="620" y="322" width="24" height="9" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>`:""}
+   </g>`;
+  /* Position readout plates on the bench top, clamped so they
+     never cover the power supply or leave the scene, each with a
+     leader line up to its carrier index mark (the Exp 83 family
+     treatment). */
+  const clamp=(v,a,b2)=>Math.max(a,Math.min(b2,v));
+  const tag=(cx2,y,top,bot)=>{
+    const px=clamp(cx2,196,640);
+    return `<line x1="${px}" y1="${y}" x2="${cx2.toFixed(1)}" y2="386" stroke="#7d8894" stroke-width="1" stroke-dasharray="3 3" opacity=".65"/>
+    ${OK.shadow(px,y+37,42,.32)}
+    <g><rect x="${px-40}" y="${y}" width="80" height="34" rx="5" fill="url(#${P}-case)" stroke="#0e1114" stroke-width="1.1"/>
+    <text x="${px}" y="${y+14}" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing=".8" fill="#9fb0bd">${top}</text>
+    <text x="${px}" y="${y+29}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#e8eef4" dir="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">${bot}</text></g>`;
+  };
+  const tagS=(cx2,y,top,bot)=>{
+    const px=clamp(cx2,80,640);
+    return `<line x1="${px}" y1="${y}" x2="${cx2.toFixed(1)}" y2="386" stroke="#7d8894" stroke-width="1" stroke-dasharray="3 3" opacity=".65"/>
+    ${OK.shadow(px,y+37,42,.32)}
+    <g><rect x="${px-40}" y="${y}" width="80" height="34" rx="5" fill="url(#${P}-case)" stroke="#0e1114" stroke-width="1.1"/>
+    <text x="${px}" y="${y+14}" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing=".8" fill="#9fb0bd">${top}</text>
+    <text x="${px}" y="${y+29}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#e8eef4" dir="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">${bot}</text></g>`;
+  };
+  const lensBadge=stage2?`<g><circle cx="${(ccv2X(s.lens)-12).toFixed(1)}" cy="${CARR_Y+22}" r="9" fill="url(#${P}-knob)" stroke="#0e1114" stroke-width="1"/><text x="${(ccv2X(s.lens)-12).toFixed(1)}" y="${CARR_Y+26}" text-anchor="middle" font-size="10" font-weight="800" fill="#e8eef4">${b.sampleIx+1}</text></g>`:"";
   return `
-   <defs>
-    <linearGradient id="ccv2Bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#1a1e24"/></linearGradient>
-    <linearGradient id="ccv2Steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb8c2"/><stop offset=".5" stop-color="#78828d"/><stop offset="1" stop-color="#59636e"/></linearGradient>
-    <linearGradient id="ccv2Rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d7784"/><stop offset=".35" stop-color="#454e59"/><stop offset="1" stop-color="#2c333c"/></linearGradient>
-    <linearGradient id="ccv2Glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9fc6de" stop-opacity=".55"/><stop offset=".5" stop-color="#dceef8" stop-opacity=".85"/><stop offset="1" stop-color="#9fc6de" stop-opacity=".55"/></linearGradient>
-    <linearGradient id="ccv2Screen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dfe5ea"/><stop offset=".5" stop-color="#f4f7f9"/><stop offset="1" stop-color="#c9d2da"/></linearGradient>
-   </defs>
-   <rect x="0" y="0" width="720" height="500" fill="url(#ccv2Bg)"/>
-   <rect x="0" y="400" width="720" height="100" fill="#22262c"/>
-   <rect x="0" y="400" width="720" height="4" fill="#39414b"/>
-   <ellipse cx="360" cy="352" rx="330" ry="7" fill="#000" opacity=".30"/>
-   <g>
-    <rect x="20" y="18" width="308" height="120" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <rect x="23" y="21" width="302" height="114" rx="8" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
-    <text x="174" y="38" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.2" fill="#9fb0bd">${T("عينات العدسة المقعرة","CONCAVE LENS SAMPLES")}</text>
-    ${trayRows}
-   </g>
-   <g>
-    <rect x="496" y="18" width="204" height="64" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="508" y="38" font-size="10" font-weight="700" fill="#9fb0bd">${stage2?T("المرحلة الثانية: العدسة مركّبة","STAGE TWO: LENS MOUNTED"):s.i1!=null?T("I1 مثبّتة بقراءتك","I1 FIXED BY YOUR RECORDING"):T("المرحلة الأولى: تثبيت I1","STAGE ONE: FIXING I1")}</text>
-    <text x="508" y="56" font-size="9.5" fill="#8b96a1">${s.i1!=null?("I1 = "+ccvFmt(s.i1)+" cm")+T(" · بعد العدسة المقعرة مجهول"," · the concave f is unknown"):T("العدسة المحدبة المساعدة: f = 10 cm عند 28 cm","Auxiliary convex: f = 10 cm at 28 cm")}</text>
-    <text x="508" y="72" font-size="9.5" fill="#8b96a1">${stage2?T("a من العدسة إلى I1 · b منها إلى I2","a: lens to I1 · b: lens to I2"):T("حرّك الشاشة حتى تحتد الصورة الأولى ثم سجّلها","Sharpen I1 on the screen, then record it")}</text>
-   </g>
-   <g>
-    <rect x="340" y="18" width="144" height="64" rx="10" fill="#242a31" stroke="#14171b" stroke-width="1.3"/>
-    <text x="350" y="38" font-size="10" font-weight="700" fill="#9fb0bd">${T("حدة الصورة","SHARPNESS")}</text>
-    <rect x="350" y="46" width="86" height="10" rx="5" fill="#171b20" stroke="#4a545f" stroke-width="1"/>
-    <rect x="350" y="46" width="${(86*sharpNow/100).toFixed(1)}" height="10" rx="5" fill="${sharpCol}"/>
-    <text x="442" y="55" font-size="12" font-weight="700" fill="#e8eef4" dir="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">${sharpNow} %</text>
-    <text x="350" y="74" font-size="9.5" fill="${stage2&&!st.real?"#e08a8a":"#8b96a1"}">${stage2&&!st.real?T("لا صورة حقيقية عند هذا الموضع","NO REAL IMAGE AT THIS PLACEMENT"):stage2?T("الصورة الثانية I2 على الشاشة","Second image I2 on the screen"):T("الصورة الأولى I1 على الشاشة","First image I1 on the screen")}</text>
-   </g>
-   <line x1="44" y1="${AXIS}" x2="676" y2="${AXIS}" stroke="#7d8894" stroke-width="1" stroke-dasharray="7 5" opacity=".6"/>
+   ${OK.defs(P)}
+   <rect x="0" y="0" width="720" height="500" fill="url(#${P}-wall)"/>
+   <ellipse cx="360" cy="238" rx="350" ry="196" fill="url(#${P}-pool)"/>
+   <line x1="180" y1="0" x2="180" y2="392" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <line x1="540" y1="0" x2="540" y2="392" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
+   <rect x="0" y="392" width="720" height="108" fill="url(#${P}-bench)"/>
+   <rect x="0" y="392" width="720" height="3" fill="#59636e" opacity=".7"/>
+   ${OK.equipCase({p:P,x:20,y:18,w:308,h:120,title:T("عينات العدسة المقعرة","CONCAVE LENS SAMPLES")})}
+   ${trayRows}
+   ${OK.meter({p:P,x:340,y:18,w:200,h:120,value:sharpNow,
+     label:T("حدة الصورة على الشاشة","IMAGE SHARPNESS"),
+     zones:[[0,66,"#c94f4f"],[67,91,"#e0a83e"],[92,100,"#57c98a"]],
+     digital:sharpNow+" %",digCol:sharpCol,
+     foot:meterFoot,footCol:meterFootCol})}
+   ${OK.equipCase({p:P,x:552,y:18,w:148,h:120,title:stageTitle})}
+   ${stageInfo}
+   ${standSVG}
+   ${stage2?"":ccvLensSVG}
+   <line x1="44" y1="${AXIS}" x2="676" y2="${AXIS}" stroke="#7d8894" stroke-width="1" stroke-dasharray="7 5" opacity=".55"/>
    ${rays}
    ${i1Mark}
-   <g>
-     <rect x="${(cx-19).toFixed(1)}" y="306" width="38" height="26" rx="4" fill="url(#ccv2Steel)" stroke="#0e1114" stroke-width="1.1"/>
-     <rect x="${(cx-3).toFixed(1)}" y="272" width="6" height="36" fill="url(#ccv2Steel)" stroke="#0e1114" stroke-width=".8"/>
-     <path d="M ${cx.toFixed(1)} 146 C ${(cx-13).toFixed(1)} 168 ${(cx-13).toFixed(1)} 248 ${cx.toFixed(1)} 270 C ${(cx+13).toFixed(1)} 248 ${(cx+13).toFixed(1)} 168 ${cx.toFixed(1)} 146 Z" fill="url(#ccv2Glass)" stroke="#0e1114" stroke-width="1.6"/>
-     <path d="M ${(cx-8).toFixed(1)} 138 L ${cx.toFixed(1)} 129 L ${(cx+8).toFixed(1)} 138" fill="none" stroke="#cfd8e0" stroke-width="2"/>
-     <path d="M ${(cx-8).toFixed(1)} 278 L ${cx.toFixed(1)} 287 L ${(cx+8).toFixed(1)} 278" fill="none" stroke="#cfd8e0" stroke-width="2"/>
-     <rect x="${(cx-56).toFixed(1)}" y="284" width="112" height="17" rx="4" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
-     <text x="${cx.toFixed(1)}" y="296" text-anchor="middle" font-size="9.5" font-weight="700" fill="#e8eef4">${T("محدبة مساعدة","AUX. CONVEX")} · f = ${LAB_CCV.FCVX} cm</text>
-   </g>
-   ${ccvLensSVG}
-   <g>
-     <rect x="${(ox-19).toFixed(1)}" y="306" width="38" height="26" rx="4" fill="url(#ccv2Steel)" stroke="#0e1114" stroke-width="1.1"/>
-     <rect x="${(ox-3).toFixed(1)}" y="196" width="6" height="112" fill="url(#ccv2Steel)" stroke="#0e1114" stroke-width=".8"/>
-     <rect x="${(ox-13).toFixed(1)}" y="140" width="26" height="62" rx="4" fill="#20262d" stroke="#0e1114" stroke-width="1.1"/>
-     <circle cx="${ox.toFixed(1)}" cy="171" r="13" fill="#f0b93e" opacity=".28"/>
-     <path d="M ${ox.toFixed(1)} ${AXIS} L ${ox.toFixed(1)} ${tipY+7} M ${(ox-5.5).toFixed(1)} ${tipY+15} L ${ox.toFixed(1)} ${tipY+5} L ${(ox+5.5).toFixed(1)} ${tipY+15}" stroke="#f5b93f" stroke-width="3.6" fill="none" stroke-linecap="round"/>
-     <circle cx="${ox.toFixed(1)}" cy="${tipY+24}" r="3.2" fill="#f5b93f"/>
-   </g>
-   ${sel==="s"?`<rect x="${(sx-31).toFixed(1)}" y="118" width="62" height="216" rx="8" fill="none" stroke="#f0b93e" stroke-width="2" stroke-dasharray="6 4"/>`:""}
-   <g>
-     <rect x="${(sx-19).toFixed(1)}" y="306" width="38" height="26" rx="4" fill="url(#ccv2Steel)" stroke="#0e1114" stroke-width="1.1"/>
-     <rect x="${(sx-3).toFixed(1)}" y="280" width="6" height="28" fill="url(#ccv2Steel)" stroke="#0e1114" stroke-width=".8"/>
-     <rect x="${(sx-9).toFixed(1)}" y="138" width="18" height="146" rx="3" fill="url(#ccv2Screen)" stroke="#0e1114" stroke-width="1.4"/>
-     ${imgOnScreen}
-   </g>
-   <rect x="32" y="326" width="656" height="20" rx="4" fill="url(#ccv2Rail)" stroke="#10131a" stroke-width="1.2"/>
-   <rect x="32" y="350" width="656" height="28" fill="#313943" stroke="#10131a" stroke-width="1"/>
-   ${ticks}
-   ${tag(sx,410,T("الشاشة","SCREEN"),ccvFmt(stage2?s.scr2:s.scr1)+" cm")}
-   ${stage2?tag(ccv2X(s.lens),452,T("العدسة المقعرة","CONCAVE LENS"),ccvFmt(s.lens)+" cm"):""}`;
+   ${OK.lens({p:P,x:cx,y:AXIS,ry:72,rx:22,stemY:STEM_Y,rot:30})}
+   ${stage2?ccvLensSVG:""}
+   ${OK.lamp({p:P,x:ox,y:AXIS,axisY:AXIS,arrowH:56,on:true,stemY:STEM_Y,label:"6 V"})}
+   ${OK.screen({p:P,x:sx,y:AXIS,axisY:AXIS,stemY:STEM_Y,real:screenReal,imgH:imgH,blur:blur})}
+   ${i1Tag}
+   ${standLabels}
+   ${OK.rail({p:P,x0:18,x1:706,y:RAIL_Y,h:56,scale:{cm0:CCV2.X0,px:CCV2.PX,from:0,to:100,step:0.5}})}
+   ${OK.carrier({p:P,x:ox,y:CARR_Y,indexCol:"#aeb9c4",screwRot:40})}
+   ${OK.carrier({p:P,x:cx,y:CARR_Y,w:56,indexCol:"#aeb9c4",screwRot:65})}
+   ${OK.plate({x:cx-10,y:CARR_Y+24,w:60,h:16,label:"f = "+LAB_CCV.FCVX+" cm",fs:9})}
+   ${stage2?OK.carrier({p:P,x:ccv2X(s.lens),y:CARR_Y,w:44,selected:sel==="l",hlH:160,screwRot:s.lens*14}):""}
+   ${lensBadge}
+   ${OK.carrier({p:P,x:sx,y:CARR_Y,selected:sel==="s",hlH:160,screwRot:(stage2?s.scr2:s.scr1)*14})}
+   ${OK.cable({x1:ox-20,y1:278,x2:112,y2:406,sag:26})}
+   ${OK.psu({p:P,x:16,y:404,w:124,h:74,on:true,label:"DC 6 V"})}
+   <circle cx="112" cy="405" r="4.5" fill="#0c0e11" stroke="#39414b" stroke-width="1.2"/>
+   ${tag(sx,404,T("الشاشة","SCREEN"),ccvFmt(stage2?s.scr2:s.scr1)+" cm")}
+   ${stage2?tagS(ccv2X(s.lens),446,T("المقعرة","CONCAVE"),ccvFmt(s.lens)+" cm"):""}`;
 }
 
 /* ---------- Exp 85 bench builder ---------- */
@@ -551,7 +583,12 @@ function paintCcvData(session){
   /* ----- graph and extraction below the workspace ----- */
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} — ${T("العدسة المقعرة ","The concave lens ")}${b.sampleIx+1}${T(" : البعد البؤري مجهول ويُستخرج من قياساتك"," : the focal length is unknown and is extracted from your measurements")}</h3>`;
   if(ex.pts&&ex.pts.length>=1){
-    const fit={slope:1,inter:ex.inter};
+    /* The intercept is the mean offset of the counted points
+       (exactly what the extraction averages once its gates
+       pass); computing it here keeps the drawn line real from
+       the first counted run, instead of feeding the plot an
+       undefined intercept and a NaN line on every repaint. */
+    const fit={slope:1,inter:ex.inter!=null?ex.inter:ex.pts.reduce((sm2,p)=>sm2+(p.y-p.x),0)/ex.pts.length};
     out+=labPlot12(ex.pts.map(p=>({x:p.x,y:p.y})),{prefix:"cvG",aria:T("رسم مقلوب بعد الصورة ضد مقلوب بعد الجسم التقديري من قياساتك","Graph of the reciprocal of the image distance against the reciprocal of the virtual object distance from your measurements"),xTitle:T("مقلوب بعد الجسم التقديري 1/a (cm⁻¹)","Reciprocal virtual object distance 1/a (cm⁻¹)"),yTitle:T("مقلوب بعد الصورة 1/b (cm⁻¹)","Reciprocal image distance 1/b (cm⁻¹)"),xMin:0,yMin:0,fit:fit,xFmt:v=>v.toFixed(3),yFmt:v=>v.toFixed(3)});
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قياساتك أنت، والخط مرسوم بالميل الذي تفرضه المعادلة نفسها، الواحد الصحيح، مارًا بمتوسط إزاحات نقاطك، فتقاطعه مع محور مقلوب بعد الصورة هو مقلوب البعد البؤري السالب.","Every point is a counted run from your own measurements, and the line is drawn with the slope the equation itself imposes, exactly one, passing through the mean of the offsets of your points, so its intercept on the reciprocal image axis is the reciprocal of the negative focal length.")}</p>`;
   }
