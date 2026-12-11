@@ -350,11 +350,32 @@ function buildRidxBench(session){
     }
     const rr=q("#ridxRefocusRow");
     if(rr)rr.style.display=sm.sRec&&!session.finished?"":"none";
+    /* Stage card text (Optics perfection pass, batch 2): three
+       short lines only, the same composition the Exp 83 and 62
+       stage cards ship: the current step, what is recorded so
+       far, and what comes next. Every value still comes from
+       ridxState and ridxExtract over the same live bench state;
+       only the text composition changed, no gate, reading or
+       extraction is touched. */
     const stx=q("#ridxState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :sm.bRec==null?T("العينة قيد القياس: "+T(LAB_RIDX.LIQ[sm.liq].ar,LAB_RIDX.LIQ[sm.liq].en)+"، العينة "+(b.ix+1)+" من 3. المرحلة الأولى: الخزان فارغ، والمجهر عند القراءة "+ridxFmt(sm.m)+" cm على مقياسه، وحدة تركيزه على علامة القاع الآن "+st.sharp+" بالمئة. لم تُسجَّل قراءة القاع B لهذه العينة بعد: اسحب العربة بيدك حتى تحتد العلامة، ثم اضغط زر تسجيل قراءة القاع B. العينات المكتملة "+done+" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن.","The sample in use: "+T(LAB_RIDX.LIQ[sm.liq].ar,LAB_RIDX.LIQ[sm.liq].en)+", sample "+(b.ix+1)+" of 3. Phase one: the tank is empty, the microscope stands at the reading "+ridxFmt(sm.m)+" cm on its scale, and its focus sharpness on the bottom mark now is "+st.sharp+" percent. The bottom reading B of this sample is not recorded yet: drag the carriage by your hand until the mark sharpens, then press the \"Record the bottom reading B\" button. Completed samples "+done+" of 3, and the sample adopted at the finish is the one in use now.")
-      :T("العينة قيد القياس: "+T(LAB_RIDX.LIQ[sm.liq].ar,LAB_RIDX.LIQ[sm.liq].en)+"، وقراءة قاعها B ثبتت عند "+ridxFmt(sm.bRec)+" cm، وعمق الصب الحالي "+ridxFmt1(sm.depth)+" cm، والمجهر عند القراءة "+ridxFmt(sm.m)+" cm، وهدف التركيز الحالي هو "+(st.kind==="surface"?T("سطح السائل","the surface of the liquid"):T("صورة العلامة المرتفعة","the raised image of the mark"))+" وحدته الآن "+st.sharp+" بالمئة. قياسات هذه العينة المحسوبة "+ex.gates.counted+" من "+LAB_RIDX.RUNS+" مطلوبة عند أعماق مختلفة. العينات المكتملة "+done+" من 3، والعينة المعتمدة عند الإنهاء هي قيد القياس الآن.","The sample in use: "+T(LAB_RIDX.LIQ[sm.liq].ar,LAB_RIDX.LIQ[sm.liq].en)+", its bottom reading B fixed at "+ridxFmt(sm.bRec)+" cm, the current poured depth "+ridxFmt1(sm.depth)+" cm, the microscope stands at the reading "+ridxFmt(sm.m)+" cm, the current focus target is "+(st.kind==="surface"?"the surface of the liquid":"the raised image of the mark")+" and its sharpness now is "+st.sharp+" percent. Counted runs of this sample "+ex.gates.counted+" of "+LAB_RIDX.RUNS+" required at distinct depths. Completed samples "+done+" of 3, and the sample adopted at the finish is the one in use now.");
+    if(stx){
+      if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
+      else{
+        const step86=sm.bRec==null?T("الخطوة: ركّز على علامة القاع في الخزان الفارغ (الحدة الآن "+st.sharp+"٪) واضغط زر تسجيل قراءة القاع B.","Step: focus on the bottom mark in the empty tank (sharpness now "+st.sharp+"%) and press the record bottom reading B button.")
+          :sm.sRec==null?(sm.depth<=0?T("الخطوة: اسكب السائل بسحب سطحه داخل الخزان إلى عمق لا يقل عن 2.5 cm.","Step: pour the liquid by dragging its surface inside the tank to a depth of at least 2.5 cm.")
+            :T("الخطوة: ركّز على سطح السائل عند عمق "+ridxFmt1(sm.depth)+" cm (الحدة الآن "+st.sharp+"٪) وسجّل S.","Step: focus on the surface of the liquid at a depth of "+ridxFmt1(sm.depth)+" cm (sharpness now "+st.sharp+"%) and record S."))
+          :T("الخطوة: ركّز نزولًا على صورة العلامة المرتفعة (الحدة الآن "+st.sharp+"٪) وسجّل I لإتمام القياس.","Step: focus down onto the raised image of the mark (sharpness now "+st.sharp+"%) and record I to complete the run.");
+        const rec86=T("اتسجل: ","Recorded: ")+T("عينة ","sample ")+T(LAB_RIDX.LIQ[sm.liq].ar,LAB_RIDX.LIQ[sm.liq].en)
+          +T(" · قراءة القاع B "," · bottom reading B ")+(sm.bRec==null?T("لسه","pending"):ridxFmt(sm.bRec)+" cm")
+          +T(" · قياسات محسوبة "," · counted runs ")+ex.gates.counted+"/"+LAB_RIDX.RUNS
+          +T(" عند أعماق مختلفة "," at distinct depths ")+ex.gates.distinct
+          +T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+        const nxt86=ex.ok?T("افتح لوحة الرسم واضغط زر الإنهاء.","Open the graph panel and press the finish button.")
+          :sm.bRec==null?T("بعد تسجيل B يبدأ الصب والقياسات.","After B is recorded, the pouring and the runs begin.")
+          :T("أكمل خمسة قياسات محسوبة عند خمسة أعماق مختلفة.","Complete five counted runs at five different depths.");
+        stx.textContent=step86+"\n"+rec86+"\n"+T("اللي جاي: ","Next: ")+nxt86;
+      }
+    }
   };
   const paintAll=()=>{paintScene();paintState();paintRidxData(session);};
   session._ridxPaint=paintAll;

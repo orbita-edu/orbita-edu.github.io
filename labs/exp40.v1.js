@@ -371,10 +371,35 @@ function buildPl40Bench(session){
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
       :b.task==="grid"?T("تسجيل الحكم على اتجاه الشبكة الواقف","Record the verdict for the standing grid orientation")
       :T("تسجيل هذه الزاوية وقراءتها","Record this angle and its reading");
+    /* Stage card text (Optics perfection pass, batch 2): three
+       short lines only, the same composition the Exp 83 and 62
+       stage cards ship: the current step, what is recorded so
+       far, and what comes next. Every value still comes from
+       the same live bench state; only the text composition
+       changed, no gate, reading or extraction is touched. */
     const stx=q("#mzState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("الإعداد قيد القياس: إعداد المصباح ","The configuration in use: lamp configuration ")+cfgNames[b.ix||0]+T(" من 3 على الصينية، وشدته عند صفر درجة غير معلنة وستقيسها أنت. المصباح "," of 3 on the tray, its zero degree intensity unstated and you will measure it yourself. The lamp is ")+(b.power?T("يعمل، والمحلّل واقف عند ","on, the analyzer stands at ")+(b.th||0)+"°"+T(" ومقياس الإضاءة يقرأ "," and the light meter reads ")+polI(cfg,b.th||0)+" lux":T("مطفأ: لا ضوء ولا قراءة ولا تسجيل حتى تشغّله بضغط جسمه في المشهد","off: no light, no reading and no recording until you switch it on by tapping its body in the scene"))+T(". شبكة الأسلاك واقفة عند ",". The wire grid stands at ")+(b.gang||0)+"°"+T(" والمستقبِل يقرأ "," and the receiver reads ")+polTrans(b).toFixed(2)+T(". زوايا هذا الإعداد المسجلة ",". The recorded angles of this configuration are ")+cfg.rows.length+T(" (يلزم 7 على الأقل وبينها 0° و90°)، وأحكامه "," (at least 7 are required, including 0 and 90 degrees), its verdicts are ")+ex.nV+T(" من 3، والإعدادات المكتملة "," of 3, completed configurations are ")+done+T(" من 3، والإعداد المعتمد عند الإنهاء هو قيد القياس الآن."," of 3, and the configuration adopted at the finish is the one in use now.");
+    if(stx){
+      if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
+      else{
+        const th=b.th||0,gang=b.gang||0;
+        const standingRow=cfg.rows.find(r=>r.th===th);
+        const step40=!b.power?T("الخطوة: شغّل المصباح بضغط جسمه في المشهد.","Step: switch the lamp on by tapping its body in the scene.")
+          :b.task==="grid"?(gang!==0&&gang!==45&&gang!==90)?T("الخطوة: الشبكة عند "+gang+"°، دوّرها بسحبها حتى تقف عند 0° أو 45° أو 90° بالضبط.","Step: the grid stands at "+gang+" degrees, drag it until it stands at exactly 0, 45 or 90 degrees.")
+            :!b.verdictSel?T("الخطوة: الشبكة عند "+gang+"° والمستقبِل يقرأ "+polTrans(b).toFixed(2)+"، اختر حكمك من أزرار الأحكام تحت المشهد.","Step: the grid stands at "+gang+" degrees and the receiver reads "+polTrans(b).toFixed(2)+", choose your verdict on the pads below the scene.")
+            :T("الخطوة: حكمك مختار على اتجاه "+gang+"°، اضغط زر تسجيل الحكم.","Step: your verdict is chosen on the "+gang+" degree orientation, press the record verdict button.")
+          :standingRow?T("الخطوة: الزاوية "+th+"° مسجلة أصلًا بقراءة "+standingRow.I+" لوكس، دوّر القرص إلى زاوية جديدة.","Step: the angle of "+th+" degrees is already recorded with "+standingRow.I+" lux, turn the disc to a new angle.")
+          :T("الخطوة: المحلّل عند "+th+"° ومقياس الإضاءة يقرأ "+polI(cfg,th)+" لوكس، اضغط زر التسجيل.","Step: the analyzer stands at "+th+" degrees and the light meter reads "+polI(cfg,th)+" lux, press the record button.");
+        const rec40=T("اتسجل: ","Recorded: ")+T("إعداد المصباح ","lamp configuration ")+cfgNames[b.ix||0]
+          +T(" · زوايا "," · angles ")+cfg.rows.length+"/7"
+          +T(" (0°: "," (0 deg: ")+(ex.has0?T("مسجل","recorded"):T("ناقص","missing"))+T("، 90°: ",", 90 deg: ")+(ex.has90?T("مسجل","recorded"):T("ناقص","missing"))+")"
+          +T(" · أحكام "," · verdicts ")+ex.nV+"/3"
+          +T(" · إعدادات مكتملة "," · completed configurations ")+done+"/3.";
+        const nxt40=ex.ok?T("افتح لوحة الرسم واضغط زر الإنهاء.","Open the graph panel and press the finish button.")
+          :(cfg.rows.length<7||!ex.has0||!ex.has90)?T("أكمل الزوايا السبع وبينها صفا 0° و90°.","Complete the seven angles, including the 0 and 90 degree rows.")
+          :T("أكمل أحكام الشبكة الثلاثة من مهمة المرحلة 2.","Complete the three grid verdicts from the stage 2 task.");
+        stx.textContent=step40+"\n"+rec40+"\n"+T("اللي جاي: ","Next: ")+nxt40;
+      }
+    }
   };
   const paintAll=()=>{paintScene();paintState();paintPl40Data(session);};
   session._pl40Paint=paintAll;
