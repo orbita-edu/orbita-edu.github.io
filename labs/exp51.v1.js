@@ -188,7 +188,7 @@ function xrSceneInner(b){
   const pads=pad(G.padL,"−0.1°",b.sel==="padL")+pad(G.padR,"+0.1°",b.sel==="padR")
     +`<text class="ins-num-sm" x="318" y="93" text-anchor="middle">${T("وسادتا فيرنير الخطوة","vernier step pads")}</text>`;
   let tray=`<rect x="${G.tray.x}" y="${G.tray.y}" width="${G.tray.w}" height="${G.tray.h}" rx="8" class="b13-body"/><rect x="${G.tray.x}" y="${G.tray.y}" width="${G.tray.w}" height="10" rx="8" class="b13-shade"/>
-   <text class="ins-num-sm" x="24" y="323">${T("عينات المسحوق","powder samples")}</text>`;
+   <text class="ins-num-sm" x="24" y="318">${T("عينات","powder")}<tspan x="24" dy="12">${T("المسحوق","samples")}</tspan></text>`;
   G.vials.forEach((vx,i)=>{
     const on=(b.ix||0)===i,sm=b.samples?b.samples[i]:null;
     const doneN=sm?LAB_XRD.RINGS.filter(r=>sm.rec[r.key]!=null).length:0;
@@ -236,7 +236,7 @@ function xrSceneInner(b){
    <circle cx="${C.x+3}" cy="${C.y+1}" r="1" fill="#b45309" opacity="0.65"/>
    <circle cx="${C.x}" cy="${C.y+3.5}" r="1.1" fill="#b45309" opacity="0.65"/>
    <circle class="ins-hub" cx="${C.x}" cy="${C.y}" r="2.4"/>
-   <text class="ins-num-sm" x="140" y="172" text-anchor="middle">${T("عينة مسحوق ","Powder sample ")}${"ABC"[b.ix||0]}${T(" على المسرح"," on the stage")}</text>
+   <text class="ins-num-sm" x="292" y="172" text-anchor="middle">${T("العينة ","Sample ")}${"ABC"[b.ix||0]}${T(" على المسرح"," on the stage")}</text>
    <text class="ins-num-sm" x="238" y="150">${T("تدريج الدرجات (2θ)","degree scale (2θ)")}</text>
    <rect x="6" y="6" width="124" height="44" rx="6" fill="#0b1a21"/>
    <text x="68" y="20" text-anchor="middle" style="fill:#9fd8bb;font-size:8.5px;font-weight:700">${T("عدّاد الإشعاع","RADIATION COUNTER")}</text>
