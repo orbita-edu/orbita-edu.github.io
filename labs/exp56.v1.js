@@ -261,10 +261,10 @@ function scSceneInner(b){
      <text x="164" y="${(magTop+12).toFixed(1)}" text-anchor="middle" style="fill:#ffffff;font-size:9px;font-weight:700">N</text>
      <text x="196" y="${(magTop+12).toFixed(1)}" text-anchor="middle" style="fill:#ffffff;font-size:9px;font-weight:700">S</text>
    </g>
-   <text class="ins-num-sm" x="180" y="190" text-anchor="middle" style="fill:${capCol};font-weight:700">${cap}</text>
-   <rect x="12" y="200" width="336" height="44" rx="7" fill="url(#scGradDeck)" stroke="${b.sel==="pwr"||b.sel==="knob"?"#4b5563":"#12161c"}" stroke-width="0.8"/>
-   <rect x="12" y="200" width="336" height="9" rx="7" fill="#ffffff" opacity="0.07"/>
-   <circle cx="30" cy="210" r="1.8" fill="#79828f"/><circle cx="30" cy="234" r="1.8" fill="#79828f"/><circle cx="330" cy="210" r="1.8" fill="#79828f"/><circle cx="330" cy="234" r="1.8" fill="#79828f"/>
+   <text class="ins-num-sm" x="180" y="199" text-anchor="middle" style="fill:${capCol};font-weight:700;font-size:10px">${cap}</text>
+   <rect x="12" y="204" width="336" height="44" rx="7" fill="url(#scGradDeck)" stroke="${b.sel==="pwr"||b.sel==="knob"?"#4b5563":"#12161c"}" stroke-width="0.8"/>
+   <rect x="12" y="204" width="336" height="9" rx="7" fill="#ffffff" opacity="0.07"/>
+   <circle cx="30" cy="214" r="1.8" fill="#79828f"/><circle cx="30" cy="238" r="1.8" fill="#79828f"/><circle cx="330" cy="214" r="1.8" fill="#79828f"/><circle cx="330" cy="238" r="1.8" fill="#79828f"/>
    <rect x="${G.pwr.x}" y="${G.pwr.y}" width="${G.pwr.w}" height="${G.pwr.h}" rx="5" fill="${b.power?"#14532d":"#1c2025"}" stroke="${b.sel==="pwr"?"#fbbf24":"#5b6572"}" stroke-width="${b.sel==="pwr"?2:1.2}"/>
    <text x="${G.pwr.x+G.pwr.w/2}" y="${G.pwr.y+19}" text-anchor="middle" style="font-size:10px;font-weight:800;fill:${b.power?"#86efac":"#9aa5b3"}">${b.power?"ON":"OFF"}</text>
    <rect x="84" y="206" width="104" height="32" rx="5" fill="#0b1a21"/>
@@ -274,8 +274,8 @@ function scSceneInner(b){
    <line x1="${G.knob.x}" y1="${G.knob.y}" x2="${kx}" y2="${ky}" stroke="#e5e7eb" stroke-width="2" stroke-linecap="round"/>
    <circle cx="${G.knob.x}" cy="${G.knob.y}" r="2.2" fill="#9aa5b3"/>
    ${pad(G.padL,"−1 K",b.sel==="padL")}${pad(G.padR,"+1 K",b.sel==="padR")}
-   <text class="ins-num-sm" x="303" y="243" text-anchor="middle" style="font-size:7.5px">${T("وسادتا خطوة 1 K","1 K step pads")}</text>
-   <text class="ins-num-sm" x="136" y="243" text-anchor="middle" style="font-size:7.5px">${T("أدر المقبض بسحبه حول مركزه","drag the knob around its centre")}</text>`;
+   <text class="ins-num-sm" x="303" y="246" text-anchor="middle" style="font-size:7.5px">${T("وسادتا خطوة 1 K","1 K step pads")}</text>
+   <text class="ins-num-sm" x="136" y="246" text-anchor="middle" style="font-size:7.5px">${T("أدر المقبض بسحبه حول مركزه","drag the knob around its centre")}</text>`;
 }
 function scBracket(rows){
   const s=rows.slice().sort((a,b)=>a.T-b.T);
