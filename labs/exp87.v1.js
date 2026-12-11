@@ -376,12 +376,42 @@ function buildPl87Bench(session){
       :sol.tubeC>0?T("تسجيل قراءة المحلّل لهذا التركيز","Record the analyser reading for this concentration")
       :T("اختر قارورة سكر لتكمل القياسات","Choose a sugar flask to continue");
     const stx=q("#plState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("المحلول قيد القياس: محلول ","The solution in use: solution ")+solNames[b.ix||0]+T(" من 3 على الصينية. "," of 3 on the tray. ")+(sol.zeroRec==null
-        ?T("زاوية الصفر بالماء المقطر لم تُسجَّل بعد لهذا المحلول، وما في الأنبوبة الآن هو ","The distilled water zero angle is not recorded yet for this solution, and what is in the tube now is ")+(sol.tubeC>0?T("محلول سكر تركيزه ","a sugar solution of concentration ")+polFmt2(sol.tubeC)+" g/mL":T("ماء مقطر","distilled water"))+T("، وسطوع المجال الآن "," , and the brightness of the field now is ")+st.ind+T(" بالمئة. "," percent. ")
-        :T("زاوية الصفر ثبتت بقراءتك عند ","The zero angle was fixed by your reading at ")+polFmt1(sol.zeroRec)+T(" درجة، وما في الأنبوبة الآن هو "," degrees, and what is in the tube now is ")+(sol.tubeC>0?T("محلول سكر تركيزه ","a sugar solution of concentration ")+polFmt2(sol.tubeC)+" g/mL":T("ماء مقطر","distilled water"))+T("، وسطوع المجال الآن "," , and the brightness of the field now is ")+st.ind+T(" بالمئة. "," percent. "))
-      +T("قياسات هذا المحلول المحسوبة ","Counted runs of this solution ")+ex.gates.counted+T(" من "," of ")+LAB_POL.RUNS+T(" مطلوبة عند تركيزات مختلفة، وقياساته المحسوبة "," required at distinct concentrations, and its counted runs ")+ex.gates.counted+T(" من أصل "," of at most ")+LAB_POL.MAXRUNS+T(" قياسًا محسوبًا (المستبعدة لا تُحسب من الحد)"," counted runs (excluded runs do not consume the cap)")+T(". المحاليل المكتملة ",". Completed solutions ")+done+T(" من 3، والمحلول المعتمد عند الإنهاء هو قيد القياس الآن."," of 3, and the solution adopted at the finish is the one in use now.");
+    if(stx){
+      if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
+      else{
+        /* Stage card, three short lines (Step / Recorded / Next),
+           the batch standard of the optics perfection pass: text
+           composition only, every value still read from the same
+           bench state and the same polExtract as before. The true
+           zero of the solution and the accepted specific rotation
+           stay unnamed, exactly as the bench keeps them. */
+        const id87=T("محلول السكر ","sugar solution ")+solNames[b.ix||0]+"/3";
+        const rec87=T("اتسجل: ","Recorded: ")
+          +(sol.zeroRec!=null?T("زاوية الصفر عند ","zero angle at ")+polFmt1(sol.zeroRec)+"° · ":T("زاوية الصفر غير مسجلة · ","zero angle not recorded · "))
+          +T("قياسات محسوبة ","counted runs ")+ex.gates.counted+"/5"+T(" عند "," at ")+ex.gates.distinct+"/5"+T(" تركيزات · محاليل مكتملة "," concentrations · completed solutions ")+done+"/3.";
+        let step87,nxt87;
+        if(ex.ok){
+          step87=T("الخطوة: ","Step: ")+id87+T(": قياساته المحسوبة مكتملة والاستخراج مفتوح.",": its counted runs are complete and the extraction is open.");
+          nxt87=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
+        }else if(sol.zeroRec==null&&sol.tubeC===0){
+          step87=T("الخطوة: ","Step: ")+id87+T(" · الأنبوبة فيها ماء مقطر، والمحلّل عند "," · the tube holds distilled water, and the analyser stands at ")+polFmt1(sol.a)+"°"+T(" وسطوع المجال "," with field brightness ")+st.ind+"%.";
+          nxt87=T("دوّر المحلّل بسحب قرصه حتى يستقر المجال عند أظلم نقطة، ثم سجّل زاوية الصفر.","Rotate the analyser by dragging its disc until the field settles at its darkest point, then record the zero angle.");
+        }else if(sol.zeroRec==null){
+          step87=T("الخطوة: ","Step: ")+id87+T(" · الأنبوبة فيها محلول سكر "," · the tube holds a sugar solution of ")+polFmt2(sol.tubeC)+" g/mL"+T(" وزاوية الصفر غير مسجلة بعد."," and the zero angle is not recorded yet.");
+          nxt87=T("املأ الأنبوبة بالماء المقطر وسجّل زاوية الصفر أولًا: أي قياس قبلها يُستبعد.","Fill the tube with distilled water and record the zero angle first: any run before it is excluded.");
+        }else if(sol.bubble){
+          step87=T("الخطوة: ","Step: ")+id87+T(" · في الأنبوبة فقاعة هواء عند تركيز "," · an air bubble stands in the tube at concentration ")+polFmt2(sol.tubeC)+" g/mL"+T(" وسطوع المجال "," with field brightness ")+st.ind+"%.";
+          nxt87=T("أزل الفقاعة بوسادتها في المشهد، ثم طارد أظلم نقطة وسجّل.","Clear the bubble with its pad in the scene, then hunt the darkest point and record.");
+        }else if(sol.tubeC===0){
+          step87=T("الخطوة: ","Step: ")+id87+T(" · زاوية الصفر ثابتة والأنبوبة فيها ماء مقطر."," · the zero angle is fixed and the tube holds distilled water.");
+          nxt87=T("اختر قارورة سكر لملء الأنبوبة بتركيز جديد، وطارد أظلم نقطة ثم سجّل.","Choose a sugar flask to fill the tube with a new concentration, hunt the darkest point, then record.");
+        }else{
+          step87=T("الخطوة: ","Step: ")+id87+T(" · الأنبوبة فيها محلول سكر "," · the tube holds a sugar solution of ")+polFmt2(sol.tubeC)+" g/mL"+T("، والمحلّل عند "," , and the analyser stands at ")+polFmt1(sol.a)+"°"+T(" وسطوع المجال "," with field brightness ")+st.ind+"%.";
+          nxt87=T("اسحب قرص المحلّل حتى يستقر المجال عند أظلم نقطة، ثم سجّل قراءة المحلّل.","Drag the disc of the analyser until the field settles at its darkest point, then record the analyser reading.");
+        }
+        stx.textContent=step87+"\n"+rec87+"\n"+T("اللي جاي: ","Next: ")+nxt87;
+      }
+    }
   };
   const paintAll=()=>{paintScene();paintState();paintPl87Data(session);};
   session._pl87Paint=paintAll;

@@ -302,9 +302,34 @@ function buildFibreBench(session){
       :b.target==="P"?T("تسجيل القدرة عند هذا الطول (قراءة اللوحة الواقفة الآن)","Record the power at this length (the standing panel reading)")
       :T("تسجيل موضع هذه الحافة (العلامة الواقفة الآن)","Record this edge position (the standing marker)");
     const stx=q("#fibState");
-    if(stx)stx.textContent=
-      session.finished?T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.")
-      :T("الخرطوشة قيد القياس: الليف ","The cartridge in use: fibre ")+tint.tag+T(" من 3 على الصينية، وفتحته العددية وتوهينه مخفيان حتى استخراجه. مصدر الليزر معلن "," of 3 on the tray, its numerical aperture and attenuation hidden until its extraction. The laser source is stated, ")+"650 nm"+T("، ومسافة الشاشة في قياس المخروط معلنة "," , and the screen distance for the cone measurement is stated, ")+"L = "+b.Lmm+" mm"+T("، والقدرة المدخلة معلنة "," , and the launched power is stated, ")+"P0 = "+b.P0+" mW"+T(". الليزر ",". The laser is ")+(!b.power?T("مطفأ: لا مخروط ولا بقعة ولوحة القدرة مظلمة ولا تسجيل حتى تشغّله بضغط جسمه في المشهد.","off: no cone, no spot, the power panel is dark and there is no recording until you switch it on by tapping its body in the scene."):T("يعمل: مخروط الخروج على الشاشة ولوحة القدرة تقرأ طولك المختار.","on: the output cone is on the screen and the power panel reads your selected length."))+T(" علامة القياس الآن عند "," The measuring marker now stands at ")+cart.marker.toFixed(1)+" mm"+T(" على "," on the ")+(cart.edge==="L"?T("الحافة اليسرى","left edge"):T("الحافة اليمنى","right edge"))+T("، والطول المقطوع المختار "," , and the selected cut length is ")+cart.lenSel+" m"+T(" بقدرة لوحة "," with a panel power of ")+(b.power?fibreP(b,cart.lenSel).toFixed(2)+" mW":T("مظلمة","dark"))+T(". قراءات هذه الخرطوشة ",". The readings of this cartridge are ")+cnt+T(" من 7، والخراطيش المكتملة "," of 7, completed cartridges are ")+done+T(" من 3، والخرطوشة المعتمدة عند الإنهاء هي قيد القياس الآن."," of 3, and the cartridge adopted at the finish is the one in use now.");
+    if(stx){
+      if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
+      else{
+        /* Stage card, three short lines (Step / Recorded / Next),
+           the batch standard of the optics perfection pass: text
+           composition only, every value still read from the same
+           bench state and the same fib2Extract as before. The
+           numerical aperture and attenuation of the cartridge stay
+           unnamed, exactly as the bench keeps them. */
+        const id48=T("خرطوشة الليف ","fibre cartridge ")+tint.tag+"/3";
+        const rec48=T("اتسجل: قراءات هذه الخرطوشة ","Recorded: readings of this cartridge ")+cnt+"/7"+T(" · خراطيش مكتملة "," · completed cartridges ")+done+"/3.";
+        let step48,nxt48;
+        if(ex.ok){
+          step48=T("الخطوة: ","Step: ")+id48+T(": حافتاها وقدراتها مكتملة والاستخراج مفتوح.",": its two edges and its powers are complete and the extraction is open.");
+          nxt48=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
+        }else if(!b.power){
+          step48=T("الخطوة: ","Step: ")+id48+T(" · الليزر مطفأ ولوحة القدرة مظلمة."," · the laser is off and the power panel is dark.");
+          nxt48=T("شغّل الليزر بضغط جسمه في المشهد.","Switch the laser on by tapping its body in the scene.");
+        }else if(b.target==="P"){
+          step48=T("الخطوة: ","Step: ")+id48+T(" · الطول المقطوع المختار "," · the selected cut length is ")+cart.lenSel+" m"+T(" وقدرة اللوحة "," and the panel power is ")+fibreP(b,cart.lenSel).toFixed(2)+" mW.";
+          nxt48=T("سجّل قدرة الخروج عند هذا الطول، وكرر عند بقية الأطوال: أربعة على الأقل.","Record the output power at this length, and repeat at the remaining lengths: at least four.");
+        }else{
+          step48=T("الخطوة: ","Step: ")+id48+T(" · علامة القياس عند "," · the measuring marker stands at ")+cart.marker.toFixed(1)+" mm"+T(" على "," on the ")+(cart.edge==="L"?T("الحافة اليسرى","left edge"):T("الحافة اليمنى","right edge"))+".";
+          nxt48=T("اسحب العلامة إلى الحافة الخارجية لقرص مخروط الخروج، حيث تنتهي حلقته، وسجّل موضعها.","Drag the marker to the outer edge of the output cone disc, where its rim ring ends, and record its position.");
+        }
+        stx.textContent=step48+"\n"+rec48+"\n"+T("اللي جاي: ","Next: ")+nxt48;
+      }
+    }
   };
   const paintAll=()=>{session.rows=fibreCart(b).rows;paintScene();paintState();paintFibreData(session);};
   session._fibPaint=paintAll;
