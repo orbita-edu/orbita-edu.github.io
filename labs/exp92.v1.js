@@ -275,7 +275,7 @@ function mic2SceneInner(b){
      <circle cx="${fCx}" cy="${fCy}" r="${fR+7}" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1.3"/>
      <circle cx="${fCx}" cy="${fCy}" r="${fR}" fill="#0b0e12"/>
      ${fringes}
-     ${st.on?"":`<text x="${fCx}" y="${fCy+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#aeb9c4">${T("لا هدب: الليزر مطفأ","No fringes: laser off")}</text>`}
+     ${st.on?"":`<text x="${fCx}" y="${fCy+34}" text-anchor="middle" font-size="11" font-weight="700" fill="#aeb9c4">${T("لا هدب: الليزر مطفأ","No fringes: laser off")}</text>`}
      <line x1="${fCx-fR}" y1="${fCy}" x2="${fCx+fR}" y2="${fCy}" stroke="#2dd4bf" stroke-width="1" opacity=".65"/>
      <line x1="${fCx}" y1="${fCy-fR}" x2="${fCx}" y2="${fCy+fR}" stroke="#2dd4bf" stroke-width="1" opacity=".65"/>
      <circle cx="${fCx}" cy="${fCy}" r="10" fill="none" stroke="#2dd4bf" stroke-width="1.6"/>

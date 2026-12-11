@@ -574,7 +574,7 @@ function paintPl40Data(session){
   const cfg=pl40Cfg(b),ex=pl40Extract(cfg),rows=cfg.rows;
   const cfgNames=["A","B","C"];
   /* ----- readings table panel (behind the table button) ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول إعداد المصباح ","Table of lamp configuration ")}<b>Configuration ${cfgNames[b.ix||0]}</b>${T(". كل صف يُختم بالزاوية التي وقف عندها قرص المحلّل فعلًا وقراءة مقياس الإضاءة عندها، وكل حكم يُختم بقراءة المستقبِل عند اتجاهه. شدة هذا الإعداد عند صفر درجة غير معلنة، والاستخراج يقارن ميل خطك بالشدة التي قرأتها أنت عند صفر درجة."," . Every row is stamped with the angle the analyzer disc actually stood at and the light meter reading there, and every verdict is stamped with the receiver reading at its orientation. The zero degree intensity of this configuration is unstated, and the extraction compares the slope of your line with the intensity you yourself read at zero degrees.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول إعداد المصباح ","Table of lamp configuration ")}<b>${T("إعداد ","Configuration ")}${cfgNames[b.ix||0]}</b>${T(". كل صف يُختم بالزاوية التي وقف عندها قرص المحلّل فعلًا وقراءة مقياس الإضاءة عندها، وكل حكم يُختم بقراءة المستقبِل عند اتجاهه. شدة هذا الإعداد عند صفر درجة غير معلنة، والاستخراج يقارن ميل خطك بالشدة التي قرأتها أنت عند صفر درجة."," . Every row is stamped with the angle the analyzer disc actually stood at and the light meter reading there, and every verdict is stamped with the receiver reading at its orientation. The zero degree intensity of this configuration is unstated, and the extraction compares the slope of your line with the intensity you yourself read at zero degrees.")}</p>`;
   if(rows.length){
     const body=rows.map((r,i)=>{const c=Math.cos(r.th*Math.PI/180);return `<tr><td dir="ltr">${r.th}</td><td dir="ltr">${(c*c).toFixed(3)}</td><td dir="ltr">${r.I}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-mzdel="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("");
     th+=`<h3 style="margin-top:14px">${T("المرحلة 1: زوايا المحلّل وشداتها","Stage 1: analyzer angles and their intensities")}</h3>
@@ -597,7 +597,7 @@ function paintPl40Data(session){
   const clrC=pT.querySelector("#mzClearCfg");
   if(clrC)clrC.onclick=()=>{cfg.rows=[];cfg.verdicts={};if(session._pl40Paint)session._pl40Paint();};
   /* ----- graph and extraction below the workspace ----- */
-  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · Configuration ${cfgNames[b.ix||0]}${T(" : الشدة مقابل مربع جيب تمام الزاوية، وأحكام الشبكة الثلاثة"," : intensity against cos squared of the angle, and the three grid verdicts")}</h3>`;
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T("إعداد ","Configuration ")}${cfgNames[b.ix||0]}${T(" : الشدة مقابل مربع جيب تمام الزاوية، وأحكام الشبكة الثلاثة"," : intensity against cos squared of the angle, and the three grid verdicts")}</h3>`;
   const pts=rows.map(r=>{const c=Math.cos(r.th*Math.PI/180);return{x:c*c,y:r.I};});
   if(rows.length>=2&&ex.fit){
     out+=labPlot12(pts,{prefix:"pl40G",aria:T("رسم شدة الإضاءة مقابل جيب تمام الزاوية مربعًا من قراءاتك مع خط أفضل مطابقة","Graph of intensity against cos squared of the angle from your readings with the best fit line"),xTitle:"cos²θ",yTitle:T("الشدة I (لوكس)","Intensity I (lux)"),xMin:0,xMax:1,yMin:0,yMax:1400,fit:rows.length>=7?ex.fit:null,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(0)});
@@ -632,7 +632,7 @@ function paintPl40Data(session){
    <button class="btn primary block" id="mzFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   const sumLine=b.cfgs.map((cc,i2)=>{
     const e2=pl40Extract(cc);
-    return "Configuration "+cfgNames[i2]+": "+(e2.ok?T("مكتمل، ميله ","complete, its slope ")+e2.fit.slope.toFixed(1)+" lux":T("زوايا ","angles ")+cc.rows.length+"/7"+T(" وأحكام "," and verdicts ")+Object.keys(cc.verdicts).length+"/3");
+    return T("إعداد ","Configuration ")+cfgNames[i2]+": "+(e2.ok?T("مكتمل، ميله ","complete, its slope ")+e2.fit.slope.toFixed(1)+" lux":T("زوايا ","angles ")+cc.rows.length+"/7"+T(" وأحكام "," and verdicts ")+Object.keys(cc.verdicts).length+"/3");
   }).join(T(" · "," · "));
   out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم الإعدادات: ","Configurations progress: ")}${sumLine}</p>`;
   pD.innerHTML=out;

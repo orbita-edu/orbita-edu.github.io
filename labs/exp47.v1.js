@@ -425,7 +425,7 @@ function buildLaserBench(session){
          {label:T("العلامة اليمنى","Right marker"),sub:u.mkR.toFixed(1)+" mm",on:u.selMk==="R"}],
        pick:i=>{if(session.finished)return;u.selMk=i===0?"L":"R";b.target="E";paintAll();}},
       {title:T("الوحدة المركّبة","Mounted unit"),
-       lines:["Laser "+unitNames[b.ix||0]+"/3",
+       lines:[T("ليزر ","Laser ")+unitNames[b.ix||0]+"/3",
          "x0 = "+u.x0.toFixed(2)+" mm · L = "+u.L.toFixed(2)+" m",
          T("أقطار محسوبة ","Counted diameters ")+ex.dCount+"/"+LAB_LZ.NEED_D+T(" · رؤى محسوبة "," · counted visibilities ")+ex.vCount+"/"+LAB_LZ.NEED_V]}
     ];
@@ -591,7 +591,7 @@ function paintLaserData(session){
   const u=lzUnit(b),ex=lz2Extract(b,u);
   const unitNames=["A","B","C"];
   /* ----- readings table panel (behind the table button) ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدولا وحدة الليزر ","Tables of laser unit ")}<b>Laser ${unitNames[b.ix||0]}</b>${T(". علامتا الشاشة تُقرآن لأقرب "," . The two screen markers are read to the nearest ")}<b dir="ltr">0.1 mm</b>${T("، والميكرومتر أصغر قراءة له "," and the micrometer has a least count of ")}<b dir="ltr">0.05 mm</b>${T("، ورؤية الأهداب تُقرأ لأقرب واحد بالمئة على العداد. انحراف هذه الوحدة وطول تماسكها مخفيان. الاستخراج يحتاج ستة أقطار محسوبة بمدى مسافة مترين على الأقل، وست رؤى محسوبة بمدى انتقال 2.5 mm على الأقل تهبط فيها الرؤية إلى النصف أو أقل."," , and the fringe visibility is read to the nearest percent on the meter. The divergence and coherence length of this unit are hidden. The extraction needs six counted diameters spanning at least two metres of distance, and six counted visibilities spanning at least 2.5 mm of travel in which the visibility falls to half or less.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدولا وحدة الليزر ","Tables of laser unit ")}<b>${T("ليزر ","Laser ")}${unitNames[b.ix||0]}</b>${T(". علامتا الشاشة تُقرآن لأقرب "," . The two screen markers are read to the nearest ")}<b dir="ltr">0.1 mm</b>${T("، والميكرومتر أصغر قراءة له "," and the micrometer has a least count of ")}<b dir="ltr">0.05 mm</b>${T("، ورؤية الأهداب تُقرأ لأقرب واحد بالمئة على العداد. انحراف هذه الوحدة وطول تماسكها مخفيان. الاستخراج يحتاج ستة أقطار محسوبة بمدى مسافة مترين على الأقل، وست رؤى محسوبة بمدى انتقال 2.5 mm على الأقل تهبط فيها الرؤية إلى النصف أو أقل."," , and the fringe visibility is read to the nearest percent on the meter. The divergence and coherence length of this unit are hidden. The extraction needs six counted diameters spanning at least two metres of distance, and six counted visibilities spanning at least 2.5 mm of travel in which the visibility falls to half or less.")}</p>`;
   th+=`<h3 style="margin-top:14px">${T("قطر البقعة ضد مسافة الشاشة","Spot diameter against screen distance")}</h3>
    <table class="tt"><thead><tr><th>${T("مسافة الشاشة L (m)","Screen distance L (m)")}</th><th>${T("العلامة اليسرى (mm)","Left marker (mm)")}</th><th>${T("العلامة اليمنى (mm)","Right marker (mm)")}</th><th>${T("قطر البقعة D (mm)","Spot diameter D (mm)")}</th><th>${T("الحالة","Status")}</th></tr></thead><tbody>`;
   if(!u.rows.length)th+=`<tr><td colspan="5">${T("لا أقطار بعد: حاذِ العلامتين على حافتي البقعة وسجّل عند كل محطة مسافة.","No diameters yet: align the two markers on the two edges of the spot and record at each distance station.")}</td></tr>`;
@@ -614,7 +614,7 @@ function paintLaserData(session){
   const clrU=pT.querySelector("#lzClearUnit");
   if(clrU)clrU.onclick=()=>{u.rows=[];u.vrows=[];if(session._lzPaint)session._lzPaint();};
   /* ----- graphs and extraction below the workspace ----- */
-  let out=`<h3 style="margin:14px 0 4px">${T("الرسمان والاستخراج","Graphs and extraction")} · Laser ${unitNames[b.ix||0]}${T(" : قطر البقعة ضد المسافة وميله الانحراف، ورؤية الأهداب ضد الانتقال وتقاطعها طول التماسك"," : spot diameter against distance, its slope the divergence, and fringe visibility against travel, its intercept the coherence length")}</h3>`;
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسمان والاستخراج","Graphs and extraction")} · ${T("ليزر ","Laser ")}${unitNames[b.ix||0]}${T(" : قطر البقعة ضد المسافة وميله الانحراف، ورؤية الأهداب ضد الانتقال وتقاطعها طول التماسك"," : spot diameter against distance, its slope the divergence, and fringe visibility against travel, its intercept the coherence length")}</h3>`;
   if(ex.dPts.length){
     out+=labPlot12(ex.dPts,{prefix:"lzG",aria:T("رسم قطر البقعة المحسوب مقابل مسافة الشاشة من قراءاتك، مع خط أفضل مطابقة وميله انحرافك","Graph of your counted spot diameter against screen distance, from your own readings, with the best fit line whose slope is your divergence"),xTitle:T("مسافة الشاشة L (m)","Screen distance L (m)"),yTitle:T("قطر البقعة D (mm)","Spot diameter D (mm)"),xMin:0,xMax:4,yMin:0,yMax:80,fit:(ex.stage1Done&&ex.dFit)?{slope:ex.dFit.slope,inter:ex.dFit.inter}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
     out+=`<p class="small" style="margin:6px 0 0">${T("النقاط أقطارك المحسوبة عند محطات المسافة، والخط أفضل مطابقة لها: ميله انحرافك، وتقاطعه مع محور القطر هو قطر البقعة الابتدائي عند فتحة الليزر، فالخط لا يُجبَر على المرور بنقطة الأصل.","The points are your counted diameters at the distance stations, and the line is their best fit: its slope is your divergence, and where it meets the diameter axis is the starting diameter of the spot at the laser aperture, so the line is not forced through the origin.")}</p>`;
@@ -649,7 +649,7 @@ function paintLaserData(session){
    <button class="btn primary block" id="laserFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   const sumLine47=b.units.map((uu,i2)=>{
     const e2x=lz2Extract(b,uu);
-    return "Laser "+unitNames[i2]+": "+(e2x.ok?T("مكتملة، انحرافها ","complete, its divergence ")+e2x.thHat.toFixed(2)+" mrad"+T(" بخطأ "," with an error of ")+e2x.divErr.toFixed(2)+"%":T("أقطار ","diameters ")+e2x.dCount+"/"+LAB_LZ.NEED_D+T(" · رؤى "," · visibilities ")+e2x.vCount+"/"+LAB_LZ.NEED_V);
+    return T("ليزر ","Laser ")+unitNames[i2]+": "+(e2x.ok?T("مكتملة، انحرافها ","complete, its divergence ")+e2x.thHat.toFixed(2)+" mrad"+T(" بخطأ "," with an error of ")+e2x.divErr.toFixed(2)+"%":T("أقطار ","diameters ")+e2x.dCount+"/"+LAB_LZ.NEED_D+T(" · رؤى "," · visibilities ")+e2x.vCount+"/"+LAB_LZ.NEED_V);
   }).join(T(" · "," · "));
   out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم الوحدات: ","Units progress: ")}${sumLine47}</p>`;
   pD.innerHTML=out;

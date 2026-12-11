@@ -394,9 +394,9 @@ function lloy2SceneInner(b){
      <rect x="${fx0-7}" y="${fy0-7}" width="${fW+14}" height="${fH+14}" rx="10" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1.3"/>
      <rect x="${fx0}" y="${fy0}" width="${fW}" height="${fH}" fill="#0b0e12"/>
      ${field}
-     ${st.on?"":`<text x="${fCx}" y="${fCy+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#aeb9c4">${T("لا هدب: الليزر مطفأ","No fringes: laser off")}</text>`}
+     ${st.on?"":`<text x="${fCx}" y="${fCy-14}" text-anchor="middle" font-size="11" font-weight="700" fill="#aeb9c4">${T("لا هدب: الليزر مطفأ","No fringes: laser off")}</text>`}
      <line x1="${fx0}" y1="${fy1-1}" x2="${fx1}" y2="${fy1-1}" stroke="#eaf6ff" stroke-width="2"/>
-     <text x="${fx0+6}" y="${fy1-8}" font-size="9.5" fill="#d7dee6">${T("خط تلامس المرآة: الهدبة الصفرية هنا مظلمة","Mirror contact line: the zero-order fringe here is dark")}</text>
+     <text x="${fx0+6}" y="${fy1-22}" font-size="9.5" fill="#d7dee6">${T("خط تلامس المرآة: الهدبة الصفرية هنا مظلمة","Mirror contact line: the zero-order fringe here is dark")}</text>
      ${marker(mkBY,"#f0b93e",sel==="B")}
      ${marker(mkTY,"#2dd4a7",sel==="T")}
      ${scale}
@@ -404,7 +404,7 @@ function lloy2SceneInner(b){
      <rect x="${vx0}" y="318" width="${vx1-vx0}" height="132" rx="8" fill="#10141a" stroke="#3c454f" stroke-width="1"/>
      ${vticks}
      <line x1="${vx0+10}" y1="${vcy}" x2="${vx1-10}" y2="${vcy}" stroke="${sel==="B"?"#f0b93e":"#2dd4a7"}" stroke-width="1.8"/>
-     <text x="${vx0}" y="472" font-size="10.5" fill="#d7dee6">${T("عرض عشرين هدبة بين علامتيك:","Width of twenty fringes now:")} <tspan font-size="17" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">20β = ${lloyFmt2(st.W)} mm · L = ${sm.L} mm</tspan></text>
+     <text x="${vx0}" y="472" font-size="10.5" fill="#d7dee6">${T("عرض عشرين هدبة:","Twenty-fringe width:")} <tspan font-size="15" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">20β = ${lloyFmt2(st.W)} mm · L = ${sm.L} mm</tspan></text>
      <text x="${vx0}" y="492" font-size="10" fill="#9fb0bd">${T("المسافة التالية المقترحة L = "+st.nextL+" mm على السكة.","Next distance suggested: L = "+st.nextL+" mm.")}</text>
     </g>`;
   }
