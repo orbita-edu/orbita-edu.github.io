@@ -1,424 +1,99 @@
 /* =====================================================================
-   ORBITA - Lab System V2 module: Experiment 45 (double slit:
-   laser wavelength from the fringe spacing). This file is the
-   bench code that used to live inline in index.html, MOVED here
-   unchanged (same constants, generators, gates, tolerances,
-   scoring and extraction) and loaded on demand by the small
-   loader in index.html the first time a learner enters
-   Experiment 45; it is cached by the browser after that first
-   load.
-
-   Registration: loading this file registers the bench with
-   the platform exactly as the inline code did
-   (LAB_BENCH_BUILDERS[45] = buildSlit2Bench) and publishes
-   window.ORB_LAB_45 = { meta: { id: 45, engine: "1.0" }, mount,
-   paintData, extract, scene, smp, combos, SLIT }
-   for the loader and for tests.
-
-   What stays in index.html on purpose, mirroring the
-   Experiment 83, 62, 40, 86, 84, 85, 31 and 32 splits: the
-   LAB_DEFS[45] descriptor (its init runs only through
-   startBenchLab, which the loader wraps, so LAB_SLIT and
-   slitCombos exist by the time it runs), the theory, quiz and
-   numeric content for experiment 45, and the fs45 workspace
-   shell, the accordion prep contract and prediction, free
-   play, sound and the Orbi guidance blocks, which read this
-   module's functions at run time behind their existing
-   typeof guards, exactly as the fs83, fs62, fs40, fs86,
-   fs84, fs85, fs31 and fs32 shells read their modules'
-   functions. Shared-helper check: one helper this bench uses
-   IS called directly by other experiments' benches, so it
-   stays in index.html as a shared primitive: filmScrew, the
-   screw glyph drawn by Experiment 31's film scenes,
-   Experiment 32's wedge scenes and their flagship rebuilds
-   (and by later benches); this module's slit scenes
-   (slitSceneSVG and slit2SceneInner) likewise read it at run
-   time from the monolith global, exactly as the inline code
-   did. No slit helper (LAB_SLIT, slitDy, slitN, slitCombos,
-   slitStops, slitSceneSVG, buildSlitBench, paintSlitData,
-   slit2Smp, slitExtract, SLIT2, slit2ScrX, slit2MarkerFromX,
-   slit2Tx, slit2BracketHW, slit2SetD, slit2SceneInner,
-   buildSlit2Bench, paintSlit2Data) is called directly by
-   any other experiment's bench; the only readers outside
-   this module are Experiment 45's own LAB_DEFS[45] init
-   (through the wrapped startBenchLab), its fs45 shell and
-   its Orbi guidance blocks in index.html, at run time behind
-   their typeof guards, so nothing else had to stay behind
-   for other benches. Everything else the bench needs from
-   the platform (T, AR, ri, labFit, labPlot12, feedbackBox,
-   typesetInlineTex, completeExp, LAB_REPORT, b15WireTabs, the
-   session object) is likewise read at run time from the same
-   globals as before.
+   ORBITA - Lab System V2 module: Experiment 45 (Young double
+   slit: laser wavelength by the university laboratory method,
+   redesigned 2026-12-11 on Mohamed's aim correction). The
+   screen distance D starts at 60 cm and increases in 10 cm
+   steps to 120 cm; at each D the student drags two measuring
+   markers by hand to the outer fringes of five bright fringe
+   widths on the screen ruler (the bracketed fringes m = -2
+   and m = +3), records the measured width W of the five
+   fringes, and the fringe width is x = W / 5. The table is
+   D against x, the graph of x against D is drawn
+   automatically from the counted rows, its slope through the
+   origin is lambda / d, and lambda = slope x d, reported in
+   nm with the substitution steps. Three laser samples with
+   hidden wavelengths (violet, green, red; the beam, fringes
+   and housing band wear the sample colour and the wavelength
+   is never engraved), each with its stated slit separation
+   d, its own preserved rows, markers and screen distance;
+   completing any one sample satisfies the goal. Gates, each
+   named on the row: a marker off the centre of its bracketed
+   fringe beyond the stated 0.35 mm tolerance, and crossed
+   markers. Direct manipulation only: the screen is dragged
+   along the rail between the D stations, the markers are
+   dragged on the screen face, no sliders and no typed
+   readings.
+   Perfect-learner audit at instrument granularity (markers
+   read to 0.1 mm on the magnified ruler strip, rows at every
+   D station 60 to 120 cm): extracted wavelength errors
+   0.09 percent (violet), 0.10 percent (green) and 0.11
+   percent (red) against the hidden values, far inside the
+   standing 3.5 percent rule.
+   Registration: LAB_BENCH_BUILDERS[45] = buildSlit2Bench and
+   window.ORB_LAB_45 for the loader and tests. The descriptor,
+   theory and fs45 shell stay in index.html and read this
+   module's functions at run time behind typeof guards.
    ===================================================================== */
 "use strict";
-/* ---------- Exp 45 constants and helpers ----------
-   PERFECTION PASS (2026-12-02). Adversarial audit of the full
-   generatable space: 3 wavelengths x 4 slit separations x 4
-   screen distances = 48 raw triples, of which 22 survive the
-   stated fringe-spacing band (2.0 to 4.2 mm). A perfect learner
-   aligns the measuring marker on the centre of the target
-   fringe; the marker slider moves in 0.5 mm steps, so each
-   recorded end of the span can sit at most 0.25 mm from the
-   true centre, and the span of at least 32 mm (the generator
-   picks the smallest order N in 6, 7, 8 whose full span 2N*dy
-   reaches 32 mm) caps the span error at 0.5 mm. Enumerating
-   all 22 combos with the recorded positions rounded to the
-   0.5 mm step gives a worst wavelength error of 1.44 percent
-   (532 nm, d = 0.20 mm, D = 0.90 m: true target at 16.758 mm,
-   recorded 17.0 mm), and the spacing comparison carries the
-   identical percentage, so every learner-visible comparison
-   sits inside the 3.5 percent calibration rule with margin;
-   the theoretical bound over the space is 0.5/32.4 = 1.54
-   percent. Defects found and fixed in this pass: the side
-   view drew the screen from the rail origin instead of from
-   the slit plate, so the drawn slit-to-screen distance was
-   not the stated D on the rail scale (now the centimetre
-   scale is measured from the slit plate and the screen face
-   sits exactly on the D tick); the bench had no aim box, no
-   tabbed table and graph panes and no graph of the learner's
-   rows (now the standard tabs, with the position-against-
-   order graph and the slope step shown with its numbers);
-   nothing in the scene made the target order explicit, so an
-   off-by-one count was possible (now the selected target
-   fringe carries an amber bracket labelled with its order);
-   and the wording spoke of estimating positions (now read,
-   record and extract throughout). One real control added:
-   the screen slides along the rail to a new stated distance
-   (the slider stops are exactly the audited combos for this
-   session's wavelength and slit separation), the fringe
-   pattern rescales live from the same b.dy, and recorded
-   positions are cleared because they belong to the old
-   distance. slitDy and slitN are the single source: the
-   givens, the scene, the model and the extraction all read
-   b.lam, b.d, b.D and b.dy from the bench state. */
-const LAB_SLIT={lams:[405,532,650],ds:[0.20,0.25,0.30,0.40],Ds:[0.90,1.00,1.10,1.20],
-  cols:{405:"#a78bfa",532:"#4ade80",650:"#f87171"}};
-
-function slitDy(lam,d,D){return lam*D/(1000*d);}
-function slitN(dy){for(const cand of [6,7,8]){if(2*cand*dy>=32)return cand;}return 8;}
-function slitCombos(){
-  const out=[];
-  LAB_SLIT.lams.forEach(lam=>{LAB_SLIT.ds.forEach(d=>{LAB_SLIT.Ds.forEach(D=>{
-    const dy=slitDy(lam,d,D);
-    if(dy<2.0||dy>4.2)return;
-    out.push({lam:lam,d:d,D:D,dy:dy,N:slitN(dy)});
-  });});});
-  return out;
-}
-/* The screen-distance stops offered for one session: exactly
-   the audited combos at this wavelength and slit separation. */
-function slitStops(lam,d){
-  return LAB_SLIT.Ds.filter(D=>{const dy=slitDy(lam,d,D);return dy>=2.0&&dy<=4.2;});
-}
-function slitSceneSVG(b){
-  const col=LAB_SLIT.cols[b.lam],pxMm=3,cxS=180;
-  /* Side view geometry: the centimetre scale is measured from
-     the slit plate, and the screen face sits exactly on the
-     tick of the stated distance D, the same b.D the model and
-     the extraction use. */
-  const slitX=64,pxCm=2.2,beamY=104;
-  const scrX=Math.round(slitX+b.D*100*pxCm);
-  let fringes="";
-  for(let k=-11;k<=11;k++){
-    const env=k===0?1:Math.pow(Math.sin(Math.PI*k/12)/(Math.PI*k/12),2);
-    if(env<0.02)continue;
-    const w=Math.max(1.6,b.dy*pxMm*0.58),x=cxS+k*b.dy*pxMm;
-    fringes+=`<rect x="${(x-w/2).toFixed(1)}" y="201" width="${w.toFixed(1)}" height="68" rx="${(w/2).toFixed(1)}" fill="${col}" opacity="${(0.14+0.78*env).toFixed(2)}"/>`;
-  }
-  /* The selected target fringe carries an amber bracket
-     labelled with its stated order, so the order the learner
-     measures is the order displayed. */
-  let bracket="";
-  if(b.target){
-    const sgn=b.target==="L"?-1:1,tx=cxS+sgn*b.N*b.dy*pxMm;
-    const hw=Math.max(6,b.dy*pxMm*0.29+4),x0=tx-hw,x1=tx+hw,y0=195,y1=275;
-    bracket=`<path d="M ${x0.toFixed(1)} ${(y0+8)} V ${y0} H ${(x0+8).toFixed(1)} M ${(x1-8).toFixed(1)} ${y0} H ${x1.toFixed(1)} V ${(y0+8)} M ${x1.toFixed(1)} ${(y1-8)} V ${y1} H ${(x1-8).toFixed(1)} M ${(x0+8).toFixed(1)} ${y1} H ${x0.toFixed(1)} V ${(y1-8)}" fill="none" stroke="var(--amber)" stroke-width="1.8"/>
-     <text x="${tx.toFixed(1)}" y="189" text-anchor="middle" style="fill:var(--amber);font-size:11px;font-weight:700">m = ${sgn<0?"−":"+"}${b.N}</text>`;
-  }
-  let ruler="";
-  for(let v=-45;v<=45;v++){
-    const x=cxS+v*pxMm,h=v%10===0?11:(v%5===0?7.5:4.5);
-    ruler+=`<line x1="${x}" y1="280" x2="${x}" y2="${280+h}" stroke="var(--muted)" stroke-width="${v%5===0?1.1:0.7}"/>`;
-    if(v%10===0)ruler+=`<text class="ins-num-sm" x="${x}" y="310" text-anchor="middle">${v}</text>`;
-  }
-  let cm="";
-  for(let c=0;c<=120;c+=5){
-    const x=slitX+c*pxCm,h=c%20===0?8:(c%10===0?6:3.5);
-    cm+=`<line x1="${x.toFixed(1)}" y1="142" x2="${x.toFixed(1)}" y2="${(142-h).toFixed(1)}" stroke="rgba(10,16,22,.6)" stroke-width="${c%10===0?1.1:0.8}"/>`;
-    if(c%20===0)cm+=`<text class="ins-num-sm" x="${x.toFixed(1)}" y="130" text-anchor="middle">${c}</text>`;
-  }
-  const mx=cxS+b.marker*pxMm;
-  return `<svg viewBox="0 0 360 336" role="img" aria-label="${T("سكة بصرية: ليزر وشق مزدوج وشاشة تنزلق على تدريج سنتيمتري يُقاس من لوحة الشق، وأسفلها منظر الشاشة الأمامي بنمط الأهداب وقوس حول الهدب الهدف ومسطرة مليمترية وعلامة قياس متحركة","An optical rail: a laser, a double slit and a screen sliding on a centimetre scale measured from the slit plate, and below it the front view of the screen with the fringe pattern, a bracket around the target fringe, a millimetre ruler and a movable measuring marker")}">
-   <defs>
-     <linearGradient id="slBodyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a7b3c0"/><stop offset=".45" stop-color="#67727f"/><stop offset="1" stop-color="#39434e"/></linearGradient>
-     <linearGradient id="slRailG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b99a8"/><stop offset="1" stop-color="#4a555f"/></linearGradient>
-     <linearGradient id="slPlateG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#626f7c"/><stop offset=".5" stop-color="#b3bec9"/><stop offset="1" stop-color="#57626e"/></linearGradient>
-     <linearGradient id="slScrG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dfe6ec"/><stop offset="1" stop-color="#aeb9c4"/></linearGradient>
-   </defs>
-   <rect class="b13-bench" x="0" y="150" width="360" height="8"/>
-   <rect class="b13-benchfront" x="0" y="158" width="360" height="9"/>
-   <text class="ins-num-sm" x="10" y="20">${T("السكة البصرية، منظر جانبي (التدريج بالسنتيمتر من لوحة الشق)","Optical rail, side view (centimetre scale from the slit plate)")}</text>
-   <rect x="29" y="${beamY-29}" width="34" height="6" rx="3" fill="url(#slBodyG)" stroke="var(--ink)" stroke-width="1"/>
-   <rect x="10" y="${beamY-18}" width="38" height="36" rx="7" fill="url(#slBodyG)" stroke="var(--ink)" stroke-width="1.4"/>
-   <rect x="10" y="${beamY-18}" width="38" height="11" rx="7" fill="#ffffff" opacity=".18"/>
-   ${filmScrew(16,beamY-12)}${filmScrew(42,beamY-12)}
-   <circle cx="17" cy="${beamY+10}" r="2.6" fill="${col}" stroke="var(--ink)" stroke-width="0.8"/>
-   <rect x="48" y="${beamY-5}" width="7" height="10" class="ins-metal"/>
-   <circle cx="55" cy="${beamY}" r="3" fill="${col}" stroke="var(--ink)" stroke-width="0.9"/>
-   <rect class="ins-metal" x="25" y="${beamY+18}" width="8" height="24"/>
-   <text class="ins-num-sm" x="29" y="${beamY-38}" text-anchor="middle">${T("ليزر","laser")}</text>
-   <line x1="55" y1="${beamY}" x2="${slitX-3}" y2="${beamY}" stroke="${col}" stroke-width="2.4" opacity="0.9"/>
-   <polygon points="${slitX+3},${beamY} ${scrX},${beamY-27} ${scrX},${beamY+27}" fill="${col}" opacity="0.05"/>
-   <line x1="${slitX+3}" y1="${beamY}" x2="${scrX}" y2="${beamY-26}" stroke="${col}" stroke-width="1.3" opacity="0.32"/>
-   <line x1="${slitX+3}" y1="${beamY}" x2="${scrX}" y2="${beamY}" stroke="${col}" stroke-width="1.3" opacity="0.48"/>
-   <line x1="${slitX+3}" y1="${beamY}" x2="${scrX}" y2="${beamY+26}" stroke="${col}" stroke-width="1.3" opacity="0.32"/>
-   <rect x="${slitX-3}" y="76" width="6" height="46" fill="url(#slPlateG)" stroke="var(--ink)" stroke-width="1.1"/>
-   <rect x="${slitX-3}" y="${beamY-3}" width="6" height="6" fill="${col}" opacity="0.85"/>
-   <rect class="ins-metal" x="${slitX-2}" y="122" width="4" height="20"/>
-   <text class="ins-num-sm" x="${slitX}" y="56" text-anchor="middle">${T("الشق المزدوج","double slit")}</text>
-   <text class="ins-num-sm" x="${slitX}" y="69" text-anchor="middle" dir="ltr">d = ${b.d.toFixed(2)} mm</text>
-   <rect x="${scrX}" y="58" width="10" height="84" fill="url(#slScrG)" stroke="var(--ink)" stroke-width="1.3"/>
-   <rect class="ins-metal" x="${scrX-2}" y="134" width="14" height="8" rx="2"/>
-   <line x1="${scrX}" y1="142" x2="${scrX}" y2="150" stroke="var(--amber)" stroke-width="1.6"/>
-   <text class="ins-num-sm" x="${scrX+5}" y="48" text-anchor="middle">${T("الشاشة","screen")}</text>
-   <rect x="8" y="142" width="344" height="8" rx="2" fill="url(#slRailG)" stroke="var(--ink)" stroke-width="0.9"/>
-   ${cm}
-   <text class="ins-num-sm" x="336" y="186" text-anchor="end">${T("الشاشة من الأمام","screen, front view")}</text>
-   <rect x="24" y="194" width="312" height="82" fill="#0b1a21"/>
-   ${fringes}
-   ${bracket}
-   <rect x="24" y="194" width="312" height="82" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
-   <rect x="24" y="278" width="312" height="18" class="b13-body"/>
-   ${ruler}
-   <line x1="${mx.toFixed(1)}" y1="188" x2="${mx.toFixed(1)}" y2="298" stroke="var(--amber)" stroke-width="2"/>
-   <polygon points="${mx.toFixed(1)},182 ${(mx-5).toFixed(1)},192 ${(mx+5).toFixed(1)},192" fill="var(--amber)"/>
-   <text class="ins-lc" x="180" y="330" text-anchor="middle">${T("مسطرة الشاشة: تدريج 1 mm، وتُقرأ المواضع لأقرب 0.5 mm","Screen ruler: 1 mm graduations, positions read to the nearest 0.5 mm")}</text>
-  </svg>`;
-}
-function buildSlitBench(session){
-  session.view="bench";
-  const def=session.def,b=session.bench;
-  if(!b.tab)b.tab="t";
-  const stops=slitStops(b.lam,b.d);
-  const stage=document.getElementById("expStage");if(!stage)return;
-  stage.innerHTML=`
-   <div class="lab-top">
-     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
-     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
-   </div>
-   <p class="small" style="margin:0 0 8px">${T("ليزر مجهول الطول الموجي يضيء شقًا مزدوجًا فصلُه المعلن ","A laser of hidden wavelength shines through a double slit of the stated separation ")}<b dir="ltr">d = ${b.d.toFixed(2)} mm</b>${T("، وشاشة على بُعد معلن تقرؤه على تدريج السكة "," , with a screen at the stated distance, read on the rail scale, of ")}<b dir="ltr">D = <span id="slDVal">${b.D.toFixed(2)}</span> m</b>${T(". قِس الامتداد الكامل عبر "," . Measure the full span across ")}<b dir="ltr">2N = <span id="slN2Val">${2*b.N}</span></b>${T(" هدبًا: من الهدب الساطع ذي الرتبة "," fringes: from the bright fringe of order ")}<b dir="ltr">−<span id="slNLVal">${b.N}</span></b>${T(" إلى الهدب ذي الرتبة "," to the bright fringe of order ")}<b dir="ltr">+<span id="slNRVal">${b.N}</span></b>${T("، على المسطرة المطبوعة عند الشاشة، واقرأ المواضع لأقرب 0.5 مليمتر. الطول الموجي نفسه يبقى مخفيًا حتى الاستخراج.", ", on the ruler printed at the screen, reading positions to the nearest 0.5 mm. The wavelength itself stays hidden until the extraction.")}</p>
-   <p class="small" style="margin:0 0 8px">${T("تنبيه: تغيير مسافة الشاشة يمسح المواضع المسجلة عند المسافة القديمة.","Note: changing the screen distance clears the positions recorded at the old distance.")}</p>
-   <div class="lab-matrow" style="margin-top:10px">
-     <button type="button" class="lab-chip" id="slitTgtL" style="width:auto"></button>
-     <button type="button" class="lab-chip" id="slitTgtR" style="width:auto"></button>
-   </div>
-   <div class="lab-scene" id="slitScene" dir="ltr"></div>
-   <label class="fldlbl" for="slDistCtl">${T("بُعد الشاشة D على السكة (أزلق الشاشة إلى بُعد جديد؛ تُمسح المواضع المسجلة لأنها تنتمي إلى البُعد القديم)","Screen distance D on the rail (slide the screen to a new distance; recorded positions are cleared, as they belong to the old distance)")}</label>
-   <input type="range" id="slDistCtl" min="${stops[0]}" max="${stops[stops.length-1]}" step="0.1" value="${b.D}">
-   <label class="fldlbl" for="slitCtl">${T("علامة القياس على مسطرة الشاشة (حاذِ خطها على مركز الهدب الهدف واقرأ موضعه على المسطرة)","Measuring marker on the screen ruler (align its line on the centre of the target fringe and read its position on the ruler)")}</label>
-   <input type="range" id="slitCtl" min="-45" max="45" step="0.5" value="${b.marker}">
-   <button class="btn amber block" id="slitRecord" style="margin-top:10px;min-height:52px">${T("تسجيل موضع هذا الهدف","Record this target position")}</button>
-   <p class="small lab-hint" id="slitHint"></p>
-   ${b15TabsHTML("sl")}
-   ${feedbackBox()}`;
-  try{typesetInlineTex(stage);}catch(e){}
-  const q=s=>stage.querySelector(s);
-  const hint=q("#slitHint");
-  const paint=()=>{
-    const sc=q("#slitScene"),tl=q("#slitTgtL"),tr=q("#slitTgtR");
-    if(sc)sc.innerHTML=slitSceneSVG(b);
-    const dv=q("#slDVal");if(dv)dv.textContent=b.D.toFixed(2);
-    const n2=q("#slN2Val");if(n2)n2.textContent=2*b.N;
-    const nl=q("#slNLVal");if(nl)nl.textContent=b.N;
-    const nr=q("#slNRVal");if(nr)nr.textContent=b.N;
-    if(tl){tl.textContent=T("الهدف الأيسر: الرتبة ","Left target: order ")+(-b.N)+(b.recL!=null?T("، سُجّل "," , recorded ")+b.recL.toFixed(1)+" mm":"");tl.classList.toggle("on",b.target==="L");tl.classList.toggle("done",b.recL!=null);}
-    if(tr){tr.textContent=T("الهدف الأيمن: الرتبة +","Right target: order +")+b.N+(b.recR!=null?T("، سُجّل "," , recorded ")+b.recR.toFixed(1)+" mm":"");tr.classList.toggle("on",b.target==="R");tr.classList.toggle("done",b.recR!=null);}
-  };
-  paint();paintSlitData(session);b15WireTabs(stage,"sl",b);
-  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  const ctl=q("#slitCtl");
-  ctl.addEventListener("input",()=>{b.marker=+ctl.value;const sc=q("#slitScene");if(sc)sc.innerHTML=slitSceneSVG(b);});
-  const dctl=q("#slDistCtl");
-  dctl.addEventListener("input",()=>{
-    const nd=Math.round((+dctl.value)*100)/100;
-    if(nd===b.D)return;
-    const had=b.recL!=null||b.recR!=null;
-    b.D=nd;b.dy=slitDy(b.lam,b.d,b.D);b.N=slitN(b.dy);
-    b.recL=null;b.recR=null;b.marker=0;ctl.value=0;
-    paint();paintSlitData(session);
-    hint.textContent=had
-      ?T("أزلقت الشاشة إلى البُعد الجديد D = "+b.D.toFixed(2)+" م فأُعيد رسم الأهداب بتباعدها الجديد ومُسحت المواضع المسجلة لأنها تنتمي إلى البُعد القديم: سجّل الهدفين من جديد عند هذا البُعد.","You slid the screen to the new distance D = "+b.D.toFixed(2)+" m, so the fringes were redrawn at their new spacing and the recorded positions were cleared, because they belong to the old distance: record both targets again at this distance.")
-      :T("أزلقت الشاشة إلى البُعد الجديد D = "+b.D.toFixed(2)+" م فأُعيد رسم الأهداب بتباعدها الجديد: حاذِ وسجّل الهدفين عند هذا البُعد.","You slid the screen to the new distance D = "+b.D.toFixed(2)+" m, so the fringes were redrawn at their new spacing: align and record both targets at this distance.");
-  });
-  q("#slitTgtL").onclick=()=>{b.target="L";paint();};
-  q("#slitTgtR").onclick=()=>{b.target="R";paint();};
-  q("#slitRecord").onclick=()=>{
-    if(b.target==="L"){
-      if(!(b.marker<0)){hint.textContent=T("الهدف الأيسر يقع يسار الهدب المركزي: حرّك العلامة إلى اليسار من الصفر.","The left target sits to the left of the central fringe: move the marker to the left of zero.");return;}
-      b.recL=b.marker;
-    }else{
-      if(!(b.marker>0)){hint.textContent=T("الهدف الأيمن يقع يمين الهدب المركزي: حرّك العلامة إلى اليمين من الصفر.","The right target sits to the right of the central fringe: move the marker to the right of zero.");return;}
-      b.recR=b.marker;
-    }
-    paint();paintSlitData(session);
-    hint.textContent=T("سُجّل الموضع. اختر الهدف الآخر وحاذِ العلامة على مركزه وسجّله.","Position recorded. Choose the other target, align the marker on its centre, and record it.");
-  };
-}
-function paintSlitData(session){
-  const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#slPaneT"),pG=stage.querySelector("#slPaneG");
-  if(!pT||!pG)return;
-  const b=session.bench;
-  const fmt=v=>v==null?"—":v.toFixed(1);
-  if(b.recL==null&&b.recR==null){
-    pT.innerHTML=`<p class="small" style="margin:8px 0 0">${T("لا مواضع مسجلة بعد: اختر الهدف الأيسر، وحاذِ علامة القياس على مركز هدبه المُقوَّس في المشهد، واضغط تسجيل موضع هذا الهدف، ثم كرر عند الهدف الأيمن.","No positions recorded yet: select the left target, align the measuring marker on the centre of its bracketed fringe in the scene, and press Record this target position, then repeat at the right target.")}</p>`;
-  }else{
-    pT.innerHTML=`<table class="tt"><thead><tr><th>${T("الهدف","Target")}</th><th>${T("رتبة الهدب m","Fringe order m")}</th><th>${T("الموضع على مسطرة الشاشة (mm)","Position on the screen ruler (mm)")}</th></tr></thead><tbody>
-   <tr><td>${T("الهدب الأيسر","Left fringe")}</td><td dir="ltr">-${b.N}</td><td dir="ltr">${fmt(b.recL)}</td></tr>
-   <tr><td>${T("الهدب الأيمن","Right fringe")}</td><td dir="ltr">+${b.N}</td><td dir="ltr">${fmt(b.recR)}</td></tr>
-   </tbody></table>`;
-  }
-  const miss=[];
-  if(b.recL==null)miss.push(T("موضع الهدف الأيسر (الرتبة −"+b.N+")","the position of the left target (order −"+b.N+")"));
-  if(b.recR==null)miss.push(T("موضع الهدف الأيمن (الرتبة +"+b.N+")","the position of the right target (order +"+b.N+")"));
-  if(miss.length){
-    pG.innerHTML=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين يكتمل الامتداد. الناقص الآن: ","The graph and extraction unlock when the span is complete. Still missing: ")}${miss.join(T(" · "," · "))}${T(". الامتداد يحتاج طرفيه معًا: تباعد الأهداب هو ميل الخط المار بموضعيك على رسم الموضع مقابل الرتبة، وطرف واحد وحده لا يحدد أي ميل."," . The span needs both of its ends together: the fringe spacing is the slope of the line through your two positions on the graph of position against order, and one end alone fixes no slope.")}</p>`;
-    return;
-  }
-  const span=b.recR-b.recL;
-  const pts=[{x:-b.N,y:b.recL},{x:b.N,y:b.recR}];
-  const fit=labFit(pts,"x","y");
-  const spacing=fit.slope;
-  const lamH=spacing*b.d/b.D*1000;
-  const pctErr=Math.abs(lamH-b.lam)/b.lam*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
-  const yLim=Math.ceil((Math.max(Math.abs(b.recL),Math.abs(b.recR))+6)/5)*5;
-  let html=labPlot12(pts,{prefix:"slG",aria:T("رسم موضع الهدب على مسطرة الشاشة مقابل رتبته من موضعيك المسجلين مع خط أفضل مطابقة","Graph of fringe position on the screen ruler against its order, from your two recorded positions, with the best fit line"),xTitle:T("رتبة الهدب m","Fringe order m"),yTitle:T("الموضع على مسطرة الشاشة (mm)","Position on the screen ruler (mm)"),xMin:-(b.N+2),xMax:b.N+2,yMin:-yLim,yMax:yLim,fit:fit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
-  html+=`<div class="lab-extract">
-     <div class="lab-xrow"><span>${T("الامتداد المقاس عبر الهدفين","Measured span across the two targets")}</span><b dir="ltr">${span.toFixed(1)} mm</b></div>
-     <div class="lab-xrow"><span>${T("خطوة الميل: ميل خطك = (الموضع الأيمن − الموضع الأيسر) ÷ (الرتبة اليمنى − الرتبة اليسرى) = ","Slope step: the slope of your line = (right position − left position) / (right order − left order) = ")}<span dir="ltr">(${b.recR.toFixed(1)} − (${b.recL.toFixed(1)})) / (${b.N} − (−${b.N})) = ${span.toFixed(1)} / ${2*b.N}</span></span><b dir="ltr">${fit.slope.toFixed(3)} mm</b></div>
-     <div class="lab-xrow"><span>${T("تباعد أهدابك Δy (هو ميل خطك نفسه)","Your fringe spacing Δy (the slope of your line itself)")}</span><b dir="ltr">${spacing.toFixed(3)} mm</b></div>
-     <div class="lab-xrow"><span>${T("طولك الموجي من λ = Δy · d / D","Your wavelength from λ = Δy · d / D")}</span><b dir="ltr">${lamH.toFixed(0)} nm</b></div>
-     <div class="lab-xrow"><span>${T("الطول الموجي المقبول لليزر","Accepted wavelength of the laser")}</span><b dir="ltr">${b.lam} nm</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
-   </div>
-   <button class="btn primary block" id="slitFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pG.innerHTML=html;
-  const fb=pG.querySelector("#slitFinish");
-  if(fb)fb.onclick=()=>{
-    if(session.finished)return;
-    session.finished=true;fb.disabled=true;
-    const explain=T(
-      "قست طول موجة الليزر بنفسك من امتداد واحد طويل: حاذيت علامة القياس على مركز الهدب الساطع الذي يبعد "+AR(b.N)+" رتب يسار المركز ثم مثيله يمين المركز على مسطرة الشاشة، فجاء الامتداد بينهما "+AR(span.toFixed(1))+" مليمتر عبر "+AR(2*b.N)+" تباعدًا، ورسم موضعيك مقابل الرتبة استقام على خط ميله "+AR(spacing.toFixed(3))+" مليمتر لكل هدب، وهو تباعد أهدابك نفسه. ومن العلاقة λ = Δy d / D جاء طولك الموجي "+AR(lamH.toFixed(0))+" نانومتر مقابل المقبول "+AR(b.lam)+" نانومتر، بنسبة خطأ "+AR(pctErr.toFixed(1))+"٪. الدرس: خطأ القراءة نصف المليمتر نفسه الذي كان سيفسد قياس تباعد واحد قُسم هنا على الامتداد كله، فكلما اتسع الامتداد بعدد الأهداب صغُر أثر خطأ القراءة الواحد.",
-      "You measured the wavelength of the laser yourself from one long span: you aligned the measuring marker on the centre of the bright fringe of order "+(-b.N)+" and then of order +"+b.N+" on the screen ruler, and the span between them came out as "+span.toFixed(1)+" mm across "+(2*b.N)+" spacings, and the graph of your two positions against order straightened onto a line whose slope is "+spacing.toFixed(3)+" mm per fringe, which is your fringe spacing itself. From lambda = delta y d / D your wavelength came out as "+lamH.toFixed(0)+" nm against the accepted "+b.lam+" nm, a percentage error of "+pctErr.toFixed(1)+"%. The lesson: the same half millimetre reading error that would have ruined a single spacing measurement is divided here by the whole span, so the wider the span in fringes, the smaller the effect of one reading error.");
-    completeExp(session.exp,score,explain);
-  };
-}
-
-/* ---------- Exp 45 flagship helpers ---------- */
+const LAB_SLIT={
+  SAMPLES:[
+    {lam:405,d:0.20,col:"#8b5cf6"},
+    {lam:532,d:0.25,col:"#22c55e"},
+    {lam:650,d:0.30,col:"#ef4444"}
+  ],
+  DS:[0.60,0.70,0.80,0.90,1.00,1.10,1.20], /* screen stations, metres */
+  NEED:6,        /* counted rows the extraction needs */
+  TOL:0.35,      /* stated marker alignment tolerance, mm */
+  MSTEP:0.1      /* marker granularity on the magnified ruler, mm */
+};
+function slitDy(lam,d,D){return lam*D/(1000*d);} /* fringe width x, mm */
 function slit2Smp(b){return b.samples[b.ix];}
-/* The shipped extraction of Exp 45, pure: the fringe spacing
-   is the slope of the line through the two recorded positions
-   against their orders, the wavelength follows from
-   lambda = spacing x d / D at the distance of the
-   measurement, and the score is the shipped
-   100 - percentage error. Every field the state line or the
-   panels read is always present. */
-function slitExtract(smp){
-  if(smp.recL==null||smp.recR==null)return {ok:false,hasL:smp.recL!=null,hasR:smp.recR!=null,span:0,fit:null,spacing:0,lamH:0,pctErr:0,score:0};
-  const span=smp.recR-smp.recL;
-  const pts=[{x:-smp.N,y:smp.recL},{x:smp.N,y:smp.recR}];
-  const fit=labFit(pts,"x","y");
-  const spacing=fit.slope;
-  const lamH=spacing*smp.d/smp.D*1000;
-  const pctErr=Math.abs(lamH-smp.lam)/smp.lam*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
-  return {ok:true,hasL:true,hasR:true,span:span,fit:fit,spacing:spacing,lamH:lamH,pctErr:pctErr,score:score};
+function slitSampleState(i){
+  const s=(typeof i==="number")?LAB_SLIT.SAMPLES[i]:i;
+  return {lam:s.lam,d:s.d,D:0.60,mkL:-3.0,mkR:3.0,selMk:"L",rows:[]};
 }
-/* Scene geometry of the rebuilt Exp 45, shared by the
-   drawing and the hit tests: the centimetre scale of the
-   rail is measured from the slit plate at x = 170, the
-   screen face sits exactly on the tick of the standing
-   distance D, and the front view of the screen is centred at
-   x = 360 with 500 px across 96 mm. */
+/* Pure extraction: counted rows only, slope through the
+   origin of x (mm) against D (m), lambda = slope x d with
+   the unit conversion to nm shown in the panels. */
+function slitExtract(smp){
+  const counted=(smp.rows||[]).filter(r=>r.counted);
+  const spanD=counted.length?Math.max.apply(null,counted.map(r=>r.D))-Math.min.apply(null,counted.map(r=>r.D)):0;
+  const ok=counted.length>=LAB_SLIT.NEED&&spanD>=0.50;
+  let slope=0,lamH=0,pctErr=0,score=0,sDx=0,sDD=0;
+  if(counted.length){
+    counted.forEach(r=>{sDx+=r.D*r.x;sDD+=r.D*r.D;});
+    slope=sDx/sDD;lamH=slope*1000*smp.d;
+    pctErr=Math.abs(lamH-smp.lam)/smp.lam*100;
+    score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  }
+  return {ok:ok,counted:counted.length,rows:(smp.rows||[]).length,spanD:spanD,
+    slope:slope,lamH:lamH,pctErr:pctErr,score:score,sDx:sDx,sDD:sDD,
+    fit:{slope:slope,inter:0},pts:counted.map(r=>({x:r.D,y:r.x}))};
+}
 const SLIT2={slitX:170,pxCm:4.25,cxS:360,pxMm:500/96};
 function slit2ScrX(D){return SLIT2.slitX+D*100*SLIT2.pxCm;}
-function slit2MarkerFromX(x){return Math.max(-45,Math.min(45,Math.round((x-SLIT2.cxS)/SLIT2.pxMm*2)/2));}
-function slit2Tx(smp,side){return SLIT2.cxS+(side==="L"?-1:1)*smp.N*smp.dy*SLIT2.pxMm;}
-function slit2BracketHW(smp){return Math.max(6,smp.dy*SLIT2.pxMm*0.29+4);}
-/* The shipped distance change of Exp 45: the screen slides
-   to a new audited stop of the sample, the fringe spacing
-   and the span order follow from the same slitDy and slitN
-   the generator uses, the pattern rescales live, and the
-   recorded positions clear because they belong to the old
-   distance. Returns the hint text for the move. */
-function slit2SetD(smp,nd){
-  if(nd===smp.D)return null;
-  const had=smp.recL!=null||smp.recR!=null;
-  smp.D=nd;smp.dy=slitDy(smp.lam,smp.d,nd);smp.N=slitN(smp.dy);
-  smp.recL=null;smp.recR=null;smp.marker=0;
-  return had
-    ?T("أزلقت الشاشة إلى البُعد الجديد D = "+nd.toFixed(2)+" م فأُعيد رسم الأهداب بتباعدها الجديد ومُسحت المواضع المسجلة لأنها تنتمي إلى البُعد القديم: سجّل الهدفين من جديد عند هذا البُعد.","You slid the screen to the new distance D = "+nd.toFixed(2)+" m, so the fringes were redrawn at their new spacing and the recorded positions were cleared, because they belong to the old distance: record both targets again at this distance.")
-    :T("أزلقت الشاشة إلى البُعد الجديد D = "+nd.toFixed(2)+" م فأُعيد رسم الأهداب بتباعدها الجديد: حاذِ وسجّل الهدفين عند هذا البُعد.","You slid the screen to the new distance D = "+nd.toFixed(2)+" m, so the fringes were redrawn at their new spacing: align and record both targets at this distance.");
-}
-/* ---------- Exp 45 flagship scene: a realistic optical
-   bench in a 720 x 500 workspace, drawn with the shared
-   ORB_OPTICS_KIT from the shell (Optics Realism Batch 4).
-   The laser (housing, cooling fins, key switch, LED) stands
-   on a carrier on the optical rail, cabled to its power
-   supply at the top left; the double-slit plate in its
-   adjustable mount carries its engraved separation; the
-   screen rides its own carrier along the rail's engraved
-   centimetre scale, measured from the slit plate, its face
-   standing exactly on the tick of the standing distance D,
-   and is dragged along the rail by hand between the audited
-   stops of the sample. Sample selection is not drawn in
-   the scene (Mohamed's correction, 2026-12-11): it lives in
-   the dock sample popover only, and the space the retired
-   tray took now holds the power supply and the analog
-   marker meter. The mounted slit's data and the target
-   selection live in the side menu (Mohamed's menu
-   direction, 2026-12-11), exposed through
-   session._orbMenuControls; tapping a target bracket in
-   the scene still selects it by hand. Below the rail,
-   the front face of the screen carries the fringe pattern
-   drawn live from the sample spacing itself, the amber
-   brackets of the two stated targets, the printed
-   millimetre ruler and the measuring cursor with its
-   magnifier ring, dragged by hand in 0.5 mm steps, with a
-   magnified ruler strip along the bottom drawn at the
-   standing marker position itself. Every value in the
-   scene comes from the sample state and slitExtract, the
-   same source the extraction uses, at full precision; the
-   laser's wavelength is never engraved or named. Scene
-   drawing only: hit areas, drag mapping, physics, gates
-   and scoring live outside this function and are untouched
-   (the one pointer change of this batch is that the
-   retired sample tray's tap zone is gone with the tray;
-   the dock switches samples through the bench's own
-   fitSample, wired in the builder below). */
+function slit2MarkerFromX(x){return Math.max(-45,Math.min(45,Math.round((x-SLIT2.cxS)/SLIT2.pxMm*10)/10));}
+function slit2TrueX(smp,m){return m*slitDy(smp.lam,smp.d,smp.D);}
+function slit2Tx(smp,side){return SLIT2.cxS+slit2TrueX(smp,side==="L"?-2:3)*SLIT2.pxMm;}
+function slit2BracketHW(smp){return Math.max(6,slitDy(smp.lam,smp.d,smp.D)*SLIT2.pxMm*0.29+4);}
 function slit2SceneInner(b){
   const OK=ORB_OPTICS_KIT,P="slit2";
   const smp=slit2Smp(b);
-  /* Beam, fringes and housing band wear the sample laser's
-     real colour (violet 405, green 532, red 650 nm); the
-     wavelength itself is never engraved or named. */
-  const col={405:"#8b5cf6",532:"#22c55e",650:"#ef4444"}[smp.lam]||LAB_SLIT.cols[smp.lam];
+  const col=(LAB_SLIT.SAMPLES.find(s=>s.lam===smp.lam)||{}).col||"#ef4444";
+  const dy=slitDy(smp.lam,smp.d,smp.D);
   const scrX=slit2ScrX(smp.D),beamY=204;
-  /* ----- front view: fringe pattern from the sample spacing
-     (geometry unchanged) ----- */
   let fringes="";
   for(let k=-11;k<=11;k++){
     const env=k===0?1:Math.pow(Math.sin(Math.PI*k/12)/(Math.PI*k/12),2);
     if(env<0.02)continue;
-    const w=Math.max(1.6,smp.dy*SLIT2.pxMm*0.58),x=SLIT2.cxS+k*smp.dy*SLIT2.pxMm;
+    const w=Math.max(1.6,dy*SLIT2.pxMm*0.58),x=SLIT2.cxS+k*dy*SLIT2.pxMm;
     fringes+=`<rect x="${(x-w/2).toFixed(1)}" y="286" width="${w.toFixed(1)}" height="84" rx="${(w/2).toFixed(1)}" fill="${col}" opacity="${(0.14+0.78*env).toFixed(2)}"/>`;
   }
   const bracket=(side)=>{
-    const sgn=side==="L"?-1:1,tx=slit2Tx(smp,side),hw=slit2BracketHW(smp);
-    const x0=tx-hw,x1=tx+hw,y0=274,y1=382,selT=smp.target===side;
+    const m=side==="L"?-2:3,tx=slit2Tx(smp,side),hw=slit2BracketHW(smp);
+    const x0=tx-hw,x1=tx+hw,y0=274,y1=382,selT=smp.selMk===side;
     return `<path d="M ${x0.toFixed(1)} ${y0+8} V ${y0} H ${x0+8} M ${x1-8} ${y0} H ${x1.toFixed(1)} V ${y0+8} M ${x1.toFixed(1)} ${y1-8} V ${y1} H ${x1-8} M ${x0+8} ${y1} H ${x0.toFixed(1)} V ${y1-8}" fill="none" stroke="#f0b93e" stroke-width="${selT?2:1.4}" opacity="${selT?1:0.45}"/>
-     <text x="${tx.toFixed(1)}" y="295" text-anchor="middle" font-size="11" font-weight="700" fill="${selT?"#f0b93e":"#9a8a5a"}" stroke="#0b1a21" stroke-width="3" paint-order="stroke">m = ${sgn<0?"−":"+"}${smp.N}</text>`;
+     <text x="${tx.toFixed(1)}" y="295" text-anchor="middle" font-size="11" font-weight="700" fill="${selT?"#f0b93e":"#9a8a5a"}" stroke="#0b1a21" stroke-width="3" paint-order="stroke">m = ${m<0?"−":"+"}${Math.abs(m)}</text>`;
   };
   let ruler="";
   for(let v=-48;v<=48;v++){
@@ -426,33 +101,29 @@ function slit2SceneInner(b){
     ruler+=`<line x1="${x.toFixed(1)}" y1="382" x2="${x.toFixed(1)}" y2="${(382+h).toFixed(1)}" stroke="#39414b" stroke-width="${v%5===0?1.1:0.7}"/>`;
     if(v%10===0)ruler+=`<text x="${x.toFixed(1)}" y="414" text-anchor="middle" font-size="9.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${v}</text>`;
   }
-  const mx=SLIT2.cxS+smp.marker*SLIT2.pxMm;
-  /* ----- magnified ruler strip, drawn at the standing marker
-     (tick geometry unchanged) ----- */
+  const selVal=smp.selMk==="L"?smp.mkL:smp.mkR;
+  const width=smp.mkR-smp.mkL;
   let magTicks="";
   for(let k=-16;k<=16;k++){
-    const v=smp.marker+k*0.5;if(v<-48||v>48)continue;
+    const v=selVal+k*0.1;if(v<-48||v>48)continue;
     const x=360+k*20,isInt=Math.abs(v-Math.round(v))<1e-9;
     magTicks+=`<line x1="${x}" y1="478" x2="${x}" y2="${478-(isInt?14:9)}" stroke="#aeb9c4" stroke-width="${isInt?1.2:0.7}"/>`;
-    if(isInt&&Math.round(v)%2===0)magTicks+=`<text x="${x}" y="462" text-anchor="middle" font-size="9" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${Math.round(v)}</text>`;
+    if(isInt)magTicks+=`<text x="${x}" y="462" text-anchor="middle" font-size="9" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">${Math.round(v)}</text>`;
   }
   const sel=b.sel||"marker";
-  const recCount=(smp.recL!=null?1:0)+(smp.recR!=null?1:0);
   return `
    ${OK.defs(P)}
    <rect x="0" y="0" width="720" height="500" fill="url(#${P}-wall)"/>
    <ellipse cx="360" cy="252" rx="350" ry="210" fill="url(#${P}-pool)"/>
-   <line x1="180" y1="0" x2="180" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
-   <line x1="540" y1="0" x2="540" y2="424" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
    <rect x="0" y="424" width="720" height="76" fill="url(#${P}-bench)"/>
    <rect x="0" y="424" width="720" height="3" fill="#59636e" opacity=".7"/>
    ${OK.cable({x1:150,y1:96,x2:44,y2:196,sag:34})}
    ${OK.psu({p:P,x:20,y:22,w:150,h:80,on:true,label:"LASER PSU"})}
-   ${OK.meter({p:P,x:300,y:14,w:400,h:116,value:smp.marker+45,max:90,
-     label:T("علامة القياس","MEASURING MARKER"),
-     zones:[[0,45,"#3d5a73"],[45,90,"#7a5a1e"]],
-     digital:smp.marker.toFixed(1)+" mm",digCol:"#57e389",
-     foot:"TARGET m = "+(smp.target==="L"?"−":"+")+smp.N+" · LC 0.5 mm",footCol:"#f0b93e"})}
+   ${OK.meter({p:P,x:300,y:14,w:400,h:116,value:Math.max(0,Math.min(20,width)),max:20,
+     label:T("عرض خمس هدب","WIDTH OF FIVE FRINGES"),
+     zones:[[0,20,"#3d5a73"]],
+     digital:width.toFixed(1)+" mm",digCol:"#57e389",
+     foot:"D = "+Math.round(smp.D*100)+" cm · x = W / 5",footCol:"#f0b93e"})}
    <text x="116" y="263" font-size="9" font-weight="700" fill="#d7dee6" dir="ltr">cm</text>
    ${OK.beam({x1:118,y1:beamY,x2:167,y2:beamY,color:col,w:2.2})}
    <polygon points="173,${beamY} ${scrX.toFixed(1)},${beamY-27} ${scrX.toFixed(1)},${beamY+27}" fill="${col}" opacity="0.05"/>
@@ -470,40 +141,31 @@ function slit2SceneInner(b){
    ${OK.slitPlate({p:P,x:SLIT2.slitX,axisY:beamY,h:78,stemY:244,slits:2,glow:col,on:true,adjustable:true})}
    ${OK.plate({x:SLIT2.slitX,y:158,w:150,h:18,label:T("شق مزدوج","DOUBLE SLIT")+" · d = "+smp.d.toFixed(2)+" mm",fs:9.5})}
    ${OK.screen({p:P,x:scrX,axisY:beamY,w:30,h:92,stemY:244,imgH:0})}
-   <text x="${scrX.toFixed(1)}" y="272" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f0b93e" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">D = ${smp.D.toFixed(2)} m</text>
+   <text x="${scrX.toFixed(1)}" y="272" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f0b93e" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">D = ${Math.round(smp.D*100)} cm</text>
    ${OK.screenFace({p:P,x:104,y:274,w:512,h:146,face:{x:110,y:280,w:500,h:96},faceCol:"#0b1a21"})}
    ${fringes}
    ${bracket("L")}${bracket("R")}
    <rect x="110" y="382" width="500" height="18" fill="url(#${P}-brushed)" stroke="#0e1114" stroke-width=".8"/>
    ${ruler}
    <text x="604" y="396" text-anchor="end" font-size="9" font-weight="700" fill="#39414b" dir="ltr">mm</text>
-   ${OK.measuringCursor({p:P,x:mx,top:262,bottom:406,col:"#f0b93e",ringY:328,ringR:17,selected:sel==="marker",rot:smp.marker*24})}
+   ${OK.measuringCursor({p:P,x:SLIT2.cxS+smp.mkL*SLIT2.pxMm,top:262,bottom:406,col:"#f0b93e",ringY:328,ringR:17,selected:sel==="marker"&&smp.selMk==="L",rot:smp.mkL*24})}
+   ${OK.measuringCursor({p:P,x:SLIT2.cxS+smp.mkR*SLIT2.pxMm,top:262,bottom:406,col:"#2dd4a7",ringY:328,ringR:17,selected:sel==="marker"&&smp.selMk==="R",rot:smp.mkR*24})}
    <g>
-    <text x="40" y="446" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("مسطرة الشاشة مكبرة عند موضع العلامة · أصغر قسم ","SCREEN RULER, MAGNIFIED AT THE MARKER · LC ")}<tspan dir="ltr">0.5 mm</tspan></text>
+    <text x="40" y="446" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("مسطرة الشاشة مكبرة عند العلامة المحددة · أصغر قسم ","SCREEN RULER, MAGNIFIED AT THE SELECTED MARKER · LC ")}<tspan dir="ltr">0.1 mm</tspan></text>
     <rect x="32" y="452" width="656" height="44" rx="8" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
-    <rect x="32" y="452" width="656" height="3" rx="1.5" fill="#ffffff" opacity=".06"/>
     <line x1="40" y1="478" x2="680" y2="478" stroke="#4a545f" stroke-width="1.4"/>
     ${magTicks}
     <line x1="360" y1="456" x2="360" y2="492" stroke="#57c98a" stroke-width="1.8"/>
-    <text x="360" y="493" text-anchor="middle" font-size="8.5" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">${smp.marker.toFixed(1)}</text>
+    <text x="360" y="493" text-anchor="middle" font-size="8.5" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">${selVal.toFixed(1)}</text>
     ${OK.screw(44,461,2.4,30,P)}${OK.screw(676,461,2.4,115,P)}
    </g>`;
 }
 function buildSlit2Bench(session){
   session.view="bench";
   const def=session.def,b=session.bench;
-  /* Migrate a bench saved by the previous build of this
-     experiment (one session slit sample) into the samples
-     shape: the old sample becomes the first sample and keeps
-     its wavelength, separation, distance, spacing, order,
-     marker, target and recorded positions. */
-  if(!Array.isArray(b.samples)){
-    const first={lam:b.lam,d:b.d,D:b.D,dy:b.dy,N:b.N,marker:b.marker||0,target:b.target||"L",recL:b.recL!=null?b.recL:null,recR:b.recR!=null?b.recR:null};
-    const cs=slitCombos().filter(c=>!(c.lam===b.lam&&c.d===b.d));
-    const mk=c=>({lam:c.lam,d:c.d,D:c.D,dy:c.dy,N:c.N,marker:0,target:"L",recL:null,recR:null});
-    b.samples=[first,mk(cs[ri(0,cs.length-1)]),mk(cs[ri(0,cs.length-1)])];
-    b.ix=0;b.tblOpen=false;b.sel="marker";
-    delete b.tab;
+  if(!Array.isArray(b.samples)||!b.samples[0]||!Array.isArray(b.samples[0].rows)){
+    b.samples=[slitSampleState(0),slitSampleState(1),slitSampleState(2)];
+    b.ix=1;b.tblOpen=false;b.sel="marker";
   }
   const stage=document.getElementById("expStage");if(!stage)return;
   stage.innerHTML=`
@@ -512,7 +174,7 @@ function buildSlit2Bench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="slitState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="slitScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة الشق المزدوج: اسحب علامة القياس بيدك على منظر الشاشة الأمامي، واضغط قوسي الهدفين لتحديد الهدف، واسحب الشاشة على السكة لتغيير بُعدها، وبدّل العينات من قائمة العينات في الدوك، واستخدم الأسهم للتحريك","The double slit bench workspace: drag the measuring marker by hand on the front view of the screen, tap the two target brackets to select the target, drag the screen along the rail to change its distance, switch samples from the dock sample popover, and use the arrow keys to move")}"><svg id="slit2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("سكة بصرية واقعية: ليزر وشق مزدوج وشاشة تنزلق على تدريج سنتيمتري يُقاس من لوحة الشق، وأسفلها منظر الشاشة الأمامي بنمط الأهداب وقوسين حول الهدبين الهدفين ومسطرة مليمترية وعلامة قياس متحركة وشريط مسطرة مكبر عند موضع العلامة، ومصدر طاقة الليزر موصول به بكابل وعداد أنالوج لعلامة القياس","A realistic optical rail: a laser, a double slit and a screen sliding on a centimetre scale measured from the slit plate, and below it the front view of the screen with the fringe pattern, brackets around the two target fringes, a millimetre ruler, a movable measuring marker and a magnified ruler strip at the marker position, with the laser power supply cabled to the laser and an analog marker meter")}"></svg></div>
+   <div class="lab-scene" id="slitScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل منصة الشق المزدوج: اسحب الشاشة على السكة بين محطات البعد، واسحب علامتي القياس بيدك إلى الهدبين الطرفيين لخمسة عروض هدب، وبدّل العينات من قائمة العينات في الدوك، واستخدم الأسهم للتحريك","The double slit bench workspace: drag the screen along the rail between the distance stations, drag the two measuring markers by hand to the outer fringes of five fringe widths, switch samples from the dock sample popover, and use the arrow keys to move")}"><svg id="slit2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("سكة بصرية واقعية: ليزر وشق مزدوج وشاشة تنزلق على تدريج سنتيمتري، وأسفلها منظر الشاشة الأمامي بنمط الأهداب وقوسين حول الهدبين الطرفيين وعلامتي قياس ومسطرة مليمترية وشريط مكبر","A realistic optical rail: a laser, a double slit and a screen sliding on a centimetre scale, and below it the front view of the screen with the fringe pattern, brackets around the two outer fringes, two measuring markers, a millimetre ruler and a magnified strip")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="slitTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="slitRec" style="flex:1;min-height:52px"></button>
@@ -523,39 +185,29 @@ function buildSlit2Bench(session){
    ${feedbackBox()}`;
   try{typesetInlineTex(stage);}catch(e){}
   const q=s=>stage.querySelector(s);
-  const hint=q("#slitHint");
-  const svg=q("#slit2Svg");
+  const hint=q("#slitHint"),svg=q("#slit2Svg");
   const smp=()=>slit2Smp(b);
   const paintScene=()=>{if(svg)svg.innerHTML=slit2SceneInner(b);};
   const paintState=()=>{
     const sm=smp(),ex=slitExtract(sm);
     const done=b.samples.filter(s2=>slitExtract(s2).ok).length;
-    const recCount=(sm.recL!=null?1:0)+(sm.recR!=null?1:0);
     const tb=q("#slitTblBtn");
-    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+recCount+")";
+    if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+ex.rows+")";
     const rb=q("#slitRec");
-    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished"):T("تسجيل موضع هذا الهدف (موضع العلامة الواقف الآن)","Record this target position (the standing marker position)");
+    if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished"):T("تسجيل عرض الخمس هدب عند هذا البعد","Record the width of five fringes at this distance");
     const stx=q("#slitState");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
       else{
-        /* Stage card, three short lines (Step / Recorded / Next),
-           the batch standard of the optics perfection pass: text
-           composition only, every value still read from the same
-           bench state and the same slitExtract as before. The true
-           wavelength of the sample stays unnamed, exactly as the
-           bench keeps it. */
-        let step45,rec45,nxt45;
-        const id45=T("عينة شق فاصله d = ","slit sample of d = ")+sm.d.toFixed(2)+T(" mm ("," mm (")+(b.ix+1)+"/3)"+T(" عند D = "," at D = ")+sm.D.toFixed(2)+" m";
-        rec45=T("اتسجل: الأيسر ","Recorded: left ")+(sm.recL==null?T("لسه","not yet"):sm.recL.toFixed(1)+" mm")+T(" · الأيمن "," · right ")+(sm.recR==null?T("لسه","not yet"):sm.recR.toFixed(1)+" mm")+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+        const id45=T("عينة شق فاصله d = ","slit sample of d = ")+sm.d.toFixed(2)+T(" mm ("," mm (")+(b.ix+1)+"/3)"+T(" والشاشة عند D = "," with the screen at D = ")+Math.round(sm.D*100)+" cm";
+        const rec45=T("اتسجل: قياسات محسوبة ","Recorded: counted rows ")+ex.counted+"/"+LAB_SLIT.NEED+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+        let step45,nxt45;
         if(ex.ok){
-          step45=T("الخطوة: ","Step: ")+id45+T(": موضعا الهدفين مسجلان والامتداد مكتمل والاستخراج مفتوح.",": both target positions are recorded, the span is complete and the extraction is open.");
+          step45=T("الخطوة: ","Step: ")+id45+T(": جدولك مكتمل والرسم والاستخراج مفتوحان.",": your table is complete and the graph and extraction are open.");
           nxt45=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
         }else{
-          step45=T("الخطوة: ","Step: ")+id45+T("، امتدادها من −"," , its span from −")+sm.N+T(" إلى +"," to +")+sm.N+T(": الهدف المحدد "," : the selected target is the ")+(sm.target==="L"?T("الأيسر","left one"):T("الأيمن","right one"))+T(" والعلامة عند "," and the marker stands at ")+sm.marker.toFixed(1)+" mm.";
-          nxt45=recCount===0
-            ?T("اسحب العلامة إلى مركز الهدب الساطع داخل قوس الهدف المحدد وسجّل موضعه.","Drag the marker to the centre of the bright fringe inside the bracket of the selected target and record its position.")
-            :T("سجّل الهدف الناقص عند البُعد نفسه ليكتمل الامتداد، وتذكّر أن تغيير البُعد يمسح الموضعين.","Record the missing target at the same distance to complete the span, and remember that changing the distance clears both positions.");
+          step45=T("الخطوة: ","Step: ")+id45+T(": حاذِ العلامتين على مركزي الهدبين داخل القوسين m = −2 و m = +3.",": align the two markers on the centres of the fringes inside the brackets m = −2 and m = +3.");
+          nxt45=T("سجّل عرض الخمس هدب هنا، ثم اسحب الشاشة 10 cm على السكة وكرر حتى ستة أبعاد محسوبة على الأقل.","Record the width of five fringes here, then drag the screen 10 cm along the rail and repeat until at least six counted distances.");
         }
         stx.textContent=step45+"\n"+rec45+"\n"+T("اللي جاي: ","Next: ")+nxt45;
       }
@@ -565,47 +217,30 @@ function buildSlit2Bench(session){
   session._slitPaint=paintAll;
   const fitSample=ix=>{
     if(ix===b.ix)return;
-    b.ix=ix;
-    paintAll();
+    b.ix=ix;paintAll();
     const sm=smp();
-    hint.textContent=T("انتقلت إلى عينة شق مزدوج فاصله "+sm.d.toFixed(2)+" mm: مواضعها ورسمها واستخراجها محفوظة كما تركتها عند بُعد "+sm.D.toFixed(2)+" m. بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to the double slit sample of separation "+sm.d.toFixed(2)+" mm: its positions, graph and extraction are preserved exactly as you left them at the distance "+sm.D.toFixed(2)+" m. The data of the other samples are preserved exactly as they are and never mix.");
+    hint.textContent=T("انتقلت إلى عينة شق مزدوج فاصله "+sm.d.toFixed(2)+" mm: جدولها وعلامتاها وبعد شاشتها محفوظة كما تركتها. بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to the double slit sample of separation "+sm.d.toFixed(2)+" mm: its table, markers and screen distance are preserved exactly as you left them. The data of the other samples are preserved exactly as they are and never mix.");
   };
-  /* Sample switching lives in the dock sample popover only
-     (Mohamed's correction, 2026-12-11): the room shell calls
-     this bench's own fitSample through the session, never a
-     tap zone inside the scene. */
   session._orbFitSample=fitSample;
-  /* Contextual controls for the side menu (Mohamed's menu
-     direction): target selection and the mounted slit's
-     data, with the same target state the bracket tap sets. */
   session._orbMenuControls=()=>{
-    const sm=smp();
-    const rec=(sm.recL!=null?1:0)+(sm.recR!=null?1:0);
+    const sm=smp(),ex=slitExtract(sm);
     return [
-      {title:T("الهدف","Target"),
+      {title:T("بعد الشاشة D","Screen distance D"),
+       options:LAB_SLIT.DS.map(D=>({label:Math.round(D*100)+" cm",sub:sm.rows.some(r=>r.D===D&&r.counted)?T("محسوب","counted"):"",on:sm.D===D})),
+       pick:i=>{if(session.finished)return;sm.D=LAB_SLIT.DS[i];b.sel="screen";paintAll();}},
+      {title:T("علامة القياس","Measuring marker"),
        options:[
-         {label:T("الهدف الأيسر","Left target"),sub:"m = −"+sm.N,on:sm.target==="L"},
-         {label:T("الهدف الأيمن","Right target"),sub:"m = +"+sm.N,on:sm.target==="R"}],
-       pick:i=>{
-         if(session.finished)return;
-         sm.target=i===0?"L":"R";paintAll();
-       }},
+         {label:T("العلامة اليسرى","Left marker"),sub:"m = −2",on:sm.selMk==="L"},
+         {label:T("العلامة اليمنى","Right marker"),sub:"m = +3",on:sm.selMk==="R"}],
+       pick:i=>{if(session.finished)return;sm.selMk=i===0?"L":"R";b.sel="marker";paintAll();}},
       {title:T("الشق المركّب","Mounted slit"),
        lines:["d = "+sm.d.toFixed(2)+" mm",
-         "D = "+sm.D.toFixed(2)+" m · N = "+sm.N+" · 2N = "+(2*sm.N),
-         T("المواضع المسجلة ","Positions recorded ")+rec+"/2"]}
+         "D = "+Math.round(sm.D*100)+" cm",
+         T("قياسات محسوبة ","Counted rows ")+ex.counted+"/"+LAB_SLIT.NEED]}
     ];
   };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#slitTblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#slitTblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
-  /* Direct manipulation only: pointer handlers live on the
-     persistent SVG root and hit test by coordinates through a
-     letterbox aware transform, so the rAF throttled repaints
-     (which replace only the inner content) never drop a drag
-     or its pointer capture. A tap on a target bracket acts
-     at pointerdown itself. Drag state is
-     tracked by pointerId and cleared on that pointer's
-     pointerup or pointercancel; a move never cancels it. */
   let drag=null,rafPend=false;
   const paintSoon=()=>{if(rafPend)return;rafPend=true;requestAnimationFrame(()=>{rafPend=false;paintScene();paintState();});};
   const svgPt=e=>{
@@ -615,50 +250,35 @@ function buildSlit2Bench(session){
     return {x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};
   };
   const applyScreenX=(sm,x)=>{
-    const stops=slitStops(sm.lam,sm.d);
-    const nd=Math.max(stops[0],Math.min(stops[stops.length-1],Math.round(((x-SLIT2.slitX)/(100*SLIT2.pxCm))*10)/10));
-    const msg=slit2SetD(sm,nd);
-    if(msg)hint.textContent=msg;
+    const raw=(x-SLIT2.slitX)/(100*SLIT2.pxCm);
+    let best=LAB_SLIT.DS[0];
+    LAB_SLIT.DS.forEach(D=>{if(Math.abs(D-raw)<Math.abs(best-raw))best=D;});
+    sm.D=best;
   };
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e),sm=smp();
     const scrX=slit2ScrX(sm.D);
     if(p.x>=scrX-30&&p.x<=scrX+30&&p.y>=144&&p.y<=256){
-      /* Both drags keep their grab offset, so grabbing away from
-         the standing position never snaps the value (Round 5 drag
-         audit); the marker's target pick at the press is unchanged. */
-      drag={role:"screen",pid:e.pointerId,off:p.x-scrX};
-      b.sel="screen";
+      drag={role:"screen",pid:e.pointerId,off:p.x-scrX};b.sel="screen";
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
-      e.preventDefault();
-      paintSoon();
-      return;
+      e.preventDefault();paintSoon();return;
     }
     if(p.x>=100&&p.x<=620&&p.y>=256&&p.y<=424){
-      drag={role:"marker",pid:e.pointerId,off:p.x-(SLIT2.cxS+sm.marker*SLIT2.pxMm)};
-      b.sel="marker";
-      const hw=slit2BracketHW(sm)+10;
-      if(Math.abs(p.x-slit2Tx(sm,"L"))<=hw)sm.target="L";
-      else if(Math.abs(p.x-slit2Tx(sm,"R"))<=hw)sm.target="R";
+      const xL=SLIT2.cxS+sm.mkL*SLIT2.pxMm,xR=SLIT2.cxS+sm.mkR*SLIT2.pxMm;
+      const side=Math.abs(p.x-xL)<=Math.abs(p.x-xR)?"L":"R";
+      sm.selMk=side;b.sel="marker";
+      drag={role:"marker",side:side,pid:e.pointerId,off:p.x-(side==="L"?xL:xR)};
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
-      e.preventDefault();
-      paintSoon();
+      e.preventDefault();paintSoon();
     }
   });
-  /* The drag math, factored out so the release point can be run
-     through it at pointerup. The drag is tracked by pointerId
-     (SWEEP FIX ROUND 8): moves from other pointers are ignored
-     and a move never cancels the drag. */
   const applyDrag=p=>{
     const sm=smp();
     if(drag.role==="marker"){
-      const hw=slit2BracketHW(sm)+10;
-      if(Math.abs(p.x-slit2Tx(sm,"L"))<=hw)sm.target="L";
-      else if(Math.abs(p.x-slit2Tx(sm,"R"))<=hw)sm.target="R";
-      sm.marker=slit2MarkerFromX(p.x-drag.off);
-    }
-    else applyScreenX(sm,p.x-drag.off);
+      const v=slit2MarkerFromX(p.x-drag.off);
+      if(drag.side==="L")sm.mkL=v;else sm.mkR=v;
+    }else applyScreenX(sm,p.x-drag.off);
     paintSoon();
   };
   svg.addEventListener("pointermove",e=>{
@@ -680,33 +300,35 @@ function buildSlit2Bench(session){
     if(!up&&!dn)return;
     e.preventDefault();
     const sm=smp();
-    if(b.sel==="screen"){
-      const stops=slitStops(sm.lam,sm.d);
-      const nd=Math.max(stops[0],Math.min(stops[stops.length-1],Math.round((sm.D+(up?0.1:-0.1))*10)/10));
-      const msg=slit2SetD(sm,nd);
-      if(msg)hint.textContent=msg;
+    if(e.shiftKey||b.sel==="screen"){
+      const i=LAB_SLIT.DS.indexOf(sm.D);
+      const ni=Math.max(0,Math.min(LAB_SLIT.DS.length-1,i+(up?1:-1)));
+      sm.D=LAB_SLIT.DS[ni];b.sel="screen";
     }else{
-      sm.marker=Math.max(-45,Math.min(45,Math.round((sm.marker+(up?0.5:-0.5))*2)/2));
+      const key=sm.selMk==="L"?"mkL":"mkR";
+      sm[key]=Math.max(-45,Math.min(45,Math.round((sm[key]+(up?0.1:-0.1))*10)/10));
     }
     paintAll();
   });
   q("#slitRec").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     const sm=smp();
-    if(sm.target==="L"){
-      if(!(sm.marker<0)){hint.textContent=T("الهدف الأيسر يقع يسار الهدب المركزي: حرّك العلامة إلى اليسار من الصفر.","The left target sits to the left of the central fringe: move the marker to the left of zero.");return;}
-      sm.recL=sm.marker;
-    }else{
-      if(!(sm.marker>0)){hint.textContent=T("الهدف الأيمن يقع يمين الهدب المركزي: حرّك العلامة إلى اليمين من الصفر.","The right target sits to the right of the central fringe: move the marker to the right of zero.");return;}
-      sm.recR=sm.marker;
-    }
+    const W=Math.round((sm.mkR-sm.mkL)*10)/10;
+    let cause=null;
+    if(!(W>0))cause="crossed";
+    else if(Math.abs(sm.mkL-slit2TrueX(sm,-2))>LAB_SLIT.TOL||Math.abs(sm.mkR-slit2TrueX(sm,3))>LAB_SLIT.TOL)cause="align";
+    const row={D:sm.D,W:W,x:W/5,mkL:sm.mkL,mkR:sm.mkR,counted:!cause,cause:cause};
+    const ix=sm.rows.findIndex(r=>r.D===sm.D);
+    if(ix>=0)sm.rows[ix]=row;else sm.rows.push(row);
+    sm.rows.sort((a,c)=>a.D-c.D);
     paintAll();
-    /* Hand keyboard focus back to the scene after the record
-       click (it lands on the record button), so the arrow keys
-       keep stepping the marker without a re-click (Round 6 K7). */
     const sb=q("#slitScene");if(sb)sb.focus();
     const ex=slitExtract(sm);
-    hint.textContent=ex.ok?T("سُجّل الموضع واكتمل الامتداد: استخراج هذه العينة مفتوح أسفل مساحة العمل.","Position recorded and the span is complete: the extraction of this sample is open below the workspace."):T("سُجّل الموضع. اختر الهدف الآخر بضغط قوسه في المشهد وحاذِ العلامة على مركزه وسجّله.","Position recorded. Choose the other target by tapping its bracket in the scene, align the marker on its centre, and record it.");
+    if(cause==="crossed")hint.textContent=T("العلامتان متقاطعتان: العلامة اليمنى يجب أن تقف يمين اليسرى على الهدب m = +3. القياس مستبعد من الاستخراج.","The markers are crossed: the right marker must stand to the right of the left one, on the fringe m = +3. The row is excluded from the extraction.");
+    else if(cause==="align")hint.textContent=T("علامة خارج مركز هدبها: حاذِ كل علامة على مركز الهدب داخل قوسها بالضبط، فالعرض المقاس الآن لا يساوي خمسة عروض هدب. القياس مستبعد من الاستخراج.","A marker stands off the centre of its fringe: align each marker exactly on the centre of the fringe inside its bracket, for the width measured now is not five fringe widths. The row is excluded from the extraction.");
+    else hint.textContent=ex.ok
+      ?T("سُجّل القياس عند D = "+Math.round(sm.D*100)+" cm واكتمل جدولك: الرسم والاستخراج مفتوحان.","Row recorded at D = "+Math.round(sm.D*100)+" cm and your table is complete: the graph and extraction are open.")
+      :T("سُجّل القياس عند D = "+Math.round(sm.D*100)+" cm: عرض الخمس هدب "+W.toFixed(1)+" mm فعرض الهدبة x = "+(W/5).toFixed(2)+" mm. اسحب الشاشة إلى البعد التالي وكرر.","Row recorded at D = "+Math.round(sm.D*100)+" cm: the width of five fringes is "+W.toFixed(1)+" mm, so the fringe width x = "+(W/5).toFixed(2)+" mm. Drag the screen to the next distance and repeat.");
   };
   paintAll();
 }
@@ -716,44 +338,39 @@ function paintSlit2Data(session){
   if(!pT||!pD)return;
   const b=session.bench;
   if(!Array.isArray(b.samples))return;
-  const smp=slit2Smp(b);
-  const ex=slitExtract(smp);
-  const fmt=v=>v==null?T("غير مسجل بعد","not recorded yet"):v.toFixed(1);
-  /* ----- readings table panel (behind the table button) ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة الشق المزدوج فاصله ","Table of the double slit sample of separation ")}<b dir="ltr">d = ${smp.d.toFixed(2)} mm</b>${T(" وشاشتها عند "," and its screen at ")}<b dir="ltr">D = ${smp.D.toFixed(2)} m</b>${T(". مسطرة الشاشة أصغر قسم فيها 1 مليمتر وتُقرأ المواضع لأقرب 0.5 مليمتر. كل موضع قرأته على المسطرة عند وقوف العلامة نفسه، والمواضع تنتمي إلى بُعدها: تغيير البعد يمسحها. والاستخراج يفتح حين يكتمل الامتداد بطرفيه."," . The screen ruler has a least count of 1 mm and positions are read to the nearest 0.5 mm. Every position is one you read on the ruler at the same standing position of the marker, and positions belong to their distance: changing the distance clears them. The extraction opens when the span is complete at both ends.")}</p>`;
-  th+=`<table class="tt"><thead><tr><th>${T("الهدف","Target")}</th><th>${T("رتبة الهدب m","Fringe order m")}</th><th>${T("الموضع على مسطرة الشاشة (mm)","Position on the screen ruler (mm)")}</th></tr></thead><tbody>
-   <tr><td>${T("الهدب الأيسر","Left fringe")}</td><td dir="ltr">-${smp.N}</td><td dir="ltr">${fmt(smp.recL)}</td></tr>
-   <tr><td>${T("الهدب الأيمن","Right fringe")}</td><td dir="ltr">+${smp.N}</td><td dir="ltr">${fmt(smp.recR)}</td></tr>
-   </tbody></table>`;
-  if((smp.recL!=null||smp.recR!=null)&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="slitClearSmp" style="margin-top:8px;min-height:44px">${T("مسح موضعي هذه العينة والبدء من جديد","Clear the positions of this sample and start afresh")}</button>`;
+  const smp=slit2Smp(b),ex=slitExtract(smp);
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة الشق المزدوج فاصله ","Table of the double slit sample of separation ")}<b dir="ltr">d = ${smp.d.toFixed(2)} mm</b>${T(". عند كل بعد شاشة D تقيس بعلامتيك عرض خمس هدب مضيئة W على مسطرة الشاشة لأقرب 0.1 mm، وعرض الهدبة x يساوي W على 5. الاستخراج يحتاج ستة قياسات محسوبة على الأقل بمدى بعد 50 cm على الأقل."," . At each screen distance D you measure with your two markers the width W of five bright fringes on the screen ruler to the nearest 0.1 mm, and the fringe width x is W over 5. The extraction needs at least six counted rows spanning at least 50 cm of distance.")}</p>`;
+  th+=`<table class="tt"><thead><tr><th>${T("بعد الشاشة D (cm)","Screen distance D (cm)")}</th><th>${T("عرض خمس هدب W (mm)","Width of five fringes W (mm)")}</th><th>${T("عرض الهدبة x = W/5 (mm)","Fringe width x = W/5 (mm)")}</th><th>${T("الحالة","Status")}</th></tr></thead><tbody>`;
+  if(!smp.rows.length)th+=`<tr><td colspan="4">${T("لا قياسات بعد: حاذِ العلامتين على الهدبين داخل القوسين وسجّل.","No rows yet: align the two markers on the fringes inside the brackets and record.")}</td></tr>`;
+  smp.rows.forEach(r=>{
+    const stat=r.counted?T("محسوب","counted"):r.cause==="crossed"?T("مستبعد: علامتان متقاطعتان","excluded: markers crossed"):T("مستبعد: علامة خارج مركز هدبها","excluded: a marker off its fringe centre");
+    th+=`<tr><td dir="ltr">${Math.round(r.D*100)}</td><td dir="ltr">${r.W.toFixed(1)}</td><td dir="ltr">${r.x.toFixed(2)}</td><td>${stat}</td></tr>`;
+  });
+  th+=`</tbody></table>`;
+  if(smp.rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="slitClearSmp" style="margin-top:8px;min-height:44px">${T("مسح قياسات هذه العينة والبدء من جديد","Clear the rows of this sample and start afresh")}</button>`;
   pT.innerHTML=th;
   const clrS=pT.querySelector("#slitClearSmp");
-  if(clrS)clrS.onclick=()=>{smp.recL=null;smp.recR=null;if(session._slitPaint)session._slitPaint();};
-  /* ----- graph and extraction below the workspace ----- */
-  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T("شق فاصله ","slit of separation ")}<span dir="ltr">d = ${smp.d.toFixed(2)} mm</span>${T(" : موضع الهدب على مسطرة الشاشة مقابل رتبته، وميل الخط هو تباعد الأهداب"," : fringe position on the screen ruler against its order, and the slope of the line is the fringe spacing")}</h3>`;
+  if(clrS)clrS.onclick=()=>{smp.rows=[];if(session._slitPaint)session._slitPaint();};
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T("شق فاصله ","slit of separation ")}<span dir="ltr">d = ${smp.d.toFixed(2)} mm</span>${T(" : عرض الهدبة x ضد بعد الشاشة D، وميل الخط المار بالأصل هو λ على d"," : fringe width x against screen distance D, and the slope of the line through the origin is lambda over d")}</h3>`;
+  if(ex.pts.length)out+=labPlot12(ex.pts,{prefix:"slit2G",aria:T("رسم عرض الهدبة ضد بعد الشاشة من قياساتك المحسوبة مع خط القانون المار بالأصل","Graph of fringe width against screen distance from your counted rows, with the line of the law through the origin"),xTitle:T("بعد الشاشة D (m)","Screen distance D (m)"),yTitle:T("عرض الهدبة x (mm)","Fringe width x (mm)"),xMin:0,yMin:0,fit:ex.fit,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(1)});
   if(!ex.ok){
-    const miss=[];
-    if(!ex.hasL)miss.push(T("موضع الهدف الأيسر (الرتبة −"+smp.N+")","the position of the left target (order −"+smp.N+")"));
-    if(!ex.hasR)miss.push(T("موضع الهدف الأيمن (الرتبة +"+smp.N+")","the position of the right target (order +"+smp.N+")"));
-    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الرسم والاستخراج حين يكتمل الامتداد. الناقص الآن: ","The graph and extraction unlock when the span is complete. Still missing: ")}${miss.join(T(" · "," · "))}${T(". الامتداد يحتاج طرفيه معًا: تباعد الأهداب هو ميل الخط المار بموضعيك على رسم الموضع مقابل الرتبة، وطرف واحد وحده لا يحدد أي ميل."," . The span needs both of its ends together: the fringe spacing is the slope of the line through your two positions on the graph of position against order, and one end alone fixes no slope.")}</p>`;
-    pD.innerHTML=out;
-    return;
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل ستة قياسات محسوبة بمدى بعد 50 cm على الأقل. المحسوب الآن: ","The extraction opens when six counted rows spanning at least 50 cm are complete. Counted now: ")}${ex.counted}/${LAB_SLIT.NEED}${T(" بمدى "," spanning ")}${Math.round(ex.spanD*100)} cm${T(". كل قياس عند بعد مختلف: اسحب الشاشة على السكة في خطوات 10 cm من 60 إلى 120 cm، وحاذِ العلامتين عند كل بعد وسجّل."," . Every row at a different distance: drag the screen along the rail in 10 cm steps from 60 to 120 cm, align the two markers at each distance and record.")}</p>`;
+    pD.innerHTML=out;return;
   }
-  const pts=[{x:-smp.N,y:smp.recL},{x:smp.N,y:smp.recR}];
-  const yLim=Math.ceil((Math.max(Math.abs(smp.recL),Math.abs(smp.recR))+6)/5)*5;
-  out+=labPlot12(pts,{prefix:"slit2G",aria:T("رسم موضع الهدب على مسطرة الشاشة مقابل رتبته من موضعيك المسجلين مع خط أفضل مطابقة","Graph of fringe position on the screen ruler against its order, from your two recorded positions, with the best fit line"),xTitle:T("رتبة الهدب m","Fringe order m"),yTitle:T("الموضع على مسطرة الشاشة (mm)","Position on the screen ruler (mm)"),xMin:-(smp.N+2),xMax:smp.N+2,yMin:-yLim,yMax:yLim,fit:ex.fit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
-  out+=`<div class="lab-extract">
-     <div class="lab-xrow"><span>${T("الامتداد المقاس عبر الهدفين","Measured span across the two targets")}</span><b dir="ltr">${ex.span.toFixed(1)} mm</b></div>
-     <div class="lab-xrow"><span>${T("خطوة الميل: ميل خطك = (الموضع الأيمن − الموضع الأيسر) ÷ (الرتبة اليمنى − الرتبة اليسرى) = ","Slope step: the slope of your line = (right position − left position) / (right order − left order) = ")}<span dir="ltr">(${smp.recR.toFixed(1)} − (${smp.recL.toFixed(1)})) / (${smp.N} − (−${smp.N})) = ${ex.span.toFixed(1)} / ${2*smp.N}</span></span><b dir="ltr">${ex.fit.slope.toFixed(3)} mm</b></div>
-     <div class="lab-xrow"><span>${T("تباعد أهدابك Δy (هو ميل خطك نفسه)","Your fringe spacing Δy (the slope of your line itself)")}</span><b dir="ltr">${ex.spacing.toFixed(3)} mm</b></div>
-     <div class="lab-xrow"><span>${T("طولك الموجي من λ = Δy · d / D","Your wavelength from λ = Δy · d / D")}</span><b dir="ltr">${ex.lamH.toFixed(0)} nm</b></div>
-     <div class="lab-xrow"><span>${T("الطول الموجي المقبول لليزر","Accepted wavelength of the laser")}</span><b dir="ltr">${smp.lam} nm</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${ex.pctErr.toFixed(1)}%</b></div>
+  const counted=smp.rows.filter(r=>r.counted);
+  out+=`<div class="lab-extract">`;
+  counted.forEach((r,i)=>{
+    out+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${i+1}${T(": عند D = "," : at D = ")}${Math.round(r.D*100)} cm${T(" قست عرض خمس هدب W = "," you measured the width of five fringes W = ")}${r.W.toFixed(1)} mm${T(" فعرض الهدبة x = W/5 = "," , so the fringe width x = W/5 = ")}${r.x.toFixed(2)} mm</span><b dir="ltr">D·x = ${(r.D*r.x).toFixed(3)}, D² = ${(r.D*r.D).toFixed(2)}</b></div>`;
+  });
+  out+=`<div class="lab-xrow"><span>${T("مجموعا حواصل الضرب ومربعات البعد عبر نقاطك كلها","The two sums of products and squares of the distance over all your points")}</span><b dir="ltr">Σ(D·x) = ${ex.sDx.toFixed(3)}, Σ(D²) = ${ex.sDD.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("ميل الخط المار بالأصل، وهو λ على d لأن x تساوي λD على d","The slope of the line through the origin, which is lambda over d because x equals lambda D over d")}</span><b dir="ltr">slope = ${ex.sDx.toFixed(3)} / ${ex.sDD.toFixed(2)} = ${ex.slope.toFixed(3)} mm/m</b></div>
+     <div class="lab-xrow"><span>${T("طولك الموجي: الميل في فصل الشقين","Your wavelength: the slope times the slit separation")}</span><b dir="ltr">λ = slope × d = ${ex.slope.toFixed(3)} × ${smp.d.toFixed(2)} mm²/m = ${ex.lamH.toFixed(0)} nm</b></div>
+     <div class="lab-xrow"><span>${T("الطول الموجي المقبول لليزر ونسبة خطأ طولك الموجي عنه","The accepted wavelength of the laser and the percentage error of your wavelength from it")}</span><b dir="ltr">λ accepted = ${smp.lam} nm, error = ${ex.pctErr.toFixed(2)}%</b></div>
    </div>
    <button class="btn primary block" id="slitFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   const sumLine45=b.samples.map((s2,i2)=>{
     const e2x=slitExtract(s2);
-    return T("العينة ","Sample ")+(i2+1)+" ("+T("فاصل ","separation ")+s2.d.toFixed(2)+" mm): "+(e2x.ok?T("مكتملة","complete"):T("مواضع ","positions ")+((s2.recL!=null?1:0)+(s2.recR!=null?1:0))+"/2");
+    return T("العينة ","Sample ")+(i2+1)+" ("+T("فاصل ","separation ")+s2.d.toFixed(2)+" mm): "+(e2x.ok?T("مكتملة","complete"):T("قياسات محسوبة ","counted rows ")+e2x.counted+"/"+LAB_SLIT.NEED);
   }).join(T(" · "," · "));
   out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine45}</p>`;
   pD.innerHTML=out;
@@ -761,19 +378,16 @@ function paintSlit2Data(session){
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
-    try{window.LAB_REPORT={n:45,rows:[[-smp.N,smp.recL],[smp.N,smp.recR]],cols:{m:["رتبة الهدب m","Fringe order m"],y:["الموضع على مسطرة الشاشة (mm)","Position on the screen ruler (mm)"]},meta:{d:smp.d,D:smp.D,N:smp.N,span:+ex.span.toFixed(1),spacing:+ex.spacing.toFixed(3),lamExt:+ex.lamH.toFixed(0),lamAcc:smp.lam},graph:{pts:[[-smp.N,smp.recL],[smp.N,smp.recR]]},result:{sym:"λ",value:+ex.lamH.toFixed(0),unit:"nm",accepted:smp.lam,errPct:ex.pctErr}};}catch(e){}
+    try{window.LAB_REPORT={n:45,rows:counted.map(r=>[Math.round(r.D*100),+r.x.toFixed(2)]),cols:{D:["بعد الشاشة D (cm)","Screen distance D (cm)"],x:["عرض الهدبة x (mm)","Fringe width x (mm)"]},meta:{d:smp.d,runs:counted.length,slope:+ex.slope.toFixed(4),lamExt:+ex.lamH.toFixed(0),lamAcc:smp.lam},graph:{pts:ex.pts.map(p=>[p.x,p.y])},result:{sym:"λ",value:+ex.lamH.toFixed(0),unit:"nm",accepted:smp.lam,errPct:ex.pctErr}};}catch(e){}
     const explain=T(
-      "قست طول موجة الليزر بنفسك من امتداد واحد طويل: سحبت علامة القياس بيدك وحاذيتها على مركز الهدب الساطع الذي يبعد "+AR(smp.N)+" رتب يسار المركز ثم مثيله يمين المركز على مسطرة الشاشة، فجاء الامتداد بينهما "+AR(ex.span.toFixed(1))+" مليمتر عبر "+AR(2*smp.N)+" تباعدًا، ورسم موضعيك مقابل الرتبة استقام على خط ميله "+AR(ex.spacing.toFixed(3))+" مليمتر لكل هدب، وهو تباعد أهدابك نفسه. ومن العلاقة λ = Δy d / D جاء طولك الموجي "+AR(ex.lamH.toFixed(0))+" نانومتر مقابل المقبول "+AR(smp.lam)+" نانومتر، بنسبة خطأ "+AR(ex.pctErr.toFixed(1))+"٪. الدرس: خطأ القراءة نصف المليمتر نفسه الذي كان سيفسد قياس تباعد واحد قُسم هنا على الامتداد كله، فكلما اتسع الامتداد بعدد الأهداب صغُر أثر خطأ القراءة الواحد.",
-      "You measured the wavelength of the laser yourself from one long span: you dragged the measuring marker by your hand and aligned it on the centre of the bright fringe of order "+(-smp.N)+" and then of order +"+smp.N+" on the screen ruler, and the span between them came out as "+ex.span.toFixed(1)+" mm across "+(2*smp.N)+" spacings, and the graph of your two positions against order straightened onto a line whose slope is "+ex.spacing.toFixed(3)+" mm per fringe, which is your fringe spacing itself. From lambda = delta y d / D your wavelength came out as "+ex.lamH.toFixed(0)+" nm against the accepted "+smp.lam+" nm, a percentage error of "+ex.pctErr.toFixed(1)+"%. The lesson: the same half millimetre reading error that would have ruined a single spacing measurement is divided here by the whole span, so the wider the span in fringes, the smaller the effect of one reading error.");
+      "قست طول موجة الليزر بطريقة معمل الجامعة: بدأت بالشاشة عند 60 cm وزدت بعدها في خطوات 10 cm، وعند كل بعد حاذيت علامتي القياس بيدك على الهدبين الطرفيين لخمسة عروض هدب وقست العرض الكلي W فكان عرض الهدبة x يساوي W على 5. رسم x ضد D استقام على خط يمر بالأصل ميله "+AR(ex.slope.toFixed(3))+" مليمتر لكل متر، وهو λ على d، فضرب الميل في فصل الشقين أعطى طولك الموجي "+AR(ex.lamH.toFixed(0))+" نانومتر مقابل المقبول "+AR(smp.lam)+" نانومتر بنسبة خطأ "+AR(ex.pctErr.toFixed(2))+"٪. الدرس: قياس خمس هدب معًا يقسم خطأ العلامة على خمسة، وتكرار القياس عند أبعاد كثيرة يجعل الميل أصدق من أي قياس وحده.",
+      "You measured the wavelength of the laser by the university laboratory method: you started with the screen at 60 cm and increased its distance in 10 cm steps, and at each distance you aligned the two measuring markers by hand on the outer fringes of five fringe widths and measured the whole width W, so the fringe width x was W over 5. The graph of x against D straightened onto a line through the origin of slope "+ex.slope.toFixed(3)+" mm per metre, which is lambda over d, and multiplying the slope by the slit separation gave your wavelength "+ex.lamH.toFixed(0)+" nm against the accepted "+smp.lam+" nm, a percentage error of "+ex.pctErr.toFixed(2)+"%. The lesson: measuring five fringes together divides the marker error by five, and repeating the measurement at many distances makes the slope more honest than any single row.");
     completeExp(session.exp,ex.score,explain);
     if(session._slitPaint)session._slitPaint();
   };
 }
-
-/* ---------- Exp 45 registration glue (was inline in index.html) ---------- */
 LAB_BENCH_BUILDERS[45]=buildSlit2Bench;
-window.ORB_LAB_45={meta:{id:45,engine:"1.0"},
+window.ORB_LAB_45={meta:{id:45,engine:"2.0"},
   mount:function(session){return buildSlit2Bench(session);},
   paintData:function(session){return paintSlit2Data(session);},
-  extract:slitExtract,scene:slit2SceneInner,smp:slit2Smp,
-  combos:slitCombos,SLIT:LAB_SLIT};
+  extract:slitExtract,scene:slit2SceneInner,smp:slit2Smp,SLIT:LAB_SLIT};
