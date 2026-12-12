@@ -93,12 +93,18 @@ window.ORB_WAVE_KIT=(function(){
     var holes="";
     for(var x=40;x<720;x+=40)for(var y=36;y<272;y+=40)
       holes+='<circle cx="'+x+'" cy="'+y+'" r="2.2" fill="#0e1216" opacity="0.55"/>';
+    var seams="";
+    for(var sx=180;sx<720;sx+=180)seams+='<line x1="'+sx+'" y1="0" x2="'+sx+'" y2="392" stroke="#10151a" stroke-width="2" opacity="0.5"/>';
     return defs(p)
     +'<rect x="0" y="0" width="720" height="500" fill="url(#'+p+'-wall)"/>'
-    +holes
+    +seams+holes
+    +'<rect x="0" y="0" width="720" height="5" fill="#5ef2c0" opacity="0.16"/>'
     +'<ellipse cx="360" cy="200" rx="350" ry="190" fill="url(#'+p+'-pool)"/>'
     +'<rect x="0" y="392" width="720" height="108" fill="url(#'+p+'-bench)"/>'
-    +'<rect x="0" y="392" width="720" height="3" fill="#59636e" opacity="0.7"/>';
+    +'<rect x="0" y="392" width="720" height="3" fill="#6b7682" opacity="0.8"/>'
+    +'<rect x="0" y="395" width="720" height="10" fill="#ffffff" opacity="0.045"/>'
+    +'<rect x="0" y="462" width="720" height="38" fill="#12171c"/>'
+    +'<rect x="0" y="462" width="720" height="2" fill="#0a0d10"/>';
   }
   function plate(o){
     return '<g><rect x="'+o.x+'" y="'+o.y+'" width="'+o.w+'" height="20" rx="4" fill="url(#'+o.p+'-anod)" stroke="#0e1114"/>'
@@ -119,7 +125,9 @@ window.ORB_WAVE_KIT=(function(){
     +(o.on?'<circle cx="'+(o.x+22)+'" cy="'+ry+'" r="15" fill="url(#'+o.p+'-glow)"/>':"")
     +'<rect x="'+(rx-15)+'" y="'+(ry-19)+'" width="30" height="38" rx="5" fill="url(#'+o.p+'-anod)" stroke="#0b0e11"/>'
     +'<rect x="'+(rx-10)+'" y="'+(ry+(o.on?-16:2))+'" width="20" height="14" rx="3" fill="'+(o.on?"#2dd4a7":"#59636e")+'"/>'
-    +'<text x="'+rx+'" y="'+(ry+32)+'" text-anchor="middle" font-size="9" fill="#39414a" font-weight="700">'+(o.on?"ON":"OFF")+'</text></g>';
+    +'<text x="'+rx+'" y="'+(ry+32)+'" text-anchor="middle" font-size="9" fill="#39414a" font-weight="700">'+(o.on?"ON":"OFF")+'</text>'
+    +screw(o.x+9,o.y+o.h-9)+screw(o.x+o.w-9,o.y+o.h-9)
+    +'<g stroke="#39414a" stroke-width="2" opacity="0.55"><line x1="'+(o.x+14)+'" y1="'+(o.y+36)+'" x2="'+(o.x+44)+'" y2="'+(o.y+36)+'"/><line x1="'+(o.x+14)+'" y1="'+(o.y+43)+'" x2="'+(o.x+44)+'" y2="'+(o.y+43)+'"/><line x1="'+(o.x+14)+'" y1="'+(o.y+50)+'" x2="'+(o.x+44)+'" y2="'+(o.y+50)+'"/></g></g>';
   }
   function knob(o){
     var a=(o.angle||0)*Math.PI/180,px=o.cx+Math.sin(a)*(o.r-7),py=o.cy-Math.cos(a)*(o.r-7);
@@ -137,10 +145,18 @@ window.ORB_WAVE_KIT=(function(){
       +'<text x="'+(r.x+r.w/2)+'" y="'+(r.y+r.h/2+7)+'" text-anchor="middle" font-size="20" font-weight="800" fill="#d7dee6">'+t+'</text></g>';}
     return pad(o.minus,"−")+pad(o.plus,"+");
   }
+  function screw(cx,cy){
+    return '<circle cx="'+cx+'" cy="'+cy+'" r="3.2" fill="#59636e" stroke="#0b0e11" stroke-width="0.8"/>'
+    +'<line x1="'+(cx-2)+'" y1="'+cy+'" x2="'+(cx+2)+'" y2="'+cy+'" stroke="#14191e" stroke-width="1.1"/>';
+  }
   function counter(o){
-    return '<g><rect x="'+o.x+'" y="'+o.y+'" width="'+o.w+'" height="'+o.h+'" rx="9" fill="url(#'+o.p+'-anod)" stroke="#0b0e11" stroke-width="1.4"/>'
+    return '<g><rect x="'+(o.x+3)+'" y="'+(o.y+4)+'" width="'+o.w+'" height="'+o.h+'" rx="9" fill="#000" opacity="0.3"/>'
+    +'<rect x="'+o.x+'" y="'+o.y+'" width="'+o.w+'" height="'+o.h+'" rx="9" fill="url(#'+o.p+'-anod)" stroke="#0b0e11" stroke-width="1.4"/>'
+    +'<rect x="'+(o.x+2)+'" y="'+(o.y+2)+'" width="'+(o.w-4)+'" height="3" rx="1.5" fill="#ffffff" opacity="0.10"/>'
+    +screw(o.x+9,o.y+9)+screw(o.x+o.w-9,o.y+9)+screw(o.x+9,o.y+o.h-9)+screw(o.x+o.w-9,o.y+o.h-9)
     +'<text x="'+(o.x+o.w/2)+'" y="'+(o.y+17)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#9fb0bd" letter-spacing="1">'+esc(o.label||"READOUT")+'</text>'
     +'<rect x="'+(o.x+10)+'" y="'+(o.y+23)+'" width="'+(o.w-20)+'" height="'+(o.h-46)+'" rx="5" fill="url(#'+o.p+'-screen)" stroke="#0b0e11"/>'
+    +'<path d="M'+(o.x+16)+' '+(o.y+o.h-23)+' L'+(o.x+o.w*0.42)+' '+(o.y+23)+' L'+(o.x+o.w*0.60)+' '+(o.y+23)+' L'+(o.x+34)+' '+(o.y+o.h-23)+' Z" fill="#ffffff" opacity="0.055"/>'
     +'<text x="'+(o.x+o.w/2)+'" y="'+(o.y+o.h-30)+'" text-anchor="middle" font-size="27" font-weight="800" fill="#5ef2c0"'+(/[\u0600-\u06FF]/.test(String(o.value))?'':' font-family="ui-monospace,Menlo,Consolas,monospace"')+'>'+esc(o.value)+'</text>'
     +'<text x="'+(o.x+o.w/2)+'" y="'+(o.y+o.h-8)+'" text-anchor="middle" font-size="10.5" fill="#c9d4de">'+esc(o.sub||o.unit||"")+'</text></g>';
   }

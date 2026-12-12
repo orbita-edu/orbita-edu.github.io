@@ -99,7 +99,31 @@ var UNIT_LINKS=[
             "From book to product: a measured specification and a launch decision by a 1.5 percent criterion"]]},
  {scr:"scr-arduino",match:["الحساسات","Sensors"],exps:[120],
   lessons:[["حساس ضوء نموذجي: حساسية وجهد ظلام من خط معايرة واحد، كما في منتج حقيقي",
-            "A prototype light sensor: sensitivity and dark voltage from one calibration line, as in a real product"]]}
+            "A prototype light sensor: sensitivity and dark voltage from one calibration line, as in a real product"]]},
+ {scr:"scr-hecht",match:["الاستقطاب","Polarization"],exps:[121],
+  lessons:[["قانون مالوس: الشدة تتبع مربع جيب تمام الزاوية، والانطفاء عند التعامد بصمة الاستقطاب الخطي",
+            "Malus's law: intensity follows cosine squared, extinction at crossing the signature of linear polarization"]]},
+ {scr:"scr-hecht",match:["طبيعة الضوء: الانعكاس والانكسار","Nature of light: reflection and refraction"],exps:[122],
+  lessons:[["قانون التربيع العكسي: الاستضاءة تسقط بمقلوب مربع المسافة لأن الطاقة تنتشر على سطح كرة",
+            "Inverse-square law: illuminance falls as reciprocal distance squared as energy spreads over a sphere"]]},
+ {scr:"scr-floyd",match:["الترانزستور والتنظيم","Transistors and regulation"],exps:[123,128],
+  lessons:[["منظم زينر يثبّت الجهد بالانهيار العكسي، ومحول Buck يخفضه بالتبديل وكفاءة فوق تسعين بالمئة",
+            "The Zener regulator holds voltage by reverse breakdown; the buck converter lowers it by switching above ninety percent efficiency"]]},
+ {scr:"scr-floyd",match:["الإلكترونيات الرقمية","Digital electronics"],exps:[124],
+  lessons:[["مؤقت 555 مذبذبًا: المكثف يشحن بين ثلث التغذية وثلثيها والتردد مقلوب RC",
+            "The 555 as oscillator: capacitor charging between supply thirds, frequency the reciprocal of RC"]]},
+ {scr:"scr-serway",match:["الشغل والطاقة والزخم","Work, energy and momentum"],exps:[125],
+  lessons:[["قاذف زنبركي: طاقة الوضع تصبح حركة، والسرعة خطية في الانضغاط لا في مربعه",
+            "Spring launcher: potential energy becomes motion, speed linear in compression, not its square"]]},
+ {scr:"scr-serway",match:["الاهتزازات والموجات والصوت","Oscillations, waves and sound"],exps:[126],
+  lessons:[["الاهتزاز المخمّد: السعة تسقط أسيًا والتناقص اللوغاريتمي يقاس بميل خط",
+            "Damped oscillation: amplitude decays exponentially and the logarithmic decrement is read from a slope"]]},
+ {scr:"scr-cengel",match:["الطاقة وانتقال الحرارة","Energy and heat transfer"],exps:[127],
+  lessons:[["جدار مركب: مقاومات حرارية على التوالي ومعامل انتقال كلي U يقاس بميل خط",
+            "Composite wall: series thermal resistances and overall coefficient U measured from a slope"]]},
+ {scr:"scr-arduino",match:["المحركات والروبوتات","Motors and robotics"],exps:[129,130],
+  lessons:[["السيرفو موضعه بعرض النبضة، ومحرك التيار المستمر سرعته بمتوسط PWM بعد منطقة الموت",
+            "Servo position by pulse width; DC motor speed by PWM average beyond the dead zone"]]}
 ];
 var DEEP={
  "scr-serway":{lessons:[
@@ -198,7 +222,7 @@ function inject(){
     if((p.textContent||"").indexOf("المائة")>=0||(p.textContent||"").indexOf("current 100")>=0){
       p.dataset.roadTxt101="1";
       p.textContent=L("تجارب المنصة المائة والعشرون مربوطة بوحدات الكتب الخمسة، والتجارب 101 إلى 120 مبنية الآن وتفتح من بطاقاتها تحت، موزعة على العوالم بحسب التخصص.",
-        "The platform's 120 experiments are tied to the five books' units; experiments 101 to 120 are built now and open from their cards below, distributed by specialty.");
+        "The platform's 130 experiments are tied to the five books' units; experiments 101 to 130 are built now and open from their cards below, distributed by specialty.");
     }
   });
 }

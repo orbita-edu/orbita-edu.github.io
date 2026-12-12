@@ -17,7 +17,7 @@ EXPS.push({
  formula:"\\theta = N\\,\\theta_{step} \\qquad \\text{steps/rev} = \\dfrac{360^\\circ}{\\theta_{step}}",
  settings:[10,20,30,40,50,60,70,80,90],setShort:"N",fmtX:function(x){return x+" pulses";},
  setTitleAr:"عدد نبضات الأمر",setTitleEn:"Commanded pulse count",
- readTitle:"Shaft angle",readUnit:"°",readMin:0,readMax:360,res:0.5,scatterAbs:0.4,
+ readTitle:"Shaft angle",readUnit:"°",readMin:0,readMax:360,res:0.1,scatterAbs:0.25,
  samples:[
   {key:"a",step:1.8,nameAr:"المحرك أ",nameEn:"Motor A"},
   {key:"b",step:0.9,nameAr:"المحرك ب",nameEn:"Motor B"},

@@ -7,7 +7,7 @@
    bench builders register from labs/expNN.v1.js on load, with
    the assets/labs copy as loader fallback. */
 (function(){
-var WAVE=[25,63,64,89,90,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120];
+var WAVE=[25,63,64,89,90,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130];
 function EN(){return typeof LANG!=="undefined"&&LANG==="en";}
 function L(ar,en){return EN()?en:ar;}
 function cfg(n){return (window.ORB_WAVE_CFG||{})[n];}

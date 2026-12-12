@@ -32,7 +32,17 @@ var TOPICS_EN_101={
 117:["Momentum conservation in collisions","Centre-of-mass velocity unchanged by collision","Inelastic collision and kinetic energy loss","Extracting a hidden mass from a line slope"],
 118:["Forced vibration and driving frequency","The resonance peak and natural frequency","Quality factor Q and peak sharpness","Extracting f0 by fitting the resonance curve"],
 119:["Node and antinode in the air column","Resonance of closed and open pipes","End correction and the speed of sound","Extracting sound speed from a line slope"],
-120:["From a physical law to a product specification","Sensor sensitivity and dark voltage","Calibration and the uncertainty budget","The launch decision by a measured criterion"]};
+120:["From a physical law to a product specification","Sensor sensitivity and dark voltage","Calibration and the uncertainty budget","The launch decision by a measured criterion"],
+121:["Linear polarization and the analyser", "Malus's law and cosine squared", "Why intensity vanishes at crossing", "Extracting maximum intensity from a slope"],
+122:["Illuminance and source intensity", "The inverse-square law", "Energy spreading over a sphere", "Extracting intensity from a slope"],
+123:["Reverse Zener breakdown", "Voltage stabilization by Zener", "Small dynamic resistance", "Extracting Zener voltage from an intercept"],
+124:["The 555 astable oscillator", "Capacitor charging between supply thirds", "Frequency and reciprocal resistance", "Extracting capacitance from a slope"],
+125:["Spring potential energy", "Mechanical energy conservation", "Speed proportional to compression", "Extracting spring constant from a slope"],
+126:["Damped oscillation and viscosity", "Amplitude decaying exponentially with cycles", "Logarithmic decrement per cycle", "Extracting the decrement from a slope"],
+127:["Conduction through a composite wall", "Overall coefficient U", "Series thermal resistances", "Extracting U from a slope"],
+128:["Switching conversion and duty cycle", "Inductor and capacitor filtering pulses", "Output equals duty times input", "Extracting source voltage from a slope"],
+129:["Servo control pulse", "Position set by pulse width, not voltage", "Sensitivity in degrees per microsecond", "Extracting sensitivity from a slope"],
+130:["Driving a motor with PWM", "Average voltage sets speed", "Dead zone and static friction", "Extracting the speed constant from a slope"]};
 
 EXPS.forEach(function(cfg){
   if(window.__orb101Registered[cfg.n])return;
@@ -99,10 +109,10 @@ register101();
 /* catalogue counts: 100 -> 120 in the visible doors */
 try{
   if(typeof I18N!=="undefined"){
-    if(I18N.quick_exps)I18N.quick_exps=["المختبر الافتراضي<br><span class=\"small\">120 تجربة عملية</span>",
-      "Virtual laboratory<br><span class=\"small\">120 hands-on experiments</span>"];
-    if(I18N.exps_sub)I18N.exps_sub=["120 تجربة عملية، تفتح كل واحدة على خطوتين: أولًا الهدف والنظرية كاملة، ثم منصة التجربة في شاشة مستقلة تنفّذ فيها القياس بنفسك.",
-      "120 hands-on experiments in the Orbita virtual laboratory: each opens in two steps, first the goal and the complete theory, then the experiment bench on its own screen, where you take the measurements yourself."];
+    if(I18N.quick_exps)I18N.quick_exps=["المختبر الافتراضي<br><span class=\"small\">130 تجربة عملية</span>",
+      "Virtual laboratory<br><span class=\"small\">130 hands-on experiments</span>"];
+    if(I18N.exps_sub)I18N.exps_sub=["130 تجربة عملية، تفتح كل واحدة على خطوتين: أولًا الهدف والنظرية كاملة، ثم منصة التجربة في شاشة مستقلة تنفّذ فيها القياس بنفسك.",
+      "130 hands-on experiments in the Orbita virtual laboratory: each opens in two steps, first the goal and the complete theory, then the experiment bench on its own screen, where you take the measurements yourself."];
     if(I18N.pillar_lab_d)I18N.pillar_lab_d=["١٢٠ تجربة تنفّذها بنفسك: قِس بأدوات حقيقية، سجّل قراءاتك، ارسم المنحنى، واستخرج الثوابت بنفسك.",
       "120 experiments you perform yourself: measure with real instruments, record your readings, plot your graph, and extract the constants yourself."];
   }

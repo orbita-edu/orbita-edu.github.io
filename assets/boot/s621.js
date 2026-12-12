@@ -35,9 +35,15 @@ function fitLine(pts){
 var H={
   wire:function(x1,y1,x2,y2,col){return '<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" fill="none" stroke="'+(col||"#3d4650")+'" stroke-width="3" stroke-linecap="round"/>';},
   box:function(p,x,y,w,h,label,sub){
-    return '<g><rect x="'+(x+3)+'" y="'+(y+4)+'" width="'+w+'" height="'+h+'" rx="10" fill="#000" opacity="0.3"/>'
+    function scr(cx,cy){return '<circle cx="'+cx+'" cy="'+cy+'" r="3.2" fill="#59636e" stroke="#0b0e11" stroke-width="0.8"/>'
+      +'<line x1="'+(cx-2)+'" y1="'+cy+'" x2="'+(cx+2)+'" y2="'+cy+'" stroke="#14191e" stroke-width="1.1"/>';}
+    return '<g><rect x="'+(x+3)+'" y="'+(y+5)+'" width="'+w+'" height="'+h+'" rx="10" fill="#000" opacity="0.35"/>'
     +'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="10" fill="url(#'+p+'-anod)" stroke="#0b0e11" stroke-width="1.4"/>'
+    +'<rect x="'+(x+2)+'" y="'+(y+2)+'" width="'+(w-4)+'" height="3" rx="1.5" fill="#ffffff" opacity="0.11"/>'
+    +'<rect x="'+(x+6)+'" y="'+(y+6)+'" width="'+(w-12)+'" height="'+(h-12)+'" rx="7" fill="none" stroke="#ffffff" stroke-opacity="0.07"/>'
+    +scr(x+10,y+10)+scr(x+w-10,y+10)+scr(x+10,y+h-10)+scr(x+w-10,y+h-10)
     +'<text x="'+(x+w/2)+'" y="'+(y+24)+'" text-anchor="middle" font-size="13" font-weight="800" fill="#e8eef4" letter-spacing="1">'+esc(label)+'</text>'
+    +'<line x1="'+(x+w/2-26)+'" y1="'+(y+31)+'" x2="'+(x+w/2+26)+'" y2="'+(y+31)+'" stroke="#2dd4a7" stroke-width="1.6" opacity="0.55"/>'
     +(sub?'<text x="'+(x+w/2)+'" y="'+(y+h-14)+'" text-anchor="middle" font-size="11" fill="#9fb0bd">'+esc(sub)+'</text>':"")+'</g>';},
   scope:function(p,x,y,w,h,label,fn,col,fn2,col2){
     var gx=x+14,gy=y+34,gw=w-28,gh=h-58,s="";
@@ -49,16 +55,21 @@ var H={
     return '<g><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="10" fill="url(#'+p+'-anod)" stroke="#0b0e11" stroke-width="1.4"/>'
     +'<text x="'+(x+w/2)+'" y="'+(y+22)+'" text-anchor="middle" font-size="11.5" font-weight="800" fill="#e8eef4" letter-spacing="1">'+esc(label)+'</text>'
     +'<rect x="'+gx+'" y="'+gy+'" width="'+gw+'" height="'+gh+'" rx="6" fill="#050d0f" stroke="#173a3a"/>'+s
+    +'<path d="M'+(gx+8)+' '+(gy+gh)+' L'+(gx+gw*0.40)+' '+gy+' L'+(gx+gw*0.58)+' '+gy+' L'+(gx+30)+' '+(gy+gh)+' Z" fill="#ffffff" opacity="0.05"/>'
     +(fn?trace(fn,col||"#5ef2c0"):"")+(fn2?trace(fn2,col2||"#f0b93e"):"")+'</g>';},
   led:function(cx,cy,on,col){
     return (on?'<circle cx="'+cx+'" cy="'+cy+'" r="26" fill="'+(col||"#ffcf5e")+'" opacity="0.25"/>':"")
+    +'<circle cx="'+cx+'" cy="'+cy+'" r="16.5" fill="#59636e" stroke="#0b0e11" stroke-width="1.4"/>'
     +'<circle cx="'+cx+'" cy="'+cy+'" r="13" fill="'+(on?(col||"#ffcf5e"):"#39414a")+'" stroke="#0b0e11" stroke-width="1.6"/>'
     +'<circle cx="'+(cx-4)+'" cy="'+(cy-4)+'" r="4" fill="#ffffff" opacity="'+(on?"0.85":"0.25")+'"/>';},
   chip:function(p,x,y,w,h,label){
     var pins="";for(var i=0;i<4;i++){var py=y+18+i*(h-36)/3;
       pins+='<line x1="'+(x-16)+'" y1="'+n1(py)+'" x2="'+x+'" y2="'+n1(py)+'" stroke="#9fb0bd" stroke-width="4"/>'
            +'<line x1="'+(x+w)+'" y1="'+n1(py)+'" x2="'+(x+w+16)+'" y2="'+n1(py)+'" stroke="#9fb0bd" stroke-width="4"/>';}
-    return '<g>'+pins+'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="#14191e" stroke="#3a434d" stroke-width="1.6"/>'
+    return '<g>'+pins+'<rect x="'+(x+3)+'" y="'+(y+4)+'" width="'+w+'" height="'+h+'" rx="8" fill="#000" opacity="0.35"/>'
+    +'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="#14191e" stroke="#3a434d" stroke-width="1.6"/>'
+    +'<rect x="'+(x+2)+'" y="'+(y+2)+'" width="'+(w-4)+'" height="3" rx="1.5" fill="#ffffff" opacity="0.10"/>'
+    +'<path d="M'+(x+w/2-13)+' '+y+' A13 13 0 0 0 '+(x+w/2+13)+' '+y+'" fill="none" stroke="#59636e" stroke-width="1.8"/>'
     +'<circle cx="'+(x+16)+'" cy="'+(y+16)+'" r="5" fill="none" stroke="#9fb0bd" stroke-width="1.6"/>'
     +'<text x="'+(x+w/2)+'" y="'+(y+h/2+6)+'" text-anchor="middle" font-size="17" font-weight="800" fill="#e8eef4" letter-spacing="1">'+esc(label)+'</text></g>';}
 };

@@ -2,9 +2,10 @@
 "use strict";
 /* ============================================================
    LAB MODULE LOADER — one loader for all 100 experiments.
-   Each bench lives in its own module, labs/expN.v1.js on the
-   live site with assets/labs/expN.v1.js as the fallback copy
-   (the artifact serves only index.html + assets/). A module
+   Each bench lives in its own module, assets/labs/expN.v1.js
+   (the artifact serves only index.html + assets/, so that copy
+   is tried first and no 404 precedes every bench), with
+   labs/expN.v1.js as the standalone-deployment fallback. A module
    marks itself loaded as window.ORB_LAB_N and registers its
    builder in LAB_BENCH_BUILDERS. startBenchLab is wrapped
    once here: entering an experiment whose module is not yet
@@ -36,7 +37,7 @@
       };
       document.head.appendChild(el);
     }
-    attempt("labs/exp"+n+".v1.js","assets/labs/exp"+n+".v1.js");
+    attempt("assets/labs/exp"+n+".v1.js","labs/exp"+n+".v1.js");
   }
   window.__orbEnsureLab=ensureLab;
   startBenchLab=function(exp){

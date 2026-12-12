@@ -34,7 +34,7 @@ EXPS.push({
  formula:"NA = \\sqrt{n_1^2-n_2^2} \\qquad P(L)=P_0\\,10^{-\\alpha L/10}",
  settings:[2,4,6,8,10,12,14,16],setShort:"L",fmtX:function(x){return x.toFixed(0)+" m";},
  setTitleAr:"طول الليف",setTitleEn:"Fibre length",
- readTitle:"Output power",readUnit:"mW",readMin:0,readMax:12,res:0.01,scatter:0.0025,
+ readTitle:"Output power",readUnit:"mW",readMin:0,readMax:12,res:0.01,scatter:0.0016,
  samples:[
   {key:"a",alpha:0.12,nameAr:"الليف أ",nameEn:"Fibre A"},
   {key:"b",alpha:0.18,nameAr:"الليف ب",nameEn:"Fibre B"},
