@@ -53,9 +53,18 @@ html[data-theme="dark"] .lg-l{display:none}html[data-theme="dark"] .lg-d{display
 .ww-rotate-stay{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){#bootSplash .bsbar i{animation:none;width:100%}}
 @media print{#bootSplash{display:none!important}}
+/* Critical guards (2026-12-13, Mohamed's home screenshot): these live
+   inline so a stale cached app.css can never blow the desktop rail
+   brand up to a full-width logo on a phone, and the home greeting
+   can never paint as a four-line headline before the stylesheet. */
+.navbrand{display:none!important}
+.bnav img{max-width:44px;max-height:44px}
+@media (min-width:1024px){.navbrand{display:flex!important;align-items:center;gap:10px}.navbrand img{width:44px!important;height:44px!important;object-fit:contain}}
+#homeGreet{font-size:1.08rem;line-height:1.35;font-weight:700;margin:0}
+.home-brand img{width:38px;height:38px;object-fit:contain}
 </style><link rel="preload" as="image" type="image/webp" href="assets/orb-logo-l.webp" media="(prefers-color-scheme: light)" fetchpriority="high">
 <link rel="preload" as="image" type="image/webp" href="assets/orb-logo-d.webp" media="(prefers-color-scheme: dark)" fetchpriority="high">
-<link rel="preload" as="style" href="assets/boot/app.css" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="assets/boot/app.css"></noscript>
+<link rel="preload" as="style" href="assets/boot/app.css?v=20261213c" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="assets/boot/app.css?v=20261213c"></noscript>
 <link rel="icon" type="image/png" href="assets/favicon.png" />
 <link rel="manifest" href="assets/manifest.webmanifest" />
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f9f7" />
@@ -234,17 +243,20 @@ html[data-theme="dark"] .lg-l{display:none}html[data-theme="dark"] .lg-d{display
 <!-- ============ HOME ============ -->
 <section class="screen" id="scr-home">
   <div class="wrap">
-    <div class="row" style="align-items:center;gap:10px"><span id="homeAvatar"></span><h1 id="homeGreet" style="margin:0">أهلاً محمد، جاهز تنفّذ تجربة جديدة؟</h1></div>
+    <header class="home-topbar">
+      <div class="home-user"><span id="homeAvatar"></span><h1 id="homeGreet">صباح الخير</h1></div>
+      <div class="home-brand" aria-hidden="true"><img class="lg-l" data-logo="l" alt="" width="320" height="308" loading="lazy" decoding="async"><img class="lg-d" data-logo="d" alt="" width="320" height="307" loading="lazy" decoding="async"><span data-i18n="auth_name">أوربيتا</span></div>
+    </header>
     <div class="card orbi-welcome" id="orbiWelcome">
       <img class="orbi-pose pose-greeting orbi-welcome-img" data-lazy-src="assets/orbi-pose-greeting.webp" alt="" loading="lazy" decoding="async" width="400" height="560">
       <div class="grow" style="min-width:0">
-        <b id="orbiWelcomeGreet">أهلًا بك</b>
-        <p class="small" id="orbiWelcomeSub" style="margin:3px 0 0">اسأل أوربي من زرّه العائم.</p>
+        <b id="orbiWelcomeGreet">أوربي</b>
+        <p class="small" id="orbiWelcomeSub" style="margin:3px 0 0">اسأل أوربي عن أي تجربة.</p>
       </div>
     </div>
     <div class="pillars">
-      <button class="pillar" type="button" data-nav="scr-courses"><b data-i18n="pillar_courses_t">الكورسات</b><span data-i18n="pillar_courses_d">كورسات معلمين ومنظمات، تنضم إليها بكود.</span></button>
-      <button class="pillar" type="button" data-nav="scr-exps"><b data-i18n="pillar_lab_t">المختبر الافتراضي</b><span data-i18n="pillar_lab_d">١٢٠ تجربة تنفّذها بنفسك وتستخرج نتائجها.</span></button>
+      <button class="pillar" type="button" data-nav="scr-courses"><b data-i18n="pillar_courses_t">الكورسات</b><span data-i18n="pillar_courses_d">كورسات الكتب والمعلمين.</span></button>
+      <button class="pillar" type="button" data-nav="scr-exps"><b data-i18n="pillar_lab_t">المختبر الافتراضي</b><span data-i18n="pillar_lab_d">١٢٠ تجربة تقيسها بنفسك.</span></button>
     </div>
 
     <div class="home-quick-access">
@@ -658,7 +670,7 @@ html[data-theme="dark"] .lg-l{display:none}html[data-theme="dark"] .lg-d{display
     <div id="expPrep">
       <div class="card prep-goal">
         <h2 data-i18n="exp_goal_h">هدف التجربة</h2>
-        <p id="expGoal"></p>
+        <div id="expGoal"></div>
       </div>
       <details class="card prep-theory theory-acc" id="theoryPanel">
         <summary class="theory-acc-head">
@@ -2297,7 +2309,9 @@ html[data-theme="dark"] .lg-l{display:none}html[data-theme="dark"] .lg-d{display
     for(var k=ix;k<end;k++){
       (function(it){
         var sc=document.createElement("script");
-        sc.src=it.src;sc.async=false;
+        /* version query: a phone holding a stale cached build must
+           fetch this build's layers, never mix old JS with new HTML */
+        sc.src=it.src+(it.src.indexOf("assets/")===0?"?v=20261213c":"");sc.async=false;
         if(it.integrity){sc.integrity=it.integrity;sc.crossOrigin=it.crossorigin||"anonymous";}
         sc.onload=sc.onerror=function(){if(--left===0){ix=end;fin();}};
         document.head.appendChild(sc);

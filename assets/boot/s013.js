@@ -894,13 +894,29 @@ renderTheory("");
 (function(){
   var CHEV='<svg class="thchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   function foldCard(card){
-    if(!card||card.dataset.folded)return;
-    var head=card.querySelector('h2,h3,h4,b,strong');
+    if(!card)return;
+    /* Already folded and still structured: nothing to do. A prep
+       layer re-rendering its card rewrites innerHTML, which wipes
+       the summary/body structure — that case falls through and
+       rebuilds in place below. */
+    if(card.tagName==='DETAILS'&&card.dataset.folded&&
+       card.querySelector(':scope > summary')&&
+       !card.querySelector(':scope > h2,:scope > h3'))return;
+    var head=card.querySelector(':scope > h2,:scope > h3,:scope > h4')||
+             card.querySelector('h2,h3,h4,b,strong');
     var title=head?head.textContent.trim():'';
     if(!title)return;
-    card.dataset.folded='1';
-    var det=document.createElement('details');
-    det.className='card acc-card';
+    var det=card.tagName==='DETAILS'?card:document.createElement('details');
+    /* Preserve the card's id and classes: the prep layers hide and
+       re-render their cards BY ID when the experiment changes.
+       Dropping the id here left every previous experiment's
+       accordions on screen, stacking experiment after experiment. */
+    if(det!==card){
+      det.id=card.id;
+      det.className='card acc-card '+card.className.replace(/\bcard\b/g,'').trim();
+      if(card.getAttribute('style'))det.setAttribute('style',card.getAttribute('style'));
+    }
+    det.dataset.folded='1';
     var sum=document.createElement('summary');
     sum.className='acc-head';
     sum.innerHTML='<span></span>'+CHEV;
@@ -910,7 +926,9 @@ renderTheory("");
     while(card.firstChild)body.appendChild(card.firstChild);
     if(head&&head.parentNode===body)head.remove();
     det.appendChild(sum);det.appendChild(body);
-    card.replaceWith(det);
+    /* the prediction is the gate action, not long text: open */
+    if(/Predict$/.test(det.id||''))det.open=true;
+    if(det!==card)card.replaceWith(det);
   }
   function accordionizeTheory(root){
     if(!root||root.dataset.accDone)return;
@@ -931,13 +949,34 @@ renderTheory("");
       h.replaceWith(det);
     });
   }
+  function splitGoal(){
+    /* a strong aim is still a wall when it is one 800-character
+       paragraph: same words, short paragraphs of two sentences */
+    var g=document.getElementById('expGoal');if(!g)return;
+    var txt=(g.textContent||'').replace(/\s+/g,' ').trim();
+    if(!txt||g.dataset.goalSrc===txt)return;
+    var parts=txt.split(/(?<=[.!؟])\s+(?=[A-Za-z\u0600-\u06FF])/).filter(Boolean);
+    if(parts.length<3){g.dataset.goalSrc=txt;return;}
+    g.dataset.goalSrc=txt;
+    g.innerHTML='';
+    for(var i=0;i<parts.length;i+=2){
+      var p=document.createElement('p');
+      p.textContent=parts.slice(i,i+2).join(' ');
+      g.appendChild(p);
+    }
+  }
   function calmPrep(){
     var prep=document.getElementById('expPrep');if(!prep)return;
-    prep.querySelectorAll('.c99-card,.dc-card').forEach(function(c){
-      if(!c.classList.contains('prep-goal'))foldCard(c);
+    splitGoal();
+    prep.querySelectorAll('.c99-card,.dc-card,[id$="Method"],[id$="Objectives"],[id$="Principle"],[id$="Predict"]').forEach(function(c){
+      if(!c.classList.contains('prep-goal')&&!c.closest('.acc-wrap'))foldCard(c);
     });
     var goal=prep.querySelector('.prep-goal'),cta=prep.querySelector('.prep-cta');
-    if(goal&&cta&&goal.nextElementSibling!==cta)goal.after(cta);
+    /* only reorder at the prep root: when the goal sits inside the
+       converted-experiments accordion wrap, goal.after(cta) would
+       pull the enter-lab bar inside that wrap, and unwrapping it
+       for the next experiment deleted the button for good */
+    if(goal&&cta&&goal.parentElement===prep&&cta.parentElement===prep&&goal.nextElementSibling!==cta)goal.after(cta);
     accordionizeTheory(document.getElementById('theoryBody'));
   }
   window.__ORB_CALM_PREP=calmPrep;
@@ -945,7 +984,7 @@ renderTheory("");
   if(prep&&window.MutationObserver){
     var t=null;
     new MutationObserver(function(){clearTimeout(t);t=setTimeout(calmPrep,60);})
-      .observe(prep,{childList:true,subtree:false});
+      .observe(prep,{childList:true,subtree:true});
   }
   calmPrep();
 })();

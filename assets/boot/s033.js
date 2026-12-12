@@ -325,7 +325,7 @@ function renderOwnerBits(){
     if(ADMIN.announcement){bar.style.display="block";document.getElementById("announceText").textContent=ADMIN.announcement;document.getElementById("announceLbl").textContent=T("إعلان:","Announcement:");}
     else bar.style.display="none";
   }
-  const sc=document.getElementById("ownerShortcut");if(sc){sc.style.display=owner?"block":"none";sc.textContent=T("لوحة تحكم المالك: الإحصائيات، إظهار/إخفاء التجارب، الإعلانات","Owner dashboard: statistics, show/hide experiments, announcements");}
+  const sc=document.getElementById("ownerShortcut");if(sc){sc.style.display=owner?"block":"none";sc.textContent=T("لوحة تحكم المالك","Owner dashboard");}
   const panel=document.getElementById("ownerPanel");if(panel)panel.style.display=owner?"block":"none";
   if(owner){fillOwnerPanel();markHiddenInLists();}
   else if(ADMIN.hidden.size){hideFromLists();}

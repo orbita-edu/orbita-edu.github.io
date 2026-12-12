@@ -619,7 +619,7 @@ function enterLab(){
   let toast="";
   try{
     if(!(S.theoryRead&&typeof S.theoryRead.has==="function"))S.theoryRead=(typeof theoryReadSet==="function")?theoryReadSet(S.theoryRead):new Set();
-    if(!S.theoryRead.has(curExp.n)){S.theoryRead.add(curExp.n);gainXP(10,"theory");toast=T("+10 XP — قرأت النظرية كاملة وفتحت المعمل (مرة واحدة لكل تجربة)","+10 XP — you read the full theory and opened the lab (once per experiment)");}
+    if(!S.theoryRead.has(curExp.n)){S.theoryRead.add(curExp.n);gainXP(10,"theory");toast=T("+10 XP — فتحت المعمل","+10 XP — lab opened");}
   }catch(e){/* the XP bookkeeping must never block entering the lab */}
   showExpStep("lab");startLab(curExp);
   /* XP TOAST RULE: the theory-read award is announced by the transient

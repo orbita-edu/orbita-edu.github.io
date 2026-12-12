@@ -8,7 +8,7 @@
    WebP files are reused, and prefers-reduced-motion is
    respected throughout. */
 Object.assign(I18N,{
-"welcome_sub":["اسأل أوربي عن أي تجربة أو نتيجة.","Ask Orbi about any experiment or result."]});
+"welcome_sub":["اسأل أوربي عن أي تجربة.","Ask Orbi about any experiment."]});
 function visPose(pose){
   try{if(typeof orbiPoseSrc==="function")return orbiPoseSrc(pose);}catch(e){}
   return "assets/orbi-pose-"+pose+".webp";
@@ -158,7 +158,7 @@ function visWelcome(){
     let name="";
     try{name=(typeof displayName==="function")?displayName():"";}catch(e){}
     if(!name){try{const a=(typeof curAccount==="function")?curAccount():null;if(a)name=(LANG==="en"?(a.nameEn||a.name):a.name)||"";}catch(e){}}
-    g.textContent=T("أوربي","Orbi");const hg=document.getElementById("homeGreet");if(hg)hg.textContent=greet+(name&&name!=="Mohamed"&&name!=="محمد"?((LANG==="en"?", ":"، ")+name):"");
+    g.textContent=T("أوربي","Orbi");const hg=document.getElementById("homeGreet");name=(name||"").trim().split(/\s+/)[0]||"";if(hg)hg.textContent=greet+(name?((LANG==="en"?", ":"، ")+name):"");
     if(sub)sub.textContent=T(I18N.welcome_sub[0],I18N.welcome_sub[1]);
     if(typeof orbiLookApply==="function")orbiLookApply();
   }catch(e){}

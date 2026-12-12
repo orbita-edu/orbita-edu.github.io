@@ -3240,7 +3240,13 @@ function placeFab(){
   if(!fab)return;
   if(CFG.fabPos&&typeof CFG.fabPos.x==="number"){
     fab.style.left=CFG.fabPos.x+"px";fab.style.top=CFG.fabPos.y+"px";fab.style.right="auto";fab.style.bottom="auto";
-  }else{fab.style.left="auto";fab.style.top="auto";fab.style.right="14px";fab.style.bottom="86px";}
+  }else{/* one consistent corner in both directions: the inline-end
+       side the stylesheet uses, never a physical right that makes
+       the circle jump sides after Orbi's chunk loads */
+    fab.style.left="auto";fab.style.right="auto";fab.style.top="auto";
+    fab.style.setProperty("inset-inline-start","auto");
+    fab.style.setProperty("inset-inline-end","16px");
+    fab.style.bottom="calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))";}
 }
 function updateFab(){
   if(!fab)return;

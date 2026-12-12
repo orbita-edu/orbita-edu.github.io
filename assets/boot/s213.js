@@ -39,7 +39,7 @@ function sections(n){
     list:[["aim",goal],["method",method],["obj",obj],["theory",theory],["princ",princ]]};
 }
 function titleOf(sec){
-  var h=sec.querySelector(":scope > h2");
+  var h=sec.querySelector(":scope > h2")||sec.querySelector(":scope > summary span")||sec.querySelector(":scope > summary");
   return h?h.textContent.trim():"";
 }
 function buildItem(key,sec){
@@ -81,6 +81,10 @@ function unwrap(prep){
   var wrap=prep.querySelector(".acc-wrap");
   if(wrap){
     wrap.querySelectorAll(".acc-sec").forEach(function(sec){prep.insertBefore(sec,wrap);sec.classList.remove("acc-sec");});
+    /* rescue anything else that ended up inside the wrap (above
+       all the enter-lab bar): unwrapping must never delete it */
+    var cta=wrap.querySelector(".prep-cta");
+    if(cta)prep.insertBefore(cta,wrap);
     wrap.remove();
   }
   prep.classList.remove("acc-on");
