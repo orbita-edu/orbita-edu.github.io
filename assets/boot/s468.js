@@ -88,8 +88,8 @@ function steps91(sn){
   steps.push({id:"extract",txt:ex.ok?G(
     "الاستخراج مفتوح: ميل خط القدرة الممتصة يعطي القدرة الإشعاعية "+ex.Prad.toFixed(1)+" W. افتح لوحة الرسم والاستخراج لترى النقاط والخط وخطوات التعويض، ثم اضغط زر الإنهاء.",
     "The extraction is open: the slope of the absorbed power line gives the radiant power "+ex.Prad.toFixed(1)+" W. Open the graph and extraction panel to see the points, the line and the substitution steps, then press the finish button.")
-    :G("افتح لوحة الرسم والاستخراج: نقاط القدرة الممتصة ضد مقلوب مربع المسافة مرسومة من جولاتك، وخط الأصل يظهر مع النقاط الكافية. يفتح الاستخراج بأربع جولات محسوبة عند أربع مسافات مختلفة.",
-       "Open the graph and extraction panel: the absorbed power points against inverse square distance are drawn from your runs, and the origin line appears with enough points. The extraction opens with four counted runs at four different distances.")});
+    :G("افتح لوحة الرسم والاستخراج: نقاط القدرة الممتصة ضد مقلوب مربع المسافة مرسومة من جولاتك، وخط الأصل يظهر مع النقاط الكافية. يفتح الاستخراج بست جولات محسوبة عند ست مسافات مختلفة.",
+       "Open the graph and extraction panel: the absorbed power points against inverse square distance are drawn from your runs, and the origin line appears with enough points. The extraction opens with six counted runs at six different distances.")});
   steps.push({id:"finish",txt:G(
     "زر الإنهاء في لوحة الرسم والاستخراج يثبّت قدرة الشمعة قيد القياس ويقارنها بقدرتها الحقيقية ونسبة خطئه، وإكمال أي شمعة واحدة يكفي.",
     "The finish button in the graph and extraction panel fixes the power of the candle in use and compares it with its true power and percentage error, and completing any one candle is enough.")});

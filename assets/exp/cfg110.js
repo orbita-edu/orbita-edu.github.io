@@ -26,7 +26,7 @@ EXPS.push({
  pt:function(r){return{x:r.x,y:r.read};},
  graph:{xAr:"حرارة الحمام T (°C)",xEn:"Bath temperature T (Celsius)",
    yAr:"جهد خرج الحساس (mV)",yEn:"Sensor output voltage (mV)",
-   xMin:0,xMax:100,yMin:0,yMax:1000,
+   xMin:0,xMax:100,yMin:-100,yMax:1000,
    xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);}},
  graphIntroAr:" : جهد خرج الحساس ضد الحرارة",graphIntroEn:" : sensor output voltage against temperature",
  colsAr:["القياس","الحرارة T (°C)","الخرج (mV)","الحساسية الظاهرة","الحالة",""],

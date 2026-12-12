@@ -24,8 +24,7 @@
    against travel d; the extraction plots d against N from
    the counted rows, fits the line through the origin, and
    the wavelength is twice the slope, against the stated
-   plate value. Three laser samples (green plate 532 nm,
-   helium-neon plate 632.8 nm, red diode plate 650 nm), each
+   plate value. Three laser samples (laser A, B and C, plate values hidden until extraction), each
    keeping its own preserved rows, mirror position, tally and
    centring; the true wavelength of each is hidden within
    0.3 percent of its plate and is never engraved on the
@@ -59,7 +58,7 @@ Object.assign(LAB_DEFS,{
         aim:"حرّك مرآة مقياس ميكلسون بالميكرومتر وعدّ الهدب المارة. من ميل الإزاحة ضد عدد الهدب تستخرج الطول الموجي لليزر وتقارنه بقيمة اللوحة.",
         idea:"الفكرة أن مكعب مقسّم الحزمة يقسّم شعاع الليزر بالسعة إلى شعاعين متساويين تقريبًا: أحدهما ينعكس عن المرآة الثابتة والآخر عن المرآة المتحركة، ثم يجتمعان على الشاشة فيتداخلان في هدب دائرية. إزاحة المرآة المتحركة بمقدار d تُطيل مسار ذراعها ذهابًا وعودة بمقدار 2d، فكلما تغيّر فرق المسار بطول موجي كامل مرّت هدبة كاملة عند الصليب الثابت. ولهذا يكون عدد الهدب المارة N مرتبطًا بالإزاحة بالعلاقة 2d تساوي N في λ، ورسم d ضد N يعطي خطًا مستقيمًا يمر بالأصل ميله نصف الطول الموجي، وضعف الميل هو الطول الموجي نفسه. هذه تجربة تقسيم سعة، بخلاف تقسيم جبهة الموجة في الشق المزدوج.",
         steps:[
-          "اختر ليزرًا من قائمة العينات في الدوك: أخضر قيمة لوحته 532 nm، أو هيليوم نيون 632.8 nm، أو أحمر 650 nm. لكل ليزر قياساته وموضع مرآته وعدّاده وتوسيطه المحفوظة وحدها، والطول الموجي الحقيقي مخفي ولا يُنقش على الليزر، وقيمة اللوحة للمقارنة في النهاية فقط، وإكمال أي ليزر واحد يكفي هدف التجربة.",
+          "اختر ليزرًا من قائمة العينات في الدوك: ليزر أ أو ب أو ج، وقيمة لوحة كل واحد مخفية حتى الاستخراج. لكل ليزر قياساته وموضع مرآته وعدّاده وتوسيطه المحفوظة وحدها، والطول الموجي الحقيقي مخفي ولا يُنقش على الليزر، وقيمة اللوحة للمقارنة في النهاية فقط، وإكمال أي ليزر واحد يكفي هدف التجربة.",
           "شغّل طاقة الليزر من مفاتيح المنصة في القائمة الجانبية أو من مفتاح وحدة التغذية في المشهد حتى تظهر الهدب الدائرية في منظر الهدب، فبلا طاقة لا هدب على الشاشة والتسجيل مرفوض ويُسمّى سببه.",
           "وسّط النمط أولًا: اسحب مسماري إمالة المرآة الثابتة بيدك، واحدًا في كل مرة، حتى يستقر قلب الهدب الدائرية على الصليب الثابت في منظر الهدب، فالعدّ والنمط خارج الصليب غير صادق وأي قياس تسجّله يُستبعد ويُسمّى سبب التوسيط.",
           "ابدأ من إزاحة صفر وعدّاد صفر، ثم اسحب ببطء حول جلبة الميكرومتر بيدك أو اسحب المرآة المتحركة نفسها في اتجاه واحد فقط: دورة جلبة كاملة تقدّم المرآة 10 µm في عشرين تدريجة، والهدب تتنفس عبر الصليب كلما تحركت المرآة، ولا تعكس اتجاه المرآة أثناء العدّ أبدًا.",
@@ -75,7 +74,7 @@ Object.assign(LAB_DEFS,{
         aim:"Move the Michelson mirror with the micrometer and count the fringes that pass. From the slope of displacement against fringe count you extract the laser wavelength and compare it with the plate value.",
         idea:"The idea is that the beam splitter cube divides the laser beam by amplitude into two nearly equal beams: one reflects from the fixed mirror and the other from the moving mirror, and they recombine on the screen and interfere in circular fringes. Moving the mirror by d lengthens the round trip of its arm by 2d, so whenever the path difference changes by one whole wavelength, one whole fringe passes at the fixed crosshair. The count N of fringes passed is therefore tied to the travel by 2d equals N times lambda, and plotting d against N gives a straight line through the origin whose slope is half the wavelength, twice the slope being the wavelength itself. This is a division of amplitude experiment, unlike the division of wavefront in the double slit.",
         steps:[
-          "Choose a laser from the dock sample popover: green of plate 532 nm, helium-neon of plate 632.8 nm, or red of plate 650 nm. Every laser keeps its own preserved rows, mirror position, tally and centring, the true wavelength is hidden and never engraved on the laser, the plate value is for the final comparison only, and completing any one laser is enough for the goal of the experiment.",
+          "Choose a laser from the dock sample popover: laser A, B or C, each plate value hidden until extraction. Every laser keeps its own preserved rows, mirror position, tally and centring, the true wavelength is hidden and never engraved on the laser, the plate value is for the final comparison only, and completing any one laser is enough for the goal of the experiment.",
           "Switch the laser power on at the bench switches in the side menu or at the power supply rocker in the scene until the circular fringes stand in the fringe field view, for with no power there are no fringes on the screen and recording is refused with its cause named.",
           "Centre the pattern first: drag the two tilt screws of the fixed mirror by hand, one at a time, until the heart of the circular fringes rests on the fixed crosshair in the fringe field view, for counting with the pattern off the crosshair is not honest and any row you record is excluded with the centring cause named.",
           "Start from zero travel and a zero tally, then drag slowly around the micrometer thimble by hand, or drag the moving mirror itself, in one direction only: one full thimble turn advances the mirror 10 µm in twenty divisions, the fringes breathe across the crosshair as the mirror moves, and never reverse the mirror direction while counting.",
@@ -91,4 +90,4 @@ Object.assign(LAB_DEFS,{
   }
 });
 Object.assign(EN_T,{"92":"Michelson Interferometer: Wavelength by Fringe Counting"});
-Object.assign(EN_G,{"92":"Move the Michelson mirror with the micrometer and count the fringes that pass at the crosshair. From the slope of the mirror travel against the fringe count you extract the laser wavelength, twice the slope, and compare it with the plate value, completing any one of the three lasers: green of plate 532 nm, helium-neon of plate 632.8 nm, or red of plate 650 nm."});
+Object.assign(EN_G,{"92":"Move the Michelson mirror with the micrometer and count the fringes that pass at the crosshair. From the slope of the mirror travel against the fringe count you extract the laser wavelength, twice the slope, and compare it with the plate value, completing any one of the three lasers: laser A, B or C, each plate value hidden until extraction."});

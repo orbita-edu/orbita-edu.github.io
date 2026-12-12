@@ -636,7 +636,7 @@ function fwExtract(rows,check){
   if(!(sl.slope>0))return {ok:false,distinct:distinct,need:6};
   var meanI=rows.reduce(function(a,r){return a+fwYX(r).Ii;},0)/rows.length;
   var errI=Math.abs(sl.slope-LAB_FLY.I)/LAB_FLY.I*100;
-  var out={ok:true,distinct:distinct,need:5,slope:sl.slope,meanI:meanI,acc: LAB_FLY.I,errI:errI};
+  var out={ok:true,distinct:distinct,need:6,slope:sl.slope,meanI:meanI,acc: LAB_FLY.I,errI:errI};
   if(check){
     var zc=fwYX(check);
     var diff=Math.abs(zc.Ii-sl.slope)/sl.slope*100;

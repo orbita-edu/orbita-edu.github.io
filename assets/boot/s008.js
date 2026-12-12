@@ -455,7 +455,7 @@ function escAttr(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"
 function normSearch(s){return String(s==null?"":s).toLowerCase().replace(/[ً-ٰٟـ]/g,"").replace(/[إأآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/(^|\s)ال(?=\S\S)/g,"$1");}
 let _expSig="";
 function renderExps(){
-  const sig=LANG+"|"+CATALOG.filter(e=>expHidden(e.n)).map(e=>e.n).join(",");
+  const sig=LANG+"|"+CATALOG.length+"|"+SPECIALTIES.reduce((a,s)=>a+s.exps.length,0)+"|"+CATALOG.filter(e=>expHidden(e.n)).map(e=>e.n).join(",");
   const listEl=$("#expList");
   if(sig!==_expSig){
     _expSig=sig;
@@ -533,7 +533,7 @@ let _thSig="";
 function renderTheory(q){
   const _tp=document.getElementById("thPane");
   if(_tp&&_tp.style.display==="none"){window.__theoryDirty=true;return;}
-  const sig=LANG+"|"+CATALOG.filter(e=>expHidden(e.n)).map(e=>e.n).join(",");
+  const sig=LANG+"|"+CATALOG.length+"|"+CATALOG.filter(e=>expHidden(e.n)).map(e=>e.n).join(",");
   const listEl=$("#theoryList");
   if(sig!==_thSig){
     _thSig=sig;
@@ -550,7 +550,7 @@ function renderTheory(q){
 }
 renderTheory("");
 $("#thSearch").addEventListener("input",e=>renderTheory(e.target.value.trim()));
-$("#printAllBtn").onclick=()=>openPrint(CATALOG);
+$("#printAllBtn").onclick=()=>openPrint(CATALOG.filter(e=>isCoreExp(e.n)));
 function openPrint(list){
   const ps=$("#printSheet");
   ps.innerHTML=`<button class="btn noprint" onclick="document.getElementById('printSheet').style.display='none'">✕ ${T("إغلاق","Close")}</button>

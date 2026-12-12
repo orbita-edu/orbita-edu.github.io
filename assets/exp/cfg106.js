@@ -27,10 +27,12 @@ EXPS.push({
  fmtX:function(x){return "A="+(x>>1)+" B="+(x&1);},
  setTitleAr:"تركيبة الدخلين A وB",setTitleEn:"Input combination A and B",
  readTitle:"Lamp output Y",readUnit:"",readMin:0,readMax:1,res:1,scatter:0,
- samples:[
-  {key:"a",gate:"XOR",nameAr:"الصندوق أ",nameEn:"Box A"},
-  {key:"b",gate:"NAND",nameAr:"الصندوق ب",nameEn:"Box B"},
-  {key:"c",gate:"NOR",nameAr:"الصندوق ج",nameEn:"Box C"}],
+ samples:(function(){var g=["AND","OR","XOR","NAND","NOR"];
+  for(var i=g.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));
+   var tmp=g[i];g[i]=g[j];g[j]=tmp;}
+  return[{key:"a",gate:g[0],nameAr:"الصندوق أ",nameEn:"Box A"},
+   {key:"b",gate:g[1],nameAr:"الصندوق ب",nameEn:"Box B"},
+   {key:"c",gate:g[2],nameAr:"الصندوق ج",nameEn:"Box C"}];})(),
  trueRead:function(sm,x){return gateOut(sm.gate,x>>1,x&1);},
  cause:function(b,sm,st,typed){return typed!==gateOut(sm.gate,st.x>>1,st.x&1)?"misread":null;},
  causeText:{misread:["خرج مكتوب لا يطابق المصباح","typed output does not match the lamp"]},

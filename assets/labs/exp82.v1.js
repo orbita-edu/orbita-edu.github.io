@@ -69,9 +69,9 @@ const LAB_CA3={
   NEED:9,SPAN:20,FAR:11,MAXROWS:28,
   XMAX:16,SHIFT_CM:2,TILTS:[0,30,45],
   SAMPLES:[
-    {key:"c200",N:200,R:4,nameAr:"ملف دائري أ · 200 لفة · R = 4 cm",nameEn:"Coil A · 200 turns · R = 4 cm"},
-    {key:"c300",N:300,R:5,nameAr:"ملف دائري ب · 300 لفة · R = 5 cm",nameEn:"Coil B · 300 turns · R = 5 cm"},
-    {key:"c400",N:400,R:6,nameAr:"ملف دائري ج · 400 لفة · R = 6 cm",nameEn:"Coil C · 400 turns · R = 6 cm"}
+    {key:"c200",N:200,R:4,nameAr:"ملف دائري أ · 200 لفة",nameEn:"Coil A · 200 turns"},
+    {key:"c300",N:300,R:5,nameAr:"ملف دائري ب · 300 لفة",nameEn:"Coil B · 300 turns"},
+    {key:"c400",N:400,R:6,nameAr:"ملف دائري ج · 400 لفة",nameEn:"Coil C · 400 turns"}
   ]
 };
 function ca3Fmt2(v){return (Math.round(v*100)/100).toFixed(2);}
@@ -487,7 +487,7 @@ function paintCa3Data(session){
     :c==="shifted"?T("مستبعد: المجس خارج خط المحور","Excluded: probe off the axis line")
     :c==="repeat"?T("مستبعد: موضع وتيار محسوبان من قبل","Excluded: a position and current already counted")
     :T("محسوب","Counted");
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T(sd.nameAr,"the "+sd.nameEn.toLowerCase())}</b>${T(" · نصف القطر المعلن R = "+smp.R+" cm واللفات "+smp.N," · stated radius R = "+smp.R+" cm and "+smp.N+" turns")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T(sd.nameAr,"the "+sd.nameEn.toLowerCase())}</b>${T(" · اللفات "+smp.N+" ونصف القطر مخفي حتى الاستخراج"," · "+smp.N+" turns, radius hidden until extraction")}</p>`;
   th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>x (cm)</th><th>${T("التيار I (A)","Current I (A)")}</th><th>B (mT)</th><th>B/I (mT/A)</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${
     smp.rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.x}</td><td dir="ltr">${ca3Fmt2(r.I)}</td><td dir="ltr">${ca3Fmt2(r.B)}</td><td dir="ltr">${ca3Fmt2(r.boI)}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delca3="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")
   }</tbody></table>`;
@@ -528,7 +528,7 @@ function paintCa3Data(session){
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">points n = ${ex.n}, Σx² = ${ex.sumX.toFixed(0)}, Σy = ${ex.sumY.toFixed(2)}</b></div>
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("ميل خط أفضل مطابقة وقاطعه","The slope of the best fit line and its intercept")}</span><b dir="ltr">slope = ${ex.slope.toFixed(5)} /cm², intercept = ${ex.inter.toFixed(3)}</b></div>
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("التعويض: الميل هو 1/R² فيخرج نصف القطر","Substituting: the slope is 1 over R squared, so the radius comes out")}</span><b dir="ltr">R = 1/√slope = ${ex.Rest.toFixed(2)} cm</b></div>
-   <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("نصف القطر المعلن لهذا الملف ونسبة خطأ مستخرجك عنه","The stated radius of this coil and the percentage error of your extraction against it")}</span><b dir="ltr">R stated = ${smp.R} cm (error ${ex.err.toFixed(2)}%)</b></div>
+   <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("نصف القطر المقبول لهذا الملف، يُكشف عند الاستخراج، ونسبة خطأ مستخرجك عنه","The accepted radius of this coil, revealed at extraction, and the percentage error of your extraction against it")}</span><b dir="ltr">R accepted = ${smp.R} cm (error ${ex.err.toFixed(2)}%)</b></div>
   </div>`;
   out+=`<button class="btn primary block" id="ca3Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   const sumLine=b.samples.map((s2,i2)=>{
@@ -548,7 +548,7 @@ function paintCa3Data(session){
       result:{sym:"R",value:+ex.Rest.toFixed(2),unit:"cm",accepted:smp.R,errPct:ex.err}};}catch(e){}
     const explain=T(
       "رسمت خريطة مجال "+sd.nameAr+" على محوره: حرّكت مجس هول بيدك على المسطرة على جانبي المركز وقرأت المجال عند كل موضع، فوجدته أعظم ما يكون عند المركز وهابطًا بتماثل على الجانبين، إلى النصف عند نحو 0.766 من نصف القطر. خطّطت القانون برسم (b₀/b)⅔ ضد x² فجاءت نقاطك على خط مستقيم ميله "+ex.slope.toFixed(5)+" لكل cm² وقاطعه "+ex.inter.toFixed(3)+" قريب من الواحد كما يفرض القانون، فخرج نصف القطر R = "+ex.Rest.toFixed(2)+" cm ضد المعلن "+smp.R+" cm بنسبة خطأ "+ex.err.toFixed(2)+" بالمئة. الدرس: القانون المحوري يحمل نصف القطر في شكله كله، فتخطيطه خطًا مستقيمًا يجعل الميل قياسًا له.",
-      "You mapped the field of the "+sd.nameEn.toLowerCase()+" coil along its axis: you moved the Hall probe by hand on the ruler on both sides of the centre and read the field at every position, finding it greatest at the centre and falling symmetrically on both sides, to one half at about 0.766 of the radius. You linearised the law by plotting (b0/b) to the two thirds against x squared and your points fell on a straight line of slope "+ex.slope.toFixed(5)+" per cm² and intercept "+ex.inter.toFixed(3)+", close to one as the law demands, giving the radius R = "+ex.Rest.toFixed(2)+" cm against the stated "+smp.R+" cm, an error of "+ex.err.toFixed(2)+" percent. The lesson: the axial law carries the radius in its whole shape, so linearising it into a straight line makes the slope a measurement of it.");
+      "You mapped the field of the "+sd.nameEn.toLowerCase()+" coil along its axis: you moved the Hall probe by hand on the ruler on both sides of the centre and read the field at every position, finding it greatest at the centre and falling symmetrically on both sides, to one half at about 0.766 of the radius. You linearised the law by plotting (b0/b) to the two thirds against x squared and your points fell on a straight line of slope "+ex.slope.toFixed(5)+" per cm² and intercept "+ex.inter.toFixed(3)+", close to one as the law demands, giving the radius R = "+ex.Rest.toFixed(2)+" cm against the accepted "+smp.R+" cm, an error of "+ex.err.toFixed(2)+" percent. The lesson: the axial law carries the radius in its whole shape, so linearising it into a straight line makes the slope a measurement of it.");
     completeExp(session.exp,score,explain);
     if(session._ca3Paint)session._ca3Paint();
   };

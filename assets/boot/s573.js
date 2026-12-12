@@ -83,7 +83,7 @@ function refreshRail82(){
         var fitted=(b.ix||0)===i;
         var stat=fitted?TT("قيد القياس الآن","In use now"):e2.ok?TT("مكتمل","Complete")
           :TT("مواضع محسوبة ","Counted positions ")+NUM(e2.gates.distinct)+" / "+NUM(9);
-        var nm=TT(["ملف دائري أ · 200 لفة · R = 4 cm","ملف دائري ب · 300 لفة · R = 5 cm","ملف دائري ج · 400 لفة · R = 6 cm"][i],["Coil A · 200 turns · R = 4 cm","Coil B · 300 turns · R = 5 cm","Coil C · 400 turns · R = 6 cm"][i]);
+        var nm=TT(["ملف دائري أ · 200 لفة","ملف دائري ب · 300 لفة","ملف دائري ج · 400 لفة"][i],["Coil A · 200 turns","Coil B · 300 turns","Coil C · 400 turns"][i]);
         html+='<button type="button" class="fs82-srow'+(fitted?" on":"")+'" data-smp82="'+i+'"><span class="fs82-snum">'+NUM(i+1)+'</span><span class="grow">'+nm+'</span>'+'<span class="fs82-sstat">'+stat+"</span></button>";
       });
       list.innerHTML=html;

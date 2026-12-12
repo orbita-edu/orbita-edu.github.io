@@ -93,15 +93,20 @@ function scene(b,sm,st){
   if(st.weighed)
     s+='<rect x="155" y="238" width="60" height="34" rx="6" fill="'+col+'" stroke="#0b0e11"/>'
       +'<rect x="155" y="238" width="60" height="13" rx="6" fill="#ffffff" opacity=".2"/>';
-  var frac=0.34+(st.immersed?st.vol/260:0);
+  /* scale: initial level 100 cm3 at frac 0.15, 180 cm3 at 0.90;
+     a mark every 5 cm3, labelled every 10, so the rise is read
+     off the graduations themselves (no digital volume panel) */
+  var frac=0.15+(st.immersed?st.vol*0.75/80:0);
+  var marks6=[];for(var lv6=100;lv6<=180;lv6+=5)
+    marks6.push([0.15+(lv6-100)*0.75/80,lv6%10===0?String(lv6):""]);
   s+=FK.cylinder({p:"f6",x:470,y:120,w:130,h:300,levelFrac:frac,
-    marks:[[0.34,"100"],[0.53,"150"],[0.72,"200"],[0.91,"250"]],
-    label:T("المخبار المدرج cm³","GRADUATED CYLINDER cm³")});
+    marks:marks6,
+    label:T("المخبار المدرج cm³ · البداية 100","GRADUATED CYLINDER cm³ · START 100")});
   if(st.immersed)
     s+='<rect x="505" y="352" width="60" height="42" rx="6" fill="'+col+'" stroke="#0b0e11" opacity=".92"/>';
   s+=FK.counter({p:"f6",x:430,y:44,w:230,h:96,
-    value:st.vol==null?"—":st.vol.toFixed(1),
-    label:T("حجم القطعة بالإزاحة","PIECE VOLUME BY DISPLACEMENT"),sub:"cm³"});
+    value:"—",
+    label:T("اقرأ ارتفاع المستوى على التدريج","READ THE LEVEL ON THE SCALE"),sub:T("الحجم = المستوى − 100 cm³","V = level − 100 cm³")});
   return s;}
 function pick(b,V,api){
   b.V=V;b.weighed=false;b.immersed=false;api.paintAll();api.snd("tap");

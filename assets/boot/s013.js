@@ -773,7 +773,7 @@ renderTheory=function(q){
   if(_thPane&&_thPane.style.display==="none"){window.__theoryDirty=true;return;}
   window.__theoryDirty=false;
   const nq=normSearch(q);
-  const list=CATALOG.filter(e=>!q||normSearch(e.t).includes(nq)||e.theory.some(t=>normSearch(t).includes(nq))||(THEORY[e.n]&&(normSearch(THEORY[e.n].s).includes(nq)||normSearch(THEORY[e.n].fp).includes(nq)))||normSearch(EN_T[e.n]||"").includes(nq));
+  const list=CATALOG.filter(e=>isCoreExp(e.n)&&(!q||normSearch(e.t).includes(nq)||e.theory.some(t=>normSearch(t).includes(nq))||(THEORY[e.n]&&(normSearch(THEORY[e.n].s).includes(nq)||normSearch(THEORY[e.n].fp).includes(nq)))||normSearch(EN_T[e.n]||"").includes(nq)));
   $("#theoryList").innerHTML=list.length?theoryHTML(list):'<div class="card">'+T("مفيش مواضيع مطابقة.","No matching topics.")+'</div>';
   $$("#theoryList [data-print]").forEach(b=>b.onclick=()=>openPrint(CATALOG.filter(e=>e.n===+b.dataset.print)));
 };

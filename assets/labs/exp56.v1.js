@@ -50,11 +50,12 @@ function extract(rows,sm){
   if(counted.length<8||low<2||high<2)
     return{ok:false,pts:pts,excluded:excluded,gates:gates};
   var sorted=counted.slice().sort(function(a,b){return a.T-b.T;});
-  var half=sm.Rn/2,Tc=null;
+  var half=sm.Rn/2,Tc=null,segSlope=null;
   for(var i=1;i<sorted.length;i++){
     if(sorted[i-1].R<=half&&sorted[i].R>=half&&sorted[i].R>sorted[i-1].R){
       Tc=sorted[i-1].T+(half-sorted[i-1].R)
         *(sorted[i].T-sorted[i-1].T)/(sorted[i].R-sorted[i-1].R);
+      segSlope=(sorted[i].R-sorted[i-1].R)/(sorted[i].T-sorted[i-1].T);
       break;
     }
   }
@@ -63,8 +64,8 @@ function extract(rows,sm){
   var Blow=Math.min.apply(null,counted.map(function(r){return r.B;}));
   var Bhigh=Math.max.apply(null,counted.map(function(r){return r.B;}));
   var xrows=[
-   ["ميل هبوط المقاومة عند منتصف الانتقال","Slope of the resistance drop at the transition midpoint",
-    "slope = "+(sm.Rn/(4*(sm.Tc*0.02+0.3))).toFixed(3)+" ohm/K at R = Rn/2"],
+   ["ميل قطعة قراءتيك المحيطتين بمنتصف الانتقال R = Rn/2","Slope of your two readings bracketing the transition midpoint R = Rn/2",
+    "slope = "+segSlope.toFixed(3)+" ohm/K from your bracketing rows"],
    ["التعويض: درجة الحرارة الحرجة من منتصف الهبوط","Substituting: the critical temperature from the drop midpoint",
     "Tc = "+Tc.toFixed(1)+" K (accepted "+sm.Tc+" K, deviation "+err.toFixed(2)+"%)"],
    ["طرد المجال (مايسنر) من مجس المجال","Field expulsion (Meissner) from the field probe",

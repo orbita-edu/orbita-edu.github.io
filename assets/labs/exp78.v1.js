@@ -74,7 +74,7 @@ function extract(rows,sm){
 var KNOB={cx:104,cy:330,r:42};
 function scene(b,sm,st){
   var s=EK.room("e78");
-  s+=EK.hydrometer({p:"e78",x:286,y:14,h:196,value:st.dDens,
+  s+=EK.hydrometer({p:"e78",x:286,y:14,w:96,h:196,value:st.dDens,
     label:"HYDROMETER"});
   s+=EK.counter({p:"e78",x:400,y:18,w:200,h:110,
     value:st.dV.toFixed(3)+" V",label:"DIGITAL VOLTMETER",

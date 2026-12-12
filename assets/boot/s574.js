@@ -59,8 +59,8 @@ function steps82(sn){
   var ex=sn.ex;
   var steps=[];
   steps.push({id:"overview",txt:G(
-    "الملف الدائري قيد القياس: "+["أ · 200 لفة · R = 4 cm","ب · 300 لفة · R = 5 cm","ج · 400 لفة · R = 6 cm"][sn.ix]+" من 3 ملفات، ولكل ملف صفوفه واستخراجه محفوظة كما تركتها، وإكمال أي ملف واحد يكفي. هدفك نصف القطر R من ميل رسم (b₀/b)⅔ ضد x².",
-    "The circular coil in use: "+["A · 200 turns · R = 4 cm","B · 300 turns · R = 5 cm","C · 400 turns · R = 6 cm"][sn.ix]+" of 3 coils, and every coil keeps its own preserved rows and extraction exactly as you left them, and completing any one coil is enough. Your goal is the radius R from the slope of (b0/b) to the two thirds against x².")});
+    "الملف الدائري قيد القياس: "+["أ · 200 لفة","ب · 300 لفة","ج · 400 لفة"][sn.ix]+" من 3 ملفات، ولكل ملف صفوفه واستخراجه محفوظة كما تركتها، وإكمال أي ملف واحد يكفي. هدفك نصف القطر R من ميل رسم (b₀/b)⅔ ضد x².",
+    "The circular coil in use: "+["A · 200 turns","B · 300 turns","C · 400 turns"][sn.ix]+" of 3 coils, and every coil keeps its own preserved rows and extraction exactly as you left them, and completing any one coil is enough. Your goal is the radius R from the slope of (b0/b) to the two thirds against x².")});
   var stageTxt;
   if(!sn.power)stageTxt=G(
     "المصدر مطفأ فلا مجال في الملف الدائري ومقياس المجس على الصفر. شغّل المصدر بمفتاحه أو من القائمة الجانبية، ثم اسحب العربة واقرأ وسجّل، وابدأ بالمركز لقيمة b₀.",

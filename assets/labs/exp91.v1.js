@@ -8,7 +8,7 @@
    records the absorber temperature readings during the run
    (experiment time at the stated x10 scale, redesigned in
    this batch from real seconds so four runs fit a lesson),
-   finishes the run, and repeats at at least four different
+   finishes the run, and repeats at at least six different
    distances. Each run's temperature-time slope gives the
    absorbed power, and the graph of absorbed power against
    the inverse square of the distance gives the radiant power

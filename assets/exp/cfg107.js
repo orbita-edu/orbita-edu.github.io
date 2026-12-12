@@ -17,7 +17,7 @@ EXPS.push({
  formula:"f_{out} = \\dfrac{f_{in}}{2^n} \\qquad \\text{slope} = \\dfrac{1}{2^n}",
  settings:[100,200,300,400,600,800,1000,1200],setShort:"fin",fmtX:function(x){return x+" Hz";},
  setTitleAr:"تردد ساعة الدخل",setTitleEn:"Input clock frequency",
- readTitle:"Output frequency",readUnit:"Hz",readMin:0,readMax:1500,res:0.1,scatter:0.003,
+ readTitle:"Output frequency",readUnit:"Hz",readMin:0,readMax:1500,res:0.1,scatter:0,
  samples:[
   {key:"a",div:2,nameAr:"السلسلة أ",nameEn:"Chain A"},
   {key:"b",div:4,nameAr:"السلسلة ب",nameEn:"Chain B"},

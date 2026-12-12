@@ -81,7 +81,7 @@ function refreshRail28(){
         var fitted=(b.ix||0)===i;
         var stat=fitted?TT("قيد القياس الآن","In use now"):e2.ok?TT("مكتمل","Complete")
           :TT("جهود محسوبة ","Counted voltages ")+NUM(e2.gates.distinct)+" / "+NUM(6);
-        var nm=TT(["خفض 300/150","عزل 300/300","رفع 300/600"][i],["Step-down 300/150","Isolating 300/300","Step-up 300/600"][i]);
+        var nm=TT(["محول أ","محول ب","محول ج"][i],["Transformer A","Transformer B","Transformer C"][i]);
         html+='<button type="button" class="fs28-srow'+(fitted?" on":"")+'" data-smp28="'+i+'"><span class="fs28-snum">'+NUM(i+1)+'</span><span class="grow">'+nm+'</span>'+'<span class="fs28-sstat">'+stat+"</span></button>";
       });
       list.innerHTML=html;

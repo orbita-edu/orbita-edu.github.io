@@ -61,9 +61,9 @@ const LAB_TR3={
   VOLTS:[2,3,4,5,6,7,8,9,10,11,12],
   NEED:6,SPAN:7,HIGH:11,MAXROWS:24,SAG:0.94,
   SAMPLES:[
-    {key:"down",Np:300,Ns:150,nameAr:"خفض 300/150 لفة",nameEn:"Step-down 300/150 turns"},
-    {key:"iso",Np:300,Ns:300,nameAr:"عزل 300/300 لفة",nameEn:"Isolating 300/300 turns"},
-    {key:"up",Np:300,Ns:600,nameAr:"رفع 300/600 لفة",nameEn:"Step-up 300/600 turns"}
+    {key:"down",Np:300,Ns:150,nameAr:"محول أ لفة",nameEn:"Transformer A turns"},
+    {key:"iso",Np:300,Ns:300,nameAr:"محول ب لفة",nameEn:"Transformer B turns"},
+    {key:"up",Np:300,Ns:600,nameAr:"محول ج لفة",nameEn:"Transformer C turns"}
   ]
 };
 function tr3Fmt1(v){return (Math.round(v*10)/10).toFixed(1);}
@@ -147,7 +147,7 @@ function tr3SceneInner(b){
    +MK.cable({pts:[[TR3G.psu.x+74,TR3G.psu.y+TR3G.psu.h-36],[TR3G.psu.x+74,470],[TR3G.core.cx-TR3G.core.w/2+30,470],[TR3G.core.cx-TR3G.core.w/2+30,TR3G.core.cy+TR3G.core.h/2+16]]})
    +MK.transformer({p:"tr3",cx:TR3G.core.cx,cy:TR3G.core.cy,w:TR3G.core.w,h:TR3G.core.h,
       n1Vis:9,n2Vis:sm.ix0===0?5:(sm.ix0===1?9:14),
-      label1:"Np = "+sm.Np,label2:"Ns = "+sm.Ns,
+      label1:"Np",label2:"Ns",
       label:T(sd.nameAr,sd.nameEn),labelW:150})
    +MK.digitalMeter({p:"tr3",x:TR3G.vpMeter.x,y:TR3G.vpMeter.y,
       w:TR3G.vpMeter.w,h:TR3G.vpMeter.h,valueText:tr3Fmt2(st.Vp),
@@ -403,7 +403,7 @@ function paintTr3Data(session){
     ?T("مستبعد: الحمل موصول فالثانوي هابط","Excluded: load connected, secondary sagging")
     :c==="repeat"?T("مستبعد: جهد ابتدائي محسوب من قبل","Excluded: a primary voltage already counted")
     :T("محسوب","Counted");
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T(sd.nameAr,"the "+sd.nameEn.toLowerCase())}</b>${T(" · نسبة اللفات المعلنة "," · stated turns ratio ")}<b dir="ltr">Ns/Np = ${smp.Ns}/${smp.Np}</b></p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T(sd.nameAr,"the "+sd.nameEn.toLowerCase())}</b>${T(" · نسبة اللفات مخفية حتى الاستخراج"," · turns ratio hidden until extraction")}</p>`;
   th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("جهد الابتدائي Vp (V)","Primary Vp (V)")}</th><th>${T("جهد الثانوي Vs (V)","Secondary Vs (V)")}</th><th>Vs/Vp</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${
     smp.rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${tr3Fmt2(r.Vp)}</td><td dir="ltr">${tr3Fmt2(r.Vs)}</td><td dir="ltr">${r.Vp?tr3Fmt2(r.Vs/r.Vp):"·"}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-deltr3="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")
   }</tbody></table>`;
@@ -437,7 +437,7 @@ function paintTr3Data(session){
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">n = ${ex.n}, ΣVp² = ${tr3Fmt2(ex.sumXX)}, Σ(Vp·Vs) = ${tr3Fmt2(ex.sumXY)}</b></div>
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("ميل خط أفضل مطابقة من نقطة الأصل","The slope of the best fit line through the origin")}</span><b dir="ltr">slope = Σ(Vp·Vs) / ΣVp² = ${ex.slope.toFixed(4)}</b></div>
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("التعويض: نسبة اللفات هي الميل نفسه","Substituting: the turns ratio is the slope itself")}</span><b dir="ltr">Ns/Np = slope = ${ex.ratio.toFixed(4)}</b></div>
-   <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("النسبة المعلنة لمسامير هذا الزوج ونسبة خطأ مستخرجك عنها","The stated ratio of this tap pair and the percentage error of your extraction against it")}</span><b dir="ltr">Ns/Np stated = ${smp.Ns}/${smp.Np} = ${smp.ratio.toFixed(2)} (error ${ex.err.toFixed(2)}%)</b></div>
+   <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("النسبة المقبولة لهذا المحول، تُكشف عند الاستخراج، ونسبة خطأ مستخرجك عنها","The accepted ratio of this transformer, revealed at extraction, and the percentage error of your extraction against it")}</span><b dir="ltr">Ns/Np accepted = ${smp.Ns}/${smp.Np} = ${smp.ratio.toFixed(2)} (error ${ex.err.toFixed(2)}%)</b></div>
   </div>`;
   out+=`<button class="btn primary block" id="tr3Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   const sumLine=b.samples.map((s2,i2)=>{

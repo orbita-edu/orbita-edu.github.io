@@ -59,8 +59,8 @@ function steps28(sn){
   var ex=sn.ex;
   var steps=[];
   steps.push({id:"overview",txt:G(
-    "زوج اللفات قيد القياس: "+["خفض 300/150","عزل 300/300","رفع 300/600"][sn.ix]+" من 3 أزواج، ولكل زوج صفوفه واستخراجه محفوظة كما تركتها، وإكمال أي زوج واحد يكفي. هدفك نسبة اللفات Ns/Np من ميل رسم Vs ضد Vp.",
-    "The tap pair in use: "+["step-down 300/150","isolating 300/300","step-up 300/600"][sn.ix]+" of 3 pairs, and every pair keeps its own preserved rows and extraction exactly as you left them, and completing any one pair is enough. Your goal is the turns ratio Ns/Np from the slope of Vs against Vp.")});
+    "زوج اللفات قيد القياس: "+["محول أ","محول ب","محول ج"][sn.ix]+" من 3 أزواج، ولكل زوج صفوفه واستخراجه محفوظة كما تركتها، وإكمال أي زوج واحد يكفي. هدفك نسبة اللفات Ns/Np من ميل رسم Vs ضد Vp.",
+    "The tap pair in use: "+["transformer A","transformer B","transformer C"][sn.ix]+" of 3 pairs, and every pair keeps its own preserved rows and extraction exactly as you left them, and completing any one pair is enough. Your goal is the turns ratio Ns/Np from the slope of Vs against Vp.")});
   var stageTxt;
   if(!sn.power)stageTxt=G(
     "المصدر مطفأ فلا فيض في القلب والفولتميتران على الصفر. شغّل المصدر بمفتاحه أو من القائمة الجانبية، ثم اضبط الجهد واقرأ وسجّل.",

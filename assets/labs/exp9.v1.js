@@ -94,11 +94,21 @@ function scene(b,sm,st){
    +'<path d="M244 '+(probeY-8)+' Q330 '+(probeY-40)+' 470 150" fill="none" stroke="#39414a" stroke-width="5"/>';
   s+=FK.plate({p:"f9",x:220,y:tankY+tankH+24,w:260,
     label:T("خزان السائل · العمق m","LIQUID TANK · DEPTH m")});
-  s+=FK.manometer({p:"f9",x:470,y:110,w:140,h:300,
-    diffPx:st.dh*3.2,
+  s+=FK.manometer({p:"f9",x:460,y:110,w:140,h:300,
+    diffPx:st.dh*4.4,
     label:T("المانومتر الزئبقي","MERCURY MANOMETER")});
-  s+=FK.counter({p:"f9",x:430,y:16,w:220,h:88,
-    value:st.dh+"",label:T("فرق ارتفاعي الزئبق Δh","MERCURY DIFFERENCE Δh"),
+  /* dh scale beside the right arm: the arm level falls 2.2 px per
+     mm of dh from the zero line at y=275; ticks every 2 mm,
+     labelled every 10 mm, read against the dashed arm line */
+  s+='<g><line x1="612" y1="165" x2="612" y2="385" stroke="#8a97a3" stroke-width="1.4"/>';
+  for(var dh9=0;dh9<=50;dh9+=2){
+    var y9=275-dh9*2.2,big9=dh9%10===0;
+    s+='<line x1="612" y1="'+y9+'" x2="'+(big9?630:622)+'" y2="'+y9
+      +'" stroke="#d7dee6" stroke-width="'+(big9?1.6:1)+'"/>'
+      +(big9?'<text x="634" y="'+(y9+3.5)+'" font-size="10" font-weight="700" fill="#d7dee6" font-family="ui-monospace,Menlo,Consolas,monospace">'+dh9+'</text>':"");}
+  s+='</g>'+FK.plate({p:"f9",x:612,y:138,w:104,label:"Δh (mm)"});
+  s+=FK.counter({p:"f9",x:420,y:16,w:230,h:88,
+    value:"—",label:T("اقرأ فرق الزئبق على التدريج","READ Δh ON THE SCALE"),
     sub:"mm"});
   return s;}
 function pick(b,h,api){

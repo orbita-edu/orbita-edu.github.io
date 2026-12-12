@@ -40,8 +40,8 @@ EXPS.push({
  ariaEn:"The stepper workspace: a motor of hidden step angle whose shaft carries a pointer over a protractor graduated in degrees, and a controller commanding the pulse count. Switch the power on, set the pulse count, read the angle on the protractor and type it on the keypad.",
  hintAr:"شغّل الطاقة، واضبط عدد نبضات الأمر، واقرأ زاوية المؤشر على المنقلة واكتبها بالكيباد عند ستة أعداد نبضات مختلفة على الأقل.",
  hintEn:"Switch the power on, set the commanded pulse count, read the pointer angle on the protractor and type it on the keypad at six different pulse counts at least.",
- keypadAr:"اقرأ زاوية المؤشر على المنقلة المدرجة لأقرب 0.5 درجة واكتبها بنفسك؛ تتسجل كما كتبتها.",
- keypadEn:"Read the pointer angle on the graduated protractor to the nearest 0.5 degree and type it yourself; it is recorded exactly as typed.",
+ keypadAr:"اقرأ زاوية المؤشر على المنقلة المدرجة لأقرب 0.1 درجة واكتبها بنفسك؛ تتسجل كما كتبتها.",
+ keypadEn:"Read the pointer angle on the graduated protractor to the nearest 0.1 degree and type it yourself; it is recorded exactly as typed.",
  scene:function(p,b,sm,st){
    var cx=360,cy=230,R=150;
    var ang=st.on?(st.read||0):0;
@@ -87,8 +87,8 @@ EXPS.push({
   aimEn:"To extract the hidden step angle of a stepper motor from the slope of shaft angle against commanded pulse count.",
   ideaAr:"المحرك الخطوي لا يدور بحرية كمحرك التيار المستمر، بل يقفز بعموده خطوة زاوية ثابتة عند كل نبضة أمر، ويقف ممسكًا بموضعه بين النبضات. لذلك الموضع عدّ نبضات مضروب في زاوية الخطوة، والتحكم بالموضع حساب مفتوح الحلقة بلا حساس ما دامت الخطوات لا تُفوّت.",
   ideaEn:"A stepper motor does not spin freely like a DC motor; it jumps its shaft by a fixed angular step at every command pulse and holds position between pulses. Position is therefore pulse count times step angle, and position control is open-loop arithmetic without a sensor while steps are not missed.",
-  worksAr:"لوحة التحكم تأمر بعدد النبضات، والمحرك مخفي زاوية الخطوة، ومؤشر عموده يقف على منقلة مدرجة بالدرجات. عند كل عدد نبضات تقرأ الزاوية لأقرب 0.5 درجة وتكتبها بنفسك.",
-  worksEn:"The controller commands the pulse count, the motor step angle is hidden, and its shaft pointer stands over a protractor graduated in degrees. At each pulse count you read the angle to the nearest 0.5 degree and type it yourself.",
+  worksAr:"لوحة التحكم تأمر بعدد النبضات، والمحرك مخفي زاوية الخطوة، ومؤشر عموده يقف على منقلة مدرجة بالدرجات. عند كل عدد نبضات تقرأ الزاوية لأقرب 0.1 درجة وتكتبها بنفسك.",
+  worksEn:"The controller commands the pulse count, the motor step angle is hidden, and its shaft pointer stands over a protractor graduated in degrees. At each pulse count you read the angle to the nearest 0.1 degree and type it yourself.",
   movesAr:"كل شيء بيدك: الطاقة من مفتاحها في المشهد أو القائمة، وعدد النبضات من وسادتي + و− أو بسحب المشهد أو من القائمة الجانبية، والتسجيل يفتح الكيباد لتكتب الزاوية كما قرأتها.",
   movesEn:"Everything is by hand: power from its switch in the scene or the menu, pulse count from the + and − pads, by dragging the scene, or from the side menu, and recording opens the keypad to type the angle as read.",
   stepsAr:["بدّل المحرك من قائمة العينات في الدوك، وصفوف كل محرك محفوظة كما تركتها، وإكمال أي محرك واحد يكفي.",
@@ -132,8 +132,8 @@ EXPS.push({
   fx:"\\theta = N\\,\\theta_{step} \\qquad \\text{steps/rev} = \\dfrac{360^\\circ}{\\theta_{step}}",
   fpAr:"زاوية العمود عدد النبضات في زاوية الخطوة، وخطوات الدورة الكاملة 360 درجة على زاوية الخطوة",
   fpEn:"Shaft angle is pulse count times step angle, and steps per full revolution is 360 degrees over step angle",
-  dAr:"عدد النبضات أمر معلن من لوحة التحكم، وزاوية العمود تُقرأ على منقلة مدرجة لأقرب 0.5 درجة. زاوية الخطوة بالدرجة لكل نبضة، وخطوات الدورة عدد صحيح يميز المحرك. محركات العينات الثلاثة زاويتها مخفية حتى الاستخراج، وإكمال أي محرك واحد يحقق الهدف.",
-  dEn:"Pulse count is a stated command from the controller; shaft angle is read on a graduated protractor to the nearest 0.5 degree. Step angle is degrees per pulse, and steps per revolution an integer distinguishing the motor. The three sample motors hide their angle until extraction, and completing any one motor meets the goal.",
+  dAr:"عدد النبضات أمر معلن من لوحة التحكم، وزاوية العمود تُقرأ على منقلة مدرجة لأقرب 0.1 درجة. زاوية الخطوة بالدرجة لكل نبضة، وخطوات الدورة عدد صحيح يميز المحرك. محركات العينات الثلاثة زاويتها مخفية حتى الاستخراج، وإكمال أي محرك واحد يحقق الهدف.",
+  dEn:"Pulse count is a stated command from the controller; shaft angle is read on a graduated protractor to the nearest 0.1 degree. Step angle is degrees per pulse, and steps per revolution an integer distinguishing the motor. The three sample motors hide their angle until extraction, and completing any one motor meets the goal.",
   derAr:"اشتقاق الخط: كل نبضة تضيف زاوية الخطوة الثابتة نفسها إلى موضع العمود، فبعد N نبضة الزاوية N في زاوية الخطوة، علاقة خطية من الأصل ميلها زاوية الخطوة. ثبات الخطوة يأتي من هندسة أسنان الدوار والملفات: كل ترتيب تيارات يشد الدوار إلى موضع توازن مغناطيسي جديد يبعد خطوة واحدة. سرعة النبضات تحدد سرعة الدوران لا مقدار الخطوة، حتى حد يبدأ عنده تفويت الخطوات.",
   derEn:"Deriving the line: every pulse adds the same fixed step angle to shaft position, so after N pulses the angle is N times step angle, a linear relation through the origin of slope the step angle. Step constancy comes from rotor tooth and coil geometry: each current arrangement pulls the rotor to a new magnetic equilibrium one step away. Pulse rate sets rotation speed, not step size, up to a limit where steps begin to be missed.",
   expAr:"مثال محلول خطوة بخطوة: محرك خطوته 1.8 درجة. عشر نبضات تديره 18 درجة، وخمسون نبضة 90 درجة ربع دورة، ومئتا نبضة دورة كاملة 360 درجة. الميل بين نقطتي 10 و50 نبضة: (90−18)/(50−10) = 72/40 = 1.8 درجة لكل نبضة. لو أردت تدوير ذراع روبوت 45 درجة بهذا المحرك لأمرت بخمس وعشرين نبضة بالضبط، بلا أي حساس موضع.",

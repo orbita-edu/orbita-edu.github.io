@@ -65,8 +65,8 @@ function steps83(sn){
   var el=elName83(b.mode),f=st.f;
   var steps=[];
   steps.push({id:"fit",txt:G(
-    "المركّب على المنصة الآن: "+el+"، العينة "+(sn.ix+1)+"، بعدها البؤري الاسمي "+f+" cm، والعنصر ثابت عند الموضع "+st.ex+" cm على القضيب. كل عينة تحتفظ بقياساتها لو بدّلت ورجعت لها.",
-    "Fitted on the bench now: "+el+", sample "+(sn.ix+1)+", its nominal focal length "+f+" cm, and the element fixed at the "+st.ex+" cm position on the rail. Every sample keeps its own runs if you swap and come back.")});
+    "المركّب على المنصة الآن: "+el+"، العينة "+(sn.ix+1)+"، بعدها البؤري مخفي حتى الاستخراج، والعنصر ثابت عند الموضع "+st.ex+" cm على القضيب. كل عينة تحتفظ بقياساتها لو بدّلت ورجعت لها.",
+    "Fitted on the bench now: "+el+", sample "+(sn.ix+1)+", its focal length hidden until extraction, and the element fixed at the "+st.ex+" cm position on the rail. Every sample keeps its own runs if you swap and come back.")});
   if(!st.real){
     steps.push({id:"object",txt:G(
       "الجسم واقف الآن داخل البعد البؤري: بعده عن العنصر "+st.u+" cm وهو أصغر من البعد البؤري "+f+" cm، فالأشعة الخارجة من العنصر تتباعد ولا تتجمع في صورة حقيقية على الشاشة في أي موضع لها. اسحب قائم الجسم بيدك على القضيب إلى ما وراء البؤرة أولًا، ثم طارد الحدة بالشاشة.",
