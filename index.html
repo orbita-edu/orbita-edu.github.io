@@ -3577,6 +3577,7 @@ function completeExp(exp,score,explain){
      daily LOGIN streak (checkLoginStreak) is the one streak system now —
      escalating XP on days 1–6 and 50 gems on day 7, no double-paying. */
   window.__gainParts={completion:completionGain,bonus:gained-completionGain,replay:isReplay,improve:improve,improveFrom:prevBest};
+  window.__lastLabScore=score;window.__lastLabExp=exp.n;window.__lastLabExtra=Math.max(0,gained-completionGain);
   S.attempts++;S.accSum+=score;gainXP(gained,"lab");S.done.add(exp.n);S.lastExp=exp.n;
   /* an invited friend's FIRST completed experiment pays the inviter 100 gems, once */
   if(S.done.size===1&&typeof creditInviteReward==="function"){try{creditInviteReward();}catch(e){}}
@@ -8194,7 +8195,7 @@ function startQuiz(exp){
       $$(`#expStage .opt[data-q="${qi}"]`).forEach(x=>{const oi=+x.dataset.o;x.disabled=true;if(oi===q.ans)x.classList.add("correct");else if(oi===sels[qi])x.classList.add("missed");});
       const exEl=$("#qex"+qi);if(exEl&&q.ex){exEl.textContent=(ok?T("صح. ","Correct. "):T("الصح: ","The correct answer: ")+(q.opts[q.ans])+". ")+q.ex;exEl.classList.add("show");}
     });
-    const bonus=correct*per;gainXP(bonus,"test");S.quiz[exp.n]={best:Math.max((S.quiz[exp.n]||{}).best||0,correct),bonus:Math.max((S.quiz[exp.n]||{}).bonus||0,bonus)};window.__testGain={n:exp.n,amt:bonus};if(bonus&&typeof bumpExpXp==="function")bumpExpXp(exp.n,bonus);
+    const bonus=correct*per;window.__lastTestCorrect=correct;window.__lastTestExp=exp.n;gainXP(bonus,"test");S.quiz[exp.n]={best:Math.max((S.quiz[exp.n]||{}).best||0,correct),bonus:Math.max((S.quiz[exp.n]||{}).bonus||0,bonus)};window.__testGain={n:exp.n,amt:bonus};if(bonus&&typeof bumpExpXp==="function")bumpExpXp(exp.n,bonus);
     const fb=$("#quizFb");fb.className="feedback show "+(correct>=Math.ceil(qs.length*.6)?"good":"bad");
     fb.innerHTML=`<div class="scorebig">${T("نتيجة الاختبار: ","Test result: ")}${AR(correct)} / ${AR(qs.length)}</div>
     <div>${T("مكافأة الاختبار: +","Test bonus: +")}${AR(bonus)} XP — ${T("رتبتك دلوقتي: ","Your tier now: ")}${rankOf(S.xp).cur[0]}</div>
@@ -10614,7 +10615,7 @@ function renderTcMine(){
   m.innerHTML=cs.length?safeMap(cs,c=>`<div class="owrow"><span class="grow"><b>${escHTML(c.title||"")}</b> <span class="small">${AR((c.exps||[]).length)} ${T("تجربة","experiments")}</span></span><button class="btn sm" data-tcopen="${c.id}">${T("فتح","Open")}</button><button class="btn sm" data-tcdel="${c.id}">${T("حذف","Delete")}</button></div>`).join("")
     :("<p class=\"small\">"+T("لسه ما أنشأتش أي كورس.","You have not created any course yet.")+"</p>");
   m.querySelectorAll("[data-tcopen]").forEach(b=>{b.onclick=()=>openCourse(+b.dataset.tcopen);});
-  m.querySelectorAll("[data-tcdel]").forEach(b=>{b.onclick=()=>{const cs2=myCourses();const i=cs2.findIndex(c=>c.id===+b.dataset.tcdel);if(i>=0)cs2.splice(i,1);const d=document.getElementById("tcDetail");if(d)d.innerHTML="";renderTcMine();renderTeacherHome();};});
+  m.querySelectorAll("[data-tcdel]").forEach(b=>{b.onclick=()=>{const cs2=myCourses();const i=cs2.findIndex(c=>c.id===+b.dataset.tcdel);const gone=i>=0?cs2[i]:null;if(i>=0)cs2.splice(i,1);if(gone&&gone.sid&&typeof sbDeleteServerCourse==="function")sbDeleteServerCourse(gone);const d=document.getElementById("tcDetail");if(d)d.innerHTML="";renderTcMine();renderTeacherHome();};});
 }
 function openCourse(id){
   const d=document.getElementById("tcDetail");if(!d)return;
@@ -10717,6 +10718,107 @@ function bootComplete(){
 setTimeout(()=>{try{bootHideSplash();}catch(e){}},12000);
 function sbServerSession(){return !!(SB&&typeof SESSION!=="undefined"&&SESSION&&SESSION.server&&SESSION.uid);}
 function sbCall(p){try{if(window.__ilBootBeat)window.__ilBootBeat();}catch(e){}return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("sb-timeout")),15000))]);}
+/* ---------- server-security RPC layer (dual-mode) ----------
+   The hardened server exposes course/profile/quiz/ledger writes only as
+   security-definer RPCs. This client tries those RPCs first and falls back
+   to the legacy direct-table path ONLY when the RPC is genuinely missing
+   (the SQL fix has not been applied yet). A permission/validation error
+   from an existing RPC is never retried through the legacy hole. Missing
+   RPC names are remembered for this page lifetime so sign-in does not pay
+   a failed probe on every retry; applying the SQL takes effect on reload. */
+const SB_SECURE_MISSING=new Set();
+function sbRpcMissing(err){
+  const m=((err&&((err.message||"")+" "+(err.code||"")+" "+(err.details||"")))||String(err||""));
+  return /could not find the function|PGRST202|42883|function .* does not exist/i.test(m);
+}
+async function sbSecureRpc(name,args){
+  if(!SB)return{data:null,error:new Error("supabase-unavailable"),missing:false};
+  if(SB_SECURE_MISSING.has(name))return{data:null,error:new Error("secure-rpc-missing:"+name),missing:true};
+  try{
+    const r=await sbCall(SB.rpc(name,args||{}));
+    if(r&&r.error){
+      const missing=sbRpcMissing(r.error);
+      if(missing)SB_SECURE_MISSING.add(name);
+      return{data:null,error:r.error,missing:missing};
+    }
+    return{data:r?r.data:null,error:null,missing:false};
+  }catch(e){
+    const missing=sbRpcMissing(e);
+    if(missing)SB_SECURE_MISSING.add(name);
+    return{data:null,error:e,missing:missing};
+  }
+}
+function sbEventId(){
+  try{if(window.crypto&&typeof crypto.randomUUID==="function")return crypto.randomUUID();}catch(e){}
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,ch=>{
+    const r=Math.floor(Math.random()*16),v=ch==="x"?r:(r&3|8);return v.toString(16);
+  });
+}
+/* Map a safe server course row (list_my_courses / join_course / create_course)
+   onto the local course object shape. Password hashes/salts are never part
+   of this shape: only hasPassword. join_code is present only when the server
+   decided the caller is the course teacher or the owner. */
+let SB_COURSE_SEQ=2000000;
+function sbCourseObject(row,existing){
+  const c=existing||{id:++SB_COURSE_SEQ};
+  c.sid=row.id;c.teacherId=row.teacher_id;
+  c.title=row.title||c.title||"";
+  c.exps=Array.isArray(row.exp_ids)?row.exp_ids:(c.exps||[]);
+  c.expCount=(typeof row.exp_count==="number")?row.exp_count:c.exps.length;
+  c.by=row.teacher_id===((typeof SESSION!=="undefined"&&SESSION)?SESSION.uid:null)?SESSION.email:("uid:"+row.teacher_id);
+  c.byName=row.teacher_name||c.byName||"";
+  /* A secure row carries join_code only for teacher/owner; absence means
+     this account is not entitled to it, so any stale local copy is cleared.
+     Password hashes/salts are never part of the secure shape. */
+  c.code=row.join_code||"";
+  c.hasPassword=!!row.has_password;
+  c.passH="";c.passSalt="";
+  c.type=row.course_type||c.type||"platform";
+  c.org=row.org_name||"";c.desc=row.description||"";
+  c.certLogo=row.cert_logo_url||"";c.certTpl=row.cert_template||"orbita-classic";
+  c.certSign=row.cert_signatory||"";c.orgLogo=row.org_logo_url||c.orgLogo||"";
+  c.priceGems=(typeof row.price_gems==="number"&&row.price_gems>0)?Math.floor(row.price_gems):0;
+  c._isMember=!!row.is_member;c._isMine=!!row.is_mine;c._isUnlocked=!!row.is_unlocked;
+  return c;
+}
+function sbMergeServerCourse(row){
+  if(!row||!row.id)return null;
+  let existing=null;
+  Object.keys(ACCOUNTS).forEach(k=>{
+    const a=ACCOUNTS[k];
+    if(!existing&&a&&Array.isArray(a.courses))existing=a.courses.find(x=>x&&x.sid===row.id)||null;
+  });
+  if(existing)return sbCourseObject(row,existing);
+  let acct=null,acctKey=null;
+  if(typeof SESSION!=="undefined"&&SESSION&&row.teacher_id===SESSION.uid&&SESSION.email&&ACCOUNTS[SESSION.email]){
+    acctKey=SESSION.email;acct=ACCOUNTS[acctKey];
+  }
+  if(!acct)Object.keys(ACCOUNTS).forEach(k=>{
+    if(!acct&&ACCOUNTS[k]&&ACCOUNTS[k]._uid===row.teacher_id){acct=ACCOUNTS[k];acctKey=k;}
+  });
+  if(!acct){
+    acctKey="uid:"+row.teacher_id;
+    ACCOUNTS[acctKey]={name:row.teacher_name||acctKey,nameEn:row.teacher_name||acctKey,email:"",phone:"",dob:"",role:"teacher",progress:freshProgress(),courses:[],_uid:row.teacher_id,_server:true};
+    acct=ACCOUNTS[acctKey];
+  }
+  if(!Array.isArray(acct.courses))acct.courses=[];
+  const c=sbCourseObject(row,null);
+  acct.courses.push(c);
+  return c;
+}
+async function sbDeleteServerCourse(c){
+  if(!c||!c.sid||!sbServerSession()||c._deleteStarted)return;
+  c._deleteStarted=true;
+  const secure=await sbSecureRpc("delete_course",{p_course:c.sid});
+  if(!secure.missing){
+    if(secure.error&&window.console)console.error("[course-delete] delete_course failed:",secure.error);
+    return;
+  }
+  try{
+    const r=await sbCall(SB.from("courses").delete().eq("id",c.sid));
+    if(r&&r.error&&window.console)console.error("[course-delete] legacy delete failed:",r.error);
+  }catch(e){if(window.console)console.error("[course-delete] legacy delete failed:",e);}
+}
 function sbParseWaitSeconds(m){
   const mm=/after\s+(\d+)\s*second/i.exec(m||"");
   return mm?Math.max(1,parseInt(mm[1],10)||0):0;
@@ -10886,8 +10988,12 @@ let SB_PURCHASES=[]; /* this account's store purchases rows (item_key, price, cr
 async function sbFetchProfile(uid){
   for(let i=0;i<3;i++){
     try{
-      const r=await sbCall(SB.from("profiles").select("*").eq("id",uid).single());
-      if(!r.error&&r.data)return r.data;
+      const secure=await sbSecureRpc("my_profile",{});
+      if(!secure.error&&secure.data&&secure.data.id===uid)return secure.data;
+      if(secure.missing){
+        const r=await sbCall(SB.from("profiles").select("*").eq("id",uid).single());
+        if(!r.error&&r.data)return r.data;
+      }
     }catch(e){}
     await new Promise(res=>setTimeout(res,700));
   }
@@ -10979,11 +11085,11 @@ async function sbRehydrateLedgers(uid){
         S.xpLog=xlData.map(r=>({t:new Date(r.created_at).getTime()||0,amt:r.amount||0,why:r.reason||"lab"}));
         S.xp=xlSum;
       }else{
-        try{
-          SB_XP_QUEUE.push({amt:S.xp-xlSum,why:"sync",exp:null});
-          if(sbFlushTimer)clearTimeout(sbFlushTimer);
-          sbFlushTimer=setTimeout(()=>sbFlushXP(),400);
-        }catch(e){}
+        /* The server ledger is the balance of record. A higher local total
+           means an event claim has not landed yet; its queued event (with
+           its idempotency id) retries through claim_xp_event. The client
+           must never mint the difference as an arbitrary "sync" row. */
+        try{sbFlushXP();}catch(e){}
       }
       if(glSum>S.gems)S.gems=glSum;
       try{saveCurrentAccount();}catch(e){}
@@ -11165,7 +11271,9 @@ async function sbEnterWithSession(session){
         const delta=localSnapXp.xp-fp.xp;
         fp.xp=localSnapXp.xp;
         if(Array.isArray(localSnapXp.xpLog)&&localSnapXp.xpLog.length)fp.xpLog=localSnapXp.xpLog;
-        setTimeout(()=>{try{SB_XP_QUEUE.push({amt:delta,why:"sync",exp:null});sbFlushXP();}catch(e){}},900);
+        /* No "sync" minting: unlanded gains retry as their original
+           validated events; a bare balance difference is not an earning. */
+        setTimeout(()=>{try{sbFlushXP();}catch(e){}},900);
       }
     }
     else window.__sbStreakBlocked=true; /* ledger unreadable: enter, but never claim the streak blind */
@@ -11364,28 +11472,45 @@ async function sbLoadExtras(uid,role){
       if(!rq.error&&rq.data)rq.data.forEach(r=>{EXP_REQUESTS.push({topic:r.topic,level:r.level,notes:r.notes||"",by:SESSION.email,byName:ACCOUNTS[SESSION.email].name||"",at:new Date(r.created_at).getTime()||Date.now(),_sb:true});});
     }catch(e){}
   }
-  /* courses: mine as a teacher; everyone's as the owner */
+  /* courses: only courses the server says this account may access (mine,
+     joined, certificate holder, or everyone's for the owner). The RPC never
+     returns another teacher's join code or any password hash. */
   try{
-    let q=SB.from("courses").select("*").order("created_at",{ascending:true}).limit(200);
-    if(role!=="owner")q=q.eq("teacher_id",uid);
-    const cs=await sbCall(q);
-    if(!cs.error&&cs.data){
-      let seq=1000000;
-      cs.data.forEach(c=>{
-        const tp=SB_PROFILES_BY_ID[c.teacher_id];
-        const tEmail=tp?(tp.email||"").toLowerCase():(c.teacher_id===uid?SESSION.email:null);
-        if(!tEmail)return;
-        if(!ACCOUNTS[tEmail])ACCOUNTS[tEmail]={name:(tp&&tp.display_name)||tEmail,nameEn:(tp&&tp.display_name)||tEmail,email:tEmail,phone:"",dob:"",role:(tp&&tp.role)||"student",progress:freshProgress(),courses:[],_uid:c.teacher_id,_server:true};
-        if(!Array.isArray(ACCOUNTS[tEmail].courses))ACCOUNTS[tEmail].courses=[];
-        ACCOUNTS[tEmail].courses.push({id:++seq,sid:c.id,title:c.title,exps:Array.isArray(c.exp_ids)?c.exp_ids:[],by:tEmail,byName:(tp&&tp.display_name)||ACCOUNTS[tEmail].name||tEmail,type:c.course_type||"platform",org:c.org_name||"",desc:c.description||"",certLogo:c.cert_logo_url||"",certTpl:c.cert_template||"orbita-classic",certSign:c.cert_signatory||""});
-      });
+    const secure=await sbSecureRpc("list_my_courses",{});
+    if(!secure.error&&Array.isArray(secure.data)){
+      secure.data.forEach(row=>sbMergeServerCourse(row));
+    }else if(secure.missing){
+      let q=SB.from("courses").select("*").order("created_at",{ascending:true}).limit(200);
+      if(role!=="owner")q=q.eq("teacher_id",uid);
+      const cs=await sbCall(q);
+      if(!cs.error&&cs.data){
+        let seq=1000000;
+        cs.data.forEach(c=>{
+          const tp=SB_PROFILES_BY_ID[c.teacher_id];
+          const tEmail=tp?(tp.email||"").toLowerCase():(c.teacher_id===uid?SESSION.email:null);
+          if(!tEmail)return;
+          if(!ACCOUNTS[tEmail])ACCOUNTS[tEmail]={name:(tp&&tp.display_name)||tEmail,nameEn:(tp&&tp.display_name)||tEmail,email:tEmail,phone:"",dob:"",role:(tp&&tp.role)||"student",progress:freshProgress(),courses:[],_uid:c.teacher_id,_server:true};
+          if(!Array.isArray(ACCOUNTS[tEmail].courses))ACCOUNTS[tEmail].courses=[];
+          if(!ACCOUNTS[tEmail].courses.some(x=>x&&x.sid===c.id))
+            ACCOUNTS[tEmail].courses.push({id:++seq,sid:c.id,teacherId:c.teacher_id,title:c.title,exps:Array.isArray(c.exp_ids)?c.exp_ids:[],by:tEmail,byName:(tp&&tp.display_name)||ACCOUNTS[tEmail].name||tEmail,code:c.join_code||"",passH:c.pass_hash||"",passSalt:c.pass_salt||"",hasPassword:!!c.pass_hash,type:c.course_type||"platform",org:c.org_name||"",desc:c.description||"",certLogo:c.cert_logo_url||"",certTpl:c.cert_template||"orbita-classic",certSign:c.cert_signatory||""});
+        });
+      }
     }
   }catch(e){}
 }
 async function sbLoadOwnerExtras(){
   try{
-    const pr=await sbCall(SB.from("profiles").select("*").limit(500));
-    if(pr.error||!pr.data)return;
+    /* Full profiles (including e-mail) are owner-only through the RPC;
+       the legacy select("*") runs only before the SQL fix is applied. */
+    let profileRows=null;
+    const secure=await sbSecureRpc("owner_list_profiles",{});
+    if(!secure.error&&Array.isArray(secure.data))profileRows=secure.data;
+    else if(secure.missing){
+      const pr=await sbCall(SB.from("profiles").select("*").limit(500));
+      if(!pr.error&&pr.data)profileRows=pr.data;
+    }
+    if(!profileRows)return;
+    const pr={data:profileRows};
     SB_PROFILES_BY_ID={};pr.data.forEach(p=>{SB_PROFILES_BY_ID[p.id]=p;});
     const sums={};
     try{
@@ -11399,7 +11524,7 @@ async function sbLoadOwnerExtras(){
     });
     const rq=await sbCall(SB.from("exp_requests").select("*").order("created_at",{ascending:false}).limit(100));
     if(!rq.error&&rq.data){
-      EXP_REQUESTS.splice(0,EXP_REQUESTS.length,...rq.data.map(r=>{const tp=SB_PROFILES_BY_ID[r.teacher_id]||{};return{topic:r.topic,level:r.level,notes:r.notes||"",by:(tp.email||"").toLowerCase(),byName:tp.display_name||"",at:new Date(r.created_at).getTime()||Date.now(),_sb:true};}));
+      EXP_REQUESTS.splice(0,EXP_REQUESTS.length,...rq.data.map(r=>{const tp=SB_PROFILES_BY_ID[r.teacher_id]||{};return{topic:r.topic,level:r.level,notes:r.notes||"",by:(tp.email||"").toLowerCase(),byUid:r.teacher_id,byName:tp.display_name||"",at:new Date(r.created_at).getTime()||Date.now(),_sb:true};}));
     }
     /* promotion requests («رسائل الترقية»): every registered account's upgrade
        requests, newest first — same load pattern as exp_requests above */
@@ -11421,65 +11546,99 @@ gainXP=function(amt,why){
   _gainSb(amt,why);
   if(!sbServerSession())return;
   SB_SESSION_GAINS++;
+  const exp=sbExpCtx(why);
   /* a theory read or a graded test changes the per-experiment progress row
      (theory_read / quiz_best) even when the lab itself is never finished in
      this session — persist the row too, debounced so the local quiz/theory
-     state has settled before it is read */
+     state has settled before it is read. The XP event claim goes FIRST:
+     the server derives the once-only theory/test entitlement from the
+     event itself, and sync_progress can never raise progress beyond it. */
   if(why==="theory"||why==="test"){
-    const n=sbExpCtx(why);
-    if(n){if(sbGainProgTimers[n])clearTimeout(sbGainProgTimers[n]);sbGainProgTimers[n]=setTimeout(()=>sbSyncProgress(n),700);}
+    const n=exp;
+    if(n){if(sbGainProgTimers[n])clearTimeout(sbGainProgTimers[n]);sbGainProgTimers[n]=setTimeout(()=>{sbFlushXP().then(()=>sbSyncProgress(n)).catch(()=>{});},700);}
   }
-  if(!amt||amt<=0)return;
-  SB_XP_QUEUE.push({amt:amt,why:why||"lab",exp:sbExpCtx(why)});
+  if((!amt||amt<=0)&&why!=="test")return;
+  let score=null,extra=0;
+  if(why==="lab"&&typeof window.__lastLabScore==="number"&&window.__lastLabExp===exp){score=window.__lastLabScore;extra=(typeof window.__lastLabExtra==="number")?window.__lastLabExtra:0;}
+  if(why==="test"&&typeof window.__lastTestCorrect==="number"&&window.__lastTestExp===exp)score=window.__lastTestCorrect;
+  SB_XP_QUEUE.push({amt:amt||0,why:why||"lab",exp:exp,score:score,extra:extra,eventId:sbEventId(),tries:0});
   if(sbFlushTimer)clearTimeout(sbFlushTimer);
   sbFlushTimer=setTimeout(()=>sbFlushXP(),400);
 };
 async function sbFlushXP(){
   if(!sbServerSession()||!SB_XP_QUEUE.length)return;
+  if(sbFlushXP._busy){return sbFlushXP._busy;}
+  sbFlushXP._busy=(async()=>{
   let items=SB_XP_QUEUE.splice(0,SB_XP_QUEUE.length);
-  /* streak idempotency AT THE WRITE POINT: a daily streak gain may be
-     inserted only if the server ledger holds no 'streak' row for this
-     account on this local day. This is the last line of defense behind the
-     hydration-derived state and the in-page claim guard — it also covers
-     the flush-retry path, where a first insert whose response was lost to
-     a timeout could otherwise be written a second time. Duplicate streak
-     items inside one batch collapse to the first. */
+  /* Duplicate streak items inside one batch collapse to the first; the
+     server claim is also once-per-Cairo-day and idempotent by event id. */
   if(items.some(it=>it.why==="streak")){
     let seen=false;
     items=items.filter(it=>{if(it.why!=="streak")return true;if(seen)return false;seen=true;return true;});
-    try{
-      const ex=await sbCall(SB.from("xp_ledger").select("created_at").eq("user_id",SESSION.uid).eq("reason","streak").order("created_at",{ascending:false}).limit(10));
-      if(!ex.error&&ex.data&&ex.data.some(r=>r.created_at&&localDayNum(new Date(r.created_at).getTime())===localDayNum())){
-        items=items.filter(it=>it.why!=="streak");
-        if(!items.length)return;
+  }
+  const retry=[];
+  let legacyRows=null;
+  for(const it of items){
+    const secure=await sbSecureRpc("claim_xp_event",{
+      p_event_id:it.eventId||sbEventId(),
+      p_reason:it.why,
+      p_amount:it.amt,
+      p_exp_id:it.exp||null,
+      p_score:(typeof it.score==="number")?it.score:null,
+      p_daily_extra:it.extra||0
+    });
+    if(!secure.missing){
+      if(!secure.error){
+        /* The server derives the lab/streak amount from its own progress;
+           reconcile the local balance if it awarded a different amount. */
+        const awarded=secure.data&&typeof secure.data.awarded==="number"?secure.data.awarded:null;
+        if(awarded!==null&&awarded!==it.amt&&typeof S!=="undefined"){
+          S.xp=Math.max(0,(S.xp||0)+(awarded-it.amt));
+          try{saveCurrentAccount();}catch(e){}
+          const xc=document.getElementById("xpChip");if(xc)xc.textContent=AR(S.xp)+" XP";
+        }
+        continue;
       }
-    }catch(e){}
-  }
-  const rows=[];
-  items.forEach(it=>{
+      const m=String((secure.error&&secure.error.message)||secure.error||"");
+      /* Permanent validation answers are dropped, never retried through a
+         legacy insert: the server has judged this event. Transient
+         network/timeout answers keep the SAME event id for retry, so a
+         claim that landed but whose response was lost cannot double-pay. */
+      if(/invalid_|already_claimed|daily_|event_id_conflict|banned|not_signed_in/i.test(m)){
+        if(window.console)console.warn("XP event rejected by server:",it.why,m);
+        continue;
+      }
+      it.tries=(it.tries||0)+1;retry.push(it);continue;
+    }
+    /* Pre-fix server only: legacy direct insert, chunked at the old
+       award cap. Zero-amount test events write no legacy row. */
+    if(!legacyRows)legacyRows=[];
     let a=it.amt;
-    /* only the table's real columns may be sent: one unknown key in the
-       payload makes PostgREST reject the entire insert, so no XP ever
-       landed on the server while exp_id was attached here */
-    while(a>500){rows.push({user_id:SESSION.uid,amount:500,reason:it.why});a-=500;}
-    if(a>0)rows.push({user_id:SESSION.uid,amount:a,reason:it.why});
-  });
-  try{
-    const r=await sbCall(SB.from("xp_ledger").insert(rows));
-    if(r.error)throw r.error;
-    sbFlushFails=0;
-  }catch(e){
-    /* the queue is NEVER dropped: a lost ledger write leaves the
-       server total below the balance the learner already saw, and
-       the next sign-in hydration would then pull the displayed
-       total DOWN. Keep the items and retry with a growing delay
-       for as long as the session lasts, so the server total always
-       converges to the true total. */
-    sbFlushFails++;
-    SB_XP_QUEUE=items.concat(SB_XP_QUEUE);
-    sbFlushTimer=setTimeout(()=>sbFlushXP(),Math.min(60000,4000*sbFlushFails));
-    if(window.console)console.warn("XP ledger sync failed (queued for retry):",e);
+    while(a>500){legacyRows.push({user_id:SESSION.uid,amount:500,reason:it.why});a-=500;}
+    if(a>0)legacyRows.push({user_id:SESSION.uid,amount:a,reason:it.why});
   }
+  if(legacyRows&&legacyRows.length){
+    try{
+      const r=await sbCall(SB.from("xp_ledger").insert(legacyRows));
+      if(r.error)throw r.error;
+    }catch(e){
+      /* Legacy queue discipline: never drop an unlanded gain in-session. */
+      const legacyItems=items.filter(it=>it.amt>0);
+      legacyItems.forEach(it=>{it.tries=(it.tries||0)+1;});
+      retry.push(...legacyItems);
+      if(window.console)console.warn("XP ledger sync failed (queued for retry):",e);
+    }
+  }
+  if(retry.length){
+    sbFlushFails++;
+    SB_XP_QUEUE=retry.concat(SB_XP_QUEUE);
+    if(sbFlushTimer)clearTimeout(sbFlushTimer);
+    sbFlushTimer=setTimeout(()=>sbFlushXP(),Math.min(60000,4000*sbFlushFails));
+  }else sbFlushFails=0;
+  /* Tier gems may have been waiting for this XP to land server-side. */
+  try{if(typeof sbFlushGems==="function")sbFlushGems();}catch(e){}
+  })();
+  try{await sbFlushXP._busy;}finally{sbFlushXP._busy=null;}
 }
 /* never strand queued XP in memory: when the tab is hidden or the page is
    being closed, push the queue and the progress rows out immediately —
@@ -11488,33 +11647,69 @@ try{
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){try{sbFlushXP();}catch(e){}}});
   window.addEventListener("pagehide",()=>{try{sbFlushXP();sbSyncAllProgress();}catch(e){}});
 }catch(e){}
-/* ---------- gems: every local gain is mirrored to the server ledger ----------
-   (the login streak's day-7 prize is the first own-gain; the row's reason is
-   what lets the next sign-in rebuild the streak state from the ledger.) */
+/* ---------- gems: server-derived event claims ----------
+   The only client-originated gem gains are the day-7 streak prize and
+   tier-promotion rewards. Both go through claim_gems_event, which derives
+   the amount and once-only rule on the server; daily tasks, invites, store
+   purchases, course unlocks and owner gifts already write through their
+   own definer RPCs and never pass through here. */
 const _gainGemsSb=(typeof gainGems==="function")?gainGems:null;
+let SB_GEMS_QUEUE=[],sbGemsTimer=null,sbGemsFails=0;
+async function sbFlushGems(){
+  if(!sbServerSession()||!SB_GEMS_QUEUE.length)return;
+  if(sbFlushGems._busy)return sbFlushGems._busy;
+  sbFlushGems._busy=(async()=>{
+    const items=SB_GEMS_QUEUE.splice(0,SB_GEMS_QUEUE.length);
+    const retry=[];
+    for(const it of items){
+      const secure=await sbSecureRpc("claim_gems_event",{
+        p_event_id:it.eventId||sbEventId(),p_reason:it.why,p_amount:it.amt
+      });
+      if(!secure.missing){
+        if(!secure.error)continue;
+        const m=String((secure.error&&secure.error.message)||secure.error||"");
+        /* A tier claim can arrive before the XP that crossed the tier has
+           landed; that one answer is retryable, briefly. */
+        if(/insufficient_xp_for_tier/i.test(m)&&(it.tries||0)<8){
+          it.tries=(it.tries||0)+1;retry.push(it);continue;
+        }
+        if(/invalid_|already_claimed|not_due|event_id_conflict|banned|not_signed_in|insufficient_xp/i.test(m)){
+          if(window.console)console.warn("Gems event rejected by server:",it.why,m);
+          continue;
+        }
+        it.tries=(it.tries||0)+1;retry.push(it);continue;
+      }
+      /* Pre-fix server only: legacy direct insert with the old streak
+         write-point idempotency check. */
+      try{
+        if(it.why==="streak"){
+          const ex=await sbCall(SB.from("gems_ledger").select("created_at").eq("user_id",SESSION.uid).eq("reason","streak").order("created_at",{ascending:false}).limit(10));
+          if(!ex.error&&ex.data&&ex.data.some(r=>r.created_at&&localDayNum(new Date(r.created_at).getTime())===localDayNum()))continue;
+        }
+        const r=await sbCall(SB.from("gems_ledger").insert({user_id:SESSION.uid,amount:it.amt,reason:it.why}));
+        if(r&&r.error)throw r.error;
+      }catch(e){
+        it.tries=(it.tries||0)+1;retry.push(it);
+        if(window.console)console.warn("gems ledger sync failed (queued for retry):",e);
+      }
+    }
+    if(retry.length){
+      sbGemsFails++;
+      SB_GEMS_QUEUE=retry.concat(SB_GEMS_QUEUE);
+      if(sbGemsTimer)clearTimeout(sbGemsTimer);
+      sbGemsTimer=setTimeout(()=>sbFlushGems(),Math.min(60000,3000*sbGemsFails));
+    }else sbGemsFails=0;
+  })();
+  try{await sbFlushGems._busy;}finally{sbFlushGems._busy=null;}
+}
 if(_gainGemsSb){
   gainGems=function(amt,why){
     _gainGemsSb(amt,why);
     if(!sbServerSession()||!amt||amt<=0)return;
-    if((why||"streak")==="streak"){sbInsertStreakGems(amt);return;}
-    sbCall(SB.from("gems_ledger").insert({user_id:SESSION.uid,amount:amt,reason:why}))
-      .then(r=>{if(r&&r.error&&window.console)console.warn("gems ledger sync:",r.error.message||r.error);})
-      .catch(e=>{if(window.console)console.warn("gems ledger sync failed:",e);});
+    SB_GEMS_QUEUE.push({amt:amt,why:why||"streak",eventId:sbEventId(),tries:0});
+    if(sbGemsTimer)clearTimeout(sbGemsTimer);
+    sbGemsTimer=setTimeout(()=>sbFlushGems(),500);
   };
-}
-/* the day-7 streak prize gets the same write-point idempotency as the XP
-   streak rows: never insert a 'streak' gems row when the ledger already
-   holds one for this account on this local day */
-async function sbInsertStreakGems(amt){
-  if(!sbServerSession()||!amt||amt<=0)return;
-  try{
-    const ex=await sbCall(SB.from("gems_ledger").select("created_at").eq("user_id",SESSION.uid).eq("reason","streak").order("created_at",{ascending:false}).limit(10));
-    if(!ex.error&&ex.data&&ex.data.some(r=>r.created_at&&localDayNum(new Date(r.created_at).getTime())===localDayNum()))return;
-  }catch(e){}
-  try{
-    const r=await sbCall(SB.from("gems_ledger").insert({user_id:SESSION.uid,amount:amt,reason:"streak"}));
-    if(r&&r.error&&window.console)console.warn("gems ledger sync:",r.error.message||r.error);
-  }catch(e){if(window.console)console.warn("gems ledger sync failed:",e);}
 }
 /* ---------- per-experiment progress rows ---------- */
 function sbProgressRow(n){
@@ -11557,6 +11752,16 @@ function sbProgressRow(n){
 async function sbWriteProgressRow(n){
   if(!sbServerSession()||!n)return false;
   const row=sbProgressRow(n);
+  const secure=await sbSecureRpc("sync_progress",{
+    p_exp_id:n,p_best_score:row.best_score,p_attempts:row.attempts,
+    p_theory_read:row.theory_read,p_quiz_best:row.quiz_best
+  });
+  if(!secure.missing){
+    if(!secure.error)return true;
+    if(window.console)console.warn("progress sync rejected for exp "+n+":",secure.error);
+    return false;
+  }
+  /* Pre-fix server only: legacy update/insert below. */
   const upd=()=>sbCall(SB.from("progress")
     .update({best_score:row.best_score,attempts:row.attempts,theory_read:row.theory_read,quiz_best:row.quiz_best,updated_at:row.updated_at})
     .eq("user_id",SESSION.uid).eq("exp_id",n).select("exp_id"));
@@ -11601,7 +11806,7 @@ completeExp=function(exp,score,explain){
        the server function only answers 'ok' once a completed experiment
        exists server-side — and is retried on every completion until the
        inviter has been credited (sbRedeemInvite guards the rest) */
-    sbSyncProgress(exp.n).then(()=>sbRedeemInvite()).catch(()=>{});
+    sbFlushXP().then(()=>sbSyncProgress(exp.n)).then(()=>sbRedeemInvite()).catch(()=>{});
   }
 };
 const _bumpSb=(typeof bumpExpXp==="function")?bumpExpXp:null;
@@ -11611,7 +11816,7 @@ if(_bumpSb){
     _bumpSb(n,amt);
     if(!sbServerSession()||!n)return;
     if(sbProgTimers[n])clearTimeout(sbProgTimers[n]);
-    sbProgTimers[n]=setTimeout(()=>sbSyncProgress(n),600);
+    sbProgTimers[n]=setTimeout(()=>{sbFlushXP().then(()=>sbSyncProgress(n)).catch(()=>{});},600);
   };
 }
 /* ---------- invite redemption, paid by the server function ----------
@@ -11786,21 +11991,15 @@ if(_riSb){
 })();
 /* ---------- teacher courses & experiment requests ---------- */
 (function(){
-  const cr=document.getElementById("tcCreate");
-  if(cr)cr.addEventListener("click",()=>{
-    if(!sbServerSession())return;
-    const cs=(typeof myCourses==="function")?myCourses():[];
-    const c=cs[cs.length-1];
-    if(c&&!c.sid){
-      sbCall(SB.from("courses").insert({teacher_id:SESSION.uid,title:c.title,exp_ids:c.exps||[]}).select()).then(r=>{if(!r.error&&r.data&&r.data[0])c.sid=r.data[0].id;}).catch(()=>{});
-    }
-  });
+  /* Course creation itself lives in the course-zone handler, which calls
+     create_course (teacher/owner role checked on the server) and only then
+     shows the final join code. No direct courses insert exists here. */
   document.addEventListener("click",e=>{
     const b=e.target&&e.target.closest?e.target.closest("[data-tcdel]"):null;
     if(!b||!sbServerSession())return;
     const cs=(typeof myCourses==="function")?myCourses():[];
     const c=cs.find(x=>x.id===+b.dataset.tcdel);
-    if(c&&c.sid)sbCall(SB.from("courses").delete().eq("id",c.sid)).catch(()=>{});
+    if(c&&c.sid)sbDeleteServerCourse(c);
   });
   const sd=document.getElementById("trSend");
   if(sd)sd.addEventListener("click",()=>{
@@ -12813,9 +13012,15 @@ async function loadOwnerUsers(){
   if(inp&&!inp.dataset.wired){inp.dataset.wired="1";inp.addEventListener("input",()=>{try{renderOwnerUsers();}catch(e){}});}
   box.innerHTML=`<p class="small">${T("جارٍ تحميل المستخدمين…","Loading users…")}</p>`;
   try{
-    const r=await sbCall(SB.from("profiles").select("*").order("created_at",{ascending:true}).limit(200));
-    if(r&&r.error)throw r.error;
-    OW_USERS=(r&&r.data)||[];
+    let rows=null;
+    const secure=await sbSecureRpc("owner_list_profiles",{});
+    if(!secure.error&&Array.isArray(secure.data))rows=secure.data;
+    else if(secure.missing){
+      const r=await sbCall(SB.from("profiles").select("*").order("created_at",{ascending:true}).limit(200));
+      if(r&&r.error)throw r.error;
+      rows=(r&&r.data)||[];
+    }else throw secure.error;
+    OW_USERS=rows.slice().sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||""))).slice(0,200);
     renderOwnerUsers();
   }catch(e){
     box.innerHTML=`<p class="small">${T("تعذّر تحميل المستخدمين من السيرفر دلوقتي، حاول مرة أخرى بعد لحظات.","Could not load users from the server right now, try again in a moment.")}</p>`;
@@ -13006,19 +13211,63 @@ function czKey(c){return c?(c.sid?("S:"+c.sid):("L:"+c.id)):"";}
 function czByKey(k){if(!k)return null;return czAll().find(c=>czKey(c)===k)||null;}
 function czByCode(code){if(!code)return null;const n=String(code).trim().toUpperCase();if(!n)return null;return czAll().find(c=>(c.code||"").toUpperCase()===n)||null;}
 function czGenCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let code="";do{let r="";for(let i=0;i<6;i++)r+=A[Math.floor(Math.random()*A.length)];code="IL-"+r;}while(czByCode(code));return code;}
-function czMine(c){return !!((SESSION.mode==="user"||SESSION.mode==="owner")&&SESSION.email&&c&&c._by===SESSION.email);}
+function czMine(c){return !!((SESSION.mode==="user"||SESSION.mode==="owner")&&c&&((c.teacherId&&SESSION.uid&&c.teacherId===SESSION.uid)||(SESSION.email&&(c._by===SESSION.email||c.by===SESSION.email))));}
+function czHasPassword(c){return !!(c&&(c.hasPassword||c.passH));}
 function czEnrolled(key){return (S.enrolledCourses||[]).some(e=>e.key===key);}
 function czDoneCount(c){let d=0;(c.exps||[]).forEach(n=>{if(S.done&&S.done.has(n))d++;});return d;}
-function czEnsureCodes(){try{czAll().forEach(c=>{if(!c.code)c.code=czGenCode();});}catch(e){}}
+function czEnsureCodes(){
+  /* Only a teacher's own not-yet-synced local course gets a provisional
+     code. A joined student's course object must never invent one: the real
+     code is server-held and is returned only to the teacher/owner. */
+  try{czAll().forEach(c=>{if(!c.code&&!c.sid&&czMine(c))c.code=czGenCode();});}catch(e){}
+}
 function czPersistEnroll(){
   try{saveCurrentAccount();}catch(e){}
   try{if(typeof sbServerSession==="function"&&sbServerSession()&&typeof SB!=="undefined"&&SB)SB.auth.updateUser({data:{enrolled_courses:S.enrolledCourses||[]}}).catch(()=>{});}catch(e){}
 }
-function czSyncServerFields(c){
+async function czSyncServerFields(c){
+  if(!c||!c.sid||typeof sbServerSession!=="function"||!sbServerSession()||typeof SB==="undefined"||!SB)return false;
+  const patch={
+    course_type:c.type||"platform",org_name:c.org||null,description:c.desc||null,
+    cert_logo_url:c.certLogo||null,cert_template:c.certTpl||"orbita-classic",
+    cert_signatory:c.certSign||null,org_logo_url:c.orgLogo||null
+  };
+  const secure=await sbSecureRpc("update_course_settings",{p_course:c.sid,p_patch:patch});
+  if(!secure.missing){
+    if(secure.error){if(window.console)console.error("[course-settings] update failed:",secure.error);return false;}
+    if(secure.data)sbCourseObject(secure.data,c);
+    return true;
+  }
+  /* Pre-fix server only: legacy field sync, including the old code/hash. */
   try{
-    if(!c||!c.sid||typeof sbServerSession!=="function"||!sbServerSession()||typeof SB==="undefined"||!SB)return;
-    SB.from("courses").update({join_code:c.code||null,pass_hash:c.passH||null,pass_salt:c.passSalt||null,course_type:c.type||"platform",org_name:c.org||null,description:c.desc||null,cert_logo_url:c.certLogo||null,cert_template:c.certTpl||"orbita-classic",cert_signatory:c.certSign||null}).eq("id",c.sid).then(()=>{},()=>{});
-  }catch(e){}
+    const r=await sbCall(SB.from("courses").update({join_code:c.code||null,pass_hash:c.passH||null,pass_salt:c.passSalt||null,course_type:c.type||"platform",org_name:c.org||null,description:c.desc||null,cert_logo_url:c.certLogo||null,cert_template:c.certTpl||"orbita-classic",cert_signatory:c.certSign||null}).eq("id",c.sid));
+    return !(r&&r.error);
+  }catch(e){return false;}
+}
+async function czCreateServerCourse(c,password,teacherId){
+  if(!c||typeof sbServerSession!=="function"||!sbServerSession())return{ok:false,missing:false};
+  const secure=await sbSecureRpc("create_course",{
+    p_title:c.title,p_exp_ids:c.exps||[],p_course_type:c.type||"platform",
+    p_org_name:c.org||null,p_description:c.desc||null,
+    p_cert_logo_url:c.certLogo||null,p_cert_template:c.certTpl||"orbita-classic",
+    p_cert_signatory:c.certSign||null,p_password:password||null,
+    p_teacher_id:teacherId||null
+  });
+  if(!secure.missing){
+    if(secure.error)return{ok:false,missing:false,error:secure.error};
+    if(secure.data)sbCourseObject(secure.data,c);
+    c.hasPassword=!!password;if(password){c.passH="";c.passSalt="";}
+    return{ok:true,missing:false};
+  }
+  /* Pre-fix server only: legacy insert + field sync. */
+  try{
+    const row={teacher_id:teacherId||SESSION.uid,title:c.title,exp_ids:c.exps||[]};
+    if(c.type==="custom"){row.course_type="custom";row.org_name=c.org;row.description=c.desc||null;row.cert_logo_url=c.certLogo||null;row.cert_template=c.certTpl||"orbita-classic";row.cert_signatory=c.certSign||null;}
+    const r=await sbCall(SB.from("courses").insert(row).select());
+    if(r&&r.error)return{ok:false,missing:true,error:r.error};
+    if(r&&r.data&&r.data[0]){c.sid=r.data[0].id;await czSyncServerFields(c);}
+    return{ok:!!c.sid,missing:true};
+  }catch(e){return{ok:false,missing:true,error:e};}
 }
 function czStudentsOf(c){
   const key=czKey(c),out=[];
@@ -13028,18 +13277,18 @@ function czStudentsOf(c){
     if(a.progress&&Array.isArray(a.progress.enrolledCourses))lists.push(a.progress.enrolledCourses);
     if(Array.isArray(a.enrolled))lists.push(a.enrolled);
     if(em===SESSION.email&&Array.isArray(S.enrolledCourses))lists.push(S.enrolledCourses);
-    if(lists.some(l=>l.some(e=>e&&(e.key===key||(c.code&&e.code===c.code)))))out.push({email:em,name:(LANG==="en"?(a.nameEn||a.name):a.name)||em,pic:(a.profile&&a.profile.pic)||"",nick:(a.profile&&a.profile.nick)||"",frame:(typeof frameOfAccount==="function")?frameOfAccount(a):""});
+    if(lists.some(l=>l.some(e=>e&&(e.key===key||(c.code&&e.code===c.code)))))out.push({email:(em.indexOf("@")>=0?em:""),name:(LANG==="en"?(a.nameEn||a.name):a.name)||em,pic:(a.profile&&a.profile.pic)||"",nick:(a.profile&&a.profile.nick)||"",frame:(typeof frameOfAccount==="function")?frameOfAccount(a):""});
   });
   return out;
 }
 /* ---------- the Home zone: one area for teachers' courses, for everyone signed in ---------- */
 function czCourseCard(c,showCode){
-  const tot=(c.exps||[]).length;
+  const tot=(typeof c.expCount==="number")?c.expCount:(c.exps||[]).length;
   const joined=czEnrolled(czKey(c));
   const custom=c.type==="custom";
   const chip=custom?`<span class="chip l1">${T("كورس متكامل","Integrated course")}</span>`:`<span class="chip l0">${AR(tot)} ${T("تجربة","experiments")}</span>`;
   const byline=c.org?`<b>🏛 ${escHTML(c.org)}</b><br><span class="small">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}</span>`:`${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}`;
-  return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b>${chip}</div><p class="small" style="margin-top:4px">${byline}</p><div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${c.passH?`<span class="chip l1">🔒 ${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}${joined?`<span class="chip l0">✓ ${T("منضم","Joined")}</span>`:""}${(typeof econChip==="function")?econChip(c):""}${showCode&&c.code?`<span class="chip" dir="ltr">${escHTML(c.code)}</span>`:""}</div><button class="btn block" data-course="${escHTML(czKey(c))}" style="margin-top:8px">${joined?T("افتح الكورس — كمّل من حيث وقفت","Open the course — continue where you left off"):T("افتح الكورس","Open the course")}</button></div>`;
+  return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b>${chip}</div><p class="small" style="margin-top:4px">${byline}</p><div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${czHasPassword(c)?`<span class="chip l1">🔒 ${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}${joined?`<span class="chip l0">✓ ${T("منضم","Joined")}</span>`:""}${(typeof econChip==="function")?econChip(c):""}${showCode&&c.code?`<span class="chip" dir="ltr">${escHTML(c.code)}</span>`:""}</div><button class="btn block" data-course="${escHTML(czKey(c))}" style="margin-top:8px">${joined?T("افتح الكورس — كمّل من حيث وقفت","Open the course — continue where you left off"):T("افتح الكورس","Open the course")}</button></div>`;
 }
 function czMemberCount(c){const l=czStudentsOf(c).length;return Math.max(l,(c&&c._srvMembers)||0);}
 function czZone(){
@@ -13125,33 +13374,81 @@ renderTeacherHome=function(){try{czZone();}catch(e){}};
     const codeEl=document.getElementById("jcCode");
     const code=((codeEl&&codeEl.value)||"").trim().toUpperCase();
     if(!code){say(T("اكتب كود الكورس الأول.","Enter the course code first."));return;}
-    const c=czByCode(code);
+    const pwEl=document.getElementById("jcPass");
+    const pw=(pwEl&&pwEl.value)||"";
+    let c=null;
+    try{if(typeof JC_FOUND!=="undefined"&&JC_FOUND&&JC_FOUND._previewCode===code)c=JC_FOUND;}catch(e){}
+    if(!c)c=czByCode(code);
+
+    const finishSecure=(data)=>{
+      const status=data&&data.status;
+      const row=data&&data.course;
+      if(status==="course_not_found"){say(T("الكود ده مش موجود — راجعه مع معلمك وحاول تاني.","That code was not found — check it with your teacher and try again."));return true;}
+      if(status==="password_required"){say(T("الكورس ده مقفول بكلمة سر — اكتب كلمة السر اللي اداهالك معلمك.","This course is locked with a password — enter the password your teacher gave you."));return true;}
+      if(status==="wrong_password"){say(T("كلمة السر غلط — راجعها مع معلمك وحاول تاني.","Wrong password — check it with your teacher and try again."));return true;}
+      if((status==="joined"||status==="already_member"||status==="own_course")&&row){
+        const merged=sbMergeServerCourse(row)||c;
+        const key=czKey(merged);
+        if(status!=="own_course"&&!czEnrolled(key)){
+          S.enrolledCourses.push({key:key,code:code,title:merged.title||"",byName:merged.byName||""});
+          czPersistEnroll();
+        }
+        if(pwEl)pwEl.value="";
+        say(status==="own_course"
+          ?T("ده كورسك أنت — فتحته لك.","This is your own course — opening it for you.")
+          :status==="already_member"
+            ?T("أنت منضم للكورس ده أصلًا — فتحته لك.","You already joined this course — opening it.")
+            :T("انضممت للكورس بنجاح — فتحته لك دلوقتي.","You joined the course — opening it now."));
+        czZone();openCourse(key);return true;
+      }
+      return false;
+    };
+
+    /* Secure path: the server checks code + password + paid unlock and
+       writes the membership. It runs even when the course is not in the
+       local catalog, so a student never needs the full course list. */
+    if(typeof sbServerSession==="function"&&sbServerSession()){
+      say(T("بنثبّت انضمامك على السيرفر…","Recording your membership on the server…"));
+      let secure=await sbSecureRpc("join_course",{p_code:code,p_password:pw||null});
+      if(!secure.missing){
+        if(secure.error){
+          const m=String((secure.error&&secure.error.message)||secure.error||"");
+          say(/rate_limited/i.test(m)
+            ?T("محاولات كتير غلط في وقت قصير — استنى شوية وحاول تاني.","Too many wrong attempts in a short time — wait a little and try again.")
+            :T("ما قدرناش نثبّت انضمامك على السيرفر — راجع اتصالك وحاول تاني.","We could not record your membership on the server — check your connection and try again."));
+          return;
+        }
+        if(secure.data&&secure.data.status==="payment_required"){
+          const gateCourse=secure.data.course?sbCourseObject(secure.data.course,c||{}):c;
+          if(gateCourse&&typeof econGateJoin==="function"){
+            const proceed=await econGateJoin(gateCourse);
+            if(!proceed)return;
+            secure=await sbSecureRpc("join_course",{p_code:code,p_password:pw||null});
+            if(secure.error){say(T("ما قدرناش نثبّت انضمامك على السيرفر — راجع اتصالك وحاول تاني.","We could not record your membership on the server — check your connection and try again."));return;}
+          }else{
+            say(T("الكورس ده مدفوع — افتحه بالجيمز الأول وبعدين انضم.","This course is paid — unlock it with gems first, then join."));
+            return;
+          }
+        }
+        if(finishSecure(secure.data))return;
+        say(T("ما قدرناش نثبّت انضمامك على السيرفر — راجع اتصالك وحاول تاني.","We could not record your membership on the server — check your connection and try again."));
+        return;
+      }
+      /* join_course missing: pre-fix server, fall through to legacy. */
+    }
+
     if(!c){say(T("الكود ده مش موجود — راجعه مع معلمك وحاول تاني.","That code was not found — check it with your teacher and try again."));return;}
     const key=czKey(c);
     if(czMine(c)){say(T("ده كورسك أنت — فتحته لك.","This is your own course — opening it for you."));openCourse(key);return;}
     if(czEnrolled(key)){say(T("أنت منضم للكورس ده أصلًا — فتحته لك.","You already joined this course — opening it."));openCourse(key);return;}
     if(c.passH){
-      const pwEl=document.getElementById("jcPass");
-      const pw=(pwEl&&pwEl.value)||"";
       if(!pw){say(T("الكورس ده مقفول بكلمة سر — اكتب كلمة السر اللي اداهالك معلمك.","This course is locked with a password — enter the password your teacher gave you."));return;}
       if(czHash(pw+"|"+(c.passSalt||c.code||""))!==c.passH){say(T("كلمة السر غلط — راجعها مع معلمك وحاول تاني.","Wrong password — check it with your teacher and try again."));return;}
     }
-    /* COURSE ECONOMY GATE: only after the code AND the password check out,
-       a paid course (price_gems > 0) with no unlock yet stops here for the
-       unlock screen — the membership insert below runs only when the gate
-       resolves true (unlocked now, already unlocked, free course, teacher /
-       owner, or the economy system absent, in which case econGateJoin
-       resolves true at once and this flow is exactly the old one). */
     if(typeof econGateJoin==="function"){
       const proceed=await econGateJoin(c);
       if(!proceed)return;
     }
-    /* SERVER MODE: the membership row in course_members IS the enrolment —
-       under RLS the student can only see the course's quizzes once that row
-       exists, so the join is complete only when the insert lands. The real
-       result is checked: a duplicate-key conflict means the row is already
-       there (already a member — fine); any other failure is logged with the
-       server's true error and the join does NOT complete. */
     const onServer=c.sid&&typeof sbServerSession==="function"&&sbServerSession()&&typeof SB!=="undefined"&&SB&&typeof sbCall==="function";
     if(onServer){
       say(T("بنثبّت انضمامك على السيرفر…","Recording your membership on the server…"));
@@ -13163,7 +13460,7 @@ renderTeacherHome=function(){try{czZone();}catch(e){}};
       if(!joined&&joinErr){
         const dup=String((joinErr&&joinErr.code)||"")==="23505"||/duplicate|unique/i.test(String((joinErr&&joinErr.message)||joinErr));
         if(dup)joined=true;
-        else console.error("[course-join] course_members insert failed:",joinErr);
+        else console.error("[course-join] legacy course_members insert failed:",joinErr);
       }
       if(!joined){
         say(T("ما قدرناش نثبّت انضمامك على السيرفر — راجع اتصالك وحاول تاني.","We could not record your membership on the server — check your connection and try again."));
@@ -13172,7 +13469,7 @@ renderTeacherHome=function(){try{czZone();}catch(e){}};
     }
     S.enrolledCourses.push({key:key,code:c.code||code,title:c.title||"",byName:c.byName||""});
     czPersistEnroll();
-    const pwEl2=document.getElementById("jcPass");if(pwEl2)pwEl2.value="";
+    if(pwEl)pwEl.value="";
     say(T("انضممت للكورس بنجاح — فتحته لك دلوقتي.","You joined the course — opening it now."));
     czZone();
     openCourse(key);
@@ -13213,7 +13510,7 @@ function renderCourseScreen(){
   body.innerHTML=
    `<div class="card">
       <div class="row between"><h2 style="margin:0">${escHTML(c.title||"")}</h2><span class="chip l0">${AR(exps.length)} ${T("تجربة","experiments")}</span></div>
-      <p class="small" style="margin-top:6px">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")} ${c.passH?`· <span class="chip l1">${T("مقفول بكلمة سر","Password-locked")}</span>`:`· <span class="chip l0">${T("بالكود فقط","Code only")}</span>`}</p>
+      <p class="small" style="margin-top:6px">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")} ${czHasPassword(c)?`· <span class="chip l1">${T("مقفول بكلمة سر","Password-locked")}</span>`:`· <span class="chip l0">${T("بالكود فقط","Code only")}</span>`}</p>
       ${mine?`<p class="small" style="margin-top:10px">${T("كود الانضمام اللي تبعته لطلابك:","The join code you send your students:")}</p><div class="czcoderow"><div class="czcode">${escHTML(c.code||"—")}</div><button class="btn sm" data-czcopy="${escHTML(c.code||"")}">${T("نسخ الكود","Copy code")}</button></div><p class="small" style="margin-top:6px">${T("انضم لحد دلوقتي:","Joined so far:")} <b>${AR(czMemberCount(c))}</b> ${T("طالب — تغيير كلمة السر أو الكود من «إدارة» الكورس في مساحة المعلم، والطلاب المنضمون أصلًا مش هيتأثروا.","students — change the password or code from the course's Manage panel in the Teacher Space; already-enrolled students are not affected.")}</p><button class="btn block" id="csManage" style="margin-top:8px">${T("إدارة الكورس في مساحة المعلم","Manage the course in the Teacher Space")}</button>`:""}
       <h3 style="margin-top:16px">${T("تقدّمك في الكورس","Your progress in this course")}</h3>
       <div class="czbar"><i style="width:${exps.length?Math.round(dn/exps.length*100):0}%"></i></div>
@@ -13282,11 +13579,11 @@ renderTcMine=function(){
     }
     return;
   }
-  m.innerHTML=cs.length?safeMap(cs,c=>`<div class="owrow"><span class="grow"><b>${escHTML(c.title||"")}</b> <span class="small">${AR((c.exps||[]).length)} ${T("تجربة","experiments")}</span> ${c.code?`<span class="chip" dir="ltr">${escHTML(c.code)}</span>`:""} ${c.passH?`<span class="chip l1">${T("بكلمة سر","Password")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`} ${(typeof econChip==="function")?econChip(c):""}</span><button class="btn sm" data-tcopen="${c.id}">${T("فتح","Open")}</button><button class="btn sm" data-tcman="${c.id}">${T("إدارة","Manage")}</button><button class="btn sm" data-tcdel="${c.id}">${T("حذف","Delete")}</button></div>`).join("")
+  m.innerHTML=cs.length?safeMap(cs,c=>`<div class="owrow"><span class="grow"><b>${escHTML(c.title||"")}</b> <span class="small">${AR((c.exps||[]).length)} ${T("تجربة","experiments")}</span> ${c.code?`<span class="chip" dir="ltr">${escHTML(c.code)}</span>`:""} ${czHasPassword(c)?`<span class="chip l1">${T("بكلمة سر","Password")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`} ${(typeof econChip==="function")?econChip(c):""}</span><button class="btn sm" data-tcopen="${c.id}">${T("فتح","Open")}</button><button class="btn sm" data-tcman="${c.id}">${T("إدارة","Manage")}</button><button class="btn sm" data-tcdel="${c.id}">${T("حذف","Delete")}</button></div>`).join("")
     :("<p class=\"small\">"+T("لسه ما أنشأتش أي كورس.","You have not created any course yet.")+"</p>");
   m.querySelectorAll("[data-tcopen]").forEach(b=>{b.onclick=()=>openCourse(+b.dataset.tcopen);});
   m.querySelectorAll("[data-tcman]").forEach(b=>{b.onclick=()=>czOpenManage(+b.dataset.tcman);});
-  m.querySelectorAll("[data-tcdel]").forEach(b=>{b.onclick=()=>{const cs2=myCourses();const i=cs2.findIndex(c=>c.id===+b.dataset.tcdel);if(i>=0)cs2.splice(i,1);const d=document.getElementById("tcDetail");if(d)d.innerHTML="";const mg=document.getElementById("tcManage");if(mg)mg.style.display="none";CZ_MANAGE_ID=null;renderTcMine();czZone();};});
+  m.querySelectorAll("[data-tcdel]").forEach(b=>{b.onclick=()=>{const cs2=myCourses();const i=cs2.findIndex(c=>c.id===+b.dataset.tcdel);const gone=i>=0?cs2[i]:null;if(i>=0)cs2.splice(i,1);if(gone&&gone.sid&&typeof sbDeleteServerCourse==="function")sbDeleteServerCourse(gone);const d=document.getElementById("tcDetail");if(d)d.innerHTML="";const mg=document.getElementById("tcManage");if(mg)mg.style.display="none";CZ_MANAGE_ID=null;renderTcMine();czZone();};});
 };
 /* join-code copy buttons (data-czcopy): one delegated handler covers every
    place the code chip is rendered, including re-renders of those panels */
@@ -13303,15 +13600,15 @@ document.addEventListener("click",e=>{
 function czOpenManage(id){
   const c=myCourses().find(x=>x.id===id);if(!c)return;
   CZ_MANAGE_ID=id;
-  if(!c.code)c.code=czGenCode();
+  if(!c.code&&!c.sid)c.code=czGenCode();
   const mg=document.getElementById("tcManage");if(!mg)return;
   mg.style.display="block";
   const students=czStudentsOf(c);
   const body=document.getElementById("tcManBody");
   if(body)body.innerHTML=`<h3 style="margin:0 0 6px">${escHTML(c.title||"")}</h3>
     <p class="small">${T("كود الانضمام (ابعته لطلابك زي ما هو):","Join code (send it to your students exactly as shown):")}</p>
-    <div class="czcoderow"><div class="czcode">${escHTML(c.code)}</div><button class="btn sm" data-czcopy="${escHTML(c.code||"")}">${T("نسخ الكود","Copy code")}</button></div>
-    <p class="small" style="margin-top:8px">${c.passH?T("الكورس مقفول بكلمة سر دلوقتي — الطالب بيكتب الكود وكلمة السر معًا في الرئيسية.","The course is password-locked — students enter the code and the password together on Home."):T("الكورس مفتوح بكود الانضمام بس — أي طالب معاه الكود يقدر ينضم.","The course is open with the join code only — any student with the code can join.")}</p>
+    <div class="czcoderow"><div class="czcode">${escHTML(c.code||"—")}</div><button class="btn sm" data-czcopy="${escHTML(c.code||"")}">${T("نسخ الكود","Copy code")}</button></div>
+    <p class="small" style="margin-top:8px">${czHasPassword(c)?T("الكورس مقفول بكلمة سر دلوقتي — الطالب بيكتب الكود وكلمة السر معًا في الرئيسية.","The course is password-locked — students enter the code and the password together on Home."):T("الكورس مفتوح بكود الانضمام بس — أي طالب معاه الكود يقدر ينضم.","The course is open with the join code only — any student with the code can join.")}</p>
     <p class="small" style="margin-top:10px"><b>${T("الطلاب المنضمون:","Enrolled students:")} ${AR(czMemberCount(c))}</b>${(c._srvMembers||0)>students.length?` <span class="small">(${T("العدد الإجمالي من الخادم — يشمل طلابًا انضموا من أجهزة أخرى","total from the server — includes students who joined from other devices")})</span>`:""}</p>
     ${(()=>{const srv=(Array.isArray(c._srvStudents)?c._srvStudents:[]).filter(sv=>!students.some(s=>s.name===sv.name));const all=students.concat(srv);return all.length?all.map(s=>`<div class="owrow">${(typeof anyAvatarHTML==="function")?anyAvatarHTML(s.nick||s.name||"",s.pic||"",30,s.frame||"",s.fx||""):""}<span class="grow"><b>${escHTML(s.name||"")}</b>${s.email?` <span class="small" dir="ltr">${escHTML(s.email)}</span>`:""}</span></div>`).join(""):`<p class="small">${T("لسه محدش انضم — ابعت الكود (وكلمة السر لو فيه) لطلابك.","No one has joined yet — send the code (and the password, if any) to your students.")}</p>`;})()}`;
   const msg=document.getElementById("tcManMsg");if(msg)msg.textContent="";
@@ -13336,21 +13633,48 @@ function czOpenManage(id){
   const say=t=>{const m=document.getElementById("tcManMsg");if(m)m.textContent=t;};
   const refresh=()=>{if(CZ_MANAGE_ID!=null)czOpenManage(CZ_MANAGE_ID);renderTcMine();czZone();};
   const sp=document.getElementById("tcManSavePass");
-  if(sp)sp.onclick=()=>{const c=cur();if(!c)return;const v=((document.getElementById("tcNewPass")||{}).value||"").trim();if(!v){say(T("اكتب كلمة السر الجديدة الأول.","Type the new password first."));return;}if(v.length<4){say(T("كلمة سر الكورس لازم تكون ٤ أحرف على الأقل.","The course password must be at least 4 characters."));return;}c.passSalt=c.code||"";c.passH=czHash(v+"|"+c.passSalt);czSyncServerFields(c);refresh();say(T("اتحفظت كلمة السر — الطلاب الجدد هيدخلوا بيها من دلوقتي.","Password saved — new students will join with it from now on."));};
+  if(sp)sp.onclick=async()=>{const c=cur();if(!c)return;const v=((document.getElementById("tcNewPass")||{}).value||"").trim();if(!v){say(T("اكتب كلمة السر الجديدة الأول.","Type the new password first."));return;}if(v.length<4){say(T("كلمة سر الكورس لازم تكون ٤ أحرف على الأقل.","The course password must be at least 4 characters."));return;}
+    if(c.sid&&sbServerSession()){
+      const secure=await sbSecureRpc("set_course_password",{p_course:c.sid,p_password:v});
+      if(!secure.missing){
+        if(secure.error){say(T("ما اتحفظتش كلمة السر — راجع اتصالك وحاول تاني.","The password was not saved — check your connection and try again."));return;}
+        if(secure.data)sbCourseObject(secure.data,c);c.hasPassword=true;c.passH="";c.passSalt="";
+        refresh();say(T("اتحفظت كلمة السر — الطلاب الجدد هيدخلوا بيها من دلوقتي.","Password saved — new students will join with it from now on."));return;
+      }
+    }
+    c.passSalt=c.code||"";c.passH=czHash(v+"|"+c.passSalt);c.hasPassword=true;await czSyncServerFields(c);refresh();say(T("اتحفظت كلمة السر — الطلاب الجدد هيدخلوا بيها من دلوقتي.","Password saved — new students will join with it from now on."));};
   const cp=document.getElementById("tcManClearPass");
-  if(cp)cp.onclick=()=>{const c=cur();if(!c)return;c.passH="";czSyncServerFields(c);refresh();say(T("اتشالت كلمة السر — الكورس بقى بكود الانضمام بس.","Password removed — the course is code-only now."));};
+  if(cp)cp.onclick=async()=>{const c=cur();if(!c)return;
+    if(c.sid&&sbServerSession()){
+      const secure=await sbSecureRpc("set_course_password",{p_course:c.sid,p_password:null});
+      if(!secure.missing){
+        if(secure.error){say(T("ما اتشالتش كلمة السر — راجع اتصالك وحاول تاني.","The password was not removed — check your connection and try again."));return;}
+        if(secure.data)sbCourseObject(secure.data,c);c.hasPassword=false;c.passH="";c.passSalt="";
+        refresh();say(T("اتشالت كلمة السر — الكورس بقى بكود الانضمام بس.","Password removed — the course is code-only now."));return;
+      }
+    }
+    c.passH="";c.passSalt="";c.hasPassword=false;await czSyncServerFields(c);refresh();say(T("اتشالت كلمة السر — الكورس بقى بكود الانضمام بس.","Password removed — the course is code-only now."));};
   const rg=document.getElementById("tcManRegen");
-  if(rg)rg.onclick=()=>{const c=cur();if(!c)return;c.code=czGenCode();/* the password hash keeps its own stored salt (passSalt), so the password itself stays valid under the new code */czSyncServerFields(c);refresh();say(T("اتولّد كود انضمام جديد — الكود القديم وقف، ابعت الجديد لطلابك. كلمة السر زي ما هي، والمنضمون أصلًا لسه جوه الكورس.","A new join code was generated — the old code stopped working; send the new one to your students. The password is unchanged, and students already enrolled stay in the course."));};
+  if(rg)rg.onclick=async()=>{const c=cur();if(!c)return;
+    if(c.sid&&sbServerSession()){
+      const secure=await sbSecureRpc("regenerate_course_join_code",{p_course:c.sid});
+      if(!secure.missing){
+        if(secure.error){say(T("ما اتولّدش كود جديد — راجع اتصالك وحاول تاني.","A new code was not generated — check your connection and try again."));return;}
+        if(secure.data)sbCourseObject(secure.data,c);
+        refresh();say(T("اتولّد كود انضمام جديد — الكود القديم وقف، ابعت الجديد لطلابك. كلمة السر زي ما هي، والمنضمون أصلًا لسه جوه الكورس.","A new join code was generated — the old code stopped working; send the new one to your students. The password is unchanged, and students already enrolled stay in the course."));return;
+      }
+    }
+    c.code=czGenCode();await czSyncServerFields(c);refresh();say(T("اتولّد كود انضمام جديد — الكود القديم وقف، ابعت الجديد لطلابك. كلمة السر زي ما هي، والمنضمون أصلًا لسه جوه الكورس.","A new join code was generated — the old code stopped working; send the new one to your students. The password is unchanged, and students already enrolled stay in the course."));};
   const cl=document.getElementById("tcManClose");
   if(cl)cl.onclick=()=>{const mg=document.getElementById("tcManage");if(mg)mg.style.display="none";CZ_MANAGE_ID=null;};
   document.querySelectorAll("#tcManCertTplPick [data-mtpl]").forEach(b=>{b.onclick=()=>{CZ_MAN_CERT_TPL=b.dataset.mtpl;document.querySelectorAll("#tcManCertTplPick [data-mtpl]").forEach(x=>x.classList.toggle("on",x===b));};});
   const csv=document.getElementById("tcManCertSave");
-  if(csv)csv.onclick=()=>{const c=cur();if(!c)return;c.certLogo=(((document.getElementById("tcManCertLogo")||{}).value)||"").trim();c.certTpl=CZ_MAN_CERT_TPL;c.certSign=(((document.getElementById("tcManCertSign")||{}).value)||"").trim();czSyncServerFields(c);say(T("اتحفظت إعدادات شهادة الكورس. الشهادات اللي بتتصدر من دلوقتي هتطلع بالشعار والتصميم والتوقيع دول.","The course certificate settings were saved. Certificates issued from now on will carry this logo, design and signatory."));};
+  if(csv)csv.onclick=async()=>{const c=cur();if(!c)return;c.certLogo=(((document.getElementById("tcManCertLogo")||{}).value)||"").trim();c.certTpl=CZ_MAN_CERT_TPL;c.certSign=(((document.getElementById("tcManCertSign")||{}).value)||"").trim();const ok=await czSyncServerFields(c);if(c.sid&&sbServerSession()&&!ok){say(T("ما اتحفظتش إعدادات الشهادة — راجع اتصالك وحاول تاني.","The certificate settings were not saved — check your connection and try again."));return;}say(T("اتحفظت إعدادات شهادة الكورس. الشهادات اللي بتتصدر من دلوقتي هتطلع بالشعار والتصميم والتوقيع دول.","The course certificate settings were saved. Certificates issued from now on will carry this logo, design and signatory."));};
 })();
 /* course creation: same flow as before, plus join code + optional password */
 (function(){
   const cr=document.getElementById("tcCreate");if(!cr)return;
-  cr.onclick=()=>{
+  cr.onclick=async()=>{
     const msg=document.getElementById("tcMsg");
     const title=((document.getElementById("tcTitle")||{}).value||"").trim();
     if(!title){if(msg)msg.textContent=T("اكتب عنوانًا للكورس أولًا.","Write a course title first.");return;}
@@ -13358,14 +13682,24 @@ function czOpenManage(id){
     const a=curAccount();if(!a)return;
     const pw=(((document.getElementById("tcPass")||{}).value)||"").trim();
     if(pw&&pw.length<4){if(msg)msg.textContent=T("كلمة سر الكورس لازم تكون ٤ أحرف على الأقل — أو سيبها فاضية لكورس بالكود بس.","The course password must be at least 4 characters — or leave it empty for a code-only course.");return;}
-    if(cr.dataset.busy)return;cr.dataset.busy="1";setTimeout(()=>{delete cr.dataset.busy;},1500);
-    const c={id:Date.now(),title:title,exps:tcDraft.slice(),by:a.email,byName:(LANG==="en"?(a.nameEn||a.name):a.name)||a.email,code:czGenCode(),passH:"",passSalt:""};
+    if(cr.dataset.busy)return;cr.dataset.busy="1";
+    const c={id:Date.now(),title:title,exps:tcDraft.slice(),by:a.email,byName:(LANG==="en"?(a.nameEn||a.name):a.name)||a.email,code:czGenCode(),passH:"",passSalt:"",hasPassword:!!pw};
     if(pw){c.passSalt=c.code;c.passH=czHash(pw+"|"+c.passSalt);}
     myCourses().push(c);
     tcDraft=[];document.getElementById("tcTitle").value="";const pe=document.getElementById("tcPass");if(pe)pe.value="";
-    if(msg)msg.textContent=T("اتعمل الكورس بكود الانضمام ","Course created with join code ")+c.code+T(" — ابعت الكود"," — send the code")+(pw?T(" وكلمة السر"," and the password"):"")+T(" لطلابك، وهيظهر لهم في قسم «الكورسات» ويمشوا فيه بالترتيب."," to your students; it appears for them in the Courses section and they follow it in order.");
     renderTcPick();renderTcSel();renderTcMine();czZone();
-    setTimeout(()=>czSyncServerFields(c),2600);
+    if(msg)msg.textContent=T("بنعمل الكورس على السيرفر…","Creating the course on the server…");
+    let created={ok:false};
+    try{created=await czCreateServerCourse(c,pw||null,null);}catch(e){created={ok:false,error:e};}
+    delete cr.dataset.busy;
+    if(sbServerSession()&&!created.ok){
+      const cs2=myCourses();const i=cs2.indexOf(c);if(i>=0)cs2.splice(i,1);
+      renderTcMine();czZone();
+      if(msg)msg.textContent=T("ما اتعملش الكورس على السيرفر — راجع اتصالك وحاول تاني.","The course was not created on the server — check your connection and try again.");
+      return;
+    }
+    if(msg)msg.textContent=T("اتعمل الكورس بكود الانضمام ","Course created with join code ")+(c.code||"")+T(" — ابعت الكود"," — send the code")+(pw?T(" وكلمة السر"," and the password"):"")+T(" لطلابك، وهيظهر لهم في قسم «الكورسات» ويمشوا فيه بالترتيب."," to your students; it appears for them in the Courses section and they follow it in order.");
+    renderTcMine();czZone();
   };
 })();
 /* ---------- owner: turn a teacher's experiment request into his private course ---------- */
@@ -13392,19 +13726,27 @@ function czOwRender(){
     const title=((document.getElementById("owCrTitle")||{}).value||"").trim();
     if(!title){say(T("اكتب عنوان الكورس.","Write the course title."));return;}
     if(!CZ_OWDRAFT.length){say(T("اختر تجربة واحدة على الأقل.","Choose at least one experiment."));return;}
-    const acc=ACCOUNTS[r.by];
+    const acc=ACCOUNTS[r.by]||Object.values(ACCOUNTS).find(a=>a&&((r.byUid&&a._uid===r.byUid)||a.email===r.by));
     if(!acc){say(T("حساب المعلم مش ظاهر في الجلسة دي — الكورس ما اتعملش.","The teacher's account is not visible in this session — the course was not created."));return;}
     if(!Array.isArray(acc.courses))acc.courses=[];
-    const c={id:Date.now(),title:title,exps:CZ_OWDRAFT.slice(),by:r.by,byName:r.byName||acc.name||r.by,code:czGenCode(),passH:""};
+    const teacherId=acc._uid||r.byUid||null;
+    const c={id:Date.now(),title:title,exps:CZ_OWDRAFT.slice(),by:r.by,teacherId:teacherId,byName:r.byName||acc.name||r.by,code:czGenCode(),passH:"",hasPassword:false};
     acc.courses.push(c);
-    try{
-      if(typeof sbServerSession==="function"&&sbServerSession()&&typeof SB!=="undefined"&&SB&&acc._uid){
-        SB.from("courses").insert({teacher_id:acc._uid,title:c.title,exp_ids:c.exps}).select().then(rr=>{if(!rr.error&&rr.data&&rr.data[0]){c.sid=rr.data[0].id;czSyncServerFields(c);}},()=>{});
+    say(T("بنعمل الكورس على السيرفر…","Creating the course on the server…"));
+    (async()=>{
+      let created={ok:false};
+      if(typeof sbServerSession==="function"&&sbServerSession()&&teacherId){
+        try{created=await czCreateServerCourse(c,null,teacherId);}catch(e){created={ok:false,error:e};}
+        if(!created.ok){
+          const i=acc.courses.indexOf(c);if(i>=0)acc.courses.splice(i,1);
+          say(T("ما اتعملش الكورس على السيرفر — راجع اتصالك وحاول تاني.","The course was not created on the server — check your connection and try again."));
+          czZone();return;
+        }
       }
-    }catch(e){}
-    CZ_OWDRAFT=[];
-    say(T("اتعمل الكورس واتضاف لمساحة المعلم بكود الانضمام ","The course was created and added to the teacher's space with join code ")+c.code+T(" — بلّغ المعلم بالكود، وهو يقدر يحط كلمة سر للكورس من «إدارة» الكورس في مساحته، وطلابه هينضموا من منطقة «كورسات المنظمات» في الرئيسية."," — tell the teacher the code; he can set a course password from the course's Manage panel in his space, and his students join from the Organization courses area on Home."));
-    czZone();
+      CZ_OWDRAFT=[];
+      say(T("اتعمل الكورس واتضاف لمساحة المعلم بكود الانضمام ","The course was created and added to the teacher's space with join code ")+(c.code||"")+T(" — بلّغ المعلم بالكود، وهو يقدر يحط كلمة سر للكورس من «إدارة» الكورس في مساحته، وطلابه هينضموا من منطقة «كورسات المنظمات» في الرئيسية."," — tell the teacher the code; he can set a course password from the course's Manage panel in his space, and his students join from the Organization courses area on Home."));
+      czZone();
+    })();
   };
 }
 const _fopCz=fillOwnerPanel;
@@ -13462,47 +13804,61 @@ async function czServerExtras(uid,role){
     if(md&&Array.isArray(md.enrolled_courses))md.enrolled_courses.forEach(e=>{if(e&&e.key&&!czEnrolled(e.key))S.enrolledCourses.push(e);});
   }catch(e){}
   try{
-    const cs=await sbCall(SB.from("courses").select("*").order("created_at",{ascending:true}).limit(200));
-    if(cs.error||!cs.data){CZ_LIST.failed=true;return;}
-    CZ_LIST.loaded=true;CZ_LIST.failed=false;
-    let pmap={};
-    try{const pr=await sbCall(SB.from("profiles").select("id,display_name,nickname,avatar_url,email").limit(1000));if(!pr.error&&pr.data)pr.data.forEach(p=>{pmap[p.id]=p;});}catch(e){}
-    const srvIds=new Set(cs.data.map(r=>String(r.id)));
-    cs.data.forEach(row=>{
-      const tp=pmap[row.teacher_id]||{};
-      const em=(tp.email||"").toLowerCase();
-      let acct=null,acctKey=null;
-      if(em&&ACCOUNTS[em]){acct=ACCOUNTS[em];acctKey=em;}
-      else Object.keys(ACCOUNTS).forEach(k=>{if(!acct&&ACCOUNTS[k]&&ACCOUNTS[k]._uid===row.teacher_id){acct=ACCOUNTS[k];acctKey=k;}});
-      if(!acct){
-        acctKey=em||("uid:"+row.teacher_id);
-        ACCOUNTS[acctKey]={name:tp.display_name||acctKey,nameEn:tp.display_name||acctKey,email:em||"",phone:"",dob:"",role:"teacher",progress:freshProgress(),courses:[],_uid:row.teacher_id,_server:true};
-        acct=ACCOUNTS[acctKey];
+    const secure=await sbSecureRpc("list_my_courses",{});
+    if(!secure.missing){
+      if(secure.error||!Array.isArray(secure.data)){CZ_LIST.failed=true;}
+      else{
+        CZ_LIST.loaded=true;CZ_LIST.failed=false;
+        const srvIds=new Set(secure.data.map(r=>String(r.id)));
+        secure.data.forEach(row=>{sbMergeServerCourse(row);});
+        /* Accessible-course list is authoritative after hardening: a server
+           course absent here is deleted or no longer accessible to this
+           account, so it leaves local lists. Enrolment entries are kept
+           for the membership self-heal below (join by the stored code). */
+        Object.keys(ACCOUNTS).forEach(k=>{const a=ACCOUNTS[k];if(a&&Array.isArray(a.courses))a.courses=a.courses.filter(c=>!c.sid||srvIds.has(String(c.sid)));});
       }
-      if(!Array.isArray(acct.courses))acct.courses=[];
-      const ex=czAll().find(x=>x.sid===row.id);
-      if(ex){/* REPLACE the server-owned fields from the fresh row — a renamed
-               course or a changed experiment list must win over the copy this
-               session merged in earlier, never blend with it. */
-        ex.title=row.title;ex.exps=Array.isArray(row.exp_ids)?row.exp_ids:[];
-        ex.code=row.join_code||"";ex.passH=row.pass_hash||"";ex.passSalt=row.pass_salt||"";
-        ex.type=row.course_type||"platform";ex.org=row.org_name||"";ex.desc=row.description||"";
-        ex.certLogo=row.cert_logo_url||"";ex.certTpl=row.cert_template||"orbita-classic";ex.certSign=row.cert_signatory||"";
-        ex.priceGems=(typeof row.price_gems==="number"&&row.price_gems>0)?Math.floor(row.price_gems):0;
-        ex.byName=tp.display_name||ex.byName||acct.name||acctKey;return;}
-      acct.courses.push({id:++CZ_SEQ,sid:row.id,title:row.title,exps:Array.isArray(row.exp_ids)?row.exp_ids:[],by:acctKey,byName:tp.display_name||acct.name||acctKey,code:row.join_code||"",passH:row.pass_hash||"",passSalt:row.pass_salt||"",type:row.course_type||"platform",org:row.org_name||"",desc:row.description||"",priceGems:(typeof row.price_gems==="number"&&row.price_gems>0)?Math.floor(row.price_gems):0,certLogo:row.cert_logo_url||"",certTpl:row.cert_template||"orbita-classic",certSign:row.cert_signatory||""});
-    });
-    /* REPLACE, don't merge (same rule as site_config): a server course that
-       is ABSENT from this response no longer exists server-side, so it must
-       disappear from every local list too — the Home teacher-courses area
-       must never keep showing a deleted course until a full reload. Local
-       (offline, sid-less) courses are untouched. The prune runs only when
-       the response is provably complete (below the fetch limit). */
-    if(cs.data.length<200){
-      Object.keys(ACCOUNTS).forEach(k=>{const a=ACCOUNTS[k];if(a&&Array.isArray(a.courses))a.courses=a.courses.filter(c=>!c.sid||srvIds.has(String(c.sid)));});
-      if(Array.isArray(S.enrolledCourses)){
-        const kept=S.enrolledCourses.filter(e=>!(e&&typeof e.key==="string"&&e.key.indexOf("S:")===0)||srvIds.has(e.key.slice(2)));
-        if(kept.length!==S.enrolledCourses.length){S.enrolledCourses=kept;try{czPersistEnroll();}catch(e){}}
+    }else{
+      /* Pre-fix server only: legacy full catalog. This branch is never used
+         once list_my_courses exists, so join codes / password hashes and
+         teacher e-mails stop reaching students after the SQL is applied. */
+      const cs=await sbCall(SB.from("courses").select("*").order("created_at",{ascending:true}).limit(200));
+      if(cs.error||!cs.data){CZ_LIST.failed=true;}
+      else{
+        CZ_LIST.loaded=true;CZ_LIST.failed=false;
+        let pmap={};
+        try{const pr=await sbCall(SB.from("profiles").select("id,display_name,nickname,avatar_url,email").limit(1000));if(!pr.error&&pr.data)pr.data.forEach(p=>{pmap[p.id]=p;});}catch(e){}
+        const srvIds=new Set(cs.data.map(r=>String(r.id)));
+        cs.data.forEach(row=>{
+          const tp=pmap[row.teacher_id]||{};
+          const em=(tp.email||"").toLowerCase();
+          let acct=null,acctKey=null;
+          if(em&&ACCOUNTS[em]){acct=ACCOUNTS[em];acctKey=em;}
+          else Object.keys(ACCOUNTS).forEach(k=>{if(!acct&&ACCOUNTS[k]&&ACCOUNTS[k]._uid===row.teacher_id){acct=ACCOUNTS[k];acctKey=k;}});
+          if(!acct){
+            acctKey=em||("uid:"+row.teacher_id);
+            ACCOUNTS[acctKey]={name:tp.display_name||acctKey,nameEn:tp.display_name||acctKey,email:em||"",phone:"",dob:"",role:"teacher",progress:freshProgress(),courses:[],_uid:row.teacher_id,_server:true};
+            acct=ACCOUNTS[acctKey];
+          }
+          if(!Array.isArray(acct.courses))acct.courses=[];
+          const ex=czAll().find(x=>x.sid===row.id);
+          if(ex){
+            ex.title=row.title;ex.exps=Array.isArray(row.exp_ids)?row.exp_ids:[];
+            ex.code=row.join_code||"";ex.passH=row.pass_hash||"";ex.passSalt=row.pass_salt||"";
+            ex.hasPassword=!!row.pass_hash;ex.teacherId=row.teacher_id;
+            ex.type=row.course_type||"platform";ex.org=row.org_name||"";ex.desc=row.description||"";
+            ex.certLogo=row.cert_logo_url||"";ex.certTpl=row.cert_template||"orbita-classic";ex.certSign=row.cert_signatory||"";
+            ex.orgLogo=row.org_logo_url||"";
+            ex.priceGems=(typeof row.price_gems==="number"&&row.price_gems>0)?Math.floor(row.price_gems):0;
+            ex.byName=tp.display_name||ex.byName||acct.name||acctKey;return;}
+          acct.courses.push({id:++CZ_SEQ,sid:row.id,title:row.title,exps:Array.isArray(row.exp_ids)?row.exp_ids:[],by:acctKey,teacherId:row.teacher_id,byName:tp.display_name||acct.name||acctKey,code:row.join_code||"",passH:row.pass_hash||"",passSalt:row.pass_salt||"",hasPassword:!!row.pass_hash,type:row.course_type||"platform",org:row.org_name||"",desc:row.description||"",priceGems:(typeof row.price_gems==="number"&&row.price_gems>0)?Math.floor(row.price_gems):0,certLogo:row.cert_logo_url||"",certTpl:row.cert_template||"orbita-classic",certSign:row.cert_signatory||"",orgLogo:row.org_logo_url||""});
+        });
+        if(cs.data.length<200){
+          Object.keys(ACCOUNTS).forEach(k=>{const a=ACCOUNTS[k];if(a&&Array.isArray(a.courses))a.courses=a.courses.filter(c=>!c.sid||srvIds.has(String(c.sid)));});
+          if(Array.isArray(S.enrolledCourses)){
+            const kept=S.enrolledCourses.filter(e=>!(e&&typeof e.key==="string"&&e.key.indexOf("S:")===0)||srvIds.has(e.key.slice(2)));
+            if(kept.length!==S.enrolledCourses.length){S.enrolledCourses=kept;try{czPersistEnroll();}catch(e){}}
+          }
+        }
       }
     }
   }catch(e){if(!CZ_LIST.loaded)CZ_LIST.failed=true;}
@@ -13518,17 +13874,37 @@ async function czServerExtras(uid,role){
       const c=czAll().find(x=>x.sid===row.course_id);
       if(c&&!czEnrolled(czKey(c)))S.enrolledCourses.push({key:czKey(c),code:c.code||"",title:c.title||"",byName:c.byName||""});
     });
-    /* self-heal: a course joined locally whose server membership row is
-       missing (e.g. joined before memberships were persisted) gets its row
-       inserted now, so RLS-gated content (the course's quizzes) opens up. */
+    /* Self-heal: a course joined locally whose server membership row is
+       missing is rejoined through join_course with the code the student
+       originally entered. Code-only courses heal silently; a password or
+       paid course honestly waits for the student to rejoin with the
+       password / unlock. Direct membership insert is pre-fix fallback. */
     for(const e of (S.enrolledCourses||[])){
       const c=czByKey(e.key);
-      if(c&&c.sid&&!srvIds.has(c.sid)){
-        try{
-          const r=await sbCall(SB.from("course_members").insert({course_id:c.sid,user_id:uid}));
-          if(r&&r.error&&String(r.error.code||"")!=="23505"&&!/duplicate|unique/i.test(String(r.error.message||"")))console.error("[course-hydrate] course_members self-heal insert failed:",r.error);
-          else srvIds.add(c.sid);
-        }catch(he){console.error("[course-hydrate] course_members self-heal insert failed:",he);}
+      const sid=c&&c.sid?c.sid:(e&&typeof e.key==="string"&&e.key.indexOf("S:")===0?e.key.slice(2):null);
+      if(sid&&!srvIds.has(sid)){
+        const code=(e&&e.code)||(c&&c.code)||"";
+        let healed=false,legacy=false;
+        if(code){
+          const secure=await sbSecureRpc("join_course",{p_code:code,p_password:null});
+          if(secure.missing)legacy=true;
+          else if(!secure.error&&secure.data&&(secure.data.status==="joined"||secure.data.status==="already_member")){
+            if(secure.data.course)sbMergeServerCourse(secure.data.course);
+            healed=true;
+          }else if(secure.error)console.error("[course-hydrate] membership self-heal failed:",secure.error);
+        }else{
+          /* No stored code: probe whether the secure RPC exists at all by
+             checking the cached-missing set from the list call above. */
+          legacy=!!(typeof SB_SECURE_MISSING!=="undefined"&&SB_SECURE_MISSING.list_my_courses);
+        }
+        if(legacy&&c&&c.sid){
+          try{
+            const r=await sbCall(SB.from("course_members").insert({course_id:c.sid,user_id:uid}));
+            if(r&&r.error&&String(r.error.code||"")!=="23505"&&!/duplicate|unique/i.test(String(r.error.message||"")))console.error("[course-hydrate] legacy membership self-heal failed:",r.error);
+            else healed=true;
+          }catch(he){console.error("[course-hydrate] legacy membership self-heal failed:",he);}
+        }
+        if(healed)srvIds.add(sid);
       }
     }
   }catch(e){}
@@ -14146,8 +14522,20 @@ async function qzFetch(sid,force){
   if(!force&&QZ_DATA[sid]&&(now-QZ_DATA[sid].t)<20000)return QZ_DATA[sid];
   const d={quizzes:[],results:[],profiles:{},t:now,loaded:false};
   QZ_DATA[sid]=d;
-  try{const r=await sbCall(SB.from("course_quizzes").select("*").eq("course_id",sid).order("created_at",{ascending:true}).limit(200));if(!r.error&&r.data){d.quizzes=r.data;d.loaded=true;}}catch(e){}
-  try{const r=await sbCall(SB.from("course_quiz_results").select("*").eq("course_id",sid).order("created_at",{ascending:false}).limit(2000));if(!r.error&&r.data)d.results=r.data;}catch(e){}
+  /* Secure fetch: questions arrive WITHOUT correct answers; results are
+     own-only for a student and full for the course teacher/owner. Direct
+     table reads are only the pre-fix fallback. */
+  const qSecure=await sbSecureRpc("get_course_quizzes",{p_course:sid});
+  const rSecure=qSecure.missing?{missing:true}:await sbSecureRpc("get_course_quiz_results",{p_course:sid});
+  if(!qSecure.missing&&!rSecure.missing){
+    if(!qSecure.error&&Array.isArray(qSecure.data)){d.quizzes=qSecure.data;d.loaded=true;}
+    else if(qSecure.error)console.error("[quiz-fetch] get_course_quizzes failed:",qSecure.error);
+    if(!rSecure.error&&Array.isArray(rSecure.data))d.results=rSecure.data;
+    else if(rSecure.error)console.error("[quiz-fetch] get_course_quiz_results failed:",rSecure.error);
+  }else{
+    try{const r=await sbCall(SB.from("course_quizzes").select("*").eq("course_id",sid).order("created_at",{ascending:true}).limit(200));if(!r.error&&r.data){d.quizzes=r.data;d.loaded=true;}}catch(e){}
+    try{const r=await sbCall(SB.from("course_quiz_results").select("*").eq("course_id",sid).order("created_at",{ascending:false}).limit(2000));if(!r.error&&r.data)d.results=r.data;}catch(e){}
+  }
   try{
     const uids=[...new Set(d.results.map(r=>r.user_id).filter(u=>u&&u!==SESSION.uid))];
     if(uids.length){
@@ -14236,8 +14624,13 @@ function qzRenderTcList(body,c,d){
   body.querySelectorAll("[data-qzdelok]").forEach(b=>{b.onclick=async()=>{
     const msg=document.getElementById("qzTcMsg");
     try{
-      const r=await sbCall(SB.from("course_quizzes").delete().eq("id",b.dataset.qzdelok));
-      if(r.error){if(msg)msg.textContent=sbErrText(r.error);return;}
+      const secure=await sbSecureRpc("delete_course_quiz",{p_quiz:b.dataset.qzdelok});
+      if(!secure.missing){
+        if(secure.error){if(msg)msg.textContent=sbErrText(secure.error);return;}
+      }else{
+        const r=await sbCall(SB.from("course_quizzes").delete().eq("id",b.dataset.qzdelok));
+        if(r.error){if(msg)msg.textContent=sbErrText(r.error);return;}
+      }
     }catch(e){if(msg)msg.textContent=sbErrText(e);return;}
     QZ_DEL_ARM=null;delete QZ_DATA[c.sid];qzRenderTcPanel();
   };});
@@ -14335,15 +14728,25 @@ async function qzSaveBuilder(body,c){
   const err=document.getElementById("qzBErr");const say=t=>{if(err)err.textContent=t;};
   const v=qzBuilderValidate(body);
   if(v.err){say(v.err);return;}
-  const row={course_id:c.sid,teacher_id:SESSION.uid,title:v.title,is_final:v.isFinal,questions:v.questions,duration_min:v.dur};
   sbBusy("qzBSave",true);
   try{
-    let r=await sbCall(SB.from("course_quizzes").insert(row));
-    if(r.error&&/duration_min/i.test(((r.error.message||"")+" "+(r.error.code||"")+" "+(r.error.details||"")))){
-      const bare={course_id:row.course_id,teacher_id:row.teacher_id,title:row.title,is_final:row.is_final,questions:row.questions};
-      r=await sbCall(SB.from("course_quizzes").insert(bare));
+    /* The server splits the answer key out of the questions before storing;
+       students only ever receive the sanitized question list. */
+    const secure=await sbSecureRpc("create_course_quiz",{
+      p_course:c.sid,p_title:v.title,p_is_final:v.isFinal,
+      p_questions:v.questions,p_duration_min:v.dur,p_max_attempts:null
+    });
+    if(!secure.missing){
+      if(secure.error){say(sbErrText(secure.error));return;}
+    }else{
+      const row={course_id:c.sid,teacher_id:SESSION.uid,title:v.title,is_final:v.isFinal,questions:v.questions,duration_min:v.dur};
+      let r=await sbCall(SB.from("course_quizzes").insert(row));
+      if(r.error&&/duration_min/i.test(((r.error.message||"")+" "+(r.error.code||"")+" "+(r.error.details||"")))){
+        const bare={course_id:row.course_id,teacher_id:row.teacher_id,title:row.title,is_final:row.is_final,questions:row.questions};
+        r=await sbCall(SB.from("course_quizzes").insert(bare));
+      }
+      if(r.error){say(sbErrText(r.error));return;}
     }
-    if(r.error){say(sbErrText(r.error));return;}
     delete QZ_DATA[c.sid];
     QZ_TC_VIEW="list";
     qzRenderTcPanel();
@@ -14447,7 +14850,7 @@ function qzTick(){
 function qzStartTake(c,q){
   if(!q||!Array.isArray(q.questions)||!q.questions.length)return;
   qzStopTimer();
-  QZ_TAKE={key:czKey(c),sid:c.sid,quiz:q,idx:0,answers:new Array(q.questions.length).fill(null),auto:false,submitted:false,armSubmit:false,deadline:q.duration_min?Date.now()+(+q.duration_min)*60000:0};
+  QZ_TAKE={key:czKey(c),sid:c.sid,quiz:q,idx:0,answers:new Array(q.questions.length).fill(null),auto:false,submitted:false,armSubmit:false,attemptId:(typeof sbEventId==="function"?sbEventId():"qz-"+Date.now()+"-"+Math.random().toString(36).slice(2)),deadline:q.duration_min?Date.now()+(+q.duration_min)*60000:0};
   qzRenderTake();
   const b=document.getElementById("csBody");
   if(b)try{b.scrollIntoView({behavior:"smooth",block:"start"});}catch(e){}
@@ -14492,15 +14895,32 @@ function qzRenderTake(){
 async function qzSubmitTake(){
   const tk=QZ_TAKE;if(!tk||tk.submitted)return;
   tk.submitted=true;qzStopTimer();
-  const q=tk.quiz;let score=0;
-  q.questions.forEach((qq,i)=>{if(tk.answers[i]===qq.correct)score++;});
-  let saved=true,saveErr=null;
-  try{
-    /* course_quiz_results has exactly: id, course_id, quiz_id, user_id,
-       score, total, created_at — insert those columns and nothing else. */
-    const r=await sbCall(SB.from("course_quiz_results").insert({course_id:tk.sid,quiz_id:q.id,user_id:SESSION.uid,score:score,total:q.questions.length}));
-    if(r.error){saved=false;saveErr=r.error;console.error("[quiz-result] course_quiz_results insert failed:",r.error);}
-  }catch(e){saved=false;saveErr=e;console.error("[quiz-result] course_quiz_results insert failed:",e);}
+  const q=tk.quiz;let score=null,saved=false,saveErr=null;
+  /* Server scoring: answers go up, the score and the correct answers come
+     back only after the attempt row is recorded. The attempt id makes a
+     retry idempotent instead of a second result. */
+  const secure=await sbSecureRpc("submit_course_quiz",{
+    p_quiz:q.id,p_answers:tk.answers,p_attempt_id:tk.attemptId||null
+  });
+  if(!secure.missing){
+    if(!secure.error&&secure.data&&typeof secure.data.score==="number"){
+      score=secure.data.score;saved=true;
+      const key=Array.isArray(secure.data.correct_answers)?secure.data.correct_answers:[];
+      q.questions.forEach((qq,i)=>{if(typeof key[i]==="number")qq.correct=key[i];});
+    }else{
+      saveErr=secure.error||new Error("quiz_submit_failed");
+      console.error("[quiz-result] submit_course_quiz failed:",saveErr);
+    }
+  }else{
+    /* Pre-fix server only: local scoring + direct result insert. */
+    score=0;
+    q.questions.forEach((qq,i)=>{if(tk.answers[i]===qq.correct)score++;});
+    saved=true;
+    try{
+      const r=await sbCall(SB.from("course_quiz_results").insert({course_id:tk.sid,quiz_id:q.id,user_id:SESSION.uid,score:score,total:q.questions.length}));
+      if(r.error){saved=false;saveErr=r.error;console.error("[quiz-result] legacy course_quiz_results insert failed:",r.error);}
+    }catch(e){saved=false;saveErr=e;console.error("[quiz-result] legacy course_quiz_results insert failed:",e);}
+  }
   if(saved)delete QZ_DATA[tk.sid];
   if(QZ_TAKE!==tk)return;
   qzRenderTakeResult(score,saved,saveErr);
@@ -14511,10 +14931,11 @@ function qzRenderTakeResult(score,saved,saveErr){
   body.innerHTML=`<div class="card">
     <h2 style="margin-top:0">${T("نتيجة الاختبار","Quiz result")}</h2>
     ${tk.auto?`<p><span class="chip l1">${T("انتهى الوقت — اتسلّم الاختبار تلقائيًا بإجاباتك الحالية","Time is up — the quiz was submitted automatically with your current answers")}</span></p>`:""}
-    <div class="qzscore"><b>${AR(score)} / ${AR(q.questions.length)}</b><span class="small">${T("درجتك","Your score")}</span></div>
+    <div class="qzscore"><b>${score==null?"—":AR(score)} / ${AR(q.questions.length)}</b><span class="small">${T("درجتك","Your score")}</span></div>
     ${saved?`<p class="small" style="text-align:center">${T("اتحفظت نتيجتك على السيرفر ووصلت لمعلمك.","Your result was saved on the server and sent to your teacher.")}</p>`:`<p class="small" style="text-align:center;color:var(--red);font-weight:700">${T("تعذّر حفظ النتيجة على السيرفر: ","Could not save the result on the server: ")}${escHTML(sbErrText(saveErr))}</p>`}
-    <h3 style="margin-top:16px">${T("مراجعة إجاباتك","Review your answers")}</h3>
+    ${q.questions.some(qq=>typeof qq.correct==="number")?`<h3 style="margin-top:16px">${T("مراجعة إجاباتك","Review your answers")}</h3>`:""}
     ${safeMap(q.questions,(qq,i)=>{
+      if(typeof qq.correct!=="number")return "";
       const mine=tk.answers[i];
       return `<div class="qzrev"><p style="margin:0"><b>${AR(i+1)}. ${escHTML(qq.q||"")}</b></p>
         ${(qq.choices||[]).map((ch,j)=>{
@@ -15568,22 +15989,29 @@ function tcShowMode(mode){
     if(!title){say(T("اكتب عنوان الكورس أولًا.","Write the course title first."));return;}
     if(pw&&pw.length<4){say(T("كلمة سر الكورس لازم تكون ٤ أحرف على الأقل — أو سيبها فاضية لكورس بالكود بس.","The course password must be at least 4 characters — or leave it empty for a code-only course."));return;}
     const a=curAccount();if(!a)return;
-    if(cc.dataset.busy)return;cc.dataset.busy="1";setTimeout(()=>{delete cc.dataset.busy;},1500);
-    const c={id:Date.now(),title:title,exps:[],by:a.email,byName:(LANG==="en"?(a.nameEn||a.name):a.name)||a.email,code:czGenCode(),passH:"",passSalt:"",type:"custom",org:org,desc:desc,certLogo:certLogo,certTpl:tcCertTplSel,certSign:certSign};
+    if(cc.dataset.busy)return;cc.dataset.busy="1";
+    const c={id:Date.now(),title:title,exps:[],by:a.email,byName:(LANG==="en"?(a.nameEn||a.name):a.name)||a.email,code:czGenCode(),passH:"",passSalt:"",hasPassword:!!pw,type:"custom",org:org,desc:desc,certLogo:certLogo,certTpl:tcCertTplSel,certSign:certSign};
     if(pw){c.passSalt=c.code;c.passH=czHash(pw+"|"+c.passSalt);}
     myCourses().push(c);
     ["tcOrg","tcCTitle","tcCDesc","tcCPass","tcCertLogo","tcCertSign"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
     tcCertTplSel="orbita-classic";tplBtns().forEach(x=>x.classList.toggle("on",x.dataset.tcpl==="orbita-classic"));
-    say(T("اتعمل الكورس المتكامل بكود الانضمام ","Integrated course created with join code ")+c.code+T(" — منشئ المحاضرات مفتوح لك تحت على طول."," — the lesson builder is open for you below."));
     try{renderTcMine();}catch(e){}
     try{czZone();}catch(e){}
+    say(T("بنعمل الكورس المتكامل على السيرفر…","Creating the integrated course on the server…"));
     if(lsOnline()){
-      try{
-        const r=await sbCall(SB.from("courses").insert({teacher_id:SESSION.uid,title:c.title,exp_ids:[],course_type:"custom",org_name:c.org,description:c.desc||null,cert_logo_url:c.certLogo||null,cert_template:c.certTpl||"orbita-classic",cert_signatory:c.certSign||null}).select());
-        if(!r.error&&r.data&&r.data[0]){c.sid=r.data[0].id;try{czSyncServerFields(c);}catch(e){}}
-        else if(r.error)console.error("[org-course] courses insert failed:",r.error);
-      }catch(e){console.error("[org-course] courses insert failed:",e);}
+      let created={ok:false};
+      try{created=await czCreateServerCourse(c,pw||null,null);}catch(e){created={ok:false,error:e};}
+      if(!created.ok){
+        const cs2=myCourses();const i=cs2.indexOf(c);if(i>=0)cs2.splice(i,1);
+        delete cc.dataset.busy;
+        try{renderTcMine();czZone();}catch(e){}
+        say(T("ما اتعملش الكورس على السيرفر — راجع اتصالك وحاول تاني.","The course was not created on the server — check your connection and try again."));
+        return;
+      }
     }
+    delete cc.dataset.busy;
+    say(T("اتعمل الكورس المتكامل بكود الانضمام ","Integrated course created with join code ")+(c.code||"")+T(" — منشئ المحاضرات مفتوح لك تحت على طول."," — the lesson builder is open for you below."));
+    try{renderTcMine();czZone();}catch(e){}
     lsOpenPanel(czKey(c));
   };
 })();
@@ -16000,7 +16428,7 @@ function lsRenderCustomCourse(c){
      <div class="row between"><h2 style="margin:0">${escHTML(c.title||"")}</h2><span class="chip l1">${T("كورس متكامل","Integrated course")}</span></div>
      ${c.org?`<p style="margin-top:6px"><b>${T("تقديم:","Presented by:")} ${escHTML(c.org)}</b></p>`:`<p class="small" style="margin-top:6px">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}</p>`}
      ${c.desc?`<p style="margin-top:6px;line-height:1.85">${escHTML(c.desc)}</p>`:""}
-     <p class="small" style="margin-top:6px">${c.passH?`<span class="chip l1">${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}</p>
+     <p class="small" style="margin-top:6px">${czHasPassword(c)?`<span class="chip l1">${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}</p>
      ${mine?`<p class="small" style="margin-top:10px">${T("كود الانضمام اللي تبعته لطلابك:","The join code you send your students:")}</p><div class="czcoderow"><div class="czcode">${escHTML(c.code||"—")}</div><button class="btn sm" data-czcopy="${escHTML(c.code||"")}">${T("نسخ الكود","Copy code")}</button></div><button class="btn block" id="csManage2" style="margin-top:8px">${T("إدارة الكورس في مساحة المنظمات","Manage the course in the Organizations workspace")}</button><button class="btn block" id="csLessons2" style="margin-top:8px">${T("محاضرات الكورس وتقدم الطلاب","Course lectures & student progress")}</button>`:""}
      <div id="csCustomMain" style="margin-top:14px"><p class="small">${T("جارٍ تحميل محاضرات الكورس…","Loading the course lectures…")}</p></div>
    </div>`;
@@ -17152,7 +17580,7 @@ function jcRenderPreview(){
   const c=JC_FOUND;
   if(!c){pv.innerHTML="";if(pw)pw.style.display="none";if(jb)jb.style.display="none";return;}
   const custom=c.type==="custom";
-  const joined=(typeof czEnrolled==="function")&&czEnrolled(czKey(c));
+  const joined=c._isMember===true||((typeof czEnrolled==="function")&&czEnrolled(czKey(c)));
   const mine=(typeof czMine==="function")&&czMine(c);
   /* a course WITH an organization leads with it — the org is the prominent
      identity of the course; the teacher stays as a secondary line. Only a
@@ -17161,25 +17589,43 @@ function jcRenderPreview(){
     ?`<p style="margin-top:4px"><b>🏛 ${escHTML(c.org)}</b></p><p class="small" style="margin-top:2px">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}</p>`
     :`<p class="small" style="margin-top:4px">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}</p>`;
   pv.innerHTML=`<div style="border:1px solid var(--teal);border-radius:12px;padding:12px;background:var(--surface2)">
-    <div class="row between"><b>${escHTML(c.title||"")}</b>${custom?`<span class="chip l1">${T("كورس متكامل","Integrated course")}</span>`:`<span class="chip l0">${AR((c.exps||[]).length)} ${T("تجربة","experiments")}</span>`}</div>
+    <div class="row between"><b>${escHTML(c.title||"")}</b>${custom?`<span class="chip l1">${T("كورس متكامل","Integrated course")}</span>`:`<span class="chip l0">${AR(typeof c.expCount==="number"?c.expCount:(c.exps||[]).length)} ${T("تجربة","experiments")}</span>`}</div>
     ${byline}
     ${c.desc?`<p class="small" style="margin-top:4px">${escHTML(c.desc)}</p>`:""}
-    <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${c.passH?`<span class="chip l1">🔒 ${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}${(typeof econChip==="function")?econChip(c):""}${joined?`<span class="chip l0">✓ ${T("منضم","Joined")}</span>`:mine?`<span class="chip l0">${T("ده كورسك","Your course")}</span>`:""}</div>
+    <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${czHasPassword(c)?`<span class="chip l1">🔒 ${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}${(typeof econChip==="function")?econChip(c):""}${joined?`<span class="chip l0">✓ ${T("منضم","Joined")}</span>`:mine?`<span class="chip l0">${T("ده كورسك","Your course")}</span>`:""}</div>
   </div>`;
-  if(pw)pw.style.display=c.passH?"":"none";
+  if(pw)pw.style.display=czHasPassword(c)?"":"none";
   if(jb)jb.style.display="";
 }
-function jcDoSearch(){
+async function jcDoSearch(){
   const codeEl=document.getElementById("jcCode"),msg=document.getElementById("jcMsg");
   const say=t=>{if(msg)msg.textContent=t;};
   const code=((codeEl&&codeEl.value)||"").trim().toUpperCase();
   JC_FOUND=null;jcRenderPreview();
   if(!((typeof SESSION!=="undefined")&&(SESSION.mode==="user"||SESSION.mode==="owner"))){say(T("البحث والانضمام محتاجين حساب مسجل — الزائر ما بيتحفظلوش تقدم.","Searching and joining need a registered account — guest progress is not saved."));return;}
   if(!code){say(T("اكتب كود الكورس الأول.","Enter the course code first."));return;}
+  /* Secure preview: the server answers with title/teacher/org/price and
+     whether a password exists — never the code list, hash or salt. Local
+     catalog search is only the pre-fix fallback. */
+  if(typeof sbServerSession==="function"&&sbServerSession()){
+    say(T("بندور على الكورس…","Searching for the course…"));
+    const secure=await sbSecureRpc("lookup_course_by_code",{p_code:code});
+    if(!secure.missing){
+      if(secure.error){
+        const m=String((secure.error&&secure.error.message)||secure.error||"");
+        say(/rate_limited/i.test(m)
+          ?T("محاولات بحث كتير في وقت قصير — استنى شوية وحاول تاني.","Too many searches in a short time — wait a little and try again.")
+          :T("ما قدرناش ندور على الكورس — راجع اتصالك وحاول تاني.","We could not search for the course — check your connection and try again."));
+        return;
+      }
+      if(!secure.data){say(T("الكود ده مش موجود — راجعه مع معلمك وحاول تاني.","That code was not found — check it with your teacher and try again."));return;}
+      const preview=sbCourseObject(secure.data,{});
+      preview._previewCode=code;
+      JC_FOUND=preview;say("");jcRenderPreview();return;
+    }
+  }
   if(typeof czEnsureCodes==="function")czEnsureCodes();
   const c=(typeof czByCode==="function")?czByCode(code):null;
-  /* course join codes are NOT invite codes: any string may be searched, and
-     a miss simply means the code was not found — no format claims, ever */
   if(!c){say(T("الكود ده مش موجود — راجعه مع معلمك وحاول تاني.","That code was not found — check it with your teacher and try again."));return;}
   JC_FOUND=c;say("");jcRenderPreview();
 }
@@ -70644,8 +71090,14 @@ qzSaveBuilder=async function(body,c){
     const fresh=(d.quizzes||[]).filter(function(q){return !before[q.id]&&q.title===title;});
     const q=fresh[fresh.length-1];
     if(!q)return;
-    const r=await sbCall(SB.from("course_quizzes").update({max_attempts:att}).eq("id",q.id));
-    if(r&&r.error){console.error("[org-quiz] max_attempts save failed:",r.error);if(typeof toast==="function")toast(T("اتحفظ الاختبار، بس حد المحاولات ما اتحفظش على السيرفر.","The quiz was saved, but the attempt limit was not stored on the server."));}
+    const secure=await sbSecureRpc("set_course_quiz_max_attempts",{p_quiz:q.id,p_max_attempts:att});
+    let failed=false;
+    if(!secure.missing)failed=!!secure.error;
+    else{
+      const r=await sbCall(SB.from("course_quizzes").update({max_attempts:att}).eq("id",q.id));
+      failed=!!(r&&r.error);
+    }
+    if(failed){console.error("[org-quiz] max_attempts save failed");if(typeof toast==="function")toast(T("اتحفظ الاختبار، بس حد المحاولات ما اتحفظش على السيرفر.","The quiz was saved, but the attempt limit was not stored on the server."));}
     else{delete QZ_DATA[c.sid];if(typeof toast==="function")toast(T("اتحفظ الاختبار بحد محاولات: ","Quiz saved with an attempt limit of ")+AR(att));}
   }catch(e){console.error("[org-quiz] max_attempts save failed:",e);}
 };
@@ -70684,6 +71136,7 @@ qzRenderTakeResult=function(score,saved,saveErr){
   try{
     const tk=QZ_TAKE;if(!tk)return;
     const q=tk.quiz,total=q.questions.length,wrong=[];
+    if(score==null||!q.questions.every(function(qq){return typeof qq.correct==="number";}))return;
     q.questions.forEach(function(qq,i){if(tk.answers[i]!==qq.correct)wrong.push(i+1);});
     const sc=document.querySelector("#csBody .qzscore");if(!sc||$id("orgQzSummary"))return;
     const div=document.createElement("div");div.id="orgQzSummary";div.className="orgqzsum";
@@ -71322,7 +71775,7 @@ lsOpenPanel=function(key){
     const c=key?czByKey(key):null;
     if(c&&c.type==="custom"&&Math.abs(Date.now()-(+c.id||0))<20000){
       c.orgLogo=ORG_PENDING_LOGO;
-      if(onServer()&&c.sid)sbCall(SB.from("courses").update({org_logo_url:ORG_PENDING_LOGO}).eq("id",c.sid)).catch(function(){});
+      if(onServer()&&c.sid&&typeof czSyncServerFields==="function")czSyncServerFields(c);
     }
     ORG_PENDING_LOGO="";
   }catch(e){}
@@ -71997,8 +72450,14 @@ async function dtLoadCounts(){
     if(r&&!r.error&&Array.isArray(r.data)){var n=0;r.data.forEach(function(x){if(x.updated_at&&localDayNum(new Date(x.updated_at).getTime())===today)n++;});DT.lessonsToday=n;}
   }catch(e){}
   try{
-    var q=await sbCall(SB.from("course_quiz_results").select("created_at").eq("user_id",SESSION.uid).order("created_at",{ascending:false}).limit(100));
-    if(q&&!q.error&&Array.isArray(q.data)){var m=0;q.data.forEach(function(x){if(x.created_at&&localDayNum(new Date(x.created_at).getTime())===today)m++;});DT.testsToday=m;}
+    var rows=null;
+    var secure=await sbSecureRpc("my_course_quiz_result_dates",{});
+    if(!secure.missing&&!secure.error&&Array.isArray(secure.data))rows=secure.data;
+    else if(secure.missing){
+      var q=await sbCall(SB.from("course_quiz_results").select("created_at").eq("user_id",SESSION.uid).order("created_at",{ascending:false}).limit(100));
+      if(q&&!q.error&&Array.isArray(q.data))rows=q.data;
+    }
+    if(rows){var m=0;rows.forEach(function(x){var ts=(x&&x.created_at)||x;if(ts&&localDayNum(new Date(ts).getTime())===today)m++;});DT.testsToday=m;}
   }catch(e){}
   DT.countsAt=Date.now();
 }
