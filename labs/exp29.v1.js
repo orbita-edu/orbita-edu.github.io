@@ -123,11 +123,11 @@ function scene(b,sm,st){
     sub:T("المقاومة الحامية 47 Ω · حد التيار 40 mA","Protective resistor 47 Ω · limit 40 mA")});
   s+=EK.meterAnalog({p:"e29",x:286,y:20,w:186,h:150,value:st.Vd,max:3,
     label:T("الفولتميتر عبر الدايود","VOLTMETER ACROSS DIODE"),
-    sub:"Vd = "+st.Vd.toFixed(2)+" V · 0–3 V",
+    sub:"0-3 V · least count 0.05 V",
     fmt:function(v){return v.toFixed(1);}});
   s+=EK.meterAnalog({p:"e29",x:502,y:20,w:186,h:150,value:st.I,max:50,
     label:T("الأميتر على التوالي","AMMETER IN SERIES"),
-    sub:"I = "+st.I.toFixed(1)+" mA · 0–50 mA"});
+    sub:"0-50 mA · least count 1 mA"});
   /* circuit board with diode and protective resistor */
   s+=EK.board({p:"e29",x:196,y:196,w:470,h:118});
   s+=EK.cable({x1:150,y1:322,x2:246,y2:252,sag:18,col:"#a34a38"});
@@ -195,8 +195,8 @@ var spec={
  recLabel:function(b,sm,st){
    return T("تسجيل نقطة عند Vs = "+st.Vs.toFixed(2)+" V","Record the point at Vs = "+st.Vs.toFixed(2)+" V");},
  readout:function(b,sm,st){
-   return "Vs = "+st.Vs.toFixed(2)+" V · Vd = "+st.Vd.toFixed(2)
-     +" V · I = "+st.I.toFixed(1)+" mA";},
+   return "Vs = "+st.Vs.toFixed(2)+" V · "
+     +(st.pol>0?"FORWARD":"REVERSE");},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -210,13 +210,13 @@ var spec={
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو سجّل نقاطًا أخرى لتقوية المماس.",
        "Open the graph and extraction panel and press the finish button, or record more points to strengthen the tangent.");
    }else if(st.pol<0){
-     step=T("الخطوة: ","Step: ")+id+T(": القطبية عكسية عند Vs = "+st.Vs.toFixed(2)+" V والتيار "+st.I.toFixed(1)+" mA، فالدايود يحجب.",
-       ": reverse polarity at Vs = "+st.Vs.toFixed(2)+" V with current "+st.I.toFixed(1)+" mA, so the diode blocks.");
+     step=T("الخطوة: ","Step: ")+id+T(": القطبية عكسية عند Vs = "+st.Vs.toFixed(2)+" V، فالدايود يحجب والتيار شبه معدوم على الأميتر.",
+       ": reverse polarity at Vs = "+st.Vs.toFixed(2)+" V, so the diode blocks and the ammeter shows almost no current.");
      next=T("سجّل الصف العكسي، ثم المس وسادة القطبية للعودة إلى الأمامي وواصل الخاصية.",
        "Record the reverse row, then tap the polarity pad to return to forward and continue the characteristic.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": جهد المصدر "+st.Vs.toFixed(2)+" V وجهد الدايود "+st.Vd.toFixed(2)+" V والتيار "+st.I.toFixed(1)+" mA.",
-       ": supply "+st.Vs.toFixed(2)+" V, diode voltage "+st.Vd.toFixed(2)+" V and current "+st.I.toFixed(1)+" mA.");
+     step=T("الخطوة: ","Step: ")+id+T(": جهد المصدر "+st.Vs.toFixed(2)+" V. اقرأ جهد الدايود والتيار من العدادين بنفسك.",
+       ": supply "+st.Vs.toFixed(2)+" V. Read the diode voltage and current from the two meters yourself.");
      next=st.I<=1
        ?T("أنت تحت الركبة: سجّل النقطة ثم ارفع المصدر بخطوات دقيقة 0.05 V حتى يبدأ التيار في الصعود.",
          "You are below the knee: record the point, then raise the supply in fine 0.05 V steps until the current begins to rise.")
@@ -227,7 +227,17 @@ var spec={
  },
  hint0:function(){return T("اسحب بكرة المصدر بيدك وارفع الجهد بخطوات دقيقة من الصفر، وسجّل التيار وجهد الدايود عند كل درجة حتى يكتمل الفرع الحاد، ثم اعكس القطبية وسجّل صفًا عكسيًا.",
    "Drag the supply knob by hand and raise the voltage in fine steps from zero, recording the current and diode voltage at every step until the steep branch is complete, then reverse the polarity and record a reverse row.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(st.Vs<=0||st.I>ILIM)return null;
+   return[{title:T("جهد الدايود من الفولتميتر","Diode voltage from the voltmeter"),
+     unit:"V",min:0,max:3,
+     hint:T("اقرأ إبرة الفولتميتر عبر الدايود واكتبها كما تراها.",
+       "Read the voltmeter needle across the diode and type it as you see it.")},
+    {title:T("التيار من الأميتر","Current from the ammeter"),
+     unit:"mA",min:0,max:50,
+     hint:T("اقرأ إبرة الأميتر على التوالي واكتبها كما تراها.",
+       "Read the series ammeter needle and type it as you see it.")}];},
+ record:function(b,sm,st,api,vals){
    if(st.Vs<=0)return{refuse:T("التسجيل مرفوض الآن: جهد المصدر صفر فلا نقطة خاصية تُقاس. ارفع المصدر ببكرته أولًا ثم سجّل.",
      "Recording refused now: the supply voltage is zero, so there is no characteristic point to measure. Raise the supply with its knob first, then record.")};
    if(st.I>ILIM)return{refuse:T("التسجيل مرفوض الآن: التيار تجاوز حد 40 mA المعلن للدايود. اخفض جهد المصدر قبل التسجيل.",
@@ -235,7 +245,7 @@ var spec={
    var cause=null;
    if(sm.rows.some(function(r){return r.counted&&r.pol===st.pol
        &&Math.abs(r.Vs-st.Vs)<1e-9;}))cause="repeat";
-   return{row:{Vs:st.Vs,Vd:st.Vd,I:st.I,pol:st.pol,
+   return{row:{Vs:st.Vs,Vd:vals[0],I:vals[1],pol:st.pol,
      counted:!cause,cause:cause}};
  },
  countedText:function(row,ex){

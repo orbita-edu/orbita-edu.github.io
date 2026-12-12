@@ -413,7 +413,18 @@ var spec={
  hint0:function(b,sm){
    return T("أنت في "+T(sm.nameAr,sm.nameEn)+": حرّك الأداة بيدك على الهدف الأول واقرأ تدريجها بعينك ثم سجّل، وبدّل المحطات من قائمة العينات في الدوك.",
      "You are at "+sm.nameEn+": move the instrument by hand over the first object, read its scale with your eye, then record, and switch stations from the dock sample popover.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   var m=st.m;
+   if(st.done>=3)return null;
+   if(sm.key==="balance"&&!m.placed)return null;
+   if(sm.key==="thermo"&&!m.immersed)return null;
+   if(sm.key==="cyl"&&!m.dropped)return null;
+   if(sm.key==="watch"&&(!m.releasedAt||!m.watchStop))return null;
+   return[{title:T("قراءة "+sm.nameAr,"Reading · "+sm.nameEn),
+     unit:sm.unit,min:0,max:sm.yMax,
+     hint:T("اقرأ التدريج أو العرض بنفسك واكتب القراءة كما تراها، بأقل تدريج "+sm.lc+".",
+       "Read the scale or display yourself and type the reading as you see it, to the least count "+sm.lc+".")}];},
+ record:function(b,sm,st,api,vals){
    var m=st.m,t=st.trueV,cause=null;
    if(st.done>=3)return{refuse:T("التسجيل مرفوض الآن: هذه المحطة كاملة بأهدافها الثلاثة. بدّل المحطة من قائمة العينات في الدوك.",
      "Recording refused now: this station is complete with its three objects. Switch stations from the dock sample popover.")};
@@ -438,7 +449,7 @@ var spec={
        &&!st.settled)cause="unsettled";
    else if(sm.key==="watch"&&m.watchStop<m.releasedAt+t*1000-120)
      cause="early";
-   var row={obj:st.obj,reading:st.reading,dec:sm.dec,unit:sm.unit,
+   var row={obj:st.obj,reading:vals[0],dec:sm.dec,unit:sm.unit,
      counted:!cause,cause:cause};
    return{row:row};
  },

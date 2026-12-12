@@ -141,7 +141,7 @@ function scene(b,sm,st){
     label:T("لمبة الخرج","OUTPUT LAMP")});
   s+=EK.meterAnalog({p:"e30",x:330,y:18,w:180,h:146,value:st.vout,max:15,
     label:T("فولتميتر الخرج","OUTPUT VOLTMETER"),
-    sub:"Y = "+st.vout.toFixed(1)+" V · 0–15 V",
+    sub:"0-15 V · least count 0.5 V",
     fmt:function(v){return v.toFixed(0);}});
   /* sealed gate box on the board */
   s+=EK.board({p:"e30",x:250,y:196,w:420,h:140});
@@ -246,7 +246,7 @@ var spec={
      :T("تسجيل Vout عند Vin = "+st.Vin.toFixed(1)+" V","Record Vout at Vin = "+st.Vin.toFixed(1)+" V");},
  readout:function(b,sm,st){
    return "A = "+st.A+" · B = "+st.B+" · Vin = "+st.Vin.toFixed(1)
-     +" V · Y = "+st.vout.toFixed(1)+" V";},
+     +" V";},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -262,16 +262,16 @@ var spec={
      step=T("الخطوة: ","Step: ")+id+T(": الجدول والتسمية ومنحنى النقل كاملة وجهد العتبة جاهز."," : the table, naming and transfer curve are complete and the threshold voltage is ready.");
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
    }else if(st.stage===1){
-     step=T("الخطوة: ","Step: ")+id+T(": المرحلة الأولى، الدخلان A = "+st.A+" وB = "+st.B+" والخرج Y = "+st.out+" بجهد "+st.vout.toFixed(1)+" V.",
-       ": stage one, inputs A = "+st.A+" and B = "+st.B+" with output Y = "+st.out+" at "+st.vout.toFixed(1)+" V.");
+     step=T("الخطوة: ","Step: ")+id+T(": المرحلة الأولى، الدخلان A = "+st.A+" وB = "+st.B+". انظر إلى لمبة الخرج وعرضه واكتب الحالة بنفسك.",
+       ": stage one, inputs A = "+st.A+" and B = "+st.B+". Look at the output lamp and display and type the state yourself.");
      next=ex.gates.truth>=4
        ?T("جدولك كامل: سمِّ البوابة من القائمة الجانبية ثم انتقل إلى مرحلة منحنى النقل.",
          "Your table is complete: name the gate from the side menu, then move to the transfer curve stage.")
        :T("سجّل التركيبة ثم اقلب المفتاحين بلمسهما إلى تركيبة لم تجسّها بعد حتى تكتمل الأربع.",
          "Record the combination, then flip the switches by tapping them to a combination you have not probed yet, until all four are done.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": المرحلة الثانية، جهد الدخل أ "+st.Vin.toFixed(1)+" V والدخل B ثابت "+st.B+" وجهد الخرج "+st.vout.toFixed(1)+" V.",
-       ": stage two, input A voltage "+st.Vin.toFixed(1)+" V with input B held "+st.B+" and output voltage "+st.vout.toFixed(1)+" V.");
+     step=T("الخطوة: ","Step: ")+id+T(": المرحلة الثانية، جهد الدخل أ "+st.Vin.toFixed(1)+" V والدخل B ثابت "+st.B+". اقرأ جهد الخرج من العرض بنفسك.",
+       ": stage two, input A voltage "+st.Vin.toFixed(1)+" V with input B held "+st.B+". Read the output voltage from the display yourself.");
      next=T("سجّل النقطة ثم اسحب بكرة المسح خطوة 0.5 V حتى تسع نقاط من جهد واطٍ إلى عالٍ، وإن بقي الخرج ثابتًا فاقلب B فهو يثبّت الخرج.",
        "Record the point, then drag the sweep knob in 0.5 V steps up to nine points from a low to a high voltage, and if the output stays fixed, flip B, for it is fixing the output.");
    }
@@ -279,20 +279,30 @@ var spec={
  },
  hint0:function(){return T("اقلب مفتاحي الدخل بلمسهما وسجّل التركيبات الأربع لبناء جدول الحقيقة، وسمِّ البوابة، ثم امسح جهد الدخل أ بالبكرة لاستخراج جهد العتبة.",
    "Flip the input switches by tapping them and record the four combinations to build the truth table, name the gate, then sweep input A's voltage with the knob to extract the threshold voltage.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(!st.power)return null;
+   if(st.stage===1)return[{title:T("حالة الخرج من اللمبة والعرض","Output state from the lamp and display"),
+     unit:"0/1",min:0,max:1,
+     hint:T("انظر إلى لمبة الخرج وعرض جهد الخرج واكتب الحالة: 0 أو 1.",
+       "Look at the output lamp and the output voltage display and type the state: 0 or 1.")}];
+   return[{title:T("جهد الخرج من الفولتميتر والعرض","Output voltage from the voltmeter and display"),
+     unit:"V",min:0,max:5,
+     hint:T("اقرأ جهد الخرج على العرض واكتبه كما تراه.",
+       "Read the output voltage on the display and type it as you see it.")}];},
+ record:function(b,sm,st,api,vals){
    if(!st.power)return{refuse:T("التسجيل مرفوض الآن: قدرة المنصة مقطوعة فلا خرج يُجسّ ولا جهد يُقاس. شغّل القدرة أولًا ثم سجّل.",
      "Recording refused now: the bench power is off, so there is no output to probe and no voltage to measure. Switch the power on first, then record.")};
    var cause=null,row;
    if(st.stage===1){
      if(sm.rows.some(function(r){return r.counted&&r.kind==="truth"
          &&r.A===st.A&&r.B===st.B;}))cause="repeat";
-     row={kind:"truth",A:st.A,B:st.B,out:st.out,
+     row={kind:"truth",A:st.A,B:st.B,out:Math.round(vals[0]),
        counted:!cause,cause:cause};
    }else{
      if(!bEnables(sm.gate,st.B))cause="bfixed";
      else if(sm.rows.some(function(r){return r.counted&&r.kind==="sweep"
          &&Math.abs(r.Vin-st.Vin)<1e-9;}))cause="repeat";
-     row={kind:"sweep",B:st.B,Vin:st.Vin,Vout:st.vout,
+     row={kind:"sweep",B:st.B,Vin:st.Vin,Vout:vals[0],
        counted:!cause,cause:cause};
    }
    return{row:row};

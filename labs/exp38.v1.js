@@ -124,10 +124,10 @@ function scene(b,sm,st){
       :T("تيار القاعدة ثابت ","Base current fixed ")+sm.Ib2+" µA"});
   s+=EK.meterAnalog({p:"e38",x:286,y:18,w:186,h:150,value:st.Ic,max:50,
     label:T("أميتر المجمع","COLLECTOR AMMETER"),
-    sub:"Ic = "+st.Ic.toFixed(1)+" mA · 0–50 mA"});
+    sub:"0-50 mA · least count 1 mA"});
   s+=EK.meterAnalog({p:"e38",x:502,y:18,w:186,h:150,value:st.Vce,max:15,
     label:T("فولتميتر المجمع-الباعث","Vce VOLTMETER"),
-    sub:"Vce = "+st.Vce.toFixed(1)+" V · 0–15 V",
+    sub:"0-15 V · least count 0.5 V",
     fmt:function(v){return v.toFixed(0);}});
   /* component board, transistor, base plug */
   s+=EK.board({p:"e38",x:216,y:196,w:452,h:128});
@@ -213,8 +213,7 @@ var spec={
      ?T("تسجيل Ic عند Ib = "+st.Ib+" µA","Record Ic at Ib = "+st.Ib+" uA")
      :T("تسجيل Ic عند Vce = "+st.Vce.toFixed(1)+" V","Record Ic at Vce = "+st.Vce.toFixed(1)+" V");},
  readout:function(b,sm,st){
-   return "Ib = "+st.Ib+" µA · Vce = "+st.Vce.toFixed(1)
-     +" V · Ic = "+st.Ic.toFixed(1)+" mA";},
+   return "Ib = "+st.Ib+" uA · stage "+st.stage;},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -222,21 +221,21 @@ var spec={
      +T(" · جهود مجمع "," · collector voltages ")+ex.gates.s2+"/6.";
    var step,next;
    if(!st.baseOn){
-     step=T("الخطوة: ","Step: ")+id+T(": فيشة القاعدة مرفوعة فالقاعدة مفتوحة وتيار المجمع تسريب "+st.Ic.toFixed(1)+" mA فقط، والتسجيل مرفوض الآن.",
-       ": the base plug is lifted, so the base is open and the collector current is only the "+st.Ic.toFixed(1)+" mA leakage, and recording is refused now.");
+     step=T("الخطوة: ","Step: ")+id+T(": فيشة القاعدة مرفوعة فالقاعدة مفتوحة وتيار المجمع تسريب فقط، والتسجيل مرفوض الآن.",
+       ": the base plug is lifted, so the base is open and the collector current is only leakage, and recording is refused now.");
      next=T("المس الفيشة لتوصيلها في مقبسها ثم واصل القياس.","Tap the plug to seat it in its socket, then continue measuring.");
    }else if(ex.ok){
      step=T("الخطوة: ","Step: ")+id+T(": المرحلتان كاملتان وكسب التيار جاهز."," : both stages are complete and the current gain is ready.");
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو سجّل إعدادات أخرى لتقوية الخط.",
        "Open the graph and extraction panel and press the finish button, or record more settings to strengthen the line.");
    }else if(st.stage===1){
-     step=T("الخطوة: ","Step: ")+id+T(": المرحلة الأولى، تيار القاعدة "+st.Ib+" µA وتيار المجمع "+st.Ic.toFixed(1)+" mA عند مصدر مجمع 10 V.",
-       ": stage one, base current "+st.Ib+" uA and collector current "+st.Ic.toFixed(1)+" mA at the 10 V collector supply.");
+     step=T("الخطوة: ","Step: ")+id+T(": المرحلة الأولى، تيار القاعدة "+st.Ib+" µA عند مصدر مجمع 10 V. اقرأ تيار المجمع من الأميتر بنفسك.",
+       ": stage one, base current "+st.Ib+" uA at the 10 V collector supply. Read the collector current from the ammeter yourself.");
      next=T("سجّل النقطة ثم درّج تيار القاعدة بالبكرة حتى ست درجات متباعدة على الأقل، وبعدها انتقل إلى مرحلة الخرج.",
        "Record the point, then step the base current with the knob to at least six well-spread settings, and afterwards move to the output stage.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": المرحلة الثانية، تيار القاعدة ثابت "+sm.Ib2+" µA وجهد المجمع "+st.Vce.toFixed(1)+" V وتيار المجمع "+st.Ic.toFixed(1)+" mA.",
-       ": stage two, base current fixed at "+sm.Ib2+" uA, collector voltage "+st.Vce.toFixed(1)+" V and collector current "+st.Ic.toFixed(1)+" mA.");
+     step=T("الخطوة: ","Step: ")+id+T(": المرحلة الثانية، تيار القاعدة ثابت "+sm.Ib2+" µA. اقرأ جهد المجمع وتياره من العدادين بنفسك.",
+       ": stage two, base current fixed at "+sm.Ib2+" uA. Read the collector voltage and current from the two meters yourself.");
      next=T("سجّل النقطة ثم امسح جهد المجمع بالبكرة مارًا بالركبة 1.0 V بالضبط حتى 8 V فأكثر.",
        "Record the point, then sweep the collector voltage with the knob through exactly the 1.0 V knee up to 8 V or more.");
    }
@@ -244,14 +243,27 @@ var spec={
  },
  hint0:function(){return T("اسحب البكرة بيدك لتدريج تيار القاعدة وسجّل تيار المجمع عند كل درجة، ثم انتقل إلى مرحلة الخرج وامسح جهد المجمع مارًا بالركبة.",
    "Drag the knob by hand to step the base current and record the collector current at every step, then move to the output stage and sweep the collector voltage through the knee.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(!st.baseOn)return null;
+   var ic={title:T("تيار المجمع من الأميتر","Collector current from the ammeter"),
+     unit:"mA",min:0,max:50,
+     hint:T("اقرأ إبرة أميتر المجمع واكتبها كما تراها.",
+       "Read the collector ammeter needle and type it as you see it.")};
+   if(st.stage===1)return[ic];
+   return[{title:T("جهد المجمع-الباعث من الفولتميتر","Collector-emitter voltage from the voltmeter"),
+     unit:"V",min:0,max:15,
+     hint:T("اقرأ إبرة فولتميتر Vce واكتبها كما تراها.",
+       "Read the Vce voltmeter needle and type it as you see it.")},ic];},
+ record:function(b,sm,st,api,vals){
    if(!st.baseOn)return{refuse:T("التسجيل مرفوض الآن: فيشة القاعدة مرفوعة فالقاعدة مفتوحة ولا خاصية تُقاس، وتيار المجمع تسريب فقط. وصّل الفيشة في مقبسها أولًا ثم سجّل.",
      "Recording refused now: the base plug is lifted, so the base is open and there is no characteristic to measure, only leakage collector current. Seat the plug in its socket first, then record.")};
    var cause=null;
    if(sm.rows.some(function(r){return r.counted&&r.stage===st.stage
        &&(st.stage===1?r.Ib===st.Ib:Math.abs(r.Vce-st.Vce)<1e-9);}))
      cause="repeat";
-   return{row:{stage:st.stage,Ib:st.Ib,Vce:st.Vce,Ic:st.Ic,
+   return{row:{stage:st.stage,Ib:st.Ib,
+     Vce:st.stage===1?st.Vce:vals[0],
+     Ic:st.stage===1?vals[0]:vals[1],
      counted:!cause,cause:cause}};
  },
  countedText:function(row,ex){

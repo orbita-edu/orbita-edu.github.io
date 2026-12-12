@@ -190,7 +190,7 @@ var spec={
  recLabel:function(b,sm,st){
    return T("تسجيل الزوج عند d = "+st.d+" cm","Record the pair at d = "+st.d+" cm");},
  readout:function(b,sm,st){
-   return "d = "+st.d+" cm · E = "+st.E+" lux · R = "+st.R+" Ω";},
+   return "d = "+st.d+" cm · "+(st.shutter?"SHUTTER CLOSED":"SHUTTER OPEN");},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -199,16 +199,16 @@ var spec={
      +T(" · المدى "," · span ")+ex.gates.span+" cm.";
    var step,next;
    if(st.shutter){
-     step=T("الخطوة: ","Step: ")+id+T(": المصراع مغلق فلا يصل إلى LDR إلا نور الغرفة المحيط 12 lux ومقاومتها "+st.R+" Ω، والتسجيل مرفوض الآن.",
-       ": the shutter is closed, so only the 12 lux room ambient reaches the LDR and its resistance is "+st.R+" ohm, and recording is refused now.");
+     step=T("الخطوة: ","Step: ")+id+T(": المصراع مغلق فلا يصل إلى LDR إلا نور الغرفة المحيط، والتسجيل مرفوض الآن.",
+       ": the shutter is closed, so only the room ambient reaches the LDR, and recording is refused now.");
      next=T("المس وسادة المصراع لفتحه ثم واصل القياس عند أبعاد متباعدة.","Tap the shutter pad to open it, then continue measuring at well-spread distances.");
    }else if(ex.ok){
      step=T("الخطوة: ","Step: ")+id+T(": ثمانية أبعاد محسوبة على الأقل والاستخراج مفتوح."," : at least eight counted distances and the extraction is open.");
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو قِس بعدًا آخر لتقوية الميل.",
        "Open the graph and extraction panel and press the finish button, or measure another distance to strengthen the slope.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": المصباح على بعد "+st.d+" cm وشدة الإضاءة "+st.E+" lux ومقاومة LDR تساوي "+st.R+" Ω.",
-       ": the lamp stands "+st.d+" cm away, the illuminance is "+st.E+" lux and the LDR resistance is "+st.R+" ohm.");
+     step=T("الخطوة: ","Step: ")+id+T(": المصباح على بعد "+st.d+" cm. اقرأ شدة الإضاءة والمقاومة من العرضين بنفسك.",
+       ": the lamp stands "+st.d+" cm away. Read the illuminance and resistance from the two displays yourself.");
      next=T("سجّل الزوج ثم اسحب عربة المصباح بيدك إلى بعد متباعد آخر حتى ثمانية أبعاد بمدى 30 cm على الأقل.",
        "Record the pair, then drag the lamp carriage by hand to another well-spread distance, up to at least eight distances spanning 30 cm.");
    }
@@ -216,13 +216,23 @@ var spec={
  },
  hint0:function(){return T("اسحب عربة المصباح بيدك على السكة وسجّل شدة الإضاءة والمقاومة عند أبعاد متباعدة، وجرّب إغلاق المصراع لترى مقاومة الظلام.",
    "Drag the lamp carriage by hand along the rail and record the illuminance and resistance at well-spread distances, and try closing the shutter to see the dark resistance.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(st.shutter)return null;
+   return[{title:T("شدة الإضاءة من مقياس الضوء","Illuminance from the light meter"),
+     unit:"lux",min:0,max:2000,
+     hint:T("اقرأ عرض مقياس شدة الإضاءة واكتبه كما تراه.",
+       "Read the light meter display and type it as you see it.")},
+    {title:T("المقاومة من الأومميتر","Resistance from the ohmmeter"),
+     unit:"ohm",min:1,max:20000,
+     hint:T("اقرأ عرض الأومميتر على المقاومة الضوئية واكتبه كما تراه.",
+       "Read the ohmmeter display on the LDR and type it as you see it.")}];},
+ record:function(b,sm,st,api,vals){
    if(st.shutter)return{refuse:T("التسجيل مرفوض الآن: المصراع مغلق فالإضاءة المقاسة نور الغرفة المحيط لا ضوء المصباح، ونقطتها لا تنتمي لقانون القوى. افتح المصراع أولًا ثم سجّل.",
      "Recording refused now: the shutter is closed, so the measured illuminance is the room ambient, not the lamp light, and its point does not belong to the power law. Open the shutter first, then record.")};
    var cause=null;
    if(sm.rows.some(function(r){return r.counted&&r.d===st.d;}))
      cause="repeat";
-   return{row:{d:st.d,E:st.E,R:st.R,counted:!cause,cause:cause}};
+   return{row:{d:st.d,E:vals[0],R:vals[1],counted:!cause,cause:cause}};
  },
  countedText:function(row,ex){
    return T("سجّلت بعد "+row.d+" cm: شدة الإضاءة "+row.E+" lux والمقاومة "+row.R+" Ω، وهي محسوبة في الاستخراج. أبعاد محسوبة "+ex.gates.counted+" من "+NEED+".",
