@@ -42,10 +42,30 @@
    revealed only through the learner's own extraction.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 96 constants and the Airy physics ---------- */
 const LAB_AIRY={
   LAM:532,           /* stated laser wavelength, nm, engraved on the laser */
-  FS:[300,375,450,525,600], /* stated focal lengths of the rack lenses, mm */
+  FS:[300,375,450,525,600,675], /* stated focal lengths of the rack lenses, mm */
   /* Three aperture samples. D is the hidden true diameter
      of the circular aperture in mm, near 0.35, 0.50 and
      0.65 mm. The first dark ring of the Airy pattern in
@@ -58,7 +78,7 @@ const LAB_AIRY={
     {D:0.498,nameAr:"فتحة ب",nameEn:"Aperture B"},
     {D:0.647,nameAr:"فتحة ج",nameEn:"Aperture C"}
   ],
-  NEED:4,            /* stated counted focal lengths the extraction needs */
+  NEED:6,            /* stated counted focal lengths the extraction needs */
   TOL:0.05,          /* stated marker setting tolerance on the dark ring, mm */
   MSTEP:0.02,        /* marker granularity on the magnified ruler, mm */
   MAXROWS:20         /* most rows the table holds */
@@ -82,7 +102,7 @@ const LAB_AIRY={
      markers are excluded; a focal length already counted
      is excluded as a repeat; and no extraction opens
      before four counted focal lengths including the
-     longest, f = 600 mm. */
+     longest, f = 675 mm. */
 };
 function airyFmt1(v){return (Math.round(v*10)/10).toFixed(1);}
 function airyFmt2(v){return (Math.round(v*100)/100).toFixed(2);}
@@ -121,7 +141,7 @@ function airyIntensity(def,f,r){
 function airyNextF(sm){
   const counted=sm.runs.filter(r=>r.counted).map(r=>r.f);
   for(const f of LAB_AIRY.FS)if(counted.indexOf(f)<0)return f;
-  return 600;
+  return 675;
 }
 /* The live state of the bench for one aperture sample. */
 function airyState(b,sm){
@@ -136,7 +156,7 @@ function airyState(b,sm){
    origin: the slope is 2.44 lambda / D, so the aperture
    diameter is 2.44 lambda over the slope. The extraction
    opens only with at least four counted focal lengths
-   including the longest, f = 600 mm. */
+   including the longest, f = 675 mm. */
 function airyExtract(runs,def){
   const counted=[],excluded=[];
   runs.forEach(r=>{
@@ -149,7 +169,7 @@ function airyExtract(runs,def){
   const mean=v=>v.reduce((s,x)=>s+x,0)/v.length;
   const pts=Object.keys(map).map(Number).sort((x,y)=>x-y)
     .map(f=>{const D=mean(map[f]);return {f:f,D:D};});
-  const hasLong=pts.some(p=>p.f===600);
+  const hasLong=pts.some(p=>p.f===675);
   const gates={counted:counted.length,distinct:pts.length,need:LAB_AIRY.NEED,
     hasLong:hasLong,
     offring:excluded.some(r=>r.cause==="offring"),
@@ -255,7 +275,7 @@ function airy2SceneInner(b){
   /* ----- lens rack with the five stated focal lengths ----- */
   let rackLenses="";
   LAB_AIRY.FS.forEach((f,i)=>{
-    const x=500+i*46,fitted=f===sm.f;
+    const x=492+i*38,fitted=f===sm.f;
     rackLenses+=`<g>
       <circle cx="${x}" cy="42" r="17" fill="${fitted?"rgba(46,230,107,.16)":"#14181d"}" stroke="${fitted?"#2ee66b":"#59636e"}" stroke-width="${fitted?2.2:1.3}"/>
       <ellipse cx="${x}" cy="42" rx="6" ry="14" fill="url(#${P}-glass)" stroke="#cfe3ee" stroke-width="1"/>
@@ -328,7 +348,7 @@ function airy2SceneInner(b){
    ${vticks}
    <line x1="${vcx}" y1="330" x2="${vcx}" y2="396" stroke="${sel==="L"?"#f0b93e":"#2dd4a7"}" stroke-width="1.8"/>
    <text x="${vx0}" y="424" font-size="10.5" fill="#d7dee6">${T("قطر أول حلقة مظلمة بين علامتيك الآن:","The first dark ring diameter between your markers now:")}</text>
-   <text x="${vx0}" y="450" font-size="17" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">D = ${airyFmt2(st.D)} mm · f = ${sm.f} mm</text>
+   <text x="${vx0}" y="450" font-size="17" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">f = ${sm.f} mm</text>
    <text x="${vx0}" y="472" font-size="10" fill="#9fb0bd">${T("البعد البؤري التالي المقترح f = "+st.nextF+" mm: ركّب عدسته من الرف أو اسحب الشاشة إلى محطته.","The next focal length suggested is f = "+st.nextF+" mm: fit its lens from the rack or drag the screen to its station.")}</text>
   </g>`;
   return `
@@ -414,7 +434,7 @@ function buildAiryBench(session){
         const exN=ex.excluded?ex.excluded.length:0;
         const rec96=T("اتسجل: ","Recorded: ")+sm.runs.length+T(" قياسات · أبعاد بؤرية محسوبة "," runs · counted focal lengths ")+ex.gates.distinct
           +T(" من "," of ")+LAB_AIRY.NEED
-          +(ex.gates.hasLong?T(" · أطول بعد f = 600 mm محسوب"," · the longest, f = 600 mm, is counted"):T(" · أطول بعد f = 600 mm لم يُحسب بعد"," · the longest, f = 600 mm, is not counted yet"))
+          +(ex.gates.hasLong?T(" · أطول بعد f = 675 mm محسوب"," · the longest, f = 675 mm, is counted"):T(" · أطول بعد f = 675 mm لم يُحسب بعد"," · the longest, f = 675 mm, is not counted yet"))
           +(exN?T(" · مستبعدة "," · excluded ")+exN+T(" بأسباب مكتوبة بجانبها"," with their causes written beside them"):"")
           +T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
         let step96,nxt96;
@@ -422,7 +442,7 @@ function buildAiryBench(session){
           step96=T("الخطوة: ","Step: ")+id96+T(": طاقة الليزر مطفأة فلا نمط آيري على وجه الشاشة.",": the laser power is off, so there is no Airy pattern on the screen face.");
           nxt96=T("شغّل طاقة الليزر من مفاتيح المنصة في القائمة الجانبية أو من مفتاح وحدة التغذية في المشهد.","Switch the laser power on at the bench switches in the side menu, or at the supply rocker in the scene.");
         }else if(ex.ok){
-          step96=T("الخطوة: ","Step: ")+id96+T(": أربعة أبعاد بؤرية محسوبة منها الأطول والاستخراج مفتوح.",": four counted focal lengths including the longest are complete and the extraction is open.");
+          step96=T("الخطوة: ","Step: ")+id96+T(": ستة أبعاد بؤرية محسوبة منها الأطول والاستخراج مفتوح.",": six counted focal lengths including the longest are complete and the extraction is open.");
           nxt96=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو قِس بعدًا بؤريًا آخر لتقوية الميل.","Open the graph and extraction panel and press the finish button, or measure another focal length to strengthen the slope.");
         }else{
           step96=T("الخطوة: ","Step: ")+id96+T(": العدسة المركّبة f = "+sm.f+" mm والبعد البؤري التالي المقترح f = "+st.nextF+" mm.",": the fitted lens is f = "+sm.f+" mm and the next focal length suggested is f = "+st.nextF+" mm.");
@@ -476,7 +496,7 @@ function buildAiryBench(session){
       {title:T("الفتحة قيد القياس","Aperture in use"),
        lines:[T(sd.nameAr,sd.nameEn)+" · λ = "+LAB_AIRY.LAM+" nm",
          T("أبعاد بؤرية محسوبة ","Counted focal lengths ")+ex.gates.distinct+"/"+LAB_AIRY.NEED,
-         ex.gates.hasLong?T("الأطول f = 600 mm محسوب","The longest, f = 600 mm, is counted"):T("الأطول f = 600 mm لم يُحسب بعد","The longest, f = 600 mm, is not counted yet")]}
+         ex.gates.hasLong?T("الأطول f = 675 mm محسوب","The longest, f = 675 mm, is counted"):T("الأطول f = 675 mm لم يُحسب بعد","The longest, f = 675 mm, is not counted yet")]}
     ];
   };
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
@@ -507,7 +527,7 @@ function buildAiryBench(session){
     }
     if(p.x>=466&&p.x<=706&&p.y>=8&&p.y<=88){
       let best=0,bd=1e9;
-      LAB_AIRY.FS.forEach((f,i)=>{const d=Math.abs(p.x-(500+i*46));if(d<bd){bd=d;best=i;}});
+      LAB_AIRY.FS.forEach((f,i)=>{const d=Math.abs(p.x-(492+i*38));if(d<bd){bd=d;best=i;}});
       drag={role:"lens",pid:e.pointerId,f:LAB_AIRY.FS[best]};
       try{svg.setPointerCapture(e.pointerId);}catch(err){}
       e.preventDefault();return;
@@ -594,14 +614,16 @@ function buildAiryBench(session){
     const rowN=sm.runs.length+1;
     let cause=null;
     if(left>=-0.06||right<=0.06)cause="swap";
-    else if(cls.err>LAB_AIRY.TOL)cause=cls.bright?"bright":"offring";
     else if(sm.runs.some(r=>r.counted&&r.f===sm.f))cause="repeat";
+    typeRec([{title:"First dark ring diameter D",unit:"mm",min:0.05,max:3,_true:D,
+      hint:T("اقرأ العلامتين على مسطرة الشاشة المكبرة واكتب قطر أول حلقة مظلمة بنفسك؛ يتسجل كما كتبته.","Read the two markers on the magnified screen ruler and type the first dark ring diameter yourself; recorded as typed.")}],
+    function(vals){
     sm.runs.push({f:sm.f,left:left,right:right,
-      D:cause==="swap"?null:D,counted:!cause,cause:cause});
+      D:cause==="swap"?null:vals[0],counted:!cause,cause:cause});
     if(cause)hint.textContent=airyCauseHint(cause,rowN,sm);
     else hint.textContent=T("سجّلت القياس "+rowN+" لهذه الفتحة: قطر أول حلقة مظلمة عند f = "+sm.f+" mm من علامتيك "+airyFmt2(right)+" ناقص ("+airyFmt2(left)+") يساوي "+airyFmt2(D)+" mm، وهو محسوب في الاستخراج. البعد البؤري التالي المقترح f = "+airyNextF(sm)+" mm: ركّب عدسته أو اسحب الشاشة إلى محطته.",
       "You recorded row "+rowN+" for this aperture: the first dark ring diameter at f = "+sm.f+" mm from your two markers, "+airyFmt2(right)+" minus ("+airyFmt2(left)+"), equals "+airyFmt2(D)+" mm, and it counts in the extraction. The next focal length suggested is f = "+airyNextF(sm)+" mm: fit its lens or drag the screen to its station.");
-    paintAll();
+    paintAll();});
   };
   paintAll();
 }
@@ -635,18 +657,18 @@ function paintAiry2Data(session){
   const g=ex.gates;
   const gateLine=T("بوابات استخراج هذه الفتحة: أبعاد بؤرية محسوبة ","Extraction gates of this aperture: counted focal lengths ")+AR(g.distinct)
     +T(" من "," of ")+AR(g.need)+T(" مطلوبة"," required")
-    +(g.hasLong?T("، وأطول بعد f = 600 mm محسوب ✓"," , and the longest, f = 600 mm, is counted ✓"):T("، وأطول بعد f = 600 mm لم يُحسب بعد"," , and the longest, f = 600 mm, is not counted yet"))
+    +(g.hasLong?T("، وأطول بعد f = 675 mm محسوب ✓"," , and the longest, f = 675 mm, is counted ✓"):T("، وأطول بعد f = 675 mm لم يُحسب بعد"," , and the longest, f = 675 mm, is not counted yet"))
     +(g.offring?T("، ويوجد قياس مستبعد لأن علامة لم تقف على أول حلقة مظلمة"," , and there is a row excluded because a marker did not stand on the first dark ring"):"")
     +(g.bright?T("، ويوجد قياس مستبعد لأن علامة وقفت على أول حلقة مضيئة"," , and there is a row excluded because a marker stood on the first bright ring"):"")
     +(g.swap?T("، ويوجد قياس مستبعد لتقاطع علامتيه"," , and there is a row excluded for crossed markers"):"")
     +(g.repeat?T("، ويوجد قياس مستبعد لتكرار بعده البؤري"," , and there is a row excluded for a repeated focal length"):"");
   /* ----- readings table panel (behind the table button) ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T(sd.nameAr,sd.nameEn)}</b>${T("، الطول الموجي المعلن لليزر "," , stated laser wavelength ")}<b dir="ltr">λ = ${LAB_AIRY.LAM} nm</b>${T(". ثوابت المنصة المعلنة: مواضع العلامتين تُقرأ بعينك على المسطرة المكبرة لأقرب "," . The stated bench constants: the marker positions are read by eye on the magnified ruler to the nearest ")}<b dir="ltr">0.02 mm</b>${T("، وقطر أول حلقة مظلمة هو العلامة اليمنى ناقص اليسرى، والرسم قطر الحلقة ضد البعد البؤري f وخطه يمر بالأصل وميله 2.44λ على قطر الفتحة. قطر الفتحة مخفي حتى الاستخراج. القياس المحسوب هو بعد بؤري وضعت علامتيك فيه على قلب أول حلقة مظلمة من جانبيها، والمطلوب 4 أبعاد بؤرية محسوبة منها الأطول f = 600 mm. كل قيمة في الجدول مواضع علامات سجّلتها بنفسك."," , the first dark ring diameter is the right marker minus the left, and the graph is the ring diameter against the focal length f, its line through the origin and its slope 2.44 lambda over the aperture diameter. The aperture diameter is hidden until the extraction. A row counts when it is a focal length at which you stood your markers on the heart of the first dark ring on its two sides, and 4 counted focal lengths including the longest, f = 600 mm, are required. Every value in the table is marker positions you recorded yourself.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T(sd.nameAr,sd.nameEn)}</b>${T("، الطول الموجي المعلن لليزر "," , stated laser wavelength ")}<b dir="ltr">λ = ${LAB_AIRY.LAM} nm</b>${T(". ثوابت المنصة المعلنة: مواضع العلامتين تُقرأ بعينك على المسطرة المكبرة لأقرب "," . The stated bench constants: the marker positions are read by eye on the magnified ruler to the nearest ")}<b dir="ltr">0.02 mm</b>${T("، وقطر أول حلقة مظلمة هو العلامة اليمنى ناقص اليسرى، والرسم قطر الحلقة ضد البعد البؤري f وخطه يمر بالأصل وميله 2.44λ على قطر الفتحة. قطر الفتحة مخفي حتى الاستخراج. القياس المحسوب هو بعد بؤري وضعت علامتيك فيه على قلب أول حلقة مظلمة من جانبيها، والمطلوب 4 أبعاد بؤرية محسوبة منها الأطول f = 675 mm. كل قيمة في الجدول مواضع علامات سجّلتها بنفسك."," , the first dark ring diameter is the right marker minus the left, and the graph is the ring diameter against the focal length f, its line through the origin and its slope 2.44 lambda over the aperture diameter. The aperture diameter is hidden until the extraction. A row counts when it is a focal length at which you stood your markers on the heart of the first dark ring on its two sides, and 4 counted focal lengths including the longest, f = 675 mm, are required. Every value in the table is marker positions you recorded yourself.")}</p>`;
   if(smp.runs.length){
     th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("البعد البؤري f (mm)","Focal length f (mm)")}</th><th>${T("العلامة اليسرى (mm)","Left marker (mm)")}</th><th>${T("العلامة اليمنى (mm)","Right marker (mm)")}</th><th>${T("قطر الحلقة D (mm)","Ring diameter D (mm)")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${smp.runs.map((r,i)=>{
       return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.f}</td><td dir="ltr">${r.left!=null?airyFmt2(r.left):"·"}</td><td dir="ltr">${r.right!=null?airyFmt2(r.right):"·"}</td><td dir="ltr">${r.D!=null?airyFmt2(r.D):"·"}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delairy2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
   }else{
-    th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد لهذه الفتحة: شغّل طاقة الليزر، وركّب عدسة f = 300 mm من الرف، واسحب العلامتين بيدك حتى تقف كل واحدة على قلب أول حلقة مظلمة في نمط آيري من جانبها وسجّل، ثم كرر عند الأبعاد البؤرية الأكبر حتى أربعة أبعاد محسوبة منها الأطول f = 600 mm.","No rows yet for this aperture: switch the laser power on, fit the f = 300 mm lens from the rack, drag the markers by hand until each stands on the heart of the first dark ring of the Airy pattern on its own side and record, then repeat at the longer focal lengths to four counted focal lengths including the longest, f = 600 mm.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد لهذه الفتحة: شغّل طاقة الليزر، وركّب عدسة f = 300 mm من الرف، واسحب العلامتين بيدك حتى تقف كل واحدة على قلب أول حلقة مظلمة في نمط آيري من جانبها وسجّل، ثم كرر عند الأبعاد البؤرية الأكبر حتى أربعة أبعاد محسوبة منها الأطول f = 675 mm.","No rows yet for this aperture: switch the laser power on, fit the f = 300 mm lens from the rack, drag the markers by hand until each stands on the heart of the first dark ring of the Airy pattern on its own side and record, then repeat at the longer focal lengths to six counted focal lengths including the longest, f = 675 mm.")}</p>`;
   }
   th+=`<p class="small" style="margin:8px 0 0">${gateLine}</p>`;
   if(smp.runs.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="airyClearSmp" style="margin-top:8px;min-height:44px">${T("مسح كل قياسات هذه الفتحة والبدء من جديد","Clear all rows of this aperture and start afresh")}</button>`;
@@ -662,7 +684,7 @@ function paintAiry2Data(session){
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة بعد بؤري محسوب من قياساتك أنت: إحداثيها الأفقي البعد البؤري المعلن للعدسة المركّبة، وإحداثيها الرأسي قطر أول حلقة مظلمة الذي قسته بعلامتيك. الخط يمر بالأصل لأن قطر الحلقة يتناسب طرديًا مع البعد البؤري: عند f تساوي صفرًا ينكمش النمط إلى نقطة، فميل الخط وحده هو 2.44λ على قطر الفتحة، لأن نصف قطر أول حلقة مظلمة يساوي 1.22λf على قطر الفتحة.","Every point is a counted focal length from your own measurements: its horizontal coordinate is the stated focal length of the fitted lens, and its vertical coordinate is the first dark ring diameter you measured with your two markers. The line passes through the origin because the ring diameter is directly proportional to the focal length: at f equal to zero the pattern shrinks to a point, so the slope of the line alone is 2.44 lambda over the aperture diameter, because the radius of the first dark ring equals 1.22 lambda f over the aperture diameter.")}</p>`;
   }
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 4 أبعاد بؤرية محسوبة منها الأطول f = 600 mm بهذه الفتحة: أبعادك المحسوبة الآن ","The extraction opens after 4 counted focal lengths including the longest, f = 600 mm, with this aperture: your counted focal lengths now are ")}${AR(g.distinct)}${g.hasLong?T(" والأطول محسوب"," and the longest is counted"):T(" والأطول لم يُحسب بعد"," and the longest is not counted yet")}${T(". أكمل القياس بالعلامتين على جانبي أول حلقة مظلمة عند كل بعد بؤري، حتى f = 600 mm.",". Complete the measurement with the markers on the two sides of the first dark ring at each focal length, up to f = 600 mm.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 6 أبعاد بؤرية محسوبة منها الأطول f = 675 mm بهذه الفتحة: أبعادك المحسوبة الآن ","The extraction opens after 4 counted focal lengths including the longest, f = 675 mm, with this aperture: your counted focal lengths now are ")}${AR(g.distinct)}${g.hasLong?T(" والأطول محسوب"," and the longest is counted"):T(" والأطول لم يُحسب بعد"," and the longest is not counted yet")}${T(". أكمل القياس بالعلامتين على جانبي أول حلقة مظلمة عند كل بعد بؤري، حتى f = 675 mm.",". Complete the measurement with the markers on the two sides of the first dark ring at each focal length, up to f = 675 mm.")}</p>`;
     if(g.offring||g.bright){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: علامة لم تقف على قلب أول حلقة مظلمة. مسافة بين علامتين ليستا على الحلقة المظلمة ليست قطر الحلقة، وإدخالها في الرسم يضع نقطة عند بعد بؤري بقطر لا يخصه فيُزيح الميل كله. المطلوب بالضبط: اسحب كل علامة بيدك ببطء حتى تستقر على أظلم نقطة في الحلقة السوداء المحيطة بالقرص المركزي من جانبها، لا على الحلقة المضيئة التي بعدها، قبل التسجيل.","The honesty gate: your table holds an excluded row, and the cause of the exclusion is specific and stated: a marker did not stand on the heart of the first dark ring. A distance between markers that are not on the dark ring is not the ring diameter, and entering it in the graph puts a point at a focal length with a diameter that does not belong to it and shifts the whole slope. Exactly what is required: drag each marker by hand slowly until it rests on the darkest point of the black ring surrounding the central disc on its own side, not on the bright ring beyond it, before recording.")}</p>`;
     }
@@ -682,7 +704,7 @@ function paintAiry2Data(session){
     rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${AR(pi+1)}${T(": عند f = "," : at f = ")}${p.f} mm${T(" قطر الحلقة من علامتيك "," , the ring diameter from your two markers ")}${airyFmt2(p.D)} mm</span><b dir="ltr">f·D = ${airyFmt1(p.f*p.D)}, f² = ${p.f*p.f}</b></div>`;
   });
   const errPct=ex.err;
-  const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+  const score=orbGradeB(errPct);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("المجاميع عبر نقاطك كلها: عدد النقاط ومجموع الأبعاد البؤرية ومجموع أقطار الحلقة ومجموع مربعات الأبعاد ومجموع حواصل الضرب","The sums across all your points: the number of points, the sum of the focal lengths, the sum of the ring diameters, the sum of the squares of the focal lengths, and the sum of the products")}</span><b dir="ltr">n = ${ex.n}, Σf = ${ex.sumF} mm, ΣD = ${airyFmt2(ex.sumY)} mm, Σf² = ${ex.sumFF} mm², Σ(f·D) = ${airyFmt1(ex.sumFY)} mm²</b></div>

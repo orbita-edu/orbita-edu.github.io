@@ -51,6 +51,26 @@
    as before.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 31 constants and helpers ---------- */
 const LAB_FILM={
   films:[{ar:"الصابون",en:"soap",n:1.33},{ar:"فلوريد المغنيسيوم",en:"magnesium fluoride",n:1.38},{ar:"زيت السيليكون",en:"silicone oil",n:1.40},{ar:"زيت الزيتون",en:"olive oil",n:1.46}],
@@ -173,7 +193,7 @@ function film2SceneInner(b){
    ${OK.meter({p:P,x:452,y:14,w:248,h:120,value:I,max:100,
      label:T("الشدة المنعكسة","REFLECTED INTENSITY"),
      zones:[[0,25,"#3d5a73"],[25,100,"#7a5a1e"]],
-     digital:(I%1?I.toFixed(1):I)+" a.u.",digCol:shut?"#8b96a1":"#57e389",
+     digital:"0-100",digCol:shut?"#8b96a1":"#57e389",
      foot:(shut?T("المصراع مغلق","SHUTTER CLOSED"):T("المصراع مفتوح","SHUTTER OPEN"))+" · LC 0.5",
      footCol:shut?"#d64545":"#57c98a"})}
    ${OK.protractorStage({p:P,x:C.x,y:C.y,selected:sel==="stage"})}
@@ -281,11 +301,11 @@ function buildFilmBench(session){
           rec31=T("اتسجل: صفوف ","Recorded: rows ")+sm.rows.length+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
           nxt31=T("اضغط مفتاح المصراع الأحمر في المشهد لفتحه وبدء القياس.","Tap the red shutter switch in the scene to open it and start measuring.");
         }else if(ex.ok){
-          step31=T("الخطوة: عينة غشاء "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3): المنصة عند "+sm.ang+"° والشدة "+film2PanelI(b,sm)+" وحدة، ومقابلة الحد الأدنى مكتملة.","Step: film sample of "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3): the stage stands at "+sm.ang+" degrees and the intensity is "+film2PanelI(b,sm)+" units, and the bracket of the minimum is complete.");
+          step31=T("الخطوة: عينة غشاء "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3): اقرأ الزاوية والشدة واكتبهما عند التسجيل، ومقابلة الحد الأدنى مكتملة.","Step: film sample of "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3): read the angle and intensity and type both when recording; the bracket of the minimum is complete.");
           rec31=T("اتسجل: صفوف ","Recorded: rows ")+sm.rows.length+T(" · أدنى قراءة "," · lowest reading ")+ex.mn+T(" عند "," at ")+ex.at.join(", ")+"°"+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
           nxt31=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
         }else if(sm.rows.length){
-          step31=T("الخطوة: عينة غشاء "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3)، n = "+sm.film.n.toFixed(2)+"، m = "+sm.m+": المنصة عند "+sm.ang+"° والشدة "+film2PanelI(b,sm)+" وحدة.","Step: film sample of "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3), n = "+sm.film.n.toFixed(2)+", m = "+sm.m+": the stage stands at "+sm.ang+" degrees and the intensity is "+film2PanelI(b,sm)+" units.");
+          step31=T("الخطوة: عينة غشاء "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3)، n = "+sm.film.n.toFixed(2)+"، m = "+sm.m+": اقرأ الزاوية على التدريج والشدة على إبرة العداد واكتبهما عند التسجيل.","Step: film sample of "+T(sm.film.ar,sm.film.en)+" ("+(b.ix+1)+"/3), n = "+sm.film.n.toFixed(2)+", m = "+sm.m+": read the angle on the scale and the intensity on the meter needle and type both when recording.");
           rec31=T("اتسجل: صفوف ","Recorded: rows ")+sm.rows.length+T(" · المطلوب 7 على الأقل · أدنى قراءة "," · at least 7 needed · lowest reading ")+ex.mn+T(" عند "," at ")+ex.at.join(", ")+"°"+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
           nxt31=T("املأ الدرجات حول أدنى قراءة: زاويتان على الأقل في كل جانب وفجوات لا تتجاوز 3 درجات.","Fill in the degrees around the lowest reading: at least two angles on each side and gaps of no more than 3 degrees.");
         }else{
@@ -436,13 +456,20 @@ function buildFilmBench(session){
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     const sm=smp();
     if(b.shut){hint.textContent=T("المصراع مغلق: اللوحة تقرأ صفرًا لأنه لا ضوء يصل إلى الكاشف. افتح مصراع المصدر بضغطه في المشهد أولًا ثم سجّل.","The shutter is closed: the panel reads zero because no light reaches the detector. Open the source shutter by tapping it in the scene first, then record.");return;}
-    const row={a:sm.ang,I:film2PanelI(b,sm)};
+    typeRec([
+      {title:"Angle of incidence",unit:"deg",min:0,max:90,_true:sm.ang,
+       hint:T("اقرأ زاوية السقوط على تدريج المنصة المكبر واكتبها بنفسك.","Read the angle of incidence on the magnified stage scale and type it yourself.")},
+      {title:"Reflected intensity I",unit:"a.u.",min:0,max:100,_true:film2PanelI(b,sm),
+       hint:T("اقرأ إبرة عداد الشدة على تدريج 0-100 واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the intensity meter needle on the 0-100 scale and type it yourself; recorded as typed.")}],
+    function(vals){
+    const row={a:vals[0],I:vals[1]};
     const ix=sm.rows.findIndex(r=>r.a===row.a);
     if(ix>=0)sm.rows.splice(ix,1,row);else sm.rows.push(row);
     sm.rows.sort((x,y)=>x.a-y.a);
     const ex=filmExtract(sm.rows);
-    hint.textContent=T((ix>=0?"استُبدل صف الزاوية نفسها بقراءتك الجديدة: زاوية سقوط ":"سُجّل الصف: زاوية سقوط ")+row.a+"° وشدة "+row.I+" وحدة اختيارية من اللوحة نفسها. "+(ex.ok?"اكتملت مقابلة الحد الأدنى من الجانبين: استخراج هذه العينة مفتوح أسفل مساحة العمل.":"الصفوف الآن "+sm.rows.length+"، وأدنى قراءة "+ex.mn+" وحدة عند زوايا "+ex.at.join(" و")+"°: واصل السحب والتسجيل حتى تحيط قراءات أعلى بأدنى قراءة من الجانبين بسبع زوايا على الأقل وفجوات لا تتجاوز 3 درجات."),(ix>=0?"The row at the same angle was replaced by your new reading: angle of incidence ":"Row recorded: angle of incidence ")+row.a+" degrees and intensity "+row.I+" arbitrary units, from the panel itself. "+(ex.ok?"The bracket of the minimum from both sides is complete: the extraction of this sample is open below the workspace.":"The rows are now "+sm.rows.length+", and the lowest reading is "+ex.mn+" units at angles "+ex.at.join(" and ")+" degrees: keep dragging and recording until higher readings surround the lowest one from both sides, with at least seven angles and gaps of no more than 3 degrees."));
+    hint.textContent=T((ix>=0?"استُبدل صف الزاوية نفسها بقراءتك الجديدة: زاوية سقوط ":"سُجّل الصف كما كتبته: زاوية سقوط ")+row.a+"° وشدة "+row.I+" وحدة اختيارية. "+(ex.ok?"اكتملت مقابلة الحد الأدنى من الجانبين: استخراج هذه العينة مفتوح أسفل مساحة العمل.":"الصفوف الآن "+sm.rows.length+"، وأدنى قراءة "+ex.mn+" وحدة عند زوايا "+ex.at.join(" و")+"°: واصل السحب والتسجيل حتى تحيط قراءات أعلى بأدنى قراءة من الجانبين بسبع زوايا على الأقل وفجوات لا تتجاوز 3 درجات."),(ix>=0?"The row at the same angle was replaced by your new reading: angle of incidence ":"Row recorded: angle of incidence ")+row.a+" degrees and intensity "+row.I+" arbitrary units, from the panel itself. "+(ex.ok?"The bracket of the minimum from both sides is complete: the extraction of this sample is open below the workspace.":"The rows are now "+sm.rows.length+", and the lowest reading is "+ex.mn+" units at angles "+ex.at.join(" and ")+" degrees: keep dragging and recording until higher readings surround the lowest one from both sides, with at least seven angles and gaps of no more than 3 degrees."));
     paintAll();
+    });
   };
   paintAll();
 }
@@ -486,7 +513,7 @@ function paintFilmData(session){
     const thT=Math.asin(Math.sin(ex.thHat*Math.PI/180)/smp.film.n)*180/Math.PI;
     const tHat=smp.m*smp.src.lam/(2*smp.film.n*ct);
     const pctErr=Math.abs(tHat-smp.t)/smp.t*100;
-    const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+    const score=orbGradeB(pctErr);
     out+=`<div class="lab-extract">
      <div class="lab-xrow"><span>${T("زاوية الحد الأدنى من بياناتك (متوسط الزوايا ذات أدنى قراءة)","Extremum angle from your data (mean of the angles sharing your lowest reading)")}</span><b dir="ltr">${ex.thHat.toFixed(1)}°</b></div>
      <div class="lab-xrow"><span>${T("خطوة سنل: ","Snell step: ")}<span dir="ltr">sin θt = sin θi / n = sin(${ex.thHat.toFixed(1)}°) / ${smp.film.n.toFixed(2)} = ${(Math.sin(ex.thHat*Math.PI/180)/smp.film.n).toFixed(3)}</span></span><b dir="ltr">θt = ${thT.toFixed(1)}°, cos θt = ${ct.toFixed(3)}</b></div>

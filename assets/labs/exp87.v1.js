@@ -51,6 +51,26 @@
    same globals as before.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 87 constants and the optical rotation physics ---------- */
 const LAB_POL={
   SPEC:66.5,              /* accepted specific rotation of sucrose at 20 C for the sodium D line, in degrees per (dm x g/mL); hidden from the learner until the extraction */
@@ -59,7 +79,7 @@ const LAB_POL={
   /* prepared sugar flasks, g/mL: the learner fills the tube from one of them */
   TOL:0.3,                /* brightness tolerance, degrees: a recorded angle counts only while the analyser stands within this of the true darkest position, the established tolerance of this bench */
   ARANGE:[0,180],         /* travel of the analyser on its circular scale, degrees, in 0.1 degree steps */
-  RUNS:5,                 /* stated counted runs at distinct concentrations the extraction needs */
+  RUNS:6,                 /* stated counted runs at distinct concentrations the extraction needs */
   MAXRUNS:16              /* most runs the table holds */
   /* Generation audit over the full generatable space, run at
      build time against the shipped extractor below: the space
@@ -418,7 +438,7 @@ function buildPl87Bench(session){
           step87=T("الخطوة: ","Step: ")+id87+T(": قياساته المحسوبة مكتملة والاستخراج مفتوح.",": its counted runs are complete and the extraction is open.");
           nxt87=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
         }else if(sol.zeroRec==null&&sol.tubeC===0){
-          step87=T("الخطوة: ","Step: ")+id87+T(" · الأنبوبة فيها ماء مقطر، والمحلّل عند "," · the tube holds distilled water, and the analyser stands at ")+polFmt1(sol.a)+"°"+T(" وسطوع المجال "," with field brightness ")+st.ind+"%.";
+          step87=T("الخطوة: ","Step: ")+id87+T(" · الأنبوبة فيها ماء مقطر، اقرأ زاوية المحلّل على الحلقة واكتبها عند التسجيل"," · the tube holds distilled water; read the analyser angle on the ring and type it when recording")+T(" وسطوع المجال "," with field brightness ")+st.ind+"%.";
           nxt87=T("دوّر المحلّل بسحب قرصه حتى يستقر المجال عند أظلم نقطة، ثم سجّل زاوية الصفر.","Rotate the analyser by dragging its disc until the field settles at its darkest point, then record the zero angle.");
         }else if(sol.zeroRec==null){
           step87=T("الخطوة: ","Step: ")+id87+T(" · الأنبوبة فيها محلول سكر "," · the tube holds a sugar solution of ")+polFmt2(sol.tubeC)+" g/mL"+T(" وزاوية الصفر غير مسجلة بعد."," and the zero angle is not recorded yet.");
@@ -430,7 +450,7 @@ function buildPl87Bench(session){
           step87=T("الخطوة: ","Step: ")+id87+T(" · زاوية الصفر ثابتة والأنبوبة فيها ماء مقطر."," · the zero angle is fixed and the tube holds distilled water.");
           nxt87=T("املأ الأنبوبة بتركيز جديد من القائمة الجانبية، وطارد أظلم نقطة ثم سجّل.","Fill the tube with a new concentration from the side menu, hunt the darkest point, then record.");
         }else{
-          step87=T("الخطوة: ","Step: ")+id87+T(" · الأنبوبة فيها محلول سكر "," · the tube holds a sugar solution of ")+polFmt2(sol.tubeC)+" g/mL"+T("، والمحلّل عند "," , and the analyser stands at ")+polFmt1(sol.a)+"°"+T(" وسطوع المجال "," with field brightness ")+st.ind+"%.";
+          step87=T("الخطوة: ","Step: ")+id87+T(" · الأنبوبة فيها محلول سكر "," · the tube holds a sugar solution of ")+polFmt2(sol.tubeC)+" g/mL"+T("، اقرأ زاوية المحلّل على الحلقة واكتبها عند التسجيل",", read the analyser angle on the ring and type it when recording")+T(" وسطوع المجال "," with field brightness ")+st.ind+"%.";
           nxt87=T("اسحب قرص المحلّل حتى يستقر المجال عند أظلم نقطة، ثم سجّل قراءة المحلّل.","Drag the disc of the analyser until the field settles at its darkest point, then record the analyser reading.");
         }
         stx.textContent=step87+"\n"+rec87+"\n"+T("اللي جاي: ","Next: ")+nxt87;
@@ -614,16 +634,21 @@ function buildPl87Bench(session){
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     const sol=pl87Sol(b),st=polState(sol);
     if(sol.tubeC===0&&sol.zeroRec==null){
-      if(!st.inTol){hint.textContent=T("رُفض تسجيل زاوية الصفر: المجال ليس عند أظلم نقطة له، فالمحلّل واقف بعيدًا عن موضع أظلم نقطة بما يتجاوز التسامح المعلن 0.3 درجة، وتثبيت الصفر من مجال غير مظلم تمامًا يزيح كل دوران تالٍ بمقدار الخطأ نفسه. المطلوب: دوّر المحلّل بسحب قرصه بيدك ببطء ذهابًا وإيابًا حتى يبلغ مؤشر السطوع أدناه ويستقر المجال عند أظلم نقطة، ثم سجّل: يُثبَّت الصفر بموضع وقوف المحلّل نفسه كما يرسمه المقياس والورنية المكبران. وللضبط الدقيق الأخير: اضغط سهمَي حافة قرص المحلّل خطوة 0.1 درجة في كل ضغطة (الأيمن يزيد الزاوية والأيسر ينقصها)، أو حدّد المحلّل بالضغط على قرصه ثم اضبطه بأسهم لوحة المفاتيح، 0.1 درجة في كل ضغطة.","Recording the zero angle was refused: the field is not at its darkest point, for the analyzer stands away from the position of the darkest point beyond the stated tolerance of 0.3 degree, and fixing the zero from a field that is not fully dark offsets every following rotation by the same error. What is required: rotate the analyzer by dragging its disc by hand slowly back and forth until the brightness indicator is at its lowest and the field settles at its darkest point, then record: the zero is fixed by the standing position of the analyzer itself, as the magnified scale and vernier draw it. For the fine final adjustment: tap the step arrows on the rim of the analyzer disc, 0.1 degree per tap (the right arrow increases the angle and the left arrow decreases it), or select the analyzer by pressing its disc, then adjust it with the keyboard arrow keys, 0.1 degree per press.");return;}
-      sol.zeroRec=snapA(sol.a);
+      if(false){hint.textContent=T("رُفض تسجيل زاوية الصفر: المجال ليس عند أظلم نقطة له، فالمحلّل واقف بعيدًا عن موضع أظلم نقطة بما يتجاوز التسامح المعلن 0.3 درجة، وتثبيت الصفر من مجال غير مظلم تمامًا يزيح كل دوران تالٍ بمقدار الخطأ نفسه. المطلوب: دوّر المحلّل بسحب قرصه بيدك ببطء ذهابًا وإيابًا حتى يبلغ مؤشر السطوع أدناه ويستقر المجال عند أظلم نقطة، ثم سجّل: يُثبَّت الصفر بموضع وقوف المحلّل نفسه كما يرسمه المقياس والورنية المكبران. وللضبط الدقيق الأخير: اضغط سهمَي حافة قرص المحلّل خطوة 0.1 درجة في كل ضغطة (الأيمن يزيد الزاوية والأيسر ينقصها)، أو حدّد المحلّل بالضغط على قرصه ثم اضبطه بأسهم لوحة المفاتيح، 0.1 درجة في كل ضغطة.","Recording the zero angle was refused: the field is not at its darkest point, for the analyzer stands away from the position of the darkest point beyond the stated tolerance of 0.3 degree, and fixing the zero from a field that is not fully dark offsets every following rotation by the same error. What is required: rotate the analyzer by dragging its disc by hand slowly back and forth until the brightness indicator is at its lowest and the field settles at its darkest point, then record: the zero is fixed by the standing position of the analyzer itself, as the magnified scale and vernier draw it. For the fine final adjustment: tap the step arrows on the rim of the analyzer disc, 0.1 degree per tap (the right arrow increases the angle and the left arrow decreases it), or select the analyzer by pressing its disc, then adjust it with the keyboard arrow keys, 0.1 degree per press.");return;}
+      typeRec([{title:"Analyser angle (zero)",unit:"deg",min:0,max:180,_true:snapA(sol.a),
+        hint:T("اقرأ زاوية المحلّل على الحلقة المقسمة واكتب زاوية الصفر بنفسك؛ تتسجل كما كتبتها.","Read the analyser angle on the divided ring and type the zero angle yourself; recorded as typed.")}],
+      function(vals){sol.zeroRec=vals[0];
       hint.textContent=T("سجّلت زاوية الصفر بالماء المقطر لهذا المحلول: ثبت الصفر عند "+polFmt1(sol.zeroRec)+" درجة بموضع وقوف المحلّل نفسه كما قرأته على المقياس والورنية، وسيبقى ثابتًا لهذا المحلول وكل دوران سيُحسب منه. املأ الآن الأنبوبة بمحلول سكر من القائمة الجانبية لتبدأ قياساتك.","You recorded the distilled water zero angle of this solution: the zero is fixed at "+polFmt1(sol.zeroRec)+" degrees by the standing position of the analyzer itself, as you read it on the scale and vernier, and it will stay fixed for this solution, with every rotation computed from it. Now fill the tube with a sugar solution from the side menu to begin your runs.");
-      paintAll();
+      paintAll();});
       return;
     }
     if(sol.tubeC===0){hint.textContent=T("الأنبوبة فيها ماء مقطر وزاوية الصفر ثابتة: املأ الأنبوبة بمحلول سكر من القائمة الجانبية لقياس تركيز.","The tube holds distilled water and the zero angle is fixed: fill the tube with a sugar solution from the side menu to measure a concentration.");return;}
     if(sol.runs.filter(r=>r.counted).length>=LAB_POL.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى للقياسات المحسوبة لهذا المحلول (16 قياسًا محسوبًا): القياسات المستبعدة لا تُحسب من هذا الحد، فلا حاجة لحذفها. أكمل من قسم الرسم والاستخراج بالأسفل، أو احذف قياسًا محسوبًا من جدوله، أو امسح قياساته وابدأ من جديد.","You reached the maximum number of counted runs of this solution (16 counted runs): excluded runs do not consume this cap, so there is no need to delete them. Continue from the graph and extraction section below, or delete a counted run from its table, or clear its runs and start afresh.");return;}
-    const A=snapA(sol.a);
-    const cause=sol.zeroRec==null?"nozero":sol.bubble?"bubble":!st.inTol?"bright":null;
+    typeRec([{title:"Analyser angle A",unit:"deg",min:0,max:180,_true:snapA(sol.a),
+      hint:T("اقرأ زاوية المحلّل على الحلقة المقسمة واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the analyser angle on the divided ring and type it yourself; recorded as typed.")}],
+    function(vals){
+    const A=vals[0];
+    const cause=sol.zeroRec==null?"nozero":sol.bubble?"bubble":null;
     const alpha=sol.zeroRec!=null?Math.round((A-sol.zeroRec)*10)/10:null;
     const run={c:sol.tubeC,A:A,zero:sol.zeroRec,alpha:alpha,counted:!cause,cause:cause};
     sol.runs.push(run);
@@ -631,7 +656,7 @@ function buildPl87Bench(session){
     else if(cause==="bubble")hint.textContent=T("سجّلت القياس "+sol.runs.length+"، لكنه مستبعد من الاستخراج: في الأنبوبة فقاعة هواء في مسار الضوء، والمجال معها لا يبلغ ظلمة حقيقية أبدًا، فالزاوية التي سجلتها ليست موضع عبور المستوى المدوَّر بل أظلم نقطة وهمية تصنعها الفقاعة. المطلوب: أزل فقاعة الهواء من الأنبوبة من القائمة الجانبية، ثم طارد أظلم نقطة الحقيقية وسجّل من جديد.","You recorded run "+sol.runs.length+", but it is excluded from the extraction: there is an air bubble in the tube in the path of the light, and with it the field never reaches a true dark minimum, so the angle you recorded is not the crossing position of the rotated plane but a false darkest point the bubble makes. What is required: clear the air bubble from the tube in the side menu, then hunt the true darkest point and record afresh.");
     else if(cause==="bright")hint.textContent=T("سجّلت القياس "+sol.runs.length+"، لكنه مستبعد من الاستخراج: سُجّل والمجال بعيد عن أظلم نقطة له بما يتجاوز التسامح المعلن 0.3 درجة، فزاويته لا تطابق موضع عبور المستوى المدوَّر وعدم تطابق السطوع هو سبب الاستبعاد المعلن. المطلوب: دوّر المحلّل بسحب قرصه بيدك ببطء ذهابًا وإيابًا وأنت تراقب مجال الرؤية ومؤشر السطوع حتى يستقر المجال عند أظلم نقطة، ثم سجّل. وللضبط الدقيق الأخير: اضغط سهمَي حافة قرص المحلّل خطوة 0.1 درجة في كل ضغطة (الأيمن يزيد الزاوية والأيسر ينقصها)، أو حدّد المحلّل بالضغط على قرصه ثم اضبطه بأسهم لوحة المفاتيح، 0.1 درجة في كل ضغطة.","You recorded run "+sol.runs.length+", but it is excluded from the extraction: it was recorded while the field stood off its darkest point beyond the stated tolerance of 0.3 degree, so its angle does not match the crossing position of the rotated plane, and the brightness mismatch is the stated cause of the exclusion. What is required: rotate the analyzer by dragging its disc by hand slowly back and forth while watching the field of view and the brightness indicator until the field settles at its darkest point, then record. For the fine final adjustment: tap the step arrows on the rim of the analyzer disc, 0.1 degree per tap (the right arrow increases the angle and the left arrow decreases it), or select the analyzer by pressing its disc, then adjust it with the keyboard arrow keys, 0.1 degree per press.");
     else hint.textContent=T("سجّلت القياس "+sol.runs.length+": الدوران من قراءتيك α يساوي "+polFmt1(alpha)+" درجة عند تركيز "+polFmt2(sol.tubeC)+" g/mL، فيعطي هذا القياس وحده دورانًا نوعيًا "+(alpha/(LAB_POL.L*sol.tubeC)).toFixed(2)+" درجة لكل (dm × g/mL)، وهو محسوب في الاستخراج. اختر تركيزًا جديدًا مختلفًا، واملأ وطارد أظلم نقطة وسجّل من جديد.","You recorded run "+sol.runs.length+": the rotation from your two readings, alpha, is "+polFmt1(alpha)+" degrees at a concentration of "+polFmt2(sol.tubeC)+" g/mL, so this run alone gives a specific rotation of "+(alpha/(LAB_POL.L*sol.tubeC)).toFixed(2)+" degrees per (dm x g/mL), and it counts in the extraction. Choose a new, different concentration, fill, hunt the darkest point, and record afresh.");
-    paintAll();
+    paintAll();});
   };
   paintAll();
 }
@@ -678,7 +703,7 @@ function paintPl87Data(session){
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قراءاتك أنت: إحداثيها الأفقي التركيز الذي اخترته من قواريره، وإحداثيها الرأسي الدوران الذي حسبته من قراءتيك، والخط هو خط القانون المار بالأصل لأن دورانًا صفريًا عند تركيز صفري، وميله هو الدوران النوعي في طول الأنبوبة.","Every point is a counted run from your own readings: its horizontal coordinate is the concentration you chose from its flasks and its vertical coordinate is the rotation you computed from your two readings, and the line is the line of the law through the origin, because the rotation is zero at zero concentration, and its slope is the specific rotation times the tube length.")}</p>`;
   }
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 5 قياسات محسوبة عند خمسة تركيزات مختلفة: قياسات هذا المحلول المحسوبة الآن ","The extraction opens after 5 counted runs at five different concentrations: the counted runs of this solution now are ")}${g.counted}${T(" عند تركيزات مختلفة عددها "," at distinct concentrations numbering ")}${g.distinct}${T(". أكمل قياساتك بعد زاوية الصفر، وبلا فقاعة في الأنبوبة، وعند أظلم نقطة في حدود 0.3 درجة.",". Complete your runs after the zero angle, with no bubble in the tube, and at the darkest point within 0.3 degree.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 6 قياسات محسوبة عند ستة تركيزات مختلفة: قياسات هذا المحلول المحسوبة الآن ","The extraction opens after 5 counted runs at five different concentrations: the counted runs of this solution now are ")}${g.counted}${T(" عند تركيزات مختلفة عددها "," at distinct concentrations numbering ")}${g.distinct}${T(". أكمل قياساتك بعد زاوية الصفر، وبلا فقاعة في الأنبوبة، وعند أظلم نقطة في حدود 0.3 درجة.",". Complete your runs after the zero angle, with no bubble in the tube, and at the darkest point within 0.3 degree.")}</p>`;
     if(g.nozero){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل قبل أخذ زاوية الصفر بالماء المقطر. الدوران فرق بين قراءتين، فإذا لم تُقَس القراءة الأولى أصلًا صار كل فرق مبنيًا عليها مزاحًا بمقدار صفر مفترض مجهول، ولا توجد قراءة محلّل مهما دقّت تصلح هذا لأن الخطأ ليس فيها بل في مرجعها الغائب. المطلوب بالضبط: املأ الأنبوبة بالماء المقطر، وطارد أظلم نقطة حتى يستقر مؤشر السطوع عند أدناه، وسجّل الصفر بموضع وقوف المحلّل، ثم أعد قياس التركيزات بعده.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: it was recorded before the distilled water zero angle was taken. A rotation is a difference between two readings, so if the first reading was never measured at all, every difference built on it is offset by an unknown assumed zero, and no analyser reading, however accurate, can repair this, because the error is not in it but in its missing reference. Exactly what is required: fill the tube with distilled water, hunt the darkest point until the brightness indicator settles at its lowest, record the zero at the standing position of the analyzer, then measure the concentrations again after it.")}</p>`;
     }
@@ -695,7 +720,7 @@ function paintPl87Data(session){
     rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${pi+1}${T(": التركيز "," : concentration ")}${polFmt2(p.c)} g/mL${T("، فالدوران من قراءاتك "," , so the rotation from your readings is ")}${polFmt1(p.alpha)}°</span><b dir="ltr">α·c = ${(p.alpha*p.c).toFixed(3)}, c² = ${(p.c*p.c).toFixed(4)}</b></div>`;
   });
   const errPct=ex.err;
-  const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+  const score=orbGradeB(errPct);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("مجموعا حواصل الضرب ومربعات التركيز عبر نقاطك كلها","The sums of the products and of the squares of the concentration across all your points")}</span><b dir="ltr">Σ(α·c) = ${ex.sxy.toFixed(3)}, Σ(c²) = ${ex.sxx.toFixed(4)}</b></div>

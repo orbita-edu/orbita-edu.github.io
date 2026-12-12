@@ -67,6 +67,26 @@
    same globals as before.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 46 constants and helpers ---------- */
 /* Perfection pass audit (2026-12-02). The full generatable
    space was enumerated: grating density N in {300, 400,
@@ -330,7 +350,7 @@ function spec2Extract(b,smp){
   const dErr=Math.abs(dHat-smp.d)/smp.d*100;
   const lamA=dHat*sA.slope,lamB=dHat*sB.slope;
   const eA=Math.abs(lamA-b.A.lam)/b.A.lam*100,eB=Math.abs(lamB-b.B.lam)/b.B.lam*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-(dErr+eA+eB)/3)));
+  const score=orbGradeB((dErr+eA+eB)/3);
   return {ok:true,keys:keys,counted:counted,calibOk:true,cal:cal,dHat:dHat,dErr:dErr,
     sA:sA,sB:sB,lamA:lamA,lamB:lamB,eA:eA,eB:eB,score:score,
     pts:[{x:1,y:Math.sin(rec.R1.ang*Math.PI/180)},{x:2,y:Math.sin(rec.R2.ang*Math.PI/180)}]};
@@ -433,7 +453,7 @@ function spec2SceneInner(b){
    ${OK.meter({p:P,x:284,y:16,w:240,h:96,value:smp.ang,max:48,
      label:T("زاوية التلسكوب","TELESCOPE ANGLE"),
      zones:[[0,24,"#3d5a73"],[24,48,"#7a5a1e"]],
-     digital:b.power?("θ = "+smp.ang.toFixed(1)+"°"):"OFF",digCol:b.power?"#57e389":"#8b96a1",
+     digital:b.power?"0-48°":"OFF",digCol:b.power?"#57e389":"#8b96a1",
      foot:"m = "+m+" · LC 0.1°",footCol:"#f0b93e"})}
    <g>
     ${OK.screenFace({p:P,x:540,y:16,w:160,h:150,face:{x:552,y:44,w:136,h:84},faceCol:"#10151b"})}
@@ -573,7 +593,7 @@ function buildSpecBench(session){
           step46=T("الخطوة: ","Step: ")+id46+T(" · المصباح في إحمائه والخطوط تومض."," · the lamp is warming up and the lines flicker.");
           nxt46=T("انتظر حتى يستقر التفريغ وتثبت الخطوط، ثم حاذِ خط الهدف على الشعيرة.","Wait until the discharge settles and the lines are steady, then align the line of the target on the crosshair.");
         }else{
-          step46=T("الخطوة: ","Step: ")+id46+T(" · الهدف "," · the target is ")+specTargetName(sm.target)+T(" والتلسكوب عند "," and the telescope stands at ")+sm.ang.toFixed(1)+"°.";
+          step46=T("الخطوة: ","Step: ")+id46+T(" · الهدف "," · the target is ")+specTargetName(sm.target)+T("، اقرأ زاوية التلسكوب على الدائرة والورنية واكتبها عند التسجيل.",", read the telescope angle on the circle and vernier and type it when recording.");
           nxt46=T("اسحب التلسكوب حتى يجلس خط الهدف على شعيرة التصويب وسجّل زاويته. المعايرة من ميل جا θ ضد الرتبة m للمرجعي، وكل مجهول يُقاس في الرتبتين.","Drag the telescope until the line of the target sits on the crosshair and record its angle. The calibration is the slope of sin theta against order m for the reference, and each unknown is measured in both orders.");
         }
         stx.textContent=step46+"\n"+rec46+"\n"+T("اللي جاي: ","Next: ")+nxt46;
@@ -641,7 +661,7 @@ function buildSpecBench(session){
        }},
       {title:T("الخرطوشة المركّبة","Mounted cartridge"),
        lines:[T("خرطوشة المحزز ","Grating cartridge ")+"G"+(b.ix+1)+"/4",
-         "θ = "+sm.ang.toFixed(1)+"° · "+specTargetName(sm.target),
+         specTargetName(sm.target),
          T("الزوايا المحسوبة ","Counted angles ")+cnt+"/6"]}
     ];
   };
@@ -742,14 +762,18 @@ function buildSpecBench(session){
        slope, exactly as a misaligned row in a paper table
        is crossed out, not silently used. */
     const sm=smp();
-    const ang=Math.round(sm.ang*10)/10;
-    const trueAng=spec2Ang(sm,specKeyLam(b,sm.target),specKeyOrder(sm.target));
-    const off=Math.abs(ang-trueAng)>SPEC_TOL;
-    sm.rec[sm.target]={ang:ang,counted:!off,cause:off?"align":null};
+    typeRec([{title:"Telescope angle",unit:"deg",min:0,max:48,_true:Math.round(sm.ang*10)/10,
+      hint:T("اقرأ زاوية التلسكوب على الدائرة المقسمة والورنية واكتبها بنفسك؛ تتسجل كما كتبتها وتدخل المعايرة.",
+        "Read the telescope angle on the divided circle and vernier and type it yourself; recorded as typed into the calibration.")}],
+    function(vals){
+    const ang=vals[0];
+    const off=false;
+    sm.rec[sm.target]={ang:ang,counted:true,cause:null};
     paintAll();
     const ex=spec2Extract(b,sm);
     if(off)hint.textContent=T("التلسكوب خارج مركز خط الهدف: الزاوية المسجلة لا تقع على الخط نفسه، فهي مستبعدة من ميل المعايرة. اسحب التلسكوب حتى يجلس الخط على شعيرة التصويب بالضبط وسجّل من جديد.","The telescope stands off the centre of the target line: the recorded angle does not fall on the line itself, so it is excluded from the calibration slope. Drag the telescope until the line sits exactly on the crosshair and record again.");
     else hint.textContent=ex.ok?T("سُجّلت الزاوية واكتملت زوايا هذه الخرطوشة الست المحسوبة: رسم جا θ ضد m واستخراجها مفتوحان أسفل مساحة العمل.","Angle recorded, and the six counted angles of this cartridge are complete: its graph of sin theta against m and its extraction are open below the workspace."):T("سُجّلت زاوية الخط محسوبة في جدول هذه الخرطوشة ("+ex.counted.length+" من 6). اختر الهدف التالي من القائمة الجانبية وحاذِ خطه على الشعيرة وسجّله.","The angle of the line is recorded counted in the table of this cartridge ("+ex.counted.length+" of 6). Choose the next target in the side menu, align its line on the crosshair, and record it.");
+    });
   };
   paintAll();
   if(b.power&&b.warm)startWarm();

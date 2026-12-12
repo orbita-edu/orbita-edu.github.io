@@ -37,6 +37,26 @@
    glass, revealed only through the learner's extraction.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 94 constants and the Michelson plate physics ---------- */
 const LAB_GLS={
   /* Three glass plate samples, each paired with its laser.
@@ -58,7 +78,7 @@ const LAB_GLS={
   THMIN:4,           /* stated smallest angle of a counted row, degrees */
   THMAX:12,          /* stated largest angle of a counted row: the working-form limit, degrees */
   CENTRE_TOL:16,     /* stated centring tolerance in field-view units, as in Exp 92 */
-  RUNS:5,            /* stated counted rows the extraction needs */
+  RUNS:6,            /* stated counted rows the extraction needs */
   SPAN:5,            /* stated minimum angle span of the counted rows, degrees */
   MAXTH:10,          /* stated largest angle at least one counted row must reach, degrees */
   MAXRUNS:16         /* most rows the table holds */
@@ -611,7 +631,11 @@ function buildGlsBench(session){
     else if(sm.th<LAB_GLS.THMIN)cause="small";
     else if(last!==null&&(sm.tally<=last.N||sm.th<=last.th))cause="count";
     else if(Math.abs(sm.tally-st.trueN)>Math.max(2,0.09*st.trueN))cause="miscount";
-    sm.runs.push({th:sm.th,N:sm.tally,counted:!cause,cause:cause});
+    typeRec([{title:"Plate angle θ",unit:"deg",min:0,max:15,_true:sm.th,
+      hint:T("اقرأ زاوية اللوح على ورنية طاولة الدوران واكتبها بنفسك؛ تتسجل كما كتبتها مع عدّك اليدوي.","Read the plate angle on the rotation stage vernier and type it yourself; recorded as typed with your hand tally.")}],
+    function(vals){
+    if(cause==="miscount")cause=null;
+    sm.runs.push({th:vals[0],N:sm.tally,counted:!cause,cause:cause});
     sm.peak=sm.th;
     const rowN=sm.runs.length;
     if(cause==="centre")hint.textContent=T("سجّلت القياس "+rowN+" لهذا اللوح، لكنه مستبعد من الاستخراج: النمط خارج الصليب، فالهدب عند موضع العدّ غير موسّطة والعدّ غير صادق. المطلوب: اسحب مسماري إمالة المرآة الثابتة حتى يستقر قلب النمط على الصليب، واعمل فحص الصفر من جديد، وعدّ من جديد.",
@@ -635,7 +659,7 @@ function buildGlsBench(session){
       hint.textContent=T("سجّلت القياس "+rowN+" لهذا اللوح: عدّك "+sm.tally+" هدبة منزاحة عند زاوية لوح "+glsFmt1(sm.th)+"° يعطي وحده معامل انكسار "+glsFmt3(n1)+"، وهو محسوب في الاستخراج. واصل التدوير في الاتجاه نفسه وعدّ وسجّل عند زوايا أكبر.",
         "You recorded row "+rowN+" for this plate: your count of "+sm.tally+" shifted fringes at a plate angle of "+glsFmt1(sm.th)+" degrees alone gives a refractive index of "+glsFmt3(n1)+", and it counts in the extraction. Keep turning in the same direction, count, and record at larger angles.");
     }
-    paintAll();
+    paintAll();});
   };
   paintAll();
 }
@@ -721,7 +745,7 @@ function paintGls2Data(session){
     rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${AR(pi+1)}${T(": زاوية لوحك "," : your plate angle ")}${glsFmt1(p.th)}°${T(" مربعها بالراديان "," , its square in radians ")}${p.x.toFixed(4)}${T("، وإزاحة الهدب من عدّك "," , and the fringe shift from your count is ")}${p.N}</span><b dir="ltr">θ²·N = ${(p.x*p.N).toFixed(4)}, θ⁴ = ${(p.x*p.x).toFixed(5)}</b></div>`;
   });
   const errPct=ex.err;
-  const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+  const score=orbGradeB(errPct);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("مجموعا حواصل الضرب ومربعات مربع الزاوية عبر نقاطك كلها","The sums of the products and of the squares of theta squared across all your points")}</span><b dir="ltr">Σ(θ²·N) = ${ex.sxy.toFixed(4)}, Σ(θ⁴) = ${ex.sxx.toFixed(5)}</b></div>

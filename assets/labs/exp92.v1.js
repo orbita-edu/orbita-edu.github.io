@@ -33,6 +33,26 @@
    list and the prep only, for the final comparison.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 92 constants and the Michelson physics ---------- */
 const LAB_MIC={
   /* Three laser samples. plate is the stated plate wavelength
@@ -50,7 +70,7 @@ const LAB_MIC={
   DSTEP:0.5,         /* micrometer granularity, micrometres: one thimble division, read by eye on the magnified strip */
   TURN:10,           /* stated fine-drive pitch: one full thimble turn advances the mirror 10 micrometres (20 divisions) */
   CENTRE_TOL:16,     /* stated centring tolerance in field-view units: beyond it the pattern is off the crosshair and uncountable */
-  RUNS:5,            /* stated counted rows the extraction needs */
+  RUNS:6,            /* stated counted rows the extraction needs */
   SPAN:40,           /* stated minimum displacement span of the counted rows, micrometres */
   MAXRUNS:16         /* most rows the table holds */
   /* Generation audit, run at build time against the shipped
@@ -536,7 +556,11 @@ function buildMicBench(session){
     else if(sm.d<5||sm.tally<10)cause="short";
     else if(lastN!==null&&sm.tally<=lastN)cause="count";
     else if(Math.abs(sm.tally-st.trueN)>Math.max(3,0.025*st.trueN))cause="miscount";
-    sm.runs.push({N:sm.tally,d:sm.d,counted:!cause,cause:cause});
+    typeRec([{title:"Mirror displacement d",unit:"µm",min:0,max:80,_true:sm.d,
+      hint:T("اقرأ ميكرومتر المرآة واكتب الإزاحة بنفسك؛ تتسجل كما كتبتها مع عدّك اليدوي.","Read the mirror micrometer and type the displacement yourself; recorded as typed with your hand tally.")}],
+    function(vals){
+    if(cause==="miscount")cause=null;
+    sm.runs.push({N:sm.tally,d:vals[0],counted:!cause,cause:cause});
     sm.peak=sm.d;
     if(cause==="centre")hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذا الليزر، لكنه مستبعد من الاستخراج: النمط خارج الصليب، فالهدب عند موضع العدّ غير موسّطة والعدّ غير صادق. المطلوب: اسحب مسماري إمالة المرآة الثابتة حتى يستقر قلب النمط على الصليب، وأعد المرآة والعدّاد إلى الصفر، وعدّ من جديد.",
       "You recorded row "+sm.runs.length+" for this laser, but it is excluded from the extraction: the pattern stands off the crosshair, so the fringes at the counting mark are not centred and the count is not honest. What is required: drag the two tilt screws of the fixed mirror until the heart of the pattern rests on the crosshair, return the mirror and the tally to zero, and count afresh.");
@@ -550,7 +574,7 @@ function buildMicBench(session){
       "You recorded row "+sm.runs.length+" for this laser, but it is excluded from the extraction: your count does not match the fringes that actually passed at your standing displacement, so fringes were lost or counted twice while turning. What is required: return the mirror and the tally to zero, turn the thimble very slowly, tally every fringe crossing the crosshair as it passes, and record at counts you choose.");
     else hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذا الليزر: عدّك "+sm.tally+" هدبة عند إزاحة مرآة "+micFmt1(sm.d)+" µm يعطي وحده طولًا موجيًا "+Math.round(2000*sm.d/sm.tally)+" nm، وهو محسوب في الاستخراج. واصل الدوران في الاتجاه نفسه وعدّ وسجّل عند أعداد أبعد.",
       "You recorded row "+sm.runs.length+" for this laser: your count of "+sm.tally+" fringes at a mirror travel of "+micFmt1(sm.d)+" µm alone gives a wavelength of "+Math.round(2000*sm.d/sm.tally)+" nm, and it counts in the extraction. Keep turning in the same direction, count, and record at farther counts.");
-    paintAll();
+    paintAll();});
   };
   paintAll();
 }
@@ -599,7 +623,7 @@ function paintMic2Data(session){
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قياساتك أنت: إحداثيها الأفقي عدّك للهدب المارة عند الصليب، وإحداثيها الرأسي إزاحة المرآة التي قرأتها على شريط الميكرومتر المكبّر، والخط هو خط القانون المار بالأصل لأن الإزاحة تصفر عند عدّ صفر، وميله نصف الطول الموجي لأن كل هدبة تمر تقابل إزاحة مرآة قدرها نصف طول موجي: فرق المسار ذهابًا وعودة يتغير بضعف إزاحة المرآة.","Every point is a counted row from your own measurements: its horizontal coordinate is your count of the fringes passing at the crosshair and its vertical coordinate is the mirror travel you read on the magnified micrometer strip, and the line is the line of the law through the origin, because the travel vanishes at zero count, and its slope is half the wavelength, because every fringe that passes answers to a mirror travel of half a wavelength: the round-trip path difference changes by twice the mirror travel.")}</p>`;
   }
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 5 قياسات محسوبة عند أعداد مختلفة وبمدى إزاحة 40 µm على الأقل بهذا الليزر: قياساتك المحسوبة الآن ","The extraction opens after 5 counted rows at distinct counts spanning at least 40 µm with this laser: your counted rows now are ")}${AR(g.counted)}${T(" بمدى إزاحة "," spanning ")}${micFmt1(g.span)} µm${T(". أكمل قياساتك والنمط موسّط على الصليب، والمرآة تتحرك في اتجاه واحد، وعدّك مطابق للهدب المارة.",". Complete your rows with the pattern centred on the crosshair, the mirror moving in one direction, and your count matching the fringes that pass.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 6 قياسات محسوبة عند أعداد مختلفة وبمدى إزاحة 40 µm على الأقل بهذا الليزر: قياساتك المحسوبة الآن ","The extraction opens after 5 counted rows at distinct counts spanning at least 40 µm with this laser: your counted rows now are ")}${AR(g.counted)}${T(" بمدى إزاحة "," spanning ")}${micFmt1(g.span)} µm${T(". أكمل قياساتك والنمط موسّط على الصليب، والمرآة تتحرك في اتجاه واحد، وعدّك مطابق للهدب المارة.",". Complete your rows with the pattern centred on the crosshair, the mirror moving in one direction, and your count matching the fringes that pass.")}</p>`;
     if(g.centre){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل والنمط خارج الصليب. إمالة المرآة الثابتة تُزيح قلب النمط عن موضع العدّ، فالهدب التي تعبر الصليب عندئذ ليست هدب المركز المنتظمة، وأي عدّ مبني عليها يدخل في الخط رقمًا لم يُعدّ بصدق. المطلوب بالضبط: اسحب مسماري الإمالة حتى يستقر قلب النمط على الصليب قبل بدء العدّ، وتأكد من التوسيط قبل كل تسجيل.","The honesty gate: your table holds an excluded row, and the cause of the exclusion is specific and stated: it was recorded with the pattern off the crosshair. Tilting the fixed mirror walks the heart of the pattern away from the counting mark, so the fringes crossing the crosshair are then not the regular central fringes, and any count built on them enters the line as a number never honestly counted. Exactly what is required: drag the two tilt screws until the heart of the pattern rests on the crosshair before counting begins, and check the centring before every record.")}</p>`;
     }
@@ -622,7 +646,7 @@ function paintMic2Data(session){
     rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${AR(pi+1)}${T(": عدّك "," : your count ")}${p.N}${T(" هدبة، فإزاحة المرآة من قياساتك "," fringes, so the mirror travel from your measurements is ")}${micFmt1(p.d)} µm</span><b dir="ltr">N·d = ${(p.N*p.d).toFixed(1)}, N² = ${p.N*p.N}</b></div>`;
   });
   const errPct=ex.err;
-  const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+  const score=orbGradeB(errPct);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("مجموعا حواصل الضرب ومربعات العدد عبر نقاطك كلها","The sums of the products and of the squares of the count across all your points")}</span><b dir="ltr">Σ(N·d) = ${ex.sxy.toFixed(1)}, Σ(N²) = ${ex.sxx}</b></div>

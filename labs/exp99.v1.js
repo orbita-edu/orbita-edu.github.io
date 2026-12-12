@@ -46,6 +46,26 @@
    extracted value is that index from tan(theta_B).
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 99 constants and the Brewster physics ---------- */
 const LAB_BREW={
   LAM:650,           /* stated laser wavelength, nm, on the laser plate */
@@ -334,7 +354,7 @@ function brew2SceneInner(b){
     ${vticks}
     <polygon points="${vcx-5},348 ${vcx+5},348 ${vcx},356" fill="#f0b93e"/>
     <line x1="${vcx}" y1="356" x2="${vcx}" y2="424" stroke="#f0b93e" stroke-width="1.8"/>
-    <text x="${vx0}" y="448" font-size="10.5" fill="#d7dee6">${T("قراءة الزاوية الآن:","The angle reading now:")} <tspan font-size="17" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">θ = ${brewFmt1(sm.th)}°</tspan></text>
+    <text x="${vx0}" y="448" font-size="10.5" fill="#d7dee6">${T("قراءة الزاوية الآن:","The angle reading now:")} <tspan font-size="17" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">θ · deg</tspan></text>
     <text x="${vx0}" y="470" font-size="10" fill="#9fb0bd">${sm.zeroed
       ?T("الصفر معاير. سجّل قراءة العداد على جانبي الحد الأدنى.","Zero calibrated. Record the meter either side of the minimum.")
       :T("الصفر غير معاير: أدر حتى θ = 0 ثم ثبّت الصفر من القائمة الجانبية.","Zero not calibrated: turn to θ = 0, then set the zero in the side menu.")}</text>
@@ -342,8 +362,8 @@ function brew2SceneInner(b){
   </g>`;
   const meter=OK.meter({p:P,x:452,y:322,w:244,h:150,value:Math.min(100,st.I),max:100,
     label:T("شدة الضوء المنعكس","REFLECTED INTENSITY"),
-    digital:brewFmt1(st.I)+" div",
-    foot:"θ = "+brewFmt1(sm.th)+"°",
+    digital:"0-100 div",
+    foot:"div",
     zones:[[0,2,"#2fbf71"],[85,100,"#c93a32"]]});
   return `
    ${OK.defs(P)}
@@ -411,9 +431,9 @@ function buildBrewBench(session){
     if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+sm.runs.length+")";
     const rb=q("#brewRec");
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
-      :T("تسجيل الشدة عند θ = "+brewFmt1(sm.th)+"°","Record the intensity at theta = "+brewFmt1(sm.th)+" degrees");
+      :T("تسجيل الزاوية والشدة","Record the angle and intensity");
     const ro=q("#brewReadout");
-    if(ro)ro.textContent="θ = "+brewFmt1(sm.th)+"° · I = "+brewFmt1(st.I)+" div";
+    if(ro)ro.textContent=T("اقرأ الورنية وإبرة العداد واكتبهما عند التسجيل","Read the vernier and meter needle and type both when recording");
     const stx=q("#brewState");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -432,7 +452,7 @@ function buildBrewBench(session){
           step99=T("الخطوة: ","Step: ")+id99+T(": طاقة الليزر مطفأة فلا حزمة منعكسة على الكاشف."," : the laser power is off, so no reflected beam reaches the detector.");
           nxt99=T("شغّل طاقة الليزر من مفاتيح المنصة في القائمة الجانبية أو من مفتاح وحدة التغذية في المشهد.","Switch the laser power on at the bench switches in the side menu, or at the supply rocker in the scene.");
         }else if(!sm.zeroed){
-          step99=T("الخطوة: ","Step: ")+id99+T(": صفر طاولة الدوران غير معاير بعد، والزاوية الآن θ = "+brewFmt1(sm.th)+"°."," : the rotation stage zero is not calibrated yet, and the angle now is theta = "+brewFmt1(sm.th)+" degrees.");
+          step99=T("الخطوة: ","Step: ")+id99+T(": صفر طاولة الدوران غير معاير بعد، أدر الطاولة إلى السقوط العمودي على الورنية."," : the rotation stage zero is not calibrated yet; turn the stage to normal incidence on the vernier.");
           nxt99=T("اسحب الطاولة أو شريط الفيرنيه حتى تقف الزاوية عند صفر، أي سقوط عمودي تنعكس فيه الحزمة على نفسها، ثم ثبّت الصفر من القائمة الجانبية. من غير معايرة لا زاوية تُحسَب.","Drag the stage or the vernier strip until the angle stands at zero, normal incidence where the beam reflects back on itself, then set the zero from the side menu. Without calibration no angle counts.");
         }else if(Math.abs(sm.pol-45)>LAB_BREW.TOL){
           step99=T("الخطوة: ","Step: ")+id99+T(": المستقطب عند "+brewFmt1(sm.pol)+"° لا 45°، فمركبتا s وp في الحزمة الساقطة غير متساويتين."," : the polariser stands at "+brewFmt1(sm.pol)+" degrees, not 45, so the s and p parts of the incident beam are unequal.");
@@ -630,11 +650,18 @@ function buildBrewBench(session){
     else if(Math.abs(sm.ana-90)>LAB_BREW.TOL)cause="analyser";
     else if(th<LAB_BREW.THMIN||th>LAB_BREW.THMAX)cause="range";
     else if(sm.runs.some(r=>r.counted&&Math.abs(r.th-th)<0.3))cause="repeat";
-    sm.runs.push({th:th,I:I,pol:sm.pol,ana:sm.ana,counted:!cause,cause:cause});
+    typeRec([
+      {title:"Incidence angle θ",unit:"deg",min:0,max:90,_true:th,
+       hint:T("اقرأ زاوية السقوط على ورنية الطاولة واكتبها بنفسك.","Read the incidence angle on the stage vernier and type it yourself.")},
+      {title:"Meter reading I",unit:"div",min:0,max:100,_true:I,
+       hint:T("اقرأ إبرة العداد واكتب الشدة بنفسك؛ تتسجل كما كتبتها.","Read the meter needle and type the intensity yourself; recorded as typed.")}],
+    function(vals){
+    if(!cause&&(vals[0]<LAB_BREW.THMIN||vals[0]>LAB_BREW.THMAX))cause="range";
+    sm.runs.push({th:vals[0],I:vals[1],pol:sm.pol,ana:sm.ana,counted:!cause,cause:cause});
     if(cause)hint.textContent=brewCauseHint(cause,rowN,sm);
     else hint.textContent=T("سجّلت القياس "+rowN+" لهذه الكتلة: عند θ = "+brewFmt1(th)+"° من العمودي قرأ العداد I = "+brewFmt1(I)+" قسمًا، وهو محسوب في الاستخراج. الزاوية التالية المقترحة "+brewNextTh(sm)+"°: اسحب الطاولة أو شريط الفيرنيه إليها وسجّل، حتى تسع زوايا محسوبة على جانبي الحد الأدنى بمدى 18° على الأقل.",
       "You recorded row "+rowN+" for this block: at theta = "+brewFmt1(th)+" degrees from the normal the meter read I = "+brewFmt1(I)+" divisions, and it counts in the extraction. The next angle suggested is "+brewNextTh(sm)+" degrees: drag the stage or the vernier strip to it and record, to nine counted angles either side of the minimum spanning at least 18 degrees.");
-    paintAll();
+    paintAll();});
   };
   paintAll();
 }
@@ -736,7 +763,7 @@ function paintBrew2Data(session){
     return;
   }
   const errPct=ex.err;
-  const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+  const score=orbGradeB(errPct);
   out+=`<div class="lab-extract">
    <div class="lab-xrow"><span>${T("نقاطك المحسوبة ومداها على جانبي الحد الأدنى","Your counted points and their span either side of the minimum")}</span><b dir="ltr">n = ${ex.pts.length}, θ = ${brewFmt1(ex.pts[0].th)}° … ${brewFmt1(ex.pts[ex.pts.length-1].th)}° (span ${brewFmt1(g.span)}°)</b></div>
    <div class="lab-xrow"><span>${T("منحنى فرينل الموافق لنقاطك: الشدة هي كسب العداد في انعكاسية p زائد إزاحة صفر صغيرة، وحدّه الأدنى عند زاوية بروستر","The Fresnel curve fitted to your points: the intensity is the meter gain times the p reflectance plus a small zero offset, and its minimum stands at the Brewster angle")}</span><b dir="ltr">I = K·Rp(θ) + c, K = ${Math.round(ex.fit.K)} div, c = ${brewFmt2(ex.fit.c)} div, rms = ${brewFmt2(ex.rms)} div</b></div>

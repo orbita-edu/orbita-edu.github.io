@@ -54,6 +54,26 @@
    run time from the same globals as before.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 32 constants and helpers ---------- */
 const LAB_WEDGE={lam:550,
   liquids:[{ar:"ماء",en:"Water",n:1.33},{ar:"محلول سكري",en:"Sugar solution",n:1.40},{ar:"جليسرول",en:"Glycerol",n:1.47}],
@@ -99,7 +119,7 @@ function wedgeSceneSVG(b){
    </g>
    <rect x="188" y="12" width="158" height="36" rx="6" fill="#0b1a21"/>
    <text x="267" y="28" text-anchor="middle" style="fill:#9fd8bb;font-size:9px;font-weight:700">CROSSHAIR</text>
-   <text x="267" y="43" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.pos.toFixed(1)} mm</text>
+   <text x="267" y="43" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">mm</text>
    ${shut?"":`<polygon points="36,48 150,48 168,64 24,64" fill="#fff7d6" opacity="0.20"/><polygon points="60,48 126,48 138,64 52,64" fill="#fff7d6" opacity="0.22"/>`}
    <rect class="b13-body" x="13" y="59" width="334" height="102" rx="5"/>
    <rect x="${x0}" y="64" width="320" height="92" fill="rgba(125,211,252,.14)" stroke="var(--ink)" stroke-width="1.4"/>
@@ -191,9 +211,12 @@ function buildWedgeBench(session){
     const last=session.rows.length?session.rows[session.rows.length-1].x:-Infinity;
     if(!(b.pos>last)){hint.textContent=T("شعيرة التصويب ليست بعد موضع آخر هدب سجّلته: حرّكها إلى الهدب الداكن التالي بالترتيب ثم سجّل.","The crosshair is not past the last fringe you recorded: move it to the next dark fringe in order, then record.");return;}
     if(session.rows.length>=14){hint.textContent=T("سجّلت أهدابًا كافية: أكمل قراءة الميكرومتر وانزل إلى الاستخراج.","You have recorded enough fringes: complete the micrometer reading and go down to the extraction.");return;}
-    session.rows.push({k:session.rows.length,x:Math.round(b.pos*10)/10});
+    typeRec([{title:"Fringe position",unit:"mm",min:0,max:30,_true:Math.round(b.pos*10)/10,
+      hint:T("اقرأ موضع الشعيرة على المسطرة واكتبه بنفسك.","Read the crosshair position on the scale and type it yourself.")}],
+    function(vals){session.rows.push({k:session.rows.length,x:vals[0]});
     paintWedgeData(session);
-    hint.textContent=T("سُجّل الهدب في الجدول. حرّك الشعيرة إلى الهدب الداكن التالي وسجّله.","Fringe recorded in the table. Move the crosshair to the next dark fringe and record it.");
+    hint.textContent=T("سُجّل الهدب في الجدول كما كتبته. حرّك الشعيرة إلى الهدب الداكن التالي وسجّله.","Fringe recorded in the table as typed. Move the crosshair to the next dark fringe and record it.");
+    });
   };
 }
 function paintWedgeData(session){
@@ -237,7 +260,7 @@ function paintWedgeData(session){
       const orderS=b.xs/betaH;
       const tS=alphaF*b.xs*1000, tAcc=b.alpha*b.xs*1000;
       const tErr=Math.abs(tS-tAcc)/tAcc*100;
-      const score=Math.max(0,Math.min(100,Math.round(100-(diffPct+tErr)/2)));
+      const score=orbGradeB((diffPct+tErr)/2);
       html+=`<div class="lab-extract">
      <div class="lab-xrow"><span>${T("خط أفضل مطابقة لمواضع أهدابك: ","Best fit line of your fringe positions: ")}<span dir="ltr">x = β·k ${fit.inter<0?"−":"+"} ${Math.abs(fit.inter).toFixed(2)} mm</span></span><b dir="ltr">β = ${betaH.toFixed(3)} mm</b></div>
      <div class="lab-xrow"><span>${T("خطوة التعويض لزاوية الإسفين من الأهداب: ","Substitution for the wedge angle from the fringes: ")}<span dir="ltr">α = λ / (2nβ) = 0.000550 mm / (2 × ${b.liq.n.toFixed(2)} × ${betaH.toFixed(3)} mm)</span></span><b dir="ltr">${(alphaF*1e4).toFixed(2)} ×10⁻⁴ rad</b></div>
@@ -298,7 +321,7 @@ function wedgeExtract(smp){
   const orderS=smp.xs/betaH;
   const tS=alphaF*smp.xs*1000,tAcc=smp.alpha*smp.xs*1000;
   const tErr=Math.abs(tS-tAcc)/tAcc*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-(diffPct+tErr)/2)));
+  const score=orbGradeB((diffPct+tErr)/2);
   return {ok:true,count:rows.length,hasMicro:true,fit:fit,betaH:betaH,alphaF:alphaF,alphaM:alphaM,diffPct:diffPct,orderS:orderS,tS:tS,tAcc:tAcc,tErr:tErr,score:score};
 }
 /* Scene geometry of the rebuilt Exp 32, shared by the
@@ -390,7 +413,7 @@ function wedge2SceneInner(b){
    ${OK.meter({p:P,x:452,y:14,w:248,h:120,value:pos,max:30,
      label:T("شعيرة المسطرة","CROSSHAIR"),
      zones:[[0,15,"#3d5a73"],[15,30,"#7a5a1e"]],
-     digital:pos.toFixed(1)+" mm",digCol:shut?"#8b96a1":"#57e389",
+     digital:"0-30 mm",digCol:shut?"#8b96a1":"#57e389",
      foot:(shut?T("المصراع مغلق","SHUTTER CLOSED"):T("المصراع مفتوح","SHUTTER OPEN"))+" · LC 0.1 mm",
      footCol:shut?"#d64545":"#57c98a"})}
    ${OK.shutterLamp({p:P,x:40,y:148,w:104,h:30,shut:shut,knobX:knob.x,knobY:knob.y})}
@@ -421,7 +444,7 @@ function wedge2SceneInner(b){
     <rect x="392" y="388" width="198" height="3" rx="1.5" fill="#ffffff" opacity=".06"/>
     ${stripTicks}
     <rect x="598" y="388" width="86" height="26" rx="4" fill="#0b1a21" stroke="#3c454f" stroke-width="1"/>
-    <text x="636" y="406" text-anchor="middle" font-size="15" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">${smp.microPos.toFixed(2)}</text>
+    <text x="636" y="406" text-anchor="middle" font-size="15" font-weight="700" fill="#57e389" font-family="ui-monospace,Menlo,Consolas,monospace">mm</text>
     <text x="678" y="406" text-anchor="end" font-size="8" fill="#9fb0bd">mm</text>
     <line x1="${mx.toFixed(1)}" y1="382" x2="${mx.toFixed(1)}" y2="420" stroke="#57c98a" stroke-width="2"/>
     <polygon points="${mx.toFixed(1)},421 ${(mx-5).toFixed(1)},429 ${(mx+5).toFixed(1)},429" fill="#57c98a"/>
@@ -433,7 +456,7 @@ function wedge2SceneInner(b){
     <line x1="40" y1="478" x2="680" y2="478" stroke="#4a545f" stroke-width="1.4"/>
     ${magTicks}
     <line x1="360" y1="456" x2="360" y2="492" stroke="#57c98a" stroke-width="1.8"/>
-    <text x="360" y="493" text-anchor="middle" font-size="8.5" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">${pos.toFixed(1)}</text>
+    <text x="360" y="493" text-anchor="middle" font-size="8.5" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">mm</text>
     ${OK.screw(44,452,2.4,30,P)}${OK.screw(676,452,2.4,115,P)}
    </g>`;
 }
@@ -504,7 +527,7 @@ function buildWedge2Bench(session){
           rec32=T("اتسجل: أهداب ","Recorded: fringes ")+sm.rows.length+T(" · الميكرومتر مثبت عند "," · micrometer fixed at ")+sm.micro.toFixed(2)+" mm"+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
           nxt32=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
         }else{
-          step32=T("الخطوة: عينة غشاء "+T(sm.liq.ar,sm.liq.en)+" الإسفيني ("+(b.ix+1)+"/3)، n = "+sm.liq.n.toFixed(2)+"، L = "+sm.L+" mm: الشعيرة عند "+sm.pos.toFixed(1)+" mm.","Step: wedge sample of "+T(sm.liq.ar,sm.liq.en)+" ("+(b.ix+1)+"/3), n = "+sm.liq.n.toFixed(2)+", L = "+sm.L+" mm: the crosshair stands at "+sm.pos.toFixed(1)+" mm.");
+          step32=T("الخطوة: عينة غشاء "+T(sm.liq.ar,sm.liq.en)+" الإسفيني ("+(b.ix+1)+"/3)، n = "+sm.liq.n.toFixed(2)+"، L = "+sm.L+" mm: اقرأ موضع الشعيرة على التدريج المكبر واكتبه عند التسجيل.","Step: wedge sample of "+T(sm.liq.ar,sm.liq.en)+" ("+(b.ix+1)+"/3), n = "+sm.liq.n.toFixed(2)+", L = "+sm.L+" mm: read the crosshair position on the magnified scale and type it when recording.");
           rec32=T("اتسجل: أهداب ","Recorded: fringes ")+sm.rows.length+T(" · المطلوب 6 على الأقل · الميكرومتر "," · at least 6 needed · micrometer ")+(sm.micro==null?T("غير مثبت بعد","not fixed yet"):T("مثبت عند ","fixed at ")+sm.micro.toFixed(2)+" mm")+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
           nxt32=sm.rows.length<6?T("حاذِ الشعيرة على الهدب الداكن التالي بالترتيب وسجّله.","Align the crosshair on the next dark fringe in order and record it.")
             :T("اقرأ الميكرومتر المرسوم، واسحب علامة القراءة إلى قراءتك واضغط جسمه لتثبيتها.","Read the drawn micrometer, drag the reading marker to your reading and tap its body to fix it.");
@@ -567,10 +590,14 @@ function buildWedge2Bench(session){
       return;
     }
     if(p.x>=34&&p.x<=380&&p.y>=360&&p.y<=428){
-      if(!(sm.microPos>0)){hint.textContent=T("علامة القراءة واقفة عند الصفر: اسحبها أولًا على شريطها المكبر إلى القراءة التي قرأتها على الميكرومتر المرسوم، ثم اضغط الميكرومتر لتثبيتها.","The reading marker stands at zero: drag it first on its magnified strip to the reading you read on the drawn micrometer, then tap the micrometer to fix it.");return;}
-      sm.micro=sm.microPos;paintAll();
-      hint.textContent=T("ثُبّتت قراءة الميكرومتر عند "+sm.micro.toFixed(2)+" mm: هي القياس الثاني لزاوية الإسفين، بقسمتها على طول القاعدة "+sm.L+" mm. إن أردت تغييرها اسحب العلامة من جديد واضغط الميكرومتر مرة أخرى.","The micrometer reading is fixed at "+sm.micro.toFixed(2)+" mm: it is the second measurement of the wedge angle, divided by the base length of "+sm.L+" mm. To change it, drag the marker again and tap the micrometer once more.");
+      typeRec([{title:"Micrometer reading",unit:"mm",min:0.01,max:0.5,_true:sm.microPos>0?sm.microPos:sm.tEnd,
+        hint:T("اقرأ الميكرومتر على الفاصل (الجلبة والأسطوانة) واكتب سماكة الطرف بنفسك؛ تتسجل كما كتبتها.",
+          "Read the micrometer on the spacer (sleeve and thimble) and type the end thickness yourself; recorded as typed.")}],
+      function(vals){sm.micro=vals[0];paintAll();
+        hint.textContent=T("ثُبّتت قراءة الميكرومتر كما كتبتها عند "+sm.micro.toFixed(2)+" mm: هي القياس الثاني لزاوية الإسفين، بقسمتها على طول القاعدة "+sm.L+" mm.",
+          "Your typed micrometer reading is fixed at "+sm.micro.toFixed(2)+" mm: it is the second measure of the wedge angle, divided by the base length "+sm.L+" mm.");});
       return;
+      if(false){hint.textContent=T("علامة القراءة واقفة عند الصفر: اسحبها أولًا على شريطها المكبر إلى القراءة التي قرأتها على الميكرومتر المرسوم، ثم اضغط الميكرومتر لتثبيتها.","The reading marker stands at zero: drag it first on its magnified strip to the reading you read on the drawn micrometer, then tap the micrometer to fix it.");return;}
     }
     if(p.x>=384&&p.x<=690&&p.y>=360&&p.y<=428){
       /* Both drags keep their grab offset (via the shipped inverse
@@ -631,10 +658,15 @@ function buildWedge2Bench(session){
     const last=sm.rows.length?sm.rows[sm.rows.length-1].x:-Infinity;
     if(!(sm.pos>last)){hint.textContent=T("شعيرة التصويب ليست بعد موضع آخر هدب سجّلته: حرّكها إلى الهدب الداكن التالي بالترتيب ثم سجّل.","The crosshair is not past the last fringe you recorded: move it to the next dark fringe in order, then record.");return;}
     if(sm.rows.length>=14){hint.textContent=T("سجّلت أهدابًا كافية: أكمل قراءة الميكرومتر وانزل إلى الاستخراج.","You have recorded enough fringes: complete the micrometer reading and go down to the extraction.");return;}
-    sm.rows.push({k:sm.rows.length,x:Math.round(sm.pos*10)/10});
+    typeRec([{title:"Fringe position",unit:"mm",min:0,max:30,_true:Math.round(sm.pos*10)/10,
+      hint:T("اقرأ موضع الشعيرة على المسطرة المتنقلة المكبرة واكتبه بنفسك؛ يتسجل كما كتبته.",
+        "Read the crosshair position on the magnified travelling scale and type it yourself; recorded as typed.")}],
+    function(vals){
+    sm.rows.push({k:sm.rows.length,x:vals[0]});
     const ex=wedgeExtract(sm);
-    hint.textContent=T("سُجّل الهدب رقم "+sm.rows.length+" عند موضع "+sm.pos.toFixed(1)+" mm من موضع الشعيرة الواقف نفسه. "+(ex.ok?"اكتملت بيانات هذه العينة: استخراجها مفتوح أسفل مساحة العمل.":"حرّك الشعيرة إلى الهدب الداكن التالي بالترتيب وسجّله."),"Fringe number "+sm.rows.length+" recorded at the position "+sm.pos.toFixed(1)+" mm, from the standing position of the crosshair itself. "+(ex.ok?"The data of this sample is complete: its extraction is open below the workspace.":"Move the crosshair to the next dark fringe in order and record it."));
+    hint.textContent=T("سُجّل الهدب رقم "+sm.rows.length+" عند موضع كما كتبته "+vals[0].toFixed(1)+" mm. "+(ex.ok?"اكتملت بيانات هذه العينة: استخراجها مفتوح أسفل مساحة العمل.":"حرّك الشعيرة إلى الهدب الداكن التالي بالترتيب وسجّله."),"Fringe number "+sm.rows.length+" recorded at your typed position "+vals[0].toFixed(1)+" mm. "+(ex.ok?"The data of this sample is complete: its extraction is open below the workspace.":"Move the crosshair to the next dark fringe in order and record it."));
     paintAll();
+    });
   };
   paintAll();
 }

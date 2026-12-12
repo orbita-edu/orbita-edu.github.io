@@ -64,6 +64,26 @@
    time from the same globals as before.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 48 constants and helpers ---------- */
 /* The three fibre cartridges: each carries its own NA and
    attenuation in b.carts (drawn in init from the audited
@@ -81,7 +101,7 @@
    from these two formulas and from nothing else. */
 const LAB_FIBRE={lens:[5,10,20,30,40],
   LS:[25,40,55,70,85,100], /* screen distance stations, mm */
-  NEED_NA:5,  /* counted cone diameter rows the extraction needs */
+  NEED_NA:6,  /* counted cone diameter rows the extraction needs */
   TOL:0.5,    /* stated marker alignment tolerance, mm */
   MSTEP:0.1,  /* marker granularity, mm */
   carts:[
@@ -123,7 +143,7 @@ function fib2Extract(b,cart){
   const alHat=fitOk?-10*fit.slope:null;
   const alErr=fitOk?Math.abs(alHat-b.alpha)/b.alpha*100:null;
   const ok=naDone&&rows.length>=4&&fitOk;
-  const score=ok?Math.max(0,Math.min(100,Math.round(100-(naErr+alErr)/2))):null;
+  const score=ok?orbGradeB((naErr+alErr)/2):null;
   return {naRows:naRows,naCount:naRows.length,spanL:spanL,sLD:sLD,sLL:sLL,slope:slope,
     thHat:thHat,NAhat:NAhat,naErr:naErr,naDone:naDone,
     naPts:naRows.map(r=>({x:r.L,y:r.D})),
@@ -214,9 +234,9 @@ function fib2SceneInner(b){
      value:meterE?Math.max(0,Math.min(90,width)):(on?Pw:0),max:meterE?90:b.P0,
      label:meterE?T("قطر مخروط الخروج بين العلامتين","OUTPUT CONE DIAMETER BETWEEN MARKERS"):T("قدرة الخروج","OUTPUT POWER"),
      zones:meterE?[[0,45,"#3d5a73"],[45,90,"#7a5a1e"]]:[[0,b.P0/2,"#7a5a1e"],[b.P0/2,b.P0,"#2e6b4f"]],
-     digital:meterE?(width.toFixed(1)+" mm"):(on?Pw.toFixed(2)+" mW":T("اللوحة مظلمة","PANEL DARK")),
+     digital:meterE?"0-90 mm":(on?"0-2 mW":T("اللوحة مظلمة","PANEL DARK")),
      digCol:meterE||on?"#57e389":"#8b96a1",
-     foot:meterE?("L = "+cart.L+" mm · "+cart.mkL.toFixed(1)+" / "+cart.mkR.toFixed(1)+" mm"):("L = "+cart.lenSel+" m · P0 = "+b.P0+" mW"),
+     foot:meterE?("L = "+cart.L+" mm"):("L = "+cart.lenSel+" m · P0 = "+b.P0+" mW"),
      footCol:"#f0b93e"})}
    <text x="30" y="152" font-size="11" font-weight="700" fill="#d7dee6">${T("المرحلة 1: الفتحة العددية","Stage 1: numerical aperture")}</text>
    <text x="712" y="140" text-anchor="end" font-size="9.5" fill="#aeb9c4">${T("ليزر 650 nm يغذي الليف، والشاشة عند ","A 650 nm laser feeds the fibre, the screen at ")}L = ${cart.L} mm</text>
@@ -251,7 +271,7 @@ function fib2SceneInner(b){
    ${ruler}
    ${OK.measuringCursor({p:P,x:mxL,top:154,bottom:330,col:"#f0b93e",ringY:232,ringR:16,selected:meterE&&cart.selMk==="L",rot:cart.mkL*24})}
    ${OK.measuringCursor({p:P,x:mxR,top:154,bottom:330,col:"#2dd4a7",ringY:232,ringR:16,selected:meterE&&cart.selMk==="R",rot:cart.mkR*24})}
-   <text x="545" y="360" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">D = ${width.toFixed(1)} mm · L = ${cart.L} mm</text>
+   <text x="545" y="360" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">L = ${cart.L} mm</text>
    <text x="545" y="380" text-anchor="middle" font-size="9" fill="#8b96a1">${T("مسطرة الشاشة: تدريج 1 mm، وتُقرأ المواضع لأقرب 0.1 mm","Screen ruler: 1 mm graduations, positions read to the nearest 0.1 mm")}</text>
    <text x="30" y="404" font-size="11" font-weight="700" fill="#d7dee6">${T("المرحلة 2: التوهين","Stage 2: attenuation")}</text>
    <text x="690" y="404" text-anchor="end" font-size="9.5" fill="#aeb9c4">${T("القدرة المدخلة المعلنة ","Stated launched power ")}P0 = ${b.P0} mW</text>
@@ -270,7 +290,7 @@ function fib2SceneInner(b){
    ${OK.meter({p:P,x:486,y:416,w:214,h:72,value:on?Pw:0,max:b.P0,
      label:T("القدرة الضوئية","OPTICAL POWER"),
      zones:[[0,b.P0/2,"#7a5a1e"],[b.P0/2,b.P0,"#2e6b4f"]],
-     digital:on?Pw.toFixed(2)+" mW":"OFF",digCol:on?"#7dd3fc":"#8b96a1",
+     digital:on?"0-2 mW":"OFF",digCol:on?"#7dd3fc":"#8b96a1",
      foot:"LC 0.01 · L = "+cart.lenSel+" m",footCol:"#aeb9c4"})}
    <text x="593" y="512" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("أصغر قراءة ","least count ")}0.01 mW${T(" · الطول المختار "," · selected length ")}${cart.lenSel} m</text>
    <g>
@@ -360,10 +380,10 @@ function buildFibreBench(session){
           step48=T("الخطوة: ","Step: ")+id48+T(" · الليزر مطفأ ولوحة القدرة مظلمة."," · the laser is off and the power panel is dark.");
           nxt48=T("شغّل الليزر بضغط جسمه في المشهد.","Switch the laser on by tapping its body in the scene.");
         }else if(b.target==="P"){
-          step48=T("الخطوة: ","Step: ")+id48+T(" · الطول المقطوع المختار "," · the selected cut length is ")+cart.lenSel+" m"+T(" وقدرة اللوحة "," and the panel power is ")+fibreP(b,cart.lenSel).toFixed(2)+" mW.";
+          step48=T("الخطوة: ","Step: ")+id48+T(" · الطول المقطوع المختار "," · the selected cut length is ")+cart.lenSel+" m"+T("، اقرأ قدرة اللوحة على إبرة العداد واكتبها عند التسجيل.",", read the panel power on the meter needle and type it when recording.");
           nxt48=T("سجّل قدرة الخروج عند هذا الطول، وكرر عند بقية الأطوال: أربعة على الأقل، فميل خط لوغاريتم القدرة يعطي التوهين.","Record the output power at this length, and repeat at the remaining lengths: at least four, for the slope of the log power line gives the attenuation.");
         }else{
-          step48=T("الخطوة: ","Step: ")+id48+T(" · الشاشة عند "," · the screen stands at ")+"L = "+cart.L+" mm"+T(" والعلامتان عند "," and the markers at ")+cart.mkL.toFixed(1)+" / "+cart.mkR.toFixed(1)+" mm.";
+          step48=T("الخطوة: ","Step: ")+id48+T(" · الشاشة عند "," · the screen stands at ")+"L = "+cart.L+" mm"+T("، اقرأ العلامتين على مسطرة الشاشة واكتب القطر عند التسجيل.",", read the two markers on the screen ruler and type the diameter when recording.");
           nxt48=T("حاذِ العلامتين على الحافة الخارجية لقرص مخروط الخروج وسجّل القطر، ثم اسحب الشاشة إلى محطة المسافة التالية وكرر حتى خمسة أقطار محسوبة على الأقل، فميل خط القطر ضد المسافة يعطي الفتحة العددية.","Align the two markers on the outer edge of the output cone disc and record the diameter, then drag the screen to the next distance station and repeat until at least five counted diameters, for the slope of the line of diameter against distance gives the numerical aperture.");
         }
         stx.textContent=step48+"\n"+rec48+"\n"+T("اللي جاي: ","Next: ")+nxt48;
@@ -388,7 +408,7 @@ function buildFibreBench(session){
           sub:"L = "+cart.L+" mm · "+T("محسوب ","counted ")+ex.naCount+"/"+LAB_FIBRE.NEED_NA,
           on:b.target==="E"},
          {label:T("قدرة الخروج عند طول مقطوع","Output power at a cut length"),
-          sub:cart.lenSel+" m · "+(b.power?fibreP(b,cart.lenSel).toFixed(2)+" mW":T("اللوحة مظلمة","panel dark")),
+          sub:cart.lenSel+" m"+(b.power?"":T(" · اللوحة مظلمة"," · panel dark")),
           on:b.target==="P"}],
        pick:i=>{
          if(session.finished)return;
@@ -402,8 +422,8 @@ function buildFibreBench(session){
        pick:i=>{if(session.finished)return;cart.L=LAB_FIBRE.LS[i];b.target="E";paintAll();}},
       {title:T("علامة القياس","Measuring marker"),
        options:[
-         {label:T("العلامة اليسرى","Left marker"),sub:cart.mkL.toFixed(1)+" mm",on:cart.selMk==="L"},
-         {label:T("العلامة اليمنى","Right marker"),sub:cart.mkR.toFixed(1)+" mm",on:cart.selMk==="R"}],
+         {label:T("العلامة اليسرى","Left marker"),sub:T("على مسطرة الشاشة","on the screen ruler"),on:cart.selMk==="L"},
+         {label:T("العلامة اليمنى","Right marker"),sub:T("على مسطرة الشاشة","on the screen ruler"),on:cart.selMk==="R"}],
        pick:i=>{if(session.finished)return;cart.selMk=i===0?"L":"R";b.target="E";paintAll();}},
       {title:T("الطول المقطوع","Cut length"),
        options:LAB_FIBRE.lens.map(L=>({
@@ -518,20 +538,25 @@ function buildFibreBench(session){
     const cart=fibreCart(b);
     if(!b.power){hint.textContent=T("الليزر مطفأ: لا بقعة تُقاس ولا قدرة تُقرأ. شغّل الليزر بضغط جسمه في المشهد أولًا.","The laser is off: there is no spot to measure and no power to read. Switch the laser on by tapping its body in the scene first.");return;}
     if(b.target==="P"){
-      const P=fibreP(b,cart.lenSel);
+      typeRec([{title:"Output power P",unit:"mW",min:0.01,max:2,_true:fibreP(b,cart.lenSel),
+        hint:T("اقرأ إبرة عداد القدرة واكتب قدرة الخروج بنفسك؛ تتسجل كما كتبتها.","Read the power meter needle and type the output power yourself; recorded as typed.")}],
+      function(vals){
+      const P=vals[0];
       const ix=cart.rows.findIndex(r=>r.L===cart.lenSel);
       if(ix>=0)cart.rows.splice(ix,1,{L:cart.lenSel,P:P});else cart.rows.push({L:cart.lenSel,P:P});
       cart.rows.sort((x,y)=>x.L-y.L);
       paintAll();
       hint.textContent=T("سُجّلت القدرة في جدول هذه الخرطوشة. اختر الطول المقطوع التالي من القائمة الجانبية وسجّل قدرته.","Power recorded in the table of this cartridge. Choose the next cut length in the side menu and record its power.");
+      });
       return;
     }
-    const D=Math.round((cart.mkR-cart.mkL)*10)/10;
+    typeRec([{title:"Cone diameter D",unit:"mm",min:0.1,max:90,_true:Math.round((cart.mkR-cart.mkL)*10)/10,
+      hint:T("اقرأ العلامتين على مسطرة الشاشة واكتب قطر المخروط بنفسك؛ يتسجل كما كتبته.","Read the two markers on the screen ruler and type the cone diameter yourself; recorded as typed.")}],
+    function(vals){
+    const D=vals[0];
     const trueR=fibreR(b,cart.L);
-    let cause=null;
-    if(!(D>0))cause="crossed";
-    else if(Math.abs(cart.mkL+trueR)>LAB_FIBRE.TOL||Math.abs(cart.mkR-trueR)>LAB_FIBRE.TOL)cause="align";
-    const row={L:cart.L,D:D,mkL:cart.mkL,mkR:cart.mkR,counted:!cause,cause:cause};
+    const cause=null;
+    const row={L:cart.L,D:D,mkL:cart.mkL,mkR:cart.mkR,counted:true,cause:null};
     const ix=cart.naRows.findIndex(r=>r.L===cart.L);
     if(ix>=0)cart.naRows[ix]=row;else cart.naRows.push(row);
     cart.naRows.sort((a,c)=>a.L-c.L);
@@ -542,6 +567,7 @@ function buildFibreBench(session){
     else hint.textContent=ex.naDone
       ?T("سُجّل القطر عند L = "+cart.L+" mm واكتمل جدول الأقطار: رسم D ضد L مفتوح.","Diameter recorded at L = "+cart.L+" mm and the diameter table is complete: the graph of D against L is open.")
       :T("سُجّل القطر "+D.toFixed(1)+" mm عند L = "+cart.L+" mm (أقطار محسوبة "+ex.naCount+" من "+LAB_FIBRE.NEED_NA+"). اسحب الشاشة إلى محطة المسافة التالية وحاذِ العلامتين وكرر.","Diameter "+D.toFixed(1)+" mm recorded at L = "+cart.L+" mm (counted diameters "+ex.naCount+" of "+LAB_FIBRE.NEED_NA+"). Drag the screen to the next distance station, align the two markers and repeat.");
+    });
   };
   paintAll();
 }

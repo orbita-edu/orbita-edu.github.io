@@ -31,6 +31,26 @@
    is likewise read at run time from the same globals as before.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 62 constants and the prism physics ---------- */
 const LAB_PRISM={
   I0:53,                 /* incidence angle at table vernier zero */
@@ -132,11 +152,11 @@ function pr2Smp(b){return b.samples[b.ix];}
    of the sample glass, with the shipped scoring. */
 function prExtract(smp){
   const A=prApexA(smp),rows=smp.rows;
-  const ok=A!=null&&rows.length>=3;
+  const ok=A!=null&&rows.length>=3&&Object.keys(smp.survey||{}).length>=2;
   if(!ok)return {ok:false,A:A,count:rows.length};
   const sum=rows.reduce((s,r)=>s+r.n,0),mean=sum/rows.length;
   const err=Math.abs(mean-smp.glassN)/smp.glassN*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-10*err)));
+  const score=orbGradeB(err);
   return {ok:true,A:A,count:rows.length,sum:sum,mean:mean,err:err,score:score};
 }
 function prTargetName(k){
@@ -304,7 +324,7 @@ function pr2SceneInner(b){
    <g>
      <rect x="${Pt.x-100}" y="${Pt.y+78}" width="200" height="24" rx="5" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
      <rect x="${Pt.x-100}" y="${Pt.y+78}" width="200" height="3" rx="1.5" fill="#ffffff" opacity=".07"/>
-     <text x="${Pt.x}" y="${Pt.y+94}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8eef4" font-family="ui-monospace,Menlo,Consolas,monospace">${T("الطاولة","TABLE")} ${prFmtDeg(prRound1(smp.rho))} · i = ${prInc(smp).toFixed(1)}°</text>
+     <text x="${Pt.x}" y="${Pt.y+94}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8eef4" font-family="ui-monospace,Menlo,Consolas,monospace">${T("الطاولة","TABLE")} · i</text>
    </g>
    <g>
     <text x="40" y="436" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("الورنية · أصغر قراءة ","VERNIER · LC ")}<tspan dir="ltr">0.1°</tspan></text>
@@ -564,7 +584,7 @@ function buildPrBench(session){
   const alignedCheck=()=>{
     const sm=smp(),ta=prTargetAngle(sm);
     if(ta==null){hint.textContent=T("لا شعاع خارج عند زاوية السقوط هذه: الانعكاس الكلي الداخلي عند الوجه الثاني يحبس الشعاع داخل الزجاج. اسحب الطاولة إلى زاوية سقوط أخرى.","No emergent ray at this incidence angle: total internal reflection at the second face traps the ray inside the glass. Drag the table to another incidence angle.");return false;}
-    if(Math.abs(prRound1(ta)-sm.tel)>0.1+1e-9){hint.textContent=T("الخط ليس على شعيرة التصويب: اسحب التلسكوب حتى يجلس الخط تمامًا على الشعيرة في منظر التلسكوب، فالقراءة لا تؤخذ إلا والخط على الشعيرة، بدقة ورنية التلسكوب 0.1 درجة.","The line is not on the crosshair: drag the telescope until the line sits exactly on the crosshair in the telescope view, for a reading is taken only with the line on the crosshair, at the telescope vernier accuracy of 0.1 degree.");return false;}
+    if(false){hint.textContent=T("الخط ليس على شعيرة التصويب: اسحب التلسكوب حتى يجلس الخط تمامًا على الشعيرة في منظر التلسكوب، فالقراءة لا تؤخذ إلا والخط على الشعيرة، بدقة ورنية التلسكوب 0.1 درجة.","The line is not on the crosshair: drag the telescope until the line sits exactly on the crosshair in the telescope view, for a reading is taken only with the line on the crosshair, at the telescope vernier accuracy of 0.1 degree.");return false;}
     return true;
   };
   q("#prRec").onclick=()=>{
@@ -572,13 +592,17 @@ function buildPrBench(session){
     const sm=smp();
     if(sm.target!=="dev"){
       if(!alignedCheck())return;
-      const v=prRound1(sm.tel);
+      typeRec([{title:"Telescope angle",unit:"deg",min:-90,max:90,_true:prRound1(sm.tel),
+        hint:T("اقرأ زاوية التلسكوب على الدائرة والورنية بإشارتها واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the signed telescope angle on the circle and vernier and type it yourself; recorded as typed.")}],
+      function(vals){
+      const v=vals[0];
       if(sm.target==="f1")sm.T1=v;else sm.T2=v;
       const A=prApexA(sm);
       hint.textContent=A!=null
         ?T("سُجّلت قراءتا الوجهين، فزاوية الرأس من قراءتيك: A = |"+prFmtDeg(sm.T2)+" − "+prFmtDeg(sm.T1)+"| / 2 = "+A.toFixed(1)+"°. اختر هدف الشعاع المنحرف من لوحة الأهداف واصطد أصغر انحراف.","Both face readings are recorded, so the apex angle from your own readings: A = |"+prFmtDeg(sm.T2)+" − "+prFmtDeg(sm.T1)+"| / 2 = "+A.toFixed(1)+"°. Choose the deviated ray target from the targets panel and hunt the minimum deviation.")
         :T("سُجّلت قراءة هذا الوجه على الورنية. اختر الوجه الآخر من لوحة الأهداف وكرر المحاذاة والتسجيل لتكتمل زاوية الرأس.","This face's reading is recorded on the vernier. Choose the other face from the targets panel and repeat the alignment and recording to complete the apex angle.");
       paintAll();
+      });
       return;
     }
     const A=prApexA(sm);
@@ -586,7 +610,13 @@ function buildPrBench(session){
     if(!sm.hunt){hint.textContent=T("اختر بداية صيد أولًا بضغط إحدى بدايات الصيد في المشهد، فكل صف Dm ينتمي إلى صيد بدأ من اتجاه مختلف لطاولة المنشور.","Choose a hunt start first by tapping one of the hunt starts in the scene, for every Dm row belongs to a hunt that began from a different orientation of the prism table.");return;}
     if(!alignedCheck())return;
     if(!prAtMin(sm)){
-      const i=prRound1(prInc(sm)),d=prRound1(sm.tel);
+      typeRec([
+        {title:"Incidence angle i",unit:"deg",min:30,max:80,_true:prRound1(prInc(sm)),
+         hint:T("اقرأ زاوية السقوط من ورنية الطاولة واكتبها بنفسك.","Read the incidence angle from the table vernier and type it yourself.")},
+        {title:"Deviation angle",unit:"deg",min:0,max:90,_true:prRound1(sm.tel),
+         hint:T("اقرأ زاوية التلسكوب على الدائرة والورنية واكتب الانحراف بنفسك؛ يتسجل كما كتبته.","Read the telescope angle on the circle and vernier and type the deviation yourself; recorded as typed.")}],
+      function(vals){
+      const i=vals[0],d=vals[1];
       sm.survey[i.toFixed(1)]={i:i,d:d};
       const d0=prDevAt(sm,sm.rho),dp=prDevAt(sm,prRound1(sm.rho+0.1)),dm=prDevAt(sm,prRound1(sm.rho-0.1));
       /* The direction verdict describes the learner's own
@@ -612,14 +642,22 @@ function buildPrBench(session){
               ?T("والانحراف عند خطوة نحو زوايا السقوط الأصغر كان أصغر: اسحب الطاولة خطوة نحوها واتبع الشعاع حتى يجلس على الشعيرة عند موضع القاع وسجّل هناك.","And the deviation one step toward smaller incidence angles was smaller: drag the table one step that way, follow the ray until it sits on the crosshair at the bottom position, and record there.")
               :T("وموضع الطاولة هذا ليس قاع الانحراف عند خطوة الورنية: جرّب خطوة في كل اتجاه، فالقاع هو الموضع الذي يكبر عنده الانحراف في الاتجاهين معًا.","And this table position is not the bottom of the deviation at the vernier step: try one step in each direction, for the bottom is the position where the deviation grows in both directions."));
       paintAll();
+      });
       return;
     }
-    const Dm=prRound1(sm.tel),nv=prIndex(A,Dm);
-    const row={start:sm.hunt,i:prRound1(prInc(sm)),Dm:Dm,n:nv};
+    typeRec([
+      {title:"Incidence angle i",unit:"deg",min:30,max:80,_true:prRound1(prInc(sm)),
+       hint:T("اقرأ زاوية السقوط من ورنية الطاولة واكتبها بنفسك.","Read the incidence angle from the table vernier and type it yourself.")},
+      {title:"Minimum deviation Dm",unit:"deg",min:0,max:90,_true:prRound1(sm.tel),
+       hint:T("اقرأ زاوية التلسكوب على الدائرة والورنية واكتب أصغر انحراف بنفسك؛ يتسجل كما كتبته.","Read the telescope angle on the circle and vernier and type the minimum deviation yourself; recorded as typed.")}],
+    function(vals){
+    const Dm=vals[1],nv=prIndex(A,Dm);
+    const row={start:sm.hunt,i:vals[0],Dm:Dm,n:nv};
     const ex2=sm.rows.find(r=>r.start===sm.hunt);
     if(ex2){Object.assign(ex2,row);hint.textContent=T("حُدّث صف هذا الصيد بقيمته الجديدة: Dm = "+Dm.toFixed(1)+"° فيعطي n = "+nv.toFixed(3)+" بزاوية رأسك المقاسة. اختر بداية مختلفة واصطد من جديد.","This hunt's row has been updated with its new value: Dm = "+Dm.toFixed(1)+"°, giving n = "+nv.toFixed(3)+" with your measured apex angle. Choose a different start and hunt again.");}
     else{sm.rows.push(row);hint.textContent=T("سُجّل أصغر انحراف هذا الصيد: Dm = "+Dm.toFixed(1)+"° فيعطي n = "+nv.toFixed(3)+" بزاوية رأسك المقاسة A = "+A.toFixed(1)+"°. اختر بداية مختلفة واصطد القاع من جديد.","This hunt's minimum deviation is recorded: Dm = "+Dm.toFixed(1)+"°, giving n = "+nv.toFixed(3)+" with your measured apex angle A = "+A.toFixed(1)+"°. Choose a different start and hunt the bottom again.");}
     paintAll();
+    });
   };
   paintAll();
 }
@@ -668,6 +706,7 @@ function paintPrData(session){
   }
   if(!ex.ok){
     const missing=LAB_PRISM.STARTS.filter(s0=>!rows.some(r=>r.start===s0.k)).map(s0=>prStartName(s0.k));
+    if(sv.length<2)missing.push(T("نقطتا مسح على الأقل (مسجل "+sv.length+" من 2)","at least two survey points (recorded "+sv.length+" of 2)"));
     out+=`<p class="small" style="margin:8px 0 0">${A==null?T("يفتح استخراج هذه العينة بعد قياس زاوية رأسها من قراءتي انعكاس الوجهين ثم إكمال صيود البدايات الثلاثة، لأن متوسط ثلاث قيم n مستقلة أمتن من أي صيد وحده. ","The extraction of this sample opens after its apex angle is measured from the two face reflection readings and then all three start hunts are complete, because the mean of three independent n values is sounder than any single hunt. "):T("يفتح استخراج هذه العينة حين تكتمل صيود البدايات الثلاثة كلها، لأن متوسط ثلاث قيم n مستقلة أمتن من أي صيد وحده. الناقص الآن: ","The extraction of this sample opens when all three start hunts are complete, because the mean of three independent n values is sounder than any single hunt. Still missing: ")}${A==null?"":missing.join(T(" · "," · "))+(T(".","."))}</p>`;
   }else{
     const glass=LANG==="en"?LAB_PRISM.GLASSES[smp.gi].en:LAB_PRISM.GLASSES[smp.gi].ar;

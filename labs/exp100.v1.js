@@ -43,6 +43,26 @@
    the identity and wavelengths of the mystery lamp.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 100 constants and the spectrograph physics ---------- */
 const LAB_SPEC100={
   LINES_MM:600,      /* stated grating ruling, lines per mm, on the plate */
@@ -312,7 +332,7 @@ function spec100SceneInner(b){
     ${vticks}
     <polygon points="${vcx-5},348 ${vcx+5},348 ${vcx},356" fill="#f0b93e"/>
     <line x1="${vcx}" y1="356" x2="${vcx}" y2="424" stroke="#f0b93e" stroke-width="1.8"/>
-    <text x="${vx0}" y="448" font-size="10.5" fill="#d7dee6">${T("قراءة الزاوية الآن:","The angle reading now:")} <tspan font-size="17" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">θ = ${spec100Fmt2(sm.th)}°</tspan><tspan font-size="11" fill="#9fb0bd"> · ${lampName}</tspan></text>
+    <text x="${vx0}" y="448" font-size="10.5" fill="#d7dee6">${T("قراءة الزاوية الآن:","The angle reading now:")} <tspan font-size="17" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">θ · deg</tspan><tspan font-size="11" fill="#9fb0bd"> · ${lampName}</tspan></text>
     <text x="${vx0}" y="470" font-size="10" fill="#9fb0bd">${sm.zeroed
       ?T("الصفر معاير على الحزمة المباشرة. وسّط كل خط على الصليب وسجّل.","Zero set on the direct beam. Centre each line on the crosshair and record.")
       :T("الصفر غير معاير: أدر التلسكوب حتى θ = 0 على الحزمة المباشرة ثم ثبّت الصفر من القائمة.","Zero not set: swing the telescope to θ = 0 on the direct beam, then set the zero in the side menu.")}</text>
@@ -407,9 +427,9 @@ function buildSpec100Bench(session){
     if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+sm.runs.length+")";
     const rb=q("#spec100Rec");
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
-      :T("تسجيل الخط عند θ = "+spec100Fmt2(sm.th)+"°","Record the line at theta = "+spec100Fmt2(sm.th)+" degrees");
+      :T("تسجيل زاوية الخط","Record the line angle");
     const ro=q("#spec100Readout");
-    if(ro)ro.textContent="θ = "+spec100Fmt2(sm.th)+"° · "+(sm.lamp==="hg"?"Hg":T("مجهول","unknown"))+" · slit "+spec100Fmt2(sm.slit)+" mm";
+    if(ro)ro.textContent=(sm.lamp==="hg"?"Hg":T("مجهول","unknown"))+" · slit "+spec100Fmt2(sm.slit)+" mm";
     const stx=q("#spec100State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -427,7 +447,7 @@ function buildSpec100Bench(session){
           step100=T("الخطوة: ","Step: ")+id100+T(": طاقة المصباح مطفأة فلا خطوط طيفية في العدسة العينية."," : the lamp power is off, so no spectral lines stand in the eyepiece.");
           nxt100=T("شغّل طاقة المصباح من مفاتيح المنصة في القائمة الجانبية أو من مفتاح وحدة التغذية في المشهد.","Switch the lamp power on at the bench switches in the side menu, or at the supply rocker in the scene.");
         }else if(!sm.zeroed){
-          step100=T("الخطوة: ","Step: ")+id100+T(": صفر التلسكوب غير معاير بعد، والزاوية الآن θ = "+spec100Fmt2(sm.th)+"°."," : the telescope zero is not set yet, and the angle now is theta = "+spec100Fmt2(sm.th)+" degrees.");
+          step100=T("الخطوة: ","Step: ")+id100+T(": صفر التلسكوب غير معاير بعد، أدر الذراع إلى الحزمة المباشرة على الورنية."," : the telescope zero is not set yet; swing the arm to the direct beam on the vernier.");
           nxt100=T("اسحب ذراع التلسكوب أو شريط الفيرنيه حتى تقف الزاوية عند صفر على الحزمة المباشرة غير المنحرفة، ثم ثبّت الصفر من القائمة الجانبية. من غير معايرة لا زاوية تُحسَب.","Drag the telescope arm or the vernier strip until the angle stands at zero on the direct, undeviated beam, then set the zero from the side menu. Without calibration no angle counts.");
         }else if(sm.slit>LAB_SPEC100.SLIT_MAX){
           step100=T("الخطوة: ","Step: ")+id100+T(": الشق واسع عند "+spec100Fmt2(sm.slit)+" mm فالخطوط ضبابية عريضة في العدسة العينية."," : the slit stands wide at "+spec100Fmt2(sm.slit)+" mm, so the lines are broad and blurred in the eyepiece.");
@@ -436,7 +456,7 @@ function buildSpec100Bench(session){
           step100=T("الخطوة: ","Step: ")+id100+T(": المعايرة مكتملة والخطوط المجهولة مقاسة والاستخراج مفتوح."," : the calibration is complete, the unknown lines are measured, and the extraction is open.");
           nxt100=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو سجّل خطوطًا أخرى لتقوية منحنى المعايرة.","Open the graph and extraction panel and press the finish button, or record more lines to strengthen the calibration curve.");
         }else if(st.cal<LAB_SPEC100.NEED_CAL){
-          step100=T("الخطوة: ","Step: ")+id100+T(": مرحلة المعايرة بمصباح الزئبق، خطوط محسوبة "+st.cal+" من 5، والزاوية الآن θ = "+spec100Fmt2(sm.th)+"°."," : the calibration stage with the mercury lamp, counted lines "+st.cal+" of 5, and the angle now is theta = "+spec100Fmt2(sm.th)+" degrees.");
+          step100=T("الخطوة: ","Step: ")+id100+T(": مرحلة المعايرة بمصباح الزئبق، خطوط محسوبة "+st.cal+" من 5، اقرأ الزاوية على الورنية واكتبها عند التسجيل.",": the calibration stage with the mercury lamp, counted lines "+st.cal+" of 5; read the angle on the vernier and type it when recording.");
           nxt100=T("أدر ذراع التلسكوب حتى يقف خط زئبق على صليب العدسة العينية، واقرأ الفيرنيه المكبر لأقرب 0.05° وسجّل، وكرر عند الخطوط البنفسجي والأزرق والسماوي والأخضر والأصفر المعلنة أطوالها الموجية، حتى أربعة خطوط محسوبة على الأقل.","Swing the telescope arm until a mercury line stands on the eyepiece crosshair, read the magnified vernier to the nearest 0.05 degree, and record; repeat at the violet, blue, cyan, green and yellow lines of stated wavelength, to at least four counted lines.");
         }else{
           step100=T("الخطوة: ","Step: ")+id100+T(": المعايرة جاهزة، مرحلة المصباح المجهول، خطوط محسوبة "+st.unk+" من "+sd.lines.length+"."," : the calibration is ready, the mystery lamp stage, counted lines "+st.unk+" of "+sd.lines.length+".");
@@ -626,19 +646,22 @@ function buildSpec100Bench(session){
     if(!sm.zeroed)cause="zero";
     else if(sm.slit>LAB_SPEC100.SLIT_MAX)cause="slit";
     else if(sm.lamp==="unk"&&st.cal<LAB_SPEC100.NEED_CAL)cause="nocal";
-    else if(th<LAB_SPEC100.THMIN||th>LAB_SPEC100.THMAX)cause="range";
-    else if(!near||Math.abs(near.off)>LAB_SPEC100.CENTRE)cause="offcentre";
+    else if(!near)cause="offcentre";
     else if(sm.runs.some(r=>r.counted&&r.lamp===sm.lamp&&r.lineIx===near.ix))cause="repeat";
-    sm.runs.push({lamp:sm.lamp,lineIx:near?near.ix:-1,th:th,
+    typeRec([{title:"Diffraction angle θ",unit:"deg",min:0,max:40,_true:th,
+      hint:T("اقرأ زاوية الحيود على ورنية التلسكوب واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the diffraction angle on the telescope vernier and type it yourself; recorded as typed.")}],
+    function(vals){
+    if(!cause&&(vals[0]<LAB_SPEC100.THMIN||vals[0]>LAB_SPEC100.THMAX))cause="range";
+    sm.runs.push({lamp:sm.lamp,lineIx:near?near.ix:-1,th:vals[0],
       lam:sm.lamp==="hg"&&near?near.line.lam:null,
       counted:!cause,cause:cause});
     if(cause)hint.textContent=spec100CauseHint(cause,rowN,sm,sd);
     else hint.textContent=sm.lamp==="hg"
-      ?T("سجّلت القياس "+rowN+": خط الزئبق "+near.line.nameAr+" المعلن "+spec100Fmt1(near.line.lam)+" nm عند θ = "+spec100Fmt2(th)+"°، وهو محسوب في المعايرة. وسّط خط الزئبق التالي على الصليب وسجّل، حتى أربعة خطوط محسوبة على الأقل ثم بدّل إلى المصباح المجهول.",
-        "You recorded row "+rowN+": the mercury "+near.line.nameEn+" line, stated "+spec100Fmt1(near.line.lam)+" nm, at theta = "+spec100Fmt2(th)+" degrees, and it counts in the calibration. Centre the next mercury line on the crosshair and record, to at least four counted lines, then switch to the mystery lamp.")
-      :T("سجّلت القياس "+rowN+": خط مجهول "+near.line.nameAr+" عند θ = "+spec100Fmt2(th)+"°، وهو محسوب. طوله الموجي سيُقرأ من منحنى معايرتك في لوحة الرسم والاستخراج. وسّط الخط المجهول التالي وسجّل، حتى ثلاثة خطوط محسوبة على الأقل.",
-        "You recorded row "+rowN+": an unknown "+near.line.nameEn+" line at theta = "+spec100Fmt2(th)+" degrees, and it counts. Its wavelength will be read off your calibration curve in the graph and extraction panel. Centre the next unknown line and record, to at least three counted lines.");
-    paintAll();
+      ?T("سجّلت القياس "+rowN+": خط الزئبق "+near.line.nameAr+" المعلن "+spec100Fmt1(near.line.lam)+" nm عند θ = "+spec100Fmt2(vals[0])+"°، وهو محسوب في المعايرة. وسّط خط الزئبق التالي على الصليب وسجّل، حتى أربعة خطوط محسوبة على الأقل ثم بدّل إلى المصباح المجهول.",
+        "You recorded row "+rowN+": the mercury "+near.line.nameEn+" line, stated "+spec100Fmt1(near.line.lam)+" nm, at theta = "+spec100Fmt2(vals[0])+" degrees, and it counts in the calibration. Centre the next mercury line on the crosshair and record, to at least four counted lines, then switch to the mystery lamp.")
+      :T("سجّلت القياس "+rowN+": خط مجهول "+near.line.nameAr+" عند θ = "+spec100Fmt2(vals[0])+"°، وهو محسوب. طوله الموجي سيُقرأ من منحنى معايرتك في لوحة الرسم والاستخراج. وسّط الخط المجهول التالي وسجّل، حتى ثلاثة خطوط محسوبة على الأقل.",
+        "You recorded row "+rowN+": an unknown "+near.line.nameEn+" line at theta = "+spec100Fmt2(vals[0])+" degrees, and it counts. Its wavelength will be read off your calibration curve in the graph and extraction panel. Centre the next unknown line and record, to at least three counted lines.");
+    paintAll();});
   };
   paintAll();
 }
@@ -740,7 +763,7 @@ function paintSpec100Data(session){
     return;
   }
   const errPct=ex.err;
-  const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+  const score=orbGradeB(errPct);
   const foundRows=ex.found.map(f=>{
     const ln=sd.lines[f.lineIx];
     return `<div class="lab-xrow"><span>${T("الخط المجهول ","The unknown ")+T(ln.nameAr,ln.nameEn)+T(" عند θ = "," line at theta = ")+spec100Fmt2(f.th)+"°"}</span><b dir="ltr">λ = d·sinθ = ${spec100Fmt1(ex.dExt)} × ${spec100Fmt3(f.sin)} = ${spec100Fmt1(f.lamExt)} nm (true ${spec100Fmt1(f.trueLam)} nm, error ${f.err.toFixed(2)}%)</b></div>`;

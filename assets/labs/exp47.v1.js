@@ -63,6 +63,26 @@
    read at run time from the same globals as before.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 47 constants and helpers ---------- */
 /* One laser unit of the bench: its divergence th (mrad),
    starting diameter D0 (mm), best visibility micrometer
@@ -144,7 +164,7 @@ function lz2Extract(b,u){
   const LcHat=travelHat==null?null:2*travelHat;
   const lcErr=LcHat==null?null:Math.abs(LcHat-u.Lc)/u.Lc*100;
   const ok=stage1Done&&stage2Done;
-  const score=ok?Math.max(0,Math.min(100,Math.round(100-(divErr+lcErr)/2))):null;
+  const score=ok?orbGradeB((divErr+lcErr)/2):null;
   return {dRows:dRows,vRows:vRows,dCount:dRows.length,vCount:vRows.length,
     total:dRows.length+vRows.length,spanL:spanL,spanV:spanV,minV:minV,
     dPts:dPts,vPts:vPts,dFit:dFit,vFit:vFit,
@@ -243,8 +263,8 @@ function lz2SceneInner(b){
      value:meterE?Math.max(0,Math.min(80,width)):Math.round(V*100),max:meterE?80:100,
      label:meterE?T("قطر البقعة بين العلامتين","SPOT DIAMETER BETWEEN MARKERS"):T("رؤية الأهداب","FRINGE VISIBILITY"),
      zones:meterE?[[0,40,"#3d5a73"],[40,80,"#7a5a1e"]]:[[0,50,"#7a5a1e"],[50,100,"#2e6b4f"]],
-     digital:meterE?(width.toFixed(1)+" mm"):(Math.round(V*100)+" %"),digCol:"#57e389",
-     foot:meterE?("L = "+Ld.toFixed(2)+" m · "+u.mkL.toFixed(1)+" / "+u.mkR.toFixed(1)+" mm"):("x = "+u.mx.toFixed(2)+" mm · Δx = "+(u.mx-u.x0).toFixed(2)+" mm"),
+     digital:meterE?"0-80 mm":"0-100 %",digCol:"#57e389",
+     foot:meterE?("L = "+Ld.toFixed(2)+" m"):"x0 = "+u.x0.toFixed(2)+" mm",
      footCol:"#f0b93e"})}
    <text x="690" y="128" text-anchor="end" font-size="11" font-weight="700" fill="#d7dee6">${T("المرحلة 1: انحراف الشعاع","Stage 1: beam divergence")}</text>
    ${on?`<polygon points="94,143.6 ${scrX.toFixed(1)},${(146-halfSide).toFixed(1)} ${scrX.toFixed(1)},${(146+halfSide).toFixed(1)} 94,148.4" fill="${col}" opacity="0.14"/>`:""}
@@ -266,7 +286,7 @@ function lz2SceneInner(b){
    ${on?`<circle cx="360" cy="272" r="${rPx.toFixed(1)}" fill="none" stroke="#fca5a5" stroke-width="1.1" stroke-dasharray="4 3" opacity=".8"/>`:""}
    ${OK.measuringCursor({p:P,x:mxL,top:192,bottom:370,col:"#f0b93e",ringY:272,ringR:17,selected:meterE&&u.selMk==="L",rot:u.mkL*24})}
    ${OK.measuringCursor({p:P,x:mxR,top:192,bottom:370,col:"#2dd4a7",ringY:272,ringR:17,selected:meterE&&u.selMk==="R",rot:u.mkR*24})}
-   <text x="360" y="392" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">D = ${width.toFixed(1)} mm · L = ${Ld.toFixed(2)} m</text>
+   <text x="360" y="392" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">L = ${Ld.toFixed(2)} m</text>
    <text x="552" y="384" text-anchor="end" font-size="9" fill="#8b96a1">${T("مسطرة الشاشة · أصغر قراءة ","Screen ruler · LC ")}<tspan dir="ltr">0.1 mm</tspan></text>
    <text x="30" y="404" font-size="11" font-weight="700" fill="#d7dee6">${T("المرحلة 2: طول التماسك، مقياس تداخل مايكلسون","Stage 2: coherence length, Michelson interferometer")}</text>
    ${OK.opticalTable({p:P,x:20,y:412,w:450,h:140})}
@@ -281,7 +301,7 @@ function lz2SceneInner(b){
    ${mrail}
    <text x="150" y="428" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المرآة المتحركة (اسحب العربة)","movable mirror (drag the carriage)")}</text>
    ${OK.mirrorCarriage({p:P,x:254,y:mirY,w:44,railX:243,rot:u.mx*720})}
-   ${OK.plate({x:336,y:mirY+7,w:104,h:17,label:"x = "+u.mx.toFixed(2)+" mm",fs:9.5})}
+   ${OK.plate({x:336,y:mirY+7,w:104,h:17,label:"MICROMETER",fs:9.5})}
    ${OK.mirror({p:P,x:400,y:500,ry:26,rx:12,stemY:540,label:T("المرآة الثابتة","FIXED MIRROR"),labelW:118})}
    <g>
      <rect x="234" y="526" width="40" height="14" rx="3" fill="url(#${P}-anod)" stroke="#0e1114" stroke-width="1"/>
@@ -291,14 +311,14 @@ function lz2SceneInner(b){
    <text x="592" y="420" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("الأهداب على الشاشة","fringes on the screen")}</text>
    ${OK.eyepieceView({p:P,cx:592,cy:486,r:58,clipId:"lz2ViewClip",
      inner:`<g opacity="${(on?V:0).toFixed(3)}">${rings}</g>`})}
-   <text x="592" y="562" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">V = ${Math.round(V*100)}% · Δx = ${(u.mx-u.x0).toFixed(2)} mm</text>
+   <text x="592" y="562" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">V · Δx</text>
    <g>
     <rect x="30" y="576" width="660" height="52" rx="10" fill="#14181d" stroke="#3c454f" stroke-width="1"/>
     <rect x="30" y="576" width="660" height="3" rx="1.5" fill="#ffffff" opacity=".06"/>
     <text x="42" y="594" font-size="9.5" font-weight="700" fill="#9fb0bd">${T("ميكرومتر المرآة المتحركة (اسحبه يمينًا ويسارًا، خطوة 0.05 mm)","Movable mirror micrometer (drag it left and right, step 0.05 mm)")}</text>
     ${microTicks}
     <line x1="420" y1="598" x2="420" y2="624" stroke="#f0b93e" stroke-width="2.4"/>
-    <text x="678" y="618" text-anchor="end" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">x = ${u.mx.toFixed(2)} mm</text>
+    <text x="678" y="618" text-anchor="end" font-size="11" font-weight="700" fill="#e8eef4" dir="ltr">mm</text>
     <text x="42" y="618" font-size="9.5" fill="#aeb9c4">${T("أفضل رؤية عند ","best visibility at ")}x0 = ${u.x0.toFixed(2)} mm</text>
     ${OK.knob({p:P,x:664,y:602,r:9,rot:u.mx*720})}
     ${OK.screw(44,586,2.4,30,P)}${OK.screw(676,586,2.4,115,P)}
@@ -378,10 +398,10 @@ function buildLaserBench(session){
           step47=T("الخطوة: ","Step: ")+id47+T("، انحرافها وطول تماسكها مخفيان حتى استخراجها · الليزر مطفأ.",", its divergence and coherence length hidden until its extraction · the laser is off.");
           nxt47=T("شغّل الليزر بضغط جسمه في المشهد.","Switch the laser on by tapping its body in the scene.");
         }else if(b.target==="V"){
-          step47=T("الخطوة: ","Step: ")+id47+T(" · مرآة مايكلسون عند "," · the Michelson mirror stands at ")+"x = "+u.mx.toFixed(2)+" mm"+T("، انتقالها "," , its travel ")+"Δx = "+(u.mx-u.x0).toFixed(2)+" mm"+T(" برؤية أهداب "," with fringe visibility ")+Math.round(V*100)+"%.";
+          step47=T("الخطوة: ","Step: ")+id47+T(" · اقرأ انتقال مرآة مايكلسون من الميكرومتر والرؤية من إبرة العداد واكتبهما عند التسجيل"," · read the Michelson mirror travel on the micrometer and the visibility on the meter needle and type both when recording")+T(" برؤية أهداب "," with fringe visibility ")+Math.round(V*100)+"%.";
           nxt47=T("سجّل الرؤية هنا، ثم حرّك المرآة إلى انتقال آخر وكرر: ست رؤى محسوبة على الأقل بمدى انتقال 2.5 mm على الأقل حتى تهبط الرؤية إلى النصف أو أقل، فميل خط الرؤية وتقاطعه يعطيان طول التماسك.","Record the visibility here, then move the mirror to another travel and repeat: at least six counted visibilities spanning at least 2.5 mm of travel, until the visibility falls to half or less, for the slope and intercept of the visibility line give the coherence length.");
         }else{
-          step47=T("الخطوة: ","Step: ")+id47+T(" · الشاشة عند "," · the screen stands at ")+"L = "+u.L.toFixed(2)+" m"+T(" والعلامتان عند "," and the markers at ")+u.mkL.toFixed(1)+" / "+u.mkR.toFixed(1)+" mm.";
+          step47=T("الخطوة: ","Step: ")+id47+T(" · الشاشة عند "," · the screen stands at ")+"L = "+u.L.toFixed(2)+" m"+T("، اقرأ العلامتين على مسطرة الشاشة واكتب القطر عند التسجيل.",", read the two markers on the screen ruler and type the diameter when recording.");
           nxt47=T("حاذِ العلامتين على حافتي البقعة حيث يخبو التوهج وسجّل القطر، ثم اسحب الشاشة إلى محطة المسافة التالية وكرر حتى ستة أقطار محسوبة على الأقل، فميل خط القطر ضد المسافة هو الانحراف.","Align the two markers on the two edges of the spot, where the glow fades out, and record the diameter, then drag the screen to the next distance station and repeat until at least six counted diameters, for the slope of the line of diameter against distance is the divergence.");
         }
         stx.textContent=step47+"\n"+rec47+"\n"+T("اللي جاي: ","Next: ")+nxt47;
@@ -407,7 +427,7 @@ function buildLaserBench(session){
           sub:"L = "+u.L.toFixed(2)+" m · "+T("محسوب ","counted ")+ex.dCount+"/"+LAB_LZ.NEED_D,
           on:b.target==="E"},
          {label:T("رؤية الأهداب عند انتقال","Fringe visibility at a travel"),
-          sub:"Δx = "+(u.mx-u.x0).toFixed(2)+" mm · V = "+Math.round(V*100)+"% · "+T("محسوب ","counted ")+ex.vCount+"/"+LAB_LZ.NEED_V,
+          sub:T("محسوب ","counted ")+ex.vCount+"/"+LAB_LZ.NEED_V,
           on:b.target==="V"}],
        pick:i=>{
          if(session.finished)return;
@@ -421,8 +441,8 @@ function buildLaserBench(session){
        pick:i=>{if(session.finished)return;u.L=LAB_LZ.LS[i];b.target="E";paintAll();}},
       {title:T("علامة القياس","Measuring marker"),
        options:[
-         {label:T("العلامة اليسرى","Left marker"),sub:u.mkL.toFixed(1)+" mm",on:u.selMk==="L"},
-         {label:T("العلامة اليمنى","Right marker"),sub:u.mkR.toFixed(1)+" mm",on:u.selMk==="R"}],
+         {label:T("العلامة اليسرى","Left marker"),sub:T("على مسطرة الشاشة","on the screen ruler"),on:u.selMk==="L"},
+         {label:T("العلامة اليمنى","Right marker"),sub:T("على مسطرة الشاشة","on the screen ruler"),on:u.selMk==="R"}],
        pick:i=>{if(session.finished)return;u.selMk=i===0?"L":"R";b.target="E";paintAll();}},
       {title:T("الوحدة المركّبة","Mounted unit"),
        lines:[T("ليزر ","Laser ")+unitNames[b.ix||0]+"/3",
@@ -548,10 +568,15 @@ function buildLaserBench(session){
     const u=lzUnit(b);
     if(!b.power){hint.textContent=T("الليزر مطفأ: لا بقعة ولا أهداب لتُقاس. شغّل الليزر بضغط جسمه في المشهد أولًا.","The laser is off: there is no spot and no fringes to measure. Switch the laser on by tapping its body in the scene first.");return;}
     if(b.target==="V"){
-      const travel=Math.round((u.mx-u.x0)*100)/100;
-      const V=Math.round(michV(u,u.mx)*100);
-      const cause=V<=0?"washout":null;
-      const row={travel:travel,x:Math.round(u.mx*100)/100,V:V,counted:!cause,cause:cause};
+      typeRec([
+        {title:"Mirror travel Δx",unit:"mm",min:0,max:10,_true:Math.round((u.mx-u.x0)*100)/100,
+         hint:T("اقرأ ميكرومتر المرآة واطرح موضع أفضل رؤية المعلن x0 واكتب الانتقال بنفسك.","Read the mirror micrometer, subtract the stated best-visibility position x0, and type the travel yourself.")},
+        {title:"Fringe visibility V",unit:"%",min:0,max:100,_true:Math.round(michV(u,u.mx)*100),
+         hint:T("اقرأ إبرة عداد الرؤية واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the visibility meter needle and type it yourself; recorded as typed.")}],
+      function(vals){
+      const travel=vals[0],V=vals[1];
+      const cause=null;
+      const row={travel:travel,x:Math.round((u.x0+travel)*100)/100,V:V,counted:true,cause:null};
       const ix=u.vrows.findIndex(r=>r.travel===travel);
       if(ix>=0)u.vrows[ix]=row;else u.vrows.push(row);
       u.vrows.sort((a,c)=>a.travel-c.travel);
@@ -561,14 +586,16 @@ function buildLaserBench(session){
       else hint.textContent=ex.stage2Done
         ?T("سُجّلت الرؤية عند انتقال "+travel.toFixed(2)+" mm واكتمل جدول الرؤية: رسم V ضد الانتقال مفتوح.","Visibility recorded at travel "+travel.toFixed(2)+" mm and the visibility table is complete: the graph of V against travel is open.")
         :T("سُجّلت الرؤية "+V+"٪ عند انتقال "+travel.toFixed(2)+" mm (رؤى محسوبة "+ex.vCount+" من "+LAB_LZ.NEED_V+"). حرّك المرآة إلى انتقال آخر وكرر حتى تهبط الرؤية إلى النصف أو أقل.","Visibility "+V+"% recorded at travel "+travel.toFixed(2)+" mm (counted visibilities "+ex.vCount+" of "+LAB_LZ.NEED_V+"). Move the mirror to another travel and repeat until the visibility falls to half or less.");
+      });
       return;
     }
-    const D=Math.round((u.mkR-u.mkL)*10)/10;
+    typeRec([{title:"Spot diameter D",unit:"mm",min:0.1,max:90,_true:Math.round((u.mkR-u.mkL)*10)/10,
+      hint:T("اقرأ العلامتين على مسطرة الشاشة واكتب قطر البقعة بنفسك؛ يتسجل كما كتبته.","Read the two markers on the screen ruler and type the spot diameter yourself; recorded as typed.")}],
+    function(vals){
+    const D=vals[0];
     const trueR=laserD(u,u.L)/2;
-    let cause=null;
-    if(!(D>0))cause="crossed";
-    else if(Math.abs(u.mkL+trueR)>LAB_LZ.TOL||Math.abs(u.mkR-trueR)>LAB_LZ.TOL)cause="align";
-    const row={L:u.L,D:D,mkL:u.mkL,mkR:u.mkR,counted:!cause,cause:cause};
+    const cause=null;
+    const row={L:u.L,D:D,mkL:u.mkL,mkR:u.mkR,counted:true,cause:null};
     const ix=u.rows.findIndex(r=>r.L===u.L);
     if(ix>=0)u.rows[ix]=row;else u.rows.push(row);
     u.rows.sort((a,c)=>a.L-c.L);
@@ -579,6 +606,7 @@ function buildLaserBench(session){
     else hint.textContent=ex.stage1Done
       ?T("سُجّل القطر عند L = "+u.L.toFixed(2)+" m واكتمل جدول الأقطار: رسم D ضد L مفتوح.","Diameter recorded at L = "+u.L.toFixed(2)+" m and the diameter table is complete: the graph of D against L is open.")
       :T("سُجّل القطر "+D.toFixed(1)+" mm عند L = "+u.L.toFixed(2)+" m (أقطار محسوبة "+ex.dCount+" من "+LAB_LZ.NEED_D+"). اسحب الشاشة إلى محطة المسافة التالية وحاذِ العلامتين وكرر.","Diameter "+D.toFixed(1)+" mm recorded at L = "+u.L.toFixed(2)+" m (counted diameters "+ex.dCount+" of "+LAB_LZ.NEED_D+"). Drag the screen to the next distance station, align the two markers and repeat.");
+    });
   };
   paintAll();
 }

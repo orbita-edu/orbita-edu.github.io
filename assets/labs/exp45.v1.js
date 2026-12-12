@@ -21,8 +21,8 @@
    fringe beyond the stated 0.35 mm tolerance, and crossed
    markers. Direct manipulation only: the screen is dragged
    along the rail between the D stations, the markers are
-   dragged on the screen face, no sliders and no typed
-   readings.
+   dragged on the screen face, no sliders; the width is typed
+   by the student on the Orbita keypad.
    Perfect-learner audit at instrument granularity (markers
    read to 0.1 mm on the magnified ruler strip, rows at every
    D station 60 to 120 cm): extracted wavelength errors
@@ -35,6 +35,26 @@
    module's functions at run time behind typeof guards.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 const LAB_SLIT={
   SAMPLES:[
     {lam:405,d:0.20,col:"#8b5cf6"},
@@ -64,7 +84,7 @@ function slitExtract(smp){
     counted.forEach(r=>{sDx+=r.D*r.x;sDD+=r.D*r.D;});
     slope=sDx/sDD;lamH=slope*1000*smp.d;
     pctErr=Math.abs(lamH-smp.lam)/smp.lam*100;
-    score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+    score=orbGradeB(pctErr);
   }
   return {ok:ok,counted:counted.length,rows:(smp.rows||[]).length,spanD:spanD,
     slope:slope,lamH:lamH,pctErr:pctErr,score:score,sDx:sDx,sDD:sDD,
@@ -128,7 +148,7 @@ function slit2SceneInner(b){
    ${OK.meter({p:P,x:300,y:14,w:400,h:116,value:Math.max(0,Math.min(20,width)),max:20,
      label:T("عرض خمس هدب","WIDTH OF FIVE FRINGES"),
      zones:[[0,20,"#3d5a73"]],
-     digital:width.toFixed(1)+" mm",digCol:"#57e389",
+     digital:"0-20 mm",digCol:"#57e389",
      foot:"D = "+Math.round(smp.D*100)+" cm · x = W / 5",footCol:"#f0b93e"})}
    <text x="116" y="263" font-size="9" font-weight="700" fill="#d7dee6" dir="ltr">cm</text>
    ${OK.beam({x1:118,y1:beamY,x2:167,y2:beamY,color:col,w:2.2})}
@@ -162,7 +182,7 @@ function slit2SceneInner(b){
     <line x1="40" y1="478" x2="680" y2="478" stroke="#4a545f" stroke-width="1.4"/>
     ${magTicks}
     <line x1="360" y1="456" x2="360" y2="492" stroke="#57c98a" stroke-width="1.8"/>
-    <text x="360" y="493" text-anchor="middle" font-size="8.5" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">${selVal.toFixed(1)}</text>
+    <text x="360" y="493" text-anchor="middle" font-size="8.5" fill="#57c98a" font-family="ui-monospace,Menlo,Consolas,monospace">mm</text>
     ${OK.screw(44,461,2.4,30,P)}${OK.screw(676,461,2.4,115,P)}
    </g>`;
 }
@@ -319,11 +339,17 @@ function buildSlit2Bench(session){
   q("#slitRec").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     const sm=smp();
-    const W=Math.round((sm.mkR-sm.mkL)*10)/10;
-    let cause=null;
-    if(!(W>0))cause="crossed";
-    else if(Math.abs(sm.mkL-slit2TrueX(sm,-2))>LAB_SLIT.TOL||Math.abs(sm.mkR-slit2TrueX(sm,3))>LAB_SLIT.TOL)cause="align";
-    const row={D:sm.D,W:W,x:W/5,mkL:sm.mkL,mkR:sm.mkR,counted:!cause,cause:cause};
+    /* Typed width: read the two markers on the screen ruler
+       and type W yourself; recorded as typed, counted even
+       if the markers stand off the fringe centres. */
+    typeRec([{title:"Width of five fringes W",unit:"mm",min:0.1,max:90,
+      _true:Math.round((sm.mkR-sm.mkL)*10)/10,
+      hint:T("اقرأ موضعي العلامتين على مسطرة الشاشة واكتب عرض الخمس هدب W بنفسك؛ يتسجل كما كتبته.",
+        "Read the two marker positions on the screen ruler and type the width of five fringes W yourself; it is recorded as typed.")}],
+    function(vals){
+    const W=vals[0];
+    const cause=null;
+    const row={D:sm.D,W:W,x:W/5,mkL:sm.mkL,mkR:sm.mkR,counted:true,cause:null};
     const ix=sm.rows.findIndex(r=>r.D===sm.D);
     if(ix>=0)sm.rows[ix]=row;else sm.rows.push(row);
     sm.rows.sort((a,c)=>a.D-c.D);
@@ -334,7 +360,8 @@ function buildSlit2Bench(session){
     else if(cause==="align")hint.textContent=T("علامة خارج مركز هدبها: حاذِ كل علامة على مركز الهدب داخل قوسها بالضبط، فالعرض المقاس الآن لا يساوي خمسة عروض هدب. القياس مستبعد من الاستخراج.","A marker stands off the centre of its fringe: align each marker exactly on the centre of the fringe inside its bracket, for the width measured now is not five fringe widths. The row is excluded from the extraction.");
     else hint.textContent=ex.ok
       ?T("سُجّل القياس عند D = "+Math.round(sm.D*100)+" cm واكتمل جدولك: الرسم والاستخراج مفتوحان.","Row recorded at D = "+Math.round(sm.D*100)+" cm and your table is complete: the graph and extraction are open.")
-      :T("سُجّل القياس عند D = "+Math.round(sm.D*100)+" cm: عرض الخمس هدب "+W.toFixed(1)+" mm فعرض الهدبة x = "+(W/5).toFixed(2)+" mm. اسحب الشاشة إلى البعد التالي وكرر.","Row recorded at D = "+Math.round(sm.D*100)+" cm: the width of five fringes is "+W.toFixed(1)+" mm, so the fringe width x = "+(W/5).toFixed(2)+" mm. Drag the screen to the next distance and repeat.");
+      :T("سُجّل القياس عند D = "+Math.round(sm.D*100)+" cm: عرض الخمس هدب كما كتبته "+W.toFixed(1)+" mm فعرض الهدبة x = "+(W/5).toFixed(2)+" mm. اسحب الشاشة إلى البعد التالي وكرر.","Row recorded at D = "+Math.round(sm.D*100)+" cm: the width of five fringes is "+W.toFixed(1)+" mm, so the fringe width x = "+(W/5).toFixed(2)+" mm. Drag the screen to the next distance and repeat.");
+    });
   };
   paintAll();
 }

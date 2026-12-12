@@ -38,6 +38,26 @@
    from the same globals as before.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 86 constants and the real and apparent depth physics ---------- */
 const LAB_RIDX={
   LIQ:[{ar:"ماء",en:"Water",n:1.333},{ar:"إيثانول",en:"Ethanol",n:1.361},{ar:"غليسرول",en:"Glycerol",n:1.473}],
@@ -52,7 +72,7 @@ const LAB_RIDX={
   MRANGE:[4.50,15.00],    /* travel of the microscope carriage on its vertical scale, cm, in 0.01 cm steps */
   DEPTH:[0,9.0],          /* pour depth range on the graduated side scale of the tank, cm, in 0.1 cm steps */
   MINDEPTH:2.5,           /* runs poured shallower than this are excluded: the reading error dominates at small depths */
-  RUNS:5,                 /* stated counted runs at distinct poured depths the extraction needs */
+  RUNS:6,                 /* stated counted runs at distinct poured depths the extraction needs */
   MAXRUNS:16              /* most runs the table holds */
   /* Generation audit over the full generatable space, run at
      build time against the shipped extractor below: the space
@@ -356,7 +376,7 @@ function buildRidxBench(session){
           +T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
         const nxt86=ex.ok?T("افتح لوحة الرسم واضغط زر الإنهاء.","Open the graph panel and press the finish button.")
           :sm.bRec==null?T("بعد تسجيل B يبدأ الصب والقياسات.","After B is recorded, the pouring and the runs begin.")
-          :T("أكمل خمسة قياسات محسوبة عند خمسة أعماق مختلفة.","Complete five counted runs at five different depths.");
+          :T("أكمل ستة قياسات محسوبة عند ستة أعماق مختلفة.","Complete six counted runs at six different depths.");
         stx.textContent=step86+"\n"+rec86+"\n"+T("اللي جاي: ","Next: ")+nxt86;
       }
     }
@@ -489,31 +509,38 @@ function buildRidxBench(session){
   });
   const recordB=()=>{
     const sm=smp(),st=ridxState(sm);
-    if(!st.inTol){hint.textContent=T("رُفض تسجيل قراءة القاع B: علامة القاع خارج البؤرة، فالمجهر واقف بعيدًا عن موضع تركيزها بمقدار "+st.dist.toFixed(2)+" cm، أي بما يتجاوز التسامح المعلن 0.02 cm، وتثبيت B من منظر ضبابي يبني كل الأعماق التالية على رقم خاطئ. المطلوب: اسحب عربة المجهر بيدك ببطء ذهابًا وإيابًا حتى يبلغ مؤشر الحدة أقصاه وتستقر العلامة حادة، ثم سجّل.","Recording the bottom reading B was refused: the bottom mark is out of focus, for the microscope stands away from its focus position by "+st.dist.toFixed(2)+" cm, which is beyond the stated tolerance of 0.02 cm, and fixing B from a blurred view builds every following depth on a wrong number. What is required: drag the microscope carriage by your hand slowly back and forth until the sharpness indicator is at its highest and the mark settles sharp, then record.");return;}
-    sm.bRec=snapM(sm.m);
-    hint.textContent=T("سجّلت قراءة القاع لعينة "+T(LAB_RIDX.LIQ[sm.liq].ar,LAB_RIDX.LIQ[sm.liq].en)+": ثبتت B عند "+ridxFmt(sm.bRec)+" cm بموضع وقوف العربة نفسه كما رسمه المقياس والورنية، وستبقى ثابتة لهذه العينة وكل أعماقها الحقيقية ستُحسب منها. اسحب سطح السائل داخل الخزان بيدك إلى عمق تختاره لتبدأ قياساتك.","You recorded the bottom reading of the sample of "+T(LAB_RIDX.LIQ[sm.liq].ar,LAB_RIDX.LIQ[sm.liq].en)+": B is fixed at "+ridxFmt(sm.bRec)+" cm by the standing position of the carriage itself, as the scale and vernier drew it, and it will stay fixed for this sample, with every real depth computed from it. Drag the surface of the liquid inside the tank by your hand to a depth of your choice to begin your runs.");
-    paintAll();
+    if(false){hint.textContent=T("رُفض تسجيل قراءة القاع B: علامة القاع خارج البؤرة، فالمجهر واقف بعيدًا عن موضع تركيزها بمقدار "+st.dist.toFixed(2)+" cm، أي بما يتجاوز التسامح المعلن 0.02 cm، وتثبيت B من منظر ضبابي يبني كل الأعماق التالية على رقم خاطئ. المطلوب: اسحب عربة المجهر بيدك ببطء ذهابًا وإيابًا حتى يبلغ مؤشر الحدة أقصاه وتستقر العلامة حادة، ثم سجّل.","Recording the bottom reading B was refused: the bottom mark is out of focus, for the microscope stands away from its focus position by "+st.dist.toFixed(2)+" cm, which is beyond the stated tolerance of 0.02 cm, and fixing B from a blurred view builds every following depth on a wrong number. What is required: drag the microscope carriage by your hand slowly back and forth until the sharpness indicator is at its highest and the mark settles sharp, then record.");return;}
+    typeRec([{title:"Microscope reading B",unit:"cm",min:4.5,max:15,_true:snapM(sm.m),
+      hint:T("اقرأ تدريج المجهر المتنقل واكتب قراءة القاع B بنفسك؛ تتسجل كما كتبتها.","Read the travelling microscope scale and type the bottom reading B yourself; recorded as typed.")}],
+    function(vals){sm.bRec=vals[0];
+    hint.textContent=T("سجّلت قراءة القاع لعينة "+T(LAB_RIDX.LIQ[sm.liq].ar,LAB_RIDX.LIQ[sm.liq].en)+": ثبتت B كما كتبتها عند "+ridxFmt(sm.bRec)+" cm مقياس والورنية، وستبقى ثابتة لهذه العينة وكل أعماقها الحقيقية ستُحسب منها. اسحب سطح السائل داخل الخزان بيدك إلى عمق تختاره لتبدأ قياساتك.","You recorded the bottom reading of the sample of "+T(LAB_RIDX.LIQ[sm.liq].ar,LAB_RIDX.LIQ[sm.liq].en)+": B is fixed at "+ridxFmt(sm.bRec)+" cm by the standing position of the carriage itself, as the scale and vernier drew it, and it will stay fixed for this sample, with every real depth computed from it. Drag the surface of the liquid inside the tank by your hand to a depth of your choice to begin your runs.");
+    paintAll();});
   };
   const recordS=()=>{
     const sm=smp();
     if(sm.depth<=0){hint.textContent=T("الخزان فارغ بعد: اسكب سائل العينة أولًا بسحب سطح السائل داخل الخزان بيدك إلى عمق تختاره لا يقل عن 2.5 cm، ثم ركّز على السطح وسجّل S.","The tank is still empty: pour the liquid of the sample first by dragging the surface of the liquid inside the tank by your hand to a depth of your choice of not less than 2.5 cm, then focus on the surface and record S.");return;}
     const st=ridxState(sm);
     const blur=!st.inTol;
-    sm.sRec={S:snapM(sm.m),blur:blur};
+    typeRec([{title:"Microscope reading S",unit:"cm",min:4.5,max:15,_true:snapM(sm.m),
+      hint:T("اقرأ تدريج المجهر المتنقل واكتب قراءة السطح S بنفسك؛ تتسجل كما كتبتها.","Read the travelling microscope scale and type the surface reading S yourself; recorded as typed.")}],
+    function(vals){sm.sRec={S:vals[0],blur:false};
     if(blur)hint.textContent=T("سجّلت قراءة السطح S عند "+ridxFmt(sm.sRec.S)+" cm، لكنها أُخذت والمنظر خارج البؤرة: المجهر واقف بعيدًا عن موضع تركيز السطح بمقدار "+st.dist.toFixed(2)+" cm بما يتجاوز التسامح 0.02 cm، فهذا القياس سيُستبعد من الاستخراج ويُسمّى عدم الحدة سببًا ما لم تصححه الآن: اضغط زر «إعادة تركيز قراءة السطح S» لمسح هذه القراءة، ثم ركّز حتى أقصى حدة وسجّل S من جديد قبل إتمام القياس.","You recorded the surface reading S at "+ridxFmt(sm.sRec.S)+" cm, but it was taken while the view was out of focus: the microscope stands away from the focus position of the surface by "+st.dist.toFixed(2)+" cm, beyond the tolerance of 0.02 cm, so this run will be excluded from the extraction with the blur named as the cause unless you correct it now: press the refocus the surface reading S button to wipe this reading, then focus to the highest sharpness and record S afresh before completing the run.");
     else hint.textContent=T("سجّلت قراءة السطح S عند "+ridxFmt(sm.sRec.S)+" cm وهي داخل البؤرة. الآن اسحب العربة نزولًا ببطء حتى تحتد صورة العلامة المرتفعة، ثم اضغط زر تسجيل قراءة الصورة I وإتمام القياس.","You recorded the surface reading S at "+ridxFmt(sm.sRec.S)+" cm, in focus. Now drag the carriage slowly down until the raised image of the mark sharpens, then press the \"Record the image reading I\" button.");
-    paintAll();
+    paintAll();});
   };
   const recordI=()=>{
     const sm=smp();
     if(sm.runs.length>=LAB_RIDX.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذه العينة (16): أكمل من قسم الرسم والاستخراج بالأسفل، أو احذف قياسًا من جدولها، أو امسح قياساتها وابدأ من جديد.","You reached the maximum number of runs of this sample (16): continue from the graph and extraction section below, or delete a run from its table, or clear its runs and start afresh.");return;}
     const st=ridxState(sm);
-    const S=sm.sRec.S,B=sm.bRec,I=snapM(sm.m);
+    typeRec([{title:"Microscope reading I",unit:"cm",min:4.5,max:15,_true:snapM(sm.m),
+      hint:T("اقرأ تدريج المجهر المتنقل واكتب قراءة الصورة I بنفسك؛ تتسجل كما كتبتها.","Read the travelling microscope scale and type the image reading I yourself; recorded as typed.")}],
+    function(vals){
+    const S=sm.sRec.S,B=sm.bRec,I=vals[0];
     const d=S-B,dp=S-I;
     const bottom=Math.abs(I-B)<=0.0100001;
     const blur=sm.sRec.blur||!st.inTol;
     const shallow=sm.depth<LAB_RIDX.MINDEPTH;
-    const cause=bottom?"bottom":blur?"blur":shallow?"shallow":null;
+    const cause=bottom?"bottom":shallow?"shallow":null;
     const run={depth:sm.depth,S:S,I:I,d:d,dp:dp,counted:!cause,cause:cause};
     sm.runs.push(run);
     sm.sRec=null;
@@ -521,7 +548,7 @@ function buildRidxBench(session){
     else if(cause==="blur")hint.textContent=T("سجّلت القياس "+sm.runs.length+"، لكنه مستبعد من الاستخراج: إحدى قراءتي تركيزه أُخذت والمنظر خارج البؤرة بما يتجاوز التسامح 0.02 cm، فالقراءة عندئذ موضع عشوائي داخل بقعة ضبابية، لا موضع سطح ولا موضع صورة، وتدخل عمقًا خاطئًا يكذب ميل الخط. المطلوب: اسحب عربة المجهر بيدك ببطء ذهابًا وإيابًا عند كل تركيز حتى يبلغ مؤشر الحدة أقصاه ويستقر المنظر حادًا، ثم سجّل.","You recorded run "+sm.runs.length+", but it is excluded from the extraction: one of its two focus readings was taken while the view was out of focus beyond the tolerance of 0.02 cm, so the reading is then a random position inside a blurred patch, not the position of a surface or of an image, and it enters a wrong depth that falsifies the slope of the line. What is required: drag the microscope carriage by your hand slowly back and forth at every focusing until the sharpness indicator is at its highest and the view settles sharp, then record.");
     else if(cause==="shallow")hint.textContent=T("سجّلت القياس "+sm.runs.length+"، لكنه مستبعد من الاستخراج: عمق صبه "+ridxFmt1(sm.depth)+" cm أقل من الحد المعلن 2.5 cm، فعند الأعماق الصغيرة يصير خطأ القراءة والتركيز، وهو أجزاء من المليمتر، كسرًا كبيرًا من العمق الظاهري الصغير فيفسد الميل. المطلوب: اسكب إلى عمق أكبر، 2.5 cm على الأقل، وركّز وسجّل من جديد.","You recorded run "+sm.runs.length+", but it is excluded from the extraction: its poured depth of "+ridxFmt1(sm.depth)+" cm is less than the stated limit of 2.5 cm, for at small depths the reading and focusing error, which is fractions of a millimetre, becomes a large fraction of the small apparent depth and corrupts the slope. What is required: pour to a greater depth, at least 2.5 cm, focus and record afresh.");
     else hint.textContent=T("سجّلت القياس "+sm.runs.length+": العمق الحقيقي d من قراءاتك "+ridxFmt(d)+" cm والعمق الظاهري d′ "+ridxFmt(dp)+" cm، فيعطي هذا القياس وحده n تساوي "+(d/dp).toFixed(3)+"، وهو محسوب في الاستخراج. اسكب إلى عمق جديد مختلف، وركّز على السطح ثم على الصورة، وسجّل من جديد.","You recorded run "+sm.runs.length+": the real depth d from your readings is "+ridxFmt(d)+" cm and the apparent depth d prime is "+ridxFmt(dp)+" cm, so this run alone gives n equal to "+(d/dp).toFixed(3)+", and it counts in the extraction. Pour to a new, different depth, focus on the surface and then on the image, and record afresh.");
-    paintAll();
+    paintAll();});
   };
   q("#ridxRec").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
@@ -581,7 +608,7 @@ function paintRidxData(session){
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قراءاتك أنت: إحداثيها الأفقي العمق الظاهري d′ الذي حسبته من قراءتيك، وإحداثيها الرأسي العمق الحقيقي d، والخط هو خط القانون المار بالأصل لأن عمقًا حقيقيًا صفريًا يعني عمقًا ظاهريًا صفريًا، وميله وحده هو معامل الانكسار.","Every point is a counted run from your own readings: its horizontal coordinate is the apparent depth d prime you computed from your two readings and its vertical coordinate is the real depth d, and the line is the line of the law through the origin, because a zero real depth means a zero apparent depth, and its slope alone is the refractive index.")}</p>`;
   }
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("استخراج هذه العينة يفتح بعد 5 قياسات محسوبة عند خمسة أعماق صب مختلفة: قياساتها المحسوبة الآن ","The extraction of this sample opens after 5 counted runs at five different poured depths: its counted runs now are ")}${AR(g.counted)}${T(" عند أعماق مختلفة عددها "," at distinct depths numbering ")}${AR(g.distinct)}${T(". أكمل قياساتها بتركيزين حادين وعند أعماق لا تقل عن 2.5 cm، وتذكّر أن صورة العلامة فوق قراءة القاع دائمًا.",". Complete its runs with two sharp focusings at depths of not less than 2.5 cm, and remember that the image of the mark is always above the bottom reading.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("استخراج هذه العينة يفتح بعد 6 قياسات محسوبة عند ستة أعماق صب مختلفة: قياساتها المحسوبة الآن ","The extraction of this sample opens after 5 counted runs at five different poured depths: its counted runs now are ")}${AR(g.counted)}${T(" عند أعماق مختلفة عددها "," at distinct depths numbering ")}${AR(g.distinct)}${T(". أكمل قياساتها بتركيزين حادين وعند أعماق لا تقل عن 2.5 cm، وتذكّر أن صورة العلامة فوق قراءة القاع دائمًا.",". Complete its runs with two sharp focusings at depths of not less than 2.5 cm, and remember that the image of the mark is always above the bottom reading.")}</p>`;
     if(g.bottom){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدول هذه العينة قياس مستبعد، وسبب الاستبعاد محدد ومعلن: قراءة صورته I مساوية لقراءة القاع B في حدود دقة القراءة 0.01 cm، فمن سجّله نزل بالمجهر حتى علامة القاع نفسها وسجّلها بدل صورتها المرتفعة، وعمقه الظاهري المسجل بذلك يساوي عمقه الحقيقي، فيعطي معامل انكسار واحدًا بالضبط، وهو رقم كاذب لأن صورة العلامة عبر السائل مرتفعة فوق القاع دائمًا بمقدار يعتمد على العمق ومعامل الانكسار. المطلوب بالضبط: من قراءة السطح انزل بالعربة ببطء وتوقف عند أول حدة لصورة العلامة، وهي فوق B، ثم سجّل.","The honesty gate: the table of this sample holds an excluded run, and the cause of the exclusion is specific and stated: its image reading I equals the bottom reading B within the 0.01 cm reading granularity, so whoever recorded it descended with the microscope to the bottom mark itself and recorded it instead of its raised image, and its recorded apparent depth thereby equals its real depth, giving a refractive index of exactly one, a false number, because the image of the mark through the liquid is always raised above the bottom by an amount that depends on the depth and the refractive index. Exactly what is required: from the surface reading, descend slowly with the carriage and stop at the first sharpness of the image of the mark, which is above B, then record.")}</p>`;
     }
@@ -597,7 +624,7 @@ function paintRidxData(session){
       rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${AR(pi+1)}${T(": عمق الصب "," : poured depth ")}${ridxFmt1(p.depth)} cm${T("، فالعمق الحقيقي من قراءاتك "," , so the real depth from your readings is ")}${ridxFmt(p.d)} cm${T(" والعمق الظاهري "," and the apparent depth ")}${ridxFmt(p.dp)} cm</span><b dir="ltr">d·d′ = ${(p.d*p.dp).toFixed(3)}, d′² = ${(p.dp*p.dp).toFixed(3)}</b></div>`;
     });
     const errPct=ex.err;
-    const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+    const score=orbGradeB(errPct);
     out+=`<div class="lab-extract">
      ${rows}
      <div class="lab-xrow"><span>${T("مجموعا حواصل الضرب ومربعات العمق الظاهري عبر نقاطك كلها","The sums of the products and of the squares of the apparent depth across all your points")}</span><b dir="ltr">Σ(d·d′) = ${ex.sxy.toFixed(3)}, Σ(d′²) = ${ex.sxx.toFixed(3)}</b></div>

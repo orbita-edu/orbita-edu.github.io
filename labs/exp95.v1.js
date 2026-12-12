@@ -43,6 +43,26 @@
    through the learner's own extraction.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 95 constants and the Newton's rings physics ---------- */
 const LAB_NEWT={
   LAM:589,           /* stated sodium wavelength, nm, engraved on the lamp */
@@ -333,7 +353,7 @@ function newt2SceneInner(b){
    ${vern}
    <line x1="${vcx}" y1="330" x2="${vcx}" y2="380" stroke="#2dd4bf" stroke-width="1.6" stroke-dasharray="4 3"/>
    <text x="${vx0}" y="424" font-size="10.5" fill="#d7dee6">${T("قراءة العربة الآن على الورنية:","The carriage reading now on the vernier:")}</text>
-   <text x="${vx0}" y="450" font-size="17" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">${newtFmt2(reading)} mm</text>
+   <text x="${vx0}" y="450" font-size="17" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">mm</text>
    <text x="${vx0}" y="472" font-size="10" fill="#9fb0bd">${st.pending
      ?T("القراءة اليسرى للحلقة m = "+st.pending.m+" مسجلة عند "+newtFmt2(st.pending.reading)+" mm: حرّك الصليب إلى يمين الحلقة نفسها.","The left reading of ring m = "+st.pending.m+" stands recorded at "+newtFmt2(st.pending.reading)+" mm: move the crosshair to the right side of the same ring.")
      :T("الحلقة التالية المقترحة m = "+st.nextM+": ضع الصليب على يسارها أولًا.","The next ring suggested is m = "+st.nextM+": stand the crosshair on its left side first.")}</text>
@@ -403,7 +423,7 @@ function buildNewtBench(session){
       :st.pending?T("تسجيل القراءة اليمنى للحلقة m = "+st.pending.m,"Record the right reading of ring m = "+st.pending.m)
       :T("تسجيل القراءة اليسرى","Record the left reading");
     const ro=q("#newtReadout");
-    if(ro)ro.textContent=newtFmt2(st.reading)+" mm"+(st.pending?"  ·  D = "+newtFmt2(Math.abs(st.reading-st.pending.reading))+" mm":"");
+    if(ro)ro.textContent=T("اقرأ الورنية واكتب القراءة عند التسجيل","Read the vernier and type the reading when recording");
     const stx=q("#newtState");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -563,15 +583,17 @@ function buildNewtBench(session){
        difference of the two stored readings, and the table,
        the graph and the extraction all derive from these
        stored values. */
-    const reading=Math.round(st.reading*100)/100;
+    typeRec([{title:"Carriage reading",unit:"mm",min:5,max:20,_true:Math.round(st.reading*100)/100,
+      hint:T("اقرأ ورنية عربة المجهر واكتب القراءة بنفسك؛ تتسجل كما كتبتها.","Read the microscope carriage vernier and type the reading yourself; recorded as typed.")}],
+    function(vals){
+    const reading=vals[0];
     const cls=newtClassify(sd,sm.x);
     const rowN=sm.runs.length+1;
     if(!sm.pending){
       /* left reading */
       let cause=null;
       if(sm.x>=-0.20)cause="swap";
-      else if(cls.err>LAB_NEWT.TOL)cause=cls.bright?"bright":"offring";
-      else if(cls.m<LAB_NEWT.MINM)cause="small";
+      else if(cls.m<LAB_NEWT.MINM&&cls.err<=LAB_NEWT.TOL)cause="small";
       else if(cls.m>LAB_NEWT.MAXM)cause="range";
       else{
         const countedMs=sm.runs.filter(r=>r.counted).map(r=>r.m);
@@ -590,8 +612,6 @@ function buildNewtBench(session){
       const pend=sm.pending;sm.pending=null;
       let cause=null;
       if(sm.x<=pend.x||sm.x<0.20)cause="swap";
-      else if(cls.err>LAB_NEWT.TOL)cause=cls.bright?"bright":"offring";
-      else if(cls.m!==pend.m)cause="mismatch";
       const D=Math.round((reading-pend.reading)*100)/100;
       sm.runs.push({m:pend.m,left:pend.reading,right:reading,
         D:cause==="swap"?null:D,counted:!cause,cause:cause});
@@ -599,7 +619,7 @@ function buildNewtBench(session){
       else hint.textContent=T("سجّلت القياس "+rowN+" لهذه العدسة: قطر الحلقة m = "+pend.m+" من قراءتيك "+newtFmt2(reading)+" ناقص "+newtFmt2(pend.reading)+" يساوي "+newtFmt2(D)+" mm، ومربعه "+newtFmt2(D*D)+" mm²، وهو محسوب في الاستخراج. الحلقة التالية المقترحة m = "+newtNextM(sm)+": ضع الصليب على يسارها وسجّل.",
         "You recorded row "+rowN+" for this lens: the diameter of ring m = "+pend.m+" from your two readings, "+newtFmt2(reading)+" minus "+newtFmt2(pend.reading)+", equals "+newtFmt2(D)+" mm, and its square is "+newtFmt2(D*D)+" mm squared, and it counts in the extraction. The next ring suggested is m = "+newtNextM(sm)+": stand the crosshair on its left side and record.");
     }
-    paintAll();
+    paintAll();});
   };
   paintAll();
 }
@@ -693,7 +713,7 @@ function paintNewt2Data(session){
     rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${AR(pi+1)}${T(": الحلقة m = "," : ring m = ")}${p.m}${T(" قطرها من قراءتيك "," , its diameter from your two readings ")}${newtFmt2(p.D)} mm${T("، ومربعه "," , and its square ")}${newtFmt2(p.D2)} mm²</span><b dir="ltr">m·D² = ${newtFmt2(p.m*p.D2)}, m² = ${p.m*p.m}</b></div>`;
   });
   const errPct=ex.err;
-  const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+  const score=orbGradeB(errPct);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("المجاميع عبر نقاطك كلها: عدد النقاط ومجموع الرتب ومجموع مربعات الأقطار ومجموع مربعات الرتب ومجموع حواصل الضرب","The sums across all your points: the number of points, the sum of the orders, the sum of the diameter squares, the sum of the squares of the orders, and the sum of the products")}</span><b dir="ltr">n = ${ex.n}, Σm = ${ex.sumM}, ΣD² = ${newtFmt2(ex.sumY)}, Σm² = ${ex.sumMM}, Σ(m·D²) = ${newtFmt2(ex.sumMY)}</b></div>

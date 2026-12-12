@@ -50,6 +50,26 @@
    value is the wavelength.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 98 constants and the Lloyd physics ---------- */
 const LAB_LLOY={
   LAM:532,           /* true laser wavelength, nm, stated on the laser plate */
@@ -75,7 +95,7 @@ const LAB_LLOY={
     {h:0.497,nom:0.50,nameAr:"بطاقة ب",nameEn:"Card B"},
     {h:0.706,nom:0.70,nameAr:"بطاقة ج",nameEn:"Card C"}
   ],
-  NEED:4,            /* stated counted distances the extraction needs */
+  NEED:6,            /* stated counted distances the extraction needs */
   HNEED:3,           /* mandatory counted height readings, averaged */
   TOL:0.08,          /* stated marker setting tolerance on a bright fringe, mm */
   MSTEP:0.05,        /* fringe marker granularity on the magnified ruler, mm */
@@ -343,7 +363,7 @@ function lloy2SceneInner(b){
      <rect x="${vx0}" y="318" width="${vx1-vx0}" height="132" rx="8" fill="#10141a" stroke="#3c454f" stroke-width="1"/>
      ${vticks}
      <line x1="${vx0+10}" y1="${vcy}" x2="${vx1-10}" y2="${vcy}" stroke="#f0b93e" stroke-width="1.8"/>
-     <text x="${vx0}" y="472" font-size="10.5" fill="#d7dee6">${T("قراءة الفك الآن:","The jaw reading now:")} <tspan font-size="17" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">h = ${lloyFmt2(sm.jaw)} mm</tspan></text>
+     <text x="${vx0}" y="472" font-size="10.5" fill="#d7dee6">${T("قراءة الفك الآن:","The jaw reading now:")} <tspan font-size="17" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">h · mm</tspan></text>
      <text x="${vx0}" y="492" font-size="10" fill="#9fb0bd">${st.hN>=LAB_LLOY.HNEED
        ?T("ثلاث قراءات محسوبة اكتملت ومتوسطها هو h في التعويض: أعد المقياس من القائمة الجانبية وقِس الهدب.","Three counted readings are complete and their mean is the h of the substitution: put the gauge away from the side menu and measure the fringes.")
        :T("اسحب الفك بيدك حتى يقف على خط المصدر وسجّل، ثم أعد إجلاسه وسجّل من جديد حتى ثلاث قراءات محسوبة ومتوسطها.","Drag the jaw by hand until it stands on the source line and record, then re-seat it and record again, to three counted readings and their mean.")}</text>
@@ -404,7 +424,7 @@ function lloy2SceneInner(b){
      <rect x="${vx0}" y="318" width="${vx1-vx0}" height="132" rx="8" fill="#10141a" stroke="#3c454f" stroke-width="1"/>
      ${vticks}
      <line x1="${vx0+10}" y1="${vcy}" x2="${vx1-10}" y2="${vcy}" stroke="${sel==="B"?"#f0b93e":"#2dd4a7"}" stroke-width="1.8"/>
-     <text x="${vx0}" y="472" font-size="10.5" fill="#d7dee6">${T("عرض عشرين هدبة:","Twenty-fringe width:")} <tspan font-size="15" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">20β = ${lloyFmt2(st.W)} mm · L = ${sm.L} mm</tspan></text>
+     <text x="${vx0}" y="472" font-size="10.5" fill="#d7dee6">${T("عرض عشرين هدبة:","Twenty-fringe width:")} <tspan font-size="15" font-weight="800" fill="#ffd97a" font-family="ui-monospace,Menlo,Consolas,monospace">20β · mm · L = ${sm.L} mm</tspan></text>
      <text x="${vx0}" y="492" font-size="10" fill="#9fb0bd">${T("المسافة التالية المقترحة L = "+st.nextL+" mm على السكة.","Next distance suggested: L = "+st.nextL+" mm.")}</text>
     </g>`;
   }
@@ -474,12 +494,12 @@ function buildLloyBench(session){
     if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+(sm.runs.length+sm.hRuns.length)+")";
     const rb=q("#lloyRec");
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
-      :sm.gaugeIn?T("تسجيل قراءة ارتفاع المصدر h = "+lloyFmt2(sm.jaw)+" mm","Record the source height reading h = "+lloyFmt2(sm.jaw)+" mm")
+      :sm.gaugeIn?T("تسجيل قراءة ارتفاع المصدر h","Record the source height reading h")
       :T("تسجيل عرض عشرين هدبة عند L = "+sm.L+" mm","Record the width of twenty fringes at L = "+sm.L+" mm");
     const ro=q("#lloyReadout");
     if(ro)ro.textContent=sm.gaugeIn
-      ?"h = "+lloyFmt2(sm.jaw)+" mm · "+st.hN+"/"+LAB_LLOY.HNEED
-      :"20β = "+lloyFmt2(st.W)+" mm · L = "+sm.L+" mm";
+      ?"h · "+st.hN+"/"+LAB_LLOY.HNEED
+      :"20β · L = "+sm.L+" mm";
     const stx=q("#lloyState");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -720,13 +740,15 @@ function buildLloyBench(session){
       const rowN=sm.hRuns.length+1;
       let cause=null;
       if(jaw<=0.02)cause="touch";
-      else if(Math.abs(jaw-appH)>LAB_LLOY.HTOL)cause="offsource";
-      sm.hRuns.push({jaw:jaw,counted:!cause,cause:cause});
+      typeRec([{title:"Height gauge reading h",unit:"mm",min:0,max:0.85,_true:jaw,
+        hint:T("اقرأ فك مقياس الارتفاع على تدريجه المكبر واكتب الارتفاع بنفسك؛ يتسجل كما كتبته.","Read the height gauge jaw on its magnified scale and type the height yourself; recorded as typed.")}],
+      function(vals){
+      sm.hRuns.push({jaw:vals[0],counted:!cause,cause:cause});
       const hN=sm.hRuns.filter(r=>r.counted).length;
       if(cause)hint.textContent=lloyHCauseHint(cause,rowN,sm);
       else hint.textContent=T("سجّلت قراءة الارتفاع "+rowN+" لهذه البطاقة: h = "+lloyFmt2(jaw)+" mm من فكك الواقف على خط المصدر، وهي محسوبة، وقراءاتك المحسوبة الآن "+hN+" من "+LAB_LLOY.HNEED+". "+(hN>=LAB_LLOY.HNEED?"ثلاث قراءات اكتملت ومتوسطها هو h في التعويض: أعد مقياس الارتفاع من القائمة الجانبية وأكمل مسافات الهدب إن نقصت.":"أعد إجلاس الفك بعيدًا عن الخط ثم رجّعه إليه وسجّل القراءة التالية، فالمتوسط لا القراءة الواحدة هو ما يحمي النتيجة."),
         "You recorded height reading "+rowN+" for this card: h = "+lloyFmt2(jaw)+" mm from your jaw standing on the source line, and it counts; your counted readings are now "+hN+" of "+LAB_LLOY.HNEED+". "+(hN>=LAB_LLOY.HNEED?"Three readings are complete and their mean is the h of the substitution: put the height gauge away from the side menu and complete the fringe distances if any are missing.":"Re-seat the jaw away from the line, bring it back to it and record the next reading, for the mean, not the single reading, is what protects the result."));
-      paintAll();
+      paintAll();});
       return;
     }
     if(sm.runs.length>=LAB_LLOY.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذه البطاقة: أكمل من الرسم والاستخراج، أو احذف قياسًا من جدولها، أو امسح قياساتها وابدأ من جديد.","You reached the maximum number of rows for this card: continue from the graph and extraction, or delete a row from its table, or clear its rows and start afresh.");return;}
@@ -741,15 +763,17 @@ function buildLloyBench(session){
     const rowN=sm.runs.length+1;
     let cause=null;
     if(top<=bot+0.10)cause="swap";
-    else if(cls.err>LAB_LLOY.TOL)cause=cls.miscount?"count":"offringe";
     else if(sm.runs.some(r=>r.counted&&r.L===sm.L))cause="repeat";
+    typeRec([{title:"Width of twenty fringes W",unit:"mm",min:0.1,max:20,_true:W,
+      hint:T("اقرأ العلامتين على مسطرة الشاشة واكتب عرض عشرين هدبة بنفسك؛ يتسجل كما كتبته.","Read the two markers on the screen ruler and type the width of twenty fringes yourself; recorded as typed.")}],
+    function(vals){
     sm.runs.push({L:sm.L,bot:bot,top:top,
-      W:cause==="swap"?null:W,beta:cause==="swap"?null:Math.round(W/20*1000)/1000,
+      W:cause==="swap"?null:vals[0],beta:cause==="swap"?null:Math.round(vals[0]/20*1000)/1000,
       counted:!cause,cause:cause});
     if(cause)hint.textContent=lloyCauseHint(cause,rowN,sm);
     else hint.textContent=T("سجّلت القياس "+rowN+" لهذه البطاقة: عرض عشرين هدبة عند L = "+sm.L+" mm من علامتيك "+lloyFmt2(top)+" ناقص "+lloyFmt2(bot)+" يساوي "+lloyFmt2(W)+" mm، فعرض الهدبة الواحدة β يساوي "+lloyFmt3(W/20)+" mm، وهو محسوب في الاستخراج. المسافة التالية المقترحة L = "+lloyNextL(sm)+" mm: اسحب عربة الشاشة إلى محطتها، وارفع مقياس الارتفاع من القائمة الجانبية لقراءة h ثلاث مرات إن لم تفعل.",
       "You recorded row "+rowN+" for this card: the width of twenty fringes at L = "+sm.L+" mm from your two markers, "+lloyFmt2(top)+" minus "+lloyFmt2(bot)+", equals "+lloyFmt2(W)+" mm, so the fringe width beta equals "+lloyFmt3(W/20)+" mm, and it counts in the extraction. The next distance suggested is L = "+lloyNextL(sm)+" mm: drag the screen carriage to its station, and raise the height gauge from the side menu to read h three times if you have not.");
-    paintAll();
+    paintAll();});
   };
   paintAll();
 }
@@ -831,7 +855,7 @@ function paintLloy2Data(session){
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة مسافة محسوبة من قياساتك أنت: إحداثيها الأفقي مسافة الشاشة من المصدر، وإحداثيها الرأسي عرض الهدبة الذي قسته بعلامتيك على عشرين هدبة وقسمته على عشرين. الخط يمر بالأصل لأن عرض الهدبة يتناسب طرديًا مع المسافة: عند L تساوي صفرًا تنكمش الهدب إلى خط، فميل الخط وحده هو λ على 2h، لأن β تساوي λL على 2h والمصدران الحقيقي والافتراضي على بعد 2h.","Every point is a counted distance from your own measurements: its horizontal coordinate is the screen distance from the source, and its vertical coordinate is the fringe width you measured with your two markers across twenty fringes and divided by twenty. The line passes through the origin because the fringe width is directly proportional to the distance: at L equal to zero the fringes shrink to a line, so the slope of the line alone is lambda over 2h, because beta equals lambda L over 2h and the real and virtual sources stand 2h apart.")}</p>`;
   }
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 4 مسافات محسوبة منها الأطول L = 1100 mm وثلاث قراءات ارتفاع محسوبة وحكم التلامس مظلمة بهذه البطاقة: مسافاتك المحسوبة الآن ","The extraction opens after 4 counted distances including the longest, L = 1100 mm, three counted height readings and the dark contact verdict with this card: your counted distances now are ")}${AR(g.distinct)}${g.hasLong?T(" والأطول محسوبة"," and the longest is counted"):T(" والأطول لم تُحسب بعد"," and the longest is not counted yet")}${T("، وقراءات الارتفاع المحسوبة "," , counted height readings ")}${AR(g.hN)}${T(" من "," of ")}${AR(g.hNeed)}${g.verdictOk?T("، وحكم التلامس مظلمة ✓"," , and the contact verdict dark ✓"):T("، وحكم التلامس لم يكتمل بعد"," , and the contact verdict not complete yet")}${T(". أكمل القياس بالعلامتين عبر عشرين هدبة عند كل مسافة حتى L = 1100 mm، وارفع مقياس الارتفاع واقرأ h ثلاث مرات ومتوسطها، وانظر الهدبة عند خط التلامس وسجّل حكمك من القائمة الجانبية.",". Complete the measurement with the markers across twenty fringes at each distance up to L = 1100 mm, raise the height gauge and read h three times and average them, and look at the fringe at the contact line and record your verdict from the side menu.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 6 مسافات محسوبة منها الأطول L = 1100 mm وثلاث قراءات ارتفاع محسوبة وحكم التلامس مظلمة بهذه البطاقة: مسافاتك المحسوبة الآن ","The extraction opens after 4 counted distances including the longest, L = 1100 mm, three counted height readings and the dark contact verdict with this card: your counted distances now are ")}${AR(g.distinct)}${g.hasLong?T(" والأطول محسوبة"," and the longest is counted"):T(" والأطول لم تُحسب بعد"," and the longest is not counted yet")}${T("، وقراءات الارتفاع المحسوبة "," , counted height readings ")}${AR(g.hN)}${T(" من "," of ")}${AR(g.hNeed)}${g.verdictOk?T("، وحكم التلامس مظلمة ✓"," , and the contact verdict dark ✓"):T("، وحكم التلامس لم يكتمل بعد"," , and the contact verdict not complete yet")}${T(". أكمل القياس بالعلامتين عبر عشرين هدبة عند كل مسافة حتى L = 1100 mm، وارفع مقياس الارتفاع واقرأ h ثلاث مرات ومتوسطها، وانظر الهدبة عند خط التلامس وسجّل حكمك من القائمة الجانبية.",". Complete the measurement with the markers across twenty fringes at each distance up to L = 1100 mm, raise the height gauge and read h three times and average them, and look at the fringe at the contact line and record your verdict from the side menu.")}</p>`;
     if(g.offringe||g.count){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: علامة لم تقف على قلب هدبة مضيئة أو عدّ غير العشرين. مسافة بين علامتين ليستا على هدبتين مضيئتين بينهما عشرون هدبة ليست عرض عشرين هدبة، وإدخالها في الرسم يضع نقطة عند مسافة بعرض هدبة لا يخصها فيُزيح الميل كله. المطلوب بالضبط: اسحب كل علامة بيدك ببطء حتى تستقر على ألمع قلب في هدبة مضيئة، وعدّ الهدب بين العلامتين حتى تكون عشرين بالضبط، قبل التسجيل.","The honesty gate: your table holds an excluded row, and the cause of the exclusion is specific and stated: a marker did not stand on the heart of a bright fringe, or the count was not twenty. A distance between markers that are not on two bright fringes with twenty fringes between them is not the width of twenty fringes, and entering it in the graph puts a point at a distance with a fringe width that does not belong to it and shifts the whole slope. Exactly what is required: drag each marker by hand slowly until it rests on the brightest heart of a bright fringe, and count the fringes between the markers until they are exactly twenty, before recording.")}</p>`;
     }
@@ -855,7 +879,7 @@ function paintLloy2Data(session){
   });
   const hList=ex.hCounted.map(r=>lloyFmt2(r.jaw)).join(" + ");
   const errPct=ex.err;
-  const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+  const score=orbGradeB(errPct);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("المجاميع عبر نقاطك كلها: عدد النقاط ومجموع المسافات ومجموع عروض الهدبة ومجموع مربعات المسافات ومجموع حواصل الضرب","The sums across all your points: the number of points, the sum of the distances, the sum of the fringe widths, the sum of the squares of the distances, and the sum of the products")}</span><b dir="ltr">n = ${ex.n}, ΣL = ${ex.sumL} mm, Σβ = ${lloyFmt3(ex.sumY)} mm, ΣL² = ${ex.sumLL} mm², Σ(L·β) = ${lloyFmt1(ex.sumLy)} mm²</b></div>

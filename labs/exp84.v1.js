@@ -46,6 +46,26 @@
    as before.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 84 constants and the combined lenses physics ---------- */
 const LAB_CMB={
   FSET:[10,12,15],        /* generatable nominal focal lengths, cm, for each single lens */
@@ -333,8 +353,8 @@ function cmb2SceneInner(b){
    ${OK.cable({x1:ox-20,y1:278,x2:112,y2:406,sag:26})}
    ${OK.psu({p:P,x:16,y:404,w:124,h:74,on:true,label:"DC 6 V"})}
    <circle cx="112" cy="405" r="4.5" fill="#0c0e11" stroke="#39414b" stroke-width="1.2"/>
-   ${tag(ox,404,T("الجسم","OBJECT"),focFmt(st.obj)+" cm")}
-   ${tagS(sx,446,T("الشاشة","SCREEN"),focFmt(st.scr)+" cm")}`;
+   ${tag(ox,404,T("الجسم","OBJECT"),"cm")}
+   ${tagS(sx,446,T("الشاشة","SCREEN"),"cm")}`;
 }
 
 /* ---------- Exp 84 bench builder ---------- */
@@ -540,12 +560,17 @@ function buildCmbBench(session){
   q("#cmbRec").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     const st=cmb2State(b),smp=cmb2Smp(b);
+    typeRec([
+      {title:"Object distance u",unit:"cm",min:1,max:100,_true:st.u,
+       hint:T("اقرأ موضعي الجسم والعدسة على مسطرة السكة واكتب بعد الجسم بنفسك.","Read the object and lens positions on the rail scale and type the object distance yourself.")},
+      {title:"Image distance v",unit:"cm",min:1,max:100,_true:st.v,
+       hint:T("اقرأ موضعي الشاشة والعدسة على مسطرة السكة واكتب بعد الصورة بنفسك؛ يتسجل كما كتبته.","Read the screen and lens positions on the rail scale and type the image distance yourself; recorded as typed.")}],
+    function(vals){
     if(stageCount(b.stage)>=26){hint.textContent=T("بلغت الحد الأقصى لقياسات هذه المرحلة (26): أكمل من قسم الرسم والاستخراج بالأسفل، أو احذف قياسًا من جدولها، أو امسح قياساتها وابدأ من جديد.","You reached the maximum number of runs of this stage (26): continue from the graph and extraction section below, or delete a run from its table, or clear its runs and start afresh.");return;}
     let cause=null;
     if(b.stage==="combo"&&st.gap>0)cause="gap";
     else if(!st.real)cause="inside";
-    else if(Math.abs(st.dv)>LAB_CMB.TOL)cause="blur";
-    const run={el:b.stage,u:st.u,v:st.v,counted:!cause,cause:cause};
+    const run={el:b.stage,u:vals[0],v:vals[1],counted:!cause,cause:cause};
     if(b.stage==="lens1")b.runs1.push(run);else smp.runs.push(run);
     const nm=stageName(b.stage),nRun=stageCount(b.stage);
     if(cause==="gap")hint.textContent=T("سجّلت القياس "+nRun+" لمرحلة "+nm+"، لكنه مستبعد من الاستخراج: كانت بين العدستين فجوة هوائية "+cmbFmt(st.gap)+" cm وقت التسجيل، فالبعد الفعال للزوج كما ركّبته "+cmbFs(st.fEff)+" cm لا "+cmbFs(st.fNom)+" cm قيمة الإلصاق التام، لأن قانون المنفصلتين يطرح من مجموع المقلوبين حد الفجوة على حاصل ضرب البعدين، فهذا القياس يقيس زوجًا منفصلًا لا التركيبة المتلاصقة التي تطلبها التجربة، ولو كانت صورته حادة تمامًا. المطلوب: اضغط العدسة الأولى داخل المشهد فتلتصق العدستان تمامًا وتصير الفجوة صفرًا، ثم طارد الحدة بالشاشة وسجّل من جديد.","You recorded run "+nRun+" for "+nm+", but it is excluded from the extraction: there was an air gap of "+cmbFmt(st.gap)+" cm between the two lenses at the moment of recording, so the effective focal length of the pair as you mounted it is "+cmbFs(st.fEff)+" cm, not "+cmbFs(st.fNom)+" cm, the value in full contact, because the separated pair law subtracts from the sum of the reciprocals the gap term, the gap over the product of the two focal lengths, so this run measures a separated pair, not the contact combination the experiment asks for, even if its image was perfectly sharp. What is required: tap the first lens in the scene so the two lenses are pressed fully together and the gap is zero, then chase the sharpness with the screen and record afresh.");
@@ -553,6 +578,7 @@ function buildCmbBench(session){
     else if(cause==="blur")hint.textContent=T("سجّلت القياس "+nRun+" لمرحلة "+nm+"، لكنه مستبعد من الاستخراج: كانت الصورة على الشاشة غير حادة، فالشاشة واقفة بعيدًا عن موضع الصورة الحقيقي بمقدار "+Math.abs(st.dv).toFixed(1)+" cm، وما تحمله عندئذ بقعة ضبابية لا صورة، فبعد الصورة المسجل منها خاطئ ويكذب خط المقلوبات. المطلوب: اسحب الشاشة بيدك ببطء ذهابًا وإيابًا حتى يبلغ شريط الحدة أقصاه وتستقر الصورة حادة، ثم سجّل من جديد.","You recorded run "+nRun+" for "+nm+", but it is excluded from the extraction: the image on the screen was not sharp, for the screen stands away from the true image position by "+Math.abs(st.dv).toFixed(1)+" cm, and what it carries then is a blurred patch, not an image, so the image distance recorded from it is wrong and falsifies the reciprocal line. What is required: drag the screen by your hand slowly back and forth until the sharpness bar is at its highest and the image settles sharp, then record afresh.");
     else hint.textContent=T("سجّلت القياس "+nRun+" لمرحلة "+nm+": بعد الجسم "+focFmt(st.u)+" cm وبعد الصورة "+focFmt(st.v)+" cm من موضعي الوقوف، فيعطي مقلوبان "+(1/st.u).toFixed(4)+" و"+(1/st.v).toFixed(4)+" cm⁻¹، وهو محسوب في الاستخراج. اسحب الجسم بيدك إلى موضع جديد وكرر ملاحقة الحدة.","You recorded run "+nRun+" for "+nm+": the object distance is "+focFmt(st.u)+" cm and the image distance "+focFmt(st.v)+" cm from the standing positions, giving reciprocals of "+(1/st.u).toFixed(4)+" and "+(1/st.v).toFixed(4)+" per cm, and it counts in the extraction. Drag the object by your hand to a new position and repeat the chasing of the sharpness.");
     paintAll();
+    });
   };
   paintAll();
 }
@@ -659,7 +685,7 @@ function paintCmbData(session){
     const P1=100/ex1.fExt,P2=100/ex2.fExt,Psum=P1+P2,Fpred=100/Psum;
     const verErr=Math.abs(exC.fExt-Fpred)/Fpred*100;
     const errPct=Math.max(ex1.err,ex2.err,exC.err,verErr);
-    const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+    const score=orbGradeB(errPct);
     const f2FromC=1/(1/exC.fExt-1/ex1.fExt);
     const f2CErr=Math.abs(f2FromC-smp.f)/smp.f*100;
     out+=`<h3 style="margin:14px 0 4px">${T("التحقق من قاعدة الجمع بأرقامك أنت","Verifying the addition rule with your own numbers")}${T("، للعينة "," , for sample ")}${b.ix+1}</h3>

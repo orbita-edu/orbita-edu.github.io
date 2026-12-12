@@ -27,6 +27,26 @@
    at run time from the same globals as before.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 83 constants and the thin lens / mirror physics ---------- */
 const LAB_FOC={
   FSET:[10,12,15],        /* generatable nominal focal lengths, cm, for each element */
@@ -278,8 +298,8 @@ function foc2SceneInner(b){
    ${OK.cable({x1:ox-20,y1:278,x2:112,y2:406,sag:26})}
    ${OK.psu({p:P,x:16,y:404,w:124,h:74,on:true,label:"DC 6 V"})}
    <circle cx="112" cy="405" r="4.5" fill="#0c0e11" stroke="#39414b" stroke-width="1.2"/>
-   ${tag(ox,404,T("الجسم","OBJECT"),focFmt(st.obj)+" cm")}
-   ${tagS(sx,446,T("الشاشة","SCREEN"),focFmt(st.scr)+" cm")}`;
+   ${tag(ox,404,T("الجسم","OBJECT"),"cm")}
+   ${tagS(sx,446,T("الشاشة","SCREEN"),"cm")}`;
 }
 /* ---------- Exp 83 bench builder ---------- */
 function buildFocBench(session){
@@ -466,10 +486,15 @@ function buildFocBench(session){
     const smp=foc2Smp(b,b.mode);
     if(smp.runs.length>=LAB_FOC.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذه العينة (26): أكمل من قسم الرسم والاستخراج بالأسفل، أو احذف قياسًا من جدولها، أو امسح قياساتها وابدأ من جديد.","You reached the maximum number of runs of this sample (26): continue from the graph and extraction section below, or delete a run from its table, or clear its runs and start afresh.");return;}
     const st=focState(b);
+    typeRec([
+      {title:"Object distance u",unit:"cm",min:1,max:100,_true:st.u,
+       hint:T("اقرأ موضعي الجسم والعنصر على مسطرة السكة واكتب بعد الجسم بنفسك.","Read the object and element positions on the rail scale and type the object distance yourself.")},
+      {title:"Image distance v",unit:"cm",min:1,max:100,_true:st.v,
+       hint:T("اقرأ موضعي الشاشة والعنصر على مسطرة السكة واكتب بعد الصورة بنفسك؛ يتسجل كما كتبته.","Read the screen and element positions on the rail scale and type the image distance yourself; recorded as typed.")}],
+    function(vals){
     let cause=null;
     if(!st.real)cause="inside";
-    else if(Math.abs(st.dv)>LAB_FOC.TOL)cause="blur";
-    const run={el:b.mode,u:st.u,v:st.v,counted:!cause,cause:cause};
+    const run={el:b.mode,u:vals[0],v:vals[1],counted:!cause,cause:cause};
     smp.runs.push(run);
     const elName=b.mode==="lens"?T("العدسة","the lens"):T("المرآة","the mirror");
     const smName=T("العينة ","sample ")+(foc2Ix(b,b.mode)+1);
@@ -477,6 +502,7 @@ function buildFocBench(session){
     else if(cause==="blur")hint.textContent=T("سجّلت القياس "+smp.runs.length+" لعنصر "+elName+" "+smName+"، لكنه مستبعد من الاستخراج: كانت الصورة على الشاشة غير حادة، فالشاشة واقفة بعيدًا عن موضع الصورة الحقيقي بمقدار "+Math.abs(st.dv).toFixed(1)+" cm، وما تحمله عندئذ بقعة ضبابية لا صورة، فبعد الصورة المسجل منها خاطئ ويكذب خط المقلوبات. المطلوب: اسحب الشاشة بيدك ببطء ذهابًا وإيابًا حتى يبلغ شريط الحدة أقصاه وتستقر الصورة حادة، ثم سجّل من جديد.","You recorded run "+smp.runs.length+" for "+elName+" "+smName+", but it is excluded from the extraction: the image on the screen was not sharp, for the screen stands away from the true image position by "+Math.abs(st.dv).toFixed(1)+" cm, and what it carries then is a blurred patch, not an image, so the image distance recorded from it is wrong and falsifies the reciprocal line. What is required: drag the screen by your hand slowly back and forth until the sharpness bar is at its highest and the image settles sharp, then record afresh.");
     else hint.textContent=T("سجّلت القياس "+smp.runs.length+" لعنصر "+elName+" "+smName+": بعد الجسم "+focFmt(st.u)+" cm وبعد الصورة "+focFmt(st.v)+" cm من موضعي الوقوف، فيعطي مقلوبان "+(1/st.u).toFixed(4)+" و"+(1/st.v).toFixed(4)+" cm⁻¹، وهو محسوب في الاستخراج. اسحب الجسم بيدك إلى موضع جديد وكرر ملاحقة الحدة.","You recorded run "+smp.runs.length+" for "+elName+" "+smName+": the object distance is "+focFmt(st.u)+" cm and the image distance "+focFmt(st.v)+" cm from the standing positions, giving reciprocals of "+(1/st.u).toFixed(4)+" and "+(1/st.v).toFixed(4)+" per cm, and it counts in the extraction. Drag the object by your hand to a new position and repeat the chasing of the sharpness.");
     paintAll();
+    });
   };
   paintAll();
 }
@@ -555,7 +581,7 @@ function paintFocData(session){
   const exL=focExtract(b.sL[b.ixL].runs,b.sL[b.ixL].f,"lens"),exM=focExtract(b.sM[b.ixM].runs,b.sM[b.ixM].f,"mirror");
   if(exL.ok&&exM.ok){
     const errPct=Math.max(exL.err,exM.err);
-    const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+    const score=orbGradeB(errPct);
     out+=`<button class="btn primary block" id="focFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
     pD.innerHTML=out;
     const fb=pD.querySelector("#focFinish");

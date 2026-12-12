@@ -46,6 +46,26 @@
    its biprism, and the extracted value is the wavelength.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 97 constants and the biprism physics ---------- */
 const LAB_BIPR={
   LAM:589,           /* true sodium wavelength, nm, stated on the lamp plate */
@@ -69,7 +89,7 @@ const LAB_BIPR={
     {d:0.498,nameAr:"منشور ب",nameEn:"Biprism B"},
     {d:0.603,nameAr:"منشور ج",nameEn:"Biprism C"}
   ],
-  NEED:4,            /* stated counted distances the extraction needs */
+  NEED:6,            /* stated counted distances the extraction needs */
   TOL:0.10,          /* stated marker setting tolerance on a bright fringe, mm */
   MSTEP:0.05,        /* fringe marker granularity on the magnified ruler, mm */
   LTOL:0.03,         /* stated marker tolerance on a slit image centre, mm */
@@ -685,15 +705,16 @@ function buildBiprBench(session){
       const rowN=sm.lensRuns.length+1;
       let cause=null;
       if(left>=-0.02||right<=0.02)cause="swap";
-      else if(!st.sharp)cause="blur";
-      else if(err>LAB_BIPR.LTOL)cause="offimage";
       else if(sm.lensRuns.some(r=>r.counted&&r.pos===pos))cause="repeat";
+      typeRec([{title:"Image separation",unit:"mm",min:0.02,max:5,_true:sep,
+        hint:T("اقرأ العلامتين على مسطرة الشاشة واكتب تباعد صورتي الشق بنفسك؛ يتسجل كما كتبته.","Read the two markers on the screen ruler and type the slit image separation yourself; recorded as typed.")}],
+      function(vals){
       sm.lensRuns.push({x:sm.lensX,pos:pos,left:left,right:right,
-        sep:cause==="swap"?null:sep,counted:!cause,cause:cause});
+        sep:cause==="swap"?null:vals[0],counted:!cause,cause:cause});
       if(cause)hint.textContent=biprLensCauseHint(cause,rowN,sm);
       else hint.textContent=T("سجّلت قياس العدسة "+rowN+" لهذا المنشور: تباعد صورتي الشق عند موضع العدسة الحاد "+(pos===0?"الأول":"الثاني")+" x = "+sm.lensX+" mm من علامتيك "+biprFmt2(right)+" ناقص ("+biprFmt2(left)+") يساوي "+biprFmt2(sep)+" mm، وهو محسوب في الاستخراج بوصفه "+(pos===0?"d1":"d2")+". "+(pos===0?"حرّك العدسة الآن إلى موضعها الحاد الثاني قرب الطرف الآخر من السكة وقِس التباعد الثاني.":"تباعدا الصورتين اكتملا: أخرج العدسة من القائمة الجانبية وأكمل مسافات الهدب إن نقصت."),
         "You recorded lens row "+rowN+" for this biprism: the slit image separation at the "+(pos===0?"first":"second")+" sharp lens position x = "+sm.lensX+" mm from your two markers, "+biprFmt2(right)+" minus ("+biprFmt2(left)+"), equals "+biprFmt2(sep)+" mm, and it counts in the extraction as "+(pos===0?"d1":"d2")+". "+(pos===0?"Move the lens now to its second sharp position toward the other end of the rail and measure the second separation.":"Both image separations are complete: take the lens out from the side menu and complete the fringe distances if any are missing."));
-      paintAll();
+      paintAll();});
       return;
     }
     if(sm.runs.length>=LAB_BIPR.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذا المنشور: أكمل من الرسم والاستخراج، أو احذف قياسًا من جدوله، أو امسح قياساته وابدأ من جديد.","You reached the maximum number of rows for this biprism: continue from the graph and extraction, or delete a row from its table, or clear its rows and start afresh.");return;}
@@ -708,15 +729,17 @@ function buildBiprBench(session){
     const rowN=sm.runs.length+1;
     let cause=null;
     if(left>=-0.10||right<=0.10)cause="swap";
-    else if(cls.err>LAB_BIPR.TOL)cause=cls.miscount?"count":"offringe";
     else if(sm.runs.some(r=>r.counted&&r.L===sm.L))cause="repeat";
+    typeRec([{title:"Width of ten fringes W",unit:"mm",min:0.1,max:20,_true:W,
+      hint:T("اقرأ العلامتين على مسطرة الشاشة واكتب عرض عشر هدب بنفسك؛ يتسجل كما كتبته.","Read the two markers on the screen ruler and type the width of ten fringes yourself; recorded as typed.")}],
+    function(vals){
     sm.runs.push({L:sm.L,left:left,right:right,
-      W:cause==="swap"?null:W,beta:cause==="swap"?null:Math.round(W/10*1000)/1000,
+      W:cause==="swap"?null:vals[0],beta:cause==="swap"?null:Math.round(vals[0]/10*1000)/1000,
       counted:!cause,cause:cause});
     if(cause)hint.textContent=biprCauseHint(cause,rowN,sm);
     else hint.textContent=T("سجّلت القياس "+rowN+" لهذا المنشور: عرض عشر هدب عند L = "+sm.L+" mm من علامتيك "+biprFmt2(right)+" ناقص ("+biprFmt2(left)+") يساوي "+biprFmt2(W)+" mm، فعرض الهدبة الواحدة β يساوي "+biprFmt3(W/10)+" mm، وهو محسوب في الاستخراج. المسافة التالية المقترحة L = "+biprNextL(sm)+" mm: اسحب عربة الشاشة إلى محطتها، وبعد المسافات أدخل عدسة الإزاحة من القائمة الجانبية.",
       "You recorded row "+rowN+" for this biprism: the width of ten fringes at L = "+sm.L+" mm from your two markers, "+biprFmt2(right)+" minus ("+biprFmt2(left)+"), equals "+biprFmt2(W)+" mm, so the fringe width beta equals "+biprFmt3(W/10)+" mm, and it counts in the extraction. The next distance suggested is L = "+biprNextL(sm)+" mm: drag the screen carriage to its station, and after the distances insert the displacement lens from the side menu.");
-    paintAll();
+    paintAll();});
   };
   paintAll();
 }
@@ -801,7 +824,7 @@ function paintBipr2Data(session){
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة مسافة محسوبة من قياساتك أنت: إحداثيها الأفقي مسافة الشاشة من الشق، وإحداثيها الرأسي عرض الهدبة الذي قسته بعلامتيك على عشر هدب وقسمته على عشرة. الخط يمر بالأصل لأن عرض الهدبة يتناسب طرديًا مع المسافة: عند L تساوي صفرًا تنكمش الهدب إلى خط، فميل الخط وحده هو λ على d، لأن β تساوي λL على d.","Every point is a counted distance from your own measurements: its horizontal coordinate is the screen distance from the slit, and its vertical coordinate is the fringe width you measured with your two markers across ten fringes and divided by ten. The line passes through the origin because the fringe width is directly proportional to the distance: at L equal to zero the fringes shrink to a line, so the slope of the line alone is lambda over d, because beta equals lambda L over d.")}</p>`;
   }
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 4 مسافات محسوبة منها الأطول L = 1100 mm وتباعدي صورتي الشق d1 وd2 محسوبين بهذا المنشور: مسافاتك المحسوبة الآن ","The extraction opens after 4 counted distances including the longest, L = 1100 mm, and both slit image separations d1 and d2 counted with this biprism: your counted distances now are ")}${AR(g.distinct)}${g.hasLong?T(" والأطول محسوبة"," and the longest is counted"):T(" والأطول لم تُحسب بعد"," and the longest is not counted yet")}${T("، وd1 "," , d1 ")}${g.hasD1?T("محسوب","counted"):T("لم يُحسب بعد","not counted yet")}${T("، وd2 "," , and d2 ")}${g.hasD2?T("محسوب","counted"):T("لم يُحسب بعد","not counted yet")}${T(". أكمل القياس بالعلامتين عبر عشر هدب عند كل مسافة حتى L = 1100 mm، ثم مرحلة العدسة عند L = 1000 mm.",". Complete the measurement with the markers across ten fringes at each distance up to L = 1100 mm, then the lens stage at L = 1000 mm.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 6 مسافات محسوبة منها الأطول L = 1100 mm وتباعدي صورتي الشق d1 وd2 محسوبين بهذا المنشور: مسافاتك المحسوبة الآن ","The extraction opens after 4 counted distances including the longest, L = 1100 mm, and both slit image separations d1 and d2 counted with this biprism: your counted distances now are ")}${AR(g.distinct)}${g.hasLong?T(" والأطول محسوبة"," and the longest is counted"):T(" والأطول لم تُحسب بعد"," and the longest is not counted yet")}${T("، وd1 "," , d1 ")}${g.hasD1?T("محسوب","counted"):T("لم يُحسب بعد","not counted yet")}${T("، وd2 "," , and d2 ")}${g.hasD2?T("محسوب","counted"):T("لم يُحسب بعد","not counted yet")}${T(". أكمل القياس بالعلامتين عبر عشر هدب عند كل مسافة حتى L = 1100 mm، ثم مرحلة العدسة عند L = 1000 mm.",". Complete the measurement with the markers across ten fringes at each distance up to L = 1100 mm, then the lens stage at L = 1000 mm.")}</p>`;
     if(g.offringe||g.count){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: علامة لم تقف على قلب هدبة مضيئة أو عدّ غير العشر. مسافة بين علامتين ليستا على هدبتين مضيئتين بينهما عشر هدب ليست عرض عشر هدب، وإدخالها في الرسم يضع نقطة عند مسافة بعرض هدبة لا يخصها فيُزيح الميل كله. المطلوب بالضبط: اسحب كل علامة بيدك ببطء حتى تستقر على ألمع قلب في هدبة مضيئة، وعدّ الهدب بين العلامتين حتى تكون عشرًا بالضبط، قبل التسجيل.","The honesty gate: your table holds an excluded row, and the cause of the exclusion is specific and stated: a marker did not stand on the heart of a bright fringe, or the count was not ten. A distance between markers that are not on two bright fringes with ten fringes between them is not the width of ten fringes, and entering it in the graph puts a point at a distance with a fringe width that does not belong to it and shifts the whole slope. Exactly what is required: drag each marker by hand slowly until it rests on the brightest heart of a bright fringe, and count the fringes between the markers until they are exactly ten, before recording.")}</p>`;
     }
@@ -824,7 +847,7 @@ function paintBipr2Data(session){
     rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${AR(pi+1)}${T(": عند L = "," : at L = ")}${p.L} mm${T(" عرض الهدبة من علامتيك "," , the fringe width from your two markers ")}${biprFmt3(p.beta)} mm</span><b dir="ltr">L·β = ${biprFmt1(p.L*p.beta)}, L² = ${p.L*p.L}</b></div>`;
   });
   const errPct=ex.err;
-  const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+  const score=orbGradeB(errPct);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("المجاميع عبر نقاطك كلها: عدد النقاط ومجموع المسافات ومجموع عروض الهدبة ومجموع مربعات المسافات ومجموع حواصل الضرب","The sums across all your points: the number of points, the sum of the distances, the sum of the fringe widths, the sum of the squares of the distances, and the sum of the products")}</span><b dir="ltr">n = ${ex.n}, ΣL = ${ex.sumL} mm, Σβ = ${biprFmt3(ex.sumY)} mm, ΣL² = ${ex.sumLL} mm², Σ(L·β) = ${biprFmt1(ex.sumLy)} mm²</b></div>

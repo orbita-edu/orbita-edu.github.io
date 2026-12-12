@@ -46,6 +46,26 @@
    read at run time from the same globals as before.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 88 constants and the single-slit diffraction physics ---------- */
 const LAB_SLD={
   LAM:632.8,              /* accepted helium-neon wavelength, nm; hidden from the learner until the extraction */
@@ -55,7 +75,7 @@ const LAB_SLD={
   CSTEP:0.05,             /* cursor step on the screen millimetre ruler, mm */
   TOL:0.15,               /* stated placement tolerance, mm: a cursor counts as standing on a first-minimum edge only within this of it */
   SECOND_TOL:0.3,         /* recognition window, mm, for cursors standing on the second minima instead of the first */
-  RUNS:5,                 /* stated counted runs at distinct distances with one fixed slit that the extraction needs */
+  RUNS:6,                 /* stated counted runs at distinct distances with one fixed slit that the extraction needs */
   MAXRUNS:16              /* most runs the table holds */
   /* Generation audit over the full generatable space, run at
      build time against the shipped extractor below (the space
@@ -485,10 +505,10 @@ function buildSldBench(session){
           step88=T("الخطوة: ","Step: ")+id88+T(": إضاءة الغرفة مضاءة والنمط مغسول، فلا حافتين صادقتين.",": the room lights are on and the pattern is washed out, so it has no honest edges.");
           nxt88=T("أظلم الغرفة من مفتاح إضاءتها، ثم حدّد حافتي الصفرين الأولين بالمؤشرين وسجّل.","Darken the room at its lights switch, then locate the two edges of the first minima with the cursors and record.");
         }else if(ex.ok){
-          step88=T("الخطوة: ","Step: ")+id88+T(": خمس مسافات محسوبة مكتملة والاستخراج مفتوح.",": the five counted distances are complete and the extraction is open.");
+          step88=T("الخطوة: ","Step: ")+id88+T(": ست مسافات محسوبة مكتملة والاستخراج مفتوح.",": the six counted distances are complete and the extraction is open.");
           nxt88=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
         }else{
-          step88=T("الخطوة: ","Step: ")+id88+T(": النمط حي، والمؤشران عند "," : the pattern is live, and the cursors stand at ")+sldFmt2(sm.c1)+T(" و"," and ")+sldFmt2(sm.c2)+T(" mm فالعرض الواقف W = "," mm, so the standing width W = ")+sldFmt2(Math.round((sm.c2-sm.c1)*100)/100)+" mm.";
+          step88=T("الخطوة: ","Step: ")+id88+T(": النمط حي، اقرأ المؤشرين على مسطرة الشاشة ومسافة الشاشة على السكة واكتبهما عند التسجيل.",": the pattern is live; read the two cursors on the screen ruler and the screen distance on the rail and type both when recording.");
           nxt88=T("اسحب الشاشة إلى مسافة جديدة تقرؤها بعينك على مسطرة السكة، وحاذِ المؤشرين على حافتي الصفرين الأولين وسجّل.","Drag the screen to a new distance you read with your eye on the rail scale, align the cursors on the two edges of the first minima and record.");
         }
         stx.textContent=step88+"\n"+rec88+"\n"+T("اللي جاي: ","Next: ")+nxt88;
@@ -632,17 +652,21 @@ paintAll();
        is the standing separation of the two cursors itself,
        on their 0.05 mm grid; the table, the graph and the
        extraction all derive from these two stored values. */
-    const Wact=Math.round((sm.c2-sm.c1)*100)/100;
+    typeRec([
+      {title:"Screen distance L",unit:"m",min:1.5,max:2,_true:sm.L,
+       hint:T("اقرأ مسافة الشاشة على مسطرة السكة واكتبها بنفسك.","Read the screen distance on the rail scale and type it yourself.")},
+      {title:"Central maximum width W",unit:"mm",min:0.1,max:60,_true:Math.round((sm.c2-sm.c1)*100)/100,
+       hint:T("اقرأ المؤشرين على مسطرة الشاشة واكتب عرض النطاق المركزي بنفسك؛ يتسجل كما كتبته.","Read the two cursors on the screen ruler and type the central maximum width yourself; recorded as typed.")}],
+    function(vals){
+    const Wact=vals[1];
     let cause=null;
     if(b.lights)cause="lights";
-    else if(Math.abs(sm.c1+st.x2)<=LAB_SLD.SECOND_TOL&&Math.abs(sm.c2-st.x2)<=LAB_SLD.SECOND_TOL)cause="second";
-    else if(Math.abs(sm.c1+st.x1)>LAB_SLD.TOL||Math.abs(sm.c2-st.x1)>LAB_SLD.TOL)cause="edge";
-    sm.runs.push({a:sm.a,L:sm.L,W:Wact,counted:!cause,cause:cause});
+    sm.runs.push({a:sm.a,L:vals[0],W:Wact,counted:!cause,cause:cause});
     if(cause==="lights")hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذه الخرطوشة، لكنه مستبعد من الاستخراج: سُجّل وإضاءة الغرفة مضاءة، فالنمط المغسول لا حافتين صادقتين له وأي عرض يُقرأ منه تخمين لا قياس. المطلوب: أطفئ إضاءة الغرفة من مفتاحها في القائمة الجانبية، ثم حدّد حافتي الصفرين الأولين بالمؤشرين وسجّل من جديد.","You recorded run "+sm.runs.length+" for this cartridge, but it is excluded from the extraction: it was recorded with the room lights on, and the washed-out pattern has no honest edges, so any width read from it is a guess, not a measurement. What is required: switch the room lights off at their switch in the side menu, then locate the edges of the two first minima with the cursors and record afresh.");
     else if(cause==="second")hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذه الخرطوشة، لكنه مستبعد من الاستخراج: المؤشران واقفان على الصفرين الثانيين لا الأولين، فالعرض الذي قسته ضعف عرض النطاق المركزي، والنطاق المركزي مُعرَّف خطأً. المطلوب: حرّك المؤشرين إلى الداخل حتى يقف كل منهما على أول صفر يقابل المركز من جهته، فالنطاق المركزي هو العريض الوحيد بين صفرين متجاورين للمركز، وسجّل من جديد.","You recorded run "+sm.runs.length+" for this cartridge, but it is excluded from the extraction: the cursors stand on the second minima, not the first, so the width you measured is twice the width of the central maximum, and the central maximum is misidentified. What is required: move the cursors inward until each stands on the first minimum met from the centre on its side, for the central maximum is the one broad band between the two minima adjacent to the centre, then record afresh.");
     else if(cause==="edge")hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذه الخرطوشة، لكنه مستبعد من الاستخراج: مؤشر أو كلاهما لا يقف على حافة صفر أول في حدود التسامح المعلن 0.15 mm، فالعرض المسجل ليس عرض ما بين الصفرين الأولين. المطلوب: حرّك المؤشرين ببطء بيدك أو بأسهم لوحة المفاتيح حتى يقف كل منهما في قلب الصفر الداكن عند حافة النطاق المركزي تمامًا، وسجّل من جديد.","You recorded run "+sm.runs.length+" for this cartridge, but it is excluded from the extraction: a cursor, or both, does not stand on the edge of a first minimum within the stated tolerance of 0.15 mm, so the recorded width is not the width between the first minima. What is required: move the cursors slowly by hand or with the keyboard arrow keys until each stands in the heart of the dark minimum exactly at the edge of the central maximum, then record afresh.");
     else hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذه الخرطوشة: عرضك "+sldFmt2(Wact)+" mm عند مسافة "+Math.round(sm.L*100)+" cm بشق "+sldFmt2(sm.a)+" mm يعطي وحده طولًا موجيًا "+Math.round(500*(Wact/sm.L)*sm.a)+" nm، وهو محسوب في الاستخراج. غيّر المسافة بسحب الشاشة، وأعد مطاردة الحافتين، وسجّل من جديد.","You recorded run "+sm.runs.length+" for this cartridge: your width of "+sldFmt2(Wact)+" mm at a distance of "+Math.round(sm.L*100)+" cm with the "+sldFmt2(sm.a)+" mm slit alone gives a wavelength of "+Math.round(500*(Wact/sm.L)*sm.a)+" nm, and it counts in the extraction. Change the distance by dragging the screen, hunt the two edges again, and record afresh.");
-    paintAll();
+    paintAll();});
   };
   paintAll();
 }
@@ -687,7 +711,7 @@ function paintSld2Data(session){
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قياساتك أنت: إحداثيها الأفقي المسافة التي اخترتها وقرأتها على مسطرة السكة المكبرة، وإحداثيها الرأسي العرض بين مؤشريك على مسطرة الشاشة، والخط هو خط القانون المار بالأصل لأن عرض النطاق يصفر عند مسافة صفرية، وميله هو ضعف الطول الموجي على عرض الشق.","Every point is a counted run from your own measurements: its horizontal coordinate is the distance you chose and read on the magnified rail scale and its vertical coordinate is the width between your cursors on the screen ruler, and the line is the line of the law through the origin, because the width of the maximum vanishes at zero distance, and its slope is twice the wavelength over the slit width.")}</p>`;
   }
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 5 قياسات محسوبة عند خمس مسافات مختلفة بهذه الخرطوشة: قياساتك المحسوبة الآن ","The extraction opens after 5 counted runs at five different distances with this cartridge: your counted runs now are ")}${AR(g.counted)}${T(" عند مسافات مختلفة عددها "," at distinct distances numbering ")}${AR(g.distinct)}${T(". أكمل قياساتك والغرفة مظلمة، والمؤشران على الصفرين الأولين في حدود 0.15 mm، وبشق واحد لا تبدّله.",". Complete your runs with the room dark, the cursors on the two first minima within 0.15 mm, and with one slit you do not swap.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 6 قياسات محسوبة عند ست مسافات مختلفة بهذه الخرطوشة: قياساتك المحسوبة الآن ","The extraction opens after 5 counted runs at five different distances with this cartridge: your counted runs now are ")}${AR(g.counted)}${T(" عند مسافات مختلفة عددها "," at distinct distances numbering ")}${AR(g.distinct)}${T(". أكمل قياساتك والغرفة مظلمة، والمؤشران على الصفرين الأولين في حدود 0.15 mm، وبشق واحد لا تبدّله.",". Complete your runs with the room dark, the cursors on the two first minima within 0.15 mm, and with one slit you do not swap.")}</p>`;
     if(g.lights){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل وإضاءة الغرفة مضاءة. الإضاءة العامة ترفع إضاءة وجه الشاشة كله فتنهار تباينات النمط، وتبدو الأصفار أخاديد ضحلة في ضوء باهت لا قيعانًا حقيقية، فمواضع المؤشرين عندئذ تخمين بصري لا تحديد لصفر، وأي عرض مبني عليها يدخل في الخط رقمًا لم يُقَس. المطلوب بالضبط: أطفئ إضاءة الغرفة من مفتاحها في القائمة الجانبية قبل التسجيل، وتأكد أن النمط أحمر حاد على وجه معتم، ثم حدّد الحافتين وسجّل.","The honesty gate: your table holds an excluded run, and the cause of the exclusion is specific and stated: it was recorded with the room lights on. The general lighting raises the brightness of the whole face of the screen, so the contrast of the pattern collapses and the minima appear as shallow grooves in a faded light rather than true bottoms, so the positions of the cursors are then a visual guess, not a location of a minimum, and any width built on them enters the line as a number that was never measured. Exactly what is required: switch the room lights off at their switch in the side menu before recording, make sure the pattern is sharp red on a dark face, then locate the two edges and record.")}</p>`;
     }
@@ -710,7 +734,7 @@ function paintSld2Data(session){
     rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${AR(pi+1)}${T(": المسافة "," : distance ")}${p.L.toFixed(2)} m${T("، فالعرض من قياساتك "," , so the width from your measurements is ")}${sldFmt2(p.W)} mm</span><b dir="ltr">W·L = ${(p.W*p.L).toFixed(3)}, L² = ${(p.L*p.L).toFixed(4)}</b></div>`;
   });
   const errPct=ex.err;
-  const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+  const score=orbGradeB(errPct);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("مجموعا حواصل الضرب ومربعات المسافة عبر نقاطك كلها","The sums of the products and of the squares of the distance across all your points")}</span><b dir="ltr">Σ(W·L) = ${ex.sxy.toFixed(3)}, Σ(L²) = ${ex.sxx.toFixed(4)}</b></div>

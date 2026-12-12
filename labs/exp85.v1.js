@@ -47,6 +47,26 @@
    read at run time from the same globals as before.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ---------- Exp 85 constants and the concave lens physics ---------- */
 const LAB_CCV={
   FSET:[10,12,15],        /* generatable magnitudes of the concave focal length, cm, one per session, unknown to the learner */
@@ -56,7 +76,7 @@ const LAB_CCV={
   I1:48,                  /* true position of the first image I1 on the ruler, cm, before the learner fixes it by his own stage one recording */
   TOL:0.5,                /* sharpness tolerance, cm, exactly as on the exp 83 and 84 benches */
   GRID:0.5,               /* ruler step of the lens and screen positions, cm */
-  RUNS:4,                 /* stated counted stage two runs the extraction needs */
+  RUNS:6,                 /* stated counted stage two runs the extraction needs */
   MAXRUNS:16,             /* most stage two runs the table holds */
   LENS:[30,42],           /* travel range of the concave lens mount, cm: always between the convex lens at 28 and I1 at 48, so a run with the lens beyond I1 is impossible by bench construction */
   SCR1:[32,97],           /* screen position range in stage one, cm */
@@ -309,8 +329,8 @@ function ccv2SceneInner(b){
    ${OK.cable({x1:ox-20,y1:278,x2:112,y2:406,sag:26})}
    ${OK.psu({p:P,x:16,y:404,w:124,h:74,on:true,label:"DC 6 V"})}
    <circle cx="112" cy="405" r="4.5" fill="#0c0e11" stroke="#39414b" stroke-width="1.2"/>
-   ${tag(sx,404,T("الشاشة","SCREEN"),ccvFmt(stage2?s.scr2:s.scr1)+" cm")}
-   ${stage2?tagS(ccv2X(s.lens),446,T("المقعرة","CONCAVE"),ccvFmt(s.lens)+" cm"):""}`;
+   ${tag(sx,404,T("الشاشة","SCREEN"),"cm")}
+   ${stage2?tagS(ccv2X(s.lens),446,T("المقعرة","CONCAVE"),"cm"):""}`;
 }
 
 /* ---------- Exp 85 bench builder ---------- */
@@ -374,16 +394,16 @@ function buildCcvBench(session){
           nxt85=T("ثبّت موضع I1 بقراءتك عند أقصى حدة للصورة.","Fix the position of I1 by your recording at the highest sharpness of the image.");
         }else if(!stage2()){
           step85=T("الخطوة: اضغط العدسة المقعرة "+(b.sampleIx+1)+" المنتظرة على حاملها لتركيبها على القضيب.","Step: tap concave lens "+(b.sampleIx+1)+" waiting on its stand to mount it on the rail.");
-          rec85=T("اتسجل: I1 مثبّتة عند ","Recorded: I1 is fixed at ")+ccvFmt(s.i1)+" cm"+T(" · قياسات محسوبة 0 من 4 · عينات مكتملة "," · counted runs 0 of 4 · completed samples ")+done+"/3.";
+          rec85=T("اتسجل: I1 مثبّتة عند ","Recorded: I1 is fixed at ")+ccvFmt(s.i1)+" cm"+T(" · قياسات محسوبة 0 من 6 · عينات مكتملة "," · counted runs 0 of 6 · completed samples ")+done+"/3.";
           nxt85=T("ركّب العدسة لبدء المرحلة الثانية.","Mount the lens to begin stage two.");
         }else{
           step85=!st.real?T("الخطوة: المرحلة الثانية: لا صورة حقيقية عند هذا الموضع، اسحب العدسة أبعد عن I1 نحو العدسة المساعدة.","Step: stage two: no real image at this placement, drag the lens farther from I1 towards the auxiliary lens.")
             :Math.abs(st.dv)<=LAB_CCV.TOL?T("الخطوة: المرحلة الثانية: الصورة الثانية حادة ("+st.sharp+"٪)، اضغط «تسجيل القياس».","Step: stage two: the second image is sharp ("+st.sharp+"%), press Record the run.")
             :T("الخطوة: المرحلة الثانية: طارد حدة الصورة الثانية بالشاشة (الحدة الآن "+st.sharp+"٪).","Step: stage two: chase the sharpness of the second image with the screen (sharpness now "+st.sharp+"%).");
-          rec85=T("اتسجل: I1 عند ","Recorded: I1 at ")+ccvFmt(s.i1)+" cm"+T(" · قياسات محسوبة "," · counted runs ")+ex.gates.counted+T(" من 4 عند "," of 4 at ")+ex.gates.distinct+T(" مواضع · عينات مكتملة "," placements · completed samples ")+done+"/3.";
+          rec85=T("اتسجل: I1 عند ","Recorded: I1 at ")+ccvFmt(s.i1)+" cm"+T(" · قياسات محسوبة "," · counted runs ")+ex.gates.counted+T(" من 6 عند "," of 6 at ")+ex.gates.distinct+T(" مواضع · عينات مكتملة "," placements · completed samples ")+done+"/3.";
           nxt85=ex.ok?T("افتح لوحة الرسم واضغط زر الإنهاء.","Open the graph panel and press the finish button.")
-            :ex.gates.counted<4?T("سجّل قياسات حادة عند مواضع جديدة للعدسة.","Record sharp runs at new placements of the lens.")
-            :T("غيّر موضع العدسة: أربعة مواضع مختلفة مطلوبة.","Change the placement of the lens: four different placements are required.");
+            :ex.gates.counted<6?T("سجّل قياسات حادة عند مواضع جديدة للعدسة.","Record sharp runs at new placements of the lens.")
+            :T("غيّر موضع العدسة: ستة مواضع مختلفة مطلوبة.","Change the placement of the lens: six different placements are required.");
         }
         stx.textContent=step85+"\n"+rec85+"\n"+T("اللي جاي: ","Next: ")+nxt85;
       }
@@ -400,7 +420,7 @@ function buildCcvBench(session){
     b.sampleIx=ix;b.sel="s";
     paintAll();
     const s=smp(),cnt=s.runs.filter(r=>r.counted).length;
-    hint.textContent=T("انتقلت إلى العينة "+(ix+1)+": عدسة مقعرة بعدها البؤري مجهول، مرحلتها وجدولها محفوظان كما تركتهما ("+(s.i1==null?"لم تُثبَّت صورتها الأولى بعد":s.mounted?"في مرحلتها الثانية، "+cnt+" قياسات محسوبة من 4":"صورتها الأولى مثبّتة عند "+ccvFmt(s.i1)+" cm والعدسة غير مركّبة بعد")+"). بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to sample "+(ix+1)+": a concave lens of unknown focal length, its stage and table preserved exactly as you left them ("+(s.i1==null?"its first image is not fixed yet":s.mounted?"in its stage two, "+cnt+" counted runs of 4":"its first image is fixed at "+ccvFmt(s.i1)+" cm and the lens is not mounted yet")+"). The data of the other samples are preserved exactly as they are and never mix.");
+    hint.textContent=T("انتقلت إلى العينة "+(ix+1)+": عدسة مقعرة بعدها البؤري مجهول، مرحلتها وجدولها محفوظان كما تركتهما ("+(s.i1==null?"لم تُثبَّت صورتها الأولى بعد":s.mounted?"في مرحلتها الثانية، "+cnt+" قياسات محسوبة من 6":"صورتها الأولى مثبّتة عند "+ccvFmt(s.i1)+" cm والعدسة غير مركّبة بعد")+"). بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to sample "+(ix+1)+": a concave lens of unknown focal length, its stage and table preserved exactly as you left them ("+(s.i1==null?"its first image is not fixed yet":s.mounted?"in its stage two, "+cnt+" counted runs of 6":"its first image is fixed at "+ccvFmt(s.i1)+" cm and the lens is not mounted yet")+"). The data of the other samples are preserved exactly as they are and never mix.");
   };
   const mountLens=()=>{
     const s=smp();
@@ -425,7 +445,7 @@ function buildCcvBench(session){
       :sm.i1!=null?T("I1 مثبّتة بقراءتك","I1 fixed by you")
       :T("المرحلة الأولى","Stage one");
     const lines=s2
-      ?["I1 = "+ccvFmt(sm.i1)+" cm","a = "+ccvFmt(st.a)+" cm","b = "+ccvFmt(st.bdist)+" cm"]
+      ?["I1 = "+ccvFmt(sm.i1)+" cm",T("اقرأ موضعي العدسة والشاشة على السكة واكتبهما عند التسجيل","Read the lens and screen positions on the rail and type both when recording")]
       :sm.i1!=null
       ?["I1 = "+ccvFmt(sm.i1)+" cm",
         T("ركّب العدسة المقعرة: اضغطها على حاملها","Mount the concave lens: tap it on its stand")]
@@ -506,23 +526,32 @@ function buildCcvBench(session){
       hint.textContent=T("رفض زر التسجيل تثبيت موضع الصورة الأولى: الشاشة واقفة عند "+ccvFmt(s.scr1)+" cm والصورة عليها غير حادة، فهي بعيدة عن موضع الصورة الحقيقي بمقدار "+Math.abs(st.dv1).toFixed(1)+" cm، وتثبيت I1 من موضع خاطئ يزيح كل قياسات المرحلة الثانية معًا. اسحب الشاشة بيدك ببطء ذهابًا وإيابًا حتى تبلغ حدة الصورة الأولى أقصاها وتستقر حادة، ثم اضغط الزر من جديد.","The record button refused to fix the position of the first image: the screen stands at "+ccvFmt(s.scr1)+" cm and the image on it is not sharp, for it is away from the true position of the image by "+Math.abs(st.dv1).toFixed(1)+" cm, and fixing I1 from a wrong position shifts all the runs of stage two together. Drag the screen by hand slowly back and forth until the sharpness of the first image is at its highest and it settles sharp, then press the button again.");
       return;
     }
-    s.i1=s.scr1;b.sel="s";
+    typeRec([{title:"First image position I1",unit:"cm",min:1,max:100,_true:s.scr1,
+      hint:T("اقرأ موضع الشاشة على مسطرة السكة واكتب موضع الصورة الأولى بنفسك؛ يتسجل كما كتبته.","Read the screen position on the rail scale and type the first image position yourself; recorded as typed.")}],
+    function(vals){s.i1=vals[0];b.sel="s";
     paintAll();
-    hint.textContent=T("ثبّتّ موضع الصورة الأولى I1 عند "+ccvFmt(s.i1)+" cm، وهو موضع وقوف الشاشة الذي سجلته أنت بصورة حادة، وظهرت علامته المتقطعة على المنصة. الآن اضغط العدسة المقعرة "+(b.sampleIx+1)+" المنتظرة على حاملها بجوار المنصة فتُركَّب على القضيب، وتبدأ مرحلة قياس أثرها.","You fixed the position of the first image I1 at "+ccvFmt(s.i1)+" cm, the standing position of the screen that you recorded with a sharp image, and its dashed marker appeared on the bench. Now tap concave lens "+(b.sampleIx+1)+" waiting on its stand beside the bench and it is mounted on the rail, and the stage of measuring its effect begins.");
+    hint.textContent=T("ثبّتّ موضع الصورة الأولى I1 كما كتبته عند "+ccvFmt(s.i1)+" cm، وظهرت علامته المتقطعة على المنصة. الآن اضغط العدسة المقعرة "+(b.sampleIx+1)+" المنتظرة على حاملها بجوار المنصة فتُركَّب على القضيب، وتبدأ مرحلة قياس أثرها.","You fixed the position of the first image I1 at "+ccvFmt(s.i1)+" cm, the standing position of the screen that you recorded with a sharp image, and its dashed marker appeared on the bench. Now tap concave lens "+(b.sampleIx+1)+" waiting on its stand beside the bench and it is mounted on the rail, and the stage of measuring its effect begins.");
+    });
   };
   const recordRun=()=>{
     const s=smp();
     if(s.runs.length>=LAB_CCV.MAXRUNS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذه العينة (16): أكمل من قسم الرسم والاستخراج بالأسفل، أو احذف قياسًا من جدولها، أو امسح قياساتها ومرحلتها وابدأ من جديد.","You reached the maximum number of runs of this sample (16): continue from the graph and extraction section below, or delete a run from its table, or clear its runs and its stage and start afresh.");return;}
     const st=ccvState(s);
+    typeRec([
+      {title:"Concave lens position",unit:"cm",min:1,max:100,_true:s.lens,
+       hint:T("اقرأ موضع العدسة المقعرة على مسطرة السكة واكتبه بنفسك.","Read the concave lens position on the rail scale and type it yourself.")},
+      {title:"Screen position",unit:"cm",min:1,max:100,_true:s.scr2,
+       hint:T("اقرأ موضع الشاشة على مسطرة السكة واكتبه بنفسك؛ يتسجل كما كتبته.","Read the screen position on the rail scale and type it yourself; recorded as typed.")}],
+    function(vals){
     let cause=null;
     if(!st.real)cause="noimg";
-    else if(Math.abs(st.dv)>LAB_CCV.TOL)cause="blur";
-    const run={a:st.a,b:st.bdist,lens:s.lens,scr:s.scr2,counted:!cause,cause:cause};
+    const run={a:Math.round((s.i1-vals[0])*10)/10,b:Math.round((vals[1]-vals[0])*10)/10,lens:vals[0],scr:vals[1],counted:!cause,cause:cause};
     s.runs.push(run);
     if(cause==="noimg")hint.textContent=T("سجّلت القياس "+s.runs.length+" للعينة "+(b.sampleIx+1)+"، لكنه مستبعد من الاستخراج: عند موضع العدسة هذا ("+ccvFmt(s.lens)+" cm) لا تتكون صورة حقيقية أصلًا، فالعدسة أقرب إلى الصورة الأولى I1 من بؤرتها المجهولة، فالأشعة الداخلة إليها وهي تتجمع نحو I1 تخرج منها متفرقة ولا تلتقي في أي نقطة، فالصورة الثانية تقديرية على جهة الجسم ولا تُلتقط بشاشة مهما حرّكتها. المطلوب: اسحب العدسة بيدك أبعد عن I1 (نحو العدسة المساعدة) حتى تتكون صورة حقيقية، ثم طارد حدتها بالشاشة وسجّل من جديد.","You recorded run "+s.runs.length+" for sample "+(b.sampleIx+1)+", but it is excluded from the extraction: at this position of the lens ("+ccvFmt(s.lens)+" cm) no real image forms at all, for the lens is nearer to the first image I1 than its unknown focus, so the rays entering it while gathering towards I1 emerge from it diverging and never meet at any point, and the second image is virtual on the side of the object and cannot be caught by a screen however you move it. What is required: drag the lens by hand farther from I1 (towards the auxiliary lens) until a real image forms, then chase its sharpness with the screen and record afresh.");
     else if(cause==="blur")hint.textContent=T("سجّلت القياس "+s.runs.length+" للعينة "+(b.sampleIx+1)+"، لكنه مستبعد من الاستخراج: كانت الصورة الثانية على الشاشة غير حادة، فالشاشة واقفة بعيدًا عن موضع الصورة الحقيقي بمقدار "+Math.abs(st.dv).toFixed(1)+" cm، وما تحمله عندئذ بقعة ضبابية لا صورة، فبعد الصورة المسجل منها خاطئ ويزيح نقطة الرسم عن الخط ذي الميل الواحد. المطلوب: اسحب الشاشة بيدك ببطء ذهابًا وإيابًا حتى تبلغ حدة الصورة الثانية أقصاها وتستقر حادة، ثم سجّل من جديد.","You recorded run "+s.runs.length+" for sample "+(b.sampleIx+1)+", but it is excluded from the extraction: the second image on the screen was not sharp, for the screen stands away from the true image position by "+Math.abs(st.dv).toFixed(1)+" cm, and what it carries then is a blurred patch, not an image, so the image distance recorded from it is wrong and shifts the plotted point off the line of slope one. What is required: drag the screen by your hand slowly back and forth until the sharpness of the second image is at its highest and it settles sharp, then record afresh.");
     else hint.textContent=T("سجّلت القياس "+s.runs.length+" للعينة "+(b.sampleIx+1)+": العدسة عند "+ccvFmt(s.lens)+" cm فبعد الجسم التقديري "+ccvFmt(st.a)+" cm، والشاشة عند "+ccvFmt(s.scr2)+" cm فبعد الصورة "+ccvFmt(st.bdist)+" cm، فيعطي مقلوبان "+(1/st.a).toFixed(4)+" و"+(1/st.bdist).toFixed(4)+" cm⁻¹، وهو محسوب في الاستخراج. اسحب العدسة بيدك إلى موضع جديد وكرر ملاحقة الحدة.","You recorded run "+s.runs.length+" for sample "+(b.sampleIx+1)+": the lens is at "+ccvFmt(s.lens)+" cm, so the virtual object distance is "+ccvFmt(st.a)+" cm, and the screen is at "+ccvFmt(s.scr2)+" cm, so the image distance is "+ccvFmt(st.bdist)+" cm, giving reciprocals of "+(1/st.a).toFixed(4)+" and "+(1/st.bdist).toFixed(4)+" per cm, and it counts in the extraction. Drag the lens by hand to a new position and repeat the chasing of the sharpness.");
     paintAll();
+    });
   };
   q("#ccvRec").onclick=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
@@ -606,7 +635,7 @@ function paintCcvData(session){
   out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine}</p>`;
   if(ex.ok){
     const errPct=ex.err;
-    const score=Math.max(0,Math.min(100,Math.round(100-8*errPct)));
+    const score=orbGradeB(errPct);
     out+=`<button class="btn primary block" id="ccvFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
     pD.innerHTML=out;
     const fb=pD.querySelector("#ccvFinish");

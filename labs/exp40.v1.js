@@ -40,6 +40,26 @@
    at run time from the same globals as before.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, optics batch): Record
+   opens the Orbita keypad; the student reads the scale,
+   marker, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
+
 /* ============================================================
    EXP 40: ELECTROMAGNETIC WAVES AND POLARIZATION
    PERFECTION PASS (2026-12-01): the scene is rebuilt to the
@@ -153,7 +173,7 @@ function pl40Extract(cfg){
   }
   const ok=rows.length>=7&&has0&&has90&&nV>=3&&!!fit&&pctDiff!=null;
   if(ok){
-    const s1=Math.max(0,100-pctDiff),s2=correct/3*100;
+    const s1=orbGradeB(pctDiff),s2=correct/3*100;
     score=Math.max(0,Math.min(100,Math.round(0.75*s1+0.25*s2)));
   }
   return {rows:rows,has0:has0,has90:has90,nV:nV,fit:fit,pctDiff:pctDiff,correct:correct,ok:ok,score:score};
@@ -227,8 +247,8 @@ function pl40SceneInner(b){
    ${OK.meter({p:P,x:452,y:14,w:248,h:120,value:I,max:1200,
      label:T("مقياس الإضاءة","LIGHT METER"),
      zones:[[0,600,"#3d5a73"],[600,1200,"#7a5a1e"]],
-     digital:on?I+" lux":T("المصباح مطفأ","lamp off"),digCol:on?"#57e389":"#8b96a1",
-     foot:"θ = "+th+"° · "+T("إعداد ","CONFIG ")+cfgNames[b.ix||0],
+     digital:on?"0-1200":T("المصباح مطفأ","lamp off"),digCol:on?"#57e389":"#8b96a1",
+     foot:T("إعداد ","CONFIG ")+cfgNames[b.ix||0]+" · lux",
      footCol:"#f0b93e"})}
    <text x="26" y="146" font-size="12" font-weight="700" fill="#e8eef4">${T("المرحلة 1: قانون مالوس","Stage 1: Malus's law")}</text>
    <polygon points="118,243 590,241 590,257 118,255" fill="#fde68a" opacity="${(0.10*beamOp).toFixed(2)}"/>
@@ -295,12 +315,13 @@ function pl40SceneInner(b){
    <text x="416" y="472" text-anchor="middle" font-size="9.5" fill="#aeb9c4">45°</text>
    <text x="436" y="528" text-anchor="middle" font-size="9.5" fill="#aeb9c4">90°</text>
    <text x="360" y="591" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("شبكة الأسلاك (اسحبها لتدويرها)","wire grid (drag it to rotate it)")}</text>
-   ${OK.microwaveUnit({p:P,kind:"rx",x:562,y:498,w:88,h:54,on:on,value:trans.toFixed(2)})}
+   ${OK.microwaveUnit({p:P,kind:"rx",x:562,y:498,w:88,h:54,on:on,value:"—"})}
    <text x="606" y="493" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المستقبِل","receiver")}</text>
-   <text x="606" y="576" text-anchor="middle" font-size="9.5" fill="#aeb9c4" stroke="#10161c" stroke-width="3" paint-order="stroke">${T("يقرأ الشدة النافذة (نسبية)","reads what passes (relative)")}</text>
+   <g><rect x="546" y="556" width="120" height="10" rx="5" fill="#14181d" stroke="#3c454f"/><rect x="546" y="556" width="${(120*Math.max(0,Math.min(1,trans))).toFixed(1)}" height="10" rx="5" fill="#38bdf8" opacity=".85"/><line x1="606" y1="553" x2="606" y2="569" stroke="#aeb9c4"/><text x="546" y="580" font-size="8.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">0</text><text x="606" y="580" text-anchor="middle" font-size="8.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">0.5</text><text x="666" y="580" text-anchor="end" font-size="8.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">1</text></g>
+   <text x="606" y="596" text-anchor="middle" font-size="9.5" fill="#aeb9c4" stroke="#10161c" stroke-width="3" paint-order="stroke">${T("يقرأ الشدة النافذة (نسبية)","reads what passes (relative)")}</text>
    ${OK.cable({x1:70,y1:592,x2:330,y2:612,sag:10})}
    ${OK.cable({x1:640,y1:560,x2:520,y2:612,sag:14})}
-   ${OK.plate({x:360,y:616,w:300,h:19,label:T("شبكة الأسلاك","WIRE GRID")+" · "+gang+"° · "+T("المستقبِل","RECEIVER")+" "+trans.toFixed(2),fs:9.5})}`;
+   ${OK.plate({x:360,y:616,w:300,h:19,label:T("شبكة الأسلاك","WIRE GRID")+" · "+T("المستقبِل","RECEIVER")+" 0-1",fs:9.5})}`;
 }
 
 function buildPl40Bench(session){
@@ -378,10 +399,10 @@ function buildPl40Bench(session){
         const standingRow=cfg.rows.find(r=>r.th===th);
         const step40=!b.power?T("الخطوة: شغّل المصباح بضغط جسمه في المشهد.","Step: switch the lamp on by tapping its body in the scene.")
           :b.task==="grid"?(gang!==0&&gang!==45&&gang!==90)?T("الخطوة: الشبكة عند "+gang+"°، دوّرها بسحبها حتى تقف عند 0° أو 45° أو 90° بالضبط.","Step: the grid stands at "+gang+" degrees, drag it until it stands at exactly 0, 45 or 90 degrees.")
-            :!b.verdictSel?T("الخطوة: الشبكة عند "+gang+"° والمستقبِل يقرأ "+polTrans(b).toFixed(2)+"، اختر حكمك من القائمة الجانبية.","Step: the grid stands at "+gang+" degrees and the receiver reads "+polTrans(b).toFixed(2)+", choose your verdict in the side menu.")
+            :!b.verdictSel?T("الخطوة: الشبكة عند "+gang+"° واقرأ المستقبِل على شريطه واختر حكمك من القائمة الجانبية.","Step: the grid stands at "+gang+" degrees read the receiver on its bar and choose your verdict in the side menu.")
             :T("الخطوة: حكمك مختار على اتجاه "+gang+"°، اضغط زر تسجيل الحكم.","Step: your verdict is chosen on the "+gang+" degree orientation, press the record verdict button.")
           :standingRow?T("الخطوة: الزاوية "+th+"° مسجلة أصلًا بقراءة "+standingRow.I+" لوكس، دوّر القرص إلى زاوية جديدة.","Step: the angle of "+th+" degrees is already recorded with "+standingRow.I+" lux, turn the disc to a new angle.")
-          :T("الخطوة: المحلّل عند "+th+"° ومقياس الإضاءة يقرأ "+polI(cfg,th)+" لوكس، اضغط زر التسجيل.","Step: the analyzer stands at "+th+" degrees and the light meter reads "+polI(cfg,th)+" lux, press the record button.");
+          :T("الخطوة: اقرأ زاوية المحلّل على الحلقة والشدة على إبرة العداد، واضغط زر التسجيل واكتبهما بنفسك.","Step: read the analyzer angle on the ring and the intensity on the meter needle, press record and type both yourself.");
         const rec40=T("اتسجل: ","Recorded: ")+T("إعداد المصباح ","lamp configuration ")+cfgNames[b.ix||0]
           +T(" · زوايا "," · angles ")+cfg.rows.length+"/7"
           +T(" (0°: "," (0 deg: ")+(ex.has0?T("مسجل","recorded"):T("ناقص","missing"))+T("، 90°: ",", 90 deg: ")+(ex.has90?T("مسجل","recorded"):T("ناقص","missing"))+")"
@@ -418,8 +439,8 @@ function buildPl40Bench(session){
     return [
       {title:T("المهمة","Task"),
        options:[
-         {label:T("المرحلة 1: زاوية المحلّل","Stage 1: analyzer angle"),sub:"θ = "+th+"° · I = "+(b.power?polI(cfg,th):0)+" lux",on:b.task==="malus"},
-         {label:T("المرحلة 2: حكم الشبكة","Stage 2: grid verdict"),sub:T("الشبكة عند ","grid at ")+gang+"° · "+T("المستقبِل ","receiver ")+polTrans(b).toFixed(2),on:b.task==="grid"}],
+         {label:T("المرحلة 1: زاوية المحلّل","Stage 1: analyzer angle"),sub:T("اقرأ واكتب θ و I","read and type θ and I"),on:b.task==="malus"},
+         {label:T("المرحلة 2: حكم الشبكة","Stage 2: grid verdict"),sub:T("الشبكة عند ","grid at ")+gang+"°",on:b.task==="grid"}],
        pick:i=>{
          if(session.finished)return;
          b.task=i===0?"malus":"grid";paintAll();
@@ -550,18 +571,30 @@ function buildPl40Bench(session){
       const g=b.gang||0;
       if(g!==0&&g!==45&&g!==90){hint.textContent=T("اتجاه الشبكة الواقف الآن "+g+"° ليس من الاتجاهات المعلنة: دوّر الشبكة بسحبها حتى تقف عند 0° أو 45° أو 90° بالضبط، فالأحكام تُسجَّل على الاتجاهات المعلنة وحدها.","The standing grid orientation of "+g+" degrees is not one of the stated orientations: rotate the grid by dragging it until it stands at exactly 0, 45 or 90 degrees, because verdicts are recorded on the stated orientations only.");return;}
       if(!b.verdictSel){hint.textContent=T("اختر حكمك أولًا من القائمة الجانبية: يمر، يمر جزئيًا، أو محجوب، واحكم من قراءة المستقبِل لا من شكل الشبكة.","Choose your verdict first in the side menu: passes, partly passes, or blocked, and judge from the receiver reading, not from the look of the grid.");return;}
-      cfg.verdicts[g]={v:b.verdictSel,T:polTrans(b)};
+      typeRec([{title:"Receiver reading",unit:"rel.",min:0,max:1,_true:polTrans(b),
+        hint:T("اقرأ شريط المستقبِل على تدريج 0-1 واكتب القراءة بنفسك؛ تتسجل كما كتبتها.",
+          "Read the receiver bar on the 0-1 scale and type the reading yourself; recorded as typed.")}],
+      function(vals){
+      cfg.verdicts[g]={v:b.verdictSel,T:vals[0]};
       paintAll();
-      hint.textContent=T("سُجّل حكمك على اتجاه "+g+"° لهذا الإعداد. دوّر الشبكة إلى الاتجاه المعلن التالي واحكم من جديد من المستقبِل.","Your verdict on the "+g+" degree orientation is recorded for this configuration. Rotate the grid to the next stated orientation and judge again from the receiver.");
+      hint.textContent=T("سُجّل حكمك وقراءة المستقبِل كما كتبتها على اتجاه "+g+"° لهذا الإعداد. دوّر الشبكة إلى الاتجاه المعلن التالي واحكم من جديد من المستقبِل.","Your verdict on the "+g+" degree orientation is recorded for this configuration. Rotate the grid to the next stated orientation and judge again from the receiver.");
+      });
       return;
     }
     const th=b.th||0;
-    const row={th:th,I:polI(cfg,th)};
+    typeRec([
+      {title:"Analyzer angle",unit:"deg",min:0,max:90,_true:th,
+       hint:T("اقرأ زاوية المحلّل على حلقة الدرجات واكتبها بنفسك.","Read the analyzer angle on the degree ring and type it yourself.")},
+      {title:"Intensity I",unit:"lux",min:0,max:1200,_true:polI(cfg,th),
+       hint:T("اقرأ إبرة عداد الإضاءة على تدريج 0-1200 واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the light meter needle on the 0-1200 scale and type it yourself; recorded as typed.")}],
+    function(vals){
+    const row={th:vals[0],I:vals[1]};
     const ix=cfg.rows.findIndex(r=>r.th===row.th);
     if(ix>=0)cfg.rows.splice(ix,1,row);else cfg.rows.push(row);
     cfg.rows.sort((x,y)=>x.th-y.th);
     paintAll();
-    hint.textContent=T("سُجّلت الزاوية "+th+"° وقراءتها "+row.I+" لوكس في جدول هذا الإعداد. دوّر المحلّل بسحب قرصه إلى زاوية جديدة وكرر، موزّعًا زواياك على المدى كله حتى 90°.","The angle of "+th+" degrees and its reading of "+row.I+" lux are recorded in the table of this configuration. Rotate the analyzer by dragging its disc to a new angle and repeat, spreading your angles over the whole range up to 90 degrees.");
+    hint.textContent=T("سُجّلت الزاوية كما كتبتها "+row.th+"° وقراءتها "+row.I+" لوكس في جدول هذا الإعداد. دوّر المحلّل بسحب قرصه إلى زاوية جديدة وكرر، موزّعًا زواياك على المدى كله حتى 90°.","The angle of "+th+" degrees and its reading of "+row.I+" lux are recorded in the table of this configuration. Rotate the analyzer by dragging its disc to a new angle and repeat, spreading your angles over the whole range up to 90 degrees.");
+    });
   };
   paintAll();
 }
