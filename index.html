@@ -19160,6 +19160,7 @@ function renderLabInstructions(session,resume){
    <ol class="lab-steps">${(ins.steps||[]).map(s=>`<li>${s}</li>`).join("")}</ol>
    ${ins.extract?`<h3>${T("الاستخراج","Extraction")}</h3><p>${ins.extract}</p>`:""}
    ${ins.watch?`<h3>${T("انتبه","Watch out")}</h3><p>${ins.watch}</p>`:""}
+   ${[31,32,40,45,46,47,48,62,83,84,85,86,87,88,92,93,94,95,96,97,98,99,100].indexOf(session.exp)>=0?`<h3>${T("القراءات المكتوبة والتصحيح","Typed readings and marking")}</h3><p>${T("كل قراءة على هذه المنصة تقرأها بنفسك من التدريج أو العلامة أو العداد وتكتبها بلوحة مفاتيح أوربيتا عند التسجيل، وتتسجل كما كتبتها في الجدول والرسم والاستخراج؛ القراءة الخاطئة المعقولة تنقص درجتك، ولا تُرفض إلا القراءة المستحيلة خارج مدى الجهاز وبسبب مسمّى. أقل عدد قراءات محسوبة ست، والتصحيح من 100 بفئات الانحراف: الدرجة الكاملة حتى 1.5٪ ثم 95 و90 و80 و65 و50 و35 و20 كلما كبر الانحراف.","Every reading on this bench you read yourself from the scale, marker or meter and type on the Orbita keypad when recording; it is recorded exactly as typed in the table, graph and extraction. A wrong-but-plausible reading costs marks, and only an impossible reading outside the instrument range is rejected, by name. At least six counted readings are required, and marking is out of 100 by deviation bands: full marks within 1.5%, then 95, 90, 80, 65, 50, 35 and 20 as deviation grows.")}</p>`:""}
    <button class="btn primary block" id="labStartBtn" style="min-height:54px">${resume?T("العودة إلى المنصة","Back to the bench"):T("ابدأ التجربة","Start the experiment")}</button>`;
   try{typesetInlineTex(stage);}catch(e){}
   document.getElementById("labStartBtn").onclick=()=>labReturnToBench(session);
@@ -45786,6 +45787,13 @@ const ORB_OPTICS_KIT=(()=>{
       s+=`<path d="M ${n(a[0])} ${n(a[1])} A ${n(R)} ${n(R)} 0 0 1 ${n(b[0])} ${n(b[1])}" fill="none" stroke="${z[2]}" stroke-width="5" opacity=".85"/>`;
     });
     let mticks="",mnums="";
+    /* minor divisions at max/50 so the needle can be read by
+       eye to a fiftieth of full scale, the typed-reading
+       granularity of the panel meters */
+    for(let v=0;v<=max+1e-9;v+=max/50){
+      const a=(-55+110*v/max)*Math.PI/180;
+      mticks+=`M ${n(cx+Math.sin(a)*(R-4))} ${n(cy-Math.cos(a)*(R-4))} L ${n(cx+Math.sin(a)*(R-8))} ${n(cy-Math.cos(a)*(R-8))} `;
+    }
     for(let v=0;v<=max;v+=max/10){
       const a=(-55+110*v/max)*Math.PI/180,long=Math.abs(v%(max/2))<1e-9;
       mticks+=`M ${n(cx+Math.sin(a)*(R-7))} ${n(cy-Math.cos(a)*(R-7))} L ${n(cx+Math.sin(a)*(R-(long?15:11)))} ${n(cy-Math.cos(a)*(R-(long?15:11)))} `;
@@ -179720,6 +179728,7 @@ body.ww-exam .ww-dockbar .ww-tool[data-ww="sample"]{opacity:.5}
 .ww-kp-grid button{min-height:54px;border-radius:14px;border:1px solid var(--line);
   background:rgba(18,38,42,.85);color:var(--ink);font:inherit;font-size:1.25rem;font-weight:700;cursor:pointer}
 .ww-kp-grid button:active{background:rgba(47,212,167,.25)}
+.ww-kp-grid button.ww-kp-sign{grid-column:1/-1;min-height:40px}
 .ww-kp-actions{display:flex;gap:8px;margin-top:10px}
 .ww-kp-actions button{flex:1;min-height:52px;border-radius:14px;font:inherit;
   font-size:var(--type-body);font-weight:700;cursor:pointer}
@@ -182885,13 +182894,15 @@ function syncDrawerTitle(room){
   }
 }
 /* Typed reading entry (Mohamed, 2026-12-12): where a reading
-   is read from a scale, Record opens this custom keypad and
-   the student types the value they read. The typed value is
-   validated against the instrument's standing reading within
-   its granularity tolerance; a wrong entry is rejected by
-   name and the pad stays for another try. Table and graph
-   feed from the typed values. Timer/counter benches keep
-   instrument capture and do not call this. */
+   is read from a scale, marker, meter or display, Record
+   opens this custom keypad and the student types the value
+   they read. A wrong-but-plausible entry is recorded exactly
+   as typed and flows into the table, graph, extraction and
+   score out of 100; only an impossible entry outside the
+   instrument range is rejected, by name, and the pad stays
+   for another try. Readout text never discloses the value
+   before entry. Timer/counter benches keep instrument
+   capture, named, and do not call this. */
 window.orbKeypad=function(opts){
   var shell=document.querySelector(".ww-shell")||document.body;
   var old=shell.querySelector(".ww-keypad");if(old)old.remove();
@@ -182915,21 +182926,29 @@ window.orbKeypad=function(opts){
     hint.textContent=f.hint||"";
     unitEl.textContent=f.unit||"";
     cur="";valEl.textContent="—";errEl.className="ww-kp-err";errEl.textContent="";
+    /* Signed scales (prism face readings, marker positions
+       left of zero) get a sign key; unsigned fields keep the
+       plain twelve-key pad. */
+    grid.innerHTML="";
+    var keys=["1","2","3","4","5","6","7","8","9",".","0","back"];
+    if(f.min!=null&&f.min<0)keys.push("sign");
+    keys.forEach(function(k){
+      var b=document.createElement("button");b.type="button";
+      b.textContent=k==="back"?"⌫":k==="sign"?"±":k;
+      if(k==="sign")b.className="ww-kp-sign";
+      b.setAttribute("aria-label",k==="back"?"Backspace":k==="sign"?"Change sign":k);
+      b.addEventListener("click",function(){press(k);});
+      grid.appendChild(b);
+    });
   }
   function press(k){
     if(k==="back")cur=cur.slice(0,-1);
     else if(k==="clear")cur="";
+    else if(k==="sign")cur=cur.charAt(0)==="-"?cur.slice(1):"-"+cur;
     else if(k==="."&&cur.indexOf(".")>=0)return;
-    else if(cur.replace(".","").length<7)cur+=k;
+    else if(cur.replace(".","").replace("-","").length<7)cur+=k;
     valEl.textContent=cur||"—";
   }
-  ["1","2","3","4","5","6","7","8","9",".","0","back"].forEach(function(k){
-    var b=document.createElement("button");b.type="button";
-    b.textContent=k==="back"?"⌫":k;
-    b.setAttribute("aria-label",k==="back"?"Backspace":k);
-    b.addEventListener("click",function(){press(k);});
-    grid.appendChild(b);
-  });
   function close(){wrap.remove();document.removeEventListener("keydown",onKey,true);}
   function enter(){
     var f=fields[ix],v=parseFloat(cur);
@@ -183141,7 +183160,7 @@ var GRAPH_SPEC={
  93:{xAr:"رتبة الحلقة p من المركز",xEn:"Ring index p from the centre",yAr:"1 − cos θ",yEn:"1 − cos θ",xMax:8.5,yMax:0.034,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(3);},slopeUnit:"per ring"},
  94:{xAr:"مربع زاوية اللوح θ² (rad²)",xEn:"Square of the plate angle, theta squared (rad squared)",yAr:"إزاحة الهدب N",yEn:"Fringe shift N",xMax:0.05,yMax:30,xFmt:function(v){return v.toFixed(3);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"fringes/rad²"},
  95:{xAr:"رتبة الحلقة المظلمة m من المركز",xEn:"Dark ring order m from the centre",yAr:"D² (mm²)",yEn:"D² (mm²)",xMax:26,yMax:75,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"mm²/order"},
- 96:{xAr:"البعد البؤري للعدسة f (mm)",xEn:"Lens focal length f (mm)",yAr:"D (mm)",yEn:"D (mm)",xMax:650,yMax:2.6,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"mm/mm"},
+ 96:{xAr:"البعد البؤري للعدسة f (mm)",xEn:"Lens focal length f (mm)",yAr:"D (mm)",yEn:"D (mm)",xMax:725,yMax:2.8,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"mm/mm"},
  97:{xAr:"المسافة من الشق إلى الشاشة L (mm)",xEn:"Slit-to-screen distance L (mm)",yAr:"β (mm)",yEn:"β (mm)",xMax:1150,yMax:1.8,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"mm/mm"},
  98:{xAr:"المسافة من المصدر إلى الشاشة L (mm)",xEn:"Source-to-screen distance L (mm)",yAr:"β (mm)",yEn:"β (mm)",xMax:1150,yMax:0.9,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"mm/mm"},
  99:{xAr:"زاوية السقوط θ (°)",xEn:"Incidence angle theta (degrees)",yAr:"I (div)",yEn:"I (div)",xMin:40,xMax:75,yMax:80,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"div/degree"},
