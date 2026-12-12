@@ -184888,5 +184888,133 @@ window.__OPT_TH=OPT_TH;
 })();
 </script>
 
+<!-- ===== SITE-WIDE FORMATTING SYSTEM (2026-12-12) =====
+     One consolidated layer over the existing identity: type
+     hierarchy, spacing rhythm, card/button/chip consistency,
+     navigation, safe areas, focus states, reduced motion.
+     Palette, fonts and room chrome are unchanged. -->
+<style id="orb-format-system">
+:root{
+  --orb-gap:14px; --orb-gap-lg:22px; --orb-pad:18px;
+  --orb-radius:16px; --orb-radius-sm:12px;
+  --orb-h1:1.5rem; --orb-h2:1.18rem; --orb-h3:1.02rem;
+  --orb-body:1rem; --orb-small:.9rem;
+  --orb-shadow:0 1px 2px rgba(20,32,24,.05),0 8px 24px rgba(20,32,24,.06);
+}
+html{scrollbar-gutter:stable}
+body{font-size:var(--orb-body);text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+/* content column + rhythm */
+.wrap{max-width:880px;padding:20px 20px 12px}
+@media (max-width:640px){.wrap{padding:14px 14px 10px}}
+.screen h1{font-size:var(--orb-h1);line-height:1.45;font-weight:800;margin:6px 0 14px;letter-spacing:0}
+.screen h2{font-size:var(--orb-h2);line-height:1.55;font-weight:750;margin:20px 0 10px;letter-spacing:0}
+.screen h3{font-size:var(--orb-h3);line-height:1.6;font-weight:700;margin:14px 0 8px;letter-spacing:0}
+.screen p{line-height:1.9;margin:0 0 10px}
+html[lang="en"] .screen p{line-height:1.68}
+.screen .small{font-size:var(--orb-small);line-height:1.85}
+html[lang="en"] .screen .small{line-height:1.6}
+/* numbers and units keep their own direction inside Arabic prose */
+.screen .num,.screen td,.screen th{font-variant-numeric:tabular-nums}
+bdi,.orb-iso{unicode-bidi:isolate}
+/* hero: compact, content first */
+.orbhero{padding:8px 8px 0}
+.orbhero-logo{width:104px}
+.orbhero-name{font-size:1.55rem;margin-top:2px;line-height:1.4}
+.orbhero-tag{margin-top:4px;line-height:1.85;max-width:36rem}
+@media (max-width:640px){.orbhero-logo{width:86px}.orbhero-name{font-size:1.4rem}}
+/* cards */
+.card{border-radius:var(--orb-radius);padding:var(--orb-pad);margin-bottom:var(--orb-gap);box-shadow:var(--orb-shadow)}
+@media (max-width:640px){.card{padding:15px}}
+.orbi-welcome{padding:14px var(--orb-pad)}
+.orbi-welcome img{max-height:118px;width:auto}
+.pillars{gap:var(--orb-gap);margin:var(--orb-gap) 0 4px}
+.pillar{border-radius:var(--orb-radius);padding:var(--orb-pad);line-height:1.85}
+@media (hover:hover) and (min-width:900px){
+  .pillar,.exp-card{transition:transform .16s ease,box-shadow .16s ease}
+  .pillar:hover,.exp-card:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(20,32,24,.07),0 14px 32px rgba(20,32,24,.09)}
+}
+/* buttons + chips + inputs: one touch size, one radius */
+.btn{min-height:48px;border-radius:var(--orb-radius-sm);padding:11px 18px;line-height:1.5}
+.btn.sm{min-height:40px;padding:8px 14px}
+.chip{min-height:34px;display:inline-flex;align-items:center;padding:4px 12px;line-height:1.5}
+input,select,textarea{font-size:1rem;line-height:1.6}
+button{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+/* bottom navigation + floating Orbi: safe areas, no content hidden */
+.bnav{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.bnav button{min-height:58px;font-size:.74rem;gap:3px}
+body{padding-bottom:calc(78px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#orbiFab{bottom:calc(88px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+@media (max-width:640px){#orbiFab{width:54px!important;height:54px!important}}
+@media (min-width:900px){#orbiFab{bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}}
+/* catalogue filters: even rows */
+.cat-chips,.filter-row,.lvl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* prep + theory reading measure */
+.acc-body p,.th-doc p{max-width:68ch}
+.th-eq{font-size:1.05rem;line-height:1.9;text-align:center;padding:10px 8px;overflow-x:auto}
+.orb-tex-fallback{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-weight:600;letter-spacing:.01em;direction:ltr;unicode-bidi:isolate}
+/* tables: clean scientific grid */
+.screen table{border-collapse:collapse;width:100%}
+.screen th,.screen td{padding:9px 10px;line-height:1.6;text-align:center}
+@media print{.bnav,#orbiFab{display:none!important}body{padding-bottom:0}}
+</style>
+<script>
+/* Equation fallback: if the KaTeX CDN is slow or unreachable the
+   student must still read a clean equation, never raw TeX.
+   Converts the common TeX subset used across prep, instructions
+   and theory into readable Unicode, only where KaTeX has not
+   already typeset the node. */
+(function(){
+  var GREEK={lambda:"λ",theta:"θ",alpha:"α",beta:"β",gamma:"γ",delta:"Δ",
+    phi:"φ",omega:"ω",mu:"μ",pi:"π",rho:"ρ",sigma:"σ",tau:"τ",epsilon:"ε",
+    eta:"η",kappa:"κ",nu:"ν",xi:"ξ",psi:"ψ",zeta:"ζ",infty:"∞"};
+  function pretty(tex){
+    var s=String(tex||"");
+    s=s.replace(/\\\(|\\\)|\\\[|\\\]/g,"");
+    s=s.replace(/\\d?frac\{([^{}]+)\}\{([^{}]+)\}/g,"($1)/($2)");
+    s=s.replace(/\\sqrt\{([^{}]+)\}/g,"√($1)");
+    s=s.replace(/\\mathrm\{([^{}]+)\}/g,"$1");
+    s=s.replace(/\\text\{([^{}]+)\}/g,"$1");
+    s=s.replace(/\\(lambda|theta|alpha|beta|gamma|delta|phi|omega|mu|pi|rho|sigma|tau|epsilon|eta|kappa|nu|xi|psi|zeta|infty)\b/g,
+      function(m,k){return GREEK[k]||m;});
+    s=s.replace(/\\cdot/g,"·").replace(/\\times/g,"×").replace(/\\pm/g,"±")
+       .replace(/\\approx/g,"≈").replace(/\\propto/g,"∝")
+       .replace(/\\leq?/g,"≤").replace(/\\geq?/g,"≥").replace(/\\neq/g,"≠")
+       .replace(/\\rightarrow/g,"→").replace(/\\to\b/g,"→")
+       .replace(/\\degree/g,"°").replace(/\\circ/g,"°");
+    s=s.replace(/\^\{([^{}]+)\}/g,function(m,e){
+      var sup={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","-":"⁻","+":"⁺","/":"ᐟ"};
+      return e.split("").map(function(c){return sup[c]||c;}).join("");
+    });
+    s=s.replace(/_\{([^{}]+)\}/g,"_$1");
+    s=s.replace(/\\[,;:! ]/g," ").replace(/\\/g,"").replace(/[{}]/g,"");
+    s=s.replace(/\s+/g," ").trim();
+    return s;
+  }
+  function fixNode(el){
+    if(el.dataset.orbTexFixed)return;
+    var t=el.textContent||"";
+    if(!/\\\(|\\lambda|\\frac|\\theta|\\sqrt|\\cdot/.test(t))return;
+    if(el.querySelector(".katex"))return;
+    el.dataset.orbTexFixed="1";el.classList.remove("mj-pending");
+    el.innerHTML='<span class="orb-tex-fallback" dir="ltr"></span>';
+    el.firstChild.textContent=pretty(t);
+  }
+  function sweep(root){
+    if(window.katex)return; /* KaTeX present: it owns equations */
+    (root||document).querySelectorAll(".th-eq,.fxl").forEach(fixNode);
+  }
+  var timer=null;
+  function queue(){if(timer)return;timer=setTimeout(function(){timer=null;try{sweep(document);}catch(e){}},120);}
+  try{
+    new MutationObserver(queue).observe(document.documentElement,{childList:true,subtree:true});
+  }catch(e){}
+  queue();
+  window.__orbPrettyTex=pretty;
+})();
+</script>
 </body>
 </html>
