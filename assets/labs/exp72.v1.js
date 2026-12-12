@@ -72,13 +72,7 @@ const LAB_LH3={
   }
 })();
 function lh3Fmt1(v){return (Math.round(v*10)/10).toFixed(1);}
-function lh3Fmt2(v){return (Math.round(v*100)/100).toFixed(2);}
 function lh3Tf(M,T1,mi){return (M*LAB_LH3.C*T1-mi*LAB_LH3.L)/(M*LAB_LH3.C+mi*LAB_LH3.C);}
-function lh3TrayK(M,T1,s){
-  let K=4;
-  while(K<6&&lh3Tf(M,T1,(K+1)*s)>=9)K++;
-  return K;
-}
 function lh3Gen(W){
   for(let guard=0;guard<500;guard++){
     const mw=[160,180,200,220][ri(0,3)];

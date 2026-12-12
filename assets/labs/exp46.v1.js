@@ -312,7 +312,6 @@ function specLineName(b,k){
                :T("الخط المجهول B","Unknown line B")+" ("+(LANG==="en"?b.B.en:b.B.ar)+")");
 }
 function specKeyOrder(k){return /2$/.test(k)?2:1;}
-function specKeyLam(b,k){return k[0]==="R"?b.lamRef:(k.indexOf("UA")===0?b.A.lam:b.B.lam);}
 /* The extraction of one grating cartridge, pure, redesigned
    2026-12-11: the calibration readings are the reference
    line in orders m = 1 and m = 2, the graph is sin(theta)

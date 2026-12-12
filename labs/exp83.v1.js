@@ -88,7 +88,6 @@ const LAB_FOC={
      virtual image on the object side, so the gate excludes the
      run and names that cause too. */
 };
-function focGenF(){return LAB_FOC.FSET[ri(0,LAB_FOC.FSET.length-1)];}
 /* The live state of the element currently mounted on the bench:
    its nominal focal length, the object and screen positions, the
    object and image distances they make, the true image distance,

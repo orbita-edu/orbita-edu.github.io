@@ -592,8 +592,8 @@ var spec={
    instrument position; the engine pushes the row, so wrap the
    record to reset the manipulation for the next object */
 var baseRecord=spec.record;
-spec.record=function(b,sm,st){
-  var res=baseRecord(b,sm,st);
+spec.record=function(b,sm,st,api,vals){
+  var res=baseRecord(b,sm,st,api,vals);
   if(res.row&&res.row.counted&&res.row.obj<2)
     resetManip(sm,res.row.obj+1);
   return res;

@@ -36,7 +36,7 @@ function state(b,sm){
     var Ig=0.8*shunt/(shunt+RG);defl=Ig*1e6/sm.k;}
   else if(on&&stage==="mult"){
     var Ig2=8/(mult+RG);defl=Ig2*1e6/sm.k;}
-  var dDefl=Math.max(0,Math.round((defl+sc("50d|"+sm.key+"|"+stage+"|"+Iset+"|"+shunt+"|"+mult,0.25))/0.5)*0.5);
+  var dDefl=Math.max(0,Math.round((defl+sc("50d|"+sm.key+"|"+stage+"|"+Iset+"|"+shunt+"|"+mult,0.4))/0.5)*0.5);
   return{stage:stage,Iset:Iset,on:on,shunt:shunt,mult:mult,
     defl:defl,dDefl:on?dDefl:0};
 }
@@ -52,7 +52,7 @@ function extract(rows,sm){
     -Math.min.apply(null,sens.map(function(r){return r.Iset;})):0;
   var gates={sens:sens.length,span:span,shunt:shuntRow.length,
     mult:multRow.length};
-  if(sens.length<6||span<40||!shuntRow.length||!multRow.length)
+  if(sens.length<6||span<50||!shuntRow.length||!multRow.length)
     return{ok:false,pts:pts,excluded:excluded,gates:gates};
   var sxy=0,sxx=0;
   sens.forEach(function(r){sxy+=r.defl*r.Iset;sxx+=r.defl*r.defl;});
@@ -127,7 +127,7 @@ var spec={
   "The galvanometer workspace: step known currents, read the needle deflection on the scale and type it yourself, then set the shunt and multiplier and test both conversions");},
  state:state,scene:scene,extract:extract,
  colsEn:["Run","Stage","Setting","Deflection (div)","Status",""],
- tableIntroEn:function(){return ", your typed deflections. Stage 1 needs at least six currents spanning at least 40 µA; stages 2 and 3 one test row each.";},
+ tableIntroEn:function(){return ", your typed deflections. Stage 1 needs at least six currents spanning at least 50 µA; stages 2 and 3 one test row each.";},
  graphIntroEn:function(){return " : current against deflection with the best-fit line";},
  graph:{prefix:"e50G",xAr:"الانحراف (قسم)",xEn:"Deflection (div)",
    yAr:"التيار I (µA)",yEn:"Current I (µA)",
@@ -143,11 +143,11 @@ var spec={
    if(c==="repeat")return "repeated current, already counted";
    return "excluded";},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد ستة تيارات حساسية على الأقل بمدى 40 µA على الأقل وصف اختبار للمجزئ وصف للمضاعف: حساسية "+g.sens+" من 6، مجزئ "+g.shunt+" من 1، مضاعف "+g.mult+" من 1.",
+   return T("الاستخراج يفتح بعد ستة تيارات حساسية على الأقل بمدى 50 µA على الأقل وصف اختبار للمجزئ وصف للمضاعف: حساسية "+g.sens+" من 6، مجزئ "+g.shunt+" من 1، مضاعف "+g.mult+" من 1.",
      "The extraction opens after at least six sensitivity currents spanning at least 50 uA plus one shunt test row and one multiplier test row: sensitivity "+g.sens+" of 6, shunt "+g.shunt+" of 1, multiplier "+g.mult+" of 1.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("تيارات الحساسية ","Sensitivity currents ")+g.sens+"/6",g.sens>=6],
-   [T("مدى التيار ","Current span ")+g.span+" µA / 40 µA",g.span>=50],
+   [T("مدى التيار ","Current span ")+g.span+" µA / 50 µA",g.span>=50],
    [T("اختبار المجزئ ","Shunt test ")+g.shunt+"/1",g.shunt>=1],
    [T("اختبار المضاعف ","Multiplier test ")+g.mult+"/1",g.mult>=1],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},

@@ -74,7 +74,6 @@ const LAB_CA3={
     {key:"c400",N:400,R:6,nameAr:"ملف دائري ج · 400 لفة · R = 6 cm",nameEn:"Coil C · 400 turns · R = 6 cm"}
   ]
 };
-function ca3Fmt1(v){return (Math.round(v*10)/10).toFixed(1);}
 function ca3Fmt2(v){return (Math.round(v*100)/100).toFixed(2);}
 function ca3GenSamples(){
   return LAB_CA3.SAMPLES.map((def,i)=>({key:def.key,ix0:i,N:def.N,R:def.R,rows:[]}));

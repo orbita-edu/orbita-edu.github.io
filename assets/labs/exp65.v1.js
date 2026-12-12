@@ -94,7 +94,6 @@ const LAB_FLY={
   PX:80               /* scene scale, px per metre of fall */
 };
 function fwH(turns){return 2*Math.PI*LAB_FLY.DR*turns;}
-function fwCirc(){return 2*Math.PI*LAB_FLY.DR;}
 /* The exact run constants of one release: uniform angular
    acceleration from rest under the driving torque m g r minus
    the friction torque, then uniform angular deceleration

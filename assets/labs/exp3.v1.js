@@ -262,7 +262,6 @@ function cal2SceneInner(session){
    <rect x="616" y="388" width="52" height="7" rx="3" fill="#ffffff" opacity=".25"/>
    ${thermo}${strip}${balance}${psu}${selFrame}`;
 }
-function sessionRowsOf(session,mat){return session.rows?session.rows.filter(r=>r.mat===mat).length:0;}
 
 /* cal2StageText: the batch standard stage card, exactly three
    short lines (Step / Recorded / Next), composed from the same
@@ -413,11 +412,6 @@ function buildCal2Bench(session){
     return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
   };
   let drag=null;
-  const knobSet=p=>{
-    let a=Math.atan2(p.x-CAL2.GEO.KNOB.cx,-(p.y-CAL2.GEO.KNOB.cy))*180/Math.PI;
-    a=Math.max(-135,Math.min(135,a));
-    setTSec(CAL2.TMIN+(a+135)/270*(CAL2.TMAX-CAL2.TMIN));
-  };
   if(svg){
     svg.addEventListener("pointerdown",e=>{
       if(session.finished||drag)return;

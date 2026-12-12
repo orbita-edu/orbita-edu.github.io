@@ -278,7 +278,6 @@ function brew2SceneInner(b){
   const D={x:C.x+rd.x*BREW2.detR,y:C.y+rd.y*BREW2.detR};
   const thR=sm.th*Math.PI/180;
   const nrm={x:-Math.cos(thR),y:-Math.sin(thR)};
-  const tan2={x:Math.sin(thR),y:-Math.cos(thR)};
   /* ----- beams: laser through the polariser to the block
      face, the reflected beam through the analyser to the
      detector, its brightness following the meter, and the

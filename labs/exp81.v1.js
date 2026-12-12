@@ -77,7 +77,6 @@ const LAB_SM3={
     {key:"n1200",n:1200,nameAr:"ملف لولبي ج · n = 1200 /m",nameEn:"Solenoid C · n = 1200 /m"}
   ]
 };
-function sm3Fmt1(v){return (Math.round(v*10)/10).toFixed(1);}
 function sm3Fmt2(v){return (Math.round(v*100)/100).toFixed(2);}
 function sm3GenSamples(){
   return LAB_SM3.SAMPLES.map((def,i)=>({key:def.key,ix0:i,n:def.n,rows:[]}));

@@ -71,7 +71,6 @@ const LAB_MP3={
   ]
 };
 function mp3Fmt1(v){return (Math.round(v*10)/10).toFixed(1);}
-function mp3Fmt2(v){return (Math.round(v*100)/100).toFixed(2);}
 function mp3WatchText(t){
   const c=Math.max(0,Math.floor(t*100)),m=Math.floor(c/6000),
     s=Math.floor((c-m*6000)/100),cc=c%100;

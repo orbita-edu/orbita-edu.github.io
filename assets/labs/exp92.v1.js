@@ -99,7 +99,6 @@ const LAB_MIC={
      least 40 micrometres. */
 };
 function micFmt1(v){return (Math.round(v*10)/10).toFixed(1);}
-function micFmt2(v){return (Math.round(v*100)/100).toFixed(2);}
 /* The true fringe count that has passed the crosshair when
    the mirror stands d micrometres from its zero: the round
    trip path difference changes by 2d, so 2d = N lambda. */

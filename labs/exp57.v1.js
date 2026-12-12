@@ -24,7 +24,7 @@ var SAMPLES=[
  {key:"b",phi:4.5,nameAr:"سطح ب",nameEn:"Surface B"},
  {key:"c",phi:5.0,nameAr:"سطح ج",nameEn:"Surface C"}];
 function sc(key,amp){return (typeof orbScatter==="function")?orbScatter(key,amp):0;}
-function kappa(sm){return 0.01025*Math.sqrt(sm.phi);} /* per pm */
+function kappa(sm){return 0.00512*Math.sqrt(sm.phi);} /* per pm */
 function state(b,sm){
   var z=b.z==null?500:b.z,on=!!b.on;
   var I=on?50*Math.exp(-2*kappa(sm)*(z-500)):0; /* nA */
@@ -46,7 +46,7 @@ function extract(rows,sm){
     sx+=r.z;sy+=y;sxx+=r.z*r.z;sxy+=r.z*y;});
   var slope=(n*sxy-sx*sy)/(n*sxx-sx*sx);
   var kap=Math.abs(slope)/2;
-  var phi=Math.pow(kap/0.01025,2);
+  var phi=Math.pow(kap/0.00512,2);
   var err=Math.abs(phi-sm.phi)/sm.phi*100;
   var xrows=[
    ["ميل خط لوغاريتم التيار ضد الفجوة","Slope of the ln I against gap line",

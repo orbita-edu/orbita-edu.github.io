@@ -25,7 +25,6 @@ var SAMPLES=[
  {key:"a",L:10,nameAr:"الملف أ",nameEn:"Inductor A"},
  {key:"b",L:22,nameAr:"الملف ب",nameEn:"Inductor B"},
  {key:"c",L:47,nameAr:"الملف ج",nameEn:"Inductor C"}];
-function f0Of(sm){return 1/(2*Math.PI*Math.sqrt(sm.L/1000*C));}
 function sc(key,amp){return (typeof orbScatter==="function")?orbScatter(key,amp):0;}
 function state(b,sm){
   var f=b.f==null?400:b.f,scale=b.scale==null?0.5:b.scale,on=!!b.on;

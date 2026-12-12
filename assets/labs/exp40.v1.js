@@ -476,11 +476,6 @@ function buildPl40Bench(session){
     const ox=(r.width-720*s)/2,oy=(r.height-640*s)/2;
     return {x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};
   };
-  const angFrom=(p,cx,cy)=>{
-    let raw=Math.atan2(p.x-cx,-(p.y-cy))*180/Math.PI;
-    if(raw<-90)raw+=360;
-    return Math.max(0,Math.min(90,Math.round(raw)));
-  };
   /* The unclamped pointer angle, for the relative drags below
      (Round 5 drag audit): the discs turn by the pointer's travel
      from the grab point, never by its absolute angle. */

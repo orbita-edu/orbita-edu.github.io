@@ -59,10 +59,6 @@ function loopX(sm,mass,L){
   var T=mass/1000*G;
   return 2*(L/100)*F*Math.sqrt((sm.mu/1000)/T);
 }
-function detune(sm,mass,L){
-  var x=loopX(sm,mass,L);
-  return Math.abs(x-Math.round(x));
-}
 function extract(rows,sm){
   var counted=[],excluded=[];
   (rows||[]).forEach(function(r){(r.counted?counted:excluded).push(r);});

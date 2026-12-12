@@ -127,7 +127,6 @@ const LAB_BIPR={
 function biprFmt1(v){return (Math.round(v*10)/10).toFixed(1);}
 function biprFmt2(v){return (Math.round(v*100)/100).toFixed(2);}
 function biprFmt3(v){return (Math.round(v*1000)/1000).toFixed(3);}
-function biprFmt4(v){return (Math.round(v*10000)/10000).toFixed(4);}
 /* The true fringe width in mm for a biprism sample on a
    screen at slit-to-screen distance L. */
 function biprBeta(def,L){

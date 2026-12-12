@@ -80,7 +80,6 @@ const LAB_SEA3={
 };
 function sea3Fmt1(v){return (Math.round(v*10)/10).toFixed(1);}
 function sea3Fmt2(v){return (Math.round(v*100)/100).toFixed(2);}
-function sea3Fmt3(v){return (Math.round(v*1000)/1000).toFixed(3);}
 /* One sample's generated geometry and steady states, drawn
    once per session exactly as the shipped generator drew them
    (bar length and diameter by metal class, inlet temperature,

@@ -78,7 +78,6 @@ function extract(rows,sm){
   var slope=sxy/sxx;
   var fe=counted.filter(function(r){return r.sym==="56Fe";})[0];
   var err=Math.abs(fe.BA-8.790)/8.790*100;
-  var fitPts=iron.map(function(r){return{x:r.A,y:r.B};});
   return{ok:true,pts:pts,excluded:excluded,gates:gates,
     mark:{x:peak.A,y:peak.BA},peak:peak,slope:slope,feBA:fe.BA,
     xrows:[

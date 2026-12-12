@@ -27,14 +27,7 @@
    glass menu only), the sensed temperature carries
    per-session seeded scatter at instrument granularity, both
    graph axes and the table headers stand from empty, and
-   menu controls mirror the thermometer and stopwatch. The
-   superseded first-generation cooling bench
-   (coolTempAt, coolSceneSVG, resetCoolRun, buildCoolBench,
-   paintCoolData), which the shipped registration had already
-   replaced with this bench, was removed from index.html in the
-   same conversion: grep proof at build time, zero references
-   to any of those names outside their own span and the initial
-   LAB_BENCH_BUILDERS entry, which no longer names buildCoolBench.
+   menu controls mirror the thermometer and stopwatch.
    Registration: loading this file registers the bench with the
    platform exactly as the inline code did
    (LAB_BENCH_BUILDERS[2] = buildCool2Bench) and publishes

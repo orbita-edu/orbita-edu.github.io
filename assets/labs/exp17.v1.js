@@ -70,7 +70,6 @@ function extract(rows,sm){
   var i3signed=sol12.I3<0?-c.I3:c.I3;
   var junc=Math.abs(c.I1-(c.I2+i3signed))/Math.max(0.01,c.I1)*100;
   var loop1=Math.abs(12-(c.V1+c.V2))/12*100;
-  var loop2=Math.abs((c.V2-E2)-(sol12.I3<0?-c.V3:c.V3))/Math.max(1,Math.abs(c.V2-E2))*100;
   var err=Math.max(errSlope,junc,loop1);
   var xrows=[
    ["ميل خط I1 ضد E1","Slope of the I1 against E1 line",

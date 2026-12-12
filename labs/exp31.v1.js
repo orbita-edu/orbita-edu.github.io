@@ -361,10 +361,6 @@ function buildFilmBench(session){
     const ox=(r.width-720*s)/2,oy=(r.height-500*s)/2;
     return {x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};
   };
-  const angFromPt=p=>{
-    const phi=Math.atan2(p.x-330,-(p.y-296))*180/Math.PI;
-    return Math.max(10,Math.min(65,Math.round(Math.abs(phi))));
-  };
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e),sm=smp();

@@ -107,7 +107,6 @@ const LAB_AIRY={
 function airyFmt1(v){return (Math.round(v*10)/10).toFixed(1);}
 function airyFmt2(v){return (Math.round(v*100)/100).toFixed(2);}
 function airyFmt3(v){return (Math.round(v*1000)/1000).toFixed(3);}
-function airyFmt4(v){return (Math.round(v*10000)/10000).toFixed(4);}
 /* The true diameter in mm of the first dark Airy ring for
    an aperture sample behind a lens of focal length f. */
 function airyRingD(def,f){

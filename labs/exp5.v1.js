@@ -69,8 +69,6 @@ const LAB_ROD3={
 };
 function rod3Fmt1(v){return (Math.round(v*10)/10).toFixed(1);}
 function rod3Fmt2(v){return (Math.round(v*100)/100).toFixed(2);}
-function rod3Fmt3(v){return (Math.round(v*1000)/1000).toFixed(3);}
-function rod3Fmt4(v){return (Math.round(v*10000)/10000).toFixed(4);}
 /* The settled readings for one sample at one target rise: the
    final temperature on the whole-degree grid and the expansion
    on the 0.01 mm grid, each carrying its seeded scatter. */

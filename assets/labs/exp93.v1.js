@@ -110,7 +110,6 @@ const LAB_FPR={
 };
 function fprFmt1(v){return (Math.round(v*10)/10).toFixed(1);}
 function fprFmt2(v){return (Math.round(v*100)/100).toFixed(2);}
-function fprFmt3(v){return (Math.round(v*1000)/1000).toFixed(3);}
 function fprFmt4(v){return (Math.round(v*10000)/10000).toFixed(4);}
 /* The true diameter in mm of ring p (counted from the centre
    outward) for an etalon of spacing def.d: the maximum
