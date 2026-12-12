@@ -1,7 +1,7 @@
 
 "use strict";
 /* ================= STATE (session only) ================= */
-const S={xp:0,xpLog:[],attempts:0,accSum:0,reports:{},done:new Set(),lastExp:1,theoryRead:new Set(),dailyDay:-1,days:new Set(),streakAwardedFor:0};
+const S={xp:0,xpLog:[],attempts:0,accSum:0,reports:{},done:new Set(),lastExp:1,theoryRead:new Set(),dailyDay:-1,days:new Set(),streakAwardedFor:0,bookPass:{}};
 function todayNum(){return localDayNum();} /* activity days share the ONE platform-day basis (Africa/Cairo, see localDayNum): this used to be a UTC day number, which the progress index then compared against a localDayNum window — two different day bases for the same calendar */
 S.days.add(todayNum());
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
@@ -514,7 +514,7 @@ function renderExps(){
   try{
     const visN=visibleExps().length;
     const sub=document.querySelector('#scr-exps [data-i18n="exps_sub"]');
-    if(sub)sub.textContent=(LANG==="en"?(visN+" hands-on experiments in the Orbita virtual laboratory: each opens in two steps, first the goal and the complete theory, then the experiment bench on its own screen, where you take the measurements yourself."):(AR(visN)+" تجربة عملية — كل واحدة بتفتح على خطوتين: الأول الهدف والنظرية كاملة، وبعدين منصة التجربة في شاشة لوحدها تنفّذ فيها القياس بيدك."));
+    if(sub)sub.textContent=(LANG==="en"?(visN+" hands-on experiments. Open one, read its goal, then measure it yourself."):(AR(visN)+" تجربة عملية. افتح أي واحدة، اقرأ هدفها، وقِس بنفسك."));
     const fall=document.querySelector('#specFilters [data-spec="all"]');
     if(fall)fall.textContent=(LANG==="en"?("All ("+visN+")"):("الكل ("+AR(visN)+")"));
   }catch(e){}

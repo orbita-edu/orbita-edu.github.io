@@ -109,12 +109,12 @@ function czZone(){
   set("htTitle",T("كورسات المنظمات","Organization courses"));
   set("htChip",teacher?T("مساحة المنظمات","Organizations workspace"):T("كورسات خاصة","Private courses"));
   set("htDesc",teacher
-    ?T("هنا كورساتك الخاصة: ابنِ كورسًا مرتّبًا من تجارب المختبر الافتراضي، وابعث كود الانضمام (وكلمة السر لو حطيتها) لطلابك — هينضموا من نفس المنطقة دي ويمشوا في تجارب الكورس بالترتيب اللي اخترته.","Your private courses live here: build an ordered course from the virtual laboratory's experiments and send the join code (and the password, if you set one) to your students — they join from this very area and follow your experiments in your order.")
-    :T("كورسات خاصة بيعدّها معلمك من تجارب المختبر الافتراضي ويرتّبها لك بالترتيب. لو معلمك ادالك كود كورس، انضم بيه من هنا وامشِ في التجارب خطوة بخطوة.","Private courses your teacher builds from the virtual laboratory's experiments, arranged in order for you. If your teacher gave you a course code, join with it here and walk the experiments step by step."));
+    ?T("ابنِ كورسًا من تجارب المختبر وابعث كود الانضمام لطلابك.","Build a course from lab experiments and send your students the join code.")
+    :T("كورسات يرتّبها لك معلمك من تجارب المختبر.","Courses your teacher arranges for you from lab experiments."));
   const hb=document.getElementById("homeTeacherBtn");
   if(hb){hb.style.display=teacher?"":"none";hb.textContent=T("افتح مساحة المنظمات","Open the organizations workspace");}
   set("jcH",T("البحث عن كورس","Find a course"));
-  set("jcDesc",T("اكتب كود الكورس اللي اداهولك معلمك واضغط «بحث» — هيظهر لك الكورس ببياناته الأول (العنوان والمنظمة والوصف)، ولو مقفول بكلمة سر هتظهر خانته عشان تكتبها وتنضم.","Enter the course code your teacher gave you and press Search — the course first appears with its details (title, organization and description), and if it is password-locked its field appears so you can enter it and join."));
+  set("jcDesc",T("اكتب كود الكورس من معلمك واضغط «بحث».","Enter your teacher's course code and press Search."));
   set("jcCodeLbl",T("كود الكورس","Course code"));
   const jcPh=document.getElementById("jcCode");if(jcPh)jcPh.placeholder=T("اكتب كود الكورس","Enter the course code");
   set("jcPassLbl",T("كلمة سر الكورس (لو الكورس مقفول)","Course password (if the course is locked)"));
@@ -583,6 +583,7 @@ async function czServerExtras(uid,role){
     const gu=await sbCall(SB.auth.getUser());
     const md=gu&&gu.data&&gu.data.user&&gu.data.user.user_metadata;
     if(md&&Array.isArray(md.enrolled_courses))md.enrolled_courses.forEach(e=>{if(e&&e.key&&!czEnrolled(e.key))S.enrolledCourses.push(e);});
+    if(md&&md.book_pass&&typeof md.book_pass==="object"){if(!S.bookPass||typeof S.bookPass!=="object")S.bookPass={};Object.keys(md.book_pass).forEach(k=>{if(md.book_pass[k]===true)S.bookPass[k]=true;});window.__ORB_BOOK_PASS=S.bookPass;if(window.__ORB_BOOK_GATE_REFRESH)window.__ORB_BOOK_GATE_REFRESH();}
   }catch(e){}
   try{
     const secure=await sbSecureRpc("list_my_courses",{});

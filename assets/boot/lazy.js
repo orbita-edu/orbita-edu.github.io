@@ -210,10 +210,10 @@ try{
     if(typeof I18N!=="undefined"){
       if(I18N.quick_exps)I18N.quick_exps=["المختبر الافتراضي<br><span class=\"small\">120 تجربة عملية</span>",
         "Virtual laboratory<br><span class=\"small\">120 hands-on experiments</span>"];
-      if(I18N.exps_sub)I18N.exps_sub=["120 تجربة عملية، تفتح كل واحدة على خطوتين: أولًا الهدف والنظرية كاملة، ثم منصة التجربة في شاشة مستقلة تنفّذ فيها القياس بنفسك.",
-        "120 hands-on experiments in the Orbita virtual laboratory: each opens in two steps, first the goal and the complete theory, then the experiment bench on its own screen, where you take the measurements yourself."];
-      if(I18N.pillar_lab_d)I18N.pillar_lab_d=["١٢٠ تجربة تنفّذها بنفسك: قِس بأدوات حقيقية، سجّل قراءاتك، ارسم المنحنى، واستخرج الثوابت بنفسك.",
-        "120 experiments you perform yourself: measure with real instruments, record your readings, plot your graph, and extract the constants yourself."];
+      if(I18N.exps_sub)I18N.exps_sub=["١٢٠ تجربة عملية. افتح أي واحدة، اقرأ هدفها، وقِس بنفسك.",
+        "120 hands-on experiments. Open one, read its goal, then measure it yourself."];
+      if(I18N.pillar_lab_d)I18N.pillar_lab_d=["١٢٠ تجربة تنفّذها بنفسك وتستخرج نتائجها.",
+        "120 experiments you perform yourself, results extracted by you."];
     }
     document.querySelectorAll('[data-i18n="quick_exps"],[data-i18n="exps_sub"],[data-i18n="pillar_lab_d"]')
       .forEach(function(el){
@@ -409,6 +409,27 @@ if(typeof showScreen==="function"){
     });
   };
 }
+/* ---------- floating Orbi circle: always present from boot ----------
+   Orbi's chunk is lazy, but his circle is not: it shows on every
+   screen from the first frame and loads Orbi on first tap. */
+try{
+  var fab0=document.getElementById("orbiFab");
+  if(fab0){
+    fab0.style.display="block";
+    var fim=fab0.querySelector("img[data-lazy-src]");
+    if(fim){fim.src=fim.getAttribute("data-lazy-src");fim.removeAttribute("data-lazy-src");}
+    fab0.addEventListener("click",function(){
+      if(window.__orbiOpenPanel)return; /* chunk loaded: its own tap logic owns the button */
+      showCard(L("جارٍ تحميل أوربي…","Loading Orbi…"));
+      loadItems(MANIFEST.orbi).then(function(ok){
+        hideCard();
+        if(ok&&window.__orbiOpenPanel)window.__orbiOpenPanel();
+        else if(!ok)failCard(function(){fab0.click();});
+      });
+    });
+  }
+}catch(e){}
+
 /* ---------- prefetch on intent: catalogue card hover/touch ---------- */
 try{
   var prefetched={};

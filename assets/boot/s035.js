@@ -325,7 +325,7 @@ Object.assign(I18N,{
  "rank_prog_btn":["منحنى التقدم: شاهد كيف تطوّر تقدّمك","Progress Curve: see how far your learning has come"],
  "prog_h":["منحنى التقدم","Progress Curve"],
  "prog_idx_h":["مؤشر تقدّم التعلّم: رقم واحد واضح المكونات","Learning Progress Index: one number, every part of it explained"],
- "prog_sub":["قياس مدروس لتقدّم تعلّمك من سجل محاولاتك الحقيقي: مؤشر تقدّم تعلّم بمكونات معلنة، ومنحنى تراكمي بمتوسط متحرك، وإتقان كل مهارة مرجّح بالأحدث وبصعوبة المستوى، ومفيش حكم بيظهر قبل ما تكون وراه بيانات كافية.","See how your learning has grown, measured from your real attempts: a Learning Progress Index with every component explained, a cumulative accuracy curve with a moving average, and a mastery score for each skill that weighs your most recent attempts and each level's difficulty. Nothing here is rated until enough of your attempts back it up."],
+ "prog_sub":["تقدّمك من محاولاتك الحقيقية. اسأل أوربي لو عايز شرح أي رقم.","Your progress from your real attempts. Ask Orbi to explain any number."],
  "prog_curve_h":["دقة القياس عبر محاولاتك","Measurement accuracy across your attempts"],
  "prog_skills_h":["تقدمك في كل مهارة","Your progress in each skill"],
  "prog_play_btn":["نفّذ تجربة وارفع منحنى تقدّمك","Run an experiment and raise your curve"],

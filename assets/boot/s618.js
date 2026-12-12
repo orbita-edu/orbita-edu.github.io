@@ -92,8 +92,8 @@ function injectBookCourses(){
  sec.innerHTML='<h2 style="margin:26px 0 6px;color:var(--teal-d)">'+
   L("كورسات الكتب: العوالم الخمسة","Book courses: the five worlds")+'</h2>'+
   '<p class="small" style="line-height:1.9;margin:0 0 16px">'+
-  L("كورسات مبنية على كتب أصلية عالمية، مقسمة وحدات ودروسًا وتجارب وامتحانات. افتح أي كتاب وابدأ من وحدته الأولى.",
-    "Courses built on world-class original books, divided into units, lessons, experiments and exams. Open any book and start from its first unit.")+'</p>'+
+  L("خمسة كتب، وحدات ودروس وتجارب وامتحانات. ابدأ من الوحدة الأولى.",
+    "Five books: units, lessons, experiments and exams. Start at unit one.")+'</p>'+
   WORLDS.map(function(w){
     return '<button type="button" class="bookcourse" data-world="'+w.scr+'">'+
      W2.bookCover(w.cls,"Orbita Book "+w.n,w.book,"",w.author)+

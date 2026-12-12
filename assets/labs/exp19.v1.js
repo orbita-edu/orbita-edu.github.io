@@ -10,55 +10,72 @@
    typed values are recorded as typed, only impossible values
    outside a meter range are rejected. Needles carry seeded
    scatter at instrument granularity, and the bulb glow follows
-   the true power. Aim: at least six counted rows spread over
-   the range (V <= 4 V and V >= 10 V); P = V I from the typed
-   readings plotted against V squared gives a straight line
-   through the origin whose slope is 1/R, so the lamp resistance
-   and its rated power at 12 V come from the slope. Three lamps
+   the true power. The tungsten filament is NOT a fixed resistor:
+   its resistance climbs about tenfold from cold to its rated
+   glow, modelled here as R = Rcold + m P (temperature rise is
+   roughly proportional to dissipated power), so the operating
+   resistance solves R = (Rcold + sqrt(Rcold^2 + 4 m V^2)) / 2.
+   Aim: at least six counted rows spread over the range
+   (V <= 4 V and V >= 10 V); R = V/I from the typed readings
+   plotted against P = V I gives a straight line whose intercept
+   is the cold resistance, and solving R = Rcold + m (144/R)
+   gives the hot resistance and rated power at 12 V. Three lamps
    in the hamburger sample list. Labels English; grading /100.
    ===================================================================== */
 "use strict";
 (function(){
 var EK=window.ORB_ELEC_KIT;
+/* R is the HOT resistance at the rated 12 V; the cold filament
+   resistance is a tenth of it, as in a real tungsten lamp. */
 var SAMPLES=[
  {key:"a",R:24,nameAr:"المصباح أ",nameEn:"Lamp A"},
  {key:"b",R:36,nameAr:"المصباح ب",nameEn:"Lamp B"},
  {key:"c",R:48,nameAr:"المصباح ج",nameEn:"Lamp C"}];
+function filament(sm){var Rc=sm.R/10,Pr=144/sm.R;
+  return{Rc:Rc,m:(sm.R-Rc)/Pr,Pr:Pr};}
+function lampR(sm,Vs){var fl=filament(sm);
+  return (fl.Rc+Math.sqrt(fl.Rc*fl.Rc+4*fl.m*Vs*Vs))/2;}
 function sc(key,amp){return (typeof orbScatter==="function")?orbScatter(key,amp):0;}
 function state(b,sm){
   var Vs=b.Vs==null?0:b.Vs,on=!!b.on;
-  var I=on?Vs/sm.R:0,V=on?Vs:0;
+  var Rnow=lampR(sm,Vs);
+  var I=on?Vs/Rnow:0,V=on?Vs:0;
   var dV=Math.max(0,Math.round((V+sc("19v|"+sm.key+"|"+Vs,0.05))/0.1)*0.1);
   var dI=Math.max(0,Math.round((I+sc("19i|"+sm.key+"|"+Vs,0.005))/0.01)*0.01);
   return{Vs:Vs,on:on,V:V,I:I,dV:on?dV:0,dI:on?dI:0,
-    glow:on?Math.min(1,(Vs*Vs/sm.R)/(144/sm.R)):0};
+    glow:on?Math.min(1,(Vs*I)/filament(sm).Pr):0,Rnow:Rnow};
 }
 function extract(rows,sm){
   var counted=[],excluded=[];
   (rows||[]).forEach(function(r){(r.counted?counted:excluded).push(r);});
-  var pts=counted.map(function(r){return{x:r.V*r.V,y:r.V*r.I};})
+  var pts=counted.filter(function(r){return r.I>0;})
+    .map(function(r){return{x:r.V*r.I,y:r.V/r.I};})
     .sort(function(a,b){return a.x-b.x;});
   var low=counted.some(function(r){return r.V<=4;});
   var high=counted.some(function(r){return r.V>=10;});
   var gates={rows:counted.length,low:low,high:high};
   if(counted.length<6||!low||!high)
     return{ok:false,pts:pts,excluded:excluded,gates:gates};
-  var sxy=0,sxx=0;
-  pts.forEach(function(p){sxy+=p.x*p.y;sxx+=p.x*p.x;});
-  var slope=sxy/sxx,R=1/slope,Prated=144/R;
+  var n=pts.length,sx=0,sy=0,sxy=0,sxx=0;
+  pts.forEach(function(p){sx+=p.x;sy+=p.y;sxy+=p.x*p.y;sxx+=p.x*p.x;});
+  var den=n*sxx-sx*sx,slope=den?(n*sxy-sx*sy)/den:0;
+  var Rcold=(sy-slope*sx)/n;
+  /* at the rated 12 V: R = Rcold + slope*(144/R) */
+  var R=(Rcold+Math.sqrt(Math.max(0,Rcold*Rcold+576*slope)))/2;
+  var Prated=144/R;
   var err=Math.abs(R-sm.R)/sm.R*100;
   var xrows=[
-   ["ميل خط P ضد V² المار بالأصل","Slope of the P against V squared line through the origin",
-    "slope = "+slope.toFixed(4)+" W/V²"],
-   ["التعويض: مقاومة المصباح من مقلوب الميل","Substituting: the lamp resistance from the reciprocal slope",
-    "R = 1/slope = "+R.toFixed(1)+" Ω (accepted "+sm.R+" Ω, deviation "+err.toFixed(2)+"%)"],
+   ["خط R ضد P: المقطع هو مقاومة الفتيلة الباردة","The R against P line: its intercept is the cold filament resistance",
+    "Rcold = "+Rcold.toFixed(1)+" Ω, slope = "+slope.toFixed(2)+" Ω/W"],
+   ["حل R = Rcold + slope × 144/R عند الجهد المقنن","Solving R = Rcold + slope x 144/R at the rated voltage",
+    "R(hot) = "+R.toFixed(1)+" Ω (accepted "+sm.R+" Ω, deviation "+err.toFixed(2)+"%)"],
    ["القدرة المقننة عند 12 V","Rated power at 12 V",
-    "P = 12²/R = "+Prated.toFixed(2)+" W"]];
+    "P = 12²/R(hot) = "+Prated.toFixed(2)+" W"]];
   return{ok:true,pts:pts,excluded:excluded,gates:gates,
-    fit:{slope:slope,inter:0},R:R,Prated:Prated,err:err,xrows:xrows,
+    fit:{slope:slope,inter:Rcold},R:R,Rcold:Rcold,Prated:Prated,err:err,xrows:xrows,
     result:{sym:"R",value:+R.toFixed(1),unit:"Ω",accepted:sm.R,errPct:err},
-    explainAr:"أغلقت المفتاح ورفعت المصدر درجة درجة وكتبت قراءتي العدادين بنفسك عند ست درجات على الأقل، فاستقام رسم P ضد V² وخرجت مقاومة المصباح من مقلوب ميله R = "+R.toFixed(1)+" Ω وقدرته المقننة عند 12 V هي "+Prated.toFixed(2)+" W. الدرس: القدرة تتبع مربع الجهد، فمضاعفة الجهد تربع القدرة والسطوع معها.",
-    explainEn:"You closed the switch, raised the supply step by step and typed both meter readings yourself at at least six settings. The P against V squared plot straightened, the lamp resistance came from the reciprocal slope as R = "+R.toFixed(1)+" ohm and its rated power at 12 V is "+Prated.toFixed(2)+" W. The lesson: power follows the square of the voltage, so doubling the voltage quadruples the power and the brightness with it."};
+    explainAr:"أغلقت المفتاح ورفعت المصدر درجة درجة وكتبت قراءتي العدادين بنفسك عند ست درجات على الأقل، فاستقام رسم R ضد P: مقطعه مقاومة الفتيلة الباردة "+Rcold.toFixed(1)+" Ω، وحل معادلته عند 12 V أعطى المقاومة الساخنة "+R.toFixed(1)+" Ω والقدرة المقننة "+Prated.toFixed(2)+" W. الدرس: فتيلة المصباح ليست مقاومة ثابتة؛ تسخن فتزيد مقاومتها نحو عشرة أضعاف، فلا تتربع القدرة مع الجهد كما في المقاومة الثابتة.",
+    explainEn:"You closed the switch, raised the supply step by step and typed both meter readings yourself at at least six settings. The R against P plot straightened: its intercept is the cold filament resistance "+Rcold.toFixed(1)+" ohm, and solving its equation at 12 V gave the hot resistance "+R.toFixed(1)+" ohm and rated power "+Prated.toFixed(2)+" W. The lesson: a lamp filament is not a fixed resistor; it heats and its resistance climbs about tenfold, so power does not simply follow voltage squared as it would for a fixed resistor."};
 }
 var KNOB={cx:104,cy:330,r:42};
 function scene(b,sm,st){
@@ -73,7 +90,7 @@ function scene(b,sm,st){
     label:"SUPPLY SETTING",sub:"Lamp rated voltage 12 V"});
   s+=EK.board({p:"e19",x:238,y:196,w:452,h:118});
   s+=EK.bulb({p:"e19",x:464,y:248,glow:st.glow,
-    label:sm.nameEn+" · R = ?"});
+    label:sm.nameEn+" · filament R rises as it heats"});
   s+=EK.cable({x1:150,y1:330,x2:400,y2:270,sag:14,col:"#a34a38"});
   s+=EK.cable({x1:530,y1:270,x2:640,y2:330,sag:14,col:"#3d4650"});
   s+=EK.psu({p:"e19",x:28,y:196,w:152,h:92,on:st.on,label:"DC SUPPLY"});
@@ -97,14 +114,14 @@ var spec={
  sceneAria:function(){return T("مساحة عمل القدرة: أغلق مفتاح السكين، واسحب بكرة المصدر، واقرأ الفولتميتر والأميتر التناظريين واكتب قراءتيك بنفسك، ولاحظ سطوع المصباح",
   "The power workspace: close the knife switch, drag the supply knob, read the analogue voltmeter and ammeter and type your own readings, watching the lamp brightness");},
  state:state,scene:scene,extract:extract,
- colsEn:["Run","Supply setting (V)","Voltage V (V)","Current I (A)","P = V·I (W)","V² (V²)","Status",""],
- tableIntroEn:function(){return ", your typed readings; power and V squared are computed from them. At least six counted rows including V at most 4 V and V at least 10 V.";},
- graphIntroEn:function(){return " : power against voltage squared with the best-fit line";},
- graph:{prefix:"e19G",xAr:"مربع الجهد V² (V²)",xEn:"Voltage squared V² (V²)",
-   yAr:"القدرة P (W)",yEn:"Power P (W)",xMin:0,xMax:160,yMin:0,yMax:7,
+ colsEn:["Run","Supply setting (V)","Voltage V (V)","Current I (A)","P = V·I (W)","R = V/I (Ω)","Status",""],
+ tableIntroEn:function(){return ", your typed readings; power and filament resistance are computed from them. At least six counted rows including V at most 4 V and V at least 10 V.";},
+ graphIntroEn:function(){return " : filament resistance against power with the best-fit line";},
+ graph:{prefix:"e19G",xAr:"القدرة P (W)",xEn:"Power P (W)",
+   yAr:"مقاومة الفتيلة R (Ω)",yEn:"Filament resistance R (Ω)",xMin:0,xMax:7,yMin:0,yMax:55,
    xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r,i){return[i+1,r.Vs.toFixed(1),r.V.toFixed(1),
-   r.I.toFixed(2),(r.V*r.I).toFixed(2),(r.V*r.V).toFixed(0)];},
+   r.I.toFixed(2),(r.V*r.I).toFixed(2),r.I>0?(r.V/r.I).toFixed(1):"—"];},
  causeText:function(c){
    if(c==="repeat")return "repeated setting, already counted";
    return "excluded";},
@@ -122,7 +139,7 @@ var spec={
    +" V · Switch "+(st.on?"CLOSED":"OPEN");},
  stateText:function(b,sm,st,ex){
    var step,next;
-   if(ex.ok){step=T("الخطوة: قراءاتك كاملة والميل جاهز.","Step: your readings are complete and the slope is ready.");
+   if(ex.ok){step=T("الخطوة: قراءاتك كاملة وخط الفتيلة جاهز.","Step: your readings are complete and the filament line is ready.");
      next=T("افتح الرسم والاستخراج واضغط الإنهاء.","Open Graph and extraction and press Finish.");}
    else if(!st.on){step=T("الخطوة: المفتاح مفتوح والمصباح مطفأ.","Step: the switch is open and the lamp is dark.");
      next=T("المس وسادة المفتاح لإغلاقه، ثم ارفع المصدر بالبكرة.","Tap the switch pad to close it, then raise the supply with the knob.");}

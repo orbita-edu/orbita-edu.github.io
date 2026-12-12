@@ -5,6 +5,7 @@ var W2=window.__ORB_W2,L=W2.L;
 /* Book-internal benches load lazily on first use (s631): 116
    lesson benches that live only inside their book course and
    are never registered with the 120 core experiments. */
+try{if(typeof S!=="undefined"){if(!S.bookPass||typeof S.bookPass!=="object")S.bookPass={};window.__ORB_BOOK_PASS=S.bookPass;}}catch(e){}
 window.__ORB_BOOK_PASS=window.__ORB_BOOK_PASS||{};
 window.__ORB_LOAD_BOOK_BENCH=function(){
   if(window.__ORB_BOOK_BENCH)return Promise.resolve(true);
@@ -67,6 +68,11 @@ function wireQuiz(root,units,prefix){
               " — you need at least "+need+" to open the next unit. Read the explanation under each question, then retry"));
       if(passed){
         window.__ORB_BOOK_PASS[uid]=true;
+        /* persist with the account: progress snapshot + server metadata,
+           so a passed unit stays open on the next sign-in / device */
+        try{if(typeof S!=="undefined"){if(!S.bookPass||typeof S.bookPass!=="object")S.bookPass={};S.bookPass[uid]=true;window.__ORB_BOOK_PASS=S.bookPass;}}catch(e){}
+        try{if(typeof saveCurrentAccount==="function")saveCurrentAccount();}catch(e){}
+        try{if(typeof sbServerSession==="function"&&sbServerSession()&&typeof SB!=="undefined"&&SB)SB.auth.updateUser({data:{book_pass:window.__ORB_BOOK_PASS}}).catch(function(){});}catch(e){}
         if(window.__ORB_BOOK_GATE_REFRESH)window.__ORB_BOOK_GATE_REFRESH();
         var badge=root.querySelector('[data-unitdone="'+uid+'"]');
         if(badge)badge.textContent=" ✓ "+L("مكتملة","Complete");
@@ -93,8 +99,6 @@ function bookWorld(screenId,cfg){
    '<button type="button" class="btn" data-bookpdf="1" style="min-height:48px;margin-top:8px">'+
    L("نزّل PDF نظريات دروس الكتاب (بدون أسئلة الامتحان)","Download book lesson-theories PDF (no exam questions)")+'</button></div></div>'+
    '<div class="w2-sec"><h3>'+L("وحدات الكتاب","Book units")+'</h3>'+
-   '<p>'+L("كل عنوان درس له تجربته الخاصة داخل هذا الكتاب فقط، بشرحها ومنضدتها، ولا تحتاج أن توجد في أي مكان آخر. اقرأ، طبّق بيدك، ثم اجتز امتحان الوحدة لتفتح التالية.",
-            "Every lesson title has its own experiment inside this book only, with its explanation and bench; it need not exist anywhere else. Read, apply by hand, then pass the unit exam to open the next unit.")+'</p>'+
    cfg.units.map(function(u,i){
      return '<div class="b-lab" data-unit-card="1" data-book-screen="'+screenId+'" data-unit-index="'+i+'" data-quiz-uid="'+cfg.prefix+i+'" style="margin-bottom:14px"><h4>'+L("الوحدة ","Unit ")+(i+1)+": "+u.t+
        '<span class="unitdone" data-unitdone="'+cfg.prefix+i+'"></span></h4>'+
@@ -105,8 +109,7 @@ function bookWorld(screenId,cfg){
        quizHTML(cfg.prefix+i,u.quiz)+'</div>';
    }).join("")+'</div>'+
    (cfg.simHTML?('<div class="w2-sec"><h3>'+L("العالم الحر في نهاية الكتاب","The free world at the end of the book")+'</h3>'+
-     '<p>'+L("بعد إكمال وحدات الكتاب وامتحاناتها، هذا عالمك الحر: غيّر كل شيء بيدك ولاحظ القانون يعمل أمامك بلا خطوات مفروضة.",
-             "After the book units and their exams, this is your free world: change everything by hand and watch the law work with no imposed steps.")+'</p>'+
+     ''+
      cfg.simHTML+'</div>'):"")+
    '</div>';
   W2.wireBack(scr);wireExps(scr);wireQuiz(scr,cfg.units,cfg.prefix);

@@ -14,7 +14,7 @@
    offline sessions see the registered-only note and can buy nothing. */
 Object.assign(I18N,{
 "set_store_open":["مفتوح الآن","Open now"],
-"set_store_d":["المتجر مفتوح: قسم لتخصيص أوربي بتوهجات ومؤثرات لشخصيته، وحزم مواضيعية فيها إطارات وألقاب وثيمات لصورتك وحسابك، ودرع يحمي سلسلة دخولك، ومحاولة إضافية لتحدي اليوم — وكلها بالجيمز اللي بتجمعها.","The store is open: a section to customize Orbi with glows and effects for its character, themed bundles with frames, titles and themes for your picture and account, a shield that protects your login streak, and an extra daily-challenge attempt — all for the gems you collect."],
+"set_store_d":["خصّص أوربي وحسابك بالجواهر اللي بتجمعها.","Customize Orbi and your account with the gems you collect."],
 "vault_h":["خزنتي","My vault"],
 "vault_d":["كل ما تملكه من المتجر والهدايا. بدّل إطارك ولقبك وثيمك من هنا، ويظهر التغيير في كل مكان فورًا.","Everything you own from the store and gifts. Switch your frame, title and theme here, and the change shows everywhere at once."],
 "vault_frames":["الإطارات","Frames"],

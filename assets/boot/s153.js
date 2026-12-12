@@ -151,7 +151,7 @@ function instructionsSections(stage){
   var startBtn=stage.querySelector("#labStartBtn");
   if(!startBtn)return;
   sectionize(stage,{heads:["H3"],keepNode:startBtn,prefix:"instr",
-    openFn:function(label,idx){return idx===0||/خطوات|steps/i.test(label);}});
+    openFn:function(label,idx){return false;}}); /* calm: instructions folded, bench first; Orbi explains on ask */
   /* tag the sections for the desktop two-column reading layout
      (polishStyles): the steps section takes the main column, the
      aim/idea/extract/watch sections and the start button the side

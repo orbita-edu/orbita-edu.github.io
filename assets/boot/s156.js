@@ -428,7 +428,7 @@ function ensureWelcome(){
   if(CFG.welcomed)return true;
   CFG.welcomed=true;saveCfg();
   setState("greeting",1800);
-  addMsg("bot",L("أهلا بيك، أنا أوربي، مساعدك الذكي في أوربيتا. أقدر أشرح لك أي تجربة من تجارب المختبر، وأقولك هدفها وخطواتها وقانونها من نظريتها، وأدلك على الأدوات والكورسات والجواهر والشهادات. جرّب تسألني: قانون أوم بيقول إيه؟ أو المسني فوق عشان أتفاعل معاك.","Welcome, I am Orbi, your smart assistant in Orbita. I can explain any lab experiment, its aim, its steps and its law from its own theory, and guide you to the instruments, courses, gems and certificates. Try asking: what does Ohm's law say? Or tap me above and I will react."));
+  addMsg("bot",L("أهلا بيك، أنا أوربي. اسألني عن أي تجربة أو قانون أو نتيجة، وأشرح لك على قد ما تحتاج.","Welcome, I am Orbi. Ask me about any experiment, law or result, and I will explain as much as you need."));
   renderChips();
   return true;
 }
@@ -3244,12 +3244,19 @@ function placeFab(){
 }
 function updateFab(){
   if(!fab)return;
-  var scr=(typeof currentScreen!=="undefined")?currentScreen:"";
-  var auth=document.body.classList.contains("auth");
-  var hide=!CFG.fab||auth||panelOpen||scr==="scr-settings"||scr==="scr-progress"||scr==="scr-orbi"||scr==="scr-login"||scr==="";
+  /* Mohamed: the floating Orbi circle is ALWAYS there — every
+     screen, the lab step included. It steps aside only while
+     Orbi's own panel is open and during a locked experiment
+     exam (the standing exam-integrity rule). */
+  var exT=document.getElementById("orbExamTimer");
+  var exam=!!(exT&&exT.style.display!=="none"&&exT.textContent);
+  var hide=panelOpen||exam;
   fab.style.display=hide?"none":"block";
   if(!hide)placeFab();
 }
+window.__orbiOpenPanel=function(){try{openPanel();}catch(e){}};
+window.__orbiUpdateFab=updateFab;
+setInterval(updateFab,1500); /* exam lock comes and goes without a screen change */
 (function(){
   if(!fab)return;
   var drag=null,moved=false;

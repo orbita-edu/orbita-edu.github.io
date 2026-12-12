@@ -104,7 +104,8 @@ function graphSVG(d,rows,fit){
  var W=640,H=300,pad=58;
  var xs=d.set,ys=rows.map(function(r){return r.y;});
  var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs);
- var allY=ys.concat(xs.map(function(x){return trueY(d,x,0);}));
+ var allY=ys.slice();
+ if(fit)allY=allY.concat(xs.map(function(x){return fit.slope*f(d.model,x)+fit.inter;}));
  var y0=Math.min.apply(null,allY.concat([0])),y1=Math.max.apply(null,allY);
  if(y1===y0)y1=y0+1;var ym=(y1-y0)*0.12;y0-=ym;y1+=ym;
  function X(x){return pad+(x-x0)/((x1-x0)||1)*(W-pad-24);}
@@ -150,70 +151,103 @@ function open(scr,unit,lesson){
   var amp=Math.max(Math.abs(y)*0.004,Math.pow(10,-decimals(y)));
   return y+scatter(scr+unit+"-"+lesson+"-"+variant+"-"+cur,amp);
  }
+ var tab="table";
  function render(msg){
   var distinct={};rows.forEach(function(r){distinct[r.x]=1;});
   var nd=Object.keys(distinct).length;
   var y=reading();
-  overlay.innerHTML='<div style="max-width:880px;margin:0 auto">'
-   +'<button type="button" id="bbClose" class="btn sm" style="min-height:48px">'
-   +L("رجوع إلى وحدة الكتاب","Back to the book unit")+'</button>'
-   +'<p class="small" style="margin:14px 0 4px;font-weight:800;color:var(--teal-d)">'
-   +L("تجربة داخل الكتاب فقط — ليست من تجارب المنصة الأساسية الـ120",
-       "Book-internal experiment only — not one of the 120 core platform experiments")+'</p>'
-   +'<h2 style="margin:0 0 8px;line-height:1.5">'+esc(EN()?d.tEn:d.tAr)+'</h2>'
-   +'<div class="card" style="padding:16px"><h3 style="margin-top:0">'
-   +L("شرح الدرس","Lesson explanation")+'</h3><p style="line-height:1.95">'
-   +esc(EN()?d.lawEn:d.lawAr)+'</p><p dir="ltr" style="font-family:monospace;font-size:1.05rem;text-align:center">'
-   +esc(d.formula)+'</p><p class="small">'
-   +L("اضبط القيمة بنفسك، اقرأ العداد، واكتب القراءة بنفسك عند ست درجات مختلفة على الأقل، ثم استخرج القيمة المخفية من الرسم.",
-       "Set the value yourself, read the instrument, type the reading yourself at six or more distinct settings, then extract the hidden quantity from the graph.")
-   +'</p></div>'
-   +'<div style="margin:14px 0">'+sceneSVG(d,cur,y)+'</div>'
-   +'<div class="card" style="padding:16px"><h3 style="margin-top:0">'
-   +L("منضدة التجربة","Experiment bench")+'</h3>'
-   +'<p><b>'+esc(EN()?d.xEn:d.xAr)+'</b> ('+esc(d.xu)+')</p>'
-   +'<div style="display:flex;flex-wrap:wrap;gap:8px">'
-   +d.set.map(function(v){return '<button type="button" class="btn sm" data-bb-set="'+v+'" style="min-height:48px;min-width:64px;'
-     +(v===cur?'outline:3px solid var(--teal)':'')+'">'+v+'</button>';}).join("")
-   +'</div><p style="margin:14px 0 6px"><b>'+L("العينة","Sample")+'</b></p>'
-   +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
-   +[0,1,2].map(function(v){return '<button type="button" class="btn sm" data-bb-var="'+v+'" style="min-height:48px;'
-     +(v===variant?'outline:3px solid var(--teal)':'')+'">'+String.fromCharCode(65+v)+'</button>';}).join("")
-   +'</div><label style="display:block;margin-top:16px;font-weight:800">'
-   +L("اكتب قراءة العداد بنفسك","Type the instrument reading yourself")
-   +' — '+esc(EN()?d.yEn:d.yAr)+' ('+esc(d.yu)+')</label>'
-   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'
-   +'<input id="bbInput" inputmode="decimal" dir="ltr" style="flex:1 1 180px;min-height:52px;font-size:1.1rem;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)">'
-   +'<button type="button" id="bbRecord" class="btn primary" style="min-height:52px">'
-   +L("سجّل القراءة","Record reading")+'</button></div>'
-   +(msg?'<p role="status" style="font-weight:700;line-height:1.8">'+esc(msg)+'</p>':"")
-   +'<p class="small">'+L("درجات مختلفة مسجلة: ","Distinct settings recorded: ")+nd+' / 6</p></div>'
-   +(rows.length?'<div class="card" style="padding:16px;margin-top:14px"><h3 style="margin-top:0">'
-     +L("جدول القياسات","Measurements table")+'</h3><div style="overflow-x:auto"><table class="tt" style="width:100%">'
+  var ix=d.set.indexOf(cur);if(ix<0)ix=0;
+  var accepted=d.a*[1,0.92,1.08][variant];
+  var errPct=fit?Math.abs(fit.slope-accepted)/Math.abs(accepted)*100:null;
+  var grade=fit?Math.max(0,Math.round(100-errPct*4)):null;
+  function tabBtn(id,label){
+   return '<button type="button" data-bb-tab="'+id+'" class="btn sm" style="min-height:50px;flex:1;'
+    +(tab===id?'background:var(--teal);color:#fff;border-color:var(--teal);font-weight:800':'')+'">'+label+'</button>';
+  }
+  var panel="";
+  if(tab==="table"){
+   panel=rows.length
+    ?'<div style="overflow-x:auto"><table class="tt" style="width:100%">'
      +'<thead><tr><th>#</th><th>'+esc(EN()?d.xEn:d.xAr)+' ('+esc(d.xu)+')</th><th>'
      +esc(EN()?d.yEn:d.yAr)+' ('+esc(d.yu)+')</th><th></th></tr></thead><tbody>'
      +rows.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td dir="ltr">'+r.x+'</td><td dir="ltr">'+fmt(r.y)
        +'</td><td><button type="button" data-bb-del="'+i+'" class="btn sm" style="min-height:44px">'
        +L("حذف","Delete")+'</button></td></tr>';}).join("")
-     +'</tbody></table></div><h3>'+L("الرسم","Graph")+'</h3>'+graphSVG(d,rows,fit)+'</div>':"")
-   +'<div class="card" style="padding:16px;margin-top:14px"><h3 style="margin-top:0">'
-   +L("الاستخراج","Extraction")+'</h3>'
-   +(fit?'<p style="line-height:1.95"><b>'+esc(EN()?d.extEn:d.extAr)+'</b> = <span dir="ltr">'
-     +fmt(fit.slope)+'</span> · '+L("القيمة المقبولة لهذه العينة: ","Accepted value for this sample: ")
-     +'<span dir="ltr">'+fmt(d.a*[1,0.92,1.08][variant])+'</span> · '
-     +L("الخطأ: ","Error: ")+'<span dir="ltr">'
-     +(Math.abs(fit.slope-d.a*[1,0.92,1.08][variant])/Math.abs(d.a*[1,0.92,1.08][variant])*100).toFixed(2)
-     +'%</span></p><p style="line-height:1.95">'+esc(EN()?d.lawEn:d.lawAr)+' '
-     +L("الميل جاء من قراءاتك أنت، لا من قيمة معلنة قبل القياس.",
-         "The slope came from your own readings, not from a value announced before measurement.")+'</p>'
-     :'<p class="small">'+L("يفتح الاستخراج بعد ست درجات مختلفة.","Extraction opens after six distinct settings.")+'</p>')
-   +'<button type="button" id="bbExtract" class="btn primary" style="min-height:52px" '+(nd>=6?"":"disabled")+'>'
-   +L("استخرج من الرسم","Extract from the graph")+'</button></div></div>';
+     +'</tbody></table></div>'
+    :'<p class="small">'+L("لسه مفيش قراءات. اضبط الدرجة، اقرأ العداد، واكتب قراءتك وسجّلها.",
+        "No readings yet. Set a setting, read the instrument, type and record it.")+'</p>';
+  }else if(tab==="graph"){
+   panel=rows.length?graphSVG(d,rows,fit)
+    :'<p class="small">'+L("الرسم يظهر مع أول قراءة مسجلة.","The graph appears with your first recorded reading.")+'</p>';
+  }else{
+   panel=(fit
+    ?'<p style="line-height:1.9"><b>'+esc(EN()?d.extEn:d.extAr)+'</b> = <span dir="ltr">'
+     +fmt(fit.slope)+'</span></p>'
+     +'<p style="line-height:1.9">'+L("القيمة المقبولة لهذه العينة: ","Accepted value for this sample: ")
+     +'<span dir="ltr">'+fmt(accepted)+'</span> · '+L("الخطأ: ","Error: ")
+     +'<span dir="ltr">'+errPct.toFixed(2)+'%</span> · '
+     +L("درجتك: ","Your grade: ")+'<b dir="ltr">'+grade+' / 100</b></p>'
+     +'<p class="small" style="line-height:1.8">'+esc(EN()?d.lawEn:d.lawAr)+' '
+     +L("الميل جاء من قراءاتك أنت. اسأل أوربي لو عايز شرح أعمق.",
+         "The slope came from your own readings. Ask Orbi for a deeper explanation.")+'</p>'
+    :'<p class="small">'+L("يفتح الاستخراج بعد ست درجات مختلفة. المسجلة الآن: ",
+        "Extraction opens after six distinct settings. Recorded now: ")+nd+' / 6</p>')
+    +'<button type="button" id="bbExtract" class="btn primary" style="min-height:52px" '+(nd>=6?"":"disabled")+'>'
+    +L("استخرج من الرسم","Extract from the graph")+'</button>';
+  }
+  overlay.innerHTML='<div style="max-width:920px;margin:0 auto">'
+   +'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'
+   +'<button type="button" id="bbClose" class="btn sm" style="min-height:48px">'
+   +L("رجوع","Back")+'</button>'
+   +'<span class="chip">'+L("تجربة داخل الكتاب","Book experiment")+'</span>'
+   +'<span style="margin-inline-start:auto;display:flex;gap:6px;align-items:center"><b class="small">'
+   +L("العينة","Sample")+'</b>'
+   +[0,1,2].map(function(v){return '<button type="button" class="btn sm" data-bb-var="'+v+'" style="min-height:44px;min-width:44px;'
+     +(v===variant?'outline:3px solid var(--teal);font-weight:800':'')+'">'+String.fromCharCode(65+v)+'</button>';}).join("")
+   +'</span></div>'
+   +'<h2 style="margin:12px 0 4px;line-height:1.45">'+esc(EN()?d.tEn:d.tAr)+'</h2>'
+   +'<p class="small" style="margin:0 0 10px">'+L("الهدف: استخرج ","Goal: extract ")
+   +'<b>'+esc(EN()?d.extEn:d.extAr)+'</b>'
+   +L(" من قراءاتك عند ست درجات مختلفة."," from your readings at six distinct settings.")+'</p>'
+   +'<details class="card" style="padding:0 16px;margin-bottom:12px"><summary style="min-height:50px;display:flex;align-items:center;font-weight:800;cursor:pointer">'
+   +L("شرح الدرس والقانون","Lesson explanation and law")+'</summary>'
+   +'<p style="line-height:1.85">'+esc(EN()?d.lawEn:d.lawAr)+'</p>'
+   +'<p dir="ltr" style="font-family:monospace;font-size:1.05rem;text-align:center">'+esc(d.formula)+'</p></details>'
+   +'<div class="card" style="padding:12px;margin-bottom:12px">'+sceneSVG(d,cur,y)+'</div>'
+   +'<div class="card" style="padding:16px;margin-bottom:12px">'
+   +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">'
+   +'<b>'+esc(EN()?d.xEn:d.xAr)+' ('+esc(d.xu)+')</b>'
+   +'<span dir="ltr" style="font-size:1.25rem;font-weight:800">'+cur+'</span></div>'
+   +'<input id="bbSlider" type="range" min="0" max="'+(d.set.length-1)+'" step="1" value="'+ix+'" '
+   +'aria-label="'+esc(EN()?d.xEn:d.xAr)+'" style="width:100%;min-height:48px;accent-color:var(--teal)">'
+   +'<div style="display:flex;flex-wrap:wrap;gap:8px">'
+   +d.set.map(function(v){return '<button type="button" class="btn sm" data-bb-set="'+v+'" style="min-height:44px;min-width:56px;'
+     +(v===cur?'outline:3px solid var(--teal);font-weight:800':'')+'">'+v+'</button>';}).join("")
+   +'</div>'
+   +'<label style="display:block;margin-top:14px;font-weight:800">'
+   +L("اكتب قراءة العداد بنفسك","Type the instrument reading yourself")
+   +' — '+esc(EN()?d.yEn:d.yAr)+' ('+esc(d.yu)+')</label>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'
+   +'<input id="bbInput" inputmode="decimal" dir="ltr" style="flex:1 1 160px;min-height:52px;font-size:1.1rem;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)">'
+   +'<button type="button" id="bbRecord" class="btn primary" style="min-height:52px">'
+   +L("سجّل القراءة","Record reading")+'</button></div>'
+   +(msg?'<p role="status" style="font-weight:700;line-height:1.8">'+esc(msg)+'</p>':"")
+   +'<p class="small" style="margin-bottom:0">'+L("درجات مختلفة مسجلة: ","Distinct settings recorded: ")+nd+' / 6</p></div>'
+   +'<div style="display:flex;gap:8px;margin-bottom:0">'
+   +tabBtn("table",L("الجدول","Table"))+tabBtn("graph",L("الرسم","Graph"))+tabBtn("extract",L("الاستخراج","Extraction"))
+   +'</div>'
+   +'<div class="card" style="padding:16px;border-top-left-radius:0;border-top-right-radius:0">'+panel+'</div>'
+   +'</div>';
   overlay.querySelector("#bbClose").onclick=close;
+  overlay.querySelectorAll("[data-bb-tab]").forEach(function(b){
+   b.onclick=function(){tab=b.dataset.bbTab;render();};});
   overlay.querySelectorAll("[data-bb-set]").forEach(function(b){
    b.onclick=function(){cur=+b.dataset.bbSet;render();};});
+  var sl=overlay.querySelector("#bbSlider");
+  if(sl)sl.oninput=function(){cur=d.set[+sl.value];render();
+   var s2=overlay.querySelector("#bbSlider");if(s2)s2.focus();};
   overlay.querySelectorAll("[data-bb-var]").forEach(function(b){
-   b.onclick=function(){variant=+b.dataset.bbVar;rows=[];fit=null;render(
+   b.onclick=function(){variant=+b.dataset.bbVar;rows=[];fit=null;tab="table";render(
     L("غيّرت العينة، فبدأ جدول جديد.","Sample changed, so a new table started."));};});
   overlay.querySelectorAll("[data-bb-del]").forEach(function(b){
    b.onclick=function(){rows.splice(+b.dataset.bbDel,1);fit=null;render();};});
@@ -222,12 +256,14 @@ function open(scr,unit,lesson){
    if(!isFinite(v)){render(L("اكتب رقمًا صحيحًا من قراءة العداد.","Type a valid number from the instrument reading."));return;}
    rows=rows.filter(function(r){return r.x!==cur;});
    rows.push({x:cur,y:v});rows.sort(function(a,b){return a.x-b.x;});fit=null;
+   var distinct2={};rows.forEach(function(r){distinct2[r.x]=1;});
+   if(Object.keys(distinct2).length>=6)tab="extract";
    render(L("سجلت قراءتك كما كتبتها عند الدرجة ","Recorded your typed reading at setting ")+cur+".");
   };
   var ex=overlay.querySelector("#bbExtract");
-  if(ex)ex.onclick=function(){fit=regression(d,rows);render();};
-  overlay.scrollTop=0;
+  if(ex)ex.onclick=function(){fit=regression(d,rows);tab="extract";render();};
  }
+
  render();
 }
 function printBook(scr,unit,title,unitTitle){

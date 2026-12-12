@@ -49,12 +49,9 @@ function enhanceUnits(){
         row.type="button";row.className="lesson-row";
         row.textContent=(i+1)+". "+li.textContent;
         var detail=document.createElement("div");detail.className="lesson-detail";
-        detail.innerHTML="<b>"+L("تجربة هذا العنوان داخل الكتاب","This title's book-internal experiment")+"</b><br>"+
-          L("لهذا الدرس منضدته الخاصة وشرحه ومعادلته داخل الكتاب فقط، ولا يحتاج أن يوجد في تجارب المنصة الأساسية.",
-            "This lesson has its own bench, explanation and formula inside the book only; it need not exist among the core platform experiments.")+
-          "<br>"+
+        detail.innerHTML=/* calm: no paragraph wall — bench + Orbi */""+
           '<button type="button" data-book-lesson="'+scrId+":"+unitIx+":"+i+'">'+
-            L("افتح تجربة الدرس ومنضدته","Open the lesson experiment bench")+'</button>'+
+            L("افتح تجربة الدرس","Open the lesson experiment")+'</button>'+
           '<button type="button" data-lesson-orbi="'+li.textContent.replace(/"/g,"")+'">'+
             L("اسأل أوربي عن الدرس","Ask Orbi about this lesson")+'</button>';
         row.onclick=function(){detail.classList.toggle("show");};
