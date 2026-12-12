@@ -128,15 +128,15 @@ function serwaySim(){
 W2.buildSerway=function(){
  W2.bookWorld("scr-serway",{
   title:L("العالم الأول: أساسيات الفيزياء","World 1: Physics Fundamentals"),
-  sub:L("عالم كامل مبني على كتاب Serway & Jewett: وحدات الكتاب مقسمة دروسًا، وتجارب المنصة مربوطة بكل وحدة، وامتحان قصير في نهاية كل وحدة.",
-        "A complete world built on Serway & Jewett: book units divided into lessons, platform experiments tied to each unit, and a short exam per unit."),
+  sub:L("كورس وحدات مختارة من كتاب Serway & Jewett: كل عنوان درس له تجربة خاصة داخل الكتاب، وامتحان قصير يفتح الوحدة التالية.",
+        "Selected units from Serway & Jewett: every lesson title has its own book-internal experiment, and a short exam opens the next unit."),
   cls:"bk-serway",kicker:"Orbita Book World 1",book:"Physics for Scientists and Engineers",
   bookSub:L("أساسيات الفيزياء — ميكانيكا وكهرباء وضوء وفيزياء حديثة","Physics fundamentals — mechanics, electricity, light and modern physics"),
   author:"Raymond A. Serway · John W. Jewett",
   about:L("هذا هو كتاب الأساسيات الذي تبني عليه بقية العوالم: كل عالم لاحق يتعمق في فرع بدأته هنا. اقرأ الوحدة، طبّق في تجاربها، وامتحن نفسك، وستجد أن تجارب المنصة المائة والعشرين ليست قائمة عشوائية بل فصول كتاب حي.",
           "The foundation book for every later world: each following world deepens a branch you start here."),
-  note:L("٨ وحدات · ٣٢ درسًا · تجارب منصة مربوطة بكل وحدة · امتحان قصير لكل وحدة · مختبر تفاعلي للبندول والمقذوف.",
-         "8 units · 32 lessons · linked platform experiments · a short exam per unit · interactive pendulum/projectile lab."),
+  note:L("٨ وحدات مختارة · ٣٢ عنوان درس · ٣٢ تجربة داخل الكتاب · امتحان لكل وحدة · عالم حر في النهاية.",
+         "8 selected units · 32 lesson titles · 32 book-internal experiments · exam per unit · free world at the end."),
   prefix:"sw",units:SERWAY,simHTML:serwaySim(),
   onBuild:function(scr){
     var cv=scr.querySelector("#swCanvas"),ctx=cv.getContext("2d");

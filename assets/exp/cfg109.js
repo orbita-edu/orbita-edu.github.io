@@ -19,9 +19,9 @@ EXPS.push({
  setTitleAr:"مسافة العائق المعلنة على المسطرة",setTitleEn:"Stated obstacle distance on the ruler",
  readTitle:"Echo time",readUnit:"µs",readMin:0,readMax:20000,res:1,scatter:0.003,
  samples:[
-  {key:"a",temp:20,nameAr:"هواء 20°م",nameEn:"Air at 20°C"},
-  {key:"b",temp:30,nameAr:"هواء 30°م",nameEn:"Air at 30°C"},
-  {key:"c",temp:10,nameAr:"هواء 10°م",nameEn:"Air at 10°C"}],
+  {key:"a",temp:20,nameAr:"هواء المنصة أ",nameEn:"Bench air A"},
+  {key:"b",temp:30,nameAr:"هواء المنصة ب",nameEn:"Bench air B"},
+  {key:"c",temp:10,nameAr:"هواء المنصة ج",nameEn:"Bench air C"}],
  trueRead:function(sm,x){var v=331.3+0.606*sm.temp;
    return 2*(x/100)/v*1e6;},
  pt:function(r){return{x:r.x,y:r.read};},

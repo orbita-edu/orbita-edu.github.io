@@ -23,6 +23,7 @@ function orbLogoHydrate(){
     if(q[i].getAttribute("src")!==src)q[i].src=src;
   }
 }
+orbLogoHydrate();
 document.addEventListener("DOMContentLoaded",orbLogoHydrate);
 try{
   new MutationObserver(orbLogoHydrate).observe(document.documentElement,

@@ -2,6 +2,22 @@
 "use strict";
 (function(){
 var W2=window.__ORB_W2,L=W2.L;
+/* Book-internal benches load lazily on first use (s631): 116
+   lesson benches that live only inside their book course and
+   are never registered with the 120 core experiments. */
+window.__ORB_BOOK_PASS=window.__ORB_BOOK_PASS||{};
+window.__ORB_LOAD_BOOK_BENCH=function(){
+  if(window.__ORB_BOOK_BENCH)return Promise.resolve(true);
+  if(window.__orbBookBenchP)return window.__orbBookBenchP;
+  window.__orbBookBenchP=new Promise(function(resolve){
+    var sc=document.createElement("script");
+    sc.src="assets/boot/s631.js";
+    sc.onload=function(){resolve(!!window.__ORB_BOOK_BENCH);};
+    sc.onerror=function(){window.__orbBookBenchP=null;resolve(false);};
+    document.head.appendChild(sc);
+  });
+  return window.__orbBookBenchP;
+};
 function expTitle(n){
   try{var e=(typeof CATALOG!=="undefined")?CATALOG.find(function(x){return x.n===n;}):null;
     if(e)return (typeof LANG!=="undefined"&&LANG==="en"&&typeof EN_T!=="undefined"&&EN_T[n])?EN_T[n]:e.t;}catch(err){}
@@ -42,11 +58,16 @@ function wireQuiz(root,units,prefix){
         if(sel&&+sel.value===q.a)score++;
       });
       var el=root.querySelector('[data-quizscore="'+uid+'"]');
+      var need=Math.ceil(unit.quiz.length*0.75);
+      var passed=score>=need;
       el.textContent=L("نتيجتك: ","Your score: ")+score+" / "+unit.quiz.length+
-        (score===unit.quiz.length
-          ?L(" — أحسنت، الوحدة اكتملت. المهارة المكتسبة: "," — excellent, unit complete. Skill learned: ")+unit.t
-          :L(" — راجع الشرح تحت كل سؤال ثم أعد المحاولة"," — read the explanation under each question, then retry"));
-      if(score===unit.quiz.length){
+        (passed
+          ?L(" — نجحت، والوحدة التالية مفتوحة الآن. المهارة المكتسبة: "," — passed, and the next unit is now open. Skill learned: ")+unit.t
+          :L(" — تحتاج "+need+" على الأقل لفتح الوحدة التالية. راجع الشرح تحت كل سؤال ثم أعد المحاولة",
+              " — you need at least "+need+" to open the next unit. Read the explanation under each question, then retry"));
+      if(passed){
+        window.__ORB_BOOK_PASS[uid]=true;
+        if(window.__ORB_BOOK_GATE_REFRESH)window.__ORB_BOOK_GATE_REFRESH();
         var badge=root.querySelector('[data-unitdone="'+uid+'"]');
         if(badge)badge.textContent=" ✓ "+L("مكتملة","Complete");
       }
@@ -70,18 +91,17 @@ function bookWorld(screenId,cfg){
    '<span>'+L("٤ انتقل للوحدة التالية","4 Next unit")+'</span></div>'+
    '<p class="small">'+cfg.note+'</p>'+
    '<button type="button" class="btn" data-bookpdf="1" style="min-height:48px;margin-top:8px">'+
-   L("نزّل الكتاب كاملًا PDF (نظريات وحداته)","Download the full book PDF (its units' theories)")+'</button></div></div>'+
+   L("نزّل PDF نظريات دروس الكتاب (بدون أسئلة الامتحان)","Download book lesson-theories PDF (no exam questions)")+'</button></div></div>'+
    '<div class="w2-sec"><h3>'+L("وحدات الكتاب","Book units")+'</h3>'+
-   '<p>'+L("كل وحدة مرتبطة بتجارب المنصة نفسها: تقرأ الفكرة من الكتاب، تطبقها بيدك في التجربة، ثم تمتحن نفسك قبل الانتقال.",
-            "Every unit is tied to the platform experiments themselves: read the idea from the book, apply it with your hands, then test yourself before moving on.")+'</p>'+
+   '<p>'+L("كل عنوان درس له تجربته الخاصة داخل هذا الكتاب فقط، بشرحها ومنضدتها، ولا تحتاج أن توجد في أي مكان آخر. اقرأ، طبّق بيدك، ثم اجتز امتحان الوحدة لتفتح التالية.",
+            "Every lesson title has its own experiment inside this book only, with its explanation and bench; it need not exist anywhere else. Read, apply by hand, then pass the unit exam to open the next unit.")+'</p>'+
    cfg.units.map(function(u,i){
-     return '<div class="b-lab" style="margin-bottom:14px"><h4>'+L("الوحدة ","Unit ")+(i+1)+": "+u.t+
+     return '<div class="b-lab" data-unit-card="1" data-book-screen="'+screenId+'" data-unit-index="'+i+'" data-quiz-uid="'+cfg.prefix+i+'" style="margin-bottom:14px"><h4>'+L("الوحدة ","Unit ")+(i+1)+": "+u.t+
        '<span class="unitdone" data-unitdone="'+cfg.prefix+i+'"></span></h4>'+
        '<div class="src">'+u.ch+'</div><p>'+u.read+'</p>'+
        '<ul class="lessons">'+u.lessons.map(function(x){return "<li>"+x+"</li>";}).join("")+'</ul>'+
-       expChips(u.exps)+
        '<button type="button" class="btn" data-chpdf="'+i+'" style="min-height:44px;margin:8px 0">'+
-       L("نزّل فصل الوحدة PDF","Download this chapter PDF")+'</button>'+
+       L("نزّل PDF نظريات دروس الوحدة (بدون الأسئلة)","Download unit lesson-theories PDF (no questions)")+'</button>'+
        quizHTML(cfg.prefix+i,u.quiz)+'</div>';
    }).join("")+'</div>'+
    (cfg.simHTML?('<div class="w2-sec"><h3>'+L("العالم الحر في نهاية الكتاب","The free world at the end of the book")+'</h3>'+
@@ -90,20 +110,14 @@ function bookWorld(screenId,cfg){
      cfg.simHTML+'</div>'):"")+
    '</div>';
   W2.wireBack(scr);wireExps(scr);wireQuiz(scr,cfg.units,cfg.prefix);
-  function pdfOf(nums){
-    try{
-      var seen={},list=[];
-      nums.forEach(function(n){if(seen[n])return;seen[n]=1;
-        var e=(typeof CATALOG!=="undefined")?CATALOG.find(function(x){return x.n===n;}):null;
-        if(e)list.push(e);});
-      if(list.length&&typeof openPrint==="function")openPrint(list);
-    }catch(err){}
-  }
   scr.querySelectorAll("[data-bookpdf]").forEach(function(b){
-    b.onclick=function(){var nums=[];cfg.units.forEach(function(u){nums=nums.concat(u.exps||[]);});pdfOf(nums);};
+    b.onclick=function(){window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
+      if(ok)window.__ORB_BOOK_BENCH.printBook(screenId,null,cfg.book);});};
   });
   scr.querySelectorAll("[data-chpdf]").forEach(function(b){
-    b.onclick=function(){var u=cfg.units[+b.dataset.chpdf];if(u)pdfOf(u.exps||[]);};
+    b.onclick=function(){var i=+b.dataset.chpdf,u=cfg.units[i];
+      window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
+        if(ok)window.__ORB_BOOK_BENCH.printBook(screenId,i,cfg.book,u?u.t:"");});};
   });
   if(cfg.onBuild)cfg.onBuild(scr);
   return scr;

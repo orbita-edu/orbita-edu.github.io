@@ -28,8 +28,8 @@ EXPS.push({
  n:114,lab:"حرارة وخواص المادة",lvl:1,spec:"heat",bookTag:"Cengel · Refrigeration",
  titleAr:"دورة تبريد بضغط البخار عمليًا",
  titleEn:"Vapour-Compression Refrigeration in Practice",
- goalAr:"تشغّل وحدة تبريد: تغيّر حمل التبريد المطلوب سحبه من الحيز البارد على درجات متباعدة وتقرأ قدرة الضاغط الكهربائية على العداد وتكتبها بنفسك. ترسم قدرة الضاغط مقابل حمل التبريد فيخرج مقلوب ميل الخط بمعامل أداء الوحدة COP، وتقارنه بالمقبول لها وبحد كارنو للثلاجة بين حرارتي الحيز والوسط المعلنتين.",
- goalEn:"Run a refrigeration unit: step the cooling load to be removed from the cold space over well-spread values, read the compressor electric power on the meter and type it yourself. Plot compressor power against cooling load so the reciprocal of the slope gives the unit coefficient of performance COP, compared with the accepted value and the Carnot refrigerator limit between the stated cold-space and surroundings temperatures.",
+ goalAr:"تشغّل وحدة تبريد: تغيّر حمل التبريد المطلوب سحبه من الحيز البارد على درجات متباعدة وتقرأ قدرة الضاغط الكهربائية على العداد وتكتبها بنفسك. ترسم قدرة الضاغط مقابل حمل التبريد فيخرج مقلوب ميل الخط بمعامل الأداء الحدي COP عند تغيّر الحمل، وتقارنه بالمقبول لها وبحد كارنو للثلاجة بين حرارتي الحيز والوسط المعلنتين.",
+ goalEn:"Run a refrigeration unit: step the cooling load to be removed from the cold space over well-spread values, read the compressor electric power on the meter and type it yourself. Plot compressor power against cooling load so the reciprocal of the slope gives the marginal COP as load changes, compared with the accepted value and the Carnot refrigerator limit between the stated cold-space and surroundings temperatures.",
  topicsAr:["مكونات دورة ضغط البخار الأربعة","معامل الأداء COP ولماذا يتجاوز واحدًا","حد كارنو للثلاجة","الخنق في صمام التمدد"],
  formula:"COP = \\dfrac{Q_L}{W} \\qquad COP_{Carnot} = \\dfrac{T_L}{T_H-T_L}",
  settings:[1,2,3,4,5,6,7],setShort:"QL",fmtX:function(x){return x.toFixed(1)+" kW";},
@@ -77,7 +77,7 @@ EXPS.push({
    s+=txt(275,300,L("حرارة مطرودة للغرفة","heat rejected to room"),"#ff9a8a",11);
    s+=disp(p,520,250,170,104,"COMPRESSOR · W",st.on?st.read.toFixed(2):"— —","kW · LC 0.01 kW");
    s+=txt(605,140,L(sm.nameAr,sm.nameEn),"#c9d4de",13);
-   s+=txt(605,166,"COP Carnot = 9.9","#9fb0bd",12);
+   s+=txt(605,166,L("حد كارنو يُحسب في الاستخراج","Carnot limit at extraction"),"#9fb0bd",12);
    s+=psuBox(p,st.on);
    return s;
  },

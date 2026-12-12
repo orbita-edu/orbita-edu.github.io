@@ -107,15 +107,15 @@ function hechtSim(){
 W2.buildHecht=function(){
  W2.bookWorld("scr-hecht",{
   title:L("العالم الرابع: البصريات","World 4: Optics"),
-  sub:L("عالم مبني على كتاب Hecht في البصريات: من سنيل والعدسات إلى التداخل والحيود والاستقطاب والليزر، وتجارب البصريات في المنصة مربوطة بفصول الكتاب.",
+  sub:L("كورس وحدات مختارة من كتاب Hecht في البصريات: لكل عنوان درس تجربة خاصة داخل الكتاب، وامتحان يفتح الوحدة التالية.",
         "A world built on Hecht's Optics: from Snell and lenses to interference, diffraction, polarization and lasers."),
   cls:"bk-measure",kicker:"Orbita Book World 4",book:"Optics",
   bookSub:L("البصريات الهندسية والموجية والليزر","Geometrical and wave optics, and lasers"),
   author:"Eugene Hecht",
   about:L("هخت هو مرجع البصريات الأشهر عالميًا، والمنصة غنية بتجارب البصريات المتقدمة: ميكلسون وفابري-بيرو وحلقات نيوتن والمطياف. هنا تجدها مرتبة كفصول كتاب لا كقائمة.",
           "Hecht is the world's best-known optics reference, and the platform is rich in advanced optics experiments, here ordered as book chapters."),
-  note:L("٦ وحدات · ٢٤ درسًا · أكثر من ٢٠ تجربة بصريات مربوطة · مختبر تفاعلي للعدسة والشق المزدوج وقانون مالوس.",
-         "6 units · 24 lessons · 20+ linked optics experiments · interactive lens, double-slit and Malus lab."),
+  note:L("٦ وحدات مختارة · ٢٤ عنوان درس · ٢٤ تجربة داخل الكتاب · امتحان لكل وحدة · عالم حر في النهاية.",
+         "6 selected units · 24 lesson titles · 24 book-internal experiments · exam per unit · free world at the end."),
   prefix:"hc",units:HECHT,simHTML:hechtSim(),
   onBuild:function(scr){
     var cv=scr.querySelector("#hcCanvas"),ctx=cv.getContext("2d");
@@ -308,15 +308,15 @@ function cengelSim(){
 W2.buildCengel=function(){
  W2.bookWorld("scr-cengel",{
   title:L("العالم الخامس: الديناميكا الحرارية","World 5: Thermodynamics"),
-  sub:L("عالم مبني على كتاب Cengel & Boles: من خصائص المواد والقانون الأول إلى كارنو والتبريد، وتجارب الحرارة في المنصة مربوطة بفصوله.",
+  sub:L("كورس وحدات مختارة من كتاب Cengel & Boles: لكل عنوان درس تجربة خاصة داخل الكتاب، وامتحان يفتح الوحدة التالية.",
         "A world built on Cengel & Boles: from properties and the first law to Carnot and refrigeration."),
   cls:"bk-rashid",kicker:"Orbita Book World 5",book:"Thermodynamics: An Engineering Approach",
   bookSub:L("الديناميكا الحرارية بمنهج هندسي تطبيقي","Thermodynamics with an engineering approach"),
   author:"Yunus A. Cengel · Michael A. Boles",
   about:L("جنغل هو الكتاب الذي يتعلم منه مهندسو العالم الديناميكا الحرارية بأمثلة من الحياة. هنا تتحول أمثلته إلى قياسات تجريها بنفسك: حرارة نوعية، كامنة، إشعاع، وتوصيل.",
           "Cengel is how the world's engineers learn thermodynamics, through life examples — here turned into measurements you run yourself."),
-  note:L("٦ وحدات · ٢٤ درسًا · تجارب حرارة مربوطة · مختبر تفاعلي للغاز المثالي وكفاءة كارنو ومعامل أداء التبريد.",
-         "6 units · 24 lessons · linked heat experiments · interactive ideal-gas, Carnot and refrigeration-COP lab."),
+  note:L("٦ وحدات مختارة · ٢٤ عنوان درس · ٢٤ تجربة داخل الكتاب · امتحان لكل وحدة · عالم حر في النهاية.",
+         "6 selected units · 24 lesson titles · 24 book-internal experiments · exam per unit · free world at the end."),
   prefix:"cg",units:CENGEL,simHTML:cengelSim(),
   onBuild:function(scr){
     var cv=scr.querySelector("#cgCanvas"),ctx=cv.getContext("2d");

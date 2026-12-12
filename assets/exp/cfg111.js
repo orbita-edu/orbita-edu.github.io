@@ -27,7 +27,7 @@ function txt(x,y,s,fill,size,anchor){
 EXPS.push({
  n:111,lab:"بصريات",lvl:1,spec:"optics",bookTag:"Hecht · Fibres",
  titleAr:"بصريات الألياف: الفتحة العددية والتوهين",
- titleEn:"Fibre Optics: Numerical Aperture and Attenuation",
+ titleEn:"Fibre Optics: Attenuation at a Stated Numerical Aperture",
  goalAr:"تطلق ليزرًا قدرته المعلنة 10.00 mW داخل ليف بلاستيكي فتحته العددية المعلنة NA = 0.50، وتغيّر طول الليف على درجات متباعدة وتقرأ قدرة الخرج على مقياس القدرة وتكتبها بنفسك. ترسم ln P مقابل الطول L فيخرج خط مستقيم ميله −α·ln10/10، فتستخرج معامل التوهين α = −الميل×10/ln10 بالديسيبل لكل متر، وتقارنه بالمقبول لهذا الليف.",
  goalEn:"Launch a laser of stated power 10.00 mW into a plastic fibre of stated numerical aperture NA = 0.50, step the fibre length over well-spread values, read the output power on the power meter and type it yourself. Plot ln P against length L: the straight line has slope −alpha·ln10/10, so you extract the attenuation coefficient alpha = −slope×10/ln10 in decibels per metre and compare it with the accepted value for this fibre.",
  topicsAr:["الانعكاس الكلي داخل الليف والفتحة العددية","زاوية القبول ومخروط الإطلاق","التوهين بالديسيبل لكل متر","استخراج معامل التوهين من ميل خط"],

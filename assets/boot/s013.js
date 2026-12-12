@@ -888,3 +888,64 @@ Object.assign(DEEP,{
 });
 for(const k in DEEP){if(THEORY[k]){THEORY[k].der=DEEP[k].der;THEORY[k].exp=DEEP[k].exp;}}
 renderTheory("");
+
+/* ===== calm experiment page: goal, enter-lab, everything long
+   folded behind its own arrow (Mohamed, 2026-12-13) ===== */
+(function(){
+  var CHEV='<svg class="thchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  function foldCard(card){
+    if(!card||card.dataset.folded)return;
+    var head=card.querySelector('h2,h3,h4,b,strong');
+    var title=head?head.textContent.trim():'';
+    if(!title)return;
+    card.dataset.folded='1';
+    var det=document.createElement('details');
+    det.className='card acc-card';
+    var sum=document.createElement('summary');
+    sum.className='acc-head';
+    sum.innerHTML='<span></span>'+CHEV;
+    sum.querySelector('span').textContent=title;
+    var body=document.createElement('div');
+    body.className='acc-body';
+    while(card.firstChild)body.appendChild(card.firstChild);
+    if(head&&head.parentNode===body)head.remove();
+    det.appendChild(sum);det.appendChild(body);
+    card.replaceWith(det);
+  }
+  function accordionizeTheory(root){
+    if(!root||root.dataset.accDone)return;
+    var heads=root.querySelectorAll('h3.thsec-h,h3.thlaw');
+    if(!heads.length)return;
+    root.dataset.accDone='1';
+    heads.forEach(function(h){
+      var det=document.createElement('details');
+      det.className='thsec';
+      var sum=document.createElement('summary');
+      sum.innerHTML='<span></span>'+CHEV;
+      sum.querySelector('span').textContent=h.textContent.trim();
+      var body=document.createElement('div');
+      body.className='thsecbody';
+      var n=h.nextSibling;
+      while(n&&!(n.nodeType===1&&/^(H3)$/.test(n.tagName))){var nx=n.nextSibling;body.appendChild(n);n=nx;}
+      det.appendChild(sum);det.appendChild(body);
+      h.replaceWith(det);
+    });
+  }
+  function calmPrep(){
+    var prep=document.getElementById('expPrep');if(!prep)return;
+    prep.querySelectorAll('.c99-card,.dc-card').forEach(function(c){
+      if(!c.classList.contains('prep-goal'))foldCard(c);
+    });
+    var goal=prep.querySelector('.prep-goal'),cta=prep.querySelector('.prep-cta');
+    if(goal&&cta&&goal.nextElementSibling!==cta)goal.after(cta);
+    accordionizeTheory(document.getElementById('theoryBody'));
+  }
+  window.__ORB_CALM_PREP=calmPrep;
+  var prep=document.getElementById('expPrep');
+  if(prep&&window.MutationObserver){
+    var t=null;
+    new MutationObserver(function(){clearTimeout(t);t=setTimeout(calmPrep,60);})
+      .observe(prep,{childList:true,subtree:false});
+  }
+  calmPrep();
+})();

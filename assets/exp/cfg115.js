@@ -28,10 +28,10 @@ EXPS.push({
  n:115,lab:"حرارة وخواص المادة",lvl:1,spec:"heat",bookTag:"Cengel · Radiation",
  titleAr:"انتقال حرارة بالإشعاع: قانون فين",
  titleEn:"Radiation Heat Transfer: Wien's Law",
- goalAr:"تسخّن تجويف جسم أسود إلى درجات متباعدة وتقرأ الطول الموجي لقمة طيف إشعاعه على المطياف وتكتبه بنفسك. ترسم الطول الموجي للقمة مقابل مقلوب الحرارة المطلقة فيخرج ميل الخط بثابت فين، وتقارنه بالقيمة المقبولة 2898 µm·K، وتلاحظ لون التوهج ينتقل من الأحمر إلى الأبيض مع الحرارة.",
- goalEn:"Heat a blackbody cavity to well-spread temperatures, read the peak wavelength of its radiation spectrum on the spectrometer and type it yourself. Plot peak wavelength against reciprocal absolute temperature so the slope gives Wien's constant, compared with the accepted 2898 µm K, watching the glow colour move from red to white with temperature.",
+ goalAr:"تسخّن تجويف جسم أسود إلى درجات متباعدة وتقرأ الطول الموجي لقمة طيف إشعاعه على المطياف وتكتبه بنفسك. ترسم الطول الموجي للقمة مقابل مقلوب الحرارة المطلقة فيخرج ميل الخط بثابت فين، وتقارنه بالقيمة المقبولة بعد الاستخراج، وتلاحظ التوهج من الأحمر إلى البرتقالي فالأصفر المبيض.",
+ goalEn:"Heat a blackbody cavity to well-spread temperatures, read the peak wavelength of its radiation spectrum on the spectrometer and type it yourself. Plot peak wavelength against reciprocal absolute temperature so the slope gives Wien's constant, compared with the accepted value after extraction, watching the glow move from red through orange to yellow-white.",
  topicsAr:["طيف الجسم الأسود وقمته","قانون فين للإزاحة","لون التوهج ودرجة الحرارة","استخراج ثابت فين من ميل خط"],
- formula:"\\lambda_{max}\\,T = b \\qquad b = 2898\\ \\mu m\\cdot K",
+ formula:"\\lambda_{max}\\,T = b",
  settings:[800,1000,1200,1400,1600,1800,2000],setShort:"T",fmtX:function(x){return x+" K";},
  setTitleAr:"حرارة التجويف المطلقة",setTitleEn:"Cavity absolute temperature",
  readTitle:"Peak wavelength",readUnit:"nm",readMin:500,readMax:5000,res:5,scatter:0.003,
@@ -80,7 +80,7 @@ EXPS.push({
    s+=txt(gx+gw/2,gy-12,"SPECTRUM · λ →","#c9d4de",12);
    s+=txt(gx+gw/2,gy+gh+22,st.on?("λmax = "+st.read.toFixed(0)+" nm"):L("المطياف صامت","spectrometer silent"),"#5ef2c0",13);
    s+=disp(p,300,318,280,104,"PEAK · λmax",st.on?st.read.toFixed(0):"— —","nm · LC 5 nm");
-   s+=H.box(p,50,318,220,64,L("أحمر ثم برتقالي ثم أبيض","RED, ORANGE, THEN WHITE"),L("القمة تزحف نحو الأزرق","peak slides toward blue"));
+   s+=H.box(p,50,318,220,64,L("أحمر، برتقالي، أصفر مبيض","RED, ORANGE, YELLOW-WHITE"),L("القمة تزحف نحو الأزرق","peak slides toward blue"));
    s+=psuBox(p,st.on);
    return s;
  },

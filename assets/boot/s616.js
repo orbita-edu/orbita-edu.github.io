@@ -42,6 +42,9 @@ var COMPDEF={
  button:{ar:"زر ضغط",en:"Pushbutton",pins:"d"},ultrasonic:{ar:"حساس مسافة",en:"Ultrasonic",pins:"d"},
  ldr:{ar:"حساس ضوء LDR",en:"LDR sensor",pins:"a"},pot:{ar:"مقاومة متغيرة",en:"Potentiometer",pins:"a"}
 };
+var ARD_QUIZZES=
+[[{q:L("طرف تناظري على 2.5V من مرجع 5V قراءة ADC تقريبًا؟","Analog pin 2.5 V of 5 V ref: ADC about?"),o:[L("255","255"),L("512","512"),L("1023","1023"),L("128","128")],a:1,why:L("نصف المدى يعني نحو 512.","Half scale means about 512.")},{q:L("setup تعمل؟","setup() runs?"),o:[L("كل حلقة","Every loop"),L("مرة واحدة عند البدء","Once at start"),L("عند الضغط فقط","Only on press"),L("أبدًا","Never")],a:1,why:L("setup للتهيئة مرة واحدة.","setup initializes once.")},{q:L("digitalWrite HIGH على Uno يعني تقريبًا؟","digitalWrite HIGH on Uno is about?"),o:[L("0 V","0 V"),L("3.3 V","3.3 V"),L("5 V","5 V"),L("12 V","12 V")],a:2,why:L("منطق Uno خمسة فولت.","Uno logic is 5 V.")},{q:L("pinMode قبل digitalWrite وظيفتها؟","pinMode before digitalWrite does what?"),o:[L("تحدد اتجاه الطرف","Sets pin direction"),L("تزيد الجهد","Raises voltage"),L("توقف الكود","Stops code"),L("تمسح الذاكرة","Clears memory")],a:0,why:L("الطرف يجب أن يعلن خرجًا.","Pin must be declared output.")}],[{q:L("مقاومة سحب لأعلى تجعل الزر المفتوح يقرأ؟","Pull-up makes open button read?"),o:[L("LOW","LOW"),L("HIGH","HIGH"),L("عائمًا","Floating"),L("تناظريًا","Analog")],a:1,why:L("السحب يثبت العقدة عند 5V.","Pull-up holds node at 5 V.")},{q:L("analogWrite بقيمة 255 يعني دورة؟","analogWrite 255 means duty?"),o:[L("0%","0%"),L("50%","50%"),L("100%","100%"),L("25%","25%")],a:2,why:L("255 هو الكامل.","255 is full scale.")},{q:L("مقاومة متغيرة في منتصفها على 5V تعطي ADC؟","Potentiometer mid-way on 5 V gives ADC?"),o:[L("0","0"),L("512 تقريبًا","About 512"),L("1023","1023"),L("255","255")],a:1,why:L("نصف الجهد نصف العدات.","Half voltage, half counts.")},{q:L("analogRead يرجع مدى؟","analogRead returns range?"),o:[L("0–255","0–255"),L("0–1023","0–1023"),L("0–5","0–5"),L("0–100","0–100")],a:1,why:L("ADC عشر بتات.","10-bit ADC.")}],[{q:L("LDR في ضوء أقوى مقاومته؟","LDR in stronger light: resistance?"),o:[L("أكبر","Higher"),L("أصغر","Lower"),L("ثابتة","Constant"),L("لا نهائية","Infinite")],a:1,why:L("حاملات أكثر تعني مقاومة أقل.","More carriers, less resistance.")},{q:L("صدى فوق صوتي 580µs يعني بعدًا تقريبًا؟","580 µs echo means distance about?"),o:[L("1 cm","1 cm"),L("10 cm","10 cm"),L("100 cm","100 cm"),L("580 cm","580 cm")],a:1,why:L("58µs لكل سنتيمتر ذهابًا وعودة.","58 µs per cm round trip.")},{q:L("Serial.begin(9600) تحدد؟","Serial.begin(9600) sets?"),o:[L("سرعة الباود","Baud rate"),L("جهد الطرف","Pin voltage"),L("حجم الذاكرة","Memory size"),L("سرعة المحرك","Motor speed")],a:0,why:L("9600 بت في الثانية.","9600 bits per second.")},{q:L("حساس مسافة يقيس مباشرة؟","Ultrasonic sensor directly measures?"),o:[L("المسافة","Distance"),L("زمن الصدى","Echo time"),L("الحرارة","Temperature"),L("الضوء","Light")],a:1,why:L("المسافة تحسب من الزمن.","Distance is computed from time.")}],[{q:L("نبضة سيرفو 1500µs تعني زاوية تقريبًا؟","1500 µs servo pulse means angle about?"),o:[L("0°","0°"),L("90°","90°"),L("180°","180°"),L("45°","45°")],a:1,why:L("المنتصف بين 1000 و2000.","Midpoint of 1000–2000.")},{q:L("محركان بسرعتين مختلفتين يجعلان الروبوت؟","Two motors at different speeds make robot?"),o:[L("يقف","Stop"),L("يدور نحو الأبطأ","Turn toward slower"),L("يطير","Fly"),L("يستقيم دائمًا","Always straight")],a:1,why:L("القيادة التفاضلية تدير بالفرق.","Differential drive turns by difference.")},{q:L("متتبع خط بانحراف أكبر يحتاج تصحيحًا؟","Larger line offset needs correction?"),o:[L("أصغر","Smaller"),L("أكبر","Larger"),L("صفرًا","Zero"),L("عكسيًا دائمًا","Always reversed")],a:1,why:L("التصحيح يتناسب مع الخطأ.","Correction follows error.")},{q:L("PWM لمحرك DC يتحكم أساسًا في؟","DC motor PWM mainly controls?"),o:[L("المتوسط والسرعة","Average voltage and speed"),L("القطبية فقط","Polarity only"),L("الكتلة","Mass"),L("المقاومة","Resistance")],a:0,why:L("الدورة تحدد متوسط الجهد.","Duty sets average voltage.")}]];
+UNITS.forEach(function(u,i){u.quiz=ARD_QUIZZES[i];});
 W2.buildArduino=function(){
  var scr=W2.makeScreen("scr-arduino");
  scr.innerHTML='<div class="w2-wrap">'+W2.head(
@@ -83,11 +86,19 @@ W2.buildArduino=function(){
  '<span class="small" id="robotOut" dir="ltr"></span></div></div>'+
  '<div class="w2-sec"><h3>'+L("وحدات الكتاب","Book units")+'</h3><div class="b-labs">'+
  UNITS.map(function(u,i){
-   return '<div class="b-lab"><h4>'+L("الوحدة ","Unit ")+(i+1)+": "+u.t+'</h4><div class="src">'+u.src+'</div>'+
+   return '<div class="b-lab" data-unit-card="1" data-book-screen="scr-arduino" data-unit-index="'+i+'" data-quiz-uid="ar'+i+'"><h4>'+L("الوحدة ","Unit ")+(i+1)+": "+u.t+'</h4><div class="src">'+u.src+'</div>'+
     '<ul class="lessons">'+u.lessons.map(function(x){return "<li>"+x+"</li>";}).join("")+'</ul>'+
-    '<button type="button" data-ex="'+u.ex+'">'+L("افتح مثال الوحدة","Open unit example")+'</button></div>';
+    '<button type="button" data-ex="'+u.ex+'">'+L("افتح مثال الوحدة","Open unit example")+'</button>'+
+    '<button type="button" class="btn" data-chpdf="'+i+'" style="min-height:44px;margin:8px 0">'+
+    L("نزّل PDF نظريات دروس الوحدة (بدون الأسئلة)","Download unit lesson-theories PDF (no questions)")+'</button>'+
+    W2.quizHTML("ar"+i,u.quiz)+'</div>';
  }).join("")+'</div></div></div>';
- W2.wireBack(scr);
+ W2.wireBack(scr);W2.wireQuiz(scr,UNITS,"ar");
+ scr.querySelectorAll("[data-chpdf]").forEach(function(b){
+   b.onclick=function(){var i=+b.dataset.chpdf;
+     window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
+       if(ok)window.__ORB_BOOK_BENCH.printBook("scr-arduino",i,"Programming Arduino — Simon Monk",UNITS[i].t);});};
+ });
  /* free world at the very end of the book: units first, then the
     open board, code editor and robot */
  (function(){var wrap=scr.querySelector(".w2-wrap");if(!wrap)return;

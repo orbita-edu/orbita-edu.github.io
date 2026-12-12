@@ -100,7 +100,7 @@ EXPS.push({
      +'<text x="425" y="282" text-anchor="middle" font-size="11" fill="#9fb0bd">'+L(sm.nameAr,sm.nameEn)+'</text></g>';
    s+=H.wire(520,215,560,215);
    s+=disp(p,330,318,250,104,"OUTPUT · Vout",st.on?st.read.toFixed(0):"— —","mV · LC 1 mV");
-   s+=H.box(p,36,318,250,64,L("بطاقة المواصفة","SPECIFICATION CARD"),L("حساسية معلنة في الاستخراج","sensitivity stated at extraction"));
+   s+=H.box(p,36,318,250,64,L("بطاقة المواصفة","SPECIFICATION CARD"),L("S ≥ 1.10 mV/lux · ظلام ≤ 25 mV","S ≥ 1.10 mV/lux · dark ≤ 25 mV"));
    s+=psuBox(p,st.on);
    return s;
  },
@@ -109,7 +109,7 @@ EXPS.push({
    ["ميل خط جهد الخرج ضد الإضاءة، وهو حساسية المنتج","The slope of output voltage against illuminance, the product sensitivity","slope = "+fit.slope.toFixed(3)+" mV/lux"],
    ["مقطع الخط، وهو جهد الظلام عند إضاءة صفر","The intercept, the dark voltage at zero illuminance","Vdark = "+fit.inter.toFixed(0)+" mV"],
    ["التعويض: الحساسية المستخرجة وقرار الإطلاق","Substituting: extracted sensitivity and the launch decision",
-    "S = "+out.value.toFixed(3)+" mV/lux · "+(Math.abs(out.value-out.accepted)/out.accepted<=0.015?"READY TO LAUNCH":"RECALIBRATE")]];},
+    "S = "+out.value.toFixed(3)+" mV/lux · "+(out.value>=1.10&&fit.inter<=25?"READY TO LAUNCH":"RECALIBRATE")]];},
  explainAr:function(out,err,sm){return "عيّرت "+sm.nameAr+" مقابل إضاءات معلنة عند ست درجات مختلفة على الأقل بينها الظلام، وقرأت جهد الخرج وكتبته بنفسك. رسم الجهد ضد الإضاءة أعطى خطًا ميله حساسية المنتج "+out.value.toFixed(3)+" mV/lux ضد مواصفة التصميم "+out.accepted.toFixed(2)+" بنسبة خطأ "+err.toFixed(2)+" بالمئة، ومقطعه جهد الظلام. الدرس الختامي: المنتج قانون فيزيائي مضافًا إليه معايرة ومواصفة وقرار إطلاق بمعيار مقاس، وهو ما بنيته عبر مئة وعشرين تجربة من الكتاب إلى السوق.";},
  explainEn:function(out,err,sm){return "You calibrated "+sm.nameEn.toLowerCase()+" against stated illuminances at six different values at least including darkness, reading and typing the output voltage yourself. Plotting voltage against illuminance gave a line whose slope is product sensitivity "+out.value.toFixed(3)+" mV/lux against the design specification "+out.accepted.toFixed(2)+", an error of "+err.toFixed(2)+" percent, its intercept the dark voltage. The capstone lesson: a product is a physical law plus calibration, a specification and a launch decision by measured criterion, which is what you built across one hundred and twenty experiments from book to market.";},
  reportCols:{x:["الإضاءة E (lux)","Illuminance E (lux)"],read:["جهد الخرج (mV)","Output voltage (mV)"]},

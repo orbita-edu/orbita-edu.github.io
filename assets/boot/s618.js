@@ -40,7 +40,7 @@ var ROADMAP=[
 [108,L("محرك خطوي وتحكم بالموضع","Stepper motor and position control")],
 [109,L("روبوت تجنب عوائق بالموجات فوق الصوتية","Ultrasonic obstacle-avoidance robot")],
 [110,L("معايرة حساس حرارة في حمام مائي","Calibrating a temperature sensor in a water bath")],
-[111,L("بصريات الألياف: الفتحة العددية والتوهين","Fibre optics: numerical aperture and attenuation")],
+[111,L("بصريات الألياف: توهين الليف عند فتحة عددية معلنة","Fibre optics: attenuation at a stated numerical aperture")],
 [112,L("مطيافية الامتصاص وقانون بير-لامبرت","Absorption spectroscopy and Beer–Lambert")],
 [113,L("دورة رانكين ومحطة قوى بخارية","Rankine cycle and steam power plant")],
 [114,L("دورة تبريد بضغط البخار عمليًا","Vapour-compression refrigeration in practice")],
@@ -55,8 +55,8 @@ function buildHub(){
  var scr=W2.makeScreen("scr-worlds");
  scr.innerHTML='<div class="w2-wrap">'+W2.head(
   L("العوالم الافتراضية الخمسة","The Five Virtual Worlds"),
-  L("خمسة عوالم متكاملة، كل عالم مبني على كتاب أصلي عالمي: تقرأ الوحدة، تطبق في تجارب المنصة والمختبرات الموجهة، وتمتحن نفسك — بنفس نظام الكورسات داخل قسم الكورسات.",
-    "Five integrated worlds, each built on a world-class original book: read the unit, apply in experiments and guided labs, and test yourself."),"scr-home")+
+  L("خمسة كورسات كتب مختارة الوحدات: كل وحدة عناوين دروس، ولكل عنوان تجربة خاصة داخل الكتاب بشرح ومنضدة، وامتحان يفتح الوحدة التالية، والعالم الحر في نهاية الكتاب.",
+    "Five book courses with selected units: every unit has lesson titles, every title its own book-internal experiment with explanation and bench, an exam that opens the next unit, and the free world at the end of the book."),"scr-home")+
  '<div class="w2-grid">'+WORLDS.map(function(w){
    return '<button type="button" class="w2-card" data-world="'+w.scr+'">'+
     '<div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>'+
@@ -70,13 +70,13 @@ function buildHub(){
     "Analog and digital meters, multimeter, scope calibration, spectrometer, vernier and micrometer.")+'</p>'+
   '<div class="meta"><span class="w2-chip">'+L("معايرة عملية","Hands-on calibration")+'</span></div></button></div>'+
  '<div class="w2-sec"><h3>'+L("نظام العوالم: من الكتاب إلى الإتقان","The worlds system: from book to mastery")+'</h3>'+
- '<p>'+L("كل عالم مقسم وحدات كتابه الأصلي، وكل وحدة دروس وقراءة مركزة وتجارب منصة مربوطة ومختبر موجه أو امتحان قصير. وأي دكتور عنده كتابه الخاص يستطيع أن يبني عليه عالمًا بنفس النظام: وحدات ودروس وتجارب وامتحانات بهوية أوربيتا.",
-   "Each world is divided into its book's units; every unit has lessons, focused reading, linked experiments and a guided lab or short exam. Any lecturer with their own book can build a world on it in the same system.")+'</p>'+
+ '<p>'+L("كل كورس مقسم وحدات مختارة من كتابه، وكل وحدة عناوين دروس لكل منها تجربة داخل الكتاب فقط، ثم امتحان قصير بشرح للإجابات يفتح الوحدة التالية. تجارب دروس الكتب منفصلة عن تجارب المنصة الأساسية الـ120.",
+   "Each course is divided into selected units from its book; every lesson title has an experiment inside the book only, then a short exam with explained answers opens the next unit. Book lesson experiments are separate from the 120 core platform experiments.")+'</p>'+
  '<div class="flowsteps"><span>'+L("اقرأ الوحدة","Read")+'</span><span class="flowarrow">←</span><span>'+L("طبّق في التجربة","Apply")+'</span><span class="flowarrow">←</span>'+
  '<span>'+L("قِس بنفسك","Measure")+'</span><span class="flowarrow">←</span><span>'+L("امتحن وانتقل","Test and advance")+'</span></div></div>'+
  '<div class="w2-sec"><h3>'+L("خارطة الطريق إلى ١٢٠ تجربة","Roadmap to 120 experiments")+'</h3>'+
- '<p>'+L("تجارب المنصة المائة الحالية مربوطة بوحدات الكتب الخمسة، وهذه العشرون التالية تكملها إلى ١٢٠ تجربة موزعة على العوالم بحسب التخصص.",
-   "The current 100 experiments are tied to the five books' units; these next twenty complete them to 120, distributed by specialty.")+'</p>'+
+ '<p>'+L("تجارب المنصة الأساسية 120 تجربة كاملة، منها 101 إلى 120 في البطاقات تحت. وهي منفصلة عن تجارب عناوين دروس الكتب الداخلية.",
+   "The core platform catalogue is 120 experiments, including 101 to 120 in the cards below. It is separate from the book-internal lesson-title experiments.")+'</p>'+
  '<div class="w2-road">'+ROADMAP.map(function(r){
    return '<div><b>'+L("تجربة ","Experiment ")+r[0]+'</b><br>'+r[1]+'</div>';}).join("")+'</div></div></div>';
  W2.wireBack(scr);

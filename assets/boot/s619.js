@@ -3,12 +3,36 @@
 (function(){
 var W2=window.__ORB_W2,L=W2.L;
 /* ===== 1) Units: click to open, every lesson with its experiment + explanation ===== */
+function bookGateRefresh(){
+  ["scr-serway","scr-hecht","scr-cengel","scr-floyd","scr-arduino"].forEach(function(id){
+    var cards=Array.from(document.querySelectorAll("#"+id+" [data-unit-card]"));
+    cards.forEach(function(card,i){
+      var prev=cards[i-1];
+      var locked=i>0&&!(prev&&window.__ORB_BOOK_PASS&&
+        window.__ORB_BOOK_PASS[prev.dataset.quizUid]);
+      card.classList.toggle("unit-locked",locked);
+      var btn=card.querySelector(".unit-toggle");
+      if(btn){btn.disabled=locked;btn.setAttribute("aria-disabled",locked?"true":"false");}
+      var note=card.querySelector(".unit-lock-note");
+      if(locked&&!note){
+        note=document.createElement("p");note.className="unit-lock-note small";
+        note.textContent=L("مقفلة: اجتز امتحان الوحدة السابقة بنسبة 75% على الأقل لتفتح هذه الوحدة.",
+          "Locked: pass the previous unit exam with at least 75% to open this unit.");
+        card.appendChild(note);
+      }else if(!locked&&note)note.remove();
+      if(locked)card.classList.remove("unit-open");
+    });
+  });
+}
+window.__ORB_BOOK_GATE_REFRESH=bookGateRefresh;
 function enhanceUnits(){
-  document.querySelectorAll("#scr-serway .b-lab,#scr-hecht .b-lab,#scr-cengel .b-lab,#scr-floyd .b-lab")
+  document.querySelectorAll("#scr-serway [data-unit-card],#scr-hecht [data-unit-card],#scr-cengel [data-unit-card],#scr-floyd [data-unit-card],#scr-arduino [data-unit-card]")
   .forEach(function(card){
     if(card.dataset.unitEnhanced)return;
     var h4=card.querySelector("h4");if(!h4)return;
     card.dataset.unitEnhanced="1";
+    var scrId=card.dataset.bookScreen||card.closest(".screen").id;
+    var unitIx=+card.dataset.unitIndex||0;
     var body=document.createElement("div");body.className="unit-body";
     while(h4.nextSibling)body.appendChild(h4.nextSibling);
     card.appendChild(body);
@@ -16,10 +40,8 @@ function enhanceUnits(){
     btn.type="button";btn.className="unit-toggle";
     btn.innerHTML='<span>'+h4.innerHTML+'</span><span class="chev">▾</span>';
     card.replaceChild(btn,h4);
-    btn.onclick=function(){card.classList.toggle("unit-open");};
-    /* lessons -> rows with detail */
+    btn.onclick=function(){if(!btn.disabled)card.classList.toggle("unit-open");};
     var ul=body.querySelector("ul.lessons");
-    var expBtns=Array.from(body.querySelectorAll("[data-openexp]"));
     if(ul){
       var wrap=document.createElement("div");
       Array.from(ul.querySelectorAll("li")).forEach(function(li,i){
@@ -27,27 +49,27 @@ function enhanceUnits(){
         row.type="button";row.className="lesson-row";
         row.textContent=(i+1)+". "+li.textContent;
         var detail=document.createElement("div");detail.className="lesson-detail";
-        var expBtn=expBtns.length?expBtns[i%expBtns.length]:null;
-        var goal="";
-        if(expBtn){
-          var n=+expBtn.dataset.openexp;
-          try{var e=(typeof CATALOG!=="undefined")?CATALOG.find(function(x){return x.n===n;}):null;
-            if(e)goal=(typeof LANG!=="undefined"&&LANG==="en"&&typeof EN_G!=="undefined"&&EN_G[n])?EN_G[n]:e.goal;}catch(err){}
-        }
-        detail.innerHTML="<b>"+L("شرح الدرس وتطبيقه","Lesson explanation and application")+"</b><br>"+
-          (goal||L("طبّق هذا الدرس في مختبر الوحدة على المنضدة، ثم امتحن نفسك في نهاية الوحدة.",
-                   "Apply this lesson in the unit lab on the bench, then test yourself at the end of the unit."))+
+        detail.innerHTML="<b>"+L("تجربة هذا العنوان داخل الكتاب","This title's book-internal experiment")+"</b><br>"+
+          L("لهذا الدرس منضدته الخاصة وشرحه ومعادلته داخل الكتاب فقط، ولا يحتاج أن يوجد في تجارب المنصة الأساسية.",
+            "This lesson has its own bench, explanation and formula inside the book only; it need not exist among the core platform experiments.")+
           "<br>"+
-          (expBtn?'<button type="button" data-lesson-exp="'+expBtn.dataset.openexp+'">'+
-            L("افتح التجربة المرتبطة","Open the linked experiment")+'</button>':"")+
+          '<button type="button" data-book-lesson="'+scrId+":"+unitIx+":"+i+'">'+
+            L("افتح تجربة الدرس ومنضدته","Open the lesson experiment bench")+'</button>'+
           '<button type="button" data-lesson-orbi="'+li.textContent.replace(/"/g,"")+'">'+
             L("اسأل أوربي عن الدرس","Ask Orbi about this lesson")+'</button>';
         row.onclick=function(){detail.classList.toggle("show");};
         wrap.appendChild(row);wrap.appendChild(detail);
       });
       ul.replaceWith(wrap);
-      wrap.querySelectorAll("[data-lesson-exp]").forEach(function(b){
-        b.onclick=function(){if(typeof openExp==="function")openExp(+b.dataset.lessonExp);};});
+      wrap.querySelectorAll("[data-book-lesson]").forEach(function(b){
+        b.onclick=function(){
+          var parts=b.dataset.bookLesson.split(":");
+          b.disabled=true;
+          window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
+            b.disabled=false;
+            if(ok)window.__ORB_BOOK_BENCH.open(parts[0],+parts[1],+parts[2]);
+          });
+        };});
       wrap.querySelectorAll("[data-lesson-orbi]").forEach(function(b){
         b.onclick=function(){
           var fab=document.getElementById("orbiFab");
@@ -58,11 +80,11 @@ function enhanceUnits(){
         };});
     }
   });
-  /* open first unit of each book world */
-  ["scr-serway","scr-hecht","scr-cengel","scr-floyd"].forEach(function(id){
-    var first=document.querySelector("#"+id+" .b-lab");
+  ["scr-serway","scr-hecht","scr-cengel","scr-floyd","scr-arduino"].forEach(function(id){
+    var first=document.querySelector("#"+id+" [data-unit-card]");
     if(first)first.classList.add("unit-open");
   });
+  bookGateRefresh();
 }
 /* ===== 2) Free Virtual World: design anything, errors + scope ===== */
 function buildFree(){
@@ -327,11 +349,8 @@ function buildChem(){
 /* ===== hub extra cards: free world + chemistry ===== */
 function hubCards(){
   var grid=document.querySelector("#scr-worlds .w2-grid");
-  if(!grid||document.getElementById("hubFreeCard"))return;
-  [["hubFreeCard","scr-free",L("العالم الحر","Free World"),
-    L("صمّم أي دائرة من خيالك: فحص أخطاء لحظي وإشارة أوسيلوسكوب لأي عقدة.",
-      "Design any circuit you imagine: live error checking and oscilloscope signal for any node.")],
-   ["hubChemCard","scr-chem",L("عالم الكيمياء — الأساس","Chemistry World — foundation"),
+  if(!grid||document.getElementById("hubChemCard"))return;
+  [["hubChemCard","scr-chem",L("عالم الكيمياء — الأساس","Chemistry World — foundation"),
     L("تفاعلات ملوّنة وكاشف pH واختبار لهب: بداية توسع أوربيتا لكل العلوم.",
       "Coloured reactions, pH indicator and flame tests: Orbita expanding to all sciences.")]]
   .forEach(function(c){

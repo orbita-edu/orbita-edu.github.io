@@ -183,12 +183,14 @@ function inject(){
          !link.match.some(function(m){return txt.indexOf(m)>=0;}))return;
       card.dataset["deep101_"+linkIdx]="1";
       var body=card.querySelector(".unit-body")||card;
+      var bookExps=link.exps.filter(function(n){return n>=121;});
       var div=document.createElement("div");
       div.innerHTML='<p style="margin:12px 0 6px"><b>'
-        +L("دروس معمّقة وتجارب جديدة في هذه الوحدة","Deep lessons and new experiments in this unit")
+        +L("دروس معمّقة في هذه الوحدة","Deep lessons in this unit")
+        +(bookExps.length?L(" وتجارب كتاب متقدمة"," and advanced book experiments"):"")
         +'</b></p><ul class="lessons">'
         +link.lessons.map(function(x){return "<li>"+L(x[0],x[1])+"</li>";}).join("")
-        +'</ul>'+chips(link.exps);
+        +'</ul>'+(bookExps.length?chips(bookExps):"");
       body.appendChild(div);wire(div);
     });
   });
@@ -201,9 +203,15 @@ function inject(){
     sec.innerHTML='<h3>'+L("تعمّق في هذا العالم","Deepen this world")+'</h3>'
       +DEEP[id].lessons.map(function(x){
         return '<div class="b-lab" style="margin-bottom:12px"><h4>'+L(x[0],x[1])
-          +'</h4><p>'+L(x[2],x[3])+'</p>'+chips([x[4]])+'</div>';
+          +'</h4><p>'+L(x[2],x[3])+'</p>'+(x[4]>=121?chips([x[4]]):"")+'</div>';
       }).join("");
-    wrap.appendChild(sec);wire(sec);
+    /* deep panel goes before the free world: free world stays last */
+    var freeSec=null;
+    wrap.querySelectorAll(".w2-sec").forEach(function(x){
+      if(!freeSec&&(x.textContent||"").indexOf(L("العالم الحر في نهاية الكتاب","The free world at the end of the book"))>=0)freeSec=x;
+    });
+    if(freeSec)wrap.insertBefore(sec,freeSec);else wrap.appendChild(sec);
+    wire(sec);
   });
   /* roadmap: 101-120 built and openable */
   document.querySelectorAll(".w2-road > div").forEach(function(card){
@@ -221,8 +229,8 @@ function inject(){
     if(p.dataset.roadTxt101)return;
     if((p.textContent||"").indexOf("المائة")>=0||(p.textContent||"").indexOf("current 100")>=0){
       p.dataset.roadTxt101="1";
-      p.textContent=L("تجارب المنصة المائة والعشرون مربوطة بوحدات الكتب الخمسة، والتجارب 101 إلى 120 مبنية الآن وتفتح من بطاقاتها تحت، موزعة على العوالم بحسب التخصص.",
-        "The platform's 120 experiments are tied to the five books' units; experiments 101 to 120 are built now and open from their cards below, distributed by specialty.");
+      p.textContent=L("تجارب المنصة الأساسية 120 تجربة مستقلة عن تجارب دروس الكتب الداخلية. بطاقات 101 إلى 120 تحت تفتح تجارب أساسية، أما كل عنوان درس في الكتب فله تجربته الخاصة داخل كتابه.",
+        "The 120 core platform experiments are separate from the book-internal lesson experiments. Cards 101 to 120 below open core experiments, while every book lesson title has its own experiment inside its book.");
     }
   });
 }

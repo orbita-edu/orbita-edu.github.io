@@ -108,7 +108,7 @@ EXPS.push({
      +'<line x1="'+(ox+R*scale)+'" y1="'+oy+'" x2="'+(ox+R*scale)+'" y2="'+(oy+58)+'" stroke="#f0b93e" stroke-width="2" stroke-dasharray="4 3"/>';
    s+=disp(p,356,64,220,100,"RANGE · R",st.on?st.read.toFixed(1):"— —","m · LC 0.1 m");
    s+=txt(180,80,L(sm.nameAr,sm.nameEn),"#c9d4de",13);
-   s+=txt(180,104,L("المدى الفراغي ","vacuum range ")+Rv.toFixed(1)+" m","#9fb0bd",12);
+   s+=txt(180,104,L("المنحنى المتقطع: بلا هواء","dashed curve: no air"),"#9fb0bd",12);
    s+=psuBox(p,st.on);
    return s;
  },
