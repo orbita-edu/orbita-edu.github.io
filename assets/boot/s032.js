@@ -12,6 +12,8 @@ function isOwnerEmail(e){return !!e&&(e.toLowerCase()===OWNER_ADMIN.email||e.toL
 Object.assign(I18N,{
 auth_name:["أوربيتا","Orbita"],
 auth_tag:["مختبر فيزياء وكورسات","Physics lab & courses"],
+auth_welcome:["مرحبًا بك في أوربيتا","Welcome to Orbita"],
+auth_or:["أو","or"],
 auth_tab_in:["تسجيل الدخول","Sign in"],
 auth_tab_new:["إنشاء حساب جديد","Create new account"],
 auth_email:["البريد الإلكتروني","Email"],
