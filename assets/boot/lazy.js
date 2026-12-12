@@ -19,9 +19,9 @@ var MANIFEST={"benchFirst":[54,"labplot",123,124,125,127,161,213,598,604],"bench
 var loaded={},loading={},waiters={};
 function urlOf(it){
   /* version query matches the boot loader: no stale cached layers */
-  if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js?v=20261213c";
+  if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js?v=20261213g";
   if(it.indexOf("http")===0)return it;
-  return "assets/exp/"+it+".js?v=20261213c";
+  return "assets/exp/"+it+".js?v=20261213g";
 }
 function keyOf(it){return typeof it==="number"?"s"+it:it;}
 function isLoaded(items){return items.every(function(it){return loaded[keyOf(it)];});}
@@ -127,7 +127,7 @@ function ensureLabCss(){
   if(labCssP)return labCssP;
   labCssP=new Promise(function(resolve){
     var lk=document.createElement("link");
-    lk.rel="stylesheet";lk.href="assets/boot/lab.css?v=20261213c";
+    lk.rel="stylesheet";lk.href="assets/boot/lab.css?v=20261213g";
     lk.onload=function(){resolve(true);};
     lk.onerror=function(){labCssP=null;resolve(false);};
     document.head.appendChild(lk);
