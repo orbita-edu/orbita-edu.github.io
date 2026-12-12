@@ -36,6 +36,21 @@ html[data-theme="dark"] .lg-l{display:none}html[data-theme="dark"] .lg-d{display
 #bootSplash .bsbar i{display:block;height:100%;width:40%;border-radius:99px;background:#17762e;animation:bslideCrit 1.1s ease-in-out infinite alternate}
 @media (prefers-color-scheme:dark){#bootSplash .bsbar i{background:#63cf74}}
 @keyframes bslideCrit{from{transform:translateX(-60%)}to{transform:translateX(260%)}}
+.ww-rotate{position:absolute;z-index:14;left:50%;transform:translate(-50%,16px);
+  bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  width:min(440px,94vw);padding:16px 18px;text-align:center;opacity:0;pointer-events:none;
+  transition:opacity .24s ease,transform .24s ease;
+  background:var(--ww-glass);border:1px solid rgba(47,212,167,.5);border-radius:20px;
+  -webkit-backdrop-filter:var(--ww-blur);backdrop-filter:var(--ww-blur);
+  box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.ww-rotate.open{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.ww-rotate h3{margin:0 0 6px;font-size:1.05rem;letter-spacing:.01em}
+.ww-rotate p{margin:0 0 14px;color:var(--muted);font-size:var(--type-body);line-height:1.8}
+.ww-rotate .ww-rotate-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ww-rotate button{min-height:50px;padding:10px 22px;border-radius:14px;font:inherit;
+  font-size:var(--type-body);font-weight:700;cursor:pointer}
+.ww-rotate-go{background:var(--teal);border:1px solid var(--teal);color:#fff}
+.ww-rotate-stay{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){#bootSplash .bsbar i{animation:none;width:100%}}
 @media print{#bootSplash{display:none!important}}
 </style>
@@ -3575,6 +3590,36 @@ function completeExp(exp,score,explain){
   fb.scrollIntoView({behavior:"smooth",block:"center"});
 }
 function feedbackBox(){return `<div class="feedback" id="expFeedback"></div>`;}
+/* Shared bench helpers (tabs, power switch, dark panel) restored
+   2026-12-12: a conversion cleanup removed them while mechanics
+   and other benches still call them, which broke room entry. */
+function b15TabsHTML(pfx){
+  return `<div class="b15-tabs"><button type="button" class="b15-tab" data-b15tab="t">${T("جدول القراءات","Readings table")}</button><button type="button" class="b15-tab" data-b15tab="g">${T("الرسم والاستخراج","Graph and extraction")}</button></div><div id="${pfx}PaneT"></div><div id="${pfx}PaneG"></div>`;
+}
+function b15WireTabs(stage,pfx,b){
+  const sync=()=>{
+    stage.querySelectorAll("[data-b15tab]").forEach(t=>t.classList.toggle("on",t.dataset.b15tab===b.tab));
+    const pT=document.getElementById(pfx+"PaneT"),pG=document.getElementById(pfx+"PaneG");
+    if(pT)pT.style.display=b.tab==="t"?"":"none";
+    if(pG)pG.style.display=b.tab==="g"?"":"none";
+  };
+  stage.querySelectorAll("[data-b15tab]").forEach(t=>{t.onclick=()=>{b.tab=t.dataset.b15tab;sync();};});
+  sync();
+  return sync;
+}
+function b15PwrHTML(id,on){
+  return `<button type="button" class="b15-pwr${on?" on":""}" id="${id}" aria-pressed="${on}"><span class="b15-track"><span class="b15-knob"></span></span><span>${on?T("الطاقة: تعمل","Power: ON"):T("الطاقة: مطفأة","Power: OFF")}</span></button>`;
+}
+function b15DarkPanel(label,lcTxt){
+  return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة رقمية مطفأة لأن المصدر مطفأ","A digital panel dark because the source is off")}">
+    <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
+    <text class="ins-num-sm" x="180" y="37" text-anchor="middle">${label}</text>
+    <rect class="dig-screen" x="52" y="48" width="256" height="66" rx="6"/>
+    <text x="180" y="97" text-anchor="middle" style="fill:#33503f;font-size:20px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">OFF</text>
+    <text class="ins-lc" x="180" y="186" text-anchor="middle">${lcTxt}</text>
+  </svg>`;
+}
+
 /* ============ ONE MEASURED-WRAP RULE FOR EVERY SCENE CAPTION ============
    Every caption / givens / data string drawn on a scene — the in-scene
    data band, the scene painters' own top captions, the builders'
@@ -19108,11 +19153,13 @@ function renderLabInstructions(session,resume){
    <h2>${T("تعليمات التجربة","Experiment instructions")}</h2>
    <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
    <h3>${T("كيف تعمل التجربة","How the experiment works")}</h3>
-   <p>${ins.works}</p>
+   <p>${ins.works||ins.aim||""}</p>
    <h3>${T("كيف تتحرك الأشياء وتُشغَّل","How things move and operate")}</h3>
-   <p>${ins.moves}</p>
+   <p>${ins.moves||ins.idea||""}</p>
    <h3>${T("خطوات التنفيذ","What to do, step by step")}</h3>
-   <ol class="lab-steps">${ins.steps.map(s=>`<li>${s}</li>`).join("")}</ol>
+   <ol class="lab-steps">${(ins.steps||[]).map(s=>`<li>${s}</li>`).join("")}</ol>
+   ${ins.extract?`<h3>${T("الاستخراج","Extraction")}</h3><p>${ins.extract}</p>`:""}
+   ${ins.watch?`<h3>${T("انتبه","Watch out")}</h3><p>${ins.watch}</p>`:""}
    <button class="btn primary block" id="labStartBtn" style="min-height:54px">${resume?T("العودة إلى المنصة","Back to the bench"):T("ابدأ التجربة","Start the experiment")}</button>`;
   try{typesetInlineTex(stage);}catch(e){}
   document.getElementById("labStartBtn").onclick=()=>labReturnToBench(session);
@@ -22615,7 +22662,7 @@ function pressDhMm(liq,h){return Math.round(LAB_PRESS.liquids[liq].rho*h/LAB_PRE
    when a perfect learner's worst per-row error and worst
    extracted coefficient error for it stay within 3.0 percent,
    inside the 3.5 percent calibration rule. */
-const LAB_FRIC={g:9.81,added:[0,200,400,600],
+const LAB_FRIC={g:9.81,added:[0,120,240,360,480,600],
   surfaces:{
     wood:{ar:"خشب",en:"Wood",mus:0.45,muk:0.32},
     glass:{ar:"زجاج",en:"Glass",mus:0.25,muk:0.18},
@@ -22632,7 +22679,10 @@ const LAB_FRIC={g:9.81,added:[0,200,400,600],
   RISE:46,SLIDE:110,METER:{X0:52,PPN:26}};
 function fricTrueForces(coeff,massKg){
   const N=massKg*LAB_FRIC.g;
-  return {Fs:Math.round(coeff.mus*N*10)/10,Fk:Math.round(coeff.muk*N*10)/10};
+  /* per-session seeded scatter at the meter's 0.1 N granularity */
+  var scS=(typeof orbScatter==="function")?orbScatter("fr23s:"+coeff.mus+":"+massKg.toFixed(3),0.005):0;
+  var scK=(typeof orbScatter==="function")?orbScatter("fr23k:"+coeff.muk+":"+massKg.toFixed(3),0.005):0;
+  return {Fs:Math.round(coeff.mus*N*(1+scS)*10)/10,Fk:Math.round(coeff.muk*N*(1+scK)*10)/10};
 }
 /* The five jittered pairs a surface can generate: mus within
    0.02 of its textbook value at 0.01 granularity, muk derived
@@ -23291,10 +23341,10 @@ function paintPressData(session){
 
 /* ---------- Exp 22 bench code (moved to labs/exp22.v1.js) ----------
    The free fall bench engine (LAB_FF, ffSceneSVG, buildFFBench,
-   paintFFData) lives in labs/exp22.v1.js (Lab System V2) and is
+   paintFFData) lives in assets/labs/exp22.v1.js (Lab System V2) and is
    loaded on demand by the Lab System V2 loader for experiment
    22 in this file, chained on the Experiment 21 loader, exactly
-   as Experiment 21's bench lives in labs/exp21.v1.js. What stays
+   as Experiment 21's bench lives in assets/labs/exp21.v1.js. What stays
    in this monolith for Experiment 22, and why: the LAB_DEFS[22]
    descriptor above, with its init and instructions (platform
    registry data; its init is self-contained, carrying no LAB_FF
@@ -23356,7 +23406,7 @@ function paintPressData(session){
    labs/exp23.v1.js (Lab System V2) and is loaded on demand
    by the Lab System V2 loader for experiment 23 in this
    file, chained on the Experiment 22 loader, exactly as
-   Experiment 22's bench lives in labs/exp22.v1.js. What stays
+   Experiment 22's bench lives in assets/labs/exp22.v1.js. What stays
    in this monolith for Experiment 23, and why: LAB_FRIC with
    fricTrueForces, fricJitterPairs, fricPairOK and
    FRIC_ADMIT_PCT (the session generator source, read by the
@@ -39670,7 +39720,7 @@ NUMGEN[65]=[
    labs/exp65.v1.js (Lab System V2) and is loaded on demand by
    the Lab System V2 loader for experiment 65 in this file,
    chained on the Experiment 23 loader, exactly as Experiment
-   23's bench lives in labs/exp23.v1.js. What stays in this
+   23's bench lives in assets/labs/exp23.v1.js. What stays in this
    monolith for Experiment 65, and why: the LAB_DEFS[65]
    descriptor below, with its init and instructions (platform
    registry data; its init is self-contained, carrying no
@@ -39850,10 +39900,10 @@ NUMGEN[66]=[
 /* ---------- Exp 66 bench code (moved to labs/exp66.v1.js) ----------
    The compound pendulum bench engine (LAB_CPD, cpT, cpWatchDisp,
    cpXY, cpFit, cpGates, cpTick, CP2, cp2SceneSVG, buildCp2Bench,
-   paintCp2Data) lives in labs/exp66.v1.js (Lab System V2) and is
+   paintCp2Data) lives in assets/labs/exp66.v1.js (Lab System V2) and is
    loaded on demand by the Lab System V2 loader for experiment 66
    in this file, chained on the Experiment 65 loader, exactly as
-   Experiment 65's bench lives in labs/exp65.v1.js. What stays in
+   Experiment 65's bench lives in assets/labs/exp65.v1.js. What stays in
    this monolith for Experiment 66, and why: the LAB_DEFS[66]
    descriptor in the Mechanics Round EC3 block below, with its
    init and instructions (platform registry data; its init is
@@ -41853,8 +41903,11 @@ const LAB_HK={
 function hkK(b,cfg){return cfg==="s1"?b.k1:cfg==="s2"?b.k2:b.k1*b.k2/(b.k1+b.k2);}
 function hkP0(b,cfg){return cfg==="s1"?b.p01:cfg==="s2"?b.p02:b.p0s;}
 function hkLoads(cfg){return cfg==="s1"?LAB_HK.L1:LAB_HK.L2;}
-function hkCfgName(cfg){return cfg==="s1"?T("الزنبرك الأول وحده","Spring 1 alone"):cfg==="s2"?T("الزنبرك الثاني وحده","Spring 2 alone"):T("الزنبركان على التوالي","The two springs in series");}
-function hkXTrue(b,cfg,m){return (m/1000*LAB_HK.G)/hkK(b,cfg)*1000;}
+function hkCfgName(cfg){return cfg==="s1"?"Spring 1 alone":cfg==="s2"?"Spring 2 alone":"Springs in series";}
+function hkXTrue(b,cfg,m){
+  var sc=(typeof orbScatter==="function"&&m>0)?orbScatter("hk70:"+hkK(b,cfg).toFixed(2)+":"+cfg+":"+m,0.004):0;
+  return (m/1000*LAB_HK.G)/hkK(b,cfg)*1000*(1+sc);
+}
 function hkDispX(b){
   const to=hkXTrue(b,b.cfg,b.load);
   if(!b.anim)return to;
@@ -41915,10 +41968,10 @@ function hkSceneSVG(b){
     tray+=`<rect x="288" y="${(238-j*9).toFixed(1)}" width="46" height="7" rx="2.5" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.4"/>`;
   }
   const rest = cfg==="s1"
-    ? `<path d="${hkCoilPath(302,238,282,6)}" fill="none" stroke="var(--teal)" stroke-width="2"/><text class="ins-num-sm" x="302" y="298" text-anchor="middle">${T("الزنبرك الثاني","spring 2")}</text>`
+    ? `<path d="${hkCoilPath(302,238,282,6)}" fill="none" stroke="var(--teal)" stroke-width="2"/><text class="ins-num-sm" x="302" y="298" text-anchor="middle">Spring 2</text>`
     : cfg==="s2"
-    ? `<path d="${hkCoilPath(302,238,282,6)}" fill="none" stroke="var(--ink)" stroke-width="2"/><text class="ins-num-sm" x="302" y="298" text-anchor="middle">${T("الزنبرك الأول","spring 1")}</text>`
-    : `<rect x="282" y="238" width="40" height="44" rx="4" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 3"/><text class="ins-num-sm" x="302" y="264" text-anchor="middle">${T("مقرونان","coupled")}</text>`;
+    ? `<path d="${hkCoilPath(302,238,282,6)}" fill="none" stroke="var(--ink)" stroke-width="2"/><text class="ins-num-sm" x="302" y="298" text-anchor="middle">Spring 1</text>`
+    : `<rect x="282" y="238" width="40" height="44" rx="4" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 3"/><text class="ins-num-sm" x="302" y="264" text-anchor="middle">Coupled</text>`;
   return `<svg viewBox="0 0 360 352" role="img" aria-label="${T("منصة الزنبرك: حامل ثابت بذراع أفقية يتدلى منها زنبرك حلزوني يحمل علّاقة وكتلًا مشقوقة، ومؤشر أحمر يتحرك أمام مسطرة رأسية مدرجة بالملليمتر، وزنبرك ثانٍ قائم على المنصة، وصينية كتل 100 g","The spring bench: a rigid stand with a horizontal arm from which a helical spring hangs carrying a hanger and slotted masses, a red pointer moving in front of a vertical millimetre ruler, a second spring standing on the bench, and a tray of 100 g masses")}">
    <rect x="18" y="26" width="10" height="300" class="ins-metal"/>
    <rect x="18" y="40" width="112" height="10" class="ins-metal"/>
@@ -41945,10 +41998,9 @@ function hkSceneSVG(b){
      ${tray}
      <rect x="282" y="246" width="58" height="7" class="ins-metal"/>
    </g>
-   <text class="ins-num-sm" x="311" y="266" text-anchor="middle">${T("كتل 100 g","100 g masses")}</text>
+   <text class="ins-num-sm" x="311" y="266" text-anchor="middle">100 g masses</text>
    <rect class="b13-bench" x="0" y="335" width="360" height="7"/>
    <rect class="b13-benchfront" x="0" y="342" width="360" height="10"/>
-   <text class="ins-lc" x="180" y="322" text-anchor="middle">${!hkSettled(b)?T("المؤشر يهتز حول موضعه الجديد: انتظر استقراره قبل القراءة","The pointer is oscillating about its new position: wait for it to settle before reading"):b.load===0?T("العلّاقة فارغة: اقرأ موضع الصفر أولًا، ثم علّق الكتل من الصينية واحدة فواحدة","The hanger is empty: read the zero position first, then hang the masses from the tray one by one"):T("المس الصينية لتعليق كتلة أخرى، أو المس العلّاقة لرفع العليا","Touch the tray to hang another mass, or touch the hanger to lift the top one off")}</text>
   </svg>`;
 }
 function hkZoomSVG(b){
@@ -41964,7 +42016,7 @@ function hkZoomSVG(b){
    ${ticks}
    <line x1="6" y1="60" x2="58" y2="60" stroke="var(--red)" stroke-width="2.4"/>
    <polygon points="6,60 14,56 14,64" fill="var(--red)"/>
-   <text class="ins-num-sm" x="104" y="50" text-anchor="middle">${T("المؤشر","pointer")}</text>
+   <text class="ins-num-sm" x="104" y="50" text-anchor="middle">Pointer</text>
    <text class="ins-num-sm" x="104" y="76" text-anchor="middle">1 mm</text>
   </svg>`;
 }
@@ -48823,7 +48875,7 @@ Object.assign(EN_G,{"83":"You measure the focal length f of a convex lens and a 
 "use strict";
 /* =====================================================================
    Lab System V2 loader - Experiment 21 only. The bench code of
-   experiment 21 lives in labs/exp21.v1.js and is fetched on demand
+   experiment 21 lives in assets/labs/exp21.v1.js and is fetched on demand
    the first time a learner enters that lab (startBenchLab is the
    single entry point every lab session flows through, so it is
    wrapped here for experiment 21 alone, chaining on the wrapper
@@ -48836,7 +48888,7 @@ Object.assign(EN_G,{"83":"You measure the focal length f of a convex lens and a 
    course or Orbi path passes through this wrapper's 21 branch.
    ===================================================================== */
 (function(){
-  var SRC="labs/exp21.v1.js";
+  var SRC="assets/labs/exp21.v1.js";
   var state="idle",queue=[],tries=0,pendingExp=null;
   var origStartBenchLab=startBenchLab;
   function stageMsg(html){var st=document.getElementById("expStage");if(st)st.innerHTML=html;}
@@ -48883,7 +48935,7 @@ Object.assign(EN_G,{"83":"You measure the focal length f of a convex lens and a 
 "use strict";
 /* =====================================================================
    Lab System V2 loader - Experiment 22 only. The bench code of
-   experiment 22 lives in labs/exp22.v1.js and is fetched on demand
+   experiment 22 lives in assets/labs/exp22.v1.js and is fetched on demand
    the first time a learner enters that lab (startBenchLab is the
    single entry point every lab session flows through, so it is
    wrapped here for experiment 22 alone, chaining on the wrapper
@@ -48896,7 +48948,7 @@ Object.assign(EN_G,{"83":"You measure the focal length f of a convex lens and a 
    course or Orbi path passes through this wrapper's 22 branch.
    ===================================================================== */
 (function(){
-  var SRC="labs/exp22.v1.js";
+  var SRC="assets/labs/exp22.v1.js";
   var state="idle",queue=[],tries=0,pendingExp=null;
   var origStartBenchLab=startBenchLab;
   function stageMsg(html){var st=document.getElementById("expStage");if(st)st.innerHTML=html;}
@@ -48943,7 +48995,7 @@ Object.assign(EN_G,{"83":"You measure the focal length f of a convex lens and a 
 "use strict";
 /* =====================================================================
    Lab System V2 loader - Experiment 23 only. The bench code of
-   experiment 23 lives in labs/exp23.v1.js and is fetched on demand
+   experiment 23 lives in assets/labs/exp23.v1.js and is fetched on demand
    the first time a learner enters that lab (startBenchLab is the
    single entry point every lab session flows through, so it is
    wrapped here for experiment 23 alone, chaining on the wrapper
@@ -48956,7 +49008,7 @@ Object.assign(EN_G,{"83":"You measure the focal length f of a convex lens and a 
    course or Orbi path passes through this wrapper's 23 branch.
    ===================================================================== */
 (function(){
-  var SRC="labs/exp23.v1.js";
+  var SRC="assets/labs/exp23.v1.js";
   var state="idle",queue=[],tries=0,pendingExp=null;
   var origStartBenchLab=startBenchLab;
   function stageMsg(html){var st=document.getElementById("expStage");if(st)st.innerHTML=html;}
@@ -49003,7 +49055,7 @@ Object.assign(EN_G,{"83":"You measure the focal length f of a convex lens and a 
 "use strict";
 /* =====================================================================
    Lab System V2 loader - Experiment 65 only. The bench code of
-   experiment 65 lives in labs/exp65.v1.js and is fetched on demand
+   experiment 65 lives in assets/labs/exp65.v1.js and is fetched on demand
    the first time a learner enters that lab (startBenchLab is the
    single entry point every lab session flows through, so it is
    wrapped here for experiment 65 alone, chaining on the wrapper
@@ -49016,7 +49068,7 @@ Object.assign(EN_G,{"83":"You measure the focal length f of a convex lens and a 
    course or Orbi path passes through this wrapper's 65 branch.
    ===================================================================== */
 (function(){
-  var SRC="labs/exp65.v1.js";
+  var SRC="assets/labs/exp65.v1.js";
   var state="idle",queue=[],tries=0,pendingExp=null;
   var origStartBenchLab=startBenchLab;
   function stageMsg(html){var st=document.getElementById("expStage");if(st)st.innerHTML=html;}
@@ -49063,7 +49115,7 @@ Object.assign(EN_G,{"83":"You measure the focal length f of a convex lens and a 
 "use strict";
 /* =====================================================================
    Lab System V2 loader - Experiment 66 only. The bench code of
-   experiment 66 lives in labs/exp66.v1.js and is fetched on demand
+   experiment 66 lives in assets/labs/exp66.v1.js and is fetched on demand
    the first time a learner enters that lab (startBenchLab is the
    single entry point every lab session flows through, so it is
    wrapped here for experiment 66 alone, chaining on the wrapper
@@ -49076,7 +49128,7 @@ Object.assign(EN_G,{"83":"You measure the focal length f of a convex lens and a 
    course or Orbi path passes through this wrapper's 66 branch.
    ===================================================================== */
 (function(){
-  var SRC="labs/exp66.v1.js";
+  var SRC="assets/labs/exp66.v1.js";
   var state="idle",queue=[],tries=0,pendingExp=null;
   var origStartBenchLab=startBenchLab;
   function stageMsg(html){var st=document.getElementById("expStage");if(st)st.innerHTML=html;}
@@ -49122,7 +49174,7 @@ Object.assign(EN_G,{"83":"You measure the focal length f of a convex lens and a 
 "use strict";
 /* =====================================================================
    Lab System V2 loader - Experiment 70 only. The bench code of
-   experiment 70 lives in labs/exp70.v1.js and is fetched on demand
+   experiment 70 lives in assets/labs/exp70.v1.js and is fetched on demand
    the first time a learner enters that lab (startBenchLab is the
    single entry point every lab session flows through, so it is
    wrapped here for experiment 70 alone, chaining on the wrapper
@@ -49135,7 +49187,7 @@ Object.assign(EN_G,{"83":"You measure the focal length f of a convex lens and a 
    course or Orbi path passes through this wrapper's 70 branch.
    ===================================================================== */
 (function(){
-  var SRC="labs/exp70.v1.js";
+  var SRC="assets/labs/exp70.v1.js";
   var state="idle",queue=[],tries=0,pendingExp=null;
   var origStartBenchLab=startBenchLab;
   function stageMsg(html){var st=document.getElementById("expStage");if(st)st.innerHTML=html;}
@@ -69910,7 +69962,7 @@ Object.assign(LAB_DEFS,{
    record stamps the pointer position exactly as it stands
    settled on the drawn ruler, rounded to the ruler's own
    1 mm granularity: the standing displayed value. */
-/* Exp 70 bench code (HK2, buildHk2Bench, paintHk2Data) lives in labs/exp70.v1.js (Lab System V2 module split). */
+/* Exp 70 bench code (HK2, buildHk2Bench, paintHk2Data) lives in assets/labs/exp70.v1.js (Lab System V2 module split). */
 Object.assign(LAB_DEFS,{
   70:{
     n:70,kind:"bench",
@@ -91594,7 +91646,7 @@ function refreshRail21(){
   try{
     var ex=exOf21(rows),dist=distinct21(rows);
     var prog=document.getElementById("fs21Prog");
-    if(prog)prog.textContent=TT("قراءات ","Readings ")+NUM(rows.length)+TT(" · أطوال مختلفة "," · distinct lengths ")+NUM(dist)+" / "+NUM(5);
+    if(prog)prog.textContent=TT("قراءات ","Readings ")+NUM(rows.length)+TT(" · أطوال مختلفة "," · distinct lengths ")+NUM(dist)+" / "+NUM(6);
     /* Perf pass, as on the optics rails: the gates card and the
        lengths list are rebuilt only when their inputs actually
        changed (language, finished flag, clamp state, set length,
@@ -92978,7 +93030,7 @@ function refreshRail22(){
   try{
     var ex=exOf22(rows),dist=distinct22(rows);
     var prog=document.getElementById("fs22Prog");
-    if(prog)prog.textContent=TT("قراءات ","Readings ")+NUM(rows.length)+TT(" · ارتفاعات مختلفة "," · distinct heights ")+NUM(dist)+" / "+NUM(5);
+    if(prog)prog.textContent=TT("قراءات ","Readings ")+NUM(rows.length)+TT(" · ارتفاعات مختلفة "," · distinct heights ")+NUM(dist)+" / "+NUM(6);
     /* Perf pass, as on the optics rails: the gates card and the
        lengths list are rebuilt only when their inputs actually
        changed (language, finished flag, clamp state, set length,
@@ -93274,7 +93326,7 @@ function snap22(){
   var swRun=false,swVal=0;
   try{if(s.sw){swRun=!!s.sw.isRunning();swVal=+s.sw.value()||0;}}catch(e){}
   return {s:s,b:b,rows:rows,ex:ex,dist:dist,
-    finished:!!s.finished,magnet:!!b.magnet,L:b.h,
+    finished:!!s.finished,magnet:!!b.magnet,h:b.h,L:b.h,
     swRun:swRun,swVal:swVal,falling:!!b.falling,landed:!!b.landed};
 }
 function gateName22(k){
@@ -94393,7 +94445,7 @@ function refreshRail23(){
   try{
     var ex=exOf23(rows),dist=distinct23(rows);
     var prog=document.getElementById("fs23Prog");
-    if(prog)prog.textContent=TT("صفوف ","Rows ")+NUM(rows.length)+TT(" · كتل مختلفة (الأفضل) "," · distinct masses (best surface) ")+NUM(dist)+" / "+NUM(4);
+    if(prog)prog.textContent=TT("صفوف ","Rows ")+NUM(rows.length)+TT(" · كتل مختلفة (الأفضل) "," · distinct masses (best surface) ")+NUM(dist)+" / "+NUM(6);
     var railSig23=(typeof LANG!=="undefined"?LANG:"")+"|"+(s.finished?1:0)+"|"+b.surf+"|"+b.added+"|"+(b.trayBusy?1:0)+"|"+(b.held?1:0)
       +"|"+rows.map(function(r){return r.surf+","+r.added;}).join(";");
     var gates=document.getElementById("fs23Gates");
@@ -95842,7 +95894,7 @@ function refreshRail65(){
   try{
     var ex=exOf65(s),dist=distinct65(rows);
     var prog=document.getElementById("fs65Prog");
-    if(prog)prog.textContent=TT("صفوف ","Rows ")+NUM(rows.length)+TT(" · كتل مختلفة "," · distinct masses ")+NUM(dist)+" / "+NUM(4)+TT(" · التحقق "," · check ")+(s.check?TT("مسجل","recorded"):TT("غير مسجل","not recorded"));
+    if(prog)prog.textContent=TT("صفوف ","Rows ")+NUM(rows.length)+TT(" · كتل مختلفة "," · distinct masses ")+NUM(dist)+" / "+NUM(5)+TT(" · التحقق "," · check ")+(s.check?TT("مسجل","recorded"):TT("غير مسجل","not recorded"));
     var railSig65=(typeof LANG!=="undefined"?LANG:"")+"|"+(s.finished?1:0)+"|"+b.mode+"|"+b.mass+"|"+b.shelf+"|"+b.phase+"|"+b.watch.state+"|"+(b.watch.lap==null?0:1)+"|"+(s.check?1:0)
       +"|"+rows.map(function(r){return r.m+","+r.t;}).join(";");
     var gates=document.getElementById("fs65Gates");
@@ -97290,7 +97342,7 @@ function refreshRail66(){
   try{
     var ex=exOf66(s),g=gatesOf66(s);
     var prog=document.getElementById("fs66Prog");
-    if(prog)prog.textContent=TT("صفوف ","Rows ")+NUM(rows.length)+TT(" · مواضع مختلفة "," · distinct positions ")+NUM(g.distinct)+" / "+NUM(5)+TT(" · تحت الأدنى "," · below ")+NUM(g.below)+TT(" · فوقه "," · above ")+NUM(g.above);
+    if(prog)prog.textContent=TT("صفوف ","Rows ")+NUM(rows.length)+TT(" · مواضع مختلفة "," · distinct positions ")+NUM(g.distinct)+" / "+NUM(6)+TT(" · تحت الأدنى "," · below ")+NUM(g.below)+TT(" · فوقه "," · above ")+NUM(g.above);
     var railSig66=(typeof LANG!=="undefined"?LANG:"")+"|"+(s.finished?1:0)+"|"+b.phase+"|"+b.hole+"|"+b.watch.state+"|"+(b.stopCount==null?"-":b.stopCount)+"|"+b.count
       +"|"+rows.map(function(r){return r.h+","+r.t;}).join(";");
     var gates=document.getElementById("fs66Gates");
@@ -179236,11 +179288,20 @@ html[dir="ltr"] .ww-title{line-height:var(--lh-tight-en)}
   background:transparent;border:none;box-shadow:none;padding:0;margin:0;overflow:visible}
 .ww-shell .ww-centre .ww-scene{flex:1 1 auto!important;min-height:0!important;min-width:0;
   display:flex;align-items:stretch;justify-content:center;
-  padding:5px 10px;padding-inline-end:102px}
+  padding:5px 10px}
 .ww-shell .ww-centre .ww-scene svg{width:100%!important;height:100%!important;
   display:block;max-height:100%;max-width:100%}
 .ww-scene>*{flex:1 1 auto;min-height:0;min-width:0;width:100%}
 .ww-scene .lab-scene,.ww-scene [id$="Scene"]{flex:1;min-width:0;display:flex}
+.fs23-duo{display:flex;gap:10px;align-items:stretch;width:100%}
+.fs23-duo #fricSceneMain{flex:2.1;min-width:0;display:flex}
+.fs23-duo #fricBalRoom{flex:1;min-width:0;display:flex}
+/* realistic kit materials in the dark room: stands and metal
+   parts read as brushed steel, not hollow outlines */
+.ww-scene .ins-metal,.ww-scene .lab-stand{fill:#7d99a3;stroke:#d7e6e1;stroke-width:1.2}
+.ww-scene .lab-clampblock,.ww-scene .lab-clamparm{fill:#7d99a3;stroke:#d7e6e1}
+.ww-scene .pp-bench{fill:#274b52;stroke:rgba(140,210,198,.35)}
+.ww-scene .b13-bench{fill:#274b52}
 /* current-step pill: lives in the HUD line on desktop, floats
    above the bottom dock cluster on mobile (moved by the layer) */
 .ww-step{flex:0 0 auto;min-height:38px;display:inline-flex;align-items:center;gap:7px;
@@ -179284,11 +179345,20 @@ html[dir="ltr"] .ww-title{line-height:var(--lh-tight-en)}
 /* floating dock: a vertical rail at the inline-end side on
    desktop, so the bench keeps the full viewport height. The
    record action sits on top of the rail, then the tools. */
-.ww-dockbar{position:absolute;z-index:11;top:50%;transform:translateY(-50%);
-  inset-inline-end:12px;width:82px;display:flex;flex-direction:column;gap:2px;padding:8px 6px;
+.ww-dockbar{position:absolute;z-index:11;
+  bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  inset-inline-end:14px;width:min(320px,46vw);display:flex;flex-direction:column;gap:2px;padding:8px;
   background:var(--ww-glass);border:1px solid var(--line);border-radius:20px;
   -webkit-backdrop-filter:var(--ww-blur);backdrop-filter:var(--ww-blur);
   box-shadow:0 18px 44px rgba(0,0,0,.55);max-height:calc(100dvh - 70px);overflow-y:auto}
+/* hamburger-only workspace (Mohamed, 2026-12-12): the tool rail
+   no longer stands permanently; Sample/Table/Graph/Free play/
+   Sound/Orbi live behind the three-lines menu, opened on press.
+   Only the primary Record action floats, so the apparatus owns
+   the room. Tool buttons stay in the DOM as the menu's targets. */
+.ww-tools{display:none!important}
+.ww-dockbar:not(:has(.ww-recrow button)){display:none}
+.ww-dockbar .ww-recrow{padding-bottom:0;margin-bottom:0;border-bottom:none}
 .ww-tools{display:flex;flex-direction:column;gap:2px;width:100%}
 .ww-dockbar .ww-tool{position:relative;flex:0 0 auto;width:100%;min-height:52px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
@@ -179308,7 +179378,7 @@ body.ww-exam .ww-dockbar .ww-tool[data-ww="fp"]{display:none}
 
 /* sample popover: the one shell place for sample switching,
    anchored beside the dock rail */
-.ww-sample-pop{position:absolute;z-index:11;bottom:14px;inset-inline-end:104px;
+.ww-sample-pop{position:absolute;z-index:11;bottom:14px;inset-inline-end:14px;
   transform:translateX(14px);opacity:0;pointer-events:none;
   -webkit-backdrop-filter:var(--ww-blur);backdrop-filter:var(--ww-blur);
   transition:opacity .22s ease,transform .22s ease;
@@ -179329,8 +179399,8 @@ body.ww-exam .ww-dockbar .ww-tool[data-ww="fp"]{display:none}
 
 /* table and graph drawer over the bench */
 .ww-shell .ww-drawer{display:flex;position:absolute;z-index:10;
-  top:60px;bottom:14px;inset-inline-end:104px;
-  width:min(620px,calc(100vw - 130px));
+  top:60px;bottom:14px;inset-inline-end:14px;
+  width:min(620px,calc(100vw - 28px));
   background:var(--ww-glass);border:1px solid var(--line);border-radius:20px;
   -webkit-backdrop-filter:var(--ww-blur);backdrop-filter:var(--ww-blur);
   box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden;flex-direction:column;
@@ -179418,7 +179488,7 @@ html[dir="ltr"] .ww-info-body .feedback{line-height:var(--lh-en)}
 /* Orbi guidance panel, beside the dock rail */
 .ww-shell .ww-orbi-panel{display:none;position:absolute;z-index:11;
   bottom:14px;
-  inset-inline-end:104px;width:min(420px,70vw);max-height:66dvh;overflow-y:auto;
+  inset-inline-end:14px;width:min(420px,calc(100vw - 28px));max-height:66dvh;overflow-y:auto;
   background:var(--ww-glass);border:1px solid rgba(47,212,167,.4);border-radius:20px;
   -webkit-backdrop-filter:var(--ww-blur);backdrop-filter:var(--ww-blur);
   box-shadow:0 22px 54px rgba(0,0,0,.6);padding:16px;gap:12px;align-items:flex-start;flex-wrap:wrap}
@@ -179487,7 +179557,7 @@ html[dir="ltr"] .ww-exam-card p{line-height:var(--lh-en)}
    items and the bench's contextual controls (sample, target,
    stage, mode switches). The scene shows only the apparatus
    and its instruments. */
-.ww-burger{flex:0 0 auto;width:44px;height:44px;border-radius:12px;
+.ww-burger{flex:0 0 auto;width:48px;height:44px;border-radius:12px;
   border:1px solid var(--line);background:var(--ww-glass);color:var(--ink);
   -webkit-backdrop-filter:var(--ww-blur);backdrop-filter:var(--ww-blur);
   cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
@@ -179495,8 +179565,8 @@ html[dir="ltr"] .ww-exam-card p{line-height:var(--lh-en)}
 .ww-burger:hover{border-color:var(--ww-acc)}
 .ww-burger.on{border-color:var(--ww-acc);background:rgba(47,212,167,.16)}
 .ww-burger svg{width:22px;height:22px}
-.ww-menu{position:absolute;z-index:12;top:60px;bottom:14px;inset-inline-end:104px;
-  width:min(340px,calc(100vw - 130px));overflow-y:auto;
+.ww-menu{position:absolute;z-index:12;top:60px;bottom:14px;inset-inline-end:14px;
+  width:min(350px,calc(100vw - 28px));overflow-y:auto;
   background:var(--ww-glass);border:1px solid var(--line);border-radius:20px;
   -webkit-backdrop-filter:var(--ww-blur);backdrop-filter:var(--ww-blur);
   box-shadow:0 24px 60px rgba(0,0,0,.6);padding:14px;
@@ -179590,8 +179660,67 @@ body.ww-exam .ww-dockbar .ww-tool[data-ww="sample"]{opacity:.5}
   .ww-toast{bottom:calc(var(--ww-dock-h,128px) + 66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   .ww-fp-banner{top:auto;bottom:calc(var(--ww-dock-h,128px) + 66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 }
+.ww-shell:has(.ww-drawer.open) .ww-dockbar,.ww-shell:has(.ww-menu.open) .ww-dockbar{visibility:hidden}
+/* custom reading keypad (Mohamed, 2026-12-12): pressing Record
+   on a scale-reading bench opens this pad; the student types
+   the value they read on the instrument themselves. */
+.ww-keypad{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+  padding:14px;background:rgba(3,9,11,.62)}
+.ww-keypad.open{display:flex}
+.ww-kp-card{width:min(340px,94vw);max-height:94dvh;overflow-y:auto;padding:16px;
+  background:var(--ww-glass);border:1px solid rgba(47,212,167,.5);border-radius:20px;
+  -webkit-backdrop-filter:var(--ww-blur);backdrop-filter:var(--ww-blur);
+  box-shadow:0 24px 60px rgba(0,0,0,.65);text-align:center}
+.ww-kp-card h3{margin:0 0 4px;font-size:1.02rem;letter-spacing:.01em}
+.ww-kp-hint{margin:0 0 12px;color:var(--muted);font-size:var(--type-small);line-height:1.8}
+.ww-kp-disp{direction:ltr;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.9rem;font-weight:700;
+  background:#0f1b24;color:#7dd3fc;border:1px solid var(--line);border-radius:14px;
+  padding:10px 14px;margin-bottom:8px;min-height:62px;display:flex;align-items:center;justify-content:center;gap:8px}
+.ww-kp-unit{font-size:1rem;color:var(--muted)}
+.ww-kp-err{display:none;margin:0 0 10px;padding:9px 12px;border-radius:12px;line-height:1.75;
+  background:rgba(255,122,107,.14);border:1px solid rgba(255,122,107,.55);color:#ffb3a7;
+  font-size:var(--type-small);font-weight:600}
+.ww-kp-err.show{display:block}
+.ww-kp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ww-kp-grid button{min-height:54px;border-radius:14px;border:1px solid var(--line);
+  background:rgba(18,38,42,.85);color:var(--ink);font:inherit;font-size:1.25rem;font-weight:700;cursor:pointer}
+.ww-kp-grid button:active{background:rgba(47,212,167,.25)}
+.ww-kp-actions{display:flex;gap:8px;margin-top:10px}
+.ww-kp-actions button{flex:1;min-height:52px;border-radius:14px;font:inherit;
+  font-size:var(--type-body);font-weight:700;cursor:pointer}
+.ww-kp-enter{background:var(--teal);border:1px solid var(--teal);color:#fff}
+.ww-kp-cancel{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+/* mobile landscape workspace (Mohamed, 2026-12-12): short wide
+   screens keep the apparatus large, controls as a slim side
+   panel, record as a corner button, drawer beside not under */
+@media (max-height:540px) and (min-width:600px){
+  .ww-hud{min-height:42px;padding:2px 10px}
+  .ww-centre{padding:0!important;overflow:hidden}
+  .ww-shell .ww-centre .ww-scene{flex:1 1 auto!important;height:100%;padding:2px 8px;padding-inline-start:226px;margin:0}
+  .ww-shell .ww-centre .ww-scene svg{width:100%!important;height:100%!important;max-height:100%}
+  .ww-shell:has(.ww-drawer.open) .ww-toast{top:54px;bottom:auto}
+  .ww-ctlbar{position:absolute;bottom:10px;inset-inline-start:10px;width:206px;
+    max-width:206px;max-height:calc(100dvh - 62px);overflow-y:auto;padding:8px}
+  .ww-step{position:absolute;z-index:7;top:48px;left:50%;transform:translateX(-50%);
+    bottom:auto;max-width:70vw;font-size:.84rem;min-height:34px;padding:4px 12px;
+    background:var(--ww-glass)}
+  .ww-dockbar{inset-inline:auto;inset-inline-end:12px;width:min(280px,38vw);
+    bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .ww-shell .ww-drawer{top:50px;bottom:10px;left:auto;right:auto;inset-inline-end:12px;
+    width:min(620px,72vw);max-height:none;border-radius:20px;transform:translateX(26px)}
+  html[dir="rtl"] .ww-shell .ww-drawer{transform:translateX(-26px)}
+  .ww-shell .ww-drawer.open{transform:translateX(0)}
+  .ww-drawer-body{padding-bottom:16px}
+  .ww-menu{top:50px;bottom:10px}
+  .ww-sample-pop{bottom:10px;inset-inline-end:12px}
+  .ww-shell .ww-orbi-panel{bottom:10px;inset-inline-end:12px;width:min(420px,72vw)}
+  .ww-toast{bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .ww-kp-card{padding:12px}
+  .ww-kp-grid button{min-height:44px;font-size:1.1rem}
+  .ww-kp-disp{font-size:1.5rem;min-height:50px;padding:6px 12px}
+}
 @media (prefers-reduced-motion:reduce){
-  .ww-toast,.ww-sample-pop,.ww-flow-dot,.ww-menu,.ww-burger,
+  .ww-toast,.ww-sample-pop,.ww-flow-dot,.ww-menu,.ww-burger,.ww-rotate,
   .ww-shell .ww-drawer,.ww-shell .ww-scrim,.ww-info,.ww-info-sheet{transition:none}
 }
 </style>
@@ -181377,7 +181506,7 @@ function buildRoom(found){
     prog.setAttribute("role","button");prog.setAttribute("tabindex","0");}
   /* fixed flow dots in the HUD */
   var flow=document.createElement("div");flow.className="ww-flow";
-  flow.setAttribute("aria-label",L("مراحل التجربة","Experiment stages"));
+  flow.setAttribute("aria-label","Experiment stages");
   var flowSteps=FLOW.map(function(f){
     var d=document.createElement("div");d.className="ww-flow-step";
     d.innerHTML='<span class="ww-flow-dot"></span><span class="ww-flow-lab"></span>';
@@ -181417,7 +181546,7 @@ function buildRoom(found){
   sampleBtn.setAttribute("aria-haspopup","true");sampleBtn.setAttribute("aria-expanded","false");
   /* dock bar */
   var dockbar=document.createElement("nav");dockbar.className="ww-dockbar";
-  dockbar.setAttribute("aria-label",L("أدوات مساحة العمل","Workspace tools"));
+  dockbar.setAttribute("aria-label","Record");
   var toolsWrap=document.createElement("div");toolsWrap.className="ww-tools";
   dockbar.appendChild(toolsWrap);
   /* hidden holder for retired shell nodes (instructions button) */
@@ -181475,7 +181604,7 @@ function buildRoom(found){
     tools.orbi.classList.add("ww-tool","ww-orbi");tools.orbi.dataset.ww="orbi";
     var oimg=tools.orbi.querySelector("img");
     if(!oimg){oimg=document.createElement("img");tools.orbi.appendChild(oimg);}
-    oimg.src="assets/orbi-fab.webp";oimg.alt=L("أوربي","Orbi");
+    oimg.src="assets/orbi-fab.webp";oimg.alt="Orbi";
     oimg.width=32;oimg.height=32;
     oimg.classList.add("ww-orbi-img");
     [].slice.call(tools.orbi.childNodes).forEach(function(nd){
@@ -181566,8 +181695,14 @@ function buildRoom(found){
     shell.appendChild(drawer);
   }
   if(scrim){scrim.classList.add("ww-scrim");shell.appendChild(scrim);}
+  var rotate=document.createElement("div");rotate.className="ww-rotate";
+  rotate.setAttribute("role","dialog");rotate.setAttribute("aria-label","Landscape workspace");
+  rotate.innerHTML="<h3>Landscape workspace</h3><p></p>"+
+    '<div class="ww-rotate-btns"><button type="button" class="ww-rotate-go">Rotate</button>'+
+    '<button type="button" class="ww-rotate-stay">Continue</button></div>';
   shell.appendChild(samplePop);
   shell.appendChild(menu);
+  shell.appendChild(rotate);
   shell.appendChild(dockbar);
   shell.appendChild(info);
   shell.appendChild(toastEl);
@@ -181578,7 +181713,7 @@ function buildRoom(found){
     info:info,infoBody:infoBody,samplePop:samplePop,sampleGrid:sampleGrid,
     sampleBtn:sampleBtn,dockbar:dockbar,tools:tools,drawer:drawer,scrim:scrim,
     burger:burger,menu:menu,menuSig:"",
-    toastEl:toastEl,examConfirm:examConfirm,holder:holder,hintEls:hintEls,
+    toastEl:toastEl,examConfirm:examConfirm,holder:holder,hintEls:hintEls,rotate:rotate,
     ctlbar:ctlbar,recrow:recrow,toolsWrap:toolsWrap,sceneEl:sceneEl,hasChips:roomHasChips,
     quietHints:new Set(),dockH:0,
     lastHint:{},lastStep:"",
@@ -181704,6 +181839,12 @@ function buildRoom(found){
     examLock=false;document.body.classList.remove("ww-exam");
     var b=document.getElementById("backToTheoryBtn");if(b)b.click();
   });
+  rotate.querySelector(".ww-rotate-go").addEventListener("click",function(){
+    rotateLandscape(room);
+  });
+  rotate.querySelector(".ww-rotate-stay").addEventListener("click",function(){
+    wwOrient.dismissed=room.n;room.rotate.classList.remove("open");
+  });
   document.addEventListener("keydown",function(e){
     if(cur!==room||e.key!=="Escape")return;
     toggleInfo(room,false);
@@ -181747,14 +181888,16 @@ function menuSigOf(ctrls){
 function renderMenu(room){
   var items=room.menu.querySelector(".ww-menu-items");
   var ctx=room.menu.querySelector(".ww-menu-ctx");
+  /* workspace labels are English in both modes (Mohamed,
+     2026-12-12); guidance sentences stay Arabic in Arabic mode */
   var defs=[
-    ["sample",ICONS.sample,L("العينة","Sample")],
-    ["table",ICONS.table,L("الجدول","Table")],
-    ["graph",ICONS.graph,L("الرسم والاستخراج","Graph and extraction")],
-    ["info",ICONS.info,L("حالة التجربة","Experiment state")],
-    ["fp",ICONS.free,L("لعب حر","Free play")],
-    ["snd",ICONS.sound,L("الصوت","Sound")],
-    ["orbi",ICONS.info,L("أوربي","Orbi")]
+    ["sample",ICONS.sample,"Sample"],
+    ["table",ICONS.table,"Table"],
+    ["graph",ICONS.graph,"Graph and extraction"],
+    ["info",ICONS.info,"Experiment state"],
+    ["fp",ICONS.free,"Free play"],
+    ["snd",ICONS.sound,"Sound"],
+    ["orbi",ICONS.info,"Orbi"]
   ];
   items.innerHTML="";
   defs.forEach(function(d){
@@ -181768,7 +181911,7 @@ function renderMenu(room){
       b.disabled=true;
       var note=document.createElement("span");
       note.className="ww-menu-sub";
-      note.textContent=L("مقفول في الامتحان","Locked in the exam");
+      note.textContent="Locked in the exam";
       b.appendChild(note);
     }
     items.appendChild(b);
@@ -181786,7 +181929,9 @@ function renderMenu(room){
     (c.options||[]).forEach(function(o,oi){
       var b=document.createElement("button");b.type="button";
       b.className="ww-menu-opt"+(o.on?" on":"");
-      b.disabled=!!o.disabled;
+      /* sample-identity controls stay locked in an exam */
+      b.disabled=!!o.disabled||(examLock&&
+        /^(Surface|Spring pair|Sample)$/.test(c.title||""));
       b.setAttribute("data-menu-ctx",ci);
       b.setAttribute("data-menu-opt",oi);
       b.setAttribute("aria-pressed",o.on?"true":"false");
@@ -181802,37 +181947,37 @@ function renderMenu(room){
 function relabel(room){
   var en=EN();
   if(room.exit){
-    room.exit.querySelector("span").textContent=L("خروج","Exit");
-    room.exit.setAttribute("aria-label",L("خروج من المعمل","Exit the lab"));
+    room.exit.querySelector("span").textContent="Exit";
+    room.exit.setAttribute("aria-label","Exit the lab");
   }
   room.flowSteps.forEach(function(d,i){
     d.querySelector(".ww-flow-lab").textContent="";
-    d.setAttribute("aria-label",FLOW[i][en?1:0]);
-    d.setAttribute("title",FLOW[i][en?1:0]);
+    d.setAttribute("aria-label",FLOW[i][1]);
+    d.setAttribute("title",FLOW[i][1]);
   });
-  room.examBadge.textContent=L("امتحان مقفل","Exam locked");
-  setLabel(room.sampleBtn,L("العينة","Sample"));
-  if(room.tools.table)setLabel(room.tools.table,L("الجدول","Table"));
+  room.examBadge.textContent="Exam locked";
+  setLabel(room.sampleBtn,"Sample");
+  if(room.tools.table)setLabel(room.tools.table,"Table");
   if(room.tools.graph){
     var gid=room.tools.graph.id||"";
     setLabel(room.tools.graph,
-      /BtnExtract$/.test(gid)?L("الاستخراج","Extract"):
-      /BtnVerdict$/.test(gid)?L("الحكم","Verdict"):L("الرسم","Graph"));
+      /BtnExtract$/.test(gid)?"Extract":
+      /BtnVerdict$/.test(gid)?"Verdict":"Graph");
   }
   if(room.tools.extra)setLabel(room.tools.extra,room.tools.extra.dataset.wwText||"");
-  if(room.tools.orbi)setLabel(room.tools.orbi,L("أوربي","Orbi"));
-  room.samplePop.querySelector("h3").textContent=L("اختر العينة","Choose the sample");
-  room.burger.setAttribute("aria-label",L("قائمة مساحة العمل","Workspace menu"));
-  room.burger.setAttribute("title",L("القائمة","Menu"));
-  room.menu.querySelector("h3").textContent=L("القائمة","Menu");
-  room.menu.setAttribute("aria-label",L("قائمة مساحة العمل","Workspace menu"));
+  if(room.tools.orbi)setLabel(room.tools.orbi,"Orbi");
+  room.samplePop.querySelector("h3").textContent="Choose the sample";
+  room.burger.setAttribute("aria-label","Workspace menu");
+  room.burger.setAttribute("title","Menu");
+  room.menu.querySelector("h3").textContent="Menu";
+  room.menu.setAttribute("aria-label","Workspace menu");
   if(room.menu.classList.contains("open")){room.menuSig="";renderMenu(room);}
   room.info.querySelector(".ww-info-head b").textContent=
-    L("حالة التجربة","Experiment state");
+    "Experiment state";
   room.info.querySelector(".ww-drawer-close")
-    .setAttribute("aria-label",L("إغلاق","Close"));
+    .setAttribute("aria-label","Close");
   room.step.setAttribute("aria-label",
-    L("الخطوة الحالية، اضغط لعرض حالة التجربة","Current step, tap for experiment state"));
+    "Current step, tap for experiment state");
   var ec=room.examConfirm;
   ec.querySelector("h3").textContent=L("مغادرة الامتحان؟","Leave the exam?");
   ec.querySelector("p").textContent=L(
@@ -181847,14 +181992,14 @@ function relabel(room){
   if(fp){
     var lab=fp.querySelector(".ww-lab")||fp.querySelector("span:last-child");
     var on=document.body.classList.contains("fs"+room.n+"-fp");
-    if(lab)lab.textContent=on?L("إنهاء اللعب الحر","End free play"):L("لعب حر","Free play");
+    if(lab)lab.textContent=on?"End free play":"Free play";
   }
   var snd=room.dockbar.querySelector('[data-ww="snd"]');
   if(snd){
     var slab=snd.querySelector(".ww-lab")||snd.querySelector("span:last-child");
     if(slab)slab.textContent="";
     var off=snd.getAttribute("data-snd")==="off";
-    var st=off?L("الصوت مكتوم","Sound muted"):L("الصوت يعمل","Sound on");
+    var st=off?"Sound muted":"Sound on";
     snd.setAttribute("aria-label",st);snd.setAttribute("title",st);
   }
 }
@@ -181969,7 +182114,7 @@ function compressProg(room){
   var shown=full;
   if(fracs&&fracs.length&&(words.length>3||mobile)){
     var fr=fracs.map(function(f){return f.replace(/\s+/g,"");}).join(" · ");
-    shown=mobile?fr:words[0]+" "+fr;
+    shown=mobile?fr:((words[0]==="صفوف"||words[0]==="قراءات"||words[0]==="Rows")?"Rows":words[0])+" "+fr;
   }
   room.prog.textContent=shown;
   room.progShown=shown;room.progForce=false;
@@ -182014,8 +182159,8 @@ function syncStep(room){
   var phase=phaseOf(room);
   var fp=document.body.classList.contains("fs"+room.n+"-fp");
   var text;
-  if(examLock)text=L("امتحان مقفل","Exam locked");
-  else if(fp)text=L("لعب حر","Free play");
+  if(examLock)text="Exam locked";
+  else if(fp)text="Free play";
   else text=STEP_TEXT[phase][EN()?1:0];
   if(text!==room.lastStep){
     room.lastStep=text;
@@ -182048,10 +182193,170 @@ function syncHints(room){
     toast(t,warn?"warn":good?"good":"",warn?5600:4200);
   });
 }
+/* Mobile landscape (Mohamed, 2026-12-12): entering the workspace
+   on a portrait phone offers rotation to landscape so the whole
+   apparatus fits. Browsers only lock orientation inside fullscreen
+   and only from a user gesture, so the Rotate button requests
+   fullscreen then locks; where that is blocked the prompt itself
+   is the fallback and Continue keeps portrait. Leaving the room
+   unlocks orientation and exits the fullscreen we entered. */
+var wwOrient={locked:false,fs:false,dismissed:null};
+function portraitPhone(){
+  return !!(window.matchMedia&&
+    window.matchMedia("(max-width:767px) and (orientation:portrait)").matches);
+}
+function syncRotate(room){
+  if(!room.rotate)return;
+  var show=portraitPhone()&&wwOrient.dismissed!==room.n;
+  if(show){
+    room.rotate.querySelector("p").textContent=L(
+      "أدر هاتفك أفقيًا لتظهر التجربة كاملة، أو اضغط Rotate.",
+      "Turn your phone sideways so the whole experiment fits, or press Rotate.");
+  }
+  room.rotate.classList.toggle("open",!!show);
+}
+function rotateLandscape(room){
+  var done=function(ok){
+    if(ok){wwOrient.dismissed=room.n;room.rotate.classList.remove("open");}
+    else room.rotate.querySelector("p").textContent=L(
+      "المتصفح منع القفل التلقائي. أدر هاتفك أفقيًا بنفسك لتظهر التجربة كاملة.",
+      "The browser blocked auto-rotation. Turn your phone sideways to see the whole experiment.");
+  };
+  var lock=function(){
+    try{
+      var pr=screen.orientation&&screen.orientation.lock&&
+        screen.orientation.lock("landscape");
+      if(pr&&pr.then)pr.then(function(){wwOrient.locked=true;done(true);},
+                             function(){done(false);});
+      else done(false);
+    }catch(e){done(false);}
+  };
+  try{
+    var el=room.shell;
+    if(el.requestFullscreen&&!document.fullscreenElement){
+      var fp=el.requestFullscreen();
+      wwOrient.fs=true;
+      if(fp&&fp.then)fp.then(lock,function(){done(false);});
+      else lock();
+    }else lock();
+  }catch(e){done(false);}
+}
+function restoreOrientation(){
+  try{
+    if(wwOrient.locked&&screen.orientation&&screen.orientation.unlock)
+      screen.orientation.unlock();
+  }catch(e){}
+  wwOrient.locked=false;
+  try{
+    if(wwOrient.fs&&document.fullscreenElement&&document.exitFullscreen)
+      document.exitFullscreen();
+  }catch(e){}
+  wwOrient.fs=false;wwOrient.dismissed=null;
+}
+/* drawer titles are workspace labels: English in both modes */
+var DRAWER_TITLES={"جدول القراءات":"Readings table","الرسم والاستخراج":"Graph and extraction",
+  "الرسم":"Graph","الاستخراج":"Extraction","الحكم":"Verdict","جدول":"Table"};
+function syncDrawerTitle(room){
+  if(!room.drawer)return;
+  var head=room.drawer.querySelector(".ww-drawer-head");
+  if(!head)return;
+  var walker=document.createTreeWalker(head,NodeFilter.SHOW_TEXT);
+  var nd;
+  while(nd=walker.nextNode()){
+    var t=(nd.textContent||"").trim();
+    if(DRAWER_TITLES[t])nd.textContent=DRAWER_TITLES[t];
+  }
+}
+/* Typed reading entry (Mohamed, 2026-12-12): where a reading
+   is read from a scale, Record opens this custom keypad and
+   the student types the value they read. The typed value is
+   validated against the instrument's standing reading within
+   its granularity tolerance; a wrong entry is rejected by
+   name and the pad stays for another try. Table and graph
+   feed from the typed values. Timer/counter benches keep
+   instrument capture and do not call this. */
+window.orbKeypad=function(opts){
+  var shell=document.querySelector(".ww-shell")||document.body;
+  var old=shell.querySelector(".ww-keypad");if(old)old.remove();
+  var fields=opts.fields||[],ix=0,vals=[];
+  var wrap=document.createElement("div");wrap.className="ww-keypad open";
+  wrap.innerHTML='<div class="ww-kp-card" role="dialog" aria-modal="true">'+
+    '<h3></h3><p class="ww-kp-hint"></p>'+
+    '<div class="ww-kp-disp"><span class="ww-kp-val">—</span><span class="ww-kp-unit"></span></div>'+
+    '<p class="ww-kp-err" role="alert"></p>'+
+    '<div class="ww-kp-grid"></div>'+
+    '<div class="ww-kp-actions"><button type="button" class="ww-kp-cancel">Cancel</button>'+
+    '<button type="button" class="ww-kp-enter">Enter</button></div></div>';
+  shell.appendChild(wrap);
+  var title=wrap.querySelector("h3"),hint=wrap.querySelector(".ww-kp-hint"),
+      valEl=wrap.querySelector(".ww-kp-val"),unitEl=wrap.querySelector(".ww-kp-unit"),
+      errEl=wrap.querySelector(".ww-kp-err"),grid=wrap.querySelector(".ww-kp-grid");
+  var cur="";
+  function show(){
+    var f=fields[ix];
+    title.textContent=f.title+(fields.length>1?"  ("+(ix+1)+"/"+fields.length+")":"");
+    hint.textContent=f.hint||"";
+    unitEl.textContent=f.unit||"";
+    cur="";valEl.textContent="—";errEl.className="ww-kp-err";errEl.textContent="";
+  }
+  function press(k){
+    if(k==="back")cur=cur.slice(0,-1);
+    else if(k==="clear")cur="";
+    else if(k==="."&&cur.indexOf(".")>=0)return;
+    else if(cur.replace(".","").length<7)cur+=k;
+    valEl.textContent=cur||"—";
+  }
+  ["1","2","3","4","5","6","7","8","9",".","0","back"].forEach(function(k){
+    var b=document.createElement("button");b.type="button";
+    b.textContent=k==="back"?"⌫":k;
+    b.setAttribute("aria-label",k==="back"?"Backspace":k);
+    b.addEventListener("click",function(){press(k);});
+    grid.appendChild(b);
+  });
+  function close(){wrap.remove();document.removeEventListener("keydown",onKey,true);}
+  function enter(){
+    var f=fields[ix],v=parseFloat(cur);
+    if(cur===""||isNaN(v)){
+      errEl.textContent=L("اكتب القراءة اللي شايفها على التدريج الأول.",
+        "Type the reading you see on the scale first.");
+      errEl.className="ww-kp-err show";return;
+    }
+    /* A merely wrong-but-plausible reading is recorded as
+       typed and flows into table, graph, extraction and
+       score (Mohamed, 2026-12-12): only impossible entries
+       outside the instrument range are rejected, by name. */
+    if((f.min!=null&&v<f.min)||(f.max!=null&&v>f.max)){
+      errEl.textContent=L(
+        "قراءة مستحيلة على هذا الجهاز: المدى من "+f.min+" إلى "+f.max+" "+(f.unit||"")+". اقرأ التدريج واكتب قيمة داخل مداه.",
+        "Impossible reading on this instrument: its range is "+f.min+" to "+f.max+" "+(f.unit||"")+". Read the scale and type a value inside its range.");
+      errEl.className="ww-kp-err show";
+      if(opts.onReject)opts.onReject(f,v);
+      return;
+    }
+    vals.push(v);ix++;
+    if(ix<fields.length){show();return;}
+    close();
+    if(opts.onDone)opts.onDone(vals);
+  }
+  wrap.querySelector(".ww-kp-enter").addEventListener("click",enter);
+  wrap.querySelector(".ww-kp-cancel").addEventListener("click",function(){
+    close();if(opts.onCancel)opts.onCancel();
+  });
+  function onKey(e){
+    if(!document.body.contains(wrap))return;
+    if(/^[0-9.]$/.test(e.key)){press(e.key);e.preventDefault();}
+    else if(e.key==="Backspace"){press("back");e.preventDefault();}
+    else if(e.key==="Enter"){enter();e.preventDefault();}
+    else if(e.key==="Escape"){close();e.preventDefault();}
+  }
+  document.addEventListener("keydown",onKey,true);
+  show();
+};
 function tick(){
   var found=findShell();
   if(!found){
-    if(cur){cur=null;document.body.classList.remove("ww-on","ww-fp");}
+    if(cur){cur=null;document.body.classList.remove("ww-on","ww-fp");
+      restoreOrientation();}
     return;
   }
   if(!cur||cur.shell!==found.shell){
@@ -182062,6 +182367,8 @@ function tick(){
   }
   syncLateNodes(cur);
   syncStepLayout(cur);
+  syncRotate(cur);
+  syncDrawerTitle(cur);
   var dh=cur.dockbar.offsetHeight;
   if(dh&&dh!==cur.dockH){
     cur.dockH=dh;cur.shell.style.setProperty("--ww-dock-h",dh+"px");
@@ -182150,6 +182457,29 @@ tick();
    ================================================================ */
 (function(){
 window.__orbSeed=window.__orbSeed||1;
+/* Grading rubric (Mohamed, 2026-12-12), one consistent scale
+   for every experiment, calibrated to instrument granularity
+   and reading scatter so a careful student reliably earns
+   full marks: deviation from the true value <=1.5% full
+   marks, then progressive loss, far away loses heavily.
+   Shown in the result breakdown and used in exam mode. */
+window.orbGrade=function(errPct){
+  var e=Math.abs(+errPct||0);
+  if(e<=1.5)return 100;
+  if(e<=2.5)return 95;
+  if(e<=3.5)return 90;
+  if(e<=5)return 80;
+  if(e<=7.5)return 65;
+  if(e<=10)return 50;
+  if(e<=15)return 35;
+  if(e<=25)return 20;
+  return 10;
+};
+window.orbGradeText=function(errPct){
+  var e=Math.abs(+errPct||0);
+  return "Deviation "+e.toFixed(2)+"% · Marks "+window.orbGrade(e)+"/100"+
+    " (full marks within 1.5%, then 95/90/80/65/50/35/20 as deviation grows)";
+};
 window.orbScatter=function(key,amp){
   var h1=2166136261,h2=424243,h3=window.__orbSeed|0;
   var s=String(key);
@@ -182180,6 +182510,16 @@ try{
    plot with, so the axes standing empty are the axes the
    points will land on. */
 var GRAPH_SPEC={
+ /* Mechanics retrofit (2026-12-12): Exp 21, 22, 23, 65, 66, 70
+    empty axes and slope units, same ranges the benches plot. */
+ 21:{prefix:"pd",xAr:"الطول L (m)",xEn:"Length L (m)",yAr:"مربع الزمن الدوري T² (s²)",yEn:"Period squared T² (s²)",xMax:2,yMax:8.5,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"s²/m"},
+ 22:{prefix:"ff",xAr:"مربع الزمن t² (s²)",xEn:"Time squared t² (s²)",yAr:"الارتفاع h (m)",yEn:"Height h (m)",xMax:0.45,yMax:2,xFmt:function(v){return v.toFixed(2);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"m/s²"},
+ 23:{prefix:"fric",xAr:"قوة التماس العمودية N (N)",xEn:"Normal force N (N)",yAr:"قوة الاحتكاك f (N)",yEn:"Friction force f (N)",xMax:12,yMax:8,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:""},
+ 65:{prefix:"fwG",xAr:"عامل الاستجابة 1 + n1/n2",xEn:"Response factor 1 + n1/n2",yAr:"كمية القيادة (kg·m²)",yEn:"Driving quantity (kg·m²)",xMax:2,yMax:0.24,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(2);},slopeUnit:"kg·m²"},
+ 66:{prefix:"cp2G",xAr:"h² (m²)",xEn:"h² (m²)",yAr:"T²h (s²·m)",yEn:"T²h (s²·m)",xMax:0.25,yMax:1.2,xFmt:function(v){return v.toFixed(2);},yFmt:function(v){return v.toFixed(2);},slopeUnit:"s²"},
+ 70:[{prefix:"hk2Gs1",xAr:"القوة F (N)",xEn:"Force F (N)",yAr:"الاستطالة x (mm)",yEn:"Extension x (mm)",xMax:5,yMax:230,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"mm/N"},
+     {prefix:"hk2Gs2",xAr:"القوة F (N)",xEn:"Force F (N)",yAr:"الاستطالة x (mm)",yEn:"Extension x (mm)",xMax:5,yMax:85,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"mm/N"},
+     {prefix:"hk2Gser",xAr:"القوة F (N)",xEn:"Force F (N)",yAr:"الاستطالة x (mm)",yEn:"Extension x (mm)",xMax:5,yMax:250,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"mm/N"}],
  92:{xAr:"عدد الهدب المعدودة N",xEn:"Fringes counted N",yAr:"إزاحة المرآة d (µm)",yEn:"Mirror travel d (µm)",xMax:160,yMax:45,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"µm/fringe"},
  93:{xAr:"رتبة الحلقة p من المركز",xEn:"Ring index p from the centre",yAr:"1 − cos θ",yEn:"1 − cos θ",xMax:8.5,yMax:0.034,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(3);},slopeUnit:"per ring"},
  94:{xAr:"مربع زاوية اللوح θ² (rad²)",xEn:"Square of the plate angle, theta squared (rad squared)",yAr:"إزاحة الهدب N",yEn:"Fringe shift N",xMax:0.05,yMax:30,xFmt:function(v){return v.toFixed(3);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"fringes/rad²"},
@@ -182281,8 +182621,16 @@ function curN(){
     return (s&&s.exp)?s.exp.n:null;}catch(e){return null;}
 }
 function isEn(){return typeof LANG!=="undefined"&&LANG==="en";}
-var RAMBLE=/تقدّم |progress:|بواب|The honesty gate|Extraction gates|لا (قياسات|صفوف|أهداب|زوايا|أقطار|رؤى)|No (rows|runs|fringes|angles|diameters|visibilities|minimum deviation|fringe rows|lens rows|height readings)|الاستخراج يفتح|يفتح الاستخراج|يفتح استخراج|extraction opens|extraction unlocks|opens after|unlocks when|كل نقطة|Every point|يرسم منحنى|curve draws|القراءات الحالية لا|do not give a usable/;
+var RAMBLE=/لكل زوج|مجموعات قياس|حالة بوابات|Extraction gate|تقدّم |progress:|بواب|The honesty gate|Extraction gates|لا (قياسات|صفوف|أهداب|زوايا|أقطار|رؤى)|No (rows|runs|fringes|angles|diameters|visibilities|minimum deviation|fringe rows|lens rows|height readings)|الاستخراج يفتح|يفتح الاستخراج|يفتح استخراج|extraction opens|extraction unlocks|opens after|unlocks when|كل نقطة|Every point|يرسم منحنى|curve draws|القراءات الحالية لا|do not give a usable/;
 var TABLE_SPEC={
+ /* Mechanics retrofit (2026-12-12): academic headers standing
+    from empty for Exp 21, 22, 23, 65, 66, 70. */
+ 21:{ar:["الطول L (m)","زمن 10 ذبذبات t (s)","الزمن الدوري T (s)","مربع الزمن T² (s²)",""],en:["Length L (m)","Time for 10 oscillations t (s)","Period T (s)","Period squared T² (s²)",""]},
+ 22:{ar:["الارتفاع h (m)","الزمن t (s)","مربع الزمن t² (s²)",""],en:["Height h (m)","Time t (s)","Time squared t² (s²)",""]},
+ 23:{ar:["السطح","الكتلة m (kg)","قوة التماس N (N)","الاحتكاك الساكن fs (N)","الاحتكاك الحركي fk (N)",""],en:["Surface","Mass m (kg)","Normal force N (N)","Static friction fs (N)","Kinetic friction fk (N)",""]},
+ 65:{ar:["الكتلة m (kg)","زمن السقوط t (s)","زمن التباطؤ (s)","n2 (rev)","I للصف (kg·m²)",""],en:["Mass m (kg)","Fall time t (s)","Rundown time (s)","n2 (rev)","I of the row (kg·m²)",""]},
+ 66:{ar:["h (cm)","زمن 10 ذبذبات t (s)","الزمن الدوري T (s)","h² (m²)","T²h (s²·m)",""],en:["h (cm)","Time for 10 oscillations t (s)","Period T (s)","h² (m²)","T²h (s²·m)",""]},
+ 70:{ar:["الكتلة m (g)","القوة F (N)","موضع المؤشر (mm)","الاستطالة x (mm)",""],en:["Mass m (g)","Force F (N)","Pointer position (mm)","Extension x (mm)",""]},
  92:{ar:["القياس","الهدب المعدودة N","إزاحة المرآة d (µm)","λ للقياس: 2d/N (nm)","الحالة"],en:["Run","Fringes counted N","Mirror travel d (µm)","[lambda] of the row: 2d/N (nm)","Status"]},
  93:{ar:["القياس","رتبة الحلقة p","القطر D (mm)","الزاوية θ (°)","1 − cos θ","الحالة"],en:["Run","Ring index p","Diameter D (mm)","Angle theta (degrees)","1 − cos θ","Status"]},
  94:{ar:["القياس","زاوية اللوح θ (°)","θ² (rad²)","إزاحة الهدب N","n للقياس وحده","الحالة"],en:["Run","Plate angle theta (degrees)","theta squared (rad squared)","Fringe shift N","n of the row alone","Status"]},
@@ -182359,7 +182707,8 @@ function tidyPanel(panel,isGraph){
      functional lines and the extraction steps stay. */
   panel.querySelectorAll("p").forEach(function(p){
     var t=(p.textContent||"").trim();
-    if(RAMBLE.test(t)||t.length>150)p.classList.add("ww-tidy-hide");
+    if(RAMBLE.test(t)||t.length>150||(!isGraph&&p.classList.contains("small")))
+      p.classList.add("ww-tidy-hide");
   });
   /* Placeholder rows inside an otherwise academic table. */
   panel.querySelectorAll("table.tt tbody tr").forEach(function(tr){
