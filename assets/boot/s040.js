@@ -1475,7 +1475,7 @@ if(SB){
     if(card){
       const n=document.createElement("p");
       n.className="small";n.id="sbDownNote";n.style.marginTop="10px";n.style.textAlign="center";
-      n.textContent=T("تعذّر الاتصال بخادم الحسابات الآن. تقدر تكمل كزائر، وأول ما الاتصال يرجع هتقدر تسجّل وتدخل عادي.","The accounts server cannot be reached right now. You can continue as a guest, and sign-in returns as soon as the connection does.");
+      n.textContent=T("الاتصال غير متاح الآن — الدخول كزائر متاح.","Connection unavailable — guest entry is open.");
       card.appendChild(n);
     }
   }catch(e){}

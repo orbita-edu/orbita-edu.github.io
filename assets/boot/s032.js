@@ -11,7 +11,7 @@ const OWNER_ALIAS="admin@intuitionlab.app";
 function isOwnerEmail(e){return !!e&&(e.toLowerCase()===OWNER_ADMIN.email||e.toLowerCase()===OWNER_ALIAS);}
 Object.assign(I18N,{
 auth_name:["أوربيتا","Orbita"],
-auth_tag:["كورسات ومختبر فيزياء افتراضي تفاعلي","Courses and an interactive virtual physics lab"],
+auth_tag:["مختبر فيزياء وكورسات","Physics lab & courses"],
 auth_tab_in:["تسجيل الدخول","Sign in"],
 auth_tab_new:["إنشاء حساب جديد","Create new account"],
 auth_email:["البريد الإلكتروني","Email"],

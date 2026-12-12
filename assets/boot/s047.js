@@ -75,7 +75,7 @@ function qzRenderTcPanel(){
   const setT=(id,txt)=>{const el=document.getElementById(id);if(el)el.textContent=txt;};
   setT("qzTcH",T("اختبارات الكورس","Course quizzes"));
   setT("qzTcClose",T("إغلاق","Close"));
-  setT("qzTcIntro",T("هنا اختبارات هذا الكورس ونتائج طلابك: أنشئ اختبارًا (أو اختبار نهاية الكورس) بأسئلة اختيار من متعدد، وطلاب الكورس هيحلّوه من صفحة الكورس، ونتائجهم هتوصلك هنا من السيرفر.","Here are this course's quizzes and your students' results: create a quiz (or an end-of-course exam) with multiple-choice questions; your course students take it from the course page, and their results reach you here from the server."));
+  setT("qzTcIntro",T("اختبارات الكورس ونتائج طلابك.","Course quizzes and your students' results."));
   const c=QZ_TC_KEY?czByKey(QZ_TC_KEY):null;
   setT("qzTcCourse",c?((LANG==="en"?"Course: ":"كورس: ")+(c.title||"")):"");
   if(!qzOnline()){

@@ -28,10 +28,10 @@ function updateQaProgress(){
   var set=(id,ar,en)=>{var el=document.getElementById(id);if(el)el.textContent=T(ar,en);};
   set("qaProgTitle","مؤشر تقدم التعلم","Learning Progress");
   set("qaRankTitle","الترتيب","Leaderboard");
-  set("qaRankSub","لوحة الترتيب والرتب","Standings board & tiers");
+  set("qaRankSub","الترتيب والرتب","Standings & tiers");
   set("qaCoursesTitle","الكورسات","Courses");
   set("qaCoursesSub","كورسات المعلمين والمنظمات","Teachers' & organizations' courses");
-  if(sub)sub.textContent=T(AR(r.done)+" من "+AR(r.total)+" تجربة منجزة — اضغط لعرض منحنى التقدم",AR(r.done)+" of "+AR(r.total)+" experiments completed — tap to view your progress curve");
+  if(sub)sub.textContent=T(AR(r.done)+" من "+AR(r.total)+" تجربة منجزة",AR(r.done)+" of "+AR(r.total)+" experiments completed");
   if(card)card.setAttribute("aria-label",T("مؤشر تقدم التعلم","Learning Progress"));
   var rk=document.getElementById("qaRankCard");if(rk)rk.setAttribute("aria-label",T("الترتيب","Leaderboard"));
   var cs=document.getElementById("qaCoursesCard");if(cs)cs.setAttribute("aria-label",T("الكورسات","Courses"));

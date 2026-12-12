@@ -330,7 +330,7 @@ function czTeacherLabels(){
   set("tcPassLbl",T("كلمة سر الكورس (اختياري)","Course password (optional)"));
   const ph=document.getElementById("tcPass");if(ph)ph.placeholder=T("اتركها فاضية لو الكورس بالكود بس","Leave empty for a code-only course");
   const np2=document.getElementById("tcNewPass");if(np2)np2.placeholder=T("كلمة سر جديدة","New password");
-  set("tcPassHint",T("الكورس بيظهر في قسم «الكورسات». الطالب يكتب كود الانضمام — ولو حطيت كلمة سر هنا، مش هيدخل غير بيها. تقدر تغيّرها أو تشيلها في أي وقت من «إدارة» الكورس تحت.","The course appears in the Courses section. The student enters the join code — and if you set a password here, nobody joins without it. You can change or remove it any time from the course's Manage panel below."));
+  set("tcPassHint",T("الانضمام بكود الكورس، وكلمة السر لو حطيتها.","Students join with the course code, plus this password if set."));
   set("tcManH",T("إدارة الكورس","Manage course"));
   set("tcNewPassLbl",T("تعيين / تغيير كلمة السر","Set / change the password"));
   set("tcManSavePass",T("حفظ كلمة السر","Save password"));

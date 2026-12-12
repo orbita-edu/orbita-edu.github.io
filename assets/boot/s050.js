@@ -199,7 +199,7 @@ function lsRenderPanel(){
   const setT=(id,txt)=>{const el=document.getElementById(id);if(el)el.textContent=txt;};
   setT("lsTcH",T("محاضرات الكورس","Course lectures"));
   setT("lsTcClose",T("إغلاق","Close"));
-  setT("lsTcIntro",T("ابنِ الكورس محاضرة محاضرة: محاضرة فيديو برابط يوتيوب أو ملف MP4 مباشر، أو محاضرة نظرية مكتوبة. رتّب المحاضرات بالأسهم، وتابع تقدم طلابك من الجدول اللي تحت.","Build the course lecture by lecture: a video lecture from a YouTube link or a direct MP4 file, or a written theory lecture. Order the lectures with the arrows, and follow your students' progress in the table below."));
+  setT("lsTcIntro",T("محاضرات الكورس وتقدم الطلاب.","Course lectures and student progress."));
   setT("lsProgH",T("تقدم الطلاب في الكورس","Students' progress in this course"));
   const c=LS_TC_KEY?czByKey(LS_TC_KEY):null;
   setT("lsTcCourse",c?((LANG==="en"?"Course: ":"كورس: ")+(c.title||"")):"");

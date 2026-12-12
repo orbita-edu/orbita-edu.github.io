@@ -35,8 +35,8 @@
     al("qaCoursesCard","الكورسات","Courses");
     var n=document.getElementById("sbDownNote");
     if(n)n.textContent=en
-      ?"The accounts server cannot be reached right now. You can continue as a guest, and sign-in returns as soon as the connection does."
-      :"تعذّر الاتصال بخادم الحسابات الآن. تقدر تكمل كزائر، وأول ما الاتصال يرجع هتقدر تسجّل وتدخل عادي.";
+      ?"Connection unavailable — guest entry is open."
+      :"الاتصال غير متاح الآن — الدخول كزائر متاح.";
   }
   var _alPrev=applyLang;
   applyLang=function(l){_alPrev(l);try{fixLangStrings();}catch(e){}};

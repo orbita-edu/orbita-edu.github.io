@@ -609,7 +609,7 @@ lsSaveLesson=async function(c,lessons){await _orgLsSave(c,lessons);ORG_LEGACY=nu
 const _orgLsPanel=lsRenderPanel;
 lsRenderPanel=function(){
   _orgLsPanel();
-  try{const el=$id("lsTcIntro");if(el)el.textContent=T("ابنِ الكورس محاضرة موحّدة خطوة خطوة: شرح نظري مكتوب، فيديو من أي مشغّل بيشتغل جوه المنصة، اختبار على المحاضرة، ومحاكاة من المنصة أو شيت — أو اطلب تجربة مش موجودة وهنبنيهالك. رتّب المحاضرات بالأسهم، وتابع تقدم طلابك من الجدول اللي تحت.","Build the course as unified lectures, step by step: written theory, a video from any player that plays inside the platform, a quiz on the lecture, and a platform simulation or a worksheet — or request an experiment that does not exist and we will build it for you. Order the lectures with the arrows, and follow your students' progress in the table below.");}catch(e){}
+  try{const el=$id("lsTcIntro");if(el)el.textContent=T("محاضرات الكورس وتقدم الطلاب.","Course lectures and student progress.");}catch(e){}
 };
 
 /* ================= 7) student: unified lecture player ================= */

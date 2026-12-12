@@ -46,7 +46,7 @@ function renderPromoZone(){
   const kindEl=document.getElementById("promoKind");
   const kind=kindEl?kindEl.value:"teacher";
   set("promoH",T("طلب ترقية","Upgrade request"));
-  set("promoD",T("لو إنت معلم فعلًا وعايز حساب معلم، أو عندك منظمة وعايز حساب منظمة، ابعت طلب ترقية للمالك من هنا. الطلب بيوصله في صفحة «رسائل الترقية» في لوحته، وبيرد عليك بالموافقة أو الرفض، ونتيجة الطلب هتظهر لك هنا وتوصلك كإشعار.","If you are actually a teacher and want a teacher account, or you run an organization and want an organization account, send the owner an upgrade request from here. It lands on the “Promotion messages” page of his panel, he answers with approval or rejection, and the result shows here for you and reaches you as a notification."));
+  set("promoD",T("اطلب حساب معلم أو منظمة، والمالك هيرد عليك هنا.","Request a teacher or organization account; the owner replies here."));
   set("promoKindLbl",T("نوع الطلب","Request type"));
   if(kindEl&&kindEl.options&&kindEl.options.length>=2){
     kindEl.options[0].textContent=T("ترقية إلى معلم — مجانًا","Upgrade to teacher — free");
