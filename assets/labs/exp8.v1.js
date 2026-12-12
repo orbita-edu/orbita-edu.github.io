@@ -8,7 +8,7 @@
    rho 961 eta 0.68 Pa s, glycerol 1260 and 1.41, silicone oil 970
    and 0.35), photogates 0.40 m apart in a wide tube so the wall
    correction is neglected as stated, so plotting terminal speed
-   v against r squared for at least five balls gives a line
+   v against r squared for at least six balls gives a line
    through the origin whose slope is 2g(rho_s-rho_o)/(9 eta).
    Photogate timer granularity 0.01 s, seeded scatter amplitude
    0.4 percent of the fall time. Gates: recording before dropping
@@ -19,9 +19,17 @@
    hand control. No in-scene panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the scale, meter or
+   display and types the value, recorded exactly as typed into
+   table, graph, extraction and the score out of 100 by
+   deviation bands. Only impossible entries outside the
+   instrument range are rejected, named by the pad. Readout and
+   hint text never disclose the value before entry; the
+   instrument itself is the reading source. */
 (function(){
 var FK=window.ORB_FLUID_KIT;
-var DIAMS=[1.5,2.0,2.5,3.0,4.0,5.0],NEED=5,G=9.81,RHOS=7800,DIST=0.40;
+var DIAMS=[1.5,2.0,2.5,3.0,4.0,5.0],NEED=6,G=9.81,RHOS=7800,DIST=0.40;
 var SAMPLES=[
  {key:"a",rho:961,eta:0.68,col:"#c98a2d",
   nameAr:"زيت الخروع · الكثافة 961 kg/m³",nameEn:"Castor oil · density 961 kg/m³"},
@@ -71,8 +79,8 @@ function extract(rows,sm){
     fit:{slope:slope,inter:0},slope:slope,eta:eta,err:err,xrows:xrows,
     result:{sym:"η",value:+eta.toFixed(3),unit:"Pa·s",
       accepted:sm.eta,errPct:err},
-    explainAr:"أسقطت الكرات الفولاذية بنفسك في الزيت وقرأت زمن عبور كل واحدة بين الحاجزين الضوئيين لخمس كرات مختلفة أنصاف الأقطار على الأقل في "+T(sm.nameAr,sm.nameEn)+". رسم السرعة الحدية v ضد r² أعطى خطًا من الأصل ميله "+slope.toFixed(2)+" لكل مليمتر ثانية، فاللزوجة المستخرجة η = "+eta.toFixed(3)+" Pa·s ضد المقبولة "+sm.eta.toFixed(2)+" Pa·s بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: الكرة الأكبر تسقط أسرع بمربع نصف قطرها لأن وزنها يكبر بالحجم ودفع اللزوجة بنصف القطر فقط.",
-    explainEn:"You dropped the steel balls into the oil yourself and read each crossing time between the photogates for at least five balls of different radii in the "+sm.nameEn.toLowerCase()+". Plotting terminal speed v against r squared gave a line through the origin of slope "+slope.toFixed(2)+" per millimetre-second, so the extracted viscosity is eta = "+eta.toFixed(3)+" Pa s against the accepted "+sm.eta.toFixed(2)+" Pa s, an error of "+err.toFixed(2)+" percent. The lesson: the bigger ball falls faster with radius squared because its weight grows with volume while viscous drag grows only with radius."};}
+    explainAr:"أسقطت الكرات الفولاذية بنفسك في الزيت وقرأت زمن عبور كل واحدة بين الحاجزين الضوئيين لست كرات مختلفة أنصاف الأقطار على الأقل في "+T(sm.nameAr,sm.nameEn)+". رسم السرعة الحدية v ضد r² أعطى خطًا من الأصل ميله "+slope.toFixed(2)+" لكل مليمتر ثانية، فاللزوجة المستخرجة η = "+eta.toFixed(3)+" Pa·s ضد المقبولة "+sm.eta.toFixed(2)+" Pa·s بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: الكرة الأكبر تسقط أسرع بمربع نصف قطرها لأن وزنها يكبر بالحجم ودفع اللزوجة بنصف القطر فقط.",
+    explainEn:"You dropped the steel balls into the oil yourself and read each crossing time between the photogates for at least six balls of different radii in the "+sm.nameEn.toLowerCase()+". Plotting terminal speed v against r squared gave a line through the origin of slope "+slope.toFixed(2)+" per millimetre-second, so the extracted viscosity is eta = "+eta.toFixed(3)+" Pa s against the accepted "+sm.eta.toFixed(2)+" Pa s, an error of "+err.toFixed(2)+" percent. The lesson: the bigger ball falls faster with radius squared because its weight grows with volume while viscous drag grows only with radius."};}
 function scene(b,sm,st){
   var s=FK.defs("f8")+FK.room("f8");
   s+=FK.tray({p:"f8",x:36,y:52,w:300,items:DIAMS.map(function(d){
@@ -91,7 +99,7 @@ function scene(b,sm,st){
     valueText:st.t==null?"0.00":st.t.toFixed(2),unit:"s",
     label:T("زمن العبور بين الحاجزين","GATE CROSSING TIME")});
   s+=FK.counter({p:"f8",x:500,y:270,w:190,h:96,
-    value:st.v==null?"—":(st.v*1000).toFixed(1),
+    value:"—",
     label:T("السرعة الحدية v","TERMINAL SPEED v"),sub:"mm/s"});
   return s;}
 function pick(b,d,api){
@@ -107,8 +115,8 @@ var spec={
  state:state,scene:scene,extract:extract,
  colsAr:["القياس","قطر الكرة d (mm)","r² (mm²)","الزمن t (s)","السرعة v (mm/s)","الحالة",""],
  colsEn:["Run","Ball diameter d (mm)","r² (mm²)","Time t (s)","Speed v (mm/s)","Status",""],
- tableIntro:function(sm){return T("، وزمن عبور كل كرة من إسقاطك وقراءتك أنت، والرسم v ضد r² وميله يحمل اللزوجة. المطلوب خمس كرات محسوبة على الأقل.",
-   ", each ball's crossing time from your own drop and reading, and the graph v against r squared whose slope carries the viscosity. At least five counted balls are required.");},
+ tableIntro:function(sm){return T("، وزمن عبور كل كرة من إسقاطك وقراءتك أنت، والرسم v ضد r² وميله يحمل اللزوجة. المطلوب ست كرات محسوبة على الأقل.",
+   ", each ball's crossing time from your own drop and reading, and the graph v against r squared whose slope carries the viscosity. At least six counted balls are required.");},
  graphIntro:function(){return T(" : السرعة الحدية ضد مربع نصف القطر"," : terminal speed against radius squared");},
  graph:{prefix:"f8G",xAr:"مربع نصف القطر r² (mm²)",xEn:"Radius squared r² (mm²)",
    yAr:"السرعة الحدية v (mm/s)",yEn:"Terminal speed v (mm/s)",
@@ -122,17 +130,15 @@ var spec={
    if(c==="repeat")return T("كرة مكررة محسوبة من قبل","repeated ball, already counted");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد خمس كرات محسوبة على الأقل مختلفة أنصاف الأقطار: كراتك المحسوبة الآن "+g.counted+" من "+NEED+". أكمل الإسقاط والقراءة عند أنصاف أقطار متباعدة حتى يثبت ميل الخط.",
-     "The extraction opens after at least five counted balls of different radii: your counted balls now are "+g.counted+" of "+NEED+". Complete dropping and reading at well-spread radii so the line's slope is pinned down.");},
+   return T("الاستخراج يفتح بعد ست كرات محسوبة على الأقل مختلفة أنصاف الأقطار: كراتك المحسوبة الآن "+g.counted+" من "+NEED+". أكمل الإسقاط والقراءة عند أنصاف أقطار متباعدة حتى يثبت ميل الخط.",
+     "The extraction opens after at least six counted balls of different radii: your counted balls now are "+g.counted+" of "+NEED+". Complete dropping and reading at well-spread radii so the line's slope is pinned down.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("كرات محسوبة ","Counted balls ")+g.counted+"/"+NEED,g.counted>=NEED],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("كرات محسوبة ","counted balls ")+ex.gates.counted+"/"+NEED;},
  recLabel:function(b,sm,st){return T("تسجيل كرة "+st.d.toFixed(1)+" mm","Record the "+st.d.toFixed(1)+" mm ball");},
  readout:function(b,sm,st){
-   return "d = "+st.d.toFixed(1)+" mm · t = "
-     +(st.t==null?"—":st.t.toFixed(2)+" s")
-     +" · v = "+(st.v==null?"—":(st.v*1000).toFixed(1)+" mm/s");},
+   return "d = "+st.d.toFixed(1)+" mm · "+(st.dropped?"dropped":"at the gate");},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -145,24 +151,29 @@ var spec={
      next=T("المس بوابة الإطلاق لإسقاط الكرة في الزيت حتى تعبر الحاجزين الضوئيين.",
        "Tap the release gate to drop the ball into the oil until it crosses the photogates.");
    }else if(ex.ok){
-     step=T("الخطوة: ","Step: ")+id+T(": خمس كرات محسوبة على الأقل والاستخراج مفتوح.",
-       ": at least five counted balls and the extraction is open.");
+     step=T("الخطوة: ","Step: ")+id+T(": ست كرات محسوبة على الأقل والاستخراج مفتوح.",
+       ": at least six counted balls and the extraction is open.");
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو أسقط كرة أخرى لتقوية الميل.",
        "Open the graph and extraction panel and press the finish button, or drop another ball to strengthen the slope.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": زمن عبور الكرة "+st.t.toFixed(2)+" s وسرعتها الحدية "+(st.v*1000).toFixed(1)+" mm/s جاهزان للتسجيل.",
-       ": the ball's crossing time "+st.t.toFixed(2)+" s and terminal speed "+(st.v*1000).toFixed(1)+" mm/s are ready to record.");
+     step=T("الخطوة: ","Step: ")+id+T(": عبرت الكرة الحاجزين، اقرأ زمن العبور على المؤقت وسجّل.",
+       ": the ball has crossed the gates; read the crossing time on the timer and record.");
      next=T("سجّل الصف، ثم خذ كرة أخرى مختلفة نصف القطر وكرر الإسقاط والقراءة.",
        "Record the row, then take another ball of different radius and repeat dropping and reading.");
    }
    return step+"\n"+rec+"\n"+T("اللي جاي: ","Next: ")+next;},
  hint0:function(){return T("اختر كرة فولاذية من الصينية، والمس بوابة الإطلاق لإسقاطها في الزيت وقراءة زمن عبورها بين الحاجزين، ثم سجّل الصف.",
    "Choose a steel ball from the tray, tap the release gate to drop it into the oil and read its crossing time between the gates, then record the row.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(!st.dropped)return null;
+   return[{title:"Crossing time t",unit:"s",min:0,max:120,
+     hint:T("اقرأ زمن العبور على مؤقت الحاجزين لأقرب 0.01 s واكتبه بنفسك؛ يتسجل كما كتبته والسرعة تُشتق منه.","Read the crossing time on the gate timer to the nearest 0.01 s and type it yourself; recorded as typed, and the speed is derived from it.")}];},
+ record:function(b,sm,st,api,vals){
    if(!st.dropped)return{refuse:T("التسجيل مرفوض الآن: الكرة لم تسقط بعد فلا زمن عبور يُسجَّل. المس بوابة الإطلاق لإسقاطها في الزيت حتى تعبر الحاجزين أولًا.",
      "Recording refused now: the ball is not dropped yet, so there is no crossing time to record. Tap the release gate to drop it into the oil until it crosses the gates first.")};
    var cause=sm.rows.some(function(r){return r.counted&&r.d===st.d;})?"repeat":null;
-   return{row:{d:st.d,t:st.t,v:st.v,counted:!cause,cause:cause}};},
+   var tv=vals?vals[0]:st.t;
+   return{row:{d:st.d,t:tv,v:tv>0?DIST/tv:0,counted:!cause,cause:cause}};},
  countedText:function(row,ex){
    return T("سجّلت كرة قطرها "+row.d.toFixed(1)+" mm: زمن عبورها "+row.t.toFixed(2)+" s وسرعتها "+(row.v*1000).toFixed(1)+" mm/s، وهي محسوبة في الاستخراج. كرات محسوبة "+ex.gates.counted+" من "+NEED+".",
      "You recorded the ball of diameter "+row.d.toFixed(1)+" mm: crossing time "+row.t.toFixed(2)+" s and speed "+(row.v*1000).toFixed(1)+" mm/s, counted in the extraction. Counted balls "+ex.gates.counted+" of "+NEED+".");},
@@ -191,8 +202,8 @@ var spec={
    if((p.x>=70&&p.x<=260&&p.y>=250&&p.y<=314)
      ||(p.x>=290&&p.x<=440&&p.y>=60&&p.y<=430)){
      if(!b.dropped){b.dropped=true;api.paintAll();api.snd("tap");
-       api.hint(T("أسقطت الكرة فعبرت الحاجزين في "+tDisp(sm,st.d).toFixed(2)+" s. سجّل الصف.",
-         "You dropped the ball and it crossed the gates in "+tDisp(sm,st.d).toFixed(2)+" s. Record the row."));}
+       api.hint(T("أسقطت الكرة فعبرت الحاجزين: اقرأ زمن العبور على المؤقت وسجّل الصف واكتب قراءتك.",
+         "You dropped the ball and it crossed the gates: read the crossing time on the timer, record the row and type your reading."));}
      return;}
  },
  keys:function(b,sm,st,e,api){

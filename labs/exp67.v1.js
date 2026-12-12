@@ -8,7 +8,7 @@
    before any load, and widens to six loads (0.5 to 3.0 kg) over
    three rods with handbook moduli (aluminium 70, brass 100,
    steel 200 GPa), span L = 0.80 m, section b = 25 mm d = 6 mm,
-   so plotting centre deflection against load W for at least five
+   so plotting centre deflection against load W for at least six
    loads gives a line through the origin whose slope is
    L cubed/(48 E I). Dial gauge granularity 0.01 mm, seeded
    scatter amplitude 0.005 mm; caliper reads b and d to 0.05 mm
@@ -20,9 +20,17 @@
    same hand controls. No in-scene panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the scale, meter or
+   display and types the value, recorded exactly as typed into
+   table, graph, extraction and the score out of 100 by
+   deviation bands. Only impossible entries outside the
+   instrument range are rejected, named by the pad. Readout and
+   hint text never disclose the value before entry; the
+   instrument itself is the reading source. */
 (function(){
 var MK=window.ORB_MATTER_KIT;
-var LOADS=[0.5,1.0,1.5,2.0,2.5,3.0],NEED=5,G=9.81,L=0.80;
+var LOADS=[0.5,1.0,1.5,2.0,2.5,3.0],NEED=6,G=9.81,L=0.80;
 var B=25,D=6;
 var SAMPLES=[
  {key:"a",E:70,col:"#c7ced6",nameAr:"قضيب الألومنيوم",nameEn:"Aluminium rod"},
@@ -74,8 +82,8 @@ function extract(rows,sm,sec){
     fit:{slope:slope,inter:0},slope:slope,E:E,err:err,xrows:xrows,
     result:{sym:"E",value:+E.toFixed(1),unit:"GPa",
       accepted:sm.E,errPct:err},
-    explainAr:"قست مقطع القضيب بنفسك بالقدمة وعلّقت كتلًا متزايدة في منتصفه وقرأت انحراف المنتصف بمؤشر القياس لخمسة أحمال متباعدة على الأقل على "+T(sm.nameAr,sm.nameEn)+". رسم δ ضد W أعطى خطًا من الأصل ميله "+slope.toFixed(3)+" mm/N، فمعامل يونج المستخرج E = "+E.toFixed(1)+" GPa ضد المقبول "+sm.E+" GPa بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: سمك القضيب في اتجاه الانحناء أقوى أثرًا بكثير من عرضه لأن عزم قصور المقطع يتناسب مع مكعب السمك.",
-    explainEn:"You measured the rod section yourself with the caliper, hung growing masses at its centre and read the centre deflection on the dial gauge for at least five well-spread loads on the "+sm.nameEn.toLowerCase()+". Plotting delta against W gave a line through the origin of slope "+slope.toFixed(3)+" mm/N, so the extracted Young's modulus is E = "+E.toFixed(1)+" GPa against the accepted "+sm.E+" GPa, an error of "+err.toFixed(2)+" percent. The lesson: the rod's thickness in the bending direction matters far more than its width because the section's second moment goes with thickness cubed."};}
+    explainAr:"قست مقطع القضيب بنفسك بالقدمة وعلّقت كتلًا متزايدة في منتصفه وقرأت انحراف المنتصف بمؤشر القياس لستة أحمال متباعدة على الأقل على "+T(sm.nameAr,sm.nameEn)+". رسم δ ضد W أعطى خطًا من الأصل ميله "+slope.toFixed(3)+" mm/N، فمعامل يونج المستخرج E = "+E.toFixed(1)+" GPa ضد المقبول "+sm.E+" GPa بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: سمك القضيب في اتجاه الانحناء أقوى أثرًا بكثير من عرضه لأن عزم قصور المقطع يتناسب مع مكعب السمك.",
+    explainEn:"You measured the rod section yourself with the caliper, hung growing masses at its centre and read the centre deflection on the dial gauge for at least six well-spread loads on the "+sm.nameEn.toLowerCase()+". Plotting delta against W gave a line through the origin of slope "+slope.toFixed(3)+" mm/N, so the extracted Young's modulus is E = "+E.toFixed(1)+" GPa against the accepted "+sm.E+" GPa, an error of "+err.toFixed(2)+" percent. The lesson: the rod's thickness in the bending direction matters far more than its width because the section's second moment goes with thickness cubed."};}
 function scene(b,sm,st){
   var s=MK.defs("m67")+MK.room("m67");
   var sag=Math.min(26,st.defl*3.2);
@@ -112,8 +120,8 @@ var spec={
    return extract(rows,sm,sec);},
  colsAr:["القياس","الكتلة m (kg)","الحمل W (N)","الانحراف δ (mm)","الحالة",""],
  colsEn:["Run","Mass m (kg)","Load W (N)","Deflection δ (mm)","Status",""],
- tableIntro:function(sm){return T("، وانحراف كل حمل من قراءتك أنت ومقطع القضيب من قدمتك، والرسم δ ضد W وميله يحمل معامل يونج. المطلوب خمسة أحمال محسوبة على الأقل.",
-   ", each load's deflection from your own reading and the rod section from your caliper, and the graph delta against W whose slope carries Young's modulus. At least five counted loads are required.");},
+ tableIntro:function(sm){return T("، وانحراف كل حمل من قراءتك أنت ومقطع القضيب من قدمتك، والرسم δ ضد W وميله يحمل معامل يونج. المطلوب ستة أحمال محسوبة على الأقل.",
+   ", each load's deflection from your own reading and the rod section from your caliper, and the graph delta against W whose slope carries Young's modulus. At least six counted loads are required.");},
  graphIntro:function(){return T(" : الانحراف ضد الحمل"," : deflection against load");},
  graph:{prefix:"m67G",xAr:"الحمل W (N)",xEn:"Load W (N)",
    yAr:"الانحراف δ (mm)",yEn:"Deflection δ (mm)",
@@ -126,16 +134,15 @@ var spec={
    if(c==="repeat")return T("حمل مكرر محسوب من قبل","repeated load, already counted");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد قياس المقطع بالقدمة وخمسة أحمال محسوبة على الأقل متباعدة: أحمالك المحسوبة الآن "+g.counted+" من "+NEED+". أكمل التعليق والقراءة عند أحمال متباعدة حتى يثبت ميل الخط.",
-     "The extraction opens after measuring the section with the caliper and at least five counted well-spread loads: your counted loads now are "+g.counted+" of "+NEED+". Complete hanging and reading at well-spread loads so the line's slope is pinned down.");},
+   return T("الاستخراج يفتح بعد قياس المقطع بالقدمة وستة أحمال محسوبة على الأقل متباعدة: أحمالك المحسوبة الآن "+g.counted+" من "+NEED+". أكمل التعليق والقراءة عند أحمال متباعدة حتى يثبت ميل الخط.",
+     "The extraction opens after measuring the section with the caliper and at least six counted well-spread loads: your counted loads now are "+g.counted+" of "+NEED+". Complete hanging and reading at well-spread loads so the line's slope is pinned down.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("أحمال محسوبة ","Counted loads ")+g.counted+"/"+NEED,g.counted>=NEED],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("أحمال محسوبة ","counted loads ")+ex.gates.counted+"/"+NEED;},
  recLabel:function(b,sm,st){return T("تسجيل حمل "+st.m.toFixed(1)+" kg","Record the "+st.m.toFixed(1)+" kg load");},
  readout:function(b,sm,st){
-   return "m = "+st.m.toFixed(1)+" kg · W = "+st.W.toFixed(2)
-     +" N · δ = "+st.defl.toFixed(2)+" mm";},
+   return "m = "+st.m.toFixed(1)+" kg · W = "+st.W.toFixed(2)+" N";},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -148,25 +155,38 @@ var spec={
      next=T("المس القدمة لقياس عرض القضيب وسمكه قبل أي حمل.",
        "Tap the caliper to measure the rod's width and thickness before any load.");
    }else if(ex.ok){
-     step=T("الخطوة: ","Step: ")+id+T(": خمسة أحمال محسوبة على الأقل والاستخراج مفتوح.",
-       ": at least five counted loads and the extraction is open.");
+     step=T("الخطوة: ","Step: ")+id+T(": ستة أحمال محسوبة على الأقل والاستخراج مفتوح.",
+       ": at least six counted loads and the extraction is open.");
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو علّق حملًا آخر لتقوية الميل.",
        "Open the graph and extraction panel and press the finish button, or hang another load to strengthen the slope.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": كتلة "+st.m.toFixed(1)+" kg معلقة وانحراف المنتصف "+st.defl.toFixed(2)+" mm جاهز للتسجيل.",
-       ": a "+st.m.toFixed(1)+" kg mass hangs and the centre deflection "+st.defl.toFixed(2)+" mm is ready to record.");
+     step=T("الخطوة: ","Step: ")+id+T(": كتلة "+st.m.toFixed(1)+" kg معلقة ، اقرأ انحراف المنتصف على مؤشر القياس وسجّل.",
+       ": a "+st.m.toFixed(1)+" kg mass hangs ; read the centre deflection on the dial gauge and record.");
      next=T("سجّل الصف، ثم علّق كتلة أخرى متباعدة وكرر القراءة.",
        "Record the row, then hang another well-spread mass and repeat the reading.");
    }
    return step+"\n"+rec+"\n"+T("اللي جاي: ","Next: ")+next;},
  hint0:function(){return T("المس القدمة لقياس عرض القضيب وسمكه، ثم علّق كتلًا متزايدة في منتصفه واقرأ الانحراف بمؤشر القياس وسجّل كل صف.",
    "Tap the caliper to measure the rod's width and thickness, then hang growing masses at its centre, read the deflection on the dial gauge and record each row.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(!st.measured)return null;
+   var f=[];
+   if(!sm._sec){
+     f.push({title:"Section width b",unit:"mm",min:0,max:100,
+       hint:T("اكتب عرض المقطع كما قرأته على القدمة؛ يتسجل كما كتبته ويدخل عزم القصور.","Type the section width as you read it on the caliper; recorded as typed and enters the second moment.")});
+     f.push({title:"Section thickness d",unit:"mm",min:0,max:100,
+       hint:T("اكتب سمك المقطع كما قرأته على القدمة؛ يتسجل كما كتبته ويدخل عزم القصور.","Type the section thickness as you read it on the caliper; recorded as typed and enters the second moment.")});
+   }
+   f.push({title:"Deflection δ",unit:"mm",min:0,max:40,
+     hint:T("اقرأ الانحراف على مؤشر القياس لأقرب 0.01 mm واكتبه بنفسك؛ يتسجل كما كتبته.","Read the deflection on the dial gauge to the nearest 0.01 mm and type it yourself; recorded as typed.")});
+   return f;},
+ record:function(b,sm,st,api,vals){
    if(!st.measured)return{refuse:T("التسجيل مرفوض الآن: مقطع القضيب لم يقس بالقدمة بعد فلا عزم قصور يُحسب. المس القدمة لقياس العرض والسمك أولًا.",
      "Recording refused now: the rod section is not measured with the caliper yet, so no second moment can be computed. Tap the caliper to measure width and thickness first.")};
-   sm._sec={b:st.b,d:st.d};
+   if(vals&&vals.length>1)sm._sec={b:vals[0],d:vals[1]};
+   else if(!sm._sec)sm._sec={b:st.b,d:st.d};
    var cause=sm.rows.some(function(r){return r.counted&&r.m===st.m;})?"repeat":null;
-   return{row:{m:st.m,W:st.W,defl:st.defl,counted:!cause,cause:cause}};},
+   return{row:{m:st.m,W:st.W,defl:vals?vals[vals.length-1]:st.defl,counted:!cause,cause:cause}};},
  countedText:function(row,ex){
    return T("سجّلت حمل "+row.m.toFixed(1)+" kg: انحراف المنتصف "+row.defl.toFixed(2)+" mm، وهو محسوب في الاستخراج. أحمال محسوبة "+ex.gates.counted+" من "+NEED+".",
      "You recorded the "+row.m.toFixed(1)+" kg load: centre deflection "+row.defl.toFixed(2)+" mm, counted in the extraction. Counted loads "+ex.gates.counted+" of "+NEED+".");},
@@ -191,8 +211,8 @@ var spec={
  tap:function(b,sm,st,p,api){
    if(p.x>=40&&p.x<=320&&p.y>=310&&p.y<=460){
      if(!b.measured){b.measured=true;api.paintAll();api.snd("tap");
-       api.hint(T("قست بالقدمة عرض القضيب "+bDisp(sm).toFixed(2)+" mm وسمكه "+dDisp(sm).toFixed(2)+" mm. علّق كتلة في المنتصف واقرأ الانحراف.",
-         "You measured with the caliper the rod width "+bDisp(sm).toFixed(2)+" mm and thickness "+dDisp(sm).toFixed(2)+" mm. Hang a mass at the centre and read the deflection."));}
+       api.hint(T("قست المقطع بالقدمة: اقرأ العرض والسمك على تدريجها ودوّنهما، ستكتبهما عند أول تسجيل. علّق كتلة واقرأ الانحراف.",
+        "You measured the section with the caliper: read and note the width and thickness on its scale; you will type them at the first recording. Hang a mass and read the deflection."));}
      return;}
    if(p.x>=290&&p.x<=430&&p.y>=200&&p.y<=420){
      var i=LOADS.indexOf(st.m);

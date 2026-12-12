@@ -17,7 +17,7 @@
    shipped bench needed three generator frequencies and one
    session metal; the redesign authorised for this batch makes
    the three rods (steel, aluminium and copper, lengths stated
-   on the rod plate) the samples and demands five counted
+   on the rod plate) the samples and demands six counted
    generator frequencies plus the rod row, so both speeds come
    from many readings. Constants honest: bench temperature
    24 degrees C stated on the thermometer, v = 331.3 + 0.606 T,
@@ -40,11 +40,19 @@
    controls. No in-scene panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the scale, meter or
+   display and types the value, recorded exactly as typed into
+   table, graph, extraction and the score out of 100 by
+   deviation bands. Only impossible entries outside the
+   instrument range are rejected, named by the pad. Readout and
+   hint text never disclose the value before entry; the
+   instrument itself is the reading source. */
 (function(){
 var WK=window.ORB_WAVE_KIT;
 var TEMPC=24;
 var FREQS=[600,800,1000,1200,1500,1800];
-var LMIN=30,LMAX=100,MINSPAN=25,CURTOL=0.2,NEED=5;
+var LMIN=30,LMAX=100,MINSPAN=25,CURTOL=0.2,NEED=6;
 var SAMPLES=[
  {key:"a",v:5000,Lrod:1000,nameAr:"قضيب الفولاذ · طوله 100 cm",nameEn:"Steel rod · length 100 cm",metalAr:"الفولاذ",metalEn:"steel"},
  {key:"b",v:5100,Lrod:1100,nameAr:"قضيب الألومنيوم · طوله 110 cm",nameEn:"Aluminium rod · length 110 cm",metalAr:"الألومنيوم",metalEn:"aluminium"},
@@ -134,8 +142,8 @@ function extract(rows,sm){
     fRod:fRod,vm:vm,err:err,xrows:xrows,
     result:{sym:"vm",value:+vm.toFixed(0),unit:"m/s",
       accepted:sm.v,errPct:err},
-    explainAr:"ضبطت مولد الإشارات بنفسك على خمسة ترددات على الأقل، ورششت غبار الليكوبوديوم، وزحلقت المكبس العاكس بيدك حتى رن عمود الهواء وتجمع الغبار في أكوام حادة، ووضعت مؤشريك على كومتين بينهما عدة فترات وقرأت مداهما، فرسم λ ضد 1/f أعطى سرعة الصوت في الهواء "+vSlope.toFixed(1)+" m/s من ميله. ثم فركت "+sm.nameAr+" المثبت من منتصفه فرن طوليًا وقاد العمود بتردده، وقست طول موجته في الهواء من أكوامه، فخرج تردده "+fRod.toFixed(0)+" Hz وسرعة الصوت في "+sm.metalAr+" هي "+vm.toFixed(0)+" m/s ضد المقبولة "+sm.v+" m/s بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: الأنبوبة نفسها مسطرة للهواء والمعدن معًا، والميل يجمع الترددات كلها في سرعة واحدة.",
-    explainEn:"You set the signal generator yourself to at least five frequencies, sprinkled the lycopodium dust, slid the reflector piston by hand until the air column resonated and the dust gathered in sharp heaps, and placed your two cursors on heaps several intervals apart and read their span, so plotting lambda against 1/f gave the speed of sound in air, "+vSlope.toFixed(1)+" m/s, from its slope. Then you rubbed the "+sm.nameEn.toLowerCase()+", clamped at its centre, into longitudinal resonance driving the column at its own frequency, measured its air wavelength from its heaps, and its frequency came out "+fRod.toFixed(0)+" Hz and the speed of sound in "+sm.metalEn+" "+vm.toFixed(0)+" m/s against the accepted "+sm.v+" m/s, an error of "+err.toFixed(2)+" percent. The lesson: the same tube is a ruler for air and metal together, and the slope gathers every frequency into one speed."};
+    explainAr:"ضبطت مولد الإشارات بنفسك على ستة ترددات على الأقل، ورششت غبار الليكوبوديوم، وزحلقت المكبس العاكس بيدك حتى رن عمود الهواء وتجمع الغبار في أكوام حادة، ووضعت مؤشريك على كومتين بينهما عدة فترات وقرأت مداهما، فرسم λ ضد 1/f أعطى سرعة الصوت في الهواء "+vSlope.toFixed(1)+" m/s من ميله. ثم فركت "+sm.nameAr+" المثبت من منتصفه فرن طوليًا وقاد العمود بتردده، وقست طول موجته في الهواء من أكوامه، فخرج تردده "+fRod.toFixed(0)+" Hz وسرعة الصوت في "+sm.metalAr+" هي "+vm.toFixed(0)+" m/s ضد المقبولة "+sm.v+" m/s بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: الأنبوبة نفسها مسطرة للهواء والمعدن معًا، والميل يجمع الترددات كلها في سرعة واحدة.",
+    explainEn:"You set the signal generator yourself to at least six frequencies, sprinkled the lycopodium dust, slid the reflector piston by hand until the air column resonated and the dust gathered in sharp heaps, and placed your two cursors on heaps several intervals apart and read their span, so plotting lambda against 1/f gave the speed of sound in air, "+vSlope.toFixed(1)+" m/s, from its slope. Then you rubbed the "+sm.nameEn.toLowerCase()+", clamped at its centre, into longitudinal resonance driving the column at its own frequency, measured its air wavelength from its heaps, and its frequency came out "+fRod.toFixed(0)+" Hz and the speed of sound in "+sm.metalEn+" "+vm.toFixed(0)+" m/s against the accepted "+sm.v+" m/s, an error of "+err.toFixed(2)+" percent. The lesson: the same tube is a ruler for air and metal together, and the slope gathers every frequency into one speed."};
 }
 function state(b,sm){
   var f=freqOf(b,sm);
@@ -187,8 +195,7 @@ function scene(b,sm,st){
       :st.sel==="curA"?T("المؤشر A بيدك","CURSOR A BY HAND")
       :T("المؤشر B بيدك","CURSOR B BY HAND")});
   s+=WK.plate({p:"w64",x:196,y:408,w:220,
-    text:"L = "+st.L.toFixed(1)+" cm · span = "
-      +Math.abs(st.curB-st.curA).toFixed(1)+" cm"});
+    text:T("المؤشران على مسطرة الأنبوبة","CURSORS ON THE TUBE RULER")});
   return s;
 }
 function setVal(b,key,v,api){
@@ -213,8 +220,8 @@ var spec={
  state:state,scene:scene,extract:extract,
  colsAr:["القياس","النوع","التردد f (Hz)","مدى المؤشرين (cm)","الفترات","λ/2 (cm)","λ (cm)","الحالة",""],
  colsEn:["Run","Kind","Frequency f (Hz)","Cursor span (cm)","Intervals","lambda/2 (cm)","lambda (cm)","Status",""],
- tableIntro:function(sm){return T("، ومدى مؤشريك وعدد الفترات بين كومتيهما من قياسك أنت، والرسم λ ضد 1/f وميله سرعة الصوت في الهواء، وصف القضيب يعطي سرعة المعدن. المطلوب خمسة ترددات مولد محسوبة وصف قضيب محسوب.",
-   ", your cursor span and the intervals between its two heaps from your own measurement, the graph lambda against 1/f whose slope is the speed of sound in air, and the rod row giving the metal speed. Five counted generator frequencies and a counted rod row are required.");},
+ tableIntro:function(sm){return T("، ومدى مؤشريك وعدد الفترات بين كومتيهما من قياسك أنت، والرسم λ ضد 1/f وميله سرعة الصوت في الهواء، وصف القضيب يعطي سرعة المعدن. المطلوب ستة ترددات مولد محسوبة وصف قضيب محسوب.",
+   ", your cursor span and the intervals between its two heaps from your own measurement, the graph lambda against 1/f whose slope is the speed of sound in air, and the rod row giving the metal speed. Six counted generator frequencies and a counted rod row are required.");},
  graphIntro:function(){return T(" : الطول الموجي ضد مقلوب التردد"," : wavelength against reciprocal frequency");},
  graph:{prefix:"w64G",xAr:"مقلوب التردد 1/f (ms)",xEn:"Reciprocal frequency 1/f (ms)",
    yAr:"الطول الموجي λ (m)",yEn:"Wavelength lambda (m)",
@@ -229,8 +236,8 @@ var spec={
    if(c==="repeat")return T("تردد مكرر محسوب من قبل","repeated frequency, already counted");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد خمسة ترددات مولد محسوبة على الأقل وصف قضيب محسوب: تردداتك المحسوبة الآن "+g.distinct+" من "+NEED+" وصف القضيب "+(g.rod?"محسوب":"غير محسوب بعد")+". أكمل القياس عند ترددات متباعدة ثم افرك القضيب وقِس أكوامه.",
-     "The extraction opens after at least five counted generator frequencies and a counted rod row: your counted frequencies now are "+g.distinct+" of "+NEED+" and the rod row is "+(g.rod?"counted":"not counted yet")+". Complete the measurement at well-spread frequencies, then rub the rod and measure its heaps.");},
+   return T("الاستخراج يفتح بعد ستة ترددات مولد محسوبة على الأقل وصف قضيب محسوب: تردداتك المحسوبة الآن "+g.distinct+" من "+NEED+" وصف القضيب "+(g.rod?"محسوب":"غير محسوب بعد")+". أكمل القياس عند ترددات متباعدة ثم افرك القضيب وقِس أكوامه.",
+     "The extraction opens after at least six counted generator frequencies and a counted rod row: your counted frequencies now are "+g.distinct+" of "+NEED+" and the rod row is "+(g.rod?"counted":"not counted yet")+". Complete the measurement at well-spread frequencies, then rub the rod and measure its heaps.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("ترددات مولد محسوبة ","Counted generator frequencies ")+g.distinct+"/"+NEED,g.distinct>=NEED],
    [T("صف القضيب محسوب","Rod row counted"),g.rod],
@@ -241,9 +248,7 @@ var spec={
      ?T("تسجيل صف القضيب من أكوامه","Record the rod row from its heaps")
      :T("تسجيل القياس عند "+st.f+" Hz","Record the run at "+st.f+" Hz");},
  readout:function(b,sm,st){
-   return (st.mode==="rod"?"ROD":"f = "+st.f+" Hz")
-     +" · L = "+st.L.toFixed(1)+" cm · span = "
-     +Math.abs(st.curB-st.curA).toFixed(1)+" cm";},
+   return (st.mode==="rod"?"ROD":"f = "+st.f+" Hz");},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -273,8 +278,8 @@ var spec={
      next=T("المس القضيب لفركه بيدك فيرن طوليًا ويقود العمود، ثم زحلق المكبس وضع مؤشريك وسجّل صف القضيب.",
        "Tap the rod to rub it by hand so it rings longitudinally and drives the column, then slide the piston, place your cursors and record the rod row.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": "+(st.mode==="rod"?"القضيب يرن ويقود العمود":"المولد عند "+st.f+" Hz")+" والمكبس عند L = "+st.L.toFixed(1)+" cm ومدى المؤشرين "+Math.abs(st.curB-st.curA).toFixed(1)+" cm.",
-       ": "+(st.mode==="rod"?"the rod rings and drives the column":"the generator at "+st.f+" Hz")+", the piston at L = "+st.L.toFixed(1)+" cm and the cursor span "+Math.abs(st.curB-st.curA).toFixed(1)+" cm.");
+     step=T("الخطوة: ","Step: ")+id+T(": "+(st.mode==="rod"?"القضيب يرن ويقود العمود":"المولد عند "+st.f+" Hz")+".",
+       ": "+(st.mode==="rod"?"the rod rings and drives the column":"the generator at "+st.f+" Hz")+".");
      next=T("زحلق المكبس ملليمترًا بملليمتر حتى تتجمع الأكوام حادة عند قمة الرنين، وضع كل مؤشر على كومة بمدى 25 cm على الأقل، ثم سجّل.",
        "Slide the piston millimetre by millimetre until the heaps gather sharp at the resonance peak, place each cursor on a heap with a span of at least 25 cm, then record.");
    }
@@ -282,7 +287,20 @@ var spec={
  },
  hint0:function(){return T("المس صينية الغبار لرشه، وشغّل مولد الإشارات، واسحب المكبس بيدك حتى رنين العمود وتجمع الأكوام، وضع مؤشريك على كومتين متباعدتين وسجّل.",
    "Tap the dust tray to sprinkle it, switch the signal generator on, drag the piston by hand to the column resonance where the heaps gather, place your cursors on two well-separated heaps and record.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(!st.dust)return null;
+   if(st.mode==="gen"&&!st.on)return null;
+   if(st.mode==="rod"&&!st.ringing)return null;
+   if(!atPeak(b,sm))return null;
+   var hA=heapAt(b,sm,st.curA),hB=heapAt(b,sm,st.curB);
+   if(hA.d>CURTOL||hB.d>CURTOL)return null;
+   if(Math.abs(st.curB-st.curA)<MINSPAN||Math.abs(hB.i-hA.i)<1)return null;
+   return[
+    {title:"Cursor A position",unit:"cm",min:0,max:100,
+     hint:T("اقرأ موضع المؤشر A على مسطرة الأنبوبة لأقرب 0.1 cm واكتبه بنفسك؛ يتسجل كما كتبته.","Read cursor A on the tube ruler to the nearest 0.1 cm and type it yourself; recorded as typed.")},
+    {title:"Cursor B position",unit:"cm",min:0,max:100,
+     hint:T("اقرأ موضع المؤشر B على مسطرة الأنبوبة لأقرب 0.1 cm واكتبه بنفسك؛ المدى يُشتق من قراءتيك.","Read cursor B on the tube ruler to the nearest 0.1 cm and type it yourself; the span is derived from your two readings.")}];},
+ record:function(b,sm,st,api,vals){
    if(!st.dust)return{refuse:T("التسجيل مرفوض الآن: لم ترش غبار الليكوبوديوم بعد، فلا أكوام عقد تُقاس. المس صينية الغبار لرشه داخل الأنبوبة ثم قِس وسجّل.",
      "Recording refused now: you have not sprinkled the lycopodium dust yet, so there are no node heaps to measure. Tap the dust tray to sprinkle it inside the tube, then measure and record.")};
    if(st.mode==="gen"&&!st.on)return{refuse:T("التسجيل مرفوض الآن: مولد الإشارات مطفأ فلا مجال صوتي ولا أكوام. شغّل المولد بمفتاحه ثم زحلق المكبس حتى الرنين وسجّل.",
@@ -297,9 +315,9 @@ var spec={
      return{refuse:T("التسجيل مرفوض الآن: المؤشر "+bad+" واقف بين الأكوام لا على كومة، فالمدى لا يساوي عددًا صحيحًا من الفترات. حرّك المؤشر "+bad+" بيدك حتى يقف على قمة كومة بالضبط ثم سجّل.",
        "Recording refused now: cursor "+bad+" stands between heaps, not on a heap, so the span is not a whole number of intervals. Move cursor "+bad+" by hand until it stands exactly on a heap top, then record.")};
    }
-   var span=Math.abs(st.curB-st.curA);
+   var span=vals?Math.abs(vals[1]-vals[0]):Math.abs(st.curB-st.curA);
    var intervals=Math.abs(hB.i-hA.i);
-   if(span<MINSPAN||intervals<1)return{refuse:T("التسجيل مرفوض الآن: مدى المؤشرين "+span.toFixed(1)+" cm وهو أقصر من الحد الأدنى 25 cm، فخطأ الملليمتر الواحد يقع كله في مدى قصير فيكبر أثره النسبي. وسّع المدى إلى كومة أبعد حتى يتجاوز 25 cm ثم سجّل.",
+   if(Math.abs(st.curB-st.curA)<MINSPAN||intervals<1)return{refuse:T("التسجيل مرفوض الآن: مدى المؤشرين "+span.toFixed(1)+" cm وهو أقصر من الحد الأدنى 25 cm، فخطأ الملليمتر الواحد يقع كله في مدى قصير فيكبر أثره النسبي. وسّع المدى إلى كومة أبعد حتى يتجاوز 25 cm ثم سجّل.",
      "Recording refused now: the cursor span is "+span.toFixed(1)+" cm, shorter than the 25 cm minimum, so the one millimetre reading error falls entirely within a short span and its relative effect grows. Widen the span to a farther heap beyond 25 cm, then record.")};
    var lam=2*span/intervals;
    var cause=null;
@@ -358,9 +376,9 @@ var spec={
         sub:T("الوسادات والأسهم تحركه","Pads and arrows move it"),
         on:st.sel==="piston"},
        {label:T("التحكم المحدد: المؤشر A","Selected control: cursor A"),
-        sub:st.curA.toFixed(1)+" cm",on:st.sel==="curA"},
+        sub:T("على كومة عقدة","On a node heap"),on:st.sel==="curA"},
        {label:T("التحكم المحدد: المؤشر B","Selected control: cursor B"),
-        sub:st.curB.toFixed(1)+" cm",on:st.sel==="curB"}],
+        sub:T("على كومة عقدة","On a node heap"),on:st.sel==="curB"}],
      pick:function(i){
        if(i===0){b.on=!b.on;api.paintAll();api.snd("tap");
          api.hint(b.on

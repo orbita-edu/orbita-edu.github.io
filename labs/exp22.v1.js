@@ -60,6 +60,17 @@
    path remains the one that runs for the learner.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the ruler, stopwatch or
+   counter display and types the values, recorded exactly as
+   typed into table, graph, extraction and the score out of
+   100. Only impossible entries outside the instrument range
+   are rejected, named by the pad. Text never discloses the
+   value before entry; the instrument is the reading source. */
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ============================================================
    Exp 22: FREE FALL BENCH (Mechanics round EC1 rebuild). The
    drop tower runs on experiment time at one quarter of real
@@ -239,7 +250,7 @@ function buildFFBench(session){
     const sc=q("#ffScene");if(!sc)return;
     sc.innerHTML=ffSceneSVG(b);
     const hl=q("#ffHLine");
-    if(hl)hl.textContent=T("ارتفاع الإسقاط المضبوط ","Set drop height ")+("h = "+b.h.toFixed(2)+" m")+T(" — اسحب العربة والكرة في المشهد إلى أعلى أو أسفل لضبطه على تدريج البرج."," — drag the carriage and the ball in the scene up or down to set it on the tower scale.");
+    if(hl)hl.textContent=T("اسحب العربة والكرة في المشهد إلى أعلى أو أسفل لضبط ارتفاع الإسقاط على تدريج البرج، واقرأه على التدريج.","Drag the carriage and the ball in the scene up or down to set the drop height on the tower scale, and read it on the scale.");
   };
   const paintState=()=>{
     const st=q("#ffState"),rb=q("#ffRelease"),nt=q("#ffMagNote");if(!st||!rb)return;
@@ -253,7 +264,7 @@ function buildFFBench(session){
          composition only, every value still read from the same
          bench state and the same session rows as before. */
       const distinct=new Set(session.rows.map(r=>r.h)).size;
-      const step22=T("الخطوة: ","Step: ")+("h = "+b.h.toFixed(2)+" m")+T(" · "," · ")+(b.falling
+      const step22=T("الخطوة: ","Step: ")+T("اقرأ الارتفاع على تدريج البرج","read the height on the tower scale")+T(" · "," · ")+(b.falling
         ?T("الكرة تهبط بزمن التجربة.","the ball is falling in experiment time.")
         :b.landed
         ?T("الكرة لامست الأرض.","the ball has touched the ground.")
@@ -300,13 +311,20 @@ function buildFFBench(session){
        from that stored time alone: the table, the graph and the
        extraction all work on exactly the numbers shown. */
     const tr=Math.round(t*100)/100;
-    const row={h:b.h,t:tr,t2:Math.round(tr*tr*1000)/1000};
+    typeRec([
+      {title:"Drop height h",unit:"m",min:0.4,max:2,_true:b.h,
+       hint:T("اقرأ ارتفاع الإسقاط على تدريج البرج لأقرب 0.05 m واكتبه بنفسك؛ يتسجل كما كتبته.","Read the drop height on the tower scale to the nearest 0.05 m and type it yourself; recorded as typed.")},
+      {title:"Fall time t",unit:"s",min:0.1,max:10,_true:tr,
+       hint:T("اقرأ زمن السقوط على ساعة الإيقاف لأقرب 0.01 s واكتبه بنفسك؛ يتسجل كما كتبته.","Read the fall time on the stopwatch to the nearest 0.01 s and type it yourself; recorded as typed.")}],
+    function(vals){
+    const row={h:vals[0],t:vals[1],t2:Math.round(vals[1]*vals[1]*1000)/1000};
     const ix=session.rows.findIndex(rw=>rw.h===row.h);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     session.sw.reset();
     b.pos=0;b.landed=false;b.magnet=true;
     paintAll();
-    hint.textContent=T("سُجلت القراءة في الجدول. غيّر الارتفاع بسحب العربة وكرر القياس.","Reading recorded in the table. Change the height by dragging the carriage and measure again.");
+    hint.textContent=T("سُجلت قراءتاك كما كتبتهما في الجدول. غيّر الارتفاع بسحب العربة وكرر القياس.","Your typed readings are recorded in the table. Change the height by dragging the carriage and measure again.");
+    });
   };
   /* Direct manipulation on the scene: handlers live on the
      persistent scene container and hit-test by coordinates

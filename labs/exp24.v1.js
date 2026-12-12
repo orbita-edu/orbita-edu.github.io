@@ -11,7 +11,7 @@
    of volumes 50 to 300 cm3, each weighed in air and fully
    immersed on the spring balance (0.01 N) with volume read by
    displacement in the graduated tank (5 cm3), so plotting
-   upthrust Fb against immersed volume V for at least five bodies
+   upthrust Fb against immersed volume V for at least six bodies
    gives a line through the origin whose slope is rho g. Seeded
    scatter at instrument granularity (weight amplitude 0.005 N,
    volume 2.5 cm3). Gates: recording before hanging or immersing
@@ -22,9 +22,17 @@
    same hand controls. No in-scene panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the scale, meter or
+   display and types the value, recorded exactly as typed into
+   table, graph, extraction and the score out of 100 by
+   deviation bands. Only impossible entries outside the
+   instrument range are rejected, named by the pad. Readout and
+   hint text never disclose the value before entry; the
+   instrument itself is the reading source. */
 (function(){
 var FK=window.ORB_FLUID_KIT;
-var VOLS=[50,100,150,200,250,300],NEED=5,G=9.81,RHOBODY=2700;
+var VOLS=[50,100,150,200,250,300],NEED=6,G=9.81,RHOBODY=2700;
 var SAMPLES=[
  {key:"a",rho:800,col:"#c98a2d",nameAr:"السائل المجهول أ",nameEn:"Unknown liquid A"},
  {key:"b",rho:1000,col:"#4a90c2",nameAr:"السائل المجهول ب",nameEn:"Unknown liquid B"},
@@ -74,8 +82,8 @@ function extract(rows,sm){
     fit:{slope:slope,inter:0},slope:slope,rho:rho,err:err,xrows:xrows,
     result:{sym:"ρ",value:+rho.toFixed(0),unit:"kg/m³",
       accepted:sm.rho,errPct:err},
-    explainAr:"علّقت الأجسام بنفسك في الميزان الزنبركي وقرأت وزن كل واحد في الهواء ثم أنزلته مغمورًا كاملًا وقرأت وزنه الظاهري وحجمه بالإزاحة لخمسة أجسام مختلفة الحجوم على الأقل في "+T(sm.nameAr,sm.nameEn)+". رسم قوة الدفع Fb ضد الحجم المغمور V أعطى خطًا من الأصل ميله "+slope.toFixed(5)+" N/cm³، فالكثافة المستخرجة ρ = "+rho.toFixed(0)+" kg/m³ ضد المقبولة "+sm.rho+" kg/m³ بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: قوة الدفع تساوي وزن السائل المزاح، فتتناسب مع الحجم المغمور ومعدلها يقيس كثافة السائل.",
-    explainEn:"You hung the bodies from the spring balance yourself, read each weight in air, then lowered it fully immersed and read its apparent weight and volume by displacement for at least five different-volume bodies in the "+sm.nameEn.toLowerCase()+". Plotting upthrust Fb against immersed volume V gave a line through the origin of slope "+slope.toFixed(5)+" N/cm3, so the extracted density is rho = "+rho.toFixed(0)+" kg/m3 against the accepted "+sm.rho+" kg/m3, an error of "+err.toFixed(2)+" percent. The lesson: upthrust equals the weight of displaced liquid, so it is proportional to immersed volume and its rate measures the liquid's density."};}
+    explainAr:"علّقت الأجسام بنفسك في الميزان الزنبركي وقرأت وزن كل واحد في الهواء ثم أنزلته مغمورًا كاملًا وقرأت وزنه الظاهري وحجمه بالإزاحة لستة أجسام مختلفة الحجوم على الأقل في "+T(sm.nameAr,sm.nameEn)+". رسم قوة الدفع Fb ضد الحجم المغمور V أعطى خطًا من الأصل ميله "+slope.toFixed(5)+" N/cm³، فالكثافة المستخرجة ρ = "+rho.toFixed(0)+" kg/m³ ضد المقبولة "+sm.rho+" kg/m³ بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: قوة الدفع تساوي وزن السائل المزاح، فتتناسب مع الحجم المغمور ومعدلها يقيس كثافة السائل.",
+    explainEn:"You hung the bodies from the spring balance yourself, read each weight in air, then lowered it fully immersed and read its apparent weight and volume by displacement for at least six different-volume bodies in the "+sm.nameEn.toLowerCase()+". Plotting upthrust Fb against immersed volume V gave a line through the origin of slope "+slope.toFixed(5)+" N/cm3, so the extracted density is rho = "+rho.toFixed(0)+" kg/m3 against the accepted "+sm.rho+" kg/m3, an error of "+err.toFixed(2)+" percent. The lesson: upthrust equals the weight of displaced liquid, so it is proportional to immersed volume and its rate measures the liquid's density."};}
 function scene(b,sm,st){
   var s=FK.defs("f24")+FK.room("f24");
   s+=FK.tray({p:"f24",x:40,y:44,w:330,items:VOLS.map(function(V){
@@ -107,7 +115,7 @@ function scene(b,sm,st){
   s+=FK.plate({p:"f24",x:455,y:tankY+tankH+24,w:280,
     label:T("الخزان المدرج cm³","GRADUATED TANK cm³")});
   s+=FK.counter({p:"f24",x:470,y:30,w:220,h:96,
-    value:st.fb==null?"—":st.fb.toFixed(2),
+    value:"—",
     label:T("قوة الدفع Fb","UPTHRUST Fb"),sub:"N"});
   return s;}
 function pick(b,V,api){
@@ -123,8 +131,8 @@ var spec={
  state:state,scene:scene,extract:extract,
  colsAr:["القياس","الجسم (cm³)","الوزن في الهواء (N)","الوزن الظاهري (N)","قوة الدفع Fb (N)","الحجم V (cm³)","الحالة",""],
  colsEn:["Run","Body (cm³)","Weight in air (N)","Apparent weight (N)","Upthrust Fb (N)","Volume V (cm³)","Status",""],
- tableIntro:function(sm){return T("، ووزنا كل جسم وحجمه من تعليقك وغمرك أنت، والرسم Fb ضد V وميله ρg. المطلوب خمسة أجسام محسوبة على الأقل.",
-   ", each body's two weights and volume from your own hanging and immersion, and the graph Fb against V whose slope is rho g. At least five counted bodies are required.");},
+ tableIntro:function(sm){return T("، ووزنا كل جسم وحجمه من تعليقك وغمرك أنت، والرسم Fb ضد V وميله ρg. المطلوب ستة أجسام محسوبة على الأقل.",
+   ", each body's two weights and volume from your own hanging and immersion, and the graph Fb against V whose slope is rho g. At least six counted bodies are required.");},
  graphIntro:function(){return T(" : قوة الدفع ضد الحجم المغمور"," : upthrust against immersed volume");},
  graph:{prefix:"f24G",xAr:"الحجم المغمور V (cm³)",xEn:"Immersed volume V (cm³)",
    yAr:"قوة الدفع Fb (N)",yEn:"Upthrust Fb (N)",
@@ -137,17 +145,16 @@ var spec={
    if(c==="repeat")return T("جسم مكرر محسوب من قبل","repeated body, already counted");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد خمسة أجسام محسوبة على الأقل مختلفة الحجوم: أجسامك المحسوبة الآن "+g.counted+" من "+NEED+". أكمل التعليق والغمر عند حجوم متباعدة حتى يثبت ميل الخط.",
-     "The extraction opens after at least five counted bodies of different volumes: your counted bodies now are "+g.counted+" of "+NEED+". Complete hanging and immersion at well-spread volumes so the line's slope is pinned down.");},
+   return T("الاستخراج يفتح بعد ستة أجسام محسوبة على الأقل مختلفة الحجوم: أجسامك المحسوبة الآن "+g.counted+" من "+NEED+". أكمل التعليق والغمر عند حجوم متباعدة حتى يثبت ميل الخط.",
+     "The extraction opens after at least six counted bodies of different volumes: your counted bodies now are "+g.counted+" of "+NEED+". Complete hanging and immersion at well-spread volumes so the line's slope is pinned down.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("أجسام محسوبة ","Counted bodies ")+g.counted+"/"+NEED,g.counted>=NEED],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("أجسام محسوبة ","counted bodies ")+ex.gates.counted+"/"+NEED;},
  recLabel:function(b,sm,st){return T("تسجيل جسم "+st.V+" cm³","Record the "+st.V+" cm³ body");},
  readout:function(b,sm,st){
-   return "V = "+st.V+" cm³ · W = "+(st.wa==null?"—":st.wa.toFixed(2)+" N")
-     +" · W' = "+(st.wb==null?"—":st.wb.toFixed(2)+" N")
-     +" · Fb = "+(st.fb==null?"—":st.fb.toFixed(2)+" N");},
+   return "Body "+st.V+" cm³ · "+(st.hung?"hung":"not hung")
+     +" · "+(st.immersed?"immersed":"not immersed");},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -160,32 +167,42 @@ var spec={
      next=T("المس الميزان الزنبركي لتعليق الجسم وقراءة وزنه في الهواء.",
        "Tap the spring balance to hang the body and read its weight in air.");
    }else if(!st.immersed){
-     step=T("الخطوة: ","Step: ")+id+T(": وزن الجسم في الهواء "+st.wa.toFixed(2)+" N، ووزنه الظاهري لم يقس بعد.",
-       ": the body's weight in air is "+st.wa.toFixed(2)+" N, and its apparent weight is not measured yet.");
+     step=T("الخطوة: ","Step: ")+id+T(": الجسم معلّق في الميزان، ووزنه الظاهري لم يقس بعد. دوّن قراءة وزنه في الهواء قبل الغمر.",
+       ": the body hangs on the balance and its apparent weight is not measured yet. Note its weight-in-air reading before immersing.");
      next=T("المس الخزان لإنزال الجسم مغمورًا كاملًا وقراءة وزنه الظاهري وحجمه بالإزاحة.",
        "Tap the tank to lower the body fully immersed and read its apparent weight and volume by displacement.");
    }else if(ex.ok){
-     step=T("الخطوة: ","Step: ")+id+T(": خمسة أجسام محسوبة على الأقل والاستخراج مفتوح.",
-       ": at least five counted bodies and the extraction is open.");
+     step=T("الخطوة: ","Step: ")+id+T(": ستة أجسام محسوبة على الأقل والاستخراج مفتوح.",
+       ": at least six counted bodies and the extraction is open.");
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو علّق جسمًا آخر لتقوية الميل.",
        "Open the graph and extraction panel and press the finish button, or hang another body to strengthen the slope.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": قوة الدفع "+st.fb.toFixed(2)+" N وحجم الجسم "+st.vol+" cm³ جاهزان للتسجيل.",
-       ": the upthrust "+st.fb.toFixed(2)+" N and body volume "+st.vol+" cm3 are ready to record.");
+     step=T("الخطوة: ","Step: ")+id+T(": الجسم مغمور كاملًا، اقرأ وزنه الظاهري وحجمه وسجّل.",
+       ": the body is fully immersed; read its apparent weight and volume and record.");
      next=T("سجّل الصف، ثم خذ جسمًا آخر مختلف الحجم وكرر التعليق والغمر.",
        "Record the row, then take another different-volume body and repeat hanging and immersion.");
    }
    return step+"\n"+rec+"\n"+T("اللي جاي: ","Next: ")+next;},
  hint0:function(){return T("اختر جسمًا من الصينية، والمس الميزان الزنبركي لتعليقه وقراءة وزنه في الهواء، والمس الخزان لإنزاله مغمورًا، ثم سجّل الصف.",
    "Choose a body from the tray, tap the spring balance to hang it and read its weight in air, tap the tank to lower it immersed, then record the row.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(!st.hung||!st.immersed)return null;
+   return[
+    {title:"Weight in air W",unit:"N",min:0,max:20,
+     hint:T("اكتب وزن الجسم في الهواء كما قرأته على الميزان قبل الغمر؛ يتسجل كما كتبته.","Type the body weight in air as you read it on the balance before immersing; recorded as typed.")},
+    {title:"Apparent weight W'",unit:"N",min:0,max:20,
+     hint:T("اقرأ الوزن الظاهري على الميزان والجسم مغمور واكتبه بنفسك؛ يتسجل كما كتبته.","Read the apparent weight on the balance with the body immersed and type it yourself; recorded as typed.")},
+    {title:"Volume V",unit:"cm³",min:0,max:2000,
+     hint:T("اقرأ حجم الجسم بالإزاحة من الخزان المدرج واكتبه بنفسك؛ يتسجل كما كتبته.","Read the body volume by displacement from the graduated tank and type it yourself; recorded as typed.")}];},
+ record:function(b,sm,st,api,vals){
    if(!st.hung)return{refuse:T("التسجيل مرفوض الآن: الجسم لم يعلّق بعد فلا وزن في الهواء يُسجَّل. المس الميزان الزنبركي لتعليقه وقراءة وزنه أولًا.",
      "Recording refused now: the body is not hung yet, so there is no weight in air to record. Tap the spring balance to hang it and read its weight first.")};
    if(!st.immersed)return{refuse:T("التسجيل مرفوض الآن: الجسم معلّق لكنه لم يغمر بعد فلا وزن ظاهري يُسجَّل. المس الخزان لإنزاله مغمورًا كاملًا أولًا.",
      "Recording refused now: the body is hung but not immersed yet, so there is no apparent weight to record. Tap the tank to lower it fully immersed first.")};
    var cause=sm.rows.some(function(r){return r.counted&&r.V===st.V;})?"repeat":null;
-   return{row:{V:st.V,wa:st.wa,wb:st.wb,fb:st.fb,vol:st.vol,
-     counted:!cause,cause:cause}};},
+   var wa=vals?vals[0]:st.wa,wb=vals?vals[1]:st.wb;
+   return{row:{V:st.V,wa:wa,wb:wb,fb:Math.round((wa-wb)*100)/100,
+     vol:vals?vals[2]:st.vol,counted:!cause,cause:cause}};},
  countedText:function(row,ex){
    return T("سجّلت جسم "+row.V+" cm³: قوة دفعه "+row.fb.toFixed(2)+" N وحجمه "+row.vol+" cm³، وهو محسوب في الاستخراج. أجسام محسوبة "+ex.gates.counted+" من "+NEED+".",
      "You recorded the "+row.V+" cm3 body: upthrust "+row.fb.toFixed(2)+" N and volume "+row.vol+" cm3, counted in the extraction. Counted bodies "+ex.gates.counted+" of "+NEED+".");},
@@ -213,15 +230,15 @@ var spec={
      pick(b,VOLS[i],api);return;}
    if(p.x>=80&&p.x<=200&&p.y>=160&&p.y<=460){
      if(!b.hung){b.hung=true;api.paintAll();api.snd("tap");
-       api.hint(T("علّقت الجسم فقرأ الميزان وزنه في الهواء "+wAir(sm,st.V).toFixed(2)+" N. المس الخزان لإنزاله مغمورًا كاملًا.",
-         "You hung the body and the balance reads its weight in air "+wAir(sm,st.V).toFixed(2)+" N. Tap the tank to lower it fully immersed."));}
+       api.hint(T("علّقت الجسم: اقرأ وزنه في الهواء على الميزان ودوّنه، ثم المس الخزان لإنزاله مغمورًا كاملًا.",
+         "You hung the body: read and note its weight in air on the balance, then tap the tank to lower it fully immersed."));}
      return;}
    if(p.x>=320&&p.x<=590&&p.y>=140&&p.y<=440){
      if(!b.hung){api.hint(T("علّق الجسم في الميزان الزنبركي أولًا وقرأ وزنه في الهواء، ثم أنزله في الخزان.",
        "Hang the body from the spring balance first and read its weight in air, then lower it into the tank."));api.snd("reject");return;}
      if(!b.immersed){b.immersed=true;api.paintAll();api.snd("tap");
-       api.hint(T("أنزلت الجسم مغمورًا كاملًا فصار وزنه الظاهري "+wApp(sm,st.V).toFixed(2)+" N. سجّل الصف.",
-         "You lowered the body fully immersed and its apparent weight is "+wApp(sm,st.V).toFixed(2)+" N. Record the row."));}
+       api.hint(T("أنزلت الجسم مغمورًا كاملًا: اقرأ وزنه الظاهري وحجمه بالإزاحة وسجّل الصف واكتب قراءاتك.",
+         "You lowered the body fully immersed: read its apparent weight and volume by displacement, record the row and type your readings."));}
      return;}
  },
  keys:function(b,sm,st,e,api){

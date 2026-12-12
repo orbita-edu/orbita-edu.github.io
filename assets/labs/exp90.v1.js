@@ -15,7 +15,7 @@
    batch makes the three strings (linear densities 0.40, 0.60
    and 0.90 g/m, hidden until the extraction) the samples,
    drops the trim so the pulley position alone is the hand
-   control, and demands five counted runs at five different
+   control, and demands six counted runs at six different
    tensions of the six-mass set. Constants honest: vibrator
    50 Hz stated on its plate, masses 25 to 200 g, pulley travel
    60 to 180 cm on the 0.5 cm ruler, stated steadiness
@@ -38,9 +38,17 @@
    in-scene panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the scale, meter or
+   display and types the value, recorded exactly as typed into
+   table, graph, extraction and the score out of 100 by
+   deviation bands. Only impossible entries outside the
+   instrument range are rejected, named by the pad. Readout and
+   hint text never disclose the value before entry; the
+   instrument itself is the reading source. */
 (function(){
 var WK=window.ORB_WAVE_KIT;
-var F=50,G=9.81,TOL=0.015,NEED=5;
+var F=50,G=9.81,TOL=0.015,NEED=6;
 var MASSES=[25,50,75,100,150,200];
 var LMIN=60,LMAX=180;
 var SAMPLES=[
@@ -91,8 +99,8 @@ function extract(rows,sm){
     fit:{slope:slope,inter:0},slope:slope,mu:mu,err:err,xrows:xrows,
     result:{sym:"μ",value:+mu.toFixed(3),unit:"g/m",
       accepted:sm.mu,errPct:err},
-    explainAr:"علّقت الكتل بنفسك وشغّلت الهزاز الكهربائي وسحبت البكرة بيدك على مسطرة المنصة حتى قفل النمط في حلقات كبيرة ثابتة حادة، وعددت الحلقات بعينك وقرأت الطول المهتز، لخمسة شدود مختلفة على الأقل على "+T(sm.nameAr,sm.nameEn)+". رسم v² ضد الشد T أعطى خطًا من الأصل ميله "+slope.toFixed(0)+" m/kg، فالكثافة الخطية المستخرجة μ = "+mu.toFixed(3)+" g/m ضد المقبولة "+sm.mu.toFixed(2)+" g/m بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: الرنين يختار شدودًا متقطعة لأن الحلقة نصف طول موجي، وميل واحد يجمع الشدود كلها في كثافة واحدة.",
-    explainEn:"You hung the masses yourself, switched the electric vibrator on and dragged the pulley by hand along the bench ruler until the pattern locked in large steady sharp loops, counted the loops by eye and read the vibrating length, at five different tensions at least on the "+sm.nameEn.toLowerCase()+". Plotting v squared against the tension T gave a line through the origin of slope "+slope.toFixed(0)+" m/kg, so the extracted linear density is mu = "+mu.toFixed(3)+" g/m against the accepted "+sm.mu.toFixed(2)+" g/m, an error of "+err.toFixed(2)+" percent. The lesson: resonance chooses discrete tensions because a loop is half a wavelength, and one slope gathers every tension into one density."};
+    explainAr:"علّقت الكتل بنفسك وشغّلت الهزاز الكهربائي وسحبت البكرة بيدك على مسطرة المنصة حتى قفل النمط في حلقات كبيرة ثابتة حادة، وعددت الحلقات بعينك وقرأت الطول المهتز، لستة شدود مختلفة على الأقل على "+T(sm.nameAr,sm.nameEn)+". رسم v² ضد الشد T أعطى خطًا من الأصل ميله "+slope.toFixed(0)+" m/kg، فالكثافة الخطية المستخرجة μ = "+mu.toFixed(3)+" g/m ضد المقبولة "+sm.mu.toFixed(2)+" g/m بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: الرنين يختار شدودًا متقطعة لأن الحلقة نصف طول موجي، وميل واحد يجمع الشدود كلها في كثافة واحدة.",
+    explainEn:"You hung the masses yourself, switched the electric vibrator on and dragged the pulley by hand along the bench ruler until the pattern locked in large steady sharp loops, counted the loops by eye and read the vibrating length, at six different tensions at least on the "+sm.nameEn.toLowerCase()+". Plotting v squared against the tension T gave a line through the origin of slope "+slope.toFixed(0)+" m/kg, so the extracted linear density is mu = "+mu.toFixed(3)+" g/m against the accepted "+sm.mu.toFixed(2)+" g/m, an error of "+err.toFixed(2)+" percent. The lesson: resonance chooses discrete tensions because a loop is half a wavelength, and one slope gathers every tension into one density."};
 }
 function state(b,sm){
   var mass=b.mass||100,L=b.L==null?120:b.L;
@@ -110,7 +118,7 @@ function scene(b,sm,st){
   s+=WK.counter({p:"w90",x:452,y:24,w:212,h:104,
     value:st.on?(st.locked?T("مقفل","LOCKED"):T("مهتز","SHAKING")):T("صامت","STILL"),
     label:T("نمط الحلقات","LOOP PATTERN"),
-    sub:"L = "+st.L.toFixed(1)+" cm · m = "+st.mass+" g"});
+    sub:"m = "+st.mass+" g"});
   s+=WK.vibrator({p:"w90",x:36,y:WIREY-58,w:114,h:96,on:st.on,
     phase:phase*3,label:T("هزاز كهربائي 50 Hz","VIBRATOR 50 Hz")});
   s+=WK.rulerH({p:"w90",x:X0,y:296,px:PX,from:0,to:190,step:5,
@@ -133,8 +141,7 @@ function scene(b,sm,st){
     plus:{x:584,y:356,w:52,h:44}});
   s+=WK.plate({p:"w90",x:452,y:408,w:184,
     text:T("البكرة على المسطرة بيدك","PULLEY ON RULER BY HAND")});
-  s+=WK.plate({p:"w90",x:44,y:408,w:220,text:T(sm.nameAr,sm.nameEn)
-    +" · n = "+st.n});
+  s+=WK.plate({p:"w90",x:44,y:408,w:220,text:T(sm.nameAr,sm.nameEn)});
   return s;
   function n2(v){return Math.round(v*10)/10;}
 }
@@ -151,8 +158,8 @@ var spec={
  state:state,scene:scene,extract:extract,
  colsAr:["القياس","الكتلة m (g)","الشد T (N)","الطول L (cm)","الحلقات n","السرعة v (m/s)","v² (m²/s²)","الحالة",""],
  colsEn:["Run","Mass m (g)","Tension T (N)","Length L (cm)","Loops n","Speed v (m/s)","v squared (m²/s²)","Status",""],
- tableIntro:function(sm){return T("، والطول وعدد الحلقات من قراءتك أنت عند قفل النمط، والرسم v² ضد الشد وميله مقلوب الكثافة الخطية. المطلوب خمس قراءات محسوبة عند خمسة شدود مختلفة.",
-   ", the length and loop count from your own reading at the locked pattern, and the graph v squared against tension whose slope is the reciprocal of the linear density. Five counted runs at five different tensions are required.");},
+ tableIntro:function(sm){return T("، والطول وعدد الحلقات من قراءتك أنت عند قفل النمط، والرسم v² ضد الشد وميله مقلوب الكثافة الخطية. المطلوب ست قراءات محسوبة عند ستة شدود مختلفة.",
+   ", the length and loop count from your own reading at the locked pattern, and the graph v squared against tension whose slope is the reciprocal of the linear density. Five counted runs at six different tensions are required.");},
  graphIntro:function(){return T(" : مربع سرعة الموجة ضد الشد"," : squared wave speed against tension");},
  graph:{prefix:"w90G",xAr:"الشد T (N)",xEn:"Tension T (N)",
    yAr:"v² (m²/s²)",yEn:"v squared (m²/s²)",
@@ -168,16 +175,16 @@ var spec={
    if(c==="repeat")return T("شد مكرر محسوب من قبل","repeated tension, already counted");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد خمس قراءات محسوبة عند خمسة شدود مختلفة: قراءاتك المحسوبة الآن "+g.counted+" عند "+g.distinct+" شدود من "+NEED+". أكمل القفل عند كتل متباعدة حتى يثبت ميل الخط.",
-     "The extraction opens after five counted runs at five different tensions: your counted runs now are "+g.counted+" at "+g.distinct+" tensions of "+NEED+". Complete the locking at well-spread masses so the line's slope is pinned down.");},
+   return T("الاستخراج يفتح بعد ست قراءات محسوبة عند ستة شدود مختلفة: قراءاتك المحسوبة الآن "+g.counted+" عند "+g.distinct+" شدود من "+NEED+". أكمل القفل عند كتل متباعدة حتى يثبت ميل الخط.",
+     "The extraction opens after six counted runs at six different tensions: your counted runs now are "+g.counted+" at "+g.distinct+" tensions of "+NEED+". Complete the locking at well-spread masses so the line's slope is pinned down.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("قراءات محسوبة ","Counted runs ")+g.counted+"/"+NEED,g.counted>=NEED],
-   [T("خمسة شدود مختلفة","Five different tensions"),g.distinct>=NEED],
+   [T("ستة شدود مختلفة","Five different tensions"),g.distinct>=NEED],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("شدود محسوبة ","counted tensions ")+ex.gates.distinct+"/"+NEED;},
- recLabel:function(b,sm,st){return T("تسجيل قراءة كتلة "+st.mass+" g و"+st.n+" حلقات","Record the "+st.mass+" g, "+st.n+"-loop run");},
+ recLabel:function(b,sm,st){return T("تسجيل قراءة كتلة "+st.mass+" g","Record the "+st.mass+" g run");},
  readout:function(b,sm,st){
-   return "m = "+st.mass+" g · L = "+st.L.toFixed(1)+" cm · n = "+st.n;},
+   return "m = "+st.mass+" g";},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -190,13 +197,13 @@ var spec={
      next=T("شغّل الهزاز بلمسه أو من القائمة الجانبية، ثم اسحب البكرة حتى يقفل النمط في حلقات ثابتة.",
        "Switch the vibrator on by tapping it or from the side menu, then drag the pulley until the pattern locks in steady loops.");
    }else if(ex.ok){
-     step=T("الخطوة: ","Step: ")+id+T(": خمسة شدود محسوبة والاستخراج مفتوح.",
-       ": five counted tensions and the extraction is open.");
+     step=T("الخطوة: ","Step: ")+id+T(": ستة شدود محسوبة والاستخراج مفتوح.",
+       ": six counted tensions and the extraction is open.");
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو اقفل عند شد آخر لتقوية الميل.",
        "Open the graph and extraction panel and press the finish button, or lock at another tension to strengthen the slope.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": الهزاز يعمل عند 50 Hz وكتلة "+st.mass+" g معلقة والطول المهتز "+st.L.toFixed(1)+" cm والنمط "+(st.locked?"مقفل في حلقات ثابتة حادة":"مهتز غير ثابت")+".",
-       ": the vibrator runs at 50 Hz with a "+st.mass+" g mass hanging, the vibrating length "+st.L.toFixed(1)+" cm and the pattern "+(st.locked?"locked in steady sharp loops":"shaking, not steady")+".");
+     step=T("الخطوة: ","Step: ")+id+T(": الهزاز يعمل عند 50 Hz وكتلة "+st.mass+" g معلقة والنمط "+(st.locked?"مقفل في حلقات ثابتة حادة":"مهتز غير ثابت")+".",
+       ": the vibrator runs at 50 Hz with a "+st.mass+" g mass hanging, the pattern "+(st.locked?"locked in steady sharp loops":"shaking, not steady")+".");
      next=st.locked
        ?T("عدّ الحلقات بعينك واختر عددها من القائمة الجانبية إن لم يكن مختارًا، ثم سجّل القراءة.",
           "Count the loops by eye and choose their number from the side menu if it is not chosen, then record the run.")
@@ -207,15 +214,22 @@ var spec={
  },
  hint0:function(){return T("شغّل الهزاز بلمسه، واسحب البكرة بيدك على المسطرة حتى يقفل النمط في حلقات ثابتة، وعدّ الحلقات واقرأ الطول وسجّل.",
    "Switch the vibrator on by tapping it, drag the pulley by hand along the ruler until the pattern locks in steady loops, count the loops, read the length and record.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(!st.on)return null;
+   return[
+    {title:"Vibrating length L",unit:"cm",min:0,max:190,
+     hint:T("اقرأ موضع البكرة على المسطرة لأقرب 0.5 cm واكتبه بنفسك؛ يتسجل كما كتبته.","Read the pulley position on the ruler to the nearest 0.5 cm and type it yourself; recorded as typed.")},
+    {title:"Loop count n",unit:"loops",min:1,max:20,
+     hint:T("عدّ الحلقات الكاملة بعينك على النمط المقفل واكتب عددها بنفسك؛ يتسجل كما كتبته.","Count the complete loops by eye on the locked pattern and type their number yourself; recorded as typed.")}];},
+ record:function(b,sm,st,api,vals){
    if(!st.on)return{refuse:T("التسجيل مرفوض الآن: الهزاز مطفأ فلا نمط أصلًا على الوتر ولا حلقات تُعدّ. شغّل الهزاز بلمسه ثم اقفل النمط وسجّل.",
      "Recording refused now: the vibrator is off, so there is no pattern at all on the string and no loops to count. Switch the vibrator on by tapping it, then lock the pattern and record.")};
    var nTrue=Math.round(st.x);
    var cause=null;
    if(!st.locked)cause="unstable";
-   else if(st.n!==nTrue)cause="miscount";
+   else if((vals?vals[1]:st.n)!==nTrue)cause="miscount";
    else if(sm.rows.some(function(r){return r.counted&&r.mass===st.mass;}))cause="repeat";
-   return{row:{mass:st.mass,L:st.L,n:st.n,nTrue:nTrue,
+   return{row:{mass:st.mass,L:vals?vals[0]:st.L,n:vals?vals[1]:st.n,nTrue:nTrue,
      counted:!cause,cause:cause}};
  },
  countedText:function(row,ex){

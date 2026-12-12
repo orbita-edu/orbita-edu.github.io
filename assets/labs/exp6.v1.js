@@ -7,7 +7,7 @@
    8.96 g/cm3, honest handbook densities) with six pieces of
    volumes 20 to 70 cm3, each weighed on the digital balance
    (0.1 g) and volumed by displacement in the graduated cylinder
-   (0.5 cm3), so plotting mass against volume for at least five
+   (0.5 cm3), so plotting mass against volume for at least six
    pieces gives a line through the origin whose slope is the
    density, and the material is named from the nearest known
    density. Reading scatter is the shared per-session seeded
@@ -20,9 +20,18 @@
    the same hand controls. No in-scene panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the scale, meter or
+   display and types the value, recorded exactly as typed into
+   table, graph, extraction and the score out of 100 by
+   deviation bands. Only impossible entries outside the
+   instrument range are rejected, named by the pad. Readout and
+   hint text never disclose the value before entry; the
+   instrument itself is the reading source. */
 (function(){
 var FK=window.ORB_FLUID_KIT;
-var VOLS=[20,30,40,50,60,70],NEED=5;
+var VOLS=[20,30,40,50,60,70],NEED=6;
+function pieceName(V){return "ABCDEF"[VOLS.indexOf(V)]||"?";}
 var KNOWN=[[2.70,"الألومنيوم","aluminium"],[7.87,"الحديد","iron"],[8.96,"النحاس","copper"]];
 var SAMPLES=KNOWN.map(function(k,i){
   var names=[["أ","A"],["ب","B"],["ج","C"]][i];
@@ -53,8 +62,8 @@ function extract(rows,sm){
   var near=KNOWN.reduce(function(a,k){
     return Math.abs(k[0]-slope)<Math.abs(a[0]-slope)?k:a;},KNOWN[0]);
   var xrows=pts.map(function(p){
-    return["نقطة قطعة "+p.V+" cm³: كتلتها وحجمها المقاسان",
-      "Piece "+p.V+" cm3 point: its measured mass and volume",
+    return["نقطة القطعة "+pieceName(p.V)+": كتلتها وحجمها المقاسان",
+      "Piece "+pieceName(p.V)+" point: its measured mass and volume",
       "V = "+p.x.toFixed(1)+" cm³, m = "+p.y.toFixed(1)+" g"];});
   xrows.push(["ميل خط الكتلة ضد الحجم من نقطة الأصل، وهو الكثافة",
     "The slope of the mass against volume line through the origin, the density",
@@ -69,15 +78,15 @@ function extract(rows,sm){
     fit:{slope:slope,inter:0},slope:slope,rho:slope,err:err,xrows:xrows,
     result:{sym:"ρ",value:+slope.toFixed(2),unit:"g/cm³",
       accepted:sm.rho,errPct:err},
-    explainAr:"وزنت القطع بنفسك على الميزان وغمرتها في المخبار المدرج وقرأت حجومها بالإزاحة لخمس قطع مختلفة الأحجام على الأقل من "+T(sm.nameAr,sm.nameEn)+". رسم الكتلة ضد الحجم أعطى خطًا من الأصل ميله "+slope.toFixed(2)+" g/cm³، فالكثافة المستخرجة ρ = "+slope.toFixed(2)+" g/cm³ ضد المقبولة "+sm.rho.toFixed(2)+" g/cm³ بنسبة خطأ "+err.toFixed(2)+" بالمئة، وأقرب مادة معروفة هي "+near[1]+" فمادتك هي "+sm.matAr+". الدرس: الكثافة خاصية للمادة لا للقطعة، وميل واحد من قطع كثيرة أدق من قسمة واحدة.",
-    explainEn:"You weighed the pieces yourself on the balance, immersed them in the graduated cylinder and read their volumes by displacement for at least five different-sized pieces of the "+sm.nameEn.toLowerCase()+". Plotting mass against volume gave a line through the origin of slope "+slope.toFixed(2)+" g/cm3, so the extracted density is rho = "+slope.toFixed(2)+" g/cm3 against the accepted "+sm.rho.toFixed(2)+" g/cm3, an error of "+err.toFixed(2)+" percent, and the nearest known material is "+near[2]+", so your material is "+sm.matEn+". The lesson: density is a property of the material, not the piece, and one slope from many pieces beats a single division."};}
+    explainAr:"وزنت القطع بنفسك على الميزان وغمرتها في المخبار المدرج وقرأت حجومها بالإزاحة لست قطع مختلفة الأحجام على الأقل من "+T(sm.nameAr,sm.nameEn)+". رسم الكتلة ضد الحجم أعطى خطًا من الأصل ميله "+slope.toFixed(2)+" g/cm³، فالكثافة المستخرجة ρ = "+slope.toFixed(2)+" g/cm³ ضد المقبولة "+sm.rho.toFixed(2)+" g/cm³ بنسبة خطأ "+err.toFixed(2)+" بالمئة، وأقرب مادة معروفة هي "+near[1]+" فمادتك هي "+sm.matAr+". الدرس: الكثافة خاصية للمادة لا للقطعة، وميل واحد من قطع كثيرة أدق من قسمة واحدة.",
+    explainEn:"You weighed the pieces yourself on the balance, immersed them in the graduated cylinder and read their volumes by displacement for at least six different-sized pieces of the "+sm.nameEn.toLowerCase()+". Plotting mass against volume gave a line through the origin of slope "+slope.toFixed(2)+" g/cm3, so the extracted density is rho = "+slope.toFixed(2)+" g/cm3 against the accepted "+sm.rho.toFixed(2)+" g/cm3, an error of "+err.toFixed(2)+" percent, and the nearest known material is "+near[2]+", so your material is "+sm.matEn+". The lesson: density is a property of the material, not the piece, and one slope from many pieces beats a single division."};}
 function scene(b,sm,st){
   var col=sm.key==="a"?"#c7ced6":(sm.key==="b"?"#6e7883":"#c97e4a");
   var s=FK.defs("f6")+FK.room("f6");
   s+=FK.tray({p:"f6",x:56,y:56,w:330,items:VOLS.map(function(V){
-    return{label:V+"",on:V===st.V,col:col};})});
+    return{label:pieceName(V),on:V===st.V,col:col};})});
   s+=FK.plate({p:"f6",x:221,y:152,w:240,
-    label:T("صينية القطع · الحجم الاسمي cm³","PIECE TRAY · NOMINAL cm³")});
+    label:T("صينية القطع","PIECE TRAY")});
   s+=FK.balance({p:"f6",x:70,y:250,w:230,h:130,
     valueText:st.mass==null?"0.0":st.mass.toFixed(1),unit:"g",
     label:T("الميزان الرقمي","DIGITAL BALANCE")});
@@ -96,8 +105,8 @@ function scene(b,sm,st){
   return s;}
 function pick(b,V,api){
   b.V=V;b.weighed=false;b.immersed=false;api.paintAll();api.snd("tap");
-  api.hint(T("أخذت قطعة الحجم الاسمي "+V+" cm³. المس الميزان لوزنها ثم المخبار لغمرها وقراءة حجمها.",
-    "You took the nominal "+V+" cm3 piece. Tap the balance to weigh it, then the cylinder to immerse it and read its volume."));}
+  api.hint(T("أخذت القطعة "+pieceName(V)+". المس الميزان لوزنها ثم المخبار لغمرها وقراءة حجمها بالإزاحة.",
+    "You took piece "+pieceName(V)+". Tap the balance to weigh it, then the cylinder to immerse it and read its volume by displacement."));}
 var spec={
  n:6,samples:SAMPLES,
  initBench:function(b){b.V=40;b.weighed=false;b.immersed=false;},
@@ -105,10 +114,10 @@ var spec={
  sceneAria:function(){return T("مساحة عمل الكثافة: اختر القطعة من الصينية أو القائمة الجانبية، والمس الميزان لوزنها والمخبار لغمرها وقراءة حجمها بالإزاحة، وسجّل الصف، وبدّل المادة المجهولة من قائمة العينات في الدوك",
    "The density workspace: choose the piece from the tray or side menu, tap the balance to weigh it and the cylinder to immerse it and read its volume by displacement, record the row, and switch the unknown material from the dock sample popover");},
  state:state,scene:scene,extract:extract,
- colsAr:["القياس","القطعة (cm³)","الكتلة m (g)","الحجم V (cm³)","m/V (g/cm³)","الحالة",""],
- colsEn:["Run","Piece (cm³)","Mass m (g)","Volume V (cm³)","m/V (g/cm³)","Status",""],
- tableIntro:function(sm){return T("، وكتلة كل قطعة وحجمها من وزنك وغمرك أنت، والرسم الكتلة ضد الحجم وميله الكثافة. المطلوب خمس قطع محسوبة على الأقل.",
-   ", each piece's mass and volume from your own weighing and immersion, and the graph mass against volume whose slope is the density. At least five counted pieces are required.");},
+ colsAr:["القياس","القطعة","الكتلة m (g)","الحجم V (cm³)","m/V (g/cm³)","الحالة",""],
+ colsEn:["Run","Piece","Mass m (g)","Volume V (cm³)","m/V (g/cm³)","Status",""],
+ tableIntro:function(sm){return T("، وكتلة كل قطعة وحجمها من وزنك وغمرك أنت، والرسم الكتلة ضد الحجم وميله الكثافة. المطلوب ست قطع محسوبة على الأقل.",
+   ", each piece's mass and volume from your own weighing and immersion, and the graph mass against volume whose slope is the density. At least six counted pieces are required.");},
  graphIntro:function(){return T(" : الكتلة ضد الحجم"," : mass against volume");},
  graph:{prefix:"f6G",xAr:"الحجم V (cm³)",xEn:"Volume V (cm³)",
    yAr:"الكتلة m (g)",yEn:"Mass m (g)",
@@ -122,16 +131,16 @@ var spec={
    if(c==="repeat")return T("قطعة مكررة محسوبة من قبل","repeated piece, already counted");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد خمس قطع محسوبة على الأقل مختلفة الأحجام: قطعك المحسوبة الآن "+g.counted+" من "+NEED+". أكمل الوزن والغمر عند قطع متباعدة الأحجام حتى يثبت ميل الخط.",
-     "The extraction opens after at least five counted pieces of different sizes: your counted pieces now are "+g.counted+" of "+NEED+". Complete weighing and immersion at well-spread sizes so the line's slope is pinned down.");},
+   return T("الاستخراج يفتح بعد ست قطع محسوبة على الأقل مختلفة الأحجام: قطعك المحسوبة الآن "+g.counted+" من "+NEED+". أكمل الوزن والغمر عند قطع متباعدة الأحجام حتى يثبت ميل الخط.",
+     "The extraction opens after at least six counted pieces of different sizes: your counted pieces now are "+g.counted+" of "+NEED+". Complete weighing and immersion at well-spread sizes so the line's slope is pinned down.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("قطع محسوبة ","Counted pieces ")+g.counted+"/"+NEED,g.counted>=NEED],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("قطع محسوبة ","counted pieces ")+ex.gates.counted+"/"+NEED;},
- recLabel:function(b,sm,st){return T("تسجيل قطعة "+st.V+" cm³","Record the "+st.V+" cm³ piece");},
+ recLabel:function(b,sm,st){return T("تسجيل القطعة "+pieceName(st.V),"Record piece "+pieceName(st.V));},
  readout:function(b,sm,st){
-   return "V = "+st.V+" cm³ · m = "+(st.mass==null?"—":st.mass.toFixed(1)+" g")
-     +" · V disp = "+(st.vol==null?"—":st.vol.toFixed(1)+" cm³");},
+   return "Piece "+pieceName(st.V)+" · "+(st.weighed?"weighed":"not weighed")
+     +" · "+(st.immersed?"immersed":"not immersed");},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -139,47 +148,54 @@ var spec={
      +ex.gates.counted+"/"+NEED+".";
    var step,next;
    if(!st.weighed){
-     step=T("الخطوة: ","Step: ")+id+T(": قطعة "+st.V+" cm³ في يدك ولم توزن بعد، والتسجيل مرفوض الآن.",
-       ": the "+st.V+" cm3 piece is in your hand unweighed, and recording is refused now.");
+     step=T("الخطوة: ","Step: ")+id+T(": القطعة "+pieceName(st.V)+" في يدك ولم توزن بعد، والتسجيل مرفوض الآن.",
+       ": piece "+pieceName(st.V)+" is in your hand unweighed, and recording is refused now.");
      next=T("المس الميزان الرقمي لوضع القطعة عليه وقراءة كتلتها.",
        "Tap the digital balance to place the piece on it and read its mass.");
    }else if(!st.immersed){
-     step=T("الخطوة: ","Step: ")+id+T(": كتلة القطعة "+st.mass.toFixed(1)+" g على الميزان، وحجمها لم يقس بعد.",
-       ": the piece's mass is "+st.mass.toFixed(1)+" g on the balance, and its volume is not measured yet.");
+     step=T("الخطوة: ","Step: ")+id+T(": القطعة على الميزان وحجمها لم يقس بعد.",
+       ": the piece stands on the balance and its volume is not measured yet.");
      next=T("المس المخبار المدرج لغمر القطعة وقراءة حجمها من ارتفاع مستوى الماء.",
        "Tap the graduated cylinder to immerse the piece and read its volume from the water level rise.");
    }else if(ex.ok){
-     step=T("الخطوة: ","Step: ")+id+T(": خمس قطع محسوبة على الأقل والاستخراج مفتوح.",
-       ": at least five counted pieces and the extraction is open.");
+     step=T("الخطوة: ","Step: ")+id+T(": ست قطع محسوبة على الأقل والاستخراج مفتوح.",
+       ": at least six counted pieces and the extraction is open.");
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو زن قطعة أخرى لتقوية الميل.",
        "Open the graph and extraction panel and press the finish button, or weigh another piece to strengthen the slope.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": كتلة القطعة "+st.mass.toFixed(1)+" g وحجمها "+st.vol.toFixed(1)+" cm³ جاهزان للتسجيل.",
-       ": the piece's mass "+st.mass.toFixed(1)+" g and volume "+st.vol.toFixed(1)+" cm3 are ready to record.");
-     next=T("سجّل الصف، ثم خذ قطعة أخرى مختلفة الحجم وكرر الوزن والغمر.",
-       "Record the row, then take another different-sized piece and repeat weighing and immersion.");
+     step=T("الخطوة: ","Step: ")+id+T(": القطعة موزونة ومغمورة، اقرأ الميزان والمخبار وسجّل.",
+       ": the piece is weighed and immersed; read the balance and cylinder and record.");
+     next=T("سجّل الصف واكتب الكتلة والحجم كما قرأتهما، ثم خذ قطعة أخرى مختلفة الحجم وكرر الوزن والغمر.",
+       "Record the row and type the mass and volume as you read them, then take another different-sized piece and repeat weighing and immersion.");
    }
    return step+"\n"+rec+"\n"+T("اللي جاي: ","Next: ")+next;},
  hint0:function(){return T("اختر قطعة من الصينية، والمس الميزان لوزنها والمخبار لغمرها وقراءة حجمها بالإزاحة، ثم سجّل الصف.",
    "Choose a piece from the tray, tap the balance to weigh it and the cylinder to immerse it and read its volume by displacement, then record the row.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(!st.weighed||!st.immersed)return null;
+   return[
+    {title:"Mass m",unit:"g",min:0,max:1000,
+     hint:T("اقرأ الميزان الرقمي واكتب كتلة القطعة بنفسك؛ تتسجل كما كتبتها.","Read the digital balance and type the piece mass yourself; recorded as typed.")},
+    {title:"Volume V",unit:"cm³",min:0,max:250,
+     hint:T("اقرأ حجم القطعة بالإزاحة من المخبار المدرج واكتبه بنفسك؛ يتسجل كما كتبته.","Read the piece volume by displacement from the graduated cylinder and type it yourself; recorded as typed.")}];},
+ record:function(b,sm,st,api,vals){
    if(!st.weighed)return{refuse:T("التسجيل مرفوض الآن: القطعة لم توزن بعد فلا كتلة تُسجَّل. المس الميزان الرقمي لوضعها عليه وقراءة كتلتها أولًا.",
      "Recording refused now: the piece is not weighed yet, so there is no mass to record. Tap the digital balance to place it there and read its mass first.")};
    if(!st.immersed)return{refuse:T("التسجيل مرفوض الآن: القطعة موزونة لكن حجمها لم يقس بعد. المس المخبار المدرج لغمرها وقراءة حجمها بالإزاحة أولًا.",
      "Recording refused now: the piece is weighed but its volume is not measured yet. Tap the graduated cylinder to immerse it and read its volume by displacement first.")};
    var cause=sm.rows.some(function(r){return r.counted&&r.V===st.V;})?"repeat":null;
-   return{row:{V:st.V,mass:st.mass,vol:st.vol,counted:!cause,cause:cause}};},
+   return{row:{V:st.V,mass:vals?vals[0]:st.mass,vol:vals?vals[1]:st.vol,counted:!cause,cause:cause}};},
  countedText:function(row,ex){
-   return T("سجّلت قطعة "+row.V+" cm³: كتلتها "+row.mass.toFixed(1)+" g وحجمها "+row.vol.toFixed(1)+" cm³، وهي محسوبة في الاستخراج. قطع محسوبة "+ex.gates.counted+" من "+NEED+".",
-     "You recorded the "+row.V+" cm3 piece: mass "+row.mass.toFixed(1)+" g and volume "+row.vol.toFixed(1)+" cm3, counted in the extraction. Counted pieces "+ex.gates.counted+" of "+NEED+".");},
+   return T("سجّلت القطعة "+pieceName(row.V)+": كتلتها "+row.mass.toFixed(1)+" g وحجمها "+row.vol.toFixed(1)+" cm³، وهي محسوبة في الاستخراج. قطع محسوبة "+ex.gates.counted+" من "+NEED+".",
+     "You recorded piece "+pieceName(row.V)+": mass "+row.mass.toFixed(1)+" g and volume "+row.vol.toFixed(1)+" cm3, counted in the extraction. Counted pieces "+ex.gates.counted+" of "+NEED+".");},
  excludedText:function(row){
-   return T("سجّلت القطعة لكنها مستبعدة من الاستخراج: قطعة "+row.V+" cm³ محسوبة في جدولك من قبل وتكرارها لا يضيف نقطة جديدة للخط. المطلوب: قطعة أخرى مختلفة الحجم.",
-     "You recorded the piece but it is excluded from the extraction: the "+row.V+" cm3 piece is already counted in your table and repeating it adds no new point to the line. Required: another different-sized piece.");},
+   return T("سجّلت القطعة لكنها مستبعدة من الاستخراج: القطعة "+pieceName(row.V)+" محسوبة في جدولك من قبل وتكرارها لا يضيف نقطة جديدة للخط. المطلوب: قطعة أخرى مختلفة الحجم.",
+     "You recorded the piece but it is excluded from the extraction: piece "+pieceName(row.V)+" is already counted in your table and repeating it adds no new point to the line. Required: another different-sized piece.");},
  menu:function(b,sm,st,api){
    var ex=extract(sm.rows,sm);
    return[
     {title:T("القطعة","Piece"),
-     options:VOLS.map(function(V){return{label:V+" cm³",
+     options:VOLS.map(function(V){return{label:T("القطعة ","Piece ")+pieceName(V),
        sub:V===st.V?T("في يدك الآن","In your hand now")
          :(sm.rows.some(function(r){return r.counted&&r.V===V;})
            ?T("لها صف محسوب","Has a counted row"):T("بلا صف بعد","No row yet")),
@@ -196,15 +212,15 @@ var spec={
      pick(b,VOLS[i],api);return;}
    if(p.x>=70&&p.x<=300&&p.y>=220&&p.y<=400){
      if(!b.weighed){b.weighed=true;api.paintAll();api.snd("tap");
-       api.hint(T("وضعت القطعة على الميزان فقرأ "+massDisp(sm,st.V).toFixed(1)+" g. المس المخبار لغمرها وقراءة حجمها.",
-         "You placed the piece on the balance and it reads "+massDisp(sm,st.V).toFixed(1)+" g. Tap the cylinder to immerse it and read its volume."));}
+       api.hint(T("وضعت القطعة على الميزان: اقرأ كتلتها على شاشته. المس المخبار لغمرها وقراءة حجمها.",
+         "You placed the piece on the balance: read its mass on the display. Tap the cylinder to immerse it and read its volume."));}
      return;}
    if(p.x>=450&&p.x<=620&&p.y>=110&&p.y<=440){
      if(!b.weighed){api.hint(T("زن القطعة على الميزان أولًا وهي جافة، ثم اغمرها في المخبار.",
        "Weigh the piece on the balance first while it is dry, then immerse it in the cylinder."));api.snd("reject");return;}
      if(!b.immersed){b.immersed=true;api.paintAll();api.snd("tap");
-       api.hint(T("غمرت القطعة فارتفع مستوى الماء وقرأت حجمها "+volDisp(sm,st.V).toFixed(1)+" cm³. سجّل الصف.",
-         "You immersed the piece, the water level rose and you read its volume "+volDisp(sm,st.V).toFixed(1)+" cm3. Record the row."));}
+       api.hint(T("غمرت القطعة فارتفع مستوى الماء: اقرأ حجمها بالإزاحة وسجّل الصف واكتب قراءتيك.",
+         "You immersed the piece and the water level rose: read its volume by displacement, record the row and type both readings."));}
      return;}
  },
  keys:function(b,sm,st,e,api){
@@ -217,8 +233,8 @@ var spec={
    return false;},
  sortRows:function(rows){rows.sort(function(a,b){return a.V-b.V;});},
  reportRows:function(rows){return rows.map(function(r){
-   return[r.V,r.mass,r.vol];});},
- reportCols:{V:["القطعة (cm³)","Piece (cm³)"],
+   return[pieceName(r.V),r.mass,r.vol];});},
+ reportCols:{V:["القطعة","Piece"],
    mass:["الكتلة m (g)","Mass m (g)"],
    vol:["الحجم V (cm³)","Volume V (cm³)"]},
  meta:function(sm,ex){return{material:sm.key,pieces:ex.gates.counted,

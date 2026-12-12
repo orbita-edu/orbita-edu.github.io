@@ -69,6 +69,17 @@
    that runs for the learner.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the ruler, stopwatch or
+   counter display and types the values, recorded exactly as
+   typed into table, graph, extraction and the score out of
+   100. Only impossible entries outside the instrument range
+   are rejected, named by the pad. Text never discloses the
+   value before entry; the instrument is the reading source. */
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 65 constants and the flywheel physics ---------- */
 const LAB_FLY={
   I:0.120,            /* true moment of inertia of the wheel, kg m^2 */
@@ -77,7 +88,7 @@ const LAB_FLY={
   DR:0.030,           /* axle drum radius, m, printed on the bench */
   TAU:0.060,          /* bearing friction torque, N m, constant */
   G:9.81,
-  MASSES:[0.5,1.0,1.5,2.0,2.5],  /* slotted masses of the hanger, kg */
+  MASSES:[0.5,1.0,1.5,2.0,2.5,3.0],  /* slotted masses of the hanger, kg */
   S1T:4,              /* stage 1 shelf: turns of cord on the drum */
   S2T:[3,6],          /* stage 2 shelves: turns */
   PX:80               /* scene scale, px per metre of fall */
@@ -319,12 +330,12 @@ function buildFlyBench(session){
         if(b.watch.state==="idle")wi.textContent=T("ساعة الإيقاف مصفّرة ومرتبطة بدبوس الإفلات: تبدأ مع السقوط من نفسها.","The stopwatch is zeroed and linked to the release pin: it starts by itself with the fall.");
         else if(b.watch.state==="run")wi.textContent=b.watch.lap==null
           ?(b.watch.lapT!=null
-            ?T("الساعة تعمل: لقطت الساعة المرتبطة لحظةَ الانفصال عند ","The watch is running: the linked watch latched the instant of detachment at ")+b.watch.lapT.toFixed(2)+T(" s: اضغط LAP لتأخذها زمنَ سقوطك."," s: press LAP to take it as your fall time.")
+            ?T("الساعة تعمل ولقطت لحظة الانفصال: اضغط LAP لتأخذها زمنَ سقوطك.","The watch is running and has latched the detachment instant: press LAP to take it as your fall time.")
             :T("الساعة تعمل: اضغط LAP لحظة انفصال الخيط عن البكرة.","The watch is running: press LAP at the instant the cord detaches from the drum."))
-          :T("قُرئ زمن السقوط: ","Fall time read: ")+b.watch.lap.toFixed(2)+T(" s، والساعة ما زالت تعمل لزمن التباطؤ: أوقفها عند وقوف العجلة."," s, and the watch is still running for the rundown time: stop it when the wheel stops.");
+          :T("أخذت زمن السقوط بـLAP، والساعة ما زالت تعمل لزمن التباطؤ: أوقفها عند وقوف العجلة.","You took the fall time with LAP, and the watch is still running for the rundown time: stop it when the wheel stops.");
         else if(b.watch.state==="done")wi.textContent=b.watch.lap==null
           ?T("أُوقفت الساعة من غير ضغط LAP عند الانفصال: لا زمن سقوط لهذا التشغيل، وسترفض المنصة تسجيله.","The watch was stopped without pressing LAP at detachment: this run has no fall time, and the bench will refuse to record it.")
-          :T("زمن السقوط (LAP): ","Fall time (LAP): ")+b.watch.lap.toFixed(2)+" s"+T(" · زمن التباطؤ: "," · rundown time: ")+(b.watch.total-b.watch.lap).toFixed(2)+" s";
+          :T("الساعة واقفة: اقرأ زمن السقوط (LAP) على شاشتها عند التسجيل.","The watch is stopped: read the fall time (LAP) on its display when recording.");
       }
       const lb=q("#fwLap");if(lb)lb.disabled=!(b.watch.state==="run"&&b.watch.lap==null);
       const sb=q("#fwStopW");if(sb)sb.disabled=b.watch.state!=="run";
@@ -334,10 +345,10 @@ function buildFlyBench(session){
       const cnt=fwCounterDisp(b).toFixed(1);
       let txt="";
       if(b.phase==="wound")txt=T("المنصة جاهزة: كتلة ","The bench is ready: a mass of ")+b.mass.toFixed(1)+T(" kg معلقة، وارتفاع السقوط "," kg is hanging, and the drop height is ")+(b.mode==="s1"?fwH(LAB_FLY.S1T):fwH(b.shelf)).toFixed(3)+T(" m، والعدّاد مصفّر. اسحب دبوس الإفلات لبدء التشغيل."," m, and the counter is zeroed. Pull the release pin to start the run.");
-      else if(b.phase==="falling")txt=T("الكتلة تسقط والعجلة تتسارع: العدّاد ","The mass is falling and the wheel is accelerating: the counter reads ")+cnt+T(" لفة. راقب الخيط على البكرة واضغط LAP لحظة انفصاله."," revolutions. Watch the cord on the drum and press LAP at the instant it detaches.");
-      else if(b.phase==="rundown")txt=T("انفصل الخيط بعد ","The cord detached after ")+(b.run?b.run.turns:0)+T(" لفات: العجلة تتباطأ وحدها بالاحتكاك، والعدّاد "," revolutions: the wheel is slowing under friction alone, and the counter reads ")+cnt+T(" لفة. أوقف الساعة لحظة وقوفها التام."," revolutions. Stop the watch at the instant it comes fully to rest.");
-      else if(b.phase==="stopped"&&b.run)txt=T("وقفت العجلة: ","The wheel has stopped: ")+"n1 = "+b.run.turns+T(" لفة أثناء السقوط، و"," revolutions during the fall, and ")+"n2 = "+(fwCounterDisp(b)-b.run.turns).toFixed(1)+T(" لفة بعده، والمجموع "," revolutions after it, a total of ")+cnt+T(" لفة. سجّل الصف من قراءات ساعتك والعدّاد."," revolutions. Record the row from your watch and counter readings.");
-      else if(b.phase==="winding")txt=T("تلفّ الخيط بالعكس بيدك: العدّاد يرجع إلى ","You are winding the cord back by hand: the counter is returning to ")+cnt+T(" لفة، والحمل يصعد كلما اقترب العدّاد من الصفر."," revolutions, and the load rises as the counter approaches zero.");
+      else if(b.phase==="falling")txt=T("الكتلة تسقط والعجلة تتسارع. راقب الخيط على البكرة واضغط LAP لحظة انفصاله.","The mass is falling and the wheel is accelerating. Watch the cord on the drum and press LAP at the instant it detaches.");
+      else if(b.phase==="rundown")txt=T("انفصل الخيط والعجلة تتباطأ وحدها بالاحتكاك. أوقف الساعة لحظة وقوفها التام.","The cord has detached and the wheel is slowing under friction alone. Stop the watch at the instant it comes fully to rest.");
+      else if(b.phase==="stopped"&&b.run)txt=T("وقفت العجلة: اقرأ مجموع اللفات على العدّاد وزمن السقوط على الساعة، وسجّل الصف واكتب قراءتيك.","The wheel has stopped: read the total revolutions on the counter and the fall time on the watch, record the row and type both readings.");
+      else if(b.phase==="winding")txt=T("تلفّ الخيط بالعكس بيدك: العدّاد يرجع نحو الصفر والحمل يصعد.","You are winding the cord back by hand: the counter returns toward zero and the load rises.");
       if(txt!==readKey){readKey=txt;rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${txt}</p>`;}
     }
   };
@@ -380,7 +391,7 @@ function buildFlyBench(session){
       :T("التشغيل اكتمل: سجّل الصف أو أعد اللف لتشغيل جديد.","The run is complete: record the row or wind back up for a new run.");
       const dist65=fwDistinctM(session).size;
       const step65=T("الخطوة: ","Step: ")+(b.mode==="s1"?T("المرحلة الأولى","Stage 1"):T("المرحلة الثانية (التحقق)","Stage 2 (the check)"))+T(" · كتلة "," · mass ")+b.mass.toFixed(1)+" kg"+T(" · "," · ")+phase65;
-      const rec65=T("اتسجل: صفوف ","Recorded: rows ")+session.rows.length+T(" · كتل مختلفة "," · distinct masses ")+dist65+"/5"+T(" · صف التحقق "," · check row ")+(session.check?T("مسجل.","recorded."):T("غير مسجل بعد.","not recorded yet."));
+      const rec65=T("اتسجل: صفوف ","Recorded: rows ")+session.rows.length+T(" · كتل مختلفة "," · distinct masses ")+dist65+"/6"+T(" · صف التحقق "," · check row ")+(session.check?T("مسجل.","recorded."):T("غير مسجل بعد.","not recorded yet."));
       const nxt65=b.phase==="wound"
         ?T("اسحب دبوس الإفلات لبدء التشغيل، والساعة تبدأ مع السقوط من نفسها.","Pull the release pin to start the run; the watch starts with the fall by itself.")
         :b.phase==="falling"
@@ -493,7 +504,15 @@ function buildFlyBench(session){
     if(b.watch.lap==null){hint.textContent=T("لم تضغط زر الفصل LAP عند لحظة الانفصال، فلا توجد قراءة لزمن السقوط في هذا التشغيل: أعد لفّ الخيط بالضغط المطوّل وكرر التشغيل، واضغط LAP لحظة انفصال الخيط عن البكرة.","You did not press the LAP button at the instant of detachment, so there is no fall time reading in this run: wind the cord back up with a press and hold and repeat the run, pressing LAP at the instant the cord detaches from the drum.");return;}
     const run=b.run,w=b.watch;
     if(b.mode==="s2"&&!session.rows.some(r=>r.m===run.m)){hint.textContent=T("صف التحقق يحتاج كتلة مسجلة في المرحلة الأولى بنفسها: الكتلة "+run.m.toFixed(1)+" kg ليست في جدولك بعد. سجّلها أولًا في المرحلة الأولى عند الارتفاع الثابت، ثم عد وسجّل صف تحققها.","The check row needs a mass already recorded in stage 1: the mass "+run.m.toFixed(1)+" kg is not in your table yet. Record it first in stage 1 at the fixed height, then come back and record its check row.");return;}
-    const row={m:run.m,h:run.h,turns:run.turns,t:w.lap,t2:+(w.total-w.lap).toFixed(2),n1:run.turns,n2:+(fwCounterDisp(b)-run.turns).toFixed(1)};
+    typeRec([
+      {title:"Fall time (LAP)",unit:"s",min:0,max:60,_true:w.lap,
+       hint:T("اقرأ زمن السقوط الملتقط بـLAP على ساعة الإيقاف لأقرب 0.01 s واكتبه بنفسك؛ يتسجل كما كتبته.","Read the LAP fall time on the stopwatch to the nearest 0.01 s and type it yourself; recorded as typed.")},
+      {title:"Counter total revolutions",unit:"rev",min:0,max:300,_true:fwCounterDisp(b),
+       hint:T("اقرأ مجموع اللفات على عدّاد اللفات لأقرب 0.1 لفة واكتبه بنفسك؛ لفات التباطؤ تُشتق منه.","Read the total revolutions on the revolution counter to the nearest 0.1 rev and type it yourself; the rundown revolutions are derived from it.")}],
+    function(vals){
+    const n2v=+(vals[1]-run.turns).toFixed(1);
+    if(!(vals[0]>0)||!(n2v>0)){hint.textContent=T("قراءة مستحيلة: زمن السقوط يجب أن يكون موجبًا ومجموع اللفات أكبر من لفات السقوط. اقرأ الساعة والعدّاد وسجّل من جديد.","Impossible reading: the fall time must be positive and the counter total greater than the fall revolutions. Read the watch and counter and record again.");return;}
+    const row={m:run.m,h:run.h,turns:run.turns,t:vals[0],t2:+(w.total-vals[0]).toFixed(2),n1:run.turns,n2:n2v};
     const z=fwYX(row);
     if(b.mode==="s1"){
       const ex=session.rows.find(r=>r.m===row.m);
@@ -505,6 +524,7 @@ function buildFlyBench(session){
     }
     b.recordedRun=true;
     paint();paintFlyData(session);
+    });
   };
   const loop=()=>{
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
@@ -522,7 +542,7 @@ function paintFlyData(session){
   if(!pT||!pG)return;
   const b=session.bench,rows=session.rows,chk=session.check;
   const distinct=fwDistinctM(session);
-  const sl=distinct.size>=5?fwSlope(rows):null;
+  const sl=distinct.size>=6?fwSlope(rows):null;
   const errI=sl?Math.abs(sl.slope-LAB_FLY.I)/LAB_FLY.I*100:null;
   /* ----- readings table pane ----- */
   let th=`<p class="small" style="margin:8px 0 0">${T("المرحلة الأولى عند ارتفاع السقوط الثابت ","Stage 1 at the fixed drop height ")}<b dir="ltr">h = ${fwH(LAB_FLY.S1T).toFixed(3)} m</b>${T(" وبكرة محور نصف قطرها "," and an axle drum of radius ")}<b dir="ltr">r = 3.0 cm</b>${T("، ولكل صف تُحسب السرعة الزاوية عند الانفصال ω = 4πn1/t وعزم القصور من الصيغة الكاملة.","; for each row the angular speed at detachment, omega = 4 pi n1 / t, and the moment of inertia from the full formula are computed.")}</p>`;
@@ -547,10 +567,10 @@ function paintFlyData(session){
     out+=labPlot12(pts,{prefix:"fwG",aria:T("رسم كمية القيادة 2mgh/ω² − mr² مقابل عامل الاستجابة 1 + n1/n2 من صفوفك، مع خط الميل المار بالأصل عند اكتمال الاستخراج","Graph of the driving quantity 2mgh/omega^2 - m r^2 against the response factor 1 + n1/n2 from your rows, with the slope line through the origin once the extraction is complete"),xTitle:T("عامل الاستجابة 1 + n1/n2","Response factor 1 + n1/n2"),yTitle:T("كمية القيادة (kg·m²)","Driving quantity (kg·m²)"),xMin:0,yMin:0,xMax:2,yMax:0.24,fit:sl?{slope:sl.slope,inter:0}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(2)});
   }
   if(!sl){
-    const need=5-distinct.size;
+    const need=6-distinct.size;
     out+=`<p class="small" style="margin:8px 0 0">${rows.length===0
-      ?T("يفتح الاستخراج حين تسجّل صفوفًا عند خمس كتل معلقة مختلفة على الأقل، لأن ميل خط كمية القيادة مقابل عامل الاستجابة يحتاج نقاطًا عند كتل متباعدة. لا صفوف مرحلة أولى بعد.","The extraction unlocks when you record rows at at least five different hanging masses, because the slope of the driving quantity against the response factor line needs points at spread masses. No stage 1 rows yet.")
-      :T("يفتح الاستخراج حين تسجّل صفوفًا عند خمس كتل معلقة مختلفة على الأقل، لأن ميل خط كمية القيادة مقابل عامل الاستجابة يحتاج نقاطًا عند كتل متباعدة. سجّلت حتى الآن صفوفًا عند "+AR(distinct.size)+(distinct.size===1?" كتلة واحدة.":" كتل مختلفة.")+" الناقص: "+AR(need)+(need===1?" كتلة مختلفة جديدة.":" كتل مختلفة جديدة."),"The extraction unlocks when you record rows at at least five different hanging masses, because the slope of the driving quantity against the response factor line needs points at spread masses. So far you have recorded rows at "+distinct.size+(distinct.size===1?" mass.":" different masses.")+" Still missing: "+need+(need===1?" new different mass.":" new different masses."))}</p>`;
+      ?T("يفتح الاستخراج حين تسجّل صفوفًا عند ست كتل معلقة مختلفة على الأقل، لأن ميل خط كمية القيادة مقابل عامل الاستجابة يحتاج نقاطًا عند كتل متباعدة. لا صفوف مرحلة أولى بعد.","The extraction unlocks when you record rows at at least six different hanging masses, because the slope of the driving quantity against the response factor line needs points at spread masses. No stage 1 rows yet.")
+      :T("يفتح الاستخراج حين تسجّل صفوفًا عند ست كتل معلقة مختلفة على الأقل، لأن ميل خط كمية القيادة مقابل عامل الاستجابة يحتاج نقاطًا عند كتل متباعدة. سجّلت حتى الآن صفوفًا عند "+AR(distinct.size)+(distinct.size===1?" كتلة واحدة.":" كتل مختلفة.")+" الناقص: "+AR(need)+(need===1?" كتلة مختلفة جديدة.":" كتل مختلفة جديدة."),"The extraction unlocks when you record rows at at least six different hanging masses, because the slope of the driving quantity against the response factor line needs points at spread masses. So far you have recorded rows at "+distinct.size+(distinct.size===1?" mass.":" different masses.")+" Still missing: "+need+(need===1?" new different mass.":" new different masses."))}</p>`;
     pG.innerHTML=out;return;
   }
   const meanI=rows.reduce((a,r)=>a+fwYX(r).Ii,0)/rows.length;
@@ -596,7 +616,7 @@ function paintFlyData(session){
 LAB_BENCH_BUILDERS[65]=buildFlyBench;
 /* The shipped extraction, pure: from the learner's own rows it
    applies exactly the gate and the fit paintFlyData applies
-   (at least five distinct hanging masses in stage 1 plus the check row, six readings in all, the
+   (at least six distinct hanging masses in stage 1 plus the check row, seven readings in all, the
    through-origin least squares slope sum(X Y) / sum(X squared)
    of the driving quantity Y = 2mgh/omega^2 - m r^2 against the
    response factor X = 1 + n1/n2, the mean of the per-row I
@@ -612,9 +632,9 @@ function fwExtract(rows,check){
   rows=rows||[];
   var seen={},distinct=0;
   rows.forEach(function(r){if(!seen[r.m]){seen[r.m]=1;distinct++;}});
-  if(distinct<5)return {ok:false,distinct:distinct,need:5};
+  if(distinct<6)return {ok:false,distinct:distinct,need:6};
   var sl=fwSlope(rows);
-  if(!(sl.slope>0))return {ok:false,distinct:distinct,need:5};
+  if(!(sl.slope>0))return {ok:false,distinct:distinct,need:6};
   var meanI=rows.reduce(function(a,r){return a+fwYX(r).Ii;},0)/rows.length;
   var errI=Math.abs(sl.slope-LAB_FLY.I)/LAB_FLY.I*100;
   var out={ok:true,distinct:distinct,need:5,slope:sl.slope,meanI:meanI,acc: LAB_FLY.I,errI:errI};

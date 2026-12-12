@@ -67,6 +67,17 @@
    remains the one that runs for the learner.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the ruler, stopwatch or
+   counter display and types the values, recorded exactly as
+   typed into table, graph, extraction and the score out of
+   100. Only impossible entries outside the instrument range
+   are rejected, named by the pad. Text never discloses the
+   value before entry; the instrument is the reading source. */
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 66 constants and the compound pendulum physics ---------- */
 const LAB_CPD={
   L:1.00,                 /* bar length, m */
@@ -164,7 +175,7 @@ function cp2SceneSVG(b){
    <line x1="336" y1="${PY}" x2="336" y2="${(PY+cY).toFixed(1)}" stroke="var(--amber)" stroke-width="1.6"/>
    <line x1="330" y1="${PY}" x2="342" y2="${PY}" stroke="var(--amber)" stroke-width="1.6"/>
    <line x1="330" y1="${(PY+cY).toFixed(1)}" x2="342" y2="${(PY+cY).toFixed(1)}" stroke="var(--amber)" stroke-width="1.6"/>
-   <text class="ins-num-sm" x="330" y="${(PY+cY/2+3).toFixed(1)}" text-anchor="end" dir="ltr">h = ${(b.hole*100).toFixed(0)} cm</text>
+   <text class="ins-num-sm" x="330" y="${(PY+cY/2+3).toFixed(1)}" text-anchor="end" dir="ltr">h</text>
    <rect class="b13-bench" x="0" y="284" width="360" height="7"/>
    <rect class="b13-benchfront" x="0" y="291" width="360" height="9"/>
   </svg>`;
@@ -226,19 +237,19 @@ function buildCp2Bench(session){
       if(wi){
         if(b.watch.state==="idle")wi.textContent=T("ساعة الإيقاف مصفّرة: تبدأ من نفسها لحظة إفلاتك القضيب.","The stopwatch is zeroed: it starts by itself the instant you release the bar.");
         else if(b.watch.state==="run")wi.textContent=T("الساعة تعمل: راقب عدّاد الذبذبات في المشهد وأوقفها لحظة إتمامه عشر ذبذبات كاملة.","The watch is running: watch the oscillation counter in the scene and stop it at the instant it completes ten full oscillations.");
-        else wi.textContent=T("زمن عشر ذبذبات: ","Time of ten oscillations: ")+b.watch.total.toFixed(2)+T(" s عند إيقافك، وعدد الذبذبات عند الإيقاف "," s at your stop, and the oscillation count at the stop was ")+(b.stopCount!=null?b.stopCount:0)+".";
+        else wi.textContent=T("الساعة واقفة وعدد الذبذبات عند الإيقاف ","The watch is stopped and the oscillation count at the stop was ")+(b.stopCount!=null?b.stopCount:0)+T(". اقرأ الزمن على شاشتها عند التسجيل.",". Read the time on its display when recording.");
       }
       const sb=q("#cp2StopW");if(sb)sb.disabled=b.watch.state!=="run";
     }
     const rd=q("#cp2Read");
     if(rd){
       let txt="";
-      if(b.phase==="ready")txt=T("القضيب معلق من ثقب h = ","The bar hangs from the hole at h = ")+(b.hole*100).toFixed(0)+T(" cm فوق المركز. المس ثقبًا آخر في القضيب لإعادة تركيبه، أو اسحب القضيب في المشهد إلى زاوية (8 درجات على الأقل) وأفلته."," cm above the centre. Tap another hole in the bar to re-seat it, or drag the bar in the scene to an angle (at least 8 degrees) and release it.");
+      if(b.phase==="ready")txt=T("القضيب معلق من ثقب فوق المركز: عدّ الثقوب من علامة المركز لتعرف h. المس ثقبًا آخر لإعادة تركيبه، أو اسحب القضيب إلى زاوية (8 درجات على الأقل) وأفلته.","The bar hangs from a hole above the centre: count the holes from the centre mark to know h. Tap another hole to re-seat it, or drag the bar to an angle (at least 8 degrees) and release it.");
       else if(b.phase==="pulled")txt=T("أنت تمسك القضيب عند زاوية ","You are holding the bar at an angle of ")+Math.abs(b.pull).toFixed(0)+T(" درجة: أفلت المؤشر ليبدأ التأرجح والتوقيت معًا."," degrees: release the pointer to start the swing and the timing together.");
       else if(b.phase==="swinging")txt=T("القضيب يتأرجح وسعته تخمد تدريجيًا: أتمّ العدّاد ","The bar is swinging and its amplitude is decaying gradually: the counter has completed ")+b.count+T(" من عشر ذبذبات. أوقف الساعة لحظة بلوغه العاشرة."," of ten oscillations. Stop the watch at the instant it reaches the tenth.");
-      else if(b.phase==="stopped")txt=T("أوقفت الساعة عند ","You stopped the watch at ")+(b.stopCount!=null?b.stopCount:0)+T(" ذبذبات وزمن "," oscillations and a time of ")+(b.watch.total!=null?b.watch.total.toFixed(2):"0.00")+T(" s: سجّل الصف إن كان العدّ عشرًا تامًا، وإلا صفّر التشغيل وكرر."," s: record the row if the count was exactly ten, otherwise reset the run and repeat.");
+      else if(b.phase==="stopped")txt=T("أوقفت الساعة عند ","You stopped the watch at ")+(b.stopCount!=null?b.stopCount:0)+T(" ذبذبات: سجّل الصف واكتب h والزمن كما قرأتهما إن كان العدّ عشرًا تامًا، وإلا صفّر التشغيل وكرر."," oscillations: record the row and type h and the time as you read them if the count was exactly ten, otherwise reset the run and repeat.");
       const g66=cpGates(session.rows);
-      const rec66=T("المسجل: ","Recorded: ")+g66.distinct+T(" من 5 مواضع ("," of 5 positions (")+g66.below+T(" تحت الأدنى، "," below the minimum, ")+g66.above+T(" فوقه)"," above it)");
+      const rec66=T("المسجل: ","Recorded: ")+g66.distinct+T(" من 6 مواضع ("," of 6 positions (")+g66.below+T(" تحت الأدنى، "," below the minimum, ")+g66.above+T(" فوقه)"," above it)");
       const nxt66=session.finished?T("التالي: انتهت التجربة وحفظت نتيجتها.","Next: the experiment is finished and its result is saved.")
         :b.phase==="ready"?T("التالي: اسحب القضيب إلى زاوية (8 درجات على الأقل) وأفلته.","Next: pull the bar to an angle (at least 8 degrees) and release it.")
         :b.phase==="pulled"?T("التالي: أفلت المؤشر ليبدأ التأرجح والتوقيت معا.","Next: release the pointer to start the swing and the timing together.")
@@ -261,7 +272,7 @@ function buildCp2Bench(session){
     if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+session.rows.length+")";
     const gates=cpGates(session.rows);
     const sc2=q("#cp2Stat");
-    if(sc2)sc2.textContent=T("مواضع مسجّلة: ","Recorded positions: ")+gates.distinct+T(" من 5 على الأقل ("," of at least 5 (")+gates.below+T(" تحت الأدنى، "," below the minimum, ")+gates.above+T(" فوقه)"," above it)");
+    if(sc2)sc2.textContent=T("مواضع مسجّلة: ","Recorded positions: ")+gates.distinct+T(" من 6 على الأقل ("," of at least 6 (")+gates.below+T(" تحت الأدنى، "," below the minimum, ")+gates.above+T(" فوقه)"," above it)");
     paintScene();
     paintCp2Data(session);
   };
@@ -272,7 +283,7 @@ function buildCp2Bench(session){
     if(b.phase==="swinging"||b.phase==="pulled"){hint.textContent=T("لا إعادة تركيب في وسط تشغيل: أوقف الساعة أو صفّر التشغيل أولًا.","No re-seating in the middle of a run: stop the watch or reset the run first.");return;}
     b.hole=h;b.holeIx=LAB_CPD.HOLES.indexOf(h);resetRunSilent();
     sceneKey="";watchKey="";
-    hint.textContent=T("أعدت تركيب القضيب بلمسك على ثقب h = ","You re-seated the bar by your tap on the hole at h = ")+(h*100).toFixed(0)+T(" cm: تغيّر موضع القضيب على حافة السكين وبعد مركزه عنها أمامك. اسحب القضيب وأفلته لبدء توقيت هذا الموضع."," cm: the position of the bar on the knife edge and the distance of its centre from it changed in front of you. Pull the bar and release it to start timing this position.");
+    hint.textContent=T("أعدت تركيب القضيب على ثقب آخر: عدّ الثقوب من علامة المركز لتعرف h. اسحب القضيب وأفلته لبدء توقيت هذا الموضع.","You re-seated the bar on another hole: count the holes from the centre mark to know h. Pull the bar and release it to start timing this position.");
     paint();
   };
   session._cp2Reseat=reseat;
@@ -303,7 +314,7 @@ function buildCp2Bench(session){
     b.stopCount=Math.floor((Date.now()-b.swingT0)/1000/b.Tcur);
     b.phase="stopped";watchKey="";sceneKey="";
     hint.textContent=b.stopCount===LAB_CPD.N
-      ?T("أوقفت الساعة عند عشر ذبذبات كاملة تمامًا: زمنها ","You stopped the watch at exactly ten complete oscillations: their time is ")+b.watch.total.toFixed(2)+T(" s كما تجمد على شاشتها، فالزمن الدوري T = الزمن ÷ 10. سجّل الصف."," s, exactly as it froze on its display, so the period T = time / 10. Record the row.")
+      ?T("أوقفت الساعة عند عشر ذبذبات كاملة تمامًا: اقرأ زمنها على شاشتها وسجّل الصف واكتب قراءتيك.","You stopped the watch at exactly ten complete oscillations: read its time on the display, record the row and type both readings.")
       :b.stopCount<LAB_CPD.N
         ?T("أوقفت الساعة مبكرًا عند ","You stopped the watch early, at ")+b.stopCount+T(" ذبذبات فقط: الصف يحتاج عشر ذبذبات كاملة. صفّر التشغيل وكرر، وأوقف لحظة بلوغ العدّاد العاشرة."," oscillations only: the row needs ten complete oscillations. Reset the run and repeat, stopping at the instant the counter reaches the tenth.")
         :T("أوقفت الساعة متأخرًا عند ","You stopped the watch late, at ")+b.stopCount+T(" ذبذبات: الصف يحتاج عشر ذبذبات كاملة بالضبط. صفّر التشغيل وكرر، وأوقف لحظة بلوغ العدّاد العاشرة."," oscillations: the row needs exactly ten complete oscillations. Reset the run and repeat, stopping at the instant the counter reaches the tenth.");
@@ -321,12 +332,19 @@ function buildCp2Bench(session){
     if(b.phase==="ready"){hint.textContent=T("لا تشغيل لتسجيله بعد: اسحب القضيب وأفلته، ووقّت عشر ذبذبات كاملة بساعة الإيقاف، ثم سجّل.","There is no run to record yet: pull the bar and release it, time ten complete oscillations with the stopwatch, then record.");return;}
     if(b.phase==="pulled"||b.phase==="swinging"){hint.textContent=T("التوقيت لم يكتمل: أوقف ساعة الإيقاف لحظة إتمام عشر ذبذبات كاملة أولًا، ثم سجّل الصف.","The timing is not complete: stop the stopwatch at the instant ten complete oscillations finish first, then record the row.");return;}
     if(b.stopCount!==LAB_CPD.N){hint.textContent=T("هذا التشغيل لا يصلح صفًا: أُوقفت الساعة عند ","This run cannot be a row: the watch was stopped at ")+(b.stopCount!=null?b.stopCount:0)+T(" ذبذبات لا عشرًا كاملة. صفّر التشغيل وكرر التوقيت."," oscillations, not ten complete ones. Reset the run and repeat the timing.");return;}
-    const row={h:b.hole,t:b.watch.total,T:b.watch.total/LAB_CPD.N};
+    typeRec([
+      {title:"Pivot distance h",unit:"cm",min:0,max:60,_true:+(b.hole*100).toFixed(0),
+       hint:T("عدّ الثقوب من علامة المركز (كل ثقب 5 cm) واكتب بعد الثقب h بنفسك؛ يتسجل كما كتبته.","Count the holes from the centre mark (each hole 5 cm) and type the pivot distance h yourself; recorded as typed.")},
+      {title:"Time of 10 oscillations",unit:"s",min:0,max:120,_true:b.watch.total,
+       hint:T("اقرأ زمن عشر ذبذبات على ساعة الإيقاف لأقرب 0.01 s واكتبه بنفسك؛ يتسجل كما كتبته.","Read the ten-oscillation time on the stopwatch to the nearest 0.01 s and type it yourself; recorded as typed.")}],
+    function(vals){
+    const row={h:vals[0]/100,t:vals[1],T:vals[1]/LAB_CPD.N};
     const ex=session.rows.find(r=>r.h===row.h);
     if(ex){Object.assign(ex,row);hint.textContent=T("حُدّث صف الثقب h = ","The row of the hole at h = ")+(row.h*100).toFixed(0)+T(" cm بقياسك الجديد: T = "," cm has been updated with your new measurement: T = ")+row.T.toFixed(3)+T(" s. انتقل إلى ثقب مختلف لم تسجّله بعد."," s. Move on to a different hole you have not recorded yet.");}
     else{session.rows.push(row);hint.textContent=T("سُجّل صف الثقب h = ","The row of the hole at h = ")+(row.h*100).toFixed(0)+T(" cm: زمن عشر ذبذبات "," cm is recorded: a time of ten oscillations of ")+row.t.toFixed(2)+T(" s كما تجمد على ساعتك، فالزمن الدوري T = "," s, exactly as it froze on your watch, so the period T = ")+row.T.toFixed(3)+T(" s. أعد تركيب القضيب على ثقب آخر بلمسه وكرر."," s. Re-seat the bar on another hole by tapping it and repeat.");}
     resetRunSilent();
     paint();
+    });
   };
   session._cp2Record=record;
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
@@ -458,7 +476,7 @@ function buildCp2Bench(session){
         e.preventDefault();
         const d=e.key==="ArrowRight"?1:-1;
         b.holeIx=Math.max(0,Math.min(LAB_CPD.HOLES.length-1,b.holeIx+d));
-        hint.textContent=T("مؤشر الثقوب على h = ","The hole cursor is on h = ")+(LAB_CPD.HOLES[b.holeIx]*100).toFixed(0)+T(" cm: اضغط Enter لإعادة تركيب القضيب عليه."," cm: press Enter to re-seat the bar on it.");
+        hint.textContent=T("مؤشر الثقوب على ثقب آخر: اضغط Enter لإعادة تركيب القضيب عليه.","The hole cursor is on another hole: press Enter to re-seat the bar on it.");
         sceneKey="";paintScene();return;
       }
       if(e.key==="Enter"||e.key===" "){

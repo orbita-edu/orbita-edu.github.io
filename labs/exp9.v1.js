@@ -18,6 +18,14 @@
    No in-scene panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the scale, meter or
+   display and types the value, recorded exactly as typed into
+   table, graph, extraction and the score out of 100 by
+   deviation bands. Only impossible entries outside the
+   instrument range are rejected, named by the pad. Readout and
+   hint text never disclose the value before entry; the
+   instrument itself is the reading source. */
 (function(){
 var FK=window.ORB_FLUID_KIT;
 var DEPTHS=[0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45,0.50,0.55,0.60];
@@ -128,8 +136,7 @@ var spec={
  progress:function(ex){return T("أعماق محسوبة ","counted depths ")+ex.gates.counted+"/"+NEED;},
  recLabel:function(b,sm,st){return T("تسجيل عمق "+st.h.toFixed(2)+" m","Record depth "+st.h.toFixed(2)+" m");},
  readout:function(b,sm,st){
-   return "h = "+st.h.toFixed(2)+" m · Δh = "+st.dh+" mm · P = "
-     +(st.P/1000).toFixed(2)+" kPa";},
+   return "h = "+st.h.toFixed(2)+" m";},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -143,17 +150,21 @@ var spec={
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو اقرأ عمقًا آخر لتقوية الميل.",
        "Open the graph and extraction panel and press the finish button, or read another depth to strengthen the slope.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": المجس عند عمق "+st.h.toFixed(2)+" m وفرق الزئبق "+st.dh+" mm جاهز للتسجيل.",
-       ": the probe stands at depth "+st.h.toFixed(2)+" m and the mercury difference "+st.dh+" mm is ready to record.");
+     step=T("الخطوة: ","Step: ")+id+T(": المجس عند عمق "+st.h.toFixed(2)+" m، اقرأ فرق الزئبق في المانومتر وسجّل.",
+       ": the probe stands at depth "+st.h.toFixed(2)+" m; read the mercury difference in the manometer and record.");
      next=T("سجّل الصف، ثم اسحب المجس إلى عمق آخر متباعد وكرر القراءة.",
        "Record the row, then drag the probe to another well-spread depth and repeat the reading.");
    }
    return step+"\n"+rec+"\n"+T("اللي جاي: ","Next: ")+next;},
  hint0:function(){return T("اسحب مجس الضغط بيدك على الخزان إلى عمق، واقرأ فرق ارتفاعي الزئبق في المانومتر، ثم سجّل الصف.",
    "Drag the pressure probe by hand on the tank to a depth, read the mercury height difference in the manometer, then record the row.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   return[{title:"Mercury difference Δh",unit:"mm",min:0,max:100,
+     hint:T("اقرأ فرق ارتفاعي الزئبق في المانومتر لأقرب 1 mm واكتبه بنفسك؛ يتسجل كما كتبته والضغط يُشتق منه.","Read the mercury height difference in the manometer to the nearest 1 mm and type it yourself; recorded as typed, and the pressure is derived from it.")}];},
+ record:function(b,sm,st,api,vals){
    var cause=sm.rows.some(function(r){return r.counted&&r.h===st.h;})?"repeat":null;
-   return{row:{h:st.h,dh:st.dh,P:st.P,counted:!cause,cause:cause}};},
+   var dhv=vals?vals[0]:st.dh;
+   return{row:{h:st.h,dh:dhv,P:RHOHG*G*(dhv/1000),counted:!cause,cause:cause}};},
  countedText:function(row,ex){
    return T("سجّلت عمق "+row.h.toFixed(2)+" m: فرق الزئبق "+row.dh+" mm والضغط "+(row.P/1000).toFixed(2)+" kPa، وهو محسوب في الاستخراج. أعماق محسوبة "+ex.gates.counted+" من "+NEED+".",
      "You recorded depth "+row.h.toFixed(2)+" m: mercury difference "+row.dh+" mm and pressure "+(row.P/1000).toFixed(2)+" kPa, counted in the extraction. Counted depths "+ex.gates.counted+" of "+NEED+".");},

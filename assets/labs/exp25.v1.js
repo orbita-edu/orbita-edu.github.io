@@ -11,7 +11,7 @@
    two lengths for three forks and averaged; the redesign
    authorised for this batch makes the three bench temperatures
    (20, 25 and 30 degrees C, stated on the thermometer) the
-   samples, demands five counted forks of the six on the tray
+   samples, demands six counted forks of the six on the tray
    (ten hunted lengths), and extracts the speed from the slope.
    Constants honest: v = 331.3 + 0.606 T (the Kundt bench's own
    relation), forks 256 to 512 Hz, column 5 to 110 cm on a
@@ -34,10 +34,18 @@
    in-scene panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the scale, meter or
+   display and types the value, recorded exactly as typed into
+   table, graph, extraction and the score out of 100 by
+   deviation bands. Only impossible entries outside the
+   instrument range are rejected, named by the pad. Readout and
+   hint text never disclose the value before entry; the
+   instrument itself is the reading source. */
 (function(){
 var WK=window.ORB_WAVE_KIT;
 var FORKS=[256,288,320,384,440,512];
-var LMIN=5,LMAX=110,NEED=5;
+var LMIN=5,LMAX=110,NEED=6;
 var SAMPLES=[
  {key:"a",tempC:20,nameAr:"حرارة المنصة 20 °C",nameEn:"Bench temperature 20 °C"},
  {key:"b",tempC:25,nameAr:"حرارة المنصة 25 °C",nameEn:"Bench temperature 25 °C"},
@@ -85,8 +93,8 @@ function extract(rows,sm){
     fit:{slope:slope,inter:0},slope:slope,err:err,xrows:xrows,
     result:{sym:"v",value:+slope.toFixed(1),unit:"m/s",
       accepted:+vAcc(sm).toFixed(1),errPct:err},
-    explainAr:"اصطدت بنفسك طولي الرنين الأول والثاني لخمس شوكات على الأقل عند حرارة "+sm.tempC+" °C بمراقبة قمة مقياس مستوى الصوت وأنت تحرك مستوى الماء بيدك، وحسبت لكل شوكة الطول الموجي من ضعف الفرق بين طوليك، فرسم λ ضد 1/f أعطى خطًا من الأصل ميله "+slope.toFixed(1)+" m/s وهو سرعة الصوت المستخرجة، ضد المقبولة "+vAcc(sm).toFixed(1)+" m/s بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: الفرق بين رنينين متتاليين نصف طول موجي دائمًا، فطريقة الفرق تلغي أي خطأ ثابت في موضع الصفر، وميل الخط يجمع الشوكات كلها في قياس واحد.",
-    explainEn:"You hunted the first and second resonance lengths of at least five forks yourself at "+sm.tempC+" °C, watching the sound level meter peak as you moved the water level by hand, computed each fork's wavelength as twice the difference of your two lengths, and plotting lambda against 1/f gave a line through the origin whose slope, "+slope.toFixed(1)+" m/s, is your extracted speed of sound, against the accepted "+vAcc(sm).toFixed(1)+" m/s, an error of "+err.toFixed(2)+" percent. The lesson: successive resonances always differ by half a wavelength, so the difference method cancels any fixed zero error, and the slope gathers every fork into one measurement."};
+    explainAr:"اصطدت بنفسك طولي الرنين الأول والثاني لست شوكات على الأقل عند حرارة "+sm.tempC+" °C بمراقبة قمة مقياس مستوى الصوت وأنت تحرك مستوى الماء بيدك، وحسبت لكل شوكة الطول الموجي من ضعف الفرق بين طوليك، فرسم λ ضد 1/f أعطى خطًا من الأصل ميله "+slope.toFixed(1)+" m/s وهو سرعة الصوت المستخرجة، ضد المقبولة "+vAcc(sm).toFixed(1)+" m/s بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: الفرق بين رنينين متتاليين نصف طول موجي دائمًا، فطريقة الفرق تلغي أي خطأ ثابت في موضع الصفر، وميل الخط يجمع الشوكات كلها في قياس واحد.",
+    explainEn:"You hunted the first and second resonance lengths of at least six forks yourself at "+sm.tempC+" °C, watching the sound level meter peak as you moved the water level by hand, computed each fork's wavelength as twice the difference of your two lengths, and plotting lambda against 1/f gave a line through the origin whose slope, "+slope.toFixed(1)+" m/s, is your extracted speed of sound, against the accepted "+vAcc(sm).toFixed(1)+" m/s, an error of "+err.toFixed(2)+" percent. The lesson: successive resonances always differ by half a wavelength, so the difference method cancels any fixed zero error, and the slope gathers every fork into one measurement."};
 }
 function state(b,sm){
   var f=b.fork||288,L=b.L==null?30:b.L;
@@ -115,7 +123,7 @@ function scene(b,sm,st){
   s+=WK.glassTubeV({p:"w25",x:238,y:GY,w:66,h:330,waterY:wy});
   s+=WK.rulerV({p:"w25",x:166,y:GY,pxCm:PX,cmMax:110});
   s+='<line x1="182" y1="'+n2(wy)+'" x2="238" y2="'+n2(wy)+'" stroke="#f0b93e" stroke-width="2"/>';
-  s+='<text x="196" y="'+n2(wy-7)+'" font-size="11" font-weight="800" fill="#f0b93e" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">L = '+st.L.toFixed(1)+' cm</text>';
+  s+='<text x="196" y="'+n2(wy-7)+'" font-size="11" font-weight="800" fill="#f0b93e" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">L</text>';
   if(st.cap1!=null)s+='<line x1="304" y1="'+n2(yOf(st.cap1))+'" x2="330" y2="'+n2(yOf(st.cap1))+'" stroke="#2dd4a7" stroke-width="2.4"/><text x="334" y="'+n2(yOf(st.cap1)+4)+'" font-size="11" font-weight="800" fill="#2dd4a7" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">L1</text>';
   if(st.cap2!=null)s+='<line x1="304" y1="'+n2(yOf(st.cap2))+'" x2="330" y2="'+n2(yOf(st.cap2))+'" stroke="#f0b93e" stroke-width="2.4"/><text x="334" y="'+n2(yOf(st.cap2)+4)+'" font-size="11" font-weight="800" fill="#f0b93e" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">L2</text>';
   var vib=st.sounding?1.6*Math.sin(Date.now()/28):0;
@@ -148,11 +156,11 @@ function capture(b,sm,which,api){
   }
   if(which===1)sm.cap1=st.L;else sm.cap2=st.L;
   api.paintAll();api.snd("tap");
-  api.hint(T("التقطت "+(which===1?"L1":"L2")+" عند الطول الواقف "+st.L.toFixed(1)+" cm لشوكة "+st.f+" Hz ومقياس الصوت عند "+st.db+" dB. "+
-    (sm.cap1!=null&&sm.cap2!=null?"الطولان ملتقطان: سجّل صف الشوكة الآن."
+  api.hint(T("التقطت "+(which===1?"L1":"L2")+" عند علامته على المسطرة لشوكة "+st.f+" Hz. "+
+    (sm.cap1!=null&&sm.cap2!=null?"الطولان ملتقطان: سجّل صف الشوكة واكتب الطولين كما قرأتهما على المسطرة."
       :"اصطد الرنين الآخر والتقطه ثم سجّل الصف."),
-    "You captured "+(which===1?"L1":"L2")+" at the standing length "+st.L.toFixed(1)+" cm for the "+st.f+" Hz fork with the sound meter at "+st.db+" dB. "+
-    (sm.cap1!=null&&sm.cap2!=null?"Both lengths are captured: record the fork row now."
+    "You captured "+(which===1?"L1":"L2")+" at its mark on the ruler for the "+st.f+" Hz fork. "+
+    (sm.cap1!=null&&sm.cap2!=null?"Both lengths are captured: record the fork row and type both lengths as you read them on the ruler."
       :"Hunt the other resonance, capture it, then record the row.")));
 }
 var spec={
@@ -165,8 +173,8 @@ var spec={
  state:state,scene:scene,extract:extract,
  colsAr:["القياس","الشوكة f (Hz)","الرنين الأول L1 (cm)","الرنين الثاني L2 (cm)","الفرق L2−L1 (cm)","λ = 2(L2−L1) (m)","1/f (ms)","الحالة",""],
  colsEn:["Run","Fork f (Hz)","First resonance L1 (cm)","Second resonance L2 (cm)","Difference L2-L1 (cm)","lambda = 2(L2-L1) (m)","1/f (ms)","Status",""],
- tableIntro:function(sm){return T("، وطولا الرنين لكل شوكة من صيدك أنت لقمتي مقياس الصوت، والرسم λ ضد 1/f وميله سرعة الصوت عند "+sm.tempC+" °C. المطلوب خمس شوكات محسوبة على الأقل من الست.",
-   ", the two resonance lengths of each fork from your own hunt for the sound meter peaks, and the graph lambda against 1/f whose slope is the speed of sound at "+sm.tempC+" °C. At least five counted forks of the six are required.");},
+ tableIntro:function(sm){return T("، وطولا الرنين لكل شوكة من صيدك أنت لقمتي مقياس الصوت، والرسم λ ضد 1/f وميله سرعة الصوت عند "+sm.tempC+" °C. المطلوب ست شوكات محسوبة على الأقل من الست.",
+   ", the two resonance lengths of each fork from your own hunt for the sound meter peaks, and the graph lambda against 1/f whose slope is the speed of sound at "+sm.tempC+" °C. At least six counted forks of the six are required.");},
  graphIntro:function(){return T(" : الطول الموجي ضد مقلوب التردد"," : wavelength against reciprocal frequency");},
  graph:{prefix:"w25G",xAr:"مقلوب التردد 1/f (ms)",xEn:"Reciprocal frequency 1/f (ms)",
    yAr:"الطول الموجي λ (m)",yEn:"Wavelength lambda (m)",
@@ -180,17 +188,17 @@ var spec={
    if(c==="repeat")return T("شوكة مكررة محسوبة من قبل","repeated fork, already counted");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد خمس شوكات محسوبة على الأقل من الست عند هذه الحرارة: شوكاتك المحسوبة الآن "+g.distinct+" من "+NEED+". أكمل صيد الرنينين لشوكات متباعدة حتى يثبت ميل الخط.",
-     "The extraction opens after at least five counted forks of the six at this temperature: your counted forks now are "+g.distinct+" of "+NEED+". Complete the two-resonance hunt for well-spread forks so the line's slope is pinned down.");},
+   return T("الاستخراج يفتح بعد ست شوكات محسوبة على الأقل من الست عند هذه الحرارة: شوكاتك المحسوبة الآن "+g.distinct+" من "+NEED+". أكمل صيد الرنينين لشوكات متباعدة حتى يثبت ميل الخط.",
+     "The extraction opens after at least six counted forks of the six at this temperature: your counted forks now are "+g.distinct+" of "+NEED+". Complete the two-resonance hunt for well-spread forks so the line's slope is pinned down.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("شوكات محسوبة ","Counted forks ")+g.distinct+"/"+NEED,g.distinct>=NEED],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("شوكات محسوبة ","counted forks ")+ex.gates.distinct+"/"+NEED;},
  recLabel:function(b,sm,st){return T("تسجيل صف شوكة "+st.f+" Hz","Record the "+st.f+" Hz fork row");},
  readout:function(b,sm,st){
-   return "f = "+st.f+" Hz · L = "+st.L.toFixed(1)+" cm · "+st.db+" dB"
-     +" · L1 = "+(st.cap1==null?"—":st.cap1.toFixed(1))
-     +" · L2 = "+(st.cap2==null?"—":st.cap2.toFixed(1));},
+   return "f = "+st.f+" Hz · "+st.db+" dB"
+     +" · L1 "+(st.cap1==null?"—":"captured")
+     +" · L2 "+(st.cap2==null?"—":"captured");},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -198,23 +206,23 @@ var spec={
      +ex.gates.distinct+"/"+NEED+".";
    var step,next;
    if(st.tapOpen){
-     step=T("الخطوة: ","Step: ")+id+T(": الصنبور مفتوح والماء ينساب ومستوى الماء يهبط والطول الواقف "+st.L.toFixed(1)+" cm والمقياس عند "+st.db+" dB.",
-       ": the tap is open, the water is draining, the level is falling, the standing length is "+st.L.toFixed(1)+" cm and the meter stands at "+st.db+" dB.");
+     step=T("الخطوة: ","Step: ")+id+T(": الصنبور مفتوح والماء ينساب ومستوى الماء يهبط والمقياس عند "+st.db+" dB.",
+       ": the tap is open, the water is draining, the level is falling, the meter stands at "+st.db+" dB.");
      next=T("راقب المقياس وهو يعبر القمم، وأغلق الصنبور بلمس مقبضه عند قمة الرنين ليثبت المستوى، ثم التقط.",
        "Watch the meter sweep through the peaks, close the tap by tapping its handle at a resonance peak to hold the level, then capture.");
    }else if(ex.ok){
-     step=T("الخطوة: ","Step: ")+id+T(": خمس شوكات محسوبة على الأقل والاستخراج مفتوح.",
-       ": at least five counted forks and the extraction is open.");
+     step=T("الخطوة: ","Step: ")+id+T(": ست شوكات محسوبة على الأقل والاستخراج مفتوح.",
+       ": at least six counted forks and the extraction is open.");
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو اصطد شوكة أخرى لتقوية الميل.",
        "Open the graph and extraction panel and press the finish button, or hunt another fork to strengthen the slope.");
    }else if(st.cap1!=null&&st.cap2!=null){
-     step=T("الخطوة: ","Step: ")+id+T(": شوكة "+st.f+" Hz وطولاها ملتقطان L1 = "+st.cap1.toFixed(1)+" cm وL2 = "+st.cap2.toFixed(1)+" cm.",
-       ": the "+st.f+" Hz fork with both lengths captured, L1 = "+st.cap1.toFixed(1)+" cm and L2 = "+st.cap2.toFixed(1)+" cm.");
+     step=T("الخطوة: ","Step: ")+id+T(": شوكة "+st.f+" Hz وطولاها ملتقطان على المسطرة.",
+       ": the "+st.f+" Hz fork with both lengths captured on the ruler.");
      next=T("سجّل صف الشوكة الآن، ثم انتقل إلى الشوكة المقترحة التالية "+(st.next||"—")+" Hz.",
        "Record the fork row now, then move to the next suggested fork, "+(st.next||"—")+" Hz.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": شوكة "+st.f+" Hz فوق فوهة الأنبوبة والطول الواقف "+st.L.toFixed(1)+" cm والمقياس عند "+st.db+" dB.",
-       ": the "+st.f+" Hz fork over the tube mouth, the standing length "+st.L.toFixed(1)+" cm and the meter at "+st.db+" dB.");
+     step=T("الخطوة: ","Step: ")+id+T(": شوكة "+st.f+" Hz فوق فوهة الأنبوبة والمقياس عند "+st.db+" dB.",
+       ": the "+st.f+" Hz fork over the tube mouth and the meter at "+st.db+" dB.");
      next=T("اسحب مستوى الماء بيدك ببطء وراقب المقياس حتى قمة الرنين الأولى فالتقط L1، ثم واصل إلى القمة الثانية فالتقط L2 وسجّل.",
        "Drag the water level slowly by hand and watch the meter to the first resonance peak and capture L1, then continue to the second peak, capture L2 and record.");
    }
@@ -222,7 +230,14 @@ var spec={
  },
  hint0:function(){return T("المس الشوكة لضربها، واسحب مستوى الماء بيدك وراقب مقياس الصوت حتى قمتي الرنين، والتقط L1 وL2 ثم سجّل صف الشوكة.",
    "Tap the fork to strike it, drag the water level by hand and watch the sound meter to the two resonance peaks, capture L1 and L2, then record the fork row.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(st.tapOpen||sm.cap1==null||sm.cap2==null)return null;
+   return[
+    {title:"First resonance L1",unit:"cm",min:0,max:110,
+     hint:T("اقرأ علامة L1 على مسطرة الأنبوبة لأقرب 0.5 cm واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the L1 mark on the tube ruler to the nearest 0.5 cm and type it yourself; recorded as typed.")},
+    {title:"Second resonance L2",unit:"cm",min:0,max:110,
+     hint:T("اقرأ علامة L2 على مسطرة الأنبوبة لأقرب 0.5 cm واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the L2 mark on the tube ruler to the nearest 0.5 cm and type it yourself; recorded as typed.")}];},
+ record:function(b,sm,st,api,vals){
    if(st.tapOpen)return{refuse:T("التسجيل مرفوض الآن: الصنبور مفتوح ومستوى الماء يهبط، فلا طول واقف ثابت يُسجَّل. أغلق الصنبور بلمس مقبضه عند القمة ثم التقط وسجّل.",
      "Recording refused now: the tap is open and the water level is falling, so there is no fixed standing length to record. Close the tap by tapping its handle at the peak, then capture and record.")};
    if(sm.cap1==null||sm.cap2==null)
@@ -230,7 +245,7 @@ var spec={
        "Recording refused now: you have not captured both resonance lengths for this fork yet. Hunt the first peak and capture L1 and the second peak and capture L2, then record.")};
    var cause=sm.rows.some(function(r){return r.counted&&r.f===st.f;})
      ?"repeat":null;
-   var row={f:st.f,L1:sm.cap1,L2:sm.cap2,counted:!cause,cause:cause};
+   var row={f:st.f,L1:vals?vals[0]:sm.cap1,L2:vals?vals[1]:sm.cap2,counted:!cause,cause:cause};
    sm.cap1=null;sm.cap2=null;
    return{row:row};
  },
@@ -259,10 +274,10 @@ var spec={
     {title:T("الالتقاط والصنبور","Capture and tap"),
      options:[
        {label:T("التقاط L1 عند الطول الواقف","Capture L1 at the standing length"),
-        sub:st.cap1==null?T("غير ملتقط","Not captured"):st.cap1.toFixed(1)+" cm",
+        sub:st.cap1==null?T("غير ملتقط","Not captured"):T("ملتقط على المسطرة","Captured on the ruler"),
         on:st.cap1!=null},
        {label:T("التقاط L2 عند الطول الواقف","Capture L2 at the standing length"),
-        sub:st.cap2==null?T("غير ملتقط","Not captured"):st.cap2.toFixed(1)+" cm",
+        sub:st.cap2==null?T("غير ملتقط","Not captured"):T("ملتقط على المسطرة","Captured on the ruler"),
         on:st.cap2!=null},
        {label:T("صنبور التصريف","Drain tap"),
         sub:st.tapOpen?T("مفتوح والمستوى يهبط","OPEN, level falling"):T("مغلق والمستوى ثابت","CLOSED, level held"),
@@ -274,8 +289,8 @@ var spec={
          api.hint(b.tapOpen
            ?T("فتحت صنبور التصريف: الماء ينساب والمستوى يهبط والمقياس يعبر الرنينات أمامك. أغلقه عند القمة ليثبت المستوى.",
               "You opened the drain tap: the water runs, the level falls and the meter sweeps through the resonances before you. Close it at the peak to hold the level.")
-           :T("أغلقت صنبور التصريف: ثبت مستوى الماء عند طول "+b.L.toFixed(1)+" cm. التقط الآن إن كنت عند قمة.",
-              "You closed the drain tap: the water level holds at length "+b.L.toFixed(1)+" cm. Capture now if you stand at a peak."));}}},
+           :T("أغلقت صنبور التصريف: ثبت مستوى الماء، اقرأ طوله على المسطرة. التقط الآن إن كنت عند قمة.",
+              "You closed the drain tap: the water level holds; read its length on the ruler. Capture now if you stand at a peak."));}}},
     {title:T("حرارة المنصة","Bench temperature"),
      lines:[T(sm.nameAr,sm.nameEn),
        T("شوكات محسوبة ","Counted forks ")+ex.gates.distinct+"/"+NEED,
@@ -295,8 +310,8 @@ var spec={
      api.hint(b.tapOpen
        ?T("فتحت صنبور التصريف بيدك: الماء ينساب والمستوى يهبط. راقب المقياس وأغلق الصنبور عند قمة الرنين.",
           "You opened the drain tap by hand: the water runs and the level falls. Watch the meter and close the tap at a resonance peak.")
-       :T("أغلقت صنبور التصريف بيدك: ثبت المستوى عند طول "+b.L.toFixed(1)+" cm. التقط الآن إن كنت عند قمة.",
-          "You closed the drain tap by hand: the level holds at length "+b.L.toFixed(1)+" cm. Capture now if you stand at a peak."));
+       :T("أغلقت صنبور التصريف بيدك: ثبت المستوى، اقرأ طوله على المسطرة. التقط الآن إن كنت عند قمة.",
+          "You closed the drain tap by hand: the level holds; read its length on the ruler. Capture now if you stand at a peak."));
      return;
    }
    if(Math.hypot(p.x-271,p.y-34)<=40){

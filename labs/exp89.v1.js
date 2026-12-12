@@ -13,10 +13,10 @@
    already plotted the law for one barrier; the redesign
    authorised for this batch makes the three barriers (slit
    separations 6.0, 8.0 and 10.0 cm stated on the barrier plate)
-   the samples and demands five counted maxima including the
-   central one spanning at least four orders. Constants honest:
+   the samples and demands six counted maxima including the
+   central one spanning at least five orders. Constants honest:
    lambda = c/f = 2.857 cm at 10.5 GHz, D = 60 cm, track
-   -70 to 70 cm read to 0.1 cm, stated placement tolerance
+   -90 to 90 cm read to 0.1 cm, stated placement tolerance
    0.3 cm, minimum recognition window 0.6 cm (the shipped
    values). Per-session seeded scatter is a small alignment
    offset of the whole pattern, at most 0.12 cm, so maxima stand
@@ -36,10 +36,18 @@
    panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the scale, meter or
+   display and types the value, recorded exactly as typed into
+   table, graph, extraction and the score out of 100 by
+   deviation bands. Only impossible entries outside the
+   instrument range are rejected, named by the pad. Readout and
+   hint text never disclose the value before entry; the
+   instrument itself is the reading source. */
 (function(){
 var WK=window.ORB_WAVE_KIT;
-var F=10.5,LAM=2.857,D=60,TOL=0.3,MINWIN=0.6,NEED=5;
-var YMIN=-70,YMAX=70;
+var F=10.5,LAM=2.857,D=60,TOL=0.3,MINWIN=0.6,NEED=6;
+var YMIN=-90,YMAX=90;
 var SAMPLES=[
  {key:"a",d:6.0,nameAr:"حاجز أ · فاصل الشقين d = 6.0 cm",nameEn:"Barrier A · slit separation d = 6.0 cm"},
  {key:"b",d:8.0,nameAr:"حاجز ب · فاصل الشقين d = 8.0 cm",nameEn:"Barrier B · slit separation d = 8.0 cm"},
@@ -69,7 +77,7 @@ function extract(rows,sm){
     minimum:excluded.some(function(r){return r.cause==="minimum";}),
     offpeak:excluded.some(function(r){return r.cause==="offpeak";}),
     repeat:excluded.some(function(r){return r.cause==="repeat";})};
-  if(distinct<NEED||span<4||!gates.hasCentre)
+  if(distinct<NEED||span<5||!gates.hasCentre)
     return{ok:false,pts:pts,excluded:excluded,gates:gates};
   var n=pts.length,sx=0,sy=0,sxx=0,sxy=0;
   pts.forEach(function(p){sx+=p.x;sy+=p.y;sxx+=p.x*p.x;sxy+=p.x*p.y;});
@@ -96,8 +104,8 @@ function extract(rows,sm){
     xrows:xrows,
     result:{sym:"λ",value:+lam.toFixed(3),unit:"cm",
       accepted:LAM,errPct:err},
-    explainAr:"زحلقت المستقبِل بيدك على المسار الموازي ل"+T(sm.nameAr,sm.nameEn)+" وراقبت إبرة المقياس التناظري تصعد وتهبط مع شدة التداخل، فاصطدت خمس نهايات عظمى على الأقل بينها المركزية وقرأت موضع كل واحدة على مسطرة المسار. رسم y ضد الرتبة m أعطى خطًا ميله "+slope.toFixed(2)+" cm وهو تباعد الهدب، فالطول الموجي المستخرج λ = "+lam.toFixed(3)+" cm ضد المقبول "+LAM+" cm بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: نمط الشقين نفسه على مقياس المنصة لأن الطول الموجي سنتيمتري، والميل يجمع النهايات كلها في قياس واحد.",
-    explainEn:"You slid the receiver by hand along the track parallel to the "+sm.nameEn.toLowerCase()+" and watched the analogue needle rise and fall with the interference intensity, hunting at least five maxima including the central one and reading each position on the track ruler. Plotting y against the order m gave a line of slope "+slope.toFixed(2)+" cm, the fringe spacing itself, so the extracted wavelength is lambda = "+lam.toFixed(3)+" cm against the accepted "+LAM+" cm, an error of "+err.toFixed(2)+" percent. The lesson: the two-slit pattern itself stands at bench scale because the wavelength is centimetric, and the slope gathers every maximum into one measurement."};
+    explainAr:"زحلقت المستقبِل بيدك على المسار الموازي ل"+T(sm.nameAr,sm.nameEn)+" وراقبت إبرة المقياس التناظري تصعد وتهبط مع شدة التداخل، فاصطدت ست نهايات عظمى على الأقل بينها المركزية وقرأت موضع كل واحدة على مسطرة المسار. رسم y ضد الرتبة m أعطى خطًا ميله "+slope.toFixed(2)+" cm وهو تباعد الهدب، فالطول الموجي المستخرج λ = "+lam.toFixed(3)+" cm ضد المقبول "+LAM+" cm بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: نمط الشقين نفسه على مقياس المنصة لأن الطول الموجي سنتيمتري، والميل يجمع النهايات كلها في قياس واحد.",
+    explainEn:"You slid the receiver by hand along the track parallel to the "+sm.nameEn.toLowerCase()+" and watched the analogue needle rise and fall with the interference intensity, hunting at least six maxima including the central one and reading each position on the track ruler. Plotting y against the order m gave a line of slope "+slope.toFixed(2)+" cm, the fringe spacing itself, so the extracted wavelength is lambda = "+lam.toFixed(3)+" cm against the accepted "+LAM+" cm, an error of "+err.toFixed(2)+" percent. The lesson: the two-slit pattern itself stands at bench scale because the wavelength is centimetric, and the slope gathers every maximum into one measurement."};
 }
 function state(b,sm){
   var y=b.y==null?0:b.y;
@@ -106,7 +114,7 @@ function state(b,sm){
 }
 /* scene geometry: barrier face x=300, track vertical at x=560,
    2.9 px per cm of track position, centre y=250 */
-var CY=250,PX=2.9;
+var CY=250,PX=2.35;
 function yPx(y){return CY-y*PX;}
 function scene(b,sm,st){
   var s=WK.room("w89");
@@ -124,25 +132,25 @@ function scene(b,sm,st){
   s+=WK.barrier({p:"w89",x:282,y:CY-150,w:36,h:300,
     slitSepPx:sepPx,label:T(sm.nameAr,sm.nameEn)});
   if(st.on){
-    s+='<polygon points="318,'+n2(CY-sepPx/2)+' 560,'+n2(yPx(58))+' 560,'+n2(yPx(-58))+'" fill="#5ef2c0" opacity="0.05"/>';
+    s+='<polygon points="318,'+n2(CY-sepPx/2)+' 560,'+n2(yPx(80))+' 560,'+n2(yPx(-80))+'" fill="#5ef2c0" opacity="0.05"/>';
     for(var m=-4;m<=4;m++){
       var py=peakY(sm,m);
       if(py<YMIN||py>YMAX)continue;
       s+='<line x1="318" y1="'+CY+'" x2="556" y2="'+n2(yPx(py))+'" stroke="#5ef2c0" stroke-width="1" opacity="0.20"/>';
     }
   }
-  s+='<rect x="548" y="'+n2(yPx(70))+'" width="16" height="'+n2(140*PX)+'" rx="5" fill="url(#w89-anod)" stroke="#0b0e11"/>';
-  for(var v=-70;v<=70;v+=10){
+  s+='<rect x="548" y="'+n2(yPx(90))+'" width="16" height="'+n2(180*PX)+'" rx="5" fill="url(#w89-anod)" stroke="#0b0e11"/>';
+  for(var v=-90;v<=90;v+=10){
     s+='<line x1="548" y1="'+n2(yPx(v))+'" x2="'+(v%20===0?534:540)+'" y2="'+n2(yPx(v))+'" stroke="#9fb0bd" stroke-width="1"/>';
     if(v%20===0)s+='<text x="530" y="'+n2(yPx(v)+3.5)+'" text-anchor="end" font-size="9.5" font-weight="700" fill="#9fb0bd" font-family="ui-monospace,Menlo,Consolas,monospace">'+v+'</text>';
   }
-  s+='<text x="556" y="'+n2(yPx(70)-12)+'" text-anchor="middle" font-size="9.5" font-weight="700" fill="#d7dee6">cm</text>';
+  s+='<text x="556" y="'+n2(yPx(90)-12)+'" text-anchor="middle" font-size="9.5" font-weight="700" fill="#d7dee6">cm</text>';
   var ry=yPx(st.y);
   s+=WK.horn({p:"w89",x:574,y:ry-30,w:86,h:60,dir:-1,on:st.on,
     label:T("بوق الاستقبال","RX HORN")});
   s+='<rect x="540" y="'+n2(ry-13)+'" width="34" height="26" rx="5" fill="url(#w89-alu)" stroke="#10141a"/>'
     +'<line x1="540" y1="'+n2(ry)+'" x2="522" y2="'+n2(ry)+'" stroke="#f0b93e" stroke-width="2.4"/>'
-    +'<text x="518" y="'+n2(ry+4)+'" text-anchor="end" font-size="11" font-weight="800" fill="#f0b93e" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">y = '+st.y.toFixed(1)+'</text>';
+    +'<text x="518" y="'+n2(ry+4)+'" text-anchor="end" font-size="11" font-weight="800" fill="#f0b93e" stroke="#14181d" stroke-width="3" paint-order="stroke" dir="ltr">y</text>';
   s+=WK.plate({p:"w89",x:392,y:446,w:170,
     text:"D = "+D+" cm"});
   s+=WK.pads({p:"w89",minus:{x:40,y:392,w:52,h:44},
@@ -165,12 +173,12 @@ var spec={
  state:state,scene:scene,extract:extract,
  colsAr:["القياس","رتبة النهاية m","الموضع y (cm)","الشدة عند التسجيل","الحالة",""],
  colsEn:["Run","Maximum order m","Position y (cm)","Intensity at recording","Status",""],
- tableIntro:function(sm){return T("، وموضع كل نهاية عظمى من صيدك أنت لقمة الإبرة على مسطرة المسار، والرسم y ضد الرتبة m وميله تباعد الهدب. المطلوب خمس نهايات محسوبة على الأقل بينها المركزية وبمدى أربع رتب.",
-   ", each maximum position from your own hunt for the needle peak on the track ruler, and the graph y against order m whose slope is the fringe spacing. At least five counted maxima including the central one, spanning four orders, are required.");},
+ tableIntro:function(sm){return T("، وموضع كل نهاية عظمى من صيدك أنت لقمة الإبرة على مسطرة المسار، والرسم y ضد الرتبة m وميله تباعد الهدب. المطلوب ست نهايات محسوبة على الأقل بينها المركزية وبمدى خمس رتب.",
+   ", each maximum position from your own hunt for the needle peak on the track ruler, and the graph y against order m whose slope is the fringe spacing. At least six counted maxima including the central one, spanning five orders, are required.");},
  graphIntro:function(){return T(" : موضع النهاية العظمى ضد رتبتها"," : maximum position against its order");},
  graph:{prefix:"w89G",xAr:"رتبة النهاية العظمى m",xEn:"Maximum order m",
    yAr:"الموضع y (cm)",yEn:"Position y (cm)",
-   xMin:-3.2,xMax:3.2,yMin:-72,yMax:72,
+   xMin:-5.2,xMax:5.2,yMin:-92,yMax:92,
    xFmt:function(v){return v.toFixed(0);},
    yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r,i){return[i+1,r.m,r.y.toFixed(1),
@@ -181,22 +189,22 @@ var spec={
    if(c==="repeat")return T("رتبة مكررة محسوبة من قبل","repeated order, already counted");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد خمس نهايات عظمى محسوبة على الأقل بينها المركزية m = 0 وبمدى أربع رتب: نهاياتك المحسوبة الآن "+g.distinct+" من "+NEED+" بمدى "+g.span+(g.hasCentre?" والمركزية محسوبة":" ولا مركزية بعد")+". أكمل الصيد على جانبي المركز حتى يثبت ميل الخط.",
-     "The extraction opens after at least five counted maxima including the central one m = 0, spanning four orders: your counted maxima now are "+g.distinct+" of "+NEED+" spanning "+g.span+(g.hasCentre?" with the central one counted":" and no central one yet")+". Complete the hunt on both sides of the centre so the line's slope is pinned down.");},
+   return T("الاستخراج يفتح بعد ست نهايات عظمى محسوبة على الأقل بينها المركزية m = 0 وبمدى خمس رتب: نهاياتك المحسوبة الآن "+g.distinct+" من "+NEED+" بمدى "+g.span+(g.hasCentre?" والمركزية محسوبة":" ولا مركزية بعد")+". أكمل الصيد على جانبي المركز حتى يثبت ميل الخط.",
+     "The extraction opens after at least six counted maxima including the central one m = 0, spanning five orders: your counted maxima now are "+g.distinct+" of "+NEED+" spanning "+g.span+(g.hasCentre?" with the central one counted":" and no central one yet")+". Complete the hunt on both sides of the centre so the line's slope is pinned down.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("نهايات محسوبة ","Counted maxima ")+g.distinct+"/"+NEED,g.distinct>=NEED],
-   [T("المركزية ومدى أربع رتب","Central maximum and four-order span"),g.hasCentre&&g.span>=4],
+   [T("المركزية ومدى خمس رتب","Central maximum and five-order span"),g.hasCentre&&g.span>=5],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("نهايات محسوبة ","counted maxima ")+ex.gates.distinct+"/"+NEED;},
- recLabel:function(b,sm,st){return T("تسجيل موضع النهاية عند y = "+st.y.toFixed(1)+" cm","Record the maximum position at y = "+st.y.toFixed(1)+" cm");},
+ recLabel:function(b,sm,st){return T("تسجيل موضع النهاية العظمى","Record the maximum position");},
  readout:function(b,sm,st){
-   return "y = "+st.y.toFixed(1)+" cm · I = "+Math.round(st.I*100)+" %";},
+   return "I = "+Math.round(st.I*100)+" %";},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
      +T(" صفوف · نهايات محسوبة "," rows · counted maxima ")
      +ex.gates.distinct+"/"+NEED
-     +T(" · مدى الرتب "," · order span ")+ex.gates.span+"/4"
+     +T(" · مدى الرتب "," · order span ")+ex.gates.span+"/5"
      +(ex.gates.hasCentre?T(" · المركزية محسوبة"," · central counted")
        :T(" · لا مركزية بعد"," · no central yet"))+".";
    var step,next;
@@ -206,13 +214,13 @@ var spec={
      next=T("شغّل المرسل بمفتاحه أو من القائمة الجانبية، ثم اسحب المستقبِل على المسار وراقب الإبرة حتى القمم.",
        "Switch the transmitter on with its rocker or from the side menu, then drag the receiver along the track and watch the needle to the peaks.");
    }else if(ex.ok){
-     step=T("الخطوة: ","Step: ")+id+T(": خمس نهايات محسوبة على الأقل بينها المركزية والاستخراج مفتوح.",
-       ": at least five counted maxima including the central one and the extraction is open.");
+     step=T("الخطوة: ","Step: ")+id+T(": ست نهايات محسوبة على الأقل بينها المركزية والاستخراج مفتوح.",
+       ": at least six counted maxima including the central one and the extraction is open.");
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو اصطد نهاية أخرى لتقوية الميل.",
        "Open the graph and extraction panel and press the finish button, or hunt another maximum to strengthen the slope.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": المرسل يعمل والمستقبِل عند y = "+st.y.toFixed(1)+" cm وشدة التداخل "+Math.round(st.I*100)+" بالمئة.",
-       ": the transmitter runs, the receiver stands at y = "+st.y.toFixed(1)+" cm and the interference intensity is "+Math.round(st.I*100)+" percent.");
+     step=T("الخطوة: ","Step: ")+id+T(": المرسل يعمل وشدة التداخل "+Math.round(st.I*100)+" بالمئة.",
+       ": the transmitter runs and the interference intensity is "+Math.round(st.I*100)+" percent.");
      next=T("اسحب المستقبِل ببطء حتى تبلغ الإبرة قمتها عند نهاية عظمى، واقرأ الموضع على المسطرة وسجّله، وكرر على جانبي المركز.",
        "Drag the receiver slowly until the needle peaks at a maximum, read the position on the ruler and record it, and repeat on both sides of the centre.");
    }
@@ -220,7 +228,11 @@ var spec={
  },
  hint0:function(){return T("شغّل المرسل بمفتاحه، واسحب المستقبِل بيدك على المسار وراقب إبرة الشدة حتى قمم النهايات العظمى، واقرأ الموضع وسجّل.",
    "Switch the transmitter on with its rocker, drag the receiver by hand along the track and watch the intensity needle to the maxima peaks, read the position and record.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(!st.on)return null;
+   return[{title:"Maximum position y",unit:"cm",min:-90,max:90,
+     hint:T("اقرأ موضع المستقبِل على مسطرة المسار لأقرب 0.1 cm بإشارته واكتبه بنفسك؛ يتسجل كما كتبته.","Read the receiver position on the track ruler to the nearest 0.1 cm with its sign and type it yourself; recorded as typed.")}];},
+ record:function(b,sm,st,api,vals){
    if(!st.on)return{refuse:T("التسجيل مرفوض الآن: المرسل مطفأ فلا إشارة أصلًا على المستقبِل ولا نهاية تُصطاد. شغّل المرسل بمفتاحه ثم اصطد وسجّل.",
      "Recording refused now: the transmitter is off, so there is no signal at all at the receiver and no maximum to hunt. Switch the transmitter on with its rocker, then hunt and record.")};
    var m=nearestOrder(sm,st.y);
@@ -231,7 +243,7 @@ var spec={
    if(minOff<=MINWIN)cause="minimum";
    else if(Math.abs(off)>TOL)cause="offpeak";
    else if(sm.rows.some(function(r){return r.counted&&r.m===m;}))cause="repeat";
-   return{row:{m:m,y:st.y,I:st.I,off:off,
+   return{row:{m:m,y:vals?vals[0]:st.y,I:st.I,off:off,
      counted:!cause,cause:cause}};
  },
  countedText:function(row,ex){
@@ -250,7 +262,7 @@ var spec={
  },
  menu:function(b,sm,st,api){
    var ex=extract(sm.rows,sm);
-   var orders=[-3,-2,-1,0,1,2,3].filter(function(m){
+   var orders=[-5,-4,-3,-2,-1,0,1,2,3,4,5].filter(function(m){
      return Math.abs(peakY(sm,m))<=YMAX;});
    return[
     {title:T("مفاتيح المنصة","Bench switches"),
@@ -280,7 +292,7 @@ var spec={
    ];
  },
  dragStart:function(b,sm,st,p){
-   return p.x>=500&&p.x<=700&&p.y>=yPx(70)-20&&p.y<=yPx(-70)+20;
+   return p.x>=500&&p.x<=700&&p.y>=yPx(90)-20&&p.y<=yPx(-90)+20;
  },
  dragMove:function(b,sm,st,p,api){setY(b,(CY-p.y)/PX,api);},
  tap:function(b,sm,st,p,api){

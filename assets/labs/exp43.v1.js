@@ -22,6 +22,14 @@
    rocker in the scene as the same hand controls.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the scale, meter or
+   display and types the value, recorded exactly as typed into
+   table, graph, extraction and the score out of 100 by
+   deviation bands. Only impossible entries outside the
+   instrument range are rejected, named by the pad. Readout and
+   hint text never disclose the value before entry; the
+   instrument itself is the reading source. */
 (function(){
 var NK=window.ORB_NUC_KIT;
 var MH=1.007825,MN=1.008665,CONV=931.5;
@@ -165,7 +173,7 @@ var spec={
  recLabel:function(b,sm,st){
    return T("تسجيل كتلة "+st.sym,"Record the mass of "+st.sym);},
  readout:function(b,sm,st){
-   return st.sym+" · M = "+(st.power?st.mass.toFixed(4):"—")+" u";},
+   return st.sym+" · "+(st.power?"spectrometer on":"spectrometer off");},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -189,8 +197,8 @@ var spec={
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو قِس نواة أخرى لتقوية المنحنى.",
        "Open the graph and extraction panel and press the finish button, or measure another nucleus to strengthen the curve.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": العربة عند "+st.sym+" والكتلة المقروءة "+st.mass.toFixed(4)+" u.",
-       ": the carriage stands at "+st.sym+" with a read mass of "+st.mass.toFixed(4)+" u.");
+     step=T("الخطوة: ","Step: ")+id+T(": العربة عند "+st.sym+"، اقرأ الكتلة على شاشة المطياف وسجّل.",
+       ": the carriage stands at "+st.sym+"; read the mass on the spectrometer display and record.");
      next=T("سجّل الصف، ثم انتقل إلى النواة المقترحة التالية "+(st.next||"—")+".",
        "Record the row, then move to the next suggested nucleus "+(st.next||"—")+".");
    }
@@ -198,7 +206,11 @@ var spec={
  },
  hint0:function(){return T("شغّل مطياف الكتلة، واسحب العربة إلى نواة، واقرأ كتلتها الذرية وسجّل.",
    "Switch the mass spectrometer on, drag the carriage to a nucleus, read its atomic mass and record.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(!st.power)return null;
+   return[{title:"Atomic mass M",unit:"u",min:0,max:300,
+     hint:T("اقرأ الكتلة الذرية على شاشة مطياف الكتلة لأقرب 0.0001 u واكتبها بنفسك؛ تتسجل كما كتبتها وطاقة الربط تُشتق منها.","Read the atomic mass on the mass spectrometer display to the nearest 0.0001 u and type it yourself; recorded as typed, and the binding energy is derived from it.")}];},
+ record:function(b,sm,st,api,vals){
    if(!st.power)
      return{refuse:T("التسجيل مرفوض الآن: مطياف الكتلة مطفأ فلا قراءة كتلة تُسجَّل. شغّله بمفتاحه أو من القائمة الجانبية ثم سجّل.",
        "Recording refused now: the mass spectrometer is off, so there is no mass reading to record. Switch it on with its rocker or from the side menu, then record.")};
@@ -206,8 +218,9 @@ var spec={
    if(st.offNominal)cause="current";
    else if(sm.rows.some(function(r){return r.counted&&r.sym===st.sym;}))
      cause="repeat";
-   return{row:{sym:st.sym,Z:st.Z,A:st.A,mass:st.mass,
-     B:st.B,BA:st.BA,counted:!cause,cause:cause}};
+   var mv=vals?vals[0]:st.mass,bd=binding(st.sym,mv);
+   return{row:{sym:st.sym,Z:st.Z,A:st.A,mass:mv,
+     B:bd.B,BA:bd.BA,counted:!cause,cause:cause}};
  },
  countedText:function(row,ex){
    return T("سجّلت "+row.sym+": الكتلة "+row.mass.toFixed(4)+" u فطاقة الربط B = "+row.B.toFixed(1)+" MeV ولكل نوية "+row.BA.toFixed(3)+" MeV، وهو محسوب في الاستخراج. أنوية محسوبة "+ex.gates.distinct+" من 8.",

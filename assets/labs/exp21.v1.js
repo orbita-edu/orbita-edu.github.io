@@ -63,6 +63,17 @@
    paint path remains the one that runs for the learner.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the ruler, stopwatch or
+   counter display and types the values, recorded exactly as
+   typed into table, graph, extraction and the score out of
+   100. Only impossible entries outside the instrument range
+   are rejected, named by the pad. Text never discloses the
+   value before entry; the instrument is the reading source. */
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ============================================================
    Exp 21: SIMPLE PENDULUM BENCH (Mechanics round EC1 rebuild).
    One unified workspace: a portal-frame stand with the string
@@ -128,7 +139,7 @@ function pendSceneSVG(b){
    ${ppScrew(188,28)}${ppScrew(204,44)}
    ${LAB_INSTRUMENTS.ruler({x:104,y0:P.y,pxPerM:PXM,maxM:2,minorM:0.05})}
    <line class="lab-setmark" x1="98" y1="${(P.y+Lpx).toFixed(1)}" x2="126" y2="${(P.y+Lpx).toFixed(1)}"/>
-   <text class="ins-num-sm" x="14" y="18" dir="ltr">L = ${b.L.toFixed(2)} m</text>
+   <text class="ins-num-sm" x="14" y="18" dir="ltr">L (m)</text>
    <line class="lab-rest" x1="${P.x}" y1="${P.y}" x2="${P.x}" y2="${P.y+2*PXM}"/>
    <path class="lab-arc" d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${Lpx.toFixed(1)} ${Lpx.toFixed(1)} 0 0 1 ${sx.toFixed(1)} ${sy.toFixed(1)}"/>
    <circle class="lab-lowpt" cx="${P.x}" cy="${(P.y+Lpx).toFixed(1)}" r="4.5"/>
@@ -206,7 +217,7 @@ function buildPendBench(session){
        composition only, every value still read from the same
        bench state and the same session rows as before. */
     const distinct=new Set(session.rows.map(r=>r.L)).size;
-    const step21=T("الخطوة: ","Step: ")+("L = "+b.L.toFixed(2)+" m")+T(" · "," · ")+(b.held
+    const step21=T("الخطوة: ","Step: ")+T("اقرأ الطول على المسطرة","read the length on the ruler")+T(" · "," · ")+(b.held
       ?T("الماسك ممسك بالكرة عند وضع البداية.","the clamp grips the bob at its start position.")
       :T("الكرة تتأرجح والماسك مفتوح.","the bob is swinging and the clamp is open."));
     const rec21=T("اتسجل: قراءات ","Recorded: readings ")+session.rows.length+T(" · أطوال مختلفة "," · distinct lengths ")+distinct+"/6.";
@@ -241,14 +252,21 @@ function buildPendBench(session){
        floor(t x 100)/100 and the table, the fit and the extraction all
        work on exactly the number the learner read off the display. */
     const tRec=Math.floor(t*100)/100;
-    const Tp=tRec/LAB_PEND.OSC;
-    session.rows.push({L:b.L,t:tRec,T:Tp,T2:Tp*Tp});
+    typeRec([
+      {title:"String length L",unit:"m",min:0.2,max:2,_true:b.L,
+       hint:T("اقرأ طول الخيط على المسطرة المدرجة لأقرب 0.05 m واكتبه بنفسك؛ يتسجل كما كتبته.","Read the string length on the graduated ruler to the nearest 0.05 m and type it yourself; recorded as typed.")},
+      {title:"Time of 10 oscillations",unit:"s",min:1,max:120,_true:tRec,
+       hint:T("اقرأ زمن عشر ذبذبات على ساعة الإيقاف لأقرب 0.01 s واكتبه بنفسك؛ يتسجل كما كتبته.","Read the ten-oscillation time on the stopwatch to the nearest 0.01 s and type it yourself; recorded as typed.")}],
+    function(vals){
+    const Tp=vals[1]/LAB_PEND.OSC;
+    session.rows.push({L:vals[0],t:vals[1],T:Tp,T2:Tp*Tp});
     session.sw.reset();
     /* Recording ends the run: the clamp grips the bob again at its
        displaced start position, ready for the next length. */
     b.held=true;b.phase=0;
-    hint.textContent=T("سُجّلت القراءة في الجدول، وأعاد الماسك إمساك الكرة عند وضع البداية. غيّر الطول بسحب الكرة وأفلتها لقياس جديد.","Reading recorded in the table, and the clamp has gripped the bob again at its start position. Change the length by dragging the bob and release it for a new measurement.");
+    hint.textContent=T("سُجّلت قراءتاك كما كتبتهما في الجدول، وأعاد الماسك إمساك الكرة عند وضع البداية. غيّر الطول بسحب الكرة وأفلتها لقياس جديد.","Your typed readings are recorded in the table, and the clamp has gripped the bob again at its start position. Change the length by dragging the bob and release it for a new measurement.");
     paintAll();
+    });
   };
   /* Direct manipulation on the scene: handlers live on the
      persistent scene container and hit-test by coordinates

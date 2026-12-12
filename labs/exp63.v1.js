@@ -32,6 +32,14 @@
    text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the scale, meter or
+   display and types the value, recorded exactly as typed into
+   table, graph, extraction and the score out of 100 by
+   deviation bands. Only impossible entries outside the
+   instrument range are rejected, named by the pad. Readout and
+   hint text never disclose the value before entry; the
+   instrument itself is the reading source. */
 (function(){
 var WK=window.ORB_WAVE_KIT;
 var G=9.81,GAMMA=1.5,TAU=4000,SND=0.15;
@@ -126,7 +134,7 @@ function scene(b,sm,st){
   s+=WK.counter({p:"w63",x:496,y:24,w:200,h:104,
     value:Math.round(st.amp*100)+" %",
     label:T("سعة اهتزاز الوتر","WIRE AMPLITUDE"),
-    sub:"L = "+st.L.toFixed(1)+" cm · T = "+(st.load*G).toFixed(1)+" N"});
+    sub:"T = "+(st.load*G).toFixed(1)+" N"});
   s+=WK.board({p:"w63",x:44,y:228,w:560,h:52});
   s+=WK.rulerH({p:"w63",x:X0,y:288,px:PX,from:0,to:95,step:1,
     numEvery:10,unit:"cm"});
@@ -201,8 +209,8 @@ var spec={
  progress:function(ex){return T("تركيبات محسوبة ","counted combinations ")+ex.gates.counted+"/"+NEED;},
  recLabel:function(b,sm,st){return T("تسجيل طول رنين "+st.fork+" Hz وكتلة "+st.load+" kg","Record the resonant length, "+st.fork+" Hz and "+st.load+" kg");},
  readout:function(b,sm,st){
-   return "f = "+st.fork+" Hz · m = "+st.load+" kg · L = "
-     +st.L.toFixed(1)+" cm · "+Math.round(st.amp*100)+" %";},
+   return "f = "+st.fork+" Hz · m = "+st.load+" kg · "
+     +Math.round(st.amp*100)+" %";},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -222,8 +230,8 @@ var spec={
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو اصطد تركيبة أخرى لتقوية الميل.",
        "Open the graph and extraction panel and press the finish button, or hunt another combination to strengthen the slope.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": شوكة "+st.fork+" Hz تطنّ وكتلة "+st.load+" kg معلقة والجسر عند L = "+st.L.toFixed(1)+" cm وسعة الاهتزاز "+Math.round(st.amp*100)+" بالمئة.",
-       ": the "+st.fork+" Hz fork rings with a "+st.load+" kg load hanging, the bridge at L = "+st.L.toFixed(1)+" cm and the vibration amplitude "+Math.round(st.amp*100)+" percent.");
+     step=T("الخطوة: ","Step: ")+id+T(": شوكة "+st.fork+" Hz تطنّ وكتلة "+st.load+" kg معلقة وسعة الاهتزاز "+Math.round(st.amp*100)+" بالمئة.",
+       ": the "+st.fork+" Hz fork rings with a "+st.load+" kg load hanging, the vibration amplitude "+Math.round(st.amp*100)+" percent.");
      next=T("حرّك الجسر ملليمترًا بملليمتر حتى تبلغ السعة أقصاها ويقفز الراكب الورقي، ثم سجّل الطول.",
        "Move the bridge millimetre by millimetre until the amplitude peaks and the paper rider jumps, then record the length.");
    }
@@ -231,13 +239,17 @@ var spec={
  },
  hint0:function(){return T("المس الشوكة لضربها، واسحب الجسر المتحرك بيدك على المسطرة حتى قمة سعة الاهتزاز وقفز الراكب، ثم سجّل طول الرنين.",
    "Tap the fork to strike it, drag the movable bridge by hand along the ruler to the peak of the vibration amplitude where the rider jumps, then record the resonant length.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(!st.sounding)return null;
+   return[{title:"Resonant length L",unit:"cm",min:0,max:100,
+     hint:T("اقرأ موضع الجسر على المسطرة لأقرب 0.1 cm واكتبه بنفسك؛ يتسجل كما كتبته.","Read the bridge position on the ruler to the nearest 0.1 cm and type it yourself; recorded as typed.")}];},
+ record:function(b,sm,st,api,vals){
    if(!st.sounding)return{refuse:T("التسجيل مرفوض الآن: الشوكة خفتت إلى الصمت فالوتر غير مدفوع ولا رنين يُصطاد. المس الشوكة لضربها من جديد ثم اصطد وسجّل.",
      "Recording refused now: the fork has faded to silence, so the wire is undriven and there is no resonance to hunt. Tap the fork to strike it again, then hunt and record.")};
    var cause=null;
    if(!atPeak(sm,st.fork,st.load,st.L))cause="offpeak";
    else if(sm.rows.some(function(r){return r.counted&&r.f===st.fork&&r.load===st.load;}))cause="repeat";
-   return{row:{f:st.fork,load:st.load,L:st.L,
+   return{row:{f:st.fork,load:st.load,L:vals?vals[0]:st.L,
      counted:!cause,cause:cause}};
  },
  countedText:function(row,ex){

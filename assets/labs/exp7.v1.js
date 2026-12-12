@@ -18,9 +18,17 @@
    same hand control. No in-scene panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the scale, meter or
+   display and types the value, recorded exactly as typed into
+   table, graph, extraction and the score out of 100 by
+   deviation bands. Only impossible entries outside the
+   instrument range are rejected, named by the pad. Readout and
+   hint text never disclose the value before entry; the
+   instrument itself is the reading source. */
 (function(){
 var FK=window.ORB_FLUID_KIT;
-var RADII=[0.25,0.30,0.45,0.60,0.80,0.95,1.10],NEED=5,G=9.81;
+var RADII=[0.25,0.30,0.45,0.60,0.80,0.95,1.10],NEED=6,G=9.81;
 var SAMPLES=[
  {key:"a",rho:1000,gamma:0.0728,col:"#4a90c2",
   nameAr:"الماء · الكثافة 1000 kg/m³",nameEn:"Water · density 1000 kg/m³"},
@@ -66,8 +74,8 @@ function extract(rows,sm){
     fit:{slope:slope,inter:0},slope:slope,gamma:gamma,err:err,xrows:xrows,
     result:{sym:"γ",value:+gamma.toFixed(4),unit:"N/m",
       accepted:sm.gamma,errPct:err},
-    explainAr:"أنزلت الأنابيب الشعرية بنفسك في السائل وقرأت ارتفاع عمود كل واحدة على المسطرة لخمس أنابيب مختلفة أنصاف الأقطار على الأقل من "+T(sm.nameAr,sm.nameEn)+". رسم h ضد 1/r أعطى خطًا من الأصل ميله "+slope.toFixed(2)+" mm²، فالتوتر السطحي المستخرج γ = "+gamma.toFixed(4)+" N/m ضد المقبول "+sm.gamma.toFixed(4)+" N/m بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: الأنبوبة الأضيق ترفع العمود أعلى لأن شد التوتر السطحي يغلب وزن العمود كلما ضاق المقطع.",
-    explainEn:"You lowered the capillary tubes into the liquid yourself and read each column height on the ruler for at least five tubes of different radii in the "+sm.nameEn.toLowerCase()+". Plotting h against 1/r gave a line through the origin of slope "+slope.toFixed(2)+" mm2, so the extracted surface tension is gamma = "+gamma.toFixed(4)+" N/m against the accepted "+sm.gamma.toFixed(4)+" N/m, an error of "+err.toFixed(2)+" percent. The lesson: the narrower tube raises the column higher because the surface-tension pull beats the column's weight as the section narrows."};}
+    explainAr:"أنزلت الأنابيب الشعرية بنفسك في السائل وقرأت ارتفاع عمود كل واحدة على المسطرة لست أنابيب مختلفة أنصاف الأقطار على الأقل من "+T(sm.nameAr,sm.nameEn)+". رسم h ضد 1/r أعطى خطًا من الأصل ميله "+slope.toFixed(2)+" mm²، فالتوتر السطحي المستخرج γ = "+gamma.toFixed(4)+" N/m ضد المقبول "+sm.gamma.toFixed(4)+" N/m بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: الأنبوبة الأضيق ترفع العمود أعلى لأن شد التوتر السطحي يغلب وزن العمود كلما ضاق المقطع.",
+    explainEn:"You lowered the capillary tubes into the liquid yourself and read each column height on the ruler for at least six tubes of different radii in the "+sm.nameEn.toLowerCase()+". Plotting h against 1/r gave a line through the origin of slope "+slope.toFixed(2)+" mm2, so the extracted surface tension is gamma = "+gamma.toFixed(4)+" N/m against the accepted "+sm.gamma.toFixed(4)+" N/m, an error of "+err.toFixed(2)+" percent. The lesson: the narrower tube raises the column higher because the surface-tension pull beats the column's weight as the section narrows."};}
 function scene(b,sm,st){
   var s=FK.defs("f7")+FK.room("f7");
   s+=FK.tray({p:"f7",x:40,y:52,w:420,items:RADII.map(function(r){
@@ -104,8 +112,8 @@ var spec={
  state:state,scene:scene,extract:extract,
  colsAr:["القياس","نصف القطر r (mm)","1/r (mm⁻¹)","الارتفاع h (mm)","الحالة",""],
  colsEn:["Run","Radius r (mm)","1/r (mm⁻¹)","Height h (mm)","Status",""],
- tableIntro:function(sm){return T("، وارتفاع عمود كل أنبوبة من إنزالك وقراءتك أنت، والرسم h ضد 1/r وميله 2γ/(ρg). المطلوب خمس أنابيب محسوبة على الأقل.",
-   ", each tube's column height from your own lowering and reading, and the graph h against 1/r whose slope is 2 gamma/(rho g). At least five counted tubes are required.");},
+ tableIntro:function(sm){return T("، وارتفاع عمود كل أنبوبة من إنزالك وقراءتك أنت، والرسم h ضد 1/r وميله 2γ/(ρg). المطلوب ست أنابيب محسوبة على الأقل.",
+   ", each tube's column height from your own lowering and reading, and the graph h against 1/r whose slope is 2 gamma/(rho g). At least six counted tubes are required.");},
  graphIntro:function(){return T(" : الارتفاع ضد مقلوب نصف القطر"," : height against reciprocal radius");},
  graph:{prefix:"f7G",xAr:"مقلوب نصف القطر 1/r (mm⁻¹)",xEn:"Reciprocal radius 1/r (mm⁻¹)",
    yAr:"الارتفاع h (mm)",yEn:"Height h (mm)",
@@ -118,16 +126,15 @@ var spec={
    if(c==="repeat")return T("أنبوبة مكررة محسوبة من قبل","repeated tube, already counted");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد خمس أنابيب محسوبة على الأقل مختلفة أنصاف الأقطار: أنابيبك المحسوبة الآن "+g.counted+" من "+NEED+". أكمل الإنزال والقراءة عند أنصاف أقطار متباعدة حتى يثبت ميل الخط.",
-     "The extraction opens after at least five counted tubes of different radii: your counted tubes now are "+g.counted+" of "+NEED+". Complete lowering and reading at well-spread radii so the line's slope is pinned down.");},
+   return T("الاستخراج يفتح بعد ست أنابيب محسوبة على الأقل مختلفة أنصاف الأقطار: أنابيبك المحسوبة الآن "+g.counted+" من "+NEED+". أكمل الإنزال والقراءة عند أنصاف أقطار متباعدة حتى يثبت ميل الخط.",
+     "The extraction opens after at least six counted tubes of different radii: your counted tubes now are "+g.counted+" of "+NEED+". Complete lowering and reading at well-spread radii so the line's slope is pinned down.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("أنابيب محسوبة ","Counted tubes ")+g.counted+"/"+NEED,g.counted>=NEED],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("أنابيب محسوبة ","counted tubes ")+ex.gates.counted+"/"+NEED;},
  recLabel:function(b,sm,st){return T("تسجيل أنبوبة "+st.r.toFixed(2)+" mm","Record the "+st.r.toFixed(2)+" mm tube");},
  readout:function(b,sm,st){
-   return "r = "+st.r.toFixed(2)+" mm · h = "
-     +(st.h==null?"—":st.h.toFixed(1)+" mm");},
+   return "r = "+st.r.toFixed(2)+" mm · "+(st.lowered?"lowered":"not lowered");},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -140,24 +147,28 @@ var spec={
      next=T("المس الطبق لإنزال الأنبوبة في السائل حتى يستقر عمودها.",
        "Tap the dish to lower the tube into the liquid until its column settles.");
    }else if(ex.ok){
-     step=T("الخطوة: ","Step: ")+id+T(": خمس أنابيب محسوبة على الأقل والاستخراج مفتوح.",
-       ": at least five counted tubes and the extraction is open.");
+     step=T("الخطوة: ","Step: ")+id+T(": ست أنابيب محسوبة على الأقل والاستخراج مفتوح.",
+       ": at least six counted tubes and the extraction is open.");
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو أنزل أنبوبة أخرى لتقوية الميل.",
        "Open the graph and extraction panel and press the finish button, or lower another tube to strengthen the slope.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": ارتفاع العمود "+st.h.toFixed(1)+" mm لأنبوبة نصف قطرها "+st.r.toFixed(2)+" mm جاهز للتسجيل.",
-       ": the column height "+st.h.toFixed(1)+" mm for the tube of radius "+st.r.toFixed(2)+" mm is ready to record.");
+     step=T("الخطوة: ","Step: ")+id+T(": عمود الأنبوبة مستقر، اقرأ ارتفاعه على المسطرة وسجّل.",
+       ": the column has settled; read its height on the ruler and record.");
      next=T("سجّل الصف، ثم خذ أنبوبة أخرى مختلفة نصف القطر وكرر الإنزال والقراءة.",
        "Record the row, then take another tube of different radius and repeat lowering and reading.");
    }
    return step+"\n"+rec+"\n"+T("اللي جاي: ","Next: ")+next;},
  hint0:function(){return T("اختر أنبوبة شعرية من الحامل، والمس الطبق لإنزالها في السائل وقراءة ارتفاع عمودها، ثم سجّل الصف.",
    "Choose a capillary tube from the rack, tap the dish to lower it into the liquid and read its column height, then record the row.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(!st.lowered)return null;
+   return[{title:"Column height h",unit:"mm",min:0,max:60,
+     hint:T("اقرأ ارتفاع العمود على المسطرة لأقرب 0.5 mm واكتبه بنفسك؛ يتسجل كما كتبته.","Read the column height on the ruler to the nearest 0.5 mm and type it yourself; recorded as typed.")}];},
+ record:function(b,sm,st,api,vals){
    if(!st.lowered)return{refuse:T("التسجيل مرفوض الآن: الأنبوبة لم تنزل في السائل بعد فلا عمود يُقرأ. المس الطبق لإنزالها حتى يستقر عمودها أولًا.",
      "Recording refused now: the tube is not lowered into the liquid yet, so there is no column to read. Tap the dish to lower it until its column settles first.")};
    var cause=sm.rows.some(function(r){return r.counted&&r.r===st.r;})?"repeat":null;
-   return{row:{r:st.r,h:st.h,counted:!cause,cause:cause}};},
+   return{row:{r:st.r,h:vals?vals[0]:st.h,counted:!cause,cause:cause}};},
  countedText:function(row,ex){
    return T("سجّلت أنبوبة نصف قطرها "+row.r.toFixed(2)+" mm: ارتفاع عمودها "+row.h.toFixed(1)+" mm، وهي محسوبة في الاستخراج. أنابيب محسوبة "+ex.gates.counted+" من "+NEED+".",
      "You recorded the tube of radius "+row.r.toFixed(2)+" mm: column height "+row.h.toFixed(1)+" mm, counted in the extraction. Counted tubes "+ex.gates.counted+" of "+NEED+".");},
@@ -185,8 +196,8 @@ var spec={
      pick(b,RADII[i],api);return;}
    if(p.x>=200&&p.x<=460&&p.y>=140&&p.y<=420){
      if(!b.lowered){b.lowered=true;api.paintAll();api.snd("tap");
-       api.hint(T("أنزلت الأنبوبة فصعد عمودها إلى "+hDisp(sm,st.r).toFixed(1)+" mm. سجّل الصف.",
-         "You lowered the tube and its column rose to "+hDisp(sm,st.r).toFixed(1)+" mm. Record the row."));}
+       api.hint(T("أنزلت الأنبوبة فصعد عمودها واستقر: اقرأ ارتفاعه على المسطرة وسجّل الصف واكتب قراءتك.",
+         "You lowered the tube and its column rose and settled: read its height on the ruler, record the row and type your reading."));}
      return;}
  },
  keys:function(b,sm,st,e,api){

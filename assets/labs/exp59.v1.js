@@ -19,6 +19,14 @@
    marker in the scene as the same hand controls.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, final batch): Record opens
+   the Orbita keypad; the student reads the scale, meter or
+   display and types the value, recorded exactly as typed into
+   table, graph, extraction and the score out of 100 by
+   deviation bands. Only impossible entries outside the
+   instrument range are rejected, named by the pad. Readout and
+   hint text never disclose the value before entry; the
+   instrument itself is the reading source. */
 (function(){
 var NK=window.ORB_NUC_KIT;
 function fieldsOf(sm){var base=sm.key==="a"?0.6:(sm.key==="b"?0.7:0.8);
@@ -146,8 +154,7 @@ var spec={
    return T("تسجيل القطر عند B = "+st.B.toFixed(1)+" mT",
      "Record the diameter at B = "+st.B.toFixed(1)+" mT");},
  readout:function(b,sm,st){
-   return "V = "+st.V+" V · B = "+st.B.toFixed(1)
-     +" mT · 2r = "+(st.shutter?st.diam.toFixed(1):"—")+" cm";},
+   return "V = "+st.V+" V · B = "+st.B.toFixed(1)+" mT";},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -165,8 +172,8 @@ var spec={
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.",
        "Open the graph and extraction panel and press the finish button.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": المجال B = "+st.B.toFixed(1)+" mT وقطر المسار "+st.diam.toFixed(1)+" cm عند جهد ثابت "+st.V+" V.",
-       ": field B = "+st.B.toFixed(1)+" mT and path diameter "+st.diam.toFixed(1)+" cm at fixed voltage "+st.V+" V.");
+     step=T("الخطوة: ","Step: ")+id+T(": المجال B = "+st.B.toFixed(1)+" mT عند جهد ثابت "+st.V+" V، اقرأ قطر المسار على شبكة الأنبوبة وسجّل.",
+       ": field B = "+st.B.toFixed(1)+" mT at fixed voltage "+st.V+" V; read the path diameter on the tube grid and record.");
      next=T("سجّل الصف، ثم انتقل إلى المجال المقترح التالي "+(st.next!=null?st.next.toFixed(1)+" mT":"—")+".",
        "Record the row, then move to the next suggested field "+(st.next!=null?st.next.toFixed(1)+" mT":"—")+".");
    }
@@ -174,7 +181,11 @@ var spec={
  },
  hint0:function(){return T("افتح مصراع البندقية، واضبط المجال بمقبضه، واسحب علامة القطر إلى الحافة البعيدة وسجّل.",
    "Open the gun shutter, set the field with its knob, drag the diameter marker to the far edge and record.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   if(!st.shutter||st.V>st.range)return null;
+   return[{title:"Path diameter 2r",unit:"cm",min:0,max:15,
+     hint:T("اقرأ قطر المسار المضيء على شبكة الأنبوبة لأقرب 0.1 cm واكتبه بنفسك؛ يتسجل كما كتبته.","Read the glowing path diameter on the tube grid to the nearest 0.1 cm and type it yourself; recorded as typed.")}];},
+ record:function(b,sm,st,api,vals){
    if(!st.shutter)
      return{refuse:T("التسجيل مرفوض الآن: مصراع البندقية مغلق فلا مسار مضيء يُقاس. افتح المصراع من القائمة الجانبية ثم سجّل.",
        "Recording refused now: the gun shutter is closed, so there is no glowing path to measure. Open the shutter from the side menu, then record.")};
@@ -185,7 +196,8 @@ var spec={
    if(st.diam<2.2||st.diam>15)cause="offgrid";
    else if(sm.rows.some(function(r){return r.counted&&r.B===st.B;}))
      cause="repeat";
-   return{row:{B:st.B,diam:st.diam,r:st.r,
+   var dv=vals?vals[0]:st.diam;
+   return{row:{B:st.B,diam:dv,r:dv/2,
      counted:!cause,cause:cause}};
  },
  countedText:function(row,ex){
