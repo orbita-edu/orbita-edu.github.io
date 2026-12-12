@@ -11,30 +11,36 @@
    outside a meter range are rejected. Needles carry seeded
    scatter at instrument granularity, and the bulb glow follows
    the true power. The tungsten filament is NOT a fixed resistor:
-   its resistance climbs about tenfold from cold to its rated
-   glow, modelled here as R = Rcold + m P (temperature rise is
-   roughly proportional to dissipated power), so the operating
-   resistance solves R = (Rcold + sqrt(Rcold^2 + 4 m V^2)) / 2.
-   Aim: at least six counted rows spread over the range
-   (V <= 4 V and V >= 10 V); R = V/I from the typed readings
-   plotted against P = V I gives a straight line whose intercept
-   is the cold resistance, and solving R = Rcold + m (144/R)
-   gives the hot resistance and rated power at 12 V. Three lamps
+   at working temperature it cools mainly by radiation, so the
+   dissipated power follows the Stefan-Boltzmann law P ~ T^4
+   while tungsten resistivity grows as about T^1.2. Combining
+   V^2 = P R gives I proportional to V^0.54, the measured law of
+   real tungsten lamps, and a hot-to-cold resistance ratio of
+   about 14 (2700 K against 293 K). Aim: at least six counted
+   rows spread over the range (V <= 4 V and V >= 10 V); log I
+   against log V from the typed readings is a straight line of
+   slope about 0.54, and reading it at the rated 12 V gives the
+   rated current, the hot resistance and the rated power.
+   Three lamps
    in the hamburger sample list. Labels English; grading /100.
    ===================================================================== */
 "use strict";
 (function(){
 var EK=window.ORB_ELEC_KIT;
-/* R is the HOT resistance at the rated 12 V; the cold filament
-   resistance is a tenth of it, as in a real tungsten lamp. */
+/* R is the HOT resistance at the rated 12 V. Radiation cooling
+   P ~ T^4 with tungsten resistivity ~ T^1.2 gives, with
+   theta = T/Thot, V^2 = 144 theta^5.2 and R = Rhot theta^1.2,
+   hence I ~ V^0.54 as in a real lamp. The cold floor theta0 =
+   293/2700 keeps the true cold resistance Rhot/14 at tiny V. */
 var SAMPLES=[
  {key:"a",R:24,nameAr:"المصباح أ",nameEn:"Lamp A"},
  {key:"b",R:36,nameAr:"المصباح ب",nameEn:"Lamp B"},
  {key:"c",R:48,nameAr:"المصباح ج",nameEn:"Lamp C"}];
-function filament(sm){var Rc=sm.R/10,Pr=144/sm.R;
-  return{Rc:Rc,m:(sm.R-Rc)/Pr,Pr:Pr};}
-function lampR(sm,Vs){var fl=filament(sm);
-  return (fl.Rc+Math.sqrt(fl.Rc*fl.Rc+4*fl.m*Vs*Vs))/2;}
+function filament(sm){return{Pr:144/sm.R};}
+function lampR(sm,Vs){
+  var th=Vs>0?Math.pow(Vs/12,2/5.2):0;
+  th=Math.max(th,293/2700);
+  return sm.R*Math.pow(th,1.2);}
 function sc(key,amp){return (typeof orbScatter==="function")?orbScatter(key,amp):0;}
 function state(b,sm){
   var Vs=b.Vs==null?0:b.Vs,on=!!b.on;
@@ -48,8 +54,8 @@ function state(b,sm){
 function extract(rows,sm){
   var counted=[],excluded=[];
   (rows||[]).forEach(function(r){(r.counted?counted:excluded).push(r);});
-  var pts=counted.filter(function(r){return r.I>0;})
-    .map(function(r){return{x:r.V*r.I,y:r.V/r.I};})
+  var pts=counted.filter(function(r){return r.I>0&&r.V>0;})
+    .map(function(r){return{x:Math.log10(r.V),y:Math.log10(r.I)};})
     .sort(function(a,b){return a.x-b.x;});
   var low=counted.some(function(r){return r.V<=4;});
   var high=counted.some(function(r){return r.V>=10;});
@@ -59,23 +65,24 @@ function extract(rows,sm){
   var n=pts.length,sx=0,sy=0,sxy=0,sxx=0;
   pts.forEach(function(p){sx+=p.x;sy+=p.y;sxy+=p.x*p.y;sxx+=p.x*p.x;});
   var den=n*sxx-sx*sx,slope=den?(n*sxy-sx*sy)/den:0;
-  var Rcold=(sy-slope*sx)/n;
-  /* at the rated 12 V: R = Rcold + slope*(144/R) */
-  var R=(Rcold+Math.sqrt(Math.max(0,Rcold*Rcold+576*slope)))/2;
-  var Prated=144/R;
+  var inter=(sy-slope*sx)/n;
+  /* read the log-log line at the rated 12 V */
+  var Irated=Math.pow(10,inter+slope*Math.log10(12));
+  var R=12/Irated;
+  var Prated=12*Irated;
   var err=Math.abs(R-sm.R)/sm.R*100;
   var xrows=[
-   ["خط R ضد P: المقطع هو مقاومة الفتيلة الباردة","The R against P line: its intercept is the cold filament resistance",
-    "Rcold = "+Rcold.toFixed(1)+" Ω, slope = "+slope.toFixed(2)+" Ω/W"],
-   ["حل R = Rcold + slope × 144/R عند الجهد المقنن","Solving R = Rcold + slope x 144/R at the rated voltage",
-    "R(hot) = "+R.toFixed(1)+" Ω (accepted "+sm.R+" Ω, deviation "+err.toFixed(2)+"%)"],
+   ["ميل خط log I ضد log V: أس قانون المصباح","Slope of the log I against log V line: the lamp-law exponent",
+    "slope = "+slope.toFixed(3)+" (radiation model 0.54, fixed resistor 1.00)"],
+   ["قراءة الخط عند الجهد المقنن 12 V","Reading the line at the rated voltage 12 V",
+    "I(rated) = "+Irated.toFixed(3)+" A, R(hot) = 12/I = "+R.toFixed(1)+" Ω (accepted "+sm.R+" Ω, deviation "+err.toFixed(2)+"%)"],
    ["القدرة المقننة عند 12 V","Rated power at 12 V",
-    "P = 12²/R(hot) = "+Prated.toFixed(2)+" W"]];
+    "P = 12 x I(rated) = "+Prated.toFixed(2)+" W"]];
   return{ok:true,pts:pts,excluded:excluded,gates:gates,
-    fit:{slope:slope,inter:Rcold},R:R,Rcold:Rcold,Prated:Prated,err:err,xrows:xrows,
+    fit:{slope:slope,inter:inter},R:R,Irated:Irated,Prated:Prated,err:err,xrows:xrows,
     result:{sym:"R",value:+R.toFixed(1),unit:"Ω",accepted:sm.R,errPct:err},
-    explainAr:"أغلقت المفتاح ورفعت المصدر درجة درجة وكتبت قراءتي العدادين بنفسك عند ست درجات على الأقل، فاستقام رسم R ضد P: مقطعه مقاومة الفتيلة الباردة "+Rcold.toFixed(1)+" Ω، وحل معادلته عند 12 V أعطى المقاومة الساخنة "+R.toFixed(1)+" Ω والقدرة المقننة "+Prated.toFixed(2)+" W. الدرس: فتيلة المصباح ليست مقاومة ثابتة؛ تسخن فتزيد مقاومتها نحو عشرة أضعاف، فلا تتربع القدرة مع الجهد كما في المقاومة الثابتة.",
-    explainEn:"You closed the switch, raised the supply step by step and typed both meter readings yourself at at least six settings. The R against P plot straightened: its intercept is the cold filament resistance "+Rcold.toFixed(1)+" ohm, and solving its equation at 12 V gave the hot resistance "+R.toFixed(1)+" ohm and rated power "+Prated.toFixed(2)+" W. The lesson: a lamp filament is not a fixed resistor; it heats and its resistance climbs about tenfold, so power does not simply follow voltage squared as it would for a fixed resistor."};
+    explainAr:"أغلقت المفتاح ورفعت المصدر درجة درجة وكتبت قراءتي العدادين بنفسك عند ست درجات على الأقل، فاستقام رسم log I ضد log V بميل "+slope.toFixed(2)+"، وقراءته عند 12 V أعطت التيار المقنن "+Irated.toFixed(3)+" A والمقاومة الساخنة "+R.toFixed(1)+" Ω والقدرة المقننة "+Prated.toFixed(2)+" W. الدرس: فتيلة التنجستن ليست مقاومة ثابتة؛ تبرد بالإشعاع فتتبع قدرتها T⁴ وتزيد مقاومتها نحو 14 ضعفا من البارد إلى الساخن، فينمو التيار كـ V^0.54 لا كـ V كما في المقاومة الثابتة.",
+    explainEn:"You closed the switch, raised the supply step by step and typed both meter readings yourself at at least six settings. The log I against log V plot straightened with slope "+slope.toFixed(2)+", and reading it at 12 V gave the rated current "+Irated.toFixed(3)+" A, the hot resistance "+R.toFixed(1)+" ohm and the rated power "+Prated.toFixed(2)+" W. The lesson: a tungsten filament is not a fixed resistor; it cools by radiation, its power following T^4, and its resistance climbs about fourteenfold from cold to hot, so current grows as V^0.54, not as V as it would for a fixed resistor."};
 }
 var KNOB={cx:104,cy:330,r:42};
 function scene(b,sm,st){
@@ -116,10 +123,10 @@ var spec={
  state:state,scene:scene,extract:extract,
  colsEn:["Run","Supply setting (V)","Voltage V (V)","Current I (A)","P = V·I (W)","R = V/I (Ω)","Status",""],
  tableIntroEn:function(){return ", your typed readings; power and filament resistance are computed from them. At least six counted rows including V at most 4 V and V at least 10 V.";},
- graphIntroEn:function(){return " : filament resistance against power with the best-fit line";},
- graph:{prefix:"e19G",xAr:"القدرة P (W)",xEn:"Power P (W)",
-   yAr:"مقاومة الفتيلة R (Ω)",yEn:"Filament resistance R (Ω)",xMin:0,xMax:7,yMin:0,yMax:55,
-   xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);}},
+ graphIntroEn:function(){return " : log current against log voltage with the best-fit line";},
+ graph:{prefix:"e19G",xAr:"log₁₀ V (V بالفولت)",xEn:"log10 V (V in volts)",
+   yAr:"log₁₀ I (I بالأمبير)",yEn:"log10 I (I in amperes)",xMin:0,xMax:1.2,yMin:-1.2,yMax:0,
+   xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);}},
  rowCells:function(r,i){return[i+1,r.Vs.toFixed(1),r.V.toFixed(1),
    r.I.toFixed(2),(r.V*r.I).toFixed(2),r.I>0?(r.V/r.I).toFixed(1):"—"];},
  causeText:function(c){
