@@ -184181,5 +184181,950 @@ window.__PILOT_TH=PILOT;
 })();
 </script>
 
+<!-- ===== ORBITA DEVELOPMENT SESSION 1 (2026-12-12): room fills the
+     screen in portrait and landscape, table/graph never clipped,
+     zoom+pan on the apparatus, live data panel in portrait, Orbi
+     detailed context, certificate English name, stronger aims,
+     and the Circuit World first version. One additive layer. ===== -->
+<style id="orbDev1Styles">
+/* ---------- room: apparatus owns the screen ---------- */
+.ww-shell .ww-scene{overflow:hidden;position:relative}
+.ww-shell .ww-scene svg{transition:transform .18s ease;transform-origin:50% 50%}
+.ww-zoomctl{position:absolute;z-index:8;bottom:8px;inset-inline-start:8px;display:flex;gap:6px}
+.ww-zoomctl button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);
+  background:var(--ww-glass);color:var(--ink);font:inherit;font-size:1.05rem;font-weight:800;cursor:pointer;
+  -webkit-backdrop-filter:var(--ww-blur);backdrop-filter:var(--ww-blur)}
+.ww-zoomctl button:active{border-color:var(--ww-acc)}
+.ww-pdata{display:none}
+.ww-shell:has(.ww-drawer.open) .ww-rotate,.ww-shell:has(.ww-menu.open) .ww-rotate{opacity:0!important;pointer-events:none!important}
+/* rotate hint: a slim dismissible pill, never a blocking card */
+.ww-shell .ww-rotate{z-index:8;width:min(430px,94vw);padding:10px 14px;border-radius:16px;
+  bottom:calc(var(--ww-dock-h,84px) + 58px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.ww-shell .ww-rotate h3{font-size:.95rem;margin:0 0 2px}
+.ww-shell .ww-rotate p{font-size:.86rem;line-height:1.6;margin:0 0 8px}
+.ww-shell .ww-rotate button{min-height:40px;padding:6px 16px;border-radius:11px}
+/* drawer: table and graph fully visible, professional */
+.ww-shell .ww-drawer-body{overflow:auto;overscroll-behavior:contain}
+.ww-shell .ww-drawer-body canvas,.ww-shell .ww-drawer-body svg{
+  max-width:100%!important;height:auto!important;max-height:calc(100dvh - 168px);display:block;margin-inline:auto}
+.ww-shell .ww-drawer table{width:100%;border-collapse:separate;border-spacing:0}
+.ww-shell .ww-drawer th{position:sticky;top:-14px;background:#10282d;z-index:2;
+  border-bottom:2px solid rgba(47,212,167,.45);padding:9px 8px}
+.ww-shell .ww-drawer td{border-bottom:1px solid rgba(140,210,198,.14);padding:8px}
+.ww-shell .ww-drawer tbody tr:nth-child(even) td{background:rgba(47,212,167,.05)}
+/* desktop: dock is a corner cluster, scene takes the room */
+@media (min-width:1024px){
+  .ww-shell .ww-dockbar{width:min(300px,34vw)}
+  .ww-shell .ww-centre .ww-scene{padding:4px 8px}
+  .ww-shell .ww-drawer{width:min(640px,calc(100vw - 28px))}
+}
+/* portrait phones: apparatus full width on top, live data fills the rest */
+@media (max-width:1023px) and (orientation:portrait){
+  .ww-shell .ww-centre{padding:0 0 calc(var(--ww-dock-h,84px) + 52px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;overflow:hidden}
+  .ww-shell .ww-centre .ww-scene{flex:0 0 auto!important;width:100%;margin:0;padding:0}
+  .ww-shell .ww-centre .ww-scene svg{width:100%!important;height:auto!important;max-height:46dvh}
+  .ww-shell .ww-ctlbar{margin:8px 8px 0;max-height:22dvh}
+  .ww-pdata{display:flex;flex-direction:column;flex:1 1 auto;min-height:150px;margin:8px;
+    background:var(--ww-glass);border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    -webkit-backdrop-filter:var(--ww-blur);backdrop-filter:var(--ww-blur)}
+  .ww-pdata-head{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:9px 12px;
+    border-bottom:1px solid var(--line);font-weight:800;font-size:.95rem}
+  .ww-pdata-head .grow{flex:1}
+  .ww-pdata-head button{min-height:38px;padding:5px 13px;border-radius:11px;border:1px solid var(--line);
+    background:var(--surface2);color:var(--ink);font:inherit;font-size:.86rem;font-weight:700;cursor:pointer}
+  .ww-pdata-body{flex:1;min-height:0;overflow:auto;padding:8px 10px;display:grid;
+    grid-template-columns:1fr;gap:8px;align-content:start}
+  .ww-pdata table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+  .ww-pdata th{position:sticky;top:-8px;background:#10282d;color:var(--teal-d);padding:7px 6px;
+    border-bottom:2px solid rgba(47,212,167,.45);font-size:.86rem}
+  .ww-pdata td{padding:7px 6px;text-align:center;border-bottom:1px solid rgba(140,210,198,.14);font-size:.92rem}
+  .ww-pdata tbody tr:nth-child(even) td{background:rgba(47,212,167,.05)}
+  .ww-pdata canvas{max-width:100%;height:auto;display:block;margin-inline:auto}
+  .ww-pdata .ww-pdata-empty{color:var(--muted);text-align:center;padding:14px 8px;line-height:1.8;font-size:.92rem}
+  .ww-shell .ww-drawer{max-height:86dvh}
+  .ww-shell .ww-drawer-body{padding-bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+/* landscape phones: full-height apparatus, floating chrome, side drawer */
+@media (max-height:540px) and (min-width:600px){
+  .ww-shell .ww-hud{position:absolute;top:0;left:0;right:0;z-index:9;min-height:44px;
+    background:linear-gradient(180deg,rgba(6,15,18,.88),rgba(6,15,18,.25));border-bottom:none}
+  .ww-shell .ww-main{position:absolute;inset:0}
+  .ww-shell .ww-centre{position:absolute;inset:0;padding:0!important;overflow:hidden}
+  .ww-shell .ww-centre .ww-scene{flex:1 1 auto!important;height:100%;width:100%;padding:0!important;margin:0}
+  .ww-shell .ww-centre .ww-scene svg{width:100%!important;height:100%!important;max-height:100%}
+  .ww-shell .ww-ctlbar{position:absolute;bottom:10px;inset-inline-start:10px;width:200px;max-width:200px;
+    max-height:calc(100dvh - 64px);overflow-y:auto;padding:8px;margin:0}
+  .ww-shell .ww-dockbar{inset-inline:auto;inset-inline-end:12px;width:min(260px,36vw);
+    bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .ww-shell .ww-step{top:48px;bottom:auto}
+  .ww-shell .ww-drawer{top:52px;bottom:10px;inset-inline-end:12px;width:min(600px,74vw);
+    max-height:none;border-radius:20px}
+  .ww-shell .ww-drawer-body{padding-bottom:30px}
+  .ww-shell .ww-drawer-body canvas,.ww-shell .ww-drawer-body svg{max-height:calc(100dvh - 150px)}
+  .ww-zoomctl{top:50px;bottom:auto;inset-inline-start:auto;inset-inline-end:8px}
+  .ww-shell .ww-rotate{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){.ww-shell .ww-scene svg{transition:none}}
+</style>
+<style id="orbDev1Fix">
+/* portrait is a full workspace: no rotate card blocking it */
+.ww-shell .ww-rotate{display:none!important}
+.ww-zoomctl button{width:38px;height:38px;font-size:1rem}
+@media (max-width:1023px) and (orientation:portrait){
+  .ww-shell .ww-ctlbar{margin:8px 8px 0!important}
+  .ww-shell .ww-ctlbar:empty{display:none!important}
+  .ww-pdata{flex:1 1 auto;min-height:0}
+  .ww-shell .ww-centre{height:100%}
+}
+@media (max-height:540px) and (min-width:600px){
+  .ww-shell .ww-hud{-webkit-backdrop-filter:none;backdrop-filter:none;
+    background:linear-gradient(180deg,rgba(6,15,18,.92),rgba(6,15,18,.45) 70%,transparent)}
+  .ww-shell .ww-step{top:auto;bottom:74px;left:12px;transform:none;max-width:44vw}
+  .ww-shell .ww-dockbar{background:transparent;border:none;box-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
+}
+@media (min-width:1024px){
+  .ww-shell .ww-dockbar{background:transparent;border:none;box-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
+}
+</style>
+<style id="orbDev1Fix2">
+@media (max-height:540px) and (min-width:600px){
+  .ww-shell .ww-drawer-body h3,.ww-shell .ww-drawer-body h2{font-size:.98rem!important;line-height:1.5;margin:0 0 6px}
+  .ww-shell .ww-drawer-body canvas,.ww-shell .ww-drawer-body svg{max-height:calc(100dvh - 196px)}
+}
+@media (max-width:760px){
+  #scr-circuit .cw-sub{display:none}
+  .cw-head{margin-bottom:6px}.cw-head h2{font-size:1.15rem}
+  .cw-badge{font-size:.72rem;padding:2px 9px}
+  .cw-tools{gap:6px;margin-bottom:8px}
+  .cw-tools button{min-height:40px;padding:5px 11px;font-size:.86rem}
+  .cw-pal{grid-template-columns:repeat(7,1fr);gap:5px}
+  .cw-pal button{min-height:48px;font-size:.66rem;padding:4px 2px;border-radius:10px}
+  .cw-pal .cw-sym{font-size:.95rem}
+}
+</style>
+<style id="orbDev1Fix3">
+@media (max-width:1023px) and (orientation:portrait){
+  .ww-shell .ww-main{display:flex!important;flex-direction:column;min-height:0}
+  .ww-shell .ww-centre{flex:1 1 auto;min-height:0}
+}
+</style>
+<style id="orbCircuitStyles">
+/* ---------- Circuit World (عالم الدوائر) ---------- */
+#scr-circuit .wrap{max-width:1180px}
+.cw-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.cw-head h2{margin:0;font-size:1.35rem}
+.cw-badge{background:var(--amber);color:#241703;font-weight:800;border-radius:999px;padding:3px 12px;font-size:.82rem}
+.cw-sub{color:var(--muted);line-height:1.8;margin:0 0 12px}
+.cw-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.cw-tools button{min-height:44px;padding:7px 15px;border-radius:12px;border:1.5px solid var(--line);
+  background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.cw-tools button.on{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 14%,var(--surface));color:var(--teal-d)}
+.cw-tools button.cw-run{background:var(--teal);border-color:var(--teal);color:#fff}
+.cw-tools button.cw-run.off{background:var(--surface);color:var(--ink)}
+.cw-layout{display:grid;grid-template-columns:172px 1fr;gap:10px;align-items:start}
+.cw-pal{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.cw-pal button{min-height:58px;border-radius:13px;border:1.5px solid var(--line);background:var(--surface);
+  color:var(--ink);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;padding:6px 4px;line-height:1.45}
+.cw-pal button:active{border-color:var(--teal)}
+.cw-pal .cw-sym{display:block;font-size:1.05rem;color:var(--teal-d);font-weight:800}
+.cw-stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid rgba(140,210,198,.3);
+  background:linear-gradient(180deg,#0c2126,#071114);box-shadow:0 18px 44px rgba(0,0,0,.35)}
+.cw-stage svg{display:block;width:100%;height:auto;touch-action:none}
+.cw-msg{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;max-width:92%;
+  background:rgba(13,32,36,.92);border:1px solid rgba(47,212,167,.5);color:#e9f3f0;border-radius:13px;
+  padding:8px 16px;font-weight:700;font-size:.9rem;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+.cw-msg.show{opacity:1}
+.cw-msg.warn{border-color:rgba(255,122,107,.7);color:#ffb3a7}
+.cw-panel{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:13px 15px}
+.cw-panel h3{margin:0 0 8px;font-size:1rem}
+.cw-panel .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cw-panel input[type=range]{flex:1;min-width:140px}
+.cw-panel input[type=number]{width:110px;min-height:44px;border-radius:11px;border:1.5px solid var(--line);
+  background:var(--surface2);color:var(--ink);font:inherit;padding:6px 10px}
+.cw-panel button{min-height:44px;padding:7px 14px;border-radius:11px;border:1.5px solid var(--line);
+  background:var(--surface2);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.cw-reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.cw-read{background:var(--surface2);border:1px solid var(--line);border-radius:13px;padding:10px 12px}
+.cw-read b{display:block;font-size:1.12rem;font-variant-numeric:tabular-nums}
+.cw-read span{color:var(--muted);font-size:.84rem}
+.cw-scope{margin-top:10px;background:#0a1a1e;border:1px solid rgba(140,210,198,.3);border-radius:16px;padding:10px}
+.cw-scope h3{margin:0 0 6px;color:#5ee0b8;font-size:.95rem}
+.cw-scope canvas{display:block;width:100%;height:auto}
+.cw-examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cw-examples button{min-height:44px;padding:7px 15px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+@media (max-width:760px){
+  .cw-layout{grid-template-columns:1fr}
+  .cw-pal{grid-template-columns:repeat(4,1fr)}
+  .cw-pal button{min-height:52px;font-size:.74rem}
+}
+@media (max-height:540px) and (min-width:600px){
+  #scr-circuit .wrap{max-width:none;padding-inline:10px}
+  .cw-layout{grid-template-columns:150px 1fr}
+  .cw-pal{grid-template-columns:1fr 1fr}
+}
+</style>
+<script>
+"use strict";
+/* ===== Room fill: zoom/pan, portrait live data, rotate pill ===== */
+(function(){
+  function L(ar,en){return (typeof LANG!=="undefined"&&LANG==="en")?en:ar;}
+  function enhance(shell){
+    if(!shell||shell.dataset.orbDev1)return;
+    var scene=shell.querySelector(".ww-scene");
+    if(!scene)return;
+    shell.dataset.orbDev1="1";
+    var state={z:1,x:0,y:0};
+    var portrait=window.matchMedia("(max-width:1023px) and (orientation:portrait)").matches;
+    if(portrait)state.z=1;
+    function svg(){return scene.querySelector("svg");}
+    function apply(){
+      var s=svg();if(!s)return;
+      state.z=Math.max(1,Math.min(3,state.z));
+      var r=scene.getBoundingClientRect();
+      var mx=(state.z-1)*r.width/2+40,my=(state.z-1)*r.height/2+40;
+      state.x=Math.max(-mx,Math.min(mx,state.x));
+      state.y=Math.max(-my,Math.min(my,state.y));
+      s.style.transform="translate("+state.x+"px,"+state.y+"px) scale("+state.z+")";
+    }
+    var ctl=document.createElement("div");ctl.className="ww-zoomctl";
+    ctl.innerHTML='<button type="button" data-z="in" aria-label="'+L("تكبير الجهاز","Zoom in")+'">+</button>'+
+      '<button type="button" data-z="out" aria-label="'+L("تصغير","Zoom out")+'">−</button>'+
+      '<button type="button" data-z="reset" aria-label="'+L("إعادة الحجم","Reset zoom")+'">⟲</button>';
+    scene.appendChild(ctl);
+    ctl.addEventListener("click",function(e){
+      var b=e.target.closest("button");if(!b)return;
+      if(b.dataset.z==="in")state.z*=1.25;
+      else if(b.dataset.z==="out")state.z/=1.25;
+      else{state.z=1;state.x=0;state.y=0;}
+      if(state.z<=1.01){state.z=1;state.x=0;state.y=0;}
+      apply();
+    });
+    /* pan by dragging the room background; pinch to zoom.
+       Apparatus drag handles keep their own targets: anything with a
+       pointer/grab cursor, a button, or an input is never stolen. */
+    var pointers={},pan=null,pinch=null;
+    scene.addEventListener("pointerdown",function(e){
+      if(e.target.closest(".ww-zoomctl,button,input,select,textarea"))return;
+      pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+      var ids=Object.keys(pointers);
+      if(ids.length===2){
+        var a=pointers[ids[0]],b=pointers[ids[1]];
+        pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:state.z};pan=null;return;
+      }
+      if(state.z<=1.01)return;
+      var cur="";try{cur=getComputedStyle(e.target).cursor||"";}catch(err){}
+      if(/pointer|grab|move|ew-resize|ns-resize/.test(cur))return;
+      pan={id:e.pointerId,x:e.clientX,y:e.clientY,sx:state.x,sy:state.y};
+    },true);
+    scene.addEventListener("pointermove",function(e){
+      if(pointers[e.pointerId])pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+      if(pinch){
+        var ids=Object.keys(pointers);
+        if(ids.length===2){
+          var a=pointers[ids[0]],b=pointers[ids[1]];
+          var d=Math.hypot(a.x-b.x,a.y-b.y);
+          if(pinch.d>10){state.z=pinch.z*d/pinch.d;apply();}
+        }
+        return;
+      }
+      if(pan&&e.pointerId===pan.id){
+        state.x=pan.sx+(e.clientX-pan.x);state.y=pan.sy+(e.clientY-pan.y);apply();
+      }
+    },true);
+    function up(e){delete pointers[e.pointerId];if(pan&&e.pointerId===pan.id)pan=null;if(Object.keys(pointers).length<2)pinch=null;}
+    scene.addEventListener("pointerup",up,true);
+    scene.addEventListener("pointercancel",up,true);
+    /* portrait live data panel under the apparatus */
+    var centre=shell.querySelector(".ww-centre");
+    var pdata=document.createElement("div");pdata.className="ww-pdata";
+    pdata.innerHTML='<div class="ww-pdata-head"><span class="grow">'+L("قراءاتك ورسمك مباشرة","Your readings and graph, live")+'</span>'+
+      '<button type="button" data-pd="table">'+L("الجدول","Table")+'</button>'+
+      '<button type="button" data-pd="graph">'+L("الرسم","Graph")+'</button></div>'+
+      '<div class="ww-pdata-body"><div class="ww-pdata-empty">'+
+      L("سجّل أول قراءة من الجهاز وهتظهر هنا في جدولك ورسمك على طول.","Record your first reading on the apparatus and it appears here in your table and graph.")+
+      '</div></div>';
+    if(centre)centre.appendChild(pdata);
+    pdata.addEventListener("click",function(e){
+      var b=e.target.closest("button[data-pd]");if(!b)return;
+      var tool=shell.querySelector('.ww-tool[data-ww="'+b.dataset.pd+'"]');
+      if(tool)tool.click();
+    });
+    var lastSig="";
+    function sync(){
+      if(!document.body.contains(shell)){clearInterval(timer);return;}
+      if(!window.matchMedia("(max-width:1023px) and (orientation:portrait)").matches)return;
+      var body=pdata.querySelector(".ww-pdata-body");if(!body)return;
+      var drawers=shell.querySelectorAll(".ww-drawer");
+      var table=null,graphCv=null;
+      drawers.forEach(function(d){
+        var t=d.querySelector("table");if(t&&!table)table=t;
+        var c=d.querySelector("canvas");if(c&&c.width>40)graphCv=c;
+      });
+      var sig=(table?table.innerHTML.length+":"+table.querySelectorAll("tbody tr").length:"0")+
+        "|"+(graphCv?graphCv.width+"x"+graphCv.height:"0");
+      /* graph redraws in place: refresh its copy every tick, table on change */
+      if(sig!==lastSig){
+        lastSig=sig;
+        body.innerHTML="";
+        var has=false;
+        if(table){
+          var rows=table.querySelectorAll("tbody tr");
+          var real=0;rows.forEach(function(tr){var td=tr.querySelector("td");if(td&&td.colSpan<=1)real++;});
+          if(real>0){body.appendChild(table.cloneNode(true));has=true;}
+        }
+        if(graphCv){
+          var cv=document.createElement("canvas");
+          cv.width=graphCv.width;cv.height=graphCv.height;cv.dataset.pdGraph="1";
+          body.appendChild(cv);has=true;
+        }
+        if(!has)body.innerHTML='<div class="ww-pdata-empty">'+
+          L("سجّل أول قراءة من الجهاز وهتظهر هنا في جدولك ورسمك على طول.","Record your first reading on the apparatus and it appears here in your table and graph.")+'</div>';
+      }
+      var mine=body.querySelector("canvas[data-pd-graph]");
+      if(mine&&graphCv){
+        if(mine.width!==graphCv.width||mine.height!==graphCv.height){mine.width=graphCv.width;mine.height=graphCv.height;}
+        try{mine.getContext("2d").drawImage(graphCv,0,0);}catch(err){}
+      }
+    }
+    var timer=setInterval(sync,900);sync();
+    /* rotate pill auto-dismisses; portrait is a full workspace now */
+    var rot=shell.querySelector(".ww-rotate");
+    if(rot){
+      var seen=false;
+      var iv=setInterval(function(){
+        if(!document.body.contains(shell)){clearInterval(iv);return;}
+        if(rot.classList.contains("open")&&!seen){
+          seen=true;
+          setTimeout(function(){rot.classList.remove("open");},7000);
+        }
+      },600);
+    }
+    setTimeout(apply,350);setTimeout(apply,1200);
+    window.addEventListener("resize",apply);
+  }
+  new MutationObserver(function(){
+    var shell=document.querySelector(".ww-shell");
+    if(shell)enhance(shell);
+  }).observe(document.body,{childList:true,subtree:true});
+  var s0=document.querySelector(".ww-shell");if(s0)enhance(s0);
+})();
+
+/* ===== Orbi to the max: live screen context + detailed teaching ===== */
+(function(){
+  if(typeof brainFetch!=="function")return;
+  var prev=brainFetch;
+  try{ORBI_CONF_THRESHOLD=0.8;}catch(e){}
+  brainFetch=function(body,timeoutMs){
+    try{
+      if(body&&typeof body.message==="string"&&body.mode!=="tts"&&body.message.indexOf("[سياق أوربيتا]")<0){
+        var ctx=[];
+        try{
+          if(typeof curExp!=="undefined"&&curExp&&(typeof currentScreen==="undefined"||currentScreen==="scr-exp")){
+            ctx.push("التجربة الحالية: "+curExp.n+" — "+curExp.t);
+            if(curExp.goal)ctx.push("هدفها: "+String(curExp.goal).slice(0,300));
+          }else if(typeof currentScreen!=="undefined"&&currentScreen){
+            ctx.push("الشاشة الحالية: "+currentScreen);
+          }
+          var step=document.querySelector(".ww-step");
+          if(step&&step.textContent.trim())ctx.push("الخطوة الحالية في الغرفة: "+step.textContent.trim().slice(0,160));
+          var prog=document.querySelector(".ww-prog");
+          if(prog&&prog.textContent.trim())ctx.push("تقدم القراءات: "+prog.textContent.trim());
+          var tbl=document.querySelector(".ww-drawer table");
+          if(tbl){
+            var rows=[];tbl.querySelectorAll("tbody tr").forEach(function(tr){
+              var cells=[];tr.querySelectorAll("td").forEach(function(td){cells.push(td.textContent.trim());});
+              if(cells.length&&cells.join("").length)rows.push(cells.join(" | "));
+            });
+            if(rows.length)ctx.push("قراءات الطالب المسجلة حتى الآن:\n"+rows.slice(-8).join("\n"));
+          }
+        }catch(e){}
+        body.message=body.message+"\n\n[سياق أوربيتا]\n"+(ctx.length?ctx.join("\n")+"\n":"")+
+          "تعليمات الرد: إنت أوربي، معلم أوربيتا. جاوب بالتفصيل وبأسلوب تعليمي واضح: الفكرة أولًا بلغة بسيطة، "+
+          "ثم القانون أو العلاقة بصيغة رياضية عند الحاجة، ثم مثال عددي قصير، ثم ربط بما يفعله الطالب الآن على الشاشة إن وجد، "+
+          "واختم بسؤال صغير يتحقق من فهمه أو خطوة عملية تالية. تقدر تجاوب في كل العلوم (فيزياء وكيمياء وأحياء ورياضيات وفلك وهندسة) "+
+          "بعمق ودقة، ولو السؤال خارج العلم أعد توجيهه بلطف للتعلم. لا تنفذ خطوات التجربة بدل الطالب ولا تكشف القيم المخفية أو الإجابات النهائية للامتحان؛ وجّهه ليصل بنفسه.";
+        body.detail="full";body.context=ctx.join("\n");
+      }
+    }catch(e){}
+    return prev(body,timeoutMs||40000);
+  };
+})();
+
+/* ===== Certificate: student writes their English name, PDF uses it ===== */
+(function(){
+  function L(ar,en){return (typeof LANG!=="undefined"&&LANG==="en")?en:ar;}
+  function enhance(){
+    var card=document.getElementById("certCardEl");
+    if(!card||document.getElementById("certNameEn"))return;
+    var nameEl=card.querySelector(".certname");if(!nameEl)return;
+    var wrap=document.createElement("div");
+    wrap.className="card";wrap.style.marginTop="12px";
+    wrap.innerHTML='<label class="fldlbl" for="certNameEn">'+
+      L("اسمك بالإنجليزية كما سيظهر على الشهادة","Your name in English, as it will appear on the certificate")+'</label>'+
+      '<input class="fld" id="certNameEn" type="text" dir="ltr" maxlength="60" autocomplete="name" placeholder="e.g. Mohamed Nader Lotfy">'+
+      '<p class="small" style="margin-top:6px">'+
+      L("اكتبه هنا وهيتحدّث على الشهادة فورًا قبل تنزيل الـPDF.","Type it here and the certificate updates instantly before you download the PDF.")+'</p>';
+    card.parentNode.insertBefore(wrap,card.nextSibling);
+    var inp=wrap.querySelector("#certNameEn");
+    var cur=(nameEl.textContent||"").trim();
+    if(/^[A-Za-z]/.test(cur))inp.value=cur;
+    inp.addEventListener("input",function(){
+      var v=inp.value.trim();
+      if(v)nameEl.textContent=v;
+      try{
+        if(typeof curAccount==="function"){var a=curAccount();if(a&&v)a.nameEn=v;}
+        if(typeof CURRENT_USER!=="undefined"&&v)CURRENT_USER.nameEn=v;
+      }catch(e){}
+    });
+  }
+  new MutationObserver(function(){enhance();}).observe(document.body,{childList:true,subtree:true});
+})();
+
+/* ===== Stronger aims: the shortest goals gain count + benefit ===== */
+(function(){
+  var ADD={
+    10:[" بجمع ست قراءات على الأقل موزعة على مدى الحجم كله، فتتحقق بنفسك أن حاصل ضرب الضغط في الحجم ثابت، وهي العلاقة التي تُبنى عليها فكرة الغاز المثالي كلها.",
+        " Collect at least six readings spread over the whole volume range, and verify with your own numbers that pressure times volume stays constant, the relation the whole ideal-gas idea stands on."],
+    13:[" بست قيم للتيار على الأقل، فتثبت أن المجال حول السلك يتناسب مع التيار وتقيس مركبة مجال الأرض الأفقية من ميل خطك أنت.",
+        " Use at least six currents, prove the field around the wire is proportional to the current, and measure the Earth's horizontal field component from the slope of your own line."],
+    5:[" عند ست درجات حرارة على الأقل، فتستخرج معامل التمدد الطولي من ميل خطك وتقارنه بالقيمة المقبولة للمعدن.",
+       " At at least six temperatures, extract the linear expansion coefficient from your slope and compare it with the accepted value for the metal."],
+    44:[" بقراءات متكررة لكل ماصّ، فتميز بنفسك بين قدرة اختراق ألفا وبيتا وجاما وتستخرج سُمك النصف لجاما من ميل خطك.",
+        " With repeated counts for each absorber, distinguish the penetrating power of alpha, beta and gamma yourself and extract gamma's half-value thickness from your slope."],
+    42:[" على فترات متساوية كافية لرسم خط مستقيم واضح، فتستخرج ثابت الاضمحلال وعمر النصف من ميل خطك أنت لا من قيمة جاهزة.",
+        " Over enough equal intervals to draw a clear straight line, extract the decay constant and half-life from your own slope, not from a ready-made value."],
+    38:[" بست درجات لتيار القاعدة على الأقل، فتقيس معامل تكبير التيار β من ميل خطك وتفهم كيف يتحكم تيار صغير في تيار أكبر منه بعشرات المرات.",
+        " With at least six base-current steps, measure the current gain beta from your slope and see how a small current controls one tens of times larger."],
+    31:[" عند زوايا متدرجة حول الحد الأدنى، فتحدد زاوية الإطفاء بدقة وتستخرج سُمك الغشاء من شرط التداخل المعلن.",
+        " At stepped angles around the minimum, locate the extinction angle precisely and extract the film thickness from the stated interference condition."],
+    36:[" عند ست زوايا على الأقل، فتختبر قانون رذرفورد نفسه: ميل خطك يجب أن يقترب من سالب أربعة، وهو الدليل الذي قلب صورة الذرة.",
+        " At at least six angles, test Rutherford's law itself: your slope must approach minus four, the evidence that overturned the picture of the atom."],
+    41:[" عند ست مسافات على الأقل، فتتحقق من قانون التربيع العكسي للإشعاع وتستخرج ثابت المصدر من ميل خطك.",
+        " At at least six distances, verify the inverse-square law for radiation and extract the source constant from your slope."],
+    19:[" عند ستة جهود على الأقل، فتستخرج مقاومة المصباح من ميل خطك وتحسب قدرته عند جهده المقنن، وهي نفس حسابات فاتورة الكهرباء.",
+        " At at least six voltages, extract the lamp's resistance from your slope and compute its power at its rated voltage, the same arithmetic behind the electricity bill."],
+    29:[" بدرجات دقيقة حول جهد الركبة، فترسم خاصية الدايود كاملة بيدك وتستخرج جهد الركبة والمقاومة الديناميكية من مماس الفرع الحاد.",
+        " In fine steps around the knee, draw the diode's full characteristic by hand and extract the knee voltage and dynamic resistance from the steep-branch tangent."],
+    43:[" لثماني نويات على الأقل من الخفيف إلى الثقيل، فترسم منحنى الاستقرار النووي بنفسك وتحدد أكثر النويات استقرارًا عند قمته.",
+        " For at least eight nuclei from light to heavy, draw the nuclear stability curve yourself and identify the most stable nucleus at its peak."]
+  };
+  try{
+    if(typeof CATALOG!=="undefined")CATALOG.forEach(function(e){
+      var a=ADD[e.n];if(!a||e._aimDev1)return;e._aimDev1=1;
+      if(e.goal&&e.goal.indexOf(a[0].slice(0,24))<0)e.goal=e.goal.replace(/\s+$/,"")+a[0];
+    });
+    if(typeof EN_G!=="undefined")Object.keys(ADD).forEach(function(k){
+      if(EN_G[k]&&EN_G[k].indexOf(ADD[k][1].slice(0,24))<0)EN_G[k]=EN_G[k].replace(/\s+$/,"")+ADD[k][1];
+    });
+  }catch(e){}
+})();
+</script>
+<script>
+"use strict";
+/* ===== Circuit World v1: build, wire, solve, measure ===== */
+(function(){
+  function L(ar,en){return (typeof LANG!=="undefined"&&LANG==="en")?en:ar;}
+  var DEFS={
+    battery:{ar:"بطارية",en:"Battery",sym:"⊣⊢",v:9,unit:"V",min:1,max:24,step:.5},
+    ac:{ar:"مصدر متردد",en:"AC source",sym:"~",v:12,unit:"V",min:1,max:24,step:.5},
+    resistor:{ar:"مقاومة",en:"Resistor",sym:"Ω",v:220,unit:"Ω",min:10,max:10000,step:10},
+    led:{ar:"ليد LED",en:"LED",sym:"▶|",v:2,unit:"V",min:1.6,max:3.4,step:.1},
+    lamp:{ar:"مصباح",en:"Lamp",sym:"⊗",v:60,unit:"Ω",min:10,max:500,step:5},
+    switch:{ar:"مفتاح",en:"Switch",sym:"╱",v:1,unit:"",min:0,max:1,step:1},
+    capacitor:{ar:"مكثف",en:"Capacitor",sym:"⊣⊢",v:100,unit:"µF",min:1,max:1000,step:1},
+    diode:{ar:"دايود",en:"Diode",sym:"▶|",v:.7,unit:"V",min:.3,max:1.2,step:.05},
+    ammeter:{ar:"أميتر",en:"Ammeter",sym:"A",v:0,unit:"A",min:0,max:0,step:1},
+    voltmeter:{ar:"فولتميتر",en:"Voltmeter",sym:"V",v:0,unit:"V",min:0,max:0,step:1},
+    motor:{ar:"محرك",en:"Motor",sym:"M",v:20,unit:"Ω",min:5,max:200,step:1},
+    buzzer:{ar:"جرس",en:"Buzzer",sym:"♪",v:50,unit:"Ω",min:10,max:200,step:5},
+    ground:{ar:"أرضي",en:"Ground",sym:"⏚",v:0,unit:"",min:0,max:0,step:1}
+  };
+  var comps=[],wires=[],seq=1,sel=null,tool="select",wireFrom=null,running=true,sol=null,msgTimer=null;
+  function add(type,x,y,v,rot){
+    var c={id:seq++,type:type,x:x,y:y,rot:rot||0,v:(v!=null?v:DEFS[type].v),on:true};
+    comps.push(c);return c;
+  }
+  function wire(a,pa,b,pb){wires.push({id:seq++,a:a,pa:pa,b:b,pb:pb});}
+  function example(kind){
+    comps=[];wires=[];sel=null;wireFrom=null;seq=1;
+    if(kind==="parallel"){
+      var b=add("battery",180,300,9,90),s=add("switch",180,120);
+      var r1=add("resistor",480,140,220),l1=add("led",760,140);
+      var r2=add("resistor",480,300,470),l2=add("led",760,300);
+      var a=add("ammeter",480,470),g=add("ground",180,470);
+      wire(b.id,0,s.id,0);wire(s.id,1,r1.id,0);wire(r1.id,1,l1.id,0);
+      wire(s.id,1,r2.id,0);wire(r2.id,1,l2.id,0);
+      wire(l1.id,1,a.id,1);wire(l2.id,1,a.id,1);wire(a.id,0,b.id,1);wire(b.id,1,g.id,0);
+    }else if(kind==="divider"){
+      var b2=add("battery",180,300,12,90),r3=add("resistor",470,150,1000),r4=add("resistor",470,330,2000,90);
+      var vm=add("voltmeter",720,330,0,90),g2=add("ground",180,480);
+      wire(b2.id,0,r3.id,0);wire(r3.id,1,r4.id,0);wire(r4.id,1,b2.id,1);
+      wire(r3.id,1,vm.id,0);wire(vm.id,1,b2.id,1);wire(b2.id,1,g2.id,0);
+    }else if(kind==="ac"){
+      var ac=add("ac",180,300,12,90),r5=add("resistor",470,150,330),lm=add("lamp",740,150);
+      var vm2=add("voltmeter",740,380,0,90),g3=add("ground",180,480);
+      wire(ac.id,0,r5.id,0);wire(r5.id,1,lm.id,0);wire(lm.id,1,ac.id,1);
+      wire(lm.id,0,vm2.id,0);wire(vm2.id,1,ac.id,1);wire(ac.id,1,g3.id,0);
+    }else{
+      var bb=add("battery",180,320,9,90),sw=add("switch",180,130);
+      var rr=add("resistor",470,130,220),led=add("led",740,130);
+      var am=add("ammeter",740,360,0,90),gg=add("ground",180,490);
+      wire(bb.id,0,sw.id,0);wire(sw.id,1,rr.id,0);wire(rr.id,1,led.id,0);
+      wire(led.id,1,am.id,0);wire(am.id,1,bb.id,1);wire(bb.id,1,gg.id,0);
+    }
+    solve();render();
+  }
+  function pins(c){
+    if(c.type==="ground")return[{x:c.x,y:c.y-34}];
+    var dx=44,dy=0;
+    if(c.rot===90){dx=0;dy=44;}else if(c.rot===180){dx=-44;}else if(c.rot===270){dx=0;dy=-44;}
+    return[{x:c.x-dx,y:c.y-dy},{x:c.x+dx,y:c.y+dy}];
+  }
+  function byId(id){return comps.find(function(c){return c.id===id;});}
+  /* ---- DC nodal solver (MNA) ---- */
+  function solve(){
+    sol={V:{},I:{},warn:""};
+    if(!running||!comps.length)return sol;
+    var parent={};
+    function find(k){parent[k]=parent[k]||k;return parent[k]===k?k:(parent[k]=find(parent[k]));}
+    function uni(a,b){parent[find(a)]=find(b);}
+    comps.forEach(function(c){pins(c).forEach(function(p,i){find(c.id+":"+i);});});
+    wires.forEach(function(w){uni(w.a+":"+w.pa,w.b+":"+w.pb);});
+    var gnd=null;
+    comps.forEach(function(c){if(c.type==="ground")gnd=find(c.id+":0");});
+    if(!gnd)comps.forEach(function(c){if(!gnd&&(c.type==="battery"||c.type==="ac"))gnd=find(c.id+":1");});
+    var nodes={},list=[];
+    comps.forEach(function(c){pins(c).forEach(function(p,i){
+      var r=find(c.id+":"+i);
+      if(r!==gnd&&!(r in nodes)){nodes[r]=list.length;list.push(r);}
+    });});
+    function node(c,i){var r=find(c.id+":"+i);return r===gnd?-1:nodes[r];}
+    var vsrc=comps.filter(function(c){return c.type==="battery"||c.type==="ac";});
+    var N=list.length,M=vsrc.length,S=N+M;
+    if(!S)return sol;
+    function build(ledOn){
+      var A=[],z=[],i,j;
+      for(i=0;i<S;i++){A.push(new Array(S).fill(0));z.push(0);}
+      function stampR(a,b,R){
+        var g=1/Math.max(R,1e-6);
+        if(a>=0)A[a][a]+=g;if(b>=0)A[b][b]+=g;
+        if(a>=0&&b>=0){A[a][b]-=g;A[b][a]-=g;}
+      }
+      comps.forEach(function(c){
+        var a=node(c,0),b=c.type==="ground"?-1:node(c,1);
+        if(c.type==="resistor"||c.type==="lamp"||c.type==="motor"||c.type==="buzzer")stampR(a,b,c.v);
+        else if(c.type==="switch")stampR(a,b,c.on?0.01:1e9);
+        else if(c.type==="ammeter")stampR(a,b,0.01);
+        else if(c.type==="voltmeter")stampR(a,b,1e6);
+        else if(c.type==="capacitor")stampR(a,b,1e9);
+        else if(c.type==="led"||c.type==="diode"){
+          if(ledOn[c.id]){stampR(a,b,c.type==="led"?12:5);
+            var g=1/(c.type==="led"?12:5);
+            if(a>=0)z[a]+=g*c.v;if(b>=0)z[b]-=g*c.v;
+          }else stampR(a,b,1e8);
+        }
+      });
+      vsrc.forEach(function(c,k){
+        var a=node(c,0),b=node(c,1),row=N+k;
+        if(a>=0){A[a][row]+=1;A[row][a]+=1;}
+        if(b>=0){A[b][row]-=1;A[row][b]-=1;}
+        z[row]=c.v;
+      });
+      /* tiny leakage so floating nodes stay solvable */
+      for(i=0;i<N;i++)A[i][i]+=1e-9;
+      return{A:A,z:z};
+    }
+    function gauss(A,z){
+      var n=z.length,x=new Array(n).fill(0),i,j,k;
+      for(i=0;i<n;i++){
+        var piv=i;for(k=i+1;k<n;k++)if(Math.abs(A[k][i])>Math.abs(A[piv][i]))piv=k;
+        if(Math.abs(A[piv][i])<1e-12)continue;
+        var t=A[i];A[i]=A[piv];A[piv]=t;var tz=z[i];z[i]=z[piv];z[piv]=tz;
+        for(k=i+1;k<n;k++){var f=A[k][i]/A[i][i];for(j=i;j<n;j++)A[k][j]-=f*A[i][j];z[k]-=f*z[i];}
+      }
+      for(i=n-1;i>=0;i--){
+        if(Math.abs(A[i][i])<1e-12){x[i]=0;continue;}
+        var s=z[i];for(j=i+1;j<n;j++)s-=A[i][j]*x[j];x[i]=s/A[i][i];
+      }
+      return x;
+    }
+    var ledOn={};comps.forEach(function(c){if(c.type==="led"||c.type==="diode")ledOn[c.id]=true;});
+    var x=null;
+    for(var iter=0;iter<6;iter++){
+      var sys=build(ledOn);x=gauss(sys.A,sys.z);
+      var changed=false;
+      comps.forEach(function(c){
+        if(c.type!=="led"&&c.type!=="diode")return;
+        var a=node(c,0),b=node(c,1);
+        var va=a>=0?x[a]:0,vb=b>=0?x[b]:0;
+        var should=(va-vb)>c.v*0.85;
+        if(should!==ledOn[c.id]){ledOn[c.id]=should;changed=true;}
+      });
+      if(!changed)break;
+    }
+    function volt(c,i){var nd=node(c,i);return nd>=0?x[nd]:0;}
+    comps.forEach(function(c){
+      if(c.type==="ground"){sol.V[c.id]=0;sol.I[c.id]=0;return;}
+      var va=volt(c,0),vb=volt(c,1),dv=va-vb,I=0;
+      sol.V[c.id]=dv;
+      if(c.type==="resistor"||c.type==="lamp"||c.type==="motor"||c.type==="buzzer")I=dv/c.v;
+      else if(c.type==="switch")I=c.on?dv/0.01:0;
+      else if(c.type==="ammeter")I=dv/0.01;
+      else if(c.type==="voltmeter")I=dv/1e6;
+      else if(c.type==="led"||c.type==="diode")I=ledOn[c.id]?Math.max(0,(dv-c.v)/(c.type==="led"?12:5)):0;
+      else if(c.type==="battery"||c.type==="ac"){
+        var k=vsrc.indexOf(c);I=k>=0?-x[N+k]:0;
+      }
+      sol.I[c.id]=I;
+      if(Math.abs(I)>5&&c.type!=="battery"&&c.type!=="ac")
+        sol.warn=L("تنبيه: تيار عالٍ جدًا — غالبًا قصر في الدائرة (سلك مباشر على المصدر).",
+                   "Warning: very high current — probably a short circuit across the source.");
+    });
+    return sol;
+  }
+  function fmt(v,u){
+    if(!isFinite(v))return"—";
+    var a=Math.abs(v),s;
+    if(a!==0&&a<0.001)s=(v*1000).toFixed(2)+" m"+u;
+    else if(a<1)s=v.toFixed(3)+" "+u;
+    else if(a<100)s=v.toFixed(2)+" "+u;
+    else s=v.toFixed(0)+" "+u;
+    return s;
+  }
+  /* ---- drawing ---- */
+  function sym(c){
+    var I=sol?Math.abs(sol.I[c.id]||0):0;
+    var glow=0;
+    if(c.type==="led")glow=Math.min(1,I/0.03);
+    if(c.type==="lamp")glow=Math.min(1,(sol?Math.abs((sol.V[c.id]||0)*I):0)/1.2);
+    var col="#d7e6e1",acc="#2fd4a7";
+    var s="";
+    if(glow>0.03)s+='<circle r="'+(30+22*glow)+'" fill="#f5c542" opacity="'+(0.28*glow)+'"/>';
+    if(c.type==="battery"||c.type==="ac"){
+      s+='<rect x="-30" y="-24" width="60" height="48" rx="9" fill="#12262a" stroke="'+acc+'" stroke-width="2"/>'+
+         '<text y="7" text-anchor="middle" font-size="19" font-weight="800" fill="'+acc+'">'+(c.type==="ac"?"~":"⊣⊢")+'</text>';
+    }else if(c.type==="resistor"){
+      s+='<path d="M-44 0 L-30 0 L-24 -11 L-12 11 L0 -11 L12 11 L24 -11 L30 0 L44 0" fill="none" stroke="#f0ad4e" stroke-width="3" stroke-linejoin="round"/>';
+    }else if(c.type==="led"||c.type==="diode"){
+      s+='<path d="M-44 0 L-12 0 M12 0 L44 0" stroke="'+col+'" stroke-width="2.5"/>'+
+         '<path d="M-12 -13 L-12 13 L12 0 Z" fill="'+(glow>0.03?"#ffd75e":"#163036")+'" stroke="'+(c.type==="led"?"#ffd75e":col)+'" stroke-width="2"/>'+
+         '<path d="M12 -13 L12 13" stroke="'+col+'" stroke-width="3"/>';
+      if(c.type==="led"&&glow>0.03)s+='<path d="M6 -20 l7 -8 M14 -14 l9 -5" stroke="#ffd75e" stroke-width="2.4" stroke-linecap="round"/>';
+    }else if(c.type==="lamp"){
+      s+='<path d="M-44 0 L-17 0 M17 0 L44 0" stroke="'+col+'" stroke-width="2.5"/>'+
+         '<circle r="17" fill="'+(glow>0.03?"#ffe9a8":"#163036")+'" stroke="#f5c542" stroke-width="2.4"/>'+
+         '<path d="M-11 -11 L11 11 M11 -11 L-11 11" stroke="#8a6a3a" stroke-width="2"/>';
+    }else if(c.type==="switch"){
+      s+='<path d="M-44 0 L-18 0 M18 0 L44 0" stroke="'+col+'" stroke-width="2.5"/>'+
+         '<circle cx="-18" cy="0" r="4" fill="'+acc+'"/><circle cx="18" cy="0" r="4" fill="'+acc+'"/>'+
+         '<path d="M-18 0 L'+(c.on?"18 0":"13 -20")+'" stroke="#f0ad4e" stroke-width="3.4" stroke-linecap="round"/>';
+    }else if(c.type==="capacitor"){
+      s+='<path d="M-44 0 L-7 0 M7 0 L44 0" stroke="'+col+'" stroke-width="2.5"/>'+
+         '<path d="M-7 -17 L-7 17 M7 -17 L7 17" stroke="#6db3f2" stroke-width="3.4"/>';
+    }else if(c.type==="ammeter"||c.type==="voltmeter"||c.type==="motor"||c.type==="buzzer"){
+      var letter=c.type==="ammeter"?"A":c.type==="voltmeter"?"V":c.type==="motor"?"M":"♪";
+      var spin=c.type==="motor"&&I>0.01;
+      s+='<path d="M-44 0 L-19 0 M19 0 L44 0" stroke="'+col+'" stroke-width="2.5"/>'+
+         '<circle r="19" fill="#e9f3f0" stroke="'+acc+'" stroke-width="2.4"/>'+
+         '<text y="7" text-anchor="middle" font-size="17" font-weight="800" fill="#0b1d20">'+letter+'</text>';
+      if(spin)s+='<circle r="26" fill="none" stroke="'+acc+'" stroke-width="2" stroke-dasharray="7 9" opacity=".8"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="1.1s" repeatCount="indefinite"/></circle>';
+    }else if(c.type==="ground"){
+      s+='<path d="M0 -34 L0 -6 M-20 -6 L20 -6 M-13 3 L13 3 M-6 12 L6 12" stroke="'+acc+'" stroke-width="3" stroke-linecap="round"/>';
+    }
+    return s;
+  }
+  function label(c){
+    var d=DEFS[c.type],t=L(d.ar,d.en);
+    if(c.type==="switch")t+=" · "+(c.on?L("مغلق","closed"):L("مفتوح","open"));
+    else if(d.unit)t+=" · "+fmt(c.v,d.unit);
+    return t;
+  }
+  var root=null;
+  function render(){
+    if(!root)return;
+    var svg=root.querySelector("#cwSvg");if(!svg)return;
+    var h='<defs><pattern id="cwGrid" width="30" height="30" patternUnits="userSpaceOnUse">'+
+      '<path d="M30 0 L0 0 0 30" fill="none" stroke="rgba(140,210,198,.13)" stroke-width="1"/></pattern></defs>'+
+      '<rect width="960" height="600" fill="url(#cwGrid)"/>';
+    wires.forEach(function(w){
+      var a=byId(w.a),b=byId(w.b);if(!a||!b)return;
+      var p=pins(a)[w.pa],q=pins(b)[w.pb];
+      var mx=(p.x+q.x)/2;
+      var live=running&&sol&&Math.abs(sol.I[w.a]||0)>0.0005;
+      h+='<path d="M'+p.x+' '+p.y+' L'+mx+' '+p.y+' L'+mx+' '+q.y+' L'+q.x+' '+q.y+
+        '" fill="none" stroke="'+(live?"#2fd4a7":"#7d99a3")+'" stroke-width="3" '+
+        (live?'stroke-dasharray="8 7"><animate attributeName="stroke-dashoffset" from="30" to="0" dur="0.7s" repeatCount="indefinite"/></path>':'/>');
+      h+='<circle cx="'+mx+'" cy="'+p.y+'" r="3.4" fill="#2fd4a7"/><circle cx="'+mx+'" cy="'+q.y+'" r="3.4" fill="#2fd4a7"/>';
+    });
+    comps.forEach(function(c){
+      var isSel=sel===c.id;
+      h+='<g data-comp="'+c.id+'" transform="translate('+c.x+' '+c.y+')" style="cursor:grab">';
+      if(isSel)h+='<rect x="-52" y="-42" width="104" height="84" rx="14" fill="rgba(47,212,167,.10)" stroke="#2fd4a7" stroke-width="1.6" stroke-dasharray="6 5"/>';
+      h+='<g transform="rotate('+c.rot+')">'+sym(c)+'</g>';
+      h+='<text y="56" text-anchor="middle" font-size="14.5" font-weight="700" fill="#a7c2bb">'+label(c)+'</text>';
+      if(running&&sol&&(c.type==="ammeter"||c.type==="voltmeter")){
+        var val=c.type==="ammeter"?fmt(sol.I[c.id]||0,"A"):fmt(Math.abs(sol.V[c.id]||0),"V");
+        h+='<rect x="-42" y="-72" width="84" height="26" rx="8" fill="#0f1b24" stroke="#2fd4a7"/>'+
+           '<text y="-54" text-anchor="middle" font-size="15" font-weight="800" fill="#7dd3fc" direction="ltr">'+val+'</text>';
+      }
+      h+='</g>';
+      pins(c).forEach(function(p,i){
+        var hot=wireFrom&&wireFrom.id===c.id&&wireFrom.pin===i;
+        h+='<circle data-pin="'+c.id+':'+i+'" cx="'+p.x+'" cy="'+p.y+'" r="'+(hot?10:7.5)+
+          '" fill="'+(hot?"#f0ad4e":"#0b1d20")+'" stroke="#2fd4a7" stroke-width="2.6" style="cursor:pointer"/>';
+      });
+    });
+    if(wireFrom){
+      var fc=byId(wireFrom.id);
+      if(fc){var fp=pins(fc)[wireFrom.pin];
+        h+='<circle cx="'+fp.x+'" cy="'+fp.y+'" r="16" fill="none" stroke="#f0ad4e" stroke-width="2"><animate attributeName="r" values="11;19;11" dur="1s" repeatCount="indefinite"/></circle>';}
+    }
+    svg.innerHTML=h;
+    renderPanel();renderReads();drawScope();
+    var msg=root.querySelector("#cwMsg");
+    if(sol&&sol.warn){msg.textContent=sol.warn;msg.className="cw-msg show warn";}
+    else if(wireFrom){msg.textContent=L("دلوقتي اضغط على طرف المكوّن التاني عشان توصل السلك.","Now tap the other component's pin to connect the wire.");msg.className="cw-msg show";}
+    else msg.className="cw-msg";
+  }
+  function renderPanel(){
+    var p=root.querySelector("#cwPanel");if(!p)return;
+    var c=sel!=null?byId(sel):null;
+    if(!c){
+      p.innerHTML='<h3>'+L("ازاي تبني دايرتك؟","How to build your circuit")+'</h3><p class="small" style="line-height:1.85">'+
+        L("١) اضغط مكوّن من اللوحة عشان ينزل على الشبكة. ٢) اسحبه لمكانه. ٣) اضغط على طرفه (الدايرة الخضرا) وبعدين طرف مكوّن تاني عشان توصل سلك. ٤) اضغط المكوّن نفسه عشان تعدّل قيمته أو تدوّره أو تحذفه. الدائرة بتتحل لحظيًا والأميتر والفولتميتر بيقرأوا على طول.",
+          "1) Tap a component to drop it on the grid. 2) Drag it into place. 3) Tap its pin (the green circle), then another pin, to wire them. 4) Tap a component to edit its value, rotate or delete it. The circuit solves instantly and the meters read live.")+'</p>';
+      return;
+    }
+    var d=DEFS[c.type];
+    var html='<h3>'+L(d.ar,d.en)+'</h3><div class="row">';
+    if(c.type==="switch"){
+      html+='<button type="button" data-act="toggle">'+(c.on?L("افتح المفتاح","Open switch"):L("اقفل المفتاح","Close switch"))+'</button>';
+    }else if(d.max>d.min){
+      html+='<input type="range" id="cwVal" min="'+d.min+'" max="'+d.max+'" step="'+d.step+'" value="'+c.v+'">'+
+        '<input type="number" id="cwValN" dir="ltr" min="'+d.min+'" max="'+d.max+'" step="'+d.step+'" value="'+c.v+'">'+
+        '<b dir="ltr">'+d.unit+'</b>';
+    }
+    html+='<button type="button" data-act="rotate">'+L("دوّر ٩٠°","Rotate 90°")+'</button>'+
+      '<button type="button" data-act="dup">'+L("انسخ","Duplicate")+'</button>'+
+      '<button type="button" data-act="del">'+L("احذف","Delete")+'</button></div>';
+    if(running&&sol&&c.type!=="ground"){
+      html+='<p class="small" style="margin-top:8px" dir="ltr">V = '+fmt(Math.abs(sol.V[c.id]||0),"V")+
+        ' &nbsp;·&nbsp; I = '+fmt(Math.abs(sol.I[c.id]||0),"A")+
+        ' &nbsp;·&nbsp; P = '+fmt(Math.abs((sol.V[c.id]||0)*(sol.I[c.id]||0)),"W")+'</p>';
+    }
+    p.innerHTML=html;
+    var rng=p.querySelector("#cwVal"),num=p.querySelector("#cwValN");
+    function setV(v){c.v=Math.max(d.min,Math.min(d.max,parseFloat(v)||d.v));solve();render();}
+    if(rng)rng.addEventListener("input",function(){setV(rng.value);});
+    if(num)num.addEventListener("change",function(){setV(num.value);});
+    p.querySelectorAll("button[data-act]").forEach(function(b){
+      b.onclick=function(){
+        if(b.dataset.act==="toggle")c.on=!c.on;
+        else if(b.dataset.act==="rotate")c.rot=(c.rot+90)%360;
+        else if(b.dataset.act==="dup"){var n=add(c.type,Math.min(880,c.x+90),Math.min(520,c.y+70),c.v,c.rot);n.on=c.on;sel=n.id;}
+        else if(b.dataset.act==="del"){
+          comps=comps.filter(function(x){return x.id!==c.id;});
+          wires=wires.filter(function(w){return w.a!==c.id&&w.b!==c.id;});sel=null;
+        }
+        solve();render();
+      };
+    });
+  }
+  function renderReads(){
+    var box=root.querySelector("#cwReads");if(!box)return;
+    var items=[];
+    comps.forEach(function(c){
+      if(c.type==="ammeter")items.push([fmt(sol?sol.I[c.id]||0:0,"A"),L("قراءة الأميتر","Ammeter reading")]);
+      if(c.type==="voltmeter")items.push([fmt(sol?Math.abs(sol.V[c.id]||0):0,"V"),L("قراءة الفولتميتر","Voltmeter reading")]);
+      if(c.type==="led")items.push([fmt(sol?Math.abs(sol.I[c.id]||0):0,"A"),L("تيار الليد","LED current")]);
+      if(c.type==="lamp")items.push([fmt(sol?Math.abs((sol.V[c.id]||0)*(sol.I[c.id]||0)):0,"W"),L("قدرة المصباح","Lamp power")]);
+      if(c.type==="capacitor")items.push([fmt(sol?Math.abs(sol.V[c.id]||0):0,"V"),L("جهد المكثف المشحون","Capacitor voltage")]);
+    });
+    box.innerHTML=items.length?items.map(function(it){
+      return '<div class="cw-read"><b dir="ltr">'+it[0]+'</b><span>'+it[1]+'</span></div>';
+    }).join(""):'<div class="cw-read"><span>'+L("ضيف أميتر أو فولتميتر عشان تشوف القراءات هنا.","Add an ammeter or voltmeter to see readings here.")+'</span></div>';
+  }
+  function drawScope(){
+    var cv=root.querySelector("#cwScope");if(!cv)return;
+    var ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+    ctx.fillStyle="#071114";ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle="rgba(140,210,198,.18)";ctx.lineWidth=1;
+    for(var i=1;i<10;i++){ctx.beginPath();ctx.moveTo(W*i/10,0);ctx.lineTo(W*i/10,H);ctx.stroke();}
+    for(var j=1;j<6;j++){ctx.beginPath();ctx.moveTo(0,H*j/6);ctx.lineTo(W,H*j/6);ctx.stroke();}
+    var ac=comps.find(function(c){return c.type==="ac";});
+    var amp=0,label=L("إشارة مستمرة DC","DC signal");
+    if(ac&&running){amp=ac.v;label=L("موجة المصدر المتردد — القمة ","AC source wave — peak ")+fmt(amp,"V");}
+    else{
+      var vm=comps.find(function(c){return c.type==="voltmeter";});
+      var dc=vm&&sol?Math.abs(sol.V[vm.id]||0):(comps.find(function(c){return c.type==="battery";})||{}).v||0;
+      amp=running?dc:0;label=L("جهد مستمر ","DC level ")+fmt(amp,"V");
+    }
+    var scale=Math.min(1,amp/24),mid=H/2,ph=Date.now()/280;
+    ctx.strokeStyle="#2fd4a7";ctx.lineWidth=3;ctx.beginPath();
+    for(var x=0;x<=W;x+=3){
+      var y=ac&&running?mid-Math.sin(x/W*Math.PI*4+ph)*mid*0.82*scale:mid-mid*0.82*scale;
+      if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.fillStyle="#a7c2bb";ctx.font="700 15px sans-serif";ctx.textAlign="right";
+    ctx.fillText(label,W-12,24);
+  }
+  setInterval(function(){if(root&&root.classList.contains("on")&&comps.some(function(c){return c.type==="ac";}))drawScope();},90);
+  /* ---- build the screen ---- */
+  function build(){
+    if(document.getElementById("scr-circuit"))return;
+    var sec=document.createElement("section");
+    sec.className="screen";sec.id="scr-circuit";
+    sec.innerHTML='<div class="wrap">'+
+      '<div class="cw-head"><button class="backbtn" type="button" id="cwBack" aria-label="رجوع">→</button>'+
+      '<h2>'+L("عالم الدوائر الكهربائية","Circuit World")+'</h2>'+
+      '<span class="cw-badge">'+L("معاينة — قريبًا ضمن الباقة المدفوعة","Preview — soon in the paid bundle")+'</span></div>'+
+      '<p class="cw-sub">'+L("ابنِ دايرتك بنفسك: مكونات حقيقية، أسلاك، أميتر وفولتميتر وأوسيلوسكوب، وحلّ لحظي لجهود وتيارات كل مكوّن.",
+        "Build your own circuit: real components, wires, ammeter, voltmeter and oscilloscope, with instant solving of every voltage and current.")+'</p>'+
+      '<div class="cw-tools">'+
+      '<button type="button" id="cwRun" class="cw-run">'+L("التشغيل يعمل","Power on")+'</button>'+
+      '<button type="button" data-tool="select" class="on">'+L("تحريك وتعديل","Move & edit")+'</button>'+
+      '<button type="button" data-tool="wire">'+L("توصيل أسلاك","Wiring")+'</button>'+
+      '<button type="button" data-tool="delete">'+L("حذف سلك","Delete wire")+'</button>'+
+      '<button type="button" id="cwClear">'+L("لوحة جديدة","Clear board")+'</button>'+
+      '<button type="button" id="cwSave">'+L("تنزيل الدائرة","Download circuit")+'</button>'+
+      '</div>'+
+      '<div class="cw-layout"><div class="cw-pal" id="cwPal"></div>'+
+      '<div><div class="cw-stage"><div class="cw-msg" id="cwMsg"></div>'+
+      '<svg id="cwSvg" viewBox="0 0 960 600" role="img" aria-label="'+L("لوحة بناء الدوائر","Circuit building board")+'"></svg></div>'+
+      '<div class="cw-reads" id="cwReads"></div>'+
+      '<div class="cw-scope"><h3>'+L("الأوسيلوسكوب","Oscilloscope")+'</h3><canvas id="cwScope" width="900" height="240"></canvas></div>'+
+      '</div></div>'+
+      '<div class="cw-panel" id="cwPanel"></div>'+
+      '<div class="cw-examples"><b style="align-self:center">'+L("أمثلة جاهزة:","Ready examples:")+'</b>'+
+      '<button type="button" data-ex="led">'+L("ليد بمقاومة حماية","LED with protection resistor")+'</button>'+
+      '<button type="button" data-ex="parallel">'+L("فرعان على التوازي","Two parallel branches")+'</button>'+
+      '<button type="button" data-ex="divider">'+L("مقسم جهد","Voltage divider")+'</button>'+
+      '<button type="button" data-ex="ac">'+L("مصدر متردد ومصباح","AC source and lamp")+'</button></div>'+
+      '</div>';
+    document.body.appendChild(sec);
+    root=sec;
+    var pal=sec.querySelector("#cwPal");
+    pal.innerHTML=Object.keys(DEFS).map(function(k){
+      var d=DEFS[k];
+      return '<button type="button" data-add="'+k+'"><span class="cw-sym">'+d.sym+'</span>'+L(d.ar,d.en)+'</button>';
+    }).join("");
+    pal.addEventListener("click",function(e){
+      var b=e.target.closest("button[data-add]");if(!b)return;
+      var n=comps.length;
+      var c=add(b.dataset.add,300+(n%5)*90,190+Math.floor(n/5)%3*110);
+      sel=c.id;solve();render();
+    });
+    sec.querySelector("#cwBack").onclick=function(){if(typeof showScreen==="function")showScreen("scr-home");};
+    sec.querySelectorAll("button[data-tool]").forEach(function(b){
+      b.onclick=function(){
+        tool=b.dataset.tool;wireFrom=null;
+        sec.querySelectorAll("button[data-tool]").forEach(function(x){x.classList.toggle("on",x===b);});
+        render();
+      };
+    });
+    sec.querySelector("#cwRun").onclick=function(){
+      running=!running;
+      this.textContent=running?L("التشغيل يعمل","Power on"):L("التشغيل متوقف","Power off");
+      this.classList.toggle("off",!running);
+      solve();render();
+    };
+    sec.querySelector("#cwClear").onclick=function(){comps=[];wires=[];sel=null;wireFrom=null;solve();render();};
+    sec.querySelector("#cwSave").onclick=function(){
+      var data=JSON.stringify({app:"orbita-circuit-world",comps:comps,wires:wires},null,2);
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));
+      a.download="orbita-circuit.json";a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+    };
+    sec.querySelectorAll("button[data-ex]").forEach(function(b){
+      b.onclick=function(){example(b.dataset.ex);};
+    });
+    var svg=sec.querySelector("#cwSvg"),drag=null;
+    function pt(e){
+      var r=svg.getBoundingClientRect();
+      return{x:(e.clientX-r.left)/r.width*960,y:(e.clientY-r.top)/r.height*600};
+    }
+    svg.addEventListener("pointerdown",function(e){
+      var pin=e.target.closest("[data-pin]");
+      if(pin){
+        var parts=pin.dataset.pin.split(":"),id=+parts[0],pi=+parts[1];
+        if(tool==="delete"){
+          wires=wires.filter(function(w){return !((w.a===id&&w.pa===pi)||(w.b===id&&w.pb===pi));});
+          solve();render();return;
+        }
+        if(!wireFrom){wireFrom={id:id,pin:pi};render();}
+        else{
+          if(wireFrom.id!==id){
+            var dup=wires.some(function(w){
+              return (w.a===wireFrom.id&&w.pa===wireFrom.pin&&w.b===id&&w.pb===pi)||
+                     (w.b===wireFrom.id&&w.pb===wireFrom.pin&&w.a===id&&w.pa===pi);});
+            if(!dup)wire(wireFrom.id,wireFrom.pin,id,pi);
+          }
+          wireFrom=null;solve();render();
+        }
+        return;
+      }
+      var g=e.target.closest("[data-comp]");
+      if(g){
+        var c=byId(+g.dataset.comp);if(!c)return;
+        sel=c.id;
+        if(c.type==="switch"&&e.detail===2){c.on=!c.on;solve();render();return;}
+        var p=pt(e);drag={id:c.id,dx:c.x-p.x,dy:c.y-p.y,moved:false};
+        svg.setPointerCapture(e.pointerId);
+        render();return;
+      }
+      sel=null;wireFrom=null;render();
+    });
+    svg.addEventListener("pointermove",function(e){
+      if(!drag)return;
+      var c=byId(drag.id);if(!c)return;
+      var p=pt(e);
+      c.x=Math.max(60,Math.min(900,Math.round((p.x+drag.dx)/10)*10));
+      c.y=Math.max(60,Math.min(540,Math.round((p.y+drag.dy)/10)*10));
+      drag.moved=true;render();
+    });
+    svg.addEventListener("pointerup",function(){drag=null;});
+    example("led");
+  }
+  function homeCard(){
+    var qa=document.querySelector(".home-quick-access");
+    if(qa&&!document.getElementById("qaCircuitCard")){
+      var b=document.createElement("button");
+      b.className="qa-card";b.type="button";b.id="qaCircuitCard";
+      b.innerHTML='<span class="qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="2.4"/><circle cx="19" cy="12" r="2.4"/><path d="M7.4 12h2.1l1.5-4 2.5 8 1.5-4h1.6"/></svg></span>'+
+        '<span><b>'+L("عالم الدوائر","Circuit World")+'</b><span class="small" style="display:block">'+
+        L("ابنِ ووصّل وقِس بنفسك — معاينة","Build, wire and measure — preview")+'</span></span>';
+      b.onclick=function(){build();if(typeof showScreen==="function")showScreen("scr-circuit");render();};
+      qa.appendChild(b);
+    }
+  }
+  build();homeCard();
+  new MutationObserver(function(){homeCard();}).observe(document.body,{childList:true,subtree:true});
+  window.__ORB_CIRCUIT={open:function(){build();showScreen("scr-circuit");render();},
+    state:function(){return{comps:comps.length,wires:wires.length,sol:sol};}};
+})();
+</script>
+
+<style id="orbDev1Fix4">
+@media (max-width:760px){
+  #scr-circuit .cw-sub{display:none}
+  .cw-head{margin-bottom:6px}.cw-head h2{font-size:1.15rem}
+  .cw-badge{font-size:.72rem;padding:2px 9px}
+  .cw-tools{gap:6px;margin-bottom:8px}
+  .cw-tools button{min-height:40px;padding:5px 11px;font-size:.86rem}
+  .cw-layout{gap:8px}
+  .cw-pal{grid-template-columns:repeat(7,1fr);gap:5px}
+  .cw-pal button{min-height:48px;font-size:.66rem;padding:4px 2px;border-radius:10px}
+  .cw-pal .cw-sym{font-size:.95rem}
+}
+@media (max-height:540px) and (min-width:600px){
+  .ww-shell .ww-drawer-body h3,.ww-shell .ww-drawer-body h2{font-size:.98rem!important;line-height:1.5;margin:0 0 6px}
+  .ww-shell .ww-drawer-body canvas,.ww-shell .ww-drawer-body svg{max-height:calc(100dvh - 196px)}
+}
+</style>
 </body>
 </html>
