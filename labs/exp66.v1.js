@@ -55,7 +55,7 @@
    time behind their existing typeof guards, so nothing else had
    to stay behind for other benches. The pure cpExtract below
    mirrors, formula for formula, the gate and the fit the bench
-   itself applies inside paintCp2Data (at least five distinct
+   itself applies inside paintCp2Data (at least six distinct
    hole positions, at least two below 25 cm and at least two
    above 33 cm, the least squares slope and intercept of
    T squared h against h squared, g = 4 pi squared / slope,
@@ -79,7 +79,10 @@ const LAB_CPD={
 };
 /* The exact period at a pivot distance h, from the one live
    model of the bench at every hole: T = 2 pi sqrt((k^2+h^2)/(g h)). */
-function cpT(h){return 2*Math.PI*Math.sqrt((LAB_CPD.K*LAB_CPD.K+h*h)/(LAB_CPD.G*h));}
+function cpT(h){
+  var sc=(typeof orbScatter==="function")?orbScatter("cp66:"+h.toFixed(2),0.003):0;
+  return 2*Math.PI*Math.sqrt((LAB_CPD.K*LAB_CPD.K+h*h)/(LAB_CPD.G*h))*(1+sc);
+}
 function cpWatchDisp(b){
   const w=b.watch;
   if(w.state==="idle")return 0;
@@ -99,7 +102,7 @@ function cpFit(rows){
     g:slope>0?4*Math.PI*Math.PI/slope:0,
     k:(slope>0&&inter>0)?Math.sqrt(inter/slope):0};
 }
-/* The spanning gates, stated honestly: at least five different
+/* The spanning gates, stated honestly: at least six different
    pivot distances, at least two of them below the minimum
    region (h < 25 cm) and at least two above it (h > 33 cm),
    so the line is fixed by points on both sides of the minimum. */
@@ -107,7 +110,7 @@ function cpGates(rows){
   const hs=new Set(rows.map(r=>r.h));
   let below=0,above=0;
   hs.forEach(h=>{if(h<0.25)below++;if(h>0.33)above++;});
-  return {distinct:hs.size,below:below,above:above,ok:hs.size>=5&&below>=2&&above>=2};
+  return {distinct:hs.size,below:below,above:above,ok:hs.size>=6&&below>=2&&above>=2};
 }
 function cpTick(session){
   const b=session.bench;
@@ -146,12 +149,12 @@ function cp2SceneSVG(b){
      <rect x="238" y="14" width="110" height="46" rx="7" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.1"/>
      <rect x="246" y="22" width="62" height="22" rx="4" fill="#0f1b24"/>
      <text x="277" y="38" text-anchor="middle" dir="ltr" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;font-weight:700" fill="#7dd3fc">${b.phase==="swinging"?b.count:(b.stopCount!=null?b.stopCount:0)} / ${LAB_CPD.N}</text>
-     <text class="ins-num-sm" x="328" y="38" text-anchor="middle">${T("ذبذبة","osc.")}</text>
-     <text class="ins-num-sm" x="293" y="54" text-anchor="middle">${T("عدّاد الذبذبات","oscillation counter")}</text>
+     <text class="ins-num-sm" x="328" y="38" text-anchor="middle">osc.</text>
+     <text class="ins-num-sm" x="293" y="54" text-anchor="middle">Oscillation counter</text>
    </g>
    <g id="cp2BarG" transform="rotate(${b.theta.toFixed(2)} ${PXv} ${PY})" style="cursor:grab">
      <rect class="cp2-barhit" x="${PXv-30}" y="${(PY+topOff-8).toFixed(1)}" width="60" height="${(botOff-topOff+16).toFixed(1)}" fill="#ffffff" opacity="0"/>
-     <rect x="${PXv-13}" y="${(PY+topOff).toFixed(1)}" width="26" height="${PX}" rx="6" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1.6"/>
+     <rect x="${PXv-13}" y="${(PY+topOff).toFixed(1)}" width="26" height="${PX}" rx="6" class="ins-metal" stroke="var(--ink)" stroke-width="1.6"/>
      ${holes}
      ${b.sel==="hole"?`<circle cx="${PXv}" cy="${(PY+curY).toFixed(1)}" r="8.5" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="4 3"/>`:""}
      <rect x="${PXv-13}" y="${(PY+cY-3).toFixed(1)}" width="26" height="6" fill="#dc2626"/>
@@ -164,7 +167,6 @@ function cp2SceneSVG(b){
    <text class="ins-num-sm" x="330" y="${(PY+cY/2+3).toFixed(1)}" text-anchor="end" dir="ltr">h = ${(b.hole*100).toFixed(0)} cm</text>
    <rect class="b13-bench" x="0" y="284" width="360" height="7"/>
    <rect class="b13-benchfront" x="0" y="291" width="360" height="9"/>
-   <text class="ins-lc" x="180" y="305" text-anchor="middle">${T("المس ثقبًا لإعادة تركيب القضيب، واسحب القضيب بنفسك إلى زاوية وأفلته","Tap a hole to re-seat the bar, and pull the bar yourself to an angle and release it")}</text>
   </svg>`;
 }
 function buildCp2Bench(session){
@@ -274,6 +276,15 @@ function buildCp2Bench(session){
     paint();
   };
   session._cp2Reseat=reseat;
+  session._orbMenuControls=function(){
+    return [
+      {title:"Pivot hole h",options:LAB_CPD.HOLES.map(function(h){
+        return {label:"h = "+(h*100).toFixed(0)+" cm",on:b.hole===h,
+          disabled:session.finished||b.phase==="swinging"||b.phase==="pulled"};}),
+       pick:function(i){reseat(LAB_CPD.HOLES[i]);}},
+      {title:"Oscillation counter",lines:["10 oscillations · Stopwatch LC = 0.01 s","Bar L = 1.00 m"]}
+    ];
+  };
   const startSwing=()=>{
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     if(b.phase!=="pulled")return;
@@ -482,22 +493,22 @@ function paintCp2Data(session){
   /* ----- readings table (behind the table button) ----- */
   let th=`<p class="small" style="margin:8px 0 0">${T("قضيب منتظم طوله ","A uniform bar of length ")}<b dir="ltr">L = 1.00 m</b>${T("، ولكل صف يُحسب الزمن الدوري T = زمن عشر ذبذبات ÷ 10، وكمية الرسم T²h وإحداثيها h².","; for each row the period T = time of ten oscillations / 10 is computed, together with the graph quantity T squared h and its coordinate h squared.")}</p>`;
   if(!rows.length){
-    th+=`<p class="small" style="margin:8px 0 0">${T("لا صفوف بعد: علّق القضيب من ثقب بلمسه، واسحبه وأفلته، وأوقف الساعة عند عشر ذبذبات كاملة، وسجّل الصف.","No rows yet: hang the bar from a hole by tapping it, pull it and release it, stop the watch at ten complete oscillations, and record the row.")}</p>`;
+    th+=`<h4 style="margin:10px 0 6px">${T("صفوفك المقاسة","Your measured rows")}</h4><table class="tt"><thead><tr><th>h (cm)</th><th>${T("زمن 10 ذبذبات t (s)","Time of 10 oscillations t (s)")}</th><th>T (s)</th><th>h² (m²)</th><th>T²h (s²·m)</th><th></th></tr></thead><tbody></tbody></table>`;
   }else{
     const body=rows.map(r=>{const i=rows.indexOf(r);const z=cpXY(r);return `<tr><td dir="ltr">${(r.h*100).toFixed(0)}</td><td dir="ltr">${r.t.toFixed(2)}</td><td dir="ltr">${r.T.toFixed(3)}</td><td dir="ltr">${z.y.toFixed(4)}</td><td dir="ltr">${z.x.toFixed(4)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-del="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("");
     th+=`<h4 style="margin:10px 0 6px">${T("صفوفك المقاسة","Your measured rows")}</h4><table class="tt"><thead><tr><th>${T("h (cm)","h (cm)")}</th><th>${T("زمن 10 ذبذبات (s)","Time of 10 osc. (s)")}</th><th>${T("T (s)","T (s)")}</th><th>${T("T²h (s²·m)","T²h (s²·m)")}</th><th>${T("h² (m²)","h² (m²)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
-  th+=`<p class="small" style="margin:8px 0 0">${T("حالة بوابات الاستخراج: سجّلت ","Extraction gate status: you have recorded ")}${AR(gates.distinct)}${T(" مواضع ثقوب مختلفة من خمسة مطلوبة، منها "," different hole positions of the five required, of which ")}${AR(gates.below)}${T(" تحت منطقة الأدنى (h أصغر من 25 cm) من اثنين مطلوبين، و"," below the minimum region (h smaller than 25 cm) of the two required, and ")}${AR(gates.above)}${T(" فوقها (h أكبر من 33 cm) من اثنين مطلوبين."," above it (h larger than 33 cm) of the two required.")}</p>`;
+  th+=`<p class="small" style="margin:8px 0 0">${T("حالة بوابات الاستخراج: سجّلت ","Extraction gate status: you have recorded ")}${AR(gates.distinct)}${T(" مواضع ثقوب مختلفة من ستة مطلوبة، منها "," different hole positions of the six required, of which ")}${AR(gates.below)}${T(" تحت منطقة الأدنى (h أصغر من 25 cm) من اثنين مطلوبين، و"," below the minimum region (h smaller than 25 cm) of the two required, and ")}${AR(gates.above)}${T(" فوقها (h أكبر من 33 cm) من اثنين مطلوبين."," above it (h larger than 33 cm) of the two required.")}</p>`;
   pT.innerHTML=th;
   pT.querySelectorAll("button[data-del]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.del,1);if(session._cp2Paint)session._cp2Paint();else paintCp2Data(session);});
   /* ----- graph and extraction (below the workspace) ----- */
   let out=`<h3 style="margin:12px 0 4px">${T("الجاذبية ونصف قطر الدوران من خط T²h مقابل h²","Gravity and the radius of gyration from the line of T squared h against h squared")}</h3>`;
-  if(rows.length>=2){
+  {
     const pts=rows.map(r=>cpXY(r)).sort((a,z)=>a.x-z.x);
     out+=labPlot12(pts,{prefix:"cp2G",aria:T("رسم T²h مقابل h² من صفوفك، مع خط الاستقامة عند اكتمال بوابات الاستخراج","Graph of T squared h against h squared from your rows, with the straight line once the extraction gates are complete"),xTitle:T("h² (m²)","h² (m²)"),yTitle:T("T²h (s²·m)","T²h (s²·m)"),xMin:0,yMin:0,xMax:0.25,yMax:1.2,fit:fitOk?{slope:fit.slope,inter:fit.inter}:null,xFmt:v=>v.toFixed(2),yFmt:v=>v.toFixed(2)});
   }
   if(!gates.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تسجّل صفوفًا عند خمسة مواضع ثقوب مختلفة على الأقل، اثنان منها على الأقل تحت منطقة الأدنى (h أصغر من 25 cm) واثنان فوقها (h أكبر من 33 cm)، لأن خط T²h مقابل h² لا يثبت ميله ومقطعه إلا بنقاط على جانبي الأدنى متباعدة في h². صفوف على جانب واحد فقط قد تعطي خطًا شبه رأسي أو مقطعًا سالبًا لا يخرج منه k حقيقي، ولهذا ترفض المنصة الاستخراج قبل اكتمال التوزيع.","The extraction unlocks when you record rows at at least five different hole positions, at least two of them below the minimum region (h smaller than 25 cm) and at least two above it (h larger than 33 cm), because the line of T squared h against h squared fixes its slope and intercept only with points on both sides of the minimum, spread in h squared. Rows on one side only can give a nearly vertical line or a negative intercept from which no real k comes, so the bench refuses the extraction before the spread is complete.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تسجّل صفوفًا عند ستة مواضع ثقوب مختلفة على الأقل، اثنان منها على الأقل تحت منطقة الأدنى (h أصغر من 25 cm) واثنان فوقها (h أكبر من 33 cm)، لأن خط T²h مقابل h² لا يثبت ميله ومقطعه إلا بنقاط على جانبي الأدنى متباعدة في h². صفوف على جانب واحد فقط قد تعطي خطًا شبه رأسي أو مقطعًا سالبًا لا يخرج منه k حقيقي، ولهذا ترفض المنصة الاستخراج قبل اكتمال التوزيع.","The extraction unlocks when you record rows at at least six different hole positions, at least two of them below the minimum region (h smaller than 25 cm) and at least two above it (h larger than 33 cm), because the line of T squared h against h squared fixes its slope and intercept only with points on both sides of the minimum, spread in h squared. Rows on one side only can give a nearly vertical line or a negative intercept from which no real k comes, so the bench refuses the extraction before the spread is complete.")}</p>`;
     pG.innerHTML=out;return;
   }
   if(!fitOk){
@@ -507,7 +518,7 @@ function paintCp2Data(session){
   out+=`<div class="lab-extract">
      <div class="lab-xrow"><span>${T("خطوة الميل من أرقامك: البسط (عدد الصفوف × مجموع h²·T²h ناقص مجموع h² × مجموع T²h)","Slope step from your numbers: the numerator (number of rows x sum of h squared times T squared h, minus sum of h squared x sum of T squared h)")}</span><b dir="ltr">${(fit.n*fit.sxy-fit.sx*fit.sy).toFixed(4)}</b></div>
      <div class="lab-xrow"><span>${T("ومقام الميل (عدد الصفوف × مجموع h⁴ ناقص مربع مجموع h²)","And the slope denominator (number of rows x sum of h to the fourth, minus the square of the sum of h squared)")}</span><b dir="ltr">${(fit.n*fit.sxx-fit.sx*fit.sx).toFixed(5)}</b></div>
-     <div class="lab-xrow"><span>${T("الميل = البسط ÷ المقام","Slope = numerator / denominator")}</span><b dir="ltr">${fit.slope.toFixed(4)} s²</b></div>
+     <div class="lab-xrow"><span>${T("الميل = البسط ÷ المقام","Slope = numerator / denominator")}</span><b dir="ltr">slope = ${fit.slope.toFixed(4)} s²</b></div>
      <div class="lab-xrow"><span>${T("المقطع = (مجموع T²h ناقص الميل × مجموع h²) ÷ عدد الصفوف","Intercept = (sum of T squared h minus slope x sum of h squared) / number of rows")}</span><b dir="ltr">${fit.inter.toFixed(4)} s²·m</b></div>
      <div class="lab-xrow"><span>${T("عجلة الجاذبية من الميل: g = 4π² ÷ الميل","The acceleration of gravity from the slope: g = 4 pi squared / slope")}</span><b dir="ltr">${fit.g.toFixed(3)} m/s²</b></div>
      <div class="lab-xrow"><span>${T("القيمة المقبولة لعجلة الجاذبية","The accepted value of the acceleration of gravity")}</span><b dir="ltr">${LAB_CPD.G.toFixed(2)} m/s²</b></div>
@@ -519,7 +530,7 @@ function paintCp2Data(session){
    </div>
    <p class="small" style="margin:10px 0 0">${errG<=3.5&&errK<=3.5?T("حكم الاستخراج: قيمتا g وk المستخرجتان من خطك تطابقان القيمة المقبولة ونصف قطر الدوران الحقيقي ضمن حد الدقة المطلوب (3.5٪)، وصفوفك على جانبي الأدنى متسقة على خط واحد.","Extraction verdict: the values of g and k extracted from your line match the accepted value and the true radius of gyration within the required accuracy bound (3.5%), and your rows on both sides of the minimum are consistent on one line."):T("حكم الاستخراج: إحدى القيمتين المستخرجتين أبعد من حد الدقة المطلوب (3.5٪) عن مرجعها: راجع صفوفك، فالصف الشاذ عن الخط هو غالبًا توقيت أُوقف متأخرًا أو مبكرًا عن إتمام الذبذبة العاشرة.","Extraction verdict: one of the two extracted values is farther than the required accuracy bound (3.5%) from its reference: review your rows, for the row off the line is most likely a timing stopped late or early relative to the completion of the tenth oscillation.")}</p>`;
   const errScore=Math.max(errG,errK);
-  const score=Math.max(0,Math.min(100,Math.round(100-10*errScore)));
+  const score=(typeof orbGrade==="function")?orbGrade(errScore):Math.max(0,Math.min(100,Math.round(100-10*errScore)));
   out+=`<button class="btn primary block" id="cp2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   pG.innerHTML=out;
   const fb=pG.querySelector("#cp2Finish");
@@ -536,7 +547,7 @@ function paintCp2Data(session){
 
 /* The shipped extraction, pure: from the learner's own rows it
    applies exactly the gate and the fit paintCp2Data applies
-   (at least five distinct hole positions spanning both sides of
+   (at least six distinct hole positions spanning both sides of
    the period minimum, the least squares line of T squared h
    against h squared, g from its slope and k from its intercept
    over its slope, the percentage errors against the accepted g
@@ -545,9 +556,9 @@ function paintCp2Data(session){
 function cpExtract(rows){
   rows=rows||[];
   var gates=cpGates(rows);
-  if(!gates.ok)return {ok:false,distinct:gates.distinct,below:gates.below,above:gates.above,need:5};
+  if(!gates.ok)return {ok:false,distinct:gates.distinct,below:gates.below,above:gates.above,need:6};
   var fit=cpFit(rows);
-  if(!(fit.slope>0&&fit.inter>0&&fit.k>0))return {ok:false,distinct:gates.distinct,below:gates.below,above:gates.above,need:5,fitBad:true};
+  if(!(fit.slope>0&&fit.inter>0&&fit.k>0))return {ok:false,distinct:gates.distinct,below:gates.below,above:gates.above,need:6,fitBad:true};
   var errG=Math.abs(fit.g-LAB_CPD.G)/LAB_CPD.G*100;
   var errK=Math.abs(fit.k-LAB_CPD.K)/LAB_CPD.K*100;
   var score=Math.max(0,Math.min(100,Math.round(100-10*Math.max(errG,errK))));

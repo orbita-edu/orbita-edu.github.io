@@ -174,7 +174,7 @@ function buildHk2Bench(session){
   };
   const paintChips=()=>{
     const w=q("#hk2Pairs");if(!w)return;
-    w.innerHTML=b.pairs.map((p,i)=>`<button type="button" class="lab-chip${i===b.cur?" on":""}${hk2Complete(session,i)?" done":""}" data-pr="${i}">${T("الزوج ","Pair ")}${i+1}</button>`).join("");
+    w.innerHTML=b.pairs.map((p,i)=>`<button type="button" class="lab-chip${i===b.cur?" on":""}${hk2Complete(session,i)?" done":""}" data-pr="${i}">Pair ${i+1}</button>`).join("");
     w.querySelectorAll("button[data-pr]").forEach(x=>{x.onclick=()=>{if(session.finished)return;const nw=+x.dataset.pr;if(nw===b.cur)return;b.cur=nw;b.gPair=b.cur;sceneKey="";paint();};});
     const cf=q("#hk2Cfgs");if(!cf)return;
     cf.innerHTML=`<span class="small" style="align-self:center">${T("التشكيلة على الحامل:","Configuration on the stand:")}</span>`+["s1","s2","ser"].map(c=>{
@@ -230,6 +230,18 @@ function buildHk2Bench(session){
   };
   const paintAll=()=>{sceneKey="";paint();};
   session._hk2Paint=paintAll;
+  session._orbMenuControls=function(){
+    var cfgs=["s1","s2","ser"];
+    return [
+      {title:"Spring pair",options:b.pairs.map(function(pr,i){
+        return {label:"Pair "+(i+1),on:b.cur===i,disabled:session.finished};}),
+       pick:function(i){var x=stage.querySelector('button[data-pr="'+i+'"]');if(x)x.click();}},
+      {title:"Configuration",options:cfgs.map(function(c){
+        return {label:hkCfgName(c),on:pair().cfg===c,disabled:session.finished};}),
+       pick:function(i){var x=stage.querySelector('button[data-cfg="'+cfgs[i]+'"]');if(x&&!x.disabled)x.click();}},
+      {title:"Pointer and ruler",lines:["LC = 1 mm · 100 g masses"]}
+    ];
+  };
   const setCfg=(cfg)=>{
     if(session.finished)return;
     const p=pair();
@@ -280,13 +292,21 @@ function buildHk2Bench(session){
     const zero=rows.find(r=>r.m===0);
     if(p.load>0&&!zero){hint.textContent=T("لا صف قبل قراءة الصفر: الاستطالة فرق بين قراءتين، وبلا صفر مسجّل لهذه التشكيلة لا معنى لأي صف. ارفع الكتل كلها بلمس العلّاقة واختم الصفر أولًا.","No row before the zero reading: the extension is a difference between two readings, and without a recorded zero for this configuration no row has meaning. Lift all the masses off by tapping the hanger and stamp the zero first.");return;}
     if(rows.some(r=>r.m===p.load)){hint.textContent=T("حمل ","The load of ")+p.load+T(" g مسجّل في هذه التشكيلة من قبل: غيّر الحمل، أو احذف صفّه من الجدول إن أردت إعادة قياسه."," g is already recorded in this configuration: change the load, or delete its row from the table if you want to remeasure it.");return;}
-    const pos=Math.round(hkP0(v,p.cfg)+hkDispX(v));
+    if(typeof orbKeypad==="function"){
+      orbKeypad({fields:[{title:"Pointer position",unit:"mm",min:0,max:500,
+        hint:T("اقرأ موضع المؤشر من التكبير لأقرب ملليمتر واكتبه بنفسك، وسيتسجل كما كتبته.","Read the pointer position from the magnifier to the nearest millimetre and type it yourself; it is recorded as typed.")}],
+        onDone:function(vals){stampRow(vals[0]);}});
+      return;
+    }
+    stampRow(Math.round(hkP0(v,p.cfg)+hkDispX(v)));
+    function stampRow(pos){
     session.rows.push({pair:b.cur,cfg:p.cfg,m:p.load,pos:pos});
     session.rows.sort((a,z)=>(a.pair-z.pair)||(a.cfg<z.cfg?-1:a.cfg>z.cfg?1:0)||(a.m-z.m));
     const loads=hkLoads(p.cfg);
     const next=loads.find(mm=>!hk2RowsOf(session,b.cur,p.cfg).some(r=>r.m===mm));
     hint.textContent=T("خُتم صف ","The row of ")+hkCfgName(p.cfg)+T(" عند حمل "," at the load of ")+p.load+T(" g: موضع المؤشر كما وقف على مسطرتك "," g is stamped: the pointer position as it stood on your ruler is ")+pos+T(" mm"," mm")+(zero&&p.load>0?T("، والاستطالة من صفرك "," and the extension from your zero is ")+(pos-zero.pos)+" mm":"")+(next!=null?T(". الحمل التالي غير المسجّل: ",". The next unrecorded load: ")+next+" g.":T(". اكتملت مجموعة هذه التشكيلة لهذا الزوج.",". The set of this configuration is complete for this pair."));
     paint();
+    }
   };
   session._hk2Record=record;
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
@@ -364,12 +384,12 @@ function paintHk2Data(session){
   /* ----- readings table (behind the table button) ----- */
   let th=`<p class="small" style="margin:8px 0 0">${T("لكل زوج ثلاث مجموعات قياس: زنبركه الأول وحده بأحمال 0 إلى 500 g، وزنبركه الثاني وحده بأحمال 0 إلى 400 g، والزنبركان على التوالي بأحمال 0 إلى 400 g. حدّ مرونة الأول استطالة ","Each pair has three measurement sets: its first spring alone with loads 0 to 500 g, its second spring alone with loads 0 to 400 g, and the two springs in series with loads 0 to 400 g. The elastic limit of the first is an extension of ")}<b dir="ltr">${LAB_HK.LIM1} mm</b>${T(" والثاني "," and of the second ")}<b dir="ltr">${LAB_HK.LIM2} mm</b>${T("، وكل أحمال المنصة داخل الحدّين. القوة في كل صف F = mg من كتلتك مع g = 9.81 m/s²، والاستطالة x هي موضع المؤشر المختوم ناقص قراءة صفر التشكيلة نفسها من قراءاتك أنت."," and all the loads of the bench are inside both limits. The force in each row is F = mg from your mass with g = 9.81 m/s squared, and the extension x is the stamped pointer position minus the zero reading of the same configuration, from your own readings.")}</p>`;
   b.pairs.forEach((p,pi)=>{
-    th+=`<h4 style="margin:12px 0 4px">${T("الزوج ","Pair ")}${pi+1}</h4>`;
+    th+=`<h4 style="margin:12px 0 4px">Pair ${pi+1}</h4>`;
     ["s1","s2","ser"].forEach(cfg=>{
       const f=hk2FitSet(session,pi,cfg),rows=f.rows;
       th+=`<p class="small" style="margin:8px 0 4px"><b>${hkCfgName(cfg)}</b></p>`;
       if(!rows.length){
-        th+=`<p class="small" style="margin:0">${T("لا صفوف بعد لهذه التشكيلة.","No rows yet for this configuration.")}</p>`;
+        th+=`<table class="tt"><thead><tr><th>${T("الكتلة m (g)","Mass m (g)")}</th><th>${T("القوة F (N)","Force F (N)")}</th><th>${T("موضع المؤشر (mm)","Pointer position (mm)")}</th><th>${T("الاستطالة x (mm)","Extension x (mm)")}</th><th></th></tr></thead><tbody></tbody></table>`;
         return;
       }
       const body=rows.map(r=>{
@@ -386,15 +406,15 @@ function paintHk2Data(session){
   pT.querySelectorAll("button[data-dhk2]").forEach(bt=>bt.onclick=()=>{session.rows.splice(+bt.dataset.dhk2,1);if(session._hk2Paint)session._hk2Paint();else paintHk2Data(session);});
   /* ----- graph and extraction (below the workspace) ----- */
   let out=`<h3 style="margin:12px 0 4px">${T("ثوابت الزنبركات وفحص التوالي من ميول خطوطك","The spring constants and the series check from the slopes of your lines")}</h3>`;
-  out+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">${b.pairs.map((p,i)=>`<button type="button" class="btn sm ${i===b.gPair?"amber":"ghost"}" data-gpair2="${i}">${T("الزوج ","Pair ")}${i+1} (${session.rows.filter(r=>r.pair===i).length})</button>`).join("")}</div>`;
+  out+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">${b.pairs.map((p,i)=>`<button type="button" class="btn sm ${i===b.gPair?"amber":"ghost"}" data-gpair2="${i}">Pair ${i+1} (${session.rows.filter(r=>r.pair===i).length})</button>`).join("")}</div>`;
   const pi=b.gPair;
   const ex=hk2Extract(session,pi);
   const yMaxOf={s1:230,s2:85,ser:250};
   ["s1","s2","ser"].forEach(cfg=>{
     const f=hk2FitSet(session,pi,cfg);
     const pts=f.pts.filter(p=>p.x!=null&&p.x>0).map(p=>({x:p.F,y:p.x}));
-    if(pts.length>=2){
-      out+=labPlot12(pts,{prefix:"hk2G"+cfg,aria:T("رسم الاستطالة مقابل القوة من صفوفك لتشكيلة ","Graph of the extension against the force from your rows for the configuration ")+hkCfgName(cfg),xTitle:T("القوة F (N)","Force F (N)"),yTitle:T("الاستطالة x (mm)","Extension x (mm)"),xMin:0,yMin:0,xMax:5,yMax:yMaxOf[cfg],fit:f.fit?{slope:f.fit.slope,inter:0}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
+    {
+      out+=labPlot12(pts,{prefix:"hk2G"+cfg,aria:T("رسم الاستطالة مقابل القوة من صفوفك لتشكيلة ","Graph of the extension against the force from your rows for the configuration ")+hkCfgName(cfg),xTitle:T("القوة F (N)","Force F (N)"),yTitle:T("الاستطالة x (mm)","Extension x (mm)"),xMin:0,yMin:0,xMax:5,yMax:yMaxOf[cfg],fit:(f.complete&&f.fit)?{slope:f.fit.slope,inter:0}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
     }
   });
   const f1=ex.f1,f2=ex.f2,fS=ex.fS;
@@ -408,7 +428,7 @@ function paintHk2Data(session){
     pG.innerHTML=out;wireG();return;
   }
   out+=`<div class="lab-extract">
-     <div class="lab-xrow"><span>${T("ميل خط الاستطالة مقابل القوة للزنبرك الأول من نقاطك (مارّ بالأصل)","The slope of the extension against force line of the first spring from your points (through the origin)")}</span><b dir="ltr">${f1.fit.slope.toFixed(2)} mm/N</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط الاستطالة مقابل القوة للزنبرك الأول من نقاطك (مارّ بالأصل)","The slope of the extension against force line of the first spring from your points (through the origin)")}</span><b dir="ltr">slope = ${f1.fit.slope.toFixed(2)} mm/N</b></div>
      <div class="lab-xrow"><span>${T("ثابت الزنبرك الأول: k1 = 1 ÷ الميل","The constant of the first spring: k1 = 1 / slope")}</span><b dir="ltr">${ex.k1.toFixed(2)} N/m</b></div>
      <div class="lab-xrow"><span>${T("ثابت الزنبرك الأول الحقيقي لهذا الزوج يُكشف الآن","The true constant of the first spring of this pair is revealed now")}</span><b dir="ltr">${b.pairs[pi].k1.toFixed(0)} N/m</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطئك في k1","Your percentage error in k1")}</span><b dir="ltr">${ex.err1.toFixed(2)}%</b></div>
@@ -423,18 +443,18 @@ function paintHk2Data(session){
     pG.innerHTML=out;wireG();return;
   }
   out+=`<div class="lab-extract" style="margin-top:10px">
-     <div class="lab-xrow"><span>${T("ميل خط الزنبرك الثاني من نقاطك","The slope of the line of the second spring from your points")}</span><b dir="ltr">${f2.fit.slope.toFixed(2)} mm/N</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط الزنبرك الثاني من نقاطك","The slope of the line of the second spring from your points")}</span><b dir="ltr">slope = ${f2.fit.slope.toFixed(2)} mm/N</b></div>
      <div class="lab-xrow"><span>${T("ثابت الزنبرك الثاني: k2 = 1 ÷ الميل","The constant of the second spring: k2 = 1 / slope")}</span><b dir="ltr">${ex.k2.toFixed(2)} N/m</b></div>
      <div class="lab-xrow"><span>${T("ثابت الزنبرك الثاني الحقيقي لهذا الزوج يُكشف الآن","The true constant of the second spring of this pair is revealed now")}</span><b dir="ltr">${b.pairs[pi].k2.toFixed(0)} N/m</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطئك في k2","Your percentage error in k2")}</span><b dir="ltr">${ex.err2.toFixed(2)}%</b></div>
-     <div class="lab-xrow"><span>${T("ميل خط التوالي من نقاطك","The slope of the series line from your points")}</span><b dir="ltr">${fS.fit.slope.toFixed(2)} mm/N</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط التوالي من نقاطك","The slope of the series line from your points")}</span><b dir="ltr">slope = ${fS.fit.slope.toFixed(2)} mm/N</b></div>
      <div class="lab-xrow"><span>${T("ثابت التوالي المستخرج من ميله: k = 1 ÷ الميل","The series constant extracted from its slope: k = 1 / slope")}</span><b dir="ltr">${ex.ks.toFixed(2)} N/m</b></div>
      <div class="lab-xrow"><span>${T("التنبؤ من ثابتَيك المستخرجين: 1/k = 1/k1 + 1/k2","The prediction from your two extracted constants: 1/k = 1/k1 + 1/k2")}</span><b dir="ltr">${ex.ksPred.toFixed(2)} N/m</b></div>
      <div class="lab-xrow"><span>${T("انحراف ثابت التوالي المستخرج عن التنبؤ","Deviation of the extracted series constant from the prediction")}</span><b dir="ltr">${ex.devS.toFixed(2)}%</b></div>
      <div class="lab-xrow"><span>${T("ثابت التوالي الحقيقي من ثابتَي الزنبركين الحقيقيين","The true series constant from the true constants of the two springs")}</span><b dir="ltr">${ex.ksTrue.toFixed(2)} N/m</b></div>
    </div>
    <p class="small" style="margin:10px 0 0">${ex.devS<=3.5?T("حكم فحص التوالي: ثابت التوالي الذي قسته بنفسك يطابق التنبؤ المحسوب من ثابتَي زنبركيك المستخرجين ضمن حد الدقة المطلوب (3.5٪)، فثبت بقيسك أن مقلوبات الثوابت هي التي تتجمع على التوالي، وأن التوالي ألين من الزنبركين كليهما.","Series check verdict: the series constant you measured yourself matches the prediction computed from your two extracted spring constants within the required accuracy bound (3.5%), so your own measurement proves that the reciprocals of the constants are what add in series, and that the series combination is softer than either spring."):T("حكم فحص التوالي: ثابت التوالي المستخرج أبعد من حد الدقة المطلوب (3.5٪) عن التنبؤ من ثابتَيك: راجع مجموعاتك الثلاث، فالانحراف يتراكم من أخطاء الميلين والتوالي معًا، والصف الشاذ غالبًا في مجموعة الزنبرك الثاني حيث الاستطالات أصغر.","Series check verdict: the extracted series constant is farther than the required accuracy bound (3.5%) from the prediction from your two constants: review your three sets, for the deviation accumulates from the errors of both slopes and the series together, and the row off the line is most likely in the set of the second spring, where the extensions are smallest.")}</p>`;
-  const score=Math.max(0,Math.min(100,Math.round(100-8*((ex.err1+ex.devS)/2))));
+  const score=(typeof orbGrade==="function")?orbGrade((ex.err1+ex.devS)/2):Math.max(0,Math.min(100,Math.round(100-8*((ex.err1+ex.devS)/2))));
   out+=`<button class="btn primary block" id="hk2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   pG.innerHTML=out;wireG();
   const fb=pG.querySelector("#hk2Finish");

@@ -53,7 +53,7 @@
    their typeof guards, so nothing else had to stay behind for
    other benches. The pure ffExtract below mirrors, formula for
    formula, the gate and the fit the bench itself applies
-   inside paintFFData (five distinct heights, the through-origin
+   inside paintFFData (six distinct heights, the through-origin
    least squares slope sum(t2 h)/sum(t2 squared), g = twice the
    slope, score = round(100 - percentage error)), so tests can
    drive the extraction without a DOM; the bench's own paint
@@ -151,9 +151,8 @@ function ffSceneSVG(b){
    <line x1="${magX+12}" y1="${(relCY-12).toFixed(1)}" x2="${magX+12}" y2="${(relCY+12).toFixed(1)}" stroke="#c7d0d8" stroke-width="1.6" opacity=".7"/>
    <rect x="${magX+24}" y="${(relCY-8).toFixed(1)}" width="3" height="16" fill="#79828a" stroke="var(--ink)" stroke-width=".8"/>
    <circle cx="${magX+18}" cy="${(relCY-7).toFixed(1)}" r="2.6" style="fill:${b.magnet?"var(--amber)":"var(--muted)"};opacity:${b.magnet?"1":".45"}"/>
-   <text class="ins-num-sm" x="104" y="${(relCY+26).toFixed(1)}" text-anchor="end">${T("مغناطيس كهربائي","Electromagnet")}</text>
+   <text class="ins-num-sm" x="104" y="${(relCY+26).toFixed(1)}" text-anchor="end">Electromagnet</text>
    <g id="ffBall" transform="translate(180 ${ballY.toFixed(1)})">${b.dragH?`<circle r="19" fill="none" stroke="var(--amber)" stroke-width="2.6"/>`:""}<circle r="13" fill="url(#ffBallG)" stroke="var(--ink)" stroke-width="1.2"/><circle cx="-5" cy="-5" r="4" fill="rgba(255,255,255,.45)"/></g>
-   <text class="ins-lc" x="180" y="326" text-anchor="middle">${b.falling?T("الكرة تهبط بزمن التجربة: أوقف الساعة لحظة ملامستها الأرض","The ball is falling in experiment time: stop the watch at the instant it touches the ground"):T("اسحب العربة والكرة إلى أعلى أو أسفل لضبط الارتفاع، والمس المغناطيس لقطعه أو إعادة تفعيله","Drag the carriage and ball up or down to set the height, and tap the magnet to cut or re-arm it")}</text>
   </svg>`;
 }
 function buildFFBench(session){
@@ -259,7 +258,7 @@ function buildFFBench(session){
         :b.landed
         ?T("الكرة لامست الأرض.","the ball has touched the ground.")
         :T("الكرة ممسوكة بالمغناطيس عند الارتفاع المختار.","the ball is held by the magnet at the chosen height."));
-      const rec22=T("اتسجل: قراءات ","Recorded: readings ")+session.rows.length+T(" · ارتفاعات مختلفة "," · distinct heights ")+distinct+"/5.";
+      const rec22=T("اتسجل: قراءات ","Recorded: readings ")+session.rows.length+T(" · ارتفاعات مختلفة "," · distinct heights ")+distinct+"/6.";
       const nxt22=b.falling
         ?T("أوقف ساعة الإيقاف بضغطتك لحظة ملامسة الكرة الأرض.","Stop the stopwatch with your tap at the instant the ball touches the ground.")
         :b.landed
@@ -371,6 +370,16 @@ function buildFFBench(session){
     sceneBox.addEventListener("pointerup",endDrag);
     sceneBox.addEventListener("pointercancel",endDrag);
   }
+  session._orbMenuControls=function(){
+    var stations=[0.40,0.70,1.00,1.30,1.60,2.00];
+    return [
+      {title:"Drop height h",options:stations.map(function(v){
+        return {label:"h = "+v.toFixed(2)+" m",on:Math.abs(b.h-v)<1e-9,
+          disabled:b.falling||session.finished};}),
+       pick:function(i){if(!session.finished)setH(stations[i]);}},
+      {title:"Electromagnet",lines:["Time scale: 1 s experiment = 4 s real","Stopwatch LC = 0.01 s"]}
+    ];
+  };
   paintAll();
   b15WireTabs(stage,"ff",b);
   /* One animation loop on the app-wide window.__raf slot: it
@@ -383,7 +392,9 @@ function buildFFBench(session){
     if(session.sw)session.sw.update();
     if(b.falling){
       const tExp=(performance.now()-b.fallT0)*TS/1000;
-      b.pos=Math.min(b.h,0.5*LAB_FF.G*tExp*tExp);
+      var ffSc=(typeof orbScatter==="function")?orbScatter("ff22:"+b.h.toFixed(2),0.003):0;
+      var tEff=tExp/(1+ffSc);
+      b.pos=Math.min(b.h,0.5*LAB_FF.G*tEff*tEff);
       if(b.pos>=b.h){b.falling=false;b.landed=true;paintState();}
       const sc=q("#ffScene");
       if(sc){
@@ -401,37 +412,16 @@ function paintFFData(session){
   const pT=stage.querySelector("#ffPaneT"),pG=stage.querySelector("#ffPaneG");
   if(!pT||!pG)return;
   const rows=session.rows;
-  if(!rows.length){
-    pT.innerHTML=`<p class="small" style="margin:0">${T("لا قراءات بعد: اضبط الارتفاع بسحب العربة، واقطع المغناطيس، ووقّت السقوط بساعة الإيقاف، ثم اضغط «تسجيل القراءة».","No readings yet: set the height by dragging the carriage, cut the magnet, time the fall with the stopwatch, then press «Record reading».")}</p>`;
-  }else{
-    const head=`<th>${T("الارتفاع h (م)","Height h (m)")}</th><th>${T("الزمن t (ث)","Time t (s)")}</th><th>${T("مربع الزمن t² (ث²)","Time squared t² (s²)")}</th><th></th>`;
-    const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.h).toFixed(2)}</td><td dir="ltr">${(+r.t).toFixed(2)}</td><td dir="ltr">${(+r.t2).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
-    pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFFData(session);};});
-  }
+  const head=`<th>${T("الارتفاع h (m)","Height h (m)")}</th><th>${T("الزمن t (s)","Time t (s)")}</th><th>${T("مربع الزمن t² (s²)","Time squared t² (s²)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.h).toFixed(2)}</td><td dir="ltr">${(+r.t).toFixed(2)}</td><td dir="ltr">${(+r.t2).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="Delete row">${T("حذف","Delete")}</button></td></tr>`).join("");
+  pT.innerHTML=`<table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFFData(session);};});
   const distinct=new Set(rows.map(r=>r.h)).size;
-  if(distinct<5){
-    pG.innerHTML=`<p class="small" style="margin:0">${T("سجّل قراءات عند "+AR(5)+" ارتفاعات مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(5)+".","Record readings at at least 5 different heights to unlock the graph and extraction. You currently have "+distinct+" of 5.")}</p>`;
-    return;
-  }
-  /* Through-origin least squares, as in Experiment 3: the law
-     h = (g/2) t^2 passes through the origin (zero time, zero
-     height fallen), and a free intercept lets the 0.01 s timing
-     granularity lever clustered heights into a tilted slope
-     (audit at LAB_DEFS 22). */
+  const ready=distinct>=6;
   let sxy=0,sxx=0;rows.forEach(r=>{sxy+=r.t2*r.h;sxx+=r.t2*r.t2;});
-  const slopeO=sxx?sxy/sxx:0;
-  if(!(slopeO>0)){
-    pG.innerHTML=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
-    return;
-  }
-  const slope=slopeO,inter=0;
-  const gVal=2*slope,acc=LAB_FF.G;
-  const pctErr=Math.abs(gVal-acc)/acc*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  const slope=ready&&sxx?sxy/sxx:0;
   const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
-  let mx=0,my=0;rows.forEach(r=>{mx=Math.max(mx,r.t2);my=Math.max(my,r.h);});
-  const xMax=Math.max(0.2,Math.ceil(mx*1.15*10)/10),yMax=Math.max(0.5,Math.ceil(my*1.15*10)/10);
+  const xMax=0.45,yMax=2;
   const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
   let grid="";
   for(let i=0;i<=4;i++){
@@ -439,52 +429,60 @@ function paintFFData(session){
     grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(2)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(1)}</text>`;
   }
   const pts=rows.map(r=>`<circle class="lab-pt" cx="${X(r.t2).toFixed(1)}" cy="${Y(r.h).toFixed(1)}" r="4.5"/>`).join("");
-  const eq="h = "+slope.toFixed(3)+" · t²";
-  /* The slope step made explicit, as in Experiments 2 to 4:
-     the change of the fitted height across the learner's own
-     squared-time span, divided by that span, is the slope. */
-  let t2Min=Infinity,t2Max=0;rows.forEach(r=>{t2Min=Math.min(t2Min,r.t2);t2Max=Math.max(t2Max,r.t2);});
-  const t2Span=t2Max-t2Min,dH=slope*t2Span;
-  pG.innerHTML=`
-   <p class="small" style="margin:0 0 6px">${T("رسمك من قراءاتك أنت: الارتفاع h مقابل مربع الزمن t²، مع خط أفضل مطابقة يمر بنقطة الأصل، لأن زمنًا صفريًا يعني ارتفاع سقوط صفريًا.","Your graph, from your own readings: the height h against the square of the time, t squared, with a best fit line through the origin, because a zero time means a zero height fallen.")}</p>
-   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم الارتفاع مقابل مربع الزمن مع خط أفضل مطابقة يمر بنقطة الأصل","Scatter graph of height against time squared with a best fit line through the origin")}">
+  let html=`<div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph of height h against time squared t squared">
      <defs><clipPath id="ffClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
      ${grid}
      <g clip-path="url(#ffClip)">
-       <line class="lab-fit" x1="${X(0)}" y1="${Y(inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(inter+slope*xMax).toFixed(1)}"/>
+       ${slope>0?`<line class="lab-fit" x1="${X(0)}" y1="${Y(0).toFixed(1)}" x2="${X(xMax)}" y2="${Y(slope*xMax).toFixed(1)}"/>`:""}
        ${pts}
      </g>
      <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
      <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
-     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("مربع الزمن t² (ث²)","Time squared t² (s²)")}</text>
-     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("الارتفاع h (م)","Height h (m)")}</text>
-   </svg></div>
-   <p class="lab-eq" dir="ltr">${eq}</p>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("مربع الزمن t² (s²)","Time squared t² (s²)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("الارتفاع h (m)","Height h (m)")}</text>
+   </svg></div>`;
+  if(!ready){
+    html+=`<p class="small" style="margin:8px 0 0">${T("سجّل قراءات عند ستة ارتفاعات مختلفة على الأقل ليظهر خط المطابقة والاستخراج. عندك الآن ","Record readings at at least six different heights for the fit line and extraction. You have ")}${AR(distinct)}${T(" من "," of ")}${AR(6)}.</p>`;
+    pG.innerHTML=html;return;
+  }
+  if(!(slope>0)){
+    html+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    pG.innerHTML=html;return;
+  }
+  const gVal=2*slope,acc=LAB_FF.G;
+  const pctErr=Math.abs(gVal-acc)/acc*100;
+  const score=(typeof orbGrade==="function")?orbGrade(pctErr):Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  let t2Min=Infinity,t2Max=0;rows.forEach(r=>{t2Min=Math.min(t2Min,r.t2);t2Max=Math.max(t2Max,r.t2);});
+  const t2Span=t2Max-t2Min,dH=slope*t2Span;
+  html+=`<p class="lab-eq" dir="ltr">h = ${slope.toFixed(3)} · t²</p>
    <div class="lab-extract">
      <div class="lab-xrow"><span>${T("تغيّر الارتفاع على خطك عبر مدى مربعات أزمنتك Δh","Change of height along your line across your squared times, Δh")}</span><b dir="ltr">${dH.toFixed(3)} m</b></div>
      <div class="lab-xrow"><span>${T("مدى مربع الزمن لقراءاتك Δt²","Squared-time span of your readings, Δt²")}</span><b dir="ltr">${t2Span.toFixed(3)} s²</b></div>
-     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δh ÷ Δt²","Slope of the best fit line = Δh ÷ Δt²")}</span><b dir="ltr">${dH.toFixed(3)} ÷ ${t2Span.toFixed(3)} = ${slope.toFixed(3)} m/s²</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δh ÷ Δt²","Slope of the best fit line = Δh ÷ Δt²")}</span><b dir="ltr">slope = ${dH.toFixed(3)} ÷ ${t2Span.toFixed(3)} = ${slope.toFixed(3)} m/s²</b></div>
      <div class="lab-xrow"><span>${T("عجلة الجاذبية g التي استخرجتها","Your extracted gravitational acceleration g")}</span><b dir="ltr">${gVal.toFixed(2)} m/s²</b></div>
      <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">g = 2 × slope</p>
      <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc.toFixed(2)} m/s²</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(2)}%</b></div>
+     <div class="lab-xrow"><span>Marks</span><b dir="ltr">${score}/100</b></div>
    </div>
    <button class="btn primary block" id="ffFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pG.innerHTML=html;
   const fb=pG.querySelector("#ffFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
     const explain=T(
-      "رسمت الارتفاع h مقابل مربع الزمن t² من أزمنة قستها أنت بساعة الإيقاف وبضغطاتك على زمن تجربة بطيء معلن، فجاء ميل خط أفضل مطابقة المار بنقطة الأصل "+slope.toFixed(3)+" م/ث². ولأن الميل يساوي نصف g، استخرجت عجلة الجاذبية مساوية "+gVal.toFixed(2)+" م/ث²، مقابل القيمة المقبولة "+acc.toFixed(2)+" م/ث²، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. مصدر الخطأ الأكبر هنا هو زمن رد فعلك عند الإفلات وعند الملامسة، وبطء زمن التجربة هو ما جعل هذا الخطأ صغيرًا بما يكفي لقياس صادق.",
-      "You plotted the height h against the square of the time, t squared, from times you measured yourself with the stopwatch and your own taps on a stated slow experiment time, and the slope of the best fit line through the origin came out as "+slope.toFixed(3)+" m/s2. Because the slope equals one half of g, you extracted the gravitational acceleration as "+gVal.toFixed(2)+" m/s2, against the accepted value of "+acc.toFixed(2)+" m/s2, a percentage error of "+pctErr.toFixed(1)+"%. The largest error source here is your reaction time at the release and at the landing, and the slowness of experiment time is what kept that error small enough for an honest measurement.");
+      "رسمت الارتفاع h مقابل مربع الزمن t² من أزمنة قستها أنت بساعة الإيقاف، فجاء ميل خط أفضل مطابقة المار بالأصل "+slope.toFixed(3)+" m/s². ولأن h = ½ g t² فالميل يساوي g/2، ومنه استخرجت g = "+gVal.toFixed(2)+" m/s² مقابل القيمة المقبولة "+acc.toFixed(2)+" m/s²، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪.",
+      "You plotted the height h against the square of the time, t squared, from times you measured yourself with the stopwatch, and the slope of the best fit line through the origin came out as "+slope.toFixed(3)+" m/s². Because h = 1/2 g t squared, the slope equals g/2, so you extracted g = "+gVal.toFixed(2)+" m/s² against the accepted value of "+acc.toFixed(2)+" m/s², a percentage error of "+pctErr.toFixed(1)+"%.");
     completeExp(session.exp,score,explain);
   };
 }
+
 /* Register the EC1 free fall builder with the existing bench engine. */
 LAB_BENCH_BUILDERS[22]=buildFFBench;
 /* The shipped extraction, pure: from the learner's own rows it
    applies exactly the gate and the fit paintFFData applies
-   (at least five distinct heights, the through-origin least
+   (at least six distinct heights, the through-origin least
    squares slope sum(t2 h) / sum(t2 squared), a positive slope,
    g = twice the slope against the accepted LAB_FF.G, and the
    same score rule). */
@@ -492,11 +490,11 @@ function ffExtract(rows){
   rows=rows||[];
   var seen={},distinct=0;
   rows.forEach(function(r){if(!seen[r.h]){seen[r.h]=1;distinct++;}});
-  if(distinct<5)return {ok:false,distinct:distinct,need:5};
+  if(distinct<6)return {ok:false,distinct:distinct,need:6};
   var sxy=0,sxx=0;
   rows.forEach(function(r){sxy+=r.t2*r.h;sxx+=r.t2*r.t2;});
   var slope=sxx?sxy/sxx:0;
-  if(!(slope>0))return {ok:false,distinct:distinct,need:5};
+  if(!(slope>0))return {ok:false,distinct:distinct,need:6};
   var g=2*slope,acc=LAB_FF.G;
   var pctErr=Math.abs(g-acc)/acc*100;
   var score=Math.max(0,Math.min(100,Math.round(100-pctErr)));

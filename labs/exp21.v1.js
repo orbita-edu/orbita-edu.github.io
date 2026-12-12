@@ -56,7 +56,7 @@
    typeof guards, so nothing else had to stay behind for other
    benches. The pure pendExtract below mirrors, formula for
    formula, the gate and the fit the bench itself applies
-   inside paintPendData (five distinct lengths, the shared
+   inside paintPendData (six distinct lengths, the shared
    least squares line of T squared against L, g = 4 pi squared
    / slope, score = round(100 - percentage error)), so tests
    can drive the extraction without a DOM; the bench's own
@@ -95,7 +95,12 @@
    the universal constant g itself.
    ============================================================ */
 const LAB_PEND={G:9.81,OSC:10,THETA:0.21,LMIN:0.20,LMAX:2.00,LSTEP:0.05,PIV:{x:196,y:36},PXM:118,W:360,H:330};
-function pendT(L){return 2*Math.PI*Math.sqrt(L/LAB_PEND.G);}
+function pendT(L){
+  /* per-session seeded scatter on the swing response (0.4%),
+     so no two students time identical stamped periods */
+  var sc=(typeof orbScatter==="function")?orbScatter("pd21:"+L.toFixed(2),0.004):0;
+  return 2*Math.PI*Math.sqrt(L/LAB_PEND.G)*(1+sc);
+}
 function pendPos(b){
   const Lpx=b.L*LAB_PEND.PXM,th=LAB_PEND.THETA*Math.cos(b.phase||0);
   return {Lpx:Lpx,th:th,bx:LAB_PEND.PIV.x+Math.sin(th)*Lpx,by:LAB_PEND.PIV.y+Math.cos(th)*Lpx};
@@ -144,7 +149,6 @@ function pendSceneSVG(b){
      <circle class="lab-bob" r="15"/>
      <circle class="lab-bobshine" r="5" cx="-5" cy="-5"/>
    </g>
-   <text class="ins-lc" x="180" y="297" text-anchor="middle">${b.held?T("اسحب الكرة لضبط الطول، والمس الماسك لإفلاتها","Drag the bob to set length, tap clamp to release"):T("الكرة تتأرجح: المس الماسك لإعادة إمساكها","Swinging: tap the clamp to re-grip and reset")}</text>
   </svg>`;
 }
 function buildPendBench(session){
@@ -205,7 +209,7 @@ function buildPendBench(session){
     const step21=T("الخطوة: ","Step: ")+("L = "+b.L.toFixed(2)+" m")+T(" · "," · ")+(b.held
       ?T("الماسك ممسك بالكرة عند وضع البداية.","the clamp grips the bob at its start position.")
       :T("الكرة تتأرجح والماسك مفتوح.","the bob is swinging and the clamp is open."));
-    const rec21=T("اتسجل: قراءات ","Recorded: readings ")+session.rows.length+T(" · أطوال مختلفة "," · distinct lengths ")+distinct+"/5.";
+    const rec21=T("اتسجل: قراءات ","Recorded: readings ")+session.rows.length+T(" · أطوال مختلفة "," · distinct lengths ")+distinct+"/6.";
     const nxt21=b.held
       ?T("أفلت الكرة من الماسك، وشغّل الساعة عند مرورها بأدنى نقطة ووقّت ١٠ ذبذبات كاملة.","Release the bob from the clamp, start the watch as it passes the lowest point and time 10 complete oscillations.")
       :T("أوقف الساعة بعد ١٠ ذبذبات كاملة عند أدنى نقطة، ثم اضغط «تسجيل القراءة».","Stop the watch after 10 complete oscillations at the lowest point, then press Record reading.");
@@ -302,6 +306,16 @@ function buildPendBench(session){
     sceneBox.addEventListener("pointerup",endDrag);
     sceneBox.addEventListener("pointercancel",endDrag);
   }
+  session._orbMenuControls=function(){
+    var stations=[0.40,0.70,1.00,1.30,1.60,2.00];
+    return [
+      {title:"Length L",options:stations.map(function(v){
+        return {label:"L = "+v.toFixed(2)+" m",on:Math.abs(b.L-v)<1e-9,
+          disabled:!b.held||session.finished};}),
+       pick:function(i){if(b.held&&!session.finished){b.L=stations[i];paintScene();paintState();}}},
+      {title:"Stopwatch",lines:["LC = 0.01 s · 10 oscillations"]}
+    ];
+  };
   paintAll();
   b15WireTabs(stage,"pd",b);
   /* One animation loop on the app-wide window.__raf slot: the
@@ -326,32 +340,19 @@ function paintPendData(session){
   const stage=document.getElementById("expStage");if(!stage)return;
   const pT=stage.querySelector("#pdPaneT"),pG=stage.querySelector("#pdPaneG");
   if(!pT||!pG)return;
-  const b=session.bench,rows=session.rows;
-  if(!rows.length){
-    pT.innerHTML=`<p class="small" style="margin:0">${T("لا قراءات بعد: اضبط الطول بسحب الكرة، وأفلتها من الماسك، ووقّت عشر ذبذبات بساعة الإيقاف، ثم اضغط «تسجيل القراءة».","No readings yet: set the length by dragging the bob, release it from the clamp, time ten oscillations with the stopwatch, then press «Record reading».")}</p>`;
-  }else{
-    const head=`<th>${T("الطول L (م)","Length L (m)")}</th><th>${T("زمن ١٠ ذبذبات t (ث)","Time for 10 oscillations t (s)")}</th><th>${T("الزمن الدوري T (ث)","Period T (s)")}</th><th>${T("مربع الزمن T² (ث²)","Period squared T² (s²)")}</th><th></th>`;
-    const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.L).toFixed(2)}</td><td dir="ltr">${(+r.t).toFixed(2)}</td><td dir="ltr">${(+r.T).toFixed(3)}</td><td dir="ltr">${(+r.T2).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
-    pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintPendData(session);};});
-  }
+  const rows=session.rows;
+  /* academic table standing from empty */
+  const head=`<th>${T("الطول L (m)","Length L (m)")}</th><th>${T("زمن 10 ذبذبات t (s)","Time for 10 oscillations t (s)")}</th><th>${T("الزمن الدوري T (s)","Period T (s)")}</th><th>${T("مربع الزمن T² (s²)","Period squared T² (s²)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.L).toFixed(2)}</td><td dir="ltr">${(+r.t).toFixed(2)}</td><td dir="ltr">${(+r.T).toFixed(3)}</td><td dir="ltr">${(+r.T2).toFixed(3)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="Delete row">${T("حذف","Delete")}</button></td></tr>`).join("");
+  pT.innerHTML=`<table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintPendData(session);};});
+  /* graph axes always drawn, points as recorded, fit and
+     extraction once six distinct lengths stand */
   const distinct=new Set(rows.map(r=>r.L)).size;
-  if(distinct<5){
-    pG.innerHTML=`<p class="small" style="margin:0">${T("سجّل قراءات عند "+AR(5)+" أطوال مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(5)+".","Record readings at at least 5 different lengths to unlock the graph and extraction. You currently have "+distinct+" of 5.")}</p>`;
-    return;
-  }
-  const fit=labFit(rows,"L","T2");
-  if(!fit||!(fit.slope>0)){
-    pG.innerHTML=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
-    return;
-  }
-  const slope=fit.slope,inter=fit.inter;
-  const gVal=4*Math.PI*Math.PI/slope,acc=LAB_PEND.G;
-  const pctErr=Math.abs(gVal-acc)/acc*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  const ready=distinct>=6;
+  const fit=ready?labFit(rows,"L","T2"):null;
   const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
-  let mx=0,my=0;rows.forEach(r=>{mx=Math.max(mx,r.L);my=Math.max(my,r.T2);});
-  const xMax=Math.max(0.5,Math.ceil(mx*1.15*2)/2),yMax=Math.max(0.5,Math.ceil(my*1.15*10)/10);
+  const xMax=2,yMax=8.5;
   const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
   let grid="";
   for(let i=0;i<=4;i++){
@@ -359,44 +360,52 @@ function paintPendData(session){
     grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(1)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(1)}</text>`;
   }
   const pts=rows.map(r=>`<circle class="lab-pt" cx="${X(r.L).toFixed(1)}" cy="${Y(r.T2).toFixed(1)}" r="4.5"/>`).join("");
-  const eq=`T² = ${slope.toFixed(3)} · L ${inter<0?"−":"+"} ${Math.abs(inter).toFixed(3)}`;
-  /* The slope step made explicit: the change of the fitted T
-     squared across the learner's own length span, divided by
-     that span, is the slope. */
-  let lMin=Infinity,lMax=0;rows.forEach(r=>{lMin=Math.min(lMin,r.L);lMax=Math.max(lMax,r.L);});
-  const lSpan=lMax-lMin,dT2=slope*lSpan;
-  pG.innerHTML=`
-   <p class="small" style="margin:0 0 6px">${T("رسمك من قراءاتك أنت: مربع الزمن الدوري T² مقابل الطول L، مع خط أفضل مطابقة بالمربعات الصغرى.","Your graph, from your own readings: the period squared T² against the length L, with the least squares best fit line.")}</p>
-   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم مربع الزمن الدوري مقابل الطول مع خط أفضل مطابقة","Scatter graph of period squared against length with the best fit line")}">
+  let html=`<div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph of period squared T squared against length L">
      <defs><clipPath id="pdClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
      ${grid}
      <g clip-path="url(#pdClip)">
-       <line class="lab-fit" x1="${X(0)}" y1="${Y(inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(inter+slope*xMax).toFixed(1)}"/>
+       ${fit&&fit.slope>0?`<line class="lab-fit" x1="${X(0)}" y1="${Y(fit.inter).toFixed(1)}" x2="${X(xMax)}" y2="${Y(fit.inter+fit.slope*xMax).toFixed(1)}"/>`:""}
        ${pts}
      </g>
      <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
      <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
-     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("الطول L (م)","Length L (m)")}</text>
-     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("مربع الزمن الدوري T² (ث²)","Period squared T² (s²)")}</text>
-   </svg></div>
-   <p class="lab-eq" dir="ltr">${eq}</p>
+     <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("الطول L (m)","Length L (m)")}</text>
+     <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("مربع الزمن الدوري T² (s²)","Period squared T² (s²)")}</text>
+   </svg></div>`;
+  if(!ready){
+    html+=`<p class="small" style="margin:8px 0 0">${T("سجّل قراءات عند ستة أطوال مختلفة على الأقل ليظهر خط المطابقة والاستخراج. عندك الآن ","Record readings at at least six different lengths for the fit line and extraction. You have ")}${AR(distinct)}${T(" من "," of ")}${AR(6)}.</p>`;
+    pG.innerHTML=html;return;
+  }
+  if(!fit||!(fit.slope>0)){
+    html+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    pG.innerHTML=html;return;
+  }
+  const slope=fit.slope,inter=fit.inter;
+  const gVal=4*Math.PI*Math.PI/slope,acc=LAB_PEND.G;
+  const pctErr=Math.abs(gVal-acc)/acc*100;
+  const score=(typeof orbGrade==="function")?orbGrade(pctErr):Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  let lMin=Infinity,lMax=0;rows.forEach(r=>{lMin=Math.min(lMin,r.L);lMax=Math.max(lMax,r.L);});
+  const lSpan=lMax-lMin,dT2=slope*lSpan;
+  html+=`<p class="lab-eq" dir="ltr">T² = ${slope.toFixed(3)} · L ${inter<0?"−":"+"} ${Math.abs(inter).toFixed(3)}</p>
    <div class="lab-extract">
      <div class="lab-xrow"><span>${T("تغيّر مربع الزمن على خطك عبر مدى أطوالك ΔT²","Change of period squared along your line across your lengths, ΔT²")}</span><b dir="ltr">${dT2.toFixed(3)} s²</b></div>
      <div class="lab-xrow"><span>${T("مدى الطول لقراءاتك ΔL","Length span of your readings, ΔL")}</span><b dir="ltr">${lSpan.toFixed(2)} m</b></div>
-     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = ΔT² ÷ ΔL","Slope of the best fit line = ΔT² ÷ ΔL")}</span><b dir="ltr">${dT2.toFixed(3)} ÷ ${lSpan.toFixed(2)} = ${slope.toFixed(3)} s²/m</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = ΔT² ÷ ΔL","Slope of the best fit line = ΔT² ÷ ΔL")}</span><b dir="ltr">slope = ${dT2.toFixed(3)} ÷ ${lSpan.toFixed(2)} = ${slope.toFixed(3)} s²/m</b></div>
      <div class="lab-xrow"><span>${T("عجلة الجاذبية g التي استخرجتها","Your extracted gravitational acceleration g")}</span><b dir="ltr">${gVal.toFixed(2)} m/s²</b></div>
      <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">g = 4π² / slope</p>
      <div class="lab-xrow"><span>${T("القيمة المقبولة","Accepted value")}</span><b dir="ltr">${acc.toFixed(2)} m/s²</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(2)}%</b></div>
+     <div class="lab-xrow"><span>Marks</span><b dir="ltr">${score}/100</b></div>
    </div>
    <button class="btn primary block" id="pdFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
+  pG.innerHTML=html;
   const fb=pG.querySelector("#pdFinish");
   if(fb)fb.onclick=()=>{
     if(session.finished)return;
     session.finished=true;fb.disabled=true;
     const explain=T(
-      "رسمت مربع الزمن الدوري T² مقابل الطول L من قراءاتك أنت، فجاء ميل خط أفضل مطابقة "+slope.toFixed(3)+" ث²/م. ومن العلاقة g = 4π² / الميل استخرجت g = "+gVal.toFixed(2)+" م/ث²، مقابل القيمة المقبولة "+acc.toFixed(2)+" م/ث²، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. مصدر الخطأ الأكبر هنا هو زمن رد فعلك عند تشغيل الساعة وإيقافها، وقياس ١٠ ذبذبات دفعة واحدة يقسم أثر هذا الخطأ على عشرة، ولهذا جاءت نتيجتك بهذه الدقة.",
-      "You plotted period squared T² against length L from your own readings, and the slope of the best fit line came out as "+slope.toFixed(3)+" s²/m. From g = 4π² / slope you extracted g = "+gVal.toFixed(2)+" m/s², against the accepted value of "+acc.toFixed(2)+" m/s², a percentage error of "+pctErr.toFixed(1)+"%. The largest error source here is your reaction time when starting and stopping the watch, and timing 10 oscillations at once divides the effect of that error by ten, which is why your result reached this accuracy.");
+      "رسمت مربع الزمن الدوري T² مقابل الطول L من قراءاتك أنت، فجاء ميل خط أفضل مطابقة "+slope.toFixed(3)+" s²/m. ومن العلاقة g = 4π² / slope استخرجت g = "+gVal.toFixed(2)+" m/s²، مقابل القيمة المقبولة "+acc.toFixed(2)+" m/s²، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. مصدر الخطأ الأكبر هنا هو زمن رد فعلك عند تشغيل الساعة وإيقافها، وقياس 10 ذبذبات دفعة واحدة يقسم أثر هذا الخطأ على عشرة.",
+      "You plotted period squared T² against length L from your own readings, and the slope of the best fit line came out as "+slope.toFixed(3)+" s²/m. From g = 4π² / slope you extracted g = "+gVal.toFixed(2)+" m/s², against the accepted value of "+acc.toFixed(2)+" m/s², a percentage error of "+pctErr.toFixed(1)+"%. The largest error source here is your reaction time when starting and stopping the watch, and timing 10 oscillations at once divides the effect of that error by ten.");
     completeExp(session.exp,score,explain);
   };
 }
@@ -405,7 +414,7 @@ function paintPendData(session){
 LAB_BENCH_BUILDERS[21]=buildPendBench;
 /* The shipped extraction, pure: from the learner's own rows it
    applies exactly the gate and the fit paintPendData applies
-   (at least five distinct lengths, the least squares line of
+   (at least six distinct lengths, the least squares line of
    T squared against L with the same sums labFit computes, a
    positive slope, g = 4 pi squared / slope against the
    accepted LAB_PEND.G, and the same score rule). */
@@ -413,13 +422,13 @@ function pendExtract(rows){
   rows=rows||[];
   var seen={},distinct=0;
   rows.forEach(function(r){if(!seen[r.L]){seen[r.L]=1;distinct++;}});
-  if(distinct<5)return {ok:false,distinct:distinct,need:5};
+  if(distinct<6)return {ok:false,distinct:distinct,need:6};
   var n=rows.length,sx=0,sy=0,sxx=0,sxy=0;
   rows.forEach(function(r){var x=r.L,y=r.T2;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;});
   var den=n*sxx-sx*sx;
-  if(!den)return {ok:false,distinct:distinct,need:5};
+  if(!den)return {ok:false,distinct:distinct,need:6};
   var slope=(n*sxy-sx*sy)/den,inter=(sy-slope*sx)/n;
-  if(!(slope>0))return {ok:false,distinct:distinct,need:5};
+  if(!(slope>0))return {ok:false,distinct:distinct,need:6};
   var g=4*Math.PI*Math.PI/slope,acc=LAB_PEND.G;
   var pctErr=Math.abs(g-acc)/acc*100;
   var score=Math.max(0,Math.min(100,Math.round(100-pctErr)));

@@ -56,7 +56,7 @@
    their typeof guards, so nothing else had to stay behind for
    other benches. The pure fricExtract below mirrors, formula
    for formula, the gate and the fits the bench itself applies
-   inside paintFricData (four distinct added masses for one
+   inside paintFricData (six distinct added masses for one
    surface, the through-origin least squares slopes
    sum(N f)/sum(N squared) for both series, the score from the
    mean of the two percentage errors against the surface's
@@ -154,7 +154,7 @@ function fricSceneSVG(b){
    <rect class="pp-bench" x="8" y="200" width="344" height="7"/>
    <rect class="pp-benchfront" x="8" y="207" width="344" height="9"/>
    ${inner}
-   <text class="ins-num-sm" x="180" y="190" text-anchor="middle">${LANG==="en"?LAB_FRIC.surfaces[b.surf].en:LAB_FRIC.surfaces[b.surf].ar}</text>
+   <text class="ins-num-sm" x="180" y="190" text-anchor="middle">${LAB_FRIC.surfaces[b.surf].en}</text>
   </svg>`;
 }
 /* The Exp 23 force meter: the kit spring force meter drawing
@@ -193,7 +193,7 @@ function fricMeterSVG(F,peak){
     <line class="ins-needle" x1="${px.toFixed(1)}" y1="46" x2="${px.toFixed(1)}" y2="120"/>
     <line x1="${px.toFixed(1)}" y1="94" x2="338" y2="94" stroke="var(--ink)" stroke-width="2"/>
     <path d="M338 94 q10 -8 14 0 q-4 8 -14 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
-    <text class="ins-lc" x="180" y="152" text-anchor="middle">LC = 0.1 N${Pd>0?T(" · المؤشر الأحمر يثبت عند القمة"," · the red marker holds the peak"):""}</text>
+    <text class="ins-lc" x="180" y="152" text-anchor="middle">Force meter · LC = 0.1 N</text>
   </svg>`;
 }
 function buildFricBench(session){
@@ -224,7 +224,7 @@ function buildFricBench(session){
        <p class="small" id="fricRead" style="margin-top:6px"></p>
      </div>
    </div>
-   <div class="lab-scene" id="fricScene" dir="ltr" style="margin-top:10px"></div>
+   <div class="lab-scene fs23-duo" id="fricScene" dir="ltr" style="margin-top:10px"><div id="fricSceneMain"></div><div id="fricBalRoom"></div></div>
    <p class="small" id="fricTrayNote" style="margin-top:8px"></p>
    <div class="lab-scene" id="fricMeter" dir="ltr" style="margin-top:10px"></div>
    <button class="btn amber block" id="fricRecord" style="margin-top:12px;min-height:52px">${T("تسجيل الصف","Record row")}</button>
@@ -262,7 +262,7 @@ function buildFricBench(session){
     a.querySelectorAll("button[data-add]").forEach(x=>{x.onclick=()=>{if(drag||b.trayBusy)return;b.added=+x.dataset.add;clearPull();paintAll();};});
   };
   const paintScene=()=>{
-    const bal=q("#fricBal"),sc=q("#fricScene"),mt=q("#fricMeter");if(!bal||!sc||!mt)return;
+    const bal=q("#fricBalRoom")||q("#fricBal"),sc=q("#fricSceneMain")||q("#fricScene"),mt=q("#fricMeter");if(!bal||!sc||!mt)return;
     bal.innerHTML=LAB_INSTRUMENTS.balance(b.baseMass);
     sc.innerHTML=fricSceneSVG(b);
     mt.innerHTML=fricMeterSVG(b.F,b.peak);
@@ -306,7 +306,7 @@ function buildFricBench(session){
       ?T("اضغط «تسجيل الصف» لختم القراءتين مع الكتلة الكلية، أو اسحب من جديد لإعادة الشد.","Press Record row to stamp the two readings with the total mass, or drag again to repeat the pull.")
       :T("اسحب القالب نفسه في المشهد إلى اليمين حتى ينزلق وينساب، ثم أفلته بعد انسياب واضح.","Drag the block itself in the scene to the right until it slips and slides, then release it after a clear slide.");
     st.textContent=T("الخطوة: ","Step: ")+sn23+T(" · كتلة مضافة "," · added mass ")+b.added+" g"+T(" · "," · ")+step23
-      +"\n"+T("اتسجل: صفوف ","Recorded: rows ")+session.rows.length+T(" · كتل مختلفة لهذا السطح "," · distinct masses for this surface ")+dist23+"/4"
+      +"\n"+T("اتسجل: صفوف ","Recorded: rows ")+session.rows.length+T(" · كتل مختلفة لهذا السطح "," · distinct masses for this surface ")+dist23+"/6"
       +"\n"+T("اللي جاي: ","Next: ")+next23;
     rd.textContent=T("الكتلة الكلية m = قراءة الميزان (القالب) ","Total mass m = balance reading (block) ")+b.baseMass+" g + "+T("الكتلة المضافة المختومة ","stamped added mass ")+b.added+" g = "+totalMassG()+" g"+(b.held?T(" · القراءتان الواقفتان: الساكنة "," · held readings: static ")+b.held.Fs.toFixed(1)+" N"+T(" والحركية "," and kinetic ")+b.held.Fk.toFixed(1)+" N":"");
     const nt=q("#fricTrayNote");
@@ -335,13 +335,32 @@ function buildFricBench(session){
        N is stored rounded once to 0.01 N, the precision the
        table displays, so the table, the graph and the
        extraction all work on exactly the numbers shown. */
-    const mG=totalMassG(),mKg=mG/1000;
-    const row={surf:b.surf,added:b.added,m:mKg,N:Math.round(mKg*LAB_FRIC.g*100)/100,Fs:b.held.Fs,Fk:b.held.Fk};
+    const heldFs=b.held.Fs,heldFk=b.held.Fk;
+    if(typeof orbKeypad==="function"){
+      var fields=[];
+      if(!session._frMassTyped)fields.push({title:"Block mass (balance)",unit:"g",min:50,max:2000,
+        hint:T("اقرأ كتلة القالب على الميزان القرصي واكتبها بالجرام كما قرأتها.","Read the block mass on the dial balance and type it in grams as you read it.")});
+      fields.push({title:"Static friction fs (peak)",unit:"N",min:0,max:10,
+        hint:T("اقرأ قمة المؤشر الأحمر على مقياس القوة واكتبها كما قرأتها.","Read the red peak marker on the force meter and type it as you read it.")});
+      fields.push({title:"Kinetic friction fk (steady)",unit:"N",min:0,max:10,
+        hint:T("اقرأ موضع المؤشر المستقر أثناء الانزلاق واكتبه كما قرأته.","Read the steady pointer while sliding and type it as you read it.")});
+      orbKeypad({fields:fields,onDone:function(vals){
+        var i=0;
+        if(!session._frMassTyped){session._frMassTyped=vals[i++];}
+        stampRow(session._frMassTyped,vals[i],vals[i+1]);
+      }});
+      return;
+    }
+    stampRow(b.baseMass,heldFs,heldFk);
+    function stampRow(blockG,Fs,Fk){
+    const mG=blockG+b.added,mKg=mG/1000;
+    const row={surf:b.surf,added:b.added,m:mKg,N:Math.round(mKg*LAB_FRIC.g*100)/100,Fs:Fs,Fk:Fk};
     const ix=session.rows.findIndex(rw=>rw.surf===row.surf&&rw.added===row.added);
     if(ix>=0)session.rows.splice(ix,1,row);else session.rows.push(row);
     clearPull();
     paintAll();
     hint.textContent=T("سُجل الصف في الجدول من القراءات الواقفة. غيّر الكتلة المضافة واسحب من جديد.","Row recorded in the table from the standing readings. Change the added mass and drag again.");
+    }
   };
   /* Direct manipulation on the scene: handlers live on the
      persistent scene container and hit-test by coordinates
@@ -432,6 +451,18 @@ function buildFricBench(session){
     sceneBox.addEventListener("pointerup",endDrag);
     sceneBox.addEventListener("pointercancel",endDrag);
   }
+  session._orbMenuControls=function(){
+    var surfs=Object.keys(LAB_FRIC.surfaces);
+    return [
+      {title:"Surface",options:surfs.map(function(k){
+        return {label:LAB_FRIC.surfaces[k].en,on:b.surf===k,
+          disabled:session.finished};}),
+       pick:function(i){var x=stage.querySelector('button[data-surf="'+surfs[i]+'"]');if(x)x.click();}},
+      {title:"Added mass",options:LAB_FRIC.added.map(function(v){
+        return {label:v+" g",on:b.added===v,disabled:session.finished};}),
+       pick:function(i){var x=stage.querySelector('button[data-add="'+LAB_FRIC.added[i]+'"]');if(x)x.click();}}
+    ];
+  };
   paintAll();
   b15WireTabs(stage,"fr",b);
   /* One animation loop on the app-wide window.__raf slot: it
@@ -454,109 +485,81 @@ function paintFricData(session){
   const pT=stage.querySelector("#frPaneT"),pG=stage.querySelector("#frPaneG");
   if(!pT||!pG)return;
   const b=session.bench,rows=session.rows;
-  /* ----- readings table pane ----- */
-  if(!rows.length){
-    pT.innerHTML=`<p class="small" style="margin:0">${T("لا صفوف بعد: اقرأ كتلة القالب على الميزان، واسحب القالب بيدك حتى ينزلق وينساب، وأفلته لتثبت القراءتان على المقياس، ثم اضغط «تسجيل الصف».","No rows yet: read the block mass on the balance, drag the block by hand until it slips and slides, release it so the two readings stand held on the meter, then press «Record row».")}</p>`;
-  }else{
-    const head=`<th>${T("السطح","Surface")}</th><th>${T("الكتلة m (كجم)","Mass m (kg)")}</th><th>${T("قوة التماس N (N)","Normal force N (N)")}</th><th>${T("الساكنة (N)","Static (N)")}</th><th>${T("الحركية (N)","Kinetic (N)")}</th><th></th>`;
-    const body=rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_FRIC.surfaces[r.surf].en:LAB_FRIC.surfaces[r.surf].ar}</td><td dir="ltr">${(+r.m).toFixed(3)}</td><td dir="ltr">${(+r.N).toFixed(2)}</td><td dir="ltr">${(+r.Fs).toFixed(1)}</td><td dir="ltr">${(+r.Fk).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-    pT.innerHTML=`<table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
-    pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFricData(session);buildFricBench(session);};});
-  }
-  /* ----- graph and extraction pane ----- */
-  if(!rows.length){
-    pG.innerHTML=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(4)+" كتل مختلفة لسطح واحد لفتح الرسم والاستخراج.","Record rows at 4 different masses for one surface to unlock the graph and extraction.")}</p>`;
-    return;
-  }
-  let html="";
+  const head=`<th>${T("السطح","Surface")}</th><th>${T("الكتلة m (kg)","Mass m (kg)")}</th><th>${T("قوة التماس N (N)","Normal force N (N)")}</th><th>${T("الساكنة fs (N)","Static fs (N)")}</th><th>${T("الحركية fk (N)","Kinetic fk (N)")}</th><th></th>`;
+  const body=rows.map((r,i)=>`<tr><td>${LAB_FRIC.surfaces[r.surf].en}</td><td dir="ltr">${(+r.m).toFixed(3)}</td><td dir="ltr">${(+r.N).toFixed(2)}</td><td dir="ltr">${(+r.Fs).toFixed(1)}</td><td dir="ltr">${(+r.Fk).toFixed(1)}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="Delete row">${T("حذف","Delete")}</button></td></tr>`).join("");
+  pT.innerHTML=`<table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  pT.querySelectorAll("button[data-i]").forEach(x=>{x.onclick=()=>{session.rows.splice(+x.dataset.i,1);paintFricData(session);buildFricBench(session);};});
+  /* graph: axes always, both series points as recorded, fit
+     lines and extraction at six distinct added masses */
   const surfs=Object.keys(LAB_FRIC.surfaces).filter(sk=>rows.some(r=>r.surf===sk));
-  if(!b.gSurf||surfs.indexOf(b.gSurf)<0){
-    let best=surfs[0],bn=0;
-    surfs.forEach(sk=>{const c=new Set(rows.filter(r=>r.surf===sk).map(r=>r.added)).size;if(c>bn){bn=c;best=sk;}});
-    b.gSurf=best;
-  }
-  html+=`<div class="lab-matrow" id="fricGSurfs">${surfs.map(sk=>`<button type="button" class="lab-chip${sk===b.gSurf?" on":""}" data-gsurf="${sk}">${LANG==="en"?LAB_FRIC.surfaces[sk].en:LAB_FRIC.surfaces[sk].ar} (${new Set(rows.filter(r=>r.surf===sk).map(r=>r.added)).size})</button>`).join("")}</div>`;
+  if(!b.gSurf||surfs.indexOf(b.gSurf)<0)b.gSurf=surfs[0]||b.surf;
+  let html="";
+  if(surfs.length>1)html+=`<div class="lab-matrow" id="fricGSurfs">${surfs.map(sk=>`<button type="button" class="lab-chip${sk===b.gSurf?" on":""}" data-gsurf="${sk}">${LAB_FRIC.surfaces[sk].en}</button>`).join("")}</div>`;
   const rs=rows.filter(r=>r.surf===b.gSurf);
   const distinct=new Set(rs.map(r=>r.added)).size;
-  if(distinct<4){
-    html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند "+AR(4)+" كتل مختلفة لسطح واحد لفتح الرسم والاستخراج. سطحك المختار له الآن "+AR(distinct)+" من "+AR(4)+".","Record rows at 4 different masses for one surface to unlock the graph and extraction. Your selected surface currently has "+distinct+" of 4.")}</p>`;
-    pG.innerHTML=html;
-  }else{
-    /* Through-origin least squares for both series, as in
-       Experiments 3 and 22: the friction law f = mu N passes
-       through the origin (a zero normal force means zero
-       friction), and a free intercept lets the 0.1 N meter
-       granularity lever the four bunched points into a tilted
-       slope (audit at LAB_DEFS 23). */
-    const fitO=yf=>{let sxy=0,sxx=0;rs.forEach(r=>{sxy+=r.N*r[yf];sxx+=r.N*r.N;});return sxx?sxy/sxx:0;};
-    const mus=fitO("Fs"),muk=fitO("Fk");
-    if(!(mus>0)||!(muk>0)){
-      html+=`<p class="small" style="margin:0">${T("القراءات الحالية لا تعطي خطوطًا صالحة للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give usable fit lines. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
-      pG.innerHTML=html;
-    }else{
-      const coeff=b.coeff[b.gSurf];
-      const errS=Math.abs(mus-coeff.mus)/coeff.mus*100,errK=Math.abs(muk-coeff.muk)/coeff.muk*100;
-      const score=Math.max(0,Math.min(100,Math.round(100-(errS+errK)/2)));
-      const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
-      let mx=0,my=0;rs.forEach(r=>{mx=Math.max(mx,r.N);my=Math.max(my,r.Fs);});
-      const xMax=Math.max(2,Math.ceil(mx*1.15)),yMax=Math.max(1,Math.ceil(my*1.15));
-      const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
-      let grid="";
-      for(let i=0;i<=4;i++){
-        const xv=xMax*i/4,yv=yMax*i/4;
-        grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(0)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(1)}</text>`;
-      }
-      const ptsS=rs.map(r=>`<circle class="lab-pt" style="fill:var(--teal)" cx="${X(r.N).toFixed(1)}" cy="${Y(r.Fs).toFixed(1)}" r="4.5"/>`).join("");
-      const ptsK=rs.map(r=>`<circle class="lab-pt" cx="${X(r.N).toFixed(1)}" cy="${Y(r.Fk).toFixed(1)}" r="4.5"/>`).join("");
-      const sn=LANG==="en"?LAB_FRIC.surfaces[b.gSurf].en:LAB_FRIC.surfaces[b.gSurf].ar;
-      /* The slope steps made explicit, as in Experiments 2 to
-         4 and 22: the change of each fitted force across the
-         learner's own normal force span, divided by that span,
-         is that line's slope, and the slope is the coefficient. */
-      let nMin=Infinity,nMax=0;rs.forEach(r=>{nMin=Math.min(nMin,r.N);nMax=Math.max(nMax,r.N);});
-      const nSpan=nMax-nMin,dFs=mus*nSpan,dFk=muk*nSpan;
-      html+=`
-   <p class="small" style="margin:0 0 6px">${T("رسمك من قراءاتك أنت: قوتا الاحتكاك مقابل قوة التماس العمودية N، مع خطي أفضل مطابقة يمران بنقطة الأصل، لأن قوة تماس صفرية تعني احتكاكًا صفريًا.","Your graph, from your own readings: both friction forces against the normal force N, with best fit lines through the origin, because a zero normal force means zero friction.")}</p>
-   <div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("رسم قوتي الاحتكاك الساكن والحركي مقابل قوة التماس العمودية مع خطي أفضل مطابقة يمران بنقطة الأصل","Scatter graph of the static and kinetic friction forces against the normal force with two best fit lines through the origin")}">
+  const ready=distinct>=6;
+  const fitO=yf=>{let sxy=0,sxx=0;rs.forEach(r=>{sxy+=r.N*r[yf];sxx+=r.N*r.N;});return sxx?sxy/sxx:0;};
+  const mus=ready?fitO("Fs"):0,muk=ready?fitO("Fk"):0;
+  const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
+  const xMax=12,yMax=8;
+  const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
+  let grid="";
+  for(let i=0;i<=4;i++){
+    const xv=xMax*i/4,yv=yMax*i/4;
+    grid+=`<line class="lab-grid" x1="${X(xv).toFixed(1)}" y1="${mt}" x2="${X(xv).toFixed(1)}" y2="${mt+ph}"/><line class="lab-grid" x1="${ml}" y1="${Y(yv).toFixed(1)}" x2="${ml+pw}" y2="${Y(yv).toFixed(1)}"/><text class="lab-tick" x="${X(xv).toFixed(1)}" y="${mt+ph+16}" text-anchor="middle">${xv.toFixed(0)}</text><text class="lab-tick" x="${ml-6}" y="${(Y(yv)+4).toFixed(1)}" text-anchor="end">${yv.toFixed(0)}</text>`;
+  }
+  const ptsS=rs.map(r=>`<circle class="lab-pt" style="fill:var(--teal)" cx="${X(r.N).toFixed(1)}" cy="${Y(r.Fs).toFixed(1)}" r="4.5"/>`).join("");
+  const ptsK=rs.map(r=>`<circle class="lab-pt" cx="${X(r.N).toFixed(1)}" cy="${Y(r.Fk).toFixed(1)}" r="4.5"/>`).join("");
+  html+=`<div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph of friction force against normal force">
      <defs><clipPath id="fricClip"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>
      ${grid}
      <g clip-path="url(#fricClip)">
-       <line class="lab-fit" x1="${X(0)}" y1="${Y(0).toFixed(1)}" x2="${X(xMax)}" y2="${Y(mus*xMax).toFixed(1)}"/>
-       <line style="stroke:var(--amber);stroke-width:2.5" x1="${X(0)}" y1="${Y(0).toFixed(1)}" x2="${X(xMax)}" y2="${Y(muk*xMax).toFixed(1)}"/>
-       ${ptsS}
-       ${ptsK}
+       ${mus>0?`<line class="lab-fit" x1="${X(0)}" y1="${Y(0).toFixed(1)}" x2="${X(xMax)}" y2="${Y(mus*xMax).toFixed(1)}"/>`:""}
+       ${muk>0?`<line style="stroke:var(--amber);stroke-width:2.5" x1="${X(0)}" y1="${Y(0).toFixed(1)}" x2="${X(xMax)}" y2="${Y(muk*xMax).toFixed(1)}"/>`:""}
+       ${ptsS}${ptsK}
      </g>
      <line class="lab-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}"/>
      <line class="lab-axis" x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}"/>
      <text class="lab-axttl" x="${ml+pw/2}" y="${H-4}" text-anchor="middle">${T("قوة التماس العمودية N (N)","Normal force N (N)")}</text>
      <text class="lab-axttl" transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle">${T("قوة الاحتكاك f (N)","Friction force f (N)")}</text>
    </svg></div>
-   <p class="small" style="text-align:center;margin:8px 0 0"><span style="color:var(--teal)">●</span> ${T("الاحتكاك الساكن","Static friction")} &nbsp; <span style="color:var(--amber)">●</span> ${T("الاحتكاك الحركي","Kinetic friction")}</p>
-   <div class="lab-extract">
+   <p class="small" style="text-align:center;margin:8px 0 0"><span style="color:var(--teal)">●</span> Static friction &nbsp; <span style="color:var(--amber)">●</span> Kinetic friction · ${LAB_FRIC.surfaces[b.gSurf].en}</p>`;
+  if(!ready){
+    html+=`<p class="small" style="margin:8px 0 0">${T("سجّل صفوفًا عند ست كتل مضافة مختلفة لسطح واحد ليظهر خطا المطابقة والاستخراج. عندك الآن ","Record rows at six different added masses for one surface for the fit lines and extraction. You have ")}${AR(distinct)}${T(" من "," of ")}${AR(6)}.</p>`;
+    pG.innerHTML=html;
+  }else if(!(mus>0)||!(muk>0)){
+    html+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خطوطًا صالحة للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give usable fit lines. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
+    pG.innerHTML=html;
+  }else{
+    const coeff=b.coeff[b.gSurf];
+    const errS=Math.abs(mus-coeff.mus)/coeff.mus*100,errK=Math.abs(muk-coeff.muk)/coeff.muk*100;
+    const score=(typeof orbGrade==="function")?orbGrade((errS+errK)/2):Math.max(0,Math.min(100,Math.round(100-(errS+errK)/2)));
+    const sn=LAB_FRIC.surfaces[b.gSurf].en;
+    let nMin=Infinity,nMax=0;rs.forEach(r=>{nMin=Math.min(nMin,r.N);nMax=Math.max(nMax,r.N);});
+    const nSpan=nMax-nMin,dFs=mus*nSpan,dFk=muk*nSpan;
+    html+=`<div class="lab-extract">
      <div class="lab-xrow"><span>${T("مدى قوة التماس لقراءاتك ΔN","Normal force span of your readings, ΔN")}</span><b dir="ltr">${nSpan.toFixed(2)} N</b></div>
-     <div class="lab-xrow"><span>${T("تغيّر قوة الاحتكاك الساكن على خطك عبر هذا المدى Δf","Change of the static force along your line across this span, Δf")}</span><b dir="ltr">${dFs.toFixed(2)} N</b></div>
-     <div class="lab-xrow"><span>${T("ميل خط الاحتكاك الساكن = Δf ÷ ΔN","Slope of the static line = Δf ÷ ΔN")}</span><b dir="ltr">${dFs.toFixed(2)} ÷ ${nSpan.toFixed(2)} = ${mus.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط الاحتكاك الساكن = Δfs ÷ ΔN","Slope of the static line = Δfs ÷ ΔN")}</span><b dir="ltr">slope = ${dFs.toFixed(2)} ÷ ${nSpan.toFixed(2)} = ${mus.toFixed(3)}</b></div>
      <div class="lab-xrow"><span>${T("معامل الاحتكاك الساكن μs الذي استخرجته","Your extracted μs")}</span><b dir="ltr">${mus.toFixed(3)}</b></div>
-     <div class="lab-xrow"><span>${T("القيمة المقبولة μs لسطح ","Accepted μs for the ")}${sn}</span><b dir="ltr">${coeff.mus.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة μs لسطح ","Accepted μs for ")}${sn}</span><b dir="ltr">${coeff.mus.toFixed(2)}</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطأ μs","Percentage error of μs")}</span><b dir="ltr">${errS.toFixed(1)}%</b></div>
-     <div class="lab-xrow"><span>${T("تغيّر قوة الاحتكاك الحركي على خطك عبر هذا المدى Δf","Change of the kinetic force along your line across this span, Δf")}</span><b dir="ltr">${dFk.toFixed(2)} N</b></div>
-     <div class="lab-xrow"><span>${T("ميل خط الاحتكاك الحركي = Δf ÷ ΔN","Slope of the kinetic line = Δf ÷ ΔN")}</span><b dir="ltr">${dFk.toFixed(2)} ÷ ${nSpan.toFixed(2)} = ${muk.toFixed(3)}</b></div>
+     <div class="lab-xrow"><span>${T("ميل خط الاحتكاك الحركي = Δfk ÷ ΔN","Slope of the kinetic line = Δfk ÷ ΔN")}</span><b dir="ltr">slope = ${dFk.toFixed(2)} ÷ ${nSpan.toFixed(2)} = ${muk.toFixed(3)}</b></div>
      <div class="lab-xrow"><span>${T("معامل الاحتكاك الحركي μk الذي استخرجته","Your extracted μk")}</span><b dir="ltr">${muk.toFixed(3)}</b></div>
-     <div class="lab-xrow"><span>${T("القيمة المقبولة μk لسطح ","Accepted μk for the ")}${sn}</span><b dir="ltr">${coeff.muk.toFixed(2)}</b></div>
-     <div class="lab-xrow"><span>${T("نسبة خطأ μk","Percentage error of μk")}</span><b dir="ltr">${errK.toFixed(1)}%</b></div>
+     <div class="lab-xrow"><span>${T("القيمة المقبولة μk لسطح ","Accepted μk for ")}${sn}</span><b dir="ltr">${coeff.muk.toFixed(2)}</b></div>
+     <div class="lab-xrow"><span>${T("نسبة خطأ μk","Percentage error of μk")}</span><b dir="ltr">${errK.toFixed(2)}%</b></div>
+     <div class="lab-xrow"><span>Marks</span><b dir="ltr">${score}/100</b></div>
    </div>
    <button class="btn primary block" id="fricFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-      pG.innerHTML=html;
-      const fb=pG.querySelector("#fricFinish");
-      if(fb)fb.onclick=()=>{
-        if(session.finished)return;
-        session.finished=true;fb.disabled=true;
-        const explain=T(
-          "رسمت قوتي الاحتكاك مقابل قوة التماس العمودية N من قراءاتك أنت على الميزان ومقياس القوة لسطح "+sn+"، فجاء ميل خط الاحتكاك الساكن المار بنقطة الأصل "+mus.toFixed(3)+" وميل خط الاحتكاك الحركي المار بنقطة الأصل "+muk.toFixed(3)+". ولأن الميل هو معامل الاحتكاك نفسه، استخرجت μs مساويًا "+mus.toFixed(3)+" مقابل المقبول "+coeff.mus.toFixed(2)+" بنسبة خطأ "+errS.toFixed(1)+"٪، وμk مساويًا "+muk.toFixed(3)+" مقابل المقبول "+coeff.muk.toFixed(2)+" بنسبة خطأ "+errK.toFixed(1)+"٪. قراءة قمة المؤشر في لحظة الانزلاق هي قلب هذه التجربة، فهي اللحظة الوحيدة التي يبلغ فيها الاحتكاك الساكن حده الأقصى.",
-          "You plotted both friction forces against the normal force N from your own balance and force meter readings for the "+sn+" surface, and the slope of the static line through the origin came out as "+mus.toFixed(3)+" and the slope of the kinetic line through the origin as "+muk.toFixed(3)+". Because the slope is the friction coefficient itself, you extracted mus as "+mus.toFixed(3)+" against the accepted "+coeff.mus.toFixed(2)+", a percentage error of "+errS.toFixed(1)+"%, and muk as "+muk.toFixed(3)+" against the accepted "+coeff.muk.toFixed(2)+", a percentage error of "+errK.toFixed(1)+"%. Reading the pointer peak at the instant of slipping is the heart of this experiment, because that is the only instant at which static friction reaches its maximum.");
-        completeExp(session.exp,score,explain);
-      };
-    }
+    pG.innerHTML=html;
+    const fb=pG.querySelector("#fricFinish");
+    if(fb)fb.onclick=()=>{
+      if(session.finished)return;
+      session.finished=true;fb.disabled=true;
+      const explain=T(
+        "رسمت قوتي الاحتكاك مقابل قوة التماس العمودية N من قراءاتك أنت على الميزان ومقياس القوة لسطح "+sn+"، فجاء ميل خط الساكنة "+mus.toFixed(3)+" وميل خط الحركية "+muk.toFixed(3)+". الميل نفسه هو معامل الاحتكاك، فاستخرجت μs = "+mus.toFixed(3)+" وμk = "+muk.toFixed(3)+"، ولاحظ أن الساكنة أكبر من الحركية دائمًا: يلزم شد أكبر لبدء الانزلاق منه لإبقائه.",
+        "You plotted both friction forces against the normal force N from your own balance and force meter readings for the "+sn+" surface, and the static slope came out as "+mus.toFixed(3)+" and the kinetic slope as "+muk.toFixed(3)+". The slope itself is the friction coefficient, so you extracted μs = "+mus.toFixed(3)+" and μk = "+muk.toFixed(3)+", and note that static always exceeds kinetic: it takes a larger pull to start sliding than to keep it going.");
+      completeExp(session.exp,score,explain);
+    };
   }
   pG.querySelectorAll("button[data-gsurf]").forEach(x=>{x.onclick=()=>{b.gSurf=x.dataset.gsurf;paintFricData(session);};});
 }
@@ -565,7 +568,7 @@ function paintFricData(session){
 LAB_BENCH_BUILDERS[23]=buildFricBench;
 /* The shipped extraction, pure: from the learner's own rows it
    applies exactly the gate and the fits paintFricData applies
-   (at least four distinct added masses for one surface, the
+   (at least six distinct added masses for one surface, the
    through-origin least squares slopes sum(N f) / sum(N
    squared) for the static and kinetic series, both positive).
    When the session's accepted coefficient map is passed as the
@@ -581,7 +584,7 @@ function fricExtract(rows,coeff){
     var rs=rows.filter(function(r){return r.surf===sk;});
     var seen={},distinct=0;
     rs.forEach(function(r){if(!seen[r.added]){seen[r.added]=1;distinct++;}});
-    if(distinct<4)return;
+    if(distinct<6)return;
     var sxyS=0,sxyK=0,sxx=0;
     rs.forEach(function(r){sxyS+=r.N*r.Fs;sxyK+=r.N*r.Fk;sxx+=r.N*r.N;});
     var mus=sxx?sxyS/sxx:0,muk=sxx?sxyK/sxx:0;
@@ -598,9 +601,9 @@ function fricExtract(rows,coeff){
   if(!best){
     var seenAll={},dAll=0;
     rows.forEach(function(r){var k=r.surf+":"+r.added;if(!seenAll[k]){seenAll[k]=1;dAll++;}});
-    return {ok:false,distinct:dAll,need:4};
+    return {ok:false,distinct:dAll,need:6};
   }
-  best.ok=true;best.need=4;
+  best.ok=true;best.need=6;
   return best;
 }
 

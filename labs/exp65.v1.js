@@ -91,9 +91,11 @@ function fwCirc(){return 2*Math.PI*LAB_FLY.DR;}
    and every drop height. */
 function fwRun(m,turns){
   const h=fwH(turns);
-  const alpha=(m*LAB_FLY.G*LAB_FLY.DR-LAB_FLY.TAU)/(LAB_FLY.I+m*LAB_FLY.DR*LAB_FLY.DR);
+  var tauSc=(typeof orbScatter==="function")?orbScatter("fw65:"+m+":"+turns,0.01):0;
+  var tau=LAB_FLY.TAU*(1+tauSc);
+  const alpha=(m*LAB_FLY.G*LAB_FLY.DR-tau)/(LAB_FLY.I+m*LAB_FLY.DR*LAB_FLY.DR);
   const a=alpha*LAB_FLY.DR;
-  const t1=Math.sqrt(2*h/a),om=alpha*t1,af=LAB_FLY.TAU/LAB_FLY.I;
+  const t1=Math.sqrt(2*h/a),om=alpha*t1,af=tau/LAB_FLY.I;
   const n2=om*om/(2*af)/(2*Math.PI),t2=om/af;
   return {m:m,turns:turns,h:h,alpha:alpha,a:a,t1:t1,om:om,af:af,n2:n2,t2:t2};
 }
@@ -183,7 +185,7 @@ function fwSceneSVG(b){
     <rect x="204" y="22" width="62" height="22" rx="4" fill="#0f1b24"/>
     <text x="235" y="38" text-anchor="middle" dir="ltr" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;font-weight:700" fill="#7dd3fc">${cnt}</text>
     <text class="ins-num-sm" x="284" y="38" text-anchor="middle">rev</text>
-    <text class="ins-num-sm" x="249" y="54" text-anchor="middle">${T("عدّاد اللفات","revolution counter")}</text>
+    <text class="ins-num-sm" x="249" y="54" text-anchor="middle">Revolution counter</text>
   </g>`;
   /* the release pin at the drum: engaged while wound, swung
      up once pulled; it is the touch that releases the run */
@@ -192,7 +194,7 @@ function fwSceneSVG(b){
     <rect x="${CX-30}" y="${CY-47}" width="60" height="40" fill="#ffffff" opacity="0"/>
     <rect x="${CX-3}" y="${CY-27}" width="6" height="15" rx="2" fill="var(--ink)"/>
     <circle cx="${CX}" cy="${CY-31}" r="6" fill="#dc2626" stroke="var(--ink)" stroke-width="1.1"/>
-    <text class="ins-num-sm" x="${CX}" y="${CY-68}" text-anchor="middle">${T("دبوس الإفلات","release pin")}</text>
+    <text class="ins-num-sm" x="${CX}" y="${CY-68}" text-anchor="middle">Release pin</text>
   </g>`;
   return `<svg viewBox="0 0 360 252" role="img" aria-label="${T("منصة العجلة الطيارة: عجلة ذات حافة ثقيلة على محور أفقي بين حاملين، وبكرة على المحور يلتف حولها خيط يحمل علّاقة عليها أقراص مشقوقة، ودبوس إفلات، وعدّاد لفات يعرض اللفات لأقرب 0.1 لفة، ومسطرة منصة تعرض ارتفاع السقوط، وعلامة طباشير على حافة العجلة","The flywheel bench: a heavy rimmed wheel on a horizontal axle between two stands, a drum on the axle with a cord wound around it carrying a hanger with slotted discs, a release pin, a revolution counter showing the turns to the nearest 0.1 revolution, a bench scale showing the drop height, and a chalk mark on the rim of the wheel")}">
    <line x1="18" y1="${CY}" x2="182" y2="${CY}" stroke="var(--ink)" stroke-width="4"/>
@@ -205,7 +207,7 @@ function fwSceneSVG(b){
      ${b.holding&&b.phase==="winding"?`<circle cx="${CX}" cy="${CY}" r="${RIM+5}" fill="none" stroke="var(--amber)" stroke-width="2.6"/>`:""}
      <g transform="rotate(${deg.toFixed(1)} ${CX} ${CY})">
        ${spokes}
-       <circle cx="${CX}" cy="${CY}" r="47" fill="none" stroke="var(--muted)" stroke-width="9" opacity="0.55"/>
+       <circle cx="${CX}" cy="${CY}" r="50" fill="none" stroke="#8fb0ba" stroke-width="13" opacity="0.85"/>
        ${chalk}
      </g>
      <circle cx="${CX}" cy="${CY}" r="14" class="ins-hub"/>
@@ -218,10 +220,9 @@ function fwSceneSVG(b){
    ${pin}
    ${counter}
    ${scale}
-   <text class="ins-num-sm" x="${CX+22}" y="${CY+RIM+16}" text-anchor="middle">${T("علامة الطباشير · البكرة ","chalk mark · drum ")}<tspan dir="ltr">r = 3.0 cm</tspan></text>
+   <text class="ins-num-sm" x="${CX+58}" y="${CY+RIM+16}" text-anchor="middle"dir="ltr">Drum r = 3.0 cm</text>
    <rect class="b13-bench" x="0" y="224" width="360" height="7"/>
    <rect class="b13-benchfront" x="0" y="231" width="360" height="9"/>
-   <text class="ins-lc" x="180" y="248" text-anchor="middle">${T("عدّاد اللفات يقرأ لأقرب 0.1 لفة، وساعة الإيقاف لأقرب 0.01 ثانية","The counter reads to the nearest 0.1 rev, and the stopwatch to 0.01 s")}</text>
   </svg>`;
 }
 "use strict";
@@ -379,7 +380,7 @@ function buildFlyBench(session){
       :T("التشغيل اكتمل: سجّل الصف أو أعد اللف لتشغيل جديد.","The run is complete: record the row or wind back up for a new run.");
       const dist65=fwDistinctM(session).size;
       const step65=T("الخطوة: ","Step: ")+(b.mode==="s1"?T("المرحلة الأولى","Stage 1"):T("المرحلة الثانية (التحقق)","Stage 2 (the check)"))+T(" · كتلة "," · mass ")+b.mass.toFixed(1)+" kg"+T(" · "," · ")+phase65;
-      const rec65=T("اتسجل: صفوف ","Recorded: rows ")+session.rows.length+T(" · كتل مختلفة "," · distinct masses ")+dist65+"/4"+T(" · صف التحقق "," · check row ")+(session.check?T("مسجل.","recorded."):T("غير مسجل بعد.","not recorded yet."));
+      const rec65=T("اتسجل: صفوف ","Recorded: rows ")+session.rows.length+T(" · كتل مختلفة "," · distinct masses ")+dist65+"/5"+T(" · صف التحقق "," · check row ")+(session.check?T("مسجل.","recorded."):T("غير مسجل بعد.","not recorded yet."));
       const nxt65=b.phase==="wound"
         ?T("اسحب دبوس الإفلات لبدء التشغيل، والساعة تبدأ مع السقوط من نفسها.","Pull the release pin to start the run; the watch starts with the fall by itself.")
         :b.phase==="falling"
@@ -420,6 +421,23 @@ function buildFlyBench(session){
     if(e&&e.preventDefault)e.preventDefault();
   };
   const windEnd=()=>{b.holding=false;};
+  session._orbMenuControls=function(){
+    return [
+      {title:"Stage",options:[
+        {label:"Stage 1 · masses",on:b.mode==="s1",disabled:b.phase!=="wound"},
+        {label:"Stage 2 · check height",on:b.mode==="s2",disabled:b.phase!=="wound"}],
+       pick:function(i){var x=stage.querySelector('button[data-mode="'+(i?"s2":"s1")+'"]');if(x&&!x.disabled)x.click();}},
+      {title:"Hanging mass",options:LAB_FLY.MASSES.map(function(m){
+        return {label:m.toFixed(1)+" kg",on:b.mass===m,
+          disabled:b.phase!=="wound"||(b.mode==="s2"&&!session.rows.some(function(r){return r.m===m;}))};}),
+       pick:function(i){var x=stage.querySelector('button[data-mass="'+LAB_FLY.MASSES[i]+'"]');if(x&&!x.disabled)x.click();}},
+      {title:"Release shelf",options:LAB_FLY.S2T.map(function(tn){
+        return {label:tn+" turns",on:b.mode==="s2"&&b.shelf===tn,
+          disabled:b.mode!=="s2"||b.phase!=="wound"};}),
+       pick:function(i){var x=stage.querySelector('button[data-turns="'+LAB_FLY.S2T[i]+'"]');if(x&&!x.disabled)x.click();}},
+      {title:"Revolution counter",lines:["LC = 0.1 rev · Stopwatch LC = 0.01 s","Drum r = 3.0 cm"]}
+    ];
+  };
   paint();paintFlyData(session);b15WireTabs(stage,"fw",b);
   q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
   q("#fwRelease").onclick=release;
@@ -504,12 +522,12 @@ function paintFlyData(session){
   if(!pT||!pG)return;
   const b=session.bench,rows=session.rows,chk=session.check;
   const distinct=fwDistinctM(session);
-  const sl=distinct.size>=4?fwSlope(rows):null;
+  const sl=distinct.size>=5?fwSlope(rows):null;
   const errI=sl?Math.abs(sl.slope-LAB_FLY.I)/LAB_FLY.I*100:null;
   /* ----- readings table pane ----- */
   let th=`<p class="small" style="margin:8px 0 0">${T("المرحلة الأولى عند ارتفاع السقوط الثابت ","Stage 1 at the fixed drop height ")}<b dir="ltr">h = ${fwH(LAB_FLY.S1T).toFixed(3)} m</b>${T(" وبكرة محور نصف قطرها "," and an axle drum of radius ")}<b dir="ltr">r = 3.0 cm</b>${T("، ولكل صف تُحسب السرعة الزاوية عند الانفصال ω = 4πn1/t وعزم القصور من الصيغة الكاملة.","; for each row the angular speed at detachment, omega = 4 pi n1 / t, and the moment of inertia from the full formula are computed.")}</p>`;
   if(!rows.length){
-    th+=`<p class="small" style="margin:8px 0 0">${T("لا صفوف بعد: علّق كتلة، واسحب دبوس الإفلات، وافصل ساعة الإيقاف لحظة انفصال الخيط، واقرأ n1 وn2 من عدّاد اللفات، وسجّل الصف.","No rows yet: hang a mass, pull the release pin, lap the stopwatch at the instant the cord detaches, read n1 and n2 from the revolution counter, and record the row.")}</p>`;
+    th+=`<h4 style="margin:10px 0 6px">${T("المرحلة الأولى: تشغيلات الكتل المختلفة","Stage 1: runs at the different masses")}</h4><table class="tt"><thead><tr><th>m (kg)</th><th>t (s)</th><th>${T("زمن التباطؤ (s)","Rundown (s)")}</th><th>n1 (rev)</th><th>n2 (rev)</th><th>I (kg·m²)</th><th></th></tr></thead><tbody></tbody></table>`;
   }else{
     const body=rows.map(r=>{const i=rows.indexOf(r);const z=fwYX(r);return `<tr><td dir="ltr">${r.m.toFixed(1)}</td><td dir="ltr">${r.t.toFixed(2)}</td><td dir="ltr">${r.t2.toFixed(2)}</td><td dir="ltr">${r.n1}</td><td dir="ltr">${r.n2.toFixed(1)}</td><td dir="ltr">${z.om.toFixed(2)}</td><td dir="ltr">${z.Ii.toFixed(4)}</td><td><button type="button" class="btn ghost sm" data-del="${i}">${T("حذف","Delete")}</button></td></tr>`;}).join("");
     th+=`<h4 style="margin:10px 0 6px">${T("المرحلة الأولى: تشغيلات الكتل المختلفة","Stage 1: runs at the different masses")}</h4><table class="tt"><thead><tr><th>${T("m (kg)","m (kg)")}</th><th>${T("زمن السقوط t (s)","Fall time t (s)")}</th><th>${T("زمن التباطؤ (s)","Rundown time (s)")}</th><th>${T("n1","n1")}</th><th>${T("n2","n2")}</th><th>${T("ω (rad/s)","ω (rad/s)")}</th><th>${T("I (kg·m²)","I (kg·m²)")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
@@ -524,15 +542,15 @@ function paintFlyData(session){
   if(cdBtn)cdBtn.onclick=()=>{session.check=null;paintFlyData(session);};
   /* ----- graph and extraction pane ----- */
   let out="";
-  if(rows.length>=2){
+  {
     const pts=rows.map(r=>{const z=fwYX(r);return {x:z.X,y:z.Y};}).sort((a,z)=>a.x-z.x);
     out+=labPlot12(pts,{prefix:"fwG",aria:T("رسم كمية القيادة 2mgh/ω² − mr² مقابل عامل الاستجابة 1 + n1/n2 من صفوفك، مع خط الميل المار بالأصل عند اكتمال الاستخراج","Graph of the driving quantity 2mgh/omega^2 - m r^2 against the response factor 1 + n1/n2 from your rows, with the slope line through the origin once the extraction is complete"),xTitle:T("عامل الاستجابة 1 + n1/n2","Response factor 1 + n1/n2"),yTitle:T("كمية القيادة (kg·m²)","Driving quantity (kg·m²)"),xMin:0,yMin:0,xMax:2,yMax:0.24,fit:sl?{slope:sl.slope,inter:0}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(2)});
   }
   if(!sl){
-    const need=4-distinct.size;
+    const need=5-distinct.size;
     out+=`<p class="small" style="margin:8px 0 0">${rows.length===0
-      ?T("يفتح الاستخراج حين تسجّل صفوفًا عند أربع كتل معلقة مختلفة على الأقل، لأن ميل خط كمية القيادة مقابل عامل الاستجابة يحتاج نقاطًا عند كتل متباعدة. لا صفوف مرحلة أولى بعد.","The extraction unlocks when you record rows at at least four different hanging masses, because the slope of the driving quantity against the response factor line needs points at spread masses. No stage 1 rows yet.")
-      :T("يفتح الاستخراج حين تسجّل صفوفًا عند أربع كتل معلقة مختلفة على الأقل، لأن ميل خط كمية القيادة مقابل عامل الاستجابة يحتاج نقاطًا عند كتل متباعدة. سجّلت حتى الآن صفوفًا عند "+AR(distinct.size)+(distinct.size===1?" كتلة واحدة.":" كتل مختلفة.")+" الناقص: "+AR(need)+(need===1?" كتلة مختلفة جديدة.":" كتل مختلفة جديدة."),"The extraction unlocks when you record rows at at least four different hanging masses, because the slope of the driving quantity against the response factor line needs points at spread masses. So far you have recorded rows at "+distinct.size+(distinct.size===1?" mass.":" different masses.")+" Still missing: "+need+(need===1?" new different mass.":" new different masses."))}</p>`;
+      ?T("يفتح الاستخراج حين تسجّل صفوفًا عند خمس كتل معلقة مختلفة على الأقل، لأن ميل خط كمية القيادة مقابل عامل الاستجابة يحتاج نقاطًا عند كتل متباعدة. لا صفوف مرحلة أولى بعد.","The extraction unlocks when you record rows at at least five different hanging masses, because the slope of the driving quantity against the response factor line needs points at spread masses. No stage 1 rows yet.")
+      :T("يفتح الاستخراج حين تسجّل صفوفًا عند خمس كتل معلقة مختلفة على الأقل، لأن ميل خط كمية القيادة مقابل عامل الاستجابة يحتاج نقاطًا عند كتل متباعدة. سجّلت حتى الآن صفوفًا عند "+AR(distinct.size)+(distinct.size===1?" كتلة واحدة.":" كتل مختلفة.")+" الناقص: "+AR(need)+(need===1?" كتلة مختلفة جديدة.":" كتل مختلفة جديدة."),"The extraction unlocks when you record rows at at least five different hanging masses, because the slope of the driving quantity against the response factor line needs points at spread masses. So far you have recorded rows at "+distinct.size+(distinct.size===1?" mass.":" different masses.")+" Still missing: "+need+(need===1?" new different mass.":" new different masses."))}</p>`;
     pG.innerHTML=out;return;
   }
   const meanI=rows.reduce((a,r)=>a+fwYX(r).Ii,0)/rows.length;
@@ -541,7 +559,7 @@ function paintFlyData(session){
   out+=`<div class="lab-extract">
      <div class="lab-xrow"><span>${T("خطوة الميل من أرقامك: مجموع (عامل الاستجابة × كمية القيادة) على صفوفك","Slope step from your numbers: the sum of (response factor x driving quantity) over your rows")}</span><b dir="ltr">${sl.sxy.toFixed(4)}</b></div>
      <div class="lab-xrow"><span>${T("ومجموع (عامل الاستجابة × عامل الاستجابة) على صفوفك","And the sum of (response factor x response factor) over your rows")}</span><b dir="ltr">${sl.sxx.toFixed(4)}</b></div>
-     <div class="lab-xrow"><span>${T("الميل = المجموع الأول ÷ المجموع الثاني، وهو عزم القصور الذاتي I نفسه","Slope = the first sum divided by the second sum, and it is the moment of inertia I itself")}</span><b dir="ltr">${sl.slope.toFixed(4)} kg·m²</b></div>
+     <div class="lab-xrow"><span>${T("الميل = المجموع الأول ÷ المجموع الثاني، وهو عزم القصور الذاتي I نفسه","Slope = the first sum divided by the second sum, and it is the moment of inertia I itself")}</span><b dir="ltr">slope = ${sl.slope.toFixed(4)} kg·m²</b></div>
      <div class="lab-xrow"><span>${T("ومتوسط قيم I المحسوبة لكل صف على حدة من صفوفك","And the mean of the I values computed row by row from your rows")}</span><b dir="ltr">${meanI.toFixed(4)} kg·m²</b></div>
      <div class="lab-xrow"><span>${T("العجلة الحقيقية تُكشف الآن: حافة كتلتها 3.0 kg ومتوسط نصف قطرها 0.200 m، فعزم قصورها I = MR²","The true wheel is revealed now: a rim of mass 3.0 kg and mean radius 0.200 m, so its moment of inertia is I = MR²")}</span><b dir="ltr">3.0 × 0.200² = ${LAB_FLY.I.toFixed(4)} kg·m²</b></div>
      <div class="lab-xrow"><span>${T("نسبة خطئك في عزم القصور الذاتي","Your percentage error in the moment of inertia")}</span><b dir="ltr">${errI.toFixed(2)}%</b></div>
@@ -560,7 +578,7 @@ function paintFlyData(session){
    </div>
    <p class="small" style="margin:10px 0 0">${diff<=3.5?T("حكم مرحلة التحقق: قيمة الارتفاع المختلف تطابق نتيجتك ضمن حد الدقة (3.5٪)، فقد أثبتّ بقياسك أن عزم القصور الذاتي لا يعتمد على ارتفاع السقوط: الارتفاع غيّر زمن السقوط والسرعة واللفات كلها، وبقي I نفسه.","Check stage verdict: the different-height value matches your result within the accuracy bound (3.5%), so you have proved by your own measurement that the moment of inertia does not depend on the drop height: the height changed the fall time, the speed and the revolutions, and I stayed the same."):T("حكم مرحلة التحقق: قيمة الارتفاع المختلف أبعد من حد الدقة (3.5٪) عن نتيجتك من المرحلة الأولى: أعد صف التحقق بضغط LAP بعد انفصال الخيط لا أثناء السقوط، وبانتظار الوقوف التام للعجلة قبل إيقاف الساعة.","Check stage verdict: the different-height value is farther than the accuracy bound (3.5%) from your stage 1 result: redo the check row, pressing LAP after the cord has detached and not during the fall, and waiting for the wheel to stop fully before stopping the watch.")}</p>`;
   const errScore=Math.max(errI,diff);
-  const score=Math.max(0,Math.min(100,Math.round(100-10*errScore)));
+  const score=(typeof orbGrade==="function")?orbGrade(errScore):Math.max(0,Math.min(100,Math.round(100-10*errScore)));
   out+=`<button class="btn primary block" id="fwFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   pG.innerHTML=out;
   const fb=pG.querySelector("#fwFinish");
@@ -578,7 +596,7 @@ function paintFlyData(session){
 LAB_BENCH_BUILDERS[65]=buildFlyBench;
 /* The shipped extraction, pure: from the learner's own rows it
    applies exactly the gate and the fit paintFlyData applies
-   (at least four distinct hanging masses in stage 1, the
+   (at least five distinct hanging masses in stage 1 plus the check row, six readings in all, the
    through-origin least squares slope sum(X Y) / sum(X squared)
    of the driving quantity Y = 2mgh/omega^2 - m r^2 against the
    response factor X = 1 + n1/n2, the mean of the per-row I
@@ -594,12 +612,12 @@ function fwExtract(rows,check){
   rows=rows||[];
   var seen={},distinct=0;
   rows.forEach(function(r){if(!seen[r.m]){seen[r.m]=1;distinct++;}});
-  if(distinct<4)return {ok:false,distinct:distinct,need:4};
+  if(distinct<5)return {ok:false,distinct:distinct,need:5};
   var sl=fwSlope(rows);
-  if(!(sl.slope>0))return {ok:false,distinct:distinct,need:4};
+  if(!(sl.slope>0))return {ok:false,distinct:distinct,need:5};
   var meanI=rows.reduce(function(a,r){return a+fwYX(r).Ii;},0)/rows.length;
   var errI=Math.abs(sl.slope-LAB_FLY.I)/LAB_FLY.I*100;
-  var out={ok:true,distinct:distinct,need:4,slope:sl.slope,meanI:meanI,acc: LAB_FLY.I,errI:errI};
+  var out={ok:true,distinct:distinct,need:5,slope:sl.slope,meanI:meanI,acc: LAB_FLY.I,errI:errI};
   if(check){
     var zc=fwYX(check);
     var diff=Math.abs(zc.Ii-sl.slope)/sl.slope*100;
